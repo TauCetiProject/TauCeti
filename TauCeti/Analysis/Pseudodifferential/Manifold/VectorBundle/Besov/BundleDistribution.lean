@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.DensityTranspose.LocalRegularity
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Besov
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Zygmund
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Besov and Schauder regularity of pseudodifferential operators on distributional sections

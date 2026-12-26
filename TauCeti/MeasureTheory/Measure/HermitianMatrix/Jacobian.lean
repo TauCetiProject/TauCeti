@@ -11,9 +11,8 @@ public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.MeasureTheory.Integral.Dilation
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
-import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Inversion
+import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Congruence
 
 /-!
 # Lebesgue Jacobians on complex and Hermitian matrices
@@ -35,8 +34,9 @@ the entries on and above the diagonal.
   complex matrix of size `p` as `Z = i S + T / 2`, with `S` and `T` Hermitian, so that `i S` is
   its skew-Hermitian and `T / 2` its Hermitian part, Lebesgue measure is `dZ = 2 ^ (-p) dS dT`.
 
-The first is the case `𝕜 = ℂ` of
-`TauCeti.SelfAdjointMatrix.lintegral_comp_selfAdjointConjugate`. For the second, the real trace form
+The first is the case `𝕜 = ℂ` of the change of variables
+`MeasureTheory.lintegral_comp_selfAdjointConjugate` in
+`TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Congruence`. For the second, the real trace form
 `Re tr(Xᴴ Y)` is the dot product of the real coordinates of the entries, and for Hermitian `S`,
 `S'`, `T`, `T'` it gives `⟪i S + T, i S' + T'⟫ = ⟪S, S'⟫ + ⟪T, T'⟫`, since `tr(S T')` is real.
 So `(S, T) ↦ i S + T` carries a product of orthonormal bases of the Hermitian matrices to a
@@ -74,14 +74,16 @@ theorem lintegral_eq_enorm_det_pow_mul_lintegral_comp_selfAdjointConjugate_conjT
     ∫⁻ T, g T ∂μ = ‖C.det‖ₑ ^ (2 * p) *
       ∫⁻ T, g (Matrix.selfAdjointConjugate ℝ Cᴴ T) ∂μ := by
   have hC' : Cᴴ.det ≠ 0 := by rwa [Matrix.det_conjTranspose, star_ne_zero]
-  -- The Jacobian cancels against the inverse factor of the congruence change of variables.
-  have hexp : ‖C.det‖ ^ (-(2 * TauCeti.SelfAdjointMatrix.dimDivRank ℂ p)) =
-      (‖C.det‖ ^ (2 * p))⁻¹ := by
-    rw [TauCeti.SelfAdjointMatrix.two_mul_dimDivRank_complex, Real.rpow_neg (norm_nonneg _)]
-    norm_cast
-  rw [TauCeti.SelfAdjointMatrix.lintegral_comp_selfAdjointConjugate μ hC',
-    Matrix.det_conjTranspose, norm_star, hexp, ← mul_assoc,
-    ENNReal.ofReal_inv_of_pos (pow_pos (norm_pos_iff.2 hC) _),
+  -- Over `ℂ` the congruence Jacobian `|det C| ^ (2 + 2 (p - 1))` is `|det C| ^ (2 p)`.
+  have hexp : ‖C.det‖ ^ (2 + finrank ℝ ℂ * (p - 1)) = ‖C.det‖ ^ (2 * p) := by
+    rcases p with _ | p
+    · rw [Matrix.det_fin_zero, norm_one, one_pow, one_pow]
+    · rw [Complex.finrank_real_complex]
+      congr 1
+      omega
+  -- The Jacobian cancels against the inverse factor of `lintegral_comp_selfAdjointConjugate`.
+  rw [lintegral_comp_selfAdjointConjugate μ hC', Matrix.det_conjTranspose, norm_star, hexp,
+    ← mul_assoc, ENNReal.ofReal_inv_of_pos (pow_pos (norm_pos_iff.2 hC) _),
     ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm,
     ENNReal.mul_inv_cancel (by simp [hC]) (by simp), one_mul]
 

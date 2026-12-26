@@ -26,13 +26,20 @@ with cutting off at `(s, t]` (`indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure`,
 `indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod`). Integrals for time measure are interval
 integrals over `(0,T]` (`TauCeti.Probability.integral_timeMeasure`). The time integral
 `t ↦ ∫_(0,t] g s ds` of a function integrable on every finite horizon is continuous
-(`TauCeti.Probability.continuous_integral_timeMeasure`), and continuous functions lie
-in every `Lᵖ` space of a finite horizon (`Continuous.memLp_timeMeasure`).
+(`TauCeti.Probability.continuous_integral_timeMeasure`; on one horizon,
+`TauCeti.Probability.continuousOn_integral_timeMeasure`), and continuous functions lie
+in every `Lᵖ` space of a finite horizon (`Continuous.memLp_timeMeasure`). A function in `Lᵖ` on one
+horizon, cut off after it, is in `Lᵖ` on every horizon
+(`MeasureTheory.MemLp.indicator_Iic_timeMeasure`). The `L²` inner product with the indicator of an
+initial interval is the integral up to its endpoint clipped to the horizon
+(`TauCeti.Probability.inner_indicatorConstLp_Iic_timeMeasure`).
 The isometry `timeMeasureExtendLp` extends finite-horizon `Lᵖ` functions by zero to
 longer horizons. Initial-interval indicator classes depend only on their endpoint
 clipped to the horizon; the extension lemmas describe their images. The `L²` inner product of
-the extensions of two representatives of one function is the integral of its square up to the
+the extensions of representatives of two functions is the integral of their product up to the
 shorter horizon (`TauCeti.Probability.inner_timeMeasureExtendLp`).
+For a function on real time, the integral along the coercion is its interval integral
+(`TauCeti.Probability.integral_coe_timeMeasure`).
 -/
 
 public section
@@ -130,6 +137,14 @@ theorem integral_timeMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
   rw [intervalIntegral.integral_of_le T.coe_nonneg, ← hmap, he.integral_map]
   simp
 
+/-- For a function on real time, integration against time measure is the interval integral. -/
+theorem integral_coe_timeMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (T : ℝ≥0)
+    (g : ℝ → E) : ∫ s : ℝ≥0, g s ∂timeMeasure T = ∫ r in (0 : ℝ)..T, g r := by
+  rw [integral_timeMeasure]
+  refine intervalIntegral.integral_congr fun r hr ↦ ?_
+  rw [uIcc_of_le T.coe_nonneg] at hr
+  simp only [Real.coe_toNNReal r hr.1]
+
 /-- The time integral `t ↦ ∫_(0,t] g s ds` of a function integrable on every finite horizon is
 continuous in its horizon. -/
 theorem continuous_integral_timeMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -147,6 +162,14 @@ instance (T : ℝ≥0) : IsFiniteMeasure (timeMeasure T) :=
 theorem ae_mem_Ioc_timeMeasure (T : ℝ≥0) : ∀ᵐ t ∂timeMeasure T, t ∈ Ioc 0 T := by
   rw [timeMeasure_def]
   exact ae_restrict_mem measurableSet_Ioc
+
+/-- The time integral `t ↦ ∫_(0,t] g s ds` of a function integrable on the horizon `T` is continuous
+in `t ≤ T`. -/
+theorem continuousOn_integral_timeMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {g : ℝ≥0 → E} {T : ℝ≥0} (hg : Integrable g (timeMeasure T)) :
+    ContinuousOn (fun t ↦ ∫ s, g s ∂timeMeasure t) (Iic T) := by
+  simp only [timeMeasure_eq_nnvolume_restrict] at hg ⊢
+  exact IntegrableOn.continuousOn_integral_Ioc hg
 
 /-- Almost every time-outcome pair has its time coordinate in the finite horizon, excluding the
 origin. -/
@@ -189,6 +212,32 @@ theorem timeMeasure_restrict_of_le {S T : ℝ≥0} (hST : S ≤ T) :
 theorem timeMeasure_mono {S T : ℝ≥0} (hST : S ≤ T) : timeMeasure S ≤ timeMeasure T := by
   rw [← timeMeasure_restrict_of_le hST]
   exact Measure.restrict_le_self
+
+/-- Restricting time measure to the times up to `S` shortens the horizon to `min S T`; the origin is
+null. -/
+@[simp]
+theorem timeMeasure_restrict_Iic (T S : ℝ≥0) :
+    (timeMeasure T).restrict (Iic S) = timeMeasure (min S T) := by
+  rw [← timeMeasure_restrict T S]
+  refine Measure.restrict_congr_set ?_
+  filter_upwards [ae_mem_Ioc_timeMeasure T] with s hs
+  exact ⟨fun h ↦ ⟨hs.1, h⟩, fun h ↦ h.2⟩
+
+/-- A function in `Lᵖ` on the horizon `T` is, once cut off after `T`, in `Lᵖ` on every horizon. -/
+theorem _root_.MeasureTheory.MemLp.indicator_Iic_timeMeasure {E : Type*} [TopologicalSpace E]
+    [ESeminormedAddMonoid E] {p : ℝ≥0∞} {T : ℝ≥0} {f : ℝ≥0 → E} (hf : MemLp f p (timeMeasure T))
+    (S : ℝ≥0) : MemLp ((Iic T).indicator f) p (timeMeasure S) := by
+  refine (memLp_indicator_iff_restrict measurableSet_Iic.nullMeasurableSet).2 ?_
+  rw [timeMeasure_restrict_Iic]
+  exact hf.mono_measure (timeMeasure_mono (min_le_left _ _))
+
+/-- The `L²` inner product over the horizon `T` with the indicator of the times up to `t` is the
+integral up to `min t T`. -/
+theorem inner_indicatorConstLp_Iic_timeMeasure {𝕜 : Type*} [RCLike 𝕜] {T : ℝ≥0}
+    (f : Lp 𝕜 2 (timeMeasure T)) (t : ℝ≥0) :
+    ⟪indicatorConstLp 2 (measurableSet_Iic (a := t)) (measure_ne_top (timeMeasure T) _) (1 : 𝕜),
+      f⟫_𝕜 = ∫ s, f s ∂timeMeasure (min t T) := by
+  rw [L2.inner_indicatorConstLp_one, timeMeasure_restrict_Iic]
 
 /-- On the finite horizon `(0, t]`, cutting off at `(s, ∞)` agrees almost everywhere with cutting
 off at `(s, t]`. -/
@@ -307,13 +356,13 @@ theorem timeMeasureExtendLp_indicatorConstLp_Ioc (hST : S ≤ T) (s t : ℝ≥0)
 
 end ExtendLp
 
-/-- The inner product of the extensions of two square-integrable representatives of `k` to a
-common horizon is the integral of `k²` up to the smaller of their horizons. -/
+/-- The inner product of the extensions of square-integrable representatives of `k` and `l` to a
+common horizon is the integral of `k * l` up to the smaller of their horizons. -/
 theorem inner_timeMeasureExtendLp {k : ℝ≥0 → ℝ} {S S' T : ℝ≥0} (hS : S ≤ T)
     (hS' : S' ≤ T) {f : Lp ℝ 2 (timeMeasure S)} {f' : Lp ℝ 2 (timeMeasure S')}
-    (hf : f =ᵐ[timeMeasure S] k) (hf' : f' =ᵐ[timeMeasure S'] k) :
+    {l : ℝ≥0 → ℝ} (hf : f =ᵐ[timeMeasure S] k) (hf' : f' =ᵐ[timeMeasure S'] l) :
     ⟪timeMeasureExtendLp ℝ hS f, timeMeasureExtendLp ℝ hS' f'⟫_ℝ =
-      ∫ s, k s ^ 2 ∂timeMeasure (min S S') := by
+      ∫ s, k s * l s ∂timeMeasure (min S S') := by
   rw [L2.inner_def, ← timeMeasure_restrict_of_le (min_le_of_left_le hS),
     ← integral_indicator measurableSet_Ioc]
   refine integral_congr_ae ?_
@@ -321,6 +370,6 @@ theorem inner_timeMeasureExtendLp {k : ℝ≥0 → ℝ} {S S' T : ℝ≥0} (hS :
     coeFn_timeMeasureExtendLp_of_ae_eq (𝕜 := ℝ) hS' hf'] with s hs hs'
   rw [hs, hs', RCLike.inner_apply, conj_trivial]
   by_cases h : s ∈ Ioc 0 S <;> by_cases h' : s ∈ Ioc 0 S' <;>
-    simp_all [sq, mem_Ioc, le_min_iff, mul_comm]
+    simp_all [mem_Ioc, le_min_iff, mul_comm]
 
 end TauCeti.Probability

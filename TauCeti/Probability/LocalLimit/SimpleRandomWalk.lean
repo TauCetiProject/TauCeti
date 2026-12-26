@@ -11,7 +11,7 @@ public import TauCeti.Probability.RandomWalk.Simple
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Smooth
 import TauCeti.Probability.LocalLimit.DeMoivreLaplace
-import TauCeti.Probability.LocalLimit.Lattice
+import TauCeti.Probability.LocalLimit.Lattice.Basic
 import TauCeti.Probability.RandomWalk.Endpoints
 
 /-!

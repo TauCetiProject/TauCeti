@@ -5,38 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Basic
-public import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
+public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.CoordVolume
 public import Mathlib.MeasureTheory.Function.Jacobian
+import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Congruence
-import TauCeti.RingTheory.Norm.RCLike
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
-# Congruence and inversion of self-adjoint matrices: Jacobians over `ℝ` and `ℂ`
+# Inversion of self-adjoint matrices
 
-Let `𝕜` be `ℝ` or `ℂ`, put `θ = dim_ℝ 𝕜 / 2` and `h = 1 + θ (m - 1)`, and let `μ` be an additive
-Haar measure on the real vector space of self-adjoint `m × m` matrices over `𝕜`. This file
-computes the two Jacobians used for integration over the cone of positive definite matrices, for
-both fields at once:
-
-* the congruence `X ↦ C * X * Cᴴ` by an invertible `C` has Jacobian `|det C| ^ (2 h)`;
-* inversion on the cone has Jacobian `(det X) ^ (-(2 h))`.
-
-The exponent `2 h` is `m + 1` over `ℝ` and `2 m` over `ℂ`. The determinant of the congruence is
-known for each field: `Matrix.det_symmetricCongruenceLinearMap` over `ℝ` and
-`Matrix.det_selfAdjointConjugate` for a quadratic algebra with involution. An abstract `RCLike`
-field is one or the other according to whether its imaginary unit is zero. The derivative of
-inversion at `X` is minus the congruence by `X⁻¹`, so its Jacobian follows from the first.
+The derivative of inversion at an invertible self-adjoint matrix is minus the congruence by its
+inverse. By `Matrix.abs_det_selfAdjointConjugate`, the absolute Jacobian on the positive definite
+cone is `(det X) ^ (-(2 h))`, where `h = dimDivRank 𝕜 m`. The exponent `2 h` is `m + 1` over
+`ℝ` and `2 m` over `ℂ`.
 
 ## Main definitions
 
-* `TauCeti.SelfAdjointMatrix.theta`, `TauCeti.SelfAdjointMatrix.dimDivRank`: the constants `θ`
-  and `h`, with their values over `ℝ` and `ℂ` (`TauCeti.SelfAdjointMatrix.dimDivRank_real`,
-  `TauCeti.SelfAdjointMatrix.two_mul_dimDivRank_complex` and their siblings).
+* `TauCeti.SelfAdjointMatrix.theta`: half the real dimension of the scalar field.
 * `TauCeti.SelfAdjointMatrix.posCone`: the cone of positive definite matrices.
 * `TauCeti.SelfAdjointMatrix.hdet`: the determinant of a self-adjoint matrix, as a real number.
 * `TauCeti.SelfAdjointMatrix.hermInv`: matrix inversion as a self-map of the self-adjoint
@@ -44,9 +30,6 @@ inversion at `X` is minus the congruence by `X⁻¹`, so its Jacobian follows fr
 
 ## Main results
 
-* `TauCeti.SelfAdjointMatrix.abs_det_selfAdjointConjugate`: the determinant of a congruence.
-* `TauCeti.SelfAdjointMatrix.lintegral_comp_selfAdjointConjugate`: the change of variables for
-  congruence.
 * `TauCeti.SelfAdjointMatrix.hasFDerivAt_hermInv`: the derivative of inversion.
 * `TauCeti.SelfAdjointMatrix.lintegral_posCone_comp_hermInv`: the change of variables for
   inversion on the cone.
@@ -89,38 +72,18 @@ theorem theta_real : theta ℝ = 1 / 2 := by
 theorem theta_complex : theta ℂ = 1 := by
   rw [theta_def, Complex.finrank_real_complex, Nat.cast_ofNat, div_self two_ne_zero]
 
-/-- The exponent `h = 1 + θ (m - 1)`: `(m + 1) / 2` over `ℝ` and `m` over `ℂ`. For `m ≠ 0` it is
-the real dimension of the space of self-adjoint `m × m` matrices divided by `m`. -/
-def dimDivRank : ℝ := 1 + theta 𝕜 * (m - 1)
-
-/-- The exponent `h` in terms of `θ`. -/
-theorem dimDivRank_def : dimDivRank 𝕜 m = 1 + theta 𝕜 * (m - 1) :=
-  (rfl)
-
-/-- Over the real numbers `h = (m + 1) / 2`. -/
-@[simp]
-theorem dimDivRank_real : dimDivRank ℝ m = (m + 1) / 2 := by
-  rw [dimDivRank_def, theta_real]
-  ring
-
-/-- Over the complex numbers `h = m`. -/
-@[simp]
-theorem dimDivRank_complex : dimDivRank ℂ m = m := by
-  rw [dimDivRank_def, theta_complex]
-  ring
-
 variable {𝕜} in
 /-- Over a field of real dimension one `2 h = m + 1`. -/
 theorem two_mul_dimDivRank_of_finrank_eq_one (h : finrank ℝ 𝕜 = 1) :
     2 * dimDivRank 𝕜 m = m + 1 := by
-  rw [dimDivRank_def, theta_def, h, Nat.cast_one]
+  rw [dimDivRank_def, h, Nat.cast_one]
   ring
 
 variable {𝕜} in
 /-- Over a field of real dimension two `2 h = 2 m`. -/
 theorem two_mul_dimDivRank_of_finrank_eq_two (h : finrank ℝ 𝕜 = 2) :
     2 * dimDivRank 𝕜 m = 2 * m := by
-  rw [dimDivRank_def, theta_def, h, Nat.cast_ofNat]
+  rw [dimDivRank_def, h, Nat.cast_ofNat]
   ring
 
 /-- Over the real numbers `2 h = m + 1`. -/
@@ -199,82 +162,6 @@ theorem hdet_selfAdjointConjugate (C : Matrix (Fin m) (Fin m) 𝕜)
 /-- The determinant is continuous on the self-adjoint matrices. -/
 theorem continuous_hdet : Continuous (hdet (𝕜 := 𝕜) (m := m)) :=
   RCLike.continuous_re.comp continuous_subtypeVal.matrix_det
-
-/-! ### The determinant of a congruence -/
-
-/-- The determinant of a congruence over a field isomorphic to `ℝ`, transported from `ℝ`. -/
-private theorem det_selfAdjointConjugate_of_I_eq_zero (h : (RCLike.I : 𝕜) = 0)
-    (C : Matrix (Fin m) (Fin m) 𝕜) :
-    |LinearMap.det (selfAdjointConjugate ℝ C)| = ‖C.det‖ ^ (m + 1) := by
-  let e := RCLike.realRingEquiv h
-  have hstar (z : 𝕜) : e (star z) = e z := by
-    simp [e]
-  let φ : Matrix (Fin m) (Fin m) 𝕜 ≃ₗ[ℝ] Matrix (Fin m) (Fin m) ℝ :=
-    (RCLike.realLinearIsometryEquiv h).toLinearEquiv.mapMatrix
-  have hφ (M : Matrix (Fin m) (Fin m) 𝕜) : φ M = M.map e := rfl
-  have hφstar (M : Matrix (Fin m) (Fin m) 𝕜) : φ Mᴴ = (φ M)ᴴ := by
-    ext i j
-    exact hstar (M j i)
-  let ψ : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ≃ₗ[ℝ]
-      selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) ℝ) :=
-    φ.submoduleMap _ |>.trans (LinearEquiv.ofEq _ _ (by
-      ext M
-      constructor
-      · rintro ⟨N, hN, rfl⟩
-        exact (hφstar N).symm.trans (congrArg φ hN)
-      · intro hM
-        refine ⟨φ.symm M, φ.injective ?_, φ.apply_symm_apply M⟩
-        rw [star_eq_conjTranspose, hφstar, φ.apply_symm_apply]
-        exact hM))
-  have hψ (X) : (ψ X : Matrix (Fin m) (Fin m) ℝ) = φ X := rfl
-  have hconj : (ψ : _ →ₗ[ℝ] _) ∘ₗ selfAdjointConjugate ℝ C ∘ₗ (ψ.symm : _ →ₗ[ℝ] _) =
-      symmetricCongruenceLinearMap (φ C) := by
-    refine LinearMap.ext fun Y ↦ Subtype.ext ?_
-    obtain ⟨X, rfl⟩ := ψ.surjective Y
-    have hmul (M N : Matrix (Fin m) (Fin m) 𝕜) : φ (M * N) = φ M * φ N :=
-      Matrix.map_mul (f := e)
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.coe_toLinearMap, ψ.symm_apply_apply, hψ, coe_selfAdjointConjugate_apply,
-      coe_symmetricCongruenceLinearMap_apply, hψ, hmul, hmul, hφstar,
-      conjTranspose_eq_transpose_of_trivial]
-  rw [← LinearMap.det_conj _ ψ, hconj, det_symmetricCongruenceLinearMap, abs_pow, hφ,
-    ← RingEquiv.coe_toRingHom, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
-  congr 1
-  exact (RCLike.realLinearIsometryEquiv h).norm_map C.det
-
-/-- The congruence `X ↦ C * X * Cᴴ` of self-adjoint matrices has real determinant of absolute
-value `|det C| ^ (2 h)`. -/
-theorem abs_det_selfAdjointConjugate (C : Matrix (Fin m) (Fin m) 𝕜) :
-    |LinearMap.det (selfAdjointConjugate ℝ C)| = ‖C.det‖ ^ (2 * dimDivRank 𝕜 m) := by
-  rcases RCLike.I_eq_zero_or_im_I_eq_one (K := 𝕜) with h | h
-  · have hfin : finrank ℝ 𝕜 = 1 := by
-      rw [(RCLike.realLinearIsometryEquiv h).toLinearEquiv.finrank_eq, finrank_self]
-    rw [det_selfAdjointConjugate_of_I_eq_zero h, two_mul_dimDivRank_of_finrank_eq_one m hfin]
-    norm_cast
-  · have hfin : finrank ℝ 𝕜 = 2 := by
-      rw [(RCLike.complexLinearIsometryEquiv h).toLinearEquiv.finrank_eq,
-        Complex.finrank_real_complex]
-    have hI : (RCLike.I : 𝕜) ≠ 0 := by
-      intro h0
-      simp [h0] at h
-    have key := det_selfAdjointConjugate (F := ℝ) (t := Units.mk0 (RCLike.I : 𝕜) hI)
-      (fun c hc ↦ ⟨RCLike.re c, RCLike.conj_eq_iff_re.1 hc⟩) RCLike.conj_I C
-    rw [key, abs_pow, RCLike.abs_algebraNorm_eq_norm_pow, hfin, Fintype.card_fin, ← pow_mul,
-      two_mul_dimDivRank_of_finrank_eq_two m hfin]
-    norm_cast
-
-/-- **Change of variables for congruence.** For an invertible `C` and an additive Haar measure on
-the self-adjoint matrices, the substitution `X ↦ C * X * Cᴴ` has Jacobian `|det C| ^ (2 h)`. -/
-theorem lintegral_comp_selfAdjointConjugate [MeasurableSpace 𝕜] [BorelSpace 𝕜]
-    (μ : Measure (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜))) [μ.IsAddHaarMeasure]
-    {C : Matrix (Fin m) (Fin m) 𝕜} (hC : C.det ≠ 0)
-    (f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞) :
-    ∫⁻ X, f (selfAdjointConjugate ℝ C X) ∂μ =
-      ENNReal.ofReal (‖C.det‖ ^ (-(2 * dimDivRank 𝕜 m))) * ∫⁻ X, f X ∂μ := by
-  have hpos : 0 < ‖C.det‖ ^ (2 * dimDivRank 𝕜 m) := Real.rpow_pos_of_pos (norm_pos_iff.2 hC) _
-  have hdet := abs_det_selfAdjointConjugate C
-  rw [lintegral_comp_linearMap μ (abs_pos.1 (hdet ▸ hpos)) f, abs_inv, hdet,
-    Real.rpow_neg (norm_nonneg _)]
 
 /-- Congruence by an invertible matrix preserves the cone. -/
 theorem selfAdjointConjugate_mem_posCone_iff {C : Matrix (Fin m) (Fin m) 𝕜} (hC : C.det ≠ 0)
@@ -379,7 +266,8 @@ theorem abs_det_fderiv_hermInv {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (F
   rw [(hasFDerivAt_hermInv hX).fderiv, ContinuousLinearMap.det,
     ContinuousLinearMap.toLinearMap_neg, LinearMap.coe_toContinuousLinearMap, ← neg_one_smul ℝ,
     LinearMap.det_smul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
-    abs_det_selfAdjointConjugate, det_nonsing_inv, Ring.inverse_eq_inv', norm_inv,
+    Matrix.abs_det_selfAdjointConjugate, ← norm_det_rpow_two_mul_dimDivRank,
+    det_nonsing_inv, Ring.inverse_eq_inv', norm_inv,
     Real.inv_rpow (norm_nonneg _), Real.rpow_neg (norm_nonneg _)]
 
 /-- **Change of variables for inversion on the cone.** For an additive Haar measure on the

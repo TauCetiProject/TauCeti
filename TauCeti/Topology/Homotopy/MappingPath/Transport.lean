@@ -72,6 +72,8 @@ the image of `π₁(B, x)`.
 * `TauCeti.MappingPathFiber.zerothHomotopyLoopSpaceEquivFundamentalGroup_transport`: transport of
   loop spaces takes the class of `γ` to the class of `γ.trans ω`, which is left multiplication on
   `π₁` in Mathlib's convention.
+* `TauCeti.MappingPathFiber.joined_transport_toPath_ofFiber`: every point is joined to the
+  transport of a constant path.
 * `TauCeti.MappingPathFiber.joined_transport_mk_iff`,
   `TauCeti.MappingPathFiber.joined_transport_mk_refl_iff`: the loops whose transport fixes a given
   path component, and the component of a constant path.
@@ -305,7 +307,12 @@ transport along the path. -/
 def transportHomotopyEquiv (ω : Path k k') : MappingPathFiber f k ≃ₕ MappingPathFiber f k' :=
   (transportEquiv f ω).toHomotopyEquiv
 
+/-- The underlying map of `transportHomotopyEquiv f ω` is `transport f ω`. -/
 @[simp]
+theorem transportHomotopyEquiv_toFun (ω : Path k k') :
+    (transportHomotopyEquiv f ω).toFun = transport f ω :=
+  ContinuousMap.ext (FiberHomotopyEquiv.toHomotopyEquiv_apply _)
+
 theorem transportHomotopyEquiv_apply (ω : Path k k') (q : MappingPathFiber f k) :
     transportHomotopyEquiv f ω q = transport f ω q :=
   FiberHomotopyEquiv.toHomotopyEquiv_apply _ q
@@ -414,6 +421,19 @@ theorem transport_mk {x : B} (γ : Path (f x) k) (ω : Path k k') :
     (congrArg (fun δ : Path (f x) k ↦ δ.trans ω t) (Path.ext (coe_toPath f k _))).trans
       (congrFun (coe_toPath f k' ⟨(x, (γ.trans ω).toContinuousMap), Path.source _, Path.target _⟩)
         t).symm
+
+/-- Every point `q = (x, γ)` of the homotopy fibre is joined by a path to the transport along `γ` of
+the point `x` of the fibre over `f x`, included by constant paths. -/
+theorem joined_transport_toPath_ofFiber (q : MappingPathFiber f k) :
+    Joined (transport f (toPath f k q) (ofFiber f (f q.val.1) ⟨q.val.1, rfl⟩)) q := by
+  have h₁ : ofFiber f (f q.val.1) ⟨q.val.1, rfl⟩ =
+      ⟨(q.val.1, (Path.refl (f q.val.1)).toContinuousMap), Path.source _, Path.target _⟩ :=
+    Subtype.ext (ofFiber_val _ _ _)
+  have h₂ : q = ⟨(q.val.1, (toPath f k q).toContinuousMap), Path.source _, Path.target _⟩ :=
+    Subtype.ext (Prod.ext rfl (toContinuousMap_toPath f k q).symm)
+  conv_rhs => rw [h₂]
+  rw [h₁, transport_mk, joined_mk_iff]
+  exact ⟨Path.refl _, by rw [Path.map_refl]⟩
 
 /-- **The loops whose transport fixes a path component.** Transport along a loop `ω` at `k` keeps
 `(x, γ)` in its path component exactly when the class of the loop `γ · ω · γ⁻¹` at `f x` is in the

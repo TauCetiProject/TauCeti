@@ -13,7 +13,7 @@ import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.MetricSpace.Equicontinuity
-import TauCeti.Analysis.Convex.Segment
+import TauCeti.Analysis.Convex.Segment.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Topology.Path.Extend.Basic
 
@@ -28,6 +28,8 @@ not belong to any particular application.
 * `TauCeti.intervalIntegral.norm_integral_smul_eq_norm_integral_abs_smul`: replacing a real weight
   of constant weak sign almost everywhere by its absolute value preserves the norm of an interval
   integral, without integrability or completeness assumptions.
+* `TauCeti.intervalIntegral.integral_eq_neg_integral_comp_neg`: the substitution `t ↦ -t` turns
+  the integral over `a..b` into minus the integral over `-a..-b`.
 * `TauCeti.intervalIntegral.sum_integral_adjacent_intervals_fin` and
   `TauCeti.intervalIntegral.sum_integral_adjacent_intervals_Ico_int`: additivity of interval
   integrals over `Fin`-indexed and `ℤ`-indexed (`Finset.Ico a n`) partitions;
@@ -70,6 +72,8 @@ not belong to any particular application.
   as the sum of integrals over the `N + 1` uniform affine subintervals.
 * `TauCeti.intervalIntegral.norm_riemannSum_sub_integral_le`: quantitative error bound for
   uniform `(N + 1)`-subinterval left-endpoint Riemann sums in terms of subinterval oscillation.
+* `LipschitzWith.norm_riemannSum_sub_integral_le`: the uniform left-endpoint Riemann sum of a
+  `K`-Lipschitz function has error at most `K * (b - a)² / n`, for `n ≠ 0`.
 * `TauCeti.intervalIntegral.tendsto_integral_nhds_zero_of_ae_norm_le`: if `‖F i x‖ ≤ B i` almost
   everywhere on `Ι a b` eventually along `l` and `B i → 0`, then `∫ x in a..b, F i x ∂μ → 0`.
 * `TauCeti.intervalIntegral.eq_zero_of_tendsto_average_const`: a constant whose time averages
@@ -87,6 +91,9 @@ not belong to any particular application.
 * `TauCeti.tendsto_intervalIntegral_atTop_atBot`: the accumulated integral of a locally
   integrable function bounded below almost everywhere by a positive constant tends to `+∞` at
   `+∞` and to `-∞` at `-∞`.
+* `TauCeti.integral_integral_sub_mul_mul`: the double integral
+  `∫_u^v ∫_{u'}^{v'} (t - s) F(s) G(t) dt ds` over a product of two segments is the determinant
+  `(∫ F) (∫ t G) - (∫ s F) (∫ G)` of the first two moments of `F` and `G`.
 * `TauCeti.intervalIntegral.integral_mul_comp_mul_neg`: for an even `f : ℂ → ℂ`, the integral
   `∫ t in a..b, z f(tz)` is odd in `z`; `TauCeti.intervalIntegral.integral_mul_comp_mul_conj`:
   for `f` commuting with conjugation, it commutes with conjugation in `z`.
@@ -221,6 +228,13 @@ theorem dist_intervalAverage_add_le {E : Type*} [NormedAddCommGroup E] [NormedSp
     (add_le_add (bound T) (by simpa using bound 0))) hT.le
 
 namespace intervalIntegral
+
+/-- **Reflection of an interval integral.** The substitution `t ↦ -t` negates both endpoints, in
+the same order, and changes the sign of the integral. -/
+theorem integral_eq_neg_integral_comp_neg {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (g : ℝ → E) (a b : ℝ) :
+    ∫ t in a..b, g t = -∫ t in -a..-b, g (-t) := by
+  rw [intervalIntegral.integral_comp_neg, neg_neg, neg_neg, ← intervalIntegral.integral_symm]
 
 /-- For ordered endpoints and a measure giving points zero mass, the closed interval integral
 agrees with the oriented interval integral. -/
@@ -543,6 +557,40 @@ theorem norm_riemannSum_sub_integral_le {E : Type*} [NormedAddCommGroup E] [Norm
   rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_add_one]
   field_simp [hN1.ne']
 
+/-- For `n ≠ 0`, the uniform left-endpoint Riemann sum of a `K`-Lipschitz function on
+`a..b` differs from its integral by at most `K * (b - a)² / n`, in either order of the endpoints. -/
+theorem _root_.LipschitzWith.norm_riemannSum_sub_integral_le {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {K : NNReal} {g : ℝ → E}
+    (hg : LipschitzWith K g) (a b : ℝ) {n : ℕ} (hn : n ≠ 0) :
+    ‖((b - a) / n) • ∑ k ∈ Finset.range n, g (a + k * ((b - a) / n)) -
+      ∫ t in a..b, g t‖ ≤ (K : ℝ) * (b - a) ^ 2 / n := by
+  obtain ⟨N, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  have hN : (0 : ℝ) < N + 1 := Nat.cast_add_one_pos N
+  have hpt (k : ℕ) : AffineMap.lineMap a b ((k : ℝ) / (N + 1 : ℝ)) =
+      a + k * ((b - a) / (N + 1)) := by
+    rw [AffineMap.lineMap_apply_module, smul_eq_mul, smul_eq_mul]
+    ring
+  have hosc : ∀ k < N + 1, ∀ t ∈ uIoc
+      (AffineMap.lineMap a b ((k : ℝ) / (N + 1 : ℝ)))
+      (AffineMap.lineMap a b (((k + 1 : ℕ) : ℝ) / (N + 1 : ℝ))),
+      ‖g (AffineMap.lineMap a b ((k : ℝ) / (N + 1 : ℝ))) - g t‖ ≤
+        (K : ℝ) * (|b - a| / (N + 1)) := by
+    intro k _ t ht
+    have hd := Real.dist_left_le_of_mem_uIcc (uIoc_subset_uIcc ht)
+    rw [← dist_eq_norm]
+    refine ((hg.dist_le_mul _ _).trans (mul_le_mul_of_nonneg_left hd K.coe_nonneg)).trans_eq ?_
+    rw [hpt, hpt, Real.dist_eq, show
+      a + (k : ℝ) * ((b - a) / (N + 1)) -
+        (a + (k + 1 : ℕ) * ((b - a) / (N + 1))) = -(b - a) / (N + 1) by
+          push_cast; ring, abs_div, abs_neg, abs_of_pos hN]
+  have h := TauCeti.intervalIntegral.norm_riemannSum_sub_integral_le
+    (hg.continuous.intervalIntegrable a b) N hosc
+  simp only [hpt] at h
+  have hM : (K : ℝ) * (|b - a| / (N + 1)) * |b - a| = K * (b - a) ^ 2 / (N + 1) := by
+    rw [sq, ← abs_mul_abs_self (b - a)]
+    ring
+  simpa only [Nat.succ_eq_add_one, Nat.cast_add, Nat.cast_one] using h.trans_eq hM
+
 /-- **Parametric uniform convergence of uniform left-endpoint Riemann sums.** If `f : ℝ → α → E`
 is jointly continuous on `uIcc a b ×ˢ K` with `K` compact in `α` and `E` a Banach space, then the
 uniform `(N + 1)`-subinterval left-endpoint Riemann sums converge to `x ↦ ∫ t in a..b, f t x`
@@ -760,6 +808,27 @@ theorem tendsto_intervalIntegral_atTop_atBot {w : ℝ → ℝ}
     rw [intervalIntegral.integral_symm t, neg_le]
     simpa [sub_eq_add_neg, add_comm, ← neg_mul] using
       intervalIntegral.integral_mono_ae ht intervalIntegrable_const (hw t).symm hwm
+
+/-- The double integral `∫ᵤᵛ ∫ᵤ'ᵛ' (t - s) F(s) G(t) dt ds` is the determinant
+`(∫ᵤᵛ F) (∫ᵤ'ᵛ' t G) - (∫ᵤᵛ s F) (∫ᵤ'ᵛ' G)` of the first two moments of `F` on `[u, v]` and of `G`
+on `[u', v']`. -/
+theorem integral_integral_sub_mul_mul {𝕜 : Type*} [RCLike 𝕜] {μ ν : Measure ℝ}
+    {F G : ℝ → 𝕜} {u v u' v' : ℝ} (hF : IntervalIntegrable F μ u v)
+    (hG : IntervalIntegrable G ν u' v') :
+    ∫ s in u..v, ∫ t in u'..v', ((t : 𝕜) - s) * F s * G t ∂ν ∂μ =
+      (∫ s in u..v, F s ∂μ) * (∫ t in u'..v', (t : 𝕜) * G t ∂ν) -
+        (∫ s in u..v, (s : 𝕜) * F s ∂μ) * ∫ t in u'..v', G t ∂ν := by
+  -- The first moments are integrable: `t ↦ (t : 𝕜)` is continuous on each segment.
+  have hF₁ := hF.continuousOn_mul RCLike.continuous_ofReal.continuousOn
+  have hG₁ := hG.continuousOn_mul RCLike.continuous_ofReal.continuousOn
+  have hinner (s : ℝ) : ∫ t in u'..v', ((t : 𝕜) - s) * F s * G t ∂ν =
+      F s * (∫ t in u'..v', (t : 𝕜) * G t ∂ν) - (s : 𝕜) * F s * ∫ t in u'..v', G t ∂ν := by
+    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul,
+      ← intervalIntegral.integral_sub (hG₁.const_mul _) (hG.const_mul _)]
+    exact intervalIntegral.integral_congr fun t _ ↦ by ring
+  simp_rw [hinner]
+  rw [intervalIntegral.integral_sub (hF.mul_const _) (hF₁.mul_const _),
+    intervalIntegral.integral_mul_const, intervalIntegral.integral_mul_const]
 
 end TauCeti
 
