@@ -222,30 +222,19 @@ theorem linearIndependent_coinvariantsMk_mk_coroot {κ : Type*} {s : κ → b.su
   · obtain ⟨γ, hγ⟩ := Quotient.exact h
     exact Quotient.sound ⟨⟨_, γ, rfl⟩, (hrange γ (s i')).trans (congrArg Subtype.val hγ)⟩
 
-omit [IsDomain R] [CharZero R] [μ.ker.FiniteIndex] in
-/-- Each `Γ`-orbit of simple roots outside `J` has a member outside `J`. -/
-private theorem exists_notMem_mk_eq
-    (o : Quotient.mk (orbitRel (b.basedAutSupportPerm.comp μ).range b.support) '' Jᶜ) :
-    ∃ j ∉ J, Quotient.mk (orbitRel (b.basedAutSupportPerm.comp μ).range b.support) j = o :=
-  o.prop
-
 /-- The chosen representative outside `J` of a `Γ`-orbit of simple roots outside `J`. -/
 private noncomputable def orbitRep
     (o : Quotient.mk (orbitRel (b.basedAutSupportPerm.comp μ).range b.support) '' Jᶜ) :
-    b.support :=
-  (b.exists_notMem_mk_eq μ J o).choose
-
-omit [IsDomain R] [CharZero R] [μ.ker.FiniteIndex] in
-private theorem orbitRep_notMem
-    (o : Quotient.mk (orbitRel (b.basedAutSupportPerm.comp μ).range b.support) '' Jᶜ) :
-    b.orbitRep μ J o ∉ J :=
-  (b.exists_notMem_mk_eq μ J o).choose_spec.left
+    (Jᶜ : Set b.support) :=
+  Function.surjInv (Set.imageFactorization_surjective
+    (f := Quotient.mk (orbitRel (b.basedAutSupportPerm.comp μ).range b.support)) (s := Jᶜ)) o
 
 omit [IsDomain R] [CharZero R] [μ.ker.FiniteIndex] in
 private theorem mk_orbitRep
     (o : Quotient.mk (orbitRel (b.basedAutSupportPerm.comp μ).range b.support) '' Jᶜ) :
     Quotient.mk (orbitRel (b.basedAutSupportPerm.comp μ).range b.support) (b.orbitRep μ J o) = o :=
-  (b.exists_notMem_mk_eq μ J o).choose_spec.right
+  congrArg Subtype.val (Function.surjInv_eq (Set.imageFactorization_surjective
+    (f := Quotient.mk (orbitRel (b.basedAutSupportPerm.comp μ).range b.support)) (s := Jᶜ)) o)
 
 omit [IsDomain R] [CharZero R] [μ.ker.FiniteIndex] in
 /-- The chosen representative of the orbit of `j` has the same class as `j`. -/
@@ -263,13 +252,14 @@ noncomputable def basisKerCoinvariantsMapLevi :
     Module.Basis (Quotient.mk (orbitRel (b.basedAutSupportPerm.comp μ).range b.support) '' Jᶜ) R
       (LinearMap.ker (Coinvariants.map _ _ (b.leviFundamentalGroupMap μ J hJ))) :=
   (Module.Basis.span <| b.linearIndependent_coinvariantsMk_mk_coroot μ J hJ
-    (b.orbitRep_notMem μ J) fun o o' ho ↦ Subtype.ext <|
+    (s := fun o ↦ (b.orbitRep μ J o : b.support)) (fun o ↦ (b.orbitRep μ J o).property)
+    fun o o' ho ↦ Subtype.ext <|
       (b.mk_orbitRep μ J o).symm.trans (ho.trans (b.mk_orbitRep μ J o'))).map <|
     LinearEquiv.ofEq _ _ <| by
       rw [b.ker_coinvariantsMap_leviFundamentalGroupMap μ J hJ]
       refine congrArg (span R) (Set.Subset.antisymm ?_ ?_)
       · rintro _ ⟨o, rfl⟩
-        exact ⟨_, b.orbitRep_notMem μ J o, rfl⟩
+        exact ⟨_, (b.orbitRep μ J o).property, rfl⟩
       · rintro _ ⟨j, hj, rfl⟩
         exact ⟨_, b.coinvariantsMk_mk_coroot_orbitRep μ J hJ j hj⟩
 

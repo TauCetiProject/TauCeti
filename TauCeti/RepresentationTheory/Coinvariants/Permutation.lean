@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.NormInvariants
+import TauCeti.RepresentationTheory.OfMulAction.Coinvariants
 import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 
 /-!
@@ -89,19 +90,11 @@ theorem linearIndependent_coinvariantsMk [ρ.ker.FiniteIndex]
   have hf := coinvariantsMap_injective_of_ofMulAction hk f
     ((linearIndependent_iff_injective_finsuppLinearCombination.1 he).comp
       (coeffLinearEquiv k).injective)
-  have hf_apply (l : X →₀ k) : f ((coeffLinearEquiv k).symm l) = linearCombination k e l :=
-    congrArg (linearCombination k e) ((coeffLinearEquiv k).apply_symm_apply l)
-  refine linearIndependent_iff.2 fun l hl ↦ ?_
-  have h0 : Coinvariants.mk (ofMulAction k G X)
-      ((coeffLinearEquiv k).symm (mapDomain s l)) = 0 := hf <| by
-    rw [Coinvariants.map_mk, map_zero, ← hl]
-    refine (congrArg (Coinvariants.mk ρ)
-      ((hf_apply _).trans (linearCombination_mapDomain k s l))).trans ?_
-    exact apply_linearCombination k (Coinvariants.mk ρ) (e ∘ s) l
-  rw [Coinvariants.mk_eq_zero, coinvariantsKer_ofMulAction_eq_ker, LinearMap.mem_ker] at h0
-  have h1 := congrArg MonoidAlgebra.coeff h0
-  rw [coeff_mapDomainLinearMap, coeffLinearEquiv_symm_apply, MonoidAlgebra.coeff_ofCoeff,
-    ← mapDomain_comp, MonoidAlgebra.coeff_zero] at h1
-  exact mapDomain_injective hs (h1.trans mapDomain_zero.symm)
+  -- Points of distinct orbits are independent in `k[X]_G`, which is free on the orbits.
+  have h := (((MonoidAlgebra.basis _ k).map (ofMulActionCoinvariantsEquiv k G X).symm
+    ).linearIndependent.comp _ hs).map' (Coinvariants.map _ _ f) (LinearMap.ker_eq_bot.2 hf)
+  convert h using 1
+  funext i
+  simp [f, MonoidAlgebra.basis_apply]
 
 end Representation
