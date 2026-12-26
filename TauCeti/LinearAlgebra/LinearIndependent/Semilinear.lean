@@ -16,7 +16,7 @@ import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
 /-!
 # Linear independence over a fixed field
 
-Let `σ` be an endomorphism of a field `E` whose fixed elements all come from a field `F`
+Let `σ` be an endomorphism of a division ring `E` whose fixed elements all come from a field `F`
 (for instance the fixed field of a field automorphism). Suppose a family `v` in an `E`-module
 `M` lies in the equalizer of a `σ`-semilinear map `P : M → N` and an injective `E`-linear map
 `Q : M → N`. Then `v` is linearly independent over `E` as soon as it is linearly independent
@@ -25,8 +25,7 @@ over `F`: `LinearIndependent.extend_scalars_of_semilinear_eq`.
 This is the case `c = 1` of a statement about semilinear eigenvectors, that is, a family with
 `P (v i) = c i • Q (v i)` for scalars `c i`: such a family is linearly independent over `E` as soon
 as it is linearly independent over `F`, if every solution `x` of an equation `σ x * c j = c i * x`
-comes from `F` (`LinearIndependent.extend_scalars_of_semilinear_eq_smul`). For `σ = id` and pairwise
-distinct `c i`, the only solutions with `i ≠ j` are `x = 0`.
+comes from `F` (`LinearIndependent.extend_scalars_of_semilinear_eq_smul`).
 
 Taking `P` to be a `σ`-semilinear endomorphism of `M` and `Q` the identity recovers the
 injectivity half of Galois descent for vector spaces (Speiser's lemma): vectors fixed by `P`
@@ -68,7 +67,7 @@ injective `E`-linear map with the same domain and codomain, and let `v` be a fam
 lies in `F`. Then `v` is linearly independent over `E` as soon as it is linearly independent
 over `F`. -/
 theorem LinearIndependent.extend_scalars_of_semilinear_eq_smul {F E M N ι : Type*} [CommRing F]
-    [Field E] [Algebra F E] [AddCommGroup M] [Module F M] [Module E M] [IsScalarTower F E M]
+    [DivisionRing E] [Algebra F E] [AddCommGroup M] [Module F M] [Module E M] [IsScalarTower F E M]
     [AddCommGroup N] [Module E N] {σ : E →+* E} (P : M →ₛₗ[σ] N) (Q : M →ₗ[E] N)
     (hQ : Function.Injective Q) {v : ι → M} {c : ι → E} (hPQ : ∀ i, P (v i) = c i • Q (v i))
     (hc : ∀ i j x, σ x * c j = c i * x → x ∈ (algebraMap F E).range)
@@ -78,21 +77,18 @@ theorem LinearIndependent.extend_scalars_of_semilinear_eq_smul {F E M N ι : Typ
   obtain ⟨l, i, hl, hli1⟩ :=
     Submodule.exists_isSupportMinimal_apply_eq_one (mt linearIndependent_iff_ker.2 hli)
   -- Applying `P` gives the relation with coefficients `σ (l j) * c j`, so it is a multiple of `l`.
-  let l' : ι →₀ E := .onFinset l.support (fun j ↦ σ (l j) * c j) fun j hj ↦
-    mem_support_iff.2 fun h0 ↦ hj (by simp [h0])
+  let l' : ι →₀ E := linearCombination E (fun j ↦ single j (c j)) (l.mapRange σ (map_zero σ))
+  have hl'c (j : ι) : l' j = σ (l j) * c j := by simp [l', linearCombination_single_apply_eq_mul]
   have hl' : l' ∈ LinearMap.ker (linearCombination E v) := by
     refine LinearMap.mem_ker.2 (hQ ?_)
-    have h := congrArg P (LinearMap.mem_ker.1 hl.mem)
-    have hsum : linearCombination E v l' = ∑ j ∈ l.support, (σ (l j) * c j) • v j :=
-      linearCombination_onFinset _ _ _
-    rw [linearCombination_apply, Finsupp.sum, map_sum, map_zero] at h
-    rw [hsum, map_sum, map_zero, ← h]
-    exact Finset.sum_congr rfl fun j _ ↦ by
-      rw [map_smul, LinearMap.map_smulₛₗ, hPQ, smul_smul]
+    simpa [l', apply_linearCombinationₛₗ, apply_linearCombination, Function.comp_def, hPQ] using
+      congrArg P (LinearMap.mem_ker.1 hl.mem)
+  have hsupp : l'.support ⊆ l.support := fun j hj ↦
+    mem_support_iff.2 fun h0 ↦ mem_support_iff.1 hj (by simp [hl'c, h0])
   have hli' : i ∈ l.support := by simp [hli1]
   have hmul (j : ι) : σ (l j) * c j = c i * l j := by
-    simpa [l', hli1] using
-      DFunLike.congr_fun (hl.eq_smul_of_support_subset hl' support_onFinset_subset hli') j
+    simpa [hl'c, hli1] using
+      DFunLike.congr_fun (hl.eq_smul_of_support_subset hl' hsupp hli') j
   -- So the coefficients of `l` lie in `F`, and `l` is a relation over `F`.
   choose a ha using fun j ↦ hc i j _ (hmul j)
   have ha0 : a i = 0 := by
@@ -106,7 +102,7 @@ in `F`, `P` a `σ`-semilinear map and `Q` an injective `E`-linear map with the s
 codomain. A family on which `P` and `Q` agree is linearly independent over `E` as soon as it is
 linearly independent over `F`. -/
 theorem LinearIndependent.extend_scalars_of_semilinear_eq {F E M N ι : Type*} [CommRing F]
-    [Field E] [Algebra F E] [AddCommGroup M] [Module F M] [Module E M] [IsScalarTower F E M]
+    [DivisionRing E] [Algebra F E] [AddCommGroup M] [Module F M] [Module E M] [IsScalarTower F E M]
     [AddCommGroup N] [Module E N] {σ : E →+* E}
     (hσ : ∀ x, σ x = x → x ∈ (algebraMap F E).range) (P : M →ₛₗ[σ] N) (Q : M →ₗ[E] N)
     (hQ : Function.Injective Q) {v : ι → M} (hPQ : ∀ i, P (v i) = Q (v i))
