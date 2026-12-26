@@ -35,6 +35,7 @@ and `Γ` is the Galois group of a finite extension through which the Galois acti
 
 ## Main results
 
+* `TauCeti.ConstantGroup.flat_coordinateHopfAlgebra`: this algebra is flat if `H` is.
 * `TauCeti.ConstantGroup.coaction_comp` and `TauCeti.ConstantGroup.action_comp_hom`: change of the
   acting group.
 * `TauCeti.ConstantGroup.action_act_unop_hom`: the coaction formula for arbitrary points.
@@ -223,6 +224,13 @@ functions from the group to `H`. -/
 def semidirectProductAlgEquiv (ρ : Γ →* Aut H) :
     (action ρ).coordinateHopfAlgebra ≃ₐ[R] (Γ → H) :=
   (action ρ).coordinateAlgEquiv.trans (tensorCoordinateRingAlgEquiv R R H Γ)
+
+-- Instance search does not find `coordinateHopfAlgebra_flat` for `action ρ`, because it reduces the
+-- carrier of the object `CommHopfAlgCat.of R (coordinateRing R Γ)` to `coordinateRing R Γ`.
+/-- If `H` is flat, then so is the coordinate algebra of the semidirect product `Spec H ⋊ Γ_R`. -/
+instance flat_coordinateHopfAlgebra (ρ : Γ →* Aut H) [Module.Flat R H] :
+    Module.Flat R (action ρ).coordinateHopfAlgebra :=
+  (action ρ).coordinateHopfAlgebra_flat
 
 /-- On a pure tensor, the function of `semidirectProductAlgEquiv` is a product of values. -/
 @[simp]
