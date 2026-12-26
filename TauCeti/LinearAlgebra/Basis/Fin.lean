@@ -269,6 +269,8 @@ theorem coe_prod_reindex_finSumFinEquiv_finCongr_cycleRange {k : ℕ} (b : Basis
       -- `Fin.cast` along `m + n + 1 = m + n + 1` is the identity by definition.
       rfl
   rw [hb, coe_prod_reindex_finSumFinEquiv_cycleRange]
+  -- After `obtain rfl`, the remaining `Fin.cast` is along `m + n = m + n`, the identity by
+  -- definition.
   rfl
 
 /-- The product basis of `b` and `c` begins with `(b 0, 0)`, followed by the images under `f × g`

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Boundary.InducedOrientation
 public import TauCeti.Geometry.Manifold.Orientation.Interior
 import TauCeti.Geometry.Manifold.Boundary.SmoothMap
 import TauCeti.Geometry.Manifold.Boundary.TangentSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.LinearAlgebra.Basis.Fin
 
 /-!
@@ -92,7 +93,7 @@ private theorem isOutwardPointing_symm_of_isLocalMin {z : M × N}
     exact hv
   have hmin' : IsLocalMin (G ∘ id) z := hmin
   exact (isOutwardPointing_iff_mvfderiv_neg_of_isLocalMin hzb hmin'
-    (fun h ↦ hv'.ne (by rw [h]; rfl)) _).2 hv'
+    (fun h ↦ hv'.ne (by rw [h]; simp)) _).2 hv'
 
 omit [IsManifold (𝓡∂ (p + 1)) 1 M] [IsManifold (𝓡∂ (q + 1)) 1 N] in
 include hk in
@@ -118,8 +119,8 @@ private theorem isOutwardPointing_symm_of_mfderiv_eq {n : ℕ} {X : Type*} [Topo
   have hg : MDifferentiableAt (𝓡∂ (n + 1)) 𝓘(ℝ) g (π z) :=
     mdifferentiableAt_normal (IsManifold.chart_mem_maximalAtlas (π z)) (mem_chart_source _ _)
   refine isOutwardPointing_symm_of_isLocalMin c d hk hz (hg.comp z hπ)
-    (Filter.Eventually.of_forall fun u ↦
-      isMinOn_univ_iff.1 (isMinOn_extChartAt_apply_zero hx univ) (π u)) v ?_
+    (Filter.Eventually.of_forall fun u ↦ normal_le_of_mem_boundary hx (mem_chart_source _ _) (π u))
+    v ?_
   rw [mvfderiv_comp_apply z hg hπ, hv]
   exact (isOutwardPointing_iff_mvfderiv_chartAt_normal_neg hx _).1
     (isOutwardPointing_neg_single_zero hx)
@@ -137,10 +138,7 @@ private theorem isOutwardPointing_symm_inl {z : M × N}
       (∀ u, D u = mfderiv (𝓡∂ (p + q + 1 + 1)) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) id z u) →
       IsOutwardPointing z (D.symm (-EuclideanSpace.single 0 1, 0)) :=
   isOutwardPointing_symm_of_mfderiv_eq c d hk hz mdifferentiableAt_fst hz₁ _
-    -- `mfderiv_fst` lives on the tangent space of the product, which is the product of the
-    -- tangent spaces only up to unfolding `TangentSpace`, so `rw` cannot match it.
-    -- After the rewrite, `rfl` evaluates `ContinuousLinearMap.fst` at `(-e₀, 0)`.
-    (by erw [mfderiv_fst]; rfl)
+    (mfderiv_fst_apply _ _)
     (by rw [boundary_roundedChartedSpace]; exact Or.inl ⟨hz₁, trivial⟩)
 
 omit [IsManifold (𝓡∂ (p + 1)) 1 M] in
@@ -156,9 +154,7 @@ private theorem isOutwardPointing_symm_inr {z : M × N}
       (∀ u, D u = mfderiv (𝓡∂ (p + q + 1 + 1)) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) id z u) →
       IsOutwardPointing z (D.symm (0, -EuclideanSpace.single 0 1)) :=
   isOutwardPointing_symm_of_mfderiv_eq c d hk hz mdifferentiableAt_snd hz₂ _
-    -- As for `mfderiv_fst` above, `rw` cannot match `mfderiv_snd`.
-    -- After the rewrite, `rfl` evaluates `ContinuousLinearMap.snd` at `(0, -e₀)`.
-    (by erw [mfderiv_snd]; rfl)
+    (mfderiv_snd_apply _ _)
     (by rw [boundary_roundedChartedSpace]; exact Or.inr ⟨trivial, hz₂⟩)
 
 omit [IsManifold (𝓡∂ (p + 1)) 1 M] [IsManifold (𝓡∂ (q + 1)) 1 N] in
@@ -293,6 +289,78 @@ private theorem exists_basis_orientation_roundedFace_iff {EA HA A EB HB B : Type
   · rw [Fin.cons_succ, hB', ← hchain]
     rw [Module.Basis.map_apply, ← hDj, ContinuousLinearEquiv.coe_toLinearEquiv,
       ContinuousLinearEquiv.coe_coe]
+
+/-! ### The faces are open pieces of the boundary -/
+
+omit [IsManifold (𝓡∂ (p + 1)) 1 M] in
+include hk in
+/-- The face `∂M × N°` is a `C^k` local diffeomorphism into the boundary of the rounded product. -/
+theorem isLocalDiffeomorph_roundedBoundaryInl :
+    letI := roundedChartedSpace c d
+    haveI := isManifold_roundedChartedSpace c d
+    IsLocalDiffeomorph ((𝓡 p).prod (𝓡 (q + 1))) (𝓡 (p + q + 1)) k (roundedBoundaryInl c d) := by
+  let _ := roundedChartedSpace c d
+  have := isManifold_roundedChartedSpace c d
+  rintro ⟨x, y⟩
+  have hz : ((x : M), (y : N)) ∉ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N) :=
+    fun h ↦ (𝓡∂ (q + 1)).disjoint_interior_boundary.notMem_of_mem_left y.property h.2
+  obtain ⟨E, hE⟩ := ((𝓡∂ (q + 1)).isLocalDiffeomorph_subtypeVal_interior (n := 1)
+    y).isInvertible_mfderiv one_ne_zero
+  obtain ⟨Dj, hDj, -⟩ := exists_mfderiv_eq_prodMap c d hk (contMDiff_subtypeVal_boundary (k := 1))
+    ((𝓡∂ (q + 1)).contMDiff_subtypeVal_interior (n := 1)) (x, y)
+    (injective_mfderiv_subtypeVal_boundary x) (hE ▸ E.injective) (by simp; omega) hz
+    (roundedBoundaryInl c d) (coe_roundedBoundaryInl c d)
+  exact isLocalDiffeomorphAt_of_mfderiv_eq (contMDiff_roundedBoundaryInl c d).contMDiffOn
+    isOpen_univ (mem_univ _) (BoundarylessManifold.isInteriorPoint) hk hDj
+
+omit [IsManifold (𝓡∂ (q + 1)) 1 N] in
+include hk in
+/-- The face `M° × ∂N` is a `C^k` local diffeomorphism into the boundary of the rounded product. -/
+theorem isLocalDiffeomorph_roundedBoundaryInr :
+    letI := roundedChartedSpace c d
+    haveI := isManifold_roundedChartedSpace c d
+    IsLocalDiffeomorph ((𝓡 (p + 1)).prod (𝓡 q)) (𝓡 (p + q + 1)) k (roundedBoundaryInr c d) := by
+  let _ := roundedChartedSpace c d
+  have := isManifold_roundedChartedSpace c d
+  rintro ⟨x, y⟩
+  have hz : ((x : M), (y : N)) ∉ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N) :=
+    fun h ↦ (𝓡∂ (p + 1)).disjoint_interior_boundary.notMem_of_mem_left x.property h.1
+  obtain ⟨E, hE⟩ := ((𝓡∂ (p + 1)).isLocalDiffeomorph_subtypeVal_interior (n := 1)
+    x).isInvertible_mfderiv one_ne_zero
+  obtain ⟨Dj, hDj, -⟩ := exists_mfderiv_eq_prodMap c d hk
+    ((𝓡∂ (p + 1)).contMDiff_subtypeVal_interior (n := 1)) (contMDiff_subtypeVal_boundary (k := 1))
+    (x, y) (hE ▸ E.injective) (injective_mfderiv_subtypeVal_boundary y) (by simp; omega) hz
+    (roundedBoundaryInr c d) (coe_roundedBoundaryInr c d)
+  exact isLocalDiffeomorphAt_of_mfderiv_eq (contMDiff_roundedBoundaryInr c d).contMDiffOn
+    isOpen_univ (mem_univ _) (BoundarylessManifold.isInteriorPoint) hk hDj
+
+omit [IsManifold (𝓡∂ (p + 1)) 1 M] in
+include hk in
+/-- The face `∂M × N°` is an open embedding into the boundary of the rounded product. -/
+theorem isOpenEmbedding_roundedBoundaryInl :
+    letI := roundedChartedSpace c d
+    IsOpenEmbedding (roundedBoundaryInl c d) := by
+  let _ := roundedChartedSpace c d
+  refine (isLocalDiffeomorph_roundedBoundaryInl c d hk).isLocalHomeomorph
+    |>.isOpenEmbedding_of_injective fun w w' h ↦ ?_
+  have h' := congrArg Subtype.val h
+  simp only [coe_roundedBoundaryInl, Prod.mk.injEq] at h'
+  exact Prod.ext (Subtype.ext h'.1) (Subtype.ext h'.2)
+
+omit [IsManifold (𝓡∂ (q + 1)) 1 N] in
+include hk in
+/-- The face `M° × ∂N` is an open embedding into the boundary of the rounded product. -/
+theorem isOpenEmbedding_roundedBoundaryInr :
+    letI := roundedChartedSpace c d
+    IsOpenEmbedding (roundedBoundaryInr c d) := by
+  let _ := roundedChartedSpace c d
+  refine (isLocalDiffeomorph_roundedBoundaryInr c d hk).isLocalHomeomorph
+    |>.isOpenEmbedding_of_injective fun w w' h ↦ ?_
+  have h' := congrArg Subtype.val h
+  simp only [coe_roundedBoundaryInr, Prod.mk.injEq] at h'
+  exact Prod.ext (Subtype.ext h'.1) (Subtype.ext h'.2)
+
+/-! ### The boundary orientation on the faces -/
 
 include hk in
 /-- **The boundary orientation of the rounded product on the face `∂M × N°`.** The inclusion of

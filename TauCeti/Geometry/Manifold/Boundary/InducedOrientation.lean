@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Orientation.Basic
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
 public import TauCeti.LinearAlgebra.Orientation.Basis
 import TauCeti.Geometry.Manifold.Boundary.TangentSpace
+import TauCeti.LinearAlgebra.Basis.Fin
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 
 /-!
@@ -266,18 +267,10 @@ of a basis `b` of the tangent space of the boundary: a basis of the tangent spac
 def outwardBasis (x : (𝓡∂ (n + 1)).boundary M)
     (b : Module.Basis (Fin n) ℝ (TangentSpace (𝓡 n) x)) :
     Module.Basis (Fin (n + 1)) ℝ (TangentSpace (𝓡∂ (n + 1)) (x : M)) :=
-  basisOfLinearIndependentOfCardEqFinrank
-    (b := Fin.cons (-(EuclideanSpace.single 0 1 : TangentSpace (𝓡∂ (n + 1)) (x : M)))
-      fun i ↦ mfderiv (𝓡 n) (𝓡∂ (n + 1)) (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) x (b i))
-    (by
-      refine LinearIndependent.finCons (b.linearIndependent.map'
-        (mfderiv (𝓡 n) (𝓡∂ (n + 1)) (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) x).toLinearMap
-        (LinearMap.ker_eq_bot.2 (injective_mfderiv_subtypeVal_boundary x))) fun h ↦ ?_
-      refine (isOutwardPointing_neg_single_zero x.property).notMem_boundaryTangentSpace
-        (Submodule.span_le.2 ?_ h)
-      rintro _ ⟨i, rfl⟩
-      exact mfderiv_subtypeVal_mem_boundaryTangentSpace x (b i))
-    (by simp)
+  Module.Basis.mkFinConsOfNotMem
+    (-(EuclideanSpace.single 0 1 : TangentSpace (𝓡∂ (n + 1)) (x : M)))
+    (b.map (boundaryTangentEquiv x))
+    (isOutwardPointing_neg_single_zero x.property).notMem_boundaryTangentSpace (by simp)
 
 omit [IsManifold (𝓡∂ (n + 1)) 1 M] in
 /-- The outward-first basis is `-e₀` followed by the image of `b`. -/
@@ -286,8 +279,12 @@ theorem coe_outwardBasis (x : (𝓡∂ (n + 1)).boundary M)
     (b : Module.Basis (Fin n) ℝ (TangentSpace (𝓡 n) x)) :
     ⇑(outwardBasis x b) =
       Fin.cons (-(EuclideanSpace.single 0 1 : TangentSpace (𝓡∂ (n + 1)) (x : M)))
-      fun i ↦ mfderiv (𝓡 n) (𝓡∂ (n + 1)) (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) x (b i) :=
-  coe_basisOfLinearIndependentOfCardEqFinrank _ _
+      fun i ↦ mfderiv (𝓡 n) (𝓡∂ (n + 1)) (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) x (b i) := by
+  -- The negation of `-e₀` is that of the tangent space, not of `EuclideanSpace`, so `rw` cannot
+  -- match `Module.Basis.coe_mkFinConsOfNotMem`; unification up to unfolding can.
+  refine (Module.Basis.coe_mkFinConsOfNotMem _ _ _ _).trans (congrArg _ (funext fun i ↦ ?_))
+  simp only [Function.comp_apply, Submodule.subtype_apply, Module.Basis.map_apply,
+    coe_boundaryTangentEquiv_apply]
 
 /-- A basis `b` of the tangent space of the boundary is oriented for the induced boundary
 orientation exactly when the outward-first basis built from it is oriented. -/

@@ -62,7 +62,9 @@ differentiable at the corner, since squaring has zero derivative at the origin
   rounded atlas is `C^k`.
 * `TauCeti.roundedBoundaryInl`, `TauCeti.roundedBoundaryInr`: the faces `∂M × N°` and `M° × ∂N`
   of the boundary of the rounded product, as `C^k` maps into it
-  (`TauCeti.contMDiff_roundedBoundaryInl`, `TauCeti.contMDiff_roundedBoundaryInr`).
+  (`TauCeti.contMDiff_roundedBoundaryInl`, `TauCeti.contMDiff_roundedBoundaryInr`). Off the
+  corner, every boundary point lies on one of them
+  (`TauCeti.mem_range_roundedBoundaryInl_or_mem_range_roundedBoundaryInr`).
 * `TauCeti.isLocalDiffeomorphAt_id_roundedChartedSpace`: off `∂M × ∂N`, the identity of `M × N`
   from the rounded atlas to the product atlas is a `C^k` local diffeomorphism.
 * `TauCeti.isLocalDiffeomorph_roundedCorner`: the corner chart is a `C^k` local diffeomorphism
@@ -597,6 +599,52 @@ theorem contMDiff_roundedBoundaryInr [IsManifold (𝓡∂ (p + 1)) k M]
     funext (coe_roundedBoundaryInr c d)]
   exact (contMDiff_id_roundedChartedSpace c d).comp
     ((𝓡∂ (p + 1)).contMDiff_subtypeVal_interior.prodMap contMDiff_subtypeVal_boundary)
+
+/-- A boundary point of the rounded product lies on the face `∂M × N°` exactly when its second
+coordinate is an interior point of `N`. -/
+theorem mem_range_roundedBoundaryInl_iff
+    (z : letI := roundedChartedSpace c d; (𝓡∂ (p + q + 1 + 1)).boundary (M × N)) :
+    letI := roundedChartedSpace c d
+    z ∈ range (roundedBoundaryInl c d) ↔ (z : M × N).2 ∈ (𝓡∂ (q + 1)).interior N := by
+  let _ := roundedChartedSpace c d
+  refine ⟨?_, fun hz ↦ ?_⟩
+  · rintro ⟨w, rfl⟩
+    rw [coe_roundedBoundaryInl]
+    exact w.2.property
+  have h := (boundary_roundedChartedSpace c d).subset z.property
+  have h₁ : (z : M × N).1 ∈ (𝓡∂ (p + 1)).boundary M := h.elim (fun h ↦ h.1) fun h ↦
+    ((𝓡∂ (q + 1)).disjoint_interior_boundary.notMem_of_mem_left hz h.2).elim
+  exact ⟨(⟨_, h₁⟩, ⟨_, hz⟩), Subtype.ext (coe_roundedBoundaryInl c d _)⟩
+
+/-- A boundary point of the rounded product lies on the face `M° × ∂N` exactly when its first
+coordinate is an interior point of `M`. -/
+theorem mem_range_roundedBoundaryInr_iff
+    (z : letI := roundedChartedSpace c d; (𝓡∂ (p + q + 1 + 1)).boundary (M × N)) :
+    letI := roundedChartedSpace c d
+    z ∈ range (roundedBoundaryInr c d) ↔ (z : M × N).1 ∈ (𝓡∂ (p + 1)).interior M := by
+  let _ := roundedChartedSpace c d
+  refine ⟨?_, fun hz ↦ ?_⟩
+  · rintro ⟨w, rfl⟩
+    rw [coe_roundedBoundaryInr]
+    exact w.1.property
+  have h := (boundary_roundedChartedSpace c d).subset z.property
+  have h₂ : (z : M × N).2 ∈ (𝓡∂ (q + 1)).boundary N := h.elim (fun h ↦
+    ((𝓡∂ (p + 1)).disjoint_interior_boundary.notMem_of_mem_left hz h.1).elim) fun h ↦ h.2
+  exact ⟨(⟨_, hz⟩, ⟨_, h₂⟩), Subtype.ext (coe_roundedBoundaryInr c d _)⟩
+
+/-- **The two faces cover the boundary off the corner**: a boundary point of the rounded product
+outside `∂M × ∂N` lies on the face `∂M × N°` or on the face `M° × ∂N`. -/
+theorem mem_range_roundedBoundaryInl_or_mem_range_roundedBoundaryInr
+    (z : letI := roundedChartedSpace c d; (𝓡∂ (p + q + 1 + 1)).boundary (M × N))
+    (hz : (z : M × N) ∉ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N)) :
+    letI := roundedChartedSpace c d
+    z ∈ range (roundedBoundaryInl c d) ∨ z ∈ range (roundedBoundaryInr c d) := by
+  let _ := roundedChartedSpace c d
+  by_cases h₂ : (z : M × N).2 ∈ (𝓡∂ (q + 1)).interior N
+  · exact Or.inl ((mem_range_roundedBoundaryInl_iff c d z).2 h₂)
+  · refine Or.inr ((mem_range_roundedBoundaryInr_iff c d z).2 ?_)
+    rw [← ModelWithCorners.compl_boundary] at h₂ ⊢
+    exact fun h₁ ↦ hz ⟨h₁, not_not.1 h₂⟩
 
 /-! ### The corner chart -/
 
