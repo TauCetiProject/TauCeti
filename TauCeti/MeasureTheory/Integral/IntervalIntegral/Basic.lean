@@ -124,6 +124,9 @@ not belong to any particular application.
   translate `u ↦ f (u + c)` integrable on `[a - c, b - c]`.
 * `intervalIntegral.integral_of_not_completeSpace`: in an incomplete codomain every interval
   integral is `0`.
+* `ContinuousOn.eqOn_zero_of_intervalIntegral_eq_zero`: for a measure positive on nonempty open
+  sets, a real function continuous on `(a, b)`, interval integrable and almost everywhere
+  nonnegative on `(a, b]`, with integral zero over `a..b`, vanishes on `(a, b)`.
 * `ContinuousLinearEquiv.intervalIntegral_comp_comm`: a continuous linear equivalence commutes
   with interval integrals, with no integrability assumption.
 * `PiLp.ofLp_intervalIntegral`: `WithLp.ofLp` commutes with interval integrals of `PiLp`-valued
@@ -1013,6 +1016,19 @@ theorem abs_integral_norm_le_abs_integral_of_norm_le {G : Type*} [NormedAddCommG
       ((ae_restrict_iff' measurableSet_uIoc).2 (by simpa only [norm_norm] using hMm)) hm
 
 end TauCeti.intervalIntegral
+
+/-- For a measure positive on nonempty open sets, a real function continuous on `(a, b)`,
+interval integrable and almost everywhere nonnegative on `(a, b]`, whose integral over `a..b`
+vanishes, vanishes on `(a, b)`. -/
+theorem ContinuousOn.eqOn_zero_of_intervalIntegral_eq_zero {μ : Measure ℝ} [μ.IsOpenPosMeasure]
+    {f : ℝ → ℝ} {a b : ℝ} (hf : ContinuousOn f (Ioo a b)) (hfi : IntervalIntegrable f μ a b)
+    (h0 : 0 ≤ᵐ[μ.restrict (Ioc a b)] f) (h : ∫ x in a..b, f x ∂μ = 0) : EqOn f 0 (Ioo a b) := by
+  rcases le_or_gt a b with hab | hab
+  · have hae := (intervalIntegral.integral_eq_zero_iff_of_le_of_nonneg_ae hab h0 hfi).1 h
+    exact Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae_restrict_of_subset Ioo_subset_Ioc_self hae)
+      isOpen_Ioo hf continuousOn_const
+  · rw [Ioo_eq_empty_of_le hab.le]
+    exact eqOn_empty _ _
 
 /-- A continuous linear equivalence commutes with interval integrals of arbitrary functions;
 compare `ContinuousLinearMap.intervalIntegral_comp_comm`, which needs integrability. -/
