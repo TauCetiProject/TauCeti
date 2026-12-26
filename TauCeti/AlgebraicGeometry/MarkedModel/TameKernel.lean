@@ -5,13 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
 public import TauCeti.AlgebraicGeometry.MarkedModel.RegularProper
-public import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 public import TauCeti.AlgebraicGeometry.Scheme.TameKernel
-import TauCeti.AlgebraicGeometry.Morphisms.Generalizing.Dimension
-import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
-import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Principal
 
 /-!
 # The tame kernel of a regular proper model
@@ -24,31 +19,25 @@ whose local ring is a discrete valuation ring, has a tame symbol `M.tameHom y` o
 function field of `C`. The **tame kernel** `M.tameKernel` is the subgroup of the classes killed by
 all of them.
 
-Let `O` be a Dedekind domain. The codimension-one points of `M.X` are of two kinds. The horizontal
+Let `O` be a Dedekind domain. The codimension-one points of `M.X` are of two kinds
+(`TauCeti.RegularProperModel.exists_genericFibreInclusion_eq_or_exists_asIdeal_eq`). The horizontal
 ones are the codimension-one points of `C`, where the tame symbol of the model is that of `C`. The
-vertical ones are the generic points of the irreducible components of the closed fibres. For a curve
+vertical ones are the generic points of the irreducible components of the closed fibres
+(`TauCeti.RegularProperModel.coheight_eq_one_iff_isFiberGenericPoint`). For a curve
 `C` the horizontal conditions cut out the tame kernel of the function field, so `M.tameKernel` is
 its subgroup of the classes which are also unramified along the closed fibres. Whether this subgroup
 depends on the model is not addressed here.
 
 ## Main definitions
 
-* `TauCeti.RegularProperModel.functionFieldEquiv`: the function field of `C` is that of the total
-  space.
 * `TauCeti.RegularProperModel.tameHom`: the tame symbol at a codimension-one point of the model.
 * `TauCeti.RegularProperModel.tameKernel`: the classes with trivial tame symbol at every
   codimension-one point of the model.
 
 ## Main results
 
-* `TauCeti.RegularProperModel.exists_genericFibreInclusion_eq_or_exists_asIdeal_eq`: a
-  codimension-one point of the model is horizontal or vertical.
-* `TauCeti.RegularProperModel.coheight_eq_one_iff_isFiberGenericPoint`: the vertical codimension-one
-  points are the generic points of the components of the closed fibres.
 * `TauCeti.RegularProperModel.tameHom_eq_zero_iff_of_genericFibreInclusion_eq`: comparison of the
   horizontal tame symbols with those of `C`.
-* `TauCeti.RegularProperModel.finite_setOf_exists_ord_ne_zero`: a rational function has zeros or
-  poles along finitely many closed fibres.
 * `TauCeti.RegularProperModel.tameKernel_eq_comap`: the tame kernel of the model corresponds to
   that of its total space as an integral scheme.
 * `TauCeti.RegularProperModel.mem_tameKernel_iff_mem_tameKernel_functionField`: for a curve, the
@@ -75,70 +64,6 @@ universe u
 variable {O F : Type u} [CommRing O] [Field F] [Algebra O F] [IsFractionRing O F]
   {C : Scheme.{u}} [IsIntegral C] {toField : C ⟶ Spec (.of F)}
   (M : RegularProperModel O F C toField)
-
-/-- The function field of the total space of a regular proper model of an integral scheme `C` is
-the function field of `C`, by restriction to the marked generic fibre. This is the isomorphism from
-the function field of `C`. -/
-def functionFieldEquiv : C.functionField ≃+* M.X.functionField :=
-  M.genericFibreInclusion.functionFieldEquiv.symm
-
-/-- Restricting to the generic fibre the rational function on the model given by `f` returns
-`f`. -/
-@[simp]
-theorem functionFieldMap_functionFieldEquiv (f : C.functionField) :
-    M.genericFibreInclusion.functionFieldMap (M.functionFieldEquiv f) = f := by
-  rw [functionFieldEquiv, ← Scheme.Hom.functionFieldEquiv_apply, RingEquiv.apply_symm_apply]
-
-/-- The rational function on the model given by the restriction of `g` to the generic fibre is
-`g`. -/
-@[simp]
-theorem functionFieldEquiv_functionFieldMap (g : M.X.functionField) :
-    M.functionFieldEquiv (M.genericFibreInclusion.functionFieldMap g) = g := by
-  rw [functionFieldEquiv, ← Scheme.Hom.functionFieldEquiv_apply, RingEquiv.symm_apply_apply]
-
-/-- The inverse of `M.functionFieldEquiv` is the restriction of rational functions to the generic
-fibre. -/
-@[simp]
-theorem functionFieldEquiv_symm_apply (g : M.X.functionField) :
-    M.functionFieldEquiv.symm g = M.genericFibreInclusion.functionFieldMap g := by
-  rw [RingEquiv.symm_apply_eq, functionFieldEquiv_functionFieldMap]
-
-/-- **Orders on the generic fibre.** The order at a point `x` of the marked generic fibre of a
-rational function on the model is its order on `C`. -/
-@[simp]
-theorem ord_functionFieldEquiv_genericFibreInclusion [IsNoetherianRing O] [IsLocallyNoetherian C]
-    (f : C.functionField) (x : C) :
-    M.X.ord (M.functionFieldEquiv f) (M.genericFibreInclusion x) = C.ord f x := by
-  rw [← M.genericFibreInclusion.ord_functionFieldMap_of_isIso_stalkMap,
-    functionFieldMap_functionFieldEquiv]
-
-/-- **A rational function has zeros and poles along finitely many closed fibres.** For a
-rational function `f` on the generic fibre of a regular proper model, there are finitely many
-maximal ideals `p` of the base such that `f` has nonzero order at some codimension-one point over
-`p`. -/
-theorem finite_setOf_exists_ord_ne_zero [IsNoetherianRing O] (f : C.functionField) :
-    {p : HeightOneSpectrum O | ∃ y : CodimensionOnePoint M.X,
-      (M.toBase y).asIdeal = p.asIdeal ∧ M.X.ord (M.functionFieldEquiv f) y ≠ 0}.Finite := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · simp
-  have h := (SchemeWeilDivisor.finite_support_orderAt (Additive.ofMul
-    (Units.map (M.functionFieldEquiv : C.functionField →* M.X.functionField) (.mk0 f hf)))).image
-      fun y : CodimensionOnePoint M.X ↦ (M.toBase y).asIdeal
-  refine (h.preimage HeightOneSpectrum.asIdeal_injective.injOn).subset ?_
-  rintro p ⟨y, hp, hy⟩
-  exact ⟨y, by simpa [SchemeWeilDivisor.orderAt_apply] using hy, hp⟩
-
-/-- **Units of the base have order zero on a model**, at every point of the total space. -/
-theorem ord_functionFieldEquiv_algebraMap_units [IsNoetherianRing O] [C.Over (Spec (.of F))]
-    {M : RegularProperModel O F C (C ↘ Spec (.of F))} (y : M.X) (c : Oˣ) :
-    M.X.ord (M.functionFieldEquiv (algebraMap F C.functionField (algebraMap O F c))) y = 0 := by
-  let _ : M.X.Over (Spec (.of O)) := ⟨M.toBase⟩
-  have h := M.genericFibreInclusion.functionFieldMap_algebraMap_of_comp_eq
-    (φ := algebraMap O F) M.genericFibreInclusion_toBase c
-  rw [← h, functionFieldEquiv_functionFieldMap,
-    Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
-    Scheme.baseRingToFunctionField_apply]
-  exact Scheme.ord_of_isUnit (c.isUnit.map _) trivial
 
 /-! ### Tame symbols at the codimension-one points of the model -/
 
@@ -171,19 +96,6 @@ theorem tameHom_toK2_eq_zero_of_forall_ord_eq_zero [IsNoetherianRing O]
   refine Scheme.tameHom_toK2_eq_zero_of_forall_ord_eq_zero fun fg' hfg' ↦ ?_
   obtain rfl := Finset.mem_singleton.1 (Finsupp.support_single_subset hfg')
   exact h fg hfg
-
-variable {M} in
-/-- The local ring of `C` at a point which has codimension one in the model is a discrete valuation
-ring. -/
-theorem isDiscreteValuationRing_stalk_of_genericFibreInclusion_eq {x : C}
-    {y : CodimensionOnePoint M.X} (h : M.genericFibreInclusion x = y) :
-    IsDiscreteValuationRing (C.presheaf.stalk x) := by
-  obtain ⟨y, hy⟩ := y
-  obtain rfl : _ = y := h
-  have : IsDiscreteValuationRing (M.X.presheaf.stalk (M.genericFibreInclusion x)) :=
-    CodimensionOnePoint.isDiscreteValuationRing_stalk ⟨_, hy⟩
-  exact IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing
-    (asIso (M.genericFibreInclusion.stalkMap x)).commRingCatIsoToRingEquiv
 
 /-- **Horizontal tame symbols.** At a codimension-one point of the marked generic fibre, the tame
 symbol of the model vanishes on a class exactly when the tame symbol of `C` does. -/
@@ -225,36 +137,6 @@ theorem tameKernel_eq_comap : M.tameKernel = M.X.tameKernel.comap
       2).toAddMonoidHom := by
   ext c
   simp [mem_tameKernel_iff, Scheme.mem_tameKernel_iff, tameHom_apply]
-
-/-! ### Horizontal and vertical codimension-one points -/
-
-/-- **Codimension-one points of a model.** A codimension-one point of a regular proper model is
-either a codimension-one point of the marked generic fibre, or lies over a nonzero prime ideal of
-the base, that is, over a maximal ideal if the base is a Dedekind domain. -/
-theorem exists_genericFibreInclusion_eq_or_exists_asIdeal_eq (y : CodimensionOnePoint M.X) :
-    (∃ x : CodimensionOnePoint C, M.genericFibreInclusion (x : C) = y) ∨
-      ∃ p : HeightOneSpectrum O, (M.toBase y).asIdeal = p.asIdeal := by
-  by_cases hy : (M.toBase y).asIdeal = ⊥
-  · obtain ⟨x, hx⟩ := M.mem_range_genericFibreInclusion_iff.2 hy
-    have := isDiscreteValuationRing_stalk_of_genericFibreInclusion_eq hx
-    exact .inl ⟨⟨x, Scheme.coheight_eq_one_of_isDiscreteValuationRing⟩, hx⟩
-  · exact .inr ⟨⟨_, (M.toBase y).isPrime, hy⟩, rfl⟩
-
-omit [IsFractionRing O F] [IsIntegral C] in
-/-- **The vertical codimension-one points are the generic points of the components of the closed
-fibres.** A point of a regular proper model over a maximal ideal of a Dedekind domain has
-codimension one exactly when it is the generic point of an irreducible component of its fibre. -/
-theorem coheight_eq_one_iff_isFiberGenericPoint [IsDedekindDomain O] {y : M.X}
-    {p : HeightOneSpectrum O} (h : (M.toBase y).asIdeal = p.asIdeal) :
-    coheight y = 1 ↔ M.toBase.IsFiberGenericPoint y := by
-  have hgen : M.toBase y ≠ genericPoint (Spec (.of O)) := fun h' ↦ p.ne_bot <| by
-    rw [← h, h', genericPoint_eq_bot_of_affine, PrimeSpectrum.asIdeal_bot]
-  have hdim : topologicalKrullDim (Spec (.of O)) ≤ 1 :=
-    (topologicalKrullDim_Spec _).trans_le (Ring.krullDimLE_iff.1 inferInstance)
-  have hp := (Scheme.coheight_eq_one_iff_ne_genericPoint hdim).2 hgen
-  rw [← hp]
-  exact M.toBase.coheight_eq_coheight_apply_iff_isFiberGenericPoint
-    (Flat.generalizingMap M.toBase)
 
 /-! ### Comparison with the tame kernel of the function field -/
 
