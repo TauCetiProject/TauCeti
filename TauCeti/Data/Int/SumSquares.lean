@@ -21,7 +21,8 @@ integer vectors over any index type, and `sum_sq_eq_one_iff` is its corollary fo
 type. This separates the arithmetic fact from its applications: the roots of integer lattices,
 and the norm-one vectors of the form of a basis over `ℤ` (`Module.Basis.toDual_self_eq_one_iff`).
 Likewise the squares sum to two exactly for the vectors `±eᵢ ± eⱼ` with `i ≠ j`
-(`finsuppSum_sq_eq_two_iff`).
+(`finsuppSum_sq_eq_two_iff`), which gives the norm-two vectors of the form of a basis
+(`Module.Basis.toDual_self_eq_two_iff`).
 
 Four integers whose squares sum to a multiple of `4` all have the same parity, because
 `X ^ 2 % 4 = X % 2`. Two integers whose squares sum to `4 n` are both even, so halving them

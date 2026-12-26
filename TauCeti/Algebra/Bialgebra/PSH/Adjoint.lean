@@ -190,7 +190,7 @@ theorem adjoint_basis_left_eq_zero_of_repr_ne_zero {x y : H} (hx : ∀ α, 0 ≤
 
 /-- If `x` and `y` have nonnegative coordinates and `x* y = 0`, then `x*` kills every basis element
 `α` with `α* y ≠ 0`, that is every `α` such that `y` pairs nontrivially with a multiple of `α`. -/
-theorem adjoint_basis_eq_zero_of_adjoint_basis_ne_zero {x y : H}
+theorem adjoint_basis_right_eq_zero_of_adjoint_basis_left_ne_zero {x y : H}
     (hx : ∀ α, 0 ≤ P.basis.repr x α) (hy : ∀ α, 0 ≤ P.basis.repr y α) (h : P.adjoint x y = 0)
     {α : Ω} (hα : P.adjoint (P.basis α) y ≠ 0) : P.adjoint x (P.basis α) = 0 := by
   contrapose! hα

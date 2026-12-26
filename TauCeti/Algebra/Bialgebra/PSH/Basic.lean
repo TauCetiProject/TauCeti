@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.Bialgebra.Basic
-import TauCeti.Data.Int.SumSquares
 import TauCeti.LinearAlgebra.BilinearForm.BasisToDual
 
 /-!
@@ -182,23 +181,6 @@ theorem inner_pos {x y : H} (hx : ∀ α, 0 ≤ P.basis.repr x α) (hy : ∀ α,
     {α : Ω} (hxα : 0 < P.basis.repr x α) (hyα : 0 < P.basis.repr y α) : 0 < P.inner x y :=
   letI := Classical.decEq Ω
   P.basis.toDual_pos hx hy hxα hyα
-
-/-- An element with nonnegative coordinates and `⟪x, x⟫ = 2` is the sum of two distinct basis
-elements. -/
-theorem exists_eq_basis_add_basis_of_inner_self_eq_two {x : H} (hx : ∀ α, 0 ≤ P.basis.repr x α)
-    (h : P.inner x x = 2) : ∃ α β, α ≠ β ∧ x = P.basis α + P.basis β := by
-  classical
-  have hsum : ((P.basis.repr x).sum fun _ c => c ^ 2) = 2 := by
-    simpa only [inner_apply, Finsupp.sum, sq] using h
-  obtain ⟨α, β, hαβ, a, b, hab⟩ := finsuppSum_sq_eq_two_iff.1 hsum
-  have ha := hx α
-  have hb := hx β
-  simp only [hab, add_apply, Finsupp.single_apply, hαβ, hαβ.symm, ite_true, ite_false,
-    add_zero, zero_add] at ha hb
-  obtain rfl : a = 1 := (Int.units_eq_one_or a).resolve_right fun h => by simp [h] at ha
-  obtain rfl : b = 1 := (Int.units_eq_one_or b).resolve_right fun h => by simp [h] at hb
-  refine ⟨α, β, hαβ, P.basis.repr.injective ?_⟩
-  simpa using hab
 
 /-- The form on `H ⊗[ℤ] H` is the tensor square of the form on `H`. The factors are in the order
 of `Module.Basis.tensorProduct_repr_tmul_apply`. -/
