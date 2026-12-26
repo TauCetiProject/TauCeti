@@ -96,6 +96,7 @@ theorem IsEffectiveCartier.isRegularLocalRing_stalk_of_mem_support
   exact .of_ringEquiv (IsLocalization.algEquiv P.primeCompl
     (Localization.AtPrime P) (X.presheaf.stalk x)).toRingEquiv
 
+omit [IsLocallyNoetherian X] in
 /-- An effective Cartier divisor has order one at the image of a point where its local ring
 is regular. -/
 @[simp]
@@ -103,24 +104,13 @@ theorem IsEffectiveCartier.stalkOrder_subschemeι_eq_one_of_isRegularLocalRing
     (hI : I.IsEffectiveCartier) (z : I.subscheme)
     [IsRegularLocalRing (I.subscheme.presheaf.stalk z)] :
     I.stalkOrder (I.subschemeι z) = 1 := by
-  have hx : I.subschemeι z ∈ I.support := I.range_subschemeι.le (Set.mem_range_self z)
-  have : IsRegularLocalRing (X.presheaf.stalk (I.subschemeι z) ⧸
-      I.stalkIdeal (I.subschemeι z)) :=
-    .of_ringEquiv (I.stalkQuotientStalkIdealEquiv z).symm
-  obtain ⟨a, ha, heq⟩ := hI.exists_stalkIdeal_eq_span_singleton (I.subschemeι z)
-  have : IsRegularLocalRing (X.presheaf.stalk (I.subschemeι z) ⧸ Ideal.span {a}) :=
-    heq ▸ ‹IsRegularLocalRing (X.presheaf.stalk (I.subschemeι z) ⧸ _)›
-  have ham : a ∈ IsLocalRing.maximalIdeal (X.presheaf.stalk (I.subschemeι z)) :=
-    IsLocalRing.le_maximalIdeal ((I.mem_support_iff_stalkIdeal_ne_top _).mp hx)
-      (heq ▸ Ideal.mem_span_singleton_self a)
-  have := TauCeti.IsRegularLocalRing.of_quotient_nonZeroDivisor _ ham
-    (isLeftRegular_iff_isRegular.mp ha.isLeftRegular).mem_nonZeroDivisors
-  have hne : I.stalkIdeal (I.subschemeι z) ≠ ⊥ := by
-    rw [heq, ne_eq, Ideal.span_singleton_eq_bot]
-    exact ha.isLeftRegular.ne_zero
+  obtain ⟨a, -, ha⟩ := hI.exists_stalkIdeal_eq_span_singleton (I.subschemeι z)
   simpa only [ker_subschemeι] using
-    I.subschemeι.stalkOrder_ker_apply_eq_one_of_isRegularLocalRing z (by rwa [ker_subschemeι])
+    I.subschemeι.stalkOrder_ker_apply_eq_one_of_isRegularLocalRing z
+      (by rw [ker_subschemeι, ha]; exact Submodule.fg_span_singleton a)
+      (by simpa only [ker_subschemeι] using hI.stalkIdeal_ne_bot (I.subschemeι z))
 
+omit [IsLocallyNoetherian X] in
 /-- A regular effective Cartier divisor has order one at every point of its support. -/
 @[simp]
 theorem IsEffectiveCartier.stalkOrder_eq_one_of_isRegular (hI : I.IsEffectiveCartier)
