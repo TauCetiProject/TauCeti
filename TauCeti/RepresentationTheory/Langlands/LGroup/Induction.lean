@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Induction
-public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Restriction
 public import TauCeti.RepresentationTheory.WeilDeligne.Local.Geometric.Induction
 import TauCeti.Algebra.Group.Hom.Powers
-import TauCeti.GroupTheory.Index.Basic
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
@@ -36,15 +35,11 @@ cardinalities of the two residue fields. The base has to change with the field: 
 
 ## Main definitions
 
-* `TauCeti.Langlands.LGroup.IsRestriction`: the restriction of a homomorphism to an L-group.
-* `TauCeti.Langlands.LGroup.representation`: the representation of the group `G(K) ⋊ Γ` attached to
-  an algebraic representation of `G ⋊ Γ`.
 * `TauCeti.Langlands.LGroup.inducedCompEquiv`: the composite of an induced representation with `φ`
   is a coinduced representation, if the spectrum of `K` is connected.
 
 ## Main results
 
-* `TauCeti.Langlands.LGroup.exists_isRestriction`: existence of the restriction.
 * `TauCeti.Langlands.LGroup.isGeometric_representation_induced_comp_iff` and
   `TauCeti.Langlands.LGroup.weightMultiset_representation_induced`: weights of an induced
   representation.
@@ -72,110 +67,14 @@ namespace TauCeti.Langlands.LGroup
 universe u
 
 variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Γ Δ : Type u} [Group Γ]
-  [Group Δ]
-
-section Restriction
-
-variable {K : Type u} [CommRing K] [Algebra k K] {W W' : Type*} [Group W] [Group W']
-
-/-- **Restriction of a homomorphism to an L-group.** Let `Γ` act on `G` and let `j : Δ → Γ` be a
-homomorphism. The homomorphism `φ' : W' → G(K) ⋊ Δ` is the restriction of `φ : W → G(K) ⋊ Γ` along
-`ψ : W' → W` if `ψ` is injective, `φ` and `φ'` agree on `W'`, the image of `W'` is the preimage of
-`j(Δ)` under the projection of `φ` to `Γ`, and every coset `j(Δ) γ` contains the projection of an
-element of `W`.
-
-The example to have in mind is an L-parameter `φ` of a local field `F` and its restriction `φ'` to
-the Weil group of a finite extension `E`, where `Γ` and `Δ` are the Galois groups over `F` and `E`
-of a Galois extension of `F` that contains `E`. -/
-structure IsRestriction {ρ : Γ →* Aut H} {j : Δ →* Γ} (φ : W →* LGroup ρ K)
-    (φ' : W' →* LGroup (ρ.comp j) K) (ψ : W' →* W) : Prop where
-  /-- `W'` is a subgroup of `W`. -/
-  injective : Function.Injective ψ
-  /-- `φ` and `φ'` agree on `W'`. -/
-  map_comp : (map (𝟙 H) j (fun _ ↦ by simp) K).comp φ' = φ.comp ψ
-  /-- `W'` contains the preimage of `j(Δ)`. -/
-  mem_range (w : W) : (φ w).right ∈ j.range → w ∈ ψ.range
-  /-- `W` acts transitively on the cosets of `j(Δ)`. -/
-  exists_mul_eq (γ : Γ) : ∃ (δ : Δ) (w : W), j δ * (φ w).right = γ
-
-variable {ρ : Γ →* Aut H} {j : Δ →* Γ} {φ : W →* LGroup ρ K} {φ' : W' →* LGroup (ρ.comp j) K}
-  {ψ : W' →* W}
-
-namespace IsRestriction
-
-/-- The components in `Γ` of `φ` and `φ'` agree. -/
-theorem map_right (h : IsRestriction φ φ' ψ) (w : W') : j (φ' w).right = (φ (ψ w)).right := by
-  simpa using congrArg SemidirectProduct.right (DFunLike.congr_fun h.map_comp w)
-
-/-- The components in `G(K)` of `φ` and `φ'` agree. -/
-theorem map_left (h : IsRestriction φ φ' ψ) (w : W') : (φ' w).left = (φ (ψ w)).left := by
-  simpa using congrArg SemidirectProduct.left (DFunLike.congr_fun h.map_comp w)
-
-/-- The image of `W'` is the preimage of the image of `Δ`. -/
-theorem range_eq (h : IsRestriction φ φ' ψ) : ψ.range = j.range.comap (rightHom.comp φ) := by
-  refine le_antisymm ?_ fun w hw ↦ h.mem_range w hw
-  rintro _ ⟨w, rfl⟩
-  exact ⟨(φ' w).right, h.map_right w⟩
-
-/-- The index of `W'` in `W` is the index of the image of `Δ` in `Γ`. -/
-theorem index_range (h : IsRestriction φ φ' ψ) : ψ.range.index = j.range.index := by
-  rw [h.range_eq, Subgroup.index_comap]
-  refine Subgroup.relIndex_eq_index_of_mul_eq_univ (Set.eq_univ_of_forall fun γ ↦ ?_)
-  obtain ⟨δ, w, hw⟩ := h.exists_mul_eq γ⁻¹
-  refine ⟨((φ w).right)⁻¹, inv_mem ⟨w, rfl⟩, (j δ)⁻¹, inv_mem ⟨δ, rfl⟩, ?_⟩
-  simp only [← mul_inv_rev, hw, inv_inv]
-
-/-- If the image of `Δ` in `Γ` has finite index, then so does the image of `W'` in `W`. -/
-theorem finiteIndex_range [j.range.FiniteIndex] (h : IsRestriction φ φ' ψ) :
-    ψ.range.FiniteIndex :=
-  ⟨h.index_range ▸ Subgroup.FiniteIndex.index_ne_zero⟩
-
-end IsRestriction
-
-/-- If `j` is injective and `W` acts transitively on the cosets of `j(Δ)` in `Γ`, then `φ` has a
-restriction to the preimage of `j(Δ)` in `W`. -/
-theorem exists_isRestriction (hj : Function.Injective j) (φ : W →* LGroup ρ K)
-    (hφ : ∀ γ : Γ, ∃ (δ : Δ) (w : W), j δ * (φ w).right = γ) :
-    ∃ φ' : j.range.comap (rightHom.comp φ) →* LGroup (ρ.comp j) K,
-      IsRestriction φ φ' (j.range.comap (rightHom.comp φ)).subtype := by
-  choose δ hδ using fun w : j.range.comap (rightHom.comp φ) ↦ w.property
-  have hδ' (w) : j (δ w) = (φ w).right := hδ w
-  refine ⟨⟨⟨fun w ↦ ⟨(φ w).left, δ w⟩, ?_⟩, fun w w' ↦ ?_⟩, Subtype.val_injective, ?_, ?_, hφ⟩
-  · exact SemidirectProduct.ext (by simp) (hj (by simp [hδ']))
-  · refine SemidirectProduct.ext ?_ (hj (by simp [hδ']))
-    simp [pointsAction_comp, hδ']
-  · ext1 w
-    exact SemidirectProduct.ext (by simp) (by simp [hδ'])
-  · exact fun w hw ↦ ⟨⟨w, hw⟩, rfl⟩
-
-end Restriction
-
-variable [Finite Γ] [Finite Δ] (ρ : Γ →* Aut H)
-
-/-- **The representation of an L-group attached to an algebraic representation.** Let a finite group
-`Γ` act on `G = Spec H`. An algebraic representation `V` of the affine group `G ⋊ Γ` gives a
-representation of the group `G(K) ⋊ Γ` on `K ⊗ V`. -/
-abbrev representation (K : Type u) [CommRing K] [Algebra k K] (V : Type*)
-    [AddCommMonoid V] [Module k V] [Comodule k (action ρ).coordinateHopfAlgebra V] :
-    Representation K (LGroup ρ K) (K ⊗[k] V) :=
-  (pointsRepresentation (A := K) V : Representation K _ _).comp (semidirectPoint ρ K)
-
-variable {j : Δ →* Γ} (M : Type*) [AddCommGroup M] [Module k M]
-  [Comodule k (action (ρ.comp j)).coordinateHopfAlgebra M]
+  [Group Δ] [Finite Γ] [Finite Δ] (ρ : Γ →* Aut H) {j : Δ →* Γ}
+  (M : Type*) [AddCommGroup M] [Module k M] [Comodule k (action (ρ.comp j)).coordinateHopfAlgebra M]
 
 section Mackey
 
-variable {K : Type u} [CommRing K] [Algebra k K]
-
-/-- On points, restriction of functions to `G ⋊ Δ` is the homomorphism of L-groups given by `j`. -/
-theorem mapDomain_restrictActing_semidirectPoint_eq_map (x : LGroup (ρ.comp j) K) :
-    BialgHom.mapDomain (restrictActing ρ j).hom (semidirectPoint (ρ.comp j) K x) =
-      semidirectPoint ρ K (map (𝟙 H) j (fun _ ↦ by simp) K x) :=
-  (mapDomain_restrictActing_semidirectPoint ρ j x.left x.right).trans <|
-    congrArg _ <| SemidirectProduct.ext (by simp) (by simp)
-
-variable [Module.Flat k H] {W W' : Type*} [Group W] [Group W'] {φ : W →* LGroup ρ K}
-  {φ' : W' →* LGroup (ρ.comp j) K} {ψ : W' →* W}
+variable {K : Type u} [CommRing K] [Algebra k K] [Module.Flat k H]
+  {W W' : Type*} [Group W] [Group W'] {φ : W →* LGroup ρ K} {φ' : W' →* LGroup (ρ.comp j) K}
+  {ψ : W' →* W}
 
 omit [Module.Flat k H] in
 /-- The points of `G ⋊ Δ` and `G ⋊ Γ` given by `φ'` and `φ` agree along `ψ`. -/

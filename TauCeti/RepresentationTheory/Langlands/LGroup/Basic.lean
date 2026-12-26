@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Points
+public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Topology.Algebra.Group.Semidirect.Product
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.GroupTheory.SemidirectProduct
@@ -42,6 +43,8 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
   homomorphism of affine groups.
 * `TauCeti.Langlands.LGroup.toFiniteForm`: the homomorphism from `G(K) ⋊ W` to the `K`-points of
   the affine group `G ⋊ Q`.
+* `TauCeti.Langlands.LGroup.representation`: the representation of the group `G(K) ⋊ Q` attached to
+  an algebraic representation of `G ⋊ Q`.
 
 ## Main results
 
@@ -218,6 +221,22 @@ theorem continuous_toFiniteForm [TopologicalSpace W] [SeparatelyContinuousMul W]
   exact (hl.mul hr).congr fun x ↦ (hx x).symm
 
 end FiniteForm
+
+section Representation
+
+open TauCeti.Comodule TauCeti.ConstantGroup
+open scoped TensorProduct
+
+/-- **The representation of an L-group attached to an algebraic representation.** Let a finite group
+`Q` act on `G = Spec H`. An algebraic representation `V` of the affine group `G ⋊ Q` gives a
+representation of the group `G(K) ⋊ Q` on `K ⊗ V`. -/
+abbrev representation {Q : Type u} [Group Q] [Finite Q] (ρ : Q →* Aut H) (K : Type u) [CommRing K]
+    [Algebra k K] (V : Type*) [AddCommMonoid V] [Module k V]
+    [Comodule k (action ρ).coordinateHopfAlgebra V] :
+    Representation K (LGroup ρ K) (K ⊗[k] V) :=
+  (pointsRepresentation (A := K) V : Representation K _ _).comp (semidirectPoint ρ K)
+
+end Representation
 
 end LGroup
 
