@@ -164,6 +164,7 @@ theorem continuous_tmul :
   have : IsModuleTopology ℤ_[p] (PadicTateTwist p Ω) := isModuleTopology_of_finite_of_compactSpace
   let B : PadicTateTwist p Ω →ₗ[ℤ_[p]] PadicTateTwist p Ω →ₗ[ℤ_[p]] PadicTateTwistTwo p Ω :=
     TensorProduct.mk ℤ_[p] _ _
+  -- by definition `tmul` has the same underlying function as `B`
   exact IsModuleTopology.continuous_bilinear_of_finite_left B
 
 end Domain

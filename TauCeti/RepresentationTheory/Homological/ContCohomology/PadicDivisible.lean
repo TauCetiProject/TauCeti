@@ -49,29 +49,6 @@ namespace TauCeti.ContCohomology
 variable {p : ℕ} [Fact p.Prime] {M : Type*} [AddCommGroup M] [TopologicalSpace M]
   [IsTopologicalAddGroup M] [CompactSpace M] [T2Space M] [Module ℤ_[p] M] [ContinuousSMul ℤ_[p] M]
 
-/-- **Divisible sequences of cochains are coboundaries.** Let `δ` be an additive map from
-`M`-valued functions on `X` to `M`-valued functions on `Y`. If `cₙ - p cₙ₊₁ = δ bₙ` with every `bₙ`
-continuous, then `c₀ = δ β` for a continuous `β`. -/
-private theorem exists_continuous_map_eq {X Y : Type*} [TopologicalSpace X]
-    (δ : (X → M) →+ (Y → M)) {c : ℕ → Y → M} {b : ℕ → X → M} (hb : ∀ n, Continuous (b n))
-    (h : ∀ n, δ (b n) = c n - p • c (n + 1)) : ∃ β : X → M, Continuous β ∧ δ β = c 0 := by
-  have hp : IsTopologicallyNilpotent (p : ℤ_[p]) :=
-    Huber.PadicInt.isTopologicallyNilpotent_iff_dvd.2 dvd_rfl
-  let β (n : ℕ) (x : X) : M := ∑' i, (p : ℤ_[p]) ^ i • b (n + i) x
-  have hβ (n : ℕ) : β n = b n + p • β (n + 1) := funext fun x ↦ by
-    simpa only [β, Pi.add_apply, Pi.smul_apply, Nat.cast_smul_eq_nsmul, add_zero, add_assoc,
-      add_comm 1] using hp.tsum_pow_smul_eq_add fun i ↦ b (n + i) x
-  have hstep (n : ℕ) : c n - δ (β n) = p • (c (n + 1) - δ (β (n + 1))) := by
-    rw [hβ, map_add, map_nsmul, h, nsmul_sub]
-    abel
-  have hpow (n : ℕ) : c 0 - δ (β 0) = p ^ n • (c n - δ (β n)) := by
-    induction n with
-    | zero => simp
-    | succ n ih => rw [ih, hstep, smul_smul, pow_succ]
-  refine ⟨β 0, hp.continuous_tsum_pow_smul fun i ↦ hb _, (sub_eq_zero.1 <| funext fun y ↦ ?_).symm⟩
-  refine hp.eq_zero_of_forall_exists_eq_pow_smul fun n ↦ ⟨(c n - δ (β n)) y, ?_⟩
-  rw [hpow n, Pi.smul_apply, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul]
-
 variable {G : Type*} [Monoid G] [TopologicalSpace G] [ContinuousMul G] [DistribMulAction G M]
   [ContinuousSMul G M]
 
@@ -86,7 +63,10 @@ theorem H2_eq_zero_of_forall_eq_nsmul_succ {x : ℕ → H2 G M} (hx : ∀ n, x n
       rw [QuotientAddGroup.mk_nsmul, hc, hc, hx]
     simpa using H2pi_eq_iff.1 h
   choose b hb hbc using fun n ↦ mem_B2_iff.1 (hd n)
-  obtain ⟨β, hβ, h⟩ := exists_continuous_map_eq (d1 G M) hb hbc
+  obtain ⟨β, hβ, h⟩ := (Huber.PadicInt.isTopologicallyNilpotent_iff_dvd.2
+    (dvd_refl (p : ℤ_[p]))).exists_continuous_map_eq (d1 G M)
+      (fun f ↦ by simp only [Nat.cast_smul_eq_nsmul, map_nsmul]) hb
+      (by simpa only [Nat.cast_smul_eq_nsmul] using hbc)
   rw [← hc 0, H2pi_eq_zero_iff, mem_B2_iff]
   exact ⟨β, hβ, h⟩
 

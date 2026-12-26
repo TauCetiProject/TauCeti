@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
+import TauCeti.Algebra.Module.LinearMap.InverseLimit
 
 /-!
 # Power series in a topologically nilpotent scalar on a compact module
@@ -33,6 +34,8 @@ Compactness cannot be weakened to completeness: `ℚ_p` is a complete `ℤ_p`-mo
 * `IsTopologicallyNilpotent.tsum_pow_smul_eq_add`: splitting off the constant term.
 * `IsTopologicallyNilpotent.eq_zero_of_forall_exists_eq_pow_smul`: in a `T1` compact module only
   `0` is divisible by every power of `a`.
+* `IsTopologicallyNilpotent.exists_continuous_map_eq`: a system `cₙ - a • cₙ₊₁ = δ bₙ` with
+  continuous `bₙ` has `c₀ = δ β` for a continuous `β`.
 -/
 
 public section
@@ -110,6 +113,25 @@ theorem tsum_pow_smul_eq_add [T2Space M] (ha : IsTopologicallyNilpotent a) (m : 
   rw [(ha.summable_pow_smul m).tsum_eq_zero_add, pow_zero, one_smul,
     ← (ha.summable_pow_smul _).tsum_const_smul]
   simp_rw [pow_succ', mul_smul]
+
+/-- **Successive approximation in a compact module.** Let `δ` be an additive map from `M`-valued
+functions on `X` to `M`-valued functions on `Y` that commutes with `a`. If `cₙ - a • cₙ₊₁ = δ bₙ`
+with every `bₙ` continuous, then `c₀ = δ β` for a continuous `β`, namely `β = ∑ aⁿ • bₙ`. -/
+theorem exists_continuous_map_eq [T2Space M] [TopologicalSpace X] {Y : Type*}
+    (ha : IsTopologicallyNilpotent a) (δ : (X → M) →+ (Y → M)) (hδ : ∀ f, δ (a • f) = a • δ f)
+    {c : ℕ → Y → M} {b : ℕ → X → M} (hb : ∀ n, Continuous (b n))
+    (h : ∀ n, δ (b n) = c n - a • c (n + 1)) : ∃ β : X → M, Continuous β ∧ δ β = c 0 := by
+  let β (n : ℕ) (x : X) : M := ∑' i, a ^ i • b (n + i) x
+  have hβ (n : ℕ) : β n = b n + a • β (n + 1) := funext fun x ↦ by
+    simpa only [β, Pi.add_apply, Pi.smul_apply, add_zero, add_assoc, add_comm 1] using
+      ha.tsum_pow_smul_eq_add fun i ↦ b (n + i) x
+  have hstep (n : ℕ) : a • (c (n + 1) - δ (β (n + 1))) = c n - δ (β n) := by
+    rw [hβ n, map_add, hδ, h, smul_sub]
+    abel
+  refine ⟨β 0, ha.continuous_tsum_pow_smul fun i ↦ hb _, (sub_eq_zero.1 <| funext fun y ↦ ?_).symm⟩
+  exact ha.eq_zero_of_forall_exists_eq_pow_smul fun n ↦ ⟨(c n - δ (β n)) y,
+    (congrFun (TauCeti.pow_smul_eq_of_forall_smul_succ_eq
+      (x := fun n ↦ c n - δ (β n)) hstep n) y).symm⟩
 
 end IsTopologicallyNilpotent
 

@@ -197,7 +197,8 @@ theorem proj_smul [Fact p.Prime] (c : ℤ_[p]) (x : PadicTateTwist p K) (n : ℕ
 /-- Every projection of `ℤ_p(1)` to a roots-of-unity level is locally constant. -/
 theorem isLocallyConstant_proj (n : ℕ) :
     IsLocallyConstant (proj n : PadicTateTwist p K → Additive (rootsOfUnity (p ^ n) K)) :=
-  (TateModule.isLocallyConstant_proj n).comp (levelAddEquivRootsOfUnity n)
+  by simpa only [Function.comp_def, ← proj_def] using
+    (TateModule.isLocallyConstant_proj n).comp (levelAddEquivRootsOfUnity n)
 
 end Basic
 
@@ -368,34 +369,45 @@ theorem _root_.RingEquiv.tateModuleMap_eq_smul {p : ℕ} [Fact p.Prime]
   rw [← TateModule.mapLinearMap_apply, g.tateModuleMapLinearMap_eq_smul,
     LinearMap.smul_apply, LinearMap.id_apply]
 
-section Galois
-
-variable {p : ℕ} {F K : Type*} [Field F] [Field K] [Algebra F K] [Fact p.Prime]
-
 section Action
+
+variable {p : ℕ} {F K : Type*} [Field F] [Field K] [Algebra F K]
 
 open scoped TateModule
 
-omit [Fact p.Prime] in
 /-- `Gal(K/F)` acts on `ℤ_p(1)` componentwise. This is the action of a group on a Tate module
 defined in `TauCeti.TateModule`, as a global instance for Galois groups. -/
 instance : DistribMulAction (K ≃ₐ[F] K) (PadicTateTwist p K) := inferInstance
 
 /-- The Galois action on `ℤ_p(1)` is `ℤ_p`-linear. -/
-instance : SMulCommClass (K ≃ₐ[F] K) ℤ_[p] (PadicTateTwist p K) := inferInstance
+instance [Fact p.Prime] : SMulCommClass (K ≃ₐ[F] K) ℤ_[p] (PadicTateTwist p K) := inferInstance
 
-omit [Fact p.Prime] in
-/-- For an algebraic extension `K/F`, the action of `Gal(K/F)` on `ℤ_p(1)` is jointly continuous:
-`Kˣ` is a discrete Galois module. For a prime `p` no hypothesis on the extension is needed, see
-`TauCeti.PadicTateTwist.continuous_galoisRepresentation`. -/
-instance [Algebra.IsIntegral F K] : ContinuousSMul (K ≃ₐ[F] K) (PadicTateTwist p K) :=
-  letI : TopologicalSpace (Additive Kˣ) := ⊥
-  haveI : DiscreteTopology (Additive Kˣ) := ⟨rfl⟩
-  haveI : ContinuousSMul (K ≃ₐ[F] K) (Additive Kˣ) := continuousSMul_iff_stabilizer_isOpen.2
-    fun x ↦ x.toMul.stabilizer_isOpen_of_isIntegral (Algebra.IsIntegral.isIntegral _)
-  inferInstance
+/-- **The Galois action on `ℤ_p(1)` is jointly continuous**, for every field extension `K/F`: the
+components are roots of unity, which are integral over `F`. -/
+instance : ContinuousSMul (K ≃ₐ[F] K) (PadicTateTwist p K) where
+  continuous_smul := by
+    rcases eq_or_ne p 0 with rfl | hp
+    · -- the transition maps are multiplication by `0`, so the Tate module is trivial
+      have : Subsingleton (PadicTateTwist 0 K) := ⟨fun x y ↦ TateModule.ext fun n ↦ by
+        rw [← TateModule.proj_succ x, ← TateModule.proj_succ y]
+        exact Subtype.ext <| by simp only [tateModuleTransition_apply, zero_smul]⟩
+      exact continuous_const.congr fun _ ↦ Subsingleton.elim 0 _
+    · refine (TateModule.continuous_map_apply (f := DistribSMul.toAddMonoidHom (Additive Kˣ))
+        fun n x ↦ ?_).congr fun q ↦ (TateModule.smul_eq_map q.1 q.2).symm
+      have hx : ((x : Additive Kˣ).toMul : K) ^ p ^ n = 1 := by
+        simpa using congrArg (fun u : Additive Kˣ ↦ (u.toMul : K))
+          (AddSubgroup.torsionBy.nsmul_iff.1 x.property)
+      have hint : IsIntegral F ((x : Additive Kˣ).toMul : K) :=
+        .of_pow (pow_pos (Nat.pos_of_ne_zero hp) n) (hx ▸ isIntegral_one)
+      refine IsLocallyConstant.desc _ (fun u : Additive Kˣ ↦ (u.toMul : K)) ?_
+        (Units.val_injective.comp Additive.toMul.injective)
+      simpa [Function.comp_def] using hint.isLocallyConstant_apply
 
 end Action
+
+section Galois
+
+variable {p : ℕ} {F K : Type*} [Field F] [Field K] [Algebra F K] [Fact p.Prime]
 
 /-- The componentwise action of `Gal(K/F)` on the `p`-adic Tate twist, as a representation. -/
 def galoisRepresentation : Representation ℤ_[p] (K ≃ₐ[F] K) (PadicTateTwist p K) :=
@@ -437,11 +449,8 @@ theorem galoisRepresentation_apply_eq_smul
 theorem continuous_galoisRepresentation :
     Continuous fun q : (K ≃ₐ[F] K) × PadicTateTwist p K ↦
       galoisRepresentation (p := p) (F := F) q.1 q.2 := by
-  have hχ : Continuous fun σ : K ≃ₐ[F] K ↦
-      ((cyclotomicCharacter K p σ.toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]) :=
-    Units.continuous_val.comp (cyclotomicCharacter.continuous p F K)
-  exact ((hχ.comp continuous_fst).smul continuous_snd).congr fun q ↦
-    (galoisRepresentation_apply_eq_smul q.1 q.2).symm
+  simpa only [galoisRepresentation_apply] using
+    continuous_smul (M := K ≃ₐ[F] K) (X := PadicTateTwist p K)
 
 end Galois
 

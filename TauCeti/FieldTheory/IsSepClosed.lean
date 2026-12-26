@@ -66,7 +66,8 @@ its conclusion, so instance search could not find it.
   Galois.
 * `SeparableClosure.neZero_two`: `2` stays nonzero in `SeparableClosure K`.
 * `IsSepClosed.prod_map_nthRoots_sub`: `∏ (c - x) = c ^ n - a` over the `n`-th roots `x` of `a`,
-  for `n` invertible in a separably closed field.
+  for `n` invertible in a separably closed field; `IsSepClosed.prod_units_pow_eq_sub` is the form
+  indexed by units.
 * `IsSepClosed.of_ringEquiv`: separable closedness transfers along ring isomorphisms.
 -/
 
@@ -115,6 +116,29 @@ theorem IsSepClosed.prod_map_nthRoots_sub {K : Type*} [Field K] [IsSepClosed K] 
     · exact IsSepClosed.splits_of_separable _ (Polynomial.separable_X_pow_sub_C a hn ha)
   simpa [Polynomial.nthRoots] using
     (hs.eval_eq_prod_roots_of_monic (Polynomial.monic_X_pow_sub_C a hn0) c).symm
+
+/-- `IsSepClosed.prod_map_nthRoots_sub` for a unit `a`, as a product over the units `x` with
+`x ^ n = a`. -/
+theorem IsSepClosed.prod_units_pow_eq_sub {K : Type*} [Field K] [IsSepClosed K] {n : ℕ}
+    (hn : (n : K) ≠ 0) (a : Kˣ) [Fintype {x : Kˣ // x ^ n = a}] (c : K) :
+    ∏ x : {x : Kˣ // x ^ n = a}, (c - (x : Kˣ)) = c ^ n - a := by
+  have hn0 : 0 < n := Nat.pos_of_ne_zero (by rintro rfl; simp at hn)
+  have hroots : Polynomial.nthRoots n (a : K) =
+      Finset.univ.val.map fun x : {x : Kˣ // x ^ n = a} ↦ ((x : Kˣ) : K) := by
+    refine (Multiset.Nodup.ext (s := Polynomial.nthRoots n _)
+      (Polynomial.nodup_roots (Polynomial.separable_X_pow_sub_C _ hn a.ne_zero))
+      ((Finset.nodup _).map (Units.val_injective.comp Subtype.val_injective))).2 fun r ↦ ?_
+    simp only [Polynomial.mem_nthRoots hn0, Multiset.mem_map, Finset.mem_val, Finset.mem_univ,
+      true_and]
+    constructor
+    · intro h
+      exact ⟨⟨Units.mk0 r fun h0 ↦ a.ne_zero (by rw [← h, h0, zero_pow hn0.ne']),
+        Units.ext (by simpa using h)⟩, rfl⟩
+    · rintro ⟨⟨x, rfl⟩, rfl⟩
+      simp
+  rw [← IsSepClosed.prod_map_nthRoots_sub hn, hroots, Multiset.map_map,
+    Finset.prod_eq_multiset_prod]
+  rfl
 
 /-- **Separable elements come from any separably closed field.** In a field `Ω` over `k`, the
 elements separable over `k` lie in the image of any embedding over `k` of a separably closed

@@ -38,7 +38,7 @@ scalar, `TauCeti.ModuleTower.smulTower`, are objects of `ModuleCat R`.
 * `Module.End.bijective_smul_inverseLimit`: a scalar acts bijectively on the inverse limit along
   its own multiplication map.
 * `TauCeti.pow_smul_eq_of_forall_smul_succ_eq`, `TauCeti.exists_forall_smul_succ_eq`: the same
-  facts for a scalar `a`, in terms of sequences with `a • xₙ₊₁ = xₙ`.
+  facts for an element `a` of a monoid acting on `M`, in terms of sequences with `a • xₙ₊₁ = xₙ`.
 -/
 
 public section
@@ -144,20 +144,26 @@ theorem bijective_smul_inverseLimit (a : R) :
   ext x n
   simp
 
+end Scalar
+
+section Division
+
+variable {S : Type*} [Monoid S] [AddCommMonoid M] [DistribMulAction S M] {a : S}
+
 /-- In a system `a • xₙ₊₁ = xₙ` of divisions by `a`, `aⁿ • xₙ = x₀`. -/
-theorem _root_.TauCeti.pow_smul_eq_of_forall_smul_succ_eq {a : R} {x : ℕ → M}
+theorem _root_.TauCeti.pow_smul_eq_of_forall_smul_succ_eq {x : ℕ → M}
     (hx : ∀ n, a • x (n + 1) = x n) (n : ℕ) : a ^ n • x n = x 0 := by
-  simpa [← map_pow] using
-    pow_apply_inverseLimit_coe_add (φ := algebraMap R (End R M) a) ⟨x, by simpa using hx⟩ 0 n
+  have h := pow_apply_inverseLimit_coe_add (φ := DistribMulAction.toModuleEnd ℕ M a) ⟨x, hx⟩ 0 n
+  rwa [← map_pow, zero_add] at h
 
 /-- If `a` acts surjectively on `M`, every element of `M` has a compatible system of divisions by
 the powers of `a`. -/
-theorem _root_.TauCeti.exists_forall_smul_succ_eq {a : R}
-    (ha : Function.Surjective fun m : M ↦ a • m) (m : M) :
-    ∃ x : ℕ → M, x 0 = m ∧ ∀ n, a • x (n + 1) = x n := by
-  obtain ⟨x, hx⟩ := inverseLimit_coe_zero_surjective (φ := algebraMap R (End R M) a) ha m
+theorem _root_.TauCeti.exists_forall_smul_succ_eq (ha : Function.Surjective fun m : M ↦ a • m)
+    (m : M) : ∃ x : ℕ → M, x 0 = m ∧ ∀ n, a • x (n + 1) = x n := by
+  obtain ⟨x, hx⟩ :=
+    inverseLimit_coe_zero_surjective (φ := DistribMulAction.toModuleEnd ℕ M a) ha m
   exact ⟨x, hx, apply_inverseLimit_coe_succ x⟩
 
-end Scalar
+end Division
 
 end Module.End

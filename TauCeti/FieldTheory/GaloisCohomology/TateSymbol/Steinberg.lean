@@ -48,29 +48,6 @@ open ContCohomology MulAction Polynomial
 
 universe u v
 
-/-- For `n` invertible in a separably closed field, `1 - a = ∏ (1 - x)` over the `n`-th roots `x`
-of a unit `a`, as an identity indexed by the units `x` with `x ^ n = a`. -/
-private theorem prod_one_sub_eq {Ω : Type v} [Field Ω] [IsSepClosed Ω] {n : ℕ} (hn : (n : Ω) ≠ 0)
-    (a : Additive Ωˣ) [Fintype {x : Additive Ωˣ // n • x = a}] :
-    ∏ x : {x : Additive Ωˣ // n • x = a}, (1 - ((x : Additive Ωˣ).toMul : Ω)) =
-      1 - (a.toMul : Ω) := by
-  have hn0 : 0 < n := Nat.pos_of_ne_zero (by rintro rfl; simp at hn)
-  have hroots : nthRoots n (a.toMul : Ω) = Finset.univ.val.map
-      (fun x : {x : Additive Ωˣ // n • x = a} ↦ ((x : Additive Ωˣ).toMul : Ω)) := by
-    refine (Multiset.Nodup.ext (s := nthRoots n _) (nodup_roots (separable_X_pow_sub_C _ hn a.toMul.ne_zero))
-      ((Finset.nodup _).map (Units.val_injective.comp
-        (Additive.toMul.injective.comp Subtype.val_injective)))).2 fun r ↦ ?_
-    simp only [mem_nthRoots hn0, Multiset.mem_map, Finset.mem_val, Finset.mem_univ, true_and]
-    constructor
-    · intro h
-      exact ⟨⟨.ofMul (Units.mk0 r fun h0 ↦ a.toMul.ne_zero (by rw [← h, h0, zero_pow hn0.ne'])),
-        Additive.toMul.injective (Units.ext (by simpa using h))⟩, rfl⟩
-    · rintro ⟨⟨x, hx⟩, rfl⟩
-      simpa using congrArg (fun y ↦ ((Additive.toMul y : Ωˣ) : Ω)) hx
-  have h := IsSepClosed.prod_map_nthRoots_sub hn (a.toMul : Ω) 1
-  rw [hroots, Multiset.map_map, one_pow] at h
-  exact h
-
 /-- **The pairs of units with `a + b = 1` have transfer division by `n`**, for `n` invertible in a
 separably closed field `Ω` on which the topological group `G` acts, continuously on the discrete
 group `Ωˣ`: if `a` is fixed by `G`, then `1 - a` is the product of
@@ -86,6 +63,7 @@ theorem hasTransferDivision_add_eq_one {Ω : Type v} [Field Ω] [IsSepClosed Ω]
   classical
   have hn0 : n ≠ 0 := by rintro rfl; simp at hn
   refine hasTransferDivision_iff.2 fun a b hab ↦ ?_
+  rw [Set.mem_ofPred_eq] at hab
   -- `G` acts on the set `X` of `n`-th roots of `a`.
   let X : SubMulAction G (Additive Ωˣ) :=
     { carrier := {x | n • x = a}
@@ -98,6 +76,13 @@ theorem hasTransferDivision_add_eq_one {Ω : Type v} [Field Ω] [IsSepClosed Ω]
         ← toMul_nsmul, x.property]⟩)
     fun x y h ↦ Subtype.ext (Additive.toMul.injective (Units.ext (congrArg Subtype.val h)))
   let _ := Fintype.ofFinite X
+  -- written multiplicatively, `X` is the set of units `x` with `x ^ n = a`
+  let e : X ≃ {x : Ωˣ // x ^ n = (a : Additive Ωˣ).toMul} :=
+    Additive.toMul.subtypeEquiv fun x ↦ by
+      rw [← toMul_nsmul, Additive.toMul.injective.eq_iff]
+      -- membership in `X` is `n • x = a` by definition
+      rfl
+  let _ := Fintype.ofEquiv X e
   let _ := Fintype.ofFinite (orbitRel.Quotient G X)
   -- `1 - x` is a unit for `x ∈ X`: otherwise `a = 1` and `b = 0`.
   have hne (x : X) : 1 - ((x : Additive Ωˣ).toMul : Ω) ≠ 0 := fun h ↦ by
@@ -118,7 +103,9 @@ theorem hasTransferDivision_add_eq_one {Ω : Type v} [Field Ω] [IsSepClosed Ω]
   · rw [AddSubgroup.val_finsetSum, ← sum_eq_sum_explicitCor0_stabilizer f hf]
     refine Additive.toMul.injective (Units.ext ?_)
     rw [toMul_sum, Units.coe_prod]
-    exact (eq_sub_of_add_eq' hab).trans (prod_one_sub_eq hn (a : Additive Ωˣ)).symm
+    rw [eq_sub_of_add_eq' hab, ← one_pow n,
+      ← IsSepClosed.prod_units_pow_eq_sub hn (a : Additive Ωˣ).toMul 1]
+    exact (Fintype.prod_equiv e _ _ fun x ↦ by simp [e, f]).symm
 
 end TauCeti
 

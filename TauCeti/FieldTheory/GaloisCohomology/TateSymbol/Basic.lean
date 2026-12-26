@@ -155,7 +155,9 @@ def tateTwistTwoProj (r : ℕ) : PadicTateTwistTwo ℓ (SeparableClosure K) →+
 theorem tateTwistTwoProj_tmul (r : ℕ) (x y : PadicTateTwist ℓ (SeparableClosure K)) :
     tateTwistTwoProj ℓ K r (PadicTateTwistTwo.tmul ℓ _ x y) =
       tmulPairing _ _ (PadicTateTwist.proj r x) (PadicTateTwist.proj r y) :=
-  PadicTateTwistTwo.lift_tmul _ _ x y
+  -- the underlying additive map of `tateTwistTwoProj` is `lift`
+  (PadicTateTwistTwo.lift_tmul _ _ x y).trans <| by
+    simp only [AddMonoidHom.compl₂_apply, AddMonoidHom.comp_apply]
 
 /-- The reduction `ℤ_ℓ(2) → μ_{ℓʳ}^{⊗2}` is continuous. -/
 theorem continuous_tateTwistTwoProj (r : ℕ) : Continuous (tateTwistTwoProj ℓ K r) :=

@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -59,11 +60,8 @@ variable {p} in
 theorem isLocallyConstant_of_pow_nsmul_eq_zero {M D : Type*} [AddCommGroup M] [Module ℤ_[p] M]
     [TopologicalSpace M] [Module.Finite ℤ_[p] M] [IsModuleTopology ℤ_[p] M] [AddCommGroup D]
     {r : ℕ} (hD : ∀ d : D, p ^ r • d = 0) (φ : M →+ D) : IsLocallyConstant φ := by
-  let _ : TopologicalSpace D := ⊥
-  have : DiscreteTopology D := ⟨rfl⟩
   have := IsModuleTopology.isTopologicalAddGroup ℤ_[p] M
-  refine (IsLocallyConstant.iff_continuous _).2 (continuous_of_continuousAt_zero φ ?_)
-  rw [ContinuousAt, map_zero, nhds_discrete D, Filter.tendsto_pure]
+  refine φ.isLocallyConstant_of_isOpen_ker (φ.isOpen_ker_iff_eventually_eq_zero.2 ?_)
   filter_upwards [(isOpen_span_smul_top p M ⟨(p : ℤ_[p]) ^ r, r, rfl⟩).mem_nhds (zero_mem _)]
     with z hz
   rw [SetLike.mem_coe, Submodule.ideal_span_singleton_smul,
