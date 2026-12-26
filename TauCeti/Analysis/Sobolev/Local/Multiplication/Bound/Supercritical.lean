@@ -118,11 +118,11 @@ theorem exists_eLpNorm_bilin_le_of_two_lt_add_mul {p : ℝ≥0} (hp : 1 ≤ p) {
   · obtain ⟨Cg, hCg⟩ := exists_eLpNorm_top_le_mul_eLpNormWkp_of_two_lt_mul (F := G) hp1 hb hU hUΩ
     exact exists_eLpNorm_bilin_le_of_holderTriple hp hUΩ' (eLpNorm_le_one_mul_eLpNormWkp hUΩ') hCg
   -- Otherwise the Sobolev embedding bounds both factors in finite Hölder exponents.
-  obtain ⟨s, t, -, -, hs, ht, hst⟩ := exists_holderTriple_of_two_lt_add_mul hp ha hb hab
+  obtain ⟨s, t, hps, hpt, hs, ht, hst⟩ := exists_holderTriple_of_two_lt_add_mul hp ha hb hab
   obtain ⟨Cf, hCf⟩ := exists_eLpNorm_le_mul_eLpNormWkp_of_inv_sub_inv_le_div_two (F := F) (k := a)
-    hp hs hU hUΩ
+    hp hps hs hU hUΩ
   obtain ⟨Cg, hCg⟩ := exists_eLpNorm_le_mul_eLpNormWkp_of_inv_sub_inv_le_div_two (F := G) (k := b)
-    hp ht hU hUΩ
+    hp hpt ht hU hUΩ
   exact exists_eLpNorm_bilin_le_of_holderTriple hp hUΩ' hCf hCg
 
 /-- **Local bound for products with three orders.** Let `1 < p`, let `c ≤ a`, `c ≤ b` with

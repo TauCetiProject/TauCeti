@@ -77,16 +77,19 @@ variable {F G H : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimen
 /-- The Sobolev embedding `W^{m,p}_loc ⊂ L^s_loc` in terms of the reciprocal `t = 1/s`, which is
 how the exponents of products are chosen below. -/
 private theorem MemWkpLoc.memLpLoc_inv_ofReal {p : ℝ≥0} {m : ℕ} {u : ℂ → F}
-    (hu : MemWkpLoc p Ω m u) (hp : 1 ≤ p) {t : ℝ} (ht : 0 < t)
+    (hu : MemWkpLoc p Ω m u) (hp : 1 ≤ p) {t : ℝ} (ht : 0 < t) (htp : t ≤ (p : ℝ)⁻¹)
     (hpt : (p : ℝ)⁻¹ ≤ t + m / 2) : MemLpLoc (ENNReal.ofReal t)⁻¹ Ω u := by
+  have hp0 : (0 : ℝ) < p := zero_lt_one.trans_le (by exact_mod_cast hp)
   lift t to ℝ≥0 using ht.le
   have ht0 : t ≠ 0 := by
     rintro rfl
     simp at ht
   rw [ENNReal.ofReal_coe_nnreal, ← ENNReal.coe_inv ht0]
-  refine hu.memLpLoc_of_inv_sub_inv_le_div_two hp ?_
-  rw [NNReal.coe_inv, inv_inv]
-  linarith
+  refine hu.memLpLoc_of_inv_sub_inv_le_div_two hp ?_ ?_
+  · rw [← NNReal.coe_le_coe, NNReal.coe_inv, ← inv_le_inv₀ (inv_pos.2 ht) hp0, inv_inv]
+    exact htp
+  · rw [NNReal.coe_inv, inv_inv]
+    linarith
 
 /-- The exponent `(ofReal t)⁻¹` is at least one when `t ≤ 1`. -/
 private theorem one_le_inv_ofReal {t : ℝ} (ht : t ≤ 1) : 1 ≤ (ENNReal.ofReal t)⁻¹ :=
@@ -196,9 +199,9 @@ theorem MemWkpLoc.memLpLoc_bilin_of_two_lt_add_mul (B : F →L[ℝ] G →L[ℝ] 
   by_cases hb : 2 < (b : ℝ≥0∞) * p
   · exact holder hf.memLpLoc (hg.memLpLoc_top_of_two_lt_mul hp1 hb)
   -- Otherwise the Sobolev embedding gives finite Hölder exponents for both factors.
-  obtain ⟨s, t, -, -, hs, ht, hst⟩ := exists_holderTriple_of_two_lt_add_mul hp ha hb hab
-  exact holder (hf.memLpLoc_of_inv_sub_inv_le_div_two hp hs)
-    (hg.memLpLoc_of_inv_sub_inv_le_div_two hp ht)
+  obtain ⟨s, t, hps, hpt, hs, ht, hst⟩ := exists_holderTriple_of_two_lt_add_mul hp ha hb hab
+  exact holder (hf.memLpLoc_of_inv_sub_inv_le_div_two hp hps hs)
+    (hg.memLpLoc_of_inv_sub_inv_le_div_two hp hpt ht)
 
 /-- **The weak Leibniz rule for `kp > 2`, with two orders.** Let `1 < p`, let
 `f ∈ W^{a+1,p}_loc(Ω, F)` and `g ∈ W^{b+1,p}_loc(Ω, G)` have weak derivatives `Df` and `Dg` on
@@ -231,10 +234,10 @@ theorem HasWeakFDerivOn.bilin_of_two_lt_add_mul [CompleteSpace H] (B : F →L[�
   -- `HasWeakFDerivOn.bilin_of_memLp` below.
   have hP (m : ℕ) : Fact (1 ≤ (ENNReal.ofReal (T m))⁻¹) :=
     ⟨one_le_inv_ofReal ((hTx m).trans hx1.le)⟩
-  have hfP := hf.memLpLoc_inv_ofReal hp.le (hT0 _) (hxT _)
-  have hDfP := hDfa.memLpLoc_inv_ofReal hp.le (hT0 _) (hxT _)
-  have hgP := hg.memLpLoc_inv_ofReal hp.le (hT0 _) (hxT _)
-  have hDgP := hDgb.memLpLoc_inv_ofReal hp.le (hT0 _) (hxT _)
+  have hfP := hf.memLpLoc_inv_ofReal hp.le (hT0 _) (hTx _) (hxT _)
+  have hDfP := hDfa.memLpLoc_inv_ofReal hp.le (hT0 _) (hTx _) (hxT _)
+  have hgP := hg.memLpLoc_inv_ofReal hp.le (hT0 _) (hTx _) (hxT _)
+  have hDgP := hDgb.memLpLoc_inv_ofReal hp.le (hT0 _) (hTx _) (hxT _)
   exact hDf.bilin_of_memLp B (inv_ofReal_ne_top (hT0 _)) (inv_ofReal_ne_top (hT0 _))
     (inv_ofReal_ne_top (hT0 _)) (inv_ofReal_ne_top (hT0 _))
     (inv_inv_ofReal_add_le (hT0 _).le (hT0 _).le (hsum (a + 1) (b + 1) (by push_cast; linarith)))

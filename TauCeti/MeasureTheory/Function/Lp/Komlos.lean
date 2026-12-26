@@ -135,7 +135,7 @@ theorem komlos_convergence_L1 [IsFiniteMeasure P] {f : ℕ → Ω → E} (hf : U
       (hf.eventually_forall_eLpNorm_sub_indicator_le one_ne_zero ENNReal.one_ne_top hδ)).exists
     obtain ⟨g, -, hg⟩ := hη_lim i
     refine ⟨g, ?_⟩
-    filter_upwards [(MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le
+    filter_upwards [(TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm
       one_le_two hg).eventually_le_const hδ] with n hn
     -- the error of the truncation is as small for the convex combinations
     have herr := (η n).eLpNorm_sum_weights_smul_le le_rfl fun m _ ↦ hi m

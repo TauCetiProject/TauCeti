@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.Local.Basic
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
-import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.Analysis.Normed.Operator.NNNorm
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Analysis.Complex.OperatorNorm
@@ -29,8 +28,7 @@ that agrees almost everywhere with its interior, such as a half-disc, the `Lᵖ`
 `W^{k,p}_loc` membership of a function of finite norm and, conversely, the finiteness of the
 norm of a `W^{k,p}_loc` function on relatively compact subsets, the extraction of a weak
 derivative from a finite successor-order norm, the almost-everywhere vanishing of a function of
-zero norm, monotonicity in the set and in the derivative order, a bound of the norm by that of a
-larger integrability exponent on sets of finite measure, invariance under
+zero norm, monotonicity in the set and in the derivative order, invariance under
 almost-everywhere change, the triangle inequality (also over finite sums and for pairs) and the
 operator-norm bound under a continuous linear map of the codomain. An upper bound of the form
 `a + c ‖f‖_{W^{k+1,p}(U)}` (for finite `c`, with `‖f‖_{W^{k+1,p}(U)}` finite when `c = 0`) may be
@@ -120,31 +118,6 @@ theorem eLpNormWkp_mono_order {l : ℕ} (hlk : l ≤ k) :
     rw [eLpNormWkp_succ, eLpNormWkp_succ]
     gcongr
     exact ih (by omega)
-
-/-- **Lowering the integrability exponent of the `W^{k,p}` norm.** For a subset `V` of finite
-measure of a set `U` and `p ≤ q`, the `W^{k,p}(V)` norm is bounded by a constant multiple of the
-`W^{k,q}(U)` norm, with a constant independent of the function. -/
-theorem exists_eLpNormWkp_le_mul_eLpNormWkp_of_exponent_le {q : ℝ≥0∞} (hV : volume V ≠ ∞)
-    (hVU : V ⊆ U) (hpq : p ≤ q) :
-    ∃ C : ℝ≥0, ∀ f : ℂ → F, eLpNormWkp p V k f ≤ C * eLpNormWkp q U k f := by
-  induction k generalizing F with
-  | zero =>
-    obtain ⟨C, hC⟩ := exists_eLpNorm_restrict_le_mul_eLpNorm_restrict (E := F) hV hVU hpq
-    exact ⟨C, fun f => by simpa only [eLpNormWkp_zero] using hC f⟩
-  | succ k ih =>
-    obtain ⟨C₀, hC₀⟩ := exists_eLpNorm_restrict_le_mul_eLpNorm_restrict (E := F) hV hVU hpq
-    obtain ⟨C₁, hC₁⟩ := ih (F := ℂ →L[ℝ] F)
-    -- The `+ 1` keeps the constant nonzero, so that it can be moved inside the infimum.
-    refine ⟨C₀ + C₁ + 1, fun f => ?_⟩
-    have hC : ((C₀ + C₁ + 1 : ℝ≥0) : ℝ≥0∞) ≠ 0 := by simp
-    rw [eLpNormWkp_succ, eLpNormWkp_succ, mul_add, ENNReal.mul_iInf_of_ne hC ENNReal.coe_ne_top]
-    refine add_le_add ((hC₀ f).trans ?_) (le_iInf fun D => ?_)
-    · gcongr
-      exact (le_add_right le_rfl).trans (le_add_right le_rfl)
-    · rw [ENNReal.mul_iInf_of_ne hC ENNReal.coe_ne_top]
-      refine le_iInf fun hD => iInf₂_le_of_le D (hD.mono (interior_mono hVU)) ((hC₁ D).trans ?_)
-      gcongr
-      exact (le_add_left le_rfl).trans (le_add_right le_rfl)
 
 /-- Almost-everywhere equality on `U` preserves the `W^{k,p}(U)` norm. -/
 theorem eLpNormWkp_congr_ae (hfg : f =ᵐ[volume.restrict U] g) :

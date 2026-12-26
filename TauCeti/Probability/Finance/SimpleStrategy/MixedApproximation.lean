@@ -111,7 +111,7 @@ theorem exists_seq_simpleHolding_tendsto_eLpNorm_one_two
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum
       (fun _ ↦ bot_le) (fun k ↦ eLpNorm_le_add_measure_left _ _ _)
   have hdrift : Tendsto (fun k ↦ eLpNorm (E k) 1 μ) atTop (𝓝 0) :=
-    MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le one_le_two <|
+    TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm one_le_two <|
       tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum
         (fun _ ↦ bot_le) (fun k ↦ eLpNorm_le_add_measure_right _ _ _)
   -- Add the grid-to-quantization errors to the quantization-to-holding errors.

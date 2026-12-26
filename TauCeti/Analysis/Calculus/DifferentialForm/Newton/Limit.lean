@@ -456,7 +456,7 @@ private theorem exists_strictMono_hasWeakConjWirtingerDerivOn_newtonCoeff_sliceM
       subset_rfl _).eLpNorm_ne_top
   · -- On the compact set `S`, convergence in `Lᵖ` gives convergence in `L¹`.
     have := isFiniteMeasure_restrict.2 (hS.measure_lt_top (μ := volume)).ne
-    exact (MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp₁
+    exact (MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm hp₁
       (hrem S hSU hS j hj)).congr fun n ↦ eLpNorm_one_eq_lintegral_eNorm
         (((hcont n j).mono hSU).aestronglyMeasurable hS.measurableSet)
 

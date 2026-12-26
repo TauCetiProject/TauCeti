@@ -104,6 +104,10 @@ theorem exists_inv_le_inv_sub_and_eLpNorm_le_mul_eLpNormWkp_one (hp : 2 < p)
     exact ENNReal.inv_le_inv.2 h2r'
   have hs'_inv : (s⁻¹ - d)⁻¹⁻¹ = s⁻¹ - d := inv_inv _
   have hs'_top : (s⁻¹ - d)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.2 (tsub_pos_of_lt hds).ne'
+  have hr's : r' ≤ (s⁻¹ - d)⁻¹ := by
+    refine ENNReal.inv_le_inv.1 ?_
+    rw [hs'_inv, hr'_inv]
+    exact tsub_le_self.trans le_add_self
   have hgap : r'⁻¹ - (s⁻¹ - d)⁻¹⁻¹ ≤ 2⁻¹ := by
     rw [tsub_le_iff_right, hs'_inv, hr'_inv]
     calc p⁻¹ + s⁻¹ = p⁻¹ + d + (s⁻¹ - d) := by
@@ -111,7 +115,7 @@ theorem exists_inv_le_inv_sub_and_eLpNorm_le_mul_eLpNormWkp_one (hp : 2 < p)
       _ ≤ p⁻¹ + d + d + (s⁻¹ - d) := by gcongr; exact le_self_add
       _ = 2⁻¹ + (s⁻¹ - d) := by rw [hpd]
   exact ⟨(s⁻¹ - d)⁻¹, hs'_inv.le, fun hUc hUW =>
-    exists_eLpNorm_le_mul_eLpNormWkp_one_of_ne_top hr' hs'_top hgap hUc hUW⟩
+    exists_eLpNorm_le_mul_eLpNormWkp_one_of_ne_top hr' hs'_top hr's hgap hUc hUW⟩
 
 end Rung
 
@@ -205,6 +209,7 @@ private theorem memWkpLoc_one_of_hasWeakFDerivOn_of_ae_eq_of_inner [FiniteDimens
   have hξt : MemLpLoc t Ω ξ := hξ.memLpLoc_of_forall_exists_eLpNorm_le fun hVc hVW ↦
     exists_eLpNorm_le_mul_eLpNormWkp_one_of_ne_top hq.le
       (ENNReal.inv_ne_top.2 (ENNReal.div_pos hq0 ENNReal.ofNat_ne_top).ne')
+      (ENNReal.inv_le_inv.1 (by rw [ht_inv]; exact ENNReal.half_le_self))
       (by
         rw [ht_inv, ENNReal.sub_half (ne_top_of_lt hq1)]
         exact (ENNReal.div_le_div_right hq1.le 2).trans_eq (one_div 2))

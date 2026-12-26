@@ -8,32 +8,27 @@ module
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 import TauCeti.Analysis.Sobolev.W1p.SobolevEmbedding
-import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Topology.Sets.Opens
 
 /-!
 # The Sobolev embedding for the local class `W^{1,p}_loc` in every dimension
 
 Let `E` be a real inner product space of finite dimension `d`, let `Ω ⊆ E` be open and let `F` be a
-finite-dimensional real normed space. For exponents `1 ≤ p < ∞` and `q < ∞` with `1/p - 1/q ≤ 1/d`,
-a map `u ∈ W^{1,p}_loc(Ω; F)` (`TauCeti.MemW1pLoc`) is locally `L^q` on `Ω`. The critical exponent
-`1/q = 1/p - 1/d` is allowed; in particular `W^{1,d/2}_loc ⊆ L^d_loc`, which makes the curvature of
-a critical connection locally `L^{d/2}`.
+finite-dimensional real normed space. For exponents `1 ≤ p ≤ q < ∞` with `1/p - 1/q ≤ 1/d`, a map
+`u ∈ W^{1,p}_loc(Ω; F)` (`TauCeti.MemW1pLoc`) is locally `L^q` on `Ω`. The critical exponent
+`1/q = 1/p - 1/d` is allowed; in particular `W^{1,d/2}_loc ⊆ L^d_loc`, which makes the
+curvature of a critical connection locally `L^{d/2}`.
 
 The embedding follows from the inequality `‖u‖_{L^q(V)} ≤ C (‖u‖_{L^p(Ω)} + ‖Du‖_{L^p(Ω)})` for `V`
-relatively compact in `Ω`. For `p ≤ q` and real values this is the interior Sobolev inequality for
-`TauCeti.W1p` (`TauCeti.W1p.exists_eLpNorm_value_le_of_inv_sub_inv_le`), and the vector-valued case
-follows in a basis of `F`; for `q ≤ p` it is Hölder's inequality. In dimension two,
-`TauCeti.Analysis.Sobolev.Local.SobolevEmbedding` has estimates for these embeddings and the classes
-of higher order.
+relatively compact in `Ω`. For real values this is the interior Sobolev inequality for `TauCeti.W1p`
+(`TauCeti.W1p.exists_eLpNorm_value_le_of_inv_sub_inv_le`), and the vector-valued case follows in a
+basis of `F`. In dimension two, `TauCeti.Analysis.Sobolev.Local.SobolevEmbedding` has estimates in
+terms of the norm `TauCeti.eLpNormWkp`, also for the classes of higher order.
 
 ## Main results
 
 * `TauCeti.MemW1pLoc.memLpLoc_of_inv_sub_inv_le`: the embedding `W^{1,p}_loc ⊆ L^q_loc`.
 * `TauCeti.MemW1pLoc.memLpLoc_finrank`: the case `W^{1,d/2}_loc ⊆ L^d_loc`.
-* `TauCeti.exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p`: a bound for the values of the real
-  space `TauCeti.W1p` in `L^t(V)`, `1 ≤ t ≤ ∞`, passes to vector-valued functions with a weak
-  derivative.
 * `TauCeti.exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm`: the inequality behind the embedding,
   `‖u‖_{L^q(V)} ≤ C (‖u‖_{L^p(Ω)} + ‖Du‖_{L^p(Ω)})` for `V` relatively compact in `Ω`.
 * `TauCeti.exists_eLpNorm_finrank_le_mul_eLpNorm_add_eLpNorm`: its case `p = d/2`, `q = d`.
@@ -90,8 +85,8 @@ private theorem exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_real_of_w1p {p t : ℝ
 `V ⊆ Ω` and `1 ≤ t ≤ ∞`. If the values of the real Sobolev space `W1p μ Ω p` are bounded in `L^t(V)`
 by a multiple of their norm, then `‖u‖_{L^t(V)} ≤ C (‖u‖_{L^p(Ω)} + ‖D‖_{L^p(Ω)})` for every
 `u : E → F` with weak derivative `D` on `Ω`. -/
-theorem exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p [FiniteDimensional ℝ F] {p t : ℝ≥0∞}
-    [Fact (1 ≤ p)] (ht : 1 ≤ t) {V : Set E} (hVΩ : V ⊆ Ω)
+private theorem exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p [FiniteDimensional ℝ F]
+    {p t : ℝ≥0∞} [Fact (1 ≤ p)] (ht : 1 ≤ t) {V : Set E} (hVΩ : V ⊆ Ω)
     (hW1p : ∃ C : ℝ≥0, ∀ v : W1p μ Ω p, eLpNorm (W1p.value v) t (μ.restrict V) ≤ C * ‖v‖ₑ) :
     ∃ C : ℝ≥0, ∀ {u : E → F} {D : E → E →L[ℝ] F}, HasWeakFDerivOn μ Ω u D →
       eLpNorm u t (μ.restrict V) ≤
@@ -129,25 +124,19 @@ theorem exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p [FiniteDimensional ℝ 
         simp only [eNorm_eq_nnNorm]
         ring
 
-/-- **The local Sobolev inequality.** In dimension `d`, let `1 ≤ p < ∞` and `q < ∞` with
+/-- **The local Sobolev inequality.** In dimension `d`, let `1 ≤ p ≤ q < ∞` with
 `1/p - 1/q ≤ 1/d`, and let `V` have compact closure inside the open set `Ω`. There is a constant
 `C` such that `‖u‖_{L^q(V)} ≤ C (‖u‖_{L^p(Ω)} + ‖D‖_{L^p(Ω)})` for every `u : E → F` with weak
 derivative `D` on `Ω`. -/
 theorem exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm [FiniteDimensional ℝ F] {p q : ℝ≥0}
-    (hp : 1 ≤ p) (hgap : (p : ℝ)⁻¹ - (q : ℝ)⁻¹ ≤ (finrank ℝ E : ℝ)⁻¹) {V : Set E}
+    (hp : 1 ≤ p) (hpq : p ≤ q) (hgap : (p : ℝ)⁻¹ - (q : ℝ)⁻¹ ≤ (finrank ℝ E : ℝ)⁻¹) {V : Set E}
     (hVc : IsCompact (closure V)) (hVΩ : closure V ⊆ Ω) :
     ∃ C : ℝ≥0, ∀ {u : E → F} {D : E → E →L[ℝ] F}, HasWeakFDerivOn μ Ω u D →
       eLpNorm u q (μ.restrict V) ≤
         C * (eLpNorm u p (μ.restrict Ω) + eLpNorm D p (μ.restrict Ω)) := by
-  rcases le_total p q with hpq | hqp
-  · have : Fact (1 ≤ (p : ℝ≥0∞)) := ⟨by exact_mod_cast hp⟩
-    exact exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p (by exact_mod_cast hp.trans hpq)
-      (subset_closure.trans hVΩ) (W1p.exists_eLpNorm_value_le_of_inv_sub_inv_le hpq hgap hVc hVΩ)
-  -- For `q ≤ p` this is Hölder's inequality, as `V` has finite measure.
-  obtain ⟨c, hc⟩ := exists_eLpNorm_restrict_le_mul_eLpNorm_restrict (μ := μ) (E := F)
-    (measure_ne_top_of_subset subset_closure hVc.measure_ne_top) (subset_closure.trans hVΩ)
-    (ENNReal.coe_le_coe.2 hqp)
-  exact ⟨c, fun {u D} _ => (hc u).trans (by gcongr; exact le_self_add)⟩
+  have : Fact (1 ≤ (p : ℝ≥0∞)) := ⟨by exact_mod_cast hp⟩
+  exact exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p (by exact_mod_cast hp.trans hpq)
+    (subset_closure.trans hVΩ) (W1p.exists_eLpNorm_value_le_of_inv_sub_inv_le hpq hgap hVc hVΩ)
 
 /-- **The critical local Sobolev inequality.** In dimension `d ≥ 2`, let `V` have compact closure
 inside the open set `Ω`. There is a constant `C` such that
@@ -164,22 +153,22 @@ theorem exists_eLpNorm_finrank_le_mul_eLpNorm_add_eLpNorm [FiniteDimensional ℝ
   have _ : (finrank ℝ E : ℝ) ≠ 0 := by positivity
   rw [hp]
   exact_mod_cast exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm (F := F) (μ := μ) (q := finrank ℝ E)
-    ((one_le_div₀ two_pos).2 hd') (by push_cast; field_simp; norm_num)
+    ((one_le_div₀ two_pos).2 hd') (half_le_self zero_le) (by push_cast; field_simp; norm_num)
     hVc hVΩ
 
 /-! ### Embeddings -/
 
-/-- **The Sobolev embedding `W^{1,p}_loc ⊆ L^q_loc`** in dimension `d`, for `1 ≤ p < ∞` and `q < ∞`
-with `1/p - 1/q ≤ 1/d`. This includes the critical exponent `1/q = 1/p - 1/d`. -/
+/-- **The Sobolev embedding `W^{1,p}_loc ⊆ L^q_loc`** in dimension `d`, for `1 ≤ p ≤ q < ∞` and
+`1/p - 1/q ≤ 1/d`. This includes the critical exponent `1/q = 1/p - 1/d`. -/
 theorem MemW1pLoc.memLpLoc_of_inv_sub_inv_le [FiniteDimensional ℝ F] {u : E → F} {p q : ℝ≥0}
-    (hu : MemW1pLoc p Ω u μ) (hp : 1 ≤ p)
+    (hu : MemW1pLoc p Ω u μ) (hp : 1 ≤ p) (hpq : p ≤ q)
     (hgap : (p : ℝ)⁻¹ - (q : ℝ)⁻¹ ≤ (finrank ℝ E : ℝ)⁻¹) : MemLpLoc q Ω u μ := by
   obtain ⟨D, hD, hDp⟩ := hu.exists_hasWeakFDerivOn
   refine memLpLoc_iff.2 fun K hKΩ hK => ?_
   obtain ⟨W, hKW, hWΩ, hWc⟩ := Opens.exists_between_and_isCompact_closure hK hKΩ
   have hKc : closure K = K := hK.isClosed.closure_eq
   obtain ⟨C, hC⟩ := exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm (F := F) (μ := μ) (Ω := W) (V := K)
-    hp hgap (by rwa [hKc]) (by rwa [hKc])
+    hp hpq hgap (by rwa [hKc]) (by rwa [hKc])
   have : IsFiniteMeasure (μ.restrict K) := isFiniteMeasure_restrict.2 hK.measure_ne_top
   refine memLp_iff_eLpNorm_of_isFiniteMeasure.2 <|
     (hC (hD.mono (subset_closure.trans hWΩ))).trans_lt <| ENNReal.mul_lt_top ENNReal.coe_lt_top <|
@@ -202,7 +191,7 @@ theorem MemW1pLoc.memLpLoc_finrank [FiniteDimensional ℝ F] {u : E → F}
   have hd0 : (finrank ℝ E : ℝ) ≠ 0 := by positivity
   rw [hp] at hu
   have h := hu.memLpLoc_of_inv_sub_inv_le (q := finrank ℝ E)
-    ((one_le_div₀ two_pos).2 hd') (by push_cast; field_simp; norm_num)
+    ((one_le_div₀ two_pos).2 hd') (half_le_self zero_le) (by push_cast; field_simp; norm_num)
   exact_mod_cast h
 
 end TauCeti

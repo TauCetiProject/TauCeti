@@ -52,6 +52,8 @@ function (`MeasureTheory.memLp_indicator_of_memLp_top`).
   in `L^(p * s.card)` lies in `Lᵖ`.
 * `MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le`: on a finite measure space, convergence to
   zero in `L^q` implies convergence to zero in `Lᵖ` for `p ≤ q`.
+  `TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm` and
+  `TauCeti.MeasureTheory.tendsto_eLpNorm_of_tendsto_eLpNorm_one` are the cases `p = 1` and `q = 1`.
 * `TauCeti.MeasureTheory.tendsto_setLIntegral_enorm_of_tendsto_setLIntegral_ofReal_norm_sq`: on
   sets of bounded measure, convergence to zero of `L²` norms implies that of `L¹` norms.
 * `TauCeti.MeasureTheory.tendsto_integral_norm_of_tendsto_eLpNorm`: if `eLpNorm (f i) p μ → 0`
@@ -192,6 +194,14 @@ namespace MeasureTheory
 
 variable {Ω : Type*} [MeasurableSpace Ω]
 
+/-- On a finite measure space, convergence to zero in `Lᵖ` for `1 ≤ p` implies convergence
+to zero in `L¹`. No measurability hypothesis or finiteness assumption on `p` is needed. -/
+theorem tendsto_eLpNorm_one_of_tendsto_eLpNorm {ι E : Type*} [NormedAddCommGroup E]
+    {l : Filter ι} {μ : Measure Ω} [IsFiniteMeasure μ] {f : ι → Ω → E} {p : ℝ≥0∞}
+    (hp : 1 ≤ p) (h : Tendsto (fun i => eLpNorm (f i) p μ) l (𝓝 0)) :
+    Tendsto (fun i => eLpNorm (f i) 1 μ) l (𝓝 0) :=
+  tendsto_eLpNorm_zero_of_exponent_le hp h
+
 /-- **`L²` control gives `L¹` control on sets of bounded measure.** If the sets `A i` eventually
 have measure at most `C < ∞` and the `L²` norms of `g i` over `A i` tend to zero, then so do their
 `L¹` norms. -/
@@ -224,6 +234,14 @@ theorem tendsto_setLIntegral_enorm_of_tendsto_setLIntegral_ofReal_norm_sq {ι F 
   · rw [show (1 / ENNReal.toReal 1 - 1 / ENNReal.toReal 2 : ℝ) = 1 / 2 by norm_num]
     exact ENNReal.rpow_le_rpow hiA (by norm_num)
 
+/-- On a finite measure space, convergence to zero in `L¹` implies convergence to zero in `Lᵖ`
+for every exponent `p ≤ 1`. No measurability hypothesis is needed. -/
+theorem tendsto_eLpNorm_of_tendsto_eLpNorm_one {ι E : Type*} [NormedAddCommGroup E]
+    {l : Filter ι} {μ : Measure Ω} [IsFiniteMeasure μ] {F : ι → Ω → E} {p : ℝ≥0∞}
+    (hp : p ≤ 1) (h : Tendsto (fun i => eLpNorm (F i) 1 μ) l (𝓝 0)) :
+    Tendsto (fun i => eLpNorm (F i) p μ) l (𝓝 0) :=
+  tendsto_eLpNorm_zero_of_exponent_le hp h
+
 /-- **`Lᵖ` convergence implies `L¹` convergence on a finite measure space.** If `1 ≤ p` and a
 family `f` tends to `0` in `Lᵖ` along a filter `l`, then `∫ ‖f i‖` tends to `0` along `l`.
 No measurability hypothesis is needed: `eLpNorm (f i) p μ` is finite eventually along `l`, which
@@ -232,7 +250,7 @@ theorem tendsto_integral_norm_of_tendsto_eLpNorm {ι E : Type*} [NormedAddCommGr
     {l : Filter ι} {μ : Measure Ω} [IsFiniteMeasure μ] {f : ι → Ω → E} {p : ℝ≥0∞}
     (hp : 1 ≤ p) (h : Tendsto (fun i => eLpNorm (f i) p μ) l (𝓝 0)) :
     Tendsto (fun i => ∫ ω, ‖f i ω‖ ∂μ) l (𝓝 0) := by
-  have hL1 := MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp h
+  have hL1 := tendsto_eLpNorm_one_of_tendsto_eLpNorm hp h
   have hreal : Tendsto (fun i => (eLpNorm (f i) 1 μ).toReal) l (𝓝 0) := by
     simpa [Function.comp_def] using (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hL1
   refine hreal.congr' ?_
@@ -248,7 +266,7 @@ theorem not_tendsto_eLpNorm_sub_of_separated {E : Type*} [NormedAddCommGroup E] 
     (hp : 1 ≤ p) {φ : ℕ → ℕ} (hφ : StrictMono φ) {g : Ω → E} :
     ¬ Tendsto (fun k => eLpNorm (f (φ k) - g) p μ) atTop (𝓝 0) := by
   intro h
-  have h1 := MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp h
+  have h1 := tendsto_eLpNorm_one_of_tendsto_eLpNorm hp h
   have hsep' : ∀ᶠ k in atTop, ∀ᶠ k' in atTop, ε ≤ eLpNorm (f (φ k) - f (φ k')) 1 μ :=
     (hφ.tendsto_atTop.eventually hsep).mono fun _ hk => hφ.tendsto_atTop.eventually hk
   have hsmall : ∀ᶠ k in atTop, eLpNorm (f (φ k) - g) 1 μ < ε / 2 :=

@@ -306,7 +306,7 @@ theorem tendsto_setLIntegral_enorm_sub_of_tendsto_Lp
   have h := (Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 hA
   have := isFiniteMeasure_restrict.2 hW.ne
   have hL1 : Tendsto (fun n => eLpNorm (⇑(A n) - ⇑A₀) 1 (μ.restrict W)) l (𝓝 0) :=
-    MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le Fact.out
+    TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm Fact.out
       (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ => zero_le)
         fun n => eLpNorm_mono_measure _ Measure.restrict_le_self)
   refine hL1.congr fun n => ?_

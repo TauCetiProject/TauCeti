@@ -136,10 +136,10 @@ theorem hasWeakFDerivOn_of_tendsto_eLpNorm [OpensMeasurableSpace E] [l.NeBot]
   have hW : MemLp (U i - W) p (μ.restrict Ω) := (memLp_iff_eLpNorm_of_pos hp0).2 hi'
   refine hasWeakFDerivOn_of_tendsto_lintegral_enorm_sub ?_ (fun v => ?_) h
     (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp hu) (fun _ => zero_le)
+      (MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm hp hu) (fun _ => zero_le)
       fun _ => lintegral_eNorm_le_eLpNorm_one)
     (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp hU) (fun _ => zero_le)
+      (MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm hp hU) (fun _ => zero_le)
       fun _ => lintegral_eNorm_le_eLpNorm_one)
   · simpa using (h i).locallyIntegrableOn.sub
       (IntegrableOn.locallyIntegrableOn (hw.integrable hp))
