@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import TauCeti.CategoryTheory.Abelian.FunctorialResolution
-import Mathlib.Algebra.Homology.ShortComplex.SnakeLemma
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Exactness of functorial resolutions
@@ -46,12 +46,7 @@ variable {C : Type*} [Category* C] [Abelian C] {G : C ⥤ C} [G.Additive] (ι : 
 does `X ↦ coker (ι_X)`. -/
 theorem shortExact_map_cokernelFunctor {S : ShortComplex C} (hS : S.ShortExact)
     (hG : (S.map G).ShortExact) : (S.map ι.cokernelFunctor).ShortExact := by
-  let v : S ⟶ S.map G :=
-    { τ₁ := ι.app _
-      τ₂ := ι.app _
-      τ₃ := ι.app _
-      comm₁₂ := (ι.naturality S.f).symm
-      comm₂₃ := (ι.naturality S.g).symm }
+  let v : S ⟶ S.map G := S.mapNatTrans ι
   let q : S.map G ⟶ S.map ι.cokernelFunctor :=
     { τ₁ := cokernel.π (ι.app _)
       τ₂ := cokernel.π (ι.app _)
@@ -59,39 +54,13 @@ theorem shortExact_map_cokernelFunctor {S : ShortComplex C} (hS : S.ShortExact)
       comm₁₂ := cokernel.π_desc _ _ _
       comm₂₃ := cokernel.π_desc _ _ _ }
   have hvq : v ≫ q = 0 := by ext <;> exact cokernel.condition _
-  have : Mono v := ⟨fun a b hab ↦ by
-    ext
-    · exact (cancel_mono (ι.app S.X₁)).1 congr(($hab).τ₁)
-    · exact (cancel_mono (ι.app S.X₂)).1 congr(($hab).τ₂)
-    · exact (cancel_mono (ι.app S.X₃)).1 congr(($hab).τ₃)⟩
-  have h := hS.epi_g
-  have h' := hG.mono_f
-  have h'' := hG.epi_g
-  let T : ShortComplex.SnakeInput C :=
-    { L₀ := kernel v
-      L₁ := S
-      L₂ := S.map G
-      L₃ := S.map ι.cokernelFunctor
-      v₀₁ := kernel.ι v
-      v₁₂ := v
-      v₂₃ := q
-      w₀₂ := kernel.condition v
-      w₁₃ := hvq
-      h₀ := kernelIsKernel v
-      h₃ := ShortComplex.isColimitOfIsColimitπ _
-        ((CokernelCofork.isColimitMapCoconeEquiv _ ShortComplex.π₁).symm (cokernelIsCokernel _))
-        ((CokernelCofork.isColimitMapCoconeEquiv _ ShortComplex.π₂).symm (cokernelIsCokernel _))
-        ((CokernelCofork.isColimitMapCoconeEquiv _ ShortComplex.π₃).symm (cokernelIsCokernel _))
-      L₁_exact := hS.exact
-      epi_L₁_g := h
-      L₂_exact := hG.exact
-      mono_L₂_f := h' }
-  have : Epi T.L₂.g := h''
-  have hz : IsZero T.L₀.X₃ :=
-    (ShortComplex.π₃ : ShortComplex C ⥤ C).map_isZero (isZero_kernel_of_mono v)
-  exact { exact := T.L₃_exact
-          mono_f := T.L₂'_exact.mono_g (hz.eq_of_src _ _)
-          epi_g := T.epi_L₃_g }
+  have := hS.epi_g
+  have : Mono v.τ₃ := inferInstanceAs (Mono (ι.app S.X₃))
+  exact hG.of_isColimit_cokernelCofork hS.exact v q hvq
+    (ShortComplex.isColimitOfIsColimitπ _
+      ((CokernelCofork.isColimitMapCoconeEquiv _ ShortComplex.π₁).symm (cokernelIsCokernel _))
+      ((CokernelCofork.isColimitMapCoconeEquiv _ ShortComplex.π₂).symm (cokernelIsCokernel _))
+      ((CokernelCofork.isColimitMapCoconeEquiv _ ShortComplex.π₃).symm (cokernelIsCokernel _)))
 
 variable [PreservesFiniteLimits G] [PreservesFiniteColimits G]
 
