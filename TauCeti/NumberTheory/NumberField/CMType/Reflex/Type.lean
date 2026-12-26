@@ -39,6 +39,8 @@ and `Φ*` depends only on the component of `Φ` there.
 * `TauCeti.CMType.mem_reflexType_star_iff`: the reflex type of the complementary type is
   complementary.
 * `TauCeti.CMType.reflexType_comp`: `Φ*` for the embedding `σ ∘ τ` is `σΦ*`.
+* `TauCeti.CMType.reflexField_reflexType_le_map`: if `Φ` is induced from a subfield `F` of `E`, then
+  the reflex field of `Φ*` lies in `τ(F)`.
 * `TauCeti.CMType.reflexField_reflexType_le`: the reflex field of `Φ*` lies in `τ(E)`.
 * `TauCeti.CMType.comp_inclusion_mem_reflexType_iff`: on a field `k` containing `φ(E)` for all
   `φ ∈ Φ`, an embedding `ρ` restricts into `Φ*` exactly when `ρ ∘ φ = τ` for some `φ ∈ Φ`.
@@ -127,28 +129,37 @@ theorem mem_reflexType_star_iff {Φ : CMType E} {τ : E →+* ℂ} {ψ : Φ.refl
     hσ (IntermediateField.inclusion Φ.reflexField_star.le x)
   rw [mem_reflexType_iff h, mem_reflexType_iff hσ, mem_star]
 
-/-- **The reflex field of the reflex type lies in `τ(E)`.** An automorphism fixing `τ(E)` preserves
-the reflex type, hence fixes its reflex field. -/
+/-- **The double reflex lies in the field of an inducing type.** If `Φ` is induced from a
+subfield `F` of `E`, then the reflex field `E**` of the reflex type `Φ*` lies in `τ(F)`. For
+`F = E` this is `TauCeti.CMType.reflexField_reflexType_le`. -/
+theorem reflexField_reflexType_le_map {E : Type*} [Field E] [Algebra ℚ E] [FiniteDimensional ℚ E]
+    [StarCompCommute E] {Φ : CMType E} {F : IntermediateField ℚ E}
+    (hF : ∃ Φ₀ : CMType F, Φ₀.induced (algebraMap F E) = Φ) (τ : E →+* ℂ) :
+    (Φ.reflexType τ).reflexField ≤ F.map τ.toRatAlgHom := by
+  -- An automorphism `σ` of `ℂ` fixing `τ(F)` preserves `Φ*`, so it fixes `E**`.
+  refine TauCeti.IsAlgClosed.le_iff_fixingSubgroup_le.mpr fun σ hσ ↦
+    ((Φ.reflexType τ).mem_fixingSubgroup_reflexField_iff σ).mpr fun ψ ↦ ?_
+  obtain ⟨ρ, hρ⟩ := Φ.reflexField.exists_ringEquiv_apply_eq_of_isAlgebraic ψ
+  obtain rfl : (ρ : ℂ →+* ℂ).comp (Φ.reflexField.val : Φ.reflexField →+* ℂ) = ψ := RingHom.ext hρ
+  -- `σ ∘ ρ` and `ρ` restrict into `Φ*` exactly when `(σ ∘ ρ)⁻¹ ∘ τ` and `ρ⁻¹ ∘ τ` lie in `Φ`, and
+  -- these embeddings agree on `F`.
+  have hc : (σ : ℂ →+* ℂ).comp (ρ : ℂ →+* ℂ) = ((ρ.trans σ.toRingEquiv : ℂ ≃+* ℂ) : ℂ →+* ℂ) := by
+    ext; simp
+  rw [← RingHom.comp_assoc, hc, comp_val_mem_reflexType_iff, comp_val_mem_reflexType_iff]
+  refine (exists_induced_algebraMap_eq_iff Φ).mp hF _ _ fun x ↦ ?_
+  have hx : σ.symm (τ x) = τ x := (σ.symm_apply_eq).mpr
+    ((IntermediateField.mem_fixingSubgroup_iff _ _).mp hσ _
+      ((IntermediateField.mem_map _).mpr ⟨x, x.property, τ.toRatAlgHom_apply x⟩)).symm
+  simp [hx]
+
+/-- **The reflex field of the reflex type lies in `τ(E)`.** This is the case `F = E` of
+`TauCeti.CMType.reflexField_reflexType_le_map`, since every CM type is induced from itself. -/
 theorem reflexField_reflexType_le {E : Type*} [Field E] [Algebra ℚ E] [FiniteDimensional ℚ E]
     [StarCompCommute E] (Φ : CMType E) (τ : E →+* ℂ) :
     (Φ.reflexType τ).reflexField ≤ τ.toRatAlgHom.fieldRange := by
-  intro z hz
-  suffices z ∈ Set.range (algebraMap τ.toRatAlgHom.fieldRange ℂ) by
-    obtain ⟨x, rfl⟩ := this
-    exact x.property
-  refine (TauCeti.IsAlgClosed.mem_range_algebraMap_iff_fixed z).mpr fun σ ↦ ?_
-  have hτ : ((σ : ℂ ≃+* ℂ) : ℂ →+* ℂ).comp τ = τ := by
-    ext x
-    simpa using σ.commutes ⟨τ x, x, rfl⟩
-  have hσ := Φ.reflexType_comp (σ : ℂ ≃+* ℂ) τ
-  rw [hτ] at hσ
-  refine (IntermediateField.mem_fixingSubgroup_iff _ (σ.restrictScalars ℚ)).mp
-    (((Φ.reflexType τ).mem_fixingSubgroup_reflexField_iff _).mpr fun ψ ↦ ?_) z hz
-  have hr : ((σ.restrictScalars ℚ : ℂ ≃ₐ[ℚ] ℂ) : ℂ →+* ℂ) = ((σ : ℂ ≃+* ℂ) : ℂ →+* ℂ) := by
-    ext x
-    simp
-  conv_lhs => rw [hσ, hr]
-  exact comp_mem_smul_iff
+  rw [AlgHom.fieldRange_eq_map]
+  refine reflexField_reflexType_le_map ((exists_induced_algebraMap_eq_iff Φ).mpr fun φ ψ h ↦ ?_) τ
+  rw [show φ = ψ from RingHom.ext fun x ↦ h ⟨x, IntermediateField.mem_top⟩]
 
 /-- **The reflex type of a one-element type.** If `Φ = {φ}`, as on an imaginary quadratic field,
 then its reflex type with respect to `φ` consists of the inclusion `E* ⊆ ℂ`. -/
