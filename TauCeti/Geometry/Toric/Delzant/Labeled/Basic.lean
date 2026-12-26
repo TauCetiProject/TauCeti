@@ -97,6 +97,8 @@ infinite quotient `ℤ`, of cardinality `0` in `Nat.card`.
   real normals span `V`.
 * `TauCeti.Toric.IsRationalSimple.surjective_linearCombination_real`: the real normals of a
   rational simple presentation span `V`.
+* `TauCeti.Toric.IsRationalSimple.exists_activeSet_eq_empty`: for an injective lattice map, a
+  rational simple polytope has a point on none of its facets.
 * `TauCeti.Toric.IsRationalSimple.linearIndepOn_real_activeSet_nsmul`: in an integral lattice, the
   real labeled normals of the constraints active at a point are linearly independent.
 * `TauCeti.Toric.card_quotient_labeledActiveLattice`: when finitely many active normals are
@@ -345,6 +347,13 @@ theorem isDelzant_nsmul_iff [Finite ι] [FiniteDimensional ℝ V] {m : ι → �
 theorem nonempty : (facetPolyhedron i u c).Nonempty :=
   nonempty_facetPolyhedron_of_nonempty_imp fun ⟨j⟩ ↦
     let ⟨x, hx, _⟩ := hΔ.irredundant j; ⟨x, hx⟩
+
+/-- **A rational simple polytope has a point on none of its facets**, for an injective lattice
+map. -/
+theorem exists_activeSet_eq_empty (hi : Function.Injective i) :
+    ∃ x ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c x = ∅ :=
+  exists_activeSet_eq_empty_of_irredundant hΔ.irredundant fun j ↦
+    facetPairing_eq_zero_iff.not.2 ((map_ne_zero_iff i hi).2 (hΔ.isPrimitive j).ne_zero)
 
 /-- **The real normals of a rational simple polytope span `V`**: `β_ℝ : ℝ^ι → V`,
 `t ↦ Σ_j t_j i(u_j)`, is surjective, since the normals active at any vertex already span `V`. -/
