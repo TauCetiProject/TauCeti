@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.InteriorPenalty.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Gradient
 import TauCeti.NumericalAnalysis.Galerkin.Strang
 
 /-!
@@ -88,17 +89,6 @@ theorem sipgAction_def (g : 𝔼 → 𝔼) (φ : Fin M.numCells → Fin (d + 1) 
         g x l * polynomialEvalₗ (Fin d) (pderiv l (z i)) x) -
       ∑ i, ∑ a, M.faceWeight i a * ∫ x in ((M.cell i).faceOpposite a).closedInterior,
         φ i a x * polynomialEvalₗ (Fin d) (M.jumpPoly i a z) x ∂μHE[d - 1] := (rfl)
-
-omit [NeZero d] in
-private theorem brokenGradientForm_eq_sum_setIntegral (u v : M.CellPolynomials) :
-    M.brokenGradientForm u v = ∑ i, ∫ x in (M.cell i).closedInterior, ∑ l,
-      polynomialEvalₗ (Fin d) (pderiv l (u i)) x *
-        polynomialEvalₗ (Fin d) (pderiv l (v i)) x := by
-  rw [brokenGradientForm_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [Affine.Simplex.polynomialGradientForm_apply, Affine.Simplex.polynomialL2_apply]
-  rw [← integral_finsetSum _ fun _ _ ↦ (M.cell i).integrableOn_polynomialEvalₗ_mul _ _,
-    EuclideanSpace.euclideanHausdorffMeasure_eq_volume]
 
 @[simp]
 theorem sipgErrorSq_zero_left (v : M.CellPolynomials) :
