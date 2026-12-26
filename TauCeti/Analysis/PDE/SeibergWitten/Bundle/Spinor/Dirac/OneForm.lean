@@ -37,6 +37,9 @@ equations.
 It is `CovariantDerivative.IsCliffordCompatibleAt.diracOperator_clifford_eq` on the graded Clifford
 module `W⁺ ⊕ W⁻`, with `dθ(u, w) = ⟪∇_u θ♯, w⟫ - ⟪∇_w θ♯, u⟫`.
 
+The section `c(θ♯) ψ` is smooth when `ψ` is
+(`TauCeti.SpinCStructure.contMDiff_cliffordMul_metricDual`).
+
 ## References
 
 * H. B. Lawson and M.-L. Michelsohn, *Spin Geometry*, Princeton University Press, 1989,
@@ -125,6 +128,20 @@ local notation:max θ "♯" => RoughForm.metricDual (Subtype.val θ)
 /-- The exterior derivative `dθ` of a smooth one-form at `x`, as a two-vector. -/
 local notation "d♯[" θ ", " x "]" => LinearEquiv.symm (alternatingFormEquiv (TangentSpace IB x) 2)
   (Subtype.val (mextDerivₗ IB 1 θ) x)
+
+omit [SigmaCompactSpace B] in
+include hs in
+/-- Clifford multiplication by the metric dual of a smooth one-form preserves smoothness: for a
+smooth section `ψ` of `W^ε`, the section `c(θ♯) ψ` of `W^{ε'}`, `ε' = -ε`, is smooth. -/
+theorem contMDiff_cliffordMul_metricDual {ε ε' : ℂ} (hε : ε' = -ε)
+    (θ : SmoothForm IB B ℝ 1) {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y}
+    (hψ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε)) ∞
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y))) :
+    ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε')) ∞
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε') y
+        (s.cliffordMul o hQ b ρ hρ hε y (θ♯ y) (ψ y))) := by
+  simpa only [cliffordMulL_apply_apply] using
+    (s.contMDiff_cliffordMulL hs hε).clm_bundle_apply₂ θ.contMDiff_metricDual hψ
 
 /-- **The Dirac operator of `c(θ♯) ψ`.** Let `B` be a Riemannian four-manifold with its Levi-Civita
 connection, `s` a smooth `Spinᶜ` structure on `TB` and `A'` a connection form on its determinant

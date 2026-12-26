@@ -81,6 +81,11 @@ contain first derivatives of `θ` and `φ`. The formula for `D_A⁻ (c(θ♯) (i
   at `√r u` for large `r`, with a constant proportional to `r`.
 * `TauCeti.SpinCStructure.exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_eq_zero`: the
   kernel at `√r u` is trivial for large `r`.
+* `TauCeti.SpinCStructure.exists_forall_injOn_gaugeFixedLinearization_sqrt_smul`: for large `r` a
+  smooth variation is determined by its linearization at `√r u`.
+* `TauCeti.SpinCStructure.gaugeFixedLinearization_add`, `gaugeFixedLinearization_smul`,
+  `gaugeFixedLinearization_sub` and the same lemmas for `curvatureRow` and `diracRow`: real
+  linearity in the variation.
 * `TauCeti.SpinCStructure.contMDiff_diracRow`,
   `TauCeti.SpinCStructure.continuous_norm_curvatureRow_sq`: regularity of the rows at smooth data.
 
@@ -190,6 +195,28 @@ theorem curvatureRow_apply (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)
       (2 : ℝ)⁻¹ • (d♯[p.1, x] + ⋆[s, x] d♯[p.1, x]) - q'[s, ψ x, p.2 x] :=
   (rfl)
 
+/-- The curvature row is additive in the variation. -/
+theorem curvatureRow_add (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)
+    (p p' : SmoothForm IB B ℝ 1 × (∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)) (x : B) :
+    s.curvatureRow ψ (p + p') x = s.curvatureRow ψ p x + s.curvatureRow ψ p' x := by
+  simp only [curvatureRow_apply, Prod.fst_add, Prod.snd_add, Pi.add_apply, map_add,
+    Submodule.coe_add]
+  module
+
+/-- The curvature row commutes with multiplication of the variation by a real constant. -/
+theorem curvatureRow_smul (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y) (a : ℝ)
+    (p : SmoothForm IB B ℝ 1 × (∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)) (x : B) :
+    s.curvatureRow ψ (a • p) x = a • s.curvatureRow ψ p x := by
+  simp only [curvatureRow_apply, Prod.smul_fst, Prod.smul_snd, Pi.smul_apply,
+    _root_.map_smul, Submodule.coe_smul]
+  module
+
+/-- The curvature row is subtractive in the variation. -/
+theorem curvatureRow_sub (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)
+    (p p' : SmoothForm IB B ℝ 1 × (∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)) (x : B) :
+    s.curvatureRow ψ (p - p') x = s.curvatureRow ψ p x - s.curvatureRow ψ p' x := by
+  rw [eq_sub_iff_add_eq, ← curvatureRow_add, sub_add_cancel]
+
 /-- For a two-vector `α` at `x`, the norm of `(α + ⋆α) / 2 - q'(ψ, φ)`. -/
 private theorem norm_sub_twoFormEquiv_symm_quadraticTwoFormPolarBundle_sq
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) {x : B} (α : ⋀[ℝ]^2 (TangentSpace IB x))
@@ -253,6 +280,44 @@ theorem diracRow_apply (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)
     s.diracRow hs A' ψ p x = (D⁺) p.2 x + (Complex.I / 2) • c⁺[x] (p.1♯ x) (ψ x) :=
   (rfl)
 
+/-- The Dirac row is additive in the variation, at a point where the spinor components are
+differentiable. -/
+theorem diracRow_add (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)
+    {p p' : SmoothForm IB B ℝ 1 × (∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)} {x : B}
+    (hp : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (p.2 y)) x)
+    (hp' : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (p'.2 y)) x) :
+    s.diracRow hs A' ψ (p + p') x = s.diracRow hs A' ψ p x + s.diracRow hs A' ψ p' x := by
+  simp only [diracRow_apply, halfSpinorDiracOperator_def, Prod.fst_add, Prod.snd_add,
+    CovariantDerivative.diracOperator_add _ _ hp hp', Submodule.coe_add, RoughForm.metricDual_add,
+    Pi.add_apply, map_add, LinearMap.add_apply, smul_add]
+  abel
+
+/-- The Dirac row commutes with multiplication of the variation by a real constant, at a point where
+the spinor component is differentiable. -/
+theorem diracRow_smul (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y) (a : ℝ)
+    {p : SmoothForm IB B ℝ 1 × (∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)} {x : B}
+    (hp : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (p.2 y)) x) :
+    s.diracRow hs A' ψ (a • p) x = a • s.diracRow hs A' ψ p x := by
+  simp only [diracRow_apply, halfSpinorDiracOperator_def, Prod.smul_fst, Prod.smul_snd,
+    CovariantDerivative.diracOperator_const_smul _ _ a hp, Submodule.coe_smul,
+    RoughForm.metricDual_smul, Pi.smul_apply, _root_.map_smul, LinearMap.smul_apply, smul_add,
+    smul_comm a (Complex.I / 2)]
+
+/-- The Dirac row is subtractive in the variation, at a point where the spinor components are
+differentiable. -/
+theorem diracRow_sub (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)
+    {p p' : SmoothForm IB B ℝ 1 × (∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)} {x : B}
+    (hp : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (p.2 y)) x)
+    (hp' : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (p'.2 y)) x) :
+    s.diracRow hs A' ψ (p - p') x = s.diracRow hs A' ψ p x - s.diracRow hs A' ψ p' x := by
+  rw [eq_sub_iff_add_eq, ← s.diracRow_add hs ψ (mdifferentiableAt_sub_section hp hp') hp',
+    sub_add_cancel]
+
 variable (A') in
 /-- **The gauge-fixed linearization of the Seiberg–Witten equations** at `(A, ψ)`, in the direction
 `(i θ, φ)`: the gauge row `d₀*(θ♯, φ)` (`TauCeti.SeibergWitten.gaugeAdjoint`), the curvature row
@@ -277,6 +342,48 @@ theorem gaugeFixedLinearization_eq_zero_iff {ψ : ∀ y, s.halfSpinorBundle o hQ
       SeibergWitten.gaugeAdjoint IB ψ (p.1♯, p.2) x = 0 ∧ s.curvatureRow ψ p x = 0 ∧
         s.diracRow hs A' ψ p x = 0 := by
   rw [gaugeFixedLinearization_apply, Prod.mk_eq_zero, Prod.mk_eq_zero]
+
+/-- The gauge-fixed linearization is additive in the variation, at a point where the spinor
+components are differentiable. -/
+theorem gaugeFixedLinearization_add (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)
+    {p p' : SmoothForm IB B ℝ 1 × (∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)} {x : B}
+    (hp : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (p.2 y)) x)
+    (hp' : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (p'.2 y)) x) :
+    s.gaugeFixedLinearization hs A' ψ (p + p') x =
+      s.gaugeFixedLinearization hs A' ψ p x + s.gaugeFixedLinearization hs A' ψ p' x := by
+  have h := SeibergWitten.gaugeAdjoint_add (I := IB) ψ (p := (p.1♯, p.2)) (q := (p'.1♯, p'.2))
+    (p.1.mdifferentiableAt_metricDual x) (p'.1.mdifferentiableAt_metricDual x)
+  simp only [gaugeFixedLinearization_apply, curvatureRow_add, s.diracRow_add hs ψ hp hp',
+    Prod.fst_add, Prod.snd_add, Submodule.coe_add, RoughForm.metricDual_add, Prod.mk_add_mk, ← h]
+
+/-- The gauge-fixed linearization commutes with multiplication of the variation by a real constant,
+at a point where the spinor component is differentiable. -/
+theorem gaugeFixedLinearization_smul (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y) (a : ℝ)
+    {p : SmoothForm IB B ℝ 1 × (∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)} {x : B}
+    (hp : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (p.2 y)) x) :
+    s.gaugeFixedLinearization hs A' ψ (a • p) x = a • s.gaugeFixedLinearization hs A' ψ p x := by
+  have h := SeibergWitten.gaugeAdjoint_smul (I := IB) ψ a (p := (p.1♯, p.2))
+    (p.1.mdifferentiableAt_metricDual x)
+  simp only [gaugeFixedLinearization_apply, curvatureRow_smul, s.diracRow_smul hs ψ a hp,
+    Prod.smul_fst, Prod.smul_snd, Submodule.coe_smul, RoughForm.metricDual_smul, Prod.smul_mk,
+    smul_eq_mul, ← h]
+
+/-- The gauge-fixed linearization is subtractive in the variation, at a point where the spinor
+components are differentiable. -/
+theorem gaugeFixedLinearization_sub (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)
+    {p p' : SmoothForm IB B ℝ 1 × (∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)} {x : B}
+    (hp : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (p.2 y)) x)
+    (hp' : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (p'.2 y)) x) :
+    s.gaugeFixedLinearization hs A' ψ (p - p') x =
+      s.gaugeFixedLinearization hs A' ψ p x - s.gaugeFixedLinearization hs A' ψ p' x := by
+  rw [eq_sub_iff_add_eq,
+    ← s.gaugeFixedLinearization_add hs ψ (mdifferentiableAt_sub_section hp hp') hp',
+    sub_add_cancel]
 
 /-! ### The pointwise estimate -/
 
@@ -410,15 +517,6 @@ private theorem pointwise_estimate (h₂ : finrank ℂ (positiveHalfSpinors o ρ
     hκ₀
 
 /-! ### Smoothness of the terms of the estimate -/
-
-omit [SigmaCompactSpace B] in
-include hs in
-/-- Clifford multiplication by the metric dual of a smooth one-form preserves smoothness. -/
-theorem contMDiff_cliffordMul_metricDual {ε ε' : ℂ} (hε : ε' = -ε)
-    (θ : SmoothForm IB B ℝ 1) {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y} (hψ : Smooth[ε] ψ) :
-    Smooth[ε'] (fun y ↦ s.cliffordMul o hQ b ρ hρ hε y (θ♯ y) (ψ y)) := by
-  simpa only [cliffordMulL_apply_apply] using
-    (s.contMDiff_cliffordMulL hs hε).clm_bundle_apply₂ θ.contMDiff_metricDual hψ
 
 include hs in
 /-- The covariant derivative of a smooth positive spinor is a smooth section of `Hom(TB, W⁺)`. -/
@@ -707,5 +805,20 @@ theorem exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_eq_zero
     (hR r ((le_max_left _ _).trans hr) θ φ hφ)⟩
   have := (le_max_right R 1).trans hr
   positivity
+
+omit [MeasurableSpace B] [BorelSpace B] in
+/-- **The gauge-fixed linearization at `√r u` is injective for large `r`.** Let `u` be a
+nowhere-vanishing smooth positive spinor on a closed four-manifold. For every sufficiently large
+`r`, two smooth variations with the same gauge-fixed linearization at `(A, √r u)` are equal. -/
+theorem exists_forall_injOn_gaugeFixedLinearization_sqrt_smul
+    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hA' : IsConnectionForm A')
+    {u : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} (hu : Smooth[1] u) (hu₀ : ∀ x, u x ≠ 0) :
+    ∃ R, ∀ r ≥ R, Set.InjOn (s.gaugeFixedLinearization hs A' (√r • u)) {p | Smooth[1] p.2} := by
+  obtain ⟨R, hR⟩ := s.exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_eq_zero hs h₂ hA'
+    hu hu₀
+  refine ⟨R, fun r hr p hp p' hp' h ↦ sub_eq_zero.1 (Prod.ext_iff.2 ?_)⟩
+  refine hR r hr (p - p').1 (p - p').2 (ContMDiff.sub_section hp hp') fun x ↦ ?_
+  rw [Prod.mk.eta, s.gaugeFixedLinearization_sub hs _ ((hp x).mdifferentiableAt (by simp))
+    ((hp' x).mdifferentiableAt (by simp)), h, sub_self]
 
 end TauCeti.SpinCStructure

@@ -21,11 +21,12 @@ tangent bundle, and Dirac operator `D σ = ∑ᵢ c(eᵢ) ∇_{eᵢ} σ`
 `    + (1 / 2) ∑ᵢ ∑ⱼ (⟪∇ᵀ_{eᵢ} Y, eⱼ⟫ - ⟪∇ᵀ_{eⱼ} Y, eᵢ⟫) c(eᵢ) c(eⱼ) σ`
 
 (`CovariantDerivative.IsCliffordCompatibleAt.diracOperator_clifford_eq`). For the Levi-Civita
-connection the third term is the divergence of `Y` and the last one is Clifford multiplication by
-the exterior derivative of the metric dual of `Y`. So `D` anticommutes with `c(Y)` up to a
-derivative along `Y`, and the zeroth-order terms are those of `(d + d*) Y♭`. The Leibniz form
-below is `CovariantDerivative.diracOperator_clifford_eq_add_sum`, whose case of parallel `c(Y)`
-is `CovariantDerivative.diracOperator_clifford_eq`.
+connection the third term is minus the divergence of `Y` times `σ`, and the last one is Clifford
+multiplication by the exterior derivative of the metric dual of `Y`. So `D` anticommutes with `c(Y)`
+up to a derivative along `Y`, and the zeroth-order terms are those of `(d + d*) Y♭`. The Leibniz
+form below, `CovariantDerivative.IsCliffordCompatibleAt.diracOperator_clifford_eq_add_sum`, is the
+case `A(v) = c(∇ᵀ_v Y) σ` of `CovariantDerivative.diracOperator_clifford_eq_add_sum`, whose case
+`A = 0` is `CovariantDerivative.diracOperator_clifford_eq`.
 
 The identity is what makes the first-order cross terms cancel in the linearization of the
 Seiberg–Witten equations at a configuration with nonzero spinor.
