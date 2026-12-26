@@ -212,6 +212,7 @@ theorem mem_sheet_iff {U : Set M} {S : (x : M) → TangentSpace I x} {p : TimeOr
 
 /-- The point given by `v` lies in the sheet of `S` over `U` exactly when its base point lies in `U`
 and `S` takes a value in the time cone of `v` there. -/
+@[simp high]
 theorem ofTimelike_mem_sheet_iff {U : Set M} {S : (x : M) → TangentSpace I x} {x : M}
     {v : TangentSpace I x} (hv : (g x).toBilinForm.IsTimelike v) :
     ofTimelike g x v hv ∈ sheet g U S ↔ x ∈ U ∧ S x ∈ (g x).toBilinForm.timeCone v :=
@@ -469,6 +470,14 @@ theorem trivializationHomeomorph_apply_snd_eq_true_iff
     (trivializationHomeomorph hU hS ht p).2 = true ↔ S p.val.proj ∈ p.val.cone := by
   classical exact decide_eq_true_iff
 
+/-- The second coordinate of the trivialization is `false` exactly on the sheet of `-S`. -/
+@[simp]
+theorem trivializationHomeomorph_apply_snd_eq_false_iff
+    {p : (proj ⁻¹' U : Set (TimeOrientationCover g))} :
+    (trivializationHomeomorph hU hS ht p).2 = false ↔ -S p.val.proj ∈ p.val.cone := by
+  rw [← Bool.not_eq_true, trivializationHomeomorph_apply_snd_eq_true_iff,
+    notMem_cone_iff (ht _ p.property)]
+
 /-- The sheet of `S` in the trivialization. -/
 @[simp]
 theorem trivializationHomeomorph_symm_apply_true (x : U) :
@@ -548,6 +557,13 @@ theorem proj_coverSection (x : M) : (τ.coverSection x).proj = x :=
 @[simp]
 theorem mem_cone_coverSection_iff {x : M} {v : TangentSpace I x} :
     v ∈ (τ.coverSection x).cone ↔ τ.IsFutureTimelike v :=
+  Iff.rfl
+
+/-- The value at `x` of the section given by `τ` lies in the sheet of `S` over `U` exactly when `x`
+lies in `U` and `S x` is future-directed timelike. -/
+@[simp high]
+theorem coverSection_mem_sheet_iff {U : Set M} {S : (x : M) → TangentSpace I x} {x : M} :
+    τ.coverSection x ∈ TimeOrientationCover.sheet g U S ↔ x ∈ U ∧ τ.IsFutureTimelike (S x) :=
   Iff.rfl
 
 /-- The value at `x` of the section given by `τ` is the point given by any future-directed timelike

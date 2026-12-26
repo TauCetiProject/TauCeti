@@ -154,6 +154,7 @@ theorem deckDiffeomorph_symm (n : ℕ∞ω) :
 
 /-- The differentials of the projection at `deck p` and of the deck involution at `p` compose to the
 differential of the projection at `p`. -/
+@[simp]
 theorem mfderiv_proj_mfderiv_deck (p : TimeOrientationCover g) (v : TangentSpace I p) :
     mfderiv I I (proj : TimeOrientationCover g → M) (deck p)
       (mfderiv I I (deck : TimeOrientationCover g → TimeOrientationCover g) p v) =
@@ -206,6 +207,7 @@ theorem isCausal_coverMetric_iff {p : TimeOrientationCover g} {v : TangentSpace 
   isCausal_pullback_iff ..
 
 /-- The deck involution is an isometry of the metric of the cover. -/
+@[simp high]
 theorem coverMetric_mfderiv_deck (p : TimeOrientationCover g) (v w : TangentSpace I p) :
     coverMetric g (deck p)
       (mfderiv I I (deck : TimeOrientationCover g → TimeOrientationCover g) p v)
@@ -285,6 +287,7 @@ instance instNonemptyTimeOrientation : Nonempty (coverMetric g).TimeOrientation 
 /-- **The deck involution reverses the canonical time orientation**: its differential maps a vector
 to a future-directed timelike vector exactly when the vector is future-directed timelike for the
 opposite time orientation. -/
+@[simp high]
 theorem isFutureTimelike_mfderiv_deck_iff {p : TimeOrientationCover g} {v : TangentSpace I p} :
     (canonicalTimeOrientation g).IsFutureTimelike
       (mfderiv I I (deck : TimeOrientationCover g → TimeOrientationCover g) p v) ↔
@@ -296,6 +299,7 @@ theorem isFutureTimelike_mfderiv_deck_iff {p : TimeOrientationCover g} {v : Tang
 
 /-- The differential of the deck involution maps a vector to a future-directed causal vector exactly
 when the vector is future-directed causal for the opposite of the canonical time orientation. -/
+@[simp high]
 theorem isFutureCausal_mfderiv_deck_iff {p : TimeOrientationCover g} {v : TangentSpace I p} :
     (canonicalTimeOrientation g).IsFutureCausal
       (mfderiv I I (deck : TimeOrientationCover g → TimeOrientationCover g) p v) ↔
@@ -324,6 +328,7 @@ theorem contMDiff_coverSection {n : ℕ∞ω} : ContMDiff I I n τ.coverSection 
 
 /-- The differential of the section given by a time orientation is a right inverse of the
 differential of the projection. -/
+@[simp]
 theorem mfderiv_proj_mfderiv_coverSection (x : M) (v : TangentSpace I x) :
     mfderiv I I (TimeOrientationCover.proj : TimeOrientationCover g → M) (τ.coverSection x)
       (mfderiv I I τ.coverSection x v) = v := by
@@ -334,6 +339,7 @@ theorem mfderiv_proj_mfderiv_coverSection (x : M) (v : TangentSpace I x) :
   rw [h, mfderiv_id, ContinuousLinearMap.id_apply]
 
 /-- The section given by a time orientation preserves the metrics of the base and the cover. -/
+@[simp high]
 theorem coverMetric_mfderiv_coverSection (x : M) (v w : TangentSpace I x) :
     TimeOrientationCover.coverMetric g (τ.coverSection x) (mfderiv I I τ.coverSection x v)
       (mfderiv I I τ.coverSection x w) = g x v w := by
@@ -343,6 +349,7 @@ theorem coverMetric_mfderiv_coverSection (x : M) (v w : TangentSpace I x) :
 /-- **The section given by a time orientation `τ` carries `τ` to the canonical time orientation of
 the cover**: a tangent vector is future-directed timelike for `τ` exactly when its image under the
 differential of the section is so for the canonical time orientation. -/
+@[simp high]
 theorem isFutureTimelike_mfderiv_coverSection_iff [T2Space M] [ParacompactSpace M] {x : M}
     {v : TangentSpace I x} :
     (TimeOrientationCover.canonicalTimeOrientation g).IsFutureTimelike
@@ -353,6 +360,7 @@ theorem isFutureTimelike_mfderiv_coverSection_iff [T2Space M] [ParacompactSpace 
 
 /-- A tangent vector is future-directed causal for a time orientation `τ` exactly when its image
 under the differential of the section given by `τ` is so for the canonical time orientation. -/
+@[simp high]
 theorem isFutureCausal_mfderiv_coverSection_iff [T2Space M] [ParacompactSpace M] {x : M}
     {v : TangentSpace I x} :
     (TimeOrientationCover.canonicalTimeOrientation g).IsFutureCausal
