@@ -243,4 +243,17 @@ theorem ae_perimeter_inter_ball_le (hs : NullMeasurableSet s μ) (x₀ : E) :
     perimeter_inter_ball_le_add_of_hasDerivWithinAt hs (U := ⟨ball x₀ (r + h), isOpen_ball⟩)
       (closedBall_subset_ball (lt_add_of_pos_right r hh)) hdiff.hasDerivAt.hasDerivWithinAt)
 
+/-- Almost every ball cuts a set of locally finite perimeter into a set of finite total
+perimeter. No bound on the measure or total perimeter of the original set is required. -/
+theorem ae_perimeter_inter_ball_lt_top_of_locallyFinite (hs : NullMeasurableSet s μ)
+    (hfin : ∀ K, IsCompact K → ∃ U : Opens E, K ⊆ (U : Set E) ∧
+      perimeter μ U s ≠ (∞ : ℝ≥0∞))
+    (x₀ : E) :
+    ∀ᵐ r : ℝ, perimeter μ ⊤ (s ∩ ball x₀ r) < (∞ : ℝ≥0∞) := by
+  filter_upwards [ae_perimeter_inter_ball_le hs x₀] with r hr
+  obtain ⟨U, hU, hP⟩ := hfin (closedBall x₀ r) (isCompact_closedBall _ _)
+  have hball : perimeter μ ⟨ball x₀ r, isOpen_ball⟩ s < (∞ : ℝ≥0∞) :=
+    (perimeter_mono (ball_subset_closedBall.trans hU)).trans_lt (lt_top_iff_ne_top.2 hP)
+  exact hr.trans_lt (ENNReal.add_lt_top.2 ⟨hball, ENNReal.ofReal_lt_top⟩)
+
 end TauCeti
