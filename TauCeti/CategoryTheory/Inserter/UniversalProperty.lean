@@ -58,7 +58,7 @@ theorem lift_comp_proj (F G : K ⥤ L) (H : X ⥤ K) (η : H ⋙ F ⟶ H ⋙ G) 
 
 /-- The structure transformation of a lift is the given natural transformation. -/
 @[simp]
-theorem lift_whiskerLeft_τ (F G : K ⥤ L) (H : X ⥤ K) (η : H ⋙ F ⟶ H ⋙ G) :
+theorem whiskerLeft_lift_τ (F G : K ⥤ L) (H : X ⥤ K) (η : H ⋙ F ⟶ H ⋙ G) :
     Functor.whiskerLeft (lift F G H η) (τ F G) = η :=
   rfl
 
