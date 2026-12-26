@@ -157,6 +157,7 @@ theorem dualStalkLinearEquiv_germ_apply (M : X.Modules) [M.IsFinitePresentation]
 finitely presented `𝒪_X`-modules and an `𝒪_X`-module `P`, let `s` be a germ at `x` of `𝓗om(N, P)`,
 seen as a linear map `N_x → P_x`. The stalk of `𝓗om(φ, P) : 𝓗om(N, P) ⟶ 𝓗om(M, P)` sends `s` to
 `s ∘ φ_x`. -/
+@[simp]
 theorem ihomStalkLinearEquiv_stalkₗ_pre_apply {M N : X.Modules} [M.IsFinitePresentation]
     [N.IsFinitePresentation] (φ : M ⟶ N) (P : X.Modules) (x : X)
     (s : ((ihom N).obj P).presheaf.stalk x) (m : M.presheaf.stalk x) :
