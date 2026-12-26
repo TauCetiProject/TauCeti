@@ -11,6 +11,7 @@ import TauCeti.Algebra.Order.Interval.Increment
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Product
+import TauCeti.Probability.Martingale.Basic
 
 /-!
 # Elementary Walsh integrals
@@ -248,7 +249,8 @@ theorem integral_snd_apply_eq_zero (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
   | step r r' hr a _ ha A hA hνA =>
     simp only [martingaleMeasure_eq_cylindricalWiener,
       fun φ ω ↦ apply_min_sub_apply_min (cylindricalWiener W t₀ · φ ω) hr T]
-    exact hW.integral_mul_cylindricalWiener_sub_eq_zero (le_max_left _ _) ha _
+    exact (hW.martingale_cylindricalWiener _).integral_mul_sub_eq_zero (le_max_left _ _)
+      ha.stronglyMeasurable.aestronglyMeasurable
   | zero => simp
   | add p q hp' hq' hp hq =>
     simpa [hp, hq] using integral_add

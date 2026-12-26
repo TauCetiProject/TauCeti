@@ -11,6 +11,7 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 import TauCeti.Probability.Process.AccumulatedEnergy
 
@@ -372,15 +373,9 @@ theorem lintegral_fieldEnergy {P : Measure Ω} [SFinite P] {T : ℝ≥0}
       (((Probability.timeMeasure T).prod P).prod ν)) : ∫⁻ ω, ν.fieldEnergy g T ω ∂P =
       ∫⁻ z, ‖g z.1.1 z.2 z.1.2‖ₑ ^ 2 ∂((Probability.timeMeasure T).prod P).prod ν := by
   -- exchange the sample point and the point of `E`
-  let e : (ℝ≥0 × E) × Ω ≃ᵐ (ℝ≥0 × Ω) × E := MeasurableEquiv.prodAssoc.trans
-    (((MeasurableEquiv.refl ℝ≥0).prodCongr .prodComm).trans MeasurableEquiv.prodAssoc.symm)
-  have he : MeasurePreserving e (((Probability.timeMeasure T).prod ν).prod P)
-      (((Probability.timeMeasure T).prod P).prod ν) :=
-    ((measurePreserving_prodAssoc _ _ _).symm _).comp
-      (((MeasurePreserving.id _).prod Measure.measurePreserving_swap).comp
-        (measurePreserving_prodAssoc _ _ _))
+  have he := measurePreserving_prodRightComm (Probability.timeMeasure T) ν P
   simp only [Measure.fieldEnergy_def]
-  rw [← he.lintegral_comp_emb e.measurableEmbedding]
+  rw [← he.lintegral_comp' (hg.eNorm.pow_const 2)]
   exact (lintegral_prod_symm _
     ((hg.comp_quasiMeasurePreserving he.quasiMeasurePreserving).eNorm.pow_const 2)).symm
 

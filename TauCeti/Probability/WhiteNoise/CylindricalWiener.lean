@@ -262,16 +262,6 @@ theorem memLp_two_mul_cylindricalWiener_sub (hW : IsSpaceTimeWhiteNoise ℱ t₀
     ((hW.cylindricalWiener_sub_ae_eq t₀ h φ).symm.mono fun ω hω ↦ by
       rw [Pi.mul_apply, hω, Pi.sub_apply])
 
-/-- A random variable known at the time `r` times the increment of `W_r(φ)` over `(r, r']` has mean
-zero. If the product is not integrable, its Bochner integral is zero by convention. -/
-theorem integral_mul_cylindricalWiener_sub_eq_zero (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
-    {r r' : ℝ≥0} (h : r ≤ r') {X : Ω → ℝ} (hX : Measurable[ℱ r] X) (φ : Lp ℝ 2 ν) :
-    ∫ ω, X ω * (cylindricalWiener W t₀ r' φ ω - cylindricalWiener W t₀ r φ ω) ∂P = 0 := by
-  rw [← hW.integral_mul_eq_zero hX
-    (timeSlab_mono Ioc_subset_Ioi_self (timeTensor_mem_timeSlab (t₀ + r) (t₀ + r') φ))]
-  refine integral_congr_ae ((hW.cylindricalWiener_sub_ae_eq t₀ h φ).mono fun ω hω ↦ ?_)
-  simp only [← hω, Pi.sub_apply]
-
 /-- The case `r ≤ s` of `integral_mul_cylindricalWiener_sub_mul`. -/
 private theorem integral_mul_cylindricalWiener_sub_mul_of_le (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     {r r' s s' : ℝ≥0} (hr : r ≤ r') (hrs : r ≤ s) {X Y : Ω → ℝ}
