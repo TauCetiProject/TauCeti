@@ -312,7 +312,7 @@ theorem lerchOddKernel_neg_neg (a c x : ℝ) :
   ring
 
 /-- Shifting `c` by an integer `k` multiplies the even Lerch kernel by `e^{-2πika}`. -/
-theorem lerchEvenKernel_add_intCast_right (a c x : ℝ) (k : ℤ) :
+theorem lerchEvenKernel_add_intCast_middle (a c x : ℝ) (k : ℤ) :
     lerchEvenKernel a (c + k) x = cexp (-2 * π * I * k * a) * lerchEvenKernel a c x := by
   rw [lerchEvenKernel_def, lerchEvenKernel_def, ← (Equiv.subRight k).tsum_eq, ← tsum_mul_left]
   refine tsum_congr fun n ↦ ?_
@@ -323,7 +323,7 @@ theorem lerchEvenKernel_add_intCast_right (a c x : ℝ) (k : ℤ) :
   · congr 2; push_cast; ring
 
 /-- Shifting `c` by an integer `k` multiplies the odd Lerch kernel by `e^{-2πika}`. -/
-theorem lerchOddKernel_add_intCast_right (a c x : ℝ) (k : ℤ) :
+theorem lerchOddKernel_add_intCast_middle (a c x : ℝ) (k : ℤ) :
     lerchOddKernel a (c + k) x = cexp (-2 * π * I * k * a) * lerchOddKernel a c x := by
   rw [lerchOddKernel_def, lerchOddKernel_def, ← (Equiv.subRight k).tsum_eq, ← tsum_mul_left]
   refine tsum_congr fun n ↦ ?_
@@ -480,29 +480,29 @@ theorem completedLerchZetaOdd_def (s : ℂ) (a c : ℝ) :
 
 /-- The completed even Lerch zeta function is `1`-periodic in `a`. -/
 @[simp]
-theorem completedLerchZetaEven_add_intCast_left (s : ℂ) (a c : ℝ) (k : ℤ) :
+theorem completedLerchZetaEven_add_intCast_middle (s : ℂ) (a c : ℝ) (k : ℤ) :
     completedLerchZetaEven s (a + k) c = completedLerchZetaEven s a c := by
   simp only [completedLerchZetaEven_def, mellin, lerchEvenKernel_add_intCast_left]
 
 /-- The completed odd Lerch zeta function is `1`-periodic in `a`. -/
 @[simp]
-theorem completedLerchZetaOdd_add_intCast_left (s : ℂ) (a c : ℝ) (k : ℤ) :
+theorem completedLerchZetaOdd_add_intCast_middle (s : ℂ) (a c : ℝ) (k : ℤ) :
     completedLerchZetaOdd s (a + k) c = completedLerchZetaOdd s a c := by
   simp only [completedLerchZetaOdd_def, mellin, lerchOddKernel_add_intCast_left]
 
 /-- The completed even Lerch zeta function is `1`-periodic in `a`:
 `Λ₊(s, a + 1, c) = Λ₊(s, a, c)`. -/
 @[simp]
-theorem completedLerchZetaEven_add_one_left (s : ℂ) (a c : ℝ) :
+theorem completedLerchZetaEven_add_one_middle (s : ℂ) (a c : ℝ) :
     completedLerchZetaEven s (a + 1) c = completedLerchZetaEven s a c := by
-  simpa using completedLerchZetaEven_add_intCast_left s a c 1
+  simpa using completedLerchZetaEven_add_intCast_middle s a c 1
 
 /-- The completed odd Lerch zeta function is `1`-periodic in `a`:
 `Λ₋(s, a + 1, c) = Λ₋(s, a, c)`. -/
 @[simp]
-theorem completedLerchZetaOdd_add_one_left (s : ℂ) (a c : ℝ) :
+theorem completedLerchZetaOdd_add_one_middle (s : ℂ) (a c : ℝ) :
     completedLerchZetaOdd s (a + 1) c = completedLerchZetaOdd s a c := by
-  simpa using completedLerchZetaOdd_add_intCast_left s a c 1
+  simpa using completedLerchZetaOdd_add_intCast_middle s a c 1
 
 /-- The completed even Lerch zeta function is invariant under `(a, c) ↦ (-a, -c)`. -/
 @[simp]
@@ -522,7 +522,7 @@ theorem completedLerchZetaEven_add_intCast_right (s : ℂ) (a c : ℝ) (k : ℤ)
     completedLerchZetaEven s a (c + k) =
       cexp (-2 * π * I * k * a) * completedLerchZetaEven s a c := by
   have h : lerchEvenKernel a (c + k) = fun x ↦ cexp (-2 * π * I * k * a) • lerchEvenKernel a c x :=
-    funext fun x ↦ lerchEvenKernel_add_intCast_right a c x k
+    funext fun x ↦ lerchEvenKernel_add_intCast_middle a c x k
   rw [completedLerchZetaEven_def, completedLerchZetaEven_def, h, mellin_const_smul, smul_eq_mul]
 
 /-- Shifting `c` by an integer `k` multiplies `Λ₋(s, a, c)` by `e^{-2πika}`. -/
@@ -530,7 +530,7 @@ theorem completedLerchZetaOdd_add_intCast_right (s : ℂ) (a c : ℝ) (k : ℤ) 
     completedLerchZetaOdd s a (c + k) =
       cexp (-2 * π * I * k * a) * completedLerchZetaOdd s a c := by
   have h : lerchOddKernel a (c + k) = fun x ↦ cexp (-2 * π * I * k * a) • lerchOddKernel a c x :=
-    funext fun x ↦ lerchOddKernel_add_intCast_right a c x k
+    funext fun x ↦ lerchOddKernel_add_intCast_middle a c x k
   rw [completedLerchZetaOdd_def, completedLerchZetaOdd_def, h, mellin_const_smul, smul_eq_mul]
 
 /-- The phase picked up by the reflection `(a, c) ↦ (1 - a, 1 - c)`. -/
@@ -545,7 +545,7 @@ theorem completedLerchZetaEven_one_sub_one_sub (s : ℂ) (a c : ℝ) :
     completedLerchZetaEven s (1 - a) (1 - c) =
       cexp (2 * π * I * a) * completedLerchZetaEven s a c := by
   have h := completedLerchZetaEven_add_intCast_right s (1 - a) (-c) 1
-  have h' := completedLerchZetaEven_add_intCast_left s (-a) (-c) 1
+  have h' := completedLerchZetaEven_add_intCast_middle s (-a) (-c) 1
   rw [exp_neg_two_pi_I_mul_one_sub] at h
   rw [Int.cast_one, neg_add_eq_sub] at h h'
   rw [h, h', completedLerchZetaEven_neg_neg]
@@ -555,7 +555,7 @@ theorem completedLerchZetaOdd_one_sub_one_sub (s : ℂ) (a c : ℝ) :
     completedLerchZetaOdd s (1 - a) (1 - c) =
       -cexp (2 * π * I * a) * completedLerchZetaOdd s a c := by
   have h := completedLerchZetaOdd_add_intCast_right s (1 - a) (-c) 1
-  have h' := completedLerchZetaOdd_add_intCast_left s (-a) (-c) 1
+  have h' := completedLerchZetaOdd_add_intCast_middle s (-a) (-c) 1
   rw [exp_neg_two_pi_I_mul_one_sub] at h
   rw [Int.cast_one, neg_add_eq_sub] at h h'
   rw [h, h', completedLerchZetaOdd_neg_neg, neg_mul, mul_neg]
@@ -620,7 +620,7 @@ theorem completedLerchZetaOdd_one_sub (s : ℂ) (a c : ℝ) :
 theorem completedLerchZetaEven_functional_equation (s : ℂ) (a c : ℝ) :
     completedLerchZetaEven s a c =
       cexp (-2 * π * I * a * c) * completedLerchZetaEven (1 - s) (1 - c) a := by
-  have h := completedLerchZetaEven_add_intCast_left (1 - s) (-c) a 1
+  have h := completedLerchZetaEven_add_intCast_middle (1 - s) (-c) a 1
   have h' := completedLerchZetaEven_neg_neg (1 - s) c (-a)
   have hfe := completedLerchZetaEven_one_sub (1 - s) a c
   rw [Int.cast_one, neg_add_eq_sub] at h
@@ -633,7 +633,7 @@ theorem completedLerchZetaEven_functional_equation (s : ℂ) (a c : ℝ) :
 theorem completedLerchZetaOdd_functional_equation (s : ℂ) (a c : ℝ) :
     completedLerchZetaOdd s a c =
       I * cexp (-2 * π * I * a * c) * completedLerchZetaOdd (1 - s) (1 - c) a := by
-  have h := completedLerchZetaOdd_add_intCast_left (1 - s) (-c) a 1
+  have h := completedLerchZetaOdd_add_intCast_middle (1 - s) (-c) a 1
   have h' := completedLerchZetaOdd_neg_neg (1 - s) c (-a)
   have hfe := completedLerchZetaOdd_one_sub (1 - s) a c
   rw [Int.cast_one, neg_add_eq_sub] at h
