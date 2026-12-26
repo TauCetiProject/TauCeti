@@ -37,8 +37,6 @@ smoothly compatible.
 * `ContMDiffAt.exists_contMDiffAt_rightInverse`: dually, `C^n` varying right inverses of a `C^n`
   family of operators into a Banach space whose member at `x₀` has a continuous right inverse.
 * `ContMDiffAt.of_clm_apply`: regularity can be tested after a smoothly varying split injection.
-* `ContMDiffWithinAt.exists_contMDiffWithinAt_leftInverse`, `ContMDiffWithinAt.of_clm_apply`: the
-  versions of the first and third results within a set.
 * `ContMDiffOn.exists_isOpen_contMDiffOn_sub_comp_leftInverseAlong`: near a point where a left
   inverse compresses a smooth family of operators to the identity, the projections of a fixed
   covector annihilating the central member are smooth and nonzero, and the compression stays
@@ -49,7 +47,7 @@ public section
 
 noncomputable section
 
-open Filter Function Set Topology
+open Filter Function Topology
 open scoped Manifold ContDiff
 
 variable {𝕜 𝕜' : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜']
@@ -64,21 +62,20 @@ variable {𝕜 𝕜' : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormed
 
 /-- **Left inverses vary smoothly.** Let `A x` be a continuous linear map into a normed space from
 a Banach space, linear over the extension field `𝕜'` and depending `C^n` over the ground field
-`𝕜` on a manifold point `x`, within a set `s` at `x₀`. If `A x₀` has a continuous `𝕜'`-linear left
-inverse, then there are continuous `𝕜'`-linear maps `L x`, depending `C^n` over `𝕜` on `x` within
-`s` at `x₀`, such that `L x` is a left inverse of `A x` for `x = x₀` and for all `x ∈ s` near
-`x₀`. -/
-theorem ContMDiffWithinAt.exists_contMDiffWithinAt_leftInverse {A : M → G →L[𝕜'] F} {s : Set M}
-    {x₀ : M} (hA : ContMDiffWithinAt I 𝓘(𝕜, G →L[𝕜'] F) n A s x₀) (h : (A x₀).HasLeftInverse) :
-    ∃ L : M → F →L[𝕜'] G, ContMDiffWithinAt I 𝓘(𝕜, F →L[𝕜'] G) n L s x₀ ∧
-      ∀ᶠ x in 𝓝[insert x₀ s] x₀, LeftInverse (L x) (A x) := by
+`𝕜` on a manifold point `x` at `x₀`. If `A x₀` has a continuous `𝕜'`-linear left inverse, then
+there are continuous `𝕜'`-linear maps `L x`, depending `C^n` over `𝕜` on `x` at `x₀`, such that
+`L x` is a left inverse of `A x` for all `x` near `x₀`. -/
+theorem ContMDiffAt.exists_contMDiffAt_leftInverse {A : M → G →L[𝕜'] F} {x₀ : M}
+    (hA : ContMDiffAt I 𝓘(𝕜, G →L[𝕜'] F) n A x₀) (h : (A x₀).HasLeftInverse) :
+    ∃ L : M → F →L[𝕜'] G, ContMDiffAt I 𝓘(𝕜, F →L[𝕜'] G) n L x₀ ∧
+      ∀ᶠ x in 𝓝 x₀, LeftInverse (L x) (A x) := by
   -- Retain the original ground-field module on extension-linear endomorphisms.
   let : NormedAlgebra 𝕜 (G →L[𝕜'] G) :=
     { Algebra.ofModule smul_mul_assoc mul_smul_comm with norm_smul_le := norm_smul_le }
   obtain ⟨P, hP⟩ := h
   -- The compression `P ∘ A x` is the identity at `x₀`, hence invertible near `x₀`.
-  have hQ : ContMDiffWithinAt I 𝓘(𝕜, G →L[𝕜'] G) n (fun x ↦ P ∘L A x) s x₀ :=
-    ((ContinuousLinearMap.compL 𝕜' G F G P).restrictScalars 𝕜).contDiff.comp_contMDiffWithinAt hA
+  have hQ : ContMDiffAt I 𝓘(𝕜, G →L[𝕜'] G) n (fun x ↦ P ∘L A x) x₀ :=
+    ((ContinuousLinearMap.compL 𝕜' G F G P).restrictScalars 𝕜).contDiff.comp_contMDiffAt hA
   have hQ₀ : P ∘L A x₀ = ((1 : (G →L[𝕜'] G)ˣ) : G →L[𝕜'] G) := ContinuousLinearMap.ext hP
   have hinv : ContDiffAt 𝕜 n Ring.inverse (P ∘L A x₀) := by
     rw [hQ₀]
@@ -87,22 +84,11 @@ theorem ContMDiffWithinAt.exists_contMDiffWithinAt_leftInverse {A : M → G →L
     rw [hQ₀]
     exact ⟨ContinuousLinearEquiv.refl 𝕜' G, rfl⟩
   refine ⟨fun x ↦ (A x).leftInverseAlong P, ?_,
-    (hQ.continuousWithinAt.insert.eventually hi.eventually_nhds).mono fun x hx ↦
+    (hQ.continuousAt.eventually hi.eventually_nhds).mono fun x hx ↦
       ContinuousLinearMap.leftInverseAlong_apply_self hx⟩
   simp_rw [ContinuousLinearMap.leftInverseAlong_def, ← ContinuousLinearMap.ringInverse_eq_inverse]
-  exact (((ContinuousLinearMap.compL 𝕜' F G G).flip P).restrictScalars
-    𝕜).contDiff.comp_contMDiffWithinAt
-      (hinv.comp_contMDiffWithinAt (f := fun x ↦ P ∘L A x) hQ)
-
-/-- **Left inverses vary smoothly**, near a point: the case of
-`ContMDiffWithinAt.exists_contMDiffWithinAt_leftInverse` in which the family `A x` is `C^n` at
-`x₀`. -/
-theorem ContMDiffAt.exists_contMDiffAt_leftInverse {A : M → G →L[𝕜'] F} {x₀ : M}
-    (hA : ContMDiffAt I 𝓘(𝕜, G →L[𝕜'] F) n A x₀) (h : (A x₀).HasLeftInverse) :
-    ∃ L : M → F →L[𝕜'] G, ContMDiffAt I 𝓘(𝕜, F →L[𝕜'] G) n L x₀ ∧
-      ∀ᶠ x in 𝓝 x₀, LeftInverse (L x) (A x) := by
-  simpa only [insert_univ, nhdsWithin_univ, contMDiffWithinAt_univ] using
-    hA.contMDiffWithinAt.exists_contMDiffWithinAt_leftInverse (s := univ) h
+  exact (((ContinuousLinearMap.compL 𝕜' F G G).flip P).restrictScalars 𝕜).contDiff.comp_contMDiffAt
+    (hinv.comp_contMDiffAt (f := fun x ↦ P ∘L A x) hQ)
 
 omit [CompleteSpace G] in
 /-- **Right inverses vary smoothly.** Let `A x` be a continuous linear map from a normed space to
@@ -132,26 +118,16 @@ theorem ContMDiffAt.exists_contMDiffAt_rightInverse [CompleteSpace F] {A : M →
       (hinv.comp_contMDiffAt (f := fun x ↦ A x ∘L B) hQ), hunit.mono fun x hx v ↦ ?_⟩
   exact congr($(Ring.mul_inverse_cancel _ hx) v)
 
-/-- Ground-field smoothness within a set can be tested after a smoothly varying extension-linear
-split injection. No regularity of `v` is assumed in advance. -/
-theorem ContMDiffWithinAt.of_clm_apply {A : M → G →L[𝕜'] F} {v : M → G} {s : Set M} {x₀ : M}
-    (hAv : ContMDiffWithinAt I 𝓘(𝕜, F) n (fun x ↦ A x (v x)) s x₀)
-    (hA : ContMDiffWithinAt I 𝓘(𝕜, G →L[𝕜'] F) n A s x₀) (h : (A x₀).HasLeftInverse) :
-    ContMDiffWithinAt I 𝓘(𝕜, G) n v s x₀ := by
-  obtain ⟨L, hL, hLA⟩ := hA.exists_contMDiffWithinAt_leftInverse h
-  have hL' :=
-    (ContinuousLinearMap.restrictScalarsL 𝕜' F G 𝕜 𝕜).contDiff.comp_contMDiffWithinAt hL
-  exact (hL'.clm_apply hAv).congr_of_eventuallyEq
-    ((hLA.filter_mono (nhdsWithin_mono _ (subset_insert _ _))).mono fun x hx ↦ (hx (v x)).symm)
-    (hLA.self_of_nhdsWithin (mem_insert _ _) (v x₀)).symm
-
 /-- Ground-field smoothness can be tested after a smoothly varying extension-linear split
 injection. No regularity of `v` is assumed in advance. -/
 theorem ContMDiffAt.of_clm_apply {A : M → G →L[𝕜'] F} {v : M → G} {x₀ : M}
     (hAv : ContMDiffAt I 𝓘(𝕜, F) n (fun x ↦ A x (v x)) x₀)
     (hA : ContMDiffAt I 𝓘(𝕜, G →L[𝕜'] F) n A x₀) (h : (A x₀).HasLeftInverse) :
-    ContMDiffAt I 𝓘(𝕜, G) n v x₀ :=
-  ContMDiffWithinAt.of_clm_apply hAv hA h
+    ContMDiffAt I 𝓘(𝕜, G) n v x₀ := by
+  obtain ⟨L, hL, hLA⟩ := hA.exists_contMDiffAt_leftInverse h
+  have hL' := (ContinuousLinearMap.restrictScalarsL 𝕜' F G 𝕜 𝕜).contDiff.comp_contMDiffAt hL
+  exact (hL'.clm_apply hAv).congr_of_eventuallyEq
+    (hLA.mono fun x hx ↦ (hx (v x)).symm)
 
 /-- Near a point where a smooth family of operators `A y : G → F` is compressed by a left inverse
 `P` to the identity and `a` is a covector killing `A x`, the covectors
