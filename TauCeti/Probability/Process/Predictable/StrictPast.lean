@@ -231,10 +231,11 @@ theorem IsStoppingTime.leftMeasurableSpace_mono (hσ : IsStoppingTime 𝓕 σ) (
 
 /-- **Normalization of an announcing sequence.** Let `σ n` be stopping times which are strictly
 smaller than the stopping time `τ` where `τ` is not the initial time, and which together reach every
-time smaller than `τ`. Nothing is assumed about `σ n` where `τ = ⊥`. Set the `σ n` to `⊥` there and
-take running maxima: this gives stopping times `ρ n` with the same properties, which moreover
-increase and are at most `τ`, as `MeasureTheory.IsStoppingTime.leftMeasurableSpace_eq_iSup`
-requires. -/
+time smaller than `τ`. Nothing is assumed about `σ n` where `τ = ⊥`. Then there are stopping times
+`ρ n` with the same two properties which moreover increase and are at most `τ`. The bound `ρ n ≤ τ`
+is a hypothesis of `MeasureTheory.IsStoppingTime.leftMeasurableSpace_eq_iSup`; the bound and
+monotonicity are both hypotheses of
+`MeasureTheory.IsStoppingTime.ae_tendsto_condExp_leftMeasurableSpace`. -/
 theorem IsStoppingTime.exists_monotone_announcing {σ : ℕ → Ω → WithTop ι}
     (hτ : IsStoppingTime 𝓕 τ) (hσ : ∀ n, IsStoppingTime 𝓕 (σ n))
     (hlt : ∀ n ω, ⊥ < τ ω → σ n ω < τ ω) (hcof : ∀ ω (s : ι), s < τ ω → ∃ n, s ≤ σ n ω) :

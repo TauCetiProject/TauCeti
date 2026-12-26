@@ -127,16 +127,6 @@ theorem IsStoppingTime.ae_tendsto_condExp_leftMeasurableSpace [SigmaFiniteFiltra
   rw [hτ.leftMeasurableSpace_eq_iSup hσ hle hlt hcof]
   exact tendsto_ae_condExp_iSup (ℱ := 𝒢) f
 
-/-- A property which holds almost surely on `{τ ≤ t}`, for every time `t`, holds almost surely on
-`{τ < ∞}`. -/
-private theorem ae_imp_of_forall_ae_le_imp {p : Ω → Prop}
-    (h : ∀ t : ι, ∀ᵐ ω ∂μ, τ ω ≤ t → p ω) : ∀ᵐ ω ∂μ, τ ω < ⊤ → p ω := by
-  obtain ⟨u, hu⟩ := exists_seq_tendsto (atTop : Filter ι)
-  filter_upwards [ae_all_iff.2 fun n ↦ h (u n)] with ω hω hfin
-  obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 hfin.ne
-  obtain ⟨n, hn⟩ := (hu.eventually (eventually_ge_atTop s)).exists
-  exact hω n (hs ▸ WithTop.coe_le_coe.2 hn)
-
 variable [MeasurableSpace ι] [BorelSpace ι] {M M' : ι → Ω → E}
 
 namespace Martingale
@@ -156,15 +146,14 @@ theorem indicator_stoppedValue_leftLimProcess_ae_eq_condExp (hM : Martingale M �
       μ[{ω | τ ω ≤ t}.indicator (M t) | 𝓕.leftMeasurableSpace τ] := by
   obtain ⟨ρ, hρ, hmono, hle, hlt, hcof⟩ :=
     hτ.exists_monotone_announcing hσ hlt hcof
-  -- Optional sampling at `min (ρ n) t`, localized to the event `{ρ n ≤ t}`.
+  -- Optional sampling at the times `t` and `ρ n`, on the event `{ρ n ≤ t}`.
   have hsamp (n : ℕ) : ∀ᵐ ω ∂μ, ρ n ω ≤ t →
       stoppedValue M (ρ n) ω = μ[M t | (hρ n).measurableSpace] ω := by
-    have ht := isStoppingTime_const 𝓕 t
-    filter_upwards [hM.stoppedValue_ae_eq_condExp_of_le_const' hprog hcont ((hρ n).min ht)
-      (fun _ ↦ min_le_right _ _), ae_imp_of_ae_restrict
-      (condExp_min_stopping_time_ae_eq_restrict_le (μ := μ) (f := M t) (hρ n) ht)] with ω h1 h2 h
-    rw [← h2 h, ← h1]
-    simp only [stoppedValue, min_eq_left h]
+    filter_upwards [hM.stoppedValue_min_ae_eq_condExp' hprog hcont (isStoppingTime_const 𝓕 t)
+      (hρ n) (fun _ ↦ le_rfl)] with ω h1 h
+    rw [stoppedValue_const] at h1
+    rw [← h1]
+    simp only [stoppedValue, min_eq_right h]
   refine EventuallyEq.trans ?_ (condExp_indicator (hM.integrable t)
     (𝓕.measurable_leftMeasurableSpace τ measurableSet_Iic)).symm
   filter_upwards [hM', ae_all_iff.2 hsamp,
@@ -341,7 +330,8 @@ theorem indicator_leftLim_ae_eq_condExp (hM : Martingale M 𝓕 μ) (hc : ∀ ω
       (hc ω).tendsto_coe_Iio_atTop_leftLim s⟩) hτ.isStoppingTime hσ hlt hcof t
 
 /-- **A càdlàg martingale does not jump in conditional mean at an announced time**, for the time
-index `ℝ≥0`. -/
+index `ℝ≥0`: if the jump `(M_τ - M_{τ−}) 1_{τ < ∞}` at the announced time `τ` is integrable, then
+its conditional expectation given the strict past `𝓕_{τ−}` is zero almost surely. -/
 theorem condExp_indicator_sub_leftLim_ae_eq_zero (hM : Martingale M 𝓕 μ)
     (hc : ∀ ω, IsCadlag (M · ω)) (hτ : TauCeti.HasAnnouncingSequence 𝓕 τ)
     (hint : Integrable ({ω | τ ω < ⊤}.indicator
@@ -362,9 +352,9 @@ section Nat
 
 variable {𝓕 : Filtration ℕ mΩ} {M : ℕ → Ω → E} {τ : Ω → WithTop ℕ}
 
-/-- On `ℕ`, the value of a martingale just before a predictable time `τ` is its left value: for
-every time `t`, `M_{τ - 1} 1_{τ ≤ t} = E[M_t 1_{τ ≤ t} | 𝓕_{τ−}]` almost surely, with
-`M_{0 - 1} = M_0`. -/
+/-- On `ℕ`, the value of a martingale just before a predictable time `τ` is the conditional
+expectation of its later values given the strict past of `τ`: for every time `t`,
+`M_{τ - 1} 1_{τ ≤ t} = E[M_t 1_{τ ≤ t} | 𝓕_{τ−}]` almost surely, with `M_{0 - 1} = M_0`. -/
 theorem indicator_pred_ae_eq_condExp (hM : Martingale M 𝓕 μ) (hτ : IsPredictableTime 𝓕 τ)
     (t : ℕ) :
     {ω | τ ω ≤ WithTop.some t}.indicator (stoppedValue (fun n ↦ M (n - 1)) τ) =ᵐ[μ]
@@ -374,7 +364,7 @@ theorem indicator_pred_ae_eq_condExp (hM : Martingale M 𝓕 μ) (hτ : IsPredic
   refine hM.indicator_stoppedValue_leftLimProcess_ae_eq_condExp (M' := fun n ↦ M (n - 1))
     (hM.stronglyAdapted.isStronglyProgressive_of_isRightContinuous
       fun ω ↦ (hc ω).isRightContinuous)
-    (.of_forall fun ω ↦ (hc ω).isRightContinuous) (.of_forall fun ω ↦ ⟨rfl, fun s ↦ ?_⟩)
+    (.of_forall fun ω ↦ (hc ω).isRightContinuous) (.of_forall fun ω ↦ ⟨by simp, fun s ↦ ?_⟩)
     hτ.isStoppingTime hσ hlt hcof t
   -- The largest time before `s` is `s - 1`.
   refine tendsto_const_nhds.congr' ?_

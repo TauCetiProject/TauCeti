@@ -365,9 +365,15 @@ theorem IsPredictableTime.min_sub_one_announcing {𝓕 : Filtration ℕ m} {τ :
     | top => exact (min_le_right _ _).trans_lt (WithTop.coe_lt_top _)
     | coe k =>
       have hk : 0 < k := WithTop.coe_lt_coe.1 (h' ▸ h)
-      exact (min_le_left _ _).trans_lt (WithTop.coe_lt_coe.2 (Nat.sub_one_lt hk.ne'))
+      refine (min_le_left _ _).trans_lt ?_
+      rw [← WithTop.coe_one, ← WithTop.coe_sub]
+      exact WithTop.coe_lt_coe.2 (Nat.sub_one_lt hk.ne')
   · cases h' : τ ω with
-    | top => exact le_top
-    | coe k => exact WithTop.coe_le_coe.2 (Nat.le_sub_one_of_lt (WithTop.coe_lt_coe.1 (h' ▸ hs)))
+    | top =>
+      rw [← WithTop.coe_one, WithTop.top_sub_coe]
+      exact le_top
+    | coe k =>
+      rw [← WithTop.coe_one, ← WithTop.coe_sub]
+      exact WithTop.coe_le_coe.2 (Nat.le_sub_one_of_lt (WithTop.coe_lt_coe.1 (h' ▸ hs)))
 
 end MeasureTheory
