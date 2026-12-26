@@ -25,9 +25,10 @@ belongs to the conjugate Lebesgue space by `TauCeti.memLp_indicator_inv_of_one_l
 
 ## Provenance
 
-The original Young inequality argument followed
+The inverse-kernel estimate is adapted from
 `DLMFMathlib/Analysis/Integral/HilbertKernel.lean` of B. Braams, `lean-DLMF`
-(<https://github.com/bjbraams/lean-DLMF>).
+(<https://github.com/bjbraams/lean-DLMF>). Here Hölder's inequality pairs `f` with the
+cut-off kernel in the conjugate Lebesgue space.
 -/
 
 public section
