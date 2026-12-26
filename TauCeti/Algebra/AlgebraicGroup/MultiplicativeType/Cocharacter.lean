@@ -467,6 +467,19 @@ theorem characterCocharacterPairing_galois_invariant (T : MultiplicativeTypeComm
   rw [characterCocharacterPairing_apply, cocharacterGaloisRepresentation_apply_apply,
     inv_smul_smul, characterCocharacterPairing_apply]
 
+/-- The character--cocharacter pairing is Galois-invariant, stated for the representations of the
+absolute Galois group on the two lattices. -/
+theorem characterCocharacterPairing_representation (T : MultiplicativeTypeCommHopfAlgCat k)
+    (σ : Field.absoluteGaloisGroup k)
+    (x : CommHopfAlgCat.additiveCharacterGroup T.obj.obj) (f : cocharacterLattice T) :
+    characterCocharacterPairing T
+        (Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
+          (CommHopfAlgCat.geometricCharacterGroup T.obj.obj) σ x)
+        (cocharacterGaloisRepresentation T σ f) =
+      characterCocharacterPairing T x f := by
+  rw [Representation.ofMulDistribMulAction_apply_apply, ← CommHopfAlgCat.toMul_smul, ofMul_toMul]
+  exact characterCocharacterPairing_galois_invariant T σ x f
+
 end MultiplicativeTypeCommHopfAlgCat
 
 end TauCeti
