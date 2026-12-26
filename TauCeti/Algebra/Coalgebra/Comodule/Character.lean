@@ -6,14 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 public import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Product
 public import Mathlib.LinearAlgebra.Trace
+import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.LinearAlgebra.Charpoly.Dual
 
 /-!
-# Characters and characteristic polynomials of comodules
+# Characters, determinants and characteristic polynomials of comodules
+
+Over a commutative bialgebra whose underlying semiring is a ring,
+`TauCeti.Comodule.determinantGroupLike` gives the determinant character as a group-like
+element. It is invariant under isomorphisms, commutes with corestriction, is multiplicative
+on products and raises a weight to the rank on a group-like comodule. Its value also
+agrees with the signed constant coefficient of the characteristic polynomial.
 
 Let `M` be a comodule over `H`, finite free as a `k`-module; when `H` is a commutative Hopf
 algebra, `M` is a finite-dimensional representation of the affine group scheme `G = Spec H`. Its
@@ -44,6 +52,7 @@ coefficients of the characteristic polynomial regular class functions, in
 
 * `TauCeti.Comodule.character`: the character of a comodule, an element of `H`.
 * `TauCeti.Comodule.apply_character`: its value at a point is the trace of the point action.
+* `TauCeti.Comodule.determinantGroupLike`: the group-like element giving the determinant.
 * `TauCeti.Comodule.charpoly`: the characteristic polynomial of a comodule, in `H[X]`.
 * `TauCeti.Comodule.map_charpoly`: its image under a point is the characteristic polynomial of
   the point action.
@@ -215,6 +224,120 @@ theorem endOfPoint_eq_conj_of_bijective {N : Type*} [AddCommMonoid N] [Module k 
 
 end Isomorphism
 
+section Determinant
+
+variable {R H M : Type*} [CommSemiring R] [CommRing H] [Bialgebra R H]
+  [AddCommMonoid M] [Module R M]
+
+section
+
+variable [Comodule R H M]
+
+variable (R H M) [Module.Free R M] [Module.Finite R M] in
+/-- The determinant character of a finite free comodule as a group-like element of the
+bialgebra. It is the determinant of the action of the universal point. -/
+def determinantGroupLike : _root_.GroupLike R H :=
+  ⟨LinearMap.det (endOfPoint M (AlgHom.id R H)), by
+    classical
+    let _ : CommRing R := (Bialgebra.counitAlgHom R H).toRingHom.commSemiringToCommRing
+    rw [← det_coefficientMatrix (Free.chooseBasis R M)]
+    exact isGroupLikeElem_det_coefficientMatrix _⟩
+
+variable [Module.Free R M] [Module.Finite R M] in
+theorem determinantGroupLike_def :
+    (determinantGroupLike R H M).val = LinearMap.det (endOfPoint M (AlgHom.id R H)) :=
+  (rfl)
+
+/-- Compute the determinant character in any finite basis. -/
+theorem val_determinantGroupLike {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι R M) :
+    letI := Free.of_basis b
+    letI := Module.Finite.of_basis b
+    (determinantGroupLike R H M).val = (coefficientMatrix (C := H) b).det :=
+  (det_coefficientMatrix b).symm
+
+variable [Module.Free R M] [Module.Finite R M]
+
+variable (M) in
+/-- Evaluation at an algebra-valued point gives the determinant after scalar extension. -/
+@[simp]
+theorem apply_determinantGroupLike {A : Type*} [CommRing A] [Algebra R A] (g : H →ₐ[R] A) :
+    g (determinantGroupLike R H M).val = LinearMap.det (endOfPoint M g) := by
+  classical
+  rw [val_determinantGroupLike (Free.chooseBasis R M), map_det_coefficientMatrix]
+
+/-- Corestricting a comodule maps its determinant along the bialgebra morphism. -/
+theorem determinantGroupLike_corestrict {H' : Type*} [CommRing H'] [Bialgebra R H']
+    (φ : H →ₐc[R] H') :
+    letI : Comodule R H' M := Corestrict φ.toCoalgHom
+    determinantGroupLike R H' M = φ.mapGroupLike (determinantGroupLike R H M) := by
+  classical
+  let _ : Comodule R H' M := Corestrict φ.toCoalgHom
+  let b := Free.chooseBasis R M
+  apply _root_.GroupLike.val_injective
+  rw [BialgHom.val_mapGroupLike, val_determinantGroupLike b, val_determinantGroupLike b,
+    coefficientMatrix_corestrict]
+  exact (φ.toAlgHom.toRingHom.map_det _).symm
+
+variable {N : Type*} [AddCommMonoid N] [Module R N] [Comodule R H N]
+
+/-- Isomorphic comodules have the same determinant character. -/
+theorem determinantGroupLike_eq_of_bijective (f : Hom R H M N) (hf : Function.Bijective f) :
+    let e := LinearEquiv.ofBijective f.toLinearMap hf
+    letI := Free.of_equiv e
+    letI := Module.Finite.equiv e
+    determinantGroupLike R H N = determinantGroupLike R H M := by
+  dsimp only
+  apply _root_.GroupLike.val_injective
+  simp only [determinantGroupLike_def]
+  rw [endOfPoint_eq_conj_of_bijective f hf,
+    LinearEquiv.conj_apply, LinearMap.comp_assoc, LinearMap.det_conj]
+
+variable [Module.Free R N] [Module.Finite R N]
+
+attribute [local instance] Prod in
+/-- The determinant character is multiplicative on products of comodules. -/
+@[simp]
+theorem determinantGroupLike_prod :
+    determinantGroupLike R H (M × N) = determinantGroupLike R H M * determinantGroupLike R H N := by
+  classical
+  let b := Free.chooseBasis R M
+  let c := Free.chooseBasis R N
+  apply _root_.GroupLike.val_injective
+  rw [val_determinantGroupLike (b.prod c), coefficientMatrix_prod, Matrix.det_fromBlocks_zero₂₁,
+    _root_.GroupLike.val_mul, val_determinantGroupLike b, val_determinantGroupLike c]
+
+end
+
+variable [Module.Free R M] [Module.Finite R M]
+
+/-- On a comodule of weight `x`, the determinant is `x` raised to the rank. -/
+theorem determinantGroupLike_groupLike (x : GroupLike R H) :
+    letI : Comodule R H M := groupLike (R := R) (C := H) (M := M) x
+    determinantGroupLike R H M = x ^ finrank R M := by
+  classical
+  let _ : Comodule R H M := groupLike (R := R) (C := H) (M := M) x
+  apply _root_.GroupLike.val_injective
+  rcases subsingleton_or_nontrivial H with h | h
+  · exact Subsingleton.elim _ _
+  let _ : CommRing R := (Bialgebra.counitAlgHom R H).toRingHom.commSemiringToCommRing
+  have : Nontrivial R := (algebraMap R H).domain_nontrivial
+  let b := Free.chooseBasis R M
+  have hm : coefficientMatrix (C := H) b = Matrix.diagonal (fun _ ↦ (x : H)) := by
+    ext i j
+    by_cases hij : i = j <;>
+      simp [coefficientMatrix_apply, matrixCoefficient_groupLike, hij]
+  rw [val_determinantGroupLike b, hm, Matrix.det_diagonal, _root_.GroupLike.val_pow,
+    finrank_eq_card_chooseBasisIndex]
+  simp
+
+attribute [local instance] trivial in
+/-- A trivial comodule has trivial determinant character. -/
+@[simp]
+theorem determinantGroupLike_trivial : determinantGroupLike R H M = 1 := by
+  rw [determinantGroupLike_groupLike, one_pow]
+
+end Determinant
+
 section RingCoalgebra
 
 variable {k : Type u} {H : Type v} {M : Type w}
@@ -289,6 +412,20 @@ theorem character_eq_neg_coeff_charpoly [StrongRankCondition k] (h : 0 < finrank
     exact h
   rw [character_eq_trace_coefficientMatrix b, charpoly_eq_charpoly_coefficientMatrix b,
     Matrix.trace_eq_neg_charpoly_coeff, finrank_eq_card_chooseBasisIndex]
+
+/-- The constant term of the characteristic polynomial gives the determinant up to sign. -/
+theorem val_determinantGroupLike_eq_sign_coeff_charpoly
+    {R B V : Type*} [CommSemiring R] [CommRing B] [Bialgebra R B]
+    [AddCommMonoid V] [Module R V] [Comodule R B V] [Module.Free R V] [Module.Finite R V] :
+    (determinantGroupLike R B V).val = (-1) ^ finrank R V * (charpoly R B V).coeff 0 := by
+  classical
+  rcases subsingleton_or_nontrivial B with h | h
+  · exact Subsingleton.elim _ _
+  let _ : CommRing R := (Bialgebra.counitAlgHom R B).toRingHom.commSemiringToCommRing
+  have : Nontrivial R := (algebraMap R B).domain_nontrivial
+  let b := Free.chooseBasis R V
+  rw [val_determinantGroupLike b, charpoly_eq_charpoly_coefficientMatrix b,
+    Matrix.det_eq_sign_charpoly_coeff, finrank_eq_card_chooseBasisIndex]
 
 attribute [local instance] Prod in
 /-- The characteristic polynomial of the product of two comodules is the product of their
