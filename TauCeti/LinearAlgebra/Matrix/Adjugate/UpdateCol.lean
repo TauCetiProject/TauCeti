@@ -28,6 +28,8 @@ only obstruction to inverting `A` is concentrated in one coordinate of a diagona
   `Fin (k + 1)` whose column `j` is `eᵣ` has determinant `(-1) ^ (r + j)` times the minor without
   row `r` and column `j`.
 * `Matrix.mul_updateCol_one_adjugate`: the factorisation `A * W = A' * diag(1, …, det A, …, 1)`.
+* `Matrix.sum_mul_updateCol_det_div_det`: Cramer's determinant quotients solve a nonsingular
+  square linear system.
 -/
 
 public section
@@ -35,6 +37,22 @@ public section
 namespace Matrix
 
 variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+
+/-- Cramer's determinant quotients solve a nonsingular square linear system. -/
+theorem sum_mul_updateCol_det_div_det {K ι : Type*} [Fintype ι] [DecidableEq ι] [Field K]
+    (A : Matrix ι ι K) (b : ι → K) (hA : A.det ≠ 0) (i : ι) :
+    ∑ j, A i j * ((A.updateCol j b).det / A.det) = b i := by
+  have hcramer := congrFun (Matrix.mulVec_cramer A b) i
+  have hdiv : (∑ j, A i j * Matrix.cramer A b j) / A.det = b i := by
+    apply (div_eq_iff hA).2
+    simpa [Matrix.mulVec, dotProduct, mul_comm] using hcramer
+  rw [← hdiv]
+  apply (eq_div_iff hA).2
+  rw [Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [Matrix.cramer_apply]
+  rw [mul_assoc, div_mul_cancel₀ _ hA]
 
 /-- Replacing column `j` of `A` by the `i`-th standard basis vector has determinant `adj A j i`.
 The row form is `Matrix.adjugate_apply`. -/

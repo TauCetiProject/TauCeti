@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.Analysis.Calculus.ContDiff.Matrix
+public import TauCeti.LinearAlgebra.Matrix.Adjugate.UpdateCol
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 
 /-!
@@ -43,6 +44,10 @@ of analytic functions to a family with one member fewer; see
 
 * `TauCeti.derivWronskian f x`: the Wronskian `det (iteratedDeriv j (f i) x)` of
   `f : Fin n → 𝕜 → 𝕜` at `x`.
+* `TauCeti.wronskianMatrix f x`: the derivative matrix underlying that determinant.
+* `TauCeti.wronskianCramerNumerator f j x` and `TauCeti.wronskianMonicCoefficient f j x`:
+  Cramer's numerator and the resulting coefficient of the monic scalar equation determined by
+  the family at points where its Wronskian is nonzero.
 
 ## Main results
 
@@ -58,6 +63,13 @@ of analytic functions to a family with one member fewer; see
 * `TauCeti.hasDerivAt_derivWronskian`: the derivative of the Wronskian.
 * `TauCeti.hasDerivAt_derivWronskian_of_iteratedDeriv_add_sum_eq_zero`: Abel's identity
   `W' = -c_n W` at a point where every member satisfies a linear equation of order `n + 1`.
+* `TauCeti.basis_satisfies_monicEquation_of_derivWronskian_ne_zero`: every member satisfies the
+  monic equation obtained from the Cramer coefficients at a nonsingular point.
+* `TauCeti.analyticAt_wronskianMatrix`, `TauCeti.analyticAt_derivWronskian`,
+  `TauCeti.analyticAt_wronskianCramerNumerator`, and
+  `TauCeti.analyticAt_wronskianMonicCoefficient`: the matrix, determinant, numerator, and quotient
+  are analytic over any complete nontrivially normed field under their stated nonvanishing
+  hypothesis.
 
 ## References
 
@@ -91,48 +103,35 @@ theorem derivWronskian_apply (f : Fin n → 𝕜 → 𝕜) (x : 𝕜) :
   (rfl)
 
 /-- The Wronskian matrix, with functions in rows and derivative orders in columns. -/
-@[expose] def wronskianMatrix (f : Fin n → 𝕜 → 𝕜) (x : 𝕜) : Matrix (Fin n) (Fin n) 𝕜 :=
+def wronskianMatrix (f : Fin n → 𝕜 → 𝕜) (x : 𝕜) : Matrix (Fin n) (Fin n) 𝕜 :=
   fun i j ↦ iteratedDeriv j (f i) x
 
 @[simp] theorem wronskianMatrix_apply (f : Fin n → 𝕜 → 𝕜) (x : 𝕜) (i j : Fin n) :
     wronskianMatrix f x i j = iteratedDeriv j (f i) x :=
-  rfl
+  by rw [wronskianMatrix]
 
 @[simp] theorem det_wronskianMatrix (f : Fin n → 𝕜 → 𝕜) (x : 𝕜) :
     (wronskianMatrix f x).det = derivWronskian f x := by
   rw [derivWronskian_apply]
-  rfl
+  congr 1
 
 /-- The determinant of the Wronskian matrix with column `j` replaced by `-f_i⁽ⁿ⁾`. -/
-@[expose] def cramerNumerator (f : Fin n → 𝕜 → 𝕜) (j : Fin n) (x : 𝕜) : 𝕜 :=
+def wronskianCramerNumerator (f : Fin n → 𝕜 → 𝕜) (j : Fin n) (x : 𝕜) : 𝕜 :=
   ((wronskianMatrix f x).updateCol j fun i ↦ -iteratedDeriv n (f i) x).det
 
-@[simp] theorem cramerNumerator_apply (f : Fin n → 𝕜 → 𝕜) (j : Fin n) (x : 𝕜) :
-    cramerNumerator f j x =
+theorem wronskianCramerNumerator_apply (f : Fin n → 𝕜 → 𝕜) (j : Fin n) (x : 𝕜) :
+    wronskianCramerNumerator f j x =
       ((wronskianMatrix f x).updateCol j fun i ↦ -iteratedDeriv n (f i) x).det :=
-  rfl
+  by rw [wronskianCramerNumerator]
 
 /-- The coefficient `a_j` of `y⁽ʲ⁾` in the monic equation
 `y⁽ⁿ⁾ + ∑ j, a_j y⁽ʲ⁾ = 0` determined by `f` where its Wronskian is nonzero. -/
-@[expose] def wronskianMonicCoefficient (f : Fin n → 𝕜 → 𝕜) (j : Fin n) (x : 𝕜) : 𝕜 :=
-  cramerNumerator f j x / derivWronskian f x
+def wronskianMonicCoefficient (f : Fin n → 𝕜 → 𝕜) (j : Fin n) (x : 𝕜) : 𝕜 :=
+  wronskianCramerNumerator f j x / derivWronskian f x
 
-@[simp] theorem wronskianMonicCoefficient_apply (f : Fin n → 𝕜 → 𝕜) (j : Fin n) (x : 𝕜) :
-    wronskianMonicCoefficient f j x = cramerNumerator f j x / derivWronskian f x :=
-  rfl
-
-/-- Cramer's determinant quotients solve a nonsingular square linear system. -/
-theorem _root_.Matrix.sum_mul_updateCol_det_div_det {K : Type*} [Field K]
-    (A : Matrix (Fin n) (Fin n) K) (b : Fin n → K) (hA : A.det ≠ 0) (i : Fin n) :
-    ∑ j, A i j * ((A.updateCol j b).det / A.det) = b i := by
-  have hcramer := congrFun (Matrix.mulVec_cramer A b) i
-  have hdiv : (∑ j, A i j * Matrix.cramer A b j) / A.det = b i := by
-    apply (div_eq_iff hA).2
-    simpa [Matrix.mulVec, dotProduct, mul_comm] using hcramer
-  rw [← hdiv, Finset.sum_div]
-  apply Finset.sum_congr rfl
-  intro j _
-  rw [Matrix.cramer_apply, mul_div_assoc]
+theorem wronskianMonicCoefficient_apply (f : Fin n → 𝕜 → 𝕜) (j : Fin n) (x : 𝕜) :
+    wronskianMonicCoefficient f j x = wronskianCramerNumerator f j x / derivWronskian f x :=
+  by rw [wronskianMonicCoefficient]
 
 /-- At a point where the Wronskian is nonzero, every member of an arbitrary family satisfies the
 monic scalar equation determined by Cramer's rule. -/
@@ -148,9 +147,8 @@ theorem basis_satisfies_monicEquation_of_derivWronskian_ne_zero
     rw [← hcramer]
     apply Finset.sum_congr rfl
     intro j _
-    rw [wronskianMonicCoefficient_apply, cramerNumerator_apply, ← det_wronskianMatrix]
-    change ((W.updateCol j b).det / W.det) * W i j =
-      W i j * ((W.updateCol j b).det / W.det)
+    rw [wronskianMonicCoefficient_apply, wronskianCramerNumerator_apply, ← det_wronskianMatrix]
+    simp only [W, b, wronskianMatrix_apply]
     ring
   rw [hsum]
   simp [b]
@@ -178,43 +176,43 @@ theorem wronskianMonicCoefficient_eq_of_common_solution_family (f : Fin n → �
     (by simpa [W] using hx) (hc.trans ha'.symm)
   exact congrFun hca j
 
-section ComplexAnalytic
+section Analytic
 
-variable {f : Fin n → ℂ → ℂ} {x : ℂ}
+variable [CompleteSpace 𝕜] {f : Fin n → 𝕜 → 𝕜} {x : 𝕜}
 
 /-- The Wronskian matrix of a pointwise analytic family has analytic entries. -/
-theorem analyticAt_wronskianMatrix (hf : ∀ i, AnalyticAt ℂ (f i) x) (i j : Fin n) :
-    AnalyticAt ℂ (fun z ↦ (wronskianMatrix f z) i j) x := by
+theorem analyticAt_wronskianMatrix (hf : ∀ i, AnalyticAt 𝕜 (f i) x) (i j : Fin n) :
+    AnalyticAt 𝕜 (fun z ↦ (wronskianMatrix f z) i j) x := by
   simp only [wronskianMatrix_apply]
   simpa only [iteratedDeriv_eq_iterate] using (hf i).iterated_deriv (j : ℕ)
 
 /-- The Wronskian of a pointwise analytic family is analytic. -/
-theorem analyticAt_derivWronskian (hf : ∀ i, AnalyticAt ℂ (f i) x) :
-    AnalyticAt ℂ (derivWronskian f) x := by
+theorem analyticAt_derivWronskian (hf : ∀ i, AnalyticAt 𝕜 (f i) x) :
+    AnalyticAt 𝕜 (derivWronskian f) x := by
   simpa only [det_wronskianMatrix] using
     AnalyticAt.matrix_det (analyticAt_wronskianMatrix hf)
 
 /-- Every Cramer numerator of a pointwise analytic family is analytic. -/
-theorem analyticAt_cramerNumerator (hf : ∀ i, AnalyticAt ℂ (f i) x) (j : Fin n) :
-    AnalyticAt ℂ (cramerNumerator f j) x := by
+theorem analyticAt_wronskianCramerNumerator (hf : ∀ i, AnalyticAt 𝕜 (f i) x) (j : Fin n) :
+    AnalyticAt 𝕜 (wronskianCramerNumerator f j) x := by
   refine AnalyticAt.matrix_det fun i k ↦ ?_
   by_cases hkj : k = j
   · subst k
     simp only [Matrix.updateCol_self]
-    have hd : AnalyticAt ℂ (iteratedDeriv n (f i)) x := by
+    have hd : AnalyticAt 𝕜 (iteratedDeriv n (f i)) x := by
       simpa only [iteratedDeriv_eq_iterate] using (hf i).iterated_deriv n
-    exact ((analyticAt_const (v := (0 : ℂ))).sub hd).congr
+    exact ((analyticAt_const (v := (0 : 𝕜))).sub hd).congr
       (Filter.Eventually.of_forall fun _ ↦ by simp)
-  · simpa only [cramerNumerator_apply, Matrix.updateCol_ne hkj] using
+  · simpa only [wronskianCramerNumerator_apply, Matrix.updateCol_ne hkj] using
       analyticAt_wronskianMatrix hf i k
 
 /-- A Cramer coefficient is analytic wherever the input family is analytic and its Wronskian
 does not vanish. -/
-theorem analyticAt_wronskianMonicCoefficient (hf : ∀ i, AnalyticAt ℂ (f i) x)
-    (j : Fin n) (hx : derivWronskian f x ≠ 0) : AnalyticAt ℂ (wronskianMonicCoefficient f j) x :=
-  (analyticAt_cramerNumerator hf j).div (analyticAt_derivWronskian hf) hx
+theorem analyticAt_wronskianMonicCoefficient (hf : ∀ i, AnalyticAt 𝕜 (f i) x)
+    (j : Fin n) (hx : derivWronskian f x ≠ 0) : AnalyticAt 𝕜 (wronskianMonicCoefficient f j) x :=
+  (analyticAt_wronskianCramerNumerator hf j).div (analyticAt_derivWronskian hf) hx
 
-end ComplexAnalytic
+end Analytic
 
 /-- The Wronskian of the empty family is the constant `1`. -/
 @[simp]

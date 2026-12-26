@@ -12,6 +12,7 @@ public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Order.Fin.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Fintype.Card
+import Mathlib.Order.Preorder.Finite
 import TauCeti.Data.Fin.StrictAnti
 
 /-!
@@ -117,6 +118,13 @@ theorem StrictMono.le_univ_sup_nat {α : Type*} [Fintype α] {h : α → ℕ} {n
 namespace StrictMono
 
 variable {n r : ℕ} {p : Fin r → Fin n}
+
+/-- A strictly increasing sequence of `s` natural numbers all below `s` is `0, 1, …, s - 1`. -/
+theorem eq_index_of_forall_lt {s : ℕ} {ν : Fin s → ℕ} (hν : StrictMono ν)
+    (hlt : ∀ i, ν i < s) (i : Fin s) : ν i = i := by
+  let g : Fin s → Fin s := fun j ↦ ⟨ν j, hlt j⟩
+  have hg : StrictMono g := fun _ _ hij ↦ hν hij
+  exact congrArg Fin.val (congrFun hg.eq_id i)
 
 /-- A strictly increasing `p : Fin r → Fin n` takes at the index `i` a value at least `i`, since
 it grows by at least the index gap from `0` (`StrictMono.add_sub_le_nat`). -/
