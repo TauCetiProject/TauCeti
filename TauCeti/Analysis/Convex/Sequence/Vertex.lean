@@ -342,6 +342,31 @@ theorem exists_isVertex_le_le_of_bddAbove (hb : BddAbove {k | h k ≠ ⊤}) {n :
 
 namespace IsLowerConvexEnvelope
 
+/-- At a noncontact interior index the two neighboring finite slopes agree.
+This also applies when the original point height is infinite. The neighbors of a noncontact
+index are automatically finite. -/
+theorem unitSlope_eq_of_lt (hh : IsLowerConvexEnvelope a h) {n : ℕ}
+    (ha : h (n + 1) < a (n + 1)) : unitSlope h n = unitSlope h (n + 1) := by
+  have key := (isIntLowerConvexEnvelope_extend_iff.mpr hh).add_self_eq_add_of_lt (n := n)
+  rw [(by omega : (n : ℤ) + 1 = ((n + 1 : ℕ) : ℤ)),
+    (by omega : (n : ℤ) + 2 = ((n + 2 : ℕ) : ℤ))] at key
+  simp only [Nat.cast_injective.extend_apply] at key
+  have hsum : h (n + 1) + h (n + 1) = h n + h (n + 2) := key ha
+  have hn₁ : h (n + 1) ≠ ⊤ := ne_top_of_lt ha
+  have hne : h n + h (n + 2) ≠ ⊤ := hsum ▸ WithTop.add_ne_top.mpr ⟨hn₁, hn₁⟩
+  obtain ⟨hn, hn₂⟩ := WithTop.add_ne_top.mp hne
+  have hreal := congrArg WithTop.untop₀ hsum
+  rw [WithTop.untop₀_add hn₁ hn₁, WithTop.untop₀_add hn hn₂] at hreal
+  simp only [unitSlope_def, Nat.add_assoc]
+  linarith
+
+/-- Every interior strict slope change of a lower convex envelope is an original point. The
+neighbors need not be assumed finite. -/
+theorem eq_of_unitSlope_lt (hh : IsLowerConvexEnvelope a h) {n : ℕ}
+    (hs : unitSlope h n < unitSlope h (n + 1)) : h (n + 1) = a (n + 1) := by
+  by_contra hne
+  exact hs.ne (hh.unitSlope_eq_of_lt ((hh.le _).lt_of_ne hne))
+
 /-- At an index with two finite neighbors, an envelope height is the minimum of
 the original point height and the neighboring average. In particular it can lie
 strictly below the original point only along a straight segment. -/
@@ -356,74 +381,14 @@ theorem eq_min_of_finite_neighbors (hh : IsLowerConvexEnvelope a h) {n : ℕ}
       ((((h n).untop₀ + (h (n + 2)).untop₀) / 2 : ℝ) : WithTop ℝ) := by
     rw [← WithTop.coe_untop₀_of_ne_top hn₁, WithTop.coe_le_coe]
     linarith
-  let z := min (a (n + 1))
-    ((((h n).untop₀ + (h (n + 2)).untop₀) / 2 : ℝ) : WithTop ℝ)
-  have hz : z ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_right _ _)
-  lift z to ℝ using hz with y hy
-  have hlow : h (n + 1) ≤ (y : WithTop ℝ) := by
-    rw [hy]
-    exact le_min (hh.le _) havg
-  have hhigh : (y : WithTop ℝ) ≤
-      ((((h n).untop₀ + (h (n + 2)).untop₀) / 2 : ℝ) : WithTop ℝ) := by
-    rw [hy]
-    exact min_le_right _ _
-  have hcv := hh.isConvexSeq.update_of_le (y := y) hn hn₂
-    (by rwa [← WithTop.coe_untop₀_of_ne_top hn₁, WithTop.coe_le_coe] at hlow)
-    (by rw [WithTop.coe_le_coe] at hhigh; linarith)
-  have hle : Function.update h (n + 1) (y : WithTop ℝ) ≤ a :=
-    update_le_iff.mpr ⟨by rw [hy]; exact min_le_left _ _, fun k _ => hh.le k⟩
-  have hmax := hh.greatest hcv hle (n + 1)
-  simp only [Function.update_self] at hmax
-  simpa only [hy] using le_antisymm hlow hmax
-
-/-- Every interior strict slope change of a lower convex envelope is an original
-point. Both slopes are genuine finite edges; there are no endpoint sentinels. -/
-theorem eq_of_unitSlope_lt (hh : IsLowerConvexEnvelope a h) {n : ℕ}
-    (hn : h n ≠ ⊤) (hn₂ : h (n + 2) ≠ ⊤)
-    (hs : unitSlope h n < unitSlope h (n + 1)) : h (n + 1) = a (n + 1) := by
-  have hn₁ : h (n + 1) ≠ ⊤ :=
-    hh.isConvexSeq.ne_top_of_le_of_le hn hn₂ (by omega) (by omega)
-  have hstrict : h (n + 1) <
-      ((((h n).untop₀ + (h (n + 2)).untop₀) / 2 : ℝ) : WithTop ℝ) := by
-    rw [← WithTop.coe_untop₀_of_ne_top hn₁, WithTop.coe_lt_coe]
+  refine (le_min (hh.le _) havg).antisymm ?_
+  rcases (hh.le (n + 1)).eq_or_lt with heq | hlt
+  · exact (min_le_left _ _).trans_eq heq.symm
+  · refine (min_le_right _ _).trans ?_
+    have hs := hh.unitSlope_eq_of_lt hlt
     simp only [unitSlope_def, Nat.add_assoc] at hs
+    rw [← WithTop.coe_untop₀_of_ne_top hn₁, WithTop.coe_le_coe]
     linarith
-  have heq := hh.eq_min_of_finite_neighbors hn hn₂
-  by_cases hle : a (n + 1) ≤
-      ((((h n).untop₀ + (h (n + 2)).untop₀) / 2 : ℝ) : WithTop ℝ)
-  · simpa only [min_eq_left hle] using heq
-  · rw [min_eq_right (le_of_not_ge hle)] at heq
-    exact False.elim ((ne_of_lt hstrict) heq)
-
-/-- At a noncontact interior index the two neighboring finite slopes agree.
-This also applies when the original point height is infinite. The neighbors of a noncontact
-index are automatically finite. -/
-theorem unitSlope_eq_of_lt (hh : IsLowerConvexEnvelope a h) {n : ℕ}
-    (ha : h (n + 1) < a (n + 1)) : unitSlope h n = unitSlope h (n + 1) := by
-  have hn₁ : h (n + 1) ≠ ⊤ := ne_top_of_lt (ha.trans_le le_top)
-  have hn : h n ≠ ⊤ := by
-    intro hn
-    refine ha.ne ?_
-    have hfirst : ∀ k < n + 1, a k = ⊤ := by
-      intro k hkl
-      by_contra hk
-      exact (hh.isConvexSeq.ne_top_of_le_of_le (j := n) (ne_top_of_le_ne_top hk (hh.le k)) hn₁
-        (by omega) (by omega)) hn
-    rw [hh.eq_lowerConvexEnvelope]
-    exact lowerConvexEnvelope_eq_of_forall_lt hh.isAdmissible hfirst
-  have hn₂ : h (n + 2) ≠ ⊤ := by
-    intro hn₂
-    refine ha.ne ?_
-    have hlast : ∀ k, n + 1 < k → a k = ⊤ := by
-      intro k hlk
-      by_contra hk
-      exact (hh.isConvexSeq.ne_top_of_le_of_le (j := n + 2) hn₁ (ne_top_of_le_ne_top hk (hh.le k))
-        (by omega) (by omega)) hn₂
-    rw [hh.eq_lowerConvexEnvelope]
-    exact lowerConvexEnvelope_eq_of_forall_gt hlast
-  have hmono := hh.isConvexSeq.monotoneOn (a := n) (b := n + 1)
-    (mem_finiteEdges.mpr ⟨hn, hn₁⟩) (mem_finiteEdges.mpr ⟨hn₁, hn₂⟩) (by omega)
-  exact hmono.eq_of_not_lt fun hs => (ne_of_lt ha) (hh.eq_of_unitSlope_lt hn hn₂ hs)
 
 /-- The left endpoint of a finite face, including a singleton, is an original point.
 The finite domain of the envelope need not be bounded. -/
@@ -448,16 +413,11 @@ theorem exists_isSupportingLine_isLeast_isGreatest_of_isFiniteFace
     (hf : IsFiniteFace h σ l u) :
     ∃ c : ℝ, IsSupportingLine a σ c ∧
       IsLeast (supportingFace a σ c) l ∧ IsGreatest (supportingFace a σ c) u := by
-  obtain ⟨c, hc, hface⟩ := hf.exists_intercept
-  have hac : IsSupportingLine a σ c := isSupportingLine_iff_forall.mpr
-    fun n => (isSupportingLine_iff_forall.mp hc n).trans (hh.le n)
-  have hsub : supportingFace a σ c ⊆ Set.Icc l u :=
-    (hh.supportingFace_subset hac).trans hface.subset
-  refine ⟨c, hac, ⟨?_, fun n hn => (hsub hn).1⟩, ⟨?_, fun n hn => (hsub hn).2⟩⟩
-  · rw [mem_supportingFace, ← hh.eq_left_of_isFiniteFace hf]
-    exact mem_supportingFace.mp (hface.symm.subset ⟨le_rfl, hf.left_le_right⟩)
-  · rw [mem_supportingFace, ← hh.eq_right_of_isFiniteFace hf]
-    exact mem_supportingFace.mp (hface.symm.subset ⟨hf.left_le_right, le_rfl⟩)
+  simpa only [isIntSupportingLine_extend_iff, intSupportingFace_extend,
+    (Nat.strictMono_cast (α := ℤ)).map_isLeast, (Nat.strictMono_cast (α := ℤ)).map_isGreatest] using
+    (isIntLowerConvexEnvelope_extend_iff.mpr
+      hh).exists_isIntSupportingLine_isLeast_isGreatest_of_isIntFiniteFace
+        (isIntFiniteFace_extend_iff.mpr hf)
 
 /-- Every vertex of a lower convex envelope is an original point. -/
 theorem eq_of_isVertex (hh : IsLowerConvexEnvelope a h) {n : ℕ} (hn : IsVertex h n) :

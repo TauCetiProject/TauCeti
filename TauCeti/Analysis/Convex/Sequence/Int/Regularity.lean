@@ -22,7 +22,8 @@ supporting value is `0` when `|σ| ≤ 1` and `⊥` otherwise.
 ## Main results
 
 * `TauCeti.convex_setOf_isIntSupportingLine`: the supporting lines form a convex set.
-* `TauCeti.convex_setOf_intSupportingValue_ne_bot`: so do the slopes of supporting lines.
+* `TauCeti.convex_setOf_intSupportingValue_ne_bot`: the slopes with supporting value not `⊥` form a
+  convex set.
 * `TauCeti.concaveOn_intSupportingValue_toReal`: the real supporting value is concave.
 
 ## References

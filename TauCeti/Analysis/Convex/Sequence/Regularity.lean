@@ -50,9 +50,8 @@ variable {a h : ℕ → WithTop ℝ}
 nonempty point sequence these are exactly the slopes with finite supporting value. -/
 theorem convex_setOf_supportingValue_ne_bot (a : ℕ → WithTop ℝ) :
     Convex ℝ {σ | supportingValue a σ ≠ ⊥} := by
-  rw [convex_iff_ordConnected]
-  exact ⟨fun x _ y hy z hz =>
-    ne_bot_of_le_ne_bot hy (supportingValue_antitone a hz.2)⟩
+  simpa only [intSupportingValue_extend] using
+    convex_setOf_intSupportingValue_ne_bot (Function.extend ((↑) : ℕ → ℤ) a ⊤)
 
 /-- The real supporting value is concave where the supporting value is not negative
 infinity. For a nonempty height sequence this is its finite-value domain; for the empty

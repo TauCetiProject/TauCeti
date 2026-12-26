@@ -29,7 +29,9 @@ and greatest contact points of `a` with its supporting line. No first point is n
 finite domain may be unbounded in both directions.
 
 When `a n = ⊤` for `n < k`, the finite faces of `TauCeti.intLowerConvexEnvelope a` are those of
-the one-sided envelope of the tail `n ↦ a (k + n)`, translated by `k`.
+the one-sided envelope of the tail `n ↦ a (k + n)`, translated by `k`. Extending a one-sided
+sequence by infinity at the negative indices preserves its supporting lines, contact sets and
+finite faces.
 
 ## Main definitions
 
@@ -44,11 +46,16 @@ the one-sided envelope of the tail `n ↦ a (k + n)`, translated by `k`.
 * `TauCeti.IsIntConvexSeq.exists_isIntFiniteFace_of_finite_intSupportingFace`: a finite nonempty
   contact set is a finite face.
 * `TauCeti.IsIntFiniteFace.unique`: the endpoints of a finite face are unique.
+* `TauCeti.IsIntLowerConvexEnvelope.add_self_eq_add_of_lt`: where an envelope lies strictly below
+  the original height, it is the average of its two neighbours.
 * `TauCeti.IsIntLowerConvexEnvelope.eq_left_of_isIntFiniteFace` and
   `TauCeti.IsIntLowerConvexEnvelope.eq_right_of_isIntFiniteFace`: the endpoints of a finite
-  envelope face are original points.
+  envelope face are original points. Hence they are the least and greatest contact points of the
+  original heights with its supporting line.
 * `TauCeti.isIntFiniteFace_intLowerConvexEnvelope_add_natCast_iff`: faces of an envelope whose
   finite domain is bounded below are faces of a one-sided envelope.
+* `TauCeti.isIntSupportingLine_extend_iff`, `TauCeti.intSupportingFace_extend` and
+  `TauCeti.isIntFiniteFace_extend_iff`: comparison with one-sided sequences.
 
 ## References
 
@@ -357,6 +364,31 @@ theorem isIntFiniteFace_add_natCast_iff {k : ℤ} (hk : ∀ n < k, h n = ⊤) {l
     · obtain ⟨i, rfl⟩ := Int.exists_add_of_le hn
       rw [add_natCast_mem_intSupportingFace_iff, hface, Set.mem_Icc, Set.mem_Icc]
       omega
+
+/-- Extending a one-sided height sequence by infinity at the negative indices does not change its
+supporting lines. -/
+@[simp]
+theorem isIntSupportingLine_extend_iff {h : ℕ → WithTop ℝ} :
+    IsIntSupportingLine (Function.extend ((↑) : ℕ → ℤ) h ⊤) σ c ↔ IsSupportingLine h σ c := by
+  simpa [Nat.cast_injective.extend_apply] using
+    isIntSupportingLine_iff_isSupportingLine (h := Function.extend ((↑) : ℕ → ℤ) h ⊤) (σ := σ)
+      (c := c) (k := 0) fun _ hn => Function.extend_natCast_of_neg _ _ hn
+
+/-- Extending a one-sided height sequence by infinity at the negative indices does not change its
+contact set with a line: there is no contact at a negative index. The line need not be a supporting
+line. -/
+@[simp]
+theorem intSupportingFace_extend {h : ℕ → WithTop ℝ} :
+    intSupportingFace (Function.extend ((↑) : ℕ → ℤ) h ⊤) σ c = (↑) '' supportingFace h σ c := by
+  refine Set.ext fun n => ?_
+  rcases lt_or_ge n 0 with hn | hn
+  · refine iff_of_false (fun hmem => ne_top_of_mem_intSupportingFace hmem
+      (Function.extend_natCast_of_neg _ _ hn)) ?_
+    rintro ⟨m, -, rfl⟩
+    omega
+  · lift n to ℕ using hn
+    rw [Nat.cast_injective.mem_set_image]
+    simp [Nat.cast_injective.extend_apply]
 
 /-- Extending a one-sided height sequence by infinity at the negative indices preserves and
 reflects its finite faces. -/
