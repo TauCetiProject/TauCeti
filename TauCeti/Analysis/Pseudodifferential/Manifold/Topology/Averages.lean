@@ -156,11 +156,10 @@ private theorem exists_eq_tsum (hP : ∀ f x, Continuous fun y ↦ (P y).val f x
       Q₁.val f x - Q₂.val f x + Complex.I * (Q₃.val f x - Q₄.val f x) := by simp
   rw [hval, hQ₁, hQ₂, hQ₃, hQ₄]
   refine (hsum.congr_fun fun y ↦ ?_).tsum_eq.symm
-  have hmax (t : ℝ) : max t 0 - max (-t) 0 = t := by
-    rcases le_total t 0 with ht | ht <;> simp [ht]
   simp only [F, BoundedContinuousFunction.mkOfCompact_apply, ContinuousMap.coe_mk,
     Complex.real_smul, smul_eq_mul]
-  conv_lhs => rw [← Complex.re_add_im (c y), ← hmax (c y).re, ← hmax (c y).im]
+  conv_lhs => rw [← Complex.re_add_im (c y), ← max_zero_sub_max_neg_zero_eq_self (c y).re,
+    ← max_zero_sub_max_neg_zero_eq_self (c y).im]
   push_cast
   ring
 

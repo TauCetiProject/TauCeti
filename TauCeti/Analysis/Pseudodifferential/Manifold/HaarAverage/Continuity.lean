@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.HaarAverage
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Topology
 import TauCeti.Analysis.Pseudodifferential.Manifold.Continuity
 import TauCeti.Analysis.Pseudodifferential.Manifold.Topology.Averages
-import TauCeti.Geometry.Diffeomorphism.LieGroup
+import TauCeti.Geometry.Diffeomorphism.Action
 
 /-!
 # Pushforwards of a pseudodifferential operator by a compact group depend continuously on the group

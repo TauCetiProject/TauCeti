@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.IsometricAction
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Continuity
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Averages
-import TauCeti.Geometry.Diffeomorphism.LieGroup
+import TauCeti.Geometry.Diffeomorphism.Action
 import TauCeti.Geometry.Manifold.VectorBundle.FiberMap
 import TauCeti.Topology.VectorBundle.Dual
 
