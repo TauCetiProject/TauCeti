@@ -36,7 +36,7 @@ universe u v
 namespace CategoryTheory.CosimplicialObject
 
 variable {k : Type u} [Ring k] (X : CosimplicialObject (ModuleCat.{v} k))
-  (Y : CochainComplex (ModuleCat.{v} k) ℕ) (S : Type v) [Zero S]
+  (Y : CochainComplex (ModuleCat.{v} k) ℕ) (S : Type*) [Zero S]
 
 /-- A decomposition by words with cofaces inserting a zero. No conditions on
 codegeneracies of the target are required. -/

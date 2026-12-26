@@ -34,7 +34,7 @@ variable {k : Type u} [CommRing k] (A : CosimplicialObject (CommAlgCat.{v} k))
 
 /-- The structure maps of a cosimplicial module are semilinear over the corresponding
 maps of the cosimplicial algebra. -/
-def IsSemilinearOver : Prop :=
+@[expose] def IsSemilinearOver : Prop :=
   ∀ ⦃i j : SimplexCategory⦄ (f : i ⟶ j) (r : A.obj i) (x : X.obj i),
     (X.map f).hom (r • x) = (A.map f).hom r • (X.map f).hom x
 
@@ -114,7 +114,7 @@ lemma tensorSection_app (t : ∀ i, T.obj i)
     (i : SimplexCategory) (x : X.obj i) :
     ((hX.tensorSection hT t ht).app i).hom x = x ⊗ₜ[A.obj i] t i := rfl
 
-variable {S : Type v} [Zero S]
+variable {S : Type*} [Zero S]
   (b : ∀ n : ℕ, Module.Basis (Fin (n + 1) → S) (A.obj ⦋n⦌) (T.obj ⦋n⦌))
   (hb : ∀ (n : ℕ) (i : Fin (n + 2)) (a : Fin (n + 1) → S),
     (T.δ i).hom (b n a) = b (n + 1) (i.insertNth 0 a))
