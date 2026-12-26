@@ -49,6 +49,9 @@ which are those of the slicing `t.slicing` of the t-structure.
 * `CategoryTheory.Triangulated.TStructure.exists_hnFiltration_of_heart`: a Harder–Narasimhan
   filtration in an abelian category `H` which is a heart of `t` gives one in `C`, whose phases are
   those of its nonzero factors.
+* `CategoryTheory.Triangulated.TStructure.exists_abelianHNFiltration`: conversely, a
+  Harder–Narasimhan filtration in `C` of an object of `H`, whose factors are objects of `P` with the
+  phases of the filtration, gives one in `H` with the same phases.
 * `CategoryTheory.Triangulated.TStructure.nonempty_hnFiltration_semistableSlice`: every bounded
   object of `C` has a Harder–Narasimhan filtration with respect to the slices, when every object of
   the heart has one with respect to `P` and `φ`.
@@ -288,6 +291,64 @@ theorem exists_hnFiltration_of_heart {H : Type*} [Category* H] [Abelian H] [t.He
         exact (F.phase_factor_lt hj hk').trans_eq h
       · rw [HNFiltration.range_snoc_phase, hG, h_succ, Set.insert_inter_of_mem h₀,
           Set.image_insert_eq]
+
+/-- Let the abelian category `H` be a heart of `t`, with inclusion `t.ιHeart : H ⥤ C`, and let `P`
+be a class of objects of `H` closed under isomorphisms and `φ` a phase function which is equal on
+isomorphic objects of `P`. A Harder–Narasimhan filtration in `C` of the image of an object `E` of
+`H`, for any family `Q` of classes of objects of `C`, whose factor of each phase `ψ` is isomorphic
+to the image of an object of `P` of phase `ψ`, gives a Harder–Narasimhan filtration of `E` for `P`
+and `φ` with the same phases. -/
+theorem exists_abelianHNFiltration {H : Type*} [Category* H] [Abelian H] [t.Heart H]
+    {P : ObjectProperty H} [P.IsClosedUnderIsomorphisms] {φ : H → ℝ}
+    (hφ : ∀ ⦃X Y⦄, (X ≅ Y) → P X → P Y → φ X = φ Y) {Q : ℝ → ObjectProperty C} {E : H}
+    (F : HNFiltration Q (t.ιHeart.obj E))
+    (hF : ∀ i, ∃ X, P X ∧ φ X = F.phase i ∧ Nonempty (F.factor i ≅ t.ιHeart.obj X)) :
+    ∃ G : Abelian.HNFiltration P φ E,
+      (fun j ↦ φ (G.factor j)) '' Set.Iio G.n = Set.range F.phase := by
+  choose A hA hAφ hAF using hF
+  suffices ∀ (k : Fin (F.n + 1)) (X : H), (t.ιHeart.obj X ≅ F.obj k) →
+      ∃ G : Abelian.HNFiltration P φ X,
+        (fun j ↦ φ (G.factor j)) '' Set.Iio G.n = F.phase '' {i | i.castSucc < k} by
+    obtain ⟨G, hG⟩ := this (Fin.last _) E F.isoTop.symm
+    exact ⟨G, by simp [hG, Fin.castSucc_lt_last]⟩
+  intro k
+  induction k using Fin.induction with
+  | zero =>
+    intro X e
+    exact ⟨.ofIsZero ((F.isZero_obj_zero.of_iso e).of_full_of_faithful_of_isZero t.ιHeart _),
+      by simp⟩
+  | succ i ih =>
+    intro X e
+    obtain ⟨Y, ⟨eY⟩⟩ := t.exists_iso_ιHeart_obj H <|
+      F.prop_obj_of_forall_factor t.heart i.castSucc fun j _ ↦
+        t.heart.prop_of_iso (hAF j).some.symm (t.ιHeart_obj_mem _)
+    obtain ⟨G, hG⟩ := ih Y eY
+    -- `Eᵢ ⟶ Eᵢ₊₁ ⟶ Aᵢ ⟶ Eᵢ⟦1⟧` is a short exact sequence `0 ⟶ Y ⟶ X ⟶ A i ⟶ 0` of `H`
+    obtain ⟨g, δ, hT⟩ := F.exists_distTriang i
+    have hw : F.mor i ≫ g = 0 := comp_distTriang_mor_zero₁₂ _ hT
+    obtain ⟨eA⟩ := hAF i
+    have hS : (ShortComplex.mk (t.ιHeart.preimage (eY.hom ≫ F.mor i ≫ e.inv))
+        (t.ιHeart.preimage (e.hom ≫ g ≫ eA.hom))
+        (t.ιHeart.map_injective (by simp [reassoc_of% hw]))).ShortExact :=
+      (t.shortExact_iff_exists_distTriang _).2 ⟨eA.inv ≫ δ ≫ eY.inv⟦1⟧',
+        isomorphic_distinguished _ hT _ (Triangle.isoMk _ _ eY e eA.symm
+          (by simp) (by simp) (by simp))⟩
+    -- append the factor `A i`, whose phase is smaller than those of `G`
+    let G' : Abelian.HNFiltration P φ (A i) := .single (hA i)
+    have hG' {l : ℕ} (hl : l < G'.n) : φ (G'.factor l) = F.phase i :=
+      (Abelian.HNFiltration.phase_factor_single (hA i) hφ hl).trans (hAφ i)
+    refine ⟨.ofShortExact hS G G' hφ fun j hj l hl ↦ ?_, ?_⟩
+    · obtain ⟨m, hm, h⟩ := hG.subset ⟨j, hj, rfl⟩
+      exact (hG' hl).trans_lt ((F.phase_strictAnti (Fin.castSucc_lt_castSucc_iff.1 hm)).trans_eq h)
+    · have hs : (fun l ↦ φ (G'.factor l)) '' Set.Iio G'.n = {F.phase i} := by
+        have hn : G'.n = 1 := Abelian.HNFiltration.single_n _
+        rw [← hG' (l := 0) (by omega), hn]
+        simp
+      rw [Abelian.HNFiltration.image_phase_factor_ofShortExact, hG, hs, Set.union_singleton,
+        ← Set.image_insert_eq]
+      congr 1
+      ext l
+      simp [Fin.castSucc_lt_succ_iff, le_iff_eq_or_lt]
 
 variable [IsTriangulated C] {P : ObjectProperty t.heart.FullSubcategory}
   {φ : t.heart.FullSubcategory → ℝ}

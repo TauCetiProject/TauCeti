@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Triangulated.TStructure.Heart
 public import TauCeti.CategoryTheory.Triangulated.ExtensionClosed
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Bounds
 public import TauCeti.CategoryTheory.Triangulated.Triangle.Iso
+import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 
 /-!
 # The heart of a `t`-structure is abelian
@@ -36,10 +37,10 @@ We also describe the abelian structure through `C`: a short complex `0 ⟶ A ⟶
 short exact if and only if `ιA ⟶ ιB ⟶ ιD` extends to a distinguished triangle, whose connecting
 morphism is then unique; and for a distinguished triangle `ιA ⟶ ιB ⟶ S ⟶ (ιA)⟦1⟧` on
 `f : A ⟶ B`, the image of the cokernel of `f` is `τ_{≥0} S` and the shifted image
-`(ι (ker f))⟦1⟧` of the kernel is `τ_{<0} S`, up to isomorphism. A short exact sequence of a
-heart extends to a distinguished triangle even without the octahedral axiom. So a property of
-objects of `C` which is closed under isomorphisms and under extensions in distinguished triangles is
-closed under extensions in every heart of `t`, for `C` pretriangulated.
+`(ι (ker f))⟦1⟧` of the kernel is `τ_{<0} S`, up to isomorphism. The description of the short exact
+sequences does not need the octahedral axiom. So a property of objects of `C` which is closed under
+isomorphisms and under extensions in distinguished triangles is closed under extensions in every
+heart of `t`, for `C` pretriangulated.
 
 ## Main results
 
@@ -267,23 +268,22 @@ theorem exists_distTriang_of_shortExact {S : ShortComplex H} (hS : S.ShortExact)
   refine ⟨δ ≫ (t.ιHeart.map e.inv)⟦(1 : ℤ)⟧', ?_⟩
   simpa [← Functor.map_comp, he] using distinguished_mk_of_iso₁ hT (t.ιHeart.mapIso e.symm)
 
-variable [IsTriangulated C] in
 /-- A short complex `0 ⟶ A ⟶ B ⟶ D ⟶ 0` of the heart is short exact if and only if
 `ιA ⟶ ιB ⟶ ιD` extends to a distinguished triangle of `C` (BBD 1.3.6). By
 `mor₃_eq_of_distTriang`, the connecting morphism `ιD ⟶ (ιA)⟦1⟧` is then unique. -/
 theorem shortExact_iff_exists_distTriang (S : ShortComplex H) :
     S.ShortExact ↔
       ∃ δ, Triangle.mk (t.ιHeart.map S.f) (t.ιHeart.map S.g) δ ∈ distTriang C := by
-  let := t.heartAbelian H
   refine ⟨t.exists_distTriang_of_shortExact, fun ⟨δ, hT⟩ ↦ ?_⟩
   have := t.hasFiniteProducts_heart H
-  have hf := AbelianSubcategory.isLimitKernelForkOfDistTriang
-    t.eq_zero_of_hom_ιHeart_obj_shift_neg S.f S.g δ hT
-  have hg := AbelianSubcategory.isColimitCokernelCoforkOfDistTriang
-    t.eq_zero_of_hom_ιHeart_obj_shift_neg S.f S.g δ hT
-  have : Mono S.f := mono_of_isLimit_fork hf
-  have : Epi S.g := epi_of_isColimit_cofork hg
-  exact ⟨S.exact_of_f_is_kernel hf⟩
+  have := hasZeroObject_of_hasTerminal_object (C := H)
+  have h : TauCeti.IsKernelCokernelPair S :=
+    ⟨⟨AbelianSubcategory.isLimitKernelForkOfDistTriang
+        t.eq_zero_of_hom_ιHeart_obj_shift_neg S.f S.g δ hT⟩,
+      ⟨AbelianSubcategory.isColimitCokernelCoforkOfDistTriang
+        t.eq_zero_of_hom_ιHeart_obj_shift_neg S.f S.g δ hT⟩⟩
+  have := h.hasHomology
+  exact h.shortExact
 
 /-- For a distinguished triangle `ιA ⟶ ιB ⟶ S ⟶ (ιA)⟦1⟧` on a morphism `f : A ⟶ B` of the heart,
 the image of the cokernel of `f` is isomorphic to the truncation `τ_{≥0} S`. -/
