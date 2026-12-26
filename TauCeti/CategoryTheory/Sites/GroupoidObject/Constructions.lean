@@ -190,6 +190,16 @@ private lemma t_app_trans (h : IsEquivalenceRelation t s) {U : Cᵒᵖ} (f g : R
   congr($(h.transitivity₁).app U _).trans
     (congrArg (t.app U) (FunctorToTypes.fst_app_pullbackMk _ _ _))
 
+/-- If the pair `(a, b)` of morphisms to `R` composes to `k`, then so do the elements which they
+define. This turns the unit and inverse laws of an internal equivalence relation into equations on
+elements. -/
+private lemma trans_app_pullbackMk (h : IsEquivalenceRelation t s) {a b k : R ⟶ R}
+    {w : a ≫ s = b ≫ t} (e : pullback.lift a b w ≫ h.trans = k) {U : Cᵒᵖ} (f : R.obj U) :
+    h.trans.app U (FunctorToTypes.pullbackMk (a.app U f) (b.app U f) congr($(w).app U f)) =
+      k.app U f :=
+  (congrArg (h.trans.app U) (FunctorToTypes.lift_app_eq_pullbackMk a b w f)).symm.trans
+    congr($(e).app U f)
+
 /-- The groupoid object of an internal equivalence relation `(t, s) : R ⟶ X × X` in presheaves of
 sets: there is one arrow from `x` to `y` if `(y, x)` is a section of `R`, and no arrow otherwise.
 The identities, inverses and composites are given by reflexivity, symmetry and transitivity. -/
@@ -211,25 +221,26 @@ noncomputable def ofIsEquivalenceRelation (h : IsEquivalenceRelation t s) :
     exact s_app_trans h f g hfg.symm
   t_c _ f g hfg := by
     exact t_app_trans h f g hfg.symm
-  e_c U f := by
-    exact (congrArg (h.trans.app U) (FunctorToTypes.lift_app_eq_pullbackMk _ _ _ f)).symm.trans
-      congr($(h.lift_id_refl_trans).app U f)
-  c_e U f := by
-    exact (congrArg (h.trans.app U) (FunctorToTypes.lift_app_eq_pullbackMk _ _ _ f)).symm.trans
-      congr($(h.lift_refl_id_trans).app U f)
+  e_c _ f := by exact trans_app_pullbackMk h h.lift_id_refl_trans f
+  c_e _ f := by exact trans_app_pullbackMk h h.lift_refl_id_trans f
   c_assoc U f g k hfg hgk := by
-    have := h.swap
+    have : JointlyMono₂ s t := IsEquivalenceRelation.jointlyMono₂ (h := h.swap)
     exact JointlyMono₂.app_ext s t
       ((s_app_trans h _ _ _).trans ((s_app_trans h _ _ _).trans (s_app_trans h _ _ _).symm))
       ((t_app_trans h _ _ _).trans ((t_app_trans h _ _ _).trans (t_app_trans h _ _ _)).symm)
   s_i U f := congr($(h.symmetry₂).app U f)
   t_i U f := congr($(h.symmetry₁).app U f)
-  c_i U f := by
-    exact (congrArg (h.trans.app U) (FunctorToTypes.lift_app_eq_pullbackMk _ _ _ f)).symm.trans
-      congr($(h.lift_symm_id_trans).app U f)
-  i_c U f := by
-    exact (congrArg (h.trans.app U) (FunctorToTypes.lift_app_eq_pullbackMk _ _ _ f)).symm.trans
-      congr($(h.lift_id_symm_trans).app U f)
+  c_i _ f := by exact trans_app_pullbackMk h h.lift_symm_id_trans f
+  i_c _ f := by exact trans_app_pullbackMk h h.lift_id_symm_trans f
+
+/-- Composites in the groupoid object of an internal equivalence relation are given by
+transitivity. -/
+@[simp]
+lemma ofIsEquivalenceRelation_c (h : IsEquivalenceRelation t s) {U : Cᵒᵖ} (f g : R.obj U)
+    (hfg : (ofIsEquivalenceRelation h).t.app U f = (ofIsEquivalenceRelation h).s.app U g) :
+    (ofIsEquivalenceRelation h).c f g hfg =
+      h.trans.app U (FunctorToTypes.pullbackMk g f hfg.symm) :=
+  (rfl)
 
 end EquivalenceRelation
 

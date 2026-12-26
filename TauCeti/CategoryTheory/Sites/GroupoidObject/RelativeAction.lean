@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.FreeAction
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.Stabilizer
-
-import TauCeti.CategoryTheory.Comma.Presheaf.Over.Section
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
 
 /-!
 # The groupoid object of an action of a relative group object
@@ -39,7 +37,7 @@ over `A`, for instance a group algebraic space over a scheme.
 
 public section
 
-universe v u
+universe w v u
 
 open CategoryTheory Limits Opposite MonoidalCategory CartesianMonoidalCategory
 
@@ -47,7 +45,7 @@ open scoped MonObj Obj
 
 namespace TauCeti.CategoryTheory.GroupoidObject
 
-variable {C : Type u} [Category.{v} C] {A : Cᵒᵖ ⥤ Type v}
+variable {C : Type u} [Category.{v} C] {A : Cᵒᵖ ⥤ Type w}
 
 attribute [local instance] Over.cartesianMonoidalCategory
 
@@ -55,94 +53,70 @@ attribute [local instance] Over.cartesianMonoidalCategory
 
 section ModObj
 
-variable (G X : Over A) [GrpObj G] [ModObj G X] {U V : Cᵒᵖ}
+variable {G X : Over A} {U : Cᵒᵖ}
 
-/-- The sections of `G ×_A X` over a section `a` of `A`. By `Over.yonedaMkEquiv` they are the points
-of `G ×_A X` with values in the presheaf represented by `U`, over `A` by `a`. -/
-private abbrev SectionsOver (a : A.obj U) : Type v :=
-  {r : (G ⊗ X).left.obj U // (G ⊗ X).hom.app U r = a}
+/-- A morphism over `A` preserves the image of a section in `A`. -/
+private lemma hom_app_left_app {Z W : Over A} (k : Z ⟶ W) (z : Z.left.obj U) :
+    W.hom.app U (k.left.app U z) = Z.hom.app U z :=
+  congr($(Over.w k).app U z)
 
-variable {G X}
+/-- Two sections of a presheaf over `A` with the same image in `A` are the values of two points at
+one section. -/
+private lemma exists_points {Z W : Over A} (z : Z.left.obj U) (w : W.left.obj U)
+    (h : Z.hom.app U z = W.hom.app U w) : ∃ y : (Z ⊗ W).left.obj U,
+      (fst Z W).left.app U y = z ∧ (snd Z W).left.app U y = w :=
+  ⟨FunctorToTypes.pullbackMk z w h, FunctorToTypes.fst_app_pullbackMk z w h,
+    FunctorToTypes.snd_app_pullbackMk z w h⟩
 
-/-- The composite `(h * g, x)` of two sections `(g, x)` and `(h, g • x)` of `G ×_A X`. -/
-private noncomputable def secMul {a : A.obj U} (r r' : SectionsOver G X a) : SectionsOver G X a :=
-  Over.yonedaMkEquiv a _
-    (TauCeti.ModObj.actionComp ((Over.yonedaMkEquiv a _).symm r) ((Over.yonedaMkEquiv a _).symm r'))
+section Comp
 
-private lemma hom_eq {r r' : (G ⊗ X).left.obj U}
-    (h : γ[G,X].left.app U r = (snd G X).left.app U r') :
-    (G ⊗ X).hom.app U r' = (G ⊗ X).hom.app U r :=
-  (Over.hom_app_left_app (snd G X) r').symm.trans
-    ((congrArg (X.hom.app U) h.symm).trans (Over.hom_app_left_app γ[G,X] r))
+variable [MonObj G]
 
-omit [ModObj G X] in
-/-- The base section in `secMul` may be replaced by an equal one. -/
-private lemma secMul_congr {a a' : A.obj U} (h : a = a') {r r' : SectionsOver G X a}
-    {r₁ r₁' : SectionsOver G X a'} (e : r.val = r₁.val) (e' : r'.val = r₁'.val) :
-    (secMul r r').val = (secMul r₁ r₁').val := by
-  subst h
-  rw [Subtype.ext e, Subtype.ext e']
-
-omit [ModObj G X] in
-private lemma secMul_assoc {a : A.obj U} (r r' r'' : SectionsOver G X a) :
-    secMul (secMul r r') r'' = secMul r (secMul r' r'') := by
-  simp only [secMul, Equiv.symm_apply_apply, TauCeti.ModObj.actionComp_assoc]
-
-omit [ModObj G X] in
-private lemma snd_secMul {a : A.obj U} (r r' : SectionsOver G X a) :
-    (snd G X).left.app U (secMul r r').val = (snd G X).left.app U r.val := by
-  rw [secMul, ← Over.yonedaMkEquiv_comp, lift_snd, Over.yonedaMkEquiv_comp, Equiv.apply_symm_apply]
-
-private lemma act_secMul {a : A.obj U} (r r' : SectionsOver G X a)
-    (h : γ[G,X].left.app U r.val = (snd G X).left.app U r'.val) :
-    γ[G,X].left.app U (secMul r r').val = γ[G,X].left.app U r'.val := by
-  have h' : (Over.yonedaMkEquiv a _).symm r ≫ γ[G,X] =
-      (Over.yonedaMkEquiv a _).symm r' ≫ snd G X := by
-    rw [Over.yonedaMkEquiv_symm_comp, Over.yonedaMkEquiv_symm_comp]
-    exact congrArg _ (Subtype.ext h)
-  refine (Over.yonedaMkEquiv_comp (Z := G ⊗ X) _ γ[G,X]).symm.trans ?_
-  rw [TauCeti.ModObj.actionComp_smul _ _ h']
-  refine (Over.yonedaMkEquiv_comp (Z := G ⊗ X) _ γ[G,X]).trans ?_
-  rw [Equiv.apply_symm_apply]
-
-omit [ModObj G X] in
-private lemma map_secMul (φ : U ⟶ V) {a : A.obj U} (r r' : SectionsOver G X a)
-    (r₁ r₁' : SectionsOver G X (A.map φ a)) (h : (G ⊗ X).left.map φ r.val = r₁.val)
-    (h' : (G ⊗ X).left.map φ r'.val = r₁'.val) :
-    (G ⊗ X).left.map φ (secMul r r').val = (secMul r₁ r₁').val := by
-  obtain ⟨_, _⟩ := r₁
-  obtain ⟨_, _⟩ := r₁'
-  subst h h'
-  rw [secMul, secMul, ← Over.yonedaMkMap_comp_symm, ← Over.yonedaMkMap_comp_symm,
-    ← TauCeti.ModObj.comp_actionComp, Over.yonedaMkEquiv_map_comp]
-
-variable (G X)
-
-/-- The composite `(h * g, x)` of two composable arrows `(g, x)` and `(h, g • x)` of the action
-groupoid `ofModObj G X`; see `ofModObj_c_app`. -/
-noncomputable def ofModObjComp (r r' : (G ⊗ X).left.obj U)
-    (h : γ[G,X].left.app U r = (snd G X).left.app U r') : (G ⊗ X).left.obj U :=
-  (secMul ⟨r, rfl⟩ ⟨r', hom_eq h⟩).val
-
-omit [ModObj G X] in
-private lemma yonedaMkEquiv_symm_left_app {T Z : Over A} (k : T ⟶ Z) (y : T.left.obj U)
-    (hk : Z.hom.app U (k.left.app U y) = T.hom.app U y) :
-    (Over.yonedaMkEquiv _ Z).symm ⟨_, hk⟩ = (Over.yonedaMkEquiv _ T).symm ⟨y, rfl⟩ ≫ k := by
-  rw [Over.yonedaMkEquiv_symm_comp]
-
-variable {G X} in
 /-- The composite of the arrows defined by two points `f` and `f'` of `G ×_A X` and a section `y` of
 their source is defined by the composite of the points. The laws of the action groupoid follow from
 this and from the laws for points. -/
-private lemma ofModObjComp_left_app {T : Over A} (f f' : T ⟶ G ⊗ X) (y : T.left.obj U)
-    (h : γ[G,X].left.app U (f.left.app U y) = (snd G X).left.app U (f'.left.app U y)) :
-    ofModObjComp G X (f.left.app U y) (f'.left.app U y) h =
-      (TauCeti.ModObj.actionComp f f').left.app U y := by
-  have hf := Over.hom_app_left_app f y
-  have hf' := Over.hom_app_left_app f' y
-  refine (secMul_congr (r₁ := ⟨_, hf⟩) (r₁' := ⟨_, hf'⟩) hf rfl rfl).trans ?_
-  rw [secMul, yonedaMkEquiv_symm_left_app f y hf, yonedaMkEquiv_symm_left_app f' y hf',
-    ← TauCeti.ModObj.comp_actionComp, Over.yonedaMkEquiv_comp, Equiv.apply_symm_apply]
+private lemma actionComp_left_app_pullbackMk {T : Over A} {f f' k : T ⟶ G ⊗ X}
+    (e : TauCeti.ModObj.actionComp f f' = k) (y : T.left.obj U)
+    (h : (G ⊗ X).hom.app U (f.left.app U y) = (G ⊗ X).hom.app U (f'.left.app U y)) :
+    (TauCeti.ModObj.actionComp (fst (G ⊗ X) (G ⊗ X)) (snd (G ⊗ X) (G ⊗ X))).left.app U
+      (FunctorToTypes.pullbackMk (f.left.app U y) (f'.left.app U y) h) = k.left.app U y := by
+  have hy : (lift f f').left.app U y =
+      FunctorToTypes.pullbackMk (f.left.app U y) (f'.left.app U y) h :=
+    FunctorToTypes.pullback_app_ext
+      (congr($(lift_fst f f').left.app U y).trans (FunctorToTypes.fst_app_pullbackMk _ _ h).symm)
+      (congr($(lift_snd f f').left.app U y).trans (FunctorToTypes.snd_app_pullbackMk _ _ h).symm)
+  have e' : lift f f' ≫ TauCeti.ModObj.actionComp (fst (G ⊗ X) (G ⊗ X)) (snd (G ⊗ X) (G ⊗ X)) =
+      k := by
+    rw [TauCeti.ModObj.comp_actionComp, lift_fst, lift_snd, e]
+  exact (congrArg _ hy.symm).trans congr($(e').left.app U y)
+
+variable [ModObj G X]
+
+/-- Two composable arrows of the action groupoid lie over the same section of `A`. -/
+private lemma hom_eq {r r' : (G ⊗ X).left.obj U}
+    (h : γ[G,X].left.app U r = (snd G X).left.app U r') :
+    (G ⊗ X).hom.app U r = (G ⊗ X).hom.app U r' :=
+  (hom_app_left_app γ[G,X] r).symm.trans
+    ((congrArg (X.hom.app U) h).trans (hom_app_left_app (snd G X) r'))
+
+/-- Two composable arrows of the action groupoid are the values of two composable points at one
+section. -/
+private lemma exists_composable_points (r r' : (G ⊗ X).left.obj U)
+    (h : γ[G,X].left.app U r = (snd G X).left.app U r') :
+    ∃ (T : Over A) (f f' : T ⟶ G ⊗ X) (y : T.left.obj U),
+      f ≫ γ[G,X] = f' ≫ snd G X ∧ f.left.app U y = r ∧ f'.left.app U y = r' := by
+  let p := pullback.fst γ[G,X].left (snd G X).left
+  let p' := pullback.snd γ[G,X].left (snd G X).left
+  have w : p' ≫ (G ⊗ X).hom = p ≫ (G ⊗ X).hom :=
+    (congrArg (p' ≫ ·) (Over.w (snd G X)).symm).trans
+      ((pullback.condition_assoc _).symm.trans (congrArg (p ≫ ·) (Over.w γ[G,X])))
+  exact ⟨Over.mk (p ≫ (G ⊗ X).hom), Over.homMk p rfl, Over.homMk p' w,
+    FunctorToTypes.pullbackMk r r' h, Over.OverMorphism.ext pullback.condition,
+    FunctorToTypes.fst_app_pullbackMk r r' h, FunctorToTypes.snd_app_pullbackMk r r' h⟩
+
+end Comp
+
+variable (G X) [GrpObj G] [ModObj G X]
 
 /-- **The action groupoid** of an action of a group object `G` over `A` on a presheaf `X` over `A`:
 its objects are the sections of `X`, and its arrows are the sections `(g, x)` of `G ×_A X`, with
@@ -150,42 +124,56 @@ source `x` and target `g • x`. The composite of `(g, x)` followed by `(h, g �
 (`ofModObj_c_app`), the identity of `x` is `(1, x)`, and the inverse of `(g, x)` is
 `(g⁻¹, g • x)`. -/
 @[expose, simps X R s t e i]
-noncomputable def ofModObj : GroupoidObject.{v} C where
+noncomputable def ofModObj : GroupoidObject.{w} C where
   X := X.left
   R := (G ⊗ X).left
   s := (snd G X).left
   t := γ[G,X].left
   e := (lift 1 (𝟙 X) : X ⟶ G ⊗ X).left
   i := (lift (fst G X)⁻¹ γ[G,X] : G ⊗ X ⟶ G ⊗ X).left
-  c _ r r' h := ofModObjComp G X r r' h
+  c U r r' h :=
+    (TauCeti.ModObj.actionComp (fst (G ⊗ X) (G ⊗ X)) (snd (G ⊗ X) (G ⊗ X))).left.app U
+      (FunctorToTypes.pullbackMk r r' (by exact hom_eq h))
   map_c U V φ r r' h := by
-    have ha := NatTrans.naturality_apply (G ⊗ X).hom φ r
-    have ha' := (NatTrans.naturality_apply (G ⊗ X).hom φ r').trans
-      (congrArg (A.map φ) (hom_eq h))
-    exact (map_secMul φ _ _ ⟨_, ha⟩ ⟨_, ha'⟩ rfl rfl).trans (secMul_congr ha.symm rfl rfl)
+    rw [← NatTrans.naturality_apply]
+    exact congrArg _ (FunctorToTypes.map_pullbackMk φ r r' (hom_eq h))
+  -- The value of a composite over `A` at a section is the composite of the values, and the value of
+  -- `𝟙` at a section is that section, by definition. So each law below is the law for points of
+  -- `G ⊗ X`, evaluated at a section; the laws for one arrow are those for the point `𝟙 (G ⊗ X)`.
   s_e U x := by exact congr($(lift_snd (1 : X ⟶ G) (𝟙 X)).left.app U x)
   t_e U x := by exact congr($(TauCeti.ModObj.actionUnit_smul (G := G) (X := X)).left.app U x)
-  s_c U r r' h := by exact snd_secMul _ _
-  t_c U r r' h := by exact act_secMul _ _ h
+  s_c U r r' h := by
+    obtain ⟨y, rfl, rfl⟩ := exists_points r r' (hom_eq h)
+    exact (congrArg _ (actionComp_left_app_pullbackMk rfl y _)).trans
+      congr($(lift_snd _ (fst (G ⊗ X) (G ⊗ X) ≫ snd G X)).left.app U y)
+  t_c U r r' h := by
+    obtain ⟨T, f, f', y, e, rfl, rfl⟩ := exists_composable_points r r' h
+    exact (congrArg _ (actionComp_left_app_pullbackMk rfl y _)).trans
+      congr($(TauCeti.ModObj.actionComp_smul f f' e).left.app U y)
   e_c U r := by
-    exact (ofModObjComp_left_app ((𝟙 _ ≫ snd G X) ≫ TauCeti.ModObj.actionUnit G X) (𝟙 _) r _).trans
-      congr($(TauCeti.ModObj.actionUnit_actionComp (𝟙 (G ⊗ X))).left.app U r)
+    exact actionComp_left_app_pullbackMk (TauCeti.ModObj.actionUnit_actionComp (𝟙 (G ⊗ X))) r _
   c_e U r := by
-    exact (ofModObjComp_left_app (𝟙 _) ((𝟙 _ ≫ γ[G,X]) ≫ TauCeti.ModObj.actionUnit G X) r _).trans
-      congr($(TauCeti.ModObj.actionComp_actionUnit (𝟙 (G ⊗ X))).left.app U r)
+    exact actionComp_left_app_pullbackMk (TauCeti.ModObj.actionComp_actionUnit (𝟙 (G ⊗ X))) r _
   c_assoc U r r' r'' h h' := by
-    refine (secMul_congr (r₁ := secMul ⟨r, rfl⟩ ⟨r', hom_eq h⟩)
-      (r₁' := ⟨r'', (hom_eq h').trans (hom_eq h)⟩) (secMul _ _).property rfl rfl).trans ?_
-    rw [secMul_assoc]
-    exact secMul_congr rfl rfl (secMul_congr (hom_eq h).symm rfl rfl)
+    obtain ⟨z, rfl, rfl⟩ := exists_points r' r'' (hom_eq h')
+    obtain ⟨y, rfl, rfl⟩ := exists_points r z
+      ((hom_eq h).trans (hom_app_left_app (fst (G ⊗ X) (G ⊗ X)) z))
+    let f := fst (G ⊗ X) ((G ⊗ X) ⊗ (G ⊗ X))
+    let f' := snd (G ⊗ X) ((G ⊗ X) ⊗ (G ⊗ X)) ≫ fst (G ⊗ X) (G ⊗ X)
+    let f'' := snd (G ⊗ X) ((G ⊗ X) ⊗ (G ⊗ X)) ≫ snd (G ⊗ X) (G ⊗ X)
+    exact (congrArg _ (FunctorToTypes.pullbackMk_congr
+        (actionComp_left_app_pullbackMk (f := f) (f' := f') rfl y _) rfl _)).trans
+      ((actionComp_left_app_pullbackMk (f' := f'')
+        (TauCeti.ModObj.actionComp_assoc f f' f'') y _).trans
+      ((congrArg _ (FunctorToTypes.pullbackMk_congr rfl
+        (actionComp_left_app_pullbackMk (f := f') (f' := f'') rfl y _) _)).trans
+        (actionComp_left_app_pullbackMk (f := f) rfl y _)).symm)
   s_i U r := by exact congr($(lift_snd (fst G X)⁻¹ γ[G,X]).left.app U r)
   t_i U r := by exact congr($(TauCeti.ModObj.actionInv_smul (G := G) (X := X)).left.app U r)
   c_i U r := by
-    exact (ofModObjComp_left_app (𝟙 _) (𝟙 _ ≫ TauCeti.ModObj.actionInv G X) r _).trans
-      congr($(TauCeti.ModObj.actionComp_actionInv (𝟙 (G ⊗ X))).left.app U r)
+    exact actionComp_left_app_pullbackMk (TauCeti.ModObj.actionComp_actionInv (𝟙 (G ⊗ X))) r _
   i_c U r := by
-    exact (ofModObjComp_left_app (𝟙 _ ≫ TauCeti.ModObj.actionInv G X) (𝟙 _) r _).trans
-      congr($(TauCeti.ModObj.actionInv_actionComp (𝟙 (G ⊗ X))).left.app U r)
+    exact actionComp_left_app_pullbackMk (TauCeti.ModObj.actionInv_actionComp (𝟙 (G ⊗ X))) r _
 
 variable {G X}
 
@@ -196,7 +184,16 @@ lemma ofModObj_c_app {T : Over A} (f f' : T ⟶ G ⊗ X) (y : T.left.obj U)
     (h : (ofModObj G X).t.app U (f.left.app U y) = (ofModObj G X).s.app U (f'.left.app U y)) :
     (ofModObj G X).c (f.left.app U y) (f'.left.app U y) h =
       (lift ((f' ≫ fst G X) * (f ≫ fst G X)) (f ≫ snd G X)).left.app U y :=
-  ofModObjComp_left_app f f' y h
+  actionComp_left_app_pullbackMk rfl y _
+
+variable (X) in
+omit [ModObj G X] in
+/-- The morphism `X ×_A X ⟶ X × X`, `(x, y) ↦ (y, x)`, is a monomorphism. -/
+private lemma mono_lift_snd_fst_left :
+    Mono (lift (snd X X).left (fst X X).left : (X ⊗ X).left ⟶ X.left ⊗ X.left) :=
+  have : JointlyMono₂ (snd X X).left (fst X X).left :=
+    ⟨fun _ _ _ h₁ h₂ ↦ pullback.hom_ext h₂ h₁⟩
+  JointlyMono₂.mono_lift _ _
 
 /-- **An action is free if and only if the stabilizer of its action groupoid is trivial**, that is,
 equal to `X`. -/
@@ -205,12 +202,7 @@ theorem isIso_stabilizer_ofModObj_hom_iff :
   -- `(g, x) ↦ (x, g • x)` is `(g, x) ↦ (g • x, x)` followed by the monomorphism
   -- `X ×_A X ⟶ X × X`, `(x, y) ↦ (y, x)`
   let m : (X ⊗ X).left ⟶ X.left ⊗ X.left := lift (snd X X).left (fst X X).left
-  have hm : Mono m := ⟨fun f g h ↦ by
-    have h₁ : f ≫ (fst X X).left = g ≫ (fst X X).left := by simpa [m] using congr($h ≫ snd _ _)
-    have h₂ : f ≫ (snd X X).left = g ≫ (snd X X).left := by simpa [m] using congr($h ≫ fst _ _)
-    rw [Over.fst_left] at h₁
-    rw [Over.snd_left] at h₂
-    exact pullback.hom_ext h₁ h₂⟩
+  have hm : Mono m := mono_lift_snd_fst_left X
   have e : (ModObj.leftSMul G X).left ≫ m = lift (snd G X).left γ[G,X].left := by
     rw [comp_lift, ← Over.comp_left, ← Over.comp_left, ModObj.leftSMul, lift_fst, lift_snd]
   have h : Mono (lift (snd G X).left γ[G,X].left) ↔ Mono (ModObj.leftSMul G X) := by
