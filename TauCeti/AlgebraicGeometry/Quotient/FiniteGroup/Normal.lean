@@ -22,7 +22,7 @@ open TauCeti.AlgebraicGeometry
 
 /-- A finite-group quotient of the spectrum of a reduced integrally closed Noetherian
 ring is normal, even when the ring has several components. -/
-theorem isNormalScheme_quotient (A G : Type*) [CommRing A] [Group G] [MulSemiringAction G A]
+instance isNormalScheme_quotient (A G : Type*) [CommRing A] [Group G] [MulSemiringAction G A]
     [Finite G] [IsNoetherianRing A] [IsReduced A] [IsIntegrallyClosed A] :
     IsNormalScheme (quotient A G) := by
   have := IsFractionRing.isArtinianRing_of_isReduced A (FractionRing A)

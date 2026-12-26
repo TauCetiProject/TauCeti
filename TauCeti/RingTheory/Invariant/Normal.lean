@@ -30,7 +30,8 @@ variable (A G : Type*) [CommRing A] [Group G] [MulSemiringAction G A]
 
 /-- If the action extends to a reduced Artinian ring in which the original ring is integrally
 closed, every prime localization of the fixed ring is an integrally closed domain. -/
-theorem normal_fixedPoints_of_isIntegrallyClosedIn (K : Type*) [CommRing K]
+theorem forall_isDomain_and_isIntegrallyClosed_subring_of_isIntegrallyClosedIn
+    (K : Type*) [CommRing K]
     [Algebra A K] [IsIntegrallyClosedIn A K] [MulSemiringAction G K] [IsArtinianRing K]
     [IsReduced K] [Finite G] (hsmul : ∀ (g : G) (a : A),
       g • algebraMap A K a = algebraMap A K (g • a))
@@ -73,7 +74,7 @@ theorem forall_isDomain_and_isIntegrallyClosed_subring [Finite G]
     ((IsFractionRing.ringEquivOfRingEquivHom A K).comp (MulSemiringAction.toRingEquiv G A))
   have hsmul (g : G) (a : A) : g • algebraMap A K a = algebraMap A K (g • a) :=
     IsFractionRing.ringEquivOfRingEquiv_algebraMap (MulSemiringAction.toRingEquiv G A g) a
-  exact normal_fixedPoints_of_isIntegrallyClosedIn A G K hsmul p
+  exact forall_isDomain_and_isIntegrallyClosed_subring_of_isIntegrallyClosedIn A G K hsmul p
 
 end FixedPoints
 

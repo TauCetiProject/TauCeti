@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Affine
+public import Mathlib.AlgebraicGeometry.Morphisms.Finite
+public import TauCeti.AlgebraicGeometry.Quotient.Affine
 public import TauCeti.RingTheory.Finiteness.Comp
 
 /-!
@@ -24,7 +25,7 @@ universe u v
 
 namespace TauCeti.AffineInvariantQuotient
 
-variable (A : Type u) (G : Type v) [CommRing A] [Group G] [MulSemiringAction G A]
+variable (A : Type u) (G : Type v) [CommRing A] [Monoid G] [MulSemiringAction G A]
 
 /-- A morphism from an invariant spectrum to a Noetherian affine target is finite if its
 composition with the quotient projection is finite. -/

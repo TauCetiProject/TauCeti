@@ -30,11 +30,6 @@ theorem isOpenMap_projection (A G : Type*) [CommRing A] [Group G] [Finite G]
     exact exists_congr fun _ ↦ eq_comm
   have hq : Topology.IsQuotientMap (fun x : PrimeSpectrum A ↦ projection A G x) :=
     isQuotientMap_projection A G
-  let e := hq.orbitRelQuotientHomeomorph h
-  have he : (fun x : PrimeSpectrum A ↦ projection A G x) = e ∘ Quotient.mk _ :=
-    funext fun x ↦ (hq.orbitRelQuotientHomeomorph_mk h x).symm
-  change IsOpenMap (fun x : PrimeSpectrum A ↦ projection A G x)
-  rw [he]
-  exact (e.isOpenQuotientMap.comp MulAction.isOpenQuotientMap_quotientMk).isOpenMap
+  exact (hq.isOpenQuotientMap_of_fibers_eq_orbits h).isOpenMap
 
 end TauCeti.AffineInvariantQuotient

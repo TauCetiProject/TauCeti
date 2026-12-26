@@ -31,8 +31,10 @@ open set specializes from a minimal prime in that open set
 (`PrimeSpectrum.exists_mem_minimalPrimes_le_of_isOpen`). This is how
 generic properties, such as freeness of a module at the minimal primes of a reduced ring, are
 turned into dense subsets of the spectrum. In particular the basic open set `D(a)` of a
-nonzerodivisor `a` is dense, since minimal primes consist of zero divisors. Conversely, in a
-Noetherian ring `A` with `A / (a)` reduced, `a` is a nonzerodivisor as soon as `D(a)` is dense
+nonzerodivisor `a` is dense, since minimal primes consist of zero divisors. An open map with reduced
+source therefore preserves nonzerodivisors on rings (`IsOpenMap.algebraMap_mem_nonZeroDivisors`).
+Conversely, in a Noetherian ring `A` with `A / (a)` reduced, `a` is a nonzerodivisor as soon as
+`D(a)` is dense
 (`PrimeSpectrum.mem_nonZeroDivisors_iff_dense_basicOpen`). Over a discrete valuation ring this is
 the affine case of flatness of a scheme with reduced special fibre and dense generic fibre. A basic
 open set `D(f)` is the whole spectrum exactly when `f` is a unit.
@@ -230,6 +232,24 @@ theorem dense_basicOpen_of_mem_nonZeroDivisors {a : R} (ha : a ∈ nonZeroDiviso
     Dense (basicOpen a : Set (PrimeSpectrum R)) :=
   dense_of_forall_mem_minimalPrimes fun _ hp ↦
     Set.disjoint_right.mp (Ideal.disjoint_nonZeroDivisors_of_mem_minimalPrimes hp) ha
+
+/-- An open map on spectra with reduced source preserves nonzerodivisors on rings. -/
+theorem _root_.IsOpenMap.algebraMap_mem_nonZeroDivisors
+    {A : Type*} [CommSemiring A] [IsReduced A] [Algebra R A]
+    (h : IsOpenMap (comap (algebraMap R A))) {r : R} (hr : r ∈ nonZeroDivisors R) :
+    algebraMap R A r ∈ nonZeroDivisors A := by
+  rw [mem_nonZeroDivisors_iff_right]
+  intro z hz
+  by_contra hn
+  have hZ : (basicOpen z : Set (PrimeSpectrum A)).Nonempty :=
+    (basicOpen z).ne_bot_iff_nonempty.mp fun he ↦ hn (((basicOpen_eq_bot_iff z).mp he).eq_zero)
+  have hd := (dense_basicOpen_of_mem_nonZeroDivisors hr).preimage h
+  obtain ⟨p, hpr, hpz⟩ := hd.exists_mem_open (basicOpen z).isOpen hZ
+  simp only [Set.mem_preimage, SetLike.mem_coe, mem_basicOpen, comap_asIdeal,
+    Ideal.mem_comap] at hpr hpz
+  exact (p.isPrime.mul_mem_iff_mem_or_mem.mp
+    (show z * algebraMap R A r ∈ p.asIdeal by
+      simpa only [hz] using p.asIdeal.zero_mem)).elim hpz hpr
 
 section ReducedQuotient
 
