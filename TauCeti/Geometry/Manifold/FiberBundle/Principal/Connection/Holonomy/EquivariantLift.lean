@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Gauge
 public import TauCeti.Geometry.Manifold.Instances.UniversalCover
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Representation
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Range
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.CoveringLift
 
@@ -97,15 +97,11 @@ theorem exists_flatHolonomy_eq (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = �
   obtain ⟨Ψ, hΨ, hΨg, hΨp, hΨs⟩ := exists_equivariant_map_of_smul_eq hcov
     (UniversalCover.isLocalDiffeomorph_proj b₀) hs ht hsp (ρ.proj_flatBundleLift hcov) hsρ
     (ρ.flatBundleLift_smul hcov)
-  set A : flatConnectionForms G P IB IG hβ :=
-    ⟨_, mpullback_mem_flatConnectionForms hβ hA' hF' hΨ hΨg⟩
-  have hA := (mem_flatConnectionForms_iff hβ).1 A.property
-  refine ⟨A, ?_, fun e v ↦ ?_⟩
-  · rw [flatHolonomy_eq_holonomy hβ _ A (isQuotientCoveringMap_proj hA.1 hA.2)]
-    exact ρ.holonomy_mpullback_flatConnection hβ hΨ hΨg hΨp hy₀ (hs₀ ▸ hΨs _) _
-  · have h := hth e v
-    rw [show ρ.flatBundleLift hcov = Ψ ∘ s from (funext hΨs).symm, mem_horizontalDistribution,
-      mfderiv_comp_apply e (hΨ.mdifferentiableAt (by simp)) (hs.mdifferentiableAt (by simp))] at h
-    rwa [mem_horizontalDistribution, SmoothForm.mpullback_apply_one]
+  refine ⟨_, ρ.flatHolonomy_mpullback_flatConnection hβ hΨ hΨg hΨp hy₀ (hs₀ ▸ hΨs _),
+    fun e v ↦ ?_⟩
+  have h := hth e v
+  rw [show ρ.flatBundleLift hcov = Ψ ∘ s from (funext hΨs).symm, mem_horizontalDistribution,
+    mfderiv_comp_apply e (hΨ.mdifferentiableAt (by simp)) (hs.mdifferentiableAt (by simp))] at h
+  rwa [mem_horizontalDistribution, SmoothForm.mpullback_apply_one]
 
 end TauCeti.PrincipalBundle

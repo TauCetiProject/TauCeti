@@ -369,7 +369,7 @@ theorem isOpenEmbedding_flatModuliHolonomy :
 
 variable [ContinuousMul G]
 
-variable (IB IG) in
+variable (IB IG y₀) in
 /-- **The framed moduli space of flat connections is homeomorphic to the framed representation
 locus**, over a compact base and for the weak Whitney topology on flat connection forms: the
 holonomy map at `y₀`, `TauCeti.PrincipalBundle.framedFlatModuliHolonomyEquiv`, as a homeomorphism.
@@ -385,14 +385,14 @@ def framedFlatModuliHolonomyHomeomorph :
 `framedFlatModuliHolonomyEquiv`. -/
 @[simp]
 theorem framedFlatModuliHolonomyHomeomorph_toEquiv :
-    (framedFlatModuliHolonomyHomeomorph IB IG hβ hy₀).toEquiv =
+    (framedFlatModuliHolonomyHomeomorph IB IG hβ y₀ hy₀).toEquiv =
       framedFlatModuliHolonomyEquiv IB IG hβ y₀ hy₀ :=
   (rfl)
 
 /-- The homeomorphism onto the framed representation locus is the holonomy map. -/
 @[simp]
 theorem coe_framedFlatModuliHolonomyHomeomorph_apply (c : framedFlatModuli IB IG hβ y₀) :
-    (framedFlatModuliHolonomyHomeomorph IB IG hβ hy₀ c :
+    (framedFlatModuliHolonomyHomeomorph IB IG hβ y₀ hy₀ c :
       FundamentalGroup B b₀ →* G) = framedFlatModuliHolonomy IB IG hβ y₀ hy₀ c :=
   coe_framedFlatModuliHolonomyEquiv_apply hβ hy₀ c
 
@@ -402,10 +402,10 @@ theorem coe_framedFlatModuliHolonomyHomeomorph_apply (c : framedFlatModuli IB IG
 theorem framedFlatModuliHolonomy_framedFlatModuliHolonomyHomeomorph_symm
     (ρ : framedRepresentationLocus IB IG b₀ y₀) :
     framedFlatModuliHolonomy IB IG hβ y₀ hy₀
-      ((framedFlatModuliHolonomyHomeomorph IB IG hβ hy₀).symm ρ) = ρ :=
+      ((framedFlatModuliHolonomyHomeomorph IB IG hβ y₀ hy₀).symm ρ) = ρ :=
   framedFlatModuliHolonomy_framedFlatModuliHolonomyEquiv_symm hβ hy₀ ρ
 
-variable (IB IG) in
+variable (IB IG y₀) in
 /-- **The moduli space of flat connections is homeomorphic to the representation locus**, over a
 compact base and for the weak Whitney topology on flat connection forms: the holonomy map,
 `TauCeti.PrincipalBundle.flatModuliHolonomyEquiv`, as a homeomorphism. All flat connections are
@@ -420,14 +420,14 @@ def flatModuliHolonomyHomeomorph :
 /-- The underlying equivalence of `flatModuliHolonomyHomeomorph` is `flatModuliHolonomyEquiv`. -/
 @[simp]
 theorem flatModuliHolonomyHomeomorph_toEquiv :
-    (flatModuliHolonomyHomeomorph IB IG hβ hy₀).toEquiv =
+    (flatModuliHolonomyHomeomorph IB IG hβ y₀ hy₀).toEquiv =
       flatModuliHolonomyEquiv IB IG hβ y₀ hy₀ :=
   (rfl)
 
 /-- The homeomorphism onto the representation locus is the holonomy map. -/
 @[simp]
 theorem coe_flatModuliHolonomyHomeomorph_apply (c : flatModuli G P IB IG hβ) :
-    (flatModuliHolonomyHomeomorph IB IG hβ hy₀ c :
+    (flatModuliHolonomyHomeomorph IB IG hβ y₀ hy₀ c :
       MonoidHom.ConjugacyClass (FundamentalGroup B b₀) G) =
         flatModuliHolonomy IB IG hβ y₀ hy₀ c :=
   coe_flatModuliHolonomyEquiv_apply hβ hy₀ c
@@ -436,7 +436,8 @@ theorem coe_flatModuliHolonomyHomeomorph_apply (c : flatModuli G P IB IG hβ) :
 @[simp]
 theorem flatModuliHolonomy_flatModuliHolonomyHomeomorph_symm
     (c : representationLocus G P IB IG b₀) :
-    flatModuliHolonomy IB IG hβ y₀ hy₀ ((flatModuliHolonomyHomeomorph IB IG hβ hy₀).symm c) = c :=
+    flatModuliHolonomy IB IG hβ y₀ hy₀
+      ((flatModuliHolonomyHomeomorph IB IG hβ y₀ hy₀).symm c) = c :=
   flatModuliHolonomy_flatModuliHolonomyEquiv_symm hβ hy₀ c
 
 /-! ### The representation loci are open -/
