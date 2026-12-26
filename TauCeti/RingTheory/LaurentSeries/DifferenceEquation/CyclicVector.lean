@@ -1,0 +1,83 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.CyclicVector
+public import TauCeti.RingTheory.LaurentSeries.Rescale
+import TauCeti.Logic.Equiv.Fin.Basic
+import TauCeti.RingTheory.LaurentSeries.Level.Valuation
+import TauCeti.RingTheory.Valuation.LinearIndependent
+
+/-!
+# Cyclic vectors for Laurent series with a prescribed order shift
+
+Give coordinate `i` of a vector the weight `r * ord(x i) + i`. This is its order after
+expanding the parameter by a factor of `r` and multiplying by the `i`th power of the
+new parameter. Distinct indices give disjoint congruence classes of finite orders.
+
+If an additive operator increases this weight by `a` up to permutation, with `a`
+coprime to `r`, every nonzero vector is cyclic. For cyclic monomial systems this
+requires no choice of an `r`th root of the dilation in the ground field.
+
+## References
+
+* M. van der Put and M. Reversat, *Galois theory of q-difference equations*,
+  Ann. Fac. Sci. Toulouse Math. (6) **16** (2007), Proposition 1.3.
+-/
+
+public section
+
+open Module HahnSeries
+open scoped LaurentSeries Fin.CommRing
+
+namespace TauCeti.LaurentSeries
+
+variable {k : Type*} [Field k] (r : ℕ+)
+local notation "B" => Level.basis k r
+
+/-- An additive operator whose output at coordinate `e i` has weighted order `a` more than
+the input at coordinate `i`, with `a` coprime to `r`, makes every nonzero vector cyclic. -/
+theorem isCyclicVector_of_orderTop_shift (a : ℤ) (hcop : Nat.Coprime a.natAbs r.val)
+    (D : AddMonoid.End (Fin r → k⸨X⸩)) (e : Equiv.Perm (Fin r))
+    (hD : ∀ x i, r.val • (D x (e i)).orderTop + ↑((e i).val : ℤ) =
+      a + (r.val • (x i).orderTop + ↑(i.val : ℤ))) (x : Fin r → k⸨X⸩) (hx : x ≠ 0) :
+    IsCyclicVector k⸨X⸩ D r.val x := by
+  have hv (t : k⸨X⸩) (ht : t ≠ 0) :
+      ∃ s : ℤ, Level.addVal r (algebraMap k⸨X⸩ (Level k r) t) = ↑((r : ℤ) * s) := by
+    refine ⟨t.order, ?_⟩
+    rw [Level.addVal_algebraMap,
+      ← HahnSeries.order_eq_orderTop_of_ne_zero ht, ← WithTop.coe_nsmul, nsmul_eq_mul]
+  have hi := (Level.addVal r (k := k)).linearIndependent_iterate_of_coprime
+    (B).equivFun.symm.toLinearMap
+    D r.val a hcop hv
+    (fun y => by
+      simp only [LinearEquiv.coe_toLinearMap, Level.addVal_apply,
+        Level.orderTop_ringEquivLaurentSeries_basis_equivFun_symm]
+      rw [Finset.apply_inf_eq_inf_comp_of_linearOrder (fun z : WithTop ℤ => ↑a + z)
+          (fun _ _ h => add_le_add le_rfl h) (by simp)]
+      conv_lhs => rw [← Finset.map_univ_equiv e, Finset.inf_map]
+      exact Finset.inf_congr rfl fun i _ => hD y i) x
+    ((Level.addVal r (k := k)).ne_top_iff.mpr ((B).equivFun.symm.map_ne_zero_iff.mpr hx))
+  have hr : finrank k⸨X⸩ (Fin r → k⸨X⸩) = r.val := by simp
+  have hh : IsCyclicVector k⸨X⸩ D (finrank k⸨X⸩ (Fin r → k⸨X⸩)) x :=
+    IsCyclicVector.of_linearIndependent_iterate (by rw [hr]; exact hi)
+  rwa [hr] at hh
+
+/-- Every nonzero vector of a reduced cyclic block is cyclic, even when the
+multipliers have arbitrary higher terms above their prescribed orders. -/
+theorem isCyclicVector_of_rescale_shift (a : ℤ) (hcop : Nat.Coprime a.natAbs r.val)
+    (D : AddMonoid.End (Fin r → k⸨X⸩)) (q : kˣ) (u : Fin r → k⸨X⸩)
+    (hu : ∀ i, (u i).orderTop = ↑((a + (i.val : ℤ)) / (r.val : ℤ)))
+    (hD : ∀ x i, D x (i + (a : Fin r)) = u i * rescale q (x i))
+    (x : Fin r → k⸨X⸩) (hx : x ≠ 0) : IsCyclicVector k⸨X⸩ D r.val x := by
+  refine isCyclicVector_of_orderTop_shift r a hcop D (Equiv.addRight (a : Fin r)) ?_ x hx
+  intro y i
+  simp only [Equiv.coe_addRight, hD, orderTop_mul, hu, orderTop_rescale, smul_add,
+    ← WithTop.coe_nsmul, nsmul_eq_mul]
+  rw [add_right_comm, ← WithTop.coe_add, Int.mul_ediv_add_val_add_intCast,
+    WithTop.coe_add, add_assoc, add_comm _ (_ • _)]
+
+end TauCeti.LaurentSeries

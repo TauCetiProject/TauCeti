@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.Kahler
+public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.Kahler.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.Kahler
 import TauCeti.Geometry.Manifold.DeRham.Map
 import TauCeti.Geometry.Manifold.ModelTransport.Diffeomorph

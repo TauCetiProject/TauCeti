@@ -121,18 +121,10 @@ theorem dataWeilRep_projOn {S : Set (HeightOneSpectrum (𝓞 E))} {g : adelicUni
     (hg : adelicUnitaryGroup.finitePart E s g ∈ finiteAdelicUnitaryGroup.integralOn E n S)
     (f : W.spaceOfData s) :
     W.dataWeilRep s h₄ h₇ g (W.projOn s S f) = W.projOn s S (W.dataWeilRep s h₄ h₇ g f) := by
+  -- on the vectors above `T = S ∪ conj S`, `g_f` acts as an element `k` of `K₀`
+  obtain ⟨k, hk, hmove⟩ :=
+    finiteAdelicUnitaryGroup.exists_mem_smul_projectPlaces_eq_of_mem_integralOn hg
   set T := S ∪ conjPlace ⁻¹' S with hTdef
-  have hT : conjPlace ⁻¹' T = T := Function.Involutive.preimage_union_preimage conjPlace_conjPlace S
-  -- on the vectors above `T`, `g_f` acts as its cut `k` along `T`, which lies in `K₀`
-  set k := finiteAdelicUnitaryGroup.cut E n T hT (adelicUnitaryGroup.finitePart E s g)
-  have hk : k ∈ integralAdelicUnitaryGroup E n :=
-    (finiteAdelicUnitaryGroup.cut_mem_integralAdelicUnitaryGroup_iff_mem_integralOn hT).2
-      (by rwa [finiteAdelicUnitaryGroup.integralOn_union_preimage_conjPlace])
-  have he := isIdempotentElem_indicatorOne (K := E) T
-  have hmove (y : n → 𝔸ᶠ[E]) :
-      adelicUnitaryGroup.finitePart E s g • projectPlaces T y = projectPlaces T (k • y) := by
-    simp only [projectPlaces_eq_smul, Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec, k,
-      finiteAdelicUnitaryGroup.coe_cut, ← mulVec_smul, he.val_cutGL_mulVec_smul]
   -- `k` preserves `Ôⁿ` and the measure
   have hpre : (k • · : (n → 𝔸ᶠ[E]) → n → 𝔸ᶠ[E]) ⁻¹' (Ôⁿ : Set (n → 𝔸ᶠ[E])) = Ôⁿ := by
     ext y

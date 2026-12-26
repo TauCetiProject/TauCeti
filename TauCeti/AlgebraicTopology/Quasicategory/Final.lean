@@ -86,17 +86,7 @@ lemma isFinal_iff (f : K ⟶ L) :
 lemma IsFinal.exists_edge {f : K ⟶ L} (hf : IsFinal f) (y : L _⦋0⦌) :
     ∃ k : K _⦋0⦌, Nonempty (L.Edge y (f.app _ k)) := by
   have := hf y
-  obtain ⟨v⟩ := IsWeaklyContractible.nonempty (K := comma f y)
-  -- The vertex `v` of the fibre is a vertex `k` of `K` and a cocone `Δ[0] ⋆ Δ[0] ⟶ L` under `y`
-  -- whose cone point is `f k`.
-  let s : (coslice (const y : Δ[0] ⟶ L)) _⦋0⦌ :=
-    (comma.toCoslice f y).app _ v
-  have hs : f.app _ ((comma.π f y).app _ v) = (coslice.π (const y : Δ[0] ⟶ L)).app _ s :=
-    ConcreteCategory.congr_hom (congr_app (comma.isPullback f y).w _) v
-  refine ⟨(comma.π f y).app _ v, ⟨(join.coneEdgeEquiv _ y ⟨(coslice.objEquiv s).val,
-    (coslice.objEquiv s).property, ?_⟩).ofEq rfl hs.symm⟩⟩
-  rw [coslice.π_app (p := const y) s]
-  exact (yonedaEquiv.symm_apply_apply _).symm.trans (yonedaEquiv_symm_zero _)
+  exact comma.nonempty_iff.1 IsWeaklyContractible.nonempty
 
 namespace IsTerminalVertex
 

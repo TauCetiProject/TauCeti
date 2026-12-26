@@ -480,10 +480,8 @@ for Euler characteristics `χ'` of its regions, with that of the source, for the
 characteristics `χ' ∘ e`. -/
 theorem hatDifferential_comp_chainEquiv (χ' : Region' → ℤ) :
     H'.hatDifferential χ' ∘ₗ (e.chainEquiv (ZMod 2)).toLinearMap =
-      (e.chainEquiv (ZMod 2)).toLinearMap ∘ₗ H.hatDifferential (χ' ∘ e.regionEquiv) := by
-  refine Finsupp.lhom_ext fun x a => Finsupp.ext fun y' => ?_
-  obtain ⟨y, rfl⟩ := e.generatorEquiv.surjective y'
-  simp [hatDifferential_single_apply]
+      (e.chainEquiv (ZMod 2)).toLinearMap ∘ₗ H.hatDifferential (χ' ∘ e.regionEquiv) :=
+  (e.generatorEquiv.domLCongr_comp_hatDifferential (e.hatCoefficient_generatorEquiv χ')).symm
 
 end Hat
 

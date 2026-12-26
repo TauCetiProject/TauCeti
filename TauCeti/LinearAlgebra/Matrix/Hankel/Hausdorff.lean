@@ -26,6 +26,8 @@ some measure carried by `[0, 1]` represents `m`.
 * `TauCeti.IsCompletelyMonotoneSeq.exists_represents`: a completely monotone sequence is
   represented by a measure carried by `[0, 1]`.
 * `TauCeti.isCompletelyMonotoneSeq_iff_exists_represents`: Hausdorff's theorem.
+* `TauCeti.IsCompletelyMonotoneSeq.existsUnique_represents`: the representing measure is unique
+  among all measures on `ℝ`.
 
 ## Implementation notes
 
@@ -53,9 +55,8 @@ variable {m : ℕ → ℝ}
 theorem Represents.isCompletelyMonotoneSeq {μ : Measure ℝ} (h : Represents μ m)
     (hμ : ∀ᵐ x ∂μ, x ∈ Set.Icc 0 1) : IsCompletelyMonotoneSeq m := by
   refine isCompletelyMonotoneSeq_iff_rieszFunctional_nonneg.mpr fun n k => ?_
-  rw [← (h.representsUpTo (k + n)).integral_eval (by compute_degree!)]
-  refine integral_nonneg_of_ae (hμ.mono fun x hx => ?_)
-  simp only [eval_mul, eval_pow, eval_X, eval_sub, eval_one, Pi.zero_apply]
+  refine h.rieszFunctional_nonneg (hμ.mono fun x hx => ?_)
+  simp only [eval_mul, eval_pow, eval_X, eval_sub, eval_one]
   exact mul_nonneg (pow_nonneg hx.1 _) (pow_nonneg (sub_nonneg.mpr hx.2) _)
 
 /-- The atomic measure `∑_{j ≤ n} (L_m (bernsteinPolynomial ℝ n j) / m 0) δ_{j / n}` on
@@ -152,6 +153,14 @@ measure carried by `[0, 1]` represents it. -/
 theorem isCompletelyMonotoneSeq_iff_exists_represents (m : ℕ → ℝ) :
     IsCompletelyMonotoneSeq m ↔ ∃ μ : Measure ℝ, Represents μ m ∧ ∀ᵐ x ∂μ, x ∈ Set.Icc 0 1 :=
   ⟨IsCompletelyMonotoneSeq.exists_represents, fun ⟨_, h, hμ⟩ => h.isCompletelyMonotoneSeq hμ⟩
+
+/-- **Uniqueness in Hausdorff's theorem.** A completely monotone sequence is represented by exactly
+one measure on `ℝ`, namely the one carried by `[0, 1]` that
+`TauCeti.IsCompletelyMonotoneSeq.exists_represents` provides. -/
+theorem IsCompletelyMonotoneSeq.existsUnique_represents (h : IsCompletelyMonotoneSeq m) :
+    ∃! μ : Measure ℝ, Represents μ m := by
+  obtain ⟨μ, hμ, hμI⟩ := h.exists_represents
+  exact ⟨μ, hμ, fun _ hν => hμ.eq_of_isCompact hν isCompact_Icc hμI⟩
 
 /-! ### Checks -/
 

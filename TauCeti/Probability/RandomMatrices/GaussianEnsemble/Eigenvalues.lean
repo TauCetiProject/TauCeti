@@ -72,7 +72,7 @@ permutations of the coordinates, gives the decreasing chamber mass `1 / n!`.
   `TauCeti.Probability.lipschitzWith_iSup_eigenvalues_gaussianEnsemble`: for every `β`, the
   ordered eigenvalues and the largest eigenvalue of `TauCeti.Probability.gaussianEnsemble β n`
   are `√2 / √n`-Lipschitz in the Euclidean coordinates of the array, by Weyl's perturbation
-  bound and the Frobenius bound `TauCeti.Probability.lipschitzWith_gaussianEnsemble`.
+  bound and the operator-norm bound `TauCeti.Probability.l2_opNorm_gaussianEnsemble_sub_le`.
 * `TauCeti.Probability.map_particleCount_orderedEigenvalues_gueMeasure`,
   `TauCeti.Probability.integral_pow_particleCount_orderedEigenvalues_gueMeasure`,
   `TauCeti.Probability.measureReal_gueMeasure_particleCount_orderedEigenvalues_eq_zero`: the GUE
@@ -334,8 +334,6 @@ theorem measurable_eigenvalues₀_gaussianEnsemble {β : ℕ} (k : Fin (Fintype.
 
 section Lipschitz
 
-open scoped Matrix.Norms.Frobenius
-
 /-- Every ordered eigenvalue of `gaussianEnsemble β n g` is a `√2 / √n`-Lipschitz function of the
 Euclidean coordinates `g`. -/
 theorem lipschitzWith_eigenvalues₀_gaussianEnsemble (β n : ℕ)
@@ -345,8 +343,8 @@ theorem lipschitzWith_eigenvalues₀_gaussianEnsemble (β n : ℕ)
         (isHermitian_gaussianEnsemble β n x.ofLp).eigenvalues₀ k) :=
   lipschitzWith_iff_norm_sub_le.mpr fun x y ↦
     ((isHermitian_gaussianEnsemble β n x.ofLp).abs_eigenvalues₀_sub_le_norm
-      (isHermitian_gaussianEnsemble β n y.ofLp) k).trans <| (l2_opNorm_le_frobenius_norm _).trans
-      (lipschitzWith_iff_norm_sub_le.mp (lipschitzWith_gaussianEnsemble β n) x y)
+      (isHermitian_gaussianEnsemble β n y.ofLp) k).trans <|
+      l2_opNorm_gaussianEnsemble_sub_le β n x y
 
 /-- The largest eigenvalue `⨆ i, λᵢ` of `gaussianEnsemble β n g` is a `√2 / √n`-Lipschitz function
 of the Euclidean coordinates `g`. -/
@@ -356,8 +354,8 @@ theorem lipschitzWith_iSup_eigenvalues_gaussianEnsemble (β n : ℕ) :
         ⨆ i, (isHermitian_gaussianEnsemble β n x.ofLp).eigenvalues i) :=
   lipschitzWith_iff_norm_sub_le.mpr fun x y ↦
     ((isHermitian_gaussianEnsemble β n x.ofLp).abs_iSup_eigenvalues_sub_le_norm
-      (isHermitian_gaussianEnsemble β n y.ofLp)).trans <| (l2_opNorm_le_frobenius_norm _).trans
-      (lipschitzWith_iff_norm_sub_le.mp (lipschitzWith_gaussianEnsemble β n) x y)
+      (isHermitian_gaussianEnsemble β n y.ofLp)).trans <|
+      l2_opNorm_gaussianEnsemble_sub_le β n x y
 
 end Lipschitz
 
