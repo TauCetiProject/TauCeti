@@ -19,8 +19,8 @@ composite of its base point `A → k[ε] → k` with the inclusion `k → k[ε]`
 closed field `k`, a `k`-algebra of finite type all of whose `k[ε]`-points are constant is
 formally unramified, hence a finite product of copies of `k`.
 
-The relative criterion compares two `k[ε]`-points of a finite-type `k`-algebra `B` that
-reduce to the same `k`-point `x` and agree on the base algebra `A`. If `Ω[B⁄A]` were
+The relative criterion requires every `k[ε]`-point of a finite-type `k`-algebra `B` whose
+restriction to the base algebra `A` is constant to be constant itself. If `Ω[B⁄A]` were
 nonzero, it would surject onto a nonzero cyclic `B`-module `B ⧸ I`. By the Nullstellensatz
 some `k`-point `x` kills `I`, and the composite `Ω[B⁄A] → B ⧸ I → k` is a nonzero
 `B`-linear map. Its composite with the universal derivation gives a nonzero `A`-derivation
@@ -51,8 +51,7 @@ from `A` into a field over `k` factors through one of them
   algebraically closed field and for an algebra of finite type.
 * `TauCeti.isFiniteSplit_of_forall_dualNumber`: such an algebra is a finite product of copies
   of `k`.
-* `Algebra.FormallyUnramified.of_injective_tangent`: the relative test compares dual-number
-  points with the same reduction and the same restriction to the base algebra.
+* `Algebra.FormallyUnramified.of_constant_tangent`: the relative constant-lift criterion.
 
 ## References
 
@@ -89,13 +88,15 @@ theorem AlgHom.eq_ofId_comp_fstHom_comp_of_formallyUnramified [FormallyUnramifie
 namespace Algebra.FormallyUnramified
 
 /-- A map into a finite-type algebra over an algebraically closed field is formally unramified
-if dual-number points agreeing on their reduction and on the base algebra are equal. -/
-theorem of_injective_tangent {k B : Type*} [Field k] [IsAlgClosed k] [CommRing B]
+if a dual-number point whose restriction to the base algebra is constant is itself constant. -/
+theorem of_constant_tangent {k B : Type*} [Field k] [IsAlgClosed k] [CommRing B]
     [Algebra k A] [Algebra k B] [Algebra A B] [IsScalarTower k A B]
     [FiniteType k B]
-    (h : ∀ ψ φ : B →ₐ[k] DualNumber k, (fstHom k k k).comp ψ = (fstHom k k k).comp φ →
-      ψ.comp (IsScalarTower.toAlgHom k A B) = φ.comp (IsScalarTower.toAlgHom k A B) →
-      ψ = φ) : FormallyUnramified A B := by
+    (h : ∀ ψ : B →ₐ[k] DualNumber k,
+      ψ.comp (IsScalarTower.toAlgHom k A B) =
+        ((ofId k (DualNumber k)).comp ((fstHom k k k).comp ψ)).comp
+          (IsScalarTower.toAlgHom k A B) →
+      ψ = (ofId k (DualNumber k)).comp ((fstHom k k k).comp ψ)) : FormallyUnramified A B := by
   have := Algebra.FiniteType.of_restrictScalars_finiteType k A B
   refine ⟨not_nontrivial_iff_subsingleton.mp fun _ ↦ ?_⟩
   obtain ⟨I, f, hI, hf⟩ := Module.exists_surjective_quotient_of_finite B Ω[B⁄A]
@@ -113,14 +114,20 @@ theorem of_injective_tangent {k B : Type*} [Field k] [IsAlgClosed k] [CommRing B
   let g : B ⧸ I →ₗ[B] k := (Ideal.Quotient.liftₐ I (ofId B k) hker).toLinearMap
   let equiv := TauCeti.derivationToTrivSqZeroExtEquivLift A B k (M := k)
   let D := (g ∘ₗ f).compDer (KaehlerDifferential.D A B)
+  have hconst : (ofId k (DualNumber k)).comp
+      ((fstHom k k k).comp ((equiv D).val.restrictScalars k)) =
+      (equiv 0).val.restrictScalars k := by
+    ext b : 1
+    apply TrivSqZeroExt.ext <;>
+      simp [equiv, IsScalarTower.algebraMap_apply B k (DualNumber k), algebraMap_eq_inl]
   have heq : (equiv D).val.restrictScalars k = (equiv 0).val.restrictScalars k := by
+    rw [← hconst]
     apply h
-    · ext b
-      simp [equiv]
-    · apply AlgHom.ext
-      intro a
-      simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, IsScalarTower.coe_toAlgHom']
-      rw [(equiv D).val.commutes, (equiv 0).val.commutes]
+    rw [hconst]
+    apply AlgHom.ext
+    intro a
+    simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, IsScalarTower.coe_toAlgHom']
+    rw [(equiv D).val.commutes, (equiv 0).val.commutes]
   have hD : D = 0 := equiv.injective (Subtype.ext (AlgHom.restrictScalars_injective k heq))
   obtain ⟨ω, hω⟩ := hf 1
   have : g ∘ₗ f = 0 := Derivation.liftKaehlerDifferential_unique _ _ (by
@@ -156,13 +163,8 @@ finite type. If every `k`-algebra map `ψ : A → k[ε]` is constant, that is, e
 `A → k` followed by `k → k[ε]`, then `A` is formally unramified over `k`. -/
 theorem formallyUnramified_of_forall_dualNumber [IsAlgClosed k] [Algebra k A] [FiniteType k A]
     (h : ∀ ψ : A →ₐ[k] DualNumber k, ψ = (ofId k (DualNumber k)).comp ((fstHom k k k).comp ψ)) :
-    FormallyUnramified k A := by
-  apply Algebra.FormallyUnramified.of_injective_tangent (k := k)
-  intro ψ φ heq _
-  calc
-    ψ = (ofId k (DualNumber k)).comp ((fstHom k k k).comp ψ) := h ψ
-    _ = (ofId k (DualNumber k)).comp ((fstHom k k k).comp φ) := by rw [heq]
-    _ = φ := (h φ).symm
+    FormallyUnramified k A :=
+  Algebra.FormallyUnramified.of_constant_tangent (k := k) fun ψ _ ↦ h ψ
 
 /-- **The dual-number criterion, as an equivalence.** A finite-type algebra over an
 algebraically closed field `k` is formally unramified if and only if all its `k[ε]`-points are
