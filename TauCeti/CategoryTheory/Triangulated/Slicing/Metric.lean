@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.MetricSpace.Isometry
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Interval
+import Mathlib.Analysis.Normed.Group.Real
+import Mathlib.Analysis.Normed.Group.Uniform
 
 /-!
 # The generalised metric on slicings
@@ -272,21 +274,20 @@ theorem lipschitzWith_shift : LipschitzWith 1 s.shift := .of_edist_le fun a b �
   rw [← translate_inv_smul, ← translate_inv_smul]
   refine edist_smul_smul_le fun x y hxy ↦ ?_
   obtain rfl : x = y := by simpa using hxy
-  simp [edist_dist, Real.dist_eq, neg_add_eq_sub, abs_sub_comm]
+  simp
 
 /-- When `C` has a nonzero object, `c ↦ s.shift c` is an isometry from `ℝ` to the slicings
 of `C`. -/
 theorem isometry_shift (hE : ¬ IsZero E) : Isometry s.shift := fun a b ↦
   le_antisymm (by simpa using s.lipschitzWith_shift.edist_le_mul a b) (by
-    simpa [s.shift_phiPlus _ hE, edist_dist, Real.dist_eq, abs_sub_comm] using
-      (s.shift a).edist_phiPlus_le_edist (s.shift b) (E := E))
+    simpa [s.shift_phiPlus _ hE] using (s.shift a).edist_phiPlus_le_edist (s.shift b) (E := E))
 
 /-- Shifting two slicings by the same real number does not change their distance. -/
 @[simp]
 theorem edist_shift_cancel_right (c : ℝ) : edist (s.shift c) (t.shift c) = edist s t := by
   have h (s t : Slicing C) (c : ℝ) : edist (s.shift c) (t.shift c) ≤ edist s t := by
     rw [← translate_inv_smul, ← translate_inv_smul]
-    exact edist_smul_smul_le fun a b hab ↦ by simpa [edist_dist, Real.dist_eq] using hab
+    exact edist_smul_smul_le fun a b hab ↦ by simpa using hab
   exact (h s t c).antisymm (by simpa using h (s.shift c) (t.shift c) (-c))
 
 /-- When `C` has a nonzero object, shifting a slicing by `c` moves it by `|c|`. -/
