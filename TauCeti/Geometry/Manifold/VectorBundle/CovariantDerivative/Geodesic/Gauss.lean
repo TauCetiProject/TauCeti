@@ -123,6 +123,14 @@ theorem IsMetricCompatible.apply_mfderivExp_self
   rw [← h.apply_curveVelocity_maximalGeodesic_self hk h1]
   exact g.apply_congr (cov.exp_def p v) hvel.symm hvel.symm
 
+omit [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless] in
+/-- The regularity `2 : ℕ∞ω` of a connection as the cast of `2 : ℕ∞`, the form in which the results
+for connections of class `C^n` with `n ≤ ∞` take it. -/
+private theorem contMDiffCovariantDerivative_coe_two [ContMDiffCovariantDerivative cov 2] :
+    ContMDiffCovariantDerivative cov ((2 : ℕ∞) : ℕ∞ω) := by
+  rw [WithTop.coe_ofNat]
+  infer_instance
+
 /-- Along the radial variation, `g(V, γ')` has derivative `g_p(v, w)`. -/
 private theorem IsLeviCivitaConnection.hasDerivAt_radialVariation
     [ContMDiffCovariantDerivative cov 2] (h : g.IsLeviCivitaConnection cov) (hk : k ≠ 0)
@@ -130,12 +138,12 @@ private theorem IsLeviCivitaConnection.hasDerivAt_radialVariation
     (ht : t ∈ cov.geodesicInterval p v) :
     HasDerivAt (fun r ↦ g (F 0 r) (variationField I F r) (curveVelocity I (F 0) r))
       (g p v w) t := by
-  have h2 : ContMDiffCovariantDerivative cov ((2 : ℕ∞) : ℕ∞ω) :=
-    (inferInstance : ContMDiffCovariantDerivative cov 2)
-  have := h2.one_of_one_le (mod_cast one_le_two)
+  have h2 := contMDiffCovariantDerivative_coe_two (cov := cov)
+  have := h2.one_of_one_le one_le_two
   have hdom : t • (v + (0 : ℝ) • w) ∈ cov.expDomain p := by simpa using ht
-  have hsurface : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, t) :=
-    cov.contMDiffAt_radialVariation (n := 2) (mod_cast one_le_two) hF hdom
+  have hsurface : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, t) := by
+    simpa only [WithTop.coe_ofNat] using
+      cov.contMDiffAt_radialVariation (n := 2) one_le_two hF hdom
   -- For small `u` the curve `F u` still reaches time `t`, with squared speed that of `v + u w`.
   have hspeed : (fun u ↦ g (F u t) (curveVelocity I (F u) t) (curveVelocity I (F u) t)) =ᶠ[𝓝 0]
       fun u : ℝ ↦ g p (v + u • w) (v + u • w) := by
@@ -158,8 +166,7 @@ theorem IsLeviCivitaConnection.apply_mfderivExp_radial
     [ContMDiffCovariantDerivative cov 2] (h : g.IsLeviCivitaConnection cov) (hk : k ≠ 0)
     (hv : v ∈ cov.expDomain p) (w : TangentSpace I p) :
     g (cov.exp p v) (cov.mfderivExp p v v) (cov.mfderivExp p v w) = g p v w := by
-  have := ContMDiffCovariantDerivative.one_of_one_le (n := 2)
-    (inferInstance : ContMDiffCovariantDerivative cov 2) (mod_cast one_le_two)
+  have := (contMDiffCovariantDerivative_coe_two (cov := cov)).one_of_one_le one_le_two
   let F : ℝ → ℝ → M := fun u t ↦ cov.exp p (t • (v + u • w))
   have hF : ∀ u t : ℝ, F u t = cov.exp p (t • (v + u • w)) := fun _ _ ↦ rfl
   have h1 : (1 : ℝ) ∈ cov.geodesicInterval p v := cov.mem_expDomain_iff.1 hv
@@ -227,8 +234,7 @@ theorem IsLeviCivitaConnection.mvfderiv_normalQuadratic
     (hinv : (cov.mfderivExp p v).IsInvertible) (a : TangentSpace I (cov.exp p v)) :
     mvfderiv I (g.normalQuadratic cov p U) (cov.exp p v) a =
       2 * g (cov.exp p v) (cov.positionField p U (cov.exp p v)) a := by
-  have := ContMDiffCovariantDerivative.one_of_one_le (n := 2)
-    (inferInstance : ContMDiffCovariantDerivative cov 2) (mod_cast one_le_two)
+  have := (contMDiffCovariantDerivative_coe_two (cov := cov)).one_of_one_le one_le_two
   obtain ⟨w, rfl⟩ := hinv.surjective a
   rw [hU.positionField_exp hv, h.apply_mfderivExp_radial hk (hU.subset_expDomain hv)]
   -- Differentiate `q` along `s ↦ exp_p (v + s w)`, on which it is `g_p(v + s w, v + s w)`.
