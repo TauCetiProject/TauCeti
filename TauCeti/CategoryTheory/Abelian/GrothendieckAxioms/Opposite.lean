@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
-public import Mathlib.CategoryTheory.Limits.Opposites
-import Mathlib.CategoryTheory.Adjunction.Opposites
-import Mathlib.CategoryTheory.Adjunction.Unique
+public import TauCeti.CategoryTheory.Limits.Opposites
 import Mathlib.CategoryTheory.Limits.Preserves.Opposites
-import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
 
 /-!
 # Exactness of limits in the opposite category
@@ -25,24 +22,9 @@ coproducts from statements about products.
 
 public section
 
-noncomputable section
-
 namespace CategoryTheory.Limits
 
-open Opposite
-
 variable (C : Type*) [Category* C]
-
-/-- The limit of a functor `F : J ⥤ Cᵒᵖ` is the opposite of the colimit of `F.leftOp : Jᵒᵖ ⥤ C`,
-naturally in `F`: both functors are right adjoint to the constant functor. -/
-def limIsoOpColim (J : Type*) [Category* J] [HasColimitsOfShape Jᵒᵖ C] :
-    (lim : (J ⥤ Cᵒᵖ) ⥤ Cᵒᵖ) ≅ (Functor.leftOpRightOpEquiv J C).inverse ⋙ colim.op :=
-  constLimAdj.rightAdjointUniq <|
-    (colimConstAdj.op.comp (Functor.leftOpRightOpEquiv J C).toAdjunction).ofNatIsoLeft <|
-      -- Both functors send `X` to the constant functor at `X`, so the components are identities.
-      NatIso.ofComponents (fun X ↦ NatIso.ofComponents fun j ↦ Iso.refl _) fun f ↦ by
-        ext j : 2
-        exact (Category.comp_id f).trans (Category.id_comp f).symm
 
 /-- Limits of shape `J` are exact in `Cᵒᵖ` when colimits of shape `Jᵒᵖ` are exact in `C`. -/
 theorem hasExactLimitsOfShape_opposite (J : Type*) [Category* J] [HasColimitsOfShape Jᵒᵖ C]
@@ -52,10 +34,6 @@ theorem hasExactLimitsOfShape_opposite (J : Type*) [Category* J] [HasColimitsOfS
     have := comp_preservesFiniteColimits (Functor.leftOpRightOpEquiv J C).inverse
       (colim : (Jᵒᵖ ⥤ C) ⥤ C).op
     preservesFiniteColimits_of_natIso (limIsoOpColim C J).symm
-
-/-- The opposite of a category with countable coproducts has countable products. -/
-instance hasCountableProducts_opposite [HasCountableCoproducts C] : HasCountableProducts Cᵒᵖ where
-  out _ _ := inferInstance
 
 /-- Countable products are exact in `Cᵒᵖ` when countable coproducts are exact in `C`. -/
 instance countableAB4Star_opposite [HasCountableCoproducts C] [CountableAB4 C] :

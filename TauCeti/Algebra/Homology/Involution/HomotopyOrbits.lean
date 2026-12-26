@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Involution.HomotopyFixedPoints
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # Homotopy orbits of a chain complex with an involution
@@ -145,10 +146,8 @@ omit [HasCoproductsOfShape ℕ C] in
 @[reassoc]
 private lemma one_add_comp_one_add_eq_zero (hT : T ≫ T = 𝟙 X) (k : ℕ) (p : ℤ) :
     (𝟙 _ + (-1 : ℤ) ^ (k + 1) • T.f p) ≫ (𝟙 _ + (-1 : ℤ) ^ k • T.f p) = 0 := by
-  have hTp : T.f p ≫ T.f p = 𝟙 _ := by
-    rw [← HomologicalComplex.comp_f, hT, HomologicalComplex.id_f]
   simp only [Preadditive.add_comp, Preadditive.comp_add, Category.comp_id, Category.id_comp,
-    Linear.smul_comp, Linear.comp_smul, hTp]
+    Linear.smul_comp, Linear.comp_smul, HomologicalComplex.f_comp_f_of_comp_eq_id hT p]
   match_scalars <;> rcases neg_one_pow_eq_or ℤ k with h | h <;> simp [pow_succ, h]
 
 /-- The differential of `X_{hC₂}` squares to zero: in `d (d (x ⊗ e_s))` the terms in position `s`
@@ -276,7 +275,7 @@ def homotopyOrbitsMap (f : X ⟶ Y) (hf : T ≫ f = f ≫ T') :
 
 /-- The induced chain map sends `x ⊗ e_s` to `f x ⊗ e_s`. -/
 @[reassoc (attr := simp)]
-lemma homotopyOrbitsIncl_map_f (f : X ⟶ Y) (hf : T ≫ f = f ≫ T') (s : ℕ) {p n : ℤ}
+lemma homotopyOrbitsIncl_homotopyOrbitsMap_f (f : X ⟶ Y) (hf : T ≫ f = f ≫ T') (s : ℕ) {p n : ℤ}
     (h : p + s = n) :
     X.homotopyOrbitsIncl T hT s h ≫ (homotopyOrbitsMap hT hT' f hf).f n =
       f.f p ≫ Y.homotopyOrbitsIncl T' hT' s h := by
@@ -322,7 +321,7 @@ lemma homotopyOrbitsι_f (n : ℤ) :
 
 /-- The chain map `X ⟶ X_{hC₂}` is natural in equivariant chain maps. -/
 @[reassoc (attr := simp)]
-lemma homotopyOrbitsι_map (f : X ⟶ Y) (hf : T ≫ f = f ≫ T') :
+lemma homotopyOrbitsι_comp_homotopyOrbitsMap (f : X ⟶ Y) (hf : T ≫ f = f ≫ T') :
     X.homotopyOrbitsι T hT ≫ homotopyOrbitsMap hT hT' f hf = f ≫ Y.homotopyOrbitsι T' hT' := by
   ext n
   simp

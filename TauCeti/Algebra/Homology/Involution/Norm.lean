@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Involution.HomotopyOrbits
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # The norm map from homotopy orbits to homotopy fixed points
@@ -28,8 +29,8 @@ from quadratic to symmetric structures.
 ## Main results
 
 * `ChainComplex.homotopyOrbitsNorm_comp_homotopyFixedPointsπ`: the norm map lifts the transfer.
-* `ChainComplex.homotopyOrbitsι_transfer`: on `X` the transfer is `1 + T`.
-* `ChainComplex.homotopyOrbitsMap_norm`: the norm map is natural.
+* `ChainComplex.homotopyOrbitsι_comp_homotopyOrbitsTransfer`: on `X` the transfer is `1 + T`.
+* `ChainComplex.homotopyOrbitsMap_comp_homotopyOrbitsNorm`: the norm map is natural.
 
 ## References
 
@@ -58,8 +59,6 @@ def homotopyOrbitsTransfer : X.homotopyOrbits T hT ⟶ X where
     if hs : s = 0 then (𝟙 _ + T.f p) ≫ (X.XIsoOfEq (by subst hs; simpa using h)).hom else 0
   comm' n m h := by
     simp only [ComplexShape.down_Rel] at h
-    have hTp (p : ℤ) : T.f p ≫ T.f p = 𝟙 _ := by
-      rw [← comp_f, hT, id_f]
     ext s p hp
     rcases s with _ | _ | s
     · obtain rfl : p = n := by simpa using hp
@@ -67,39 +66,35 @@ def homotopyOrbitsTransfer : X.homotopyOrbits T hT ⟶ X where
       simp [Preadditive.add_comp, Preadditive.comp_add]
     · obtain rfl : p = m := by push_cast at hp; omega
       rw [homotopyOrbitsIncl_succ_d_assoc X T hT 0 hp (q := p - 1) (by simp) (by simp)]
-      have key : (𝟙 _ + (-1 : ℤ) ^ (0 + 1) • T.f p) ≫ (𝟙 _ + T.f p) = 0 := by
-        simp [Preadditive.add_comp, Preadditive.comp_add, hTp p]
-      rw [Preadditive.add_comp, Category.assoc, Linear.units_smul_comp, Category.assoc,
-        homotopyOrbitsIncl_desc, homotopyOrbitsIncl_desc, homotopyOrbitsIncl_desc_assoc,
-        dite_eq_left rfl, dite_eq_right (by simp), dite_eq_right (by simp), reassoc_of% key]
-      simp
+      simp [Preadditive.add_comp, f_comp_f_of_comp_eq_id hT p]
+      abel
     · rw [homotopyOrbitsIncl_succ_d_assoc X T hT (s + 1) hp (q := p - 1) (by omega)
         (by push_cast at hp ⊢; omega)]
       simp
 
 /-- The transfer sends `x ⊗ e₀` to `x + T x`. -/
 @[reassoc (attr := simp)]
-lemma homotopyOrbitsIncl_zero_transfer_f {p n : ℤ} (h : p + (0 : ℕ) = n) :
+lemma homotopyOrbitsIncl_zero_homotopyOrbitsTransfer_f {p n : ℤ} (h : p + (0 : ℕ) = n) :
     X.homotopyOrbitsIncl T hT 0 h ≫ (X.homotopyOrbitsTransfer T hT).f n =
       (𝟙 _ + T.f p) ≫ (X.XIsoOfEq (by simpa using h)).hom := by
   simp [homotopyOrbitsTransfer]
 
 /-- The transfer sends `x ⊗ e_{s + 1}` to `0`. -/
 @[reassoc (attr := simp)]
-lemma homotopyOrbitsIncl_succ_transfer_f (s : ℕ) {p n : ℤ} (h : p + (s + 1 : ℕ) = n) :
+lemma homotopyOrbitsIncl_succ_homotopyOrbitsTransfer_f (s : ℕ) {p n : ℤ} (h : p + (s + 1 : ℕ) = n) :
     X.homotopyOrbitsIncl T hT (s + 1) h ≫ (X.homotopyOrbitsTransfer T hT).f n = 0 := by
   simp [homotopyOrbitsTransfer]
 
 /-- The composite `X ⟶ X_{hC₂} ⟶ X` of the inclusion and the transfer is `1 + T`. -/
 @[reassoc (attr := simp)]
-lemma homotopyOrbitsι_transfer :
+lemma homotopyOrbitsι_comp_homotopyOrbitsTransfer :
     X.homotopyOrbitsι T hT ≫ X.homotopyOrbitsTransfer T hT = 𝟙 X + T := by
   ext n
   simp
 
 /-- The transfer is natural. -/
 @[reassoc (attr := simp)]
-lemma homotopyOrbitsMap_transfer (f : X ⟶ Y) (hf : T ≫ f = f ≫ T') :
+lemma homotopyOrbitsMap_comp_homotopyOrbitsTransfer (f : X ⟶ Y) (hf : T ≫ f = f ≫ T') :
     homotopyOrbitsMap hT hT' f hf ≫ Y.homotopyOrbitsTransfer T' hT' =
       X.homotopyOrbitsTransfer T hT ≫ f := by
   have hfp (p : ℤ) : T.f p ≫ f.f p = f.f p ≫ T'.f p := by
@@ -127,12 +122,10 @@ lemma exists_homotopyOrbitsTransfer_f_eq (n : ℤ) :
 @[reassoc (attr := simp)]
 lemma homotopyOrbitsTransfer_comp_involution :
     X.homotopyOrbitsTransfer T hT ≫ T = X.homotopyOrbitsTransfer T hT := by
-  have hTp (p : ℤ) : T.f p ≫ T.f p = 𝟙 _ := by
-    rw [← comp_f, hT, id_f]
   ext n s p h
   rcases s with _ | s
   · obtain rfl : p = n := by simpa using h
-    simp [Preadditive.add_comp, hTp p, add_comm]
+    simp [Preadditive.add_comp, f_comp_f_of_comp_eq_id hT p, add_comm]
   · simp
 
 /-! ### The norm map -/
@@ -180,12 +173,12 @@ lemma homotopyOrbitsNorm_comp_homotopyFixedPointsπ :
 
 /-- The norm map is natural. -/
 @[reassoc]
-lemma homotopyOrbitsMap_norm (f : X ⟶ Y) (hf : T ≫ f = f ≫ T') :
+lemma homotopyOrbitsMap_comp_homotopyOrbitsNorm (f : X ⟶ Y) (hf : T ≫ f = f ≫ T') :
     homotopyOrbitsMap hT hT' f hf ≫ Y.homotopyOrbitsNorm T' hT' =
       X.homotopyOrbitsNorm T hT ≫ homotopyFixedPointsMap hT hT' f hf := by
   ext n : 1
   simp only [comp_f, homotopyOrbitsNorm_f, Category.assoc,
     homotopyFixedPointsι_homotopyFixedPointsMap_f]
-  simp only [← Category.assoc, ← comp_f, homotopyOrbitsMap_transfer]
+  simp only [← Category.assoc, ← comp_f, homotopyOrbitsMap_comp_homotopyOrbitsTransfer]
 
 end ChainComplex

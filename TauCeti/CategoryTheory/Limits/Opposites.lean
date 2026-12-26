@@ -1,0 +1,95 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Limits.Opposites
+public import Mathlib.CategoryTheory.Limits.Shapes.Countable
+import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
+
+/-!
+# Limits in the opposite category, as functors
+
+For a single functor `F : J ⥤ Cᵒᵖ`, Mathlib identifies the limit of `F` with the opposite of the
+colimit of the corresponding functor `Jᵒᵖ ⥤ C`. This file gives the same identification as an
+isomorphism of functors `(J ⥤ Cᵒᵖ) ⥤ Cᵒᵖ` (`CategoryTheory.Limits.limIsoOpColim`), and records that
+`Cᵒᵖ` has countable products when `C` has countable coproducts
+(`CategoryTheory.Limits.hasCountableProducts_opposite`).
+-/
+
+public section
+
+noncomputable section
+
+namespace CategoryTheory.Limits
+
+open Opposite
+
+variable (C : Type*) [Category* C]
+
+section
+
+variable {C} {J : Type*} [Category* J] (F : J ⥤ Cᵒᵖ) [HasColimit F.leftOp] [HasLimit F]
+
+/-- The components of `limIsoOpColim`. The values `lim.obj F` and `(... ⋙ colim.op).obj F` of the
+functors there are `limit F` and `op (colimit F.leftOp)` by definition, which is used below to read
+the lemmas about this isomorphism as lemmas about `limIsoOpColim`. -/
+private def limitIsoOpColimitLeftOp : limit F ≅ op (colimit F.leftOp) :=
+  HasLimit.isoOfNatIso F.leftOpRightOpIso.symm ≪≫ limitRightOpIsoOpColimit F.leftOp
+
+@[reassoc (attr := simp)]
+private lemma limitIsoOpColimitLeftOp_hom_comp_ι (j : Jᵒᵖ) :
+    (limitIsoOpColimitLeftOp F).hom ≫ (colimit.ι F.leftOp j).op = limit.π F j.unop := by
+  simp [limitIsoOpColimitLeftOp]
+
+@[reassoc (attr := simp)]
+private lemma limitIsoOpColimitLeftOp_inv_comp_π (j : J) :
+    (limitIsoOpColimitLeftOp F).inv ≫ limit.π F j = (colimit.ι F.leftOp (op j)).op := by
+  simp [limitIsoOpColimitLeftOp]
+
+end
+
+/-- The limit of a functor `F : J ⥤ Cᵒᵖ` is the opposite of the colimit of `F.leftOp : Jᵒᵖ ⥤ C`,
+naturally in `F`. -/
+def limIsoOpColim (J : Type*) [Category* J] [HasColimitsOfShape Jᵒᵖ C] :
+    (lim : (J ⥤ Cᵒᵖ) ⥤ Cᵒᵖ) ≅ (Functor.leftOpRightOpEquiv J C).inverse ⋙ colim.op :=
+  NatIso.ofComponents (fun F ↦ limitIsoOpColimitLeftOp F) fun {F G} f ↦ by
+    have h : limMap f ≫ (limitIsoOpColimitLeftOp G).hom =
+        (limitIsoOpColimitLeftOp F).hom ≫ (colimMap (NatTrans.leftOp f)).op :=
+      Quiver.Hom.unop_inj <| colimit.hom_ext fun j ↦ Quiver.Hom.op_inj <| by simp
+    exact h
+
+variable {C} {J : Type*} [Category* J] [HasColimitsOfShape Jᵒᵖ C]
+
+/-- Under `limIsoOpColim`, the opposites of the inclusions in the colimit are the projections of the
+limit. -/
+@[simp]
+lemma limIsoOpColim_hom_app_comp_ι (F : J ⥤ Cᵒᵖ) (j : Jᵒᵖ) :
+    (limIsoOpColim C J).hom.app F ≫ (colimit.ι F.leftOp j).op = limit.π F j.unop :=
+  limitIsoOpColimitLeftOp_hom_comp_ι F j
+
+/-- The version of `limIsoOpColim_hom_app_comp_ι` for longer composites. -/
+-- The attribute `reassoc` does not produce this statement: the target of the component of
+-- `limIsoOpColim` is `op (colimit F.leftOp)` only after unfolding `Functor.leftOpRightOpEquiv`, so
+-- `simp` cannot reassociate the composite.
+@[simp]
+lemma limIsoOpColim_hom_app_comp_ι_assoc (F : J ⥤ Cᵒᵖ) (j : Jᵒᵖ) {Z : Cᵒᵖ}
+    (h : op (F.leftOp.obj j) ⟶ Z) :
+    (limIsoOpColim C J).hom.app F ≫ (colimit.ι F.leftOp j).op ≫ h = limit.π F j.unop ≫ h :=
+  limitIsoOpColimitLeftOp_hom_comp_ι_assoc F j h
+
+/-- Under the inverse of `limIsoOpColim`, the projections of the limit are the opposites of the
+inclusions in the colimit. -/
+@[reassoc (attr := simp)]
+lemma limIsoOpColim_inv_app_comp_π (F : J ⥤ Cᵒᵖ) (j : J) :
+    (limIsoOpColim C J).inv.app F ≫ limit.π F j = (colimit.ι F.leftOp (op j)).op :=
+  limitIsoOpColimitLeftOp_inv_comp_π F j
+
+variable (C) in
+/-- The opposite of a category with countable coproducts has countable products. -/
+instance hasCountableProducts_opposite [HasCountableCoproducts C] : HasCountableProducts Cᵒᵖ where
+  out _ _ := inferInstance
+
+end CategoryTheory.Limits

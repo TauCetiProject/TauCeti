@@ -416,108 +416,102 @@ section Opposite
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
-/-- The opposite of a chain complex, regraded as a chain complex. -/
-private abbrev opChain (X : ChainComplex C ℤ) : ChainComplex Cᵒᵖ ℤ :=
-  restriction (c' := ComplexShape.up ℤ) X.op ComplexShape.embeddingDownIntUpInt
-
-/-- The chain map between the regraded opposite complexes induced by a chain map. -/
-private abbrev opChainMap {X Y : ChainComplex C ℤ} (f : X ⟶ Y) : opChain Y ⟶ opChain X :=
-  restrictionMap (c' := ComplexShape.up ℤ)
-    ((opFunctor C (ComplexShape.down ℤ)).map f.op) ComplexShape.embeddingDownIntUpInt
-
 variable {X Y : ChainComplex C ℤ} {T : X ⟶ X} {T' : Y ⟶ Y}
 
 /-- The opposite of an involution is an involution. -/
-private lemma opChainMap_self (hT : T ≫ T = 𝟙 X) :
-    opChainMap T ≫ opChainMap T = 𝟙 (opChain X) := by
-  ext i : 1
-  exact congr((Hom.f $hT (-i)).op)
+private lemma op_involution (hT : T ≫ T = 𝟙 X) :
+    (opEquivalence C).functor.map T.op ≫ (opEquivalence C).functor.map T.op =
+      𝟙 ((opEquivalence C).functor.obj (op X)) := by
+  rw [← Functor.map_comp, ← op_comp, hT, op_id, CategoryTheory.Functor.map_id]
 
 /-- The opposite of a chain map commuting with the involutions commutes with their opposites. -/
-private lemma opChainMap_comm {f : X ⟶ Y} (hf : T ≫ f = f ≫ T') :
-    opChainMap T' ≫ opChainMap f = opChainMap f ≫ opChainMap T := by
-  ext i : 1
-  exact congr((Hom.f $hf (-i)).op).symm
+private lemma op_equivariant {f : X ⟶ Y} (hf : T ≫ f = f ≫ T') :
+    (opEquivalence C).functor.map T'.op ≫ (opEquivalence C).functor.map f.op =
+      (opEquivalence C).functor.map f.op ≫ (opEquivalence C).functor.map T.op := by
+  rw [← Functor.map_comp, ← Functor.map_comp, ← op_comp, ← op_comp, hf]
 
 variable [HasCoproductsOfShape ℕ C] (hT : T ≫ T = 𝟙 X) (hT' : T' ≫ T' = 𝟙 Y)
 
 /-- The inclusions of the summands of `X_{hC₂}` are compatible with identifications of degrees. -/
+@[reassoc]
 private lemma homotopyOrbitsIncl_op_comp_XIsoOfEq {n a b : ℤ} (s : ℕ) (hab : a = b)
     (h : -a + s = -n) :
-    (X.homotopyOrbitsIncl T hT s h).op ≫ ((opChain X).XIsoOfEq hab).hom =
+    (X.homotopyOrbitsIncl T hT s h).op ≫ (((opEquivalence C).functor.obj (op X)).XIsoOfEq hab).hom =
       (X.homotopyOrbitsIncl T hT s (hab ▸ h)).op := by
   subst hab
-  exact Category.comp_id _
+  simp
+
+/-- The homotopy fixed points of the opposite of the involution `T`. -/
+private noncomputable abbrev opFixedPoints : ChainComplex Cᵒᵖ ℤ :=
+  ((opEquivalence C).functor.obj (op X)).homotopyFixedPoints ((opEquivalence C).functor.map T.op)
+    (op_involution hT)
+
+/-- The coefficient in position `s` of the homotopy fixed points of the opposite of `T`. -/
+private noncomputable abbrev opFixedPointsCoeff (n : ℤ) (s : ℕ) :
+    (opFixedPoints hT).X n ⟶ ((opEquivalence C).functor.obj (op X)).X (n + s) :=
+  ((opEquivalence C).functor.obj (op X)).homotopyFixedPointsCoeff _ (op_involution hT) n s
 
 /-- The comparison between the opposite of the homotopy orbits of `T` and the homotopy fixed points
 of the opposite of `T`: the coefficient in position `s` is the opposite of the inclusion
 `x ↦ x ⊗ e_s`. -/
-private noncomputable def opOrbitsHom : opChain (X.homotopyOrbits T hT) ⟶
-    (opChain X).homotopyFixedPoints (opChainMap T) (opChainMap_self hT) where
-  f n := (opChain X).homotopyFixedPointsLift _ _ n fun s ↦
+private noncomputable def opOrbitsHom :
+    (opEquivalence C).functor.obj (op (X.homotopyOrbits T hT)) ⟶ opFixedPoints hT where
+  f n := homotopyFixedPointsLift _ _ _ n fun s ↦
     (X.homotopyOrbitsIncl T hT s (show -(n + s) + s = -n by omega)).op
   comm' n m h := by
     simp only [ComplexShape.down_Rel] at h
-    ext s
-    -- Terms and differentials of the opposite complex are those of `X` by definition, so both sides
-    -- are the opposites of the two sides of the formulas for the differential of `X_{hC₂}`.
+    refine homotopyFixedPoints_hom_ext fun s ↦ ?_
     rcases s with _ | s
-    · rw [Category.assoc, homotopyFixedPoints_d_coeff_zero, homotopyFixedPointsLift_coeff_assoc,
-        Category.assoc, homotopyFixedPointsLift_coeff]
-      exact (X.homotopyOrbitsIncl_zero_d T hT (p := -(m + (0 : ℕ))) (q := -(n + (0 : ℕ)))
-        (by omega) (by omega)).symm
-    · rw [Category.assoc, homotopyFixedPoints_d_coeff_succ _ _ _ h, Preadditive.comp_add,
-        homotopyFixedPointsLift_coeff_assoc, Category.assoc, homotopyFixedPointsLift_coeff,
-        Linear.comp_units_smul, homotopyFixedPointsLift_coeff_assoc,
-        reassoc_of% homotopyOrbitsIncl_op_comp_XIsoOfEq hT s
-          (show n + s = m + (s + 1 : ℕ) by push_cast; omega)]
-      refine Eq.trans ?_ (X.homotopyOrbitsIncl_succ_d T hT (n := -m) (m := -n) s
-        (p := -(m + (s + 1 : ℕ))) (q := -(n + (s + 1 : ℕ))) (by omega) (by omega)
-        (by push_cast; omega)).symm
-      have hs : (m + (s + 1 : ℕ)).negOnePow = (n + s).negOnePow := by
+    · have h' := X.homotopyOrbitsIncl_zero_d T hT (n := -m) (m := -n) (p := -(m + (0 : ℕ)))
+        (q := -(n + (0 : ℕ))) (by omega) (by omega)
+      simp [← op_comp, h']
+    · have hs : (m + (s + 1 : ℕ)).negOnePow = (n + s).negOnePow := by
         congr 1; push_cast; omega
-      rw [Int.negOnePow_neg, hs]
-      rfl
+      have h' := X.homotopyOrbitsIncl_succ_d T hT (n := -m) (m := -n) s
+        (p := -(m + (s + 1 : ℕ))) (q := -(n + (s + 1 : ℕ))) (by omega) (by omega)
+        (by push_cast; omega)
+      rw [Int.negOnePow_neg, hs] at h'
+      simp [homotopyFixedPoints_d_coeff_succ _ _ _ h, ← op_comp, h',
+        homotopyOrbitsIncl_op_comp_XIsoOfEq, homotopyOrbitsIncl_op_comp_XIsoOfEq_assoc,
+        Units.smul_def]
 
 @[reassoc]
 private lemma opOrbitsHom_f_coeff (n : ℤ) (s : ℕ) (h : -(n + s) + s = -n) :
-    (opOrbitsHom hT).f n ≫ (opChain X).homotopyFixedPointsCoeff (opChainMap T)
-        (opChainMap_self hT) n s =
-      (X.homotopyOrbitsIncl T hT s h).op :=
-  (opChain X).homotopyFixedPointsLift_coeff _ _ n _ s
+    (opOrbitsHom hT).f n ≫ opFixedPointsCoeff hT n s = (X.homotopyOrbitsIncl T hT s h).op :=
+  homotopyFixedPointsLift_coeff _ _ _ n _ s
 
 /-- The comparison is an isomorphism in each degree, because the opposite of a coproduct is a
 product. -/
 private lemma isIso_opOrbitsHom_f (n : ℤ) : IsIso ((opOrbitsHom hT).f n) := by
-  let g : (X.homotopyOrbits T hT).X (-n) ⟶
-      ((opChain X).homotopyFixedPoints (opChainMap T) (opChainMap_self hT)).X n |>.unop :=
+  let g : (X.homotopyOrbits T hT).X (-n) ⟶ ((opFixedPoints hT).X n).unop :=
     X.homotopyOrbitsDesc T hT fun s p h ↦ (X.XIsoOfEq (show p = -(n + s) by omega)).hom ≫
-      ((opChain X).homotopyFixedPointsCoeff (opChainMap T) (opChainMap_self hT) n s).unop
-  have hg (s : ℕ) (h : -(n + s) + s = -n) : X.homotopyOrbitsIncl T hT s h ≫ g =
-      ((opChain X).homotopyFixedPointsCoeff (opChainMap T) (opChainMap_self hT) n s).unop :=
-    (X.homotopyOrbitsIncl_desc T hT _ s h).trans (Category.id_comp _)
-  refine ⟨g.op, ?_, homotopyFixedPoints_hom_ext fun s ↦ ?_⟩
-  · apply Quiver.Hom.unop_inj
-    refine homotopyOrbits_hom_ext (hT := hT) fun s p h ↦ ?_
-    have h' : p + s = -n := h
+      (opFixedPointsCoeff hT n s).unop
+  have hg (s : ℕ) (h : -(n + s) + s = -n) :
+      X.homotopyOrbitsIncl T hT s h ≫ g = (opFixedPointsCoeff hT n s).unop := by
+    simp [g]
+  refine ⟨g.op, Quiver.Hom.unop_inj ?_, homotopyFixedPoints_hom_ext fun s ↦ ?_⟩
+  · refine homotopyOrbits_hom_ext (hT := hT) fun s p h ↦ ?_
+    have h' := h
+    rw [ComplexShape.embeddingDownIntUpInt_f] at h'
     obtain rfl : p = -(n + s) := by omega
-    refine (Category.assoc _ _ _).symm.trans ((hg s h =≫ _).trans ?_)
-    exact congr(($(opOrbitsHom_f_coeff hT n s h)).unop).trans (Category.comp_id _).symm
-  · rw [Category.assoc, opOrbitsHom_f_coeff hT n s (by omega), Category.id_comp]
-    exact congr(($(hg s (by omega))).op)
+    rw [unop_comp, Quiver.Hom.unop_op, reassoc_of% hg s h, ← unop_comp,
+      opOrbitsHom_f_coeff hT n s h]
+    simp
+  · rw [Category.assoc, opOrbitsHom_f_coeff hT n s (by omega), ← op_comp, hg]
+    simp
 
 /-- The comparison is natural. -/
 private lemma opOrbitsHom_naturality (f : X ⟶ Y) (hf : T ≫ f = f ≫ T') :
-    opChainMap (homotopyOrbitsMap hT hT' f hf) ≫ opOrbitsHom hT =
-      opOrbitsHom hT' ≫ homotopyFixedPointsMap (opChainMap_self hT') (opChainMap_self hT)
-        (opChainMap f) (opChainMap_comm hf) := by
+    (opEquivalence C).functor.map (homotopyOrbitsMap hT hT' f hf).op ≫ opOrbitsHom hT =
+      opOrbitsHom hT' ≫ homotopyFixedPointsMap (op_involution hT') (op_involution hT)
+        ((opEquivalence C).functor.map f.op) (op_equivariant hf) := by
   ext n : 1
   refine homotopyFixedPoints_hom_ext fun s ↦ ?_
   have h : -(n + s) + s = -n := by omega
-  rw [comp_f, comp_f, Category.assoc, Category.assoc,
-    homotopyFixedPointsMap_f_coeff, opOrbitsHom_f_coeff hT n s h,
-    opOrbitsHom_f_coeff_assoc hT' n s h]
-  exact congr(($(homotopyOrbitsIncl_map_f (hT := hT) (hT' := hT') f hf s h)).op)
+  rw [comp_f, comp_f, Category.assoc, Category.assoc, homotopyFixedPointsMap_f_coeff,
+    opOrbitsHom_f_coeff hT n s h, opOrbitsHom_f_coeff_assoc hT' n s h, opEquivalence_functor_map_f,
+    opEquivalence_functor_map_f, ← op_comp, ← op_comp]
+  simp
 
 end Opposite
 
@@ -527,19 +521,6 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasCountableCoproducts C]
   {X Y : ChainComplex C ℤ} {T : X ⟶ X} {T' : Y ⟶ Y} (hT : T ≫ T = 𝟙 X) (hT' : T' ≫ T' = 𝟙 Y)
   (f : X ⟶ Y) (hf : T ≫ f = f ≫ T')
 
-omit [HasCountableCoproducts C] in
-/-- A chain map is a quasi-isomorphism in degree `m` if and only if the induced map of regraded
-opposite complexes is one in degree `-m`. -/
-private lemma quasiIsoAt_opChainMap_iff (f : X ⟶ Y) {n m : ℤ} (h : n + m = 0) :
-    QuasiIsoAt (opChainMap f) n ↔ QuasiIsoAt f m := by
-  rw [← quasiIsoAt_opFunctor_map_iff f, quasiIsoAt_iff_isIso_homologyMap,
-    quasiIsoAt_iff_isIso_homologyMap]
-  exact (MorphismProperty.isomorphisms Cᵒᵖ).arrow_mk_iso_iff (Arrow.isoMk
-    (CochainComplex.restrictionDownIntUpIntHomologyIso Y.op n m h)
-    (CochainComplex.restrictionDownIntUpIntHomologyIso X.op n m h)
-    (CochainComplex.restrictionDownIntUpIntHomologyIso_hom_naturality _ n m h
-      ((opFunctor C (ComplexShape.down ℤ)).map f.op)).symm)
-
 variable [CountableAB4 C]
 
 /-- **Homotopy orbits and homology, one degree at a time.** Let `f : X ⟶ Y` be a chain map commuting
@@ -547,14 +528,15 @@ with the involutions. If `f` is a quasi-isomorphism in all degrees at most `n`, 
 `X_{hC₂} ⟶ Y_{hC₂}` is a quasi-isomorphism in degree `n`. -/
 theorem quasiIsoAt_homotopyOrbitsMap {n : ℤ} (h : ∀ j ≤ n, QuasiIsoAt f j) :
     QuasiIsoAt (homotopyOrbitsMap hT hT' f hf) n := by
-  have := quasiIsoAt_homotopyFixedPointsMap (opChainMap_self hT') (opChainMap_self hT)
-    (opChainMap f) (opChainMap_comm hf) (n := -n)
-    fun j hj ↦ (quasiIsoAt_opChainMap_iff f (add_neg_cancel j)).2 (h _ (by omega))
+  obtain ⟨n, rfl⟩ := neg_surjective n
+  have := quasiIsoAt_homotopyFixedPointsMap (op_involution hT') (op_involution hT)
+    ((opEquivalence C).functor.map f.op) (op_equivariant hf) (n := n)
+    fun j hj ↦ (quasiIsoAt_opEquivalence_map_iff f j).2 (h _ (by omega))
   have (n : ℤ) := isIso_opOrbitsHom_f hT n
   have (n : ℤ) := isIso_opOrbitsHom_f hT' n
   have : IsIso (opOrbitsHom hT) := Hom.isIso_of_components _
   have : IsIso (opOrbitsHom hT') := Hom.isIso_of_components _
-  rw [← quasiIsoAt_opChainMap_iff _ (neg_add_cancel n),
+  rw [← quasiIsoAt_opEquivalence_map_iff,
     ← quasiIsoAt_iff_comp_right _ (opOrbitsHom hT), opOrbitsHom_naturality hT hT' f hf]
   exact quasiIsoAt_comp _ _ _
 

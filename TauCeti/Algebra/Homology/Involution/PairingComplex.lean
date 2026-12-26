@@ -775,6 +775,15 @@ def symmetricPairingComplexMap (φ : K' ⟶ K) :
   ChainComplex.homotopyFixedPointsMap _ _ (J.pairingComplexMap φ φ)
     (J.pairingComplexMap_comp_pairingTranspose φ φ).symm
 
+/-- The pullback of elements of `Hom_R(K, DK)^{hC₂}` is the map of homotopy fixed points induced by
+the pullback of pairings. -/
+theorem symmetricPairingComplexMap_def (φ : K' ⟶ K) :
+    J.symmetricPairingComplexMap φ = ChainComplex.homotopyFixedPointsMap
+      (J.pairingTranspose_comp_pairingTranspose K K)
+      (J.pairingTranspose_comp_pairingTranspose K' K') (J.pairingComplexMap φ φ)
+      (J.pairingComplexMap_comp_pairingTranspose φ φ).symm :=
+  (rfl)
+
 variable (K) in
 /-- Pulling back elements of `Hom_R(K, DK)^{hC₂}` along the identity is the identity. -/
 @[simp]

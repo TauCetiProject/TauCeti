@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Involution.Norm
 public import TauCeti.Algebra.Homology.Involution.WuClass
 import Mathlib.Algebra.Category.Grp.Zero
+import TauCeti.Algebra.Homology.Involution.QuasiIso
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
@@ -49,7 +50,7 @@ bilinear forms. The symmetrization of the class of `b` is the class of the symme
 ## Main results
 
 * `TauCeti.ModuleWithInvolution.quasiIso_quadraticPairingComplexMap`: homotopy invariance.
-* `TauCeti.ModuleWithInvolution.wuClass_homologyMap_symmetrization`: the Wu classes of a
+* `TauCeti.ModuleWithInvolution.wuClass_homologyMap_symmetrization_eq_zero`: the Wu classes of a
   symmetrization vanish.
 * `TauCeti.ModuleWithInvolution.singleQuadraticFormClass_surjective` and
   `TauCeti.ModuleWithInvolution.singleQuadraticFormClass_eq_zero_iff`: zero-dimensional quadratic
@@ -114,6 +115,12 @@ theorem quadraticPairingComplexMap_id : J.quadraticPairingComplexMap (𝟙 K) = 
 
 variable {K}
 
+/-- Pulling back elements of `Hom_R(K, DK)_{hC₂}` along the zero map is zero. -/
+@[simp]
+theorem quadraticPairingComplexMap_zero : J.quadraticPairingComplexMap (0 : K' ⟶ K) = 0 := by
+  simp only [quadraticPairingComplexMap, pairingComplexMap_zero_left]
+  exact ChainComplex.homotopyOrbitsMap_zero _
+
 /-- Pulling back elements of `Hom_R(K, DK)_{hC₂}` along a composite is the composite of the
 pullbacks, in the opposite order. -/
 @[reassoc]
@@ -129,7 +136,7 @@ theorem quadraticPairingIncl_quadraticPairingComplexMap_f (φ : K' ⟶ K) (s : �
     (h : p + s = n) :
     J.quadraticPairingIncl K s h ≫ (J.quadraticPairingComplexMap φ).f n =
       (J.pairingComplexMap φ φ).f p ≫ J.quadraticPairingIncl K' s h :=
-  ChainComplex.homotopyOrbitsIncl_map_f _ _ s h
+  ChainComplex.homotopyOrbitsIncl_homotopyOrbitsMap_f _ _ s h
 
 /-- **Homotopy invariance of the homotopy orbits of the transposition.** A homotopy equivalence
 `K' ≃ K` induces a quasi-isomorphism `Hom_R(K, DK)_{hC₂} ⟶ Hom_R(K', DK')_{hC₂}`, although the
@@ -167,23 +174,15 @@ abbrev symmetrization : J.quadraticPairingComplex K ⟶ J.symmetricPairingComple
 theorem quadraticPairingComplexMap_comp_symmetrization (φ : K' ⟶ K) :
     J.quadraticPairingComplexMap φ ≫ J.symmetrization K' =
       J.symmetrization K ≫ J.symmetricPairingComplexMap φ := by
-  ext n : 1
-  refine ChainComplex.homotopyFixedPoints_hom_ext fun s ↦ ?_
-  rw [comp_f, comp_f, Category.assoc, Category.assoc, symmetricPairingComplexMap_f_coeff]
-  rcases s with _ | s
-  · rw [ChainComplex.homotopyOrbitsNorm_f_coeff_zero,
-      ChainComplex.homotopyOrbitsNorm_f_coeff_zero_assoc, ← XIsoOfEq_hom_naturality,
-      ← comp_f_assoc, ← comp_f_assoc, quadraticPairingComplexMap,
-      ChainComplex.homotopyOrbitsMap_transfer]
-  · rw [ChainComplex.homotopyOrbitsNorm_f_coeff_succ,
-      ChainComplex.homotopyOrbitsNorm_f_coeff_succ_assoc, comp_zero, zero_comp]
+  rw [quadraticPairingComplexMap, symmetricPairingComplexMap_def]
+  exact ChainComplex.homotopyOrbitsMap_comp_homotopyOrbitsNorm _ _
 
 variable {J} in
 /-- **The Wu classes of a symmetrization vanish.** So a symmetric structure with a nonzero Wu class
 is not the symmetrization of a quadratic structure. -/
 @[simp]
-theorem wuClass_homologyMap_symmetrization (n : ℕ) {m p : ℤ} (hm : (n : ℤ) = m) (hp : p + m = 0)
-    (q : (J.quadraticPairingComplex K).homology m) :
+theorem wuClass_homologyMap_symmetrization_eq_zero (n : ℕ) {m p : ℤ} (hm : (n : ℤ) = m)
+    (hp : p + m = 0) (q : (J.quadraticPairingComplex K).homology m) :
     J.wuClass K n hm hp ((homologyMap (J.symmetrization K) m).hom q) = 0 := by
   obtain ⟨φ, rfl⟩ := addCommGrpCat_homologyπ_surjective _ _ q
   refine moduleCat_linearMap_ext_homologyπ fun y ↦ ?_
@@ -406,13 +405,9 @@ theorem homologyMap_symmetrization_singleQuadraticFormClass (b : P →ₗ[R] J.F
       simp [ht, pairingComplex_single_d_eq_zero])]
   congr 1
   apply addCommGrpCat_iCycles_injective
-  rw [iCycles_addCommGrpCatCyclesMk, iCycles_addCommGrpCatCyclesMk, ← AddCommGrpCat.comp_apply,
-    ChainComplex.homotopyOrbitsNorm_f, ChainComplex.homotopyOrbitsIncl_zero_transfer_f_assoc,
-    XIsoOfEq_rfl, Iso.refl_hom, Category.id_comp, AddCommGrpCat.comp_apply]
-  congr 1
-  rw [← singlePairingEquiv_apply, ← singlePairingEquiv_apply, map_add,
-    ← pairingTranspose_singlePairingEquiv]
-  simp
+  rw [iCycles_addCommGrpCatCyclesMk, iCycles_addCommGrpCatCyclesMk, ← AddCommGrpCat.comp_apply]
+  simp [ChainComplex.homotopyOrbitsNorm_f, ← singlePairingEquiv_apply,
+    pairingTranspose_singlePairingEquiv]
 
 end Single
 
@@ -427,6 +422,6 @@ theorem not_surjective_homologyMap_symmetrization {S : Type u} [CommRing S] (h :
   obtain ⟨q, hq⟩ := hs (singleFormClass (P := .of S S)
     ((formDualTrivialEquiv (S := S) S).symm.toLinearMap ∘ₗ LinearMap.mul S S) (by ext; simp))
   refine wuClass_singleFormClass_mul_ne_zero h ?_
-  rw [← hq, wuClass_homologyMap_symmetrization]
+  rw [← hq, wuClass_homologyMap_symmetrization_eq_zero]
 
 end TauCeti.ModuleWithInvolution
