@@ -60,7 +60,12 @@ over `k`. This file develops them as such:
   `k`-algebra, the points bounded by `r` on `s` form a compact set. Hence for `A` of finite type
   over `k` the analytification is locally compact and σ-compact
   (`TauCeti.AffineAnalytification.instWeaklyLocallyCompactSpace`,
-  `TauCeti.AffineAnalytification.instSigmaCompactSpace`).
+  `TauCeti.AffineAnalytification.instSigmaCompactSpace`). Without finiteness, an ultrafilter along
+  which every evaluation is eventually bounded converges
+  (`TauCeti.AffineAnalytification.exists_le_nhds_of_forall_eventually_le`). Consequently, if
+  `A → C ← B` jointly generate `C`, restriction
+  `(Spec C / k)^an → (Spec A / k)^an × (Spec B / k)^an` is a proper map
+  (`TauCeti.AffineAnalytification.isProperMap_comap_prodMk_comap`).
 * `TauCeti.AffineAnalytification.gaussPoint`: the Gauss point `∑ aᵢ Tⁱ ↦ maxᵢ x aᵢ * r ^ i` of
   radius `r` of the analytic affine line over a nonarchimedean point `x` of `M(k)`. Its kernel
   (`TauCeti.AffineAnalytification.mem_toPrimeSpectrum_gaussPoint_asIdeal`) is zero when `x` has
@@ -330,6 +335,59 @@ theorem isCompact_setOf_forall_apply_le {s : Set A} (hs : Algebra.adjoin k s = �
     (isClosed_range_coe.inter hclosed) ?_
   rintro _ ⟨⟨x, rfl⟩, hx⟩ a -
   exact ⟨apply_nonneg x a, hC a x hx⟩
+
+/-- An ultrafilter on the analytification along which every evaluation is eventually bounded
+converges: the bounds need not be uniform in the element of `A`. -/
+theorem exists_le_nhds_of_forall_eventually_le (𝒰 : Ultrafilter (AffineAnalytification k A))
+    (h : ∀ a, ∃ r, ∀ᶠ x in (𝒰 : Filter (AffineAnalytification k A)), x a ≤ r) :
+    ∃ x, (𝒰 : Filter (AffineAnalytification k A)) ≤ 𝓝 x := by
+  have hlim (a : A) : ∃ L, Filter.Tendsto (fun x : AffineAnalytification k A => x a)
+      (𝒰 : Filter (AffineAnalytification k A)) (𝓝 L) := by
+    obtain ⟨r, hr⟩ := h a
+    obtain ⟨L, -, hL⟩ := (isCompact_Icc (a := 0) (b := r)).ultrafilter_le_nhds'
+      (𝒰.map fun x : AffineAnalytification k A => x a)
+      (hr.mono fun x hx => ⟨apply_nonneg x a, hx⟩)
+    exact ⟨L, hL⟩
+  choose L hL using hlim
+  have hT : Filter.Tendsto (fun x : AffineAnalytification k A => (x : A → ℝ))
+      (𝒰 : Filter (AffineAnalytification k A)) (𝓝 L) :=
+    tendsto_pi_nhds.mpr hL
+  obtain ⟨x, rfl⟩ := isClosed_range_coe.mem_of_tendsto hT
+    (Filter.Eventually.of_forall fun x => mem_range_self x)
+  exact ⟨x, isEmbedding_coe.tendsto_nhds_iff.mpr hT⟩
+
+/-- If two `k`-algebra homomorphisms `f : A →ₐ[k] C` and `g : B →ₐ[k] C` jointly generate `C`, in
+the sense that `a ⊗ b ↦ f a * g b` is surjective, then restricting along both,
+`(Spec C / k)^an → (Spec A / k)^an × (Spec B / k)^an`, is a proper map. For instance when
+`Spec C` is the intersection of two affine opens `Spec A` and `Spec B` of a separated scheme. -/
+theorem isProperMap_comap_prodMk_comap (f : A →ₐ[k] C) (g : B →ₐ[k] C)
+    (hfg : Function.Surjective (Algebra.TensorProduct.productMap f g)) :
+    IsProperMap fun x : AffineAnalytification k C => (comap f x, comap g x) := by
+  have hc : Continuous fun x : AffineAnalytification k C => (comap f x, comap g x) :=
+    (comap f).continuous.prodMk (comap g).continuous
+  refine isProperMap_iff_ultrafilter.mpr ⟨hc, fun 𝒰 ⟨y, z⟩ h => ?_⟩
+  -- Every element of `C` is a sum of products `f a * g b`, so it is eventually bounded.
+  have hbd (c : C) : ∃ r, ∀ᶠ x in (𝒰 : Filter (AffineAnalytification k C)), x c ≤ r := by
+    obtain ⟨t, rfl⟩ := hfg c
+    induction t using TensorProduct.inductionOn with
+    | tmul a b =>
+      have ha : ∀ᶠ x in (𝒰 : Filter (AffineAnalytification k C)), x (f a) < y a + 1 :=
+        ((((continuous_eval a).tendsto y).comp ((continuous_fst.tendsto _).comp h)).eventually
+          (gt_mem_nhds (lt_add_one _))).mono fun x hx => by simpa using hx
+      have hb : ∀ᶠ x in (𝒰 : Filter (AffineAnalytification k C)), x (g b) < z b + 1 :=
+        ((((continuous_eval b).tendsto z).comp ((continuous_snd.tendsto _).comp h)).eventually
+          (gt_mem_nhds (lt_add_one _))).mono fun x hx => by simpa using hx
+      refine ⟨(y a + 1) * (z b + 1), (ha.and hb).mono fun x ⟨h1, h2⟩ => ?_⟩
+      rw [Algebra.TensorProduct.productMap_apply_tmul, map_mul]
+      exact mul_le_mul h1.le h2.le (apply_nonneg _ _) ((apply_nonneg _ _).trans h1.le)
+    | add s t hs ht =>
+      obtain ⟨r, hr⟩ := hs
+      obtain ⟨r', hr'⟩ := ht
+      exact ⟨r + r', (hr.and hr').mono fun x ⟨h1, h2⟩ => by
+        rw [map_add]
+        exact (map_add_le_add x _ _).trans (add_le_add h1 h2)⟩
+  obtain ⟨x, hx⟩ := exists_le_nhds_of_forall_eventually_le 𝒰 hbd
+  exact ⟨x, tendsto_nhds_unique ((hc.tendsto x).comp hx) h, hx⟩
 
 /-- The analytification of a finitely generated `k`-algebra is locally compact: a point has the
 compact neighbourhood of the points bounded on a finite set of generators by a constant larger
