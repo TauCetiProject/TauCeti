@@ -21,8 +21,9 @@ Let `I` be an ideal of a commutative ring `A` and write `GLₙ(A, I)` for the ke
 `Ideal.ExtensionConditions`. The formula gives a homomorphism if `κ` satisfies these conditions,
 every matrix of `GL_{n+1}(A, I)` has a standard form and conjugation by elementary matrices
 preserves the values of the formula. The main result is that the extended homomorphism then
-satisfies the conditions again. If `n ≥ 2` and every nonzero prime ideal of `A` is maximal, the two
-further hypotheses hold in every rank from `n` on, so in that case the extension can be iterated.
+satisfies the conditions again. The two further hypotheses hold if `A` has stable range at most two
+and `n ≥ 3`, and also if every nonzero prime ideal of `A` is maximal and `n ≥ 2`. In these cases
+the extension can be iterated.
 
 The conditions on `κ` are:
 
@@ -52,9 +53,11 @@ related matrices, and the second quotient again has the last standard row. So
   value at related matrices.
 * `Ideal.ExtensionConditions.standardFormValueHom`: the extended homomorphism satisfies the
   conditions.
-* `Ideal.ExtensionConditions.elementarySubgroup_le_conjStabilizer`: over a ring whose nonzero
-  primes are maximal, conjugation by elementary matrices preserves the values of the value function
-  of a homomorphism `κ` that satisfies the conditions, for every `n ≥ 2`.
+* `Ideal.ExtensionConditions.elementarySubgroup_le_conjStabilizer_of_hasStableRangeLE`,
+  `Ideal.ExtensionConditions.elementarySubgroup_le_conjStabilizer`: conjugation by elementary
+  matrices preserves the values of the value function of a homomorphism `κ` that satisfies the
+  conditions, over a ring of stable range at most two for every `n ≥ 3`, and over a ring whose
+  nonzero primes are maximal for every `n ≥ 2`.
 
 ## References
 
@@ -76,8 +79,8 @@ the hypotheses on `κ` itself in the theorem that the value `κ a * κ b` of a s
 `L(a, y) e_{n,0}(t) R(b, p)` extends `κ` to `GL_{n+1}(A, I)`. That theorem needs two more
 hypotheses: every matrix of `GL_{n+1}(A, I)` has a standard form, and conjugation by elementary
 matrices preserves the value function. Both hold if `n ≥ 2` and every nonzero prime ideal of `A` is
-maximal. For `n = 1` standard forms need not exist, and the formula can fail to give a
-homomorphism. -/
+maximal, and if `n ≥ 3` and `A` has stable range at most two. For `n = 1` standard forms need not
+exist, and the formula can fail to give a homomorphism. -/
 structure ExtensionConditions [MulOneClass C]
     (κ : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker →* C) : Prop where
   /-- `κ` takes the same value at matrices in the oriented relation `Rel I t`, for `t ∈ I`. -/
@@ -204,7 +207,8 @@ private theorem exists_eq_leftCornerGL_mul_of_orientedRel {t : A} {a : GL (Fin n
   obtain ⟨⟨a', y'⟩, hay⟩ := mem_range_uncurry_leftCornerGL_iff.2 hlast
   rw [uncurry_apply_pair] at hay
   rw [← hay] at hR'
-  exact ⟨a', y', by rw [hay, ← transvectionUnit_inv, inv_mul_cancel_right], (orientedRel_leftCornerGL_iff.1 hR').1⟩
+  exact ⟨a', y', by rw [hay, ← transvectionUnit_inv, inv_mul_cancel_right],
+    (orientedRel_leftCornerGL_iff.1 hR').1⟩
 
 /-- **Standard forms of related matrices**: if `g` has a standard form at level `I` and `h` is a
 matrix of `GL_{n+1}(A, I)` in oriented relation with `g` at the first index, then `h` has a
@@ -310,24 +314,32 @@ theorem ExtensionConditions.standardFormValueHom [Group C]
         (hκ.conj_permutationGL _) hκ.transpose_eq_one]
     simp [hx]
 
+/-- Over a commutative ring of stable range at most two and for `n ≥ 3`, conjugation by elementary
+matrices of `GL_{n+1}(A)` preserves the values of the value function of a homomorphism on
+`GLₙ(A, I)` that satisfies the conditions. -/
+theorem ExtensionConditions.elementarySubgroup_le_conjStabilizer_of_hasStableRangeLE [Group C]
+    (hA : HasStableRangeLE A 2) (hn : 3 ≤ n)
+    {κ : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker →* C}
+    (hκ : I.ExtensionConditions κ) :
+    elementarySubgroup (Fin (n + 1)) A ≤ conjStabilizer (I.standardFormValue κ) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  exact (hA.mono (Nat.le_add_left 2 k)).elementarySubgroup_le_conjStabilizer
+    hκ.eq_of_orientedRel hκ.conj_elementary (hκ.conj_permutationGL _) hκ.transpose_eq_one
+    fun _ hv ↦ hA.exists_mem_ker_mulVec_single_eq_add_two hv
+
 /-- Over a commutative ring whose nonzero primes are maximal and for `n ≥ 2`, conjugation by
 elementary matrices of `GL_{n+1}(A)` preserves the values of the value function of a homomorphism on
 `GLₙ(A, I)` that satisfies the conditions. For `n = 2` this is
 `Ideal.elementarySubgroup_le_conjStabilizer_fin_three` and for `n ≥ 3` it is
-`TauCeti.HasStableRangeLE.elementarySubgroup_le_conjStabilizer`. -/
+`Ideal.ExtensionConditions.elementarySubgroup_le_conjStabilizer_of_hasStableRangeLE`. -/
 theorem ExtensionConditions.elementarySubgroup_le_conjStabilizer [Ring.DimensionLEOne A] [Group C]
     (hn : 2 ≤ n) {κ : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker →* C}
     (hκ : I.ExtensionConditions κ) :
     elementarySubgroup (Fin (n + 1)) A ≤ conjStabilizer (I.standardFormValue κ) := by
-  have hA := hasStableRangeLE_two_of_dimensionLEOne A
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  cases k with
-  | zero =>
-    exact elementarySubgroup_le_conjStabilizer_fin_three hκ.eq_of_orientedRel hκ.conj_elementary
+  rcases hn.eq_or_lt with rfl | hn
+  · exact elementarySubgroup_le_conjStabilizer_fin_three hκ.eq_of_orientedRel hκ.conj_elementary
       (hκ.conj_diagonal _) hκ.transpose_eq_one
-  | succ k =>
-    exact (hA.mono (Nat.le_add_left 2 k)).elementarySubgroup_le_conjStabilizer
-      hκ.eq_of_orientedRel hκ.conj_elementary (hκ.conj_permutationGL _) hκ.transpose_eq_one
-      fun _ hv ↦ hA.exists_mem_ker_mulVec_single_eq_add_two hv
+  · exact hκ.elementarySubgroup_le_conjStabilizer_of_hasStableRangeLE
+      (hasStableRangeLE_two_of_dimensionLEOne A) hn
 
 end Ideal

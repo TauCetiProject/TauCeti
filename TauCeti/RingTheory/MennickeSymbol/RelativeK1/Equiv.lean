@@ -84,7 +84,8 @@ inverse. -/
 theorem ofMennickeGroup_injective : Function.Injective (ofMennickeGroup I) := by
   have hs := MennickeGroup.isMennickeSymbol_of (I := I)
   let φ : specialIdealAlgebraicK1 I.toTwoSided →* MennickeGroup I :=
-    (hs.extensionConditions_kubotaGL.liftK1 le_rfl).comp (Subgroup.subtype _)
+    (hs.extensionConditions_kubotaGL.liftK1 (hasStableRangeLE_two_of_dimensionLEOne A) le_rfl
+      hs.elementarySubgroup_le_conjStabilizer_kubotaGL).comp (Subgroup.subtype _)
   have hφ : φ.comp (ofMennickeGroup I) = MonoidHom.id _ := MennickeGroup.hom_ext fun p ↦ by
     simp [φ, mennickeSymbol_def]
   exact Function.LeftInverse.injective (g := φ) fun x ↦ DFunLike.congr_fun hφ x
@@ -103,6 +104,18 @@ def mennickeGroupEquiv : MennickeGroup I ≃* specialIdealAlgebraicK1 I.toTwoSid
 theorem mennickeGroupEquiv_apply (x : MennickeGroup I) :
     mennickeGroupEquiv I x = ofMennickeGroup I x :=
   (rfl)
+
+/-- `SK₁(A, I) ≃* C_I` is a left inverse of `C_I →* SK₁(A, I)`. -/
+@[simp]
+theorem mennickeGroupEquiv_symm_ofMennickeGroup (x : MennickeGroup I) :
+    (mennickeGroupEquiv I).symm (ofMennickeGroup I x) = x := by
+  rw [← mennickeGroupEquiv_apply, MulEquiv.symm_apply_apply]
+
+/-- `SK₁(A, I) ≃* C_I` is a right inverse of `C_I →* SK₁(A, I)`. -/
+@[simp]
+theorem ofMennickeGroup_mennickeGroupEquiv_symm (y : specialIdealAlgebraicK1 I.toTwoSided) :
+    ofMennickeGroup I ((mennickeGroupEquiv I).symm y) = y := by
+  rw [← mennickeGroupEquiv_apply, MulEquiv.apply_symm_apply]
 
 /-- The isomorphism `SK₁(A, I) ≃* C_I` sends the symbol `[b/a]` to the generator `[b/a]`. -/
 @[simp]
@@ -126,6 +139,7 @@ theorem mkSL_two_eq_one_iff
   rw [← mennickeGroupEquiv_symm_mkSL_two, MulEquiv.map_eq_one_iff]
 
 /-- The isomorphism `SK₁(A, I) ≃* C_I` is natural in the pair `(A, I)`. -/
+@[simp]
 theorem mennickeGroupEquiv_symm_map {J : Ideal B} (f : A →+* B)
     (h : I.toTwoSided ≤ J.toTwoSided.comap f) (x : specialIdealAlgebraicK1 I.toTwoSided) :
     (mennickeGroupEquiv J).symm (map f h x) =

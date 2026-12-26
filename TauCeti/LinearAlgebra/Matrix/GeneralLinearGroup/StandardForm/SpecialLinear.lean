@@ -104,36 +104,6 @@ theorem Ideal.StandardForm.exists_det_eq_one (hn : 2 ≤ n) {g : GL (Fin (n + 1)
 
 namespace TauCeti
 
-open scoped commutatorElement in
-/-- A subgroup of `GL_{n+1}(A)`, `n ≥ 2`, that is stable under conjugation by elementary matrices
-and contains the elementary matrices with parameters in `I` at the first `n` indices contains all
-elementary matrices with parameters in `I`, by the relation
-`⁅e_{i,j}(a), e_{j,l}(b)⁆ = e_{i,l}(a b)` with an auxiliary index `j` among the first `n`. -/
-private theorem transvectionUnit_mem_of_forall_castSucc {n : ℕ} (hn : 2 ≤ n)
-    {H : Subgroup (GL (Fin (n + 1)) A)}
-    (hE : ∀ e ∈ elementarySubgroup (Fin (n + 1)) A, ∀ h ∈ H, e * h * e⁻¹ ∈ H)
-    (hH : ∀ {i j : Fin n} (hij : i.castSucc ≠ j.castSucc), ∀ t ∈ I, transvectionUnit hij t ∈ H)
-    {i j : Fin (n + 1)} (hij : i ≠ j) {t : A} (ht : t ∈ I) : transvectionUnit hij t ∈ H := by
-  have : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.2 hn
-  have hcomm {e h : GL (Fin (n + 1)) A} (he : e ∈ elementarySubgroup (Fin (n + 1)) A)
-      (hh : h ∈ H) : ⁅e, h⁆ ∈ H := mul_mem (hE e he h hh) (inv_mem hh)
-  induction i using Fin.lastCases with
-  | last =>
-    obtain ⟨j, rfl⟩ := Fin.exists_castSucc_eq.2 hij.symm
-    obtain ⟨l, hl⟩ := exists_ne j
-    have hlj := (Fin.castSucc_injective n).ne hl
-    rw [← one_mul t, ← commutatorElement_transvectionUnit (Fin.castSucc_ne_last l).symm hlj hij 1 t]
-    exact hcomm (transvectionUnit_mem_elementarySubgroup _ _) (hH hlj t ht)
-  | cast i =>
-    induction j using Fin.lastCases with
-    | last =>
-      obtain ⟨l, hl⟩ := exists_ne i
-      have hil := (Fin.castSucc_injective n).ne hl.symm
-      rw [← mul_one t, ← commutatorElement_transvectionUnit hil (Fin.castSucc_ne_last l) hij t 1,
-        ← commutatorElement_inv]
-      exact inv_mem (hcomm (transvectionUnit_mem_elementarySubgroup _ _) (hH hil t ht))
-    | cast j => exact hH hij t ht
-
 /-- **Generation by the upper left copy of `SL₂(A, I)`**: over a commutative ring of stable range
 at most two, a subgroup of `GL_{k+2}(A)` that is stable under conjugation by elementary matrices
 and contains the stabilizations of the matrices of `SL₂(A, I)` contains every matrix of
@@ -166,11 +136,11 @@ theorem HasStableRangeLE.mem_of_det_eq_one (hA : HasStableRangeLE A 2) {k : ℕ}
       · rw [Subgroup.mem_comap, stabilizeGL_stabilizeGL]
         exact hH g hg
     have hI {i j : Fin (k + 3)} (hij : i ≠ j) {t : A} (ht : t ∈ I) : transvectionUnit hij t ∈ H :=
-      transvectionUnit_mem_of_forall_castSucc (Nat.le_add_left 2 k) hE (fun {i j} hij t ht ↦ by
+      transvectionUnit_mem_of_forall_castSucc (Nat.le_add_left 2 k) hE (fun {i j} hij ↦ by
         have hij' : i ≠ j := fun h ↦ hij (congrArg _ h)
         simpa [leftCornerGL_zero, stabilizeGL_transvectionUnit] using
           hcorner (transvectionUnit_mem_ker_map_quotientMk hij' ht) (det_transvectionUnit hij' t))
-        hij ht
+        hij
     have hσ := signedCycleGL_mem_elementarySubgroup (A := A) (k + 2)
     have hR := hE _ (inv_mem hσ) _ (hcorner s.b.property hb)
     rw [inv_inv, signedCycleGL_inv_mul_leftCornerGL_mul_signedCycleGL] at hR
