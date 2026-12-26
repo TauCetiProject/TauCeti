@@ -29,6 +29,8 @@ The result cannot sit next to `Representation.lineSubrepresentation` in
 * `Representation.IsIrreducible.finrank_eq_one_of_pairwise_commute`: a finite-dimensional
   irreducible representation whose operators commute and have all their eigenvalues in `k` is a
   line.
+* `Representation.IsIrreducible.finrank_eq_one_of_sq_eq_one`: an irreducible representation of a
+  group of exponent dividing two is a line, over any field and with no finiteness hypothesis.
 -/
 
 public section
@@ -51,5 +53,20 @@ theorem IsIrreducible.finrank_eq_one_of_pairwise_commute (h : ρ.IsIrreducible)
     TauCeti.exists_jointEigenvector_of_pairwise_commute (fun g ↦ ρ g) hc htri
   exact h.finrank_eq_one_of_forall_exists_apply_eq_smul hv fun g ↦
     ⟨χ g, Module.End.mem_eigenspace_iff.1 (hχ g)⟩
+
+/-- **Irreducible representations of groups of exponent two are lines**, over any field and with no
+finiteness hypothesis: every element acts as `1` or as `-1`. -/
+theorem IsIrreducible.finrank_eq_one_of_sq_eq_one {k G V : Type*} [Field k] [Group G]
+    [AddCommGroup V] [Module k V] {ρ : Representation k G V} (h : ρ.IsIrreducible)
+    (hG : ∀ g : G, g ^ 2 = 1) : finrank k V = 1 := by
+  have := h.nontrivial
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  refine h.finrank_eq_one_of_forall_exists_apply_eq_smul hv fun g ↦ ?_
+  have hcomm (g' : G) : Commute g g' :=
+    .of_orderOf_dvd_two (fun g ↦ orderOf_dvd_of_pow_eq_one (hG g)) g g'
+  rcases h.eq_one_or_eq_neg_one_of_commute_of_mul_self_eq_one (fun g' ↦ ((hcomm g').map ρ).eq)
+    (by rw [← map_mul, ← sq, hG, map_one]) with hg | hg
+  · exact ⟨1, by simp [hg]⟩
+  · exact ⟨-1, by simp [hg]⟩
 
 end Representation

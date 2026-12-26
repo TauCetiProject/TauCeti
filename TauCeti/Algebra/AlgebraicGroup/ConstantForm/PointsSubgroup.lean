@@ -27,6 +27,8 @@ group schemes specialize, for instance `TauCeti.AntidiagonalSpecialOrthogonal.po
   products by `TauCeti.ConstantForm.mul_mul_mul_transpose_mul`.
 * `TauCeti.ConstantForm.map_mem_pointsSubgroup`: entrywise mapping along a ring homomorphism
   preserves membership, with `C` replaced by `C.map f`.
+* `TauCeti.ConstantForm.det_mul_self_eq_one_of_mul_mul_transpose_eq`: a matrix preserving a form of
+  invertible determinant has determinant of square one.
 
 ## References
 
@@ -80,6 +82,14 @@ theorem mem_pointsSubgroup_iff {C : Matrix ι ι A} (g : GL ι A) :
   Iff.rfl
 
 end CommSemiring
+
+/-- **A matrix preserving a form of invertible determinant has determinant squaring to one**: if
+`g C gᵀ = C` and `det C` is a unit, then `det g * det g = 1`. -/
+theorem det_mul_self_eq_one_of_mul_mul_transpose_eq {A : Type*} [CommRing A] {C g : Matrix ι ι A}
+    (hC : IsUnit C.det) (hg : g * C * gᵀ = C) : g.det * g.det = 1 := by
+  have h := congrArg det hg
+  rw [det_mul, det_mul, det_transpose, mul_right_comm] at h
+  exact hC.mul_eq_right.mp h
 
 /-- Entrywise mapping along a ring homomorphism `f` sends a matrix preserving `C` to a matrix
 preserving `C.map f`. -/

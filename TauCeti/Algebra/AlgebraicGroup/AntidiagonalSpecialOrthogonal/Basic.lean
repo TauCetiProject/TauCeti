@@ -248,10 +248,8 @@ theorem isUnit_det_formMatrix {T : Type*} [CommRing T] {l : ℕ} : IsUnit (formM
 `det g * det g = 1`. -/
 theorem det_mul_self_eq_one_of_mul_formMatrix_mul_transpose_eq {T : Type*} [CommRing T] {l : ℕ}
     {g : Matrix (Fin l) (Fin l) T} (hg : g * formMatrix T l * gᵀ = formMatrix T l) :
-    g.det * g.det = 1 := by
-  have h := congrArg Matrix.det hg
-  rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, mul_right_comm] at h
-  exact isUnit_det_formMatrix.mul_eq_right.mp h
+    g.det * g.det = 1 :=
+  ConstantForm.det_mul_self_eq_one_of_mul_mul_transpose_eq isUnit_det_formMatrix hg
 
 /-! ### The point groups -/
 
