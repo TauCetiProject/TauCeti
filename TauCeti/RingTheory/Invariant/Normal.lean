@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Invariant.Basic
+public import TauCeti.RingTheory.Invariant.Artinian
 public import TauCeti.RingTheory.IntegralClosure.ReducedArtinian
-import TauCeti.RingTheory.Artinian.Integral
 import TauCeti.RingTheory.Localization.Reduced
 
 /-!
-# Normality of finite-group invariants
+# Normality of invariant rings
 
 If a ring is integrally closed in a reduced Artinian ring with a compatible action,
 the same holds for their fixed rings. This applies in particular when the ambient ring
@@ -26,14 +25,18 @@ namespace TauCeti
 
 namespace FixedPoints
 
-variable (A G : Type*) [CommRing A] [Group G] [MulSemiringAction G A]
+variable (A G : Type*) [CommRing A]
+
+section Monoid
+
+variable [Monoid G] [MulSemiringAction G A]
 
 /-- If the action extends to a reduced Artinian ring in which the original ring is integrally
 closed, every prime localization of the fixed ring is an integrally closed domain. -/
 theorem forall_isDomain_and_isIntegrallyClosed_subring_of_isIntegrallyClosedIn
     (K : Type*) [CommRing K]
     [Algebra A K] [IsIntegrallyClosedIn A K] [MulSemiringAction G K] [IsArtinianRing K]
-    [IsReduced K] [Finite G] (hsmul : ∀ (g : G) (a : A),
+    [IsReduced K] (hsmul : ∀ (g : G) (a : A),
       g • algebraMap A K a = algebraMap A K (g • a))
     (p : Ideal (_root_.FixedPoints.subring A G)) [p.IsPrime] :
     IsDomain (Localization.AtPrime p) ∧ IsIntegrallyClosed (Localization.AtPrime p) := by
@@ -48,9 +51,6 @@ theorem forall_isDomain_and_isIntegrallyClosed_subring_of_isIntegrallyClosedIn
   have : IsScalarTower R A K := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower R F K := .of_algebraMap_eq fun _ ↦ rfl
   have : IsReduced F := isReduced_of_injective F.subtype Subtype.val_injective
-  have : Algebra.IsIntegral F K :=
-    Algebra.IsInvariant.isIntegral (_root_.FixedPoints.subring K G) K G
-  have : IsArtinianRing F := isArtinianRing_of_isIntegral_of_faithfulSMul F K
   have : IsIntegrallyClosedIn R F := by
     refine isIntegrallyClosedIn_iff.mpr ⟨fun a b h ↦ Subtype.ext
       (IsIntegralClosure.algebraMap_injective A A K (congrArg Subtype.val h)), fun {x} hx ↦ ?_⟩
@@ -62,9 +62,13 @@ theorem forall_isDomain_and_isIntegrallyClosed_subring_of_isIntegrallyClosedIn
   exact ⟨IsIntegrallyClosedIn.isDomain_localization_atPrime F p,
     IsIntegrallyClosedIn.isIntegrallyClosed_localization_atPrime F p⟩
 
+end Monoid
+
+variable [Group G] [MulSemiringAction G A]
+
 /-- For a reduced integrally closed ring with Artinian total ring of fractions, the prime
-localizations of its finite-group invariant ring are integrally closed domains. -/
-theorem forall_isDomain_and_isIntegrallyClosed_subring [Finite G]
+localizations of its group invariant ring are integrally closed domains. -/
+theorem forall_isDomain_and_isIntegrallyClosed_subring
     [IsArtinianRing (FractionRing A)]
     [IsReduced A] [IsIntegrallyClosed A] (p : Ideal (_root_.FixedPoints.subring A G)) [p.IsPrime] :
     IsDomain (Localization.AtPrime p) ∧ IsIntegrallyClosed (Localization.AtPrime p) := by
