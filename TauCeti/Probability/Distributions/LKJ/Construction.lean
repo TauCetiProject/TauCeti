@@ -65,7 +65,7 @@ theorem iIndepFun.hasLaw_partialCorrelationCholesky (h : iIndepFun Y P) (hη : 0
 /-- **Independent Beta construction of the LKJ law.** Center each Beta input to obtain a
 partial correlation. The Gram matrix of the resulting triangular factor has the LKJ law
 on symmetric matrices. -/
-theorem iIndepFun.hasLaw_lkjMeasure (h : iIndepFun Y P) (hη : 0 < η)
+theorem iIndepFun.hasLaw_partialCorrelationGram_lkjMeasure (h : iIndepFun Y P) (hη : 0 < η)
     (hY : ∀ ij, HasLaw (Y ij) (betaMeasure (lkjPartialCorrelationShape p η ij)
       (lkjPartialCorrelationShape p η ij)) P) :
     HasLaw (fun ω ↦
@@ -110,6 +110,7 @@ theorem hasLaw_lkjMeasure_iff_exists_iIndepFun (hη : 0 < η) :
     rw [hz]
     exact hω
   · rintro ⟨Y, hind, hY, heq⟩
-    exact (hind.hasLaw_lkjMeasure hη hY).congr (heq.mono fun _ hω ↦ Subtype.ext hω)
+    exact (hind.hasLaw_partialCorrelationGram_lkjMeasure hη hY).congr
+      (heq.mono fun _ hω ↦ Subtype.ext hω)
 
 end TauCeti.Probability
