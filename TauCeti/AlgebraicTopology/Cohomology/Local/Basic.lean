@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.StandardLinear
 public import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Basic
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
 
 /-!
@@ -69,7 +70,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits Module
+open CategoryTheory Limits Module Set Topology Filter
 
 universe w
 
@@ -121,6 +122,26 @@ theorem projective_singularHomology_complSingleton (n : ℕ) :
   obtain rfl | hn := eq_or_ne n (finrank ℝ E)
   · exact Projective.of_iso (singularHomologyComplSingletonFinrankIso R φ hx).symm inferInstance
   · exact (isZero_singularHomology_complSingleton_of_ne R φ hx rfl hn).projective
+
+include hx in
+/-- Local homology of a neighbourhood of a point with a finite-dimensional real chart is
+projective for projective coefficients. The neighbourhood need not be open. -/
+theorem projective_singularHomology_complSingleton_subtypeVal
+    {U : Set M} (hU : U ∈ 𝓝 x) (n : ℕ) :
+    Projective ((TopPair.ofSubset
+      ({(⟨x, mem_of_mem_nhds hU⟩ : U)}ᶜ : Set (TopCat.of U))).singularHomology R n) := by
+  let j : C(↥(interior U), U) := ⟨Set.inclusion interior_subset, continuous_inclusion _⟩
+  let i := ContinuousMap.subtypeVal U
+  let z : ↥(interior U) := ⟨x, mem_interior_iff_mem_nhds.mpr hU⟩
+  have hj : IsOpenEmbedding j :=
+    Topology.IsOpenEmbedding.inclusion interior_subset
+      (isOpen_interior.preimage continuous_subtypeVal)
+  have hij : IsOpenEmbedding (i ∘ j) := isOpen_interior.isOpenEmbedding_subtypeVal
+  have hi : i ⁻¹' {i (j z)} ⊆ {j z} := fun _ hy ↦ Subtype.ext hy
+  have : IsIso (localHomologyMap R i hi n) :=
+    isIso_localHomologyMap_singleton_of_isOpenEmbedding_comp R (j := j) hj i hij z hi n
+  exact Projective.of_iso (asIso (localHomologyMap R i hi n)).symm
+    (projective_singularHomology_complSingleton R φ hx n)
 
 /-- **Local cohomology is the dual of local homology**: at a point with a chart to a
 finite-dimensional real normed space, the relative Kronecker map is a `k`-linear equivalence
