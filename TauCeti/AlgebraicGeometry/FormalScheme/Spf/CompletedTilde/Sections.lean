@@ -572,26 +572,6 @@ theorem globalSectionsEquiv_symm_toGlobalSections [IsNoetherianRing A] (m : M) :
     (globalSectionsEquiv M).symm (toGlobalSections M m) = m :=
   (globalSectionsEquiv M).symm_apply_apply m
 
-/-- Two morphisms out of `i^* M~` are equal if they agree on the global sections given by the
-elements of `M`. The ring `A` need not be noetherian. -/
-theorem hom_ext {M : ModuleCat.{u} A} {F : (ofSpf A).Modules} {φ ψ : (pullbackTilde A).obj M ⟶ F}
-    (h : ∀ m : M, (Modules.sectionsFunctor (ofSpf A) ⊤).map φ (toGlobalSections M m) =
-      (Modules.sectionsFunctor (ofSpf A) ⊤).map ψ (toGlobalSections M m)) : φ = ψ := by
-  let adj := SheafOfModules.pullbackPushforwardAdjunction (toRingCatSheafHom (ofSpfToSpec A))
-  let G := (Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj (tilde (R := .of A) M)
-  -- The adjoint `M~ ⟶ i_* F` of `χ` sends the section of `M~` given by `m` to the value of `χ` on
-  -- the section of `i^* M~` given by `m`. By definition, `i^* M~` is the inverse image of `G`, and
-  -- sections of `i_* F` over `⊤` are sections of `F` over `⊤`.
-  have key (χ : (pullbackTilde A).obj M ⟶ F) (m : M) :
-      (adj.homEquiv G F χ).val.app (op ⊤) (tilde.toOpen (R := .of A) M ⊤ m) =
-        (Modules.sectionsFunctor (ofSpf A) ⊤).map χ (toGlobalSections M m) := by
-    refine (congrArg (fun k ↦ k.val.app (op ⊤) (tilde.toOpen (R := .of A) M ⊤ m))
-      (adj.homEquiv_unit G F χ)).trans ?_
-    rw [toGlobalSections_apply, unitApp_apply]
-    exact (SheafOfModules.openSectionsFunctor_map_apply (U := ⊤) χ _).symm
-  exact (adj.homEquiv G F).injective <| AlgebraicGeometry.tilde_hom_ext (R := .of A) fun m ↦
-    (key φ m).trans ((h m).trans (key ψ m).symm)
-
 /-- The linear map `M → N` given by the effect of a morphism `i^* M~ ⟶ i^* N~` on global
 sections. -/
 private noncomputable def preimage [IsNoetherianRing A] {M N : ModuleCat.{u} A}
