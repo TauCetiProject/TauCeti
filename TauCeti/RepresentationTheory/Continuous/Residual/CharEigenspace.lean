@@ -142,6 +142,6 @@ theorem nonempty_iso_residual_baseChangeCharEigenspace_mul_of_pow_eq_one {θ ψ 
         (V := (δ.baseChange (PadicAlgCl ℓ)).charEigenspace χ₂))) :=
   ρ.nonempty_iso_residual_baseChangeCharEigenspace_of_residue_eq δ hρδ
     (fun a ↦ by rw [mul_apply, map_mul,
-      MonoidHom.map_apply_eq_one_of_pow_expChar_pow_eq_one hψ, mul_one]) h h₂
+      ψ.map_apply_eq_one_of_pow_expChar_pow_eq_one hψ, mul_one]) h h₂
 
 end TauCeti.ContinuousRep

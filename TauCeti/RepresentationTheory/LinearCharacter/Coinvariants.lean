@@ -438,7 +438,7 @@ def charCoinvariantsResidualEquivOfPowEqOne (p n : ℕ) [ExpChar k p] {ψ : A �
     ((charCoinvariantsRep ρ δ hρδ (θ * ψ)).baseChange k).Equiv
       ((charCoinvariantsRep ρ δ hρδ θ).baseChange k) :=
   charCoinvariantsResidualEquiv ρ δ hρδ fun a ↦ by
-    rw [mul_apply, map_mul, MonoidHom.map_apply_eq_one_of_pow_expChar_pow_eq_one hψ, mul_one]
+    rw [mul_apply, map_mul, ψ.map_apply_eq_one_of_pow_expChar_pow_eq_one hψ, mul_one]
 
 @[simp]
 theorem charCoinvariantsResidualEquivOfPowEqOne_tmul_mk (p n : ℕ) [ExpChar k p] {ψ : A →* O}

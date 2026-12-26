@@ -64,7 +64,7 @@ theorem eq_one_of_pow_expChar_pow_eq_one [IsReduced R] {p n : ℕ} [ExpChar R p]
 then `f (ψ a) = 1` for every `a`. -/
 theorem _root_.MonoidHom.map_apply_eq_one_of_pow_expChar_pow_eq_one [IsReduced R]
     {A O F : Type*} [MulOneClass A] [CommMonoid O] [FunLike F O R] [MonoidHomClass F O R]
-    {p n : ℕ} [ExpChar R p] {ψ : A →* O} (hψ : ψ ^ p ^ n = 1) (f : F) (a : A) : f (ψ a) = 1 :=
+    {p n : ℕ} [ExpChar R p] (ψ : A →* O) (hψ : ψ ^ p ^ n = 1) (f : F) (a : A) : f (ψ a) = 1 :=
   eq_one_of_pow_expChar_pow_eq_one (p := p) (n := n) <| by
     rw [← map_pow, ← pow_apply, hψ, one_apply, map_one]
 
