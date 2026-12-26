@@ -80,10 +80,8 @@ theorem discPullback_ρ_eventuallyEq_smul {k : ℤ} {f : ℍ → ℂ}
 theorem iteratedDeriv_discPullback_I_eq_zero_of_pow_ne {k : ℤ} {f : ℍ → ℂ}
     (hslash : f ∣[k] mapGL ℝ S = f) {n : ℕ} (hn : (-1 : ℂ) ^ n ≠ Complex.I ^ k) :
     iteratedDeriv n (UpperHalfPlane.I.discPullback k f) 0 = 0 := by
-  apply iteratedDeriv_eq_zero_of_eventuallyEq_smul_of_pow_ne
-    (show (fun u ↦ UpperHalfPlane.I.discPullback k f ((-1 : ℂ) * u)) =ᶠ[𝓝 0]
-      fun u ↦ Complex.I ^ k • UpperHalfPlane.I.discPullback k f u by
-        simpa only [neg_one_mul] using discPullback_I_eventuallyEq_smul hslash) hn
+  exact iteratedDeriv_eq_zero_of_eventuallyEq_smul_of_pow_ne
+    (by simpa only [neg_one_mul] using discPullback_I_eventuallyEq_smul hslash) hn
 
 /-- **Disc-pullback support at `i`.** The `n`-th coefficient of a function satisfying the
 weight-`k` `S`-slash equation vanishes if `4 ∤ k - 2n`. -/
@@ -119,7 +117,7 @@ theorem iteratedDeriv_discPullback_ρ_eq_zero_of_not_dvd {k : ℤ} {f : ℍ → 
     rw [← heq, ← zpow_natCast, ← zpow_mul]
   have hd := (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).mp
     ((isPrimitiveRoot_ρ_add_one.zpow_eq_zpow_iff_intCast_eq (by norm_num) _ _).mp heqz)
-  exact hn (by simpa only [neg_mul, sub_neg_eq_add] using hd)
+  exact hn (by simpa [neg_mul, sub_neg_eq_add] using hd)
 
 /-- For a level-one weak form of weight `k`, the `n`-th disc-pullback coefficient at `i`
 vanishes unless `4 ∣ k - 2n`. -/
