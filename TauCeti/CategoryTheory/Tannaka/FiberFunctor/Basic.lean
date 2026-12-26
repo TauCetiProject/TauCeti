@@ -15,6 +15,8 @@ public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Dualizable
 public import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import TauCeti.CategoryTheory.Monoidal.Braided.Functor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Faithful
+import TauCeti.Algebra.Category.ModuleCat.Basic
+import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 
 /-!
 # Fiber functors over a commutative algebra
@@ -165,37 +167,32 @@ section Subsingleton
 
 variable [Subsingleton R]
 
-/-- Every module over the zero ring is a zero object. -/
-private theorem isZero_of_subsingleton_ring (M : ModuleCat.{u} R) : IsZero M :=
-  have := Module.subsingleton R M
-  ModuleCat.isZero_of_subsingleton M
-
 /-- Over the zero ring there is exactly one morphism between any two fiber functors. In particular
 any two of them are uniquely isomorphic. -/
 instance (ω ω' : FiberFunctor k C R) : Unique (ω ⟶ ω') where
   default := @homMk _ _ _ _ _ _ _ _ _ _ _ ω ω' 0
-    ⟨by exact (isZero_of_subsingleton_ring _).eq_of_tgt _ _,
-      fun _ _ ↦ by exact (isZero_of_subsingleton_ring _).eq_of_tgt _ _⟩
+    ⟨by exact (ModuleCat.isZero_of_subsingleton_ring _).eq_of_tgt _ _,
+      fun _ _ ↦ by exact (ModuleCat.isZero_of_subsingleton_ring _).eq_of_tgt _ _⟩
   uniq _ := hom_ext <| NatTrans.ext <| funext fun _ ↦ by
-    exact (isZero_of_subsingleton_ring _).eq_of_tgt _ _
+    exact (ModuleCat.isZero_of_subsingleton_ring _).eq_of_tgt _ _
 
 variable (k C R) in
 /-- The fiber functor over the zero ring, with constant value the unit module, which is zero. -/
 noncomputable def ofSubsingleton : FiberFunctor k C R :=
   have h (F : C ⥤ ModuleCat.{u} R) : IsZero F :=
-    (Functor.isZero_iff F).2 fun _ ↦ isZero_of_subsingleton_ring _
+    (Functor.isZero_iff F).2 fun _ ↦ ModuleCat.isZero_of_subsingleton_ring _
   let F : C ⥤ ModuleCat.{u} R := (Functor.const C).obj (𝟙_ _)
   let _ : F.Monoidal := Functor.CoreMonoidal.toMonoidal
     { εIso := Iso.refl _
       μIso _ _ := λ_ _
-      μIso_hom_natural_left _ _ := (isZero_of_subsingleton_ring _).eq_of_tgt _ _
-      μIso_hom_natural_right _ _ := (isZero_of_subsingleton_ring _).eq_of_tgt _ _
-      associativity _ _ _ := (isZero_of_subsingleton_ring _).eq_of_tgt _ _
-      left_unitality _ := (isZero_of_subsingleton_ring _).eq_of_tgt _ _
-      right_unitality _ := (isZero_of_subsingleton_ring _).eq_of_tgt _ _ }
+      μIso_hom_natural_left _ _ := (ModuleCat.isZero_of_subsingleton_ring _).eq_of_tgt _ _
+      μIso_hom_natural_right _ _ := (ModuleCat.isZero_of_subsingleton_ring _).eq_of_tgt _ _
+      associativity _ _ _ := (ModuleCat.isZero_of_subsingleton_ring _).eq_of_tgt _ _
+      left_unitality _ := (ModuleCat.isZero_of_subsingleton_ring _).eq_of_tgt _ _
+      right_unitality _ := (ModuleCat.isZero_of_subsingleton_ring _).eq_of_tgt _ _ }
   { toFunctor := F
-    braided := { braided _ _ := (isZero_of_subsingleton_ring _).eq_of_tgt _ _ }
-    linear := ⟨fun _ _ ↦ (isZero_of_subsingleton_ring _).eq_of_tgt _ _⟩
+    braided := { braided _ _ := (ModuleCat.isZero_of_subsingleton_ring _).eq_of_tgt _ _ }
+    linear := ⟨fun _ _ ↦ (ModuleCat.isZero_of_subsingleton_ring _).eq_of_tgt _ _⟩
     preservesFiniteLimits := ⟨fun _ _ _ ↦ F.preservesLimitsOfShape_of_isZero (h F) _⟩
     preservesFiniteColimits := ⟨fun _ _ _ ↦ F.preservesColimitsOfShape_of_isZero (h F) _⟩
     finite _ := inferInstanceAs (Module.Finite R R)
@@ -203,7 +200,7 @@ noncomputable def ofSubsingleton : FiberFunctor k C R :=
 
 -- Fiber functors over the zero ring are not faithful, unless the unit of `C` is a zero object.
 example (ω : FiberFunctor k C R) (h : 𝟙 (𝟙_ C) ≠ 0) : ¬ω.toFunctor.Faithful := fun _ ↦
-  h (ω.toFunctor.map_injective ((isZero_of_subsingleton_ring _).eq_of_tgt _ _))
+  h (ω.toFunctor.map_injective ((ModuleCat.isZero_of_subsingleton_ring _).eq_of_tgt _ _))
 
 end Subsingleton
 
@@ -249,16 +246,10 @@ instance : ω.toFunctor.Additive := ω.toFunctor.additive_of_preserves_binary_pr
 
 variable [RightRigidCategory C] [Simple (𝟙_ C)] [Nontrivial R]
 
-omit [Abelian C] [Linear k C] [MonoidalCategory C] [BraidedCategory C] [Algebra k R]
-  [RightRigidCategory C] [Simple (𝟙_ C)] in
-/-- The unit of the category of modules over a nonzero ring is not a zero object. -/
-private theorem not_isZero_tensorUnit : ¬IsZero (𝟙_ (ModuleCat.{u} R)) :=
-  fun h ↦ not_subsingleton R (ModuleCat.subsingleton_of_isZero h)
-
 /-- **Fiber functors are faithful**: over a nonzero ring, a fiber functor on a rigid abelian
 category with simple unit is faithful. -/
 instance : ω.toFunctor.Faithful :=
-  ω.toFunctor.faithful_of_monoidal not_isZero_tensorUnit
+  ω.toFunctor.faithful_of_monoidal (ModuleCat.not_isZero_tensorUnit R)
 
 -- Being faithful on an abelian category, `ω` also reflects isomorphisms and zero objects.
 example : ω.toFunctor.ReflectsIsomorphisms := inferInstance

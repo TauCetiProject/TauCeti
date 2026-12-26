@@ -113,8 +113,11 @@ private noncomputable def baseChangeIdApp (ω : FiberFunctor k C R) :
 
 private theorem baseChangeIdApp_hom_hom_hom_app (ω : FiberFunctor k C R) (X : C) :
     (baseChangeIdApp ω).hom.hom.hom.app X =
-      (ModuleCat.extendScalarsId' (AlgHom.id_toRingHom k R)).hom.app (ω.obj X) :=
-  Category.comp_id _
+      (ModuleCat.extendScalarsId' (AlgHom.id_toRingHom k R)).hom.app (ω.obj X) := by
+  -- The source and target of `baseChangeIdApp ω` are composites of braided functors only by
+  -- unfolding `baseChange`, so `simp` cannot use the projection lemmas. By definition the left side
+  -- is a component of `extendScalarsId'` followed by one of the right unitor, an identity.
+  exact Category.comp_id _
 
 /-- The component of `baseChangeComp` at a fiber functor. -/
 private noncomputable def baseChangeCompApp (f : R →ₐ[k] S) (g : S →ₐ[k] T)
@@ -135,8 +138,10 @@ private theorem baseChangeCompApp_hom_hom_hom_app (f : R →ₐ[k] S) (g : S →
     (ω : FiberFunctor k C R) (X : C) :
     (baseChangeCompApp f g ω).hom.hom.hom.app X =
       (ModuleCat.extendScalarsComp' (f : R →+* S) (g : S →+* T) _
-        (AlgHom.comp_toRingHom g f)).hom.app (ω.obj X) :=
-  Category.comp_id _
+        (AlgHom.comp_toRingHom g f)).hom.app (ω.obj X) := by
+  -- As for `baseChangeIdApp`, `simp` cannot use the projection lemmas. By definition the left side
+  -- is a component of `extendScalarsComp'` followed by one of an associator, an identity.
+  exact Category.comp_id _
 
 variable (k C R) in
 /-- Base change along the identity of `R` is isomorphic to the identity functor, by
@@ -162,8 +167,9 @@ noncomputable def baseChangeComp (f : R →ₐ[k] S) (g : S →ₐ[k] T) :
 @[simp]
 theorem baseChangeId_hom_app_hom_hom_app (ω : FiberFunctor k C R) (X : C) :
     ((baseChangeId k C R).hom.app ω).hom.hom.app X =
-      (ModuleCat.extendScalarsId' (AlgHom.id_toRingHom k R)).hom.app (ω.obj X) :=
-  baseChangeIdApp_hom_hom_hom_app ω X
+      (ModuleCat.extendScalarsId' (AlgHom.id_toRingHom k R)).hom.app (ω.obj X) := by
+  simp only [baseChangeId, NatIso.ofComponents_hom_app]
+  exact baseChangeIdApp_hom_hom_hom_app ω X
 
 /-- The components of `baseChangeComp` are those of the composition isomorphism of extension of
 scalars. -/
@@ -172,15 +178,18 @@ theorem baseChangeComp_hom_app_hom_hom_app (f : R →ₐ[k] S) (g : S →ₐ[k] 
     (ω : FiberFunctor k C R) (X : C) :
     ((baseChangeComp C f g).hom.app ω).hom.hom.app X =
       (ModuleCat.extendScalarsComp' (f : R →+* S) (g : S →+* T) _
-        (AlgHom.comp_toRingHom g f)).hom.app (ω.obj X) :=
-  baseChangeCompApp_hom_hom_hom_app f g ω X
+        (AlgHom.comp_toRingHom g f)).hom.app (ω.obj X) := by
+  simp only [baseChangeComp, NatIso.ofComponents_hom_app]
+  exact baseChangeCompApp_hom_hom_hom_app f g ω X
 
 /-- The components of the inverse of `baseChangeId`. -/
 @[simp]
 theorem baseChangeId_inv_app_hom_hom_app (ω : FiberFunctor k C R) (X : C) :
     ((baseChangeId k C R).inv.app ω).hom.hom.app X =
-      (ModuleCat.extendScalarsId' (AlgHom.id_toRingHom k R)).inv.app (ω.obj X) :=
-  Category.id_comp _
+      (ModuleCat.extendScalarsId' (AlgHom.id_toRingHom k R)).inv.app (ω.obj X) := by
+  simp only [baseChangeId, NatIso.ofComponents_inv_app]
+  -- As in `baseChangeIdApp_hom_hom_hom_app`, with the identity component of the unitor first.
+  exact Category.id_comp _
 
 /-- The components of the inverse of `baseChangeComp`. -/
 @[simp]
@@ -188,10 +197,13 @@ theorem baseChangeComp_inv_app_hom_hom_app (f : R →ₐ[k] S) (g : S →ₐ[k] 
     (ω : FiberFunctor k C R) (X : C) :
     ((baseChangeComp C f g).inv.app ω).hom.hom.app X =
       (ModuleCat.extendScalarsComp' (f : R →+* S) (g : S →+* T) _
-        (AlgHom.comp_toRingHom g f)).inv.app (ω.obj X) :=
-  Category.id_comp _
+        (AlgHom.comp_toRingHom g f)).inv.app (ω.obj X) := by
+  simp only [baseChangeComp, NatIso.ofComponents_inv_app]
+  -- As in `baseChangeCompApp_hom_hom_hom_app`, with the identity component of the associator first.
+  exact Category.id_comp _
 
 /-- The composition isomorphisms of base change are associative. -/
+@[reassoc]
 theorem baseChangeComp_assoc (f : R →ₐ[k] S) (g : S →ₐ[k] T) (h : T →ₐ[k] U)
     (ω : FiberFunctor k C R) :
     (baseChangeComp C (g.comp f) h).hom.app ω ≫
@@ -209,7 +221,8 @@ theorem baseChangeComp_assoc (f : R →ₐ[k] S) (g : S →ₐ[k] T) (h : T →�
     Functor.associator_inv_app, Category.comp_id] at key
   exact key
 
-/-- Base change along the identity followed by base change along `f` is base change along `f`. -/
+/-- Left unit coherence: the composition isomorphism for `AlgHom.id k R` and `f`, followed by the
+base change along `f` of the unit isomorphism, is the identity. -/
 @[reassoc]
 theorem baseChangeComp_id_comp (f : R →ₐ[k] S) (ω : FiberFunctor k C R) :
     (baseChangeComp C (AlgHom.id k R) f).hom.app ω ≫
@@ -220,7 +233,8 @@ theorem baseChangeComp_id_comp (f : R →ₐ[k] S) (ω : FiberFunctor k C R) :
   simpa using NatTrans.congr_app (ModuleCat.extendScalarsComp'_hom_id_comp (f : R →+* S)
     (AlgHom.id_toRingHom k R) (AlgHom.comp_toRingHom f (AlgHom.id k R))) (ω.obj X)
 
-/-- Base change along `f` followed by base change along the identity is base change along `f`. -/
+/-- Right unit coherence: the composition isomorphism for `f` and `AlgHom.id k S`, followed by the
+unit isomorphism at the base change of `ω`, is the identity. -/
 @[reassoc]
 theorem baseChangeComp_comp_id (f : R →ₐ[k] S) (ω : FiberFunctor k C R) :
     (baseChangeComp C f (AlgHom.id k S)).hom.app ω ≫
@@ -232,10 +246,9 @@ theorem baseChangeComp_comp_id (f : R →ₐ[k] S) (ω : FiberFunctor k C R) :
     (AlgHom.id_toRingHom k S) (AlgHom.comp_toRingHom (AlgHom.id k S) f)) (ω.obj X)
 
 /-- Cancel two isomorphisms on the right of an equation between composites. -/
-private theorem comp_comp_id_inv_inv {D : Type*} [Category* D] {V W X Y : D} {a : V ⟶ W}
-    {b : W ⟶ X} {c : V ≅ Y} {d : Y ≅ X} (h : a ≫ b = c.hom ≫ d.hom) :
-    a ≫ b ≫ 𝟙 _ ≫ d.inv ≫ c.inv = 𝟙 _ := by
-  rw [Category.id_comp, reassoc_of% h, Iso.hom_inv_id_assoc, Iso.hom_inv_id]
+private theorem comp_comp_inv_inv {D : Type*} [Category* D] {V W X Y : D} {a : V ⟶ W} {b : W ⟶ X}
+    {c : V ≅ Y} {d : Y ≅ X} (h : a ≫ b = c.hom ≫ d.hom) : a ≫ b ≫ d.inv ≫ c.inv = 𝟙 _ := by
+  rw [reassoc_of% h, Iso.hom_inv_id_assoc, Iso.hom_inv_id]
 
 variable (k C) in
 /-- **Fiber functors form a pseudofunctor**: a commutative `k`-algebra `R` is sent to the category
@@ -247,14 +260,32 @@ noncomputable def pseudofunctor : Pseudofunctor (LocallyDiscrete (CommAlgCat.{u}
     (fun f ↦ (baseChange C f.hom).toCatHom)
     (fun R ↦ Cat.Hom.isoMk (baseChangeId k C R))
     (fun f g ↦ Cat.Hom.isoMk (baseChangeComp C f.hom g.hom))
+    -- In each coherence, `eqToHom` is an identity by definition: it relates base changes along
+    -- composites of algebra morphisms that agree by `rfl`, such as `(h.comp g).comp f` and
+    -- `h.comp (g.comp f)`. These types also keep `rw` from using the coherences of `baseChange`.
     (fun f g h ↦ by
       ext ω : 3
-      exact comp_comp_id_inv_inv (c := (baseChangeComp C f.hom (h.hom.comp g.hom)).app ω)
+      simp only [CommAlgCat.hom_comp, Functor.toCatHom_toFunctor, Cat.Hom.isoMk_hom,
+        Cat.Hom.isoMk_inv, Cat.Hom.toNatTrans_comp, Cat.Hom.comp_toFunctor,
+        NatTrans.toCatHom₂_toNatTrans, Cat.whiskerRight_toNatTrans, Cat.associator_hom_toNatTrans,
+        Cat.whiskerLeft_toNatTrans, NatTrans.comp_app, Functor.comp_obj, Functor.whiskerRight_app,
+        Functor.associator_hom_app, Functor.whiskerLeft_app, Category.id_comp]
+      exact comp_comp_inv_inv (c := (baseChangeComp C f.hom (h.hom.comp g.hom)).app ω)
         (d := (baseChangeComp C g.hom h.hom).app ((baseChange C f.hom).obj ω))
-        (baseChangeComp_assoc f.hom g.hom h.hom ω)) (fun f ↦ by
+        (baseChangeComp_assoc f.hom g.hom h.hom ω))
+    (fun f ↦ by
       ext ω : 3
-      exact baseChangeComp_id_comp f.hom ω) (fun f ↦ by
+      simp only [CommAlgCat.hom_id, Functor.toCatHom_toFunctor, Cat.Hom.isoMk_hom,
+        Cat.Hom.toNatTrans_comp, Cat.whiskerRight_toNatTrans, NatTrans.toCatHom₂_toNatTrans,
+        Cat.leftUnitor_hom_toNatTrans, NatTrans.comp_app, Functor.whiskerRight_app,
+        Functor.leftUnitor_hom_app]
+      exact baseChangeComp_id_comp f.hom ω)
+    (fun f ↦ by
       ext ω : 3
+      simp only [CommAlgCat.hom_id, Functor.toCatHom_toFunctor, Cat.Hom.isoMk_hom,
+        Cat.Hom.toNatTrans_comp, Cat.whiskerLeft_toNatTrans, NatTrans.toCatHom₂_toNatTrans,
+        Cat.rightUnitor_hom_toNatTrans, NatTrans.comp_app, Functor.whiskerLeft_app,
+        Functor.rightUnitor_hom_app]
       exact baseChangeComp_comp_id f.hom ω)
 
 /-- Scalar extension `V ↦ R ⊗[k] V` is a fiber functor on finite-dimensional vector spaces over

@@ -170,24 +170,28 @@ theorem extendScalarsId'_rfl : extendScalarsId' (rfl : RingHom.id R₂ = RingHom
     extendScalarsId R₂ := by
   simp [extendScalarsId']
 
-/-- Extension of scalars along a morphism followed by a ring endomorphism equal to the identity
-is extension of scalars along the morphism. -/
+/-- Right unit coherence: `extendScalarsComp'` for `f₁₂` followed by an endomorphism equal to the
+identity, composed with the whiskered `extendScalarsId'` and the right unitor, is the identity. -/
 theorem extendScalarsComp'_hom_comp_id (h₁₂ : f₁₂ = f₂₂.comp f₁₂) :
     (extendScalarsComp' f₁₂ f₂₂ f₁₂ h₁₂).hom ≫
       Functor.whiskerLeft _ (extendScalarsId' hf₂₂).hom ≫ (Functor.rightUnitor _).hom = 𝟙 _ := by
   subst hf₂₂
-  rw [extendScalarsId', Iso.trans_hom, eqToIso_refl, Iso.refl_hom, Category.id_comp]
-  exact extendScalars_comp_id f₁₂
+  rw [extendScalarsId'_rfl]
+  -- `(RingHom.id R₂).comp f₁₂` is `f₁₂` by definition, so `extendScalarsComp'_rfl` applies.
+  exact (congrArg (·.hom ≫ _) (extendScalarsComp'_rfl f₁₂ (RingHom.id R₂))).trans
+    (extendScalars_comp_id f₁₂)
 
-/-- Extension of scalars along a ring endomorphism equal to the identity followed by a morphism is
-extension of scalars along the morphism. -/
+/-- Left unit coherence: `extendScalarsComp'` for an endomorphism equal to the identity followed by
+`f₁₂`, composed with the whiskered `extendScalarsId'` and the left unitor, is the identity. -/
 theorem extendScalarsComp'_hom_id_comp {f₁₁ : R₁ →+* R₁} (hf₁₁ : f₁₁ = RingHom.id R₁)
     (h₁₂ : f₁₂ = f₁₂.comp f₁₁) :
     (extendScalarsComp' f₁₁ f₁₂ f₁₂ h₁₂).hom ≫
       Functor.whiskerRight (extendScalarsId' hf₁₁).hom _ ≫ (Functor.leftUnitor _).hom = 𝟙 _ := by
   subst hf₁₁
-  rw [extendScalarsId', Iso.trans_hom, eqToIso_refl, Iso.refl_hom, Category.id_comp]
-  exact extendScalars_id_comp f₁₂
+  rw [extendScalarsId'_rfl]
+  -- `f₁₂.comp (RingHom.id R₁)` is `f₁₂` by definition, so `extendScalarsComp'_rfl` applies.
+  exact (congrArg (·.hom ≫ _) (extendScalarsComp'_rfl (RingHom.id R₁) f₁₂)).trans
+    (extendScalars_id_comp f₁₂)
 
 /-! ### Conjugation by the composition isomorphisms of extension of scalars -/
 

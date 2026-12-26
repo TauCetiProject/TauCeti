@@ -12,7 +12,11 @@ public import Mathlib.CategoryTheory.Preadditive.Schur
 public import Mathlib.Algebra.GroupWithZero.Idempotent
 import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.CategoryTheory.Adjunction.Limits
+import TauCeti.CategoryTheory.Monoidal.Epi
+import TauCeti.CategoryTheory.Monoidal.Mono
 import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
+import TauCeti.CategoryTheory.Semisimple.EndRing
+import TauCeti.CategoryTheory.Simple.Endomorphism
 
 /-!
 # Subobjects of the tensor unit of a rigid abelian category
@@ -55,8 +59,6 @@ variable {U V : C} {i : U ⟶ 𝟙_ C} {q : 𝟙_ C ⟶ V} [Mono i] [Epi q]
 
 /-- A subobject and the corresponding quotient of the unit have zero tensor product. -/
 private theorem isZero_sub_tensor_quot (w : i ≫ q = 0) : IsZero (U ⊗ V) := by
-  have h₁ : Mono (i ▷ V) := inferInstanceAs (Mono ((tensorRight V).map i))
-  have h₂ : Epi (U ◁ q) := inferInstanceAs (Epi ((tensorLeft U).map q))
   have h : U ◁ q ≫ i ▷ V = 0 := by
     rw [whisker_exchange, ← cancel_epi (ρ_ U).inv, ← cancel_mono (λ_ V).hom]
     simp [w, unitors_equal]
@@ -65,8 +67,6 @@ private theorem isZero_sub_tensor_quot (w : i ≫ q = 0) : IsZero (U ⊗ V) := b
 
 /-- A quotient and the corresponding subobject of the unit have zero tensor product. -/
 private theorem isZero_quot_tensor_sub (w : i ≫ q = 0) : IsZero (V ⊗ U) := by
-  have h₁ : Mono (V ◁ i) := inferInstanceAs (Mono ((tensorLeft V).map i))
-  have h₂ : Epi (q ▷ U) := inferInstanceAs (Epi ((tensorRight U).map q))
   have h : q ▷ U ≫ V ◁ i = 0 := by
     rw [← whisker_exchange, ← cancel_epi (λ_ U).inv, ← cancel_mono (ρ_ V).hom]
     simp [w, ← unitors_equal]
@@ -85,13 +85,10 @@ private theorem isZero_rightDual_tensor_quot (w : i ≫ q = 0)
   suffices f = 0 by
     rw [this]
     simp [tensorLeftHomEquiv]
-  have hU : IsZero (U ⊗ image f) := by
-    have : Epi (U ◁ factorThruImage f) :=
-      inferInstanceAs (Epi ((tensorLeft U).map (factorThruImage f)))
-    exact (isZero_sub_tensor_quot w).of_epi (U ◁ factorThruImage f)
-  have hV : IsZero (V ⊗ image f) := by
-    have : Mono (V ◁ image.ι f) := inferInstanceAs (Mono ((tensorLeft V).map (image.ι f)))
-    exact (((tensorRight _).map_isZero (isZero_quot_tensor_sub w)).of_iso
+  have hU : IsZero (U ⊗ image f) :=
+    (isZero_sub_tensor_quot w).of_epi (U ◁ factorThruImage f)
+  have hV : IsZero (V ⊗ image f) :=
+    (((tensorRight _).map_isZero (isZero_quot_tensor_sub w)).of_iso
       (α_ V U _).symm).of_mono (V ◁ image.ι f)
   have h : IsZero (𝟙_ C ⊗ image f) :=
     (hS.map (tensorRight (image f))).isZero_X₂ (hU.eq_of_src _ _) (hV.eq_of_tgt _ _)
@@ -106,8 +103,7 @@ theorem isSplitMono_of_mono_tensorUnit {U : C} (i : U ⟶ 𝟙_ C) [Mono i] : Is
   have hS : (ShortComplex.mk i (cokernel.π i) w).Exact :=
     ShortComplex.exact_of_g_is_cokernel _ (cokernelIsCokernel i)
   -- `Uᘁ ◁ i` is an isomorphism, so the evaluation factors through it.
-  have h₁ : Mono (Uᘁ ◁ i) := inferInstanceAs (Mono ((tensorLeft (Uᘁ)).map i))
-  have h₂ : Epi (Uᘁ ◁ i) := (hS.map (tensorLeft (Uᘁ))).epi_f
+  have : Epi (Uᘁ ◁ i) := (hS.map (tensorLeft (Uᘁ))).epi_f
     ((isZero_rightDual_tensor_quot w hS).eq_of_tgt _ _)
   have := isIso_of_mono_of_epi (Uᘁ ◁ i)
   let j : Uᘁ ⟶ 𝟙_ C := (ρ_ (Uᘁ)).inv ≫ inv (Uᘁ ◁ i) ≫ ε_ U Uᘁ
@@ -133,22 +129,18 @@ theorem simple_tensorUnit_iff :
   · intro _
     exact ⟨inferInstance, fun _ he ↦ IsIdempotentElem.iff_eq_zero_or_one.1 he⟩
   · rintro ⟨_, he⟩
-    have h1 : 𝟙 (𝟙_ C) ≠ 0 := fun h ↦ one_ne_zero (α := End (𝟙_ C)) (End.ext h)
-    refine ⟨fun {U} i _ ↦ ⟨fun _ h0 ↦ h1 ?_, fun h0 ↦ ?_⟩⟩
-    · rw [← IsIso.inv_hom_id i, ← cancel_epi i, IsIso.hom_inv_id_assoc, h0, zero_comp]
-    · -- The idempotent of a retraction `r` of `i` is not zero, so it is the identity.
-      obtain ⟨⟨r, hr⟩⟩ := isSplitMono_of_mono_tensorUnit i
-      rcases he (End.of (r ≫ i)) (End.ext (by simp [reassoc_of% hr])) with h | h
-      · refine absurd ?_ h0
-        have h' : r ≫ i = 0 := congrArg End.asHom h
-        rw [← Category.id_comp i, ← hr, Category.assoc, h', comp_zero]
-      · exact ⟨r, hr, congrArg End.asHom h⟩
+    refine simple_of_idempotent_eq_zero_or_id
+      (fun h ↦ one_ne_zero (α := End (𝟙_ C)) (End.ext ((IsZero.iff_id_eq_zero _).1 h)))
+      (fun e h ↦ (he (End.of e) (End.ext h)).imp (congrArg End.asHom) (congrArg End.asHom))
+      fun U i _ ↦ ?_
+    have := isSplitMono_of_mono_tensorUnit i
+    exact ⟨retraction i, by simp⟩
 
 /-- If the endomorphisms of the unit of a rigid monoidal abelian category are the scalars of a
 field `k`, as in the definition of a tensor category over `k`, then the unit is simple. -/
 theorem simple_tensorUnit_of_bijective_algebraMap (k : Type w) [Field k] [Linear k C]
-    (h : Function.Bijective (algebraMap k (End (𝟙_ C)))) : Simple (𝟙_ C) := by
-  have := (RingEquiv.ofBijective _ h).symm.toMulEquiv.isDomain
-  exact simple_tensorUnit_iff.2 ⟨inferInstance, fun _ ↦ IsIdempotentElem.iff_eq_zero_or_one.1⟩
+    (h : Function.Bijective (algebraMap k (End (𝟙_ C)))) : Simple (𝟙_ C) :=
+  simple_of_mulEquiv_end (𝟙_ C) (fun _ i _ ↦ isSplitMono_of_mono_tensorUnit i)
+    (RingEquiv.ofBijective _ h).toMulEquiv
 
 end TauCeti
