@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.Data.Nat.Choose.Bounds
-import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Data.Nat.Choose.Sum
 
 /-!
@@ -56,12 +55,6 @@ private theorem eq_sum_range_of_eq_add {j : ℕ} (h0 : ∀ t < 0, g j t = 0)
     simp only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, sub_zero, sub_sub]
     exact congrArg (· + _) (Finset.sum_congr rfl fun i _ ↦ by rw [add_comm (1 : ℝ)])
 
-/-- The hockey-stick identity `Nat.sum_antidiagonal_snd_add_choose`, summed over `range`. -/
-private theorem sum_range_sub_add_choose (N k : ℕ) :
-    ∑ i ∈ Finset.range (N + 1), (N - i + k).choose k = (N + (k + 1)).choose (k + 1) := by
-  simpa [Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] using
-    Nat.sum_antidiagonal_snd_add_choose N 0 k
-
 /-- A lower bound for `g_{n-k}` by binomial coefficients, from a lower bound `c` for `g_n` on
 `[s, ∞)`. -/
 private theorem mul_choose_le (h0 : ∀ j, ∀ t < 0, g j t = 0)
@@ -78,7 +71,7 @@ private theorem mul_choose_le (h0 : ∀ j, ∀ t < 0, g j t = 0)
     have hN : N ≤ ⌊t⌋₊ := Nat.le_floor (by linarith)
     rw [eq_sum_range_of_eq_add (h0 _) (hdiff _ (by omega)) (⌊t⌋₊ + 1) t
       (by push_cast; exact Nat.lt_floor_add_one t), show n - (k + 1) + 1 = n - k by omega,
-      ← sum_range_sub_add_choose, Finset.mul_sum]
+      ← Nat.sum_range_sub_add_choose, Finset.mul_sum]
     refine le_trans (Finset.sum_le_sum fun i hi ↦ ih (by omega) (N - i) (t - i) ?_)
       (Finset.sum_le_sum_of_subset (Finset.range_subset_range.2 (by omega)))
     rw [Finset.mem_range] at hi
@@ -95,7 +88,7 @@ private theorem le_mul_choose (h0 : ∀ j, ∀ t < 0, g j t = 0)
   | succ k ih =>
     intro hk N t ht
     rw [eq_sum_range_of_eq_add (h0 _) (hdiff _ (by omega)) (N + 1) t (by exact_mod_cast ht),
-      show n - (k + 1) + 1 = n - k by omega, ← sum_range_sub_add_choose, Finset.mul_sum]
+      show n - (k + 1) + 1 = n - k by omega, ← Nat.sum_range_sub_add_choose, Finset.mul_sum]
     refine Finset.sum_le_sum fun i hi ↦ ih (by omega) (N - i) (t - i) ?_
     rw [Finset.mem_range] at hi
     rw [Nat.cast_sub (by omega)]
@@ -126,12 +119,11 @@ private theorem div_factorial_le_of_le (h0 : ∀ j, ∀ t < 0, g j t = 0)
     (by linarith [Nat.floor_le (sub_nonneg.2 hst)])
   rw [Nat.sub_self] at key
   calc (c : ℝ) * (t + -s) ^ n / n ! ≤ c * (((N + n + 1 - n : ℕ) : ℝ) ^ n / n !) := by
-        rw [mul_div_assoc]
-        refine mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right
-          (pow_le_pow_left₀ (by linarith) ?_ n) (Nat.cast_nonneg _)) (Nat.cast_nonneg c)
-        rw [show N + n + 1 - n = N + 1 by omega]
-        push_cast
-        linarith [Nat.lt_floor_add_one (t - s)]
+        rw [mul_div_assoc, show N + n + 1 - n = N + 1 by omega]
+        gcongr
+        · linarith
+        · push_cast
+          linarith [Nat.lt_floor_add_one (t - s)]
     _ ≤ c * ((N + n).choose n : ℝ) := by gcongr; exact Nat.pow_le_choose n (N + n)
     _ ≤ g 0 t := by exact_mod_cast key
 
@@ -150,8 +142,7 @@ private theorem le_div_factorial_of_le (h0 : ∀ j, ∀ t < 0, g j t = 0)
     _ ≤ c * (((N + n : ℕ) : ℝ) ^ n / n !) := by gcongr; exact Nat.choose_le_pow_div n (N + n)
     _ ≤ c * (t + n) ^ n / n ! := by
         rw [mul_div_assoc]
-        refine mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right
-          (pow_le_pow_left₀ (by positivity) ?_ n) (Nat.cast_nonneg _)) (Nat.cast_nonneg c)
+        gcongr
         push_cast
         linarith [Nat.floor_le ht.le]
 

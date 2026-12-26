@@ -108,8 +108,9 @@ theorem finrank_map_sup_span_singleton_add_finrank_map_le {I : Ideal A} {P : A}
 `I` of a `K`-algebra `A`, and let `F, F'` be subspaces of `A` with `P F' ⊆ F`, such that every
 element of `F` lying in `I + (P)` is congruent modulo `I` to `P y` for some `y ∈ F'`. Then the
 dimension of the image of `F` modulo `I + (P)` plus that of the image of `F'` modulo `I` is the
-dimension of the image of `F` modulo `I`. This applies to graded algebras, with `P` homogeneous of
-degree `d`, `F` the elements of degree at most `t` and `F'` those of degree at most `t - d`. -/
+dimension of the image of `F` modulo `I`. This applies to graded algebras, with `I` a homogeneous
+ideal, `P` homogeneous of degree `d`, `F` the elements of degree at most `t` and `F'` those of
+degree at most `t - d`. -/
 theorem finrank_map_sup_span_singleton_add_finrank_map {I : Ideal A} {P : A}
     (hP : IsSMulRegular (A ⧸ I) P) {F F' : Submodule K A} (hPF : ∀ x ∈ F', P * x ∈ F)
     (hF : ∀ x ∈ F, x ∈ I ⊔ span {P} → ∃ y ∈ F', x - P * y ∈ I)
