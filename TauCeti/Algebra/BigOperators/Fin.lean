@@ -981,3 +981,17 @@ theorem sum_comp_eq_sum_add_sum_neg {α M : Type*} [Neg α] [AddCommMonoid M] {p
   simp only [Fin.sum_univ_add, hpos, hneg]
 
 end Fin
+
+namespace Fin
+
+/-- Splits adjacent coefficient contributions into the two boundary terms and the shifted
+interior sum, collecting coefficients when a sum is added to its index-shifted copy. -/
+theorem sum_add_shift {A : Type*} [AddCommMonoid A] {r : ℕ}
+    (a b : Fin (r + 1) → A) :
+    ∑ j, (a j + b j) =
+      a 0 + ∑ j : Fin r, (b j.castSucc + a j.succ) + b (Fin.last r) := by
+  rw [Finset.sum_add_distrib, Fin.sum_univ_succ, Fin.sum_univ_castSucc,
+    Finset.sum_add_distrib]
+  simp only [add_assoc, add_left_comm, add_comm]
+
+end Fin
