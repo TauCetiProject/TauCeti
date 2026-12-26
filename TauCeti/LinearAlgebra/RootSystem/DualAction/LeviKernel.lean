@@ -171,7 +171,7 @@ theorem coinvariantsMk_mk_coroot_eq_of_orbitRel
   obtain ⟨⟨_, γ, rfl⟩, hγ⟩ := hij
   -- A group of permutations acts by evaluation, by definition.
   have hi : i = b.basedAutSupportPerm (μ γ) j := hγ.symm
-  rw [hi, ← b.dualGaloisRepresentation_coroot_basedAutSupportPerm, ← U.quotient_mk,
+  rw [hi, ← b.dualGaloisRepresentation_coroot_basedAutSupportPerm, ← U.quotient_apply_quotientMk,
     Coinvariants.mk_self_apply]
 
 /-- If `Γ` acts on `P` through a finite group, it acts through a finite group on each quotient of
@@ -183,7 +183,7 @@ private theorem finiteIndex_ker_quotient [μ.ker.FiniteIndex]
     have h1 : P.dualGaloisRepresentation (b.basedAut.subtype.comp μ) γ = 1 := by
       rw [dualGaloisRepresentation_comp, MonoidHom.comp_apply, MonoidHom.mem_ker.1 hγ, map_one]
     refine MonoidHom.mem_ker.2 <| Submodule.linearMap_qext _ <| LinearMap.ext fun v ↦ ?_
-    simp only [LinearMap.comp_apply, mkQ_apply, U.quotient_mk, h1, one_apply_eq_self]
+    simp only [LinearMap.comp_apply, mkQ_apply, U.quotient_apply_quotientMk, h1, one_apply_eq_self]
 
 variable [IsDomain R] [CharZero R] [μ.ker.FiniteIndex]
 
@@ -217,7 +217,7 @@ theorem linearIndependent_coinvariantsMk_mk_coroot {κ : Type*} {s : κ → b.su
   refine linearIndependent_coinvariantsMk (ρ := (b.leviCorootSubrepresentation μ J hJ).quotient)
     (IsSMulRegular.of_ne_zero <| Nat.cast_ne_zero.2 Subgroup.FiniteIndex.index_ne_zero) he
     (fun γ x ↦ ?_) (s := fun i ↦ ⟨s i, hsJ i⟩) fun i i' h ↦ hs ?_
-  · rw [mkQ_apply, mkQ_apply, Subrepresentation.quotient_mk,
+  · rw [mkQ_apply, mkQ_apply, Subrepresentation.quotient_apply_quotientMk,
       dualGaloisRepresentation_coroot_basedAutSupportPerm, SubMulAction.val_smul, hsmul]
   · obtain ⟨γ, hγ⟩ := Quotient.exact h
     exact Quotient.sound ⟨⟨_, γ, rfl⟩, (hrange γ (s i')).trans (congrArg Subtype.val hγ)⟩

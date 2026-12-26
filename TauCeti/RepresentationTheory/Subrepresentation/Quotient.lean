@@ -40,6 +40,8 @@ complement.
   any complementary subrepresentation.
 * `Representation.IntertwiningMap.equivOfSurjectiveOfKerEq`: two surjective intertwining maps with
   the same kernel have equivalent targets, by the first isomorphism theorem.
+* `Representation.IntertwiningMap.quotientRangeCongr`: isomorphic intertwining maps have
+  isomorphic cokernels.
 -/
 
 public section
@@ -50,10 +52,12 @@ variable {A G W : Type*} [Ring A] [Monoid G] [AddCommGroup W] [Module A W]
   {ρ : Representation A G W}
 
 /-- The quotient by a subrepresentation acts on the class of a vector by the class of its image.
-This is `Subrepresentation.quotient_apply_mk` with the class written as `Submodule.Quotient.mk`. -/
+This is `Subrepresentation.quotient_apply_mk` for classes written with `Submodule.Quotient.mk`, the
+form in which `simp` leaves them. -/
 @[simp]
-lemma quotient_mk (ρ' : Subrepresentation ρ) (g : G) (w : W) :
+theorem quotient_apply_quotientMk (ρ' : Subrepresentation ρ) (g : G) (w : W) :
     ρ'.quotient g (Submodule.Quotient.mk w) = Submodule.Quotient.mk (ρ g w) :=
+  -- `⟦w⟧` is `Submodule.Quotient.mk w` by definition.
   ρ'.quotient_apply_mk g w
 
 /-- **The quotient map onto the quotient by a subrepresentation**, as an intertwining map from `ρ`
@@ -95,7 +99,7 @@ it. -/
 def liftQ : ρ'.quotient.IntertwiningMap σ where
   toLinearMap := ρ'.toSubmodule.liftQ f.toLinearMap h
   isIntertwining' g := Submodule.linearMap_qext _ <| LinearMap.ext fun w ↦ by
-    simp only [LinearMap.comp_apply, Submodule.mkQ_apply, quotient_mk, Submodule.liftQ_apply,
+    simp only [LinearMap.comp_apply, Submodule.mkQ_apply, quotient_apply_quotientMk, Submodule.liftQ_apply,
       Representation.IntertwiningMap.toLinearMap_apply, f.isIntertwining]
 
 /-- The linear map underlying `Subrepresentation.liftQ` is `Submodule.liftQ`. -/
@@ -203,5 +207,39 @@ theorem equivOfSurjectiveOfKerEq_symm_apply (f : ρ.IntertwiningMap σ) (g : ρ.
     (hf : Function.Surjective f) (hg : Function.Surjective g) (h : f.ker = g.ker) (v : V) :
     (equivOfSurjectiveOfKerEq f g hf hg h).symm (g v) = f v := by
   rw [← equivOfSurjectiveOfKerEq_apply f g hf hg h v, Equiv.symm_apply_apply]
+
+variable {V' : Type*} [AddCommGroup V'] [Module A V'] {ρ' : Representation A G V'}
+
+/-- **Isomorphic intertwining maps have isomorphic cokernels.** An isomorphism `(e₁, e₂)` between
+two intertwining maps `f` and `f'` induces an isomorphism between the quotients of their targets by
+their ranges. -/
+noncomputable def quotientRangeCongr (f : ρ.IntertwiningMap σ) (f' : ρ'.IntertwiningMap τ)
+    (e₁ : ρ.Equiv ρ') (e₂ : σ.Equiv τ) (h : ∀ v, e₂ (f v) = f' (e₁ v)) :
+    f.range.quotient.Equiv f'.range.quotient :=
+  .mk (Submodule.Quotient.equiv _ _ e₂.toLinearEquiv <| by
+      have h' : e₂.toLinearEquiv ∘ₗ f.toLinearMap = f'.toLinearMap ∘ₗ e₁.toLinearEquiv :=
+        LinearMap.ext h
+      rw [range_toSubmodule, range_toSubmodule, ← LinearMap.range_comp, h',
+        LinearMap.range_comp_of_range_eq_top _ e₁.toLinearEquiv.range]) fun g ↦ by
+    ext w
+    simp [IntertwiningMap.isIntertwining]
+
+/-- The isomorphism of cokernels induced by an isomorphism of intertwining maps, on classes. -/
+@[simp]
+theorem quotientRangeCongr_mk (f : ρ.IntertwiningMap σ) (f' : ρ'.IntertwiningMap τ)
+    (e₁ : ρ.Equiv ρ') (e₂ : σ.Equiv τ) (h : ∀ v, e₂ (f v) = f' (e₁ v)) (w : W) :
+    quotientRangeCongr f f' e₁ e₂ h (Submodule.Quotient.mk w) = Submodule.Quotient.mk (e₂ w) :=
+  -- `quotientRangeCongr` is `Submodule.Quotient.equiv`, which computes on classes.
+  (rfl)
+
+/-- The inverse of the isomorphism of cokernels induced by an isomorphism of intertwining maps, on
+classes. -/
+@[simp]
+theorem quotientRangeCongr_symm_mk (f : ρ.IntertwiningMap σ) (f' : ρ'.IntertwiningMap τ)
+    (e₁ : ρ.Equiv ρ') (e₂ : σ.Equiv τ) (h : ∀ v, e₂ (f v) = f' (e₁ v)) (w : W') :
+    (quotientRangeCongr f f' e₁ e₂ h).symm (Submodule.Quotient.mk w) =
+      Submodule.Quotient.mk (e₂.symm w) := by
+  rw [← e₂.apply_symm_apply w, ← quotientRangeCongr_mk f f' e₁ e₂ h, Equiv.symm_apply_apply,
+    e₂.apply_symm_apply]
 
 end Representation.IntertwiningMap
