@@ -602,8 +602,8 @@ theorem toSubmodule_GL_smul (g : GL ι K) (Λ : ProjectiveLattice B K (ι → K)
 /-- The underlying set of a translated lattice is its image under matrix multiplication. -/
 theorem coe_GL_smul (g : GL ι K) (Λ : ProjectiveLattice B K (ι → K)) :
     (↑(g • Λ) : Set (ι → K)) = ((g : Matrix ι ι K) *ᵥ ·) '' (Λ : Set (ι → K)) := by
-  rw [← coe_toSubmodule, toSubmodule_GL_smul, Submodule.map_coe]
-  rfl
+  rw [← coe_toSubmodule, toSubmodule_GL_smul, Submodule.map_coe, LinearMap.coe_restrictScalars,
+    Matrix.coe_mulVecLin, coe_toSubmodule]
 
 /-- The action of `GL ι K` on lattices preserves inclusions. -/
 @[simp]
@@ -663,8 +663,8 @@ theorem image_mulVec_standard_eq_iff {M : Matrix ι ι K} :
 of a matrix over `B`. -/
 theorem smul_standard_le_standard_iff {g : GL ι K} :
     g • standard B K ι ≤ standard B K ι ↔ ∃ A : Matrix ι ι B, A.map (algebraMap B K) = g := by
-  rw [← mapsTo_mulVec_standard_iff, Set.mapsTo_iff_image_subset, ← coe_GL_smul]
-  rfl
+  rw [← mapsTo_mulVec_standard_iff, Set.mapsTo_iff_image_subset, ← coe_GL_smul,
+    SetLike.coe_subset_coe]
 
 /-- The image of `GL ι B` in `GL ι K` fixes the standard lattice. -/
 @[simp]
