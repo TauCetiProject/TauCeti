@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.Weight
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 public import Mathlib.Probability.UniformOn
+import TauCeti.Combinatorics.Enumerative.Catalan.Basic
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
@@ -49,6 +50,9 @@ trees of each positive size. Every simply generated law is invariant under the m
   weight one, using the Catalan normalizer from `Weight.lean`.
 * `TauCeti.PlaneTree.simplyGeneratedLaw_one_eq_uniformOn`: the law of the constant weight one is the
   uniform law on the trees of the given size.
+* `TauCeti.PlaneTree.ae_size_eq_uniformOn`,
+  `TauCeti.PlaneTree.isProbabilityMeasure_uniformOn_size_eq`: this uniform law lives on the trees
+  of the given size, and it is a probability measure for each positive size.
 
 ## References
 
@@ -215,5 +219,18 @@ theorem simplyGeneratedLaw_one_eq_uniformOn (n : ℕ) :
       exact card_planeTree_size (ht ▸ t.size_pos)
     rw [simplyGeneratedLaw_one_singleton t ht, ite_eq_left (hfin.mem_toFinset.2 ht), hcard]
   · rw [simplyGeneratedLaw_singleton, ite_eq_right ht, ite_eq_right (mt hfin.mem_toFinset.1 ht)]
+
+/-- Under the uniform law on the plane trees with `n` vertices, almost every tree has `n` vertices.
+For `n = 0` this law is the zero measure. -/
+theorem ae_size_eq_uniformOn (n : ℕ) :
+    ∀ᵐ t ∂uniformOn {t : PlaneTree Unit | t.size = n}, t.size = n :=
+  simplyGeneratedLaw_one_eq_uniformOn n ▸ ae_size_eq_simplyGeneratedLaw _ n
+
+/-- The uniform law on the plane trees with `n + 1` vertices is a probability measure. -/
+instance isProbabilityMeasure_uniformOn_size_eq (n : ℕ) :
+    IsProbabilityMeasure (uniformOn {t : PlaneTree Unit | t.size = n + 1}) := by
+  rw [← simplyGeneratedLaw_one_eq_uniformOn]
+  refine isProbabilityMeasure_simplyGeneratedLaw _ _ ?_ ?_ <;>
+    simp [partitionFunction_one, (Nat.catalan_pos n).ne']
 
 end TauCeti.PlaneTree

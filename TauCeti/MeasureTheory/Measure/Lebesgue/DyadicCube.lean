@@ -67,6 +67,8 @@ Mathlib's differentiation theorem along closed balls with moving centres.
 * `TauCeti.map_volume_floor_div`: more generally, the cells `∏ᵢ [mᵢ r, (mᵢ + 1) r)` of side `r`
   all have volume `rⁿ`: the map `x ↦ (⌊xᵢ / r⌋)ᵢ` carries Lebesgue measure to `rⁿ` times counting
   measure.
+* `TauCeti.map_volume_floor_sub_div`: the same for the cells of a lattice `∏ᵢ (aᵢ + hᵢ ℤ)`, whose
+  spans `hᵢ ≠ 0` may depend on the coordinate: they have volume `|∏ᵢ hᵢ|`.
 * `TauCeti.volume_closedBall_dyadicCube_le`, `TauCeti.volume_ball_dyadicCube_le`: the concentric
   cube of `c` times the side, a sup-norm ball, has at most `cⁿ` times the volume.
 * `TauCeti.exists_forall_lt_of_mul_volume_dyadicCube_lt`: in positive dimension, the dyadic cubes
@@ -463,6 +465,33 @@ theorem volume_dyadicCube_add_one (k : ℤ) (m m' : ι → ℤ) :
     volume (dyadicCube (k + 1) m') = 2 ^ Fintype.card ι * volume (dyadicCube k m) := by
   simp [volume_dyadicCube, zpow_add_one₀, mul_pow, ENNReal.ofReal_mul, mul_comm]
 
+/-- The position of the cell of a lattice that contains a point depends measurably on the point. -/
+theorem measurable_floor_sub_div {ι : Type*} (a h : ι → ℝ) :
+    Measurable fun (x : ι → ℝ) i ↦ ⌊(x i - a i) / h i⌋ :=
+  .of_eval fun i ↦ Int.measurable_floor.comp (by fun_prop)
+
+/-- **The cells of a lattice all have the same volume.** For spans `h i ≠ 0` of any sign and centres
+`a i`, the map `x ↦ (⌊(xᵢ - aᵢ) / hᵢ⌋)ᵢ`, sending a point to the position of its cell in the lattice
+`∏ᵢ (aᵢ + hᵢ ℤ)`, carries Lebesgue measure on `ι → ℝ` to `|∏ᵢ hᵢ|` times counting measure on
+`ι → ℤ`. -/
+theorem map_volume_floor_sub_div (a : ι → ℝ) {h : ι → ℝ} (hh : ∀ i, h i ≠ 0) :
+    (volume : Measure (ι → ℝ)).map (fun x i ↦ ⌊(x i - a i) / h i⌋) =
+      ENNReal.ofReal |∏ i, h i| • Measure.count := by
+  refine Measure.ext_of_singleton fun m ↦ ?_
+  have hpre : (fun (x : ι → ℝ) (i : ι) ↦ ⌊(x i - a i) / h i⌋) ⁻¹' {m} =
+      univ.pi fun i ↦ (· + -a i) ⁻¹' ((· * (h i)⁻¹) ⁻¹' Ico (m i : ℝ) (m i + 1)) := by
+    ext x
+    simp only [mem_preimage, mem_singleton_iff, funext_iff, Int.floor_eq_iff, mem_univ_pi, mem_Ico,
+      div_eq_mul_inv, sub_eq_add_neg]
+  have hvol (i : ι) : volume ((· + -a i) ⁻¹' ((· * (h i)⁻¹) ⁻¹' Ico (m i : ℝ) (m i + 1))) =
+      ENNReal.ofReal |h i| := by
+    rw [measure_preimage_add_right, Real.volume_preimage_mul_right (inv_ne_zero (hh i)), inv_inv]
+    simp
+  rw [Measure.map_apply (measurable_floor_sub_div a h) (measurableSet_singleton m), hpre,
+    volume_pi_pi, Finset.prod_congr rfl fun i _ ↦ hvol i,
+    ← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ abs_nonneg _, ← Finset.abs_prod]
+  simp
+
 /-- **The cells of side `r` all have volume `rⁿ`.** For `r > 0`, the map `x ↦ (⌊xᵢ / r⌋)ᵢ`,
 sending a point to the position of the cell `∏ᵢ [mᵢ r, (mᵢ + 1) r)` containing it, carries
 Lebesgue measure on `ι → ℝ` to `rⁿ` times counting measure on `ι → ℤ`. For `r = 2ᵏ` the map is
@@ -470,17 +499,7 @@ Lebesgue measure on `ι → ℝ` to `rⁿ` times counting measure on `ι → ℤ
 theorem map_volume_floor_div {r : ℝ} (hr : 0 < r) :
     (volume : Measure (ι → ℝ)).map (fun x i ↦ ⌊x i / r⌋) =
       ENNReal.ofReal (r ^ Fintype.card ι) • Measure.count := by
-  have hmeas : Measurable fun (x : ι → ℝ) (i : ι) ↦ ⌊x i / r⌋ :=
-    .of_eval fun i ↦ Int.measurable_floor.comp (by fun_prop)
-  refine Measure.ext_of_singleton fun m ↦ ?_
-  have hpre : (fun (x : ι → ℝ) (i : ι) ↦ ⌊x i / r⌋) ⁻¹' {m} =
-      univ.pi fun i ↦ Ico ((m i : ℝ) * r) ((m i + 1) * r) := by
-    ext x
-    simp only [mem_preimage, mem_singleton_iff, funext_iff, mem_univ_pi, mem_Ico,
-      Int.floor_eq_iff, le_div_iff₀ hr, div_lt_iff₀ hr]
-  rw [Measure.map_apply hmeas (measurableSet_singleton m), smul_apply, Measure.count_singleton,
-    smul_eq_mul, mul_one, hpre, Real.volume_pi_Ico]
-  simp [add_one_mul, ENNReal.ofReal_pow hr.le]
+  simpa [abs_of_pos hr] using map_volume_floor_sub_div (0 : ι → ℝ) fun _ ↦ hr.ne'
 
 /-- The closed sup-norm ball about the centre of a dyadic cube of level `k` whose radius is `c`
 times half the side of the cube, the concentric cube of `c` times its side, has at most `cⁿ` times
