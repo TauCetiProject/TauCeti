@@ -166,7 +166,8 @@ noncomputable def coordAddSubgroupEquiv (hst : Disjoint s t) :
       exact ((continuous_pi_iff.1 v.continuous_coe_repr i).comp continuous_subtypeVal).congr
         fun x ↦ (v.intCast_round_repr x i).symm
   continuous_invFun :=
-    (v.equivFunL.symm.continuous.comp continuous_extendCoord).subtype_mk _
+    (v.equivFun.symm.toLinearMap.continuous_of_finiteDimensional.comp
+      continuous_extendCoord).subtype_mk _
 
 /-- The real component of `v.coordAddSubgroupEquiv hst x` consists of the coordinates on `s`. -/
 @[simp]

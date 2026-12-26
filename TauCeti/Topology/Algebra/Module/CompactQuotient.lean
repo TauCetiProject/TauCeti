@@ -95,7 +95,7 @@ theorem compactSpace_quotient_iff_span_eq_top (H : AddSubgroup V) :
   have hi : f (Pi.basisFun ℝ ι i) = b i := by
     classical
     rw [Pi.basisFun_apply]
-    exact _root_.Basis.equivFun_symm_single b i
+    simpa [f, e, Finsupp.coe_single] using b.equivFunL_symm_apply_repr (b i)
   rw [SetLike.mem_coe, AddSubgroup.mem_comap, hi]
   exact hbH i
 

@@ -177,10 +177,12 @@ theorem exists_basis_span_range_comp_inl_eq :
   let φ := (Module.finBasis ℝ E).equivFunL
   let M := L.toIntSubmodule.map (φ.toLinearEquiv.restrictScalars ℤ).toLinearMap
   let eM : L.toIntSubmodule ≃ₗ[ℤ] M := (φ.toLinearEquiv.restrictScalars ℤ).submoduleMap _
-  have : DiscreteTopology M :=
+  have : DiscreteTopology M := by
     have : DiscreteTopology L.toIntSubmodule := ‹DiscreteTopology L›
-    .of_continuous_injective (Y := L.toIntSubmodule) (f := eM.symm)
-      ((φ.symm.continuous.comp continuous_subtypeVal).subtype_mk _) eM.symm.injective
+    refine .of_continuous_injective (f := eM.symm) (continuous_induced_rng.2 ?_) eM.symm.injective
+    refine (φ.symm.continuous.comp continuous_subtypeVal).congr fun x ↦ ?_
+    -- Restricting scalars leaves the inverse function of φ unchanged.
+    exact ((φ.toLinearEquiv.restrictScalars ℤ).submoduleMap_symm_apply L.toIntSubmodule x).symm
   have : Module.Finite ℤ L.toIntSubmodule := .equiv eM.symm
   have : Module.Free ℤ L.toIntSubmodule := .of_equiv eM.symm
   -- A `ℤ`-basis of `L`, read in `E`.
@@ -195,8 +197,11 @@ theorem exists_basis_span_range_comp_inl_eq :
       ← Submodule.span_span_of_tower ℤ, hspan]
     refine eM.finrank_eq.trans ?_
     rw [← setFinrank_real_eq_finrank_int M, Set.finrank]
-    exact (congrArg (fun W : Submodule ℝ (Fin (finrank ℝ E) → ℝ) ↦ finrank ℝ W)
-      (Submodule.map_span _ _)).symm.trans (φ.toLinearEquiv.finrank_map_eq _)
+    -- The restriction to ℤ has the same underlying function as the real linear map.
+    have hM : (M : Set _) = φ.toLinearEquiv.toLinearMap '' (L.toIntSubmodule : Set E) :=
+      Submodule.map_coe _ _
+    rw [hM, ← Submodule.map_span]
+    exact φ.toLinearEquiv.finrank_map_eq _
   -- Complete it to a real basis and count the new vectors.
   let B₀ := Basis.sumExtend hv
   have := Module.Finite.finite_basis B₀
