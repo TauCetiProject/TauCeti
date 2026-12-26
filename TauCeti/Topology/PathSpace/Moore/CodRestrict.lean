@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Connected.SublevelSaturated
 public import TauCeti.Topology.PathSpace.Moore
 
 /-!
@@ -16,10 +15,6 @@ subspace `W`, of the same length (`TauCeti.MoorePath.codRestrict`). Corestrictio
 concatenation, and applied to a continuous family `e : Z → MoorePath X` of such paths it gives a
 continuous family of Moore paths of `W` (`TauCeti.MoorePath.codRestrictFamily`).
 
-The points of `γ` all lie in `W` when `W` is saturated for the sublevels of a function `f`
-(`TauCeti.IsSublevelSaturated`), `γ` starts in `W`, and `f` is at most `f γ.source` along `γ`
-(`TauCeti.MoorePath.apply_mem_of_isSublevelSaturated`).
-
 ## Main definitions
 
 * `TauCeti.MoorePath.codRestrict`: a Moore path with values in a subset, as a Moore path of it.
@@ -27,8 +22,6 @@ The points of `γ` all lie in `W` when `W` is saturated for the sublevels of a f
 
 ## Main results
 
-* `TauCeti.MoorePath.apply_mem_of_isSublevelSaturated`: a Moore path which does not rise above its
-  source stays in every saturated set containing its source.
 * `TauCeti.MoorePath.map_subtypeVal_codRestrict`, `TauCeti.MoorePath.map_subtypeVal_injective`: a
   Moore path of a subspace is determined by its image in the ambient space, which for a
   corestriction is the given path.
@@ -46,18 +39,6 @@ namespace MoorePath
 
 variable {X Z : Type*} [TopologicalSpace X] [TopologicalSpace Z]
   {W : Set X}
-
-/-! ### Moore paths in a saturated set -/
-
-/-- **A Moore path which does not rise above its source stays in every saturated set containing
-its source**: if `f` is at most `f γ.source` along `γ`, and `W` is saturated for the sublevels of
-`f`, then `γ` stays in `W` once it starts there. -/
-theorem apply_mem_of_isSublevelSaturated {α : Type*} [Preorder α] {f : X → α}
-    (hW : IsSublevelSaturated f W) {γ : MoorePath X} (hγ : γ.source ∈ W)
-    (hf : ∀ t, f (γ t) ≤ f γ.source) (t : ℝ≥0) : γ t ∈ W :=
-  hW.mem_of_joinedIn hγ (γ.joinedIn_source_apply hf t)
-
-/-! ### Corestriction of a Moore path -/
 
 /-- A Moore path all of whose points lie in `W`, as a Moore path of the subspace `W`. -/
 def codRestrict (γ : MoorePath X) (W : Set X) (h : ∀ t, γ t ∈ W) : MoorePath W where

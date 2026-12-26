@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Path
 public import TauCeti.Topology.Connected.SublevelSaturated
 public import TauCeti.Topology.ContinuousMap.CodRestrict
 public import TauCeti.Topology.PathSpace.Moore.CodRestrict
+public import TauCeti.Topology.PathSpace.Moore.SublevelSaturated
 
 /-!
 # Broken trajectories and continuation configurations in a sublevel region
