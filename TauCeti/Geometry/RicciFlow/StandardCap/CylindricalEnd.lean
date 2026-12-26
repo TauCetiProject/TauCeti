@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Cone.RadiusDomain
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Prod.Distance
 import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Curvature
-import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Prod
+import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Prod.Basic
 
 /-!
 # The cylindrical end of a standard cap
