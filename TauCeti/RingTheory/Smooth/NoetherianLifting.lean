@@ -28,14 +28,15 @@ finitely many variables and `P ⧸ J` is isomorphic to `A`.
 
 public section
 
-universe u
+universe u v
 
 /-- An algebra `A` of finite type over a Noetherian ring `R` is formally smooth if `R`-algebra maps
 out of `A` lift along every surjection of Noetherian `R`-algebras whose kernel has square zero. -/
-theorem Algebra.FormallySmooth.of_exists_lift_of_isNoetherianRing {R A : Type u} [CommRing R]
-    [IsNoetherianRing R] [CommRing A] [Algebra R A] [Algebra.FiniteType R A]
-    (H : ∀ (B B₀ : Type u) [CommRing B] [IsNoetherianRing B] [Algebra R B] [CommRing B₀]
-      [Algebra R B₀] (φ : B →ₐ[R] B₀), Function.Surjective φ → RingHom.ker φ.toRingHom ^ 2 = ⊥ →
+theorem Algebra.FormallySmooth.of_exists_lift_of_isNoetherianRing {R : Type u} {A : Type v}
+    [CommRing R] [IsNoetherianRing R] [CommRing A] [Algebra R A] [Algebra.FiniteType R A]
+    (H : ∀ (B : Type u) (B₀ : Type v) [CommRing B] [IsNoetherianRing B] [Algebra R B]
+      [CommRing B₀] [Algebra R B₀] (φ : B →ₐ[R] B₀),
+      Function.Surjective φ → RingHom.ker φ.toRingHom ^ 2 = ⊥ →
         ∀ a : A →ₐ[R] B₀, ∃ l : A →ₐ[R] B, φ.comp l = a) :
     Algebra.FormallySmooth R A := by
   obtain ⟨n, f, hf⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.1 ‹Algebra.FiniteType R A›
