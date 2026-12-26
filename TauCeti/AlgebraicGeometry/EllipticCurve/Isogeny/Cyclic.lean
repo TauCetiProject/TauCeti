@@ -259,19 +259,14 @@ theorem HasCyclicIsogeny.mul {m n : ℕ} (hm : E.HasCyclicIsogeny m) (hn : E.Has
   obtain ⟨P, hm₀, hP, hσP⟩ := (hasCyclicIsogeny_iff_exists_point E).mp hm
   obtain ⟨Q, hn₀, hQ, hσQ⟩ := (hasCyclicIsogeny_iff_exists_point E).mp hn
   -- The point `P + Q` has order `m * n` and generates the sum of the two stable subgroups:
-  -- `P` and `Q` are multiples of `P + Q`, by a Bézout relation `u m + v n = 1`.
-  obtain ⟨u, v, huv⟩ := Nat.isCoprime_iff_coprime.mpr h
-  have hmP : (m : ℤ) • P = 0 := by rw [natCast_zsmul, ← hP, addOrderOf_nsmul_eq_zero]
-  have hnQ : (n : ℤ) • Q = 0 := by rw [natCast_zsmul, ← hQ, addOrderOf_nsmul_eq_zero]
-  have key {A B : (E⁄(AlgebraicClosure F)).toAffine.Point} {a b c d : ℤ} (hA : a • A = 0)
-      (hB : b • B = 0) (hcd : c * a + d * b = 1) : A ∈ AddSubgroup.zmultiples (A + B) := by
-    refine AddSubgroup.mem_zmultiples_iff.mpr ⟨d * b, ?_⟩
-    calc (d * b) • (A + B) = (c * a + d * b) • A := by
-          simp [zsmul_add, add_zsmul, mul_zsmul, hA, hB, zsmul_zero, add_comm]
-      _ = A := by rw [hcd, one_smul]
-  have hPmem : P ∈ AddSubgroup.zmultiples (P + Q) := key hmP hnQ huv
-  have hQmem : Q ∈ AddSubgroup.zmultiples (P + Q) :=
-    add_comm Q P ▸ key hnQ hmP (by rw [add_comm, huv])
+  -- `P` and `Q` are multiples of `P + Q`, because their orders are coprime.
+  have key {A B : (E⁄(AlgebraicClosure F)).toAffine.Point}
+      (hAB : (addOrderOf B).Coprime (addOrderOf A)) : A ∈ AddSubgroup.zmultiples (A + B) := by
+    have hB : addOrderOf B • A ∈ AddSubgroup.zmultiples (A + B) := by
+      simpa [nsmul_add] using AddSubgroup.nsmul_mem_zmultiples (A + B) (addOrderOf B)
+    exact AddSubgroup.zmultiples_le.mpr hB (mem_zmultiples_nsmul_iff.mpr hAB)
+  have hPmem : P ∈ AddSubgroup.zmultiples (P + Q) := key (hP ▸ hQ ▸ h.symm)
+  have hQmem : Q ∈ AddSubgroup.zmultiples (P + Q) := add_comm Q P ▸ key (hP ▸ hQ ▸ h)
   refine (hasCyclicIsogeny_iff_exists_point E).mpr ⟨P + Q, Nat.mul_pos hm₀ hn₀, ?_, fun σ ↦ ?_⟩
   · rw [← hP, ← hQ]
     exact (AddCommute.all P Q).addOrderOf_add_eq_mul_addOrderOf_of_coprime (hP ▸ hQ ▸ h)
