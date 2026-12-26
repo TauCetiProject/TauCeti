@@ -21,7 +21,7 @@ closed symplectic manifold, and let `u` be a `C¹` solution of the Floer equatio
 points in `U` (`Zᶜ ∈ Filter.codiscreteWithin U`), for instance a finite set, with perturbation
 `K = K_s ds + K_t dt` and structures `J(z, x)` tamed by `ω`. Read in the chart at every point of
 `M`, the structures `J(z, x)` and the Hamiltonian vector fields of `K_s` and `K_t` are of class
-`C^ℓ`, `ℓ ≥ 3`, over all of `U`. If the energy density of `u` is integrable on `U`, then `u`
+`C^ℓ`, `ℓ ≥ 3`, over all of `U`. If the energy density of `u` is locally integrable on `U`, then `u`
 extends across the points of `Z` in `U` to a `C^ℓ` solution on all of `U`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_eqOn_and_contMDiffOn_of_finite_energy`). For a finite
 set `Z ⊆ U`, the extension also has the energy of `u` over `U`, and over small discs about the
@@ -71,8 +71,8 @@ boundary. Let `U` be an open set of `ℝ × ℝ`, and let the structures `J(z, x
 vector fields of `K_s` and `K_t`, read in the chart at every point of `M`, be of class `C^ℓ`,
 `ℓ ≥ 3`, over `U`, with `J(z, x)` tamed by `ω`. Let `Z` be a set without accumulation points in `U`,
 such as a finite set, and let `u` be `C¹` and solve the Floer equation `(du - X_K)^{0,1} = 0` on
-`U \ Z`, with energy density integrable on `U`. Then there is a map `v`, equal to `u` on `U \ Z`,
-which is `C^ℓ` and solves the Floer equation on `U`. -/
+`U \ Z`, with energy density locally integrable on `U`. Then there is a map `v`, equal to `u` on
+`U \ Z`, which is `C^ℓ` and solves the Floer equation on `U`. -/
 theorem IsNondegenerate.exists_eqOn_and_contMDiffOn_of_finite_energy (hω : ω.IsNondegenerate)
     (hℓ : 3 ≤ ℓ) (hU : IsOpen U)
     (hJ : ∀ α, ContDiffOn ℝ ℓ (Floer.almostComplexInChartAt I α J) (U ×ˢ (extChartAt I α).target))
@@ -84,7 +84,7 @@ theorem IsNondegenerate.exists_eqOn_and_contMDiffOn_of_finite_energy (hω : ω.I
     (hZ : Zᶜ ∈ codiscreteWithin U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u (U \ Z))
     (hfl : ∀ z ∈ U \ Z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
       (ω.perturbedMFDeriv Ks Kt u z).toLinearMap)
-    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) U) :
+    (hint : LocallyIntegrableOn (ω.floerEnergyDensity Ks Kt u) U) :
     ∃ v : ℝ × ℝ → M, EqOn v u (U \ Z) ∧ ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ℓ v U ∧
       ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (v z))
         (ω.perturbedMFDeriv Ks Kt v z).toLinearMap := by
@@ -103,8 +103,11 @@ theorem IsNondegenerate.exists_eqOn_and_contMDiffOn_of_finite_energy (hω : ω.I
       ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ℓ (update u z q) (ball z R) ∧
       ∀ y ∈ ball z R, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (J y (update u z q y)) (ω.perturbedMFDeriv Ks Kt (update u z q) y).toLinearMap := by
-    obtain ⟨R, hR, hRs⟩ :=
-      Metric.mem_nhdsWithin_iff.1 (hU.sdiff_mem_nhdsNE_of_compl_mem_codiscreteWithin hZ hz.1)
+    obtain ⟨N, hN, hNint⟩ := hint z hz.1
+    rw [hU.nhdsWithin_eq hz.1] at hN
+    obtain ⟨R, hR, hRN⟩ := Metric.mem_nhdsWithin_iff.1 (inter_mem
+      (hU.sdiff_mem_nhdsNE_of_compl_mem_codiscreteWithin hZ hz.1) (nhdsWithin_le_nhds hN))
+    have hRs : ball z R ∩ {z}ᶜ ⊆ U \ Z := fun y hy ↦ (hRN hy).1
     have hRU : ball z R ⊆ U := fun y hy ↦ by
       by_cases hyz : y = z
       · exact hyz ▸ hz.1
@@ -112,7 +115,10 @@ theorem IsNondegenerate.exists_eqOn_and_contMDiffOn_of_finite_energy (hω : ω.I
     obtain ⟨q, -, hq⟩ := hω.exists_contMDiffOn_update_of_finite_energy hℓ hR
       (fun α ↦ (hJ α).mono (hsub hRU α)) (fun α ↦ (hXs α).mono (hsub hRU α))
       (fun α ↦ (hXt α).mono (hsub hRU α)) (fun y hy ↦ hJt y (hRU hy)) (hu.mono hRs)
-      (fun y hy ↦ hfl y (hRs hy)) (hint.mono_set hRU)
+      (fun y hy ↦ hfl y (hRs hy)) (hNint.mono_set fun y hy ↦ by
+        by_cases hyz : y = z
+        · exact hyz ▸ mem_of_mem_nhds hN
+        · exact (hRN ⟨hy, hyz⟩).2)
     exact ⟨q, R, hR, fun y hy hyz ↦ (hRs ⟨hy, hyz⟩).2, hq⟩
   choose! q R hR hRZ hqC hqfl using hfill
   set v : ℝ × ℝ → M := fun y ↦ if y ∈ Z then q y else u y with hv
@@ -172,7 +178,8 @@ theorem IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_of_finite_energy_of_
     compl_finite_mem_codiscreteWithin Z.finite_toSet
   have hZnull : volume (↑Z : Set (ℝ × ℝ)) = 0 := Z.finite_toSet.measure_zero _
   obtain ⟨w, hwv, hwC, hwfl⟩ := hω.exists_eqOn_and_contMDiffOn_of_finite_energy hℓ hU hJ
-    hXs hXt hJt hZc hv hfl (hint.congr_set_ae (sdiff_null_ae_eq_self hZnull).symm)
+    hXs hXt hJt hZc hv hfl
+    (hint.congr_set_ae (sdiff_null_ae_eq_self hZnull).symm).locallyIntegrableOn
   have hS : IsOpen (U \ ↑Z) := hU.sdiff Z.finite_toSet.isClosed
   have hwv' (y : ℝ × ℝ) (hy : y ∈ U \ ↑Z) : w =ᶠ[𝓝 y] v :=
     (hS.eventually_mem hy).mono fun _ h ↦ hwv h
