@@ -100,13 +100,6 @@ instance isIso_toSSet_map_generatedByCounit (X : TopCat.{u}) :
       exact h)
   exact NatIso.isIso_of_isIso_app _
 
-/-- If a continuous map induces an isomorphism of singular simplicial sets, so does its product with
-a space. -/
-theorem isIso_toSSet_map_whiskerLeft (Z : TopCat.{u}) {X Y : TopCat.{u}} (f : X ⟶ Y)
-    (hf : IsIso (toSSet.map f)) : IsIso (toSSet.map (Z ◁ f)) := by
-  rw [Functor.Monoidal.map_whiskerLeft]
-  infer_instance
-
 /-- The natural singular simplicial set comparison induced by the generated-topology counit. -/
 def toSSetGeneratedByIso :
     (TopCat.toGeneratedByTopCat (X := G) ⋙ GeneratedByTopCat.toTopCat) ⋙ toSSet ≅ toSSet :=
@@ -416,8 +409,7 @@ theorem isIso_singularHomologyMap_ofSubsetMap_generatedByCounit {X : TopCat.{u}}
 
 /-- For a subset `B` of `X` and a space `Z`, if the homology of `Z × X` maps onto that of
 `Z × (X, B)`, then the homology of `Z × k(X)` maps onto that of `Z × (k(X), B)`, where `k(X)` is the
-refinement of `X` by a family generating every standard simplex. The products with `Z` have the same
-singular simplices. -/
+refinement of `X` by a family generating every standard simplex. -/
 theorem epi_singularHomologyπ_prodLeft_generatedBy {X : TopCat.{u}} (B : Set X) (Z : TopCat.{u})
     {n : ℕ} (h : Epi (((ofSubset B).prodLeft Z).singularHomologyπ R n)) :
     Epi (((ofSubset (X := TopCat.of (WithGeneratedByTopology G X))
@@ -428,9 +420,12 @@ theorem epi_singularHomologyπ_prodLeft_generatedBy {X : TopCat.{u}} (B : Set X)
       Z ◁ (GeneratedByTopCat.adjCounit (X := G)).app X := by
     rw [prodLeftMap_fst, ofSubsetMap_fst, id_tensorHom]
     exact congrArg (Z ◁ ·) (TopCat.hom_ext (GeneratedByTopCat.adjCounit_app_hom G X).symm)
+  -- the products with `Z` have the same singular simplices
   refine epi_singularHomologyπ_of_isIso_toSSet R (prodLeftMap c (𝟙 Z)) ?_ (fun x hx ↦ ?_) h
-  · exact hc ▸ TauCeti.TopCat.isIso_toSSet_map_whiskerLeft Z _
-      (TauCeti.TopCat.isIso_toSSet_map_generatedByCounit G X)
+  · have : IsIso (toSSet.map (Z ◁ (GeneratedByTopCat.adjCounit (X := G)).app X)) := by
+      rw [Functor.Monoidal.map_whiskerLeft]
+      infer_instance
+    exact hc ▸ this
   · have hx' := (mem_range_prodLeft_map (P := ofSubset B)).1 hx
     rw [range_ofSubset_map, prodLeftMap_fst, ofSubsetMap_fst] at hx'
     refine (mem_range_prodLeft_map (x := x)).2 ?_

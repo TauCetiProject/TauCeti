@@ -13,7 +13,7 @@ import TauCeti.AlgebraicTopology.JamesReducedProduct.Colimit
 
 Let `X` be a space whose basepoint `x₀` is closed and has a neighbourhood deforming into it, and let
 `k` be a commutative ring. Multiplication by a letter is a continuous map
-`μ : k(J X × X) → J X`, `(w, x) ↦ w * x`, from the product with its compactly generated topology
+`μ : (w, x) ↦ w * x` to `J X` from the product `J X × X` with its compactly generated topology
 (`TauCeti.JamesReducedProduct.mulLetter`). This file shows that every class of positive degree in
 the homology of `J X` is of the form `μ_* d`, where `d` vanishes in the homology of the first factor
 `J X` (`TauCeti.JamesReducedProduct.map_mulLetter_ker_fst_eq_top`).
@@ -29,14 +29,12 @@ The proof climbs the word-length filtration `J_r X`.
   what makes the induction on `r` work, because `(J_(r+2) X, J_(r+1) X)` has the homology of the
   product of `(J_(r+1) X, J_r X)` with `(X, x₀)`.
 * So a class of `J_(r+1) X` is the sum of a class of `J_r X` and the image of a class `y` under the
-  multiplication `k(J_r X × X) → J_(r+1) X`. The class `y` minus the image of its first component
+  multiplication `J_r X × X → J_(r+1) X`. The class `y` minus the image of its first component
   under `w ↦ (w, x₀)` vanishes in the first factor, and this changes `μ_* y` by a class of `J_r X`.
 
 ## Main declarations
 
 * `TauCeti.JamesReducedProduct.mulLetter`: multiplication by a letter.
-* `TauCeti.JamesReducedProduct.exists_singularHomologyMap_subtypeVal_filtration_eq`: homology
-  classes come from a stage of the filtration.
 * `TauCeti.JamesReducedProduct.epi_singularHomologyπ_prodLeft_filtrationPair`: the homology of a
   stage maps onto its homology relative to the previous stage.
 * `TauCeti.JamesReducedProduct.map_mulLetter_ker_fst_eq_top`: classes of positive degree are
@@ -59,19 +57,6 @@ universe u
 namespace TauCeti.JamesReducedProduct
 
 variable {X : Type u} [TopologicalSpace X] {x₀ : X}
-
-/-! ### Homology classes come from a stage of the filtration -/
-
-/-- **Every homology class of `J X` comes from a stage `J_r X` of the word-length filtration**, when
-a neighbourhood of the basepoint deforms into it. -/
-theorem exists_singularHomologyMap_subtypeVal_filtration_eq (k : Type u) [Ring k]
-    (hN : Nonempty (NeighborhoodDeformation ({x₀} : Set X))) (n : ℕ)
-    (c : ((singularChains k).obj (.of (JamesReducedProduct X x₀))).homology n) :
-    ∃ r y, ContinuousMap.singularHomologyMap k n (.subtypeVal (filtration X x₀ r)) y = c := by
-  have : PreservesFilteredColimitsOfSize.{0, 0} (forget (ModuleCat.{u} k)) :=
-    preservesSmallestFilteredColimits_of_preservesFilteredColimits _
-  exact Concrete.isColimit_exists_rep _
-    (isColimitSingularHomologyFiltration X x₀ hN (ModuleCat.of k k) n) c
 
 /-! ### The homology of a stage maps onto the relative homology -/
 
@@ -112,7 +97,13 @@ private theorem epi_singularHomologyπ_prodLeft_filtrationProdLetterPair_of_filt
   have key := TopPair.epi_singularHomologyπ_prodLeft_generatedBy (ModuleCat.of k k)
     (fun K : CompHaus.{u} ↦ K) (filtrationProdSubspace X x₀ r) Z
     (epi_singularHomologyπ_prodLeft_filtrationProdPair_of_filtrationPair k h hN r n ih Z)
-  rw [filtrationProdLetterPair, filtrationProdCounit_eq_ofHom]
+  have hcounit : filtrationProdCounit X x₀ r =
+      TopCat.ofHom (WithGeneratedByTopology.counit (fun K : CompHaus.{u} ↦ K)
+        (filtration X x₀ (r + 1) × X)) :=
+    TopCat.ext fun z ↦ (filtrationProdCounit_apply z).trans
+      (WithGeneratedByTopology.counit_apply (X := filtration X x₀ (r + 1) × X)
+        (fun K : CompHaus.{u} ↦ K) z).symm
+  rw [filtrationProdLetterPair, hcounit]
   exact key
 
 /-- **The homology of `J_(r+1) X` maps onto its homology relative to `J_r X`**, and this remains
@@ -148,7 +139,8 @@ private theorem exists_singularHomologyπ_filtrationMulLetter_eq (r n : ℕ)
         (filtrationPair X x₀ r).singularHomologyπ (ModuleCat.of k k) n c := by
   cases r with
   | zero =>
-    -- multiplication by a letter is a homeomorphism `k(J_0 X × X) → J_1 X`
+    -- multiplication by a letter is a homeomorphism to `J_1 X` from the compactly generated
+    -- product `J_0 X × X`
     have hmul : IsHomeomorph (filtrationMulLetter X x₀ 0) := by
       refine isHomeomorph_iff_isQuotientMap_injective.2
         ⟨isQuotientMap_filtrationMulLetter h 0, fun z z' hz ↦ ?_⟩
@@ -183,14 +175,14 @@ end Epi
 /-! ### Multiplication by a letter -/
 
 variable (X x₀) in
-/-- The product `k(J X × X)` of the James reduced product and the space of letters, with its
-compactly generated topology. -/
+/-- The product `J X × X` of the James reduced product and the space of letters, with its compactly
+generated topology. -/
 abbrev prodLetter : Type u :=
   WithGeneratedByTopology (fun K : CompHaus.{u} ↦ K) (JamesReducedProduct X x₀ × X)
 
 variable (X x₀) in
 /-- The multiplication `(w, x) ↦ w * x` of a word by a letter, as a continuous map
-`k(J X × X) → J X`. -/
+to `J X` from the product `J X × X` with its compactly generated topology. -/
 def mulLetter : C(prodLetter X x₀, JamesReducedProduct X x₀) where
   toFun z := (WithGeneratedByTopology.equiv z).1 * letter (WithGeneratedByTopology.equiv z).2
   continuous_toFun := by
@@ -206,8 +198,9 @@ theorem mulLetter_apply (z : prodLetter X x₀) :
   (rfl)
 
 open ContinuousMap in
-/-- Modulo the images of the classes on `k(J X × X)` which vanish on the first factor,
-multiplication by a letter induces the same map on homology as the projection to that factor. -/
+/-- Modulo the images of the classes on the compactly generated product `J X × X` which vanish on
+the first factor, multiplication by a letter induces the same map on homology as the projection to
+that factor. -/
 private theorem mulLetter_sub_fst_mem (k : Type u) [Ring k] {n : ℕ}
     (z : ((singularChains k).obj (.of (prodLetter X x₀))).homology n) :
     singularHomologyMap k n (mulLetter X x₀) z -
@@ -228,8 +221,9 @@ private theorem mulLetter_sub_fst_mem (k : Type u) [Ring k] {n : ℕ}
   · rw [map_sub, ← singularHomologyMap_comp (mulLetter X x₀) s, hms, singularHomologyMap_id]
 
 open ContinuousMap in
-/-- The images in `J X` of a class `y` on `k(J_r X × X)` under multiplication by a letter and under
-the projection to `J_r X` differ by a product of a class which vanishes on the first factor. -/
+/-- The images in `J X` of a class `y` on the compactly generated product `J_r X × X` under
+multiplication by a letter and under the projection to `J_r X` differ by a product of a class which
+vanishes on the first factor. -/
 private theorem singularHomologyMap_filtrationMulLetter_sub_mem (k : Type u) [Ring k] {r n : ℕ}
     (y : ((singularChains k).obj (.of (filtrationProdLetter X x₀ r))).homology n) :
     singularHomologyMap k n (.subtypeVal (filtration X x₀ (r + 1)))
@@ -239,7 +233,7 @@ private theorem singularHomologyMap_filtrationMulLetter_sub_mem (k : Type u) [Ri
       (singularHomologyMap k n (.comp .fst (WithGeneratedByTopology.counit _ _) :
         C(prodLetter X x₀, JamesReducedProduct X x₀))).ker.map
           (singularHomologyMap k n (mulLetter X x₀)) := by
-  -- the inclusion `k(J_r X × X) → k(J X × X)`
+  -- the inclusion of `J_r X × X` in `J X × X`, both compactly generated
   let l : C(filtrationProdLetter X x₀ r, prodLetter X x₀) :=
     ((ContinuousMap.prodMap (.subtypeVal (filtration X x₀ r)) (.id X)).comp
       (WithGeneratedByTopology.counit _ _)).toGeneratedBy _
@@ -262,8 +256,9 @@ private theorem singularHomologyMap_filtrationMulLetter_sub_mem (k : Type u) [Ri
 
 open ContinuousMap in
 /-- **Classes of positive degree on `J X` are products**: if the basepoint of `X` is closed and a
-neighbourhood of it deforms into it, multiplication by a letter `k(J X × X) → J X` maps the classes
-on `k(J X × X)` which vanish on the first factor onto the homology of `J X` in degree `n + 1`. -/
+neighbourhood of it deforms into it, multiplication by a letter maps the classes on the compactly
+generated product `J X × X` which vanish on the first factor onto the homology of `J X` in degree
+`n + 1`. -/
 theorem map_mulLetter_ker_fst_eq_top (k : Type u) [CommRing k] (h : IsClosed ({x₀} : Set X))
     (hN : Nonempty (NeighborhoodDeformation ({x₀} : Set X))) (n : ℕ) :
     (singularHomologyMap k (n + 1) (.comp .fst (WithGeneratedByTopology.counit _ _) :
@@ -285,14 +280,17 @@ theorem map_mulLetter_ker_fst_eq_top (k : Type u) [CommRing k] (h : IsClosed ({x
     -- `J_0 X` is a point
     have : Unique (filtration X x₀ 0) :=
       ⟨⟨⟨1, one_mem_filtration 0⟩⟩, fun w ↦ Subtype.ext (by simpa using w.property)⟩
-    have := ModuleCat.subsingleton_of_isZero (isZero_singularHomologyFunctor_of_contractibleSpace
-      (ModuleCat.of k k) (TopCat.of (filtration X x₀ 0)) n.succ_ne_zero)
-    rw [show c = 0 from Subsingleton.elim (α := ((singularHomologyFunctor (ModuleCat.{u} k)
-      (n + 1)).obj (ModuleCat.of k k)).obj (.of (filtration X x₀ 0))) c 0, map_zero]
+    have h₀ := isZero_singularHomologyFunctor_of_contractibleSpace (ModuleCat.of k k)
+      (TopCat.of (filtration X x₀ 0)) n.succ_ne_zero
+    rw [singularHomologyFunctor_obj_obj] at h₀
+    have := ModuleCat.subsingleton_of_isZero h₀
+    rw [Subsingleton.elim c 0, map_zero]
     exact D.zero_mem
   | succ r ih =>
     intro c
-    -- `c` is the sum of the image of a class `y` under multiplication and a class of `J_r X`
+    -- `c` is the sum of the image of a class `y` under multiplication and a class of `J_r X`. The
+    -- subspace of `filtrationPair X x₀ r` is by definition the set of words of `J_(r+1) X` which lie
+    -- in `J_r X`; `ρ` below identifies it with the stage `J_r X`.
     obtain ⟨y, hy⟩ := exists_singularHomologyπ_filtrationMulLetter_eq k h hN r (n + 1) c
     obtain ⟨c', hc'⟩ := (ShortComplex.moduleCat_exact_iff _).1
       ((filtrationPair X x₀ r).singularHomology_exact_space (ModuleCat.of k k) (n + 1))
@@ -302,11 +300,15 @@ theorem map_mulLetter_ker_fst_eq_top (k : Type u) [CommRing k] (h : IsClosed ({x
         (c - singularHomologyMap k (n + 1) (filtrationMulLetter X x₀ r) y) ∈ D := by
       let ρ : C({w : filtration X x₀ (r + 1) | (w : JamesReducedProduct X x₀) ∈ filtration X x₀ r},
         filtration X x₀ r) := ⟨fun w ↦ ⟨w.val, w.property⟩, by fun_prop⟩
-      refine mem_of_eq_of_mem ?_ (ih (singularHomologyMap k (n + 1) ρ c'))
-      -- both sides are the image of `c'` under the inclusion of `J_r X` in `J X`
-      exact (congrArg _ hc'.symm).trans <|
-        (singularHomologyMap_comp (.subtypeVal (filtration X x₀ (r + 1))) (.subtypeVal _) c').symm
-          |>.trans (singularHomologyMap_comp (.subtypeVal (filtration X x₀ r)) ρ c')
+      -- both composites are the inclusion of `J_r X` in `J X`
+      have hρ : (ContinuousMap.subtypeVal (filtration X x₀ (r + 1))).comp (.subtypeVal _) =
+          (ContinuousMap.subtypeVal (filtration X x₀ r)).comp ρ := by
+        ext1 w
+        rfl
+      refine mem_of_eq_of_mem ((congrArg _ hc'.symm).trans ?_)
+        (ih (singularHomologyMap k (n + 1) ρ c'))
+      exact ((singularHomologyMap_comp _ (.subtypeVal _) c').symm.trans
+        (congrArg (singularHomologyMap k (n + 1) · c') hρ)).trans (singularHomologyMap_comp _ ρ c')
     have h₂ := singularHomologyMap_filtrationMulLetter_sub_mem k y
     have h₃ := D.add_mem h₁ (D.add_mem h₂ (ih (singularHomologyMap k (n + 1)
       (.comp .fst (WithGeneratedByTopology.counit _ _)) y)))

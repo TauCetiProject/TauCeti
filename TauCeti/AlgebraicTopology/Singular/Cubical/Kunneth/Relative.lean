@@ -399,27 +399,7 @@ private theorem isIso_singularHomologyMap_prodLeftMap_of_tensorHom {n : ℕ}
   simp only [homologyMap_comp] at hn
   have : IsIso (homologyMap (cubicalChainComplexMap k (prodLeftMap f g)) n) :=
     IsIso.of_isIso_fac_left hn.symm
-  rw [homologyMap_cubicalChainComplexMap_eq] at this
-  exact (isIso_comp_right_iff _ _).1 ((isIso_comp_left_iff _ _).1 this)
-
-/-- A map inducing an isomorphism on singular homology induces one on normalized cubical
-homology. -/
-private theorem isIso_homologyMap_normalizedCubicalChainComplex_map {n : ℕ}
-    (hg : IsIso (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj
-      (ModuleCat.of k k)).map g)) :
-    IsIso (homologyMap ((normalizedCubicalChainComplex k).map g) n) := by
-  -- `hg` is about the same map: `singularChains k` is the singular chain complex functor
-  have : IsIso (homologyMap ((singularChains k).map g) n) := hg
-  exact IsIso.of_isIso_fac_left
-    (TauCeti.singularCubicalHomologyIso_hom_naturality (k := k) g n).symm
-
-/-- A map of pairs inducing an isomorphism on relative singular homology induces one on relative
-cubical homology. -/
-private theorem isIso_homologyMap_cubicalChainComplexMap {n : ℕ}
-    (hf : IsIso (TopPair.singularHomologyMap f (ModuleCat.of k k) n)) :
-    IsIso (homologyMap (cubicalChainComplexMap k f) n) := by
-  rw [homologyMap_cubicalChainComplexMap_eq]
-  infer_instance
+  exact (isIso_homologyMap_cubicalChainComplexMap_iff _ _ _).1 this
 
 /-- **Products of homology isomorphisms**: if a map of spaces `g : X ⟶ X'` and a map of pairs
 `f : (Y, B) ⟶ (Y', B')` induce isomorphisms on singular homology with coefficients in a commutative
@@ -434,10 +414,10 @@ theorem isIso_singularHomologyMap_prodLeftMap
   -- equivalences, so their tensor product is one.
   have : QuasiIso ((normalizedCubicalChainComplex k).map g) :=
     (quasiIso_iff _).2 fun n ↦ (quasiIsoAt_iff_isIso_homologyMap _ _).2
-      (isIso_homologyMap_normalizedCubicalChainComplex_map k g (hg n))
+      ((isIso_homologyMap_normalizedCubicalChainComplex_map_iff g n).2 (hg n))
   have : QuasiIso (cubicalChainComplexMap k f) :=
     (quasiIso_iff _).2 fun n ↦ (quasiIsoAt_iff_isIso_homologyMap _ _).2
-      (isIso_homologyMap_cubicalChainComplexMap k f (hf n))
+      ((isIso_homologyMap_cubicalChainComplexMap_iff k f n).2 (hf n))
   have h := (HomotopyEquiv.mapBifunctor (curriedTensor (ModuleCat.{u} k)) (ComplexShape.down ℕ)
     (.ofQuasiIsoOfProjective ((normalizedCubicalChainComplex k).map g))
     (.ofQuasiIsoOfProjective (cubicalChainComplexMap k f))).quasiIso_hom
@@ -462,8 +442,8 @@ theorem isIso_singularHomologyMap_prodLeftMap_succ [IsDomain k] [IsPrincipalIdea
     (cubicalChainComplexMap k f) m fun p q hpq ↦ ?_
   · exact key
   exact (h p q hpq).imp
-    (fun h ↦ ⟨isIso_homologyMap_normalizedCubicalChainComplex_map k g h.1,
-      isIso_homologyMap_cubicalChainComplexMap k f h.2⟩)
+    (fun h ↦ ⟨(isIso_homologyMap_normalizedCubicalChainComplex_map_iff g p).2 h.1,
+      (isIso_homologyMap_cubicalChainComplexMap_iff k f q).2 h.2⟩)
     fun h ↦ ⟨h.1.of_iso (singularCubicalHomologyIso k P q).symm,
       h.2.of_iso (singularCubicalHomologyIso k P' q).symm⟩
 
@@ -486,7 +466,8 @@ private theorem existsUnique_singularHomologyπ_eq (x₀ : X) (n : ℕ)
         (ModuleCat.of k k) n c = e := by
   let Q := (TopPair.ofSubset (X := .of X) {x₀}).prodLeft (.of A)
   -- the retraction of `A × X` onto `A × {x₀}` is the projection to `A` followed by the inverse of
-  -- the projection `A × {x₀} → A`
+  -- the projection `A × {x₀} → A`. The spaces `Q.fst` and `Q.snd` of the pair are by definition
+  -- `A × X` and `A × {x₀}`, so its homology maps are maps `singularHomologyMap` of these products.
   let s : C(A, A × ({x₀} : Set X)) := .prodMk (.id A) (.const A ⟨x₀, rfl⟩)
   let r : Q.fst ⟶ Q.snd := TopCat.ofHom (s.comp .fst)
   have hr : Q.map ≫ r = 𝟙 _ :=
@@ -497,9 +478,14 @@ private theorem existsUnique_singularHomologyπ_eq (x₀ : X) (n : ℕ)
       (TopPair.singularHomologySplittingOfRetraction_r (ModuleCat.of k k) r hr n) c
   have hσ (c) : σ.r c = singularHomologyMap k n s (singularHomologyMap k n .fst c) :=
     (hσr c).trans (singularHomologyMap_comp s .fst c)
-  have hσ' (c) : singularHomologyMap k n .fst c = singularHomologyMap k n .fst (σ.r c) :=
-    (singularHomologyMap_comp (.fst : C(A × ({x₀} : Set X), A)) (s.comp .fst) c).trans
-      (congrArg _ (hσr c).symm)
+  have hs : (ContinuousMap.fst : C(A × ({x₀} : Set X), A)).comp (s.comp .fst) =
+      (.fst : C(A × X, A)) := by
+    ext1 p
+    rfl
+  have hσ' (c) : singularHomologyMap k n (.fst : C(A × X, A)) c =
+      singularHomologyMap k n .fst (σ.r c) := by
+    refine Eq.trans ?_ (congrArg _ (hσr c).symm)
+    rw [← singularHomologyMap_comp, hs]
   refine ⟨σ.s e, ⟨?_, ConcreteCategory.congr_hom σ.s_g e⟩, fun c ⟨h₁, h₂⟩ ↦ ?_⟩
   · exact (hσ' _).trans ((congrArg _ (ConcreteCategory.congr_hom σ.s_r e)).trans (map_zero _))
   · -- `c` is the sum of its components `σ.r c = 0` and `σ.s e`
@@ -531,7 +517,7 @@ theorem bijOn_ker_singularHomologyMap_prodMap_id [IsDomain k] [IsPrincipalIdealR
       (TopPair.isIso_singularHomologyMap_prodLeftMap_succ k (TopCat.ofHom g) (𝟙 P) fun p i hpi ↦ ?_)
     obtain rfl | hi := eq_or_ne i 0
     · exact .inr ⟨h₀, h₀⟩
-    · refine .inl ⟨(ConcreteCategory.isIso_iff_bijective _).2 (hg p (by omega)), ?_⟩
+    · refine .inl ⟨(bijective_singularHomologyMap_iff g).1 (hg p (by omega)), ?_⟩
       rw [TopPair.singularHomologyMap_id]
       infer_instance
   have hπ (c) : G ((P.prodLeft (.of A)).singularHomologyπ (ModuleCat.of k k) (n + 1) c) =

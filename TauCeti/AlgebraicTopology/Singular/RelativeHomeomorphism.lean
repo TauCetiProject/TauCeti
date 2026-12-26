@@ -225,11 +225,7 @@ theorem isIso_singularHomologyMap_prodExcisionMap_of_neighborhoodDeformation
 
 /-- Let `P = (X, A)` and `Q = (Y, B)` be pairs such that `A` is a retract of `X` and `B` is closed
 in `Y` with a neighbourhood deforming into it. Then the map
-`Hₙ(X × Y, X × B) ⟶ Hₙ(X × Y, A × Y ∪ X × B)` is an epimorphism.
-
-This is seen in the long exact sequence of the triple `(X × Y, A × Y ∪ X × B, X × B)`: the map
-`Hₙ₋₁(A × Y ∪ X × B, X × B) ⟶ Hₙ₋₁(X × Y, X × B)` is a monomorphism, because its source is
-`Hₙ₋₁(A × (Y, B))` by excision and the retraction induces a left inverse. -/
+`Hₙ(X × Y, X × B) ⟶ Hₙ(X × Y, A × Y ∪ X × B)` is an epimorphism. -/
 theorem epi_singularHomologyMap_prodLeftToProdSubspace {P Q : TopPair.{w}} {r : P.fst ⟶ P.snd}
     (hr : P.map ≫ r = 𝟙 _) (hQ : IsClosed (range Q.map))
     (N : TauCeti.NeighborhoodDeformation (range Q.map)) (n : ℕ) :
@@ -250,6 +246,9 @@ theorem epi_singularHomologyMap_prodLeftToProdSubspace {P Q : TopPair.{w}} {r : 
   cases n with
   | zero => infer_instance
   | succ m =>
+    -- In the long exact sequence of the triple `(X × Y, A × Y ∪ X × B, X × B)`, the map
+    -- `Hₘ(A × Y ∪ X × B, X × B) ⟶ Hₘ(X × Y, X × B)` is a monomorphism, because its source is
+    -- `Hₘ(A × (Y, B))` by excision and the retraction induces a left inverse.
     refine (T.singularHomology_exact_outer R (m + 1) m).epi_f ?_
     have : Mono (TopPair.singularHomologyMap (TauCeti.TopTriple.innerToTotal.app T) R m) := by
       have := isIso_singularHomologyMap_prodExcisionMap_of_neighborhoodDeformation R P Q hQ N m

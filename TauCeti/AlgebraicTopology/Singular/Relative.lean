@@ -791,10 +791,10 @@ variable {P P'} in
 epimorphism on `Hₙ`, then `Hₙ(X') ⟶ Hₙ(X', A')` is an epimorphism. -/
 lemma epi_singularHomologyπ_of_epi_singularHomologyMap {n : ℕ} (hP : Epi (P.singularHomologyπ R n))
     (hf : Epi (TopPair.singularHomologyMap f R n)) : Epi (P'.singularHomologyπ R n) := by
-  have := epi_comp (P.singularHomologyπ R n) (TopPair.singularHomologyMap f R n)
-  -- `this` is passed explicitly: instance search does not see that the source of
-  -- `singularHomologyπ`, the homology of `(toSSetPair.obj P).right`, is that of `P.fst`
-  exact @epi_of_epi_fac _ _ _ _ _ _ _ _ this (singularHomologyπ_naturality f R n)
+  have : Epi (SSet.homologyMap (TopCat.toSSet.map (Hom.fst f)) R n ≫ P'.singularHomologyπ R n) := by
+    rw [singularHomologyπ_naturality]
+    exact epi_comp' hP hf
+  exact epi_of_epi (SSet.homologyMap (TopCat.toSSet.map (Hom.fst f)) R n) _
 
 variable {P P'} in
 /-- For isomorphic pairs, `Hₙ(X) ⟶ Hₙ(X, A)` is an epimorphism for one exactly when it is for the

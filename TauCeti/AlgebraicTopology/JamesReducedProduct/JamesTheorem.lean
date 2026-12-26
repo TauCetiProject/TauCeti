@@ -110,8 +110,7 @@ private theorem bijective_singularHomologyMap_jamesMap_zero [PathConnectedSpace 
       (inferInstanceAs (PathConnectedSpace (MooreLoopSpace _ _)))
   have key := singularHomologyMap_singularHomology₀ε (ModuleCat.of k k)
     (TopCat.ofHom (jamesMap u hu).toContinuousMap)
-  exact (ConcreteCategory.isIso_iff_bijective _).1
-    (@IsIso.of_isIso_fac_right _ _ _ _ _ _ _ _ hΩ hJ key)
+  exact (ContinuousMap.bijective_singularHomologyMap_iff _).2 (IsIso.of_isIso_fac_right key)
 
 variable [PathConnectedSpace X]
 
@@ -136,8 +135,8 @@ private theorem bijective_singularHomologyMap_jamesMap (k : Type u) [CommRing k]
     have hΩ := ReducedSuspension.bijective_singularHomologyMap_fst_prod_mul_meridian h hx₀
       (ReducedSuspension.mooreMeridian u fun x ↦ (hu x).1)
       (ReducedSuspension.toPath_mooreMeridian u _) k n
-    have hκ : Function.Bijective (singularHomologyMap k (n + 1) κ) := 
-      (ConcreteCategory.isIso_iff_bijective _).1
+    have hκ : Function.Bijective (singularHomologyMap k (n + 1) κ) :=
+      (bijective_singularHomologyMap_iff κ).2
         (isIso_singularHomologyFunctor_map_generatedByCounit (ModuleCat.of k k) _ (.of _) (n + 1))
     have hj := bijOn_ker_singularHomologyMap_prodMap_id k (X := X) (n := n) j fun p hp ↦
       ih p (by omega)
@@ -173,7 +172,7 @@ theorem isWeakHomotopyEquivalence_jamesMap (u : C(X, ℝ≥0)) (hu : ∀ x, u x 
   have : IsPrincipalIdealRing (ULift.{u} ℤ) :=
     .of_surjective ULift.ringEquiv.symm (ULift.ringEquiv (R := ℤ)).symm.surjective
   (isWeakHomotopyEquivalence_jamesMap_iff (k := ULift.{u} ℤ) ULift.ringEquiv u hu).2 fun m ↦
-    (ConcreteCategory.isIso_iff_bijective _).2
+    (ContinuousMap.bijective_singularHomologyMap_iff _).1
       (bijective_singularHomologyMap_jamesMap (ULift.{u} ℤ) u hu h m)
 
 omit [PathConnectedSpace X] in
