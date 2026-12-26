@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Connection.Contraction
 public import TauCeti.RingTheory.Connection.DeRham
 
 import TauCeti.LinearAlgebra.TensorProduct.Basic
@@ -42,6 +43,8 @@ structure on modules with connection.
   tensors, and `TauCeti.ModuleConnection.isHorizontal_iff_tmul` tests horizontality of a map out
   of `M ⊗[A] N` on pure tensors; `TauCeti.ModuleConnection.isIntegrable_iff_tmul` does the same
   for integrability.
+* `TauCeti.ModuleConnection.contract_tensor_tmul`: contraction against a functional on the
+  one-forms differentiates pure tensors by the Leibniz rule.
 * `TauCeti.ModuleConnection.curvature_tensor_tmul`: the curvature of the tensor product is
   `K ⊗ 1 + 1 ⊗ K'`.
 * `TauCeti.ModuleConnection.IsIntegrable.tensor`: the tensor product of integrable connections is
@@ -229,6 +232,25 @@ theorem isHorizontal_tensor_rid (c : ModuleConnection d M) :
   simp
 
 end Semiring
+
+/-! ### Contraction -/
+
+section Contraction
+
+variable {R A Ω : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [AddCommMonoid Ω] [Module A Ω] [Module R Ω] {d : Derivation R A Ω}
+  {M N : Type*} [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
+  [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
+
+/-- Contracting the tensor product connection against a functional `φ` on the one-forms obeys
+the Leibniz rule: `∇_φ (m ⊗ n) = ∇_φ m ⊗ n + m ⊗ ∇'_φ n`. -/
+@[simp]
+theorem contract_tensor_tmul (c : ModuleConnection d M) (c' : ModuleConnection d N)
+    (φ : Ω →ₗ[A] A) (m : M) (n : N) :
+    (c.tensor c').contract φ (m ⊗ₜ n) = c.contract φ m ⊗ₜ n + m ⊗ₜ c'.contract φ n := by
+  simp [contract_apply, LinearMap.tensorComponent_rTensor]
+
+end Contraction
 
 /-! ### Curvature -/
 
