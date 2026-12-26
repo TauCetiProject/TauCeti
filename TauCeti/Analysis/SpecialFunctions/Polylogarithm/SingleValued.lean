@@ -64,9 +64,9 @@ Distribution `Lₙ(z^m) = m^{n - 1} ∑_j Lₙ(ζ^j z)` follows termwise from di
 principal polylogarithms with their lower boundary values, since `log |z^m| = m log |z|`. At an
 `m`-th root of unity only the term `k = 0` survives.
 
-Off the cut every principal `Liⱼ` is holomorphic, so `Lₙ` is real analytic there except at `0`.
-Inversion exchanges the cut `(1, ∞)` with the interval `(0, 1)`, and so carries real analyticity to
-the points of the cut.
+Off the closed ray `[1, ∞)` every principal `Liⱼ` is holomorphic, so `Lₙ` is real analytic there
+except possibly at `0`. Inversion exchanges the cut `(1, ∞)` with the interval `(0, 1)`, and so
+carries real analyticity to the points of the cut.
 
 The definition is meant for `n ≥ 2`. In weight one the truncated sum is `-log |1 - z|`, which is
 neither `log |z|` nor Zagier's `P₁(z) = log |z| / 2 - log |1 - z|`, whose extra term `k = n` (with
