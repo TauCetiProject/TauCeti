@@ -5,80 +5,68 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.ConstMulAction
+public import Mathlib.Topology.ContinuousMap.Algebra
 public import Mathlib.Analysis.Normed.Group.Constructions
 public import Mathlib.Analysis.Normed.Group.Real
-public import Mathlib.Topology.ContinuousMap.Basic
-public import Mathlib.Topology.Algebra.ConstMulAction
-public import Mathlib.GroupTheory.GroupAction.Defs
-import Mathlib.Topology.UrysohnsLemma
+import Mathlib.Topology.Separation.CompletelyRegular
 
 /-!
-# Approximate fixed points of actions on compact spaces
+# Fixed points from approximate fixed points
 
-Let a monoid `M` act by continuous maps on a compact Hausdorff space `X`. The action has a fixed
-point as soon as it has approximate ones: for every finite `S ⊆ M`, every continuous
-`φ : X → ℝⁿ` and every `ε > 0`, a point `x` with `‖φ (g • x) - φ x‖ ≤ ε` for all `g ∈ S`. No
-topology on `M` is involved.
+Let `G` act by continuous maps on a compact Hausdorff space `X`. A common fixed point of all of `G`
+exists as soon as every finite part of `G` has points that are almost fixed, as measured by
+finitely many continuous real functions. No topology on `G`, and no algebraic law of the action, is
+involved.
 
 ## Main results
 
-* `MulAction.nonempty_fixedPoints_iff_forall_exists_norm_sub_le`: fixed points exist exactly when
-  approximate fixed points do.
+* `TauCeti.exists_forall_smul_eq_iff_forall_exists_norm_sub_le`: `G` has a fixed point in `X` if and
+  only if, for all finite `S ⊆ G`, continuous `φ : X → ℝⁿ` and `ε > 0`, some `x` satisfies
+  `‖φ (g • x) - φ x‖ ≤ ε` for every `g ∈ S`.
 
 ## References
 
-* A. S. Kechris, V. G. Pestov, S. Todorčević, *Fraïssé limits, Ramsey theory, and topological
-  dynamics of automorphism groups*, Geom. Funct. Anal. 15 (2005), Lemma 4.1.
+* A. S. Kechris, V. G. Pestov, S. Todorcevic, *Fraïssé limits, Ramsey theory, and topological
+  dynamics of automorphism groups*, Geom. Funct. Anal. 15 (2005), 106–189, Lemma 4.1.
 -/
 
 public section
 
-namespace MulAction
+namespace TauCeti
 
-variable {M X : Type*} [Monoid M] [MulAction M X] [TopologicalSpace X] [CompactSpace X] [T2Space X]
-  [ContinuousConstSMul M X]
-
-/-- **An action on a compact Hausdorff space has a fixed point exactly when it has approximate
-fixed points**, tested on finitely many elements of the monoid and one continuous map to `ℝⁿ`
-(Kechris–Pestov–Todorčević, Lemma 4.1). -/
-theorem nonempty_fixedPoints_iff_forall_exists_norm_sub_le :
-    (fixedPoints M X).Nonempty ↔ ∀ (S : Finset M) (n : ℕ) (φ : C(X, Fin n → ℝ)) (ε : ℝ), 0 < ε →
-      ∃ x, ∀ g ∈ S, ‖φ (g • x) - φ x‖ ≤ ε := by
+/-- **Approximate fixed points.** For `G` acting by continuous maps on a compact Hausdorff space
+`X`, there is a point of `X` fixed by all of `G` if and only if, for every finite `S ⊆ G`, every
+continuous `φ : X → ℝⁿ` and every `ε > 0`, there is a point `x` with `‖φ (g • x) - φ x‖ ≤ ε` for all
+`g ∈ S`. The norm on `ℝⁿ` is the supremum norm. -/
+theorem exists_forall_smul_eq_iff_forall_exists_norm_sub_le {G X : Type*} [SMul G X]
+    [TopologicalSpace X] [CompactSpace X] [T2Space X] [ContinuousConstSMul G X] :
+    (∃ x : X, ∀ g : G, g • x = x) ↔
+      ∀ (S : Finset G) (n : ℕ) (φ : C(X, Fin n → ℝ)) (ε : ℝ), 0 < ε →
+        ∃ x : X, ∀ g ∈ S, ‖φ (g • x) - φ x‖ ≤ ε := by
   classical
-  refine ⟨fun ⟨x, hx⟩ S n φ ε hε => ⟨x, fun g _ => by simpa [hx g] using hε.le⟩, fun h => ?_⟩
-  -- the points moved by `g` by at most `ε`, as seen by the function `f`
-  let C : M × C(X, ℝ) × {ε : ℝ // 0 < ε} → Set X := fun i =>
-    {x | |i.2.1 (i.1 • x) - i.2.1 x| ≤ i.2.2}
-  have hC : ∀ i, IsClosed (C i) := fun i => isClosed_le
-    (((i.2.1.continuous.comp (continuous_const_smul i.1)).sub i.2.1.continuous).abs)
-    continuous_const
-  -- finitely many of these conditions are one instance of the hypothesis
-  have hfin : ∀ u : Finset (M × C(X, ℝ) × {ε : ℝ // 0 < ε}), (⋂ i ∈ u, C i).Nonempty := by
-    intro u
-    obtain ⟨ε, hε, hεu⟩ : ∃ ε : ℝ, 0 < ε ∧ ∀ i ∈ u, ε ≤ i.2.2 := by
-      induction u using Finset.induction_on with
-      | empty => exact ⟨1, one_pos, by simp⟩
-      | insert i u _ ih =>
-        obtain ⟨ε, hε, hu⟩ := ih
-        refine ⟨min i.2.2 ε, lt_min i.2.2.property hε, fun j hj => ?_⟩
-        rcases Finset.mem_insert.1 hj with rfl | hj
-        · exact min_le_left _ _
-        · exact (min_le_right _ _).trans (hu j hj)
-    obtain ⟨x, hx⟩ := h (u.image Prod.fst) u.card
-      ⟨fun x k => (u.equivFin.symm k).val.2.1 x, by fun_prop⟩ ε hε
-    refine ⟨x, Set.mem_iInter₂.2 fun i hi => ?_⟩
-    have := (norm_le_pi_norm _ (u.equivFin ⟨i, hi⟩)).trans
-      (hx i.1 (Finset.mem_image_of_mem _ hi))
-    simpa [C] using this.trans (hεu i hi)
-  obtain ⟨x, -, hx⟩ := isCompact_univ.inter_iInter_nonempty C hC
-    fun u => by simpa only [Set.univ_inter] using hfin u
+  refine ⟨fun ⟨x, hx⟩ S n φ ε hε => ⟨x, fun g _ => by simp [hx g, hε.le]⟩, fun h => ?_⟩
+  -- the points moved by at most `1 / (m + 1)` by the elements of `S`, as seen by the functions
+  -- in `T`
+  let t : Finset G × Finset C(X, ℝ) × ℕ → Set X := fun i =>
+    {x | ∀ g ∈ i.1, ∀ f ∈ i.2.1, |f (g • x) - f x| ≤ 1 / ((i.2.2 : ℝ) + 1)}
+  have htcl : ∀ i, IsClosed (t i) := fun i => by
+    simp only [t, Set.ofPred_forall]
+    exact isClosed_iInter fun g => isClosed_iInter fun _ => isClosed_iInter fun f =>
+      isClosed_iInter fun _ => isClosed_le (by fun_prop) continuous_const
+  have htn : ∀ i, (t i).Nonempty := fun ⟨S, T, m⟩ => by
+    obtain ⟨x, hx⟩ := h S T.card ⟨fun x j => (T.equivFin.symm j : C(X, ℝ)) x, by fun_prop⟩
+      (1 / ((m : ℝ) + 1)) Nat.one_div_pos_of_nat
+    refine ⟨x, fun g hg f hf => ?_⟩
+    simpa using (norm_le_pi_norm _ (T.equivFin ⟨f, hf⟩)).trans (hx g hg)
+  have hta : Antitone t := fun i j hij x hx g hg f hf =>
+    (hx g (hij.1 hg) f (hij.2.1 hf)).trans (Nat.one_div_le_one_div hij.2.2)
+  obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed t
+    hta.directed_ge htn (fun i => (htcl i).isCompact) htcl
+  rw [Set.mem_iInter] at hx
   refine ⟨x, fun g => by_contra fun hne => ?_⟩
-  -- continuous functions separate the points of `X`
-  obtain ⟨f, h0, h1, -⟩ := exists_continuous_zero_one_of_isClosed
-    (isClosed_singleton (x := g • x)) (isClosed_singleton (x := x))
-    (Set.disjoint_singleton.2 hne)
-  have hf : |f (g • x) - f x| ≤ 1 / 2 := Set.mem_iInter.1 hx (g, f, ⟨1 / 2, by norm_num⟩)
-  rw [h0 rfl, h1 rfl] at hf
-  norm_num at hf
+  obtain ⟨f, hf, hfne⟩ := separatesPoints_continuous_of_t35Space hne
+  obtain ⟨m, hm⟩ := exists_nat_one_div_lt (abs_pos.2 (sub_ne_zero.2 hfne))
+  exact hm.not_ge (hx ({g}, {⟨f, hf⟩}, m) g (by simp) ⟨f, hf⟩ (by simp))
 
-end MulAction
+end TauCeti

@@ -28,6 +28,8 @@ graph with two distinct eigenvalues of `A`, `L` or `Q` has diameter `1` and is c
 
 ## Main results
 
+* `SimpleGraph.aeval_adjMatrix_apply_eq_zero_of_natDegree_lt_dist`: the entry of `p(A)` at
+  `(x, y)` vanishes when `deg p < dist x y`.
 * `SimpleGraph.diam_lt_natDegree_of_aeval_eq_zero`: a monic polynomial annihilating a matrix
   with the off-diagonal pattern of `G` has degree greater than `diam G`.
 * `SimpleGraph.diam_add_one_le_card_roots_toFinset_charpoly`: such a real matrix has at
@@ -70,6 +72,15 @@ theorem adjMatrix_pow_apply_eq_zero_of_lt_dist {α : Type*} [Semiring α] {x y :
     have hd := G.dist_le w
     omega
   simp [he]
+
+/-- For a polynomial `p` of degree less than `dist x y`, the entry of `p(A)` at `(x, y)`
+vanishes. -/
+theorem aeval_adjMatrix_apply_eq_zero_of_natDegree_lt_dist {R : Type*} [CommSemiring R]
+    {p : R[X]} {x y : V} (hp : p.natDegree < G.dist x y) : aeval (G.adjMatrix R) p x y = 0 := by
+  rw [aeval_eq_sum_range, Matrix.sum_apply]
+  refine Finset.sum_eq_zero fun i hi ↦ ?_
+  rw [Matrix.smul_apply, G.adjMatrix_pow_apply_eq_zero_of_lt_dist
+    ((mem_range_succ_iff.1 hi).trans_lt hp), smul_zero]
 
 /-- Let `M` be a matrix whose off-diagonal entries are `a` on the edges of `G` and `0` elsewhere.
 For `k ≤ dist x y`, the entry of `Mᵏ` at `(x, y)` is `aᵏ` times the number of walks of length `k`

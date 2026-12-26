@@ -288,7 +288,7 @@ theorem norm_greenOperator_eq_inv_firstPositiveEigenvalue (hA : IsSelfAdjoint A)
     hA.firstPositiveEigenvalue_mul_norm_le_norm_apply h hpos u hu) ?_
   -- On an eigenvector for `λ₁` the Green operator is multiplication by `λ₁⁻¹`.
   obtain ⟨x, hx0, hx⟩ := mem_pointSpectrum_iff_exists.1 hmem
-  have hGx := A.greenOperator_apply_of_apply_eq_smul hA h x (Complex.ofReal_ne_zero.2 hlt.ne') hx
+  have hGx := A.greenOperator_apply_of_apply_eq_smul hA h x hx
   have hle := (A.greenOperator hA h).le_opNorm x
   simp only [hGx, norm_smul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hlt.le] at hle
   exact le_of_mul_le_mul_right hle (norm_pos_iff.2 hx0)

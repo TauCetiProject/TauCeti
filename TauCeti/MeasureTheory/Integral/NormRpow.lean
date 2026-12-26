@@ -149,14 +149,15 @@ almost-everywhere extended-norm domination `‖f y‖ₑ ≤ ENNReal.ofReal C * 
 `μ.restrict Ω` whenever singletons have `μ`-measure zero. -/
 theorem ae_enorm_le_ofReal_mul_enorm_sub_rpow_of_norm_le {E F : Type*} [SeminormedAddGroup E]
     [MeasurableSpace E] {μ : Measure E} [NullSingletonClass μ] [SeminormedAddGroup F]
-    {Ω : Set E} (hΩ : MeasurableSet Ω) {f : E → F} {x : E} {s C : ℝ} (hC : 0 ≤ C)
+    {Ω : Set E} (hΩ : MeasurableSet Ω) {f : E → F} {x : E} {s C : ℝ}
     (hf : ∀ y ∈ Ω, x ≠ y → ‖f y‖ ≤ C * ‖x - y‖ ^ s) :
     ∀ᵐ y ∂μ.restrict Ω, ‖f y‖ₑ ≤ ENNReal.ofReal C * ‖x - y‖ₑ ^ s := by
   filter_upwards [ae_restrict_mem hΩ,
     ae_restrict_of_ae (compl_mem_ae_iff.2 (measure_singleton (μ := μ) x))] with y hy hyx
   calc ‖f y‖ₑ = ENNReal.ofReal ‖f y‖ := (ofReal_norm _).symm
     _ ≤ ENNReal.ofReal (C * ‖x - y‖ ^ s) := ENNReal.ofReal_le_ofReal (hf y hy (Ne.symm hyx))
-    _ = ENNReal.ofReal C * ENNReal.ofReal (‖x - y‖ ^ s) := ENNReal.ofReal_mul hC
+    _ = ENNReal.ofReal C * ENNReal.ofReal (‖x - y‖ ^ s) :=
+        ENNReal.ofReal_mul' (Real.rpow_nonneg (norm_nonneg _) _)
     _ ≤ ENNReal.ofReal C * ENNReal.ofReal ‖x - y‖ ^ s :=
         mul_le_mul_right (ENNReal.ofReal_rpow_le (norm_nonneg _)) _
     _ = ENNReal.ofReal C * ‖x - y‖ₑ ^ s := by rw [ofReal_norm]
