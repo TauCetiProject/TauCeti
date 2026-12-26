@@ -11,9 +11,9 @@ public import Mathlib.RingTheory.Smooth.Basic
 /-!
 # Smoothness of the identity component
 
-The identity component of a smooth affine group of finite type over an algebraically closed
-field is smooth. Its coordinate algebra is the localization at the idempotent selecting the
-identity component. This supplies smooth connected subgroups to which radical and
+The identity component of a smooth affine group of finite type over a field is smooth. Its
+coordinate algebra is the localization at the idempotent selecting the identity component. This
+supplies smooth connected subgroups to which radical and
 semisimplicity criteria apply.
 -/
 
@@ -23,7 +23,7 @@ namespace TauCeti.FiniteTypeCommHopfAlgCat
 
 universe u
 
-variable {k : Type u} [Field k] [IsAlgClosed k]
+variable {k : Type u} [Field k]
 
 /-- The identity component of a smooth finite-type affine group is smooth. -/
 instance smooth_identityComponent (H : FiniteTypeCommHopfAlgCat.{u, u} k)
