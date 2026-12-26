@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.Primitive
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 
 /-!
 # Primitive entries of a coefficient matrix
