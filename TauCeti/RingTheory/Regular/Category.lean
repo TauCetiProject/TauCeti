@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.Regular.Category
 import Mathlib.RingTheory.Regular.LinearMap
 
 /-!
-# Splitting of the short exact sequence of a regular element
+# Regular elements in categories of modules
 
 For a module `M` over a commutative ring `R` and an element `r` regular on `M`, the projection
 `M ⟶ M ⧸ r M` in Mathlib's short exact sequence `0 ⟶ M ⟶ M ⟶ M ⧸ r M ⟶ 0`, with first map
@@ -21,11 +21,15 @@ multiplication by `r`, is a split epimorphism exactly when `r M = M`
 
 The first two terms of this sequence are `M` itself, so they are projective when `M` is
 (`ModuleCat.smulShortComplex_X₁_projective`, `ModuleCat.smulShortComplex_X₂_projective`).
+
+A functor between module categories that preserves monomorphisms and carries multiplication by `r`
+on `M` to multiplication by `s` carries regularity of `r` on `M` to regularity of `s`
+(`IsSMulRegular.moduleCat_obj`).
 -/
 
 public section
 
-universe v u
+universe w v u u'
 
 open CategoryTheory Limits Pointwise
 
@@ -60,5 +64,14 @@ theorem isSplitEpi_smulShortComplex_g_iff (hr : IsSMulRegular M r) :
     (hr.linearMap_subsingleton_of_mem_annihilator (QuotSMulTop.mem_annihilator M r)).elim _ _
   -- Hence the identity of `M ⧸ r M`, which factors through the section, vanishes.
   rw [IsZero.iff_id_eq_zero, ← IsSplitEpi.id (M.smulShortComplex r).g, hσ, zero_comp]
+
+/-- Let `F` be a functor between module categories that preserves monomorphisms and carries
+multiplication by `r` on `M` to multiplication by `s`. If `r` is regular on `M`, then `s` is
+regular on `F(M)`. -/
+lemma moduleCat_obj {S : Type u'} [CommRing S] {F : ModuleCat.{v} R ⥤ ModuleCat.{w} S}
+    [F.PreservesMonomorphisms] {s : S} (hr : IsSMulRegular M r)
+    (hF : F.map (r • 𝟙 M) = s • 𝟙 (F.obj M)) : IsSMulRegular (F.obj M) s := by
+  have : Mono (r • 𝟙 M) := (ModuleCat.mono_iff_injective _).2 hr
+  exact (ModuleCat.mono_iff_injective (s • 𝟙 (F.obj M))).1 (hF ▸ inferInstance)
 
 end IsSMulRegular
