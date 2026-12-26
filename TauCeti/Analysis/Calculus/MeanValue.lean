@@ -25,6 +25,7 @@ import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Topology.Compactness.Normed
 import TauCeti.Topology.LocallyConstant.Preconnected
 import TauCeti.Topology.MetricSpace.Equicontinuity
 
@@ -99,7 +100,11 @@ estimate behind the differentiability of superposition operators. It is the one-
 same estimate for a family of maps `G i` whose derivatives are uniformly equicontinuous, with one
 radius serving every member
 (`UniformEquicontinuousOn.exists_pos_norm_image_sub_sub_le_of_hasFDerivAt`); such families arise as
-the maps `x ↦ V t x` of a time-dependent vector field `V`.
+the maps `x ↦ V t x` of a time-dependent vector field `V`. A family `G · u` indexed by a compact set
+of parameters, whose derivative is jointly continuous on `O × U` for an open `O`, satisfies the
+estimate at every base point of a compact subset of `O`
+(`IsCompact.exists_pos_norm_image_sub_sub_le_of_hasFDerivAt`); such families arise as the dynamics
+`x ↦ f(x, u)` of a control system with control values `u` in a compact set.
 
 ## Comparing maps with nearby derivatives
 
@@ -375,6 +380,56 @@ theorem exists_pos_norm_image_sub_sub_le_of_hasFDerivAt {𝕜 X Y : Type*}
   exact ⟨η, hη, h ()⟩
 
 end UniformContinuousOn
+
+namespace IsCompact
+
+open Metric Topology
+
+/-- **A first-order remainder estimate uniform over compact sets of points and parameters.** Let
+`G · u` have derivative `G' x u` at every point `x` of an open set `O`, for every parameter `u` of a
+compact set `U`, with `(x, u) ↦ G' x u` continuous on `O × U`. Then for every compact `S ⊆ O` and
+every `c > 0` there is `δ > 0` such that `‖G x' u - G x u - G' x u (x' - x)‖ ≤ c ‖x' - x‖`
+whenever `x ∈ S`, `u ∈ U` and `‖x' - x‖ < δ`. Derivatives may be taken over a real or complex
+scalar field. -/
+theorem exists_pos_norm_image_sub_sub_le_of_hasFDerivAt {𝕜 X Y Z : Type*}
+    [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [TopologicalSpace Z] {G : X → Z → Y}
+    {G' : X → Z → X →L[𝕜] Y} {S O : Set X} {U : Set Z} (hS : IsCompact S) (hU : IsCompact U)
+    (hO : IsOpen O) (hSO : S ⊆ O) (hG : ∀ u ∈ U, ∀ x ∈ O, HasFDerivAt (G · u) (G' x u) x)
+    (hG' : ContinuousOn (Function.uncurry G') (O ×ˢ U)) {c : ℝ} (hc : 0 < c) :
+    ∃ δ > 0, ∀ x ∈ S, ∀ u ∈ U, ∀ x', ‖x' - x‖ < δ →
+      ‖G x' u - G x u - G' x u (x' - x)‖ ≤ c * ‖x' - x‖ := by
+  let _ : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  let _ : NormedSpace ℝ X := .restrictScalars ℝ 𝕜 X
+  obtain ⟨r, hr, hrO⟩ := hS.exists_thickening_subset_open hO hSO
+  -- On `X × U`, the map `(x, u) ↦ G' x u` is continuous at every point of the compact `S × U`,
+  -- so one radius `δ` controls its oscillation around all of them.
+  let F : X × U → X →L[𝕜] Y := fun p ↦ G' p.1 p.2
+  have hFO : ContinuousOn F (O ×ˢ univ) :=
+    hG'.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)).continuousOn
+      fun q hq ↦ ⟨hq.1, q.2.property⟩
+  have hF : ∀ p ∈ S ×ˢ (univ : Set U), ContinuousAt F p := fun p hp ↦
+    hFO.continuousAt ((hO.prod isOpen_univ).mem_nhds ⟨hSO hp.1, trivial⟩)
+  have hFe : ∀ p ∈ S ×ˢ (univ : Set U),
+      ∀ᶠ q : X × (X × U) in 𝓝 ((0 : X), p), ‖F (q.2.1 + q.1, q.2.2) - F q.2‖ < c := by
+    intro p hp
+    have h₁ : ContinuousAt (fun q : X × (X × U) ↦ F (q.2.1 + q.1, q.2.2)) (0, p) :=
+      ContinuousAt.comp_of_eq (hF p hp) (by fun_prop) (by simp)
+    have h₂ : ContinuousAt (fun q : X × (X × U) ↦ F q.2) (0, p) :=
+      (hF p hp).comp_of_eq continuousAt_snd rfl
+    exact (h₁.sub h₂).norm (Iio_mem_nhds (by simpa using hc))
+  obtain ⟨δ, hδ, hδF⟩ := (hS.prod (isCompact_iff_isCompact_univ.1 hU)).exists_pos_forall_norm_lt
+    (Q := fun h p ↦ ‖F (p.1 + h, p.2) - F p‖ < c) hFe
+  refine ⟨min δ r, lt_min hδ hr, fun x hx u hu x' hx' ↦ ?_⟩
+  have hball : ball x (min δ r) ⊆ O := fun z hz ↦
+    hrO (mem_thickening_iff.2 ⟨x, hx, (mem_ball.1 hz).trans_le (min_le_right _ _)⟩)
+  refine (convex_ball x (min δ r)).norm_image_sub_le_of_norm_hasFDerivWithin_le' (f := (G · u))
+    (fun z hz ↦ (hG u hu z (hball hz)).hasFDerivWithinAt) (fun z hz ↦ ?_)
+    (mem_ball_self (lt_min hδ hr)) (mem_ball_iff_norm.2 hx')
+  have hz : ‖z - x‖ < δ := (mem_ball_iff_norm.1 hz).trans_le (min_le_left _ _)
+  simpa [F] using (hδF hz (x, ⟨u, hu⟩) ⟨hx, trivial⟩).le
+
+end IsCompact
 
 namespace TauCeti
 

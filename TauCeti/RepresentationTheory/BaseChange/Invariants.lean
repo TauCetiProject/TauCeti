@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.BaseChange
+import Mathlib.LinearAlgebra.Dimension.Localization
+import Mathlib.RingTheory.Flat.Localization
 
 /-!
 # Invariants under free scalar extension
@@ -30,6 +32,8 @@ is invariant exactly when every `vᵢ` is. Injectivity holds because free module
   `Representation.invariantsBaseChangeMap_bijective_of_free`: the comparison map is surjective and
   bijective for free coefficients.
 * `Representation.invariantsBaseChangeEquivOfFree`: `A ⊗_R V^G ≃ (A ⊗_R V)^G`.
+* `Representation.finrank_invariants_baseChange_of_fg`: for an injective extension of domains and a
+  finitely generated group, the ranks of `V^G` and `(A ⊗_R V)^G` agree, without freeness.
 -/
 
 public section
@@ -111,5 +115,38 @@ theorem coe_invariantsBaseChangeEquivOfFree (ρ : Representation R G V) (x : A �
     (ρ.invariantsBaseChangeEquivOfFree x : A ⊗[R] V) = ρ.invariants.subtype.lTensor A x := by
   rw [← LinearEquiv.coe_toLinearMap, toLinearMap_invariantsBaseChangeEquivOfFree,
     coe_invariantsBaseChangeMap]
+
+section Domain
+
+variable {G R A V : Type*} [Group G] [Monoid.FG G] [CommRing R] [CommRing A] [Algebra R A]
+  [FaithfulSMul R A] [AddCommGroup V] [Module R V]
+
+/-- The rank of the invariants is unchanged by a flat extension of domains. -/
+private theorem finrank_invariants_baseChange_of_flat (A : Type*) [CommRing A] [Algebra R A]
+    [FaithfulSMul R A] [NoZeroDivisors A] [Module.Flat R A] (ρ : Representation R G V) :
+    Module.finrank A (ρ.baseChange A).invariants = Module.finrank R ρ.invariants :=
+  (ρ.invariantsBaseChangeEquiv (A := A)).finrank_eq.symm.trans
+    (TensorProduct.isBaseChange R ρ.invariants A).finrank_eq
+
+/-- **The rank of the invariants does not depend on the domain of scalars.** For an injective
+extension `R → A` of domains and a representation `ρ` of a finitely generated group over `R`, the
+invariants of `ρ` and of `A ⊗[R] ρ` have the same rank. Flatness of `A` is not needed, because both
+ranks can be computed over the fraction field of `A`, which is flat over that of `R`. -/
+theorem finrank_invariants_baseChange_of_fg [IsDomain A] (ρ : Representation R G V) :
+    Module.finrank A (ρ.baseChange A).invariants = Module.finrank R ρ.invariants := by
+  have : IsDomain R := .of_faithfulSMul R A
+  let K := FractionRing R
+  let E := FractionRing A
+  let _ : Algebra K E := FractionRing.liftAlgebra R E
+  have : Module.Flat R K := IsLocalization.flat K (nonZeroDivisors R)
+  have : Module.Flat A E := IsLocalization.flat E (nonZeroDivisors A)
+  have : FaithfulSMul R E := .trans R A E
+  rw [← finrank_invariants_baseChange_of_flat E (ρ.baseChange A),
+    ← finrank_invariants_baseChange_of_flat K ρ,
+    ← finrank_invariants_baseChange_of_flat E (ρ.baseChange K),
+    (baseChangeTowerEquiv (B := E) (A := A) ρ).invariantsLinearEquiv.finrank_eq,
+    (baseChangeTowerEquiv (B := E) (A := K) ρ).invariantsLinearEquiv.finrank_eq]
+
+end Domain
 
 end Representation
