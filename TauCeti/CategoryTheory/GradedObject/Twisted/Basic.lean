@@ -479,6 +479,12 @@ lemma comp_apply {X Y Z : TwistedGradedObject c C} (f : X ⟶ Y) (g : Y ⟶ Z) (
     (f ≫ g) i = f i ≫ g i :=
   (rfl)
 
+/-- The zero morphism of cocycle-twisted graded objects is zero in every degree. -/
+@[simp]
+lemma zero_apply [Preadditive C] {X Y : TwistedGradedObject c C} (i : I) :
+    (0 : X ⟶ Y) i = 0 :=
+  (rfl)
+
 /-- The sum of two morphisms of cocycle-twisted graded objects is computed in every degree. -/
 @[simp]
 lemma add_apply [Preadditive C] {X Y : TwistedGradedObject c C} (f g : X ⟶ Y) (i : I) :

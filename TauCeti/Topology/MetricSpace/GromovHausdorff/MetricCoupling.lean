@@ -107,22 +107,16 @@ theorem isCorrespondence_and_distortion_le_two_mul_of_hausdorffEDist_lt
     (h : @hausdorffEDist (X ⊕ Y) hf.pseudoEMetricSpace (range Sum.inl) (range Sum.inr) < r) :
     IsCorrespondence {p : X × Y | f p.1 p.2 < r} ∧
       distortion {p : X × Y | f p.1 p.2 < r} ≤ 2 * r := by
-  have hlt : max (⨆ x, ⨅ y, f x y) (⨆ y, ⨅ x, f x y) < r := by
-    rwa [← hf.hausdorffEDist_range_inl_inr]
-  refine ⟨isCorrespondence_iff.2 ⟨fun x ↦ ?_, fun y ↦ ?_⟩,
+  refine ⟨isCorrespondence_iff.2
+    ⟨fun x ↦ iInf_lt_iff.1 ((hf.iInf_right_le_hausdorffEDist x).trans_lt h),
+      fun y ↦ iInf_lt_iff.1 ((hf.iInf_left_le_hausdorffEDist y).trans_lt h)⟩,
     distortion_le_iff.2 fun p hp q hq ↦ ?_⟩
-  · have hx : (⨅ y, f x y) < r := (le_iSup (fun x ↦ ⨅ y, f x y) x).trans_lt
-      (max_lt_iff.1 hlt).1
-    exact iInf_lt_iff.1 hx
-  · have hy : (⨅ x, f x y) < r := (le_iSup (fun y ↦ ⨅ x, f x y) y).trans_lt
-      (max_lt_iff.1 hlt).2
-    exact iInf_lt_iff.1 hy
-  · calc
-      ENNReal.ofReal |dist p.1 q.1 - dist p.2 q.2| =
-          edist (edist p.1 q.1) (edist p.2 q.2) := by
-        rw [ofReal_abs_dist_sub_dist_eq_edist_edist]
-      _ ≤ f p.1 p.2 + f q.1 q.2 := hf.edist_edist_le_add p.1 q.1 p.2 q.2
-      _ ≤ r + r := add_le_add hp.le hq.le
-      _ = 2 * r := (two_mul r).symm
+  calc
+    ENNReal.ofReal |dist p.1 q.1 - dist p.2 q.2| =
+        edist (edist p.1 q.1) (edist p.2 q.2) := by
+      rw [ofReal_abs_dist_sub_dist_eq_edist_edist]
+    _ ≤ f p.1 p.2 + f q.1 q.2 := hf.edist_edist_le_add p.1 q.1 p.2 q.2
+    _ ≤ r + r := add_le_add hp.le hq.le
+    _ = 2 * r := (two_mul r).symm
 
 end TauCeti

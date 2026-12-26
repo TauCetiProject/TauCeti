@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.RicciFlow.ReducedGeometry.Exponential.EndpointCoordinates
-public import TauCeti.Geometry.Manifold.Riemannian.ReducedPhase
+public import TauCeti.Geometry.Manifold.Riemannian.ReducedPhase.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.Matrix.Determinant.Sqrt

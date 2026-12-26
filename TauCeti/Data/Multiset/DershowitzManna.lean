@@ -67,6 +67,25 @@ theorem dershowitzManna_iff : DershowitzManna r M N ↔
     ∃ X Y Z, Z ≠ 0 ∧ M = X + Y ∧ N = X + Z ∧ ∀ y ∈ Y, ∃ z ∈ Z, r y z :=
   Iff.rfl
 
+/-- If a Dershowitz–Manna step does not decrease cardinality, the replacement
+multiset is nonempty as well. -/
+theorem DershowitzManna.exists_add_of_card_le (h : DershowitzManna r M N)
+    (hc : N.card ≤ M.card) :
+    ∃ X Y Z, Y ≠ 0 ∧ M = X + Y ∧ N = X + Z ∧ ∀ y ∈ Y, ∃ z ∈ Z, r y z := by
+  obtain ⟨X, Y, Z, hZ, rfl, rfl, hYZ⟩ := h
+  simp only [card_add, Nat.add_le_add_iff_left] at hc
+  exact ⟨X, Y, Z, card_pos.mp ((card_pos.mpr hZ).trans_le hc), rfl, rfl, hYZ⟩
+
+/-- In a Dershowitz–Manna step, every member of the smaller multiset is a member of the larger
+one or lies below one. -/
+theorem DershowitzManna.exists_mem_eq_or_rel (h : DershowitzManna r M N) {y : α} (hy : y ∈ M) :
+    ∃ x ∈ N, y = x ∨ r y x := by
+  obtain ⟨X, Y, Z, -, rfl, rfl, hYZ⟩ := h
+  rcases mem_add.1 hy with hX | hY
+  · exact ⟨y, mem_add.2 (.inl hX), .inl rfl⟩
+  · obtain ⟨z, hz, hyz⟩ := hYZ y hY
+    exact ⟨z, mem_add.2 (.inr hz), .inr hyz⟩
+
 /-- Mathlib's Dershowitz–Manna order of a preorder is the extension of its strict order. -/
 theorem isDershowitzMannaLT_iff_dershowitzManna [Preorder α] :
     IsDershowitzMannaLT M N ↔ DershowitzManna (· < ·) M N := by
@@ -151,12 +170,10 @@ theorem acc_dershowitzManna (h : ∀ x ∈ N, Acc r x) : Acc (DershowitzManna r)
     refine DershowitzManna.transGen_cutExpand ⟨X, Y, Z, hZ, rfl, rfl, fun y hy ↦ ?_⟩
     obtain ⟨z, hz, hyz⟩ := hYZ y hy
     exact ⟨z, hz, hyz, h z (mem_add.2 (.inr hz))⟩
-  · obtain ⟨X, Y, Z, -, rfl, rfl, hYZ⟩ := hMN
-    simp only [mem_add] at h ⊢
-    rintro x (hx | hx)
-    · exact h x (.inl hx)
-    · obtain ⟨z, hz, hxz⟩ := hYZ x hx
-      exact (h z (.inr hz)).inv hxz
+  · intro x hx
+    obtain ⟨z, hz, rfl | hxz⟩ := hMN.exists_mem_eq_or_rel hx
+    · exact h x hz
+    · exact (h z hz).inv hxz
 
 /-- The Dershowitz–Manna extension of a well-founded relation is well-founded. Mathlib's
 `Multiset.wellFounded_isDershowitzMannaLT` is the case of the strict order of a preorder. -/

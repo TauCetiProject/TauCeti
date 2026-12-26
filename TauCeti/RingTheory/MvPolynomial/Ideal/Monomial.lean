@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Filter.AtTopBot.Basic
 public import TauCeti.Data.Finsupp.LexSegment
 public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
+import TauCeti.Data.Finsupp.Diagram
+import TauCeti.Data.Finsupp.Multiset
 import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 import TauCeti.RingTheory.MvPolynomial.Groebner.Homogeneous
 
@@ -49,6 +52,8 @@ The exponents of degree `d + 1` in an ideal contain the upper shadow of those of
   the monomials outside it.
 * `Ideal.monomialUpShadow_monomialsOfDegree_subset`: the monomials of an ideal are closed under
   upper shadows.
+* `Ideal.eventually_monomialUpShadow_monomialsOfDegree_eq`: in large degrees each monomial in
+  the ideal is a variable times a monomial in the ideal.
 * `MonomialOrder.hilbertFunction_eq_ncard_standardMonomials`: the Hilbert function of a
   homogeneous ideal counts its standard monomials in each degree.
 * `Ideal.IsMonomial.hilbertFunction_add_card_monomialsOfDegree`: the Hilbert function of a
@@ -205,6 +210,32 @@ theorem monomialUpShadow_monomialsOfDegree_subset [DecidableEq σ] (I : Ideal (M
   refine ⟨by simp [hu.1], ?_⟩
   rw [← mul_one (1 : R), ← monomial_mul_monomial]
   exact I.mul_mem_right _ hu.2
+
+open Filter in
+/-- In sufficiently large degrees, the monomials in an ideal are exactly the products of
+variables with monomials of the preceding degree in the ideal. This holds for every ideal,
+since Dickson's lemma bounds the degrees of its minimal monomials. -/
+theorem eventually_monomialUpShadow_monomialsOfDegree_eq [DecidableEq σ]
+    (I : Ideal (MvPolynomial σ R)) :
+    ∀ᶠ d in atTop, (I.monomialsOfDegree d).monomialUpShadow = I.monomialsOfDegree (d + 1) := by
+  let D : Set (σ →₀ ℕ) := {u | monomial u 1 ∈ I}
+  filter_upwards [eventually_ge_atTop (D.diagramVertices.sup Finsupp.degree)] with d hd
+  refine (I.monomialUpShadow_monomialsOfDegree_subset d).antisymm fun v hv ↦ ?_
+  obtain ⟨hdeg, hvI⟩ := mem_monomialsOfDegree.mp hv
+  obtain ⟨u, hu, huv⟩ := Set.exists_mem_diagramVertices_le (D := D) hvI
+  have hud : u.degree ≤ d := (Finset.le_sup (f := Finsupp.degree) hu).trans hd
+  -- The quotient by the minimal monomial has a variable to spare.
+  obtain ⟨w, rfl⟩ := le_iff_exists_add.mp huv
+  induction w using Finsupp.induction_add_single_one with
+  | zero =>
+    rw [add_zero] at hdeg
+    omega
+  | add_single_one i t _ =>
+    rw [← add_assoc] at hdeg ⊢
+    refine add_single_mem_monomialUpShadow (mem_monomialsOfDegree.mpr ⟨?_, ?_⟩) i
+    · simpa only [map_add, Finsupp.degree_single, Nat.add_right_cancel_iff] using hdeg
+    · rw [← mul_one (1 : R), ← monomial_mul_monomial]
+      exact I.mul_mem_right _ (D.diagramVertices_subset hu)
 
 end CommSemiring
 

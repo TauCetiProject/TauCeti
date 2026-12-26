@@ -79,6 +79,8 @@ and the orientation local system of `Q` has the orientation character as its mon
   character is `1` where transport preserves an orientation and `-1` where it reverses it.
 * `orientationCharacter_fromPath_eq_one_iff`, `orientationCharacter_fromPath_eq_neg_one_iff`: the
   same statements for the class of a loop, through `orientationTransport`.
+* `orientationCharacter_fromPath_map_eq_ite`: the character of the image, under a map homotopic to
+  the identity, of a path whose endpoints become equal.
 * `TauCeti.VectorBundleOrientation.orientationCharacter_eq_one`,
   `TauCeti.VectorBundleOrientation.nonempty_iff_orientationCharacter_eq_one`: a bundle over a
   connected, locally path-connected base is orientable exactly when its orientation character is
@@ -193,6 +195,46 @@ theorem orientationCharacter_fromPath_eq_neg_one_iff {b : B} (γ : Path b b)
   rw [orientationCharacter_eq_neg_one_iff hι _ ⟨⟨b, o⟩, rfl⟩, orientationTransport_apply,
     ← fiberEquiv_mk (F := F) (-o), (fiberEquiv F E ι b).injective.eq_iff, Subtype.ext_iff,
     deck_apply]
+
+open scoped Classical in
+/-- **The orientation character of the image of a path under a map homotopic to the identity.** Let
+`K` be a homotopy from the identity of `B` to `θ`, and `γ` a path from `p` to `q`, where `θ` sends
+`p` and `q` to the same point `b`. Let `op` and `oq` be orientations of the fibres over `p` and `q`
+that transport to the same orientation `o` of the fibre over `b` along the traces of `p` and `q`
+under `K`. Then the loop `θ ∘ γ` has orientation character `1` or `-1` according to whether
+transport along `γ` carries `op` to `oq`. -/
+theorem orientationCharacter_fromPath_map_eq_ite {θ : C(B, B)}
+    (K : (ContinuousMap.id B).Homotopy θ) {p q b : B} (hp : θ p = b) (hq : θ q = b)
+    (γ : Path p q) {op : Orientation ℝ (E p) ι} {oq : Orientation ℝ (E q) ι}
+    {o : Orientation ℝ (E b) ι}
+    (hop : orientationTransport E hι
+      ((K.evalAt p).cast (ContinuousMap.id_apply p).symm hp.symm) op = o)
+    (hoq : orientationTransport E hι
+      ((K.evalAt q).cast (ContinuousMap.id_apply q).symm hq.symm) oq = o) :
+    orientationCharacter F E hι b (FundamentalGroup.fromPath
+        (.mk ((γ.map θ.continuous).cast hp.symm hq.symm))) =
+      if orientationTransport E hι γ op = oq then 1 else -1 := by
+  -- The square of `γ` under `K`: the trace of `p` followed by `θ ∘ γ` is `γ` followed by the trace
+  -- of `q`.
+  have hsq : (γ.trans ((K.evalAt q).cast (ContinuousMap.id_apply q).symm hq.symm)).Homotopic
+      (((K.evalAt p).cast (ContinuousMap.id_apply p).symm hp.symm).trans
+        ((γ.map θ.continuous).cast hp.symm hq.symm)) := by
+    -- Mathlib states the square for `γ.map id`, with uncast endpoints: distribute the casts over
+    -- the concatenations and remove the identity map.
+    have h := Path.Homotopic.pathCast (Path.Homotopic.map_trans_evalAt K γ)
+      (ContinuousMap.id_apply p).symm hq.symm
+    rwa [Path.cast_trans _ _ _ (ContinuousMap.id_apply q).symm, Path.cast_trans _ _ _ hp.symm,
+      show (γ.map (map_continuous (ContinuousMap.id B))).cast (ContinuousMap.id_apply p).symm
+        (ContinuousMap.id_apply q).symm = γ from Path.map_id γ] at h
+  have hT := DFunLike.congr_fun (orientationTransport_eq_of_homotopic hι hsq) op
+  rw [orientationTransport_trans, orientationTransport_trans, Equiv.trans_apply, Equiv.trans_apply,
+    hop] at hT
+  have h1 := orientationCharacter_fromPath_eq_one_iff hι
+    ((γ.map θ.continuous).cast hp.symm hq.symm) o
+  rw [← hT, ← hoq, (orientationTransport E hι _).apply_eq_iff_eq] at h1
+  split_ifs with h
+  · exact h1.2 h
+  · exact (Int.units_eq_one_or _).resolve_left (mt h1.1 h)
 
 /-! ### Orientability -/
 

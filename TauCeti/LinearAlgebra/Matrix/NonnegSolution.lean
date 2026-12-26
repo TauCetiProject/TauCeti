@@ -152,7 +152,7 @@ theorem exists_columnBasis_submatrix_mulVec_eq_of_nonneg [Fintype κ] [Decidable
   have hrow : LinearIndependent K (A.map (Int.cast : ℤ → K)).row := by
     simpa using (linearIndependent_map_algebraMap_row_iff (S := K)).2 hA
   -- Its support extends to a column basis `e`, and `y` is `y ∘ e` extended by zero.
-  obtain ⟨f, hyf, hdet⟩ := exists_det_submatrix_ne_zero_of_linearIndepOn hrow hli
+  obtain ⟨f, hyf, hdet⟩ := hrow.exists_subset_range_det_submatrix_ne_zero hli
   let e : A.ColumnBasis := ⟨f, det_submatrix_ne_zero_of_map (Int.castRingHom K) hdet⟩
   have hext : y = extend e (y ∘ e) 0 := (extend_comp_eq_of_forall_notMem_range
     fun _ hj => by_contra fun hyj => hj (hyf hyj)).symm
