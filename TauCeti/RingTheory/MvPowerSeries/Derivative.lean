@@ -46,7 +46,7 @@ series only; here the substituted series may have any number of variables.
 * `MvPowerSeries.coeff_X_mul_pderiv`: the Euler operator `Xᵢ ∂ᵢ` multiplies the coefficient of
   `Xⁿ` by `nᵢ`.
 * `MvPowerSeries.X_mul_pderiv_comm`: the Euler operators `Xᵢ ∂ᵢ` and `Xⱼ ∂ⱼ` commute.
-* `MvPowerSeries.logDeriv_map_map`: the logarithmic derivatives of units for the Euler operators
+* `MvPowerSeries.logDeriv_map_map`: the logarithmic derivatives of units for the derivations `a ∂ᵢ`
   commute with coefficient homomorphisms.
 * `MvPowerSeries.coeff_pderiv_mem`: partial derivatives keep the coefficients in an additive
   submonoid, such as a subring.
@@ -117,15 +117,15 @@ theorem X_mul_pderiv_comm [CommSemiring R] (i j : σ) (f : MvPowerSeries σ R) :
 
 attribute [simp] pderiv_map
 
-/-- The logarithmic derivatives of units for the Euler operators `Xᵢ ∂ᵢ` commute with coefficient
-homomorphisms. -/
-theorem logDeriv_map_map {S : Type*} [CommSemiring R] [CommSemiring S] (φ : R →+* S) (i : σ)
-    (u : (MvPowerSeries σ R)ˣ) :
-    ((X i : MvPowerSeries σ S) • pderiv i).logDeriv
+/-- The logarithmic derivatives of units commute with coefficient homomorphisms, for the derivations
+`a ∂ᵢ`. With `a = Xᵢ` these are the Euler operators, by `MvPowerSeries.map_X`. -/
+theorem logDeriv_map_map {S : Type*} [CommSemiring R] [CommSemiring S] (φ : R →+* S)
+    (a : MvPowerSeries σ R) (i : σ) (u : (MvPowerSeries σ R)ˣ) :
+    (map φ a • pderiv i).logDeriv
         (.ofMul (Units.map (map (σ := σ) φ : MvPowerSeries σ R →* MvPowerSeries σ S) u)) =
-      map φ (((X i : MvPowerSeries σ R) • pderiv i).logDeriv (.ofMul u)) := by
-  rw [Derivation.logDeriv_map ((X i : MvPowerSeries σ R) • pderiv i) _
-    (T := (map φ).toSemilinearMap) (by simp [_root_.smul_apply]), RingHom.coe_toSemilinearMap]
+      map φ ((a • pderiv i).logDeriv (.ofMul u)) := by
+  rw [Derivation.logDeriv_map (a • pderiv i) _ (T := (map φ).toSemilinearMap)
+    (by simp [_root_.smul_apply]), RingHom.coe_toSemilinearMap]
 
 /-- Setting the variables outside the range of an embedding `e` to zero commutes with the partial
 derivative in a variable `e i` of that range. -/
