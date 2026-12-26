@@ -829,13 +829,10 @@ section Classification
 variable [E.IsElliptic]
 
 variable (L) in
-/-- **The quadratic twist is not isomorphic to `E` over `K`**, when `j(E) ≠ 1728`. Twisting is
-a genuinely nontrivial operation: this is what `map_quadraticTwistOfTraceNormVariableChange`
-deliberately stopped short of claiming, and `j(E) ≠ 1728` is what it lacked: then the nontrivial
-automorphism of `L/K` multiplies no automorphism of `Eᴸ` by `[-1]`
-(`map_ne_negVariableChange_mul_of_smul_eq`). For `j(E) = 0` this holds although `Aut(Eᴸ)` can be
-larger than `{±1}`. At `j(E) = 1728` it can fail: `y² = x³ - x` over `ℚ` is isomorphic to its twist
-by `ℚ(i)`. -/
+/-- **The quadratic twist is not isomorphic to `E` over `K`**, when `j(E) ≠ 1728`, so twisting is a
+nontrivial operation even though `E` and its twist become isomorphic over `L`. The value `j(E) = 0`
+is allowed. At `j(E) = 1728` the statement can fail: `y² = x³ - x` over `ℚ` is isomorphic to its
+twist by `ℚ(i)`. -/
 theorem not_exists_smul_quadraticTwist_eq (hj₁₇₂₈ : E.j ≠ 1728) :
     ¬∃ C : VariableChange K, C • E.quadraticTwist L = E := by
   rintro ⟨CK, hCK⟩

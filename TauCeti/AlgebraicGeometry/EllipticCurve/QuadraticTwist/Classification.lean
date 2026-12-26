@@ -271,12 +271,13 @@ theorem exists_smul_quadraticTwistOf_eq_of_j_eq (hj₀ : E.j ≠ 0) (hj₁₇₂
 
 /-- **Isomorphic twists differ by a square**, when `j(E) ≠ 1728`. In characteristic other than `2`,
 if the twists of `E` by `(0, -d)` and by `(0, -d')` are isomorphic over `K`, then `d'` is a square
-of `K` times `d`: comparing `c₆`, which is nonzero, `d'` is a square times `d` times a cube root of
-unity, and a cube root of unity `ω` is the square of `ω²`. -/
+of `K` times `d`. Here `d = 0` is allowed. -/
 theorem exists_eq_sq_mul_of_smul_quadraticTwistOf (hj₁₇₂₈ : E.j ≠ 1728) {d d' : K}
     (h2 : (2 : K) ≠ 0) {C : VariableChange K}
     (hC : C • E.quadraticTwistOf 0 (-d) = E.quadraticTwistOf 0 (-d')) :
     ∃ w : K, d' = w ^ 2 * d := by
+  -- comparing `c₆`, which is nonzero, `d'` is a square times `d` times a cube root of unity, and a
+  -- cube root of unity `ω` is the square of `ω²`
   have hc₆ : E.c₆ ≠ 0 := E.j_eq_1728_iff.not.mp hj₁₇₂₈
   have h4 : (4 : K) ≠ 0 := mt TauCeti.four_eq_zero_iff_two_eq_zero.1 h2
   have h₆ := congrArg c₆ hC
