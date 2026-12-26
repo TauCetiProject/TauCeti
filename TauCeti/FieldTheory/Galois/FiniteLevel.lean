@@ -9,7 +9,7 @@ public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
-import TauCeti.FieldTheory.Galois.Quotient
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
 import TauCeti.Topology.Algebra.Group.DirectedIntersection
@@ -138,18 +138,9 @@ theorem exists_isGalois_comp_restrictNormalHom_eq [Normal K L] {M : Type*} [Mono
     ∃ (E : IntermediateField K L) (_ : FiniteDimensional K E) (_ : IsGalois K E)
       (g : Gal(E/K) →* M), g.comp (AlgEquiv.restrictNormalHom E) = f := by
   obtain ⟨F, hF⟩ := exists_ker_restrictNormalHom_subset (hf.mem_nhds (one_mem f.ker))
-  replace hF : F.toIntermediateField.fixingSubgroup ≤ f.ker := by
-    rw [← F.toIntermediateField.restrictNormalHom_ker]
-    exact hF
-  refine ⟨F.toIntermediateField, inferInstance, inferInstance,
-    (QuotientGroup.lift F.toIntermediateField.fixingSubgroup f hF).comp
-      (quotientFixingSubgroupEquiv K L F.toIntermediateField).symm.toMulEquiv.toMonoidHom,
-    MonoidHom.ext fun σ ↦ ?_⟩
-  -- Only the composition of the homomorphisms is unfolded, to expose the inverse equivalence.
-  change QuotientGroup.lift F.toIntermediateField.fixingSubgroup f hF
-    ((quotientFixingSubgroupEquiv K L F.toIntermediateField).symm
-      (AlgEquiv.restrictNormalHom F.toIntermediateField σ)) = f σ
-  rw [quotientFixingSubgroupEquiv_symm_restrictNormalHom, QuotientGroup.lift_mk]
+  obtain ⟨g, hg⟩ := ((MonoidHom.existsUnique_comp_eq_iff_ker_le f (AlgEquiv.restrictNormalHom F)
+    (AlgEquiv.restrictNormalHom_surjective L)).mpr hF).exists
+  exact ⟨F.toIntermediateField, inferInstance, inferInstance, g, hg⟩
 
 omit H in
 /-- **The closure of a subgroup is detected at the finite Galois levels.** In a normal extension

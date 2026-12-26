@@ -124,9 +124,9 @@ instance characterFunctor_essSurj : (characterFunctor (k := k)).EssSurj where
     refine ⟨⟨GaloisDescent.descendedCoordinateRing ρL,
       GaloisDescent.multiplicativeTypeCommHopfAlgProperty_descendedCoordinateRing ρL⟩,
       ⟨ObjectProperty.isoMk _ (eqToIso (characterFunctor_obj_obj _) ≪≫
-        GaloisDescent.geometricCharacterRepresentationDescendedIso ρL
-          (AlgEquiv.restrictNormalHom L)
-          (fun σ a ↦ (AlgEquiv.restrictNormalHom_apply L σ a).symm) ≪≫
+        eqToIso (congrArg CommHopfAlgCat.geometricCharacterRepresentation
+          (GaloisDescent.descendedCoordinateRing_obj ρL)) ≪≫
+        GaloisDescent.geometricCharacterRepresentationDescendedIso ρL ≪≫
         eqToIso (congrArg Rep.of hρL))⟩⟩
 
 /-- **Classification of groups of multiplicative type.** Over any field, the character functor is

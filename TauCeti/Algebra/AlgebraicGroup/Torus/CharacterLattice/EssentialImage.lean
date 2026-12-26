@@ -61,9 +61,9 @@ noncomputable instance TorusCommHopfAlgCat.characterLatticeFunctor_essSurj :
         GaloisDescent.torusCommHopfAlgProperty_descendedCoordinateRing (k := k) (L := L) ρ⟩
     refine ⟨T, ⟨ObjectProperty.isoMk _ (
       eqToIso (TorusCommHopfAlgCat.characterLatticeFunctor_obj_obj T) ≪≫
-      GaloisDescent.geometricCharacterRepresentationDescendedIso ρ
-        (AlgEquiv.restrictNormalHom L)
-        (fun σ a ↦ (AlgEquiv.restrictNormalHom_apply L σ a).symm) ≪≫
+      eqToIso (congrArg CommHopfAlgCat.geometricCharacterRepresentation
+        (GaloisDescent.descendedCoordinateRing_obj ρ)) ≪≫
+      GaloisDescent.geometricCharacterRepresentationDescendedIso ρ ≪≫
       eqToIso (congrArg Rep.of hρ))⟩⟩
 
 end TauCeti
