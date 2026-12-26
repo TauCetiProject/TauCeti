@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Types.Coyoneda
+public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.GradedAlgebra.RingHom
 public import TauCeti.Algebra.DirectSum.Ring
 public import TauCeti.CategoryTheory.Monoidal.Functor.Discrete
@@ -42,6 +43,8 @@ if `φ` is monoidal, they are all the elements of degree zero.
   `End (𝟙_ C)`;
 * `TauCeti.GradedCentralRing.gradeZeroRingEquiv φ`: if the unit map `𝟙_ C ⟶ φ 0` is an isomorphism,
   the central ring is the degree-zero part;
+* `TauCeti.GradedCentralRing.homogeneousIdeal`: the homogeneous ideal given by its homogeneous
+  components;
 * `TauCeti.GradedCentralRing.map F φ`: functoriality along additive lax monoidal functors.
 
 ## References
@@ -310,6 +313,80 @@ abbrev grading (m : M) : Submodule ℤ (GradedCentralRing φ) :=
 noncomputable instance : GradedRing (grading φ) :=
   DirectSum.instGradedAlgebraSummand
 
+omit [AddMonoid M] [φ.LaxMonoidal] in
+/-- The morphisms `𝟙_ C ⟶ φ m` are homogeneous elements of the graded central ring. -/
+lemma isHomogeneousElem_of {m : M} (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) :
+    SetLike.IsHomogeneousElem (grading φ) (of φ m f) :=
+  ⟨m, DirectSum.mem_summand.2 ⟨f, rfl⟩⟩
+
+/-! ### Homogeneous ideals -/
+
+section HomogeneousIdeal
+
+variable {φ} {S : ∀ m : M, AddSubgroup (𝟙_ C ⟶ φ.obj ⟨m⟩)}
+
+/-- A homogeneous ideal of the graded central ring, given by its components: a subgroup `S m` of the
+group of morphisms `𝟙_ C ⟶ φ m` for each `m`, such that left multiplication by morphisms
+`𝟙_ C ⟶ φ m` takes `S n` to `S (m + n)`. -/
+def homogeneousIdeal (S : ∀ m : M, AddSubgroup (𝟙_ C ⟶ φ.obj ⟨m⟩))
+    (hS : ∀ ⦃m n k : M⦄ (h : m + n = k) (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) ⦃g : 𝟙_ C ⟶ φ.obj ⟨n⟩⦄,
+      g ∈ S n → homMul φ h f g ∈ S k) : HomogeneousIdeal (grading φ) where
+  carrier := {x | ∀ m, x m ∈ S m}
+  zero_mem' m := (S m).zero_mem
+  add_mem' hx hy m := (S m).add_mem (hx m) (hy m)
+  smul_mem' r x hx := by
+    classical
+    have key {m n : M} (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) {g : 𝟙_ C ⟶ φ.obj ⟨n⟩} (hg : g ∈ S n) (k : M) :
+        (of φ m f * of φ n g) k ∈ S k := by
+      rw [of_mul_of' φ rfl]
+      obtain rfl | hk := eq_or_ne (m + n) k
+      · simpa using hS rfl f hg
+      · simp [DirectSum.of_eq_of_ne _ _ _ hk.symm]
+    intro k
+    rw [smul_eq_mul, ← DirectSum.sum_support_of r, ← DirectSum.sum_support_of x,
+      Finset.sum_mul_sum, DirectSum.sum_apply]
+    refine sum_mem fun m _ ↦ ?_
+    rw [DirectSum.sum_apply]
+    exact sum_mem fun n _ ↦ key _ (hx n) k
+  is_homogeneous' m x hx n := by
+    rw [DirectSum.coe_decompose_summand]
+    obtain rfl | hn := eq_or_ne m n
+    · simpa using hx m
+    · simp [DirectSum.of_eq_of_ne _ _ _ hn.symm]
+
+variable {hS : ∀ ⦃m n k : M⦄ (h : m + n = k) (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) ⦃g : 𝟙_ C ⟶ φ.obj ⟨n⟩⦄,
+  g ∈ S n → homMul φ h f g ∈ S k}
+
+/-- An element lies in `TauCeti.GradedCentralRing.homogeneousIdeal` exactly when its components lie
+in the given subgroups. -/
+lemma mem_homogeneousIdeal_iff {x : GradedCentralRing φ} :
+    x ∈ homogeneousIdeal S hS ↔ ∀ m, x m ∈ S m := Iff.rfl
+
+/-- A morphism `𝟙_ C ⟶ φ m` lies in `TauCeti.GradedCentralRing.homogeneousIdeal` exactly when it
+lies in the given subgroup. -/
+@[simp]
+lemma of_mem_homogeneousIdeal_iff {m : M} {f : 𝟙_ C ⟶ φ.obj ⟨m⟩} :
+    of φ m f ∈ homogeneousIdeal S hS ↔ f ∈ S m := by
+  rw [mem_homogeneousIdeal_iff]
+  refine ⟨fun h ↦ by simpa using h m, fun h n ↦ ?_⟩
+  obtain rfl | hn := eq_or_ne m n
+  · simpa using h
+  · simp [DirectSum.of_eq_of_ne _ _ _ hn.symm]
+
+/-- A homogeneous ideal of the graded central ring is two-sided if right multiplication by
+homogeneous elements preserves its homogeneous elements. -/
+lemma isTwoSided_of_forall_homMul_mem {I : HomogeneousIdeal (grading φ)}
+    (h : ∀ {m n : M} {f : 𝟙_ C ⟶ φ.obj ⟨m⟩} (g : 𝟙_ C ⟶ φ.obj ⟨n⟩),
+      of φ m f ∈ I → of φ (m + n) (homMul φ rfl f g) ∈ I) : I.toIdeal.IsTwoSided where
+  mul_mem_of_left {x} y hx := by
+    classical
+    rw [← DirectSum.sum_support_of x, ← DirectSum.sum_support_of y, Finset.sum_mul_sum]
+    refine sum_mem fun m _ ↦ sum_mem fun n _ ↦ ?_
+    rw [of_mul_of' φ rfl]
+    exact h _ (DirectSum.coe_decompose_summand (R := ℤ) x m ▸ I.isHomogeneous m hx)
+
+end HomogeneousIdeal
+
 end Ring
 
 section GradeZero
@@ -336,6 +413,14 @@ noncomputable def gradeZeroRingEquiv : End (𝟙_ C) ≃+* grading φ 0 :=
 @[simp]
 lemma coe_gradeZeroRingEquiv (r : End (𝟙_ C)) :
     (gradeZeroRingEquiv φ r : GradedCentralRing φ) = scalarRingHom φ r := (rfl)
+
+/-- If the unit map `𝟙_ C ⟶ φ 0` is an isomorphism, the degree-zero part of the graded central ring
+is commutative, like the central ring. -/
+instance isMulCommutative_grading_zero : IsMulCommutative (grading φ 0) :=
+  ⟨⟨fun x y ↦ by
+    obtain ⟨r, rfl⟩ := (gradeZeroRingEquiv φ).surjective x
+    obtain ⟨s, rfl⟩ := (gradeZeroRingEquiv φ).surjective y
+    rw [← map_mul, mul_comm, map_mul]⟩⟩
 
 /-- The scalar of a morphism `f : 𝟙_ C ⟶ φ 0`, as an element of degree zero, is `f` followed by the
 inverse of the unit map. -/

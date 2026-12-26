@@ -1,0 +1,178 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Shift.CommShiftTwo
+public import TauCeti.CategoryTheory.Monoidal.GradedCentralRing.Basic
+public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.FactorThrough
+
+/-!
+# Annihilators of objects in the graded central ring
+
+Let `φ : Discrete M ⥤ C` be a lax monoidal functor to a preadditive monoidal category. A homogeneous
+element `f : 𝟙_ C ⟶ φ m` of the graded central ring of `φ` acts on an object `X` as the morphism
+`X ◁ f : X ⊗ 𝟙_ C ⟶ X ⊗ φ m`. The annihilator of `X` is the homogeneous ideal of the elements whose
+components act as zero. More generally, for a morphism ideal `I` of `C`, the annihilator of `X`
+modulo `I` consists of the elements whose components act as morphisms in `I`. It is the annihilator
+of the image of `X` in the quotient of `C` by `I`, if this is a monoidal category.
+
+If `I` is the ideal `P.factorIdeal` of the morphisms that factor through a class `P` of objects, for
+example through a thick tensor ideal of a tensor triangulated category, then the annihilator of `X`
+modulo `I` contains `1` exactly when `X` belongs to `P`. So membership in `P` becomes a statement
+about ideals of the graded central ring.
+
+The annihilator is a two-sided ideal. No braiding is needed for this.
+
+## Main declarations
+
+* `TauCeti.GradedCentralRing.annihilator φ I X`: the annihilator of `X` modulo `I`; it is the
+  annihilator of `X` if `I = ⊥`;
+* `TauCeti.GradedCentralRing.of_mem_annihilator_iff`: its homogeneous elements;
+* `TauCeti.GradedCentralRing.annihilator_eq_top_iff`: the annihilator is the whole ring exactly
+  when the identity of `X` lies in `I`;
+* `TauCeti.GradedCentralRing.one_mem_annihilator_factorIdeal_iff`: membership in a class of objects
+  as a condition on the annihilator;
+* `TauCeti.GradedCentralRing.annihilator_le_annihilator_tensorObj_left` and
+  `TauCeti.GradedCentralRing.annihilator_le_annihilator_tensorObj_right`: annihilators of tensor
+  products;
+* `TauCeti.GradedCentralRing.isNilpotentOn x`: the class of the objects that are annihilated by a
+  power of `x`;
+* `TauCeti.GradedCentralRing.annihilator_shift`: an object and its shifts have the same annihilator.
+-/
+
+public section
+
+open CategoryTheory MonoidalCategory
+
+namespace TauCeti.GradedCentralRing
+
+variable {M C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C] [AddMonoid M]
+  [DecidableEq M] (φ : Discrete M ⥤ C) [φ.LaxMonoidal]
+
+/-- The annihilator of an object `X` modulo a morphism ideal `I`: the homogeneous ideal of the
+elements of the graded central ring all of whose components `f : 𝟙_ C ⟶ φ m` act on `X` as a
+morphism `X ◁ f` in `I`. -/
+def annihilator (I : MorphismIdeal C) (X : C) [(tensorLeft X).Additive] :
+    HomogeneousIdeal (grading φ) :=
+  homogeneousIdeal (fun _ ↦ (I.comap (tensorLeft X)).hom _ _) fun _ _ _ h f g hg ↦ by
+    rw [homMul_eq_comp_whiskerRight]
+    exact (I.comap (tensorLeft X)).comp_mem_right _ hg
+
+variable {φ} {I J : MorphismIdeal C} {X Y : C} [(tensorLeft X).Additive] [(tensorLeft Y).Additive]
+
+/-- An element annihilates `X` modulo `I` exactly when its components do. -/
+lemma mem_annihilator_iff {x : GradedCentralRing φ} :
+    x ∈ annihilator φ I X ↔ ∀ m, X ◁ x m ∈ I.hom _ _ :=
+  -- The functor `tensorLeft X` acts on morphisms by left whiskering, by definition.
+  mem_homogeneousIdeal_iff.trans <| forall_congr' fun _ ↦ MorphismIdeal.mem_comap_hom _ _
+
+/-- A homogeneous element `f` annihilates `X` modulo `I` exactly when `X ◁ f` lies in `I`. -/
+@[simp]
+lemma of_mem_annihilator_iff {m : M} {f : 𝟙_ C ⟶ φ.obj ⟨m⟩} :
+    of φ m f ∈ annihilator φ I X ↔ X ◁ f ∈ I.hom _ _ :=
+  -- The functor `tensorLeft X` acts on morphisms by left whiskering, by definition.
+  of_mem_homogeneousIdeal_iff.trans (MorphismIdeal.mem_comap_hom _ _)
+
+instance isTwoSided_annihilator : (annihilator φ I X).toIdeal.IsTwoSided :=
+  isTwoSided_of_forall_homMul_mem fun g hf ↦ by
+    rw [of_mem_annihilator_iff] at hf ⊢
+    rw [homMul_eq_comp_whiskerLeft, MonoidalCategory.whiskerLeft_comp]
+    exact I.comp_mem_right _ hf
+
+/-- Annihilators grow with the morphism ideal. -/
+@[gcongr]
+lemma annihilator_mono (h : I ≤ J) : annihilator φ I X ≤ annihilator φ J X := fun _ hx ↦
+  mem_annihilator_iff.2 fun m ↦ MorphismIdeal.le_def.1 h _ (mem_annihilator_iff.1 hx m)
+
+/-- The unit of the graded central ring annihilates `X` modulo `I` exactly when the identity of `X`
+lies in `I`. -/
+lemma one_mem_annihilator_iff [IsIso φ.discreteε] :
+    1 ∈ annihilator φ I X ↔ 𝟙 X ∈ I.hom X X := by
+  rw [one_def, of_mem_annihilator_iff]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · simpa using I.comp_mem_left (ρ_ X).inv (I.comp_mem_right (X ◁ inv φ.discreteε ≫ (ρ_ X).hom) h)
+  · simpa using I.comp_mem_left (ρ_ X).hom (I.comp_mem_right ((ρ_ X).inv ≫ X ◁ φ.discreteε) h)
+
+/-- The annihilator of `X` modulo `I` is the whole ring exactly when the identity of `X` lies in
+`I`. -/
+lemma annihilator_eq_top_iff [IsIso φ.discreteε] :
+    annihilator φ I X = ⊤ ↔ 𝟙 X ∈ I.hom X X := by
+  rw [← HomogeneousIdeal.toIdeal_eq_top, Ideal.eq_top_iff_one, HomogeneousIdeal.mem_iff,
+    one_mem_annihilator_iff]
+
+/-- Let `P` be a class of objects closed under binary products and retracts. The unit of the graded
+central ring annihilates `X` modulo the morphisms that factor through `P` exactly when `X` belongs
+to `P`. -/
+lemma one_mem_annihilator_factorIdeal_iff [IsIso φ.discreteε] [Limits.HasBinaryBiproducts C]
+    {P : ObjectProperty C} [P.Nonempty] [P.IsClosedUnderBinaryProducts]
+    [P.IsStableUnderRetracts] : 1 ∈ annihilator φ P.factorIdeal X ↔ P X := by
+  rw [one_mem_annihilator_iff, ObjectProperty.mem_factorIdeal_iff,
+    ObjectProperty.factorsThrough_id_iff]
+
+/-- The annihilator of an object is contained in the annihilators of its retracts. -/
+lemma annihilator_le_of_retract (r : Retract X Y) :
+    annihilator φ I Y ≤ annihilator φ I X := fun x hx ↦ mem_annihilator_iff.2 fun m ↦ by
+  have h : X ◁ x m = r.i ▷ _ ≫ Y ◁ x m ≫ r.r ▷ _ := by
+    rw [whisker_exchange, ← comp_whiskerRight_assoc, r.retract, id_whiskerRight, Category.id_comp]
+  exact h ▸ I.comp_mem_left _ (I.comp_mem_right _ (mem_annihilator_iff.1 hx m))
+
+/-- Isomorphic objects have the same annihilator. -/
+lemma annihilator_congr (e : X ≅ Y) : annihilator φ I X = annihilator φ I Y :=
+  le_antisymm (annihilator_le_of_retract e.symm.retract) (annihilator_le_of_retract e.retract)
+
+/-- If tensoring with `X` on the left preserves the morphism ideal `I`, then the annihilator of `Y`
+modulo `I` is contained in the annihilator of `X ⊗ Y`. -/
+lemma annihilator_le_annihilator_tensorObj_left [(tensorLeft (X ⊗ Y)).Additive]
+    (hI : I ≤ I.comap (tensorLeft X)) : annihilator φ I Y ≤ annihilator φ I (X ⊗ Y) := fun x hx ↦
+  mem_annihilator_iff.2 fun m ↦ by
+    rw [tensor_whiskerLeft]
+    have h := MorphismIdeal.le_def.1 hI _ (mem_annihilator_iff.1 hx m)
+    rw [MorphismIdeal.mem_comap_hom, curriedTensor_obj_map] at h
+    exact I.comp_mem_left _ (I.comp_mem_right _ h)
+
+/-- In a braided category, if tensoring with `Y` on the left preserves the morphism ideal `I`, then
+the annihilator of `X` modulo `I` is contained in the annihilator of `X ⊗ Y`. -/
+lemma annihilator_le_annihilator_tensorObj_right [BraidedCategory C]
+    [(tensorLeft (X ⊗ Y)).Additive] (hI : I ≤ I.comap (tensorLeft Y)) :
+    annihilator φ I X ≤ annihilator φ I (X ⊗ Y) :=
+  have : (tensorLeft (Y ⊗ X)).Additive := Functor.additive_of_iso (tensorLeftTensor Y X).symm
+  (annihilator_le_annihilator_tensorObj_left hI).trans_eq (annihilator_congr (β_ Y X))
+
+/-- The class of the objects on which an element `x` of the graded central ring acts nilpotently,
+that is, the objects that are annihilated by a power of `x`. -/
+def isNilpotentOn [∀ X : C, (tensorLeft X).Additive] (x : GradedCentralRing φ) :
+    ObjectProperty C :=
+  fun X ↦ ∃ n : ℕ, x ^ n ∈ annihilator φ ⊥ X
+
+/-- An element acts nilpotently on `X` exactly when one of its powers annihilates `X`. -/
+lemma isNilpotentOn_iff [∀ X : C, (tensorLeft X).Additive] {x : GradedCentralRing φ} {X : C} :
+    isNilpotentOn x X ↔ ∃ n : ℕ, x ^ n ∈ annihilator φ ⊥ X := Iff.rfl
+
+section Shift
+
+variable [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive] [(curriedTensor C).CommShift₂Int]
+  [∀ X : C, (tensorLeft X).Additive]
+
+private lemma annihilator_le_annihilator_shift (X : C) {a : ℤ}
+    (hI : I ≤ I.comap (shiftFunctor C a)) : annihilator φ I X ≤ annihilator φ I (X⟦a⟧) :=
+  fun x hx ↦ mem_annihilator_iff.2 fun m ↦ by
+    have h := NatTrans.app_shift ((curriedTensor C).flip.map (x m)) a X
+    have h' := MorphismIdeal.le_def.1 hI _ (mem_annihilator_iff.1 hx m)
+    rw [MorphismIdeal.mem_comap_hom] at h'
+    simp only [Functor.flip_obj_obj, curriedTensor_obj_obj, Functor.flip_map_app,
+      curriedTensor_obj_map] at h
+    exact h ▸ I.comp_mem_left _ (I.comp_mem_right _ h')
+
+/-- If the tensor product commutes with the shifts and the morphism ideal `I` is stable under the
+shifts, then an object and its shifts have the same annihilator modulo `I`. -/
+lemma annihilator_shift (hI : ∀ a : ℤ, I ≤ I.comap (shiftFunctor C a)) (X : C) (a : ℤ) :
+    annihilator φ I (X⟦a⟧) = annihilator φ I X :=
+  le_antisymm ((annihilator_le_annihilator_shift _ (hI (-a))).trans_eq
+    (annihilator_congr (shiftShiftNeg X a))) (annihilator_le_annihilator_shift X (hI a))
+
+end Shift
+
+end TauCeti.GradedCentralRing

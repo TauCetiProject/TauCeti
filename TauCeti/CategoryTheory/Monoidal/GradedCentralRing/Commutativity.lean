@@ -46,6 +46,8 @@ The two agree when the sign is `1` or `-1`, but not in general:
 * `TauCeti.GradedCentralRing.coe_braidingSign_self`: the sign of a degree with itself is the scalar
   of the self-braiding;
 * `TauCeti.GradedCentralRing.of_mul_of_eq_sign_mul`: homogeneous elements commute up to the sign;
+* `TauCeti.GradedCentralRing.of_mul_of_mul_of`: the product `f * g * f` is a scalar multiple of
+  `(f * f) * g`;
 * `TauCeti.GradedCentralRing.isEpsilonCommutative_grading`: the graded central ring is
   `ε`-commutative, and `TauCeti.GradedCentralRing.isEpsilonCommutative_grading_int` for `M = ℤ`.
 
@@ -285,6 +287,13 @@ theorem of_mul_of_eq_sign_mul [DecidableEq M] {m n : M} (f : 𝟙_ C ⟶ φ.obj 
     of φ m f * of φ n g = scalarRingHom φ (braidingSign φ m n) * (of φ n g * of φ m f) := by
   rw [of_mul_of' φ rfl f g, of_mul_of' φ (add_comm n m) g f, scalarRingHom_mul_of,
     homMul_eq_braidingSign_comp φ rfl (add_comm n m)]
+
+/-- A product `f * g * f` of homogeneous elements is a scalar multiple of `(f * f) * g`. -/
+theorem of_mul_of_mul_of [DecidableEq M] {m n : M} (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) (g : 𝟙_ C ⟶ φ.obj ⟨n⟩) :
+    of φ m f * of φ n g * of φ m f =
+      scalarRingHom φ (braidingSign φ n m) * (of φ m f * of φ m f) * of φ n g := by
+  rw [mul_assoc, of_mul_of_eq_sign_mul φ g f, ← mul_assoc, ← (commute_scalarRingHom φ _ _).eq]
+  simp only [mul_assoc]
 
 end Braided
 
