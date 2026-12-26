@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.FiniteData
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.PlaneDatum
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter.StandardData
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.PlaneDatum.StandardRow
 
 /-!
 # The plane constant term of the large theta integral
@@ -95,17 +94,9 @@ theorem constantTerm_thetaLarge_standardRowDatum (σ : b ⊕ m ≃ n')
         (h.isLocallyConstant_semilocalIntegerCharacter hS) v
         (ν₁⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n' / 2)) h₄ h₇ hθ
         (V.rationalPoints.cutoffMeasure μ) hj := by
-  have h_datum : h.standardRowDatum hS σ ((IsotropicSplitting.planeRow hD
-      (readsAt_restrictAt S.finite_toSet) σ z).submatrix id σ.symm) =
-      IsotropicSplitting.planeRowDatum hD (readsAt_restrictAt S.finite_toSet) σ z
-        (semilocalIntegerCharacter S.finite_toSet ν)
-        (h.isLocallyConstant_semilocalIntegerCharacter hS) := by
-    refine Subtype.ext (LocallyConstant.ext fun x ↦ ?_)
-    rw [IsotropicSplitting.planeRowDatum_apply, h.standardRowDatum_def,
-      Subring.standardRowSchwartzBruhat_apply, submatrix_submatrix, Equiv.symm_comp_self,
-      Function.comp_id, submatrix_id_id]
   funext x
-  rw [planeConstantTerm_def, localThetaIntegral_def, thetaLarge_def, h_datum]
+  rw [planeConstantTerm_def, localThetaIntegral_def, thetaLarge_def,
+    h.standardRowDatum_planeRow_submatrix_eq_planeRowDatum hD hS]
 
 end StandardRow
 
