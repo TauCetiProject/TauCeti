@@ -74,7 +74,7 @@ theorem rankOneMatrix_apply (x : Fin n → ℤ) (i j : Fin n) :
   simp [rankOneMatrix_def, vecMulVec_apply]
 
 /-- The matrix `xxᵀ` sends `v` to `(x ⬝ v) x`. -/
-theorem rankOneMatrix_mulVec_eq_smul (x : Fin n → ℤ) (v : Fin n → ℝ) :
+theorem rankOneMatrix_mulVec (x : Fin n → ℤ) (v : Fin n → ℝ) :
     rankOneMatrix x *ᵥ v = (intCast x ⬝ᵥ v) • intCast x := by
   rw [rankOneMatrix_def, vecMulVec_mulVec, op_smul_eq_smul]
 
@@ -91,7 +91,8 @@ theorem trace_mul_rankOneMatrix (H : Matrix (Fin n) (Fin n) ℝ) (x : Fin n → 
   rw [rankOneMatrix_def, mul_vecMulVec, trace_vecMulVec, dotProduct_comm]
 
 /-- The rank-one matrix of `Mx` is `M(xxᵀ)Mᵀ`. -/
-theorem rankOneMatrix_mulVec (M : Matrix (Fin n) (Fin n) ℤ) (x : Fin n → ℤ) :
+theorem rankOneMatrix_mulVec_eq_mul_mul_transpose (M : Matrix (Fin n) (Fin n) ℤ)
+    (x : Fin n → ℤ) :
     rankOneMatrix (M *ᵥ x) =
       M.map ((↑) : ℤ → ℝ) * rankOneMatrix x * (M.map ((↑) : ℤ → ℝ))ᵀ := by
   rw [rankOneMatrix_def, rankOneMatrix_def, ← map_intCast_mulVec_intCast, mul_vecMulVec,
@@ -121,7 +122,7 @@ theorem span_rankOneMatrix_le (A : PosDefForm n) :
 space of dimension `n(n+1)/2`, the dimension of the space of symmetric matrices. -/
 theorem isPerfect_iff_finrank_eq (A : PosDefForm n) :
     A.IsPerfect ↔ finrank ℝ (span ℝ (rankOneMatrix '' A.minimalVectors)) = n * (n + 1) / 2 := by
-  rw [← finrank_symmetricMatrix n]
+  rw [← finrank_symmetricMatrix n, isPerfect_iff]
   exact ⟨fun h ↦ by rw [h], fun h ↦ eq_of_le_of_finrank_eq A.span_rankOneMatrix_le h⟩
 
 /-- **Perfection as uniqueness.** A form `A` is perfect if and only if `0` is the only symmetric
@@ -142,16 +143,19 @@ theorem isPerfect_iff_forall_isSymm (A : PosDefForm n) :
     exact trace_conjTranspose_mul_self_eq_zero_iff.1 (by simpa using h0)
   · by_contra hne
     -- Otherwise some nonzero functional on symmetric matrices kills all the matrices `xxᵀ`.
-    obtain ⟨X, hX, hXs⟩ := exists_mem_notMem_of_lt (A.span_rankOneMatrix_le.lt_of_ne hne)
+    obtain ⟨X, hX, hXs⟩ := exists_mem_notMem_of_lt
+      (A.span_rankOneMatrix_le.lt_of_ne (A.isPerfect_iff.not.1 hne))
     obtain ⟨g, hg, hgX⟩ := Submodule.exists_le_ker_of_notMem hXs
     obtain ⟨H, hH, hfH⟩ :=
       Module.Dual.exists_isHermitian_forall_apply_eq_re_trace_mul (g ∘ₗ Submodule.subtype _)
+    simp only [RCLike.re_to_real, LinearMap.comp_apply, Submodule.subtype_apply] at hfH
     refine hg ?_
     have hH0 : H = 0 := h H (isHermitian_iff_isSymm.1 hH) fun x hx ↦ by
       rw [← trace_mul_rankOneMatrix]
       have hx' : rankOneMatrix x ∈ span ℝ (rankOneMatrix '' A.minimalVectors) :=
         subset_span ⟨x, hx, rfl⟩
-      exact (hfH ⟨_, A.span_rankOneMatrix_le hx'⟩).symm.trans (hgX hx')
+      exact (hfH ⟨_, A.span_rankOneMatrix_le hx'⟩).symm.trans
+        (LinearMap.mem_ker.1 (hgX hx'))
     simpa [hH0] using hfH ⟨X, hX⟩
 
 variable {A B : PosDefForm n}

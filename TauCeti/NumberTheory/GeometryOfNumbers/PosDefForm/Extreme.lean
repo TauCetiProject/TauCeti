@@ -88,8 +88,9 @@ theorem isExtreme_iff_isLocalMax_hermite (A : PosDefForm n) :
 /-- A form is extreme if and only if it is a local maximum of the center density. -/
 theorem isExtreme_iff_isLocalMax_centerDensity (A : PosDefForm n) :
     A.IsExtreme ↔ IsLocalMax centerDensity A := by
+  rw [isExtreme_iff_isLocalMax_hermite]
   rcases eq_or_ne n 0 with rfl | hn
-  · simp [isExtreme_iff_isLocalMax_hermite, IsLocalMax, IsMaxFilter]
+  · simp [IsLocalMax, IsMaxFilter]
   refine eventually_congr (Eventually.of_forall fun B ↦ ?_)
   have hn' : 0 < (n : ℝ) / 2 := by positivity
   rw [centerDensity_eq_rpow, centerDensity_eq_rpow, Real.rpow_le_rpow_iff
@@ -98,7 +99,7 @@ theorem isExtreme_iff_isLocalMax_centerDensity (A : PosDefForm n) :
 
 /-- Critical forms, the global maxima of the Hermite invariant, are extreme. -/
 theorem IsCritical.isExtreme {A : PosDefForm n} (hA : A.IsCritical) : A.IsExtreme :=
-  Eventually.of_forall fun B ↦
+  A.isExtreme_iff_isLocalMax_hermite.2 <| Eventually.of_forall fun B ↦
     B.hermite_le_hermiteConstant.trans_eq (A.isCritical_iff.1 hA).symm
 
 /-! ### The first-order condition -/
@@ -125,8 +126,9 @@ theorem IsExtreme.trace_inv_mul_pos {A : PosDefForm n} (hA : A.IsExtreme)
       have h : Continuous fun t : ℝ ↦ A.val + t • H := by fun_prop
       simpa using h.tendsto 0
     exact hline.congr' (hpos.mono fun t ht ↦ (hB ht).symm)
+  have hmax : IsLocalMax hermite A := A.isExtreme_iff_isLocalMax_hermite.1 hA
   obtain ⟨μ, hμ, hgap⟩ := A.exists_minimum_lt_eventually_lt_eval
-  obtain ⟨t, htmax, htgap, htpos, ht0 : 0 < t⟩ := ((hlim.eventually hA).and
+  obtain ⟨t, htmax, htgap, htpos, ht0 : 0 < t⟩ := ((hlim.eventually hmax).and
     ((hlim.eventually hgap).and ((eventually_nhdsWithin_of_eventually_nhds hpos).and
       eventually_mem_nhdsWithin))).exists
   -- The minimum of `A + tH` is at least that of `A`.
@@ -206,7 +208,7 @@ private theorem eventually_det_le_det {A : PosDefForm n}
     exact sub_nonneg.2 (hx x hxA)
   have hB' : |B.val.det - A.val.det - A.val.det * (A.val⁻¹ * (B.val - A.val)).trace| ≤
       A.val.det * (c * ‖B.val - A.val‖) := by
-    rw [← fderiv_det_apply hdet.ne'.isUnit, ← mul_assoc]
+    rw [← fderiv_det_apply hdet.ne'.isUnit, ← mul_assoc, ← Real.norm_eq_abs]
     exact hB
   linarith [neg_abs_le (B.val.det - A.val.det - A.val.det * (A.val⁻¹ * (B.val - A.val)).trace),
     mul_le_mul_of_nonneg_left htr hdet.le]
@@ -217,6 +219,7 @@ theorem isExtreme_iff_forall_trace_pos (A : PosDefForm n) :
     A.IsExtreme ↔ ∀ H : Matrix (Fin n) (Fin n) ℝ, H.IsSymm → H ≠ 0 →
       (∀ x ∈ A.minimalVectors, 0 ≤ intCast x ⬝ᵥ (H *ᵥ intCast x)) → 0 < (A.val⁻¹ * H).trace := by
   refine ⟨fun hA H hH hH0 hx ↦ hA.trace_inv_mul_pos hH hH0 hx, fun h ↦ ?_⟩
+  rw [isExtreme_iff_isLocalMax_hermite]
   rcases eq_or_ne n 0 with rfl | hn
   · exact Eventually.of_forall fun B ↦ by simp
   have : NeZero n := ⟨hn⟩

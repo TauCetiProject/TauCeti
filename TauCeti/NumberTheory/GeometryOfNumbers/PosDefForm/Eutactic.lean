@@ -90,7 +90,7 @@ theorem dotProduct_inv_mulVec_eq_sum (A : PosDefForm n) {c : (Fin n → ℤ) →
       ∑ x ∈ A.finite_minimalVectors.toFinset, c x * (v ⬝ᵥ intCast x) ^ 2 := by
   rw [hc, sum_mulVec, dotProduct_sum]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
-  rw [smul_mulVec, rankOneMatrix_mulVec_eq_smul, dotProduct_smul, dotProduct_smul,
+  rw [smul_mulVec, rankOneMatrix_mulVec, dotProduct_smul, dotProduct_smul,
     dotProduct_comm (intCast x), smul_eq_mul, smul_eq_mul, sq]
 
 /-- **Eutactic forms are well-rounded.** If `u` is orthogonal to all minimal vectors, then
@@ -172,7 +172,8 @@ private theorem forall_dual_pos_iff_forall_trace_pos (A : PosDefForm n) :
     have hH0 : H ≠ 0 := fun hH0 ↦ hf (LinearMap.ext fun X ↦ by simp [hfH, hH0])
     refine h H (isHermitian_iff_isSymm.1 hH) hH0 fun x hx ↦ ?_
     rw [← trace_mul_rankOneMatrix]
-    exact (hfv ⟨x, A.finite_minimalVectors.mem_toFinset.2 hx⟩).trans_eq (hfH _)
+    simpa only [symmRankOne] using
+      (hfv ⟨x, A.finite_minimalVectors.mem_toFinset.2 hx⟩).trans_eq (hfH _)
 
 /-- **The dual description of perfect eutactic forms.** A form `A` is perfect and eutactic if and
 only if `tr(A⁻¹H) > 0` for every symmetric matrix `H ≠ 0` with `xᵀHx ≥ 0` for all minimal vectors
@@ -211,7 +212,7 @@ theorem IsEutactic.actGL (hA : A.IsEutactic) (U : GL (Fin n) ℤ) :
   · intro x _
     simp [mulVec_mulVec]
   · intro x _
-    simp [mulVec_mulVec, rankOneMatrix_mulVec, V]
+    simp [mulVec_mulVec, rankOneMatrix_mulVec_eq_mul_mul_transpose, V]
 
 @[simp]
 theorem isEutactic_actGL_iff (U : GL (Fin n) ℤ) : (actGL U A).IsEutactic ↔ A.IsEutactic :=
