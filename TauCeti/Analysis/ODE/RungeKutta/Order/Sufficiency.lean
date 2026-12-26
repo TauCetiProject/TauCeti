@@ -23,7 +23,8 @@ Let a Butcher tableau, explicit or implicit, satisfy the row-sum condition `c = 
 conditions through `p ≤ 4`. This file proves that one step of the method from a point of a solution
 `u` of `u' = f(t, u)` reproduces `u` up to `O(h ^ (p + 1))`, for a field `f` on any real normed
 space that is `C^p` at that point. Together with the necessity of the tree conditions this
-characterises the methods of order `p ≤ 4`.
+characterises, under `c = A 𝟙`, the tableaux of local order `p ≤ 4`
+(`TauCeti.ButcherTableau.hasLocalOrder_iff_orderConditions`).
 
 ## The proof
 
@@ -359,7 +360,7 @@ theorem OrderConditions.hasLocalOrder (hT : T.OrderConditions p) (hp : p ≤ 4)
   hasLocalOrder_iff.2 fun _ _ _ _ _ hf hu hk hstage ↦
     hT.isBigO hp hc (hf.of_le (by exact_mod_cast le_top)).contDiffAt hu hk hstage
 
-/-- **The order conditions characterise the order.** Under the row-sum condition `c = A 𝟙`, a
+/-- **The order conditions characterise the local order.** Under the row-sum condition `c = A 𝟙`, a
 tableau has local order `p ≤ 4` exactly when it satisfies the order conditions through `p`. -/
 theorem hasLocalOrder_iff_orderConditions (hc : ∀ i, T.c i = ∑ j, T.A i j) (hp : p ≤ 4) :
     T.HasLocalOrder p ↔ T.OrderConditions p :=
