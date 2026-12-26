@@ -209,7 +209,7 @@ theorem integral_rankOne_sub_multivariateGaussian [Fintype ι] [DecidableEq ι]
   rw [h]
   ext1 w
   refine ext_inner_right ℝ fun v ↦ ?_
-  rw [inner_centeredCovariance_eq_covarianceBilin _ aemeasurable_id, Measure.map_id,
+  rw [inner_centeredCovariance_id_eq_covarianceBilin,
     covarianceBilin_multivariateGaussian hS, ← ContinuousLinearMap.coe_coe,
     Matrix.coe_toEuclideanCLM_eq_toEuclideanLin]
   simp only [EuclideanSpace.inner_eq_star_dotProduct, Matrix.toLpLin_apply, star_trivial]

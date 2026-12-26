@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.Topology.Instances.AddCircle.Defs
 import TauCeti.Algebra.AddCircle
 import TauCeti.Data.ZMod.OrderOf
+import TauCeti.Data.ZMod.Pow
 
 /-!
 # `ℤ/k` and the `k`-th roots of unity
@@ -47,18 +48,27 @@ their additive homomorphisms to `ZMod n`.
 * `HasEnoughRootsOfUnity.two_of_two_lt`: above level two, enough roots of unity for the exponent
   of `(ℤ/n)ˣ` include the square roots of unity.
 * `HasEnoughRootsOfUnity.neZero_two_of_two_lt`: hence `2 ≠ 0` in such a domain.
+* `HasEnoughRootsOfUnity.exists_orderOf_eq_forall_exists_pow_val`: with enough `n`-th roots of
+  unity, `μ_n` has a generator `g` of order `n` and every element is `g ^ k.val`, `k : ZMod n`.
 * `IsPrimitiveRoot.natCard_rootsOfUnity_of_isCyclic`: a cyclic `μ_k` containing a primitive `k`-th
   root has `k` elements.
+* `IsPrimitiveRoot.finite_rootsOfUnity_of_isCyclic`: a cyclic `μ_k` with a primitive `k`-th root is
+  finite.
 * `IsPrimitiveRoot.zpowers_eq_of_isCyclic`: a primitive `k`-th root generates `μ_k` once `μ_k` is
   cyclic.
 * `IsPrimitiveRoot.mem_zmultiples_ofMul_of_isCyclic`: the same generation statement in
   `Additive (μ_k)`.
+* `IsPrimitiveRoot.mem_zpowers_rootsOfUnity`: the same generation statement for a primitive root
+  that is given as an element of `μ_k`.
 * `IsPrimitiveRoot.zmodEquivRootsOfUnity`: `ℤ/k ≃+ Additive (μ_k)`, given a primitive `k`-th root
   and a cyclic `μ_k`.
 * `IsPrimitiveRoot.coe_zmodEquivRootsOfUnity_apply_intCast` and
   `IsPrimitiveRoot.coe_zmodEquivRootsOfUnity_apply_natCast`: it sends `i` to `ζ ^ i`.
 * `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_zpow` and
   `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_pow`: its inverse sends `ζ ^ i` back to `i`.
+* `IsPrimitiveRoot.rootHom`: the same map `i ↦ ζ ^ i`, for a cyclic `μ_k` (as over a domain), with
+  values in all of `Additive Mˣ`; it is injective (`IsPrimitiveRoot.rootHom_injective`) with image
+  the `k`-torsion (`IsPrimitiveRoot.exists_rootHom_eq`).
 * `IsPrimitiveRoot.rootsOfUnityToRatAddCircle`: the injection `μ_k → ℚ/ℤ`, `ζ ^ i ↦ i / k`, and
   `IsPrimitiveRoot.rootsOfUnityToRatAddCircle_eq_iff`: it sends `η` to `i / k` exactly when
   `η = ζ ^ i`.
@@ -87,10 +97,15 @@ a field to any commutative monoid whose `k`-th roots of unity form a cyclic grou
 `zpowers_eq_of_isCyclic` asks for; and the four characterising lemmas below — the equivalence and
 its inverse, each at an integer and at a natural exponent — are added, none of which the source
 has. The additive generation step is factored out as `mem_zmultiples_ofMul_of_isCyclic`.
+`IsPrimitiveRoot.rootHom` and its lemmas are adapted from
+`src/Lib/Cyclotomic/Kolyvagin/DerivativeCocycles.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC).
 The remaining declarations of this file — `natCard_rootsOfUnity_of_isCyclic`,
-`zpowers_eq_of_isCyclic`, the map `rootsOfUnityToRatAddCircle` to `ℚ/ℤ` with its lemmas, the
-`ZMod k`-module structure on `μ_k` written additively, the roots of unity of
-`Multiplicative (ZMod n)`, the square roots of unity attached to `(ℤ/n)ˣ` and the primitive roots
+`zpowers_eq_of_isCyclic`, `finite_rootsOfUnity_of_isCyclic`, `mem_zpowers_rootsOfUnity`, the map
+`rootsOfUnityToRatAddCircle` to `ℚ/ℤ` with its lemmas, the `ZMod k`-module structure on `μ_k`
+written additively, the roots of unity of `Multiplicative (ZMod n)`, the square roots of unity
+attached to `(ℤ/n)ˣ`, the generator of `μ_n` with exponents in `ZMod n` and the primitive roots
 modulo `n` — have no counterpart in that source.
 -/
 
@@ -172,6 +187,17 @@ theorem neZero_two_of_two_lt (R : Type*) [CommRing R] [IsDomain R]
   obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot R 2
   exact_mod_cast hζ.neZero'
 
+/-- With enough `n`-th roots of unity, `μ_n` has a generator `g` of order `n`, and every element
+of `μ_n` is `g ^ k.val` for some `k : ZMod n`. -/
+theorem exists_orderOf_eq_forall_exists_pow_val (M : Type*) [CommMonoid M] (n : ℕ) [NeZero n]
+    [HasEnoughRootsOfUnity M n] :
+    ∃ g : rootsOfUnity n M, orderOf g = n ∧ ∀ x, ∃ k : ZMod n, g ^ k.val = x := by
+  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := rootsOfUnity n M)
+  have hord : orderOf g = n := by
+    rw [orderOf_eq_card_of_forall_mem_zpowers hg, natCard_rootsOfUnity]
+  exact ⟨g, hord, fun x ↦ TauCeti.exists_pow_val_eq_of_mem_zpowers
+    (orderOf_dvd_iff_pow_eq_one.1 hord.dvd) (hg x)⟩
+
 end HasEnoughRootsOfUnity
 
 namespace IsPrimitiveRoot
@@ -186,24 +212,36 @@ theorem natCard_rootsOfUnity_of_isCyclic (h : IsPrimitiveRoot ζ k) :
   have : HasEnoughRootsOfUnity M k := ⟨⟨ζ, coe_units_iff.2 h⟩, ‹_›⟩
   HasEnoughRootsOfUnity.natCard_rootsOfUnity M k
 
+/-- A cyclic `μ_k` with a primitive `k`-th root of unity, `k ≠ 0`, is finite. -/
+theorem finite_rootsOfUnity_of_isCyclic (h : IsPrimitiveRoot ζ k) : Finite (rootsOfUnity k M) :=
+  Nat.finite_of_card_ne_zero (h.natCard_rootsOfUnity_of_isCyclic.trans_ne (NeZero.ne k))
+
 /-- **A primitive `k`-th root of unity generates `μ_k` once `μ_k` is cyclic**. This extends
 Mathlib's `IsPrimitiveRoot.zpowers_eq` from domains, where `μ_k` is always cyclic, to any
 commutative monoid. -/
 theorem zpowers_eq_of_isCyclic (h : IsPrimitiveRoot ζ k) :
     Subgroup.zpowers ζ = rootsOfUnity k M := by
   have hcard := h.natCard_rootsOfUnity_of_isCyclic
-  have : Finite (rootsOfUnity k M) := Nat.finite_of_card_ne_zero (hcard.trans_ne (NeZero.ne k))
+  have := h.finite_rootsOfUnity_of_isCyclic
   refine Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le_of_mem h.pow_eq_one) ?_
   rw [hcard, Nat.card_zpowers, h.eq_orderOf]
+
+/-- A primitive `k`-th root of unity, as an element of a cyclic `μ_k`, generates `μ_k`. -/
+theorem mem_zpowers_rootsOfUnity {ζ : rootsOfUnity k M} (h : IsPrimitiveRoot ζ k)
+    (x : rootsOfUnity k M) : x ∈ Subgroup.zpowers ζ := by
+  obtain ⟨i, hi⟩ := Subgroup.mem_zpowers_iff.1
+    ((coe_submonoidClass_iff.2 h).zpowers_eq_of_isCyclic.ge x.property)
+  exact Subgroup.mem_zpowers_iff.2 ⟨i, Subtype.ext hi⟩
 
 /-- In a cyclic group of `k`-th roots of unity with `k ≠ 0`, written additively, every element
 is an integer multiple of any primitive `k`-th root. -/
 theorem mem_zmultiples_ofMul_of_isCyclic (h : IsPrimitiveRoot ζ k)
     (x : Additive (rootsOfUnity k M)) :
     x ∈ AddSubgroup.zmultiples (Additive.ofMul ⟨ζ, h.mem_rootsOfUnity⟩) := by
-  obtain ⟨i, hi⟩ := Subgroup.mem_zpowers_iff.1 (h.zpowers_eq_of_isCyclic.ge x.toMul.property)
-  refine AddSubgroup.mem_zmultiples_iff.2 ⟨i, Additive.toMul.injective (Subtype.ext ?_)⟩
-  rwa [toMul_zsmul, Subgroup.coe_zpow, toMul_ofMul]
+  obtain ⟨i, hi⟩ := Subgroup.mem_zpowers_iff.1
+    (IsPrimitiveRoot.mem_zpowers_rootsOfUnity (ζ := ⟨ζ, h.mem_rootsOfUnity⟩)
+      (coe_submonoidClass_iff.1 h) x.toMul)
+  exact AddSubgroup.mem_zmultiples_iff.2 ⟨i, congrArg Additive.ofMul hi⟩
 
 /-- **`ℤ/k` is the group of `k`-th roots of unity**, written additively, once a primitive `k`-th
 root of unity is chosen and `μ_k` is cyclic (as it is over a domain): that root then generates
@@ -243,6 +281,46 @@ theorem zmodEquivRootsOfUnity_symm_apply_pow (h : IsPrimitiveRoot ζ k) (i : ℕ
     h.zmodEquivRootsOfUnity.symm (Additive.ofMul ⟨ζ ^ i, hi⟩) = (i : ZMod k) :=
   (AddEquiv.symm_apply_eq _).2 (Additive.toMul.injective (Subtype.ext
     (coe_zmodEquivRootsOfUnity_apply_natCast h i).symm))
+
+/-- **The homomorphism `i ↦ ζ ^ i`** from `ℤ/k` to the units, written additively, for a primitive
+`k`-th root of unity `ζ`, when `μ_k` is cyclic (as over a domain). -/
+noncomputable def rootHom (h : IsPrimitiveRoot ζ k) : ZMod k →+ Additive Mˣ :=
+  (rootsOfUnity k M).subtype.toAdditive.comp h.zmodEquivRootsOfUnity.toAddMonoidHom
+
+/-- `rootHom` sends the class of an integer `i` to `ζ ^ i`. -/
+@[simp]
+theorem rootHom_intCast (h : IsPrimitiveRoot ζ k) (i : ℤ) :
+    h.rootHom (i : ZMod k) = i • Additive.ofMul ζ := by
+  simp [rootHom, h.coe_zmodEquivRootsOfUnity_apply_intCast]
+
+/-- `rootHom` sends the class of a natural number `i` to `ζ ^ i`. -/
+@[simp]
+theorem rootHom_natCast (h : IsPrimitiveRoot ζ k) (i : ℕ) :
+    h.rootHom (i : ZMod k) = i • Additive.ofMul ζ := by
+  simpa using h.rootHom_intCast i
+
+/-- `rootHom` sends the class of `1` to `ζ`. -/
+@[simp]
+theorem rootHom_one (h : IsPrimitiveRoot ζ k) : h.rootHom 1 = Additive.ofMul ζ := by
+  simpa using h.rootHom_natCast 1
+
+/-- Distinct residues give distinct powers of a primitive root of unity. -/
+theorem rootHom_injective (h : IsPrimitiveRoot ζ k) : Function.Injective h.rootHom :=
+  Subtype.val_injective.comp h.zmodEquivRootsOfUnity.injective
+
+/-- When `μ_k` is cyclic (as over a domain), every unit killed by `k`, written additively, is a
+value of `rootHom`. -/
+theorem exists_rootHom_eq (h : IsPrimitiveRoot ζ k) {u : Additive Mˣ} (hu : k • u = 0) :
+    ∃ t, h.rootHom t = u := by
+  have hmem : u.toMul ∈ rootsOfUnity k M := by
+    rw [mem_rootsOfUnity, ← toMul_nsmul, hu, toMul_zero]
+  obtain ⟨t, ht⟩ := h.zmodEquivRootsOfUnity.surjective (Additive.ofMul ⟨u.toMul, hmem⟩)
+  exact ⟨t, by simp [rootHom, ht]⟩
+
+/-- The values of `rootHom` are killed by `k`. -/
+@[simp]
+theorem nsmul_rootHom (h : IsPrimitiveRoot ζ k) (t : ZMod k) : k • h.rootHom t = 0 := by
+  rw [← map_nsmul, nsmul_eq_mul, ZMod.natCast_self, zero_mul, map_zero]
 
 /-- **The logarithm `μ_k → ℚ/ℤ` to the base `ζ`**, `ζ ^ i ↦ i / k`, for a primitive `k`-th root of
 unity `ζ` and a cyclic `μ_k`. -/
