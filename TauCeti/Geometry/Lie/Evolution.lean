@@ -243,7 +243,9 @@ theorem eq_rightEvolution_mul_of_hasMFDerivAt {γ : ℝ → G} {b₁ b₂ : ℝ}
     γ t = rightEvolution I G a s t * γ s := by
   rw [← timeDependentFlowOf_mulRightInvariantVectorField ha,
     timeDependentFlowOf_eq_of_hasMFDerivAt
-      (contMDiff_mulRightInvariantVectorField_comp (n := 2) (by norm_num) ha) hγ hs ht]
+      (fun _ _ ↦
+        (contMDiff_mulRightInvariantVectorField_comp (n := 2) (by norm_num) ha).contMDiffAt)
+      hγ hs ht]
 
 /-- **The cocycle law.** Evolving from time `s` to time `t` and then from `t` to `u` is evolving
 from `s` to `u`. -/

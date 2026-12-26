@@ -104,7 +104,8 @@ theorem timeDependentFlowOf_const_smul [T2Space M] [IsManifold I 1 M] [Boundaryl
   -- The trajectory of `v` through `x`, run at speed `c` from time `s`, solves the equation of
   -- `c • v`.
   have hγ := ((hcomplete.isMIntegralCurve_flowOf hv x).comp_mul c).comp_add (-s)
-  have h := timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX (X := fun _ ↦ c • v)
+  have h := timeDependentFlowOf_eq_of_forall_hasMFDerivAt
+    (fun _ ↦ hX.contMDiffAt) (X := fun _ ↦ c • v)
     (γ := fun u ↦ flowOf v ((u + -s) * c) x) hγ s t
   simpa [flowOf_zero, sub_eq_add_neg] using h
 
@@ -130,7 +131,8 @@ theorem timeDependentFlowOf_mem_insert {K : Set M} (hXK : ∀ u, ∀ y ∉ K, X 
   have hfix := fun u ↦ hXK u _ hy.2
   have hback := (timeDependentFlowOf_trans_of_mem hX h
     (mem_timeDependentFlowDomain_of_forall_eq_zero hfix t s)).2
-  rw [timeDependentFlowOf_eq_self_of_forall_eq_zero hX hfix, timeDependentFlowOf_self] at hback
+  rw [timeDependentFlowOf_eq_self_of_forall_eq_zero
+    (fun _ ↦ hX.contMDiffAt) hfix, timeDependentFlowOf_self] at hback
   exact hy.1 hback
 
 /-- **The escape criterion, forwards in time.** If the solution of the time-dependent equation
@@ -292,7 +294,7 @@ theorem timeDependentFlowOf_eq_timeDependentFlowOf_sub [T2Space M] [IsManifold I
       ext
       exact (smul_neg (1 : ℝ) _).symm.trans (congrArg ((1 : ℝ) • ·) (hX'X _ _).symm))
   simpa only [timeDependentFlowOf_self] using
-    timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX' hγ s t
+    timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX'.contMDiffAt) hγ s t
 
 /-- If the suspension is complete, then on the times where the time-dependent field `X` is an
 autonomous field `v`, the curves of its time-dependent flow are integral curves of `v`. -/

@@ -573,7 +573,8 @@ def periodicSolutionsEquivFixedPoints (hT : Periodic X T) (hT0 : T ≠ 0) (s : �
     periodicSolutions X T ≃ {x | ((s, s + T), x) ∈ timeDependentFlowDomain X ∧
       IsFixedPt (timeDependentFlowOf X s (s + T)) x} where
   toFun γ := ⟨γ.val s, mem_timeDependentFlowDomain_of_forall_hasMFDerivAt γ.property.1 s (s + T),
-    (timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX γ.property.1 s (s + T)).trans
+    (timeDependentFlowOf_eq_of_forall_hasMFDerivAt
+      (fun _ ↦ hX.contMDiffAt) γ.property.1 s (s + T)).trans
       (γ.property.2 s)⟩
   invFun x := ⟨fun t ↦ timeDependentFlowOf X s t x, fun t ↦ hasMFDerivAt_timeDependentFlowOf hX
       (mem_timeDependentFlowDomain_of_isFixedPt hX hT hT0 x.property.1 x.property.2 t), fun t ↦ by
@@ -584,7 +585,8 @@ def periodicSolutionsEquivFixedPoints (hT : Periodic X T) (hT0 : T ≠ 0) (s : �
       (by rwa [x.property.2.eq])).2
     dsimp only
     rw [← htr, x.property.2.eq, heq]⟩
-  left_inv γ := Subtype.ext <| funext <| timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX
+  left_inv γ := Subtype.ext <| funext <| timeDependentFlowOf_eq_of_forall_hasMFDerivAt
+    (fun _ ↦ hX.contMDiffAt)
     γ.property.1 s
   right_inv x := Subtype.ext (timeDependentFlowOf_self X s x)
 
@@ -604,13 +606,17 @@ theorem periodicSolutionsEquivFixedPoints_symm_apply (hT : Periodic X T) (hT0 : 
       timeDependentFlowOf X s t x :=
   (rfl)
 
+section Isolation
+
+omit [BoundarylessManifold I M]
+
 /-- Two `T`-periodic solutions of a jointly `C¹` field that agree at a single time are equal. -/
 private theorem eq_of_mem_periodicSolutions_of_apply_eq {γ₁ γ₂ : ℝ → M}
     (hγ₁ : γ₁ ∈ periodicSolutions X T) (hγ₂ : γ₂ ∈ periodicSolutions X T) (hs : γ₁ s = γ₂ s) :
     γ₁ = γ₂ := by
   funext t
-  rw [← timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ₁.1 s t,
-    ← timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ₂.1 s t, hs]
+  rw [← timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ₁.1 s t,
+    ← timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ₂.1 s t, hs]
 
 /-- **Periodic solutions through isolated fixed points are isolated.** Let `γ` be a `T`-periodic
 solution of `X` whose value `γ s` is isolated among the fixed points of the return map
@@ -626,7 +632,8 @@ theorem eventually_forall_mem_periodicSolutions_eq_of_eventually_not_isFixedPt {
   have hδγ : δ s = γ s := by
     by_contra hne
     exact hp (hδp ▸ hne)
-      (hδp ▸ (timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hδ.1 s (s + T)).trans (hδ.2 s))
+      (hδp ▸ (timeDependentFlowOf_eq_of_forall_hasMFDerivAt
+        (fun _ ↦ hX.contMDiffAt) hδ.1 s (s + T)).trans (hδ.2 s))
   exact eq_of_mem_periodicSolutions_of_apply_eq hX hδ hγ hδγ
 
 /-- **Periodic solutions through nondegenerate fixed points are isolated.** If `γ` is a
@@ -639,6 +646,8 @@ theorem IsNondegenerateFixedPt.eventually_forall_mem_periodicSolutions_eq [Finit
     ∀ᶠ y in 𝓝 (γ s), ∀ γ' ∈ periodicSolutions X T, γ' s = y → γ' = γ :=
   eventually_forall_mem_periodicSolutions_eq_of_eventually_not_isFixedPt hX hγ
     hnd.eventually_not_isFixedPt
+
+end Isolation
 
 section CompleteSpace
 
@@ -725,7 +734,7 @@ theorem isNondegenerateFixedPt_timeDependentFlowOf_iff_of_mem_periodicSolutions
   have hdom (u v : ℝ) : ((u, v), γ u) ∈ timeDependentFlowDomain X :=
     mem_timeDependentFlowDomain_of_forall_hasMFDerivAt hγ.1 u v
   have hflow (u v : ℝ) : timeDependentFlowOf X u v (γ u) = γ v :=
-    timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ.1 u v
+    timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ.1 u v
   have hfix (u : ℝ) : IsFixedPt (timeDependentFlowOf X u (u + T)) (γ u) :=
     (hflow u (u + T)).trans (hγ.2 u)
   -- Differentiating `φ_{a, b} ∘ φ_{b, a} = id` and
@@ -931,8 +940,8 @@ theorem finite_periodicSolutions (s : ℝ)
   refine Set.Finite.of_finite_image (f := fun γ ↦ γ s) (hSfin.subset ?_)
     fun γ₁ hγ₁ γ₂ hγ₂ hs ↦ eq_of_mem_periodicSolutions_of_apply_eq hX hγ₁ hγ₂ hs
   rintro _ ⟨γ, hγ, rfl⟩ t
-  rw [timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ.1,
-    timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ.1, hγ.2]
+  rw [timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ.1,
+    timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ.1, hγ.2]
 
 /-- **Finiteness of nondegenerate contractible periodic solutions.** Let `X` be a jointly `C¹`
 time-dependent vector field on a compact boundaryless manifold (whose model space is then
@@ -956,7 +965,8 @@ theorem finite_contractiblePeriodicSolutions (s : ℝ)
   refine Set.Finite.of_finite_image (f := fun γ ↦ γ s) (hKfin.subset ?_)
     fun γ₁ hγ₁ γ₂ hγ₂ hs ↦ eq_of_mem_periodicSolutions_of_apply_eq hX hγ₁.1 hγ₂.1 hs
   rintro _ ⟨γ, hγ, rfl⟩
-  rw [mem_ofPred_eq, funext (timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ.1.1 s)]
+  rw [mem_ofPred_eq, funext (timeDependentFlowOf_eq_of_forall_hasMFDerivAt
+    (fun _ ↦ hX.contMDiffAt) hγ.1.1 s)]
   exact hγ
 
 end Compact

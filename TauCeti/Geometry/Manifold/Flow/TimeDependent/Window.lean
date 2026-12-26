@@ -51,6 +51,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
     fun p : ℝ × M ↦ (⟨p.2, Y p.1 p.2⟩ : TangentBundle I M))
 include hY
 
+omit [BoundarylessManifold I M] in
 /-- **The time-dependent flow across a window of a rescaled field.** If the `C¹` time-dependent
 field `Y` is `ρ u • G` at the times `u` of an open interval `(a, b)`, on which `A' = ρ`, then for
 times `s` and `t` of the interval the time-dependent flow from `s` to `t` is `φ (A t - A s)`, for
@@ -70,7 +71,7 @@ theorem timeDependentFlowOf_eq_of_eq_smul {G : (x : M) → TangentSpace I x} {φ
       simp [hYG u hu]
     rw [heq]
     exact hcomp
-  simpa [hφ0] using timeDependentFlowOf_eq_of_hasMFDerivAt hY hγ hs ht
+  simpa [hφ0] using timeDependentFlowOf_eq_of_hasMFDerivAt (fun _ _ ↦ hY.contMDiffAt) hγ hs ht
 
 /-- **The time-dependent flow across consecutive windows is an ordered flow.** Let the `C¹`
 time-dependent field `Y`, with complete suspension, be `ρ i u • G i` on an open interval of times

@@ -335,7 +335,7 @@ theorem grayPartialDiffeomorph_apply_eq_self {x : M} (hx : ∀ u, ξ u x = ξ 0 
     hξ.grayPartialDiffeomorph s t x = x := by
   rw [grayPartialDiffeomorph_apply]
   exact timeDependentFlowOf_eq_self_of_forall_eq_zero
-    (hξ.contMDiff_distributionGrayVectorField.of_le (by simp))
+    (fun _ ↦ (hξ.contMDiff_distributionGrayVectorField.of_le (by simp)).contMDiffAt)
     (hξ.distributionGrayVectorField_eq_zero_of_forall_eq hx) s t
 
 /-- **The differential of the Gray flow of a family of contact structures is that of a local
@@ -481,7 +481,7 @@ theorem grayDiffeomorph_apply_eq_self {x : M} (hx : ∀ u, ξ u x = ξ 0 x) (s t
     hξ.grayDiffeomorph s t x = x := by
   rw [grayDiffeomorph_apply]
   exact timeDependentFlowOf_eq_self_of_forall_eq_zero
-    (hξ.contMDiff_distributionGrayVectorField.of_le (by simp))
+    (fun _ ↦ (hξ.contMDiff_distributionGrayVectorField.of_le (by simp)).contMDiffAt)
     (hξ.distributionGrayVectorField_eq_zero_of_forall_eq hx) s t
 
 /-- **Gray's stability theorem for contact structures.** On a compact boundaryless manifold, a
