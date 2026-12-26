@@ -20,6 +20,13 @@ abelian groups of `Tor_{n+1}^A(M, N₃)` and `Tor_n^A(M, N₁)`
 hypotheses hold in every degree `n ≥ 1`, so `Tor` can be computed one step at a time along a
 periodic resolution, as over the dual numbers `k[ε] = k[x] ⧸ (x²)`.
 
+Two consequences of the long exact sequence only involve the vanishing of terms. If
+`Tor_{n+1}^A(M, N₂)` and `Tor_n^A(M, N₁)` vanish, then so does `Tor_{n+1}^A(M, N₃)`
+(`CategoryTheory.ShortComplex.ShortExact.isZero_balancedTor_succ_X₃`). If `Tor_n^A(M, N₁)`
+vanishes, and `Tor_{n-1}^A(M, N₁)` as well if `n > 0`, then `N₂ → N₃` induces an isomorphism on
+`Tor_n^A(M, -)`
+(`CategoryTheory.ShortComplex.ShortExact.isIso_balancedTor_map_g`).
+
 The connecting map is the one of the corresponding long exact sequence for modules over a
 preadditive category (`CategoryTheory.ShortComplex.ShortExact.torConnectingObj`, an isomorphism by
 `CategoryTheory.ShortComplex.ShortExact.isIso_torConnectingObj`), transported along the
@@ -88,5 +95,51 @@ theorem balancedTorSuccIso_hom (hS : S.ShortExact) (M : ModuleCat.{v} Aᵐᵒᵖ
           ((moduleCatMulOppositeEquivModCatOp.{v} A).functor.obj M) n ≫
         ((balancedTorForgetIso R A n).inv.app M).app S.X₁ :=
   (rfl)
+
+/-- For a short exact sequence `S` of left modules, if `Tor_{n+1}^A(M, S.X₂)` and `Tor_n^A(M, S.X₁)`
+vanish, then so does `Tor_{n+1}^A(M, S.X₃)`. -/
+theorem isZero_balancedTor_succ_X₃ (hS : S.ShortExact) {M : ModuleCat.{v} Aᵐᵒᵖ} {n : ℕ}
+    (h₂ : IsZero (((BalancedTor R A (n + 1)).obj M).obj S.X₂))
+    (h₁ : IsZero (((BalancedTor R A n).obj M).obj S.X₁)) :
+    IsZero (((BalancedTor R A (n + 1)).obj M).obj S.X₃) := by
+  have h := ((forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).map_isZero h₁).of_iso
+    (hS.balancedTorSuccIso M n h₂ (h₁.eq_of_src _ _))
+  exact (IsZero.iff_id_eq_zero _).2 <|
+    (forget₂ _ AddCommGrpCat.{v}).map_injective (h.eq_of_src _ _)
+
+/-- Let `S` be a short exact sequence of left modules. If `Tor_k^A(M, S.X₁)` vanishes for `k = n`
+and for `k = n - 1`, the latter only if `n > 0`, then `S.g` induces an isomorphism from
+`Tor_n^A(M, S.X₂)` to `Tor_n^A(M, S.X₃)`. -/
+theorem isIso_balancedTor_map_g (hS : S.ShortExact) {M : ModuleCat.{v} Aᵐᵒᵖ} {n : ℕ}
+    (h : ∀ k ≤ n, n ≤ k + 1 → IsZero (((BalancedTor R A k).obj M).obj S.X₁)) :
+    IsIso (((BalancedTor R A n).obj M).map S.g) := by
+  let V := (moduleCatEquivModCat.{v} A).functor
+  let G := (moduleCatMulOppositeEquivModCatOp.{v} A).functor.obj M
+  have hE := (hS.map_of_exact V).tor_obj_exact G
+  have h' (k : ℕ) (hk : k ≤ n) (hn : n ≤ k + 1) :
+      IsZero (((ModCat.tor k).obj G).obj (V.obj S.X₁)) :=
+    (isZero_balancedTor_obj_obj_iff R A k M S.X₁).1 (h k hk hn)
+  cases n with
+  | succ n =>
+    rw [← isIso_iff_of_reflects_iso _ (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})]
+    exact (NatIso.isIso_map_iff ((balancedTorForgetIso R A (n + 1)).app M) S.g).2
+      ((hE n).isIso_map' 0 (by decide) ((h' (n + 1) (by lia) (by lia)).eq_of_src _ _)
+        ((h' n (by lia) (by lia)).eq_of_tgt _ _))
+  | zero =>
+    -- In degree zero, `Tor` is the tensor product, which is right exact.
+    have := hS.epi_g
+    have : Epi (((BalancedTor R A 0).obj M).map S.g) := by
+      have h := (asIso (fromBalancedTorZero.{v} R A)).app M
+      rw [← NatIso.naturality_2 h S.g]
+      infer_instance
+    have : Mono ((forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).map
+        (((BalancedTor R A 0).obj M).map S.g)) := by
+      have hg : Mono (((ModCat.tor 0).obj G).map (V.map S.g)) :=
+        ((hE 0).exact 3).mono_g ((h' 0 le_rfl (by lia)).eq_of_src _ _)
+      refine ((MorphismProperty.monomorphisms _).arrow_mk_iso_iff
+        (((Functor.mapArrowFunctor _ _).mapIso ((balancedTorForgetIso R A 0).app M)).app
+          (Arrow.mk S.g))).2 hg
+    have := (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).mono_of_mono_map this
+    exact isIso_of_mono_of_epi _
 
 end CategoryTheory.ShortComplex.ShortExact
