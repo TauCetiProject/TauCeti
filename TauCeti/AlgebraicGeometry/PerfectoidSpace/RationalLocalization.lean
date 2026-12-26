@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.SheafyRing
 public import TauCeti.RingTheory.Huber.StableUniform
 public import TauCeti.RingTheory.Perfectoid.Basic
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.PresentationIndependence
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Rational.StableUniform
 import TauCeti.AlgebraicGeometry.PerfectoidSpace.SpaTilt
 import TauCeti.RingTheory.Perfectoid.RationalLocalization.Basic
 import TauCeti.RingTheory.Perfectoid.UniformTilt.OfHom
@@ -17,7 +19,7 @@ import TauCeti.RingTheory.Perfectoid.UniformTilt.OfHom
 
 Every completed rational localization `B⟨T / s⟩` of a perfectoid Tate ring `B` is a perfectoid Tate
 ring. No perfectoid base field is assumed, and `p` may be zero, invertible or neither in `B`. In
-particular `B` is stably uniform.
+particular `B` is stably uniform, hence sheafy.
 
 The rational subset `R(T / s)` can be presented by sharps, for which the result is
 `TauCeti.Huber.PairOfDefinition.isPerfectoidTateRing_completion_locTopology_image_coeff_zero`, and
@@ -30,10 +32,12 @@ the completed localization depends only on the rational subset.
   perfectoid Tate ring `B`.
 * `TauCeti.Perfectoid.IsPerfectoidTateRing.isStablyUniform`: a perfectoid Tate ring is stably
   uniform.
+* `TauCeti.Perfectoid.IsPerfectoidTateRing.isSheafyRing`: a perfectoid Tate ring is sheafy.
 
 ## References
 
 * P. Scholze, *Perfectoid spaces*, Theorem 6.3.
+* K. Buzzard, A. Verberkmoes, *Stably uniform affinoids are sheafy*, Theorem 7.
 * P. Scholze, *Étale cohomology of diamonds*, Theorem 3.18.
 * K. S. Kedlaya, R. Liu, *Relative p-adic Hodge theory, II: Imperfect period rings*, Theorem 3.3.18.
 -/
@@ -70,13 +74,11 @@ theorem TauCeti.Huber.PairOfDefinition.isPerfectoidTateRing_completion_locTopolo
   let P₀ := Pair.powerBounded B
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := uniformTilt p B)
   -- present the rational subset by sharps
-  obtain ⟨T', g, N, hT', hϖN, hg, hR⟩ :=
+  obtain ⟨T', g, N, -, -, -, hR⟩ :=
     exists_spaTilt_preimage_rationalSubset_eq P₀ hϖ s hT
   rw [spaTilt_preimage_rationalSubset] at hR
   set U := insert (ϖ ^ N) T'
   have hUu : ∃ f ∈ U, IsUnit f := ⟨_, Finset.mem_insert_self _ _, hϖ.isUnit.pow N⟩
-  have hpb {f : uniformTilt p B} (hf : f ∈ (P₀.tilt (p := p)).plus) : IsPowerBounded f :=
-    (P₀.tilt (p := p)).isRingOfIntegralElements.isPowerBounded_of_mem hf
   have hUspan : Ideal.span (U : Set (uniformTilt p B)) = ⊤ :=
     Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Finset.mem_insert_self _ _)) (hϖ.isUnit.pow N)
   let S' := Localization.Away (uniformTilt.coeff p B 0 g)
@@ -95,7 +97,6 @@ theorem TauCeti.Huber.PairOfDefinition.isPerfectoidTateRing_completion_locTopolo
   have _ := P.isTopologicalRing_locUniformSpace _ _ S' hden'
   have _ := P.isTateRing_completion_locTopology_of_isTateRing _ _ S' hden'
   have h := P.isPerfectoidTateRing_completion_locTopology_image_coeff_zero (p := p) S' hden'
-    (hpb hg) (fun f hf ↦ hpb ((Finset.mem_insert.mp hf).elim (fun h ↦ h ▸ hϖN) fun h ↦ hT' h))
     hUspan
   have hpl : ∀ ⦃a⦄, a ∈ P₀.plus → IsPowerBounded a := fun _ ha ↦
     P₀.isRingOfIntegralElements.isPowerBounded_of_mem ha
@@ -103,6 +104,7 @@ theorem TauCeti.Huber.PairOfDefinition.isPerfectoidTateRing_completion_locTopolo
     (continuous_presentationRingEquivOfEq P P₀.plus hpl _ _ S' hden' T s S hden hRe)
     (continuous_presentationRingEquivOfEq_symm P P₀.plus hpl _ _ S' hden' T s S hden hRe)
 
+variable (p) in
 /-- **A perfectoid Tate ring is stably uniform**: all its rational localizations are uniform. -/
 theorem TauCeti.Perfectoid.IsPerfectoidTateRing.isStablyUniform [IsPerfectoidTateRing p B] :
     IsStablyUniform B where
@@ -115,3 +117,11 @@ theorem TauCeti.Perfectoid.IsPerfectoidTateRing.isStablyUniform [IsPerfectoidTat
     have _ := P.isPerfectoidTateRing_completion_locTopology_of_isOpen_span (p := p) T s
       (Localization.Away s) hden hT
     exact IsPerfectoidTateRing.isUniform p
+
+variable (p) in
+/-- **A perfectoid Tate ring is sheafy** (Scholze, *Perfectoid spaces*, Theorem 6.3), by the
+stable uniformity criterion of Buzzard and Verberkmoes. -/
+theorem TauCeti.Perfectoid.IsPerfectoidTateRing.isSheafyRing [IsPerfectoidTateRing p B] :
+    IsSheafyRing B :=
+  have := IsPerfectoidTateRing.isStablyUniform p (B := B)
+  isSheafyRing_of_isStablyUniform
