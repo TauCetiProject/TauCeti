@@ -10,7 +10,9 @@ public import TauCeti.Analysis.PDE.Schrodinger.BoundedPotential
 public import TauCeti.Analysis.PDE.Schrodinger.FreeHamiltonian.Resolvent
 public import TauCeti.MeasureTheory.Function.VanishesAtInfinity
 import Mathlib.Analysis.Real.Cardinality
+import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import TauCeti.Analysis.Fourier.L2Multiplier.HilbertSchmidt
+import TauCeti.Analysis.PDE.Schrodinger.SquareIntegrablePotential
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
 
 /-!
@@ -30,6 +32,10 @@ potential the resolvents of `-Δ + V` and `-Δ` therefore differ by a compact op
 common point of their resolvent sets, in particular at every nonreal point. This is the input of
 Weyl's theorem for the essential spectrum of `-Δ + V`.
 
+In dimension less than four the same holds for a potential `V₂ + V_b` with `V₂ ∈ L²` and `V_b`
+essentially bounded and vanishing at infinity: `V₂` is a limit in `L²` of continuous functions of
+compact support, and the relative bound of a potential in `L²` is a multiple of its `L²` norm.
+
 The decay of `V` cannot be dropped: for `V = 1` the operator is the resolvent `(c - Δ)⁻¹`, which is
 not compact when `E` and `F` are nonzero.
 
@@ -42,6 +48,9 @@ not compact when `E` and `F` are nonzero.
   compact relative to the free Hamiltonian.
 * `TauCeti.isCompactOperator_resolvent_schrodingerOperator_sub`: the resolvents of `-Δ + V` and
   `-Δ` differ by a compact operator.
+* `TauCeti.isRelativelyCompact_maximalMultiplication_add_freeHamiltonian`,
+  `TauCeti.isCompactOperator_resolvent_schrodingerOperator_add_sub`: the same for potentials in
+  `L² + L^∞` whose bounded part vanishes at infinity.
 * `TauCeti.not_isCompactOperator_laplacianResolventCLM`: the resolvent `(c - Δ)⁻¹` is not compact.
 
 ## References
@@ -53,7 +62,7 @@ public section
 
 noncomputable section
 
-open Filter MeasureTheory
+open Filter MeasureTheory Module
 open scoped ENNReal FourierTransform Topology
 
 namespace TauCeti
@@ -136,6 +145,81 @@ theorem isCompactOperator_resolvent_schrodingerOperator_sub {V : E → ℝ} (hV 
   rw [schrodingerOperator_def] at hz' ⊢
   exact (isRelativelyCompact_maximalMultiplication_freeHamiltonian one_half_pos.ne' hV.ofReal
     hV₀').isCompactOperator_resolvent_add_sub hz hz'
+
+/-! ### Potentials in `L² + L^∞` -/
+
+/-- Multiplication by a square integrable function is compact relative to `-Δ`, in dimension less
+than four. -/
+private theorem isRelativelyCompact_maximalMultiplication_of_memLp_two (hd : finrank ℝ E < 4)
+    (hV : MemLp V 2 volume) :
+    (Lp.maximalMultiplication (E := F) 2 volume V).IsRelativelyCompact
+      (freeHamiltonian F (1 / 2)) := by
+  obtain ⟨K, hK₀, hK⟩ :=
+    exists_isRelativelyBounded_maximalMultiplication_freeHamiltonian (E := E) (F := F) hd
+  refine LinearPMap.isRelativelyCompact_of_forall_exists_isRelativelyBounded_sub fun ε hε ↦ ?_
+  -- Approximate `V` in `L²` by a continuous function `g` of compact support.
+  obtain ⟨g, hgc, hg, hgcont, hg₂⟩ := hV.exists_hasCompactSupport_eLpNorm_sub_le
+    ENNReal.ofNat_ne_top (ENNReal.ofReal_pos.2 (by positivity : 0 < ε / (K + 1))).ne'
+  have hbound := hK (V - g) (hV.sub hg₂) 1 one_pos
+  have hN : (eLpNorm (V - g) 2 volume).toReal * K ≤ ε := by
+    calc (eLpNorm (V - g) 2 volume).toReal * K ≤ ε / (K + 1) * (K + 1) := by
+          gcongr
+          · exact ENNReal.toReal_le_of_le_ofReal (by positivity) hg
+          · linarith
+      _ = ε := by field_simp
+  rw [Real.one_rpow, mul_one, one_pow, mul_one] at hbound
+  have hbound' := hbound.mono hN ((div_le_self (by positivity)
+    (by nlinarith [Real.two_le_pi])).trans hN)
+  have hgtop := hgcont.memLp_top_of_hasCompactSupport hgc volume
+  have hgA := isRelativelyCompact_maximalMultiplication_freeHamiltonian (F := F)
+    (one_half_pos (α := ℝ)).ne' hgtop
+    (vanishesAtInfinity_of_isBounded hgc.isCompact.isBounded
+      (.of_forall fun x hx ↦ image_eq_zero_of_notMem_tsupport hx))
+  -- `V u = (V - g) u + g u` puts the domain of `-Δ` in that of multiplication by `V`.
+  have hle := Lp.le_maximalMultiplication_add (E := F) (p := 2) (μ := (volume : Measure E))
+    (V - g) g
+  rw [sub_add_cancel] at hle
+  have hdom := (le_inf hbound'.domain_le hgA.domain_le).trans hle.1
+  refine ⟨_, hgA, le_inf hdom hgA.domain_le, fun u ↦ ?_⟩
+  convert hbound'.norm_apply_le u using 2
+  rw [LinearPMap.sub_apply, sub_eq_iff_eq_add]
+  exact (hle.2 (x := ⟨u, le_inf hbound'.domain_le hgA.domain_le u.property⟩)
+    (y := ⟨u, hdom u.property⟩) rfl).symm
+
+/-- **Potentials in `L² + L^∞` whose bounded part vanishes at infinity are compact relative to
+the free Hamiltonian** `H₀ = -Δ / (2m)`, for every `m ≠ 0`, in dimension less than four. -/
+theorem isRelativelyCompact_maximalMultiplication_add_freeHamiltonian (hd : finrank ℝ E < 4)
+    (hm : m ≠ 0) {V₂ Vb : E → ℂ} (h₂ : MemLp V₂ 2 volume) (hb : MemLp Vb ∞ volume)
+    (hb₀ : VanishesAtInfinity Vb volume) :
+    (Lp.maximalMultiplication (E := F) 2 volume (V₂ + Vb)).IsRelativelyCompact
+      (freeHamiltonian F m) :=
+  (((isRelativelyCompact_maximalMultiplication_of_memLp_two hd h₂).of_isRelativelyBounded
+    (isRelativelyBounded_freeHamiltonian hm (1 / 2))).add
+      (isRelativelyCompact_maximalMultiplication_freeHamiltonian hm hb hb₀)).mono_left
+        (Lp.le_maximalMultiplication_add _ _)
+
+/-- **The resolvents of `-Δ + V₂ + V_b` and `-Δ` differ by a compact operator** at every common
+point of the resolvent sets, for real `V₂ ∈ L²` and `V_b ∈ L^∞` with `V_b` vanishing at infinity,
+in dimension less than four. Both operators are self-adjoint
+(`TauCeti.isSelfAdjoint_schrodingerOperator_add`), so every nonreal `z` is such a point. -/
+theorem isCompactOperator_resolvent_schrodingerOperator_add_sub (hd : finrank ℝ E < 4)
+    {V₂ Vb : E → ℝ} (h₂ : MemLp V₂ 2 volume) (hb : MemLp Vb ∞ volume)
+    (hb₀ : VanishesAtInfinity Vb volume) {z : ℂ}
+    (hz : z ∈ (freeHamiltonian (E := E) F (1 / 2)).continuousResolventSet)
+    (hz' : z ∈ (schrodingerOperator F (V₂ + Vb)).continuousResolventSet) :
+    IsCompactOperator
+      ((schrodingerOperator F (V₂ + Vb)).resolvent z -
+        (freeHamiltonian (E := E) F (1 / 2)).resolvent z) := by
+  have hb₀' : VanishesAtInfinity (fun x ↦ (Vb x : ℂ)) volume :=
+    hb₀.mono (.of_forall fun x ↦ (Complex.norm_real _).le)
+  have h := isRelativelyCompact_maximalMultiplication_add_freeHamiltonian (F := F) hd
+    one_half_pos.ne' (V₂ := fun x ↦ (V₂ x : ℂ)) (Vb := fun x ↦ (Vb x : ℂ)) h₂.ofReal hb.ofReal hb₀'
+  have hV : (fun x ↦ (V₂ x : ℂ)) + (fun x ↦ (Vb x : ℂ)) = fun x ↦ ((V₂ + Vb) x : ℂ) := by
+    ext x
+    simp
+  rw [hV] at h
+  rw [schrodingerOperator_def] at hz' ⊢
+  exact h.isCompactOperator_resolvent_add_sub hz hz'
 
 end Compact
 

@@ -24,11 +24,11 @@ variable {K L H : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K 
 
 /-- *twisted_equation*: membership in the twisted centralizer is `δ * σ x = x * δ`. -/
 example (x : WithConv (H →ₐ[K] L ⊗[K] L)) :
-    x ∈ fixedSubgroup ((MulAut.conj (mapValue (includeRight : L →ₐ[K] L ⊗[K] L) δ) : _ →* _).comp
-        (mapValue (H := H) (map (.id K L) (MulSemiringAction.toAlgHom K L σ)))) ↔
-      mapValue includeRight δ * mapValue (map (.id K L) (MulSemiringAction.toAlgHom K L σ)) x =
+    x ∈ AlgHom.twistedCentralizerBaseChange (MulSemiringAction.toAlgHom K L σ) L δ ↔
+      mapValue (includeRight : L →ₐ[K] L ⊗[K] L) δ *
+          mapValue (map (.id K L) (MulSemiringAction.toAlgHom K L σ)) x =
         x * mapValue includeRight δ :=
-  MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq_mul ..
+  (AlgHom.mem_twistedCentralizerBaseChange_iff _).trans eq_comm
 
 /-- *norm_quadratic*: for a quadratic extension the norm is `δ * σ δ`. -/
 example (hσ : orderOf σ = 2) :

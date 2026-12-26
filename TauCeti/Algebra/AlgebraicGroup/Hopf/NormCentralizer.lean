@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedCentralizer
+public import TauCeti.Algebra.Group.Hom.TwistedNorm.Cyclic.Shapiro
 public import TauCeti.RingTheory.Etale.Torsor.GaloisMap
 import TauCeti.Algebra.TensorProduct.BaseChange
 

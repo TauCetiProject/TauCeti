@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedCentralizer
+public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Equivalence
 
@@ -17,10 +18,10 @@ let `θ` be a tensor automorphism of scalar extension `M ↦ A ⊗[R] M` on the 
 Every `A ⊗[R] M` then has the `σ`-semilinear operator `θ_M ∘ (σ ⊗ id)`, here
 `TauCeti.Tannaka.twistedFrobenius σ θ M`. These operators are natural in `M` and compatible with
 tensor products and the unit. When `θ` is the action of a point `b` of an affine group `G`, the
-operator is `b σ`; for `A` the completed maximal unramified extension of a local field and `σ` its
-Frobenius, these are the operators of the `G`-isocrystal defined by `b`. This file works with the
-family of operators: it does not construct a tensor functor to modules with a semilinear operator
-or to isocrystals.
+operator is `b σ`, that is, `TauCeti.Comodule.semilinearEndOfPoint M σ b`; for `A` the completed
+maximal unramified extension of a local field and `σ` its Frobenius, these are the operators of the
+`G`-isocrystal defined by `b`. This file works with the family of operators: it does not construct a
+tensor functor to modules with a semilinear operator or to isocrystals.
 
 The tensor automorphisms `η` of scalar extension that commute with all the operators form the
 subgroup `TauCeti.Tannaka.frobeniusTensorAut σ θ`. For `H` a flat Hopf algebra over a noetherian
@@ -66,7 +67,9 @@ variable {R : Type u} [CommSemiring R] {H : Type v} [Semiring H] [Bialgebra R H]
   (θ : Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A))
 
 /-- The `σ`-semilinear operator `θ_M ∘ (σ ⊗ id)` on the scalar extension `A ⊗[R] M` of a finite
-comodule, for a tensor automorphism `θ` of scalar extension. -/
+comodule, for a tensor automorphism `θ` of scalar extension. When `θ` is the action of a point `b`,
+it is `TauCeti.Comodule.semilinearEndOfPoint M σ b`
+(`TauCeti.Tannaka.twistedFrobenius_fgPointTensorIso`). -/
 noncomputable def twistedFrobenius (M : FGComoduleCat.{u, v, u} R H) :
     A ⊗[R] M →ₛₗ[(σ : A →+* A)] A ⊗[R] M :=
   (scalarExtensionComponent R H A θ M).comp
@@ -205,14 +208,15 @@ section Points
 variable {R : Type u} [CommSemiring R] {H : Type v} [Semiring H] [HopfAlgebra R H]
   {A : Type u} [CommSemiring A] [Algebra R A]
 
-/-- For the action of a point `b`, the operator is `b σ`: it applies `σ` to the coefficients and
-then acts by `b`. -/
-theorem twistedFrobenius_fgPointTensorIso_apply (σ : A →ₐ[R] A) (b : WithConv (H →ₐ[R] A))
-    (M : FGComoduleCat.{u, v, u} R H) (x : A ⊗[R] M) :
-    twistedFrobenius σ (fgPointTensorIso R H A b) M x =
-      Comodule.pointsAction M b (LinearMap.rTensor M σ.toLinearMap x) := by
+/-- For the action of a point `b`, the operator is `b σ`, the semilinear endomorphism
+`TauCeti.Comodule.semilinearEndOfPoint` of the point `b`. -/
+@[simp]
+theorem twistedFrobenius_fgPointTensorIso (σ : A →ₐ[R] A) (b : WithConv (H →ₐ[R] A))
+    (M : FGComoduleCat.{u, v, u} R H) :
+    twistedFrobenius σ (fgPointTensorIso R H A b) M = Comodule.semilinearEndOfPoint M σ b := by
+  refine LinearMap.ext fun x ↦ ?_
   rw [twistedFrobenius_apply, scalarExtensionComponent_fgPointTensorIso,
-    LinearEquiv.coe_toLinearMap]
+    Comodule.pointsAction_toLinearMap, Comodule.semilinearEndOfPoint_apply]
 
 end Points
 
@@ -224,7 +228,9 @@ variable {k H A : Type u} [CommRing k] [IsNoetherianRing k] [Semiring H] [HopfAl
 /-- **The twisted centralizer is a group of tensor automorphisms.** For a flat Hopf algebra `H`
 over a noetherian ring `k`, the twisted centralizer of `b`, that is, the group of the `A`-valued
 points `g` with `g * b = b * σ(g)`, is isomorphic to the group of the tensor automorphisms of scalar
-extension to `A` that commute with the operators `b σ` on all finite comodules.
+extension to `A` that commute with the operators `b σ` on all finite comodules. These operators are
+the maps `TauCeti.Comodule.semilinearEndOfPoint M σ b`, by
+`TauCeti.Tannaka.twistedFrobenius_fgPointTensorIso`.
 
 The source is a subgroup of the `A`-valued points. The value of the functor
 `AlgHom.twistedCentralizerFunctor σ b` at `k` is a subgroup of the points with values in `k ⊗[k] A`;
