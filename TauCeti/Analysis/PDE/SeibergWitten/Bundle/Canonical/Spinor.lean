@@ -117,6 +117,8 @@ here.
   continuous.
 * `TauCeti.OrthonormalFrameBundle.trivializationAt_canonicalSpinor_snd`: in the preferred chart of
   `W⁺` at `x₀`, `u₀` has the constant coordinate `u` on the base set.
+* `TauCeti.OrthonormalFrameBundle.hodgeStar_kahlerForm_model`: the Kähler two-vector of the model is
+  self-dual when the unitary frame `e`, read on `V` through `b`, is positively oriented.
 * `TauCeti.OrthonormalFrameBundle.cliffordRestriction_kahlerForm_canonicalSpinor`,
   `TauCeti.OrthonormalFrameBundle.quadraticTwoForm_canonicalSpinor`: `C(iω) u₀ = 2 u₀` and
   `q(u₀) = (‖u‖² / 4) ω`.
@@ -353,6 +355,15 @@ theorem cliffordRestriction_kahlerForm_canonicalSpinor (x : X) [FiniteDimensiona
     (cliffordProjection_apply_eq_self_iff o ρ).1 hu, _root_.map_smul,
     LinearIsometryEquiv.symm_apply_apply,
     AssociatedBundle.mk_smul_scalar]
+
+include hJV h₀ h₂ in
+/-- The model Kähler two-vector of `JV` is self-dual for `o`, when `JV` is read from `J₀` through
+`b` and the frame `e` is positively oriented for `o`. -/
+theorem hodgeStar_kahlerForm_model (he : (e.map b.repr.symm).toBasis.orientation = o) :
+    o.hodgeStar hkl JV.kahlerForm = JV.kahlerForm :=
+  AlmostComplexStructure.hodgeStar_kahlerForm
+    (h₀ := by rw [OrthonormalBasis.map_apply, OrthonormalBasis.map_apply, hJV, h₀])
+    (h₂ := by rw [OrthonormalBasis.map_apply, OrthonormalBasis.map_apply, hJV, h₂]) hkl he
 
 include hJV hu in
 /-- **The quadratic two-form of the canonical spinor**: `q(u₀) = (‖u‖² / 4) ω` for the Kähler
