@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Module
 
 import TauCeti.Topology.Discrete
+import TauCeti.Topology.InverseSystem
 
 /-!
 # Adic topology on completions as an initial topology of discrete quotients
@@ -131,14 +132,11 @@ theorem isClosedEmbedding_eval (fg : I.FG) :
   · rw [adicModuleTopology_eq_iInf_induced_eval M fg, Pi.topologicalSpace, induced_iInf]
     simp only [induced_compose, Function.comp_def]
   · have : Set.range (fun (x : AdicCompletion I M) (n : ℕ) ↦ eval I M n x) =
-        ⋂ (m : ℕ) (n : ℕ) (h : m ≤ n), {f | transitionMap I M h (f n) = f m} := by
+        {f | ∀ ⦃m n⦄ (h : m ≤ n), transitionMap I M h (f n) = f m} := by
       ext f
-      simp only [Set.mem_range, Set.mem_iInter, Set.mem_ofPred_eq]
-      exact ⟨by rintro ⟨x, rfl⟩ m n h; exact x.property h,
-        fun h ↦ ⟨⟨f, fun {m n} hmn ↦ h m n hmn⟩, rfl⟩⟩
+      exact ⟨by rintro ⟨x, rfl⟩ m n h; exact x.property h, fun h ↦ ⟨⟨f, @h⟩, rfl⟩⟩
     rw [this]
-    exact isClosed_iInter fun m ↦ isClosed_iInter fun n ↦ isClosed_iInter fun h ↦
-      isClosed_eq (continuous_of_discreteTopology.comp (continuous_apply n)) (continuous_apply m)
+    exact TauCeti.isClosed_setOf_forall_map_eq fun _ _ _ ↦ continuous_of_discreteTopology
 
 /-- For a finitely generated ideal, prescribing a finite set of values for every reduction cuts out
 a compact subset of the completion. -/
