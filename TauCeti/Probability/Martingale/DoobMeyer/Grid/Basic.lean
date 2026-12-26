@@ -43,8 +43,11 @@ grids.
   `Monotone.gridPredictablePart_eq_predictablePart_of_le`.
 * `TauCeti.stronglyAdapted_gridPredictablePart` and
   `TauCeti.isStronglyPredictable_gridPredictablePart`: the extension is adapted and predictable.
+  Linear combinations along several grids are also predictable
+  (`TauCeti.isStronglyPredictable_sum_smul_gridPredictablePart`).
 * `MeasureTheory.Submartingale.monotone_gridPredictablePart`: for a submartingale, almost every path
-  is nondecreasing.
+  is nondecreasing. This also holds for combinations with nonnegative weights along several grids
+  (`MeasureTheory.Submartingale.monotone_sum_smul_gridPredictablePart`).
 * `Monotone.gridPredictablePart_ae_eq_sub_condExp_martingalePart`: at a grid time `s`, the
   extension is almost surely equal to `X s - E[M N | ℱ s]`.
 * `Monotone.integral_stoppedValue_gridPredictablePart`: at an almost surely finite stopping time,
@@ -140,6 +143,14 @@ theorem isStronglyPredictable_gridPredictablePart [LinearOrder ι] [OrderBot ι]
   simp only [IsStronglyPredictable, Function.uncurry_def, gridPredictablePart_apply]
   exact Finset.stronglyMeasurable_fun_sum _ fun k _ ↦
     ℱ.stronglyMeasurable_indicator_Ioi_predictable (g k) stronglyMeasurable_condExp
+
+/-- Linear combinations of compensators along grids are strongly predictable. -/
+theorem isStronglyPredictable_sum_smul_gridPredictablePart [LinearOrder ι] [OrderBot ι]
+    {X : ι → Ω → E} {ℱ : Filtration ι mΩ} {κ : Type*} {g : κ → ℕ → ι} {N : κ → ℕ} (w : κ →₀ ℝ) :
+    IsStronglyPredictable ℱ (w.sum fun m c ↦ c • gridPredictablePart X ℱ μ (g m) (N m)) :=
+  Finset.sum_induction _ (IsStronglyPredictable ℱ) (fun _ _ ↦ .add)
+    (isStronglyPredictable_const ℱ 0)
+    fun _ _ ↦ isStronglyPredictable_gridPredictablePart.const_smul _
 
 end TauCeti
 
@@ -327,6 +338,17 @@ theorem monotone_gridPredictablePart (hX : Submartingale X ℱ μ) (hg : Monoton
   filter_upwards [(hX.comp hg).monotone_predictablePart] with ω hω s t hst
   simp only [hg.gridPredictablePart_eq_predictablePart_count]
   exact hω (Nat.count_mono_left fun _ _ h ↦ h.trans_le hst)
+
+/-- For a submartingale, almost every path of a combination with nonnegative weights of compensators
+along grids is nondecreasing. -/
+theorem monotone_sum_smul_gridPredictablePart [PosSMulMono ℝ E] (hX : Submartingale X ℱ μ)
+    {κ : Type*} {g : κ → ℕ → ι} (hg : ∀ m, Monotone (g m)) (N : κ → ℕ) {w : κ →₀ ℝ} (hw : 0 ≤ w) :
+    ∀ᵐ ω ∂μ, Monotone fun t ↦
+      (w.sum fun m c ↦ c • gridPredictablePart X ℱ μ (g m) (N m)) t ω := by
+  filter_upwards [(ae_ball_iff w.support.countable_toSet).2 fun m _ ↦
+    hX.monotone_gridPredictablePart (hg m) (N m)] with ω hω s t hst
+  simp only [Finsupp.sum, Finset.sum_apply, Pi.smul_apply]
+  exact Finset.sum_le_sum fun m hm ↦ smul_le_smul_of_nonneg_left (hω m hm hst) (hw m)
 
 /-- For a submartingale, almost every path of the compensator along a grid is nonnegative. -/
 theorem gridPredictablePart_nonneg (hX : Submartingale X ℱ μ) (hg : Monotone g) (N : ℕ) :
