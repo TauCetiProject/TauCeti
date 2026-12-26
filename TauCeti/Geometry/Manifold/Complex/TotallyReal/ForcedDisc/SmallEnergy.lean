@@ -16,7 +16,7 @@ import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.Complex.UnitDisc.TotallyRealBoundary.LocalEstimate
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.Normed.Operator.Holder
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Straightening
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.MetricSpace.Lipschitz.Compact
@@ -456,8 +456,8 @@ private theorem HasLocalEstimate.exists_hasEnergyBound {R A : Set E} (h : HasLoc
   -- A radius at which the Hölder bound costs at most half of the derivative.
   obtain ⟨r, hr, hr2⟩ : ∃ r ∈ Ioc (0 : ℝ) (1 / 2),
       ((C * (16 * κ) : ℝ≥0) : ℝ) * r ^ (α : ℝ) ≤ (κ / 16 : ℝ≥0) := by
-    have h1 := Real.eventually_mul_rpow_lt (by exact_mod_cast hα0) ((C * (16 * κ) : ℝ≥0) : ℝ)
-      (show (0 : ℝ) < (κ / 16 : ℝ≥0) by positivity)
+    have h1 := eventually_mul_rpow_lt_nhdsGT_zero (by exact_mod_cast hα0)
+      ((C * (16 * κ) : ℝ≥0) : ℝ) (show (0 : ℝ) < (κ / 16 : ℝ≥0) by positivity)
     have h2 : ∀ᶠ r : ℝ in 𝓝[>] 0, r ∈ Ioc (0 : ℝ) (1 / 2) := Ioc_mem_nhdsGT (by norm_num)
     exact (h2.and (h1.mono fun _ h ↦ h.le)).exists
   obtain ⟨δ, hδ0, hδ⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1
@@ -914,8 +914,10 @@ private theorem IsDiscSolution.isLocalSolution {R : Set E} {L η : ℝ≥0} {δ 
 `TauCeti.IsTotallyRealEmbedding.exists_norm_sub_const_closureExtend_lt`. -/
 private theorem exists_pos_two_mul_le_and_lt {ρ : ℝ≥0} (hρ : 0 < ρ) (C : ℝ≥0) {ε : ℝ}
     (hε : 0 < ε) : ∃ η : ℝ≥0, 0 < η ∧ 2 * η ≤ ρ ∧ 3 * ((1 + C) * (2 * η)) < ε := by
-  obtain ⟨η, h1, h2, h3⟩ := ((Real.eventually_mul_rpow_lt one_pos 2 (NNReal.coe_pos.2 hρ)).and
-    ((Real.eventually_mul_rpow_lt one_pos (6 * (1 + C)) hε).and self_mem_nhdsWithin)).exists
+  obtain ⟨η, h1, h2, h3⟩ :=
+    ((eventually_mul_rpow_lt_nhdsGT_zero one_pos 2 (NNReal.coe_pos.2 hρ)).and
+      ((eventually_mul_rpow_lt_nhdsGT_zero one_pos (6 * (1 + C)) hε).and
+        self_mem_nhdsWithin)).exists
   lift η to ℝ≥0 using (show (0 : ℝ) < η from h3).le
   rw [Real.rpow_one] at h1 h2
   exact ⟨η, by exact_mod_cast h3, by exact_mod_cast h1.le, by linarith⟩

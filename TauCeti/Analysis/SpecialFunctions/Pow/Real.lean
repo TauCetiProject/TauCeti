@@ -105,8 +105,6 @@ Likewise, if `n ^ b ≤ C * n ^ a` for every natural number `n`, then `b ≤ a`;
 power-law exponent is read off from testing an inequality on `n` copies of one vector.
 If `c ^ e` is bounded for all `c > 0`, then `e = 0`; this is how a scaling argument pins an
 exponent.
-For a positive exponent `p`, `C * r ^ p` is eventually below every `ε > 0` as `r → 0⁺`; this is how
-a small radius is chosen to make a Hölder term `C r ^ α` small.
 
 On `(0, ∞)` every real power `u ↦ u ^ t` is quasiconvex, being monotone for `t ≥ 0` and antitone
 for `t ≤ 0`.
@@ -1094,14 +1092,6 @@ theorem mul_rpow_sub_two_mul_sq (s t : ℝ) : s * (t ^ (s - 2) * t ^ 2) = s * t 
   rcases eq_or_ne t 0 with rfl | ht
   · simp [Real.zero_rpow hs]
   rw [← Real.rpow_add_natCast ht, Nat.cast_ofNat, sub_add_cancel]
-
-/-- For a positive exponent `p`, a multiple `C * r ^ p` is eventually below every `ε > 0` as
-`r → 0⁺`. -/
-theorem eventually_mul_rpow_lt {p : ℝ} (hp : 0 < p) (C : ℝ) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ r in 𝓝[>] 0, C * r ^ p < ε := by
-  have h := ((continuous_rpow_const hp.le).const_mul C).tendsto 0
-  rw [zero_rpow hp.ne', mul_zero] at h
-  exact (h.mono_left nhdsWithin_le_nhds).eventually (gt_mem_nhds hε)
 
 /-- For every real `p`, `(1 - 1/p) ^ (-p) = (p / (p - 1)) ^ p`. These are the two usual forms of the
 constant in Hardy's inequality. -/

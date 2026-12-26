@@ -13,7 +13,7 @@ public import Mathlib.Topology.ExtendFrom
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
 import Mathlib.Topology.Instances.ENNReal.Lemmas
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 
 /-!
@@ -494,7 +494,7 @@ theorem exists_holderOnWith_of_lipschitzOnWith {X Y : Type*} [PseudoMetricSpace 
     [SeminormedAddCommGroup Y] {α : ℝ≥0} (hα1 : α < 1) (L : ℝ≥0) {ε : ℝ≥0} (hε : 0 < ε) :
     ∃ δ : ℝ≥0, 0 < δ ∧ ∀ ⦃g : X → Y⦄ ⦃s : Set X⦄, LipschitzOnWith L g s →
       (∀ x ∈ s, ‖g x‖ ≤ δ) → HolderOnWith ε α g s := by
-  obtain ⟨r, hr, hr0⟩ := ((Real.eventually_mul_rpow_lt (sub_pos.2 (by exact_mod_cast hα1)) L
+  obtain ⟨r, hr, hr0⟩ := ((eventually_mul_rpow_lt_nhdsGT_zero (sub_pos.2 (by exact_mod_cast hα1)) L
     (half_pos (NNReal.coe_pos.2 hε))).and self_mem_nhdsWithin).exists
   lift r to ℝ≥0 using (show (0 : ℝ) < r from hr0).le
   replace hr : L * r ^ (1 - α : ℝ) < ε / 2 := by exact_mod_cast hr
