@@ -77,7 +77,8 @@ variable {X : Scheme.{u}}
 /-- An `𝒪_X`-module `F` is *Cohen–Macaulay* if for every point `x` the stalk `F_x` is a
 Cohen–Macaulay module over the local ring `𝒪_{X,x}`: it vanishes, or its depth equals the
 dimension of its support. This is meant for coherent modules on a locally Noetherian scheme.
-Stacks, Definition 28.8.1 (02IO). -/
+In that setting, see Stacks, Definition 30.11.4 (0343) and the preceding paragraph for
+the equivalent stalkwise criterion. -/
 @[stacks 02IO]
 def IsCohenMacaulay (F : X.Modules) : Prop :=
   ∀ x : X, Module.IsCohenMacaulay (X.presheaf.stalk x) (F.presheaf.stalk x)
