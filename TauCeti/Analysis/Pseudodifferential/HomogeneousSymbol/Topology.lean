@@ -268,9 +268,7 @@ theorem mixedDerivCLM_apply (α β : List (Fin n)) (x : CoordinateSpace n) {ξ :
 
 /-- **Seminorms bound the derivatives on compact sets.** For a compact set `K` of positions and
 nonzero frequencies, a continuous seminorm on the homogeneous symbols of degree `m` bounds the
-Fréchet derivative of order `k` of every homogeneous symbol at every point of `K`: a linear
-combination of the seminorms `p_{L,α,β}` with `|α| + |β| = k`, where `L` is the set of positions of
-the points of `K`. -/
+Fréchet derivative of order `k` of every homogeneous symbol at every point of `K`. -/
 theorem exists_norm_iteratedFDeriv_coefficient_le_seminorm
     {K : Set (CoordinateSpace n × CoordinateSpace n)} (hK : IsCompact K)
     (hK0 : ∀ p ∈ K, p.2 ≠ 0) (k : ℕ) :

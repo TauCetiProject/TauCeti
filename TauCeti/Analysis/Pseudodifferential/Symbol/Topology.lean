@@ -482,8 +482,7 @@ theorem continuous_coefficient_apply (q : CoordinateSpace n × CoordinateSpace n
 
 /-- **Seminorms bound the derivatives on compact sets.** For a compact set `K` of positions and
 frequencies, a continuous seminorm on the symbols of order `m` bounds the Fréchet derivative of
-order `k` of every symbol at every point of `K`: a linear combination of the seminorms
-`p_{L,α,β}` with `|α| + |β| = k`, where `L` is the set of positions of the points of `K`. -/
+order `k` of every symbol at every point of `K`. -/
 theorem exists_norm_iteratedFDeriv_coefficient_le_seminorm
     {K : Set (CoordinateSpace n × CoordinateSpace n)} (hK : IsCompact K) (k : ℕ) :
     ∃ q : Seminorm ℂ (Symbol n V W m), Continuous q ∧
