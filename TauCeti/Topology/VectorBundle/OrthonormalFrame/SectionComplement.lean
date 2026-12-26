@@ -78,8 +78,8 @@ theorem complementCoord_apply (p : OrthonormalFrameBundle ℝ F E (EuclideanSpac
     complementCoord ι p w i = p.frame.symm (ι p.proj w) i.castSucc := by
   simp [complementCoord]
 
-variable (hισ : ∀ x w, ⟪ι x w, σ x⟫ = 0)
-  {p : OrthonormalFrameBundle ℝ F E (EuclideanSpace ℝ (Fin (n + 1)))}
+variable {p : OrthonormalFrameBundle ℝ F E (EuclideanSpace ℝ (Fin (n + 1)))}
+  (hισ : ∀ w, ⟪ι p.proj w, σ p.proj⟫ = 0)
   (hp : p ∈ sectionFrames F σ (WithLp.toLp 2 (Pi.single (Fin.last n) 1)))
 
 include hισ hp in
@@ -88,7 +88,7 @@ theorem frame_symm_apply_last (w : W p.proj) :
     p.frame.symm (ι p.proj w) (Fin.last n) = 0 := by
   have h := p.frame.inner_map_eq_flip (EuclideanSpace.single (Fin.last n) (1 : ℝ)) (ι p.proj w)
   rw [EuclideanSpace.inner_single_left, map_one, one_mul] at h
-  rw [← h, real_inner_comm, ← hισ p.proj w]
+  rw [← h, real_inner_comm, ← hισ w]
   exact congrArg (inner ℝ (ι p.proj w)) (mem_sectionFrames_iff.1 hp)
 
 include hισ hp in
@@ -107,7 +107,7 @@ theorem norm_complementCoord (w : W p.proj) : ‖complementCoord ι p w‖ = ‖
   rw [← EuclideanSpace.norm_toLp_snoc_zero, toLp_snoc_complementCoord hισ hp,
     LinearIsometryEquiv.norm_map, LinearIsometry.norm_map]
 
-variable (hW : ∀ x, finrank ℝ (W x) = n)
+variable (hW : finrank ℝ (W p.proj) = n)
 
 variable (F') in
 /-- **The frame of the complement of a unit section.** An orthonormal frame `φ : ℝⁿ⁺¹ ≃ E x`
@@ -159,14 +159,14 @@ total spaces (`Continuous.isEmbedding_totalSpaceMk_linearIsometry`). -/
 theorem continuous_complementFrame
     (hι : Continuous fun v : TotalSpace F' W ↦ (⟨v.proj, ι v.proj v.snd⟩ : TotalSpace F E)) :
     Continuous fun p : sectionFrames F σ (WithLp.toLp 2 (Pi.single (Fin.last n) 1)) ↦
-      complementFrame F' hισ p.property hW := by
+      complementFrame F' (hισ p.val.proj) p.property (hW p.val.proj) := by
   refine continuous_iff.2 fun v ↦
     hι.isEmbedding_totalSpaceMk_linearIsometry.isInducing.continuous_iff.2 ?_
   refine ((continuous_totalSpaceMk_frame
     (WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) v.ofLp 0))).comp continuous_subtypeVal).congr
       fun p ↦ ?_
   exact (congrArg (TotalSpace.mk' F p.val.proj)
-    (complementFrame_frame_toLp hισ p.property hW v.ofLp)).symm
+    (complementFrame_frame_toLp (hισ _) p.property (hW _) v.ofLp)).symm
 
 end Continuity
 

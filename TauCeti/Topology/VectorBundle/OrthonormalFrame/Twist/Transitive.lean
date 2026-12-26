@@ -113,6 +113,11 @@ private theorem smul_mem_sameFramePoints_iff {z : TotalSpace (G × G) (FiberProd
     op k • z ∈ sameFramePoints s t ↔ k ∈ sameFrameSubgroup ρ :=
   (frameAt_smul_eq_frameAt_smul_iff s t hz k.1 k.2).trans mem_sameFrameSubgroup.symm
 
+/-- The elements of `sameFrameSubgroup` keep points of `sameFramePoints` in it. -/
+private theorem smul_mem_sameFramePoints :
+    ∀ z ∈ sameFramePoints s t, ∀ k ∈ sameFrameSubgroup ρ, op k • z ∈ sameFramePoints s t :=
+  fun _ hz k hk ↦ (smul_mem_sameFramePoints_iff s t hz k).2 hk
+
 /-- The fibre over `x` of the pairs with the same frame. -/
 private abbrev SameFrameFiber (x : X) : Type w :=
   SubsetFiber (sameFramePoints s t) x
@@ -120,15 +125,13 @@ private abbrev SameFrameFiber (x : X) : Type w :=
 variable {s t}
 
 private instance instMulActionSameFrameFiber (x : X) :
-    MulAction (sameFrameSubgroup ρ)ᵐᵒᵖ (SameFrameFiber s t x) where
-  smul k z := ⟨op (k.unop : G × G) • z.val,
-    (frameAt_smul_eq_frameAt_smul_iff s t z.property _ _).2 k.unop.property⟩
-  one_smul z := Subtype.ext (one_smul _ z.val)
-  mul_smul k k' z := Subtype.ext (mul_smul (op (k.unop : G × G)) (op (k'.unop : G × G)) z.val)
+    MulAction (sameFrameSubgroup ρ)ᵐᵒᵖ (SameFrameFiber s t x) :=
+  SubsetFiber.mulAction (ContinuousMulEquiv.refl (sameFrameSubgroup ρ) :
+    sameFrameSubgroup ρ →* sameFrameSubgroup ρ) (smul_mem_sameFramePoints s t) x
 
 private theorem SameFrameFiber.val_smul {x : X} (k : (sameFrameSubgroup ρ)ᵐᵒᵖ)
     (z : SameFrameFiber s t x) : (k • z).val = op (k.unop : G × G) • z.val :=
-  (rfl)
+  SubsetFiber.val_smul _ (smul_mem_sameFramePoints s t) k z
 
 end SameFrame
 
@@ -159,9 +162,7 @@ private def sameFrameFiberBundle (hS : IsLocallyTrivialReduction
       (TotalSpace.proj : TotalSpace (G × G) (FiberProd s.P t.P) → X)
       (sameFrameSubgroup ρ) (sameFramePoints s t)) :
     FiberBundle (sameFrameSubgroup ρ) (SameFrameFiber s t) :=
-  hS.atlas.fiberBundleOfHomeomorph
-    (SubsetFiber.totalSpaceHomeomorph (sameFramePoints s t) (sameFrameSubgroup ρ)) (fun _ ↦ rfl)
-    SubsetFiber.isInducing_totalSpaceMk
+  hS.subsetFiberBundle (ContinuousMulEquiv.refl _)
 
 omit [IsTopologicalGroup G] in
 /-- The pairs with the same frame form a principal `sameFrameSubgroup ρ`-bundle. -/
@@ -170,18 +171,7 @@ private theorem principalBundle_sameFrameFiber (hS : IsLocallyTrivialReduction
       (sameFrameSubgroup ρ) (sameFramePoints s t)) :
     letI := sameFrameFiberBundle hS
     PrincipalBundle (sameFrameSubgroup ρ) (SameFrameFiber s t) :=
-  letI := reductionMulAction (H := sameFrameSubgroup ρ) (S := sameFramePoints s t)
-    fun _ hz k hk ↦ (smul_mem_sameFramePoints_iff s t hz k).2 hk
-  hS.atlas.principalBundle_of_homeomorph _ _ _
-    (fun x z k ↦ Subtype.ext
-      (coe_reductionMulAction_smul _ k
-        (SubsetFiber.totalSpaceHomeomorph (sameFramePoints s t) (sameFrameSubgroup ρ) ⟨x, z⟩)).symm)
-    fun e he z hz k ↦ by
-    rw [hS.atlas_charts] at he
-    obtain ⟨x, rfl⟩ := he
-    rw [reductionMulAction_smul_eq_mk _ k z
-      ((smul_mem_sameFramePoints_iff s t z.property k).2 k.property)]
-    exact congrArg Prod.snd (hS.atlas_trivAt_mk_smul x k z _ hz)
+  hS.principalBundle_subsetFiber _ (smul_mem_sameFramePoints s t)
 
 end Bundle
 

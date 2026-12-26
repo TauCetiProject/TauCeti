@@ -111,110 +111,43 @@ abbrev SectionFiber (x : X) : Type w :=
 variable {s σ} [NeZero n]
 
 /-- `Spinᶜ(n)` acts on the adapted points through the inclusion `Spinᶜ(n) → Spinᶜ(n + 1)`, whose
-image is the last-vector stabilizer, which keeps them adapted: the restricted action of the
-stabilizer (`TauCeti.reductionMulAction`) along `Spinᶜ(n) ≃ Stab`. -/
+image is the last-vector stabilizer, which keeps them adapted: the action of the stabilizer on the
+fibres of `s.sectionPoints σ` (`TauCeti.SubsetFiber.mulAction`) along `Spinᶜ(n) ≃ Stab`. -/
 instance SectionFiber.instMulAction (x : X) :
     MulAction (realCliffordSpinCGroupZero n)ᵐᵒᵖ (s.SectionFiber σ x) :=
-  letI := reductionMulAction (H := realCliffordSpinCLastStabilizer n)
-    (S := {p : s.P x | (⟨x, p⟩ : TotalSpace _ s.P) ∈ s.sectionPoints σ})
-    fun _ hp _ hg ↦ smul_mem_sectionPoints _ hp _ hg
-  MulAction.compHom _ (MonoidHom.op (realCliffordSpinCEquivLastStabilizer n).toMonoidHom)
+  SubsetFiber.mulAction (realCliffordSpinCContinuousMulEquivLastStabilizer n :
+    realCliffordSpinCGroupZero n →* realCliffordSpinCLastStabilizer n) smul_mem_sectionPoints x
 
 /-- `g ∈ Spinᶜ(n)` acts on an adapted point as its image in `Spinᶜ(n + 1)`. -/
-@[simp]
 theorem SectionFiber.val_smul {x : X} (g : (realCliffordSpinCGroupZero n)ᵐᵒᵖ)
     (p : s.SectionFiber σ x) :
     (g • p).val = op (realCliffordSpinCInclusion n g.unop) • p.val :=
-  letI := reductionMulAction (H := realCliffordSpinCLastStabilizer n)
-    (S := {p : s.P x | (⟨x, p⟩ : TotalSpace _ s.P) ∈ s.sectionPoints σ})
-    fun _ hp _ hg ↦ smul_mem_sectionPoints _ hp _ hg
-  (congrArg Subtype.val (MulAction.compHom_smul_def
-    (MonoidHom.op (realCliffordSpinCEquivLastStabilizer n).toMonoidHom) g
-    (p : {p : s.P x | (⟨x, p⟩ : TotalSpace _ s.P) ∈ s.sectionPoints σ}))).trans
-    ((coe_reductionMulAction_smul _ _ _).trans
-      (congrArg (op · • p.val) (coe_realCliffordSpinCEquivLastStabilizer_apply n g.unop)))
-
-/-- `Spinᶜ(n)` acts on `s.sectionPoints σ` through the inclusion `Spinᶜ(n) → Spinᶜ(n + 1)`: the
-restricted action of the last-vector stabilizer along `Spinᶜ(n) ≃ Stab`. -/
-@[instance_reducible]
-private def sectionPointsMulAction :
-    MulAction (realCliffordSpinCGroupZero n)ᵐᵒᵖ (s.sectionPoints σ) :=
-  letI := reductionMulAction (smul_mem_sectionPoints (s := s) (σ := σ))
-  MulAction.compHom _ (MonoidHom.op (realCliffordSpinCEquivLastStabilizer n).toMonoidHom)
-
-/-- `g ∈ Spinᶜ(n)` acts on a point of `s.sectionPoints σ` as its image in `Spinᶜ(n + 1)`. -/
-private theorem coe_sectionPointsMulAction_smul (g : (realCliffordSpinCGroupZero n)ᵐᵒᵖ)
-    (p : s.sectionPoints σ) :
-    letI := sectionPointsMulAction (s := s) (σ := σ)
-    ((g • p : s.sectionPoints σ) : TotalSpace (realCliffordSpinCGroupZero (n + 1)) s.P) =
-      op (realCliffordSpinCInclusion n g.unop) • (p : TotalSpace _ s.P) :=
-  letI := reductionMulAction (smul_mem_sectionPoints (s := s) (σ := σ))
-  (congrArg Subtype.val (MulAction.compHom_smul_def
-    (MonoidHom.op (realCliffordSpinCEquivLastStabilizer n).toMonoidHom) g p)).trans
-    ((coe_reductionMulAction_smul _ _ p).trans
-      (congrArg (op · • p.val) (coe_realCliffordSpinCEquivLastStabilizer_apply n g.unop)))
+  (SubsetFiber.val_smul _ smul_mem_sectionPoints g p).trans
+    (congrArg (op · • p.val) (coe_realCliffordSpinCContinuousMulEquivLastStabilizer_apply n g.unop))
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F E] [VectorBundle ℝ F E]
   [ContinuousFiberNorm F E] (hσ : Continuous fun y ↦ (⟨y, σ y⟩ : TotalSpace F E))
   (hσ₁ : ∀ y, ‖σ y‖ = 1)
 
 variable (s) in
-include hσ hσ₁ in
-/-- The atlas of the adapted points with fibre `Spinᶜ(n)`: the equivariant trivializations with
-fibre the last-vector stabilizer (`TauCeti.SpinCStructure.isLocallyTrivialReduction_sectionPoints`),
-followed by the identification of the stabilizer with `Spinᶜ(n)`. -/
-private def sectionAtlas :
-    MapFiber.Atlas (realCliffordSpinCGroupZero n)
-      (fun p : s.sectionPoints σ ↦
-        (p : TotalSpace (realCliffordSpinCGroupZero (n + 1)) s.P).proj) :=
-  MapFiber.Atlas.ofTrivAt
-    (fun x ↦ Trivialization.transFiberHomeomorph
-      ((isLocallyTrivialReduction_sectionPoints (s := s) hσ hσ₁).atlas.trivAt x)
-      (realCliffordSpinCContinuousMulEquivLastStabilizer n).symm.toHomeomorph)
-    (isLocallyTrivialReduction_sectionPoints (s := s) hσ hσ₁).atlas.mem_baseSet_trivAt
-
-private theorem sectionAtlas_charts :
-    (sectionAtlas s hσ hσ₁).charts = range fun x ↦ Trivialization.transFiberHomeomorph
-      ((isLocallyTrivialReduction_sectionPoints (s := s) hσ hσ₁).atlas.trivAt x)
-      (realCliffordSpinCContinuousMulEquivLastStabilizer n).symm.toHomeomorph :=
-  MapFiber.Atlas.charts_ofTrivAt _ _
-
-variable (s) in
 /-- **The adapted points form a fibre bundle** with fibre `Spinᶜ(n)`, for a continuous section of
-unit vectors. -/
+unit vectors: the fibre bundle of the locally trivial reduction to the last-vector stabilizer
+(`TauCeti.SpinCStructure.isLocallyTrivialReduction_sectionPoints`), read through
+`Spinᶜ(n) ≃ Stab`. -/
 @[instance_reducible]
 def sectionFiberBundle : FiberBundle (realCliffordSpinCGroupZero n) (s.SectionFiber σ) :=
-  (sectionAtlas s hσ hσ₁).fiberBundleOfHomeomorph
-    (SubsetFiber.totalSpaceHomeomorph (s.sectionPoints σ) (realCliffordSpinCGroupZero n))
-    (fun _ ↦ rfl) SubsetFiber.isInducing_totalSpaceMk
+  (isLocallyTrivialReduction_sectionPoints (s := s) hσ hσ₁).subsetFiberBundle
+    (realCliffordSpinCContinuousMulEquivLastStabilizer n)
 
 variable (s) in
 /-- **The adapted points form a principal `Spinᶜ(n)`-bundle**, for a continuous section of unit
-vectors: the trivializations of the reduction to the last-vector stabilizer turn its action into
-right multiplication, and the identification of the stabilizer with `Spinᶜ(n)` is a group
-isomorphism. -/
+vectors, as the fibres of a locally trivial reduction to the last-vector stabilizer, read through
+`Spinᶜ(n) ≃ Stab` (`TauCeti.IsLocallyTrivialReduction.principalBundle_subsetFiber`). -/
 theorem principalBundle_sectionFiber :
     letI := s.sectionFiberBundle hσ hσ₁
-    PrincipalBundle (realCliffordSpinCGroupZero n) (s.SectionFiber σ) := by
-  let := sectionPointsMulAction (s := s) (σ := σ)
-  refine (sectionAtlas s hσ hσ₁).principalBundle_of_homeomorph _ _ _
-    (fun x q g ↦ Subtype.ext ((congrArg (TotalSpace.mk x) (SectionFiber.val_smul g q)).trans
-      (coe_sectionPointsMulAction_smul g
-        (SubsetFiber.totalSpaceHomeomorph _ (realCliffordSpinCGroupZero n) ⟨x, q⟩)).symm))
-    fun t ht p hp g ↦ ?_
-  rw [sectionAtlas_charts] at ht
-  obtain ⟨x, rfl⟩ := ht
-  let ψ := realCliffordSpinCContinuousMulEquivLastStabilizer n
-  have hgp : op ((ψ g : realCliffordSpinCLastStabilizer n) : realCliffordSpinCGroupZero (n + 1)) •
-      (p : TotalSpace _ s.P) ∈ s.sectionPoints σ :=
-    smul_mem_sectionPoints _ p.property _ (ψ g).property
-  have hsmul : op g • p = ⟨_, hgp⟩ := by
-    let := reductionMulAction (smul_mem_sectionPoints (s := s) (σ := σ))
-    rw [MulAction.compHom_smul_def, ← realCliffordSpinCContinuousMulEquivLastStabilizer_toMulEquiv]
-    exact reductionMulAction_smul_eq_mk smul_mem_sectionPoints (ψ g) p hgp
-  simp only [Bundle.Trivialization.transFiberHomeomorph_apply, hsmul,
-    (isLocallyTrivialReduction_sectionPoints (s := s) hσ hσ₁).atlas_trivAt_mk_smul x (ψ g) p hgp hp]
-  exact (map_mul ψ.symm _ _).trans (congrArg (_ * ·) (ψ.symm_apply_apply g))
+    PrincipalBundle (realCliffordSpinCGroupZero n) (s.SectionFiber σ) :=
+  (isLocallyTrivialReduction_sectionPoints (s := s) hσ hσ₁).principalBundle_subsetFiber _
+    smul_mem_sectionPoints
 
 /-! ### The adapted points as a lift of the frame bundle of `E` -/
 
@@ -341,9 +274,9 @@ with frame `φ` in `s`, is the frame `ψ` of `W` with `ι (ψ v) = φ (v, 0)`
   P := s.SectionFiber σ
   fiberBundle := s.sectionFiberBundle hσ hσ₁
   principal := s.principalBundle_sectionFiber hσ hσ₁
-  toFrame p := OrthonormalFrameBundle.complementFrame F' hισ
+  toFrame p := OrthonormalFrameBundle.complementFrame F' (hισ p.proj)
     (SectionFiber.mk_frameAt_mem_sectionFrames s p.snd)
-    fun x ↦ (VectorBundle.finrank_eq ℝ F' W x).trans hF'
+    ((VectorBundle.finrank_eq ℝ F' W p.proj).trans hF')
   continuous_toFrame :=
     have : FiniteDimensional ℝ F' := Module.finite_of_finrank_pos (hF' ▸ NeZero.pos n)
     (OrthonormalFrameBundle.continuous_complementFrame hισ
@@ -352,11 +285,11 @@ with frame `φ` in `s`, is the frame `ψ` of `W` with `ι (ψ v) = φ (v, 0)`
         fun p ↦ SectionFiber.mk_frameAt_mem_sectionFrames s p.snd)
   proj_toFrame _ := rfl
   toFrame_smul x p g v := by
-    have hW (y : X) : finrank ℝ (W y) = n := (VectorBundle.finrank_eq ℝ F' W y).trans hF'
+    have hW : finrank ℝ (W x) = n := (VectorBundle.finrank_eq ℝ F' W x).trans hF'
     refine congrArg (TotalSpace.mk' F' x) ((ι x).injective ?_)
-    refine (OrthonormalFrameBundle.complementFrame_frame_toLp hισ
+    refine (OrthonormalFrameBundle.complementFrame_frame_toLp (hισ x)
       (SectionFiber.mk_frameAt_mem_sectionFrames s (op g • p)) hW v).trans
-      (Eq.trans ?_ (OrthonormalFrameBundle.complementFrame_frame_toLp hισ
+      (Eq.trans ?_ (OrthonormalFrameBundle.complementFrame_frame_toLp (hισ x)
         (SectionFiber.mk_frameAt_mem_sectionFrames s p) hW _).symm)
     rw [SectionFiber.val_smul, unop_op, s.frameAt_smul]
     simp
@@ -369,9 +302,9 @@ theorem restrict_P : (s.restrict hσ hσ₁ hισ hF' hι).P = s.SectionFiber σ
 complement of `σ`. -/
 @[simp]
 theorem restrict_toFrame (p : TotalSpace (realCliffordSpinCGroupZero n) (s.SectionFiber σ)) :
-    (s.restrict hσ hσ₁ hισ hF' hι).toFrame p = OrthonormalFrameBundle.complementFrame F' hισ
-      (SectionFiber.mk_frameAt_mem_sectionFrames s p.snd)
-      fun x ↦ (VectorBundle.finrank_eq ℝ F' W x).trans hF' :=
+    (s.restrict hσ hσ₁ hισ hF' hι).toFrame p = OrthonormalFrameBundle.complementFrame F'
+      (hισ p.proj) (SectionFiber.mk_frameAt_mem_sectionFrames s p.snd)
+      ((VectorBundle.finrank_eq ℝ F' W p.proj).trans hF') :=
   (rfl)
 
 /-- **The frame of the restriction** at an adapted point `p`, read in `E` through `ι`, sends `v` to
@@ -383,9 +316,9 @@ theorem restrict_frameAt_toLp {x : X} (p : s.SectionFiber σ x) (v : Fin n → �
   have h := (s.restrict hσ hσ₁ hισ hF' hι).toFrame_mk p
   refine (congrArg (ι x) (TotalSpace.mk_inj.1 (congrArg (fun q ↦
     (⟨q.proj, q.frame (WithLp.toLp 2 v)⟩ : TotalSpace F' W)) h)).symm).trans ?_
-  exact OrthonormalFrameBundle.complementFrame_frame_toLp (F' := F') hισ
+  exact OrthonormalFrameBundle.complementFrame_frame_toLp (F' := F') (hισ x)
     (SectionFiber.mk_frameAt_mem_sectionFrames s p)
-    (fun y ↦ (VectorBundle.finrank_eq ℝ F' W y).trans hF') v
+    ((VectorBundle.finrank_eq ℝ F' W x).trans hF') v
 
 end Restrict
 
