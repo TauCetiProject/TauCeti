@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.ForwardDiff
 public import TauCeti.RingTheory.Polynomial.Bernstein.Basic
-import TauCeti.Algebra.Group.ForwardDiff
+import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.Algebra.Polynomial.Degree.Operations
 
 /-!
