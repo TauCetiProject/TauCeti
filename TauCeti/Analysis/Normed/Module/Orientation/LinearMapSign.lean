@@ -26,6 +26,9 @@ isomorphism.
 
 * `Orientation.eventually_bijective_and_linearMapSign_eq`: the continuous linear maps near an
   isomorphism are isomorphisms with the same sign.
+* `Orientation.eventually_bijective_and_linearMapSign_prod_eq_of_tendsto`: linear maps to a product
+  whose components, rescaled by positive factors, converge to an isomorphism are eventually
+  isomorphisms with the sign of the limit.
 -/
 
 public section
@@ -60,5 +63,33 @@ theorem eventually_bijective_and_linearMapSign_eq (hι : Fintype.card ι = finra
   refine ⟨hb, ?_⟩
   rw [linearMapSign_of_bijective hb, linearMapSign_of_bijective hL₀, h, hL f hf,
     LinearEquiv.toLinearEquiv_toContinuousLinearEquiv]
+
+/-- **The sign of a map to a product with rescaled components.** Let `v ↦ (Aₙ v, Bₙ v)` be
+continuous linear maps `E → F × G` whose components, rescaled by positive factors `aₙ` and `bₙ`,
+converge to a bijective map `L₀`. Then they are eventually bijective, with the same sign
+`Orientation.linearMapSign` as `L₀`: the factors may tend to `0`, so that the maps themselves need
+not converge. -/
+theorem eventually_bijective_and_linearMapSign_prod_eq_of_tendsto {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] (hι : Fintype.card ι = finrank ℝ E)
+    (o : Orientation ℝ E ι) (o' : Orientation ℝ (F × G) ι) {L₀ : E →L[ℝ] F × G}
+    (hL₀ : Bijective L₀) {α : Type*} {l : Filter α} {A : α → E →L[ℝ] F} {B : α → E →L[ℝ] G}
+    {a b : α → ℝ} (ha : ∀ n, 0 < a n) (hb : ∀ n, 0 < b n)
+    (h : Tendsto (fun n ↦ (a n • A n).prod (b n • B n)) l (𝓝 L₀)) :
+    ∀ᶠ n in l, Bijective ((A n).prod (B n)) ∧
+      linearMapSign o o' ((A n).prod (B n)).toLinearMap = linearMapSign o o' L₀.toLinearMap := by
+  have := FiniteDimensional.of_surjective ((LinearMap.fst ℝ F G) ∘ₗ L₀.toLinearMap)
+    (Prod.fst_surjective.comp hL₀.2)
+  have := FiniteDimensional.of_surjective ((LinearMap.snd ℝ F G) ∘ₗ L₀.toLinearMap)
+    (Prod.snd_surjective.comp hL₀.2)
+  filter_upwards [h.eventually (eventually_bijective_and_linearMapSign_eq hι o o' hL₀)]
+    with n ⟨hbij, hsign⟩
+  -- The rescaled map is the map followed by the isomorphism `(x, y) ↦ (aₙ x, bₙ y)`.
+  set e := (LinearEquiv.smulOfNeZero ℝ F (a n) (ha n).ne').prodCongr
+    (LinearEquiv.smulOfNeZero ℝ G (b n) (hb n).ne')
+  have he : ⇑((a n • A n).prod (b n • B n)) = e ∘ (A n).prod (B n) := rfl
+  refine ⟨(Bijective.of_comp_iff' e.bijective _).1 (he ▸ hbij), ?_⟩
+  rw [← hsign]
+  exact (linearMapSign_prod_smul_smul_of_pos
+    (hι.trans (LinearEquiv.ofBijective L₀.toLinearMap hL₀).finrank_eq) (ha n) (hb n)).symm
 
 end Orientation
