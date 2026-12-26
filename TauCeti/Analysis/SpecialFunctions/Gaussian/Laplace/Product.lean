@@ -13,7 +13,7 @@ import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
-import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Laplace.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Jacobian.OneDim
@@ -260,7 +260,7 @@ theorem integral_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi_mul_neg (hb : 0 < b.re) (h
         (((u + r : ℝ) : ℂ) ^ (α - 1) * cexp (-b * ((u + r : ℝ) : ℂ) ^ 2 - w * (u + r : ℝ))) =
       ((2 * √π)⁻¹ : ℝ) * Gamma α * (cexp (-(b * u ^ 2) - w * u) * ∫ x in Ioi (0 : ℝ),
         ((√x)⁻¹ : ℝ) * (2 * b + x) ^ (-α) * cexp (-(u ^ 2 / 4 * x))) := by
-    have hsub := setIntegral_Ioi_comp_mul_add
+    have hsub := setIntegral_Ioi_comp_self_mul_self_add
       (fun p => (p : ℂ) ^ (α - 1) * cexp (-(2 * b * p))) u
     simp only [real_smul] at hsub
     rw [mul_left_comm, ← integral_inv_sqrt_mul_cpow_mul_cexp hb hα hu, ← hsub,

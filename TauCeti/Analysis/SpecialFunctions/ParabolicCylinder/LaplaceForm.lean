@@ -13,7 +13,7 @@ public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
-import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Laplace.Integral
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Mellin
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Wronskian
 
@@ -53,7 +53,7 @@ The proof follows B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF
 `DLMF/ParabolicCylinder/EquationAndIntegrals.lean` (`parabolicCylinderMoment_zero` and
 `parabolicCylinderU_eq_integral`), with the differentiation, integrability and differential
 equation of the Laplace integral taken from
-`TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral` and its value at `z = 0` from
+`TauCeti.Analysis.SpecialFunctions.Gaussian.Laplace.Integral` and its value at `z = 0` from
 `TauCeti.integral_cpow_mul_cexp_neg_mul_sq_Ioi`.
 -/
 

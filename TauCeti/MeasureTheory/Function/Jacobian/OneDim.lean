@@ -50,8 +50,8 @@ a radial integral against `ρ dρ` over `(0, √c)` into half an integral over `
 `s = (c - a t) / b` exchanges `(0, c / a)` and `(0, c / b)` at the cost of the factor `b / a`
 (`MeasureTheory.setLIntegral_Ioo_comp_sub_mul_div`). These are the radial steps of computing areas
 in polar coordinates. In Bochner integrals, the substitution `p = r (r + u)` turns `dr` into
-`dp / √(u² + 4p)` (`MeasureTheory.setIntegral_Ioi_comp_mul_add`), and `x = e^{ct} - 1` with
-`c > 0` maps `(0, ∞)` onto itself (`MeasureTheory.setIntegral_Ioi_comp_exp_mul_sub_one`,
+`dp / √(u² + 4p)` (`MeasureTheory.setIntegral_Ioi_comp_self_mul_self_add`), and `x = e^{ct} - 1`
+with `c > 0` maps `(0, ∞)` onto itself (`MeasureTheory.setIntegral_Ioi_comp_exp_mul_sub_one`,
 `MeasureTheory.integrableOn_Ioi_comp_exp_mul_sub_one_iff`).
 
 The substitution `u = c / t` exchanges `(a, b)` and `(c / b, c / a)` on an interval not
@@ -178,7 +178,7 @@ theorem setLIntegral_Ioo_comp_sub_mul_div {a b c : ℝ} (ha : 0 < a) (hb : 0 < b
 
 /-- **The substitution `p = r (r + u)`**, which maps the half-line where `r > 0` and `r + u > 0`
 onto `(0, ∞)`: `∫_{r > 0, r + u > 0} g (r (r + u)) dr = ∫_0^∞ g(p) / √(u² + 4p) dp`. -/
-theorem setIntegral_Ioi_comp_mul_add (g : ℝ → F) (u : ℝ) :
+theorem setIntegral_Ioi_comp_self_mul_self_add (g : ℝ → F) (u : ℝ) :
     ∫ r in Ioi (max 0 (-u)), g (r * (r + u)) = ∫ p in Ioi 0, (√(u ^ 2 + 4 * p))⁻¹ • g p := by
   have hmem {r : ℝ} (hr : r ∈ Ioi (max 0 (-u))) : 0 < r ∧ 0 < r + u := by
     obtain ⟨h₁, h₂⟩ := max_lt_iff.1 (mem_Ioi.1 hr)
