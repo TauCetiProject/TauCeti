@@ -266,7 +266,12 @@ def pullbackTwistOfTrivial (c : UnitCocycle f) (d : UnitCocycle f') (hd : c.pull
   let e := DescentData.toDescentDataCompPullFunctorIso qcohPseudofunctor w
   let P := DescentData.pullFunctor qcohPseudofunctor w
   let D := (qcohPseudofunctor.toDescentData f).obj (𝟙_ (QuasicoherentSheaf S))
-  let eUnit := (qcohPseudofunctor.toDescentData f').mapIso (qcohPseudofunctorPullbackUnitIso p)
+  -- The objects are given as quasi-coherent modules, as in the statement. The unit in the category
+  -- `qcohPseudofunctor.obj` agrees with that of `QuasicoherentSheaf` only by unfolding.
+  let eUnit := (qcohPseudofunctor.toDescentData f').mapIso
+    (X := (qcohPseudofunctor.map p.op.toLoc).toFunctor.obj (𝟙_ (QuasicoherentSheaf S)))
+    (Y := 𝟙_ (QuasicoherentSheaf S'))
+    (Functor.Monoidal.εIso (qcohPseudofunctor.map p.op.toLoc).toFunctor).symm
   exact (e.app N).symm ≪≫ P.mapIso eN ≪≫ c.pullFunctorObjTwistIso w D ≪≫
     (c.pull w).twistIso ((e.app _).trans eUnit)
 
@@ -283,12 +288,15 @@ lemma pullbackTwistOfTrivial_hom_hom (c : UnitCocycle f) (d : UnitCocycle f') (h
         (qcohPseudofunctor.map (p' i).op.toLoc).toFunctor.map (eN.hom.hom (α i)) ≫
         (e.app (𝟙_ (QuasicoherentSheaf S))).hom.hom i ≫
         (qcohPseudofunctor.map (f' i).op.toLoc).toFunctor.map
-          (qcohPseudofunctorPullbackUnitIso p).hom := by
+          (Functor.OplaxMonoidal.η (qcohPseudofunctor.map p.op.toLoc).toFunctor) := by
   subst d
   simp only [pullbackTwistOfTrivial, Iso.trans_hom, Functor.mapIso_hom,
     twistIso_hom_hom, DescentData.isoApp_hom, DescentData.comp_hom,
     pullFunctorObjTwistIso_hom_hom, DescentData.pullFunctor_map_hom, Iso.symm_hom]
   erw [Category.id_comp, Functor.mapIso_hom, Pseudofunctor.toDescentData_map_hom]
+  rw [Iso.symm_hom, Functor.Monoidal.εIso_inv]
+  -- The sides differ only in the source and target objects: units of `QuasicoherentSheaf` against
+  -- units of `qcohPseudofunctor.obj`, and components of descent data against their definitions.
   rfl
 
 /-- The inverse component applies the inverse tensor-unit and descent comparisons before the
@@ -301,7 +309,7 @@ lemma pullbackTwistOfTrivial_inv_hom (c : UnitCocycle f) (d : UnitCocycle f') (h
     let e := DescentData.toDescentDataCompPullFunctorIso qcohPseudofunctor w
     (pullbackTwistOfTrivial w c d hd eN).inv.hom i =
       (qcohPseudofunctor.map (f' i).op.toLoc).toFunctor.map
-          (qcohPseudofunctorPullbackUnitIso p).inv ≫
+          (Functor.LaxMonoidal.ε (qcohPseudofunctor.map p.op.toLoc).toFunctor) ≫
         (e.app (𝟙_ (QuasicoherentSheaf S))).inv.hom i ≫
         (qcohPseudofunctor.map (p' i).op.toLoc).toFunctor.map (eN.inv.hom (α i)) ≫
         (e.app N).hom.hom i := by
@@ -311,6 +319,9 @@ lemma pullbackTwistOfTrivial_inv_hom (c : UnitCocycle f) (d : UnitCocycle f') (h
     pullFunctorObjTwistIso_inv_hom, DescentData.pullFunctor_map_hom, Iso.symm_inv,
     Category.assoc]
   erw [Category.id_comp, Functor.mapIso_inv, Pseudofunctor.toDescentData_map_hom]
+  rw [Iso.symm_inv, Functor.Monoidal.εIso_hom]
+  -- The sides differ only in the source and target objects: units of `QuasicoherentSheaf` against
+  -- units of `qcohPseudofunctor.obj`, and components of descent data against their definitions.
   rfl
 
 end Pull
