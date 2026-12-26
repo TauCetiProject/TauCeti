@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Artanh
 import Mathlib.Topology.Order.Compact
 import TauCeti.Analysis.Complex.Beltrami.CoordinateChange
 import TauCeti.Analysis.InnerProductSpace.LinearDistortion.Comparison
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Complex.Chart
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.SelfModel
@@ -206,12 +207,12 @@ theorem beltramiNorm_eq_of_mem_maximalAtlas {x : X} {e : OpenPartialHomeomorph X
   have hφ : HasDerivAt φ (deriv φ (c' (f x))) (F (ψ (e x))) := by
     rw [hφx]
     exact hasDerivAt_symm_trans hc' he' (c'.toPartialEquiv.mem_symm_trans_source hc'fx hfx)
-  have hcont : Tendsto (fun z ↦ f (e.symm z)) (𝓝 (e x)) (𝓝 (f x)) :=
-    hf.continuousAt.tendsto.comp (e.tendsto_symm hx)
-  have hEq : (e' ∘ f ∘ e.symm) =ᶠ[𝓝 (e x)] φ ∘ F ∘ ψ := by
-    filter_upwards [(e.tendsto_symm hx).eventually (c.open_source.mem_nhds hcx),
-      hcont.eventually (c'.open_source.mem_nhds hc'fx)] with z hz hz'
-    simp only [φ, F, ψ, comp_apply, c.left_inv hz, c'.left_inv hz']
+  have hψt : Tendsto ψ (𝓝 (e x)) (𝓝 (c x)) := by
+    simpa only [hψx] using hψ.continuousAt.tendsto
+  have hEq : (e' ∘ f ∘ e.symm) =ᶠ[𝓝 (e x)] φ ∘ F ∘ ψ :=
+    (comp_symm_eventuallyEq_comp_chartAt_symm_comp (e' ∘ f) hx).trans
+      ((comp_comp_chartAt_symm_eventuallyEq (H := ℂ) (H' := ℂ) e'
+        hf.continuousAt).comp_tendsto hψt)
   rw [beltramiNorm_def, hEq.fderiv_eq, hF.toLinearMap_fderiv_comp_hasDerivAt hψ hφ]
   exact (A.toLinearMap.norm_conjCoeff_div_complexCoeff_mul_comp_comp_mul
     (deriv_symm_trans_ne_zero he hc hx hcx) (deriv_symm_trans_ne_zero hc' he' hc'fx hfx)).symm
