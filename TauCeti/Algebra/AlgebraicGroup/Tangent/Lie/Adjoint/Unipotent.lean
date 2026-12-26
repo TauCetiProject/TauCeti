@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.FormStabilizer
 public import TauCeti.Algebra.Lie.InvariantForm.Basic
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.LinearAlgebra.End.Exp
 import TauCeti.RingTheory.Nilpotent.Exp.Basic
@@ -98,18 +99,30 @@ noncomputable def adjointExpSubgroup : Subgroup (WithConv (H →ₐ[R] B)) :=
   Subgroup.closure
     {g | ∃ x, ∀ u, adjointLieAut R H B g u = IsNilpotent.exp (ad B (B ⊗[R] 𝔤) x) u}
 
+/-- The defining equation of `Derivation.adjointExpSubgroup`, as a subgroup closure. -/
+theorem adjointExpSubgroup_def : adjointExpSubgroup R H B = Subgroup.closure
+    {g | ∃ x, ∀ u, adjointLieAut R H B g u = IsNilpotent.exp (ad B (B ⊗[R] 𝔤) x) u} :=
+  (rfl)
+
+/-- Membership in `Derivation.adjointExpSubgroup` is membership in the closure of the set of points
+acting by the exponential of some `ad x`, to which `Subgroup.closure_induction` applies. -/
+theorem mem_adjointExpSubgroup_iff {g : WithConv (H →ₐ[R] B)} :
+    g ∈ adjointExpSubgroup R H B ↔ g ∈ Subgroup.closure
+      {g | ∃ x, ∀ u, adjointLieAut R H B g u = IsNilpotent.exp (ad B (B ⊗[R] 𝔤) x) u} := by
+  rw [adjointExpSubgroup_def]
+
 /-- A point acting by the exponential of `ad x` belongs to `Derivation.adjointExpSubgroup`. -/
 theorem mem_adjointExpSubgroup_of_eq_exp_ad {g : WithConv (H →ₐ[R] B)} {x : B ⊗[R] 𝔤}
     (hg : ∀ u, adjointLieAut R H B g u = IsNilpotent.exp (ad B (B ⊗[R] 𝔤) x) u) :
     g ∈ adjointExpSubgroup R H B :=
-  Subgroup.subset_closure ⟨x, hg⟩
+  mem_adjointExpSubgroup_iff.2 (Subgroup.subset_closure ⟨x, hg⟩)
 
 /-- `Derivation.adjointExpSubgroup` lies in a subgroup exactly when that subgroup contains all the
 points which act by the exponential of some `ad x`. -/
 theorem adjointExpSubgroup_le_iff {K : Subgroup (WithConv (H →ₐ[R] B))} :
     adjointExpSubgroup R H B ≤ K ↔ ∀ (g : WithConv (H →ₐ[R] B)) (x : B ⊗[R] 𝔤),
       (∀ u, adjointLieAut R H B g u = IsNilpotent.exp (ad B (B ⊗[R] 𝔤) x) u) → g ∈ K := by
-  simp [adjointExpSubgroup, Set.subset_def]
+  simp [adjointExpSubgroup_def, Set.subset_def]
 
 variable {Φ : LinearMap.BilinForm R (Module.Dual R (Bialgebra.CotangentSpace R H))}
 
@@ -129,14 +142,11 @@ theorem adjointExpSubgroup_subgroupOf_adjointFormStabilizer (hΦ : Φ.lieInvaria
     (adjointExpSubgroup R H B).subgroupOf (adjointFormStabilizer B Φ) =
       Subgroup.closure {g : adjointFormStabilizer B Φ | ∃ x, ∀ u,
         adjointLieAut R H B g u = IsNilpotent.exp (ad B (B ⊗[R] 𝔤) x) u} := by
-  apply Subgroup.map_injective (adjointFormStabilizer B Φ).subtype_injective
-  rw [Subgroup.map_subgroupOf_eq_of_le (adjointExpSubgroup_le_adjointFormStabilizer hΦ),
-    MonoidHom.map_closure, adjointExpSubgroup]
-  congr 1
-  ext g
-  refine ⟨fun ⟨x, hg⟩ ↦ ⟨⟨g, adjointExpSubgroup_le_adjointFormStabilizer hΦ
-    (mem_adjointExpSubgroup_of_eq_exp_ad hg)⟩, ⟨x, hg⟩, rfl⟩, ?_⟩
-  rintro ⟨g, hg, rfl⟩
-  exact hg
+  rw [adjointExpSubgroup_def, Subgroup.subgroupOf, ← MonoidHom.closure_preimage_eq_of_injective _
+    (adjointFormStabilizer B Φ).subtype_injective, Set.preimage_ofPred_eq]
+  · simp only [Subgroup.subtype_apply]
+  · rw [← MonoidHom.coe_range, Subgroup.range_subtype]
+    exact fun g ⟨x, hg⟩ ↦ adjointExpSubgroup_le_adjointFormStabilizer hΦ
+      (mem_adjointExpSubgroup_of_eq_exp_ad hg)
 
 end Derivation

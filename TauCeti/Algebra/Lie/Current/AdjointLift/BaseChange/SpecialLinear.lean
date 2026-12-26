@@ -24,7 +24,9 @@ product of fields.
 
 Every matrix in `SLₙ(S⸨t⸩)` is a loop preserving `Φ`
 (`TauCeti.CurrentAlgebra.specialLinearLoopEquiv`), so `SLₙ(S⸨t⸩)` acts on `S ⊗[K] Û` by
-automorphisms of `S`-algebras. A loop need not preserve `Û` inside `S ⊗[K] Û`. This file shows that
+automorphisms of `S`-algebras. The action and its naturality in `S` need no field: they are given
+over any commutative ring `R`, for `S` a commutative `R`-algebra which contains `ℚ` and is a finite
+projective `R`-module. A loop need not preserve `Û` inside `S ⊗[K] Û`. This file shows that
 it fixes the centre of `S ⊗[K] Û` pointwise, and in particular `S ⊗ Z` for the centre `Z` of `Û`.
 This is because `S⸨t⸩` is an Artinian ring, so that transvections generate `SLₙ(S⸨t⸩)`, and the
 products of unipotent loops fix the centre
@@ -38,7 +40,7 @@ and the results hold at every level.
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.specialLinearBaseChangeLoopAut`: the action of `SLₙ(S⸨t⸩)` on
-  `S ⊗[K] Û`.
+  `S ⊗[R] Û`.
 
 ## Main results
 
@@ -73,8 +75,63 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 namespace TauCeti.CurrentAlgebra
 
-variable {K : Type*} [Field K] [CharZero K] {n : ℕ}
-  (S : Type*) [CommRing S] [Algebra K S] [Module.Finite K S]
+/-! ### The action on finite projective coefficient extensions -/
+
+section Action
+
+variable {R : Type*} [CommRing R] {n : ℕ}
+  (S : Type*) [CommRing S] [Algebra R S] [Algebra ℚ S] [Module.Finite R S] [Module.Projective R S]
+  {Φ : LinearMap.BilinForm R
+    (Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n)))}
+  (hΦ : Φ.lieInvariant (Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n))))
+  (hΦs : Φ.IsSymm) (a : R)
+
+local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
+
+/-- **The action of `SLₙ(S⸨t⸩)` on `S ⊗[R] Û`** by automorphisms of `S`-algebras, through
+`TauCeti.CurrentAlgebra.baseChangeLoopCompletedEnvelopingAut`. -/
+def specialLinearBaseChangeLoopAut :
+    SpecialLinearGroup (Fin n) S⸨X⸩ →* (S ⊗[R] Û ≃ₐ[S] S ⊗[R] Û) :=
+  (baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a).comp (specialLinearLoopEquiv S hΦ).toMonoidHom
+
+variable {S}
+
+/-- A matrix acts on `S ⊗[R] Û` as the corresponding loop. -/
+@[simp]
+theorem specialLinearBaseChangeLoopAut_apply (g : SpecialLinearGroup (Fin n) S⸨X⸩) :
+    specialLinearBaseChangeLoopAut S hΦ hΦs a g =
+      baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a (specialLinearLoopEquiv S hΦ g) :=
+  (rfl)
+
+/-- **The action is natural in the coefficients.** For a map `φ : S → T` of
+commutative `R`-algebras which contain `ℚ` and are finite projective `R`-modules, `φ ⊗ Û`
+intertwines the action of a matrix `g` over `S⸨t⸩` with that of its image over `T⸨t⸩`. -/
+theorem map_specialLinearBaseChangeLoopAut {T : Type*} [CommRing T] [Algebra R T]
+    [Algebra ℚ T] [Module.Finite R T] [Module.Projective R T] (φ : S →ₐ[R] T)
+    (g : SpecialLinearGroup (Fin n) S⸨X⸩) (z : S ⊗[R] Û) :
+    Algebra.TensorProduct.map φ (.id R Û) (specialLinearBaseChangeLoopAut S hΦ hΦs a g z) =
+      specialLinearBaseChangeLoopAut T hΦ hΦs a
+        (SpecialLinearGroup.map (HahnSeries.mapAlgHom φ : S⸨X⸩ →ₐ[R] T⸨X⸩).toRingHom g)
+        (Algebra.TensorProduct.map φ (.id R Û) z) := by
+  rw [specialLinearBaseChangeLoopAut_apply, specialLinearBaseChangeLoopAut_apply,
+    map_baseChangeLoopCompletedEnvelopingAut, adjointFormStabilizerMap_specialLinearLoopEquiv]
+
+/-- **Matrices over `R⸨t⸩` act on `S ⊗[R] Û` through the second factor**, by their action on `Û`. -/
+theorem specialLinearBaseChangeLoopAut_map_tmul [Algebra ℚ R]
+    (g : SpecialLinearGroup (Fin n) R⸨X⸩) (s : S) (x : Û) :
+    specialLinearBaseChangeLoopAut S hΦ hΦs a (SpecialLinearGroup.map
+        (HahnSeries.mapAlgHom (Algebra.ofId R S) : R⸨X⸩ →ₐ[R] S⸨X⸩).toRingHom g) (s ⊗ₜ x) =
+      s ⊗ₜ specialLinearLoopCompletedEnvelopingAut hΦ hΦs a g x := by
+  rw [specialLinearBaseChangeLoopAut_apply, ← adjointFormStabilizerMap_specialLinearLoopEquiv,
+    baseChangeLoopCompletedEnvelopingAut_adjointFormStabilizerMap_tmul,
+    specialLinearLoopCompletedEnvelopingAut_apply]
+
+end Action
+
+/-! ### Loops over a finite-dimensional algebra over a field fix the centre -/
+
+variable {K : Type*} [Field K] {n : ℕ}
+  {S : Type*} [CommRing S] [Algebra K S] [Algebra ℚ S] [Module.Finite K S]
   {Φ : LinearMap.BilinForm K
     (Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K n)))}
   (hΦ : Φ.lieInvariant (Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K n))))
@@ -82,14 +139,18 @@ variable {K : Type*} [Field K] [CharZero K] {n : ℕ}
 
 local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
 
-variable {S} in
 /-- **Every loop of `SLₙ` with coefficients in `S` fixes the centre of `S ⊗[K] Û` pointwise**, for
 every invariant symmetric form `Φ` and every central value `a`. -/
 theorem baseChangeLoopCompletedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center
     (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) {z : S ⊗[K] Û}
     (hz : z ∈ Subalgebra.center S (S ⊗[K] Û)) :
     baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g z = z := by
-  let _ : Algebra ℚ S := Algebra.compHom S (algebraMap ℚ K)
+  -- If `S` is not the zero ring, then `K` has characteristic zero, since `S` contains `ℚ`.
+  cases subsingleton_or_nontrivial S
+  · have := Module.subsingleton S (S ⊗[K] Û)
+    exact Subsingleton.elim _ _
+  have := algebraRat.charZero S
+  have := (algebraMap K S).charZero
   let _ : Module ℚ (S⸨X⸩ ⊗[K]
       Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K n))) :=
     Module.compHom _ (algebraMap ℚ K)
@@ -97,21 +158,6 @@ theorem baseChangeLoopCompletedEnvelopingAut_specialLinear_apply_eq_self_of_mem_
     (derivedSeries_one_eq_top_of_isKilling K _) ?_ hz
   rw [adjointExpSubgroup_specialLinear_eq_top]
   exact Subgroup.mem_top _
-
-/-- **The action of `SLₙ(S⸨t⸩)` on `S ⊗[K] Û`** by automorphisms of `S`-algebras, through
-`TauCeti.CurrentAlgebra.baseChangeLoopCompletedEnvelopingAut`. -/
-def specialLinearBaseChangeLoopAut :
-    SpecialLinearGroup (Fin n) S⸨X⸩ →* (S ⊗[K] Û ≃ₐ[S] S ⊗[K] Û) :=
-  (baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a).comp (specialLinearLoopEquiv S hΦ).toMonoidHom
-
-variable {S}
-
-/-- A matrix acts on `S ⊗[K] Û` as the corresponding loop. -/
-@[simp]
-theorem specialLinearBaseChangeLoopAut_apply (g : SpecialLinearGroup (Fin n) S⸨X⸩) :
-    specialLinearBaseChangeLoopAut S hΦ hΦs a g =
-      baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a (specialLinearLoopEquiv S hΦ g) :=
-  (rfl)
 
 /-- **`SLₙ(S⸨t⸩)` fixes the centre of `S ⊗[K] Û` pointwise.** -/
 theorem specialLinearBaseChangeLoopAut_apply_eq_self_of_mem_center
@@ -128,28 +174,6 @@ theorem specialLinearBaseChangeLoopAut_tmul_of_mem_center (g : SpecialLinearGrou
   specialLinearBaseChangeLoopAut_apply_eq_self_of_mem_center hΦ hΦs a g
     (Subalgebra.mem_center_iff.2 <| Subalgebra.mem_center_iff.1 <|
       Algebra.TensorProduct.tmul_mem_center (Subalgebra.mem_center_iff.2 (mul_comm · s)) hz)
-
-/-- **The action is natural in the coefficients.** For a map `φ : S → T` of finite-dimensional
-commutative `K`-algebras, `φ ⊗ Û` intertwines the action of a matrix `g` over `S⸨t⸩` with that of
-its image over `T⸨t⸩`. -/
-theorem map_specialLinearBaseChangeLoopAut {T : Type*} [CommRing T] [Algebra K T]
-    [Module.Finite K T] (φ : S →ₐ[K] T) (g : SpecialLinearGroup (Fin n) S⸨X⸩) (z : S ⊗[K] Û) :
-    Algebra.TensorProduct.map φ (.id K Û) (specialLinearBaseChangeLoopAut S hΦ hΦs a g z) =
-      specialLinearBaseChangeLoopAut T hΦ hΦs a
-        (SpecialLinearGroup.map (HahnSeries.mapAlgHom φ : S⸨X⸩ →ₐ[K] T⸨X⸩).toRingHom g)
-        (Algebra.TensorProduct.map φ (.id K Û) z) := by
-  rw [specialLinearBaseChangeLoopAut_apply, specialLinearBaseChangeLoopAut_apply,
-    map_baseChangeLoopCompletedEnvelopingAut, adjointFormStabilizerMap_specialLinearLoopEquiv]
-
-/-- **Matrices over `K⸨t⸩` act on `S ⊗[K] Û` through the second factor**, by their action on `Û`. -/
-theorem specialLinearBaseChangeLoopAut_map_tmul (g : SpecialLinearGroup (Fin n) K⸨X⸩) (s : S)
-    (x : Û) :
-    specialLinearBaseChangeLoopAut S hΦ hΦs a (SpecialLinearGroup.map
-        (HahnSeries.mapAlgHom (Algebra.ofId K S) : K⸨X⸩ →ₐ[K] S⸨X⸩).toRingHom g) (s ⊗ₜ x) =
-      s ⊗ₜ specialLinearLoopCompletedEnvelopingAut hΦ hΦs a g x := by
-  rw [specialLinearBaseChangeLoopAut_apply, ← adjointFormStabilizerMap_specialLinearLoopEquiv,
-    baseChangeLoopCompletedEnvelopingAut_adjointFormStabilizerMap_tmul,
-    specialLinearLoopCompletedEnvelopingAut_apply]
 
 universe v
 
