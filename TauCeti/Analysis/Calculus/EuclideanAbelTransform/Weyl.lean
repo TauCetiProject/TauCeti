@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.EuclideanAbelTransform.Basic
 public import TauCeti.Analysis.Calculus.WeylFractionalIntegral.Quadratic
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -44,10 +44,9 @@ of order one half. This identity also holds for divergent integrals. -/
 theorem euclideanAbelTransform_eq_weylIntegralSq {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℂ E] (f : ℝ → E) {x : ℝ} (hx : 0 ≤ x) :
     euclideanAbelTransform f x = (Real.sqrt π : ℂ) • weylIntegralSq (1 / 2) f x := by
-  have hΓ : Gamma (1 / 2) = (Real.sqrt π : ℂ) := by
-    simpa using (Gamma_ofReal (1 / 2)).trans (congrArg Complex.ofReal Real.Gamma_one_half_eq)
   have hn : (Real.sqrt π : ℂ) ≠ 0 := ofReal_ne_zero.mpr (Real.sqrt_pos.mpr Real.pi_pos).ne'
-  rw [euclideanAbelTransform_def, weylIntegralSq_def, hΓ, smul_smul, mul_div_cancel₀ _ hn]
+  rw [euclideanAbelTransform_def, weylIntegralSq_def, Gamma_one_half_eq_sqrt,
+    smul_smul, mul_div_cancel₀ _ hn]
   have hi :
       (∫ r in Ioi x, (((r ^ 2 - x ^ 2 : ℝ) : ℂ) ^ ((1 / 2 : ℂ) - 1) * (r : ℂ)) • f r) =
         ∫ r in Ioi x, (r * (r ^ 2 - x ^ 2) ^ (-(1 / 2 : ℝ))) • f r := by
