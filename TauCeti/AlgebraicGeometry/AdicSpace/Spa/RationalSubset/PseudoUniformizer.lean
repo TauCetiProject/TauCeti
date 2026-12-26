@@ -25,12 +25,9 @@ structure (Scholze, *Perfectoid spaces*, Remark 2.8 and proof of Theorem 6.3):
    of `T₀` and `s₀` into `A⁺`; because `ϖ ^ M` is a unit, scaling by it leaves both `R(T₀/s₀)` and
    its numerator ideal unchanged (`rationalSubset_image_mul_right`).
 2. **Inserting a high power of `ϖ`**
-   (`exists_rationalSubset_eq_insert_pow_of_isPseudoUniformizer`): the open numerator ideal `T · A`
-   contains a unit power `ϖ ^ k` and therefore equals `⊤`, giving a finite linear combination
-   `1 = ∑ t ∈ T, c t * t`. Choosing `N` large enough that `ϖ ^ N ∈ A⁺` and `c t * ϖ ^ N ∈ A⁺` for
-   every `t ∈ T` forces `v(ϖ ^ N) = v(∑ t ∈ T, (c t * ϖ ^ N) * t) ≤ v(s)` at every point
-   `v ∈ R(T/s)`, so adjoining `ϖ ^ N` leaves `R(T/s)` unchanged
-   (`rationalSubset_insert_of_forall_vle`) while making the numerator set contain the unit `ϖ ^ N`.
+   (`exists_rationalSubset_eq_insert_pow_of_isPseudoUniformizer`): this is
+   `Subring.exists_rationalSubset_eq_insert_pseudoUniformizer_pow`, which adjoins to the numerators
+   a power of `ϖ` in `A⁺` without changing the rational subset.
 
 Conversely, any presentation `R((T ∪ {ϖ ^ N}) / s)` contains the unit `ϖ ^ N` among its numerators
 and therefore belongs to `spaRationalFamily A⁺`
@@ -112,42 +109,10 @@ theorem exists_rationalSubset_eq_insert_pow_of_isPseudoUniformizer {Aplus : Subr
     ∃ (T : Finset A) (s : A) (N : ℕ),
       (T : Set A) ⊆ Aplus ∧ ϖ ^ N ∈ Aplus ∧ s ∈ Aplus ∧
       rationalSubset Aplus T₀ s₀ = rationalSubset Aplus (insert (ϖ ^ N) T) s := by
-  obtain ⟨T, s, hTsub, hs, hspan, heq⟩ :=
-    exists_subset_rationalSubset_eq_of_isPseudoUniformizer hAplus hϖ T₀ s₀
-  have hTopen : IsOpen (Ideal.span (T : Set A) : Set A) := hspan.symm ▸ hT₀
-  have htop : Ideal.span (T : Set A) = ⊤ :=
-    hϖ.eq_top_of_mem_nhds_zero (hTopen.mem_nhds (Ideal.zero_mem _))
-  have h1 : (1 : A) ∈ Submodule.span A (T : Set A) := by
-    rw [Ideal.submodule_span_eq, htop]
-    exact Submodule.mem_top
-  obtain ⟨c, -, hc⟩ := Submodule.mem_span_finset.mp h1
-  have hϖev : ∀ᶠ N : ℕ in atTop, ϖ ^ N ∈ Aplus := by
-    simpa only [one_mul, SetLike.mem_coe] using
-      eventually_mul_pow_mem_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent
-        (hAplus.mem_nhds Aplus.zero_mem) 1
-  have hcev : ∀ᶠ N : ℕ in atTop, ∀ t ∈ T, c t * ϖ ^ N ∈ Aplus :=
-    (eventually_all_finite T.finite_toSet).mpr fun t _ ↦
-      eventually_mul_pow_mem_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent
-        (hAplus.mem_nhds Aplus.zero_mem) (c t)
-  obtain ⟨N, hϖN, hcN⟩ := (hϖev.and hcev).exists
-  have hsum : ∑ t ∈ T, c t * ϖ ^ N * t = ϖ ^ N := by
-    calc ∑ t ∈ T, c t * ϖ ^ N * t
-        = (∑ t ∈ T, c t * t) * ϖ ^ N := by
-          rw [Finset.sum_mul]
-          exact Finset.sum_congr rfl fun t _ ↦ by ring
-      _ = 1 * ϖ ^ N := by simpa only [smul_eq_mul] using congrArg (· * ϖ ^ N) hc
-      _ = ϖ ^ N := one_mul _
-  refine ⟨T, s, N, hTsub, hϖN, hs, heq.trans ?_⟩
-  refine (rationalSubset_insert_of_forall_vle Aplus T s (ϖ ^ N) fun v hv ↦ ?_).symm
-  have hvspa : v ∈ spa Aplus := rationalSubset_subset_spa Aplus T s hv
-  refine (valuation_le_iff v (ϖ ^ N) s).mp ?_
-  rw [← hsum]
-  refine v.valuation.map_sum_le fun t ht ↦ ?_
-  calc v.valuation (c t * ϖ ^ N * t)
-      = v.valuation (c t * ϖ ^ N) * v.valuation t := map_mul _ _ _
-    _ ≤ 1 * v.valuation s := mul_le_mul' (valuation_le_one_of_mem_spa hvspa (hcN t ht))
-        ((valuation_le_iff v t s).mpr (((mem_rationalSubset_iff Aplus T s v).mp hv).2.1 t ht))
-    _ = v.valuation s := one_mul _
+  obtain ⟨N, T, s, hT, hs, heq⟩ :=
+    Aplus.exists_rationalSubset_eq_insert_pseudoUniformizer_pow hAplus hϖ T₀ s₀ hT₀
+  exact ⟨T, s, N, fun t ht ↦ hT t (Finset.mem_insert_of_mem ht),
+    hT _ (Finset.mem_insert_self _ _), hs, heq⟩
 
 open scoped Classical in
 /-- **Every member of `spaRationalFamily` has a normalised presentation `R((T ∪ {ϖ ^ N}) / s)`**

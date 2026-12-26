@@ -68,6 +68,9 @@ layer deferred above.
   prime `𝔭` lies in `R(T/s)` exactly when `𝔭` is open and `s ∉ 𝔭`.
 * `TauCeti.ValuationSpectrum.rationalSubset_subset_rationalSubset_of_subset` : the rational
   subset is antitone in its numerator set.
+* `TauCeti.ValuationSpectrum.valuation_le_of_mem_rationalSubset_of_sum_mul_eq_one` : on
+  `R(T/s)`, an element `a` is at most `s` if `∑ t ∈ T, c t • t = 1` and every `c t * a` lies in
+  the plus ring.
 * `TauCeti.ValuationSpectrum.rationalSubset_mul_subset_rationalSubset` : refining a
   presentation by a cofactor shrinks the rational subset.
 * `TauCeti.ValuationSpectrum.rationalSubset_subset_rationalSubset_of_le` : refinement of bundled
@@ -272,6 +275,31 @@ theorem rationalSubset_insert_of_forall_vle (Aplus : Subring A) (T : Finset A) (
     rationalSubset Aplus (insert u T) s = rationalSubset Aplus T s := by
   rw [Finset.insert_eq, Finset.union_comm]
   exact rationalSubset_union_of_forall_vle Aplus T {u} s (by simpa using hu)
+
+/-- At a point of the rational subset `R(T / s)`, an element `a` is at most `s` if the numerators
+satisfy `∑ t ∈ T, c t • t = 1` and every product `c t * a` lies in the plus ring. -/
+theorem valuation_le_of_mem_rationalSubset_of_sum_mul_eq_one (Aplus : Subring A)
+    (T : Finset A) (s a : A) (c : A → A) (hc : ∑ t ∈ T, c t • t = 1)
+    (hca : ∀ t ∈ T, c t * a ∈ Aplus) {v : Spv A}
+    (hv : v ∈ rationalSubset Aplus T s) : v.valuation a ≤ v.valuation s := by
+  calc v.valuation a
+    = v.valuation (a * ∑ t ∈ T, c t • t) := by rw [hc, mul_one]
+  _ = v.valuation (∑ t ∈ T, (c t * a) * t) := by
+      rw [Finset.mul_sum]
+      congr 1
+      refine Finset.sum_congr rfl fun t _ ↦ ?_
+      rw [smul_eq_mul]
+      ring
+  _ ≤ v.valuation s := by
+      refine v.valuation.map_sum_le fun t ht ↦ ?_
+      calc v.valuation ((c t * a) * t)
+          = v.valuation (c t * a) * v.valuation t := map_mul _ _ _
+        _ ≤ 1 * v.valuation s := by
+            gcongr
+            · exact valuation_le_one_of_mem_spa (rationalSubset_subset_spa Aplus T s hv) (hca t ht)
+            · exact (valuation_le_iff v t s).mpr
+                (((mem_rationalSubset_iff Aplus T s v).mp hv).2.1 t ht)
+        _ = v.valuation s := one_mul _
 
 open scoped Classical in
 /-- **Multiplying a presentation by a unit changes nothing.** If `u` is a unit, then multiplying
@@ -505,31 +533,6 @@ open Topology TauCeti TauCeti.Huber TauCeti.ValuationSpectrum
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [SeparatelyContinuousMul A]
 
-omit [SeparatelyContinuousMul A] in
-/-- At a point of the rational subset `R(T / s)`, an element `a` is at most `s` if the numerators
-satisfy `∑ t ∈ T, c t • t = 1` and every product `c t * a` lies in the plus ring. -/
-private theorem valuation_le_of_sum_mul_eq_one (Aplus : Subring A) (T : Finset A) (s a : A)
-    (c : A → A) (hc : ∑ t ∈ T, c t • t = 1) (hca : ∀ t ∈ T, c t * a ∈ Aplus) {v : Spv A}
-    (hv : v ∈ rationalSubset Aplus T s) : v.valuation a ≤ v.valuation s := by
-  calc v.valuation a
-    = v.valuation (a * ∑ t ∈ T, c t • t) := by rw [hc, mul_one]
-  _ = v.valuation (∑ t ∈ T, (c t * a) * t) := by
-      rw [Finset.mul_sum]
-      congr 1
-      refine Finset.sum_congr rfl fun t _ ↦ ?_
-      rw [smul_eq_mul]
-      ring
-  _ ≤ v.valuation s := by
-      refine v.valuation.map_sum_le fun t ht ↦ ?_
-      calc v.valuation ((c t * a) * t)
-          = v.valuation (c t * a) * v.valuation t := map_mul _ _ _
-        _ ≤ 1 * v.valuation s := by
-            gcongr
-            · exact valuation_le_one_of_mem_spa (rationalSubset_subset_spa Aplus T s hv) (hca t ht)
-            · exact (valuation_le_iff v t s).mpr
-                (((mem_rationalSubset_iff Aplus T s v).mp hv).2.1 t ht)
-        _ = v.valuation s := one_mul _
-
 open scoped Classical in
 /-- Over a ring with separately continuous multiplication and a pseudouniformiser `ϖ`, every
 rational subset with open numerator ideal has a presentation `R((insert (ϖ ^ N) T) / s)` with all
@@ -575,7 +578,7 @@ theorem exists_rationalSubset_eq_insert_pseudoUniformizer_pow (Aplus : Subring A
   rw [rationalSubset_image_mul_right Aplus T₀ s₀ (ϖ ^ M₁) hunit] at hv
   rw [← valuation_le_iff, pow_add, map_mul, map_mul]
   have hle : v.valuation (ϖ ^ M₀) ≤ v.valuation s₀ :=
-    valuation_le_of_sum_mul_eq_one Aplus T₀ s₀ (ϖ ^ M₀) c hc hM₀ hv
+    valuation_le_of_mem_rationalSubset_of_sum_mul_eq_one Aplus T₀ s₀ (ϖ ^ M₀) c hc hM₀ hv
   gcongr
 
 end Subring
