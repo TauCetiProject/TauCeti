@@ -8,6 +8,9 @@ module
 public import TauCeti.MeasureTheory.Group.OrbitSection
 public import Mathlib.Dynamics.Ergodic.Action.Basic
 import TauCeti.MeasureTheory.Group.ErgodicExtreme
+import TauCeti.MeasureTheory.Group.OrbitLift.Invariance
+import TauCeti.Topology.Algebra.GroupAction.Stabilizer
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
@@ -93,14 +96,14 @@ theorem dense_sup_stabilizer_topologicalClosure (N H : Subgroup G) (y : X) :
   exact sup_le_sup le_rfl fun _ hg ↦ hg.2
 
 variable [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
-  [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X]
+  [TopologicalSpace X] [T2Space X] [MeasurableSpace X]
   [ContinuousSMul G X] {μ : Measure X}
 
 /-- Suppose a U-ergodic measure gives full mass to the H-orbit of y, where
 U ≤ N ≤ H and H normalizes N. Then some z in that orbit has an orbit of full measure
 under the closure of N ⊔ (H ⊓ stabilizer G z). -/
 theorem exists_ae_mem_orbit_sup_stabilizer_topologicalClosure_of_ergodicSMul
-    [ErgodicSMul U X μ]
+    [OpensMeasurableSpace X] [ErgodicSMul U X μ]
     (hH : IsClosed (H : Set G)) (hn : H ≤ Subgroup.normalizer (N : Set G))
     (hUN : U ≤ N) (hNH : N ≤ H) {y : X} (hy : μ (orbit H y)ᶜ = 0) :
     ∃ z ∈ orbit H y, μ (orbit (N ⊔ H ⊓ stabilizer G z).topologicalClosure z)ᶜ = 0 := by
@@ -147,5 +150,42 @@ theorem exists_ae_mem_orbit_sup_stabilizer_topologicalClosure_of_ergodicSMul
   dsimp only
   rw [Subgroup.mk_smul, mul_smul, inv_smul_eq_iff.mpr hb.symm]
   exact hs x hx
+
+/-- Suppose a `U`-ergodic probability is invariant under `N` and gives full mass to an
+`H`-orbit with discrete stabilizer, where `U ≤ N ≤ H` and `H` normalizes `N`. If `H`
+and `N` are closed, some closed subgroup between them preserves the probability and
+has an orbit of full measure inside the given orbit. -/
+theorem exists_invariant_orbit_of_normal [BorelSpace X] [IsProbabilityMeasure μ]
+    [ErgodicSMul U X μ] [SMulInvariantMeasure N X μ]
+    (hH : IsClosed (H : Set G)) (hN : IsClosed (N : Set G))
+    (hn : H ≤ Subgroup.normalizer (N : Set G)) (hUN : U ≤ N) (hNH : N ≤ H)
+    {y : X} [DiscreteTopology (stabilizer G y)] (hy : μ (orbit H y)ᶜ = 0) :
+    ∃ (K : Subgroup G) (z : X), N ≤ K ∧ K ≤ H ∧ IsClosed (K : Set G) ∧
+      SMulInvariantMeasure K X μ ∧ z ∈ orbit H y ∧ μ (orbit K z)ᶜ = 0 := by
+  obtain ⟨z, hz, hfull⟩ :=
+    exists_ae_mem_orbit_sup_stabilizer_topologicalClosure_of_ergodicSMul hH hn hUN hNH hy
+  let P := N ⊔ H ⊓ stabilizer G z
+  let K := P.topologicalClosure
+  have hc : IsClosed (K : Set G) := P.isClosed_topologicalClosure
+  have hNK : N ≤ K := le_trans le_sup_left P.le_topologicalClosure
+  have hKH : K ≤ H := P.topologicalClosure_minimal (sup_le hNH inf_le_left) hH
+  refine ⟨K, z, hNK, hKH, hc, ?_, hz, hfull⟩
+  have := TauCeti.discreteTopology_stabilizer_of_mem_orbit (orbit_subgroup_subset H y hz)
+  have : DiscreteTopology (stabilizer K z) := by
+    rw [← stabilizer_subgroupOf]
+    infer_instance
+  have : SecondCountableTopology K := inferInstanceAs (SecondCountableTopology (K : Set G))
+  have : LocallyCompactSpace K := hc.locallyCompactSpace
+  have : (N.subgroupOf K).Normal :=
+    Subgroup.normal_subgroupOf_of_le_normalizer (hKH.trans hn)
+  have hc' : IsClosed (N.subgroupOf K : Set K) := hN.preimage continuous_subtypeVal
+  have : SMulInvariantMeasure (N.subgroupOf K) X μ := by
+    constructor
+    intro n s hs
+    exact (measurePreserving_smul (⟨n.val.val, n.property⟩ : N) μ).measure_preimage
+      hs.nullMeasurableSet
+  have : LocallyCompactSpace (N.subgroupOf K) := hc'.locallyCompactSpace
+  exact smulInvariantMeasure_of_dense_sup_stabilizer hfull
+    (dense_sup_stabilizer_topologicalClosure N H z)
 
 end MulAction
