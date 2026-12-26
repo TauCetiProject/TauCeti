@@ -24,6 +24,13 @@ identity, including its component label. The row `correction` records the full L
 expansion apart from the leading minus sign. Its coefficient jets can live in a smaller
 ring than the differential algebra, since a finite jet stage need not be closed under
 total derivatives.
+
+## References
+
+G. Barnich, F. Brandt and M. Henneaux, *Local BRST cohomology in gauge theories*,
+Phys. Rep. 338 (2000), [§5.1.3, equations (5.10)–(5.13)](https://arxiv.org/abs/hep-th/0002245),
+split the prolonged equations into independent and dependent components. Here the
+finite-order matrices and their inverses are constructed over a coefficient ring.
 -/
 
 public section
@@ -35,6 +42,7 @@ noncomputable section
 namespace TauCeti.Noether
 
 /-- Coefficients of a first-order identity in solved principal form. -/
+@[ext]
 structure Coefficients (ι γ δ S : Type*) where
   /-- Coefficients of derivatives of the remaining equations. -/
   first : γ → ι → δ → S
@@ -67,6 +75,11 @@ variable [DecidableEq ι]
 abbrev Slot (ι γ δ : Type*) [Fintype ι] [DecidableEq ι] (q : ℕ) :=
   (γ ⊕ δ) × ↥(multiIndicesLE ι q)
 
+/-- Coefficient derivatives in a first-order identity have order strictly below the
+equation cutoff. There are no coefficient entries at cutoff zero. -/
+abbrev CoefficientIndex (ι : Type*) [Fintype ι] (q : ℕ) :=
+  {I : ι → ℕ // ∑ i, I i < q}
+
 variable {q : ℕ} (t : ι)
 
 /-- Keep all remaining equations and all distinguished equations without a time derivative. -/
@@ -91,7 +104,7 @@ def raiseIndex (J : ι → ℕ) (h : ∑ i, J i < q) : ↥(multiIndicesLE ι q) 
 
 /-- Each eliminated equation is indexed by one component and a multi-index of order
 strictly below the cutoff. In particular there are no such slots for `q = 0`. -/
-theorem dependent_iff (s : Slot ι γ δ q) :
+theorem not_independent_iff (s : Slot ι γ δ q) :
     ¬Independent t s ↔ ∃ (a : γ) (J : ι → ℕ) (h : ∑ i, J i < q),
       s = (.inl a, raiseIndex t J h) := by
   constructor
@@ -107,23 +120,24 @@ theorem dependent_iff (s : Slot ι γ δ q) :
 
 /-- Bijection with the identity labels, retaining the component even at derivative order zero. -/
 def dependentEquiv (γ δ : Type*) (q : ℕ) :
-    (γ × {J : ι → ℕ // ∑ i, J i < q}) ≃ {s : Slot ι γ δ q // ¬Independent t s} :=
+    (γ × CoefficientIndex ι q) ≃ {s : Slot ι γ δ q // ¬Independent t s} :=
   Equiv.ofBijective (fun ⟨a, J⟩ ↦
     ⟨(.inl a, raiseIndex t J.val J.property),
-      (dependent_iff t _).mpr ⟨a, J.val, J.property, rfl⟩⟩) (by
+      (not_independent_iff t _).mpr ⟨a, J.val, J.property, rfl⟩⟩) (by
       constructor
       · rintro ⟨a, J⟩ ⟨b, K⟩ h
         have he := congrArg Subtype.val h
+        -- Expose the two components of the subtype value for product injectivity.
         change (Sum.inl (β := δ) a, raiseIndex t J.val J.property) =
           (Sum.inl b, raiseIndex t K.val K.property) at he
         obtain ⟨hab, hJK⟩ := Prod.mk.inj he
         exact Prod.ext (Sum.inl.inj hab) (Subtype.ext (add_right_cancel
           (congrArg Subtype.val hJK)))
       · rintro ⟨s, hs⟩
-        obtain ⟨a, J, h, rfl⟩ := (dependent_iff t s).mp hs
+        obtain ⟨a, J, h, rfl⟩ := (not_independent_iff t s).mp hs
         exact ⟨(a, ⟨J, h⟩), rfl⟩)
 
-@[simp] theorem dependentEquiv_apply (a : γ) (J : {J : ι → ℕ // ∑ i, J i < q}) :
+@[simp] theorem dependentEquiv_apply (a : γ) (J : CoefficientIndex ι q) :
     (dependentEquiv t γ δ q (a, J)).val = (.inl a, raiseIndex t J.val J.property) :=
   (rfl)
 
@@ -142,21 +156,34 @@ theorem entry_apply (v : Slot ι γ δ q → S) (l : γ ⊕ δ) (I : ι → ℕ)
 
 end
 
+/-- The coefficient index left after assigning derivatives with index `K` to the
+equation. Truncated subtraction preserves the strict order bound. -/
+def CoefficientIndex.sub (J : CoefficientIndex ι q) (K : ι → ℕ) : CoefficientIndex ι q :=
+  ⟨J.val - K, lt_of_le_of_lt (sum_le_sum fun i _ ↦ Nat.sub_le (J.val i) (K i)) J.property⟩
+
+omit [DecidableEq ι] in
+@[simp] theorem CoefficientIndex.sub_val (J : CoefficientIndex ι q) (K : ι → ℕ) :
+    (J.sub K).val = J.val - K :=
+  (rfl)
+
 variable [CommSemiring S] [Fintype γ] [Fintype δ]
 
 /-- Nonleading part of the `J`-th differentiated identity. In the summand with index `K`,
 the equation receives `K` derivatives and its coefficient receives `J - K`. -/
-def correction (q : ℕ) (C : (ι → ℕ) → Coefficients ι γ δ S) (a : γ) (J : ι → ℕ) :
+def correction (q : ℕ) (C : CoefficientIndex ι q → Coefficients ι γ δ S)
+    (a : γ) (J : CoefficientIndex ι q) :
     (Slot ι γ δ q → S) →ₗ[S] S :=
-  (∑ i, ∑ b, ∑ K ∈ Iic J, multiIndexChoose J K •
-    ((C (J - K)).first a i b • entry q (.inr b) (K + Pi.single i 1))) +
-  ∑ l, ∑ K ∈ Iic J, multiIndexChoose J K • ((C (J - K)).lower a l • entry q l K)
+  (∑ i, ∑ b, ∑ K ∈ Iic J.val, multiIndexChoose J.val K •
+    ((C (J.sub K)).first a i b • entry q (.inr b) (K + Pi.single i 1))) +
+  ∑ l, ∑ K ∈ Iic J.val, multiIndexChoose J.val K • ((C (J.sub K)).lower a l • entry q l K)
 
-theorem correction_apply (C : (ι → ℕ) → Coefficients ι γ δ S) (a : γ) (J : ι → ℕ)
+theorem correction_apply (C : CoefficientIndex ι q → Coefficients ι γ δ S)
+    (a : γ) (J : CoefficientIndex ι q)
     (v : Slot ι γ δ q → S) :
-    correction q C a J v = (∑ i, ∑ b, ∑ K ∈ Iic J, multiIndexChoose J K •
-      ((C (J - K)).first a i b * entry q (.inr b) (K + Pi.single i 1) v)) +
-      ∑ l, ∑ K ∈ Iic J, multiIndexChoose J K • ((C (J - K)).lower a l * entry q l K v) := by
+    correction q C a J v = (∑ i, ∑ b, ∑ K ∈ Iic J.val, multiIndexChoose J.val K •
+      ((C (J.sub K)).first a i b * entry q (.inr b) (K + Pi.single i 1) v)) +
+      ∑ l, ∑ K ∈ Iic J.val, multiIndexChoose J.val K •
+        ((C (J.sub K)).lower a l * entry q l K v) := by
   simp only [correction, LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply,
     smul_eq_mul]
 

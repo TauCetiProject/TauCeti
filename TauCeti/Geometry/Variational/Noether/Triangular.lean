@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Variational.Noether.Prolongation
+import TauCeti.Algebra.BigOperators.Pi
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Algebra.Order.Pi
 import Mathlib.Algebra.Order.Sub.Prod
@@ -29,16 +30,23 @@ noncomputable section
 namespace TauCeti.Noether
 
 variable {ι γ δ S : Type*} [Fintype ι] [DecidableEq ι] [Fintype γ] [Fintype δ]
-  (t : ι) (q : ℕ) (C : (ι → ℕ) → Coefficients ι γ δ S)
+  (t : ι) (q : ℕ) (C : CoefficientIndex ι q → Coefficients ι γ δ S)
 
 section
 
 variable [CommSemiring S]
 
+private theorem sum_sub_single_lt (I : ↥(multiIndicesLE ι q)) (h : I.val t ≠ 0) :
+    ∑ i, (I.val - Pi.single t 1 : ι → ℕ) i < q := by
+  obtain ⟨I, hi⟩ := I
+  obtain ⟨J, rfl⟩ := Pi.exists_eq_add_single_one (Nat.pos_of_ne_zero h)
+  simpa [sum_add_distrib] using mem_multiIndicesLE.mp hi
+
 /-- One substitution into a dependent slot, with zero on the independent slots. -/
 def step : Module.End S (Slot ι γ δ q → S) :=
   LinearMap.pi fun s ↦ Sum.elim (fun a ↦
-    if s.2.val t = 0 then 0 else correction q C a (s.2.val - Pi.single t 1))
+    if h : s.2.val t = 0 then 0 else
+      correction q C a ⟨s.2.val - Pi.single t 1, sum_sub_single_lt t q s.2 h⟩)
     (fun _ ↦ 0) s.1
 
 theorem step_independent (v : Slot ι γ δ q → S) (s : Slot ι γ δ q) (hs : Independent t s) :
@@ -48,13 +56,13 @@ theorem step_independent (v : Slot ι γ δ q → S) (s : Slot ι γ δ q) (hs :
   · rfl
 
 theorem step_dependent (v : Slot ι γ δ q → S) (a : γ) (J : ι → ℕ) (hJ : ∑ i, J i < q) :
-    step t q C v (.inl a, raiseIndex t J hJ) = correction q C a J v := by
+    step t q C v (.inl a, raiseIndex t J hJ) = correction q C a ⟨J, hJ⟩ v := by
   simp [step]
 
 /-- Support of an identity row after removing its leading term. It suffices to vanish
 on the independent slots and on the slots strictly below the leading derivative order. -/
-theorem correction_eq_zero (v : Slot ι γ δ q → S) (a : γ) (J : ι → ℕ)
-    (hv : ∀ s, Independent t s ∨ ∑ i, s.2.val i ≤ ∑ i, J i → v s = 0) :
+theorem correction_eq_zero (v : Slot ι γ δ q → S) (a : γ) (J : CoefficientIndex ι q)
+    (hv : ∀ s, Independent t s ∨ ∑ i, s.2.val i ≤ ∑ i, J.val i → v s = 0) :
     correction q C a J v = 0 := by
   rw [correction_apply]
   refine (congrArg₂ (· + ·) ?_ ?_).trans (zero_add (0 : S))
@@ -82,7 +90,7 @@ theorem step_pow_apply_eq_zero (k : ℕ) (v : Slot ι γ δ q → S) (s : Slot �
     rw [pow_succ', mul_apply_eq_comp]
     by_cases hs : Independent t s
     · exact step_independent t q C _ s hs
-    obtain ⟨a, J, hJ, rfl⟩ := (dependent_iff t s).mp hs
+    obtain ⟨a, J, hJ, rfl⟩ := (not_independent_iff t s).mp hs
     have hj : ∑ i, J i < k := by simpa [sum_add_distrib] using h
     rw [step_dependent]
     apply correction_eq_zero t
@@ -108,13 +116,11 @@ def elimination : (Slot ι γ δ q → S) ≃ₗ[S] (Slot ι γ δ q → S) :=
   let P := ∑ k ∈ range (q + 1), N ^ k
   LinearEquiv.ofLinearMap (1 - N) P
     (by
-      change (1 - N) * P = 1
-      rw [show (1 - N) * P = 1 - N ^ (q + 1) from mul_neg_geom_sum N _, step_pow_eq_zero,
-        sub_zero])
+      rw [← Module.End.mul_eq_comp, ← Module.End.one_eq_id, mul_neg_geom_sum,
+        step_pow_eq_zero, sub_zero])
     (by
-      change P * (1 - N) = 1
-      rw [show P * (1 - N) = 1 - N ^ (q + 1) from geom_sum_mul_neg N _, step_pow_eq_zero,
-        sub_zero])
+      rw [← Module.End.mul_eq_comp, ← Module.End.one_eq_id, geom_sum_mul_neg,
+        step_pow_eq_zero, sub_zero])
 
 theorem elimination_apply (v : Slot ι γ δ q → S) :
     elimination t q C v = v - step t q C v :=
@@ -124,8 +130,8 @@ theorem elimination_apply (v : Slot ι γ δ q → S) :
 theorem elimination_symm_apply (w : Slot ι γ δ q → S) (s : Slot ι γ δ q) :
     (elimination t q C).symm w s =
       ∑ k ∈ range ((∑ i, s.2.val i) + 1), (step t q C ^ k) w s := by
-  change (∑ k ∈ range (q + 1), step t q C ^ k) w s = _
-  rw [LinearMap.sum_apply, Finset.sum_apply]
+  rw [elimination, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap,
+    LinearMap.sum_apply, Finset.sum_apply]
   refine (sum_subset (range_mono (Nat.succ_le_succ (mem_multiIndicesLE.mp s.2.prop)))
     fun k _ hk ↦ ?_).symm
   exact step_pow_apply_eq_zero t q C k w s (le_of_not_gt (mt mem_range.mpr hk))
@@ -144,7 +150,7 @@ theorem normalForm_independent (v : Slot ι γ δ q → S) (s : Slot ι γ δ q)
 theorem normalForm_dependent (v : Slot ι γ δ q → S) (a : γ) (J : ι → ℕ)
     (hJ : ∑ i, J i < q) :
     normalForm t q C v (.inl a, raiseIndex t J hJ) =
-      -v (.inl a, raiseIndex t J hJ) + correction q C a J v := by
+      -v (.inl a, raiseIndex t J hJ) + correction q C a ⟨J, hJ⟩ v := by
   simp [normalForm, elimination_apply, step_dependent, sub_eq_add_neg, add_comm]
 
 end TauCeti.Noether

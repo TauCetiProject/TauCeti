@@ -18,6 +18,14 @@ of the prolonged transpose. If the identities vanish, the new generators are cyc
 The tensor comparison is an isomorphism of complexes over the original coefficient
 ring. Its homogeneous maps agree with a single algebra equivalence for the graded
 tensor product, including the signs in multiplication.
+
+## References
+
+G. Barnich, F. Brandt and M. Henneaux, *Local BRST cohomology in gauge theories*,
+Phys. Rep. 338 (2000), [§5.2, Theorem 5.1](https://arxiv.org/abs/hep-th/0002245),
+use antifields and contracting pairs to analyze the Koszul–Tate differential. Here
+we construct the change of generators and the splitting of the equation complex.
+We do not claim acyclicity of the retained complex.
 -/
 
 public section
@@ -29,11 +37,14 @@ open scoped TensorProduct
 
 namespace TauCeti.Noether
 
-/-- The odd generators are the coordinate functionals on equation columns. -/
+/-- The odd generators are all linear functionals on equation columns. For finite `σ`
+they form a free module with the coordinate projections as a basis. -/
 abbrev Antifields (σ S : Type*) [CommSemiring S] := Module.Dual S (σ → S)
 
-variable {ι γ δ : Type} {S : Type*} [CommRing S] [Fintype ι] [DecidableEq ι]
-  [Fintype γ] [Fintype δ] (t : ι) (q : ℕ) (C : (ι → ℕ) → Coefficients ι γ δ S)
+section
+
+variable {ι γ δ S : Type*} [CommRing S] [Fintype ι] [DecidableEq ι]
+  [Fintype γ] [Fintype δ] (t : ι) (q : ℕ) (C : CoefficientIndex ι q → Coefficients ι γ δ S)
 
 /-- Express the adapted antifields in the original basis. -/
 def antifieldEquiv :
@@ -47,7 +58,7 @@ theorem antifieldEquiv_apply (η : Antifields (Kept t γ δ q) S)
   (rfl)
 
 /-- The independent generators are unchanged. -/
-theorem antifieldEquiv_kept (i : Kept t γ δ q) :
+@[simp] theorem antifieldEquiv_kept (i : Kept t γ δ q) :
     antifieldEquiv t q C (LinearMap.proj i, 0) = LinearMap.proj i.val := by
   ext w
   rw [antifieldEquiv_apply, LinearMap.zero_apply, add_zero, LinearMap.proj_apply, adapted_fst,
@@ -57,7 +68,7 @@ theorem antifieldEquiv_kept (i : Kept t γ δ q) :
 arbitrary columns, before imposing the identities. -/
 theorem antifieldEquiv_removed (a : γ) (J : ι → ℕ) (hJ : ∑ i, J i < q) :
     antifieldEquiv t q C (0, LinearMap.proj (dependentEquiv t γ δ q (a, ⟨J, hJ⟩))) =
-      -LinearMap.proj (.inl a, raiseIndex t J hJ) + correction q C a J := by
+      -LinearMap.proj (.inl a, raiseIndex t J hJ) + correction q C a ⟨J, hJ⟩ := by
   ext w
   rw [antifieldEquiv_apply, LinearMap.zero_apply, zero_add, LinearMap.proj_apply,
     adapted_snd, dependentEquiv_apply, normalForm_dependent, LinearMap.add_apply,
@@ -76,17 +87,57 @@ theorem eval_comp_antifieldEquiv :
     funext fun j ↦ (adapted_snd t q C v j).trans (h _ j.property)
   have hu : (adapted t q C v).1 = fun i ↦ v i.val := funext (adapted_fst t q C v)
   refine LinearMap.ext fun ⟨η, z⟩ ↦ ?_
-  change antifieldEquiv t q C (η, z) v = _
-  rw [antifieldEquiv_apply, hu, hv, map_zero, LinearMap.coprod_apply]
-  rfl
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Module.Dual.eval_apply,
+    antifieldEquiv_apply, hu, hv, map_zero, LinearMap.coprod_apply, Module.Dual.eval_apply,
+    LinearMap.zero_apply]
 
 include h in
 /-- A transformed relation generator is a cycle in degree one of the equation complex. -/
-theorem antifield_cycle (j : Removed t γ δ q) :
+theorem koszulDifferential_antifieldEquiv_removed (j : Removed t γ δ q) :
     koszulDifferential (Module.Dual.eval S _ v) 0
       ((exteriorPower.oneEquiv S _).symm (antifieldEquiv t q C (0, LinearMap.proj j))) = 0 := by
   rw [koszulDifferential_zero_oneEquiv_symm, Module.Dual.eval_apply, antifieldEquiv_apply,
     LinearMap.zero_apply, zero_add, LinearMap.proj_apply, adapted_snd, h _ j.property, zero_smul]
+
+/-- The change of generators on the whole graded algebra. -/
+def exteriorSplit :
+    ((fun i : ℕ ↦ ⋀[S]^i (Antifields (Kept t γ δ q) S)) ᵍ⊗[S]
+      (fun i : ℕ ↦ ⋀[S]^i (Antifields (Removed t γ δ q) S))) ≃ₐ[S]
+      ExteriorAlgebra S (Antifields (Slot ι γ δ q) S) :=
+  (ExteriorAlgebra.prodEquivTensor S _ _).symm.trans
+    (CliffordAlgebra.equivOfIsometry (Q₁ := 0) (Q₂ := 0)
+      { antifieldEquiv t q C with map_app' := fun _ ↦ rfl })
+
+/-- Multiply the images of the two exterior factors in their original order. -/
+theorem exteriorSplit_tmul (a : ExteriorAlgebra S (Antifields (Kept t γ δ q) S))
+    (b : ExteriorAlgebra S (Antifields (Removed t γ δ q) S)) :
+    exteriorSplit t q C (a ᵍ⊗ₜ[S] b) =
+      ExteriorAlgebra.map ((antifieldEquiv t q C).toLinearMap ∘ₗ LinearMap.inl S _ _) a *
+      ExteriorAlgebra.map ((antifieldEquiv t q C).toLinearMap ∘ₗ LinearMap.inr S _ _) b := by
+  let e := (antifieldEquiv t q C).toLinearMap
+  -- For the zero quadratic form, the induced Clifford algebra map is the exterior map.
+  change ExteriorAlgebra.map e ((ExteriorAlgebra.prodEquivTensor S _ _).symm _) = _
+  rw [ExteriorAlgebra.prodEquivTensor_symm_tmul, map_mul,
+    ← ExteriorAlgebra.map_comp_map, ← ExteriorAlgebra.map_comp_map,
+    AlgHom.comp_apply, AlgHom.comp_apply]
+
+@[simp] theorem exteriorSplit_ι_tmul_one (η : Antifields (Kept t γ δ q) S) :
+    exteriorSplit t q C (ExteriorAlgebra.ι S η ᵍ⊗ₜ[S] 1) =
+      ExteriorAlgebra.ι S (antifieldEquiv t q C (η, 0)) := by
+  simp [exteriorSplit_tmul]
+
+@[simp] theorem exteriorSplit_one_tmul_ι (z : Antifields (Removed t γ δ q) S) :
+    exteriorSplit t q C (1 ᵍ⊗ₜ[S] ExteriorAlgebra.ι S z) =
+      ExteriorAlgebra.ι S (antifieldEquiv t q C (0, z)) := by
+  simp [exteriorSplit_tmul]
+
+end
+
+-- The monoidal comparison in koszulComplex.tensorIso uses modules in the same
+-- universe as the coefficient ring. Small index types keep both duals in that universe.
+variable {ι γ δ : Type} {S : Type*} [CommRing S] [Fintype ι] [DecidableEq ι]
+  [Fintype γ] [Fintype δ] (t : ι) (q : ℕ) (C : CoefficientIndex ι q → Coefficients ι γ δ S)
+  (v : Slot ι γ δ q → S)
 
 /-- The Koszul complex of the retained equations tensored with an exterior algebra with
 zero differential, mapped isomorphically to the full equation complex. -/
@@ -96,18 +147,6 @@ def koszulSplit (h : ∀ s, ¬Independent t s → normalForm t q C v s = 0) :
       koszulComplex (Module.Dual.eval S _ v) :=
   koszulComplex.tensorIso _ _ ≪≫
     koszulComplex.mapIso (antifieldEquiv t q C) (eval_comp_antifieldEquiv t q C v h)
-
-/-- The same change of generators on the whole graded algebra. -/
-def exteriorSplit :
-    ((fun i : ℕ ↦ ⋀[S]^i (Antifields (Kept t γ δ q) S)) ᵍ⊗[S]
-      (fun i : ℕ ↦ ⋀[S]^i (Antifields (Removed t γ δ q) S))) ≃ₐ[S]
-      ExteriorAlgebra S (Antifields (Slot ι γ δ q) S) :=
-  let e := antifieldEquiv t q C
-  (ExteriorAlgebra.prodEquivTensor S _ _).symm.trans
-    (AlgEquiv.ofAlgHom (ExteriorAlgebra.map e.toLinearMap)
-      (ExteriorAlgebra.map e.symm.toLinearMap)
-      (by rw [ExteriorAlgebra.map_comp_map, e.comp_symm, ExteriorAlgebra.map_id])
-      (by rw [ExteriorAlgebra.map_comp_map, e.symm_comp, ExteriorAlgebra.map_id]))
 
 /-- On any homogeneous pure tensor the chain isomorphism is the graded algebra
 isomorphism. The odd factors multiply with the graded tensor product sign. -/

@@ -39,12 +39,12 @@ section
 
 variable (E : ι → γ → A) (M : σ → A)
 
-theorem column_time (a : γ) : column t E M (.inl a) = E t a := (rfl)
+@[simp] theorem column_time (a : γ) : column t E M (.inl a) = E t a := (rfl)
 
-theorem column_space (i : {i : ι // i ≠ t}) (a : γ) :
+@[simp] theorem column_space (i : {i : ι // i ≠ t}) (a : γ) :
     column t E M (.inr (.inl (i, a))) = E i.val a := (rfl)
 
-theorem column_matter (s : σ) : column t E M (.inr (.inr s)) = M s := (rfl)
+@[simp] theorem column_matter (s : σ) : column t E M (.inr (.inr s)) = M s := (rfl)
 
 end
 
@@ -61,6 +61,34 @@ def divergenceCoefficients (B : γ → ι → γ → A) (U : γ → σ → A) :
 
 section
 
+variable (B : γ → ι → γ → A) (U : γ → σ → A) (a : γ)
+
+open scoped Classical in
+@[simp] theorem divergenceCoefficients_first_space (i : ι) (j : {i : ι // i ≠ t}) (b : γ) :
+    (divergenceCoefficients t B U).first a i (.inl (j, b)) =
+      if i = j.val then if b = a then -1 else 0 else 0 :=
+  (rfl)
+
+@[simp] theorem divergenceCoefficients_first_matter (i : ι) (s : σ) :
+    (divergenceCoefficients t B U).first a i (.inr s) = 0 :=
+  (rfl)
+
+@[simp] theorem divergenceCoefficients_lower_time (b : γ) :
+    (divergenceCoefficients t B U).lower a (.inl b) = -B a t b :=
+  (rfl)
+
+@[simp] theorem divergenceCoefficients_lower_space (i : {i : ι // i ≠ t}) (b : γ) :
+    (divergenceCoefficients t B U).lower a (.inr (.inl (i, b))) = -B a i.val b :=
+  (rfl)
+
+@[simp] theorem divergenceCoefficients_lower_matter (s : σ) :
+    (divergenceCoefficients t B U).lower a (.inr (.inr s)) = U a s :=
+  (rfl)
+
+end
+
+section
+
 variable [CommSemiring R] [Algebra R A] [Fintype ι] [Fintype γ] [Fintype σ]
   (d : ι → Derivation R A A) (B : γ → ι → γ → A) (U : γ → σ → A)
   (E : ι → γ → A) (M : σ → A)
@@ -74,7 +102,7 @@ private theorem spatial_sum (a : γ) :
     ite_mul, Finset.sum_neg_distrib]
 
 /-- The full transpose, including the time connection, the spatial connections and matter. -/
-theorem transpose_divergence (a : γ) :
+theorem transpose_divergenceCoefficients_column (a : γ) :
     transpose t d (divergenceCoefficients t B U) (column t E M) a =
       -(∑ i, (d i (E i a) + ∑ b, B a i b * E i b)) + ∑ s, U a s * M s := by
   rw [transpose_apply, column_time, spatial_sum, Fintype.sum_eq_add_sum_subtype_ne
@@ -91,13 +119,13 @@ variable [CommRing R] [Algebra R A] [Fintype ι] [Fintype γ] [Fintype σ]
 
 /-- Finite-stage elimination of the density identity. For second-order equations the
 coefficient bound allows up to third-order connection and matter coefficients. -/
-theorem divergence_prolongation
+theorem exists_isProlongation_divergenceCoefficients
     (hd : ∀ i j, Commute (d i : Module.End R A) (d j)) (F : ℕ → Subalgebra R A)
     (hD : ∀ (i : ι) {k : ℕ} {x : A}, x ∈ F k → d i x ∈ F (k + 1)) (hF : Monotone F)
     (k q : ℕ) (hB : ∀ a i b, B a i b ∈ F (k + 1)) (hU : ∀ a s, U a s ∈ F (k + 1))
     (hE : ∀ i a, E i a ∈ F k) (hM : ∀ s, M s ∈ F k)
     (h : ∀ a, -(∑ i, (d i (E i a) + ∑ b, B a i b * E i b)) + ∑ s, U a s * M s = 0) :
-    ∃ (C : (ι → ℕ) → Coefficients ι γ (Other t γ σ) (F (k + q)))
+    ∃ (C : CoefficientIndex ι q → Coefficients ι γ (Other t γ σ) (F (k + q)))
       (v : Slot ι γ (Other t γ σ) q → F (k + q)),
       IsProlongation d hd (divergenceCoefficients t B U) (column t E M)
         (F (k + q)).val.toRingHom C v ∧
@@ -110,7 +138,7 @@ theorem divergence_prolongation
     · exact hM s
   have hf : ∀ a i l, (divergenceCoefficients t B U).first a i l ∈ F (k + 1) := by
     rintro a i (⟨j, b⟩ | _)
-    · simp only [divergenceCoefficients, Sum.elim_inl]
+    · rw [divergenceCoefficients_first_space]
       split_ifs <;> simp
     · exact zero_mem _
   have hl : ∀ a l, (divergenceCoefficients t B U).lower a l ∈ F (k + 1) := by
@@ -118,8 +146,27 @@ theorem divergence_prolongation
     · exact neg_mem (hB a t b)
     · exact neg_mem (hB a i.val b)
     · exact hU a s
-  obtain ⟨C, v, hc⟩ := exists_prolongation d hd F hD hF k q _ _ hv hf hl
-  refine ⟨C, v, hc, hc.vanish Subtype.val_injective t ?_⟩
-  exact fun a ↦ (transpose_divergence t d B U E M a).trans (h a)
+  obtain ⟨C, v, hc⟩ := exists_isProlongation d hd F hD hF k q _ _ hv hf hl
+  refine ⟨C, v, hc, hc.normalForm_eq_zero Subtype.val_injective t ?_⟩
+  exact fun a ↦ (transpose_divergenceCoefficients_column t d B U E M a).trans (h a)
+
+/-- A divergence identity without a connection or a matter field gives a prolonged
+column over the same filtration. -/
+theorem exists_isProlongation_of_sum_eq_zero
+    (hd : ∀ i j, Commute (d i : Module.End R A) (d j)) (F : ℕ → Subalgebra R A)
+    (hD : ∀ (i : ι) {k : ℕ} {x : A}, x ∈ F k → d i x ∈ F (k + 1)) (hF : Monotone F)
+    (k q : ℕ) (P : ι → A) (hP : ∀ i, P i ∈ F k) (h : ∑ i, d i (P i) = 0) :
+    ∃ (C : CoefficientIndex ι q → Coefficients ι Unit (Other t Unit Empty) (F (k + q)))
+      (v : Slot ι Unit (Other t Unit Empty) q → F (k + q)),
+      IsProlongation d hd (divergenceCoefficients t 0 0)
+        (column t (fun i (_ : Unit) ↦ P i) 0) (F (k + q)).val.toRingHom C v ∧
+      ∀ s, ¬Independent t s → normalForm t q C v s = 0 := by
+  refine exists_isProlongation_divergenceCoefficients (σ := Empty) t d 0 0
+    (fun i (_ : Unit) ↦ P i) 0 hd F hD hF k q ?_ ?_ ?_ ?_ ?_
+  · exact fun _ _ _ ↦ zero_mem _
+  · exact fun _ _ ↦ zero_mem _
+  · exact fun i _ ↦ hP i
+  · exact fun _ ↦ zero_mem _
+  · simp [h]
 
 end TauCeti.Noether

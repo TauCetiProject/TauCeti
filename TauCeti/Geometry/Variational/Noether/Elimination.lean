@@ -10,13 +10,14 @@ import Mathlib.Algebra.Order.Pi
 import Mathlib.Algebra.Order.Sub.Prod
 
 /-!
-# Elimination over a finite coefficient ring
+# Elimination over a coefficient ring
 
-An embedding into the differential algebra identifies the finite lists of equations
+The commutative coefficient ring `S` is typically a finite jet stage. An embedding into
+the differential algebra identifies the finite lists of equations
 and coefficient jets. Each transformed dependent row is exactly a derivative of the
 original transpose. Vanishing of the latter gives a reconstruction map, linear over
-the finite ring, from the independent equations alone. No differential operator on
-the finite ring is required.
+the coefficient ring, from the independent equations alone. No differential operator on
+the coefficient ring is required.
 -/
 
 public section
@@ -38,20 +39,36 @@ order `q` and coefficients only through order strictly below `q`. -/
 structure IsProlongation (d : ι → Derivation R A A)
     (hd : ∀ i j, Commute (d i : Module.End R A) (d j))
     (c : Coefficients ι γ δ A) (E : γ ⊕ δ → A) (f : S →+* A)
-    (C : (ι → ℕ) → Coefficients ι γ δ S) (v : Slot ι γ δ q → S) : Prop where
+    (C : CoefficientIndex ι q → Coefficients ι γ δ S) (v : Slot ι γ δ q → S) : Prop where
   /-- All derivatives of every equation in the truncation. -/
   equation (l : γ ⊕ δ) (I : ↥(multiIndicesLE ι q)) :
     f (v (l, I)) = multiIndexDeriv d hd I.val (E l)
   /-- Derivatives of the first-order coefficients. -/
-  first (I : ι → ℕ) (_ : ∑ i, I i < q) (a : γ) (i : ι) (b : δ) :
-    f ((C I).first a i b) = multiIndexDeriv d hd I (c.first a i b)
+  first (I : CoefficientIndex ι q) (a : γ) (i : ι) (b : δ) :
+    f ((C I).first a i b) = multiIndexDeriv d hd I.val (c.first a i b)
   /-- Derivatives of the undifferentiated coefficients. -/
-  lower (I : ι → ℕ) (_ : ∑ i, I i < q) (a : γ) (l : γ ⊕ δ) :
-    f ((C I).lower a l) = multiIndexDeriv d hd I (c.lower a l)
+  lower (I : CoefficientIndex ι q) (a : γ) (l : γ ⊕ δ) :
+    f ((C I).lower a l) = multiIndexDeriv d hd I.val (c.lower a l)
 
 variable {d : ι → Derivation R A A} {hd : ∀ i j, Commute (d i : Module.End R A) (d j)}
   {c : Coefficients ι γ δ A} {E : γ ⊕ δ → A} {f : S →+* A}
-  {C : (ι → ℕ) → Coefficients ι γ δ S} {v : Slot ι γ δ q → S}
+  {C : CoefficientIndex ι q → Coefficients ι γ δ S} {v : Slot ι γ δ q → S}
+
+/-- An injective map into the ambient algebra determines both truncated families. -/
+theorem IsProlongation.unique {C' : CoefficientIndex ι q → Coefficients ι γ δ S}
+    {v' : Slot ι γ δ q → S} (h : IsProlongation d hd c E f C v)
+    (h' : IsProlongation d hd c E f C' v') (hf : Function.Injective f) :
+    C = C' ∧ v = v' := by
+  constructor
+  · funext I
+    apply Coefficients.ext
+    · funext a i b
+      exact hf ((h.first I a i b).trans (h'.first I a i b).symm)
+    · funext a l
+      exact hf ((h.lower I a l).trans (h'.lower I a l).symm)
+  · funext s
+    obtain ⟨l, I⟩ := s
+    exact hf ((h.equation l I).trans (h'.equation l I).symm)
 
 private theorem map_entry (h : IsProlongation d hd c E f C v) (l : γ ⊕ δ)
     (I : ι → ℕ) (hI : ∑ i, I i ≤ q) :
@@ -69,15 +86,13 @@ variable [CommSemiring R] [CommRing A] [Algebra R A] [Fintype γ] [Fintype δ]
 
 variable {d : ι → Derivation R A A} {hd : ∀ i j, Commute (d i : Module.End R A) (d j)}
   {c : Coefficients ι γ δ A} {E : γ ⊕ δ → A} {f : S →+* A}
-  {C : (ι → ℕ) → Coefficients ι γ δ S} {v : Slot ι γ δ q → S}
+  {C : CoefficientIndex ι q → Coefficients ι γ δ S} {v : Slot ι γ δ q → S}
 
 /-- The signed dependent rows compute the prolonged transpose, with no equations assumed. -/
 theorem IsProlongation.map_normalForm (h : IsProlongation d hd c E f C v)
     (t : ι) (a : γ) (J : ι → ℕ) (hJ : ∑ i, J i < q) :
     f (normalForm t q C v (.inl a, raiseIndex t J hJ)) =
       multiIndexDeriv d hd J (transpose t d c E a) := by
-  have hs (K : ι → ℕ) : ∑ i, (J - K : ι → ℕ) i < q :=
-    lt_of_le_of_lt (sum_le_sum fun i _ ↦ Nat.sub_le (J i) (K i)) hJ
   have hk (K : ι → ℕ) (hK : K ∈ Iic J) : ∑ i, K i < q :=
     lt_of_le_of_lt (sum_le_sum fun i _ ↦ mem_Iic.mp hK i) hJ
   rw [normalForm_dependent, map_add, map_neg, h.equation, raiseIndex_val,
@@ -89,16 +104,16 @@ theorem IsProlongation.map_normalForm (h : IsProlongation d hd c E f C v)
   · refine sum_congr rfl fun i _ ↦ sum_congr rfl fun b _ ↦ sum_congr rfl fun K hK ↦ ?_
     have hr : ∑ j, (K + Pi.single i 1 : ι → ℕ) j ≤ q := by
       simpa [sum_add_distrib] using hk K hK
-    rw [h.first _ (hs K), map_entry h _ _ hr, multiIndexDeriv_add_single,
+    rw [h.first, CoefficientIndex.sub_val, map_entry h _ _ hr, multiIndexDeriv_add_single,
       mul_apply_eq_comp, Derivation.coeFn_coe]
   · refine sum_congr rfl fun l _ ↦ sum_congr rfl fun K hK ↦ ?_
-    rw [h.lower _ (hs K), map_entry h _ _ (hk K hK).le]
+    rw [h.lower, CoefficientIndex.sub_val, map_entry h _ _ (hk K hK).le]
 
-/-- A Noether identity kills every dependent row in the finite ring itself. -/
-theorem IsProlongation.vanish (h : IsProlongation d hd c E f C v)
+/-- A Noether identity kills every dependent row in the coefficient ring itself. -/
+theorem IsProlongation.normalForm_eq_zero (h : IsProlongation d hd c E f C v)
     (hf : Function.Injective f) (t : ι) (hE : ∀ a, transpose t d c E a = 0)
     (s : Slot ι γ δ q) (hs : ¬Independent t s) : normalForm t q C v s = 0 := by
-  obtain ⟨a, J, hJ, rfl⟩ := (dependent_iff t s).mp hs
+  obtain ⟨a, J, hJ, rfl⟩ := (not_independent_iff t s).mp hs
   apply hf
   rw [h.map_normalForm, hE, map_zero, map_zero]
 
@@ -109,10 +124,11 @@ variable (t : ι)
 /-- Indices of the retained equations. -/
 abbrev Kept (γ δ : Type*) (q : ℕ) := {s : Slot ι γ δ q // Independent t s}
 
-/-- Indices of the relations, equivalently the domain of `dependentEquiv`. -/
+/-- Indices of the eliminated equations, the codomain of `dependentEquiv`. The domain
+labels them by an equation component and a multi-index of order below `q`. -/
 abbrev Removed (γ δ : Type*) (q : ℕ) := {s : Slot ι γ δ q // ¬Independent t s}
 
-variable [Fintype γ] [Fintype δ] (q : ℕ) (C : (ι → ℕ) → Coefficients ι γ δ S)
+variable [Fintype γ] [Fintype δ] (q : ℕ) (C : CoefficientIndex ι q → Coefficients ι γ δ S)
 
 open scoped Classical in
 /-- Group the transformed coordinates into independent equations and identities. -/
@@ -137,13 +153,14 @@ theorem reconstruct_eq_iff (u : Kept t γ δ q → S) (v : Slot ι γ δ q → S
     reconstruct t q C u = v ↔
       (∀ i : Kept t γ δ q, u i = v i.val) ∧
       ∀ j : Removed t γ δ q, normalForm t q C v j.val = 0 := by
-  change (adapted t q C).symm (u, 0) = v ↔ _
-  rw [LinearEquiv.symm_apply_eq, Prod.mk.injEq]
+  rw [reconstruct, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.inl_apply,
+    LinearEquiv.symm_apply_eq, Prod.mk.injEq]
   simp only [funext_iff, adapted_fst, Pi.zero_apply, adapted_snd, eq_comm (a := (0 : S))]
 
 open scoped Classical in
-/-- Explicit finite-ring linear combinations of the retained equations. The coefficients
-depend on the prolonged operator alone, even when the equations satisfy further relations. -/
+/-- Explicit linear combinations over the coefficient ring of the retained equations.
+The coefficients depend on the prolonged operator alone, even if the equations satisfy
+further relations. -/
 theorem eq_sum_reconstruct (v : Slot ι γ δ q → S)
     (h : ∀ s, ¬Independent t s → normalForm t q C v s = 0) (s : Slot ι γ δ q) :
     v s = ∑ i : Kept t γ δ q, v i.val *

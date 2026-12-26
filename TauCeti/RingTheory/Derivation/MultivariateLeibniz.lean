@@ -9,6 +9,7 @@ public import TauCeti.Algebra.BigOperators.MultiIndexChoose
 public import TauCeti.RingTheory.Derivation.Coordinates
 import Mathlib.Algebra.Order.Pi
 import Mathlib.Algebra.Order.Sub.Prod
+import TauCeti.Algebra.BigOperators.Pi
 
 /-!
 # Multivariate Leibniz rule for commuting derivations
@@ -33,16 +34,10 @@ theorem multiIndexDeriv_mul (d : ι → Derivation R A A)
     multiIndexDeriv d hd α (f * g) =
       ∑ β ∈ Iic α, multiIndexChoose α β •
         (multiIndexDeriv d hd (α - β) f * multiIndexDeriv d hd β g) := by
-  induction α using WellFounded.induction (measure (fun a : ι → ℕ ↦ ∑ i, a i)).wf with
-  | h α ih =>
-    by_cases h : α = 0
-    · subst α
-      simp
-    obtain ⟨γ, i, rfl, hγ⟩ := exists_eq_add_single h
-    have ht : ∑ j, γ j < ∑ j, (γ + Pi.single i 1 : ι → ℕ) j := by
-      rw [hγ]
-      exact Nat.lt_succ_self _
-    rw [multiIndexDeriv_add_single', mul_apply_eq_comp, ih γ ht, map_sum,
+  induction α using multiIndex_induction_add_single with
+  | zero => simp
+  | add_single γ i ih =>
+    rw [multiIndexDeriv_add_single', mul_apply_eq_comp, ih, map_sum,
       sum_Iic_add_single_multiIndexChoose]
     refine sum_congr rfl fun β hβ ↦ ?_
     have hsub : γ + Pi.single i 1 - β = γ - β + Pi.single i 1 :=
