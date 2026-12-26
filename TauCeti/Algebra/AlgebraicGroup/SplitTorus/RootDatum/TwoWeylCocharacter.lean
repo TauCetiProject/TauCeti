@@ -77,7 +77,7 @@ of the diagonalizable group `D(M)` through the perfect pairing of `P`. It sends 
 its pairing with the sum of the positive roots of the dual root datum, written multiplicatively.
 It is the cocharacter counterpart of `TauCeti.twoWeylVector`. -/
 noncomputable def twoWeylCocharacter : Multiplicative M →* Multiplicative ℤ :=
-  (P.toLinearMap.flip (twoWeylVector P.flip b.flip)).toAddMonoidHom.toMultiplicative
+  P.toLinearMap.coweightCocharacter (twoWeylVector P.flip b.flip)
 
 /-- The pairing of a character with `2ρ^∨` is its pairing in `P` with the sum of the positive roots
 of the dual root datum. -/
@@ -85,7 +85,7 @@ of the dual root datum. -/
 theorem pairing_ofAdd_twoWeylCocharacter (m : M) :
     DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (P.twoWeylCocharacter b) =
       P.toLinearMap m (twoWeylVector P.flip b.flip) := by
-  simp [DiagonalizableGroup.pairing_def, twoWeylCocharacter]
+  simp [twoWeylCocharacter]
 
 /-- **The pairing of a character with `2ρ^∨` is the sum of its pairings with the positive
 coroots.** -/
@@ -198,11 +198,7 @@ variable {ι σ : Type*} [Finite ι] {P : RootDatum ι (σ →₀ ℤ) (σ → �
 coordinates of `2ρ^∨` are the sum of the positive roots of the dual root datum. -/
 theorem cocharEquiv_twoWeylCocharacter (hP : P.toLinearMap = SplitTorus.dotPairing) :
     SplitTorus.cocharEquiv (P.twoWeylCocharacter b) = twoWeylVector P.flip b.flip := by
-  classical
-  ext i
-  rw [SplitTorus.cocharEquiv_apply, ← DiagonalizableGroup.pairing_def,
-    pairing_ofAdd_twoWeylCocharacter, hP, SplitTorus.dotPairing_apply,
-    Finsupp.sum_single_index (zero_mul _), one_mul]
+  rw [twoWeylCocharacter, hP, SplitTorus.cocharEquiv_coweightCocharacter_dotPairing]
 
 /-- **The coordinates of `2ρ^∨` are the sum of the positive coroots**, for a root datum on the
 split-torus lattices whose pairing is the split-torus pairing. -/
