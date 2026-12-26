@@ -566,7 +566,7 @@ theorem projModelFunctionFieldEquiv_mulByFunctionFieldPullback (n : ℤ) [NeZero
   simp
 
 /-- Over a field, multiplication by a nonzero integer on the projective Weierstrass model is
-flat, as is every dominant morphism to a curve smooth over a field. -/
+flat, as is every dominant morphism from an integral scheme to a curve smooth over a field. -/
 instance flat_projModelMulBy (n : ℤ) [NeZero n] : Flat (W.projModelMulBy n) :=
   (W.projModelMulBy n).flat_of_isDominant_of_smooth W.projModelOver
 
