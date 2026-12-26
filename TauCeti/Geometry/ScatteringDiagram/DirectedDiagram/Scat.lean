@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Graded.TruncatedHom
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.AffineTransport
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Completion
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Map
@@ -290,14 +289,14 @@ section Truncation
 /-- Truncate the coefficients of a directed diagram by the degree ideal at order `k`. -/
 def truncate (D : DirectedDiagram (d := d) h H ι) (k : ℕ) :
     DirectedDiagram (d := d) h (H.truncated d k) ι :=
-  D.map (d.truncationHom ℒ k) fun _ _ _ hx => by
-    simpa only [PositiveDegrees.truncationHom_apply] using H.mkQ_mem_truncated_wall d k hx
+  D.map (GradedLieHom.truncation d ℒ k) fun _ _ _ hx => by
+    simpa only [GradedLieHom.truncation_apply] using H.mkQ_mem_truncated_wall d k hx
 
 /-- The coefficient quotient at order `k` acts on transport classes. -/
 def TransportClass.truncate.{w} (D : TransportClass.{_, _, _, _, _, w} d h H) (k : ℕ) :
     TransportClass.{_, _, _, _, _, w} d h (H.truncated d k) :=
-  D.map (d.truncationHom ℒ k) fun _ _ _ hx => by
-    simpa only [PositiveDegrees.truncationHom_apply] using H.mkQ_mem_truncated_wall d k hx
+  D.map (GradedLieHom.truncation d ℒ k) fun _ _ _ hx => by
+    simpa only [GradedLieHom.truncation_apply] using H.mkQ_mem_truncated_wall d k hx
 
 /-- A completion projected to the quotient by the degree ideal represents the completion of
 the truncated input. -/
@@ -307,8 +306,8 @@ theorem scat_truncate.{w} [Module.Free ℤ Γ] (D : DirectedDiagram (d := d) h H
       (D.truncate k).scat.{_, _, _, _, _, _, w} (fun j => by
         simpa only [truncate, map_wall, DirectedWall.map_support, DirectedWall.map_normal]
           using hfull j) :=
-  scat_map.{_, _, _, _, _, _, _, w} (d.truncationHom ℒ k)
-    (fun _ _ _ hx => by simpa only [PositiveDegrees.truncationHom_apply]
+  scat_map.{_, _, _, _, _, _, _, w} (GradedLieHom.truncation d ℒ k)
+    (fun _ _ _ hx => by simpa only [GradedLieHom.truncation_apply]
       using H.mkQ_mem_truncated_wall d k hx) D hfull
 
 end Truncation
