@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupExtension.ActionOnSplittings
-public import TauCeti.RepresentationTheory.Langlands.RealNormOneTorus
+public import TauCeti.RepresentationTheory.Langlands.RealNormOneTorus.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.FieldTheory.IsAlgClosed.Units
 
@@ -30,7 +30,7 @@ variable (φ ψ : (toGroupExtension (galoisAction.comp toGalois.toMonoidHom)).Sp
 
 /-- A prescribed dual-torus element conjugates two splittings exactly when their
 restricted characters agree and its square accounts for the discrepancy at `j`. -/
-theorem conj_splitting_eq_iff
+theorem inl_smul_eq_iff
     (a : ℂˣ) :
     (toGroupExtension (galoisAction.comp toGalois.toMonoidHom)).inl a • φ = ψ ↔
       (∀ z, (φ (includeComplex z)).left = (ψ (includeComplex z)).left) ∧
@@ -41,22 +41,20 @@ theorem conj_splitting_eq_iff
   have hj : (inl a * φ j * (inl a)⁻¹).left = a ^ 2 * (φ j).left := by
     rw [← map_inv]
     simp [right_splitting, sq, mul_assoc, mul_comm]
+  let χ := (toGroupExtension (galoisAction.comp toGalois.toMonoidHom)).inl a • φ
+  have hχ (w : WeilGroupReal) : χ w = inl a * φ w * (inl a)⁻¹ := by
+    dsimp only [χ]
+    rw [GroupExtension.Splitting.inl_smul_apply, toGroupExtension_inl]
   constructor
   · intro heq
-    have h (w : WeilGroupReal) : inl a * φ w * (inl a)⁻¹ = ψ w := by
-      have hw := DFunLike.congr_fun heq w
-      rw [GroupExtension.Splitting.inl_smul_apply] at hw
-      exact hw
+    have h (w : WeilGroupReal) : inl a * φ w * (inl a)⁻¹ = ψ w :=
+      (hχ w).symm.trans (DFunLike.congr_fun heq w)
     refine ⟨fun z ↦ congrArg left ((hc z).symm.trans (h _)), eq_div_iff_mul_eq'.mpr ?_⟩
     rw [← hj, h]
   · rintro ⟨h, ha⟩
-    let χ := (toGroupExtension (galoisAction.comp toGalois.toMonoidHom)).inl a • φ
-    have hχ (w : WeilGroupReal) : χ w = inl a * φ w * (inl a)⁻¹ :=
-      GroupExtension.Splitting.inl_smul_apply _ _ _
     suffices (χ : WeilGroupReal →* WeilLGroup) = (ψ : WeilGroupReal →* WeilLGroup) from
       DFunLike.ext _ _ fun w ↦ by
-        have hw := DFunLike.congr_fun this w
-        exact hw
+        simpa only [MonoidHom.coe_ofClass] using DFunLike.congr_fun this w
     apply WeilGroupReal.hom_ext
     · apply MonoidHom.ext
       intro z
@@ -71,7 +69,7 @@ theorem isConj_iff_restriction_eq :
     (toGroupExtension (galoisAction.comp toGalois.toMonoidHom)).IsConj ψ φ ↔
       ∀ z, (φ (includeComplex z)).left = (ψ (includeComplex z)).left := by
   rw [GroupExtension.Splitting.isConj_iff_exists_inl_smul_eq]
-  simp_rw [conj_splitting_eq_iff φ ψ]
+  simp_rw [inl_smul_eq_iff φ ψ]
   obtain ⟨a, ha⟩ := TauCeti.IsAlgClosed.exists_sq_eq_units ((ψ j).left / (φ j).left)
   exact ⟨fun ⟨_, h, _⟩ ↦ h, fun h ↦ ⟨a, h, ha⟩⟩
 
