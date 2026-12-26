@@ -16,11 +16,14 @@ import TauCeti.AlgebraicGeometry.ResidueField
 An integral morphism between integral schemes with normal target is an isomorphism if the
 canonical morphism from the function field of the target lifts. For a possibly disconnected
 normal target, lifts of all field-valued points also imply integrality of the target.
+
+Points with values in an algebraically closed field lift along every surjective integral morphism
+(`AlgebraicGeometry.Scheme.Hom.exists_comp_eq_of_isIntegralHom`).
 -/
 
 public section
 
-open CategoryTheory IsLocalRing Topology TauCeti.AlgebraicGeometry
+open CategoryTheory IsLocalRing Limits Topology TauCeti.AlgebraicGeometry
 
 universe u
 
@@ -64,5 +67,35 @@ theorem isIso_of_isIntegralHom_of_fieldValuedPoint_lifts [IsIntegral X] [IsNorma
   have : IsIntegral Y := isIntegral_of_irreducibleSpace_of_isReduced Y
   obtain ⟨x, hx⟩ := h Y.functionField (Y.fromSpecStalk (genericPoint Y))
   exact f.isIso_of_isIntegralHom_of_section_genericPoint x hx
+
+/-- **Points with values in an algebraically closed field lift along integral surjections**, without
+extending the field. -/
+theorem exists_comp_eq_of_isIntegralHom [IsIntegralHom f] [Surjective f] {K : Type u} [Field K]
+    [IsAlgClosed K] (t : Spec (.of K) ⟶ Y) : ∃ x : Spec (.of K) ⟶ X, x ≫ f = t := by
+  -- the fibre product is the spectrum of a nonzero integral `K`-algebra `A`, and the residue field
+  -- of `A` at a maximal ideal is `K`
+  let W := pullback f t
+  have : IsAffine W := isAffine_of_isAffineHom (pullback.snd f t)
+  have : Nonempty W := ⟨((pullback.snd f t).surjective default).choose⟩
+  let φ := Spec.preimage (W.isoSpec.inv ≫ pullback.snd f t)
+  have hφ : Spec.map φ = W.isoSpec.inv ≫ pullback.snd f t := Spec.map_preimage _
+  have hi : φ.hom.IsIntegral := by
+    rw [← IsIntegralHom.SpecMap_iff, hφ]
+    infer_instance
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal Γ(W, ⊤)
+  let ψ := φ ≫ CommRingCat.ofHom (Ideal.Quotient.mk m)
+  have hψ : Function.Bijective ψ.hom := by
+    let := ψ.hom.toAlgebra
+    have : Algebra.IsIntegral K (Γ(W, ⊤) ⧸ m) :=
+      ⟨hi.trans _ _ ((Ideal.Quotient.mk m).isIntegral_of_surjective Ideal.Quotient.mk_surjective)⟩
+    exact IsAlgClosed.algebraMap_bijective_of_isIntegral
+  have : IsIso ψ := (ConcreteCategory.isIso_iff_bijective ψ).mpr hψ
+  have h : Spec.map ψ = Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk m)) ≫ W.isoSpec.inv ≫
+      pullback.snd f t := by rw [Spec.map_comp, hφ]
+  refine ⟨inv (Spec.map ψ) ≫ Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk m)) ≫
+    W.isoSpec.inv ≫ pullback.fst f t, ?_⟩
+  simp only [Category.assoc]
+  rw [pullback.condition, IsIso.inv_comp_eq, h]
+  simp only [Category.assoc]
 
 end AlgebraicGeometry.Scheme.Hom
