@@ -169,7 +169,7 @@ theorem IsBoundedBy.exists_minorsIdeal_integral_mul_eq_span_pow {c : B}
         (LinearEquiv.ofEq _ _ (range_toPi h))
   have := Module.Finite.equiv e
   have := Module.Projective.of_equiv e
-  have := LinearMap.exists_fittingIdeal_zero_quotient_mul_eq_span_pow hc.smul_mem_integral
+  have := exists_fittingIdeal_zero_quotient_mul_eq_span_pow hc.smul_mem_integral
   rwa [fittingIdeal_eq_minorsIdeal_ker Λ.integral.mkQ_surjective, Submodule.ker_mkQ,
     Module.finrank_fintype_fun_eq_card, Nat.sub_zero] at this
 

@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
+public import TauCeti.Algebra.Category.Ring.WittVector
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FiniteJet.Functor
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Functor
+import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
 import TauCeti.CategoryTheory.Sites.KernelPair
 
 /-!
@@ -63,7 +66,7 @@ over `𝔽_p`.
 
 public section
 
-open CategoryTheory Limits Matrix MulOpposite
+open CategoryTheory Matrix MulOpposite
 open scoped TruncatedWittVector WittVector
 
 namespace TauCeti.AffineGrassmannian
@@ -74,18 +77,14 @@ variable (p : ℕ) [Fact p.Prime] (h n : ℕ)
 
 /-! ### The group `GL_n(W_h)` -/
 
+-- The body is exposed so that the groups `(truncatedWittGL p h n).obj A` are seen to be
+-- `GL_n(W_h(A))`.
 /-- The functor of groups `A ↦ GL_n(W_h(A))` on perfect rings with `p = 0`: the group of `h`-jets of
 the positive loop group of `GL_n`. -/
 @[expose] noncomputable def truncatedWittGL :
-    (isPerfectFpAlgebra.{u} p).FullSubcategory ⥤ GrpCat.{u} where
-  obj A := .of (GL (Fin n) (TruncatedWittVector p h A.obj))
-  map f := GrpCat.ofHom (GeneralLinearGroup.map (TruncatedWittVector.map h f.hom.hom))
-  map_id A := by
-    ext1
-    simp [TruncatedWittVector.map_id]
-  map_comp f g := by
-    ext1
-    simp [TruncatedWittVector.map_comp]
+    (isPerfectFpAlgebra.{u} p).FullSubcategory ⥤ GrpCat.{u} :=
+  (isPerfectFpAlgebra p).ι ⋙ CommRingCat.truncatedWittVector p h ⋙
+    forget₂ CommRingCat RingCat ⋙ forget₂ RingCat SemiRingCat ⋙ generalLinearGroupFunctor (Fin n)
 
 variable {p h n}
 
@@ -162,8 +161,8 @@ noncomputable def truncatedWittGLCorepresentableBy (hh : 0 < h) :
     (truncatedWittGL.{u} p h n ⋙ forget GrpCat).CorepresentableBy (truncatedWittGLRing p n hh) where
   homEquiv {A} := (uliftPerfectFpAlgebraHomEquiv _ _ A).trans (glPointsEquiv hh A)
   homEquiv_comp f g :=
-    (congrArg (glPointsEquiv hh _) (uliftPerfectFpAlgebraHomEquiv_comp g f)).trans
-      (glPointsEquiv_comp hh f _)
+    (congrArg (glPointsEquiv hh _) (uliftPerfectFpAlgebraHomEquiv_comp g f)).trans <|
+      (glPointsEquiv_comp hh f _).trans (truncatedWittGL_map_apply f _).symm
 
 /-- Over a perfect ring `A` of characteristic `p`, the matrix over `W_h(A)` of a point of
 `truncatedWittGLRing p n hh` is the corresponding matrix in the determinant locus for `N = 0`. -/
@@ -187,6 +186,7 @@ noncomputable def rigidifiedWittLatticeSMul :
   app A := ↾fun x ↦ (op x.2 : (GL (Fin n) (TruncatedWittVector p h A.obj))ᵐᵒᵖ) • x.1
   naturality A B f := by
     refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
+    -- The maps of `FunctorToTypes.prod` and of `truncatedWittGL` unfold by definition.
     exact (RigidifiedWittLattice.map_op_smul f.hom.hom x.2 x.1).symm
 
 /-- `rigidifiedWittLatticeSMul` sends `(x, γ)` to `x` with its trivialization changed by `γ`. -/
@@ -204,9 +204,12 @@ theorem rigidifiedWittLatticeSMul_comp_forget :
       FunctorToTypes.prod.fst ≫ rigidifiedWittLatticeForget p h n := by
   ext A : 2
   refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
-  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply]
-  rw [rigidifiedWittLatticeForget_app, rigidifiedWittLatticeForget_app]
-  exact RigidifiedLattice.lattice_op_smul x.2 x.1
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, FunctorToTypes.prod.fst_app,
+    TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
+  exact (congrArg _ (rigidifiedWittLatticeSMul_app x.1 x.2)).trans <|
+    (rigidifiedWittLatticeForget_app p h n _).trans <|
+      (RigidifiedLattice.lattice_op_smul (C := TruncatedWittVector p h A.obj) x.2 x.1).trans
+        (rigidifiedWittLatticeForget_app p h n x.1).symm
 
 variable (p h n) in
 /-- **Rigidified lattices form a torsor under `GL_n(W_h)`.** The square of `(x, γ) ↦ x`,
@@ -215,16 +218,12 @@ rigidifications of a lattice over `W(A)` differ by a unique element of `GL_n(W_h
 theorem isPullback_rigidifiedWittLatticeSMul :
     IsPullback FunctorToTypes.prod.fst (rigidifiedWittLatticeSMul.{u} p h n)
       (rigidifiedWittLatticeForget p h n) (rigidifiedWittLatticeForget p h n) := by
-  refine IsPullback.of_forall_isPullback_app fun A ↦ (Types.isPullback_iff _ _ _ _).mpr
-    ⟨?_, ?_, ?_⟩
-  · exact NatTrans.congr_app (rigidifiedWittLatticeSMul_comp_forget p h n).symm A
-  · rintro ⟨x, γ⟩ ⟨x', γ'⟩ ⟨h₁, h₂⟩
-    obtain rfl : x = x' := h₁
-    exact congrArg (Prod.mk x) (RigidifiedLattice.op_smul_eq_op_smul_iff.mp h₂)
-  · intro x y hxy
-    rw [rigidifiedWittLatticeForget_app, rigidifiedWittLatticeForget_app] at hxy
-    obtain ⟨γ, hγ, -⟩ := RigidifiedLattice.existsUnique_op_smul_eq_iff.mpr hxy
-    exact ⟨(x, γ), rfl, hγ⟩
+  refine FunctorToTypes.isPullback_prod_fst_of_existsUnique
+    (rigidifiedWittLatticeSMul_comp_forget p h n).symm fun A x y hxy ↦ ?_
+  rw [rigidifiedWittLatticeForget_app, rigidifiedWittLatticeForget_app] at hxy
+  obtain ⟨γ, hγ, hu⟩ := RigidifiedLattice.existsUnique_op_smul_eq_iff.mpr hxy
+  exact ⟨γ, (rigidifiedWittLatticeSMul_app x γ).trans hγ,
+    fun δ hδ ↦ hu δ ((rigidifiedWittLatticeSMul_app x δ).symm.trans hδ)⟩
 
 /-- **The Witt vector affine Grassmannian is the quotient of the rigidified lattices by
 `GL_n(W_h)`.** A map from the functor of rigidified lattices to an fpqc sheaf `H` which is invariant
@@ -262,11 +261,13 @@ theorem op_smul_mem_preimage_rigidifiedWittLatticeForget
     RigidifiedLattice.lattice_op_smul]
 
 /-- The map from the rigidified lattices over `U` to `U` forgets the trivialization. -/
+@[simp]
 theorem coe_fromPreimage_rigidifiedWittLatticeForget_app
     {A : (isPerfectFpAlgebra.{u} p).FullSubcategory}
     (x : (U.preimage (rigidifiedWittLatticeForget p h n)).toFunctor.obj A) :
-    ((U.fromPreimage (rigidifiedWittLatticeForget p h n)).app A x).val =
+    dsimp% ((U.fromPreimage (rigidifiedWittLatticeForget p h n)).app A x).val =
       RigidifiedLattice.lattice x.val :=
+  -- `Subfunctor.fromPreimage` is by definition the restriction of the map to the preimage.
   rigidifiedWittLatticeForget_app p h n x.val
 
 /-- The right action of `GL_n(W_h)` on the rigidified lattices whose lattice lies in a subfunctor
@@ -277,17 +278,33 @@ noncomputable def rigidifiedWittLatticeSMulPreimage :
         (U.preimage (rigidifiedWittLatticeForget p h n)).toFunctor where
   app A := ↾fun x ↦ ⟨(op x.2 : (GL (Fin n) (TruncatedWittVector p h A.obj))ᵐᵒᵖ) • x.1.val,
     (op_smul_mem_preimage_rigidifiedWittLatticeForget h U).mpr x.1.property⟩
+  -- As for `rigidifiedWittLatticeSMul`, the maps of the two functors unfold by definition.
   naturality _ _ f := ConcreteCategory.hom_ext _ _ fun x ↦ Subtype.ext
     (RigidifiedWittLattice.map_op_smul f.hom.hom x.2 x.1.val).symm
 
 /-- `rigidifiedWittLatticeSMulPreimage` sends `(x, γ)` to `x` with its trivialization changed by
 `γ`. -/
+@[simp]
 theorem coe_rigidifiedWittLatticeSMulPreimage_app
     {A : (isPerfectFpAlgebra.{u} p).FullSubcategory}
     (x : (U.preimage (rigidifiedWittLatticeForget p h n)).toFunctor.obj A)
     (γ : GL (Fin n) (TruncatedWittVector p h A.obj)) :
-    ((rigidifiedWittLatticeSMulPreimage h U).app A (x, γ)).val = op γ • x.val :=
+    dsimp% ((rigidifiedWittLatticeSMulPreimage h U).app A (x, γ)).val = op γ • x.val :=
   (rfl)
+
+/-- Changing the trivialization of a rigidified lattice over `U` does not change the lattice. -/
+@[reassoc (attr := simp)]
+theorem rigidifiedWittLatticeSMulPreimage_comp_fromPreimage :
+    rigidifiedWittLatticeSMulPreimage h U ≫ U.fromPreimage (rigidifiedWittLatticeForget p h n) =
+      FunctorToTypes.prod.fst ≫ U.fromPreimage (rigidifiedWittLatticeForget p h n) := by
+  ext A : 2
+  refine ConcreteCategory.hom_ext _ _ fun x ↦ Subtype.ext ?_
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, FunctorToTypes.prod.fst_app,
+    TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
+  exact (coe_fromPreimage_rigidifiedWittLatticeForget_app h U _).trans <|
+    (congrArg _ (coe_rigidifiedWittLatticeSMulPreimage_app h U x.1 x.2)).trans <|
+      (RigidifiedLattice.lattice_op_smul (C := TruncatedWittVector p h A.obj) x.2 x.1.val).trans
+        (coe_fromPreimage_rigidifiedWittLatticeForget_app h U x.1).symm
 
 /-- **The torsor of rigidified lattices over a piece of the affine Grassmannian.** For a subfunctor
 `U` of the functor of lattices, for instance the bounded piece of the lattices of determinant
@@ -297,22 +314,14 @@ theorem isPullback_rigidifiedWittLatticeSMulPreimage :
     IsPullback FunctorToTypes.prod.fst (rigidifiedWittLatticeSMulPreimage h U)
       (U.fromPreimage (rigidifiedWittLatticeForget p h n))
       (U.fromPreimage (rigidifiedWittLatticeForget p h n)) := by
-  refine IsPullback.of_forall_isPullback_app fun A ↦ (Types.isPullback_iff _ _ _ _).mpr
-    ⟨?_, ?_, ?_⟩
-  · refine ConcreteCategory.hom_ext _ _ fun x ↦ Subtype.ext ?_
-    exact (coe_fromPreimage_rigidifiedWittLatticeForget_app h U x.1).trans <|
-      (RigidifiedLattice.lattice_op_smul x.2 x.1.val).symm.trans
-        (coe_fromPreimage_rigidifiedWittLatticeForget_app h U
-          ((rigidifiedWittLatticeSMulPreimage h U).app A x)).symm
-  · rintro ⟨x, γ⟩ ⟨x', γ'⟩ ⟨h₁, h₂⟩
-    obtain rfl : x = x' := h₁
-    exact congrArg (Prod.mk x) (RigidifiedLattice.op_smul_eq_op_smul_iff.mp congr($(h₂).val))
-  · intro x y hxy
-    have h' := congrArg Subtype.val hxy
-    rw [coe_fromPreimage_rigidifiedWittLatticeForget_app,
-      coe_fromPreimage_rigidifiedWittLatticeForget_app] at h'
-    obtain ⟨γ, hγ, -⟩ := RigidifiedLattice.existsUnique_op_smul_eq_iff.mpr h'
-    exact ⟨(x, γ), rfl, Subtype.ext hγ⟩
+  refine FunctorToTypes.isPullback_prod_fst_of_existsUnique
+    (rigidifiedWittLatticeSMulPreimage_comp_fromPreimage h U).symm fun A x y hxy ↦ ?_
+  rw [Subtype.ext_iff, coe_fromPreimage_rigidifiedWittLatticeForget_app,
+    coe_fromPreimage_rigidifiedWittLatticeForget_app] at hxy
+  obtain ⟨γ, hγ, hu⟩ := RigidifiedLattice.existsUnique_op_smul_eq_iff.mpr hxy
+  exact ⟨γ, Subtype.ext ((coe_rigidifiedWittLatticeSMulPreimage_app h U x γ).trans hγ),
+    fun δ hδ ↦ hu δ ((coe_rigidifiedWittLatticeSMulPreimage_app h U x δ).symm.trans
+      (congrArg Subtype.val hδ))⟩
 
 /-- **A piece of the Witt vector affine Grassmannian is the quotient of its rigidified lattices by
 `GL_n(W_h)`.** Let `U` be a subfunctor of the functor of lattices, for instance the bounded piece of

@@ -203,7 +203,7 @@ theorem existsUnique_op_smul_eq_iff : (∃! γ : GL ι C, op γ • x = y) ↔ x
 
 /-- The action of `GL ι C` on rigidified lattices is free. -/
 @[simp]
-theorem op_smul_eq_op_smul_iff {γ' : GL ι C} : op γ • x = op γ' • x ↔ γ = γ' :=
+theorem op_smul_left_inj {γ' : GL ι C} : op γ • x = op γ' • x ↔ γ = γ' :=
   ⟨fun h ↦ (existsUnique_op_smul_eq_iff.mpr (lattice_op_smul γ' x).symm).unique h rfl,
     congrArg (op · • x)⟩
 
