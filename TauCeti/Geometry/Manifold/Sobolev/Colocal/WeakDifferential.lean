@@ -183,8 +183,8 @@ private theorem ae_eq_on_eq_of_isCompact
     (hL : IsCompact L) (hLs : L ⊆ (extChartAt J c).source) :
     ∀ᶠ x in Manifold.ae I M, u x ∈ L → u x = v x →
       (tangentSpaceCast J (u x) (v x)).toContinuousLinearMap.comp (Du x) = Dv x := by
-  obtain ⟨Φ, hΦ, hΦc, -, hΦe⟩ := Manifold.exists_contMDiff_eventuallyEq_comp_extChartAt
-    (n := 1) (by simp) hL hLs contDiff_id
+  obtain ⟨Φ, hΦ, hΦc, -, hΦe⟩ := Manifold.exists_contMDiff_eventuallyEq_extChartAt
+    (n := 1) (by simp) hL hLs
   filter_upwards [(hu.hasWeakMFDerivFun_comp hΦ hΦc).ae_eq_on_eq
     (hv.hasWeakMFDerivFun_comp hΦ hΦc)] with x hx hxL huv
   have h := hx (congrArg Φ huv)
@@ -235,13 +235,13 @@ private theorem exists_locallyIntegrableOn_eq_chartTangentHom
     ∃ G : E → E →L[ℝ] E', LocallyIntegrableOn G (extChartAt I x₀).target volume ∧
       ∀ y, u ((extChartAt I x₀).symm y) ∈ L →
         chartTangentHom I J (chartAt H x₀) (chartAt H' y₀) u Du y = G y := by
-  obtain ⟨Φ, hΦ, hΦc, -, hΦe⟩ := Manifold.exists_contMDiff_eventuallyEq_comp_extChartAt
-    (n := 1) (by simp) hL hLs contDiff_id
+  obtain ⟨Φ, hΦ, hΦc, -, hΦe⟩ := Manifold.exists_contMDiff_eventuallyEq_extChartAt
+    (n := 1) (by simp) hL hLs
   refine ⟨_, (hasWeakMFDerivFun_iff_of_boundaryless.1
     (hasWeakMFDerivFun_comp_of_forall h hΦ hΦc) x₀).locallyIntegrableOn_deriv, fun y hy ↦ ?_⟩
   have hd : mvfderiv J Φ (u ((extChartAt I x₀).symm y)) =
-      mvfderiv J ((chartAt H' y₀).extend J) (u ((extChartAt I x₀).symm y)) :=
-    (hΦe _ hy).mvfderiv_eq
+      mvfderiv J (extChartAt J y₀) (u ((extChartAt I x₀).symm y)) := (hΦe _ hy).mvfderiv_eq
+  rw [extChartAt] at hd
   rw [chartTangentHom_apply, chartWeakMFDeriv_apply, I.range_eq_univ, mfderivWithin_univ]
   ext w
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
@@ -356,8 +356,8 @@ theorem IsColocallyWeaklyDifferentiable.exists_hasColocalWeakMFDeriv [SecondCoun
   have : LocallyCompactSpace N := Manifold.locallyCompact_of_finiteDimensional J
   obtain ⟨L, s, hs, hLc, hLs, hsL⟩ :=
     J.exists_countable_cover_isCompact_subset_extChartAt_source (M := N)
-  choose Φ hΦ hΦc _ hΦe using fun c ↦ Manifold.exists_contMDiff_eventuallyEq_comp_extChartAt
-    (n := 1) (by simp) (hLc c) (hLs c) contDiff_id
+  choose Φ hΦ hΦc _ hΦe using fun c ↦ Manifold.exists_contMDiff_eventuallyEq_extChartAt
+    (n := 1) (by simp) (hLc c) (hLs c)
   choose j hjs hjL using hsL
   choose Dw hDw using fun c ↦ (hu.memW1pLocM_comp (hΦ c) (hΦc c)).exists_hasWeakMFDerivFun
   refine ⟨fun x ↦ (mvfderiv J (extChartAt J (j (u x))) (u x)).inverse.comp (Dw (j (u x)) x),

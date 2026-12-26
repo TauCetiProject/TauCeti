@@ -20,7 +20,8 @@ on the model space correspond near `K`, with compactly supported representatives
 * if `M` is Hausdorff, every `C^n` map `g` on the model space is, near `K`, the coordinate
   expression of a compactly supported `C^n` map `Φ` on `M`: `Φ = g ∘ ψ` near every point of `K`
   (`TauCeti.Manifold.exists_contMDiff_eventuallyEq_comp_extChartAt`). For `g = 1` this is a cutoff
-  function, and for `g = id` a globally defined `C^n` map that agrees with the chart near `K`;
+  function, and for `g = id` a globally defined `C^n` map that agrees with the chart near `K`
+  (`TauCeti.Manifold.exists_contMDiff_eventuallyEq_extChartAt`);
 * every `C^n` map `φ` on `M` is, near `K`, a compactly supported `C^n` map of the chart:
   `φ = g ∘ ψ` near every point of `K`
   (`TauCeti.Manifold.exists_contDiff_eventuallyEq_comp_extChartAt`).
@@ -72,6 +73,16 @@ theorem exists_contMDiff_eventuallyEq_comp_extChartAt [T2Space M] {F : Type*}
   · filter_upwards [h1 x hx] with z ⟨hz, hz1⟩
     have h := hΦe _ ((extChartAt I x₀).map_source hz)
     rwa [(extChartAt I x₀).left_inv hz, Pi.smul_apply', hz1, one_smul] at h
+
+/-- On a Hausdorff manifold, the extended chart at `x₀` agrees near every point of a compact subset
+`K` of its source with a compactly supported `C^n` map on the manifold, supported in the chart
+source. -/
+theorem exists_contMDiff_eventuallyEq_extChartAt [T2Space M] (hn : n ≤ ∞) (hK : IsCompact K)
+    (hKs : K ⊆ (extChartAt I x₀).source) :
+    ∃ Φ : M → E, ContMDiff I 𝓘(ℝ, E) n Φ ∧ HasCompactSupport Φ ∧
+      tsupport Φ ⊆ (extChartAt I x₀).source ∧ ∀ x ∈ K, Φ =ᶠ[𝓝 x] extChartAt I x₀ := by
+  simpa only [Function.id_comp] using
+    exists_contMDiff_eventuallyEq_comp_extChartAt (g := id) hn hK hKs contDiff_id
 
 /-- A `C^n` map from the manifold to a normed space agrees, near every point of a compact subset `K`
 of the source of the extended chart at `x₀`, with a compactly supported `C^n` map on the model space
