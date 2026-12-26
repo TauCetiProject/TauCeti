@@ -8,6 +8,8 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import TauCeti.Topology.Instances.CantorSpace
 public import Mathlib.Dynamics.HittingTime
+import Mathlib.Data.List.GetD
+import TauCeti.Combinatorics.Tree.Plane.HeightFunction
 import TauCeti.MeasureTheory.MeasurableSpace.Option
 import TauCeti.Order.SuccPred.IntermediateValue
 import TauCeti.Probability.Process.HittingTime.Basic
@@ -48,6 +50,10 @@ word of a Bienaymé–Galton–Watson forest.
 * `TauCeti.measurable_firstPassageWord`: the first-passage word is measurable.
 * `TauCeti.firstPassageWord_eq_some_degrees`: a sequence that starts with the word of a forest of
   `r` trees has this word as its first-passage word at `-r`.
+* `TauCeti.exists_lt_hittingAfter_le_forestHeight_iff` and
+  `TauCeti.exists_le_forestHeight_of_forall_ne`: before the walk first equals `-r`, the heights of
+  the visited vertices reach the largest height of the first `r` trees when these are finite, and
+  are unbounded when the walk never equals `-r`.
 
 ## References
 
@@ -230,6 +236,49 @@ theorem hittingAfter_forestWalk_eq_natCast_iff {n : ℕ} :
     exact ⟨(List.range n).map x, firstPassageWord_eq_some_iff_hittingAfter.2 ⟨n, h, rfl⟩, by simp⟩
   · rintro ⟨w, hw, rfl⟩
     exact hittingAfter_forestWalk_eq_length hw
+
+/-- If the walk never equals `-r`, then the height process is unbounded: the depth-first exploration
+never leaves an infinite tree among the first `r` trees. -/
+theorem exists_le_forestHeight_of_forall_ne (hr : ∀ n, forestWalk x n ≠ -r) (h : ℕ) :
+    ∃ k, h ≤ forestHeight x k := by
+  -- The walk is bounded below, so infinitely often it is at the minimum of its future.
+  have hinf : {j | ∀ l, j ≤ l → forestWalk x j ≤ forestWalk x l}.Infinite := by
+    refine Set.infinite_of_forall_exists_gt fun n ↦ ?_
+    let f : ℕ → ℕ := fun l ↦ (forestWalk x l + r).toNat
+    have hf (l : ℕ) : (f l : ℤ) = forestWalk x l + r := by
+      have := neg_lt_forestWalk (x := x) (r := r) (n := l) fun j _ ↦ hr j
+      exact Int.toNat_of_nonneg (by omega)
+    obtain ⟨j, hj⟩ := exists_minimalFor_of_wellFoundedLT (n < ·) f ⟨n + 1, n.lt_succ_self⟩
+    refine ⟨j, fun l hl ↦ ?_, hj.prop⟩
+    have hmin : f j ≤ f l := hj.le (hj.prop.trans_le hl)
+    have := hf j
+    have := hf l
+    omega
+  obtain ⟨s, hs, rfl⟩ := hinf.exists_subset_card_eq h
+  refine ⟨s.sup id + 1, ?_⟩
+  rw [forestHeight_def]
+  refine Finset.card_le_card fun j hj ↦ Finset.mem_filter.2 ⟨?_, fun l hl ↦ ?_⟩
+  · exact s.subset_range_sup_succ hj
+  · exact hs hj l (Finset.mem_Icc.1 hl).1
+
+/-- If the first-passage word at `-r` is the word of a forest `f`, then the height process reaches
+`h` before the walk first equals `-r` exactly when some tree of `f` has height at least `h`. -/
+theorem exists_lt_hittingAfter_le_forestHeight_iff {α : Type*} {f : PlaneForest α} {h : ℕ}
+    (hx : firstPassageWord r x = some f.degrees) :
+    (∃ k : ℕ, k < Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 ∧ h ≤ forestHeight x k) ↔
+      ∃ t ∈ f, h ≤ t.height := by
+  have hH {k : ℕ} (hk : k < f.heights.length) : forestHeight x k = f.heights[k] := by
+    rw [PlaneForest.length_heights] at hk
+    rw [← List.getD_eq_getElem _ 0, ← PlaneForest.forestHeight_degrees f hk]
+    refine dependsOn_forestHeight k fun j hj ↦ ?_
+    have hj' : j < f.degrees.length := by simpa using hj.trans hk
+    rw [PiNat.mem_wordCylinder_iff.1 (firstPassageWord_eq_some_iff.1 hx).2 j hj',
+      List.getD_eq_getElem _ _ hj']
+  rw [hittingAfter_forestWalk_eq_length hx, PlaneForest.length_degrees,
+    ← PlaneForest.length_heights, ← PlaneForest.exists_mem_heights_le_iff,
+    List.exists_mem_iff_getElem]
+  simp only [Nat.cast_lt, ← exists_prop]
+  exact exists_congr fun k ↦ exists_congr fun hk ↦ by rw [hH hk]
 
 /-- The first-passage word is a measurable function of the offspring sequence, for any σ-algebra on
 the optional words. -/

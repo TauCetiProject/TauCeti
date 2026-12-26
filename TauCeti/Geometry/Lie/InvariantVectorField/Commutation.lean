@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.RightInvariantVectorField
+public import TauCeti.Geometry.Manifold.VectorField.Frame.Deriv
+import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Prod
 import TauCeti.Geometry.Manifold.VectorField.Related
 
@@ -15,24 +17,24 @@ import TauCeti.Geometry.Manifold.VectorField.Related
 This file proves that left- and right-invariant vector fields on a Lie group commute. Over any
 nontrivially normed field, multiplication `G × G → G` relates the horizontal lift of the
 right-invariant field of `X` and the vertical lift of the left-invariant field of `Y` to these two
-fields, and the lifts commute.
-
-That differentiation of functions along these fields commutes is
-`TauCeti.frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm`.
+fields, and the lifts commute. So the derivatives of a function along a right-invariant and a
+left-invariant field, which are its left and right differentiation, commute too.
 
 ## Main results
 
-* `mlieBracket_mulRightInvariantVectorField_mulInvariantVectorField`: the bracket of a
+* `TauCeti.Lie.mlieBracket_mulRightInvariantVectorField_mulInvariantVectorField`: the bracket of a
   right-invariant and a left-invariant vector field vanishes everywhere.
-* `mlieBracket_mulInvariantVectorField_mulRightInvariantVectorField`: the same vanishing result
-  with the bracket arguments reversed.
+* `TauCeti.Lie.mlieBracket_mulInvariantVectorField_mulRightInvariantVectorField`: the same vanishing
+  result with the bracket arguments reversed.
+* `TauCeti.frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm`: left and right
+  differentiation of vector-valued functions commute, `L_X (R_Y f) = R_Y (L_X f)`.
 -/
 
 public section
 
 noncomputable section
 
-namespace TauCeti.Lie
+namespace TauCeti
 
 open _root_.Manifold VectorField
 open scoped ContDiff _root_.Manifold
@@ -42,6 +44,8 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
   [LieGroup I (minSmoothness 𝕜 3) G]
+
+namespace Lie
 
 /-- Right- and left-invariant vector fields commute everywhere. -/
 @[simp]
@@ -90,4 +94,25 @@ theorem mlieBracket_mulInvariantVectorField_mulRightInvariantVectorField
     mlieBracket I (mulInvariantVectorField X) (mulRightInvariantVectorField Y) = 0 := by
   rw [mlieBracket_swap, mlieBracket_mulRightInvariantVectorField_mulInvariantVectorField, neg_zero]
 
-end TauCeti.Lie
+end Lie
+
+/-- **Left and right differentiation commute**: `L_X (R_Y f) = R_Y (L_X f)` for a function `f` with
+values in a normed space, where `L_X` is the derivative along the right-invariant vector field of
+`X`, and `R_Y` the derivative along the left-invariant vector field of `Y`. -/
+theorem frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] (X Y : GroupLieAlgebra I G) {f : G → F}
+    (hf : ContMDiff I 𝓘(𝕜, F) (minSmoothness 𝕜 2) f) :
+    frameDeriv I mulRightInvariantVectorField X (frameDeriv I mulInvariantVectorField Y f) =
+      frameDeriv I mulInvariantVectorField Y (frameDeriv I mulRightInvariantVectorField X f) := by
+  funext g
+  have h := mvfderiv_mlieBracket (hf.contMDiffAt (x := g)) le_rfl
+    (GroupLieAlgebra.mdifferentiableAt_mulRightInvariantVectorField X)
+    (mdifferentiableAt_mulInvariantVectorField Y)
+  rw [Lie.mlieBracket_mulRightInvariantVectorField_mulInvariantVectorField, Pi.zero_apply,
+    map_zero] at h
+  rw [frameDeriv_apply _ X, frameDeriv_apply _ Y,
+    funext (frameDeriv_apply mulInvariantVectorField Y f),
+    funext (frameDeriv_apply mulRightInvariantVectorField X f)]
+  exact sub_eq_zero.1 h.symm
+
+end TauCeti

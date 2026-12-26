@@ -38,7 +38,6 @@ The conventions are those of test functions on `G` (`TauCeti.LieTestFunction`).
 
 ## Main results
 
-* `TauCeti.schwartzSubmodule_le_of_hasModerateGrowth`: a larger height has fewer Schwartz functions.
 * `TauCeti.LieSchwartzFunction.leftDeriv_leftTranslate`,
   `TauCeti.LieSchwartzFunction.rightDeriv_rightTranslate`: translations transform the derivatives
   through the adjoint representation.
@@ -103,14 +102,6 @@ private theorem exists_continuous_seminorm_of_comp
         mul_le_mul_of_nonneg_left (le_seminorm _ w' v' f _) (by positivity)
 
 /-! ### Independence of the height -/
-
-/-- **A larger height has fewer Schwartz functions**: if the height `H'` is polynomially dominated
-by `H`, the Schwartz functions relative to `H` are Schwartz functions relative to `H'`. -/
-theorem _root_.TauCeti.schwartzSubmodule_le_of_hasModerateGrowth (h : HasModerateGrowth ⇑H ⇑H') :
-    schwartzSubmodule I H ≤ schwartzSubmodule I H' := fun _ hf ↦
-  mem_schwartzSubmodule.2 fun r w v ↦ hasRapidDecay_iff.1
-    (HasRapidDecay.comp (φ := id)
-      (hasRapidDecay_iff.2 fun r ↦ mem_schwartzSubmodule.1 hf r w v) H.nonneg h) r
 
 /-- If the height `H'` is polynomially dominated by `H`, then a Schwartz function relative to `H`
 is one relative to `H'`, and this inclusion is continuous. -/

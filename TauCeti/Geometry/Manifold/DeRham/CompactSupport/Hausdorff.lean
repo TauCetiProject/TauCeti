@@ -41,6 +41,11 @@ subspace of the compactly supported closed one-forms
   (`TauCeti.bijective_poincarePairing`), every linear functional on `H¹_c(M)` is the Poincaré
   pairing with the class of a closed `k`-form.
 
+## Main definitions
+
+* `TauCeti.compactlySupportedForms.integralTopFormWedgeₗ`: the integral `ψ ↦ ∫_M β ∧ ψ` as a linear
+  functional on bundle tests.
+
 ## Main results
 
 * `TauCeti.compactlySupportedDeRhamCohomology.continuous_poincarePairing`: the Poincaré pairing
@@ -76,6 +81,32 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 namespace compactlySupportedForms
 
+/-- The integral `∫_M β ∧ ψ` against a fixed smooth `k`-form `β`, as a linear functional of the
+compactly supported one-form `ψ` of a bundle test of the cotangent bundle. -/
+def integralTopFormWedgeₗ (o : Manifold.Orientation I M (Fin (k + 1)))
+    (β : SmoothForm I M ℝ k) :
+    BundleTest I (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) →ₗ[ℝ] ℝ where
+  toFun s := integralTopForm o
+    (SmoothForm.wedge β ((cotangentTestEquiv I M).symm s : SmoothForm I M ℝ 1)).val
+  map_add' s t := by
+    simp only [map_add, Submodule.coe_add]
+    exact integralTopForm_add_of_mem_compactlySupportedForms o
+      (SmoothForm.wedge_mem_compactlySupportedForms _
+        ((cotangentTestEquiv I M).symm s).property)
+      (SmoothForm.wedge_mem_compactlySupportedForms _
+        ((cotangentTestEquiv I M).symm t).property)
+  map_smul' c s := by
+    simp only [map_smul, Submodule.coe_smul, RingHom.id_apply, smul_eq_mul]
+    exact integralTopForm_smul o c _
+
+@[simp]
+theorem integralTopFormWedgeₗ_apply (o : Manifold.Orientation I M (Fin (k + 1)))
+    (β : SmoothForm I M ℝ k)
+    (s : BundleTest I (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)) :
+    integralTopFormWedgeₗ o β s = integralTopForm o
+      (RoughForm.wedge β.val ((cotangentTestEquiv I M).symm s : SmoothForm I M ℝ 1).val) := by
+  exact congrArg (integralTopForm o) (SmoothForm.coe_wedge _ _)
+
 /-- **Poincaré functionals are continuous on compactly supported one-forms.** On an oriented
 manifold of dimension `k + 1`, for a smooth `k`-form `β`, the integral `∫_M β ∧ ψ` of the
 compactly supported one-form `ψ` of a bundle test `s` of the cotangent bundle depends
@@ -85,22 +116,8 @@ theorem continuous_integralTopForm_wedge_cotangentTestEquiv_symm
     Continuous fun s : BundleTest I (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) ↦
       integralTopForm o
         (RoughForm.wedge β.val ((cotangentTestEquiv I M).symm s : SmoothForm I M ℝ 1).val) := by
-  -- The integral is linear in the compactly supported one-form.
-  let g : BundleTest I (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) →ₗ[ℝ] ℝ :=
-    { toFun := fun s ↦ integralTopForm o
-        (SmoothForm.wedge β ((cotangentTestEquiv I M).symm s : SmoothForm I M ℝ 1)).val
-      map_add' := fun s t ↦ by
-        simp only [map_add, Submodule.coe_add]
-        exact integralTopForm_add_of_mem_compactlySupportedForms o
-          (SmoothForm.wedge_mem_compactlySupportedForms _
-            ((cotangentTestEquiv I M).symm s).property)
-          (SmoothForm.wedge_mem_compactlySupportedForms _
-            ((cotangentTestEquiv I M).symm t).property)
-      map_smul' := fun c s ↦ by
-        simp only [map_smul, Submodule.coe_smul, RingHom.id_apply, smul_eq_mul]
-        exact integralTopForm_smul o c _ }
-  refine ((BundleTest.continuous_iff_continuous_comp g).2 fun K ↦ ?_).congr fun s ↦ by
-    simp only [g, LinearMap.coe_mk, AddHom.coe_mk, SmoothForm.coe_wedge]
+  refine ((BundleTest.continuous_iff_continuous_comp (integralTopFormWedgeₗ o β)).2
+    fun K ↦ ?_).congr (integralTopFormWedgeₗ_apply o β)
   -- On a stage, the sections depend jointly continuously on the stage element and the base point.
   let := frameTopology (I := I) (n := ∞)
     (fun x : M ↦ trivializationAt (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x)
@@ -121,7 +138,7 @@ theorem continuous_integralTopForm_wedge_cotangentTestEquiv_symm
           BundleTest.coe_ofCompactlySupported, ofSupportedIn_apply]
     rw [← SmoothForm.tsupport_degreeOneEquiv, hσ]
     exact mem_supportedIn.1 σ.property
-  · simp only [g, Function.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, SmoothForm.coe_wedge]
+  · rw [Function.comp_apply, Function.comp_apply, integralTopFormWedgeₗ_apply]
 
 end compactlySupportedForms
 

@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.UniformFilterBasis
 public import TauCeti.Geometry.Lie.InvariantVectorField.Deriv
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.Topology.Algebra.Group.Height
+import TauCeti.Analysis.Normed.Module.Seminorm.WeightedSup
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 
 /-!
@@ -35,12 +36,15 @@ differential operator of a monomial in the enveloping algebra of `𝔤`.
 * `TauCeti.LieSchwartzFunction I H`: the space of Schwartz functions, with its topology.
 * `TauCeti.LieSchwartzFunction.toContMDiffMap`: the underlying smooth function, a linear map.
 * `TauCeti.LieSchwartzFunction.seminorm r w v`: the seminorm `f ↦ sup_g H g ^ r * ‖L_w R_v f g‖`.
+* `TauCeti.LieSchwartzFunction.codRestrict`: a semilinear map into the smooth functions whose values
+  are Schwartz functions, as a semilinear map into the Schwartz functions.
 * `TauCeti.LieSchwartzFunction.mkCLM`: a semilinear map into the smooth functions, all of whose
   Schwartz seminorms are bounded by continuous seminorms, as a continuous semilinear map into the
   Schwartz functions.
 
 ## Main results
 
+* `TauCeti.schwartzSubmodule_le_of_hasModerateGrowth`: a larger height has fewer Schwartz functions.
 * `TauCeti.LieSchwartzFunction.withSeminorms`: the topology is that of the seminorms.
 * `TauCeti.LieSchwartzFunction.instT1Space`, `TauCeti.LieSchwartzFunction.instLocallyConvexSpace`:
   it is Hausdorff and locally convex.
@@ -92,6 +96,12 @@ theorem mem_schwartzSubmodule {f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯} :
   ⟨fun h r w v ↦ hasRapidDecay_iff.1 (GroupHeight.mem_rapidlyDecreasing.1 (h w v)) r,
     fun h w v ↦ GroupHeight.mem_rapidlyDecreasing.2 <| hasRapidDecay_iff.2 fun r ↦ h r w v⟩
 
+/-- **A larger height has fewer Schwartz functions**: if the height `H'` is polynomially dominated
+by `H`, the Schwartz functions relative to `H` are Schwartz functions relative to `H'`. -/
+theorem schwartzSubmodule_le_of_hasModerateGrowth {H' : GroupHeight G}
+    (h : HasModerateGrowth ⇑H ⇑H') : schwartzSubmodule I H ≤ schwartzSubmodule I H' :=
+  fun _ hf w v ↦ GroupHeight.rapidlyDecreasing_le_of_hasModerateGrowth h (hf w v)
+
 variable (I H) in
 /-- The space of **Schwartz functions** on the Lie group `G` relative to the height `H`. It is a
 type synonym for `schwartzSubmodule I H`, carrying the topology of the seminorms
@@ -135,12 +145,37 @@ theorem ofContMDiffMap_toContMDiffMap (f : LieSchwartzFunction I H) :
     ofContMDiffMap (toContMDiffMap I H f) (toContMDiffMap_mem f) = f :=
   (rfl)
 
+section CodRestrict
+
+variable {V : Type*} [AddCommGroup V] [Module ℂ V] {σ : ℂ →+* ℂ}
+
+/-- A semilinear map into the smooth functions all of whose values are Schwartz functions, as a
+semilinear map into the space of Schwartz functions. -/
+def codRestrict (T : V →ₛₗ[σ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (hT : ∀ x, T x ∈ schwartzSubmodule I H) :
+    V →ₛₗ[σ] LieSchwartzFunction I H :=
+  -- `LieSchwartzFunction I H` is by definition `schwartzSubmodule I H`.
+  T.codRestrict (schwartzSubmodule I H) hT
+
+@[simp]
+theorem toContMDiffMap_codRestrict (T : V →ₛₗ[σ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)
+    (hT : ∀ x, T x ∈ schwartzSubmodule I H) (x : V) :
+    toContMDiffMap I H (codRestrict T hT x) = T x :=
+  (rfl)
+
+end CodRestrict
+
 instance instFunLike : FunLike (LieSchwartzFunction I H) G ℂ where
   coe f := toContMDiffMap I H f
   coe_injective _ _ h := toContMDiffMap_injective (ContMDiffMap.coe_injective h)
 
 @[simp]
 theorem coe_toContMDiffMap (f : LieSchwartzFunction I H) : ⇑(toContMDiffMap I H f) = f :=
+  (rfl)
+
+@[simp]
+theorem coe_codRestrict {V : Type*} [AddCommGroup V] [Module ℂ V] {σ : ℂ →+* ℂ}
+    (T : V →ₛₗ[σ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (hT : ∀ x, T x ∈ schwartzSubmodule I H) (x : V) :
+    ⇑(codRestrict T hT x) = T x :=
   (rfl)
 
 @[simp]
@@ -183,40 +218,46 @@ theorem hasRapidDecay_invariantDeriv (f : LieSchwartzFunction I H)
     (w v : List (GroupLieAlgebra I G)) : HasRapidDecay H (invariantDeriv w v f) :=
   hasRapidDecay_iff.2 fun r ↦ mem_schwartzSubmodule.1 (toContMDiffMap_mem f) r w v
 
-/-- For a Schwartz function `f`, the functions `H g ^ r * ‖L_w R_v f g‖` are bounded. -/
-theorem bddAbove_range (r : ℕ) (w v : List (GroupLieAlgebra I G)) (f : LieSchwartzFunction I H) :
-    BddAbove (range fun g ↦ H g ^ r * ‖invariantDeriv w v f g‖) := by
+/-- The value `L_w R_v f g` of an invariant derivative at a point `g`, a linear functional of the
+Schwartz function `f`. -/
+private def invariantDerivAt (w v : List (GroupLieAlgebra I G)) (g : G) :
+    LieSchwartzFunction I H →ₗ[ℂ] ℂ where
+  toFun f := invariantDeriv w v f g
+  map_add' f f' := by
+    rw [FunLike.coe_add, invariantDeriv_add f.contMDiff w v f'.contMDiff, Pi.add_apply]
+  map_smul' c f := by
+    rw [FunLike.coe_smul, invariantDeriv_const_smul f.contMDiff, Pi.smul_apply, RingHom.id_apply]
+
+/-- The weighted estimates whose best constants are the Schwartz seminorms. -/
+private theorem exists_norm_invariantDerivAt_le (r : ℕ) (w v : List (GroupLieAlgebra I G))
+    (f : LieSchwartzFunction I H) :
+    ∃ C, ∀ g, ‖invariantDerivAt w v g f‖ ≤ C * (H g ^ r)⁻¹ := by
   obtain ⟨C, hC⟩ := hasRapidDecay_iff.1 (hasRapidDecay_invariantDeriv f w v) r
-  exact ⟨C, forall_mem_range.2 hC⟩
+  exact ⟨C, fun g ↦ (le_mul_inv_iff₀' (pow_pos (H.pos g) r)).2 (hC g)⟩
 
 /-- The **Schwartz seminorm** `f ↦ sup_g H g ^ r * ‖L_w R_v f g‖` of an exponent `r` and two words
 `w`, `v` in the Lie algebra. -/
 def seminorm (r : ℕ) (w v : List (GroupLieAlgebra I G)) :
     Seminorm ℂ (LieSchwartzFunction I H) :=
-  .of (fun f ↦ ⨆ g, H g ^ r * ‖invariantDeriv w v f g‖)
-    (fun f f' ↦ ciSup_le fun g ↦ by
-      rw [FunLike.coe_add, invariantDeriv_add f.contMDiff w v f'.contMDiff, Pi.add_apply]
-      exact (H.pow_mul_norm_add_le r g _ _).trans
-        (add_le_add (le_ciSup (bddAbove_range r w v f) g) (le_ciSup (bddAbove_range r w v f') g)))
-    (fun c f ↦ by
-      rw [Real.mul_iSup_of_nonneg (norm_nonneg c)]
-      refine iSup_congr fun g ↦ ?_
-      rw [FunLike.coe_smul, invariantDeriv_const_smul f.contMDiff, Pi.smul_apply, norm_smul,
-        mul_left_comm])
+  .weightedSup (invariantDerivAt w v) (fun g ↦ (H g ^ r)⁻¹) fun g ↦ inv_pos.2 (pow_pos (H.pos g) r)
 
 theorem seminorm_apply (r : ℕ) (w v : List (GroupLieAlgebra I G))
     (f : LieSchwartzFunction I H) :
-    seminorm r w v f = ⨆ g, H g ^ r * ‖invariantDeriv w v f g‖ :=
-  (rfl)
+    seminorm r w v f = ⨆ g, H g ^ r * ‖invariantDeriv w v f g‖ := by
+  rw [seminorm, Seminorm.weightedSup_apply _ _ _ (exists_norm_invariantDerivAt_le r w v)]
+  simp only [div_inv_eq_mul, mul_comm, invariantDerivAt, LinearMap.coe_mk, AddHom.coe_mk]
 
 theorem le_seminorm (r : ℕ) (w v : List (GroupLieAlgebra I G)) (f : LieSchwartzFunction I H)
     (g : G) : H g ^ r * ‖invariantDeriv w v f g‖ ≤ seminorm r w v f :=
-  le_ciSup (bddAbove_range r w v f) g
+  (le_mul_inv_iff₀' (pow_pos (H.pos g) r)).1 <|
+    Seminorm.norm_le_weightedSup _ _ _ (exists_norm_invariantDerivAt_le r w v) f g
 
 theorem seminorm_le_iff (r : ℕ) (w v : List (GroupLieAlgebra I G))
     (f : LieSchwartzFunction I H) {c : ℝ} :
     seminorm r w v f ≤ c ↔ ∀ g, H g ^ r * ‖invariantDeriv w v f g‖ ≤ c :=
-  ciSup_le_iff (bddAbove_range r w v f)
+  ⟨fun h g ↦ (le_seminorm r w v f g).trans h, fun h ↦ Seminorm.weightedSup_le _ _ _
+    ((mul_nonneg (pow_nonneg (H.nonneg 1) r) (norm_nonneg _)).trans (h 1)) fun g ↦
+      (le_mul_inv_iff₀' (pow_pos (H.pos g) r)).2 (h g)⟩
 
 /-- A Schwartz function is bounded by its zeroth-order seminorms divided by powers of the
 height. -/
@@ -299,8 +340,7 @@ def mkCLM (T : V →ₛₗ[σ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)
     (hT : ∀ (r : ℕ) (w v : List (GroupLieAlgebra I G)), ∃ q : Seminorm ℂ V, Continuous q ∧
       ∀ f g, H g ^ r * ‖invariantDeriv w v (T f) g‖ ≤ q f) :
     V →SL[σ] LieSchwartzFunction I H where
-  -- `LieSchwartzFunction I H` is by definition `schwartzSubmodule I H`.
-  toLinearMap := T.codRestrict (schwartzSubmodule I H) fun f ↦ mem_schwartzSubmodule.2 fun r w v ↦
+  toLinearMap := codRestrict T fun f ↦ mem_schwartzSubmodule.2 fun r w v ↦
     let ⟨q, _, hq⟩ := hT r w v
     ⟨q f, hq f⟩
   cont := by
@@ -330,7 +370,8 @@ end MkCLM
 for instance at infinity if the height is proper. -/
 theorem tendsto_zero (f : LieSchwartzFunction I H) {l : Filter G} (hl : Tendsto H l atTop) :
     Tendsto f l (𝓝 0) := by
-  simpa using HasRapidDecay.tendsto_zero (hasRapidDecay_invariantDeriv f [] []) hl
+  simpa using HasRapidDecay.tendsto_zero (hasRapidDecay_invariantDeriv f [] [])
+    (tendsto_abs_atTop_atTop.comp hl)
 
 /-- **Constants are not Schwartz functions** relative to an unbounded height, except zero. -/
 theorem const_mem_schwartzSubmodule_iff (hH : ¬ BddAbove (range H)) (c : ℂ) :
@@ -338,7 +379,7 @@ theorem const_mem_schwartzSubmodule_iff (hH : ¬ BddAbove (range H)) (c : ℂ) :
   refine ⟨fun hc ↦ ?_, ?_⟩
   · have h := hasRapidDecay_invariantDeriv (ofContMDiffMap _ hc) [] []
     rw [invariantDeriv_nil_nil, coe_ofContMDiffMap] at h
-    exact (hasRapidDecay_const_iff hH).1 h
+    exact (hasRapidDecay_const_iff (by simpa only [abs_of_nonneg (H.nonneg _)] using hH)).1 h
   · rintro rfl
     rw [show (ContMDiffMap.const 0 : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) = 0 from
       ContMDiffMap.ext fun _ ↦ by simp]

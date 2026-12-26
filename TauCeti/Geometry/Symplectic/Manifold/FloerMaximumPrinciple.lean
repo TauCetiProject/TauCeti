@@ -13,6 +13,7 @@ import TauCeti.Analysis.Complex.ReProdIm
 import TauCeti.Analysis.InnerProductSpace.Laplacian.DriftMaximumPrinciple
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.DifferentialForm.Plane.Pullback
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Periodic
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Prod

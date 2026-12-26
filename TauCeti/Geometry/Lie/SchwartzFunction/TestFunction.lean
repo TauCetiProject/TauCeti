@@ -105,16 +105,12 @@ private theorem toContMDiffMapₗ_mem (a : LieTestFunction I G) :
 
 variable (I H) in
 /-- The linear map underlying `ofTestFunction`. -/
-private def ofTestFunctionₗ : LieTestFunction I G →ₗ[ℂ] LieSchwartzFunction I H where
-  toFun a := ofContMDiffMap (toContMDiffMapₗ a) (toContMDiffMapₗ_mem H a)
-  map_add' a b := toContMDiffMap_injective <| by simp only [map_add, toContMDiffMap_ofContMDiffMap]
-  map_smul' c a := toContMDiffMap_injective <| by
-    simp only [map_smul, toContMDiffMap_ofContMDiffMap, RingHom.id_apply]
+private def ofTestFunctionₗ : LieTestFunction I G →ₗ[ℂ] LieSchwartzFunction I H :=
+  codRestrict toContMDiffMapₗ (toContMDiffMapₗ_mem H)
 
 private theorem ofTestFunctionₗ_apply (a : LieTestFunction I G) (g : G) :
     ofTestFunctionₗ I H a g = a g := by
-  rw [ofTestFunctionₗ, LinearMap.coe_mk, AddHom.coe_mk, coe_ofContMDiffMap, toContMDiffMapₗ_apply,
-    LieTestFunction.coe_toContMDiffMap]
+  rw [ofTestFunctionₗ, coe_codRestrict, toContMDiffMapₗ_apply, LieTestFunction.coe_toContMDiffMap]
 
 variable (I H) in
 /-- **Test functions are Schwartz functions**: the inclusion of the test functions, with their LF

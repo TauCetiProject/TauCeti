@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Howe.Decomposition
 import TauCeti.RepresentationTheory.ClassicalGroups.Rational.ExternalTensor
-import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Howe.Cauchy
+import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Howe.Cauchy.Basic
 import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.Rectangular
 import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Rationality
 import TauCeti.RepresentationTheory.Invariants

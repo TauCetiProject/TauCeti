@@ -120,7 +120,7 @@ theorem HasModerateGrowth.of_norm_le {F : adelicUnitaryGroup E s → T}
 theorem HasRapidDecay.of_norm_le {F : adelicUnitaryGroup E s → W}
     {G : adelicUnitaryGroup E s → W'} (hG : V.HasRapidDecay G) (h : ∀ g, ‖F g‖ ≤ ‖G g‖) :
     V.HasRapidDecay F :=
-  TauCeti.HasRapidDecay.of_norm_le hG (fun g ↦ (V.height_pos g).le) h
+  TauCeti.HasRapidDecay.of_norm_le hG h
 
 /-- Bounded functions have moderate growth. -/
 theorem hasModerateGrowth_of_norm_le {F : adelicUnitaryGroup E s → T} (C : ℝ)
@@ -166,7 +166,7 @@ theorem HasRapidDecay.of_norm_le_mul {a : adelicUnitaryGroup E s → W}
     {b : adelicUnitaryGroup E s → W'} {u : adelicUnitaryGroup E s → W''}
     (ha : V.HasRapidDecay a) (hb : V.HasModerateGrowth b)
     (h : ∀ g, ‖u g‖ ≤ ‖a g‖ * ‖b g‖) : V.HasRapidDecay u :=
-  TauCeti.HasRapidDecay.of_norm_le_mul ha hb V.one_le_height h
+  TauCeti.HasRapidDecay.of_norm_le_mul ha hb h
 
 /-- **Rapid decay absorbs the height of another space.** If `F` has rapid decay on `G(s)` and the
 height of `c g`, for a hermitian space `U`, is at most a multiple of the height of `g`, then
@@ -182,7 +182,7 @@ theorem HasRapidDecay.exists_norm_mul_height_comp_pow_le {κ : Type*} [Fintype �
     (TauCeti.HasModerateGrowth.iff_nat V.one_le_height).2 ⟨B, 1, fun g ↦ by
       simpa [Real.norm_of_nonneg (U.height_pos (c g)).le] using hB g⟩
   obtain ⟨D, hD⟩ := TauCeti.hasRapidDecay_iff.1
-    (TauCeti.HasRapidDecay.comp (φ := id) hF (fun g ↦ (V.height_pos g).le) h) A
+    (TauCeti.HasRapidDecay.comp (φ := id) hF h) A
   exact ⟨D, fun g ↦ (mul_comm _ _).trans_le (hD g)⟩
 
 /-- Sums of functions of moderate growth have moderate growth. -/
@@ -193,7 +193,7 @@ theorem HasModerateGrowth.add {F G : adelicUnitaryGroup E s → U} (hF : V.HasMo
 /-- Sums of rapidly decaying functions decay rapidly. -/
 theorem HasRapidDecay.add {F G : adelicUnitaryGroup E s → W} (hF : V.HasRapidDecay F)
     (hG : V.HasRapidDecay G) : V.HasRapidDecay (F + G) :=
-  TauCeti.HasRapidDecay.add hF hG fun g ↦ (V.height_pos g).le
+  TauCeti.HasRapidDecay.add hF hG
 
 /-- Negation preserves moderate growth. -/
 theorem HasModerateGrowth.neg {F : adelicUnitaryGroup E s → U} (hF : V.HasModerateGrowth F) :
@@ -213,7 +213,7 @@ theorem HasModerateGrowth.sub {F G : adelicUnitaryGroup E s → U} (hF : V.HasMo
 /-- Differences of rapidly decaying functions decay rapidly. -/
 theorem HasRapidDecay.sub {F G : adelicUnitaryGroup E s → W} (hF : V.HasRapidDecay F)
     (hG : V.HasRapidDecay G) : V.HasRapidDecay (F - G) :=
-  TauCeti.HasRapidDecay.sub hF hG fun g ↦ (V.height_pos g).le
+  TauCeti.HasRapidDecay.sub hF hG
 
 section SMul
 
@@ -230,13 +230,13 @@ theorem HasModerateGrowth.smul {R : Type*} [SeminormedAddGroup R]
 /-- A rapidly decaying scalar function times a function of moderate growth decays rapidly. -/
 theorem HasRapidDecay.smul {f : adelicUnitaryGroup E s → 𝕜} {F : adelicUnitaryGroup E s → W}
     (hf : V.HasRapidDecay f) (hF : V.HasModerateGrowth F) : V.HasRapidDecay (f • F) :=
-  TauCeti.HasRapidDecay.smul hf hF V.one_le_height
+  TauCeti.HasRapidDecay.smul hf hF
 
 /-- A scalar function of moderate growth times a rapidly decaying function decays rapidly. -/
 theorem HasModerateGrowth.smul_hasRapidDecay {f : adelicUnitaryGroup E s → 𝕜}
     {F : adelicUnitaryGroup E s → W} (hf : V.HasModerateGrowth f) (hF : V.HasRapidDecay F) :
     V.HasRapidDecay (f • F) :=
-  TauCeti.HasModerateGrowth.smul_hasRapidDecay hf hF V.one_le_height
+  TauCeti.HasModerateGrowth.smul_hasRapidDecay hf hF
 
 /-- Scalar multiples of functions of moderate growth have moderate growth. -/
 theorem HasModerateGrowth.const_smul {R : Type*} [SeminormedAddGroup R]
@@ -248,7 +248,7 @@ theorem HasModerateGrowth.const_smul {R : Type*} [SeminormedAddGroup R]
 /-- Scalar multiples of rapidly decaying functions decay rapidly. -/
 theorem HasRapidDecay.const_smul {F : adelicUnitaryGroup E s → W} (hF : V.HasRapidDecay F)
     (c : 𝕜) : V.HasRapidDecay (c • F) :=
-  TauCeti.HasRapidDecay.const_smul hF (fun g ↦ (V.height_pos g).le) c
+  TauCeti.HasRapidDecay.const_smul hF c
 
 end SMul
 
@@ -264,12 +264,12 @@ theorem HasModerateGrowth.mul {f F : adelicUnitaryGroup E s → R} (hf : V.HasMo
 /-- A rapidly decaying function times a function of moderate growth decays rapidly. -/
 theorem HasRapidDecay.mul {f F : adelicUnitaryGroup E s → R} (hf : V.HasRapidDecay f)
     (hF : V.HasModerateGrowth F) : V.HasRapidDecay (f * F) :=
-  TauCeti.HasRapidDecay.mul hf hF V.one_le_height
+  TauCeti.HasRapidDecay.mul hf hF
 
 /-- A function of moderate growth times a rapidly decaying function decays rapidly. -/
 theorem HasModerateGrowth.mul_hasRapidDecay {f F : adelicUnitaryGroup E s → R}
     (hf : V.HasModerateGrowth f) (hF : V.HasRapidDecay F) : V.HasRapidDecay (f * F) :=
-  TauCeti.HasModerateGrowth.mul_hasRapidDecay hf hF V.one_le_height
+  TauCeti.HasModerateGrowth.mul_hasRapidDecay hf hF
 
 end Mul
 
@@ -288,7 +288,7 @@ theorem HasRapidDecay.comp_mul_right {F : adelicUnitaryGroup E s → W} (hF : V.
     (h : adelicUnitaryGroup E s) : V.HasRapidDecay fun g ↦ F (g * h) := by
   -- `ht_V(g) = ht_V((g h) h⁻¹) ≤ D·ht_V(g h)`
   obtain ⟨D, -, hle⟩ := V.exists_height_mul_le (isCompact_singleton (x := h⁻¹))
-  refine TauCeti.HasRapidDecay.comp hF (φ := (· * h)) (fun g ↦ (V.height_pos g).le) <|
+  refine TauCeti.HasRapidDecay.comp hF (φ := (· * h)) <|
     (TauCeti.HasModerateGrowth.iff_nat fun g ↦ V.one_le_height (g * h)).2 ⟨D, 1, fun g ↦ ?_⟩
   simpa [Real.norm_of_nonneg (V.height_pos g).le] using hle h⁻¹ rfl (g * h)
 
@@ -305,8 +305,7 @@ theorem HasModerateGrowth.comp_rationalEmbedding_mul {F : adelicUnitaryGroup E s
 theorem HasRapidDecay.comp_rationalEmbedding_mul {F : adelicUnitaryGroup E s → W}
     (hF : V.HasRapidDecay F) (γ : unitaryGroupOf V.gram) :
     V.HasRapidDecay fun g ↦ F (V.rationalEmbedding γ * g) := by
-  refine TauCeti.HasRapidDecay.comp hF (φ := fun g ↦ V.rationalEmbedding γ * g)
-    (fun g ↦ (V.height_pos g).le) ?_
+  refine TauCeti.HasRapidDecay.comp hF (φ := fun g ↦ V.rationalEmbedding γ * g) ?_
   simp only [Function.comp_def, V.height_rationalEmbedding_mul]
   exact V.hasModerateGrowth_height
 
@@ -314,9 +313,9 @@ theorem HasRapidDecay.comp_rationalEmbedding_mul {F : adelicUnitaryGroup E s →
 support. -/
 theorem hasRapidDecay_of_hasCompactSupport {F : adelicUnitaryGroup E s → W} (hF : Continuous F)
     (hc : HasCompactSupport F) : V.HasRapidDecay F :=
-  TauCeti.HasRapidDecay.of_hasCompactSupport (fun g ↦ (V.height_pos g).le) (fun _ hK ↦
+  TauCeti.HasRapidDecay.of_hasCompactSupport (fun _ hK ↦
     let ⟨B, hB⟩ := V.exists_height_le_of_isCompact hK
-    ⟨B, forall_mem_image.2 hB⟩) hF hc
+    ⟨B, forall_mem_image.2 fun g hg ↦ (abs_of_pos (V.height_pos g)).trans_le (hB g hg)⟩) hF hc
 
 end Growth
 

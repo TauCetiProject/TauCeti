@@ -182,21 +182,15 @@ theorem hasModerateGrowth_of_compactSpace [CompactSpace G] (H H' : GroupHeight G
 
 section RapidlyDecreasing
 
-/-- The triangle inequality for a norm weighted by a power of a height. -/
-theorem pow_mul_norm_add_le {F : Type*} [SeminormedAddGroup F] (r : ℕ) (x : G) (a b : F) :
-    H x ^ r * ‖a + b‖ ≤ H x ^ r * ‖a‖ + H x ^ r * ‖b‖ := by
-  rw [← mul_add]
-  exact mul_le_mul_of_nonneg_left (norm_add_le a b) (pow_nonneg (H.nonneg x) r)
-
 variable (𝕜 F : Type*) [NormedField 𝕜] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- The functions `f : G → F` which are **rapidly decreasing** relative to the height `H`: the
 function `H x ^ r * ‖f x‖` is bounded for every `r` (`TauCeti.HasRapidDecay`). -/
 def rapidlyDecreasing : Submodule 𝕜 (G → F) where
   carrier := {f | HasRapidDecay H f}
-  add_mem' hf hf' := hf.add hf' H.nonneg
+  add_mem' hf hf' := hf.add hf'
   zero_mem' := hasRapidDecay_zero
-  smul_mem' c _ hf := hf.const_smul H.nonneg c
+  smul_mem' c _ hf := hf.const_smul c
 
 variable {𝕜 F H}
 
@@ -208,23 +202,23 @@ theorem mem_rapidlyDecreasing {f : G → F} :
 /-- Right translates of rapidly decreasing functions are rapidly decreasing. -/
 theorem comp_mul_right_mem_rapidlyDecreasing {f : G → F} (hf : f ∈ H.rapidlyDecreasing 𝕜 F)
     (y : G) : (fun x ↦ f (x * y)) ∈ H.rapidlyDecreasing 𝕜 F :=
-  HasRapidDecay.comp hf H.nonneg (H.hasModerateGrowth_comp_mul_right y)
+  HasRapidDecay.comp hf (H.hasModerateGrowth_comp_mul_right y)
 
 /-- Left translates of rapidly decreasing functions are rapidly decreasing. -/
 theorem comp_mul_left_mem_rapidlyDecreasing {f : G → F} (hf : f ∈ H.rapidlyDecreasing 𝕜 F)
     (y : G) : (fun x ↦ f (y * x)) ∈ H.rapidlyDecreasing 𝕜 F :=
-  HasRapidDecay.comp hf H.nonneg (H.hasModerateGrowth_comp_mul_left y)
+  HasRapidDecay.comp hf (H.hasModerateGrowth_comp_mul_left y)
 
 /-- Inversion preserves the rapidly decreasing functions. -/
 theorem comp_inv_mem_rapidlyDecreasing {f : G → F} (hf : f ∈ H.rapidlyDecreasing 𝕜 F) :
     (fun x ↦ f x⁻¹) ∈ H.rapidlyDecreasing 𝕜 F :=
-  HasRapidDecay.comp hf H.nonneg H.hasModerateGrowth_comp_inv
+  HasRapidDecay.comp hf H.hasModerateGrowth_comp_inv
 
 /-- **A larger height has fewer rapidly decreasing functions**: if `H'` is polynomially dominated by
 `H`, the functions rapidly decreasing relative to `H` are so relative to `H'`. -/
 theorem rapidlyDecreasing_le_of_hasModerateGrowth {H' : GroupHeight G}
     (h : HasModerateGrowth ⇑H ⇑H') : H.rapidlyDecreasing 𝕜 F ≤ H'.rapidlyDecreasing 𝕜 F :=
-  fun _ hf ↦ HasRapidDecay.comp (φ := id) hf H.nonneg h
+  fun _ hf ↦ HasRapidDecay.comp (φ := id) hf h
 
 end RapidlyDecreasing
 

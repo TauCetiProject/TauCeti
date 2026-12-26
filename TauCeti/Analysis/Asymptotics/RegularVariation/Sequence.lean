@@ -27,11 +27,14 @@ identically distributed real random variables converge in distribution to a stab
   converge in this way is regularly varying.
 * `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`: the ratios of a regularly varying sequence
   converge in this way, along any filter. The ratio `r = 0` is allowed when the index is positive.
+* `TauCeti.IsRegularlyVarying.eventually_forall_le_mul_rpow_mul_of_natCeil`: Potter's bound,
+  `a m ≤ C (m / n) ^ σ a n` for `m ≥ n` and all large `n`, when `σ` exceeds the index and `C > 1`.
 
 ## References
 
 * N. H. Bingham, C. M. Goldie and J. L. Teugels, *Regular Variation*, Encyclopedia of
-  Mathematics and its Applications 27, Cambridge University Press, 1987, §1.9.
+  Mathematics and its Applications 27, Cambridge University Press, 1987, §1.9, and
+  Theorem 1.5.6(iii) for Potter's bound.
 -/
 
 public section
@@ -121,5 +124,22 @@ theorem IsRegularlyVarying.tendsto_div_of_natCeil (h : IsRegularlyVarying ρ fun
     rw [Real.zero_rpow hρ.ne']
     exact h.tendsto_div_of_natCeil_of_zero hρ hn hmn
   · exact h.tendsto_div_of_natCeil_of_pos hr' hn hmn
+
+/-- **Potter's bound for a regularly varying sequence.** If `a` is regularly varying with index `ρ`,
+then for `σ > ρ` and `C > 1` the terms after a late index `n` grow at most like a power with
+exponent `σ`: `a m ≤ C (m / n) ^ σ a n` for all large `n` and all `m ≥ n`. -/
+theorem IsRegularlyVarying.eventually_forall_le_mul_rpow_mul_of_natCeil
+    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) {σ C : ℝ} (hσ : ρ < σ) (hC : 1 < C) :
+    ∀ᶠ n : ℕ in atTop, ∀ m ≥ n, a m ≤ C * ((m : ℝ) / n) ^ σ * a n := by
+  obtain ⟨x₀, hx₀, hpos, hU⟩ := h.potter_bound (measurable_from_nat.comp Nat.measurable_ceil)
+    (sub_pos.2 hσ) hC
+  filter_upwards [eventually_ge_atTop ⌈x₀⌉₊] with n hn m hm
+  have hn' : x₀ ≤ n := Nat.ceil_le.1 hn
+  have hmn : (n : ℝ) ≤ m := Nat.cast_le.2 hm
+  have han : 0 < a n := by simpa using hpos n hn'
+  have hle := hU n m hn' (hn'.trans hmn)
+  rw [max_eq_left (Real.rpow_le_rpow_of_exponent_le ((one_le_div (hx₀.trans_le hn')).2 hmn)
+    (by linarith)), add_sub_cancel, Nat.ceil_natCast, Nat.ceil_natCast] at hle
+  exact (div_le_iff₀ han).1 hle
 
 end TauCeti

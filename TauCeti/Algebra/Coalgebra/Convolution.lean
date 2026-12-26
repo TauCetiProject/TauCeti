@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Bialgebra.Convolution
 public import Mathlib.RingTheory.Coalgebra.GroupLike
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.LinearAlgebra.LeftExact
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Comultiplication as a convolution product
@@ -58,6 +59,9 @@ injective.
 * `LinearMap.id_mul_algebraLinearMap_comp`: the convolution of the identity with a functional is
   the contraction of the comultiplication with that functional.
 * `LinearMap.algebraLinearMap_comp_mul_id`: the mirror statement, contracting on the left.
+* `LinearMap.comp_algebraLinearMap_comp_convMul` and
+  `LinearMap.comp_convMul_algebraLinearMap_comp`: a linear map between algebras commutes with
+  convolution by a functional on the left and on the right.
 * `IsGroupLikeElem.ofConv_convMul_apply`: at a group-like element, a convolution product is the
   product of the values.
 * `IsGroupLikeElem.evalConv`: evaluation at a group-like element, as a homomorphism of
@@ -72,6 +76,10 @@ injective.
   post-composing with an arbitrary algebra map out of the tensor square.
 * `AlgHom.toConv_mul_toConv`: the convolution product of two algebra-map points `f` and `g` is
   the point `μ ∘ (f ⊗ g) ∘ Δ`.
+* `AlgHom.toConv_comp_convMul_toConv_comp_apply`: the value of the product `(a ∘ f) * (b ∘ f')` of
+  points, for algebra maps `f` and `f'`, in terms of `(f ⊗ f') ∘ Δ`.
+  `AlgHom.convMul_toConv_comp_apply` and `AlgHom.toConv_comp_convMul_apply` are the cases
+  `g * (b ∘ f)` and `(a ∘ f) * g`, in terms of `(id ⊗ f) ∘ Δ` and `(f ⊗ id) ∘ Δ`.
 * `AlgHom.convMul_comp_bialgHom_distrib'`: pre-composition with a morphism of bialgebras
   distributes over the convolution product of algebra maps, for a source that need not be
   commutative.
@@ -166,6 +174,37 @@ theorem algebraLinearMap_comp_mul_id {A : Type*} [Semiring A] [Algebra R A]
   induction (Coalgebra.comul (R := R) a : A ⊗[R] A) using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul b c => simp [Algebra.smul_def]
+
+section LinearCoefficients
+
+variable {A B : Type*} [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
+
+/-- A linear map `L : A → B` of algebras commutes with convolution on the left by a functional `φ`:
+`L ∘ (φ * f) = φ * (L ∘ f)`, where `φ` takes values in the base ring. The map `L` need not be
+multiplicative. For an algebra map see `LinearMap.algHom_comp_convMul_distrib`. -/
+theorem comp_algebraLinearMap_comp_convMul (L : A →ₗ[R] B) (φ : C →ₗ[R] R)
+    (f : WithConv (C →ₗ[R] A)) :
+    L ∘ₗ (toConv (Algebra.linearMap R A ∘ₗ φ) * f).ofConv =
+      (toConv (Algebra.linearMap R B ∘ₗ φ) * toConv (L ∘ₗ f.ofConv)).ofConv := by
+  ext c
+  simp only [convMul_apply, comp_apply]
+  induction Coalgebra.comul (R := R) c using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul x y => simp [← Algebra.smul_def]
+
+/-- A linear map `L : A → B` of algebras commutes with convolution on the right by a functional `φ`:
+`L ∘ (f * φ) = (L ∘ f) * φ`, where `φ` takes values in the base ring. -/
+theorem comp_convMul_algebraLinearMap_comp (L : A →ₗ[R] B) (f : WithConv (C →ₗ[R] A))
+    (φ : C →ₗ[R] R) :
+    L ∘ₗ (f * toConv (Algebra.linearMap R A ∘ₗ φ)).ofConv =
+      (toConv (L ∘ₗ f.ofConv) * toConv (Algebra.linearMap R B ∘ₗ φ)).ofConv := by
+  ext c
+  simp only [convMul_apply, comp_apply]
+  induction Coalgebra.comul (R := R) c using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul x y => simp [← Algebra.commutes, ← Algebra.smul_def]
+
+end LinearCoefficients
 
 end LinearMap
 
@@ -296,6 +335,39 @@ theorem _root_.AlgHom.toConv_mul_toConv {A : Type*} [CommSemiring A] [Algebra R 
       (Bialgebra.comulAlgHom R H)) := by
   rw [AlgHom.toConv_comp_comulAlgHom, Algebra.TensorProduct.lift_comp_includeLeft,
     Algebra.TensorProduct.lift_comp_includeRight']
+
+/-- The value at `c` of the product of the points `a ∘ f` and `b ∘ f'` is the value of the product
+map of `a` and `b` at `(f ⊗ f')(Δ c)`. -/
+theorem _root_.AlgHom.toConv_comp_convMul_toConv_comp_apply {D E A : Type*} [Semiring D]
+    [Algebra R D] [Semiring E] [Algebra R E] [CommSemiring A] [Algebra R A] (a : D →ₐ[R] A)
+    (f : H →ₐ[R] D) (b : E →ₐ[R] A) (f' : H →ₐ[R] E) (c : H) :
+    (toConv (a.comp f) * toConv (b.comp f')).ofConv c =
+      Algebra.TensorProduct.lift a b (fun _ _ ↦ .all _ _)
+        (Algebra.TensorProduct.map f f' (Coalgebra.comul (R := R) c)) := by
+  rw [AlgHom.convMul_def, ofConv_toConv, ofConv_toConv, ofConv_toConv,
+    Algebra.TensorProduct.map_comp, AlgHom.comp_assoc, ← AlgHom.comp_assoc,
+    Algebra.TensorProduct.lmul'_comp_map, AlgHom.comp_apply, AlgHom.comp_apply,
+    Bialgebra.comulAlgHom_apply]
+
+/-- The value at `c` of the product of the points `g` and `b ∘ f` is the value of the product map of
+`g` and `b` at `(id ⊗ f)(Δ c)`. -/
+theorem _root_.AlgHom.convMul_toConv_comp_apply {D A : Type*} [Semiring D] [Algebra R D]
+    [CommSemiring A] [Algebra R A] (g : H →ₐ[R] A) (b : D →ₐ[R] A) (f : H →ₐ[R] D) (c : H) :
+    (toConv g * toConv (b.comp f)).ofConv c =
+      Algebra.TensorProduct.lift g b (fun _ _ ↦ .all _ _)
+        (f.toLinearMap.lTensor H (Coalgebra.comul (R := R) c)) := by
+  rw [AlgHom.lTensor_toLinearMap_apply, ← AlgHom.toConv_comp_convMul_toConv_comp_apply,
+    AlgHom.comp_id]
+
+/-- The value at `c` of the product of the points `a ∘ f` and `g` is the value of the product map of
+`a` and `g` at `(f ⊗ id)(Δ c)`. -/
+theorem _root_.AlgHom.toConv_comp_convMul_apply {D A : Type*} [Semiring D] [Algebra R D]
+    [CommSemiring A] [Algebra R A] (a : D →ₐ[R] A) (f : H →ₐ[R] D) (g : H →ₐ[R] A) (c : H) :
+    (toConv (a.comp f) * toConv g).ofConv c =
+      Algebra.TensorProduct.lift a g (fun _ _ ↦ .all _ _)
+        (f.toLinearMap.rTensor H (Coalgebra.comul (R := R) c)) := by
+  rw [AlgHom.rTensor_toLinearMap_apply, ← AlgHom.toConv_comp_convMul_toConv_comp_apply,
+    AlgHom.comp_id]
 
 /-- **Pre-composition with a morphism of bialgebras distributes over convolution**:
 `(f * g) ∘ h = (f ∘ h) * (g ∘ h)` for algebra maps `f g : H →ₐ[R] A` into a commutative algebra and

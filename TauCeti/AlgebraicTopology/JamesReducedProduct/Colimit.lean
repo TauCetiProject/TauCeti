@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.JamesReducedProduct.Basic
+public import TauCeti.AlgebraicTopology.JamesReducedProduct.Homotopy
+public import TauCeti.AlgebraicTopology.Singular.CompactApproximation
 public import TauCeti.Topology.Category.TopCat.Limits.Basic
+public import TauCeti.Topology.Homotopy.Extension.NeighborhoodDeformation
 public import TauCeti.Topology.Homotopy.HomotopyGroup.CompactApproximation
+import Mathlib.Topology.Semicontinuity.Basic
 
 /-!
 # The James reduced product is the colimit of its stages
@@ -34,6 +37,13 @@ For a Hausdorff CW complex `X` all of whose cells other than the basepoint have 
 (`TauCeti.JamesReducedProduct.isNConnected_subtypeVal_filtration`), so that each homotopy group of
 `J X` is already computed by a finite stage.
 
+For singular homology a condition on the basepoint replaces `T₁`. If a neighbourhood of `x₀`
+deforms into `x₀` (`TauCeti.NeighborhoodDeformation`), then applying the deformation to every
+letter deforms `J X`, preserving the stages, to a map that sends a neighbourhood of each word into
+a single stage. So a compact set of words is deformed into a stage, and `Hₙ(J X; M)` is the
+colimit of the groups `Hₙ(J_r X; M)`
+(`TauCeti.JamesReducedProduct.isColimitSingularHomologyFiltration`).
+
 ## Main results
 
 * `TauCeti.JamesReducedProduct.isCoherentWith_filtration`: `J X` carries the topology coherent
@@ -46,6 +56,8 @@ For a Hausdorff CW complex `X` all of whose cells other than the basepoint have 
 * `TauCeti.JamesReducedProduct.exists_homotopyGroupMap_subtypeVal_filtration_eq`,
   `TauCeti.JamesReducedProduct.exists_homotopyGroupMap_inclusion_filtration_eq`: for `X` a `T₁`
   space, `π_N(J X, q)` is the colimit of the groups `π_N(J_s X, q)`.
+* `TauCeti.JamesReducedProduct.isColimitSingularHomologyFiltration`: if a neighbourhood of the
+  basepoint deforms into it, `Hₙ(J X; M)` is the colimit of the groups `Hₙ(J_r X; M)`.
 
 ## References
 
@@ -85,6 +97,90 @@ variable (X x₀) in
 def isColimitSubspaceCoconeFiltration :
     IsColimit (TopCat.subspaceCocone (filtration_monotone (X := X) (x₀ := x₀))) :=
   TopCat.isColimitOfIsCoherentWith _ iUnion_filtration (isCoherentWith_filtration X x₀)
+
+section Homology
+
+variable (N : NeighborhoodDeformation ({x₀} : Set X))
+
+/-- Every word has a neighbourhood that the endpoint of a neighbourhood deformation of the
+basepoint, applied to every letter, sends into a single stage: the words with at most as many
+letters away from the basepoint. -/
+private theorem iUnion_interior_preimage_filtration :
+    ⋃ r, interior (map N.endpoint N.endpoint_self ⁻¹' filtration X x₀ r) = univ := by
+  classical
+  let U : Set X := interior (N.endpoint ⁻¹' {x₀})
+  have hx₀ : x₀ ∈ U := subset_interior_iff_mem_nhdsSet.2 N.preimage_endpoint_mem_nhdsSet rfl
+  -- The number of letters of a word outside `U`.
+  let c : JamesReducedProduct X x₀ →* Multiplicative ℕ :=
+    liftMonoidHom (fun x ↦ .ofAdd (Uᶜ.indicator 1 x)) (by simp [hx₀])
+  have hc {n : ℕ} (v : Fin n → X) : (c (mk v)).toAdd = ∑ i, Uᶜ.indicator (1 : X → ℕ) (v i) := by
+    simp [c, List.sum_ofFn]
+  refine eq_univ_of_forall fun w ↦ mem_iUnion.2 ⟨(c w).toAdd, mem_interior.2
+    ⟨{w' | (c w').toAdd < (c w).toAdd + 1}, fun w' hw' ↦ ?_, ?_, Nat.lt_succ_self _⟩⟩
+  · obtain ⟨n, v, rfl⟩ := exists_mk_eq w'
+    rw [mem_preimage, map_mk, mem_filtration_iff, length_mk, Finset.card_filter]
+    refine le_trans (Finset.sum_le_sum fun i _ ↦ ?_) ((hc v).symm.trans_le (Nat.lt_succ_iff.1 hw'))
+    by_cases hi : v i ∈ U
+    · simp [show N.endpoint (v i) = x₀ from interior_subset hi]
+    · simp only [mem_compl_iff, hi, not_false_eq_true, indicator_of_mem, Pi.one_apply]
+      split_ifs <;> simp
+  · refine isOpen_iff.2 fun n S g ↦ ?_
+    simp only [preimage_ofPred_eq, hc]
+    have hs : UpperSemicontinuous fun s : S ↦ ∑ i, Uᶜ.indicator (1 : X → ℕ) (g s i) :=
+      upperSemicontinuous_sum fun i _ ↦
+        (isOpen_interior.isClosed_compl.upperSemicontinuous_indicator zero_le_one).comp
+          ((continuous_apply i).comp g.continuous)
+    exact hs.isOpen_preimage _
+
+include N in
+/-- A compact set of words is deformed into a single stage. -/
+private theorem exists_mapsTo_filtration {K : Set (JamesReducedProduct X x₀)} (hK : IsCompact K)
+    (r : ℕ) :
+    ∃ s, r ≤ s ∧ MapsTo (map N.endpoint N.endpoint_self) K (filtration X x₀ s) := by
+  obtain ⟨s, hs⟩ := hK.elim_directed_cover _ (fun _ ↦ isOpen_interior)
+    ((subset_univ K).trans (iUnion_interior_preimage_filtration N).superset)
+    (Monotone.directed_le fun _ _ h ↦ interior_mono (preimage_mono (filtration_monotone h)))
+  exact ⟨max r s, le_max_left _ _, fun w hw ↦
+    filtration_monotone (le_max_right r s) (mem_preimage.1 (interior_subset (hs hw)))⟩
+
+variable (X x₀) in
+/-- **The homology of the James reduced product is the colimit of the homology of its stages**, when
+the basepoint has a neighbourhood that deforms into it. The space `X` need not be `T₁`. -/
+def isColimitSingularHomologyFiltration (hx₀ : Nonempty (NeighborhoodDeformation ({x₀} : Set X)))
+    {k : Type u} [Ring k] (M : ModuleCat.{u} k) (n : ℕ) :
+    IsColimit (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj M).mapCocone
+      (TopCat.subspaceCocone (filtration_monotone (X := X) (x₀ := x₀)))) := by
+  refine isColimitMapCoconeSingularHomologyOfCompactApprox M n _ (fun K hK ↦ ?_)
+    fun r K L _ hL hKL ↦ ?_
+  · obtain ⟨N⟩ := hx₀
+    obtain ⟨s, -, hs⟩ := exists_mapsTo_filtration N hK 0
+    refine ⟨s, ⟨hs.restrict, (map _ _).continuous_toFun.restrict hs⟩, ?_⟩
+    have h : (map N.endpoint N.endpoint_self).toContinuousMap.Homotopic (.id _) := by
+      have h := (mapHomotopy (ContinuousMap.id_apply x₀) N.homotopyRel).toHomotopy.symm
+      rw [map_id] at h
+      -- The continuous map underlying the identity homomorphism is the identity by definition.
+      exact ⟨h⟩
+    -- The leg of the cocone at `s` is the inclusion of `J_s X`, so its composite with the
+    -- restricted map is by definition the endpoint map on `K`.
+    exact h.comp (.refl (ContinuousMap.subtypeVal K))
+  · obtain ⟨N⟩ := hx₀
+    obtain ⟨s, hrs, hs⟩ := exists_mapsTo_filtration N hL r
+    let e : C(L, filtration X x₀ s) := ⟨hs.restrict, (map _ _).continuous_toFun.restrict hs⟩
+    refine ⟨s, homOfLE hrs, e, ?_⟩
+    have h : (filtrationMap N.endpoint N.endpoint_self s).Homotopic (.id _) := by
+      simpa only [filtrationMap_id] using ContinuousMap.Homotopic.symm
+        ⟨(filtrationMapHomotopy (ContinuousMap.id_apply x₀) N.homotopyRel s).toHomotopy⟩
+    let i : C(K, filtration X x₀ s) :=
+      (ContinuousMap.inclusion (filtration_monotone hrs)).comp (ContinuousMap.subtypeVal K)
+    -- On `K` the map `e` is the restriction of the endpoint to the stage `J_s X`.
+    have he : (filtrationMap N.endpoint N.endpoint_self s).comp i =
+        e.comp ⟨hKL.restrict, (ContinuousMap.subtypeVal _).continuous.restrict hKL⟩ :=
+      ContinuousMap.ext fun w ↦ Subtype.ext (coe_filtrationMap N.endpoint _ s (i w))
+    -- The transition map from `J_r X` to `J_s X` is by definition the inclusion, so `i` is its
+    -- composite with the inclusion of `K`.
+    exact he ▸ h.comp (.refl i)
+
+end Homology
 
 variable [T1Space X] {N : Type*} [Finite N]
 
