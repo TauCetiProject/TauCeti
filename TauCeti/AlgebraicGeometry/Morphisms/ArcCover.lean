@@ -22,7 +22,8 @@ along `f` after an injective local homomorphism `V →+* W` to another valuation
 most one: there is `Spec W ⟶ Y` making the square commute. This is the arc-cover condition of
 Bhatt and Mathew. It differs from the v-cover condition only in testing valuation rings of rank at
 most one, and the covers it admits include `Spec (A ⧸ I) ⨿ Spec B ⟶ Spec A` for every Milnor
-square, among them the splitting of a valuation domain at a prime, which is not a v-cover.
+square, among them the splitting of a valuation domain at a prime, which is not a v-cover when the
+prime is neither zero nor maximal.
 
 On affine schemes the predicate is the arc-cover condition `RingHom.IsArcCover` on ring
 homomorphisms, read through `Spec`. Arc-covers contain the isomorphisms, compose, are stable under
