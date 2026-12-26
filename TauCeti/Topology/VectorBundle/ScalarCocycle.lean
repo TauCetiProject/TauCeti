@@ -75,6 +75,7 @@ theorem exists_continuousOn_eq_mul_of_cocycle {𝕜 ι B : Type*} [NontriviallyN
         ((hg j i).mono (inter_comm _ _).subset).smul continuousOn_const
       coordChange_comp := fun i j k x hx v ↦ by
         simp [← hcocycle k j i x ⟨⟨hx.2, hx.1.2⟩, hx.1.1⟩, mul_assoc] }
+  have hZ (i j : ι) (x : B) (c : 𝕜) : Z.coordChange i j x c = g j i x * c := by simp [Z]
   have (x : B) : IsTopologicalAddGroup (Z.Fiber x) := inferInstanceAs (IsTopologicalAddGroup 𝕜)
   have (x : B) : ContinuousSMul 𝕜 (Z.Fiber x) := inferInstanceAs (ContinuousSMul 𝕜 𝕜)
   -- The coordinates of a nowhere zero section of it.
@@ -85,8 +86,8 @@ theorem exists_continuousOn_eq_mul_of_cocycle {𝕜 ι B : Type*} [NontriviallyN
     fun i x hx ↦ mul_ne_zero (hg₀ i (a x) x ⟨hx, ha x⟩) (hw₀ x), fun i j x hx ↦ ?_⟩
   · refine (continuous_snd.comp_continuousOn ((Z.localTriv i).continuousOn.comp hw.continuousOn
       fun x hx ↦ (Z.mem_localTriv_source i _).2 hx)).congr fun x _ ↦ ?_
-    -- The coordinate in the trivialization `i` is the coordinate change applied to `w x`.
-    rfl
+    exact ((congrArg Prod.snd (Z.localTriv_apply (i := i) (.mk' 𝕜 x (w x)))).trans
+      (hZ (a x) i x (v x))).symm
   · rw [← mul_assoc, hcocycle i j (a x) x ⟨hx, ha x⟩]
 
 end TauCeti

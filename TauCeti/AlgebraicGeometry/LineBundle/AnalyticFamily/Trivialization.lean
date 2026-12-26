@@ -96,6 +96,16 @@ variable {M N : X.Modules} {φ : V → Points (R := ℂ) f}
 
 attribute [simp] value_add value_smul
 
+/-- Two holomorphic trivializations with the same values of all sections are equal. -/
+@[ext]
+theorem ext {T T' : AnalyticTrivialization M φ}
+    (h : ∀ (U : X.Opens) (s : Γ(M, U)) (z : V), T.value s z = T'.value s z) : T = T' := by
+  cases T
+  cases T'
+  congr
+  funext U s z
+  exact h U s z
+
 /-- The value of a section is `0` where the family is not in its domain. -/
 theorem value_of_notMem (T : AnalyticTrivialization M φ) {U : X.Opens} (s : Γ(M, U)) {z : V}
     (hz : (φ z).val (closedPoint ℂ) ∉ U) : T.value s z = 0 := by
@@ -238,7 +248,7 @@ theorem exists_automorphyFactor (hφ : ∀ z, IsAnalyticFamilyAt φ z) {L : Subm
   refine ⟨⟨fun g z ↦ u (toAdd g) z, fun z ↦ ?_, fun g h z ↦ ?_⟩, fun g ↦ hud _,
     fun l U s z ↦ hu l s z⟩
   · simpa using hadd 0 0 z
-  · rw [toAdd_mul, hadd, ← toAdd_vadd, Submodule.vadd_def, vadd_eq_add, add_comm z]
+  · rw [toAdd_mul, hadd, AutomorphyFactor.smul_eq_add_toAdd]
 
 end Line
 

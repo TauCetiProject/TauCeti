@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Group.AutomorphyFactor.Basic
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Analysis.Complex.ContinuousLog.Basic
 import TauCeti.Analysis.Complex.ContinuousLog.SimplyConnected
 
 /-!
@@ -63,15 +64,7 @@ open scoped Real
 
 namespace TauCeti.AutomorphicBundles.AutomorphyFactor
 
-variable {V : Type*} [NormedAddCommGroup V] {L : Submodule ℤ V}
-
-/-- The cocycle relation of a factor of automorphy for translations, written additively. -/
-theorem apply_ofAdd_add (J : AutomorphyFactor (Multiplicative L) V ℂˣ) (l m : L) (z : V) :
-    J (ofAdd (l + m)) z = J (ofAdd l) (z + m) * J (ofAdd m) z := by
-  rw [ofAdd_add, J.map_mul, ofAdd_smul, Submodule.vadd_def, vadd_eq_add, add_comm (m : V) z]
-
-variable [NormedSpace ℝ V]
-
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {L : Submodule ℤ V}
 variable (J J' : AutomorphyFactor (Multiplicative L) V ℂˣ)
 
 /-- **Logarithms of a factor of automorphy** form a cocycle up to integers: if `f`, `g` and `h` are
@@ -185,8 +178,7 @@ theorem alternatingForm_changeFrame {u : V → ℂˣ} (hu : Continuous fun z ↦
   -- Logarithms of the new factor.
   have hlog {k : L} {w : V → ℂ} (hw : ∀ z, exp (2 * π * I * w z) = J (ofAdd k) z) (z : V) :
       exp (2 * π * I * (v (z + k) + w z - v z)) = J.changeFrame u (ofAdd k) z := by
-    rw [mul_sub, mul_add, exp_sub, exp_add, hvu, hvu, hw, changeFrame_apply, ofAdd_smul,
-      Submodule.vadd_def, vadd_eq_add, add_comm (k : V) z]
+    rw [mul_sub, mul_add, exp_sub, exp_add, hvu, hvu, hw, changeFrame_apply_ofAdd]
     simp [div_eq_mul_inv]
   have h := coe_alternatingForm_eq hJu (f := fun z ↦ v (z + l) + f z - v z)
     (g := fun z ↦ v (z + m) + g z - v z) (by fun_prop) (by fun_prop) (hlog hfJ) (hlog hgJ) 0

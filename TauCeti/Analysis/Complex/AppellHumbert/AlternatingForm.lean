@@ -56,9 +56,8 @@ noncomputable def automorphyFactor : AutomorphyFactor (Multiplicative L) V ℂˣ
   map_one' z := by ext; simp
   map_mul' g h z := by
     ext
-    simp only [Units.val_mk0, Units.val_mul, toAdd_mul, ← toAdd_vadd, Submodule.vadd_def,
-      vadd_eq_add]
-    rw [D.factor_cocycle, add_comm z]
+    rw [Units.val_mul, Units.val_mk0, Units.val_mk0, Units.val_mk0, toAdd_mul,
+      AutomorphyFactor.smul_eq_add_toAdd, D.factor_cocycle]
 
 /-- The values of the factor of automorphy of an Appell–Humbert datum. -/
 @[simp]

@@ -68,19 +68,6 @@ variable {k : Type} [CommRing k] [Algebra k ℂ] {A : Over (Spec (.of k))} [GrpO
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {e : V →+ Additive (Points (R := ℂ) A.hom)} {L : Submodule ℤ V}
 
-omit [FiniteDimensional ℂ V] in
-private theorem isAnalyticFamilyAt_toMul (h : IsUniformization e) (z : V) :
-    IsAnalyticFamilyAt (fun z ↦ (e z).toMul) z :=
-  ((isUniformization_complex_iff.1 h).2.2.2.1 z).isAnalyticFamilyAt
-
-omit [NormedSpace ℂ V] [FiniteDimensional ℂ V] in
-private theorem toMul_add_eq (hL : e.ker = L.toAddSubgroup) (l : V) (hl : l ∈ L) (z : V) :
-    (e (z + l)).toMul = (e z).toMul := by
-  have h : e l = 0 := by
-    rw [← AddMonoidHom.mem_ker, hL]
-    exact hl
-  rw [map_add, h, add_zero]
-
 private theorem exists_lineBundleForm (h : IsUniformization e) (hL : e.ker = L.toAddSubgroup)
     (M : A.left.Modules) [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible A.left M] :
     ∃ E : LinearMap.BilinForm ℤ L,
@@ -92,7 +79,7 @@ private theorem exists_lineBundleForm (h : IsUniformization e) (hL : e.ker = L.t
         E = J.alternatingForm fun g ↦ (hJ g).continuous := by
   have hφ := h.isAnalyticFamilyAt_toMul
   obtain ⟨T₀⟩ := nonempty_analyticTrivialization M hφ
-  obtain ⟨J₀, hJ₀, hT₀⟩ := T₀.exists_automorphyFactor hφ (toMul_add_eq hL)
+  obtain ⟨J₀, hJ₀, hT₀⟩ := T₀.exists_automorphyFactor hφ (fun _ hl ↦ toMul_add_of_mem hL hl)
   refine ⟨J₀.alternatingForm fun g ↦ (hJ₀ g).continuous, fun T J hJ hT ↦ ?_⟩
   -- The trivializations differ by a function `u`, and the factors by the change of frame `u`.
   obtain ⟨u, hu, huT⟩ := AnalyticTrivialization.exists_differentiable_value_eq_mul hφ T₀ T
@@ -101,13 +88,10 @@ private theorem exists_lineBundleForm (h : IsUniformization e) (hL : e.ker = L.t
     obtain ⟨U, -, s, hs⟩ := T₀.exists_value_ne_zero z
     refine mul_right_cancel₀ (mul_ne_zero (u z).ne_zero hs) ?_
     have h₁ := hT (toAdd g) s z
-    rw [huT, huT, hT₀] at h₁
-    rw [ofAdd_toAdd] at h₁
-    rw [← h₁, AutomorphyFactor.changeFrame_apply, ← toAdd_vadd, Submodule.vadd_def, vadd_eq_add,
-      add_comm z]
-    simp only [Units.val_mul]
-    linear_combination -((u ((toAdd g : L) + z) : ℂ) * J₀ g z * T₀.value s z) *
-      (u z).inv_mul
+    rw [huT, huT, hT₀, ofAdd_toAdd] at h₁
+    rw [← h₁, ← ofAdd_toAdd g, AutomorphyFactor.changeFrame_apply_ofAdd]
+    simp only [Units.val_mul, ofAdd_toAdd]
+    linear_combination -((u (z + (toAdd g : L)) : ℂ) * J₀ g z * T₀.value s z) * (u z).inv_mul
   subst hJu
   exact (AutomorphyFactor.alternatingForm_changeFrame _ hu.continuous _).symm
 
@@ -145,7 +129,7 @@ theorem exists_lineBundleForm_eq_alternatingForm :
       h.lineBundleForm hL M = J.alternatingForm fun g ↦ (hJ g).continuous := by
   have hφ := h.isAnalyticFamilyAt_toMul
   obtain ⟨T⟩ := nonempty_analyticTrivialization M hφ
-  obtain ⟨J, hJ, hT⟩ := T.exists_automorphyFactor hφ (toMul_add_eq hL)
+  obtain ⟨J, hJ, hT⟩ := T.exists_automorphyFactor hφ (fun _ hl ↦ toMul_add_of_mem hL hl)
   exact ⟨T, J, hJ, hT, h.lineBundleForm_eq_alternatingForm hL T hJ hT⟩
 
 /-- The form of a line bundle is alternating. -/
@@ -182,7 +166,7 @@ theorem lineBundleForm_unit :
   -- The values are those of a regular function at `e (z + l) = e z`.
   exact (AnalyticTrivialization.unit_value _ s _).trans <|
     (congrArg (fun x : Points (R := ℂ) A.hom ↦ x.val.sectionValue (X := A.left) (U := U) s)
-      (toMul_add_eq hL l l.property z)).trans (AnalyticTrivialization.unit_value _ s z).symm
+      (toMul_add_of_mem hL l.property z)).trans (AnalyticTrivialization.unit_value _ s z).symm
 
 end TauCeti.SchemePointTopology.IsUniformization
 

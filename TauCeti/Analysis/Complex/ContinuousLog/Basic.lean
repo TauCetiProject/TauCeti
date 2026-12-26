@@ -111,6 +111,10 @@ source of the enclosure hypothesis `Conformal/Crosscut/Inside.lean` consumes.
   principal logarithm.
 * `TauCeti.eq_of_isPreconnected_of_forall_exp_eq_one` — a preconnected set of logarithms of `1` is
   a single point.
+* `TauCeti.exists_int_forall_eq_add_of_exp_eq`,
+  `Continuous.exists_int_forall_eq_add_of_exp_two_pi_mul_I_eq` — on a preconnected space two
+  continuous logarithms of one function differ by an integer multiple of `2πi`, or by an integer in
+  the normalization `exp (2πi f)`.
 * `TauCeti.HasContinuousLogOn.union` — **gluing**: logarithms on two closed sets with preconnected
   overlap combine into one on the union.
 * `TauCeti.hasContinuousLogOn_sub_div_sub_of_norm_lt` — the Borsuk map of two points closer to each
@@ -276,6 +280,18 @@ theorem exists_int_forall_eq_add_of_exp_eq [PreconnectedSpace X] {u v : X → �
     (by rintro _ ⟨y, rfl⟩; exact h1 y) (mem_range_self x) (mem_range_self x₀)
   simp only [Pi.sub_apply] at this
   linear_combination this + hk
+
+/-- Two continuous functions on a preconnected space with the same exponential `exp (2πi f)` differ
+by an integer. -/
+theorem _root_.Continuous.exists_int_forall_eq_add_of_exp_two_pi_mul_I_eq [PreconnectedSpace X]
+    {f g : X → ℂ} (hf : Continuous f) (hg : Continuous g)
+    (h : ∀ x, Complex.exp (2 * π * Complex.I * f x) = Complex.exp (2 * π * Complex.I * g x)) :
+    ∃ n : ℤ, ∀ x, g x = f x + n := by
+  obtain ⟨n, hn⟩ := exists_int_forall_eq_add_of_exp_eq (u := fun x ↦ 2 * π * Complex.I * f x)
+    (v := fun x ↦ 2 * π * Complex.I * g x) (by fun_prop) (by fun_prop) h
+  refine ⟨n, fun x ↦ mul_left_cancel₀ Complex.two_pi_I_ne_zero ?_⟩
+  rw [hn x]
+  ring
 
 /-- Two logarithms of `g` on `S` and on `T` with preconnected overlap combine into one function that
 is a logarithm of `g` on `S ∪ T` and is continuous on each of the two pieces. Two logarithms of `g`

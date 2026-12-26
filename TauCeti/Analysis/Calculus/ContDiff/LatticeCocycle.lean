@@ -9,8 +9,7 @@ public import Mathlib.Algebra.Module.ZLattice.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
-import Mathlib.Topology.Algebra.InfiniteSum.Basic
-import TauCeti.Analysis.Calculus.BumpFunction.LatticePartition
+import TauCeti.Analysis.Calculus.BumpFunction.DiscreteSubgroupPartition
 
 /-!
 # Smooth additive cocycles of a discrete subgroup are coboundaries
@@ -26,8 +25,6 @@ the function `θ z = -∑ a, χ (z - a) • c (-a) z` works.
 
 ## Main results
 
-* `Submodule.exists_contDiff_locallyFinite_finsum_translates_eq_one`: a smooth function whose
-  translates by a discrete subgroup are a partition of unity.
 * `Submodule.exists_contDiff_forall_add_sub_eq_of_cocycle`: a `Cⁿ` additive cocycle of a discrete
   subgroup is a `Cⁿ` coboundary.
 
@@ -44,57 +41,6 @@ open scoped ContDiff Manifold
 namespace Submodule
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-
-private theorem exists_translates_eq_one_of_isZLattice (L : Submodule ℤ V) [DiscreteTopology L]
-    [IsZLattice ℝ L] :
-    ∃ χ : V → ℝ, ContDiff ℝ ∞ χ ∧ (LocallyFinite fun a : L ↦ support fun z ↦ χ (z - a)) ∧
-      ∀ z, ∑ᶠ a : L, χ (z - a) = 1 := by
-  have : ProperSpace V := FiniteDimensional.proper ℝ V
-  obtain ⟨χ, hχ, hχc, -, hsum⟩ := ZLattice.exists_hasSum_translates_eq_one L
-  -- Only finitely many translates of `χ` meet a given ball.
-  have hlf : LocallyFinite fun a : L ↦ support fun z ↦ χ (z - a) := fun x ↦ by
-    refine ⟨Metric.closedBall x 1, Metric.closedBall_mem_nhds x one_pos, ?_⟩
-    have hK : IsCompact ((fun p : V × V ↦ p.1 - p.2) '' (Metric.closedBall x 1 ×ˢ tsupport χ)) :=
-      ((isCompact_closedBall x 1).prod hχc.isCompact).image (by fun_prop)
-    have hL : IsClosed (L : Set V) := by
-      rw [← Submodule.coe_toAddSubgroup]
-      exact AddSubgroup.isClosed_of_discreteTopology
-    refine ((Metric.finite_isBounded_inter_isClosed DiscreteTopology.isDiscrete hK.isBounded
-      hL).preimage Subtype.val_injective.injOn).subset ?_
-    rintro a ⟨y, hy, hyB⟩
-    exact ⟨⟨(y, y - a), ⟨hyB, subset_tsupport _ hy⟩, sub_sub_cancel y (a : V)⟩, a.property⟩
-  exact ⟨χ, hχ, hlf, fun z ↦ by
-    rw [← tsum_eq_finsum (L := .unconditional L) (hlf.point_finite z), (hsum z).tsum_eq]⟩
-
-/-- **A partition of unity by translates.** For a discrete subgroup `L` of a finite-dimensional real
-normed space there is a smooth function whose translates by `L` are locally finite and sum
-to `1`. -/
-theorem exists_contDiff_locallyFinite_finsum_translates_eq_one (L : Submodule ℤ V)
-    [DiscreteTopology L] :
-    ∃ χ : V → ℝ, ContDiff ℝ ∞ χ ∧ (LocallyFinite fun a : L ↦ support fun z ↦ χ (z - a)) ∧
-      ∀ z, ∑ᶠ a : L, χ (z - a) = 1 := by
-  -- `L` is a full lattice in its real span `F`; compose with a projection `p` to `F`.
-  let F := span ℝ (L : Set V)
-  let L₀ := ZLattice.comap ℝ L F.subtype
-  have : DiscreteTopology L₀ :=
-    ZLattice.comap_discreteTopology ℝ L F.subtypeL.continuous F.injective_subtype
-  have : IsZLattice ℝ L₀ := ⟨by
-    rw [ZLattice.coe_comap, ← (map_injective_of_injective F.injective_subtype).eq_iff, map_span,
-      map_top, range_subtype, image_preimage_eq_of_subset fun x hx ↦ ⟨⟨x, subset_span hx⟩, rfl⟩]⟩
-  obtain ⟨p₀, hp₀⟩ := F.subtype.exists_leftInverse_of_injective F.ker_subtype
-  let p : V →L[ℝ] F := p₀.toContinuousLinearMap
-  let e : L ≃ L₀ :=
-    { toFun a := ⟨⟨a, subset_span a.property⟩, a.property⟩
-      invFun a := ⟨a, a.property⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
-  have hp (a : L) : p a = e a := LinearMap.congr_fun hp₀ (e a : F)
-  obtain ⟨χ, hχ, hlf, hsum⟩ := exists_translates_eq_one_of_isZLattice L₀
-  refine ⟨χ ∘ p, hχ.comp p.contDiff, ?_, fun z ↦ ?_⟩
-  · have h := (hlf.comp_injective e.injective).preimage_continuous p.continuous
-    simpa only [comp_apply, map_sub, hp, ← support_comp_eq_preimage, comp_def] using h
-  · simpa only [comp_apply, map_sub, hp] using
-      (finsum_comp_equiv e (f := fun a : L₀ ↦ χ (p z - a))).trans (hsum (p z))
 
 /-- **Smooth additive cocycles of a discrete subgroup are coboundaries.** If `c l` is `Cⁿ` for every
 `l` in the discrete subgroup `L`, and `c (l + m) z = c l (z + m) + c m z`, then there is a `Cⁿ`

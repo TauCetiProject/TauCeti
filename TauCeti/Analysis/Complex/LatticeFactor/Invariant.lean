@@ -10,11 +10,11 @@ public import TauCeti.Analysis.Complex.LatticeFactor.AlternatingForm
 public import TauCeti.Geometry.Hodge.WeightOne.ComplexTorus
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.Calculus.ContDiff.LatticeCocycle
+import TauCeti.Analysis.Calculus.ParametricIntegral.Segment
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.ContinuousLog.SimplyConnected
 import TauCeti.MeasureTheory.Group.FundamentalDomain.SegmentAverage
@@ -78,34 +78,6 @@ private theorem continuous_extForm {θ : V → V →L[ℂ] ℂ} (hθ : ContDiff 
     Continuous fun z ↦ extForm θ z v w :=
   (continuous_fderiv_apply_apply hθ v w).sub (continuous_fderiv_apply_apply hθ w v)
 
-/-- The integral of a one-form along a segment is computed by a derivative: the increment along `l`
-of the values at `w` is the integral of `Dθ l w`. -/
-private theorem sub_eq_intervalIntegral {θ : V → V →L[ℂ] ℂ} (hθ : ContDiff ℝ 1 θ) (z l w : V) :
-    θ (z + l) w - θ z w = ∫ t in (0 : ℝ)..1, fderiv ℝ θ (z + t • l) l w := by
-  have hd (t : ℝ) : HasDerivAt (fun t : ℝ ↦ θ (z + t • l) w) (fderiv ℝ θ (z + t • l) l w) t := by
-    have h₁ : HasDerivAt (fun t : ℝ ↦ z + t • l) l t := by
-      simpa using ((hasDerivAt_id t).smul_const l).const_add z
-    have h₂ := ((hθ.differentiable (by simp) (z + t • l)).hasFDerivAt).comp_hasDerivAt t h₁
-    exact ((ContinuousLinearMap.apply ℂ ℂ w).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t h₂
-  have hc : Continuous fun t : ℝ ↦ fderiv ℝ θ (z + t • l) l w :=
-    (continuous_fderiv_apply_apply hθ l w).comp (by fun_prop)
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hd t) (hc.intervalIntegrable _ _)]
-  simp
-
-/-- The increment of an entire function along `v` is the integral of its differential. -/
-private theorem apply_add_sub_eq_intervalIntegral [FiniteDimensional ℂ V] {f : V → ℂ}
-    (hf : Differentiable ℂ f) (z v : V) :
-    f (z + v) - f z = ∫ t in (0 : ℝ)..1, fderiv ℂ f (z + t • v) v := by
-  have hd (t : ℝ) : HasDerivAt (fun t : ℝ ↦ f (z + t • v)) (fderiv ℂ f (z + t • v) v) t := by
-    have h₁ : HasDerivAt (fun t : ℝ ↦ z + t • v) v t := by
-      simpa using ((hasDerivAt_id t).smul_const v).const_add z
-    exact ((hf (z + t • v)).hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt t h₁
-  have hc : Continuous fun t : ℝ ↦ fderiv ℂ f (z + t • v) v :=
-    (((hf.contDiff_of_finiteDimensional (n := 1)).continuous_fderiv (by simp)).comp
-      (by fun_prop)).clm_apply continuous_const
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hd t) (hc.intervalIntegrable _ _)]
-  simp
-
 /-- If the increment of `θ` by `k` is the differential of an entire function, then `dθ` is periodic
 under `k`, because second derivatives are symmetric. -/
 private theorem periodic_extForm [FiniteDimensional ℂ V] {θ : V → V →L[ℂ] ℂ} (hθ : ContDiff ℝ 1 θ)
@@ -136,18 +108,32 @@ private theorem neg_sub_sub_eq_intervalIntegral [FiniteDimensional ℂ V] {θ : 
       ∫ a in (0 : ℝ)..1, ∫ b in (0 : ℝ)..1, extForm θ (z + a • l + b • m) l m := by
   have hD (v w : V) : Continuous fun p : ℝ × ℝ ↦ fderiv ℝ θ (z + p.1 • l + p.2 • m) v w :=
     (continuous_fderiv_apply_apply hθ v w).comp (by fun_prop)
+  -- The fundamental theorem of calculus along segments, for the values of `θ` and for `f`, `g`.
+  have hθi (y v w : V) : θ (y + v) w - θ y w = ∫ t in (0 : ℝ)..1, fderiv ℝ θ (y + t • v) v w := by
+    let ev : (V →L[ℂ] ℂ) →L[ℝ] ℂ := (ContinuousLinearMap.apply ℂ ℂ w).restrictScalars ℝ
+    have hd (z : V) : fderiv ℝ (ev ∘ θ) z v = fderiv ℝ θ z v w := by
+      rw [(ev.hasFDerivAt.comp z (hθ.differentiable one_ne_zero z).hasFDerivAt).fderiv]
+      simp [ev]
+    have h := sub_eq_intervalIntegral_fderiv_apply (𝕜 := ℝ) (f := ev ∘ θ) (a := y) (b := y + v)
+      fun t _ ↦ (ev.contDiff.comp hθ).contDiffAt
+    simp only [add_sub_cancel_left, hd] at h
+    simpa [ev] using h
+  have hi {h : V → ℂ} (hh : Differentiable ℂ h) (y v : V) :
+      h (y + v) - h y = ∫ t in (0 : ℝ)..1, fderiv ℂ h (y + t • v) v := by
+    simpa using sub_eq_intervalIntegral_fderiv_apply (𝕜 := ℂ) (a := y) (b := y + v)
+      fun t _ ↦ (hh.contDiff_of_finiteDimensional (n := 1)).contDiffAt
   have h₁ : g (z + l) - g z =
       ∫ a in (0 : ℝ)..1, ∫ b in (0 : ℝ)..1, fderiv ℝ θ (z + a • l + b • m) m l := by
-    rw [apply_add_sub_eq_intervalIntegral hg]
+    rw [hi hg]
     refine intervalIntegral.integral_congr fun a _ ↦ ?_
     rw [← hθg, sub_apply]
-    exact sub_eq_intervalIntegral hθ _ _ _
+    exact hθi _ _ _
   have h₂ : f (z + m) - f z =
       ∫ a in (0 : ℝ)..1, ∫ b in (0 : ℝ)..1, fderiv ℝ θ (z + a • l + b • m) l m := by
-    rw [apply_add_sub_eq_intervalIntegral hf, intervalIntegral_intervalIntegral_swap]
+    rw [hi hf, intervalIntegral_intervalIntegral_swap]
     · refine intervalIntegral.integral_congr fun b _ ↦ ?_
       rw [← hθf, sub_apply]
-      refine (sub_eq_intervalIntegral hθ _ _ _).trans ?_
+      refine (hθi _ _ _).trans ?_
       exact intervalIntegral.integral_congr fun a _ ↦ by simp only [add_right_comm]
     · exact ((hD l m).continuousOn.integrableOn_compact
         (isCompact_uIcc.prod isCompact_uIcc)).mono_set
