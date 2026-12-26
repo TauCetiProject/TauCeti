@@ -120,7 +120,6 @@ theorem faithfullyFlat_pi_map {ι : Type*} {B : ι → Type*} [∀ i, CommRing (
     (hR : (p : R) = 0) [PerfectRing R p] [∀ i, PerfectRing (B i) p] {f : ∀ i, R →+* B i}
     (hf : (RingHom.pi f).FaithfullyFlat) (n : ℕ) :
     (RingHom.pi fun i ↦ map (p := p) n (f i)).FaithfullyFlat := by
-  have : PerfectRing (∀ i, B i) p := ⟨.piMap fun i ↦ PerfectRing.bijective_frobenius⟩
   have h : (RingHom.pi fun i ↦ map (p := p) n (f i)) =
       (RingHom.pi fun i ↦ map n (Pi.evalRingHom B i)).comp (map n (RingHom.pi f)) :=
     RingHom.ext fun x ↦ funext fun i ↦

@@ -29,6 +29,8 @@ the composition factors of `G` are those of `N` together with `ZMod p`, while
 ## Main results
 
 * `TauCeti.compositionFactors_of_isSolvable`: the composition factors of a finite solvable group.
+* `TauCeti.exists_prime_of_mem_compositionFactors_of_isSolvable`: every composition factor of a
+  finite solvable group is cyclic of a prime order dividing the order of the group.
 * `TauCeti.compositionLength_of_isSolvable`: the composition length of a finite solvable group is
   `Ω(Nat.card G)`.
 -/
@@ -79,6 +81,15 @@ theorem compositionFactors_of_isSolvable (G : Type u) [Group G] [Finite G] [Grou
     IsoClass.mk_eq_mk_of_mulEquiv e, ih _ hlt _ rfl, Multiset.coe_eq_coe.2 (hperm.pmap _
       (H₂ := fun _ h ↦ hperm.symm.subset h |> Nat.prime_of_mem_primeFactorsList)),
     List.pmap_cons, ← Multiset.cons_coe, Multiset.singleton_add]
+
+/-- Every **composition factor of a finite solvable group** `G` is the cyclic group `ZMod p` for a
+prime `p` dividing `Nat.card G`. -/
+theorem exists_prime_of_mem_compositionFactors_of_isSolvable {G : Type u} [Group G] [Finite G]
+    [Group.IsSolvable G] {c : IsoClass} (hc : c ∈ compositionFactors G) :
+    ∃ (p : ℕ) (_ : Fact p.Prime), p ∣ Nat.card G ∧ c = IsoClass.mk (Multiplicative (ZMod p)) := by
+  rw [compositionFactors_of_isSolvable] at hc
+  obtain ⟨p, hp, rfl⟩ := List.mem_pmap.mp (Multiset.mem_coe.mp hc)
+  exact ⟨p, ⟨Nat.prime_of_mem_primeFactorsList hp⟩, Nat.dvd_of_mem_primeFactorsList hp, rfl⟩
 
 /-- The composition length of a finite solvable group `G` is the number `Ω(Nat.card G)` of prime
 factors of its order, counted with multiplicity. -/

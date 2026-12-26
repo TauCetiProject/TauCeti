@@ -86,7 +86,7 @@ theorem IsCartanInvolutionAtI.of_augmentation_eq_bot
     {h : H ⟶ CommHopfAlgCat.of ℝ S} (hH : HopfIdeal.augmentation ℝ H = ⊥) :
     IsCartanInvolutionAtI h := by
   have hp (p : HopfAlgebra.points (H := H) (CommAlgCat.of ℝ ℝ)) : p = 1 :=
-    WithConv.ofConv_injective (AlgHom.ext_of_augmentation_eq_bot _ _ hH)
+    (AlgHom.subsingleton_withConv_of_augmentation_eq_bot hH).elim p 1
   rw [IsCartanInvolutionAtI.iff_innerConjugationIso,
     hp (h.mapPointsFunctor.app (CommAlgCat.of ℝ ℝ) imaginaryUnitPoint),
     CommHopfAlgCat.innerConjugationIso_one, isCartanInvolution_iff_isCompact]

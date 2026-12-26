@@ -36,7 +36,8 @@ between the two laws.
 Under Mathlib's `eLpNorm` convention a function that is not almost everywhere strongly measurable
 has infinite `Lᵖ` norm, so the right inequality needs the section-law distance to be measurable.
 The general form takes that measurability as a hypothesis. It is discharged for a finite exponent
-`1 ≤ p < ∞` on a Polish target, for kernels of finite `p`-size: their section laws have finite
+`1 ≤ p < ∞` on a Polish target, for almost everywhere measurable kernels of finite `p`-size:
+their section laws have finite
 `p`-moment almost everywhere and agree almost everywhere with the section-law map into the
 Wasserstein space `P_p(Z)`, which is a Borel space, so the section-law distance is almost
 everywhere the Wasserstein distance between two almost everywhere measurable maps. The left
@@ -53,10 +54,10 @@ inequality needs no measurability of the section-law distance.
 
 * `TauCeti.measurable_kernelSectionLaw` and `TauCeti.kernelSectionLaw_congr_ae` — section laws
   depend measurably on the point and only on the kernel up to almost-everywhere equality;
-* `TauCeti.coe_kernelSectionLawWassersteinSpace_ae_eq` and
-  `TauCeti.aemeasurable_kernelSectionLawWassersteinSpace` — for a kernel of finite `p`-size, the
-  section-law map agrees almost everywhere with the section laws and is almost everywhere
-  measurable;
+* `TauCeti.coe_kernelSectionLawWassersteinSpace_ae_eq` — for a kernel of finite `p`-size, the
+  section-law map agrees almost everywhere with the section laws;
+* `TauCeti.aemeasurable_kernelSectionLawWassersteinSpace` — for an almost everywhere measurable
+  kernel, the section-law map is almost everywhere measurable, for every exponent `p`;
 * `TauCeti.kernelSectionLawWassersteinSpace_ae_eq_of_memLp` — for a kernel of finite `p`-size,
   the section-law map does not depend on its Dirac default up to almost-everywhere equality;
 * `TauCeti.eLpNorm_kernelSectionLawEDist_le_gromovWassersteinDistortion` — the `Lᵖ(π)` norm of the
@@ -272,11 +273,29 @@ theorem wassersteinEDist_map_kernelEccentricity_le_iInf_eLpNorm_kernelSectionLaw
   le_iInf₂ fun _ hπ ↦
     wassersteinEDist_map_kernelEccentricity_le_eLpNorm_kernelSectionLawEDist hπ hp hd hωX hωY z₀
 
+/-- The section laws of a kernel of finite `p`-size on an s-finite measure have finite `p`-moment
+almost everywhere, for every exponent `p`. -/
+theorem ae_hasFiniteMoment_kernelSectionLaw [OpensMeasurableSpace Z] [SFinite μ] {z₀ : Z}
+    (hm : MemLp (fun q ↦ edist (ω q) z₀) p (μ.prod μ)) :
+    ∀ᵐ x ∂μ, HasFiniteMoment p (kernelSectionLaw μ ω x) := by
+  filter_upwards [hm.ae_memLp_prod_right] with x hx
+  rw [kernelSectionLaw_def]
+  by_cases h : AEMeasurable (fun x' ↦ ω (x, x')) μ
+  · refine hasFiniteMoment_def.2 ⟨z₀, (memLp_map_measure_iff
+      measurable_edist_right.aestronglyMeasurable h).2 ?_⟩
+    simpa only [Function.comp_def, edist_comm z₀] using hx
+  -- The pushforward along a map that is not almost everywhere measurable is a Dirac law.
+  · have hμ : μ ≠ 0 := by
+      rintro rfl
+      exact h aemeasurable_zero_measure
+    rw [Measure.map_of_not_aemeasurable_of_ne_zero h hμ]
+    exact hasFiniteMoment_dirac p _
+
 end PseudoEMetricSpace
 
 section SectionLawMap
 
-variable [PseudoMetricSpace Z] [OpensMeasurableSpace Z]
+variable [PseudoEMetricSpace Z] [OpensMeasurableSpace Z]
 
 open scoped Classical in
 /-- The **section-law map** of a measured kernel into the Wasserstein space `P_p(Z)`: the outgoing
@@ -322,80 +341,61 @@ theorem kernelSectionLawWassersteinSpace_congr_ae (h : ω =ᵐ[μ.prod μ] ω') 
   · simp only [coe_kernelSectionLawWassersteinSpace, h₁, hx ▸ h₁, ↓reduceIte]
     rfl
 
-/-- For a finite exponent `0 < p < ∞`, the section laws of an almost-everywhere measurable kernel
-of finite `p`-size on a probability measure have finite `p`-moment almost everywhere. -/
-theorem ae_hasFiniteMoment_kernelSectionLaw (hp0 : p ≠ 0) (hp : p ≠ ∞)
-    (hω : AEMeasurable ω (μ.prod μ)) (hm : MemLp (fun q ↦ edist (ω q) z₀) p (μ.prod μ)) :
-    ∀ᵐ x ∂μ, HasFiniteMoment p (kernelSectionLaw μ ω x) := by
-  obtain ⟨ω₀, hω₀, hωω₀⟩ := hω
-  -- The `p`-th moment of the section law of `ω₀` at `x` about `z₀`.
-  set g : X × X → ℝ≥0∞ := fun q ↦ edist (ω₀ q) z₀ ^ p.toReal
-  have hg : Measurable g := (measurable_edist_left.comp hω₀).pow_const _
-  have hsec (x : X) : Measurable fun x' ↦ ω₀ (x, x') := hω₀.comp measurable_prodMk_left
-  have hm₀ : MemLp (fun q ↦ edist (ω₀ q) z₀) p (μ.prod μ) :=
-    hm.ae_eq (hωω₀.mono fun q hq ↦ by rw [hq])
-  have hint := (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp hm₀.aestronglyMeasurable).1
-    hm₀.eLpNorm_lt_top
-  simp only [eNorm_eq_self] at hint
-  rw [lintegral_prod _ hg.aemeasurable] at hint
-  filter_upwards [ae_lt_top hg.lintegral_prod_right' hint.ne, kernelSectionLaw_congr_ae hωω₀]
-    with x hx hx'
-  rw [hx', hasFiniteMoment_iff_lintegral_edist_rpow_ne_top hp0 hp z₀, kernelSectionLaw_def,
-    lintegral_map (measurable_edist_right.pow_const _) (hsec x)]
-  simpa only [edist_comm z₀] using hx.ne
-
-/-- For a kernel of finite `p`-size, `0 < p < ∞`, the section-law map agrees almost everywhere with
-the section laws. -/
-theorem coe_kernelSectionLawWassersteinSpace_ae_eq (hp0 : p ≠ 0) (hp : p ≠ ∞)
-    (hω : AEMeasurable ω (μ.prod μ)) (hm : MemLp (fun q ↦ edist (ω q) z₀) p (μ.prod μ)) :
+/-- For a kernel of finite `p`-size, the section-law map agrees almost everywhere with the section
+laws. -/
+theorem coe_kernelSectionLawWassersteinSpace_ae_eq
+    (hm : MemLp (fun q ↦ edist (ω q) z₀) p (μ.prod μ)) :
     (fun x ↦ ((kernelSectionLawWassersteinSpace p μ ω z₀ x : ProbabilityMeasure Z) : Measure Z))
       =ᵐ[μ] kernelSectionLaw μ ω := by
-  filter_upwards [ae_hasFiniteMoment_kernelSectionLaw hp0 hp hω hm] with x hx
+  filter_upwards [ae_hasFiniteMoment_kernelSectionLaw hm] with x hx
   exact coe_kernelSectionLawWassersteinSpace_of_hasFiniteMoment hx
 
-/-- For a kernel of finite `p`-size, `0 < p < ∞`, the section-law map does not depend on the
-default `z₀` up to almost-everywhere equality: changing the Dirac default changes it only on a
-null set. -/
-theorem kernelSectionLawWassersteinSpace_ae_eq_of_memLp (hp0 : p ≠ 0) (hp : p ≠ ∞)
-    (hω : AEMeasurable ω (μ.prod μ)) {z : Z} (hm : MemLp (fun q ↦ edist (ω q) z) p (μ.prod μ))
+/-- For a kernel of finite `p`-size, the section-law map does not depend on the default `z₀` up to
+almost-everywhere equality: changing the Dirac default changes it only on a null set. -/
+theorem kernelSectionLawWassersteinSpace_ae_eq_of_memLp {z : Z}
+    (hm : MemLp (fun q ↦ edist (ω q) z) p (μ.prod μ))
     (z₀ z₁ : Z) :
     kernelSectionLawWassersteinSpace p μ ω z₀ =ᵐ[μ] kernelSectionLawWassersteinSpace p μ ω z₁ := by
-  filter_upwards [ae_hasFiniteMoment_kernelSectionLaw hp0 hp hω hm] with x hx
+  filter_upwards [ae_hasFiniteMoment_kernelSectionLaw hm] with x hx
   ext1
   simp only [coe_kernelSectionLawWassersteinSpace, hx, ↓reduceIte]
   rfl
 
-/-- For a finite exponent `0 < p < ∞`, the section-law map of a measurable kernel is measurable. -/
-theorem measurable_kernelSectionLawWassersteinSpace (hp0 : p ≠ 0) (hp : p ≠ ∞)
-    (hω : Measurable ω) (z₀ : Z) :
+end SectionLawMap
+
+section Measurability
+
+variable [PseudoMetricSpace Z] [OpensMeasurableSpace Z] [IsProbabilityMeasure μ]
+
+/-- The section-law map of a measurable kernel is measurable, for every exponent `p`. -/
+theorem measurable_kernelSectionLawWassersteinSpace (p : ℝ≥0∞) (hω : Measurable ω) (z₀ : Z) :
     Measurable (kernelSectionLawWassersteinSpace p μ ω z₀) := by
   classical
-  -- The set where the section law has finite `p`-moment is where its `p`-th moment is finite.
+  -- The section law has finite `p`-moment where the eccentricity about `z₀` is finite.
   have hG : MeasurableSet {x | HasFiniteMoment p (kernelSectionLaw μ ω x)} := by
-    have hg : Measurable fun q : X × X ↦ edist z₀ (ω q) ^ p.toReal :=
-      (measurable_edist_right.comp hω).pow_const _
+    have hg : Measurable fun q : X × X ↦ edist (ω q) z₀ := measurable_edist_left.comp hω
     have hset : {x | HasFiniteMoment p (kernelSectionLaw μ ω x)} =
-        (fun x ↦ ∫⁻ x', edist z₀ (ω (x, x')) ^ p.toReal ∂μ) ⁻¹' {∞}ᶜ := by
+        (fun x ↦ eLpNorm (fun x' ↦ edist (ω (x, x')) z₀) p μ) ⁻¹' {∞}ᶜ := by
       ext x
-      rw [Set.mem_ofPred_eq, hasFiniteMoment_iff_lintegral_edist_rpow_ne_top hp0 hp z₀,
-        kernelSectionLaw_def,
-        lintegral_map (measurable_edist_right.pow_const _)
-          (show Measurable fun x' ↦ ω (x, x') from hω.comp measurable_prodMk_left)]
+      have hωx : Measurable fun x' ↦ ω (x, x') := hω.comp measurable_prodMk_left
+      rw [Set.mem_ofPred_eq, kernelSectionLaw_def,
+        hasFiniteMoment_map_iff_memLp_edist hωx.aemeasurable z₀,
+        memLp_iff_eLpNorm_of_isFiniteMeasure, lt_top_iff_ne_top]
       rfl
     rw [hset]
-    exact hg.lintegral_prod_right' (measurableSet_singleton ∞).compl
+    exact hg.eLpNorm_prod_right (measurableSet_singleton ∞).compl
   exact WassersteinSpace.measurable_mk
     (Measurable.ite hG (measurable_kernelSectionLaw hω).subtype_mk measurable_const) _
 
-/-- For a finite exponent `0 < p < ∞`, the section-law map of an almost-everywhere measurable
-kernel is almost-everywhere measurable. -/
-theorem aemeasurable_kernelSectionLawWassersteinSpace (hp0 : p ≠ 0) (hp : p ≠ ∞)
+/-- The section-law map of an almost-everywhere measurable kernel is almost-everywhere measurable,
+for every exponent `p`. -/
+theorem aemeasurable_kernelSectionLawWassersteinSpace (p : ℝ≥0∞)
     (hω : AEMeasurable ω (μ.prod μ)) (z₀ : Z) :
     AEMeasurable (kernelSectionLawWassersteinSpace p μ ω z₀) μ :=
-  ⟨_, measurable_kernelSectionLawWassersteinSpace hp0 hp hω.measurable_mk z₀,
+  ⟨_, measurable_kernelSectionLawWassersteinSpace p hω.measurable_mk z₀,
     kernelSectionLawWassersteinSpace_congr_ae hω.ae_eq_mk⟩
 
-end SectionLawMap
+end Measurability
 
 section Polish
 
@@ -412,16 +412,15 @@ theorem IsCoupling.aestronglyMeasurable_kernelSectionLawEDist [IsProbabilityMeas
     AEStronglyMeasurable (kernelSectionLawEDist p μ ωX ν ωY) π := by
   have : Fact (1 ≤ p) := ⟨hp1⟩
   have : Fact (p ≠ ∞) := ⟨hp⟩
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp1).ne'
   have hfst := hπ.measurePreserving_fst.quasiMeasurePreserving
   have hsnd := hπ.measurePreserving_snd.quasiMeasurePreserving
   -- Almost everywhere, the section-law distance is the distance in `P_p(Z)`, a Borel space.
-  have hΦX := aemeasurable_kernelSectionLawWassersteinSpace hp0 hp hωX z₀
-  have hΦY := aemeasurable_kernelSectionLawWassersteinSpace hp0 hp hωY z₀
+  have hΦX := aemeasurable_kernelSectionLawWassersteinSpace p hωX z₀
+  have hΦY := aemeasurable_kernelSectionLawWassersteinSpace p hωY z₀
   refine ((hΦX.comp_quasiMeasurePreserving hfst).edist
     (hΦY.comp_quasiMeasurePreserving hsnd)).aestronglyMeasurable.congr ?_
-  filter_upwards [hfst.ae_eq_comp (coe_kernelSectionLawWassersteinSpace_ae_eq hp0 hp hωX hmX),
-    hsnd.ae_eq_comp (coe_kernelSectionLawWassersteinSpace_ae_eq hp0 hp hωY hmY)] with q h₁ h₂
+  filter_upwards [hfst.ae_eq_comp (coe_kernelSectionLawWassersteinSpace_ae_eq hmX),
+    hsnd.ae_eq_comp (coe_kernelSectionLawWassersteinSpace_ae_eq hmY)] with q h₁ h₂
   simp only [Function.comp_apply] at h₁ h₂
   rw [kernelSectionLawEDist_def, ← h₁, ← h₂]
   exact WassersteinSpace.edist_def _ _
