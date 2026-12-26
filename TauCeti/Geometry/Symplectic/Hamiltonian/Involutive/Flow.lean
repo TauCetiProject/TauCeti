@@ -10,21 +10,19 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Involutive
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.Submersion
-import TauCeti.Geometry.Manifold.MFDeriv.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Symplectic.Manifold.StronglyNondegenerate
 
 /-!
 # Hamiltonian flows along the fibres of coisotropic submersions
 
-Suppose the kernel of the differential of a submersion `π : M → B` is coisotropic at each point.
-Every solution for the Hamiltonian field of a pullback `g ∘ π` stays in one fibre component on
-a preconnected time set. This holds for a C¹ submersion and an arbitrary base function `g`.
+A solution for the Hamiltonian field of any pullback `g ∘ π` stays in one fibre component on
+a preconnected time set if `π` is a C¹ submersion with coisotropic kernel along the solution.
 
-For a C² submersion on a Hausdorff manifold, two functions differentiable at `π x` with the
-same differential yield the same flow through `x` if the flat map is invertible on its fibre
-component (`flowOf_hamiltonianVectorField_comp_eq_of_isCoisotropic_of_isInvertible`).
+Let `π : M → B` be a C¹ submersion with coisotropic kernels on a Hausdorff manifold. Suppose
+`π` is C² at every point of the initial fibre component and the flat map is invertible there.
+Two functions differentiable at `π x` with the same differential yield the same flow through
+`x` (`flowOf_hamiltonianVectorField_comp_eq_of_isCoisotropic_of_isInvertible`).
 The proof transfers solutions in both directions and obtains uniqueness from a representative
 of the differential that is smooth near `π x`. In finite dimensions nondegeneracy gives
 invertibility automatically.
@@ -43,22 +41,23 @@ variable {E H M F H' B : Type*}
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B]
   {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate) {π : M → B}
 
-section Vertical
+/-- On a preconnected time set, an integral curve of the Hamiltonian field of any pullback
+stays in the initial fibre component if the projection is a C¹ submersion with coisotropic
+kernel along the curve. -/
+theorem mem_connectedComponentIn_of_isCoisotropic {g : B → ℝ}
+    {γ : ℝ → M} {s : Set ℝ} (hγ : IsMIntegralCurveOn γ (σ.hamiltonianVectorField (g ∘ π)) s)
+    (hs : IsPreconnected s) (hπ : ∀ t ∈ s, Manifold.IsSubmersionAt I J 1 π (γ t))
+    (hW : ∀ t ∈ s, (hσ.symplecticFormAt (γ t)).IsCoisotropic (mfderiv I J π (γ t)).ker)
+    {t₀ t : ℝ} (ht₀ : t₀ ∈ s) {x : M} (hx : γ t₀ = x) (ht : t ∈ s) :
+    γ t ∈ connectedComponentIn (π ⁻¹' {π x}) x :=
+  hγ.mem_connectedComponentIn_of_isSubmersionAt hs hπ
+    (fun u hu ↦ LinearMap.mem_ker.mp
+      (hσ.hamiltonianVectorField_comp_mem_ker_mfderiv_of_isCoisotropic (hπ u hu) (hW u hu) g))
+    ht₀ hx ht
 
 variable (hπ : ∀ y, Manifold.IsSubmersionAt I J 1 π y)
 variable (hW : ∀ y, (hσ.symplecticFormAt y).IsCoisotropic (mfderiv I J π y).ker)
 include hπ hW
-
-/-- The Hamiltonian field of any pullback through a C¹ submersion with coisotropic kernels
-preserves the initial fibre component on any preconnected set of times. -/
-theorem mem_connectedComponentIn_of_isCoisotropic {g : B → ℝ}
-    {γ : ℝ → M} {s : Set ℝ} (hγ : IsMIntegralCurveOn γ (σ.hamiltonianVectorField (g ∘ π)) s)
-    (hs : IsPreconnected s) {t₀ t : ℝ} (ht₀ : t₀ ∈ s) {x : M} (hx : γ t₀ = x) (ht : t ∈ s) :
-    γ t ∈ connectedComponentIn (π ⁻¹' {π x}) x :=
-  hγ.mem_connectedComponentIn_of_isSubmersionAt hs
-    (fun _ _ ↦ hπ _)
-    (fun _ _ ↦ LinearMap.mem_ker.mp
-      (hσ.hamiltonianVectorField_comp_mem_ker_mfderiv_of_isCoisotropic (hπ _) (hW _) g)) ht₀ hx ht
 
 /-- Let `π` be a C¹ submersion with coisotropic kernels on a boundaryless model. If the base
 differential vanishes at `π x`, the pullback flow fixes `x` even when `g` is not differentiable
@@ -76,7 +75,8 @@ theorem flowOf_hamiltonianVectorField_comp_eq_self_of_mvfderiv_eq_zero_of_isCois
       (fun _ _ ↦ mdifferentiableAt_id) ?_ h0 ht'
     intro u hu
     have hy : π (γ u) = π x := connectedComponentIn_subset _ _
-      (hσ.mem_connectedComponentIn_of_isCoisotropic hπ hW hγ isPreconnected_Ioo h0 hx hu)
+      (hσ.mem_connectedComponentIn_of_isCoisotropic hγ isPreconnected_Ioo
+        (fun _ _ ↦ hπ _) (fun _ _ ↦ hW _) h0 hx hu)
     rw [mfderiv_id, ContinuousLinearMap.id_apply]
     by_cases hd : MDifferentiableAt J 𝓘(ℝ) g (π (γ u))
     · rw [hamiltonianVectorField_def,
@@ -87,15 +87,12 @@ theorem flowOf_hamiltonianVectorField_comp_eq_self_of_mvfderiv_eq_zero_of_isCois
         (((hπ _).mdifferentiableAt_comp_iff one_ne_zero).not.mpr hd)
   · rw [maximalIntegralCurve_eq_of_not_mem ht]
 
-end Vertical
-
-variable (hπ : ∀ y, Manifold.IsSubmersionAt I J 2 π y)
-variable (hW : ∀ y, (hσ.symplecticFormAt y).IsCoisotropic (mfderiv I J π y).ker)
-include hπ hW
+variable {x : M} (hπ₂ : ∀ y ∈ connectedComponentIn (π ⁻¹' {π x}) x, ContMDiffAt I J 2 π y)
+include hπ₂
 
 open Set in
 private theorem flowOf_comp_eq_of_contMDiffAt [T2Space M]
-    {g k : B → ℝ} {x : M}
+    {g k : B → ℝ}
     (hflat : ∀ y ∈ connectedComponentIn (π ⁻¹' {π x}) x, (σ.flat y).IsInvertible)
     (hg : ContMDiffAt J 𝓘(ℝ) 2 g (π x))
     (hk : MDifferentiableAt J 𝓘(ℝ) k (π x)) (he : mvfderiv J g (π x) = mvfderiv J k (π x))
@@ -104,7 +101,6 @@ private theorem flowOf_comp_eq_of_contMDiffAt [T2Space M]
       flowOf (σ.hamiltonianVectorField (k ∘ π)) t x := by
   have : CompleteSpace E :=
     completeSpace_of_isInvertible_flat (hflat x (mem_connectedComponentIn rfl))
-  have h₁ (y) : Manifold.IsSubmersionAt I J 1 π y := (hπ y).of_le (by simp)
   -- Every solution through x transfers in either direction, even on a bounded interval.
   have transfer {f f' : B → ℝ}
       (heq : ∀ y, π y = π x →
@@ -114,13 +110,14 @@ private theorem flowOf_comp_eq_of_contMDiffAt [T2Space M]
       IsMIntegralCurveOn γ (σ.hamiltonianVectorField (f' ∘ π)) (Ioo a b) := by
     intro u hu
     have hy : π (γ u) = π x := connectedComponentIn_subset _ _
-      (hσ.mem_connectedComponentIn_of_isCoisotropic h₁ hW hγ isPreconnected_Ioo h0 hx hu)
+      (hσ.mem_connectedComponentIn_of_isCoisotropic hγ isPreconnected_Ioo
+        (fun _ _ ↦ hπ _) (fun _ _ ↦ hW _) h0 hx hu)
     rw [← heq _ hy]
     exact hγ u hu
   have heq (y : M) (hy : π y = π x) : σ.hamiltonianVectorField (g ∘ π) y =
       σ.hamiltonianVectorField (k ∘ π) y :=
     hamiltonianVectorField_comp_eq_of_mvfderiv_eq
-      ((h₁ y).contMDiffAt.mdifferentiableAt one_ne_zero)
+      ((hπ y).contMDiffAt.mdifferentiableAt one_ne_zero)
       (hy.symm ▸ hg.mdifferentiableAt (by simp)) (hy.symm ▸ hk) (by rw [hy]; exact he)
   rw [flowOf_apply, flowOf_apply]
   by_cases ht : t ∈ maximalIntegralCurveInterval (σ.hamiltonianVectorField (k ∘ π)) x
@@ -131,24 +128,24 @@ private theorem flowOf_comp_eq_of_contMDiffAt [T2Space M]
     refine hγ'.eqOn_maximalIntegralCurve_of_contMDiffAt isPreconnected_Ioo ?_ h0 hx
       ⟨ht', hγ'.subset_maximalIntegralCurveInterval h0 hx ht'⟩
     intro u hu
-    have hmem := hσ.mem_connectedComponentIn_of_isCoisotropic h₁ hW
-      hγ isPreconnected_Ioo h0 hx hu.1
+    have hmem := hσ.mem_connectedComponentIn_of_isCoisotropic hγ isPreconnected_Ioo
+      (fun _ _ ↦ hπ _) (fun _ _ ↦ hW _) h0 hx hu.1
     have hy : π (γ u) = π x := connectedComponentIn_subset _ _ hmem
     refine σ.contMDiffAt_hamiltonianVectorField_of_isInvertible (by simp) (hflat _ hmem) ?_
     rw [one_add_one_eq_two]
-    exact ContMDiffAt.comp _ (hy.symm ▸ hg) (hπ _).contMDiffAt
+    exact ContMDiffAt.comp _ (hy.symm ▸ hg) (hπ₂ _ hmem)
   · have ht' : t ∉ maximalIntegralCurveInterval (σ.hamiltonianVectorField (g ∘ π)) x := by
       intro ht'
       obtain ⟨γ, a, b, hγ, hx, h0, ht'', -⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht'
       exact ht ((transfer heq hγ hx h0).subset_maximalIntegralCurveInterval h0 hx ht'')
     rw [maximalIntegralCurve_eq_of_not_mem ht, maximalIntegralCurve_eq_of_not_mem ht']
 
-/-- Let `π` be a C² submersion with coisotropic kernels on a Hausdorff manifold. Suppose
-the flat map is invertible on the connected component of `x` in its fibre. If two base
-functions are differentiable at `π x` with the same differential there, the Hamiltonian flows
-of their pullbacks agree at `x` for every time, including outside the maximal interval. -/
+/-- Let `π` be a C¹ submersion with coisotropic kernels on a Hausdorff manifold. Suppose that
+at each point of the connected component of `x` in its fibre, `π` is C² and the flat map is
+invertible. If two functions are differentiable at `π x` with the same differential there, the
+flows of their pullbacks agree at `x` for all times, including outside the maximal interval. -/
 theorem flowOf_hamiltonianVectorField_comp_eq_of_isCoisotropic_of_isInvertible [T2Space M]
-    {g g' : B → ℝ} {x : M}
+    {g g' : B → ℝ}
     (hflat : ∀ y ∈ connectedComponentIn (π ⁻¹' {π x}) x, (σ.flat y).IsInvertible)
     (hg : MDifferentiableAt J 𝓘(ℝ) g (π x))
     (hg' : MDifferentiableAt J 𝓘(ℝ) g' (π x))
@@ -165,20 +162,20 @@ theorem flowOf_hamiltonianVectorField_comp_eq_of_isCoisotropic_of_isInvertible [
     rw [L.mvfderiv_comp_apply (he.mdifferentiableAt (by simp)),
       mvfderiv_apply_of_eventuallyEq_extChartAt (I := J) Filter.EventuallyEq.rfl]
     exact DFunLike.congr_fun (mvfderiv_eq_fderivWithin_range hg).symm v
-  exact (hσ.flowOf_comp_eq_of_contMDiffAt hπ hW hflat hL hg hLg t).symm.trans
-    (hσ.flowOf_comp_eq_of_contMDiffAt hπ hW hflat hL hg' (hLg.trans hgg') t)
+  exact (hσ.flowOf_comp_eq_of_contMDiffAt hπ hW hπ₂ hflat hL hg hLg t).symm.trans
+    (hσ.flowOf_comp_eq_of_contMDiffAt hπ hW hπ₂ hflat hL hg' (hLg.trans hgg') t)
 
-/-- For a C² submersion with coisotropic kernels on a finite-dimensional Hausdorff manifold,
-the pullback flows of two functions differentiable at `π x` with the same differential there
-agree at `x` for all times. -/
+/-- Let `π` be a C¹ submersion with coisotropic kernels on a finite-dimensional Hausdorff
+manifold, C² at every point of the initial fibre component. The pullback flows of two functions
+differentiable at `π x` with the same differential there agree at `x` for all times. -/
 theorem flowOf_hamiltonianVectorField_comp_eq_of_isCoisotropic
     [FiniteDimensional ℝ E] [T2Space M]
-    {g g' : B → ℝ} {x : M} (hg : MDifferentiableAt J 𝓘(ℝ) g (π x))
+    {g g' : B → ℝ} (hg : MDifferentiableAt J 𝓘(ℝ) g (π x))
     (hg' : MDifferentiableAt J 𝓘(ℝ) g' (π x))
     (hgg' : mvfderiv J g (π x) = mvfderiv J g' (π x)) (t : ℝ) :
     flowOf (σ.hamiltonianVectorField (g ∘ π)) t x =
       flowOf (σ.hamiltonianVectorField (g' ∘ π)) t x :=
-  hσ.flowOf_hamiltonianVectorField_comp_eq_of_isCoisotropic_of_isInvertible hπ hW
+  hσ.flowOf_hamiltonianVectorField_comp_eq_of_isCoisotropic_of_isInvertible hπ hW hπ₂
     (fun y _ ↦ hσ.isInvertible_flat y) hg hg' hgg' t
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

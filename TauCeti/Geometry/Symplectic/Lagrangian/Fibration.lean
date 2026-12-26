@@ -216,9 +216,9 @@ theorem mem_connectedComponentIn_of_isMIntegralCurveOn_hamiltonianVectorField_co
     {γ : ℝ → M} {s : Set ℝ} (hγ : IsMIntegralCurveOn γ (σ.hamiltonianVectorField (g ∘ π)) s)
     (hs : IsPreconnected s) {t₀ t : ℝ} (ht₀ : t₀ ∈ s) {x : M} (hx : γ t₀ = x) (ht : t ∈ s) :
     γ t ∈ connectedComponentIn (π ⁻¹' {π x}) x :=
-  hσ.mem_connectedComponentIn_of_isCoisotropic
-    (fun y ↦ (h.isSubmersion.isSubmersionAt y).of_le (by simp))
-    (fun y ↦ (h.isLagrangian_ker_mfderiv y).isCoisotropic) hγ hs ht₀ hx ht
+  hσ.mem_connectedComponentIn_of_isCoisotropic hγ hs
+    (fun _ _ ↦ (h.isSubmersion.isSubmersionAt _).of_le (by simp))
+    (fun _ _ ↦ (h.isLagrangian_ker_mfderiv _).isCoisotropic) ht₀ hx ht
 
 /-- Along a solution of the Hamiltonian field of an arbitrary pullback, the projection
 is constant on any preconnected set of times. -/
@@ -283,7 +283,8 @@ theorem flowOf_hamiltonianVectorField_comp_eq_of_isInvertible [T2Space M]
       flowOf (σ.hamiltonianVectorField (g' ∘ π)) t x :=
   hσ.flowOf_hamiltonianVectorField_comp_eq_of_isCoisotropic_of_isInvertible
     (fun y ↦ (h.isSubmersion.isSubmersionAt y).of_le (by simp))
-    (fun y ↦ (h.isLagrangian_ker_mfderiv y).isCoisotropic) hflat hg hg' hgg' t
+    (fun y ↦ (h.isLagrangian_ker_mfderiv y).isCoisotropic)
+    (fun _ _ ↦ h.contMDiff.contMDiffAt.of_le (by simp)) hflat hg hg' hgg' t
 
 /-- **Vertical Hamiltonian flows depend only on the differential at the base point.** On a
 finite-dimensional Hausdorff manifold, if two base functions are differentiable at `π x` with
@@ -297,7 +298,8 @@ theorem flowOf_hamiltonianVectorField_comp_eq [FiniteDimensional ℝ E] [T2Space
       flowOf (σ.hamiltonianVectorField (g' ∘ π)) t x :=
   hσ.flowOf_hamiltonianVectorField_comp_eq_of_isCoisotropic
     (fun y ↦ (h.isSubmersion.isSubmersionAt y).of_le (by simp))
-    (fun y ↦ (h.isLagrangian_ker_mfderiv y).isCoisotropic) hg hg' hgg' t
+    (fun y ↦ (h.isLagrangian_ker_mfderiv y).isCoisotropic)
+    (fun _ _ ↦ h.contMDiff.contMDiffAt.of_le (by simp)) hg hg' hgg' t
 
 section Transport
 
@@ -373,6 +375,16 @@ theorem isCompleteVectorField_hamiltonianVectorField_comp [FiniteDimensional ℝ
   h.toIsLagrangianFibration.isCompleteVectorField_hamiltonianVectorField_comp
     (fun y _ ↦ (h.isCompact_preimage_singleton (π y)).connectedComponentIn y)
     (hg.comp (h.contMDiff.of_le (by simp)))
+
+/-- On a finite-dimensional Hausdorff manifold without boundary the components of `κ ∘ π`
+have complete Hamiltonian vector fields for every `C²` map `κ : B → ℝ^ι`. Their integral
+curves stay in the compact fibres of `π`. -/
+theorem isCompleteVectorField_hamiltonianVectorField_comp_apply
+    [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M]
+    {ι : Type*} [Fintype ι] {κ : B → ι → ℝ} (hκ : ContMDiff J 𝓘(ℝ, ι → ℝ) 2 κ) (i : ι) :
+    IsCompleteVectorField (σ.hamiltonianVectorField ((κ ∘ π) · i)) :=
+  h.isCompleteVectorField_hamiltonianVectorField_comp (g := fun b ↦ κ b i)
+    (contMDiff_pi_module_iff.1 hκ i)
 
 /-- The projection of a regular Lagrangian torus fibration is surjective, since its fibres are
 connected, hence nonempty. -/

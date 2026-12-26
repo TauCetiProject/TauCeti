@@ -128,15 +128,6 @@ section FlowAction
 variable [FiniteDimensional ℝ E] [T2Space M]
   {ι : Type*} [Fintype ι] {κ : B → ι → ℝ}
 
-/-- On a finite-dimensional Hausdorff manifold without boundary the components of `κ ∘ π`
-have complete Hamiltonian vector fields for every `C²` map `κ : B → ℝ^ι`. Their integral
-curves stay in the compact fibres of `π`. -/
-theorem isCompleteVectorField_hamiltonianVectorField_comp_apply [BoundarylessManifold I M]
-    (h : hσ.IsLagrangianTorusFibration J π) (hκ : ContMDiff J 𝓘(ℝ, ι → ℝ) 2 κ) (i : ι) :
-    IsCompleteVectorField (σ.hamiltonianVectorField ((κ ∘ π) · i)) :=
-  h.isCompleteVectorField_hamiltonianVectorField_comp (g := fun b ↦ κ b i)
-    (contMDiff_pi_module_iff.1 hκ i)
-
 variable [I.Boundaryless] (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
 
 /-- **The Hamiltonian flow action of functions on the base.** For a smooth map `κ : B → ℝ^ι`, the
