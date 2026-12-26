@@ -9,6 +9,7 @@ public import TauCeti.Probability.MarkovChain.Comparison
 public import TauCeti.Probability.MarkovChain.Examples.LazyCycle
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Data.ZMod.Basic
 
 /-!
 # Geodesic paths on the lazy walk on the cycle
@@ -305,12 +306,6 @@ private theorem geodesicSum_eq_sum_range :
     (fun _ _ ↦ mem_univ _) (fun u _ ↦ ZMod.natCast_zmod_val u)
     (fun _ hk ↦ ZMod.val_cast_of_lt (mem_range.1 hk)) fun _ _ ↦ rfl
 
-private theorem sum_range_succ_sq_mul_six (m : ℕ) :
-    (∑ k ∈ range (m + 1), (k : ℝ) ^ 2) * 6 = (m + 1) * m * (2 * m + 1) := by
-  have h := sum_range_id_sq_mul_six (m + 1)
-  rw [Nat.add_sub_cancel, show 2 * (m + 1) - 1 = 2 * m + 1 by omega] at h
-  exact_mod_cast h
-
 /-- For odd `n = 2 m + 1` the pairs at clockwise distance at most `m` go clockwise. -/
 private theorem twentyFour_mul_geodesicSum_of_odd (hn : Odd n) :
     24 * geodesicSum n = n * (n ^ 2 - 1) := by
@@ -323,8 +318,8 @@ private theorem twentyFour_mul_geodesicSum_of_odd (hn : Odd n) :
       ((m + 1 + k : ℕ) : ℝ) ^ 2 = 0 :=
     sum_eq_zero fun k _ ↦ by rw [geodesicWeight_of_gt (by omega), zero_mul]
   rw [h₁, h₂, add_zero]
-  have := sum_range_succ_sq_mul_six m
-  push_cast
+  have := sum_range_natCast_sq_mul_six (R := ℝ) (m + 1)
+  push_cast at this ⊢
   linear_combination 4 * this
 
 /-- For even `n = 2 m` the pairs at clockwise distance less than `m` go clockwise, and those at
@@ -342,8 +337,8 @@ private theorem twentyFour_mul_geodesicSum_of_even (hn : Even n) :
       ((m + 1 + (k + 1) : ℕ) : ℝ) ^ 2 = 0 :=
     sum_eq_zero fun k _ ↦ by rw [geodesicWeight_of_gt (by omega), zero_mul]
   rw [h₁, h₂, geodesicWeight_of_eq (by omega), zero_add]
-  have := sum_range_succ_sq_mul_six m
-  push_cast
+  have := sum_range_natCast_sq_mul_six (R := ℝ) (m + 1)
+  push_cast at this ⊢
   linear_combination 4 * this
 
 private theorem twentyFour_mul_geodesicSum_le : 24 * geodesicSum n ≤ n * (n ^ 2 + 2) := by
@@ -353,19 +348,14 @@ private theorem twentyFour_mul_geodesicSum_le : 24 * geodesicSum n ≤ n * (n ^ 
     gcongr
     linarith
 
-omit [NeZero n] in
-/-- On a cycle of at least three states, the two neighbours of a state are distinct. -/
-private theorem add_one_ne_sub_one (hn : 2 < n) (z : ZMod n) : z + 1 ≠ z - 1 := fun h ↦ by
-  have h2 : (2 : ZMod n) = 0 := by linear_combination h
-  simpa [h2] using ZMod.val_cast_of_lt (n := n) (a := 2) hn
-
 /-- The load of an edge of the cycle, from the value of the sum `∑_u c_u (u.val)²`. -/
 private theorem edgeLoad_cycleGeodesicFlow_of_twentyFour_mul_geodesicSum_eq (hn : 2 < n)
     {C : ℝ} (hC : 24 * geodesicSum n = n * C) {z w : ZMod n} (hw : w = z + 1 ∨ w = z - 1) :
     edgeLoad (Kernel.const (ZMod n) (uniformOn Set.univ)) (uniformOn Set.univ)
       (cycleGeodesicFlow n) z w = C / (24 * n) := by
   have hn₀ : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne n)
-  have hne := add_one_ne_sub_one hn z
+  have : Fact (2 < n) := ⟨hn⟩
+  have hne := (ZMod.sub_one_ne_add_one z).symm
   rw [edgeLoad_cycleGeodesicFlow_eq]
   rcases hw with rfl | rfl
   · rw [ite_eq_left rfl, ite_eq_right hne.symm]
@@ -423,8 +413,7 @@ private theorem div_le_spectralGap_cycleWalk_of_twentyFour_mul_geodesicSum_le (h
   have hp₀ : 0 < (p : ℝ) := hm.trans_le (min_le_left _ _)
   have hp₁ : (p : ℝ) < 1 := by linarith [hm.trans_le (min_le_right _ _)]
   have hn₀ : (0 : ℝ) < n := by exact_mod_cast NeZero.pos n
-  have h01 : (0 : ZMod n) ≠ 1 := fun h ↦ by
-    simpa [← h] using ZMod.val_cast_of_lt (n := n) (a := 1) hn
+  have h01 : (0 : ZMod n) ≠ 1 := Ne.symm ((ZMod.one_eq_zero_iff (n := n)).not.2 (by omega))
   rw [show 12 * m / C = (C / (12 * m))⁻¹ by rw [inv_div]]
   refine inv_le_spectralGap_of_edgeLoad_le _ _ ⟨0, 1, h01, ?_, ?_⟩
     (isPathFlow_cycleGeodesicFlow hp₀ hp₁) fun z w hzw _ ↦ ?_

@@ -31,18 +31,6 @@ open MeasureTheory ProbabilityTheory ProbabilityTheory.Kernel unitInterval TauCe
 
 namespace TauCeti.Examples.CanonicalPathsCycle
 
-/-- On a cycle of at least three states, every edge of the lazy walk without drift has weight
-`1 / (4 n)` under the uniform law. -/
-theorem conductance_cycleWalk_half {n : ℕ} [NeZero n] (hn : 2 < n) {z w : ZMod n}
-    (hw : w = z + 1 ∨ w = z - 1) :
-    (uniformOn (Set.univ : Set (ZMod n))).real {z} * (cycleWalk n half z).real {w} =
-      1 / (4 * n) := by
-  rcases hw with rfl | rfl
-  · rw [uniformOn_univ_real_singleton, ZMod.card, cycleWalk_real_singleton_add_one hn, coe_half]
-    ring
-  · rw [uniformOn_univ_real_singleton, ZMod.card, cycleWalk_real_singleton_sub_one hn, coe_half]
-    ring
-
 -- The congestion of the shortest paths on the `3`-cycle is `4/3`.
 example {z w : ZMod 3} (hw : w = z + 1 ∨ w = z - 1) :
     edgeLoad (Kernel.const (ZMod 3) (uniformOn Set.univ)) (uniformOn Set.univ)
