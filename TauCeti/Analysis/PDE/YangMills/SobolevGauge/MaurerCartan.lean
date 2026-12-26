@@ -421,7 +421,8 @@ applies to `O ∈ G^{k,d/k}_loc(Ω)` for `1 ≤ k ≤ d`, by
 `ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank`. -/
 theorem MemWkpLoc.ae_weakDeriv_conj {B₀ : E → Matrix n n 𝕜} {p : ℝ≥0∞} (hp : 1 < p)
     (hd : 2 ≤ finrank ℝ E) (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O₀ μ) {D DB D'}
-    (hB : TauCeti.MemW1pLoc p Ω B₀ μ) (hD : TauCeti.HasWeakFDerivOn μ Ω O₀ D) (hDB : TauCeti.HasWeakFDerivOn μ Ω B₀ DB)
+    (hB : TauCeti.MemW1pLoc p Ω B₀ μ) (hD : TauCeti.HasWeakFDerivOn μ Ω O₀ D)
+    (hDB : TauCeti.HasWeakFDerivOn μ Ω B₀ DB)
     (hD' : TauCeti.HasWeakFDerivOn μ Ω (fun x => O₀ x * B₀ x * (O₀ x)⁻¹) D') :
     ∀ᵐ x ∂μ.restrict Ω, ∀ v, D' x v = O₀ x * DB x v * (O₀ x)⁻¹ +
       (D x v * (O₀ x)⁻¹ * (O₀ x * B₀ x * (O₀ x)⁻¹) -
