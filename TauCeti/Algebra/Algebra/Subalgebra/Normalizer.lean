@@ -8,10 +8,9 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.Algebra.Field.IsField
 public import Mathlib.Algebra.Group.Submonoid.Units
-public import Mathlib.GroupTheory.OrderOfElement
+public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import Mathlib.RingTheory.Adjoin.Basic
 
 /-!
 # Units of a subalgebra normalizing it
@@ -24,12 +23,10 @@ When `C` is finite-dimensional over a field `k`, conjugation by `x` is an inject
 endomorphism of `C`, hence onto, so conjugation by `x⁻¹` maps `C` into itself as well
 (`Subalgebra.inv_mul_mul_mem_of_forall_mul_mul_inv_mem`). When moreover `C` is a field, its
 nonzero elements are its units, and `x` normalizes `C` exactly when it normalizes the group of
-units of `C` (`Subalgebra.mem_normalizer_units_iff`). This is the comparison between a Cartan
-subalgebra of `End_k V` and the corresponding Cartan subgroup of `GL_k(V)`, as in Serre's study of
-the Galois images of elliptic curves.
-
-A unit of finite order lies, together with its inverse, in the subalgebra it generates
-(`Subalgebra.mem_units_adjoin_singleton`), since its inverse is one of its powers.
+units of `C` (`Subalgebra.mem_normalizer_units_iff`). This is the comparison between a nonsplit
+Cartan subalgebra of `End_k V` and the corresponding nonsplit Cartan subgroup of `GL_k(V)`, as in
+Serre's study of the Galois images of elliptic curves. It does not apply to split Cartan
+subalgebras, which are not fields.
 
 ## Main results
 
@@ -37,8 +34,6 @@ A unit of finite order lies, together with its inverse, in the subalgebra it gen
   subalgebra has an inverse normalizing it.
 * `Subalgebra.mem_normalizer_units_iff`: a unit normalizes a finite-dimensional field subalgebra
   exactly when it normalizes its units.
-* `Subalgebra.mem_units_adjoin_singleton`: a unit of finite order lies in the units of the
-  subalgebra it generates.
 
 ## References
 
@@ -49,24 +44,6 @@ A unit of finite order lies, together with its inverse, in the subalgebra it gen
 public section
 
 namespace Subalgebra
-
-section CommSemiring
-
-variable {k A : Type*} [CommSemiring k] [Semiring A] [Algebra k A]
-
-/-- **A unit of finite order lies in the units of the subalgebra it generates**: its inverse is a
-power of it. -/
-theorem mem_units_adjoin_singleton {u : Aˣ} (hu : IsOfFinOrder u) :
-    u ∈ (Algebra.adjoin k {(u : A)}).toSubmonoid.units := by
-  have hpos := hu.orderOf_pos
-  have hinv : u⁻¹ = u ^ (orderOf u - 1) :=
-    (eq_inv_of_mul_eq_one_left (by
-      rw [← pow_succ, Nat.sub_add_cancel hpos, pow_orderOf_eq_one])).symm
-  refine (Submonoid.mem_units_iff _ _).mpr ⟨Algebra.self_mem_adjoin_singleton k _, ?_⟩
-  rw [hinv, Units.val_pow_eq_pow_val]
-  exact pow_mem (Algebra.self_mem_adjoin_singleton k _) _
-
-end CommSemiring
 
 variable {k A : Type*} [Field k] [Ring A] [Algebra k A]
 

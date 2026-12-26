@@ -8,7 +8,9 @@ module
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.NonsplitCartan
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonSplitTorus.Normalizer
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
+import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
+import TauCeti.Algebra.Algebra.Subalgebra.Normalizer
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
 # Representations with image in the normalizer of a nonsplit Cartan subgroup
@@ -71,6 +73,21 @@ def ImageInNonsplitCartanNormalizer : Prop :=
 
 variable {ρ : Representation k G V}
 
+/-- The image of `ρ` lies in the normalizer of a nonsplit Cartan subgroup exactly when some
+nonsplit Cartan subalgebra `C` of `End_k V` is normalized by every operator `ρ g`. This states the
+definition. -/
+theorem imageInNonsplitCartanNormalizer_iff :
+    ρ.ImageInNonsplitCartanNormalizer ↔ ∃ C : Subalgebra k (Module.End k V), C.IsNonsplitCartan ∧
+      ∀ g : G, ∀ c ∈ C, ρ g * c * ρ g⁻¹ ∈ C :=
+  Iff.rfl
+
+/-- A nonsplit Cartan subalgebra normalized by every operator `ρ g` witnesses that the image of `ρ`
+lies in the normalizer of a nonsplit Cartan subgroup. -/
+theorem ImageInNonsplitCartanNormalizer.of_isNonsplitCartan {C : Subalgebra k (Module.End k V)}
+    (hC : C.IsNonsplitCartan) (h : ∀ g : G, ∀ c ∈ C, ρ g * c * ρ g⁻¹ ∈ C) :
+    ρ.ImageInNonsplitCartanNormalizer :=
+  imageInNonsplitCartanNormalizer_iff.mpr ⟨C, hC, h⟩
+
 /-- The image of `ρ` lies in the normalizer of a nonsplit Cartan subgroup exactly when it
 normalizes the units of a nonsplit Cartan subalgebra. -/
 theorem imageInNonsplitCartanNormalizer_iff_range_le_normalizer_units :
@@ -102,7 +119,7 @@ theorem imageInNonsplitCartanNormalizer_iff_exists_orderOf [Finite k] (hV : finr
     obtain ⟨u, hu, hz⟩ := hC.exists_orderOf_eq_and_zpowers_eq
     exact ⟨u, hu, hz ▸ h⟩
   · rintro ⟨u, hu, h⟩
-    have hC := Subalgebra.isNonsplitCartan_adjoin_of_orderOf hV hu
+    have hC := Subalgebra.isNonsplitCartan_adjoin_singleton_of_orderOf_eq hV hu
     have hpos : 0 < orderOf u := by
       have := Nat.one_lt_pow two_ne_zero (Finite.one_lt_card (α := k))
       omega
@@ -144,24 +161,6 @@ theorem imageInNonsplitCartanNormalizer_iff_exists_linearEquiv [Finite k] (hV : 
       Subalgebra.units_range_lmul]
     exact h
 
-/-- Reading an automorphism `x` of `V` in the basis of `V` obtained from
-`TauCeti.nonSplitTorusBasis k E` along `e : V ≃ E`, its matrix normalizes the non-split torus
-exactly when `x`, transported to `E`, normalizes the multiplications by `Eˣ`. -/
-private theorem toLin'_symm_mem_normalizer_iff {E : Type*} [Field E] [Algebra k E]
-    [Algebra.IsQuadraticExtension k E] (e : V ≃ₗ[k] E) (x : LinearMap.GeneralLinearGroup k V) :
-    (Matrix.GeneralLinearGroup.toLin' ((TauCeti.nonSplitTorusBasis k E).map e.symm)).symm x ∈
-        Subgroup.normalizer (TauCeti.GL2NonSplitTorus k E : Set (GL (Fin 2) k)) ↔
-      LinearMap.GeneralLinearGroup.congrLinearEquiv e x ∈
-        Subgroup.normalizer
-          (TauCeti.lmulUnitsRange k E : Set (LinearMap.GeneralLinearGroup k E)) := by
-  set M := (Matrix.GeneralLinearGroup.toLin' ((TauCeti.nonSplitTorusBasis k E).map e.symm)).symm x
-  have hM : Matrix.GeneralLinearGroup.toLin' (TauCeti.nonSplitTorusBasis k E) M =
-      LinearMap.GeneralLinearGroup.congrLinearEquiv e x := by
-    have h := Module.Basis.toLin'_map (TauCeti.nonSplitTorusBasis k E) e.symm M
-    rw [MulEquiv.apply_symm_apply] at h
-    rw [h, ← LinearMap.GeneralLinearGroup.congrLinearEquiv_symm, MulEquiv.apply_symm_apply]
-  rw [TauCeti.GL2NonSplitTorus.mem_normalizer_iff, TauCeti.mem_normalizer_lmulUnitsRange_iff, hM]
-
 /-- **A nonsplit Cartan normalizer in a basis.** Over a finite field `k` and in dimension two, let
 `E` be a quadratic extension of `k`. The image of `ρ` lies in the normalizer of a nonsplit Cartan
 subgroup exactly when, in some basis of `V`, the matrix of every operator `ρ g` lies in the
@@ -174,7 +173,8 @@ theorem imageInNonsplitCartanNormalizer_iff_exists_basis [Finite k] (hV : finran
   rw [imageInNonsplitCartanNormalizer_iff_exists_linearEquiv hV E]
   constructor
   · rintro ⟨e, h⟩
-    exact ⟨_, fun g ↦ (toLin'_symm_mem_normalizer_iff e _).mpr (h ⟨_, ⟨g, rfl⟩, rfl⟩)⟩
+    exact ⟨_, fun g ↦ (TauCeti.GL2NonSplitTorus.toLin'_symm_map_mem_normalizer_iff e _).mpr
+      (h ⟨_, ⟨g, rfl⟩, rfl⟩)⟩
   · rintro ⟨b, h⟩
     -- the identification of `V` with `E` sending `b` to the basis of the non-split torus
     let e := b.equiv (TauCeti.nonSplitTorusBasis k E) (Equiv.refl _)
@@ -183,7 +183,7 @@ theorem imageInNonsplitCartanNormalizer_iff_exists_basis [Finite k] (hV : finran
         Module.Basis.reindex_refl]
     refine ⟨e, ?_⟩
     rintro _ ⟨_, ⟨g, rfl⟩, rfl⟩
-    exact (toLin'_symm_mem_normalizer_iff e _).mp (hb ▸ h g)
+    exact (TauCeti.GL2NonSplitTorus.toLin'_symm_map_mem_normalizer_iff e _).mp (hb ▸ h g)
 
 variable (k) in
 /-- **The normalizer of `Eˣ` satisfies the nonsplit Cartan condition.** For a quadratic extension

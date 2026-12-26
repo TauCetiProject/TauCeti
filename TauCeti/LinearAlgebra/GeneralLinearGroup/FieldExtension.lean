@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.Algebra.Algebra.Equiv
+public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import Mathlib.Tactic.Ring
 
@@ -27,6 +29,7 @@ evaluating at `1` gives `φ x = τ(x) φ(1)`, so `τ = φ(1)⁻¹ φ` is multipl
 ## Main declarations
 
 * `TauCeti.lmulUnitsRange`: the units of `E` acting by multiplication, in `GL_F(E)`.
+* `Subalgebra.units_range_lmul`: these are the units of the algebra of multiplications by `E`.
 * `TauCeti.mulGalois`: the automorphism `v ↦ c τ(v)`.
 * `TauCeti.mem_normalizer_lmulUnitsRange_iff`: the normalizer of `Eˣ` in `GL_F(E)` consists of
   the maps `v ↦ c τ(v)`.
@@ -54,6 +57,22 @@ theorem mem_lmulUnitsRange_iff {u : LinearMap.GeneralLinearGroup F E} :
 theorem units_map_lmul_mem_lmulUnitsRange (x : Eˣ) :
     Units.map (Algebra.lmul F E : E →* Module.End F E) x ∈ lmulUnitsRange F E :=
   ⟨x, rfl⟩
+
+variable (F E) in
+/-- The units of the algebra of multiplications by the elements of a field `E` are the
+multiplications by the units of `E`. -/
+theorem _root_.Subalgebra.units_range_lmul :
+    (Algebra.lmul F E).range.toSubmonoid.units = lmulUnitsRange F E := by
+  ext w
+  rw [Submonoid.mem_units_iff, mem_lmulUnitsRange_iff]
+  constructor
+  · rintro ⟨⟨y, hy⟩, ⟨z, hz⟩⟩
+    have hyz : y * z = 1 := Algebra.lmul_injective (R := F) (by
+      rw [map_mul, map_one]
+      exact (congrArg₂ (· * ·) hy hz).trans w.mul_inv)
+    exact ⟨Units.mkOfMulEqOne y z hyz, Units.ext hy⟩
+  · rintro ⟨x, rfl⟩
+    exact ⟨⟨x, rfl⟩, ⟨↑x⁻¹, rfl⟩⟩
 
 /-- The automorphism `v ↦ c τ(v)` of `E` as an element of `GL_F(E)`, for `c ∈ Eˣ` and
 `τ ∈ Gal(E/F)`. -/

@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Submonoid.Units
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Dimension.Basic
 public import Mathlib.RingTheory.Adjoin.Basic
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
@@ -53,6 +55,8 @@ into `T`.
   generate. By `Algebra.range_adjoinImageGen`, adjoining their range simplifies to `⊤`.
 * `Algebra.adjoin_singleton_subtype_mk_eq_top`: `x`, as an element of `Algebra.adjoin R {x}`,
   generates it.
+* `Subalgebra.mem_units_adjoin_singleton`: a unit of finite order lies, together with its inverse,
+  in the subalgebra it generates, since its inverse is one of its powers.
 -/
 
 public section
@@ -250,5 +254,17 @@ theorem apply_mem_of_mem_adjoin (T : Subalgebra R A) (d : A →ₗ[R] A) (σ : A
   | mul a b ha hb iha ihb =>
     rw [hl a ha b hb]
     exact T.add_mem (T.mul_mem iha (hle hb)) (T.mul_mem (hσ a ha) ihb)
+
+/-- **A unit of finite order lies in the units of the subalgebra it generates**: its inverse is a
+power of it. -/
+theorem mem_units_adjoin_singleton {u : Aˣ} (hu : IsOfFinOrder u) :
+    u ∈ (Algebra.adjoin R {(u : A)}).toSubmonoid.units := by
+  have hpos := hu.orderOf_pos
+  have hinv : u⁻¹ = u ^ (orderOf u - 1) :=
+    (eq_inv_of_mul_eq_one_left (by
+      rw [← pow_succ, Nat.sub_add_cancel hpos, pow_orderOf_eq_one])).symm
+  refine (Submonoid.mem_units_iff _ _).mpr ⟨Algebra.self_mem_adjoin_singleton R _, ?_⟩
+  rw [hinv, Units.val_pow_eq_pow_val]
+  exact pow_mem (Algebra.self_mem_adjoin_singleton R _) _
 
 end Subalgebra

@@ -19,8 +19,8 @@ let `p` be a prime invertible in `K`. The Galois group acts on the `p`-torsion `
 **lies in the normalizer of a nonsplit Cartan subgroup** when some subalgebra of
 `End_{𝔽_p}(E[p])` which is a field with `p²` elements is normalized by every Galois operator
 (`Representation.ImageInNonsplitCartanNormalizer`). For `F = ℚ` this is the image condition of
-the nonsplit Cartan case of Serre's uniformity problem, which remains for a curve without complex
-multiplication with a rational cyclic isogeny once the other proper images are excluded.
+the nonsplit Cartan case of Serre's uniformity problem, the case that remains open for curves
+without complex multiplication; Lemos excludes it for curves with a rational cyclic isogeny.
 
 Since `E[p]` has rank two over `𝔽_p` (`WeierstrassCurve.finrank_torsionBy`), the general
 descriptions of `TauCeti/RepresentationTheory/NonsplitCartanNormalizer.lean` apply. In some basis
