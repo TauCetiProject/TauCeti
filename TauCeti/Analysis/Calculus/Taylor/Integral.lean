@@ -10,11 +10,11 @@ public import Mathlib.Analysis.Calculus.TaylorIntegral
 public import TauCeti.Analysis.Calculus.Deriv.Second
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Topology.MetricSpace.Holder
-import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.Taylor.Basic
@@ -424,8 +424,7 @@ open Finset Asymptotics Filter in
 /-- **The error of a quadrature formula.** For a curve `u` with `u' = v` near `0` and `v` of
 class `C^p` at `0`, the error of the formula `u 0 + h • ∑ j, β j • v (c j * h)`, with weights `β`
 and nodes `c` indexed by a finite type, as an approximation of `u (θ * h)` has the Taylor
-coefficients
-`θ ^ (m + 1) / (m + 1)! - ∑ j, β j * c j ^ m / m!`. -/
+coefficients `θ ^ (m + 1) / (m + 1)! - ∑ j, β j * c j ^ m / m!`. -/
 theorem ContDiffAt.isBigO_quadrature {ι : Type*} [Fintype ι] {u v : ℝ → F} {p : ℕ}
     (hu : ∀ᶠ t in 𝓝 0, HasDerivAt u (v t) t) (hv : ContDiffAt ℝ p v 0) (β c : ι → ℝ) (θ : ℝ) :
     (fun h ↦ u (θ * h) - (u 0 + h • ∑ j, β j • v (c j * h)) - ∑ m ∈ range p,
@@ -440,9 +439,8 @@ theorem ContDiffAt.isBigO_quadrature {ι : Type*} [Fintype ι] {u v : ℝ → F}
   have hT' := hv.isBigO_sub_sub_sum_iteratedDeriv_of_hasDerivAt hu
   simp only [sub_zero] at hT hT'
   have h1 := (hT'.comp_tendsto (hmul θ)).trans (hpow θ _)
-  have h2 (j : ι) := ((hT.comp_tendsto (hmul (c j))).trans (hpow (c j) _)).const_smul_left (β j)
-  have h3 := (isBigO_refl (fun h : ℝ ↦ h) (𝓝 0)).smul (IsBigO.fun_sum (s := univ) fun j _ ↦ h2 j)
-  refine (h1.sub (h3.congr_right fun h ↦ (pow_succ' h p).symm)).congr_left fun h ↦ ?_
+  have h2 (j : ι) := (hT.comp_tendsto (hmul (c j))).trans (hpow (c j) _)
+  refine (h1.sub (isBigO_smul_sum β h2)).congr_left fun h ↦ ?_
   have hswap : h • ∑ j, β j • ∑ m ∈ range p, (c j * h) ^ m • (m ! : ℝ)⁻¹ • iteratedDeriv m v 0 =
       ∑ m ∈ range p, h ^ (m + 1) • ((∑ j, β j * c j ^ m) / (m ! : ℝ)) • iteratedDeriv m v 0 := by
     simp only [smul_sum, sum_div, sum_smul]
@@ -457,7 +455,7 @@ theorem ContDiffAt.isBigO_quadrature {ι : Type*} [Fintype ι] {u v : ℝ → F}
     simp only [smul_smul]
     congr 1
     ring
-  simp only [Function.comp_apply, Pi.smul_apply, smul_sub, sum_sub_distrib, sub_smul, hswap, hθ]
+  simp only [Function.comp_apply, smul_sub, sum_sub_distrib, sub_smul, hswap, hθ]
   abel
 
 end RemainderBound

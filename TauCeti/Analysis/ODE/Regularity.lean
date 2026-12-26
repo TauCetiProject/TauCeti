@@ -10,6 +10,7 @@ public import Mathlib.Analysis.ODE.Basic
 public import TauCeti.Analysis.Calculus.ContDiff.DifferentialEquation
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 
@@ -25,7 +26,9 @@ point, a solution near `t₀` of `f' = v(f)` is `C^(n + 1)` at `t₀` when `v` i
 at `f t₀` (`TauCeti.contDiffAt_comp_of_hasDerivAt_comp`).
 A solution of a time-dependent equation `x' = X(t, x)` with a jointly `C^n` right-hand side is
 `C^(n + 1)` (`TauCeti.contDiff_succ_of_hasDerivAt`); in particular it is `C¹` when the right-hand
-side is jointly continuous (`TauCeti.contDiff_one_of_hasDerivAt`).
+side is jointly continuous (`TauCeti.contDiff_one_of_hasDerivAt`). Such an equation is the
+autonomous system `(t, x)' = (1, X(t, x))` along the curve `t ↦ (t, x t)`; near a time `t₀`, with
+the time shifted to start at `0`, this is `TauCeti.eventually_hasDerivAt_autonomous`.
 The same holds for a linear equation `f' = A_t f` whose coefficient `A` is `C^n` in `t`
 (`TauCeti.contDiff_succ_of_hasDerivAt_clm_apply`).
 For a field that is Lipschitz in time and state, a bound on the speed of a solution gives
@@ -180,6 +183,18 @@ theorem contDiffAt_comp_of_hasDerivAt_comp {𝕜 F G : Type*} [NontriviallyNorme
     (hf : ∀ᶠ t in 𝓝 t₀, HasDerivAt f (v (f t)) t) :
     ContDiffAt 𝕜 n (g ∘ f) t₀ :=
   hg.comp t₀ ((contDiffAt_succ_of_hasDerivAt_comp hv hf).of_le le_self_add)
+
+/-- **The autonomous form of a non-autonomous equation.** If `u' = f(t, u)` near `t₀`, the curve
+`τ ↦ (t₀ + τ, u (t₀ + τ))` solves the autonomous system `(t, y)' = (1, f(t, y))` near `0`. -/
+theorem eventually_hasDerivAt_autonomous {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : 𝕜 → F → F} {u : 𝕜 → F} {t₀ : 𝕜}
+    (hu : ∀ᶠ t in 𝓝 t₀, HasDerivAt u (f t (u t)) t) :
+    ∀ᶠ τ in 𝓝 (0 : 𝕜), HasDerivAt (fun τ ↦ (t₀ + τ, u (t₀ + τ)))
+      ((1 : 𝕜), Function.uncurry f (t₀ + τ, u (t₀ + τ))) τ := by
+  have : Filter.Tendsto (t₀ + ·) (𝓝 (0 : 𝕜)) (𝓝 t₀) :=
+    (continuous_const_add t₀).tendsto' 0 t₀ (add_zero t₀)
+  filter_upwards [this.eventually hu] with τ hτ
+  exact ((hasDerivAt_id τ).const_add t₀).prodMk (hτ.comp_const_add t₀ τ)
 
 /-- A solution of a time-dependent first-order equation `x' = X(t, x)` with a jointly `C^n`
 right-hand side is `C^(n + 1)`: the curve `t ↦ (t, x t)` solves the autonomous equation of the

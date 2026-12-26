@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.ODE.RungeKutta.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.Taylor.LipschitzDeriv
+import TauCeti.Analysis.ODE.Regularity
 
 /-!
 # The order of a Runge–Kutta method
@@ -54,9 +54,9 @@ coincide.
   space, not only on `ℝ^d`.
 * `TauCeti.ButcherTableau.HasLocalOrder.hasAutonomousOrder`: local order implies autonomous
   order.
-* `TauCeti.ButcherTableau.eventually_hasDerivAt_autonomous`,
-  `TauCeti.ButcherTableau.isStage_autonomous_iff`: the solutions and, under `c i = ∑ j, A i j`,
-  the stages of the autonomous system `(t, y)' = (1, f(t, y))`.
+* `TauCeti.ButcherTableau.isStage_autonomous_iff`: under `c i = ∑ j, A i j`, the stages of the
+  autonomous system `(t, y)' = (1, f(t, y))`. Its solutions are described by
+  `TauCeti.eventually_hasDerivAt_autonomous`.
 * `TauCeti.ButcherTableau.hasLocalOrder_iff_hasAutonomousOrder`: under `c i = ∑ j, A i j` the
   local and the autonomous order coincide.
 * `TauCeti.ButcherTableau.hasLocalOrder_one_iff`,
@@ -206,17 +206,6 @@ theorem HasAutonomousOrder.isBigO {p : ℕ} (hT : T.HasAutonomousOrder p) {F : T
     ContinuousLinearEquiv.symm_apply_apply]
 
 /-! ### Local and autonomous order -/
-
-/-- **The autonomous form of a non-autonomous equation.** If `u' = f(t, u)` near `t₀`, the curve
-`τ ↦ (t₀ + τ, u (t₀ + τ))` solves the autonomous system `(t, y)' = (1, f(t, y))` near `0`. -/
-theorem eventually_hasDerivAt_autonomous {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {f : ℝ → E → E} {u : ℝ → E} {t₀ : ℝ} (hu : ∀ᶠ t in 𝓝 t₀, HasDerivAt u (f t (u t)) t) :
-    ∀ᶠ τ in 𝓝 (0 : ℝ), HasDerivAt (fun τ ↦ (t₀ + τ, u (t₀ + τ)))
-      ((1 : ℝ), uncurry f (t₀ + τ, u (t₀ + τ))) τ := by
-  have : Tendsto (t₀ + ·) (𝓝 (0 : ℝ)) (𝓝 t₀) :=
-    (continuous_const_add t₀).tendsto' 0 t₀ (add_zero t₀)
-  filter_upwards [this.eventually hu] with τ hτ
-  exact ((hasDerivAt_id τ).const_add t₀).prodMk (hτ.comp_const_add t₀ τ)
 
 /-- **The stages of the autonomous form.** Under the row-sum condition `c i = ∑ j, A i j`, the
 vectors `(1, k i)` solve the stage equations of the autonomous system `(t, y)' = (1, f(t, y))` from

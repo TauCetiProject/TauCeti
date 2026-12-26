@@ -25,6 +25,8 @@ rule is not exact for `t ^ 4`: along `y = t ^ 5 / 5` the defect at `t = 0` is `-
 
 ## Main results
 
+* `TauCeti.ButcherTableau.rk4_stages`, `TauCeti.ButcherTableau.rk4_increment`: the four field
+  evaluations of one step, and their combination with the weights.
 * `TauCeti.ButcherTableau.rk4_orderConditions`: it satisfies the order conditions through four.
 * `TauCeti.ButcherTableau.rk4_hasOrder_iff`: it has order `p` exactly for `p ≤ 4`.
 
@@ -69,6 +71,41 @@ theorem rk4_isExplicit : rk4.IsExplicit :=
 theorem rk4_c_eq_sum (i : Fin 4) : rk4.c i = ∑ j, rk4.A i j := by
   fin_cases i <;> simp [Fin.sum_univ_four]
 
+section Algebra
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E]
+
+/-- The `rk4` stages evaluate the field at the start of the step, twice at the midpoint and once at
+the end, from the second one on at the point reached with the preceding stage. -/
+@[simp]
+theorem rk4_stages (f : ℝ → E → E) (t : ℝ) (u : E) (h : ℝ) :
+    rk4.stages f t u h = ![f t u, f (t + h / 2) (u + (h / 2) • f t u),
+      f (t + h / 2) (u + (h / 2) • f (t + h / 2) (u + (h / 2) • f t u)),
+      f (t + h) (u + h • f (t + h / 2)
+        (u + (h / 2) • f (t + h / 2) (u + (h / 2) • f t u)))] := by
+  have hk : rk4.IsStage f t u h ![f t u, f (t + h / 2) (u + (h / 2) • f t u),
+        f (t + h / 2) (u + (h / 2) • f (t + h / 2) (u + (h / 2) • f t u)),
+        f (t + h) (u + h • f (t + h / 2)
+          (u + (h / 2) • f (t + h / 2) (u + (h / 2) • f t u)))] := by
+    rw [isStage_iff]
+    intro i
+    fin_cases i <;> simp [Fin.sum_univ_four, smul_smul, div_eq_inv_mul, mul_comm]
+  exact (existsUnique_isStage_of_isExplicit rk4_isExplicit f t u h).unique
+    rk4_isExplicit.isStage_stages hk
+
+/-- The `rk4` increment is the combination of the four field evaluations with the weights
+`(1/6, 1/3, 1/3, 1/6)`. -/
+@[simp]
+theorem rk4_increment (f : ℝ → E → E) (t : ℝ) (u : E) (h : ℝ) :
+    rk4.increment f t u h =
+      (1 / 6 : ℝ) • f t u + (1 / 3 : ℝ) • f (t + h / 2) (u + (h / 2) • f t u) +
+        (1 / 3 : ℝ) • f (t + h / 2) (u + (h / 2) • f (t + h / 2) (u + (h / 2) • f t u)) +
+        (1 / 6 : ℝ) • f (t + h) (u + h • f (t + h / 2)
+          (u + (h / 2) • f (t + h / 2) (u + (h / 2) • f t u))) := by
+  simp [increment_def, Fin.sum_univ_four]
+
+end Algebra
+
 /-- The `rk4` tableau satisfies the eight order conditions through order four. -/
 theorem rk4_orderConditions : rk4.OrderConditions 4 := by
   rw [orderConditions_four_iff]
@@ -79,12 +116,8 @@ theorem rk4_orderConditions : rk4.OrderConditions 4 := by
 private theorem oneStepDefect_rk4 {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (v : E)
     (h : ℝ) : oneStepDefect (rk4.increment fun t _ ↦ t ^ 4 • v) (fun t ↦ (t ^ 5 / 5) • v) 0 h =
       (-(h ^ 5 / 120)) • v := by
-  have hst (i : Fin 4) : rk4.stages (fun t _ ↦ t ^ 4 • v) 0 (((0 : ℝ) ^ 5 / 5) • v) h i =
-      (0 + rk4.c i * h) ^ 4 • v := isStage_iff.1 rk4_isExplicit.isStage_stages i
-  simp only [oneStepDefect_def, increment_def, hst, Fin.sum_univ_four, smul_smul, ← add_smul,
-    ← sub_smul]
+  simp only [oneStepDefect_def, rk4_increment, smul_smul, ← add_smul, ← sub_smul]
   congr 1
-  simp only [rk4_b, rk4_c, Matrix.cons_val]
   ring
 
 /-- **The classical Runge–Kutta method has order four and no higher.** -/
