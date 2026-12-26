@@ -28,6 +28,7 @@ by `tangentSpaceCast`.
 * `ENat.LEInfty.add`: a sum of exponents at most `∞` is at most `∞`.
 * `IsManifold.minSmoothness_of_isRCLikeNormedField`: a `Cⁿ` manifold over an `IsRCLikeNormedField`
   is a `C^(minSmoothness 𝕜 n)` manifold (opt-in local instance).
+* `IsManifold.iUnion_source_maximalAtlas`: the charts of the maximal atlas of a manifold cover it.
 * `IsManifold.one_of_two`, `IsManifold.two_of_three`, `IsManifold.three_of_infty`: shortcut
   instances that lower the order of a manifold from `2`, `3` and `∞` to `1`, `2` and `3`.
 * `TopologicalSpace.Opens.isManifold_one`, `TopologicalSpace.Opens.isManifold_two`,
@@ -84,6 +85,12 @@ downgrade applies only in files that opt in with
 protected theorem IsManifold.minSmoothness_of_isRCLikeNormedField [IsRCLikeNormedField 𝕜] {n : ℕ∞ω}
     [IsManifold I n M] : IsManifold I (minSmoothness 𝕜 n) M := by
   rwa [_root_.minSmoothness_of_isRCLikeNormedField]
+
+/-- The charts of the maximal atlas of a manifold cover it. -/
+theorem IsManifold.iUnion_source_maximalAtlas {n : ℕ∞ω} [IsManifold I n M] :
+    ⋃ φ : IsManifold.maximalAtlas I n M, φ.val.source = Set.univ :=
+  Set.iUnion_eq_univ_iff.2 fun x ↦
+    ⟨⟨chartAt H x, IsManifold.chart_mem_maximalAtlas x⟩, mem_chart_source H x⟩
 
 /-! ### Shortcut instances for the orders `1`, `2` and `3`
 
