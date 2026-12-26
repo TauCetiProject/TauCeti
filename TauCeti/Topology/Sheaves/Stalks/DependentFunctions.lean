@@ -81,15 +81,12 @@ noncomputable def pushforwardToTypesStalkEquivProduct (y : Y) :
         ((productSetoid_apply _ g g').2 ?_)
       filter_upwards [(germ_pushforward_toTypes_eq_germ_iff f A y _ _ _ _).1 h] with x hx
         using hx True.intro True.intro, fun z => by
-      classical
       obtain ⟨V, hV, s, rfl⟩ := Presheaf.exists_germ_eq
         ((Presheaf.pushforward (Type max u v) f).obj (presheafToTypes X A)) (x := y) z
-      let g : ∀ x, A x := fun x =>
-        if hx : f x ∈ V then s ⟨x, hx⟩ else Classical.arbitrary (A x)
-      refine ⟨(g : (comap f (𝓝 y)).Product A),
-        (germ_pushforward_toTypes_eq_germ_iff f A y _ _ _ _).2 ?_⟩
-      filter_upwards [preimage_mem_comap (V.isOpen.mem_nhds hV)] with x hx _ _
-      exact dite_eq_left hx⟩).symm
+      obtain ⟨g, hg⟩ := Subtype.surjective_restrict (β := A) (fun x => f x ∈ V) s
+      exact ⟨(g : (comap f (𝓝 y)).Product A),
+        (germ_pushforward_toTypes_eq_germ_iff f A y _ _ _ _).2 <|
+          Eventually.of_forall fun x _ hx => congr_fun hg ⟨x, hx⟩⟩⟩).symm
 
 /-- The inverse of `pushforwardToTypesStalkEquivProduct` sends the class of a family to the germ of
 the corresponding global section. -/
