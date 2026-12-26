@@ -12,9 +12,10 @@ public import TauCeti.Analysis.Normed.Operator.RowCompact
 # Row Hodge lower polygons of row-compact operators
 
 Let `K` be a normed field, `v` a real additive valuation on `K` and `b > 1` with `‖x‖ = b ^ (-v x)`
-for `x ≠ 0`, so that the norm is ultrametric. For an endomorphism `u` of `C₀(I, K)` with row norms `rᵢ(u)`, the row Hodge polygon of the row
-norms, with slopes `-logb b (r* k)` for the decreasing rearrangement `r*` of the row norms, lies
-below the Newton polygon of the principal-minor series `u.matrixCoeff.charPowerSeries`
+for `x ≠ 0`, so that the norm is ultrametric. For an endomorphism `u` of `C₀(I, K)` with row norms
+`rᵢ(u)`, the row Hodge polygon of the row norms, with slopes `-logb b (r* k)` for the decreasing
+rearrangement `r*` of the row norms, lies below the Newton polygon of the principal-minor series
+`u.matrixCoeff.charPowerSeries`
 (`ContinuousLinearMap.rowHodgePolygon_rowNorm_le_newtonPolygon_charPowerSeries`). When `K` is
 complete, row-compactness of `u` makes its principal-minor sums converge, and the series is then the
 Fredholm series `det (1 - T u)`. The finite domain of the polygon is `[0, m]` for the number `m` of
