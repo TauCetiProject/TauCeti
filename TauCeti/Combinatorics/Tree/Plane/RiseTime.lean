@@ -118,25 +118,19 @@ theorem forestRiseTime_succ_le_iff {n : ℕ} :
       ∃ i t : ℕ, forestRiseTime m x j = i ∧ i + t ≤ n ∧ m < restartedForestHeight x i t := by
   constructor
   · intro h
-    have hj : forestRiseTime m x j ≠ ⊤ := fun h' ↦ by
-      simp [forestRiseTime_succ_of_eq_top h'] at h
-    obtain ⟨i, hi⟩ := WithTop.ne_top_iff_exists.mp hj
-    rw [forestRiseTime_succ_of_eq_natCast hi.symm] at h
-    cases hg : hittingAfter (restartedForestHeight x i) (Set.Ioi m) 0 with
-    | top => simp [hg] at h
-    | coe t =>
-      rw [hg] at h
-      have hmem := hittingAfter_mem_of_ne_top (f := restartedForestHeight x i) (A := Set.Ioi m)
-        (t₀ := 0) (by simp [hg])
-      rw [hg] at hmem
-      exact ⟨i, t, hi.symm, WithTop.coe_le_coe.mp h, hmem⟩
+    have hj := (forestRiseTime_le_succ m x j).trans h
+    obtain ⟨i, hi⟩ :=
+      WithTop.ne_top_iff_exists.mp (ne_top_of_le_ne_top (WithTop.natCast_ne_top n) hj)
+    have hin : i ≤ n := WithTop.coe_le_coe.mp (hi ▸ hj)
+    rw [forestRiseTime_succ_of_eq_natCast hi.symm, ← Nat.add_sub_cancel' hin, Nat.cast_add,
+      WithTop.add_le_add_iff_left (WithTop.natCast_ne_top i)] at h
+    -- The cast `ℕ → WithTop ℕ` is `WithTop.some` by definition.
+    obtain ⟨t, ht, hmem⟩ := (hittingAfter_le_iff (t := n - i)).mp h
+    exact ⟨i, t, hi.symm, by simp only [Set.mem_Icc] at ht; omega, hmem⟩
   · rintro ⟨i, t, hi, hn, ht⟩
-    rw [forestRiseTime_succ_of_eq_natCast hi]
-    have hg : hittingAfter (restartedForestHeight x i) (Set.Ioi m) 0 ≤ (t : WithTop ℕ) :=
-      hittingAfter_le_of_mem (Nat.zero_le t) ht
-    calc (i : WithTop ℕ) + hittingAfter (restartedForestHeight x i) (Set.Ioi m) 0
-        ≤ (i : WithTop ℕ) + t := by gcongr
-      _ ≤ n := WithTop.coe_le_coe.mpr hn
+    rw [forestRiseTime_succ_of_eq_natCast hi, ← Nat.add_sub_cancel' (Nat.le_of_add_right_le hn),
+      Nat.cast_add, WithTop.add_le_add_iff_left (WithTop.natCast_ne_top i)]
+    exact (hittingAfter_le_iff (t := n - i)).mpr ⟨t, by simp only [Set.mem_Icc]; omega, ht⟩
 
 /-- Before the next rise time, the height restarted at a finite rise time stays at most `m`. -/
 theorem restartedForestHeight_le_of_lt_forestRiseTime_succ (h : forestRiseTime m x j = i)
