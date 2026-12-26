@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
 public import TauCeti.Analysis.MeanInequalities.Expect
 public import Mathlib.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Lp.Dual
+import TauCeti.Data.ENNReal.Holder
 import Mathlib.Analysis.Normed.Lp.LpEquiv
 import Mathlib.Analysis.Normed.Module.HahnBanach
 
@@ -25,6 +26,7 @@ In particular the diagonal pairing of two finite families is bounded by the prod
 Rademacher second moments. Consequently, type of the real continuous dual implies
 cotype of the original space at the conjugate exponent, with the same constant.
 No reflexivity or completeness is needed. The endpoint exponents are included.
+In particular nontrivial type of the real dual gives finite cotype of the space.
 That argument pairs vectors with weighted norming functionals and averages matching
 signs. Scalar sequence-space duality then recovers the finite coordinate norm.
 For a complex space one can apply the result to its underlying real space.
@@ -139,5 +141,18 @@ theorem HasType.hasCotype_of_dual {p q : ℝ≥0∞}
   have heq : Equiv.lpPiLp (⟨fun i ↦ ‖x i‖, hx⟩ : lp (fun _ : Fin n ↦ ℝ) q) =
       WithLp.toLp q (fun i ↦ ‖x i‖) := (WithLp.ext_iff q).2 (coe_equiv_lpPiLp _)
   simpa only [heq, PiLp.norm_norm] using hnorm
+
+/-- If the real continuous dual has Rademacher type `s` for some `1 < s ≤ 2`, then the original
+space has Rademacher cotype `q` for some finite `q ≥ 2`, namely the conjugate exponent of `s`.
+No reflexivity or completeness is needed. -/
+theorem exists_hasCotype_of_exists_nontrivialType_dual
+    (h : ∃ s : ℝ, 1 < s ∧ s ≤ 2 ∧ ∃ T : ℝ≥0, HasType (StrongDual ℝ E) (.ofReal s) T) :
+    ∃ q : ℝ, 2 ≤ q ∧ ∃ K : ℝ≥0, HasCotype E (.ofReal q) K := by
+  obtain ⟨s, hs, hs2, T, hT⟩ := h
+  have : (ENNReal.ofReal s).HolderConjugate (.ofReal s.conjExponent) :=
+    (Real.HolderConjugate.conjExponent hs).ennrealOfReal
+  have h2 := ENNReal.HolderConjugate.two_le (p := .ofReal s) (q := .ofReal s.conjExponent)
+    (by simpa using ENNReal.ofReal_le_ofReal hs2)
+  exact ⟨s.conjExponent, by simpa using h2, T, hT.hasCotype_of_dual⟩
 
 end TauCeti
