@@ -7,6 +7,7 @@ module
 
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
 
 /-!
@@ -35,6 +36,8 @@ and the linear equivalence allows a noncommutative coefficient semiring `B`.
   maps from its coordinate module.
 * `TauCeti.AdditiveGroup.gaTangentLinearEquiv`: the tangent module of `𝔾ₐ` is the coefficient
   algebra `B`.
+* `TauCeti.AdditiveGroup.dualNumberPoint_gaTangentLinearEquiv_symm`: the dual-number point of the
+  tangent vector with parameter `b` is the point `ε b` of `𝔾ₐ`.
 * `TauCeti.AdditiveGroup.tangent_bracket_eq_zero`: the tangent Lie bracket is zero.
 -/
 
@@ -146,6 +149,22 @@ theorem gaTangentLinearEquiv_symm_apply_ι (b : B) :
   simpa only [AlgEquiv.symm_apply_apply, CounitAlgebra.algEquivSelf_symm_apply] using h'
 
 end Tangent
+
+section DualNumber
+
+variable {R : Type u} [CommRing R] {B : Type w} [CommRing B] [Algebra R B]
+
+/-- The dual-number point of the tangent vector of `𝔾ₐ` with parameter `b` is `ε b`. -/
+@[simp]
+theorem dualNumberPoint_gaTangentLinearEquiv_symm (b : B) :
+    ((gaTangentLinearEquiv (R := R) (B := B)).symm b).dualNumberPoint =
+      gaPointsMulEquiv.symm (.ofAdd (TrivSqZeroExt.inr b)) := by
+  -- Both points are determined by their value at the coordinate `ι(1)`, whose counit is zero.
+  rw [MulEquiv.eq_symm_apply, ← ofAdd_ofConv_ι_one, Derivation.dualNumberPoint_apply]
+  rw [SymmetricAlgebra.counit_ι, map_zero, TrivSqZeroExt.inl_zero, zero_add,
+    ← gaTangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]
+
+end DualNumber
 
 section Lie
 

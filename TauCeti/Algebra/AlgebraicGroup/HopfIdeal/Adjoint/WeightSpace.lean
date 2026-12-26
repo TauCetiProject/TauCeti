@@ -194,15 +194,8 @@ theorem mem_adjointWeightSpace_iff_of_weightTorus
       ∀ i j : Fin n, SplitTorus.weightCharacter (w i - w j) ≠ α →
         GeneralLinear.tangentMatrix n
           (quotientLieHom I (Derivation.cotangentLinearEquiv (B := R) x)) i j = 0 := by
-  rw [Derivation.mem_adjointWeightSpace_iff_universalPointAction]
-  let K := MonoidAlgebra R (Multiplicative (σ →₀ ℤ))
-  rw [← (Derivation.tangentScalarExtensionEquiv
-    (R := R) (A := GeneralLinear.coordinateHopfAlgebra R n ⧸ I.toIdeal) (B := K)).injective.eq_iff]
-  rw [Derivation.hom_adjointAction,
-    Derivation.tangentScalarExtensionEquiv_adjointActionHom (CommAlgCat.of R K)
-      (toConv π.toAlgHom), Derivation.tangentScalarExtensionEquiv_tmul, one_smul,
-    Derivation.tangentScalarExtensionEquiv_tmul,
-    adDerivation_universalWeightTorus_eq_iff I w π hπ]
+  rw [Derivation.mem_adjointWeightSpace_iff_adDerivation]
+  exact adDerivation_universalWeightTorus_eq_iff I w π hπ α (Derivation.cotangentLinearEquiv x)
 
 end
 
@@ -211,9 +204,9 @@ section SmallWeights
 /-! ### Torus coordinates in any universe
 
 The criterion above indexes the torus coordinates by a type in the universe of the base ring,
-which the universal torus point requires. For a finite index type in any universe, relabelling
-along an equivalence with `ULift (Fin r)` moves the characters into that universe without
-changing them. -/
+because its hypothesis is about the categorical morphism `GeneralLinear.weightTorusCoordinateMap`.
+For a finite index type in any universe, relabelling along an equivalence with `ULift (Fin r)` moves
+the characters into that universe without changing them. -/
 
 noncomputable section
 

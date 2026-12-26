@@ -66,8 +66,10 @@ which `Φ` is read off.
   `α`-weight submodule by the value of `α` at that point.
 * `Derivation.basePointsRepresentation_mapDomain_of_mem_adjointWeightSpace`: a rational point `t` of
   `D(M)` acts on `𝔤_α` itself by the unit `α(t)`.
-* `Derivation.mem_adjointWeightSpace_iff_universalPointAction`: weight-space membership can be
-  tested using the universal point of `D(M)`.
+* `Derivation.mem_adjointWeightSpace_iff_adDerivation`: weight-space membership can be tested
+  using the adjoint action of the universal point of `D(M)` on derivations.
+* `Derivation.mem_adjointWeightSpace_iff_universalPointAction`: the same test for the action on the
+  scalar extension of `Lie G`.
 * `Derivation.lie_mem_adjointWeightSpace_mul`: the adjoint weight decomposition is a Lie
   grading: `[𝔤_α, 𝔤_β] ⊆ 𝔤_{αβ}`.
 * `Derivation.image_nontrivialAdjointWeights`: inverse conjugation by a normalizing rational
@@ -196,6 +198,25 @@ theorem adjointWeightSpace_mapDomainBialgHom_comp {N : Type*} [CommGroup N]
   exact DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp _ π.toCoalgHom
     q n
 
+/-- A tangent vector `x` has weight `α` exactly when the adjoint action of the universal point of
+`D(M)` on `R[M]`-valued derivations multiplies the derivation of `x` by the group-algebra basis
+element `[α]`. -/
+theorem mem_adjointWeightSpace_iff_adDerivation (π : H →ₐc[R] MonoidAlgebra R M) (α : M)
+    (x : Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    x ∈ adjointWeightSpace π α ↔
+      adDerivation (MonoidAlgebra R M)
+          (pointInCounitAlgebra (MonoidAlgebra R M) (toConv π.toAlgHom))
+          (mapValue (Algebra.ofId R (MonoidAlgebra R M)) (cotangentLinearEquiv (B := R) x)) =
+        MonoidAlgebra.single α (1 : R) •
+          mapValue (Algebra.ofId R (MonoidAlgebra R M)) (cotangentLinearEquiv (B := R) x) := by
+  let := adjointComodule (R := R) (H := H)
+  rw [adjointWeightSpace_eq_weightSpace, DiagonalizableGroup.mem_weightSpace_iff_endOfPoint,
+    ← (tangentScalarExtensionEquiv (R := R) (A := H) (B := MonoidAlgebra R M)).injective.eq_iff]
+  -- The point action of the adjoint comodule on tangent vectors is `adDerivation`.
+  rw [← ofConv_toConv π.toAlgHom,
+    tangentScalarExtensionEquiv_adjointComodule_endOfPoint (.of R (MonoidAlgebra R M)),
+    tangentScalarExtensionEquiv_tmul, tangentScalarExtensionEquiv_tmul, one_smul]
+
 /-- Membership in an adjoint weight space can be tested on the universal point of the
 diagonalizable group. The universal point acts on a weight vector of weight `alpha` by the
 group-algebra basis element `[alpha]`.
@@ -212,57 +233,11 @@ theorem mem_adjointWeightSpace_iff_universalPointAction
       (adjointAction (CommAlgCat.of R (MonoidAlgebra R M))
           (toConv (pi : H →ₐ[R] MonoidAlgebra R M))).val (1 ⊗ₜ[R] x) =
         MonoidAlgebra.single alpha (1 : R) ⊗ₜ[R] x := by
-  let V := Module.Dual R (Bialgebra.CotangentSpace R H)
-  let U := ULift.{u} H
-  let K := MonoidAlgebra R M
-  let phi : U →ₐ[R] K :=
-    (pi : H →ₐ[R] K).comp (ULift.algEquiv (R := R) : U ≃ₐ[R] H).toAlgHom
-  let g : HopfAlgebra.points (H := H) (CommAlgCat.of R U) :=
-    toConv (ULift.algEquiv (R := R) : U ≃ₐ[R] H).symm.toAlgHom
-  have hmapPoint : HopfAlgebra.mapPoints (H := H) (CommAlgCat.ofHom phi) g =
-      toConv (pi : H →ₐ[R] K) := by
-    rw [HopfAlgebra.mapPoints_apply]
-    apply WithConv.ofConv_injective
-    ext h
-    rfl
-  have hnatural :=
-    (adjointPointRepresentation (R := R) (H := H)).action_mapPoints_one_tmul
-      (CommAlgCat.ofHom phi) g x
-  rw [adjointPointRepresentation_action, hmapPoint] at hnatural
-  have hcore :
-      TensorProduct.comm R V K
-          (TensorProduct.map LinearMap.id pi.toCoalgHom.toLinearMap
-            ((adjointComodule (R := R) (H := H)).coact x)) =
-        (adjointAction (CommAlgCat.of R K) (toConv (pi : H →ₐ[R] K))).val
-          (1 ⊗ₜ[R] x) := by
-    rw [adjointComodule_coact_apply]
-    rw [hnatural]
-    let z :=
-      (((adjointPointRepresentation (R := R) (H := H)).action
-        (CommAlgCat.of R U) g).val (1 ⊗ₜ[R] x))
-    -- Naturality is expressed through bundled scalar extension, while the coaction side uses
-    -- tensor maps. Neither wrapper exposes a theorem for its underlying linear map, so unfold
-    -- those wrappers definitionally before proving the resulting tensor identity.
-    change
-      TensorProduct.comm R V K
-          (TensorProduct.map LinearMap.id pi.toCoalgHom.toLinearMap
-            (TensorProduct.comm R H V
-              (TensorProduct.map
-                (ULift.algEquiv (R := R) : U ≃ₐ[R] H).toLinearMap LinearMap.id z))) =
-        GeneralLinear.scalarExtensionMap (V := V) (CommAlgCat.ofHom phi) z
-    induction z using TensorProduct.inductionOn with
-    | add a b ha hb => simpa only [map_add] using congrArg₂ (fun p q ↦ p + q) ha hb
-    | tmul a y =>
-        simp only [TensorProduct.map_tmul, LinearMap.id_apply, TensorProduct.comm_tmul]
-        rw [GeneralLinear.scalarExtensionMap_tmul]
-        rfl
-  rw [mem_adjointWeightSpace]
-  constructor
-  · intro hx
-    rw [← hcore, hx, TensorProduct.comm_tmul]
-  · intro hx
-    apply (TensorProduct.comm R V K).injective
-    rw [hcore, hx, TensorProduct.comm_tmul]
+  rw [mem_adjointWeightSpace_iff_adDerivation,
+    ← (tangentScalarExtensionEquiv (R := R) (A := H) (B := MonoidAlgebra R M)).injective.eq_iff,
+    hom_adjointAction,
+    tangentScalarExtensionEquiv_adjointActionHom (.of R (MonoidAlgebra R M)) (toConv pi.toAlgHom)]
+  rw [tangentScalarExtensionEquiv_tmul, tangentScalarExtensionEquiv_tmul, one_smul]
 
 /-- **The Lie algebra of `G` is the internal direct sum of its weight submodules under a
 homomorphism from a diagonalizable group.** -/
