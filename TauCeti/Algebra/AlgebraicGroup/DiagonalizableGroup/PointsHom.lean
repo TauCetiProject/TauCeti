@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
@@ -36,6 +37,8 @@ which there are several such structures.
 ## Main results
 
 * `TauCeti.DiagonalizableGroup.mapValue_pointsHomOfBaseChange`: naturality in `B`.
+* `TauCeti.DiagonalizableGroup.pointsHomOfBaseChange_monoidAlgebraBaseChange`: if `ν` is defined
+  over `E`, then `D(X)(B) → G(B)` is the map which it induces on points.
 * `TauCeti.DiagonalizableGroup.mapDomain_pointsHomOfBaseChange`: functoriality in `G`.
 * `TauCeti.DiagonalizableGroup.pointsHomOfBaseChange_toAlgHom`: for an `L`-algebra `B`, the
   description through the points of the scalar extensions to `L`.
@@ -93,6 +96,24 @@ theorem pointsHomOfBaseChange_toAlgHom [Algebra L B] [IsScalarTower E L B]
         (BialgHom.mapDomain ν ((pointsMulEquiv (R := L)).symm (pointsMulEquiv (R := E) z))) := by
   refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
   simp [pointsHomOfBaseChange_apply, point_apply]
+
+/-- If `ν` is the base change of a homomorphism `ν₀ : D(X) → G` over `E`, then `D(X)(B) → G(B)` is
+the map induced by `ν₀`, whatever `φ` is. -/
+@[simp]
+theorem pointsHomOfBaseChange_monoidAlgebraBaseChange (ν₀ : H →ₐc[E] MonoidAlgebra E X)
+    (φ : L →ₐ[E] B) :
+    pointsHomOfBaseChange (ν₀.monoidAlgebraBaseChange L) φ = BialgHom.mapDomain ν₀ := by
+  refine MonoidHom.ext fun z ↦ ofConv_injective (AlgHom.ext fun h ↦ ?_)
+  have key (y : MonoidAlgebra E X) : ((MonoidAlgebra.mapAlgHom X (Algebra.ofId E L) y).coeff.sum
+      fun x a ↦ φ a * z.ofConv (MonoidAlgebra.single x 1)) = z.ofConv y := by
+    induction y using MonoidAlgebra.induction_linear with
+    | zero => simp
+    | add y y' hy hy' =>
+      rw [map_add, MonoidAlgebra.coeff_add, Finsupp.sum_add_index' (by simp) (by simp [add_mul]),
+        hy, hy', map_add]
+    | single x a =>
+      simp [Algebra.ofId_apply, ← Algebra.smul_def, ← map_smul]
+  simpa [pointsHomOfBaseChange_apply] using key (ν₀ h)
 
 /-- **Naturality in the value algebra**: `ψ : B → B'` carries the value at `z` of the homomorphism
 for `φ` to the value at `ψ(z)` of the homomorphism for `ψ ∘ φ`. -/
