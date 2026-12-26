@@ -18,27 +18,27 @@ so the quotients of `(W(S) ⊗ Q) ⧸ p` which are finite projective of rank `k`
 quotients of `S ⊗ Q` which are finite projective of rank `k` over `S`. Here `W(R)` acts on `S`
 through the zeroth Witt coordinate `W(R) → R`.
 
-This file states the identification (`Module.Grassmannian.wittReductionEquiv`) and describes both
+This file states the identification (`TauCeti.Grassmannian.wittReductionEquiv`) and describes both
 sides by their kernels in `W(S) ⊗ Q`. The kernel in `W(S) ⊗ Q` of a quotient `g` of `S ⊗ Q` is the
 preimage of the kernel of `g` under `W(S) ⊗ Q → S ⊗ Q`. Along a map `S → T` of perfect `R`-algebras
 it goes to the kernel of the base change of `g`
-(`Module.Grassmannian.mem_span_rTensor_wittVector_image_iff`).
+(`TauCeti.Grassmannian.mem_span_rTensor_wittVector_image_iff`).
 
 ## Main declarations
 
-* `Module.Grassmannian.wittReductionEquiv`: points of the Grassmannian of `(W(S) ⊗ Q) ⧸ p` over
+* `TauCeti.Grassmannian.wittReductionEquiv`: points of the Grassmannian of `(W(S) ⊗ Q) ⧸ p` over
   `W(S) ⧸ p` as points of the Grassmannian of `Q` over `S`.
-* `Module.Grassmannian.rTensor_mem_wittReductionEquiv_iff`: its description by kernels.
-* `Module.Grassmannian.mem_span_rTensor_wittVector_image_iff`: base change of the kernels.
+* `TauCeti.Grassmannian.rTensor_mem_wittReductionEquiv_iff`: its description by kernels.
+* `TauCeti.Grassmannian.mem_span_rTensor_wittVector_image_iff`: base change of the kernels.
 -/
 
 public section
 
-open CategoryTheory TensorProduct CommAlgCat TauCeti.CommAlgCat
+open CategoryTheory TensorProduct CommAlgCat Module Module.Grassmannian TauCeti.CommAlgCat
 
 universe v u
 
-namespace Module.Grassmannian
+namespace TauCeti.Grassmannian
 
 variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] {k : ℕ} {Q : Type v} [AddCommGroup Q]
   [Module (WittVector p R) Q]
@@ -136,4 +136,4 @@ theorem mem_span_rTensor_wittVector_image_iff {S T : PerfectFpAlgCat.{u} p R}
   refine (Ideal.span_singleton_le_iff_mem _).2 ?_ hy
   exact map_natCast ((wittVector p R).map φ.hom).hom.toRingHom p ▸ Ideal.mem_map_of_mem _ hp
 
-end Module.Grassmannian
+end TauCeti.Grassmannian

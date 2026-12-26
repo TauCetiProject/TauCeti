@@ -206,7 +206,8 @@ private theorem isGraded_snocStep (i : ℕ) :
       simpa [filter_eq_empty_iff] using fun j ↦ (hμ j).trans hi
     exact h ▸ isGraded_self _ _
 
-/-- If all parts of `μ` are at most `m`, the last step of `snoc` is trivial. -/
+/-- If all parts of `μ` are at most `i`, the member `i` of the chain of `snoc` is the kernel of
+`Λ → (Λ ⧸ ϖ Λ) ⧸ x`, for `Λ` the lattice of `y`. -/
 private theorem snocStep_eq (i : ℕ) (hi : ∀ j, μ j ≤ i) :
     snocStep y x i = x.comapMkQ.map y.lattice.toSubmodule.subtype := by
   rcases le_or_gt i m with h | h

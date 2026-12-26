@@ -233,7 +233,7 @@ theorem stepQuotientEquiv_mk (i : ℕ) (v : x.step i) :
   rw [stepQuotientEquiv, LinearEquiv.trans_apply, Submodule.subquotientEquivOfEq_mk]
   exact Submodule.quotientSubquotientEquiv_mk (x.filtration.N (i + 1)) (x.filtration.N i) ⟨w, hw⟩
 
-/-- If all parts of `μ` are zero, there is exactly one point of type `μ`, with lattice `Λ₀`. -/
+/-- If all parts of `μ` are zero, there is exactly one point of type `μ`. -/
 theorem nonempty_unique_of_forall_eq_zero (hμ : ∀ j, μ j = 0) :
     Nonempty (Unique (DemazureSublattice I μ Λ₀)) := by
   obtain ⟨F⟩ := (Ideal.DemazureFiltration.nonempty_iff_of_forall_eq_zero (I := I)
