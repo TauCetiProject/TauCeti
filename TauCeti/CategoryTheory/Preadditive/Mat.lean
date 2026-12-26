@@ -58,8 +58,6 @@ corresponding equivalence for contravariant additive functors.
   an inverse equivalence.
 * `CategoryTheory.Functor.mapMatOfUniverse`: the entrywise action `Mat_ C ⥤ Mat_ D` of an additive
   functor `C ⥤ D`, with independent universes for `C` and `D`.
-* `CategoryTheory.Functor.isIso_mapMatOfUniverse_map_iff`: if `D` has finite biproducts, the image
-  of a matrix is invertible in `Mat_ D` exactly when it is invertible as a morphism of biproducts.
 * `CategoryTheory.Functor.liftToBiproducts`: the extension of an additive functor to matrices.
 * `CategoryTheory.Functor.embeddingLiftToBiproductsIso`: the restriction of the extension to
   one-term families recovers the original functor.
@@ -72,6 +70,8 @@ corresponding equivalence for contravariant additive functors.
   retract of an object in the essential image of the extension of `F ⋙ Mat_.embedding C`.
 * `CategoryTheory.Mat_.objIsoBiproductEmbedding`: the biproduct decomposition of the image
   of a matrix object under an additive functor.
+* `CategoryTheory.Mat_.isIso_iff_isIso_biproduct_matrix`: if `E` has finite biproducts, a matrix
+  is invertible in `Mat_ E` exactly when it is invertible as a morphism of biproducts.
 * `CategoryTheory.Mat_.opFunctor`: transposition gives an equivalence from the opposite
   matrix category to the matrix category of the opposite.
 
@@ -666,25 +666,6 @@ theorem FullyFaithful.liftToBiproducts_preimage_apply {F : C ⥤ E} [F.Additive]
     hF.liftToBiproducts.preimage f i j = hF.preimage (biproduct.components
       ((F.liftToBiproductsObjIso X).inv ≫ f ≫ (F.liftToBiproductsObjIso Y).hom) i j) := (rfl)
 
-/-- If the target of an additive functor `F` has finite biproducts, the image of a matrix under `F`
-is an isomorphism of the matrix category exactly when it is an isomorphism between the
-biproducts. -/
-theorem isIso_mapMatOfUniverse_map_iff (F : C ⥤ E) [F.Additive] {X Y : Mat_ C} (f : X ⟶ Y) :
-    IsIso (F.mapMatOfUniverse.map f) ↔ IsIso (biproduct.matrix fun i j ↦ F.map (f i j)) := by
-  -- The extension of the identity functor of `E` to matrices is fully faithful, so it reflects
-  -- isomorphisms; up to the isomorphisms `liftToBiproductsObjIso`, it sends a matrix to the
-  -- corresponding morphism of biproducts (`liftToBiproducts_map`).
-  have := (FullyFaithful.id E).liftToBiproducts.full
-  have := (FullyFaithful.id E).liftToBiproducts.faithful
-  rw [← isIso_iff_of_reflects_iso (F.mapMatOfUniverse.map f) (𝟭 E).liftToBiproducts,
-    ← isIso_comp_left_iff ((𝟭 E).liftToBiproductsObjIso _).inv,
-    ← isIso_comp_right_iff _ ((𝟭 E).liftToBiproductsObjIso _).hom, Category.assoc,
-    liftToBiproducts_map]
-  simp only [Functor.id_map]
-  -- The entries agree by `mapMatOfUniverse_map`, which cannot rewrite under the binder since the
-  -- index types mention `F.mapMatOfUniverse.obj`.
-  exact Iff.rfl
-
 /-- A transformation from the restriction of an additive functor induces a transformation
 to the biproduct lift by applying its components to each summand. -/
 def liftToBiproductsNatTrans (F : C ⥤ E) [F.Additive] (L : Mat_ C ⥤ E) [L.Additive]
@@ -1044,6 +1025,23 @@ theorem natIsoOfEmbeddingBifunctor_inv_app_embedding_embedding
 end Bifunctor
 
 variable [HasFiniteBiproducts E]
+
+/-- If `E` has finite biproducts, a matrix is an isomorphism of `Mat_ E` exactly when the
+corresponding morphism of biproducts is an isomorphism of `E`. -/
+theorem isIso_iff_isIso_biproduct_matrix {X Y : Mat_ E} (g : X ⟶ Y) :
+    IsIso g ↔ IsIso (biproduct.matrix g) := by
+  -- The extension of the identity functor of `E` to matrices is fully faithful, so it reflects
+  -- isomorphisms; up to the isomorphisms `liftToBiproductsObjIso`, it sends a matrix to the
+  -- corresponding morphism of biproducts (`liftToBiproducts_map`).
+  have := (Functor.FullyFaithful.id E).liftToBiproducts.full
+  have := (Functor.FullyFaithful.id E).liftToBiproducts.faithful
+  rw [← isIso_iff_of_reflects_iso g (𝟭 E).liftToBiproducts,
+    ← isIso_comp_left_iff ((𝟭 E).liftToBiproductsObjIso _).inv,
+    ← isIso_comp_right_iff _ ((𝟭 E).liftToBiproductsObjIso _).hom, Category.assoc,
+    Functor.liftToBiproducts_map]
+  -- The entries `(𝟭 E).map (g i j)` are `g i j` by definition; `Functor.id_map` cannot rewrite
+  -- them, since `X ⟶ Y` is a function type only after unfolding the matrix category.
+  exact Iff.rfl
 
 /-- An additive functor on the matrix category is determined by its restriction to the one-term
 families, and every additive functor into a category with finite biproducts extends. -/

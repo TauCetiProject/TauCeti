@@ -122,7 +122,7 @@ theorem isIso_mapMat_map_iff (F : PrelaxFunctor B C) [F.LocallyAdditive] {a b : 
     [Limits.HasFiniteBiproducts (F.obj a ⟶ F.obj b)] {M N : Mat_ (a ⟶ b)} (η : M ⟶ N) :
     IsIso ((F.mapMat_ a b).map η) ↔
       IsIso (Limits.biproduct.matrix fun i j ↦ F.map₂ (η i j)) :=
-  (F.mapFunctor a b).isIso_mapMatOfUniverse_map_iff η
+  Mat_.isIso_iff_isIso_biproduct_matrix _
 
 omit R [∀ a b : B, Linear R (a ⟶ b)] [∀ a b : C, Linear R (a ⟶ b)]
   [∀ a b : D, Linear R (a ⟶ b)] in
