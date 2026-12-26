@@ -292,6 +292,38 @@ theorem exists_norm_mul_norm_continuousLinearMapAt_le (e : Trivialization F (π 
     positivity
 
 variable (𝕜) in
+/-- Near a point `x₀` of the base set of a linear trivialization `e` with finite-dimensional model
+fibre, the fibre norm `‖e.symm x v‖` differs from `‖e.symm x₀ v‖` by at most `ε ‖v‖`, uniformly
+in `v`: by compactness of the unit sphere of the model fibre and homogeneity in `v`. -/
+private theorem eventually_abs_norm_symm_sub_le (e : Trivialization F (π F E)) [e.IsLinear 𝕜]
+    {x₀ : B} (hx₀ : x₀ ∈ e.baseSet) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ x in 𝓝 x₀, ∀ v : F, |‖e.symm x v‖ - ‖e.symm x₀ v‖| ≤ ε * ‖v‖ := by
+  have := FiniteDimensional.proper_rclike 𝕜 F
+  -- The bound holds near `x₀` uniformly on the compact unit sphere.
+  have hsphere : ∀ᶠ x in 𝓝 x₀, ∀ u ∈ Metric.sphere (0 : F) 1,
+      |‖e.symm x u‖ - ‖e.symm x₀ u‖| < ε := by
+    refine (isCompact_sphere (0 : F) 1).eventually_forall_of_forall_eventually fun u _ ↦ ?_
+    have hφ : ContinuousAt (fun z : B × F ↦ ‖e.symm z.1 z.2‖) (x₀, u) :=
+      e.continuousOn_symm.norm_bundle_of_continuousFiberNorm.continuousAt
+        (prod_mem_nhds (e.open_baseSet.mem_nhds hx₀) univ_mem)
+    have hφ₀ : ContinuousAt (fun z : B × F ↦ ‖e.symm x₀ z.2‖) (x₀, u) :=
+      ContinuousAt.comp (x := (x₀, u)) (f := fun z : B × F ↦ (x₀, z.2)) hφ
+        (continuousAt_const.prodMk continuousAt_snd)
+    exact (hφ.sub hφ₀).abs.eventually (gt_mem_nhds (by simpa using hε))
+  filter_upwards [hsphere, e.open_baseSet.mem_nhds hx₀] with x hx hxe v
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp [← e.symmL_apply (R := 𝕜) hxe, ← e.symmL_apply (R := 𝕜) hx₀]
+  -- Writing `v = ‖v‖ • u` with `‖u‖ = 1`, linearity of `e.symm` reduces the bound to `u`.
+  have hv' : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
+  have h := (hx (((‖v‖⁻¹ : ℝ) : 𝕜) • v) (by simp [norm_smul, hv'])).le
+  have hhom : |‖e.symm x (((‖v‖⁻¹ : ℝ) : 𝕜) • v)‖ - ‖e.symm x₀ (((‖v‖⁻¹ : ℝ) : 𝕜) • v)‖| =
+      ‖v‖⁻¹ * |‖e.symm x v‖ - ‖e.symm x₀ v‖| := by
+    simp [← e.symmL_apply (R := 𝕜) hxe, ← e.symmL_apply (R := 𝕜) hx₀, norm_smul, ← mul_sub,
+      abs_mul]
+  rw [hhom, inv_mul_le_iff₀ (norm_pos_iff.2 hv)] at h
+  rwa [mul_comm]
+
+variable (𝕜) in
 /-- **Local lower bound of the fibre norms.** For a linear trivialization `e` of a vector bundle
 with finite-dimensional model fibre `F` and continuous fibre norm, near each point `x₀` of the base
 set the norm of `F` is bounded by a fixed multiple of the fibre norm: `‖v‖ ≤ C ‖e.symm x v‖` for
@@ -300,40 +332,21 @@ all `v : F` and all `x` near `x₀`. Compactness of the base is not needed, unli
 theorem exists_eventually_norm_le_mul_norm_symm (e : Trivialization F (π F E)) [e.IsLinear 𝕜]
     {x₀ : B} (hx₀ : x₀ ∈ e.baseSet) :
     ∃ C : ℝ, ∀ᶠ x in 𝓝 x₀, ∀ v : F, ‖v‖ ≤ C * ‖e.symm x v‖ := by
-  have := FiniteDimensional.proper_rclike 𝕜 F
-  -- At `x₀` itself, the comparison on the compact set `{x₀}` gives `‖v‖ ≤ C' ‖e.symm x₀ v‖`.
+  -- At `x₀` itself, the comparison on the compact set `{x₀}` gives `‖v‖ ≤ C' ‖e.symm x₀ v‖`;
+  -- near `x₀`, the fibre norm moves by at most `‖v‖ / (2 (C' + 1))`.
   obtain ⟨_, C', hC'⟩ := e.exists_norm_symm_le_and_norm_le_of_isCompact 𝕜 isCompact_singleton
     (singleton_subset_iff.2 hx₀)
-  refine ⟨C' + 1, ?_⟩
-  have hφ : ContinuousOn (fun z : B × F ↦ ‖e.symm z.1 z.2‖) (e.baseSet ×ˢ univ) :=
-    e.continuousOn_symm.norm_bundle_of_continuousFiberNorm
-  -- On the compact unit sphere, the strict lower bound at `x₀` persists near `x₀`.
-  have hsphere : ∀ᶠ x in 𝓝 x₀, ∀ u ∈ Metric.sphere (0 : F) 1, 1 < (C' + 1) * ‖e.symm x u‖ := by
-    refine (isCompact_sphere (0 : F) 1).eventually_forall_of_forall_eventually fun u hu ↦ ?_
-    have hcont : ContinuousAt (fun z : B × F ↦ ‖e.symm z.1 z.2‖) (x₀, u) :=
-      hφ.continuousAt (prod_mem_nhds (e.open_baseSet.mem_nhds hx₀) univ_mem)
-    have h₀ : 1 < (C' + 1) * ‖e.symm x₀ u‖ := by
-      have h₁ := (hC' x₀ rfl u).2
-      rw [mem_sphere_zero_iff_norm.1 hu] at h₁
-      have h₂ : (0 : ℝ) ≤ C' := C'.val_nonneg
-      nlinarith [norm_nonneg (e.symm x₀ u)]
-    exact ((continuous_const.mul continuous_id).continuousAt.comp hcont).eventually
-      (lt_mem_nhds h₀)
-  filter_upwards [hsphere, e.open_baseSet.mem_nhds hx₀] with x hx hxe v
-  rcases eq_or_ne v 0 with rfl | hv
-  · simpa using by positivity
-  -- Writing `v = ‖v‖ • u` with `‖u‖ = 1`, linearity of `e.symm x` reduces the bound to `u`.
-  have hv' : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
-  set u : F := ((‖v‖⁻¹ : ℝ) : 𝕜) • v
-  have hu : u ∈ Metric.sphere (0 : F) 1 := by simp [u, norm_smul, hv']
-  have hnorm : ‖e.symm x u‖ = ‖v‖⁻¹ * ‖e.symm x v‖ := by
-    rw [← e.symmL_apply (R := 𝕜) hxe, ← e.symmL_apply (R := 𝕜) hxe, map_smul, norm_smul]
-    simp
-  have h := hx u hu
-  rw [hnorm, ← mul_assoc, mul_comm _ ‖v‖⁻¹, mul_assoc] at h
-  calc ‖v‖ = ‖v‖ * 1 := (mul_one _).symm
-    _ ≤ ‖v‖ * (‖v‖⁻¹ * ((C' + 1) * ‖e.symm x v‖)) := by gcongr
-    _ = (C' + 1) * ‖e.symm x v‖ := by field_simp
+  have hC'₀ : (0 : ℝ) < C' + 1 := by positivity
+  refine ⟨2 * ((C' : ℝ) + 1), ?_⟩
+  filter_upwards [e.eventually_abs_norm_symm_sub_le 𝕜 hx₀ (inv_pos.2 (mul_pos two_pos hC'₀))]
+    with x hx v
+  have h := calc ‖v‖ ≤ C' * ‖e.symm x₀ v‖ := (hC' x₀ rfl v).2
+    _ ≤ (C' + 1) * (‖e.symm x v‖ + (2 * ((C' : ℝ) + 1))⁻¹ * ‖v‖) := by
+      gcongr
+      · linarith
+      · linarith [(abs_le.1 (hx v)).1]
+    _ = (C' + 1) * ‖e.symm x v‖ + ‖v‖ / 2 := by field_simp
+  linarith
 
 end Bundle.Trivialization
 
@@ -375,33 +388,11 @@ theorem TauCeti.ContinuousFiberNorm.isContinuousFiberNorm_norm [FiniteDimensiona
     rw [coe_normSeminorm, e.symmL_apply hb, inv_mul_le_iff₀ (by positivity)]
     exact ⟨(h b rfl v).2.trans (by gcongr; exact le_add_of_nonneg_right zero_le_one), (h b rfl v).1⟩
   eventually_abs_sub_le b₀ ε hε := by
-    have := FiniteDimensional.proper_real F
-    set e := trivializationAt F E b₀
-    have hb₀ : b₀ ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' b₀
-    -- The bound holds near `b₀` uniformly on the compact unit sphere.
-    have hsphere : ∀ᶠ b in 𝓝 b₀, ∀ u ∈ Metric.sphere (0 : F) 1,
-        |‖e.symm b u‖ - ‖e.symm b₀ u‖| < ε := by
-      refine (isCompact_sphere (0 : F) 1).eventually_forall_of_forall_eventually fun u _ ↦ ?_
-      have hφ : ContinuousAt (fun z : B × F ↦ ‖e.symm z.1 z.2‖) (b₀, u) :=
-        e.continuousOn_symm.norm_bundle_of_continuousFiberNorm.continuousAt
-          (prod_mem_nhds (e.open_baseSet.mem_nhds hb₀) univ_mem)
-      have hφ₀ : ContinuousAt (fun z : B × F ↦ ‖e.symm b₀ z.2‖) (b₀, u) :=
-        ContinuousAt.comp (x := (b₀, u)) (f := fun z : B × F ↦ (b₀, z.2)) hφ
-          (continuousAt_const.prodMk continuousAt_snd)
-      exact (hφ.sub hφ₀).abs.eventually (gt_mem_nhds (by simpa using hε))
-    filter_upwards [hsphere, e.open_baseSet.mem_nhds hb₀] with b hb hbe v
-    simp only [coe_normSeminorm]
-    rcases eq_or_ne v 0 with rfl | hv
-    · simp
-    -- Writing `v = ‖v‖ • u` with `‖u‖ = 1` reduces the bound to `u`.
-    have hv' : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
-    have h := (hb (‖v‖⁻¹ • v) (by simp [norm_smul, hv'])).le
-    have hhom : |‖e.symm b (‖v‖⁻¹ • v)‖ - ‖e.symm b₀ (‖v‖⁻¹ • v)‖| =
-        ‖v‖⁻¹ * |‖e.symmL ℝ b v‖ - ‖e.symmL ℝ b₀ v‖| := by
-      simp [← e.symmL_apply (R := ℝ) hbe, ← e.symmL_apply (R := ℝ) hb₀, norm_smul, ← mul_sub,
-        abs_mul]
-    rw [hhom, inv_mul_le_iff₀ (norm_pos_iff.2 hv)] at h
-    rwa [mul_comm]
+    have hb₀ := FiberBundle.mem_baseSet_trivializationAt' (F := F) (E := E) b₀
+    filter_upwards [(trivializationAt F E b₀).eventually_abs_norm_symm_sub_le ℝ hb₀ hε,
+      (trivializationAt F E b₀).open_baseSet.mem_nhds hb₀] with b hb hbe v
+    simpa only [coe_normSeminorm, Trivialization.symmL_apply _ hbe,
+      Trivialization.symmL_apply _ hb₀] using hb v
 
 end FiniteDimensional
 
