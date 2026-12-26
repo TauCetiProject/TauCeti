@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme.Lattice
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Uniformization.Homology
-public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Uniformization.Tangent
+public import TauCeti.Topology.Algebra.PointTopology.Scheme.Functor
 
 /-!
 # The first homology of a complex abelian scheme
@@ -19,22 +19,13 @@ of its lifts, and the class of `x ∈ Λ` is that of the loop `t ↦ exp (t x)`.
 is the dual lattice `Hom(Λ, ℤ)`. Both are natural in `A`; in particular multiplication by `n` on
 `A` acts on `H₁(A(ℂ); ℤ)` as multiplication by `n`.
 
-The uniformising space `ℂᵍ` is the tangent space of the complex Lie group `A(ℂ)` at zero, and
-`exp` is its exponential map
-(`TauCeti.AlgebraicGeometry.AbelianScheme.uniformization_eq_mulInvariantExp`), so `Λ` is the kernel
-of the exponential of `A(ℂ)`.
-
 ## Main definitions
 
-* `TauCeti.AlgebraicGeometry.AbelianScheme.complexPointsFunctor`: the functor `A ↦ A(ℂ)` from
-  abelian schemes over `Spec ℂ` to topological spaces.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.firstHomologyEquivPeriodLattice`,
   `TauCeti.AlgebraicGeometry.AbelianScheme.firstHomologyIsoPeriodLattice`: the isomorphism
   `H₁(A(ℂ); ℤ) ≃ Λ`, and the same as an isomorphism of functors.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.firstCohomologyEquivDual`: the isomorphism
   `H¹(A(ℂ); ℤ) ≃ Hom(Λ, ℤ)`.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.tangentEquiv`: the isomorphism of `ℂᵍ` with the tangent
-  space of `A(ℂ)` at zero.
 
 ## Main results
 
@@ -69,30 +60,6 @@ attribute [local instance 1100] ModuleCat.instLinear
 namespace TauCeti.AlgebraicGeometry.AbelianScheme
 
 open TauCeti.SchemePointTopology
-
-/-! ### The space of complex points -/
-
-/-- **The functor of complex points**, from abelian schemes over `Spec ℂ` to topological spaces,
-for the topology on `A(ℂ)` given by the topology of `ℂ`. -/
-@[expose, simps]
-def complexPointsFunctor : AbelianScheme (Spec (.of ℂ)) ⥤ TopCat.{0} where
-  obj A := .of (Points (R := ℂ) A.toOver.hom)
-  map f := TopCat.ofHom
-    ⟨map (R := ℂ) (toOverHom f).left (Over.w (toOverHom f)), continuous_map _ _⟩
-  map_id A := by
-    have h : (toOverHom (𝟙 A)).left = 𝟙 _ := by rw [toOverHom_id, Over.id_left]
-    exact TopCat.hom_ext <| ContinuousMap.ext fun x ↦ Subtype.ext <|
-      (map_val _ _ x).trans <| by rw [h]; exact Category.comp_id _
-  map_comp f g := by
-    have h : (toOverHom (f ≫ g)).left = (toOverHom f).left ≫ (toOverHom g).left := by
-      rw [toOverHom_comp, Over.comp_left]
-    exact TopCat.hom_ext <| ContinuousMap.ext fun x ↦ Subtype.ext <|
-      (map_val _ _ x).trans <| by
-        rw [h]
-        -- The composite map of points is `x ↦ map g (map f x)`.
-        exact ((map_val (toOverHom g).left (Over.w (toOverHom g))
-          (map (toOverHom f).left (Over.w (toOverHom f)) x)).trans
-            (by rw [map_val, Category.assoc])).symm
 
 variable (A : AbelianScheme (Spec (.of ℂ)))
 
@@ -138,7 +105,7 @@ theorem finrank_firstHomology :
   rw [A.firstHomologyEquivPeriodLattice.finrank_eq, finrank_periodLattice]
 
 /-- In relative dimension zero, the first homology of `A(ℂ)` vanishes. -/
-theorem subsingleton_firstHomology
+theorem subsingleton_firstHomology_of_relativeDimension_eq_zero
     (hA : A.relativeDimension (IsLocalRing.closedPoint ℂ) = 0) :
     Subsingleton
       (((singularChains ℤ).obj (TopCat.of (Points (R := ℂ) A.toOver.hom))).homology 1) :=
@@ -180,7 +147,8 @@ theorem singularHomologyMap_mulBy (n : ℤ)
 /-- **The first homology of `A(ℂ)` is the period lattice, as functors of the abelian scheme `A`**
 over `Spec ℂ`. -/
 def firstHomologyIsoPeriodLattice :
-    complexPointsFunctor ⋙ (singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (.of ℤ ℤ) ≅
+    toOverFunctor ⋙ complexPointsFunctor ⋙
+        (singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (.of ℤ ℤ) ≅
       periodLatticeFunctor :=
   NatIso.ofComponents (fun A ↦ A.firstHomologyEquivPeriodLattice.toModuleIso) fun f ↦ by
     ext c
@@ -242,64 +210,5 @@ theorem firstCohomologyEquivDual_singularCohomologyMap (f : A ⟶ B)
   rw [periodLatticeMap_def]
   exact A.isUniformization_uniformization.firstCohomologyEquiv_singularCohomologyMap (.of ℤ ℤ)
     B.isUniformization_uniformization (toOverHom f) α
-
-/-! ### The tangent space at zero -/
-
-section Tangent
-
-open scoped ContDiff Manifold
-
-attribute [local instance] lieGroup_real_points LieGroup.minSmoothness_of_isRCLikeNormedField
-
-variable (A)
-
-/-- **The uniformising space of a complex abelian scheme is its tangent space at zero**: the
-derivative at `0` of the uniformisation `ℂᵍ → A(ℂ)` is an isomorphism with the tangent space at the
-zero point of the complex Lie group `A(ℂ)`. -/
-def tangentEquiv :
-    (Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ) ≃L[ℂ]
-      TangentSpace 𝓘(ℂ, Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ)
-        (1 : Points (R := ℂ) A.toOver.hom) :=
-  A.isUniformization_uniformization.tangentEquiv _
-
-/-- The identification with the tangent space at zero is the one given by the chosen
-uniformisation. -/
-theorem tangentEquiv_def :
-    A.tangentEquiv = A.isUniformization_uniformization.tangentEquiv _ :=
-  (rfl)
-
-/-- **The uniformisation of a complex abelian scheme is the exponential map** of the complex Lie
-group `A(ℂ)`, on its tangent space at zero. -/
-theorem uniformization_eq_mulInvariantExp
-    (v : Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ) :
-    (A.uniformization v).toMul =
-      mulInvariantExp (I := 𝓘(ℝ, Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ))
-        (A.tangentEquiv v) :=
-  A.isUniformization_uniformization.toMul_eq_mulInvariantExp v
-
-/-- **The period lattice of a complex abelian scheme is the kernel of the exponential map** of
-`A(ℂ)`. -/
-theorem mem_periodLattice_iff_mulInvariantExp_eq_one
-    {v : Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ} :
-    v ∈ A.periodLattice ↔
-      mulInvariantExp (I := 𝓘(ℝ, Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ))
-        (G := Points (R := ℂ) A.toOver.hom) (A.tangentEquiv v) = 1 :=
-  A.isUniformization_uniformization.mem_ker_iff_mulInvariantExp_eq_one
-
-variable {A}
-
-/-- **The map of period lattices is the derivative at zero**: for a homomorphism `f : A ⟶ B` of
-complex abelian schemes and a period `x` of `A`, the tangent vector of the period
-`periodLatticeMap f x` of `B` is the image of that of `x` under the derivative of `f` at zero. -/
-theorem tangentEquiv_periodLatticeMap (f : A ⟶ B) (x : A.periodLattice) :
-    B.tangentEquiv (periodLatticeMap f x) =
-      mfderiv 𝓘(ℂ, Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ)
-        𝓘(ℂ, Fin (B.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ)
-        (map (R := ℂ) (toOverHom f).left (Over.w (toOverHom f))) 1 (A.tangentEquiv x) := by
-  rw [coe_periodLatticeMap_apply]
-  exact A.isUniformization_uniformization.tangentEquiv_linearLift B.isUniformization_uniformization
-    (toOverHom f) x
-
-end Tangent
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

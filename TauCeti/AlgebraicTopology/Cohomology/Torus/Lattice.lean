@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
 public import TauCeti.AlgebraicTopology.Singular.Torus.Lattice
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 import TauCeti.Algebra.Module.Equiv.IntLinear
+import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.DegreeOne
 import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!
@@ -57,10 +58,6 @@ type in `Type`.
   covering restricts homomorphisms to the sublattice.
 * `AddSubgroup.natCard_orbitRelQuotient_singularCohomology_one`: `Nat.card` of `H¹(E / L; M)`, its
   order for finite `M`.
-* `AddSubgroup.firstCohomologyEquivOfHomeomorph`: the isomorphism `H¹(X; M) ≃+ (L →+ M)` for a
-  space `X` homeomorphic to `E / L`, with its value
-  `AddSubgroup.firstCohomologyEquivOfHomeomorph_apply` and its naturality
-  `AddSubgroup.firstCohomologyEquivOfHomeomorph_singularCohomologyMap_of_mk`.
 
 ## References
 
@@ -83,13 +80,6 @@ namespace AddSubgroup
 variable {E : Type} [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E]
   [SimplyConnectedSpace E] (L : AddSubgroup E) [DiscreteTopology L] (M : ModuleCat.{0} ℤ)
 
-/-- `AddSubgroup.orbitRelQuotientFirstHomologyEquiv`, on the first homology written as a value of
-the singular homology functor, the source of the Kronecker map. -/
-private def firstHomologyEquiv :
-    ((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ _)).obj
-      (TopCat.of (AddAction.orbitRel.Quotient L E)) ≃ₗ[ℤ] L :=
-  L.orbitRelQuotientFirstHomologyEquiv
-
 /-- **The first cohomology of a lattice quotient.** For a discrete additive subgroup `L` of a
 simply connected topological additive commutative group `E` and an abelian group `M`, the first
 singular cohomology group `H¹(E / L; M)` is the group of homomorphisms `L → M`: a class is sent to
@@ -97,13 +87,12 @@ its Kronecker pairing with the first homology `H₁(E / L; ℤ) = L`. -/
 def orbitRelQuotientFirstCohomologyEquiv :
     (TopCat.of (AddAction.orbitRel.Quotient L E)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M 1
       ≃+ (L →+ M) :=
-  -- `LinearEquiv.toAddEquiv` would synthesize `AddCommGroup.toIntModule` on the `Hom` group, not
-  -- the `ModuleCat.Hom.instModule` of its type; the structure instance takes the fields directly
+  -- `LinearEquiv.toAddEquiv` would synthesize `AddCommGroup.toIntModule` on `L →ₗ[ℤ] M`, not the
+  -- `LinearMap.module` of its type; the structure instance takes the fields directly
   AddEquiv.trans
-    { (TopCat.of (AddAction.orbitRel.Quotient L E)).singularKroneckerEquivOne M with } <|
-    ModuleCat.homAddEquiv.trans <|
-      ((firstHomologyEquiv L).arrowCongrAddEquiv (LinearEquiv.refl ℤ M)).trans
-        intLinearMapAddEquivAddMonoidHom
+    { (TopCat.of _).singularCohomologyOneLinearEquivOfHomologyLinearEquiv M
+        L.orbitRelQuotientFirstHomologyEquiv with }
+    intLinearMapAddEquivAddMonoidHom
 
 /-- The homomorphism of a class `α ∈ H¹(E / L; M)` takes `l ∈ L` to the Kronecker pairing of `α`
 with the homology class corresponding to `l`. -/
@@ -113,13 +102,10 @@ theorem orbitRelQuotientFirstCohomologyEquiv_apply
     L.orbitRelQuotientFirstCohomologyEquiv M α l =
       (TopCat.of (AddAction.orbitRel.Quotient L E)).singularKronecker ℤ 1 α
         (L.orbitRelQuotientFirstHomologyEquiv.symm l) := by
-  simp only [orbitRelQuotientFirstCohomologyEquiv, AddEquiv.trans_apply, AddEquiv.coe_mk,
-    Equiv.coe_fn_mk, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
-    TopCat.singularKroneckerEquivOne_apply, ModuleCat.homAddEquiv_apply,
-    LinearEquiv.arrowCongrAddEquiv_apply, LinearEquiv.refl_toLinearMap, LinearMap.id_comp,
-    intLinearMapAddEquivAddMonoidHom_apply_apply, LinearMap.coe_comp, Function.comp_apply]
-  -- `firstHomologyEquiv` is `orbitRelQuotientFirstHomologyEquiv` on a restated source
-  rfl
+  rw [orbitRelQuotientFirstCohomologyEquiv, AddEquiv.trans_apply,
+    intLinearMapAddEquivAddMonoidHom_apply_apply]
+  exact (TopCat.of _).singularCohomologyOneLinearEquivOfHomologyLinearEquiv_apply M
+    L.orbitRelQuotientFirstHomologyEquiv α l
 
 /-- The Kronecker pairing of the class of a homomorphism `χ : L → M` with a homology class `c` is
 `χ` evaluated at the element of `L` corresponding to `c`. -/
@@ -198,78 +184,5 @@ theorem natCard_orbitRelQuotient_singularCohomology_one [Module.Free ℤ L] [Mod
       (𝟙_ (ModuleCat.{0} ℤ)) ℤ M 1) = Nat.card M ^ Module.finrank ℤ L :=
   (Nat.card_congr (L.orbitRelQuotientFirstCohomologyEquiv M).toEquiv).trans
     (natCard_addMonoidHom_eq_pow_finrank L M)
-
-section Homeomorph
-
-variable {X : Type} [TopologicalSpace X] (e : AddAction.orbitRel.Quotient L E ≃ₜ X)
-
-/-- `AddSubgroup.firstHomologyEquivOfHomeomorph`, on the first homology written as a value of
-the singular homology functor, the source of the Kronecker map. -/
-private def functorFirstHomologyEquivOfHomeomorph :
-    ((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ _)).obj (TopCat.of X) ≃ₗ[ℤ] L :=
-  L.firstHomologyEquivOfHomeomorph e
-
-/-- **The first cohomology of a space homeomorphic to a lattice quotient.** For a homeomorphism
-`e : E / L ≃ₜ X` and an abelian group `M`, the first singular cohomology group `H¹(X; M)` is the
-group of homomorphisms `L → M`: a class is sent to its Kronecker pairing with the first homology
-`H₁(X; ℤ) = L` of `AddSubgroup.firstHomologyEquivOfHomeomorph`. -/
-def firstCohomologyEquivOfHomeomorph :
-    (TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M 1 ≃+ (L →+ M) :=
-  -- as in `orbitRelQuotientFirstCohomologyEquiv`, the structure instance takes the fields directly
-  AddEquiv.trans { (TopCat.of X).singularKroneckerEquivOne M with } <|
-    ModuleCat.homAddEquiv.trans <|
-      ((L.functorFirstHomologyEquivOfHomeomorph e).arrowCongrAddEquiv (LinearEquiv.refl ℤ M)).trans
-        intLinearMapAddEquivAddMonoidHom
-
-/-- The homomorphism of a class `α ∈ H¹(X; M)` takes `l ∈ L` to the Kronecker pairing of `α`
-with the homology class corresponding to `l`. -/
-theorem firstCohomologyEquivOfHomeomorph_apply
-    (α : (TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M 1) (l : L) :
-    L.firstCohomologyEquivOfHomeomorph M e α l =
-      (TopCat.of X).singularKronecker ℤ 1 α ((L.firstHomologyEquivOfHomeomorph e).symm l) := by
-  simp only [firstCohomologyEquivOfHomeomorph, AddEquiv.trans_apply, AddEquiv.coe_mk,
-    Equiv.coe_fn_mk, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
-    TopCat.singularKroneckerEquivOne_apply, ModuleCat.homAddEquiv_apply,
-    LinearEquiv.arrowCongrAddEquiv_apply, LinearEquiv.refl_toLinearMap, LinearMap.id_comp,
-    intLinearMapAddEquivAddMonoidHom_apply_apply, LinearMap.coe_comp, Function.comp_apply]
-  -- the left side applies the same equivalence on a restated source
-  rfl
-
-/-- The Kronecker pairing of the class of a homomorphism `χ : L → M` with a homology class `c` is
-`χ` evaluated at the element of `L` corresponding to `c`. -/
-@[simp]
-theorem singularKronecker_firstCohomologyEquivOfHomeomorph_symm (χ : L →+ M)
-    (c : ((singularChains ℤ).obj (TopCat.of X)).homology 1) :
-    (TopCat.of X).singularKronecker ℤ 1 ((L.firstCohomologyEquivOfHomeomorph M e).symm χ) c =
-      χ (L.firstHomologyEquivOfHomeomorph e c) := by
-  have h := firstCohomologyEquivOfHomeomorph_apply L M e
-    ((L.firstCohomologyEquivOfHomeomorph M e).symm χ) (L.firstHomologyEquivOfHomeomorph e c)
-  rw [AddEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply] at h
-  exact h.symm
-
-/-- **Naturality.** Let `e : E / L ≃ₜ X` and `e' : E' / L' ≃ₜ X'` be homeomorphisms, `ψ : X → X'`
-a continuous map and `f : E → E'` a continuous additive map with `ψ (e [v]) = e' [f v]`. If
-`g : L → L'` is the restriction of `f`, pulling a class of `H¹(X'; M)` back along `ψ` composes its
-homomorphism `L' → M` with `g`. -/
-theorem firstCohomologyEquivOfHomeomorph_singularCohomologyMap_of_mk {E' : Type} [AddCommGroup E']
-    [TopologicalSpace E'] [IsTopologicalAddGroup E'] [SimplyConnectedSpace E']
-    (L' : AddSubgroup E') [DiscreteTopology L'] {X' : Type} [TopologicalSpace X']
-    (e' : AddAction.orbitRel.Quotient L' E' ≃ₜ X') (f : E →+ E') (hf : Continuous f)
-    (ψ : C(X, X')) (hψ : ∀ v, ψ (e (_root_.Quotient.mk _ v)) =
-      e' (_root_.Quotient.mk (AddAction.orbitRel L' E') (f v)))
-    (g : L →+ L') (hg : ∀ l, (g l : E') = f l)
-    (α : (TopCat.of X').singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M 1) :
-    L.firstCohomologyEquivOfHomeomorph M e (TopCat.singularCohomologyMap (TopCat.ofHom ψ) 1 α) =
-      (L'.firstCohomologyEquivOfHomeomorph M e' α).comp g := by
-  ext l
-  rw [firstCohomologyEquivOfHomeomorph_apply, TopCat.singularKronecker_naturality,
-    AddMonoidHom.comp_apply, firstCohomologyEquivOfHomeomorph_apply]
-  refine (ConcreteCategory.comp_apply _ _ _).trans (congrArg _ ?_)
-  refine (LinearEquiv.eq_symm_apply _).2 (Subtype.ext ?_)
-  rw [hg]
-  refine (L.firstHomologyEquivOfHomeomorph_singularHomologyMap_of_mk e L' e' f hf ψ hψ _).trans ?_
-  rw [LinearEquiv.apply_symm_apply]
-
-end Homeomorph
 
 end AddSubgroup

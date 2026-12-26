@@ -66,15 +66,6 @@ open scoped ContDiff Manifold TauCeti.PointTopology
 
 namespace TauCeti.SchemePointTopology
 
-/-- The complex points of a smooth group scheme over `Spec ℂ`, with the atlas of étale charts, are
-a real Lie group. -/
-theorem lieGroup_real_points {A : Over (Spec (.of ℂ))} [GrpObj A] (n : ℕ)
-    [SmoothOfRelativeDimension n A.hom] :
-    LieGroup 𝓘(ℝ, Fin n → ℂ) ∞ (Points (R := ℂ) A.hom) :=
-  have : LieGroup 𝓘(ℂ, Fin n → ℂ) ∞ (Points (R := ℂ) A.hom) :=
-    LieGroup.of_le (n := ω) le_top
-  LieGroup.restrictScalars_self ℝ (𝕜 := ℂ)
-
 attribute [local instance] lieGroup_real_points LieGroup.minSmoothness_of_isRCLikeNormedField
 
 namespace IsUniformization
@@ -116,21 +107,19 @@ private theorem exists_linearMap_mulInvariantExp (h : IsUniformization e) :
     rw [← hF, mulInvariantExpAddMonoidHom_apply, toMul_ofMul]
   refine ⟨F, hF', fun w ↦ ?_⟩
   -- Differentiate `exp = e ∘ F` at `0`.
-  have he : HasMFDerivAt 𝓘(ℂ, V) 𝓘(ℂ, Fin n → ℂ) (fun v ↦ (e v).toMul) (F 0)
-      (mfderiv 𝓘(ℂ, V) 𝓘(ℂ, Fin n → ℂ) (fun v ↦ (e v).toMul) (F 0)) :=
-    ((h.contMDiff (F 0)).mdifferentiableAt (by simp)).hasMFDerivAt
   have hFd : HasMFDerivAt 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, V) F 0 F.toContinuousLinearMap :=
     F.toContinuousLinearMap.hasFDerivAt.hasMFDerivAt
-  have hc := he.comp 0 hFd
+  -- `F` is its own derivative; the tangent spaces of `ℂⁿ` and `V` are by definition `ℂⁿ` and `V`.
+  have hFw : mfderiv 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, V) F 0 w = F w := DFunLike.congr_fun hFd.mfderiv w
   have hexp := hasMFDerivAt_mulInvariantExp_zero_complex (E := Fin n → ℂ)
     (G := Points (R := ℂ) A.hom)
+  have hc := mfderiv_comp_apply_of_eq 0 ((h.contMDiff (n := n) 0).mdifferentiableAt (by simp))
+    hFd.mdifferentiableAt (map_zero F) w
   have hfun : (fun v ↦ (e v).toMul) ∘ F = fun w : Fin n → ℂ ↦
       mulInvariantExp (I := 𝓘(ℝ, Fin n → ℂ)) (G := Points (R := ℂ) A.hom) w :=
     funext fun w ↦ (hF' w).symm
-  rw [hfun] at hc
-  have := DFunLike.congr_fun (hasMFDerivAt_unique hc hexp) w
-  rw [map_zero] at this
-  exact this
+  rw [hfun, hexp.mfderiv, hFw] at hc
+  exact hc.symm.trans (ContinuousLinearMap.id_apply w)
 
 /-- The derivative of a uniformisation of the complex points at `0` is bijective. -/
 private theorem bijective_mfderiv_zero (h : IsUniformization e) :
@@ -168,7 +157,7 @@ theorem toMul_eq_mulInvariantExp (h : IsUniformization e) (v : V) :
     (e v).toMul = mulInvariantExp (I := 𝓘(ℝ, Fin n → ℂ)) (h.tangentEquiv n v) := by
   obtain ⟨F, hexp, hF⟩ := h.exists_linearMap_mulInvariantExp (n := n)
   have hFv : F (h.tangentEquiv n v) = v :=
-    h.injective_mfderiv (n := n) 0 (hF (h.tangentEquiv n v))
+    h.injective_mfderiv (n := n) 0 ((hF _).trans (h.tangentEquiv_apply v))
   exact (congrArg (fun v ↦ (e v).toMul) hFv).symm.trans (hexp _).symm
 
 /-- The kernel of a uniformisation corresponds to the kernel of the exponential map of
@@ -212,26 +201,25 @@ theorem tangentEquiv_linearLift (h : IsUniformization e) (h' : IsUniformization 
       mfderiv 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) (map (R := ℂ) g.left (Over.w g)) 1
         (h.tangentEquiv n v) := by
   have : FiniteDimensional ℂ V := (h.tangentEquiv n).symm.toLinearEquiv.finiteDimensional
-  let F := (h.linearLift h' g).toContinuousLinearMap
-  have he := ((h.contMDiff (n := n) 0).mdifferentiableAt (by simp)).hasMFDerivAt
-  have he' : HasMFDerivAt 𝓘(ℂ, V') 𝓘(ℂ, Fin m → ℂ) (fun v ↦ (e' v).toMul) (F 0)
-      (mfderiv 𝓘(ℂ, V') 𝓘(ℂ, Fin m → ℂ) (fun v ↦ (e' v).toMul) (F 0)) :=
-    ((h'.contMDiff (n := m) (F 0)).mdifferentiableAt (by simp)).hasMFDerivAt
-  have hg := ((contMDiff_map (n := n) (m := m) (K := ℂ) g.left (Over.w g)
-    (e 0).toMul).mdifferentiableAt (by simp)).hasMFDerivAt
-  -- Both sides are the derivative at `0` of `e' ∘ F = g ∘ e`.
-  have hl := he'.comp 0 F.hasFDerivAt.hasMFDerivAt
-  have hr := hg.comp 0 he
-  have hfun : (fun v ↦ (e' v).toMul) ∘ F =
+  have hF : HasMFDerivAt 𝓘(ℂ, V) 𝓘(ℂ, V') (h.linearLift h' g) 0
+      (h.linearLift h' g).toContinuousLinearMap :=
+    (h.linearLift h' g).toContinuousLinearMap.hasFDerivAt.hasMFDerivAt
+  -- `h.linearLift h' g` is its own derivative; the tangent spaces of `V` and `V'` are by definition
+  -- `V` and `V'`.
+  have hFv : mfderiv 𝓘(ℂ, V) 𝓘(ℂ, V') (h.linearLift h' g) 0 v = h.linearLift h' g v :=
+    DFunLike.congr_fun hF.mfderiv v
+  -- Both sides are the derivative at `0` of `e' ∘ linearLift g = g ∘ e`.
+  have hl := mfderiv_comp_apply_of_eq 0 ((h'.contMDiff (n := m) 0).mdifferentiableAt (by simp))
+    hF.mdifferentiableAt (map_zero (h.linearLift h' g)) v
+  have hr := mfderiv_comp_apply_of_eq 0 (y := (1 : Points (R := ℂ) A.hom))
+    ((contMDiff_map (n := n) (m := m) (K := ℂ) g.left (Over.w g) 1).mdifferentiableAt (by simp))
+    ((h.contMDiff (n := n) 0).mdifferentiableAt (by simp)) (by simp) v
+  have hfun : (fun v ↦ (e' v).toMul) ∘ h.linearLift h' g =
       map (R := ℂ) g.left (Over.w g) ∘ fun v ↦ (e v).toMul :=
-    funext fun v ↦ by simp [F]
-  rw [hfun] at hl
-  have := DFunLike.congr_fun (hasMFDerivAt_unique hl hr) v
+    funext fun v ↦ by simp
+  rw [hFv, hfun] at hl
   rw [tangentEquiv_apply, tangentEquiv_apply]
-  have h0 : F 0 = 0 := map_zero F
-  have h1 : (e 0).toMul = 1 := by simp
-  rw [h0, h1] at this
-  exact this
+  exact hl.symm.trans hr
 
 end Map
 

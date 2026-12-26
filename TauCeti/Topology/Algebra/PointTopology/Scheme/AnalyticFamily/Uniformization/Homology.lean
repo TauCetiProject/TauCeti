@@ -11,7 +11,7 @@ public import TauCeti.Topology.Algebra.GroupAction.Quotient
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Uniformization
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Functoriality
 import TauCeti.Algebra.Group.AddSubgroup.ToIntSubmodule
-import TauCeti.Algebra.Module.Equiv.IntLinear
+import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.DegreeOne
 import TauCeti.GroupTheory.GroupAction.Orbit.Ker
 import TauCeti.Topology.Algebra.PointTopology.Scheme.TopologicalGroup
 
@@ -215,10 +215,10 @@ uniformisation**: for a uniformisation `e : V → A(ℂ)` and an abelian group `
 def firstCohomologyEquiv (h : IsUniformization e) :
     (TopCat.of (Points (R := ℂ) A.hom)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M 1 ≃+
       (e.ker.toIntSubmodule →ₗ[ℤ] M) :=
-  have := h.discreteTopology_ker
-  (e.ker.firstCohomologyEquivOfHomeomorph M h.orbitRelQuotientHomeomorph).trans <|
-    (AddEquiv.addMonoidHomCongrLeft e.ker.toIntSubmoduleEquiv.toAddEquiv.symm).trans
-      intLinearMapAddEquivAddMonoidHom.symm
+  -- as in `AddSubgroup.orbitRelQuotientFirstCohomologyEquiv`, `LinearEquiv.toAddEquiv` would
+  -- synthesize another `ℤ`-module structure on the target
+  { (TopCat.of _).singularCohomologyOneLinearEquivOfHomologyLinearEquiv M
+      h.firstHomologyEquiv with }
 
 /-- The homomorphism of a class `α ∈ H¹(A(ℂ); M)` takes a lattice vector `x` to the Kronecker
 pairing of `α` with the homology class of `x`. -/
@@ -227,11 +227,9 @@ theorem firstCohomologyEquiv_apply (h : IsUniformization e)
     (x : e.ker.toIntSubmodule) :
     h.firstCohomologyEquiv M α x =
       (TopCat.of (Points (R := ℂ) A.hom)).singularKronecker ℤ 1 α
-        (h.firstHomologyEquiv.symm x) := by
-  have := h.discreteTopology_ker
-  refine Eq.trans ?_ (e.ker.firstCohomologyEquivOfHomeomorph_apply M h.orbitRelQuotientHomeomorph α
-    (e.ker.toIntSubmoduleEquiv x))
-  simp [firstCohomologyEquiv]
+        (h.firstHomologyEquiv.symm x) :=
+  (TopCat.of _).singularCohomologyOneLinearEquivOfHomologyLinearEquiv_apply M
+    h.firstHomologyEquiv α x
 
 /-- The Kronecker pairing of the class of a homomorphism `χ : ker e → M` with a homology class `c`
 is `χ` evaluated at the lattice vector of `c`. -/
@@ -240,11 +238,9 @@ theorem singularKronecker_firstCohomologyEquiv_symm (h : IsUniformization e)
     (χ : e.ker.toIntSubmodule →ₗ[ℤ] M)
     (c : ((singularChains ℤ).obj (TopCat.of (Points (R := ℂ) A.hom))).homology 1) :
     (TopCat.of (Points (R := ℂ) A.hom)).singularKronecker ℤ 1
-        ((h.firstCohomologyEquiv M).symm χ) c = χ (h.firstHomologyEquiv c) := by
-  have hc := h.firstCohomologyEquiv_apply M ((h.firstCohomologyEquiv M).symm χ)
-    (h.firstHomologyEquiv c)
-  rw [AddEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply] at hc
-  exact hc.symm
+        ((h.firstCohomologyEquiv M).symm χ) c = χ (h.firstHomologyEquiv c) :=
+  (TopCat.of _).singularKronecker_singularCohomologyOneLinearEquivOfHomologyLinearEquiv_symm M
+    h.firstHomologyEquiv χ c
 
 /-- **Naturality in cohomology.** Pulling a class of `H¹(B(ℂ); M)` back along a homomorphism
 `g : A ⟶ B` of uniformised group schemes composes its homomorphism with the map of lattices of
