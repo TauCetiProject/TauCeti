@@ -51,15 +51,10 @@ theorem sq_add_le_sq_of_cdf_mixture_of_exp_le {x a w p c : ℝ}
   let u := p * cdf (gaussianReal 0 1) w + (1 - p) * cdf (gaussianReal 0 1) x
   have hp₀ : 0 ≤ 1 - p := sub_nonneg.mpr hp₁
   have hu : u ∈ Ioo 0 1 := by
-    constructor
-    · dsimp only [u]
-      exact add_pos_of_pos_of_nonneg (mul_pos hp (cdf_gaussianReal_pos 0 one_ne_zero w))
-        (mul_nonneg hp₀ (cdf_nonneg _ _))
-    · dsimp only [u]
-      nlinarith [cdf_gaussianReal_lt_one 0 one_ne_zero w,
-        cdf_gaussianReal_lt_one 0 one_ne_zero x,
-        mul_nonneg (sub_nonneg.mpr hp₁) (sub_pos.mpr
-          (cdf_gaussianReal_lt_one 0 one_ne_zero x)).le]
+    simpa only [u, smul_eq_mul] using convex_Ioo (𝕜 := ℝ) 0 1
+      ⟨cdf_gaussianReal_pos 0 one_ne_zero w, cdf_gaussianReal_lt_one 0 one_ne_zero w⟩
+      ⟨cdf_gaussianReal_pos 0 one_ne_zero x, cdf_gaussianReal_lt_one 0 one_ne_zero x⟩
+      hp.le hp₀ (by ring : p + (1 - p) = 1)
   have hq := cdf_quantile_gaussianReal 0 one_ne_zero hu
   have haq : a ≤ (gaussianReal 0 1).quantile u := by
     apply (strictMono_cdf_gaussianReal 0 one_ne_zero).le_iff_le.mp
@@ -86,9 +81,11 @@ theorem sq_add_le_sq_of_cdf_mixture_of_exp_le {x a w p c : ℝ}
   rw [← exp_add, exp_le_exp] at hexp'
   linarith
 
-/-- **Planar Gaussian boundary bound from scalar exponential comparison.** A mass-mixture
-bound, together with the exponential comparison at the squared radial gap, controls every
-tangent slope `k`. No sign restriction on `k` or ordering of the radii is required. -/
+/-- **Planar Gaussian boundary bound from scalar exponential comparison.** Write `Φ` and `φ`
+for the standard normal CDF and density, and let `p = Φ(y)`. If
+`Φ(a) ≤ p Φ(w) + (1 - p) Φ(x)` with `a ≥ 0`, and the exponential comparison holds with
+displacement `(millsRatio y * (a² - x²))²`, then for every real tangent slope `k`,
+`(a² - x²)(1 - Φ(y)) + k x φ(y) ≤ w √(1 + k²) φ(y)`. -/
 theorem add_mul_gaussianPDFReal_le_of_cdf_mixture_of_exp_le {x a w y : ℝ}
     (ha : 0 ≤ a)
     (hmass : cdf (gaussianReal 0 1) a ≤
