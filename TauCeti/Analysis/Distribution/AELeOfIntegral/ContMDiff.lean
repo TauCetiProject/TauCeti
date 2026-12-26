@@ -25,8 +25,9 @@ For test functions on an open subset of a normed space, the first statement is
 
 ## Main results
 
-* `TauCeti.exists_seq_tendsto_integral_smul`: the integral of a locally integrable function over a
-  compact set is a limit of its integrals against nonnegative smooth compactly supported functions.
+* `TauCeti.exists_contMDiff_seq_tendsto_setIntegral`: the integral of a locally integrable
+  function over a compact set is a limit of its integrals against nonnegative smooth compactly
+  supported functions.
 * `TauCeti.ae_nonneg_of_forall_integral_contMDiff_mul_nonneg`: a locally integrable function `u`
   with `∫ g u dμ ≥ 0` for every smooth compactly supported `g ≥ 0` is nonnegative almost
   everywhere.
@@ -57,9 +58,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- The integral of a locally integrable function over a compact set is a limit of its integrals
 against nonnegative smooth compactly supported functions. -/
-theorem exists_seq_tendsto_integral_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {u : M → F} (hu : LocallyIntegrable u μ)
-    {s : Set M} (hs : IsCompact s) :
+theorem exists_contMDiff_seq_tendsto_setIntegral {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {u : M → F} (hu : LocallyIntegrable u μ) {s : Set M} (hs : IsCompact s) :
     ∃ g : ℕ → M → ℝ, (∀ n, CMDiff ∞ (g n)) ∧ (∀ n, HasCompactSupport (g n)) ∧
       (∀ n x, 0 ≤ g n x) ∧ Tendsto (fun n ↦ ∫ x, g n x • u x ∂μ) atTop (𝓝 (∫ x in s, u x ∂μ)) := by
   have := I.locallyCompactSpace
@@ -113,7 +113,7 @@ theorem ae_nonneg_of_forall_integral_contMDiff_mul_nonneg {u : M → ℝ} (hu : 
   have := ChartedSpace.secondCountable_of_sigmaCompact H M
   let _ : MetricSpace M := TopologicalSpace.metrizableSpaceMetric M
   have hK (s : Set M) (hs : IsCompact s) : 0 ≤ ∫ x in s, u x ∂μ := by
-    obtain ⟨g, hg, hgc, hg₀, hlim⟩ := exists_seq_tendsto_integral_smul I hu hs
+    obtain ⟨g, hg, hgc, hg₀, hlim⟩ := exists_contMDiff_seq_tendsto_setIntegral I hu hs
     exact ge_of_tendsto' hlim fun n ↦ h _ (hg n) (hgc n) (hg₀ n)
   -- The set where a measurable representative is negative contains no compact set of positive
   -- measure.
