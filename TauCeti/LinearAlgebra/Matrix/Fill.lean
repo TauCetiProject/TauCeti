@@ -173,11 +173,12 @@ theorem gaussReduced_apply_ne_zero_iff [DivisionRing K] [LinearOrder K] [IsStric
     set v : Fin n := ⟨k, hk⟩
     have hvi : v < i := Fin.lt_def.2 (by simp only [v]; omega)
     have hvj : v < j := Fin.lt_def.2 (by simp only [v]; omega)
-    have hij₀ := gaussReduced_apply_nonpos hA hp' hij
+    have hp₀ (w : Fin n) (hw : (w : ℕ) < k) := (hp' w hw).le
+    have hij₀ := gaussReduced_apply_nonpos hA hp₀ hij
     have hij₁ := ih hp' hij (by omega)
-    have hiv₀ := gaussReduced_apply_nonpos hA hp' hvi.ne'
+    have hiv₀ := gaussReduced_apply_nonpos hA hp₀ hvi.ne'
     have hiv₁ := ih hp' hvi.ne' (by omega)
-    have hvj₀ := gaussReduced_apply_nonpos hA hp' hvj.ne
+    have hvj₀ := gaussReduced_apply_nonpos hA hp₀ hvj.ne
     have hvj₁ := ih hp' hvj.ne le_rfl
     have hpv : 0 < gaussReduced A k v v := by
       simpa only [gaussPivot_def, v] using hp v (by simp only [v]; omega)
