@@ -52,6 +52,8 @@ measure `Z` and the stochastic integrals `∫ g dZ` of the classical spectral re
   at `0` exactly when its autocovariance is.
 * `TauCeti.IsInnerStationary.autocov_eq_integral_spectralMeasure`: the spectral measure
   represents the autocovariance, `autocov X τ = ∫ exp (2πiτξ) dμ(ξ)`.
+* `TauCeti.IsInnerStationary.charFun_spectralMeasure`: the characteristic function of the
+  spectral measure at `2πτ` is `autocov X τ`.
 * `MeasureTheory.Measure.eq_spectralMeasure` and
   `TauCeti.IsInnerStationary.autocov_eq_integral_iff_eq_spectralMeasure`: it is the only finite
   measure doing so.
@@ -179,6 +181,16 @@ theorem IsInnerStationary.autocov_eq_integral_spectralMeasure (hX : IsInnerStati
     autocov X τ = ∫ ξ, Complex.exp (2 * π * ξ * τ * I) ∂(spectralMeasure X) := by
   simp_rw [← fourierAtom_neg_real, spectralMeasure_def, integral_fourierAtom_bochnerMeasure
     (hX.continuous_autocov_neg hc) hX.isPositiveDefiniteSub_autocov_neg, neg_neg]
+
+/-- The characteristic function of the spectral measure of a stationary family continuous at `0` is
+the autocovariance, in angular units: its value at `2πτ` is `autocov X τ`. -/
+theorem IsInnerStationary.charFun_spectralMeasure (hX : IsInnerStationary ℂ X)
+    (hc : ContinuousAt X 0) (τ : ℝ) :
+    charFun (spectralMeasure X) (2 * π * τ) = autocov X τ := by
+  rw [hX.autocov_eq_integral_spectralMeasure hc, charFun_apply_real]
+  refine integral_congr_ae (ae_of_all _ fun ξ => congrArg Complex.exp ?_)
+  push_cast
+  ring
 
 /-- **Characterisation of the spectral measure.** For a stationary family continuous at `0`, a
 finite measure `μ` represents the autocovariance as `autocov X τ = ∫ exp (2πiτξ) dμ(ξ)` exactly

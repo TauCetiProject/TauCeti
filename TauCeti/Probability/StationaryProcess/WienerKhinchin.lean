@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 public import TauCeti.Probability.StationaryProcess.Periodogram
+import TauCeti.Analysis.Bochner.CharFun.Inversion
+import TauCeti.Analysis.Bochner.Fourier.Convention
 import TauCeti.Analysis.Bochner.Fourier.Nonneg
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
@@ -95,14 +97,15 @@ integrable, the spectral measure has the density `𝓕 C`, a real and nonnegativ
 theorem spectralMeasure_eq_withDensity_fourier (hX : IsInnerStationary ℂ X)
     (hc : ContinuousAt X 0) (hC : Integrable (autocov X)) :
     spectralMeasure X = volume.withDensity fun ξ ↦ ENNReal.ofReal (𝓕 (autocov X) ξ).re := by
-  have : IsFiniteMeasure (volume.withDensity fun ξ ↦ ENNReal.ofReal (𝓕 (autocov X) ξ).re) :=
-    isFiniteMeasure_withDensity_ofReal (hX.integrable_fourier_autocov hc).re.hasFiniteIntegral
-  rw [spectralMeasure_def]
-  refine (eq_bochnerMeasure _ fun v ↦ ?_).symm
-  rw [← fourierInv_autocov_neg]
-  exact (integral_fourierAtom_withDensity_re_fourierInv _
-    hX.isPositiveDefiniteSub_autocov_neg.posSemidef hC.comp_neg
-    (hX.continuous_autocov_neg hc) v).symm
+  have hchar (v : ℝ) : charFun (spectralMeasure X) ((-2 * π) • v) = autocov X (-v) := by
+    rw [← hX.charFun_spectralMeasure hc, smul_eq_mul]
+    congr 1
+    ring
+  have hint : Integrable (charFun (spectralMeasure X)) := by
+    rw [← integrable_comp_smul_iff volume _ neg_two_pi_ne_zero]
+    simpa only [hchar] using hC.comp_neg
+  simpa only [hchar, fourierInv_autocov_neg] using
+    Measure.eq_withDensity_re_fourierInv_charFun hint
 
 end Density
 

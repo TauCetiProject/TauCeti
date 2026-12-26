@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.StationaryProcess.SpectralMeasure
 public import TauCeti.NumberTheory.LSeries.HigherPole.SquaredSinc
+import TauCeti.Analysis.Fourier.Multiplier.Measure
 import TauCeti.Analysis.Fourier.PeriodicSinc
 import TauCeti.Analysis.SpecialFunctions.Integrability.Hat
 import TauCeti.MeasureTheory.Function.L2Space
@@ -256,33 +257,26 @@ theorem periodogram_eq_fourier (hX : IsInnerStationary ℂ X) (hc : ContinuousAt
     (periodogram X T ξ : ℂ) =
       𝓕 (fun τ : ℝ ↦ ((max 0 (1 - |τ| / T) : ℝ) : ℂ) * autocov X τ) ξ := by
   set w : ℝ → ℂ := fun τ ↦ ((max 0 (1 - |τ| / T) : ℝ) : ℂ)
-  have hwc : Continuous w := by fun_prop
   have hwi : Integrable w := (integrable_max_zero_one_sub_abs_div hT).ofReal
-  -- The Fejér kernel is the Fourier transform of the triangle.
-  have hK (η : ℝ) : (squaredSinc (π * T) (η - ξ) : ℂ) =
-      ∫ τ : ℝ, cexp (↑(-2 * π * τ * (ξ - η)) * I) • w τ := by
+  -- The Fejér kernel is the inverse Fourier transform of the triangle.
+  have hK (η : ℝ) : (squaredSinc (π * T) (η - ξ) : ℂ) = 𝓕⁻ w (-ξ + η) := by
     have h := fourier_triangle (ell := T / 2) (by positivity) (ξ - η)
-    rw [mul_div_cancel₀ T two_ne_zero, Real.fourier_real_eq_integral_exp_smul] at h
-    rw [h, ← neg_sub ξ η, squaredSinc_neg_right, squaredSinc_def, squaredSinc_def]
+    rw [mul_div_cancel₀ T two_ne_zero] at h
+    rw [Real.fourierInv_eq_fourier_neg, neg_add', neg_neg, h, ← neg_sub ξ η, squaredSinc_neg_right,
+      squaredSinc_def, squaredSinc_def]
     congr 1
     field_simp
+  -- Averaging the translates of `𝓕⁻ w` over the spectral measure multiplies `w` by the
+  -- autocovariance.
+  have hw : (fun τ : ℝ ↦ charFun (spectralMeasure X) ((2 * π) • τ) • w τ) =
+      fun τ ↦ w τ * autocov X τ := by
+    funext τ
+    rw [smul_eq_mul, smul_eq_mul, hX.charFun_spectralMeasure hc, mul_comm]
+  have h := hwi.integral_fourierInv_add_eq (spectralMeasure X) (-ξ)
+  rw [hw, Real.fourierInv_eq_fourier_neg, neg_neg] at h
   rw [hX.periodogram_eq_integral_squaredSinc hc, ← integral_complex_ofReal]
   simp_rw [hK]
-  -- Integrating over the spectral measure first recovers the autocovariance.
-  rw [integral_integral_swap, Real.fourier_real_eq_integral_exp_smul]
-  · refine integral_congr_ae (ae_of_all _ fun τ ↦ ?_)
-    dsimp only
-    rw [hX.autocov_eq_integral_spectralMeasure hc, smul_eq_mul, mul_left_comm, mul_comm (w τ),
-      ← integral_const_mul, ← integral_mul_const]
-    refine integral_congr_ae (ae_of_all _ fun η ↦ ?_)
-    dsimp only
-    rw [smul_eq_mul, ← Complex.exp_add]
-    congr 2
-    push_cast
-    ring
-  · refine (hwi.comp_snd (spectralMeasure X)).norm.mono'
-      (Continuous.aestronglyMeasurable (by fun_prop)) (ae_of_all _ fun p ↦ ?_)
-    rw [Function.uncurry, norm_smul, norm_exp_ofReal_mul_I, one_mul]
+  exact h
 
 end IsInnerStationary
 

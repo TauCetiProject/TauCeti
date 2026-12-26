@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Cauchy
 public import TauCeti.Probability.StationaryProcess.WienerKhinchin
-import TauCeti.Analysis.Fourier.ExpNegAbs
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Probability.Distributions.Cauchy.Basic
 
 /-!
@@ -41,9 +41,7 @@ private theorem fourier_autocov_of_exp (hα : 0 < α)
     rw [hX]
     funext τ
     simp
-  rw [h, Real.fourier_real_eq_integral_exp_smul]
-  simp_rw [Pi.smul_apply, smul_comm _ ((σ ^ 2 : ℝ) : ℂ), integral_smul]
-  rw [← Real.fourier_real_eq_integral_exp_smul, fourier_exp_neg_mul_abs hα, smul_eq_mul,
+  rw [h, Real.fourier_const_smul, Pi.smul_apply, fourier_exp_neg_mul_abs hα, smul_eq_mul,
     ← ofReal_mul]
   congr 1
   ring
