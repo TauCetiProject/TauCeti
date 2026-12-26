@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Sl2.EigenspaceMap
+import Mathlib.Algebra.BigOperators.Group.Finset.Interval
 import Mathlib.Data.Finsupp.Multiset
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.Algebra.Lie.Sl2.WeightMultiplicity
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.Eigenspace.Split
@@ -76,6 +78,7 @@ Noetherian torsion-free module over a domain of characteristic zero.
   whose weights are natural numbers.
 * `IsSl2Triple.count_highestWeights` and `IsSl2Triple.count_highestWeights_add_finrank_eigenspace`:
   the multiplicity of a highest weight.
+* `IsSl2Triple.sum_map_add_one_highestWeights`: `dim M = ∑ (n + 1)` over the highest weights `n`.
 * `IsSl2Triple.map_univ_eq_highestWeights`: the weights of every such basis are
   `t.highestWeights K M`.
 * `IsSl2Triple.mem_highestWeights_iff`: `n` is a highest weight exactly when there is a primitive
@@ -370,6 +373,64 @@ theorem card_highestWeights (t : IsSl2Triple h e f) :
   obtain ⟨p, n, hp⟩ := t.exists_basis_ker_toEnd_e K M
   rw [← t.map_univ_eq_highestWeights p hp, Multiset.card_map, Finset.card_val, Finset.card_univ,
     Fintype.card_fin]
+
+/-- Summation by parts for the second differences `d n - d (n + 2)`. -/
+private theorem sum_range_sub_mul_add_one (d : ℤ → ℤ) (N : ℕ) :
+    ∑ n ∈ Finset.range (N + 1), (d n - d (n + 2)) * (n + 1) =
+      2 * ∑ n ∈ Finset.range (N + 1), d n - d 0 - N * d (N + 1) - (N + 1) * d (N + 2) := by
+  induction N with
+  | zero => simp; ring
+  | succ N ih =>
+    rw [Finset.sum_range_succ, ih, Finset.sum_range_succ _ (N + 1)]
+    push_cast
+    ring_nf
+
+/-- **The dimension of `M` from its highest weights**: `dim M = ∑ (n + 1)` over the highest weights
+`n` of `M`, a highest weight `n` accounting for the weights `n, n - 2, …, -n`. -/
+theorem sum_map_add_one_highestWeights (t : IsSl2Triple h e f) :
+    ((t.highestWeights K M).map (· + 1)).sum = finrank K M := by
+  classical
+  let d (j : ℤ) : ℤ := finrank K ((toEnd K L M h).eigenspace (j : K))
+  let c (n : ℕ) : ℤ := (t.highestWeights K M).count n
+  have hc (n : ℕ) : c n = d n - d (n + 2) := by
+    have := t.count_highestWeights_add_finrank_eigenspace (K := K) (M := M) n
+    have hn : ((n + 2 : ℤ) : K) = ((n + 2 : ℕ) : K) := by push_cast; rfl
+    simp only [c, d, eq_sub_iff_add_eq]
+    rw [hn, Int.cast_natCast]
+    exact_mod_cast this
+  have hint := TauCeti.isInternal_eigenspace_toEnd_intCast (K := K) (M := M) t
+  have hfin := Submodule.finite_ne_bot_of_iSupIndep hint.submodule_iSupIndep
+  -- All weights lie in a bounded interval `[-N, N]`.
+  obtain ⟨N, hN⟩ : ∃ N : ℕ, ∀ j : ℤ, N < j.natAbs → d j = 0 := by
+    obtain ⟨N, hN⟩ := (hfin.image Int.natAbs).bddAbove
+    refine ⟨N, fun j hj ↦ by_contra fun hne ↦ hj.not_ge (hN ⟨j, fun h0 ↦ hne ?_, rfl⟩)⟩
+    simp only [d]
+    rw [h0, finrank_bot, Nat.cast_zero]
+  have hdim : (finrank K M : ℤ) = ∑ j ∈ Finset.Icc (-(N : ℤ)) N, d j := by
+    rw [← TauCeti.finsum_finrank_eq_finrank_of_isInternal hint hfin,
+      finsum_eq_sum_of_support_subset (s := Finset.Icc (-(N : ℤ)) N), Nat.cast_sum]
+    refine fun j hj ↦ by_contra fun hjN ↦ hj (Nat.cast_injective (R := ℤ) (hN j ?_))
+    rw [Finset.coe_Icc, Set.mem_Icc] at hjN
+    omega
+  have heven : d.Even := fun j ↦ by
+    simp only [d]
+    rw [Int.cast_neg, ← TauCeti.finrank_eigenspace_toEnd_neg t]
+  have hsum : ((((t.highestWeights K M).map (· + 1)).sum : ℕ) : ℤ) =
+      ∑ n ∈ Finset.range (N + 1), c n * (n + 1) := by
+    rw [Finset.sum_multiset_map_count, Finset.sum_subset (s₂ := Finset.range (N + 1))]
+    · simp [c]
+    · intro n hn
+      by_contra hnN
+      rw [Finset.mem_range] at hnN
+      have := hc n
+      rw [hN _ (by omega), hN _ (by omega), sub_zero, Nat.cast_eq_zero] at this
+      exact Multiset.count_ne_zero.2 (Multiset.mem_toFinset.1 hn) this
+    · intro n _ hn
+      rw [Multiset.count_eq_zero.2 (by simpa using hn), zero_smul]
+  rw [← Nat.cast_inj (R := ℤ), hsum, hdim, Finset.sum_Icc_of_even_eq_range heven]
+  simp only [hc]
+  rw [sum_range_sub_mul_add_one, hN (N + 1) (by omega), hN (N + 2) (by omega)]
+  simp
 
 /-! ### The adjoint action -/
 

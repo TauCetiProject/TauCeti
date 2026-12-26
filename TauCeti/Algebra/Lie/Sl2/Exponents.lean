@@ -273,10 +273,8 @@ theorem sum_exponents_eq_ncard_posRoots :
 `2 dᵢ + 1` is the dimension of the irreducible `sl₂`-module of highest weight `2 dᵢ`. -/
 theorem sum_map_two_mul_add_one_exponents :
     (t.exponents.map (2 * · + 1)).sum = finrank K L := by
-  rw [TauCeti.finrank_eq_finrank_cartan_add_two_mul_ncard_posRoots H b,
-    ← t.sum_exponents_eq_ncard_posRoots, ← t.card_exponents, Multiset.sum_map_add,
-    Multiset.sum_map_mul_left, add_comm]
-  simp
+  rw [← t.sum_map_add_one_highestWeights (K := K) (M := L), ← t.map_two_mul_exponents]
+  simp only [Multiset.map_map, Function.comp_apply]
 
 /-! ### The smallest and the largest exponent -/
 
