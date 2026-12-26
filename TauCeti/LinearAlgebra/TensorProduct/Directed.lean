@@ -84,14 +84,15 @@ theorem rTensor_injective_of_cofinal_restrict (f : M →ₗ[R] N)
   obtain ⟨u, rfl⟩ := hs (.inl rfl)
   obtain ⟨v, rfl⟩ := hs (.inr rfl)
   simp_rw [← rTensor_comp_apply, show f ∘ₗ U.subtype = (U.map f).subtype ∘ₗ f.submoduleMap U
-    from rfl, rTensor_comp_apply] at he
-  obtain ⟨V, hV, hle, hv⟩ := (hU.map f).exists_rTensor_fg_inclusion_eq he
+    by ext; simp, rTensor_comp_apply] at he
+  obtain ⟨V, hV, _, hv⟩ := (hU.map f).exists_rTensor_fg_inclusion_eq he
   obtain ⟨P, Q, e, hp, hq, hi⟩ := h U V hU hV
   have hw := congrArg ((V.inclusion hq).rTensor A) hv
   simp only [← rTensor_comp_apply] at hw
   have huv : (U.inclusion hp).rTensor A u = (U.inclusion hp).rTensor A v := by
     apply hi
     rw [← rTensor_comp_apply, ← rTensor_comp_apply]
+    -- Both composites send an element of U to its image under f, viewed in Q.
     exact hw
   rw [← Submodule.subtype_comp_inclusion _ _ hp, rTensor_comp_apply, rTensor_comp_apply, huv]
 
