@@ -16,10 +16,13 @@ import TauCeti.Topology.Instances.Matrix.KroneckerPi
 
 A closed subgroup `G` of `U(d)` is **rational** when every mixed moment
 `∫ ∏ᵢ a_i(g)^(nᵢ) dμ_C` of the coefficients `a_i` of `det (1 - T g)` is an integer for the
-component measure `μ_C` of **every** component `C` of `G`. This is the third Sato–Tate axiom of
-Fité, Kedlaya, Rotger and Sutherland, and it is the condition recorded by the LMFDB's `rational`
-flag. It fails, for example, for the group `μ(3) ≤ U(1)` of cube roots of unity, whose component
-`{ζ₃}` has first moment `a_1(ζ₃) = -ζ₃` (`TauCeti.SatoTate.isRational_iff_of_finite`).
+component measure `μ_C` of **every** component `C` of `G`. This is the moment form of the third
+Sato–Tate axiom (ST3) of Fité, Kedlaya, Rotger and Sutherland, and it is the condition recorded by
+the LMFDB's `rational` flag. FKRS phrase (ST3) with the irreducible characters of `GL_d(ℂ)`; the
+moment form only tests the polynomial characters, and the two agree for `G` inside `USp(d)` or
+`O(d)`, where `det = ±1`. For a general closed `G ≤ U(d)` the moment form is weaker. It fails,
+for example, for the group `μ(3) ≤ U(1)` of cube roots of unity, whose component `{ζ₃}` has
+first moment `a_1(ζ₃) = -ζ₃` (`TauCeti.SatoTate.isRational_iff_of_finite`).
 
 Whole-group moments are always integers, for every closed subgroup, and more generally for every
 continuous homomorphism `φ : K → U(d)` from a compact group. Since `a_i = (-1)^i tr (⋀^i g)`, the
@@ -69,9 +72,12 @@ namespace TauCeti.SatoTate
 
 variable {d : ℕ}
 
-/-- **The rationality condition** (ST3) for a closed subgroup `G` of `U(d)`: for every component
-`C` of `G` and every exponent vector `n`, the mixed moment `∫ ∏ᵢ a_i(g)^(nᵢ) dμ_C` of the
-coefficients of `det (1 - T g)` against the component measure `μ_C` is an integer. -/
+/-- **The rationality condition**, the moment form of the Sato–Tate axiom (ST3), for a closed
+subgroup `G` of `U(d)`: for every component `C` of `G` and every exponent vector `n`, the mixed
+moment `∫ ∏ᵢ a_i(g)^(nᵢ) dμ_C` of the coefficients of `det (1 - T g)` against the component
+measure `μ_C` is an integer. FKRS state (ST3) with the irreducible characters of `GL_d(ℂ)`; this
+moment form only tests polynomial characters, and agrees with it for `G` inside `USp(d)` or
+`O(d)`, where `det = ±1`. -/
 def IsRational (G : ClosedSubgroup (U d)) : Prop :=
   ∀ (C : componentGroup G) (n : Fin (d + 1) → ℕ),
     ∃ z : ℤ, ∫ g, ∏ i : Fin (d + 1), coeff (g : U d) i ^ n i ∂componentMeasure G C = z
@@ -148,9 +154,8 @@ condition is only a condition on the components other than `G⁰`. -/
 theorem exists_int_integral_prod_coeff_componentMeasure_one (G : ClosedSubgroup (U d))
     (n : Fin (d + 1) → ℕ) :
     ∃ z : ℤ, ∫ g, ∏ i : Fin (d + 1), coeff (g : U d) i ^ n i ∂componentMeasure G 1 = z := by
-  have hemb : MeasurableEmbedding (identityComponent G).subtype :=
-    .subtypeVal (measurableSet_identityComponent G)
-  rw [componentMeasure_one, hemb.integral_map]
+  rw [← QuotientGroup.mk_one, integral_componentMeasure_mk]
+  simp only [one_mul]
   exact exists_int_integral_prod_coeff_of_continuous
     (G.toSubgroup.subtype.comp (identityComponent G).subtype)
     (continuous_subtypeVal.comp continuous_subtypeVal) n
