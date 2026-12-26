@@ -358,9 +358,7 @@ theorem IsTotallyRealEmbedding.exists_contMDiffAt_isForcedDisc {n : ℕ} (hn : n
   have hιs := h.isSmoothEmbedding.contMDiff.contMDiffAt (x := x₀)
   let D : F →L[ℝ] E := mfderiv I' 𝓘(ℝ, E) ι x₀
   have hDΛ : IsMaximalTotallyReal ((LinearMap.lsmul ℂ E I).restrictScalars ℝ) D.range :=
-    by
-    rw [← AlmostComplexStructure.ofComplexModule_toLinearMap E]
-    exact isMaximalTotallyRealMap_iff.1 h.isMaximalTotallyRealMap x₀
+    h.isMaximalTotallyReal_range_mfderiv x₀
   have hι := h.isSmoothEmbedding.isEmbedding.isInducing
   obtain ⟨Φ, a, h0, hΦ0, hΦ, hΦs, hΦD, ha0, ha, haΦ, hΦΛ, hgood⟩ :=
     exists_openPartialHomeomorph_mem_range_iff (by simp) hι hιs
