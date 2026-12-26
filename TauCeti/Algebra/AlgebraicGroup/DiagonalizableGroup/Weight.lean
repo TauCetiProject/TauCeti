@@ -17,6 +17,7 @@ public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Quotient
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
 import TauCeti.LinearAlgebra.Basis.SpanExtend
 
@@ -411,13 +412,10 @@ theorem endOfPoint_tmul_comp (π : C →ₐc[R] MonoidAlgebra R X)
         (LinearMap.lTensor V f.toLinearMap
           (TensorProduct.map LinearMap.id π.toCoalgHom.toLinearMap
             (Comodule.coact (R := R) (C := C) (M := V) v))) := by
-  have hπ : (π : C →ₐ[R] MonoidAlgebra R X).toLinearMap =
-      π.toCoalgHom.toLinearMap := by
-    rw [CoalgHom.toLinearMap_eq_ofClass]
-    exact BialgHom.toAlgHom_toLinearMap π
   rw [Comodule.endOfPoint_tmul]
   congr 2
-  rw [LinearMap.lTensor_map, AlgHom.comp_toLinearMap, hπ, LinearMap.lTensor_def]
+  rw [LinearMap.lTensor_map, AlgHom.comp_toLinearMap,
+    BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap, LinearMap.lTensor_def]
 
 /-- A monoid-algebra weight is detected by the universal point, even over a nonreduced
 base ring. -/
@@ -427,10 +425,7 @@ theorem mem_weightSpace_iff_endOfPoint {X' : Type*} [CommMonoid X']
       Comodule.endOfPoint V π.toAlgHom (1 ⊗ₜ[R] v) =
         MonoidAlgebra.single x 1 ⊗ₜ[R] v := by
   rw [mem_weightSpace, Comodule.endOfPoint_tmul, one_smul]
-  have hπ : π.toAlgHom.toLinearMap = π.toCoalgHom.toLinearMap := by
-    rw [CoalgHom.toLinearMap_eq_ofClass]
-    exact BialgHom.toAlgHom_toLinearMap π
-  rw [hπ, LinearMap.lTensor_def]
+  rw [← BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap, LinearMap.lTensor_def]
   constructor
   · intro h
     rw [h, TensorProduct.comm_tmul]

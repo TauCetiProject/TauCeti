@@ -65,14 +65,14 @@ private local instance normedSpaceBilinear : NormedSpace ℝ (V →L[ℝ] V →L
 
 variable (π : ContRepresentation ℝ G V)
 
-/-- The existing iterated Hom representation acts on continuous bilinear forms. -/
+/-- The Hom representation from `π` to its dual acts on continuous bilinear forms. -/
 private def bilinearRepresentation : ContRepresentation ℝ G (V →L[ℝ] V →L[ℝ] ℝ) :=
-  linHom π (linHom π (trivial ℝ G ℝ))
+  linHom π π.dual
 
 omit [TopologicalSpace G] [IsTopologicalGroup G] in
 private theorem bilinearRepresentation_apply (g : G) (B : V →L[ℝ] V →L[ℝ] ℝ) (v w : V) :
     bilinearRepresentation π g B v w = B (π g⁻¹ v) (π g⁻¹ w) := by
-  simp only [bilinearRepresentation, linHom_apply_apply, trivial_apply]
+  simp only [bilinearRepresentation, linHom_apply_apply, dual_apply_apply]
 
 omit [TopologicalSpace G] [IsTopologicalGroup G] in
 private theorem mem_bilinearRepresentation_invariants_iff (B : V →L[ℝ] V →L[ℝ] ℝ) :
@@ -96,8 +96,9 @@ variable (hπ : Continuous π)
 
 include hπ
 
+omit [IsTopologicalGroup G] in
 private theorem continuous_bilinearRepresentation : Continuous (bilinearRepresentation π) :=
-  continuous_linHom π _ hπ (continuous_linHom π _ hπ continuous_const)
+  continuous_linHom π _ hπ (π.continuous_dual hπ)
 
 variable [CompactSpace G] [MeasurableSpace G] [BorelSpace G]
 

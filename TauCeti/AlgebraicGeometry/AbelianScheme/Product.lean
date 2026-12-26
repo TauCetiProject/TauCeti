@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.RelativeDimension
+public import TauCeti.AlgebraicGeometry.Morphisms.Proper.Over
 import Mathlib.CategoryTheory.Monoidal.Cartesian.Mon
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
@@ -81,9 +82,7 @@ It is reducible so that instance search sees the componentwise group law of
 @[expose, reducible] def prod (A B : AbelianScheme S) : AbelianScheme S where
   toOver := A.toOver ⊗ B.toOver
   grpObj := inferInstance
-  isProper := by
-    rw [Over.tensorObj_hom]
-    exact MorphismProperty.comp_mem @IsProper _ _ inferInstance A.isProper
+  isProper := isProper_tensorObj_hom _ _
   smooth := by
     rw [Over.tensorObj_hom]
     exact MorphismProperty.comp_mem @Smooth _ _ inferInstance A.smooth

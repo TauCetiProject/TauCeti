@@ -14,6 +14,7 @@ public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frob
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Normed.Operator.Completion
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Hilbert–Schmidt energy and the Hilbert–Schmidt norm
@@ -25,8 +26,10 @@ not Hilbert–Schmidt simply has energy `∞`, and iterated sums may be exchange
 
 Expanding each column `T bᵢ` in a Hilbert basis `(cⱼ)` of the target by Parseval writes the energy
 as the double sum `∑' i, ∑' j, ‖⟪cⱼ, T bᵢ⟫‖ₑ²`. Exchanging the two sums identifies it with the
-energy of the adjoint, `E_b(T) = E_c(T†)`, and applying this twice shows that `E_b(T)` does not
-depend on the basis `b`. Its square root therefore defines a basis-free **Hilbert–Schmidt norm**
+energy of the adjoint, `E_b(T) = E_c(T†)`. The same exchange computes `E_b(T)` as `∑' n, ‖T eₙ‖ₑ²`
+in every family `(eₙ)` that satisfies Parseval's identity `∑ₙ |⟪eₙ, x⟫|² = ‖x‖²`; such a family need
+not be orthonormal, and it may contain zero vectors. In particular `E_b(T)` does not depend on the
+basis `b`. Its square root therefore defines a basis-free **Hilbert–Schmidt norm**
 `‖T‖_HS`, which is invariant under taking adjoints and homogeneous under scalar multiplication. For
 operators of finite energy it dominates the operator norm and satisfies the two-sided ideal
 inequality `‖A T B‖_HS ≤ ‖A‖ ‖T‖_HS ‖B‖`; an operator of infinite energy has `‖T‖_HS = 0`. The
@@ -49,6 +52,8 @@ These are the norm estimates behind the Hilbert–Schmidt class of operators: it
 * `ContinuousLinearMap.hilbertSchmidtEnergy_eq_tsum_tsum`: the Parseval expansion
   `E_b(T) = ∑' i, ∑' j, ‖⟪cⱼ, T bᵢ⟫‖ₑ²`.
 * `ContinuousLinearMap.hilbertSchmidtEnergy_adjoint`: `E_c(T†) = E_b(T)`.
+* `ContinuousLinearMap.tsum_enorm_sq_apply_eq_hilbertSchmidtEnergy`: `∑' n, ‖T eₙ‖ₑ² = E_b(T)` for
+  every family `(eₙ)` that satisfies Parseval's identity.
 * `ContinuousLinearMap.hilbertSchmidtEnergy_indep`: the energy is independent of the basis.
 * `ContinuousLinearMap.enorm_sq_le_hilbertSchmidtEnergy`: `‖T‖ₑ² ≤ E_b(T)`.
 * `ContinuousLinearMap.hilbertSchmidtEnergy_comp_le_left` and
@@ -58,8 +63,10 @@ These are the norm estimates behind the Hilbert–Schmidt class of operators: it
   `E_b(S + T)^(1/2) ≤ E_b(S)^(1/2) + E_b(T)^(1/2)`.
 * `ContinuousLinearMap.tsum_enorm_apply_mul_enorm_apply_le`: Cauchy–Schwarz for two operators on a
   common source, `∑ᵢ ‖A cᵢ‖ ‖B cᵢ‖ ≤ E_c(A)^(1/2) E_c(B)^(1/2)`.
-* `ContinuousLinearMap.hasSum_sq_norm_apply`: for an operator of finite energy,
-  `∑ᵢ ‖T bᵢ‖² = ‖T‖_HS²` as a real `HasSum`.
+* `ContinuousLinearMap.hasSum_sq_norm_apply_of_hasSum_sq_norm_inner` and
+  `ContinuousLinearMap.hasSum_sq_norm_apply`: for an operator of finite energy,
+  `∑ₙ ‖T eₙ‖² = ‖T‖_HS²` as a real `HasSum`, for a family `(eₙ)` that satisfies Parseval's identity
+  and for a Hilbert basis.
 * `ContinuousLinearMap.hilbertSchmidtEnergy_smul` and `ContinuousLinearMap.hilbertSchmidtNorm_smul`:
   homogeneity, `E_b(c • T) = ‖c‖ₑ² E_b(T)` and `‖c • T‖_HS = ‖c‖ ‖T‖_HS`.
 * `ContinuousLinearMap.hilbertSchmidtEnergy_rankOne` and
@@ -238,16 +245,35 @@ theorem hilbertSchmidtEnergy_adjoint (T : E →L[𝕜] F) (b : HilbertBasis ι �
 
 end AdjointEnergy
 
+/-- **The Hilbert–Schmidt energy in a Parseval family.** If `∑ₙ |⟪eₙ, x⟫|² = ‖x‖²` for every `x`,
+then `∑' n, ‖T eₙ‖ₑ²` is the Hilbert–Schmidt energy of `T`. The family `(eₙ)` need not be
+orthonormal: an orthonormal basis padded by zeros is an example. The target need not be complete. -/
+theorem tsum_enorm_sq_apply_eq_hilbertSchmidtEnergy (T : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E)
+    {e : κ → E} (he : ∀ x, HasSum (fun n ↦ ‖⟪e n, x⟫_𝕜‖ ^ 2) (‖x‖ ^ 2)) :
+    ∑' n, ‖T (e n)‖ₑ ^ 2 = T.hilbertSchmidtEnergy b := by
+  have := b.completeSpace
+  -- Replace the target by its completion, which is complete.
+  rw [← hilbertSchmidtEnergy_toComplL_comp T b]
+  obtain ⟨w, c, -⟩ := exists_hilbertBasis 𝕜 (UniformSpace.Completion F)
+  set T' := (UniformSpace.Completion.toComplL : F →L[𝕜] UniformSpace.Completion F) ∘L T with hT'
+  have he' (x : E) : ∑' n, ‖⟪e n, x⟫_𝕜‖ₑ ^ 2 = ‖x‖ₑ ^ 2 := by
+    simp_rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+    rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) (he x).summable, (he x).tsum_eq]
+  calc ∑' n, ‖T (e n)‖ₑ ^ 2 = ∑' n, ∑' j, ‖⟪c j, T' (e n)⟫_𝕜‖ₑ ^ 2 := by
+        simp [c.tsum_eNorm_inner_sq, hT']
+    _ = ∑' j, ∑' n, ‖⟪e n, adjoint T' (c j)⟫_𝕜‖ₑ ^ 2 := by
+        rw [_root_.tsum_comm]
+        simp_rw [adjoint_inner_right, ← ofReal_norm, norm_inner_symm]
+    _ = T'.hilbertSchmidtEnergy b := by
+        simp_rw [he', ← hilbertSchmidtEnergy_def, hilbertSchmidtEnergy_adjoint _ b c]
+
 /-- **Basis independence of the Hilbert–Schmidt energy.** Any two Hilbert bases of the source give
 the same energy. The target need not be complete. -/
 theorem hilbertSchmidtEnergy_indep (T : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E)
     (b' : HilbertBasis ι' 𝕜 E) :
     T.hilbertSchmidtEnergy b = T.hilbertSchmidtEnergy b' := by
-  have := b.completeSpace
-  -- Replace the target by its completion, which is complete.
-  rw [← hilbertSchmidtEnergy_toComplL_comp T b, ← hilbertSchmidtEnergy_toComplL_comp T b']
-  obtain ⟨w, c, -⟩ := exists_hilbertBasis 𝕜 (UniformSpace.Completion F)
-  rw [← hilbertSchmidtEnergy_adjoint _ b c, hilbertSchmidtEnergy_adjoint _ b' c]
+  rw [hilbertSchmidtEnergy_def, T.tsum_enorm_sq_apply_eq_hilbertSchmidtEnergy b'
+    b.hasSum_norm_inner_sq]
 
 /-- Composition on the right with a bounded operator scales the energy by at most `‖B‖ₑ²`. The
 two energies may be computed in Hilbert bases of different spaces. -/
@@ -396,17 +422,22 @@ theorem ofReal_sq_hilbertSchmidtNorm (T : E →L[𝕜] F) (b : HilbertBasis ι �
     ENNReal.ofReal (T.hilbertSchmidtNorm ^ 2) = T.hilbertSchmidtEnergy b := by
   rw [T.sq_hilbertSchmidtNorm b, ENNReal.ofReal_toReal h]
 
+/-- For an operator of finite energy and a family `(eₙ)` with `∑ₙ |⟪eₙ, x⟫|² = ‖x‖²` for every `x`,
+the squared norms `‖T eₙ‖²` sum in `ℝ` to the squared Hilbert–Schmidt norm. -/
+theorem hasSum_sq_norm_apply_of_hasSum_sq_norm_inner (T : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E)
+    (h : T.hilbertSchmidtEnergy b ≠ ∞) {e : κ → E}
+    (he : ∀ x, HasSum (fun n ↦ ‖⟪e n, x⟫_𝕜‖ ^ 2) (‖x‖ ^ 2)) :
+    HasSum (fun n ↦ ‖T (e n)‖ ^ 2) (T.hilbertSchmidtNorm ^ 2) := by
+  rw [← T.tsum_enorm_sq_apply_eq_hilbertSchmidtEnergy b he] at h
+  rw [T.sq_hilbertSchmidtNorm b, ← T.tsum_enorm_sq_apply_eq_hilbertSchmidtEnergy b he]
+  simpa using CompleteLattice.summable.hasSum.toReal h
+
 /-- For an operator of finite energy, the squared column norms `‖T bᵢ‖²` sum in `ℝ` to the
 squared Hilbert–Schmidt norm. -/
 theorem hasSum_sq_norm_apply (T : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E)
     (h : T.hilbertSchmidtEnergy b ≠ ∞) :
-    HasSum (fun i ↦ ‖T (b i)‖ ^ 2) (T.hilbertSchmidtNorm ^ 2) := by
-  have hfin (i : ι) : ‖T (b i)‖ₑ ^ 2 ≠ ∞ := by simp
-  rw [T.sq_hilbertSchmidtNorm b, hilbertSchmidtEnergy_def, ENNReal.tsum_toReal_eq hfin]
-  have hs : Summable fun i ↦ (‖T (b i)‖ₑ ^ 2).toReal :=
-    ENNReal.summable_toReal (by rwa [hilbertSchmidtEnergy_def] at h)
-  simp_rw [ENNReal.toReal_pow, toReal_eNorm] at hs ⊢
-  exact hs.hasSum
+    HasSum (fun i ↦ ‖T (b i)‖ ^ 2) (T.hilbertSchmidtNorm ^ 2) :=
+  T.hasSum_sq_norm_apply_of_hasSum_sq_norm_inner b h b.hasSum_norm_inner_sq
 
 @[simp]
 theorem hilbertSchmidtNorm_zero : (0 : E →L[𝕜] F).hilbertSchmidtNorm = 0 := by

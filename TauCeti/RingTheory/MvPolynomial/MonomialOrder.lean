@@ -55,6 +55,8 @@ the images of the generators of the Lazard ring in a polynomial ring.
   is at most its degree.
 * `MonomialOrder.withBotDegree_sub_lt`: if `q` has degree at most that of `f ≠ 0` and the same
   coefficient of `X^(deg f)`, then `f - q` has smaller degree than `f`.
+* `MonomialOrder.degree_monomial_sub_monomial_of_lt`, `leadingCoeff_monomial_sub_monomial_of_lt`:
+  if `w ≺ u` and `c ≠ 0`, then `c X^u - d X^w` has leading exponent `u`, leading coefficient `c`.
 * `MvPolynomial.monomial_mem_iff_monomial_one_mem`: a set closed under scalar multiplication
   contains `c X^a` for a unit `c` if and only if it contains `X^a`.
 * `MvPolynomial.X_pow_ne_zero`, `MonomialOrder.degree_X_pow`, `MonomialOrder.leadingCoeff_X_pow`
@@ -251,6 +253,18 @@ theorem degree_sub_lt [CommRing R] {f q : MvPolynomial σ R} (hfq : f - q ≠ 0)
   rw [m.toSyn.injective heq, mem_support_iff, AddMonoidAlgebra.coeff_sub_apply, hqf, leadingCoeff,
     sub_self] at hmem
   exact hmem rfl
+
+/-- If `w ≺ u` and `c ≠ 0`, then the binomial `c X^u - d X^w` has leading exponent `u`. -/
+theorem degree_monomial_sub_monomial_of_lt [CommRing R] {u w : σ →₀ ℕ} {c : R} (hc : c ≠ 0)
+    (d : R) (h : w ≺[m] u) : m.degree (monomial u c - monomial w d) = u := by
+  have hu : m.degree (monomial u c) = u := by classical rw [degree_monomial, ite_eq_right hc]
+  rw [degree_sub_of_lt (by rw [hu]; exact (m.degree_monomial_le d).trans_lt h), hu]
+
+/-- If `w ≺ u` and `c ≠ 0`, then the binomial `c X^u - d X^w` has leading coefficient `c`. -/
+theorem leadingCoeff_monomial_sub_monomial_of_lt [CommRing R] {u w : σ →₀ ℕ} {c : R} (hc : c ≠ 0)
+    (d : R) (h : w ≺[m] u) : m.leadingCoeff (monomial u c - monomial w d) = c := by
+  classical simp [leadingCoeff, m.degree_monomial_sub_monomial_of_lt hc d h, coeff_monomial,
+    ne_of_apply_ne m.toSyn h.ne']
 
 /-- A monomial multiple `c X^a * b` has degree at most `a + deg b`. -/
 theorem toSyn_degree_monomial_mul_le [CommSemiring R] (a : σ →₀ ℕ) (c : R)

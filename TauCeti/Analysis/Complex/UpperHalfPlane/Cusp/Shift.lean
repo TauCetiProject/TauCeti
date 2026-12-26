@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Periodic
 public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
 public import TauCeti.Analysis.Complex.VerticalStrip.AtImInfty
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Complex.Periodic.Basic
 
 /-!
@@ -122,6 +123,46 @@ theorem boundedAtFilter_qParam_mul_iff {h : ℝ} (hh : 0 < h) {a b : ℝ} (hab :
   rw [BoundedAtFilter, ← isBigO_norm_left, Pi.one_def]
   simp only [norm_qParam_mul]
   rw [Real.isBigO_exp_comp_one, isBoundedUnder_exponent_iff hh hab]
+
+/-- A cusp monomial of positive real exponent dominates any polynomial strip growth. -/
+theorem tendsto_qParam_smul_of_isBigO_im_pow
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {w : ℝ} (hw : 0 < w) {s : ℂ}
+    (hs : 0 < s.re) {a b : ℝ} {k : ℕ} {F : ℂ → V}
+    (hF : F =O[atImInftyInStrip a b] fun z ↦ z.im ^ k) :
+    Tendsto (fun z ↦ Periodic.qParam w (s * z) • F z) (atImInftyInStrip a b) (𝓝 0) := by
+  let ε : ℝ := s.re / 2
+  have hε : 0 < ε := half_pos hs
+  have hr : 0 < (s - (ε : ℂ)).re := by
+    simp only [sub_re, ofReal_re, ε]
+    linarith
+  have hq := (tendsto_qParam_mul_atImInftyInStrip (a := a) (b := b) hw hr).isBigO_one ℝ
+  have hrate : 0 < 2 * Real.pi * ε / w :=
+    div_pos (mul_pos (mul_pos (by norm_num) Real.pi_pos) hε) hw
+  have hheight : Tendsto Complex.im (atImInftyInStrip a b) atTop :=
+    tendsto_comap.mono_left (atImInftyInStrip_le_comap_im a b)
+  have hdecay : Tendsto (fun z : ℂ ↦ Real.exp (-(2 * Real.pi * ε / w) * z.im) *
+      z.im ^ k) (atImInftyInStrip a b) (𝓝 0) := by
+    have h :=
+      (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (k : ℝ) _ hrate).comp hheight
+    simpa only [Function.comp_def, Real.rpow_natCast, mul_comm] using h
+  have hqε : (fun z : ℂ ↦ Periodic.qParam w ((ε : ℂ) * z)) =O[atImInftyInStrip a b]
+      fun z ↦ Real.exp (-(2 * Real.pi * ε / w) * z.im) := by
+    apply IsBigO.of_bound 1
+    apply Eventually.of_forall
+    intro z
+    rw [Real.norm_of_nonneg (Real.exp_pos _).le, one_mul, norm_qParam_mul,
+      ofReal_re, ofReal_im, zero_mul, add_zero]
+    apply le_of_eq
+    congr 1
+    ring
+  have hprod := hq.mul hqε
+  have hsplit (z : ℂ) : Periodic.qParam w (s * z) =
+      Periodic.qParam w ((s - (ε : ℂ)) * z) * Periodic.qParam w ((ε : ℂ) * z) := by
+    rw [← qParam_add, ← add_mul, sub_add_cancel]
+  have hO : (fun z ↦ Periodic.qParam w (s * z) • F z) =O[atImInftyInStrip a b]
+      fun z ↦ Real.exp (-(2 * Real.pi * ε / w) * z.im) * z.im ^ k := by
+    simpa only [Pi.one_apply, one_mul, smul_eq_mul, ← hsplit] using hprod.smul hF
+  exact hO.trans_tendsto hdecay
 
 /-- The pullback of a germ `g` by the width-`h` cusp coordinate, multiplied by the complex
 shift `Periodic.qParam h (r * τ) = exp (2 * π * I * r * τ / h)`. -/
@@ -297,6 +338,27 @@ theorem exists_tendsto_complexShiftCuspPullback_iff {g : ℂ → ℂ} (hg : Mero
   rw [hhalf, mul_neg_one, neg_mul, ← h0] at h1
   exact hu0 ((mul_eq_zero.1 (h0.symm.trans (CharZero.eq_neg_self_iff.1 h1))).resolve_left
     (Periodic.qParam_ne_zero _))
+
+/-- A purely oscillatory cusp factor times a nonzero vector can converge only at zero exponent. -/
+theorem eq_zero_of_tendsto_qParam_smul
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {w : ℝ} (hw : 0 < w)
+    {a b : ℝ} (hab : a ≤ b) {s : ℂ} (hs : s.re = 0) {v L : V} (hv : v ≠ 0)
+    (hL : Tendsto (fun z ↦ Periodic.qParam w (s * z) • v)
+      (atImInftyInStrip a b) (𝓝 L)) : s = 0 := by
+  let := neBot_atImInftyInStrip hab
+  have he := isClosedEmbedding_smul_left (𝕜 := ℂ) hv
+  have hmem : L ∈ Set.range (fun x : ℂ ↦ x • v) :=
+    he.isClosed_range.mem_of_tendsto hL (Eventually.of_forall fun z ↦ ⟨_, rfl⟩)
+  obtain ⟨l, rfl⟩ := hmem
+  have ht : Tendsto (fun z ↦ Periodic.qParam w (s * z))
+      (atImInftyInStrip a b) (𝓝 l) := he.tendsto_nhds_iff.2 hL
+  have ho : meromorphicOrderAt (fun _ : ℂ ↦ (1 : ℂ)) 0 = (0 : ℤ) := by
+    simp [meromorphicOrderAt_const]
+  have hlim : ∃ L, Tendsto (complexShiftCuspPullback w s (fun _ ↦ 1))
+      (atImInftyInStrip a b) (𝓝 L) :=
+    ⟨l, ht.congr fun z ↦ by simp [complexShiftCuspPullback_apply]⟩
+  simpa using (exists_tendsto_complexShiftCuspPullback_iff
+    analyticAt_const.meromorphicAt ho hw hab s (by simpa using hs)).1 hlim
 
 /-- The coordinatewise shifted pullback `complexShiftCuspPullback h (r i) (g i)`. -/
 def complexShiftCuspVector {ι : Type*} (h : ℝ) (r : ι → ℂ) (g : ι → ℂ → ℂ) (τ : ℂ) :
