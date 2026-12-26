@@ -157,6 +157,16 @@ theorem definable_setOf_dim_fiber_eq (hA : S.Definable (m + n) A) (d : WithBot �
   obtain ⟨x', hx', hd⟩ := not_disjoint_iff.1 h
   exact (hconst D hD x hx x' hx').trans hd
 
+omit [OrderTopology R] [DenselyOrdered R] [NoMinOrder R] [NoMaxOrder R] [Nonempty R] in
+/-- The part of `A ⊆ Rᵐ⁺ⁿ` lying over the points whose fibre has dimension `d` is the intersection
+of `A` with the preimage of the set of these points under the projection to `Rᵐ`. -/
+private theorem sep_dim_fiber_eq_inter_preimage (d : WithBot ℕ∞) :
+    {z ∈ A | S.dim {y : Fin n → R | Fin.append ((Fin.appendEquiv m n).symm z).1 y ∈ A} = d} =
+      A ∩ (fun z => z ∘ Fin.castAdd n) ⁻¹'
+        {x | S.dim {y : Fin n → R | Fin.append x y ∈ A} = d} := by
+  ext z
+  simp [Function.comp_def]
+
 /-- **The fibre dimension formula**: the part of a definable set `A ⊆ Rᵐ⁺ⁿ` lying over the points
 whose fibre has dimension `d` has the dimension of the set of these points plus `d` (van den Dries,
 Chapter 4, (1.5)). For `d = ⊥`, both sides are `⊥`. -/
@@ -164,22 +174,16 @@ theorem dim_sep_dim_fiber_eq (hA : S.Definable (m + n) A) (d : WithBot ℕ∞) :
     S.dim {z ∈ A | S.dim {y : Fin n → R |
         Fin.append ((Fin.appendEquiv m n).symm z).1 y ∈ A} = d} =
       S.dim {x | S.dim {y : Fin n → R | Fin.append x y ∈ A} = d} + d := by
-  set L : Set (Fin m → R) := {x | S.dim {y : Fin n → R | Fin.append x y ∈ A} = d} with hL
+  rw [sep_dim_fiber_eq_inter_preimage]
+  set L : Set (Fin m → R) := {x | S.dim {y : Fin n → R | Fin.append x y ∈ A} = d}
   obtain ⟨𝒟, 𝒞, h𝒟, h𝒞, h𝒞A, hconst, hle, hge⟩ := hA.exists_forall_dim_fiber_eq
-  have hP : {z ∈ A | S.dim {y : Fin n → R |
-      Fin.append ((Fin.appendEquiv m n).symm z).1 y ∈ A} = d} =
-      {z ∈ A | z ∘ Fin.castAdd n ∈ L} := by
-    simp [hL, Function.comp_def]
   have hsub : ∀ D ∈ 𝒟, ∀ x ∈ D, x ∈ L → D ⊆ L := fun D hD x hx hxL x' hx' =>
     (hconst D hD x' hx' x hx).trans hxL
   have hLdef : S.Definable m L := definable_setOf_dim_fiber_eq hA d
-  rw [hP]
   refine le_antisymm ?_ ?_
-  · have hcover : {z ∈ A | z ∘ Fin.castAdd n ∈ L} =
+  · have hcover : A ∩ (fun z => z ∘ Fin.castAdd n) ⁻¹' L =
         ⋃ C ∈ 𝒞, C ∩ (fun z => z ∘ Fin.castAdd n) ⁻¹' L := by
       rw [← iUnion₂_inter, ← sUnion_eq_biUnion, h𝒞A]
-      ext z
-      simp
     rw [hcover, dim_biUnion h𝒞 fun C hC => (hle C hC).1.inter (hLdef.preimage_comp _)]
     refine iSup₂_le fun C hC => ?_
     obtain hemp | ⟨z, hz, hzL⟩ := (C ∩ (fun z => z ∘ Fin.castAdd n) ⁻¹' L).eq_empty_or_nonempty
@@ -227,6 +231,7 @@ theorem dim_eq_iSup_dim_setOf_dim_fiber_eq_add (hA : S.Definable (m + n) A) :
   conv_lhs => rw [hcover]
   refine (dim_biUnion (finite_Iic n) fun k _ => ?_).trans_le
     (iSup₂_le fun k _ => le_iSup_of_le (k : WithBot ℕ∞) le_rfl)
+  rw [sep_dim_fiber_eq_inter_preimage]
   exact hA.inter ((definable_setOf_dim_fiber_eq hA k).preimage_comp (Fin.castAdd n))
 
 /-- The dimension of a product, for definable factors. -/
@@ -267,7 +272,7 @@ theorem dim_image_appendEquiv_prod (A : Set (Fin m → R)) (B : Set (Fin n → R
       (add_le_add (dim_mono ?_) (dim_mono ?_)))
     · intro z hz
       exact ⟨(z ∘ Fin.castAdd n, z ∘ Fin.natAdd m), ⟨mem_image_of_mem _ hz, mem_image_of_mem _ hz⟩,
-        (Fin.appendEquiv m n).apply_symm_apply z⟩
+        funext fun i => by simp [Function.comp_def, Fin.append_castAdd_natAdd]⟩
     · rintro _ ⟨z, hz, rfl⟩
       obtain ⟨p, hp, rfl⟩ := hC hz
       simpa [Function.comp_def] using hp.1

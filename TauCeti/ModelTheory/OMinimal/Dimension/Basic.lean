@@ -163,13 +163,15 @@ theorem DefinableMapOn.isNowhereDense_image {e : ℕ} (hed : e < d) {f : (Fin e 
   | zero => exact isNowhereDense_image_fin_zero hed f B S
   | succ e ih =>
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_one.2 (Nat.zero_lt_of_lt hed)
+    have htail : S.DefinableMapOn (fun x => Fin.tail (f x)) B := by
+      simpa only [Function.comp_def, Fin.tail_def] using
+        (definableMapOn_precomp (S.definable_univ _) Fin.succ).comp hf (mapsTo_univ _ _)
     -- `W i` is the set of pairs `(x i, Fin.tail (f x))`.
     let W (i : Fin (e + 1)) : Set (Fin (d + 1) → R) :=
       (fun x => Fin.cons (x i) (Fin.tail (f x))) '' B
     have hW (i : Fin (e + 1)) : S.Definable (d + 1) (W i) :=
       ((OMinimalStructure.definableFunOn_apply hf.definable i).definableMapOn_finCons
-        ((definableMapOn_precomp (S.definable_univ _) Fin.succ).comp hf
-          (mapsTo_univ _ _))).definable_image
+        htail).definable_image
     -- Fixing the coordinate `x i`, the induction hypothesis applies.
     have hN (i : Fin (e + 1)) :
         IsNowhereDense {y : Fin d → R | {t | (Fin.cons t y : Fin (d + 1) → R) ∈ W i}.Infinite} := by
@@ -181,12 +183,11 @@ theorem DefinableMapOn.isNowhereDense_image {e : ℕ} (hed : e < d) {f : (Fin e 
         · simpa using definableFunOn_const (S.definable_univ e) t
         · simpa using OMinimalStructure.definableFunOn_apply (S.definable_univ e) j
       have hB := hins.definable_inter_preimage hf.definable
-      refine (ih (Nat.lt_of_succ_lt_succ hed) (((definableMapOn_precomp (S.definable_univ _)
-        Fin.succ).comp hf (mapsTo_univ _ _)).comp (hins.mono hB inter_subset_left)
-          fun _ hx => hx.2)).mono ?_
+      refine (ih (Nat.lt_of_succ_lt_succ hed) (htail.comp (hins.mono hB inter_subset_left)
+        fun _ hx => hx.2)).mono ?_
       rintro y ⟨x, hx, hxy⟩
       obtain ⟨rfl, rfl⟩ := Fin.cons_inj.1 hxy
-      exact ⟨i.removeNth x, by simpa using hx, by simp [Fin.tail_def, Function.comp_def]⟩
+      exact ⟨i.removeNth x, by simpa using hx, by simp⟩
     rw [hf.definable_image.isNowhereDense_iff]
     by_contra hne
     -- Near an interior point of the image there is a vertical line with infinitely many points of

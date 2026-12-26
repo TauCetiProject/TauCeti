@@ -68,7 +68,7 @@ private theorem comp_append_comp_cast {D : Set (Fin (m + n) → R)} {f : (Fin (m
   rw [univ_inter] at hD
   have hcont : Continuous fun y : Fin n → R => Fin.append y x ∘ Fin.cast (m.add_comm n) :=
     (Pi.continuous_precomp _).comp
-      ((Fin.appendHomeomorph n m).continuous.comp (Continuous.prodMk_left x))
+      ((Fin.continuous_append n m).comp (Continuous.prodMk_left x))
   exact ⟨hf.1.comp (h.mono hD (subset_univ _)) fun _ => id,
     hf.2.comp hcont.continuousOn fun _ => id⟩
 
@@ -88,7 +88,7 @@ theorem IsCell.exists_isCell_fiber {C : Set (Fin (m + n) → R)} (h : S.IsCell (
     rw [isCell_zero_iff, eq_univ_iff_forall]
     refine ⟨rfl, fun y => ?_⟩
     rw [mem_ofPred_eq, Fin.append_left_nil _ _ rfl]
-    exact hx
+    simpa [Function.comp_def] using hx
   | succ n ih =>
     have happend (y : Fin (n + 1) → R) (x : Fin m → R) :
         (Fin.append y x ∘ Fin.cast (m.add_comm (n + 1)) : Fin (m + (n + 1)) → R) =
