@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Fixed
 public import Mathlib.FieldTheory.IsPerfectClosure
+import TauCeti.RingTheory.Perfect.IsPRadical.Basic
 
 /-!
 # Automorphisms of perfect purely inseparable extensions
@@ -39,7 +39,8 @@ namespace IsPurelyInseparable
 /-- **Radical endomorphisms extend to perfect purely inseparable extensions**: let `E` be a
 perfect field purely inseparable over `F`, and `q` the exponential characteristic of `F`. Every
 `k`-algebra endomorphism `f` of `F` that is `q`-radical, for instance every `k`-automorphism of
-`F`, extends to a `k`-automorphism `τ` of `E`. -/
+`F` (which is `q`-radical by `IsPRadical.of_bijective`), extends to a `k`-automorphism `τ` of
+`E`. -/
 theorem exists_algEquiv_algebraMap (q : ℕ) [ExpChar F q] (f : F →ₐ[k] F)
     [IsPRadical (f : F →+* F) q] :
     ∃ τ : E ≃ₐ[k] E, ∀ y, τ (algebraMap F E y) = algebraMap F E (f y) := by
@@ -71,10 +72,7 @@ theorem fixedField_top_eq_bot_of_isPurelyInseparable [PerfectField k]
   let i := algebraMap F E
   -- Every `k`-automorphism of `F` is `q`-radical, so it extends to `E`.
   have hext (σ : F ≃ₐ[k] F) : ∃ τ : E ≃ₐ[k] E, ∀ y, τ (i y) = i (σ y) := by
-    have : IsPRadical ((σ : F →ₐ[k] F) : F →+* F) q :=
-      ⟨fun x ↦ ⟨0, σ.symm x, by simp⟩, by
-        rw [(RingHom.injective_iff_ker_eq_bot _).1 σ.injective]
-        exact bot_le⟩
+    have : IsPRadical ((σ : F →ₐ[k] F) : F →+* F) q := .of_bijective q σ.bijective
     exact IsPurelyInseparable.exists_algEquiv_algebraMap q (σ : F →ₐ[k] F)
   refine eq_bot_iff.2 fun u hu ↦ ?_
   rw [mem_fixedField_iff] at hu
