@@ -245,9 +245,9 @@ theorem _root_.TestFunction.exists_divergenceCLM_eventuallyEq_finrank {x : E} (h
   let χ : ContDiffBump x := ⟨r / 2, r, half_pos hr, half_lt_self hr⟩
   let ψ : 𝓓(Ω, ℝ) := ⟨χ, χ.contDiff, χ.hasCompactSupport, χ.tsupport_eq.trans_subset hrΩ⟩
   let φ : 𝓓(Ω, E) := smulTestField (b := id) contDiffOn_id ψ
+  have hψ : ⇑ψ = χ := TestFunction.coe_mk
   have hφ : ⇑φ =ᶠ[𝓝 x] id := χ.eventuallyEq_one.mono fun y hy ↦ by
-    have hy' : ψ y = 1 := hy
-    simp [φ, hy']
+    simp [φ, hψ, hy]
   refine ⟨φ, (hφ.fderiv (𝕜 := ℝ)).mono fun y hy ↦ ?_⟩
   rw [divergenceCLM_apply, hy, fderiv_id]
   exact LinearMap.trace_id ℝ E

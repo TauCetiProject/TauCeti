@@ -41,7 +41,9 @@ private theorem exists_postcompCLM_curryLeft_eq (ω : 𝓓(Ω, E [⋀^Fin k]→L
   let e := o.volumeFormContractionLinearIsometryEquiv
   refine ⟨postcompCLM e.symm.toContinuousLinearEquiv.toContinuousLinearMap ω, ?_, fun x ↦ ?_⟩
   · ext x : 1
-    exact (o.volumeFormContractionLinearIsometryEquiv_apply _).symm.trans (e.apply_symm_apply (ω x))
+    simp only [postcompCLM_apply, Function.comp_apply, ContinuousLinearEquiv.coe_coe,
+      LinearIsometryEquiv.coe_toContinuousLinearEquiv]
+    rw [← o.volumeFormContractionLinearIsometryEquiv_apply, e.apply_symm_apply]
   · simp
 
 section Function
