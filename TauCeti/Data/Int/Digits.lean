@@ -46,6 +46,8 @@ estimates behind non-divisibility statements for exponents of characters of fini
   `D - d` digits.
 * `Int.not_dvd_sum_mul_pow_of_sum_eq_zero`: if every `|c k| < b`, the digits sum to zero and not
   all vanish, then `b ^ n - 1` does not divide `∑ k, c k * b ^ k`.
+* `Int.eq_of_forall_ediv_pow_emod_eq`: an integer is determined by its quotient by `q ^ J` and its
+  base-`q` digits `x / q ^ J' % q` in the places `J' < J`.
 -/
 
 public section
@@ -218,5 +220,37 @@ theorem not_dvd_sum_mul_pow_of_sum_eq_zero {n : ℕ} {b : ℤ} {c : Fin n → �
         rw [← mul_sum, Fin.sum_univ_eq_sum_range (fun k => b ^ k), mul_comm, geom_sum_mul]
   rw [hshift] at hdvd hne
   exact absurd (Int.le_of_dvd (abs_pos.2 hne) ((dvd_abs _ _).2 hdvd)) (not_le.2 hlt)
+
+/-- An integer is determined by its quotient by `q ^ J` and its base-`q` digits in the places
+`J' < J`, for a nonnegative base `q`. -/
+private theorem eq_of_forall_ediv_pow_emod_eq_of_nonneg {q : ℤ} (hq : 0 ≤ q) {x y : ℤ} :
+    ∀ {J : ℕ}, (∀ J' < J, x / q ^ J' % q = y / q ^ J' % q) → x / q ^ J = y / q ^ J → x = y
+  | 0, _, h => by simpa using h
+  | J + 1, hd, h => by
+    refine eq_of_forall_ediv_pow_emod_eq_of_nonneg hq (J := J) (fun J' hJ' ↦ hd J' (by omega)) ?_
+    have hx := Int.mul_ediv_add_emod (x / q ^ J) q
+    have hy := Int.mul_ediv_add_emod (y / q ^ J) q
+    rw [Int.ediv_ediv_of_nonneg (pow_nonneg hq J), ← pow_succ] at hx hy
+    rw [← hx, ← hy, h, hd J (by omega)]
+
+/-- An integer is determined by its quotient by `q ^ J` and its base-`q` digits
+`x / q ^ J' % q` in the places `J' < J`. -/
+theorem eq_of_forall_ediv_pow_emod_eq {q x y : ℤ} {J : ℕ}
+    (hd : ∀ J' < J, x / q ^ J' % q = y / q ^ J' % q) (h : x / q ^ J = y / q ^ J) : x = y := by
+  rcases le_total 0 q with hq | hq
+  · exact eq_of_forall_ediv_pow_emod_eq_of_nonneg hq hd h
+  -- for `q = -b`, dividing by `q ^ k` is dividing by `b ^ k` up to the sign `(-1) ^ k`
+  obtain ⟨b, hb, rfl⟩ : ∃ b, 0 ≤ b ∧ q = -b := ⟨-q, by omega, by ring⟩
+  have hdiv (z : ℤ) (k : ℕ) : z / (-b) ^ k = (-1) ^ k * (z / b ^ k) := by
+    rcases neg_one_pow_eq_or ℤ k with hk | hk <;> simp [neg_pow b, hk, Int.ediv_neg]
+  refine eq_of_forall_ediv_pow_emod_eq_of_nonneg hb (J := J) (fun J' hJ' ↦ ?_) ?_
+  · have h' := hd J' hJ'
+    rw [hdiv, hdiv, Int.emod_neg, Int.emod_neg] at h'
+    rcases neg_one_pow_eq_or ℤ J' with hk | hk
+    · simpa [hk] using h'
+    · simp only [hk, neg_one_mul] at h'
+      exact Int.neg_modEq_neg.1 h'
+  · rw [hdiv, hdiv] at h
+    exact mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)) h
 
 end Int
