@@ -79,6 +79,8 @@ also constructed relatively in `TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.R
 * `TauCeti.InvariantQuotient.existsUnique_projection_comp_eq`: the universal property of the
   quotient for arbitrary target schemes, also stated as
   `TauCeti.InvariantQuotient.isCategoricalQuotient_projection`.
+* `TauCeti.InvariantQuotient.isFinite_projection_of_locallyOfFiniteType`: the projection is finite
+  if X admits an invariant morphism locally of finite type.
 * `TauCeti.InvariantQuotient.isAffineHom_desc`: if `X` is affine over a base `S` and `G` acts over
   `S`, then `X/G` is affine over `S`.
 
@@ -463,6 +465,11 @@ noncomputable def chartι (U : InvariantAffineOpens σ) : (chartDiagram σ).obj 
 instance (U : InvariantAffineOpens σ) : IsOpenImmersion (chartι σ U) :=
   inferInstanceAs (IsOpenImmersion (colimit.ι (chartDiagram σ) U))
 
+/-- The charts cover the glued scheme, even when the invariant affine opens do not cover X. -/
+lemma chartι_jointly_surjective (z : quotient σ) :
+    ∃ (U : InvariantAffineOpens σ) (y : (chartDiagram σ).obj U), chartι σ U y = z :=
+  Scheme.IsLocallyDirected.ι_jointly_surjective (chartDiagram σ) z
+
 /-- The charts of the quotient are compatible with the transition maps. -/
 @[simp, reassoc]
 lemma chartDiagram_map_chartι {U V : InvariantAffineOpens σ} (f : V ⟶ U) :
@@ -650,7 +657,7 @@ lemma asIso_hom_projection (hσ : HasInvariantAffineCover σ) (g : G) :
 /-- The quotient projection is surjective. -/
 instance (hσ : HasInvariantAffineCover σ) : Surjective (projection σ hσ) where
   surj z := by
-    obtain ⟨U, y, rfl⟩ := Scheme.IsLocallyDirected.ι_jointly_surjective (chartDiagram σ) z
+    obtain ⟨U, y, rfl⟩ := chartι_jointly_surjective z
     let := Scheme.sectionsMulSemiringAction σ U.property.2
     obtain ⟨p, rfl⟩ := Surjective.surj (f := AffineInvariantQuotient.projection Γ(X, U.val) G) y
     exact ⟨U.property.1.fromSpec p, congr($(fromSpec_projection hσ U) p)⟩
@@ -841,6 +848,17 @@ lemma projection_desc (hσ : HasInvariantAffineCover σ) (f : X ⟶ Z)
   refine hom_ext_fromSpec hσ fun U ↦ ?_
   let := Scheme.sectionsMulSemiringAction σ U.property.2
   rw [fromSpec_projection_assoc, chartι_desc, AffineInvariantQuotient.projection_descOfFinite]
+
+/-- If X admits a G-invariant morphism locally of finite type to a scheme S, the quotient
+projection is finite. Indeed, it is integral and the given morphism factors through it. -/
+theorem isFinite_projection_of_locallyOfFiniteType (hσ : HasInvariantAffineCover σ)
+    {S : Scheme.{u}} (π : X ⟶ S) [LocallyOfFiniteType π]
+    (hπ : ∀ g, (σ g).asIso.hom ≫ π = π) : IsFinite (projection σ hσ) := by
+  have : LocallyOfFiniteType (projection σ hσ ≫ desc σ π hπ) := by
+    rw [projection_desc]
+    infer_instance
+  exact (IsFinite.iff_isIntegralHom_and_locallyOfFiniteType _).mpr
+    ⟨inferInstance, locallyOfFiniteType_of_comp _ (desc σ π hπ)⟩
 
 /-- The morphisms out of the quotient induced by invariant morphisms are compatible with composition
 on the right. -/

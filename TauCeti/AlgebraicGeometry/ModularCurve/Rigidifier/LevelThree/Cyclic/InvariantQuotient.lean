@@ -56,8 +56,7 @@ instance : IsAffineHom (cyclicInvariantStructureMap B N) :=
 
 /-- The marked family has finite projection even at primes dividing N. -/
 instance isFinite_cyclicInvariantProjection : IsFinite (cyclicInvariantProjection B N) := by
-  have : LocallyOfFiniteType (cyclicInvariantProjection B N ≫ cyclicInvariantStructureMap B N) := by
-    rw [cyclicInvariantProjection, cyclicInvariantStructureMap, projection_desc]
+  have : LocallyOfFiniteType (gammaOneLevelThreeFamily B N).structureMap := by
     let U := EllObj.universalLevelThree B
     have : Smooth U.structureMap := SmoothOfRelativeDimension.smooth 1 _
     rw [gammaOneLevelThreeFamily_structureMap]
@@ -65,7 +64,8 @@ instance isFinite_cyclicInvariantProjection : IsFinite (cyclicInvariantProjectio
     -- scheme by gammaOneLevelThreeFamily_base, so the instances for the two factors apply.
     exact inferInstanceAs
       (LocallyOfFiniteType (((gammaOneRelRepData B N).rep U).hom ≫ U.structureMap))
-  exact (IsFinite.iff_isIntegralHom_and_locallyOfFiniteType _).mpr
-    ⟨inferInstance, locallyOfFiniteType_of_comp _ (cyclicInvariantStructureMap B N)⟩
+  exact isFinite_projection_of_locallyOfFiniteType
+    (hasInvariantAffineCover_gammaOneLevelThreeBaseAction B N) _
+    (gammaOneLevelThreeBaseAction_structureMap B N)
 
 end TauCeti.AlgebraicGeometry.ModuliProblem
