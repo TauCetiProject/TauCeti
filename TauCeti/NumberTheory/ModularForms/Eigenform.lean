@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Recurrence
 /-!
 # Good Hecke eigenforms
 
-A cusp form is a *good Hecke eigenform* when it is a simultaneous eigenvector of the Hecke
+A nonzero cusp form is a *good Hecke eigenform* when it is a simultaneous eigenvector of the Hecke
 operators `T_n` for every `n` coprime to the level. This file names that condition as
 `IsEigenformAwayFromLevel` and records the one fact that makes it usable: for such a form, the
 `T_p` eigenvalue at a good prime is the `p`-th Fourier coefficient.
@@ -60,17 +60,17 @@ namespace HeckeRing.GL2
 variable {N p : ℕ} (k : ℤ)
 variable [NeZero N]
 
-/-- **A good Hecke eigenform**: `f` is a simultaneous eigenvector of every `T_n` with `n` coprime
+/-- **A good Hecke eigenform**: `f` is nonzero and is an eigenvector of every `T_n` with `n` coprime
 to the level `N`. The eigenvalue system is the witness `a`. -/
 def IsEigenformAwayFromLevel (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) : Prop :=
-  ∃ a : ℕ+ → ℂ, ∀ n : ℕ+, Nat.Coprime n.val N →
+  f ≠ 0 ∧ ∃ a : ℕ+ → ℂ, ∀ n : ℕ+, Nat.Coprime n.val N →
     haveI : NeZero n.val := ⟨n.pos.ne'⟩
     heckeTCuspNat k n.val f = a n • f
 
 /-- The defining equation of `IsEigenformAwayFromLevel`. The module does not expose the
 definition's body, so this is how downstream modules prove and eliminate the predicate. -/
 theorem isEigenformAwayFromLevel_def (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
-    IsEigenformAwayFromLevel k f ↔ ∃ a : ℕ+ → ℂ, ∀ n : ℕ+, Nat.Coprime n.val N →
+    IsEigenformAwayFromLevel k f ↔ f ≠ 0 ∧ ∃ a : ℕ+ → ℂ, ∀ n : ℕ+, Nat.Coprime n.val N →
       haveI : NeZero n.val := ⟨n.pos.ne'⟩
       heckeTCuspNat k n.val f = a n • f := Iff.rfl
 
@@ -87,7 +87,7 @@ theorem heckeTCuspNat_eq_qExpansion_coeff_smul_of_isEigenformAwayFromLevel
     haveI : NeZero p := ⟨hp.ne_zero⟩
     heckeTCuspNat k p f = ((qExpansion 1 f).coeff p) • f := by
   have : NeZero p := ⟨hp.ne_zero⟩
-  obtain ⟨a, ha⟩ := hf
+  obtain ⟨-, a, ha⟩ := hf
   -- The witness is indexed by `ℕ+`, so `ha` speaks of `heckeTCuspNat k ↑⟨p, _⟩`. That coercion is
   -- definitionally `p` but not syntactically, so the equation is ascribed rather than rewritten.
   have heq : heckeTCuspNat k p f = a ⟨p, hp.pos⟩ • f := ha ⟨p, hp.pos⟩ hpN
