@@ -21,9 +21,12 @@ by that parameter.
 `ramanujanOnePsiOneTerm a b q z j` is the term with integer index `j`. For nonnegative indices
 it is `(a; q)_j z^j / (b; q)_j`; at index `-n` it is
 `(∏ r < n, (b - q^(r+1)) / (a - q^(r+1))) z^(-n)`.
-The formula is totalized using field division. Its bilateral recurrence requires only the
-denominator factor at the current index. The shifted q-binomial identity for `b = q^(N+1)`
-requires just the first `N` reciprocal factors to be nonzero, before the negative tail stops.
+The formula is totalized using field division. For nonzero `q` and `z`, the only denominator
+factor that the bilateral recurrence needs to be nonzero is the one at the current index.
+For nonzero `q` and `z`, the shift by `N` of the specialization `b = q^(N+1)` is the
+q-binomial term with parameter `a/q^N`. At index `j` this needs the reciprocal factors
+`a - q^(n+1)` with `n < N` and the factors `1 - q^(n+1)` with `n < j` to be nonzero; beyond
+index `-N` the negative tail vanishes.
 The comparison with `List.qPochhammerRatio` identifies these terms with the regular quotient
 wherever that quotient is defined.
 
@@ -31,6 +34,9 @@ wherever that quotient is defined.
 
 * George Gasper, *Lecture notes for an introductory minicourse on q-series* (1995),
   equations (2.1.8)–(2.1.9).
+* Mourad E. H. Ismail, *A simple proof of Ramanujan's ₁ψ₁ sum*,
+  Proc. Amer. Math. Soc. 63 (1977), 185–186. The reduction of the specialization
+  `b = q^(N+1)` to the q-binomial theorem follows this proof.
 -/
 
 public section
@@ -53,11 +59,23 @@ theorem ramanujanOnePsiOneTerm_natCast (a b q z : K) (n : ℕ) :
     ramanujanOnePsiOneTerm a b q z n = qPochhammer a q n * z ^ n / qPochhammer b q n := by
   simp [ramanujanOnePsiOneTerm, div_mul_eq_mul_div]
 
-/-- The term with index zero is one, including at zero parameters. -/
+/-- The nonnegative half-line at a numeral index. This includes the indices `0` and `1`, so
+`simp` proves `ramanujanOnePsiOneTerm_zero` and `ramanujanOnePsiOneTerm_one` with it. -/
 @[simp]
+theorem ramanujanOnePsiOneTerm_ofNat (a b q z : K) (n : ℕ) :
+    ramanujanOnePsiOneTerm a b q z (ofNat(n) : ℤ) =
+      qPochhammer a q ofNat(n) * z ^ (ofNat(n) : ℕ) / qPochhammer b q ofNat(n) :=
+  ramanujanOnePsiOneTerm_natCast a b q z n
+
+/-- The term with index zero is one, including at zero parameters. -/
 theorem ramanujanOnePsiOneTerm_zero (a b q z : K) :
     ramanujanOnePsiOneTerm a b q z 0 = 1 := by
-  simpa using ramanujanOnePsiOneTerm_natCast a b q z 0
+  simp
+
+/-- At index `1` the term is `(1-a)z/(1-b)`. -/
+theorem ramanujanOnePsiOneTerm_one (a b q z : K) :
+    ramanujanOnePsiOneTerm a b q z 1 = (1 - a) / (1 - b) * z := by
+  simp [div_mul_eq_mul_div]
 
 /-- The negative half-line is a finite product of polynomial ratios. This includes `n = 0`. -/
 theorem ramanujanOnePsiOneTerm_neg_natCast (a b q z : K) (n : ℕ) :
@@ -74,6 +92,15 @@ theorem ramanujanOnePsiOneTerm_neg_natCast (a b q z : K) (n : ℕ) :
 theorem ramanujanOnePsiOneTerm_neg_one (a b q z : K) :
     ramanujanOnePsiOneTerm a b q z (-1) = (b - q) / (a - q) / z := by
   simpa [div_eq_mul_inv] using ramanujanOnePsiOneTerm_neg_natCast a b q z 1
+
+/-- The terms commute with ring homomorphisms between fields, applied to every parameter, to
+the base and to the argument. No exclusions are needed for the totalized terms. -/
+@[simp]
+theorem map_ramanujanOnePsiOneTerm {L F : Type*} [Field L] [FunLike F K L] [RingHomClass F K L]
+    (f : F) (a b q z : K) (j : ℤ) :
+    f (ramanujanOnePsiOneTerm a b q z j) = ramanujanOnePsiOneTerm (f a) (f b) (f q) (f z) j := by
+  unfold ramanujanOnePsiOneTerm
+  split_ifs <;> simp [map_prod, map_div₀, map_zpow₀]
 
 /-- The negative-index terms agree with the shifted finite quotient. -/
 theorem ramanujanOnePsiOneTerm_neg_natCast_eq_qPochhammer (a b z : K) {q : K}
@@ -111,7 +138,7 @@ theorem ramanujanOnePsiOneTerm_neg_natCast_succ (a b q z : K) (n : ℕ) :
 
 /-- A positive-power denominator parameter terminates the negative tail, without requiring an
 individual negative-index denominator Pochhammer product to be defined. -/
-theorem ramanujanOnePsiOneTerm_neg_natCast_eq_zero (a q z : K) {N n : ℕ}
+theorem ramanujanOnePsiOneTerm_pow_neg_natCast_eq_zero (a q z : K) {N n : ℕ}
     (hN : 0 < N) (hNn : N ≤ n) :
     ramanujanOnePsiOneTerm a (q ^ N) q z (-n) = 0 := by
   rw [ramanujanOnePsiOneTerm_neg_natCast]
@@ -121,7 +148,7 @@ theorem ramanujanOnePsiOneTerm_neg_natCast_eq_zero (a q z : K) {N n : ℕ}
   rw [hzero, zero_mul]
 
 /-- A terminating numerator also cuts off the positive tail. -/
-theorem ramanujanOnePsiOneTerm_natCast_eq_zero (b z : K) {q : K} (hq : q ≠ 0)
+theorem ramanujanOnePsiOneTerm_inv_pow_natCast_eq_zero (b z : K) {q : K} (hq : q ≠ 0)
     {N n : ℕ} (hNn : N < n) :
     ramanujanOnePsiOneTerm (q⁻¹ ^ N) b q z n = 0 := by
   rw [ramanujanOnePsiOneTerm_natCast,
@@ -135,8 +162,9 @@ theorem ramanujanOnePsiOneTerm_natCast_succ (a b q z : K) (n : ℕ) :
   simp only [div_eq_mul_inv, mul_inv_rev]
   ring
 
-/-- The bilateral adjacent-term equation only needs the denominator factor at the current
-index, using the positive or negative half-line as appropriate. -/
+/-- The bilateral adjacent-term equation. For nonzero `q` and `z`, the only denominator factor
+that must be nonzero is the one at the current index, on the positive or negative half-line as
+appropriate. -/
 theorem ramanujanOnePsiOneTerm_add_one_mul {a b q z : K} (hq : q ≠ 0) (hz : z ≠ 0)
     (j : ℤ) (hb : 0 ≤ j → 1 - b * q ^ j ≠ 0) (ha : j < 0 → a - q ^ (-j) ≠ 0) :
     (1 - b * q ^ j) * ramanujanOnePsiOneTerm a b q z (j + 1) =
@@ -159,11 +187,10 @@ theorem ramanujanOnePsiOneTerm_add_one_mul {a b q z : K} (hq : q ≠ 0) (hz : z 
     field_simp [hq, hz, han]
     ring
 
-/-- Shifting the first potentially nonzero negative term to index zero turns the specialization
-`b = q^(N+1)` into the ordinary q-binomial series with parameter `a/q^N`. -/
-theorem ramanujanOnePsiOneTerm_natCast_sub (a : K) {q z : K} (hq : q ≠ 0) (hz : z ≠ 0)
-    (hpow : ∀ n : ℕ, 1 - q ^ (n + 1) ≠ 0) (N : ℕ)
-    (ha : ∀ n < N, a - q ^ (n + 1) ≠ 0) (k : ℕ) :
+/-- The nonnegative-index case of `ramanujanOnePsiOneTerm_pow_succ_sub_natCast`. -/
+private theorem ramanujanOnePsiOneTerm_pow_succ_natCast_sub (a : K) {q z : K} (hq : q ≠ 0)
+    (hz : z ≠ 0) (N k : ℕ) (hpow : ∀ n < k, 1 - q ^ (n + 1) ≠ 0)
+    (ha : ∀ n < N, a - q ^ (n + 1) ≠ 0) :
     ramanujanOnePsiOneTerm a (q ^ (N + 1)) q z ((k : ℤ) - N) =
       ramanujanOnePsiOneTerm a (q ^ (N + 1)) q z (-N) *
         ramanujanOnePsiOneTerm (a * (q ^ N)⁻¹) q q z k := by
@@ -172,6 +199,7 @@ theorem ramanujanOnePsiOneTerm_natCast_sub (a : K) {q z : K} (hq : q ≠ 0) (hz 
   induction k with
   | zero => simp
   | succ k ih =>
+    have hk := hpow k k.lt_succ_self
     have hden : q ^ (N + 1) * q ^ ((k : ℤ) - N) = q ^ (k + 1) := by
       rw [← zpow_natCast q (N + 1), ← zpow_natCast q (k + 1), ← zpow_add₀ hq]
       congr 1
@@ -181,15 +209,39 @@ theorem ramanujanOnePsiOneTerm_natCast_sub (a : K) {q z : K} (hq : q ≠ 0) (hz 
       rw [hindex, zpow_natCast]
       exact ha (N - k - 1) (by omega)
     have hstep := ramanujanOnePsiOneTerm_add_one_mul hq hz ((k : ℤ) - N)
-      (fun _ ↦ by rw [hden]; exact hpow k) hrecip
-    rw [show (k : ℤ) - N + 1 = ((k + 1 : ℕ) : ℤ) - N by omega, hden, hbase, ih] at hstep
+      (fun _ ↦ by rw [hden]; exact hk) hrecip
+    rw [show (k : ℤ) - N + 1 = ((k + 1 : ℕ) : ℤ) - N by omega, hden, hbase,
+      ih fun n hn ↦ hpow n (hn.trans k.lt_succ_self)] at hstep
     rw [ramanujanOnePsiOneTerm_natCast_succ]
-    apply (mul_left_cancel₀ (hpow k))
+    apply (mul_left_cancel₀ hk)
     convert hstep using 1
     simp only [div_eq_mul_inv]
     linear_combination
       (ramanujanOnePsiOneTerm a (q ^ (N + 1)) q z (-N) *
         (1 - (a * (q ^ N)⁻¹) * q ^ k) * z *
-        ramanujanOnePsiOneTerm (a * (q ^ N)⁻¹) q q z k) * mul_inv_cancel₀ (hpow k)
+        ramanujanOnePsiOneTerm (a * (q ^ N)⁻¹) q q z k) * mul_inv_cancel₀ hk
+
+/-- Shifting the first potentially nonzero negative term to index zero turns the specialization
+`b = q^(N+1)` into the ordinary q-binomial series with parameter `a/q^N`, at every integer
+index `j`. Besides `q ≠ 0` and `z ≠ 0`, this needs the first `N` reciprocal factors
+`a - q^(n+1)` and the factors `1 - q^(n+1)` below a nonnegative `j` to be nonzero, so `q` may be
+a root of unity of order greater than `j`. Negative indices `j` need neither of the latter. -/
+theorem ramanujanOnePsiOneTerm_pow_succ_sub_natCast (a : K) {q z : K} (hq : q ≠ 0)
+    (hz : z ≠ 0) (N : ℕ) (j : ℤ) (hpow : ∀ n < j.toNat, 1 - q ^ (n + 1) ≠ 0)
+    (ha : ∀ n < N, a - q ^ (n + 1) ≠ 0) :
+    ramanujanOnePsiOneTerm a (q ^ (N + 1)) q z (j - N) =
+      ramanujanOnePsiOneTerm a (q ^ (N + 1)) q z (-N) *
+        ramanujanOnePsiOneTerm (a * (q ^ N)⁻¹) q q z j := by
+  cases j with
+  | ofNat k => exact ramanujanOnePsiOneTerm_pow_succ_natCast_sub a hq hz N k hpow ha
+  | negSucc n =>
+    have hleft : Int.negSucc n - (N : ℤ) = -((n + N + 1 : ℕ) : ℤ) := by omega
+    have hright : Int.negSucc n = -((n + 1 : ℕ) : ℤ) := by omega
+    rw [hleft, hright,
+      ramanujanOnePsiOneTerm_pow_neg_natCast_eq_zero a q z (N := N + 1) (by omega) (by omega)]
+    have hzero := ramanujanOnePsiOneTerm_pow_neg_natCast_eq_zero (a * (q ^ N)⁻¹) q z
+      (N := 1) (n := n + 1) (by omega) (by omega)
+    rw [pow_one] at hzero
+    rw [hzero, mul_zero]
 
 end TauCeti

@@ -20,14 +20,18 @@ These summability estimates hold even for the totalized coefficients at denomina
 Identities interpreting the series as a quotient of products require the actual denominator
 exclusions separately. At `b = q^N`, `N > 0`, the negative tail is finite, so only `‖z‖ < 1`
 is needed for convergence. At `b = q` the bilateral sum is precisely the q-binomial sum.
-More generally `hasSum_ramanujanOnePsiOneTerm_pow` evaluates every `b = q^(N+1)` specialization
-by shifting its finite negative tail and applying the q-binomial theorem. Only the first `N`
-reciprocal factors must be nonzero.
+More generally, for `q ≠ 0` and `0 < ‖z‖ < 1`, `hasSum_ramanujanOnePsiOneTerm_pow_succ`
+evaluates the `b = q^(N+1)` specialization by shifting its finite negative tail and applying
+the q-binomial theorem; among the reciprocal factors `a - q^(n+1)` only the first `N` must be
+nonzero.
 
 ## References
 
 * George Gasper, *Lecture notes for an introductory minicourse on q-series* (1995),
   equations (2.1.8)–(2.1.9).
+* Mourad E. H. Ismail, *A simple proof of Ramanujan's ₁ψ₁ sum*,
+  Proc. Amer. Math. Soc. 63 (1977), 185–186. The evaluation at `b = q^(N+1)` by reduction to
+  the q-binomial theorem follows this proof.
 -/
 
 public section
@@ -38,6 +42,19 @@ open Filter Topology
 
 variable {𝕜 : Type*} [NormedField 𝕜]
 
+/-- The ratio test for a sequence given by a multiplicative recurrence. A limiting multiplier of
+norm less than one gives absolute summability, without dividing by the terms, so terminating
+sequences are included. -/
+private theorem summable_norm_of_eq_mul_of_tendsto {f m : ℕ → 𝕜} {l : 𝕜}
+    (hf : ∀ n, f (n + 1) = m n * f n) (hm : Tendsto m atTop (𝓝 l)) (hl : ‖l‖ < 1) :
+    Summable fun n ↦ ‖f n‖ := by
+  obtain ⟨r, hlr, hr⟩ := exists_between hl
+  apply summable_of_ratio_norm_eventually_le hr
+  filter_upwards [hm.norm.eventually_le_const hlr] with n hn
+  simp only [norm_norm]
+  rw [hf, norm_mul]
+  exact mul_le_mul_of_nonneg_right hn (norm_nonneg _)
+
 /-- The positive half of Ramanujan's series is absolutely summable in the unit disc.
 Numerator termination is allowed. -/
 theorem summable_norm_ramanujanOnePsiOneTerm_natCast (a b : 𝕜) {q z : 𝕜}
@@ -47,12 +64,7 @@ theorem summable_norm_ramanujanOnePsiOneTerm_natCast (a b : 𝕜) {q z : 𝕜}
   have hm : Tendsto (fun n : ℕ ↦ (1 - a * q ^ n) / (1 - b * q ^ n) * z) atTop (𝓝 z) := by
     simpa using (((hp.const_mul a).const_sub 1).div
       ((hp.const_mul b).const_sub 1) (by simp)).mul_const z
-  obtain ⟨r, hzr, hr⟩ := exists_between hz
-  apply summable_of_ratio_norm_eventually_le hr
-  filter_upwards [hm.norm.eventually_le_const hzr] with n hn
-  simp only [norm_norm]
-  rw [ramanujanOnePsiOneTerm_natCast_succ, norm_mul]
-  exact mul_le_mul_of_nonneg_right hn (norm_nonneg _)
+  exact summable_norm_of_eq_mul_of_tendsto (ramanujanOnePsiOneTerm_natCast_succ a b q z) hm hz
 
 /-- The negative half of Ramanujan's series is absolutely summable when `‖b/a‖ < ‖z‖`.
 This includes `b = 0` and negative tails that terminate. -/
@@ -68,12 +80,8 @@ theorem summable_norm_ramanujanOnePsiOneTerm_neg_natCast {a q z : 𝕜} (b : �
   have hlt : ‖b / a / z‖ < 1 := by
     rw [norm_div, div_lt_one (norm_pos_iff.mpr hz0)]
     exact hz
-  obtain ⟨r, hzr, hr⟩ := exists_between hlt
-  apply summable_of_ratio_norm_eventually_le hr
-  filter_upwards [hm.norm.eventually_le_const hzr] with n hn
-  simp only [norm_norm]
-  rw [ramanujanOnePsiOneTerm_neg_natCast_succ a b q z, norm_mul]
-  exact mul_le_mul_of_nonneg_right hn (norm_nonneg _)
+  exact summable_norm_of_eq_mul_of_tendsto (ramanujanOnePsiOneTerm_neg_natCast_succ a b q z) hm
+    hlt
 
 /-- Absolute convergence of Ramanujan's bilateral `₁ψ₁` series on its open annulus.
 The estimates themselves do not need pole exclusions or `q ≠ 0`. -/
@@ -93,8 +101,8 @@ theorem summable_norm_ramanujanOnePsiOneTerm_pow (a : 𝕜) {q z : 𝕜}
   apply summable_int_iff_summable_nat_and_neg.mpr
   refine ⟨summable_norm_ramanujanOnePsiOneTerm_natCast a (q ^ N) hq hz, ?_⟩
   apply (summable_nat_add_iff N).mp
-  simpa only [ramanujanOnePsiOneTerm_neg_natCast_eq_zero a q z hN (Nat.le_add_left N _), norm_zero]
-    using (summable_zero : Summable fun _ : ℕ ↦ (0 : ℝ))
+  simpa only [ramanujanOnePsiOneTerm_pow_neg_natCast_eq_zero a q z hN (Nat.le_add_left N _),
+    norm_zero] using (summable_zero : Summable fun _ : ℕ ↦ (0 : ℝ))
 
 variable [CompleteSpace 𝕜]
 
@@ -112,38 +120,24 @@ theorem hasSum_ramanujanOnePsiOneTerm_self (a : 𝕜) {q z : 𝕜}
     convert (hasSum_zero (β := ℕ) (α := 𝕜)) using 1
     funext n
     simpa only [pow_one, Nat.cast_add, Nat.cast_one] using
-      ramanujanOnePsiOneTerm_neg_natCast_eq_zero a q z (N := 1) (n := n + 1) (by omega) (by omega)
+      ramanujanOnePsiOneTerm_pow_neg_natCast_eq_zero a q z (N := 1) (n := n + 1) (by omega)
+        (by omega)
   simpa only [add_zero] using hpos.of_nat_of_neg_add_one hneg
 
 /-- For a positive-power denominator parameter, shifting the finite negative tail gives a
 q-binomial product. The finite factor is the term at index `-N`; no division by `b` occurs.
 This is the specialization `b = q^(N+1)` of Ramanujan's bilateral summation. -/
-theorem hasSum_ramanujanOnePsiOneTerm_pow (a : 𝕜) {q z : 𝕜} (hq0 : q ≠ 0)
+theorem hasSum_ramanujanOnePsiOneTerm_pow_succ (a : 𝕜) {q z : 𝕜} (hq0 : q ≠ 0)
     (hq : ‖q‖ < 1) (hz0 : z ≠ 0) (hz : ‖z‖ < 1)
     (N : ℕ) (ha : ∀ n < N, a - q ^ (n + 1) ≠ 0) :
     HasSum (ramanujanOnePsiOneTerm a (q ^ (N + 1)) q z)
       (ramanujanOnePsiOneTerm a (q ^ (N + 1)) q z (-N) *
         ((∏' n : ℕ, (1 - (a * (q ^ N)⁻¹ * z) * q ^ n)) /
           ∏' n : ℕ, (1 - z * q ^ n))) := by
-  have hterms (j : ℤ) :
-      ramanujanOnePsiOneTerm a (q ^ (N + 1)) q z (j - N) =
-        ramanujanOnePsiOneTerm a (q ^ (N + 1)) q z (-N) *
-          ramanujanOnePsiOneTerm (a * (q ^ N)⁻¹) q q z j := by
-    cases j with
-    | ofNat k =>
-      exact ramanujanOnePsiOneTerm_natCast_sub a hq0 hz0
-        (fun n ↦ one_sub_pow_ne_zero hq (Nat.succ_ne_zero n)) N ha k
-    | negSucc n =>
-      have hleft : Int.negSucc n - (N : ℤ) = -((n + N + 1 : ℕ) : ℤ) := by omega
-      have hright : Int.negSucc n = -((n + 1 : ℕ) : ℤ) := by omega
-      rw [hleft, hright,
-        ramanujanOnePsiOneTerm_neg_natCast_eq_zero a q z (N := N + 1) (by omega) (by omega)]
-      have hzero := ramanujanOnePsiOneTerm_neg_natCast_eq_zero (a * (q ^ N)⁻¹) q z
-        (N := 1) (n := n + 1) (by omega) (by omega)
-      rw [pow_one] at hzero
-      rw [hzero, mul_zero]
   apply (Equiv.subRight (N : ℤ)).hasSum_iff.mp
   exact ((hasSum_ramanujanOnePsiOneTerm_self (a * (q ^ N)⁻¹) hq hz).mul_left
-    (ramanujanOnePsiOneTerm a (q ^ (N + 1)) q z (-N))).congr_fun hterms
+    (ramanujanOnePsiOneTerm a (q ^ (N + 1)) q z (-N))).congr_fun fun j ↦
+      ramanujanOnePsiOneTerm_pow_succ_sub_natCast a hq0 hz0 N j
+        (fun n _ ↦ one_sub_pow_ne_zero hq (Nat.succ_ne_zero n)) ha
 
 end TauCeti
