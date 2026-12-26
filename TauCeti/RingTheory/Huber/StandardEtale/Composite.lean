@@ -253,6 +253,7 @@ theorem isIntegral_of_mem_tateSeriesPlus (P : StandardEtalePresentation Aplus ϖ
   rw [Pair.weighted_plus_one_weight]
   exact hg
 
+omit [IsUniformAddGroup C] [CompleteSpace C] [T2Space C] in
 /-- The induced morphism of Huber pairs is a quotient mapping. -/
 theorem isQuotientMapping_tateSeriesPairHom (P : StandardEtalePresentation Aplus ϖ Cplus)
     (M : ℕ) : (P.tateSeriesPairHom M).IsQuotientMapping := by
