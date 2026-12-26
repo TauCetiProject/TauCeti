@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumericalAnalysis.Parabolic.EllipticInverse
 public import TauCeti.NumericalAnalysis.Parabolic.Semidiscrete.InverseError
-import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.NormConvergence
 
 /-!
 # Semidiscrete heat error for square-integrable initial data
