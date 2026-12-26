@@ -9,24 +9,40 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Topology.Compactness.Injectivity
 
 /-!
-# Local injectivity from an injective derivative within a convex set
+# Local injectivity from an injective derivative
 
 A map on a finite-dimensional normed space over `ℝ` or `ℂ` (more generally, over a field `𝕜`
 with `IsRCLikeNormedField 𝕜`) whose derivative at `x` is injective, and whose derivative is
-continuous at `x`, is injective near `x`. This file proves this *within* a convex
-set `s`, using only derivatives within `s`. The inverse function theorem is not available there,
-since `s` need not be open, but the mean value inequality is: near `x` within `s`, the map
-differs from its derivative `L` at `x` by a map with small Lipschitz constant, while `L` is
-antilipschitz.
+continuous at `x`, is injective near `x`. This file proves this in two settings.
+
+First, *within* a convex set `s`, using only derivatives within `s`. The inverse function theorem
+is not available there, since `s` need not be open, but the mean value inequality is: near `x`
+within `s`, the map differs from its derivative `L` at `x` by a map with small Lipschitz constant,
+while `L` is antilipschitz.
 
 The relative form is what applies to a manifold with boundary or corners, read in an extended
 chart, where the coordinate expression of a `C¹` map is only `C¹` within the convex range of the
 model with corners.
+
+Second, uniformly in a parameter: for a family `u x` of maps that is `C^n`, `n ≠ 0`, jointly in
+the parameter `x` and the point, with the derivative of `u x₀` at `z₀` injective, the maps `u x`
+with `x` near `x₀` are injective on a common neighbourhood of `z₀`. The parameter ranges over any
+normed space, possibly of infinite dimension. Here no convex set is involved: the proof uses the
+strict derivative of `(x, z) ↦ u x z` at `(x₀, z₀)`, whose increments in `z` are close to those of
+the derivative of `u x₀`. A compactness argument then shows that a perturbation `u x` acquires no
+new double points on a compact set `Q` of pairs `(z, w)` on which the only coincidences of `u x₀`
+are diagonal pairs at which `u x₀` is immersed. This is what confines the double points of a
+perturbed holomorphic curve near a critical point to a small bidisc, where they are counted.
 
 ## Main results
 
@@ -35,6 +51,12 @@ model with corners.
   neighbourhood of `x` within `s`.
 * `ContDiffWithinAt.exists_nhdsWithin_injOn`: the same for a map that is `C^n`, `n ≠ 0`, within
   `s` at `x ∈ s`, with injective derivative within `s` at `x`.
+* `ContDiffAt.exists_mem_nhds_injOn_fst_prodMk`: in a `C^n` family `u x`, `n ≠ 0`, with the
+  derivative of `u x₀` at `z₀` injective, the maps `u x` with `x` near `x₀` are injective on a
+  common neighbourhood of `z₀`. The parameter `x` ranges over any normed space.
+* `IsCompact.eventually_forall_eq_of_apply_eq`: if the only pairs `(z, w)` in a compact set with
+  `u x₀ z = u x₀ w` are diagonal pairs `z = w` at which `u x₀` is immersed, the same set contains no
+  pair `z ≠ w` with `u x z = u x w` for `x` near `x₀`.
 * `HasFDerivAt.antilipschitzWith`: conversely, over any nontrivially normed field and without
   finite dimension, a map that is `K`-antilipschitz on a neighbourhood of `x` has a
   `K`-antilipschitz, in particular injective, derivative at `x`.
@@ -92,6 +114,59 @@ theorem ContDiffWithinAt.exists_nhdsWithin_injOn {n : WithTop ℕ∞}
   rw [(hder x hxu).fderivWithin hu] at hinj
   exact hs.exists_nhdsWithin_injOn_of_hasFDerivWithinAt (Filter.mem_of_superset hu' hder)
     hcont.continuousWithinAt hinj
+
+section Family
+
+variable {𝕜 X E F : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {u : X → E → F} {x₀ : X} {n : WithTop ℕ∞}
+
+/-- **Local injectivity, uniformly in a parameter.** Let `(x, z) ↦ u x z` be `C^n`, `n ≠ 0`, at
+`(x₀, z₀)`, and let the derivative of `u x₀` at `z₀` be injective. Then `(x, z) ↦ (x, u x z)` is
+injective on a neighbourhood of `(x₀, z₀)`: for `x` near `x₀`, two points near `z₀` with the same
+image under `u x` are equal. The parameter space may have infinite dimension. -/
+theorem ContDiffAt.exists_mem_nhds_injOn_fst_prodMk {z₀ : E}
+    (hu : ContDiffAt 𝕜 n (uncurry u) (x₀, z₀)) (hn : n ≠ 0)
+    (hinj : Injective (fderiv 𝕜 (u x₀) z₀)) :
+    ∃ t ∈ 𝓝 (x₀, z₀), InjOn (fun q : X × E ↦ (q.1, uncurry u q)) t := by
+  let := IsRCLikeNormedField.rclike 𝕜
+  obtain ⟨K, hK, hL⟩ := (fderiv 𝕜 (u x₀) z₀ : E →ₗ[𝕜] F).injective_iff_antilipschitz.1 hinj
+  -- Near `(x₀, z₀)`, increments of `u` differ from those of its derivative by a small error.
+  obtain ⟨t, ht, hA⟩ := (hu.hasStrictFDerivAt_fderiv hn).approximates_deriv_on_nhds
+    (c := (2 * K)⁻¹) (Or.inr (by positivity))
+  refine ⟨t, ht, ?_⟩
+  rintro ⟨x, z⟩ hz ⟨y, w⟩ hw h
+  simp only [uncurry_apply_pair, Prod.mk.injEq] at h
+  obtain ⟨rfl, h⟩ := h
+  -- For equal images this bounds the derivative of `u x₀`, which is antilipschitz, on `z - w`.
+  have hslice : fderiv 𝕜 (uncurry u) (x₀, z₀) (0, z - w) = fderiv 𝕜 (u x₀) z₀ (z - w) := by
+    simpa using congrArg (· (z - w)) (TauCeti.fderiv_slice_right (hu.differentiableAt hn)).symm
+  have hsmall : ‖fderiv 𝕜 (u x₀) z₀ (z - w)‖ ≤ (2 * K : ℝ)⁻¹ * ‖z - w‖ := by
+    simpa [h, hslice, Prod.norm_def, norm_sub_rev] using hA _ hz _ hw
+  have hbound : ‖z - w‖ ≤ K * ‖fderiv 𝕜 (u x₀) z₀ (z - w)‖ := by
+    simpa [dist_eq_norm] using hL.le_mul_dist z w
+  have hhalf : ‖z - w‖ ≤ ‖z - w‖ / 2 := calc
+    ‖z - w‖ ≤ K * ((2 * K : ℝ)⁻¹ * ‖z - w‖) := hbound.trans (by gcongr)
+    _ = ‖z - w‖ / 2 := by field_simp
+  rw [Prod.mk.injEq, ← sub_eq_zero (a := z), ← norm_le_zero_iff]
+  exact ⟨rfl, by linarith⟩
+
+/-- **Double points do not appear away from old ones.** Let `Q` be a compact set of pairs such that
+`(x, z) ↦ u x z` is `C^n`, `n ≠ 0`, at `(x₀, z)` and at `(x₀, w)` for every `(z, w) ∈ Q`, and such
+that every `(z, w) ∈ Q` with `u x₀ z = u x₀ w` is a diagonal pair `z = w` at which `u x₀` has
+injective derivative. Then for `x` near `x₀` every `(z, w) ∈ Q` with `u x z = u x w` is
+diagonal. -/
+theorem IsCompact.eventually_forall_eq_of_apply_eq {Q : Set (E × E)} (hQ : IsCompact Q)
+    (hu : ∀ q ∈ Q, ContDiffAt 𝕜 n (uncurry u) (x₀, q.1) ∧ ContDiffAt 𝕜 n (uncurry u) (x₀, q.2))
+    (hn : n ≠ 0)
+    (h₀ : ∀ q ∈ Q, u x₀ q.1 = u x₀ q.2 → q.1 = q.2 ∧ Injective (fderiv 𝕜 (u x₀) q.1)) :
+    ∀ᶠ x in 𝓝 x₀, ∀ q ∈ Q, u x q.1 = u x q.2 → q.1 = q.2 :=
+  hQ.eventually_forall_eq_of_injOn_fst_prodMk (φ := uncurry u)
+    (fun q hq ↦ ⟨(hu q hq).1.continuousAt, (hu q hq).2.continuousAt⟩) fun q hq h ↦
+      (h₀ q hq h).imp_right ((hu q hq).1.exists_mem_nhds_injOn_fst_prodMk hn)
+
+end Family
 
 section Antilipschitz
 
