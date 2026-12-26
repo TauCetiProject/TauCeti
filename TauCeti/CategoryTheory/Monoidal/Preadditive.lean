@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Linear
+public import Mathlib.Data.Int.GCD
 public import TauCeti.CategoryTheory.Linear.Int
 public import TauCeti.CategoryTheory.Monoidal.Limits
 
@@ -24,7 +25,10 @@ morphisms.
 
 Consequently, if a natural number `e` kills an object `X`, in the sense that `e • 𝟙 X = 0`, then it
 kills `X ⊗ Y` and `Y ⊗ X` (`CategoryTheory.nsmul_id_tensor_eq_zero_of_left` and
-`CategoryTheory.nsmul_id_tensor_eq_zero_of_right`).
+`CategoryTheory.nsmul_id_tensor_eq_zero_of_right`). Coprime annihilators thus force the tensor
+product to vanish (`CategoryTheory.isZero_tensor_of_coprime`). Tensoring with a multiple
+of the unit identity detects maps killed by that multiple
+(`CategoryTheory.nsmul_id_unit_tensorHom_eq_zero_iff`).
 
 In particular every monoidal preadditive category is `MonoidalLinear ℤ` for any `ℤ`-linear
 structure on it (`CategoryTheory.MonoidalPreadditive.monoidalLinearInt`), since that structure is
@@ -96,6 +100,22 @@ lemma nsmul_id_tensor_eq_zero_of_left {X : C} {e : ℕ} (hX : e • 𝟙 X = 0) 
 lemma nsmul_id_tensor_eq_zero_of_right {Y : C} {e : ℕ} (hY : e • 𝟙 Y = 0) (X : C) :
     e • 𝟙 (X ⊗ Y) = 0 := by
   rw [← whiskerLeft_id, ← whiskerLeft_nsmul, hY, MonoidalPreadditive.whiskerLeft_zero]
+
+/-- Objects killed by coprime natural numbers tensor to zero. In particular this applies to
+objects killed by distinct primes. -/
+theorem isZero_tensor_of_coprime {X Y : C} {m n : ℕ} (h : m.Coprime n)
+    (hx : m • 𝟙 X = 0) (hy : n • 𝟙 Y = 0) : Limits.IsZero (X ⊗ Y) :=
+  (Limits.IsZero.iff_id_eq_zero _).mpr ((nsmul_eq_zero_iff_of_coprime h).mp
+    ⟨nsmul_id_tensor_eq_zero_of_left hx Y, nsmul_id_tensor_eq_zero_of_right hy X⟩)
+
+/-- Tensoring with a multiple of the unit identity detects exactly the maps killed
+by that multiple. -/
+@[simp]
+theorem nsmul_id_unit_tensorHom_eq_zero_iff {X Y : C} (n : ℕ) (f : X ⟶ Y) :
+    (n • 𝟙 (𝟙_ C)) ⊗ₘ f = 0 ↔ n • f = 0 := by
+  rw [tensorHom_def, nsmul_whiskerRight, id_whiskerRight, Preadditive.nsmul_comp,
+    Category.id_comp, ← whiskerLeft_nsmul, id_whiskerLeft,
+    Preadditive.IsIso.comp_left_eq_zero, Preadditive.IsIso.comp_right_eq_zero]
 
 /-- Right whiskering commutes with integer scalar multiplication. -/
 @[simp]
