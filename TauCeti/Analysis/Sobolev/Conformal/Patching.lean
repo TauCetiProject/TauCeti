@@ -196,8 +196,9 @@ private theorem map_restrict_areaMeasure_le (hρ : IsWeight U ρ) (hρ₁ : IsWe
   have hT : MeasurableSet (tsupport β) := (isClosed_tsupport β).measurableSet
   refine Measure.le_iff.2 fun s hs ↦ ?_
   rw [Measure.map_apply hθ hs, Measure.restrict_apply (hθ hs), smul_apply, smul_eq_mul,
-    areaMeasure_apply hρ.isOpen.measurableSet ((hθ hs).inter hT),
-    areaMeasure_apply hρ₁.isOpen.measurableSet hs]
+    areaMeasure_apply ((hθ hs).inter hT), areaMeasure_apply hs,
+    ← lintegral_indicator (((hθ hs).inter hT).inter hρ.isOpen.measurableSet),
+    ← lintegral_indicator (hs.inter hρ₁.isOpen.measurableSet)]
   calc _ ≤ ∫⁻ z, ENNReal.ofReal (C * (a ^ 2)⁻¹) *
         (s ∩ U₁).indicator (fun z ↦ ENNReal.ofReal (ρ₁ z)) (a⁻¹ • (z - c)) := by
         refine lintegral_mono fun z ↦ ?_
@@ -228,8 +229,9 @@ private theorem map_restrict_areaMeasure_preimage_le (hρ : IsWeight U ρ) (hρ�
   have hT : MeasurableSet (tsupport β) := (isClosed_tsupport β).measurableSet
   refine Measure.le_iff.2 fun s hs ↦ ?_
   rw [Measure.map_apply he hs, Measure.restrict_apply (he hs), smul_apply, smul_eq_mul,
-    areaMeasure_apply hρ₁.isOpen.measurableSet ((he hs).inter (he hT)),
-    areaMeasure_apply hρ.isOpen.measurableSet hs]
+    areaMeasure_apply ((he hs).inter (he hT)), areaMeasure_apply hs,
+    ← lintegral_indicator (((he hs).inter (he hT)).inter hρ₁.isOpen.measurableSet),
+    ← lintegral_indicator (hs.inter hρ.isOpen.measurableSet)]
   set G := (s ∩ U).indicator fun z ↦ ENNReal.ofReal (ρ z)
   have hG : ∫⁻ z, G z = ENNReal.ofReal (a ^ 2) * ∫⁻ w, G (c + a • w) := by
     rw [← lintegral_comp_inv_smul_sub_plane (fun w ↦ G (c + a • w)) ha c]

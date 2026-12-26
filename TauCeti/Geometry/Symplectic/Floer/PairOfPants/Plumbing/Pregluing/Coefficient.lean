@@ -200,7 +200,7 @@ private theorem floerConformalJetCoeff_comp_realChart_comp_transferCoeff_eq
   -- The end of the inserted pair of pants solves the cylindrical Floer equation.
   have hF := floerOperator_comp_sub ω (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap)
     (Hb q) (u' ∘ endChart inf) (2 * R) (s, t)
-  rw [floerOperator_comp_endChart_inf_eq_zero_of_lt_neg_max ω hab (hab ▸ hHb q) hHs hJae hu' hu'F
+  rw [floerOperator_comp_endChart_inf_eq_zero_of_le_neg_max ω hab (hab ▸ hHb q) hHs hJae hu' hu'F
     (by rw [Prod.fst_sub]; dsimp only; linarith)] at hF
   have hC := ω.floerJetCoeff_comp_sub_eq
     (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) (Hb q) (u' ∘ endChart inf) (2 * R) s t
@@ -289,7 +289,7 @@ private theorem eventually_forall_norm_preglueComposition_sub_endModelCoeff_le
     (periodic_comp_endChart inf u')
     (fun ζ hζ ↦ by
       rw [hq1]
-      exact floerOperator_comp_endChart_inf_eq_zero_of_lt_neg_max ω hab (hab ▸ hHb q) hHs hJae hu'
+      exact floerOperator_comp_endChart_inf_eq_zero_of_le_neg_max ω hab (hab ▸ hHb q) hHs hJae hu'
         hu'F (by linarith))
     hU (by rw [hq1]; exact hdU) hv (by rw [hq1]; exact hdv) hκ hux (by rw [hq1]; exact hdux) hu'x
     (by rw [hq1]; exact hdu'x) (half_pos hε)

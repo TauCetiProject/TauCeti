@@ -86,10 +86,10 @@ open Floer
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {q : Puncture} {Ha Hb : Puncture → ℝ → V → ℝ} {x : ℝ → V} {u u' : ℝ × ℝ → V}
 
-/-- The output end of the inserted pair of pants is a Floer cylinder below the height `-max T 2`:
+/-- The output end of the inserted pair of pants is a Floer cylinder up to the height `-max T 2`:
 `u' ∘ φ_∞` solves there the cylindrical Floer equation of `(J_e, H_∞(t) dt)`, and
 `H_∞ = H_b(q)`. -/
-theorem floerOperator_comp_endChart_inf_eq_zero_of_lt_neg_max (ω : SymplecticForm V)
+theorem floerOperator_comp_endChart_inf_eq_zero_of_le_neg_max (ω : SymplecticForm V)
     (hab : Hb q = Ha inf) (hHa : Periodic (Ha inf) 1) (hHs : ContDiff ℝ 2 (uncurry (Hb q)))
     {Ja : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {T : ℝ}
     (hJae : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T → Ja (endChart inf ζ) = Je ζ.2)
@@ -99,7 +99,7 @@ theorem floerOperator_comp_endChart_inf_eq_zero_of_lt_neg_max (ω : SymplecticFo
         (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I)
         u' z = 0)
-    {ζ : ℝ × ℝ} (hζ : ζ.1 < -max T 2) :
+    {ζ : ℝ × ℝ} (hζ : ζ.1 ≤ -max T 2) :
     ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
       (fun p ↦ Hb q p.2) (u' ∘ endChart inf) ζ = 0 := by
   have h2 : 2 ≤ inf.endSign * ζ.1 := by rw [endSign_inf]; linarith [le_max_right T 2]
@@ -361,8 +361,8 @@ theorem exists_eventually_continuousOn_and_norm_scaledEndError_preglueCompositio
         (by rw [endSign_inf]; linarith)))).comp _
           (contDiff_endChart inf 1).contDiffAt).differentiableAt one_ne_zero)
     hu'x hdu'x
-    (fun ζ hζ ↦ floerOperator_comp_endChart_inf_eq_zero_of_lt_neg_max ω hab hHa hHs hJae
-      hu' hu'F hζ.1)
+    (fun ζ hζ ↦ floerOperator_comp_endChart_inf_eq_zero_of_le_neg_max ω hab hHa hHs hJae
+      hu' hu'F hζ.1.le)
   obtain ⟨M, hM⟩ := exists_eventually_norm_le_preglueEnd_comp hJe hx₁.continuous hxp
     (periodic_comp_endChart inf u') hκ hux hu'x
   refine ⟨(1 + max M 0) * C', ?_⟩
