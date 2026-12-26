@@ -21,6 +21,10 @@ colimit of `P` over the opposite of the category of elements of `W`. This file a
 colimits into a bifunctor `(C ⥤ Type w) ⥤ (Cᵒᵖ ⥤ A) ⥤ A` of the weight and the presheaf, dual to
 Mathlib's `CategoryTheory.Limits.weightedLim`, and proves its basic properties.
 
+The proof of cocontinuity in the presheaf follows the dual of Mathlib's
+`Functor.weightedLimObj.preservesLimit` in
+`Mathlib.CategoryTheory.Limits.Weighted.PreservesLimit`. Here only pointwise colimits are assumed.
+
 For `C = Bᵒᵖ`, and with presheaves on `Bᵒᵖ` read as diagrams `X : B ⥤ A`, this is the bifunctor
 sending `W : Bᵒᵖ ⥤ Type w` and `X` to the weighted colimit `W ∗_B X`.
 

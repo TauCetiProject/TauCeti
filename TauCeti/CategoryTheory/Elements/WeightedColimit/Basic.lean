@@ -170,20 +170,7 @@ private theorem weightedDescLeg_natural (s : Cocone (W ⋙ colimitWithWeight P))
   change P.map f.op ≫ weightedDescLeg P t ht s X ((t.ι.app j).app X y) =
     weightedDescLeg P t ht s Y (t.pt.map f ((t.ι.app j).app X y))
   rw [← hn, weightedDescLeg_apply, weightedDescLeg_apply]
-  let a := (W.obj j).elementsMk X y
-  let b := (W.obj j).elementsMk Y ((W.obj j).map f y)
-  let g : a ⟶ b := homMk f rfl
-  exact (reassoc_of% colimit.w ((π (W.obj j)).op ⋙ P) g.op) (s.ι.app j)
-
-private noncomputable def weightedDescCocone (s : Cocone (W ⋙ colimitWithWeight P)) :
-    Cocone ((π t.pt).op ⋙ P) where
-  pt := s.pt
-  ι.app x := weightedDescLeg P t ht s x.unop.obj x.unop.val
-  ι.naturality x y f := by
-    simp only [Functor.const_obj_map]
-    exact (weightedDescLeg_natural P t ht s f.unop.hom y.unop.val).trans
-      ((congrArg (weightedDescLeg P t ht s x.unop.obj) f.unop.map_val).trans
-        (Category.comp_id _).symm)
+  exact map_comp_ι_weightedColimit_assoc (W.obj j) P f y (s.ι.app j)
 
 /-- Weighting a presheaf by a pointwise colimit of weights gives the colimit of
 the corresponding weighted colimits.
@@ -195,14 +182,15 @@ at each object of the source category. This gives the universal property
 without assuming all colimits of the indexing shape exist in the weight universe. -/
 noncomputable def isColimitMapCoconeColimitWithWeight :
     IsColimit ((colimitWithWeight P).mapCocone t) where
-  desc s := colimit.desc ((π t.pt).op ⋙ P) (weightedDescCocone P t ht s)
+  desc s := weightedColimitDesc (weightedDescLeg P t ht s)
+    fun _ _ g x ↦ weightedDescLeg_natural P t ht s g x
   fac s j := by
     apply colimit.hom_ext
     intro x
     -- The mapped cocone leg is the action of the weight transformation.
     change colimit.ι _ x ≫ (colimitWithWeight P).map (t.ι.app j) ≫ _ = _
     exact (ι_colimitWithWeight_map_assoc P (t.ι.app j) x _).trans
-      ((colimit.ι_desc (weightedDescCocone P t ht s) _).trans
+      ((ι_weightedColimitDesc _ _ _).trans
         (weightedDescLeg_apply P t ht s j x.unop.obj x.unop.val))
   uniq s m hm := by
     apply colimit.hom_ext (F := (π t.pt).op ⋙ P)
@@ -217,7 +205,7 @@ noncomputable def isColimitMapCoconeColimitWithWeight :
     exact ((ι_colimitWithWeight_map_assoc P (t.ι.app j) a m).symm.trans
       ((congrArg (colimit.ι ((π (W.obj j)).op ⋙ P) a ≫ ·) hleg).trans
         (weightedDescLeg_apply P t ht s j x.unop.obj y).symm)).trans
-      (colimit.ι_desc (weightedDescCocone P t ht s) ((t.ι.app j).mapElements.op.obj a)).symm
+      (ι_weightedColimitDesc _ _ ((t.ι.app j).mapElements.op.obj a)).symm
 
 end Preservation
 
