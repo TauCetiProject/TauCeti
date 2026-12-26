@@ -13,10 +13,11 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 /-!
 # Short exact sequences in finite free coordinates
 
-For a complex with matrices `A` and `B`, choose supplementary columns `C` on which `B`
-acts bijectively. The complex is short exact if and only if the columns of `A` and
-`C` together form a basis. In particular, changing coefficients preserves short
-exactness even when the coefficient map is not flat.
+For a complex of finite free modules over a ring with matrices `A` and `B`, choose
+supplementary columns `C` on which `B` acts bijectively. The complex is short exact if and
+only if the columns of `A` and `C` together form a basis. Consequently changing coefficients
+preserves short exactness even when the coefficient map is not flat. Over a semiring the
+implication from an adapted basis to short exactness still holds.
 -/
 
 public section
@@ -38,28 +39,26 @@ structure ShortExact [NonUnitalNonAssocSemiring R]
   surjective : Surjective B.mulVec
 
 /-- The composite in a short exact sequence vanishes. -/
-theorem ShortExact.mul_eq_zero [Semiring R] {A : Matrix n m R} {B : Matrix p n R}
+theorem ShortExact.mul_eq_zero [NonAssocSemiring R] {A : Matrix n m R} {B : Matrix p n R}
     (h : A.ShortExact B) : B * A = 0 := by
   classical
   apply Matrix.ext_of_mulVec_single
   intro i
-  rw [← mulVec_mulVec, h.exact.apply_apply_eq_zero, zero_mulVec]
+  rw [mulVec_single_one, col_mul_eq_mulVec_col, ← mulVec_single_one,
+    h.exact.apply_apply_eq_zero, zero_mulVec]
 
 section
 variable [Semiring R] [Fintype p] [DecidableEq m] [DecidableEq n] [DecidableEq p]
     {A : Matrix n m R} {B : Matrix p n R}
 
-private theorem units_mulVec_bijective (P : (Matrix n n R)ˣ) : Bijective P.val.mulVec :=
-  mulVec_bijective_iff_exists_mul_eq_one_and_mul_eq_one.mpr ⟨_, P.val_inv, P.inv_val⟩
-
 /-- Changing the three frames preserves short exactness. -/
 theorem ShortExact.changeBasis (h : A.ShortExact B) (Q : (Matrix m m R)ˣ)
     (P : (Matrix n n R)ˣ) (T : (Matrix p p R)ˣ) :
     (P.val * A * Q.val).ShortExact (T.val * B * P.inv) := by
-  have hP := units_mulVec_bijective P
-  have hQ := units_mulVec_bijective Q
-  have hT := units_mulVec_bijective T
-  have hi := units_mulVec_bijective P⁻¹
+  have hP := mulVec_bijective_of_isUnit P.isUnit
+  have hQ := mulVec_bijective_of_isUnit Q.isUnit
+  have hT := mulVec_bijective_of_isUnit T.isUnit
+  have hi := mulVec_bijective_of_isUnit (P⁻¹).isUnit
   refine ⟨?_, fun y ↦ ?_, ?_⟩
   · intro x z hx
     simp only [← mulVec_mulVec] at hx
@@ -125,8 +124,8 @@ end
 
 variable [Ring R] {A : Matrix n m R} {B : Matrix p n R}
 
-/-- If `B` acts bijectively on the supplementary block `C`, short exactness means that
-the columns of `A` and `C` together give unique coordinates. -/
+/-- If `B * A = 0` and `B` acts bijectively on the supplementary block `C`, short exactness
+means that the columns of `A` and `C` together give unique coordinates. -/
 theorem shortExact_iff_mulVec_fromCols_bijective (h : B * A = 0)
     {C : Matrix n q R} (hC : Bijective (B * C).mulVec) :
     A.ShortExact B ↔ Bijective (fromCols A C).mulVec := by
