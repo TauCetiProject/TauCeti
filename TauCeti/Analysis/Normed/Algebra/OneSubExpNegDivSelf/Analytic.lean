@@ -8,21 +8,18 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import TauCeti.Analysis.Normed.Algebra.OneSubExpNegDivSelf.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
-import TauCeti.Analysis.Normed.Algebra.Basic
-import TauCeti.Analysis.Normed.Algebra.OneSubExpNegDivSelf.Integral
 
 /-!
-# Analyticity and the reflection formula of `(1 - exp (-a)) / a`
+# Analyticity of `(1 - exp (-a)) / a`
 
-The series `oneSubExpNegDivSelf 𝕂 a = ∑ n, (n + 1)!⁻¹ • (-a)ⁿ` has infinite radius of convergence in
-every complete normed algebra, so it is analytic, and in particular smooth, in `a`. Over the real
-numbers it satisfies the reflection formula `exp a * φ a = φ (-a)`, `φ a = (1 - exp (-a)) / a`,
-which does not need `a` to be invertible.
+Let `𝕂` be a nontrivially normed field of characteristic zero on which `ℚ`, with its usual topology,
+acts continuously, such as `ℝ` or `ℂ`; this excludes `p`-adic fields. In every complete normed
+algebra over `𝕂`, the series `oneSubExpNegDivSelf 𝕂 a = ∑ n, (n + 1)!⁻¹ • (-a)ⁿ` has infinite radius
+of convergence, so it is analytic, and in particular smooth, in `a`.
 
 ## Main results
 
 * `analyticAt_oneSubExpNegDivSelf`, `contDiff_oneSubExpNegDivSelf`: analyticity and smoothness.
-* `exp_mul_oneSubExpNegDivSelf`: the reflection formula.
 -/
 
 public section
@@ -51,7 +48,8 @@ private theorem radius_ofScalars_inv_factorial_succ :
 
 variable [CompleteSpace A]
 
-/-- The function `(1 - exp (-a)) / a` is analytic at every point of a complete normed algebra. -/
+/-- The function `(1 - exp (-a)) / a` is analytic at every point of a complete normed algebra
+over a field `𝕂` as above, on which `ℚ` acts continuously. -/
 theorem analyticAt_oneSubExpNegDivSelf (a : A) :
     AnalyticAt 𝕂 (oneSubExpNegDivSelf 𝕂 : A → A) a := by
   have h := (FormalMultilinearSeries.ofScalars A fun n ↦ ((n + 1).factorial⁻¹ : 𝕂))
@@ -62,33 +60,11 @@ theorem analyticAt_oneSubExpNegDivSelf (a : A) :
   rw [oneSubExpNegDivSelf_eq_tsum]
   exact FormalMultilinearSeries.ofScalars_sum_eq _ _
 
-/-- The function `(1 - exp (-a)) / a` is smooth on a complete normed algebra. -/
+/-- The function `(1 - exp (-a)) / a` is smooth on a complete normed algebra over a field `𝕂` as
+above, on which `ℚ` acts continuously. -/
 @[fun_prop]
 theorem contDiff_oneSubExpNegDivSelf {n : ℕ∞ω} :
     ContDiff 𝕂 n (oneSubExpNegDivSelf 𝕂 : A → A) :=
   contDiff_iff_contDiffAt.2 fun a ↦ (analyticAt_oneSubExpNegDivSelf a).contDiffAt
 
 end Analytic
-
-section Reflection
-
-variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
-
-/-- **Reflection formula.** For `φ a = (1 - exp (-a)) / a`, with the singularity at `a = 0` removed,
-`exp a * φ a = φ (-a)`. -/
-theorem exp_mul_oneSubExpNegDivSelf (a : A) :
-    exp a * oneSubExpNegDivSelf ℝ a = oneSubExpNegDivSelf ℝ (-a) := by
-  let : NormedAlgebra ℚ A := TauCeti.normedAlgebraRatOfReal
-  -- `exp a * ∫₀¹ exp (-t a) dt = ∫₀¹ exp ((1 - t) a) dt = ∫₀¹ exp (t a) dt`.
-  have hint : IntervalIntegrable (fun t : ℝ ↦ exp (t • -a)) MeasureTheory.volume 0 1 :=
-    Continuous.intervalIntegrable (by fun_prop) 0 1
-  rw [oneSubExpNegDivSelf_eq_integral_exp, oneSubExpNegDivSelf_eq_integral_exp, neg_neg]
-  refine ((ContinuousLinearMap.mul ℝ A (exp a)).intervalIntegral_comp_comm hint).symm.trans ?_
-  have h (t : ℝ) : exp a * exp (t • -a) = exp ((1 - t) • a) := by
-    rw [← exp_add_of_commute (((Commute.refl a).neg_right).smul_right t)]
-    congr 1
-    module
-  simp only [ContinuousLinearMap.mul_apply', h]
-  simpa using intervalIntegral.integral_comp_sub_left (a := 0) (b := 1) (fun t : ℝ ↦ exp (t • a)) 1
-
-end Reflection

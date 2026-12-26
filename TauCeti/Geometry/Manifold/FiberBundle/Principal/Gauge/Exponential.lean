@@ -143,7 +143,8 @@ theorem mpullback_gaugeMap_mulInvariantExp_smul_apply
     (b := mextDeriv ξ.val x ![v]) (y := fun r ↦ (expGaugeOrbit A ξ r).val x ![v])
     (fun r ↦ (hA.hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul hβ hξ x v r).congr_deriv
       (gaugeCovariantDeriv_val β _ ξ x ![v])) t
-  rwa [expGaugeOrbit_zero] at h
+  rw [expGaugeOrbit_zero] at h
+  simpa only [expGaugeOrbit] using h
 
 /-- **The gauge transform by `exp ξ` in closed form.** For a connection form `A` and a section `ξ`
 of the adjoint bundle, `(Φ_{exp ξ}^* A)(v)` is the image of `A(v)` under the time-one flow of the

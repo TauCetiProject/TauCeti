@@ -43,7 +43,10 @@ transformation `ξ` and `T a = [a, ξ]`.
   `ContinuousLinearMap.eq_affineExp_smul_of_hasDerivAt`: it is the flow of the affine vector field.
 * `ContinuousLinearMap.hasSum_affineExp_sub_self`: the power series of the displacement.
 * `ContinuousLinearMap.map_affineExp`: naturality under intertwining operators.
-* `ContinuousLinearMap.affineExp_neg_neg`: the flow of the opposite vector field is the inverse.
+* `ContinuousLinearMap.affineExp_add_smul`: the one-parameter group law of the flow.
+* `ContinuousLinearMap.affineExp_neg_neg_affineExp`,
+  `ContinuousLinearMap.affineExp_affineExp_neg_neg`: the flow of the opposite vector field is the
+  inverse.
 * `ContinuousLinearMap.contDiff_affineExp`, `ContinuousLinearMap.hasFDerivAt_affineExp_zero`:
   joint analyticity, and the derivative at the zero vector field.
 -/
@@ -106,17 +109,23 @@ theorem map_affineExp {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z] [Co
 theorem affineExp_eq_self {T : Y →L[ℝ] Y} {b a : Y} (h : b + T a = 0) : affineExp T b a = a := by
   simp [affineExp_eq_add, h]
 
-/-- The exponential of the opposite vector field is the inverse. -/
+/-- The exponential of the opposite vector field is a left inverse. -/
 @[simp]
-theorem affineExp_neg_neg (T : Y →L[ℝ] Y) (b a : Y) :
+theorem affineExp_neg_neg_affineExp (T : Y →L[ℝ] Y) (b a : Y) :
     affineExp (-T) (-b) (affineExp T b a) = a := by
   let : NormedAlgebra ℚ (Y →L[ℝ] Y) := TauCeti.normedAlgebraRatOfReal
   have h₁ : exp (-T) * exp T = 1 := by
     rw [← exp_add_of_commute (Commute.refl T).neg_left, neg_add_cancel, exp_zero]
-  have h₂ := congrArg (fun R : Y →L[ℝ] Y ↦ R b) (exp_mul_oneSubExpNegDivSelf (-T))
+  have h₂ := congrArg (fun R : Y →L[ℝ] Y ↦ R b) (exp_mul_oneSubExpNegDivSelf (𝕂 := ℝ) (-T))
   have h₃ := congrArg (fun R : Y →L[ℝ] Y ↦ R a) h₁
   simp only [mul_apply_eq_comp, one_apply_eq_self] at h₂ h₃
   simp [affineExp_def, h₂, h₃]
+
+/-- The exponential of the opposite vector field is a right inverse. -/
+@[simp]
+theorem affineExp_affineExp_neg_neg (T : Y →L[ℝ] Y) (b a : Y) :
+    affineExp T b (affineExp (-T) (-b) a) = a := by
+  simpa only [neg_neg] using affineExp_neg_neg_affineExp (-T) (-b) a
 
 /-- **The flow of an affine vector field.** The curve `t ↦ affineExp (t T) (t b) a` is an integral
 curve of `x ↦ b + T x`. It starts at `a`. -/
@@ -160,6 +169,14 @@ theorem eq_affineExp_smul_of_hasDerivAt {T : Y →L[ℝ] Y} {b : Y} {y : ℝ →
     (fun t ↦ ⟨hy t, Set.mem_univ _⟩)
     (fun t ↦ ⟨hasDerivAt_affineExp_smul T b (y 0) t, Set.mem_univ _⟩) (by simp)) t
 
+/-- **The one-parameter group law.** Flowing along an affine vector field for time `s + t` is
+flowing for time `s` and then for time `t`. -/
+theorem affineExp_add_smul (T : Y →L[ℝ] Y) (b a : Y) (s t : ℝ) :
+    affineExp ((s + t) • T) ((s + t) • b) a =
+      affineExp (t • T) (t • b) (affineExp (s • T) (s • b) a) := by
+  simpa using eq_affineExp_smul_of_hasDerivAt
+    (fun r ↦ (hasDerivAt_affineExp_smul T b a (s + r)).comp_const_add s r) t
+
 /-- **Joint analyticity.** The exponential of an affine vector field is analytic, and in particular
 smooth, in the vector field and the point. -/
 theorem contDiff_affineExp {n : ℕ∞ω} :
@@ -197,31 +214,31 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] (D : X →L[ℝ]
   (L : X →L[ℝ] Y →L[ℝ] Y)
 
 /-- The point `affineExp (L ξ) (D ξ) a` is an analytic function of `ξ` and `a`. -/
-theorem contDiff_affineExp_apply {n : ℕ∞ω} :
+theorem contDiff_affineExp_map {n : ℕ∞ω} :
     ContDiff ℝ n fun p : X × Y ↦ affineExp (L p.1) (D p.1) p.2 :=
   contDiff_affineExp.comp ((L.contDiff.comp contDiff_fst).prodMk
     ((D.contDiff.comp contDiff_fst).prodMk contDiff_snd))
 
 omit [CompleteSpace Y] in
 /-- At the parameter `ξ = 0` the vector field vanishes, and its exponential is the identity. -/
-theorem affineExp_apply_zero (a : Y) : affineExp (L 0) (D 0) a = a := by
+theorem affineExp_map_zero (a : Y) : affineExp (L 0) (D 0) a = a := by
   simp
 
 /-- The exponentials of the parameters `ξ` and `-ξ` are inverse to each other. -/
-theorem affineExp_apply_neg_affineExp_apply (ξ : X) (a : Y) :
+theorem affineExp_map_neg_affineExp_map (ξ : X) (a : Y) :
     affineExp (L (-ξ)) (D (-ξ)) (affineExp (L ξ) (D ξ) a) = a := by
   simp
 
 /-- Along the ray through `ξ`, the point `affineExp (L (t ξ)) (D (t ξ)) a` moves with velocity
 `D_x ξ = D ξ + L ξ x` at the point `x`. -/
-theorem hasDerivAt_affineExp_apply_smul (ξ : X) (a : Y) (t : ℝ) :
+theorem hasDerivAt_affineExp_map_smul (ξ : X) (a : Y) (t : ℝ) :
     HasDerivAt (fun t : ℝ ↦ affineExp (L (t • ξ)) (D (t • ξ)) a)
       ((D + L.flip (affineExp (L (t • ξ)) (D (t • ξ)) a)) ξ) t := by
   simpa using hasDerivAt_affineExp_smul (L ξ) (D ξ) a t
 
 /-- The derivative of `(ξ, a) ↦ affineExp (L ξ) (D ξ) a` at `(0, a₀)` is
 `(ξ, a) ↦ (D ξ + L ξ a₀) + a`. -/
-theorem hasFDerivAt_affineExp_apply_zero (a₀ : Y) :
+theorem hasFDerivAt_affineExp_map_zero (a₀ : Y) :
     HasFDerivAt (fun p : X × Y ↦ affineExp (L p.1) (D p.1) p.2)
       ((D + L.flip a₀).coprod (.id ℝ Y)) (0, a₀) := by
   have hf : HasFDerivAt (fun p : X × Y ↦ (L p.1, D p.1, p.2))

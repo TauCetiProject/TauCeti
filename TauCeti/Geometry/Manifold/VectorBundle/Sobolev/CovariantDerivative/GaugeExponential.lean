@@ -31,8 +31,8 @@ class.
 
 The map `(ξ, a) ↦ exp(ξ) · a` is analytic, has derivative `(ξ, b) ↦ ∇_{a₀} ξ + b` at `(0, a₀)`, and
 `exp(-ξ)` inverts `exp(ξ)`. For smooth `ξ` and `a` it is computed fibrewise by the same series
-(`CovariantDerivative.sobolevGaugeExp_ofContMDiffSection`): the partial sums converge in `H^s` to
-`exp(ξ) · a` and pointwise to the fibrewise sum, and the two limits agree.
+(`CovariantDerivative.sobolevGaugeExp_ofContMDiffSection_eq_of_hasSum`): the partial sums converge
+in `H^s` to `exp(ξ) · a` and pointwise to the fibrewise sum, and the two limits agree.
 
 ## Main definitions
 
@@ -42,10 +42,14 @@ The map `(ξ, a) ↦ exp(ξ) · a` is analytic, has derivative `(ξ, b) ↦ ∇_
 ## Main results
 
 * `CovariantDerivative.hasDerivAt_sobolevGaugeExp_smul`: the flow equation.
-* `CovariantDerivative.hasSum_sobolevGaugeExp`: the series.
+* `CovariantDerivative.sobolevGaugeExp_add_smul`,
+  `CovariantDerivative.sobolevGaugeExp_neg_sobolevGaugeExp`: the one-parameter group law and the
+  inverse.
+* `CovariantDerivative.hasSum_sobolevGaugeExp_sub_self`: the series.
 * `CovariantDerivative.contDiff_sobolevGaugeExp`,
   `CovariantDerivative.hasFDerivAt_sobolevGaugeExp_zero`: joint analyticity and the derivative.
-* `CovariantDerivative.sobolevGaugeExp_ofContMDiffSection`: the values on smooth sections.
+* `CovariantDerivative.sobolevGaugeExp_ofContMDiffSection_eq_of_hasSum`: the values on smooth
+  sections.
 
 ## References
 
@@ -63,19 +67,9 @@ open scoped Manifold ContDiff Topology
 
 namespace CovariantDerivative
 
-/-- The operator norm on bilinear maps `F × E → F`, the instance that is found by unification.
-Instance search does not reach it inside the space of trilinear maps below. -/
-local instance instNormedAddCommGroupBilinearCLMGaugeExponential {E F : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] :
-    NormedAddCommGroup (F →L[ℝ] E →L[ℝ] F) :=
-  ContinuousLinearMap.toNormedAddCommGroup
-
-/-- The companion of `CovariantDerivative.instNormedAddCommGroupBilinearCLMGaugeExponential` for
-scalar multiplication. -/
-local instance instNormedSpaceBilinearCLMGaugeExponential {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] :
-    NormedSpace ℝ (F →L[ℝ] E →L[ℝ] F) :=
-  ContinuousLinearMap.toNormedSpace
+-- Instance search does not find the operator norm on bilinear maps inside the space of trilinear
+-- maps below.
+attribute [local instance] instNormedAddCommGroupBilinearCLM instNormedSpaceBilinearCLM
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
@@ -131,19 +125,34 @@ theorem sobolevGaugeExp_def (ξ : A.sobolevSpace (s + 1)) (a : B.sobolevSpace s)
 /-- `exp(0) · a = a`. -/
 @[simp]
 theorem sobolevGaugeExp_zero (a : B.sobolevSpace s) : cov.sobolevGaugeExp A B Q hs 0 a = a :=
-  ContinuousLinearMap.affineExp_apply_zero _ (sobolevLinearPart A B Q hs) a
+  ContinuousLinearMap.affineExp_map_zero _ (sobolevLinearPart A B Q hs) a
 
 /-- `exp(-ξ) · (exp(ξ) · a) = a`. -/
 @[simp]
 theorem sobolevGaugeExp_neg_sobolevGaugeExp (ξ : A.sobolevSpace (s + 1)) (a : B.sobolevSpace s) :
     cov.sobolevGaugeExp A B Q hs (-ξ) (cov.sobolevGaugeExp A B Q hs ξ a) = a :=
-  ContinuousLinearMap.affineExp_apply_neg_affineExp_apply _ (sobolevLinearPart A B Q hs) ξ a
+  ContinuousLinearMap.affineExp_map_neg_affineExp_map _ (sobolevLinearPart A B Q hs) ξ a
+
+/-- `exp(ξ) · (exp(-ξ) · a) = a`. -/
+@[simp]
+theorem sobolevGaugeExp_sobolevGaugeExp_neg (ξ : A.sobolevSpace (s + 1)) (a : B.sobolevSpace s) :
+    cov.sobolevGaugeExp A B Q hs ξ (cov.sobolevGaugeExp A B Q hs (-ξ) a) = a := by
+  simpa only [neg_neg] using cov.sobolevGaugeExp_neg_sobolevGaugeExp A B Q hs (-ξ) a
+
+/-- **The one-parameter group law**: `exp((r + t) ξ) · a = exp(t ξ) · (exp(r ξ) · a)`. -/
+theorem sobolevGaugeExp_add_smul (ξ : A.sobolevSpace (s + 1)) (a : B.sobolevSpace s) (r t : ℝ) :
+    cov.sobolevGaugeExp A B Q hs ((r + t) • ξ) a =
+      cov.sobolevGaugeExp A B Q hs (t • ξ) (cov.sobolevGaugeExp A B Q hs (r • ξ) a) := by
+  simp only [sobolevGaugeExp, map_smul]
+  exact ContinuousLinearMap.affineExp_add_smul _ _ a r t
 
 /-- If `∇_a ξ = 0`, then `exp(ξ)` fixes `a`. -/
 theorem sobolevGaugeExp_eq_self {ξ : A.sobolevSpace (s + 1)} {a : B.sobolevSpace s}
     (h : cov.sobolevCovariantDerivativeAddCLM A B B Q (le_refl (s + 1)) hs (lt_add_one s).le le_rfl
       a ξ = 0) : cov.sobolevGaugeExp A B Q hs ξ a = a := by
-  rw [← sobolevCovariantDerivativeCLM_add_linearPart] at h
+  rw [← sobolevCovariantDerivativeCLM_add_linearPart, add_apply,
+    ContinuousLinearMap.flip_apply] at h
+  rw [sobolevGaugeExp]
   exact ContinuousLinearMap.affineExp_eq_self h
 
 /-- **The flow equation.** The curve `t ↦ a_t = exp(t ξ) · a` satisfies `a_t' = ∇_{a_t} ξ`. -/
@@ -153,14 +162,14 @@ theorem hasDerivAt_sobolevGaugeExp_smul (ξ : A.sobolevSpace (s + 1)) (a : B.sob
       (cov.sobolevCovariantDerivativeAddCLM A B B Q (le_refl (s + 1)) hs (lt_add_one s).le le_rfl
         (cov.sobolevGaugeExp A B Q hs (t • ξ) a) ξ) t := by
   rw [← sobolevCovariantDerivativeCLM_add_linearPart]
-  exact ContinuousLinearMap.hasDerivAt_affineExp_apply_smul _ (sobolevLinearPart A B Q hs) ξ a t
+  exact ContinuousLinearMap.hasDerivAt_affineExp_map_smul _ (sobolevLinearPart A B Q hs) ξ a t
 
 /-- **Joint analyticity**: `(ξ, a) ↦ exp(ξ) · a` is analytic, and in particular smooth, from
 `H^(s + 1)(V) × H^s(T*M ⊗ V)` to `H^s(T*M ⊗ V)`. -/
 theorem contDiff_sobolevGaugeExp {n : ℕ∞ω} :
     ContDiff ℝ n fun p : A.sobolevSpace (s + 1) × B.sobolevSpace s ↦
       cov.sobolevGaugeExp A B Q hs p.1 p.2 :=
-  ContinuousLinearMap.contDiff_affineExp_apply _ _
+  ContinuousLinearMap.contDiff_affineExp_map _ _
 
 /-- **The infinitesimal action.** The derivative of `(ξ, a) ↦ exp(ξ) · a` at `(0, a₀)` is
 `(ξ, b) ↦ ∇_{a₀} ξ + b`. -/
@@ -170,11 +179,11 @@ theorem hasFDerivAt_sobolevGaugeExp_zero (a₀ : B.sobolevSpace s) :
       ((cov.sobolevCovariantDerivativeAddCLM A B B Q (le_refl (s + 1)) hs (lt_add_one s).le le_rfl
         a₀).coprod (.id ℝ (B.sobolevSpace s))) (0, a₀) := by
   rw [← sobolevCovariantDerivativeCLM_add_linearPart]
-  exact ContinuousLinearMap.hasFDerivAt_affineExp_apply_zero _ (sobolevLinearPart A B Q hs) a₀
+  exact ContinuousLinearMap.hasFDerivAt_affineExp_map_zero _ (sobolevLinearPart A B Q hs) a₀
 
 /-- **The series of the exponential**: `exp(ξ) · a - a = ∑ₙ (n + 1)!⁻¹ Q(·, ξ)ⁿ (∇_a ξ)`, with
 convergence in `H^s`. -/
-theorem hasSum_sobolevGaugeExp (ξ : A.sobolevSpace (s + 1)) (a : B.sobolevSpace s) :
+theorem hasSum_sobolevGaugeExp_sub_self (ξ : A.sobolevSpace (s + 1)) (a : B.sobolevSpace s) :
     HasSum (fun n : ℕ ↦ ((n + 1).factorial : ℝ)⁻¹ •
       ((fun b ↦ B.sobolevBilinOfFinrankLtTwoMulL A B Q hs b (A.inclusion (lt_add_one s).le ξ))^[n]
         (cov.sobolevCovariantDerivativeAddCLM A B B Q (le_refl (s + 1)) hs (lt_add_one s).le le_rfl
@@ -187,7 +196,7 @@ theorem hasSum_sobolevGaugeExp (ξ : A.sobolevSpace (s + 1)) (a : B.sobolevSpace
 /-- **The exponential on smooth sections.** Let `ξ`, `η` and `ζ` be smooth, and suppose that at each
 point `x` of `M` the one-form `ζ` is given by the series of the exponential in the fibre,
 `ζ x - η x = ∑ₙ (n + 1)!⁻¹ Q(·, ξ x)ⁿ (∇ ξ x + Q(η x, ξ x))`. Then `exp(ξ) · η = ζ` in `H^s`. -/
-theorem sobolevGaugeExp_ofContMDiffSection (ξ : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯)
+theorem sobolevGaugeExp_ofContMDiffSection_eq_of_hasSum (ξ : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯)
     {η ζ : Cₛ^∞⟮𝓘(ℝ, E); E →L[ℝ] F, fun x : M ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x⟯}
     (hζ : ∀ x, HasSum (fun n : ℕ ↦ ((n + 1).factorial : ℝ)⁻¹ • ((fun b ↦ Q x b (ξ x))^[n]
       (cov.smoothCovariantDerivative ξ x + Q x (η x) (ξ x)))) (ζ x - η x)) :
@@ -203,7 +212,7 @@ theorem sobolevGaugeExp_ofContMDiffSection (ξ : Cₛ^∞⟮𝓘(ℝ, E); F, V�
       (cov.smoothCovariantDerivative ξ + (Q.clmApply η).clmApply ξ) with hτ
   have hτs (n : ℕ) : τ (n + 1) = (Q.clmApply (τ n)).clmApply ξ :=
     Function.iterate_succ_apply' _ _ _
-  have h := cov.hasSum_sobolevGaugeExp A B Q hs (A.ofContMDiffSection (s + 1) ξ)
+  have h := cov.hasSum_sobolevGaugeExp_sub_self A B Q hs (A.ofContMDiffSection (s + 1) ξ)
     (B.ofContMDiffSection s η)
   have hterm (n : ℕ) : (fun b ↦ B.sobolevBilinOfFinrankLtTwoMulL A B Q hs b
       (A.inclusion (lt_add_one s).le (A.ofContMDiffSection (s + 1) ξ)))^[n]

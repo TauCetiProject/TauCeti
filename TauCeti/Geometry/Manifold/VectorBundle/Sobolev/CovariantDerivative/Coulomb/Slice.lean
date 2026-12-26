@@ -54,19 +54,9 @@ open scoped Manifold ContDiff Topology
 
 namespace CovariantDerivative
 
-/-- The operator norm on bilinear maps `F × E → F`, the instance that is found by unification.
-Instance search does not reach it inside the space of trilinear maps below. -/
-local instance instNormedAddCommGroupBilinearCLMCoulombSlice {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] :
-    NormedAddCommGroup (F →L[ℝ] E →L[ℝ] F) :=
-  ContinuousLinearMap.toNormedAddCommGroup
-
-/-- The companion of `CovariantDerivative.instNormedAddCommGroupBilinearCLMCoulombSlice` for scalar
-multiplication. -/
-local instance instNormedSpaceBilinearCLMCoulombSlice {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] :
-    NormedSpace ℝ (F →L[ℝ] E →L[ℝ] F) :=
-  ContinuousLinearMap.toNormedSpace
+-- Instance search does not find the operator norm on bilinear maps inside the space of trilinear
+-- maps below.
+attribute [local instance] instNormedAddCommGroupBilinearCLM instNormedSpaceBilinearCLM
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
@@ -131,9 +121,9 @@ theorem exists_openPartialHomeomorph_sobolevGaugeExp (hcov : cov.IsMetricCompati
         (sub_add_cancel s 1).le hs le_rfl (sub_one_lt s).le a₀).ker) (B.sobolevSpace s),
       0 ∈ e.source ∧ (∀ p, e p = cov.sobolevGaugeExp A B Q hs p.1.val (a₀ + p.2.val)) ∧
       ContDiffOn ℝ ω e e.source ∧ ContDiffOn ℝ ω e.symm e.target := by
-  exact ContDiff.exists_openPartialHomeomorph_slice
+  exact ContDiffOn.exists_openPartialHomeomorph_slice
     (f := fun p : A.sobolevSpace (s + 1) × B.sobolevSpace s ↦ cov.sobolevGaugeExp A B Q hs p.1 p.2)
-    (cov.contDiff_sobolevGaugeExp A B Q hs) (by simp)
+    (cov.contDiff_sobolevGaugeExp A B Q hs).contDiffOn isOpen_univ (Set.mem_univ _) (by simp)
     (cov.hasFDerivAt_sobolevGaugeExp_zero A B Q hs a₀) hN
     (hcov.isTopCompl_range_ker_sobolevCovariantDerivativeAddCLM A B B Q hs a₀)
 
@@ -153,11 +143,11 @@ theorem exists_contDiffAt_sobolevGaugeExp_sub_mem_ker (hcov : cov.IsMetricCompat
         cov.sobolevFormalAdjointAddCLM A B B Q (sub_add_cancel s 1).le hs le_rfl
           (sub_one_lt s).le a₀ (cov.sobolevGaugeExp A B Q hs p.1.val p.2 - a₀) = 0 →
           p.1 = ξ p.2 := by
-  exact ContDiff.exists_contDiffAt_sub_mem_slice
+  exact ContDiffOn.exists_contDiffAt_sub_mem_slice
     (f := fun p : A.sobolevSpace (s + 1) × B.sobolevSpace s ↦ cov.sobolevGaugeExp A B Q hs p.1 p.2)
-    (cov.contDiff_sobolevGaugeExp A B Q hs) (by simp)
+    (cov.contDiff_sobolevGaugeExp A B Q hs).contDiffOn isOpen_univ (Set.mem_univ _) (by simp)
     (cov.hasFDerivAt_sobolevGaugeExp_zero A B Q hs a₀) (cov.sobolevGaugeExp_zero A B Q hs a₀)
-    (cov.sobolevGaugeExp_neg_sobolevGaugeExp A B Q hs) hN
+    (.of_forall fun p ↦ cov.sobolevGaugeExp_neg_sobolevGaugeExp A B Q hs p.1 p.2) hN
     (hcov.isTopCompl_range_ker_sobolevCovariantDerivativeAddCLM A B B Q hs a₀)
 
 end IsMetricCompatible

@@ -97,6 +97,8 @@ by any one-form with values in the Lie algebra.
 
 ## Main definitions
 
+* `TauCeti.AssociatedBundle.localPotential A x`: the pullback of a one-form `A` along the preferred
+  section of `P` at `x`, at the point `x`.
 * `TauCeti.AssociatedBundle.covariantDerivative A`: the covariant derivative on `P ×_G F` induced
   by the connection form `A`.
 
@@ -152,13 +154,15 @@ variable {B G F : Type*}
 
 /-- The local potential of a `𝔤`-valued one-form `A` along the preferred section of `P` at `x`,
 at the point `x`, as a linear map on the tangent space. -/
-private def localPotential (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (x : B) :
+def localPotential (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (x : B) :
     EB →L[ℝ] EG :=
   (SmoothForm.degreeOneEquiv A (PrincipalBundle.preferredSection G P x x)).comp
     (mfderiv IB (IB.prod IG) (PrincipalBundle.preferredSection G P x) x)
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
-private theorem localPotential_apply (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
+/-- The local potential of `A` at `x` is the value at `x` of the pullback of `A` along the preferred
+section of `P` at `x`. -/
+theorem localPotential_apply (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
     (x : B) (v : TangentSpace IB x) :
     localPotential A x v =
       mpullback (F := EG) IB (IB.prod IG) (PrincipalBundle.preferredSection G P x) A.val x

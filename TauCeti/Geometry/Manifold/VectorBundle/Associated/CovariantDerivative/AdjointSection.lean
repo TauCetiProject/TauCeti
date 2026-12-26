@@ -76,10 +76,19 @@ def adTensorialZeroFormsEquivSection : adTensorialForms G P IB IG 0 ≃ₗ[ℝ]
 
 /-- The section of a tensorial zero-form has the values of the corresponding `ad(P)`-valued
 zero-form. -/
+@[simp]
 theorem adTensorialZeroFormsEquivSection_apply (ξ : adTensorialForms G P IB IG 0) (x : B) :
     adTensorialZeroFormsEquivSection ξ x =
       (adTensorialFormsEquivAdjointBundleForms G P IB IG 0 ξ).val x 0 :=
   degreeZeroEquiv_apply _ x
+
+/-- The zero-form on the base underlying the section of a tensorial zero-form `ξ` is the
+`ad(P)`-valued form of `ξ`. -/
+@[simp]
+theorem degreeZeroEquiv_symm_adTensorialZeroFormsEquivSection (ξ : adTensorialForms G P IB IG 0) :
+    degreeZeroEquiv.symm (adTensorialZeroFormsEquivSection ξ) =
+      adTensorialFormsEquivAdjointBundleForms G P IB IG 0 ξ :=
+  degreeZeroEquiv.symm_apply_apply _
 
 /-- **The section of a tensorial zero-form in a principal frame**: at every point `p` of `P` over
 `x`, the section of `ξ` takes the value `[p, ξ(p)]` at `x`. -/
@@ -139,13 +148,10 @@ theorem smoothCovariantDerivative_adTensorialZeroFormsEquivSection [FiniteDimens
       funext fun i ↦ by fin_cases i; rfl
     rw [gaugeCovariantDeriv_val, mpullback_apply, hv, ← mextDerivₗ_apply, mextDerivₗ_zero_apply]
     exact congrArg (· + _) (mvfderiv_comp_apply x (hf _) hs v).symm
-  -- The algebra of the two sides, in the Lie algebra of `G`.
-  have halg (d a z e : GroupLieAlgebra IG G) (he : e = ⁅a, z⁆) :
-      AdjointModule.of (I := IG) (G := G) d + ⁅AdjointModule.of a, AdjointModule.of z⁆ =
-        AdjointModule.of (d + e) := by
-    rw [he, map_add, AdjointModule.of_lie]
   refine congrArg (mk G _) (Eq.trans ?_ (congrArg AdjointModule.of hd).symm)
-  refine (congrArg (_ + ·) (AdjointModule.fundamentalLinearMap_eq_lie _ _)).trans ?_
-  exact halg _ _ _ _ (hβ _ _)
+  refine (congrArg (_ + ·) (AdjointModule.fundamentalLinearMap_of hβ _ _)).trans ?_
+  -- The sum on the right is taken in the model space `EG`, whose addition is by definition that of
+  -- the Lie algebra `GroupLieAlgebra IG G`, on which `AdjointModule.of` is additive.
+  exact (map_add (AdjointModule.of (I := IG) (G := G)) _ _).symm
 
 end TauCeti.AssociatedBundle
