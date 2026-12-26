@@ -10,6 +10,9 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Integral.Bochner.Holder
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import Mathlib.MeasureTheory.Measure.WithDensity
 
 /-!
 # The Cauchy–Schwarz inequality for real integrals
@@ -39,13 +42,17 @@ first-moment bound `|∫ g dμ| ≤ √(∫ g² dμ)` for `g`
 with `g²` integrable (`MeasureTheory.Integrable.abs_integral_le_sqrt_integral_sq`). Its
 consequence for absolute moments is `∫ ‖f‖ᵏ dμ ≤ √(∫ ‖f‖²ᵏ dμ)` for `f` with `‖f‖²ᵏ` integrable
 (`MeasureTheory.Integrable.integral_norm_pow_le_sqrt_integral_norm_pow_two_mul`).
+
+Against an almost everywhere nonnegative weight `k`, for a function `w` with values in a real
+normed space, `‖∫ k • w‖² / ∫ k ≤ ∫⁻ k ‖w‖²`
+(`TauCeti.ofReal_norm_integral_smul_sq_div_le_lintegral`).
 -/
 
 public section
 
-namespace TauCeti
-
 open MeasureTheory
+
+namespace TauCeti
 
 /-- **The Cauchy–Schwarz inequality** `(∫ f g)² ≤ (∫ f²) (∫ g²)` for square-integrable real
 functions. -/
@@ -158,6 +165,32 @@ theorem setIntegral_norm_le_sqrt_mul_sqrt {Ω E : Type*} [MeasurableSpace Ω] [N
     setIntegral_mono_set hF (ae_of_all _ fun x => sq_nonneg ‖F x‖) (ae_of_all _ fun _ hx => hsQ hx)
   rw [← Real.sqrt_mul measureReal_nonneg]
   exact Real.le_sqrt_of_sq_le (hcs.trans (mul_le_mul_of_nonneg_left hmono measureReal_nonneg))
+
+/-- **Cauchy–Schwarz against a weight.** For an almost everywhere nonnegative weight `k` of
+total mass `R = ∫ k` and a function `w` with values in a real normed space,
+`‖∫ k • w‖² / R ≤ ∫⁻ k ‖w‖²`. When `R` is positive, this is the bound
+`‖∫ w dν‖² ≤ ν(univ) ∫⁻ ‖w‖² dν` of `TauCeti.enorm_integral_rpow_le_measure_univ_rpow_mul` for
+the measure `ν` with density `k`; when `R = 0`, the left side is `0`. -/
+theorem ofReal_norm_integral_smul_sq_div_le_lintegral {α E : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedAddCommGroup E] [NormedSpace ℝ E] {k : α → ℝ} {w : α → E}
+    (hk : 0 ≤ᵐ[μ] k) :
+    ENNReal.ofReal (‖∫ a, k a • w a ∂μ‖ ^ 2 / ∫ a, k a ∂μ) ≤
+      ∫⁻ a, ENNReal.ofReal (k a * ‖w a‖ ^ 2) ∂μ := by
+  obtain hR | hR := (integral_nonneg_of_ae hk).eq_or_lt
+  · simp [← hR]
+  have hki : Integrable k μ := Integrable.of_integral_ne_zero hR.ne'
+  have h := enorm_integral_rpow_le_measure_univ_rpow_mul
+    (μ := μ.withDensity fun a ↦ ENNReal.ofReal (k a)) w one_le_two
+  rw [MeasureTheory.integral_withDensity_ofReal hki.aemeasurable hk,
+    withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
+    ← ofReal_integral_eq_lintegral_ofReal hki hk,
+    lintegral_withDensity_eq_lintegral_mul_non_measurable₀ _ hki.aemeasurable.ennreal_ofReal
+      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)] at h
+  norm_num only [ENNReal.rpow_ofNat, ENNReal.rpow_one] at h
+  rw [ENNReal.ofReal_div_of_pos hR, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  refine ENNReal.div_le_of_le_mul' (h.trans_eq (congrArg _ (lintegral_congr fun a ↦ ?_)))
+  rw [Pi.mul_apply, ENNReal.ofReal_mul' (sq_nonneg _), ENNReal.ofReal_pow (norm_nonneg _),
+    ofReal_norm]
 
 end TauCeti
 

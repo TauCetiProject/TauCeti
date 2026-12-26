@@ -21,7 +21,9 @@ concave function they are the maximizers.
 
 ## Main statements
 
-* `IsLocalMax.hasGradientAt_eq_zero`, `IsLocalMin.hasGradientAt_eq_zero`.
+* `IsLocalMax.hasGradientAt_eq_zero`, `IsLocalMin.hasGradientAt_eq_zero`, and
+  `IsLocalMax.gradient_eq_zero`, `IsLocalMin.gradient_eq_zero` for `∇ f a`, which need no
+  differentiability (the junk value of `gradient` is `0`).
 * `ConvexOn.gradient_eq_zero_iff_isMinOn`, `ConcaveOn.gradient_eq_zero_iff_isMaxOn`: for a function
   convex (concave) on a neighbourhood of a point of differentiability, the gradient vanishes there
   exactly when the point is a minimizer (maximizer) on that neighbourhood.
@@ -46,6 +48,16 @@ zero. -/
 theorem IsLocalMax.hasGradientAt_eq_zero (h : IsLocalMax f a) (hf : HasGradientAt f g a) :
     g = 0 := by
   simpa using h.hasFDerivAt_eq_zero hf.hasFDerivAt
+
+/-- **Fermat's rule** for `gradient`: the gradient of a real function at a local minimum is zero.
+No differentiability is needed, since the gradient is `0` where `f` is not differentiable. -/
+theorem IsLocalMin.gradient_eq_zero (h : IsLocalMin f a) : ∇ f a = 0 := by
+  simp [gradient, h.fderiv_eq_zero]
+
+/-- **Fermat's rule** for `gradient`: the gradient of a real function at a local maximum is zero.
+No differentiability is needed, since the gradient is `0` where `f` is not differentiable. -/
+theorem IsLocalMax.gradient_eq_zero (h : IsLocalMax f a) : ∇ f a = 0 := by
+  simp [gradient, h.fderiv_eq_zero]
 
 /-- **Stationary points of a convex function are its minimizers.** If `f` is convex on a
 neighbourhood `s` of `a` and differentiable at `a`, then `∇ f a = 0` exactly when `a` minimizes

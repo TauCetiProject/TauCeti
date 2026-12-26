@@ -200,13 +200,9 @@ theorem integrable_norm_gradient_sq_div_smoothedDensity [IsFiniteMeasure μ₀] 
     Integrable fun y ↦ ‖∇ (smoothedDensity μ₀ c s) y‖ ^ 2 / smoothedDensity μ₀ c s y := by
   rcases eq_or_ne s 0 with rfl | hs
   · simp [gradient_smoothedDensity_zero_noise]
-  exact ⟨((measurable_gradient _).norm.pow_const 2 |>.div
-      (measurable_smoothedDensity μ₀ c s)).aestronglyMeasurable,
-    (hasFiniteIntegral_iff_ofReal (.of_forall fun y ↦
-      div_nonneg (sq_nonneg _) (smoothedDensity_nonneg μ₀ c s y))).2
-      (by
-        rw [← locationFisherInformation_def]
-        exact lt_top_iff_ne_top.2 (locationFisherInformation_smoothedDensity_ne_top hs))⟩
+  exact integrable_norm_gradient_sq_div_of_locationFisherInformation_ne_top
+    (.of_forall (smoothedDensity_nonneg μ₀ c s)) (measurable_smoothedDensity μ₀ c s).aemeasurable
+    (locationFisherInformation_smoothedDensity_ne_top hs)
 
 /-- The gradient of the smoothed density of a finite measure is integrable: by the arithmetic and
 geometric mean inequality `‖∇p‖ ≤ ‖∇p‖² / p + p`, whose right side is integrable because the
@@ -215,18 +211,8 @@ theorem integrable_gradient_smoothedDensity [IsFiniteMeasure μ₀] :
     Integrable (∇ (smoothedDensity μ₀ c s)) := by
   rcases eq_or_ne s 0 with rfl | hs
   · simp [gradient_smoothedDensity_zero_noise]
-  rcases eq_or_ne μ₀ 0 with rfl | hμ
-  · simp only [smoothedDensity_zero]
-    exact (integrable_zero _ _ _).congr (.of_forall fun y ↦ by simp [gradient])
-  have := NeZero.mk hμ
-  refine ((integrable_norm_gradient_sq_div_smoothedDensity (μ₀ := μ₀) (c := c) (s := s)).add
-    (integrable_smoothedDensity (μ₀ := μ₀) (c := c) hs)).mono'
-    (measurable_gradient _).aestronglyMeasurable (.of_forall fun y ↦ ?_)
-  have hP : 0 < smoothedDensity μ₀ c s y := smoothedDensity_pos hs y
-  simp only [Pi.add_apply]
-  rw [div_add' _ _ _ hP.ne', le_div_iff₀ hP]
-  nlinarith [sq_nonneg (‖∇ (smoothedDensity μ₀ c s) y‖ - smoothedDensity μ₀ c s y),
-    norm_nonneg (∇ (smoothedDensity μ₀ c s) y)]
+  exact integrable_gradient_of_locationFisherInformation_ne_top (smoothedDensity_nonneg μ₀ c s)
+    (integrable_smoothedDensity hs) (locationFisherInformation_smoothedDensity_ne_top hs)
 
 /-- **The score has mean zero:** the gradient of the smoothed density of a finite measure
 integrates to `0`. -/
@@ -234,13 +220,9 @@ theorem integral_gradient_smoothedDensity [IsFiniteMeasure μ₀] :
     ∫ y, ∇ (smoothedDensity μ₀ c s) y = 0 := by
   rcases eq_or_ne s 0 with rfl | hs
   · simp [gradient_smoothedDensity_zero_noise]
-  have hg := integrable_gradient_smoothedDensity (μ₀ := μ₀) (c := c) (s := s)
-  refine ext_inner_right ℝ fun v ↦ ?_
-  rw [inner_zero_left, real_inner_comm, ← integral_inner hg]
-  simp only [inner_gradient_right, conj_trivial]
-  exact integral_fderiv_apply_eq_zero_of_integrable
+  exact Differentiable.integral_gradient_eq_zero_of_integrable
     ((contDiff_smoothedDensity hs).differentiable (by simp)) (integrable_smoothedDensity hs)
-    ((hg.inner_const v).congr (.of_forall fun _ ↦ inner_gradient_left))
+    integrable_gradient_smoothedDensity
 
 /-- In positive dimension and at nonzero noise level, the smoothed density of a nonzero finite
 measure has positive Fisher information: a positive density with vanishing gradient would be a

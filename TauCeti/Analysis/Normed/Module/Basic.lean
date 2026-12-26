@@ -47,6 +47,7 @@ normed spaces:
   `a`.
 * `TauCeti.norm_inv_sqrt_smul_sq`: scaling a vector by `(√a)⁻¹`, `a ≥ 0`, divides its squared
   norm by `a`.
+* `TauCeti.norm_smul_sq_div`: `‖c • x‖² / c = c ‖x‖²` for every real `c`.
 * `TauCeti.mul_norm_inv_smul_sq_le`: if `‖x‖² ≤ b c` with `0 ≤ c`, then `b ‖b⁻¹ • x‖² ≤ c`, also
   for `b = 0`.
 * `TauCeti.sum_norm_inv_sqrt_smul_sq_le`: replacing each vector of a finite family by `n` copies
@@ -297,6 +298,12 @@ theorem norm_sqrt_smul_sq {E : Type*} [SeminormedAddCommGroup E] [NormedSpace �
 theorem norm_inv_sqrt_smul_sq {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {a : ℝ}
     (ha : 0 ≤ a) (x : E) : ‖(√a)⁻¹ • x‖ ^ 2 = ‖x‖ ^ 2 / a := by
   simp [norm_smul, mul_pow, Real.sq_sqrt ha, div_eq_inv_mul]
+
+/-- Dividing the squared norm of `c • x` by the real scalar `c` gives `c ‖x‖²`; for `c = 0` both
+sides vanish. -/
+theorem norm_smul_sq_div {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] (c : ℝ)
+    (x : E) : ‖c • x‖ ^ 2 / c = c * ‖x‖ ^ 2 := by
+  rw [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, div_sq_cancel]
 
 /-- If `0 ≤ c`, then dividing `x` with `‖x‖² ≤ b c` by `b` gives an element whose squared norm,
 weighted by `b`, is at most `c`. The degenerate case `b = 0` is included. -/
