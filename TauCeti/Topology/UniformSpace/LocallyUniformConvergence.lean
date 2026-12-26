@@ -422,10 +422,8 @@ theorem tendstoLocallyUniformlyOn_pi {κ : Type*} {γ : κ → Type*} [∀ i, Un
     {F : ι → α → ∀ i, γ i} {f : α → ∀ i, γ i}
     (h : ∀ i, TendstoLocallyUniformlyOn (fun k x ↦ F k x i) (fun x ↦ f x i) l s) :
     TendstoLocallyUniformlyOn F f l s := by
-  simp_rw [tendstoLocallyUniformlyOn_iff_filter, tendstoUniformlyOnFilter_iff_tendsto] at h ⊢
-  intro x hx
-  rw [Pi.uniformity, tendsto_iInf]
-  exact fun i ↦ tendsto_comap_iff.2 (h i x hx)
+  simp_rw [tendstoLocallyUniformlyOn_iff_filter] at h ⊢
+  exact fun x hx ↦ tendstoUniformlyOnFilter_pi_iff.2 fun i ↦ h i x hx
 
 /-- Locally uniform convergence along the image `map g q` of a filter is locally uniform
 convergence of the reindexed family `F ∘ g` along `q`. -/

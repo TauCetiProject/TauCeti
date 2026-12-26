@@ -34,6 +34,8 @@ the finitely many exceptional members of a family for which a uniform tail bound
   has tight range.
 * `TauCeti.isTightMeasureSet_range_of_eventually_eq`: a family of finite measures that is equal to
   a fixed measure off finitely many indices has tight range.
+* `MeasureTheory.IsTightMeasureSet.map_of_r1Space`: the images of a tight set of measures under a
+  continuous map to an R₁ space, for instance a pseudo-metrizable one, are tight.
 * `MeasureTheory.IsTightMeasureSet.of_map`: a set of measures is tight if its images under a map
   that tends to infinity at infinity, such as a closed embedding, are tight.
 * `MeasureTheory.IsTightMeasureSet.exists_isCompact_forall_mem_of_dirac`,
@@ -121,6 +123,34 @@ theorem _root_.MeasureTheory.IsTightMeasureSet.of_map {β : Type*} [TopologicalS
   obtain ⟨K', hK', hsub⟩ := mem_cocompact.1 (hg hK.compl_mem_cocompact)
   exact ⟨K', hK', fun ν hν ↦ (measure_mono hsub).trans <|
     (Measure.le_map_apply (hgm ν hν) Kᶜ).trans (hKS _ (mem_image_of_mem _ hν))⟩
+
+/-- The images of a tight set of measures under a continuous map to an R₁ space are tight. Mathlib's
+`MeasureTheory.IsTightMeasureSet.map` is the case of a Hausdorff space. The open sets of the domain
+need not be measurable: the image of `P ≠ 0` under a map that is not a.e.-measurable for `P` is by
+convention the Dirac mass at a point that does not depend on `P`. -/
+theorem _root_.MeasureTheory.IsTightMeasureSet.map_of_r1Space {X Y : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [TopologicalSpace Y] [R1Space Y] [MeasurableSpace Y]
+    [OpensMeasurableSpace Y] {S : Set (Measure X)} (hS : IsTightMeasureSet S) {f : X → Y}
+    (hf : Continuous f) : IsTightMeasureSet (Measure.map f '' S) := by
+  rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le] at hS ⊢
+  intro ε hε
+  obtain ⟨K, hK, hKS⟩ := hS ε hε
+  cases isEmpty_or_nonempty Y
+  · exact ⟨∅, isCompact_empty, by simp [Measure.eq_zero_of_isEmpty]⟩
+  let z : Y := Classical.ofNonempty
+  have hsub : insert z (f '' K) ⊆ closure (insert z (f '' K)) := subset_closure
+  refine ⟨closure (insert z (f '' K)), ((hK.image hf).insert z).closure,
+    forall_mem_image.2 fun P hP ↦ ?_⟩
+  have hm := (isClosed_closure (s := insert z (f '' K))).measurableSet.compl
+  by_cases hfP : AEMeasurable f P
+  · rw [Measure.map_apply_of_aemeasurable hfP hm, preimage_compl]
+    refine (measure_mono (compl_subset_compl.2 fun x hx ↦ ?_)).trans (hKS P hP)
+    exact hsub (mem_insert_of_mem z (mem_image_of_mem f hx))
+  · obtain rfl | hP0 := eq_or_ne P 0
+    · simp
+    · rw [Measure.map_of_not_aemeasurable_of_ne_zero hfP hP0, Measure.dirac_apply' _ hm,
+        indicator_of_notMem (notMem_compl_iff.2 (hsub (mem_insert z _)))]
+      exact zero_le
 
 /-- **Eventually constant families of finite measures are tight.** A family of finite measures
 that equals a fixed measure `ν` off finitely many indices has finite range, so it is tight. No
