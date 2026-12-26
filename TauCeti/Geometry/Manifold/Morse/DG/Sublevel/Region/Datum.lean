@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.ChainSystem
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Homotopy
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Levels
 import TauCeti.Geometry.Manifold.Morse.Stable.Existence
 
@@ -126,7 +127,7 @@ theorem exists_toFun_eq [Subsingleton kˣ] {f : M → ℝ} (hf : IsMorse 𝓘(�
   obtain ⟨ι, _, c, hc, hdense⟩ := hf.exists_levels
   obtain ⟨θ, hθ, hθy⟩ := hf.exists_homotopic_forall_criticalPointsIn_eq hWo φ h
   have := hf.finite_criticalPoints.fintype
-  obtain ⟨S, hS⟩ := hMS.exists_representsFundamentalClasses hc k hf hdense
+  obtain ⟨S, hS⟩ := hMS.exists_representsFundamentalClasses hf hc hdense k
   exact ⟨⟨f, hf, hW, X, hX, hMS, ι, c, hc, hdense, θ, hθ, hθy, S, hS⟩, rfl⟩
 
 variable (D : DGMorseRegionDatum E φ y₀ k) [DecidablePred (· ∈ W)]

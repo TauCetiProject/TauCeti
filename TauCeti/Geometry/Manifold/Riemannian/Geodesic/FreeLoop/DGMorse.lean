@@ -20,8 +20,11 @@ Let `M` be a closed Riemannian manifold and `r` a radius at which every tangent 
 domain. For a cut-off `c` with `√(2c) < r`, a tuple `q` of the energy carrier `{E < c} ⊆ Mⁿ⁺¹`,
 where `E(q) = ½ ∑ᵢ d(qᵢ, qᵢ₋₁)²`, is the tuple of vertices of a closed broken geodesic, and this
 defines a map from the carrier to the free loop space `𝓛M`
-(`TauCeti.Manifold.cyclicDiscreteEnergyCocone`). The Morse homology of `𝓛M` with coefficients in a
-DG local system on `𝓛M` is computed on these carriers.
+(`TauCeti.Manifold.cyclicDiscreteEnergyCocone`). The carrier is empty unless `c > 0`. For positive
+cut-offs, these carriers are the finite-dimensional approximations through which the DG Morse
+homology of `𝓛M`, with coefficients in a DG local system on `𝓛M`, is to be computed. This file
+supplies the Morse data on each carrier; passing to the colimit over the approximations and
+comparing homology are left to subsequent work.
 
 A DG local system on `(𝓛M, γ₀)` sees only the path component of `γ₀`, for instance the contractible
 loops. So the relevant part of the carrier is the set of tuples whose broken geodesic lies in that
@@ -219,13 +222,14 @@ Riemannian manifold, every interval `(a, b)` with `2 b ≤ r²` contains a level
 every number `n + 1` of vertices, the region of the energy carrier `{E < t} ⊆ Mⁿ⁺¹` over the path
 component of `γ₀` has a DG Morse datum for the closed broken geodesic map to `(𝓛M, γ₀)`, whose Morse
 function has the energy carrier as strict sublevel at `t`. -/
-theorem exists_forall_exists_dgMorseRegionDatum_freeLoopRegion (hr₀ : 0 < r) {a b : ℝ}
+theorem exists_forall_exists_dgMorseRegionDatum_freeLoopRegion {a b : ℝ}
     (hab : a < b) (hb : 2 * b ≤ r ^ 2) :
     ∃ t ∈ Ioo a b, ∃ ht : √(2 * t) < r, ∀ n : ℕ,
       ∃ D : DGMorseRegionDatum (Fin (n + 1) → E)
         (freeLoopRegionMap hr ht n (pathComponent γ₀)) γ₀ k,
         {q | D.toFun q < t} =
           (BoundarylessModel.homeomorph _ _).symm ⁻¹' cyclicDiscreteEnergyStrictSublevel 1 t := by
+  have hr₀ : 0 < r := by simpa using (hr γ₀.basepoint).zero_mem
   obtain ⟨t, ht, _, h⟩ :=
     exists_forall_isMorse_sublevel_eq_cyclicDiscreteEnergy_one hr hab hb one_pos
   exact ⟨t, ht, (Real.sqrt_lt' hr₀).2 (by linarith [ht.2]), fun n ↦

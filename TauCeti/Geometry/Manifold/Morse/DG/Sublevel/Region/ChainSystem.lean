@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Representing
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region
-import TauCeti.Topology.Homotopy.Extension.Finite
 
 /-!
 # DG Morse homology of a saturated region does not depend on the chain system
@@ -22,16 +21,21 @@ that the homology does not depend on them.
 
 * **The chain system.** A homotopy of twisting chain systems restricts to the critical points in
   `W`, and gives an isomorphism of the DG Morse complexes of `W`, natural in the DG local system
-  (`TauCeti.IsAdaptedPseudoGradient.dgMorseRegionComplexFunctorIsoOfHomotopy`). With coefficients
+  (`TauCeti.IsAdaptedPseudoGradient.dgMorseRegionComplexFunctorIsoOfHomotopy`). The zero homotopy
+  gives the identity and a composite of homotopies gives the composite isomorphism
+  (`TauCeti.IsAdaptedPseudoGradient.dgMorseRegionComplexFunctorIsoOfHomotopy_refl`,
+  `TauCeti.IsAdaptedPseudoGradient.dgMorseRegionComplexFunctorIsoOfHomotopy_trans`). With coefficients
   in a ring whose only unit is `1`, such as `ZMod 2`, two chain systems representing the fundamental
   classes of the trajectory spaces
-  (`TauCeti.IsAdaptedPseudoGradient.RepresentsFundamentalClasses`) are homotopic, so they give
+  (`TauCeti.IsAdaptedPseudoGradient.RepresentsFundamentalClasses`, in
+  `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing`) are homotopic, so they give
   isomorphic complexes.
 * **The evaluation map.** Usually a map `φ : W → Y` is given which does not collapse the critical
   points. If `W` is open and the images of its critical points can be joined to `y₀`, then `φ` is
   homotopic to a map `θ` sending all of them to `y₀`
-  (`TauCeti.IsMorse.exists_homotopic_forall_criticalPointsIn_eq`), because a finite set of points of
-  a manifold has the homotopy extension property. Two such maps are homotopic to each other, through
+  (`TauCeti.IsMorse.exists_homotopic_forall_criticalPointsIn_eq`, in
+  `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Homotopy`), because a finite set of points of a
+  manifold has the homotopy extension property. Two such maps are homotopic to each other, through
   a homotopy which moves the base point along loops.
 
 Together, the DG Morse homology of `W` depends only on the homotopy class of `φ`, on the function,
@@ -42,18 +46,18 @@ on the pseudo-gradient and on the levels recording the trajectories
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `RepresentsFundamentalClasses`: a twisting chain system represents the fundamental classes of the
-  trajectory spaces relative to their boundaries.
 * `regionHomotopyCocycle`: the continuation cocycle of a homotopy of chain systems on a region.
 * `dgMorseRegionComplexFunctorIsoOfHomotopy`: the isomorphism of DG Morse complexes of a region
   given by a homotopy of chain systems.
 
 ## Main results
 
-* `TauCeti.IsMorse.exists_homotopic_forall_criticalPointsIn_eq`: a map on an open region is
-  homotopic to one collapsing the critical points.
-* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_representsFundamentalClasses`: chain systems
-  representing the fundamental classes exist, for coefficients whose only unit is `1`.
+* `TauCeti.IsAdaptedPseudoGradient.regionHomotopyCocycle_refl`,
+  `TauCeti.IsAdaptedPseudoGradient.regionHomotopyCocycle_trans`: the continuation cocycle of the
+  zero homotopy is the Kronecker cocycle, and that of a composite is the product.
+* `TauCeti.IsAdaptedPseudoGradient.dgMorseRegionComplexFunctorIsoOfHomotopy_refl`,
+  `TauCeti.IsAdaptedPseudoGradient.dgMorseRegionComplexFunctorIsoOfHomotopy_trans`: the
+  corresponding identity and composition laws of the isomorphisms of DG Morse complexes.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_dgMorseRegionComplexFunctor_iso`,
   `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homology_dgMorseRegionComplex_iso`:
   independence of the chain system, and of the chain system and the evaluation map.
@@ -79,26 +83,6 @@ namespace TauCeti
 universe uM
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-
-/-! ### Collapsing the critical points -/
-
-/-- **Evaluation maps collapsing the critical points exist.** Let `f` be a Morse function on a
-compact manifold, `W` an open subset, and `φ : W → Y` a map sending each critical point of `f` in
-`W` to a point which can be joined to `y₀`. Then `φ` is homotopic to a map sending every critical
-point of `f` in `W` to `y₀`. -/
-theorem IsMorse.exists_homotopic_forall_criticalPointsIn_eq {M : Type*} [TopologicalSpace M]
-    [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] {f : M → ℝ}
-    (hf : IsMorse 𝓘(ℝ, E) f) {W : Set M} (hW : IsOpen W) {Y : Type*} [TopologicalSpace Y]
-    (φ : C(W, Y)) {y₀ : Y}
-    (h : ∀ x : criticalPointsIn 𝓘(ℝ, E) f W, Joined (φ ⟨x, x.property⟩) y₀) :
-    ∃ θ : C(W, Y), φ.Homotopic θ ∧
-      ∀ x : criticalPointsIn 𝓘(ℝ, E) f W, θ ⟨x, x.property⟩ = y₀ := by
-  -- An open subset is charted on the model space of the manifold.
-  let : ChartedSpace E W := inferInstanceAs (ChartedSpace E (⟨W, hW⟩ : TopologicalSpace.Opens M))
-  obtain ⟨θ, hθ, hθy⟩ := (hf.finite_criticalPoints.preimage
-    (Subtype.val_injective (p := (· ∈ W))).injOn).exists_homotopic_forall_eq E φ (y₀ := y₀)
-      fun x hx ↦ h ⟨⟨x, hx⟩, x.property⟩
-  exact ⟨θ, hθ, fun x ↦ hθy _ x.val.property⟩
 
 namespace IsAdaptedPseudoGradient
 
@@ -149,6 +133,30 @@ theorem regionHomotopyCocycle_ν (T : S.Homotopy S') (x y : criticalPointsIn �
   rw [regionHomotopyCocycle, TwistingChainSystem.Homotopy.continuationCocycle_ν,
     TwistingChainSystem.Homotopy.restrict_chain]
 
+variable (S) in
+/-- The continuation cocycle of the zero homotopy on a saturated region is the Kronecker cocycle. -/
+@[simp]
+theorem regionHomotopyCocycle_refl :
+    hX.regionHomotopyCocycle hf hdense hW hc hθ (.refl S) =
+      .refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero _ := by
+  rw [regionHomotopyCocycle, TwistingChainSystem.Homotopy.restrict_refl,
+    TwistingChainSystem.Homotopy.continuationCocycle_refl]
+  rfl
+
+/-- **The continuation cocycle of a composite of homotopies on a saturated region is the product**
+of their continuation cocycles. -/
+@[simp]
+theorem regionHomotopyCocycle_trans
+    {S'' : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R} (T : S.Homotopy S')
+    (T' : S'.Homotopy S'') :
+    hX.regionHomotopyCocycle hf hdense hW hc hθ
+        (T.trans T' (hX.morseBrokenTrajectorySpaceComp_assoc hc)) =
+      (hX.regionHomotopyCocycle hf hdense hW hc hθ T).comp (loopChain_isDGAlgebra Y y₀ R)
+        (hX.regionHomotopyCocycle hf hdense hW hc hθ T') := by
+  rw [regionHomotopyCocycle, TwistingChainSystem.Homotopy.restrict_trans,
+    TwistingChainSystem.Homotopy.continuationCocycle_trans]
+  rfl
+
 end Cocycle
 
 variable {S S' : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
@@ -189,78 +197,56 @@ theorem dgMorseRegionComplexFunctorIsoOfHomotopy_hom_app (hMS : hX.IsMorseSmale)
       (hX.regionHomotopyCocycle hf hdense hW hc hθ T).continuationHom 𝓕.isDGRightModule :=
   ContinuationCocycle.continuationIsoOfIsUnit_hom ..
 
+variable (S) in
+/-- The isomorphism of DG Morse complexes of a saturated region given by the zero homotopy is the
+identity. -/
+@[simp]
+theorem dgMorseRegionComplexFunctorIsoOfHomotopy_refl (hMS : hX.IsMorseSmale) :
+    hX.dgMorseRegionComplexFunctorIsoOfHomotopy.{uM} hf hdense hW hc hθ hMS (.refl S) =
+      Iso.refl _ :=
+  Iso.ext <| NatTrans.ext <| funext fun 𝓕 ↦ by
+    rw [dgMorseRegionComplexFunctorIsoOfHomotopy_hom_app, regionHomotopyCocycle_refl,
+      ContinuationCocycle.continuationHom_refl]
+    rfl
+
+/-- **The isomorphism of DG Morse complexes of a saturated region given by a composite of
+homotopies is the composite of their isomorphisms.** -/
+@[simp]
+theorem dgMorseRegionComplexFunctorIsoOfHomotopy_trans (hMS : hX.IsMorseSmale)
+    {S'' : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+      (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R}
+    (T : S.Homotopy S') (T' : S'.Homotopy S'') :
+    hX.dgMorseRegionComplexFunctorIsoOfHomotopy.{uM} hf hdense hW hc hθ hMS
+        (T.trans T' (hX.morseBrokenTrajectorySpaceComp_assoc hc)) =
+      hX.dgMorseRegionComplexFunctorIsoOfHomotopy hf hdense hW hc hθ hMS T ≪≫
+        hX.dgMorseRegionComplexFunctorIsoOfHomotopy hf hdense hW hc hθ hMS T' :=
+  Iso.ext <| NatTrans.ext <| funext fun 𝓕 ↦ by
+    rw [Iso.trans_hom, NatTrans.comp_app, dgMorseRegionComplexFunctorIsoOfHomotopy_hom_app,
+      dgMorseRegionComplexFunctorIsoOfHomotopy_hom_app,
+      dgMorseRegionComplexFunctorIsoOfHomotopy_hom_app, regionHomotopyCocycle_trans,
+      ContinuationCocycle.continuationHom_comp]
+    rfl
+
 end Homotopy
 
 end IsAdaptedPseudoGradient
-
-/-! ### Chain systems representing the fundamental classes -/
 
 namespace IsAdaptedPseudoGradient
 
 variable {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
   {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type}
-  (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ}
-  (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
+  {hX : IsAdaptedPseudoGradient f X} {c : ι → ℝ}
+  {hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x}
   [Fintype (criticalPoints 𝓘(ℝ, E) f)] {k : Type} [CommRing k]
 
-/-- A twisting chain system on the compactified trajectory spaces `L(x, y)` of a Morse function
-**represents the fundamental classes** if its chain at each pair with `ind y < ind x` represents a
-class of `H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)` which generates the local homology at every
-unbroken trajectory. -/
-def RepresentsFundamentalClasses (S : TwistingChainSystem
-    (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-    (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
-    (hX.morseBrokenTrajectorySpaceComp hc) k) :
-    Prop :=
-  ∃ μ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-        (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
-        ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat,
-    (∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
-        IsFundamentalClassRel (μ x y)) ∧
-    TwistingChainSystem.IsRepresenting
-      (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-      (ι := hX.morseBrokenTrajectorySpaceComp hc)
-      (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S μ
-
-/-- A twisting chain system represents the fundamental classes when it represents, relative to the
-boundaries of the trajectory spaces, a family of classes which are fundamental classes at the pairs
-with `ind y < ind x`. -/
-theorem representsFundamentalClasses_iff {S : TwistingChainSystem
-    (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-    (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
-    (hX.morseBrokenTrajectorySpaceComp hc) k} :
-    hX.RepresentsFundamentalClasses hc S ↔ ∃ μ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-        ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-          (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
-          ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat,
-      (∀ x y : criticalPoints 𝓘(ℝ, E) f,
-        manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
-          IsFundamentalClassRel (μ x y)) ∧
-      TwistingChainSystem.IsRepresenting
-        (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦
-          TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-        (ι := hX.morseBrokenTrajectorySpaceComp hc)
-        (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S μ :=
-  Iff.rfl
+/-! ### Independence of the chain system and of the evaluation map -/
 
 namespace IsMorseSmale
 
-variable {hX} {hc} [Countable ι] [Subsingleton kˣ] (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+variable [Countable ι] [Subsingleton kˣ] (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
   (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
 include h hf hdense
-
-variable (hc k) in
-/-- **Chain systems representing the fundamental classes exist**
-(Barraud–Damian–Humilière–Oancea, Proposition 5.2.6, when `1` is the only unit of `k`). -/
-theorem exists_representsFundamentalClasses :
-    ∃ S : TwistingChainSystem
-      (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
-      (hX.morseBrokenTrajectorySpaceComp hc) k, hX.RepresentsFundamentalClasses hc S :=
-  let ⟨μ, hμ, S, hS⟩ := h.exists_isRepresenting_of_subsingleton_units hf hc hdense k
-  ⟨S, μ, hμ, hS⟩
 
 variable {S S' : TwistingChainSystem
     (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
@@ -277,8 +263,8 @@ theorem nonempty_dgMorseRegionComplexFunctor_iso {Y : Type*} [TopologicalSpace Y
     Nonempty (hX.dgMorseRegionComplexFunctor.{uM} hf hdense hW hc hθ S ≅
       hX.dgMorseRegionComplexFunctor.{uM} hf hdense hW hc hθ S') := by
   classical
-  obtain ⟨μ, hμ, hS⟩ := hS
-  obtain ⟨μ', hμ', hS'⟩ := hS'
+  obtain ⟨μ, hμ, hS⟩ := (hX.representsFundamentalClasses_iff hc).1 hS
+  obtain ⟨μ', hμ', hS'⟩ := (hX.representsFundamentalClasses_iff hc).1 hS'
   exact (h.nonempty_homotopy_of_subsingleton_units hf hc hdense k hμ hμ' hS hS').map
     (hX.dgMorseRegionComplexFunctorIsoOfHomotopy hf hdense hW hc hθ h)
 

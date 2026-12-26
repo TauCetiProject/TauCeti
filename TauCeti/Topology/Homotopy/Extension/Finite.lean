@@ -8,17 +8,15 @@ module
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Geometry.Manifold.ChartedSpace
 public import TauCeti.Topology.Homotopy.Extension.Basic
-import Mathlib.Topology.UrysohnsLemma
+import TauCeti.Topology.Homotopy.Extension.Union
 import TauCeti.Topology.Homotopy.Extension.Segment
 
 /-!
 # Finite sets of points have the homotopy extension property
 
-Two disjoint compact subsets of a locally compact Hausdorff space which have the homotopy extension
-property have it together (`TauCeti.HasHomotopyExtensionProperty.union_of_disjoint`): two homotopies
-which extend the given ones can be slowed down to the constant homotopy away from disjoint
-neighbourhoods of the two subsets, and then glued. Points of a manifold have the homotopy extension
-property, so finite sets of points of a manifold have it as well
+Points of a manifold have the homotopy extension property, and in a Hausdorff space so do disjoint
+unions of subsets having it (`TauCeti.HasHomotopyExtensionProperty.union_of_disjoint`). So finite
+sets of points of a manifold have the homotopy extension property
 (`Set.Finite.hasHomotopyExtensionProperty_of_chartedSpace`), in every dimension and with no
 connectedness or countability assumption.
 
@@ -32,8 +30,6 @@ obtained by collapsing an embedded arc through the points
 
 ## Main results
 
-* `TauCeti.HasHomotopyExtensionProperty.union_of_disjoint`: the union of two disjoint compact
-  subsets with the homotopy extension property has it.
 * `TauCeti.hasHomotopyExtensionProperty_singleton_of_chartedSpace`,
   `Set.Finite.hasHomotopyExtensionProperty_of_chartedSpace`: points and finite sets of points of a
   manifold have the homotopy extension property.
@@ -49,41 +45,7 @@ namespace TauCeti
 
 universe u
 
-variable {X : Type u} [TopologicalSpace X] {A B : Set X}
-
-/-- **Disjoint unions of compact cofibrations.** In a locally compact Hausdorff space, the union of
-two disjoint compact subsets with the homotopy extension property has the homotopy extension
-property. -/
-theorem HasHomotopyExtensionProperty.union_of_disjoint [T2Space X] [LocallyCompactSpace X]
-    (hA : HasHomotopyExtensionProperty A) (hB : HasHomotopyExtensionProperty B)
-    (hAc : IsCompact A) (hBc : IsCompact B) (hAB : Disjoint A B) :
-    HasHomotopyExtensionProperty (A ∪ B) := by
-  classical
-  refine hasHomotopyExtensionProperty_iff.2 fun f H hH ↦ ?_
-  obtain ⟨GA, hGA₀, hGA⟩ := hA.exists_extension f
-    (H.comp ((ContinuousMap.id I).prodMap (.inclusion subset_union_left))) fun a ↦ hH _
-  obtain ⟨GB, hGB₀, hGB⟩ := hB.exists_extension f
-    (H.comp ((ContinuousMap.id I).prodMap (.inclusion subset_union_right))) fun b ↦ hH _
-  obtain ⟨w, hwA, hwB, -⟩ := exists_continuous_zero_one_of_isCompact hAc hBc.isClosed hAB
-  -- The time factors `u` and `v` are `1` on `A` and on `B`, and one of them vanishes at each point.
-  let u : C(X, I) := ⟨fun x ↦ projIcc 0 1 zero_le_one (1 - 2 * w x), by fun_prop⟩
-  let v : C(X, I) := ⟨fun x ↦ projIcc 0 1 zero_le_one (2 * w x - 1), by fun_prop⟩
-  have hu (x : X) (hx : 1 / 2 ≤ w x) : u x = 0 := projIcc_of_le_left zero_le_one (by linarith)
-  have hv (x : X) (hx : w x ≤ 1 / 2) : v x = 0 := projIcc_of_le_left zero_le_one (by linarith)
-  have huA (a : X) (ha : a ∈ A) : u a = 1 := projIcc_of_right_le zero_le_one (by simp [hwA ha])
-  have hvB (b : X) (hb : b ∈ B) : v b = 1 := projIcc_of_right_le zero_le_one (by norm_num [hwB hb])
-  refine ⟨⟨fun p ↦ if w p.2 ≤ 1 / 2 then GA (p.1 * u p.2, p.2) else GB (p.1 * v p.2, p.2),
-    Continuous.if_le (by fun_prop) (by fun_prop) (by fun_prop) continuous_const fun p hp ↦ ?_⟩,
-      fun x ↦ ?_, ?_⟩
-  · rw [hu _ hp.ge, hv _ hp.le, mul_zero, hGA₀, hGB₀]
-  · simp [hGA₀, hGB₀]
-  · rintro t ⟨x, hx | hx⟩
-    · have hw : w x ≤ 1 / 2 := by norm_num [hwA hx]
-      simp only [ContinuousMap.coe_mk, hw, ite_true, huA x hx, mul_one]
-      exact hGA t ⟨x, hx⟩
-    · have hw : ¬ w x ≤ 1 / 2 := by norm_num [hwB hx]
-      simp only [ContinuousMap.coe_mk, hw, ite_false, hvB x hx, mul_one]
-      exact hGB t ⟨x, hx⟩
+variable {X : Type u} [TopologicalSpace X]
 
 section ChartedSpace
 
@@ -102,12 +64,11 @@ theorem hasHomotopyExtensionProperty_singleton_of_chartedSpace (x : X) :
 /-- **A finite set of points of a manifold has the homotopy extension property.** -/
 theorem _root_.Set.Finite.hasHomotopyExtensionProperty_of_chartedSpace {P : Set X}
     (hP : P.Finite) : HasHomotopyExtensionProperty P := by
-  have := ChartedSpace.locallyCompactSpace E X
   induction P, hP using Set.Finite.induction_on with
   | empty => exact hasHomotopyExtensionProperty_empty
-  | @insert x P hx hP ih =>
+  | @insert x P hx _ ih =>
     exact (hasHomotopyExtensionProperty_singleton_of_chartedSpace E x).union_of_disjoint ih
-      isCompact_singleton hP.isCompact (disjoint_singleton_left.2 hx)
+      (disjoint_singleton_left.2 hx)
 
 /-- **Collapsing finitely many points.** Let `X` be a manifold, `P` a finite set of points of `X`,
 and `θ : X → Y` a map sending each point of `P` to a point which can be joined to `y₀`. Then `θ` is
