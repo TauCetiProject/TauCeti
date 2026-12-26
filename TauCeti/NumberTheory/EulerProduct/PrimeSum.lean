@@ -11,7 +11,7 @@ public import Mathlib.NumberTheory.PrimeCounting
 import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
 import Mathlib.NumberTheory.Harmonic.ZetaAsymp
 import TauCeti.NumberTheory.EulerProduct.NormSum
-import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 
 /-!
 # Prime sums of Satake parameters from the analytic behaviour of an Euler product
