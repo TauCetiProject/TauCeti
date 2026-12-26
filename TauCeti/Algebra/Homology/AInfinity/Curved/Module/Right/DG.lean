@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Homology.AInfinity.Curved.DG
 public import TauCeti.Algebra.Homology.AInfinity.Curved.Module.Right.Basic
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Defs
-import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded
+import TauCeti.Algebra.Homology.AInfinity.Module.Right.DGAct
 
 /-!
 # Curved differential graded right modules as curved right `A∞` modules
@@ -231,9 +231,12 @@ theorem isCurvedDGRightModule (MM : CurvedAInfinityRightModule h.toCurvedAInfini
     | zero => simp
     | @homogeneous i b =>
       have hs := MM.stasheff 1 hx' (fun _ ↦ i) (fun _ ↦ (b : A)) fun _ _ ↦ by simp
-      rw [stasheffSum_one, hm₃] at hs
-      simpa [hm₂, sub_eq_zero, sub_eq_iff_eq_add, add_comm,
-        ← negOnePow_smul_eq_negOnePowCast_smul (R := R)] using hs
+      rw [stasheffSum_one, hm₃, hm₂, hm₂, hm₂,
+        IsCurvedDGAlgebra.toCurvedAInfinityAlgebra_m_one_apply, Matrix.cons_val_zero,
+        LinearMap.zero_apply, _root_.zero_apply, _root_.zero_apply, sub_self, add_zero, sub_sub,
+        sub_eq_zero] at hs
+      rw [differential_apply, differential_apply, negOnePow_smul_eq_negOnePowCast_smul (R := R)]
+      exact hs
     | add b c hb hc =>
       simp only [op_add, add_smul, map_add, hb, hc, smul_add]
       abel
