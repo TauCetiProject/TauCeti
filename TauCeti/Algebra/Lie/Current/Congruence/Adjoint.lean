@@ -85,15 +85,6 @@ theorem loopAdjoint_mapValue_tangentToCurrent (g : WithConv (H →ₐ[R] R⟦X�
     tangentScalarExtensionEquiv_tangentToCurrent, Derivation.mapValue_adDerivation,
     CounitAlgebra.mapValue_pointsMulEquiv_symm_apply]
 
-/-- The logarithmic derivative of a positive loop is the current of its logarithmic derivative as a
-point over `R⟦t⟧`. -/
-theorem loopLogDeriv_mapValue (g : WithConv (H →ₐ[R] R⟦X⟧)) :
-    loopLogDeriv R H (loop g) = tangentToCurrent R H (d⁄dX.pointRightLogDeriv g) := by
-  apply (Derivation.tangentScalarExtensionEquiv (R := R) (A := H) (B := R⸨X⸩)).injective
-  rw [tangentScalarExtensionEquiv_loopLogDeriv, tangentScalarExtensionEquiv_tangentToCurrent,
-    Derivation.mapValue_pointRightLogDeriv _ _ _
-      (relativeLaurentSeriesDerivation_ofPowerSeriesAlg R R)]
-
 /-- The derivative `d/dt` of the current of a tangent vector `d` over `R⟦t⟧` is the current of the
 coefficientwise derivative of `d`. -/
 theorem vectorFieldDerivation_one_tangentToCurrent
