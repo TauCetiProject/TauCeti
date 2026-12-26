@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.PurelyInseparable.Exponent
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Basic
 public import TauCeti.AlgebraicGeometry.Frobenius.Etale
+public import TauCeti.AlgebraicGeometry.Frobenius.PurelyInseparable
 
 /-!
 # Finite étale covers descend along factors of an iterated Frobenius
@@ -97,32 +97,7 @@ theorem exists_isPullback_of_hasExponent {K L : Type u} [Field K] [Field L] [Alg
     exact ⟨A, α ≫ φ, inferInstance, inferInstance, 𝟙 _, i, .of_horiz_isIso ⟨by simp⟩, by simp, hi⟩
   · -- In characteristic `p` the `n`-fold Frobenius of `L` has values in `K` for some `n`.
     have : Fact p.Prime := ⟨hprime⟩
-    have : CharP L p := charP_of_injective_algebraMap (algebraMap K L).injective p
-    have hK := Scheme.natCast_spec_eq_zero (p := p) (.of K)
-    have hL := Scheme.natCast_spec_eq_zero (p := p) (.of L)
-    have hS := Scheme.natCast_eq_zero_of_hom s hK
-    have hT := Scheme.natCast_eq_zero_of_hom r hL
-    let θ : Spec (.of K) ⟶ Spec (.of L) :=
-      Spec.map (CommRingCat.ofHom (IsPurelyInseparable.iterateFrobenius K L p hn))
-    have hθ₁ : θ ≫ Spec.algebraMap K L =
-        (Spec (.of K)).iterateFrobenius p hK n := by
-      rw [← Scheme.Spec_map_iterateFrobenius, ← Spec.map_comp]
-      congr 1
-      ext a
-      simp [IsPurelyInseparable.iterateFrobenius_algebraMap, iterateFrobenius_def]
-    have hθ₂ : Spec.algebraMap K L ≫ θ =
-        (Spec (.of L)).iterateFrobenius p hL n := by
-      rw [← Scheme.Spec_map_iterateFrobenius, ← Spec.map_comp]
-      congr 1
-      ext a
-      simp [IsPurelyInseparable.algebraMap_iterateFrobenius, iterateFrobenius_def]
-    let ψ : S ⟶ T := sq.lift (S.iterateFrobenius p hS n) (s ≫ θ)
-      (by rw [Category.assoc, hθ₁, Scheme.iterateFrobenius_naturality hS hK])
-    refine exists_isPullback_of_comp_eq_iterateFrobenius p n hT hS (ψ := ψ) ?_
-      (sq.lift_fst _ _ _) α q i hi
-    apply sq.hom_ext
-    · rw [Category.assoc, sq.lift_fst, Scheme.iterateFrobenius_naturality hT hS]
-    · rw [Category.assoc, sq.lift_snd, ← Category.assoc, sq.w, Category.assoc, hθ₂,
-        Scheme.iterateFrobenius_naturality hT hL]
+    obtain ⟨ψ, hφ, hψ⟩ := Scheme.exists_comp_eq_iterateFrobenius_of_hasExponent sq p hn
+    exact exists_isPullback_of_comp_eq_iterateFrobenius p n _ _ hφ hψ α q i hi
 
 end TauCeti.FiniteEtaleScheme
