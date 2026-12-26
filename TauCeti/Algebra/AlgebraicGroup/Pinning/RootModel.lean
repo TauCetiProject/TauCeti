@@ -1,0 +1,167 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.RootSystem.Base
+public import Mathlib.LinearAlgebra.RootSystem.Reduced
+public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Basic
+
+/-!
+# Realizing a based root datum on a split maximal torus
+
+The character lattice of a split maximal torus includes the central characters.
+Identifying it with the weight lattice of a root datum determines the corresponding
+cocharacter identification by the perfect pairing. The model also matches the
+adjoint weights, the simple roots selected by a subgroup and the normalizer action
+with the given roots, base and Weyl action.
+
+For a Borel pair this supplies the geometric lattices for the absolute based root datum
+and its integral dual. A pinning supplies such a pair. Existence of a model for a given
+datum is a separate question.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti.SplitMaximalTorus
+
+universe u
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+  {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] {H : _root_.CommHopfAlgCat.{u} R}
+  [Algebra.FiniteType R H] [Module.Projective R (Bialgebra.CotangentSpace R H)] {r : ℕ}
+
+/-- A realization of a based root datum on a split maximal torus identifies the weight
+lattice with the character lattice, the roots with nontrivial adjoint weights, the base
+with the simple roots relative to `B`, and the Weyl group with the action of the normalizer.
+For a pinned group take the torus and Borel of the pinning. -/
+structure RootModel (T : SplitMaximalTorus R H r) (B : HopfIdeal R H)
+    {P : RootDatum ι X Y} (b : P.Base) where
+  /-- The root datum is reduced. -/
+  isReduced : P.IsReduced
+  /-- The entire weight lattice in coordinates on the torus. -/
+  characterEquiv : X ≃ₗ[ℤ] (ULift.{u} (Fin r) →₀ ℤ)
+  /-- The roots give exactly the nontrivial adjoint weights. -/
+  range_root_eq : Set.range (fun i ↦ Multiplicative.ofAdd (characterEquiv (P.root i))) =
+    Derivation.nontrivialAdjointWeights T.coordinateMap.hom
+  /-- The specified base consists of the simple roots relative to the subgroup. -/
+  isSimpleRoot_root_iff : ∀ i, T.IsSimpleRoot B (characterEquiv (P.root i)) ↔ i ∈ b.support
+  /-- The Weyl group of the torus identified with that of the datum. -/
+  weylGroupEquiv : BialgHom.weylGroup T.coordinateMap.hom T.surjective ≃* P.weylGroup
+  /-- The two actions agree on the full character lattice. -/
+  weylGroupEquiv_apply : ∀ w x, characterEquiv (weylGroupEquiv w • x) =
+    Multiplicative.toAdd (w.val (.ofAdd (characterEquiv x)))
+
+namespace RootModel
+
+variable {P : RootDatum ι X Y} {b : P.Base} {T : SplitMaximalTorus R H r} {B : HopfIdeal R H}
+  (M : T.RootModel B b)
+
+attribute [simp] isSimpleRoot_root_iff weylGroupEquiv_apply
+
+/-- Membership in the nontrivial adjoint weights amounts to coming from a root
+of the given datum. -/
+theorem mem_nontrivialAdjointWeights_iff (χ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) :
+    χ ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom ↔
+      ∃ i, Multiplicative.ofAdd (M.characterEquiv (P.root i)) = χ := by
+  rw [← M.range_root_eq, Set.mem_range]
+
+/-- A root of the model is a nontrivial adjoint weight of the torus. -/
+-- Apply before `Derivation.mem_nontrivialAdjointWeights` expands this into two tests.
+@[simp↓] theorem root_mem_nontrivialAdjointWeights (i : ι) :
+    Multiplicative.ofAdd (M.characterEquiv (P.root i)) ∈
+      Derivation.nontrivialAdjointWeights T.coordinateMap.hom :=
+  (M.mem_nontrivialAdjointWeights_iff _).mpr ⟨i, rfl⟩
+
+/-- The action on characters corresponding to a Weyl element of the root datum. -/
+@[simp] theorem weylGroupEquiv_symm_apply (w : P.weylGroup) (x : X) :
+    (M.weylGroupEquiv.symm w).val (.ofAdd (M.characterEquiv x)) =
+      .ofAdd (M.characterEquiv (w • x)) := by
+  have h := M.weylGroupEquiv_apply (M.weylGroupEquiv.symm w) x
+  rw [MulEquiv.apply_symm_apply] at h
+  exact congrArg Multiplicative.ofAdd h.symm
+
+/-- The simple roots relative to the given subgroup are exactly the characters
+indexed by the support of the base. -/
+theorem isSimpleRoot_iff (α : ULift.{u} (Fin r) →₀ ℤ) :
+    T.IsSimpleRoot B α ↔ ∃ i ∈ b.support, M.characterEquiv (P.root i) = α := by
+  constructor
+  · intro h
+    have hpos := ((T.isSimpleRoot_iff B α).mp h).1
+    obtain ⟨i, hi⟩ := (M.mem_nontrivialAdjointWeights_iff _).mp
+      ((T.isPositiveRoot_iff B α).mp hpos).1
+    have he := Multiplicative.ofAdd.injective hi
+    exact ⟨i, (M.isSimpleRoot_root_iff i).mp (he.symm ▸ h), he⟩
+  · rintro ⟨i, hi, rfl⟩
+    exact (M.isSimpleRoot_root_iff i).mpr hi
+
+/-- The character identification determines the model, including the Weyl action. -/
+@[ext] theorem ext {M N : T.RootModel B b} (h : M.characterEquiv = N.characterEquiv) :
+    M = N := by
+  have hw : M.weylGroupEquiv = N.weylGroupEquiv := by
+    apply MulEquiv.ext
+    intro w
+    apply Subtype.ext
+    apply RootPairing.Equiv.weightHom_injective P
+    apply LinearEquiv.ext
+    intro x
+    apply N.characterEquiv.injective
+    change N.characterEquiv (M.weylGroupEquiv w • x) = N.characterEquiv (N.weylGroupEquiv w • x)
+    rw [N.weylGroupEquiv_apply, ← h, M.weylGroupEquiv_apply]
+  cases M
+  cases N
+  congr
+
+include M in
+/-- The set indexing the roots of a datum with a root model is finite. -/
+theorem finite_index : Finite ι := by
+  have hf := Derivation.finite_nontrivialAdjointWeights T.coordinateMap.hom
+  rw [← M.range_root_eq] at hf
+  exact (Set.finite_range_iff (Multiplicative.ofAdd.injective.comp
+    (M.characterEquiv.injective.comp P.root.injective))).mp hf
+
+include M in
+/-- The rank of the character lattice is the rank of the torus, even for an empty root set. -/
+theorem finrank_eq : Module.finrank ℤ X = r := by
+  rw [M.characterEquiv.finrank_eq]
+  simp
+
+/-- The identification of the coweight lattice with the integral dual of the character
+lattice induced by the perfect pairing and the character identification. -/
+def cocharacterEquiv : Y ≃ₗ[ℤ] Module.Dual ℤ (ULift.{u} (Fin r) →₀ ℤ) :=
+  P.toLinearMap.flip.toPerfPair.trans M.characterEquiv.symm.dualMap
+
+/-- Evaluating a cocharacter on a torus character gives the root datum pairing. -/
+@[simp] theorem cocharacterEquiv_apply (y : Y) (f : ULift.{u} (Fin r) →₀ ℤ) :
+    M.cocharacterEquiv y f = P.toLinearMap (M.characterEquiv.symm f) y := by
+  simp [cocharacterEquiv]
+
+/-- Evaluation on the character corresponding to `x` recovers the pairing with `x`. -/
+@[simp] theorem toLinearMap_cocharacterEquiv_symm_apply (x : X)
+    (f : Module.Dual ℤ (ULift.{u} (Fin r) →₀ ℤ)) :
+    P.toLinearMap x (M.cocharacterEquiv.symm f) = f (M.characterEquiv x) := by
+  simpa using M.cocharacterEquiv_apply (M.cocharacterEquiv.symm f) (M.characterEquiv x) |>.symm
+
+/-- Each root reflection on the character lattice comes from a single
+normalizer point acting on all characters through inverse conjugation. -/
+theorem exists_normalizerCharacterHom_apply_eq_reflection (i : ι) :
+    ∃ g, ∀ x, BialgHom.normalizerCharacterHom T.coordinateMap.hom T.surjective g
+        (.ofAdd (M.characterEquiv x)) =
+      Multiplicative.ofAdd (M.characterEquiv (P.reflection i x)) := by
+  obtain ⟨g, hg⟩ :=
+    (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ T.surjective).mp
+      (M.weylGroupEquiv.symm (RootPairing.weylGroup.ofIdx P i)).property
+  refine ⟨g, fun x ↦ ?_⟩
+  rw [hg, M.weylGroupEquiv_symm_apply, RootPairing.weylGroup.ofIdx_smul]
+  exact congrArg (fun y ↦ Multiplicative.ofAdd (M.characterEquiv y))
+    (RootPairing.Equiv.reflection_smul P i x)
+
+end RootModel
+
+end TauCeti.SplitMaximalTorus
