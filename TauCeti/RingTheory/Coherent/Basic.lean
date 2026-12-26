@@ -78,6 +78,10 @@ finite presentation over non-discrete rank-one valuation rings.
 * A. Grothendieck and J. Dieudonné, *Éléments de géométrie algébrique I*, Ch. 0, 5.3.1–5.3.4.
 * S. Bosch and W. Lütkebohmert, *Formal and rigid geometry. I. Rigid spaces*,
   Math. Ann. 295 (1993), §1, p. 294.
+* H. Lombardi, *Platitude, localisation et anneaux de Prüfer : une approche constructive*,
+  Annexe I, Fait I.6, <https://pmb.centre-mersenne.org/item/10.5802/pmb.a-94.pdf>.
+* R. G. Swan, *K-Theory of Coherent Rings*, Lemma 3.1,
+  <https://math.uchicago.edu/~swan/coherent.pdf>.
 * [The Stacks Project, Section 10.90, Tags 05CU and 05CV](https://stacks.math.columbia.edu/tag/05CU).
 -/
 
@@ -654,7 +658,7 @@ section Localization
 variable (T : Submonoid R) {Rₜ Mₜ : Type*} [CommRing Rₜ] [Algebra R Rₜ]
   [AddCommGroup Mₜ] [Module R Mₜ] [Module Rₜ Mₜ] [IsScalarTower R Rₜ Mₜ]
 
-/-- Localization preserves coherent modules (Stacks, Lemma 10.90.7, Tag 05CV). -/
+/-- Localization preserves coherent modules (Lombardi, Annexe I, Fait I.6). -/
 @[stacks 05CV]
 theorem Module.IsCoherent.of_isLocalizedModule [IsLocalization T Rₜ] [hM : Module.IsCoherent R M]
     (f : M →ₗ[R] Mₜ) [IsLocalizedModule T f] : Module.IsCoherent Rₜ Mₜ := by
@@ -690,7 +694,7 @@ instance Module.IsCoherent.localizedModule [Module.IsCoherent R M] :
   .of_isLocalizedModule T (LocalizedModule.mkLinearMap T M)
 
 /-- Localization of a coherent commutative ring is a coherent ring
-(Stacks, Lemma 10.90.7, Tag 05CV). -/
+(Swan, Lemma 3.1). -/
 @[stacks 05CV]
 theorem TauCeti.IsCoherentRing.of_isLocalization [IsLocalization T Rₜ]
     [TauCeti.IsCoherentRing R] : TauCeti.IsCoherentRing Rₜ :=
