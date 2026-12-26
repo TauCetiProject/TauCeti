@@ -58,10 +58,16 @@ theorem exists_generalLinearGroup_lift (hc : IsColimit c) {ι : Type*} [Fintype 
     rw [← map_mul, ← map_one g]
     exact hf b
   refine ⟨j, ⟨g (M true), g (M false), hprod true, hprod false⟩, Units.ext ?_⟩
-  have hcomp : (c.ι.app j).hom.mapMatrix.comp g = (c.ι.app i).hom.mapMatrix := by
-    dsimp only [g]
-    rw [RingHom.mapMatrix_comp, ← SemiRingCat.hom_comp, c.w f]
-  simpa using (DFunLike.congr_fun hcomp (M true)).trans hval
+  exact ((M true).map_map_cocone_ι f).trans hval
+
+/-- An invertible matrix over a filtered colimit of rings lifts to an invertible matrix of the same
+size at some stage. This is `CategoryTheory.Limits.IsColimit.exists_generalLinearGroup_lift` for the
+underlying semirings. -/
+theorem exists_generalLinearGroup_lift_ringCat {F : J ⥤ RingCat.{max v u}} {c : Cocone F}
+    (hc : IsColimit c) {ι : Type*} [Fintype ι] [DecidableEq ι] (x : GL ι c.pt) :
+    ∃ (i : J) (y : GL ι (F.obj i)), Units.map (c.ι.app i).hom.mapMatrix.toMonoidHom y = x :=
+  -- By definition, `forget₂ RingCat SemiRingCat` keeps the carriers and the homomorphisms.
+  hc.mapCoconeSemiRing.exists_generalLinearGroup_lift x
 
 /-- Two invertible matrices at the same stage that agree over the colimit already agree
 after mapping to a later stage. -/

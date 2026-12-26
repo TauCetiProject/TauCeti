@@ -10,6 +10,9 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.PL
 public import TauCeti.Topology.PL.Map
 
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Compact
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.ImageComplex
+import TauCeti.Topology.PL.Simplicial
 
 /-!
 # Maps of realizations that are PL in barycentric coordinates
@@ -22,7 +25,9 @@ the convention of `PreAbstractSimplicialComplex.PLHomeomorphic`. A homeomorphism
 is *bi-PL* (`TauCeti.AbstractSimplicialComplex.IsPLHomeomorph`) when it and its inverse are PL on
 the whole realization. Both notions are closed under identity, composition and, for bi-PL
 homeomorphisms, inverse, and a bi-PL homeomorphism witnesses `PLHomeomorphic`
-(`TauCeti.AbstractSimplicialComplex.IsPLHomeomorph.plHomeomorphic`).
+(`TauCeti.AbstractSimplicialComplex.IsPLHomeomorph.plHomeomorphic`). On a finite vertex type a
+homeomorphism whose forward map is PL in barycentric coordinates is bi-PL
+(`TauCeti.AbstractSimplicialComplex.IsPLOnCoords.isPLHomeomorph`).
 
 On a finite vertex type, the realization of a simplicial map is the restriction of a continuous
 linear map of the ambient spaces, which pushes weights forward along the vertex map
@@ -39,6 +44,8 @@ isomorphism is a bi-PL homeomorphism for arbitrary vertex types
 * `TauCeti.AbstractSimplicialComplex.IsPLHomeomorph`, `isPLHomeomorph_iff`,
   `IsPLHomeomorph.refl`, `IsPLHomeomorph.symm`, `IsPLHomeomorph.trans`,
   `IsPLHomeomorph.plHomeomorphic`.
+* `TauCeti.AbstractSimplicialComplex.IsPLOnCoords.isPLHomeomorph`,
+  `isPLHomeomorph_iff_isPLOnCoords`: on a finite vertex type, a PL forward map suffices.
 * `PreAbstractSimplicialComplex.SimplicialMap.isPLOnCoords_realizationMap`,
   `isPLHomeomorph_realizationHomeomorph`.
 
@@ -131,6 +138,44 @@ theorem IsPLHomeomorph.plHomeomorphic {H : Realization K ≃ₜ Realization L}
   obtain ⟨⟨f, hf, hfH⟩, ⟨g, hg, hgH⟩⟩ := h
   rw [image_univ] at hf hg
   exact .of_homeomorph_realization H f g hf hg (fun x => hfH x trivial) fun y => hgH y trivial
+
+/-- **A homeomorphism with PL forward map is bi-PL.** On a finite vertex type, if `H` is PL in
+barycentric coordinates, then so is `H.symm`, so `H` is bi-PL. The target vertex type need not be
+assumed finite. -/
+theorem IsPLOnCoords.isPLHomeomorph [Finite ι] {H : Realization K ≃ₜ Realization L}
+    (h : IsPLOnCoords H univ) : IsPLHomeomorph H := by
+  -- The coordinate image of `|K|` is the polyhedron of a finite geometric complex, and a left
+  -- inverse of an injective PL map of such a polyhedron is piecewise affine on its image. The
+  -- target vertex type is finite since `|L|` is compact.
+  classical
+  have : Finite κ := L.compactSpace_realization_iff_finite.mp H.compactSpace
+  let := Fintype.ofFinite ι
+  let := Fintype.ofFinite κ
+  obtain ⟨f, hf, hfH⟩ := h
+  rw [image_univ] at hf
+  let g : (κ → ℝ) → (ι → ℝ) :=
+    Function.extend (fun y : Realization L => (y.val : κ → ℝ)) (fun y => (H.symm y).val) 0
+  have hg (y : Realization L) : g y.val = (H.symm y).val :=
+    (injective_realization_coe L).extend_apply _ _ y
+  obtain ⟨J, hJfin, hJ⟩ := K.exists_space_eq_range_coe
+  have hleft : LeftInvOn g f J.space := by
+    rw [hJ]
+    rintro _ ⟨x, rfl⟩
+    rw [hfH x (mem_univ _), hg, H.symm_apply_apply]
+  have himg : f '' J.space = range fun y : Realization L => (y.val : κ → ℝ) := by
+    rw [hJ, ← range_comp, ← H.surjective.range_comp]
+    exact congrArg range (funext fun x => hfH x (mem_univ _))
+  have hfJ : TauCeti.IsPLOn f J.space := by rw [hJ]; exact hf
+  have hpa := Geometry.SimplicialComplex.isPiecewiseAffineOn_image_of_leftInvOn hJfin hfJ hleft
+  rw [himg] at hpa
+  exact ⟨⟨f, by rwa [image_univ], hfH⟩, ⟨g, by rw [image_univ]; exact hpa.isPLOn,
+    fun y _ => hg y⟩⟩
+
+/-- On a finite vertex type, a homeomorphism of realizations is bi-PL exactly when its forward map
+is PL in barycentric coordinates. -/
+theorem isPLHomeomorph_iff_isPLOnCoords [Finite ι] {H : Realization K ≃ₜ Realization L} :
+    IsPLHomeomorph H ↔ IsPLOnCoords H univ :=
+  ⟨And.left, IsPLOnCoords.isPLHomeomorph⟩
 
 end TauCeti.AbstractSimplicialComplex
 

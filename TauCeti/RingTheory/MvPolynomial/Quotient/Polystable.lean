@@ -254,12 +254,11 @@ end QuotientSpanXImage
 
 /-! ### Freeness and reducedness -/
 
-/-- For the lexicographic order the leading term of `∏ X_i - ϖ` is the squarefree monomial
-`∏ X_i`, so this relation is a Gröbner basis. -/
-private theorem isGroebnerBasis_lex [LinearOrder σ] [Nonempty σ] [Nontrivial R] :
-    MonomialOrder.lex.IsGroebnerBasis {Φ ϖ} (Ideal.span {Φ ϖ}) ∧
-      MonomialOrder.lex.Monic (Φ ϖ) ∧
-        MonomialOrder.lex.degree (Φ ϖ) = Finsupp.equivFunOnFinite.symm fun _ ↦ 1 := by
+/-- For the lexicographic order `∏ X_i - ϖ` is monic with leading monomial the squarefree monomial
+`∏ X_i`. -/
+private theorem monic_lex [LinearOrder σ] [Nonempty σ] [Nontrivial R] :
+    MonomialOrder.lex.Monic (Φ ϖ) ∧
+      MonomialOrder.lex.degree (Φ ϖ) = Finsupp.equivFunOnFinite.symm fun _ ↦ 1 := by
   have hprod : (∏ i : σ, X i : P) = monomial (Finsupp.equivFunOnFinite.symm fun _ ↦ 1) 1 := by
     simpa using prod_X_pow_eq_monomial_equivFunOnFinite_symm (R := R) (σ := σ) 1
   have hdeg : MonomialOrder.lex.degree (∏ i : σ, X i : P) =
@@ -273,20 +272,14 @@ private theorem isGroebnerBasis_lex [LinearOrder σ] [Nonempty σ] [Nontrivial R
   have hmonic : MonomialOrder.lex.Monic (Φ ϖ) := by
     rw [MonomialOrder.Monic, MonomialOrder.leadingCoeff_sub_of_lt hlt, hprod]
     exact MonomialOrder.monic_monomial_one
-  refine ⟨MonomialOrder.isGroebnerBasis_singleton ?_, hmonic, ?_⟩
-  · rw [hmonic.leadingCoeff_eq_one]
-    exact one_mem _
-  · rw [MonomialOrder.degree_sub_of_lt hlt, hdeg]
+  exact ⟨hmonic, by rw [MonomialOrder.degree_sub_of_lt hlt, hdeg]⟩
 
 /-- The block in at least one variable is free over the coefficient ring. -/
 instance [Nonempty σ] : Module.Free R (PolystableBlock R σ ϖ) := by
   cases subsingleton_or_nontrivial R
   · infer_instance
   · let : LinearOrder σ := .lift' _ (Fintype.equivFin σ).injective
-    obtain ⟨hG, hmonic, -⟩ := isGroebnerBasis_lex (σ := σ) ϖ
-    refine .of_basis (hG.basisQuotient ?_)
-    rintro _ rfl -
-    simp [hmonic.leadingCoeff_eq_one]
+    exact (monic_lex (σ := σ) ϖ).1.free_quotient_span_singleton
 
 /-- The block in at least one variable over a reduced ring is reduced. -/
 instance [Nonempty σ] [IsReduced R] : IsReduced (PolystableBlock R σ ϖ) := by
@@ -294,12 +287,8 @@ instance [Nonempty σ] [IsReduced R] : IsReduced (PolystableBlock R σ ϖ) := by
   · have := Module.subsingleton R (PolystableBlock R σ ϖ)
     infer_instance
   · let : LinearOrder σ := .lift' _ (Fintype.equivFin σ).injective
-    obtain ⟨hG, hmonic, hdeg⟩ := isGroebnerBasis_lex (σ := σ) ϖ
-    refine (Ideal.isRadical_iff_quotient_reduced _).1 (hG.isRadical ?_ ?_)
-    · rintro _ rfl -
-      simp [hmonic.leadingCoeff_eq_one]
-    · rintro _ rfl - i
-      simp [hdeg]
+    obtain ⟨hmonic, hdeg⟩ := monic_lex (σ := σ) ϖ
+    exact hmonic.isReduced_quotient_span_singleton fun i ↦ by simp [hdeg]
 
 /-- **The normalized monomials are linearly independent.** In the block, the classes of the
 monomials with some zero exponent are linearly independent over the coefficient ring. -/
@@ -312,7 +301,8 @@ theorem linearIndependent_mk_monomial_of_exists_eq_zero :
   cases subsingleton_or_nontrivial R
   · exact linearIndependent_of_subsingleton
   let : LinearOrder σ := .lift' _ (Fintype.equivFin σ).injective
-  obtain ⟨hG, hmonic, hdeg⟩ := isGroebnerBasis_lex (σ := σ) ϖ
+  obtain ⟨hmonic, hdeg⟩ := monic_lex (σ := σ) ϖ
+  have hG := hmonic.isGroebnerBasis_singleton
   have hunit : ∀ g ∈ ({Φ ϖ} : Set P), g ≠ 0 → IsUnit (MonomialOrder.lex.leadingCoeff g) := by
     rintro _ rfl -
     simp [hmonic.leadingCoeff_eq_one]

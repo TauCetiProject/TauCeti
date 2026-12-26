@@ -112,6 +112,8 @@ Interval integrals of elementary functions in closed form or as series, continui
   orthogonality of the characters of the torus.
 * `TauCeti.norm_integral_cexp_le`, `TauCeti.norm_integral_cexp_le_of_ne_zero`: the integral
   `∫ t in a..b, exp (t u i)` has modulus at most `|b - a|`, and at most `2 / |u|` for `u ≠ 0`.
+* `TauCeti.norm_average_integral_cexp_le_one`: the averages `T⁻¹ ∫ t in 0..T, exp (t u i)` have
+  modulus at most `1`.
 * `TauCeti.tendsto_average_integral_cexp`: the averages `T⁻¹ ∫ t in 0..T, exp (t u i)` tend to
   `1` at `u = 0` and to `0` elsewhere as `T → ∞`.
 * `TauCeti.integral_cos_pow_mul_cexp`: `∫ θ in -π..π, cosᵏ θ exp (n θ i)` in closed form, via the
@@ -851,6 +853,12 @@ theorem norm_integral_cexp_le (u a b : ℝ) :
     (f := fun t ↦ Complex.exp (↑(t * u) * Complex.I))
     fun t _ ↦ (Complex.norm_exp_ofReal_mul_I _).le
   rwa [one_mul] at h
+
+/-- The averages `T⁻¹ ∫ t in 0..T, exp (t u i)` have modulus at most `1`. -/
+theorem norm_average_integral_cexp_le_one (u T : ℝ) :
+    ‖(T : ℂ)⁻¹ * ∫ t in (0 : ℝ)..T, Complex.exp (↑(t * u) * Complex.I)‖ ≤ 1 := by
+  rw [norm_mul, norm_inv, Complex.norm_real, Real.norm_eq_abs]
+  exact inv_mul_le_one_of_le₀ (by simpa using norm_integral_cexp_le u 0 T) (abs_nonneg T)
 
 /-- For `u ≠ 0` the interval integral `∫ t in a..b, exp (t u i)` has modulus at most `2 / |u|`,
 uniformly in `a` and `b`. -/

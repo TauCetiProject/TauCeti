@@ -66,6 +66,9 @@ the autonomous Hamiltonian vector field.
   time turns a solution of `y' = X_{-G}(y)` into a solution of `x' = X_G(x)`; for instance a
   solution for the reversed Hamiltonian `-H_{-t}` into a solution for `H_t`
   (`TauCeti.SymplecticForm.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse`).
+* `TauCeti.SymplecticForm.periodic_iff_isFixedPt_timeDependentHamiltonianFlow`: for a Hamiltonian of
+  period `T`, a solution `x` is `T`-periodic exactly when `x(0)` is a fixed point of the evolution
+  from `0` to `T`.
 * `TauCeti.SymplecticForm.exists_pos_forall_eq_of_isNondegenerateFixedPt` and
   `TauCeti.SymplecticForm.eq_zero_of_dysonSeriesLeft_apply_eq_self`: a one-periodic orbit `x` with
   `x(0)` a nondegenerate fixed point of the time-one map is isolated among the one-periodic orbits,
@@ -439,6 +442,20 @@ theorem forall_apply_timeDependentHamiltonianFlow_eq_iff (omega : SymplecticForm
       fun u ↦ (h u _) ▸ hderiv s u x
     rw [is_const_of_deriv_eq_zero (fun u ↦ (hzero u).differentiableAt)
       (fun u ↦ (hzero u).deriv) t s, timeDependentHamiltonianFlow_self]
+
+/-! ### Periodic orbits and fixed points of the return map -/
+
+/-- **Orbits through fixed points of the return map are periodic.** Let `H` have period `T` in
+time, with globally Lipschitz suspended vector field. A solution `x` of `x' = X_{H_t}(x)` is
+`T`-periodic exactly when `x(0)` is a fixed point of the evolution from time `0` to time `T`. -/
+theorem periodic_iff_isFixedPt_timeDependentHamiltonianFlow (omega : SymplecticForm V)
+    {H : ℝ → V → ℝ} {T : ℝ} (hH : Periodic H T) {K : ℝ≥0}
+    (hX : LipschitzWith K (omega.timeDependentHamiltonianSuspension H)) {x : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t) :
+    Periodic x T ↔ IsFixedPt (omega.timeDependentHamiltonianFlow H hX 0 T) (x 0) := by
+  rw [periodic_iff_return_of_hasDerivAt (omega.timeDependentHamiltonianSuspension_eq H ▸ hX)
+    (fun t ↦ by simp only [hH t]) hx 0, zero_add, IsFixedPt,
+    ← omega.eq_timeDependentHamiltonianFlow H hX hx 0 T]
 
 section Nondegenerate
 

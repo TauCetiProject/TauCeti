@@ -47,9 +47,14 @@ A basic condition on a commutative ring `A` is a pair `(a, s)` of an ideal `a` a
 * `TauCeti.BasicCondition.range_comap_coefficientMap`: the image of the prime spectrum of the
   coordinate ring in `Spec A` is the carrier, and `isEmbedding_comap_coefficientMap` says that
   the map is an embedding.
-* `TauCeti.BasicCondition.isLocallyClosed_carrier`: the carrier is locally closed.
+* `TauCeti.BasicCondition.isLocallyClosed_carrier`: the carrier is locally closed, and
+  `isConstructible_carrier` says that it is constructible if `a` is finitely generated.
+* `TauCeti.BasicCondition.eq_zero_of_forall_toResidueField_eq_zero`: if `a` is the vanishing ideal
+  of a set `S` of primes, then an element of the coordinate ring is zero as soon as it vanishes at
+  the primes of `S` satisfying the condition.
 * `TauCeti.BasicCondition.carrier_eq_empty_iff`: the carrier is empty if and only if the image of
-  `s` in `A ⧸ a` is nilpotent.
+  `s` in `A ⧸ a` is nilpotent, and `subsingleton_coordinateRing_iff` says that this happens
+  exactly when the coordinate ring is zero.
 * `TauCeti.BasicCondition.carrier_radical`: the carrier does not change when `a` is replaced by
   its radical, and `isReduced_coordinateRing` says that the coordinate ring of a radical ideal is
   reduced.
@@ -100,6 +105,11 @@ theorem mem_carrier {c : BasicCondition A} {p : PrimeSpectrum A} :
 theorem isLocallyClosed_carrier : IsLocallyClosed c.carrier :=
   (isClosed_zeroLocus _).isLocallyClosed.inter (basicOpen c.inequation).isOpen.isLocallyClosed
 
+/-- The carrier of a basic condition with finitely generated equations is constructible. -/
+theorem isConstructible_carrier (h : c.equations.FG) : IsConstructible c.carrier :=
+  (isConstructible_compl.1 <| (isRetrocompact_zeroLocus_compl_of_fg h).isConstructible
+    (isClosed_zeroLocus _).isOpen_compl).inter isConstructible_basicOpen
+
 /-- The quotient by the equations with the image of the inequation inverted. -/
 abbrev coordinateRing (c : BasicCondition A) :=
   Localization.Away (Ideal.Quotient.mk c.equations c.inequation)
@@ -120,6 +130,11 @@ theorem coefficientMap_apply (x : A) :
     c.coefficientMap x =
       algebraMap (A ⧸ c.equations) c.coordinateRing (Ideal.Quotient.mk c.equations x) := by
   rw [coefficientMap_def, RingHom.comp_apply]
+
+/-- The algebra map from the parameter ring to the coordinate ring is the coefficient map. -/
+theorem algebraMap_eq_coefficientMap : algebraMap A c.coordinateRing = c.coefficientMap := by
+  rw [coefficientMap_def, IsScalarTower.algebraMap_eq A (A ⧸ c.equations) c.coordinateRing,
+    Ideal.Quotient.algebraMap_eq]
 
 /-- The coefficient map kills the equations. -/
 @[simp]
@@ -186,6 +201,29 @@ theorem isUnit_algebraMap_inequation (p : PrimeSpectrum A) (hp : p ∈ c.carrier
   rw [← toResidueField_coefficientMap c p hp]
   exact c.isUnit_coefficientMap_inequation.map _
 
+/-- **Testing vanishing on a dense set of points.** Suppose that the equations of `c` are the
+elements of `A` vanishing on a set `S` of primes. An element of the coordinate ring of `c` is zero
+as soon as it vanishes in the residue field of every prime of `S` satisfying `c`. -/
+theorem eq_zero_of_forall_toResidueField_eq_zero {S : Set (PrimeSpectrum A)}
+    (hS : c.equations = vanishingIdeal S) {x : c.coordinateRing}
+    (hx : ∀ p ∈ S, ∀ hp : p ∈ c.carrier, c.toResidueField p hp x = 0) : x = 0 := by
+  -- Write `x = b / sⁿ`. Then `b s` vanishes at every prime of `S`, so it is an equation of `c`.
+  obtain ⟨n, y, hy⟩ := IsLocalization.Away.surj (Ideal.Quotient.mk c.equations c.inequation) x
+  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
+  rw [← coefficientMap_apply, ← coefficientMap_apply] at hy
+  have hb : b * c.inequation ∈ c.equations := by
+    rw [hS, mem_vanishingIdeal]
+    intro p hpS
+    by_cases hs : c.inequation ∈ p.asIdeal
+    · exact p.asIdeal.mul_mem_left _ hs
+    have hp : p ∈ c.carrier :=
+      mem_carrier.2 ⟨fun a ha ↦ (mem_vanishingIdeal S a).1 (hS ▸ ha) p hpS, hs⟩
+    refine p.asIdeal.mul_mem_right _ (Ideal.algebraMap_residueField_eq_zero.1 ?_)
+    rw [← toResidueField_coefficientMap c p hp, ← hy, map_mul, hx p hpS hp, zero_mul]
+  have h0 := c.coefficientMap_eq_zero_of_mem hb
+  rw [map_mul, c.isUnit_coefficientMap_inequation.mul_left_eq_zero, ← hy] at h0
+  exact (c.isUnit_coefficientMap_inequation.pow n).mul_left_eq_zero.1 h0
+
 /-! ### Field-valued specializations -/
 
 /-- A ring map `φ` to a domain defines the point `ker φ` of `Spec A`. This point satisfies a basic
@@ -249,6 +287,11 @@ theorem carrier_eq_empty_iff :
     c.carrier = ∅ ↔ IsNilpotent (Ideal.Quotient.mk c.equations c.inequation) := by
   rw [← image_comap_basicOpen_eq_carrier, Set.image_eq_empty,
     TopologicalSpace.Opens.coe_eq_empty, basicOpen_eq_bot_iff]
+
+/-- The coordinate ring is the zero ring exactly when the condition is empty. This uses that a
+nonzero commutative ring has a prime ideal. -/
+theorem subsingleton_coordinateRing_iff : Subsingleton c.coordinateRing ↔ c.carrier = ∅ := by
+  rw [← range_comap_coefficientMap, Set.range_eq_empty_iff, isEmpty_iff_subsingleton]
 
 /-- The condition `V(s²) ∩ D(s)` is empty. -/
 example (s : A) : (⟨Ideal.span {s ^ 2}, s⟩ : BasicCondition A).carrier = ∅ :=

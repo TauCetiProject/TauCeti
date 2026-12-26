@@ -19,9 +19,11 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 Over any ring, a surjection `M → N` is a submodule of `M` with an isomorphism from the quotient
 to `N`, so `TauCeti.natCard_linearMap_surjective_eq_mul` expresses the number of surjections
 through the number of submodules of `M` with quotient isomorphic to `N` and the order of the
-automorphism group of `N`. A linear map `R ^ k → M` is a `k`-tuple of elements of `M`, surjective
-when the tuple generates `M`, and for a finite module `M` few tuples do not:
-`TauCeti.two_pow_mul_natCard_span_range_ne_top_le` bounds their proportion by a multiple of `2⁻ᵏ`.
+automorphism group of `N`. `TauCeti.natCard_linearMap_surjective_ker_eq_mul` does the same for the
+surjections whose kernel lies in a prescribed family of submodules. A linear map `R ^ k → M` is a
+`k`-tuple of elements of `M`, surjective when the tuple generates `M`, and for a finite module `M`
+few tuples do not: `TauCeti.two_pow_mul_natCard_span_range_ne_top_le` bounds their proportion by a
+multiple of `2⁻ᵏ`.
 
 Over a finite field, `TauCeti.natCard_linearMap_surjective` counts surjective `LinearMap`s between
 finite-dimensional vector spaces. Taking the target to be a prescribed column space gives the
@@ -42,17 +44,22 @@ variable {R : Type*} [Ring R]
 
 /-- **Surjections, quotients and automorphisms.** A surjection `M → N` is a submodule `L` of `M`,
 its kernel, with an isomorphism `M ⧸ L ≃ N`, and these isomorphisms are a torsor under the
-automorphisms of `N`. So the number of surjections `M → N` is the number of submodules with
-quotient isomorphic to `N` times the number of automorphisms of `N`. -/
-theorem natCard_linearMap_surjective_eq_mul (M N : Type*) [AddCommGroup M] [Module R M]
-    [AddCommGroup N] [Module R N] :
-    Nat.card {f : M →ₗ[R] N // Function.Surjective f} =
-      Nat.card {L : Submodule R M // Nonempty ((M ⧸ L) ≃ₗ[R] N)} * Nat.card (N ≃ₗ[R] N) := by
+automorphisms of `N`. So the number of surjections `M → N` whose kernel satisfies `P` is the number
+of submodules satisfying `P` with quotient isomorphic to `N` times the number of automorphisms of
+`N`. -/
+theorem natCard_linearMap_surjective_ker_eq_mul (M N : Type*) [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] (P : Submodule R M → Prop) :
+    Nat.card {f : M →ₗ[R] N // Function.Surjective f ∧ P (LinearMap.ker f)} =
+      Nat.card {L : Submodule R M // P L ∧ Nonempty ((M ⧸ L) ≃ₗ[R] N)} *
+        Nat.card (N ≃ₗ[R] N) := by
   rw [← Nat.card_prod]
-  refine (Nat.card_eq_of_bijective (fun p : {L : Submodule R M // Nonempty ((M ⧸ L) ≃ₗ[R] N)} ×
-    (N ≃ₗ[R] N) ↦ (⟨(p.fst.property.some.trans p.snd : (M ⧸ p.fst.val) →ₗ[R] N) ∘ₗ p.fst.val.mkQ,
-      (p.fst.property.some.trans p.snd).surjective.comp p.fst.val.mkQ_surjective⟩ :
-        {f : M →ₗ[R] N // Function.Surjective f})) ⟨?_, ?_⟩).symm
+  refine (Nat.card_eq_of_bijective (fun p : {L : Submodule R M // P L ∧
+      Nonempty ((M ⧸ L) ≃ₗ[R] N)} × (N ≃ₗ[R] N) ↦
+    (⟨(p.fst.property.2.some.trans p.snd : (M ⧸ p.fst.val) →ₗ[R] N) ∘ₗ p.fst.val.mkQ,
+      (p.fst.property.2.some.trans p.snd).surjective.comp p.fst.val.mkQ_surjective, by
+        rw [LinearEquiv.ker_comp, ker_mkQ]
+        exact p.fst.property.1⟩ :
+        {f : M →ₗ[R] N // Function.Surjective f ∧ P (LinearMap.ker f)})) ⟨?_, ?_⟩).symm
   · rintro ⟨L, e⟩ ⟨L', e'⟩ h
     have h' := congrArg Subtype.val h
     dsimp only at h'
@@ -61,14 +68,22 @@ theorem natCard_linearMap_surjective_eq_mul (M N : Type*) [AddCommGroup M] [Modu
       rwa [LinearEquiv.ker_comp, LinearEquiv.ker_comp, ker_mkQ, ker_mkQ] at this
     subst hL
     refine Prod.ext rfl (LinearEquiv.ext fun x ↦ ?_)
-    obtain ⟨y, rfl⟩ := L.property.some.surjective x
+    obtain ⟨y, rfl⟩ := L.property.2.some.surjective x
     obtain ⟨m, rfl⟩ := L.val.mkQ_surjective y
     exact LinearMap.congr_fun h' m
-  · rintro ⟨f, hf⟩
+  · rintro ⟨f, hf, hP⟩
     let e : (M ⧸ LinearMap.ker f) ≃ₗ[R] N := f.quotKerEquivOfSurjective hf
-    refine ⟨(⟨LinearMap.ker f, ⟨e⟩⟩, (Nonempty.some ⟨e⟩).symm.trans e), Subtype.ext ?_⟩
+    refine ⟨(⟨LinearMap.ker f, hP, ⟨e⟩⟩, (Nonempty.some ⟨e⟩).symm.trans e), Subtype.ext ?_⟩
     ext m
     simp [e]
+
+/-- **Surjections, quotients and automorphisms.** The number of surjections `M → N` is the number
+of submodules of `M` with quotient isomorphic to `N` times the number of automorphisms of `N`. -/
+theorem natCard_linearMap_surjective_eq_mul (M N : Type*) [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] :
+    Nat.card {f : M →ₗ[R] N // Function.Surjective f} =
+      Nat.card {L : Submodule R M // Nonempty ((M ⧸ L) ≃ₗ[R] N)} * Nat.card (N ≃ₗ[R] N) := by
+  simpa using natCard_linearMap_surjective_ker_eq_mul (R := R) M N fun _ ↦ True
 
 /-- **Few tuples do not generate.** Among the `k`-tuples of elements of a finite module `M`, those
 which do not generate `M` make up a proportion of at most `2⁻ᵏ` times the number of submodules of
