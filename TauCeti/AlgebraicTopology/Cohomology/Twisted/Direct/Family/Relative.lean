@@ -43,7 +43,8 @@ it is a quasi-isomorphism, and then so is the map on the first terms.
 ## Main definitions and results
 
 * `TauCeti.LocalCoefficientSystem.directCochainComplexToFamilyRelative`: the inclusion of the
-  relative cochains of `(X, ⋃ᵢ Uᵢ)` into them.
+  relative cochains of `(X, ⋃ᵢ Uᵢ)` into the cochains restricting to zero on every `Uᵢ`
+  (`TauCeti.LocalCoefficientSystem.familyRelativeCochainComplex`).
 * `TauCeti.LocalCoefficientSystem.quasiIso_directCochainComplexToFamilyRelative_of_quasiIso`: it is
   a quasi-isomorphism for families which are excisive for twisted chains.
 
@@ -156,7 +157,9 @@ private lemma epi_cochainsToSmallPathChainHom :
       (smallPathChainι.{u, v, w} (R := R) U).op) :=
     HomologicalComplex.epi_of_epi_f _ fun n ↦ (ModuleCat.epi_iff_surjective _).2 fun ψ ↦
       ⟨smallPathChainRetraction U n ≫ ψ,
-        smallPathChainι_f_comp_smallPathChainRetraction_assoc U n ψ⟩
+        (TauCeti.ChainComplex.linearYonedaFunctor_map_f_hom_apply ℤ L
+          (smallPathChainι U).op n _).trans
+          (smallPathChainι_f_comp_smallPathChainRetraction_assoc U n ψ)⟩
   exact epi_comp' inferInstance this
 
 variable {L U} in
@@ -191,10 +194,12 @@ theorem quasiIso_directCochainComplexToFamilyRelative_of_quasiIso
       fun n ↦ smallTwistedChains_mono.{u, v, max u w}
         ((pathClassSystem.{u, v, w} (R := R)).obj x) U _ (fun _ ↦ ()) (Set.subset_iUnion U) n)) :
     QuasiIso (directCochainComplexToFamilyRelative.{u, v, max u w} L U) := by
+  have hsub := fun x n ↦ smallTwistedChains_mono.{u, v, max u w}
+      ((pathClassSystem.{u, v, w} (R := R)).obj x) U (fun _ : Unit ↦ ⋃ i, U i)
+        (fun _ ↦ ()) (Set.subset_iUnion U) n
   let r : smallPathChainComplex.{u, v, w} (R := R) U ⟶
       smallPathChainComplex.{u, v, w} (R := R) fun _ : Unit ↦ ⋃ i, U i :=
-    smallPathChainInclusion fun x n ↦ smallTwistedChains_mono.{u, v, max u w}
-      ((pathClassSystem.{u, v, w} (R := R)).obj x) U _ (fun _ ↦ ()) (Set.subset_iUnion U) n
+    smallPathChainInclusion hsub
   have hr : QuasiIso r := (quasiIso_smallPathChainInclusion_iff _).2 h
   have hr' := ChainComplex.quasiIso_linearYonedaFunctor_map_of_projective r ℤ L
   obtain ⟨w₁, h₁⟩ := shortExact_cochainsToSmallPathChainHom (U := fun _ : Unit ↦ ⋃ i, U i)
@@ -216,11 +221,11 @@ theorem quasiIso_directCochainComplexToFamilyRelative_of_quasiIso
         rw [← Functor.map_comp, directCochainComplexToFamilyRelative_ι, Category.comp_id]
       comm₂₃ := by
         dsimp only
+        -- The source of the identity is expressed via forgetCochains, while the
+        -- restriction uses the same complex via linearYonedaFunctor on path chains.
         erw [Category.id_comp]
         exact Eq.symm <| cochainsToSmallPathChainHom_comp.{u, v, w} L U (fun _ : Unit ↦ ⋃ i, U i)
-          (fun x n ↦ smallTwistedChains_mono.{u, v, max u w}
-            ((pathClassSystem.{u, v, w} (R := R)).obj x) U _
-              (fun _ ↦ ()) (Set.subset_iUnion U) n) }
+          hsub }
   have key : QuasiIso φ.τ₁ := HomologicalComplex.HomologySequence.quasiIso_τ₁ φ h₁ h₂
     (inferInstanceAs (QuasiIso (𝟙 _))) hr'
   exact (HomologicalComplex.quasiIso_map_iff_of_preservesHomology _

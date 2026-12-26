@@ -45,12 +45,14 @@ The constructions use `twistedSingularChain`, `twistedSubdivisionChainMap` and t
 Lebesgue-number theorem for affine subdivision. Coefficients remain in their actual fibres
 and are transported inside each simplex, with no triviality or freeness assumption.
 
-## References
-
-* A. Hatcher, *Algebraic Topology*, Proposition 2.21 and Section 3.H.
+## Main results
 
 * `TauCeti.LocalCoefficientSystem.smallTwistedChains_inf_smallTwistedChains`: the chains subordinate
   to two families are those subordinate to the intersections of their members.
+
+## References
+
+* A. Hatcher, *Algebraic Topology*, Proposition 2.21 and Section 3.H.
 -/
 
 public section

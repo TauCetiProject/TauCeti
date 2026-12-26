@@ -174,7 +174,7 @@ private lemma radialNeighborhood_inter_skeletonLT (n : ℕ) :
     ⟨radialNeighborhoodLT_subset_radialNeighborhood A n hx,
       radialNeighborhoodLT_subset_skeletonLT A n hx⟩
   rintro x ⟨hx, hxn⟩
-  obtain ⟨m, hm⟩ := mem_iUnion.1 hx
+  obtain ⟨m, hm⟩ := Set.mem_iUnion.1 hx
   -- A point of a later stage lying in `skeletonLT C n` misses the open cells of the dimensions
   -- added after `n`, so it was already in the `n`-th stage.
   induction m with
@@ -185,7 +185,7 @@ private lemma radialNeighborhood_inter_skeletonLT (n : ℕ) :
     refine ih ?_
     rcases hm with hm | hm
     · exact hm
-    obtain ⟨j, y, ⟨hy, -⟩, rfl⟩ := mem_iUnion.1 hm
+    obtain ⟨j, y, ⟨hy, -⟩, rfl⟩ := Set.mem_iUnion.1 hm
     exact absurd (skeletonLT_mono (by exact_mod_cast Nat.lt_succ_iff.1 h) hxn)
       (map_notMem_skeletonLT j hy)
 
@@ -223,12 +223,12 @@ private lemma map_mem_radialNeighborhood_iff_of_norm_lt {n : ℕ} (j : cell C n)
   constructor
   · rintro (h | h)
     · exact absurd (radialNeighborhoodLT_subset_skeletonLT A n h) (map_notMem_skeletonLT j hy)
-    obtain ⟨i, z, ⟨hz, hzA⟩, hzy⟩ := mem_iUnion.1 h
+    obtain ⟨i, z, ⟨hz, hzA⟩, hzy⟩ := Set.mem_iUnion.1 h
     obtain ⟨rfl, rfl⟩ := (map_eq_map_iff hz.le hy).1 hzy
     refine hzA.imp_right fun ⟨h2, h⟩ ↦ ⟨h2, ?_⟩
     exact (map_mem_radialNeighborhood_iff_of_norm_eq_one A i
       (norm_inv_norm_smul_of_half_le h2.le)).2 h
-  · refine fun h ↦ .inr (mem_iUnion.2 ⟨j, y, ⟨hy, h.imp_right fun ⟨h2, h⟩ ↦ ⟨h2, ?_⟩⟩, rfl⟩)
+  · refine fun h ↦ .inr (Set.mem_iUnion.2 ⟨j, y, ⟨hy, h.imp_right fun ⟨h2, h⟩ ↦ ⟨h2, ?_⟩⟩, rfl⟩)
     exact (map_mem_radialNeighborhood_iff_of_norm_eq_one A j
       (norm_inv_norm_smul_of_half_le h2.le)).1 h
 

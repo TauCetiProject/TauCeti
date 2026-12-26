@@ -149,9 +149,7 @@ theorem quasiIso_smallTwistedChainComplexι_preimage_iUnion (hp : serreFibration
       Set.eq_univ_of_forall fun x ↦ (Set.mem_iUnion.1 x.property).elim fun i ↦ isEmptyElim i
   · let S := Subcomplex.iUnion A
     have hS : (S : Set B) = ⋃ i, (A i : Set B) := Subcomplex.coe_iUnion A
-    have hAS i : A i ≤ S := by
-      rw [← SetLike.coe_subset_coe, hS]
-      exact Set.subset_iUnion (fun i ↦ (A i : Set B)) i
+    have hAS i : A i ≤ S := Subcomplex.le_iUnion A i
     have key {T : Set E} (hT : p ⁻¹' (S : Set B) = T)
         (L : LocalCoefficientSystem.{v, u, u} k (_root_.TopCat.of ↥T)) :
         QuasiIso (smallTwistedChainComplexι L fun i ↦ Subtype.val ⁻¹' (p ⁻¹' A i)) := by

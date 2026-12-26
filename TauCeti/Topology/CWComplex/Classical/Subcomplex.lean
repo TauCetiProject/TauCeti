@@ -334,9 +334,26 @@ def iUnion {ι : Type*} [Nonempty ι] (A : ι → Subcomplex C) :
       fun ⟨i, n, j, hi, hx⟩ ↦ ⟨n, j, ⟨i, hi⟩, hx⟩⟩
 
 /-- The underlying set of a nonempty union of subcomplexes is the union of their sets. -/
-@[simp]
+@[simp, norm_cast]
 lemma coe_iUnion {ι : Type*} [Nonempty ι] (A : ι → Subcomplex C) :
     (iUnion A : Set X) = ⋃ i, (A i : Set X) := (rfl)
+variable {ι : Type*} [Nonempty ι] (A : ι → Subcomplex C)
+
+@[simp]
+lemma iUnion_I (n : ℕ) : (iUnion A).I n = ⋃ i, (A i).I n := (rfl)
+
+@[simp]
+lemma mem_iUnion {x : X} : x ∈ iUnion A ↔ ∃ i, x ∈ A i := by
+  rw [← SetLike.mem_coe, coe_iUnion, Set.mem_iUnion]
+  rfl
+
+lemma le_iUnion (i : ι) : A i ≤ iUnion A :=
+  fun _ hx ↦ (mem_iUnion A).2 ⟨i, hx⟩
+
+lemma iUnion_le_iff {E : Subcomplex C} : iUnion A ≤ E ↔ ∀ i, A i ≤ E := by
+  refine ⟨fun h i ↦ (le_iUnion A i).trans h, fun h x hx ↦ ?_⟩
+  obtain ⟨i, hi⟩ := (mem_iUnion A).1 hx
+  exact h i hi
 
 end
 
