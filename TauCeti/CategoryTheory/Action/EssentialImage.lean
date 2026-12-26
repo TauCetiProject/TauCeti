@@ -31,8 +31,8 @@ image of `F`. -/
 theorem essImage_mapAction [F.Full] [F.Faithful] :
     (F.mapAction G).essImage = F.essImage.inverseImage (Action.forget D G) := by
   ext Y
+  rw [ObjectProperty.prop_inverseImage_iff, Action.forget_obj]
   refine ⟨fun ⟨X, ⟨e⟩⟩ ↦ ⟨X.V, ⟨(Action.forget D G).mapIso e⟩⟩, fun ⟨X, ⟨e⟩⟩ ↦ ?_⟩
-  replace e : F.obj X ≅ Y.V := e
   let hF := FullyFaithful.ofFullyFaithful F
   let ρ : G →* End X :=
     ((hF.mulEquivEnd X).symm.toMonoidHom.comp e.symm.conj.toMonoidHom).comp Y.ρ
@@ -40,7 +40,6 @@ theorem essImage_mapAction [F.Full] [F.Faithful] :
       e.hom ≫ (Y.ρ g).asHom ≫ e.inv := by
     rw [mapAction_obj_ρ_apply_asHom]
     simp [ρ, Iso.conj_apply_asHom]
-  refine ⟨{ V := X, ρ := ρ }, ⟨Action.mkIso e fun g ↦ (congrArg (· ≫ e.hom) (hρ g)).trans ?_⟩⟩
-  simp
+  exact ⟨{ V := X, ρ := ρ }, ⟨Action.mkIso e fun g ↦ by rw [hρ]; simp⟩⟩
 
 end CategoryTheory.Functor

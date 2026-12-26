@@ -30,6 +30,9 @@ the equivalence for coefficients in a finite `ℤ_p`-algebra `B`.
   of `B` given by an additive functor. It is faithful when the functor is faithful, full when the
   functor is fully faithful, and an equivalence when the functor is an equivalence.
 
+* `CategoryTheory.Equivalence.mapRingAction`: the equivalence given by an additive equivalence `E`,
+  with inverse `E.inverse.mapRingAction B`.
+
 ## Main results
 
 * `Action.isAdditive_mapAction_obj_iff`: a faithful additive functor reflects additivity.
@@ -150,3 +153,30 @@ instance [F.IsEquivalence] : (F.mapRingAction B).IsEquivalence where
     exact EssSurj.mem_essImage F _⟩
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.Equivalence
+
+open Action
+
+variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D] (E : C ≌ D)
+  [E.functor.Additive] (B : Type*) [Semiring B]
+
+/-- **An additive equivalence transports ring actions.** The equivalence of the categories of
+objects with an action of a semiring `B`. Its inverse is given by the inverse of `E`. -/
+def mapRingAction : (isAdditive C B).FullSubcategory ≌ (isAdditive D B).FullSubcategory :=
+  let e := (E.mapAction B).congrFullSubcategory (P := isAdditive C B) (Q := isAdditive D B) <| by
+    ext X
+    exact isAdditive_mapAction_obj_iff E.functor
+  { functor := E.functor.mapRingAction B
+    inverse := E.inverse.mapRingAction B
+    unitIso := e.unitIso
+    counitIso := e.counitIso
+    functor_unitIso_comp := e.functor_unitIso_comp }
+
+@[simp]
+theorem mapRingAction_functor : (E.mapRingAction B).functor = E.functor.mapRingAction B := (rfl)
+
+@[simp]
+theorem mapRingAction_inverse : (E.mapRingAction B).inverse = E.inverse.mapRingAction B := (rfl)
+
+end CategoryTheory.Equivalence
