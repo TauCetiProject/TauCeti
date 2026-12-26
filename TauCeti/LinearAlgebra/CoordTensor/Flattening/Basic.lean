@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.LinearAlgebra.CoordTensor.Basic
+public import TauCeti.LinearAlgebra.CoordTensor.Pad
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Rank.ERank
 import TauCeti.LinearAlgebra.Matrix.Rank.Kronecker
@@ -34,6 +35,12 @@ does, the flattening has a single column or a single row, so the flattening rank
 * `TauCeti.CoordTensor.flattening_mul`, `TauCeti.CoordTensor.flatRank_mul_le`: the flattening of a
   Kronecker product `s * t` is the Kronecker product of the flattenings, read through the
   indices of `s * t`, so the flattening rank is submultiplicative.
+* `TauCeti.CoordTensor.flatRank_mul`: over a field, the flattening rank is multiplicative under
+  the Kronecker product.
+* `TauCeti.CoordTensor.flatRank_smul`: scaling every coordinate by a nonzero divisor does not
+  change the flattening rank.
+* `TauCeti.CoordTensor.flatRank_pad`: padding with parties of dimension `1` does not change the
+  flattening rank across a cut that restricts to the given cut.
 * `TauCeti.CoordTensor.flatRank_npowRec_le`: the flattening rank of the Kronecker power
   `npowRec n t` is at most the `n`-th power of that of `t`.
 * `TauCeti.CoordTensor.exists_submatrix_flattening_npowRec_eq_kroneckerPi`: the Kronecker power
@@ -157,6 +164,19 @@ theorem flatRank_mul_le [Field F] [Finite ι] (s t : CoordTensor F ι) :
   rw [flatRank_def, flattening_mul]
   exact (rank_submatrix_le_of_finite_width _ _ _).trans (rank_kronecker_le _ _)
 
+/-- **Flattening ranks are multiplicative.** Over a field, the flattening rank of a Kronecker
+product is the product of the flattening ranks. -/
+theorem flatRank_mul [Field F] [Finite ι] (s t : CoordTensor F ι) :
+    (s * t).flatRank S = s.flatRank S * t.flatRank S := by
+  -- Reading each index of `s * t` as a pair is a bijection on the rows and on the columns.
+  let e (P : ι → Prop) : (∀ p : Subtype P, Fin (s.dim p * t.dim p)) ≃
+      (∀ p : Subtype P, Fin (s.dim p)) × ∀ p : Subtype P, Fin (t.dim p) :=
+    (Equiv.piCongrRight fun _ => finProdFinEquiv.symm).trans (Equiv.arrowProdEquivProdArrow _ _ _)
+  rw [flatRank_def, flatRank_def, flatRank_def, ← rank_kronecker, flattening_mul]
+  -- The reindexing maps of `flattening_mul` are `e (· ∈ S)` and `e (· ∉ S)` by definition of
+  -- `finProdFinEquiv`, whose inverse reads an index by `Fin.divNat` and `Fin.modNat`.
+  exact rank_submatrix _ (e (· ∈ S)) (e (· ∉ S))
+
 /-- The flattening rank of the Kronecker power `npowRec n t` is at most the `n`-th power of the
 flattening rank of `t`. -/
 theorem flatRank_npowRec_le [Field F] [Finite ι] (t : CoordTensor F ι) (n : ℕ) :
@@ -202,6 +222,69 @@ theorem exists_submatrix_flattening_npowRec_eq_kroneckerPi [CommMonoid F] (t : C
       Fin.init_def]
 
 end Mul
+
+/-- Scaling every coordinate of `t` by a nonzero `c` does not change the flattening rank. -/
+theorem flatRank_smul [CommRing F] [NoZeroDivisors F] [Finite ι] (t : CoordTensor F ι)
+    (S : Finset ι) [DecidablePred (· ∈ S)] {c : F} (hc : c ≠ 0) :
+    (⟨t.dim, c • t.coeff⟩ : CoordTensor F ι).flatRank S = t.flatRank S := by
+  have h : (⟨t.dim, c • t.coeff⟩ : CoordTensor F ι).flattening S = c • t.flattening S := by
+    ext x y
+    simp
+  rw [flatRank_def, flatRank_def, h, rank_smul_of_mem_nonZeroDivisors _
+    (mem_nonZeroDivisors_of_ne_zero hc)]
+
+section Pad
+
+variable {X : Type*} [DecidableEq X] {S S' : Finset X}
+
+/-- **Padding preserves flattening ranks.** For `S ⊆ S'`, the flattening rank of `pad h T` across a
+cut `C'` of `S'` is the flattening rank of `T` across the cut `C` of `S` that `C'` restricts to:
+the parties of `S' \ S` have dimension `1`. -/
+theorem flatRank_pad [Semiring F] [StrongRankCondition F] (h : S ⊆ S') (T : CoordTensor F S)
+    {C : Finset S} {C' : Finset S'} [DecidablePred (· ∈ C)] [DecidablePred (· ∈ C')]
+    (hC : ∀ s : S, s ∈ C ↔ ⟨s, h s.property⟩ ∈ C') :
+    (pad h T).flatRank C' = T.flatRank C := by
+  -- Restricting the rows and the columns of the flattening of `pad h T` to the parties of `S`
+  -- gives maps `r` and `c` onto the rows and the columns of the flattening of `T`, with right
+  -- inverses `r'` and `c'` that put the only index `0` at the parties of `S' \ S`.
+  let r (x : ∀ p : {p // p ∈ C'}, Fin ((pad h T).dim p)) (q : {q // q ∈ C}) : Fin (T.dim q) :=
+    Fin.cast (dim_pad_of_mem h T q.val.property)
+      (x ⟨⟨q.val, h q.val.property⟩, (hC q.val).1 q.property⟩)
+  let c (y : ∀ p : {p // p ∉ C'}, Fin ((pad h T).dim p)) (q : {q // q ∉ C}) : Fin (T.dim q) :=
+    Fin.cast (dim_pad_of_mem h T q.val.property)
+      (y ⟨⟨q.val, h q.val.property⟩, fun hq => q.property ((hC q.val).2 hq)⟩)
+  let r' (x : ∀ q : {q // q ∈ C}, Fin (T.dim q)) (p : {p // p ∈ C'}) : Fin ((pad h T).dim p) :=
+    if hp : (p.val : X) ∈ S then
+      Fin.cast (dim_pad_of_mem h T hp).symm (x ⟨⟨p.val, hp⟩, (hC _).2 p.property⟩)
+    else Fin.cast (dim_pad_of_notMem h T hp).symm 0
+  let c' (y : ∀ q : {q // q ∉ C}, Fin (T.dim q)) (p : {p // p ∉ C'}) : Fin ((pad h T).dim p) :=
+    if hp : (p.val : X) ∈ S then
+      Fin.cast (dim_pad_of_mem h T hp).symm (y ⟨⟨p.val, hp⟩, fun hq => p.property ((hC _).1 hq)⟩)
+    else Fin.cast (dim_pad_of_notMem h T hp).symm 0
+  have hr (x) : r (r' x) = x := by
+    funext q
+    simp [r, r', q.val.property]
+  have hc (y) : c (c' y) = y := by
+    funext q
+    simp [c, c', q.val.property]
+  have key : (pad h T).flattening C' = (T.flattening C).submatrix r c := by
+    ext x y
+    rw [flattening_apply, submatrix_apply, flattening_apply, coeff_pad]
+    refine congrArg T.coeff (funext fun s => Fin.ext ?_)
+    by_cases hs : s ∈ C
+    · simp [Equiv.piEquivPiSubtypeProd_symm_apply, hs, (hC s).1 hs, r]
+    · simp [Equiv.piEquivPiSubtypeProd_symm_apply, hs, mt (hC s).2 hs, c]
+  have key' : T.flattening C = ((pad h T).flattening C').submatrix r' c' := by
+    rw [key, submatrix_submatrix]
+    ext x y
+    simp [hr, hc]
+  refine le_antisymm ?_ ?_
+  · rw [flatRank_def, flatRank_def, key]
+    exact rank_submatrix_le_of_finite_width _ _ _
+  · rw [flatRank_def, flatRank_def, key']
+    exact rank_submatrix_le_of_finite_width _ _ _
+
+end Pad
 
 section Restriction
 

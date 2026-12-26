@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.CoordTensor.Flattening.Basic
+public import TauCeti.LinearAlgebra.CoordTensor.IntegralRestriction
 import TauCeti.LinearAlgebra.Matrix.Rank.Block
 import TauCeti.LinearAlgebra.Matrix.Rank.ERank
 
@@ -33,6 +34,10 @@ For the flattening rank across a cut `S`, over a commutative domain, this law re
   and the flattening rank of the sum is the largest flattening rank of a member
   (`TauCeti.CoordTensor.IsBlockFamily.flatRank_sum_eq_sup`).
 
+For the entry size `e_v(T) = log₂ max_x v(T_x)` the law is the maximum: with at least one site, the
+entry size of the sum is the largest entry size of a member
+(`TauCeti.CoordTensor.IsBlockFamily.entrySize_sum`).
+
 The terms `c j · ⊗_s e_j` of a diagonal tensor form a block family
 (`TauCeti.CoordTensor.isBlockFamily_diagonal`), and multiplying the members of a block family
 termwise by any family of one format, on either side of the Kronecker product, gives a block family
@@ -56,6 +61,7 @@ any finite family into a block family.
   at most one member is nonzero.
 * `TauCeti.CoordTensor.isBlockFamily_diagonal`, `TauCeti.CoordTensor.IsBlockFamily.mul_left`,
   `TauCeti.CoordTensor.IsBlockFamily.mul_right`: constructions of block families.
+* `TauCeti.CoordTensor.IsBlockFamily.entrySize_sum`: the entry size of the sum.
 * `TauCeti.CoordTensor.IsBlockFamily.flatRank_sum`,
   `TauCeti.CoordTensor.IsBlockFamily.flatRank_sum_eq_sup`: flattening ranks of the sum.
 
@@ -191,6 +197,32 @@ theorem IsBlockFamily.sum_eq_zero_iff [Nonempty ι] (h : IsBlockFamily f) :
   exact hx ((h.sum_apply hx).symm.trans (congrFun hs x))
 
 end AddCommMonoid
+
+section EntrySize
+
+/-- With at least one site, the entry size of the sum of a block family is the largest entry size
+of a member: every nonzero coordinate of the sum is a coordinate of a single member. -/
+theorem IsBlockFamily.entrySize_sum [CommSemiring K] [Finite ι] [Nonempty ι] [Fintype κ]
+    {f : κ → (∀ s, Fin (d s)) → K} (hf : IsBlockFamily f) (v : AbsoluteValue K ℝ) :
+    (⟨d, ∑ i, f i⟩ : CoordTensor K ι).entrySize v =
+      Finset.univ.sup fun i => (⟨d, f i⟩ : CoordTensor K ι).entrySize v := by
+  refine le_antisymm (entrySize_le_iff.2 fun x hx => ?_) (Finset.sup_le fun i _ => ?_)
+  · dsimp only at hx ⊢
+    obtain ⟨i, hi⟩ : ∃ i, f i x ≠ 0 := by
+      by_contra! h
+      exact hx (by rw [Finset.sum_apply]; exact Finset.sum_eq_zero fun i _ => h i)
+    rw [hf.sum_apply hi]
+    exact (logb_abv_coeff_le_entrySize (T := ⟨d, f i⟩) hi).trans
+      (Finset.le_sup (f := fun i => (⟨d, f i⟩ : CoordTensor K ι).entrySize v)
+        (Finset.mem_univ i))
+  · refine entrySize_le_iff.2 fun x hx => ?_
+    have hsum : (∑ j, f j) x = f i x := hf.sum_apply hx
+    have := logb_abv_coeff_le_entrySize (v := v) (T := ⟨d, ∑ j, f j⟩) (x := x)
+      (by dsimp only; rwa [hsum])
+    dsimp only at this ⊢
+    rwa [hsum] at this
+
+end EntrySize
 
 section FlatRank
 
