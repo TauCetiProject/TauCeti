@@ -25,6 +25,8 @@ This file adds supremum and infimum identities for complete lattices that are no
   reindexing, for instance along a subsequence.
 * `TauCeti.iSup_fin_succ`: a supremum over `Fin (n + 1)` splits into its first member and the
   supremum of its tail.
+* `TauCeti.iSup_fin_rev_lt`: reversing and swapping the entries of increasing pairs in `Fin n`
+  preserves a supremum indexed by those pairs.
 * `TauCeti.iInf_ne_fin_two`: an infimum over the indices `j ≠ i` of `Fin 2` is the value at the
   other index `i.rev`.
 * `TauCeti.iSup_int_eq_sup_pos_mul_sup_zero_sup_pos_mul_neg`: for `c ≠ 0`, a supremum over
@@ -65,6 +67,15 @@ theorem iSup_fin_succ {α : Type*} [CompleteLattice α] {n : ℕ}
   apply eq_of_forall_ge_iff
   intro a
   simp only [iSup_le_iff, Fin.forall_fin_succ, sup_le_iff]
+
+/-- Reversing and swapping both indices preserves a supremum over increasing pairs in `Fin n`. -/
+theorem iSup_fin_rev_lt {α : Type*} [CompleteLattice α] {n : ℕ} (f : Fin n → Fin n → α) :
+    (⨆ (i : Fin n) (j : Fin n) (_ : i < j), f j.rev i.rev) =
+      ⨆ (i : Fin n) (j : Fin n) (_ : i < j), f i j := by
+  rw [iSup_comm]
+  refine Fin.revPerm.iSup_congr fun j ↦ ?_
+  simp only [Fin.revPerm_apply]
+  exact (Fin.revPerm.iSup_congr fun i ↦ by simp only [Fin.revPerm_apply, Fin.rev_lt_rev]).symm
 
 /-- An infimum over the indices `j ≠ i` of `Fin 2` is the value at `i.rev`, the only such
 index. -/

@@ -7,8 +7,10 @@ module
 
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.RingHom.Flat
+import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.Localization
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.RingTheory.Finiteness.Descent
 import TauCeti.RingTheory.Localization.Pi
 
@@ -32,6 +34,10 @@ the factors is (`Module.Flat.of_flat_tensorProduct_pi`): the factor `Bᵢ` is th
 `∏ Bⱼ` away from the idempotent `Pi.single i 1` (`Pi.isLocalization_away_single`), and these
 idempotents generate the unit ideal. Since finite presentation descends too, so does being finitely
 generated and projective (`Module.finite_and_projective_of_tensorProduct_of_faithfullyFlat_pi`).
+
+Bijectivity of a linear map descends along the same families, and more generally along every finite
+family of `A`-modules whose product is faithfully flat
+(`LinearMap.bijective_of_lTensor_of_faithfullyFlat_pi`).
 -/
 
 public section
@@ -136,3 +142,28 @@ theorem Module.finite_and_projective_of_tensorProduct_of_faithfullyFlat_pi
   exact ⟨inferInstance, Module.Flat.projective_of_finitePresentation⟩
 
 end FaithfullyFlatPi
+
+/-- **Bijectivity is detected by a finite family of modules with faithfully flat product.** If
+`∏ Pᵢ` is a faithfully flat `A`-module for a finite family of `A`-modules `Pᵢ`, a linear map `f` of
+`A`-modules is bijective if each `Pᵢ ⊗ f` is. When the `Pᵢ` are `A`-algebras, this is descent of
+bijectivity along an fpqc covering family. -/
+theorem LinearMap.bijective_of_lTensor_of_faithfullyFlat_pi {A : Type*} [CommRing A] {ι : Type*}
+    [Finite ι] {P : ι → Type*} [∀ i, AddCommGroup (P i)] [∀ i, Module A (P i)]
+    [Module.FaithfullyFlat A (∀ i, P i)] {M N : Type*} [AddCommGroup M] [Module A M]
+    [AddCommGroup N] [Module A N] (f : M →ₗ[A] N)
+    (h : ∀ i, Function.Bijective (f.lTensor (P i))) : Function.Bijective f := by
+  classical
+  have := Fintype.ofFinite ι
+  have hpi : Function.Bijective (LinearMap.piMap fun i ↦ f.rTensor (P i)) :=
+    Function.Bijective.piMap fun i ↦ (f.lTensor_bij_iff_rTensor_bij _).mp (h i)
+  -- Tensoring with the product is the product of the maps obtained by tensoring with the factors.
+  have hr : Function.Bijective (f.rTensor (∀ i, P i)) := by
+    refine ((TensorProduct.piRight A A N P).bijective.of_comp_iff' _).mp ?_
+    have hN : ⇑(TensorProduct.piRight A A N P) = TensorProduct.piRightHom A A N P :=
+      funext (TensorProduct.piRight_apply A A N P)
+    have hM : ⇑(TensorProduct.piRight A A M P) = TensorProduct.piRightHom A A M P :=
+      funext (TensorProduct.piRight_apply A A M P)
+    rw [hN, ← LinearMap.coe_comp, TensorProduct.piRightHom_comp_rTensor, LinearMap.coe_comp, ← hM]
+    exact hpi.comp (TensorProduct.piRight A A M P).bijective
+  rw [← Module.FaithfullyFlat.lTensor_bijective_iff_bijective A (∀ i, P i)]
+  exact (f.lTensor_bij_iff_rTensor_bij _).mpr hr

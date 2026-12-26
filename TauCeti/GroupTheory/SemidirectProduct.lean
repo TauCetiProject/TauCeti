@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Group.Prod
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.GroupTheory.SemidirectProduct.Action
 
 /-!
@@ -45,6 +46,8 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
 * `SemidirectProduct.inr_mul_inl_pow`: when `a` fixes `t`, powers of `inr a * inl t` are computed
   coordinatewise; `SemidirectProduct.inr_mul_inl_pow_of_pow_eq_one`: if moreover `t ^ n = 1`, the
   `n`-th power is `inr (a ^ n)`.
+* `SemidirectProduct.exists_pow_eq_pow_and_pow_eq`: for `|N|` and `|Q|` coprime, a power map of
+  `N ⋊ Q` agreeing with prescribed power maps on `N` and on `Q` (Chinese remainder theorem).
 * `TauCeti.inl_mul_inr_pow`: the powers of `inl n * inr g` are given by the twisted norms of `n`
   under `φ g`.
 * `SemidirectProduct.pow_left`, `SemidirectProduct.pow_right`: the coordinates of a power; the first
@@ -216,6 +219,22 @@ theorem inr_mul_inl_pow_of_pow_eq_one {N Q : Type*} [Group N] [Group Q] {φ : Q 
     {a : Q} {t : N} (ht : φ a t = t) {n : ℕ} (htn : t ^ n = 1) :
     (inr a * inl t : N ⋊[φ] Q) ^ n = inr (a ^ n) := by
   rw [inr_mul_inl_pow ht, htn, map_one, mul_one]
+
+/-- **Chinese remainder for power maps of `N ⋊ Q`.** For `|N|` and `|Q|` coprime, `i` coprime to
+`|N|` and `j` coprime to `|Q|`, there is a power `j'` coprime to `|N ⋊ Q|` that agrees with `i` on
+`N` and with `j` on `Q`. -/
+theorem exists_pow_eq_pow_and_pow_eq {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
+    (hcop : (Nat.card N).Coprime (Nat.card Q)) {i j : ℕ} (hi : i.Coprime (Nat.card N))
+    (hj : j.Coprime (Nat.card Q)) :
+    ∃ j' : ℕ, j'.Coprime (Nat.card (N ⋊[φ] Q)) ∧ (∀ g : N, g ^ j' = g ^ i) ∧
+      ∀ s : Q, s ^ j' = s ^ j := by
+  obtain ⟨j', h₁, h₂⟩ := Nat.chineseRemainder hcop i j
+  rw [card]
+  refine ⟨j', Nat.Coprime.mul_right ?_ ?_, fun g => ?_, fun s => ?_⟩
+  · rwa [Nat.Coprime, h₁.gcd_eq]
+  · rwa [Nat.Coprime, h₂.gcd_eq]
+  · rw [← pow_mod_natCard, h₁, pow_mod_natCard]
+  · rw [← pow_mod_natCard, h₂, pow_mod_natCard]
 
 /-- An element with trivial acting coordinate is the inclusion of its normal coordinate. -/
 theorem inl_left_of_right_eq_one {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
