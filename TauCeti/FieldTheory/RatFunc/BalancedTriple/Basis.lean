@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Basis.Submodule
 public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.FieldTheory.RatFunc.BalancedTriple.Basic
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
-import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.Algebra.Module.Lattice.ResidueComplement
 import TauCeti.FieldTheory.RatFunc.Laurent.Regular
 import TauCeti.LinearAlgebra.Basis.Basic
@@ -21,9 +20,8 @@ import TauCeti.RingTheory.TensorProduct.IsBaseChange
 Let `(Q, L₀, L_∞)` be a triple in a vector space `V` over `K(T)`, and let `E = Q ∩ L₀ ∩ L_∞`. If the
 triple is balanced, then a `K`-basis of `E` is at the same time a basis of `V` over `K(T)`, of `Q`
 over `K[T, T⁻¹]`, of `L₀` over `A₀` and of `L_∞` over `A_∞`. So `Q`, `L₀` and `L_∞` are the scalar
-extensions of `E`. Conversely, a triple spanned by a basis of `V` is
-balanced, and a triple is balanced as soon as one of `Q`, `L₀` and `L_∞` spans `V` and is the scalar
-extension of `E`.
+extensions of `E`. Conversely, a triple spanned by a basis of `V` is balanced, and a triple is
+balanced as soon as one of `Q`, `L₀` and `L_∞` spans `V` and is the scalar extension of `E`.
 
 Consequently there are no proper inclusions between balanced triples in the same space. None of
 these statements needs `V` to be finite-dimensional.
@@ -182,7 +180,8 @@ private theorem linearIndependent_coe_of_isBaseChange_form
     (b : Module.Basis ι K (latticeSections Q L₀ L_inf)) :
     LinearIndependent (RatFunc K) fun i => (b i : V) := by
   refine (LinearIndependent.iff_fractionRing (laurentToRatFunc K).range (RatFunc K)).1 ?_
-  simpa [Function.comp_def] using (h.basis b).linearIndependent.map' Q.subtype Q.ker_subtype
+  simpa [Function.comp_def, h.basis_apply] using
+    (h.basis b).linearIndependent.map' Q.subtype Q.ker_subtype
 
 /-- If `Q` is the scalar extension of `E` to the Laurent polynomials, then no nonzero element of `E`
 lies in `T L₀`: it would be `T e` with `e ∈ E`. -/
@@ -213,7 +212,8 @@ theorem bijective_latticeSectionsToZeroLattice_of_isBaseChange_form
         (coe_latticeSectionsInclForm Q L₀ L_inf) h hQ).ge.trans (Submodule.span_le.2 fun _ hx =>
           Submodule.span_le_restrictScalars K (RatFunc K) _ (b.span_range_coe.ge hx)))
   refine bijective_latticeSectionsToZeroLattice_of_basis ((B.restrictScalars _).map
-    (LinearEquiv.ofEq _ _ (span_range_eq_zeroLattice (eq_zero_of_isBaseChange_form h) B (by simp [B])))) ?_
+    (LinearEquiv.ofEq _ _
+      (span_range_eq_zeroLattice (eq_zero_of_isBaseChange_form h) B (by simp [B])))) ?_
   simp [B]
 
 /-! ### The basis given by a balanced triple -/
@@ -358,23 +358,17 @@ end IsBalancedTriple
 
 /-! ### The scalar extension criteria -/
 
-/-- If `E` spans `V`, then so does every set that contains `E`. -/
-private theorem span_eq_top_of_latticeSections_subset {S : Set V}
-    (hE : Submodule.span (RatFunc K) (latticeSections Q L₀ L_inf : Set V) = ⊤)
-    (hS : ∀ x ∈ latticeSections Q L₀ L_inf, x ∈ S) : Submodule.span (RatFunc K) S = ⊤ :=
-  top_le_iff.1 (hE.ge.trans (Submodule.span_mono hS))
-
 /-- If `E` spans `V` and `E → L₀ / T L₀` is bijective, then the triple is balanced. -/
 theorem isBalancedTriple_of_span_latticeSections_eq_top
     (hE : Submodule.span (RatFunc K) (latticeSections Q L₀ L_inf : Set V) = ⊤)
     (h : Function.Bijective (latticeSectionsToZeroLattice Q L₀ L_inf)) :
     IsBalancedTriple Q L₀ L_inf where
-  span_form_eq_top := span_eq_top_of_latticeSections_subset hE fun _ hx =>
-    (mem_latticeSections.1 hx).1
-  span_zeroLattice_eq_top := span_eq_top_of_latticeSections_subset hE fun _ hx =>
-    (mem_latticeSections.1 hx).2.1
-  span_inftyLattice_eq_top := span_eq_top_of_latticeSections_subset hE fun _ hx =>
-    (mem_latticeSections.1 hx).2.2
+  span_form_eq_top := eq_top_mono (Submodule.span_mono fun _ hx =>
+    (mem_latticeSections.1 hx).1) hE
+  span_zeroLattice_eq_top := eq_top_mono (Submodule.span_mono fun _ hx =>
+    (mem_latticeSections.1 hx).2.1) hE
+  span_inftyLattice_eq_top := eq_top_mono (Submodule.span_mono fun _ hx =>
+    (mem_latticeSections.1 hx).2.2) hE
   bijective_latticeSectionsToZeroLattice := h
 
 /-- **The scalar extension criterion for `Q`.** If `Q` spans `V`, then the triple is balanced
@@ -408,8 +402,8 @@ theorem isBalancedTriple_iff_isBaseChange_inftyLattice
   have hE := span_latticeSections_eq_top_of_isBaseChange
     (coe_latticeSectionsInclInftyLattice Q L₀ L_inf) h h_inf
   refine (isBalancedTriple_iff_bijective_latticeSectionsToInftyLattice
-    (span_eq_top_of_latticeSections_subset hE fun _ hx => (mem_latticeSections.1 hx).1)
-    (span_eq_top_of_latticeSections_subset hE fun _ hx => (mem_latticeSections.1 hx).2.1) h_inf).2
+    (eq_top_mono (Submodule.span_mono fun _ hx => (mem_latticeSections.1 hx).1) hE)
+    (eq_top_mono (Submodule.span_mono fun _ hx => (mem_latticeSections.1 hx).2.1) hE) h_inf).2
     (bijective_latticeSectionsToInftyLattice_of_isBaseChange_inftyLattice h)
 
 end TauCeti
