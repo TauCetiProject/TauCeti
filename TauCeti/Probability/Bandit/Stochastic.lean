@@ -8,6 +8,10 @@ module
 public import TauCeti.Probability.Bandit.HalvingSchedule
 public import TauCeti.Probability.Bandit.Policy
 public import Mathlib.MeasureTheory.Measure.DiracProba
+import Mathlib.Data.Finset.CastCard
+import TauCeti.Data.Fin.Crossing
+import TauCeti.MeasureTheory.Integral.Bochner.ExceptionalSet
+import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
 import TauCeti.MeasureTheory.Measure.Real
@@ -50,6 +54,14 @@ plays the arm `(ω t).1` and receives the reward `(ω t).2`.
   with a single arm, its gap is `0` and, if its mean is finite, every policy has regret `0`.
 * `TauCeti.Bandit.regret_const`: under the same hypothesis, the constant policy at `a` has regret
   `n * gap ν a`.
+* `TauCeti.Bandit.mul_measureReal_pullCount_le_le_regret`,
+  `TauCeti.Bandit.gap_mul_measureReal_le_pullCount_le_regret`: the regret is at least proportional
+  to the probability that an arm whose competitors all have gap at least `d` is played few times,
+  and to the probability that an arm of positive gap is played many times. These are the two
+  estimates by which lower bounds on the probabilities of events of the history become lower
+  bounds on the regret.
+* `MeasureTheory.Measure.exists_ne_mul_integral_pullCount_le`: among `K ≥ 2` arms, some arm other
+  than a given one has an expected pull count of at most `t / (K - 1)` before round `t`.
 
 The conditional law of the reward of a round given the earlier rounds and its arm is
 `TauCeti.Bandit.condDistrib_reward_zero` for round `0` and `TauCeti.Bandit.condDistrib_reward_succ`
@@ -61,7 +73,8 @@ When the policy plays a fixed arm `a` in round `0`, the arm and reward of round 
 ## References
 
 * T. Lattimore and C. Szepesvári, *Bandit Algorithms* (2020), Section 4.5 for gaps and pull
-  counts, and Lemma 4.5 and Lemma 4.4 for the regret decomposition.
+  counts, Lemma 4.5 and Lemma 4.4 for the regret decomposition, and the proof of Theorem 15.2 for
+  the lower bounds on the regret by the probabilities of few or many plays of an arm.
 -/
 
 public section
@@ -215,6 +228,21 @@ theorem pullCount_mono : Monotone fun t ↦ pullCount a t ω :=
 theorem pullCount_eq_sum : pullCount a t ω = ∑ s ∈ range t, if (ω s).1 = a then 1 else 0 := by
   rw [pullCount_eq_phaseCount, phaseCount_def, card_filter, range_eq_Ico]
 
+/-- An arm is played at most once per round. -/
+theorem pullCount_le : pullCount a t ω ≤ t := by
+  simpa only [pullCount_eq_phaseCount, Nat.sub_zero] using phaseCount_le_sub a 0 t ω
+
+/-- If the arm `a` has more than `u` plays before round `n`, some round `t < n` plays `a` after
+exactly `u` earlier plays of it: the pull count increases by at most one per round. -/
+theorem exists_arm_eq_and_pullCount_eq_of_lt_pullCount {u n : ℕ} (h : u < pullCount a n ω) :
+    ∃ t < n, (ω t).1 = a ∧ pullCount a t ω = u := by
+  obtain ⟨t, ht, htu⟩ := Fin.exists_castSucc_le_and_lt_succ (fun i : Fin (n + 1) ↦ pullCount a i ω)
+    (by simp) h
+  simp only [Fin.val_castSucc, Fin.val_succ, pullCount_succ] at ht htu
+  split_ifs at htu with ha
+  · exact ⟨t, t.isLt, ha, by omega⟩
+  · omega
+
 /-- With finitely many arms, the pull counts before round `t` add up to `t`. -/
 @[simp]
 theorem sum_pullCount [Fintype ι] : ∑ a, pullCount a t ω = t := by
@@ -309,6 +337,41 @@ theorem _root_.MeasureTheory.Measure.sum_integral_pullCount [Fintype ι] [Measur
         sum_congr rfl fun t _ ↦ sum_measureReal_preimage_singleton_eq_one fun a ↦
           (measurableSet_singleton a).preimage (measurable_fst.comp (measurable_pi_apply t))
     _ = n := by simp
+
+/-- If, almost surely outside a set `E` of trajectories, the arm `a` has at most `u` plays before
+round `n`, then its expected pull count before round `n` is at most `u + n * P(E)`. The set `E`
+need not be measurable. -/
+theorem integral_pullCount_le_add_mul_measureReal [MeasurableSpace ι]
+    {μ : Measure (ℕ → ι × ℝ)} [IsProbabilityMeasure μ] {n u : ℕ} {E : Set (ℕ → ι × ℝ)}
+    (h : ∀ᵐ ω ∂μ, ω ∉ E → pullCount a n ω ≤ u) :
+    ∫ ω, (pullCount a n ω : ℝ) ∂μ ≤ u + n * μ.real E :=
+  integral_le_add_mul_measureReal (.of_forall fun _ ↦ Nat.cast_nonneg _)
+    (.of_forall fun _ ↦ le_add_of_nonneg_of_le (Nat.cast_nonneg _) (Nat.cast_le.2 pullCount_le))
+    (by filter_upwards [h] with ω hω hωE using Nat.cast_le.2 (hω hωE))
+
+variable [MeasurableSpace ι] [MeasurableSingletonClass ι]
+
+/-- Under a finite measure on trajectories, the pull count of an arm is integrable. -/
+theorem integrable_pullCount {μ : Measure (ℕ → ι × ℝ)} [IsFiniteMeasure μ] (a : ι) (t : ℕ) :
+    Integrable (fun ω ↦ (pullCount a t ω : ℝ)) μ := by
+  refine Integrable.of_bound (by fun_prop) t (ae_of_all _ fun ω ↦ ?_)
+  rw [Real.norm_natCast, Nat.cast_le]
+  exact pullCount_le
+
+/-- With finitely many arms, at least two of them, under a probability measure on trajectories,
+some arm `b ≠ a` has an expected pull count before round `t` of at most `t / (K - 1)`, where `K`
+is the number of arms. -/
+theorem _root_.MeasureTheory.Measure.exists_ne_mul_integral_pullCount_le [Fintype ι]
+    [Nontrivial ι] (μ : Measure (ℕ → ι × ℝ)) [IsProbabilityMeasure μ] (a : ι) (t : ℕ) :
+    ∃ b ≠ a, ((Fintype.card ι : ℝ) - 1) * ∫ ω, (pullCount b t ω : ℝ) ∂μ ≤ t := by
+  obtain ⟨b, hb, hmin⟩ := (univ.erase a).exists_min_image
+    (fun b ↦ ∫ ω, (pullCount b t ω : ℝ) ∂μ) univ_nontrivial.erase_nonempty
+  refine ⟨b, ne_of_mem_erase hb, ?_⟩
+  have hcard : ((Fintype.card ι : ℝ) - 1) = #(univ.erase a) := by
+    rw [cast_card_erase_of_mem (mem_univ a), card_univ]
+  rw [hcard, ← nsmul_eq_mul, ← μ.sum_integral_pullCount t]
+  exact (card_nsmul_le_sum _ _ _ hmin).trans
+    (sum_le_univ_sum_of_nonneg fun b ↦ integral_nonneg fun ω ↦ Nat.cast_nonneg _)
 
 end Count
 
@@ -436,6 +499,68 @@ theorem regret_const (hν : ∀ a, Integrable (fun x ↦ x) (ν a : Measure ℝ)
     rw [banditLaw_def]
     exact integral_eq_const ((ae_forall_arm_eq_const _ a).mono fun ω hω ↦ by simp only [hω t])
   simp [regret_eq_sum_integral_gap _ hν, h]
+
+/-- If every arm has a finite mean, the gap of the arm `a` times its expected pull count before
+round `n` is at most the regret after `n` rounds. -/
+theorem gap_mul_integral_pullCount_le_regret [DecidableEq ι]
+    (hν : ∀ a, Integrable (fun x ↦ x) (ν a : Measure ℝ)) (a : ι) (n : ℕ) :
+    gap ν a * ∫ ω, (pullCount a n ω : ℝ) ∂banditLaw ν π ≤ regret ν π n := by
+  rw [regret_eq_sum_gap_mul_integral_pullCount π hν]
+  exact single_le_sum (f := fun b ↦ gap ν b * ∫ ω, (pullCount b n ω : ℝ) ∂banditLaw ν π)
+    (fun b _ ↦ mul_nonneg (gap_nonneg ν b) (integral_nonneg fun ω ↦ Nat.cast_nonneg _))
+    (mem_univ a)
+
+/-- If every arm has a finite mean and every arm other than `a` has gap at least `d`, then `d`
+times the expected number of rounds before `n` that do not play `a` is at most the regret after
+`n` rounds. -/
+theorem mul_sub_integral_pullCount_le_regret [DecidableEq ι]
+    (hν : ∀ a, Integrable (fun x ↦ x) (ν a : Measure ℝ)) {a : ι} {d : ℝ}
+    (hd : ∀ b ≠ a, d ≤ gap ν b) (n : ℕ) :
+    d * (n - ∫ ω, (pullCount a n ω : ℝ) ∂banditLaw ν π) ≤ regret ν π n := by
+  have hE (b : ι) : 0 ≤ ∫ ω, (pullCount b n ω : ℝ) ∂banditLaw ν π :=
+    integral_nonneg fun ω ↦ Nat.cast_nonneg _
+  rw [← (banditLaw ν π).sum_integral_pullCount n, ← sum_erase_eq_sub (mem_univ a), mul_sum,
+    regret_eq_sum_gap_mul_integral_pullCount π hν]
+  calc ∑ b ∈ univ.erase a, d * ∫ ω, (pullCount b n ω : ℝ) ∂banditLaw ν π
+      ≤ ∑ b ∈ univ.erase a, gap ν b * ∫ ω, (pullCount b n ω : ℝ) ∂banditLaw ν π :=
+        sum_le_sum fun b hb ↦ mul_le_mul_of_nonneg_right (hd b (ne_of_mem_erase hb)) (hE b)
+    _ ≤ ∑ b, gap ν b * ∫ ω, (pullCount b n ω : ℝ) ∂banditLaw ν π :=
+        sum_le_univ_sum_of_nonneg fun b ↦ mul_nonneg (gap_nonneg ν b) (hE b)
+
+/-- **Regret from few plays of an arm.** If every arm has a finite mean and every arm other than
+`a` has gap at least `d ≥ 0`, then for every threshold `s`, the regret after `n` rounds is at
+least `d * (n - s)` times the probability that `a` is played at most `s` times before round `n`. -/
+theorem mul_measureReal_pullCount_le_le_regret [DecidableEq ι]
+    (hν : ∀ a, Integrable (fun x ↦ x) (ν a : Measure ℝ)) {a : ι} {d : ℝ} (hd₀ : 0 ≤ d)
+    (hd : ∀ b ≠ a, d ≤ gap ν b) (n : ℕ) (s : ℝ) :
+    d * (n - s) * (banditLaw ν π).real {ω | (pullCount a n ω : ℝ) ≤ s} ≤ regret ν π n := by
+  refine le_trans ?_ (mul_sub_integral_pullCount_le_regret π hν hd n)
+  rw [mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ hd₀
+  have hint := integrable_pullCount (μ := banditLaw ν π) a n
+  have hset : {ω | (pullCount a n ω : ℝ) ≤ s} =
+      {ω | (n : ℝ) - s ≤ n - pullCount a n ω} := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, sub_le_sub_iff_left]
+  rw [hset]
+  calc ((n : ℝ) - s) * (banditLaw ν π).real {ω | (n : ℝ) - s ≤ n - pullCount a n ω}
+      ≤ ∫ ω, ((n : ℝ) - pullCount a n ω) ∂banditLaw ν π :=
+        mul_meas_ge_le_integral_of_nonneg
+          (ae_of_all _ fun ω ↦ sub_nonneg.2 (Nat.cast_le.2 pullCount_le))
+          ((integrable_const _).sub hint) _
+    _ = n - ∫ ω, (pullCount a n ω : ℝ) ∂banditLaw ν π := by
+        rw [integral_const_sub hint, probReal_univ, one_smul]
+
+/-- **Regret from many plays of an arm.** If every arm has a finite mean, then for every
+threshold `s`, the regret after `n` rounds is at least the gap of the arm `a` times `s` times the
+probability that `a` is played at least `s` times before round `n`. -/
+theorem gap_mul_measureReal_le_pullCount_le_regret [DecidableEq ι]
+    (hν : ∀ a, Integrable (fun x ↦ x) (ν a : Measure ℝ)) (a : ι) (n : ℕ) (s : ℝ) :
+    gap ν a * s * (banditLaw ν π).real {ω | s ≤ (pullCount a n ω : ℝ)} ≤ regret ν π n := by
+  refine le_trans ?_ (gap_mul_integral_pullCount_le_regret π hν a n)
+  rw [mul_assoc]
+  exact mul_le_mul_of_nonneg_left (mul_meas_ge_le_integral_of_nonneg
+    (ae_of_all _ fun ω ↦ Nat.cast_nonneg _) (integrable_pullCount a n) s) (gap_nonneg ν a)
 
 end Regret
 

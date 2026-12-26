@@ -37,6 +37,9 @@ before they are specialized.
   which `A` embeds.
 * `one_tmul_eq_sum_smul`: a linear relation over `A` between elements of `U_A`, checked in `U_v`,
   holds in `U_R`.
+* `specializedDividedE_mul_specializedDividedE`, `specializedDividedF_mul_specializedDividedF`:
+  `Eᵢ^(a) Eᵢ^(b) = [a + b choose a]ᵢ Eᵢ^(a+b)` in `U_R`, and the same for `Fᵢ`, where the
+  coefficient is the image in `R` of `laurentQuantumBinomialAt D i (a + b) a`.
 * `specializedToralBinomial_add_one`: the Pascal recurrence for the toral binomials in `U_R`.
 * `adjoin_one_tmul_image_integralFormGenerators`: the images `1 ⊗ x` of the generators `x` of `U_A`
   generate `U_R` over `R`.
@@ -47,6 +50,9 @@ before they are specialized.
   `1 ⊗ Eᵢ^(r)` by `v^(r⟨αᵢ, y⟩)` and `1 ⊗ Fᵢ^(r)` by `v^(-r⟨αᵢ, y⟩)`, for every `R`.
 * `toSpecialized_pow`, `specializedDividedE_one_pow`, `specializedDividedF_one_pow`: the relation
   `xⁿ = [n]! x^(n)` in `U_R`, for every `R`. If `[n]!` is zero in `R`, then `xⁿ = 0`.
+* `specializedDividedE_one_pow_of_algebraMap_T_eq_one`,
+  `specializedDividedF_one_pow_of_algebraMap_T_eq_one`: `(Eᵢ^(1))ⁿ = n! Eᵢ^(n)` and
+  `(Fᵢ^(1))ⁿ = n! Fᵢ^(n)` if `v^dᵢ = 1`, in particular at `v = 1`.
 * `toSpecialized_quantumDividedPower`, `quantumDividedPower_specializedDividedE`,
   `quantumDividedPower_specializedDividedF`: over a field `K`, the specialized divided powers are
   the divided powers `xⁿ / [n]!` formed in `U_K`, when `[n]! ≠ 0` in `K`.
@@ -298,6 +304,59 @@ theorem specializedDividedF_one_pow (i : ι) (n : ℕ) :
         specializedDividedF D R i n := by
   simpa only [specializedDividedF_def, toSpecialized_apply] using
     toSpecialized_pow R (D.symmetrizer_pos i) (quantumDividedPower_f_mem_integralForm i) n
+
+/-- If `v^dᵢ = 1` in `R`, for example if `v = 1`, then `(Eᵢ^(1))ⁿ = n! Eᵢ^(n)` in `U_R`. So
+`Eᵢ^(n)` is `(Eᵢ^(1))ⁿ / n!` if `n!` is invertible in `R`. -/
+theorem specializedDividedE_one_pow_of_algebraMap_T_eq_one {i : ι}
+    (hR : algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i)) = 1) (n : ℕ) :
+    specializedDividedE D R i 1 ^ n = (n.factorial : R) • specializedDividedE D R i n := by
+  rw [specializedDividedE_one_pow,
+    algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one hR]
+
+/-- If `v^dᵢ = 1` in `R`, for example if `v = 1`, then `(Fᵢ^(1))ⁿ = n! Fᵢ^(n)` in `U_R`. So
+`Fᵢ^(n)` is `(Fᵢ^(1))ⁿ / n!` if `n!` is invertible in `R`. -/
+theorem specializedDividedF_one_pow_of_algebraMap_T_eq_one {i : ι}
+    (hR : algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i)) = 1) (n : ℕ) :
+    specializedDividedF D R i 1 ^ n = (n.factorial : R) • specializedDividedF D R i n := by
+  rw [specializedDividedF_one_pow,
+    algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one hR]
+
+variable {D R}
+
+/-- The product of two divided powers in `vᵢ` of an element of `U_v`, all of whose divided powers
+lie in `U_A`, specialized to `U_R`. -/
+private theorem one_tmul_quantumDividedPower_mul (i : ι)
+    {u : QuantizedEnvelopingAlgebra D (laurentParameter (FractionRing ℤ[T;T⁻¹]))}
+    (hu : ∀ n, quantumDividedPower (laurentParameter (FractionRing ℤ[T;T⁻¹]) ^ D.symmetrizer i)
+      u n ∈ integralForm D (FractionRing ℤ[T;T⁻¹])) (a b : ℕ) :
+    (1 ⊗ₜ ⟨_, hu a⟩ * 1 ⊗ₜ ⟨_, hu b⟩ : IntegralFormBaseChange D R) =
+      algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i (a + b) a) • 1 ⊗ₜ ⟨_, hu (a + b)⟩ := by
+  rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul, algebraMap_smul, ← TensorProduct.tmul_smul]
+  refine congrArg _ (Subtype.ext ?_)
+  rw [Subalgebra.coe_mul, Subalgebra.coe_smul, ← algebraMap_smul (FractionRing ℤ[T;T⁻¹]),
+    algebraMap_laurentQuantumBinomialAt]
+  simpa using quantumDividedPower_mul_quantumDividedPower u (quantumFactorial_ne_zero
+    ((isGenericQuantumParameter_laurentParameter _).pow (D.symmetrizer_pos i)) (a + b))
+
+variable (D R)
+
+/-- `Eᵢ^(a) Eᵢ^(b) = [a + b choose a]ᵢ Eᵢ^(a+b)` in `U_R`. Over a field the coefficient is the
+binomial at `qᵢ`, by `algebraMap_laurentQuantumBinomialAt`. -/
+theorem specializedDividedE_mul_specializedDividedE (i : ι) (a b : ℕ) :
+    specializedDividedE D R i a * specializedDividedE D R i b =
+      algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i (a + b) a) •
+        specializedDividedE D R i (a + b) := by
+  simpa only [specializedDividedE_def] using
+    one_tmul_quantumDividedPower_mul i (quantumDividedPower_e_mem_integralForm i) a b
+
+/-- `Fᵢ^(a) Fᵢ^(b) = [a + b choose a]ᵢ Fᵢ^(a+b)` in `U_R`. Over a field the coefficient is the
+binomial at `qᵢ`, by `algebraMap_laurentQuantumBinomialAt`. -/
+theorem specializedDividedF_mul_specializedDividedF (i : ι) (a b : ℕ) :
+    specializedDividedF D R i a * specializedDividedF D R i b =
+      algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i (a + b) a) •
+        specializedDividedF D R i (a + b) := by
+  simpa only [specializedDividedF_def] using
+    one_tmul_quantumDividedPower_mul i (quantumDividedPower_f_mem_integralForm i) a b
 
 section Field
 

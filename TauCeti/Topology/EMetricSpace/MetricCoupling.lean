@@ -72,6 +72,8 @@ coupling or identically `∞`.
   `TauCeti.isMetricCoupling_top` and `TauCeti.isMetricCoupling_edist_add_edist`: the basic
   constructions.
 * `TauCeti.IsMetricCoupling.comp`: gluing two metric couplings along a common space.
+* `TauCeti.IsMetricCoupling.exists_forall_apply_eq_mul`: multiplying the cross distances by the
+  factor by which two maps multiply the distances of the two spaces.
 * `TauCeti.IsMetricCoupling.edist_sum_ne_top`, `TauCeti.IsMetricCoupling.isometry_inl`,
   `TauCeti.IsMetricCoupling.isometry_inr` and `TauCeti.IsMetricCoupling.compactSpace`: finiteness,
   the two inclusion isometries and compactness for the glued pseudometric.
@@ -374,6 +376,37 @@ theorem comp (hf : IsMetricCoupling f) (hg : IsMetricCoupling g) :
       _ ≤ g y z + (edist y y' + g y' z') := by gcongr; exact hg.le_edist_add_left y y' z'
       _ ≤ g y z + ((f x y + f x y') + g y' z') := by gcongr; exact hf.edist_right_le x y y'
       _ = f x y + g y z + (f x y' + g y' z') := by ring
+
+/-- **Scaling a metric coupling.** Let `g : X → X'` and `h : Y → Y'` multiply all distances by `a`.
+A metric coupling `f` of `X` and `Y` gives a metric coupling of `X'` and `Y'` whose cross distances
+between the points `g x` and `h y` are `a * f x y`. The maps need not be onto: the other points of
+`X'` and `Y'` are joined through the images of `g` and `h`. The factor `a = 0`, which puts all the
+points of each image at distance `0`, is allowed. -/
+theorem exists_forall_apply_eq_mul {X' Y' : Type*} [PseudoEMetricSpace X'] [PseudoEMetricSpace Y']
+    (hf : IsMetricCoupling f) {a : ℝ≥0∞} {g : X → X'} {h : Y → Y'}
+    (hga : ∀ x x', edist (g x) (g x') = a * edist x x')
+    (hha : ∀ y y', edist (h y) (h y') = a * edist y y') :
+    ∃ f' : X' → Y' → ℝ≥0∞, IsMetricCoupling f' ∧ ∀ x y, f' (g x) (h y) = a * f x y := by
+  -- For the distances induced by `g` and `h`, the function `a * f` is a metric coupling.
+  have haf : @IsMetricCoupling X Y (.induced g ‹_›) (.induced h ‹_›) fun x y ↦ a * f x y := by
+    refine @IsMetricCoupling.mk X Y (.induced g ‹_›) (.induced h ‹_›) _ (fun x x' y ↦ ?_)
+      (fun x y y' ↦ ?_) (fun x x' y ↦ ?_) fun x y y' ↦ ?_
+    · exact (mul_le_mul_right (hf.le_edist_add_left x x' y) a).trans_eq
+        (by rw [mul_add, ← hga]; rfl)
+    · exact (mul_le_mul_right (hf.le_add_edist_right x y y') a).trans_eq
+        (by rw [mul_add, ← hha]; rfl)
+    · exact (hga x x').trans_le
+        ((mul_le_mul_right (hf.edist_left_le x x' y) a).trans_eq (mul_add ..))
+    · exact (hha y y').trans_le
+        ((mul_le_mul_right (hf.edist_right_le x y y') a).trans_eq (mul_add ..))
+  let _ : PseudoEMetricSpace X := .induced g ‹_›
+  let _ : PseudoEMetricSpace Y := .induced h ‹_›
+  refine ⟨_, ((IsMetricCoupling.of_isometry isometry_id (S := g) fun _ _ ↦ rfl).comp haf).comp
+    (.of_isometry (T := h) (fun _ _ ↦ rfl) isometry_id), fun x y ↦ le_antisymm ?_ ?_⟩
+  · exact iInf_le_of_le y ((add_le_add_left (iInf_le _ x) _).trans_eq (by simp))
+  · refine le_iInf fun y' ↦ ?_
+    rw [ENNReal.iInf_add]
+    exact le_iInf fun x' ↦ haf.le_edist_add_add_edist x x' y y'
 
 open Metric Set in
 /-- **The Hausdorff term of a metric coupling.** In `X ⊕ Y` glued by `f`, the Hausdorff edistance

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Deformation.FirstOrder
-public import TauCeti.RingTheory.PowerSeries.Jet
+public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 import TauCeti.RingTheory.Polynomial.Truncated.Derivative
 import TauCeti.RingTheory.PowerSeries.Matrix.Jet
 

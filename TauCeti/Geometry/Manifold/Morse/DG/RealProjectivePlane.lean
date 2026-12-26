@@ -622,18 +622,7 @@ theorem bijective_dgMorseMaxComponent_signLocalSystem_neg_projectiveMomentFuncti
     (by simp), surjective_dgMorseMaxComponent_classical _ hf.neg hdense hθ hc S _ hmax (by simp)
       (dgMorseComplex_d_neg_two_eq_zero_signLocalSystem_neg_projectiveMomentFunction_real hX hf
         𝔬 hdense hc o' hθ S hS H)⟩
-  -- A critical point of index `2` for `-f` is a critical point of index `0` for `f`, and `f` has a
-  -- single minimum.
-  have hmin (y : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (-projectiveMomentFunction ℝ w))
-      (hy : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (-projectiveMomentFunction ℝ w) y =
-        Module.finrank ℝ (Fin 2 → ℝ)) :
-      (y : ℙ ℝ (Fin 3 → ℝ)) ∈ {x | mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w) x =
-        0 ∧ manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) x = 0} :=
-    ⟨mem_criticalPoints_iff_mfderiv_eq_zero.1 (Set.equivOfEq criticalPoints_neg y).property,
-      (hf.manifoldMorseIndex_neg_eq_iff (Set.equivOfEq criticalPoints_neg y).property
-        (add_zero _)).1 hy⟩
-  exact Subtype.ext (subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real hw 0
-    (hmin x hx) (hmin xmax hmax))
+  exact eq_of_manifoldMorseIndex_neg_projectiveMomentFunction_real_eq_finrank hw hx hmax
 
 end Orientation
 

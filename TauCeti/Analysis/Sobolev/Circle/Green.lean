@@ -191,16 +191,9 @@ variable [CompleteSpace F] {hA : IsSelfAdjoint (laplacianRealization F T)}
 `(2πn/T)⁻²` of its eigenvalue, read as `0` when the eigenvalue is `0`. -/
 theorem greenOperator_laplacianRealization_single (n : ℤ) (x : F) :
     (laplacianRealization F T).greenOperator hA h (single n x) =
-      (((2 * π * n / T) ^ 2 : ℝ) : ℂ)⁻¹ • single n x := by
-  rcases eq_or_ne (((2 * π * n / T) ^ 2 : ℝ) : ℂ) 0 with hμ | hμ
-  · -- A zero eigenvalue: the monomial lies in the kernel, on which the Green operator vanishes.
-    rw [hμ, inv_zero, zero_smul]
-    refine (laplacianRealization F T).greenOperator_apply_of_mem_ker hA h ?_
-    refine LinearPMap.mem_ker_iff.2 ⟨⟨single n x, single_mem_domain_laplacianRealization n x⟩,
-      rfl, ?_⟩
-    rw [laplacianRealization_single, hμ, zero_smul]
-  · exact (laplacianRealization F T).greenOperator_apply_of_apply_eq_smul hA h
-      ⟨single n x, single_mem_domain_laplacianRealization n x⟩ hμ (laplacianRealization_single n x)
+      (((2 * π * n / T) ^ 2 : ℝ) : ℂ)⁻¹ • single n x :=
+  (laplacianRealization F T).greenOperator_apply_of_apply_eq_smul hA h
+    ⟨single n x, single_mem_domain_laplacianRealization n x⟩ (laplacianRealization_single n x)
 
 /-- **The Green operator of `-∂²` is the circle Green operator.** The abstract Green operator of
 the self-adjoint operator `-∂²`, vanishing on its kernel and inverting it on the orthogonal

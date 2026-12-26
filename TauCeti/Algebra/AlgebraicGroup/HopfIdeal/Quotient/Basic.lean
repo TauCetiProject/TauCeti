@@ -46,6 +46,9 @@ The same quotient of a finite-type commutative Hopf algebra is again an object o
   morphism out of a quotient induced by a morphism killing the Hopf ideal, and its uniqueness.
 * `CommHopfAlgCat.toIdeal_le_ker_of_mkQuotient_comp`: a morphism factoring through
   the quotient by a Hopf ideal kills that ideal.
+* `CommHopfAlgCat.quotient_quotient_eq_of_eq` and
+  `CommHopfAlgCat.mkQuotient_comp_mkQuotient_comp_eqToHom`: transport of an iterated quotient and
+  of its quotient morphism along an equality of Hopf ideals.
 * `CommHopfAlgCat.quotientMapOfLe`: the morphism `H ⧸ I ⟶ H ⧸ J` induced by
   `I ≤ J`.
 * `CommHopfAlgCat.quotientMapOfLe_surjective`: quotient-to-quotient coordinate maps are
@@ -273,6 +276,28 @@ theorem mkQuotient_comp_eqToHom {I J : HopfIdeal R H} (hIJ : I = J) :
     mkQuotient H J ≫ eqToHom (congrArg (quotient H) hIJ.symm) = mkQuotient H I := by
   subst J
   rfl
+
+/-- Let `K` attach to each Hopf ideal `I` of `H` a Hopf ideal of `H ⧸ I`. For equal Hopf ideals
+`I` and `J`, the iterated quotients by `I` and `K I` and by `J` and `K J` are equal. -/
+theorem quotient_quotient_eq_of_eq (K : ∀ I : HopfIdeal R H, HopfIdeal R (quotient H I))
+    {I J : HopfIdeal R H} (hIJ : I = J) {K₁ : HopfIdeal R (quotient H I)} (hK₁ : K₁ = K I)
+    {K₂ : HopfIdeal R (quotient H J)} (hK₂ : K₂ = K J) :
+    quotient (quotient H I) K₁ = quotient (quotient H J) K₂ := by
+  subst hIJ hK₁ hK₂
+  rfl
+
+/-- Transporting an iterated quotient along an equality of Hopf ideals transports its quotient
+morphism from `H`. -/
+@[reassoc]
+theorem mkQuotient_comp_mkQuotient_comp_eqToHom
+    (K : ∀ I : HopfIdeal R H, HopfIdeal R (quotient H I)) {I J : HopfIdeal R H} (hIJ : I = J)
+    {K₁ : HopfIdeal R (quotient H I)} (hK₁ : K₁ = K I)
+    {K₂ : HopfIdeal R (quotient H J)} (hK₂ : K₂ = K J) :
+    mkQuotient H I ≫ mkQuotient (quotient H I) K₁ ≫
+        eqToHom (quotient_quotient_eq_of_eq K hIJ hK₁ hK₂) =
+      mkQuotient H J ≫ mkQuotient (quotient H J) K₂ := by
+  subst hIJ hK₁ hK₂
+  rw [eqToHom_refl, Category.comp_id]
 
 /-- If restriction after a surjective morphism is a quotient map, an ideal killed by
 restriction pulls back into that quotient's defining ideal. -/

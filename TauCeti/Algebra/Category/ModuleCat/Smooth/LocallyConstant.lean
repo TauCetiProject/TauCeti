@@ -132,6 +132,64 @@ theorem forall_mem_compactOpenIdeal_smul_eq_zero_iff {M : Type*} [AddCommGroup M
   · rw [← mul_one_sub_charFn_of_mem_compactOpenIdeal ha, mul_smul, sub_smul, one_smul, h,
       sub_self, smul_zero]
 
+/-! ### Vectors over finite unions of compact opens -/
+
+section Union
+
+variable {M : Type*} [AddCommGroup M] [Module (LocallyConstant T Λ) M]
+
+/-- A vector killed by `1_A` and by `1_B` is killed by `1_(A ∪ B)`. -/
+theorem charFn_sup_smul_eq_zero {A B : CompactOpens T} {m : M} (hA : A.charFn Λ • m = 0)
+    (hB : B.charFn Λ • m = 0) : (A ⊔ B).charFn Λ • m = 0 := by
+  rw [CompactOpens.charFn_sup, sub_smul, add_smul, mul_smul, hA, hB, smul_zero, add_zero,
+    sub_zero]
+
+/-- A vector killed by each `1_(f i)`, `i ∈ s`, is killed by `1_(⋃ i ∈ s, f i)`. -/
+theorem charFn_finsetSup_smul_eq_zero {ι : Type*} {s : Finset ι} {f : ι → CompactOpens T}
+    {m : M} (h : ∀ i ∈ s, (f i).charFn Λ • m = 0) : (s.sup f).charFn Λ • m = 0 := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s _ ih =>
+    rw [Finset.sup_insert]
+    exact charFn_sup_smul_eq_zero (h a (Finset.mem_insert_self a s))
+      (ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi))
+
+/-- A vector supported on a compact open `W` is zero if it is killed by `1_V` for every compact
+open `V` in some family covering `W`. -/
+theorem eq_zero_of_forall_charFn_smul_eq_zero {W : CompactOpens T} {P : CompactOpens T → Prop}
+    (hP : ∀ x ∈ W, ∃ V, P V ∧ x ∈ V) {m : M} (hm : W.charFn Λ • m = m)
+    (h : ∀ V, P V → V.charFn Λ • m = 0) : m = 0 := by
+  obtain ⟨t, hle⟩ := CompactOpens.exists_finset_le_sup_of_forall_mem hP
+  rw [← hm, ← CompactOpens.charFn_mul_charFn_of_le Λ hle, mul_smul,
+    charFn_finsetSup_smul_eq_zero fun V _ ↦ h V.val V.property, smul_zero]
+
+/-- Two vectors supported on a compact open `W` are equal if `1_V` acts on them alike for every
+compact open `V` in some family covering `W`. -/
+theorem eq_of_forall_charFn_smul_eq {W : CompactOpens T} {P : CompactOpens T → Prop}
+    (hP : ∀ x ∈ W, ∃ V, P V ∧ x ∈ V) {m m' : M} (hm : W.charFn Λ • m = m)
+    (hm' : W.charFn Λ • m' = m') (h : ∀ V, P V → V.charFn Λ • m = V.charFn Λ • m') : m = m' :=
+  sub_eq_zero.1 <| eq_zero_of_forall_charFn_smul_eq_zero (Λ := Λ) hP (by rw [smul_sub, hm, hm'])
+    fun V hV ↦ by rw [smul_sub, h V hV, sub_self]
+
+/-- Vectors over compact opens `A` and `B` that agree over `A ∩ B` glue to a vector over
+`A ∪ B`: if `1_A • a = a`, `1_B • b = b` and `1_B • a = 1_A • b`, some `c` with
+`1_(A ∪ B) • c = c` has `1_A • c = a` and `1_B • c = b`, namely `c = a + b - 1_A • b`. -/
+theorem exists_charFn_smul_eq_and_charFn_smul_eq {A B : CompactOpens T} {a b : M}
+    (ha : A.charFn Λ • a = a) (hb : B.charFn Λ • b = b) (hab : B.charFn Λ • a = A.charFn Λ • b) :
+    ∃ c : M, (A ⊔ B).charFn Λ • c = c ∧ A.charFn Λ • c = a ∧ B.charFn Λ • c = b := by
+  have hA : (A ⊔ B).charFn Λ • a = a := by
+    rw [← ha, ← mul_smul, CompactOpens.charFn_mul_charFn_of_ge Λ le_sup_left]
+  have hB : (A ⊔ B).charFn Λ • b = b := by
+    rw [← hb, ← mul_smul, CompactOpens.charFn_mul_charFn_of_ge Λ le_sup_right]
+  refine ⟨a + b - A.charFn Λ • b, ?_, ?_, ?_⟩
+  · rw [smul_sub, smul_add, smul_smul, CompactOpens.charFn_mul_charFn_of_ge Λ le_sup_left, hA, hB]
+  · rw [smul_sub, smul_add, smul_smul, (CompactOpens.isIdempotentElem_charFn Λ A).eq, ha,
+      add_sub_cancel_right]
+  · rw [smul_sub, smul_add, smul_smul, mul_comm, ← smul_smul, hb, hab, add_sub_cancel_left]
+
+end Union
+
 /-! ### Smooth modules -/
 
 section Smooth

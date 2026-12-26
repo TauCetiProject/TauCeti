@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Exchangeability.ConditionallyIID.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 -- Non-public: the `measurable_probabilityMeasure_toMeasure_apply` lemmas evaluate a random measure
 -- at a fixed measurable set, in the `ℝ≥0∞` and `.toReal` forms.
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Ext
@@ -179,21 +180,6 @@ private theorem integrable_mul_of_nonneg_of_le_one [IsFiniteMeasure μ] {u v : �
   rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hu0, abs_of_nonneg hv0]
   nlinarith
 
-/-- **Expanding a centred product.** Whenever the four products are integrable, the integral of
-`(u - q)(v - q)` splits into the four moments of the product expansion. -/
-private theorem integral_sub_mul_sub {u v q : Ω → ℝ}
-    (hi1 : Integrable (fun ω ↦ u ω * v ω) μ) (hi2 : Integrable (fun ω ↦ q ω * u ω) μ)
-    (hi3 : Integrable (fun ω ↦ q ω * v ω) μ) (hi4 : Integrable (fun ω ↦ q ω ^ 2) μ) :
-    ∫ ω, (u ω - q ω) * (v ω - q ω) ∂μ
-      = ∫ ω, u ω * v ω ∂μ - ∫ ω, q ω * u ω ∂μ - ∫ ω, q ω * v ω ∂μ
-        + ∫ ω, q ω ^ 2 ∂μ := by
-  have hexp : ∀ ω, (u ω - q ω) * (v ω - q ω)
-      = u ω * v ω - q ω * u ω - q ω * v ω + q ω ^ 2 := fun ω ↦ by ring
-  have hiB : Integrable (fun ω ↦ u ω * v ω - q ω * u ω) μ := hi1.sub hi2
-  have hiA : Integrable (fun ω ↦ u ω * v ω - q ω * u ω - q ω * v ω) μ := hiB.sub hi3
-  rw [integral_congr_ae (ae_of_all _ hexp), integral_add hiA hi4,
-    integral_sub hiB hi3, integral_sub hi1 hi2]
-
 omit [MeasurableSpace Ω] in
 /-- The real part of a `{0, 1}`-valued `ℝ≥0∞` indicator is the corresponding real indicator. -/
 private theorem toReal_indicator_one (s : Set Ω) (ω : Ω) :
@@ -307,10 +293,10 @@ private theorem ConditionallyIIDWith.integral_indicator_sub_directing_mul_indica
     ⟨ENNReal.toReal_nonneg, measureReal_le_one⟩
   rw [integral_sub_mul_sub
     (integrable_mul_of_nonneg_of_le_one hei hej (hb i) (hb j))
-    (integrable_mul_of_nonneg_of_le_one hq.aemeasurable hei hbq (hb i))
+    (integrable_mul_of_nonneg_of_le_one hei hq.aemeasurable (hb i) hbq)
     (integrable_mul_of_nonneg_of_le_one hq.aemeasurable hej hbq (hb j))
-    (by simpa [sq] using
-      integrable_mul_of_nonneg_of_le_one hq.aemeasurable hq.aemeasurable hbq hbq)]
+    (integrable_mul_of_nonneg_of_le_one hq.aemeasurable hq.aemeasurable hbq hbq)]
+  simp_rw [mul_comm ((X i ⁻¹' B).indicator (1 : Ω → ℝ) _) (((ν _ : Measure α) B).toReal), ← sq]
   by_cases hij : i = j
   · -- On the diagonal the indicator is idempotent, so the first moment appears in place of the
     -- pair moment and the diagonal value is `∫ q - ∫ q²`.

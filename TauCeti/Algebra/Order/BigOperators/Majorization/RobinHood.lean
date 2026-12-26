@@ -5,8 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Segment
+public import Mathlib.Order.Monotone.Monovary
 public import TauCeti.Algebra.Order.BigOperators.Majorization.AddSingle
+import Mathlib.Order.Monotone.MonovaryOrder
 import Mathlib.Tactic.Abel
+import TauCeti.Algebra.Order.BigOperators.Sum.Min
+import TauCeti.LinearAlgebra.Pi.Swap
 
 /-!
 # Robin Hood transfers and sums of majorized vectors
@@ -17,7 +22,14 @@ the coordinate `j`. The result is majorized by `x`. Conversely, a set of tuples 
 transfers and contains `x` contains every antitone tuple with the same total whose prefix sums are
 bounded by those of `x` (the *transfer closure*). For antitone `x` these are the antitone tuples
 majorized by `x`. The transfer closure applies to sets that are not known to be convex, and to
-integer vectors.
+integer vectors. It comes with a count: the number of transfers needed is less than the number of
+coordinates at which the two tuples differ (none when they are equal). For vectors on an arbitrary
+finite index type, the same holds when `x ≺ y` and the two vectors are similarly ordered.
+
+A transfer of a positive amount `δ > x i - x j` between two distinct coordinates `i ≠ j` goes the
+other way and strictly raises `x` in the majorization order.
+If `x ≺ y` are integer vectors that are not permutations of each other, then some transfer of a
+single unit raises `x` strictly and keeps it below `y`.
 
 As an application, a vector `c` majorized by a sum `a + b` is itself a sum `x + y` with `x`
 majorized by `a` and `y` majorized by `b`. For integer vectors this says that every integer point
@@ -35,9 +47,19 @@ of `a` and `b` in general: take `a = (2, 0)`, `b = (0, 0)` and `c = (1, 1)`.
 ## Main results
 
 * `TauCeti.mem_of_prefixSum_le_of_sum_eq`: transfer closure for antitone tuples, in terms of
-  prefix sums.
+  prefix sums; `TauCeti.exists_mem_of_prefixSum_le_of_sum_eq` also counts the transfers.
+* `TauCeti.Majorizes.exists_mem_of_monovary`: the counted transfer closure for similarly ordered
+  vectors on an arbitrary finite index type.
 * `TauCeti.majorizes_robinHood`: a transfer from a coordinate to one with no larger value gives a
   majorized vector, and so does a T-transform (`TauCeti.IsTTransform.majorizes`).
+* `TauCeti.majorizes_robinHood_right`, `TauCeti.not_majorizes_robinHood_left`: a transfer of
+  a nonnegative amount that is at least `x i - x j` gives a vector majorizing `x`, strictly if
+  `i ≠ j` and the amount is positive and larger than `x i - x j`.
+* `TauCeti.Majorizes.exists_majorizes_robinHood_one`: strictly below an integer vector `y`, one
+  unit can be transferred to a different coordinate with no smaller value without leaving the
+  vectors majorized by `y`.
+* `TauCeti.robinHood_mem_segment`: over a linearly ordered field, such a transfer lies in the
+  segment between the vector and its swap of the two coordinates.
 * `TauCeti.Majorizes.exists_eq_add`, `TauCeti.Majorizes.exists_eq_sum`: a vector majorized by a
   sum is a sum of vectors majorized by the summands.
 
@@ -101,6 +123,13 @@ theorem robinHood_apply_of_ne (x : ι → M) {i j k : ι} (hi : k ≠ i) (hj : k
     robinHood x i j δ k = x k := by
   simp [robinHood_def, hi, hj]
 
+/-- A transfer is undone by the transfer of the same amount in the other direction. -/
+@[simp]
+theorem robinHood_robinHood_symm (x : ι → M) (i j : ι) (δ : M) :
+    robinHood (robinHood x i j δ) j i δ = x := by
+  simp only [robinHood_def]
+  abel
+
 /-- A Robin Hood transfer preserves the total sum. -/
 @[simp]
 theorem sum_robinHood [Fintype ι] (x : ι → M) (i j : ι) (δ : M) :
@@ -114,6 +143,34 @@ theorem prefixSum_robinHood (k : ℕ) (x : Fin n → M) (i j : Fin n) (δ : M) :
     prefixSum k (robinHood x i j δ) =
       prefixSum k x - (if (i : ℕ) < k then δ else 0) + (if (j : ℕ) < k then δ else 0) := by
   simp [robinHood_def, prefixSum_def, sum_add_distrib, sum_sub_distrib, sum_pi_single']
+
+/-- Relabelling the coordinates carries a Robin Hood transfer to a Robin Hood transfer. -/
+theorem robinHood_comp_equiv {κ : Type*} [DecidableEq κ] (x : ι → M) (i j : ι) (δ : M)
+    (e : κ ≃ ι) : robinHood x i j δ ∘ e = robinHood (x ∘ e) (e.symm i) (e.symm j) δ := by
+  ext k
+  simp [robinHood_def, Pi.single_apply, Equiv.eq_symm_apply]
+
+/-- A convex combination `a • x + b • (x ∘ Equiv.swap i j)` of a vector and the vector with two
+coordinates swapped is a Robin Hood transfer: it moves the fraction `b` of the difference
+`x i - x j` from the coordinate `i` to the coordinate `j`. Only `a + b = 1` is needed. -/
+theorem smul_add_smul_comp_swap {R : Type*} [Ring R] [Module R M] {a b : R} (hab : a + b = 1)
+    (x : ι → M) (i j : ι) :
+    a • x + b • (x ∘ Equiv.swap i j) = robinHood x i j (b • (x i - x j)) := by
+  obtain rfl : a = 1 - b := eq_sub_of_add_eq hab
+  rw [sub_smul, one_smul, sub_add, ← smul_sub, sub_comp_swap_eq_single_sub_single, smul_sub,
+    ← Pi.single_smul, ← Pi.single_smul, ← sub_add, robinHood_def]
+
+/-- Over a linearly ordered field, every Robin Hood transfer of `x` from the coordinate `i` to a
+coordinate `j` with no larger value lies in the segment between `x` and the vector with the
+coordinates `i` and `j` swapped. -/
+theorem robinHood_mem_segment {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    {x : ι → R} {i j : ι} {δ : R} (hδ : 0 ≤ δ) (hδ' : δ ≤ x i - x j) :
+    robinHood x i j δ ∈ segment R x (x ∘ Equiv.swap i j) := by
+  have hd : 0 ≤ x i - x j := hδ.trans hδ'
+  have hab : 1 - δ / (x i - x j) + δ / (x i - x j) = 1 := sub_add_cancel _ _
+  refine ⟨_, _, sub_nonneg.2 (div_le_one_of_le₀ hδ' hd), div_nonneg hδ hd, hab, ?_⟩
+  rw [smul_add_smul_comp_swap hab, smul_eq_mul,
+    div_mul_cancel_of_imp fun h ↦ hδ.antisymm' (h ▸ hδ')]
 
 /-- Transfers between the same two coordinates add up. -/
 theorem robinHood_add_add (x y : ι → M) (i j : ι) (δ ε : M) :
@@ -161,7 +218,79 @@ theorem IsTTransform.majorizes [Fintype ι] [IsOrderedAddMonoid M] {x y : ι →
   obtain ⟨i, j, δ, σ, hδ, hδ', rfl⟩ := h
   exact (majorizes_comp_perm_left_iff σ).2 (majorizes_robinHood hδ hδ')
 
+/-- A transfer of a nonnegative amount that is at least the difference `x i - x j` from the
+coordinate `i` to the coordinate `j` gives a vector majorizing `x`. -/
+theorem majorizes_robinHood_right [Fintype ι] [IsOrderedAddMonoid M] {x : ι → M} {i j : ι} {δ : M}
+    (hδ : 0 ≤ δ) (hδ' : x i - x j ≤ δ) : Majorizes x (robinHood x i j δ) := by
+  rcases eq_or_ne i j with rfl | hij
+  · simp
+  -- The reverse transfer is a Robin Hood transfer.
+  suffices δ ≤ robinHood x i j δ j - robinHood x i j δ i by
+    simpa using majorizes_robinHood hδ this
+  rw [robinHood_apply_left x hij, robinHood_apply_right x hij]
+  grind
+
+/-- A transfer of a positive amount larger than the difference `x i - x j` from the coordinate `i`
+to a different coordinate `j` gives a vector that is not majorized by `x`. -/
+theorem not_majorizes_robinHood_left [Fintype ι] [IsOrderedAddMonoid M] {x : ι → M} {i j : ι}
+    {δ : M} (hij : i ≠ j) (hδ : 0 < δ) (hδ' : x i - x j < δ) :
+    ¬ Majorizes (robinHood x i j δ) x := by
+  intro h
+  -- Truncate at the larger of the two coordinates; only the summands at `i` and `j` differ.
+  have hle := (majorizes_iff_forall_sum_min_le.1 h).2 (max (x i) (x j))
+  rw [← sub_nonneg, ← sum_sub_distrib, Fintype.sum_eq_add i j hij fun k hk ↦ by
+      rw [robinHood_apply_of_ne x hk.1 hk.2, sub_self],
+    robinHood_apply_left x hij, robinHood_apply_right x hij] at hle
+  grind
+
 end LinearOrder
+
+/-- Transferring one unit from a coordinate of an integer vector to a different one with no smaller
+value lowers the truncated sums `∑ k, min c (x k)` by one at the levels `c` between the two
+coordinates, and does not change the others. -/
+private theorem sum_min_robinHood_one [Fintype ι] (x : ι → ℤ) {i j : ι} (hij : i ≠ j)
+    (hle : x i ≤ x j) (c : ℤ) : ∑ k, min c (robinHood x i j 1 k) =
+      ∑ k, min c (x k) - if x i ≤ c ∧ c ≤ x j then 1 else 0 := by
+  rw [eq_sub_iff_add_eq, ← eq_sub_iff_add_eq', ← sum_sub_distrib,
+    Fintype.sum_eq_add i j hij fun k hk ↦ by rw [robinHood_apply_of_ne x hk.1 hk.2, sub_self],
+    robinHood_apply_left x hij, robinHood_apply_right x hij]
+  split_ifs <;> omega
+
+/-- **Raising an integer vector in the majorization order by one unit.** If `x ≺ y` are integer
+vectors and `x` does not majorize `y`, then one unit can be transferred from some coordinate of `x`
+to another one with no smaller value so that the result is still majorized by `y`. The result
+strictly majorizes `x`, by `TauCeti.majorizes_robinHood_right` and
+`TauCeti.not_majorizes_robinHood_left`. -/
+theorem Majorizes.exists_majorizes_robinHood_one [Fintype ι] {x y : ι → ℤ} (hxy : Majorizes x y)
+    (hyx : ¬ Majorizes y x) : ∃ i j, i ≠ j ∧ x i ≤ x j ∧ Majorizes (robinHood x i j 1) y := by
+  -- Add a constant to both vectors, so that they have natural coordinates.
+  obtain ⟨c, a, b, ha, hb⟩ : ∃ (c : ℤ) (a b : ι → ℕ),
+      (∀ i, x i + c = a i) ∧ ∀ i, y i + c = b i := by
+    let c : ℤ := ∑ i, (|x i| + |y i|)
+    have hc (i) : |x i| + |y i| ≤ c :=
+      single_le_sum (f := fun i ↦ |x i| + |y i|) (fun _ _ ↦ by positivity) (mem_univ i)
+    exact ⟨c, fun i ↦ (x i + c).toNat, fun i ↦ (y i + c).toNat, by grind, by grind⟩
+  have hx : (fun i ↦ x i + c) = fun i ↦ (a i : ℤ) := funext ha
+  have hy : (fun i ↦ y i + c) = fun i ↦ (b i : ℤ) := funext hb
+  have h := (majorizes_add_const_iff c).2 hxy
+  have h' := (majorizes_add_const_iff c).not.2 hyx
+  rw [hx, hy, majorizes_natCast_iff_forall_sum_min_le] at h h'
+  obtain ⟨j, -, i, -, hij, hle, hlt⟩ := exists_ne_forall_sum_min_lt (s := univ) (t := univ)
+    h.1.le (by simpa [h.1] using h')
+  have hle' : x i ≤ x j := by grind
+  refine ⟨i, j, hij.symm, hle', majorizes_iff_forall_sum_min_le.2 ⟨?_, fun k ↦ ?_⟩⟩
+  · rw [sum_robinHood]
+    exact hxy.sum
+  · rw [sum_min_robinHood_one x hij.symm hle' k]
+    split_ifs with hk
+    · -- At the levels between the two coordinates the inequality for `x` and `y` is strict.
+      obtain ⟨m, hm⟩ : ∃ m : ℕ, k + c = m := Int.eq_ofNat_of_zero_le (by grind)
+      have := hlt m (by grind) (by grind)
+      rw [← Nat.cast_lt (α := ℤ)] at this
+      push_cast at this
+      simp only [← hm, ← ha, ← hb, min_add_add_right, sum_add_distrib] at this
+      omega
+    · simpa using (majorizes_iff_forall_sum_min_le.1 hxy).2 k
 
 end RobinHood
 
@@ -259,6 +388,31 @@ private theorem exists_robinHood_card_lt {y d : Fin n → M} (hd : Antitone d)
     · exact ⟨j, by simpa using hj.ne', by simp [robinHood_apply_left y hjk.ne, δ, h]⟩
     · exact ⟨k, by simpa using hk.ne, by simp [robinHood_apply_right y hjk.ne, δ, h]⟩
 
+/-- **Transfer closure, with a count.** Let `K 0, K 1, …` be sets of tuples such that every Robin
+Hood transfer from a coordinate of a member of `K m` to one with no larger value lies in
+`K (m + 1)`. If `K 0` contains `y`, and `d` is an antitone tuple with the same total sum as `y`
+whose prefix sums are bounded by those of `y`, then `d ∈ K m` for some `m` smaller than the number
+of coordinates at which `y` and `d` differ (`m = 0` when `y = d`). In other words, `d` is reached
+from `y` by `m` transfers. -/
+theorem exists_mem_of_prefixSum_le_of_sum_eq {K : ℕ → Set (Fin n → M)}
+    (hK : ∀ m, ∀ x ∈ K m, ∀ (i j : Fin n) (δ : M), 0 ≤ δ → δ ≤ x i - x j →
+      robinHood x i j δ ∈ K (m + 1))
+    {y d : Fin n → M} (hy : y ∈ K 0) (hd : Antitone d) (hle : ∀ k, prefixSum k d ≤ prefixSum k y)
+    (hsum : ∑ i, d i = ∑ i, y i) : ∃ m ≤ #{i | y i ≠ d i} - 1, d ∈ K m := by
+  -- Induct on the number of coordinates at which `y` differs from `d`, shifting `K`.
+  induction hc : #{i | y i ≠ d i} using Nat.strong_induction_on generalizing y K with
+  | _ c ih =>
+  rcases eq_or_ne y d with rfl | hne
+  · exact ⟨0, Nat.zero_le _, hy⟩
+  obtain ⟨j, k, hjk, hj, hk, -, -⟩ := exists_lt_and_lt_of_prefixSum_le hle hsum hne
+  -- Two tuples with the same total cannot differ at exactly one coordinate.
+  have htwo : 1 < #{i | y i ≠ d i} :=
+    one_lt_card.2 ⟨j, by simpa using hj.ne', k, by simpa using hk.ne, hjk.ne⟩
+  obtain ⟨j, k, δ, hδ, hδ', hcard, hle'⟩ := exists_robinHood_card_lt hd hle hsum hne
+  obtain ⟨m, hm, hdm⟩ := ih _ (hc ▸ hcard) (K := fun m ↦ K (m + 1)) (fun m ↦ hK (m + 1))
+    (hK 0 y hy j k δ hδ hδ') hle' (by simp [hsum]) rfl
+  exact ⟨m + 1, by omega, hdm⟩
+
 /-- **Transfer closure.** Let `K` be a set of tuples that is closed under every Robin Hood
 transfer from a coordinate to one with no larger value. If `K` contains `y`, then it contains
 every antitone tuple `d` with the same total sum as `y` whose prefix sums are bounded by those
@@ -268,14 +422,37 @@ When `y` is antitone too, the hypotheses on `d` say that `d` is majorized by `y`
 theorem mem_of_prefixSum_le_of_sum_eq {K : Set (Fin n → M)}
     (hK : ∀ x ∈ K, ∀ (i j : Fin n) (δ : M), 0 ≤ δ → δ ≤ x i - x j → robinHood x i j δ ∈ K)
     {y d : Fin n → M} (hy : y ∈ K) (hd : Antitone d) (hle : ∀ k, prefixSum k d ≤ prefixSum k y)
-    (hsum : ∑ i, d i = ∑ i, y i) : d ∈ K := by
-  -- Induct on the number of coordinates at which `y` differs from `d`.
-  induction hm : #{i | y i ≠ d i} using Nat.strong_induction_on generalizing y with
-  | _ m ih =>
-  rcases eq_or_ne y d with rfl | hne
-  · exact hy
-  obtain ⟨j, k, δ, hδ, hδ', hcard, hle'⟩ := exists_robinHood_card_lt hd hle hsum hne
-  exact ih _ (hm ▸ hcard) (hK y hy j k δ hδ hδ') hle' (by simp [hsum]) rfl
+    (hsum : ∑ i, d i = ∑ i, y i) : d ∈ K :=
+  let ⟨_, _, hdK⟩ :=
+    exists_mem_of_prefixSum_le_of_sum_eq (K := fun _ ↦ K) (fun _ ↦ hK) hy hd hle hsum
+  hdK
+
+/-- **Majorization by counted transfers.** Let `x ≺ y` be similarly ordered vectors on a finite
+index type, and let `K 0, K 1, …` be sets of vectors such that every Robin Hood transfer from a
+coordinate of a member of `K m` to one with no larger value lies in `K (m + 1)`. If `y ∈ K 0`, then
+`x ∈ K m` for some `m` smaller than the number of coordinates at which `x` and `y` differ (`m = 0`
+when `x = y`). -/
+theorem Majorizes.exists_mem_of_monovary {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {K : ℕ → Set (ι → M)}
+    (hK : ∀ m, ∀ z ∈ K m, ∀ (i j : ι) (δ : M), 0 ≤ δ → δ ≤ z i - z j →
+      robinHood z i j δ ∈ K (m + 1))
+    {x y : ι → M} (h : Majorizes x y) (hxy : Monovary x y) (hy : y ∈ K 0) :
+    ∃ m ≤ #{i | x i ≠ y i} - 1, x ∈ K m := by
+  -- Enumerate `ι` so that `x` and `y` are both decreasing.
+  obtain ⟨e, hx', hy'⟩ : ∃ e : Fin (Fintype.card ι) ≃ ι, Antitone (x ∘ e) ∧ Antitone (y ∘ e) := by
+    obtain ⟨_, hx', hy'⟩ := hxy.exists_antitone
+    have e := Fintype.orderIsoFinOfCardEq ι rfl
+    exact ⟨e.toEquiv, hx'.comp_monotone e.monotone, hy'.comp_monotone e.monotone⟩
+  obtain ⟨hle, hsum⟩ :=
+    (majorizes_iff_prefixSum_of_antitone hx' hy').1 ((majorizes_comp_equiv_iff e).2 h)
+  obtain ⟨m, hm, hxm⟩ := exists_mem_of_prefixSum_le_of_sum_eq
+    (K := fun m ↦ {z | z ∘ e.symm ∈ K m}) (y := y ∘ e) (d := x ∘ e)
+    (fun m z hz i j δ hδ hδ' ↦ by
+      simpa [robinHood_comp_equiv] using hK m _ hz (e i) (e j) δ hδ (by simpa using hδ'))
+    (by simpa [comp_assoc] using hy) hx' hle hsum
+  refine ⟨m, hm.trans_eq ?_, by simpa [comp_assoc] using hxm⟩
+  congr 1
+  exact card_equiv e (by simp [ne_comm])
 
 /-! ### Vectors majorized by a sum -/
 

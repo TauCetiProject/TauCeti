@@ -439,7 +439,7 @@ theorem IsChartPDEData.gradient_ofSmooth_restrictL_ae {p : M}
 /-- The coordinate reading `ρ (V ∘ ψ)` of a continuous function `V` is bounded on the coordinate
 domain of the chart data `d`, since the chart density is bounded there and `V` is bounded on the
 compact manifold. -/
-private theorem IsChartPDEData.exists_norm_chartWeighted_le {p : M}
+theorem IsChartPDEData.exists_norm_chartWeighted_le {p : M}
     {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
     {T : SobolevH1 I M →L[ℝ] W1p volume Ω 2} (d : IsChartPDEData (I := I) p Ω T)
     {V : M → ℝ} (hV : Continuous V) :

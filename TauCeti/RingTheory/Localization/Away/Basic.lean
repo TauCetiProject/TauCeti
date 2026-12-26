@@ -840,6 +840,25 @@ theorem awayNatCastMap_invSelf {R S : Type*} [CommSemiring R] [CommSemiring S]
     simp
   rw [h, ← map_mul, IsLocalization.Away.mul_invSelf, map_one]
 
+/-- On units coming from `R`, the map `awayNatCastMap n f` is induced by `f`. -/
+@[simp]
+theorem unitsMap_awayNatCastMap_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) (u : Rˣ) :
+    Units.map (awayNatCastMap n f : Localization.Away (n : R) →* Localization.Away (n : S))
+        (Units.map (algebraMap R (Localization.Away (n : R)) : R →* Localization.Away (n : R)) u) =
+      Units.map (algebraMap S (Localization.Away (n : S)) : S →* Localization.Away (n : S))
+        (Units.map (f : R →* S) u) := by
+  ext
+  simp
+
+/-- `awayNatCastMap n f` carries the unit `n` of `R[1/n]` to the unit `n` of `S[1/n]`. -/
+theorem unitsMap_awayNatCastMap_unit {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) (hR : IsUnit (algebraMap R (Localization.Away (n : R)) n))
+    (hS : IsUnit (algebraMap S (Localization.Away (n : S)) n)) :
+    Units.map (awayNatCastMap n f : _ →* _) hR.unit = hS.unit := by
+  ext
+  simp
+
 theorem awayNatCastMap_mk' {R S : Type*} [CommSemiring R] [CommSemiring S]
     (n : ℕ) (f : R →+* S) (x : R) (y : Submonoid.powers (n : R)) :
     awayNatCastMap n f (IsLocalization.mk' (Localization.Away (n : R)) x y) =

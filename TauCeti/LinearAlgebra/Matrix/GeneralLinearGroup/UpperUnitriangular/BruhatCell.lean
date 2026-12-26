@@ -9,6 +9,7 @@ public import TauCeti.Data.Finset.Inversions
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 public import TauCeti.LinearAlgebra.Matrix.RowCol
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Index
 
 /-!
 # Unitriangular coordinates on the Bruhat cells of `GLₙ`
@@ -44,7 +45,9 @@ commutative ring.
 For `ι = Fin n` the number of inversions is the Coxeter length of `w`
 (`TauCeti.permCoxeterSystem_length_eq_card_inversion`), which gives the point-count formula
 `|B P_w B / B| = q ^ ℓ(w)` over a finite ring with `q` elements. Over a field the cells cover the
-flag quotient, by the Bruhat decomposition `TauCeti.exists_mem_doubleCoset_permutationGL`.
+flag quotient, by the Bruhat decomposition `TauCeti.exists_mem_doubleCoset_permutationGL`, and over
+any nontrivial ring they are pairwise disjoint. So over a field every point of the flag quotient is
+`j P_w B` for exactly one permutation `w` and exactly one `j ∈ U_w`.
 
 ## Main definitions
 
@@ -53,6 +56,10 @@ flag quotient, by the Bruhat decomposition `TauCeti.exists_mem_doubleCoset_permu
 * `TauCeti.bruhatCell R w`: the Bruhat cell `B P_w B / B` in `GL ι R ⧸ B`.
 * `TauCeti.unitriangularInversionGroupEquivBruhatCell R w`: the bijection `j ↦ j P_w B` from `U_w`
   onto the Bruhat cell.
+* `TauCeti.unitriangularInversionGroupProdEquivDoubleCoset R w`: the bijection
+  `(j, b) ↦ j P_w b` from `U_w × B` onto the double coset `B P_w B`.
+* `TauCeti.sigmaUnitriangularInversionGroupEquivQuotient k m`: over a field, the bijection
+  `(w, j) ↦ j P_w B` from the disjoint union of the groups `U_w` onto the flag quotient.
 * `TauCeti.unitriangularInversionGroupEquivFun R w`: the coordinates of `U_w`, its entries at the
   inversions of `w⁻¹`; the `@[simp]` lemmas `unitriangularInversionGroupEquivFun_symm_apply_*`
   evaluate the entries of the matrix with prescribed coordinates.
@@ -71,7 +78,11 @@ flag quotient, by the Bruhat decomposition `TauCeti.exists_mem_doubleCoset_permu
 * `TauCeti.natCard_bruhatCell` and `TauCeti.natCard_bruhatCell_eq_pow_length`: the Bruhat cell of
   `w` has `|R| ^ N` points, for `N` the number of inversions of `w⁻¹`; for `ι = Fin n` this is
   `|R| ^ ℓ(w)`.
-* `TauCeti.iUnion_bruhatCell`: over a field the Bruhat cells cover the flag quotient.
+* `TauCeti.natCard_doubleCoset_permutationGL_eq_pow_length`: over a ring with `q` elements and `r`
+  units, `|B P_w B| = q ^ (n.choose 2) * r ^ n * q ^ ℓ(w)`.
+* `TauCeti.eq_of_mem_bruhatCell`: the Bruhat cells of distinct permutations are disjoint.
+* `TauCeti.iUnion_bruhatCell`, `TauCeti.existsUnique_mem_bruhatCell`: over a field the Bruhat cells
+  cover the flag quotient, and every point lies in exactly one of them.
 
 ## References
 
@@ -388,6 +399,32 @@ theorem eq_and_eq_of_mul_permutationGL_mul_eq {w : Equiv.Perm ι} {j j' b b' : G
   subst hmem
   exact ⟨rfl, mul_left_cancel h⟩
 
+variable (R) in
+/-- **The double coset `B P_w B` is parametrized by `U_w × B`**, through the normal form
+`(j, b) ↦ j * P_w * b` of its elements. -/
+def unitriangularInversionGroupProdEquivDoubleCoset (w : Equiv.Perm ι) :
+    unitriangularInversionGroup R w × upperTriangularGroup ι R ≃
+      DoubleCoset.doubleCoset (permutationGL (k := R) w) (upperTriangularGroup ι R)
+        (upperTriangularGroup ι R) :=
+  Equiv.ofBijective
+    (fun p ↦ ⟨p.1 * permutationGL (k := R) w * p.2,
+      (mem_doubleCoset_permutationGL_iff w).mpr ⟨p.1, p.1.property, p.2, p.2.property, rfl⟩⟩)
+    ⟨fun p q hpq ↦ by
+        obtain ⟨h₁, h₂⟩ := eq_and_eq_of_mul_permutationGL_mul_eq p.1.property q.1.property
+          p.2.property q.2.property (congrArg Subtype.val hpq)
+        exact Prod.ext (Subtype.ext h₁) (Subtype.ext h₂),
+      fun ⟨g, hg⟩ ↦ by
+        obtain ⟨j, hj, b, hb, rfl⟩ := (mem_doubleCoset_permutationGL_iff w).mp hg
+        exact ⟨⟨⟨j, hj⟩, ⟨b, hb⟩⟩, rfl⟩⟩
+
+/-- The element of `B P_w B` attached to `(j, b)` is `j * P_w * b`. -/
+@[simp]
+theorem coe_unitriangularInversionGroupProdEquivDoubleCoset_apply (w : Equiv.Perm ι)
+    (p : unitriangularInversionGroup R w × upperTriangularGroup ι R) :
+    (unitriangularInversionGroupProdEquivDoubleCoset R w p : GL ι R) =
+      p.1 * permutationGL (k := R) w * p.2 :=
+  (rfl)
+
 /-! ### The parametrization of the Bruhat cell by inversion coordinates -/
 
 variable (R) in
@@ -415,6 +452,18 @@ theorem mem_bruhatCell_iff {w : Equiv.Perm ι} {x : GL ι R ⧸ upperTriangularG
     exact ⟨j, hj, QuotientGroup.eq.mpr (by rwa [inv_mul_cancel_left])⟩
   · rintro ⟨j, hj, rfl⟩
     exact mk_mul_permutationGL_mem_bruhatCell hj
+
+/-- **The Bruhat cells of distinct permutations are disjoint**, over a nontrivial commutative
+ring. -/
+theorem eq_of_mem_bruhatCell [Nontrivial R] {v w : Equiv.Perm ι}
+    {x : GL ι R ⧸ upperTriangularGroup ι R} (hv : x ∈ bruhatCell R v) (hw : x ∈ bruhatCell R w) :
+    v = w := by
+  obtain ⟨j, hj, rfl⟩ := mem_bruhatCell_iff.mp hv
+  obtain ⟨j', hj', h⟩ := mem_bruhatCell_iff.mp hw
+  exact eq_of_mem_doubleCoset_permutationGL
+    ((mem_doubleCoset_permutationGL_iff v).mpr ⟨j, hj, 1, one_mem _, (mul_one _).symm⟩)
+    ((mem_doubleCoset_permutationGL_iff w).mpr
+      ⟨j', hj', _, QuotientGroup.eq.mp h, by rw [mul_inv_cancel_left]⟩)
 
 variable (R) in
 /-- **The Bruhat cell is parametrized by `U_w`**: `j ↦ j P_w B` is a bijection from `U_w` onto
@@ -512,6 +561,25 @@ theorem natCard_bruhatCell_eq_pow_length {n : ℕ} (w : Equiv.Perm (Fin n)) :
   rw [natCard_bruhatCell, ← (permCoxeterSystem n).length_inv,
     permCoxeterSystem_length_eq_card_inversion, Finset.inversions_univ, Equiv.Perm.coe_inv]
 
+/-- The double coset `B P_w B` has `|B|` elements over each point of the Bruhat cell of `w`. -/
+theorem natCard_doubleCoset_permutationGL (w : Equiv.Perm ι) :
+    Nat.card (DoubleCoset.doubleCoset (permutationGL (k := R) w) (upperTriangularGroup ι R)
+        (upperTriangularGroup ι R)) =
+      Nat.card (upperTriangularGroup ι R) * Nat.card (bruhatCell R w) := by
+  rw [← Nat.card_congr (unitriangularInversionGroupProdEquivDoubleCoset R w), Nat.card_prod,
+    Nat.card_congr (unitriangularInversionGroupEquivBruhatCell R w), mul_comm]
+
+/-- **The size of a Bruhat double coset**: for a permutation `w` of `Fin n` it is
+`|R| ^ (n.choose 2) * |Rˣ| ^ n * |R| ^ ℓ(w)`, for `ℓ` the Coxeter length. Over a field with `q`
+elements this is `q ^ (n.choose 2) * (q - 1) ^ n * q ^ ℓ(w)`. -/
+theorem natCard_doubleCoset_permutationGL_eq_pow_length {n : ℕ} (w : Equiv.Perm (Fin n)) :
+    Nat.card (DoubleCoset.doubleCoset (permutationGL (k := R) w) (upperTriangularGroup (Fin n) R)
+        (upperTriangularGroup (Fin n) R)) =
+      Nat.card R ^ n.choose 2 * Nat.card Rˣ ^ n *
+        Nat.card R ^ (permCoxeterSystem n).length w := by
+  rw [natCard_doubleCoset_permutationGL, natCard_bruhatCell_eq_pow_length,
+    natCard_upperTriangularGroup, Fintype.card_fin]
+
 end CommRing
 
 /-- **The Bruhat cells cover the flag quotient** of `GLₘ` over a field. -/
@@ -521,6 +589,30 @@ theorem iUnion_bruhatCell {k : Type*} [Field k] {m : ℕ} :
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
   obtain ⟨w, hw⟩ := exists_mem_doubleCoset_permutationGL g
   exact Set.mem_iUnion.mpr ⟨w, g, hw, rfl⟩
+
+/-- **The flag quotient is the disjoint union of the Bruhat cells**: over a field, every point of
+`GLₘ(k) ⧸ B` lies in the Bruhat cell of exactly one permutation. -/
+theorem existsUnique_mem_bruhatCell {k : Type*} [Field k] {m : ℕ}
+    (x : GL (Fin m) k ⧸ upperTriangularGroup (Fin m) k) :
+    ∃! w : Equiv.Perm (Fin m), x ∈ bruhatCell k w := by
+  obtain ⟨w, hw⟩ := Set.mem_iUnion.mp (iUnion_bruhatCell.ge (Set.mem_univ x))
+  exact ⟨w, hw, fun _ hv ↦ eq_of_mem_bruhatCell hv hw⟩
+
+/-- **The normal form of the points of the flag quotient**: over a field, `(w, j) ↦ j P_w B` is a
+bijection from the pairs of a permutation `w` and an element `j ∈ U_w` onto `GLₘ(k) ⧸ B`. -/
+def sigmaUnitriangularInversionGroupEquivQuotient (k : Type*) [Field k] (m : ℕ) :
+    (Σ w : Equiv.Perm (Fin m), unitriangularInversionGroup k w) ≃
+      GL (Fin m) k ⧸ upperTriangularGroup (Fin m) k :=
+  (Equiv.sigmaCongrRight fun w ↦ unitriangularInversionGroupEquivBruhatCell k w).trans
+    (Set.sigmaEquiv (bruhatCell k) existsUnique_mem_bruhatCell)
+
+/-- The point of the flag quotient attached to `(w, j)` is the coset `j P_w B`. -/
+@[simp]
+theorem sigmaUnitriangularInversionGroupEquivQuotient_apply {k : Type*} [Field k] {m : ℕ}
+    (p : Σ w : Equiv.Perm (Fin m), unitriangularInversionGroup k w) :
+    sigmaUnitriangularInversionGroupEquivQuotient k m p =
+      QuotientGroup.mk ((p.2 : GL (Fin m) k) * permutationGL (k := k) p.1) :=
+  (rfl)
 
 end
 
