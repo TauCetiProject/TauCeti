@@ -7,19 +7,18 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.HomogeneousCoordinates
-import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Finite
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
 
 /-!
-# Section ratios on proper schemes are integral
+# Section ratios on universally closed schemes are integral
 
-Let `X` be proper over `Spec R` and let `s i` be global sections without common zero of a line
-bundle `L` on `X`. The functions on the locus where `s i` does not vanish are integral over the
-polynomials over `R` in the ratios `s l / s i`
+Let `X` be universally closed over `Spec R`, for instance proper, and let `s i` be global sections
+without common zero of a line bundle `L` on `X`. The functions on the locus where `s i` does not
+vanish are integral over the polynomials over `R` in the ratios `s l / s i`
 (`TauCeti.AlgebraicGeometry.InvertibleSheaf.isIntegral_coordinateRingHom`): the morphism to
-projective space defined by the `s i` is proper, and global functions on a scheme that is proper
-over an affine scheme are integral.
+projective space defined by the `s i` is universally closed, and global functions on a scheme that
+is universally closed over an affine scheme are integral.
 
 So for any further section `t` of `L` the ratio `t / s i` is a root of a monic polynomial whose
 coefficients are polynomials in the ratios `s l / s i`. Evaluated in homogeneous coordinates this is
@@ -46,14 +45,21 @@ namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 variable {X : Scheme.{u}} (L : InvertibleSheaf X) {R I : Type u} [CommRing R]
 
-/-- **Functions on a chart are integral over the section ratios.** Let `X` be proper over `Spec R`
-via `f`, and let the sections `s i` of `L` have no common zero. Then every function on the locus
-where `s i` does not vanish is integral over the polynomials over `R` in the ratios `s l / s i`. -/
+/-- **Functions on a chart are integral over the section ratios.** Let `X` be universally closed
+over `Spec R` via `f`, for instance proper, and let the sections `s i` of `L` have no common zero.
+Then every function on the locus where `s i` does not vanish is integral over the polynomials over
+`R` in the ratios `s l / s i`. -/
 theorem isIntegral_coordinateRingHom (s : I → Γ(L.obj, ⊤))
-    (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) (f : X ⟶ Spec (.of R)) [IsProper f] (i : I) :
+    (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) (f : X ⟶ Spec (.of R))
+    [UniversallyClosed f] (i : I) :
     (L.coordinateRingHom s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom i).IsIntegral := by
   set c := ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom
-  have : IsProper (L.projectiveMap s c hcover) := L.isProper_projectiveMap_appTop s hcover f
+  have : UniversallyClosed (L.projectiveMap s c hcover ≫
+      Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule I R)) := by
+    rw [L.projectiveMap_appTop_toSpecCoeff]
+    infer_instance
+  have : UniversallyClosed (L.projectiveMap s c hcover) :=
+    .of_comp_of_isSeparated _ (Proj.toSpecCoeff _)
   -- Pull-back of functions from the chart of projective space is integral.
   have happ : ((L.projectiveMap s c hcover).appLE _ (L.obj.nonvanishingLocus (s i))
       (L.projectiveMap_preimage_basicOpen s c hcover i).ge).hom.IsIntegral := by
@@ -69,16 +75,16 @@ theorem isIntegral_coordinateRingHom (s : I → Γ(L.obj, ⊤))
       (ConcreteCategory.bijective_of_isIso
         (L.obj.nonvanishingLocus (s i)).topIso.inv).surjective))
 
-/-- **One integral equation for all points.** Let `X` be proper over `Spec R` via `f`, let `s i`
-be sections of `L` without common zero, and let `t j` be further sections of `L`. For each `i` and
-`j` there is one monic polynomial `P` in the ratio `t j / s i`, whose coefficients are polynomials
-over `R` in the ratios `s l / s i`, that vanishes at every point `x` with values in any scheme `T`
-that maps into the locus where `s i` does not vanish: if `v`, `w` are homogeneous coordinates of `x`
-for the two families together, `v l = v i * a l` and `w j = v i * b`, then `P` vanishes at
-`(a, b)`. -/
+/-- **One integral equation for all points.** Let `X` be universally closed over `Spec R` via `f`,
+for instance proper, let `s i` be sections of `L` without common zero, and let `t j` be further
+sections of `L`. For each `i` and `j` there is one monic polynomial `P` in the ratio `t j / s i`,
+whose coefficients are polynomials over `R` in the ratios `s l / s i`, that vanishes at every point
+`x` with values in any scheme `T` that maps into the locus where `s i` does not vanish: if `v`, `w`
+are homogeneous coordinates of `x` for the two families together, `v l = v i * a l` and
+`w j = v i * b`, then `P` vanishes at `(a, b)`. -/
 theorem exists_monic_eval₂_eq_zero {J : Type u}
     (s : I → Γ(L.obj, ⊤)) (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
-    (t : J → Γ(L.obj, ⊤)) (f : X ⟶ Spec (.of R)) [IsProper f] (i : I) (j : J) :
+    (t : J → Γ(L.obj, ⊤)) (f : X ⟶ Spec (.of R)) [UniversallyClosed f] (i : I) (j : J) :
     ∃ P : Polynomial (MvPolynomial I R), P.Monic ∧
       ∀ {T : Scheme.{u}} (x : T ⟶ X) {v : I → Γ(T, ⊤)} {w : J → Γ(T, ⊤)},
         x.IsHomogeneousCoordinates L.obj (Sum.elim s t) (Sum.elim v w) → IsUnit (v i) →

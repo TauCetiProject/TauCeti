@@ -91,8 +91,6 @@ bundle along such a morphism is
   agreeing on sections whose images have no common zero are equal.
 * `TauCeti.AlgebraicGeometry.exists_isSectionLift_iff`: a lift of `f` from a line bundle `L` to a
   line bundle `L'` exists exactly when `[L'] = f^* [L]`.
-* `TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_isSectionLift_pullback`: sections of `L` without
-  common zero lift along `f` to sections of `f^* L` without common zero.
 * `TauCeti.AlgebraicGeometry.exists_linearMap_isSectionLift_iff`: for `f` over `Spec R`, an
   `R`-linear lift exists under the same condition.
 
@@ -512,18 +510,6 @@ theorem exists_isSectionLift_iff :
   rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff] at h
   obtain ⟨e⟩ := h
   exact ⟨_, f.isSectionLift_of_iso e.symm⟩
-
-/-- Sections of `L` without common zero pull back along `f : X' ⟶ X` to sections of `f^* L` without
-common zero. -/
-theorem InvertibleSheaf.exists_isSectionLift_pullback (L : InvertibleSheaf X) (f : X' ⟶ X)
-    {ι : Sort*} {s : ι → Γ(L.obj, ⊤)} (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) :
-    ∃ Φ : Γ(L.obj, ⊤) → Γ(((InvertibleSheaf.pullback f).obj L).obj, ⊤),
-      f.IsSectionLift L.obj ((InvertibleSheaf.pullback f).obj L).obj Φ ∧
-        ⨆ i, ((InvertibleSheaf.pullback f).obj L).obj.nonvanishingLocus ((Φ ∘ s) i) = ⊤ := by
-  obtain ⟨Φ, hΦ⟩ := exists_isSectionLift_iff.mpr (LineBundleClass.pullback_mk f L).symm
-  refine ⟨Φ, hΦ, ?_⟩
-  simp only [Function.comp_apply, hΦ.nonvanishingLocus_apply]
-  rw [← Scheme.Hom.preimage_iSup, hs, Scheme.Hom.preimage_top]
 
 /-- **Existence of linear lifts.** For a morphism `f` over `Spec R`, an `R`-linear lift of `f` from
 a line bundle `L` to a line bundle `L'` exists exactly when the class of `L'` is the pull-back

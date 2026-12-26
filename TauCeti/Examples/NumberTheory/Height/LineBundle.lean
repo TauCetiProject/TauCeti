@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Presentation
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.NumberTheory.Height.LineBundle.ProjectiveSpace
+import TauCeti.Topology.Algebra.PointTopology.Scheme.Basic
 
 /-!
 # Tests of Weil heights of line bundles
@@ -103,10 +104,9 @@ example (X : Scheme.{u}) [X.Over (Spec (.of K))] [X.IsProjectiveOver K] :
 
 /-- **Check.** On `Spec K` every line bundle has Weil height zero. -/
 example (a : LineBundleClass (Spec (.of K))) : weilHeight K Ω (Additive.ofMul a) = 0 := by
-  have : Subsingleton (SpecPoints K (Spec (.of K)) Ω) := ⟨fun x y ↦ by
-    have h : x.toHom = y.toHom := by
-      simpa [specOverSpec_over, Spec.map_algebraMap_self] using x.toHom_over.trans y.toHom_over.symm
-    exact Over.OverMorphism.ext h⟩
+  have : Mono (Spec (.of K) ↘ Spec (.of K)) := by
+    rw [specOverSpec_over, Spec.map_algebraMap_self]
+    infer_instance
   exact Subsingleton.elim _ _
 
 end Trivial

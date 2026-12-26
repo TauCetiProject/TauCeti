@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.HomogeneousCoordinates
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Coordinate.Section
-public import TauCeti.AlgebraicGeometry.Scheme.SpecPoints
+public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 
 /-!
@@ -36,7 +36,7 @@ coordinates a nonzero vector `v` over `Ω`, up to scaling.
 
 public section
 
-open CategoryTheory AlgebraicGeometry MonoidalCategory
+open CategoryTheory AlgebraicGeometry MonoidalCategory TauCeti.SchemePointTopology
 
 universe u
 
@@ -60,21 +60,21 @@ private theorem iSup_nonvanishingLocus_ΓSpecIso_inv_eq_top {v : ι → Ω} (hv 
 /-- **The point `[v]` of projective space.** For a nonzero vector `v` over `Ω`, the point of
 `Proj K[X_i | i ∈ ι]` over `K` with values in `Ω` and homogeneous coordinates `v`
 (`TauCeti.AlgebraicGeometry.isHomogeneousCoordinates_projectiveSpacePoint`). -/
-noncomputable def projectiveSpacePoint (v : ι → Ω) (hv : v ≠ 0) : SpecPoints K ℙ Ω :=
-  Over.homMk ((𝟙_ (InvertibleSheaf (Spec (.of Ω)))).projectiveMap
+noncomputable def projectiveSpacePoint (v : ι → Ω) (hv : v ≠ 0) :
+    Points (R := Ω) (ℙ ↘ Spec (.of K)) :=
+  ⟨(𝟙_ (InvertibleSheaf (Spec (.of Ω)))).projectiveMap
       (fun i ↦ (Scheme.ΓSpecIso (.of Ω)).inv (v i))
-      ((Scheme.ΓSpecIso (.of K)).inv ≫
-        (Spec.map (CommRingCat.ofHom (algebraMap K Ω))).appTop).hom
-      (iSup_nonvanishingLocus_ΓSpecIso_inv_eq_top Ω hv))
-    (InvertibleSheaf.projectiveMap_appTop_toSpecCoeff _ _ _ _)
+      ((Scheme.ΓSpecIso (.of K)).inv ≫ (Spec.algebraMap K Ω).appTop).hom
+      (iSup_nonvanishingLocus_ΓSpecIso_inv_eq_top Ω hv),
+    InvertibleSheaf.projectiveMap_appTop_toSpecCoeff _ _ _ _⟩
 
 /-- The coordinates of `v` are homogeneous coordinates of the point `[v]`. -/
 theorem isHomogeneousCoordinates_projectiveSpacePoint (v : ι → Ω) (hv : v ≠ 0) :
-    (projectiveSpacePoint K Ω v hv).toHom.IsHomogeneousCoordinates
+    (projectiveSpacePoint K Ω v hv).val.IsHomogeneousCoordinates
       (Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule ι K) 1)
       (Proj.polynomialCoordinateSection ⊤) fun i ↦ (Scheme.ΓSpecIso (.of Ω)).inv (v i) := by
   have h := (𝟙_ (InvertibleSheaf (Spec (.of Ω)))).isHomogeneousCoordinates_comp_projectiveMap
-    ((Scheme.ΓSpecIso (.of K)).inv ≫ (Spec.map (CommRingCat.ofHom (algebraMap K Ω))).appTop).hom
+    ((Scheme.ΓSpecIso (.of K)).inv ≫ (Spec.algebraMap K Ω).appTop).hom
     (iSup_nonvanishingLocus_ΓSpecIso_inv_eq_top Ω hv)
     (Scheme.Hom.isHomogeneousCoordinates_appTop (𝟙 (Spec (.of Ω)))
       fun i ↦ (Scheme.ΓSpecIso (.of Ω)).inv (v i))
@@ -89,28 +89,28 @@ theorem isHomogeneousCoordinates_projectiveSpacePoint (v : ι → Ω) (hv : v �
 variable {K Ω}
 
 /-- Two points of projective space with a common vector of homogeneous coordinates are equal. -/
-private theorem SpecPoints.eq_of_isHomogeneousCoordinates {x y : SpecPoints K ℙ Ω}
-    {v : ι → Γ(Spec (.of Ω), ⊤)}
-    (hx : x.toHom.IsHomogeneousCoordinates
+private theorem eq_of_isHomogeneousCoordinates_twistingSheaf_one
+    {x y : Points (R := Ω) (ℙ ↘ Spec (.of K))} {v : ι → Γ(Spec (.of Ω), ⊤)}
+    (hx : x.val.IsHomogeneousCoordinates
       (Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule ι K) 1)
       (Proj.polynomialCoordinateSection ⊤) v)
-    (hy : y.toHom.IsHomogeneousCoordinates
+    (hy : y.val.IsHomogeneousCoordinates
       (Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule ι K) 1)
       (Proj.polynomialCoordinateSection ⊤) v) : x = y :=
-  Over.OverMorphism.ext <| Proj.eq_of_isHomogeneousCoordinates_polynomialCoordinateSection
-    (x.toHom_over.trans y.toHom_over.symm) hx hy
+  Subtype.ext <| Proj.eq_of_isHomogeneousCoordinates_polynomialCoordinateSection
+    (x.property.trans y.property.symm) hx hy
 
 /-- **Every point of projective space has a coordinate vector.** Every point of
 `Proj K[X_i | i ∈ ι]` over `K` with values in the field `Ω` is the point `[v]` of a nonzero vector
 `v` over `Ω`. -/
-theorem exists_eq_projectiveSpacePoint (x : SpecPoints K ℙ Ω) :
+theorem exists_eq_projectiveSpacePoint (x : Points (R := Ω) (ℙ ↘ Spec (.of K))) :
     ∃ (v : ι → Ω) (hv : v ≠ 0), x = projectiveSpacePoint K Ω v hv := by
-  obtain ⟨w, hw⟩ := x.toHom.exists_isHomogeneousCoordinates_of_isLocalRing
+  obtain ⟨w, hw⟩ := x.val.exists_isHomogeneousCoordinates_of_isLocalRing
     ⟨Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule ι K) 1, inferInstance⟩
     (Proj.polynomialCoordinateSection ⊤)
   have hw0 := hw.ΓSpecIso_hom_comp_ne_zero
     Proj.iSup_nonvanishingLocus_polynomialCoordinateSection_eq_top
-  refine ⟨_, hw0, SpecPoints.eq_of_isHomogeneousCoordinates hw ?_⟩
+  refine ⟨_, hw0, eq_of_isHomogeneousCoordinates_twistingSheaf_one hw ?_⟩
   simpa using isHomogeneousCoordinates_projectiveSpacePoint K Ω _ hw0
 
 /-- The points `[v]` and `[w]` of projective space are equal exactly when `w` is a multiple of `v`
@@ -124,7 +124,7 @@ theorem projectiveSpacePoint_eq_iff {v w : ι → Ω} {hv : v ≠ 0} {hw : w ≠
     refine ⟨c.map (Scheme.ΓSpecIso (.of Ω)).hom.hom, funext fun i ↦ ?_⟩
     simpa [Units.smul_def] using congrArg (Scheme.ΓSpecIso (.of Ω)).hom (hc i)
   · rintro ⟨c, rfl⟩
-    refine SpecPoints.eq_of_isHomogeneousCoordinates
+    refine eq_of_isHomogeneousCoordinates_twistingSheaf_one
       (h₁.units_mul (c.map (Scheme.ΓSpecIso (.of Ω)).inv.hom)) ?_
     simpa [Units.smul_def] using h₂
 

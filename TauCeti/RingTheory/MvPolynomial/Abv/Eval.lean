@@ -49,10 +49,10 @@ These are the local estimates behind height bounds for values of polynomials.
 * `AbsoluteValue.apply_eval_le_card_support_mul`,
   `IsNonarchimedean.apply_eval_le_of_forall_mem_support`: the bounds from a bound `M` on every
   term `v(c_s) ∏ i, v(x_i) ^ s_i`, which may depend on the exponent `s`.
-* `AbsoluteValue.apply_aeval_le_card_support_mul`,
+* `AbsoluteValue.apply_aeval_le_card_support_mul_of_forall_apply_le_one`,
   `IsNonarchimedean.apply_aeval_le_of_forall_apply_le_one`: at a point whose coordinates have
   absolute value at most `1`, the bounds `#P.support · B` and `B` from a bound `B` on the
-  coefficients of `P`, for coefficients in a ring mapped to `R`.
+  coefficients of `P`, for coefficients in a semiring mapped to `R`.
 * `AbsoluteValue.apply_aeval_le`: `v(P(x)) ≤ ℓ(P) ∏ i, max(v(x_i), 1) ^ L i`.
 * `IsNonarchimedean.apply_aeval_le`: `v(P(x)) ≤ ∏ i, max(v(x_i), 1) ^ L i` for nonarchimedean `v`.
 * `AbsoluteValue.apply_aeval_le_of_totalDegree_le` and
@@ -203,30 +203,18 @@ theorem apply_eval_le_card_support_mul (v : AbsoluteValue R ℝ) {P : MvPolynomi
   refine (v.sum_le _ _).trans (sum_le_card_nsmul _ _ _ fun s hs ↦ ?_)
   simpa only [v.map_mul, map_prod, v.map_pow] using hM s hs
 
-/-- A bound for the coefficients of `P` in `R` bounds the terms of `P` at a point whose coordinates
-have absolute value at most `1`. -/
-private theorem apply_coeff_map_mul_prod_pow_le {S : Type*} [CommRing S] (v : AbsoluteValue R ℝ)
-    {φ : S →+* R} {P : MvPolynomial ι S} {x : ι → R} (hx : ∀ i, v (x i) ≤ 1) {B : ℝ}
-    (hB : ∀ s ∈ P.support, v (φ (P.coeff s)) ≤ B) {s : ι →₀ ℕ} (hs : s ∈ (P.map φ).support) :
-    v ((P.map φ).coeff s) * ∏ i, v (x i) ^ s i ≤ B := by
-  rw [coeff_map]
-  exact (mul_le_of_le_one_right (v.nonneg _) (prod_le_one₀ (fun i _ ↦ pow_nonneg (v.nonneg _) _)
-    fun i _ ↦ pow_le_one₀ (v.nonneg _) (hx i))).trans (hB s (support_map_subset φ P hs))
-
 omit [Fintype ι] in
 /-- If the coordinates of `x` have absolute value at most `1` and the coefficients of `P` have
 absolute value at most `B` in `R`, then `v(P(x)) ≤ #P.support · B`. -/
-theorem apply_aeval_le_card_support_mul [Finite ι] {S : Type*} [CommRing S] [Algebra S R]
-    (v : AbsoluteValue R ℝ) {P : MvPolynomial ι S} {x : ι → R} (hx : ∀ i, v (x i) ≤ 1) {B : ℝ}
-    (hB : ∀ s ∈ P.support, v (algebraMap S R (P.coeff s)) ≤ B) :
+theorem apply_aeval_le_card_support_mul_of_forall_apply_le_one {S : Type*} [CommSemiring S]
+    [Algebra S R] (v : AbsoluteValue R ℝ) {P : MvPolynomial ι S} {x : ι → R}
+    (hx : ∀ i, v (x i) ≤ 1) {B : ℝ} (hB : ∀ s ∈ P.support, v (algebraMap S R (P.coeff s)) ≤ B) :
     v (aeval x P) ≤ #P.support * B := by
-  have := Fintype.ofFinite ι
-  rcases P.support.eq_empty_or_nonempty with hP | ⟨s, hs⟩
-  · simp [support_eq_empty.mp hP]
-  rw [aeval_def, ← eval_map]
-  exact (v.apply_eval_le_card_support_mul fun _ ↦ v.apply_coeff_map_mul_prod_pow_le hx hB).trans
-    (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (card_le_card (support_map_subset _ P)))
-      ((v.nonneg _).trans (hB s hs)))
+  rw [aeval_def, eval₂_eq, ← nsmul_eq_mul]
+  refine (v.sum_le _ _).trans (sum_le_card_nsmul _ _ _ fun s hs ↦ ?_)
+  rw [v.map_mul]
+  exact (mul_le_of_le_one_right (v.nonneg _)
+    ((v.apply_finsupp_prod_pow_le le_rfl le_rfl hx).trans_eq (one_pow _))).trans (hB s hs)
 
 end AbsoluteValue
 
@@ -249,14 +237,17 @@ theorem apply_eval_le_of_forall_mem_support {v : AbsoluteValue R ℝ} (hv : IsNo
 omit [Fintype ι] in
 /-- If the coordinates of `x` have nonarchimedean absolute value at most `1` and the coefficients of
 `P` have absolute value at most `B` in `R`, with `0 ≤ B`, then `v(P(x)) ≤ B`. -/
-theorem apply_aeval_le_of_forall_apply_le_one [Finite ι] {S : Type*} [CommRing S] [Algebra S R]
+theorem apply_aeval_le_of_forall_apply_le_one {S : Type*} [CommSemiring S] [Algebra S R]
     {v : AbsoluteValue R ℝ} (hv : IsNonarchimedean v) {P : MvPolynomial ι S} {x : ι → R}
     (hx : ∀ i, v (x i) ≤ 1) {B : ℝ} (hB₀ : 0 ≤ B)
     (hB : ∀ s ∈ P.support, v (algebraMap S R (P.coeff s)) ≤ B) : v (aeval x P) ≤ B := by
-  have := Fintype.ofFinite ι
-  rw [aeval_def, ← eval_map]
-  exact hv.apply_eval_le_of_forall_mem_support hB₀ fun _ ↦
-    v.apply_coeff_map_mul_prod_pow_le hx hB
+  rcases P.support.eq_empty_or_nonempty with hP | hP
+  · rwa [support_eq_empty.mp hP, map_zero, v.map_zero]
+  rw [aeval_def, eval₂_eq]
+  refine (hv.apply_sum_le_sup hP).trans <| sup'_le _ _ fun s hs ↦ ?_
+  rw [v.map_mul]
+  exact (mul_le_of_le_one_right (v.nonneg _)
+    ((v.apply_finsupp_prod_pow_le le_rfl le_rfl hx).trans_eq (one_pow _))).trans (hB s hs)
 
 /-- **The trivial bound at a nonarchimedean absolute value.** If `P` has partial degrees
 `degreeOf i P ≤ L i` and coefficients of absolute value at most `B`, then

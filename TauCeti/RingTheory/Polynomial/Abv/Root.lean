@@ -21,11 +21,11 @@ coefficients are mapped to `R`. If a real number `B ≥ 1` bounds the sum of the
 the lower coefficients of `P`, then `v b ≤ B`. If `v` is nonarchimedean, it suffices that `B` bounds
 each of the lower coefficients.
 
-Mathlib's `Polynomial.IsRoot.norm_lt_cauchyBound` is a bound of the first kind for normed division
-rings, and Mathlib's `norm_root_le_spectralValue` one of the second kind for algebra norms over a
-nonarchimedean normed field. Here `v` ranges over all absolute values of one ring, as in
-estimates of heights. The second bound is a consequence of
-`Polynomial.Monic.exists_apply_pow_le_apply_coeff_of_eval_eq_zero`.
+Mathlib's `Polynomial.IsRoot.norm_lt_cauchyBound` bounds the roots over a normed division ring by
+one plus the largest norm of a lower coefficient divided by the norm of the leading one, and
+Mathlib's `norm_root_le_spectralValue` gives a bound for algebra norms over a nonarchimedean normed
+field. Here `v` ranges over all absolute values of one ring, as in estimates of heights. The second
+bound is a consequence of `Polynomial.Monic.exists_apply_pow_le_apply_coeff_of_eval_eq_zero`.
 
 ## Main results
 

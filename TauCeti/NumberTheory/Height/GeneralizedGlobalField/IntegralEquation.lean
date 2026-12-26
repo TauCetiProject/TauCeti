@@ -11,29 +11,19 @@ public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.NormalizedHeigh
 import TauCeti.FieldTheory.IntermediateField.Algebraic
 import TauCeti.NumberTheory.Height.Basic
 import TauCeti.NumberTheory.Height.GeneralizedGlobalField.BaseChange
-import TauCeti.RingTheory.MvPolynomial.Abv.Eval
-import TauCeti.RingTheory.Polynomial.Abv.Root
+import TauCeti.RingTheory.MvPolynomial.Abv.IntegralEquation
 
 /-!
 # Heights and integral equations over the ratios of the coordinates
 
-Let `K` be a field, `x = (x i)` and `y = (y j)` finite tuples in a field extension `F` of `K`, and
-suppose that for each `i` with `x i ≠ 0` the quotient `y j / x i` is a root of a monic polynomial
-`P i j` whose coefficients are polynomials over `K` in the ratios `x l / x i`. Then the `y j` are
-bounded by the `x i`, with constants that depend only on the polynomials `P i j`:
-
-* at every absolute value `w` of `F`, `max_j w (y j) ≤ N * max_c w c * max_i w (x i)`, where `c`
-  ranges over `1` and the finitely many coefficients in `K` of the `P i j`, and `N` is a natural
-  number, which can be omitted if `w` is nonarchimedean
-  (`TauCeti.exists_iSup_abv_le_of_monic`). To see this, take for `i` an index at which `w (x i)` is
-  largest, so that all ratios `x l / x i` have absolute value at most one;
-* if `K` is a generalized global field, `h_K (y) ≤ h_K (x) + C` for all such tuples over an
-  algebraic extension `Ω` of `K`
-  (`Height.GeneralizedGlobalField.exists_normalizedHeight_le_add_of_monic`).
-
-For nonarchimedean `w` the first bound is `max_j w (y j) ≤ max_i w (x i)` unless one of the finitely
-many constants `c` has `w c > 1`, so the comparison constant is trivial at all but finitely many
-nonarchimedean places of a generalized global field `K`, and at all places above them.
+Let `K` be a generalized global field, `x = (x i)` and `y = (y j)` finite tuples in an algebraic
+extension `Ω` of `K`, and suppose that for each `i` with `x i ≠ 0` the quotient `y j / x i` is a
+root of a monic polynomial `P i j` whose coefficients are polynomials over `K` in the ratios
+`x l / x i`. Then `h_K (y) ≤ h_K (x) + C`, with a constant `C` that depends only on the `P i j`
+(`Height.GeneralizedGlobalField.exists_normalizedHeight_le_add_of_monic`). This is the sum over the
+places of the bound `TauCeti.exists_iSup_abv_le_of_monic` at one absolute value. The local bound has
+a trivial constant at all but finitely many nonarchimedean places of `K`, and at all places above
+them.
 
 The equations hold for the coordinates of a point of a proper scheme with respect to two families of
 sections of a line bundle, if the first family has no common zero.
@@ -47,74 +37,6 @@ sections of a line bundle, if the first family has no common zero.
 public section
 
 open Polynomial Finset
-
-namespace TauCeti
-
-/-- **Uniform local comparison from integral equations.** Let `P i j` be finitely many monic
-polynomials over the polynomial ring `K[X_l : l ∈ ι]`. There are a finite set `S` of elements of `K`
-containing `1` and a natural number `N`, such that for every absolute value `w` of an extension `F`
-of `K` and all tuples `x ≠ 0` and `y` in `F` for which `y j / x i` is a root of `P i j` at the
-ratios `x l / x i` whenever `x i ≠ 0`, the largest `w (y j)` is at most `N` times the largest
-`w (c * x i)` with `c ∈ S`. If `w` is nonarchimedean, the factor `N` is not needed. -/
-theorem exists_iSup_abv_le_of_monic {K ι κ : Type*} [Field K] [Finite ι] [Finite κ]
-    (P : ι → κ → (MvPolynomial ι K)[X]) (hP : ∀ i j, (P i j).Monic) :
-    ∃ (S : Finset K) (N : ℕ), 1 ∈ S ∧ 1 ≤ N ∧
-      ∀ {F : Type*} [Field F] [Algebra K F] (w : AbsoluteValue F ℝ) {x : ι → F} {y : κ → F},
-        x ≠ 0 →
-        (∀ i j, x i ≠ 0 → (P i j).eval₂ (MvPolynomial.aeval fun l ↦ x l / x i : _ →ₐ[K] F).toRingHom
-          (y j / x i) = 0) →
-        (⨆ j, w (y j) ≤ N * ⨆ p : S × ι, w (algebraMap K F p.1 * x p.2)) ∧
-        (IsNonarchimedean w → ⨆ j, w (y j) ≤ ⨆ p : S × ι, w (algebraMap K F p.1 * x p.2)) := by
-  classical
-  have := Fintype.ofFinite ι
-  have := Fintype.ofFinite κ
-  -- `S` consists of `1` and all coefficients of the `P i j`, and `N` counts their monomials.
-  let S : Finset K := insert 1 (univ.biUnion fun q : ι × κ ↦
-    (range (P q.1 q.2).natDegree).biUnion fun k ↦
-      ((P q.1 q.2).coeff k).support.image ((P q.1 q.2).coeff k).coeff)
-  let N : ℕ := 1 + ∑ q : ι × κ, ∑ k ∈ range (P q.1 q.2).natDegree, #((P q.1 q.2).coeff k).support
-  refine ⟨S, N, mem_insert_self _ _, Nat.le_add_right _ _, fun {F} _ _ w {x y} hx h ↦ ?_⟩
-  obtain ⟨l₀, hl₀⟩ := Function.ne_iff.mp hx
-  have : Nonempty ι := ⟨l₀⟩
-  -- Choose `i` with `w (x i)` maximal; then the ratios have absolute value at most one.
-  obtain ⟨i, hi⟩ := Finite.exists_max fun l ↦ w (x l)
-  have hxi : 0 < w (x i) := (w.pos hl₀).trans_le (hi l₀)
-  have hxi0 : x i ≠ 0 := w.pos_iff.mp hxi
-  have ha (l : ι) : w (x l / x i) ≤ 1 := by
-    rw [map_div₀, div_le_one hxi]
-    exact hi l
-  set G := ⨆ p : S × ι, w (algebraMap K F p.1 * x p.2)
-  -- `A = G / w (x i)` bounds the elements of `S`.
-  have hS (c : K) (hc : c ∈ S) : w (algebraMap K F c) ≤ G / w (x i) := by
-    rw [le_div_iff₀ hxi, ← w.map_mul]
-    exact Finite.le_ciSup_of_le (⟨c, hc⟩, i) le_rfl
-  have hA : 1 ≤ G / w (x i) := by simpa using hS 1 (mem_insert_self _ _)
-  have hcoeff (j : κ) (k : ℕ) (hk : k < (P i j).natDegree) (m : ι →₀ ℕ)
-      (hm : m ∈ ((P i j).coeff k).support) :
-      w (algebraMap K F (((P i j).coeff k).coeff m)) ≤ G / w (x i) :=
-    hS _ (mem_insert_of_mem (mem_biUnion.mpr ⟨(i, j), mem_univ _,
-      mem_biUnion.mpr ⟨k, mem_range.mpr hk, mem_image_of_mem _ hm⟩⟩))
-  have hG0 : 0 ≤ G := Real.iSup_nonneg fun _ ↦ w.nonneg _
-  refine ⟨Real.iSup_le (fun j ↦ ?_) (by positivity), fun hw ↦ Real.iSup_le (fun j ↦ ?_) hG0⟩
-  · have hsum : ∑ k ∈ range (P i j).natDegree,
-        w ((MvPolynomial.aeval fun l ↦ x l / x i : _ →ₐ[K] F).toRingHom ((P i j).coeff k)) ≤
-          N * (G / w (x i)) := by
-      refine (sum_le_sum fun k hk ↦ w.apply_aeval_le_card_support_mul ha
-        (hcoeff j k (mem_range.mp hk))).trans ?_
-      rw [← sum_mul, ← Nat.cast_sum]
-      refine mul_le_mul_of_nonneg_right (Nat.cast_le.mpr ?_) (zero_le_one.trans hA)
-      exact (single_le_sum (f := fun q : ι × κ ↦ ∑ k ∈ range (P q.1 q.2).natDegree,
-        #((P q.1 q.2).coeff k).support) (fun _ _ ↦ Nat.zero_le _) (mem_univ (i, j))).trans
-        (Nat.le_add_left _ _)
-    have hN : (1 : ℝ) ≤ N * (G / w (x i)) :=
-      one_le_mul_of_one_le_of_one_le (Nat.one_le_cast.mpr (Nat.le_add_right _ _)) hA
-    have := w.apply_le_of_monic_of_eval₂_eq_zero (hP i j) (h i j hxi0) hN hsum
-    rwa [map_div₀, ← mul_div_assoc, div_le_div_iff_of_pos_right hxi] at this
-  · have := hw.apply_le_of_monic_of_eval₂_eq_zero (hP i j) (h i j hxi0) hA fun k hk ↦
-      hw.apply_aeval_le_of_forall_apply_le_one ha (zero_le_one.trans hA) (hcoeff j k hk)
-    rwa [map_div₀, div_le_div_iff_of_pos_right hxi] at this
-
-end TauCeti
 
 namespace Height.GeneralizedGlobalField
 

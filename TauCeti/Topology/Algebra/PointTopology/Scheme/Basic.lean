@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
-public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
+public import TauCeti.AlgebraicGeometry.Scheme.OverPoints.BaseChange
 public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
@@ -85,22 +85,11 @@ section Map
 
 variable {Y : Scheme.{u}} {fX : X ⟶ Spec (.of k)} {fY : Y ⟶ Spec (.of k)}
 
-/-- The map on scheme-valued points induced by a morphism over the base. -/
-noncomputable def map (g : X ⟶ Y) (hg : g ≫ fY = fX) (x : Points (R := R) fX) :
-    Points (R := R) fY :=
-  ⟨x.val ≫ g, by rw [Category.assoc, hg, x.property]⟩
-
-/-- The underlying morphism of the image of a point is its composite with `g`. -/
-@[simp]
-theorem map_val (g : X ⟶ Y) (hg : g ≫ fY = fX) (x : Points (R := R) fX) :
-    (map g hg x).val = x.val ≫ g :=
-  (rfl)
-
 /-- A monomorphism of schemes is injective on points. -/
 theorem map_injective (g : X ⟶ Y) (hg : g ≫ fY = fX) [Mono g] :
     Function.Injective (map (R := R) g hg) := by
   intro x y h
-  exact Subtype.ext ((cancel_mono g).mp (congrArg Subtype.val h))
+  exact Subtype.ext ((cancel_mono g).mp (by simpa only [map_val] using congrArg Subtype.val h))
 
 /-- The image of an open immersion on points consists exactly of the morphisms whose
 image lies in the open subscheme. This algebraic statement needs no locality assumption. -/
@@ -109,11 +98,12 @@ theorem mem_range_map_iff (g : X ⟶ Y) (hg : g ≫ fY = fX) [IsOpenImmersion g]
     y ∈ Set.range (map g hg) ↔ Set.range y.val ⊆ Set.range g := by
   constructor
   · rintro ⟨x, rfl⟩ z ⟨p, rfl⟩
+    rw [map_val]
     exact ⟨_, Scheme.Hom.comp_apply _ _ p⟩
   · intro hy
     refine ⟨⟨IsOpenImmersion.lift g y.val hy, ?_⟩, ?_⟩
     · rw [← hg, ← Category.assoc, IsOpenImmersion.lift_fac, y.property]
-    · exact Subtype.ext (IsOpenImmersion.lift_fac g y.val hy)
+    · exact Subtype.ext ((map_val _ _ _).trans (IsOpenImmersion.lift_fac g y.val hy))
 
 /-- Over a local ring, a point belongs to an open subscheme exactly when the image of
 the closed point of its source does. -/
@@ -152,7 +142,7 @@ theorem mapAlgHom_val (ψ : R →ₐ[k] R') (x : Points (R := R) f) :
 theorem map_mapAlgHom {Y : Scheme.{u}} {fY : Y ⟶ Spec (.of k)} (g : X ⟶ Y) (hg : g ≫ fY = f)
     (ψ : R →ₐ[k] R') (x : Points (R := R) f) :
     map g hg (mapAlgHom ψ x) = mapAlgHom ψ (map g hg x) :=
-  Subtype.ext (Category.assoc _ _ _)
+  Subtype.ext (by simp only [map_val, mapAlgHom_val, Category.assoc])
 
 /-- The identity of the coefficient algebra acts trivially on points. -/
 @[simp]

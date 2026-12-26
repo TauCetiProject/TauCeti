@@ -43,9 +43,6 @@ homogeneous coordinates separate the points.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.isHomogeneousCoordinates_appLE_sectionRatio`: at such
   a point the values of the ratios `s j / s i` are homogeneous coordinates.
 
-The proofs compare the two points through
-`TauCeti.AlgebraicGeometry.InvertibleSheaf.projectiveMap_eq_of_iso`.
-
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Chapter II, Theorem 7.1 and Proposition 7.3.
@@ -124,20 +121,13 @@ theorem comp_projectiveMap_eq_of_isHomogeneousCoordinates
     (hxy : x.appTop.hom.comp c = y'.appTop.hom.comp c')
     (hx : x.IsHomogeneousCoordinates L.obj s v) (hy : y'.IsHomogeneousCoordinates L'.obj s' v) :
     x ≫ L.projectiveMap s c hcover = y' ≫ L'.projectiveMap s' c' hcover' := by
-  obtain ⟨Φ, hΦ, hΦv⟩ := Scheme.Hom.isHomogeneousCoordinates_iff.1 hx
-  obtain ⟨Ψ, hΨ, hΨv⟩ := Scheme.Hom.isHomogeneousCoordinates_iff.1 hy
-  obtain ⟨ex, hex⟩ := Scheme.Hom.isSectionLift_iff.1 hΦ
-  obtain ⟨ey, hey⟩ := Scheme.Hom.isSectionLift_iff.1 hΨ
-  -- The underlying sheaf of the unit line bundle `𝟙_ (InvertibleSheaf T)` is by definition the
-  -- structure sheaf `𝟙_ T.Modules`, whose global sections are `Γ(T, ⊤)`. So the `v i` are
-  -- sections of it, and `ex` and `ey` are isomorphisms with it.
-  have hv : ⨆ i, (𝟙_ (InvertibleSheaf T)).obj.nonvanishingLocus (v i) = ⊤ :=
-    iSup_nonvanishingLocus_tensorUnit_eq_top (hx.iSup_basicOpen_eq_top hcover)
-  rw [L.comp_projectiveMap s c hcover x, L'.comp_projectiveMap s' c' hcover' y', ← hxy]
-  exact (projectiveMap_eq_of_iso (N := 𝟙_ (InvertibleSheaf T)) _ _ _ _ hv ex
-      fun i ↦ (hex _).symm.trans (hΦv i)).trans
-    (projectiveMap_eq_of_iso (N := 𝟙_ (InvertibleSheaf T)) _ _ _ _ hv ey
-      fun i ↦ (hey _).symm.trans (hΨv i)).symm
+  refine Proj.eq_of_isHomogeneousCoordinates_polynomialCoordinateSection ?_
+    (L.isHomogeneousCoordinates_comp_projectiveMap c hcover hx)
+    (L'.isHomogeneousCoordinates_comp_projectiveMap c' hcover' hy)
+  have h : CommRingCat.ofHom c ≫ x.appTop = CommRingCat.ofHom c' ≫ y'.appTop :=
+    CommRingCat.hom_ext hxy
+  simp only [Category.assoc, projectiveMap_toSpecCoeff, Scheme.toSpecΓ_naturality_assoc,
+    ← Spec.map_comp, h]
 
 /-- **Homogeneous coordinates separate the points of a projective embedding.** If the projective
 map of the sections `s i` of `L` is a monomorphism, two points of `X` with a common vector of

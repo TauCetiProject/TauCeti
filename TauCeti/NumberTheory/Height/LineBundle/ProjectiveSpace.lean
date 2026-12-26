@@ -31,7 +31,7 @@ over `K` computes the Weil height of `f^* 𝒪(d)`
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry TauCeti.SchemePointTopology
 
 universe u
 
@@ -47,16 +47,17 @@ local notation "ℙ" => Proj (MvPolynomial.homogeneousSubmodule ι K)
 /-- The normalized height `h_K` of a point of the projective space `Proj K[X_i | i ∈ ι]` with values
 in `Ω`: the normalized height of its homogeneous coordinates, which are its coordinates for the
 sections `X_i` of `𝒪(1)`. -/
-noncomputable def projectiveSpaceHeight (x : SpecPoints K ℙ Ω) : ℝ :=
+noncomputable def projectiveSpaceHeight (x : Points (R := Ω) (ℙ ↘ Spec (.of K))) : ℝ :=
   InvertibleSheaf.sectionsHeight K
     ⟨Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule ι K) 1, inferInstance⟩
-    (Proj.polynomialCoordinateSection ⊤) x.toHom
+    (Proj.polynomialCoordinateSection ⊤) x.val
 
 variable {K Ω} in
 /-- The height of a point of projective space is the normalized height of any vector of homogeneous
 coordinates for the sections `X_i` of `𝒪(1)`. -/
-theorem projectiveSpaceHeight_eq {x : SpecPoints K ℙ Ω} {v : ι → Γ(Spec (.of Ω), ⊤)}
-    (h : x.toHom.IsHomogeneousCoordinates
+theorem projectiveSpaceHeight_eq {x : Points (R := Ω) (ℙ ↘ Spec (.of K))}
+    {v : ι → Γ(Spec (.of Ω), ⊤)}
+    (h : x.val.IsHomogeneousCoordinates
       (Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule ι K) 1)
       (Proj.polynomialCoordinateSection ⊤) v) :
     projectiveSpaceHeight K Ω x = Height.GeneralizedGlobalField.normalizedHeight K
@@ -69,7 +70,8 @@ theorem projectiveSpaceHeight_eq {x : SpecPoints K ℙ Ω} {v : ι → Γ(Spec (
 the image `y` of `x` under the morphism from `X` to projective space defined by the `s i`. -/
 theorem projectiveSpaceHeight_eq_sectionsHeight {X : Scheme.{u}} (L : InvertibleSheaf X)
     {s : ι → Γ(L.obj, ⊤)} (c : K →+* Γ(X, ⊤)) (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
-    {x : Spec (.of Ω) ⟶ X} {y : SpecPoints K ℙ Ω} (hy : y.toHom = x ≫ L.projectiveMap s c hs) :
+    {x : Spec (.of Ω) ⟶ X} {y : Points (R := Ω) (ℙ ↘ Spec (.of K))}
+    (hy : y.val = x ≫ L.projectiveMap s c hs) :
     projectiveSpaceHeight K Ω y = L.sectionsHeight K s x := by
   obtain ⟨v, hv⟩ := x.exists_isHomogeneousCoordinates_of_isLocalRing L s
   rw [InvertibleSheaf.sectionsHeight_eq K hv]
@@ -109,8 +111,8 @@ theorem weilHeight_pullback_twistingSheaf {X : Scheme.{u}} [X.Over (Spec (.of K)
     [X.IsProjectiveOver K] (f : X ⟶ ℙ) [f.IsOver (Spec (.of K))] (d : ℤ) :
     weilHeight K Ω (Additive.ofMul (LineBundleClass.pullback f (LineBundleClass.mk
         ⟨Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule ι K) d, inferInstance⟩))) =
-      d • HeightClass.mk fun x : SpecPoints K X Ω ↦
-        projectiveSpaceHeight K Ω (x ≫ f.asOver (Spec (.of K))) := by
+      d • HeightClass.mk fun x : Points (R := Ω) (X ↘ Spec (.of K)) ↦
+        projectiveSpaceHeight K Ω (map f (comp_over f _) x) := by
   rw [weilHeight_pullback, weilHeight_twistingSheaf, map_zsmul, HeightClass.pullback_mk,
     Function.comp_def]
 

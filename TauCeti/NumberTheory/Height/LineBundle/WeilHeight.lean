@@ -9,8 +9,10 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
+public import TauCeti.AlgebraicGeometry.Scheme.OverPoints.BaseChange
 public import TauCeti.NumberTheory.Height.LineBundle.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Presentation
+import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Pullback
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.TensorProduct
 import TauCeti.AlgebraicGeometry.LineBundle.SectionLift
 
@@ -43,8 +45,8 @@ classes.
   of `f^* L` is the height of `L` composed with `f`.
 * `TauCeti.AlgebraicGeometry.weilHeight_pullback_extend`: extension of the base field from `K` to
   `K'` multiplies the Weil height by `[K' : K]`.
-* `TauCeti.AlgebraicGeometry.exists_nonneg_mk_eq_weilHeight`: a globally generated line bundle has a
-  nonnegative height function.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.IsGloballyGenerated.exists_nonneg_mk_eq_weilHeight`: a
+  globally generated line bundle has a nonnegative height function.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsSemiample.exists_neg_le_of_mk_eq_weilHeight`: the
   height functions of a semiample line bundle, for instance an ample one, are bounded below.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.exists_abs_le_of_mk_eq_weilHeight`: if `a` is
@@ -60,7 +62,7 @@ classes.
 
 public section
 
-open CategoryTheory AlgebraicGeometry MonoidalCategory
+open CategoryTheory AlgebraicGeometry MonoidalCategory TauCeti.SchemePointTopology
 
 universe u
 
@@ -76,18 +78,18 @@ open Classical in
 /-- The height class of a globally generated line bundle class, for some choice of a line bundle and
 of finitely many sections without common zero; the value is zero for all other classes. -/
 private noncomputable def generatedHeight (a : LineBundleClass X) :
-    HeightClass (SpecPoints K X Ω) :=
+    HeightClass (Points (R := Ω) (X ↘ Spec (.of K))) :=
   if h : ∃ (L : InvertibleSheaf X) (n : ℕ) (s : Fin n → Γ(L.obj, ⊤)),
       LineBundleClass.mk L = a ∧ ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤ then
     HeightClass.mk fun x ↦
-      h.choose.sectionsHeight K h.choose_spec.choose_spec.choose x.toHom
+      h.choose.sectionsHeight K h.choose_spec.choose_spec.choose x.val
   else 0
 
 private theorem generatedHeight_mk [IsProper (X ↘ Spec (.of K))] {ι : Type*} [Finite ι]
     (L : InvertibleSheaf X) {s : ι → Γ(L.obj, ⊤)}
     (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) :
     generatedHeight K Ω (LineBundleClass.mk L) =
-      HeightClass.mk fun x : SpecPoints K X Ω ↦ L.sectionsHeight K s x.toHom := by
+      HeightClass.mk fun x : Points (R := Ω) (X ↘ Spec (.of K)) ↦ L.sectionsHeight K s x.val := by
   have h : ∃ (L' : InvertibleSheaf X) (n : ℕ) (s : Fin n → Γ(L'.obj, ⊤)),
       LineBundleClass.mk L' = LineBundleClass.mk L ∧
         ⨆ i, L'.obj.nonvanishingLocus (s i) = ⊤ := by
@@ -112,7 +114,7 @@ private theorem generatedHeight_mul [IsProper (X ↘ Spec (.of K))] {a b : LineB
     ← Submodule.Quotient.mk_add]
   congr 1
   funext x
-  exact InvertibleSheaf.sectionsHeight_tensorProduct K hs ht x.toHom
+  exact InvertibleSheaf.sectionsHeight_tensorProduct K hs ht x.val
 
 variable [X.IsProjectiveOver K]
 
@@ -138,7 +140,7 @@ the logarithmic height `Height.logHeight` of `K`, with archimedean places counte
 and it is not divided by a degree of `K` over a smaller field. For a number field it is `[K : ℚ]`
 times the absolute height. -/
 noncomputable def weilHeight :
-    Additive (LineBundleClass X) →+ HeightClass (SpecPoints K X Ω) :=
+    Additive (LineBundleClass X) →+ HeightClass (Points (R := Ω) (X ↘ Spec (.of K))) :=
   AddMonoidHom.mk'
     (fun a ↦
       generatedHeight K Ω (LineBundleClass.exists_isGloballyGenerated_eq_div K a.toMul).choose -
@@ -169,7 +171,7 @@ normalized height of the image of a point under the morphism to projective space
 theorem weilHeight_mk {ι : Type*} [Finite ι] (L : InvertibleSheaf X) {s : ι → Γ(L.obj, ⊤)}
     (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) :
     weilHeight K Ω (Additive.ofMul (LineBundleClass.mk L)) =
-      HeightClass.mk fun x : SpecPoints K X Ω ↦ L.sectionsHeight K s x.toHom := by
+      HeightClass.mk fun x : Points (R := Ω) (X ↘ Spec (.of K)) ↦ L.sectionsHeight K s x.val := by
   have hL : (LineBundleClass.mk L).IsGloballyGenerated :=
     LineBundleClass.isGloballyGenerated_mk_iff.mpr
       (InvertibleSheaf.isGloballyGenerated_of_iSup_nonvanishingLocus_eq_top hs)
@@ -182,10 +184,11 @@ theorem weilHeight_mk {ι : Type*} [Finite ι] (L : InvertibleSheaf X) {s : ι �
 /-- **Uniqueness of the Weil height.** A homomorphism from the line bundle classes on `X` to height
 classes is the Weil height if, for finitely many sections `s i` without common zero of a line bundle
 `L`, it takes the class of `L` to the class of the height for the `s i`. -/
-theorem eq_weilHeight {φ : Additive (LineBundleClass X) →+ HeightClass (SpecPoints K X Ω)}
+theorem eq_weilHeight
+    {φ : Additive (LineBundleClass X) →+ HeightClass (Points (R := Ω) (X ↘ Spec (.of K)))}
     (h : ∀ (L : InvertibleSheaf X) (n : ℕ) (s : Fin n → Γ(L.obj, ⊤)),
       ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤ → φ (Additive.ofMul (LineBundleClass.mk L)) =
-        HeightClass.mk fun x : SpecPoints K X Ω ↦ L.sectionsHeight K s x.toHom) :
+        HeightClass.mk fun x : Points (R := Ω) (X ↘ Spec (.of K)) ↦ L.sectionsHeight K s x.val) :
     φ = weilHeight K Ω := by
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of K))
   refine LineBundleClass.addMonoidHom_ext_of_isGloballyGenerated K ?_
@@ -202,10 +205,13 @@ private theorem weilHeight_pullback_mk (K' : Type u) [Field K'] [Height.Generali
     [X'.IsProjectiveOver K'] (f : X' ⟶ X) {ι : Type*} [Finite ι] (L : InvertibleSheaf X)
     {s : ι → Γ(L.obj, ⊤)} (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) :
     weilHeight K' Ω (Additive.ofMul (LineBundleClass.pullback f (LineBundleClass.mk L))) =
-      HeightClass.mk fun y : SpecPoints K' X' Ω ↦ L.sectionsHeight K' s (y.toHom ≫ f) := by
-  obtain ⟨Φ, hΦ, hΦs⟩ := L.exists_isSectionLift_pullback f hs
-  rw [LineBundleClass.pullback_mk, weilHeight_mk K' Ω _ hΦs]
-  simp only [InvertibleSheaf.sectionsHeight_comp K' hΦ]
+      HeightClass.mk fun y : Points (R := Ω) (X' ↘ Spec (.of K')) ↦
+        L.sectionsHeight K' s (y.val ≫ f) := by
+  have hΦ := f.isSectionLift_of_iso (eqToIso (InvertibleSheaf.pullback_obj_obj f L).symm)
+  rw [LineBundleClass.pullback_mk,
+    weilHeight_mk K' Ω _ (L.iSup_nonvanishingLocus_pullbackSectionsLE_eq_top s hs f)]
+  exact congrArg HeightClass.mk
+    (funext fun y ↦ InvertibleSheaf.sectionsHeight_comp_isSectionLift K' hΦ y.val)
 
 /-- **Functoriality of the Weil height.** For a morphism `f : Y ⟶ X` over `K` of projective schemes
 over `K`, the Weil height of the pullback `f^* a` is the Weil height of `a` composed with the map
@@ -213,51 +219,47 @@ over `K`, the Weil height of the pullback `f^* a` is the Weil height of `a` comp
 theorem weilHeight_pullback {Y : Scheme.{u}} [Y.Over (Spec (.of K))] [Y.IsProjectiveOver K]
     (f : Y ⟶ X) [f.IsOver (Spec (.of K))] (a : LineBundleClass X) :
     weilHeight K Ω (Additive.ofMul (LineBundleClass.pullback f a)) =
-      HeightClass.pullback (fun y : SpecPoints K Y Ω ↦ y ≫ f.asOver (Spec (.of K)))
-        (weilHeight K Ω (Additive.ofMul a)) := by
+      HeightClass.pullback (map f (comp_over f _)) (weilHeight K Ω (Additive.ofMul a)) := by
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of K))
   suffices h : (weilHeight K Ω).comp (LineBundleClass.pullbackHom f).toAdditive =
-      (HeightClass.pullback fun y : SpecPoints K Y Ω ↦
-        y ≫ f.asOver (Spec (.of K))).toAddMonoidHom.comp (weilHeight K Ω) by
+      (HeightClass.pullback (map f (comp_over f _))).toAddMonoidHom.comp (weilHeight K Ω) by
     simpa using DFunLike.congr_fun h (Additive.ofMul a)
   refine LineBundleClass.addMonoidHom_ext_of_isGloballyGenerated K fun b hb ↦ ?_
   obtain ⟨L, rfl, hL⟩ := LineBundleClass.isGloballyGenerated_iff.mp hb
   obtain ⟨n, s, hs⟩ := hL.exists_finite_iSup_nonvanishingLocus_eq_top
   suffices h : weilHeight K Ω (Additive.ofMul (LineBundleClass.pullback f (.mk L))) =
-      HeightClass.pullback (fun y : SpecPoints K Y Ω ↦ y ≫ f.asOver (Spec (.of K)))
+      HeightClass.pullback (map f (comp_over f _))
         (weilHeight K Ω (Additive.ofMul (.mk L))) by simpa using h
   rw [weilHeight_pullback_mk Ω K f L hs, weilHeight_mk K Ω L hs, HeightClass.pullback_mk]
-  -- The morphism of schemes underlying `y ≫ f.asOver _` is `y.toHom ≫ f` by definition.
-  rfl
+  simp only [Function.comp_def, map_val]
 
 /-- **Change of the base field.** Let `K'` be a finite extension of `K` inside `Ω`, with the places
 extended from `K`, let `X'` be a projective scheme over `K'`, and `f : X' ⟶ X` a morphism over
 `Spec K' ⟶ Spec K`. The Weil height of `f^* a` relative to `K'` is `[K' : K]` times the Weil height
 of `a` relative to `K`, composed with the map `X'(Ω) → X(Ω)` defined by `f`. If `X'` is the base
-change of `X`, this map is bijective
-(`TauCeti.AlgebraicGeometry.SpecPoints.mapOfAlgebra_bijective`). -/
+change of `X`, this map is the bijection `TauCeti.SchemePointTopology.pointsBaseChangeEquiv`
+(`TauCeti.SchemePointTopology.coe_pointsBaseChangeEquiv`). -/
 theorem weilHeight_pullback_extend (K' : Type u) [Field K'] [Algebra K K'] [FiniteDimensional K K']
     [Algebra K' Ω] [IsScalarTower K K' Ω] [Algebra.IsAlgebraic K' Ω] {X' : Scheme.{u}}
     [X'.Over (Spec (.of K'))] [X'.IsProjectiveOver K'] (f : X' ⟶ X)
-    (hf : f ≫ (X ↘ Spec (.of K)) =
-      (X' ↘ Spec (.of K')) ≫ Spec.map (CommRingCat.ofHom (algebraMap K K')))
+    (hf : f ≫ (X ↘ Spec (.of K)) = (X' ↘ Spec (.of K')) ≫ Spec.algebraMap K K')
     (a : LineBundleClass X) :
     (letI := Height.GeneralizedGlobalField.extend K K';
       weilHeight K' Ω (Additive.ofMul (LineBundleClass.pullback f a))) =
-      Module.finrank K K' • HeightClass.pullback (SpecPoints.mapOfAlgebra f hf)
+      Module.finrank K K' • HeightClass.pullback (map f hf ∘ restrictBase _)
         (weilHeight K Ω (Additive.ofMul a)) := by
   let := Height.GeneralizedGlobalField.extend K K'
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of K))
   suffices h : (weilHeight K' Ω).comp (LineBundleClass.pullbackHom f).toAdditive =
       Module.finrank K K' •
-        (HeightClass.pullback (SpecPoints.mapOfAlgebra f hf)).toAddMonoidHom.comp
+        (HeightClass.pullback (map f hf ∘ restrictBase _)).toAddMonoidHom.comp
           (weilHeight K Ω) by
     simpa using DFunLike.congr_fun h (Additive.ofMul a)
   refine LineBundleClass.addMonoidHom_ext_of_isGloballyGenerated K fun b hb ↦ ?_
   obtain ⟨L, rfl, hL⟩ := LineBundleClass.isGloballyGenerated_iff.mp hb
   obtain ⟨n, s, hs⟩ := hL.exists_finite_iSup_nonvanishingLocus_eq_top
   suffices h : weilHeight K' Ω (Additive.ofMul (LineBundleClass.pullback f (.mk L))) =
-      Module.finrank K K' • HeightClass.pullback (SpecPoints.mapOfAlgebra f hf)
+      Module.finrank K K' • HeightClass.pullback (map f hf ∘ restrictBase _)
         (weilHeight K Ω (Additive.ofMul (.mk L))) by simpa using h
   rw [weilHeight_pullback_mk Ω K' f L hs, weilHeight_mk K Ω L hs, HeightClass.pullback_mk,
     ← Nat.cast_smul_eq_nsmul ℝ, ← Submodule.Quotient.mk_smul]
@@ -265,23 +267,25 @@ theorem weilHeight_pullback_extend (K' : Type u) [Field K'] [Algebra K K'] [Fini
   funext y
   exact (InvertibleSheaf.sectionsHeight_extend K K' L s _).trans (by simp)
 
+namespace LineBundleClass
+
 /-- A globally generated line bundle has a nonnegative height function. -/
-theorem exists_nonneg_mk_eq_weilHeight {a : LineBundleClass X} (ha : a.IsGloballyGenerated) :
-    ∃ h : SpecPoints K X Ω → ℝ, 0 ≤ h ∧ HeightClass.mk h = weilHeight K Ω (Additive.ofMul a) := by
+theorem IsGloballyGenerated.exists_nonneg_mk_eq_weilHeight {a : LineBundleClass X}
+    (ha : a.IsGloballyGenerated) :
+    ∃ h : Points (R := Ω) (X ↘ Spec (.of K)) → ℝ, 0 ≤ h ∧
+      HeightClass.mk h = weilHeight K Ω (Additive.ofMul a) := by
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of K))
   obtain ⟨L, rfl, hL⟩ := LineBundleClass.isGloballyGenerated_iff.mp ha
   obtain ⟨n, s, hs⟩ := hL.exists_finite_iSup_nonvanishingLocus_eq_top
-  exact ⟨_, fun x ↦ L.sectionsHeight_nonneg K s x.toHom, (weilHeight_mk K Ω L hs).symm⟩
+  exact ⟨_, fun x ↦ L.sectionsHeight_nonneg K s x.val, (weilHeight_mk K Ω L hs).symm⟩
 
 variable {K Ω}
 
-namespace LineBundleClass
-
 /-- Every height function of a globally generated line bundle is bounded below. -/
 theorem IsGloballyGenerated.exists_neg_le_of_mk_eq_weilHeight {a : LineBundleClass X}
-    (ha : a.IsGloballyGenerated) {h : SpecPoints K X Ω → ℝ}
+    (ha : a.IsGloballyGenerated) {h : Points (R := Ω) (X ↘ Spec (.of K)) → ℝ}
     (hh : HeightClass.mk h = weilHeight K Ω (Additive.ofMul a)) : ∃ C : ℝ, ∀ x, -C ≤ h x := by
-  obtain ⟨g, hg, hg'⟩ := exists_nonneg_mk_eq_weilHeight K Ω ha
+  obtain ⟨g, hg, hg'⟩ := ha.exists_nonneg_mk_eq_weilHeight K Ω
   obtain ⟨C, hC⟩ := HeightClass.mk_eq_mk_iff.1 (hh.trans hg'.symm)
   refine ⟨C, fun x ↦ ?_⟩
   have h₀ : 0 ≤ g x := hg x
@@ -292,7 +296,7 @@ theorem IsGloballyGenerated.exists_neg_le_of_mk_eq_weilHeight {a : LineBundleCla
 function of an ample line bundle class `a` and `h_b` one of an arbitrary class `b` on `X`. There are
 constants `c > 0` and `C` with `|h_b| ≤ c h_a + C` on all points of `X` with values in `Ω`. -/
 theorem IsAmple.exists_abs_le_of_mk_eq_weilHeight {a b : LineBundleClass X} (ha : a.IsAmple)
-    {h_a h_b : SpecPoints K X Ω → ℝ}
+    {h_a h_b : Points (R := Ω) (X ↘ Spec (.of K)) → ℝ}
     (h₁ : HeightClass.mk h_a = weilHeight K Ω (Additive.ofMul a))
     (h₂ : HeightClass.mk h_b = weilHeight K Ω (Additive.ofMul b)) :
     ∃ c C : ℝ, 0 < c ∧ ∀ x, |h_b x| ≤ c * h_a x + C := by
@@ -300,7 +304,8 @@ theorem IsAmple.exists_abs_le_of_mk_eq_weilHeight {a b : LineBundleClass X} (ha 
     (ha.eventually_isGloballyGenerated_mul_pow b⁻¹)).and (Filter.eventually_gt_atTop 0)).exists
   -- If `b' * a ^ n` is globally generated, then `h_b' + n h_a` is bounded below.
   have key {b' : LineBundleClass X} (hb' : (b' * a ^ n).IsGloballyGenerated)
-      {h' : SpecPoints K X Ω → ℝ} (hh' : HeightClass.mk h' = weilHeight K Ω (Additive.ofMul b')) :
+      {h' : Points (R := Ω) (X ↘ Spec (.of K)) → ℝ}
+      (hh' : HeightClass.mk h' = weilHeight K Ω (Additive.ofMul b')) :
       ∃ C : ℝ, ∀ x, -C ≤ h' x + n * h_a x :=
     hb'.exists_neg_le_of_mk_eq_weilHeight (h := h' + (n : ℝ) • h_a) (by
       rw [ofMul_mul, ofMul_pow, map_add, map_nsmul, ← h₁, ← hh', ← Nat.cast_smul_eq_nsmul ℝ,
@@ -316,7 +321,8 @@ theorem IsAmple.exists_abs_le_of_mk_eq_weilHeight {a b : LineBundleClass X} (ha 
 
 /-- The height functions of a semiample line bundle are bounded below. -/
 theorem IsSemiample.exists_neg_le_of_mk_eq_weilHeight {a : LineBundleClass X} (ha : a.IsSemiample)
-    {h : SpecPoints K X Ω → ℝ} (hh : HeightClass.mk h = weilHeight K Ω (Additive.ofMul a)) :
+    {h : Points (R := Ω) (X ↘ Spec (.of K)) → ℝ}
+    (hh : HeightClass.mk h = weilHeight K Ω (Additive.ofMul a)) :
     ∃ C : ℝ, ∀ x, -C ≤ h x := by
   obtain ⟨n, hn, hgen⟩ := isSemiample_iff.mp ha
   obtain ⟨C, hC⟩ := hgen.exists_neg_le_of_mk_eq_weilHeight (h := (n : ℝ) • h) (by
@@ -324,12 +330,6 @@ theorem IsSemiample.exists_neg_le_of_mk_eq_weilHeight {a : LineBundleClass X} (h
   refine ⟨C / n, fun x ↦ ?_⟩
   rw [← neg_div, div_le_iff₀ (Nat.cast_pos.mpr hn), mul_comm]
   exact hC x
-
-/-- The height functions of an ample line bundle are bounded below. -/
-theorem IsAmple.exists_neg_le_of_mk_eq_weilHeight {a : LineBundleClass X} (ha : a.IsAmple)
-    {h : SpecPoints K X Ω → ℝ} (hh : HeightClass.mk h = weilHeight K Ω (Additive.ofMul a)) :
-    ∃ C : ℝ, ∀ x, -C ≤ h x :=
-  ha.isSemiample.exists_neg_le_of_mk_eq_weilHeight hh
 
 end LineBundleClass
 
