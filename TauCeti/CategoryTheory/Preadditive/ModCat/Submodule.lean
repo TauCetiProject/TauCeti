@@ -71,6 +71,10 @@ module has a maximal proper subobject.
   `TauCeti.ModCat.Submodule.ker_comp_eq_ker_iff`: when composing with a further map leaves the
   range or the kernel unchanged.
 * `TauCeti.ModCat.Submodule.ker_eq_bot_iff`: a morphism is mono exactly when its kernel is zero.
+* `TauCeti.ModCat.Submodule.isCompl_range_ker_of_comp_eq_id`: if `i ≫ r = 𝟙`, the range of `i`
+  and the kernel of `r` are complementary.
+* `TauCeti.ModCat.Submodule.iSupIndep_range_sigma_ι`: the images of the inclusions of a coproduct
+  are independent.
 * `TauCeti.ModCat.Submodule.orderIsoSubobject_ker`: the pointwise kernel corresponds to the
   categorical kernel subobject.
 * `TauCeti.ModCat.Submodule.cokernel_π_app_surjective`,
@@ -642,6 +646,21 @@ theorem ker_eq_bot_iff {G : ModCat.{w} C} (φ : F ⟶ G) : ker φ = ⊥ ↔ Mono
   simp only [carrier_ker, carrier_bot]
   exact forall_congr' fun X ↦ (AddCommGrpCat.mono_iff_ker_eq_bot (φ.hom.app X)).symm
 
+/-- If `i ≫ r = 𝟙`, the range of `i` and the kernel of `r` are complementary submodules: every
+element `x` is `i (r x) + (x - i (r x))`. -/
+theorem isCompl_range_ker_of_comp_eq_id {P : ModCat.{w} C} {i : P ⟶ F} {r : F ⟶ P}
+    (h : i ≫ r = 𝟙 P) : IsCompl (range i) (ker r) := by
+  have hri (X : Cᵒᵖ) (y : P.obj.obj X) : r.hom.app X (i.hom.app X y) = y := by
+    rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app,
+      ← ObjectProperty.FullSubcategory.comp_hom, h, ObjectProperty.FullSubcategory.id_hom,
+      NatTrans.id_app, ConcreteCategory.id_apply]
+  refine ⟨disjoint_iff_inf_le.2 fun X x hx ↦ ?_, codisjoint_iff_le_sup.2 fun X x _ ↦ ?_⟩
+  · obtain ⟨⟨y, rfl⟩, hx⟩ := hx
+    rw [carrier_bot, AddSubgroup.mem_bot, ← hri X y, (mem_ker r).1 hx, map_zero]
+  · refine mem_sup.2 ⟨i.hom.app X (r.hom.app X x), ⟨_, rfl⟩, x - i.hom.app X (r.hom.app X x), ?_,
+      add_sub_cancel _ _⟩
+    rw [mem_ker, map_sub, hri, sub_self]
+
 /-- A submodule is a simple module exactly when it is an atom of the submodule lattice. -/
 theorem simple_toModCat_iff : Simple S.toModCat ↔ IsAtom S := by
   rw [← (orderIsoSubobject F).isAtom_iff, ← subobject_simple_iff_isAtom, orderIsoSubobject_apply]
@@ -705,6 +724,16 @@ theorem iSup_range_sigma_ι_eq_top {ι : Type*} (B : ι → ModCat.{w} C) [HasCo
     (⨆ i, range (Sigma.ι B i)) = ⊤ := by
   simpa only [Category.comp_id] using
     (range_sigma B (𝟙 (∐ B))).symm.trans ((range_eq_top_iff _).2 inferInstance)
+
+/-- The images of the coproduct inclusions are independent: the image of the `i`-th inclusion is
+complementary to the kernel of the `i`-th projection, which contains the other images. -/
+theorem iSupIndep_range_sigma_ι {ι : Type*} (B : ι → ModCat.{w} C) [HasCoproduct B] :
+    iSupIndep fun i ↦ range (Sigma.ι B i) := by
+  classical
+  intro i
+  have h : Sigma.ι B i ≫ Sigma.π B i = 𝟙 (B i) := by simp
+  exact (isCompl_range_ker_of_comp_eq_id h).disjoint.mono_right
+    (iSup₂_le fun j hj ↦ (range_le_ker_iff _ _).2 (Sigma.ι_π_of_ne B hj))
 
 /-! ### The quotient by a submodule -/
 
