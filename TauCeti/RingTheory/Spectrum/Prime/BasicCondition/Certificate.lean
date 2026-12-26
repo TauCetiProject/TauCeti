@@ -128,16 +128,20 @@ theorem presentationIdeal_le_ker : c.presentationIdeal ≤ RingHom.ker c.present
   · simp [RingHom.mem_ker, c.coefficientMap_eq_zero_of_mem hx]
   · simp [RingHom.mem_ker]
 
+/-- In `A[z] ⧸ (a, s z - 1)` the class of `z` is an inverse of the class of `s`. -/
+private theorem mk_C_inequation_mul_mk_X :
+    Ideal.Quotient.mk c.presentationIdeal (C c.inequation) *
+      Ideal.Quotient.mk c.presentationIdeal X = 1 := by
+  rw [← map_mul, ← map_one (Ideal.Quotient.mk c.presentationIdeal), Ideal.Quotient.eq]
+  exact c.C_inequation_mul_X_sub_one_mem_presentationIdeal
+
 /-- The inverse of the presentation isomorphism: the map out of the coordinate ring that the
 universal property gives for the quotient map `A → A[z] ⧸ (a, s z - 1)`. -/
 private noncomputable def presentationInv :
     c.coordinateRing →+* A[X] ⧸ c.presentationIdeal :=
   c.lift ((Ideal.Quotient.mk c.presentationIdeal).comp C)
     (fun _ hx ↦ Ideal.Quotient.eq_zero_iff_mem.mpr (c.C_mem_presentationIdeal hx))
-    (IsUnit.of_mul_eq_one (Ideal.Quotient.mk c.presentationIdeal X) (by
-      rw [RingHom.comp_apply, ← map_mul, ← map_one (Ideal.Quotient.mk c.presentationIdeal),
-        Ideal.Quotient.eq]
-      exact c.C_inequation_mul_X_sub_one_mem_presentationIdeal))
+    (IsUnit.of_mul_eq_one (Ideal.Quotient.mk c.presentationIdeal X) c.mk_C_inequation_mul_mk_X)
 
 private theorem presentationInv_coefficientMap (x : A) :
     c.presentationInv (c.coefficientMap x) = Ideal.Quotient.mk c.presentationIdeal (C x) := by
@@ -154,12 +158,8 @@ private theorem presentationInv_presentationHom (f : A[X]) :
     -- class of `z` is one too.
     have h₁ := congrArg c.presentationInv c.coefficientMap_inequation_mul_presentationHom_X
     rw [map_mul, map_one, presentationInv_coefficientMap] at h₁
-    have h₂ : Ideal.Quotient.mk c.presentationIdeal (C c.inequation) *
-        Ideal.Quotient.mk c.presentationIdeal X = 1 := by
-      rw [← map_mul, ← map_one (Ideal.Quotient.mk c.presentationIdeal), Ideal.Quotient.eq]
-      exact c.C_inequation_mul_X_sub_one_mem_presentationIdeal
     rw [RingHom.comp_apply]
-    exact left_inv_eq_right_inv (by rw [mul_comm]; exact h₁) h₂
+    exact left_inv_eq_right_inv (by rw [mul_comm]; exact h₁) c.mk_C_inequation_mul_mk_X
 
 /-- The ring map out of the quotient `A[z] ⧸ (a, s z - 1)` induced by the presentation map. -/
 private noncomputable def presentationQuotientHom :
@@ -219,11 +219,6 @@ theorem map_presentationHom_eq_map_presentationHom_iff {σ : Type*} {F G : MvPol
       ∀ m, F.coeff m - G.coeff m ∈ c.presentationIdeal := by
   simp only [MvPolynomial.ext_iff, MvPolynomial.coeff_map,
     presentationHom_eq_presentationHom_iff]
-
-/-- The coordinate ring is the zero ring exactly when the condition is empty. This uses that a
-nonzero commutative ring has a prime ideal. -/
-theorem subsingleton_coordinateRing_iff : Subsingleton c.coordinateRing ↔ c.carrier = ∅ := by
-  rw [← range_comap_coefficientMap, Set.range_eq_empty_iff, isEmpty_iff_subsingleton]
 
 /-- A basic condition is empty exactly when `1` lies in the ideal `(a, s z - 1)` of `A[z]`. -/
 theorem carrier_eq_empty_iff_one_mem_presentationIdeal :
@@ -294,10 +289,8 @@ theorem inter_inequation (Q : Presentation A κ) :
 theorem carrier_inter (Q : Presentation A κ) :
     (P.inter Q).toBasicCondition.carrier =
       P.toBasicCondition.carrier ∩ Q.toBasicCondition.carrier := by
-  ext p
-  simp only [Set.mem_inter_iff, mem_carrier_toBasicCondition, inter_equations, Sum.forall,
-    Sum.elim_inl, Sum.elim_inr, inter_inequation, Ideal.IsPrime.mul_mem_iff_mem_or_mem, not_or]
-  tauto
+  rw [← carrier_sup_mul, toBasicCondition, inter_equations, Set.Sum.elim_range, Ideal.span_union]
+  rfl
 
 section Combination
 
@@ -350,8 +343,9 @@ theorem nonempty_combination_sub_iff {f g : A[X]} :
 variable (P) in
 /-- A certificate that two polynomials over `A[z]` have the same image over the coordinate ring: a
 combination for the difference of their coefficients at each exponent of their supports. -/
-def PolynomialEqCertificate {σ : Type*} [DecidableEq σ] (F G : MvPolynomial σ A[X]) : Type _ :=
-  ∀ m ∈ F.support ∪ G.support, P.Combination (F.coeff m - G.coeff m)
+structure PolynomialEqCertificate {σ : Type*} [DecidableEq σ] (F G : MvPolynomial σ A[X]) where
+  /-- The combination for the difference of the coefficients at an exponent of the supports. -/
+  combination : ∀ m ∈ F.support ∪ G.support, P.Combination (F.coeff m - G.coeff m)
 
 /-- A polynomial equality certificate shows that the two polynomials have the same image over the
 coordinate ring. -/
@@ -361,7 +355,7 @@ theorem PolynomialEqCertificate.map_eq {σ : Type*} [DecidableEq σ] {F G : MvPo
       MvPolynomial.map P.toBasicCondition.presentationHom G := by
   refine (map_presentationHom_eq_map_presentationHom_iff _).mpr fun m ↦ ?_
   by_cases hm : m ∈ F.support ∪ G.support
-  · exact (w m hm).mem_presentationIdeal
+  · exact (w.combination m hm).mem_presentationIdeal
   · simp only [Finset.mem_union, MvPolynomial.mem_support_iff, not_or, not_not] at hm
     simp [hm.1, hm.2]
 
@@ -374,7 +368,7 @@ theorem nonempty_polynomialEqCertificate_iff {σ : Type*} [DecidableEq σ]
         MvPolynomial.map P.toBasicCondition.presentationHom G := by
   refine ⟨fun ⟨w⟩ ↦ w.map_eq, fun h ↦ ?_⟩
   rw [map_presentationHom_eq_map_presentationHom_iff] at h
-  exact ⟨fun m _ ↦ (nonempty_combination_iff.mpr (h m)).some⟩
+  exact ⟨⟨fun m _ ↦ (nonempty_combination_iff.mpr (h m)).some⟩⟩
 
 /-! ### Emptiness witnesses -/
 
@@ -410,22 +404,23 @@ variable [∀ j, Fintype (ι j)]
 
 /-- A certificate that finitely many presented conditions are pairwise disjoint: an emptiness
 witness for the intersection of each pair of distinct conditions. -/
-def DisjointnessCertificate (P : ∀ j, Presentation A (ι j)) : Type _ :=
-  ∀ j k, j ≠ k → ((P j).inter (P k)).Combination 1
+structure DisjointnessCertificate (P : ∀ j, Presentation A (ι j)) where
+  /-- The emptiness witness for the intersection of two distinct conditions. -/
+  combination : ∀ j k, j ≠ k → ((P j).inter (P k)).Combination 1
 
 /-- A disjointness certificate shows that the conditions are pairwise disjoint. -/
 theorem DisjointnessCertificate.pairwise_disjoint {P : ∀ j, Presentation A (ι j)}
     (w : DisjointnessCertificate P) :
     Pairwise fun j k ↦ Disjoint (P j).toBasicCondition.carrier (P k).toBasicCondition.carrier :=
   fun j k hjk ↦ Set.disjoint_iff_inter_eq_empty.mpr
-    ((carrier_inter (P j) (P k)) ▸ (w j k hjk).carrier_eq_empty)
+    ((carrier_inter (P j) (P k)) ▸ (w.combination j k hjk).carrier_eq_empty)
 
 /-- Presented conditions are pairwise disjoint exactly when they have a disjointness
 certificate. -/
 theorem nonempty_disjointnessCertificate_iff {P : ∀ j, Presentation A (ι j)} :
     Nonempty (DisjointnessCertificate P) ↔ Pairwise fun j k ↦
       Disjoint (P j).toBasicCondition.carrier (P k).toBasicCondition.carrier := by
-  refine ⟨fun ⟨w⟩ ↦ w.pairwise_disjoint, fun h ↦ ⟨fun j k hjk ↦ ?_⟩⟩
+  refine ⟨fun ⟨w⟩ ↦ w.pairwise_disjoint, fun h ↦ ⟨⟨fun j k hjk ↦ ?_⟩⟩⟩
   refine (nonempty_combination_one_iff.mpr ?_).some
   rw [carrier_inter, ← Set.disjoint_iff_inter_eq_empty]
   exact h hjk
@@ -494,22 +489,23 @@ theorem forall_exists_mem_carrier_iff_carrier_complementPiece_eq_empty
 
 /-- A certificate that finitely many presented conditions cover the prime spectrum: an emptiness
 witness for each piece of the expanded intersection of their complements. -/
-def CoverageCertificate (P : ∀ j, Presentation A (ι j)) : Type _ :=
-  ∀ φ : ∀ j, Option (ι j), (complementPiece P φ).Combination 1
+structure CoverageCertificate (P : ∀ j, Presentation A (ι j)) where
+  /-- The emptiness witness for the piece of the expanded intersection of the complements. -/
+  combination : ∀ φ : ∀ j, Option (ι j), (complementPiece P φ).Combination 1
 
 /-- A coverage certificate shows that the conditions cover the prime spectrum. -/
 theorem CoverageCertificate.forall_exists_mem_carrier {P : ∀ j, Presentation A (ι j)}
     (w : CoverageCertificate P) (p : PrimeSpectrum A) :
     ∃ j, p ∈ (P j).toBasicCondition.carrier :=
   forall_exists_mem_carrier_iff_carrier_complementPiece_eq_empty.mpr
-    (fun φ ↦ (w φ).carrier_eq_empty) p
+    (fun φ ↦ (w.combination φ).carrier_eq_empty) p
 
 /-- Finitely many presented conditions cover the prime spectrum exactly when they have a coverage
 certificate. -/
 theorem nonempty_coverageCertificate_iff {P : ∀ j, Presentation A (ι j)} :
     Nonempty (CoverageCertificate P) ↔
       ∀ p : PrimeSpectrum A, ∃ j, p ∈ (P j).toBasicCondition.carrier := by
-  refine ⟨fun ⟨w⟩ ↦ w.forall_exists_mem_carrier, fun h ↦ ⟨fun φ ↦ ?_⟩⟩
+  refine ⟨fun ⟨w⟩ ↦ w.forall_exists_mem_carrier, fun h ↦ ⟨⟨fun φ ↦ ?_⟩⟩⟩
   exact (nonempty_combination_one_iff.mpr
     (forall_exists_mem_carrier_iff_carrier_complementPiece_eq_empty.mp h φ)).some
 
