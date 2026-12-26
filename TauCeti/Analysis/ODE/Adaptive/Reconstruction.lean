@@ -131,6 +131,7 @@ theorem hasDerivAt_heunReconstruction (u k₁ k₂ : E) (h s : ℝ) :
   have h₁ : HasDerivAt (fun s : ℝ ↦ s ^ 2 / (2 * h)) (s / h) s :=
     ((hasDerivAt_pow 2 s).div_const (2 * h)).congr_deriv (by
       rw [Nat.cast_ofNat, pow_one, mul_div_mul_left _ _ two_ne_zero])
+  rw [funext (heunReconstruction_def u k₁ k₂ h)]
   exact ((((hasDerivAt_id s).smul_const k₁).const_add u).add (h₁.smul_const (k₂ - k₁))).congr_deriv
     (by rw [one_smul])
 
@@ -229,8 +230,10 @@ theorem exists_hasDerivAt_heunStepResidual_lipschitzOnWith {M₁ M₂ C : ℝ}
   have hγ' (s : ℝ) : HasDerivAt γ' γ'' s := (hasDerivAt_const s 1).prodMk (hslope s)
   have hcomp (s : ℝ) (hs : s ∈ Icc 0 h) :=
     (hF s hs).hasDerivAt_comp_and_fderiv_apply (.of_forall hγ) (hγ' s)
+  have hres : heunStepResidual f t u h = fun s ↦ k₁ + (s / h) • Δ - uncurry f (γ s) :=
+    funext (heunStepResidual_def f t u h)
   refine ⟨fun s ↦ h⁻¹ • Δ - fderiv ℝ (uncurry f) (γ s) (γ' s),
-    fun s hs ↦ (hslope s).sub (hcomp s hs).1.self_of_nhds, ?_⟩
+    fun s hs ↦ hres ▸ (hslope s).fun_sub (hcomp s hs).1.self_of_nhds, ?_⟩
   rcases le_or_gt h 0 with hh | hh
   · exact fun x hx y hy ↦ by simp [Set.subsingleton_Icc_of_ge hh hx hy]
   have hC₀ : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hC) hh
