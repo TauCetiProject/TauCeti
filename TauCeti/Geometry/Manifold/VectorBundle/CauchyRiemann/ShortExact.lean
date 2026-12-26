@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
+public import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex.Splitting
+public import TauCeti.Topology.VectorBundle.RestrictScalars
 
 /-!
 # Short exact sequences of operators on complex vector bundles

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.HigherOrder.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.BundleMap
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
@@ -112,12 +111,8 @@ theorem zeroOneBundleMapL_comp_sobolevSuccL
   · have key := chartValueL_sobolevSuccL_ofContMDiffSection_ae (A.ofBaseSet h) hD' hD's μ p k
       ⟨fun x ↦ (Φ x).restrictScalars ℝ (s x),
         ContMDiff.clm_bundle_apply (hΦ.of_le (by exact_mod_cast le_top)) s.contMDiff⟩ i
-    have hμ : μ.restrict ((A.ofBaseSet h).image i : Set ℂ) =
-        μ.restrict ((A.ofBaseSet h).tangentHom.image i : Set ℂ) :=
-      congrArg (fun U : TopologicalSpace.Opens ℂ ↦ μ.restrict (U : Set ℂ))
-        ((A.ofBaseSet h).image_tangentHom i).symm
-    simp only [hμ, ContMDiffSection.coeFn_mk, hs] at key
-    exact key
+    simp only [ContMDiffSection.coeFn_mk, hs] at key
+    exact (ae_image_tangentHom_iff (A.ofBaseSet h) μ i).2 key
 
 end IsRealCauchyRiemannOperator
 

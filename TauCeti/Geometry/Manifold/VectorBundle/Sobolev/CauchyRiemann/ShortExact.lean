@@ -156,35 +156,13 @@ theorem zeroOneBundleMapL_comp_sobolevSuccL_right (hp : p ≠ ⊤) :
   hD₂.zeroOneBundleMapL_comp_sobolevSuccL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k hD₂s hD₃
     hD₃s hS.map_right hp
 
-omit [FiniteDimensional ℝ F₃] [ContMDiffVectorBundle ∞ F₃ V₃ 𝓘(ℝ, ℂ)] in
-/-- The left square of the diagram, for the underlying linear maps. -/
-theorem toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left (hp : p ≠ ⊤) :
-    (zeroOneBundleMapL A h₂ hS.contMDiff_left μ p k).toLinearMap ∘ₗ
-        (hD₁.sobolevSuccL A hD₁s μ p k).toLinearMap =
-      (hD₂.sobolevSuccL (A.ofBaseSet h₂) hD₂s μ p k).toLinearMap ∘ₗ
-        (SobolevSection.bundleMapL A h₂ hS.contMDiff_left μ p (k + 1)).toLinearMap :=
-  congrArg ContinuousLinearMap.toLinearMap
-    (hS.zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp)
-
-omit [FiniteDimensional ℝ F₁] [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul ℝ (V₁ x)]
-  [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, ℂ)] in
-/-- The right square of the diagram, for the underlying linear maps. -/
-theorem toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right (hp : p ≠ ⊤) :
-    (zeroOneBundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k).toLinearMap ∘ₗ
-        (hD₂.sobolevSuccL (A.ofBaseSet h₂) hD₂s μ p k).toLinearMap =
-      (hD₃.sobolevSuccL ((A.ofBaseSet h₂).ofBaseSet h₃) hD₃s μ p k).toLinearMap ∘ₗ
-        (SobolevSection.bundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p
-          (k + 1)).toLinearMap :=
-  congrArg ContinuousLinearMap.toLinearMap
-    (hS.zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)
-
 /-- **Exactness at `ker D₁`**: the map `ker D₁ → ker D₂` is injective. -/
 theorem ker_map_injective (hp : p ≠ ⊤) :
     Injective
       ((SobolevSection.bundleMapL A h₂ hS.contMDiff_left μ p (k + 1)).toLinearMap.restrict
         fun _ ↦ LinearMap.map_mem_ker_of_comp_eq _
-          (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s
-            hp)) :=
+          (ContinuousLinearMap.toLinearMap_comp_eq
+            (hS.zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp))) :=
   LinearMap.injective_restrict (hS.bundleMapL_injective A h₂ μ p (k + 1)) _
 
 /-- **Exactness at `ker D₂`**: the sequence `ker D₁ → ker D₂ → ker D₃` is exact. -/
@@ -192,15 +170,18 @@ theorem exact_ker (hp : p ≠ ⊤) :
     Exact
       ((SobolevSection.bundleMapL A h₂ hS.contMDiff_left μ p (k + 1)).toLinearMap.restrict
         fun _ ↦ LinearMap.map_mem_ker_of_comp_eq _
-          (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp))
+          (ContinuousLinearMap.toLinearMap_comp_eq
+            (hS.zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp)))
       ((SobolevSection.bundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p
         (k + 1)).toLinearMap.restrict fun _ ↦ LinearMap.map_mem_ker_of_comp_eq _
-          (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃
-            hD₃s hp)) :=
+          (ContinuousLinearMap.toLinearMap_comp_eq
+            (hS.zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp))) :=
   Exact.restrict_ker (hS.exact_bundleMapL A h₂ h₃ μ p (k + 1))
     (hS.zeroOneBundleMapL_injective A h₂ μ p k)
-    (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp)
-    (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)
+    (ContinuousLinearMap.toLinearMap_comp_eq
+      (hS.zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp))
+    (ContinuousLinearMap.toLinearMap_comp_eq
+      (hS.zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp))
 
 /-- **The connecting map** `δ : ker D₃ → coker D₁` of a short exact sequence of real
 Cauchy–Riemann operators, for the realizations `W^{k+1,p} → W^{k,p}`, `1 ≤ p < ∞`. It sends `ζ` to
@@ -213,8 +194,10 @@ def connectingMap (hp : p ≠ ⊤) :
   Exact.snakeδ (hS.exact_bundleMapL A h₂ h₃ μ p (k + 1))
     (hS.exact_zeroOneBundleMapL A h₂ h₃ μ p k) (hS.bundleMapL_surjective A h₂ h₃ μ p (k + 1))
     (hS.zeroOneBundleMapL_injective A h₂ μ p k)
-    (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp)
-    (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)
+    (ContinuousLinearMap.toLinearMap_comp_eq
+      (hS.zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp))
+    (ContinuousLinearMap.toLinearMap_comp_eq
+      (hS.zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp))
 
 /-- The connecting map is the snake map `Function.Exact.snakeδ` of the diagram of realizations. -/
 theorem connectingMap_eq_snakeδ (hp : p ≠ ⊤) :
@@ -223,9 +206,10 @@ theorem connectingMap_eq_snakeδ (hp : p ≠ ⊤) :
         (hS.exact_zeroOneBundleMapL A h₂ h₃ μ p k)
         (hS.bundleMapL_surjective A h₂ h₃ μ p (k + 1))
         (hS.zeroOneBundleMapL_injective A h₂ μ p k)
-        (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp)
-        (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s
-          hp) :=
+        (ContinuousLinearMap.toLinearMap_comp_eq
+          (hS.zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp))
+        (ContinuousLinearMap.toLinearMap_comp_eq
+          (hS.zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)) :=
   (rfl)
 
 /-- The connecting map sends `ζ ∈ ker D₃` to the class of `η`, for any `ξ` and `η` such that `ζ`
@@ -245,8 +229,8 @@ theorem exact_ker_connectingMap (hp : p ≠ ⊤) :
     Exact
       ((SobolevSection.bundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p
         (k + 1)).toLinearMap.restrict fun _ ↦ LinearMap.map_mem_ker_of_comp_eq _
-          (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃
-            hD₃s hp))
+          (ContinuousLinearMap.toLinearMap_comp_eq
+            (hS.zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)))
       (hS.connectingMap A h₂ h₃ μ p k hD₁ hD₁s hD₂ hD₂s hD₃ hD₃s hp) :=
   Exact.restrict_ker_snakeδ _ _ _ _ _ _
 
@@ -255,8 +239,8 @@ theorem exact_connectingMap_coker (hp : p ≠ ⊤) :
     Exact (hS.connectingMap A h₂ h₃ μ p k hD₁ hD₁s hD₂ hD₂s hD₃ hD₃s hp)
       (Submodule.mapQ _ _ (zeroOneBundleMapL A h₂ hS.contMDiff_left μ p k).toLinearMap
         (LinearMap.range_le_comap_range_of_comp_eq
-          (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s
-            hp))) :=
+          (ContinuousLinearMap.toLinearMap_comp_eq
+            (hS.zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp)))) :=
   Exact.snakeδ_mapQ_range _ _ _ _ _ _
 
 /-- **Exactness at `coker D₂`**: the sequence `coker D₁ → coker D₂ → coker D₃` is exact. -/
@@ -264,17 +248,19 @@ theorem exact_coker (hp : p ≠ ⊤) :
     Exact
       (Submodule.mapQ _ _ (zeroOneBundleMapL A h₂ hS.contMDiff_left μ p k).toLinearMap
         (LinearMap.range_le_comap_range_of_comp_eq
-          (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s
-            hp)))
+          (ContinuousLinearMap.toLinearMap_comp_eq
+            (hS.zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp))))
       (Submodule.mapQ _ _
         (zeroOneBundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k).toLinearMap
         (LinearMap.range_le_comap_range_of_comp_eq
-          (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃
-            hD₃s hp))) :=
+          (ContinuousLinearMap.toLinearMap_comp_eq
+            (hS.zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)))) :=
   Exact.mapQ_range (hS.exact_zeroOneBundleMapL A h₂ h₃ μ p k)
     (hS.bundleMapL_surjective A h₂ h₃ μ p (k + 1))
-    (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp)
-    (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)
+    (ContinuousLinearMap.toLinearMap_comp_eq
+      (hS.zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp))
+    (ContinuousLinearMap.toLinearMap_comp_eq
+      (hS.zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp))
 
 omit [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, ℂ)] in
 /-- **Exactness at `coker D₃`**: the map `coker D₂ → coker D₃` is surjective. -/
@@ -283,8 +269,8 @@ theorem coker_map_surjective (hp : p ≠ ⊤) :
       (Submodule.mapQ _ _
         (zeroOneBundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k).toLinearMap
         (LinearMap.range_le_comap_range_of_comp_eq
-          (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃
-            hD₃s hp))) :=
+          (ContinuousLinearMap.toLinearMap_comp_eq
+            (hS.zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)))) :=
   Submodule.mapQ_surjective _ _ _ _ (hS.zeroOneBundleMapL_surjective A h₂ h₃ μ p k)
 
 /-! ### The index and the determinant line -/
@@ -335,10 +321,10 @@ def detLineEquiv (hp : 1 < p) (hp_top : p ≠ ⊤) :
     (hS.bundleMapL_surjective A h₂ h₃ volume p (k + 1))
     (hS.zeroOneBundleMapL_injective A h₂ volume p k)
     (hS.zeroOneBundleMapL_surjective A h₂ h₃ volume p k)
-    (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ volume p k hD₁ hD₁s hD₂ hD₂s
-      hp_top)
-    (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ volume p k hD₂ hD₂s hD₃ hD₃s
-      hp_top)
+    (ContinuousLinearMap.toLinearMap_comp_eq
+      (hS.zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ volume p k hD₁ hD₁s hD₂ hD₂s hp_top))
+    (ContinuousLinearMap.toLinearMap_comp_eq
+      (hS.zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ volume p k hD₂ hD₂s hD₃ hD₃s hp_top))
 
 /-- The isomorphism of determinant lines is `LinearMap.detLineEquivOfExact` for the diagram of
 realizations. So `LinearMap.detLineEquivOfExact_tmul` computes its values on exterior products,
@@ -358,10 +344,11 @@ theorem detLineEquiv_eq_detLineEquivOfExact (hp : 1 < p) (hp_top : p ≠ ⊤) :
         (hS.bundleMapL_surjective A h₂ h₃ volume p (k + 1))
         (hS.zeroOneBundleMapL_injective A h₂ volume p k)
         (hS.zeroOneBundleMapL_surjective A h₂ h₃ volume p k)
-        (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ volume p k hD₁ hD₁s hD₂ hD₂s
-          hp_top)
-        (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ volume p k hD₂ hD₂s hD₃
-          hD₃s hp_top) :=
+        (ContinuousLinearMap.toLinearMap_comp_eq
+          (hS.zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ volume p k hD₁ hD₁s hD₂ hD₂s hp_top))
+        (ContinuousLinearMap.toLinearMap_comp_eq
+          (hS.zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ volume p k hD₂ hD₂s hD₃ hD₃s
+            hp_top)) :=
   (rfl)
 
 end CauchyRiemannShortExact

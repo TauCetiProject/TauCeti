@@ -197,11 +197,8 @@ theorem complexLinearPart_restrictScalars (f : E →L[ℂ] F) :
 /-- The complex-linear part of the identity is the identity. -/
 @[simp]
 theorem complexLinearPart_id [IsTopologicalAddGroup E] [ContinuousConstSMul ℝ E] :
-    (ContinuousLinearMap.id ℝ E).complexLinearPart = ContinuousLinearMap.id ℂ E := by
-  ext v
-  simp only [complexLinearPart_apply, id_apply, smul_smul, Complex.I_mul_I, neg_one_smul,
-    sub_neg_eq_add]
-  module
+    (ContinuousLinearMap.id ℝ E).complexLinearPart = ContinuousLinearMap.id ℂ E :=
+  complexLinearPart_restrictScalars (ContinuousLinearMap.id ℂ E)
 
 /-- Postcomposing with a complex-linear operator commutes with taking complex-linear parts. -/
 @[simp]
