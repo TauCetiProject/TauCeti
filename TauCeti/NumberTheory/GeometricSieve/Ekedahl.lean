@@ -73,12 +73,11 @@ theorem exists_ncard_exists_large_prime_le_of_ringKrullDim_map_le [Finite ι] {d
     · exact .inr ⟨(a, p), ⟨ha, hp, hrp, hz, hy⟩, rfl⟩
     push Not at hz
     left
-    refine ⟨ha, mem_zeroLocus_iff.mpr fun f hf ↦ RingHom.mem_ker.mp ?_⟩
-    apply Ideal.map_le_iff_le_comap.mpr _ hf
-    intro g hg
-    rw [Ideal.mem_comap, RingHom.mem_ker]
-    simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, ← algebraMap_int_eq,
-      aeval_map_algebraMap, aeval_intCast_eq_intCast_eval, hz g hg, Int.cast_zero]
+    refine ⟨ha, ?_⟩
+    rw [Ideal.map, zeroLocus_span]
+    rintro _ ⟨g, hg, rfl⟩
+    rw [← algebraMap_int_eq, aeval_map_algebraMap, aeval_intCast_eq_intCast_eval, hz g hg,
+      Int.cast_zero]
   · rw [Nat.cast_add]
     exact add_le_add ((hZ r hr).trans (mul_le_mul_of_nonneg_left
       (pow_le_pow_right₀ hr (Nat.le_succ d)) hA)) hcardP
