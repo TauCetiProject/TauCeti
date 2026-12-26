@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.FieldTheory.Finiteness
 public import Mathlib.LinearAlgebra.Dual.Lemmas
-public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.Dual
 public import TauCeti.RepresentationTheory.ArthurParameter.DeterminantSignKernel
 
@@ -73,7 +72,15 @@ public noncomputable def unitarySignCharacterEquiv (m : I → ℕ) :
 /-- Evaluate the character on a representative by pairing its coordinates with the signs. -/
 @[simp] public theorem unitarySignCharacterEquiv_apply_mk (m : I → ℕ)
     (s : determinantSignKernel m) (x : I → ZMod 2) :
-    unitarySignCharacterEquiv m s (Submodule.Quotient.mk x) = ∑ i, x i * s.val i :=
-  dotProduct_comm s.val x
+    unitarySignCharacterEquiv m s (Submodule.Quotient.mk x) = ∑ i, x i * s.val i := by
+  classical
+  simp only [unitarySignCharacterEquiv, AddEquiv.trans_apply, AddEquiv.coe_mk,
+    AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.invFun_eq_symm, LinearEquiv.trans_symm, LinearEquiv.symm_symm,
+    Equiv.coe_fn_mk, LinearEquiv.trans_apply, dualQuotEquivDualAnnihilator_symm_apply_mk]
+  -- Subgroup transport and restriction preserve the underlying vector.
+  change dotProductEquiv (ZMod 2) I s.val x = _
+  rw [dotProductEquiv_apply_apply, dotProduct_comm]
+  rfl
 
 end TauCeti
