@@ -27,7 +27,8 @@ different objects.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isIso_automorphismPresheafMap`: it is an isomorphism
   when the components of `η` are fully faithful.
 * `CategoryTheory.Pseudofunctor.automorphismPresheafIso e`: isomorphic objects have isomorphic
-  presheaves of automorphism groups, by conjugation, naturally in `F`
+  presheaves of automorphism groups, by conjugation, compatibly with identities, inverses and
+  composition, and naturally in `F`
   (`StrongTrans.automorphismPresheafIso_hom_naturality`).
 * `CategoryTheory.Pseudofunctor.overMapCompAutomorphismPresheafIso x q`: for `q : V ⟶ U`, the
   presheaf of automorphisms of `q^* x` is the restriction along `q` of that of `x`, as presheaves
@@ -197,6 +198,15 @@ theorem automorphismPresheafIso_refl (x : F.obj (.mk (op U))) :
   -- unfolding that presheaf.
   refine (F.automorphismPresheafIso_hom_app_hom (.refl x) T a).trans ?_
   simp
+
+/-- Conjugation by the inverse of `e` is the inverse of conjugation by `e`. -/
+@[simp]
+theorem automorphismPresheafIso_symm (e : x ≅ y) :
+    F.automorphismPresheafIso e.symm = (F.automorphismPresheafIso e).symm :=
+  -- Both morphisms are conjugation by the pullback of `e.inv`.
+  Iso.ext (automorphismPresheaf_hom_ext fun T a ↦
+    (F.automorphismPresheafIso_hom_app_hom e.symm T a).trans
+      (F.automorphismPresheafIso_inv_app_hom e T a).symm)
 
 /-- Conjugation by a composite is the composite of the conjugations. -/
 theorem automorphismPresheafIso_trans {z : F.obj (.mk (op U))} (e : x ≅ y) (e' : y ≅ z) :

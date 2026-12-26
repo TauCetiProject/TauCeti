@@ -23,16 +23,18 @@ the group object, functorially in `F`. The universes of `C` and of the groups ar
   morphism, or isomorphism, of group objects induced by a natural transformation, or isomorphism.
 * `CategoryTheory.Functor.toGrpObjectFunctor`: the functor given by these group objects and
   morphisms. It is fully faithful (`CategoryTheory.Functor.fullyFaithfulToGrpObjectFunctor`).
+* `CategoryTheory.Functor.toGrpObjectCompIso`: the group object of `G ⋙ F` is the restriction along
+  `G` of the group object of `F`.
 -/
 
 @[expose] public section
 
 open CategoryTheory
-open scoped CategoryTheory.MonObj
+open scoped CategoryTheory.MonObj CategoryTheory.GrpObj CategoryTheory.MonoidalCategory
 
 namespace CategoryTheory.Functor
 
-universe w v u
+universe w v v' u u'
 
 noncomputable section
 
@@ -83,6 +85,16 @@ def toGrpObject (F : C ⥤ GrpCat.{w}) : Grp (C ⥤ Type w) where
 /-- The multiplication of `toGrpObject F` is, at `X`, that of the group `F.obj X`. -/
 theorem toGrpObject_mul_app_apply (F : C ⥤ GrpCat.{w}) (X : C) (x y : F.obj X) :
     (μ[(toGrpObject F).X]).app X (x, y) = x * y :=
+  rfl
+
+/-- The unit of `toGrpObject F` is, at `X`, that of the group `F.obj X`. -/
+theorem toGrpObject_one_app_apply (F : C ⥤ GrpCat.{w}) (X : C)
+    (x : (𝟙_ (C ⥤ Type w)).obj X) : (η[(toGrpObject F).X]).app X x = (1 : F.obj X) :=
+  rfl
+
+/-- The inverse of `toGrpObject F` is, at `X`, that of the group `F.obj X`. -/
+theorem toGrpObject_inv_app_apply (F : C ⥤ GrpCat.{w}) (X : C) (x : F.obj X) :
+    (ι[(toGrpObject F).X]).app X x = x⁻¹ :=
   rfl
 
 /-- A natural transformation of group-valued functors is a morphism of their associated group
@@ -173,6 +185,39 @@ def fullyFaithfulToGrpObjectFunctor :
       naturality X Y f := by
         ext x
         exact NatTrans.naturality_apply ψ.hom.hom f x }
+
+instance full_toGrpObjectFunctor :
+    (toGrpObjectFunctor : (C ⥤ GrpCat.{w}) ⥤ Grp (C ⥤ Type w)).Full :=
+  fullyFaithfulToGrpObjectFunctor.full
+
+instance faithful_toGrpObjectFunctor :
+    (toGrpObjectFunctor : (C ⥤ GrpCat.{w}) ⥤ Grp (C ⥤ Type w)).Faithful :=
+  fullyFaithfulToGrpObjectFunctor.faithful
+
+section Precomposition
+
+variable {D : Type u'} [Category.{v'} D] (G : D ⥤ C) (F : C ⥤ GrpCat.{w})
+
+/-- Passing to group objects in type-valued functors commutes with precomposition with a functor
+`G : D ⥤ C`, which preserves finite products of type-valued functors. -/
+def toGrpObjectCompIso :
+    toGrpObject (G ⋙ F) ≅ ((whiskeringLeft D C (Type w)).obj G).mapGrp.obj (toGrpObject F) :=
+  Grp.mkIso (.refl _)
+
+/-- The morphism of type-valued functors underlying `toGrpObjectCompIso G F` is the identity. -/
+@[simp]
+theorem toGrpObjectCompIso_hom_hom_hom :
+    (toGrpObjectCompIso G F).hom.hom.hom = 𝟙 (G ⋙ F ⋙ forget GrpCat.{w}) :=
+  rfl
+
+/-- The morphism of type-valued functors underlying the inverse of `toGrpObjectCompIso G F` is the
+identity. -/
+@[simp]
+theorem toGrpObjectCompIso_inv_hom_hom :
+    (toGrpObjectCompIso G F).inv.hom.hom = 𝟙 (G ⋙ F ⋙ forget GrpCat.{w}) :=
+  rfl
+
+end Precomposition
 
 end
 

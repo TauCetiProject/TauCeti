@@ -37,7 +37,7 @@ All are in the namespace `TauCeti.AlgebraicGeometry.StackInGroupoids.automorphis
   at `x` (`isIso_groupSpaceMap_iff`), for instance when `f` is a monomorphism.
   It is compatible with base change (`groupSpaceMap_comp_baseChangeIso_hom`).
 * `groupSpaceIso h e`: the isomorphism `G_x ≅ G_y`, conjugation by an isomorphism `e : x ≅ y`. It
-  respects identities and composition.
+  respects identities, inverses and composition.
 * `isIso_toUnit_groupSpace_iff`: `G_x` is the trivial group algebraic space exactly when its
   structure morphism is an isomorphism.
 
@@ -101,7 +101,8 @@ def pointsMulEquiv : ((Over.post yoneda).obj (Over.mk f) ⟶ (groupSpace x h).ob
 lemma groupSpace_left_app_id (g : (Over.post yoneda).obj (Over.mk f) ⟶ (groupSpace x h).obj) :
     g.left.app (op U) (𝟙 U) = ⟨f, pointsMulEquiv x h f g⟩ :=
   -- `pointsMulEquiv` is `Over.sigmaPointsMulEquiv` for the presheaf of automorphism groups.
-  Over.sigmaOver_left_app_id (P := X.toSchPseudofunctor.automorphismPresheaf x) (Y := Over.mk f) g
+  (Over.sigmaOver_left_app_id (Y := Over.mk f) g).trans
+    (congrArg (Sigma.mk f) (Over.sigmaPointsMulEquiv_apply (Y := Over.mk f) g).symm)
 
 /-- The product of two points of `G_x` is the composite of the corresponding automorphisms: the
 automorphism attached to `g * g'` is that of `g'` followed by that of `g`. -/
@@ -259,6 +260,13 @@ lemma groupSpaceIso_refl : groupSpaceIso h (.refl x) = .refl _ := by
   rw [groupSpaceIso_def, X.toSchPseudofunctor.automorphismPresheafIso_refl]
   -- `(groupSpace x h).toGrp` is a value of `Over.sigmaGrp T` by definition (`toGrp_groupSpace`).
   exact (Over.sigmaGrp T).mapIso_refl _
+
+/-- Conjugation by the inverse of `e` is the inverse of conjugation by `e`. -/
+@[simp]
+lemma groupSpaceIso_symm : groupSpaceIso h e.symm = (groupSpaceIso h e).symm := by
+  rw [groupSpaceIso_def, groupSpaceIso_def, X.toSchPseudofunctor.automorphismPresheafIso_symm]
+  -- `(groupSpace _ h).toGrp` is a value of `Over.sigmaGrp T` by definition (`toGrp_groupSpace`).
+  exact (Over.sigmaGrp T).mapIso_symm _
 
 /-- Conjugation by a composite of isomorphisms is the composite of the conjugations. -/
 lemma groupSpaceIso_trans :

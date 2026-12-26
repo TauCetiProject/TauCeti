@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
-public import Mathlib.CategoryTheory.Yoneda
-public import TauCeti.CategoryTheory.Sites.Over.Yoneda
+public import TauCeti.CategoryTheory.Sites.Over.Sigma.Basic
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Pullbacks
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
@@ -22,12 +21,6 @@ of `P` with `S'` over `S` (`Over.isPullback_sigmaPresheafRestrict`).
 
 ## Main declarations
 
-* `CategoryTheory.Over.sigmaPresheafFst`: the projection to the presheaf represented by `S`.
-* `CategoryTheory.Over.sigmaOver`, `CategoryTheory.Over.sigmaOverMap`: the total presheaf as an
-  object over the presheaf represented by `S`, and its action on morphisms.
-* `CategoryTheory.Over.sigmaOverFunctor`: the functor given by these. It is the inverse of the
-  equivalence `TauCeti.overYonedaEquivPresheafOver S`
-  (`CategoryTheory.Over.sigmaOverFunctorIsoInverse`).
 * `CategoryTheory.Over.sigmaPresheafRestrict`: the morphism from the total presheaf of the
   restriction of `P` along `q : S' ⟶ S` to that of `P`.
 * `CategoryTheory.Over.isPullback_sigmaPresheafRestrict`: the cartesian square.
@@ -45,110 +38,6 @@ universe v u
 namespace CategoryTheory.Over
 
 variable {C : Type u} [Category.{v} C] {S S' : C}
-
-/-- The projection from the total presheaf of `P` to the presheaf represented by `S`, sending
-`⟨h, s⟩` to `h`. -/
--- Exposed so that statements about sections over the image of `⟨h, s⟩` see that it is `h`.
-@[expose]
-def sigmaPresheafFst (P : (Over S)ᵒᵖ ⥤ Type v) : sigmaPresheaf P ⟶ yoneda.obj S where
-  app _ := ↾Sigma.fst
-
-@[simp]
-lemma sigmaPresheafFst_app_apply (P : (Over S)ᵒᵖ ⥤ Type v) (T : Cᵒᵖ)
-    (x : (sigmaPresheaf P).obj T) : dsimp% (sigmaPresheafFst P).app T x = x.1 :=
-  (rfl)
-
-/-- The form of `sigmaPresheafFst_app_apply` for an explicit pair, to which `simp` does not apply
-that lemma because it does not unfold `(sigmaPresheaf P).obj T` to a type of pairs. -/
-@[simp]
-lemma sigmaPresheafFst_app_mk (P : (Over S)ᵒᵖ ⥤ Type v) (T : Cᵒᵖ) (h : T.unop ⟶ S)
-    (s : P.obj (op (mk h))) : dsimp% (sigmaPresheafFst P).app T ⟨h, s⟩ = h :=
-  (rfl)
-
-/-- The projection is natural in the presheaf. -/
-@[reassoc (attr := simp)]
-lemma sigmaPresheafMap_comp_sigmaPresheafFst {P Q : (Over S)ᵒᵖ ⥤ Type v} (φ : P ⟶ Q) :
-    sigmaPresheafMap φ ≫ sigmaPresheafFst Q = sigmaPresheafFst P := by
-  ext T x
-  simp
-
-/-- The total presheaf `T ↦ Σ (h : T ⟶ S), P (T, h)` of a presheaf `P` on `Over S`, as an object
-over the presheaf represented by `S`. -/
-abbrev sigmaOver (P : (Over S)ᵒᵖ ⥤ Type v) : Over (yoneda.obj S) :=
-  Over.mk (sigmaPresheafFst P)
-
-/-- A morphism over `h_S` to a total presheaf takes a section to a pair whose first component is the
-image of the section in `h_S`. -/
-lemma sigmaOver_left_app_fst {Q : (Over S)ᵒᵖ ⥤ Type v} {A : Over (yoneda.obj S)}
-    (a : A ⟶ sigmaOver Q)
-    (T : Cᵒᵖ) (t : A.left.obj T) : (a.left.app T t).1 = A.hom.app T t :=
-  congr($(Over.w a).app T t)
-
-/-- Two points of `sigmaOver P` with values in `Y : Over S`, that is, two morphisms over `h_S` from
-the presheaf represented by `Y`, are equal when they agree on the universal section `𝟙 Y.left`. -/
-lemma sigmaOver_hom_ext {P : (Over S)ᵒᵖ ⥤ Type v} {Y : Over S}
-    {g g' : (Over.post yoneda).obj Y ⟶ sigmaOver P}
-    (h : g.left.app (op Y.left) (𝟙 Y.left) = g'.left.app (op Y.left) (𝟙 Y.left)) : g = g' := by
-  apply Over.OverMorphism.ext
-  -- The object underlying `(Over.post yoneda).obj Y` is `yoneda.obj Y.left` by definition.
-  apply yonedaEquiv.injective
-  rw [yonedaEquiv_apply, yonedaEquiv_apply]
-  exact h
-
-/-- The morphism over `h_S` of total presheaves induced by a morphism of presheaves of sets. -/
-abbrev sigmaOverMap {P Q : (Over S)ᵒᵖ ⥤ Type v} (φ : P ⟶ Q) : sigmaOver P ⟶ sigmaOver Q :=
-  Over.homMk (sigmaPresheafMap φ) (sigmaPresheafMap_comp_sigmaPresheafFst φ)
-
-/-- The functor sending a presheaf of sets on `Over S` to its total presheaf, as an object over the
-presheaf represented by `S`. -/
-@[expose, simps]
-def sigmaOverFunctor (S : C) : ((Over S)ᵒᵖ ⥤ Type v) ⥤ Over (yoneda.obj S) where
-  obj := sigmaOver
-  map := sigmaOverMap
-  map_id _ := Over.OverMorphism.ext sigmaPresheafMap_id
-  map_comp _ _ := Over.OverMorphism.ext (sigmaPresheafMap_comp _ _)
-
-/-- The identification of `F.left` with a total presheaf is compatible with the projections to the
-presheaf represented by `S`. -/
-private lemma sigmaPresheafOverYonedaEquivPresheafOverIso_hom_comp_hom (F : Over (yoneda.obj S)) :
-    (sigmaPresheafOverYonedaEquivPresheafOverIso F).hom ≫ F.hom = sigmaPresheafFst _ := by
-  rw [← Iso.eq_inv_comp]
-  refine NatTrans.ext (funext fun T ↦ ConcreteCategory.hom_ext _ _ fun y ↦ ?_)
-  rw [NatTrans.comp_app, ConcreteCategory.comp_apply, sigmaPresheafFst_app_apply,
-    sigmaPresheafOverYonedaEquivPresheafOverIso_inv_app_apply_fst]
-
-/-- The identification of `F.left` with a total presheaf is natural in `F`. -/
-private lemma sigmaPresheafOverYonedaEquivPresheafOverIso_hom_naturality
-    {F G : Over (yoneda.obj S)} (f : F ⟶ G) :
-    sigmaPresheafMap ((TauCeti.overYonedaEquivPresheafOver S).functor.map f) ≫
-        (sigmaPresheafOverYonedaEquivPresheafOverIso G).hom =
-      (sigmaPresheafOverYonedaEquivPresheafOverIso F).hom ≫ f.left := by
-  refine NatTrans.ext (funext fun T ↦ ConcreteCategory.hom_ext _ _ fun x ↦ ?_)
-  rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
-    ConcreteCategory.comp_apply, sigmaPresheafMap_app_apply,
-    sigmaPresheafOverYonedaEquivPresheafOverIso_hom_app_apply]
-  -- The image of `f` under the equivalence is by definition `OverArrows.map₁ f.left`
-  -- (`TauCeti.overYonedaEquivPresheafOver_functor_map_app`), which applies `f.left` to the
-  -- underlying section.
-  exact (sigmaPresheafOverYonedaEquivPresheafOverIso_hom_app_apply G T _).trans
-    (OverPresheafAux.OverArrows.map₁_val _ _ _ (Over.w f))
-
-/-- The total presheaf functor is the inverse of the equivalence between presheaves over the
-presheaf represented by `S` and presheaves on `Over S`. -/
-noncomputable def sigmaOverFunctorIsoInverse (S : C) :
-    sigmaOverFunctor S ≅ (TauCeti.overYonedaEquivPresheafOver S).inverse :=
-  letI E := TauCeti.overYonedaEquivPresheafOver S
-  letI e : E.functor ⋙ sigmaOverFunctor S ≅ 𝟭 _ :=
-    NatIso.ofComponents
-      (fun F ↦ Over.isoMk (sigmaPresheafOverYonedaEquivPresheafOverIso F)
-        (sigmaPresheafOverYonedaEquivPresheafOverIso_hom_comp_hom F))
-      fun f ↦ Over.OverMorphism.ext
-        (sigmaPresheafOverYonedaEquivPresheafOverIso_hom_naturality f)
-  (Functor.leftUnitor _).symm ≪≫ Functor.isoWhiskerRight E.counitIso.symm _ ≪≫
-    Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft E.inverse e ≪≫ Functor.rightUnitor _
-
-instance isEquivalence_sigmaOverFunctor (S : C) : (sigmaOverFunctor S).IsEquivalence :=
-  Functor.isEquivalence_of_iso (sigmaOverFunctorIsoInverse S).symm
 
 /-- For `q : S' ⟶ S`, the morphism from the total presheaf of the restriction of `P` to `Over S'` to
 that of `P`, sending `⟨h, s⟩` to `⟨h ≫ q, s⟩`. -/

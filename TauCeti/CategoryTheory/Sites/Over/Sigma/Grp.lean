@@ -104,38 +104,25 @@ section Fibres
 
 variable {P : (Over S)ᵒᵖ ⥤ GrpCat.{v}} {A : Over (yoneda.obj S)}
 
-/-- Two points `a` and `b` of the total presheaf of a monoid object `Q` are the components of a
-point `c` of the total presheaf of `Q ⊗ Q`, and `a * b` is the image of `c` under the
-multiplication of `Q`. -/
-private lemma exists_mul_eq {Q : (Over S)ᵒᵖ ⥤ Type v} [MonObj Q]
-    (a b : A ⟶ (sigmaOverFunctor S).obj Q) :
-    ∃ c : A ⟶ (sigmaOverFunctor S).obj (Q ⊗ Q), a = c ≫ (sigmaOverFunctor S).map (fst Q Q) ∧
-      b = c ≫ (sigmaOverFunctor S).map (snd Q Q) ∧ a * b = c ≫ (sigmaOverFunctor S).map μ :=
-  ⟨lift a b ≫ Functor.LaxMonoidal.μ (sigmaOverFunctor S) Q Q,
-    by rw [Category.assoc, Functor.Monoidal.μ_fst, lift_fst],
-    by rw [Category.assoc, Functor.Monoidal.μ_snd, lift_snd],
-    by rw [Category.assoc, Hom.mul_def, Functor.obj.μ_def]⟩
-
-/-- Postcomposition with `sigmaOverMap φ` applies `φ` in the fibres. -/
-private lemma comp_sigmaOverMap_left_app_of_eq {Q R : (Over S)ᵒᵖ ⥤ Type v} (c : A ⟶ sigmaOver Q)
-    (φ : Q ⟶ R) {T : Cᵒᵖ} {t : A.left.obj T} {k : T.unop ⟶ S} {x : Q.obj (op (mk k))}
-    (hx : c.left.app T t = ⟨k, x⟩) :
-    (c ≫ sigmaOverMap φ).left.app T t = ⟨k, φ.app _ x⟩ := by
-  rw [Over.comp_left, NatTrans.comp_app, ConcreteCategory.comp_apply, hx]
-  -- The morphism underlying `sigmaOverMap φ` is `sigmaPresheafMap φ` by definition.
-  exact sigmaPresheafMap_app_apply φ T _
-
-variable (a b : A ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) (T : Cᵒᵖ) (t : A.left.obj T)
-
-/-- The product of two points of the group object of `P` is computed in the fibres: on a section
-`t` which they send to `(h, s)` and `(h, s')`, it is `(h, s * s')`. -/
-lemma sigmaOver_mul_left_app_of_eq {h : T.unop ⟶ S} {s s' : P.obj (op (mk h))}
-    (ha : a.left.app T t = ⟨h, s⟩) (hb : b.left.app T t = ⟨h, s'⟩) :
-    (a * b).left.app T t = ⟨h, s * s'⟩ := by
-  obtain ⟨c, h₁, h₂, h₃⟩ := exists_mul_eq (Q := (Functor.toGrpObject P).X) a b
-  obtain ⟨k, x, hx⟩ : ∃ k, ∃ x : P.obj (op (mk k)) × P.obj (op (mk k)),
+/-- For a monoid object `Q` in presheaves of sets on `Over S`, the product of two points of the
+total presheaf of `Q` is computed in the fibres by the multiplication of `Q`. -/
+private lemma sigmaOverFunctor_mul_left_app_of_eq {Q : (Over S)ᵒᵖ ⥤ Type v} [MonObj Q]
+    (a b : A ⟶ (sigmaOverFunctor S).obj Q) {T : Cᵒᵖ} {t : A.left.obj T} {h : T.unop ⟶ S}
+    {s s' : Q.obj (op (mk h))} (ha : a.left.app T t = ⟨h, s⟩) (hb : b.left.app T t = ⟨h, s'⟩) :
+    (a * b).left.app T t = ⟨h, μ[Q].app _ (s, s')⟩ := by
+  -- `a` and `b` are the components of a point `c` of the total presheaf of `Q ⊗ Q`, and `a * b` is
+  -- the image of `c` under the multiplication of `Q`.
+  let c : A ⟶ (sigmaOverFunctor S).obj (Q ⊗ Q) :=
+    lift a b ≫ Functor.LaxMonoidal.μ (sigmaOverFunctor S) Q Q
+  have h₁ : a = c ≫ (sigmaOverFunctor S).map (fst Q Q) := by
+    rw [Category.assoc, Functor.Monoidal.μ_fst, lift_fst]
+  have h₂ : b = c ≫ (sigmaOverFunctor S).map (snd Q Q) := by
+    rw [Category.assoc, Functor.Monoidal.μ_snd, lift_snd]
+  have h₃ : a * b = c ≫ (sigmaOverFunctor S).map μ := by
+    rw [Category.assoc, Hom.mul_def, Functor.obj.μ_def]
+  obtain ⟨k, x, hx⟩ : ∃ k, ∃ x : Q.obj (op (mk k)) × Q.obj (op (mk k)),
     c.left.app T t = ⟨k, x⟩ := ⟨_, _, rfl⟩
-  have key {g : A ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)} {φ}
+  have key {g : A ⟶ (sigmaOverFunctor S).obj Q} {φ}
       (hg : g = c ≫ (sigmaOverFunctor S).map φ) : g.left.app T t = ⟨k, φ.app _ x⟩ := by
     rw [hg]
     exact comp_sigmaOverMap_left_app_of_eq c φ hx
@@ -144,18 +131,21 @@ lemma sigmaOver_mul_left_app_of_eq {h : T.unop ⟶ S} {s s' : P.obj (op (mk h))}
   have hx₁ : a.left.app T t = ⟨k, x.1⟩ := key h₁
   have hx₂ : b.left.app T t = ⟨k, x.2⟩ := key h₂
   obtain rfl : k = h := congrArg Sigma.fst (hx₁.symm.trans ha)
-  obtain rfl : x.1 = s := sigma_mk_injective (β := fun k : T.unop ⟶ S ↦ P.obj (op (mk k)))
+  obtain rfl : x.1 = s := sigma_mk_injective (β := fun k : T.unop ⟶ S ↦ Q.obj (op (mk k)))
     (hx₁.symm.trans ha)
-  obtain rfl : x.2 = s' := sigma_mk_injective (β := fun k : T.unop ⟶ S ↦ P.obj (op (mk k)))
+  obtain rfl : x.2 = s' := sigma_mk_injective (β := fun k : T.unop ⟶ S ↦ Q.obj (op (mk k)))
     (hx₂.symm.trans hb)
-  exact (key h₃).trans (congrArg (Sigma.mk k) (Functor.toGrpObject_mul_app_apply P _ x.1 x.2))
+  exact key h₃
 
-/-- A point of the total presheaf of `P` sends a section `t` to the fibre over the image of `t` in
-`h_S`. -/
-private lemma exists_sigmaOver_left_app_eq : ∃ s : P.obj (op (mk (A.hom.app T t))),
-    a.left.app T t = ⟨A.hom.app T t, s⟩ := by
-  rw [← sigmaOver_left_app_fst a T t]
-  exact ⟨_, rfl⟩
+variable (a b : A ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) (T : Cᵒᵖ) (t : A.left.obj T)
+
+/-- The product of two points of the group object of `P` is computed in the fibres: on a section
+`t` which they send to `(h, s)` and `(h, s')`, it is `(h, s * s')`. -/
+lemma sigmaOver_mul_left_app_of_eq {h : T.unop ⟶ S} {s s' : P.obj (op (mk h))}
+    (ha : a.left.app T t = ⟨h, s⟩) (hb : b.left.app T t = ⟨h, s'⟩) :
+    (a * b).left.app T t = ⟨h, s * s'⟩ :=
+  (sigmaOverFunctor_mul_left_app_of_eq (Q := (Functor.toGrpObject P).X) a b ha hb).trans
+    (congrArg (Sigma.mk h) (Functor.toGrpObject_mul_app_apply P _ s s'))
 
 /-- The unit point of the group object of `P` sends a section to the neutral element of the fibre
 over its image in `h_S`. -/
@@ -186,62 +176,22 @@ section Points
 
 variable (P : (Over S)ᵒᵖ ⥤ GrpCat.{v}) (Y : Over S)
 
-/-- The point of the group object of `P` with values in `Y : Over S` given by an element of
-`P Y`. -/
-private def sigmaPoint (s : P.obj (op Y)) :
-    (Over.post yoneda).obj Y ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat) :=
-  let x : (sigmaPresheaf (P ⋙ CategoryTheory.forget GrpCat)).obj (op Y.left) := ⟨Y.hom, s⟩
-  Over.homMk (yonedaEquiv.symm x) <| yonedaEquiv.injective <| by
-    rw [yonedaEquiv_comp, Equiv.apply_symm_apply]
-    exact (sigmaPresheafFst_app_apply _ _ x).trans (yonedaEquiv_yoneda_map Y.hom).symm
-
-private lemma sigmaPoint_left_app_id (s : P.obj (op Y)) :
-    (sigmaPoint P Y s).left.app (op Y.left) (𝟙 Y.left) = ⟨Y.hom, s⟩ := by
-  -- The morphism underlying `sigmaPoint P Y s` is `yonedaEquiv.symm ⟨Y.hom, s⟩` by definition.
-  exact (yonedaEquiv_apply _).symm.trans (yonedaEquiv.apply_symm_apply _)
-
-private lemma bijective_sigmaPoint : Function.Bijective (sigmaPoint P Y) := by
-  refine ⟨fun s s' h ↦ ?_, fun g ↦ ?_⟩
-  · have := (sigmaPoint_left_app_id P Y s).symm.trans
-      (congr($(h).left.app (op Y.left) (𝟙 Y.left)).trans (sigmaPoint_left_app_id P Y s'))
-    exact sigma_mk_injective (β := fun k : Y.left ⟶ S ↦ P.obj (op (mk k))) this
-  · obtain ⟨h, s, hs⟩ : ∃ h, ∃ s : P.obj (op (mk h)),
-      g.left.app (op Y.left) (𝟙 Y.left) = ⟨h, s⟩ := ⟨_, _, rfl⟩
-    -- The structure morphism of `(Over.post yoneda).obj Y` is `yoneda.map Y.hom`, whose value at
-    -- `𝟙 Y.left` is `𝟙 Y.left ≫ Y.hom` by definition.
-    obtain rfl : Y.hom = h := (Category.id_comp _).symm.trans
-      ((sigmaOver_left_app_fst g _ _).symm.trans (congrArg Sigma.fst hs))
-    exact ⟨s, sigmaOver_hom_ext ((sigmaPoint_left_app_id P Y s).trans hs.symm)⟩
-
 /-- **The points of the group object of `P`.** The group of points of the group object of `P` with
-values in `Y : Over S` is `P Y`. -/
+values in `Y : Over S` is `P Y`. The underlying bijection is `sigmaPointsEquiv`. -/
 def sigmaPointsMulEquiv :
-    ((Over.post yoneda).obj Y ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) ≃* P.obj (op Y) :=
-  (MulEquiv.ofBijective
-    (MulHom.mk (sigmaPoint P Y) fun s s' ↦ sigmaOver_hom_ext ((sigmaPoint_left_app_id P Y _).trans
-      (sigmaOver_mul_left_app_of_eq _ _ _ _ (sigmaPoint_left_app_id P Y s)
-        (sigmaPoint_left_app_id P Y s')).symm))
-    (bijective_sigmaPoint P Y)).symm
+    ((Over.post yoneda).obj Y ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) ≃* P.obj (op Y) where
+  toEquiv := sigmaPointsEquiv (P ⋙ CategoryTheory.forget GrpCat) Y
+  map_mul' g g' := sigmaPointsEquiv_eq_of_left_app_id
+    (sigmaOver_mul_left_app_of_eq g g' _ _ (sigmaOver_left_app_id g) (sigmaOver_left_app_id g'))
 
 variable {P Y}
 
-/-- The element of `P Y` attached to a point `g` with values in `Y` is the second component of the
-universal section of `g`. -/
-lemma sigmaOver_left_app_id
+/-- The element of `P Y` attached to a point of the group object of `P` is the one attached to it as
+a point of the total presheaf. -/
+lemma sigmaPointsMulEquiv_apply
     (g : (Over.post yoneda).obj Y ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) :
-    g.left.app (op Y.left) (𝟙 Y.left) = ⟨Y.hom, sigmaPointsMulEquiv P Y g⟩ := by
-  obtain ⟨s, rfl⟩ := (sigmaPointsMulEquiv P Y).symm.surjective g
-  rw [MulEquiv.apply_symm_apply]
-  exact sigmaPoint_left_app_id P Y s
-
-/-- A point `g` with values in `Y` corresponds to `s` when it sends the universal section to
-`(Y.hom, s)`. -/
-lemma sigmaPointsMulEquiv_eq_of_left_app_id
-    {g : (Over.post yoneda).obj Y ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)}
-    {s : P.obj (op Y)} (h : g.left.app (op Y.left) (𝟙 Y.left) = ⟨Y.hom, s⟩) :
-    sigmaPointsMulEquiv P Y g = s :=
-  sigma_mk_injective (β := fun k : Y.left ⟶ S ↦ P.obj (op (mk k)))
-    ((sigmaOver_left_app_id g).symm.trans h)
+    sigmaPointsMulEquiv P Y g = sigmaPointsEquiv (P ⋙ CategoryTheory.forget GrpCat) Y g :=
+  (rfl)
 
 /-- The points of the group object of `P` are natural in the test object: restriction of points
 along `f : Y' ⟶ Y` is restriction of elements of `P`. -/
@@ -250,14 +200,8 @@ lemma sigmaPointsMulEquiv_comp {Y' : Over S} (f : Y' ⟶ Y)
     (g : (Over.post yoneda).obj Y ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) :
     sigmaPointsMulEquiv P Y' ((Over.post yoneda).map f ≫ g) =
       P.map f.op (sigmaPointsMulEquiv P Y g) := by
-  apply sigmaPointsMulEquiv_eq_of_left_app_id
-  -- The value of `g` at `𝟙 ≫ f.left = f.left ≫ 𝟙` is the restriction of its value at `𝟙`.
-  have h : f.left.op.unop ≫ 𝟙 Y.left = 𝟙 Y'.left ≫ f.left := by simp
-  rw [Over.comp_left, NatTrans.comp_app, ConcreteCategory.comp_apply]
-  refine (congrArg (g.left.app (op Y'.left)) h.symm).trans
-    ((NatTrans.naturality_apply g.left f.left.op (𝟙 Y.left)).trans ?_)
-  rw [sigmaOver_left_app_id]
-  exact sigmaPresheaf_map_left_mk f _
+  rw [sigmaPointsMulEquiv_apply, sigmaPointsMulEquiv_apply]
+  exact sigmaPointsEquiv_comp f g
 
 /-- The point given by the restriction of `s ∈ P Y` along `f : Y' ⟶ Y` is the restriction of the
 point given by `s`. -/
@@ -272,11 +216,8 @@ lemma sigmaPointsMulEquiv_comp_map {Q : (Over S)ᵒᵖ ⥤ GrpCat.{v}} (φ : P �
     (g : (Over.post yoneda).obj Y ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) :
     sigmaPointsMulEquiv Q Y (g ≫ ((sigmaGrp S).map φ).hom.hom) =
       φ.app (op Y) (sigmaPointsMulEquiv P Y g) := by
-  apply sigmaPointsMulEquiv_eq_of_left_app_id
-  rw [sigmaGrp_map_hom_hom, Over.comp_left, NatTrans.comp_app, ConcreteCategory.comp_apply,
-    sigmaOver_left_app_id]
-  -- The morphism underlying `sigmaOverMap` is `sigmaPresheafMap` by definition.
-  exact sigmaPresheafMap_app_apply _ _ _
+  rw [sigmaPointsMulEquiv_apply, sigmaPointsMulEquiv_apply, sigmaGrp_map_hom_hom]
+  exact sigmaPointsEquiv_comp_map (Functor.whiskerRight φ (CategoryTheory.forget GrpCat)) g
 
 end Points
 
@@ -284,19 +225,13 @@ section Restrict
 
 variable (P : (Over S)ᵒᵖ ⥤ GrpCat.{v}) (q : S' ⟶ S)
 
-/-- The group object of the restriction of `P` along `q` is the restriction of the group object of
-`P`, as presheaves of sets on `Over S'`. -/
-private def toGrpObjectRestrictIso : Functor.toGrpObject ((Over.map q).op ⋙ P) ≅
-    ((Functor.whiskeringLeft _ _ _).obj (Over.map q).op).mapGrp.obj (Functor.toGrpObject P) :=
-  Grp.mkIso (.refl _)
-
 /-- **Base change of the group object of a presheaf of groups.** For `q : S' ⟶ S`, the group object
 of the restriction of `P` to `Over S'` is the base change along `q` of the group object of `P`. It
 is the image of the group object of `P` under the natural isomorphism `sigmaOverRestrictNatIso q`
 of functors preserving finite products. -/
 def sigmaGrpRestrictIso : (sigmaGrp S').obj ((Over.map q).op ⋙ P) ≅
     (Over.pullback (yoneda.map q)).mapGrp.obj ((sigmaGrp S).obj P) :=
-  (sigmaOverFunctor S').mapGrp.mapIso (toGrpObjectRestrictIso P q) ≪≫
+  (sigmaOverFunctor S').mapGrp.mapIso (Functor.toGrpObjectCompIso (Over.map q).op P) ≪≫
     Functor.mapGrpCompIso.symm.app (Functor.toGrpObject P) ≪≫
     (Functor.mapGrpNatIso (sigmaOverRestrictNatIso q)).app (Functor.toGrpObject P) ≪≫
     Functor.mapGrpCompIso.app (Functor.toGrpObject P)
