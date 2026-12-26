@@ -59,20 +59,16 @@ theorem isMonoidal_actionUnitNatIso_hom {S C : Type*} [Category* S] [MonoidalCat
     (MonoidalLeftAction.rightUnitor_actionHom (𝟙_ S) X).trans <| by
       rw [actionLeftTensorIso_hom_app]
       rfl
-  -- By `key`, the transformation `F.map (l.app X)` is monoidal. The functor `F` is faithful.
-  constructor
-  · have h := hρ.unit
-    rw [key, reassoc_of% hα.unit, LaxMonoidal.comp_ε, Category.assoc] at h
-    refine F.map_injective ?_
-    rw [F.map_comp, LaxMonoidal.id_ε, F.map_id]
-    exact (cancel_epi (LaxMonoidal.ε F)).1 (h.trans (Category.comp_id _).symm)
-  · intro X Y
-    have h := hρ.tensor X Y
-    rw [key, key, key, reassoc_of% hα.tensor X Y, ← tensorHom_comp_tensorHom, Category.assoc,
-      cancel_epi, LaxMonoidal.comp_μ, Category.assoc] at h
-    refine F.map_injective ?_
-    rw [F.map_comp, LaxMonoidal.id_μ, Category.comp_id]
-    exact (cancel_epi _).1 (h.trans (LaxMonoidal.μ_natural F (l.app X) (l.app Y)))
+  -- By `key`, whiskering `l` with the faithful functor `F` gives a composite of monoidal maps.
+  have h : Functor.whiskerRight l F = (actionLeftTensorIso C (𝟙_ S) (𝟙_ S)).inv ≫
+      (curriedAction S C).map (ρ_ (𝟙_ S)).hom ≫ F.leftUnitor.inv := by
+    ext X
+    simp only [NatTrans.comp_app, key, Category.assoc, Iso.inv_hom_id_app_assoc]
+    exact (Category.comp_id _).symm
+  have : NatTrans.IsMonoidal (Functor.whiskerRight l F) := by
+    rw [h]
+    infer_instance
+  exact .of_whiskerRight l F
 
 /-- **An action by monoidal functors** of a monoidal category `S` on a monoidal category `C`: each
 functor `X ↦ s ⊙ₗ X` is monoidal, and the morphisms of `S` and the associator of the action act by
