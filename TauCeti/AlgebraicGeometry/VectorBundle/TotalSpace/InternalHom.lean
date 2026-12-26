@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.Morphisms
 public import TauCeti.AlgebraicGeometry.VectorBundle.Sections
 public import TauCeti.CategoryTheory.Monoidal.Closed.Curry
 
@@ -37,9 +38,8 @@ precomposed with `q^*` of biduality
 (`totalSpaceDualHomEquiv_comp_map_evalIso_hom`).
 
 The bijections combine the section-valued universal property `totalSpaceHomEquiv` of the total
-space with the base change `q^* 𝓗om(E, F) ≅ 𝓗om(q^* E, q^* F)` for finite locally free `E`
-(`FiniteLocallyFreeSheaf.pullbackIhomIso`) and Mathlib's identification
-`MonoidalClosed.curryHomEquiv'` of global sections of an internal Hom with morphisms.
+space with the identification `FiniteLocallyFreeSheaf.pullbackIhomHomEquiv` of the sections of
+`q^* 𝓗om(E, F)` with the morphisms `q^* E ⟶ q^* F` for finite locally free `E`.
 
 Here `𝕍(E)` means `Spec_X (Sym E^∨)`, covariantly in the sheaf of sections `E`; see
 `TauCeti.AlgebraicGeometry.totalSpaceScheme`. In the convention `V(F) = Spec_X (Sym F)` of the
@@ -71,8 +71,17 @@ correspond to morphisms `q^* E ⟶ q^* F` of `𝒪_T`-modules. -/
 def totalSpaceIhomHomEquiv (E F : FiniteLocallyFreeSheaf X) (T : Over X) :
     (T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj ((ihom E).obj F))) ≃
       ((Scheme.Modules.pullback T.hom).obj E.obj ⟶ (Scheme.Modules.pullback T.hom).obj F.obj) :=
-  (totalSpaceHomEquiv ((ihom E).obj F) T).trans <|
-    ((Iso.refl _).homCongr ((pullbackIhomIso E T.hom).app F.obj)).trans curryHomEquiv'.symm
+  (totalSpaceHomEquiv ((ihom E).obj F) T).trans (pullbackIhomHomEquiv E T.hom F.obj)
+
+/-- The morphism `q^* E ⟶ q^* F` of a point `t : T ⟶ 𝕍(𝓗om(E, F))` is the one which
+`FiniteLocallyFreeSheaf.pullbackIhomHomEquiv` assigns to the section of `q^* 𝓗om(E, F)` given
+by `t`. -/
+theorem totalSpaceIhomHomEquiv_eq_pullbackIhomHomEquiv (E F : FiniteLocallyFreeSheaf X)
+    (T : Over X)
+    (t : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj ((ihom E).obj F))) :
+    totalSpaceIhomHomEquiv E F T t =
+      pullbackIhomHomEquiv E T.hom F.obj (totalSpaceHomEquiv ((ihom E).obj F) T t) :=
+  (rfl)
 
 /-- The morphism of a point `t : T ⟶ 𝕍(𝓗om(E, F))` is obtained from the section of
 `q^* 𝓗om(E, F)` given by `t`: the base-change comparison carries it to a section of
@@ -82,9 +91,8 @@ theorem totalSpaceIhomHomEquiv_apply (E F : FiniteLocallyFreeSheaf X) (T : Over 
     totalSpaceIhomHomEquiv E F T t =
       uncurry' (totalSpaceHomEquiv ((ihom E).obj F) T t ≫
         ((Scheme.Modules.pullback T.hom).ihomComparison E.obj).app F.obj) :=
-  -- Unfolding the bijection leaves the identity of the conjugation by `Iso.refl`.
-  congrArg uncurry' ((Category.id_comp _).trans
-    (congrArg (_ ≫ ·) (NatTrans.congr_app (pullbackIhomIso_hom E T.hom) F.obj)))
+  (totalSpaceIhomHomEquiv_eq_pullbackIhomHomEquiv E F T t).trans
+    (pullbackIhomHomEquiv_apply E T.hom F.obj _)
 
 /-- The point of `𝕍(𝓗om(E, F))` of a morphism `φ : q^* E ⟶ q^* F` is the point whose section of
 `q^* 𝓗om(E, F) ≅ 𝓗om(q^* E, q^* F)` is the curried form of `φ`. -/
@@ -93,13 +101,8 @@ theorem totalSpaceIhomHomEquiv_symm_apply (E F : FiniteLocallyFreeSheaf X) (T : 
     (totalSpaceIhomHomEquiv E F T).symm φ =
       (totalSpaceHomEquiv ((ihom E).obj F) T).symm
         (curry' φ ≫ (pullbackIhomIso E T.hom).inv.app F.obj) := by
-  rw [Equiv.symm_apply_eq, totalSpaceIhomHomEquiv_apply, Equiv.apply_symm_apply,
-    ← pullbackIhomIso_hom]
-  -- `rw` cannot cancel the isomorphism here: the composite mixes the `X.Modules` and functor
-  -- composition forms of its objects, so the cancellation is applied as a term.
-  exact (uncurry'_curry' φ).symm.trans (congrArg uncurry' ((Category.comp_id _).symm.trans
-    ((congrArg (curry' φ ≫ ·) (Iso.inv_hom_id_app (pullbackIhomIso E T.hom) F.obj)).symm.trans
-      (Category.assoc _ _ _).symm)))
+  rw [Equiv.symm_apply_eq, totalSpaceIhomHomEquiv_eq_pullbackIhomHomEquiv, Equiv.apply_symm_apply]
+  exact (Equiv.symm_apply_eq _).mp (pullbackIhomHomEquiv_symm_apply E T.hom F.obj φ)
 
 /-- **Naturality in the target bundle.** Composing a point of `𝕍(𝓗om(E, F))` with the map of
 total spaces induced by postcomposition with `b : F ⟶ F'` corresponds to postcomposing its
@@ -110,14 +113,10 @@ theorem totalSpaceIhomHomEquiv_comp_map_ihom_map (E : FiniteLocallyFreeSheaf X)
     totalSpaceIhomHomEquiv E F' T (t ≫ (MorphismProperty.Over.forget _ _ X).map
         ((totalSpaceScheme X).map ((ihom E).map b))) =
       totalSpaceIhomHomEquiv E F T t ≫ (Scheme.Modules.pullback T.hom).map b.hom := by
-  rw [totalSpaceIhomHomEquiv_apply, totalSpaceIhomHomEquiv_apply, totalSpaceHomEquiv_comp_map]
-  -- Compare curried forms: postcomposition with `q^* b` becomes the internal-Hom map, which
-  -- commutes with the base-change comparison.
-  apply curry'_injective
-  rw [curry'_uncurry', ← curry'_ihom_map, curry'_uncurry']
-  exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
-    (((Scheme.Modules.pullback T.hom).ihomComparison E.obj).naturality b.hom)).trans
-      (Category.assoc _ _ _).symm)
+  rw [totalSpaceIhomHomEquiv_eq_pullbackIhomHomEquiv,
+    totalSpaceIhomHomEquiv_eq_pullbackIhomHomEquiv,
+    totalSpaceHomEquiv_comp_map]
+  exact pullbackIhomHomEquiv_comp_map_ihom_map E T.hom b.hom _
 
 /-- **Naturality in the source bundle.** Composing a point of `𝕍(𝓗om(E', F))` with the map of
 total spaces induced by precomposition with `a : E ⟶ E'` corresponds to precomposing its
@@ -129,15 +128,12 @@ theorem totalSpaceIhomHomEquiv_comp_map_pre_app {E E' : FiniteLocallyFreeSheaf X
     totalSpaceIhomHomEquiv E F T (t ≫ (MorphismProperty.Over.forget _ _ X).map
         ((totalSpaceScheme X).map ((pre a).app F))) =
       (Scheme.Modules.pullback T.hom).map a.hom ≫ totalSpaceIhomHomEquiv E' F T t := by
-  rw [totalSpaceIhomHomEquiv_apply, totalSpaceIhomHomEquiv_apply, totalSpaceHomEquiv_comp_map,
-    ObjectProperty.pre_app_hom]
-  -- Compare curried forms: precomposition with `q^* a` becomes precomposition of internal Homs,
-  -- which commutes with the base-change comparison.
-  apply curry'_injective
-  rw [curry'_uncurry', ← curry'_pre_app, curry'_uncurry']
-  exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
-    ((Scheme.Modules.pullback T.hom).map_pre_app_comp_ihomComparison_app a.hom F.obj)).trans
-      (Category.assoc _ _ _).symm)
+  have h := totalSpaceHomEquiv_comp_map ((pre a).app F) T t
+  rw [ObjectProperty.pre_app_hom] at h
+  rw [totalSpaceIhomHomEquiv_eq_pullbackIhomHomEquiv,
+    totalSpaceIhomHomEquiv_eq_pullbackIhomHomEquiv]
+  exact (congrArg (pullbackIhomHomEquiv E T.hom F.obj) h).trans
+    (pullbackIhomHomEquiv_comp_map_pre_app T.hom F.obj a.hom _)
 
 /-- **Sections of the internal-Hom bundle are bundle maps.** Sections of
 `𝕍(𝓗om(E, F)) → X`, represented by morphisms from the identity of `X` in `Over X`, correspond to
