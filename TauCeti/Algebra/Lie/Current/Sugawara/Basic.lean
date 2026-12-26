@@ -201,10 +201,9 @@ theorem lieHom_mul_lift_lieHomNormalOrderedMode_casimir_sub_mul {A : Type*} [Rin
   have hnd := LieAlgebra.IsKilling.killingForm_nondegenerate K L
   -- The image of the mode `x ⊗ tⁿ⁺ᵏ`, as a linear map in `x`.
   let G : L →ₗ[K] A :=
-    { toFun x := F (ofProd _ (HahnSeries.single (n + k) (1 : K) ⊗ₜ[K] x, 0))
-      map_add' x y := lieHom_single_tmul_add F x y (n + k)
-      map_smul' r x := lieHom_single_tmul_smul F r x (n + k) }
-  have hG (x : L) : F (ofProd _ (HahnSeries.single (n + k) (1 : K) ⊗ₜ[K] x, 0)) = G x := rfl
+    F.toLinearMap ∘ₗ (ofProdLinearEquiv _).toLinearMap ∘ₗ LinearMap.inl K _ _ ∘ₗ
+      TensorProduct.mk K _ L (HahnSeries.single (n + k) (1 : K))
+  have hG (x : L) : F (ofProd _ (HahnSeries.single (n + k) (1 : K) ⊗ₜ[K] x, 0)) = G x := by simp [G]
   rw [casimir_killingForm_eq_sum b]
   simp only [map_sum, TensorProduct.lift.tmul, Finset.mul_sum, Finset.sum_mul,
     ← Finset.sum_sub_distrib]

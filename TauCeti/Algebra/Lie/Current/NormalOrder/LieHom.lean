@@ -74,32 +74,26 @@ local notation "F[" x ", " m "]" =>
 /-- The image of the central element. -/
 local notation "κ" => F (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs))
 
-/-- The image of the mode `x ⊗ tᵐ` is additive in `x`. -/
-theorem lieHom_single_tmul_add (x x' : L) (m : ℤ) : F[x + x', m] = F[x, m] + F[x', m] := by
-  rw [← map_add, ← LieAlgebra.of_add, Prod.mk_add_mk, add_zero, TensorProduct.tmul_add]
-
-/-- The image of the mode `x ⊗ tᵐ` is homogeneous in `x`. -/
-theorem lieHom_single_tmul_smul (r : R) (x : L) (m : ℤ) : F[r • x, m] = r • F[x, m] := by
-  rw [← map_smul, ← LieAlgebra.of_smul, Prod.smul_mk, smul_zero, TensorProduct.tmul_smul]
+/-- The image of the mode `x ⊗ tᵐ`, as a linear map in `x`. -/
+local notation "Fₗ[" m "]" =>
+  LieHom.toLinearMap F ∘ₗ
+    LinearEquiv.toLinearMap (ofProdLinearEquiv (twoCocycleOfBilinear R L Φ hΦ hΦs)) ∘ₗ
+      LinearMap.inl R _ _ ∘ₗ TensorProduct.mk R _ L (HahnSeries.single m (1 : R))
 
 /-! ### The summands -/
 
 /-- The summand of index `m` of `:x y:_n`, normally ordered at the cut `p`: it is `xₘ y_{n-m}` if
 `m < p` and `y_{n-m} xₘ` if `p ≤ m`, where `xₘ` is the image of the mode `x ⊗ tᵐ` under `F`. -/
 def lieHomNormalOrderedSummand (p n m : ℤ) : L →ₗ[R] L →ₗ[R] A :=
-  LinearMap.mk₂ R (fun x y ↦ if m < p then F[x, m] * F[y, n - m] else F[y, n - m] * F[x, m])
-    (fun x x' y ↦ by split_ifs <;> simp only [lieHom_single_tmul_add, add_mul, mul_add])
-    (fun r x y ↦ by split_ifs <;> simp only
-      [lieHom_single_tmul_smul, smul_mul_assoc, mul_smul_comm])
-    (fun x y y' ↦ by split_ifs <;> simp only [lieHom_single_tmul_add, add_mul, mul_add])
-    (fun r x y ↦ by split_ifs <;> simp only
-      [lieHom_single_tmul_smul, smul_mul_assoc, mul_smul_comm])
+  if m < p then (LinearMap.mul R A).compl₁₂ Fₗ[m] Fₗ[n - m]
+  else (LinearMap.mul R A).flip.compl₁₂ Fₗ[m] Fₗ[n - m]
 
 /-- The normally ordered summand is `xₘ y_{n-m}` below the cut and `y_{n-m} xₘ` at or above it. -/
 theorem lieHomNormalOrderedSummand_apply (p n m : ℤ) (x y : L) :
     lieHomNormalOrderedSummand F p n m x y =
-      if m < p then F[x, m] * F[y, n - m] else F[y, n - m] * F[x, m] :=
-  LinearMap.mk₂_apply ..
+      if m < p then F[x, m] * F[y, n - m] else F[y, n - m] * F[x, m] := by
+  rw [lieHomNormalOrderedSummand]
+  split_ifs <;> simp
 
 /-- An algebra morphism carries the normally ordered summands to those of the composite. -/
 theorem map_lieHomNormalOrderedSummand {B : Type*} [Ring B] [Algebra R B] (ψ : A →ₐ[R] B)

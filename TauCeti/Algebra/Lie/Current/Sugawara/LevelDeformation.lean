@@ -122,8 +122,8 @@ theorem levelParameter_mul_eq_deformedSugawaraMode_mul_sub_mul
       deformedSugawaraMode Φ hΦ hΦs a n * ιℏ[z, k] -
         ιℏ[z, k] * deformedSugawaraMode Φ hΦ hΦs a n := by
   have hι (r : K) (m : ℤ) : ιℏ[r • z, m] = r • ιℏ[z, m] := by
-    simpa only [LieHom.comp_apply, AlgHom.toLieHom_apply] using lieHom_single_tmul_smul
-      ((toLevelDeformation Φ hΦ hΦs a).toLieHom.comp (UniversalEnvelopingAlgebra.ι K)) r z m
+    rw [← map_smul, ← map_smul, ← LieAlgebra.of_smul, Prod.smul_mk, smul_zero,
+      TensorProduct.tmul_smul]
   rcases subsingleton_or_nontrivial L with _ | _
   · have h₀ (m : ℤ) : ιℏ[z, m] = 0 := by
       rw [Subsingleton.elim z ((0 : K) • z), hι, zero_smul]

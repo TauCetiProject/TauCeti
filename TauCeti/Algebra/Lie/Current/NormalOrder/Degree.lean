@@ -119,14 +119,18 @@ theorem vectorFieldCompletedEnvelopingDerivation_single_add_one_normalOrderedMod
       ← (summable_normalOrderedSummand Φ hΦ hΦs a 0 (m + n) x y).tsum_const_smul]
     refine tsum_congr fun l ↦ ?_
     rw [← add_smul, ← Int.cast_add, sub_add_sub_cancel']
-  have hw (s : Finset ℤ) (f : ℤ → CentralQuotient R
-      (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a) :
-      ∑ l ∈ s, ((l - m : ℤ) : R) • f l = -∑ l ∈ s, ((m - l : ℤ) : R) • f l := by
-    simp only [← Finset.sum_neg_distrib, ← neg_smul, ← Int.cast_neg, neg_sub]
-  rw [h₁.unique (hA.add hB), tsum_smul_normalOrderedSummand, add_right_comm, h₀,
-    hw, hw, neg_sub_neg, ← neg_sub (∑ l ∈ Finset.Ico 0 m, _),
-    sum_Ico_sub_sum_Ico_sub_smul_envelopingι_mul_sub_mul, map_neg, map_sub, map_smul,
-    AlgHom.commutes]
+  -- The commutators picked up by moving the cut, with the weights `l - m = -(m - l)`.
+  have hcut : ∑ l ∈ Finset.Ico 0 m, ((l - m : ℤ) : R) •
+        (ι[x, l] * ι[y, m + n - l] - ι[y, m + n - l] * ι[x, l]) -
+      ∑ l ∈ Finset.Ico m 0, ((l - m : ℤ) : R) •
+        (ι[x, l] * ι[y, m + n - l] - ι[y, m + n - l] * ι[x, l]) =
+      -(((m * (m + 1) / 2 : ℤ) : R) • ι[⁅x, y⁆, m + n] -
+        algebraMap R _ (if m + n = 0 then ((m ^ 3 - m) / 6 : ℤ) * a * Φ x y else 0)) := by
+    rw [← sum_Ico_sub_sum_Ico_sub_smul_envelopingι_mul_sub_mul, neg_sub', ← Finset.sum_neg_distrib,
+      ← Finset.sum_neg_distrib]
+    simp only [← neg_smul, ← Int.cast_neg, neg_sub]
+  rw [h₁.unique (hA.add hB), tsum_smul_normalOrderedSummand, hcut, ← h₀]
+  simp only [map_neg, map_sub, map_smul, AlgHom.commutes]
   abel
 
 /-- **The completed degree derivation multiplies `:x y:_n` by `n`**, over any commutative ring and
