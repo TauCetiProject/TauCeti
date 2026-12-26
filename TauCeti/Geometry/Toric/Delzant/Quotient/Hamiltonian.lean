@@ -53,7 +53,9 @@ image of `μ_Δ` is `Δ` (`TauCeti.Toric.DelzantQuotient.range_reducedMomentMap`
 The fundamental vector fields on the level are computed for every *simple* presentation, with
 linearly independent active real normals at every point of `Δ`, whose real normals span `V`
 (`TauCeti.Toric.mvfderiv_coe_fundamentalVectorField_delzantLevel`), which covers the labeled
-polytopes of Lerman–Tolman.
+polytopes of Lerman–Tolman. For such a presentation the torus acts on the level in a Hamiltonian
+way, for the restriction of the standard form of `ℂ^ι`
+(`TauCeti.Toric.hamiltonianTorusData_mpullback_coe_delzantLevel`).
 
 ## Main results
 
@@ -62,6 +64,9 @@ polytopes of Lerman–Tolman.
 * `TauCeti.Toric.mvfderiv_coe_fundamentalVectorField_delzantLevel`,
   `TauCeti.Toric.mfderiv_coe_fundamentalVectorField_delzantLevel`: on the level of a simple
   presentation, the fundamental vector fields of the torus are these generators.
+* `TauCeti.Toric.hamiltonianTorusData_mpullback_coe_delzantLevel`: the action of `(ℝ / 2πℤ)^ι` on
+  the level of a simple presentation is Hamiltonian for the restriction of the standard form, with
+  moment map `β_ℝ^* μ`.
 * `TauCeti.Toric.IsDelzant.mpullback_vadd_delzantQuotientSymplecticForm`: the torus preserves
   `ω_Δ`.
 * `TauCeti.Toric.IsDelzant.isMomentMap_delzantQuotientSymplecticForm`: `β_ℝ^* μ_Δ` is a moment
@@ -183,6 +188,49 @@ theorem mfderiv_coe_fundamentalVectorField_delzantLevel (z : delzantLevel i u c)
       (NormedSpace.fromTangentSpace_symm_apply _ _)).trans
         (mvfderiv_coe_fundamentalVectorField_delzantLevel hΔ hβ z ξ)
 
+/-- **The torus action on the level is Hamiltonian.** Let `Z ⊆ ℂ^ι` be the level of a simple
+presentation whose real normals span `V`. The torus `(ℝ / 2πℤ)^ι` preserves the restriction to `Z`
+of the standard symplectic form of `ℂ^ι`, and `ξ ↦ ⟨μ, β_ℝ ξ⟩` is an invariant moment map of its
+action, where `μ : Z → V*` is the reduced moment map and `β_ℝ : ℝ^ι → V`,
+`ξ ↦ Σ_j ξ_j i(u_j)`. -/
+theorem hamiltonianTorusData_mpullback_coe_delzantLevel :
+    letI := delzantLevelChartedSpace hΔ hβ
+    haveI := isManifold_delzantLevel hΔ hβ ∞
+    haveI := contMDiffVAdd_delzantLevel hΔ hβ
+    SmoothTwoForm.HamiltonianTorusData
+      (σ := SmoothForm.mpullback
+        ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
+        (contMDiff_coe_delzantLevel hΔ hβ) stdSymplecticForm.constSmooth)
+      (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (G := Multiplicative (ι → AddCircle (2 * π)))
+      fun z ↦ (DelzantQuotient.reducedMomentMap hβ (DelzantQuotient.mk z)).toLinearMap ∘ₗ
+        Fintype.linearCombination ℝ fun j ↦ i (u j) := by
+  let _ := delzantLevelChartedSpace hΔ hβ
+  have := isManifold_delzantLevel hΔ hβ ∞
+  have := contMDiffVAdd_delzantLevel hΔ hβ
+  -- On the level, `⟨μ, β_ℝ ξ⟩` is the restriction of the moment map of `ℂ^ι`.
+  have hμ (ξ : ι → ℝ) : (fun z : delzantLevel i u c ↦ DelzantQuotient.reducedMomentMap hβ
+      (DelzantQuotient.mk z) (Fintype.linearCombination ℝ (fun j ↦ i (u j)) ξ)) =
+      (fun y ↦ delzantMomentMap c y ξ) ∘ (↑) :=
+    funext fun z ↦ DelzantQuotient.reducedMomentMap_mk_linearCombination hβ z ξ
+  have hsm (ξ : ι → ℝ) : ContMDiff 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) 𝓘(ℝ) ∞
+      fun y ↦ delzantMomentMap c y ξ :=
+    ((contDiff_delzantMomentMap c).clm_apply contDiff_const).contMDiff
+  refine SmoothTwoForm.hamiltonianTorusData_iff.2 ⟨fun g ↦ ?_, ⟨fun ξ ↦ ?_, fun ξ ↦ ?_⟩,
+    fun g z ↦ ?_⟩
+  · simp only [← toAdd_vadd]
+    exact mpullback_vadd_mpullback_coe_delzantLevel hΔ hβ g.toAdd
+  · exact (hμ ξ).symm ▸ (hsm ξ).comp (contMDiff_coe_delzantLevel hΔ hβ)
+  · -- The moment map equation is that of `ℂ^ι`, pulled back along the inclusion of the level.
+    change SmoothTwoForm.IsHamiltonianVectorField _ (fun z : delzantLevel i u c ↦
+      DelzantQuotient.reducedMomentMap hβ (DelzantQuotient.mk z)
+        (Fintype.linearCombination ℝ (fun j ↦ i (u j)) ξ)) _
+    rw [hμ ξ]
+    exact (isHamiltonianVectorField_delzantMomentMap c ξ).mpullback
+      (contMDiff_coe_delzantLevel hΔ hβ) (fun _ ↦ (hsm ξ).mdifferentiableAt (by simp)) fun z ↦ by
+        rw [InfinitesimalAction.fundamental_apply]
+        exact mfderiv_coe_fundamentalVectorField_delzantLevel hΔ hβ z ξ
+  · rw [← toAdd_vadd, ← DelzantQuotient.vadd_mk, DelzantQuotient.reducedMomentMap_vadd']
+
 end Simple
 
 namespace IsDelzant
@@ -272,10 +320,7 @@ private theorem eval₂_delzantQuotientSymplecticForm_fundamentalVectorField
       ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) =
       (fun q ↦ DelzantQuotient.reducedMomentMap hβ q
         (Fintype.linearCombination ℝ (fun j ↦ i (u j)) ξ)) ∘ DelzantQuotient.mk :=
-    funext fun x ↦ by
-      rw [Function.comp_apply, Function.comp_apply,
-        DelzantQuotient.delzantMomentMap_eq_comp_reducedMomentMap hβ x,
-        ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap']
+    funext fun x ↦ (DelzantQuotient.reducedMomentMap_mk_linearCombination hβ x ξ).symm
   rw [hΔ.fundamentalVectorField_delzantQuotientMk hi z ξ]
   exact SmoothTwoForm.eval₂_mfderiv_eq_mvfderiv_of_mpullback_eq (hΔ.contMDiff_coe_delzantLevel hi)
     (hΔ.isSubmersion_delzantQuotientMk hi).contMDiff

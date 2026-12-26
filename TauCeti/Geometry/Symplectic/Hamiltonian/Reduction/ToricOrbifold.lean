@@ -188,38 +188,6 @@ variable [I.Boundaryless]
 
 include d
 
-/-- The kernel of `dπ` is the Lie algebra of the kernel `K` of `π`, for any embedded Lie subgroup
-structure on `K`. -/
-theorem ker_groupLieAlgebraMap (h : σ.IsToricOrbifoldPresentation I π μ) :
-    letI := d.chartedSpace
-    LinearMap.ker (π.groupLieAlgebraMap I IT).toLinearMap =
-      LinearMap.range (π.ker.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap := by
-  let φ : ContMDiffMonoidMorphism I IT ∞ G T := ⟨π, h.contMDiff_hom⟩
-  refine Subgroup.ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype φ rfl
-    h.surjective_hom (fun D ↦ ?_) d
-  -- On left-invariant derivations the Lie map of `π` is `dπ`, which is surjective.
-  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
-  let e' := leftInvariantDerivationLieEquivGroupLieAlgebra (I := IT) (G := T)
-    (ContMDiffMul.isInteriorPoint (I := IT) (n := ∞) (by simp) (1 : T))
-  obtain ⟨ξ, hξ⟩ := h.surjective_groupLieAlgebraMap (e' D)
-  refine ⟨e.symm ξ, e'.injective (Eq.trans ?_ hξ)⟩
-  -- As maps of tangent spaces, `dπ` is the derivative at the identity.
-  exact (leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap φ (e.symm ξ)).trans
-    ((congrArg (mfderiv I IT φ 1) (e.apply_symm_apply ξ)).trans
-      (π.groupLieAlgebraMap_apply I ξ).symm)
-
-/-- The kernel of `π` has dimension `dim G - dim T`. -/
-theorem finrank_ker (h : σ.IsToricOrbifoldPresentation I π μ) :
-    finrank ℝ F + finrank ℝ ET = finrank ℝ E := by
-  let _ := d.chartedSpace
-  have h₁ := (π.groupLieAlgebraMap I IT).toLinearMap.finrank_range_add_finrank_ker
-  rw [LinearMap.range_eq_top.2 h.surjective_groupLieAlgebraMap, finrank_top,
-    h.ker_groupLieAlgebraMap d, LinearMap.finrank_range_of_inj
-      d.injective_groupLieAlgebraMap_subtype] at h₁
-  -- The tangent Lie algebras are the model spaces by definition.
-  exact (add_comm _ _).trans h₁
-
 variable [FiniteDimensional ℝ F]
 
 /-- **The null directions of the form of a toric orbifold presentation** are the orbit directions
@@ -235,7 +203,10 @@ theorem ker_bilinFormAt_eq_orbitTangent (h : σ.IsToricOrbifoldPresentation I π
   have := d.contMDiffSMul (I'' := IP) (M := P)
   have hsmul := π.ker.subtype.fundamentalVectorField_groupLieAlgebraMap (I := I) (I' := IP)
     (M := P) (J := 𝓘(ℝ, F)) (d.contMDiff_subtypeVal.mdifferentiableAt (by simp)) fun _ _ ↦ rfl
-  rw [h.ker_bilinFormAt x, h.ker_groupLieAlgebraMap d]
+  let φ : ContMDiffMonoidMorphism I IT ∞ G T := ⟨π, h.contMDiff_hom⟩
+  rw [h.ker_bilinFormAt x, Subgroup.ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype
+    (N := π.ker) φ rfl h.surjective_hom
+      (φ.surjective_lieMap_of_surjective_groupLieAlgebraMap h.surjective_groupLieAlgebraMap) d]
   ext v
   simp only [Submodule.mem_map, LinearMap.mem_range, exists_exists_eq_and,
     InfinitesimalAction.mem_orbitTangent_iff, InfinitesimalAction.eval_apply,
@@ -280,8 +251,8 @@ theorem isSymplectic_mpullback_of_isLocalDiffeomorph_smul
 `F'` be a vector space of dimension `2 dim T` and let `K` be the kernel of `π`. There are countably
 many open subsets `U z` of `F'` and a smooth map `s` from their disjoint union to `P` that meets
 every orbit of `K`, whose slice map `(k, u) ↦ k • s u` is a local diffeomorphism, and such that
-`s^* σ` is a symplectic form. So the `U z` are orbifold charts of `P / K`, and `s^* σ` is the
-symplectic form of `P / K` in these charts. -/
+`s^* σ` is a symplectic form. So the `U z` are the slices of an étale presentation of `P / K`, and
+`s^* σ` is its symplectic form read on these slices. -/
 theorem exists_isLocalDiffeomorph_smul_sigma_and_isSymplectic [IP.Boundaryless]
     [T2Space P] [SecondCountableTopology P]
     (h : σ.IsToricOrbifoldPresentation I π μ)
@@ -299,7 +270,8 @@ theorem exists_isLocalDiffeomorph_smul_sigma_and_isSymplectic [IP.Boundaryless]
   have := d.contMDiffSMul (I'' := IP) (M := P)
   have hdim : finrank ℝ F' + finrank ℝ F = finrank ℝ EP := by
     have := h.finrank_eq
-    have := h.finrank_ker d
+    have := Subgroup.finrank_add_finrank_of_ker_eq ⟨π, h.contMDiff_hom⟩ rfl h.surjective_hom
+      h.surjective_groupLieAlgebraMap d
     omega
   obtain ⟨S, hS, U, s, hloc, hcover⟩ := exists_isLocalDiffeomorph_smul_sigma_of_isotropy_eq_bot
     (I := 𝓘(ℝ, F)) (I' := IP) (G := π.ker) (h.isotropy_ker_eq_bot d) hdim

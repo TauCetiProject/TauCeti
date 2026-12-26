@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold
 public import TauCeti.Geometry.Toric.Delzant.Labeled.Basic
 public import TauCeti.Geometry.Toric.Delzant.Quotient.ResidualTorus
 
-import TauCeti.Geometry.Manifold.GroupAction.Slice.FiniteIsotropy
+import TauCeti.Algebra.GroupAction.TypeTags
 import TauCeti.Geometry.Toric.Delzant.Isotropy
 
 /-!
@@ -42,15 +42,11 @@ dense. These have trivial stabilizers, so the orbifold `Z / K` is effective.
 
 ## Main results
 
-* `TauCeti.Toric.hamiltonianTorusData_mpullback_coe_delzantLevel`: the action of `(ℝ / 2πℤ)^ι` on
-  the level of a simple presentation is Hamiltonian for the restriction of the standard form, with
-  moment map `β_ℝ^* μ`, where `β_ℝ : ℝ^ι → V` is the derivative of `π`.
-* `TauCeti.Toric.finite_stabilizer_kernelTorus`: the stabilizers of the kernel torus on the level
-  of a simple presentation are finite.
-* `TauCeti.Toric.dense_setOf_stabilizer_kernelTorus_eq_bot`: if some point of `Δ` lies on no facet,
-  the points of the level with trivial stabilizer in the kernel torus are dense.
 * `TauCeti.Toric.isToricOrbifoldPresentation_delzantLevel`: the level of a simple presentation is a
-  toric orbifold presentation.
+  toric orbifold presentation. Its inputs are that the torus acts on the level in a Hamiltonian
+  way (`TauCeti.Toric.hamiltonianTorusData_mpullback_coe_delzantLevel`), that the kernel torus has
+  finite stabilizers (`TauCeti.Toric.finite_stabilizer_kernelTorus`), and that its free points are
+  dense (`TauCeti.Toric.dense_setOf_stabilizer_kernelTorus_eq_bot`).
 * `TauCeti.Toric.IsRationalSimple.isToricOrbifoldPresentation_delzantLevel`: **every labeled
   polytope is the moment data of a toric orbifold**.
 * `TauCeti.Toric.IsRationalSimple.range_reducedMomentMap_nsmul`: the image of the moment map is `Δ`.
@@ -83,96 +79,11 @@ variable {ι N V : Type*} [Fintype ι] [AddCommGroup N] [NormedAddCommGroup V] [
 
 /-! ### The level of a simple presentation -/
 
-omit [FiniteDimensional ℝ V] in
-/-- **The kernel torus acts freely on a dense set of points of the level**, if some point of the
-polyhedron `Δ` lies on no facet: at a point with no vanishing coordinate, the whole torus
-`(ℝ / 2πℤ)^ι` has trivial stabilizer. -/
-theorem dense_setOf_stabilizer_kernelTorus_eq_bot
-    (hne : ∃ y ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c y = ∅) :
-    Dense {z : delzantLevel i u c | MulAction.stabilizer (kernelTorus i u) z = ⊥} := by
-  refine (dense_setOf_forall_ne_zero_delzantLevel hne).mono fun z hz ↦
-    (Subgroup.eq_bot_iff_forall _).2 fun k hk ↦ Subtype.ext ?_
-  -- The kernel torus acts through `(ℝ / 2πℤ)^ι`, by rotations of the coordinates.
-  have h : torusRotation (k : Multiplicative (ι → AddCircle (2 * π))).toAdd z.val = z :=
-    congrArg Subtype.val (MulAction.mem_stabilizer_iff.1 hk)
-  exact congrArg Multiplicative.ofAdd
-    (funext fun j ↦ (torusRotation_apply_eq_self_iff _ _).1 h j (hz j))
-
 section Simple
 
 variable (hΔ : ∀ y ∈ facetPolyhedron i u c,
     LinearIndepOn ℝ (fun j ↦ i (u j)) (activeSet (facetPairing i u) c y))
   (hβ : Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j)))
-
-/-- **The torus action on the level is Hamiltonian.** Let `Z ⊆ ℂ^ι` be the level of a simple
-presentation whose real normals span `V`. The torus `(ℝ / 2πℤ)^ι` preserves the restriction to `Z`
-of the standard symplectic form of `ℂ^ι`, and `ξ ↦ ⟨μ, β_ℝ ξ⟩` is an invariant moment map of its
-action, where `μ : Z → V*` is the reduced moment map and `β_ℝ : ℝ^ι → V`,
-`ξ ↦ Σ_j ξ_j i(u_j)`. -/
-theorem hamiltonianTorusData_mpullback_coe_delzantLevel :
-    letI := delzantLevelChartedSpace hΔ hβ
-    haveI := isManifold_delzantLevel hΔ hβ ∞
-    haveI := contMDiffVAdd_delzantLevel hΔ hβ
-    SmoothTwoForm.HamiltonianTorusData
-      (σ := SmoothForm.mpullback
-        ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-        (contMDiff_coe_delzantLevel hΔ hβ) stdSymplecticForm.constSmooth)
-      (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (G := Multiplicative (ι → AddCircle (2 * π)))
-      fun z ↦ (DelzantQuotient.reducedMomentMap hβ (DelzantQuotient.mk z)).toLinearMap ∘ₗ
-        Fintype.linearCombination ℝ fun j ↦ i (u j) := by
-  let _ := delzantLevelChartedSpace hΔ hβ
-  have := isManifold_delzantLevel hΔ hβ ∞
-  have := contMDiffVAdd_delzantLevel hΔ hβ
-  -- On the level, `⟨μ, β_ℝ ξ⟩` is the restriction of the moment map of `ℂ^ι`.
-  have hμ (ξ : ι → ℝ) : (fun z : delzantLevel i u c ↦ DelzantQuotient.reducedMomentMap hβ
-      (DelzantQuotient.mk z) (Fintype.linearCombination ℝ (fun j ↦ i (u j)) ξ)) =
-      (fun y ↦ delzantMomentMap c y ξ) ∘ (↑) :=
-    funext fun z ↦ by
-      rw [Function.comp_apply, DelzantQuotient.delzantMomentMap_eq_comp_reducedMomentMap hβ z,
-        ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap']
-  have hsm (ξ : ι → ℝ) : ContMDiff 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) 𝓘(ℝ) ∞
-      fun y ↦ delzantMomentMap c y ξ :=
-    ((contDiff_delzantMomentMap c).clm_apply contDiff_const).contMDiff
-  -- The moment map equation is that of `ℂ^ι`, evaluated on tangent vectors of the level.
-  have hmom (ξ : ι → ℝ) (z : delzantLevel i u c)
-      (v : TangentSpace 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) z) :
-      SmoothBundleForm.eval₂ (SmoothForm.mpullback
-        ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-        (contMDiff_coe_delzantLevel hΔ hβ) stdSymplecticForm.constSmooth) z
-        (fundamentalVectorField 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
-          (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-          (G := Multiplicative (ι → AddCircle (2 * π))) ξ z) v =
-      mvfderiv 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
-        (fun z : delzantLevel i u c ↦ DelzantQuotient.reducedMomentMap hβ
-          (DelzantQuotient.mk z) (Fintype.linearCombination ℝ (fun j ↦ i (u j)) ξ)) z v := by
-    rw [hμ ξ, mvfderiv_comp_apply z ((hsm ξ).mdifferentiableAt (by simp))
-      ((contMDiff_coe_delzantLevel hΔ hβ (m := ∞)).mdifferentiableAt (by simp)),
-      ← SmoothTwoForm.isHamiltonianVectorField_iff.1
-        (isHamiltonianVectorField_delzantMomentMap c ξ), SmoothForm.eval₂_mpullback,
-      mfderiv_coe_fundamentalVectorField_delzantLevel hΔ hβ z ξ]
-  refine SmoothTwoForm.hamiltonianTorusData_iff.2 ⟨fun g ↦ ?_, ⟨fun ξ ↦ ?_, fun ξ ↦
-    SmoothTwoForm.isHamiltonianVectorField_iff.2 fun z v ↦ ?_⟩, fun g z ↦ ?_⟩
-  · simp only [← toAdd_vadd]
-    exact mpullback_vadd_mpullback_coe_delzantLevel hΔ hβ g.toAdd
-  · exact (hμ ξ).symm ▸ (hsm ξ).comp (contMDiff_coe_delzantLevel hΔ hβ)
-  · rw [InfinitesimalAction.fundamental_apply]
-    exact hmom ξ z v
-  · rw [← toAdd_vadd, ← DelzantQuotient.vadd_mk, DelzantQuotient.reducedMomentMap_vadd']
-
-include hΔ hβ in
-/-- The kernel torus acts on the level of a simple presentation with finite stabilizers: it is
-compact and acts locally freely. -/
-theorem finite_stabilizer_kernelTorus (hi : IsIntegralLattice i) (z : delzantLevel i u c) :
-    Finite (MulAction.stabilizer (kernelTorus i u) z) := by
-  let _ := delzantLevelChartedSpace hΔ hβ
-  let _ := (kernelTorusData i u hi).chartedSpace
-  have := (kernelTorusData i u hi).lieGroup
-  have := isManifold_delzantLevel hΔ hβ ∞
-  have := contMDiffSMul_kernelTorus hΔ hβ hi
-  have := properSMul_kernelTorus (u := u) (c := c) hi
-  exact (ProperSMul.finite_stabilizer_of_isotropy_eq_bot (I := 𝓘(ℝ, kernelTorusLieAlgebra i u))
-    (I' := 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ))
-    (isotropy_fundamental_kernelTorus_eq_bot hΔ hβ hi z)).to_subtype
 
 /-- **The level of a simple presentation presents a toric orbifold.** Let `(u, c)` be a facet
 presentation in an integral lattice `i : N →+ V`, with linearly independent active real normals at
@@ -208,7 +119,7 @@ theorem isToricOrbifoldPresentation_delzantLevel (hi : IsIntegralLattice i)
       mpullback_smul := hT.mpullback_smul
       isEquivariantMomentMap := by rw [hdπ]; exact hT.toIsEquivariantMomentMap
       ker_bilinFormAt_le := fun z v hv ↦ ?_
-      -- The kernel is the kernel torus, by definition (`AddMonoidHom.coe_toMultiplicative_ker`).
+      -- The kernel is the kernel torus, by definition (`MonoidHom.coe_toMultiplicative_ker`).
       properSMul_ker := properSMul_kernelTorus hi
       finite_stabilizer_ker := finite_stabilizer_kernelTorus hΔ hβ hi
       dense_setOf_stabilizer_ker_eq_bot := dense_setOf_stabilizer_kernelTorus_eq_bot hne
@@ -216,7 +127,9 @@ theorem isToricOrbifoldPresentation_delzantLevel (hi : IsIntegralLattice i)
       finrank_eq := by simp }
   · obtain ⟨θ, hθ⟩ := exists_facetTorusHom_eq (i := i) (u := u) (p := 2 * π)
       (by rw [← Fintype.range_linearCombination, LinearMap.range_eq_top.2 hβ]) q.toAdd
-    exact ⟨Multiplicative.ofAdd fun j ↦ (θ j : AddCircle (2 * π)), congrArg Multiplicative.ofAdd hθ⟩
+    refine ⟨Multiplicative.ofAdd fun j ↦ (θ j : AddCircle (2 * π)), ?_⟩
+    rw [AddMonoidHom.coe_toMultiplicative, Function.comp_apply, Function.comp_apply, toAdd_ofAdd,
+      hθ, ofAdd_toAdd]
   · -- A null vector is carried to the generator of some `t` with `β_ℝ t = 0`.
     rw [ker_bilinFormAt_mpullback_coe_delzantLevel] at hv
     obtain ⟨t, ht, hvt⟩ := mem_kernelTorusOrbitTangent.1 hv
@@ -230,11 +143,12 @@ theorem isToricOrbifoldPresentation_delzantLevel (hi : IsIntegralLattice i)
     obtain ⟨q, rfl⟩ := hy
     induction q using DelzantQuotient.inductionOn with | h z =>
     obtain ⟨k, hk, hkz⟩ := hg z
-    refine (QuotientAddGroup.eq_zero_iff _).1
+    rw [MonoidHom.coe_toMultiplicative_ker] at hk ⊢
+    refine mem_kernelTorus.2 ((QuotientAddGroup.eq_zero_iff _).1
       ((DelzantQuotient.vadd_eq_self_iff_of_activeSet_eq_empty hβ hy₀).1 (?_ :
-        (g.toAdd : (ι → AddCircle (2 * π)) ⧸ (facetTorusHom i u (2 * π)).ker) +ᵥ _ = _))
+        (g.toAdd : (ι → AddCircle (2 * π)) ⧸ (facetTorusHom i u (2 * π)).ker) +ᵥ _ = _)))
     rw [DelzantQuotient.coe_vadd_mk, toAdd_vadd, ← hkz, ← toAdd_vadd]
-    exact DelzantQuotient.mk_vadd_of_mem_ker hk z
+    exact DelzantQuotient.mk_vadd_of_mem_ker (mem_kernelTorus.1 hk) z
 
 end Simple
 
@@ -302,15 +216,12 @@ theorem natCard_stabilizer_ker_of_activeSet_eq_singleton
     Nat.card (MulAction.stabilizer
       (AddMonoidHom.toMultiplicative (facetTorusHom i (fun j ↦ m j • u j) (2 * π))).ker z) =
         m j := by
-  refine Eq.trans (Nat.card_congr ?_)
+  rw [MonoidHom.coe_toMultiplicative_ker]
+  exact Eq.trans (Nat.card_congr
+    (((facetTorusHom i (fun j ↦ m j • u j) (2 * π)).ker.stabilizerToSubgroupMulEquiv
+      z).toEquiv.trans Multiplicative.toAdd))
     (natCard_ker_facetTorusHom_nsmul_inf_stabilizer_of_activeSet_eq_singleton hi hm
       (fun k ↦ (DelzantQuotient.reducedMomentMap_mk_apply _ z k).symm) hj (hΔ.isPrimitive j))
-  exact
-    { toFun k := ⟨(k.val.val : Multiplicative (ι → AddCircle (2 * π))).toAdd, k.val.property,
-        k.property⟩
-      invFun θ := ⟨⟨Multiplicative.ofAdd θ.val, θ.property.1⟩, θ.property.2⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
 
 end IsRationalSimple
 
