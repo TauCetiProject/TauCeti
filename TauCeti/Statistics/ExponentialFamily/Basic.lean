@@ -6,13 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Tilted
+import TauCeti.Probability.Moments.Pi
 
 /-!
 # Natural exponential families
@@ -34,7 +38,14 @@ parameters arbitrarily close by. Changing the natural parameter is an
 exponential tilt by the parameter difference (`TauCeti.exponentialFamilyMeasure_eq_tilted`), whose
 exponential is integrable (`TauCeti.integrable_exp_inner_sub_exponentialFamilyMeasure`), and at
 parameter `0` a probability or zero reference measure is unchanged
-(`TauCeti.exponentialFamilyMeasure_zero`).
+(`TauCeti.exponentialFamilyMeasure_zero`). For finite product reference measures with a summed
+statistic `x ↦ ∑ i, T i (x i)`, the tilted law factorizes as the product of the coordinate tilts
+(`TauCeti.exponentialFamilyMeasure_pi`), the natural parameter space is the intersection of the
+coordinate spaces (`TauCeti.naturalParameterSpace_pi`, and for i.i.d. factors
+`TauCeti.naturalParameterSpace_pi_const`), for i.i.d. factors the log partition function
+scales by the sample size (`TauCeti.logPartition_pi_const`), and for a nonempty i.i.d. sample
+minimality agrees with single-observation minimality
+(`TauCeti.isMinimalExponentialFamily_pi_const`).
 
 ## References
 
@@ -373,5 +384,91 @@ theorem map_exponentialFamilyMeasure (hT : AEMeasurable T ν) :
   exact ν.map_tilted hT.measurable_mk hg
 
 end Map
+
+section Pi
+
+/-- Tilting a finite product of σ-finite reference measures by a summed statistic
+`x ↦ ∑ i, T i (x i)` produces the product of the coordinate exponential-family measures. -/
+theorem exponentialFamilyMeasure_pi {ι : Type*} [Fintype ι] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (ν : ∀ i, Measure (X i)) [∀ i, SigmaFinite (ν i)]
+    (T : ∀ i, X i → E) (η : E) :
+    exponentialFamilyMeasure (Measure.pi ν) (fun x ↦ ∑ i, T i (x i)) η =
+      Measure.pi fun i ↦ exponentialFamilyMeasure (ν i) (T i) η := by
+  simp_rw [exponentialFamilyMeasure_def, inner_sum]
+  exact (Measure.pi_tilted ν fun i x ↦ ⟪η, T i x⟫).symm
+
+/-- For a finite product of nonzero σ-finite reference measures and a summed statistic
+`x ↦ ∑ i, T i (x i)`, the natural parameter space is the intersection of the coordinate natural
+parameter spaces. -/
+theorem naturalParameterSpace_pi {ι : Type*} [Fintype ι] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (ν : ∀ i, Measure (X i)) [∀ i, SigmaFinite (ν i)]
+    [∀ i, NeZero (ν i)] (T : ∀ i, X i → E) :
+    naturalParameterSpace (Measure.pi ν) (fun x ↦ ∑ i, T i (x i)) =
+      ⋂ i, naturalParameterSpace (ν i) (T i) := by
+  ext η
+  simpa [integrableExpSet, mem_naturalParameterSpace, inner_sum] using
+    Set.ext_iff.mp (integrableExpSet_sum_pi (μ := ν) fun i x ↦ ⟪η, T i x⟫) 1
+
+/-- For a nonempty i.i.d. sample with σ-finite reference measure `ν` and summed statistic
+`x ↦ ∑ i, T (x i)`, the natural parameter space agrees with the single-observation natural
+parameter space. -/
+theorem naturalParameterSpace_pi_const {ι : Type*} [Fintype ι] [Nonempty ι]
+    (ν : Measure X) [SigmaFinite ν] (T : X → E) :
+    naturalParameterSpace (Measure.pi fun _ : ι ↦ ν) (fun x ↦ ∑ i, T (x i)) =
+      naturalParameterSpace ν T := by
+  rcases eq_zero_or_neZero ν with rfl | _
+  · obtain ⟨i₀⟩ := ‹Nonempty ι›
+    rw [Measure.pi_eq_zero_of_eq_zero (k := i₀) rfl]
+    ext η
+    simp [mem_naturalParameterSpace]
+  · rw [naturalParameterSpace_pi, iInter_const]
+
+/-- For a nonempty i.i.d. sample with σ-finite reference measure `ν` and summed statistic
+`x ↦ ∑ i, T (x i)`, the product exponential family is minimal if and only if the
+single-observation family is minimal. -/
+theorem isMinimalExponentialFamily_pi_const {ι : Type*} [Fintype ι] [Nonempty ι]
+    (ν : Measure X) [SigmaFinite ν] (T : X → E) :
+    IsMinimalExponentialFamily (Measure.pi fun _ : ι ↦ ν) (fun x ↦ ∑ i, T (x i)) ↔
+      IsMinimalExponentialFamily ν T := by
+  rw [isMinimalExponentialFamily_iff, isMinimalExponentialFamily_iff]
+  constructor
+  · intro hmin u hu c hc
+    refine hmin u hu (Fintype.card ι * c) ?_
+    filter_upwards [Measure.ae_pi_of_ae fun _ : ι ↦ hc] with x hx
+    simp [inner_sum, hx]
+  · classical
+    obtain ⟨i₀⟩ := ‹Nonempty ι›
+    intro hmin u hu c hc
+    have : NeZero ν := (isMinimalExponentialFamily_iff.mpr hmin).neZero hu
+    let e := MeasurableEquiv.piSplitAt i₀ fun _ : ι ↦ X
+    have hmp := (measurePreserving_piSplitAt (fun _ : ι ↦ ν) i₀).symm e
+    have hprod : ∀ᵐ p ∂((Measure.pi fun _ : {i // i ≠ i₀} ↦ ν).prod ν),
+        ⟪u, ∑ i, T (e.symm (p.2, p.1) i)⟫ = c :=
+      (hmp.comp Measure.measurePreserving_swap).quasiMeasurePreserving.ae hc
+    obtain ⟨z, hz⟩ := (Measure.ae_ae_of_ae_prod hprod).exists
+    refine hmin u hu (c - ∑ j : {i // i ≠ i₀}, ⟪u, T (z j)⟫) ?_
+    filter_upwards [hz] with y hy
+    rw [inner_sum, ← Finset.add_sum_erase _ _ (Finset.mem_univ i₀)] at hy
+    have hself : e.symm (y, z) i₀ = y := by simp [e]
+    have hrest : ∑ i ∈ Finset.univ.erase i₀, ⟪u, T (e.symm (y, z) i)⟫ =
+        ∑ j : {i // i ≠ i₀}, ⟪u, T (z j)⟫ := by
+      refine (Finset.sum_subtype (Finset.univ.erase i₀) (fun _ ↦ by simp) _).trans
+        (Finset.sum_congr rfl fun j _ ↦ ?_)
+      simp [e, MeasurableEquiv.piSplitAt_symm_apply_ne _ _ j.val j.property]
+    rw [hself, hrest] at hy
+    linarith
+
+/-- For an i.i.d. sample of size `n = Fintype.card ι` with σ-finite reference measure `ν` and
+summed statistic `x ↦ ∑ i, T (x i)`, the log partition function is `n` times the
+single-observation log partition function. -/
+theorem logPartition_pi_const {ι : Type*} [Fintype ι] (ν : Measure X) [SigmaFinite ν]
+    (T : X → E) (η : E) :
+    logPartition (Measure.pi fun _ : ι ↦ ν) (fun x ↦ ∑ i, T (x i)) η =
+      Fintype.card ι * logPartition ν T η := by
+  rw [logPartition_def]
+  simp_rw [inner_sum, exp_sum]
+  rw [integral_fintype_prod_eq_pow (fun x ↦ exp ⟪η, T x⟫), log_pow, ← logPartition_def]
+
+end Pi
 
 end TauCeti

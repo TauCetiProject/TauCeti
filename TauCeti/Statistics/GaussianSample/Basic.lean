@@ -5,12 +5,15 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Analysis.InnerProductSpace.Projection.Constant
 public import TauCeti.Probability.Distributions.Gaussian.Isotropic
 public import TauCeti.Probability.Distributions.StudentT.ChiSquared
 
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
@@ -24,7 +27,9 @@ then gives Student's statistic.
 
 The mean and variance of the Gaussian sample mean (`TauCeti.integral_finiteMean_gaussianSample`
 and `TauCeti.variance_finiteMean_gaussianSample`) follow from the general independent-sample
-moment identities `TauCeti.integral_finiteMean_pi` and `TauCeti.variance_finiteMean_pi`.
+moment identities `TauCeti.integral_finiteMean_pi` and `TauCeti.variance_finiteMean_pi`, and
+`TauCeti.integral_sum_prodMk_sum_sq_pi_gaussianReal` computes the mean of the pair
+`(∑ i, x i, ∑ i, x i ^ 2)` in `WithLp 2 (ℝ × ℝ)`.
 
 ## References
 
@@ -117,6 +122,41 @@ variable (ι)
       (Fintype.card ι : ℝ)⁻¹ * v := by
   simpa only [id_eq, variance_id_gaussianReal] using
     variance_finiteMean_pi (ι := ι) (memLp_id_gaussianReal' (μ := m) (v := v) 2 (by simp))
+
+variable {ι}
+
+/-- The mean of the pair `(∑ i, x i, ∑ i, x i ^ 2)` (in `WithLp 2 (ℝ × ℝ)`) under an i.i.d.
+`N(m, v)` sample of size `n = Fintype.card ι` is `(n * m, n * (v + m ^ 2))`. -/
+theorem integral_sum_prodMk_sum_sq_pi_gaussianReal (m : ℝ) (v : ℝ≥0) :
+    ∫ x : ι → ℝ, WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)
+        ∂(Measure.pi fun _ : ι ↦ gaussianReal m v) =
+      WithLp.toLp 2 (Fintype.card ι * m, Fintype.card ι * (v + m ^ 2)) := by
+  have h1 : Integrable (fun y : ℝ ↦ y) (gaussianReal m v) :=
+    (memLp_id_gaussianReal 1).integrable le_rfl
+  have h2 : Integrable (fun y : ℝ ↦ y ^ 2) (gaussianReal m v) :=
+    (memLp_id_gaussianReal 2).integrable_sq
+  have hT : Integrable (fun y : ℝ ↦ WithLp.toLp 2 (y, y ^ 2)) (gaussianReal m v) :=
+    (WithLp.prodContinuousLinearEquiv 2 ℝ ℝ ℝ).symm.toContinuousLinearMap.integrable_comp
+      (h1.prodMk h2)
+  have hsum (x : ι → ℝ) :
+      WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2) = ∑ i, WithLp.toLp 2 (x i, x i ^ 2) := by
+    rw [← WithLp.toLp_sum]
+    congr 1
+    ext <;> simp [Prod.fst_sum, Prod.snd_sum]
+  have hsingle : ∫ y : ℝ, WithLp.toLp 2 (y, y ^ 2) ∂gaussianReal m v =
+      WithLp.toLp 2 (m, v + m ^ 2) := by
+    have hcomm :=
+      (WithLp.prodContinuousLinearEquiv 2 ℝ ℝ ℝ).symm.toContinuousLinearMap.integral_comp_comm
+        (h1.prodMk h2)
+    rw [ContinuousLinearEquiv.coe_coe] at hcomm
+    simp only [WithLp.prodContinuousLinearEquiv_symm_apply] at hcomm
+    rw [hcomm, integral_pair h1 h2, integral_id_gaussianReal,
+      Probability.integral_sq_gaussianReal]
+  simp_rw [hsum]
+  rw [integral_sum_pi (μ := fun _ : ι ↦ gaussianReal m v) (fun _ ↦ hT)]
+  simp only [hsingle, Finset.sum_const, Finset.card_univ]
+  apply WithLp.ofLp_injective
+  ext <;> simp [nsmul_eq_mul, mul_add]
 
 end TauCeti
 
