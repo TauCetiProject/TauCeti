@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
-public import TauCeti.RingTheory.TensorProduct.CentralBaseChange
+public import TauCeti.RingTheory.TensorProduct.CentralBaseChange.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.IsTensorProduct
 import TauCeti.RingTheory.TensorProduct.Basic
 

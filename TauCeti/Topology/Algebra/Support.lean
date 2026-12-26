@@ -44,10 +44,14 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `Continuous.continuousOn_smul_comp_snd_of_continuousAt`: for `f` continuous,
   `(x, y) ↦ F (x, y) • f y` is continuous on `s ×ˢ univ` when `F` is continuous at every `(x, y)`
   with `x ∈ s` and `y ∈ tsupport f`.
+* `Continuous.lt_of_support_subset_Icc_of_ne_zero`: a nonzero continuous function supported in
+  `[a, b]`, in a partially ordered space where `a` is not isolated, forces `a < b`.
 * `TauCeti.tsupport_snd_smul_fst_subset`: the topological support of `(x, y) ↦ f y • g x` lies in
   `tsupport g ×ˢ tsupport f`.
 * `IsClosed.tsupport_subset_iff`: a function has topological support in a closed set `s` exactly
   when it vanishes off `s`, with multiplicative version `IsClosed.mulTSupport_subset_iff`.
+* `TauCeti.tsupport_subset_of_tendsto`: a pointwise limit of functions vanishing off a closed set
+  has topological support in that set.
 * `TauCeti.disjoint_tsupport_iff_eventuallyEq`: a set is disjoint from the topological support of
   `f` exactly when `f` vanishes near it, with multiplicative version
   `TauCeti.disjoint_mulTSupport_iff_eventuallyEq`.
@@ -186,6 +190,16 @@ theorem IsClosed.mulTSupport_subset_iff {Y M : Type*} [TopologicalSpace Y] [One 
     {s : Set Y} (hs : IsClosed s) : mulTSupport f ⊆ s ↔ ∀ x ∉ s, f x = 1 :=
   hs.closure_subset_iff.trans Function.mulSupport_subset_iff'
 
+open scoped Topology in
+/-- A pointwise limit of functions that vanish off a closed set `s` has topological support in `s`.
+-/
+theorem TauCeti.tsupport_subset_of_tendsto {ι X M : Type*} [TopologicalSpace X]
+    [TopologicalSpace M] [T2Space M] [Zero M] {l : Filter ι} [l.NeBot] {s : Set X}
+    (hs : IsClosed s) {f : ι → X → M} {g : X → M} (hf : ∀ i, ∀ x ∉ s, f i x = 0)
+    (hg : ∀ x, Filter.Tendsto (fun i ↦ f i x) l (𝓝 (g x))) : tsupport g ⊆ s :=
+  hs.tsupport_subset_iff.2 fun x hx ↦
+    tendsto_nhds_unique (hg x) (tendsto_const_nhds.congr fun i ↦ (hf i x hx).symm)
+
 namespace Continuous
 
 /-- A function `b` continuous with topological support in `U`, times a function `a` continuous
@@ -220,6 +234,17 @@ theorem continuousOn_smul_comp_snd_of_continuousAt {X Y 𝕜 M : Type*} [Topolog
     refine (continuousAt_const (y := (0 : M))).congr ?_
     filter_upwards [continuousAt_snd.eventually h0] with p hp
     simp only [hp, smul_zero]
+
+open scoped Topology in
+/-- If a nonzero continuous function on a partially ordered topological space, with values in a
+T₁ space, is supported in `[a, b]` and `a` is not an isolated point, then `a < b`. -/
+theorem lt_of_support_subset_Icc_of_ne_zero {X M : Type*} [TopologicalSpace X] [PartialOrder X]
+    [Zero M] [TopologicalSpace M] [T1Space M] {f : X → M} {a b : X} [(𝓝[≠] a).NeBot]
+    (hf : Continuous f) (hs : Function.support f ⊆ Set.Icc a b) (hne : f ≠ 0) : a < b := by
+  have hn := Function.support_nonempty_iff.mpr hne
+  refine (Set.nonempty_Icc.mp (hn.mono hs)).lt_of_ne fun h ↦ not_isOpen_singleton a ?_
+  rw [← h, Set.Icc_self, hn.subset_singleton_iff] at hs
+  exact hs ▸ hf.isOpen_support
 
 end Continuous
 

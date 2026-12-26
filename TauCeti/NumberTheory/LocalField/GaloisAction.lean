@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
 public import TauCeti.NumberTheory.LocalField.IntegerRing.Basic
 public import TauCeti.RingTheory.Valuation.ValuativeRel.Action
 public import TauCeti.RingTheory.Valuation.ValuativeRel.Extension
+import TauCeti.NumberTheory.LocalField.RingHom.Basic
 
 /-!
 # Automorphisms of finite extensions acting on integral and residue data
@@ -227,15 +228,13 @@ theorem valuation_apply_sub_pow_lt_one (σ : L ≃ₐ[K] L) {m : ℕ}
     IsLocalRing.residue_eq_zero_iff] at h
   simpa using (Valuation.mem_maximalIdeal_iff (v := valuation L)).mp h
 
-/-- Every automorphism of a finite extension of a nonarchimedean local field preserves the
-normalized valuation of a unit. The action of `σ` on `Lˣ` is `Units.map σ`, so this is also the
-statement that `normalizedValuation L (σ • x) = normalizedValuation L x`. -/
+/-- An algebra automorphism of a nonarchimedean local field preserves the normalized
+valuation of each unit. The base can be any commutative semiring. -/
 @[simp]
-theorem normalizedValuation_unitsMap (σ : L ≃ₐ[K] L) (x : Lˣ) :
-    normalizedValuation L (Units.map (σ : L →* L) x) = normalizedValuation L x := by
-  refine Multiplicative.toAdd.injective ?_
-  rw [toAdd_normalizedValuation_eq_iff_valuation_eq]
-  simp [σ.valuation_eq]
+theorem normalizedValuation_unitsMap {K L : Type*} [CommSemiring K] [Field L] [ValuativeRel L]
+    [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Algebra K L] (σ : L ≃ₐ[K] L) (x : Lˣ) :
+    normalizedValuation L (Units.map (σ : L →* L) x) = normalizedValuation L x :=
+  σ.toRingEquiv.normalizedValuation_unitsMap x
 
 end AlgEquiv
 

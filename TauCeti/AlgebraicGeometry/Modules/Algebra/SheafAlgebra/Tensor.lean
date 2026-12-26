@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Algebra.SheafAlgebra.Spec
 public import TauCeti.CategoryTheory.Monoidal.Internal.Opposite
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
-import TauCeti.CategoryTheory.EqToHom
 import TauCeti.CategoryTheory.Monoidal.EqToHom
 import TauCeti.CategoryTheory.Monoidal.Internal.MapMon
 
@@ -429,14 +428,14 @@ variable {R A B} {A' B' : Type u} [Ring A'] [Algebra R A'] [Ring B'] [Algebra R 
 /-- `ofAlgebraTensorIso` is natural in both algebras. -/
 @[reassoc]
 theorem ofAlgebraTensorIso_hom_naturality (f : A →ₐ[R] A') (g : B →ₐ[R] B') :
-    (ofAlgebraMap f ⊗ₘ ofAlgebraMap g) ≫ (ofAlgebraTensorIso R A' B').hom =
-      (ofAlgebraTensorIso R A B).hom ≫ ofAlgebraMap (Algebra.TensorProduct.map f g) := by
+    (ofAlgebraHom f ⊗ₘ ofAlgebraHom g) ≫ (ofAlgebraTensorIso R A' B').hom =
+      (ofAlgebraTensorIso R A B).hom ≫ ofAlgebraHom (Algebra.TensorProduct.map f g) := by
   let : (tilde.functor (.of R)).Braided := tildeBraided
   have h := Functor.LaxMonoidal.μ_natural (tilde.functor (.of R))
     (ModuleCat.ofHom f.toLinearMap) (ModuleCat.ofHom g.toLinearMap)
   refine hom_ext_of_hom ?_
   simp only [ObjectProperty.FullSubcategory.comp_hom, Mon.comp_hom', tensorHom_hom,
-    Mon.monMonoidalStruct_tensorHom_hom, ofAlgebraMap_hom_hom, ofAlgebraTensorIso_hom_hom_hom,
+    Mon.monMonoidalStruct_tensorHom_hom, ofAlgebraHom_hom_hom, ofAlgebraTensorIso_hom_hom_hom,
     tensorHom_comp_tensorHom_assoc, Category.assoc, eqToHom_trans, eqToHom_trans_assoc,
     eqToHom_refl, Category.comp_id, Category.id_comp]
   rw [← tensorHom_comp_tensorHom_assoc, reassoc_of% h]
@@ -474,11 +473,11 @@ variable {R A}
 /-- `ofAlgebraOppositeIso` is natural in the algebra. -/
 @[reassoc]
 theorem ofAlgebraOppositeIso_hom_naturality (f : A →ₐ[R] A') :
-    oppositeMap (ofAlgebraMap f) ≫ (ofAlgebraOppositeIso R A').hom =
-      (ofAlgebraOppositeIso R A).hom ≫ ofAlgebraMap (AlgHom.op f) := by
+    oppositeMap (ofAlgebraHom f) ≫ (ofAlgebraOppositeIso R A').hom =
+      (ofAlgebraOppositeIso R A).hom ≫ ofAlgebraHom (AlgHom.op f) := by
   refine hom_ext_of_hom ?_
   simp only [ObjectProperty.FullSubcategory.comp_hom, Mon.comp_hom', oppositeMap_hom_hom,
-    ofAlgebraMap_hom_hom, ofAlgebraOppositeIso_hom_hom_hom, Category.assoc, eqToHom_trans_assoc,
+    ofAlgebraHom_hom_hom, ofAlgebraOppositeIso_hom_hom_hom, Category.assoc, eqToHom_trans_assoc,
     eqToHom_refl, Category.id_comp]
   -- Both composites of linear maps are `a ↦ op (f a)`.
   have h : ModuleCat.ofHom f.toLinearMap ≫

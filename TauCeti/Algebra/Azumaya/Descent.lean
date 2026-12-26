@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Azumaya.Defs
 public import Mathlib.RingTheory.FinitePresentation
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
-import Mathlib.Algebra.Azumaya.Matrix
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.Algebra.Azumaya.BaseChange

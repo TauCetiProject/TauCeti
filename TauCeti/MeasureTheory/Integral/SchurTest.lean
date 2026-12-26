@@ -66,7 +66,9 @@ and column integrals are only required almost everywhere.
   the uniform-bound specialization `A = B = C` with factor `C`.
 * `TauCeti.lintegral_lintegral_mul_sub_mul_le`: the bilinear form of a symmetric convolution
   kernel on `L²` of a group with a right-invariant measure.
-* `TauCeti.tsum_tsum_mul_mul_le`: the bilinear form of a convolution kernel on a countable group.
+* `TauCeti.tsum_tsum_mul_mul_le_mul_eLpNorm_mul_eLpNorm`: the bilinear form of a convolution kernel
+  on a countable group, for Hölder conjugate `p` and `q`, and `TauCeti.tsum_tsum_mul_mul_le`: the
+  case `p = q = 2`, with the norms written as sums of squares.
 * `TauCeti.lintegral_lintegral_mul_indicator_ball_mul_le`: the bilinear form for the kernel
   `1_{|x - y| < R}` on the real line, whose rows and columns have length `2R`.
 
@@ -392,31 +394,40 @@ theorem measurable_uncurry_indicator_ball {γ : Type*} [PseudoMetricSpace γ] [M
   exact measurable_one.indicator
     (measurableSet_lt (measurable_snd.dist measurable_fst) measurable_const)
 
+/-- **Schur's test for a convolution kernel on a countable group**, for Hölder conjugate `p` and
+`q`: on a countable additive group `G` with measurable singletons, for `w, y, z : G → ℝ≥0∞`,
+`∑_{k, l} w(k - l) yₖ zₗ ≤ (∑ₘ w(m)) ‖y‖_p ‖z‖_q`, with the norms for the counting measure. -/
+theorem tsum_tsum_mul_mul_le_mul_eLpNorm_mul_eLpNorm {G : Type*} [AddGroup G] [Countable G]
+    [MeasurableSpace G] [MeasurableSingletonClass G] {p q : ℝ≥0∞} [ENNReal.HolderConjugate p q]
+    (w y z : G → ℝ≥0∞) :
+    ∑' k, ∑' l, w (k - l) * (y k * z l) ≤
+      (∑' m, w m) * eLpNorm y p Measure.count * eLpNorm z q Measure.count := by
+  have hrow (k : G) : ∫⁻ l, w (k - l) ∂Measure.count ≤ ∑' m, w m := by
+    rw [lintegral_count]; exact ((Equiv.subLeft k).tsum_eq w).le
+  have hcol (l : G) : ∫⁻ k, w (k - l) ∂Measure.count ≤ ∑' m, w m := by
+    rw [lintegral_count]; exact ((Equiv.subRight l).tsum_eq w).le
+  have h := AEMeasurable.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm
+    (μ := Measure.count) (ν := Measure.count)
+    (k := fun k l : G ↦ w (k - l)) (measurable_of_countable _).aemeasurable
+    (f := y) (g := z) (p := p) (q := q) (ae_of_all _ hrow) (ae_of_all _ hcol)
+  simp only [lintegral_count] at h
+  exact h.trans_eq' (tsum_congr fun k ↦ tsum_congr fun l ↦ by ring)
+
 /-- **Schur's test for a convolution kernel on a countable group**: for `w, y, z : G → ℝ≥0∞`,
-`∑_{k, l} w(k - l) yₖ zₗ ≤ (∑ₘ w(m)) (∑ₖ yₖ²)^{1/2} (∑ₗ zₗ²)^{1/2}`. This is
-`AEMeasurable.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm` for the counting measure,
-whose
-rows and columns all have sum `∑ₘ w(m)`. -/
+`∑_{k, l} w(k - l) yₖ zₗ ≤ (∑ₘ w(m)) (∑ₖ yₖ²)^{1/2} (∑ₗ zₗ²)^{1/2}`. This is the case `p = q = 2` of
+`TauCeti.tsum_tsum_mul_mul_le_mul_eLpNorm_mul_eLpNorm`. -/
 theorem tsum_tsum_mul_mul_le {G : Type*} [AddGroup G] [Countable G] (w y z : G → ℝ≥0∞) :
     ∑' k, ∑' l, w (k - l) * (y k * z l) ≤
       (∑' m, w m) * (∑' k, y k ^ 2) ^ (2⁻¹ : ℝ) * (∑' l, z l ^ 2) ^ (2⁻¹ : ℝ) := by
   let _ : MeasurableSpace G := ⊤
-  set W := ∑' m, w m
-  have hrow (k : G) : ∫⁻ l, w (k - l) ∂Measure.count ≤ W := by
-    rw [lintegral_count]; exact ((Equiv.subLeft k).tsum_eq w).le
-  have hcol (l : G) : ∫⁻ k, w (k - l) ∂Measure.count ≤ W := by
-    rw [lintegral_count]; exact ((Equiv.subRight l).tsum_eq w).le
   have hnorm (y : G → ℝ≥0∞) : eLpNorm y 2 Measure.count = (∑' k, y k ^ 2) ^ (2⁻¹ : ℝ) := by
     rw [← lintegral_count,
       ← eLpNorm_two_sq_eq_lintegral_sq (measurable_of_countable y).aemeasurable,
       ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
     norm_num
-  have h := AEMeasurable.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm
-    (μ := Measure.count) (ν := Measure.count)
-    (k := fun k l : G ↦ w (k - l)) (measurable_of_countable _).aemeasurable
-    (f := y) (g := z) (p := 2) (q := 2) (ae_of_all _ hrow) (ae_of_all _ hcol)
-  simp only [lintegral_count, hnorm] at h
-  exact h.trans_eq' (tsum_congr fun k ↦ tsum_congr fun l ↦ by ring)
+  have h := tsum_tsum_mul_mul_le_mul_eLpNorm_mul_eLpNorm (p := 2) (q := 2) w y z
+  simp only [hnorm] at h
+  exact h
 
 /-- **Schur's test** for the kernel `1_{|x - y| < R}` on the real line: its rows and columns have
 length `2R`, so for Hölder conjugate `p` and `q`,

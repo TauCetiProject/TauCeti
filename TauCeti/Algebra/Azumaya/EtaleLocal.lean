@@ -7,11 +7,8 @@ module
 
 public import Mathlib.RingTheory.Etale.Basic
 public import TauCeti.Algebra.Azumaya.Descent
-import TauCeti.Algebra.Azumaya.BaseChange
 import TauCeti.Algebra.Azumaya.Fibre
-import TauCeti.Algebra.Azumaya.Hom
 import TauCeti.Algebra.Azumaya.LocalSplitting
-import TauCeti.Algebra.CentralSimple.Degree
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Algebra.Azumaya.Matrix
 import Mathlib.RingTheory.Smooth.Flat
@@ -52,15 +49,10 @@ theorem exists_etale_algEquiv_matrix [IsAzumaya R A] (p : PrimeSpectrum R) :
     ∃ d : ℕ, 0 < d ∧ ∃ (B : Type u) (_ : CommRing B) (_ : Algebra R B), Algebra.Etale R B ∧
       p ∈ Set.range (PrimeSpectrum.comap (algebraMap R B)) ∧
       Nonempty (B ⊗[R] A ≃ₐ[B] Matrix (Fin d) (Fin d) B) := by
-  -- The fibre at `p` is central simple, so its dimension is a square.
-  let k := p.asIdeal.ResidueField
-  have := isSimpleRing k (k ⊗[R] A)
-  have : Algebra.IsCentral k (k ⊗[R] A) := Algebra.IsCentral.instIsAzumaya
-  obtain ⟨d, hd⟩ := IsSimpleRing.isSquare_finrank (K := k) (A := k ⊗[R] A)
-  have hpos : 0 < Module.finrank k (k ⊗[R] A) :=
+  obtain ⟨d, hd⟩ := isSquare_rankAtStalk A p
+  have hpos : 0 < Module.rankAtStalk A p := Module.rankAtStalk_eq (M := A) p ▸
     ((TauCeti.Brauer.isAzumaya_iff_positive_fibres_mulLeftRight R A).mp ‹_›).1 p
-  refine ⟨d, Nat.pos_of_ne_zero fun h ↦ ?_, exists_etale_algEquiv_matrix_of_rankAtStalk_eq
-    ((Module.rankAtStalk_eq p).trans hd)⟩
+  refine ⟨d, Nat.pos_of_ne_zero fun h ↦ ?_, exists_etale_algEquiv_matrix_of_rankAtStalk_eq hd⟩
   simp [hd, h] at hpos
 
 /-- **Azumaya algebras are the étale-local matrix algebras.** An `R`-algebra `A` is Azumaya if and

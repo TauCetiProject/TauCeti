@@ -6,15 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Azumaya.Defs
-public import Mathlib.Algebra.DualNumber
-public import Mathlib.Algebra.Quaternion
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.Modules.Algebra.SheafAlgebra.Matrix
-import Mathlib.Algebra.Azumaya.Basic
-import Mathlib.Algebra.Azumaya.Matrix
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.Algebra.Azumaya.EtaleLocal
-import TauCeti.Algebra.Azumaya.Fibre
 
 /-!
 # Azumaya sheaves of algebras on a scheme
@@ -36,8 +31,7 @@ are the sheaves of algebras associated with the Azumaya algebras over `R`, in th
   `TauCeti.AlgebraicGeometry.SheafAlgebra.IsAzumaya.tensorObj`,
   `TauCeti.AlgebraicGeometry.SheafAlgebra.IsAzumaya.opposite`: stability properties.
 * `TauCeti.AlgebraicGeometry.SheafAlgebra.isAzumaya_ofAlgebra_iff`: the sheaf of algebras on
-  `Spec R` of an `R`-algebra `A` is Azumaya if and only if `A` is Azumaya over `R`. In particular
-  the dual numbers over a field and the Lipschitz order over `ℤ` do not give Azumaya sheaves.
+  `Spec R` of an `R`-algebra `A` is Azumaya if and only if `A` is Azumaya over `R`.
 
 ## References
 
@@ -49,7 +43,7 @@ are the sheaves of algebras associated with the Azumaya algebras over `R`, in th
 public section
 
 open CategoryTheory MonoidalCategory
-open scoped Quaternion TensorProduct
+open scoped TensorProduct
 
 namespace TauCeti.AlgebraicGeometry.SheafAlgebra
 
@@ -193,16 +187,6 @@ theorem isAzumaya_ofAlgebra_iff : (ofAlgebra R C).IsAzumaya ↔ _root_.IsAzumaya
       (HasRingHomProperty.Spec_iff (P := @Etale)).mpr ?_, hp, d, hd,
       (nonempty_pullback_ofAlgebra_iso_matrix_iff S (Fin d)).mpr h⟩
     exact RingHom.etale_algebraMap.mpr hS
-
-/-- The dual numbers over a field `k` do not give an Azumaya sheaf of algebras on `Spec k`. -/
-theorem not_isAzumaya_ofAlgebra_dualNumber (k : Type u) [Field k] :
-    ¬ (ofAlgebra k (DualNumber k)).IsAzumaya :=
-  isAzumaya_ofAlgebra_iff.not.mpr (not_isAzumaya_dualNumber k)
-
-/-- The Lipschitz order of integer quaternions does not give an Azumaya sheaf of algebras on
-`Spec ℤ`. -/
-theorem not_isAzumaya_ofAlgebra_quaternion_int : ¬ (ofAlgebra ℤ ℍ[ℤ]).IsAzumaya :=
-  isAzumaya_ofAlgebra_iff.not.mpr not_isAzumaya_quaternion_int
 
 end Affine
 

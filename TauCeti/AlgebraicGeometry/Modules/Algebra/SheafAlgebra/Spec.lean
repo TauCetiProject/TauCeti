@@ -22,11 +22,11 @@ algebras on `Spec R`, and pullback along `Spec S ⟶ Spec R` is the base change 
 * `TauCeti.AlgebraicGeometry.SheafAlgebra.tildeFunctor R`: the functor `A ↦ A~`, an equivalence of
   categories (`isEquivalence_tildeFunctor`).
 * `TauCeti.AlgebraicGeometry.SheafAlgebra.ofAlgebra R A`: the sheaf of algebras `A~` of an unbundled
-  `R`-algebra `A`, functorial by `ofAlgebraMap` and `ofAlgebraIso`, with
+  `R`-algebra `A`, functorial by `ofAlgebraHom` and `ofAlgebraIso`, with
   `nonempty_ofAlgebra_iso_iff` and `exists_ofAlgebra_iso`.
 * `TauCeti.AlgebraicGeometry.SheafAlgebra.pullbackOfAlgebraIso`: the pullback of `A~` to `Spec S` is
   `(S ⊗[R] A)~`, naturally in `A`
-  (`pullback_map_ofAlgebraMap_comp_pullbackOfAlgebraIso_hom`).
+  (`pullback_map_ofAlgebraHom_comp_pullbackOfAlgebraIso_hom`).
 
 ## References
 
@@ -152,33 +152,33 @@ theorem ofAlgebraIsoTildeFunctorObj_inv_hom_hom (A : Type u) [Ring A] [Algebra R
 variable {R} {A B C : Type u} [Ring A] [Algebra R A] [Ring B] [Algebra R B] [Ring C] [Algebra R C]
 
 /-- A homomorphism of `R`-algebras induces a morphism of sheaves of algebras on `Spec R`. -/
-def ofAlgebraMap (f : A →ₐ[R] B) : ofAlgebra R A ⟶ ofAlgebra R B :=
+def ofAlgebraHom (f : A →ₐ[R] B) : ofAlgebra R A ⟶ ofAlgebra R B :=
   (tildeFunctor (.of R)).map (AlgCat.ofHom f)
 
-/-- `ofAlgebraMap f` is the image of `f` under `tildeFunctor`. -/
-theorem ofAlgebraMap_eq (f : A →ₐ[R] B) :
-    ofAlgebraMap f = (ofAlgebraIsoTildeFunctorObj R A).hom ≫
+/-- `ofAlgebraHom f` is the image of `f` under `tildeFunctor`. -/
+theorem ofAlgebraHom_eq (f : A →ₐ[R] B) :
+    ofAlgebraHom f = (ofAlgebraIsoTildeFunctorObj R A).hom ≫
       (tildeFunctor (.of R)).map (AlgCat.ofHom f) ≫ (ofAlgebraIsoTildeFunctorObj R B).inv :=
   -- The transports are identities here, where `ofAlgebra` unfolds.
   ((Category.id_comp _).trans (Category.comp_id _)).symm
 
-/-- The underlying morphism of modules of `ofAlgebraMap f` is the morphism of sheaves associated
+/-- The underlying morphism of modules of `ofAlgebraHom f` is the morphism of sheaves associated
 with the linear map `f`, transported along `ofAlgebra_obj_X`. -/
 @[simp]
-theorem ofAlgebraMap_hom_hom (f : A →ₐ[R] B) :
-    (ofAlgebraMap f).hom.hom =
+theorem ofAlgebraHom_hom_hom (f : A →ₐ[R] B) :
+    (ofAlgebraHom f).hom.hom =
       eqToHom (ofAlgebra_obj_X R A) ≫
         (tilde.functor (.of R)).map (ModuleCat.ofHom f.toLinearMap) ≫
           eqToHom (ofAlgebra_obj_X R B).symm :=
   tildeFunctor_map_hom_hom (.of R) (AlgCat.ofHom f)
 
 @[simp]
-theorem ofAlgebraMap_id : ofAlgebraMap (AlgHom.id R A) = 𝟙 (ofAlgebra R A) :=
+theorem ofAlgebraHom_id : ofAlgebraHom (AlgHom.id R A) = 𝟙 (ofAlgebra R A) :=
   (tildeFunctor (.of R)).map_id (AlgCat.of R A)
 
 @[simp, reassoc]
-theorem ofAlgebraMap_comp (f : A →ₐ[R] B) (g : B →ₐ[R] C) :
-    ofAlgebraMap (g.comp f) = ofAlgebraMap f ≫ ofAlgebraMap g :=
+theorem ofAlgebraHom_comp (f : A →ₐ[R] B) (g : B →ₐ[R] C) :
+    ofAlgebraHom (g.comp f) = ofAlgebraHom f ≫ ofAlgebraHom g :=
   (tildeFunctor (.of R)).map_comp (AlgCat.ofHom f) (AlgCat.ofHom g)
 
 /-- An isomorphism of `R`-algebras induces an isomorphism of sheaves of algebras on `Spec R`. -/
@@ -187,13 +187,13 @@ def ofAlgebraIso (e : A ≃ₐ[R] B) : ofAlgebra R A ≅ ofAlgebra R B :=
 
 /-- The morphism underlying `ofAlgebraIso e` is that induced by `e` as a homomorphism. -/
 @[simp]
-theorem ofAlgebraIso_hom (e : A ≃ₐ[R] B) : (ofAlgebraIso e).hom = ofAlgebraMap (e : A →ₐ[R] B) :=
+theorem ofAlgebraIso_hom (e : A ≃ₐ[R] B) : (ofAlgebraIso e).hom = ofAlgebraHom (e : A →ₐ[R] B) :=
   (rfl)
 
 /-- The inverse of `ofAlgebraIso e` is induced by the inverse isomorphism of algebras. -/
 @[simp]
 theorem ofAlgebraIso_inv (e : A ≃ₐ[R] B) :
-    (ofAlgebraIso e).inv = ofAlgebraMap (e.symm : B →ₐ[R] A) :=
+    (ofAlgebraIso e).inv = ofAlgebraHom (e.symm : B →ₐ[R] A) :=
   (rfl)
 
 @[simp]
@@ -202,12 +202,12 @@ theorem ofAlgebraIso_symm (e : A ≃ₐ[R] B) : (ofAlgebraIso e).symm = ofAlgebr
 
 @[simp]
 theorem ofAlgebraIso_refl : ofAlgebraIso (AlgEquiv.refl : A ≃ₐ[R] A) = Iso.refl (ofAlgebra R A) :=
-  Iso.ext ((ofAlgebraIso_hom _).trans ofAlgebraMap_id)
+  Iso.ext ((ofAlgebraIso_hom _).trans ofAlgebraHom_id)
 
 @[simp]
 theorem ofAlgebraIso_trans (e : A ≃ₐ[R] B) (e' : B ≃ₐ[R] C) :
     ofAlgebraIso (e.trans e') = ofAlgebraIso e ≪≫ ofAlgebraIso e' :=
-  Iso.ext ((ofAlgebraIso_hom _).trans (ofAlgebraMap_comp (e : A →ₐ[R] B) (e' : B →ₐ[R] C)))
+  Iso.ext ((ofAlgebraIso_hom _).trans (ofAlgebraHom_comp (e : A →ₐ[R] B) (e' : B →ₐ[R] C)))
 
 /-- The sheaves of algebras on `Spec R` associated with two `R`-algebras are isomorphic exactly when
 the algebras are. -/
@@ -294,14 +294,14 @@ theorem pullbackOfAlgebraIso_hom_hom_hom :
 
 variable {R A} {B : Type u} [Ring B] [Algebra R B]
 
-/-- `pullbackOfAlgebraIso` is natural in the algebra: it takes the pullback of `ofAlgebraMap f` to
+/-- `pullbackOfAlgebraIso` is natural in the algebra: it takes the pullback of `ofAlgebraHom f` to
 the morphism induced by the base change `S ⊗[R] f`. -/
 @[reassoc]
-theorem pullback_map_ofAlgebraMap_comp_pullbackOfAlgebraIso_hom (f : A →ₐ[R] B) :
-    (pullback (Spec.map (CommRingCat.ofHom (algebraMap R S)))).map (ofAlgebraMap f) ≫
+theorem pullback_map_ofAlgebraHom_comp_pullbackOfAlgebraIso_hom (f : A →ₐ[R] B) :
+    (pullback (Spec.map (CommRingCat.ofHom (algebraMap R S)))).map (ofAlgebraHom f) ≫
         (pullbackOfAlgebraIso R S B).hom =
       (pullbackOfAlgebraIso R S A).hom ≫
-        ofAlgebraMap (Algebra.TensorProduct.map (AlgHom.id S S) f) := by
+        ofAlgebraHom (Algebra.TensorProduct.map (AlgHom.id S S) f) := by
   let F := tilde.functor (.of S)
   let G := Scheme.Modules.pullback (Spec.map (CommRingCat.ofHom (algebraMap R S)))
   let c := (tildeFunctorCompPullbackIso (CommRingCat.ofHom (algebraMap R S))).hom
@@ -321,7 +321,7 @@ theorem pullback_map_ofAlgebraMap_comp_pullbackOfAlgebraIso_hom (f : A →ₐ[R]
     exact (F.map_comp _ _).symm.trans ((congrArg F.map hε).trans (F.map_comp _ _))
   refine hom_ext_of_hom ?_
   simp only [ObjectProperty.FullSubcategory.comp_hom, Mon.comp_hom', pullback_map_hom_hom,
-    ofAlgebraMap_hom_hom, pullbackOfAlgebraIso_hom_hom_hom, Functor.map_comp, eqToHom_map,
+    ofAlgebraHom_hom_hom, pullbackOfAlgebraIso_hom_hom_hom, Functor.map_comp, eqToHom_map,
     Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
   exact congrArg (eqToHom _ ≫ ·) (by simpa only [Category.assoc] using congrArg (· ≫ eqToHom _) h)
 
