@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
+public import TauCeti.CategoryTheory.ObjectProperty.OfObjOn
 
 /-!
 # Labelings of finite flags
@@ -15,6 +16,8 @@ A labeling by a family `Θ` records a representative of each successive quotient
 to isomorphism. Every flag with factors in `(ObjectProperty.ofObj Θ).isoClosure`
 admits a labeling. Mapping the labels to isomorphism classes recovers the ordered
 factor list, so permutations of the labels induce permutations of the factors.
+Since a flag has finitely many steps, it uses only finitely many labels
+(`TauCeti.ExactStructure.hasFiniteFlag.exists_finite_labels`).
 
 A labeling survives transport of a flag along an isomorphism. For concatenation
 and refinement, concatenate the label sequences in the same order as the factors.
@@ -56,6 +59,18 @@ theorem IsLabeling.hasFiniteFlag {F : FiniteFlag E P X n} {l : Fin n → ι}
   apply F.hasFiniteFlag_of_factors
   intro i
   exact E.le_hasFiniteFlag _ _ ⟨_, ⟨l i⟩, (isLabeling_iff ..).mp hl i⟩
+
+/-- An object with a finite flag by the `Θ i`, `i ∈ S`, has one by the `Θ i`, `i ∈ T`, for a finite
+subset `T` of `S`. -/
+theorem _root_.TauCeti.ExactStructure.hasFiniteFlag.exists_finite_labels {S : Set ι}
+    (hX : E.hasFiniteFlag (ObjectProperty.ofObjOn Θ S) X) :
+    ∃ T ⊆ S, T.Finite ∧ E.hasFiniteFlag (ObjectProperty.ofObjOn Θ T) X := by
+  obtain ⟨n, ⟨F⟩⟩ := (prop_hasFiniteFlag_iff _ _ _).mp hX
+  obtain ⟨l, hl⟩ := F.exists_labeling
+  let a : Fin n → ι := fun i ↦ l i
+  refine ⟨Set.range a, Set.range_subset_iff.mpr fun i ↦ (l i).property, Set.finite_range a, ?_⟩
+  have ha : F.IsLabeling (fun j : Set.range a ↦ Θ j) (Set.rangeFactorization a) := hl
+  exact ha.hasFiniteFlag
 
 section
 

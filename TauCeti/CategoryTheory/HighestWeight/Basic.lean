@@ -12,9 +12,13 @@ public import TauCeti.CategoryTheory.Abelian.Projective.Cover
 public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
 public import TauCeti.CategoryTheory.ObjectProperty.OfObjOn
+public import TauCeti.CategoryTheory.Subobject.Length
 import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.CategoryTheory.Abelian.Injective.SimpleSocle
+import TauCeti.CategoryTheory.Abelian.SerreClass.FiniteFlag
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ext
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Labeling
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Length
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
 
 /-!
@@ -46,6 +50,13 @@ for all `ν ∈ S`, for example zero, and `Ext¹(M, ∇(λ))` if `Ext¹(Δ(ν), 
 * `TauCeti.HighestWeightSystem.standard_hom_costandard_eq_zero`: `Hom(Δ(λ), ∇(μ)) = 0` for `λ ≠ μ`.
 * `TauCeti.HighestWeightSystem.hasLabelsIn_simple_iff`: `L(λ)` has labels in `S` exactly when
   `λ ∈ S`.
+* `TauCeti.HighestWeightSystem.hasLabelsIn_of_mono` and
+  `TauCeti.HighestWeightSystem.HasLabelsIn.length_ne_top`: objects with labels in `S` are closed
+  under subobjects and have finite length.
+* `TauCeti.HighestWeightSystem.exists_finite_labels`: an object with labels in `S` has labels in a
+  finite subset of `S`.
+* `TauCeti.HighestWeightSystem.exists_hom_simple_ne_zero`: a nonzero map to an object with labels in
+  `S` gives a nonzero map to some `L(ν)` with `ν ∈ S`.
 * `TauCeti.HighestWeightSystem.endSimpleEquiv`: `End(L(λ)) ≃ Hom(Δ(λ), ∇(λ))`.
 * `TauCeti.HighestWeightSystem.lt_of_ext_standard_simple_ne_zero`: `Ext¹(Δ(λ), L(μ)) ≠ 0` implies
   `λ < μ`, if `Ext¹(Δ(λ), ∇(μ)) = 0`.
@@ -113,7 +124,7 @@ structure HighestWeightSystem (C : Type*) [Category* C] [Abelian C] (Λ : Type*)
 namespace HighestWeightSystem
 
 variable {C : Type*} [Category* C] [Abelian C] {Λ : Type*} [PartialOrder Λ]
-  (H : HighestWeightSystem C Λ) {S T : Set Λ} {M : C} {lam mu : Λ}
+  (H : HighestWeightSystem C Λ) {S T : Set Λ} {M N : C} {lam mu : Λ}
 
 attribute [instance] simple_simple
 
@@ -174,6 +185,34 @@ theorem hasLabelsIn_costandard : H.HasLabelsIn (Set.Iic lam) (H.costandard lam) 
     (ExactStructure.abelian_conflation_of_mono (H.socle lam))
     (H.hasLabelsIn_simple Set.self_mem_Iic)
     (H.hasLabelsIn_mono Set.Iio_subset_Iic_self _ (H.hasFiniteFlag_cokernel_socle lam))
+
+/-- The factors `L(ν)` allowed in `HasLabelsIn` are simple. -/
+private theorem simple_of_ofObjOn (X : C) (hX : ObjectProperty.ofObjOn H.simple S X) :
+    Simple X := by
+  obtain ⟨nu, -, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff _).mp hX
+  exact Simple.of_iso e
+
+/-- The objects with composition factors `L(ν)`, `ν ∈ S`, are closed under subobjects. -/
+theorem hasLabelsIn_of_mono (hM : H.HasLabelsIn S M) (i : N ⟶ M) [Mono i] :
+    H.HasLabelsIn S N :=
+  (ExactStructure.isSerreClass_hasFiniteFlag_of_simple H.simple_of_ofObjOn).prop_of_mono i hM
+
+/-- An object with composition factors `L(ν)`, `ν ∈ S`, has finite length. -/
+theorem HasLabelsIn.length_ne_top (hM : H.HasLabelsIn S M) : length M ≠ ⊤ :=
+  hM.length_ne_top_of_simple H.simple_of_ofObjOn
+
+/-- An object with composition factors `L(ν)`, `ν ∈ S`, has labels in a finite subset of `S`. -/
+theorem exists_finite_labels (hM : H.HasLabelsIn S M) :
+    ∃ T ⊆ S, T.Finite ∧ H.HasLabelsIn T M :=
+  ExactStructure.hasFiniteFlag.exists_finite_labels hM
+
+/-- A nonzero map to an object with composition factors `L(ν)`, `ν ∈ S`, gives a nonzero map to
+one of these `L(ν)`. -/
+theorem exists_hom_simple_ne_zero (hN : H.HasLabelsIn S N) {f : M ⟶ N} (hf : f ≠ 0) :
+    ∃ nu ∈ S, ∃ g : M ⟶ H.simple nu, g ≠ 0 := by
+  obtain ⟨Z, hZ, g, hg⟩ := hN.exists_hom_ne_zero_of_tgt hf
+  obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff _).mp hZ
+  exact ⟨nu, hnu, g ≫ e.hom, fun h => hg ((cancel_mono e.hom).mp (h.trans zero_comp.symm))⟩
 
 /-! ### Maps from standard and to costandard objects -/
 
