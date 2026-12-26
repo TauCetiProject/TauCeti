@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Convex.Star
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 import TauCeti.Analysis.Convex.Star
 import TauCeti.MeasureTheory.Function.Lp.MeanZero
-import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
 # Star-shaped patches of a Lipschitz domain
@@ -22,13 +21,20 @@ equation whose support keeps all the segments of integration inside the patch.
 Near the boundary, narrow the chart cylinder horizontally until a cap near its top
 sees the entire part of the domain inside the cylinder.
 
-For a connected domain, `IsConnected.exists_sum_integral_eq_zero` gives bounded linear
-maps to the local Lᵖ spaces. For data of integral zero, the pieces have zero integral on
-their own patches and recover the original data after extension by zero.
+For a connected domain,
+`Set.IsLipschitzDomain.exists_sum_extendByZeroLpₗᵢ_of_integral_eq_zero` applies
+`IsConnected.exists_sum_extendByZeroLpₗᵢ_of_integral_eq_zero` to this cover. The resulting
+bounded linear maps send data of integral zero to local Lᵖ functions of integral zero
+whose zero extensions sum to the original data.
 
-For the application to the Stokes inf-sup condition see A. Ern and J.-L. Guermond,
-*Finite Elements II*, Lemma 53.9, p. 409. The support property of Bogovskii's formula
-is formalized in `TauCeti.tsupport_bogovskiiField_subset`.
+## References
+
+* G. P. Galdi, *An Introduction to the Mathematical Theory of the Navier–Stokes Equations*,
+  2nd ed., Springer (2011), Lemma II.1.3 and Exercise II.1.5 for the star-shaped cover,
+  and Lemma III.3.2 for the mean-zero decomposition in Bogovskii's construction.
+* A. Ern and J.-L. Guermond, *Finite Elements II*, Lemma 53.9, p. 409, for the application
+  to the Stokes inf-sup condition. The support property of Bogovskii's formula is
+  formalized in `TauCeti.tsupport_bogovskiiField_subset`.
 -/
 
 public section
@@ -51,15 +57,14 @@ theorem starConvex_inter_preimage_normalCylinder (hc : IsLipschitzChart Ω e γ 
     {x : F} (hx : e x ∈ normalCylinder h r) (ht : γ 0 + 3 * K * r < (e x).fst) :
     StarConvex ℝ x (Ω ∩ e ⁻¹' normalCylinder h r) := by
   rw [starConvex_iff_segment_subset]
-  rintro y ⟨hy, hyc⟩ z hz
-  have hz' : e z ∈ segment ℝ (e y) (e x) := by
-    rw [segment_symm] at hz
-    have him : e '' segment ℝ y x = segment ℝ (e y) (e x) :=
-      image_segment ℝ (e.toAffineEquiv : F →ᵃ[ℝ] WithLp 2 (ℝ × E)) y x
-    rw [← him]
-    exact mem_image_of_mem e hz
-  have hzc := (convex_normalCylinder h r).segment_subset hyc hx hz'
-  refine ⟨(hc.mem_iff hzc).2 ?_, hzc⟩
+  rintro y ⟨hy, hyc⟩
+  rw [segment_symm]
+  refine subset_inter ?_ (((convex_normalCylinder h r).affine_preimage
+    (e.toAffineEquiv : F →ᵃ[ℝ] WithLp 2 (ℝ × E))).segment_subset hyc hx)
+  suffices ∀ z ∈ segment ℝ (e y) (e x), z ∈ normalCylinder h r ∧ γ z.snd < z.fst by
+    simpa using hc.segment_symm_subset this
+  intro z hz
+  refine ⟨(convex_normalCylinder h r).segment_subset hyc hx hz, ?_⟩
   have hbase := (hc.mem_iff hyc).1 hy
   have htop : γ (e y).snd + K * ‖(e x).snd - (e y).snd‖ < (e x).fst := by
     have hyb := (mem_normalCylinder.mp hyc).2.2
@@ -69,8 +74,8 @@ theorem starConvex_inter_preimage_normalCylinder (hc : IsLipschitzChart Ω e γ 
     have hd := (norm_sub_le (e x).snd (e y).snd).trans (add_le_add hxb.le hyb.le)
     linarith only [ht, (abs_le.mp hg).2, mul_le_mul_of_nonneg_left hd K.coe_nonneg,
       mul_le_mul_of_nonneg_left hyb.le K.coe_nonneg]
-  rw [segment_eq_image'] at hz'
-  obtain ⟨t, ⟨ht₀, ht₁⟩, he⟩ := hz'
+  rw [segment_eq_image'] at hz
+  obtain ⟨t, ⟨ht₀, ht₁⟩, he⟩ := hz
   have hl := hc.lipschitzWith.dist_le_mul ((e y).snd + t • ((e x).snd - (e y).snd)) (e y).snd
   rw [Real.dist_eq, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht₀] at hl
   rw [← he]
@@ -169,30 +174,8 @@ theorem exists_sum_extendByZeroLpₗᵢ_of_integral_eq_zero [ProperSpace F]
           (∑ i, ‖T i f‖) ≤ C * ‖f‖ := by
   obtain ⟨n, V, hV, hstar⟩ := hΩ.exists_finite_cover_starConvex hb
   have ho (i) := (hstar i).1
-  have hsub (i) := (subset_iUnion V i).trans hV.subset
-  obtain ⟨A, hA⟩ := hc.exists_sum_integral_eq_zero (E := G) (p := p)
-    (μ := μ) hb.measure_lt_top.ne ho hV
-  let T (i) := (Lp.restrictOfSubsetL (hsub i)).comp (A i)
-  refine ⟨n, fun i ↦ ⟨V i, ho i⟩, hV, fun i ↦ (hstar i).2,
-    (∑ i, ‖T i‖) + 1, by positivity, T, fun f hf ↦ ?_⟩
-  obtain ⟨hsum, hloc⟩ := hA f hf
-  have he (i) : extendByZeroLpₗᵢ ℝ μ (ho i).nullMeasurableSet (hsub i) (T i f) = A i f := by
-    apply Lp.ext
-    refine (coeFn_extendByZeroLpₗᵢ ℝ _ _ _).trans ?_
-    have hres : T i f =ᵐ[μ.restrict (V i)] A i f := Lp.coeFn_restrictOfSubsetL _ _
-    refine Filter.EventuallyEq.trans (ae_restrict_of_ae ((ae_eq_restrict_iff_indicator_ae_eq
-      (ho i).measurableSet).mp hres)) ?_
-    exact Lp.indicatorMultiplication_eq_iff.mp (Lp.indicatorMultiplication_eq_self_of_ae_notMem
-      (𝕜 := ℝ) (ho i).measurableSet (Lp.mem_vanishingOn_iff.mp (hloc i).1))
-  refine ⟨fun i ↦ ?_, ?_, ?_⟩
-  · have h := setIntegral_extendByZeroLpₗᵢ ℝ (ho i).nullMeasurableSet (hsub i)
-      (fun _ x ↦ x) (fun _ ↦ rfl) (T i f)
-    rw [he] at h
-    exact h.symm.trans (hloc i).2
-  · exact (Finset.sum_congr rfl fun i _ ↦ he i).trans hsum
-  · exact (Finset.sum_le_sum fun i _ ↦ (T i).le_opNorm f).trans (by
-      rw [← Finset.sum_mul]
-      exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (norm_nonneg _))
+  exact ⟨n, fun i ↦ ⟨V i, ho i⟩, hV, fun i ↦ (hstar i).2,
+    hc.exists_sum_extendByZeroLpₗᵢ_of_integral_eq_zero (μ := μ) hb.measure_lt_top.ne ho hV⟩
 
 end IsLipschitzDomain
 

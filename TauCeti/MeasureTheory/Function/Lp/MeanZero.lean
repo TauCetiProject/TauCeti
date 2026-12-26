@@ -20,6 +20,14 @@ by bounded linear operators on the ambient Lᵖ space.
 
 We use `MeasureTheory.Lp.vanishingOn` on the complement of each patch, so the pieces
 already live in one space and can be added without transporting representatives.
+`IsConnected.exists_sum_extendByZeroLpₗᵢ_of_integral_eq_zero` then restricts the pieces
+to the patches and bounds the sum of their local norms.
+
+## References
+
+* G. P. Galdi, *An Introduction to the Mathematical Theory of the Navier–Stokes Equations*,
+  2nd ed., Springer (2011), Lemma III.3.2. We use the overlap correction from the
+  localization of Bogovskii's construction for a general finite open cover.
 -/
 
 public section
@@ -32,10 +40,12 @@ namespace MeasureTheory.Lp
 variable {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [CompleteSpace E] {μ : Measure α} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- Split data of integral zero on a union into two pieces of integral zero by a
-bounded linear operator. The construction transfers mass on the positive-measure overlap.
-The first piece has integral zero even for input of nonzero integral. -/
-theorem exists_integral_eq_zero_of_union [IsFiniteMeasure μ] {s t : Set α}
+/-- If `s ∩ t` has nonzero measure, there is a bounded linear map `T` such that `T f`
+vanishes almost everywhere off `s` and has integral zero for every `f`. If `f` vanishes
+almost everywhere off `s ∪ t`, then `f - T f` vanishes almost everywhere off `t`.
+If `f` has integral zero, so does `f - T f`. -/
+theorem exists_mem_vanishingOn_compl_integral_eq_zero_of_measure_inter_ne_zero
+    [IsFiniteMeasure μ] {s t : Set α}
     (hs : MeasurableSet s) (ht : MeasurableSet t) (hst : μ (s ∩ t) ≠ 0) :
     ∃ T : Lp E p μ →L[ℝ] Lp E p μ, ∀ f,
       T f ∈ vanishingOn ℝ E p μ sᶜ ∧ (∫ x, T f x ∂μ) = 0 ∧
@@ -81,7 +91,7 @@ variable [TopologicalSpace α] [OpensMeasurableSpace α] [μ.IsOpenPosMeasure]
 measure, data of integral zero split linearly and continuously into pieces of integral
 zero, each supported almost everywhere on the corresponding member of the cover.
 The exponent may be any `1 ≤ p ≤ ∞`. -/
-theorem _root_.IsConnected.exists_sum_integral_eq_zero (hc : IsConnected Ω)
+theorem _root_.IsConnected.exists_sum_eq_of_integral_eq_zero (hc : IsConnected Ω)
     (hμ : μ Ω ≠ ∞) (ho : ∀ i, IsOpen (U i)) (hU : (⋃ i, U i) = Ω) :
     ∃ T : ι → Lp E p (μ.restrict Ω) →L[ℝ] Lp E p (μ.restrict Ω),
       ∀ f, (∫ x in Ω, f x ∂μ) = 0 → (∑ i, T i f) = f ∧
@@ -120,8 +130,8 @@ theorem _root_.IsConnected.exists_sum_integral_eq_zero (hc : IsConnected Ω)
       rw [Measure.restrict_apply (hV.inter (ho i)).measurableSet,
         inter_eq_self_of_subset_left (inter_subset_left.trans (hsub.trans hU.subset))]
       exact (hV.inter (ho i)).measure_ne_zero μ hi
-    obtain ⟨A, hA⟩ := exists_integral_eq_zero_of_union (E := E) (p := p)
-      hV.measurableSet (ho i).measurableSet hpos
+    obtain ⟨A, hA⟩ := exists_mem_vanishingOn_compl_integral_eq_zero_of_measure_inter_ne_zero
+      (E := E) (p := p) hV.measurableSet (ho i).measurableSet hpos
     refine ⟨fun j ↦ (T j).comp A + if j = i then ContinuousLinearMap.id ℝ _ - A else 0,
       fun f hf ↦ ?_⟩
     obtain ⟨ha, hb, hd, he⟩ := hA f
@@ -136,5 +146,36 @@ theorem _root_.IsConnected.exists_sum_integral_eq_zero (hc : IsConnected Ω)
       · subst j
         exact (mem _ _).mpr ⟨hd hv, he hz⟩
       · exact (N _).zero_mem
+
+/-- On a finite open cover of a connected set of finite measure, bounded linear maps
+split mean-zero data into local Lᵖ functions of integral zero. Their zero extensions
+sum to the original data, and the sum of their norms is bounded by a fixed multiple
+of the original norm. -/
+theorem _root_.IsConnected.exists_sum_extendByZeroLpₗᵢ_of_integral_eq_zero (hc : IsConnected Ω)
+    (hμ : μ Ω ≠ ∞) (ho : ∀ i, IsOpen (U i)) (hU : (⋃ i, U i) = Ω) :
+    ∃ C > (0 : ℝ), ∃ T : ∀ i, Lp E p (μ.restrict Ω) →L[ℝ] Lp E p (μ.restrict (U i)),
+      ∀ f, (∫ x in Ω, f x ∂μ) = 0 →
+        (∀ i, (∫ x in U i, T i f x ∂μ) = 0) ∧
+        (∑ i, extendByZeroLpₗᵢ ℝ μ (ho i).nullMeasurableSet
+          ((subset_iUnion U i).trans hU.subset) (T i f)) = f ∧
+        (∑ i, ‖T i f‖) ≤ C * ‖f‖ := by
+  have hsub (i) := (subset_iUnion U i).trans hU.subset
+  obtain ⟨A, hA⟩ := hc.exists_sum_eq_of_integral_eq_zero (E := E) (p := p) hμ ho hU
+  let T (i) := (restrictOfSubsetL (hsub i)).comp (A i)
+  refine ⟨(∑ i, ‖T i‖) + 1, by positivity, T, fun f hf ↦ ?_⟩
+  obtain ⟨hsum, hloc⟩ := hA f hf
+  have he (i) : extendByZeroLpₗᵢ ℝ μ (ho i).nullMeasurableSet (hsub i) (T i f) = A i f := by
+    simp only [T, ContinuousLinearMap.comp_apply]
+    exact extendByZeroLpₗᵢ_restrictOfSubsetL_of_ae_compl_eq_zero ℝ _ _
+      (mem_vanishingOn_iff.mp (hloc i).1)
+  refine ⟨fun i ↦ ?_, ?_, ?_⟩
+  · have h := setIntegral_extendByZeroLpₗᵢ ℝ (ho i).nullMeasurableSet (hsub i)
+      (fun _ x ↦ x) (fun _ ↦ rfl) (T i f)
+    rw [he] at h
+    exact h.symm.trans (hloc i).2
+  · exact (Finset.sum_congr rfl fun i _ ↦ he i).trans hsum
+  · exact (Finset.sum_le_sum fun i _ ↦ (T i).le_opNorm f).trans (by
+      rw [← Finset.sum_mul]
+      exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (norm_nonneg _))
 
 end MeasureTheory.Lp

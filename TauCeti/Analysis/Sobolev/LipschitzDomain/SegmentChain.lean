@@ -47,20 +47,6 @@ namespace IsLipschitzChart
 
 variable {Ω : Set F} {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {γ : E → ℝ} {K : ℝ≥0} {h r : ℝ}
 
-/-- A segment of chart coordinates that stays in the cylinder and strictly above the graph
-corresponds to a segment of `Ω`. -/
-private theorem segment_symm_subset (hc : IsLipschitzChart Ω e γ K h r)
-    {z w : WithLp 2 (ℝ × E)}
-    (hzw : ∀ u ∈ segment ℝ z w, u ∈ normalCylinder h r ∧ γ u.snd < u.fst) :
-    segment ℝ (e.symm z) (e.symm w) ⊆ Ω := by
-  have himage : e.symm '' segment ℝ z w = segment ℝ (e.symm z) (e.symm w) :=
-    image_segment ℝ (e.symm.toAffineEquiv : WithLp 2 (ℝ × E) →ᵃ[ℝ] F) z w
-  rw [← himage]
-  rintro _ ⟨u, hu, rfl⟩
-  obtain ⟨huC, hug⟩ := hzw u hu
-  rw [hc.mem_iff (by simpa using huC)]
-  simpa using hug
-
 omit [NormedSpace ℝ E] in
 /-- Lifting a point of the half-height cylinder by `τ < h / 2` in the normal direction stays in
 the full cylinder. -/

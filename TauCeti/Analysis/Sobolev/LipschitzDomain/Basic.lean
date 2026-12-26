@@ -328,6 +328,20 @@ theorem mem_iff (hc : IsLipschitzChart Ω e γ K h r) {x : F} (hxC : e x ∈ nor
   exact ⟨fun hx => (hc.image_inter_normalCylinder.subset ⟨hx, hxC⟩).1,
     fun hx => (hc.image_inter_normalCylinder.superset ⟨hx, hxC⟩).1⟩
 
+/-- A segment of chart coordinates that stays in the cylinder and strictly above the graph
+corresponds to a segment of `Ω`. -/
+theorem segment_symm_subset (hc : IsLipschitzChart Ω e γ K h r)
+    {z w : WithLp 2 (ℝ × E)}
+    (hzw : ∀ u ∈ segment ℝ z w, u ∈ normalCylinder h r ∧ γ u.snd < u.fst) :
+    segment ℝ (e.symm z) (e.symm w) ⊆ Ω := by
+  have himage : e.symm '' segment ℝ z w = segment ℝ (e.symm z) (e.symm w) :=
+    image_segment ℝ (e.symm.toAffineEquiv : WithLp 2 (ℝ × E) →ᵃ[ℝ] F) z w
+  rw [← himage]
+  rintro _ ⟨u, hu, rfl⟩
+  obtain ⟨huC, hug⟩ := hzw u hu
+  rw [hc.mem_iff (by simpa using huC)]
+  simpa using hug
+
 /-- A point whose image lies in the cylinder of a Lipschitz chart belongs to the closure of `Ω`
 exactly when its image lies on or above the graph. -/
 theorem mem_closure_iff (hc : IsLipschitzChart Ω e γ K h r) {x : F}
