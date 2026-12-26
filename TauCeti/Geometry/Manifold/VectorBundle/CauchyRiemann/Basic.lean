@@ -498,6 +498,11 @@ theorem neg (hD : IsRealCauchyRiemannOperator F j D) {σ : Π x : M, V x} {x : M
     (hσ : MDiffAt (T% σ) x) : D (-σ) x = -D σ x := by
   simpa using hD.smul_const (-1) hσ
 
+theorem sub [VectorBundle ℝ F V] (hD : IsRealCauchyRiemannOperator F j D)
+    {σ σ' : Π x : M, V x} {x : M} (hσ : MDiffAt (T% σ) x) (hσ' : MDiffAt (T% σ') x) :
+    D (σ - σ') x = D σ x - D σ' x := by
+  rw [sub_eq_add_neg, hD.add hσ (mdifferentiableAt_neg_section hσ'), hD.neg hσ', sub_eq_add_neg]
+
 /-- A real Cauchy–Riemann operator which commutes with multiplication by `i` is complex linear. -/
 theorem isComplexLinearOperator [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
     (hD : IsRealCauchyRiemannOperator F j D)
@@ -637,10 +642,8 @@ theorem leibniz_complex (hD : IsRealCauchyRiemannOperator F j D)
   have hdb (v : TangentSpace I x) : d% b x v = (d% f x v).im :=
     Complex.imCLM.mvfderiv_comp_apply hf v
   have hIσ := hσ.const_smul_section Complex.I
-  have hsplit : f • σ = a • σ + b • (Complex.I • σ) := by
-    ext y
-    simp only [Pi.smul_apply', Pi.add_apply, Pi.smul_apply, a, b, Function.comp_apply,
-      Complex.reCLM_apply, Complex.imCLM_apply, Complex.re_smul_add_im_smul]
+  have hsplit : f • σ = a • σ + b • (Complex.I • σ) :=
+    Complex.smul_eq_reCLM_comp_smul_add_imCLM_comp_smul_I_smul f σ
   have hdf : (d% f x).smulRight (σ x) =
       (d% a x).smulRight (σ x) + Complex.I • (d% b x).smulRight (σ x) := by
     ext v

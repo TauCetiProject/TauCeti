@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.Adelization.CentralCharacter
 public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.LowerRight
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Scalar
-import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.CongruenceLevel
+import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.Congruence
 
 /-!
 # Adelization at the levels `K₀(N)` and `K₁(N)`
@@ -126,8 +126,8 @@ theorem levelFunctions_level0 (k : ℤ) (χ : (ZMod N)ˣ →* ℂˣ) :
       ((levelCharacter N χ ⟨_, h⟩ : ℂˣ) : ℂ)⁻¹ = χ ((Gamma0Map N).toHomUnits δ) := by
     have hd : lowerRight N ⟨_, h⟩ = (Gamma0Map N).toHomUnits δ := by
       refine Units.ext ?_
-      rw [val_lowerRight_of_eq_map N (AdelicExamples.GL2.map_mapGL_rat _), MonoidHom.coe_toHomUnits,
-        Gamma0Map_apply]
+      rw [val_lowerRight_of_eq_map N (γ := (δ : SL(2, ℤ)).toGL)
+        (by ext; simp [mapGL_coe_matrix]), MonoidHom.coe_toHomUnits, Gamma0Map_apply]
       simp
     rw [levelCharacter_apply, hd, Units.val_inv_eq_inv_val, inv_inv]
   ext f

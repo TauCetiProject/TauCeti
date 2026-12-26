@@ -8,7 +8,6 @@ module
 public import Mathlib.NumberTheory.ModularForms.Discriminant
 public import TauCeti.NumberTheory.ModularForms.Adelization.Nebentypus
 import TauCeti.NumberTheory.ModularForms.Parity
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
 
 /-!
 # Checks for the adelization of modular forms
@@ -42,7 +41,7 @@ theorem existsUnique_isAdelicLift_discriminant :
     exact fun δ _ ↦ CuspForm.discriminant.slash_action_eq' _ ⟨δ, rfl⟩
   exact ⟨_, adelize_isAdelicLift h, fun _ hφ ↦
     hφ.eq_adelize (isOpenEmbedding_integralGL ℚ (Fin 2)).isOpen_range
-      (map_det_range_integralGL ℚ).ge⟩
+      (map_det_range_integralGL ℚ (Fin 2)).ge⟩
 
 /-- An adelic lift of `Δ` of level `GL₂(Ô)` is right invariant under `GL₂(Ô)`. -/
 theorem discriminant_mul_ofFinite {φ : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ}

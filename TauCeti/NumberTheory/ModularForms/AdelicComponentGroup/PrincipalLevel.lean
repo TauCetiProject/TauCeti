@@ -12,9 +12,10 @@ public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Components
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal.Units
 import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Adelic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.NhdsBasis
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # The components of the adelic quotients for `GL₂` at principal level
@@ -24,7 +25,7 @@ components `GL₂(ℚ)^+\GL₂(𝔸_f)/K(N)` are indexed by `(ℤ/N)^×`: the bi
 of `g ∈ GL₂(Ô)` to `det g` modulo `N`
 (`TauCeti.AdelicExamples.GL2.componentsPrincipalLevelEquiv`). For `g ∈ GL₂(Ô)` the congruence group
 `Γ_{g,K(N)}` of the component is `Γ(N)`, because `K(N)` is normal in `GL₂(Ô)`
-(`TauCeti.AdelicExamples.GL2.componentGroup_principalLevel`).
+(`TauCeti.AdelicExamples.GL2.componentGroup_principalLevel`); this holds for `N = 0` as well.
 
 Every open subgroup `U` contains some `K(N)`, so it has finitely many components
 (`TauCeti.AdelicExamples.GL2.finite_components`).
@@ -130,7 +131,8 @@ double coset of `g` to `ε` modulo `N` when `det g = ε ∈ Ôˣ`; see
 `componentsPrincipalLevelEquiv_mk`. -/
 def componentsPrincipalLevelEquiv :
     Components (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)})) ≃ (ZMod N)ˣ :=
-  (componentsEquiv (isOpen_principalLevel ℚ (Fin 2) (by simp [NeZero.ne N]))).trans <|
+  (componentsEquiv (isOpen_principalLevel ℚ (Fin 2)
+    (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)))).trans <|
     ((QuotientGroup.quotientKerEquivOfSurjective _ (unitsToComponents_surjective N)).symm.trans <|
       (QuotientGroup.quotientMulEquivOfEq (ker_unitsToComponents N)).trans <|
         QuotientGroup.quotientKerEquivOfSurjective _
@@ -180,6 +182,7 @@ theorem finite_components {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))}
     .of_equiv _ (componentsPrincipalLevelEquiv M).symm
   exact Finite.of_surjective _ (DoubleCoset.quotientMapOfLERight_surjective glPosRat hMU')
 
+omit [NeZero N] in
 /-- **The congruence groups at principal level are `Γ(N)`.** For `g ∈ GL₂(Ô)`, the group
 `Γ_{g,K(N)}` is the image in `GL₂(ℚ)` of the principal congruence subgroup `Γ(N)` of `SL₂(ℤ)`. -/
 theorem componentGroup_principalLevel {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
@@ -193,19 +196,17 @@ theorem componentGroup_principalLevel {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
     ext γ
     rw [mem_componentGroup_iff, mem_componentGroup_iff, conj_mem_principalLevel_iff, inv_one,
       one_mul, mul_one]
-  rw [h1]
-  refine componentGroup_one_eq_map
-    (principalLevel_top (R := ℤ) ℚ (Fin 2) ▸ principalLevel_mono ℚ (Fin 2) le_top) fun δ ↦ ?_
-  rw [← mapGL_mem_componentGroup_principalLevel_one_iff, mapGL_mem_componentGroup_iff]
-  simp
+  exact h1.trans <| componentGroup_one_of_le_range_integralGL
+    ((principalLevel_mono ℚ (Fin 2) le_top).trans (principalLevel_top ℚ (Fin 2)).le)
+    map_algebraMap_mem_principalLevel_iff_mem_Gamma
 
+omit [NeZero N] in
 /-- The image in `GL₂(ℝ)` of `Γ_{g,K(N)}`, for `g ∈ GL₂(Ô)`, is that of `Γ(N)`. -/
 theorem componentGroupReal_principalLevel {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
     (hg : g ∈ (integralGL ℚ (Fin 2) (R := ℤ)).range) :
     componentGroupReal (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)})) g =
-      (CongruenceSubgroup.Gamma N).map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℝ) := by
-  rw [componentGroupReal_def, componentGroup_principalLevel N hg, Subgroup.map_map,
-    SpecialLinearGroup.map_comp_mapGL_int]
+      (CongruenceSubgroup.Gamma N).map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℝ) :=
+  componentGroupReal_eq_map_mapGL (componentGroup_principalLevel N hg)
 
 end AdelicExamples.GL2
 

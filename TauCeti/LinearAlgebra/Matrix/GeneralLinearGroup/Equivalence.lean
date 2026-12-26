@@ -20,6 +20,8 @@ by an invertible matrix can also be combined with nonzero scalar multiplication.
 
 * `Matrix.GeneralLinearGroup.inv_mul_mul_inv_eq_iff_mul_mul_eq`: inverting a two-sided
   invertible transformation.
+* `Matrix.GeneralLinearGroup.inv_mul_mul_eq_iff_eq_of_mul_eq_mul`: if `g * P = P * h`, the
+  transformation `X ↦ g⁻¹ * X * h` sends exactly `P` to `P`.
 * `Matrix.smulMulRightInvLinearEquiv`: scalar multiplication followed by right
   multiplication by the image of an inverse matrix.
 * `Matrix.exists_mul_eq_one_units_mul_units_iff`: a two-sided invertible transformation
@@ -46,6 +48,16 @@ theorem inv_mul_mul_inv_eq_iff_mul_mul_eq {S : Type*} [Semiring S]
   -- the rectangular products are not monoid products, so the unit cancellations are reached by
   -- reassociating: first to cancel the left factors, then to cancel the right ones
   constructor <;> rintro rfl <;> simp [← Matrix.mul_assoc] <;> simp [Matrix.mul_assoc]
+
+/-- **The fixed point of an intertwining transformation.** If the invertible matrices `g` and `h`
+intertwine `P`, that is `g * P = P * h`, then `g⁻¹ * X * h = P` exactly when `X = P`. -/
+theorem inv_mul_mul_eq_iff_eq_of_mul_eq_mul {S : Type*} [Semiring S] {P X : Matrix ι κ S}
+    (g : GeneralLinearGroup ι S) (h : GeneralLinearGroup κ S)
+    (hP : (g : Matrix ι ι S) * P = P * (h : Matrix κ κ S)) :
+    (↑g⁻¹ : Matrix ι ι S) * X * (h : Matrix κ κ S) = P ↔ X = P := by
+  have key := inv_mul_mul_inv_eq_iff_mul_mul_eq (A := P) (B := X) g h⁻¹
+  rw [inv_inv, hP, Matrix.mul_assoc P, h.mul_inv, Matrix.mul_one] at key
+  exact key.trans eq_comm
 
 section MulRight
 

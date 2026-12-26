@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Submodule.CompleteFiltration
 public import TauCeti.RingTheory.Prismatic.Transversal
-import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.CompleteFiltration
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Quotient
 import TauCeti.RingTheory.Ideal.Dual
@@ -61,7 +60,7 @@ include hP
 /-- Modulo `p`, the intersection `K = ⋂_r (I_r + (p))` of a transversal prism is `I K`. Write an
 element of `K` as `y_r + (p)` with `y_r ∈ I_(r + 1) = I · φ(I_r) B`; for a functional `f` on `I`,
 `f(y_r) ∈ φ(I_r) B ⊆ I_r + (p)`, and `f(y_0) ≡ f(y_r)` modulo `p` by transversality. As `I` is
-projective, `y_0 ∈ K I` (`Module.forall_dual_apply_mem_iff`). -/
+projective, `y_0 ∈ K I` (`Ideal.forall_dual_apply_mem_iff_mem_mul`). -/
 private theorem iInf_Ir_sup_span_le :
     ⨅ r, (Ir (frobenius p B) P.ideal r ⊔ span {(p : B)}) ≤
       P.ideal * (⨅ r, (Ir (frobenius p B) P.ideal r ⊔ span {(p : B)})) ⊔ span {(p : B)} := by
@@ -95,8 +94,7 @@ private theorem iInf_Ir_sup_span_le :
     exact (isFrobeniusLift_frobenius p B).map_le_sup_span_natCast _
       (P.ideal.apply_mem_of_mem_mul f hmul)
   -- Every functional takes `y' 0` into the intersection, so `y' 0` lies in `I` times it.
-  have hmem := (Module.forall_dual_apply_mem_iff _ (⟨y' 0, hyI 0⟩ : P.ideal)).mp hf
-  rw [Submodule.mem_smul_top_iff, smul_eq_mul, mul_comm] at hmem
+  have hmem := P.ideal.forall_dual_apply_mem_iff_mem_mul.mp hf
   rw [← hyz 0]
   exact add_mem (mem_sup_left hmem) (mem_sup_right (hz 0))
 

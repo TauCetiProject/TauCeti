@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 
 /-!
 # The ideles of `ℚ`
 
-The ideles of `ℚ` are `𝔸^× = ℝ^× × 𝔸_f^×`. They are also the direct product
+The ideles of `ℚ` are `𝔸^× = ℝ^× × 𝔸_f^×`, with the finite ideles taken over any Dedekind domain
+with fraction field `ℚ`. Over `ℤ` they are also the direct product
 `𝔸^× = ℚ^× · ℝ_{>0} · Ô^×`, where `Ô^×` is the group of everywhere-integral units of `𝔸_f`. The
 real number `t` gives the idele `ratEquiv.symm (t, 1)`, and the finite idele `v` gives the idele
 `NumberField.IdeleGroup.ofFiniteIdele ℤ ℚ v`. So a
@@ -38,51 +39,57 @@ open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing
 
 namespace NumberField.IdeleGroup
 
+section Components
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R ℚ] [IsFractionRing R ℚ]
+
 /-- The ideles of `ℚ` are `ℝ^× × 𝔸_f^×`. -/
-def ratEquiv : (AdeleRing ℤ ℚ)ˣ ≃* ℝˣ × (FiniteAdeleRing ℤ ℚ)ˣ :=
+def ratEquiv : (AdeleRing R ℚ)ˣ ≃* ℝˣ × (FiniteAdeleRing R ℚ)ˣ :=
   (Units.mapEquiv AdeleRing.ratEquiv.toMulEquiv).trans MulEquiv.prodUnits
 
 /-- The real coordinate of an idele is the real component of the underlying adele. -/
 @[simp]
-theorem val_ratEquiv_fst (z : (AdeleRing ℤ ℚ)ˣ) :
-    ((ratEquiv z).1 : ℝ) = AdeleRing.ratRealComponent (z : AdeleRing ℤ ℚ) :=
+theorem val_ratEquiv_fst (z : (AdeleRing R ℚ)ˣ) :
+    ((ratEquiv z).1 : ℝ) = AdeleRing.ratRealComponent (z : AdeleRing R ℚ) :=
   -- `ratEquiv z` unfolds here: Mathlib has no lemma for the components of `MulEquiv.prodUnits`.
   AdeleRing.ratEquiv_fst _
 
 /-- The finite coordinate of an idele is its finite component. -/
 @[simp]
-theorem ratEquiv_snd (z : (AdeleRing ℤ ℚ)ˣ) : (ratEquiv z).2 = toFiniteIdele ℤ ℚ z :=
+theorem ratEquiv_snd (z : (AdeleRing R ℚ)ˣ) : (ratEquiv z).2 = toFiniteIdele R ℚ z :=
   -- `ratEquiv z` unfolds here, as in `val_ratEquiv_fst`.
-  Units.ext ((AdeleRing.ratEquiv_snd _).trans (coe_toFiniteIdele ℤ ℚ z).symm)
+  Units.ext ((AdeleRing.ratEquiv_snd _).trans (coe_toFiniteIdele R ℚ z).symm)
 
 /-- The finite component of the idele with components `p.1` and `p.2` is `p.2`. -/
 @[simp]
-theorem toFiniteIdele_ratEquiv_symm (p : ℝˣ × (FiniteAdeleRing ℤ ℚ)ˣ) :
-    toFiniteIdele ℤ ℚ (ratEquiv.symm p) = p.2 := by
+theorem toFiniteIdele_ratEquiv_symm (p : ℝˣ × (FiniteAdeleRing R ℚ)ˣ) :
+    toFiniteIdele R ℚ (ratEquiv.symm p) = p.2 := by
   rw [← ratEquiv_snd, MulEquiv.apply_symm_apply]
 
 /-- The components of a rational idele are its images in `ℝ^×` and `𝔸_f^×`. -/
 @[simp]
 theorem ratEquiv_unitEmbedding (q : ℚˣ) :
-    ratEquiv (unitEmbedding ℤ ℚ q) =
-      (Units.map (algebraMap ℚ ℝ) q, FiniteAdeleRing.unitEmbedding ℤ ℚ q) :=
+    ratEquiv (unitEmbedding R ℚ q) =
+      (Units.map (algebraMap ℚ ℝ) q, FiniteAdeleRing.unitEmbedding R ℚ q) :=
   Prod.ext (Units.ext (by simp)) (by simp)
 
 /-- The components of the idele with finite component `v` and trivial real component are `1` and
 `v`. -/
 @[simp]
-theorem ratEquiv_ofFiniteIdele (v : (FiniteAdeleRing ℤ ℚ)ˣ) :
-    ratEquiv (ofFiniteIdele ℤ ℚ v) = (1, v) := by
+theorem ratEquiv_ofFiniteIdele (v : (FiniteAdeleRing R ℚ)ˣ) :
+    ratEquiv (ofFiniteIdele R ℚ v) = (1, v) := by
   refine Prod.ext (Units.ext ?_) (by simp)
   rw [val_ratEquiv_fst, coe_ofFiniteIdele, AdeleRing.ratRealComponent_apply]
   dsimp only
   rw [Pi.one_apply, map_one, Units.val_one]
 
-/-- The idele with components `1` and `v` is `ofFiniteIdele ℤ ℚ v`. -/
+/-- The idele with components `1` and `v` is `ofFiniteIdele R ℚ v`. -/
 @[simp]
-theorem ratEquiv_symm_one_mk (v : (FiniteAdeleRing ℤ ℚ)ˣ) :
-    ratEquiv.symm (1, v) = ofFiniteIdele ℤ ℚ v :=
+theorem ratEquiv_symm_one_mk (v : (FiniteAdeleRing R ℚ)ˣ) :
+    ratEquiv.symm (1, v) = ofFiniteIdele R ℚ v :=
   ratEquiv.symm_apply_eq.mpr (ratEquiv_ofFiniteIdele v).symm
+
+end Components
 
 /-- **`𝔸^× = ℚ^× · ℝ_{>0} · Ô^×`** for `ℚ`. -/
 theorem exists_rat_mul_real_mul_integralUnits_eq (z : (AdeleRing ℤ ℚ)ˣ) :
