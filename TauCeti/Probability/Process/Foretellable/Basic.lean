@@ -22,7 +22,8 @@ the time `t + 1` is announced by the constant sequence `t`.
 
 The class of foretellable times contains the deterministic times, and is stable under minima,
 maxima, countable suprema, and pasting along events known at the initial time. Two foretellable
-times strictly after `s` can also be pasted along an event known at time `s`. When the filtration is
+times strictly after `s` can also be pasted along an event known at time `s`, and a foretellable
+time `σ` can be restricted to the event `{σ ≤ ρ}` for any stopping time `ρ`. When the filtration is
 complete, the announcing sequence can be chosen to announce `τ ω` for every `ω`, and then `τ` is a
 predictable time: the stochastic interval `[[τ, ∞[[` is a predictable set.
 
@@ -42,6 +43,8 @@ predictable time: the stochastic interval `[[τ, ∞[[` is a predictable set.
   properties.
 * `TauCeti.isForetellable_const`, `TauCeti.isForetellable_piecewise_const`: deterministic times, and
   times taking two values according to an event known strictly before both.
+* `TauCeti.IsForetellable.restrict_le`: the restriction of a foretellable time `σ` to the event
+  `{σ ≤ ρ}`, for a stopping time `ρ`, is foretellable.
 * `TauCeti.IsForetellable.exists_forall_announces`: for a complete filtration, some sequence of
   stopping times announces `τ` at every `ω`.
 * `TauCeti.IsForetellable.isPredictableTime`: for a complete filtration, a foretellable time is
@@ -210,6 +213,41 @@ theorem IsForetellable.piecewise_top {τ : Ω → WithTop ι} (hτ : IsForetella
     [DecidablePred (· ∈ A)] (hA : MeasurableSet[𝓕 ⊥] A) :
     IsForetellable 𝓕 (A.piecewise τ fun _ ↦ ⊤) P :=
   hτ.piecewise (isForetellable_const ⊤) hA
+
+/-- The restriction of a foretellable time `σ` to the event `{σ ≤ ρ}`, equal to `⊤` elsewhere, is
+foretellable for every stopping time `ρ`. -/
+theorem IsForetellable.restrict_le {σ ρ : Ω → WithTop ι} [DecidablePred (· ∈ {ω | σ ω ≤ ρ ω})]
+    (hσ : IsForetellable 𝓕 σ P) (hρ : IsStoppingTime 𝓕 ρ) :
+    IsForetellable 𝓕 ({ω | σ ω ≤ ρ ω}.piecewise σ fun _ ↦ ⊤) P := by
+  classical
+  refine ⟨hσ.isStoppingTime.piecewise_top (hσ.isStoppingTime.measurableSet_le_stopping_time hρ), ?_⟩
+  obtain ⟨α, hα, hασ⟩ := hσ.exists_announces
+  obtain ⟨c, hc⟩ := TauCeti.exists_announces (⊤ : WithTop ι)
+  -- Follow `α n` as long as it is strictly below `ρ`, then move on to a sequence announcing `⊤`.
+  let G (n : ℕ) : Set Ω := {ω | σ ω ≤ (⊥ : ι)} ∪ {ω | ρ ω ≤ α n ω}ᶜ
+  have hG (n : ℕ) : MeasurableSet[(hα n).measurableSpace] (G n) :=
+    ((hα n).le_measurableSpace_of_const_le (fun _ ↦ bot_le) _ (hσ.isStoppingTime ⊥)).union
+      (hρ.measurableSet_stopping_time_le (hα n)).compl
+  have hcn (n : ℕ) : IsStoppingTime 𝓕 fun _ ↦ c n :=
+    (IsPredictableTime.const 𝓕 (c n)).isStoppingTime
+  refine ⟨fun n ↦ (G n).piecewise (α n) fun ω ↦ max (α n ω) (c n), fun n ↦
+    (hα n).piecewise ((hα n).max (hcn n)) (hG n)
+      ((hα n).measurableSpace_mono ((hα n).max (hcn n)) (fun _ ↦ le_max_left _ _) _ (hG n)), ?_⟩
+  filter_upwards [hασ] with ω hω
+  by_cases hle : σ ω ≤ ρ ω
+  · have hmem (n : ℕ) : ω ∈ G n := by
+      rcases eq_bot_or_bot_lt (σ ω) with h0 | h0
+      · exact Or.inl h0.le
+      · exact Or.inr (not_le.2 ((hω.lt h0 n).trans_le hle))
+    simpa only [piecewise_eq_of_mem _ _ _ (hmem _),
+      piecewise_eq_of_mem {ω | σ ω ≤ ρ ω} _ _ hle] using hω
+  · have hlt : ρ ω < σ ω := not_le.1 hle
+    -- Since `σ ω ≠ ⊥`, the sequence follows `α n ω` exactly while `α n ω < ρ ω`.
+    have hmem (n : ℕ) : ω ∈ G n ↔ α n ω < ρ ω := by
+      simp only [G, mem_union, mem_compl_iff, mem_ofPred_eq, WithTop.coe_bot, not_le,
+        (bot_le.trans_lt hlt).not_ge, false_or]
+    rw [piecewise_eq_of_notMem {ω | σ ω ≤ ρ ω} _ _ hle]
+    simpa only [Set.piecewise, hmem] using hω.ite_lt_sup hc le_top hlt
 
 /-- For a complete filtration, a foretellable time is announced at every `ω`, and not only almost
 surely, by some sequence of stopping times. -/

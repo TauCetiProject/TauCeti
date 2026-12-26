@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Order.Atoms
 public import Mathlib.Order.Grade
 public import Mathlib.Order.RelSeries
 public import Mathlib.Order.Fin.Tuple
@@ -13,16 +14,19 @@ public import Mathlib.Data.Finset.Basic
 public import TauCeti.Order.Atoms.Finite
 public import TauCeti.Order.Pi
 
+import Mathlib.Data.Finset.Grade
 import Mathlib.Data.Finset.Max
 import Mathlib.Logic.Embedding.Set
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Order.Preorder.Finite
+import TauCeti.Order.Hom.Set
 
 /-!
 # Natural-number gradings
 
 In an `ℕ`-graded order the grade goes up by exactly one along a covering relation `⋖`. Hence along
-a saturated finite set, one in which two elements with nothing of the set strictly between them are
-related by `⋖`, the grade takes every intermediate value between the grades of two comparable
+a saturated set, one in which two elements with nothing of the set strictly between them are related
+by `⋖`, the grade takes every intermediate value between the grades of two comparable
 elements of the set.
 
 Conversely, let `P` be strongly coatomic, for instance finite or with finite principal ideals. Then
@@ -39,6 +43,9 @@ maxima as an upper bound for this rank.
 
 ## Main results
 
+* `LE.le.covBy_iff_grade_eq_add_one`: for `a ≤ b`, `b` covers `a` exactly when its grade is one
+  more.
+* `LE.le.exists_mem_Icc_grade_eq`: a closed interval has an element of each intermediate grade.
 * `TauCeti.grade_eq_add_of_forall_covBy` gives the grade after a sequence of covers by adding
   its length to the initial grade.
 * `Function.Injective.exists_embedding_grade_add_one_of_covBy`: an injective map sending each
@@ -47,8 +54,15 @@ maxima as an upper bound for this rank.
   is strictly monotone if it increases along covers.
 * `GradeMinOrder.ofCovBy`: the grading given by a function that vanishes on minimal elements and
   rises by one along covers.
-* `Finset.exists_mem_grade_eq_of_covBy`: along a saturated finite set in an `ℕ`-graded order, the
-  grade takes every value between the grades of two comparable elements.
+* `Set.exists_mem_grade_eq_of_covBy`: along a saturated set in an `ℕ`-graded order, the grade
+  takes every value between the grades of two comparable elements.
+* `OrderEmbedding.grade_apply_eq_add_card`, `OrderIso.grade_eq_add_card`: along an interval
+  isomorphic to the lattice of subsets of a finite set, the grade increases by the cardinality.
+* `GradeOrder.isStronglyCoatomic`: in an `ℕ`-graded order, if `a < b` then some element `≥ a` is
+  covered by `b`.
+* `TauCeti.exists_le_grade_eq`, `TauCeti.exists_isChain_image_grade_eq`: if minimal elements have
+  grade `0`, every `k ≤ grade ℕ x` is the grade of an element below `x`, and every finite set of
+  such `k` is the set of grades of a chain below `x`.
 * `Pi.gradeOrder`, `Pi.gradeMinOrder`: the coordinate-sum grading of a finite product.
 * `Prod.gradeOrder`: the grading of a product of two graded orders by the sum of the grades.
 * `TauCeti.grade_piFin_le`: the grade of a product of finite chains is at most the sum of the
@@ -76,6 +90,73 @@ theorem CovBy.grade_eq_add_one {α : Type*} [Preorder α] [GradeOrder ℕ α]
     {a b : α} (h : a ⋖ b) : grade ℕ b = grade ℕ a + 1 :=
   (Nat.covBy_iff_add_one_eq.mp (h.grade ℕ)).symm
 
+/-- In an `ℕ`-graded partial order, `b` covers `a ≤ b` exactly when its grade is one more. -/
+theorem LE.le.covBy_iff_grade_eq_add_one {α : Type*} [PartialOrder α] [GradeOrder ℕ α]
+    {a b : α} (h : a ≤ b) : a ⋖ b ↔ grade ℕ b = grade ℕ a + 1 := by
+  refine ⟨CovBy.grade_eq_add_one, fun hab ↦ covBy_iff_lt_covBy_grade.2
+    ⟨h.lt_of_ne ?_, Nat.covBy_iff_add_one_eq.2 hab.symm⟩⟩
+  rintro rfl
+  omega
+
+/-- For `a ≤ b` in an `ℕ`-graded partial order, the interval `[a, b]` has an element of each grade
+between the grades of `a` and `b`. -/
+theorem LE.le.exists_mem_Icc_grade_eq {α : Type*} [PartialOrder α] [GradeOrder ℕ α] {a b : α}
+    (hab : a ≤ b) {k : ℕ} (hak : grade ℕ a ≤ k) (hkb : k ≤ grade ℕ b) :
+    ∃ u ∈ Set.Icc a b, grade ℕ u = k := by
+  induction k, hak using Nat.le_induction with
+  | base => exact ⟨a, Set.left_mem_Icc.2 hab, rfl⟩
+  | succ k _ ih =>
+    obtain ⟨u, hu, rfl⟩ := ih (Nat.le_of_succ_le hkb)
+    obtain ⟨v, huv, hvb⟩ := exists_covBy_le_of_lt
+      (hu.2.lt_of_ne (by rintro rfl; exact Nat.not_succ_le_self _ hkb))
+    exact ⟨v, ⟨hu.1.trans huv.le, hvb⟩, huv.grade_eq_add_one⟩
+
+/-- An `ℕ`-graded order is strongly coatomic: if `a < b`, then some element `≥ a` is covered
+by `b`. -/
+instance GradeOrder.isStronglyCoatomic {α : Type*} [Preorder α] [GradeOrder ℕ α] :
+    IsStronglyCoatomic α where
+  exists_covBy_le_of_gt b a hab := by
+    -- An element of `[a, b)` of the greatest possible grade is covered by `b`.
+    have hfin : (grade ℕ '' Set.Ico a b).Finite :=
+      (Set.finite_Iio (grade ℕ b)).subset <| by
+        rintro _ ⟨x, hx, rfl⟩
+        exact Set.mem_Iio.2 (grade_strictMono hx.2)
+    obtain ⟨x, hx, hmax⟩ := hfin.exists_maximalFor' (grade ℕ) _ ⟨a, le_rfl, hab⟩
+    exact ⟨x, ⟨hx.2, fun y hxy hyb => (grade_strictMono hxy).not_ge
+      (hmax ⟨hx.1.trans hxy.le, hyb⟩ (grade_strictMono hxy).le)⟩, hx.1⟩
+
+/-- In an `ℕ`-graded order whose minimal elements have grade `0`, every natural number up to the
+grade of `x` is the grade of an element below `x`. -/
+theorem TauCeti.exists_le_grade_eq {α : Type*} [Preorder α] [GradeMinOrder ℕ α] {x : α} {k : ℕ}
+    (hk : k ≤ grade ℕ x) : ∃ y ≤ x, grade ℕ y = k := by
+  induction x using WellFoundedLT.induction with
+  | ind x ih =>
+    obtain rfl | hlt := hk.eq_or_lt
+    · exact ⟨x, le_rfl, rfl⟩
+    have hx : ¬IsMin x := fun h => by simp [isMin_iff_eq_bot.1 (h.grade ℕ)] at hlt
+    obtain ⟨w, hw⟩ := not_isMin_iff.1 hx
+    obtain ⟨z, -, hz⟩ := exists_le_covBy_of_lt hw
+    have := hz.grade_eq_add_one
+    obtain ⟨y, hy, hyk⟩ := ih z hz.lt (by omega)
+    exact ⟨y, hy.trans hz.le, hyk⟩
+
+/-- In an `ℕ`-graded order whose minimal elements have grade `0`, every finite set of natural
+numbers up to the grade of `x` is the set of grades of a chain of elements below `x`. -/
+theorem TauCeti.exists_isChain_image_grade_eq {α : Type*} [Preorder α] [GradeMinOrder ℕ α]
+    {x : α} {S : Finset ℕ} (hS : ∀ k ∈ S, k ≤ grade ℕ x) :
+    ∃ C : Finset α, IsChain (· ≤ ·) (C : Set α) ∧ (∀ y ∈ C, y ≤ x) ∧ C.image (grade ℕ) = S := by
+  classical
+  induction S using Finset.induction_on_max generalizing x with
+  | empty => exact ⟨∅, by simp⟩
+  | insert m S hm ih =>
+    -- Take `y ≤ x` of the largest grade `m`, and a chain below `y` with the remaining grades.
+    obtain ⟨y, hyx, rfl⟩ := exists_le_grade_eq (hS m (Finset.mem_insert_self m S))
+    obtain ⟨C, hC, hCy, rfl⟩ := ih fun k hk => (hm k hk).le
+    refine ⟨insert y C, ?_, ?_, Finset.image_insert _ _ _⟩
+    · rw [Finset.coe_insert]
+      exact hC.insert fun z hz _ => .inr (hCy z hz)
+    · exact Finset.forall_mem_insert _ _ _ |>.2 ⟨hyx, fun z hz => (hCy z hz).trans hyx⟩
+
 /-- The grade at the end of a saturated chain is the initial grade plus its length. -/
 theorem TauCeti.grade_eq_add_of_forall_covBy {α : Type*} [Preorder α] [GradeOrder ℕ α]
     {p : ℕ → α} {n : ℕ}
@@ -84,6 +165,14 @@ theorem TauCeti.grade_eq_add_of_forall_covBy {α : Type*} [Preorder α] [GradeOr
   | zero => simp
   | succ n ih =>
     rw [(h n (Nat.lt_succ_self n)).grade_eq_add_one, ih (fun t ht ↦ h t (by omega)), Nat.add_assoc]
+
+/-- In an `ℕ`-graded partial order, if `a ⩿ b` then the grade of `b` is at most one more than that
+of `a`. -/
+theorem WCovBy.grade_le_add_one {α : Type*} [PartialOrder α] [GradeOrder ℕ α] {a b : α}
+    (h : a ⩿ b) : grade ℕ b ≤ grade ℕ a + 1 := by
+  obtain h | rfl := h.covBy_or_eq
+  · exact h.grade_eq_add_one.le
+  · exact Nat.le_succ _
 
 /-- An injective map sending each element of grade `i` to an element covering it restricts
 to an embedding into grade `i + 1` with the same underlying values. -/
@@ -132,33 +221,39 @@ theorem GradeMinOrder.grade_ofCovBy (ρ : P → ℕ) (h0 : ∀ a, IsMin a → ρ
 
 end OfCovBy
 
-namespace Finset
+/-- An order embedding `f` of the finite subsets of `α` with order-connected range, into any
+`ℕ`-graded order, raises the grade by the cardinality. -/
+theorem OrderEmbedding.grade_apply_eq_add_card {α P : Type*} [Preorder P] [GradeOrder ℕ P]
+    (f : Finset α ↪o P) (hf : (Set.range f).OrdConnected) (s : Finset α) :
+    grade ℕ (f s) = grade ℕ (f ∅) + s.card := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [((Finset.covBy_insert ha).image f hf).grade_eq_add_one, ih,
+      Finset.card_insert_of_notMem ha, add_assoc]
 
-/-- Let `c` be a finite set in an `ℕ`-graded order that is saturated: two of its elements with no
+/-- If the interval `[a, b]` of an `ℕ`-graded preorder is isomorphic to the lattice of subsets of a
+finite type `α`, then the grades of `a` and `b` differ by the cardinality of `α`. -/
+theorem OrderIso.grade_eq_add_card {α P : Type*} [Fintype α] [Preorder P] [GradeOrder ℕ P]
+    {a b : P} (e : Set.Icc a b ≃o Finset α) : grade ℕ b = grade ℕ a + Fintype.card α := by
+  obtain ⟨f, hf, rfl, rfl⟩ := e.exists_orderEmbedding_range_eq_Icc
+  simpa only [Finset.top_eq_univ, Finset.bot_eq_empty, Finset.card_univ] using
+    f.grade_apply_eq_add_card (hf ▸ Set.ordConnected_Icc) Finset.univ
+
+/-- Let `c` be a set in an `ℕ`-graded order that is saturated: two of its elements with no
 element of `c` strictly between them are related by `⋖`. Then the grade takes every value between
 the grades of two comparable elements of `c`, since it goes up by exactly one at each step. -/
-theorem exists_mem_grade_eq_of_covBy {α : Type*} [PartialOrder α] [GradeOrder ℕ α]
-    {c : Finset α} (hc : ∀ x ∈ c, ∀ y ∈ c, x < y → (∀ z ∈ c, x < z → ¬z < y) → x ⋖ y)
+theorem Set.exists_mem_grade_eq_of_covBy {α : Type*} [PartialOrder α] [GradeOrder ℕ α]
+    {c : Set α} (hc : ∀ x ∈ c, ∀ y ∈ c, x < y → (∀ z ∈ c, x < z → ¬z < y) → x ⋖ y)
     {x y : α} {k : ℕ} (hx : x ∈ c) (hy : y ∈ c) (hxy : x ≤ y) (hxk : grade ℕ x ≤ k)
     (hky : k ≤ grade ℕ y) : ∃ z ∈ c, grade ℕ z = k := by
-  classical
-  -- `a` is the highest element of `c` below `y` with grade at most `k`.
-  obtain ⟨a, ha, hamax⟩ := exists_max_image {z ∈ c | z ≤ y ∧ grade ℕ z ≤ k} (grade ℕ)
-    ⟨x, mem_filter.2 ⟨hx, hxy, hxk⟩⟩
-  obtain ⟨hac, hay, hak⟩ := mem_filter.1 ha
-  refine ⟨a, hac, hak.antisymm (not_lt.1 fun hak' ↦ ?_)⟩
-  have hay' : a < y := hay.lt_of_ne fun h ↦ hak'.not_ge (h ▸ hky)
-  -- `b` is the next element of `c` after `a`, so `a ⋖ b` and `b` has grade at most `k`.
-  obtain ⟨b, hb, hbmin⟩ := exists_min_image {z ∈ c | a < z ∧ z ≤ y} (grade ℕ)
-    ⟨y, mem_filter.2 ⟨hy, hay', le_rfl⟩⟩
-  obtain ⟨hbc, hab, hby⟩ := mem_filter.1 hb
-  have hcov : a ⋖ b := hc a hac b hbc hab fun z hz haz hzb ↦
-    (grade_strictMono hzb).not_ge (hbmin z (mem_filter.2 ⟨hz, haz, hzb.le.trans hby⟩))
-  have hgrade : grade ℕ a + 1 = grade ℕ b := hcov.grade_eq_add_one.symm
-  have := hamax b (mem_filter.2 ⟨hbc, hby, by omega⟩)
-  omega
-
-end Finset
+  -- Since `c` is saturated, the grade of the ambient order restricts to a grading of `c`.
+  let : GradeOrder ℕ c := .liftRight Subtype.val (Subtype.val_strictMono _) fun a b h ↦
+    hc a a.property b b.property h.lt fun z hz haz hzb ↦ h.2 (c := ⟨z, hz⟩) haz hzb
+  obtain ⟨z, -, hz⟩ :=
+    LE.le.exists_mem_Icc_grade_eq (a := (⟨x, hx⟩ : c)) (b := ⟨y, hy⟩) hxy hxk hky
+  exact ⟨z, z.property, hz⟩
 
 open scoped BigOperators
 

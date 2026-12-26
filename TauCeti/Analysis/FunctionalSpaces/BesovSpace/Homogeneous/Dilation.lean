@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LinearEquiv
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Basic
+import TauCeti.Analysis.Distribution.TemperedDistribution.HomogeneousDilation
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Normed.Lp.Reindex
+import TauCeti.Topology.Algebra.Module.Equiv.SMul
 
 /-!
 # Homogeneous Besov spaces under dyadic dilations
@@ -37,8 +39,6 @@ and is not shifted by a dilation.
 
 ## Main declarations
 
-* `TemperedDistribution.homogeneousLittlewoodPaleyBlock_compCLMOfContinuousLinearEquiv`: the
-  dyadic dilation `x ↦ 2^m x` shifts the homogeneous blocks by `m`.
 * `TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_compCLMOfContinuousLinearEquiv_eq`:
   the weighted blocks of the dilate are `2^{m(s - n/p)}` times shifted weighted blocks.
 * `TemperedDistribution.memHomogeneousBesov_compCLMOfContinuousLinearEquiv_iff`: dyadic dilations
@@ -65,23 +65,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 namespace TemperedDistribution
 
-variable (φ : ContDiffBump (0 : E))
-
-/-- **The homogeneous blocks under dyadic dilations.** If `e` is the dilation `x ↦ 2^m x`, then the
-blocks of the dilate `u ∘ e` are the dilates of the blocks of `u`, shifted by `m`:
-`Pⱼ (u ∘ e) = (P_{j-m} u) ∘ e`. -/
-theorem homogeneousLittlewoodPaleyBlock_compCLMOfContinuousLinearEquiv {e : E ≃L[ℝ] E} {m : ℤ}
-    (he : ∀ x, e x = (2 : ℝ) ^ m • x) (j : ℤ) (u : 𝓢'(E, F)) :
-    homogeneousLittlewoodPaleyBlock F φ j (compCLMOfContinuousLinearEquiv F e u) =
-      compCLMOfContinuousLinearEquiv F e (homogeneousLittlewoodPaleyBlock F φ (j - m) u) := by
-  rw [homogeneousLittlewoodPaleyBlock_apply,
-    fourierMultiplierCLM_compCLMOfContinuousLinearEquiv_eq_of_eq_smul he,
-    homogeneousLittlewoodPaleyBlock_apply]
-  congr 3
-  ext ξ
-  rw [φ.littlewoodPaley_two_zpow_smul]
-
-variable [CompleteSpace F] {φ} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+variable [CompleteSpace F] {φ : ContDiffBump (0 : E)} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **The weighted blocks under dyadic dilations.** If `e` is the dilation `x ↦ 2^m x` and the block
 `P_{j-m} u` is the `Lᵖ` function `f`, then the block `Pⱼ (u ∘ e)` is an `Lᵖ` function `w`, with
@@ -119,8 +103,7 @@ theorem memHomogeneousBesov_compCLMOfContinuousLinearEquiv_iff {e : E ≃L[ℝ] 
     exact ((Equiv.subRight m).memℓp_apply_iff.2 hmem).const_mul _
   refine ⟨fun h ↦ ?_, key he⟩
   have he' (x : E) : e.symm x = (2 : ℝ) ^ (-m) • x := by
-    rw [e.symm_apply_eq, he, smul_smul, ← zpow_add₀ two_ne_zero, add_neg_cancel, zpow_zero,
-      one_smul]
+    simpa only [zpow_neg] using e.symm_apply_of_eq_smul he x
   simpa using key he' h
 
 end TemperedDistribution

@@ -14,7 +14,7 @@ import TauCeti.Probability.Process.Stopping
 import TauCeti.Topology.Order.LeftRight
 
 /-!
-# Attained infima and restrictions of foretellable times
+# Attained infima of foretellable times and restriction to `{σ < τ}`
 
 An infimum of countably many foretellable times need not be foretellable: on `ℝ≥0` every stopping
 time `τ` is the decreasing limit of the foretellable times `τ + 1 / n`. For a right-continuous
@@ -23,9 +23,7 @@ filtration it is foretellable if the infimum is almost surely attained
 
 This gives the stability property of foretellable times on which section theorems rest: for
 foretellable `σ` and `τ`, the restriction of `σ` to the event `{σ < τ}`, equal to `⊤` elsewhere, is
-foretellable (`TauCeti.IsForetellable.piecewise_lt_top`). The restriction of a foretellable `σ` to
-`{σ ≤ ρ}` is foretellable for every stopping time `ρ`, and every filtration
-(`TauCeti.IsForetellable.piecewise_le_top`).
+foretellable (`TauCeti.IsForetellable.restrict_lt`).
 
 The measure only enters through its null sets, so it is only assumed to be s-finite.
 
@@ -42,42 +40,6 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-
-section Restriction
-
-variable [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
-  [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ} {σ ρ : Ω → WithTop ι}
-
-/-- The restriction of a foretellable time `σ` to the event `{σ ≤ ρ}`, equal to `⊤` elsewhere, is
-foretellable for every stopping time `ρ`. -/
-theorem IsForetellable.piecewise_le_top [DecidablePred (· ∈ {ω | σ ω ≤ ρ ω})]
-    (hσ : IsForetellable 𝓕 σ P) (hρ : IsStoppingTime 𝓕 ρ) :
-    IsForetellable 𝓕 ({ω | σ ω ≤ ρ ω}.piecewise σ fun _ ↦ ⊤) P := by
-  classical
-  refine ⟨hσ.isStoppingTime.piecewise_top (hσ.isStoppingTime.measurableSet_le_stopping_time hρ), ?_⟩
-  obtain ⟨α, hα, hασ⟩ := hσ.exists_announces
-  obtain ⟨c, hc⟩ := TauCeti.exists_announces (⊤ : WithTop ι)
-  -- Follow `α n` as long as it is strictly below `ρ`, then move on to a sequence announcing `⊤`.
-  let G (n : ℕ) : Set Ω := {ω | σ ω ≤ (⊥ : ι)} ∪ {ω | ρ ω ≤ α n ω}ᶜ
-  have hG (n : ℕ) : MeasurableSet[(hα n).measurableSpace] (G n) :=
-    ((hα n).le_measurableSpace_of_const_le (fun _ ↦ bot_le) _ (hσ.isStoppingTime ⊥)).union
-      (hρ.measurableSet_stopping_time_le (hα n)).compl
-  have hcn (n : ℕ) : IsStoppingTime 𝓕 fun _ ↦ c n := by
-    simpa using (isForetellable_const (P := P) (𝓕 := 𝓕) (c n)).isStoppingTime
-  refine ⟨fun n ↦ (G n).piecewise (α n) fun ω ↦ max (α n ω) (c n), fun n ↦
-    (hα n).piecewise ((hα n).max (hcn n)) (hG n)
-      ((hα n).measurableSpace_mono ((hα n).max (hcn n)) (fun _ ↦ le_max_left _ _) _ (hG n)), ?_⟩
-  filter_upwards [hασ] with ω hω
-  by_cases hle : σ ω ≤ ρ ω
-  · have hmem (n : ℕ) : ω ∈ G n := by
-      rcases eq_bot_or_bot_lt (σ ω) with h0 | h0
-      · exact Or.inl h0.le
-      · exact Or.inr (not_le.2 ((hω.lt h0 n).trans_le hle))
-    simpa [hmem, hle] using hω
-  · have hlt : ρ ω < σ ω := not_le.1 hle
-    simpa [Set.piecewise, G, hle, (bot_le.trans_lt hlt).ne'] using hω.ite_lt_sup hc le_top hlt
-
-end Restriction
 
 section Infimum
 
@@ -169,7 +131,7 @@ theorem isForetellable_of_forall_le_of_exists_eq [SFinite P] {κ : Type*} [Count
 
 /-- For a right-continuous filtration and foretellable times `σ` and `τ`, the restriction of `σ` to
 the event `{σ < τ}`, equal to `⊤` elsewhere, is foretellable. -/
-theorem IsForetellable.piecewise_lt_top [SFinite P] {σ τ : Ω → WithTop ι}
+theorem IsForetellable.restrict_lt [SFinite P] {σ τ : Ω → WithTop ι}
     [DecidablePred (· ∈ {ω | σ ω < τ ω})]
     (hσ : IsForetellable 𝓕 σ P) (hτ : IsForetellable 𝓕 τ P) :
     IsForetellable 𝓕 ({ω | σ ω < τ ω}.piecewise σ fun _ ↦ ⊤) P := by
@@ -182,7 +144,7 @@ theorem IsForetellable.piecewise_lt_top [SFinite P] {σ τ : Ω → WithTop ι}
     simpa only [compl_ofPred, not_le] using
       (hτ.isStoppingTime.measurableSet_stopping_time_le hσs).compl
   refine isForetellable_of_forall_le_of_exists_eq
-    (fun n ↦ (hσ.piecewise_le_top (hρ n)).piecewise_top hA) (hσs.piecewise_top hlt) ?_ ?_
+    (fun n ↦ (hσ.restrict_le (hρ n)).piecewise_top hA) (hσs.piecewise_top hlt) ?_ ?_
   · filter_upwards [hann] with ω hω n
     by_cases h0 : (⊥ : WithTop ι) < τ ω
     · by_cases hn : σ ω ≤ ρ n ω

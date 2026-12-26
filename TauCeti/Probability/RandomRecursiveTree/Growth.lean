@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.RandomRecursiveTree.History
 public import TauCeti.Probability.Kernel.IonescuTulcea.Traj
 public import TauCeti.Probability.Kernel.PMF
+import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 
 /-!
 # The growth law of random recursive trees with affine attachment
@@ -30,7 +31,9 @@ as long as the chances are nonnegative, which also allows the boundary values `�
 `θ = -α`, provided `θ > -1`. The cylinder masses are then the products of the successive chances;
 under uniform attachment every stem of length `n` has mass `1 / n!`. The plane-oriented trees of
 Drmota, in which a new vertex chooses one of the `2n + 1` insertion slots of a plane tree with
-`n` edges, give `(α, θ) = (1 / 2, 1 / 2)`.
+`n` edges, give `(α, θ) = (1 / 2, 1 / 2)`. Finally, integrals of functions of finitely many
+entries are computed one step at a time by averaging the last entry over its chances, the
+form in which mean increments of statistics of the growing tree are evaluated.
 
 ## Main definitions
 
@@ -52,6 +55,9 @@ Drmota, in which a new vertex chooses one of the `2n + 1` insertion slots of a p
   the product of the chances along it.
 * `TauCeti.RandomRecursiveTree.History.FollowsGrowth.measureReal_stem_eq_inv_factorial`: under
   uniform attachment every stem of length `n` has mass `1 / n!`.
+* `TauCeti.RandomRecursiveTree.History.FollowsGrowth.integral_eq_integral_sum_chance_mul`: the
+  integral of a function of the first `n + 1` entries is the integral of its average over the
+  possible entries at position `n`, weighted by their chances.
 * `TauCeti.RandomRecursiveTree.History.chance_eq_degree_add_div`: the affine-degree
   specialization, with chance `(deg i + δ) / (2n + (n + 1)δ)`.
 * `TauCeti.RandomRecursiveTree.History.chance_zero_one`,
@@ -93,6 +99,12 @@ theorem weight_zero_right (α θ : ℝ) (h : History) (n : ℕ) :
 theorem weight_of_ne_zero (α θ : ℝ) (h : History) (n : ℕ) {i : ℕ} (hi : i ≠ 0) :
     h.weight α θ n i = 1 - α + α * h.children n i := by
   simp [weight, hi]
+
+/-- Step `n + 1` adds `α` to the weight of the parent `h n` of the new label. -/
+theorem weight_succ (α θ : ℝ) (h : History) (n i : ℕ) :
+    h.weight α θ (n + 1) i = h.weight α θ n i + if (h n : ℕ) = i then α else 0 := by
+  simp only [weight, children_succ]
+  split_ifs <;> push_cast <;> ring
 
 /-- The weights of the labels `0, …, n` at time `n` add up to `n + θ`. -/
 theorem sum_weight (α θ : ℝ) (h : History) (n : ℕ) :
@@ -425,6 +437,89 @@ theorem existsUnique_followsGrowth (hα : 0 ≤ α) (hα₁ : α ≤ 1) (hθ : -
       Set.eq_univ_of_forall fun b ↦ (Fin.fin_one_eq_zero b).trans (Fin.fin_one_eq_zero a).symm
     rw [h1, Measure.map_apply (by fun_prop) .univ, Set.preimage_univ, measure_univ,
       measure_univ]
+
+/-! ### Conditioning on the past -/
+
+/-- The fibre of the first `n` entries over a prefix `y` is the stem of length `n` of the
+history extending `y` by zeros. -/
+private theorem preimage_restrict_range_singleton (y : (k : range n) → Fin (k + 1)) :
+    (range n).restrict (π := fun k ↦ Fin (k + 1)) ⁻¹' {y} =
+      stem n (updateFinset (0 : History) (range n) y) := by
+  ext g
+  simp only [Set.mem_preimage, Set.mem_singleton_iff, funext_iff, Subtype.forall, restrict_def,
+    mem_stem, updateFinset, mem_range]
+  exact forall₂_congr fun k hk ↦ by simp [hk]
+
+/-- Changing the entry `n` of a history does not change its stem of length `n`. -/
+private theorem stem_update (h : History) (i : Fin (n + 1)) : stem n (update h n i) = stem n h :=
+  Set.ext fun _ ↦ forall₂_congr fun _ hk ↦ by rw [update_of_ne hk.ne]
+
+/-- The fibre of the first `n + 1` entries over a prefix `y` and an entry `i` at position `n` is
+the stem of length `n + 1` of the history extending them by zeros. -/
+private theorem preimage_restrict_range_prod_singleton (y : (k : range n) → Fin (k + 1))
+    (i : Fin (n + 1)) :
+    (fun g : History ↦ ((range n).restrict g, g n)) ⁻¹' {(y, i)} =
+      stem (n + 1) (update (updateFinset (0 : History) (range n) y) n i) := by
+  ext g
+  have := Set.ext_iff.mp (preimage_restrict_range_singleton y) g
+  simp only [Set.mem_preimage, Set.mem_singleton_iff] at this
+  simp only [Set.mem_preimage, Set.mem_singleton_iff, Prod.ext_iff, this, stem_succ, stem_update,
+    Set.mem_inter_iff, Set.mem_ofPred_eq, update_self]
+
+/-- **One step of the growth law.** For a finite measure following the growth law, the integral
+of a function of the first `n + 1` entries of the history is the integral of its conditional
+mean given the first `n` entries: the average of its values at the possible entries `i` at
+position `n`, weighted by their chances. -/
+theorem FollowsGrowth.integral_eq_integral_sum_chance_mul {μ : Measure History}
+    [IsFiniteMeasure μ] (hμ : FollowsGrowth μ α θ) {f : History → ℝ}
+    (hf : DependsOn f (Set.Iio (n + 1))) :
+    ∫ g, f g ∂μ = ∫ g, ∑ i : Fin (n + 1), g.chance α θ n i * f (update g n i) ∂μ := by
+  set e : ((k : range n) → Fin (k + 1)) → History := updateFinset (0 : History) (range n)
+  have he {g : History} {k : ℕ} (hk : k < n) : e ((range n).restrict g) k = g k := by
+    simp [e, updateFinset, hk]
+  -- the integrand on the right only depends on the first `n` entries
+  have hG (g : History) : ∑ i : Fin (n + 1), g.chance α θ n i * f (update g n i) =
+      ∑ i : Fin (n + 1), (e ((range n).restrict g)).chance α θ n i *
+        f (update (e ((range n).restrict g)) n i) := by
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [show chance α θ g n i = chance α θ (e ((range n).restrict g)) n i from
+      dependsOn_chance α θ n i fun k hk ↦ (he hk).symm]
+    congr 1
+    refine hf fun k hk ↦ ?_
+    rcases eq_or_ne k n with rfl | hkn
+    · simp
+    · rw [update_of_ne hkn, update_of_ne hkn, he (by grind)]
+  have hf' (g : History) : f g = f (update (e ((range n).restrict g)) n (g n)) :=
+    hf fun k hk ↦ by
+      rcases eq_or_ne k n with rfl | hkn
+      · simp
+      · rw [update_of_ne hkn, he (by grind)]
+  -- both integrands factor through finitely many entries, so both integrals are finite sums
+  rw [integral_congr_ae (Filter.Eventually.of_forall hf'),
+    integral_congr_ae (Filter.Eventually.of_forall hG),
+    integral_comp_eq_sum_measureReal_preimage_singleton (μ := μ)
+      ((Finset.measurable_restrict _).prodMk (measurable_pi_apply n)).aemeasurable
+      fun q ↦ f (update (e q.1) n q.2),
+    integral_comp_eq_sum_measureReal_preimage_singleton (μ := μ)
+      (Finset.measurable_restrict _).aemeasurable
+      fun y ↦ ∑ i, (e y).chance α θ n i * f (update (e y) n i),
+    Fintype.sum_prod_type]
+  refine sum_congr rfl fun y _ ↦ ?_
+  simp only [smul_eq_mul]
+  rw [preimage_restrict_range_singleton, mul_sum]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [preimage_restrict_range_prod_singleton, hμ, stem_update, update_self,
+    show chance α θ (update (e y) n i) n i = chance α θ (e y) n i from
+      dependsOn_chance α θ n i fun k hk ↦ update_of_ne (Set.mem_Iio.mp hk).ne _ _, mul_assoc]
+
+/-- Under a growth law, the total weight `n + θ` does not vanish from the first step on: otherwise
+all chances at time `n` would vanish, and so would the total mass. -/
+theorem FollowsGrowth.natCast_add_ne_zero {μ : Measure History} [IsProbabilityMeasure μ]
+    (hμ : FollowsGrowth μ α θ) (hn : n ≠ 0) : (n : ℝ) + θ ≠ 0 := by
+  intro h0
+  have := hμ.integral_eq_integral_sum_chance_mul (n := n) (f := fun _ ↦ (1 : ℝ))
+    fun _ _ _ ↦ rfl
+  simp [chance_of_ne_zero _ _ _ hn, h0] at this
 
 end History
 

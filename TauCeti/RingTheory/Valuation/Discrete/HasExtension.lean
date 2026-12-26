@@ -15,6 +15,8 @@ import TauCeti.Algebra.Order.Monoid.Unbundled.WithTop
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
 import TauCeti.RingTheory.Valuation.Denominator
+import TauCeti.RingTheory.Valuation.Discrete.Basic
+import TauCeti.RingTheory.Valuation.FiniteExtension
 import TauCeti.RingTheory.Valuation.NontrivialComap
 import TauCeti.RingTheory.Valuation.Surjective
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -44,6 +46,8 @@ finite extension the converse holds.
 
 * `Valuation.IsRankOneDiscrete.of_isFiniteRelIndex` and `Valuation.IsRankOneDiscrete.of_finite`:
   transfer of discreteness along finite-index and finite extensions.
+  `Valuation.IsRankOneDiscrete.of_moduleFinite_valuationSubring` is the case of a valuation ring
+  which is a finite module over that of `v`.
 * `ValuationSubring.isDiscreteValuationRing_comap_algebraMap` and
   `ValuationSubring.isDiscreteValuationRing_of_isDiscreteValuationRing_comap`: a valuation subring
   of an algebraic field extension `L / K` restricts to a discrete valuation ring of `K` when it is
@@ -52,6 +56,8 @@ finite extension the converse holds.
   `Valuation.normalizedRealAddVal_algebraMap`, and
   `Valuation.ramificationIdx_eq_ideal_ramificationIdx`: generator scaling, additive scaling, and
   agreement with `Ideal.ramificationIdx`.
+* `Valuation.ord_algebraMap_of_surjective`: for surjective `ℤᵐ⁰`-valued valuations, the order for
+  `w` is `w.ramificationIdx K` times the order for `v` on `K`.
 * `Valuation.normalization_comap_discreteNormalization` and `Valuation.ramificationIdx_eq_ordIndex`:
   compatibility with `ordIndex` and `normalization` on a division ring over a field.
 * `Valuation.realAddValOver_algebraMap`, `Valuation.exists_realAddValOver_eq_ratCast_iff_of_pos`,
@@ -104,6 +110,15 @@ theorem IsRankOneDiscrete.of_finite [Field K] [DivisionRing L] [Algebra K L] [Mo
     (v : Valuation K ΓK) [v.IsRankOneDiscrete] (w : Valuation L ΓL) [v.HasExtension w] :
     w.IsRankOneDiscrete :=
   of_isFiniteRelIndex v w
+
+/-- **Discreteness passes to finite extensions of valuation rings.** If `w` extends a rank-one
+discrete valuation `v` along a field extension and the valuation ring of `w` is a finite module over
+that of `v`, then `w` is rank-one discrete. -/
+theorem IsRankOneDiscrete.of_moduleFinite_valuationSubring [Field K] [Field L] [Algebra K L]
+    (v : Valuation K ΓK) [v.IsRankOneDiscrete] (w : Valuation L ΓL) [v.HasExtension w]
+    [Module.Finite v.valuationSubring w.valuationSubring] : w.IsRankOneDiscrete :=
+  have := v.moduleFinite_of_moduleFinite_valuationSubring w
+  of_finite v w
 
 end Discreteness
 
@@ -184,6 +199,17 @@ theorem ord_discreteNormalization_algebraMap (x : K) :
       w.ramificationIdx K * ord v.discreteNormalization x := by
   rw [ord_def, discreteNormalization_algebraMap v w x, WithZero.log_pow, nsmul_eq_mul, ord_def,
     mul_neg]
+
+omit hv hw in
+/-- For surjective `ℤᵐ⁰`-valued valuations `v` of `K` and `w` of `L` with `v.HasExtension w`, the
+order for `w` of an element of `K` is `w.ramificationIdx K` times its order for `v`. -/
+theorem ord_algebraMap_of_surjective (v : Valuation K ℤᵐ⁰) (w : Valuation L ℤᵐ⁰)
+    [v.HasExtension w] (hv : Function.Surjective v) (hw : Function.Surjective w) (x : K) :
+    w.ord (algebraMap K L x) = w.ramificationIdx K * v.ord x := by
+  have := IsRankOneDiscrete.of_surjective hv
+  have := IsRankOneDiscrete.of_surjective hw
+  simpa [discreteNormalization_eq_self_of_surjective hv,
+    discreteNormalization_eq_self_of_surjective hw] using ord_discreteNormalization_algebraMap v w x
 
 /-- **Ramification scaling of `intAddVal`.** Restricting `w.intAddVal` along `algebraMap K L`
 multiplies `v.intAddVal` by `w.ramificationIdx K`. -/

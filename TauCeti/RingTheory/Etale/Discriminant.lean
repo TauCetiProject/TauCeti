@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Etale.Field
 public import TauCeti.RingTheory.Discriminant.BaseChange
 public import TauCeti.RingTheory.Trace.Form
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.Ideal.Nonunits
 import Mathlib.RingTheory.Smooth.Fiber
@@ -24,6 +25,8 @@ algebra over any commutative ring is étale iff the discriminant of a basis is a
 
 * `TauCeti.Algebra.etale_iff_traceForm_nondegenerate`: an algebra over a field is étale iff its
   trace form is nondegenerate.
+* `TauCeti.Algebra.exists_discr_ne_zero_of_span_eq_top`: a spanning set of an étale algebra over a
+  field contains a family of nonzero discriminant.
 * `TauCeti.Algebra.algebraMap_discr_ne_zero_iff_etale_baseChange`: the discriminant of a basis has
   nonzero image in a field `K` iff the fibre `K ⊗[A] B` is étale over `K`.
 * `TauCeti.Algebra.etale_of_isUnit_discr`: a finite free algebra over any ring whose basis has unit
@@ -87,6 +90,23 @@ theorem Algebra.etale_iff_traceForm_nondegenerate (K B : Type*) [Field K] [CommR
     refine (Algebra.Etale.iff_exists_algEquiv_prod K B).mpr
       ⟨MaximalSpectrum B, inferInstance, F, inferInstance, inferInstance, e, fun m ↦ ?_⟩
     exact ⟨hfin m, ((traceForm_nondegenerate_tfae K (F m)).out 3 1).mp (hF m)⟩
+
+/-- **A spanning set of an étale algebra contains a family of nonzero discriminant.** If `s` spans
+the étale `K`-algebra `L`, then some family of `finrank K L` elements of `s` has nonzero
+discriminant. -/
+theorem Algebra.exists_discr_ne_zero_of_span_eq_top {K L : Type*} [Field K] [CommRing L]
+    [Algebra K L] [Algebra.Etale K L] {s : Set L} (hs : Submodule.span K s = ⊤) :
+    ∃ b : Fin (Module.finrank K L) → L, (∀ i, b i ∈ s) ∧ Algebra.discr K b ≠ 0 := by
+  classical
+  have : Module.Finite K L := Algebra.FormallyUnramified.finite_of_free K L
+  -- A basis of `L` drawn from `s`, indexed by `Fin (finrank K L)`. Its discriminant is nonzero
+  -- because the trace form of an étale algebra is nondegenerate.
+  let b₀ := Module.Basis.ofSpan hs.ge
+  let b := b₀.reindex (b₀.indexEquiv (Module.finBasis K L))
+  refine ⟨b, fun i ↦ ?_, ?_⟩
+  · simpa only [b, Module.Basis.reindex_apply] using Module.Basis.ofSpan_subset hs.ge ⟨_, rfl⟩
+  · exact (Algebra.discr_ne_zero_iff_traceForm_nondegenerate b).2
+      ((Algebra.etale_iff_traceForm_nondegenerate K L).1 inferInstance)
 
 /-- The discriminant of a basis of a finite free `A`-algebra `B` has nonzero image in a field `K`
 over `A` iff the fibre `K ⊗[A] B` is étale over `K`. -/

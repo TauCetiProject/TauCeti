@@ -28,6 +28,12 @@ The volume distortion follows from
 are two such factors and a distortion of the distance kernel. Thus `Lp.compOfMapLeSmul` applies
 to both the function and its difference field. This argument also works for vector-valued
 functions and does not require differentiability or a choice of pointwise representatives.
+
+When the map preserves the measure, only the kernel is distorted: for a measure-preserving
+`K`-Lipschitz map `f` and `d + s p ≥ 0`, the energy of `g ∘ f` is at most `(max K 1) ^ (d + s p)`
+times that of `g` (`MeasureTheory.MeasurePreserving.slobodeckijEnergy_comp_le`). This bound holds
+for functions rather than classes of finite energy, so it also applies to operators, such as
+extensions by reflection, that are defined on all of `Lᵖ`.
 -/
 
 public section
@@ -36,6 +42,38 @@ noncomputable section
 
 open MeasureTheory Module
 open scoped ENNReal NNReal
+
+namespace MeasureTheory.MeasurePreserving
+
+open TauCeti
+
+variable {E X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [OpensMeasurableSpace E] [SecondCountableTopology E] [NormedAddCommGroup X]
+  {μ ν : Measure E} [SFinite μ] {f : E → E} {K : ℝ≥0} {s : ℝ} {p : ℝ≥0∞}
+
+/-- **Energy under a measure-preserving Lipschitz map.** If `f` carries `μ` to `ν` and is
+`K`-Lipschitz, then for `d + s p ≥ 0` the Gagliardo–Slobodeckij energy of `g ∘ f` for `μ` is at
+most `(max K 1) ^ (d + s p)` times that of `g` for `ν`. In particular an isometry preserving the
+measure does not increase the energy. -/
+theorem slobodeckijEnergy_comp_le (hf : MeasurePreserving f μ ν) (hfK : LipschitzWith K f)
+    (hr : 0 ≤ (finrank ℝ E : ℝ) + s * p.toReal) {g : E → X} (hg : AEStronglyMeasurable g ν) :
+    slobodeckijEnergy μ s p (g ∘ f) ≤
+      (↑(max K 1) : ℝ≥0∞) ^ ((finrank ℝ E : ℝ) + s * p.toReal) * slobodeckijEnergy ν s p g := by
+  have : SFinite ν := hf.map_eq ▸ inferInstance
+  have hG : AEMeasurable (fun z : E × E =>
+      ‖g z.1 - g z.2‖ₑ ^ p.toReal / ‖z.1 - z.2‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal))
+      (ν.prod ν) :=
+    ((hg.comp_fst.sub hg.comp_snd).eNorm.pow_const _).div (by fun_prop)
+  rw [slobodeckijEnergy_def, slobodeckijEnergy_def, ← (hf.prod hf).lintegral_comp' hG,
+    ← lintegral_const_mul' _ _ (by finiteness)]
+  refine lintegral_mono fun z => ?_
+  simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, div_eq_mul_inv]
+  rw [mul_left_comm]
+  gcongr
+  simpa only [eDist_eq_eNorm_sub] using
+    hfK.lipschitzOnWith.inv_edist_rpow_le hr (Set.mem_univ z.1) (Set.mem_univ z.2)
+
+end MeasureTheory.MeasurePreserving
 
 namespace OpenPartialHomeomorph
 

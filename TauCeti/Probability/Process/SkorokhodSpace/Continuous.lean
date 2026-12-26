@@ -18,8 +18,10 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 limit with locally uniform convergence, even when the approximating paths jump. In particular
 the inclusion of continuous paths with the compact-open topology is a closed embedding
 (`TauCeti.Cadlag.isClosedEmbedding_ofContinuous`), so the continuous paths form a closed set
-(`TauCeti.Cadlag.isClosed_setOf_continuous`). This lets one transfer convergence in law
-of continuous processes to the space of càdlàg paths.
+(`TauCeti.Cadlag.isClosed_setOf_continuous`), and continuous paths depending jointly continuously
+on a parameter depend J1-continuously on it (`Continuous.cadlagOfContinuous`). The closed
+embedding lets one transfer convergence in law of continuous processes to the space of càdlàg
+paths.
 
 For the compact-interval analogue see P. Billingsley, *Convergence of Probability Measures*,
 second edition, §12, p. 124. A related statement for compact intervals is
@@ -48,6 +50,11 @@ def ofContinuous (f : C(ℝ≥0, E)) : Cadlag E :=
 @[simp] theorem coe_ofContinuous (f : C(ℝ≥0, E)) : ⇑(ofContinuous f) = ⇑f := by
   rfl
 
+/-- The inclusion sends constant continuous maps to constant paths. -/
+@[simp] theorem ofContinuous_const (e : E) : ofContinuous (.const ℝ≥0 e) = const e := by
+  ext t
+  simp
+
 /-- The image of the inclusion consists exactly of the continuous paths. -/
 -- Leave range membership to the generic simp rule, which closes the case of an image point.
 theorem mem_range_ofContinuous {x : Cadlag E} :
@@ -65,17 +72,9 @@ variable [PseudoEMetricSpace E] {l : Filter ι} {x : ι → Cadlag E} {y : Cadla
 
 /-- Locally uniform convergence implies J1 convergence, even at discontinuous limits. -/
 theorem tendsto_of_tendstoLocallyUniformly
-    (h : TendstoLocallyUniformly (fun i ↦ ⇑(x i)) y l) : Tendsto x l (𝓝 y) := by
-  refine tendsto_of_tendsto_orderIso (r := fun _ ↦ OrderIso.refl _) (fun _ ↦ tendsto_const_nhds)
-    fun T ↦ ?_
-  have hT : IsCompact (Iic T) := (Icc_bot (a := T)) ▸ isCompact_Icc
-  have hu := tendstoLocallyUniformly_iff_forall_isCompact.1 h _ hT
-  rw [ENNReal.tendsto_nhds_zero]
-  intro ε hε
-  filter_upwards [EMetric.tendstoUniformlyOn_iff.1 hu ε hε] with i hi
-  refine iSup₂_le fun t ht ↦ ?_
-  rw [OrderIso.refl_apply, edist_comm]
-  exact (hi t ht).le
+    (h : TendstoLocallyUniformly (fun i ↦ ⇑(x i)) y l) : Tendsto x l (𝓝 y) :=
+  tendsto_iff_exists_orderIso_tendstoLocallyUniformly.2
+    ⟨fun _ ↦ OrderIso.refl _, fun _ ↦ tendsto_const_nhds, h⟩
 
 /-- J1 convergence to a continuous path is equivalent to locally uniform convergence.
 The approximating paths need only be càdlàg. -/
@@ -120,5 +119,13 @@ theorem isClosedEmbedding_ofContinuous : IsClosedEmbedding (ofContinuous (E := E
 theorem isClosed_setOf_continuous : IsClosed {x : Cadlag E | Continuous x} := by
   simpa only [← mem_range_ofContinuous, ofPred_mem_eq] using
     (isClosedEmbedding_ofContinuous (E := E)).isClosed_range
+
+/-- Continuous paths `f a` depending jointly continuously on the parameter `a` and on time depend
+J1-continuously on `a`. -/
+theorem _root_.Continuous.cadlagOfContinuous {X : Type*} [TopologicalSpace X] {f : X → ℝ≥0 → E}
+    (hf : Continuous (Function.uncurry f)) :
+    Continuous fun a ↦ ofContinuous ⟨f a, hf.uncurry_left a⟩ :=
+  isClosedEmbedding_ofContinuous.continuous.comp
+    (ContinuousMap.continuous_of_continuous_uncurry _ hf)
 
 end TauCeti.Cadlag

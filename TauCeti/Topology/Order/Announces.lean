@@ -199,7 +199,7 @@ end Announces
 
 /-- If the sequences `u i` announce `t i` for every `i : ℕ`, the diagonal maxima
 `n ↦ max_{i ≤ n} u i n` announce the least upper bound of the `t i`. The pointwise suprema
-`⨆ i, u i n` need not: on `ℕ`, the sequences `u i n = i + n` announce `⊤`, and
+`⨆ i, u i n` need not: on `WithTop ℕ`, the sequences `u i n = i + n` announce `⊤`, and
 `⨆ i, u i n = ⊤` for every `n`. -/
 theorem announces_of_isLUB {u : ℕ → ℕ → α} {t : ℕ → α}
     (h : ∀ i, Announces (u i) (t i)) (hs : IsLUB (range t) s) :
