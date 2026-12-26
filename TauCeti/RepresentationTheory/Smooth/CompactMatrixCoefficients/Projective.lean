@@ -24,9 +24,11 @@ fixed by `K`, the subgroup `K` is compact, and the matrix coefficients of `l` gi
 map from `ρ` to the permutation representation on `G ⧸ K`
 (`Representation.cosetMatrixCoefficient`).
 
-This map has a left inverse `[g K] ↦ ρ(g) v` for a suitable vector `v` fixed by `K`. So `ρ` is a
-direct summand of the permutation representation on `G ⧸ K`, which is projective. The smooth dual of
-`ρ` is again irreducible and compact, and therefore `ρ` is injective as well.
+Suppose moreover that the compact open subgroups of `G` form a neighbourhood basis of `1`. Then
+such `K` and `l` exist if `ρ` is irreducible, and the map has a left inverse `[g K] ↦ ρ(g) v` for a
+suitable vector `v` fixed by `K`. So `ρ` is a direct summand of the permutation representation on
+`G ⧸ K`, which is projective. The smooth dual of `ρ` is again irreducible and compact, and therefore
+`ρ` is injective as well.
 
 ## Main results
 
@@ -35,7 +37,7 @@ direct summand of the permutation representation on `G ⧸ K`, which is projecti
 * `TauCeti.SmoothRep.projective_of_hasCompactMatrixCoefficients` and
   `TauCeti.SmoothRep.injective_of_hasCompactMatrixCoefficients`: an irreducible compact
   representation over a star-ordered field is projective and injective among the smooth
-  representations.
+  representations, if the compact open subgroups form a neighbourhood basis of `1`.
 
 ## References
 
