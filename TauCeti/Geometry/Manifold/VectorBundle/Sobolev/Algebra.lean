@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.Product
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Surjective
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Lp
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LowerExponent
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HomMultiplication.Basic
@@ -97,7 +98,8 @@ for `1 < p < ∞` and `s p > n`, a continuous bilinear map `H^{s,p}(W) × H^{s,p
   `besselPotentialToDistribution_besselPotentialHomMulOfFinrankLtL`.
 * `TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL`: the continuous bilinear map of
   `H^s` sections induced by a smooth fibrewise bilinear map for `n < 2 s`, with
-  `TauCeti.SquareChartPartition.toDistribution_sobolevBilinOfFinrankLtTwoMulL`.
+  `TauCeti.SquareChartPartition.toDistribution_sobolevBilinOfFinrankLtTwoMulL` and, on smooth
+  sections, `TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection`.
 * `TauCeti.SquareChartPartition.besselPotentialBilinOfFinrankLtL`: the continuous bilinear map of
   `H^{s,p}` sections induced by a smooth fibrewise bilinear map for `s p > n`, with
   `besselPotentialToDistribution_besselPotentialBilinOfFinrankLtL`; the pointwise product is
@@ -669,6 +671,23 @@ theorem toDistribution_sobolevBilinOfFinrankLtTwoMulL (hs : finrank ℝ E < 2 * 
     (hu.clm_bundle_apply Q.contMDiff.continuous) hv
     ((A.toDistribution_sobolevMapCLM _ Q.contMDiff α).trans
       (by rw [hα, mapCLM_ofSection _ hu])) hβ
+
+/-- The bilinear map `TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL` induced by `Q`
+extends the pointwise application of `Q` to smooth sections. -/
+@[simp]
+theorem sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection (hs : finrank ℝ E < 2 * s)
+    (a : Cₛ^∞⟮𝓘(ℝ, E); G, W⟯) (σ : Cₛ^∞⟮𝓘(ℝ, E); G', W'⟯) :
+    A.sobolevBilinOfFinrankLtTwoMulL A' A₂ Q hs (A.ofContMDiffSection s a)
+      (A'.ofContMDiffSection s σ) = A₂.ofContMDiffSection s ((Q.clmApply a).clmApply σ) := by
+  refine A₂.toDistribution_injective s ?_
+  rw [toDistribution_sobolevBilinOfFinrankLtTwoMulL A A' A₂ Q hs
+    (a.contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, E))
+    (σ.contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, E))
+    (A.toDistribution_ofContMDiffSection s a) (A'.toDistribution_ofContMDiffSection s σ),
+    toDistribution_ofContMDiffSection]
+  congr 1
+  ext x
+  simp
 
 /-- If the fibrewise bilinear map `Q : W × W → W₂` is symmetric, so is the bilinear map it induces
 on `H^s` sections. -/

@@ -41,6 +41,7 @@ and `0`; the rank of each product is the product of the ranks
 * `SimpleGraph.adjSpectrum_completeBipartiteGraph`: the spectrum of `K_{a,b}`.
 * `SimpleGraph.largestEigenvalue_completeBipartiteGraph`: the largest adjacency eigenvalue of
   `K_{a,b}` is `√(ab)`.
+* `SimpleGraph.isRamanujan_completeBipartiteGraph`: `K_{q+1,q+1}` is Ramanujan for `q`.
 * `SimpleGraph.adjSpectrum_completeEquipartiteGraph`: the spectrum of `K_{r × t}`.
 
 ## References
@@ -162,6 +163,22 @@ theorem largestEigenvalue_completeBipartiteGraph [Nonempty V] [Nonempty W] :
   rw [hspec] at hmem
   simp only [Multiset.mem_cons, Multiset.mem_replicate] at hmem
   rcases hmem with h | h | ⟨-, h⟩ <;> linarith
+
+/-- `K_{q+1,q+1}` is a Ramanujan graph for the parameter `q`: its adjacency eigenvalues are
+`±(q + 1)` and `0`. -/
+theorem isRamanujan_completeBipartiteGraph {q : ℕ} (hV : Fintype.card V = q + 1)
+    (hW : Fintype.card W = q + 1) : (completeBipartiteGraph V W).IsRamanujan q := by
+  have : Nonempty V := Fintype.card_pos_iff.1 (by omega)
+  have : Nonempty W := Fintype.card_pos_iff.1 (by omega)
+  have habs : |(q : ℝ) + 1| = q + 1 := abs_of_nonneg (by positivity)
+  rw [isRamanujan_iff_adjSpectrum, adjSpectrum_completeBipartiteGraph, hV, hW,
+    Real.sqrt_mul_self (by positivity)]
+  intro θ hθ hne
+  simp only [Multiset.mem_cons, Multiset.mem_replicate, Nat.cast_add, Nat.cast_one] at hθ
+  rcases hθ with rfl | rfl | ⟨-, rfl⟩
+  · exact absurd habs hne
+  · exact absurd (by rw [abs_neg, habs]) hne
+  · simp
 
 /-- The adjacency matrix `J - I` of the complete graph on `n` vertices is `(n - 1) P - (I - P)`,
 for the averaging matrix `P = J / n`. -/
