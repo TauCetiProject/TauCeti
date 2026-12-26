@@ -14,6 +14,7 @@ import TauCeti.Analysis.Complex.Parameter.IteratedDeriv
 import TauCeti.Analysis.Complex.Taylor.CauchyEstimate
 import TauCeti.Analysis.Complex.UniformLimit
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Topology.MetricSpace.Contracting
 
 /-!
 # Cauchy estimates for Runge–Kutta methods
@@ -133,14 +134,11 @@ private theorem existsUnique_isFixedPt [CompleteSpace E] (hR : 0 < R) (hκ₀ : 
     (hh : ‖h‖ * (2 * κ * M / R) < 1) {y : E} (hy : y ∈ closedBall y₀ R) :
     ∃! x, x ∈ closedBall (0 : Fin s → E) (R / 2) ∧ IsFixedPt (T.displacementMap f h y) x := by
   have hmaps := mapsTo_displacementMap hR hκ hfM hM hh hy
-  have hcontr : ContractingWith (‖h‖ * (2 * κ * M / R)).toNNReal (hmaps.restrict _ _ _) :=
-    ⟨Real.toNNReal_lt_one.mpr hh,
-      (lipschitzOnWith_displacementMap hR hκ₀ hκ hf hfM hM le_rfl hy).mapsToRestrict hmaps⟩
-  obtain ⟨x, hx, hfx, -⟩ := hcontr.exists_fixedPoint' isClosed_closedBall.isComplete hmaps
-    (mem_closedBall_self (by positivity)) (edist_ne_top _ _)
-  refine ⟨x, ⟨hx, hfx⟩, fun x' hx' ↦ ?_⟩
-  exact congrArg Subtype.val (hcontr.fixedPoint_unique' (x := ⟨x', hx'.1⟩) (y := ⟨x, hx⟩)
-    (Subtype.ext hx'.2) (Subtype.ext hfx))
+  obtain ⟨x, hx, hfx, huniq, -⟩ :=
+    (lipschitzOnWith_displacementMap hR hκ₀ hκ hf hfM hM le_rfl
+      hy).exists_unique_isFixedPt_of_mapsTo (Real.toNNReal_lt_one.mpr hh) hmaps Subset.rfl
+      isClosed_closedBall.isComplete ⟨0, mem_closedBall_self (by positivity)⟩
+  exact ⟨x, ⟨hx, hfx⟩, fun x' hx' ↦ huniq x' hx'.1 hx'.2⟩
 
 /-- The increment of the method is holomorphic in any parameter on which the step and the point
 depend holomorphically. -/

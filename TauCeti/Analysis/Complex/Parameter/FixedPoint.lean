@@ -11,6 +11,7 @@ public import Mathlib.Topology.MetricSpace.Contracting
 import Mathlib.Analysis.Calculus.FDeriv.Const
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Complex.UniformLimit
+import TauCeti.Topology.MetricSpace.Contracting
 
 /-!
 # Holomorphic dependence of fixed points on a parameter
@@ -65,9 +66,10 @@ theorem differentiableOn_of_forall_contractingWith [CompleteSpace X] {U : Set V}
       dist ((F p)^[n] (v p₀)) (v p) ≤ K ^ n * (dist (v p₀) (F p (v p₀)) / (1 - K)) := by
     have hfix : IsFixedPt ((hmaps p hp).restrict _ _ _) ⟨v p, (hv p hp).1⟩ :=
       Subtype.ext (hv p hp).2
-    have h := ((hF p hp).toLipschitzWith.iterate n).dist_le_mul ⟨v p₀, hx₀⟩ ⟨v p, (hv p hp).1⟩
-    rw [(hfix.iterate n).eq, (hmaps p hp).iterate_restrict, NNReal.coe_pow] at h
-    exact h.trans (mul_le_mul_of_nonneg_left ((hF p hp).dist_le_of_fixedPoint _ hfix)
+    have h := ((hmaps p hp).lipschitzOnWith_iff_restrict.mpr
+      (hF p hp).toLipschitzWith).dist_iterate_le_of_isFixedPt (hmaps p hp) hx₀ (hv p hp).1
+        (hv p hp).2 n
+    exact h.trans (mul_le_mul_of_nonneg_left ((hF p hp).dist_le_of_fixedPoint ⟨v p₀, hx₀⟩ hfix)
       (by positivity))
   -- Near `p₀` that length is less than `1`, so there the convergence is uniform.
   have hnear : ∀ᶠ p in 𝓝 p₀, p ∈ U ∧ dist (v p₀) (F p (v p₀)) < 1 := by
