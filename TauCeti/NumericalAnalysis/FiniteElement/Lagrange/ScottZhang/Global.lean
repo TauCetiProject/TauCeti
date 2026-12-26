@@ -37,8 +37,9 @@ so every cell lies in at most `N` patches. Raising the local bounds to the power
 over the cells then counts each term at most `N` times
 (`TauCeti.SimplicialMesh.sum_rpow_le_of_le_sum_inter_nonempty`).
 
-In dimension one, neighbouring cells need not have comparable diameters, and the estimates instead
-come from the fact that the operator is nodal interpolation there; that case is not treated here.
+In dimension one, neighbouring cells need not have comparable diameters. There the functionals at
+the vertices are point values, so the operator acts cell by cell and the estimates are local to each
+cell; that case is not treated here.
 
 ## References
 
