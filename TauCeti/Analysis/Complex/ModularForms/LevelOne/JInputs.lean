@@ -337,20 +337,10 @@ expansion of `Δ` is `X` times the cube of the expansion of `E₄`. -/
 theorem qExpansion_qParam_mul_j_mul_qExpansion_discriminant :
     qExpansion 1 (fun τ : ℍ ↦ 𝕢 1 τ * j τ) * qExpansion 1 discriminant =
       PowerSeries.X * qExpansion 1 E₄ ^ 3 := by
-  have hΔ := ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-    one_mem_strictPeriods_SL
-  have hE := ModularFormClass.analyticAt_cuspFunction_zero (E₄.pow 3) one_pos
-    one_mem_strictPeriods_SL
-  have hq := TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam 1
-  have hfun : (fun τ : ℍ ↦ 𝕢 1 τ * j τ) * ⇑CuspForm.discriminant =
-      (fun τ : ℍ ↦ 𝕢 1 τ) * ⇑(E₄.pow 3) := by
-    rw [ModularForm.coe_pow]
-    funext τ
-    simp only [Pi.mul_apply, Pi.pow_apply, CuspForm.coe_discriminant, j_apply]
-    field_simp [discriminant_ne_zero]
-  rw [← CuspForm.coe_discriminant, ← qExpansion_mul analyticAt_cuspFunction_qParam_mul_j hΔ,
-    hfun, qExpansion_mul hq hE, TauCeti.UpperHalfPlane.qExpansion_qParam one_pos,
-    ModularForm.qExpansion_pow one_pos one_mem_strictPeriods_SL]
+  have h := _root_.ModularForm.qExpansion_qParam_mul_div_discriminant_mul_qExpansion_discriminant
+    (E₄.pow 3)
+  rw [_root_.ModularForm.qExpansion_pow one_pos one_mem_strictPeriods_SL] at h
+  simpa only [j_apply, _root_.ModularForm.coe_pow, Pi.pow_apply, mul_div_assoc] using h
 
 /-- The coefficient of `qⁿ⁺¹` in `q j · Δ = q E₄³`, as an identity of power-series
 coefficients. -/
