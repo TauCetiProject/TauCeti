@@ -65,7 +65,8 @@ The brackets are written out as `(1 + ‖x‖ ^ 2) ^ (s / 2)`, the weight of Mat
   `⟨c • x⟩ ^ s ≤ c ^ |s| ⟨x⟩ ^ s`.
 * `TauCeti.one_add_norm_smul_sq_rpow_le_max_mul`,
   `TauCeti.min_mul_one_add_norm_sq_rpow_le_one_add_norm_smul_sq_rpow`: the sharp form for every
-  `c ≠ 0`, `min 1 (|c| ^ s) ⟨x⟩ ^ s ≤ ⟨c • x⟩ ^ s ≤ max 1 (|c| ^ s) ⟨x⟩ ^ s`.
+  `c ≠ 0`, `min 1 (|c| ^ s) ⟨x⟩ ^ s ≤ ⟨c • x⟩ ^ s ≤ max 1 (|c| ^ s) ⟨x⟩ ^ s`; the lower bound
+  holds for every real `c`.
 * `TauCeti.one_add_norm_sq_rpow_le_mul_of_norm_le_mul`: if only `‖x‖ ≤ c ‖y‖`, then
   `⟨x⟩ ^ s ≤ (1 + c ^ 2) ^ (s / 2) ⟨y⟩ ^ s` for `s ≥ 0`; this compares `⟨A y⟩` with `⟨y⟩` for a
   continuous linear map `A`.
@@ -101,7 +102,7 @@ The brackets are written out as `(1 + ‖x‖ ^ 2) ^ (s / 2)`, the weight of Mat
   `a, R > 0`, every power `⟨ξ⟩ ^ u` is at most a constant times `R ^ u`.
 * `TauCeti.one_add_norm_smul_sq_rpow_le_max_mul_rpow`: on an annulus `0 < c ≤ ‖ζ‖ ≤ d`, the
   bracket power `(1 + ‖t ζ‖ ^ 2) ^ (u / 2)` is `O(t ^ u)` for `t ≥ 1`.
-* `TauCeti.exists_pos_forall_mul_one_add_norm_sq_rpow_le_of_lt`: for `d' < d` and `M ≥ 0`
+* `TauCeti.exists_pos_forall_mul_one_add_norm_sq_rpow_le_of_lt`: for `d' < d` and real `M`
   there is `r₀ > 0` with `M ρ ⟨ξ⟩ ^ d' ≤ (1 + ρ ⟨ξ⟩ ^ d) / 2` for `0 ≤ ρ < r₀`, so a weight of
   lower order is relatively small for small parameters.
 
@@ -346,11 +347,15 @@ theorem one_add_norm_smul_sq_rpow_le_max_mul [SeminormedAddCommGroup E] [NormedS
 
 omit [SeminormedAddGroup E] in
 /-- **Sharp scaling of the Japanese bracket weight, lower bound.** Rescaling the argument by
-`c ≠ 0` multiplies the weight by at least `min 1 (|c| ^ s)`:
-`min 1 (|c| ^ s) (1 + ‖x‖ ^ 2) ^ (s / 2) ≤ (1 + ‖c • x‖ ^ 2) ^ (s / 2)` for every real `s`. -/
+`c` multiplies the weight by at least `min 1 (|c| ^ s)`:
+`min 1 (|c| ^ s) (1 + ‖x‖ ^ 2) ^ (s / 2) ≤ (1 + ‖c • x‖ ^ 2) ^ (s / 2)` for every real `s`. The
+factor is sharp for `c ≠ 0`; for `c = 0` and `s < 0` it is `0` by the convention `0 ^ s = 0`, and
+the bound is trivial, although the factor `1` would do. -/
 theorem min_mul_one_add_norm_sq_rpow_le_one_add_norm_smul_sq_rpow [SeminormedAddCommGroup E]
-    [NormedSpace ℝ E] {c : ℝ} (hc : c ≠ 0) (s : ℝ) (x : E) :
+    [NormedSpace ℝ E] (c s : ℝ) (x : E) :
     min 1 (|c| ^ s) * (1 + ‖x‖ ^ 2) ^ (s / 2) ≤ (1 + ‖c • x‖ ^ 2) ^ (s / 2) := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · rcases eq_or_ne s 0 with rfl | hs <;> simp [Real.zero_rpow, *]
   have h := one_add_norm_smul_sq_rpow_le_max_mul (inv_ne_zero hc) s (c • x)
   rw [inv_smul_smul₀ hc, abs_inv, Real.inv_rpow (abs_nonneg c)] at h
   have hb : 0 < |c| ^ s := Real.rpow_pos_of_pos (abs_pos.2 hc) s
@@ -574,15 +579,17 @@ theorem one_add_norm_smul_sq_rpow_le_max_mul_rpow [SeminormedAddCommGroup E] [No
     ⟨by rw [htζ]; nlinarith, by rw [htζ]; nlinarith [one_le_pow₀ (n := 2) ht]⟩ u
 
 /-- **A weight of lower order is relatively small for small parameters.** For orders `d' < d`
-and every `M ≥ 0` there is `r₀ > 0` with `M ρ ⟨ξ⟩ ^ d' ≤ (1 + ρ ⟨ξ⟩ ^ d) / 2` for all `ξ` and
+and every real `M` there is `r₀ > 0` with `M ρ ⟨ξ⟩ ^ d' ≤ (1 + ρ ⟨ξ⟩ ^ d) / 2` for all `ξ` and
 `0 ≤ ρ < r₀`: the relative size `ρ ⟨ξ⟩ ^ d' / (1 + ρ ⟨ξ⟩ ^ d)` of a perturbation of order `d'` of a
 symbol of order `d` is uniformly small as `ρ → 0`. At large frequencies the ratio is at most
 `⟨ξ⟩ ^ (d' - d)`; on the remaining bounded set of frequencies it is at most a constant times
 `ρ`. -/
-theorem exists_pos_forall_mul_one_add_norm_sq_rpow_le_of_lt {d d' : ℝ} (hd : d' < d) {M : ℝ}
-    (hM : 0 ≤ M) :
+theorem exists_pos_forall_mul_one_add_norm_sq_rpow_le_of_lt {d d' : ℝ} (hd : d' < d) (M : ℝ) :
     ∃ r₀ : ℝ, 0 < r₀ ∧ ∀ ξ : E, ∀ ρ : ℝ, 0 ≤ ρ → ρ < r₀ →
       M * (ρ * (1 + ‖ξ‖ ^ 2) ^ (d' / 2)) ≤ (1 + ρ * (1 + ‖ξ‖ ^ 2) ^ (d / 2)) / 2 := by
+  rcases lt_or_ge M 0 with hM | hM
+  · exact ⟨1, one_pos, fun ξ ρ hρ _ ↦
+      (mul_nonpos_of_nonpos_of_nonneg hM.le (by positivity)).trans (by positivity)⟩
   set ε := d - d'
   have hε : 0 < ε := sub_pos.2 hd
   -- Beyond `1 + ‖ξ‖² ≥ Λ` the ratio `⟨ξ⟩ ^ (d' - d) ≤ Λ ^ (-ε / 2)` is at most `1 / (2 (M + 1))`.
