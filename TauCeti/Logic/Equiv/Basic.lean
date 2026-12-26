@@ -141,6 +141,21 @@ theorem subtypeCongr_apply_subtype_of_neg (x : {x // ¬p x}) : subtypeCongr e f 
 
 end subtypeCongr
 
+/-- A swap exchanges two distinct points exactly when its arguments are those points
+in either order. -/
+theorem swap_eq_swap_iff_of_ne {α : Sort*} [DecidableEq α] {a b i j : α} (hij : i ≠ j) :
+    swap a b = swap i j ↔ a = i ∧ b = j ∨ a = j ∧ b = i := by
+  constructor
+  · intro h
+    have hi : swap a b i ≠ i := by rw [h, swap_apply_left]; exact hij.symm
+    rcases (swap_apply_ne_self_iff.mp hi).2 with rfl | rfl
+    · exact Or.inl ⟨rfl, swap_injective_of_left _ h⟩
+    · rw [swap_comm] at h
+      exact Or.inr ⟨swap_injective_of_left _ h, rfl⟩
+  · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
+    · rfl
+    · exact swap_comm _ _
+
 /-- The transposition of two points of a linear order, written with the smaller point first. -/
 theorem swap_min_max {α : Type*} [LinearOrder α] (a b : α) :
     swap (min a b) (max a b) = swap a b := by
