@@ -29,7 +29,7 @@ Two facts need neither fields nor full lattices, only that `V` is the scalar ext
 `L`. Then `W` is the scalar extension `F ⊗[S] L'` of the extended lattice `L'`
 (`IsBaseChange.subtype_span_image`). And a semilinear endomorphism of `W` compatible with one of `V`
 that maps `L` bijectively onto itself maps `L'` bijectively onto itself
-(`IsBaseChange.bijOn_span_image`), if it is semilinear for an automorphism of `F` and the
+(`IsBaseChange.bijOn_span_image`), if it is semilinear for a bijective endomorphism of `F` and the
 coefficient endomorphisms of `R` and `S` are surjective.
 -/
 
@@ -139,27 +139,25 @@ theorem IsBaseChange.subtype_span_image (hf : IsBaseChange F f) (hL : IsBaseChan
 omit [Algebra R S] [IsScalarTower R S F] [IsScalarTower R S W] in
 /-- Let `V` be the scalar extension of `L`, and let `θ` be a semilinear endomorphism of `V` that
 maps `L` bijectively onto itself. If all the coefficient endomorphisms are compatible, those of `R`
-and `S` are surjective and the one of `F` is an automorphism, then the endomorphism `Θ` of `W` that
+and `S` are surjective and the one of `F` is bijective, then the endomorphism `Θ` of `W` that
 extends `θ` maps the extended lattice of `L` bijectively onto itself. -/
 theorem IsBaseChange.bijOn_span_image (hf : IsBaseChange F f) (hL : IsBaseChange K L.subtype)
     {ρ : R →+* R} (hρ : Function.Surjective ρ) {ρ' : S →+* S} [RingHomSurjective ρ']
-    {σ : K →+* K} {τ : F ≃+* F}
+    {σ : K →+* K} {τ : F →+* F} (hτb : Function.Bijective τ)
     (hσ : ∀ r, σ (algebraMap R K r) = algebraMap R K (ρ r))
     (hτ : ∀ a, τ (algebraMap K F a) = algebraMap K F (σ a))
     (hτ' : ∀ s, τ (algebraMap S F s) = algebraMap S F (ρ' s))
-    {θ : V →ₛₗ[σ] V} {Θ : W →ₛₗ[(τ : F →+* F)] W} (hΘ : ∀ x, Θ (f x) = f (θ x))
+    {θ : V →ₛₗ[σ] V} {Θ : W →ₛₗ[τ] W} (hΘ : ∀ x, Θ (f x) = f (θ x))
     (h : Set.BijOn θ L L) :
     Set.BijOn Θ (span S (f '' (L : Set V))) (span S (f '' (L : Set V))) := by
-  have hτ₀ (s : S) : (τ : F →+* F) (algebraMap S F s) = algebraMap S F (ρ' s) := by
-    rw [RingHom.coe_coe, hτ']
   have himage : Θ '' span S (f '' (L : Set V)) = span S (f '' (L : Set V)) := by
-    rw [← Θ.coe_restrictScalarsₛₗ hτ₀, ← map_coe, map_span, ← Set.image_comp,
-      show Θ.restrictScalarsₛₗ hτ₀ ∘ f = f ∘ θ from funext <| by simpa using hΘ, Set.image_comp,
+    rw [← Θ.coe_restrictScalarsₛₗ hτ', ← map_coe, map_span, ← Set.image_comp,
+      show Θ.restrictScalarsₛₗ hτ' ∘ f = f ∘ θ from funext <| by simpa using hΘ, Set.image_comp,
       h.image_eq]
   have hg : IsBaseChange F (f.restrictScalars R ∘ₗ L.subtype) := hL.comp hf
   have hθ : Set.BijOn (θ.restrictScalarsₛₗ hσ) L L := by simpa using h
   have hbij : Function.Bijective Θ :=
-    hg.bijective_of_bijective hg hρ
+    hg.bijective_of_bijective hg hρ hτb
       (fun r ↦ by simp only [IsScalarTower.algebraMap_apply R K F, hτ, hσ])
       ((LinearMap.bijective_restrict_iff fun _ hx ↦ hθ.mapsTo hx).2 hθ) (fun x ↦ by simp [hΘ])
   simpa only [himage] using hbij.injective.bijOn_image (s := span S (f '' (L : Set V)))

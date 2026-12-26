@@ -26,6 +26,8 @@ iterates of a scalar multiple `c • φ` are the iterates of `φ`, scaled by the
 ## Main results
 
 * `LinearMap.semilinearIterate`: the iterate with a specified scalar twist.
+* `LinearMap.zpowSMulIterate`: the multiple `u ^ c • φ^[n]` of an iterate by a power of a unit, with
+  a specified scalar twist.
 * `LinearMap.linearIterate`: the linear endomorphism induced by a semilinear iterate whose
   scalar twist is the identity.
 * `LinearMap.iterate_smul_apply_eq_twistedNorm_smul`: the iterates of `c • φ` for a semilinear map
@@ -90,6 +92,26 @@ def semilinearIterate {E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
 @[simp↓] theorem semilinearIterate_apply {E V : Type*} [Semiring E] [AddCommMonoid V]
     [Module E V] {σ τ : E →+* E} (φ : V →ₛₗ[σ] V) {n : ℕ} (hn : (σ : E → E)^[n] = τ)
     (v : V) : φ.semilinearIterate hn v = φ^[n] v := (rfl)
+
+/-- The multiple `u ^ c • φ^[n]` of the `n`-fold iterate of a `σ`-semilinear map by a power of a
+unit `u`. It is `τ`-semilinear when `τ = σ^[n]`. -/
+def zpowSMulIterate {E V : Type*} [CommSemiring E] [AddCommMonoid V] [Module E V]
+    {σ τ : E →+* E} (φ : V →ₛₗ[σ] V) (u : Eˣ) (c : ℤ) {n : ℕ} (hn : (σ : E → E)^[n] = τ) :
+    V →ₛₗ[τ] V :=
+  u ^ c • φ.semilinearIterate hn
+
+/-- The underlying function of `LinearMap.zpowSMulIterate`. -/
+@[simp] theorem coe_zpowSMulIterate {E V : Type*} [CommSemiring E] [AddCommMonoid V]
+    [Module E V] {σ τ : E →+* E} (φ : V →ₛₗ[σ] V) (u : Eˣ) (c : ℤ) {n : ℕ}
+    (hn : (σ : E → E)^[n] = τ) : ⇑(φ.zpowSMulIterate u c hn) = u ^ c • φ^[n] := by
+  simp [zpowSMulIterate]
+
+/-- The value of `LinearMap.zpowSMulIterate` at a vector. As for
+`LinearMap.restrictScalarsₛₗ_apply`, `simp` proves this by `LinearMap.coe_zpowSMulIterate`. -/
+theorem zpowSMulIterate_apply {E V : Type*} [CommSemiring E] [AddCommMonoid V]
+    [Module E V] {σ τ : E →+* E} (φ : V →ₛₗ[σ] V) (u : Eˣ) (c : ℤ) {n : ℕ}
+    (hn : (σ : E → E)^[n] = τ) (x : V) : φ.zpowSMulIterate u c hn x = u ^ c • φ^[n] x := by
+  simp
 
 /-- The iterate of a semilinear endomorphism is linear when the corresponding iterate
 of its scalar endomorphism is the identity. The coercion of `RingHom.id E` to a function

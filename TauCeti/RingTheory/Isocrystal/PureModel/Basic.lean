@@ -17,6 +17,7 @@ import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.LinearAlgebra.Basis.RangeSpan
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.Pi
@@ -229,13 +230,13 @@ theorem span_range_basis {ι : Type*} [Finite ι] {σ₀ : A₀ →+* A₀}
     (hee' : span A₀ (Set.range e') = span A₀ (Set.range e))
     (he : ∀ i, ϖ ^ c • Φ^[d] (e i) = e' i) :
     Φ.IsPureModel ϖ c d (span A₀ (Set.range e)) := by
+  have : RingHomSurjective σ₀ := ⟨hσ₀⟩
   have hσ' := RingHom.pow_apply_algebraMap hσ d
-  let Θ : M →ₛₗ[σ ^ d] M := ϖ ^ c • Φ.semilinearIterate (RingHom.coe_pow σ d).symm
-  have hΘ : ⇑Θ = ϖ ^ c • Φ^[d] := by simp [Θ]
-  have hΘe (i : ι) : Θ (e i) = e' i := by simp [hΘ, he]
-  have : RingHomSurjective (σ₀ ^ d) := ⟨by rw [RingHom.coe_pow]; exact hσ₀.iterate d⟩
-  refine .of_fg hd (fg_span (Set.finite_range e)) e.isBaseChange_span (hΘ ▸ ?_)
-  have hσd : Injective (σ ^ d) := by rw [RingHom.coe_pow]; exact hσi.iterate d
+  let Θ := Φ.zpowSMulIterate ϖ c (RingHom.coe_pow σ d).symm
+  have hΘe (i : ι) : Θ (e i) = e' i := by simp [Θ, he]
+  refine .of_fg hd (fg_span (Set.finite_range e)) e.isBaseChange_span ?_
+  rw [← Φ.coe_zpowSMulIterate ϖ c (RingHom.coe_pow σ d).symm]
+  have hσd : Injective (σ ^ d) := by simpa using hσi.iterate d
   have hrepr (z : M) (i : ι) : e'.repr (Θ z) i = (σ ^ d) (e.repr z i) := by
     rw [repr_apply_of_forall_apply_eq_smul (b := e) (a := 1) (by simp [hΘe]), Pi.one_apply, mul_one]
   have hinj : Injective Θ := fun x y hxy ↦ e.ext_elem fun i ↦ hσd <| by
@@ -255,7 +256,7 @@ noncomputable def frobeniusEquiv (h : Φ.IsPureModel ϖ c d M₀) {τ τ' : A₀
     [RingHomInvPair τ τ'] [RingHomInvPair τ' τ]
     (hτ : ∀ a, σ^[d] (algebraMap A₀ A a) = algebraMap A₀ A (τ a)) : M₀ ≃ₛₗ[τ] M₀ :=
   let Θ : M →ₛₗ[τ] M :=
-    (ϖ ^ c • Φ.semilinearIterate (RingHom.coe_pow σ d).symm).restrictScalarsₛₗ (by simpa using hτ)
+    (Φ.zpowSMulIterate ϖ c (RingHom.coe_pow σ d).symm).restrictScalarsₛₗ (by simpa using hτ)
   have hΘ : Set.BijOn Θ M₀ M₀ := by simpa [Θ] using h.bijOn
   .ofBijective (Θ.restrict fun _ hx ↦ hΘ.mapsTo hx) ((bijective_restrict_iff _).2 hΘ)
 
@@ -272,20 +273,14 @@ that restricts to a surjective endomorphism of `A₀`. -/
 protected theorem bijective (h : Φ.IsPureModel ϖ c d M₀) {σ₀ : A₀ →+* A₀}
     (hσ : ∀ a, σ (algebraMap A₀ A a) = algebraMap A₀ A (σ₀ a)) (hσb : Bijective σ)
     (hσ₀ : Surjective σ₀) : Bijective Φ := by
-  obtain ⟨τ, hτσ⟩ : ∃ τ : A ≃+* A, ∀ a, τ a = (σ ^ d) a :=
-    ⟨.ofBijective (σ ^ d) (by rw [RingHom.coe_pow]; exact hσb.iterate d),
-      RingEquiv.ofBijective_apply _ _⟩
-  have hτ : σ^[d] = (τ : A →+* A) := funext fun a ↦ by
-    rw [RingHom.coe_coe, hτσ, RingHom.coe_pow]
-  let Θ : M →ₛₗ[(τ : A →+* A)] M := ϖ ^ c • Φ.semilinearIterate hτ
-  have hΘ : ⇑Θ = ϖ ^ c • Φ^[d] := by simp [Θ]
-  have hτ₀ : ∀ a, (τ : A →+* A) (algebraMap A₀ A a) = algebraMap A₀ A ((σ₀ ^ d) a) :=
-    fun a ↦ by rw [RingHom.coe_coe, hτσ, RingHom.pow_apply_algebraMap hσ]
-  have hbij : Set.BijOn (Θ.restrictScalarsₛₗ hτ₀) M₀ M₀ := by simpa [hΘ] using h.bijOn
-  have := h.isBaseChange.bijective_of_bijective h.isBaseChange
-    (by rw [RingHom.coe_pow]; exact hσ₀.iterate d) hτ₀
-    ((bijective_restrict_iff fun _ hx ↦ hbij.mapsTo hx).2 hbij) (Θ := Θ) (fun x ↦ by simp)
-  exact .of_smul_iterate h.pos.ne' (hΘ ▸ this)
+  have : RingHomSurjective σ₀ := ⟨hσ₀⟩
+  have hσ' := RingHom.pow_apply_algebraMap hσ d
+  let Θ := Φ.zpowSMulIterate ϖ c (RingHom.coe_pow σ d).symm
+  have hbij : Set.BijOn (Θ.restrictScalarsₛₗ hσ') M₀ M₀ := by simpa [Θ] using h.bijOn
+  have hΘ : Bijective Θ := h.isBaseChange.bijective_of_bijective h.isBaseChange
+    (σ₀ ^ d).surjective (by simpa using hσb.iterate d) hσ'
+    ((bijective_restrict_iff fun _ hx ↦ hbij.mapsTo hx).2 hbij) (fun x ↦ by simp)
+  exact .of_smul_iterate h.pos.ne' (by simpa [Θ] using hΘ)
 
 /-- **Base change of pure models.** Let `A₀ → A` and `B₀ → B` be coefficient rings with compatible
 endomorphisms, surjective on `A₀` and `B₀` and bijective on `B`, and let `N` be the scalar extension
@@ -316,26 +311,16 @@ theorem baseChange {B₀ B : Type*} [CommRing B₀] [CommRing B] [Algebra A₀ B
   refine ⟨h.pos, ⟨_, ?_, n, hspan hn, hspan hn'⟩, hf.subtype_span_image h.isBaseChange, ?_⟩
   · rw [← f.coe_restrictScalars A₀, span_image_span]
     exact fg_span (T.finite_toSet.image f)
-  · obtain ⟨κ, hκτ⟩ : ∃ κ : B ≃+* B, ∀ b, κ b = (τ ^ d) b :=
-      ⟨.ofBijective (τ ^ d) (by rw [RingHom.coe_pow]; exact hτb.iterate d),
-        RingEquiv.ofBijective_apply _ _⟩
-    have : RingHomSurjective (τ₀ ^ d) := ⟨by rw [RingHom.coe_pow]; exact hτ₀.iterate d⟩
-    have hκ : τ^[d] = (κ : B →+* B) := funext fun b ↦ by
-      rw [RingHom.coe_coe, hκτ, RingHom.coe_pow]
-    let Θ : M →ₛₗ[σ ^ d] M := ϖ ^ c • Φ.semilinearIterate (RingHom.coe_pow σ d).symm
-    let Ξ : N →ₛₗ[(κ : B →+* B)] N :=
-      Units.map (algebraMap A B : A →* B) ϖ ^ c • Ψ.semilinearIterate hκ
-    have hΘ : ⇑Θ = ϖ ^ c • Φ^[d] := by simp [Θ]
-    have hΞ : ⇑Ξ = Units.map (algebraMap A B : A →* B) ϖ ^ c • Ψ^[d] := by simp [Ξ]
-    rw [← hΞ]
-    refine hf.bijOn_span_image h.isBaseChange (ρ := σ₀ ^ d)
-      (by rw [RingHom.coe_pow]; exact hσ₀.iterate d) (τ := κ) (σ := σ ^ d)
-      (RingHom.pow_apply_algebraMap hσ d)
-      (fun a ↦ by rw [hκτ, RingHom.pow_apply_algebraMap hτ])
-      (fun b ↦ by rw [hκτ, RingHom.pow_apply_algebraMap hτ']) (θ := Θ) (fun x ↦ ?_) (hΘ ▸ h.bijOn)
+  · have : RingHomSurjective σ₀ := ⟨hσ₀⟩
+    have : RingHomSurjective τ₀ := ⟨hτ₀⟩
+    rw [← Ψ.coe_zpowSMulIterate _ c (RingHom.coe_pow τ d).symm]
+    refine hf.bijOn_span_image h.isBaseChange (σ₀ ^ d).surjective (by simpa using hτb.iterate d)
+      (RingHom.pow_apply_algebraMap hσ d) (RingHom.pow_apply_algebraMap hτ d)
+      (RingHom.pow_apply_algebraMap hτ' d)
+      (θ := Φ.zpowSMulIterate ϖ c (RingHom.coe_pow σ d).symm) (fun x ↦ ?_) (by simpa using h.bijOn)
     have hit : Ψ^[d] (f x) = f (Φ^[d] x) :=
       ((Semiconj.iterate_right (f := f) (fun x ↦ (hΨ x).symm) d).eq x).symm
-    rw [hΞ, hΘ, Pi.smul_apply, Pi.smul_apply, hit, ← hsmul, map_zpow]
+    rw [zpowSMulIterate_apply, zpowSMulIterate_apply, hit, ← hsmul, map_zpow]
 
 end Automorphism
 
@@ -356,13 +341,12 @@ theorem exists_pow_smul_mem (h : Φ.IsPureModel ϖ c d M₀) [IsLocalization.Awa
 the twisted Frobenius `ϖ ^ c • Φ ^ d` of a `(c, d)`-pure model is bijective on the whole module. -/
 theorem bijective_zpow_smul_iterate (h : Φ.IsPureModel ϖ c d M₀) [IsLocalization.Away π A]
     (hπ : algebraMap A₀ A π = ϖ) (hσϖ : σ ϖ = ϖ) : Bijective (ϖ ^ c • Φ^[d]) := by
-  let Θ : M →ₛₗ[σ ^ d] M := ϖ ^ c • Φ.semilinearIterate (RingHom.coe_pow σ d).symm
-  have hΘc : ⇑Θ = ϖ ^ c • Φ^[d] := by simp [Θ]
+  have hbij := h.bijOn
+  rw [← Φ.coe_zpowSMulIterate ϖ c (RingHom.coe_pow σ d).symm] at hbij ⊢
+  set Θ := Φ.zpowSMulIterate ϖ c (RingHom.coe_pow σ d).symm with hΘ'
   have hΘ (n : ℕ) (x : M) : Θ (ϖ ^ n • x) = ϖ ^ n • Θ x := by
-    simp only [hΘc, Pi.smul_apply, ← zpow_natCast ϖ n, iterate_map_zpow_smul Φ hσϖ]
+    simp only [hΘ', zpowSMulIterate_apply, ← zpow_natCast ϖ n, iterate_map_zpow_smul Φ hσϖ]
     exact smul_comm _ _ _
-  have hbij : Set.BijOn Θ M₀ M₀ := hΘc ▸ h.bijOn
-  rw [← hΘc]
   refine ⟨(injective_iff_map_eq_zero Θ).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
   · obtain ⟨n, hn⟩ := h.exists_pow_smul_mem hπ x
     exact (smul_eq_zero_iff_eq (ϖ ^ n)).1 <| hbij.injOn hn M₀.zero_mem <| by
@@ -387,9 +371,9 @@ theorem exists_of_mul {m : ℕ} (h : Φ.IsPureModel ϖ (c * m) (d * m) M₀)
     (hσ : ∀ a, σ (algebraMap A₀ A a) = algebraMap A₀ A (σ₀ a)) (hσ₀ : Surjective σ₀) :
     ∃ M₁ : Submodule A₀ M, M₀ ≤ M₁ ∧ Φ.IsPureModel ϖ c d M₁ ∧ (M₀.FG → M₁.FG) := by
   have hm : 0 < m := Nat.pos_of_mul_pos_left h.pos
-  have hsurj (n : ℕ) : RingHomSurjective (σ₀ ^ n) := ⟨by rw [RingHom.coe_pow]; exact hσ₀.iterate n⟩
+  have : RingHomSurjective σ₀ := ⟨hσ₀⟩
   let Θ (j : ℕ) : M →ₛₗ[σ₀ ^ (d * j)] M :=
-    (ϖ ^ (c * j) • Φ.semilinearIterate (RingHom.coe_pow σ (d * j)).symm).restrictScalarsₛₗ
+    (Φ.zpowSMulIterate ϖ (c * j) (RingHom.coe_pow σ (d * j)).symm).restrictScalarsₛₗ
       (RingHom.pow_apply_algebraMap hσ (d * j))
   have hΘ' (j : ℕ) : ⇑(Θ j) = ϖ ^ (c * j) • Φ^[d * j] := by simp [Θ]
   have hΘ (j : ℕ) : ⇑(Θ j) = (ϖ ^ c • Φ^[d])^[j] := by
