@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.RingTheory.Noetherian.Defs
 
@@ -25,6 +26,10 @@ For a finite module over a noetherian commutative ring:
 * for an arbitrary ideal `I`, an element `x` lies in the `I`-adic closure `⨅ n, N ⊔ I ^ n • ⊤` of
   a submodule `N` exactly when `(1 - r) • x ∈ N` for some `r ∈ I`
   (`Ideal.mem_iInf_sup_pow_smul_iff`), and likewise for ideals (`Ideal.mem_iInf_sup_pow_iff`).
+
+For a finitely generated submodule `N` of an arbitrary module over a noetherian commutative ring and
+an element `r` of the Jacobson radical, the submodules `r ^ n • N` meet in zero
+(`Submodule.FG.eq_zero_of_forall_mem_pow_smul`).
 
 For an algebra `A` over a noetherian commutative ring `R`, finite as an `R`-module but not
 necessarily commutative, the powers of the two-sided ideal of `A` extended from an ideal `I` of
@@ -172,3 +177,21 @@ theorem iInf_map_algebraMap_pow_eq_bot_iff [IsNoetherianRing R] [Module.Finite R
 end ExtendedIdeal
 
 end Ideal
+
+open scoped Pointwise in
+/-- **Krull's intersection theorem for a finitely generated submodule.** Over a Noetherian ring, a
+vector that lies in `r ^ n • N` for all `n`, for a finitely generated submodule `N` and an element
+`r` of the Jacobson radical, is zero. -/
+theorem Submodule.FG.eq_zero_of_forall_mem_pow_smul {R M : Type*} [CommRing R] [IsNoetherianRing R]
+    [AddCommGroup M] [Module R M] {N : Submodule R M} (hN : N.FG) {r : R}
+    (hr : r ∈ Ring.jacobson R) {x : M} (hx : ∀ n : ℕ, x ∈ r ^ n • N) : x = 0 := by
+  have : Module.Finite R N := .of_fg hN
+  have hxN : x ∈ N := by simpa using hx 0
+  suffices (⟨x, hxN⟩ : N) ∈ (⨅ n : ℕ, Ideal.span {r} ^ n • ⊤ : Submodule R N) by
+    rwa [Ideal.iInf_pow_smul_eq_bot_of_le_jacobson _ ((Ideal.span_singleton_le_iff_mem _).2 hr),
+      Submodule.mem_bot, Submodule.mk_eq_zero] at this
+  refine (Submodule.mem_iInf _).2 fun n ↦ ?_
+  obtain ⟨y, hy, hyx⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 (hx n)
+  rw [show (⟨x, hxN⟩ : N) = r ^ n • ⟨y, hy⟩ from Subtype.ext hyx.symm]
+  exact Submodule.smul_mem_smul (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self r) n)
+    Submodule.mem_top

@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.RingTheory.Localization.Finiteness
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Topology.Algebra.Module.LatticeTopology
-import TauCeti.RingTheory.Finiteness.Nakayama.SMul
+import TauCeti.RingTheory.Ideal.KrullIntersection
 
 /-!
 # The lattice topology on the localization of a finite module

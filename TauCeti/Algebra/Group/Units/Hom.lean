@@ -12,14 +12,14 @@ public import Mathlib.Algebra.Group.Units.Hom
 
 Mathlib's `map_units_inv` says that a monoid homomorphism to a division monoid sends the inverse of
 a unit to the inverse of its image. This file gives the same statement for all integer powers.
-For a homomorphism between arbitrary monoids that sends a unit `u` to a unit `v`, it records that the
-powers of `u` are sent to the powers of `v`.
+For a homomorphism between arbitrary monoids that sends a unit `u` to a unit `v`, it records that
+the powers of `u` are sent to the powers of `v`.
 
 ## Main results
 
 * `map_units_zpow`: `f ↑(u ^ n) = f u ^ n` for a unit `u` and an integer `n`.
-* `TauCeti.map_units_zpow_of_map_eq`: a monoid homomorphism that sends a unit `u` to a unit `v` sends
-  the integer powers of `u` to those of `v`.
+* `TauCeti.map_units_zpow_of_map_eq`: a monoid homomorphism that sends a unit `u` to a unit `v`
+  sends the integer powers of `u` to those of `v`.
 -/
 
 public section
@@ -33,9 +33,9 @@ theorem map_units_zpow {F M α : Type*} [Monoid M] [DivisionMonoid α] [FunLike 
 
 /-- A monoid homomorphism that sends a unit `u` to a unit `v` sends the integer powers of `u` to
 those of `v`. In particular an endomorphism that fixes a unit fixes its integer powers. -/
-@[to_additive /-- An additive monoid homomorphism that sends an additive unit `u` to an additive unit
-`v` sends the integer multiples of `u` to those of `v`. In particular an endomorphism that fixes an
-additive unit fixes its integer multiples. -/]
+@[to_additive /-- An additive monoid homomorphism that sends an additive unit `u` to an additive
+unit `v` sends the integer multiples of `u` to those of `v`. In particular an endomorphism that
+fixes an additive unit fixes its integer multiples. -/]
 theorem TauCeti.map_units_zpow_of_map_eq {F M N : Type*} [Monoid M] [Monoid N] [FunLike F M N]
     [MonoidHomClass F M N] {f : F} {u : Mˣ} {v : Nˣ} (h : f u = v) (n : ℤ) :
     f ↑(u ^ n) = ↑(v ^ n) := by

@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Isocrystal.DecentBasis
 public import TauCeti.RingTheory.Isocrystal.PureModel.Basic
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.RingTheory.Finiteness.Nakayama.SMul
+import TauCeti.RingTheory.Ideal.KrullIntersection
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Existence
 import TauCeti.RingTheory.LocalRing.DifferenceEquation
 import TauCeti.RingTheory.Valuation.AdicSeparated

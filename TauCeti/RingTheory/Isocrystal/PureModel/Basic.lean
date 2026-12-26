@@ -18,6 +18,7 @@ import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.Basis.RangeSpan
+import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
@@ -226,14 +227,11 @@ theorem span_range_basis {ι : Type*} [Finite ι] {σ₀ : A₀ →+* A₀}
   have hΘe (i : ι) : Θ (e i) = e' i := by simp [hΘ, he]
   have : RingHomSurjective (σ₀ ^ d) := ⟨by rw [RingHom.coe_pow]; exact hσ₀.iterate d⟩
   refine .of_fg hd (fg_span (Set.finite_range e)) e.isBaseChange_span (hΘ ▸ ?_)
-  have hinj : Injective Θ := (injective_iff_map_eq_zero Θ).2 fun x hx ↦ by
-    cases nonempty_fintype ι
-    rw [← e.sum_repr x, map_sum] at hx
-    simp only [map_smulₛₗ, hΘe] at hx
-    refine e.repr.map_eq_zero_iff.1 (Finsupp.ext fun i ↦ ?_)
-    have := Fintype.linearIndependent_iff.1 e'.linearIndependent _ hx i
-    rw [RingHom.coe_pow] at this
-    exact hσi.iterate d (this.trans (iterate_map_zero σ d).symm)
+  have hσd : Injective (σ ^ d) := by rw [RingHom.coe_pow]; exact hσi.iterate d
+  have hrepr (z : M) (i : ι) : e'.repr (Θ z) i = (σ ^ d) (e.repr z i) := by
+    rw [repr_apply_of_forall_apply_eq_smul (b := e) (a := 1) (by simp [hΘe]), Pi.one_apply, mul_one]
+  have hinj : Injective Θ := fun x y hxy ↦ e.ext_elem fun i ↦ hσd <| by
+    rw [← hrepr, ← hrepr, hxy]
   have himage : Θ '' span A₀ (Set.range e) = span A₀ (Set.range e) := by
     rw [← Θ.coe_restrictScalarsₛₗ hσ', ← map_coe, map_span, ← Set.range_comp,
       show Θ.restrictScalarsₛₗ hσ' ∘ e = e' from funext <| by simpa using hΘe, hee']

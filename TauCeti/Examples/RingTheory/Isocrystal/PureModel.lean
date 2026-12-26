@@ -57,9 +57,9 @@ end RankOne
 
 -- Let `A₀` be a Noetherian ring with `π` in its Jacobson radical and `A₀[1/π] = L × L`, such as
 -- `O × O`, for a discrete valuation ring `O` with fraction field `L` and `π` a uniformizer in each
--- factor. Let `σ` be an endomorphism of `L` such that `σ × σ` fixes the image `ϖ` of `π`. The module
--- with `Φ e = (1, ϖ⁻¹) e`, for `Φ` semilinear along `σ × σ`, is a sum of modules of different slopes,
--- supported on the two factors.
+-- factor. Let `σ` be an endomorphism of `L` such that `σ × σ` fixes the image `ϖ` of `π`. The
+-- module with `Φ e = (1, ϖ⁻¹) e`, for `Φ` semilinear along `σ × σ`, is a sum of modules of
+-- different slopes, supported on the two factors.
 example {A₀ L : Type*} [CommRing A₀] [IsNoetherianRing A₀] [Field L] [Algebra A₀ (L × L)] {π : A₀}
     [IsLocalization.Away π (L × L)] (hπj : π ∈ Ring.jacobson A₀) {ϖ : (L × L)ˣ}
     (hπ : algebraMap A₀ (L × L) π = ϖ) {σ : L →+* L} (hσϖ : σ.prodMap σ ϖ = ϖ)

@@ -9,9 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.RingTheory.Localization.Away.Basic
-public import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.RingTheory.Filtration
 import Mathlib.RingTheory.Finiteness.Nakayama
 import Mathlib.RingTheory.Nakayama
 
@@ -30,11 +28,11 @@ Adapted from Tau Ceti PR #50400 by sqrt-of-2; it is used for the edge pairing in
 lsernau/grh-lean, `grh/src/New/UpperBound/ElementaryDivisors/ElementaryDivisorTheorem.lean`
 (revision `72fead1`; Copyright 2026 Anthropic, PBC; Apache 2.0).
 
-If `r` lies in the Jacobson radical of `R`, a finitely generated submodule `N` of an `R`-module is
-separated for the powers of `r`, that is `⋂ rⁿ • N = 0`, in two cases: if `R` is Noetherian, by
-Krull's intersection theorem (`Submodule.FG.eq_zero_of_forall_mem_pow_smul`), and if the ambient
-module is a vector space over a field `L = R[1/r]`, by Nakayama's lemma
-(`Submodule.FG.eq_zero_of_forall_mem_pow_smul_of_field`).
+Finally, let `r` lie in the Jacobson radical of `R` and let `L = R[1/r]` be a field. A finitely
+generated `R`-submodule `N` of a vector space over `L` is separated for the powers of `r`, that is
+`⋂ rⁿ • N = 0` (`Submodule.FG.eq_zero_of_forall_mem_pow_smul_of_field`). For a Noetherian ring this
+is Krull's intersection theorem (`Submodule.FG.eq_zero_of_forall_mem_pow_smul`, in
+`TauCeti.RingTheory.Ideal.KrullIntersection`).
 -/
 
 public section
@@ -80,22 +78,6 @@ theorem smul_top_le_of_le_sup_mul_smul_top {O M : Type*} [CommRing O] [AddCommGr
   obtain ⟨w, -, rfl⟩ := (mem_smul_pointwise_iff_exists _ _ _).mp hw
   rw [mul_comm, mul_smul]
   exact smul_mem_smul hz (smul_mem_pointwise_smul _ _ _ trivial)
-
-/-- **Krull's intersection theorem for a finitely generated submodule.** Over a Noetherian ring, a
-vector that lies in `r ^ n • N` for all `n`, for a finitely generated submodule `N` and an element
-`r` of the Jacobson radical, is zero. -/
-theorem FG.eq_zero_of_forall_mem_pow_smul {R M : Type*} [CommRing R] [IsNoetherianRing R]
-    [AddCommGroup M] [Module R M] {N : Submodule R M} (hN : N.FG) {r : R}
-    (hr : r ∈ Ring.jacobson R) {x : M} (hx : ∀ n : ℕ, x ∈ r ^ n • N) : x = 0 := by
-  have : Module.Finite R N := .of_fg hN
-  have hxN : x ∈ N := by simpa using hx 0
-  suffices (⟨x, hxN⟩ : N) ∈ (⨅ n : ℕ, Ideal.span {r} ^ n • ⊤ : Submodule R N) by
-    rwa [Ideal.iInf_pow_smul_eq_bot_of_le_jacobson _ ((Ideal.span_singleton_le_iff_mem _).2 hr),
-      mem_bot, mk_eq_zero] at this
-  refine (mem_iInf _).2 fun n ↦ ?_
-  obtain ⟨y, hy, hyx⟩ := (mem_smul_pointwise_iff_exists _ _ _).1 (hx n)
-  rw [show (⟨x, hxN⟩ : N) = r ^ n • ⟨y, hy⟩ from Subtype.ext hyx.symm]
-  exact smul_mem_smul (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self r) n) mem_top
 
 /-- Let the field `L` be the localization of `R` away from an element `r` of its Jacobson radical,
 and let `N` be a finitely generated `R`-submodule of a vector space over `L`. A vector that lies in
