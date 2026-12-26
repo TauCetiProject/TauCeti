@@ -49,6 +49,7 @@ them by open sets of almost the same measure.
 * `Distribution.massMeasure_congr`: it depends only on the underlying function of `T`.
 * `Distribution.massMeasure_preimage_coe`, `Distribution.massMeasure_univ`: its values on open
   sets and its total mass.
+* `Distribution.isFiniteMeasure_massMeasure_iff`: it is finite exactly when `T` has finite mass.
 * `Distribution.massMeasure_eq_zero_iff`: for functionals of locally finite mass, the mass
   measure is zero exactly when the functional vanishes.
 * `Distribution.massMeasure_eq_zero_of_not_finiteDimensional`: on an infinite-dimensional space
@@ -283,6 +284,11 @@ theorem massMeasure_preimage_coe (hT : HasLocallyFiniteMass T) {U : Set E} (hU :
 @[simp]
 theorem massMeasure_univ (hT : HasLocallyFiniteMass T) : massMeasure T univ = mass T := by
   simpa using massMeasure_preimage_coe hT isOpen_univ
+
+/-- The mass measure is finite exactly when the functional has finite mass. -/
+theorem isFiniteMeasure_massMeasure_iff (hT : HasLocallyFiniteMass T) :
+    IsFiniteMeasure (massMeasure T) ↔ mass T ≠ ⊤ := by
+  rw [isFiniteMeasure_iff, massMeasure_univ hT, lt_top_iff_ne_top]
 
 /-- For a linear functional `T` of locally finite mass, its `Distribution.massMeasure` is zero
 if and only if `T` vanishes on all test functions. -/
