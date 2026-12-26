@@ -106,7 +106,8 @@ private theorem killingForm_eq_zero_of_mem_standardLeviCore {x H : L}
   have hH𝔞 := splitComponent_le hH
   suffices standardLeviCore b J ≤ LinearMap.ker ((killingForm ℝ L).flip H) from this hx
   refine sup_le (sup_le (fun y hy ↦ ?_) (span_le.mpr ?_)) (iSup₂_le fun μ hμ y hy ↦ ?_)
-  · exact killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP hy.2 (h𝔞.le_cartanP hH𝔞)
+  · exact killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP
+      (two_ne_zero.isUnit.isSMulRegular ℝ) hy.2 (h𝔞.le_cartanP hH𝔞)
   · rintro _ ⟨j, hj, rfl⟩
     exact killingForm_coroot_eq_zero_iff (H := ⟨H, hH𝔞⟩).mpr
       (coe_mem_splitComponent_iff.mp hH j hj)

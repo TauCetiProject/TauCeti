@@ -44,6 +44,8 @@ ring of the maximal ideal with a polynomial ring over the residue field.
 
 * `RingTheory.Sequence.IsWeaklyRegular.coeff_mem_of_eval_mem_pow_succ`: a weakly regular sequence
   is quasi-regular.
+* `RingTheory.Sequence.IsWeaklyRegular.mem_pow_of_mul_mem_pow`: a nonzerodivisor modulo the ideal of
+  a weakly regular sequence is a nonzerodivisor modulo its powers.
 * `RingTheory.Sequence.IsWeaklyRegular.mvPolynomialHom_injective`: for a weakly regular sequence
   generating `I`, the map is injective.
 
@@ -81,6 +83,22 @@ theorem coeff_mem_of_eval_mem_pow_succ {rs : List R} (h : IsWeaklyRegular R rs) 
   have hmem := h.mem_ofList_smul_top_of_sum_smul_mem_pow_succ (c := F.coeff) hc
     (by rwa [hsum, Ideal.smul_eq_mul, Ideal.mul_top]) e
   rwa [Ideal.smul_eq_mul, Ideal.mul_top] at hmem
+
+/-- An element which is a nonzerodivisor modulo the ideal `I` of a weakly regular sequence is a
+nonzerodivisor modulo every power of `I`. -/
+theorem mem_pow_of_mul_mem_pow {rs : List R} (hrs : IsWeaklyRegular R rs) {b : R}
+    (hb : ∀ y, b * y ∈ ofList rs → y ∈ ofList rs) (n : ℕ) {y : R} (hy : b * y ∈ ofList rs ^ n) :
+    y ∈ ofList rs ^ n := by
+  have hb' : IsWeaklyRegular R (rs ++ [b]) := by
+    rw [isWeaklyRegular_append_iff, isWeaklyRegular_singleton_iff,
+      isSMulRegular_quotient_iff_mem_of_smul_mem]
+    exact ⟨hrs, fun z hz ↦ by
+      simpa [Ideal.smul_eq_mul, Ideal.mul_top] using hb z
+        (by simpa [Ideal.smul_eq_mul, Ideal.mul_top] using hz)⟩
+  have hreg := (isSMulRegular_quotient_iff_mem_of_smul_mem _ b).mp
+    (hb'.isSMulRegular_quotient_ofList_pow_smul_top n)
+  simpa [Ideal.smul_eq_mul, Ideal.mul_top] using
+    hreg y (by simpa [Ideal.smul_eq_mul, Ideal.mul_top] using hy)
 
 /-- For a weakly regular sequence `rs` generating `I`, the map `(R ⧸ I)[X₁, …, Xₙ] → gr_I R`
 sending `Xᵢ` to the degree-one class of `rsᵢ` is injective. -/

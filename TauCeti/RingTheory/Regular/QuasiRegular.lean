@@ -176,7 +176,8 @@ private lemma sum_filter_last_ne_zero {n : ℕ} (a : Fin (n + 1) → R)
   rw [← hset, ← Finset.sum_preimage' (· + Finsupp.single (Fin.last n) 1) c.support
     (Set.injOn_of_injective (add_left_injective _))]
   exact Finset.sum_congr rfl fun e _ ↦ by
-    simp only [Finsupp.comapDomain_apply, Finsupp.prod_pow_add_single, pow_one, smul_smul]
+    rw [Finsupp.comapDomain_apply, ← Finsupp.prod_pow, Finsupp.prod_pow_add_single, pow_one,
+      Finsupp.prod_pow, smul_smul]
 
 /-- Split a homogeneous coefficient family `c` of degree `ν + 1` in `n + 1` variables into a
 degree-`(ν + 1)` family `g` in the first `n` variables and a degree-`ν` family `h` multiplied by
@@ -323,15 +324,6 @@ theorem isSMulRegular_quotient_ofList_pow_smul_top {rs : List R} {y : R}
   exact fun m hm ↦
     mem_span_pow_smul_top_of_smul_mem (coeff_mem_of_evalModule_mem_pow_succ_aux hreg) hy n hm
 
-private lemma evalModule_mapDomain_add_single {n : ℕ} (a : Fin n → R) (i : Fin n)
-    (c : (Fin n →₀ ℕ) →₀ M) :
-    evalModule a (c.mapDomain (· + Finsupp.single i 1)) = a i • evalModule a c := by
-  rw [evalModule, Finsupp.lsum_apply, Finsupp.lsum_apply,
-    Finsupp.sum_mapDomain_index_inj (add_left_injective _), Finsupp.sum, Finsupp.sum,
-    Finset.smul_sum]
-  exact Finset.sum_congr rfl fun e _ ↦ by
-    simp only [LinearMap.lsmul_apply, Finsupp.prod_pow_add_single, pow_one, smul_smul]
-
 /-- **Cancellation modulo powers of a weakly regular sequence.** As a consequence of
 quasi-regularity, if `rs` is weakly regular on `M` and `x ∈ rs`, then
 `x • m ∈ (Ideal.ofList rs)^(k + 1) M` implies `m ∈ (Ideal.ofList rs)^k M` for every `k : ℕ`. No
@@ -354,10 +346,14 @@ theorem mem_ofList_pow_smul_top_of_smul_mem_pow_succ {rs : List R} (h : IsWeakly
     obtain ⟨c, hc, rfl⟩ := (mem_span_pow_smul_top_iff_exists_evalModule a k m).mp hmk
     let c' := c.mapDomain (· + Finsupp.single ⟨i, hi⟩ 1)
     have hc' : c' ∈ Finsupp.supported M R {e | e.degree = k + 1} := fun e he ↦ by
-      obtain ⟨e₀, he₀, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support he)
-      rw [Set.mem_ofPred_eq, map_add, Finsupp.degree_single, hc he₀]
+      simpa [Finsupp.degree_single] using
+        Finsupp.degree_of_mem_support_mapDomain_add (fun e₀ he₀ ↦ hc he₀)
+          (Finsupp.single ⟨i, hi⟩ 1) he
     have hmem : evalModule a c' ∈ span (Set.range a) ^ (k + 1 + 1) • (⊤ : Submodule R M) := by
-      rwa [evalModule_mapDomain_add_single]
+      rw [evalModule_eq_sum_prod, Finsupp.sum_mapDomain_add_prod_pow_smul,
+        Finsupp.prod_single_index (h := fun j m ↦ a j ^ m) (pow_zero _), pow_one,
+        ← evalModule_eq_sum_prod]
+      exact hm
     have hcoeff := coeff_mem_of_evalModule_mem_pow_succ_aux ha hc' hmem
     refine (mem_span_pow_succ_smul_top_iff_exists_evalModule a k _).mpr ⟨c, hc, fun e ↦ ?_, rfl⟩
     have := hcoeff (e + Finsupp.single ⟨i, hi⟩ 1)

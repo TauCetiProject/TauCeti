@@ -22,12 +22,16 @@ segment in the chart along which `w` is constant is an integral curve of it.
 The basic case is a constant field `v` cut off by a bump function `ρ` in the chart at `x`: the
 field `bumpChartField x ρ v` is compactly supported, and near `x` its flow lines are the straight
 lines in direction `v`. These are the coordinate motions used to move points of a manifold, as in
-Milnor's proof of the homogeneity lemma.
+Milnor's proof of the homogeneity lemma. The field is linear in `v`, so its value at a point `z` is
+a continuous linear map `bumpChartFieldL x ρ z : E →L[ℝ] T_z M`. A family given in this form
+satisfies the linearity hypothesis of
+`TauCeti.IsEhresmannConnection.contMDiff_horizontalLiftField_clm`, about horizontal lifts.
 
 ## Main declarations
 
 * `TauCeti.chartField`: a vector field on the model space, read in the extended chart at a point
-  and extended by zero; `TauCeti.contMDiff_chartField` shows it is smooth when the field is
+  and extended by zero; `TauCeti.chartField_add` and `TauCeti.chartField_const_smul` show it is
+  linear in the field, `TauCeti.contMDiff_chartField` shows it is smooth when the field is
   supported in a compact subset of the chart target, and
   `TauCeti.isMIntegralCurveOn_chartField` that integral curves of the field in the chart target
   are carried by the inverse chart to integral curves of the chart field (by
@@ -40,7 +44,11 @@ Milnor's proof of the homogeneity lemma.
   `TauCeti.contMDiff_bumpChartField`, `TauCeti.bumpChartField_eq_zero` and
   `TauCeti.isMIntegralCurveOn_bumpChartField` record its smoothness, compact support and straight
   flow lines near the centre; `TauCeti.maximalIntegralCurve_bumpChartField_extChartAt_symm`
-  identifies its maximal integral curves there with straight lines in the chart.
+  identifies its maximal integral curves there with straight lines in the chart, and
+  `TauCeti.maximalIntegralCurve_bumpChartField_extChartAt_sub` shows that the field in the
+  direction from `x` to a nearby point `z` moves `x` to `z` in time one.
+* `TauCeti.bumpChartFieldL`: the continuous linear map `v ↦ bumpChartField x ρ v z`;
+  `TauCeti.bumpChartField_add` and `TauCeti.bumpChartField_smul` give the linearity.
 
 ## References
 
@@ -94,6 +102,23 @@ theorem chartField_eq_zero {K : Set E}
   · have hK : extChartAt I x z ∉ K := fun h ↦ hz ⟨_, h, (extChartAt I x).left_inv hs⟩
     rw [chartField_of_mem hs, mpullback_apply, hwK _ hK, map_zero]
   · exact chartField_of_notMem hs
+
+/-- Reading a vector field of the model space in the chart at `x` is additive. -/
+@[simp]
+theorem chartField_add (w w' : (p : E) → TangentSpace 𝓘(ℝ, E) p) (z : M) :
+    chartField (I := I) x (w + w') z = chartField x w z + chartField x w' z := by
+  by_cases hz : z ∈ (extChartAt I x).source
+  · rw [chartField_of_mem hz, chartField_of_mem hz, chartField_of_mem hz, mpullback_add_apply]
+  · rw [chartField_of_notMem hz, chartField_of_notMem hz, chartField_of_notMem hz, add_zero]
+
+/-- Reading a vector field of the model space in the chart at `x` commutes with scalar
+multiplication by constants. -/
+@[simp]
+theorem chartField_const_smul (c : ℝ) (w : (p : E) → TangentSpace 𝓘(ℝ, E) p) (z : M) :
+    chartField (I := I) x (c • w) z = c • chartField x w z := by
+  by_cases hz : z ∈ (extChartAt I x).source
+  · rw [chartField_of_mem hz, chartField_of_mem hz, mpullback_const_smul_apply]
+  · rw [chartField_of_notMem hz, chartField_of_notMem hz, smul_zero]
 
 variable [IsManifold I 1 M]
 
@@ -180,6 +205,55 @@ def bumpChartField (v : E) (z : M) : TangentSpace I z :=
 /-- The cut-off field `bumpChartField x ρ v` is the chart field of `p ↦ ρ p • v`. -/
 theorem bumpChartField_def (v : E) (z : M) :
     bumpChartField x ρ v z = chartField x (fun p : E ↦ ((ρ p : ℝ) • v : E)) z :=
+  (rfl)
+
+/-- The cut-off field `bumpChartField x ρ v` is additive in `v`. -/
+@[simp]
+theorem bumpChartField_add (v w : E) (z : M) :
+    bumpChartField x ρ (v + w) z = bumpChartField x ρ v z + bumpChartField x ρ w z := by
+  rw [bumpChartField_def, bumpChartField_def, bumpChartField_def]
+  -- `TangentSpace 𝓘(ℝ, E) p` is `E` by definition, so `p ↦ ρ p • v` is a vector field on `E`.
+  exact (congrArg (chartField x · z) (funext fun p ↦ smul_add (ρ p) v w)).trans
+    (chartField_add _ _ z)
+
+/-- The cut-off field `bumpChartField x ρ v` is homogeneous in `v`. -/
+@[simp]
+theorem bumpChartField_smul (c : ℝ) (v : E) (z : M) :
+    bumpChartField x ρ (c • v) z = c • bumpChartField x ρ v z := by
+  rw [bumpChartField_def, bumpChartField_def]
+  -- `TangentSpace 𝓘(ℝ, E) p` is `E` by definition, so `p ↦ ρ p • v` is a vector field on `E`.
+  exact (congrArg (chartField x · z) (funext fun p ↦ smul_comm (ρ p) c v)).trans
+    (chartField_const_smul c _ z)
+
+/-- The cut-off field `bumpChartField x ρ v` vanishes for `v = 0`. -/
+@[simp]
+theorem bumpChartField_zero (z : M) : bumpChartField x ρ 0 z = 0 := by
+  simpa only [zero_smul] using bumpChartField_smul (ρ := ρ) 0 0 z
+
+/-- The cut-off field `bumpChartField x ρ v` commutes with negation of `v`. -/
+@[simp]
+theorem bumpChartField_neg (v : E) (z : M) :
+    bumpChartField x ρ (-v) z = -bumpChartField x ρ v z := by
+  simpa only [neg_one_smul] using bumpChartField_smul (ρ := ρ) (-1) v z
+
+/-- The cut-off field `bumpChartField x ρ v` commutes with subtraction in `v`. -/
+@[simp]
+theorem bumpChartField_sub (v w : E) (z : M) :
+    bumpChartField x ρ (v - w) z = bumpChartField x ρ v z - bumpChartField x ρ w z := by
+  rw [sub_eq_add_neg, bumpChartField_add, bumpChartField_neg, ← sub_eq_add_neg]
+
+variable (x ρ) in
+/-- The value at `z` of the cut-off field `bumpChartField x ρ v`, as a continuous linear map of the
+vector `v`. -/
+def bumpChartFieldL (z : M) : E →L[ℝ] TangentSpace I z :=
+  LinearMap.toContinuousLinearMap
+    { toFun := fun v ↦ bumpChartField x ρ v z
+      map_add' := fun v w ↦ bumpChartField_add v w z
+      map_smul' := fun c v ↦ bumpChartField_smul c v z }
+
+@[simp]
+theorem bumpChartFieldL_apply (z : M) (v : E) :
+    bumpChartFieldL x ρ z v = bumpChartField x ρ v z :=
   (rfl)
 
 variable (v : E)
@@ -273,6 +347,22 @@ theorem maximalIntegralCurve_bumpChartField_extChartAt_symm [T2Space M]
   exact (isMIntegralCurveOn_bumpChartField v hρ hseg).eqOn_maximalIntegralCurve
     ((contMDiff_bumpChartField v hmn hρ).of_le (by exact_mod_cast hm)) h0 (by simp)
     (abs_lt.1 (lt_add_of_pos_right _ hδ0))
+
+omit [IsManifold I 1 M] in
+/-- For `z` in the chart at `x` with coordinates in the inner ball of `ρ`, the cut-off field in the
+direction of the coordinate difference of `z` and `x` moves `x` to `z` in time one. -/
+theorem maximalIntegralCurve_bumpChartField_extChartAt_sub [T2Space M] [BoundarylessManifold I M]
+    [IsManifold I 2 M] (hρ : closedBall (extChartAt I x x) ρ.rOut ⊆ (extChartAt I x).target) {z : M}
+    (hz : z ∈ (extChartAt I x).source)
+    (hzρ : extChartAt I x z ∈ ball (extChartAt I x x) ρ.rIn) :
+    maximalIntegralCurve (bumpChartField x ρ (extChartAt I x z - extChartAt I x x)) x 1 = z := by
+  have : IsManifold I 1 M := .of_le (n := 2) (by norm_num)
+  have h := maximalIntegralCurve_bumpChartField_extChartAt_symm
+    (extChartAt I x z - extChartAt I x x) (m := 1) (n := 2) le_rfl
+    (by rw [WithTop.coe_one, one_add_one_eq_two]) hρ (c := extChartAt I x x) (t := 1)
+    (by simpa only [sub_self, norm_zero, abs_one, one_mul, zero_add] using mem_ball_iff_norm.1 hzρ)
+  rwa [(extChartAt I x).left_inv (mem_extChartAt_source x), one_smul, add_sub_cancel,
+    (extChartAt I x).left_inv hz] at h
 
 end BumpChartField
 

@@ -71,7 +71,11 @@ the full variable type is infinite.
   a finitely supported function takes its degree as value.
 * `Finsupp.prod_pow_sumElim`: splitting variables splits the weighted product into two factors.
 * `Finsupp.prod_pow_add_single`: adding `k` to the exponent at coordinate `i` multiplies
-  `∏ j, a j ^ e j` by `a i ^ k`.
+  `e.prod (a · ^ ·)` by `a i ^ k`.
+* `Finsupp.degree_of_mem_support_mapDomain_add`: shifting the exponents of `c` by `d` adds
+  `d.degree` to the degree of every exponent in its support.
+* `Finsupp.sum_mapDomain_add_prod_pow_smul`: shifting the exponents of `c` by `d` scales the
+  monomial sum `c.sum fun e x ↦ (e.prod fun j k ↦ a j ^ k) • x` by `d.prod fun j k ↦ a j ^ k`.
 * `Finsupp.prod_pow_optionElim`, `Finsupp.sum_nsmul_optionElim`: extending by `n` at `none`
   splits off the factor `c none ^ n` from the weighted product `∏ c i ^ (f.optionElim n) i`, and
   the summand `n • c none` from the weighted sum.
@@ -91,6 +95,8 @@ the full variable type is infinite.
 * `Finsupp.weight_add_const`: translating the weight vector `c` by `m` adds `degree w • m` to
   the weight of `w`.
 * `Finsupp.weight_eq_linearCombination`: the weight of `u` for `w` is `linearCombination R w u`.
+* `Finsupp.weight_eq_sum_of_support_subset`, `Finsupp.weight_eq_finsum`: the weight of `u` as a
+  sum over a finite set containing the support of `u`, and as a `finsum` over all indices.
 * `Finsupp.weight_comp`: the weight of `u` for the weights `f ∘ w` is `f (weight w u)`, for an
   additive map `f`.
 * `Finsupp.weight_lt_weight_of_toLex_lt`: for integer weights `y ≥ 0` with `B * y j < y i`
@@ -325,14 +331,33 @@ theorem mul_prod_pow_sumElim {α β N : Type*} [CommMonoid N] (x : N)
       x * b.prod (d · ^ ·) * a.prod (c · ^ ·) := by
   rw [prod_pow_sumElim, mul_comm (a.prod (c · ^ ·)) (b.prod (d · ^ ·)), ← mul_assoc]
 
-/-- Adding `k` to the exponent at coordinate `i` multiplies `∏ j, a j ^ e j` by `a i ^ k`. -/
-theorem prod_pow_add_single {σ M : Type*} [Fintype σ] [CommMonoid M]
+/-- Adding `k` to the exponent at coordinate `i` multiplies `e.prod (a · ^ ·)` by `a i ^ k`. -/
+theorem prod_pow_add_single {σ M : Type*} [CommMonoid M]
     (a : σ → M) (e : σ →₀ ℕ) (i : σ) (k : ℕ) :
-    ∏ j : σ, a j ^ ((e + single i k) j) = a i ^ k * ∏ j : σ, a j ^ e j := by
-  rw [← Finsupp.prod_pow,
-    Finsupp.prod_add_index' (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _),
-    Finsupp.prod_single_index (h := fun j m ↦ a j ^ m) (pow_zero _), mul_comm,
-    Finsupp.prod_pow]
+    (e + single i k).prod (a · ^ ·) = a i ^ k * e.prod (a · ^ ·) := by
+  rw [Finsupp.prod_add_index' (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _),
+    Finsupp.prod_single_index (h := fun j m ↦ a j ^ m) (pow_zero _), mul_comm]
+
+/-- Shifting the exponents of `c` by `d` adds `d.degree` to the degree of every exponent in
+its support. -/
+theorem degree_of_mem_support_mapDomain_add {σ μ M : Type*} [AddCommMonoid μ]
+    [AddCommMonoid M] {c : (σ →₀ μ) →₀ M} {n : μ} (hc : ∀ e ∈ c.support, e.degree = n)
+    (d : σ →₀ μ) {e : σ →₀ μ} (he : e ∈ (c.mapDomain (· + d)).support) :
+    e.degree = n + d.degree := by
+  classical
+  obtain ⟨e₀, he₀, rfl⟩ := Finset.mem_image.mp (mapDomain_support he)
+  rw [map_add, hc e₀ he₀]
+
+/-- Shifting the exponents of `c` by `d` scales the monomial sum
+`c.sum fun e x ↦ (e.prod fun j k ↦ a j ^ k) • x` by `d.prod fun j k ↦ a j ^ k`. -/
+theorem sum_mapDomain_add_prod_pow_smul {σ R M : Type*} [CommMonoid R] [AddCommMonoid M]
+    [DistribMulAction R M] (a : σ → R) (d : σ →₀ ℕ) (c : (σ →₀ ℕ) →₀ M) :
+    ((c.mapDomain (· + d)).sum fun e x ↦ (e.prod fun j k ↦ a j ^ k) • x) =
+      (d.prod fun j k ↦ a j ^ k) • (c.sum fun e x ↦ (e.prod fun j k ↦ a j ^ k) • x) := by
+  rw [sum_mapDomain_index_inj (add_left_injective d), Finsupp.sum, Finsupp.sum,
+    Finset.smul_sum]
+  refine Finset.sum_congr rfl fun e _ ↦ ?_
+  rw [prod_add_index' (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _), mul_comm, mul_smul]
 
 /-- A power `a ^ degree f` is bounded by the power `b ^ degree (f.optionElim m)` of a larger
 base `b ≥ 1`, for any value `m` at `none`. -/
@@ -421,6 +446,20 @@ definition: Mathlib defines `weight w` as `linearCombination R w` viewed as an a
 theorem weight_eq_linearCombination {R : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     (w : σ → M) (u : σ →₀ R) : weight w u = linearCombination R w u :=
   rfl
+
+/-- The weight of `u` for the weights `w` is the sum of `u i • w i` over any finite set containing
+the support of `u`. -/
+theorem weight_eq_sum_of_support_subset {R : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (w : σ → M) {u : σ →₀ R} {s : Finset σ} (h : u.support ⊆ s) :
+    weight w u = ∑ i ∈ s, u i • w i := by
+  rw [weight_apply, sum_of_support_subset u h (fun i c ↦ c • w i) fun _ _ ↦ zero_smul _ _]
+
+/-- The weight of `u` for the weights `w` is the finitely supported sum of `u i • w i` over all
+indices `i`. -/
+theorem weight_eq_finsum {R : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (w : σ → M) (u : σ →₀ R) : weight w u = ∑ᶠ i, u i • w i := by
+  rw [weight_eq_sum_of_support_subset w subset_rfl, finsum_eq_sum_of_support_subset]
+  exact fun i hi ↦ mem_support_iff.mpr fun h ↦ hi (by simp only [h, zero_smul])
 
 /-- The weight of `u` for the weights `f ∘ w` is the image under `f` of the weight of `u` for
 `w`. -/

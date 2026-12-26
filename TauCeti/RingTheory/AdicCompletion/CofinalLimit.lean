@@ -347,6 +347,7 @@ theorem linearMapOfPowLe_map {N : Type*} [AddCommGroup N] [Module R N]
   simp [← hm, LinearMap.reduceModIdeal_apply, Submodule.factor]
 
 /-- For `M = R`, `linearMapOfPowLe` agrees with `ofPowLe`. -/
+@[simp]
 theorem linearMapOfPowLe_eq_ofPowLe (hIJ : ∃ k : ℕ, I ^ k ≤ J) (x : AdicCompletion I R) :
     linearMapOfPowLe hIJ x = ofPowLe hIJ x := by
   refine ext_evalₐ fun n ↦ ?_
@@ -362,6 +363,7 @@ theorem linearMapOfPowLe_eq_ofPowLe (hIJ : ∃ k : ℕ, I ^ k ≤ J) (x : AdicCo
   simp [h2, toQuotient_eq I _ hk, h1]
 
 /-- As an `R`-linear map, `ofPowLe` equals `linearMapOfPowLe`. -/
+@[simp]
 theorem toLinearMap_ofPowLe (hIJ : ∃ k : ℕ, I ^ k ≤ J) :
     (ofPowLe hIJ).toLinearMap = linearMapOfPowLe (M := R) hIJ :=
   LinearMap.ext fun x ↦ (linearMapOfPowLe_eq_ofPowLe hIJ x).symm

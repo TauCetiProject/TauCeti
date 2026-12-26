@@ -12,6 +12,8 @@ public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.RingHom.Smooth
 public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
+import TauCeti.RingTheory.Ideal.Radical
 
 /-!
 # Formally smooth and formally étale morphisms of schemes
@@ -69,7 +71,9 @@ Definitions 37.11.1 (02H0) and 37.8.1 (02HG)). The test thickenings are Tau Ceti
   `formallySmooth_iff_of_isAffine`, `formallyEtale_iff_of_isAffine` characterise morphisms of
   affine schemes by their ring maps on global sections.
 * `TauCeti.AlgebraicGeometry.exists_lift_of_formallySmooth_appTop`: formal smoothness on global
-  sections gives lifts along nilpotent closed immersions of affine schemes.
+  sections gives lifts along nilpotent closed immersions of affine schemes;
+  `TauCeti.AlgebraicGeometry.exists_lift_of_formallySmooth_appLE` lifts morphisms into an affine
+  open `V ⊆ X` when `Γ(S, U) ⟶ Γ(X, V)` is formally smooth, for `U ⊆ S` an affine open.
 
 The comparison with smooth and étale morphisms is in
 `TauCeti.AlgebraicGeometry.Morphisms.Smooth.FormallySmooth` and
@@ -492,6 +496,37 @@ theorem exists_lift_of_formallySmooth_appTop {T T' : Scheme.{u}} (i : T ⟶ T') 
   · rw [Category.assoc, Category.assoc, ← Scheme.isoSpec_inv_naturality,
       ← Spec.map_comp_assoc, h₂, Scheme.isoSpec_hom_naturality_assoc,
       Iso.hom_inv_id, Category.comp_id]
+
+/-- Let `U ⊆ S` and `V ⊆ X` be affine opens with `f(V) ⊆ U`, such that the ring map
+`Γ(S, U) ⟶ Γ(X, V)` is formally smooth, and `i : T ⟶ T'` a nilpotent closed immersion with `T'`
+affine. Then every `a : T ⟶ X` over `S` with image in `V` lifts along `i`. -/
+theorem exists_lift_of_formallySmooth_appLE {T T' : Scheme.{u}} (i : T ⟶ T') (a : T ⟶ X)
+    (f : X ⟶ S) [IsAffine T'] [IsClosedImmersion i] (hi : IsNilpotent (RingHom.ker i.appTop.hom))
+    {U : S.Opens} (hU : IsAffineOpen U) {V : X.Opens} (hV : IsAffineOpen V) (e : V ≤ f ⁻¹ᵁ U)
+    (hf : (f.appLE U V e).hom.FormallySmooth) (h : T' ⟶ S) (w : a ≫ f = i ≫ h)
+    (ha : Set.range a ⊆ V) : ∃ l : T' ⟶ X, i ≫ l = a ∧ l ≫ f = h := by
+  -- `h` has image in `U`, since `i` is surjective.
+  have : IsThickening i := (isThickening_iff_ker_le_nilradical i).2 <|
+    Scheme.IdealSheafData.le_of_isAffine <| by
+      rw [← i.ker_appTop_eq_ideal_ker, Scheme.nilradical_ideal]
+      exact Ideal.le_nilradical_of_isNilpotent hi
+  have hh : Set.range h ⊆ U := by
+    rintro _ ⟨p, rfl⟩
+    obtain ⟨q, rfl⟩ := i.surjective p
+    rw [← Scheme.Hom.comp_apply, ← w, Scheme.Hom.comp_apply]
+    exact e (ha ⟨q, rfl⟩)
+  -- Factor `a` and `h` through `V` and `U`, and lift for the restriction `V ⟶ U` of `f`.
+  have : IsAffine V := hV
+  have : IsAffine U := hU
+  have hf' : (f.resLE U V e).appTop.hom.FormallySmooth :=
+    (RingHom.FormallySmooth.respectsIso.arrow_mk_iso_iff (arrowResLEAppIso f U V e)).mpr hf
+  obtain ⟨l, hl, hlf⟩ := exists_lift_of_formallySmooth_appTop i
+    (IsOpenImmersion.lift V.ι a (by rwa [V.range_ι])) (f.resLE U V e) hi hf'
+    (IsOpenImmersion.lift U.ι h (by rwa [U.range_ι])) (by
+      rw [← cancel_mono U.ι, Category.assoc, Scheme.Hom.resLE_comp_ι,
+        IsOpenImmersion.lift_fac_assoc, Category.assoc, IsOpenImmersion.lift_fac, w])
+  refine ⟨l ≫ V.ι, by rw [← Category.assoc, hl, IsOpenImmersion.lift_fac], ?_⟩
+  rw [Category.assoc, ← f.resLE_comp_ι e, ← Category.assoc, hlf, IsOpenImmersion.lift_fac]
 
 /-- A morphism `f : X ⟶ S` of affine schemes is formally étale if and only if the ring map
 `Γ(S, ⊤) ⟶ Γ(X, ⊤)` is formally étale. -/

@@ -23,8 +23,8 @@ fibre. If `j` is surjective or integral, so is the induced map of fibres.
 A closed immersion `j` likewise induces closed immersions of fibres. This is how properties
 tested on the fibres of `f` restrict to closed subschemes of `X`.
 
-The file also records that integrality, properness and smoothness of a given relative dimension
-pass to the fibres, and that the embedding of a fibre is an isomorphism when `Spec κ(s) ⟶ S` is one
+Integrality, separatedness, properness and smoothness of a given relative dimension pass to the
+fibres. The embedding of a fibre is an isomorphism when `Spec κ(s) ⟶ S` is one
 and a closed immersion when `s` is a closed point. Finally, it compares fibre ideals: over a closed
 point the pulled-back ideal of the point cuts out the set-theoretic fibre, and a reduced fibre of
 `f ≫ g` over the closed point `g y` has the same ideal as the fibre of `f` over the closed point
@@ -82,6 +82,11 @@ namespace AlgebraicGeometry.Scheme.Hom
 universe u
 
 variable {X Y S : Scheme.{u}}
+
+/-- The fibres of a separated morphism are separated over the residue fields. -/
+instance isSeparated_fiberToSpecResidueField (f : X ⟶ S) [IsSeparated f] (s : S) :
+    IsSeparated (f.fiberToSpecResidueField s) :=
+  inferInstanceAs (IsSeparated (pullback.snd f (S.fromSpecResidueField s)))
 
 /-- The fibres of a proper morphism are proper over the residue fields. -/
 instance isProper_fiberToSpecResidueField (f : X ⟶ S) [IsProper f] (s : S) :

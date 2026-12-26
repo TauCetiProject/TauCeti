@@ -54,13 +54,15 @@ private lemma coe_σ_toOrderHom {n : ℕ} (i : Fin (n + 1)) (r : Fin (n + 2)) :
     Fin.predAboveOrderHom_coe, Fin.val_predAbove]
   split_ifs <;> omega
 
-private lemma δ_apply_natCast {n : ℕ} (i : Fin (n + 2)) {r : ℕ} (hr : r ≤ n) :
+/-- On `0, …, n`, the coface map `δ i` skips `i`. -/
+lemma fromSimplex_map_δ_apply_natCast {n : ℕ} (i : Fin (n + 2)) {r : ℕ} (hr : r ≤ n) :
     fromSimplex.map (SimplexCategory.δ i) (r : ℤ) = if r < (i : ℕ) then (r : ℤ) else r + 1 := by
   have h := fromSimplex_map_apply (SimplexCategory.δ i) (⟨r, by omega⟩ : Fin (n + 1))
   rw [coe_δ_toOrderHom] at h
   exact h
 
-private lemma σ_apply_natCast {n : ℕ} (i : Fin (n + 1)) {r : ℕ} (hr : r ≤ n + 1) :
+/-- On `0, …, n + 1`, the codegeneracy map `σ i` takes the value `i` at `i` and `i + 1`. -/
+lemma fromSimplex_map_σ_apply_natCast {n : ℕ} (i : Fin (n + 1)) {r : ℕ} (hr : r ≤ n + 1) :
     fromSimplex.map (SimplexCategory.σ i) (r : ℤ) = if (i : ℕ) < r then (r : ℤ) - 1 else r := by
   have h := fromSimplex_map_apply (SimplexCategory.σ i) (⟨r, by omega⟩ : Fin (n + 2))
   rw [coe_σ_toOrderHom] at h
@@ -87,6 +89,25 @@ private lemma σ_apply_neg_one {n : ℕ} (i : Fin (n + 1)) :
   push_cast
   omega
 
+/-- The coface map `δ i`, for `i ≤ n`, at the integer before `r ∈ {0, …, n + 1}`. -/
+lemma fromSimplex_map_δ_apply_natCast_sub_one {n : ℕ} (i : Fin (n + 2)) (hi : (i : ℕ) ≤ n) {r : ℕ}
+    (hr : r ≤ n + 1) :
+    fromSimplex.map (SimplexCategory.δ i) ((r : ℤ) - 1) =
+      if r ≤ (i : ℕ) then (r : ℤ) - 1 else r := by
+  rcases r with _ | r
+  · simpa using δ_apply_neg_one i hi
+  · rw [Nat.cast_succ, add_sub_cancel_right, fromSimplex_map_δ_apply_natCast i (by omega)]
+    simp only [Nat.succ_le_iff]
+
+/-- The codegeneracy map `σ i` at the integer before `r ∈ {0, …, n + 2}`. -/
+lemma fromSimplex_map_σ_apply_natCast_sub_one {n : ℕ} (i : Fin (n + 1)) {r : ℕ} (hr : r ≤ n + 2) :
+    fromSimplex.map (SimplexCategory.σ i) ((r : ℤ) - 1) =
+      if (i : ℕ) + 1 < r then (r : ℤ) - 2 else r - 1 := by
+  rcases r with _ | r
+  · simpa using σ_apply_neg_one i
+  · rw [Nat.cast_succ, add_sub_cancel_right, fromSimplex_map_σ_apply_natCast i (by omega)]
+    split_ifs <;> omega
+
 /-- `σ_n` sends `-2` to `-1`, as it sends `n` to `n`. -/
 private lemma σ_last_apply_neg_two (n : ℕ) :
     fromSimplex.map (SimplexCategory.σ (Fin.last n)) (-2) = -1 := by
@@ -107,14 +128,10 @@ lemma δ_succ_comp_τ (n : ℕ) (j : Fin (n + 1)) :
   -- `rw [comp_apply, τ_apply]` cannot match them, because `fromSimplex.obj ⦋n⦌` is `mk n` only
   -- up to unfolding `fromSimplex`.
   change fromSimplex.map _ (r : ℤ) - 1 = fromSimplex.map _ ((r : ℤ) - 1)
-  rcases Nat.eq_zero_or_pos r with rfl | hr0
-  · rw [Nat.cast_zero, zero_sub, δ_apply_neg_one _ (by simp; omega),
-      ← Nat.cast_zero, δ_apply_natCast _ hr]
-    simp
-  · rw [show (r : ℤ) - 1 = ((r - 1 : ℕ) : ℤ) by omega, δ_apply_natCast _ hr,
-      δ_apply_natCast _ (by omega)]
-    simp only [Fin.val_succ, Fin.val_castSucc]
-    split_ifs <;> omega
+  rw [fromSimplex_map_δ_apply_natCast _ hr,
+    fromSimplex_map_δ_apply_natCast_sub_one _ (Nat.le_of_lt_succ j.isLt) (by omega)]
+  simp only [Fin.val_succ, Fin.val_castSucc]
+  split_ifs <;> omega
 
 /-- **`s_{j+1} ≫ τ_n = τ_{n+1} ≫ s_j`.** -/
 @[reassoc]
@@ -127,13 +144,9 @@ lemma σ_succ_comp_τ (n : ℕ) (j : Fin n) :
   -- `rw [comp_apply, τ_apply]` cannot match them, because `fromSimplex.obj ⦋n⦌` is `mk n` only
   -- up to unfolding `fromSimplex`.
   change fromSimplex.map _ (r : ℤ) - 1 = fromSimplex.map _ ((r : ℤ) - 1)
-  rcases Nat.eq_zero_or_pos r with rfl | hr0
-  · rw [Nat.cast_zero, zero_sub, σ_apply_neg_one, ← Nat.cast_zero, σ_apply_natCast _ hr]
-    simp
-  · rw [show (r : ℤ) - 1 = ((r - 1 : ℕ) : ℤ) by omega, σ_apply_natCast _ hr,
-      σ_apply_natCast _ (by omega)]
-    simp only [Fin.val_succ, Fin.val_castSucc]
-    split_ifs <;> omega
+  rw [fromSimplex_map_σ_apply_natCast _ hr, fromSimplex_map_σ_apply_natCast_sub_one _ (by omega)]
+  simp only [Fin.val_succ, Fin.val_castSucc]
+  split_ifs <;> omega
 
 /-- **`s_0 ≫ τ_n = τ_{n+1} ≫ τ_{n+1} ≫ s_n`.** -/
 @[reassoc]
@@ -146,14 +159,14 @@ lemma σ_zero_comp_τ (n : ℕ) :
   -- `rw [comp_apply, τ_apply]` cannot match them, because `fromSimplex.obj ⦋n⦌` is `mk n` only
   -- up to unfolding `fromSimplex`.
   change fromSimplex.map _ (r : ℤ) - 1 = fromSimplex.map _ ((r : ℤ) - 1 - 1)
-  rw [σ_apply_natCast _ hr]
+  rw [fromSimplex_map_σ_apply_natCast _ hr]
   rcases r with _ | _ | r
   · rw [show ((0 : ℕ) : ℤ) - 1 - 1 = -2 by simp, σ_last_apply_neg_two]
     simp
   · rw [show ((0 + 1 : ℕ) : ℤ) - 1 - 1 = -1 by simp, σ_apply_neg_one]
     simp
   · rw [show ((r + 1 + 1 : ℕ) : ℤ) - 1 - 1 = (r : ℤ) by push_cast; ring,
-      σ_apply_natCast _ (by omega)]
+      fromSimplex_map_σ_apply_natCast _ (by omega)]
     simp only [Fin.val_zero, Fin.val_last]
     split_ifs <;> push_cast <;> omega
 
