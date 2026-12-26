@@ -44,6 +44,10 @@ bounded continuous function is approximated from below and above by bounded Lips
   iterated limit.
 * `MeasureTheory.TendstoInDistribution.of_tendstoInProbability_dist`: Slutsky's lemma on varying
   spaces.
+* `MeasureTheory.TendstoInDistribution.prodMk_of_tendstoInProbability_dist`: under the hypotheses of
+  Slutsky's lemma, the two families converge jointly, to the diagonal.
+* `MeasureTheory.tendstoInDistribution_of_tendstoInMeasure_sub_of_measurable`: Slutsky's lemma in
+  Mathlib's form, `Y i - X i → 0` in measure on one space, without second countability.
 * `MeasureTheory.TendstoInDistribution.prodMk_of_tendstoInProbability`: the joint form with a
   constant limit.
 * `MeasureTheory.TendstoInDistribution.isBoundedInProbabilityAlong`: convergence in distribution
@@ -158,7 +162,40 @@ theorem TendstoInDistribution.of_tendstoInProbability_dist {X Y : ∀ i, Ω i �
   · simp
   · simp [h.limsup_eq]
 
+/-- **Slutsky's lemma, joint form for two families at vanishing distance.** If `X i → Z` in
+distribution and `dist (Y i) (X i) → 0` in probability along any filter, with every `Y i` almost
+everywhere measurable, then `(Y i, X i) → (Z, Z)` in distribution. The open sets of `E × E` are
+assumed measurable for the product σ-algebra, which holds for instance when `E` is second
+countable. -/
+theorem TendstoInDistribution.prodMk_of_tendstoInProbability_dist [OpensMeasurableSpace (E × E)]
+    {X Y : ∀ i, Ω i → E} {Z : Ω' → E} (hY : ∀ i, AEMeasurable (Y i) (μ i))
+    (hXZ : TendstoInDistribution X l Z μ μ')
+    (hXY : TendstoInProbability μ (fun i ω ↦ dist (Y i ω) (X i ω)) l 0) :
+    TendstoInDistribution (fun i ω ↦ (Y i ω, X i ω)) l (fun ω ↦ (Z ω, Z ω)) μ μ' := by
+  have hX := hXZ.forall_aemeasurable
+  -- first `(X i, X i) → (Z, Z)`, by composing with the diagonal
+  have hdiag : TendstoInDistribution (fun i ω ↦ (X i ω, X i ω)) l (fun ω ↦ (Z ω, Z ω)) μ μ' :=
+    hXZ.continuous_comp_of_measurable (g := fun x ↦ (x, x)) (by fun_prop) (by fun_prop)
+  refine hdiag.of_tendstoInProbability_dist (fun i ↦ (hY i).prodMk (hX i)) ?_
+  simpa only [Prod.dist_eq, dist_self, dist_nonneg, sup_of_le_left] using hXY
+
 end Slutsky
+
+/-- **Slutsky's lemma without second countability** (van der Vaart, Theorem 2.7 (iv)). Let `X i`
+and `Y i` be random elements of a seminormed group on one probability space, along any filter. If
+`X i → Z` in distribution, `Y i - X i → 0` in measure and every `Y i` is almost everywhere
+measurable, then `Y i → Z` in distribution. Mathlib's
+`MeasureTheory.tendstoInDistribution_of_tendstoInMeasure_sub` has the same conclusion, but assumes
+a second countable Borel space and a countably generated filter; here the open sets need only be
+measurable. -/
+theorem tendstoInDistribution_of_tendstoInMeasure_sub_of_measurable {Ω'' F : Type*}
+    [MeasurableSpace Ω''] {ν : Measure Ω''} [IsProbabilityMeasure ν] [SeminormedAddCommGroup F]
+    [MeasurableSpace F] [OpensMeasurableSpace F] {X : ι → Ω'' → F} (Y : ι → Ω'' → F)
+    (Z : Ω' → F) (hXZ : TendstoInDistribution X l Z (fun _ ↦ ν) μ')
+    (hXY : TendstoInMeasure ν (Y - X) l 0) (hY : ∀ i, AEMeasurable (Y i) ν) :
+    TendstoInDistribution Y l Z (fun _ ↦ ν) μ' := by
+  refine hXZ.of_tendstoInProbability_dist hY (tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_)
+  simpa [Real.dist_eq, abs_dist, dist_eq_norm] using tendstoInMeasure_iff_norm.1 hXY ε hε
 
 /-- **Slutsky's lemma, joint form** (van der Vaart, Theorem 2.7 (v)). If `Y i → Z` in
 distribution and `W i → c` in probability for a constant `c`, with every `W i` almost everywhere
@@ -173,13 +210,9 @@ theorem TendstoInDistribution.prodMk_of_tendstoInProbability {E F : Type*}
     (hWc : TendstoInProbability μ W l c) :
     TendstoInDistribution (fun i ω ↦ (Y i ω, W i ω)) l (fun ω ↦ (Z ω, c)) μ μ' := by
   have hY := hYZ.forall_aemeasurable
-  have hZ := hYZ.aemeasurable_limit
-  -- first `(Y i, c) → (Z, c)`, by composing test functions with `y ↦ (y, c)`
-  have hc : TendstoInDistribution (fun i ω ↦ (Y i ω, c)) l (fun ω ↦ (Z ω, c)) μ μ' := by
-    rw [tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ
-      (fun i ↦ (hY i).prodMk aemeasurable_const) (hZ.prodMk aemeasurable_const)]
-    rw [tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ hY hZ] at hYZ
-    exact fun h ↦ hYZ (h.compContinuous ⟨fun y ↦ (y, c), by fun_prop⟩)
+  -- first `(Y i, c) → (Z, c)`, by composing with `y ↦ (y, c)`
+  have hc : TendstoInDistribution (fun i ω ↦ (Y i ω, c)) l (fun ω ↦ (Z ω, c)) μ μ' :=
+    hYZ.continuous_comp_of_measurable (g := fun y ↦ (y, c)) (by fun_prop) (by fun_prop)
   refine hc.of_tendstoInProbability_dist (fun i ↦ (hY i).prodMk (hW i)) ?_
   refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_
   simpa only [Prod.dist_eq, dist_self, dist_nonneg, sup_of_le_right, Real.dist_eq, sub_zero,

@@ -93,6 +93,7 @@ ring.
 * `TauCeti.finite_of_natCard_eq_pow` and `TauCeti.one_lt_of_natCard_eq_pow`: a type `α` with
   `Nat.card α = q ^ k` for some `q ≠ 0` is finite, and if it is nontrivial then `1 < q`. Neither
   assumes `[Finite α]`.
+* `TauCeti.ne_zero_of_natCard_eq_pow`: a nontrivial type `α` with `Nat.card α = q ^ k` has `k ≠ 0`.
 * `Nat.card_lt_card_of_injective_of_notMem`: an injective map into a finite type that misses a
   point has a domain of smaller cardinality.
 * `Nat.card_div_card_le_one_of_injective`: for an injection `α → β` between arbitrary types,
@@ -314,6 +315,13 @@ theorem one_lt_of_natCard_eq_pow {α : Type*} [Nontrivial α] {q k : ℕ} (hq : 
     (h : Nat.card α = q ^ k) : 1 < q := by
   have := finite_of_natCard_eq_pow hq h
   exact lt_of_pow_lt_pow_left₀ k q.zero_le (by rw [one_pow, ← h]; exact Finite.one_lt_card)
+
+/-- A nontrivial type `α` with `Nat.card α = q ^ k` has `k ≠ 0`, since `Nat.card α = 1` only for a
+type with exactly one element. Here `q = 0` is allowed, and `[Finite α]` is not assumed. -/
+theorem ne_zero_of_natCard_eq_pow {α : Type*} [Nontrivial α] {q k : ℕ}
+    (h : Nat.card α = q ^ k) : k ≠ 0 := by
+  rintro rfl
+  exact not_subsingleton α (Nat.card_eq_one_iff_unique.1 (h.trans (pow_zero q))).1
 
 /-- **The order of a finite product is a unit exactly when the orders of its factors are**: the
 cardinality of `∀ i, X i` over a finite index type is the product of the cardinalities of the

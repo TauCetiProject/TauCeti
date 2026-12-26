@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
+public import TauCeti.Algebra.HopfAlgebra.Module.Dual.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Hopf
 
 /-!
@@ -13,7 +14,9 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Hopf
 
 Let `U_R = R ⊗_A U_A` be the specialized integral form over a ring `R` for which it is a Hopf
 algebra (`IsIntegralFormTensorSeparated D R`). This file gives the action of the `K_y` and of the
-divided powers `Eᵢ^(r)` and `Fᵢ^(r)` on the pure tensors of the `U_R`-module `M ⊗ N`.
+divided powers `Eᵢ^(r)` and `Fᵢ^(r)` on the pure tensors of the `U_R`-module `M ⊗ N`. It also states
+for `U_R` that the `R`-structures on `M ⊗ N`, on the trivial module and on the dual of a module are
+the restrictions of the `U_R`-structures.
 
 ## Main results
 
@@ -46,6 +49,16 @@ instance for `BialgebraModule.Tensor`, stated for `U_R` because instance search 
 it has to unify the action of `R` on `R ⊗ U_A` with that of an unknown bialgebra structure. -/
 instance instIsScalarTowerTensorBaseChange : IsScalarTower R 𝒰 (Tensor R 𝒰 M N) :=
   instIsScalarTowerTensor R 𝒰 M N
+
+/-- The `R`-structure on the trivial module is the restriction of the `U_R`-structure. This is the
+general instance for `BialgebraModule.Trivial`, stated for `U_R` as for the tensor product. -/
+instance instIsScalarTowerTrivialBaseChange : IsScalarTower R 𝒰 (Trivial R 𝒰) :=
+  instIsScalarTowerTrivial R 𝒰
+
+/-- The `R`-structure on the dual is the restriction of the `U_R`-structure. This is the general
+instance for `BialgebraModule.Dual`, stated for `U_R` as for the tensor product. -/
+instance instIsScalarTowerDualBaseChange : IsScalarTower R 𝒰 (Dual R 𝒰 M) :=
+  instIsScalarTowerDual R 𝒰 M
 
 /-- `K_y (m ⊗ n) = K_y m ⊗ K_y n`. -/
 @[simp] theorem specializedK_smul_tmul (y : Y) (m : M) (n : N) :

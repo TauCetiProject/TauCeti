@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.LinearAlgebra.Dimension.Localization
 public import TauCeti.AlgebraicGeometry.Morphisms.Affine.Degree
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
+import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
 /-!
 # The rank of a finite flat morphism is the degree of its function-field extension
@@ -27,9 +28,9 @@ integral curve smooth over a field is flat
 the degree of its function-field extension.
 
 The local rank is Mathlib's `Scheme.Hom.finrank`. Over an affine open `U` of `Y`, whose preimage
-is affine because `f` is finite, Mathlib's fibre-rank calculation for finite flat modules over a
-domain identifies it with the rank of `Γ(X, f⁻¹ U)` over `Γ(Y, U)`. For any dominant affine
-morphism of integral schemes, flat or not, that rank is `[K(X) : f^* K(Y)]`
+is affine because `f` is finite, it is the rank of `Γ(X, f⁻¹ U)` at a prime of the domain
+`Γ(Y, U)`, which is its rank over `Γ(Y, U)` (`Module.rankAtStalk_eq_finrank_of_isDomain`). For any
+dominant affine morphism of integral schemes, flat or not, that rank is `[K(X) : f^* K(Y)]`
 (`AlgebraicGeometry.Scheme.Hom.finrank_appLE_eq_finrank_fieldRange_functionFieldMap`): both
 coordinate rings are domains whose fraction fields are the function fields, and `f^*` extends the
 map of coordinate rings.
@@ -72,7 +73,7 @@ theorem finrank_SpecMap_eq_finrank_fractionRing
     (p : PrimeSpectrum R) :
     (Spec.map (CommRingCat.ofHom (algebraMap R S))).finrank p = Module.finrank K L := by
   rw [Scheme.Hom.finrank_SpecMap_algebraMap]
-  exact ((Module.rankAtStalk_eq p).trans p.asIdeal.finrank_fiber_eq_finrank).trans
+  exact (Module.rankAtStalk_eq_finrank_of_isDomain S p).trans
     (IsFractionRing.finrank_eq R K S L).symm
 
 end TauCeti.AlgebraicGeometry
@@ -104,9 +105,8 @@ theorem Scheme.Hom.finrank_eq_finrank_fieldRange_functionFieldMap (f : X ⟶ Y) 
   algebraize [φ.hom]
   have : p.asIdeal.IsPrime := p.isPrime
   -- `φ` is the `algebraMap` of the algebra structure it defines, so `Spec.map φ` is the morphism
-  -- whose rank at `p` is the rank of the fibre of `Γ(X, f⁻¹ U)`, constant over the domain
-  -- `Γ(Y, U)`.
+  -- whose rank at `p` is the rank of `Γ(X, f⁻¹ U)` over the domain `Γ(Y, U)`.
   exact (Scheme.Hom.finrank_SpecMap_algebraMap _ _ p).trans
-    ((Module.rankAtStalk_eq p).trans (Ideal.finrank_fiber_eq_finrank p.asIdeal))
+    (Module.rankAtStalk_eq_finrank_of_isDomain _ p)
 
 end AlgebraicGeometry

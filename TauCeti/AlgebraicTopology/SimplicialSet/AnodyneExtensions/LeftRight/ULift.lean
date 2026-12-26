@@ -25,20 +25,6 @@ open CategoryTheory Limits MorphismProperty Simplicial
 
 namespace SSet
 
-/-- The horn inclusion in the larger universe is the lift of the original horn inclusion. -/
-def hornUliftIso {n : ℕ} (i : Fin (n + 1)) :
-    Arrow.mk (uliftFunctor.{v, u}.map (horn n i).ι) ≅ Arrow.mk (horn.{max u v} n i).ι :=
-  Arrow.isoMk (NatIso.ofComponents fun _ ↦
-    Equiv.toIso
-      { toFun x := ⟨ULift.up x.down.val.down, x.down.property⟩
-        invFun x := ULift.up ⟨ULift.up x.val.down, x.property⟩
-        left_inv _ := rfl
-        right_inv _ := rfl })
-    (stdSimplexUliftIso.{u, v}.app ⦋n⦌) (by
-      ext m x
-      exact (stdSimplexUliftIso_hom_app_app_apply.{u, v} ⦋n⦌ m
-        ((uliftFunctor.{v, u}.map (horn n i).ι).app m x)).symm)
-
 /-- Universe lift preserves right anodyne extensions. -/
 theorem rightAnodyneExtensions.uliftFunctor_map {A B : SSet.{u}} {i : A ⟶ B}
     (hi : rightAnodyneExtensions i) : rightAnodyneExtensions (uliftFunctor.{v}.map i) := by
@@ -58,7 +44,7 @@ theorem rightAnodyneExtensions.uliftFunctor_map {A B : SSet.{u}} {i : A ⟶ B}
     (transfiniteCompositionsOfShape_le _ _)
   rw [pushouts_le_iff, coproducts_le_iff]
   rintro _ _ _ ⟨i, h⟩
-  exact (rightAnodyneExtensions.arrow_mk_iso_iff (hornUliftIso i)).2
+  exact (rightAnodyneExtensions.arrow_mk_iso_iff (hornInclusionUliftArrowIso i)).2
     (rightAnodyneExtensions.horn_ι h)
 
 end SSet

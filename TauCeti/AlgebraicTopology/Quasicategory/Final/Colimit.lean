@@ -8,9 +8,10 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.Final
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Edge
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence
-import TauCeti.AlgebraicTopology.Quasicategory.Final.RightAnodyne
+public import TauCeti.AlgebraicTopology.Quasicategory.Final.RightAnodyne
 import TauCeti.AlgebraicTopology.Quasicategory.Final.TrivialFibrationCancellation
 import TauCeti.AlgebraicTopology.Quasicategory.Slice
+import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
 
 /-!
@@ -143,6 +144,29 @@ theorem isColimit_map_iff_of_isFinal [Quasicategory L] (hf : IsFinal f) (h : f �
     isInitialVertex_app_iff_of_rlp_monomorphisms ha,
     ← isInitialVertex_app_iff_of_rlp_monomorphisms hb, ← NatTrans.comp_app_apply, hmb,
     NatTrans.id_app, types_id_apply]
+
+/-- Restriction along a right anodyne map admits a section on cocones over `C`.
+This extends every cocone coherently, keeping the same cone point and preserving and
+reflecting the colimit property. The indexing simplicial sets need not be quasicategories. -/
+theorem exists_section_map_of_rightAnodyneExtensions (p : L ⟶ C)
+    (hf : rightAnodyneExtensions f) (h : f ≫ p ≫ 𝟙 C = r) :
+    ∃ s : coslice r ⟶ coslice p,
+      s ≫ map f (𝟙 C) h = 𝟙 _ ∧
+      s ≫ π p = π r ∧
+      ∀ c, IsColimit p (s.app _ c) ↔ IsColimit r c := by
+  obtain rfl : f ≫ p = r := by simpa using h
+  let m : coslice p ⟶ coslice (f ≫ p) := map f (𝟙 C) (by simp)
+  have hm : (monomorphisms SSet.{u}).rlp m := rlp_map_of_rightAnodyneExtensions p hf
+  have := isSplitEpi_of_rlp_monomorphisms hm
+  let s := section_ m
+  have hs : s ≫ m = 𝟙 _ := IsSplitEpi.id _
+  refine ⟨s, hs, ?_, fun c ↦ ?_⟩
+  · have h : m ≫ π _ = π p := by simp only [m, map_π, Category.comp_id]
+    rw [← h, ← Category.assoc, hs, Category.id_comp]
+  · have h : m.app _ (s.app _ c) = c := ConcreteCategory.congr_hom (NatTrans.congr_app hs _) c
+    -- The final-map criterion requires L to be a quasicategory. Here the trivial
+    -- fibration gives the conclusion for arbitrary L.
+    rw [isColimit_iff, isColimit_iff, ← isInitialVertex_app_iff_of_rlp_monomorphisms hm, h]
 
 /-- For a final map `f : K ⟶ L` into a quasicategory, a diagram `p : L ⟶ C` in a quasicategory has a
 colimit cocone exactly when its restriction along `f` has one. -/

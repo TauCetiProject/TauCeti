@@ -80,7 +80,11 @@ finite-dimensional kernel and a closed range:
 * `TauCeti.Vortex.finiteDimensional_ker_sobolevGaugeFixedOperator`;
 * `TauCeti.Vortex.isClosed_range_sobolevGaugeFixedOperator`.
 
-So `L_x : H¹ → L²` is upper semi-Fredholm at such a vortex. The vanishing of its cokernel is
+So `L_x : H¹ → L²` is upper semi-Fredholm at such a vortex, and the projection onto its kernel along
+the `L²`-orthogonal complement exists
+(`TauCeti.Vortex.isOrthogonalKerProjection_sobolevGaugeFixedOperator`); its `L²` values are the
+orthogonal projection of the values
+(`TauCeti.Vortex.sobolevFieldValues_orthogonalKerProjection`). The vanishing of its cokernel is
 proved in `TauCeti.Analysis.PDE.Vortex.Fredholm`. The value `2m` of its index at a continuous
 plane vortex lying in `A_m^k` for every `k` is proved in `TauCeti.Analysis.PDE.Vortex.Index`.
 
@@ -109,8 +113,9 @@ is affine (`TauCeti.Vortex.sobolevGaugeFixedOperator_eq_add`), hence smooth
 (`TauCeti.Vortex.contDiff_sobolevGaugeFixedOperator`), and over `ℝ` the projections and
 right inverses are `C^n` in the operator
 (`ContinuousLinearMap.IsFredholm.contDiffAt_orthogonalKerProjection`,
-`ContinuousLinearMap.IsFredholm.contDiffAt_orthogonalRightInverse`), they are `C^n` along a family
-of coefficients `C^n` in `L∞`
+`ContinuousLinearMap.IsFredholm.contDiffAt_orthogonalRightInverse`), the projections are smooth in
+`a` (`TauCeti.Vortex.contDiffAt_orthogonalKerProjection_sobolevGaugeFixedOperator`) and both are
+`C^n` along a family of coefficients `C^n` in `L∞`
 (`TauCeti.Vortex.contDiff_orthogonalKerProjection_sobolevGaugeFixedOperator`,
 `TauCeti.Vortex.contDiff_orthogonalRightInverse_sobolevGaugeFixedOperator`). Along a family of
 coefficients differentiable at a point, `L_a` is differentiable there
@@ -682,6 +687,39 @@ theorem finiteDimensional_ker_sobolevGaugeFixedOperator (hx : ContDiff ℝ 1 x)
   exact (sobolevGaugeFixedOperator a).finiteDimensional_ker_of_compact_estimate
     ((isCompactOperator_discValues R).smul (2 * C)) h
 
+/-- **The orthogonal kernel projection of `L_x` exists** at a `C¹` vortex `x` with `|α| → 1` and
+`∇₁ α → 0` at infinity and with `L∞` class `a`: the operator
+`ContinuousLinearMap.orthogonalKerProjection sobolevFieldValues (sobolevGaugeFixedOperator a)` is
+the projection of `H¹(ℂ)⁴` onto the kernel of `L_x` along its `L²`-orthogonal complement. -/
+theorem isOrthogonalKerProjection_sobolevGaugeFixedOperator (hx : ContDiff ℝ 1 x)
+    (hsol : ∀ z, equation x z = 0)
+    (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
+    (hcov : Tendsto (fun z ↦ covariantDerivative x z 1) (cocompact ℂ) (𝓝 0))
+    (hax : a =ᵐ[μ⊤] x) :
+    ContinuousLinearMap.IsOrthogonalKerProjection sobolevFieldValues (sobolevGaugeFixedOperator a)
+      (ContinuousLinearMap.orthogonalKerProjection sobolevFieldValues
+        (sobolevGaugeFixedOperator a)) := by
+  have := finiteDimensional_ker_sobolevGaugeFixedOperator hx hsol hlim hcov hax
+  exact ContinuousLinearMap.isOrthogonalKerProjection_orthogonalKerProjection
+    sobolevFieldValues_injective _
+
+/-- **The values of the kernel projection of `L_a`** at an `L∞` coefficient `a` at which `L_a`
+has a finite-dimensional kernel, for instance the class of a vortex
+(`TauCeti.Vortex.finiteDimensional_ker_sobolevGaugeFixedOperator`): the `L²` values of the
+projection of `u` onto the kernel of `L_a` are the orthogonal projection of the values of `u` onto
+the values of the kernel. -/
+theorem sobolevFieldValues_orthogonalKerProjection
+    [FiniteDimensional ℝ (sobolevGaugeFixedOperator a).ker]
+    [((sobolevGaugeFixedOperator a).ker.map
+      sobolevFieldValues.toLinearMap).HasOrthogonalProjection]
+    (u : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) :
+    sobolevFieldValues (ContinuousLinearMap.orthogonalKerProjection sobolevFieldValues
+        (sobolevGaugeFixedOperator a) u) =
+      ((sobolevGaugeFixedOperator a).ker.map sobolevFieldValues.toLinearMap).starProjection
+        (sobolevFieldValues u) :=
+  (ContinuousLinearMap.isOrthogonalKerProjection_orthogonalKerProjection
+    sobolevFieldValues_injective _).map_apply_eq_starProjection u
+
 /-- **The range of `L_x : H¹ → L²` is closed** at a `C¹` vortex `x` with `|α| → 1` and
 `∇₁ α → 0` at infinity and with `L∞` class `a`. -/
 theorem isClosed_range_sobolevGaugeFixedOperator (hx : ContDiff ℝ 1 x)
@@ -768,6 +806,19 @@ theorem continuous_orthogonalRightInverse_sobolevGaugeFixedOperator :
 
 end Family
 
+/-- **Smoothness of the kernel projection in the coefficient.** At an `L∞` coefficient `a` at which
+the realization `L_a : H¹ → L²` is onto with a finite-dimensional kernel, the projection of
+`H¹(ℂ)⁴` onto the kernel of `L_b` along its `L²`-orthogonal complement is a smooth function of `b`
+at `a`, in operator norm. -/
+theorem contDiffAt_orthogonalKerProjection_sobolevGaugeFixedOperator {n : WithTop ℕ∞}
+    {a : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤}
+    [FiniteDimensional ℝ (sobolevGaugeFixedOperator a).ker]
+    (hsurj : Function.Surjective (sobolevGaugeFixedOperator a)) :
+    ContDiffAt ℝ n (fun b ↦ ContinuousLinearMap.orthogonalKerProjection sobolevFieldValues
+      (sobolevGaugeFixedOperator b)) a :=
+  ((ContinuousLinearMap.IsFredholm.of_surjective hsurj).contDiffAt_orthogonalKerProjection
+    sobolevFieldValues_injective hsurj).comp a contDiff_sobolevGaugeFixedOperator.contDiffAt
+
 section SmoothFamily
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] {n : WithTop ℕ∞}
@@ -785,9 +836,7 @@ theorem contDiff_orthogonalKerProjection_sobolevGaugeFixedOperator :
       (sobolevGaugeFixedOperator (a x)) :=
   contDiff_iff_contDiffAt.2 fun x ↦
     have := hfin x
-    ((ContinuousLinearMap.IsFredholm.of_surjective (hsurj x)).contDiffAt_orthogonalKerProjection
-      sobolevFieldValues_injective (hsurj x)).comp (f := fun x ↦ sobolevGaugeFixedOperator (a x))
-      x (contDiff_sobolevGaugeFixedOperator.comp ha).contDiffAt
+    (contDiffAt_orthogonalKerProjection_sobolevGaugeFixedOperator (hsurj x)).comp x ha.contDiffAt
 
 /-- **Smoothness of the right inverses along a family of coefficients.** Along a family of `L∞`
 coefficients `a x`, `C^n` in `x`, at which the realization `L_a : H¹ → L²` is onto with a
