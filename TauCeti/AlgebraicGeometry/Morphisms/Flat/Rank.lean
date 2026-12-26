@@ -17,6 +17,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 import TauCeti.RingTheory.Spectrum.Prime.Finite
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteScheme
+import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
 
 /-!
 # The rank of finite flat morphisms
@@ -53,6 +54,9 @@ residue degree `[κ(x) : K]`
 `D ∩ C` of two curves meeting properly on a regular surface over `K`, this writes the degree
 over `K` of the intersection as the sum of the local intersection multiplicities weighted by
 `[κ(x) : K]`.
+
+In particular, if the rank is at most the number of points of the source, each residue
+degree is one (`Scheme.Hom.residueDegree_eq_one_of_finrank_le_natCard`).
 
 ## Main results
 
@@ -373,6 +377,39 @@ lemma Scheme.Hom.natCard_le_finrank_of_field {K : Type u} [Field K] {X : Scheme.
   have : Module.Finite K Γ(X, ⊤) := f.moduleFinite_appTop rfl
   rw [Nat.card_congr (Scheme.homeoOfIso X.isoSpec).toEquiv, f.finrank_eq_finrank_of_field rfl s]
   exact PrimeSpectrum.natCard_le_finrank K Γ(X, ⊤)
+
+/-- If a finite scheme over a field has as many points as its degree, every point
+is rational. Indeed the local contributions to the degree are all positive, so each
+residue degree and each local length must be one. -/
+theorem Scheme.Hom.residueDegree_eq_one_of_finrank_le_natCard
+    {K : Type u} [Field K] {X : Scheme.{u}} (f : X ⟶ Spec (.of K)) [IsFinite f]
+    (s : Spec (.of K)) (h : f.finrank s ≤ Nat.card X) (x : X) :
+    f.residueDegree x = 1 := by
+  have : IsLocallyArtinian X := .of_locallyQuasiFinite f
+  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
+  have : IsArtinianScheme X := ⟨⟩
+  let := Fintype.ofFinite X
+  rw [f.finrank_eq_finsum_residueDegree_mul_length, finsum_eq_sum_of_fintype,
+    Nat.card_eq_fintype_card] at h
+  have hl (y : X) : 1 ≤ f.residueDegree y *
+      (Module.length (X.presheaf.stalk y) (X.presheaf.stalk y)).toNat := by
+    apply Nat.mul_pos
+    · exact Nat.pos_of_ne_zero (f.residueDegree_ne_zero_of_isClosed (isClosed_singleton (x := y)))
+    · have : IsAffine X := isAffine_of_isAffineHom f
+      let z : (⊤ : X.Opens) := ⟨y, trivial⟩
+      let := X.presheaf.algebra_section_stalk z
+      have := (isAffineOpen_top X).isLocalization_stalk z
+      have : IsArtinianRing (X.presheaf.stalk y) :=
+        IsArtinianRing.localization_artinian
+          ((isAffineOpen_top X).primeIdealOf z).asIdeal.primeCompl _
+      apply ENat.toNat_pos
+      · exact ne_of_gt (Module.length_pos_iff.mpr inferInstance)
+      · exact Module.length_ne_top_iff.mpr
+          (isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩)
+  have he := Finset.sum_eq_sum_iff_of_le (s := Finset.univ) (fun y _ ↦ hl y)
+  have hh := he.mp (le_antisymm (Finset.sum_le_sum fun y _ ↦ hl y) (by simpa using h)) x
+    (Finset.mem_univ _)
+  exact Nat.eq_one_of_dvd_one ⟨_, hh⟩
 
 /-- A fibre of a finite flat morphism has at most as many points as its rank at the base point. -/
 theorem Scheme.Hom.ncard_preimage_singleton_le_finrank {X Y : Scheme.{u}} (f : X ⟶ Y)
