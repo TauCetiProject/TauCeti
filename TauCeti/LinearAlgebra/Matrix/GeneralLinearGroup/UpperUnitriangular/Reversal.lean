@@ -237,8 +237,8 @@ theorem adjacentReversal_apply (a : Fin n → R) (i : Fin n) :
 theorem adjacentReversal_single (i : Fin n) (c : R) :
     adjacentReversal R n (Pi.single i c) = Pi.single i.rev (-c) := by
   ext j
-  simp only [adjacentReversal_apply, Pi.single_apply, Fin.rev_eq_iff]
-  split_ifs <;> simp
+  rw [adjacentReversal_apply, ← Pi.neg_apply, ← Pi.single_neg]
+  exact congrFun (Pi.single_comp_equiv Fin.revPerm i (-c)) j
 
 /-- The involution of the adjacent quotient is an involution. -/
 @[simp]
@@ -294,9 +294,9 @@ theorem stabilizerReversal_apply (b : StabilizerPosition n → R) (p : Stabilize
 theorem stabilizerReversal_single (p : StabilizerPosition n) (c : R) :
     stabilizerReversal R n (Pi.single p c) = Pi.single p.rev (-c) := by
   ext q
-  have : q.rev = p ↔ q = p.rev := Function.Involutive.eq_iff StabilizerPosition.rev_rev
-  simp only [stabilizerReversal_apply, Pi.single_apply, this]
-  split_ifs <;> simp
+  rw [stabilizerReversal_apply, ← Pi.neg_apply, ← Pi.single_neg]
+  exact congrFun (Pi.single_comp_equiv
+    (Function.Involutive.toPerm _ StabilizerPosition.rev_rev) p (-c)) q
 
 /-- The involution of the abelianized stabilizer is an involution. -/
 @[simp]
