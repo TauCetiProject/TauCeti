@@ -65,7 +65,7 @@ theorem ker_evalOne :
         simpa only [invert_apply] using mem_extendedReesAlgebra_iff.mp f.property (-p)⟩
     have hy : y ∈ LinearMap.ker (TauCeti.ReesModule.evalOne F) := by
       rw [LinearMap.mem_ker, TauCeti.ReesModule.evalOne_apply]
-      change (invert (f : R[T;T⁻¹])).coeff.sum (fun _ c ↦ c) = 0
+      dsimp only [y]
       rw [← laurentEval_one_eq_sum, TauCeti.laurentEval_invert, inv_one]
       simpa [evalOne_apply] using heval
     rw [TauCeti.ReesModule.ker_evalOne hF] at hy
