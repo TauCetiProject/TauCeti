@@ -40,8 +40,12 @@ onto `A`. There `π` is a nonzerodivisor, so the ghost map is injective.
 * `TauCeti.RamifiedWittVector.map_verschiebung`: the Verschiebung is natural in the coefficients.
 * `TauCeti.RamifiedWittVector.verschiebung_mul_frobenius`: the projection formula
   `V (u * F y) = V u * y`.
+* `TauCeti.RamifiedWittVector.verschiebung_pow_mul_frobenius_pow`: its form for matching powers,
+  `V ^ n (u * F ^ n y) = V ^ n u * y`.
 * `TauCeti.RamifiedWittVector.verschiebung_pow_mul_verschiebung_pow`: the product formula
   `V ^ n x * V ^ n y = π ^ n V ^ n (x y)`.
+* `TauCeti.RamifiedWittVector.verschiebung_pow_pow_succ`: the powers
+  `(V ^ n x) ^ (k + 1) = π ^ (n k) V ^ n (x ^ (k + 1))`.
 * `TauCeti.RamifiedWittVector.frobenius_verschiebung`: `F (V x) = π x`.
 * `TauCeti.RamifiedWittVector.verschiebung_frobenius`: if `π` maps to `0` in `A`, then
   `V (F x) = π x`.
@@ -287,6 +291,15 @@ theorem existsUnique_verschiebung_expansion (s : A → W A) (hs : ∀ a, (s a).c
     simpa only [coeff_truncate, Fin.val_last, verschiebung_pow_coeff_self, hs] using
       congrArg (fun z ↦ z.coeff (Fin.last n)) h
 
+/-- **The projection formula for matching powers**: `V ^ n (u * F ^ n y) = V ^ n u * y`. -/
+theorem verschiebung_pow_mul_frobenius_pow (n : ℕ) (u y : W A) :
+    (verschiebung ^ n) (u * (frobenius ^ n) y) = (verschiebung ^ n) u * y := by
+  induction n generalizing u with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, pow_succ' frobenius, mul_apply_eq_comp, AlgHom.mul_apply,
+      verschiebung_mul_frobenius, ih, mul_apply_eq_comp]
+
 /-- **The product of two Verschiebungen**: `V ^ n x * V ^ n y = π ^ n V ^ n (x y)`. -/
 theorem verschiebung_pow_mul_verschiebung_pow (n : ℕ) (x y : W A) :
     (verschiebung ^ n) x * (verschiebung ^ n) y =
@@ -299,6 +312,16 @@ theorem verschiebung_pow_mul_verschiebung_pow (n : ℕ) (x y : W A) :
         map_smul]
     rw [pow_succ, mul_apply_eq_comp, mul_apply_eq_comp, mul_apply_eq_comp, ih, h, map_smul,
       Algebra.smul_def, ← mul_assoc, pow_succ]
+
+/-- **The powers of a Verschiebung**: `(V ^ n x) ^ (k + 1) = π ^ (n k) V ^ n (x ^ (k + 1))`. -/
+theorem verschiebung_pow_pow_succ (n k : ℕ) (x : W A) :
+    ((verschiebung ^ n) x) ^ (k + 1) =
+      algebraMap O (W A) π ^ (n * k) * (verschiebung ^ n) (x ^ (k + 1)) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ, ih, mul_assoc, verschiebung_pow_mul_verschiebung_pow, ← pow_succ, ← mul_assoc,
+      ← pow_add, ← Nat.mul_succ]
 
 /-- The relation `V F = π` for matching powers on residue algebras. -/
 theorem verschiebung_pow_frobenius_pow (hπ : algebraMap O A π = 0) (n : ℕ) (x : W A) :

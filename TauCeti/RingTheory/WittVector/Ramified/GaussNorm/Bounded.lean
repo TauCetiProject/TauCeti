@@ -287,21 +287,13 @@ theorem boundedTeichmuller_mul_boundedVerschiebung_pow (a : A) (n : ℕ)
       (boundedVerschiebung hf hO hπ ^ n) (boundedTeichmuller hf hO hπ (a ^ q ^ n) * x) :=
   Subtype.ext (by simp [teichmuller_mul_verschiebung_pow])
 
-/-- The powers of `V ^ n [a]` are `(V ^ n [a]) ^ (k + 1) = π ^ (n k) V ^ n [a ^ (k + 1)]`. -/
-theorem boundedVerschiebung_pow_boundedTeichmuller_pow_succ (a : A) (n k : ℕ) :
-    ((boundedVerschiebung (π := π) (f := f) hf hO hπ ^ n)
-        (boundedTeichmuller hf hO hπ a)) ^ (k + 1) =
-      algebraMap O _ π ^ (n * k) *
-        (boundedVerschiebung hf hO hπ ^ n) (boundedTeichmuller hf hO hπ (a ^ (k + 1))) := by
-  refine Subtype.ext ?_
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ, MulMemClass.coe_mul, ih]
-    simp only [MulMemClass.coe_mul, coe_boundedVerschiebung_pow, coe_boundedTeichmuller,
-      SubmonoidClass.coe_pow, Subalgebra.coe_algebraMap]
-    rw [mul_assoc, verschiebung_pow_mul_verschiebung_pow, ← map_mul teichmuller, ← pow_succ,
-      ← mul_assoc, ← pow_add, ← Nat.mul_succ]
+/-- The powers of `V ^ n x` are `(V ^ n x) ^ (k + 1) = π ^ (n k) V ^ n (x ^ (k + 1))`, on bounded
+vectors. -/
+theorem boundedVerschiebung_pow_pow_succ (n k : ℕ)
+    (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    ((boundedVerschiebung hf hO hπ ^ n) x) ^ (k + 1) =
+      algebraMap O _ π ^ (n * k) * (boundedVerschiebung hf hO hπ ^ n) (x ^ (k + 1)) :=
+  Subtype.ext (by simp [verschiebung_pow_pow_succ])
 
 /-- **The expansion of a bounded vector with remainder.** A bounded vector `x` is the sum of the
 `V ^ i [x_i]` for `i < n` and of a bounded vector `y`, which is small for large `n`: its Gauss norms
@@ -332,9 +324,9 @@ theorem exists_sum_boundedVerschiebung_pow_add_eq
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hi
     have h := hx (k + n)
     rw [gaussTerm_def, one_pow, mul_one] at h
-    rw [verschiebung_pow_coeff_add, coeff_mk, add_comm n, mul_comm]
-    exact mul_le_mul (pow_le_pow_of_le_one hc hc1 hi) h (Real.rpow_nonneg (apply_nonneg f _) _)
-      (pow_nonneg hc n)
+    rw [verschiebung_pow_coeff_add, coeff_mk, add_comm n]
+    exact (mul_le_mul h (pow_le_pow_of_le_one hc hc1 hi) (pow_nonneg hc _)
+      (gaussNorm_nonneg (apply_nonneg f) _)).trans_eq (mul_comm _ _)
 
 /-- The Frobenius after the Verschiebung is multiplication by `π`. So the Frobenius is surjective on
 bounded vectors after inverting `π`. -/

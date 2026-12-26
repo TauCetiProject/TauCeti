@@ -160,7 +160,7 @@ private theorem map_pow_mul_rpow_div (h : IsSubintervalPresentation f c r' s' ϖ
 
 /-- **Rational endpoints.** If `f(ϖ) = c` is the value of `π`, the interval `[a / b, a' / b']` is
 presented by `a, b, a', b'`. -/
-theorem of_eq (hϖ : IsUnit ϖ) (hmul : ∀ x, f (ϖ * x) = f ϖ * f x) (hϖ1 : f ϖ < 1)
+theorem natCast_div (hϖ : IsUnit ϖ) (hmul : ∀ x, f (ϖ * x) = f ϖ * f x) (hϖ1 : f ϖ < 1)
     (hb : 0 < b) (hb' : 0 < b') :
     IsSubintervalPresentation f (f ϖ) (a / b) (a' / b') ϖ a b a' b' where
   isUnit := hϖ
@@ -250,10 +250,11 @@ private theorem mem_of_algebraMap_pow_mul_eq {G : AddSubgroup B}
   rw [hsum]
   refine G.add_mem (G.sum_mem fun i _ ↦ hterm _ _ m i (hdiv _) ?_) (hball _ ?_)
   · rw [norm_intervalRingRestrict_le_one_iff h₁ h₁₂ h₂ (l := 0) (n := i)
-      (by rw [hdiv, pow_zero, one_mul]), zero_add, mul_max_of_nonneg _ _ (pow_nonneg hc.1.le i),
-      mul_comm, mul_comm (c ^ i), ← gaussTerm_def, ← gaussTerm_def]
-    have hle {ρ : ℝ} (hρ : 0 < ρ) :=
-      (hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ w.property hc.1.le hc.2.le hρ.le).gaussTerm_le i
+      (by rw [hdiv, pow_zero, one_mul]), zero_add, mul_max_of_nonneg _ _ (pow_nonneg hc.1.le i)]
+    have hle {ρ : ℝ} (hρ : 0 < ρ) :
+        c ^ i * f ((w : W A).coeff i) ^ (ρ / (q : ℝ) ^ i) ≤ gaussNorm f c ρ (w : W A) := by
+      simpa only [gaussTerm_def, mul_comm] using (hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ
+        w.property hc.1.le hc.2.le hρ.le).gaussTerm_le i
     exact (max_le_max (hle hr') (hle hs')).trans hw1
   · refine le_of_mul_le_mul_left ?_ hcm
     rw [← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs, hdiv,
@@ -412,8 +413,8 @@ private theorem isIntegral_of_norm_intervalRingRestrict_le_one
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one.2 hk
     have hyk : algebraMap O B π ^ (m * (k + 1)) * y ^ (k + 1) =
         algebraMap O B π ^ (n * k) * V[n, α ^ (k + 1)] := by
-      rw [pow_mul, ← mul_pow, hy, ← map_pow, boundedVerschiebung_pow_boundedTeichmuller_pow_succ,
-        map_mul, map_pow, ← IsScalarTower.algebraMap_apply O Wᵇ B]
+      rw [pow_mul, ← mul_pow, hy, ← map_pow, boundedVerschiebung_pow_pow_succ, map_mul, map_pow,
+        ← IsScalarTower.algebraMap_apply O Wᵇ B, map_pow (boundedTeichmuller _ _ hπ)]
     have h1 : ‖res (y ^ (k + 1))‖ ≤ 1 := by
       rw [map_pow]
       exact (isPowMul_norm_intervalRing hpow hπ hc _ _ (res y) hk).trans_le
@@ -466,7 +467,7 @@ theorem isUnit_subintervalDenominator (hϖ : IsUnit ϖ) : IsUnit s₀ :=
 
 /-- The numerators generate the unit ideal, which is open. So the presentation satisfies the
 standing hypothesis of the localization topology, for every pair of definition. -/
-theorem hasDenominatorPower_subinterval (P : PairOfDefinition B) (S : Type*) [CommRing S]
+theorem hasDenominatorPower_subintervalNumerators (P : PairOfDefinition B) (S : Type*) [CommRing S]
     [Algebra B S] [IsLocalization.Away s₀ S] : P.HasDenominatorPower T s₀ S := by
   refine P.hasDenominatorPower_of_isOpen_span _ _ _ ?_
   rw [Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (mem_subintervalNumerators_iff.2 (.inr rfl)))
@@ -534,8 +535,9 @@ private theorem exists_eq_divBy_and_norm_le_one
     refine ⟨v, (divBy_algebraMap_pow_subintervalDenominator S hv).symm,
       (norm_intervalRingRestrict_le_one_iff h₁ h₁₂ h₂ (m := 0) (l := a') (n := 0) (α := β) ?_).2 ?_⟩
     · have h0 : V[0, β] = τ[β] := by simp
-      rw [h0, pow_zero, one_mul, ← hv, mul_right_comm, ← map_pow, ← map_pow, ← map_mul, ← map_mul,
-        hβ, map_one, map_one, one_mul]
+      have hβ' : τ[ϖ] ^ b' * τ[β] = 1 := by simp only [← map_pow, ← map_mul, hβ, map_one]
+      rw [h0]
+      linear_combination τ[β] * hv - v * hβ'
     · have hle {σ : ℝ} (hσ : 0 < σ) (hσ' : σ ≤ s') : c ^ a' * f β ^ σ ≤ 1 :=
         calc c ^ a' * f β ^ σ = f ϖ ^ (s' * b') * f β ^ σ := by rw [h.upper_eq]
           _ ≤ f ϖ ^ (σ * b') * f β ^ σ := by
@@ -556,7 +558,7 @@ private theorem exists_eq_divBy_and_norm_le_one
 theorem isInducing_lift_intervalRingRestrict
     (h : IsSubintervalPresentation f c r' s' ϖ a b a' b') (P : PairOfDefinition B) :
     @Topology.IsInducing _ _ (P.locTopology T s₀ (Localization.Away s₀)
-        (hasDenominatorPower_subinterval P _)) _
+        (hasDenominatorPower_subintervalNumerators P _)) _
       (IsLocalization.Away.lift s₀ ((isUnit_subintervalDenominator h.isUnit).map res) :
         Localization.Away s₀ → B') := by
   set ψ : Localization.Away s₀ →+* B' :=
@@ -565,7 +567,8 @@ theorem isInducing_lift_intervalRingRestrict
   -- We may use the unit ball as the ring of definition.
   obtain ⟨P₀, hP₀⟩ := isUniform_iff_exists_pairOfDefinition_ringOfDefinition_eq.1
     (isUniform_intervalRing hpow hπ hc hr hs)
-  rw [P.locTopology_congr_pairOfDefinition P₀ _ _ _ _ (hasDenominatorPower_subinterval P₀ _)]
+  rw [P.locTopology_congr_pairOfDefinition P₀ _ _ _ _
+    (hasDenominatorPower_subintervalNumerators P₀ _)]
   refine P₀.isInducing_locTopology_of_preimage_subset T s₀ _ _ ψ
     ((continuous_intervalRingRestrict h₁ h₁₂ h₂).congr fun x ↦ (hψ x).symm) (fun t ht ↦ ?_)
     (Metric.closedBall_mem_nhds 0 (pow_pos hc.1 (a + a'))) fun y hy ↦ ?_
@@ -607,7 +610,7 @@ is a homeomorphism (`continuous_ratLocEquivIntervalRing` and
 (`ratLocEquivIntervalRing_algebraMap`). -/
 noncomputable def ratLocEquivIntervalRing
     (h : IsSubintervalPresentation f c r' s' ϖ a b a' b') (P : PairOfDefinition B) :
-    ratLoc P T s₀ (hasDenominatorPower_subinterval P _) ≃+* B' :=
+    ratLoc P T s₀ (hasDenominatorPower_subintervalNumerators P _) ≃+* B' :=
   ratLocEquiv (isInducing_lift_intervalRingRestrict h₁ h₁₂ h₂ h P)
     (denseRange_lift_intervalRingRestrict h₁ h₁₂ h₂ h.isUnit)
 
@@ -638,8 +641,8 @@ localization. -/
 @[simp]
 theorem ratLocEquivIntervalRing_symm_intervalRingRestrict
     (h : IsSubintervalPresentation f c r' s' ϖ a b a' b') (P : PairOfDefinition B) (x : B) :
-    (ratLocEquivIntervalRing h₁ h₁₂ h₂ h P).symm (res x) = algebraMap B _ x := by
-  rw [RingEquiv.symm_apply_eq, ratLocEquivIntervalRing_algebraMap]
+    (ratLocEquivIntervalRing h₁ h₁₂ h₂ h P).symm (res x) = algebraMap B _ x :=
+  (congrArg _ (IsLocalization.Away.lift_eq _ _ x).symm).trans (ratLocEquiv_symm_algebraMap _ _ x)
 
 /-- **Functions which are at most `1` on a subinterval are integral** over the ring generated by the
 unit ball and the fractions `t / s₀`. -/
@@ -662,7 +665,7 @@ the plus ring of `B_[r,s]` is its unit ball, that is, the ring of power-bounded 
 theorem map_completedPlusSubring_ratLocEquivIntervalRing
     (h : IsSubintervalPresentation f c r' s' ϖ a b a' b') (P : PairOfDefinition B) :
     (P.completedPlusSubring (powerBoundedSubring B) T s₀ (Localization.Away s₀)
-        (hasDenominatorPower_subinterval P _)).map
+        (hasDenominatorPower_subintervalNumerators P _)).map
         (RingHomClass.toRingHom (ratLocEquivIntervalRing h₁ h₁₂ h₂ h P)) =
       powerBoundedSubring B' := by
   apply le_antisymm
@@ -670,7 +673,7 @@ theorem map_completedPlusSubring_ratLocEquivIntervalRing
     rw [mem_powerBoundedSubring]
     exact (P.isPowerBounded_of_mem_completedPlusSubring (powerBoundedSubring B)
       (fun _ ↦ mem_powerBoundedSubring.1) T s₀ (Localization.Away s₀)
-        (hasDenominatorPower_subinterval P _) hx).map_of_isTateRing
+        (hasDenominatorPower_subintervalNumerators P _) hx).map_of_isTateRing
         (continuous_ratLocEquivIntervalRing h₁ h₁₂ h₂ h P).continuousAt
   · intro x hx
     rw [mem_powerBoundedSubring, isPowerBounded_iff_norm_le_one_intervalRing] at hx
@@ -694,25 +697,37 @@ from `B_[r,s]` to a complete Hausdorff nonarchimedean ring factors through `B_[r
 one continuous way, as soon as it sends the fractions `[ϖ] ^ b / π ^ a` and `π ^ a' / [ϖ] ^ b'` to
 power-bounded elements. -/
 theorem existsUnique_continuous_ringHom_intervalRingRestrict
-    (h : IsSubintervalPresentation f c r' s' ϖ a b a' b') {C : Type*} [CommRing C] [UniformSpace C]
+    (h : IsSubintervalPresentation f c r' s' ϖ a b a' b') {C : Type*} [Ring C] [UniformSpace C]
     [IsUniformAddGroup C] [NonarchimedeanRing C] [CompleteSpace C] [T2Space C] {φ : B →+* C}
     (hφ : Continuous φ) (hT : ∀ x, s₀ * x ∈ T → IsPowerBounded (φ x)) :
     ∃! g : B' →+* C, Continuous g ∧ ∀ x, g (res x) = φ x := by
   have hs₀ : IsUnit s₀ := isUnit_subintervalDenominator h.isUnit
   obtain ⟨P⟩ := IsHuberRing.nonempty_pairOfDefinition (A := B)
-  obtain ⟨g, ⟨hg, hgφ⟩, -⟩ := P.existsUnique_continuous_ringHom_completion_locTopology T s₀
-    (Localization.Away s₀) (hasDenominatorPower_subinterval P _) hφ.continuousAt (hs₀.map φ)
-    fun t ht ↦ by
+  have hden := hasDenominatorPower_subintervalNumerators (hpow := hpow) (hπ := hπ) (hc := hc)
+    (hr := hr) (hs := hs) (ϖ := ϖ) (a := a) (b := b) (a' := a') (b' := b') P (Localization.Away s₀)
+  -- As `s₀` is a unit, `φ` extends to `B_[r,s][1/s₀]`, and continuously by the hypothesis on `T`.
+  let i := IsLocalization.atUnit B (Localization.Away s₀) s₀ hs₀
+  let ψ : Localization.Away s₀ →+* C := φ.comp (i.symm : Localization.Away s₀ →+* B)
+  have hψ (x : B) : ψ (algebraMap B _ x) = φ x := congrArg φ (i.symm.commutes x)
+  have hψc := P.continuous_of_continuous_algebraMap_of_isPowerBounded T s₀ _ hden ψ
+    (hφ.congr fun x ↦ (hψ x).symm) fun t ht ↦ by
       obtain ⟨x, rfl⟩ := hs₀.dvd (a := t)
-      rw [map_mul, mul_comm (φ s₀), mul_assoc, IsUnit.mul_val_inv, mul_one]
+      rw [Localization.divBy_mul_cancel_left, hψ]
       exact hT x ht
+  rw [← P.locUniformSpace_toTopologicalSpace] at hψc
+  let _ := P.locUniformSpace T s₀ (Localization.Away s₀) hden
+  have _ := P.isUniformAddGroup_locUniformSpace T s₀ (Localization.Away s₀) hden
+  have _ := P.isTopologicalRing_locUniformSpace T s₀ (Localization.Away s₀) hden
+  let g : ratLoc P T s₀ hden →+* C := Completion.extensionHom ψ hψc
+  have hg : Continuous g := Completion.continuous_extension
   let e := ratLocEquivIntervalRing h₁ h₁₂ h₂ h P
   have hge : Continuous (g.comp e.symm.toRingHom) :=
     hg.comp (continuous_ratLocEquivIntervalRing_symm h₁ h₁₂ h₂ h P)
   have hgeφ (x : B) : g.comp e.symm.toRingHom (res x) = φ x := by
     rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
-      ratLocEquivIntervalRing_symm_intervalRingRestrict, algebraMap_ratLoc]
-    exact RingHom.congr_fun hgφ x
+      ratLocEquivIntervalRing_symm_intervalRingRestrict, algebraMap_ratLoc,
+      PairOfDefinition.toCompletionLoc_apply]
+    exact (Completion.extensionHom_coe ψ hψc _).trans (hψ x)
   exact ⟨_, ⟨hge, hgeφ⟩, fun g' ⟨hg', hg'φ⟩ ↦ DFunLike.coe_injective <|
     (denseRange_intervalRingRestrict h₁ h₁₂ h₂).equalizer hg' hge <| funext fun x ↦
       (hg'φ x).trans (hgeφ x).symm⟩

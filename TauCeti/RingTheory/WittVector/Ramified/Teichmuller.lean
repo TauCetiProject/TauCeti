@@ -210,11 +210,8 @@ theorem sum_verschiebung_pow_teichmuller_add (x : W A) (n : ℕ) :
 `[a] V ^ n x = V ^ n ([a ^ q ^ n] x)`. -/
 theorem teichmuller_mul_verschiebung_pow (a : A) (n : ℕ) (x : W A) :
     teichmuller a * (verschiebung ^ n) x = (verschiebung ^ n) (teichmuller (a ^ q ^ n) * x) := by
-  induction n generalizing a x with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ', mul_apply_eq_comp, mul_apply_eq_comp, mul_comm, ← verschiebung_mul_frobenius,
-      frobenius_teichmuller, mul_comm, ih, ← pow_mul, ← pow_succ']
+  rw [mul_comm (teichmuller a), mul_comm (teichmuller _) x, ← frobenius_pow_teichmuller,
+    verschiebung_pow_mul_frobenius_pow]
 
 /-- The first coordinate is additive as soon as one of the summands has vanishing zeroth
 coordinate. In general `(x + y)_1` also involves `(x_0 ^ q + y_0 ^ q - (x_0 + y_0) ^ q) / π`. -/
