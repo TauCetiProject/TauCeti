@@ -20,8 +20,9 @@ in which `g ∈ G_L` acts by `ρ` of its image in `G_F`.
 
 Restriction keeps the space, so it keeps the dimension; its character is the character of `ρ`
 read through the embedding, and its kernel is the preimage of the kernel of `ρ`. Restriction
-commutes with every operation on Artin representations: the trivial representation, linear
-characters, direct sums, contragredients, twists, tensor products and determinants.
+commutes with the operations of `Basic`, `Operations` and `TensorProduct`: the trivial
+representation, linear characters, direct sums, contragredients, twists, tensor products and
+determinants.
 
 Restriction is the right adjoint in Frobenius reciprocity for induction from `L` to `F`,
 `TauCeti.ArtinRep.ind`.

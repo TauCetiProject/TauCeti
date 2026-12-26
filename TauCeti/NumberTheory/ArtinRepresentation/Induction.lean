@@ -21,7 +21,7 @@ right translation, `(y • f) x = f (x * y)`. It is the continuous induction
 `TauCeti.ContinuousRep.ind` from the open subgroup `H`, so its space carries the supremum norm of
 continuous functions on the compact group `G_F`.
 
-The induced representation has dimension `[L : F] · dim τ` (`TauCeti.ArtinRep.finrank_ind`). For
+The induced representation has dimension `[L : F] · dim τ` (`TauCeti.ArtinRep.finrank_indV`). For
 `W ≠ 0` its kernel is the normal core in `G_F` of the image of the kernel of `τ`
 (`TauCeti.ArtinRep.ker_ind`), the largest normal subgroup of `G_F` contained in it; for `W = 0` the
 kernel is all of `G_F`. Induction satisfies **Frobenius reciprocity** with restriction
@@ -42,7 +42,7 @@ correspond linearly to the intertwiners from `τ` to `ρ.restrict σ`
 
 * `TauCeti.ArtinRep.mem_indV_iff`: membership in the induced space.
 * `TauCeti.ArtinRep.ind_apply_apply`: `G_F` acts on the induced space by right translation.
-* `TauCeti.ArtinRep.finrank_ind`: the dimension of an induced representation.
+* `TauCeti.ArtinRep.finrank_indV`: the dimension of an induced representation.
 * `TauCeti.ArtinRep.ker_ind`: the kernel of an induced representation.
 * `TauCeti.ArtinRep.finrank_intertwiningMap_ind`: Frobenius reciprocity for dimensions of
   intertwiners.
@@ -106,12 +106,12 @@ theorem mem_indV_iff (τ : ArtinRep L W) (f : C(Field.absoluteGaloisGroup F, W))
   · simpa using h g x
 
 /-- The induced space is finite-dimensional, of dimension `[L : F] · dim W`
-(`TauCeti.ArtinRep.finrank_ind`). -/
+(`TauCeti.ArtinRep.finrank_indV`). -/
 instance finiteDimensional_indV (τ : ArtinRep L W) : FiniteDimensional ℂ (indV σ τ) :=
   ContinuousRep.moduleFinite_indV _ (isOpen_range_absoluteGaloisGroupExtend F L σ)
 
 /-- **The dimension of the induced space** is `[L : F] · dim W`. -/
-theorem finrank_ind (τ : ArtinRep L W) :
+theorem finrank_indV (τ : ArtinRep L W) :
     Module.finrank ℂ (indV σ τ) = Module.finrank F L * Module.finrank ℂ W := by
   have hT := (default : (absoluteGaloisGroupExtend F L σ).range.RightTransversal).property
   have := hT.finite_right_iff.2 inferInstance
@@ -146,67 +146,31 @@ theorem ind_apply_apply (y : Field.absoluteGaloisGroup F) (f : indV σ τ)
 
 /-! ### The kernel -/
 
-/-- An element acting trivially on the induced space lies in the image of the kernel of `τ`,
-provided `W ≠ 0`: it fixes the function supported on the image of `G_L` with value `τ g w` at the
-image of `g`, so it lies in that image and its preimage fixes every `w`. -/
-private theorem mem_map_ker_of_mem_ker_ind [Nontrivial W] {y : Field.absoluteGaloisGroup F}
-    (hy : y ∈ (τ.ind σ).ker) : y ∈ τ.ker.map (absoluteGaloisGroupExtend F L σ) := by
-  have hH := isOpen_range_absoluteGaloisGroupExtend F L σ
-  have key (w : W) :
-      (ContinuousRep.indSingle (τ.toRangeRep σ) hH w : C(Field.absoluteGaloisGroup F, W)) y =
-        w := by
-    have h := congrArg (fun f : indV σ τ ↦ (f : C(Field.absoluteGaloisGroup F, W)) 1)
-      (congrArg (fun T ↦ T (ContinuousRep.indSingle (τ.toRangeRep σ) hH w)) (mem_ker.1 hy))
-    simp only [ind_apply_apply, one_mul, one_apply_eq_self] at h
-    rw [h, ContinuousRep.indSingle_apply_of_mem _ hH w (one_mem _)]
-    exact congr($(map_one (τ.toRangeRep σ)) w)
-  obtain ⟨u, hu⟩ := exists_ne (0 : W)
-  by_cases hm : y ∈ (absoluteGaloisGroupExtend F L σ).range
-  · obtain ⟨g, rfl⟩ := hm
-    refine ⟨g, mem_ker.2 (ContinuousLinearMap.ext fun w ↦ ?_), rfl⟩
-    have h := key w
-    rwa [ContinuousRep.indSingle_apply_of_mem _ hH w (⟨g, rfl⟩),
-      toRangeRep_apply_mk] at h
-  · exact (hu ((ContinuousRep.indSingle_apply_of_notMem _ hH u hm).symm.trans (key u)).symm).elim
-
 /-- **The kernel of an induced representation**: for `W ≠ 0`, it is the normal core in `G_F` of the
 image of the kernel of `τ`, the largest normal subgroup of `G_F` contained in that image. For
-`W = 0` the kernel is all of `G_F` instead. -/
+`W = 0` the kernel is all of `G_F` instead. This is `TauCeti.ContinuousRep.ker_ind` for the image of
+`G_L` in `G_F`. -/
 theorem ker_ind [Nontrivial W] :
     (τ.ind σ).ker = (τ.ker.map (absoluteGaloisGroupExtend F L σ)).normalCore := by
-  refine le_antisymm (fun y hy b ↦
-    mem_map_ker_of_mem_ker_ind σ τ ((τ.ind σ).normal_ker.conj_mem y hy b)) fun y hy ↦ ?_
-  refine mem_ker.2 (ContinuousLinearMap.ext fun f ↦ Subtype.ext (ContinuousMap.ext fun x ↦ ?_))
-  -- `x * y = (x * y * x⁻¹) * x`, and `x * y * x⁻¹` is the image of an element of `ker τ`.
-  obtain ⟨g, hg, hgy⟩ := hy x
-  have hf := (mem_indV_iff σ τ f).1 f.property g x
-  rw [hgy, mem_ker.1 hg, inv_mul_cancel_right] at hf
-  simpa using hf
+  rw [← ker_toRepresentation, ← toRepresentation_toContinuousRep, toContinuousRep_ind,
+    ContinuousRep.ker_ind _ (isOpen_range_absoluteGaloisGroupExtend F L σ)]
+  congr 1
+  ext y
+  constructor
+  · rintro ⟨⟨_, g, rfl⟩, hg, rfl⟩
+    refine ⟨g, mem_ker.2 (ContinuousLinearMap.ext fun w ↦ ?_), rfl⟩
+    simpa using congr($(MonoidHom.mem_ker.1 hg) w)
+  · rintro ⟨g, hg, rfl⟩
+    refine ⟨⟨_, g, rfl⟩, MonoidHom.mem_ker.2 (LinearMap.ext fun w ↦ ?_), rfl⟩
+    simpa using congr($(mem_ker.1 hg) w)
 
 /-! ### Frobenius reciprocity -/
 
 variable (ρ : ArtinRep F V)
 
-/-- Intertwiners for representations of the image of `G_L` in `G_F` are intertwiners for the
-representations of `G_L` they come from. -/
-private def rangeIntertwiningMapEquiv :
-    (τ.toRangeRep σ).toRepresentation.IntertwiningMap
-        (ρ.toContinuousRep.res
-          (ContinuousMonoidHom.subgroupSubtype _)).toRepresentation ≃ₗ[ℂ]
-      τ.toRepresentation.IntertwiningMap (ρ.restrict σ).toRepresentation where
-  toFun φ := ⟨φ.toLinearMap, fun g ↦ LinearMap.ext fun w ↦ by
-    simpa using Representation.IntertwiningMap.isIntertwining _ _ φ ⟨_, ⟨g, rfl⟩⟩ w⟩
-  invFun φ := ⟨φ.toLinearMap, fun ⟨_, g, hg⟩ ↦ LinearMap.ext fun w ↦ by
-    subst hg
-    simpa using Representation.IntertwiningMap.isIntertwining _ _ φ g w⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  left_inv _ := rfl
-  right_inv _ := rfl
-
 /-- **Frobenius reciprocity.** The intertwiners from the induced representation `τ.ind σ` to an
 Artin representation `ρ` of `F` correspond linearly to the intertwiners from `τ` to the
-restriction `ρ.restrict σ`: an intertwiner `F` goes to `w ↦ F e_w`, where `e_w` is the function
+restriction `ρ.restrict σ`: an intertwiner `φ` goes to `w ↦ φ e_w`, where `e_w` is the function
 supported on the image of `G_L` with value `τ g w` at the image of `g`
 (`TauCeti.ContinuousRep.indSingle`). -/
 def indIntertwiningMapEquiv :
@@ -217,27 +181,37 @@ def indIntertwiningMapEquiv :
   have hind : (τ.ind σ).toRepresentation =
       (ContinuousRep.ind _ (τ.toRangeRep σ)).toRepresentation := by
     rw [← toRepresentation_toContinuousRep, toContinuousRep_ind]
+  -- Intertwiners of representations of the image of `G_L` are those of `G_L`, through the
+  -- surjection `G_L → (absoluteGaloisGroupExtend F L σ).range`.
+  let j := (absoluteGaloisGroupExtend F L σ).rangeRestrict
+  have hτ : (τ.toRangeRep σ).toRepresentation.comp j = τ.toRepresentation :=
+    MonoidHom.ext fun g ↦ toRangeRep_apply_mk σ τ g
+  have hρ : (ρ.toContinuousRep.res (ContinuousMonoidHom.subgroupSubtype _)).toRepresentation.comp
+      j = (ρ.restrict σ).toRepresentation :=
+    MonoidHom.ext fun g ↦ by simp [j]
   let e : (ContinuousRep.ind _ (τ.toRangeRep σ)).toRepresentation.IntertwiningMap
         ρ.toContinuousRep.toRepresentation ≃
       τ.toRepresentation.IntertwiningMap (ρ.restrict σ).toRepresentation :=
     (ContinuousRep.Hom.intertwiningMapEquiv (R := ℂ)).symm.toEquiv.trans <|
       (ContinuousRep.indResHomEquiv (isOpen_range_absoluteGaloisGroupExtend F L σ)).trans <|
         (ContinuousRep.Hom.intertwiningMapEquiv (R := ℂ)).toEquiv.trans
-          (rangeIntertwiningMapEquiv σ τ ρ).toEquiv
+          ((Representation.IntertwiningMap.resLinearEquivOfSurjective j
+            (MonoidHom.rangeRestrict_surjective _)).trans
+            (Representation.Equiv.intertwiningMapCongr (.ofEq hτ) (.ofEq hρ))).toEquiv
   (Representation.Equiv.intertwiningMapCongr (.ofEq hind)
     (.ofEq (toRepresentation_toContinuousRep ρ).symm)).trans
     { e with
-      map_add' := fun _ _ ↦ by ext; simp [e, rangeIntertwiningMapEquiv]
-      map_smul' := fun _ _ ↦ by ext; simp [e, rangeIntertwiningMapEquiv] }
+      map_add' := fun _ _ ↦ by ext; simp [e]
+      map_smul' := fun _ _ ↦ by ext; simp [e] }
 
-/-- Frobenius reciprocity sends an intertwiner `F` to `w ↦ F e_w`. -/
+/-- Frobenius reciprocity sends an intertwiner `φ` to `w ↦ φ e_w`. -/
 @[simp]
 theorem indIntertwiningMapEquiv_apply
     (φ : (τ.ind σ).toRepresentation.IntertwiningMap ρ.toRepresentation) (w : W) :
     indIntertwiningMapEquiv σ τ ρ φ w =
       φ (ContinuousRep.indSingle (τ.toRangeRep σ) (isOpen_range_absoluteGaloisGroupExtend F L σ)
         w) := by
-  simp [indIntertwiningMapEquiv, rangeIntertwiningMapEquiv]
+  simp [indIntertwiningMapEquiv]
 
 /-- The inverse of Frobenius reciprocity sends an intertwiner `φ : τ → ρ.restrict σ` to
 `f ↦ ∑_{x H ∈ G_F / H} ρ x (φ (f x⁻¹))`, for `H` the image of `G_L` in `G_F` and `x` the chosen
@@ -247,7 +221,7 @@ theorem indIntertwiningMapEquiv_symm_apply
     (indIntertwiningMapEquiv σ τ ρ).symm φ f =
       ∑ᶠ q : Field.absoluteGaloisGroup F ⧸ (absoluteGaloisGroupExtend F L σ).range,
         ρ q.out (φ ((f : C(Field.absoluteGaloisGroup F, W)) q.out⁻¹)) := by
-  simp [indIntertwiningMapEquiv, rangeIntertwiningMapEquiv]
+  simp [indIntertwiningMapEquiv]
 
 /-- **Frobenius reciprocity for dimensions**: the intertwiners from `τ.ind σ` to `ρ` and those
 from `τ` to `ρ.restrict σ` form spaces of the same dimension. -/
