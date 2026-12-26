@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import TauCeti.Algebra.SteenrodAlgebra.AdemFamily
-public import TauCeti.Algebra.SteenrodAlgebra.AdmissibleSequence
+public import TauCeti.Algebra.SteenrodAlgebra.Admissible.Sequence
 
 /-!
 # The Adem relations reduce products to admissible ones

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.HopfAlgebra.Milnor.FiniteChain
 public import TauCeti.Algebra.SteenrodAlgebra.AdemFamily
-public import TauCeti.Algebra.SteenrodAlgebra.AdmissibleSequence
+public import TauCeti.Algebra.SteenrodAlgebra.Admissible.Sequence
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Data.ZMod.Defs
 import Mathlib.Data.List.Lex

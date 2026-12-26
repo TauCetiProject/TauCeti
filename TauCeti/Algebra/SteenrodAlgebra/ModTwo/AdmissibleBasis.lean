@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.HopfAlgebra.Milnor.ReducedPower
 public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Basic
-import TauCeti.Algebra.SteenrodAlgebra.AdmissibleSpan
+import TauCeti.Algebra.SteenrodAlgebra.Admissible.Span
 import Mathlib.Algebra.Field.ZMod
 
 /-!
