@@ -16,8 +16,9 @@ import TauCeti.Topology.MetricSpace.Annulus
 # Slicing a spherical shell by spheres
 
 Let `E` be a real normed space of finite dimension `d` with an additive Haar measure `μ`, and let
-`0 ≤ a`. This file slices the shell `{x | a < ‖x‖ < b}` by the spheres of radius `r ∈ (a, b)`, each parametrized by the unit sphere with its surface measure `μ.toSphere`. No
-continuity is assumed, only measurability, so the statements hold for almost every radius.
+`0 ≤ a`. This file slices the shell `{x | a < ‖x‖ < b}` by the spheres of radius `r ∈ (a, b)`, each
+parametrized by the unit sphere with its surface measure `μ.toSphere`. No continuity is assumed,
+only measurability, so the statements hold for almost every radius.
 
 ## Main declarations
 
