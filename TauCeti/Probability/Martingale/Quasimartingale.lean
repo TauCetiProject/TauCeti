@@ -51,9 +51,11 @@ of times a linearly ordered one.
 * `MeasureTheory.StronglyAdapted.ae_mem_regularitySet`: regularity of the paths along a countable
   set of times.
 * `MeasureTheory.Submartingale.ae_mem_regularitySet`: the case of a submartingale.
+* `MeasureTheory.StronglyAdapted.ae_forall_exists_tendsto_nhdsGT`,
+  `MeasureTheory.StronglyAdapted.ae_forall_exists_tendsto_nhdsLT`: along any countable set of times,
+  the paths have one-sided limits at all times, if the mean gains are bounded between any two times.
 * `MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsGT`,
-  `MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsLT`: along any countable set of times,
-  the paths of a submartingale have one-sided limits at all times.
+  `MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsLT`: the case of a submartingale.
 
 ## References
 
@@ -421,10 +423,20 @@ section OneSidedLimits
 
 variable [LinearOrder ι] [TopologicalSpace ι] [OrderClosedTopology ι] {𝓕 : Filtration ι mΩ}
 
-/-- Along any countable set of times, almost every path of a real submartingale has a limit from the
-right at all times simultaneously. -/
-theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsGT
-    (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
+section BoundedMeanGains
+
+variable (hX : StronglyAdapted 𝓕 X) (hint : ∀ i, Integrable (X i) P)
+  (hC : ∀ r t, ∃ C : ℝ, ∀ (n : ℕ) (s : ℕ → ι) (A : ℕ → Set Ω), Monotone s → r ≤ s 0 → s n ≤ t →
+    (∀ k, MeasurableSet[𝓕 (s k)] (A k)) →
+    ∫ ω, ∑ k ∈ range n, (A k).indicator (fun ω ↦ X (s (k + 1)) ω - X (s k) ω) ω ∂P ≤ C)
+
+include hX hint hC
+
+/-- Let `X` be a real adapted integrable process such that, for all times `r` and `t`, the
+strategies holding one unit of `X` or nothing have bounded mean gains between times `r` and `t`.
+Along any countable set of times, almost every path of `X` has a limit from the right at all times
+simultaneously. -/
+theorem _root_.MeasureTheory.StronglyAdapted.ae_forall_exists_tendsto_nhdsGT (hT : T.Countable) :
     ∀ᵐ ω ∂P, ∀ x, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Ioi x] x) (𝓝 y) := by
   -- The times of `T` after `x` are also after a time of `T`, or after a fixed lower bound of `T`.
   have hbd : ∃ L : Set ι, L.Countable ∧ ∀ x, (T ∩ Set.Ioi x).Nonempty →
@@ -438,7 +450,8 @@ theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsGT
   obtain ⟨L, hL, hTL⟩ := hbd
   have hreg : ∀ᵐ ω ∂P, ∀ r ∈ L, ∀ d ∈ T, ω ∈ regularitySet (T ∩ Set.Ici r) X d :=
     (ae_ball_iff hL).2 fun r _ ↦ (ae_ball_iff hT).2 fun d _ ↦
-      hX.ae_mem_regularitySet (hT.mono Set.inter_subset_left) Set.inter_subset_right d
+      have ⟨_, hC⟩ := hC r d
+      hX.ae_mem_regularitySet hint hC (hT.mono Set.inter_subset_left) Set.inter_subset_right
   filter_upwards [hreg] with ω hω x
   obtain h | ⟨d, hdT, hxd⟩ := (T ∩ Set.Ioi x).eq_empty_or_nonempty
   · simp [h]
@@ -446,10 +459,11 @@ theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsGT
   obtain ⟨y, hy⟩ := (isRegularityFamily_regularitySet _ X).exists_tendsto_nhdsGT hxd (hω r hr d hdT)
   exact ⟨y, hy.mono_left <| nhdsWithin_mono _ fun s hs ↦ ⟨⟨hs.1, hrT hs⟩, hs.2⟩⟩
 
-/-- Along any countable set of times, almost every path of a real submartingale has a limit from the
-left at all times simultaneously. -/
-theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsLT
-    (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
+/-- Let `X` be a real adapted integrable process such that, for all times `r` and `t`, the
+strategies holding one unit of `X` or nothing have bounded mean gains between times `r` and `t`.
+Along any countable set of times, almost every path of `X` has a limit from the left at all times
+simultaneously. -/
+theorem _root_.MeasureTheory.StronglyAdapted.ae_forall_exists_tendsto_nhdsLT (hT : T.Countable) :
     ∀ᵐ ω ∂P, ∀ x, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Iio x] x) (𝓝 y) := by
   -- If `x` is a limit of earlier times of `T`, it is before a time of `T`, or before a fixed upper
   -- bound of `T`.
@@ -465,7 +479,8 @@ theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsLT
   obtain ⟨U, hU, hTU⟩ := hbd
   have hreg : ∀ᵐ ω ∂P, ∀ r ∈ T, ∀ d ∈ U, ω ∈ regularitySet (T ∩ Set.Ici r) X d :=
     (ae_ball_iff hT).2 fun r _ ↦ (ae_ball_iff hU).2 fun d _ ↦
-      hX.ae_mem_regularitySet (hT.mono Set.inter_subset_left) Set.inter_subset_right d
+      have ⟨_, hC⟩ := hC r d
+      hX.ae_mem_regularitySet hint hC (hT.mono Set.inter_subset_left) Set.inter_subset_right
   filter_upwards [hreg] with ω hω x
   obtain h | hx := (𝓝[T ∩ Set.Iio x] x).eq_or_neBot
   · simp [h]
@@ -475,6 +490,24 @@ theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsLT
   refine ⟨y, hy.mono_left (le_inf nhdsWithin_le_nhds (le_principal_iff.2 ?_))⟩
   filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hrx)]
     with s hs hrs using ⟨⟨hs.1, hrs.le⟩, hs.2⟩
+
+end BoundedMeanGains
+
+/-- Along any countable set of times, almost every path of a real submartingale has a limit from the
+right at all times simultaneously. -/
+theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsGT
+    (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
+    ∀ᵐ ω ∂P, ∀ x, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Ioi x] x) (𝓝 y) :=
+  hX.stronglyAdapted.ae_forall_exists_tendsto_nhdsGT hX.integrable
+    (fun _ _ ↦ ⟨_, fun _ _ _ hs hr ht hA ↦ hX.integral_sum_indicator_sub_le hs hr ht hA⟩) hT
+
+/-- Along any countable set of times, almost every path of a real submartingale has a limit from the
+left at all times simultaneously. -/
+theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsLT
+    (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
+    ∀ᵐ ω ∂P, ∀ x, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Iio x] x) (𝓝 y) :=
+  hX.stronglyAdapted.ae_forall_exists_tendsto_nhdsLT hX.integrable
+    (fun _ _ ↦ ⟨_, fun _ _ _ hs hr ht hA ↦ hX.integral_sum_indicator_sub_le hs hr ht hA⟩) hT
 
 end OneSidedLimits
 
