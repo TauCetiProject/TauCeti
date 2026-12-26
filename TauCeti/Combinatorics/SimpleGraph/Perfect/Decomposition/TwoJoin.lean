@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Perfect.MinimalImperfect
 
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.ArrowWalk
 import TauCeti.Combinatorics.SimpleGraph.Walk.Maps
 
 /-!
@@ -129,10 +130,11 @@ theorem hasWalk_iff :
     T.HasWalk G ↔ ∃ (a b : V) (p : G.Walk a b), a ∈ T.A ∧ b ∈ T.B ∧
       ∀ x ∈ p.support, x ∈ X := by
   constructor
-  · rintro ⟨a, b, ha, hb, ⟨p⟩⟩
-    exact ⟨_, _, p.map (Embedding.induce X).toHom, ha, hb, p.forall_mem_support_map_induce⟩
+  · rintro ⟨a, b, ha, hb, hr⟩
+    obtain ⟨p, h⟩ := reachable_induce_iff.1 hr
+    exact ⟨_, _, p, ha, hb, h⟩
   · rintro ⟨a, b, p, ha, hb, h⟩
-    exact ⟨_, _, ha, hb, ⟨p.induce X h⟩⟩
+    exact ⟨⟨a, T.A_subset ha⟩, ⟨b, T.B_subset hb⟩, ha, hb, reachable_induce_iff.2 ⟨p, h⟩⟩
 
 theorem IsAttachmentPath.hasWalk (hp : T.IsAttachmentPath p) : T.HasWalk G :=
   hasWalk_iff.2 ⟨_, _, p, hp.start_mem, hp.end_mem, fun _ ↦ hp.mem⟩
@@ -386,16 +388,11 @@ theorem IsProper.odd_and_three_le_length (h : T.IsProper G) (hp : T.IsAttachment
 theorem IsProper.three_le_encard (h : T.IsProper G) : 3 ≤ X.encard := by
   obtain ⟨a, b, p, hm⟩ := h.hasWalk.exists_isMarkerPath
   have hp := hm.toIsAttachmentPath
-  have hs : ({a, b} : Set V) ⊆ X :=
-    Set.insert_subset (hp.mem p.start_mem_support)
-      (Set.singleton_subset_iff.2 (hp.mem p.end_mem_support))
+  have hpairs : ({a, b} : Set V) ⊆ {z | z ∈ p.support} :=
+    Set.pair_subset p.start_mem_support p.end_mem_support
   have ht : ({a, b} : Set V) ⊂ X := by
-    refine ⟨hs, fun he ↦ ?_⟩
-    have hsub (z) (hz : z ∈ X) : z ∈ p.support := by
-      rcases he hz with rfl | hz'
-      · exact p.start_mem_support
-      · exact (Set.mem_singleton_iff.1 hz').symm ▸ p.end_mem_support
-    have hl := (h.odd_and_three_le_length hp hsub).2
+    refine ⟨hpairs.trans (fun _ hz ↦ hp.mem hz), fun he ↦ ?_⟩
+    have hl := (h.odd_and_three_le_length hp (fun _ hz ↦ he.trans hpairs hz)).2
     obtain ⟨z, hz, hza, hzb⟩ :=
       hp.isInducedPath.isPath.isTrail.exists_mem_support_ne_ne_of_two_le_length (by omega)
     exact (he (hp.mem hz)).elim hza hzb
@@ -460,9 +457,8 @@ theorem IsBlock.exists_isMarkerPath_of_univ (h : J.IsBlock Set.univ) (hY : 3 ≤
     ∃ (c d : V) (q : G.Walk c d), J.right.IsMarkerPath q ∧
       (∀ z ∈ Y, z ∈ q.support) ∧ q.interior.Nonempty := by
   have hsub {U : Set V} (hu : Set.univ = X ∪ U) : Y ⊆ U := by
-    intro z hz
-    have hm : z ∈ X ∪ U := hu ▸ Set.mem_univ z
-    exact hm.resolve_left (Set.disjoint_right.1 J.isCompl.disjoint hz)
+    rw [← J.isCompl.compl_eq]
+    exact Set.compl_subset_iff_union.2 hu.symm
   have hpair (c d : V) : ¬Y ⊆ {c, d} := by
     intro hs
     have hle := hY.trans ((Set.encard_mono hs).trans (Set.encard_insert_le {d} c))
