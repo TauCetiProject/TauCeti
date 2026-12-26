@@ -76,7 +76,7 @@ theorem IsMonicOfDegree.exists_degree_sub_pow_lt [Nontrivial R] {A : R[X]} {r m 
     refine ⟨C + monomial j (↑u⁻¹ * c), hC', (degree_lt_iff_coeff_zero _ _).2 fun i hi ↦ ?_⟩
     have hd : (C + monomial j (↑u⁻¹ * c) - C).natDegree ≤ j :=
       he.trans_eq' (by rw [add_sub_cancel_left])
-    have hdeg := hC'.natDegree_pow_sub_pow_le hC hd r
+    have hdeg := natDegree_pow_sub_pow_le hC'.natDegree_eq.le hC.natDegree_eq.le hd r
     have hcoeff := hC'.coeff_pow_sub_pow hC hd r
     rw [← sub_sub_sub_cancel_right A _ (C ^ r), coeff_sub]
     rcases hi.eq_or_lt with rfl | hi
