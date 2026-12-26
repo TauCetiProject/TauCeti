@@ -58,13 +58,16 @@ theorem ramificationIdx_equivOfRingEquiv_of_comm (Q : Place k L) :
 
 include hK in
 /-- **Restriction commutes with a commutative square of semilinear isomorphisms**: if
-`τ : L ≃+* L'` carries the image of `K` onto the image of `K'` along `σK : K ≃+* K'`, which
-carries the constants along `σ`, then the transport of a place `Q` of `L` lies over the transport
-of the place below `Q`. -/
-theorem restrict_equivOfRingEquiv [Algebra k K] [Algebra k' K'] [IsScalarTower k K L]
-    [IsScalarTower k' K' L'] [Algebra.IsIntegral K L] [Algebra.IsIntegral K' L']
-    (hσK : ∀ c, σK (algebraMap k K c) = algebraMap k' K' (σ c)) (Q : Place k L) :
-    (equivOfRingEquiv σ τ h Q).restrict k' K' = equivOfRingEquiv σ σK hσK (Q.restrict k K) := by
+`τ : L ≃+* L'` carries the image of `K` onto the image of `K'` along `σK : K ≃+* K'`, then the
+transport of a place `Q` of `L` lies over the transport of the place below `Q`. The constants `k₀`
+of `K`, carried onto the constants `k₀'` of `K'` along `σ₀`, may be smaller than the constants `k`
+of `L`. -/
+theorem restrict_equivOfRingEquiv {k₀ k₀' : Type*} [Field k₀] [Field k₀'] [Algebra k₀ k]
+    [Algebra k₀' k'] [Algebra k₀ L] [Algebra k₀' L'] [IsScalarTower k₀ k L]
+    [IsScalarTower k₀' k' L'] [Algebra k₀ K] [Algebra k₀' K'] [IsScalarTower k₀ K L]
+    [IsScalarTower k₀' K' L'] [Algebra.IsIntegral K L] [Algebra.IsIntegral K' L'] {σ₀ : k₀ ≃+* k₀'}
+    (hσK : ∀ c, σK (algebraMap k₀ K c) = algebraMap k₀' K' (σ₀ c)) (Q : Place k L) :
+    (equivOfRingEquiv σ τ h Q).restrict k₀' K' = equivOfRingEquiv σ₀ σK hσK (Q.restrict k₀ K) := by
   rw [restrict_eq_iff_integers_le]
   intro f hf
   rw [mem_integers_iff, valuation_equivOfRingEquiv, ← mem_integers_iff,
