@@ -25,6 +25,8 @@ places of two isomorphic function fields.
 
 ## Main declarations
 
+* `WeilDivisor.OrderSystem.domCongr_principalDivisor`: reindexing along a bijection of points that
+  matches the orders carries principal divisors to principal divisors;
 * `WeilDivisor.OrderSystem.classGroupCongr`: the induced isomorphism of divisor class groups;
 * `WeilDivisor.OrderSystem.picZeroCongr`: its restriction to the degree-zero parts.
 -/
@@ -42,7 +44,19 @@ variable {X Y : Type*}
 namespace OrderSystem
 
 variable {G H : Type*} [AddCommGroup G] [AddCommGroup H] {S : OrderSystem X G}
-  {T : OrderSystem Y H} (e : X ≃ Y) (φ : G ≃+ H)
+  {T : OrderSystem Y H}
+
+/-- **Reindexing principal divisors along matching orders.** If the order of `φ g` at `e x` is the
+order of `g` at `x` for all `x` and `g`, then reindexing along `e` sends the principal divisor of
+`g` to the principal divisor of `φ g`. -/
+lemma domCongr_principalDivisor (e : X ≃ Y) (φ : G →+ H)
+    (hord : ∀ x g, T.ord (e x) (φ g) = S.ord x g) (g : G) :
+    Finsupp.domCongr e (S.principalDivisor g) = T.principalDivisor (φ g) := by
+  refine WeilDivisor.ext fun y ↦ ?_
+  obtain ⟨x, rfl⟩ := e.surjective y
+  rw [coeff_domCongr, Equiv.symm_apply_apply, coeff_principalDivisor, coeff_principalDivisor, hord]
+
+variable (e : X ≃ Y) (φ : G ≃+ H)
   (h : ∀ g, Finsupp.domCongr e (S.principalDivisor g) = T.principalDivisor (φ g))
 
 include h in

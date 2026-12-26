@@ -37,6 +37,8 @@ produce its functions.
   when its sum is `O`.**
 * `WeierstrassCurve.Affine.exists_principal_eq_sum_zsmul_iff`: a divisor `∑ nᵢ ((Pᵢ) - (O))` on
   rational points is principal exactly when `∑ nᵢ Pᵢ = O`.
+* `WeierstrassCurve.Affine.exists_principal_eq_ofPoint_sub_infinity_iff`: `(P) - (O)` is principal
+  exactly when `P = O`.
 * `WeierstrassCurve.Affine.exists_zsmul_eq_sum_zsmul_of_dvd`: if the divisor of a function is
   congruent to `∑ mᵢ ((Pᵢ) - (O))` modulo `n`, then `∑ mᵢ Pᵢ` is divisible by `n`.
 * `WeierstrassCurve.Affine.exists_principal_eq_ofPoint_add_sub`: the divisor
@@ -155,6 +157,17 @@ theorem exists_principal_eq_sum_zsmul_iff {ι : Type*} (s : Finset ι) (n : ι �
   simp only [map_sum, map_zsmul, divisorSum_ofPoint_sub_ofPoint, ← Point.zero_def, sub_zero,
     AddSubmonoidClass.coe_finsetSum, AddSubgroup.coe_zsmul] at h
   exact h.symm
+
+omit [DecidableEq F] in
+/-- **Abel's criterion for a single point** (Silverman III.3.5): the divisor `(P) - (O)` is the
+divisor of a function exactly when `P = O`. -/
+theorem exists_principal_eq_ofPoint_sub_infinity_iff (P : W.Point) :
+    (∃ z : W.FunctionFieldˣ, Divisor.principal W.isFunctionField z =
+      WeilDivisor.ofPoint (W.pointEquivDegreeOnePlace P).val -
+        WeilDivisor.ofPoint (Place.infinity W)) ↔ P = 0 := by
+  classical
+  simpa only [Finset.sum_singleton, one_smul] using
+    W.exists_principal_eq_sum_zsmul_iff {()} (fun _ ↦ 1) (fun _ ↦ P)
 
 /-- **Congruences between divisors give divisibility in `W(F)`**: if every coefficient of the
 divisor of a function `z` is congruent modulo `n` to the coefficient of `∑ mᵢ ((Pᵢ) - (O))`, then
