@@ -13,7 +13,6 @@ import TauCeti.Analysis.Convex.Subdifferential.SupportFunction
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Analysis.Matrix.Eigenvalues.Variational
 import TauCeti.Analysis.Matrix.Spectrum
-import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The subdifferential of the largest eigenvalue
@@ -53,13 +52,6 @@ variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n]
 
 local notation "Hermitian" => selfAdjoint.submodule ℝ (Matrix n n 𝕜)
 
-/-- The real Frobenius inner product of `v v*` with a Hermitian matrix `X` is `re (v* X v)`. -/
-theorem inner_eq_re_star_dotProduct_mulVec_of_coe_eq_vecMulVec {P : Hermitian} {v : n → 𝕜}
-    (hP : (P : Matrix n n 𝕜) = vecMulVec v (star v)) (X : Hermitian) :
-    ⟪P, X⟫ = RCLike.re (star v ⬝ᵥ (X : Matrix n n 𝕜) *ᵥ v) := by
-  rw [selfAdjoint.inner_eq_rclike_re_trace_mul, hP, trace_mul_comm,
-    dotProduct_mulVec_eq_trace_vecMulVec_mul]
-
 /-- The matrices `v v*` with `v* v = 1` form a compact set of Hermitian matrices. -/
 theorem isCompact_setOf_coe_eq_vecMulVec_self_star :
     IsCompact {P : Hermitian | ∃ v : n → 𝕜, star v ⬝ᵥ v = 1 ∧
@@ -96,11 +88,11 @@ theorem supportFunction_vecMulVec_self_star (X : Hermitian) :
   obtain ⟨⟨v, hv, hmax⟩, hle⟩ := X.property.isHermitian.isGreatest_re_star_dotProduct_mulVec
   refine le_antisymm ((supportFunction_le_iff _).2 ?_) ?_
   · rintro P ⟨w, hw, hP⟩
-    rw [innerₗ_apply_apply, inner_eq_re_star_dotProduct_mulVec_of_coe_eq_vecMulVec hP]
+    rw [innerₗ_apply_apply, selfAdjoint.inner_eq_re_star_dotProduct_mulVec_of_coe_eq_vecMulVec hP]
     exact EReal.coe_le_coe (hle ⟨w, hw, rfl⟩)
   · let P : Hermitian :=
       ⟨vecMulVec v (star v), (posSemidef_vecMulVec_self_star v).isHermitian.isSelfAdjoint⟩
-    rw [hmax, ← inner_eq_re_star_dotProduct_mulVec_of_coe_eq_vecMulVec (P := P) rfl]
+    rw [hmax, ← selfAdjoint.inner_eq_re_star_dotProduct_mulVec_of_coe_eq_vecMulVec (P := P) rfl]
     have hP : P ∈ {P : Hermitian | ∃ v : n → 𝕜, star v ⬝ᵥ v = 1 ∧
         (P : Matrix n n 𝕜) = vecMulVec v (star v)} := ⟨v, hv, rfl⟩
     exact le_supportFunction (innerₗ Hermitian) hP X
@@ -134,11 +126,11 @@ theorem subdifferential_iSup_eigenvalues (A : Hermitian) :
   simp only [Set.mem_ofPred_eq, innerₗ_apply_apply, EReal.coe_eq_coe_iff]
   constructor
   · rintro ⟨⟨v, hv, hP⟩, h⟩
-    rw [inner_eq_re_star_dotProduct_mulVec_of_coe_eq_vecMulVec hP] at h
+    rw [selfAdjoint.inner_eq_re_star_dotProduct_mulVec_of_coe_eq_vecMulVec hP] at h
     exact ⟨v, hv, (heig v hv).1 h, hP⟩
   · rintro ⟨v, hv, hAv, hP⟩
     refine ⟨⟨v, hv, hP⟩, ?_⟩
-    rw [inner_eq_re_star_dotProduct_mulVec_of_coe_eq_vecMulVec hP]
+    rw [selfAdjoint.inner_eq_re_star_dotProduct_mulVec_of_coe_eq_vecMulVec hP]
     exact (heig v hv).2 hAv
 
 end Matrix
