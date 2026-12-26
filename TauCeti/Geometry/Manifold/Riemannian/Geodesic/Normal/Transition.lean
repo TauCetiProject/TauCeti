@@ -127,15 +127,17 @@ theorem contDiffAt_normalFrameTransition {a b : Frames} {r : ℝ} {v : V}
 local notation "Par" => (M × (V →L[ℝ] E)) × (M × (E →L[ℝ] V))
 
 /-- The coordinates of a pair of frames in the tangent trivializations `τa` and `τb`: the centre
-and frame matrix of the first, and the centre and inverse frame matrix of the second. -/
-private def transitionParams (τa τb : Triv) [MemTrivializationAtlas τa] [MemTrivializationAtlas τb]
-    (e f : Frames) : Par :=
+and frame matrix of the first, and the centre and inverse frame matrix of the second. This is an
+abbreviation because the proofs below rely on its components reducing. -/
+private abbrev transitionParams (τa τb : Triv) [MemTrivializationAtlas τa]
+    [MemTrivializationAtlas τb] (e f : Frames) : Par :=
   ((e.proj, OrthonormalFrameBundle.coord τa e),
     (f.proj, (OrthonormalFrameBundle.coord τb f).inverse))
 
 /-- The second centre, and the image of a coordinate vector under the exponential at the first
-centre, read from the coordinates of a pair of frames. -/
-private def transitionPair (τa : Triv) [MemTrivializationAtlas τa] (q : Par × V) : M × M :=
+centre, read from the coordinates of a pair of frames. This is an abbreviation because the proofs
+below rely on its components reducing. -/
+private abbrev transitionPair (τa : Triv) [MemTrivializationAtlas τa] (q : Par × V) : M × M :=
   (q.1.2.1, riemannianExp I M q.1.1.1 (τa.symmL ℝ q.1.1.1 (q.1.1.2 q.2)))
 
 omit [I.Boundaryless] [T2Space M] in
@@ -191,6 +193,7 @@ private theorem contMDiffAt_transitionRep (τa : Triv) [MemTrivializationAtlas �
       𝓘(ℝ, E) ∞ ((fun w : TB ↦ (τb w).2) ∘ (L ∘ transitionPair τa))
       (transitionParams τa τb a₀ b₀, v₀) :=
     hτ.comp (transitionParams τa τb a₀ b₀, v₀) (hL'.comp (transitionParams τa τb a₀ b₀, v₀) hpair)
+  rw [uncurry_def]
   exact contMDiffAt_fst.snd.snd.clm_apply hread
 
 omit [I.Boundaryless] [T2Space M]
