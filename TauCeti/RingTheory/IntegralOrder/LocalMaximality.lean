@@ -66,6 +66,9 @@ element of `E`, so it is maximal at every prime. Conversely, if `Λ ⊆ Γ` are 
   `J * J ⊆ π J` is `π O`; such ideals `J` are the overrings `π⁻¹ J` of `O` with `π (π⁻¹ J) ⊆ O`.
 * `TauCeti.IntegralOrder.isMaximalAt_natCast_iff_forall_ideal`: the same criterion over `ℤ`, for
   a ring finitely generated and torsion-free as an abelian group and `p ≠ 0`.
+* `TauCeti.IntegralOrder.isMaximalAt_iff_forall_isIntegral_of_isLocalization`: in any realization
+  of `O[1/π]`, a finite `D`-algebra is maximal at `π` exactly when its image contains every
+  element integral over `D`.
 * `TauCeti.IntegralOrder.isMaximalAt_iff_forall_isIntegral`: for a subring `Λ` of a commutative
   `ℚ`-algebra `E`, finitely generated as an abelian group, and `p ≠ 0`, maximality of `Λ` at `p`
   in terms of elements of `E`.
@@ -322,6 +325,33 @@ theorem isMaximalAt_natCast_iff_forall_ideal {A : Type*} [CommRing A] [Module.Is
   simp only [map_natCast]
 
 end Definition
+
+section Localization
+
+variable {D O E : Type*} [CommRing D] [CommRing O] [CommRing E]
+  [Algebra D O] [Algebra O E] [Algebra D E] [IsScalarTower D O E]
+  [Module.Finite D O] (π : D) [IsLocalization.Away (algebraMap D O π) E]
+
+/-- In any realization `E` of `O[1/π]`, a finite `D`-algebra `O` is maximal at `π` exactly
+when every element of `E` integral over `D` comes from `O`. No injectivity or reducedness
+assumption on `O` is required. -/
+theorem isMaximalAt_iff_forall_isIntegral_of_isLocalization :
+    IsMaximalAt π O ↔ ∀ x : E, IsIntegral D x → x ∈ Set.range (algebraMap O E) := by
+  let e := IsLocalization.algEquiv (Submonoid.powers (algebraMap D O π))
+    (Localization.Away (algebraMap D O π)) E
+  rw [isMaximalAt_iff_integralClosure_eq_bot]
+  constructor
+  · intro h x hx
+    have hx' : IsIntegral O (e.symm x) :=
+      (hx.map (e.symm.restrictScalars D).toAlgHom).tower_top
+    obtain ⟨a, ha⟩ := Algebra.mem_bot.1 (h.le hx')
+    exact ⟨a, by simpa using congrArg e ha⟩
+  · intro h
+    refine eq_bot_iff.2 fun x hx ↦ ?_
+    obtain ⟨a, ha⟩ := h (e x) (isIntegral_trans (e x) (hx.map e.toAlgHom))
+    exact Algebra.mem_bot.2 ⟨a, e.injective (by simpa using ha)⟩
+
+end Localization
 
 section Rational
 
