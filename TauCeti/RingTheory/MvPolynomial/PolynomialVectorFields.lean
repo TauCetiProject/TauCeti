@@ -192,6 +192,17 @@ noncomputable def polyGradient : MvPolynomial σ R →ₗ[R] (σ → MvPolynomia
     polyGradient p i = pderiv i p := by
   rw [polyGradient, LinearMap.pi_apply, Derivation.coeFn_coe]
 
+/-- The flux `D ∇p` of a polynomial `p` of total degree at most `k + 1`, for a constant coefficient
+matrix `D`, has components of total degree at most `k`. -/
+theorem mulVec_polyGradient_mem_polyFieldsTotalDegreeLE [Fintype σ] (D : Matrix σ σ R) {k : ℕ}
+    {p : MvPolynomial σ R} (hp : p.totalDegree ≤ k + 1) :
+    (D.map C).mulVec (polyGradient p) ∈ polyFieldsTotalDegreeLE σ R k := by
+  refine mem_polyFieldsTotalDegreeLE.2 fun i ↦ ?_
+  simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, polyGradient_apply]
+  refine totalDegree_finsetSum_le fun j _ ↦ (totalDegree_mul _ _).trans ?_
+  rw [totalDegree_C, zero_add]
+  exact (totalDegree_pderiv_le j p).trans (Nat.sub_le_iff_le_add.2 hp)
+
 /-- The product `x · v = ∑ i, X i * v i` of a polynomial vector field `v` with the coordinate
 field. -/
 noncomputable def xDot [Fintype σ] : (σ → MvPolynomial σ R) →ₗ[R] MvPolynomial σ R :=

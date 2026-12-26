@@ -8,6 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Element
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Global Lagrange finite element spaces
@@ -40,7 +41,8 @@ public section
 
 noncomputable section
 
-open Set Module
+open MeasureTheory Set Module
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -92,6 +94,15 @@ theorem continuousOn_of_mem_lagrangeSpace {f : EuclideanSpace ℝ (Fin d) → �
   intro i
   obtain ⟨q, hq, heq⟩ := ((M.mem_lagrangeSpace_iff).mp hf).2 i
   exact (contDiff_of_mem_polynomialsDegLE (n := 0) hq).continuous.continuousOn.congr heq
+
+/-- A Lagrange function is in every `Lᵖ` of each closed cell. -/
+theorem memLp_closedInterior_of_mem_lagrangeSpace {f : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hf : f ∈ M.lagrangeSpace k) (i : Fin M.numCells) (p : ℝ≥0∞) :
+    MemLp f p (volume.restrict (M.cell i).closedInterior) :=
+  ((M.continuousOn_of_mem_lagrangeSpace k hf).mono
+    (M.closedInterior_subset_domain i)).memLp_restrict_of_subset_isCompact
+      (M.cell i).isCompact_closedInterior (M.cell i).isClosed_closedInterior.measurableSet
+      Subset.rfl p
 
 /-- Every cell of a Lagrange function has a unique polynomial extension of degree at most
 `k` to the ambient space. -/

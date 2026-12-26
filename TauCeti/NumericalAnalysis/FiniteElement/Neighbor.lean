@@ -118,6 +118,26 @@ theorem neighborFacet_eq_some_iff {i j : Fin M.numCells} {a b : Fin (d + 1)} :
     exact Prod.ext h₁ h₂
   · exact ⟨False.elim, fun hjb => (h ⟨(j, b), hjb⟩).elim⟩
 
+/-- A facet whose vertices belong to another facet is this facet or its partner. -/
+theorem eq_or_neighborFacet_eq_of_subset {i j : Fin M.numCells} {b c : Fin (d + 1)}
+    (h : range ((M.cell i).faceOpposite b).points ⊆ range ((M.cell j).faceOpposite c).points) :
+    (j, c) = (i, b) ∨ M.neighborFacet i b = some (j, c) := by
+  have hsame {l : Fin M.numCells} {b c : Fin (d + 1)}
+      (h : range ((M.cell l).faceOpposite b).points ⊆
+        range ((M.cell l).faceOpposite c).points) : c = b := by
+    simp only [range_faceOpposite_points] at h
+    by_contra hcb
+    obtain ⟨e, he, hec⟩ := h ⟨c, hcb, rfl⟩
+    exact he ((M.cell l).independent.injective hec)
+  by_cases hj : j = i
+  · subst hj
+    exact Or.inl (by rw [hsame h])
+  · obtain ⟨e, he⟩ := exists_range_faceOpposite_points_eq_of_subset (h.trans (by
+      rw [range_faceOpposite_points]
+      exact image_subset_range _ _))
+    obtain rfl := hsame (he.trans_subset h)
+    exact Or.inr (M.neighborFacet_eq_some_iff.2 ⟨hj, he⟩)
+
 /-- An oriented facet has no partner iff it is a boundary facet. -/
 @[simp]
 theorem neighborFacet_eq_none_iff {i : Fin M.numCells} {a : Fin (d + 1)} :
