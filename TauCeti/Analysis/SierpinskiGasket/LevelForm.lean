@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
-public import TauCeti.Analysis.SierpinskiGasket.EdgeDecomposition
-public import TauCeti.Analysis.SierpinskiGasket.Energy.Basic
+public import TauCeti.Analysis.SierpinskiGasket.Renormalisation
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 
 /-!
@@ -175,12 +174,27 @@ theorem energyForm_single_left_of_mem {m : ℕ} {x : Plane} (hx : x ∈ vertices
     Function.update_comp_eq_of_injective' (0 : Plane → ℝ) Subtype.val_injective ⟨x, hx⟩ 1
   rw [energyForm_apply, hs, single_dotProduct, one_mul]
 
+/-- The level form against the indicator of the corner `pᵢ` is the Laplacian of level `m` at
+`cornerVertex m i`. -/
+theorem energyForm_single_corner_left (m : ℕ) (i : Fin 3) (v : Plane → ℝ) :
+    energyForm m (Pi.single (corner i) 1) v =
+      ((levelNetwork m).laplacian *ᵥ fun y ↦ v y) (cornerVertex m i) := by
+  rw [← coe_cornerVertex m i]
+  exact energyForm_single_left_of_mem (cornerVertex m i).property v
+
 /-- The level form against the indicator of a point outside `V_m` vanishes. -/
 theorem energyForm_single_left_of_notMem {m : ℕ} {x : Plane} (hx : x ∉ vertices m)
     (v : Plane → ℝ) : energyForm m (Pi.single x 1) v = 0 := by
   have hs : (fun y : vertices m ↦ (Pi.single x 1 : Plane → ℝ) y) = 0 :=
     Function.update_comp_eq_of_forall_ne' (0 : Plane → ℝ) 1 fun y h ↦ hx (h ▸ y.property)
   rw [energyForm_apply, hs, zero_dotProduct]
+
+/-- The level form `E_m(u, v)` as a sum over the vertices of level `m` of the values of `u` times
+the level forms against the indicators of the vertices, the Laplacians of `v`. -/
+theorem energyForm_eq_sum_mul_single (m : ℕ) (u v : Plane → ℝ) :
+    energyForm m u v = ∑ x ∈ vertices m, u x * energyForm m (Pi.single x 1) v := by
+  rw [energyForm_apply, dotProduct, ← Finset.sum_coe_sort (vertices m)]
+  exact Finset.sum_congr rfl fun x _ ↦ by rw [energyForm_single_left_of_mem x.property]
 
 /-! ### The level forms and the `(2/5, 2/5, 1/5)` rule -/
 
@@ -283,5 +297,18 @@ theorem harmonicAt_levelNetwork_succ_of_rule_of_notMem {x : Plane}
   exact levelNetwork_laplacian_mulVec_succ_of_rule_of_notMem hv hx₁ hx
 
 end Rule
+
+/-- The level form of level `m + 1` against the rule extension of `u` from level `m` is the
+level-`m` form against `u`. -/
+theorem energyForm_succ_ruleExtension_left (m : ℕ) (u v : Plane → ℝ) :
+    energyForm (m + 1) (ruleExtension m u) v = energyForm m u v := by
+  rw [energyForm_succ_of_rule_left (ruleExtension_wordMap_midpoint_eq_ruleExtension u)]
+  exact energyForm_congr (eqOn_ruleExtension m u) fun _ _ ↦ rfl
+
+/-- The level form of level `m + 1` of `u` against the rule extension of `v` from level `m` is the
+level-`m` form of `u` against `v`. -/
+theorem energyForm_succ_ruleExtension_right (m : ℕ) (u v : Plane → ℝ) :
+    energyForm (m + 1) u (ruleExtension m v) = energyForm m u v := by
+  rw [energyForm_comm, energyForm_succ_ruleExtension_left, energyForm_comm]
 
 end TauCeti.SierpinskiGasket
