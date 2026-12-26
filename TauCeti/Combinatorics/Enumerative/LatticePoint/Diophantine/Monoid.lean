@@ -106,6 +106,20 @@ theorem fg_solutionMonoid (Φ : Matrix κ ι ℤ) : Φ.solutionMonoid.FG := by
   rw [solutionMonoid, ← AddMonoidHom.comap_bot']
   exact AddSubmonoid.FG.bot.comap _
 
+/-- If a solution plus a vector is a solution, then the vector is a solution. -/
+theorem mem_solutionMonoid_of_add_mem {Φ : Matrix κ ι ℤ} {α β : ι → ℕ}
+    (hα : α ∈ Φ.solutionMonoid) (h : α + β ∈ Φ.solutionMonoid) : β ∈ Φ.solutionMonoid := by
+  rw [mem_solutionMonoid] at *
+  have hsum : (fun i => ((α + β) i : ℤ)) = (fun i => (α i : ℤ)) + fun i => (β i : ℤ) := by
+    ext; simp
+  rwa [hsum, mulVec_add, hα, zero_add] at h
+
+/-- The difference `β - α` of two solutions with `α ≤ β` is a solution. -/
+theorem tsub_mem_solutionMonoid {Φ : Matrix κ ι ℤ} {α β : ι → ℕ} (hα : α ∈ Φ.solutionMonoid)
+    (hβ : β ∈ Φ.solutionMonoid) (h : α ≤ β) : β - α ∈ Φ.solutionMonoid :=
+  mem_solutionMonoid_of_add_mem hα (by rwa [show α + (β - α) = β from funext fun i =>
+    Nat.add_sub_cancel' (h i)])
+
 /-- There is a positive solution exactly when no coordinate vanishes on all solutions. -/
 theorem positiveSolutions_nonempty_iff {Φ : Matrix κ ι ℤ} :
     Φ.positiveSolutions.Nonempty ↔ ∀ i, ∃ α ∈ Φ.solutionMonoid, α i ≠ 0 := by
