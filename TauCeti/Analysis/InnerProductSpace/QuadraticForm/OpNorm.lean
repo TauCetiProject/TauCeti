@@ -37,6 +37,19 @@ theorem abs_re_inner_map_self_le_opNorm {𝕜 E : Type*} [RCLike 𝕜] [Seminorm
     _ ≤ ‖T‖ * ‖x‖ * ‖x‖ := by gcongr; exact T.le_opNorm x
     _ = ‖T‖ * ‖x‖ ^ 2 := by ring
 
+/-- A bound `‖T x‖² ≤ C * re ⟪T x, x⟫` with `C ≥ 0` bounds the operator norm by `C`.
+No symmetry or completeness assumption is needed. -/
+theorem norm_le_of_norm_sq_le_mul_re_inner {𝕜 E : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E] (T : E →L[𝕜] E) {C : ℝ}
+    (hC : 0 ≤ C) (h : ∀ x, ‖T x‖ ^ 2 ≤ C * RCLike.re (Inner.inner 𝕜 (T x) x)) :
+    ‖T‖ ≤ C := by
+  refine T.opNorm_le_bound hC fun x ↦ ?_
+  have h₁ := (h x).trans (mul_le_mul_of_nonneg_left (re_inner_le_norm _ _) hC)
+  rcases (norm_nonneg (T x)).eq_or_lt with h₀ | hpos
+  · rw [← h₀]
+    exact mul_nonneg hC (norm_nonneg x)
+  · exact le_of_mul_le_mul_left (by nlinarith only [h₁]) hpos
+
 /-- For a symmetric continuous linear map, a nonnegative uniform bound on the absolute value of
 the real part of its quadratic form over unit vectors bounds its operator norm. -/
 theorem norm_le_of_forall_norm_eq_one_abs_re_inner_map_self_le {𝕜 E : Type*} [RCLike 𝕜]
