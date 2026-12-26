@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Normed.Module.Ball.Pointwise
-public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.BoundedVariation.Perimeter
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
@@ -22,7 +21,6 @@ import TauCeti.Analysis.Calculus.FDeriv.InfDist
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Module
 import TauCeti.Analysis.Convex.Parallel
-import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Topology.MetricSpace.Thickening
 

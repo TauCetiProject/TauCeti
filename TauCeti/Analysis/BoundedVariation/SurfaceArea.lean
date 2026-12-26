@@ -15,7 +15,6 @@ import TauCeti.Analysis.BoundedVariation.Convex
 import TauCeti.Analysis.BoundedVariation.DeGiorgi
 import TauCeti.Analysis.BoundedVariation.EssentialBoundary
 import TauCeti.Analysis.BoundedVariation.HausdorffMeasure
-import TauCeti.Analysis.BoundedVariation.ParallelVolume
 import TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
