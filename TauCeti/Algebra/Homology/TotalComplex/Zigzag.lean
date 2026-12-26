@@ -106,7 +106,7 @@ lemma total_d_ιTotal_apply [K.HasTotal (ComplexShape.up ℕ)] (i q : ℕ) (x : 
 @[simp] lemma dh_dh (i q : ℕ) (x : (K.X i).X q) : K.dh (i + 1) q (K.dh i q x) = 0 := by
   rw [dh_apply, dh_apply]
   -- At q the composite acts by successive application and the zero chain map acts by zero.
-  exact ConcreteCategory.congr_hom (HomologicalComplex.congr_hom (K.d_comp_d i (i + 1) (i + 2)) q) x
+  exact ConcreteCategory.congr_hom (K.d_f_comp_d_f i (i + 1) (i + 2) q) x
 
 /-- The signed vertical differential squares to zero. -/
 @[simp] lemma dv_dv (i q : ℕ) (x : (K.X i).X q) : K.dv i (q + 1) (K.dv i q x) = 0 := by
@@ -304,7 +304,7 @@ lemma mem_moduleCatClassGraph_zero_iff_fromBelow {i q : ℕ} {c : (K.X i).X q} :
       TauCeti.neg_one_pow_smul_neg_one_pow_smul, hy]
 
 /-- The row differential is the horizontal differential of the original bicomplex. -/
-lemma flip_d_apply (i q : ℕ) (x : (K.X i).X q) :
+lemma flip_X_d_apply (i q : ℕ) (x : (K.X i).X q) :
     (K.flip.X q).d i (i + 1) x = K.dh i q x := (rfl)
 
 /-- The horizontal cocycles of class zero are the horizontal coboundaries. -/
@@ -315,9 +315,9 @@ lemma mem_moduleCatClassGraph_zero_iff_fromLeft {i q : ℕ} {c : (K.X i).X q} :
       ⟨fun h ↦ ⟨0, by simpa using h⟩, fun ⟨_, h⟩ ↦ by simpa using h⟩
   · refine CochainComplex.mem_moduleCatClassGraph_succ_zero_iff.trans
       ⟨fun ⟨y, hy⟩ ↦ ⟨K.singleFamily i q y, ?_⟩,
-        fun ⟨x, hx⟩ ↦ ⟨x i q, by rw [flip_d_apply, hx, fromLeft_succ]⟩⟩
+        fun ⟨x, hx⟩ ↦ ⟨x i q, by rw [flip_X_d_apply, hx, fromLeft_succ]⟩⟩
     rw [fromLeft_succ, singleFamily_eq_same]
-    rw [flip_d_apply] at hy
+    rw [flip_X_d_apply] at hy
     exact hy.symm
 
 /-- The sign does not change the vertical cocycles. -/
@@ -345,7 +345,8 @@ private lemma dh_mem_verticalClass {c : (K.X i).X q} {b : (K.X i).homology q}
 
 /-- The class of a vertical cocycle is a cocycle in vertical homology exactly when its
 horizontal coboundary is a vertical coboundary. -/
-lemma verticalHomology_d_eq_zero_iff {c : (K.X i).X q} {b : (K.verticalHomology q).X i}
+lemma verticalHomology_d_eq_zero_iff
+    {c : (K.X i).X q} {b : (K.verticalHomology q).X i}
     (h : (c, b) ∈ (K.X i).moduleCatClassGraph q) :
     (K.verticalHomology q).d i (i + 1) b = 0 ↔ ∃ e, K.dh i q c = K.fromBelow e (i + 1) q := by
   rw [← mem_moduleCatClassGraph_zero_iff_fromBelow]
@@ -354,7 +355,8 @@ lemma verticalHomology_d_eq_zero_iff {c : (K.X i).X q} {b : (K.verticalHomology 
 
 /-- The class of a vertical cocycle is a coboundary in vertical homology exactly when the
 representative is a horizontal coboundary of a vertical cocycle plus a vertical coboundary. -/
-lemma verticalClass_mem_zero_iff {c : (K.X i).X q} {b : (K.verticalHomology q).X i}
+lemma mem_verticalHomology_moduleCatClassGraph_zero_iff
+    {c : (K.X i).X q} {b : (K.verticalHomology q).X i}
     (h : (c, b) ∈ (K.X i).moduleCatClassGraph q) :
     (b, 0) ∈ (K.verticalHomology q).moduleCatClassGraph i ↔
       ∃ y x, (∀ j, j + 1 = i → K.dv j q (y j q) = 0) ∧
@@ -395,9 +397,10 @@ theorem verticalHomology_exactAt_iff : (K.verticalHomology q).ExactAt i ↔
   rw [HomologicalComplex.exactAt_iff_forall_mem_moduleCatClassGraph (CochainComplex.next ℕ i)]
   refine ⟨fun hex c hc he ↦ ?_, fun hex b hb ↦ ?_⟩
   · obtain ⟨b, h⟩ := exists_verticalClass_iff.2 hc
-    exact (verticalClass_mem_zero_iff h).1 (hex b ((verticalHomology_d_eq_zero_iff h).2 he))
+    exact (mem_verticalHomology_moduleCatClassGraph_zero_iff h).1
+      (hex b ((verticalHomology_d_eq_zero_iff h).2 he))
   · obtain ⟨c, h⟩ := HomologicalComplex.exists_mem_moduleCatClassGraph b
-    exact (verticalClass_mem_zero_iff h).2
+    exact (mem_verticalHomology_moduleCatClassGraph_zero_iff h).2
       (hex c (exists_verticalClass_iff.1 ⟨b, h⟩) ((verticalHomology_d_eq_zero_iff h).1 hb))
 
 end Vertical
@@ -698,7 +701,7 @@ lemma f_f_fromLeft (f : K ⟶ K') (z : ∀ i q, (K.X i).X q) (i q : ℕ) :
   · simp
   · rw [fromLeft_succ, fromLeft_succ, dh_apply, dh_apply]
     -- At q each composite in the commutative square acts by successive application.
-    exact (ConcreteCategory.congr_hom (HomologicalComplex.congr_hom (f.comm i (i + 1)) q) _).symm
+    exact (ConcreteCategory.congr_hom (HomologicalComplex₂.comm_f f i (i + 1) q) _).symm
 
 /-- A morphism of bicomplexes commutes with the total differentials. -/
 lemma f_f_totalD (f : K ⟶ K') (z : ∀ i q, (K.X i).X q) (i q : ℕ) :
