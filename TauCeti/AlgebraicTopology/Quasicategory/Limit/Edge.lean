@@ -22,7 +22,10 @@ initial exactly when `f` is an equivalence. Under the identification of iterated
 (`SSet.coslice.iteratedIso`), this says that an edge `f : x ⟶ y` is an equivalence exactly when the
 restriction of cocones `C_{f/} ⟶ C_{x/}` is a trivial fibration
 (`SSet.Edge.isEquivalence_iff_rlp_coslice_map`, in
-`TauCeti.AlgebraicTopology.Quasicategory.EquivalenceCartesian`).
+`TauCeti.AlgebraicTopology.Quasicategory.EquivalenceCartesian`). In particular the identity vertex
+of `C_{x/}` is initial (`SSet.coslice.isInitialVertex_idVertex`). If the edges of a cone over a
+diagram in a quasicategory at the two ends of an edge of the diagram are equivalences, then the
+diagram sends that edge to an equivalence (`SSet.slice.isEquivalence_map_of_isEquivalence_edge`).
 
 ## References
 
@@ -104,6 +107,13 @@ lemma exists_isColimit_const [Quasicategory C] (x : C _⦋0⦌) :
   exact ⟨c, (isColimit_iff_isEquivalence_edge c _).2
     ((Edge.isEquivalence_iff_of_edge_eq hc).2 (Edge.isEquivalence_id x))⟩
 
+/-- The identity vertex is initial in the coslice of a quasicategory. -/
+lemma isInitialVertex_idVertex [Quasicategory C] (x : C _⦋0⦌) :
+    (coslice (const x : Δ[0] ⟶ C)).IsInitialVertex (idVertex x) := by
+  rw [← isColimit_iff, isColimit_iff_isEquivalence_edge _ (stdSimplex.obj₀Equiv.symm 0)]
+  refine (Edge.isEquivalence_iff_of_edge_eq ?_).1 (Edge.isEquivalence_id x)
+  rw [edge_edge, objEquiv_idVertex_coe, comp_const, comp_const, Edge.id_edge,
+    σ_zero_eq_yonedaEquiv_const]
 
 end coslice
 
@@ -176,6 +186,29 @@ lemma exists_isLimit_const [Quasicategory C] (x : C _⦋0⦌) :
   exact ⟨c, (isLimit_iff_isEquivalence_edge c _).2
     ((Edge.isEquivalence_iff_of_edge_eq hc).2 (Edge.isEquivalence_id x))⟩
 
+/-- If the edges of a cone over a diagram in a quasicategory at the two ends of an edge `e` of the
+diagram are equivalences, then the diagram sends `e` to an equivalence. -/
+lemma isEquivalence_map_of_isEquivalence_edge [Quasicategory C] {p : K ⟶ C}
+    (c : (slice p) _⦋0⦌) {x y : K _⦋0⦌} (e : K.Edge x y) (hx : (edge c x).IsEquivalence)
+    (hy : (edge c y).IsEquivalence) : (e.map p).IsEquivalence := by
+  -- The cone over `e` is a triangle with these three edges.
+  let s : C _⦋2⦌ := yonedaEquiv ((join.coneIso 1).inv ≫
+    join.map (𝟙 _) (yonedaEquiv.symm e.edge) ≫ (objEquiv c).val)
+  have hs (i : Fin 2) : C.δ i.succ s = yonedaEquiv ((join.coneIso 0).inv ≫
+      join.map (𝟙 _) (yonedaEquiv.symm (K.δ i e.edge)) ≫ (objEquiv c).val) := by
+    rw [← stdSimplex.yonedaEquiv_δ_comp, join.δ_succ_comp_coneIso_inv_assoc,
+      ← join.map_comp_assoc, stdSimplex.δ_comp_yonedaEquiv_symm, Category.comp_id]
+  refine (Edge.isEquivalence_iff_of_edge_eq ?_).1 (Edge.isEquivalence_mk'_δ_zero s
+    ((Edge.isEquivalence_iff_of_edge_eq ?_).1 hx) ((Edge.isEquivalence_iff_of_edge_eq ?_).1 hy))
+  · rw [Edge.mk'_edge, ← stdSimplex.yonedaEquiv_δ_comp, join.δ_zero_comp_coneIso_inv_assoc,
+      join.inr_map_assoc, (objEquiv c).property, Edge.map_edge, yonedaEquiv_symm_comp,
+      Equiv.apply_symm_apply]
+  · rw [Edge.mk'_edge, edge_edge]
+    refine Eq.trans ?_ (hs 1).symm
+    rw [e.src_eq, join.coneIso_zero, yonedaEquiv_symm_zero]
+  · rw [Edge.mk'_edge, edge_edge]
+    refine Eq.trans ?_ (hs 0).symm
+    rw [e.tgt_eq, join.coneIso_zero, yonedaEquiv_symm_zero]
 
 end slice
 

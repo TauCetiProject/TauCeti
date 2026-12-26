@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.IteratedDeriv.FaaDiBruno
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
+import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
 # Derivatives of functions that are odd or even near a point
@@ -29,6 +31,10 @@ Along a curve that is odd near `0`, the third derivative of a composition at `0`
 third derivative of the outer map in the direction of the velocity, once the first derivative of
 the outer map has been projected away. A family of maps that is odd near `(t, 0)`
 vanishes at `0` for all parameters near `t`.
+
+Conversely, over `ℝ` or `ℂ`, an antiderivative of a function that is odd about a point is even about
+it, and an antiderivative of a function that is even about a point is odd about it if it vanishes
+there.
 
 ## Main results
 
@@ -49,6 +55,9 @@ vanishes at `0` for all parameters near `t`.
   for `f` odd near `0` with `f'(0) = v`, when `L` vanishes on the range of `Dg(0)`.
 * `TauCeti.eventually_apply_zero_eq_zero_of_eventually_odd`: a family odd near `(t, 0)` vanishes
   at `0` for parameters near `t`.
+* `TauCeti.apply_const_sub_eq_of_hasDerivAt`: `F (c - y) = F y` if `F'` is odd about `c / 2`.
+* `TauCeti.apply_const_sub_eq_neg_of_hasDerivAt`: `F (c - y) = -F y` if `F'` is even about `c / 2`
+  and `F (c / 2) = 0`.
 -/
 
 public section
@@ -137,6 +146,23 @@ theorem eventually_apply_zero_eq_zero_of_eventually_odd {S V W : Type*} [Topolog
   filter_upwards [(continuous_id.prodMk continuous_const).continuousAt.eventually h] with s hs
   rw [id, neg_zero] at hs
   exact self_eq_neg.1 hs
+
+/-- An antiderivative of a function that is odd about `c / 2` is even about `c / 2`. -/
+theorem apply_const_sub_eq_of_hasDerivAt {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {F F' : 𝕜 → E} {c : 𝕜} (hF : ∀ y, HasDerivAt F (F' y) y)
+    (h : ∀ y, F' (c - y) = -F' y) (y : 𝕜) : F (c - y) = F y := by
+  have := is_const_of_hasDerivAt_zero (f := fun y ↦ F (c - y) - F y) (fun y ↦
+    (((hF (c - y)).comp_const_sub c y).fun_sub (hF y)).congr_deriv (by simp [h])) y (c / 2)
+  rwa [sub_half, sub_self, sub_eq_zero] at this
+
+/-- An antiderivative of a function that is even about `c / 2` is odd about `c / 2` if it vanishes
+there. -/
+theorem apply_const_sub_eq_neg_of_hasDerivAt {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {F F' : 𝕜 → E} {c : 𝕜} (hF : ∀ y, HasDerivAt F (F' y) y)
+    (h : ∀ y, F' (c - y) = F' y) (h0 : F (c / 2) = 0) (y : 𝕜) : F (c - y) = -F y := by
+  have := is_const_of_hasDerivAt_zero (f := fun y ↦ F (c - y) + F y) (fun y ↦
+    (((hF (c - y)).comp_const_sub c y).fun_add (hF y)).congr_deriv (by simp [h])) y (c / 2)
+  rwa [sub_half, h0, add_zero, ← eq_neg_iff_add_eq_zero] at this
 
 end TauCeti
 

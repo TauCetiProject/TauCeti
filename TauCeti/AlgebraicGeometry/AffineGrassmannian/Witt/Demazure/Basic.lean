@@ -81,9 +81,7 @@ noncomputable abbrev perfectWittVector :
     (CommAlgCat.isPerfectFpAlgebra.{w} (R := R) p).FullSubcategory ⥤
       (Ideal.injectiveLTensorSubtype.{u, w} (Ideal.span {(p : 𝕎 R)})).FullSubcategory :=
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ CommAlgCat.wittVector p R)
-    fun S ↦
-      have : IsReduced S.obj := S.property.isReduced
-      CommAlgCat.injectiveLTensorSubtype_wittVector (S := S.obj)
+    fun S ↦ CommAlgCat.injectiveLTensorSubtype_wittVector (S := S.obj)
 
 variable {ι : Type*} [Fintype ι]
 

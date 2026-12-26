@@ -16,6 +16,8 @@ underlying list of its tail is `l` (`List.Vector.toList_eq_cons_iff`).
 
 For lists of a given length, written as a subtype, there is one list of length `0`
 (`List.nilEquiv`), and a list of length `n + 1` is its head and its tail (`List.consEquiv`).
+The lists of length `1` which satisfy `P` correspond to the elements `a` such that `P [a]`
+(`List.singletonEquiv`).
 -/
 
 public section
@@ -63,5 +65,32 @@ theorem consEquiv_apply (x : α × {l : List α // l.length = n}) :
 @[simp]
 theorem consEquiv_symm_cons (a : α) (l : List α) (h : (a :: l).length = n + 1) :
     (consEquiv α n).symm ⟨a :: l, h⟩ = (a, ⟨l, by simpa using h⟩) := (rfl)
+
+/-- Lists of length `1` are elements: the elements `a` such that `P [a]` correspond to the lists of
+length `1` which satisfy `P`, by sending `a` to `[a]`. -/
+def singletonEquiv (P : List α → Prop) :
+    {a : α // P [a]} ≃ {l : List α // l.length = 1 ∧ P l} where
+  toFun a := ⟨[a.val], rfl, a.property⟩
+  invFun l := ⟨l.val.head (ne_nil_of_length_eq_add_one l.property.1), by
+    obtain ⟨l, hlen, hl⟩ := l
+    obtain ⟨a, rfl⟩ := length_eq_one_iff.1 hlen
+    exact hl⟩
+  left_inv _ := rfl
+  right_inv l := by
+    obtain ⟨l, hlen, hl⟩ := l
+    obtain ⟨a, rfl⟩ := length_eq_one_iff.1 hlen
+    rfl
+
+/-- The list of length `1` attached to the element `a` is `[a]`. -/
+@[simp]
+theorem singletonEquiv_apply_coe (P : List α → Prop) (a : {a : α // P [a]}) :
+    (singletonEquiv P a).val = [a.val] := (rfl)
+
+/-- The element attached to a list of length `1` is the only entry of the list. -/
+@[simp]
+theorem singleton_singletonEquiv_symm_apply (P : List α → Prop)
+    (l : {l : List α // l.length = 1 ∧ P l}) :
+    [((singletonEquiv P).symm l).val] = l.val := by
+  rw [← singletonEquiv_apply_coe, Equiv.apply_symm_apply]
 
 end List

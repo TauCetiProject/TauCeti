@@ -30,8 +30,10 @@ import TauCeti.Data.Nat.Factorial.Basic
   moments it regroups the expansion of a `k`-th power of a sum of independent variables by the
   multiplicity with which each variable occurs. In particular, the number of words of length `k`
   in which each letter `c` occurs `α c` times is `Nat.multinomial univ α` when `∑ c, α c = k`,
-  and `0` otherwise (`Finset.card_filter_forall_card_filter_eq`). Summing `∏ j, f (t j)` over the
-  `k`-tuples with a fixed count vector `α` gives `Nat.multinomial univ α * ∏ i, f i ^ α i` when
+  and `0` otherwise (`Finset.card_filter_forall_card_filter_eq`). Likewise the maps from a finite
+  type `N` with fibres of prescribed sizes `v b` number `Nat.multinomial univ v` when
+  `∑ b, v b = card N` (`Nat.card_subtype_card_fiber_eq_multinomial`). Summing `∏ j, f (t j)` over
+  the `k`-tuples with a fixed count vector `α` gives `Nat.multinomial univ α * ∏ i, f i ^ α i` when
   `∑ i, α i = k`, and `0` otherwise (`TauCeti.sum_filter_card_filter_prod_eq`). Splitting the words
   of length `∑ i, D i` into consecutive blocks of lengths `D i` along `finSigmaFinEquiv`, the same
   sum over the words with a fixed count vector `d i` in each block `i` factors over the blocks
@@ -55,6 +57,12 @@ import TauCeti.Data.Nat.Factorial.Basic
   class of a count vector is most likely under its own empirical law. The maximal term is at
   least `(∑ i, k i) ^ (∑ i, k i)` divided by `(∑ i, k i + 1) ^ card ι`, an upper bound on the
   number of vectors with that total (`Nat.pow_le_mul_multinomial_mul_prod_pow`).
+
+## References
+
+* R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Cambridge University Press, 2012,
+  §1.2, (1.23) (p. 27 of the author's version of 15 July 2011), for the maps with prescribed fibre
+  sizes.
 -/
 
 public section
@@ -181,6 +189,22 @@ end Multiset
 namespace Nat
 
 open Finset
+
+/-- **Maps with prescribed fibre sizes.** If the sizes `v b` add up to the number of elements of
+`N`, the maps `f : N → X` with exactly `v b` points over each `b` number the multinomial coefficient
+`(card N)! / ∏ b, (v b)!`. -/
+theorem card_subtype_card_fiber_eq_multinomial {N X : Type*} [Fintype N] [Fintype X]
+    [DecidableEq X] {v : X → ℕ} (hv : ∑ b, v b = Fintype.card N) :
+    Nat.card {f : N → X // ∀ b, #{a | f a = b} = v b} = multinomial univ v := by
+  -- Number the elements of `N`, so that the maps become words.
+  let e : {f : N → X // ∀ b, #{a | f a = b} = v b} ≃
+      {w : Fin (Fintype.card N) → X // ∀ b, #{i | w i = b} = v b} :=
+    ((Fintype.equivFin N).arrowCongr (Equiv.refl X)).subtypeEquiv fun f ↦ forall_congr' fun b ↦ by
+      rw [card_equiv (Fintype.equivFin N) (t := {i | f ((Fintype.equivFin N).symm i) = b})
+        (by simp)]
+      simp [Equiv.arrowCongr_apply]
+  rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_subtype,
+    card_filter_forall_card_filter_eq, ite_eq_left hv]
 
 /-- **Repeating every part.** Repeating each part `f i` of a multinomial coefficient once for each
 `k : κ` gives the coefficient that first distributes the `card κ` copies of the total `∑ i, f i`,

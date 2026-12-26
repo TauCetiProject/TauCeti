@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
+public import TauCeti.FieldTheory.FunctionField.SymbolCandidate.BlochCorrection
 public import TauCeti.FieldTheory.FunctionField.TameKernel.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Module.Torsion.Int
@@ -51,6 +51,11 @@ depends only on the divisors of `f` and `g`, since multiplying `f` or `g` by a c
 
 * `TauCeti.exists_isOfFinAddOrder_sub_of_mem_tameKernel_of_mem_constantEntrySymbols`: an unramified
   class in `constantEntrySymbols k K` differs from a class of `K₂ᴹ(k)` by a torsion class.
+* `TauCeti.exists_forall_tameHom_eq_of_mem_constantEntrySymbols`: for a character `χ : kˣ → {±1}`,
+  the values of `χ` on the tame symbols of a class in `constantEntrySymbols k K` are the parities of
+  the orders of one function. This obstructs correctability.
+* `TauCeti.SymbolCandidate.toK2_single_mem_constantEntrySymbols_of_sub_eq_algebraMap`: `{f, g}` lies
+  in `constantEntrySymbols k K` when `f - g` is constant.
 * `TauCeti.tameCorrectedClass_eq_mk`: `tameCorrectedClass x` is the class of any unramified `y` with
   `x - y` in `constantEntrySymbols k K`.
 * `TauCeti.tameCorrectedClass_eq_of_principal_eq`: for a multiple of a symbol `{f, g}`, the
@@ -120,6 +125,15 @@ theorem SymbolCandidate.toK2_sum_single_map_algebraMap_mem_constantEntrySymbols 
   exact sum_mem fun i _ ↦
     toK2_single_map_algebraMap_right_mem_constantEntrySymbols (h i) (c i) (n i)
 
+/-- **Bloch's correction changes `C {f, g}` by symbols with a constant entry**, namely by
+`∑ {z_i, c_i}`. -/
+theorem SymbolCandidate.toK2_blochCorrection_sub_mem_constantEntrySymbols {ι : Type*} (C : ℤ)
+    (f g : Kˣ) (S : Finset ι) (z : ι → Kˣ) (c : ι → kˣ) :
+    toK2 (blochCorrection C f g S z c) - toK2 (Finsupp.single (f, g) C) ∈
+      constantEntrySymbols k K := by
+  rw [blochCorrection_def, Finsupp.smul_single_one, map_add, add_sub_cancel_left]
+  exact toK2_sum_single_map_algebraMap_mem_constantEntrySymbols S z c fun _ ↦ 1
+
 /-- The image of `K₂ᴹ(k)` lies in `constantEntrySymbols k K`. -/
 theorem degreeMap_algebraMap_mem_constantEntrySymbols (y : MilnorK.degree k 2) :
     MilnorK.degreeMap (algebraMap k K) 2 y ∈ constantEntrySymbols k K :=
@@ -135,6 +149,66 @@ theorem SymbolCandidate.toK2_single_mul_sub_mem_constantEntrySymbols (a b : kˣ)
   rw [toK2_single_mul_left, toK2_single_mul_right f, add_sub_assoc, add_sub_cancel_right]
   exact add_mem (toK2_single_map_algebraMap_left_mem_constantEntrySymbols _ _ n)
     (toK2_single_map_algebraMap_right_mem_constantEntrySymbols _ _ n)
+
+/-- **Functions that differ by a constant have trivial symbol modulo symbols with a constant
+entry**: if `f - g = c ∈ k`, then `n {f, g}` lies in `constantEntrySymbols k K`. For `c ≠ 0` this
+is the Steinberg relation `{f / c, -g / c} = 0`, and for `c = 0` it is `{f, f} = {f, -1}`. -/
+theorem SymbolCandidate.toK2_single_mem_constantEntrySymbols_of_sub_eq_algebraMap {f g : Kˣ} {c : k}
+    (h : (f : K) - g = algebraMap k K c) (n : ℤ) :
+    toK2 (Finsupp.single (f, g) n) ∈ constantEntrySymbols k K := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · obtain rfl : f = g := Units.ext (sub_eq_zero.1 (by simpa using h))
+    have hf : toK2 (Finsupp.single (f, f) n) =
+        toK2 (Finsupp.single (f, Units.map (algebraMap k K : k →* K) (-1)) n) :=
+      (MilnorK.degreeTwoEquiv K).injective (by simp [SymbolGroup.symbol_self f])
+    rw [hf]
+    exact toK2_single_map_algebraMap_right_mem_constantEntrySymbols f (-1) n
+  · have hc' : algebraMap k K c ≠ 0 := by simpa using hc
+    have hmem := toK2_single_mul_sub_mem_constantEntrySymbols (Units.mk0 c hc)⁻¹
+      (-(Units.mk0 c hc)⁻¹) f g n
+    rw [toK2_single_of_add_eq_one, zero_sub] at hmem
+    · exact neg_mem_iff.1 hmem
+    · simp only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, Units.val_neg,
+        Units.val_inv_eq_inv_val, Units.val_mk0, map_neg, map_inv₀]
+      field_simp
+      linear_combination h
+
+/-- **The signs of the tame symbols of a combination of symbols with a constant entry are the
+parities of a divisor.** Let `χ` be a character of `kˣ` with values `±1` and let `x` be a
+combination of symbols `{h_i, c_i}` with `c_i ∈ kˣ`. Then the tame symbol of `x` at every place `P`
+is a constant `c_P ∈ kˣ`, and there is one function `h ∈ Kˣ` with `χ c_P = (-1) ^ ord_P h` for
+every `P`. -/
+theorem exists_forall_tameHom_eq_of_mem_constantEntrySymbols (χ : kˣ →* ℤˣ)
+    {x : MilnorK.degree K 2} (hx : x ∈ constantEntrySymbols k K) :
+    ∃ h : Kˣ, ∀ P : Place k K, ∃ c : kˣ,
+      P.tameHom x = .ofMul (Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c) ∧
+        χ c = (-1) ^ P.ord (h : K) := by
+  induction hx using AddSubgroup.closure_induction with
+  | mem _ hx =>
+    obtain ⟨⟨g, c⟩, rfl⟩ := hx
+    have hc (P : Place k K) : P.tameHom (toK2 (Finsupp.single
+        (g, Units.map (algebraMap k K : k →* K) c) 1)) =
+          .ofMul (Units.map (algebraMap k P.ResidueField : k →* P.ResidueField)
+            (c ^ (-P.ord (g : K)))) := by
+      rw [Place.tameHom_toK2, tame_single, zpow_one, Place.tameValue_map_algebraMap_right]
+      exact congrArg Additive.ofMul (map_zpow _ _ _).symm
+    rcases Int.units_eq_one_or (χ c) with h | h
+    · exact ⟨1, fun P ↦ ⟨_, hc P, by simp [h]⟩⟩
+    · exact ⟨g, fun P ↦ ⟨_, hc P, by rw [map_zpow, h, zpow_neg, ← inv_zpow, inv_neg_one]⟩⟩
+  | zero => exact ⟨1, fun P ↦ ⟨1, by simp, by simp⟩⟩
+  | add x y _ _ hx hy =>
+    obtain ⟨g, hg⟩ := hx
+    obtain ⟨h, hh⟩ := hy
+    refine ⟨g * h, fun P ↦ ?_⟩
+    obtain ⟨c, hc, hχ⟩ := hg P
+    obtain ⟨d, hd, hχ'⟩ := hh P
+    exact ⟨c * d, by rw [map_add, hc, hd, map_mul, ofMul_mul],
+      by rw [map_mul, hχ, hχ', Units.val_mul, P.ord_mul g.ne_zero h.ne_zero, zpow_add]⟩
+  | neg x _ hx =>
+    obtain ⟨h, hh⟩ := hx
+    refine ⟨h, fun P ↦ ?_⟩
+    obtain ⟨c, hc, hχ⟩ := hh P
+    exact ⟨c⁻¹, by rw [map_neg, hc, map_inv, ofMul_inv], by rw [map_inv, hχ, Int.units_inv_eq_self]⟩
 
 /-- The homomorphism `Kˣ ⊗ kˣ → K₂ᴹ(K)`, `h ⊗ c ↦ {h, c}`, with image `constantEntrySymbols k K`. -/
 private noncomputable def constantEntryHom :

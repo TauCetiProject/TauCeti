@@ -18,7 +18,9 @@ import TauCeti.MeasureTheory.Integral.DominatedConvergence
 A series of integer-rectifiable currents of locally summable mass has an integer-rectifiable
 sum (`Distribution.IsIntegerRectifiable.of_hasSum_of_tsum_localMass_ne_top`). This reassembles a
 current from countably many integer-rectifiable pieces, such as the boundaries of the superlevel
-sets of an integer-valued function of locally bounded variation.
+sets of an integer-valued function of locally bounded variation. If the masses are summable, the
+series converges on every test form, and a series of currents supported in a closed set `K` has
+its sum supported in `K` (`Distribution.exists_isIntegerRectifiable_hasSum_of_tsum_mass_ne_top`).
 
 The union of the carriers has locally finite Hausdorff measure, and its approximate tangent
 plane agrees almost everywhere with the planes of the summands. A measurable frame identifies
@@ -223,5 +225,30 @@ theorem IsIntegerRectifiable.of_hasSum_of_tsum_localMass_ne_top {T : Cur} {ι : 
       exact (hT φ).unique (by simp)
     exact hzero.symm ▸ isIntegerRectifiable_zero
   · exact isIntegerRectifiable_of_hasSum_of_tsum_localMass_ne_top_of_nonempty hTn hfin hT
+
+/-- **Series of summable mass.** A series of integer-rectifiable currents supported in a closed
+set `K`, with summable masses, converges on every test form to an integer-rectifiable current
+supported in `K`, of mass at most the sum of the masses. -/
+theorem exists_isIntegerRectifiable_hasSum_of_tsum_mass_ne_top {K : Set E} (hK : IsClosed K)
+    {ι : Type*} (Tn : ι → Cur) (hTn : ∀ i, IsIntegerRectifiable (Tn i))
+    (hTnK : ∀ i, dsupport (Tn i) ⊆ K) (h : ∑' i, mass (Tn i) ≠ ⊤) :
+    ∃ T : Cur, IsIntegerRectifiable T ∧ mass T ≤ ∑' i, mass (Tn i) ∧ dsupport T ⊆ K ∧
+      ∀ φ, HasSum (fun i ↦ Tn i φ) (T φ) := by
+  obtain ⟨T, hm, hs⟩ := exists_hasSum_of_tsum_mass_ne_top Tn h
+  -- Only the countably many summands of nonzero mass contribute to the sum.
+  set s := Function.support fun i ↦ mass (Tn i)
+  have : Countable s := (Summable.countable_support_ennreal h).to_subtype
+  have hss (φ) : (Function.support fun i ↦ Tn i φ) ⊆ s :=
+    Function.support_subset_iff'.2 fun i hi ↦ by
+      simp [(mass_eq_zero_iff (Tn i)).1 (Function.notMem_support.1 hi)]
+  refine ⟨T, IsIntegerRectifiable.of_hasSum_of_tsum_localMass_ne_top (fun i : s ↦ hTn i)
+    (fun φ ↦ (hasSum_subtype_iff_of_support_subset (hss φ)).2 (hs φ)) fun _ _ _ ↦
+    ne_top_of_le_ne_top h ((tsum_le_tsum fun _ ↦ localMass_le_mass).trans
+      (tsum_comp_le_tsum_of_injective Subtype.coe_injective fun i ↦ mass (Tn i))), hm, ?_, hs⟩
+  -- Each summand vanishes on the tests supported off `K`, hence so does the sum.
+  refine IsVanishingOn.dsupport_subset (fun φ hφ ↦ ?_) hK
+  have h0 : (fun i ↦ Tn i φ) = 0 := funext fun i ↦
+    map_eq_zero_of_disjoint_dsupport (Tn i) (Disjoint.mono hφ (hTnK i) disjoint_compl_left)
+  exact (hs φ).unique (h0 ▸ hasSum_zero)
 
 end Distribution
