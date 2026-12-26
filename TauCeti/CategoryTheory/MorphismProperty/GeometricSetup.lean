@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.CategoryTheory.Extensive
 public import TauCeti.CategoryTheory.MorphismProperty.Limits
 public import TauCeti.CategoryTheory.MorphismProperty.Over
 public import TauCeti.CategoryTheory.MorphismProperty.WideSubcategory
@@ -77,7 +78,8 @@ variable {E : MorphismProperty C} {E' : MorphismProperty D} {E'' : MorphismPrope
 
 /-- A geometric setup has right cancellation. -/
 instance [E.IsGeometricSetup] : E.HasOfPostcompProperty E :=
-  hasOfPostcompProperty_iff_forall_diagonal.mpr IsGeometricSetup.diagonal_mem
+  (hasOfPostcompProperty_iff_forall_diagonal fun _ _ f hf ↦ E.hasPullback f hf).mpr
+    IsGeometricSetup.diagonal_mem
 
 /-- In the definition of a geometric setup, right cancellation can replace the condition on the
 diagonals. -/
@@ -233,13 +235,11 @@ theorem preservesLimitsOfShape_wideSubcategoryMap [E.IsMultiplicative] [E'.IsMul
 end IsGeometricSetupHom
 
 /-- Every functor is a morphism of geometric setups from the isomorphisms to a class that contains
-the isomorphisms. -/
+the identities and is stable under composition with isomorphisms on both sides. -/
 theorem isGeometricSetupHom_isomorphisms [E'.ContainsIdentities] [E'.RespectsIso] (F : C ⥤ D) :
     IsGeometricSetupHom (isomorphisms C) E' F where
-  le_inverseImage _ _ f (_ : IsIso f) := E'.of_isIso (F.map f)
-  preservesLimit_cospan _ Y _ f g (_ : IsIso f) :=
-    have h : IsPullback (g ≫ inv f) (𝟙 Y) f g := .of_vert_isIso ⟨by simp⟩
-    h.preservesLimit_cospan_iff.mpr (.of_vert_isIso (h.toCommSq.map F))
+  le_inverseImage := isomorphisms_le_of_containsIdentities (E'.inverseImage F)
+  preservesLimit_cospan _ _ _ _ _ (_ : IsIso _) := inferInstance
 
 /-- A functor is a morphism of geometric setups for the classes of all morphisms if and only if it
 preserves pullbacks. -/

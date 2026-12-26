@@ -85,9 +85,9 @@ functors preserving the relevant pushouts or pullbacks.
 * `CategoryTheory.MorphismProperty.diagonal_mem_of_hasOfPostcompProperty`: right cancellation gives
   the condition on diagonals, for a class that contains the identities.
 * `CategoryTheory.MorphismProperty.hasOfPostcompProperty_iff_forall_diagonal`: if `P` is moreover
-  multiplicative, `Q` is stable under base change along its own morphisms, and the pullbacks of
-  morphisms of `Q` along morphisms of `Q` and of `P` exist, right cancellation of `P` along `Q`
-  means that `P` contains the diagonals of the morphisms of `Q`.
+  multiplicative, `Q` is stable under base change along its own morphisms, each morphism of `Q` has
+  a pullback along itself, and the pullbacks of morphisms of `Q` along morphisms of `P` exist, right
+  cancellation of `P` along `Q` means that `P` contains the diagonals of the morphisms of `Q`.
 -/
 
 public section
@@ -430,20 +430,20 @@ theorem diagonal_mem_of_hasOfPostcompProperty [P.ContainsIdentities] {Q : Morphi
   P.of_postcomp (W' := Q) _ _ (Q.pullback_fst f f hf) (by simpa using P.id_mem X)
 
 /-- Let `P` be multiplicative and stable under base change, and let `Q` be stable under base change
-along its own morphisms. If the pullbacks of morphisms of `Q` along morphisms of `Q` and of `P`
-exist, then `P` has the of-postcomp property with respect to
+along its own morphisms. If each morphism of `Q` has a pullback along itself, and the pullbacks of
+morphisms of `Q` along morphisms of `P` exist, then `P` has the of-postcomp property with respect to
 `Q` exactly when the diagonal of every morphism of `Q` is in `P`. Mathlib's
 `CategoryTheory.MorphismProperty.hasOfPostcompProperty_iff_le_diagonal` is the case where `C` has
-all pullbacks. -/
+all pullbacks and `Q` is stable under base change along every morphism. -/
 theorem hasOfPostcompProperty_iff_forall_diagonal {P Q : MorphismProperty C} [P.IsMultiplicative]
-    [P.IsStableUnderBaseChange] [Q.IsStableUnderBaseChangeAgainst Q] [Q.HasPullbacksAgainst Q]
-    [Q.HasPullbacksAgainst P] :
+    [P.IsStableUnderBaseChange] [Q.IsStableUnderBaseChangeAgainst Q] [Q.HasPullbacksAgainst P]
+    (hself : ∀ ⦃X Y : C⦄ (f : X ⟶ Y), Q f → HasPullback f f) :
     P.HasOfPostcompProperty Q ↔
       ∀ ⦃X Y : C⦄ (f : X ⟶ Y) [HasPullback f f], Q f → P (pullback.diagonal f) := by
   refine ⟨fun _ _ _ f _ hf ↦ ?_, fun h ↦ ⟨fun {_ _ _} g f hf hgf ↦ ?_⟩⟩
   · have := IsStableUnderBaseChangeAgainst.isStableUnderBaseChangeAlong (P := Q) f hf
     exact diagonal_mem_of_hasOfPostcompProperty f hf
-  have : HasPullback f f := hasPullback_ofHasPullbacksAgainst (P := Q) (P' := Q) hf hf
+  have := hself f hf
   have : HasPullback f (g ≫ f) := hasPullback_ofHasPullbacksAgainst (P := Q) (P' := P) hf hgf
   have : HasPullback (g ≫ f) f := hasPullback_symmetry f (g ≫ f)
   -- `g` is its graph followed by a projection, and the graph is a base change of the diagonal.

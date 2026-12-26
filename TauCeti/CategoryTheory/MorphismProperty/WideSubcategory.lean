@@ -27,9 +27,9 @@ which functors restrict to wide subcategories, and what the slices of `WideSubca
 
 ## Main results
 
-* `CategoryTheory.WideSubcategory.isPullback_of_isPullback_hom`: if `P` has right cancellation, a
-  square in `WideSubcategory P` is a pullback square when it is one in `C`. More generally, the
-  inclusion reflects limits of every nonempty shape.
+* If `P` has right cancellation, the inclusion of `WideSubcategory P` into `C` reflects limits of
+  every nonempty shape. So a square in `WideSubcategory P` is a pullback square when it is one in
+  `C`, by Mathlib's `CategoryTheory.IsPullback.of_map_of_faithful`.
 * `CategoryTheory.WideSubcategory.exists_isPullback`: if moreover the pullback in `C` of two
   morphisms `f` and `g` of `P` exists, and `P` is stable under base change along `f`, then this
   pullback is also one in `WideSubcategory P`. So `WideSubcategory P` has pullbacks and the
@@ -71,13 +71,6 @@ instance {J : Type*} [Category* J] [Nonempty J] :
     exact P.of_postcomp (W' := P) _ (c.π.app j).hom (c.π.app j).property
       (h ▸ (s.π.app j).property)⟩
 
-/-- Let `P` have right cancellation. A square of morphisms of `P` which is a pullback square in `C`
-is a pullback square in the wide subcategory of `P`. -/
-theorem isPullback_of_isPullback_hom {W X Y Z : WideSubcategory P} {fst : W ⟶ X} {snd : W ⟶ Y}
-    {f : X ⟶ Z} {g : Y ⟶ Z} (h : IsPullback fst.hom snd.hom f.hom g.hom) :
-    IsPullback fst snd f g :=
-  .of_map (wideSubcategoryInclusion P) (hom_ext P h.w) h
-
 end Pullback
 
 section HasPullbacks
@@ -97,7 +90,8 @@ theorem exists_isPullback {X Y Z : WideSubcategory P} (f : X ⟶ Z) (g : Y ⟶ Z
   let snd : (⟨pullback f.hom g.hom⟩ : WideSubcategory P) ⟶ Y :=
     ⟨pullback.snd f.hom g.hom, P.of_postcomp (W' := P) _ g.hom g.property
       (h.w ▸ P.comp_mem _ _ fst.property f.property)⟩
-  exact ⟨_, fst, snd, isPullback_of_isPullback_hom h, h⟩
+  -- The inclusion sends a morphism of the wide subcategory to its underlying morphism `.hom`.
+  exact ⟨_, fst, snd, .of_map_of_faithful (wideSubcategoryInclusion P) h, h⟩
 
 variable [P.HasPullbacksAgainst P] [P.IsStableUnderBaseChangeAgainst P]
 
@@ -143,10 +137,8 @@ def map (F : C ⥤ D) (h : P ≤ Q.inverseImage F) : WideSubcategory P ⥤ WideS
 /-- The restriction of a functor to wide subcategories is compatible with the inclusions. -/
 def mapCompInclusion (F : C ⥤ D) (h : P ≤ Q.inverseImage F) :
     map F h ⋙ wideSubcategoryInclusion Q ≅ wideSubcategoryInclusion P ⋙ F :=
-  -- Both functors have the same maps by definition. `simp` does not see it, because the two
-  -- identities are identities of objects that are written differently.
-  NatIso.ofComponents (fun _ ↦ Iso.refl _)
-    fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
+  -- The two functors have the same objects and maps by definition.
+  Iso.refl _
 
 @[simp]
 theorem mapCompInclusion_hom_app (F : C ⥤ D) (h : P ≤ Q.inverseImage F) (X : WideSubcategory P) :
@@ -160,9 +152,8 @@ theorem mapCompInclusion_inv_app (F : C ⥤ D) (h : P ≤ Q.inverseImage F) (X :
 
 /-- The identity functor restricts to the identity functor. -/
 def mapId : map (𝟭 C) (le_refl P) ≅ 𝟭 (WideSubcategory P) :=
-  -- The maps agree by definition, as in `mapCompInclusion`.
-  NatIso.ofComponents (fun _ ↦ Iso.refl _)
-    fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
+  -- The functors agree by definition, as in `mapCompInclusion`.
+  Iso.refl _
 
 @[simp]
 theorem mapId_hom_app (X : WideSubcategory P) :
@@ -177,9 +168,8 @@ theorem mapId_inv_app (X : WideSubcategory P) :
 /-- The restriction to wide subcategories is compatible with the composition of functors. -/
 def mapComp (F : C ⥤ D) (G : D ⥤ E) (hF : P ≤ Q.inverseImage F) (hG : Q ≤ R.inverseImage G) :
     map (F ⋙ G) (fun _ _ f hf ↦ hG _ (hF f hf)) ≅ map F hF ⋙ map G hG :=
-  -- The maps agree by definition, as in `mapCompInclusion`.
-  NatIso.ofComponents (fun _ ↦ Iso.refl _)
-    fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
+  -- The functors agree by definition, as in `mapCompInclusion`.
+  Iso.refl _
 
 @[simp]
 theorem mapComp_hom_app (F : C ⥤ D) (G : D ⥤ E) (hF : P ≤ Q.inverseImage F)
@@ -216,9 +206,8 @@ object of `C`. -/
 def overEquivalenceFunctorCompForget (S : WideSubcategory P) :
     (overEquivalence S).functor ⋙ Over.forget S ⋙ wideSubcategoryInclusion P ≅
       MorphismProperty.Over.forget P ⊤ S.obj ⋙ Over.forget S.obj :=
-  -- The maps agree by definition, as in `mapCompInclusion`.
-  NatIso.ofComponents (fun _ ↦ Iso.refl _)
-    fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
+  -- The functors agree by definition, as in `mapCompInclusion`.
+  Iso.refl _
 
 @[simp]
 theorem overEquivalenceFunctorCompForget_hom_app (S : WideSubcategory P) (A : P.Over ⊤ S.obj) :
