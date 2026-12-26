@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.GradedMonoid
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.Nilpotent.Defs
+import Mathlib.Algebra.Ring.Action.ConjAct
 
 /-!
 # Eigenspaces and generalized eigenspaces of algebra endomorphisms
@@ -39,6 +41,8 @@ the product of an `aᵐ`-eigenvector and an `aⁿ`-eigenvector is an `aᵐ⁺ⁿ
 * `AlgHom.exists_pow_mem_of_isIntegralElem`: if a non-nilpotent eigenvector with nonzero eigenvalue
   is integral over a subring that lies in the sum of the generalized eigenspaces for the scalars in
   a set `S`, then a positive power of its eigenvalue lies in `S`.
+* `IsIntegral.isNilpotent_of_mul_eq_smul_mul`: an integral element `u` with `x * u = c • (u * x)`,
+  for a unit `x` and a scalar `c` that is not a root of unity, is nilpotent.
 * `AlgHom.toSubmodule_equalizer_id`: `A^{f = a⁰}` is the subalgebra of elements fixed by `f`.
 * `AlgHom.gradedMonoid_powEigenspace`: `A^{f = aᵐ} · A^{f = aⁿ} ⊆ A^{f = aᵐ⁺ⁿ}`.
 -/
@@ -124,12 +128,12 @@ theorem mul_mem_iSup_maxGenEigenspace (f : A →ₐ[R] A) {S : Submonoid R} {x y
   exact Submodule.mem_iSup_of_mem (a * b) <|
     Submodule.mem_iSup_of_mem (S.mul_mem ha hb) (f.mul_mem_maxGenEigenspace hx hy)
 
-/-- **Eigenvalues along an integral extension.** Let `f` be an endomorphism of a commutative algebra
-`A` over a domain, torsion-free as a module, and let `φ : B → A` be a ring homomorphism whose image
+/-- **Eigenvalues along an integral extension.** Let `f` be an endomorphism of an algebra `A` over
+a domain, torsion-free as a module, and let `φ : B → A` be a ring homomorphism whose image
 lies in the sum of the generalized eigenspaces of `f` for the scalars in a set `S`. If an
 eigenvector `a` of `f` with nonzero eigenvalue `c` is integral over `B` and not nilpotent, then
 `c ^ n ∈ S` for some `n ≠ 0`. -/
-theorem exists_pow_mem_of_isIntegralElem {K A B : Type*} [CommRing K] [IsDomain K] [CommRing A]
+theorem exists_pow_mem_of_isIntegralElem {K A B : Type*} [CommRing K] [IsDomain K] [Ring A]
     [Algebra K A] [Module.IsTorsionFree K A] [CommRing B] (f : A →ₐ[K] A) {φ : B →+* A} {S : Set K}
     (hS : ∀ b, φ b ∈ ⨆ μ ∈ S, Module.End.maxGenEigenspace f.toLinearMap μ) {a : A} {c : K}
     (hc : c ≠ 0) (hfa : f a = c • a) (hint : φ.IsIntegralElem a) (ha : ¬IsNilpotent a) :
@@ -186,3 +190,23 @@ instance gradedMonoid_powEigenspace (f : A →ₐ[R] A) (a : R) :
     rw [map_mul, hx, hy, smul_mul_smul_comm, pow_add]
 
 end AlgHom
+
+/-- Let `x * u = c • (u * x)` in an algebra over a field, with `x` a unit, `u` integral and `c` not
+a root of unity. Then `u` is nilpotent. The field may have any characteristic. -/
+theorem IsIntegral.isNilpotent_of_mul_eq_smul_mul {K A : Type*} [Field K] [Ring A] [Algebra K A]
+    {x u : A} {c : K} (hu : IsIntegral K u) (hx : IsUnit x) (hc : ¬IsOfFinOrder c)
+    (h : x * u = c • (u * x)) : IsNilpotent u := by
+  obtain rfl | hc0 := eq_or_ne c 0
+  · exact hx.mul_right_eq_zero.1 (h.trans (zero_smul K _)) ▸ IsNilpotent.zero
+  obtain ⟨x, rfl⟩ := hx
+  -- Conjugation by `x` scales `u` by `c` and fixes the scalars, over which `u` is integral.
+  let σ := MulSemiringAction.toAlgEquiv K A (ConjAct.toConjAct x)
+  have hσ : σ u = c • u := by
+    rw [MulSemiringAction.toAlgEquiv_apply, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, h,
+      smul_mul_assoc, Units.mul_inv_cancel_right]
+  by_contra hnil
+  obtain ⟨n, hn, hcn⟩ := σ.toAlgHom.exists_pow_mem_of_isIntegralElem (φ := algebraMap K A)
+    (S := {1}) (fun b ↦ by
+      rw [iSup_singleton]
+      exact Module.End.eigenspace_le_maxGenEigenspace (by simp)) hc0 hσ hu hnil
+  exact hc (isOfFinOrder_iff_pow_eq_one.2 ⟨n, Nat.pos_of_ne_zero hn, hcn⟩)
