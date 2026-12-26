@@ -14,6 +14,8 @@ import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Atom
 import TauCeti.MeasureTheory.Function.Lp.Linfty.Approximation
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 
 /-!
 # The dual norm of a finite coefficient space
@@ -28,8 +30,11 @@ norm is bounded on every tuple of finite joint sum norm by the product of the tw
 (`TauCeti.enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm`).
 
 The range of `TauCeti.synthesisLp`, with its inherited Bochner norm, is the finite coefficient
-space. On arbitrary measure spaces, `TauCeti.finiteDualCoordinates` extracts the coordinates of
-any continuous functional on this range. Under biorthogonality,
+space. For a family of tuples depending on a second variable, the iterated `Lᵖ` norm of the
+coefficient sums is the `Lᵖ` norm of the joint random sum on the product space
+(`TauCeti.eLpNorm_synthesisLp_eq_eLpNorm_prod`). On arbitrary measure spaces,
+`TauCeti.finiteDualCoordinates` extracts the coordinates of any continuous functional on this
+range. Under biorthogonality,
 `TauCeti.BiorthogonalAt.finiteDualEquiv` continuously identifies its whole dual with tuples of
 continuous functionals, with norm exactly `TauCeti.jointDualNorm`. This identification also
 allows incomplete vector spaces and both endpoint exponents.
@@ -263,6 +268,23 @@ theorem continuous_synthesisLp [Fact (1 ≤ p)] : Continuous (synthesisLp ha (X 
     ContinuousLinearMap.lsmul_flip_apply] using
     (((ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] X →L[𝕜] X).flip.compLpL₂ p μ).flip
       ((ha i).toLp (a i))).continuous.comp (continuous_apply i)
+
+/-- The `Lᵖ(ν; Lᵖ(μ; X))` seminorm of a family of coefficient sums `x ↦ ∑ i, a i • u i x` is the
+`Lᵖ(ν ⊗ μ; X)` seminorm of the joint random sum `(x, ω) ↦ ∑ i, a i ω • u i x`. -/
+theorem eLpNorm_synthesisLp_eq_eLpNorm_prod [Fact (1 ≤ p)] [SFinite μ] {α : Type*}
+    [MeasurableSpace α] {ν : Measure α} {u : ι → α → X}
+    (hu : ∀ i, AEStronglyMeasurable (u i) ν) :
+    eLpNorm (fun x ↦ synthesisLp ha fun i ↦ u i x) p ν =
+      eLpNorm (fun z : α × Ω ↦ ∑ i, a i z.2 • u i z.1) p (ν.prod μ) := by
+  have hjoint : AEStronglyMeasurable (fun z : α × Ω ↦ ∑ i, a i z.2 • u i z.1) (ν.prod μ) :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+      (ha i).aestronglyMeasurable.comp_snd.smul (hu i).comp_fst
+  have hpi : AEStronglyMeasurable (fun x i ↦ u i x) ν := .of_eval hu
+  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm hjoint,
+    ← eLpNorm_eNorm _ ((continuous_synthesisLp ha).comp_aestronglyMeasurable hpi)]
+  congr 1
+  ext x
+  rw [Lp.eNorm_def, eLpNorm_congr_ae (coeFn_synthesisLp ha _)]
 
 /-- Postcomposition of a coefficient sum applies the map to each vector coefficient. -/
 @[simp]
