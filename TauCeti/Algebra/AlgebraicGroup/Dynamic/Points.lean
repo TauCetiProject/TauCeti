@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 import Mathlib.Algebra.Group.End
-import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 

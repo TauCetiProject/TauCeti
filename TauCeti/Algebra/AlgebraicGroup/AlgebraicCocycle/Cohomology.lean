@@ -30,18 +30,19 @@ image is the kernel of the Newton map, the set of classes with trivial Newton po
 * `TauCeti.AlgebraicH1 S H`: the classes of algebraic 1-cocycles of the extension `S` in the affine
   group with coordinate Hopf algebra `H`.
 * `TauCeti.AlgebraicH1.map`: functoriality in `G`.
-* `TauCeti.AlgebraicH1.newton`: the Newton map, natural in `G` (`TauCeti.AlgebraicH1.newton_map`).
+* `TauCeti.AlgebraicH1.newtonPoint`: the Newton map, natural in `G`
+  (`TauCeti.AlgebraicH1.newtonPoint_map`).
 * `TauCeti.AlgebraicH1.IsBasic`: the basic classes.
 * `TauCeti.AlgebraicH1.ofNonabelianH1`: the map from `H¹(Gal(L/k), G(L))`.
 
 ## Main results
 
-* `TauCeti.AlgebraicH1.IsBasic.newton_eq`: the Newton point of a basic class is well defined.
+* `TauCeti.AlgebraicH1.IsBasic.newtonPoint_eq`: the Newton point of a basic class is well defined.
 * `TauCeti.AlgebraicH1.ofNonabelianH1_injective` and
   `TauCeti.AlgebraicH1.mem_range_ofNonabelianH1_iff`: `H¹(Gal(L/k), G(L))` is the kernel of the
   Newton map.
-* `TauCeti.AlgebraicH1.newton_bijective`: if `Gal(L/k)` is trivial, `H¹_alg(W, G(L))` is the set of
-  conjugacy classes of cocharacters.
+* `TauCeti.AlgebraicH1.newtonPoint_bijective`: if `Gal(L/k)` is trivial, `H¹_alg(W, G(L))` is the
+  set of conjugacy classes of cocharacters.
 
 ## References
 
@@ -135,45 +136,47 @@ theorem map_comp {H'' : Type*} [CommSemiring H''] [HopfAlgebra k H''] (φ : H' �
 /-- The **Newton map**: the class of `(ν, x)` goes to the conjugacy class of the cocharacter `ν`.
 The set of conjugacy classes is the unbundled form of `TauCeti.CocharacterClass (.of L (L ⊗[k] H))`,
 without its restriction on the universes of `L` and `H`. -/
-noncomputable def newton : AlgebraicH1 S H →
+noncomputable def newtonPoint : AlgebraicH1 S H →
     orbitRel.Quotient (GaloisPoints k H L) (L ⊗[k] H →ₐc[L] LaurentPolynomial L) :=
-  MulActionHom.orbitRelQuotientMap (σ := id) ⟨AlgebraicCocycle.newton, AlgebraicCocycle.newton_smul⟩
+  MulActionHom.orbitRelQuotientMap (σ := id)
+    ⟨AlgebraicCocycle.newtonPoint, AlgebraicCocycle.newtonPoint_smul⟩
 
 @[simp]
-theorem newton_mk (b : AlgebraicCocycle S H) : newton (mk b) = Quotient.mk _ b.newton :=
+theorem newtonPoint_mk (b : AlgebraicCocycle S H) :
+    newtonPoint (mk b) = Quotient.mk _ b.newtonPoint :=
   MulActionHom.orbitRelQuotientMap_mk _ b
 
 /-- The Newton point of the base point is trivial. -/
 @[simp]
-theorem newton_one :
-    newton (1 : AlgebraicH1 S H) = Quotient.mk _ (trivialCocharacter L (L ⊗[k] H)) := by
-  rw [← mk_one, newton_mk, AlgebraicCocycle.newton_one]
+theorem newtonPoint_one :
+    newtonPoint (1 : AlgebraicH1 S H) = Quotient.mk _ (trivialCocharacter L (L ⊗[k] H)) := by
+  rw [← mk_one, newtonPoint_mk, AlgebraicCocycle.newtonPoint_one]
 
 /-- **The Newton map is natural in `G`**: a homomorphism `f : G → G'` over `k` carries the Newton
 point of a class to that of its image. -/
-theorem newton_map (φ : H' →ₐc[k] H) (x : AlgebraicH1 S H) :
-    newton (map φ x) = mapCocharacterQuotient φ (newton x) := by
+theorem newtonPoint_map (φ : H' →ₐc[k] H) (x : AlgebraicH1 S H) :
+    newtonPoint (map φ x) = mapCocharacterQuotient φ (newtonPoint x) := by
   obtain ⟨b, rfl⟩ := mk_surjective x
-  rw [map_mk, newton_mk, newton_mk, AlgebraicCocycle.newton_map,
+  rw [map_mk, newtonPoint_mk, newtonPoint_mk, AlgebraicCocycle.newtonPoint_map,
     mapCocharacterQuotient_mk]
 
 /-- The Newton point of a class is trivial exactly when that of a representative is. -/
-theorem newton_mk_eq_mk_trivialCocharacter_iff {b : AlgebraicCocycle S H} :
-    newton (mk b) = Quotient.mk _ (trivialCocharacter L (L ⊗[k] H)) ↔
-      b.newton = trivialCocharacter L (L ⊗[k] H) := by
-  rw [newton_mk, TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq]
+theorem newtonPoint_mk_eq_mk_trivialCocharacter_iff {b : AlgebraicCocycle S H} :
+    newtonPoint (mk b) = Quotient.mk _ (trivialCocharacter L (L ⊗[k] H)) ↔
+      b.newtonPoint = trivialCocharacter L (L ⊗[k] H) := by
+  rw [newtonPoint_mk, TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq]
   simp [smul_eq_iff_eq_inv_smul]
 
 /-- **Classes for a trivial Galois group.** If `Gal(L/k)` is trivial, for instance if `L = k`, an
 algebraic 1-cocycle is the same as its Newton point, so the Newton map identifies `H¹_alg(W, G(L))`
 with the set of conjugacy classes of cocharacters of `G_L`. -/
-theorem newton_bijective [Subsingleton (L ≃ₐ[k] L)] :
-    Function.Bijective (newton : AlgebraicH1 S H → _) := by
-  refine ⟨MulActionHom.orbitRelQuotientMap_injective _ AlgebraicCocycle.newton_bijective.injective
-    Function.surjective_id, fun q ↦ ?_⟩
+theorem newtonPoint_bijective [Subsingleton (L ≃ₐ[k] L)] :
+    Function.Bijective (newtonPoint : AlgebraicH1 S H → _) := by
+  refine ⟨MulActionHom.orbitRelQuotientMap_injective _
+    AlgebraicCocycle.newtonPoint_bijective.injective Function.surjective_id, fun q ↦ ?_⟩
   obtain ⟨ν, rfl⟩ := Quotient.mk_surjective q
-  obtain ⟨b, rfl⟩ := AlgebraicCocycle.newton_bijective (S := S).surjective ν
-  exact ⟨mk b, newton_mk b⟩
+  obtain ⟨b, rfl⟩ := AlgebraicCocycle.newtonPoint_bijective (S := S).surjective ν
+  exact ⟨mk b, newtonPoint_mk b⟩
 
 end AlgebraicH1
 
@@ -193,19 +196,19 @@ elements is central, that is, if it factors through the center of `G`. -/
 def IsBasic (x : AlgebraicH1 S H) : Prop :=
   TauCeti.MulAction.orbitRelQuotientLift (G := GaloisPoints k H L)
     (fun b : AlgebraicCocycle S H ↦
-      HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv b.newton.toAlgHom))
+      HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv b.newtonPoint.toAlgHom))
     (fun g _ ↦ propext (isCentralPoint_smul_iff g)) x
 
 /-- The class of `(ν, x)` is basic exactly when `ν` is central. -/
 @[simp]
 theorem isBasic_mk_iff {b : AlgebraicCocycle S H} : (mk b).IsBasic ↔
-    HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv b.newton.toAlgHom) :=
+    HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv b.newtonPoint.toAlgHom) :=
   iff_of_eq (TauCeti.MulAction.orbitRelQuotientLift_mk b)
 
 /-- **The Newton point of a basic class** is an invariant of the class, and not only its conjugacy
 class. -/
-theorem IsBasic.newton_eq {b b' : AlgebraicCocycle S H} (hb : (mk b).IsBasic)
-    (h : mk b = mk b') : b.newton = b'.newton := by
+theorem IsBasic.newtonPoint_eq {b b' : AlgebraicCocycle S H} (hb : (mk b).IsBasic)
+    (h : mk b = mk b') : b.newtonPoint = b'.newtonPoint := by
   obtain ⟨g, rfl⟩ := mk_eq_mk_iff.mp h
   exact (smul_eq_self_of_isCentralPoint g (isBasic_mk_iff.mp hb)).symm
 
@@ -215,10 +218,10 @@ theorem isBasic_of_isCocomm [Coalgebra.IsCocomm k H] (x : AlgebraicH1 S H) : x.I
   exact isBasic_mk_iff.mpr (HopfAlgebra.isCentralPoint_of_isCocomm (R := L) (H := L ⊗[k] H) _)
 
 /-- A class with trivial Newton point is basic. -/
-theorem isBasic_of_newton_eq_mk_trivialCocharacter {x : AlgebraicH1 S H}
-    (hx : x.newton = Quotient.mk _ (trivialCocharacter L (L ⊗[k] H))) : x.IsBasic := by
+theorem isBasic_of_newtonPoint_eq_mk_trivialCocharacter {x : AlgebraicH1 S H}
+    (hx : x.newtonPoint = Quotient.mk _ (trivialCocharacter L (L ⊗[k] H))) : x.IsBasic := by
   obtain ⟨b, rfl⟩ := mk_surjective x
-  rw [isBasic_mk_iff, newton_mk_eq_mk_trivialCocharacter_iff.mp hx]
+  rw [isBasic_mk_iff, newtonPoint_mk_eq_mk_trivialCocharacter_iff.mp hx]
   rw [BialgHom.toAlgHom_convOne]
   exact HopfAlgebra.isCentralPoint_one
 
@@ -226,7 +229,7 @@ variable (S H) in
 /-- The base point is basic. -/
 @[simp]
 theorem isBasic_one : (1 : AlgebraicH1 S H).IsBasic :=
-  isBasic_of_newton_eq_mk_trivialCocharacter newton_one
+  isBasic_of_newtonPoint_eq_mk_trivialCocharacter newtonPoint_one
 
 end Basic
 
@@ -261,17 +264,17 @@ theorem ofNonabelianH1_one : (ofNonabelianH1 1 : AlgebraicH1 S H) = 1 := by
 
 /-- The classes from Galois cohomology have trivial Newton point. -/
 @[simp]
-theorem newton_ofNonabelianH1 (x : NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k H L)) :
-    (ofNonabelianH1 x : AlgebraicH1 S H).newton =
+theorem newtonPoint_ofNonabelianH1 (x : NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k H L)) :
+    (ofNonabelianH1 x : AlgebraicH1 S H).newtonPoint =
       Quotient.mk _ (trivialCocharacter L (L ⊗[k] H)) := by
   obtain ⟨c, rfl⟩ := NonabelianH1.mk_surjective x
-  rw [ofNonabelianH1_mk, newton_mk, AlgebraicCocycle.newton_inflate]
+  rw [ofNonabelianH1_mk, newtonPoint_mk, AlgebraicCocycle.newtonPoint_inflate]
 
 /-- The classes from Galois cohomology are basic. -/
 @[simp]
 theorem isBasic_ofNonabelianH1 (x : NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k H L)) :
     (ofNonabelianH1 x : AlgebraicH1 S H).IsBasic :=
-  isBasic_of_newton_eq_mk_trivialCocharacter (newton_ofNonabelianH1 x)
+  isBasic_of_newtonPoint_eq_mk_trivialCocharacter (newtonPoint_ofNonabelianH1 x)
 
 variable (S H) in
 /-- **Galois cohomology embeds in the classes of algebraic 1-cocycles.** -/
@@ -292,14 +295,14 @@ if `L/k` is a finite extension of fields, the classes with trivial Newton point 
 from `H¹(Gal(L/k), G(L))`. -/
 theorem mem_range_ofNonabelianH1_iff [DiscreteTopology (L ≃ₐ[k] L)] {x : AlgebraicH1 S H} :
     x ∈ Set.range (ofNonabelianH1 : _ → AlgebraicH1 S H) ↔
-      x.newton = Quotient.mk _ (trivialCocharacter L (L ⊗[k] H)) := by
+      x.newtonPoint = Quotient.mk _ (trivialCocharacter L (L ⊗[k] H)) := by
   constructor
   · rintro ⟨x, rfl⟩
-    exact newton_ofNonabelianH1 x
+    exact newtonPoint_ofNonabelianH1 x
   · obtain ⟨b, rfl⟩ := mk_surjective x
     intro hb
     obtain ⟨c, rfl⟩ := AlgebraicCocycle.mem_range_inflate_iff.mpr
-      (newton_mk_eq_mk_trivialCocharacter_iff.mp hb)
+      (newtonPoint_mk_eq_mk_trivialCocharacter_iff.mp hb)
     refine ⟨.mk (CrossedCocycle.nonabelianCocycleEquiv (fun _ _ ↦ by simp) c), ?_⟩
     rw [ofNonabelianH1_mk, ← CrossedCocycle.nonabelianCocycleEquiv_symm_apply,
       Equiv.symm_apply_apply]

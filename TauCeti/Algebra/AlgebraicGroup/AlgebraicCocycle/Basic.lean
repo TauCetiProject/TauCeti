@@ -43,8 +43,8 @@ omitted: it is what makes `x` algebraic.
 
 * `TauCeti.AlgebraicCocycle.toCrossedCocycle_injective`: if `L` is a domain with infinitely many
   units, `(ν, x)` is determined by `x`.
-* `TauCeti.AlgebraicCocycle.newton_bijective`: if `Gal(L/k)` is trivial, `(ν, x)` is the same as
-  `ν`.
+* `TauCeti.AlgebraicCocycle.newtonPoint_bijective`: if `Gal(L/k)` is trivial, `(ν, x)` is the same
+  as `ν`.
 * `TauCeti.AlgebraicCocycle.mem_range_inflate_iff`: the algebraic 1-cocycles that come from
   `Gal(L/k)` are those with trivial Newton point.
 
@@ -71,15 +71,15 @@ maps to `σ`. -/
 structure AlgebraicCocycle (S : GroupExtension Lˣ W (L ≃ₐ[k] L)) (H : Type*) [CommSemiring H]
     [HopfAlgebra k H] where
   /-- The Newton point `ν : 𝔾ₘ → G_L`. -/
-  newton : L ⊗[k] H →ₐc[L] LaurentPolynomial L
+  newtonPoint : L ⊗[k] H →ₐc[L] LaurentPolynomial L
   /-- The 1-cocycle `x` of `W` in `G(L)`. -/
   toCrossedCocycle : CrossedCocycle
     ((MulDistribMulAction.toMulAut (L ≃ₐ[k] L) (GaloisPoints k H L)).comp S.rightHom)
   /-- On `Lˣ` the cocycle is given by the Newton point. -/
-  apply_inl (z : Lˣ) : toCrossedCocycle (S.inl z) = ofCocharacter newton z
+  apply_inl (z : Lˣ) : toCrossedCocycle (S.inl z) = ofCocharacter newtonPoint z
   /-- The values of the cocycle conjugate the Galois conjugates of the Newton point to it. -/
   apply_smul_scalarConjCocharacter (w : W) :
-    toCrossedCocycle w • newton.scalarConjCocharacter (S.rightHom w) = newton
+    toCrossedCocycle w • newtonPoint.scalarConjCocharacter (S.rightHom w) = newtonPoint
 
 namespace AlgebraicCocycle
 
@@ -114,7 +114,7 @@ def ofCrossedCocycle (hS : ∀ w z, w * S.inl z * w⁻¹ = S.inl (S.rightHom w �
     (x : CrossedCocycle
       ((MulDistribMulAction.toMulAut (L ≃ₐ[k] L) (GaloisPoints k H L)).comp S.rightHom))
     (hx : ∀ z, x (S.inl z) = ofCocharacter ν z) : AlgebraicCocycle S H where
-  newton := ν
+  newtonPoint := ν
   toCrossedCocycle := x
   apply_inl := hx
   apply_smul_scalarConjCocharacter w := ofCocharacter_injective <| MonoidHom.ext fun z ↦ by
@@ -134,7 +134,7 @@ variable (hS : ∀ w z, w * S.inl z * w⁻¹ = S.inl (S.rightHom w • z))
   (hx : ∀ z, x (S.inl z) = ofCocharacter ν z)
 
 @[simp]
-theorem newton_ofCrossedCocycle : (ofCrossedCocycle hS ν x hx).newton = ν :=
+theorem newtonPoint_ofCrossedCocycle : (ofCrossedCocycle hS ν x hx).newtonPoint = ν :=
   (rfl)
 
 @[simp]
@@ -145,8 +145,8 @@ end Infinite
 
 /-- **Algebraic 1-cocycles for a trivial Galois group.** If `Gal(L/k)` is trivial, for instance if
 `L = k`, then `W = Lˣ` and an algebraic 1-cocycle is the same as its Newton point. -/
-theorem newton_bijective [Subsingleton (L ≃ₐ[k] L)] :
-    Function.Bijective (newton : AlgebraicCocycle S H → _) := by
+theorem newtonPoint_bijective [Subsingleton (L ≃ₐ[k] L)] :
+    Function.Bijective (newtonPoint : AlgebraicCocycle S H → _) := by
   have hS : Function.Surjective S.inl := MonoidHom.range_eq_top.mp <| by
     rw [S.range_inl_eq_ker_rightHom]
     exact top_unique fun w _ ↦ Subsingleton.elim _ _
@@ -170,15 +170,15 @@ theorem newton_bijective [Subsingleton (L ≃ₐ[k] L)] :
 /-- The point `g ∈ G(L)` sends `(ν, x)` to `(g ν g⁻¹, w ↦ g x(w) w(g)⁻¹)`. -/
 noncomputable instance : SMul (GaloisPoints k H L) (AlgebraicCocycle S H) where
   smul g b :=
-    { newton := g • b.newton
+    { newtonPoint := g • b.newtonPoint
       toCrossedCocycle := g • b.toCrossedCocycle
       apply_inl z := by simp
       apply_smul_scalarConjCocharacter w := by
         simp [scalarConjCocharacter_smul, mul_smul] }
 
 @[simp]
-theorem newton_smul (g : GaloisPoints k H L) (b : AlgebraicCocycle S H) :
-    (g • b).newton = g • b.newton :=
+theorem newtonPoint_smul (g : GaloisPoints k H L) (b : AlgebraicCocycle S H) :
+    (g • b).newtonPoint = g • b.newtonPoint :=
   (rfl)
 
 @[simp]
@@ -195,7 +195,7 @@ noncomputable instance : MulAction (GaloisPoints k H L) (AlgebraicCocycle S H) w
 /-- The image `(f ∘ ν, f ∘ x)` of an algebraic 1-cocycle under a homomorphism `f : G → G'` over `k`,
 given by its coordinate map `φ`. -/
 noncomputable def map (φ : H' →ₐc[k] H) (b : AlgebraicCocycle S H) : AlgebraicCocycle S H' where
-  newton := b.newton.comp (Bialgebra.TensorProduct.map (BialgHom.id L L) φ)
+  newtonPoint := b.newtonPoint.comp (Bialgebra.TensorProduct.map (BialgHom.id L L) φ)
   toCrossedCocycle := b.toCrossedCocycle.map (GaloisPoints.map L φ).toMonoidHom
     fun w g ↦ GaloisPoints.map_smul φ (S.rightHom w) g
   apply_inl z := by simp
@@ -204,8 +204,8 @@ noncomputable def map (φ : H' →ₐc[k] H) (b : AlgebraicCocycle S H) : Algebr
     simp [← smul_cocharacter_comp]
 
 @[simp]
-theorem newton_map (φ : H' →ₐc[k] H) (b : AlgebraicCocycle S H) :
-    (b.map φ).newton = b.newton.comp (Bialgebra.TensorProduct.map (BialgHom.id L L) φ) :=
+theorem newtonPoint_map (φ : H' →ₐc[k] H) (b : AlgebraicCocycle S H) :
+    (b.map φ).newtonPoint = b.newtonPoint.comp (Bialgebra.TensorProduct.map (BialgHom.id L L) φ) :=
   (rfl)
 
 @[simp]
@@ -217,12 +217,12 @@ variable (S H) in
 @[simp]
 theorem map_id : (map (BialgHom.id k H) : AlgebraicCocycle S H → _) = id := by
   refine funext fun b ↦ AlgebraicCocycle.ext ?_ (CrossedCocycle.ext fun w ↦ by simp)
-  rw [newton_map, TauCeti.Bialgebra.TensorProduct.map_id, BialgHom.comp_id, id_eq]
+  rw [newtonPoint_map, TauCeti.Bialgebra.TensorProduct.map_id, BialgHom.comp_id, id_eq]
 
 theorem map_comp {H'' : Type*} [CommSemiring H''] [HopfAlgebra k H''] (φ : H' →ₐc[k] H)
     (ψ : H'' →ₐc[k] H') (b : AlgebraicCocycle S H) : b.map (φ.comp ψ) = (b.map φ).map ψ := by
   refine AlgebraicCocycle.ext ?_ (CrossedCocycle.ext fun w ↦ by simp [GaloisPoints.map_comp])
-  simp only [newton_map, TauCeti.Bialgebra.TensorProduct.map_id_comp, BialgHom.comp_assoc]
+  simp only [newtonPoint_map, TauCeti.Bialgebra.TensorProduct.map_id_comp, BialgHom.comp_assoc]
 
 /-- Functoriality is equivariant: `f(g • b) = f(g) • f(b)`. -/
 @[simp]
@@ -238,7 +238,7 @@ trivial Newton point. -/
 noncomputable def inflate
     (c : CrossedCocycle (MulDistribMulAction.toMulAut (L ≃ₐ[k] L) (GaloisPoints k H L))) :
     AlgebraicCocycle S H where
-  newton := trivialCocharacter L (L ⊗[k] H)
+  newtonPoint := trivialCocharacter L (L ⊗[k] H)
   toCrossedCocycle := c.comap S.rightHom
   apply_inl z := by simp
   apply_smul_scalarConjCocharacter w := by simp
@@ -246,7 +246,7 @@ noncomputable def inflate
 variable (c : CrossedCocycle (MulDistribMulAction.toMulAut (L ≃ₐ[k] L) (GaloisPoints k H L)))
 
 @[simp]
-theorem newton_inflate : (inflate S c).newton = trivialCocharacter L (L ⊗[k] H) :=
+theorem newtonPoint_inflate : (inflate S c).newtonPoint = trivialCocharacter L (L ⊗[k] H) :=
   (rfl)
 
 @[simp]
@@ -265,7 +265,7 @@ theorem inflate_smul (g : GaloisPoints k H L) : inflate S (g • c) = g • infl
 /-- **The algebraic 1-cocycles with trivial Newton point** are those inflated from `Gal(L/k)`. -/
 theorem mem_range_inflate_iff {b : AlgebraicCocycle S H} :
     b ∈ Set.range (inflate S (H := H)) ↔
-      b.newton = trivialCocharacter L (L ⊗[k] H) := by
+      b.newtonPoint = trivialCocharacter L (L ⊗[k] H) := by
   refine ⟨by rintro ⟨c, rfl⟩; simp, fun hb ↦ ?_⟩
   obtain ⟨c, hc⟩ := (CrossedCocycle.mem_range_comap_iff S.rightHom_surjective
       (c := b.toCrossedCocycle)).mpr <| by
@@ -284,7 +284,8 @@ theorem inflate_one : inflate S (1 : CrossedCocycle
   (rfl)
 
 @[simp]
-theorem newton_one : (1 : AlgebraicCocycle S H).newton = trivialCocharacter L (L ⊗[k] H) :=
+theorem newtonPoint_one :
+    (1 : AlgebraicCocycle S H).newtonPoint = trivialCocharacter L (L ⊗[k] H) :=
   (rfl)
 
 @[simp]

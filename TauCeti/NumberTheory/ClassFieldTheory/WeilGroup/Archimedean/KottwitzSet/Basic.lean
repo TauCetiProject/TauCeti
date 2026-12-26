@@ -41,14 +41,14 @@ cocharacters of `G`.
 ## Main results
 
 * `TauCeti.ClassFieldTheory.WeilGroupReal.algebraicCocycle_ext_j`,
-  `TauCeti.ClassFieldTheory.WeilGroupReal.algebraicCocycleOfJ_newton_apply_j`: an algebraic
+  `TauCeti.ClassFieldTheory.WeilGroupReal.algebraicCocycleOfJ_newtonPoint_apply_j`: an algebraic
   1-cocycle of `W_ℝ` is determined by its pair `(ν, J)`, and it is recovered from it.
-* `TauCeti.ClassFieldTheory.WeilGroupReal.apply_j_mul_conj_smul_apply_j`: the relation
-  `J σ(J) = ν(-1)`.
+* `TauCeti.ClassFieldTheory.WeilGroupReal.algebraicCocycle_apply_j_mul_conj_smul_apply_j`: the
+  relation `J σ(J) = ν(-1)`.
 * `TauCeti.ClassFieldTheory.WeilGroupReal.kottwitzSet_mk_eq_mk_iff`: equality in `B(ℝ, G)` in terms
   of the pairs `(ν, J)`.
-* `TauCeti.ClassFieldTheory.WeilGroupComplex.kottwitzSet_newton_bijective`: `B(ℂ, G)` is the set of
-  conjugacy classes of cocharacters of `G`.
+* `TauCeti.ClassFieldTheory.WeilGroupComplex.kottwitzSet_newtonPoint_bijective`: `B(ℂ, G)` is the
+  set of conjugacy classes of cocharacters of `G`.
 
 ## References
 
@@ -74,7 +74,7 @@ abbrev KottwitzSet : Type _ := AlgebraicH1 groupExtension H
 /-- On `ℂˣ` an algebraic 1-cocycle of `W_ℝ` is given by its Newton point. -/
 @[simp]
 theorem algebraicCocycle_apply_includeComplex (b : AlgebraicCocycle groupExtension H) (z : ℂˣ) :
-    b.toCrossedCocycle (includeComplex z) = ofCocharacter b.newton z := by
+    b.toCrossedCocycle (includeComplex z) = ofCocharacter b.newtonPoint z := by
   rw [← groupExtension_inl, b.apply_inl]
 
 /-- The values of an algebraic 1-cocycle of `W_ℝ` conjugate the Galois conjugates of its Newton
@@ -82,12 +82,13 @@ point to it. -/
 @[simp]
 theorem algebraicCocycle_apply_smul_scalarConjCocharacter (b : AlgebraicCocycle groupExtension H)
     (w : WeilGroupReal) :
-    b.toCrossedCocycle w • b.newton.scalarConjCocharacter (toGalois w) = b.newton := by
+    b.toCrossedCocycle w • b.newtonPoint.scalarConjCocharacter (toGalois w) = b.newtonPoint := by
   rw [← groupExtension_rightHom, b.apply_smul_scalarConjCocharacter]
 
 /-- An algebraic 1-cocycle of `W_ℝ` is determined by its Newton point and its value at `j`. -/
 theorem algebraicCocycle_ext_j {b b' : AlgebraicCocycle groupExtension H}
-    (h : b.newton = b'.newton) (hj : b.toCrossedCocycle j = b'.toCrossedCocycle j) : b = b' := by
+    (h : b.newtonPoint = b'.newtonPoint) (hj : b.toCrossedCocycle j = b'.toCrossedCocycle j) :
+    b = b' := by
   have hz (z : ℂˣ) : b.toCrossedCocycle (includeComplex z) =
       b'.toCrossedCocycle (includeComplex z) := by
     rw [algebraicCocycle_apply_includeComplex, algebraicCocycle_apply_includeComplex, h]
@@ -98,16 +99,17 @@ theorem algebraicCocycle_ext_j {b b' : AlgebraicCocycle groupExtension H}
 
 /-- The relation `J σ(J) = ν(-1)` for the value `J` at `j` of an algebraic 1-cocycle of `W_ℝ`. It
 comes from `j² = -1`. -/
-theorem apply_j_mul_conj_smul_apply_j (b : AlgebraicCocycle groupExtension H) :
+theorem algebraicCocycle_apply_j_mul_conj_smul_apply_j (b : AlgebraicCocycle groupExtension H) :
     b.toCrossedCocycle j * Complex.conjAe • b.toCrossedCocycle j =
-      ofCocharacter b.newton (-1) := by
+      ofCocharacter b.newtonPoint (-1) := by
   rw [← algebraicCocycle_apply_includeComplex, ← j_mul_j, b.apply_mul, groupExtension_rightHom,
     toGalois_j]
 
 /-- The relation `J σ(ν) J⁻¹ = ν` for the value `J` at `j` of an algebraic 1-cocycle of `W_ℝ`. -/
 @[simp]
-theorem apply_j_smul_scalarConjCocharacter (b : AlgebraicCocycle groupExtension H) :
-    b.toCrossedCocycle j • b.newton.scalarConjCocharacter Complex.conjAe = b.newton := by
+theorem algebraicCocycle_apply_j_smul_scalarConjCocharacter
+    (b : AlgebraicCocycle groupExtension H) :
+    b.toCrossedCocycle j • b.newtonPoint.scalarConjCocharacter Complex.conjAe = b.newtonPoint := by
   simpa using algebraicCocycle_apply_smul_scalarConjCocharacter b j
 
 section OfJ
@@ -142,8 +144,8 @@ noncomputable def algebraicCocycleOfJ : AlgebraicCocycle groupExtension H :=
     fun z ↦ by simp
 
 @[simp]
-theorem newton_algebraicCocycleOfJ : (algebraicCocycleOfJ ν J hJ hν).newton = ν :=
-  AlgebraicCocycle.newton_ofCrossedCocycle ..
+theorem newtonPoint_algebraicCocycleOfJ : (algebraicCocycleOfJ ν J hJ hν).newtonPoint = ν :=
+  AlgebraicCocycle.newtonPoint_ofCrossedCocycle ..
 
 @[simp]
 theorem algebraicCocycleOfJ_apply_j :
@@ -155,16 +157,18 @@ end OfJ
 
 /-- An algebraic 1-cocycle of `W_ℝ` is recovered from its pair `(ν, J)`. -/
 @[simp]
-theorem algebraicCocycleOfJ_newton_apply_j (b : AlgebraicCocycle groupExtension H) :
-    algebraicCocycleOfJ b.newton (b.toCrossedCocycle j) (apply_j_mul_conj_smul_apply_j b)
-      (apply_j_smul_scalarConjCocharacter b) = b :=
+theorem algebraicCocycleOfJ_newtonPoint_apply_j (b : AlgebraicCocycle groupExtension H) :
+    algebraicCocycleOfJ b.newtonPoint (b.toCrossedCocycle j)
+      (algebraicCocycle_apply_j_mul_conj_smul_apply_j b)
+      (algebraicCocycle_apply_j_smul_scalarConjCocharacter b) = b :=
   algebraicCocycle_ext_j (by simp) (by simp)
 
 /-- **Equality in `B(ℝ, G)`**: the classes of `(ν, J)` and `(ν', J')` agree exactly when some
 `g ∈ G(ℂ)` satisfies `g ν g⁻¹ = ν'` and `g J σ(g)⁻¹ = J'`. -/
 theorem kottwitzSet_mk_eq_mk_iff {b b' : AlgebraicCocycle groupExtension H} :
-    AlgebraicH1.mk b = AlgebraicH1.mk b' ↔ ∃ g : GaloisPoints ℝ H ℂ, g • b.newton = b'.newton ∧
-      g * b.toCrossedCocycle j * (Complex.conjAe • g)⁻¹ = b'.toCrossedCocycle j := by
+    AlgebraicH1.mk b = AlgebraicH1.mk b' ↔ ∃ g : GaloisPoints ℝ H ℂ,
+      g • b.newtonPoint = b'.newtonPoint ∧
+        g * b.toCrossedCocycle j * (Complex.conjAe • g)⁻¹ = b'.toCrossedCocycle j := by
   rw [AlgebraicH1.mk_eq_mk_iff]
   refine exists_congr fun g ↦ ⟨?_, fun h ↦ algebraicCocycle_ext_j (by simpa using h.1) ?_⟩
   · rintro rfl
@@ -185,13 +189,13 @@ variable {H} in
 /-- An algebraic 1-cocycle of `W_ℂ = ℂˣ` is given by its Newton point. -/
 @[simp]
 theorem algebraicCocycle_apply (b : AlgebraicCocycle groupExtension H) (z : WeilGroupComplex) :
-    b.toCrossedCocycle z = ofCocharacter b.newton z := by
+    b.toCrossedCocycle z = ofCocharacter b.newtonPoint z := by
   rw [← b.apply_inl, groupExtension_inl, MonoidHom.id_apply]
 
 /-- **`B(ℂ, G)` is the set of conjugacy classes of cocharacters of `G`**, by the Newton map. -/
-theorem kottwitzSet_newton_bijective :
-    Function.Bijective (AlgebraicH1.newton : KottwitzSet H → _) :=
-  AlgebraicH1.newton_bijective
+theorem kottwitzSet_newtonPoint_bijective :
+    Function.Bijective (AlgebraicH1.newtonPoint : KottwitzSet H → _) :=
+  AlgebraicH1.newtonPoint_bijective
 
 end WeilGroupComplex
 
