@@ -47,10 +47,8 @@ every place `P`, equal to `𝒪̂_P` at all but finitely many places. -/
 structure LatticeFamily where
   /-- The lattice at a place. -/
   toFun (P : Place k F) : Submodule P.completionPlace.integers P.Completion
-  /-- The lattice at every place is free over the completed valuation ring. -/
-  free' (P : Place k F) : Module.Free P.completionPlace.integers (toFun P)
-  /-- The lattice at every place has rank one. -/
-  finrank_eq_one' (P : Place k F) : Module.finrank P.completionPlace.integers (toFun P) = 1
+  /-- Each submodule is a full lattice, hence free of rank one over the valuation ring. -/
+  isFullLattice' (P : Place k F) : (toFun P).IsFullLattice P.Completion
   /-- The lattice is the completed valuation ring at all but finitely many places. -/
   eventually_eq_one' : ∀ᶠ P in cofinite, toFun P = 1
 
@@ -67,14 +65,18 @@ instance : DFunLike (LatticeFamily k F) (Place k F)
 theorem ext {Λ Λ' : LatticeFamily k F} (h : ∀ P, Λ P = Λ' P) : Λ = Λ' :=
   DFunLike.ext _ _ h
 
+instance isFullLattice (Λ : LatticeFamily k F) (P : Place k F) :
+    (Λ P).IsFullLattice P.Completion :=
+  Λ.isFullLattice' P
+
 instance free (Λ : LatticeFamily k F) (P : Place k F) :
     Module.Free P.completionPlace.integers (Λ P) :=
-  Λ.free' P
+  Submodule.IsLattice.free P.Completion _
 
 @[simp]
 theorem finrank_eq_one (Λ : LatticeFamily k F) (P : Place k F) :
-    Module.finrank P.completionPlace.integers (Λ P) = 1 :=
-  Λ.finrank_eq_one' P
+    Module.finrank P.completionPlace.integers (Λ P) = 1 := by
+  rw [Submodule.IsFullLattice.finrank_eq P.Completion, Module.finrank_self]
 
 theorem eventually_eq_one (Λ : LatticeFamily k F) : ∀ᶠ P in cofinite, Λ P = 1 :=
   Λ.eventually_eq_one'
@@ -85,8 +87,7 @@ theorem eventually_eq_one (Λ : LatticeFamily k F) : ∀ᶠ P in cofinite, Λ P 
 that are zero or of order at least `-D(P)`. -/
 def ofDivisor (D : Divisor k F) : LatticeFamily k F where
   toFun P := P.completionPlace.lattice (-D.coeff P)
-  free' _ := inferInstance
-  finrank_eq_one' _ := Place.finrank_lattice _ _
+  isFullLattice' _ := inferInstance
   eventually_eq_one' := by
     filter_upwards [D.support.eventually_cofinite_notMem] with P hP
     have h : D.coeff P = 0 := Finsupp.notMem_support_iff.mp hP
@@ -104,7 +105,7 @@ theorem ofDivisor_surjective :
     Function.Surjective (ofDivisor : Divisor k F → LatticeFamily k F) := by
   intro Λ
   choose a ha _ using fun P : Place k F ↦
-    P.completionPlace.existsUnique_eq_lattice (Λ P) (Λ.finrank_eq_one P)
+    P.completionPlace.existsUnique_eq_lattice (Λ P)
   have hfin : (Function.support fun P ↦ -a P).Finite := by
     refine (Filter.eventually_cofinite.mp Λ.eventually_eq_one).subset fun P hP h ↦ hP ?_
     rw [ha P, ← Place.lattice_zero, Place.lattice_inj] at h

@@ -50,8 +50,7 @@ private theorem span_idele_eq_lattice (a : IdeleGroup k F) (P : Place k F) :
 /-- **The lattice family of an idele** `a`, with lattice `a_P · 𝒪̂_P` at `P`. -/
 def ofIdele (a : IdeleGroup k F) : LatticeFamily k F where
   toFun P := Submodule.span P.completionPlace.integers {(a P : P.Completion)}
-  free' P := span_idele_eq_lattice a P ▸ (ofDivisor (-IdeleGroup.divisor a)).free P
-  finrank_eq_one' P := span_idele_eq_lattice a P ▸ finrank_eq_one _ P
+  isFullLattice' P := Submodule.isFullLattice_span_singleton _ (by simp [(a P).ne_zero])
   eventually_eq_one' := by
     simpa only [span_idele_eq_lattice] using eventually_eq_one _
 
