@@ -121,11 +121,10 @@ cylindrical Floer equation of the positive end on `Ω`, with integrable energy d
 over `Ω` at most the energy `E` of `u`. -/
 private theorem isComplexLinearMap_and_integral_le_comp_positiveEndChart_add
     (ω : SymplecticForm V) {K : ℂ → V → ℂ →L[ℝ] ℝ} {T₀ : ℝ}
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1) (hHd : ∀ q t, Differentiable ℝ (H q t))
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {q : Puncture}
-    (hHq : ContDiff ℝ 3 (uncurry (H q))) {Jq : ℝ → V → AlmostComplexStructure V}
+    (hH : Periodic (H q) 1) (hHq : ContDiff ℝ 3 (uncurry (H q)))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Jq : ℝ → V → AlmostComplexStructure V}
     (hJqt : ∀ t x, ω.Tames (Jq t x))
     (hJ : ∀ s t x, T₀ ≤ s → J (endChart q (q.endSign * s, t)) x = Jq t x)
     {Ω : Set (ℝ × ℝ)} (hΩ : IsOpen Ω) {u : ℝ × ℝ → V} {R E t₀ : ℝ}
@@ -149,6 +148,8 @@ private theorem isComplexLinearMap_and_integral_le_comp_positiveEndChart_add
         (fun z ↦ u (positiveEndChart q (z + (R, 0)))) z ≤ E := by
   have hKt : ContDiff ℝ 3 (uncurry fun w : ℝ × ℝ ↦ positiveEndHamiltonian H q w.2) :=
     (contDiff_uncurry_positiveEndHamiltonian hHq).uncurry_comp_snd
+  have hHd (t : ℝ) : Differentiable ℝ (H q t) :=
+    (hHq.differentiable (by norm_num)).comp (differentiable_const t |>.prodMk differentiable_id)
   have hvC := contDiffOn_comp_positiveEndChart_add (q := q) hΩT hu
   have hvfl (z : ℝ × ℝ) (hz : z ∈ Ω) :=
     isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_add hKH hH hHd
@@ -157,17 +158,17 @@ private theorem isComplexLinearMap_and_integral_le_comp_positiveEndChart_add
     ω.floerEnergyDensity_nonneg (hJqt _ _) (hvfl z hz)
   -- The energy of the translated end over `Ω` is at most the energy of `u` over `S`.
   have hlin := (setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le hKH hH hHd
-    (hu.differentiableOn (by norm_num)) q R hΩ.measurableSet hΩT).trans hE
+    (hu.differentiableOn (by norm_num)) R hΩ.measurableSet hΩT).trans hE
   exact ⟨hvfl, integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le
     ((ω.continuousOn_floerEnergyDensity hΩ (hvC.of_le (by norm_num))
       contDiffOn_const (hKt.of_le (by norm_num)).contDiffOn).aestronglyMeasurable
         hΩ.measurableSet) hf0 subset_rfl hE0 hlin⟩
 
 /-- **The translated ends of Floer solutions on `S` converge off finitely many bubbling points.**
-Let `K` be equal to `H_r(t) dt` beyond `T₀` on each end `r`, for period-one Hamiltonians
-`H_r` which are differentiable on `V`, and `C³` on the end `q`. Let `J(z, x)` be structures on
-`S × V`, `S = ℂ ∖ {0, 1}` read in real coordinates, which on the end `q` beyond `T₀` are
-`J(φ_q(±s, t), x) = J_q(t, x)` for a `C²` family `J_q` of `ω`-tame structures. Fix compact sets
+Let `K` be equal to `H_q(t) dt` beyond `T₀` on the end `q`, for a period-one `C³` Hamiltonian
+`H_q`. Let `J(z, x)` be structures on `S × V`, `S = ℂ ∖ {0, 1}` read in real coordinates, which on
+the end `q` beyond `T₀` are `J(φ_q(±s, t), x) = J_q(t, x)` for a `C²` family `J_q` of `ω`-tame
+structures. Fix compact sets
 `D ⊆ (max T₀ 0, ∞) × (t₀, t₀ + 1)` and `B ⊆ V`. There is a threshold `δ > 0` with the following
 property. Let `uₖ` be `C³` solutions of `(du - X_K)^{0,1} = 0` on `S`
 for `J(z, u)` with energy at most `E ≥ 0`, let `Rₖ ≥ 0` be heights, and let the translated ends
@@ -178,11 +179,10 @@ every disc about a point of `Z` eventually carries energy at least `δ` for the 
 `Ω \ Z`, and `v_{φ n} → v` locally uniformly on `Ω \ Z`. -/
 theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_comp_positiveEndChart
     (ω : SymplecticForm V) {K : ℂ → V → ℂ →L[ℝ] ℝ} {T₀ : ℝ}
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1) (hHd : ∀ q t, Differentiable ℝ (H q t))
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {q : Puncture}
-    (hHq : ContDiff ℝ 3 (uncurry (H q))) {Jq : ℝ → V → AlmostComplexStructure V}
+    (hH : Periodic (H q) 1) (hHq : ContDiff ℝ 3 (uncurry (H q)))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Jq : ℝ → V → AlmostComplexStructure V}
     (hJqt : ∀ t x, ω.Tames (Jq t x))
     (hJq : ContDiff ℝ 2 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hJ : ∀ s t x, T₀ ≤ s → J (endChart q (q.endSign * s, t)) x = Jq t x)
@@ -224,8 +224,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_comp_posit
       z + (R k, 0) ∈ Ioi (max T₀ 0) ×ˢ Ioo t₀ (t₀ + 1) :=
     add_mk_zero_mem_Ioi_prod (hDT (hΩD hz)) (hR k)
   have hvC (k : ℕ) := contDiffOn_comp_positiveEndChart_add (q := q) (hΩT k) (hu k)
-  have h (k : ℕ) := isComplexLinearMap_and_integral_le_comp_positiveEndChart_add ω hKH hH hHd
-    hHq hJqt hJ hΩ (hΩT k) (hu k) (hfl k) hE0 (hE k)
+  have h (k : ℕ) := isComplexLinearMap_and_integral_le_comp_positiveEndChart_add ω hKH hH hHq
+    hJqt hJ hΩ (hΩT k) (hu k) (hfl k) hE0 (hE k)
   exact hconv hΩ hΩD hvC (fun k ↦ (h k).1) huK (fun k ↦ (h k).2.1) fun k ↦ (h k).2.2
 
 /-- **The translated ends of smooth Floer solutions on `S` converge in `C¹` off finitely many
@@ -241,11 +241,10 @@ a `C¹` solution on `Ω \ Z` of the Floer equation of the positive end, for the 
 the structures `J_q(±t)`, and the energy of `v` over `Ω \ Z` is finite and at most `E`. -/
 theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_comp_positiveEndChart
     (ω : SymplecticForm V) {K : ℂ → V → ℂ →L[ℝ] ℝ} {T₀ : ℝ}
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1) (hHd : ∀ q t, Differentiable ℝ (H q t))
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {q : Puncture}
-    (hHq : ContDiff ℝ 3 (uncurry (H q))) {Jq : ℝ → V → AlmostComplexStructure V}
+    (hH : Periodic (H q) 1) (hHq : ContDiff ℝ 3 (uncurry (H q)))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Jq : ℝ → V → AlmostComplexStructure V}
     (hJqt : ∀ t x, ω.Tames (Jq t x))
     (hJq : ContDiff ℝ 2 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hJ : ∀ s t x, T₀ ≤ s → J (endChart q (q.endSign * s, t)) x = Jq t x)
@@ -296,8 +295,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_com
       z + (R k, 0) ∈ Ioi (max T₀ 0) ×ˢ Ioo t₀ (t₀ + 1) :=
     add_mk_zero_mem_Ioi_prod (hDT (hΩD hz)) (hR k)
   have hvC (k : ℕ) := contDiffOn_comp_positiveEndChart_add (q := q) (hΩT k) (hu k)
-  have h (k : ℕ) := isComplexLinearMap_and_integral_le_comp_positiveEndChart_add ω hKH hH hHd
-    hHq hJqt hJ hΩ (hΩT k) ((hu k).of_le (WithTop.coe_le_coe.2 le_top)) (hfl k) hE0 (hE k)
+  have h (k : ℕ) := isComplexLinearMap_and_integral_le_comp_positiveEndChart_add ω hKH hH hHq
+    hJqt hJ hΩ (hΩT k) ((hu k).of_le (WithTop.coe_le_coe.2 le_top)) (hfl k) hE0 (hE k)
   exact hconv hΩ hΩD hvC (fun k ↦ (h k).1) huK (fun k ↦ (h k).2.1) fun k ↦ (h k).2.2
 
 end TauCeti.SymplecticForm

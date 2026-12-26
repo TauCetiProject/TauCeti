@@ -29,11 +29,13 @@ telescope against the Gamma quotients `Γ(k + m) / Γ(k + ρ)`, which tend to ze
 formula. The mean `ρ / (ρ - 1)` and variance `ρ² / ((ρ - 1)² (ρ - 2))` are the first two
 instances.
 
-All statements concern the real cast of the law, which is its analytic interface.
+Apart from the integrability criterion on the natural numbers, all statements concern the real cast
+of the law, which is its analytic interface.
 
 ## Main results
 
-* `integrable_pow_map_cast_yuleSimonMeasure_iff`: the `m`-th moment exists exactly when `m < ρ`;
+* `integrable_pow_yuleSimonMeasure_iff` and `integrable_pow_map_cast_yuleSimonMeasure_iff`: the
+  `m`-th moment exists exactly when `m < ρ`, for the law on `ℕ` and for its real cast;
 * `integrableExpSet_id_map_cast_yuleSimonMeasure`: the exponential-integrability domain is
   `(-∞, 0]`;
 * `integral_ascPochhammer_map_cast_yuleSimonMeasure`: the rising-factorial moments;
@@ -82,7 +84,7 @@ private theorem isEquivalent_yuleSimonWeightReal_add_one (hρ : 0 < ρ) :
 
 /-- On the natural numbers, the `m`-th power is integrable for a Yule–Simon law exactly when
 `m < ρ`. -/
-private theorem integrable_pow_yuleSimonMeasure_iff (hρ : 0 < ρ) (m : ℕ) :
+theorem integrable_pow_yuleSimonMeasure_iff (hρ : 0 < ρ) (m : ℕ) :
     Integrable (fun k : ℕ => (k : ℝ) ^ m) (yuleSimonMeasure ρ) ↔ (m : ℝ) < ρ := by
   rw [yuleSimonMeasure_eq_sum_dirac hρ,
     integrable_sum_dirac_iff (yuleSimonWeight_ne_top ρ), ← summable_nat_add_iff 1]

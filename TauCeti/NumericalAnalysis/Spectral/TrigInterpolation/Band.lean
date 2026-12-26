@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Aliasing
 public import TauCeti.Analysis.Fourier.BandTrigPoly
+import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.ZMod
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.ValMinAbs
@@ -50,6 +51,9 @@ nodes but in general not elsewhere; the uniqueness here is within the half-open 
 * `TauCeti.trigInterp_apply_node`: `I_N u` interpolates `u` at the nodes `πj/N`, `j < 2N`.
 * `TauCeti.trigInterp_interpolates_and_unique`: interpolation and uniqueness together.
 * `TauCeti.trigInterp_bandTrigPoly`: `I_N` reproduces trigonometric polynomials on the band.
+* `TauCeti.fourierCoeffOn_trigInterp`: the Fourier coefficients of `I_N u` on `[0, 2π]` are the
+  discrete coefficients on the band and vanish off it.
+* `TauCeti.fourierCoeffOn_sub_trigInterp`: the Fourier coefficients of the error `u - I_N u`.
 * `TauCeti.hasSum_trigInterpCoeff`: the aliasing formula for the coefficients of `I_N u`.
 
 ## References
@@ -88,6 +92,11 @@ noncomputable def trigInterp (N : ℕ) (u : ℝ → ℂ) : ℝ → ℂ :=
 theorem trigInterp_def (N : ℕ) (u : ℝ → ℂ) :
     trigInterp N u = bandTrigPoly N (trigInterpCoeff N u) :=
   (rfl)
+
+/-- The trigonometric interpolant is continuous. -/
+@[fun_prop]
+theorem continuous_trigInterp (N : ℕ) (u : ℝ → ℂ) : Continuous (trigInterp N u) :=
+  continuous_bandTrigPoly N _
 
 /-- The discrete coefficients depend on `u` only through its values at the nodes. -/
 theorem trigInterpCoeff_congr {N : ℕ} {u v : ℝ → ℂ}
@@ -197,6 +206,25 @@ theorem trigInterp_bandTrigPoly (N : ℕ) (d : ℤ → ℂ) :
   ext x
   simp_rw [trigInterp_def, bandTrigPoly_def]
   exact sum_congr rfl fun k hk ↦ by rw [trigInterpCoeff_bandTrigPoly d hk]
+
+/-- The Fourier coefficients on `[0, 2π]` of the interpolant `I_N u` are the discrete
+coefficients of `u` on the band and vanish off it. -/
+@[simp]
+theorem fourierCoeffOn_trigInterp (N : ℕ) (u : ℝ → ℂ) (k : ℤ) :
+    AddCircle.fourierCoeffOn two_pi_pos (trigInterp N u) k =
+      if k ∈ band N then trigInterpCoeff N u k else 0 := by
+  rw [trigInterp_def, fourierCoeffOn_bandTrigPoly]
+
+/-- For `u` interval integrable on `[0, 2π]`, the Fourier coefficients on `[0, 2π]` of the
+interpolation error `u - I_N u` are those of `u` minus the discrete coefficients on the band,
+and those of `u` off it. -/
+theorem fourierCoeffOn_sub_trigInterp (N : ℕ) {u : ℝ → ℂ}
+    (hu : IntervalIntegrable u MeasureTheory.volume 0 (2 * π)) (k : ℤ) :
+    AddCircle.fourierCoeffOn two_pi_pos (u - trigInterp N u) k =
+      AddCircle.fourierCoeffOn two_pi_pos u k -
+        if k ∈ band N then trigInterpCoeff N u k else 0 := by
+  rw [Pi.sub_def, fourierCoeffOn_sub two_pi_pos hu
+    ((continuous_trigInterp N u).intervalIntegrable _ _), fourierCoeffOn_trigInterp]
 
 /-- **Aliasing of the interpolation coefficients.** If `u` is continuous on `[0, 2π]` with
 absolutely summable Fourier coefficients `cₙ` on `[0, 2π]`, then the discrete coefficient `aₖ`

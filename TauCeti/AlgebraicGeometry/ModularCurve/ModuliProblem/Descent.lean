@@ -40,6 +40,8 @@ Suppose that `p` is surjective, flat and quasi-compact. This file proves convers
   descent of relative representability.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.hasProperty_restrict_iff`: descent of
   properties of the representing morphisms.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.IsRigid.restrict`: restrictions of rigid problems are
+  rigid.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_restrict_iff`: descent of rigidity.
 
 ## References
@@ -164,33 +166,37 @@ theorem RelRepData.hasProperty_restrict_iff [Surjective p] [Flat p] [QuasiCompac
     ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩
     ((key _).mp (h (X.pullback p)))
 
+/-- The restriction of a rigid moduli problem is rigid. -/
+theorem IsRigid.restrict (hP : P.IsRigid) : (P.restrict p).IsRigid := by
+  -- `EllObj.map p` does not change bases and their morphisms (`EllObj.map_obj_base` and
+  -- `EllObj.map_map_base`), and `P.restrict p` is a composite with `EllObj.map p`, so `hσ` and
+  -- `hα` are also the conditions on `(EllObj.map p).map σ`
+  refine (isRigid_iff _).2 fun X σ hσ α hα ↦ ?_
+  exact (EllObj.map p).map_injective
+    (((isRigid_iff _).1 hP _ hσ α hα).trans ((EllObj.map p).map_id X).symm)
+
 /-- **Descent of rigidity.** For `p : B' ⟶ B` surjective and flat, a moduli problem
 over `Ell/B` is rigid exactly when its restriction to `Ell/B'` is. -/
 theorem isRigid_restrict_iff [Surjective p] [Flat p] : (P.restrict p).IsRigid ↔ P.IsRigid := by
-  rw [isRigid_iff, isRigid_iff]
-  refine ⟨fun h X σ hσ α hα ↦ ?_, fun h X σ hσ α hα ↦ ?_⟩
-  · -- the base change `σ'` of `σ` lies over the identity and fixes the pull-back of `α`
-    let q := X.pullbackHom p
-    let σ' : X.pullback p ⟶ X.pullback p := (EllObj.pullbackFunctor p).map σ
-    have hσ' : (EllObj.map p).map σ' ≫ q = q ≫ σ :=
-      EllObj.map_pullbackFunctor_map_comp_pullbackHom p σ
-    have hb : σ'.base = 𝟙 _ := by
-      rw [EllObj.pullbackFunctor_map_base]
-      simp only [hσ]
-      exact pullback.map_id
-    have h1 : σ' = 𝟙 _ := h σ' hb (P.map q.op α) <| by
-      rw [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op, ← Functor.map_comp_apply,
-        ← op_comp, hσ', op_comp, Functor.map_comp_apply, hα]
-    rw [h1, CategoryTheory.Functor.map_id, Category.id_comp] at hσ'
-    have : Surjective q.total := MorphismProperty.of_isPullback q.isPullback.flip inferInstance
-    have : Flat q.total := MorphismProperty.of_isPullback q.isPullback.flip inferInstance
-    have : Epi q.total := Flat.epi_of_flat_of_surjective _
-    refine EllObj.hom_ext ((cancel_epi q.total).1 ?_)
-    rw [← EllObj.comp_total, ← hσ', EllObj.id_total, Category.comp_id]
-  · -- `EllObj.map p` does not change bases and their morphisms (`EllObj.map_obj_base` and
-    -- `EllObj.map_map_base`), and `P.restrict p` is a composite with `EllObj.map p`, so `hσ` and
-    -- `hα` are also the conditions on `(EllObj.map p).map σ`
-    exact (EllObj.map p).map_injective ((h _ hσ α hα).trans ((EllObj.map p).map_id X).symm)
+  refine ⟨fun h ↦ (isRigid_iff _).2 fun X σ hσ α hα ↦ ?_, fun h ↦ h.restrict p⟩
+  -- the base change `σ'` of `σ` lies over the identity and fixes the pull-back of `α`
+  let q := X.pullbackHom p
+  let σ' : X.pullback p ⟶ X.pullback p := (EllObj.pullbackFunctor p).map σ
+  have hσ' : (EllObj.map p).map σ' ≫ q = q ≫ σ :=
+    EllObj.map_pullbackFunctor_map_comp_pullbackHom p σ
+  have hb : σ'.base = 𝟙 _ := by
+    rw [EllObj.pullbackFunctor_map_base]
+    simp only [hσ]
+    exact pullback.map_id
+  have h1 : σ' = 𝟙 _ := (isRigid_iff _).1 h σ' hb (P.map q.op α) <| by
+    rw [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op, ← Functor.map_comp_apply,
+      ← op_comp, hσ', op_comp, Functor.map_comp_apply, hα]
+  rw [h1, CategoryTheory.Functor.map_id, Category.id_comp] at hσ'
+  have : Surjective q.total := MorphismProperty.of_isPullback q.isPullback.flip inferInstance
+  have : Flat q.total := MorphismProperty.of_isPullback q.isPullback.flip inferInstance
+  have : Epi q.total := Flat.epi_of_flat_of_surjective _
+  refine EllObj.hom_ext ((cancel_epi q.total).1 ?_)
+  rw [← EllObj.comp_total, ← hσ', EllObj.id_total, Category.comp_id]
 
 end ModuliProblem
 

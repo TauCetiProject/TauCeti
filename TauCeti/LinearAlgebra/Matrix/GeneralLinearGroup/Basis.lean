@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Basis.Fin
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 import TauCeti.LinearAlgebra.Matrix.ToLin
@@ -46,6 +47,8 @@ It also describes bases of `ι → k` as translates of the standard basis by inv
 * `Module.Basis.det_toGL` and `Module.Basis.toGL_smul_repr`: the matrix preserves the
   determinant and acts in basis coordinates, using `LinearMap.det_toMatrix` and
   `LinearMap.toMatrix_mulVec_repr`.
+* `Module.Basis.natCard_generalLinearGroup_trace_eq`: the linear automorphisms with a given trace
+  are as many as the invertible matrices with that trace.
 * `Module.Basis.val_toGL_basisFun_mulVec`: in the standard basis of `ι → k`, the matrix of `e`
   sends the column vector `x` to `e x`.
 * `Module.Basis.toGL_map`: mapping the basis by a linear automorphism conjugates the matrix,
@@ -122,6 +125,15 @@ theorem det_toGL (b : Module.Basis ι k V) (f : V ≃ₗ[k] V) : (b.toGL f).det 
   apply Units.ext
   rw [Matrix.GeneralLinearGroup.val_det_apply, coe_toGL, LinearMap.det_toMatrix,
     LinearEquiv.coe_det]
+
+/-- The linear automorphisms with a given trace of a module with a finite basis are as many as the
+invertible matrices with that trace. -/
+theorem natCard_generalLinearGroup_trace_eq (b : Module.Basis ι k V) (c : k) :
+    Nat.card {f : LinearMap.GeneralLinearGroup k V // LinearMap.trace k V f = c} =
+      Nat.card {g : GL ι k // (g : Matrix ι ι k).trace = c} :=
+  Nat.card_congr <| ((LinearMap.GeneralLinearGroup.generalLinearEquiv k V).trans
+    b.toGL).toEquiv.subtypeEquiv fun f ↦ by
+      simp [LinearMap.trace_eq_matrix_trace k b]
 
 /-- The invertible matrix of an automorphism acts on the coordinate vector of `x` by sending it
 to the coordinate vector of the image of `x`. -/

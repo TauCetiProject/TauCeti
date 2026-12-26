@@ -6,7 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Basic
+public import TauCeti.KnotTheory.Grid.CyclicInterval.Basic
+public import TauCeti.LinearAlgebra.Matrix.WeightSupport.Cyclic.Block
 public import TauCeti.RingTheory.Grassmannian.Columns
+import TauCeti.Data.ZMod.Basic
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.RingTheory.Grassmannian.Chart.Locus
 
 /-!
@@ -20,11 +25,21 @@ transition says that the columns `D_i(k) U i k`, where `D_i` is the diagonal of 
 the images of the columns `U (i + 1) k` under a square matrix. This file constructs the point of the
 incidence scheme given by such a family of columns. Over a local ring every point is of this form.
 
+If `a` is strictly increasing, there is an explicit description of the solutions of these equations.
+Let `s k` be the unique step that rescales the basis vector `e_k`. The matrices `C_i` with
+`D_i(k) U i k = C_i U (i + 1) k` are the blocks of a cyclic matrix `T` of degree one, with
+`T ^ r = π` if the columns span, and away from `s k` the equations determine the `k`th columns from
+the one at `s k`: the column `U i k` is `C_i C_{i+1} ⋯ C_{s k - 1} (U (s k) k)`. Conversely, any
+matrix `T` of degree one with `T ^ r = π` and any vectors `y k` give columns that satisfy the
+equations.
+
 In quotient rank one the columns have one entry, and the points are given by rows `U i : Fin h → A`
 with `D_i(k) U i k = c_i U (i + 1) k` for scalars `c_i`.
 
 ## Main definitions
 
+* `TauCeti.AlgebraicGeometry.standardChainColumn T s y`: the columns obtained from a matrix `T` of
+  degree one and the vectors `y k`.
 * `TauCeti.AlgebraicGeometry.standardChainSchemeHomOfColumns π U hU hc`: the point given by the
   columns `U`.
 * `TauCeti.AlgebraicGeometry.standardChainSchemeHomOfRows π U hU hc`: in quotient rank one, the
@@ -32,6 +47,11 @@ with `D_i(k) U i k = c_i U (i + 1) k` for scalars `c_i`.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.standardChainDiag_smul_standardChainColumn`,
+  `TauCeti.AlgebraicGeometry.standardChainColumn_cyclicBlockMatrix`,
+  `TauCeti.AlgebraicGeometry.cyclicBlockMatrix_pow_eq_smul_one_of_span_eq_top`: these columns
+  satisfy the equations of the chain if `T ^ r = π`; conversely, columns satisfying the equations
+  are of this form, with `T ^ r = π` if they span.
 * `TauCeti.AlgebraicGeometry.map_standardChainTransition_ofColumns_le_iff`: compatibility with a
   transition in terms of columns.
 * `TauCeti.AlgebraicGeometry.standardChainSchemeHomOfColumns_left_π`: the `i`th projection of the
@@ -49,6 +69,8 @@ with `D_i(k) U i k = c_i U (i + 1) k` for scalars `c_i`.
   `TauCeti.AlgebraicGeometry.exists_standardChainSchemeHomOfRows_eq_of_range_subset`: in quotient
   rank one, the points lying over given charts of the Grassmannians are those given by rows with
   units, or equivalently with ones, at the corresponding entries.
+* `TauCeti.AlgebraicGeometry.standardChainSchemeHomOfRows_left_π_apply_mem_iff`: the same for the
+  image of a single point of `Spec A`.
 -/
 
 public section
@@ -60,7 +82,158 @@ open Module.Grassmannian (chartι ofColumns toSchemeHom)
 
 namespace TauCeti.AlgebraicGeometry
 
-variable {h r q : ℕ} {O A : Type u} [CommRing O] [CommRing A] [Algebra O A] (π : O)
+variable {h r q : ℕ}
+
+/-! ### Columns satisfying the equations of the chain -/
+
+section Column
+
+variable {O A : Type*} [CommRing O] [CommRing A] [Algebra O A] (π : O) {a : Fin r → Fin h}
+  {s : Fin h → Fin r}
+
+/-- The columns obtained from a matrix `T` of degree one and vectors `y k`: the `k`th column at the
+index `i` is the `i`th component of `T ^ n (y k)`, where `n` is the number of steps from `i` to the
+index `s k` of the transition that rescales the basis vector `k`. -/
+noncomputable def standardChainColumn (T : Matrix (Fin r × Fin q) (Fin r × Fin q) A)
+    (s : Fin h → Fin r) (y : Fin h → Fin r × Fin q → A) (i : Fin r) (k : Fin h) (x : Fin q) : A :=
+  (T ^ (Grid.cIco i (s k)).card *ᵥ y k) (i, x)
+
+/-- The entries of the columns obtained from `T` and `y`. -/
+theorem standardChainColumn_apply (T : Matrix (Fin r × Fin q) (Fin r × Fin q) A)
+    (s : Fin h → Fin r) (y : Fin h → Fin r × Fin q → A) (i : Fin r) (k : Fin h) (x : Fin q) :
+    standardChainColumn T s y i k x = (T ^ (Grid.cIco i (s k)).card *ᵥ y k) (i, x) :=
+  (rfl)
+
+/-- The `k`th column at the index `s k` is the component of `y k` at `s k`. -/
+@[simp]
+theorem standardChainColumn_apply_self (T : Matrix (Fin r × Fin q) (Fin r × Fin q) A)
+    (s : Fin h → Fin r) (y : Fin h → Fin r × Fin q → A) (k : Fin h) (x : Fin q) :
+    standardChainColumn T s y (s k) k x = y k (s k, x) := by
+  simp [standardChainColumn_apply]
+
+/-- Applying a ring homomorphism to the columns obtained from `T` and `y` applies it to `T` and
+`y`. -/
+theorem comp_standardChainColumn {B : Type*} [CommRing B] (f : A →+* B)
+    (T : Matrix (Fin r × Fin q) (Fin r × Fin q) A) (s : Fin h → Fin r)
+    (y : Fin h → Fin r × Fin q → A) (i : Fin r) (k : Fin h) :
+    f ∘ standardChainColumn T s y i k = standardChainColumn (T.map f) s (fun k ↦ f ∘ y k) i k := by
+  ext x
+  rw [Function.comp_apply, standardChainColumn, standardChainColumn, f.map_mulVec,
+    ← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply, map_pow]
+
+/-- The block of `T` from the `(i + 1)`st to the `i`th summand sends the `k`th column at `i + 1` to
+the `i`th component of `T ^ (n + 1) (y k)`, where `n` is the number of steps from `i + 1` to
+`s k`. -/
+theorem mulVec_standardChainColumn {T : Matrix (Fin r × Fin q) (Fin r × Fin q) A}
+    (hT : T ∈ weightSubmodule A (cyclicBlockDegree r (Fin q)) 1) (y : Fin h → Fin r × Fin q → A)
+    (i : Fin r) (k : Fin h) (x : Fin q) :
+    ((of fun x y ↦ T (i, x) (finRotate r i, y)) *ᵥ standardChainColumn T s y (finRotate r i) k) x =
+      (T ^ ((Grid.cIco (finRotate r i) (s k)).card + 1) *ᵥ y k) (i, x) := by
+  rw [pow_succ', ← mulVec_mulVec, mulVec_apply_of_mem_weightSubmodule_cyclicBlockDegree hT]
+  simp only [standardChainColumn, mulVec, dotProduct]
+
+/-- If `T ^ r = π`, the columns obtained from `T` satisfy the equations of the chain. -/
+theorem standardChainDiag_smul_standardChainColumn (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k)
+    {T : Matrix (Fin r × Fin q) (Fin r × Fin q) A}
+    (hT : T ∈ weightSubmodule A (cyclicBlockDegree r (Fin q)) 1)
+    (hTr : T ^ r = algebraMap O A π • 1) (y : Fin h → Fin r × Fin q → A) (i : Fin r) (k : Fin h) :
+    algebraMap O A (standardChainDiag π a i k) • standardChainColumn T s y i k =
+      (of fun x y ↦ T (i, x) (finRotate r i, y)) *ᵥ
+        standardChainColumn T s y (finRotate r i) k := by
+  ext x
+  rw [mulVec_standardChainColumn hT, Pi.smul_apply, standardChainColumn]
+  by_cases hik : i = s k
+  · rw [standardChainDiag_of_mem π ((hs i k).2 hik), ← hik, Grid.card_cIco_finRotate_self_add_one,
+      hTr, Grid.cIco_self, Finset.card_empty, pow_zero, smul_mulVec, Pi.smul_apply]
+  · rw [standardChainDiag_of_notMem π (mt (hs i k).1 hik), map_one, one_smul,
+      Grid.card_cIco_finRotate_add_one hik]
+
+variable {U : Fin r → Fin h → Fin q → A} {C : Fin r → Matrix (Fin q) (Fin q) A}
+
+/-- Columns that satisfy the equations of the chain with the matrices `C` are obtained from the
+matrix with blocks `C`. -/
+theorem standardChainColumn_cyclicBlockMatrix (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k)
+    (hU : ∀ i k, algebraMap O A (standardChainDiag π a i k) • U i k = C i *ᵥ U (finRotate r i) k)
+    (i : Fin r) (k : Fin h) :
+    standardChainColumn (cyclicBlockMatrix C) s (fun k p ↦ U p.1 k p.2) i k = U i k := by
+  induction i using Fin.finRotate_induction (s k) with
+  | self =>
+    ext x
+    rw [standardChainColumn_apply_self]
+  | step i hik ih =>
+    have h1 := hU i k
+    rw [standardChainDiag_of_notMem π (mt (hs i k).1 hik), map_one, one_smul, ← ih,
+      ← cyclicBlockMatrix_block C i] at h1
+    ext x
+    rw [h1, mulVec_standardChainColumn (cyclicBlockMatrix_mem_weightSubmodule C),
+      Grid.card_cIco_finRotate_add_one hik, standardChainColumn]
+
+/-- The composite of the matrices `C i` once around the chain, from the index `i` to itself,
+multiplies the `k`th column at `i` by `π`. -/
+private theorem cyclicBlockMatrix_pow_mulVec (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k)
+    (hU : ∀ i k, algebraMap O A (standardChainDiag π a i k) • U i k = C i *ᵥ U (finRotate r i) k)
+    (i : Fin r) (k : Fin h) (x : Fin q) :
+    (cyclicBlockMatrix C ^ r *ᵥ cyclicBlockMatrix C ^ (Grid.cIco i (s k)).card *ᵥ
+      fun p ↦ U p.1 k p.2) (i, x) = algebraMap O A π * U i k x := by
+  have key := standardChainColumn_cyclicBlockMatrix π hs hU
+  -- once around the chain from the index `s k` to itself
+  have h1 (x : Fin q) : (cyclicBlockMatrix C ^ r *ᵥ fun p ↦ U p.1 k p.2) (s k, x) =
+      algebraMap O A π * U (s k) k x := by
+    have h2 := congr_fun (hU (s k) k) x
+    rw [standardChainDiag_of_mem π ((hs _ _).2 rfl), ← key (finRotate r _),
+      ← cyclicBlockMatrix_block C (s k),
+      mulVec_standardChainColumn (cyclicBlockMatrix_mem_weightSubmodule C),
+      Grid.card_cIco_finRotate_self_add_one] at h2
+    exact h2.symm
+  rw [mulVec_mulVec, pow_mul_comm, ← mulVec_mulVec, ← key i k, standardChainColumn,
+    ← smul_eq_mul, ← Pi.smul_apply, ← mulVec_smul]
+  refine mulVec_congr_of_mem_weightSubmodule
+    (pow_mem_weightSubmodule_natCast (cyclicBlockMatrix_mem_weightSubmodule C) _) fun ⟨j, z⟩ hj ↦ ?_
+  obtain rfl : j = s k := ZMod.natCast_fin_val_injective <| by
+    simp only [cyclicBlockDegree_apply] at hj
+    beta_reduce
+    rw [← Grid.natCast_add_card_cIco i (s k), ← hj]
+    ring
+  exact h1 z
+
+/-- If columns that satisfy the equations of the chain with the matrices `C` span at every index,
+then the composite of the `C i` around the chain is multiplication by `π`. -/
+theorem cyclicBlockMatrix_pow_eq_smul_one_of_span_eq_top
+    (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k)
+    (hU : ∀ i k, algebraMap O A (standardChainDiag π a i k) • U i k = C i *ᵥ U (finRotate r i) k)
+    (hspan : ∀ i, Submodule.span A (Set.range (U i)) = ⊤) :
+    cyclicBlockMatrix C ^ r = algebraMap O A π • 1 := by
+  refine ext_of_mulVec_single fun p ↦ funext fun ⟨i, x⟩ ↦ ?_
+  generalize (Pi.single p 1 : Fin r × Fin q → A) = v
+  -- the `i`th component of `v` is a combination of the columns at `i`
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun A).1
+    (hspan i ▸ Submodule.mem_top : (fun x ↦ v (i, x)) ∈ Submodule.span A (Set.range (U i)))
+  let w := ∑ k, c k • cyclicBlockMatrix C ^ (Grid.cIco i (s k)).card *ᵥ fun p ↦ U p.1 k p.2
+  have hv (z : Fin q) : v (i, z) = w (i, z) := by
+    have hw : w (i, z) = ∑ k, (c k • cyclicBlockMatrix C ^ (Grid.cIco i (s k)).card *ᵥ
+        fun p ↦ U p.1 k p.2) (i, z) := Finset.sum_apply _ _ _
+    rw [← congr_fun hc z, hw, Finset.sum_apply]
+    exact Finset.sum_congr rfl fun k _ ↦ by
+      rw [Pi.smul_apply, Pi.smul_apply, ← standardChainColumn_cyclicBlockMatrix π hs hU i k,
+        standardChainColumn]
+  have hvw : (cyclicBlockMatrix C ^ r *ᵥ v) (i, x) = (cyclicBlockMatrix C ^ r *ᵥ w) (i, x) := by
+    refine mulVec_congr_of_mem_weightSubmodule
+      (pow_mem_weightSubmodule_natCast (cyclicBlockMatrix_mem_weightSubmodule C) r)
+      fun ⟨j, z⟩ hj ↦ ?_
+    obtain rfl : i = j := ZMod.natCast_fin_val_injective <| by
+      simp only [ZMod.natCast_self, sub_eq_zero, cyclicBlockDegree_apply, neg_inj] at hj
+      exact hj
+    exact hv z
+  rw [hvw, smul_mulVec, one_mulVec, Pi.smul_apply, ← congr_fun hc x, mulVec_sum]
+  simp only [Finset.sum_apply, mulVec_smul, Pi.smul_apply, cyclicBlockMatrix_pow_mulVec π hs hU,
+    smul_eq_mul, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun k _ ↦ mul_left_comm _ _ _
+
+end Column
+
+/-! ### Points given by columns -/
+
+variable {O A : Type u} [CommRing O] [CommRing A] [Algebra O A] (π : O)
   {a : Fin r → Fin h}
 
 /-- The `i`th transition carries the point with columns `V` into the point with columns `U` exactly
@@ -231,6 +404,29 @@ theorem range_standardChainSchemeHomOfRows_left_π_subset_iff {U : Fin r → Fin
     Module.Grassmannian.range_toSchemeHom_subset_range_chartι_iff,
     Module.Grassmannian.ofColumns_mem_chart_iff, Matrix.isUnit_iff_isUnit_det]
   simp
+
+/-- For a point given by rows `U` over `A`, the image of `p ∈ Spec A` lies over the chart of the
+`i`th Grassmannian at the basis vector `k` exactly when the entry `U i k` does not vanish at
+`p`. -/
+theorem standardChainSchemeHomOfRows_left_π_apply_mem_iff {U : Fin r → Fin h → A}
+    {hU : ∀ i, Ideal.span (Set.range (U i)) = ⊤} {hc} {i : Fin r} {k : Fin h}
+    (p : Spec (.of A)) :
+    transitionSchemeπ O (Fin h → O) (fun _ ↦ 1) (finRotate r) id
+        (standardChainTransition O π a) i
+          ((standardChainSchemeHomOfRows π (a := a) U hU hc).left p) ∈
+        (chartι O fun _ : Fin 1 ↦ (Pi.single k 1 : Fin h → O)).opensRange ↔
+      U i k ∉ p.asIdeal := by
+  rw [← Scheme.Hom.comp_apply, standardChainSchemeHomOfRows_left_π]
+  have : p.asIdeal.IsPrime := p.isPrime
+  let f : A →ₐ[O] p.asIdeal.ResidueField := IsScalarTower.toAlgHom O _ _
+  obtain ⟨x, hx⟩ : ∃ x, Spec.map (CommRingCat.ofHom (f : A →+* p.asIdeal.ResidueField)) x = p :=
+    (PrimeSpectrum.residueField_comap p).ge rfl
+  conv_lhs => rw [← hx]
+  rw [← Scheme.Hom.comp_apply, ← Module.Grassmannian.toSchemeHom_map,
+    Module.Grassmannian.toSchemeHom_apply_mem_opensRange_chartι_iff,
+    Module.Grassmannian.map_ofColumns, Module.Grassmannian.ofColumns_mem_chart_iff,
+    Matrix.isUnit_iff_isUnit_det]
+  simp [f]
 
 /-- A point of the incidence scheme in quotient rank one whose `i`th projection lands in the chart
 at the basis vector `κ i`, for every `i`, is given by rows with `κ i`th entries `1`. -/

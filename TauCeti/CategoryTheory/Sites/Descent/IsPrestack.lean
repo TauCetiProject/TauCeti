@@ -44,7 +44,8 @@ so are pre- and postcomposition with the pullbacks of a morphism
 of pullbacks of that morphism (`CategoryTheory.Pseudofunctor.presheafHomGlobalSection`).
 Mathlib's identification `Pseudofunctor.overMapCompPresheafHomIso` of the restriction of a presheaf
 of morphisms with the presheaf of morphisms between pullbacks conjugates by the comparison
-isomorphisms of `F` (`CategoryTheory.Pseudofunctor.overMapCompPresheafHomIso_hom_app`), and its
+isomorphisms of `F` (`CategoryTheory.Pseudofunctor.overMapCompPresheafHomIso_hom_app`, and
+`CategoryTheory.Pseudofunctor.overMapCompPresheafHomIso_hom_app_mk` in terms of `compIso`), and its
 inverse conjugates by their inverses
 (`CategoryTheory.Pseudofunctor.overMapCompPresheafHomIso_inv_app`), so it is compatible with
 composition and identities.
@@ -328,6 +329,17 @@ lemma overMapCompPresheafHomIso_hom_app (M N : F.obj (.mk (op S))) {S' : C} (q :
   -- Mathlib's definition has no component lemmas; its component is `(k(M)⁻¹ ≫ p) ≫ k(N)`.
   dsimp [overMapCompPresheafHomIso]
   exact Category.assoc _ _ _
+
+/-- Mathlib's identification of the local morphisms of `M` and `N` over `q ≫ p` with those of
+`p^* M` and `p^* N` over `q` conjugates by the composition isomorphism of `F`. -/
+lemma overMapCompPresheafHomIso_hom_app_mk {M N : F.obj (.mk (op S))} {S' : C} (p : S' ⟶ S) {Y : C}
+    (q : Y ⟶ S') (a : (F.map (q ≫ p).op.toLoc).toFunctor.obj M ⟶
+      (F.map (q ≫ p).op.toLoc).toFunctor.obj N) :
+    (F.overMapCompPresheafHomIso M N p).hom.app (op (Over.mk q)) a =
+      (F.compIso p.op q.op (q ≫ p).op rfl M).inv ≫ a ≫
+        (F.compIso p.op q.op (q ≫ p).op rfl N).hom := by
+  rw [compIso_inv, compIso_hom, overMapCompPresheafHomIso_hom_app]
+  dsimp only [unop_op, Over.mk_hom, Over.map_obj_hom]
 
 /-- The components of `Pseudofunctor.overMapCompPresheafHomIso` are compatible with composition
 of local morphisms. -/
