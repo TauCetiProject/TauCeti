@@ -5,22 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Interval
 public import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 /-!
-# Power-multiplicativity of Gauss norms on ramified Witt vectors
+# Multiplicativity and power-multiplicativity of Gauss norms on ramified Witt vectors
 
 Let `f` be a power-multiplicative ring seminorm on an algebra `A` over a local ring `O` with finite
 residue field and maximal ideal `(π)`, and suppose that `π = 0` in `A`. Then the Gauss norms
 `|x|_ρ` on ramified Witt vectors over `A`, and the maximum of two of them, are power-multiplicative
-on the vectors for which they are finite.
+on the vectors for which they are finite. If `f` is multiplicative, so is each `|x|_ρ`.
 
-It suffices to show `|x|² ≤ |x²|`. Let `x = [x₀] + V u`. If the supremum defining `|x|_ρ` is
-attained at the index `0`, compare the coordinates of index `0` of `x` and `x²`. If it is attained
-at a positive index only, then `|[x₀]| < |x|`, so that `x` can be replaced by `V u`, and
-`(V u)² = V (π u²)` reduces the claim to `u`. In general the supremum need not be attained, but it
-is after decreasing the value `c` of `π`, and one lets this smaller value tend to `c`.
+It suffices to show `|x|² ≤ |x²|`, respectively `|x| |y| ≤ |x y|`. Let `x = [x₀] + V u`. If the
+supremum defining `|x|_ρ` is attained at the index `0` (and that of `|y|_ρ` too), compare the
+coordinates of index `0`. If it is attained at a positive index only, then `|[x₀]| < |x|`, so that
+`x` can be replaced by `V u`, and `(V u)² = V (π u²)`, respectively `V u * y = V (u * F y)`, reduces
+the claim to `u`. In general the supremum need not be attained, but it is after decreasing the value
+`c` of `π`, and one lets this smaller value tend to `c`.
 
 ## Main results
 
@@ -29,11 +31,15 @@ is after decreasing the value `c` of `π`, and one lets this smaller value tend 
   an interval, are power-multiplicative.
 * `TauCeti.RamifiedWittVector.gaussNorm_pow`: `|xⁿ|_ρ = |x|_ρ ^ n` for `n ≠ 0` and a vector `x` of
   finite Gauss norm.
+* `TauCeti.RamifiedWittVector.gaussNorm_mul`: `|x y|_ρ = |x|_ρ |y|_ρ` for multiplicative `f` and
+  vectors `x`, `y` of finite Gauss norm.
+* `TauCeti.RamifiedWittVector.gaussMulRingSeminorm`: for multiplicative `f`, the Gauss norm as a
+  multiplicative ring seminorm.
 
 ## References
 
 * K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
-  §5.1.
+  Lemma 3.3.3 and §5.1.
 -/
 
 public section
@@ -52,6 +58,79 @@ variable [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
 
 variable {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c ρ r s : ℝ}
   {x : RamifiedWittVector π A}
+
+/-! ### Attained Gauss norms -/
+
+omit [RingSeminormClass F A ℝ] in
+/-- If the Gauss norm of `x` is attained at a positive index `n + 1`, then `x = [x₀] + V u` for a
+vector `u` whose Gauss norm for the exponent `ρ / q` is `|x|_ρ / c` and is attained at `n`. -/
+private theorem exists_verschiebung_of_gaussTerm_succ (hc : 0 < c)
+    (hx : HasGaussNorm f c ρ x) {n : ℕ} (h : gaussTerm f c ρ x (n + 1) = gaussNorm f c ρ x) :
+    ∃ u : W A, teichmuller (x.coeff 0) + verschiebung u = x ∧ HasGaussNorm f c (ρ / q) u ∧
+      gaussTerm f c (ρ / q) u n = gaussNorm f c (ρ / q) u ∧
+      gaussNorm f c (ρ / q) u = gaussNorm f c ρ x / c := by
+  set u : W A := mk fun n ↦ x.coeff (n + 1)
+  have hterm (k : ℕ) : c * gaussTerm f c (ρ / q) u k = gaussTerm f c ρ x (k + 1) := by
+    rw [← gaussTerm_succ_verschiebung, gaussTerm_def, gaussTerm_def, verschiebung_coeff_succ,
+      coeff_mk]
+  have hle (k : ℕ) : gaussTerm f c (ρ / q) u k ≤ gaussNorm f c ρ x / c := by
+    rw [le_div_iff₀' hc, hterm]
+    exact hx.gaussTerm_le _
+  have hu : HasGaussNorm f c (ρ / q) u := .of_forall_le hle
+  have hun : gaussTerm f c (ρ / q) u n = gaussNorm f c ρ x / c := by
+    rw [eq_div_iff hc.ne', mul_comm, hterm, h]
+  have hunorm : gaussNorm f c (ρ / q) u = gaussNorm f c ρ x / c :=
+    (gaussNorm_le hle).antisymm (hun.symm.trans_le (hu.gaussTerm_le n))
+  exact ⟨u, teichmuller_coeff_zero_add x, hu, hun.trans hunorm.symm, hunorm⟩
+
+omit [Fact (maximalIdeal O = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors O)] [Algebra O A]
+  [Finite (ResidueField O)] in
+private theorem gaussTerm_mono_left {d : ℝ} (hd : 0 ≤ d) (hdc : d ≤ c) (x : W A) (n : ℕ) :
+    gaussTerm f d ρ x n ≤ gaussTerm f c ρ x n := by
+  rw [gaussTerm_def, gaussTerm_def]
+  gcongr
+
+omit [Fact (maximalIdeal O = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors O)] [Algebra O A]
+  [Finite (ResidueField O)] in
+/-- If `|x|_ρ` is finite for the value `c` of `π`, then for `d < c` the terms of the Gauss norm of
+`x` tend to zero, so that it is finite and attained. -/
+private theorem HasGaussNorm.exists_gaussTerm_eq_of_lt (hx : HasGaussNorm f c ρ x) {d : ℝ}
+    (hd : 0 ≤ d) (hdc : d < c) :
+    HasGaussNorm f d ρ x ∧ ∃ n, gaussTerm f d ρ x n = gaussNorm f d ρ x := by
+  have hc := hd.trans_lt hdc
+  refine ⟨.of_forall_le fun n ↦ (gaussTerm_mono_left hd hdc.le x n).trans (hx.gaussTerm_le n),
+    exists_gaussTerm_eq_gaussNorm (apply_nonneg f) <|
+      squeeze_zero (gaussTerm_nonneg (apply_nonneg f) hd x) (fun n ↦ ?_) <| by
+        simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (div_nonneg hd hc.le)
+          ((div_lt_one hc).2 hdc)).mul_const (gaussNorm f c ρ x)⟩
+  calc gaussTerm f d ρ x n = (d / c) ^ n * gaussTerm f c ρ x n := by
+        rw [gaussTerm_def, gaussTerm_def, div_pow]
+        field_simp
+    _ ≤ _ := by
+        gcongr
+        exact hx.gaussTerm_le n
+
+/-- A continuous function that is at most `M` on `(0, c)` is at most `M` at `c`. -/
+private theorem apply_le_of_forall_lt {g : ℝ → ℝ} (hg : Continuous g) (hc : 0 < c) {M : ℝ}
+    (h : ∀ d, 0 < d → d < c → g d ≤ M) : g c ≤ M := by
+  refine le_of_tendsto (hg.continuousWithinAt (s := Set.Iio c)) ?_
+  filter_upwards [Ioo_mem_nhdsLT hc] with d hd using h d hd.1 hd.2
+
+omit [Fact (maximalIdeal O = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors O)] [Algebra O A]
+  [Finite (ResidueField O)] in
+/-- For `c = 0` or `ρ = 0` the Gauss norm of every vector is its term of index `0`. -/
+private theorem gaussNorm_eq_of_eq_zero (hc : 0 ≤ c) (hc1 : c ≤ 1) (h0 : c = 0 ∨ ρ = 0) (x : W A) :
+    gaussNorm f c ρ x = f (x.coeff 0) ^ ρ := by
+  have hle (k : ℕ) : gaussTerm f c ρ x k ≤ f (x.coeff 0) ^ ρ := by
+    rcases k with _ | k
+    · simp
+    rcases h0 with rfl | rfl
+    · simpa [gaussTerm_def] using Real.rpow_nonneg (apply_nonneg f _) ρ
+    · simpa [gaussTerm_def] using pow_le_one₀ hc hc1
+  exact (gaussNorm_le hle).antisymm <| by
+    simpa using (HasGaussNorm.of_forall_le hle).gaussTerm_le 0
+
+/-! ### Power-multiplicativity -/
 
 /-- If the Gauss norm of `x` is attained at the index `0`, then `|x|² ≤ |x²|`. -/
 private theorem sq_gaussNorm_le_of_gaussTerm_zero (hpow : IsPowMul f)
@@ -106,21 +185,9 @@ private theorem sq_gaussNorm_le (hpow : IsPowMul f) (hπ : algebraMap O A π = 0
     by_cases h0 : gaussTerm f c ρ x 0 = gaussNorm f c ρ x
     · exact sq_gaussNorm_le_of_gaussTerm_zero hpow (sq x ▸ hx.mul hf hO hπ hc hc1 hρ hx) h0
     have hq : (0 : ℝ) < q := Nat.cast_pos.2 Nat.card_pos
-    set u : W A := mk fun n ↦ x.coeff (n + 1)
-    have hterm (k : ℕ) : c * gaussTerm f c (ρ / q) u k = gaussTerm f c ρ x (k + 1) := by
-      rw [← gaussTerm_succ_verschiebung, gaussTerm_def, gaussTerm_def, verschiebung_coeff_succ,
-        coeff_mk]
-    have hle (k : ℕ) : gaussTerm f c (ρ / q) u k ≤ gaussNorm f c ρ x / c := by
-      rw [le_div_iff₀' hc, hterm]
-      exact hx.gaussTerm_le _
-    have hu : HasGaussNorm f c (ρ / q) u := .of_forall_le hle
-    -- the Gauss norm of `u` for the exponent `ρ / q` is attained at `n`
-    have hun : gaussTerm f c (ρ / q) u n = gaussNorm f c ρ x / c := by
-      rw [eq_div_iff hc.ne', mul_comm, hterm, h]
-    have hunorm : gaussNorm f c (ρ / q) u = gaussNorm f c ρ x / c :=
-      (gaussNorm_le hle).antisymm (hun.symm.trans_le (hu.gaussTerm_le n))
+    obtain ⟨u, hxu, hu, hun, hunorm⟩ := exists_verschiebung_of_gaussTerm_succ hc hx h
     refine sq_gaussNorm_le_of_sub_lt hf hO hπ hc hc1 hρ hx (hu.verschiebung hc.le)
-      (hasGaussNorm_teichmuller hρ (x.coeff 0)) (teichmuller_coeff_zero_add x) ?_ ?_ ?_
+      (hasGaussNorm_teichmuller hρ (x.coeff 0)) hxu ?_ ?_ ?_
     · rw [gaussNorm_verschiebung hc.le hρ, hunorm, mul_div_cancel₀ _ hc.ne']
     · rw [gaussNorm_teichmuller hρ, ← gaussTerm_zero_right f c ρ x]
       exact (hx.gaussTerm_le 0).lt_of_ne h0
@@ -132,7 +199,7 @@ private theorem sq_gaussNorm_le (hpow : IsPowMul f) (hπ : algebraMap O A π = 0
             field_simp
         _ ≤ _ := by
             gcongr
-            exact ih (div_pos hρ hq) hu (hun.trans hunorm.symm)
+            exact ih (div_pos hρ hq) hu hun
 
 /-- The Gauss norm of the square of a vector of finite Gauss norm. -/
 private theorem gaussNorm_sq (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : 0 < c)
@@ -142,36 +209,14 @@ private theorem gaussNorm_sq (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (
   have hO := hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
   refine le_antisymm (by rw [sq, sq]; exact gaussNorm_mul_le hf hO hπ hc hc1 hρ hx hx) ?_
   have hxx : HasGaussNorm f c ρ (x ^ 2) := sq x ▸ hx.mul hf hO hπ hc hc1 hρ hx
-  have hmono {d : ℝ} (hd : 0 ≤ d) (hdc : d ≤ c) (y : W A) (n : ℕ) :
-      gaussTerm f d ρ y n ≤ gaussTerm f c ρ y n := by
-    rw [gaussTerm_def, gaussTerm_def]
-    gcongr
-  -- for `d < c` the terms of the Gauss norm of `x` tend to zero, so that it is attained
-  have hlt {d : ℝ} (hd : 0 < d) (hdc : d < c) (n : ℕ) :
-      gaussTerm f d ρ x n ≤ √(gaussNorm f c ρ (x ^ 2)) := by
-    have hxd : HasGaussNorm f d ρ x :=
-      .of_forall_le fun n ↦ (hmono hd.le hdc.le x n).trans (hx.gaussTerm_le n)
-    have ht : Tendsto (gaussTerm f d ρ x) atTop (𝓝 0) := by
-      refine squeeze_zero (gaussTerm_nonneg (apply_nonneg f) hd.le x) (fun n ↦ ?_) <| by
-        simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (div_pos hd hc).le
-          ((div_lt_one hc).2 hdc)).mul_const (gaussNorm f c ρ x)
-      calc gaussTerm f d ρ x n = (d / c) ^ n * gaussTerm f c ρ x n := by
-            rw [gaussTerm_def, gaussTerm_def, div_pow]
-            field_simp
-        _ ≤ _ := by
-            gcongr
-            exact hx.gaussTerm_le n
-    obtain ⟨m, hm⟩ := exists_gaussTerm_eq_gaussNorm (apply_nonneg f) ht
-    exact (hxd.gaussTerm_le n).trans <| Real.le_sqrt_of_sq_le <|
-      (sq_gaussNorm_le hpow hπ hd (hdc.le.trans hc1) m hρ hxd hm).trans <|
-        gaussNorm_le fun k ↦ (hmono hd.le hdc.le _ k).trans (hxx.gaussTerm_le k)
   refine (Real.le_sqrt (gaussNorm_nonneg (apply_nonneg f) x)
     (gaussNorm_nonneg (apply_nonneg f) _)).1 (gaussNorm_le fun n ↦ ?_)
-  have hcont : Continuous fun d ↦ gaussTerm f d ρ x n := by
-    simp only [gaussTerm_def]
-    fun_prop
-  refine le_of_tendsto (hcont.tendsto c |>.mono_left nhdsWithin_le_nhds : Tendsto _ (𝓝[<] c) _) ?_
-  filter_upwards [Ioo_mem_nhdsLT hc] with d hd using hlt hd.1 hd.2 n
+  refine apply_le_of_forall_lt (g := fun d ↦ gaussTerm f d ρ x n)
+    (by simp only [gaussTerm_def]; fun_prop) hc fun d hd hdc ↦ ?_
+  obtain ⟨hxd, m, hm⟩ := hx.exists_gaussTerm_eq_of_lt hd.le hdc
+  exact (hxd.gaussTerm_le n).trans <| Real.le_sqrt_of_sq_le <|
+    (sq_gaussNorm_le hpow hπ hd (hdc.le.trans hc1) m hρ hxd hm).trans <|
+      gaussNorm_le fun k ↦ (gaussTerm_mono_left hd.le hdc.le _ k).trans (hxx.gaussTerm_le k)
 
 /-- **The Gauss norms are power-multiplicative** if `f` is. -/
 theorem isPowMul_gaussSeminorm (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : 0 < c)
@@ -190,17 +235,8 @@ theorem gaussNorm_pow (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : 0 
     gaussNorm f c ρ (x ^ n) = gaussNorm f c ρ x ^ n := by
   have hn1 := Nat.one_le_iff_ne_zero.2 hn
   by_cases h0 : c = 0 ∨ ρ = 0
-  · -- if `c = 0` or `ρ = 0`, the Gauss norm of every vector is its term of index `0`
-    have hle (y : W A) (k : ℕ) : gaussTerm f c ρ y k ≤ f (y.coeff 0) ^ ρ := by
-      rcases k with _ | k
-      · simp
-      rcases h0 with rfl | rfl
-      · simpa [gaussTerm_def] using Real.rpow_nonneg (apply_nonneg f _) ρ
-      · simpa [gaussTerm_def] using pow_le_one₀ hc hc1
-    have h (y : W A) : gaussNorm f c ρ y = f (y.coeff 0) ^ ρ :=
-      (gaussNorm_le (hle y)).antisymm <| by
-        simpa using (HasGaussNorm.of_forall_le (hle y)).gaussTerm_le 0
-    rw [h, h, ← ghostComponent_zero, map_pow, ghostComponent_zero, hpow _ hn1,
+  · rw [gaussNorm_eq_of_eq_zero hc hc1 h0, gaussNorm_eq_of_eq_zero hc hc1 h0,
+      ← ghostComponent_zero, map_pow, ghostComponent_zero, hpow _ hn1,
       Real.rpow_pow_comm (apply_nonneg f _)]
   obtain ⟨hc0, hρ0⟩ := not_or.1 h0
   simpa using isPowMul_gaussSeminorm hpow hπ (hc.lt_of_ne' hc0) hc1 (hρ.lt_of_ne' hρ0)
@@ -221,5 +257,174 @@ theorem isPowMul_gaussSeminormIcc (hpow : IsPowMul f) (hπ : algebraMap O A π =
       gaussNorm_pow hpow hπ hc.le hc1 hr.le hx.1 hn, gaussNorm_pow hpow hπ hc.le hc1 hs.le hx.2 hn]
     exact (max_pow_of_nonneg (gaussNorm_nonneg (apply_nonneg f) _)
       (gaussNorm_nonneg (apply_nonneg f) _) n).symm
+
+/-! ### Multiplicativity -/
+
+section Mul
+
+variable {f : MulRingSeminorm A} {y : RamifiedWittVector π A}
+
+/-- The step of the induction for `|x| |y| ≤ |x y|`. If the Gauss norm of `x` is attained at the
+index `m + 1` but not at `0`, write `x = [x₀] + V u`. Then `|[x₀] y| < |x| |y|`, and
+`V u * y = V (u * F y)` reduces the claim to `u` and `F y` for the exponent `ρ / q`. -/
+private theorem gaussNorm_mul_gaussNorm_le_of_succ (hπ : algebraMap O A π = 0) (hc : 0 < c)
+    (hc1 : c ≤ 1) (hρ : 0 < ρ) (hx : HasGaussNorm f c ρ x) (hy : HasGaussNorm f c ρ y) {m n : ℕ}
+    (h : gaussTerm f c ρ x (m + 1) = gaussNorm f c ρ x)
+    (h0 : gaussTerm f c ρ x 0 ≠ gaussNorm f c ρ x)
+    (hyn : gaussTerm f c ρ y n = gaussNorm f c ρ y)
+    (ih : ∀ u z : RamifiedWittVector π A, HasGaussNorm f c (ρ / q) u → HasGaussNorm f c (ρ / q) z →
+      gaussTerm f c (ρ / q) u m = gaussNorm f c (ρ / q) u →
+        gaussTerm f c (ρ / q) z n = gaussNorm f c (ρ / q) z →
+          gaussNorm f c (ρ / q) u * gaussNorm f c (ρ / q) z ≤ gaussNorm f c (ρ / q) (u * z)) :
+    gaussNorm f c ρ x * gaussNorm f c ρ y ≤ gaussNorm f c ρ (x * y) := by
+  have hpow := f.isPowMul
+  have hf := hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
+  have hO := hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
+  have hq : (q : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
+  rcases (gaussNorm_nonneg (c := c) (ρ := ρ) (apply_nonneg f) y).eq_or_lt with hy0 | hy0
+  · simpa [← hy0] using gaussNorm_nonneg (c := c) (ρ := ρ) (apply_nonneg f) (x * y)
+  obtain ⟨u, hxu, hu, hun, hunorm⟩ := exists_verschiebung_of_gaussTerm_succ hc hx h
+  have ht := hasGaussNorm_teichmuller (f := f) (π := π) (c := c) hρ (x.coeff 0)
+  have hV : gaussNorm f c ρ x * gaussNorm f c ρ y ≤ gaussNorm f c ρ (verschiebung u * y) := by
+    have hle := ih u (frobenius y) hu
+      ((hasGaussNorm_frobenius_iff hpow hπ).2 (by rwa [mul_div_cancel₀ _ hq])) hun
+      (by rwa [gaussTerm_frobenius hpow hπ, gaussNorm_frobenius hpow hπ, mul_div_cancel₀ _ hq])
+    rw [hunorm, gaussNorm_frobenius hpow hπ, mul_div_cancel₀ _ hq, div_mul_eq_mul_div,
+      div_le_iff₀' hc] at hle
+    rwa [← verschiebung_mul_frobenius, gaussNorm_verschiebung hc.le hρ]
+  have hlt : gaussNorm f c ρ (teichmuller (x.coeff 0) * y) <
+      gaussNorm f c ρ x * gaussNorm f c ρ y := by
+    refine (gaussNorm_mul_le hf hO hπ hc hc1 hρ ht hy).trans_lt (mul_lt_mul_of_pos_right ?_ hy0)
+    rw [gaussNorm_teichmuller hρ, ← gaussTerm_zero_right f c ρ x]
+    exact (hx.gaussTerm_le 0).lt_of_ne h0
+  have hmax := gaussNorm_add_le_max hf hO hc hc1 hρ (hx.mul hf hO hπ hc hc1 hρ hy)
+    ((ht.mul hf hO hπ hc hc1 hρ hy).neg hf hO hc hc1 hρ)
+  rw [gaussNorm_neg hf hO hc hc1 hρ, ← sub_eq_add_neg, ← sub_mul, sub_eq_of_eq_add' hxu.symm]
+    at hmax
+  exact (le_max_iff.1 (hV.trans hmax)).resolve_right hlt.not_ge
+
+/-- If the Gauss norm of `x` is attained at the index `0` and that of `y` is attained, then
+`|x| |y| ≤ |x y|`. -/
+private theorem gaussNorm_mul_gaussNorm_le_of_zero (hπ : algebraMap O A π = 0) (hc : 0 < c)
+    (hc1 : c ≤ 1) (n : ℕ) : ∀ {ρ : ℝ}, 0 < ρ → ∀ {x y : W A}, HasGaussNorm f c ρ x →
+      HasGaussNorm f c ρ y → gaussTerm f c ρ x 0 = gaussNorm f c ρ x →
+        gaussTerm f c ρ y n = gaussNorm f c ρ y →
+          gaussNorm f c ρ x * gaussNorm f c ρ y ≤ gaussNorm f c ρ (x * y) := by
+  have hpow := f.isPowMul
+  have hf := hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
+  have hO := hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
+  have hq : (0 : ℝ) < q := Nat.cast_pos.2 Nat.card_pos
+  have base {ρ : ℝ} (hρ : 0 < ρ) {x y : W A} (hx : HasGaussNorm f c ρ x)
+      (hy : HasGaussNorm f c ρ y) (hx0 : gaussTerm f c ρ x 0 = gaussNorm f c ρ x)
+      (hy0 : gaussTerm f c ρ y 0 = gaussNorm f c ρ y) :
+      gaussNorm f c ρ x * gaussNorm f c ρ y ≤ gaussNorm f c ρ (x * y) := by
+    refine Eq.trans_le ?_ ((hx.mul hf hO hπ hc hc1 hρ hy).gaussTerm_le 0)
+    simp only [← hx0, ← hy0, gaussTerm_zero_right, mul_coeff_zero, map_mul,
+      Real.mul_rpow (apply_nonneg f _) (apply_nonneg f _)]
+  induction n with
+  | zero => exact base
+  | succ n ih =>
+    intro ρ hρ x y hx hy hx0 hyn
+    by_cases h0 : gaussTerm f c ρ y 0 = gaussNorm f c ρ y
+    · exact base hρ hx hy hx0 h0
+    rw [mul_comm, mul_comm x]
+    refine gaussNorm_mul_gaussNorm_le_of_succ hπ hc hc1 hρ hy hx hyn h0 hx0
+      fun u z hu hz hun hz0 ↦ ?_
+    rw [mul_comm, mul_comm u]
+    exact ih (div_pos hρ hq) hz hu hz0 hun
+
+/-- If the Gauss norms of `x` and `y` are attained, then `|x| |y| ≤ |x y|`. -/
+private theorem gaussNorm_mul_gaussNorm_le (hπ : algebraMap O A π = 0) (hc : 0 < c) (hc1 : c ≤ 1)
+    (m n : ℕ) : ∀ {ρ : ℝ}, 0 < ρ → ∀ {x y : W A}, HasGaussNorm f c ρ x → HasGaussNorm f c ρ y →
+      gaussTerm f c ρ x m = gaussNorm f c ρ x → gaussTerm f c ρ y n = gaussNorm f c ρ y →
+        gaussNorm f c ρ x * gaussNorm f c ρ y ≤ gaussNorm f c ρ (x * y) := by
+  have hq : (0 : ℝ) < q := Nat.cast_pos.2 Nat.card_pos
+  induction m with
+  | zero => exact gaussNorm_mul_gaussNorm_le_of_zero hπ hc hc1 n
+  | succ m ih =>
+    intro ρ hρ x y hx hy hxm hyn
+    by_cases h0 : gaussTerm f c ρ x 0 = gaussNorm f c ρ x
+    · exact gaussNorm_mul_gaussNorm_le_of_zero hπ hc hc1 n hρ hx hy h0 hyn
+    exact gaussNorm_mul_gaussNorm_le_of_succ hπ hc hc1 hρ hx hy hxm h0 hyn
+      fun _ _ hu hz ↦ ih (div_pos hρ hq) hu hz
+
+/-- **The Gauss norm is multiplicative** if `f` is: `|x y|_ρ = |x|_ρ |y|_ρ` for vectors `x` and `y`
+of finite Gauss norm. -/
+theorem gaussNorm_mul (hπ : algebraMap O A π = 0) (hc : 0 ≤ c) (hc1 : c ≤ 1) (hρ : 0 ≤ ρ)
+    (hx : HasGaussNorm f c ρ x) (hy : HasGaussNorm f c ρ y) :
+    gaussNorm f c ρ (x * y) = gaussNorm f c ρ x * gaussNorm f c ρ y := by
+  have hpow := f.isPowMul
+  have hf := hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
+  have hO := hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
+  by_cases h0 : c = 0 ∨ ρ = 0
+  · simp only [gaussNorm_eq_of_eq_zero hc hc1 h0, mul_coeff_zero, map_mul,
+      Real.mul_rpow (apply_nonneg f _) (apply_nonneg f _)]
+  obtain ⟨hc0, hρ0⟩ := not_or.1 h0
+  replace hc := hc.lt_of_ne' hc0
+  replace hρ := hρ.lt_of_ne' hρ0
+  refine (gaussNorm_mul_le hf hO hπ hc hc1 hρ hx hy).antisymm ?_
+  have hxy := hx.mul hf hO hπ hc hc1 hρ hy
+  -- it suffices to bound the products of terms, and these are continuous in `c`
+  rw [gaussNorm_def f c ρ x, Real.iSup_mul_of_nonneg (gaussNorm_nonneg (apply_nonneg f) y)]
+  refine ciSup_le fun m ↦ ?_
+  rw [gaussNorm_def f c ρ y, Real.mul_iSup_of_nonneg (gaussTerm_nonneg (apply_nonneg f) hc.le x m)]
+  refine ciSup_le fun n ↦ ?_
+  refine apply_le_of_forall_lt (g := fun d ↦ gaussTerm f d ρ x m * gaussTerm f d ρ y n)
+    (by simp only [gaussTerm_def]; fun_prop) hc fun d hd hdc ↦ ?_
+  obtain ⟨hxd, i, hi⟩ := hx.exists_gaussTerm_eq_of_lt hd.le hdc
+  obtain ⟨hyd, j, hj⟩ := hy.exists_gaussTerm_eq_of_lt hd.le hdc
+  calc gaussTerm f d ρ x m * gaussTerm f d ρ y n
+      ≤ gaussNorm f d ρ x * gaussNorm f d ρ y :=
+        mul_le_mul (hxd.gaussTerm_le m) (hyd.gaussTerm_le n)
+          (gaussTerm_nonneg (apply_nonneg f) hd.le y n) (gaussNorm_nonneg (apply_nonneg f) x)
+    _ ≤ gaussNorm f d ρ (x * y) :=
+        gaussNorm_mul_gaussNorm_le hπ hd (hdc.le.trans hc1) i j hρ hxd hyd hi hj
+    _ ≤ gaussNorm f c ρ (x * y) :=
+        gaussNorm_le fun k ↦ (gaussTerm_mono_left hd.le hdc.le _ k).trans (hxy.gaussTerm_le k)
+
+/-- **The Gauss norm as a multiplicative ring seminorm** on the ramified Witt vectors where it is
+finite, for a multiplicative ring seminorm `f` on the coefficients. -/
+noncomputable def gaussMulRingSeminorm (f : MulRingSeminorm A) (hπ : algebraMap O A π = 0)
+    (hc : 0 < c) (hc1 : c ≤ 1) (hρ : 0 < ρ) :
+    MulRingSeminorm (gaussSubalgebra (π := π) (f := f)
+      (f.isPowMul.isNonarchimedean_of_algebraMap_eq_zero
+        (le_of_eq Fact.out) hπ)
+      (f.isPowMul.apply_algebraMap_le_one_of_algebraMap_eq_zero
+        (le_of_eq Fact.out) hπ) hπ hc hc1 hρ) :=
+  { gaussSeminorm (π := π) (f := f)
+      (f.isPowMul.isNonarchimedean_of_algebraMap_eq_zero
+        (le_of_eq Fact.out) hπ)
+      (f.isPowMul.apply_algebraMap_le_one_of_algebraMap_eq_zero
+        (le_of_eq Fact.out) hπ) hπ hc hc1 hρ with
+    map_one' := by simpa using gaussNorm_one hρ (map_one f)
+    map_mul' := fun x y ↦ by
+      simpa using gaussNorm_mul hπ hc.le hc1 hρ.le ((mem_gaussSubalgebra ..).1 x.property)
+        ((mem_gaussSubalgebra ..).1 y.property) }
+
+@[simp]
+theorem gaussMulRingSeminorm_apply (hπ : algebraMap O A π = 0) (hc : 0 < c) (hc1 : c ≤ 1)
+    (hρ : 0 < ρ) (x) :
+    gaussMulRingSeminorm (π := π) f hπ hc hc1 hρ x = gaussNorm f c ρ (x : W A) :=
+  -- the left side is the value of `gaussSeminorm` by definition
+  by exact gaussSeminorm_apply (f := f) _ _ hπ hc hc1 hρ x
+
+/-- For multiplicative `f`, `gaussMulRingSeminorm f` is the same function as `gaussSeminorm`. -/
+theorem coe_gaussMulRingSeminorm (hπ : algebraMap O A π = 0) (hc : 0 < c) (hc1 : c ≤ 1)
+    (hρ : 0 < ρ) :
+    ⇑(gaussMulRingSeminorm (π := π) f hπ hc hc1 hρ) = gaussSeminorm (π := π) (f := f)
+      (f.isPowMul.isNonarchimedean_of_algebraMap_eq_zero
+        (le_of_eq Fact.out) hπ)
+      (f.isPowMul.apply_algebraMap_le_one_of_algebraMap_eq_zero
+        (le_of_eq Fact.out) hπ) hπ hc hc1 hρ :=
+  funext fun x ↦ by rw [gaussMulRingSeminorm_apply, gaussSeminorm_apply]
+
+/-- The multiplicative seminorm `gaussMulRingSeminorm f` is nonarchimedean. -/
+theorem isNonarchimedean_gaussMulRingSeminorm (hπ : algebraMap O A π = 0) (hc : 0 < c)
+    (hc1 : c ≤ 1) (hρ : 0 < ρ) :
+    IsNonarchimedean (gaussMulRingSeminorm (π := π) f hπ hc hc1 hρ) := by
+  rw [coe_gaussMulRingSeminorm]
+  exact isNonarchimedean_gaussSeminorm (f := f) _ _ hπ hc hc1 hρ
+
+end Mul
 
 end TauCeti.RamifiedWittVector
