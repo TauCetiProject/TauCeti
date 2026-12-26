@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.WeilPolynomial.Basic
 public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
 import Mathlib.Analysis.Polynomial.Order
+import TauCeti.Algebra.Polynomial.Splits
+import TauCeti.Analysis.Complex.Polynomial.LowerHalfPlane
 
 /-!
 # The real Weil polynomial criterion
@@ -28,6 +30,11 @@ root of `h_P`, and for a root `u` of `h_P`, the roots of `z ^ 2 - u z + q` are r
   `[-2 √q, 2 √q]`, then every complex root of `P` has absolute value `√q`.
 * `TauCeti.isWeilPolynomial_weilLift`: for a monic `h ∈ ℤ[X]` whose complex roots are real numbers
   in `[-2 √q, 2 √q]`, the Weil lift `TauCeti.weilLift q h.natDegree h` is a Weil `q`-polynomial.
+* `TauCeti.IsWeilPolynomial.eq_weilLift_realWeilPolynomial`: a symmetric Weil polynomial is the
+  Weil lift of its real Weil polynomial, for every `q`, including `q = 0`.
+* `TauCeti.IsWeilPolynomial.splits_realWeilPolynomial`,
+  `TauCeti.IsWeilPolynomial.abs_le_of_mem_aroots_realWeilPolynomial`: the real Weil polynomial of a
+  symmetric Weil polynomial splits over `ℝ`, with roots of absolute value at most `2 √q`.
 * `TauCeti.IsWeilPolynomial.eval_one_nonneg`: `0 ≤ P(1)` for a Weil `q`-polynomial `P` which
   is `q`-symmetric of genus `g`.
 
@@ -88,6 +95,59 @@ theorem isWeilPolynomial_iff_realWeilPolynomial (hq : 0 < q) (hP : IsWeilSymmetr
   rw [hP.aeval_eq_pow_mul_aeval_add hq (y := u - z) (by linear_combination -hz), add_sub_cancel,
     hu, mul_zero]
 
+/-- **A symmetric Weil polynomial is the Weil lift of its real Weil polynomial.** For `0 < q` this
+holds without the Weil condition (`TauCeti.realWeilPolynomial_spec`). -/
+theorem IsWeilPolynomial.eq_weilLift_realWeilPolynomial (hP : IsWeilPolynomial q P)
+    (hs : IsWeilSymmetric q g P) : P = weilLift (q : ℤ) g (realWeilPolynomial q g P) := by
+  rcases q.eq_zero_or_pos with rfl | hq
+  · obtain ⟨n, rfl⟩ := isWeilPolynomial_zero_iff_exists_eq_X_pow.1 hP
+    obtain rfl : n = 2 * g := by simpa using hs.natDegree_eq
+    rw [realWeilPolynomial_zero_X_pow, weilLift_X_pow _ le_rfl]
+    simp [pow_mul]
+  · exact realWeilPolynomial_spec hq hs
+
+/-- Every complex root of the real Weil polynomial of a symmetric Weil polynomial is a real number
+in `[-2 √q, 2 √q]`. Unlike `TauCeti.isWeilPolynomial_iff_realWeilPolynomial`, this includes the case
+`q = 0`. -/
+theorem IsWeilPolynomial.im_eq_zero_and_abs_re_le_of_mem_aroots_realWeilPolynomial
+    (hP : IsWeilPolynomial q P) (hs : IsWeilSymmetric q g P) {z : ℂ}
+    (hz : z ∈ (realWeilPolynomial q g P).aroots ℂ) : z.im = 0 ∧ |z.re| ≤ 2 * √q := by
+  rcases q.eq_zero_or_pos with rfl | hq
+  · obtain ⟨n, rfl⟩ := isWeilPolynomial_zero_iff_exists_eq_X_pow.1 hP
+    obtain rfl : n = 2 * g := by simpa using hs.natDegree_eq
+    obtain rfl : z = 0 := by
+      rw [realWeilPolynomial_zero_X_pow] at hz
+      exact eq_zero_of_pow_eq_zero (by simpa using (mem_aroots.1 hz).2)
+    simp
+  · exact (isWeilPolynomial_iff_realWeilPolynomial hq hs hP.monic).1 hP z hz
+
+/-- **The real Weil polynomial of a symmetric Weil polynomial splits over `ℝ`.** -/
+theorem IsWeilPolynomial.splits_realWeilPolynomial (hP : IsWeilPolynomial q P)
+    (hs : IsWeilSymmetric q g P) :
+    ((realWeilPolynomial q g P).map (algebraMap ℤ ℝ)).Splits := by
+  refine splits_of_aeval_ne_zero_of_im_pos fun z hz h0 ↦ hz.ne' ?_
+  rw [aeval_map_algebraMap] at h0
+  exact (hP.im_eq_zero_and_abs_re_le_of_mem_aroots_realWeilPolynomial hs
+    (mem_aroots.2 ⟨(hs.monic_realWeilPolynomial hP.monic).ne_zero, h0⟩)).1
+
+/-- The real Weil polynomial of a symmetric Weil polynomial of genus `g` has `g` real roots, counted
+with multiplicity. -/
+theorem IsWeilPolynomial.card_aroots_realWeilPolynomial (hP : IsWeilPolynomial q P)
+    (hs : IsWeilSymmetric q g P) : ((realWeilPolynomial q g P).aroots ℝ).card = g := by
+  rw [(hP.splits_realWeilPolynomial hs).card_aroots_eq_natDegree_of_leadingCoeff_ne_zero
+    (by simp [(hs.monic_realWeilPolynomial hP.monic).leadingCoeff]),
+    hs.natDegree_realWeilPolynomial]
+
+/-- The real roots of the real Weil polynomial of a symmetric Weil polynomial have absolute value at
+most `2 √q`. -/
+theorem IsWeilPolynomial.abs_le_of_mem_aroots_realWeilPolynomial (hP : IsWeilPolynomial q P)
+    (hs : IsWeilSymmetric q g P) {x : ℝ} (hx : x ∈ (realWeilPolynomial q g P).aroots ℝ) :
+    |x| ≤ 2 * √q := by
+  obtain ⟨h0, hx⟩ := mem_aroots.1 hx
+  simpa using (hP.im_eq_zero_and_abs_re_le_of_mem_aroots_realWeilPolynomial hs (z := x)
+    (mem_aroots.2 ⟨h0, by rw [← Complex.coe_algebraMap, aeval_algebraMap_apply, hx,
+      map_zero]⟩)).2
+
 /-- **The Weil lift of a polynomial with roots in `[-2 √q, 2 √q]` is a Weil polynomial.** If
 `h ∈ ℤ[X]` is monic and every complex root of `h` is a real number in `[-2 √q, 2 √q]`, then
 `weilLift q h.natDegree h` is a Weil `q`-polynomial. -/
@@ -118,8 +178,7 @@ theorem IsWeilPolynomial.eval_one_nonneg {q g : ℕ} {P : ℤ[X]} (hP : IsWeilPo
     obtain ⟨n, rfl⟩ := isWeilPolynomial_zero_iff_exists_eq_X_pow.mp hP
     simp
   -- `P(1) = h(1 + q)` for the real Weil polynomial `h`, whose roots are at most `2 √q`
-  have hm : (realWeilPolynomial q g P).Monic :=
-    monic_realWeilPolynomial (hs.natDegree_eq ▸ hP.monic.coeff_natDegree)
+  have hm : (realWeilPolynomial q g P).Monic := hs.monic_realWeilPolynomial hP.monic
   have h1 : P.eval 1 = (realWeilPolynomial q g P).eval (1 + q : ℤ) := by
     simpa using hs.aeval_eq_pow_mul_aeval_add (A := ℤ) hq (one_mul _)
   have h2 : 0 ≤ ((realWeilPolynomial q g P).map (Int.castRingHom ℝ)).eval ((1 + q : ℤ) : ℝ) := by
