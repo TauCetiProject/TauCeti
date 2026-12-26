@@ -8,9 +8,10 @@ module
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Module.ProjectiveLattice.Determinant
-import TauCeti.Algebra.Regular.Basic
+import TauCeti.Algebra.Divisibility.Hom
 import TauCeti.RingTheory.Flat.BaseChangeSubmodule
 import TauCeti.RingTheory.Flat.SubmoduleDescent
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
@@ -176,13 +177,15 @@ theorem hasDeterminant_natCast_pow_awayNatCastBaseChange_iff {ι : Type*} [Finty
   set I := Λ.integral.minorsIdeal (Fintype.card ι)
   rw [← pow_mul] at hJ
   set M := N * k
-  have hreg : IsLeftRegular (f n) := by
-    rw [map_natCast, isLeftRegular_iff]
-    exact IsLocalization.Away.isSMulRegular_of_faithfulSMul _ (Localization.Away (n : B))
+  have hreg : IsRegular (f n) := by
+    rw [map_natCast]
+    exact (IsLocalization.Away.faithfulSMul_iff_isRegular _ (Localization.Away (n : B))).mp
+      inferInstance
   have hdvd (m : ℕ) {a : A} (ha : f a ∈ Ideal.span {(n : B) ^ m}) : (n : A) ^ m ∣ a :=
-    hreg.pow_dvd_of_pow_dvd_map (by simpa using hf) (by simpa using Ideal.mem_span_singleton.mp ha)
+    pow_dvd_of_map_pow_dvd f hreg (by simpa using hf) <| by
+      simpa using Ideal.mem_span_singleton.mp ha
   refine hasDeterminant_iff.mpr ⟨hle, le_antisymm (fun x hx ↦ Ideal.mem_span_singleton.mpr <|
-    hdvd N (hI ▸ Ideal.mem_map_of_mem f hx)) ((Ideal.span_singleton_le_iff_mem _).mpr ?_)⟩
+    hdvd N (hI ▸ Ideal.mem_map_of_mem f hx)) ?_⟩
   -- Over `B` the ideal `I` becomes `(n ^ N)`, so `(n ^ N) * J ⊆ (n ^ M)`.
   have h₁ : Ideal.span {(n : A) ^ N} * J ≤ Ideal.span {(n : A) ^ M} := by
     refine Ideal.span_singleton_mul_le_iff.mpr fun y hy ↦ Ideal.mem_span_singleton.mpr (hdvd M ?_)
@@ -190,14 +193,12 @@ theorem hasDeterminant_natCast_pow_awayNatCastBaseChange_iff {ι : Type*} [Finty
       Ideal.mul_mem_mul (hI ▸ Ideal.mem_span_singleton_self _) (Ideal.mem_map_of_mem f hy)
     simpa [← Ideal.map_mul, hJ, Ideal.map_span] using this
   -- Multiply by `I` and cancel `n ^ M`.
-  have h₂ : (n : A) ^ M * n ^ N ∈ Ideal.span {(n : A) ^ M} * I := by
-    refine Ideal.mul_mono_left h₁ (?_ : _ ∈ Ideal.span {(n : A) ^ N} * J * I)
-    rw [mul_assoc, mul_comm J, hJ, Ideal.span_singleton_mul_span_singleton, mul_comm]
-    exact Ideal.mem_span_singleton_self _
-  obtain ⟨z, hz, h⟩ := Ideal.mem_span_singleton_mul.mp h₂
-  have := (IsLocalization.Away.isSMulRegular_of_faithfulSMul (n : A)
-    (Localization.Away (n : A))).pow M h
-  exact this ▸ hz
+  have hregA := (IsLocalization.Away.isSMulRegular_of_faithfulSMul (n : A)
+    (Localization.Away (n : A))).pow M
+  refine hregA.span_singleton_mul_right_mono.mp ?_
+  calc Ideal.span {(n : A) ^ M} * Ideal.span {(n : A) ^ N}
+      = Ideal.span {(n : A) ^ N} * J * I := by rw [← hJ]; ring
+    _ ≤ Ideal.span {(n : A) ^ M} * I := Ideal.mul_mono_left h₁
 
 end Separated
 
