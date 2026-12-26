@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+public import TauCeti.NumberTheory.ModularForms.QExpansion.PolynomialRelation
+import TauCeti.NumberTheory.ModularForms.QExpansion.SeriesDerivative
 
 /-!
 # The algebra of periodic holomorphic functions with meromorphic cusp function
@@ -21,6 +22,12 @@ The units of this algebra are the functions without zeros on `ℍ`
 and the inverse of a meromorphic germ is meromorphic. So an algebraic object given by
 equations and inequations between such functions, for instance an elliptic curve, is an object over
 this algebra as soon as it is one at every point of `ℍ`.
+
+Two families of homomorphisms leave the algebra: evaluation at the points of `ℍ`
+(`periodicCuspMeromorphicSubalgebra.eval`), and the Laurent expansion at `i∞` in
+`exp (2 π i τ / h)` (`periodicCuspMeromorphicSubalgebra.laurentQExpansionAlgHom`). A convergent
+power series in `exp (2 π i τ / h)` gives an element whose Laurent expansion is that power series
+(`periodicCuspMeromorphicSubalgebra.exists_eval_eq_and_laurentQExpansionAlgHom_eq`).
 
 For an example, see `TauCeti.IsWeakForm.mem_periodicCuspMeromorphicSubalgebra`: weak forms, of any
 weight, lie in the algebra at each of their periods.
@@ -77,6 +84,41 @@ theorem isUnit_iff {f : periodicCuspMeromorphicSubalgebra h} : IsUnit f ↔ ∀ 
 
 instance : IsReduced (periodicCuspMeromorphicSubalgebra h) :=
   isReduced_of_injective (periodicCuspMeromorphicSubalgebra h).val Subtype.val_injective
+
+/-! ### Laurent expansion at `i∞` -/
+
+/-- The Laurent expansion at `i∞` in `exp (2 π i τ / h)`, as a homomorphism on the algebra of
+periodic holomorphic functions with meromorphic cusp function. -/
+noncomputable def laurentQExpansionAlgHom (h : ℝ) :
+    periodicCuspMeromorphicSubalgebra h →ₐ[ℂ] LaurentSeries ℂ :=
+  (UpperHalfPlane.laurentQExpansionAlgHom h).comp (Subalgebra.inclusion fun _ hf ↦
+    mem_cuspMeromorphicSubalgebra.mpr (mem_periodicCuspMeromorphicSubalgebra.mp hf).2.2)
+
+@[simp]
+theorem laurentQExpansionAlgHom_apply (f : periodicCuspMeromorphicSubalgebra h) :
+    laurentQExpansionAlgHom h f = laurentQExpansion h f.val := by
+  simp [laurentQExpansionAlgHom]
+
+/-- **Functions given by a power series at `i∞`.** For `h > 0`, a function on `ℍ` which is the sum
+of a power series `G` in `exp (2 π i τ / h)` lies in the algebra, and `G` is its Laurent
+expansion. -/
+theorem exists_eval_eq_and_laurentQExpansionAlgHom_eq (hh : 0 < h) {G : PowerSeries ℂ} {f : ℍ → ℂ}
+    (hf : ∀ τ : ℍ, HasSum (fun n ↦ G.coeff n * Periodic.qParam h τ ^ n) (f τ)) :
+    ∃ F : periodicCuspMeromorphicSubalgebra h, (∀ τ, eval τ F = f τ) ∧
+      laurentQExpansionAlgHom h F = G := by
+  have hhol : MDiff f := mdifferentiable_of_hasSum_cexp (a := fun n ↦ G.coeff n) hh fun τ ↦
+    (hf τ).congr_fun fun n ↦ by
+      rw [Periodic.qParam, ← Complex.exp_natCast_mul]
+      ring_nf
+  have hper : Periodic (f ∘ ofComplex) h := UpperHalfPlane.periodic_comp_ofComplex fun τ ↦
+    (hf (h +ᵥ τ)).unique <| (hf τ).congr_fun fun n ↦ by
+      rw [UpperHalfPlane.coe_vadd, add_comm, (Periodic.periodic_qParam h) τ]
+  have han := UpperHalfPlane.analyticAt_cuspFunction_zero hh hper hhol
+    (UpperHalfPlane.isBoundedAtImInfty_of_hasSum_qExpansion hh hf)
+  refine ⟨⟨f, hhol, hper, han.meromorphicAt⟩, fun τ ↦ by simp, ?_⟩
+  rw [laurentQExpansionAlgHom_apply, laurentQExpansion_of_analyticAt han]
+  exact congrArg _ (PowerSeries.ext fun n ↦
+    (UpperHalfPlane.qExpansion_coeff_unique hh han hf n).symm)
 
 end periodicCuspMeromorphicSubalgebra
 

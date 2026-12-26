@@ -72,6 +72,9 @@ expansion here of the function read in the scaling coordinate of the cusp.
 * `TauCeti.UpperHalfPlane.hasSum_laurentQExpansion`: convergence near `i∞`.
 * `TauCeti.UpperHalfPlane.tendsto_laurentQExpansion_coeff_zero`: without negative powers, the
   function tends to the constant coefficient at `i∞`.
+* `TauCeti.UpperHalfPlane.isBoundedAtImInfty_iff_orderTop_laurentQExpansion_nonneg`,
+  `TauCeti.UpperHalfPlane.isZeroAtImInfty_iff_orderTop_laurentQExpansion_pos`: boundedness and
+  vanishing at `i∞` in terms of the expansion.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_eq_laurentQExpansion_iff`: the `q`-expansion
   principle, and `TauCeti.UpperHalfPlane.eq_of_laurentQExpansion_eq`: a holomorphic function
   meromorphic at `i∞` is determined by its expansion.
@@ -671,6 +674,36 @@ theorem tendsto_laurentQExpansion_coeff_zero (hh : 0 < h) (hfper : Periodic (f �
   rw [laurentQExpansion_coeff_zero_of_analyticAt han]
   exact (han.continuousAt.tendsto.comp (qParam_tendsto_atImInfty hh)).congr fun τ ↦
     eq_cuspFunction τ hh.ne' hfper
+
+/-- **Boundedness at `i∞`.** A periodic function whose cusp function is meromorphic at `0` is
+bounded at `i∞` exactly when its Laurent `q`-expansion has no negative powers. -/
+theorem isBoundedAtImInfty_iff_orderTop_laurentQExpansion_nonneg (hh : 0 < h)
+    (hfper : Periodic (f ∘ ofComplex) h) (hf : MeromorphicAt (cuspFunction h f) 0) :
+    IsBoundedAtImInfty f ↔ 0 ≤ (laurentQExpansion h f).orderTop := by
+  refine ⟨fun hbdd ↦ ?_, fun h0 ↦
+    (tendsto_laurentQExpansion_coeff_zero hh hfper hf h0).isBigO_one ℝ⟩
+  rw [orderTop_laurentQExpansion hf]
+  by_contra! hneg
+  have hq : Tendsto (fun τ : ℍ ↦ 𝕢 h τ) atImInfty (𝓝[≠] 0) :=
+    tendsto_nhdsWithin_iff.mpr
+      ⟨qParam_tendsto_atImInfty hh, .of_forall fun τ ↦ Periodic.qParam_ne_zero _⟩
+  have hinf := ((tendsto_cobounded_of_meromorphicOrderAt_neg hneg).comp hq).congr fun τ ↦
+    eq_cuspFunction τ hh.ne' hfper
+  exact not_isBoundedUnder_of_tendsto_atTop (tendsto_norm_cobounded_atTop.comp hinf)
+    ((Asymptotics.isBigO_one_iff ℝ).mp hbdd)
+
+/-- **Vanishing at `i∞`.** A periodic function whose cusp function is meromorphic at `0` tends to
+`0` at `i∞` exactly when its Laurent `q`-expansion has only positive powers. -/
+theorem isZeroAtImInfty_iff_orderTop_laurentQExpansion_pos (hh : 0 < h)
+    (hfper : Periodic (f ∘ ofComplex) h) (hf : MeromorphicAt (cuspFunction h f) 0) :
+    IsZeroAtImInfty f ↔ 0 < (laurentQExpansion h f).orderTop := by
+  refine ⟨fun hzero ↦ ?_, fun h0 ↦ ?_⟩
+  · have h0 := (isBoundedAtImInfty_iff_orderTop_laurentQExpansion_nonneg hh hfper hf).mp
+      hzero.isBoundedAtImInfty
+    have hc := tendsto_nhds_unique (tendsto_laurentQExpansion_coeff_zero hh hfper hf h0) hzero
+    exact h0.lt_of_ne fun h ↦ HahnSeries.coeff_orderTop_ne h.symm hc
+  · have := tendsto_laurentQExpansion_coeff_zero hh hfper hf h0.le
+    rwa [HahnSeries.coeff_eq_zero_of_lt_orderTop h0] at this
 
 /-- Functions which agree sufficiently high in the upper half-plane have the same Laurent
 `q`-expansion. -/

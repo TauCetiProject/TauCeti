@@ -29,9 +29,11 @@ Over a base with a primitive section `ζ` of `μ_N`, a marking is the same as a 
 `N`, the image of `ζ` (`MuMarkedWeierstrassCurve.ofSection`,
 `MuMarkedWeierstrassCurve.exists_eq_ofSection`). Over a field this identifies the marked curves with
 the pointed curves of exact order `N`, compatibly with changes of variables
-(`MuMarkedWeierstrassCurve.ofPoint`, `MuMarkedWeierstrassCurve.ofPoint_bijective`). At level one the
-marking is no datum: every elliptic Weierstrass curve has exactly one
-(`MuMarkedWeierstrassCurve.ofCurve`, `MuMarkedWeierstrassCurve.eq_of_curve_eq`).
+(`MuMarkedWeierstrassCurve.ofPoint`, `MuMarkedWeierstrassCurve.ofPoint_bijective`), with base change
+(`MuMarkedWeierstrassCurve.map_ofPoint_some`) and with powers of `ζ`
+(`MuMarkedWeierstrassCurve.ofPoint_pow`). At level one the marking is no datum: every elliptic
+Weierstrass curve has exactly one (`MuMarkedWeierstrassCurve.ofCurve`,
+`MuMarkedWeierstrassCurve.eq_of_curve_eq`).
 
 ## References
 
@@ -437,6 +439,60 @@ theorem ofSection_affineSection_eq_ofPoint {W W' : WeierstrassCurve F} [W.IsElli
   rw [ofPoint_mk]
   exact ofSection_congr _ rfl ((MulEquiv.eq_symm_apply _).mpr
     (W.toEllipticCurveGeomPointsMulEquiv_affineSection h'))
+
+/-- **Base change to a field of the marked curve given by affine coordinates.** For a homomorphism
+`φ : A → F` to a field, the marked curve given by `ζ` and the section `(x, y)` of `W` maps to the
+one given by the image of `ζ` and the point `(φ x, φ y)`. All images are allowed to be presented by
+equal data. -/
+theorem map_ofSection_affineSection {ξ : 𝟙_ (Over (Spec (.of A))) ⟶ (mu (Spec (.of A)) N).X}
+    (hξ : IsPrimitiveSection ξ) {W : WeierstrassCurve A} [W.IsElliptic] {x y : A}
+    (h : W.toAffine.Equation x y)
+    (hP : W.toEllipticCurveGeom.IsOfExactOrder (W.affineSection h) N) (φ : A →+* F)
+    (hφ : muSectionPullback N (Spec.map (CommRingCat.ofHom φ)) ξ = ζ) {W' : WeierstrassCurve F}
+    (hW : W.map φ = W') {x' y' : F} (hx : φ x = x') (hy : φ y = y')
+    (h' : W'.toAffine.Nonsingular x' y')
+    (hX : (⟨W', .some x' y' h'⟩ : PointedWeierstrassCurve F) ∈
+      PointedWeierstrassCurve.exactOrder F N) :
+    (ofSection hξ W (W.affineSection h) hP).map φ = ofPoint hζ ⟨⟨W', .some x' y' h'⟩, hX⟩ := by
+  subst hx hy
+  have hsec := W.pointsPullback_affineSection φ h
+  rw [map_ofSection]
+  exact (ofSection_congr _ (hζ' := hζ) (hP' := hsec ▸ hP.pointsPullback _ _) hφ hsec).trans
+    (ofSection_affineSection_eq_ofPoint hζ hW _ h' _ hX)
+
+/-- **Base change of the marked curve given by an affine point** along a homomorphism of fields. -/
+theorem map_ofPoint_some {F' : Type u} [Field F'] [DecidableEq F']
+    {ξ : 𝟙_ (Over (Spec (.of F'))) ⟶ (mu (Spec (.of F')) N).X} (hξ : IsPrimitiveSection ξ)
+    {W : WeierstrassCurve F'} {x y : F'} (h : W.toAffine.Nonsingular x y)
+    (hP : (⟨W, .some x y h⟩ : PointedWeierstrassCurve F') ∈
+      PointedWeierstrassCurve.exactOrder F' N) (φ : F' →+* F)
+    (hφ : muSectionPullback N (Spec.map (CommRingCat.ofHom φ)) ξ = ζ) {W' : WeierstrassCurve F}
+    (hW : W.map φ = W') {x' y' : F} (hx : φ x = x') (hy : φ y = y')
+    (h' : W'.toAffine.Nonsingular x' y')
+    (hX : (⟨W', .some x' y' h'⟩ : PointedWeierstrassCurve F) ∈
+      PointedWeierstrassCurve.exactOrder F N) :
+    (ofPoint hξ ⟨⟨W, .some x y h⟩, hP⟩).map φ = ofPoint hζ ⟨⟨W', .some x' y' h'⟩, hX⟩ := by
+  have := ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp hP).1
+  have hsec : W.affineSection h.1 =
+      W.toEllipticCurveGeomPointsMulEquiv.symm (.ofAdd (.some x y h)) :=
+    (MulEquiv.eq_symm_apply _).mpr (W.toEllipticCurveGeomPointsMulEquiv_affineSection h)
+  rw [← ofSection_affineSection_eq_ofPoint hξ rfl h.1 h (hsec ▸
+    (W.isOfExactOrder_toEllipticCurveGeomPointsMulEquiv_symm_iff
+      hξ.isUnit_natCast.ne_zero).mpr ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp hP).2) hP]
+  exact map_ofSection_affineSection hζ hξ _ _ φ hφ hW hx hy h' hX
+
+/-- **Change of the primitive section**: the marking which carries `ζ` to `P` carries `ζ ^ d` to
+`d • P`. -/
+theorem ofPoint_pow {d : ℕ} {ξ : 𝟙_ (Over (Spec (.of F))) ⟶ (mu (Spec (.of F)) N).X}
+    (hξ : IsPrimitiveSection ξ) (hd : ξ = ζ ^ d) {W : WeierstrassCurve F} {P Q : W.toAffine.Point}
+    (hP : (⟨W, P⟩ : PointedWeierstrassCurve F) ∈ PointedWeierstrassCurve.exactOrder F N)
+    (hQ : (⟨W, Q⟩ : PointedWeierstrassCurve F) ∈ PointedWeierstrassCurve.exactOrder F N)
+    (h : Q = d • P) : ofPoint hξ ⟨⟨W, Q⟩, hQ⟩ = ofPoint hζ ⟨⟨W, P⟩, hP⟩ := by
+  generalize hX : ofPoint hζ ⟨⟨W, P⟩, hP⟩ = X
+  obtain ⟨V, α⟩ := X
+  obtain rfl : W = V := by simpa only [ofPoint_curve] using congrArg curve hX
+  refine ((mk_eq_ofPoint_iff hξ hQ α).mpr ?_).symm
+  rw [hd, h, MonObj.pow_comp, (mk_eq_ofPoint_iff hζ hP α).mp hX.symm, ← map_pow, ofAdd_nsmul]
 
 end Field
 

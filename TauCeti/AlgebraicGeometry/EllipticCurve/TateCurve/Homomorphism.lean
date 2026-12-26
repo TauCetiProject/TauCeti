@@ -35,6 +35,8 @@ on the characteristic is needed.
 ## Main results
 
 * `TauCeti.tateUniformization_mul`: the Tate uniformisation is additive.
+* `TauCeti.tateUniformization_pow`, `TauCeti.addOrderOf_tateUniformization`: it sends powers to
+  multiples, and preserves the order.
 * `TauCeti.tateUniformizationHom`: the injective homomorphism `Additive (Kˣ / q^ℤ) →+ E_q(K)`.
 * `TauCeti.tateUniformizationBaseChange_mul`, `TauCeti.tateUniformizationBaseChangeHom`: the
   same over a complete normed extension `L`.
@@ -126,6 +128,25 @@ theorem tateUniformizationHom_apply [DecidableEq K] (q : Kˣ) (hq : ‖(q : K)�
 theorem tateUniformizationHom_injective [DecidableEq K] (q : Kˣ) (hq : ‖(q : K)‖ < 1) :
     Function.Injective (tateUniformizationHom q hq) :=
   (tateUniformization_injective q hq).comp Additive.toMul.injective
+
+/-- The point of the `n`-th power of a parameter is `n` times the point of the parameter. -/
+@[simp]
+theorem tateUniformization_pow [DecidableEq K] (q : Kˣ) (hq : ‖(q : K)‖ < 1)
+    (x : Kˣ ⧸ Subgroup.zpowers q) (n : ℕ) :
+    tateUniformization q hq (x ^ n) = n • tateUniformization q hq x := by
+  induction n with
+  | zero => rw [pow_zero, zero_nsmul, tateUniformization_one]
+  | succ n ih => rw [pow_succ, succ_nsmul, tateUniformization_mul, ih]
+
+/-- The point of a parameter has the order of the parameter modulo `q^ℤ`. -/
+@[simp]
+theorem addOrderOf_tateUniformization [DecidableEq K] (q : Kˣ) (hq : ‖(q : K)‖ < 1)
+    (x : Kˣ ⧸ Subgroup.zpowers q) : addOrderOf (tateUniformization q hq x) = orderOf x := by
+  -- the homomorphism is rebuilt so that its zero is the one of the group of points
+  let f : Additive (Kˣ ⧸ Subgroup.zpowers q) →+ (tateCurveAt q hq).toAffine.Point :=
+    .mk' (fun y ↦ tateUniformization q hq y.toMul) fun _ _ ↦ tateUniformization_mul q hq _ _
+  exact (addOrderOf_injective f (tateUniformizationHom_injective q hq) (Additive.ofMul x)).trans
+    (addOrderOf_ofMul_eq_orderOf x)
 
 /-! ### The uniformisation over an extension -/
 
