@@ -20,6 +20,8 @@ is what makes `LocallyConstant X N` a target for linear maps out of tensor produ
 (`LocallyConstant.finsetSum_apply`). A finite product of locally constant functions is locally
 constant (`IsLocallyConstant.finsetProd`). On a finite discrete space every locally constant
 function is a combination of characteristic functions of points (`LocallyConstant.sum_smul_charFn`).
+On every space, a locally constant integer function is a difference of locally constant
+natural-number functions (`LocallyConstant.map_toNat_sub_map_toNat_neg`).
 
 It also packages precomposition with a locally constant map `π : X → Y` as a linear map
 `IsLocallyConstant.funLeft` from all functions on `Y` to locally constant functions on `X`, the
@@ -59,6 +61,20 @@ theorem sum_smul_charFn [Fintype X] [DiscreteTopology X] [Semiring Y] (f : Local
   classical
   ext y
   simp [coe_charFn, Set.indicator_apply]
+
+/-- A locally constant integer function is the difference of its positive and negative parts, which
+are locally constant natural-number functions. -/
+theorem map_toNat_sub_map_toNat_neg (r : LocallyConstant X ℤ) :
+    (r.map Int.toNat).map ((↑) : ℕ → ℤ) - ((-r).map Int.toNat).map (↑) = r :=
+  ext fun x ↦ Int.toNat_sub_toNat_neg (r x)
+
+/-- The locally constant natural-number functions generate the locally constant integer functions as
+an additive group. -/
+theorem closure_range_map_natCast :
+    AddSubgroup.closure (Set.range fun r : LocallyConstant X ℕ ↦ r.map ((↑) : ℕ → ℤ)) = ⊤ :=
+  eq_top_iff.2 fun r _ ↦ by
+    rw [← r.map_toNat_sub_map_toNat_neg]
+    exact sub_mem (AddSubgroup.subset_closure ⟨_, rfl⟩) (AddSubgroup.subset_closure ⟨_, rfl⟩)
 
 /-- An integer cast into `LocallyConstant X Y` is the corresponding constant function. -/
 theorem intCast_eq_const [IntCast Y] (n : ℤ) : (n : LocallyConstant X Y) = const X (n : Y) :=
