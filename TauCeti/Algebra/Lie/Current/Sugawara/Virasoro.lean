@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.Current.Sugawara.Basic
 
-import Mathlib.Topology.Algebra.InfiniteSum.Module
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Lie.Current.Sugawara.Degree
 
@@ -21,19 +20,17 @@ the central value `a` (`TauCeti.CurrentAlgebra.CompletedEnveloping`). The Segal-
 `Sₙ = ∑ᵢ :xᵢ yᵢ:_n` (`TauCeti.CurrentAlgebra.sugawaraMode`) are built from any basis `xᵢ` of `L`
 and its Killing-dual basis `yᵢ`.
 
-When `Φ = c • κ_L`, the commutator of a current mode with `Sₘ` is
-`[Sₘ, z_k] = -k (1 - 2 a c) z_{m+k}`. Applying this factor by factor to the summands of a normally
-ordered mode `:x y:_n` splits `[Sₘ, :x y:_n]` into a family ordered at the cut `m` with scalar
-weights `(1 - 2 a c) (m - l)` and a family ordered at the cut `0` with scalar weights
-`(1 - 2 a c) (l - n)`. Both weighted families converge in the nonarchimedean inverse-limit topology
-of `Û`. Moving the cut of the first family back to `0` combines the two infinite series into
-`(1 - 2 a c) (m - n) :x y:_{m+n}`, while the finite window between `0` and `m` contributes
-`(1 - 2 a c) (m (m + 1) / 2) ⁅x, y⁆_{m+n}` and a central term equal to `-(1 - 2 a c) a Φ(x, y)`
-times the signed sum of `l (m - l)` between `0` and `m` (which is `(m ^ 3 - m) / 6`) when
-`m + n = 0`, and `0` otherwise. Both quotients `m (m + 1) / 2` and `(m ^ 3 - m) / 6` are exact
-integer divisions computed in `ℤ` before casting to `K`, so summing over Killing-dual bases kills
-the bracket term by `∑ᵢ ⁅xᵢ, yᵢ⁆ = 0` and contracts `∑ᵢ Φ(xᵢ, yᵢ) = c · dim L`, yielding the
-unnormalised commutator
+When `Φ = c • κ_L`, the commutator with `Sₘ` is `-(1 - 2 a c)` times the completed vector field
+`t^{m+1} d/dt` (`TauCeti.CurrentAlgebra.sugawaraMode_mul_sub_mul_of_eq_smul_killingForm`). So the
+action of the vector field on the normally ordered modes
+(`CurrentAlgebra.vectorFieldCompletedEnvelopingDerivation_single_add_one_normalOrderedMode`)
+gives the commutator `[Sₘ, :x y:_n]`, which is `(1 - 2 a c)` times
+
+`(m - n) :x y:_{m+n} + (m (m + 1) / 2) ⁅x, y⁆_{m+n} - δ_{m+n, 0} ((m ^ 3 - m) / 6) a Φ(x, y)`.
+
+Both quotients `m (m + 1) / 2` and `(m ^ 3 - m) / 6` are exact integer divisions computed in `ℤ`
+before casting to `K`. Summing over Killing-dual bases kills the bracket term by `∑ᵢ ⁅xᵢ, yᵢ⁆ = 0`
+and contracts `∑ᵢ Φ(xᵢ, yᵢ) = c · dim L`, yielding the unnormalised commutator
 
 `[Sₘ, Sₙ] = (1 - 2 a c) (m - n) S_{m+n} - δ_{m+n, 0} ((m ^ 3 - m) / 6) (1 - 2 a c) a c · dim L`
 
@@ -74,7 +71,7 @@ noncomputable section
 
 open scoped TensorProduct
 open LieAlgebra TauCeti.UniversalEnvelopingAlgebra
-open LieAlgebra.ofTwoCocycle (centralElement envelopingι)
+open LieAlgebra.ofTwoCocycle (envelopingι)
 
 namespace TauCeti.CurrentAlgebra
 
@@ -86,35 +83,10 @@ variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
   [FiniteDimensional K L] [LieAlgebra.IsKilling K L]
   {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K}
 
-local notation "UK" => CentralQuotient K (centralElement (twoCocycleOfBilinear K L Φ hΦ hΦs)) a
-
 local notation "ι[" x ", " m "]" =>
   envelopingι (twoCocycleOfBilinear K L Φ hΦ hΦs) a (HahnSeries.single m (1 : K) ⊗ₜ[K] x)
 
 local notation "toC" => toCompletedEnveloping Φ hΦ hΦs a
-
-/-- The commutator of `Sₘ` with the index-`j` summand of `:x y:_n` splits into the index-`(j + m)`
-summand of `:x y:_{m+n}` at the cut `m` weighted by `(1 - 2 a c) (-j)`, plus the index-`j` summand
-at the cut `0` weighted by `(1 - 2 a c) (j - n)`. -/
-private theorem sugawaraMode_mul_normalOrderedSummand_sub_mul {c : K}
-    (h : Φ = c • killingForm K L) (x y : L) (m n j : ℤ) :
-    sugawaraMode Φ hΦ hΦs a m * toC (normalOrderedSummand Φ hΦ hΦs a 0 n j x y) -
-        toC (normalOrderedSummand Φ hΦ hΦs a 0 n j x y) * sugawaraMode Φ hΦ hΦs a m =
-      ((1 - 2 * a * c) * -(j : K)) • toC (normalOrderedSummand Φ hΦ hΦs a m (m + n) (j + m) x y) +
-        ((1 - 2 * a * c) * (j - n : K)) •
-          toC (normalOrderedSummand Φ hΦ hΦs a 0 (m + n) j x y) := by
-  have hsub₁ : m + n - (j + m) = n - j := by ring
-  have hsub₂ : m + (n - j) = m + n - j := by ring
-  have hadd : m + j = j + m := add_comm m j
-  have hlt : j + m < m ↔ j < 0 := by omega
-  rw [sugawaraMode_mul_sub_mul_of_eq_smul_killingForm h m]
-  simp only [normalOrderedSummand_apply, hsub₁, hlt]
-  by_cases hj : j < 0 <;> simp only [hj, ↓reduceIte, map_mul, derivationLieAlgebra.leibniz,
-    vectorFieldCompletedEnvelopingDerivation_neg, NegMemClass.coe_neg, LinearMap.neg_apply,
-    vectorFieldCompletedEnvelopingDerivation_single_add_one_envelopingι_single_tmul,
-    ← Int.cast_smul_eq_zsmul K, hadd, hsub₂] <;>
-  · simp only [Int.cast_sub, smul_neg, smul_mul_assoc, mul_smul_comm, smul_add, smul_smul]
-    module
 
 /-- **The commutator of a Segal--Sugawara mode with a normally ordered mode**, for `Φ = c • κ_L`
 over any field `K` (with `m (m + 1) / 2` and `(m ^ 3 - m) / 6` computed in `ℤ` before casting to
@@ -127,58 +99,11 @@ theorem sugawaraMode_mul_normalOrderedMode_sub_mul_of_eq_smul_killingForm {c : K
         ((1 - 2 * a * c) * ((m * (m + 1) / 2 : ℤ) : K)) • toC ι[⁅x, y⁆, m + n] -
         algebraMap K (CompletedEnveloping Φ hΦ hΦs a)
           (if m + n = 0 then ((m ^ 3 - m) / 6 : ℤ) * (1 - 2 * a * c) * a * Φ x y else 0) := by
-  -- Stage 1: Distribute `[Sₘ, -]` over the normally ordered series for `:x y:_n`.
-  have h₁ := ((hasSum_normalOrderedMode (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a) n x y).mul_left
-    (sugawaraMode Φ hΦ hΦs a m)).sub
-    ((hasSum_normalOrderedMode n x y).mul_right (sugawaraMode Φ hΦ hΦs a m))
-  simp only [sugawaraMode_mul_normalOrderedSummand_sub_mul h] at h₁
-  -- Stage 2: Sum the cut-`m` and cut-`0` weighted families separately, reindexing `j + m ↦ l`.
-  let w₁ (l : ℤ) : K := (1 - 2 * a * c) * -((l - m : ℤ) : K)
-  let w₂ (l : ℤ) : K := (1 - 2 * a * c) * (l - n : K)
-  have hA₀ := (summable_smul_normalOrderedSummand Φ hΦ hΦs a m (m + n) w₁ x y).hasSum
-  have hA : HasSum (fun j : ℤ ↦ ((1 - 2 * a * c) * -(j : K)) •
-      toC (normalOrderedSummand Φ hΦ hΦs a m (m + n) (j + m) x y))
-      (∑' l : ℤ, w₁ l • toC (normalOrderedSummand Φ hΦ hΦs a m (m + n) l x y)) := by
-    simpa only [Function.comp_def, Equiv.coe_addRight, w₁, add_sub_cancel_right] using
-      (Equiv.addRight m).hasSum_iff.2 hA₀
-  have hB := (summable_smul_normalOrderedSummand Φ hΦ hΦs a 0 (m + n) w₂ x y).hasSum
-  -- Stage 3: Move the cut from `m` back to `0` and combine both cut-`0` series.
-  rw [h₁.unique (hA.add hB), tsum_smul_normalOrderedSummand, add_right_comm]
-  have hsum0 :
-      (∑' l : ℤ, w₁ l • toC (normalOrderedSummand Φ hΦ hΦs a 0 (m + n) l x y)) +
-        ∑' l : ℤ, w₂ l • toC (normalOrderedSummand Φ hΦ hΦs a 0 (m + n) l x y) =
-      ((1 - 2 * a * c) * (m - n : K)) • normalOrderedMode Φ hΦ hΦs a (m + n) x y := by
-    rw [← (summable_smul_normalOrderedSummand Φ hΦ hΦs a 0 (m + n) w₁ x y).tsum_add
-      (summable_smul_normalOrderedSummand Φ hΦ hΦs a 0 (m + n) w₂ x y)]
-    have hpt (l : ℤ) :
-        w₁ l • toC (normalOrderedSummand Φ hΦ hΦs a 0 (m + n) l x y) +
-          w₂ l • toC (normalOrderedSummand Φ hΦ hΦs a 0 (m + n) l x y) =
-        ((1 - 2 * a * c) * (m - n : K)) •
-          toC (normalOrderedSummand Φ hΦ hΦs a 0 (m + n) l x y) := by
-      simp only [w₁, w₂, Int.cast_sub]
-      module
-    simp_rw [hpt, (summable_normalOrderedSummand Φ hΦ hΦs a 0 (m + n) x y).tsum_const_smul,
-      ← normalOrderedMode_apply]
-  have hw₁ (l : ℤ) :
-      w₁ l • (ι[x, l] * ι[y, m + n - l] - ι[y, m + n - l] * ι[x, l]) =
-        (1 - 2 * a * c) • (((m - l : ℤ) : K) •
-          (ι[x, l] * ι[y, m + n - l] - ι[y, m + n - l] * ι[x, l])) := by
-    simp only [w₁, smul_smul, Int.cast_sub]
-    congr 1
-    ring
-  rw [hsum0]
-  simp_rw [hw₁, ← Finset.smul_sum, ← smul_sub, map_smul]
-  rw [sum_Ico_sub_sum_Ico_sub_smul_envelopingι_mul_sub_mul x y m (m + n), map_sub, map_smul,
-    smul_sub, smul_smul, AlgHom.commutes]
-  have hcent : (1 - 2 * a * c) • algebraMap K (CompletedEnveloping Φ hΦ hΦs a)
-      (if m + n = 0 then ((m ^ 3 - m) / 6 : ℤ) * a * Φ x y else 0) =
-      algebraMap K (CompletedEnveloping Φ hΦ hΦs a)
-        (if m + n = 0 then ((m ^ 3 - m) / 6 : ℤ) * (1 - 2 * a * c) * a * Φ x y else 0) := by
-    rw [Algebra.smul_def, ← map_mul]
-    congr 1
-    split_ifs <;> ring
-  rw [hcent]
-  abel
+  rw [sugawaraMode_mul_sub_mul_of_eq_smul_killingForm h m,
+    vectorFieldCompletedEnvelopingDerivation_neg, NegMemClass.coe_neg, LinearMap.neg_apply,
+    vectorFieldCompletedEnvelopingDerivation_single_add_one_normalOrderedMode,
+    Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one]
+  split_ifs <;> · push_cast; module
 
 /-- **The commutator of two Segal--Sugawara modes**, for `Φ = c • κ_L` over any field `K` and at
 every level, including the critical level `1 - 2 a c = 0` and `a = 0`:

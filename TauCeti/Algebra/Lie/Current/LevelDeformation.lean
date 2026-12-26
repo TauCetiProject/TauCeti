@@ -342,6 +342,14 @@ theorem levelSpecialization_toLimQuotients (x : UE) :
   rw [coe_levelSpecialization]
   exact ModuleTower.limQuotientsMap_toLimQuotients _ _ _ _ x
 
+/-- The specialization of the image in `A_ℏ` of an element of the central extension is its image in
+`Û`. -/
+theorem levelSpecialization_toLevelDeformation_ι (u : E) :
+    levelSpecialization Φ hΦ hΦs a (toLevelDeformation Φ hΦ hΦs a (ιE u)) =
+      toCompletedEnveloping Φ hΦ hΦs a (CentralQuotient.ι (centralElement c) a u) := by
+  rw [coe_toLevelDeformation, levelSpecialization_toLimQuotients, coe_toCompletedEnveloping,
+    CentralQuotient.ι_apply]
+
 variable {Φ hΦ hΦs a} in
 /-- **Uniqueness of the specialization.** A continuous algebra morphism `A_ℏ → Û_a` which extends
 the quotient map from `U(ĝ)` to the enveloping algebra at the central value `a` is
