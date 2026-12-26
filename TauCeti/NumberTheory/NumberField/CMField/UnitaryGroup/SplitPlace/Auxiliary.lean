@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
-import TauCeti.NumberTheory.NumberField.CMField.SplitPlaceAvoidance
+import TauCeti.NumberTheory.NumberField.CMField.Split.PlaceAvoidance
 
 /-!
 # Auxiliary split places

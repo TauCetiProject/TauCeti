@@ -11,7 +11,9 @@ public import TauCeti.Analysis.SierpinskiGasket.Basic
 /-!
 # Separation of cells of the Sierpiński gasket
 
-Write `T` for the solid triangle `convexHull ℝ (range corner)`. Two distinct level-`m` copies
+Write `T` for the solid triangle `convexHull ℝ (range corner)`. Two first-level copies of `T`
+meet only at their junction, so no point lies in all three
+(`exists_notMem_cellMap_image_convexHull`). Two distinct level-`m` copies
 of `T` meet in at most one point, a corner of both (`exists_common_corner_of_mem_inter`).
 If points of the two copies are closer than the altitude
 `(√3 / 2) (1 / 2)^m`, the copies share a corner (`exists_common_corner_of_dist_lt`). This
@@ -163,6 +165,19 @@ theorem cellMap_eq_cellMap_iff {i j : Fin 3} (hij : i ≠ j) {x y : Plane}
     exact ⟨hxj, cellMap_injective j h.symm⟩
   · rintro ⟨rfl, rfl⟩
     exact cellMap_corner_comm i j
+
+/-- No point of the plane lies in all three first-level copies of the solid triangle: two of
+them meet only at their junction, and the three junctions are different. -/
+theorem exists_notMem_cellMap_image_convexHull (x : Plane) :
+    ∃ i, x ∉ cellMap i '' convexHull ℝ (range corner) := by
+  by_contra! h
+  obtain ⟨a, ha, rfl⟩ := h 0
+  obtain ⟨b, hb, hab⟩ := h 1
+  obtain ⟨c, hc, hac⟩ := h 2
+  have h1 := ((cellMap_eq_cellMap_iff (by decide) ha hb).1 hab.symm).1
+  have h2 := ((cellMap_eq_cellMap_iff (by decide) ha hc).1 hac.symm).1
+  have h12 := congrArg (fun z : Plane ↦ z 0) (h1.symm.trans h2)
+  norm_num at h12
 
 /-! ### Intersections and separation at an arbitrary level -/
 

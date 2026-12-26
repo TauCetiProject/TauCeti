@@ -10,6 +10,7 @@ public import TauCeti.Probability.RandomSums.ExpSquare
 import TauCeti.Analysis.Normed.Module.Dual.Basic
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 import TauCeti.Probability.Distributions.Gaussian.Series
+import TauCeti.Probability.Distributions.NoncentralChiSquared.Gaussian
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
@@ -164,7 +165,9 @@ private theorem two_mul_mul_integral_sq_apply_le (hi : iIndepFun g μ)
       ((hY.aemeasurable.pow_const 2).const_mul δ).aestronglyMeasurable)
       (.of_forall fun ω ↦ by rw [norm_of_nonneg (exp_pos _).le]; exact hle ω)
   have hlt := (hY.integrable_exp_mul_sq_gaussianReal_iff δ).1 hYi
-  have hM := hY.integral_exp_mul_sq_gaussianReal hlt ▸ integral_mono hYi hint hle
+  have hM := integral_mono hYi hint hle
+  rw [hY.integral_exp_mul_sq_gaussianReal_noncentral δ, zero_pow two_ne_zero, mul_zero, zero_div,
+    exp_zero, mul_one] at hM
   rw [Real.coe_toNNReal _ (integral_nonneg fun _ ↦ sq_nonneg _)] at hlt hM
   -- Invert `u ^ (-1/2) ≤ M` for `u = 1 - 2 δ v > 0`.
   set u := 1 - 2 * δ * ∫ ω, f (S ω) ^ 2 ∂μ

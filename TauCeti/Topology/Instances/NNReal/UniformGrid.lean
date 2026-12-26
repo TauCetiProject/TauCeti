@@ -11,6 +11,7 @@ import Mathlib.Algebra.Ring.Parity
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Ring
+import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Topology.MetricSpace.Pseudo.Constructions
 
 /-!
@@ -29,6 +30,9 @@ The floor-grid index is below `(m + 1)²` exactly before the same horizon.
 On a nondecreasing grid, a bound on the cell lengths bounds the distances between consecutive
 points (`NNReal.dist_succ_le_of_monotoneOn`). Refining a grid by the midpoints of its cells with
 `NNReal.midpointRefinement` keeps it nondecreasing and halves the bound on its cell lengths.
+
+The increments of a function continuous on `[0, 1]` over the grid of points `i / n` are uniformly
+small for large `n` (`ContinuousOn.eventually_forall_dist_div_lt`).
 -/
 
 public section
@@ -185,3 +189,21 @@ theorem midpointRefinement_succ_sub_le {t : ℕ → ℝ≥0} {n : ℕ} {δ : ℝ
     linarith
 
 end NNReal
+
+open scoped NNReal in
+/-- If `f` is continuous on `[0, 1]`, then for every `ε > 0` its increments over the `n` intervals
+`[i / n, (i + 1) / n]`, `i < n`, are all smaller than `ε` once `n` is large. -/
+theorem ContinuousOn.eventually_forall_dist_div_lt {E : Type*} [PseudoMetricSpace E]
+    {f : ℝ≥0 → E} (hf : ContinuousOn f (Icc 0 1)) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in atTop, ∀ i < n, dist (f ((i + 1) / n)) (f (i / n)) < ε := by
+  -- `f` is uniformly continuous on `[0, 1]`, and the mesh `1 / n` tends to `0`.
+  obtain ⟨δ, hδ, hosc⟩ :=
+    Metric.uniformContinuousOn_iff.1 (isCompact_Icc.uniformContinuousOn_of_continuous hf) ε hε
+  filter_upwards [(tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually_lt_const hδ] with n hn i hi
+  have hi' : (i + 1 : ℝ≥0) ≤ n := by exact_mod_cast hi
+  have hdist : dist ((i + 1 : ℝ≥0) / n) (i / n) = (n : ℝ)⁻¹ := by
+    rw [NNReal.dist_eq]
+    push_cast
+    rw [← sub_div, add_sub_cancel_left, one_div, abs_of_nonneg (by positivity)]
+  exact hosc _ ⟨zero_le, div_le_one_of_le₀ hi' zero_le⟩ _
+    ⟨zero_le, div_le_one_of_le₀ (le_self_add.trans hi') zero_le⟩ (hdist.trans_lt hn)

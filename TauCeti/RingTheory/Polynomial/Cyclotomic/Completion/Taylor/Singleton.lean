@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
@@ -46,6 +47,9 @@ unity in `B = ℚ(ζ_n)`, the expansion at `ζ` is an isomorphism `ℚ[q]^{n} �
   `TauCeti.CycloCompletion.taylorAt_singleton_surjective`: the Taylor expansion of `R[q]^{n}` at
   `ζ` is injective under the hypotheses of `X_pow_dvd_taylorAt_iff`, and it is surjective if
   `Φ_n′(ζ)` is a unit and `ζ` generates `B`.
+* `TauCeti.CycloCompletion.taylorAt_singleton_root_bijective`: if `Φ_n` is separable over `R`, the
+  Taylor expansion of `R[q]^{n}` at the class `z_n` of `q` in `A_n = R[q]/(Φ_n)` is a bijection
+  onto `A_n⟦X⟧`.
 * `TauCeti.CycloCompletion.taylorAt_surjective`, `TauCeti.CycloCompletion.taylorAt_not_injective`:
   under coprimality of the cyclotomic polynomials, the Taylor expansion of `R[q]^S` is surjective at
   a root of `Φ_n` generating `B` with `Φ_n′(ζ)` a unit, and it is not injective if `R` is nonzero
@@ -200,6 +204,16 @@ theorem taylorAt_singleton_surjective (hd : IsUnit (aeval ζ (derivative (cyclot
   exact PowerSeries.X_pow_dvd_iff.1 (hp (k + n)).1 k (by omega)
 
 end Singleton
+
+/-- If `Φ_n` is separable over `R`, the Taylor expansion of the completion `R[q]^{n}` at the
+universal root `z_n` of `Φ_n`, the class of `q` in `A_n = R[q]/(Φ_n)`, is a bijection onto
+`A_n⟦X⟧`. For instance `Φ_n` is separable if `n` is a unit of `R`. -/
+theorem taylorAt_singleton_root_bijective (hsep : (cyclotomic n R).Separable) :
+    Function.Bijective (taylorAt (Set.mem_singleton n) _ (aeval_root_cyclotomic R R n)) := by
+  have hd := isUnit_aeval_of_isCoprime (aeval_root_cyclotomic R R n) hsep
+  exact ⟨taylorAt_singleton_injective _
+      (fun p hp ↦ AdjoinRoot.mk_eq_zero.1 (AdjoinRoot.aeval_eq p ▸ hp)) hd.mem_nonZeroDivisors,
+    taylorAt_singleton_surjective _ hd AdjoinRoot.adjoinRoot_eq_top⟩
 
 /-- If `Φ_n` is coprime to the cyclotomic polynomials of the other orders of `S`, `Φ_n′(ζ)` is a
 unit and `ζ` generates `B`, the Taylor expansion of `R[q]^S` at `ζ` is surjective. -/

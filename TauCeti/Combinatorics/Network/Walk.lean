@@ -279,14 +279,6 @@ theorem vertices_getLast? {s t : V} (p : ArrowWalk Q s t) : p.vertices.getLast? 
   rw [List.getLast?_eq_some_getLast (@Quiver.Path.vertices_ne_nil V ⟨Q⟩ _ _ p),
     @Quiver.Path.vertices_getLast V ⟨Q⟩]
 
-/-- Read backwards, the vertices of a walk are its target followed by `Quiver.Path.toList`, which
-lists the sources of the traversed arrows from last to first. -/
-theorem reverse_vertices {s t : V} (p : ArrowWalk Q s t) :
-    p.vertices.reverse = t :: @Quiver.Path.toList V ⟨Q⟩ s t p := by
-  induction p with
-  | nil => rfl
-  | cons p e ih => simp [ih]
-
 /-- Every list of vertices from `s` to `t` in which consecutive vertices are joined by an arrow is
 the vertex sequence of a walk from `s` to `t`. -/
 theorem exists_vertices_eq_of_isChain {l : List V} (hl : l.IsChain fun v w ↦ Nonempty (Q v w))
@@ -302,11 +294,8 @@ theorem exists_vertices_eq_of_isChain {l : List V} (hl : l.IsChain fun v w ↦ N
 /-- When at most one arrow runs from any vertex to any other, a walk is determined by its
 vertices. -/
 theorem vertices_injective [∀ v w, Subsingleton (Q v w)] {s t : V} :
-    Function.Injective (vertices : ArrowWalk Q s t → List V) := by
-  intro p q h
-  have h' := congrArg List.reverse h
-  rw [reverse_vertices, reverse_vertices] at h'
-  exact @Quiver.Path.toList_injective V ⟨Q⟩ _ s t p q (List.cons_injective h')
+    Function.Injective (vertices : ArrowWalk Q s t → List V) :=
+  @Quiver.Path.vertices_injective V ⟨Q⟩ _ s t
 
 /-- Let `T` be a set of arrows such that no arrow of `T` ends at `s` and at most one arrow of `T`
 ends at each vertex. Then two walks from `s` to `v` whose arrows all lie in `T` are equal. -/
@@ -386,6 +375,15 @@ theorem IsPath.isCycle_cons {s t : V} {p : ArrowWalk Q s t} (hp : p.IsPath) (e :
   rw [vertices_cons, List.concat_eq_append, List.tail_append_of_ne_nil hne]
   -- The head and final copy of `s` are the permitted repeated cycle endpoint.
   exact hp.2.append (List.nodup_singleton s) (List.disjoint_singleton.2 hp.1)
+
+/-- Removing the last arrow of a directed cycle leaves a directed path. -/
+theorem IsCycle.isPath_of_cons {s t : V} {p : ArrowWalk Q s t} {e : Q t s}
+    (hc : (p.cons e).IsCycle) : p.IsPath := by
+  rw [isPath_def, vertices_eq_cons_map_target_arrows, map_target_arrows, List.nodup_cons]
+  have h := hc.2
+  rw [vertices_cons, List.concat_eq_append,
+    List.tail_append_of_ne_nil (@Quiver.Path.vertices_ne_nil V ⟨Q⟩ _ _ p)] at h
+  exact ⟨fun hs ↦ List.disjoint_of_nodup_append h hs (List.mem_singleton_self s), h.of_append_left⟩
 
 /-- An initial segment of a path is a path. -/
 theorem IsPath.of_comp_left {s t x : V} {p : ArrowWalk Q s t} {p' : ArrowWalk Q t x}

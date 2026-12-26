@@ -185,22 +185,15 @@ theorem siegelBracket_mem_matrix_sIntegralAdeles_of_shiftedMean_ne_zero {Φ : CM
     W.siegelBracket T c ∈ (sIntegralAdeles (𝓞 E) E Sᶜ).matrix := by
   obtain ⟨a, ha⟩ := Function.ne_iff.1 h_ne
   -- a mean of zeros is zero, so the mean `φ⁺_X(a)` has a nonzero term
-  obtain ⟨b, hb⟩ : ∃ b, D.centerCoeff T f
-      (D.adelicLineShift hj u b * (D.adelicLineShift hj v a * X)) ≠ 0 := by
-    by_contra h
-    push Not at h
-    refine ha ?_
-    simp only [Pi.zero_apply, shiftedMean_def, partialMean_def, h,
-      AddSubgroup.quotientMean_const]
+  obtain ⟨b, hb⟩ := D.exists_centerCoeff_ne_zero_of_shiftedMean_ne_zero hj u v T f X ha
   -- the term is at `n_u(b) n_v(a) X`, which has the cut of `n_u(b) n_v(a) g`; the line shifts fix
   -- the frame, so that point acts on it by `c`
-  refine D.siegelBracket_mem_matrix_sIntegralAdeles_of_centerCoeff_ne_zero hS W hΓ hK hk
+  exact D.siegelBracket_mem_matrix_sIntegralAdeles_of_centerCoeff_ne_zero hS W hΓ hK hk
     (g := D.adelicLineShift hj u b * (D.adelicLineShift hj v a * g))
-    (by simp only [map_mul, hX]) ?_ hb
-  rw [map_mul, map_mul, Subgroup.coe_mul, Subgroup.coe_mul, Units.val_mul, Units.val_mul,
-    Matrix.mul_assoc, Matrix.mul_assoc, hg, ← Matrix.mul_assoc _ D.finiteSplitting.k,
-    D.finitePart_adelicLineShift_mul_k hj v a, ← Matrix.mul_assoc,
-    D.finitePart_adelicLineShift_mul_k hj u b]
+    (by simp only [map_mul, hX])
+    (D.finitePart_adelicLineShift_mul_mul_k hj u b
+      (D.finitePart_adelicLineShift_mul_mul_k hj v a hg))
+    hb
 
 include hS in
 /-- Let `T[γ] x` be the unit column at `k`, `conj t' · t = 1`, and let `γ⁻¹ (t' b_f*)` be integral

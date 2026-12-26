@@ -128,12 +128,10 @@ theorem IsMonodromyOperator.conj_frobenius (h : D.IsMonodromyOperator ρ N) {Φ 
     (hΦ : Φ ∈ D.frobenius) : ρ Φ * N * ρ Φ⁻¹ = (D.q : E)⁻¹ • N := by
   -- `ρ(Φ)` intertwines `ρ` on inertia with its conjugate by `Φ`, and conjugation by `Φ` scales the
   -- tame character by `q⁻¹`.
-  have hc : Continuous (MulAut.conjNormal Φ : MulAut D.inertia) := by
-    rw [← ContinuousAut.toMulAut_conjNormal, ContinuousAut.coe_toMulAut]
-    exact map_continuous _
   have hN : ρ Φ ∘ₗ N = ((D.q : E)⁻¹ • N) ∘ₗ ρ Φ := by
     refine Representation.HasExpMonodromy.comp_eq_smul_comp h h
-      (φ := (MulAut.conjNormal Φ : MulAut D.inertia).toMonoidHom) hc (fun σ ↦ ?_) fun U hU ↦ ?_
+      (φ := (MulAut.conjNormal Φ : MulAut D.inertia).toMonoidHom)
+      (ContinuousAut.continuous_mulAut_conjNormal Φ) (fun σ ↦ ?_) fun U hU ↦ ?_
     · simp [← Module.End.mul_eq_comp, ← map_mul]
     · obtain ⟨σ, hσ, ha⟩ := D.exists_algebraMap_tame_ne_zero_of_isOpen (E := E) U hU
       refine ⟨σ, hσ, ha.isUnit, ?_⟩
@@ -218,9 +216,10 @@ theorem isWeightMonodromyPure_iff_of_isMonodromyOperator_zero
     (h0 : D.IsMonodromyOperator ρ 0) :
     D.IsWeightMonodromyPure ρ w ↔ ∀ Φ ∈ D.frobenius, IsPure (D.q : ℝ) w (ρ Φ) := by
   rw [isWeightMonodromyPure_iff_of_isMonodromyOperator h0]
-  refine forall₂_congr fun Φ _ ↦ isGradedPure_iff_isPure_of_eq_bot_of_eq_top
+  refine forall₂_congr fun Φ _ ↦ ?_
+  rw [isGradedPure_iff_isPure_of_eq_bot_of_eq_top
     (fun a ha ↦ Module.End.monodromyFiltration_zero_eq_bot_of_neg ha)
-    (fun a ha ↦ Module.End.monodromyFiltration_zero_eq_top_of_nonneg ha)
+    (fun a ha ↦ Module.End.monodromyFiltration_zero_eq_top_of_nonneg ha), add_zero]
 
 end LocalMonodromyDatum
 

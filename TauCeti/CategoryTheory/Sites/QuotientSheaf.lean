@@ -23,8 +23,10 @@ topology this is Stacks, Definition 39.20.1 (02VG). This file constructs it with
 topology, Stacks, Lemma 39.20.4 (045Y), together with the injectivity of `R ⟶ U × U`).
 
 The quotient sheaf takes values in `Type (max v w)` and the representable sheaves are the
-universe-lifted ones `J.uliftYoneda.{w}`, so that the construction applies to large sites such as
-the big fppf site of `Scheme.{u}`, where Mathlib's sheafification lands in `Type (u + 1)`.
+universe-lifted ones `J.uliftYoneda.{w}`, so that the construction applies to large sites on which
+only presheaves with values in a larger universe than `Type v` have a sheafification. On a site with
+cofinal small covers, such as the big fppf site of `Scheme.{u}`, one can take `w = 0`, and the
+quotient sheaf has values in `Type v`.
 
 ## Main definitions
 

@@ -45,6 +45,11 @@ restriction `leftTerm a 0 = a.diagonal` of `a` to the diagonal (`TauCeti.Amplitu
   (`TauCeti.Amplitude.coefficient_leftTerm_ofRight`).
 * `TauCeti.Amplitude.leftRemainder a ha N`: the remainder `c - ∑_{k < N} leftTerm a k`, a symbol of
   order `m - N`.
+* `TauCeti.Amplitude.exists_seminorm_leftRemainder_le`: every seminorm of the remainder is at most
+  a continuous seminorm of the amplitude, among the amplitudes vanishing for output positions near
+  a compact set and input positions outside a compact set. The terms and the remainder are linear
+  in the amplitude (`TauCeti.Amplitude.leftTerm_add`, `TauCeti.Amplitude.leftRemainder_add` and
+  their companions).
 * `TauCeti.Amplitude.leftSymbol_eq_sum_leftTerm_add_leftRemainder`: **the expansion**
   `c = ∑_{k < N} leftTerm a k + leftRemainder a ha N`, for every `N`; in the vocabulary of
   asymptotic sums, `TauCeti.Amplitude.isAsymptoticSum_leftSymbol`.
@@ -64,18 +69,18 @@ The recursion defining `leftTerm` is the matching identity for the polynomial
 `∑_{k < N} t^k leftTerm a k`. So the derivative of the remainder
 `c_t(a) - ∑_{k < N + 1} t^k leftTerm a k` is `-i` times the sum over `j` of the remainders with `N`
 terms of `∂_{y_j} ∂_{ξ_j} a`, and this remainder vanishes at `t = 0`. By induction on `N` and the
-mean value inequality on `[0, 1]`, the remainder is bounded by `C ⟨ξ⟩ ^ (m - N)`, locally
-uniformly in the position: each step lowers the order of the amplitude by one. The base case is
-the bound `‖c_t(x, ξ)‖ ≤ C ⟨ξ⟩ ^ m`, from
-`TauCeti.Amplitude.HasProperInputSupport.exists_norm_leftIntegrand_le`.
+mean value inequality on `[0, 1]`, the remainder is bounded by `q(a) ⟨ξ⟩ ^ (m - N)` for a
+continuous seminorm `q`, locally uniformly in the position: each step lowers the order of the
+amplitude by one. The base case is the bound `‖c_t(x, ξ)‖ ≤ q(a) ⟨ξ⟩ ^ m`, from
+`TauCeti.Amplitude.exists_norm_integral_leftIntegrand_le_seminorm`.
 
 The derivative estimates follow from the Leibniz rules, which hold for the left symbol and for
 each `leftTerm`: a position derivative `∂_{x_j}` of the remainder of `a` is the sum of the
 remainders of `∂_{x_j} a` and `∂_{y_j} a`, and a frequency derivative `∂_{ξ_j}` is the remainder
 of `∂_{ξ_j} a`, an amplitude of order `m - 1`. An induction on the number of derivatives then
 gives every symbol estimate of order `m - N`
-(`TauCeti.Amplitude.exists_norm_mixedDeriv_le_of_leibniz`). The argument parallels the composition
-expansion of `TauCeti.Analysis.Pseudodifferential.Composition.Expansion`.
+(`TauCeti.Amplitude.exists_continuous_seminorm_mixedDeriv_le_of_leibniz`). The argument parallels
+the composition expansion of `TauCeti.Analysis.Pseudodifferential.Composition.Expansion`.
 
 ## References
 
@@ -89,6 +94,7 @@ public section
 noncomputable section
 
 open MeasureTheory Real FourierTransform Finset
+open TopologicalSpace (Compacts)
 open scoped ContDiff RealInnerProductSpace SchwartzMap Topology
 
 namespace TauCeti
@@ -227,6 +233,22 @@ theorem coefficient_frequencyDeriv_leftTerm (l : Fin n) (a : Amplitude n V W m) 
     refine congrArg _ (Finset.sum_congr rfl fun j _ ↦ ?_)
     rw [ih, ← spatialDerivSnd_frequencyDeriv_comm, frequencyDeriv_comm]
 
+/-- The terms of the expansion are additive in the amplitude. -/
+@[simp]
+theorem leftTerm_add (a b : Amplitude n V W m) (k : ℕ) :
+    (a + b).leftTerm k = a.leftTerm k + b.leftTerm k := by
+  induction k generalizing m with
+  | zero => simp [leftTerm_zero]
+  | succ k ih => simp [leftTerm_succ, ih, Finset.sum_add_distrib]
+
+/-- The terms of the expansion are homogeneous in the amplitude. -/
+@[simp]
+theorem leftTerm_smul (c : ℂ) (a : Amplitude n V W m) (k : ℕ) :
+    (c • a).leftTerm k = c • a.leftTerm k := by
+  induction k generalizing m with
+  | zero => simp [leftTerm_zero]
+  | succ k ih => simp [leftTerm_succ, ih, ← Finset.smul_sum, smul_comm c]
+
 end Term
 
 /-! ### The interpolating family `c_t` -/
@@ -241,21 +263,15 @@ restriction of `a` to the diagonal (`t = 0`) and its left symbol (`t = 1`). -/
 private def scaledLeft (t : ℝ) (x ξ : CoordinateSpace n) : V →L[ℂ] W :=
   ∫ θ, leftIntegrand a (t * (2 * π)) (x, ξ) θ
 
-/-- `‖c_t(x, ξ)‖ ≤ C ⟨ξ⟩ ^ m`, uniformly for `|t| ≤ 2` and positions in a compact set. -/
-private theorem exists_norm_scaledLeft_le (ha : a.HasProperInputSupport)
-    {K : Set (CoordinateSpace n)} (hK : IsCompact K) :
-    ∃ C, 0 ≤ C ∧ ∀ t : ℝ, |t| ≤ 2 → ∀ x ∈ K, ∀ ξ,
-      ‖scaledLeft a t x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
-  obtain ⟨C, hC0, hC⟩ := ha.exists_norm_leftIntegrand_le hK (4 * π)
-  set I := ∫ θ : CoordinateSpace n, (1 + ‖θ‖ ^ 2) ^ (-((n : ℝ) + 1) / 2)
-  have hI : 0 ≤ I := integral_nonneg fun θ ↦ by positivity
-  refine ⟨C * I, mul_nonneg hC0 hI, fun t ht x hx ξ ↦ ?_⟩
-  refine (norm_integral_le_of_norm_le ((integrable_rpow_neg_one_add_norm_sq (by simp)).const_mul
-    (C * (1 + ‖ξ‖ ^ 2) ^ (m / 2)))
-    (.of_forall fun θ ↦
-      hC _ (abs_mul_two_pi_le_mul_pi_iff.2 (by linarith)) x hx ξ θ)).trans_eq ?_
-  rw [integral_const_mul]
-  ring
+/-- `‖c_t(x, ξ)‖ ≤ q(a) ⟨ξ⟩ ^ m` for a continuous seminorm `q`, uniformly for `|t| ≤ 2`, for output
+positions `x ∈ K` and for the amplitudes `a` vanishing for `x ∈ K` and input positions `y ∉ L`. -/
+private theorem exists_norm_scaledLeft_le (K L : Compacts (CoordinateSpace n)) :
+    ∃ q : Seminorm ℂ (Amplitude n V W m), Continuous q ∧ ∀ a : Amplitude n V W m,
+      (∀ x ∈ K, ∀ y ∉ L, ∀ ξ, a.coefficient (x, y, ξ) = 0) → ∀ t : ℝ, |t| ≤ 2 → ∀ x ∈ K, ∀ ξ,
+        ‖scaledLeft a t x ξ‖ ≤ q a * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
+  obtain ⟨q, hq, hqa⟩ :=
+    exists_norm_integral_leftIntegrand_le_seminorm (V := V) (W := W) (m := m) K L (4 * π)
+  exact ⟨q, hq, fun a haL t ht ↦ hqa a haL _ (abs_mul_two_pi_le_mul_pi_iff.2 (by linarith))⟩
 
 /-- At `t = 1` the family is the left symbol. -/
 private theorem scaledLeft_one (ha : a.HasProperInputSupport) (x ξ : CoordinateSpace n) :
@@ -404,23 +420,36 @@ private theorem remainderAt_zero [CompleteSpace W] (ha : a.HasProperInputSupport
   rw [remainderAt, scaledLeft_zero ha, Finset.sum_range_succ']
   simp
 
-/-- **The remainder estimate.** `‖c_t(a) - ∑_{k < N} t^k leftTerm a k‖ ≤ C ⟨ξ⟩ ^ (m - N)`,
-uniformly for `t ∈ [0, 1]` and positions in a compact set. -/
-private theorem exists_norm_remainderAt_le [CompleteSpace W] (N : ℕ) :
-    ∀ {m : ℝ} {a : Amplitude n V W m}, a.HasProperInputSupport →
-      ∀ {K : Set (CoordinateSpace n)}, IsCompact K → ∃ C, 0 ≤ C ∧ ∀ t ∈ Set.Icc (0 : ℝ) 1,
-        ∀ x ∈ K, ∀ ξ, ‖remainderAt a N t x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - N) / 2) := by
+/-- **The remainder estimate.** For compact sets `K` and `L` and every `N`, there is a continuous
+seminorm `q` with `‖c_t(a) - ∑_{k < N} t^k leftTerm a k‖ ≤ q(a) ⟨ξ⟩ ^ (m - N)`, uniformly for
+`t ∈ [0, 1]`, for output positions `x ∈ K` and for the amplitudes `a` with proper input support
+vanishing for `x` near `K` and input positions `y ∉ L`. The condition is imposed near `K` because
+the estimate for `N + 1` terms rests on that for derivatives of `a`. -/
+private theorem exists_norm_remainderAt_le [CompleteSpace W] (K L : Compacts (CoordinateSpace n))
+    (N : ℕ) :
+    ∀ m : ℝ, ∃ q : Seminorm ℂ (Amplitude n V W m), Continuous q ∧
+      ∀ a : Amplitude n V W m, a.HasProperInputSupport →
+        (∀ᶠ x in 𝓝ˢ (K : Set (CoordinateSpace n)), ∀ y ∉ L, ∀ ξ, a.coefficient (x, y, ξ) = 0) →
+          ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ x ∈ K, ∀ ξ,
+            ‖remainderAt a N t x ξ‖ ≤ q a * (1 + ‖ξ‖ ^ 2) ^ ((m - N) / 2) := by
   induction N with
   | zero =>
-    intro m a ha K hK
-    obtain ⟨C, hC0, hC⟩ := exists_norm_scaledLeft_le ha hK
-    refine ⟨C, hC0, fun t ht x hx ξ ↦ ?_⟩
+    intro m
+    obtain ⟨q, hq, hqa⟩ := exists_norm_scaledLeft_le (V := V) (W := W) (m := m) K L
+    refine ⟨q, hq, fun a _ haL t ht x hx ξ ↦ ?_⟩
     have ht2 : |t| ≤ 2 := abs_le.2 ⟨by linarith [ht.1], by linarith [ht.2]⟩
-    simpa [remainderAt] using hC t ht2 x hx ξ
+    simpa [remainderAt] using hqa a haL.self_of_nhdsSet t ht2 x hx ξ
   | succ N ih =>
-    intro m a ha K hK
-    choose C hC0 hC using fun j ↦ ih ((ha.frequencyDeriv j).spatialDerivSnd j) hK
-    refine ⟨∑ j, C j, Finset.sum_nonneg fun j _ ↦ hC0 j, fun t ht x hx ξ ↦ ?_⟩
+    intro m
+    -- the remainder of `a` with `N + 1` terms is driven by those of `∂_{y_j} ∂_{ξ_j} a` with `N`
+    obtain ⟨q, hq, hqa⟩ := ih (m - 1)
+    set D : Fin n → Amplitude n V W m →L[ℂ] Amplitude n V W (m - 1) := fun j ↦
+      (spatialDerivSndCLM j).comp (frequencyDerivCLM j)
+    refine ⟨∑ j, q.comp (D j).toLinearMap,
+      Seminorm.continuous_finsetSum fun j _ ↦ hq.comp (D j).cont, fun a ha haL t ht x hx ξ ↦ ?_⟩
+    have hq' : (∑ j, q.comp (D j).toLinearMap) a =
+        ∑ j, q (spatialDerivSnd j (frequencyDeriv j a)) := by
+      simp [D, sum_apply]
     have hw : (1 + ‖ξ‖ ^ 2) ^ ((m - 1 - N) / 2) =
         (1 + ‖ξ‖ ^ 2) ^ ((m - ((N + 1 : ℕ) : ℝ)) / 2) := by
       congr 1
@@ -428,19 +457,21 @@ private theorem exists_norm_remainderAt_le [CompleteSpace W] (N : ℕ) :
       ring
     have hbound : ∀ s ∈ Set.Ico (0 : ℝ) 1,
         ‖(-Complex.I) • ∑ j, remainderAt (spatialDerivSnd j (frequencyDeriv j a)) N s x ξ‖ ≤
-          (∑ j, C j) * (1 + ‖ξ‖ ^ 2) ^ ((m - ((N + 1 : ℕ) : ℝ)) / 2) := by
+          (∑ j, q.comp (D j).toLinearMap) a *
+            (1 + ‖ξ‖ ^ 2) ^ ((m - ((N + 1 : ℕ) : ℝ)) / 2) := by
       intro s hs
-      rw [norm_smul, norm_neg, Complex.norm_I, one_mul, Finset.sum_mul]
+      rw [norm_smul, norm_neg, Complex.norm_I, one_mul, hq', Finset.sum_mul]
       refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
       rw [← hw]
-      exact hC j s (Set.Ico_subset_Icc_self hs) x hx ξ
+      exact hqa _ ((ha.frequencyDeriv j).spatialDerivSnd j)
+        (eventually_spatialDerivSnd_eq_zero L.isCompact.isClosed
+          (eventually_frequencyDeriv_eq_zero L.isCompact.isClosed haL j) j)
+        s (Set.Ico_subset_Icc_self hs) x hx ξ
     have hmv := norm_image_sub_le_of_norm_deriv_le_segment'
       (fun s hs ↦ (hasDerivAt_remainderAt ha N (abs_le.2 ⟨by linarith [hs.1], hs.2⟩) x
         ξ).hasDerivWithinAt) hbound t ht
     rw [remainderAt_zero ha, sub_zero, sub_zero] at hmv
-    have hB : 0 ≤ (∑ j, C j) * (1 + ‖ξ‖ ^ 2) ^ ((m - ((N + 1 : ℕ) : ℝ)) / 2) :=
-      mul_nonneg (Finset.sum_nonneg fun j _ ↦ hC0 j) (by positivity)
-    exact hmv.trans (mul_le_of_le_one_right hB ht.2)
+    exact hmv.trans (mul_le_of_le_one_right (by positivity) ht.2)
 
 end Remainder
 
@@ -477,25 +508,27 @@ private theorem coefficient_frequencyDeriv_remainderSymbol (ha : a.HasProperInpu
     Symbol.frequencyDeriv_inclusion, Symbol.coefficient_inclusion, Pi.sub_apply, Finset.sum_apply,
     frequencyDeriv_leftSymbol, coefficient_frequencyDeriv_leftTerm]
 
-/-- The symbol estimates of order `m - N` for the remainder, from the Leibniz rules. -/
-private theorem exists_bound_remainderSymbol [CompleteSpace W] (ha : a.HasProperInputSupport)
-    (N : ℕ) (α β : List (Fin n)) {K : Set (CoordinateSpace n)} (hK : IsCompact K) :
-    ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ, ‖mixedDeriv α β (remainderSymbol ha N).coefficient x ξ‖ ≤
-      C * (1 + ‖ξ‖ ^ 2) ^ ((m - N - β.length) / 2) :=
-  exists_norm_mixedDeriv_le_of_leibniz N HasProperInputSupport
-    (fun ha j ↦ ha.spatialDerivFst j) (fun ha j ↦ ha.spatialDerivSnd j)
-    (fun ha j ↦ ha.frequencyDeriv j) (fun _ ha ↦ (remainderSymbol ha N).coefficient)
+/-- **The symbol estimates of the remainder**, of order `m - N`, by a continuous seminorm of the
+amplitude, from the Leibniz rules. -/
+private theorem exists_bound_remainderSymbol [CompleteSpace W]
+    (K L : Compacts (CoordinateSpace n)) (N : ℕ) (α β : List (Fin n)) :
+    ∃ q : Seminorm ℂ (Amplitude n V W m), Continuous q ∧
+      ∀ (a : Amplitude n V W m) (ha : a.HasProperInputSupport),
+        (∀ᶠ x in 𝓝ˢ (K : Set (CoordinateSpace n)), ∀ y ∉ L, ∀ ξ, a.coefficient (x, y, ξ) = 0) →
+          ∀ x ∈ K, ∀ ξ, ‖mixedDeriv α β (remainderSymbol ha N).coefficient x ξ‖ ≤
+            q a * (1 + ‖ξ‖ ^ 2) ^ ((m - N - β.length) / 2) := by
+  exact exists_continuous_seminorm_mixedDeriv_le_of_leibniz_of_hasProperInputSupport
+    (V := V) (W := W) (K := K) L.isCompact.isClosed (fun _ ha ↦ (remainderSymbol ha N).coefficient)
     (fun _ ha ↦ (remainderSymbol ha N).contDiff_coefficient)
     (fun _ ha j x ξ ↦ by
       rw [← Symbol.coefficient_spatialDeriv, spatialDeriv_remainderSymbol, Symbol.coefficient_add,
         Pi.add_apply])
     (fun _ ha j x ξ ↦ by
       rw [← Symbol.coefficient_frequencyDeriv, coefficient_frequencyDeriv_remainderSymbol])
-    (fun _ ha _ hK ↦ by
-      obtain ⟨C, hC0, hC⟩ := exists_norm_remainderAt_le N ha hK
-      exact ⟨C, hC0, fun x hx ξ ↦ by
-        simpa [coefficient_remainderSymbol] using hC 1 ⟨zero_le_one, le_rfl⟩ x hx ξ⟩)
-    a ha α β hK
+    N
+    (fun m ↦ (exists_norm_remainderAt_le K L N m).imp fun q h ↦ ⟨h.1, fun a ha haL x hx ξ ↦ by
+      simpa [coefficient_remainderSymbol] using
+        h.2 a ha haL 1 ⟨zero_le_one, le_rfl⟩ x hx ξ⟩) α β (m := m)
 
 variable [CompleteSpace W]
 
@@ -505,13 +538,59 @@ after `N` terms, a symbol of order `m - N` (`leftSymbol_eq_sum_leftTerm_add_left
 def leftRemainder (ha : a.HasProperInputSupport) (N : ℕ) : Symbol n V W (m - N) where
   coefficient := (remainderSymbol ha N).coefficient
   contDiff_coefficient := (remainderSymbol ha N).contDiff_coefficient
-  exists_bound _ hK α β := exists_bound_remainderSymbol ha N α β hK
+  exists_bound K hK α β := by
+    obtain ⟨L, hL, hLa⟩ := ha.exists_eventually_eq_zero hK
+    obtain ⟨q, -, hq⟩ :=
+      exists_bound_remainderSymbol (V := V) (W := W) (m := m) ⟨K, hK⟩ ⟨L, hL⟩ N α β
+    exact ⟨q a, apply_nonneg _ _, hq a ha hLa⟩
 
 @[simp]
 theorem coefficient_leftRemainder (ha : a.HasProperInputSupport) (N : ℕ) :
     (a.leftRemainder ha N).coefficient =
       (a.leftSymbol ha).coefficient - ∑ k ∈ range N, (a.leftTerm k).coefficient := by
   simp [leftRemainder, remainderSymbol]
+
+/-- **Seminorm estimate for the remainder.** For compact sets `K` and `L` of positions, every `N`
+and words `α`, `β`, there is a continuous seminorm `q` on the amplitudes of order `m` such that the
+remainder `R_N(a) = a.leftRemainder ha N`, a symbol of order `m - N`, satisfies
+`p_{K,α,β}(R_N(a)) ≤ q(a)` for every amplitude `a` with proper input support that vanishes for
+output positions near `K` and input positions outside `L`. -/
+theorem exists_seminorm_leftRemainder_le (K L : Compacts (CoordinateSpace n)) (N : ℕ)
+    (α β : List (Fin n)) :
+    ∃ q : Seminorm ℂ (Amplitude n V W m), Continuous q ∧
+      ∀ (a : Amplitude n V W m) (ha : a.HasProperInputSupport),
+        (∀ᶠ x in 𝓝ˢ (K : Set (CoordinateSpace n)), ∀ y ∉ L, ∀ ξ, a.coefficient (x, y, ξ) = 0) →
+          Symbol.seminorm K α β (a.leftRemainder ha N) ≤ q a := by
+  obtain ⟨q, hq, hqa⟩ := exists_bound_remainderSymbol (V := V) (W := W) (m := m) K L N α β
+  exact ⟨q, hq, fun a ha haL ↦
+    Symbol.seminorm_le_bound K α β _ (apply_nonneg _ _) (hqa a ha haL)⟩
+
+/-- The remainder of the expansion is additive in the amplitude. -/
+@[simp]
+theorem leftRemainder_add {b : Amplitude n V W m} (ha : a.HasProperInputSupport)
+    (hb : b.HasProperInputSupport) (N : ℕ) :
+    (a + b).leftRemainder (ha.add hb) N = a.leftRemainder ha N + b.leftRemainder hb N := by
+  ext1
+  simp only [coefficient_leftRemainder, leftSymbol_add ha hb, leftTerm_add,
+    Symbol.coefficient_add, Finset.sum_add_distrib]
+  abel
+
+/-- The remainder of the expansion is homogeneous in the amplitude. -/
+@[simp]
+theorem leftRemainder_smul (c : ℂ) (ha : a.HasProperInputSupport) (N : ℕ) :
+    (c • a).leftRemainder (ha.smul c) N = c • a.leftRemainder ha N := by
+  ext1
+  simp only [coefficient_leftRemainder, leftSymbol_smul c ha, leftTerm_smul,
+    Symbol.coefficient_smul, Finset.smul_sum, smul_sub]
+
+/-- The remainder of the expansion of a difference is the difference of the remainders. -/
+@[simp]
+theorem leftRemainder_sub {b : Amplitude n V W m} (ha : a.HasProperInputSupport)
+    (hb : b.HasProperInputSupport) (N : ℕ) :
+    (a - b).leftRemainder (ha.sub hb) N = a.leftRemainder ha N - b.leftRemainder hb N := by
+  rw [eq_sub_iff_add_eq, ← leftRemainder_add]
+  congr 1
+  exact sub_add_cancel a b
 
 /-- **The asymptotic expansion of the left symbol of an amplitude.** For an amplitude `a` of order
 `m` with proper input support and every `N`,

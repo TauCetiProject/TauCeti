@@ -12,8 +12,10 @@ public import Mathlib.CategoryTheory.Limits.Types.Products
 public import Mathlib.CategoryTheory.Sites.CartesianMonoidal
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
 public import Mathlib.CategoryTheory.Sites.Limits
+public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.PreservesSheafification
 public import Mathlib.CategoryTheory.Sites.Whiskering
+import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 
 /-!
 # Limits and the functor induced on sheaves
@@ -33,11 +35,19 @@ preserves all colimits (`CategoryTheory.Sheaf.preservesColimitsOfSize_constantSh
 out of a category of sheaves preserves colimits of a given shape as soon as its composite with
 sheafification does (`CategoryTheory.Sheaf.preservesColimitsOfShape_of_presheafToSheaf_comp`).
 
+For a diagram of sheaves of any shape, with values in any category, the map from the colimit of the
+underlying presheaves to the colimit of the sheaves becomes an isomorphism after sheafification
+(`CategoryTheory.Sheaf.W_isColimit_desc`). For concrete categories it is locally injective and
+locally surjective (`CategoryTheory.Sheaf.isLocallyInjective_isColimit_desc`,
+`CategoryTheory.Sheaf.isLocallySurjective_isColimit_desc`). On sections, a composite of morphisms of
+sheaves applies the two morphisms in turn (`CategoryTheory.Sheaf.comp_hom_app_apply`).
+
 For sheaves of types, the sections of a binary product `F ⨯ G` over `W` are pairs of sections:
 any sections `a` of `F` and `b` of `G` over `W` are the projections of a section of `F ⨯ G`
-(`CategoryTheory.Sheaf.exists_fst_eq_snd_eq`). On such pairs of sections, a tensor product of
-morphisms, the braiding and the associator of the cartesian monoidal structure act componentwise
-(`CategoryTheory.Sheaf.tensorHom_hom_app_apply`, `CategoryTheory.Sheaf.braiding_hom_app_apply`,
+(`CategoryTheory.Sheaf.exists_fst_eq_snd_eq`). On such pairs of sections, restriction, a tensor
+product of morphisms, the braiding and the associator of the cartesian monoidal structure act
+componentwise (`CategoryTheory.Sheaf.tensorObj_map_apply`,
+`CategoryTheory.Sheaf.tensorHom_hom_app_apply`, `CategoryTheory.Sheaf.braiding_hom_app_apply`,
 `CategoryTheory.Sheaf.associator_hom_app_apply`). For sheaves of abelian groups, the sections of the
 point of a limit fan over `U` are the families of sections of the factors over `U`, through the
 projections of the fan (`CategoryTheory.Sheaf.fanSectionsAddEquiv`).
@@ -127,11 +137,64 @@ theorem preservesColimitsOfShape_of_presheafToSheaf_comp {A B K : Type*} [Catego
     let e : (D ⋙ sheafToPresheaf J A) ⋙ presheafToSheaf J A ≅ D :=
       Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft D (sheafificationNatIso J A).symm ≪≫
         D.rightUnitor
-    have h := colimit.isColimit (D ⋙ sheafToPresheaf J A)
     have : PreservesColimit ((D ⋙ sheafToPresheaf J A) ⋙ presheafToSheaf J A) T :=
-      preservesColimit_of_preserves_colimit_cocone (isColimitOfPreserves (presheafToSheaf J A) h)
-        (isColimitOfPreserves (presheafToSheaf J A ⋙ T) h)
+      TauCeti.preservesColimit_comp_of_preservesColimit (presheafToSheaf J A) T
     exact preservesColimit_of_iso_diagram T e
+
+section ColimitComparison
+
+variable {J} {I : Type*} [Category* I] {A : Type*} [Category* A] {FA : A → A → Type*}
+  {CA : A → Type w} [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{w} A FA]
+  {K : I ⥤ Sheaf J A}
+
+/-- A composite of morphisms of sheaves acts on sections by applying the two morphisms in turn. -/
+lemma comp_hom_app_apply {F G H : Sheaf J A} (f : F ⟶ G) (g : G ⟶ H) {W : Cᵒᵖ}
+    (s : ToType (F.obj.obj W)) : (f ≫ g).hom.app W s = g.hom.app W (f.hom.app W s) := by
+  rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, ConcreteCategory.comp_apply]
+
+/-- Moving a section along the diagram does not change its image in the cocone point. -/
+lemma ι_app_map_app (c : Cocone K) {i j : I} (φ : i ⟶ j) {W : Cᵒᵖ}
+    (s : ToType ((K.obj i).obj.obj W)) :
+    (c.ι.app j).hom.app W ((K.map φ).hom.app W s) = (c.ι.app i).hom.app W s := by
+  rw [← c.w φ, comp_hom_app_apply]
+
+variable [HasWeakSheafify J A] {c : Cocone K} {E : Cocone (K ⋙ sheafToPresheaf J A)}
+
+omit [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{w} A FA] in
+/-- The comparison map from the colimit of the presheaves underlying a diagram of sheaves to the
+colimit of the diagram becomes an isomorphism after sheafification. The diagram can have any
+shape. -/
+lemma W_isColimit_desc (hE : IsColimit E) (hc : IsColimit c) :
+    J.W (hE.desc ((sheafToPresheaf J A).mapCocone c)) := by
+  have hE' := Sheaf.isColimitSheafifyCocone E hE
+  let e : (Sheaf.sheafifyCocone E).pt ≅ c.pt := hE'.coconePointUniqueUpToIso hc
+  let u : sheafify J E.pt ≅ c.pt.obj := (sheafToPresheaf J A).mapIso e
+  have h : hE.desc ((sheafToPresheaf J A).mapCocone c) = toSheafify J E.pt ≫ u.hom := by
+    refine (hE.uniq ((sheafToPresheaf J A).mapCocone c) _ fun i ↦ ?_).symm
+    -- `sheafify J E.pt` is the presheaf underlying `(Sheaf.sheafifyCocone E).pt` only by unfolding,
+    -- so the two composites are compared as terms, not by rewriting.
+    have h : (E.ι.app i ≫ toSheafify J E.pt) ≫ u.hom = (c.ι.app i).hom :=
+      (congrArg (· ≫ u.hom) (Sheaf.sheafifyCocone_ι_app_val E i).symm).trans
+        (congrArg (·.hom) (hE'.comp_coconePointUniqueUpToIso_hom hc i))
+    rwa [Category.assoc] at h
+  rw [h]
+  exact J.W.comp_mem _ _ (J.W_toSheafify E.pt) (MorphismProperty.of_isIso J.W u.hom)
+
+variable [J.WEqualsLocallyBijective A]
+
+/-- The comparison map from the colimit of the presheaves underlying a diagram of sheaves to the
+colimit of the diagram is locally injective. -/
+lemma isLocallyInjective_isColimit_desc (hE : IsColimit E) (hc : IsColimit c) :
+    Presheaf.IsLocallyInjective J (hE.desc ((sheafToPresheaf J A).mapCocone c)) :=
+  ((J.W_iff_isLocallyBijective _).1 (W_isColimit_desc hE hc)).1
+
+/-- The comparison map from the colimit of the presheaves underlying a diagram of sheaves to the
+colimit of the diagram is locally surjective. -/
+lemma isLocallySurjective_isColimit_desc (hE : IsColimit E) (hc : IsColimit c) :
+    Presheaf.IsLocallySurjective J (hE.desc ((sheafToPresheaf J A).mapCocone c)) :=
+  ((J.W_iff_isLocallyBijective _).1 (W_isColimit_desc hE hc)).2
+
+end ColimitComparison
 
 variable {J} in
 /-- Sections `a` of `F` and `b` of `G` over `W` are the projections of a section of `F ⨯ G`. -/
@@ -150,6 +213,12 @@ theorem exists_fst_eq_snd_eq {F G : Sheaf J (Type w)} {W : C} (a : F.obj.obj (op
 section CartesianSections
 
 variable {J} {F F' K K' L : Sheaf J (Type w)}
+
+/-- Restricting a pair of sections restricts both components. -/
+lemma tensorObj_map_apply (F K : Sheaf J (Type w)) {U V : Cᵒᵖ} (f : U ⟶ V)
+    (x : (F ⊗ K).obj.obj U) :
+    (F ⊗ K).obj.map f x = (F.obj.map f x.1, K.obj.map f x.2) :=
+  rfl
 
 /-- A tensor product of morphisms of sheaves of sets acts componentwise on sections. -/
 lemma tensorHom_hom_app_apply (f : F ⟶ F') (g : K ⟶ K') {U : Cᵒᵖ}

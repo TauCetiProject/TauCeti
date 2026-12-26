@@ -8,20 +8,20 @@ module
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Representation
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Independence
 public import TauCeti.RepresentationTheory.KLR.Spanning
+public import TauCeti.RingTheory.MvPolynomial.Basic
 
 /-!
 # The quiver Hecke basis theorem
 
 For any choice of reduced expression for each permutation, the products
 `ψ_ω y^a e(i)` form a basis of the finite-colour quiver Hecke algebra over its coefficient
-ring. The polynomial representation with ordered parameter factors is faithful.
+ring. The polynomial representation is faithful for every factorization of the parameters.
 Both results hold over arbitrary commutative rings, including rings with zero divisors,
 and do not require homogeneous parameters.
 
 The action of a crossing word is identified with `polynomialCrossingWord`, so the
 independence of the polynomial normal-form operators combines with straightening in the
-presented algebra. The basis itself requires no ordering of the colours: an auxiliary
-well-order is used only to prove independence.
+presented algebra.
 
 Grouping the basis by crossing word, `crossingPolynomialFamilyEquiv` writes every element of the
 algebra uniquely as `∑_w ψ_(ω w) f_w(y)` for polynomial families `f_w`, linearly over the
@@ -43,7 +43,7 @@ open _root_.MvPolynomial TauCeti.BraidGroup
 
 namespace TauCeti.KLR.QuiverHeckeAlgebra
 
-variable {I k : Type*} [Fintype I] [decI : DecidableEq I] [CommRing k]
+variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (n : ℕ)
   (F : I → I → MvPolynomial (Fin 2) k)
   (hF : ∀ i j, i ≠ j → F i j * rename (Equiv.swap 0 1) (F j i) = P.Q i j)
@@ -82,29 +82,23 @@ theorem polynomialRepresentation_psi_prod_mul_orderedProdEval_mul_e
     polynomialRepresentation_orderedProdEval_y_apply, ← Pi.single_smul, smul_eq_mul,
     polynomialRepresentation_psi_prod_single, polynomialCrossingWordTerm_apply]
 
-variable {F hF}
-
-private theorem linearIndependent_polynomialRepresentation_normalForm [ordI : LinearOrder I]
+private theorem linearIndependent_polynomialRepresentation_normalForm
     (ω : (Fin n → I) → Equiv.Perm (Fin n) → List (Fin (n - 1)))
     (hω : ∀ i w, (permCoxeterSystem n).IsReduced (ω i w))
     (hprod : ∀ i w, (permCoxeterSystem n).wordProd (ω i w) = w) :
     LinearIndependent k (fun x : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I) =>
-      polynomialRepresentation P n P.crossingFactor (fun i j _ =>
-        P.crossingFactor_mul_rename_swap i j)
+      polynomialRepresentation P n F hF
         (((ω x.2.2 x.1).map psi).prod * orderedProdEval y (monomial x.2.1 (1 : k)) * e x.2.2)) := by
   let idx : (Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I)) →
       (Σ _ : Fin n → I, Σ _ : Equiv.Perm (Fin n), Fin n →₀ ℕ) :=
     fun x => ⟨x.2.2, x.1, x.2.1⟩
   have hinj : Function.Injective idx :=
     Function.LeftInverse.injective (g := fun y => (y.2.1, y.2.2, y.1)) (fun _ => rfl)
-  have h := (P.linearIndependent_polynomialCrossingWordTerm ω hω hprod).comp idx hinj
-  -- The operator theorem uses the equality decision induced by the colour order.
-  rw [Subsingleton.elim ordI.toDecidableEq decI] at h
+  have h := (P.linearIndependent_polynomialCrossingWordTerm F hF ω hω hprod).comp idx hinj
   convert h using 1
   funext x
   simpa only [Function.comp_apply, idx] using
-    polynomialRepresentation_psi_prod_mul_orderedProdEval_mul_e P n P.crossingFactor
-      (fun i j _ => P.crossingFactor_mul_rename_swap i j) (ω x.2.2 x.1) x.2.2
+    polynomialRepresentation_psi_prod_mul_orderedProdEval_mul_e P n F hF (ω x.2.2 x.1) x.2.2
       (monomial x.2.1 (1 : k))
 
 /-- **The independence half of the quiver Hecke basis theorem.** For every choice of reduced
@@ -117,11 +111,10 @@ theorem linearIndependent_psi_mul_monomial_mul_e
     LinearIndependent k (fun x : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I) =>
       ((ω x.2.2 x.1).map (psi (P := P))).prod *
         orderedProdEval y (monomial x.2.1 (1 : k)) * e x.2.2) := by
-  let : LinearOrder I := IsWellOrder.linearOrder WellOrderingRel
+  obtain ⟨F, hF⟩ := P.exists_mul_rename_swap_eq_Q
   exact LinearIndependent.of_comp
-    (polynomialRepresentation P n P.crossingFactor
-      (fun i j _ => P.crossingFactor_mul_rename_swap i j)).toLinearMap
-    (linearIndependent_polynomialRepresentation_normalForm P n ω hω hprod)
+    (polynomialRepresentation P n F hF).toLinearMap
+    (linearIndependent_polynomialRepresentation_normalForm P n F hF ω hω hprod)
 
 /-- **The quiver Hecke basis theorem.** Choose any reduced expression `ω w` for each
 permutation. The elements `ψ_(ω w) y^a e(i)` form a basis over the coefficient ring. -/
@@ -150,20 +143,30 @@ instance : Module.Free k (QuiverHeckeAlgebra P n) :=
   .of_basis (basisOfReducedWords P n (permCoxeterSystem n).reducedWord
     (permCoxeterSystem n).isReduced_reducedWord (permCoxeterSystem n).wordProd_reducedWord)
 
-/-- The polynomial representation with ordered parameter factors is faithful over every
-commutative coefficient ring. -/
-theorem polynomialRepresentation_crossingFactor_injective [LinearOrder I] :
-    Function.Injective (polynomialRepresentation P n P.crossingFactor
-      (fun i j _ => P.crossingFactor_mul_rename_swap i j)) :=
+/-- The polynomial representation is faithful for every factorization of the relation
+polynomials over any commutative coefficient ring. -/
+theorem polynomialRepresentation_injective :
+    Function.Injective (polynomialRepresentation P n F hF) :=
   LinearMap.injective_of_linearIndependent
-    (f := (polynomialRepresentation P n P.crossingFactor
-      (fun i j _ => P.crossingFactor_mul_rename_swap i j)).toLinearMap)
+    (f := (polynomialRepresentation P n F hF).toLinearMap)
     (span_psi_mul_monomial_mul_e_eq_top (permCoxeterSystem n).reducedWord
       (permCoxeterSystem n).isReduced_reducedWord (permCoxeterSystem n).wordProd_reducedWord)
-    (linearIndependent_polynomialRepresentation_normalForm P n
+    (linearIndependent_polynomialRepresentation_normalForm P n F hF
       (fun _ => (permCoxeterSystem n).reducedWord)
       (fun _ => (permCoxeterSystem n).isReduced_reducedWord)
       (fun _ => (permCoxeterSystem n).wordProd_reducedWord))
+
+variable {P n} in
+/-- Two elements of the quiver Hecke algebra are equal if they act in the same way on every single
+polynomial summand of the polynomial representation with ordered parameter factors. -/
+theorem eq_of_polynomialRepresentation_single_eq [LinearOrder I] {x z : QuiverHeckeAlgebra P n}
+    (h : ∀ (i : Fin n → I) (p : MvPolynomial (Fin n) k),
+      polynomialRepresentation P n P.crossingFactor
+          (fun i j _ => P.crossingFactor_mul_rename_swap i j) x (Pi.single i p) =
+        polynomialRepresentation P n P.crossingFactor
+          (fun i j _ => P.crossingFactor_mul_rename_swap i j) z (Pi.single i p)) :
+    x = z :=
+  polynomialRepresentation_injective P n _ _ (LinearMap.pi_ext h)
 
 variable {n} (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
 
@@ -193,24 +196,12 @@ variable (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
 include hω hprod in
 private theorem crossingPolynomialFamilyMap_bijective :
     Function.Bijective (crossingPolynomialFamilyMap P ω) := by
-  classical
-  -- The map sends the product of the monomial bases to the basis of the basis theorem.
-  let b := Pi.basis fun _ : Equiv.Perm (Fin n) =>
-    Pi.basis fun _ : Fin n → I => MvPolynomial.basisMonomials (Fin n) k
-  let e : (Σ _ : Equiv.Perm (Fin n), Σ _ : Fin n → I, Fin n →₀ ℕ) ≃
-      Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I) :=
-    (Equiv.sigmaEquivProd _ _).trans
-      (Equiv.prodCongr (.refl _) ((Equiv.sigmaEquivProd _ _).trans (Equiv.prodComm _ _)))
-  have h : (crossingPolynomialFamilyMap P ω).restrictScalars k =
-      (b.equiv (basisOfReducedWords P n ω hω hprod) e).toLinearMap := by
-    refine b.ext fun x => ?_
-    rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, basisOfReducedWords_apply,
-      LinearMap.restrictScalars_apply]
-    simp only [b, Pi.basis_apply]
-    rw [crossingPolynomialFamilyMap, LinearMap.lsum_piSingle]
-    simp [e, polynomialFamilyMap_single, mul_assoc]
-  rw [← LinearMap.coe_restrictScalars k, h]
-  exact (b.equiv (basisOfReducedWords P n ω hω hprod) e).bijective
+  rw [← LinearMap.coe_restrictScalars k]
+  refine MvPolynomial.bijective_of_apply_single_monomial (basisOfReducedWords P n ω hω hprod) _
+    fun w a i => ?_
+  rw [basisOfReducedWords_apply, LinearMap.restrictScalars_apply, crossingPolynomialFamilyMap,
+    LinearMap.lsum_piSingle]
+  simp [polynomialFamilyMap_single, mul_assoc]
 
 /-- **Expansion along crossings with polynomial-family coefficients.** For any
 reduced word `ω w` of each permutation `w`, every element of `Rₙ` is uniquely

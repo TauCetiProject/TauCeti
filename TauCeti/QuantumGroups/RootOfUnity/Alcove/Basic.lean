@@ -8,8 +8,8 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.DualCoxeterNumber
 public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Short
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
+import TauCeti.LinearAlgebra.RootSystem.CorootKer
 import TauCeti.LinearAlgebra.RootSystem.Opposition.BasedAut
-import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
 /-!
@@ -132,27 +132,24 @@ section Translation
 
 variable [Preorder R] {b}
 
-open Pointwise in
+/-- Membership in the alcove depends only on the values of the coroots. -/
+private theorem mem_levelAlcove_iff_of_forall_coroot'_eq {ℓ : ℕ} (x y : M)
+    (h : ∀ j, P.coroot' j x = P.coroot' j y) : x ∈ b.levelAlcove ℓ ↔ y ∈ b.levelAlcove ℓ := by
+  simp only [mem_levelAlcove_iff, map_add, h]
+
 /-- **The alcove is stable under translation by `X^W`**: a weight `z` killed by every coroot
 changes none of the pairings that define `C_ℓ`, so `λ + z ∈ C_ℓ` exactly when `λ ∈ C_ℓ`. -/
 theorem add_mem_levelAlcove_iff {ℓ : ℕ} {x z : M} (hz : z ∈ P.corootKer) :
-    x + z ∈ b.levelAlcove ℓ ↔ x ∈ b.levelAlcove ℓ := by
-  have h0 (j : ι) : P.coroot' j (x + z) = P.coroot' j x := by
-    rw [map_add, mem_corootKer.mp hz j, add_zero]
-  have h (j : ι) (y : M) : P.coroot' j (x + z + y) = P.coroot' j (x + y) := by
-    rw [add_right_comm, map_add (P.coroot' j) (x + y), mem_corootKer.mp hz j, add_zero]
-  simp only [mem_levelAlcove_iff, h0, h]
+    x + z ∈ b.levelAlcove ℓ ↔ x ∈ b.levelAlcove ℓ :=
+  add_mem_iff_of_mem_corootKer mem_levelAlcove_iff_of_forall_coroot'_eq hz
 
 open Pointwise in
 /-- **`C_ℓ + X^W = C_ℓ`**: the alcove is a union of cosets of the weights killed by every
 coroot. -/
 @[simp]
 theorem levelAlcove_add_corootKer (ℓ : ℕ) :
-    b.levelAlcove ℓ + (P.corootKer : Set M) = b.levelAlcove ℓ := by
-  ext x
-  refine ⟨?_, fun hx ↦ ⟨x, hx, 0, zero_mem _, add_zero x⟩⟩
-  rintro ⟨y, hy, z, hz, rfl⟩
-  exact (add_mem_levelAlcove_iff hz).mpr hy
+    b.levelAlcove ℓ + (P.corootKer : Set M) = b.levelAlcove ℓ :=
+  add_corootKer_eq_of_forall_mem_iff mem_levelAlcove_iff_of_forall_coroot'_eq
 
 end Translation
 
@@ -211,20 +208,14 @@ theorem coroot'_lt_of_mem_levelAlcove {ℓ : ℕ} {x : M} (hx : x ∈ b.levelAlc
 which are natural numbers below `ℓ`, since an irreducible root pairing is a root system, so has no
 nonzero weight killed by every coroot. -/
 theorem finite_levelAlcove (ℓ : ℕ) : (b.levelAlcove ℓ).Finite := by
-  -- `L` records the values of the simple coroots, and it is injective.
-  let L : M →ₗ[R] b.support → R := LinearMap.pi fun i ↦ P.coroot' i
-  have hinj : Function.Injective L := by
-    refine LinearMap.ker_eq_bot.mp (eq_bot_iff.mpr fun x hx ↦ ?_)
-    rw [Submodule.mem_bot, P.eq_zero_iff_forall_coroot'_eq_zero]
-    refine P.coroot'_eq_zero_of_forall_mem_support b fun i hi ↦ ?_
-    exact congrFun (LinearMap.mem_ker.mp hx) ⟨i, hi⟩
-  refine Set.Finite.of_finite_image ?_ hinj.injOn
-  refine (Set.Finite.pi' fun _ ↦ (Set.finite_Iio ℓ).image ((↑) : ℕ → R)).subset ?_
-  rintro _ ⟨x, hx, rfl⟩ i
-  obtain ⟨n, hn⟩ := (mem_levelAlcove_iff.mp hx).1 i i.property
-  have hlt := coroot'_lt_of_mem_levelAlcove hx i.property
-  rw [hn] at hlt
-  exact ⟨n, by exact_mod_cast hlt, by simp [L, hn]⟩
+  refine Set.Finite.of_finite_image
+    (b.finite_image_mkQ_corootKer (fun _ ↦ ℓ) fun x hx i hi ↦ ?_) (Function.Injective.injOn ?_)
+  · obtain ⟨n, hn⟩ := (mem_levelAlcove_iff.mp hx).1 i hi
+    have hlt := coroot'_lt_of_mem_levelAlcove hx hi
+    rw [hn] at hlt
+    exact ⟨n, by exact_mod_cast hlt, hn⟩
+  · rw [← LinearMap.ker_eq_bot, Submodule.ker_mkQ, eq_bot_iff]
+    exact fun x hx ↦ P.eq_zero_iff_forall_coroot'_eq_zero.mpr (mem_corootKer.mp hx)
 
 end Bound
 

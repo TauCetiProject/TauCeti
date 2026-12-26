@@ -1,0 +1,603 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Data.ZMod.Defs
+public import Mathlib.RingTheory.LocalRing.Basic
+public import TauCeti.LinearAlgebra.Matrix.WeightSupport.Submodule
+import Mathlib.LinearAlgebra.Matrix.DotProduct
+import Mathlib.LinearAlgebra.Matrix.Dual
+import TauCeti.Algebra.Algebra.Hom.CodRestrictOfInjective
+import TauCeti.Algebra.BigOperators.Ring.SquareZero
+import TauCeti.Algebra.Group.Indicator
+import TauCeti.Data.Matrix.ColumnRowPartitioned
+import TauCeti.Data.Matrix.DotProduct
+import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.LinearAlgebra.Matrix.WeightedShift
+import TauCeti.RingTheory.LocalRing.Localization
+
+/-!
+# Lifting cyclic matrices to local domains
+
+Let `r ≥ 1` and let `J` be a finite index set with a degree `d : J → ℤ/r`. A square matrix `T` of
+weight one for `d` (`Matrix.weightSubmodule`) is a cyclic family of linear maps
+`V_0 → V_1 → ⋯ → V_{r-1} → V_0`, where `V_i` has the basis `d⁻¹(i)`; the condition `T ^ r = π`
+says that every composite once around the cycle is multiplication by `π`.
+
+Let `A` be a commutative ring, `π ∈ A`, and `k` a field over `A`. Suppose that the fibres of `d`
+have the same cardinality and that `T` is a matrix of weight one over `k` with `T ^ r = π`. This
+file proves that for every prime `𝔮` of `A` contained in the kernel of `A → k` there are a local
+domain `R` over `A`, in which the kernel of `A → R` is `𝔮`, a surjection `R → k` and a matrix of
+weight one over `R` that lifts `T` and whose `r`th power is still `π`
+(`Matrix.exists_isLocalRing_map_eq_of_pow_eq_smul_one`). In other words, the scheme of such
+matrices is generalizing over `Spec A`.
+
+## The proof
+
+If `T ^ (r - 1) ≠ 0`, then `T` is conjugate, by a matrix of weight zero, to the direct sum of a
+weighted cyclic shift of size `r` and of a matrix `S` of weight one for a degree with smaller
+fibres. The shift lifts, since its only entries are `0`, `1` and `π`, and `S` lifts by induction.
+A matrix of weight zero that is invertible over `k` lifts to an invertible matrix of weight zero
+over the local ring `R`, so `T` lifts.
+
+If `T ^ (r - 1) = 0`, then `π = 0` in `k`. Let `l + 1 < r` be the exponent of nilpotency of `T`.
+We construct a rank-one matrix `E` of weight one with `(T + x E) ^ r = 0` and
+`(T + x E) ^ (l + 1) ≠ 0` over the polynomial ring `k[x]`. By induction on `r - l`, the matrix
+`T + x E` over `k(x)` lifts to a domain over `A`, and the elements of this domain whose image in
+`k(x)` lies in `k[x]` form a domain over which `T` lifts.
+
+The matrix `E` is `v φ` for a vector `v` of degree `j + 1` and a linear form `φ` on the vectors of
+degree `j`. It joins the end of a chain of nonzero vectors `w, T w, …` to the beginning of a chain
+`v, T v, …`. The powers of `T + x E` are computed by
+`TauCeti.add_pow_eq_pow_add_sum_of_mul_pow_mul_eq_zero`, because `E T ^ s E = 0` for `s + 1 < r`
+for reasons of degree. The equality of the cardinalities of the fibres enters here: it gives, from
+a vector of degree `j` that is killed by `T`, a linear form of degree `j + 1` that vanishes on the
+image of `T`.
+
+## Main results
+
+* `Matrix.exists_isLocalRing_map_eq_of_pow_eq_smul_one`: the lifting theorem.
+-/
+
+public section
+
+open Polynomial
+
+universe u v
+
+namespace Matrix
+
+/-! ### Splitting off a full cycle -/
+
+section Split
+
+variable {k : Type*} [Field k] {J : Type v} [Fintype J] [DecidableEq J] {r : ℕ} {d : J → ZMod r}
+  {T : Matrix J J k}
+
+/-- If `T ^ r = c` and `T ^ (r - 1) ≠ 0`, there are homogeneous vectors `V` and linear forms `Ψ`,
+dual to each other, on which `T` acts as the weighted shift. -/
+private theorem exists_cycle (hT : T ∈ weightSubmodule k d 1) {c : k}
+    (hTr : T ^ r = c • 1) (h : T ^ (r - 1) ≠ 0) :
+    ∃ (j : ZMod r) (V : Matrix J (Fin r) k) (Ψ : Matrix (Fin r) J k),
+      (∀ z (s : Fin r), d z ≠ j + (s : ℕ) → V z s = 0) ∧
+      (∀ (s : Fin r) z, d z ≠ j + (s : ℕ) → Ψ s z = 0) ∧
+      Ψ * V = 1 ∧ T * V = V * weightedShift r c ∧ Ψ * T = weightedShift r c * Ψ := by
+  obtain ⟨y, x, hyx⟩ : ∃ y x, (T ^ (r - 1)) y x ≠ 0 := by
+    by_contra! h'
+    exact h (Matrix.ext h')
+  have hTn := pow_mem_weightSubmodule_natCast hT
+  have hdxy : d y - d x = ((r - 1 : ℕ) : ZMod r) :=
+    not_imp_comm.1 (mem_weightSubmodule.1 (hTn _) y x) hyx
+  refine ⟨d x, of fun z s ↦ (T ^ (s : ℕ)) z x,
+    ((T ^ (r - 1)) y x)⁻¹ • of fun (s : Fin r) z ↦ (T ^ (r - 1 - s : ℕ)) y z, fun z s hz ↦ ?_,
+    fun s z hz ↦ ?_, ?_, ?_, ?_⟩
+  · exact mem_weightSubmodule.1 (hTn _) z x fun h ↦ hz (by rw [← h, add_sub_cancel])
+  · refine mul_eq_zero_of_right _ (mem_weightSubmodule.1 (hTn _) y z fun h ↦ hz ?_)
+    have h5 : ((r - 1 - s : ℕ) : ZMod r) + (s : ℕ) = ((r - 1 : ℕ) : ZMod r) := by
+      rw [← Nat.cast_add, Nat.sub_add_cancel (by lia)]
+    linear_combination hdxy - h - h5
+  · ext s t
+    simp only [Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, of_apply, mul_assoc,
+      ← Finset.mul_sum]
+    simp only [← Matrix.mul_apply, ← pow_add, Matrix.one_apply]
+    split_ifs with hst
+    · rw [hst, Nat.sub_add_cancel (by lia), inv_mul_cancel₀ hyx]
+    · refine mul_eq_zero_of_right _ (mem_weightSubmodule.1 (hTn _) y x fun h' ↦ hst ?_)
+      rw [hdxy, ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by lia)] at h'
+      rw [Fin.ext_iff]
+      rcases lt_or_ge (r - 1 - s + t : ℕ) r with hlt | hge
+      · rw [Nat.mod_eq_of_lt hlt] at h'
+        lia
+      · rw [Nat.mod_eq_sub_mod hge, Nat.mod_eq_of_lt (by lia)] at h'
+        lia
+  · simpa only [mulVec_single_one, col_apply] using
+      mul_of_eq_of_mul_weightedShift (T := T) (v := c) (u := Pi.single x 1)
+        (by rw [hTr, smul_mulVec, one_mulVec, op_smul_eq_smul])
+  · rw [Matrix.smul_mul, Matrix.mul_smul]
+    simpa only [single_one_vecMul, row_apply] using congrArg (((T ^ (r - 1)) y x)⁻¹ • ·)
+      (of_mul_eq_weightedShift_mul_of (T := T) (v := c) (φ := Pi.single y 1)
+        (by rw [hTr, vecMul_smul, vecMul_one]))
+
+/-- If `T ^ r = c` and `T ^ (r - 1) ≠ 0`, then `T` is conjugate, by a matrix of weight zero, to the
+direct sum of the weighted shift of size `r` and of a matrix `S` of weight one. -/
+private theorem exists_split (hT : T ∈ weightSubmodule k d 1) {c : k}
+    (hTr : T ^ r = c • 1) (h : T ^ (r - 1) ≠ 0) :
+    ∃ (κ : Type v) (_ : Fintype κ) (_ : DecidableEq κ) (j : ZMod r) (d' : κ → ZMod r)
+      (S : Matrix κ κ k) (e : Fin r ⊕ κ ≃ J) (P : Matrix J J k),
+      (∀ z, d (e z) = Sum.elim (fun s : Fin r ↦ j + (s : ℕ)) d' z) ∧
+      S ∈ weightSubmodule k d' 1 ∧ S ^ r = c • 1 ∧ IsUnit P.det ∧ P ∈ weightSubmodule k d 0 ∧
+      T = P * (fromBlocks (weightedShift r c) 0 0 S).reindex e e * P⁻¹ := by
+  obtain ⟨j, V, Ψ, hV, hΨ, hΨV, hTV, hΨT⟩ := exists_cycle hT hTr h
+  obtain ⟨κ, _, _, d', U, Φ, hU, -, hΨU, hΦV, hΦU, hVU⟩ :=
+    exists_homogeneous_complement_of_mul_eq_one hV hΨ hΨV
+  -- the change of coordinates
+  let B : Matrix J (Fin r ⊕ κ) k := fromCols V U
+  let C : Matrix (Fin r ⊕ κ) J k := fromRows Ψ Φ
+  have hCB : C * B = 1 := by
+    rw [fromRows_mul_fromCols, hΨV, hΨU, hΦV, hΦU, fromBlocks_one]
+  have hBC : B * C = 1 := by rw [fromCols_mul_fromRows, hVU]
+  have hB (z i) (hz : d z ≠ Sum.elim (fun s : Fin r ↦ j + (s : ℕ)) d' i) : B z i = 0 := by
+    rcases i with s | w
+    · exact hV z s hz
+    · exact hU z w hz
+  obtain ⟨e, he⟩ := exists_equiv_forall_ne_zero_of_mul_eq_one hBC hCB
+  replace he (i) : d (e i) = Sum.elim (fun s : Fin r ↦ j + (s : ℕ)) d' i :=
+    not_imp_comm.1 (hB _ i) (he i)
+  let P : Matrix J J k := B.submatrix id e.symm
+  have hPi : P * C.submatrix e.symm id = 1 := by
+    rw [submatrix_mul_equiv, hBC, submatrix_id_id]
+  have hPu : IsUnit P.det := isUnit_det_of_right_inverse hPi
+  have hPd : P ∈ weightSubmodule k d 0 := mem_weightSubmodule.2 fun z w hzw ↦
+    hB _ _ fun h ↦ hzw (by rw [← sub_eq_zero.2 h, ← he, e.apply_symm_apply, id])
+  -- the matrix of `T` in the new coordinates
+  let S : Matrix κ κ k := Φ * T * U
+  have hblock : C * T * B = fromBlocks (weightedShift r c) 0 0 S :=
+    fromRows_mul_mul_fromCols_eq_fromBlocks hΨV hΨU hΦV hTV hΨT
+  have hS : (fromBlocks (weightedShift r c) 0 0 S).reindex e e = P⁻¹ * T * P := by
+    rw [inv_eq_right_inv hPi, ← hblock]
+    simp only [P, reindex_apply]
+    ext
+    simp [Matrix.mul_apply]
+  refine ⟨κ, inferInstance, inferInstance, j, d', S, e, P, he, ?_, ?_, hPu, hPd, ?_⟩
+  · have hSd : P⁻¹ * T * P ∈ weightSubmodule k d 1 := by
+      simpa using SetLike.mul_mem_graded
+        (SetLike.mul_mem_graded (inv_mem_weightSubmodule hPd) hT) hPd
+    refine mem_weightSubmodule.2 fun z w hzw ↦ ?_
+    have h1 := mem_weightSubmodule.1 hSd (e (.inr z)) (e (.inr w))
+      (by simpa only [he, Sum.elim_inr] using hzw)
+    rw [← hS] at h1
+    simpa only [reindex_apply, submatrix_apply, e.symm_apply_apply, fromBlocks_apply₂₂] using h1
+  · have h1 : fromBlocks (weightedShift r c) 0 0 S ^ r = c • 1 :=
+      (reindexAlgEquiv k k e).injective <| by
+        rw [map_smul, map_one, map_pow, coe_reindexAlgEquiv, hS]
+        rw [Matrix.conj_pow' hPu, hTr, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul,
+          nonsing_inv_mul P hPu]
+    rw [fromBlocks_diagonal_pow] at h1
+    simpa [← fromBlocks_one, fromBlocks_smul] using congrArg toBlocks₂₂ h1
+  · rw [hS, Matrix.mul_assoc P⁻¹, mul_nonsing_inv_cancel_left _ _ hPu,
+      mul_nonsing_inv_cancel_right _ _ hPu]
+
+end Split
+
+/-! ### Deforming a nilpotent matrix -/
+
+section Deform
+
+variable {k : Type*} [Field k] {r : ℕ} {J : Type*} [Fintype J] [DecidableEq J] {d : J → ZMod r}
+  {T : Matrix J J k}
+
+/-- The powers of the deformation `T + x E` of `T`, when `E T ^ s E = 0` for `s + 1 < r`. -/
+private theorem deformation_pow {E : Matrix J J k} (hE : ∀ s, s + 1 < r → E * T ^ s * E = 0)
+    {n : ℕ} (hn : n ≤ r) :
+    (C.mapMatrix T + (X : k[X]) • C.mapMatrix E) ^ n = C.mapMatrix (T ^ n) +
+      (X : k[X]) • C.mapMatrix (∑ s ∈ Finset.range n, T ^ (n - 1 - s) * E * T ^ s) := by
+  have h (s : ℕ) (hs : s + 1 < n) :
+      (X : k[X]) • C.mapMatrix E * C.mapMatrix T ^ s * (X : k[X]) • C.mapMatrix E = 0 := by
+    rw [Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, ← map_pow, ← map_mul, ← map_mul,
+      hE s (by lia), map_zero, smul_zero, smul_zero]
+  rw [TauCeti.add_pow_eq_pow_add_sum_of_mul_pow_mul_eq_zero h, map_pow, map_sum, Finset.smul_sum]
+  simp only [Matrix.mul_smul, Matrix.smul_mul, map_mul, map_pow]
+
+/-- The deformation of `T` by the rank-one matrix `z φ` of weight one, where `z` has degree `j + 1`
+and `φ` is a linear form of degree `j`. Its `r`th power vanishes if `T ^ a z = 0` and
+`φ T ^ b = 0` with `a + b ≤ r`, and its power `t + m + 1` does not vanish if `T ^ m z ≠ 0` and
+`φ T ^ t w ≠ 0` for some homogeneous `w`. -/
+private theorem exists_deformation (hT : T ∈ weightSubmodule k d 1) {j : ZMod r}
+    {z φ w : J → k} (hz : (d ⁻¹' {j + 1}).indicator z = z)
+    (hφ : (d ⁻¹' {j}).indicator φ = φ) {a b t m : ℕ} (ha : T ^ a *ᵥ z = 0) (hb : φ ᵥ* T ^ b = 0)
+    (hab : a + b ≤ r) (hw : (d ⁻¹' {j - t}).indicator w = w) (ht : φ ⬝ᵥ (T ^ t *ᵥ w) ≠ 0)
+    (hm : T ^ m *ᵥ z ≠ 0) (hn : t + m + 1 < r) (hTn : T ^ (t + m + 1) = 0) :
+    ∃ M : Matrix J J k[X], M ∈ weightSubmodule k[X] d 1 ∧ M ^ r = 0 ∧ M.map (eval 0) = T ∧
+      M ^ (t + m + 1) ≠ 0 := by
+  let E : Matrix J J k := vecMulVec z φ
+  have hE : E ∈ weightSubmodule k d 1 := by
+    simpa only [add_sub_cancel_left] using vecMulVec_mem_weightSubmodule hz hφ
+  -- composites through `E` twice vanish for reasons of degree
+  have hEE (s : ℕ) (hs : s + 1 < r) : E * T ^ s * E = 0 := by
+    have h0 : φ ⬝ᵥ (T ^ s *ᵥ z) = 0 := by
+      refine dotProduct_mulVec_eq_zero_of_mem_weightSubmodule
+        (pow_mem_weightSubmodule_natCast hT s) hφ hz fun h ↦ ?_
+      have h1 : ((s + 1 : ℕ) : ZMod r) = 0 := by push_cast; linear_combination -h
+      exact absurd (Nat.le_of_dvd s.succ_pos ((ZMod.natCast_eq_zero_iff _ _).1 h1)) (by lia)
+    rw [Matrix.mul_assoc, mul_vecMulVec, vecMulVec_mul_vecMulVec, h0, zero_smul, vecMulVec_zero]
+  refine ⟨C.mapMatrix T + (X : k[X]) • C.mapMatrix E, ?_, ?_, ?_, fun h ↦ ?_⟩
+  · rw [RingHom.mapMatrix_apply, RingHom.mapMatrix_apply]
+    exact add_mem (map_mem_weightSubmodule hT _)
+      (Submodule.smul_mem _ _ (map_mem_weightSubmodule hE _))
+  · rw [deformation_pow hEE le_rfl, pow_eq_zero_of_le hn.le hTn, Finset.sum_eq_zero fun s hs ↦ ?_]
+    · simp
+    · simp only [E, mul_vecMulVec, vecMulVec_mul]
+      rcases le_or_gt a (r - 1 - s) with h | h
+      · rw [← Nat.sub_add_cancel h, pow_add, ← mulVec_mulVec, ha, mulVec_zero, zero_vecMulVec]
+      · rw [← Nat.add_sub_cancel' (show b ≤ s by grind), pow_add, ← vecMul_vecMul, hb,
+          zero_vecMul, vecMulVec_zero]
+  · ext x y
+    simp
+  · -- apply the coefficient of `x` in the power `t + m + 1` to `w`
+    rw [deformation_pow hEE hn.le, hTn, map_zero, zero_add] at h
+    have h0 : ∑ s ∈ Finset.range (t + m + 1), T ^ (t + m + 1 - 1 - s) * E * T ^ s = 0 :=
+      Matrix.map_injective (C_injective (R := k)) <| by
+        beta_reduce
+        rw [← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply, map_zero]
+        exact (smul_eq_zero.1 h).resolve_left X_ne_zero
+    have h1 := congrArg (· *ᵥ w) h0
+    simp only [sum_mulVec, zero_mulVec] at h1
+    rw [Finset.sum_eq_single_of_mem t (by simp)] at h1
+    · rw [show t + m + 1 - 1 - t = m by lia, ← mulVec_mulVec, ← mulVec_mulVec,
+        vecMulVec_mulVec] at h1
+      simp only [op_smul_eq_smul, mulVec_smul] at h1
+      exact smul_ne_zero ht hm h1
+    · intro s hs hst
+      have h2 : φ ⬝ᵥ (T ^ s *ᵥ w) = 0 := by
+        refine dotProduct_mulVec_eq_zero_of_mem_weightSubmodule
+          (pow_mem_weightSubmodule_natCast hT s) hφ hw fun h ↦ hst ?_
+        have h1 : ((s : ℕ) : ZMod r) = (t : ℕ) := by linear_combination -h
+        rw [ZMod.natCast_eq_natCast_iff'] at h1
+        rwa [Nat.mod_eq_of_lt (by grind), Nat.mod_eq_of_lt (by lia)] at h1
+      rw [← mulVec_mulVec, ← mulVec_mulVec, vecMulVec_mulVec, h2]
+      simp
+
+/-- First case of the deformation: some vector `w` outside the kernel of `φ₁` is killed by
+`T ^ (r - (l + 1))`. Its chain is attached to the end of the longest chain of `T`. -/
+private theorem exists_deformation_of_mulVec_eq_zero (hT : T ∈ weightSubmodule k d 1) {l : ℕ}
+    (hl : l + 1 < r) (hTl : T ^ (l + 1) = 0) {x y : J} (hyx : (T ^ l) y x ≠ 0) {φ₁ w : J → k}
+    (hφ₁ : (d ⁻¹' {d y + 1}).indicator φ₁ = φ₁) (hw : φ₁ ⬝ᵥ w ≠ 0)
+    (hTw : T ^ (r - (l + 1)) *ᵥ w = 0) :
+    ∃ M : Matrix J J k[X], M ∈ weightSubmodule k[X] d 1 ∧ M ^ r = 0 ∧ M.map (eval 0) = T ∧
+      M ^ (l + 1) ≠ 0 := by
+  have hTn := pow_mem_weightSubmodule_natCast hT
+  have hdx : d y - l = d x := by
+    rw [← not_imp_comm.1 (mem_weightSubmodule.1 (hTn l) y x) hyx, sub_sub_cancel]
+  refine exists_deformation hT (j := d y)
+    (z := (d ⁻¹' {d y + 1}).indicator w) (φ := Pi.single y 1) (w := Pi.single x 1)
+    (a := r - (l + 1)) (b := l + 1) (t := l) (m := 0) ?_ (Set.indicator_single_of_mem rfl 1) ?_
+    (by rw [hTl, vecMul_zero]) (by lia) (by rw [hdx, Set.indicator_single_of_mem rfl])
+    (by simpa using hyx)
+    (fun h ↦ hw ?_) hl hTl
+  · rw [Set.indicator_indicator, Set.inter_self]
+  · rw [mulVec_indicator_of_mem_weightSubmodule (hTn _), hTw, Set.indicator_zero']
+  · rw [pow_zero, one_mulVec] at h
+    rw [← hφ₁, indicator_dotProduct, h, dotProduct_zero]
+
+/-- Second case of the deformation: no vector outside the kernel of `φ₁` is killed by
+`T ^ (r - (l + 1))`. The chain of such a vector `z` is attached to the beginning of the longest
+chain of `T`. -/
+private theorem exists_deformation_of_mulVec_ne_zero (hT : T ∈ weightSubmodule k d 1) {l : ℕ}
+    (hl : l + 1 < r) (hTl : T ^ (l + 1) = 0) {x y : J} (hyx : (T ^ l) y x ≠ 0) {φ₁ : J → k}
+    (hφ₁0 : φ₁ ≠ 0) (hφ₁ : (d ⁻¹' {d y + 1}).indicator φ₁ = φ₁) (hφ₁T : φ₁ ᵥ* T = 0)
+    (hw : ∀ w, φ₁ ⬝ᵥ w ≠ 0 → T ^ (r - (l + 1)) *ᵥ w ≠ 0) :
+    ∃ M : Matrix J J k[X], M ∈ weightSubmodule k[X] d 1 ∧ M ^ r = 0 ∧ M.map (eval 0) = T ∧
+      M ^ (l + 1) ≠ 0 := by
+  have hTn := pow_mem_weightSubmodule_natCast hT
+  obtain ⟨z, hz⟩ := Function.ne_iff.1 hφ₁0
+  -- the last vector `T ^ t z` that is not in the image of `T ^ (t + 1)`
+  obtain ⟨t, hrt⟩ : ∃ t, r - (l + 1) = t + 1 := ⟨r - (l + 1) - 1, by lia⟩
+  have hmem : T ^ t *ᵥ Pi.single z 1 ∉ LinearMap.range (T ^ (t + 1)).mulVecLin := by
+    rintro ⟨w', hw'⟩
+    refine hw (Pi.single z 1 - T *ᵥ w') ?_ ?_
+    · rw [dotProduct_sub, dotProduct_mulVec, hφ₁T, zero_dotProduct, sub_zero]
+      simpa using hz
+    · rw [mulVecLin_apply] at hw'
+      rw [hrt, pow_succ', ← mulVec_mulVec, mulVec_sub, ← hw', mulVec_mulVec, ← pow_succ, sub_self,
+        mulVec_zero]
+  obtain ⟨f, hf, hfr⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hmem inferInstance
+  obtain ⟨φ, rfl⟩ := (dotProductEquiv k J).surjective f
+  rw [dotProductEquiv_apply_apply] at hf
+  have hφT : φ ᵥ* T ^ (t + 1) = 0 := dotProduct_eq_zero _ fun w ↦ by
+    have h := (Submodule.eq_bot_iff _).1 hfr _
+      (Submodule.mem_map_of_mem (LinearMap.mem_range_self _ w))
+    rwa [dotProductEquiv_apply_apply, mulVecLin_apply, dotProduct_mulVec] at h
+  have hdt : d z + t + 1 = d x := by
+    have h1 : ((l + 1 + t + 1 : ℕ) : ZMod r) = 0 := by
+      rw [show l + 1 + t + 1 = r by lia, ZMod.natCast_self]
+    have h2 : d z = d y + 1 := by
+      rw [← Set.mem_singleton_iff, ← Set.mem_preimage]
+      by_contra h
+      exact hz (by rw [← hφ₁, Set.indicator_of_notMem h, Pi.zero_apply])
+    push_cast at h1
+    linear_combination h2 + not_imp_comm.1 (mem_weightSubmodule.1 (hTn l) y x) hyx + h1
+  obtain ⟨M, hM, hMr, hM0, hMn⟩ := exists_deformation hT
+    (j := d z + t) (z := Pi.single x 1) (φ := (d ⁻¹' {d z + t}).indicator φ) (w := Pi.single z 1)
+    (a := l + 1) (b := t + 1) (t := t) (m := l) (by rw [hdt, Set.indicator_single_of_mem rfl])
+    (by rw [Set.indicator_indicator, Set.inter_self]) (by rw [hTl, zero_mulVec])
+    (by rw [indicator_vecMul_of_mem_weightSubmodule (hTn _), hφT, Set.indicator_zero']) (by lia)
+    (by rw [add_sub_cancel_right, Set.indicator_single_of_mem rfl])
+    (by rwa [indicator_dotProduct, add_comm (d z),
+      ← mulVec_indicator_of_mem_weightSubmodule (hTn t), Set.indicator_single_of_mem rfl])
+    (fun h ↦ hyx (by simpa using congr_fun h y)) (by lia) (pow_eq_zero_of_le (by lia) hTl)
+  exact ⟨M, hM, hMr, hM0, fun h ↦ hMn (pow_eq_zero_of_le (by lia) h)⟩
+
+/-- A nilpotent matrix of weight one with `T ^ (l + 1) = 0`, `l + 1 < r`, has a deformation over
+`k[x]` of weight one whose `r`th power is zero, but whose power `l + 1` is not. -/
+private theorem exists_deformation_of_pow_eq_zero
+    (hd : ∀ i j, Fintype.card {x // d x = i} = Fintype.card {x // d x = j})
+    (hT : T ∈ weightSubmodule k d 1) {l : ℕ} (hl : l + 1 < r) (hTl : T ^ (l + 1) = 0)
+    (hTl' : T ^ l ≠ 0) :
+    ∃ M : Matrix J J k[X], M ∈ weightSubmodule k[X] d 1 ∧ M ^ r = 0 ∧ M.map (eval 0) = T ∧
+      M ^ (l + 1) ≠ 0 := by
+  obtain ⟨y, x, hyx⟩ : ∃ y x, (T ^ l) y x ≠ 0 := by
+    by_contra! h'
+    exact hTl' (Matrix.ext h')
+  have hTn := pow_mem_weightSubmodule_natCast hT l
+  have hdx : l + d x = d y := by
+    rw [← not_imp_comm.1 (mem_weightSubmodule.1 hTn y x) hyx, sub_add_cancel]
+  -- a linear form `φ₁` in the degree after that of `T ^ l x` that vanishes on the image of `T`
+  obtain ⟨φ₁, hφ₁0, hφ₁, hφ₁T⟩ := exists_vecMul_eq_zero_of_mem_weightSubmodule hT
+    (hd (d y) _).le (u := T ^ l *ᵥ Pi.single x 1)
+    (by rw [← hdx, ← mulVec_indicator_of_mem_weightSubmodule hTn,
+      Set.indicator_single_of_mem rfl])
+    (fun h ↦ hyx (by simpa using congr_fun h y))
+    (by rw [mulVec_mulVec, ← pow_succ', hTl, zero_mulVec])
+  rw [add_comm] at hφ₁
+  by_cases! hw : ∃ w, φ₁ ⬝ᵥ w ≠ 0 ∧ T ^ (r - (l + 1)) *ᵥ w = 0
+  · obtain ⟨w, hw, hTw⟩ := hw
+    exact exists_deformation_of_mulVec_eq_zero hT hl hTl hyx hφ₁ hw hTw
+  · exact exists_deformation_of_mulVec_ne_zero hT hl hTl hyx hφ₁0 hφ₁ hφ₁T hw
+
+end Deform
+
+/-! ### Lifts to domains -/
+
+section Lift
+
+variable {A k : Type u} [CommRing A] [Field k] [Algebra A k] {J : Type*} [Fintype J] [DecidableEq J]
+
+/-- The matrix `T` over `k`, of weight `β`, lifts to a matrix `T'` of weight `β` with `T' ^ n = π`
+over a domain that is an `A`-algebra with kernel `𝔮` and surjects onto `k`. -/
+private def HasLift {X : Type*} [AddGroup X] (π : A) (𝔮 : Ideal A) (d : J → X) (β : X) (n : ℕ)
+    (T : Matrix J J k) : Prop :=
+  ∃ (R : Type u) (_ : CommRing R) (_ : IsDomain R) (_ : Algebra A R) (f : R →ₐ[A] k)
+    (T' : Matrix J J R), Function.Surjective f ∧ RingHom.ker (algebraMap A R) = 𝔮 ∧
+      T' ∈ weightSubmodule R d β ∧ T' ^ n = algebraMap A R π • 1 ∧ T'.map f = T
+
+variable {X : Type*} [AddGroup X] {π : A} {𝔮 : Ideal A} {d : J → X} {β : X} {n : ℕ}
+  {T : Matrix J J k}
+
+/-- The domain can be replaced by its localization at the kernel of the map to `k`. -/
+private theorem HasLift.exists_isLocalRing (h : HasLift π 𝔮 d β n T) :
+    ∃ (R : Type u) (_ : CommRing R) (_ : IsDomain R) (_ : IsLocalRing R) (_ : Algebra A R)
+      (f : R →ₐ[A] k) (T' : Matrix J J R), Function.Surjective f ∧
+      RingHom.ker (algebraMap A R) = 𝔮 ∧ T' ∈ weightSubmodule R d β ∧
+      T' ^ n = algebraMap A R π • 1 ∧ T'.map f = T := by
+  obtain ⟨R, _, _, _, f, T', hf, hker, hT', hpow, rfl⟩ := h
+  obtain ⟨L, _, _, _, _, i, g, hi, rfl⟩ := f.exists_isLocalRing_comp_eq
+  refine ⟨L, _, inferInstance, inferInstance, _, g, T'.map i, fun y ↦ ?_, ?_,
+    map_mem_weightSubmodule hT' _, ?_, ?_⟩
+  · obtain ⟨x, rfl⟩ := hf y
+    exact ⟨i x, rfl⟩
+  · rw [← hker, ← i.comp_algebraMap]
+    exact RingHom.ker_comp_of_injective _ hi
+  · rw [← AlgHom.mapMatrix_apply, ← map_pow, hpow, algebraMap_smul, map_smul, map_one,
+      algebraMap_smul]
+  · rw [Matrix.map_map, AlgHom.coe_comp]
+
+/-- Lifts can be conjugated by invertible matrices of weight zero. -/
+private theorem HasLift.conj (h : HasLift π 𝔮 d β n T) {P : Matrix J J k} (hP : IsUnit P.det)
+    (hPd : P ∈ weightSubmodule k d 0) : HasLift π 𝔮 d β n (P * T * P⁻¹) := by
+  obtain ⟨R, _, _, _, _, f, T', hf, hker, hT', hpow, rfl⟩ := h.exists_isLocalRing
+  classical
+  -- lift the entries of `P`, keeping its zero entries
+  choose s hs using hf
+  let Q : Matrix J J R := of fun i j ↦ if P i j = 0 then 0 else s (P i j)
+  have hQ : Q.map f = P := by
+    ext i j
+    by_cases h : P i j = 0 <;> simp [Q, h, hs]
+  have hQd : Q ∈ weightSubmodule R d 0 := mem_weightSubmodule.2 fun a b hab ↦ by
+    simp [Q, mem_weightSubmodule.1 hPd a b hab]
+  have hloc : IsLocalHom (f : R →+* k) :=
+    .of_surjective _ fun x ↦ ⟨s x, hs x⟩
+  have hQu : IsUnit Q.det := by
+    rwa [← isUnit_det_map_iff (f : R →+* k), RingHom.coe_coe, hQ]
+  have hQi : Q⁻¹.map f = P⁻¹ := by
+    rw [← hQ]
+    exact map_nonsing_inv (f : R →+* k) Q
+  refine ⟨R, _, inferInstance, _, f, Q * T' * Q⁻¹, fun x ↦ ⟨s x, hs x⟩, hker, ?_, ?_, ?_⟩
+  · simpa using SetLike.mul_mem_graded (SetLike.mul_mem_graded hQd hT')
+      (inv_mem_weightSubmodule hQd)
+  · rw [Matrix.conj_pow hQu, hpow, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul,
+      mul_nonsing_inv _ hQu]
+  · rw [Matrix.map_mul, Matrix.map_mul, hQ, hQi]
+
+/-- **Specialization.** If a matrix over `k[x]` lifts over `k(x)`, then its value at `x = 0` lifts
+over `k`: restrict the lift to the elements whose image in `k(x)` lies in `k[x]`. -/
+private theorem HasLift.of_eval {M : Matrix J J k[X]}
+    (h : HasLift π 𝔮 d β n (M.map (algebraMap k[X] (FractionRing k[X])))) :
+    HasLift π 𝔮 d β n (M.map (eval 0)) := by
+  obtain ⟨R, _, _, _, f, T', hf, hker, hT', hpow, hfT⟩ := h
+  let i : k[X] →ₐ[A] FractionRing k[X] := IsScalarTower.toAlgHom A k[X] _
+  obtain ⟨S, g, -, hg⟩ := f.exists_subalgebra_apply_eq (i := i) (IsFractionRing.injective _ _)
+    ((aeval (0 : k)).restrictScalars A)
+  have hTM (a b : J) : f (T' a b) = i (M a b) := by simpa [i] using congr_fun₂ hfT a b
+  choose hS₀ hgT using fun a b ↦ hg _ _ (hTM a b)
+  let T₀ : Matrix J J S := of fun a b ↦ ⟨T' a b, hS₀ a b⟩
+  have hS : Function.Injective S.val := Subtype.val_injective
+  refine ⟨S, inferInstance, inferInstance, inferInstance, g, T₀, fun c ↦ ?_, ?_, ?_, ?_, ?_⟩
+  · obtain ⟨x, hx⟩ := hf (i (C c))
+    obtain ⟨hxS, hgx⟩ := hg x (C c) hx
+    exact ⟨⟨x, hxS⟩, by simp [hgx]⟩
+  · rw [← hker, ← S.val.comp_algebraMap]
+    exact (RingHom.ker_comp_of_injective _ hS).symm
+  · exact mem_weightSubmodule.2 fun a b hab ↦ Subtype.ext (mem_weightSubmodule.1 hT' a b hab)
+  · have hT₀ : S.val.mapMatrix T₀ = T' := by
+      ext a b
+      simp [T₀]
+    refine Matrix.map_injective hS ?_
+    beta_reduce
+    rw [← AlgHom.mapMatrix_apply, ← AlgHom.mapMatrix_apply, map_pow, hT₀, hpow, algebraMap_smul,
+      algebraMap_smul, map_smul, map_one]
+  · ext a b
+    rw [map_apply, map_apply]
+    exact (hgT a b).trans (by simp [coe_aeval_eq_eval])
+
+/-- The empty matrix lifts to every domain over `A` with kernel `𝔮` that surjects onto `k`. -/
+private theorem HasLift.of_isEmpty [IsEmpty J] [𝔮.IsPrime] (h𝔮 : 𝔮 ≤ RingHom.ker (algebraMap A k)) :
+    HasLift π 𝔮 d β n T := by
+  obtain ⟨R, _, _, _, _, f, hf, hker⟩ := Ideal.exists_isLocalRing_ker_algebraMap_eq h𝔮
+  exact ⟨R, _, inferInstance, _, f, 0, hf, hker, zero_mem _, Subsingleton.elim _ _,
+    Subsingleton.elim _ _⟩
+
+/-- Lifts are compatible with bijections of the index sets that preserve the degree. -/
+private theorem HasLift.reindex {J' : Type*} [Fintype J'] [DecidableEq J'] {d' : J' → X}
+    (e : J ≃ J') (he : ∀ x, d' (e x) = d x) (h : HasLift π 𝔮 d β n T) :
+    HasLift π 𝔮 d' β n (T.reindex e e) := by
+  obtain ⟨R, _, _, _, f, T', hf, hker, hT', hpow, rfl⟩ := h
+  refine ⟨R, _, inferInstance, _, f, T'.reindex e e, hf, hker, ?_, ?_, ?_⟩
+  · refine mem_weightSubmodule.2 fun a b hab ↦ mem_weightSubmodule.1 hT' _ _ ?_
+    rwa [← he, ← he, e.apply_symm_apply, e.apply_symm_apply]
+  · rw [← coe_reindexAlgEquiv R R, ← map_pow, hpow, map_smul, map_one]
+  · rw [reindex_apply, reindex_apply, submatrix_map]
+
+/-- The direct sum of the weighted shift with wrap entry `π` and a matrix that lifts has a lift. -/
+private theorem HasLift.fromBlocks_weightedShift {π : A} {𝔮 : Ideal A} {r : ℕ} {d : J → ZMod r}
+    {T : Matrix J J k} (j : ZMod r) (h : HasLift π 𝔮 d 1 r T) :
+    HasLift π 𝔮 (Sum.elim (fun s : Fin r ↦ j + (s : ℕ)) d) 1 r
+      (fromBlocks (weightedShift r (algebraMap A k π)) 0 0 T) := by
+  obtain ⟨R, _, _, _, f, T', hf, hker, hT', hpow, rfl⟩ := h
+  refine ⟨R, _, inferInstance, _, f, fromBlocks (weightedShift r (algebraMap A R π)) 0 0 T', hf,
+    hker, mem_weightSubmodule.2 ?_, ?_, ?_⟩
+  · rintro (a | a) (b | b) hab
+    · rw [fromBlocks_apply₁₁]
+      exact mem_weightSubmodule.1 (weightedShift_mem_weightSubmodule _ j) a b hab
+    · rw [fromBlocks_apply₁₂, Matrix.zero_apply]
+    · rw [fromBlocks_apply₂₁, Matrix.zero_apply]
+    · rw [fromBlocks_apply₂₂]
+      exact mem_weightSubmodule.1 hT' a b hab
+  · rw [fromBlocks_diagonal_pow, weightedShift_pow_card, hpow, ← fromBlocks_one, fromBlocks_smul,
+      smul_zero, smul_zero, scalar_apply, ← smul_one_eq_diagonal]
+  · rw [fromBlocks_map, Matrix.map_zero _ (map_zero f), Matrix.map_zero _ (map_zero f)]
+    congr 1
+    ext a b
+    simp only [map_apply, weightedShift_apply, apply_ite f, map_one, map_zero, f.commutes]
+
+omit [DecidableEq J] in
+/-- The fibres of the degree on the complement of a full cycle have one element less. -/
+private theorem card_fiber_of_sum_equiv {κ : Type*} [Fintype κ] {r q : ℕ} [NeZero r]
+    {d : J → ZMod r} (hd : ∀ i, Fintype.card {x // d x = i} = q + 1) {j : ZMod r}
+    {d' : κ → ZMod r} (e : Fin r ⊕ κ ≃ J)
+    (he : ∀ z, d (e z) = Sum.elim (fun s : Fin r ↦ j + (s : ℕ)) d' z) (i : ZMod r) :
+    Fintype.card {x // d' x = i} = q := by
+  have h1 : Fintype.card {s : Fin r // j + ((s : ℕ) : ZMod r) = i} = 1 := by
+    simp only [← eq_sub_iff_add_eq', ZMod.card_subtype_natCast_fin_val_eq]
+  have h2 := hd i
+  rw [← Fintype.card_congr (e.subtypeEquiv (p := fun z ↦ d (e z) = i) fun _ ↦ Iff.rfl),
+    Fintype.card_congr Equiv.subtypeSum, Fintype.card_sum] at h2
+  simp only [he, Sum.elim_inl, Sum.elim_inr, h1] at h2
+  lia
+
+/-- Every matrix of degree one with `T ^ r = π` and fibres of cardinality `q` lifts. -/
+private def LiftsAll (π : A) (𝔮 : Ideal A) (r q : ℕ) : Prop :=
+  ∀ ⦃k : Type u⦄ [Field k] [Algebra A k], 𝔮 ≤ RingHom.ker (algebraMap A k) →
+    ∀ ⦃J : Type v⦄ [Fintype J] [DecidableEq J] ⦃d : J → ZMod r⦄,
+      (∀ i, Fintype.card {x // d x = i} = q) → ∀ ⦃T : Matrix J J k⦄, T ∈ weightSubmodule k d 1 →
+        T ^ r = algebraMap A k π • 1 → HasLift π 𝔮 d 1 r T
+
+/-- The inductive step: the claim for fibres of cardinality `q` implies the claim for fibres of
+cardinality `q + 1`, by induction on `m` for the matrices with `T ^ (r - 1 - m) ≠ 0`. -/
+private theorem hasLift_of_pow_ne_zero {k : Type u} [Field k] [Algebra A k] {J : Type v} [Fintype J]
+    [DecidableEq J] {π : A} {𝔮 : Ideal A} {r q : ℕ} [NeZero r] (ih : LiftsAll.{u, v} π 𝔮 r q)
+    (h𝔮 : 𝔮 ≤ RingHom.ker (algebraMap A k)) {d : J → ZMod r}
+    (hd : ∀ i, Fintype.card {x // d x = i} = q + 1) {T : Matrix J J k}
+    (hT : T ∈ weightSubmodule k d 1) (hTr : T ^ r = algebraMap A k π • 1) (m : ℕ)
+    (h : T ^ (r - 1 - m) ≠ 0) : HasLift π 𝔮 d 1 r T := by
+  induction m generalizing k with
+  | zero =>
+    obtain ⟨κ, _, _, j, d', S, e, P, he, hS, hSr, hPu, hPd, rfl⟩ := exists_split hT hTr h
+    exact (((ih h𝔮 (card_fiber_of_sum_equiv hd e he) hS hSr).fromBlocks_weightedShift j).reindex e
+      he).conj hPu hPd
+  | succ m ihm =>
+    by_cases h' : T ^ (r - 1 - m) = 0
+    · -- deform `T` to a matrix whose power `r - 1 - m` does not vanish
+      -- the exponents differ, as one power of `T` vanishes and the other does not
+      have h0 : r - 1 - (m + 1) ≠ r - 1 - m := fun h0 ↦ h (h0 ▸ h')
+      have hm : r - 1 - m = r - 1 - (m + 1) + 1 := by lia
+      have : Nonempty J := by
+        by_contra hJ
+        rw [not_nonempty_iff] at hJ
+        exact h (Subsingleton.elim _ _)
+      have hπ : algebraMap A k π = 0 := by
+        rw [pow_eq_zero_of_le (by lia) h'] at hTr
+        exact (smul_eq_zero.1 hTr.symm).resolve_right one_ne_zero
+      obtain ⟨M, hM, hMr, rfl, hMn⟩ := exists_deformation_of_pow_eq_zero
+        (fun i j ↦ (hd i).trans (hd j).symm) hT (by lia) (hm ▸ h') h
+      let K := FractionRing k[X]
+      refine .of_eval (ihm (h𝔮.trans fun x hx ↦ ?_) (map_mem_weightSubmodule hM _) ?_ ?_)
+      · rw [RingHom.mem_ker] at hx ⊢
+        rw [IsScalarTower.algebraMap_apply A k K, hx, map_zero]
+      · rw [IsScalarTower.algebraMap_apply A k K, hπ, map_zero, zero_smul,
+          ← RingHom.mapMatrix_apply, ← map_pow, hMr, map_zero]
+      · rw [← RingHom.mapMatrix_apply, ← map_pow, hm, RingHom.mapMatrix_apply]
+        exact fun h0 ↦ hMn <| Matrix.map_injective (IsFractionRing.injective k[X] K) <|
+          h0.trans (Matrix.map_zero _ (map_zero _)).symm
+    · exact ihm h𝔮 hT hTr h'
+
+private theorem liftsAll (π : A) (𝔮 : Ideal A) [𝔮.IsPrime] (r : ℕ) [NeZero r] (q : ℕ) :
+    LiftsAll.{u, v} π 𝔮 r q := by
+  induction q with
+  | zero =>
+    intro k _ _ h𝔮 J _ _ d hd T _ _
+    have : IsEmpty J := ⟨fun x ↦ (Fintype.card_eq_zero_iff.1 (hd (d x))).false ⟨x, rfl⟩⟩
+    exact .of_isEmpty h𝔮
+  | succ q ih =>
+    intro k _ _ h𝔮 J _ _ d hd T hT hTr
+    obtain ⟨x, -⟩ := Fintype.card_pos_iff.1 (q.succ_pos.trans_eq (hd 0).symm)
+    have : Nonempty J := ⟨x⟩
+    exact hasLift_of_pow_ne_zero ih h𝔮 hd hT hTr (r - 1) (by simp)
+
+/-- **Lifting cyclic matrices.** Let `k` be a field over the commutative ring `A`, let `J` be a
+finite index set with a degree `d : J → ℤ/r` all of whose fibres have the same cardinality, and let
+`T` be a matrix over `k` of weight one with `T ^ r = π`. For every prime `𝔮` of `A` below the kernel
+of `A → k` there are a local domain `R` over `A` such that the kernel of `A → R` is `𝔮`, a
+surjection of `A`-algebras `f : R → k`, and a matrix `T'` over `R` of weight one with `T' ^ r = π`
+that `f` maps to `T`.
+
+The fibres need the same cardinality. For `r = 2` and one basis vector `e` in degree `0`, the matrix
+`T = 0` has weight one and `T ^ 2 = 0`, but it is the only matrix of weight one, so it does not lift
+to a domain in which `π ≠ 0`. -/
+theorem exists_isLocalRing_map_eq_of_pow_eq_smul_one {A k : Type u} [CommRing A] [Field k]
+    [Algebra A k] {π : A} {𝔮 : Ideal A} [𝔮.IsPrime] (h𝔮 : 𝔮 ≤ RingHom.ker (algebraMap A k)) {r : ℕ}
+    {J : Type v} [Fintype J] [DecidableEq J] {d : J → ZMod r} {q : ℕ}
+    (hd : ∀ i, Fintype.card {x // d x = i} = q) {T : Matrix J J k} (hT : T ∈ weightSubmodule k d 1)
+    (hTr : T ^ r = algebraMap A k π • 1) :
+    ∃ (R : Type u) (_ : CommRing R) (_ : IsDomain R) (_ : IsLocalRing R) (_ : Algebra A R)
+      (f : R →ₐ[A] k) (T' : Matrix J J R), Function.Surjective f ∧
+      RingHom.ker (algebraMap A R) = 𝔮 ∧ T' ∈ weightSubmodule R d 1 ∧
+      T' ^ r = algebraMap A R π • 1 ∧ T'.map f = T := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · -- the finite set `J` misses some degree in `ℤ/0 = ℤ`, so all fibres are empty
+    obtain ⟨i, hi⟩ := Infinite.exists_notMem_finset (α := ZMod 0) (Finset.univ.image d)
+    have hq : q = 0 := (hd i).symm.trans <| Fintype.card_eq_zero_iff.2
+      ⟨fun x ↦ hi (Finset.mem_image.2 ⟨x, Finset.mem_univ _, x.property⟩)⟩
+    have : IsEmpty J :=
+      ⟨fun x ↦ (Fintype.card_eq_zero_iff.1 ((hd (d x)).trans hq)).false ⟨x, rfl⟩⟩
+    exact (HasLift.of_isEmpty h𝔮).exists_isLocalRing
+  · have : NeZero r := ⟨hr⟩
+    exact (liftsAll π 𝔮 r q h𝔮 hd hT hTr).exists_isLocalRing
+
+end Lift
+
+end Matrix

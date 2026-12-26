@@ -50,12 +50,11 @@ This also supplies the exponential moments used to identify noncentral Gaussian-
   `TauCeti.Probability.mgf_mul_sq_gaussianReal` — the exponential moments of `w * x ^ 2` are
   finite exactly when `2 * t * w < 1`, where the moment-generating function is
   `(1 - 2 * t * w) ^ (-1 / 2)`;
-* `ProbabilityTheory.HasLaw.integrable_exp_mul_sq_gaussianReal_iff` and
-  `ProbabilityTheory.HasLaw.integral_exp_mul_sq_gaussianReal` — the same for `exp (t * Y ^ 2)`,
-  where `Y` is a centred Gaussian variable of variance `v`, with `w = v`;
 * `TauCeti.Probability.mem_integrableExpSet_sum_mul_sq_pi_gaussianReal_iff` and
   `TauCeti.Probability.mgf_sum_mul_sq_pi_gaussianReal` — the same for a weighted sum of squares of
   independent standard Gaussian coordinates, with the product of the one-dimensional values.
+* `ProbabilityTheory.HasLaw.integrable_exp_mul_sq_gaussianReal_iff` — for a centred Gaussian
+  variable `Y` of variance `v`, `exp (t * Y ^ 2)` is integrable exactly when `2 * t * v < 1`;
 * `TauCeti.Probability.mem_integrableExpSet_sq_sum_mul_pi_gaussianReal_iff` — the exponential
   moments of the square of a linear form `∑ j, b j * c j` are finite exactly when
   `2 * t * ∑ j, b j ^ 2 < 1`.
@@ -210,21 +209,6 @@ theorem _root_.ProbabilityTheory.HasLaw.integrable_exp_mul_sq_gaussianReal_iff
     ← Function.comp_def (fun y ↦ exp (t * y ^ 2)), hY.integrable_comp_iff hc.aestronglyMeasurable,
     ← hZ.integrable_comp_iff hc.aestronglyMeasurable]
   simp [Function.comp_def, mul_pow]
-
-/-- **Exponential square moments of a centred Gaussian variable.** If `Y` has law
-`gaussianReal 0 v` and `2 * t * v < 1`, then `𝔼 exp (t * Y ^ 2) = (1 - 2 * t * v) ^ (-1 / 2)`. -/
-theorem _root_.ProbabilityTheory.HasLaw.integral_exp_mul_sq_gaussianReal
-    (hY : HasLaw Y (gaussianReal 0 v) P) {t : ℝ} (ht : 2 * t * v < 1) :
-    ∫ ω, exp (t * Y ω ^ 2) ∂P = (1 - 2 * t * v) ^ (-1 / 2 : ℝ) := by
-  have hc : Continuous fun y : ℝ ↦ exp (t * y ^ 2) := by fun_prop
-  -- `Y` has the law of `√v` times a standard Gaussian variable.
-  have hZ : HasLaw (√(v : ℝ) * ·) (gaussianReal 0 v) (gaussianReal 0 1) :=
-    ⟨by fun_prop, gaussianReal_zero_one_map_const_mul _ (Real.sq_sqrt v.coe_nonneg)⟩
-  have h := (hY.integral_comp hc.aestronglyMeasurable).trans
-    (hZ.integral_comp hc.aestronglyMeasurable).symm
-  simp only [Function.comp_def, mul_pow, Real.sq_sqrt v.coe_nonneg] at h
-  rw [h]
-  exact mgf_mul_sq_gaussianReal ht
 
 end HasLaw
 

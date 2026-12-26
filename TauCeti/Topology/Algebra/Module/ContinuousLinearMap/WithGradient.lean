@@ -36,9 +36,10 @@ regular as the data `g`, `α`, `v` wherever `α v ≠ 0`.
 * `ContinuousLinearMap.withGradient_def`: `g'` as a combination of `g` and of products of the
   covectors `α` and `g v`.
 * `ContinuousLinearMap.withGradient_apply_eq`: the formula `g (P w, P z) + α w * α z / α v`.
+* `ContinuousLinearMap.withGradient_eq_self_of_apply_eq_zero`: `g' = g` when `α v = 0`.
 * `ContinuousLinearMap.withGradient_apply_left_self`: `g' (v, z) = α z`.
 * `ContinuousLinearMap.withGradient_comm`, `ContinuousLinearMap.withGradient_apply_self_pos`: `g'`
-  is symmetric and positive definite when `g` is and `α v > 0`.
+  is symmetric when `g` is, and positive definite when moreover `g` is and `α v ≥ 0`.
 * `ContinuousLinearMap.withGradient_eq_self`: `g' = g` when `g v = α`.
 
 ## References
@@ -79,6 +80,12 @@ theorem withGradient_apply (w z : V) :
 
 variable {g α v}
 
+/-- If `α v = 0`, the modified form `g.withGradient α v` is `g`, since division by zero is zero. -/
+@[simp]
+theorem withGradient_eq_self_of_apply_eq_zero (hv : α v = 0) : g.withGradient α v = g := by
+  ext w z
+  simp [withGradient_apply, hv]
+
 /-- **The vector `v` is the `g'`-gradient of `α`**: `g' (v, z) = α z`. -/
 @[simp]
 theorem withGradient_apply_left_self (hv : α v ≠ 0) (z : V) : g.withGradient α v v z = α z := by
@@ -87,10 +94,14 @@ theorem withGradient_apply_left_self (hv : α v ≠ 0) (z : V) : g.withGradient 
   ring
 
 /-- For symmetric `g`, `g' (w, z) = g (P w, P z) + α w * α z / α v` with
-`P w = w - (α w / α v) • v` the projection onto the kernel of `α` along `v`. -/
-theorem withGradient_apply_eq (hg : ∀ w z, g w z = g z w) (hv : α v ≠ 0) (w z : V) :
+`P w = w - (α w / α v) • v`. When `α v ≠ 0`, `P` is the projection onto the kernel of `α` along
+`v`; when `α v = 0`, `P` is the identity and both sides are `g w z`. -/
+theorem withGradient_apply_eq (hg : ∀ w z, g w z = g z w) (w z : V) :
     g.withGradient α v w z =
       g (w - (α w / α v) • v) (z - (α z / α v) • v) + α w * α z / α v := by
+  by_cases hv : α v = 0
+  · rw [withGradient_eq_self_of_apply_eq_zero hv]
+    simp [hv]
   simp only [withGradient_apply, map_sub, map_smul, sub_apply, smul_apply, smul_eq_mul,
     hg w v]
   field_simp
@@ -102,11 +113,13 @@ theorem withGradient_comm (hg : ∀ w z, g w z = g z w) (w z : V) :
   rw [withGradient_apply, withGradient_apply, hg w z]
   ring
 
-/-- `g'` is positive definite when `g` is and `α v > 0`. -/
+/-- `g'` is positive definite when `g` is and `α v ≥ 0`; if `α v = 0`, then `g' = g`. -/
 theorem withGradient_apply_self_pos (hg : ∀ w z, g w z = g z w)
-    (hpos : ∀ w, w ≠ 0 → 0 < g w w) (hv : 0 < α v) {w : V} (hw : w ≠ 0) :
+    (hpos : ∀ w, w ≠ 0 → 0 < g w w) (hv : 0 ≤ α v) {w : V} (hw : w ≠ 0) :
     0 < g.withGradient α v w w := by
-  rw [withGradient_apply_eq hg hv.ne']
+  rcases hv.eq_or_lt with hv | hv
+  · simpa [withGradient_eq_self_of_apply_eq_zero hv.symm] using hpos w hw
+  rw [withGradient_apply_eq hg]
   have hnonneg : ∀ u, 0 ≤ g u u := fun u ↦ by
     rcases eq_or_ne u 0 with rfl | hu
     · simp
@@ -117,8 +130,9 @@ theorem withGradient_apply_self_pos (hg : ∀ w z, g w z = g z w)
   · exact add_pos_of_nonneg_of_pos (hnonneg _) (div_pos (mul_self_pos.2 hαw) hv)
 
 /-- `g'` is `g` itself when `v` is already the `g`-gradient of `α`. -/
-theorem withGradient_eq_self (hgv : ∀ z, g v z = α z) (hv : α v ≠ 0) :
-    g.withGradient α v = g := by
+theorem withGradient_eq_self (hgv : ∀ z, g v z = α z) : g.withGradient α v = g := by
+  by_cases hv : α v = 0
+  · exact withGradient_eq_self_of_apply_eq_zero hv
   ext w z
   simp only [withGradient_apply, hgv]
   field_simp

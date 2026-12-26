@@ -29,13 +29,23 @@ is sent to an upper bound.
   that are monotone along edges.
 * `CategoryTheory.nerve.hom_ext_of_preorder`: maps to the nerve of a preorder agree when they agree
   on vertices.
+* `CategoryTheory.nerve.range_nerveMap_subtype`: the diagram in `nerve P` given by the inclusion of
+  a subset `s` of `P` has the elements of `s` as vertices.
+* `CategoryTheory.nerve.small_sigma`: the simplices of the nerve of a small preorder form a small
+  type.
+* `CategoryTheory.nerve.mono_nerveMap_of_injective`: an injective monotone map induces a
+  monomorphism of nerves.
+* `CategoryTheory.nerve.mem_range_nerveMap_app_iff`: a chain comes from the source of an order
+  embedding exactly when all its elements do.
+* `CategoryTheory.nerve.obj_le_of_isMax`: an element of a chain that is maximal in the preorder is
+  the greatest element of the chain.
 -/
 
 public section
 
 open CategoryTheory Opposite Simplicial
 
-universe u
+universe w u
 
 namespace CategoryTheory.nerve
 
@@ -80,6 +90,44 @@ lemma hom_ext_of_preorder {f f' : X ⟶ nerve P}
   have hf' := congrArg nerveEquiv (f'.naturality_apply (SimplexCategory.const ⦋0⦌ n.unop i).op s)
   exact hf.symm.trans ((h _).trans hf')
 
+/-- A functor between preorders that is injective on objects induces a monomorphism of nerves. -/
+lemma mono_nerveMap_of_injective {Q : Type u} [Preorder Q] {F : P ⥤ Q}
+    (hF : Function.Injective F.obj) : Mono (nerveMap F) := by
+  have (n : SimplexCategoryᵒᵖ) : Mono ((nerveMap F).app n) :=
+    (mono_iff_injective _).2 fun s t h ↦ nerve.ext_of_isThin <| funext fun i ↦ hF <| by
+      rw [← nerveMap_app_obj, h, nerveMap_app_obj]
+  exact NatTrans.mono_of_mono_app _
+
+/-- The nerve of an order embedding is a monomorphism. -/
+instance mono_nerveMap_orderEmbedding {Q : Type u} [Preorder Q] (f : P ↪o Q) :
+    Mono (nerveMap f.monotone.functor) :=
+  mono_nerveMap_of_injective f.injective
+
+/-- A chain of a preorder lies in the image of the nerve of an order embedding exactly when each
+of its elements lies in the image of the embedding. -/
+lemma mem_range_nerveMap_app_iff {Q : Type u} [Preorder Q] (f : P ↪o Q) {n : ℕ}
+    (s : (nerve Q) _⦋n⦌) :
+    s ∈ Set.range ((nerveMap f.monotone.functor).app (op ⦋n⦌)) ↔
+      ∀ i : Fin (n + 1), s.obj i ∈ Set.range f := by
+  constructor
+  · rintro ⟨t, rfl⟩ i
+    exact ⟨t.obj i, (nerveMap_app_obj f.monotone.functor t i).symm⟩
+  · intro h
+    choose g hg using h
+    have hmono : Monotone g := fun i j hij ↦ by
+      rw [← f.le_iff_le, hg, hg]
+      exact (s.map (homOfLE hij)).le
+    exact ⟨hmono.functor, nerve.ext_of_isThin <| funext fun i ↦
+      (nerveMap_app_obj _ _ i).trans (hg i)⟩
+
+/-- If an element of a chain of a preorder `P` is maximal in `P`, then it is the greatest element of
+the chain. -/
+lemma obj_le_of_isMax {n : ℕ} (s : (nerve P) _⦋n⦌) {i : Fin (n + 1)} (hi : IsMax (s.obj i))
+    (j : Fin (n + 1)) : s.obj j ≤ s.obj i := by
+  obtain h | h := le_total i j
+  · exact hi (s.map (homOfLE h)).le
+  · exact (s.map (homOfLE h)).le
+
 /-- Maps from a simplicial set `X` to the nerve of a preorder `P` correspond to maps
 `X _⦋0⦌ → P` on vertices that are monotone along the edges of `X`. -/
 def homEquivOfPreorder :
@@ -97,6 +145,27 @@ lemma homEquivOfPreorder_apply_coe (f : X ⟶ nerve P) (x : X _⦋0⦌) :
 lemma homEquivOfPreorder_symm_apply (g : {g : X _⦋0⦌ → P // ∀ ⦃x y⦄, X.Edge x y → g x ≤ g y}) :
     homEquivOfPreorder.symm g = homOfVertex g.val g.property :=
   (rfl)
+
+/-- The inclusion of a subset `s` of `P` induces a map `nerve s ⟶ nerve P` whose values on vertices
+are the elements of `s`. -/
+lemma range_nerveMap_subtype (s : Set P) :
+    (Set.range fun v : (nerve s) _⦋0⦌ ↦
+      nerveEquiv ((nerveMap (Subtype.val_monotone (· ∈ s)).functor).app _ v)) = s := by
+  have key (v : (nerve s) _⦋0⦌) : nerveEquiv
+      ((nerveMap (Subtype.val_monotone (· ∈ s)).functor).app _ v) = (nerveEquiv v).val := by
+    obtain ⟨x, rfl⟩ := nerveEquiv.symm.surjective v
+    rw [nerveMap_app_nerveEquiv_symm, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
+      Monotone.functor_obj]
+  simp only [key]
+  exact (nerveEquiv.surjective.range_comp Subtype.val).trans Subtype.range_coe
+
+variable (P) in
+/-- The simplices of the nerve of a `w`-small preorder form a `w`-small type, since a simplex is
+determined by its vertices. -/
+instance small_sigma [Small.{w} P] : Small.{w} (Σ n : ℕ, (nerve P) _⦋n⦌) :=
+  have (n : ℕ) : Small.{w} ((nerve P) _⦋n⦌) :=
+    small_of_injective (f := fun x : (nerve P) _⦋n⦌ ↦ x.obj) fun _ _ ↦ nerve.ext_of_isThin
+  inferInstance
 
 @[simp] theorem representableBy_homEquiv_obj {m n : ℕ} {α : Type u} [Preorder α]
     (e : α ≃o Fin (n + 1)) (θ : ⦋m⦌ ⟶ ⦋n⦌) (i : Fin (m + 1)) :

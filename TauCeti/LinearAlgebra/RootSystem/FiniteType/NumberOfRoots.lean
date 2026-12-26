@@ -29,6 +29,8 @@ has `t.numRoots` roots and `t.numRoots / 2` positive roots.
   `RootPairing.Base.ncard_posRoots_eq_numRoots_classifiedDynkinType_div_two`.
 * `RootPairing.natCard_eq_of_hasCartanType_A` and `RootPairing.ncard_posRoots_of_hasCartanType_A`:
   specializations to type `Aₙ`, including the rank-zero case `n = 0`.
+* `RootPairing.natCard_eq_of_hasCartanType_B`: a pairing of type `Bₙ` has `2n²` roots, for every
+  `n`, including the ranks `n = 0` and `n = 1` excluded by `TauCeti.DynkinType.Valid`.
 
 ## References
 
@@ -109,7 +111,7 @@ end RootPairing.Base
 
 namespace RootPairing
 
-section TypeA
+section Classical
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N] (P : RootPairing ι R M N) [Finite ι] [CharZero R] [IsDomain R]
@@ -130,7 +132,16 @@ theorem ncard_posRoots_of_hasCartanType_A (h : TauCeti.HasCartanType P b (.A n))
     (TauCeti.posRoots P b).ncard = n * (n + 1) / 2 := by
   rw [TauCeti.ncard_posRoots_eq_natCard_div_two, P.natCard_eq_of_hasCartanType_A b h]
 
-end TypeA
+/-- A root pairing with a base of Cartan type `Bₙ` has `2n²` roots. No lower bound on `n` is
+needed: the pinned datum of type `Bₙ` is defined in every rank. -/
+theorem natCard_eq_of_hasCartanType_B (h : TauCeti.HasCartanType P b (.B n)) :
+    Nat.card ι = 2 * n ^ 2 := by
+  obtain ⟨f, hf⟩ := h.exists_supportEquiv_cartanMatrix_eq
+    (TauCeti.DynkinType.hasCartanType_typeBSimplyConnectedRootDatum n)
+  rw [Nat.card_congr (b.indexEquivOfCartanMatrixEq
+    (TauCeti.DynkinType.typeBSimplyConnectedBase n) f hf), Nat.card_fin]
+
+end Classical
 
 end RootPairing
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.PointMap
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.VariableChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Translation.Place
@@ -21,6 +22,10 @@ Weil pairing, to be used with explicit isomorphisms of Weierstrass models.
 The direction matters here. For `C • W = W'` the isogeny goes from `W` to `W'`, whereas
 `WeierstrassCurve.Affine.Point.addEquivVariableChange W C` goes from `C • W` to `W`.
 
+Consequently an isomorphism of pointed Weierstrass curves is realised by an isogeny of degree one
+carrying one marked point to the other
+(`TauCeti.PointedWeierstrassCurve.exists_degree_eq_one_and_pointMap_eq_of_smul_eq`).
+
 ## References
 
 * [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.1 and III.4.
@@ -28,7 +33,7 @@ The direction matters here. For `C • W = W'` the isogeny goes from `W` to `W'`
 
 public section
 
-open TauCeti.Isogeny WeierstrassCurve.Affine
+open TauCeti.Isogeny WeierstrassCurve WeierstrassCurve.Affine
 
 namespace WeierstrassCurve.VariableChange
 
@@ -64,3 +69,21 @@ theorem pointMap_ofIsogeny_variableChangeIsogeny [W.IsElliptic]
     (variableChangeIsogeny C (W₁ := W) rfl).isEquiv_comap_infinityPlace
 
 end WeierstrassCurve.VariableChange
+
+namespace TauCeti.PointedWeierstrassCurve
+
+/-- If a change of variables carries the pointed elliptic curve `(V, Q)` to `(W, P)`, then there is
+an isogeny `V → W` of degree one sending `Q` to `P`. -/
+theorem exists_degree_eq_one_and_pointMap_eq_of_smul_eq {F : Type*} [Field F] [DecidableEq F]
+    {V W : WeierstrassCurve F} [V.IsElliptic] [W.IsElliptic] {Q : V.toAffine.Point}
+    {P : W.toAffine.Point} {C : VariableChange F}
+    (h : C • (⟨V, Q⟩ : PointedWeierstrassCurve F) = ⟨W, P⟩) :
+    ∃ α : Isogeny V.toAffine W.toAffine, α.degree = 1 ∧ (Hom.ofIsogeny α).pointMap Q = P := by
+  rw [smul_mk] at h
+  obtain ⟨rfl, h⟩ := mk.inj h
+  refine ⟨variableChangeIsogeny C rfl, degree_variableChangeIsogeny C rfl, ?_⟩
+  rw [VariableChange.pointMap_ofIsogeny_variableChangeIsogeny, ← eq_of_heq h,
+    AddEquiv.cast_apply, cast_eq]
+  exact congrFun (Point.coe_addEquivVariableChange_symm V C) Q
+
+end TauCeti.PointedWeierstrassCurve

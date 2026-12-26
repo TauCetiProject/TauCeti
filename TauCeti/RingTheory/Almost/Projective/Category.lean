@@ -71,17 +71,9 @@ theorem isInternallyProjective_toAlmost (P : ModuleCat.{u} V) [Module.Projective
   -- The map on almost elements has almost-zero cokernel. Multiply the adjoint of `g` by `ε`
   -- so it lands in the range, then lift along the surjection onto that range.
   let q := (elements S).map f
-  have hq : Epi ((toAlmost S).map q) := by
-    apply (epi_comp_iff_of_isIso _ ((adjElements S).counit.app Y)).mp
-    have hn : (toAlmost S).map q ≫ (adjElements S).counit.app Y =
-        (adjElements S).counit.app X ≫ f := (adjElements S).counit.naturality f
-    rw [hn]
-    infer_instance
-  have hzero := (epi_toAlmost_map_iff S q).mp hq
   let g' := ((adjElements S).homEquiv P Y g).hom
-  have hr (x : P) : ε • g' x ∈ LinearMap.range q.hom := by
-    have h := hzero.smul_eq_zero hε (Submodule.Quotient.mk (g' x))
-    rwa [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at h
+  have hr (x : P) : ε • g' x ∈ LinearMap.range q.hom :=
+    LinearMap.mem_range.2 (exists_elements_lift_smul S f (g' x) hε)
   let k := (ε • g').codRestrict (LinearMap.range q.hom) hr
   obtain ⟨l, hl⟩ := Module.projective_lifting_property q.hom.rangeRestrict k
     q.hom.surjective_rangeRestrict

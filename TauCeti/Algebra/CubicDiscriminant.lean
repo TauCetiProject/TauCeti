@@ -9,7 +9,7 @@ public import Mathlib.Algebra.CubicDiscriminant
 import Mathlib.Tactic.LinearCombination
 
 /-!
-# Divisors of a monic cubic and of its discriminant
+# Divisors of a monic cubic and of its discriminant, and the discriminant at a root
 
 Two divisibility transfers for the monic cubic `f(x) = x³ + a₂x² + a₄x + a₆` over a commutative
 ring. A divisor of `f(x)` divides `f'(x)²` exactly when it divides the quartic
@@ -27,8 +27,12 @@ discriminant: if `x`, `y`, `z` have the elementary symmetric functions `-a₂`, 
 modulo `d`, so that the cubic is `(X - x)(X - y)(X - z)` modulo `d`, and `x ≡ y`, then `x` is a
 common root of the cubic and its derivative modulo `d`.
 
+At a root `t` of the cubic, the discriminant is also an expression in the derivative alone,
+`s² ((a² - 3b) - s)` for `s = f'(t)`.
+
 ## Main results
 
+* `TauCeti.Cubic.discr_eq_deriv_sq_mul_of_root`
 * `TauCeti.Cubic.dvd_derivative_sq_iff`
 * `TauCeti.Cubic.dvd_discr`
 * `TauCeti.Cubic.dvd_discr_of_dvd_sub`
@@ -91,5 +95,13 @@ theorem dvd_discr_of_dvd_sub {y z : R} (h₁ : d ∣ x + y + z + a₂)
     (dvd_pow ⟨e * (x - z) + 2 * u * x - w, ?_⟩ two_ne_zero)
   · linear_combination x ^ 2 * hu - x * hw + hr
   · linear_combination 2 * x * hu - hw + (x - z) * he
+
+/-- At a root `t` of the monic cubic `t³ + at² + bt + c`, its discriminant is
+`s² ((a² - 3b) - s)` for the derivative `s = 3t² + 2at + b`. -/
+theorem discr_eq_deriv_sq_mul_of_root {a b c t : R} (heq : t ^ 3 + a * t ^ 2 + b * t + c = 0) :
+    a ^ 2 * b ^ 2 - 4 * b ^ 3 - 4 * a ^ 3 * c - 27 * c ^ 2 + 18 * a * b * c =
+      (3 * t ^ 2 + 2 * a * t + b) ^ 2 * ((a ^ 2 - 3 * b) - (3 * t ^ 2 + 2 * a * t + b)) := by
+  obtain rfl : c = -(t ^ 3 + a * t ^ 2 + b * t) := by linear_combination heq
+  ring
 
 end TauCeti.Cubic

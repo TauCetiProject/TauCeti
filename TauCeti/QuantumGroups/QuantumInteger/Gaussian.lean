@@ -21,6 +21,9 @@ Gaussian coefficient needs neither inverses nor a square root of the parameter.
 
 * `TauCeti.gaussianBinomial_sq`: the comparison of `TauCeti.gaussianBinomial` with
   `TauCeti.quantumBinomial`.
+* `TauCeti.quantumBinomial_eq_qPochhammer_div`: the quotient formula for
+  `TauCeti.quantumBinomial` in terms of the products `(q²; q²)_n`.
+* `TauCeti.qPochhammer_sq_self_ne_zero`: these products do not vanish for generic `q`.
 -/
 
 public section
@@ -49,5 +52,40 @@ theorem gaussianBinomial_sq {K : Type*} [Field K] {q : K} (hq : q ≠ 0) (n k : 
         rw [inv_pow]
         field_simp
         ring
+
+/-- The products `(q²; q²)_n`, the denominators in `TauCeti.quantumBinomial_eq_qPochhammer_div`, do
+not vanish at a generic quantum parameter. -/
+@[simp]
+theorem qPochhammer_sq_self_ne_zero {K : Type*} [Field K] {q : K}
+    (hq : IsGenericQuantumParameter q) (n : ℕ) : qPochhammer (q ^ 2) (q ^ 2) n ≠ 0 := by
+  rw [Ne, qPochhammer_eq_zero_iff]
+  rintro ⟨i, -, hi⟩
+  exact hq.pow_ne_one (n := 2 * (i + 1)) (by omega) (by rw [pow_mul, pow_succ', hi])
+
+/-- The quotient formula
+`[n choose k]_q = (q²; q²)_n / (q^(k (n-k)) (q²; q²)_k (q²; q²)_(n-k))` over a field, for `k ≤ n`
+and whenever `(q²; q²)_k` and `(q²; q²)_(n-k)` do not vanish. For `q = 0` and `0 < k < n` both sides
+are `0`. -/
+theorem quantumBinomial_eq_qPochhammer_div {K : Type*} [Field K] {q : K} {n k : ℕ} (h : k ≤ n)
+    (hk : qPochhammer (q ^ 2) (q ^ 2) k ≠ 0) (hnk : qPochhammer (q ^ 2) (q ^ 2) (n - k) ≠ 0) :
+    quantumBinomial q n k = qPochhammer (q ^ 2) (q ^ 2) n / (q ^ (k * (n - k)) *
+      (qPochhammer (q ^ 2) (q ^ 2) k * qPochhammer (q ^ 2) (q ^ 2) (n - k))) := by
+  have hG := gaussianBinomial_eq_qPochhammer_div h hk hnk
+  rcases eq_or_ne (q ^ (k * (n - k))) 0 with h0 | h0
+  · obtain ⟨rfl, hkn⟩ := pow_eq_zero_iff'.mp h0
+    obtain ⟨hk0, hnk0⟩ := mul_ne_zero_iff.mp hkn
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (show n ≠ 0 by omega)
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hk0
+    rw [h0, zero_mul, div_zero, quantumBinomial_succ_succ, zero_pow (by omega), inv_zero,
+      zero_pow k.succ_ne_zero, zero_mul, zero_mul, add_zero]
+  · have hsq : gaussianBinomial (q ^ 2) n k = q ^ (k * (n - k)) * quantumBinomial q n k := by
+      rcases eq_or_ne q 0 with rfl | hq
+      · have he : k * (n - k) = 0 := by_contra fun he => h0 (zero_pow he)
+        rcases Nat.mul_eq_zero.mp he with rfl | he
+        · simp
+        · obtain rfl : k = n := by omega
+          simp
+      · exact gaussianBinomial_sq hq n k
+    rw [mul_comm (q ^ _), ← div_div, ← hG, hsq, mul_div_cancel_left₀ _ h0]
 
 end TauCeti
