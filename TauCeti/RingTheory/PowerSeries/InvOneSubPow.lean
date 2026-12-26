@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 
 /-!
@@ -18,8 +19,10 @@ Hilbert series of a polynomial ring in `d` variables.
 
 * `PowerSeries.mk_multichoose_eq_invOneSubPow`: `∑ₙ (d multichoose n) Xⁿ = (1 - X)⁻ᵈ`.
 * `PowerSeries.coeff_invOneSubPow_one`: every coefficient of `(1 - X)⁻¹` is one.
+* `PowerSeries.invOneSubPow_one_pow`: `((1 - X)⁻¹)ᵈ = (1 - X)⁻ᵈ`.
 * `PowerSeries.map_invOneSubPow`, `PowerSeries.map_invOneSubPow_zpow`: mapping coefficients along
   a ring homomorphism preserves `(1 - X)⁻ᵈ` and its integer powers.
+* `PowerSeries.coeff_expand_invOneSubPow` gives the coefficients of `(1 - Xᵏ)⁻ᵈ`.
 * `PowerSeries.mk_choose_add_sub_mul_one_sub_pow`: `∑ₘ C(m + n - k, n) Xᵐ = Xᵏ (1 - X)⁻⁽ⁿ⁺¹⁾` for
   `k ≤ n`, with the denominator cleared.
 -/
@@ -47,6 +50,12 @@ theorem coeff_invOneSubPow_one {R : Type*} [CommRing R] (n : ℕ) :
     coeff n (invOneSubPow R 1 : R⟦X⟧) = 1 := by
   simp [invOneSubPow_val_one_eq_invUnitSub_one, coeff_invUnitsSub]
 
+/-- The `d`-th power of the unit `(1 - X)⁻¹` is `(1 - X)⁻ᵈ`. -/
+@[simp]
+theorem invOneSubPow_one_pow (R : Type*) [CommRing R] (d : ℕ) :
+    invOneSubPow R 1 ^ d = invOneSubPow R d := by
+  simp_rw [invOneSubPow_eq_inv_one_sub_pow, pow_one]
+
 /-- Mapping coefficients along a ring homomorphism sends `(1 - X)⁻ᵈ` to `(1 - X)⁻ᵈ`. -/
 @[simp]
 theorem map_invOneSubPow {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (d : ℕ) :
@@ -63,6 +72,13 @@ theorem map_invOneSubPow_zpow {R S : Type*} [CommRing R] [CommRing S] (f : R →
   have h : Units.map (map f : R⟦X⟧ →* S⟦X⟧) (invOneSubPow R d) = invOneSubPow S d :=
     Units.ext (by simp)
   rw [← h, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
+
+/-- The coefficient of `Xᵐ` in `(1 - Xᵏ)⁻ᵈ` is `d multichoose (m / k)` if `k` divides `m`, and `0`
+otherwise. -/
+theorem coeff_expand_invOneSubPow {R : Type*} [CommRing R] (k : ℕ) (hk : k ≠ 0) (d m : ℕ) :
+    coeff m (expand k hk (invOneSubPow R d : R⟦X⟧)) =
+      if k ∣ m then (d.multichoose (m / k) : R) else 0 := by
+  rw [← mk_multichoose_eq_invOneSubPow, coeff_expand, coeff_mk]
 
 /-- For `k ≤ n`, the series `∑ₘ C(m + n - k, n) Xᵐ` is `Xᵏ (1 - X)⁻⁽ⁿ⁺¹⁾`, here with the
 denominator cleared. -/
