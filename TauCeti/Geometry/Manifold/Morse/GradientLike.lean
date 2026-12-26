@@ -186,8 +186,8 @@ theorem IsManifoldNondegenerateCriticalPoint.criticalHessian_vectorFieldChartDer
   have hp : V p = 0 :=
     hf.eq_zero_of_eventually_nonneg hV (h.mono fun x hx ↦ (by positivity : (0 : ℝ) ≤ _).trans hx)
   obtain ⟨κ', hκ', h'⟩ := exists_eventually_mul_norm_sq_fderiv_le (hf2.of_le one_le_two) hκ h
-  have hU := (hasFDerivAt_mpullback_extChartAt_symm_of_eq_zero hV hp
-    (mem_extChartAt_source p)).differentiableAt.hasFDerivAt
+  have hU := hasFDerivAt_mpullback_extChartAt_symm_of_coe_eq hV
+    (vectorFieldChartDerivative_def V p).symm
   have hU0 : mpullback 𝓘(ℝ, E) I (extChartAt I p).symm V (extChartAt I p p) = 0 :=
     mpullback_extChartAt_symm_apply_eq_zero (mem_extChartAt_source p) hp
   have hG : HasFDerivAt (fderiv ℝ (f ∘ (extChartAt I p).symm)) (criticalHessian I f p)

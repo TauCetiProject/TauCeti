@@ -37,7 +37,10 @@ negative-gradient convention used by Morse theory is recovered by applying these
   unstable sets of `0` for this flow, as linear subspaces; negating `A` exchanges them
   (`ContinuousLinearMap.stableSubspace_neg`), and both are invariant under the flow.
 * `ContinuousLinearMap.strictMono_apply_exp_smul_apply_of_forall_pos`: a symmetric bilinear form `B`
-  with `B (A v) v > 0` for `v ≠ 0` strictly increases along the nonzero orbits of the flow.
+  with `B (A v) v > 0` for `v ≠ 0` strictly increases along the nonzero orbits of the flow. Hence it
+  is negative definite on the stable subspace
+  (`ContinuousLinearMap.apply_self_neg_of_mem_stableSubspace`) and positive definite on the unstable
+  one (`ContinuousLinearMap.apply_self_pos_of_mem_unstableSubspace`).
 * `ContinuousLinearMap.hasDerivAt_inner_exp_smul_apply`: the derivative of a quadratic form
   `⟪S w, w⟫` along an orbit `w(t) = exp (t • A) v` of the flow;
   `ContinuousLinearMap.hasDerivAt_inner_exp_smul_apply_of_isSymmetric` is the form
@@ -188,6 +191,27 @@ theorem strictMono_apply_exp_smul_apply_of_forall_pos {A : X →L[ℝ] X} {B : X
       exact hv ((A.flow.toHomeomorph t).injective (h.trans (by simp)))
     rw [hB (exp (t • A) v)]
     linarith [hAB _ h0]
+
+/-- **A bilinear Lyapunov form is negative definite on the stable subspace.** If `B` is symmetric
+and `B (A v) v > 0` for `v ≠ 0`, then `B v v < 0` for every nonzero `v` in the stable subspace. -/
+theorem apply_self_neg_of_mem_stableSubspace {A : X →L[ℝ] X} {B : X →L[ℝ] X →L[ℝ] ℝ}
+    (hB : ∀ v w, B v w = B w v) (hAB : ∀ v, v ≠ 0 → 0 < B (A v) v) {v : X}
+    (hv : v ∈ A.stableSubspace) (hv0 : v ≠ 0) : B v v < 0 := by
+  have hmono := strictMono_apply_exp_smul_apply_of_forall_pos hB hAB hv0
+  have hlim : Tendsto (fun t : ℝ ↦ B (exp (t • A) v) (exp (t • A) v)) atTop (𝓝 0) := by
+    simpa [Function.comp_def] using
+      ((B.continuous.clm_apply continuous_id).tendsto 0).comp (mem_stableSubspace.1 hv)
+  simpa using (hmono zero_lt_one).trans_le (hmono.monotone.ge_of_tendsto hlim 1)
+
+/-- **A bilinear Lyapunov form is positive definite on the unstable subspace.** If `B` is symmetric
+and `B (A v) v > 0` for `v ≠ 0`, then `B v v > 0` for every nonzero `v` in the unstable
+subspace. -/
+theorem apply_self_pos_of_mem_unstableSubspace {A : X →L[ℝ] X} {B : X →L[ℝ] X →L[ℝ] ℝ}
+    (hB : ∀ v w, B v w = B w v) (hAB : ∀ v, v ≠ 0 → 0 < B (A v) v) {v : X}
+    (hv : v ∈ A.unstableSubspace) (hv0 : v ≠ 0) : 0 < B v v := by
+  rw [← stableSubspace_neg] at hv
+  simpa using apply_self_neg_of_mem_stableSubspace (B := -B) (by simpa using hB)
+    (by simpa using hAB) hv hv0
 
 end ContinuousLinearMap
 

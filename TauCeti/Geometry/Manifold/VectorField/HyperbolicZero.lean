@@ -169,10 +169,9 @@ private theorem coordinateField_data {n : ℕ} {A : E →L[ℝ] E}
     have h := (hV.contMDiffWithinAt (s := univ)).contDiffWithinAt_mpullbackWithin_extChartAt_symm
     rw [I.range_eq_univ, mpullbackWithin_univ, preimage_univ, inter_univ] at h
     exact h.contDiffAt univ_mem
-  refine ⟨hcd, mpullback_extChartAt_symm_apply_eq_zero (mem_extChartAt_source x) hx, ?_⟩
-  have hd := (hcd.differentiableAt (by exact_mod_cast Nat.one_le_iff_ne_zero.1 hn)).hasFDerivAt
-  rwa [show A = fderiv ℝ (mpullback 𝓘(ℝ, E) I (extChartAt I x).symm V) (extChartAt I x x) from
-    ContinuousLinearMap.coe_injective (hA.trans (vectorFieldChartDerivative_def V x))]
+  refine ⟨hcd, mpullback_extChartAt_symm_apply_eq_zero (mem_extChartAt_source x) hx,
+    hasFDerivAt_mpullback_extChartAt_symm_of_coe_eq (hV.mdifferentiableAt ?_) hA⟩
+  exact_mod_cast Nat.one_le_iff_ne_zero.1 hn
 
 end Chart
 

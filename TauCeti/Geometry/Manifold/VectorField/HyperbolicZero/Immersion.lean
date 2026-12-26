@@ -43,8 +43,8 @@ differentiable map, which makes `f` an immersion.
 
 Since the orbits `S v` depend differentiably on `v` in the sup norm over all `t ≥ 0`, the derivative
 of the time `t` flow along the stable manifold stays bounded as `t → ∞`. This is part of the
-statement. For a field whose flow rescales a differential form it shows that the form vanishes on
-the stable manifold.
+statement. For a field whose flow multiplies a differential form by a factor tending to infinity,
+such as `e^t`, it shows that the form vanishes on the stable manifold.
 
 ## Main results
 
@@ -347,11 +347,9 @@ private theorem exists_stableCurves {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I (n
     rwa [(isOpen_extChartAt_target p).interior_eq, preimage_univ, inter_univ] at h
   have hU0 : U (extChartAt I p p) = 0 :=
     mpullback_extChartAt_symm_apply_eq_zero (mem_extChartAt_source p) hp
-  have hUA : HasFDerivAt U A (extChartAt I p p) := by
-    have h := ((hUn.contDiffAt (extChartAt_target_mem_nhds p)).differentiableAt
-      (zero_lt_one.trans_le hn1).ne').hasFDerivAt
-    rwa [show A = fderiv ℝ U (extChartAt I p p) from
-      ContinuousLinearMap.coe_injective (hA.trans (vectorFieldChartDerivative_def V p))]
+  have hUA : HasFDerivAt U A (extChartAt I p p) :=
+    hasFDerivAt_mpullback_extChartAt_symm_of_coe_eq
+      (hV.mdifferentiable (zero_lt_one.trans_le hn1).ne' p) hA
   obtain ⟨P, hP, hAP, K, α, -, hα, hs, hu⟩ := A.exists_projection_exponential_bounds hAim
   have hPA : P.range = A.stableSubspace :=
     ContinuousLinearMap.range_eq_stableSubspace_of_exponential_bounds (by exact_mod_cast hα) hP

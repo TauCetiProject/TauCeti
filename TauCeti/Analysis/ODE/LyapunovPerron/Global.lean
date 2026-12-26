@@ -22,10 +22,11 @@ derivative zero at `0`, so it agrees near `0` with such an `N`
 `W = A + N` is a globally Lipschitz `C^n` field agreeing with `z ↦ V (x + z)` near `0`.
 
 The cutoff does not depend on the order of differentiability, so the whole stable set of `W` is
-parametrized by the range of `P` in a `C^n` way, also for `n = ∞`. This is not the case for local
-stable graphs described by confinement to a ball, whose radius shrinks with `n`. The
-parametrization is moreover `C^n` as a map into the bounded continuous curves with the sup norm, so
-the derivatives of the flow of `W` along its stable set are bounded uniformly in forward time.
+parametrized by the range of `P` in a `C^n` way, also for `n = ∞`. The local stable graphs of
+`ContinuousLinearMap.exists_localStableGraph_of_contDiffAt` are described by confinement to a ball
+whose radius is chosen after `n`, so that statement does not cover `n = ∞`. The parametrization is
+moreover `C^n` as a map into the bounded continuous curves with the sup norm, so the derivatives of
+the flow of `W` along its stable set are bounded uniformly in forward time.
 
 ## Main results
 
