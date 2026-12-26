@@ -529,10 +529,23 @@ theorem rhombusSlack_toHive (c : Honeycomb (m + 2) R) (s : Vertex m) (i : Fin 3)
 theorem boundary_antitone (c : Honeycomb n R) (s : Fin 3) : Antitone (c.boundary s) := by
   rw [← boundary_toHive]; exact c.toHive.boundary_antitone s
 
-/-- The constant coordinates of all `3n` rays of a honeycomb sum to zero. -/
+end Honeycomb
+
+namespace Honeycomb
+
+variable {n : ℕ} {R : Type*} [AddCommGroup R] [LE R]
+
+/-- The constant coordinates of all `3n` rays of a honeycomb sum to zero. In positive rank they
+are the clockwise boundary differences of the integral of the honeycomb. -/
 @[simp] theorem sum_boundary (c : Honeycomb n R) :
     ∑ s : Fin 3, ∑ i : Fin n, c.boundary s i = 0 := by
-  rw [← boundary_toHive]; exact Hive.sum_boundary _
+  rcases n with _ | m
+  · simp
+  · have h (s : Fin 3) (i : Fin (m + 1)) :
+        c.boundary s i = boundaryLinear ℤ (m + 1) R (Hive.integrate c) s i := by
+      rw [boundary_apply, ← triangleGradient_up_edgePoint, Hive.triangleGradient_integrate]
+    simp only [h]
+    exact sum_boundaryLinear _
 
 end Honeycomb
 
