@@ -241,8 +241,9 @@ theorem lintegral_comp_snd (hπ : IsCoupling π μ ν) {f : Y → ℝ≥0∞}
   rw [← hπ.measurePreserving_snd.map_eq] at hf ⊢
   exact (lintegral_map' hf measurable_snd.aemeasurable).symm
 
-/-- **Integrability from upper bounds and a nonnegative split sum.** Let `f` and `g` be bounded
-above almost everywhere by integrable functions of the two marginals. If `f x + g y ≥ 0` for
+/-- **Integrability from upper bounds and a nonnegative split sum.** Let `f` and `g` be almost
+everywhere strongly measurable and bounded above almost everywhere by integrable functions of the
+two marginals. If `f x + g y ≥ 0` for
 `π`-almost every `(x, y)`, then `f` and `g` are both integrable. -/
 theorem integrable_and_integrable_of_ae_add_nonneg (hπ : IsCoupling π μ ν) {f : X → ℝ}
     {g : Y → ℝ} (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g ν) {U : X → ℝ}
