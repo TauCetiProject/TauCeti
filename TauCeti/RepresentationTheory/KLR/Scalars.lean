@@ -265,6 +265,28 @@ theorem psi_mul_polynomialFamilyMap (r : Fin (n - 1))
   · refine Finset.sum_congr rfl fun i _ => ?_
     split_ifs <;> simp
 
+/-- Move a polynomial family from the left of a crossing to its right. The correction is the
+divided difference of the transformed family on sequences with equal colours at the crossing. -/
+theorem polynomialFamilyMap_mul_psi (r : Fin (n - 1))
+    (f : (Fin n → I) → MvPolynomial (Fin n) k) :
+    let s := Equiv.swap (strand r) (strandSucc r)
+    let g : (Fin n → I) → MvPolynomial (Fin n) k := fun i => rename s (f (i ∘ s))
+    polynomialFamilyMap P n f * psi r =
+      psi r * polynomialFamilyMap P n g +
+        polynomialFamilyMap P n (fun i => if i (strand r) = i (strandSucc r) then
+          demazure k (strand_ne_strandSucc r) (g i) else 0) := by
+  dsimp only
+  let s := Equiv.swap (strand r) (strandSucc r)
+  let g : (Fin n → I) → MvPolynomial (Fin n) k := fun i => rename s (f (i ∘ s))
+  have hss : (s : Fin n → Fin n) ∘ s = id := by
+    funext i
+    simp [s]
+  have hswap (i : Fin n → I) : rename s (g (i ∘ s)) = f i := by
+    simp only [g, rename_rename, Function.comp_assoc, hss, Function.comp_id, rename_id_apply]
+  have hg := psi_mul_polynomialFamilyMap (P := P) r g
+  simp only [s, hswap] at hg
+  exact (eq_sub_iff_add_eq.mp hg).symm
+
 /-- A crossing commutes with a polynomial family fixed by its simultaneous swap of dot
 variables and sequence labels. -/
 theorem commute_psi_polynomialFamilyMap_of_rename_swap_eq (r : Fin (n - 1))

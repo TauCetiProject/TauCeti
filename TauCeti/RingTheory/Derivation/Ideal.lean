@@ -47,6 +47,8 @@ order bound `K` is unrestricted.
 * `Derivation.apply_mem_of_mem_sq`: a derivation of `A` into itself maps `I ^ 2` into `I`.
 * `Derivation.apply_mem_pow_of_forall_mem`: a derivation of `A` which preserves `I` preserves
   every power of `I`.
+* `Derivation.pow_dvd_apply`, `Derivation.apply_mem_span_pow`: if `a` divides `D a`, then `D` maps
+  multiples of `a ^ n` to multiples of `a ^ n`.
 * `Derivation.list_prod_apply_mem_pow`: a product of `s` derivations of `A` into itself maps
   `I ^ (n + s)` into `I ^ n`.
 * `Derivation.apply_eq_zero_of_mem_span`: vanishing on generators that annihilate the target
@@ -128,6 +130,23 @@ theorem apply_mem_pow_of_forall_mem (D : Derivation R A A) {I : Ideal A} (hD : �
     | add a _ b _ ha hb =>
       rw [map_add]
       exact add_mem ha hb
+
+/-- If `a` divides `D a`, then the derivation `D` maps multiples of `a ^ n` to multiples of
+`a ^ n`. -/
+theorem pow_dvd_apply (D : Derivation R A A) {a : A} (ha : a ∣ D a) {n : ℕ} {x : A}
+    (hx : a ^ n ∣ x) : a ^ n ∣ D x := by
+  obtain ⟨x, rfl⟩ := hx
+  rw [D.leibniz, D.leibniz_pow]
+  refine dvd_add (dvd_mul_right _ _) (Dvd.dvd.mul_left ?_ _)
+  rcases n with _ | n
+  · simp
+  · rw [Nat.add_sub_cancel, pow_succ, smul_eq_mul, nsmul_eq_mul]
+    exact (mul_dvd_mul_left _ ha).mul_left _
+
+/-- If `a` divides `D a`, then the derivation `D` maps every ideal `(a ^ n)` into itself. -/
+theorem apply_mem_span_pow (D : Derivation R A A) {a : A} (ha : a ∣ D a) {n : ℕ} {x : A}
+    (hx : x ∈ Ideal.span {a ^ n}) : D x ∈ Ideal.span {a ^ n} :=
+  Ideal.mem_span_singleton.2 (D.pow_dvd_apply ha (Ideal.mem_span_singleton.1 hx))
 
 /-- A product of `s` derivations of `A` into itself maps the power `J ^ (n + s)` of an ideal into
 `J ^ n`. -/
