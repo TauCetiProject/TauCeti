@@ -263,6 +263,29 @@ theorem _root_.ConvexOn.tendsto_slope_dirDeriv {f : E → ℝ} (hf : ConvexOn �
   simpa only [hq] using
     Convex.tendsto_dirDeriv (f := fun y ↦ (f y : EReal)) hf.convex_epigraph_coe x d
 
+/-- **The directional derivative of a convex function is convex in the direction.** Together with
+positive homogeneity (`TauCeti.dirDeriv_smul_of_pos`) this says that `dirDeriv f x` is sublinear.
+Nothing is assumed about the value `f x`. -/
+theorem _root_.Convex.convex_epigraph_dirDeriv (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (x : E) :
+    Convex ℝ {p : E × ℝ | dirDeriv f x p.1 ≤ p.2} := by
+  let : AddCommGroup E := Module.addCommMonoidToAddCommGroup ℝ
+  refine convex_epigraph_of_tendsto (l := 𝓝[>] (0 : ℝ)) ?_ (hf.tendsto_dirDeriv x)
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  have hcomp : Convex ℝ {p : E × ℝ | f (x + t • p.1) ≤ p.2} := by
+    simpa [add_comm] using
+      convex_epigraph_comp_affineMap hf (t • AffineMap.id ℝ E + AffineMap.const ℝ E x)
+  exact (convex_epigraph_coe_mul_iff (inv_pos.2 ht) fun d ↦ f (x + t • d) - f x).2
+    (convex_epigraph_add_const (f := fun d ↦ f (x + t • d)) hcomp (-f x))
+
+/-- The directional derivative of a convex function is subadditive in the direction, unless the
+two values on the right are `⊥` and `⊤`. In that case their sum is `⊥` in `EReal` and the
+inequality can fail. -/
+theorem _root_.Convex.dirDeriv_add_le (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) {d e : E}
+    (h₁ : dirDeriv f x d ≠ ⊥ ∨ dirDeriv f x e ≠ ⊤) (h₂ : dirDeriv f x d ≠ ⊤ ∨ dirDeriv f x e ≠ ⊥) :
+    dirDeriv f x (d + e) ≤ dirDeriv f x d + dirDeriv f x e :=
+  Convex.apply_add_le_of_convex_epigraph_of_forall_smul_eq (g := fun v ↦ dirDeriv f x v)
+    (hf.convex_epigraph_dirDeriv x) (fun _ hc _ ↦ dirDeriv_smul_of_pos hc) h₁ h₂
+
 end Module
 
 /-- Where `f x` is finite, the directional derivative in the direction `d` is not `⊤` exactly when
@@ -289,42 +312,11 @@ theorem dirDeriv_ne_top_of_mem_interior [AddZeroClass E] [SMulWithZero ℝ E] [T
   (dirDeriv_ne_top_iff_exists hxb (interior_subset hx)).2
     (exists_pos_add_smul_mem_of_mem_interior hx d)
 
-variable [AddCommGroup E] [Module ℝ E]
-
-/-- **The directional derivative of a convex function is convex in the direction.** Together with
-positive homogeneity (`TauCeti.dirDeriv_smul_of_pos`) this says that `dirDeriv f x` is sublinear.
-Nothing is assumed about the value `f x`. -/
-theorem _root_.Convex.convex_epigraph_dirDeriv (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (x : E) :
-    Convex ℝ {p : E × ℝ | dirDeriv f x p.1 ≤ p.2} := by
-  refine convex_epigraph_of_tendsto (l := 𝓝[>] (0 : ℝ)) ?_ (hf.tendsto_dirDeriv x)
-  filter_upwards [self_mem_nhdsWithin] with t ht
-  have hcomp : Convex ℝ {p : E × ℝ | f (x + t • p.1) ≤ p.2} := by
-    simpa [add_comm] using
-      convex_epigraph_comp_affineMap hf (t • AffineMap.id ℝ E + AffineMap.const ℝ E x)
-  exact (convex_epigraph_coe_mul_iff (inv_pos.2 ht) fun d ↦ f (x + t • d) - f x).2
-    (convex_epigraph_add_const (f := fun d ↦ f (x + t • d)) hcomp (-f x))
-
-/-- The directional derivative of a convex function is subadditive in the direction, unless the
-two values on the right are `⊥` and `⊤`. In that case their sum is `⊥` in `EReal` and the
-inequality can fail. -/
-theorem _root_.Convex.dirDeriv_add_le (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) {d e : E}
-    (h₁ : dirDeriv f x d ≠ ⊥ ∨ dirDeriv f x e ≠ ⊤) (h₂ : dirDeriv f x d ≠ ⊤ ∨ dirDeriv f x e ≠ ⊥) :
-    dirDeriv f x (d + e) ≤ dirDeriv f x d + dirDeriv f x e := by
-  refine EReal.le_add_of_forall_gt h₁ h₂ fun a ha b hb ↦ ?_
-  obtain ⟨r, hdr, hra⟩ := EReal.lt_iff_exists_real_btwn.1 ha
-  obtain ⟨s, hes, hsb⟩ := EReal.lt_iff_exists_real_btwn.1 hb
-  -- `d + e` is twice the midpoint of `d` and `e`.
-  have hmid : dirDeriv f x ((2⁻¹ : ℝ) • d + (2⁻¹ : ℝ) • e) ≤ ((2⁻¹ * r + 2⁻¹ * s : ℝ) : EReal) :=
-    (convex_epigraph_iff (f := fun v ↦ dirDeriv f x v)).1 (hf.convex_epigraph_dirDeriv x)
-      hdr.le hes.le (by norm_num) (by norm_num) (by norm_num)
-  rw [← smul_add, dirDeriv_smul_of_pos (by norm_num), ← mul_add, EReal.coe_mul,
-    EReal.coe_mul_le_coe_mul_iff (by norm_num), EReal.coe_add] at hmid
-  exact hmid.trans (add_le_add hra.le hsb.le)
-
 /-- For a convex `f` that is finite at `x`, the one-sided derivative from the left along `d`,
 which is `-dirDeriv f x (-d)`, is at most the one from the right. -/
-theorem _root_.Convex.neg_dirDeriv_neg_le (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
-    (hxb : f x ≠ ⊥) (hx : f x ≠ ⊤) (d : E) : -dirDeriv f x (-d) ≤ dirDeriv f x d := by
+theorem _root_.Convex.neg_dirDeriv_neg_le [AddCommGroup E] [Module ℝ E]
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hxb : f x ≠ ⊥) (hx : f x ≠ ⊤) (d : E) :
+    -dirDeriv f x (-d) ≤ dirDeriv f x d := by
   rcases eq_or_ne (dirDeriv f x (-d)) ⊤ with hn | hn
   · simp [hn]
   rcases eq_or_ne (dirDeriv f x d) ⊤ with hd | hd
@@ -335,13 +327,15 @@ theorem _root_.Convex.neg_dirDeriv_neg_le (hf : Convex ℝ {p : E × ℝ | f p.1
 
 section Topology
 
-variable [TopologicalSpace E] [SeparatelyContinuousAdd E] [ContinuousSMul ℝ E]
+variable [AddCommMonoid E] [Module ℝ E] [TopologicalSpace E] [SeparatelyContinuousAdd E]
+  [ContinuousSMul ℝ E]
 
 /-- At an interior point `x` of the effective domain of a convex `f` with `f x ≠ ⊥`, no directional
 derivative is `⊥`. With `TauCeti.dirDeriv_ne_top_of_mem_interior`, every directional derivative
 there is finite. -/
 theorem _root_.Convex.dirDeriv_ne_bot_of_mem_interior (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
     (hxb : f x ≠ ⊥) (hx : x ∈ interior {y | f y ≠ ⊤}) (d : E) : dirDeriv f x d ≠ ⊥ := by
+  let : AddCommGroup E := Module.addCommMonoidToAddCommGroup ℝ
   refine ne_bot_of_le_ne_bot ?_ (hf.neg_dirDeriv_neg_le hxb (interior_subset hx) d)
   simpa using dirDeriv_ne_top_of_mem_interior hxb hx (-d)
 
@@ -350,6 +344,7 @@ directional derivative at `x` is `⊥`. -/
 theorem _root_.Convex.dirDeriv_eq_bot_of_eq_bot_of_mem_interior
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hxb : f x = ⊥)
     (hx : x ∈ interior {y | f y ≠ ⊤}) (d : E) : dirDeriv f x d = ⊥ := by
+  let : AddCommGroup E := Module.addCommMonoidToAddCommGroup ℝ
   obtain ⟨t, ht, htop⟩ := exists_pos_add_smul_mem_of_mem_interior (R := ℝ) hx d
   -- `f` is `⊥` at the midpoint of `x` and `x + t • d`.
   have hmid := hf.apply_smul_add_smul_eq_bot_of_convex_epigraph hxb htop
@@ -370,7 +365,7 @@ theorem _root_.Convex.dirDeriv_add_le_of_mem_interior (hf : Convex ℝ {p : E ×
 
 end Topology
 
-variable [AddCommMonoid F] [Module ℝ F]
+variable [AddCommGroup E] [Module ℝ E] [AddCommMonoid F] [Module ℝ F]
 
 /-- **Subgradients and directional derivatives**: for any pairing `B` and any `f`, `y` is a
 subgradient of `f` at `x` exactly when `B d y ≤ dirDeriv f x d` for every direction `d`. No

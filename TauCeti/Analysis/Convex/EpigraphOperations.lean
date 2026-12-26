@@ -115,9 +115,10 @@ theorem convex_epigraph_add [AddCommGroup E] [Module ℝ E] {f g : E → EReal}
 
 /-- Adding a constant, possibly infinite, to a function with convex real epigraph gives a function
 with convex real epigraph. -/
-theorem convex_epigraph_add_const [AddCommGroup E] [Module ℝ E] {f : E → EReal}
+theorem convex_epigraph_add_const [AddCommMonoid E] [Module ℝ E] {f : E → EReal}
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (c : EReal) :
     Convex ℝ {p : E × ℝ | f p.1 + c ≤ p.2} := by
+  let : AddCommGroup E := Module.addCommMonoidToAddCommGroup ℝ
   rcases eq_or_ne c ⊥ with rfl | hc
   · simpa only [EReal.add_bot] using convex_epigraph_const ⊥
   · exact convex_epigraph_add hf (convex_epigraph_const c) fun _ ↦ hc

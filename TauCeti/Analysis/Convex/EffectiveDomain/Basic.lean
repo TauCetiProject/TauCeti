@@ -25,6 +25,8 @@ For a function `f : E → EReal` with convex real epigraph, the effective domain
 * `TauCeti.convex_epigraph_iff` — convexity of the real epigraph, unfolded into a bound at convex
   combinations;
 * `TauCeti.le_coe_of_convex_epigraph` — the epigraph gives a convex-combination bound;
+* `Convex.apply_add_le_of_convex_epigraph_of_forall_smul_eq` — a positively homogeneous function
+  with convex real epigraph is subadditive wherever the sum on the right does not add `⊥` and `⊤`;
 * `Convex.apply_add_smul_le_of_convex_epigraph` and
   `Convex.apply_add_smul_eq_bot_of_convex_epigraph` — along a ray the function lies below its
   chords, and a value `⊥` propagates towards a point where the function is below a real;
@@ -79,6 +81,23 @@ theorem le_coe_of_convex_epigraph (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2
     (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
     f (a • x + b • y) ≤ ((a * (f x).toReal + b * (f y).toReal : ℝ) : EReal) :=
   convex_epigraph_iff.1 hf (EReal.le_coe_toReal hx) (EReal.le_coe_toReal hy) ha hb hab
+
+/-- A positively homogeneous function `g` with convex real epigraph is subadditive, unless the two
+values on the right are `⊥` and `⊤`. In that case their sum is `⊥` in `EReal` and the inequality
+can fail. -/
+theorem _root_.Convex.apply_add_le_of_convex_epigraph_of_forall_smul_eq {V : Type*}
+    [AddCommMonoid V] [DistribSMul ℝ V] {g : V → EReal} (hg : Convex ℝ {p : V × ℝ | g p.1 ≤ p.2})
+    (hsmul : ∀ c : ℝ, 0 < c → ∀ v, g (c • v) = c * g v) {v w : V}
+    (h₁ : g v ≠ ⊥ ∨ g w ≠ ⊤) (h₂ : g v ≠ ⊤ ∨ g w ≠ ⊥) : g (v + w) ≤ g v + g w := by
+  refine EReal.le_add_of_forall_gt h₁ h₂ fun a ha b hb ↦ ?_
+  obtain ⟨r, hvr, hra⟩ := EReal.lt_iff_exists_real_btwn.1 ha
+  obtain ⟨s, hws, hsb⟩ := EReal.lt_iff_exists_real_btwn.1 hb
+  -- `v + w` is twice the midpoint of `v` and `w`.
+  have hmid : g ((2⁻¹ : ℝ) • v + (2⁻¹ : ℝ) • w) ≤ ((2⁻¹ * r + 2⁻¹ * s : ℝ) : EReal) :=
+    convex_epigraph_iff.1 hg hvr.le hws.le (by norm_num) (by norm_num) (by norm_num)
+  rw [← smul_add, hsmul _ (by norm_num), ← mul_add, EReal.coe_mul,
+    EReal.coe_mul_le_coe_mul_iff (by norm_num), EReal.coe_add] at hmid
+  exact hmid.trans (add_le_add hra.le hsb.le)
 
 /-- Along a ray from `x`, a function with convex epigraph lies below the chord: if `f x ≤ r` and
 `f (x + t • d) ≤ c` with `0 ≤ s ≤ t`, then `f (x + s • d) ≤ (1 - s / t) * r + s / t * c`. -/
