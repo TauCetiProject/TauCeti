@@ -8,9 +8,10 @@ module
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.Probability.Moments.ComplexMGF
+import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
+import TauCeti.MeasureTheory.Function.L1Space.TruncatedNorm
 import TauCeti.Probability.PointProcess.Poisson.ComplexMGF
 import TauCeti.Probability.PointProcess.Poisson.Dichotomy
 import TauCeti.Probability.PointProcess.Poisson.Intensity
@@ -25,9 +26,10 @@ surely integrable against `N`. Then
 `𝔼 exp (i ∫ f dN) = exp (∫ (exp (i f) - 1) dΛ)`.
 
 No σ-finiteness of `Λ` is assumed, and `f` need only be almost everywhere strongly measurable for
-`Λ`. The condition cannot be weakened to integrability of `exp (i f) - 1`: for `f = 2 π` on a set of
-infinite intensity the right-hand side does not see the set, while `f` is almost surely not
-integrable against `N`.
+`Λ`. The condition cannot be weakened to integrability of `exp (i f) - 1`. Let `f = 2 π` on a set
+of infinite intensity, `f = 1` on a disjoint set `B` with `0 < Λ B < ∞`, and `f = 0` elsewhere. The
+right-hand side is `exp (Λ B (exp i - 1))`, of modulus less than `1`. But `f` is almost surely not
+integrable against `N`, so the Bochner integral `∫ f dN` is `0` and the left-hand side is `1`.
 
 For `f` integrable against `Λ` the mean `∫ f dΛ` of `∫ f dN` can be subtracted, which gives the
 compensated form
@@ -64,28 +66,14 @@ namespace TauCeti.Probability
 variable {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X]
   {P : Measure Ω} {N : Ω → Measure X} {Λ : Measure X} {f : X → ℝ}
 
-private theorem norm_cexp_I_mul_sub_one_le_two_mul_min (y : ℝ) :
-    ‖cexp (I * y) - 1‖ ≤ 2 * min ‖y‖ 1 := by
-  rcases le_total ‖y‖ 1 with hy | hy
-  · rw [min_eq_left hy]
-    exact Real.norm_exp_I_mul_ofReal_sub_one_le.trans (by linarith [norm_nonneg y])
-  · rw [min_eq_right hy]
-    refine (norm_sub_le _ _).trans_eq ?_
-    rw [mul_comm I, norm_exp_ofReal_mul_I, norm_one]
-    norm_num
-
-private theorem integrable_min_norm_one (hf : AEStronglyMeasurable f Λ)
-    (hfin : ∫⁻ x, min ‖f x‖ₑ 1 ∂Λ < ∞) : Integrable (fun x ↦ min ‖f x‖ 1) Λ := by
-  refine ⟨hf.norm.inf aestronglyMeasurable_const, ?_⟩
-  rw [hasFiniteIntegral_iff_ofReal (.of_forall fun x ↦ by positivity)]
-  simpa only [ENNReal.ofReal_min, ofReal_norm, ENNReal.ofReal_one] using hfin
-
 /-- If `∫ min (|f|, 1) dΛ` is finite, then `exp (i f) - 1` is integrable against `Λ`. -/
 theorem integrable_cexp_I_mul_sub_one (hf : AEStronglyMeasurable f Λ)
     (hfin : ∫⁻ x, min ‖f x‖ₑ 1 ∂Λ < ∞) : Integrable (fun x ↦ cexp (I * f x) - 1) Λ :=
-  ((integrable_min_norm_one hf hfin).const_mul 2).mono'
+  ((hf.integrable_min_norm_one_iff.2 hfin).const_mul 2).mono'
     ((by fun_prop : Continuous fun y : ℝ ↦ cexp (I * y) - 1).comp_aestronglyMeasurable hf)
-    (.of_forall fun x ↦ norm_cexp_I_mul_sub_one_le_two_mul_min (f x))
+    (.of_forall fun x ↦ by
+      simpa only [mul_comm I, Real.norm_eq_abs] using
+        norm_exp_ofReal_mul_I_sub_one_le_two_mul_min (f x))
 
 /-- The function `f` where `1 / (k + 1) ≤ |f| ≤ k + 1`, and zero elsewhere. -/
 private noncomputable def window (f : X → ℝ) (k : ℕ) : X → ℝ :=
@@ -143,8 +131,10 @@ private theorem IsPoissonRandomMeasure.integral_cexp_integral_of_measurable
     ∫ ω, cexp (I * ∫ x, f x ∂N ω) ∂P = cexp (∫ x, (cexp (I * f x) - 1) ∂Λ) := by
   have := h.isProbabilityMeasure
   have hcont : Continuous fun y : ℝ ↦ cexp (I * y) := by fun_prop
-  have hformula (k : ℕ) := h.complexMGF_integral (measurable_window hf k) (abs_window_le f k)
-    (measure_support_window_lt_top hf hfin k) I
+  have hformula (k : ℕ) : ∫ ω, cexp (I * ∫ x, window f k x ∂N ω) ∂P =
+      cexp (∫ x, (cexp (I * window f k x) - 1) ∂Λ) := by
+    rw [← h.complexMGF_integral (measurable_window hf k) (abs_window_le f k)
+      (measure_support_window_lt_top hf hfin k) I, complexMGF]
   -- The sample side converges because `f` is almost surely integrable against `N`.
   have hleft : Tendsto (fun k ↦ ∫ ω, cexp (I * ∫ x, window f k x ∂N ω) ∂P) atTop
       (𝓝 (∫ ω, cexp (I * ∫ x, f x ∂N ω) ∂P)) := by
@@ -161,12 +151,13 @@ private theorem IsPoissonRandomMeasure.integral_cexp_integral_of_measurable
   have hright : Tendsto (fun k ↦ ∫ x, (cexp (I * window f k x) - 1) ∂Λ) atTop
       (𝓝 (∫ x, (cexp (I * f x) - 1) ∂Λ)) := by
     refine tendsto_integral_of_dominated_convergence (fun x ↦ 2 * min ‖f x‖ 1) (fun k ↦ ?_)
-      ((integrable_min_norm_one hf.aestronglyMeasurable hfin).const_mul 2)
+      ((hf.aestronglyMeasurable.integrable_min_norm_one_iff.2 hfin).const_mul 2)
       (fun k ↦ .of_forall fun x ↦ ?_)
       (.of_forall fun x ↦ ((hcont.sub continuous_const).tendsto _).comp (tendsto_window f x))
     · exact (hcont.sub continuous_const).comp_aestronglyMeasurable
         (measurable_window hf k).aestronglyMeasurable
-    · refine (norm_cexp_I_mul_sub_one_le_two_mul_min _).trans ?_
+    · rw [mul_comm I]
+      refine (norm_exp_ofReal_mul_I_sub_one_le_two_mul_min _).trans ?_
       gcongr
       exact norm_window_le f k x
   exact tendsto_nhds_unique (hleft.congr hformula) ((continuous_exp.tendsto _).comp hright)
@@ -185,17 +176,6 @@ theorem IsPoissonRandomMeasure.integral_cexp_integral (h : IsPoissonRandomMeasur
     ← h.integral_cexp_integral_of_measurable hg.measurable hgfin]
   exact integral_congr_ae ((h.ae_integral_eq_of_ae_eq hfg).mono fun ω hω ↦ by simp only [hω])
 
-private theorem lintegral_min_enorm_const_mul_lt_top (hfin : ∫⁻ x, min ‖f x‖ₑ 1 ∂Λ < ∞) (t : ℝ) :
-    ∫⁻ x, min ‖t * f x‖ₑ 1 ∂Λ < ∞ := by
-  refine (lintegral_mono fun x ↦ ?_).trans_lt
-    ((lintegral_const_mul' (‖t‖ₑ + 1) _ (by finiteness)).trans_lt
-      (ENNReal.mul_lt_top (by finiteness) hfin))
-  rcases le_total ‖f x‖ₑ 1 with hx | hx
-  · rw [min_eq_left hx, eNorm_mul]
-    exact (min_le_left _ _).trans (by gcongr; exact le_self_add)
-  · rw [min_eq_right hx, mul_one]
-    exact (min_le_right _ _).trans le_add_self
-
 /-- The characteristic function of the law of `∫ f dN`, for a Poisson random measure `N` with
 intensity `Λ` and `f` with `∫ min (|f|, 1) dΛ < ∞`, is `t ↦ exp (∫ (exp (i t f) - 1) dΛ)`. -/
 theorem IsPoissonRandomMeasure.charFun_map_integral (h : IsPoissonRandomMeasure P N Λ)
@@ -206,7 +186,7 @@ theorem IsPoissonRandomMeasure.charFun_map_integral (h : IsPoissonRandomMeasure 
     ((hg.integral_kernel (κ := ⟨N, h.measurable⟩)).aestronglyMeasurable.congr
       (h.ae_integral_eq_of_ae_eq hfg).symm).aemeasurable
   have key := h.integral_cexp_integral (hf.const_mul t)
-    (lintegral_min_enorm_const_mul_lt_top hfin t)
+    (by simpa only [smul_eq_mul] using lintegral_min_eNorm_const_smul_lt_top hfin t)
   simp only [integral_const_mul, ofReal_mul] at key
   rw [← complexMGF_mul_I hm, complexMGF]
   simpa only [mul_comm _ I, mul_assoc] using key
