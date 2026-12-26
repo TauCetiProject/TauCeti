@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Ring.Pi
 public import Mathlib.Algebra.Ring.Prod
 public import Mathlib.Algebra.Ring.PUnit
 public import Mathlib.Basic.Finite.Defs
-public import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts.ProdComparison
+public import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts.BinaryFan
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 import Mathlib.Algebra.Category.Ring.Limits
 import Mathlib.Algebra.Module.PUnit

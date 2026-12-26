@@ -134,7 +134,6 @@ instance isEquivalence_prodFunctor : (prodFunctor R S).IsEquivalence where
 /-- **The exact equivalence of finitely generated projective `R × S`-modules with pairs** of
 finitely generated projective modules over `R` and over `S`, with the componentwise exact
 structure. Its functor is `P ↦ (R ⊗ P, S ⊗ P)`. -/
-@[expose, simps equiv]
 def prodExactEquiv : ExactEquiv (finiteProjectiveModulesExactStructure (R × S))
     ((finiteProjectiveModulesExactStructure R).prod (finiteProjectiveModulesExactStructure S)) :=
   haveI : (prodFunctor R S).asEquivalence.functor.Additive :=
@@ -149,5 +148,11 @@ def prodExactEquiv : ExactEquiv (finiteProjectiveModulesExactStructure (R × S))
         finiteProjectiveModulesExactStructure_eq_split,
         finiteProjectiveModulesExactStructure_eq_split, ExactStructure.split_prod_split]
       exact ExactStructure.isConflationExact_split _ }
+
+/-- The equivalence underlying `FiniteProjectiveModules.prodExactEquiv` is that of
+`FiniteProjectiveModules.prodFunctor`. -/
+@[simp]
+theorem prodExactEquiv_equiv : (prodExactEquiv R S).equiv = (prodFunctor R S).asEquivalence :=
+  (rfl)
 
 end TauCeti.FiniteProjectiveModules
