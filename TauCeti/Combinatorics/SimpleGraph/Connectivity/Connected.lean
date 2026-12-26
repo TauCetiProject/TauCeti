@@ -269,6 +269,29 @@ theorem ConnectedComponent.mem_image_val_supp_of_adj {V : Type*} {G : SimpleGrap
   exact mem_image_val_supp_iff.mpr ⟨hv, ConnectedComponent.eq.mpr
     (Adj.reachable (G := G.induce s) (u := ⟨v, hv⟩) (v := ⟨u, hus⟩) huv.symm)⟩
 
+/-- An induced graph fails to be preconnected exactly when its vertices split into two
+nonempty sets with no edge between them. -/
+theorem not_preconnected_induce_iff_exists_split {V : Type*} {G : SimpleGraph V} {s : Set V} :
+    ¬(G.induce s).Preconnected ↔
+      ∃ L R : Set V, L.Nonempty ∧ R.Nonempty ∧ s = L ∪ R ∧ Gᶜ.IsCompleteBetween L R := by
+  constructor
+  · intro hd
+    rw [← subsingleton_connectedComponent_iff, not_subsingleton_iff_nontrivial] at hd
+    obtain ⟨C, D, hCD⟩ := nontrivial_iff.mp hd
+    let L := Subtype.val '' C.supp
+    refine ⟨L, s \ L, C.nonempty_supp.image _,
+      ConnectedComponent.sdiff_image_val_supp_nonempty_of_ne hCD, ?_, ?_⟩
+    · have : L ⊆ s := Subtype.coe_image_subset _ _
+      rw [Set.union_sdiff_self, Set.union_eq_self_of_subset_left this]
+    · intro u hu v hv
+      exact ⟨ne_of_mem_of_not_mem hu hv.2, fun ha ↦
+        hv.2 (ConnectedComponent.mem_image_val_supp_of_adj hu ha hv.1)⟩
+  · rintro ⟨L, R, ⟨x, hx⟩, ⟨y, hy⟩, rfl, hLR⟩ hp
+    have hr := hp ⟨x, .inl hx⟩ ⟨y, .inr hy⟩
+    apply Set.disjoint_right.mp hLR.disjoint hy
+    exact hr.imp_of_adj (p := fun v ↦ v.val ∈ L)
+      (fun _ v huv hu ↦ v.property.resolve_right fun hv ↦ (hLR hu hv).2 (induce_adj.mp huv)) hx
+
 /-- Every edge of `G` leaving a connected component of `G − U` ends in `U`. -/
 theorem ConnectedComponent.mem_of_mem_image_val_supp_of_adj {V : Type*} {G : SimpleGraph V}
     {U : Set V} {c : ((⊤ : G.Subgraph).deleteVerts U).coe.ConnectedComponent} {x y : V}

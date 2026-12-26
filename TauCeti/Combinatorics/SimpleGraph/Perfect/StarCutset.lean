@@ -48,22 +48,16 @@ variable {V : Type*} {G : SimpleGraph V}
 /-- **Chvátal's star cutset lemma**. No minimal imperfect graph has a star cutset. -/
 theorem IsMinimalImperfect.not_isStarCutset (hG : G.IsMinimalImperfect) (S : Set V) :
     ¬G.IsStarCutset S := by
-  -- Suppose a minimal imperfect graph has a star cutset. Take one component of the remaining
-  -- graph on one side and all other components on the other. Each side together with the cutset
-  -- is perfect, so it has an independent set through the centre meeting every maximum clique
-  -- of that side. Their union is independent and meets every maximum clique of G, contrary to
-  -- `SimpleGraph.IsMinimalImperfect.exists_isNClique_cliqueNum_disjoint`.
+  -- Split the remaining vertices into two nonempty sets with no edges between them.
+  -- Each side together with the cutset is perfect, so it has an independent set through
+  -- the centre meeting every maximum clique of that side. Their union is independent
+  -- and meets every maximum clique of G.
   intro hS
   obtain ⟨⟨s, hs, hstar⟩, hd⟩ := isStarCutset_def.mp hS
-  -- Split the remaining vertices into one component and the rest.
-  rw [← subsingleton_connectedComponent_iff, not_subsingleton_iff_nontrivial] at hd
-  obtain ⟨C, D, hCD⟩ := nontrivial_iff.mp hd
-  let X := Subtype.val '' C.supp
-  let Y := Sᶜ \ X
-  have hX : X.Nonempty := C.nonempty_supp.image _
-  have hY : Y.Nonempty := ConnectedComponent.sdiff_image_val_supp_nonempty_of_ne hCD
-  have hsX : s ∈ Xᶜ := fun hx ↦ Subtype.coe_image_subset _ _ hx hs
-  have hsY : s ∈ Yᶜ := fun hy ↦ hy.1 hs
+  obtain ⟨X, Y, hX, hY, hsplit, hXY⟩ := not_preconnected_induce_iff_exists_split.mp hd
+  have hmem (x : V) : x ∈ Sᶜ ↔ x ∈ X ∨ x ∈ Y := Set.ext_iff.mp hsplit x
+  have hsX : s ∈ Xᶜ := fun hx ↦ (hmem s).mpr (.inl hx) hs
+  have hsY : s ∈ Yᶜ := fun hy ↦ (hmem s).mpr (.inr hy) hs
   have := hG.finite
   have hside {A : Set V} (hA : A.Nonempty) (hsA : s ∈ Aᶜ) :
       ∃ I ⊆ Aᶜ, s ∈ I ∧ G.IsIndepSet I ∧ G.CliqueFreeOn (Aᶜ \ I) G.cliqueNum := by
@@ -87,8 +81,9 @@ theorem IsMinimalImperfect.not_isStarCutset (hG : G.IsMinimalImperfect) (S : Set
     intro hxy
     have hxS := hout hI hsI hx (by rintro rfl; exact hJ hsJ hy hne hxy)
     have hyS := hout hJ hsJ hy (by rintro rfl; exact hI hx hsI hne hxy)
-    have hxX : x ∈ X := by_contra fun h ↦ hIY hx ⟨hxS, h⟩
-    exact hJX hy (ConnectedComponent.mem_image_val_supp_of_adj hxX hxy hyS)
+    have hxX := ((hmem x).mp hxS).resolve_right (hIY hx)
+    have hyY := ((hmem y).mp hyS).resolve_left (hJX hy)
+    exact (hXY hxX hyY).2 hxy
   -- A maximum clique avoiding both sets would have to meet both X and Y.
   obtain ⟨K, hK, hdK⟩ := hG.exists_isNClique_cliqueNum_disjoint hIJ ⟨s, .inl hsI⟩
   obtain ⟨hdI, hdJ⟩ := Set.disjoint_union_right.mp hdK
@@ -96,8 +91,7 @@ theorem IsMinimalImperfect.not_isStarCutset (hG : G.IsMinimalImperfect) (S : Set
     hfreeJ (Set.subset_sdiff.mpr ⟨hx.subset_compl_right, hdJ⟩) hK
   refine hfreeI (Set.subset_sdiff.mpr ⟨?_, hdI⟩) hK
   intro y hyK hyY
-  have hne := ne_of_mem_of_not_mem hxX hyY.2
-  exact hyY.2 (ConnectedComponent.mem_image_val_supp_of_adj hxX (hK.isClique hxK hyK hne) hyY.1)
+  exact (hXY hxX hyY).2 (hK.isClique hxK hyK (hXY hxX hyY).ne)
 
 /-! ### Consequences of the star cutset lemma -/
 
