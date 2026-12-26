@@ -51,6 +51,8 @@ the full variable type is infinite.
 
 ## Main results
 
+* `Finsupp.weightAway`, `Finsupp.weight_weightAway_add_apply`: omit one coordinate from total
+  weight and recover the total by adding it back.
 * `Equiv.finsuppWeightEquiv`: reindexing is a bijection between the corresponding weight fibres.
 * `Finsupp.finite_of_nat_weight_eq_of_finite_le`: nonzero natural weights with a finite sublevel
   have finite fibres of the given weight.
@@ -163,6 +165,31 @@ end FinsuppWeight
 end Equiv
 
 namespace Finsupp
+
+/-- The weight assigning zero to `i` and one to every other coordinate. -/
+noncomputable def weightAway {σ : Type*} (i : σ) (j : σ) : ℕ := open Classical in
+  if j = i then 0 else 1
+
+/-- The omitted variable has weight zero. -/
+@[simp] theorem weightAway_self {σ : Type*} (i : σ) : weightAway i i = 0 := by
+  simp [weightAway]
+
+/-- All other variables have weight one. -/
+@[simp] theorem weightAway_of_ne {σ : Type*} {i j : σ} (h : j ≠ i) : weightAway i j = 1 := by
+  simp [weightAway, h]
+
+/-- Adding back the omitted coordinate recovers the total weight. -/
+theorem weight_weightAway_add_apply {σ : Type*} (i : σ) (u : σ →₀ ℕ) :
+    weight (weightAway i) u + u i = weight (1 : σ → ℕ) u := by
+  classical
+  induction u using Finsupp.induction_linear with
+  | zero => simp
+  | add u v hu hv => simp only [map_add, add_apply, add_add_add_comm, hu, hv]
+  | single j n =>
+    by_cases h : j = i
+    · subst j
+      simp [weight_single]
+    · simp [weight_single, single_eq_of_ne (Ne.symm h), h]
 
 
 /-- Adding the `j`-coordinate to the `i`-coordinate changes the weight as if `w i` were added

@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 public import TauCeti.Algebra.MvPolynomial.Variables
 public import TauCeti.Data.Finsupp.MonomialOrder.Refinement
+public import TauCeti.Data.Finsupp.Weight
+import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
 import TauCeti.Data.Finsupp.MonomialOrder.Basic
 
@@ -592,6 +594,31 @@ theorem degree_weightRefinement_zero (f : MvPolynomial σ R) :
     simp [Finsupp.weight_apply])
 
 end WeightRefinement
+
+open Finsupp in
+/-- In a homogeneous polynomial the leading term for the order refined by the weight away from
+`i` has the smallest exponent of `i` among all terms. -/
+theorem apply_le_of_mem_support_weightRefinement_weightAway [CommSemiring R] (i : σ)
+    {f : MvPolynomial σ R} {d : ℕ} (hf : f.IsWeightedHomogeneous (1 : σ → ℕ) d)
+    {u : σ →₀ ℕ} (hu : u ∈ f.support) : ((m.weightRefinement (weightAway i)).degree f) i ≤ u i := by
+  let n := m.weightRefinement (weightAway i)
+  have hfu := hf (MvPolynomial.mem_support_iff.1 hu)
+  have hf0 : f ≠ 0 := by rintro rfl; simp at hu
+  have hfd := hf (MvPolynomial.mem_support_iff.1 (n.degree_mem_support hf0))
+  have hw := m.weight_le_of_weightRefinement_le (weightAway i) (n.le_degree hu)
+  have hwu := weight_weightAway_add_apply i u
+  have hwd := weight_weightAway_add_apply i (n.degree f)
+  have hmin : (n.degree f) i ≤ u i := by omega
+  exact hmin
+
+open Finsupp in
+/-- If the leading term for the order refined by the weight away from `i` contains `X i`, then
+the homogeneous polynomial itself is divisible by `X i`. -/
+theorem X_dvd_of_degree_apply_ne_zero [CommSemiring R] (i : σ)
+    {f : MvPolynomial σ R} {d : ℕ} (hf : f.IsWeightedHomogeneous (1 : σ → ℕ) d)
+    (hpos : ((m.weightRefinement (weightAway i)).degree f) i ≠ 0) : X i ∣ f :=
+  X_dvd_iff.2 fun _ hv ↦ ((Nat.pos_of_ne_zero hpos).trans_le
+    (m.apply_le_of_mem_support_weightRefinement_weightAway i hf hv)).ne'
 
 section Relation
 

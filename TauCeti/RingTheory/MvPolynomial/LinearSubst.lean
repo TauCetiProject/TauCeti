@@ -19,6 +19,7 @@ public import TauCeti.RingTheory.MvPolynomial.Rescale
 import Mathlib.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.Monomial
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
@@ -474,6 +475,21 @@ theorem linearSubst_injective_of_det_mem_nonZeroDivisors [DecidableEq σ] {R : T
 theorem linearSubst_injective [DecidableEq σ] {R : Type*} [CommRing R] [IsDomain R]
     {M : Matrix σ σ R} (hM : M.det ≠ 0) : Function.Injective (linearSubst M) :=
   linearSubst_injective_of_det_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hM)
+
+/-- Every nonzero linear form is the image of a variable under an invertible substitution. -/
+theorem exists_linearSubst_X_eq {k : Type*} [Field k] [DecidableEq σ] {l : MvPolynomial σ k}
+    (hl : l.IsHomogeneous 1) (hl0 : l ≠ 0) :
+    ∃ (i : σ) (M : Matrix.GeneralLinearGroup σ k), linearSubst M.val (X i) = l := by
+  classical
+  have hl' : l ∈ Submodule.span k (Set.range (X : σ → MvPolynomial σ k)) := by
+    rwa [← homogeneousSubmodule_one_eq_span_X]
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun k).1 hl'
+  have ⟨i, hi⟩ : ∃ i, c i ≠ 0 := by
+    by_contra! h
+    exact hl0 (by simpa [h] using hc.symm)
+  obtain ⟨A, hA, hrow⟩ := Matrix.exists_isUnit_det_row_eq i (isUnit_iff_ne_zero.2 hi)
+  refine ⟨i, Matrix.GeneralLinearGroup.mk'' A hA, ?_⟩
+  simpa only [Matrix.GeneralLinearGroup.val_mk'', linearSubst_X, hrow, smul_eq_C_mul] using hc
 
 /-- The quotient by the pullback of an ideal `I` along an invertible linear change of variables
 `M` is isomorphic to the quotient by `I`: the class of `p` goes to the class of
