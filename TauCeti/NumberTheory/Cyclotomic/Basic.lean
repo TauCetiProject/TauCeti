@@ -23,6 +23,9 @@ field `ℚ(μ_n)` becomes a cyclotomic extension of each of its cyclotomic subfi
 extension `ℚ(μ_n) / ℚ(μ_m)`. Mathlib's degree formula `IsCyclotomicExtension.finrank` does not
 apply there, since `Φ_n` need not be irreducible over `ℚ(μ_m)`.
 
+Conversely, an `n`-th cyclotomic extension of an `m`-th cyclotomic extension of `A` is an `n`-th
+cyclotomic extension of `A` when `m ∣ n`: `IsCyclotomicExtension.trans_of_dvd`.
+
 An intermediate field that is a `{1}`-cyclotomic extension of the base is `⊥`:
 `IntermediateField.eq_bot_of_isCyclotomicExtension_one`. The compositum of an `m`-th and an `n`-th
 cyclotomic extension with `m` and `n` coprime is an `mn`-th cyclotomic extension:
@@ -104,6 +107,30 @@ theorem tower_top {S : Set ℕ} (A B C : Type*) [CommRing A] [CommRing B] [CommR
       (Algebra.adjoin B {b : C | ∃ n ∈ S, n ≠ 0 ∧ b ^ n = 1}).restrictScalars A :=
     Algebra.adjoin_le Algebra.subset_adjoin
   exact hle (h.2 x)
+
+/-- **Cyclotomic towers of divisible levels.** If `B` is an `m`-th cyclotomic extension of `A`, `C`
+is an `n`-th cyclotomic extension of `B` and `m ∣ n`, then `C` is an `n`-th cyclotomic extension of
+`A`. -/
+theorem trans_of_dvd {m n : ℕ} [NeZero n] (hmn : m ∣ n) (A B C : Type*) [CommRing A] [CommRing B]
+    [CommRing C] [Algebra A B] [Algebra A C] [Algebra B C] [IsScalarTower A B C]
+    [hB : IsCyclotomicExtension {m} A B] [hC : IsCyclotomicExtension {n} B C] :
+    IsCyclotomicExtension {n} A C := by
+  have : NeZero m := ⟨ne_zero_of_dvd_ne_zero (NeZero.ne n) hmn⟩
+  rw [iff_singleton] at hB hC ⊢
+  refine ⟨hC.1, fun x ↦ ?_⟩
+  induction hC.2 x using Algebra.adjoin_induction with
+  | mem y hy => exact Algebra.subset_adjoin hy
+  | algebraMap b =>
+    -- The `m`-th roots of unity of `B` map to `n`-th roots of unity of `C`.
+    have hb := Subalgebra.mem_map.2 ⟨b, hB.2 b, IsScalarTower.toAlgHom_apply A B C b⟩
+    rw [AlgHom.map_adjoin] at hb
+    refine Algebra.adjoin_mono ?_ hb
+    rintro _ ⟨y, hy, rfl⟩
+    obtain ⟨k, rfl⟩ := hmn
+    rw [Set.mem_ofPred_eq] at hy ⊢
+    rw [← map_pow, pow_mul, hy, one_pow, map_one]
+  | add y z _ _ hy hz => exact add_mem hy hz
+  | mul y z _ _ hy hz => exact mul_mem hy hz
 
 /-- **Roots of unity generate a cyclotomic extension of any base.** If `F / K` is
 `S`-cyclotomic, then for any field `k` with an algebra map to `F`, the roots of unity of orders
