@@ -17,9 +17,10 @@ Let `X` be a formal scheme and `Y = V(𝒥)` the closed formal subscheme cut out
 `𝒥`. The coherent `𝒪_X`-modules formally supported on `Y`, that is, locally killed by a power of
 `𝒥`, form a full subcategory `Coh_Y(X)` of the `𝒪_X`-modules
 (`TauCeti.FormalScheme.IdealSheafData.cohSupported`). It contains zero and is closed under
-cokernels and finite direct sums. On a locally noetherian formal scheme it is also closed under
-kernels, so that `Coh_Y(X)` is an abelian category whose inclusion in the `𝒪_X`-modules is exact.
-As a subcategory of `Coh(X)` it is a Serre subcategory, since formal support is a Serre class.
+cokernels and finite direct sums. If `𝒪_X` is a coherent sheaf of rings, for instance if `X` is
+locally noetherian, it is also closed under kernels, so that `Coh_Y(X)` is an abelian category whose
+inclusion in the `𝒪_X`-modules is exact. As a subcategory of `Coh(X)` it is then a Serre
+subcategory, since formal support is a Serre class.
 
 `Coh_Y(X)` grows with `Y`, and with full support it consists of all coherent modules. It is the
 category whose Grothendieck group receives the homology classes of strict complexes with support
@@ -32,7 +33,7 @@ in `Y`.
 ## Main results
 
 * `cohSupported_anti`, `cohSupported_bot`: the dependence on `Y`.
-* The instances for zero, finite products, cokernels and, on a locally noetherian formal scheme,
+* The instances for zero, finite products, cokernels and, if `𝒪_X` is a coherent sheaf of rings,
   kernels, which make the full subcategory of `cohSupported 𝒥` abelian.
 
 ## References
@@ -87,23 +88,24 @@ instance : 𝒥.cohSupported.IsClosedUnderCokernels where
     ⟨ObjectProperty.prop_of_isColimit_cokernelCofork _ hk hf.1.1 hf.2.1,
       ObjectProperty.prop_of_isColimit_cokernelCofork _ hk hf.1.2 hf.2.2⟩
 
-/-- On a locally noetherian formal scheme, `Coh_Y(X)` is closed under kernels, so that it is an
-abelian full subcategory of the `𝒪_X`-modules: coherent modules are closed under kernels there,
-and formal support passes to submodules. -/
-instance [X.IsLocallyNoetherian] : 𝒥.cohSupported.IsClosedUnderKernels where
+/-- If `𝒪_X` is a coherent sheaf of rings, for instance if `X` is locally noetherian, `Coh_Y(X)` is
+closed under kernels, so that it is an abelian full subcategory of the `𝒪_X`-modules: coherent
+modules are then closed under kernels, and formal support passes to submodules. -/
+instance [X.sheaf.IsCoherentRing] : 𝒥.cohSupported.IsClosedUnderKernels where
   kernels_le _ := fun ⟨_, _, hk, hf⟩ ↦
     ⟨ObjectProperty.prop_of_isLimit_kernelFork _ hk hf.1.1 hf.2.1,
       ObjectProperty.prop_of_isLimit_kernelFork _ hk hf.1.2 hf.2.2⟩
 
-/-- The coherent modules formally supported on `V(𝒥)` form an essentially `u + 1`-small category,
-so its abelian `K₀` is always defined in `Type (u + 1)`. -/
+/-- The coherent modules formally supported on `V(𝒥)` form an essentially `u + 1`-small category.
+When `𝒪_X` is a coherent sheaf of rings, for instance when `X` is locally noetherian, this category
+is abelian, and its abelian `K₀` is then defined in `Type (u + 1)`. -/
 instance essentiallySmall_cohSupported (𝒥 : X.IdealSheafData) :
     EssentiallySmall.{u + 1} 𝒥.cohSupported.FullSubcategory :=
   essentiallySmallSelf.{u + 1, u, u + 1} _
 
-/-- For `Y ⊆ Y'`, the inclusion of `Coh_Y(X)` in `Coh_{Y'}(X)` preserves finite limits, which are
-computed in all `𝒪_X`-modules. -/
-instance [X.IsLocallyNoetherian] (h : 𝒥.cohSupported ≤ 𝒦.cohSupported) :
+/-- For `Y ⊆ Y'`, if `𝒪_X` is a coherent sheaf of rings, the inclusion of `Coh_Y(X)` in
+`Coh_{Y'}(X)` preserves finite limits, which are computed in all `𝒪_X`-modules. -/
+instance [X.sheaf.IsCoherentRing] (h : 𝒥.cohSupported ≤ 𝒦.cohSupported) :
     PreservesFiniteLimits (ObjectProperty.ιOfLE h) :=
   have := preservesFiniteLimits_of_natIso (ObjectProperty.ιOfLECompιIso h).symm
   preservesFiniteLimits_of_reflects_of_preserves _ 𝒦.cohSupported.ι

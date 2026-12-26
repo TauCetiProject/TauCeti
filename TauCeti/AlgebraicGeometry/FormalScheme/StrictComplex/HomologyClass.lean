@@ -11,15 +11,16 @@ public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
 
 import TauCeti.Algebra.Homology.CochainComplex.Double
 import TauCeti.Algebra.Homology.EulerCharacteristic.HomologySequence
-import TauCeti.Algebra.Homology.HomologicalComplex.Double
 import TauCeti.CategoryTheory.ObjectProperty.Homology
 
 /-!
 # The homology class map of a formal scheme with supports
 
-Let `X` be a locally noetherian formal scheme and `Y = V(𝒥)` the closed formal subscheme cut out by
-an ideal sheaf `𝒥`. The coherent `𝒪_X`-modules formally supported on `Y`, that is, locally killed
-by a power of `𝒥`, form an abelian full subcategory `Coh_Y(X)` of the `𝒪_X`-modules
+Let `X` be a formal scheme whose structure sheaf `𝒪_X` is a coherent sheaf of rings, for instance a
+locally noetherian formal scheme (`TauCeti.FormalScheme.isCoherentRing_structureSheaf`), and let
+`Y = V(𝒥)` be the closed formal subscheme cut out by an ideal sheaf `𝒥`. The coherent `𝒪_X`-modules
+formally supported on `Y`, that is, locally killed by a power of `𝒥`, form an abelian full
+subcategory `Coh_Y(X)` of the `𝒪_X`-modules
 (`TauCeti.FormalScheme.IdealSheafData.cohSupported`), closed under kernels, cokernels and finite
 direct sums. The homology of a strict complex with support in `Y` lies in `Coh_Y(X)`: its terms are
 finite locally free, hence coherent, and its homology is formally supported on `Y` by definition.
@@ -77,9 +78,9 @@ variable {X : FormalScheme.{u}} {𝒥 𝒦 : X.IdealSheafData}
 
 /-! ### The homology of strict complexes -/
 
-/-- On a locally noetherian formal scheme, the homology modules of a strict complex with support in
-`Y` are coherent and formally supported on `Y`. -/
-theorem cohSupported_homology [X.IsLocallyNoetherian] {E : CochainComplex X.Modules ℤ}
+/-- If `𝒪_X` is a coherent sheaf of rings, for instance if `X` is locally noetherian, the homology
+modules of a strict complex with support in `Y` are coherent and formally supported on `Y`. -/
+theorem cohSupported_homology [X.sheaf.IsCoherentRing] {E : CochainComplex X.Modules ℤ}
     (hE : 𝒥.strictComplexes E) (n : ℤ) : 𝒥.cohSupported (E.homology n) := by
   obtain ⟨-, hfree, hsupp⟩ := strictComplexes_iff.mp hE
   -- finite locally free modules are by definition finitely presented
@@ -89,16 +90,10 @@ theorem cohSupported_homology [X.IsLocallyNoetherian] {E : CochainComplex X.Modu
     ⟨(SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_homology_of_prop_X_prev_X_next
       E n (hfp _) (hfp _) (hfp _), hsupp n⟩
 
-/-- The homology of a strict complex vanishes outside a finite set of degrees. -/
-theorem exists_finset_isZero_homology {E : CochainComplex X.Modules ℤ}
-    (hE : 𝒥.strictComplexes E) : ∃ s : Finset ℤ, ∀ n ∉ s, IsZero (E.homology n) := by
-  obtain ⟨s, hs⟩ :=
-    (CochainComplex.bounded_iff_exists_finset_isZero_X _ E).mp (strictComplexes_iff.mp hE).1
-  exact ⟨s, fun n hn ↦ (E.sc n).isZero_homology_of_isZero_X₂ (hs n hn)⟩
-
-/-- On a locally noetherian formal scheme, the kernel of the differential of a two-term strict
-complex `φ : E ⟶ F` with support in `Y` lies in `Coh_Y(X)`. -/
-theorem cohSupported_kernel_of_strictComplexes_double [X.IsLocallyNoetherian] {E F : X.Modules}
+/-- If `𝒪_X` is a coherent sheaf of rings, for instance if `X` is locally noetherian, the kernel of
+the differential of a two-term strict complex `φ : E ⟶ F` with support in `Y` lies in
+`Coh_Y(X)`. -/
+theorem cohSupported_kernel_of_strictComplexes_double [X.sheaf.IsCoherentRing] {E F : X.Modules}
     (φ : E ⟶ F) {i j : ℤ} {hij : (ComplexShape.up ℤ).Rel i j}
     (hφ : 𝒥.strictComplexes (double φ hij)) : 𝒥.cohSupported (kernel φ) :=
   have h := (strictComplexes_double_iff φ hij).mp hφ
@@ -114,7 +109,7 @@ theorem cohSupported_cokernel_of_strictComplexes_double {E F : X.Modules} (φ : 
   cohSupported_iff.mpr
     ⟨(SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_cokernel φ h.1.1.2 h.1.2.2, h.2.2⟩
 
-variable [X.IsLocallyNoetherian]
+variable [X.sheaf.IsCoherentRing]
 
 /-- The alternating sum of the classes of the homology modules of a strict complex does not depend
 on the finite set of degrees over which it is taken, as long as the homology vanishes outside it. -/
@@ -126,13 +121,14 @@ private lemma sum_negOnePow_of_homology_eq [EssentiallySmall.{w'} 𝒥.cohSuppor
           AbelianK0.{w'} 𝒥.cohSupported.FullSubcategory) =
       ∑ n ∈ t, (n.negOnePow : ℤ) • AbelianK0.of ⟨E.homology n, cohSupported_homology hE n⟩ := by
   have hzero (n : ℤ) (hn : IsZero (E.homology n)) :
-      (n.negOnePow : ℤ) • (AbelianK0.of ⟨E.homology n, cohSupported_homology hE n⟩ :
-        AbelianK0.{w'} 𝒥.cohSupported.FullSubcategory) = 0 := by
-    rw [AbelianK0.of_eq_zero_of_isZero
-      (IsZero.of_full_of_faithful_of_isZero 𝒥.cohSupported.ι
-        ⟨E.homology n, cohSupported_homology hE n⟩ hn), smul_zero]
-  rw [← finsum_eq_sum_of_support_subset _ fun n hn ↦ by_contra fun h ↦ hn (hzero n (hs n h)),
-    ← finsum_eq_sum_of_support_subset _ fun n hn ↦ by_contra fun h ↦ hn (hzero n (ht n h))]
+      (AbelianK0.of ⟨E.homology n, cohSupported_homology hE n⟩ :
+        AbelianK0.{w'} 𝒥.cohSupported.FullSubcategory) = 0 :=
+    AbelianK0.of_eq_zero_of_isZero (IsZero.of_full_of_faithful_of_isZero 𝒥.cohSupported.ι
+      ⟨E.homology n, cohSupported_homology hE n⟩ hn)
+  simpa only [finiteEulerSum_def] using finiteEulerSum_eq_of_eq_zero
+    (fun n ↦ (AbelianK0.of ⟨E.homology n, cohSupported_homology hE n⟩ :
+      AbelianK0.{w'} 𝒥.cohSupported.FullSubcategory))
+    (fun n _ hn ↦ hzero n (hs n hn)) (fun n _ hn ↦ hzero n (ht n hn))
 
 /-- The alternating sum of the classes of the homology modules of a strict complex, as an invariant
 of `K₀^Y(X)`. -/
@@ -164,10 +160,11 @@ variable [EssentiallySmall.{w} 𝒥.strictComplexes.FullSubcategory]
   [EssentiallySmall.{w'} 𝒥.cohSupported.FullSubcategory]
 
 variable (𝒥) in
-/-- **The homology class map** `K₀^Y(X) →+ K₀(Coh_Y(X))` of a locally noetherian formal scheme `X`
-with supports in the closed formal subscheme `Y = V(𝒥)`: the class of a strict complex `E` with
-support in `Y` goes to the alternating sum `∑ n, (-1)ⁿ [Hⁿ(E)]` of the classes of its homology
-modules, which are coherent and formally supported on `Y`. -/
+/-- **The homology class map** `K₀^Y(X) →+ K₀(Coh_Y(X))` of a formal scheme `X` with coherent
+structure sheaf, for instance a locally noetherian one, with supports in the closed formal subscheme
+`Y = V(𝒥)`: the class of a strict complex `E` with support in `Y` goes to the alternating sum
+`∑ n, (-1)ⁿ [Hⁿ(E)]` of the classes of its homology modules, which are coherent and formally
+supported on `Y`. -/
 noncomputable def homologyClass : StrictK0 𝒥 →+ AbelianK0.{w'} 𝒥.cohSupported.FullSubcategory :=
   QuasiIsoK0.lift (homologyClassInvariant 𝒥)
 

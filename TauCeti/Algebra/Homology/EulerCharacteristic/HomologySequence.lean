@@ -8,10 +8,9 @@ module
 public import Mathlib.Algebra.Homology.HomologySequence
 public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
-public import TauCeti.CategoryTheory.ObjectProperty.AdditiveFunction
 
-import Mathlib.Algebra.BigOperators.Finprod
-import Mathlib.CategoryTheory.Abelian.ShortExact
+import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.Homology.ShortComplex.Abelian
 import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
@@ -33,9 +32,8 @@ complexes are not required to lie in `P`, only their homology: this is the form 
 homology is supported on a closed subset while the terms are not.
 
 The identity follows from the long exact homology sequence, all of whose terms lie in `P`. At each
-of its terms, exactness and the rank--nullity identity
-`CategoryTheory.ShortComplex.additive_X₂_eq_homology_add_image_add_image` express the value of `v`
-as the sum of the values on the images of the incoming and of the outgoing map; summing with
+of its terms, `CategoryTheory.ShortComplex.Exact.additive_X₂_eq_image_add_image` expresses the value
+of `v` as the sum of the values on the images of the incoming and of the outgoing map; summing with
 alternating signs, the images cancel in pairs.
 
 In abelian `K₀` of the full subcategory of `P`, the identity reads
@@ -60,7 +58,7 @@ identity in `K₀(C)`, since `K₀` of a subcategory need not inject into `K₀(
 
 public section
 
-open CategoryTheory CategoryTheory.Limits
+open CategoryTheory CategoryTheory.Limits TauCeti
 
 universe w v u
 
@@ -68,39 +66,6 @@ namespace CategoryTheory.ShortComplex.ShortExact
 
 variable {C : Type u} [Category.{v} C] [Abelian C] (P : ObjectProperty C)
   [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] {G : Type*} [AddCommGroup G] {v : C → G}
-
-/-- On an exact short complex in `P`, `v` takes on the middle term the sum of its values on the
-images of the two maps. -/
-private lemma additive_X₂_of_exact [P.ContainsZero] (hv : P.IsAdditiveOn v) {T : ShortComplex C}
-    (hT : T.Exact)
-    (h₁ : P T.X₁) (h₂ : P T.X₂) (h₃ : P T.X₃) :
-    v T.X₂ = v (Abelian.image T.f) + v (Abelian.image T.g) := by
-  rw [T.additive_X₂_eq_homology_add_image_add_image P v hv h₁ h₂ h₃,
-    hv.eq_zero_of_isZero (T.exact_iff_isZero_homology.mp hT), zero_add]
-
-omit [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] in
-/-- An alternating sum over a finite set outside which the summands vanish is the alternating
-`finsum`. -/
-private lemma sum_eq_finsum (f : ℤ → G) {s : Finset ℤ} (hs : ∀ n ∉ s, f n = 0) :
-    ∑ n ∈ s, (n.negOnePow : ℤ) • f n = ∑ᶠ n, (n.negOnePow : ℤ) • f n :=
-  (finsum_eq_sum_of_support_subset _ fun n hn ↦ by_contra fun h ↦
-    hn (by simp [hs n h])).symm
-
-omit [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] in
-/-- A function vanishing outside a finite set has an alternating sum of finite support. -/
-private lemma hasFiniteSupport_negOnePow_smul (f : ℤ → G) {s : Finset ℤ}
-    (hs : ∀ n ∉ s, f n = 0) :
-    Function.HasFiniteSupport fun n : ℤ ↦ (n.negOnePow : ℤ) • f n :=
-  s.finite_toSet.subset fun n hn ↦ by_contra fun h ↦ hn (by simp [hs n h])
-
-omit [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] in
-/-- Shifting the index of an alternating `finsum` by one changes its sign. -/
-private lemma finsum_negOnePow_smul_eq_neg (f : ℤ → G) :
-    ∑ᶠ n : ℤ, (n.negOnePow : ℤ) • f n = -∑ᶠ n : ℤ, (n.negOnePow : ℤ) • f (n + 1) := by
-  rw [← finsum_neg_distrib, ← finsum_comp_equiv (Equiv.addRight (1 : ℤ))
-    (f := fun n : ℤ ↦ (n.negOnePow : ℤ) • f n)]
-  refine finsum_congr fun n ↦ ?_
-  simp [Int.negOnePow_succ]
 
 variable {S : ShortComplex (CochainComplex C ℤ)}
 
@@ -126,11 +91,12 @@ theorem sum_negOnePow_smul_homology_X₂ (hS : S.ShortExact) (hv : P.IsAdditiveO
   set b : ℤ → G := fun n ↦ v (Abelian.image (HomologicalComplex.homologyMap S.f n))
   set c : ℤ → G := fun n ↦ v (Abelian.image (HomologicalComplex.homologyMap S.g n))
   have hA (n : ℤ) : v (S.X₂.homology n) = b n + c n :=
-    additive_X₂_of_exact P hv (hS.homology_exact₂ n) (h₁ n) (h₂ n) (h₃ n)
+    (hS.homology_exact₂ n).additive_X₂_eq_image_add_image hv (h₁ n) (h₂ n) (h₃ n)
   have hB (n : ℤ) : v (S.X₃.homology n) = c n + a n :=
-    additive_X₂_of_exact P hv (hS.homology_exact₃ n (n + 1) rfl) (h₂ n) (h₃ n) (h₁ (n + 1))
+    (hS.homology_exact₃ n (n + 1) rfl).additive_X₂_eq_image_add_image hv (h₂ n) (h₃ n)
+      (h₁ (n + 1))
   have hC (n : ℤ) : v (S.X₁.homology (n + 1)) = a n + b (n + 1) :=
-    additive_X₂_of_exact P hv (hS.homology_exact₁ n (n + 1) rfl) (h₃ n) (h₁ (n + 1))
+    (hS.homology_exact₁ n (n + 1) rfl).additive_X₂_eq_image_add_image hv (h₃ n) (h₁ (n + 1))
       (h₂ (n + 1))
   -- each of these images vanishes outside a finite set of degrees
   have ha : ∀ n ∉ s₃, a n = 0 := fun n hn ↦
@@ -139,19 +105,25 @@ theorem sum_negOnePow_smul_homology_X₂ (hS : S.ShortExact) (hv : P.IsAdditiveO
     hv.eq_zero_of_isZero (IsZero.of_epi (Abelian.factorThruImage _) (hs₁ n hn))
   have hc : ∀ n ∉ s₂, c n = 0 := fun n hn ↦
     hv.eq_zero_of_isZero (IsZero.of_epi (Abelian.factorThruImage _) (hs₂ n hn))
-  have hfa := hasFiniteSupport_negOnePow_smul a ha
-  have hfb := hasFiniteSupport_negOnePow_smul b hb
-  have hfc := hasFiniteSupport_negOnePow_smul c hc
-  have hfb₁ := hasFiniteSupport_negOnePow_smul (fun n ↦ b (n + 1))
-    (s := s₁.image (· - 1)) fun n hn ↦ hb (n + 1) fun h ↦ hn (Finset.mem_image.mpr
-      ⟨n + 1, h, add_sub_cancel_right n 1⟩)
-  rw [sum_eq_finsum _ fun n hn ↦ hv.eq_zero_of_isZero (hs₁ n hn),
-    sum_eq_finsum _ fun n hn ↦ hv.eq_zero_of_isZero (hs₂ n hn),
-    sum_eq_finsum _ fun n hn ↦ hv.eq_zero_of_isZero (hs₃ n hn),
-    finsum_negOnePow_smul_eq_neg fun n ↦ v (S.X₁.homology n)]
+  -- so the families of their values, with alternating signs, have finite support
+  have hfin {f : ℤ → G} {s : Finset ℤ} (hf : ∀ n ∉ s, f n = 0) : Function.HasFiniteSupport f :=
+    s.finite_toSet.subset (Function.support_subset_iff'.2 hf)
+  have hsmul {f : ℤ → G} (hf : Function.HasFiniteSupport f) :
+      Function.HasFiniteSupport fun n : ℤ ↦ (n.negOnePow : ℤ) • f n :=
+    .fun_smul_right _ hf
+  have hfa := hsmul (hfin ha)
+  have hfb := hsmul (hfin hb)
+  have hfc := hsmul (hfin hc)
+  have hfb₁ : Function.HasFiniteSupport fun n : ℤ ↦ (n.negOnePow : ℤ) • b (n + 1) :=
+    hsmul (f := b ∘ (· + 1)) ((hfin hb).comp_of_injective (add_left_injective 1))
+  simp only [← finiteEulerSum_def]
+  rw [finiteEulerSum_eq_finsum _ fun n hn ↦ hv.eq_zero_of_isZero (hs₁ n hn),
+    finiteEulerSum_eq_finsum _ fun n hn ↦ hv.eq_zero_of_isZero (hs₂ n hn),
+    finiteEulerSum_eq_finsum _ fun n hn ↦ hv.eq_zero_of_isZero (hs₃ n hn),
+    ← neg_eq_iff_eq_neg.2 (finsum_negOnePow_smul_add_one fun n ↦ v (S.X₁.homology n))]
   simp only [hA, hB, hC, smul_add]
   rw [finsum_add_distrib hfb hfc, finsum_add_distrib hfc hfa, finsum_add_distrib hfa hfb₁,
-    finsum_negOnePow_smul_eq_neg b]
+    finsum_negOnePow_smul_add_one b]
   abel
 
 end CategoryTheory.ShortComplex.ShortExact
