@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.LinearAlgebra.Dual.BaseChange
-public import TauCeti.RingTheory.Connection.BaseChange
+public import TauCeti.RingTheory.Connection.BaseChange.Basic
 public import TauCeti.RingTheory.Connection.Hom
 import TauCeti.LinearAlgebra.TensorProduct.Map
 import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -53,7 +53,8 @@ theorem isHorizontal_hom_baseChange [Module.Projective A M] [Module.Finite A M]
     (AlgebraTensorModule.curry_injective (LinearMap.ext_ring (LinearMap.ext fun m ↦ ?_)))
   simp only [AlgebraTensorModule.curry_apply, curry_apply, LinearMap.coe_restrictScalars,
     rTensorHomEquivHomRTensor_apply, rTensorHomToHomRTensor_hom, baseChange_tmul,
-    Derivation.map_one_eq_zero, tmul_zero, add_zero, rTensorHomToHomRTensor_baseChangeHom,
+    Derivation.map_one_eq_zero, tmul_zero, add_zero,
+    rTensorHomToHomRTensor_rTensor_tensorProduct_one_tmul,
     map_sub, tmul_sub, LinearMap.tensorProduct_tmul, one_smul, LinearMap.baseChange_tmul,
     baseChange_rTensor_lTensor_distribBaseChange]
 

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.LinearAlgebra.TensorProduct.Map
-public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.TensorProduct.Maps
 import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -135,7 +134,7 @@ variable {A B Ω Ω' M N : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B
 
 /-- Evaluation at `1 ⊗ m` commutes with base change of Hom-valued one-forms via
 `LinearMap.tensorProduct`. -/
-theorem rTensorHomToHomRTensor_baseChangeHom (φ : B ⊗[A] Ω →ₗ[B] Ω') (b : B)
+theorem rTensorHomToHomRTensor_rTensor_tensorProduct_one_tmul (φ : B ⊗[A] Ω →ₗ[B] Ω') (b : B)
     (t : (M →ₗ[A] N) ⊗[A] Ω) (m : M) :
     rTensorHomToHomRTensor (.id B) (B ⊗[A] M) (B ⊗[A] N) Ω'
         ((LinearMap.tensorProduct A B M N).rTensor Ω'
