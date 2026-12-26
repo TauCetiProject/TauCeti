@@ -40,9 +40,7 @@ theorem full_of_exists_iso_of_isSplitMono [HasBinaryProducts C] (F : C ⥤ D)
     (h : ∀ (Z : C) {W : D} (j : W ⟶ F.obj Z) [IsSplitMono j],
       ∃ (V : C) (i : V ⟶ Z) (e : F.obj V ≅ W), e.hom ≫ j = F.map i) : F.Full where
   map_surjective {X Y} φ := by
-    -- `F (X ⨯ Y)` is a product of `F X` and `F Y`; let `γ` be the graph of `φ`.
-    have : HasBinaryProduct (F.obj X) (F.obj Y) :=
-      ⟨⟨_, isLimitOfHasBinaryProductOfPreservesLimit F X Y⟩⟩
+    -- Let `γ` be the graph of `φ`, as a morphism into `F (X ⨯ Y) ≅ F X ⨯ F Y`.
     let γ : F.obj X ⟶ F.obj (X ⨯ Y) :=
       prod.lift (𝟙 _) φ ≫ CategoryTheory.inv (prodComparison F X Y)
     have hγ₁ : γ ≫ F.map prod.fst = 𝟙 _ := by simp [γ, inv_prodComparison_map_fst]
