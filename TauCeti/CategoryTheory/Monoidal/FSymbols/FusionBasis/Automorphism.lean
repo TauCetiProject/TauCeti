@@ -15,9 +15,9 @@ import TauCeti.CategoryTheory.Monoidal.Linear
 A fusion basis `φ` of a family of objects `S` is changed by automorphisms of the objects `S a`
 (`TauCeti.FusionBasis.congrIso`) and by normalized gauges. This file compares the two changes. The
 endomorphisms of each `S a` are scalars, because the fusion space `S u ⊗ S a ⟶ S a` is free of rank
-one. So automorphisms of the objects are a family of units `η`, and if they keep the identification
-of the tensor unit, then `η u = 1` and they change `φ` by the coboundary of `η`
-(`TauCeti.FusionRules.gaugeGroup.coboundary`). Other gauges do not come from automorphisms.
+one. So automorphisms of the objects are given by a family of units, written `(η a)⁻¹`. If they
+keep the identification of the tensor unit, then `η u = 1` and they change `φ` by the coboundary of
+`η` (`TauCeti.FusionRules.gaugeGroup.coboundary`). Other gauges do not come from automorphisms.
 
 ## Main results
 
@@ -69,38 +69,44 @@ theorem congrIso_eq_coboundary_smul (η : (Pi.evalMonoidHom (fun _ : ι ↦ Rˣ)
     congr 1
     ring
 
+/-- The automorphisms of a member of a family with a fusion basis are the units of `R`. -/
+private def unitsEquivAut (a : ι) : Rˣ ≃* Aut (S a) :=
+  (Units.mapEquiv (RingEquiv.ofBijective _ (φ.bijective_algebraMap a)).toMulEquiv).trans
+    (Aut.unitsEndEquivAut (S a))
+
+omit [MonoidalPreadditive C] [MonoidalLinear R C] in
+/-- The automorphism that corresponds to a unit `u` is multiplication by `u`, so its inverse is
+multiplication by `u⁻¹`. -/
+private theorem unitsEquivAut_inv (a : ι) (u : Rˣ) :
+    (φ.unitsEquivAut a u).asIso.inv = ((u⁻¹ : Rˣ) : R) • 𝟙 (S a) := by
+  rw [← Iso.symm_hom, ← Aut.inv_asIso, ← map_inv]
+  -- By definition the automorphism of a unit has the image under `algebraMap` as its morphism.
+  exact End.algebraMap_asHom _
+
 /-- **The coboundaries are the gauges that come from automorphisms of the family.** The gauge
 transformation of a fusion basis by `g` is its transport along some automorphisms of the objects if
-and only if `g` is a coboundary. The endomorphisms of the objects are scalars by
-`TauCeti.FusionBasis.bijective_algebraMap`. -/
+and only if `g` is a coboundary. -/
 theorem exists_congrIso_eq_smul_iff (g : N.gaugeGroup R) :
     (∃ e : ∀ a, S a ≅ S a, φ.congrIso e = g • φ) ↔
       g ∈ (FusionRules.gaugeGroup.coboundary (N := N) (R := R)).range := by
   constructor
   · rintro ⟨e, he⟩
-    -- The scalar of an endomorphism of `S a`.
-    let r (a : ι) (f : S a ⟶ S a) : R :=
-      homPairingOfBijective (φ.bijective_algebraMap a) (S a) (𝟙 _) f
-    have hr (a : ι) (f : S a ⟶ S a) : r a f • 𝟙 (S a) = f := by
-      rw [homPairingOfBijective_smul_id, Category.id_comp]
-    have hr' (a : ι) (f : S a ⟶ S a) (c : R) (h : f = c • 𝟙 (S a)) : r a f = c :=
-      (homPairingOfBijective_eq_iff _ _ _).2 (by rw [Category.id_comp, h])
-    have hmul (a : ι) (f h : S a ⟶ S a) (hfh : f ≫ h = 𝟙 _) : r a f * r a h = 1 := by
-      rw [← hr' a (f ≫ h) 1 (by rw [hfh, one_smul])]
-      refine (hr' a _ _ ?_).symm
-      nth_rw 1 [← hr a f, ← hr a h]
-      rw [Linear.smul_comp, Linear.comp_smul, Category.comp_id, smul_smul]
-    let η (a : ι) : Rˣ := ⟨r a (e a).inv, r a (e a).hom, hmul a _ _ (e a).inv_hom_id,
-      hmul a _ _ (e a).hom_inv_id⟩
-    have hu : (e N.unit).inv = 𝟙 _ := by
-      have h := congrArg (fun ψ : FusionBasis R S N ↦ ψ.unitIso.inv) he
-      simp only [congrIso_unitIso, smul_unitIso, Iso.trans_inv] at h
-      rw [← cancel_mono φ.unitIso.inv, h, Category.id_comp]
-    have hη : η N.unit = 1 := Units.ext (hr' _ _ _ (by rw [hu, Units.val_one, one_smul]))
+    have hu : e N.unit = Iso.refl _ := by
+      have h := congrArg (fun ψ : FusionBasis R S N ↦ ψ.unitIso.hom) he
+      simp only [congrIso_unitIso, smul_unitIso, Iso.trans_hom] at h
+      refine Iso.ext ?_
+      rw [← cancel_epi φ.unitIso.hom, h, Iso.refl_hom, Category.comp_id]
+    let η (a : ι) : Rˣ := ((φ.unitsEquivAut a).symm (.of (e a)))⁻¹
+    have hη : η N.unit = 1 := by
+      rw [inv_eq_one, MulEquiv.map_eq_one_iff, hu]
+      exact Aut.ext (Aut.one_asIso _).symm
     refine ⟨⟨η, hη⟩, φ.smul_left_injective ?_⟩
-    exact (φ.congrIso_eq_coboundary_smul ⟨η, hη⟩ e fun a ↦ (hr a _).symm).symm.trans he
+    refine (φ.congrIso_eq_coboundary_smul ⟨η, hη⟩ e fun a ↦ ?_).symm.trans he
+    have h := φ.unitsEquivAut_inv a ((φ.unitsEquivAut a).symm (.of (e a)))
+    rwa [MulEquiv.apply_symm_apply] at h
   · rintro ⟨η, rfl⟩
-    exact ⟨fun a ↦ ⟨(((η.val a)⁻¹ : Rˣ) : R) • 𝟙 (S a), (η.val a : R) • 𝟙 (S a),
-      by simp [smul_smul], by simp [smul_smul]⟩, φ.congrIso_eq_coboundary_smul η _ fun _ ↦ rfl⟩
+    refine ⟨fun a ↦ (φ.unitsEquivAut a (η.val a)⁻¹).asIso,
+      φ.congrIso_eq_coboundary_smul η _ fun a ↦ ?_⟩
+    rw [unitsEquivAut_inv, inv_inv]
 
 end TauCeti.FusionBasis

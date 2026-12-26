@@ -183,26 +183,14 @@ theorem finrank_hom [StrongRankCondition R] (a b c : ι) :
   rw [finrank_eq_card_basis (φ.basis a b c), Fintype.card_fin]
 
 include φ in
-/-- The endomorphisms of the members of a family with a fusion basis are the scalars: `S a` has the
-endomorphisms `R`, because `S u ⊗ S a ⟶ S a` is free of rank one on the left unitor. -/
-theorem bijective_algebraMap (a : ι) : Function.Bijective (algebraMap R (End (S a))) := by
-  let b := φ.basis N.unit a a
-  let i := N.unitLeft a
-  have : IsIso (b i) := by
-    rw [show b i = _ from φ.basis_unitLeft a]
-    infer_instance
-  constructor
-  · intro r s h
-    have h' : r • 𝟙 (S a) = s • 𝟙 (S a) := by
-      rw [← End.algebraMap_asHom, ← End.algebraMap_asHom, h]
-    have h'' : r • b i = s • b i := by
-      simpa only [Linear.comp_smul, Category.comp_id] using congrArg (b i ≫ ·) h'
-    simpa using congrArg (fun f ↦ b.repr f i) h''
-  · intro f
-    refine ⟨b.repr (b i ≫ f.asHom) i, End.ext ?_⟩
-    rw [End.algebraMap_asHom, ← cancel_epi (b i), Linear.comp_smul, Category.comp_id]
-    have h := b.sum_repr (b i ≫ f.asHom)
-    rwa [Fintype.sum_subsingleton _ i] at h
+/-- If a family `S` has a fusion basis, the endomorphisms of each `S a` are exactly the scalars:
+`algebraMap R (End (S a))` is bijective. The family need not be split simple. -/
+theorem bijective_algebraMap (a : ι) : Function.Bijective (algebraMap R (End (S a))) :=
+  -- `S u ⊗ S a ⟶ S a` is free of rank one, and `S u ⊗ S a` is isomorphic to `S a`.
+  bijective_algebraMap_of_linearEquiv <|
+    ((Basis.singleton (Fin (N.N N.unit a a)) R).equiv (φ.basis N.unit a a) (Equiv.refl _)).trans <|
+      (Linear.homCongr R (whiskerRightIso φ.unitIso.symm (S a) ≪≫ λ_ (S a)) (Iso.refl _)).trans
+        End.linearEquiv.symm
 
 include φ in
 /-- There are no nonzero morphisms from the tensor unit to a member other than `S u`. -/
