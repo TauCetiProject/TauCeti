@@ -391,13 +391,13 @@ theorem sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_eq_s
   obtain ⟨P₁, hP₁, hP₁e, hP₁G, ⟨w₁, hw₁, hσP₁⟩, hindP⟩ :=
     hPe.exists_symbol_eq_smul_and_sectionChartSobolevEquivariantIndex_eq (hμ := hμ) (he := he₀)
       (ψ := ψ₀) (t := t₀) (ρ := ρ₀) (hρ := hρ₀) (b := b₀) (hψ := hψ₀) (hρψ := hρψ₀) (he' := he₁)
-      (φ := ψ₁) (t' := t₁) (χ := ρ₁) (hχ := hρ₁) (b' := b₁) (hφ := hψ₁) (hχφ := hρψ₁) (hm := hm₁)
-      (hk := zero_le_one) (hμG := hμG) hΦ₀ hΦ₁ hE₀ hP hPG
+      (φ := ψ₁) (t' := t₁) (χ := ρ₁) (hχ := hρ₁) (b' := b₁) (hφ := hψ₁) (hχφ := hρψ₁) (hμG := hμG)
+      hm₁ zero_le_one hΦ₀ hΦ₁ hE₀ hP hPG
   obtain ⟨Q₁, hQ₁, hQ₁e, hQ₁H, ⟨w₂, hw₂, hσQ₁⟩, hindQ⟩ :=
     hQe.exists_symbol_eq_smul_and_sectionChartSobolevEquivariantIndex_eq (hμ := hν) (he := he₀')
       (ψ := ψ₀') (t := t₀') (ρ := ρ₀') (hρ := hρ₀') (b := b₀') (hψ := hψ₀') (hρψ := hρψ₀')
       (he' := he₁') (φ := ψ₁') (t' := t₁') (χ := ρ₁') (hχ := hρ₁') (b' := b₁') (hφ := hψ₁')
-      (hχφ := hρψ₁') (hm := hm₂) (hk := zero_le_one) (hμG := hνH) hΨ₀ hΨ₁ hF₀ hQ hQH
+      (hχφ := hρψ₁') (hμG := hνH) hm₂ zero_le_one hΨ₀ hΨ₁ hF₀ hQ hQH
   rw [← hindP, ← hindQ]
   -- The external product `R'` of `P₁` and `Q₁`, formed with other functions in the cutoffs.
   obtain ⟨q₁', q₂', R', hR', hR'e, hR'G, hq₁', hq₂', hq₁'pos, hq₂'pos, hq₁'G, hq₂'G, hR'A⟩ :=

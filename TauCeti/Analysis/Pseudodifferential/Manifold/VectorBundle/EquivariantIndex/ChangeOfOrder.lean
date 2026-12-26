@@ -94,7 +94,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {b' : Module.Basis κ' ℂ W}
   {hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1}
   {hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1}
-  {m k : ℝ} {hm : 0 ≤ m} {hk : 0 ≤ k}
+  {m k : ℝ}
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
   {G : Type*} [Group G] [TopologicalSpace G] [MulAction G M]
   {Φ : IsometricBundleAction ℂ V E G} {Ψ : IsometricBundleAction ℂ W F G}
@@ -106,6 +106,7 @@ namespace IsSectionClassicalElliptic
 of order `2` on `Γ(E)` which is formally self-adjoint for `μ` and has a positive scalar principal
 symbol, on a manifold of positive dimension. -/
 private theorem exists_symbol_eq_smul_and_equivariantIndex_eq_of_nonneg [NeZero n]
+    (hm : 0 ≤ m) (hk : 0 ≤ k)
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
@@ -189,7 +190,7 @@ real `k ≥ 0` there is an equivariant elliptic classical pseudodifferential ope
 `N : Γ(E) → Γ(F)` of order `k` with the equivariant index of `P`, whose principal symbol is that of
 `P` multiplied by a positive function `w` of the nonzero covectors. -/
 theorem exists_symbol_eq_smul_and_sectionChartSobolevEquivariantIndex_eq
-    (hΦ : Φ.IsContMDiff IG 𝓘(ℝ, CoordinateSpace n) ∞)
+    (hm : 0 ≤ m) (hk : 0 ≤ k) (hΦ : Φ.IsContMDiff IG 𝓘(ℝ, CoordinateSpace n) ∞)
     (hΨ : Ψ.IsContMDiff IG 𝓘(ℝ, CoordinateSpace n) ∞)
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
@@ -239,8 +240,8 @@ theorem exists_symbol_eq_smul_and_sectionChartSobolevEquivariantIndex_eq
   obtain ⟨N, hN, hNe, hNG, hσN, hind⟩ :=
     hPe.exists_symbol_eq_smul_and_equivariantIndex_eq_of_nonneg (hμ := hμ') (he := he) (ψ := ψ)
       (t := t) (ρ := ρ) (hρ := hρ) (b := b) (hψ := hψ) (hρψ := hρψ) (he' := he') (φ := φ)
-      (t' := t') (χ := χ) (hχ := hχ) (b' := b') (hφ := hφ) (hχφ := hχφ) (hm := hm) (hk := hk)
-      (hμG := hμ'G) hE hP hΦ.exists_contMDiffSection_apply_eq hPG
+      (t' := t') (χ := χ) (hχ := hχ) (b' := b') (hφ := hφ) (hχφ := hχφ) (hμG := hμ'G)
+      hm hk hE hP hΦ.exists_contMDiffSection_apply_eq hPG
       (hΦ.continuous_lpSectionRepresentation_apply hμ'G ENNReal.ofNat_ne_top)
       (hΨ.continuous_lpSectionRepresentation_apply hμ'G ENNReal.ofNat_ne_top)
       (mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators (k := 2) hL)
