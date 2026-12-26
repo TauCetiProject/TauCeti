@@ -385,6 +385,25 @@ section Comparison
 
 omit hX [BoundarylessManifold I M]
 
+/-- For a solution parametrized by elapsed time since `s`, comparison with the maximal curve
+at `t - s` needs regularity only along the solution between clock times `s` and `t`. -/
+theorem _root_.IsMIntegralCurveOn.maximalIntegralCurve_sub_eq {γ : ℝ → M} {a b : ℝ}
+    {v : (y : M) → TangentSpace I y} (hγ : IsMIntegralCurveOn γ v (Ioo (a - s) (b - s)))
+    (hs : s ∈ Ioo a b) (ht : t ∈ Ioo a b) (hx : γ 0 = x)
+    (hv : ∀ r, s + r ∈ uIcc s t →
+      ContMDiffAt I I.tangent 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ r)) :
+    maximalIntegralCurve v x (t - s) = γ (t - s) := by
+  have h0 : (0 : ℝ) ∈ Ioo (a - s) (b - s) := ⟨sub_neg.mpr hs.1, sub_pos.mpr hs.2⟩
+  have hts : t - s ∈ Ioo (a - s) (b - s) :=
+    ⟨sub_lt_sub_right ht.1 s, sub_lt_sub_right ht.2 s⟩
+  have hseg := hγ.mono (ordConnected_Ioo.uIcc_subset h0 hts)
+  refine hseg.eqOn_maximalIntegralCurve_of_contMDiffAt isPreconnected_uIcc ?_ left_mem_uIcc hx
+    ⟨right_mem_uIcc, hγ.subset_maximalIntegralCurveInterval h0 hx hts⟩
+  intro r hr
+  have hu := mem_image_of_mem (s + ·) hr.1
+  rw [image_const_add_uIcc, add_zero, add_sub_cancel] at hu
+  exact hv r hu
+
 /-- A solution `γ` on an open interval containing `s` and `t` agrees with the flow from `γ s` at
 time `t` if the field is jointly `C¹` at the graph points `(u, γ u)` between `s` and `t`. -/
 theorem timeDependentFlowOf_eq_of_hasMFDerivAt {γ : ℝ → M} {a b : ℝ}
@@ -393,19 +412,10 @@ theorem timeDependentFlowOf_eq_of_hasMFDerivAt {γ : ℝ → M} {a b : ℝ}
     (hγ : ∀ u ∈ Ioo a b, HasMFDerivAt 𝓘(ℝ, ℝ) I γ u ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (γ u))))
     (hs : s ∈ Ioo a b) (ht : t ∈ Ioo a b) :
     timeDependentFlowOf X s t (γ s) = γ t := by
-  have hΓ := isMIntegralCurveOn_lift (s := s) hγ
-  have h0 : (0 : ℝ) ∈ Ioo (a - s) (b - s) := ⟨sub_neg.mpr hs.1, sub_pos.mpr hs.2⟩
-  have hts : t - s ∈ Ioo (a - s) (b - s) :=
-    ⟨sub_lt_sub_right ht.1 s, sub_lt_sub_right ht.2 s⟩
-  have hseg := hΓ.mono (ordConnected_Ioo.uIcc_subset h0 hts)
   rw [timeDependentFlowOf_def, flowOf_apply,
-    hseg.eqOn_maximalIntegralCurve_of_contMDiffAt isPreconnected_uIcc ?_ left_mem_uIcc
-      (by simp) ⟨right_mem_uIcc, hΓ.subset_maximalIntegralCurveInterval h0 (by simp) hts⟩]
-  · simp only [add_sub_cancel]
-  intro r hr
-  have hu := mem_image_of_mem (s + ·) hr.1
-  rw [image_const_add_uIcc, add_zero, add_sub_cancel] at hu
-  exact contMDiffWithinAt_timeDependentSuspensionField (hX _ hu)
+    (isMIntegralCurveOn_lift (s := s) hγ).maximalIntegralCurve_sub_eq hs ht (by simp)
+      (fun _ hu ↦ contMDiffWithinAt_timeDependentSuspensionField (hX _ hu))]
+  simp only [add_sub_cancel]
 
 /-- A global solution `γ` agrees with the flow between any two times if the field is jointly
 `C¹` at every point `(u, γ u)`. -/

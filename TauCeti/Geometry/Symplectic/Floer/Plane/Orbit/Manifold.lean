@@ -778,7 +778,7 @@ end lift `p.cylindricalEndLift` and `ε = p.endSign`. Then the loops `ℓ_R(t) =
 converge, as `R → ∞`, to a single one-periodic orbit `x` of the Hamiltonian vector field, pointwise
 in `M` and uniformly after applying `e`. -/
 theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation
-    [CompactSpace M] [T2Space M] (hω : ω.IsNondegenerate)
+    [CompactSpace M] (hω : ω.IsNondegenerate)
     (p : PSSPlane) (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry H))
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
     (hde : ∀ q, Injective (mvfderiv I e q)) {r : ℝ}
@@ -810,6 +810,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation
         (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x t)) := by
   -- Nondegenerate orbits are isolated among the orbits.
   obtain ⟨x, hx, -, h⟩ :=
+    have : T2Space M := .of_injective_continuous he_inj he.continuous
     hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation_of_isCompact p hH
       (hHs.of_le one_le_two) he isCompact_univ he_inj.injOn (fun q _ ↦ hde q) hu
       (fun _ _ ↦ mem_univ _) J hc hJc hfloer hE hC

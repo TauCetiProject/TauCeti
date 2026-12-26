@@ -27,11 +27,11 @@ of the uncurried family in the parameter direction
 family is `C^(m+1)` and its inverses are `C^m` (`TauCeti.contMDiff_eulerianField`). Consequently
 the suspension of `X` is complete
 (`TauCeti.isCompleteVectorField_timeDependentSuspensionField_eulerianField`), and on a Hausdorff
-boundaryless manifold, where integral curves of a `C¹` field are unique, the time-dependent flow of
+manifold, where integral curves of a `C¹` field are unique, the time-dependent flow of
 `X` from time `s` to time `t` is `φ_t ∘ φ_s⁻¹` (`TauCeti.timeDependentFlowOf_eulerianField`). This
-lets every statement about time-dependent flows be applied to smooth isotopies. Conversely, when
-the suspension of a `C¹` time-dependent field `X` is complete, the time maps of its flow from a
-fixed time form a family whose Eulerian field is `X`
+lets every statement about time-dependent flows be applied to smooth isotopies. Conversely, on a
+Hausdorff boundaryless manifold, when the suspension of a `C¹` time-dependent field `X` is complete,
+the time maps of its flow from a fixed time form a family whose Eulerian field is `X`
 (`TauCeti.eulerianField_eq_of_coe_eq_timeDependentFlowOf`).
 
 The field transforms under the pointwise operations on families as follows. For the pointwise

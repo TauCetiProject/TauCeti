@@ -169,7 +169,7 @@ theorem flowOf_timeDependentSuspensionFieldOn {X : J → (x : M) → TangentSpac
 /-! ### Regularity of the suspension -/
 
 /-- The open-slab suspension is `C^n` at any point where the field is jointly `C^n`. -/
-theorem contMDiffAt_timeDependentSuspensionFieldOn [IsManifold I 1 M] {n : ℕ∞ω}
+theorem _root_.ContMDiffAt.timeDependentSuspensionFieldOn [IsManifold I 1 M] {n : ℕ∞ω}
     {X : J → (x : M) → TangentSpace I x} {q : J × M}
     (hX : ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent n
       (fun p : J × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) q) :
@@ -191,7 +191,7 @@ theorem contMDiff_timeDependentSuspensionFieldOn [IsManifold I 1 M] {n : ℕ∞�
     ContMDiff (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I).tangent n
       (fun p : J × M ↦ (⟨p, timeDependentSuspensionFieldOn X p⟩ :
         TangentBundle (𝓘(ℝ, ℝ).prod I) (J × M))) :=
-  fun q ↦ contMDiffAt_timeDependentSuspensionFieldOn (hX q)
+  fun q ↦ (hX q).timeDependentSuspensionFieldOn
 
 /-- **The domain stays in the time component of the initial time.** If `(t, s, x)` lies in the
 two-time domain, every time between `s` and `t` lies in `J`: the suspended flow cannot jump over
@@ -399,20 +399,13 @@ theorem timeDependentFlowOn_eq_of_hasMFDerivAt {γ : J → M} {a b : ℝ}
     timeDependentFlowOn X t s (γ s) = γ t := by
   obtain ⟨Γ, hΓ, hΓu⟩ := exists_isMIntegralCurveOn_timeDependentSuspensionFieldOn (s := s) hab hγ
   have hΓ0 : Γ 0 = (s, γ s) := by simpa only [sub_self] using hΓu s
-  have h0 : (0 : ℝ) ∈ Ioo (a - s) (b - s) := ⟨sub_neg.mpr hs.1, sub_pos.mpr hs.2⟩
-  have hts : (t : ℝ) - s ∈ Ioo (a - s) (b - s) :=
-    ⟨sub_lt_sub_right ht.1 _, sub_lt_sub_right ht.2 _⟩
-  have hseg := hΓ.mono (ordConnected_Ioo.uIcc_subset h0 hts)
   rw [timeDependentFlowOn_eq_snd_flowOf, flowOf_apply,
-    hseg.eqOn_maximalIntegralCurve_of_contMDiffAt isPreconnected_uIcc ?_ left_mem_uIcc hΓ0
-      ⟨right_mem_uIcc, hΓ.subset_maximalIntegralCurveInterval h0 hΓ0 hts⟩, hΓu t]
-  intro r hr
-  have hu := mem_image_of_mem ((s : ℝ) + ·) hr.1
-  rw [image_const_add_uIcc, add_zero, add_sub_cancel] at hu
+    hΓ.maximalIntegralCurve_sub_eq hs ht hΓ0 ?_, hΓu t]
+  intro r hu
   let u : J := ⟨s + r, hab (ordConnected_Ioo.uIcc_subset hs ht hu)⟩
   have heq : Γ r = (u, γ u) := by simpa only [u, add_sub_cancel_left] using hΓu u
   rw [heq]
-  exact contMDiffAt_timeDependentSuspensionFieldOn (hX u hu)
+  exact (hX u hu).timeDependentSuspensionFieldOn
 
 /-- **The two-time composition law.** Flowing from time `r` to time `s` and then from `s` to `t`
 is flowing from `r` to `t`, provided both steps are defined; the composite is then defined. -/

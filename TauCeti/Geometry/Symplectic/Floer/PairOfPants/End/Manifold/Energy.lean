@@ -410,7 +410,7 @@ theorem
 `exists_mem_periodicSolutions_integral_floerEnergyDensity_pairOfPantsPerturbation_of_isCompact` when
 `M` is compact and `B = univ`. -/
 theorem exists_mem_periodicSolutions_integral_floerEnergyDensity_pairOfPantsPerturbation
-    [CompactSpace M] [T2Space M] (hω : ω.IsNondegenerate)
+    [CompactSpace M] (hω : ω.IsNondegenerate)
     (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry (H q)))
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
@@ -456,6 +456,7 @@ theorem exists_mem_periodicSolutions_integral_floerEnergyDensity_pairOfPantsPert
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
             z (u z) := by
   obtain ⟨y, hy, hEint, hid⟩ :=
+    have : T2Space M := .of_injective_continuous he_inj he.continuous
     hω.exists_mem_periodicSolutions_integral_floerEnergyDensity_pairOfPantsPerturbation_of_isCompact
       hH hHs he isCompact_univ he_inj.injOn (fun p _ ↦ hde p) hu (fun _ _ ↦ mem_univ _) J hc hJc
       hfloer hA hC fun q y hy _ ↦ hnd q y hy
@@ -668,7 +669,7 @@ compact manifold.** Specialization of
 `exists_mem_contractiblePeriodicSolutions_integral_pairOfPantsPerturbation_of_isCompact` when `M` is
 compact and `B = univ`. -/
 theorem exists_mem_contractiblePeriodicSolutions_integral_pairOfPantsPerturbation
-    [CompactSpace M] [T2Space M] (hω : ω.IsNondegenerate)
+    [CompactSpace M] (hω : ω.IsNondegenerate)
     (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry (H q)))
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
@@ -716,6 +717,7 @@ theorem exists_mem_contractiblePeriodicSolutions_integral_pairOfPantsPerturbatio
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
             z (u z) := by
   obtain ⟨y, hy, hEint, hid⟩ :=
+    have : T2Space M := .of_injective_continuous he_inj he.continuous
     hω.exists_mem_contractiblePeriodicSolutions_integral_pairOfPantsPerturbation_of_isCompact
       hH hHs he isCompact_univ he_inj.injOn (fun p _ ↦ hde p) hu (fun _ _ ↦ mem_univ _) hnull
       J hc hJc hfloer hA hC fun q y hy _ ↦ hnd q y hy
