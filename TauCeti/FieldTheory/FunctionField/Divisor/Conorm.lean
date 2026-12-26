@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.WeilDivisor.FiniteSum
 public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 public import TauCeti.FieldTheory.FunctionField.GeometricDegree
+public import TauCeti.FieldTheory.FunctionField.Place.Extension.Equiv
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Fundamental
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Tower
@@ -52,6 +53,8 @@ extension.
 * `TauCeti.Divisor.coeff_conorm`: the defining coefficient formula.
 * `TauCeti.Divisor.conorm_ofPoint`: the conorm of a place is `∑_{P' ∣ P} e(P' ∣ P) · P'`, the form
   in which Stichtenoth defines it.
+* `TauCeti.Divisor.domCongr_equivOfRingEquiv_conorm`: an isomorphism of upper fields over `F`
+  carries conorms to conorms.
 * `TauCeti.Divisor.conorm_conorm`: the conorm is transitive in a tower of extensions
   (Stichtenoth, Definition 3.1.8).
 * `TauCeti.Divisor.conorm_principal`: the conorm of `div z` is the divisor of the image of `z`
@@ -190,6 +193,30 @@ theorem conorm_self {k F : Type*} [Field k] [Field F] [Algebra k F] (D : Divisor
   refine WeilDivisor.ext fun P ↦ ?_
   rw [coeff_conorm, Place.ramificationIdx_self, Place.restrict_self, Nat.cast_one, one_mul]
 
+/-- **The conorm does not depend on the presentation of the upper field**: a ring isomorphism
+`τ : F' ≃+* F''` over `F` that carries the constants `k'` onto `k''` carries `Con D` for `F' / k'`
+to `Con D` for `F'' / k''`. -/
+theorem domCongr_equivOfRingEquiv_conorm {k'' F'' : Type*} [Field k''] [Field F''] [Algebra k k'']
+    [Algebra k F''] [Algebra k'' F''] [Algebra F F''] [IsScalarTower k k'' F'']
+    [IsScalarTower k F F''] [Algebra.IsIntegral F F'']
+    [∀ P : Place k F, Finite {P' : Place k'' F'' // P'.restrict k F = P}]
+    (σ : k' ≃+* k'') (τ : F' ≃+* F'')
+    (h : ∀ c, τ (algebraMap k' F' c) = algebraMap k'' F'' (σ c))
+    (hτ : ∀ x, τ (algebraMap F F' x) = algebraMap F F'' x) (D : Divisor k F) :
+    Finsupp.domCongr (Place.equivOfRingEquiv σ τ h) (conorm k' F' D) = conorm k'' F'' D := by
+  refine WeilDivisor.ext fun Q ↦ ?_
+  obtain ⟨P, rfl⟩ := (Place.equivOfRingEquiv σ τ h).surjective Q
+  have hP : (Place.equivOfRingEquiv σ τ h P).restrict k F = P.restrict k F := by
+    have hk (c : k) :
+        RingEquiv.refl F (algebraMap k F c) = algebraMap k F (RingEquiv.refl k c) := by
+      rw [RingEquiv.refl_apply, RingEquiv.refl_apply]
+    rw [Place.restrict_equivOfRingEquiv σ τ h (RingEquiv.refl F) hτ hk]
+    exact Place.ext (Valuation.ext fun x ↦ by simp)
+  rw [coeff_conorm, Place.ramificationIdx_equivOfRingEquiv_of_comm σ τ h (RingEquiv.refl F) hτ, hP,
+    ← coeff_conorm k' F' D P]
+  simp only [WeilDivisor.coeff, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
+    Equiv.symm_apply_apply]
+
 /-- The conorm is monotone: it multiplies coefficients by positive ramification indices. -/
 theorem conorm_mono : Monotone (conorm k' F' : Divisor k F → Divisor k' F') := by
   intro D E h
@@ -200,6 +227,14 @@ theorem conorm_mono : Monotone (conorm k' F' : Divisor k F → Divisor k' F') :=
 /-- The conorm of an effective divisor is effective. -/
 theorem conorm_nonneg {D : Divisor k F} (hD : 0 ≤ D) : 0 ≤ conorm k' F' D := by
   simpa using conorm_mono k' F' hD
+
+/-- A place `P'` of `F' / k'` is contained in the conorm of the place below it. -/
+theorem ofPoint_le_conorm_ofPoint_restrict (P' : Place k' F') :
+    WeilDivisor.ofPoint P' ≤ conorm k' F' (WeilDivisor.ofPoint (P'.restrict k F)) := by
+  rw [← zero_add (WeilDivisor.ofPoint P')]
+  refine WeilDivisor.add_ofPoint_le_of_coeff_lt
+    (conorm_nonneg k' F' (WeilDivisor.ofPoint_nonneg _)) ?_
+  simpa using Place.ramificationIdx_pos F P'
 
 /-- **Every divisor of `F' / k'` is bounded above by a conorm**: for every divisor `D'` of
 `F' / k'` there is a divisor `D` of `F / k` with `D' ≤ Con D`.  This transports estimates on the
