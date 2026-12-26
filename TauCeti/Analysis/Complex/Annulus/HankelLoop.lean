@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Complex.Annulus.Cut
 import TauCeti.Analysis.MellinTransform.UpperTail
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 
 /-!
 # Hankel loop integrals
@@ -95,7 +96,7 @@ theorem hankelLoopIntegral_eq_add_intervalIntegral {r : ℝ} (hr : 0 < r) (s : �
       (exp (-(π * s * I)) - exp (π * s * I)) • (∫ t in Ioi r, (t : ℂ) ^ s • F (-t)) +
         ∫ θ in -π..π, ((r : ℂ) ^ s * exp (s * θ * I) * (r * exp (θ * I) * I)) •
           F (r * exp (θ * I)) := by
-  rw [hankelLoopIntegral, neg_two_mul_I_mul_sin_pi_mul,
+  rw [hankelLoopIntegral, neg_two_mul_I_mul_sin,
     circleIntegral_cpow_smul_eq_smul_intervalIntegral_exp hr, ← intervalIntegral.integral_smul]
   congr 1
   refine intervalIntegral.integral_congr fun θ _ ↦ ?_

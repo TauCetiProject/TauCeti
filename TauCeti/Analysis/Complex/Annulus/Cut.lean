@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Complex.Annulus.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 import TauCeti.MeasureTheory.Integral.Circle.Integral
 
 /-!
@@ -27,10 +28,10 @@ relates its integrals over the two boundary circles to the integral of the jump 
 `∮_{|z| = r} z ^ s F(z) dz - ∮_{|z| = ε} z ^ s F(z) dz = -2 i sin (π s) ∫_ε^r t ^ s F(-t) dt`
 
 (`TauCeti.Complex.circleIntegral_cpow_smul_sub_circleIntegral_cpow_smul`), where
-`-2 i sin (π s) = e^{-i π s} - e^{i π s}` (`TauCeti.Complex.neg_two_mul_I_mul_sin_pi_mul`). Under
-`z = e^w` the cut annulus is the image of the rectangle `[log ε, log r] × [-π, π]`, on which
-`w ↦ e^{(1 + s) w} F(e^w)` is continuous and holomorphic in the interior, so the identity is the
-Cauchy–Goursat theorem for this rectangle
+`-2 i sin (π s) = e^{-i π s} - e^{i π s}` (`Complex.neg_two_mul_I_mul_sin`) is the difference of
+the phases of the power below and above the cut. Under `z = e^w` the cut annulus is the image of the
+rectangle `[log ε, log r] × [-π, π]`, on which `w ↦ e^{(1 + s) w} F(e^w)` is continuous and
+holomorphic in the interior, so the identity is the Cauchy–Goursat theorem for this rectangle
 (`Complex.integral_boundary_rect_eq_zero_of_continuousOn_of_differentiableOn`): its vertical sides
 give the two circle integrals and its horizontal sides the two edges of the cut.
 
@@ -69,13 +70,6 @@ open scoped Real Interval
 namespace TauCeti.Complex
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-/-- The factor `-2 i sin (π s)` of the jump of `z ^ s` across the cut is the difference
-`e^{-i π s} - e^{i π s}` of the phases of the power below and above the cut. -/
-theorem neg_two_mul_I_mul_sin_pi_mul (s : ℂ) :
-    -2 * I * sin (π * s) = exp (-(π * s * I)) - exp (π * s * I) := by
-  rw [← neg_mul]
-  linear_combination -I * two_sin (π * s) - (exp (-(π * s) * I) - exp (π * s * I)) * I_sq
 
 /-- The circle integral of `z ^ s F(z)` over `|z| = ρ` is `i ∫_{-π}^{π} g(log ρ + i y) dy` for
 `g(w) = e^{(1 + s) w} F(e^w)`: on `(-π, π]` the principal power of `ρ e^{i y}` is
@@ -157,7 +151,7 @@ theorem circleIntegral_cpow_smul_deriv_add [CompleteSpace E] {r : ℝ} (hr : 0 <
   rw [hftc, ← sub_smul]
   congr 1
   rw [ofReal_neg, neg_mul, neg_mul]
-  linear_combination neg_two_mul_I_mul_sin_pi_mul s
+  linear_combination neg_two_mul_I_mul_sin (π * s)
 
 /-- Along a horizontal side `Im w = c` of the rectangle with `e^{i c} = -1`, the function
 `w ↦ e^{(1 + s) w} F(e^w)` is `-e^{i c s} e^x ((e^x) ^ s F(-e^x))` at `w = x + i c`. -/
@@ -231,7 +225,7 @@ theorem circleIntegral_cpow_smul_sub_circleIntegral_cpow_smul {F : ℂ → E}
   rw [hside hnπ, hside hπ] at hrect
   -- What remains is `e^{-i π s} - e^{i π s} = -2 i sin (π s)`.
   have hsin : -exp ((π : ℝ) * I * s) - -exp ((-π : ℝ) * I * s) = -2 * I * sin (π * s) := by
-    rw [neg_two_mul_I_mul_sin_pi_mul, ofReal_neg]
+    rw [neg_two_mul_I_mul_sin, ofReal_neg]
     ring_nf
   rw [← hsin, sub_smul]
   linear_combination (norm := module) hrect
