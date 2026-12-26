@@ -29,7 +29,9 @@ integral diverges whenever the function is continuous and nonzero at the origin.
 
 ## Main results
 
-* `TauCeti.hardy_fderiv_rpow_weight_le`: Hardy's inequality with power weights.
+* `TauCeti.hardy_fderiv_rpow_weight_le`: Hardy's inequality with power weights. Its constant is
+  best possible in an inner product space (`TauCeti.hardy_fderiv_rpow_weight_sharp`, in the
+  module `TauCeti.Analysis.Inequalities.Hardy.Euclidean.Sharp`).
 * `TauCeti.ofReal_mul_lintegral_inv_enorm_sq_mul_sq_le`: Hardy's inequality in dimension `n ≥ 3`.
 * `TauCeti.lintegral_inv_enorm_sq_mul_sq_eq_top`: `∫ |x|⁻² ζ² = ∞` in dimension at most two
   when `ζ(0) ≠ 0`.
