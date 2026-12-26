@@ -163,17 +163,13 @@ theorem graphChainSequence_amalgamEndpoint_shortExact
       (graphBoundary k (amalgamEndpoint hjc true) (amalgamEndpoint hjc false)).hom.toLinearMap
     let v₀ : Σ b, G ⧸ (j b).range := ⟨false, (1 : G)⟩
     let ε := (MonoidAlgebra.basis (Σ b, G ⧸ (j b).range) k).sumCoords
-    -- Modulo boundaries every vertex is `v₀`, so a chain is its augmentation times `v₀`.
-    have hQ : R.mkQ = ε.smulRight (R.mkQ (MonoidAlgebra.single v₀ 1)) :=
-      (MonoidAlgebra.basis (Σ b, G ⧸ (j b).range) k).ext fun v ↦ by
-        rw [LinearMap.smulRight_apply, Module.Basis.sumCoords_self_apply, one_smul,
-          MonoidAlgebra.basis_apply, ← sub_eq_zero, ← map_sub, Submodule.mkQ_apply,
-          Submodule.Quotient.mk_eq_zero]
-        exact single_sub_single_mem_range hjc k h.surjective v v₀
-    have hε : ε x = 0 := (permutationAugmentation_apply k G _ x).symm.trans hx
-    have hx' : R.mkQ x = 0 := (LinearMap.congr_fun hQ x).trans <|
-      (congrArg (· • R.mkQ (MonoidAlgebra.single v₀ 1)) hε).trans (zero_smul k _)
-    exact (Submodule.Quotient.mk_eq_zero R).1 hx'
+    -- The kernel of the augmentation is spanned by the differences of vertices with `v₀`.
+    have hker : LinearMap.ker ε ≤ R := by
+      rw [(MonoidAlgebra.basis _ k).ker_sumCoords_eq_span v₀, Submodule.span_le]
+      rintro _ ⟨v, rfl⟩
+      simpa only [MonoidAlgebra.basis_apply, SetLike.mem_coe] using
+        single_sub_single_mem_range hjc k h.surjective v v₀
+    exact hker ((permutationAugmentation_apply k G _ x).symm.trans hx)
   · rintro ⟨y, rfl⟩
     exact congrArg (fun F ↦ F.hom y) (graphChainSequence k _ _).zero
 

@@ -141,7 +141,7 @@ theorem exists_sub_eq_of_bijective_lift {G H X : Type*} {K : Bool → Type*} [Gr
     ∃ a : Bool → G → X, (∀ b g x, a b (g * j b x) = a b g) ∧
       ∀ g, a false g - a true g = f g := by
   -- `G` acts on `G × X` by right translation of `G`; conjugate this action on the factor `K b`
-  -- by the shear of `δ b`. The two actions agree on `H`, so they glue to an action of the amalgam,
+  -- by the shear of `δ b`. The two actions agree on `H`, so they glue to an action `χ` of `G`,
   -- and the orbit of `(1, 0)` is the graph of `a true`.
   let δ (b : Bool) : G → X := cond b 0 f
   have hδ (b g x) : δ b (g * c x) = δ b g := by cases b <;> simp [δ, hf]
@@ -154,28 +154,24 @@ theorem exists_sub_eq_of_bijective_lift {G H X : Type*} {K : Bool → Type*} [Gr
     (MulAut.conj (S b)⁻¹).toMonoidHom.comp (T.comp (j b))
   have hP (b x g v) : P b x (g, v) = (g * (j b x)⁻¹, v + δ b g - δ b (g * (j b x)⁻¹)) := by
     simp [P, T, S, Equiv.Perm.mul_apply, Equiv.Perm.inv_def, Equiv.prodShear, sub_eq_add_neg]
-  let L : PushoutI φ →* Equiv.Perm (G × X) := lift P (T.comp c) fun b ↦ by
+  have hPT (b) : (P b).comp (φ b) = T.comp c := by
     ext x ⟨g, v⟩ : 2
     have hx : (j b (φ b x))⁻¹ = c x⁻¹ := by rw [← hjc b]; simp
     rw [MonoidHom.comp_apply, hP, hx, hδ, add_sub_cancel_right]
     simp [T]
-  have hL (p : PushoutI φ) : ∀ y, (L p y).1 = y.1 * (lift j c hjc p)⁻¹ := by
+  obtain ⟨χ, hχ, -⟩ := existsUnique_comp_eq_of_bijective_lift h hPT
+  have hχj (b x) : χ (j b x) = P b x := DFunLike.congr_fun (hχ b) x
+  have hχ₁ (g : G) : ∀ y, (χ g y).1 = y.1 * g⁻¹ := by
+    obtain ⟨p, rfl⟩ := h.surjective g
     induction p using PushoutI.induction_on with
-    | of b x => intro y; simp [L, hP]
-    | base x => intro y; simp [L, T]
+    | of b x => intro y; simp [hχj, hP]
+    | base x => intro y; rw [lift_base, ← hjc false]; simp [hχj, hP]
     | mul x y hx hy => intro z; simp [hx, hy, mul_assoc]
-  let e : PushoutI φ ≃* G := MulEquiv.ofBijective _ h
-  let a (g : G) : X := (L (e.symm g⁻¹) (1, 0)).2
+  let a (g : G) : X := (χ g⁻¹ (1, 0)).2
   have ha (b g x) : a (g * j b x) = a g + δ b g - δ b (g * j b x) := by
-    have h₁ : L (e.symm g⁻¹) (1, 0) = (g, a g) := by
-      refine Prod.ext ((hL _ _).trans ?_) rfl
-      rw [← MulEquiv.ofBijective_apply _ h, e.apply_symm_apply]
-      simp
-    have h₂ : e.symm (g * j b x)⁻¹ = of b x⁻¹ * e.symm g⁻¹ :=
-      e.symm_apply_eq.2 <| by
-        rw [map_mul, e.apply_symm_apply, MulEquiv.ofBijective_apply, lift_of, map_inv, mul_inv_rev]
-    simp only [a, h₂]
-    rw [map_mul, Equiv.Perm.mul_apply, h₁, lift_of, hP, map_inv, inv_inv]
+    have h₁ : χ g⁻¹ (1, 0) = (g, a g) := Prod.ext ((hχ₁ _ _).trans (by simp)) rfl
+    simp only [a]
+    rw [mul_inv_rev, map_mul, Equiv.Perm.mul_apply, h₁, ← map_inv, hχj, hP, map_inv, inv_inv]
   refine ⟨fun b g ↦ a g + δ b g, fun b g x ↦ ?_, fun g ↦ ?_⟩
   · exact (congrArg (· + _) (ha b g x)).trans (sub_add_cancel _ _)
   · simp [δ]

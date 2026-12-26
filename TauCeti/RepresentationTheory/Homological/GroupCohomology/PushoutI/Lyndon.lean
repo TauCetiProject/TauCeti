@@ -8,10 +8,10 @@ module
 public import Mathlib.GroupTheory.PushoutI
 public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tree
+public import TauCeti.RepresentationTheory.Rep.Permutation.Amalgam
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.GroupTheory.PushoutI.Basic
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tree
-import TauCeti.RepresentationTheory.Rep.Permutation.Amalgam
 
 /-!
 # The Lyndon sequence of an amalgamated product
@@ -45,6 +45,8 @@ edge `H` are the images of the factors.
 
 ## Main results
 
+* `Rep.amalgamδ_map_eq_treeδ`: the connecting map is that of the tree of the amalgam, on classes
+  pulled back from the stabilizer of the base edge.
 * `Rep.exact_amalgamRes_amalgamDiff`, `Rep.exact_amalgamDiff_amalgamδ`,
   `Rep.exact_amalgamδ_amalgamRes`: exactness at the factors, at `H` and at `G`.
 * `Rep.exists_map_eq_iff_map_eq_map`: two classes on the factors come from one class on `G` exactly
@@ -362,6 +364,27 @@ def _root_.Rep.amalgamδ :
     groupCohomology (res (φ false) (res (j false) M)) n →ₗ[k] groupCohomology M (n + 1) :=
   M.treeδ n (graphChainSequence_amalgamEndpoint_shortExact hjc k h) (edgeRep_bijective (c := c)) ∘ₗ
     (edgeEquiv M n hjc (injective_base hφ h)).symm.toLinearMap
+
+/-- The connecting map of an amalgam is the connecting map `Rep.treeδ` of its tree. Let `θ` be the
+homomorphism `c : H →* G` with values in the stabilizer of the base coset of `G ⧸ c.range`, and let
+`z` be a class on this stabilizer. Then `Rep.amalgamδ` sends the pullback of `z` along `θ` to the
+image of `z` under `Rep.treeδ`. Every class on `H` is such a pullback, as `θ` is an isomorphism. -/
+theorem _root_.Rep.amalgamδ_map_eq_treeδ (θ : H →* stabilizer G ((1 : G) : G ⧸ c.range))
+    (hθ : (j false).comp (φ false) = (stabilizer G ((1 : G) : G ⧸ c.range)).subtype.comp θ)
+    (z : groupCohomology (res (stabilizer G ((1 : G) : G ⧸ c.range)).subtype M) n) :
+    M.amalgamδ n hφ h (map θ (Rep.isIntertwiningMap_res_res M hθ).toRes n z) =
+      M.treeδ n (graphChainSequence_amalgamEndpoint_shortExact hjc k h)
+        (e := fun _ : PUnit.{u + 1} ↦ ((1 : G) : G ⧸ c.range))
+        (Function.bijective_of_subsingleton' _) fun _ ↦ z := by
+  have hθ' : toStab ((j false).comp (φ false)) (stabilizer_edgeRep hjc PUnit.unit) = θ :=
+    MonoidHom.ext fun x ↦ Subtype.ext <|
+      (DFunLike.congr_fun (subtype_comp_toStab (stabilizer_edgeRep hjc PUnit.unit)) x).trans
+        (DFunLike.congr_fun hθ x)
+  have hz : edgeEquiv M n hjc (injective_base hφ h) (fun _ ↦ z) =
+      map θ (Rep.isIntertwiningMap_res_res M hθ).toRes n z :=
+    congr(($(map_congr hθ' (Representation.IsIntertwiningMap.toRes_hom_toLinearMap
+      (Rep.isIntertwiningMap_res_res M hθ)).symm n)).hom z)
+  exact congrArg (M.treeδ n _ _) ((LinearEquiv.symm_apply_eq _).2 hz.symm)
 
 /-- The connecting map `Rep.amalgamδ` is natural in the representation. -/
 theorem _root_.Rep.amalgamδ_naturality {M' : Rep.{u} k G} (f : M ⟶ M')
