@@ -189,9 +189,8 @@ theorem Hom.comp_grassmannianOneIso_inv (ha : a ≫ projectiveBundle.projection 
     a ≫ (grassmannianOneIso E).inv = q.grassmannianClassifyingHom hk := by
   subst ha
   rw [grassmannianOneIso_inv_eq_grassmannianClassifyingHom]
-  refine Hom.comp_grassmannianClassifyingHom _ _ a rfl q hk e ?_
-  rw [← h, projectiveBundle.quotientOfMap_refl, pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app,
-    Category.id_comp, Category.assoc]
+  refine Hom.comp_grassmannianClassifyingHom _ _ a rfl q hk e.hom ?_
+  rw [← h, projectiveBundle.quotientOfMap_eq_pullbackOfEq]
 
 variable (h : a ≫ (grassmannianOneIso E).inv = q.grassmannianClassifyingHom hk)
 

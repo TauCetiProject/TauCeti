@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Relative
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionAlgebra
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.OfEq
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.RankOne
 public import TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.TwistingSheaf
 public import TauCeti.AlgebraicGeometry.RelativeProj.Map
@@ -247,29 +248,24 @@ factorization `toRelativeProjSectionAlgebra_def`. -/
 theorem toRelativeProjSectionAlgebraTwistIso_hom
     (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f) (n : ℤ) :
     (toRelativeProjSectionAlgebraTwistIso L f hL n).hom =
-      (Scheme.Modules.pullbackCongr (toRelativeProjSectionAlgebra_def L f hL)).hom.app
-          (((sectionAlgebra f).obj L).obj.relativeProjTwistingSheaf n) ≫
-        (Scheme.Modules.pullbackComp (projectiveBundle.rankOne L).inv
-            (CommMon.relativeProjMap (sectionAlgebraCounit L f).hom
-                (irrelevant_le_map_sectionAlgebraCounit L f hL) ≫
-              GradedQuasicoherentAlgebra.relativeProjPullbackHom ((sectionAlgebra f).obj L)
-                f)).inv.app (((sectionAlgebra f).obj L).obj.relativeProjTwistingSheaf n) ≫
-        (Scheme.Modules.pullback (projectiveBundle.rankOne L).inv).map
-          (((Scheme.Modules.pullbackComp
-              (CommMon.relativeProjMap (sectionAlgebraCounit L f).hom
-                (irrelevant_le_map_sectionAlgebraCounit L f hL))
-              (GradedQuasicoherentAlgebra.relativeProjPullbackHom ((sectionAlgebra f).obj L) f)).app
-              (((sectionAlgebra f).obj L).obj.relativeProjTwistingSheaf n)).inv ≫
-            (Scheme.Modules.pullback (CommMon.relativeProjMap (sectionAlgebraCounit L f).hom
-                (irrelevant_le_map_sectionAlgebraCounit L f hL))).map
+      Scheme.Modules.Hom.pullbackOfEq (toRelativeProjSectionAlgebra_def L f hL).symm
+          (Scheme.Modules.Hom.pullbackOfEq
+              (h := CommMon.relativeProjMap (sectionAlgebraCounit L f).hom
+                (irrelevant_le_map_sectionAlgebraCounit L f hL)) rfl
               (GradedQuasicoherentAlgebra.relativeProjPullbackTwistingSheafHom
                 ((sectionAlgebra f).obj L) f n) ≫
             CommMon.relativeProjTwistingSheafMap (sectionAlgebraCounit L f).hom
               (irrelevant_le_map_sectionAlgebraCounit L f hL) n ≫
             (ObjectProperty.ι _).map (projectiveBundle.pullbackTensorZPowIsoTwistingSheaf L n).inv ≫
             eqToHom (InvertibleSheaf.pullback_obj_obj _ _)) ≫
-        (Scheme.Modules.pullbackCompIsoId (projectiveBundle.rankOne_inv_projection L)).hom.app _ :=
-  Scheme.Modules.pullbackObjIsoOfEqComp_hom ..
+        (Scheme.Modules.pullbackCompIsoId (projectiveBundle.rankOne_inv_projection L)).hom.app
+          _ := by
+  rw [toRelativeProjSectionAlgebraTwistIso, Scheme.Modules.pullbackObjIsoOfEqComp_hom, Iso.app_hom]
+  refine congrArg (Scheme.Modules.Hom.pullbackOfEq _ · ≫ _) ?_
+  simp only [Iso.trans_hom, Iso.symm_hom, Iso.app_inv, Functor.mapIso_hom, asIso_hom]
+  -- The rest of the chain is typed over `projectiveBundle X L.obj`, read as a relative `Proj`,
+  -- where neither `rw` nor `simp` matches `Iso.trans_hom`. So `exact` unfolds its forward map.
+  exact (Scheme.Modules.Hom.pullbackOfEq_rfl_assoc _ _).symm
 
 /-- The composite `α ≪≫ β` of isomorphisms of modules sends a section `z` to `β` of its image
 under `α`. -/

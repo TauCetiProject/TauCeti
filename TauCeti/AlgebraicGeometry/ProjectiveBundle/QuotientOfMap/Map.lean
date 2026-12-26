@@ -36,9 +36,7 @@ epimorphism `q : F ⟶ G` is the pullback of `q` followed by the tautological qu
 theorem quotientOfMap_mapOfEpi_comp_mapOfEpiTwistingSheafIso_hom (q : F.obj ⟶ G.obj) [Epi q] :
     quotientOfMap F (mapOfEpi_projection q) ≫ (mapOfEpiTwistingSheafIso q 1).hom =
       (pullback (projection S G.obj)).map q ≫ universalQuotient S G.obj := by
-  rw [mapOfEpiTwistingSheafIso_hom, quotientOfMap_def]
-  simp only [Category.assoc]
-  rw [mapOfEpi_pullback_universalQuotient]
-  exact Iso.inv_hom_id_app_assoc _ _ _
+  rw [mapOfEpiTwistingSheafIso_hom, quotientOfMap_eq_pullbackOfEq,
+    mapOfEpi_pullback_universalQuotient]
 
 end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.OfEq
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.AlgebraicGeometry.Sites.Big.StructureSheaf
@@ -40,6 +41,8 @@ pseudofunctor is a prestack, this presheaf of sets is a sheaf.
 * `AlgebraicGeometry.Scheme.Modules.bigSectionsRestrictLE`: the restriction map of local sections
   `Γ(h^* F, U) ⟶ Γ(h'^* F, U')` along a morphism of `S`-schemes, which along the inclusion of an
   open `V` identifies sections over `V` with the global sections of the `S`-scheme `V`.
+* `AlgebraicGeometry.Scheme.Modules.bigSectionsRestrictLE_pullbackOfEq_app`: for `f : S' ⟶ S`,
+  these restriction maps commute with the pullbacks of a morphism `f^* M ⟶ N` to `S'`-schemes.
 * `AlgebraicGeometry.Scheme.Modules.bigOpenAddEquiv`: for an open `W` of an `S`-scheme `(T, h)`,
   the sections of `h^* F` over `W` are additively the global sections of the pullback of `F` to
   the `S`-scheme `W`.
@@ -212,6 +215,30 @@ lemma bigSectionsRestrictLE_naturality {G : S.Modules} (φ : F ⟶ G) {X X' : Sc
   rw [bigSectionsRestrictLE_apply, bigSectionsRestrictLE_apply,
     ← Hom.pullbackSectionsLE_naturality]
   exact congr($(key).app U' (b.pullbackSectionsLE _ U U' hU s))
+
+/-- Local restriction along a morphism `b : Y' ⟶ Y` of `S'`-schemes commutes with the pullbacks to
+`Y` and `Y'` (`Hom.pullbackOfEq`) of a morphism `θ : f^* M ⟶ N` of modules on `S'`. -/
+theorem bigSectionsRestrictLE_pullbackOfEq_app {S' Y Y' : Scheme.{u}} {f : S' ⟶ S} {M : S.Modules}
+    {N : S'.Modules} {q : Y ⟶ S'} {q' : Y' ⟶ S'} {r : Y ⟶ S} {r' : Y' ⟶ S}
+    (θ : (pullback f).obj M ⟶ N) (hr : q ≫ f = r) (hr' : q' ≫ f = r') (b : Y' ⟶ Y)
+    (w : b ≫ q = q') (U : Y.Opens) (U' : Y'.Opens) (hU : U' ≤ b ⁻¹ᵁ U)
+    (s : Γ((pullback r).obj M, U)) :
+    bigSectionsRestrictLE N b w U U' hU ((θ.pullbackOfEq hr).app U s) =
+      (θ.pullbackOfEq hr').app U'
+        (bigSectionsRestrictLE M b (by rw [← hr, ← hr', ← w, Category.assoc]) U U' hU s) := by
+  have key : (pullback b).map (θ.pullbackOfEq hr) ≫ (pullbackComp b q).hom.app N ≫
+        (pullbackCongr w).hom.app N =
+      ((pullbackComp b r).hom.app M ≫
+          (pullbackCongr (by rw [← hr, ← hr', ← w, Category.assoc])).hom.app M) ≫
+        θ.pullbackOfEq hr' := by
+    subst w hr
+    rw [← θ.pullbackOfEq_pullbackOfEq rfl (by rw [← hr', Category.assoc])]
+    subst hr'
+    simp [Hom.pullbackOfEq_def, pullbackCongr]
+  rw [bigSectionsRestrictLE_apply, bigSectionsRestrictLE_apply,
+    ← Hom.pullbackSectionsLE_naturality]
+  simpa only [Hom.comp_app, ConcreteCategory.comp_apply] using
+    congr($(key).app U' (b.pullbackSectionsLE _ U U' hU s))
 
 variable {F} in
 /-- Restriction on the big site commutes with the maps induced by a morphism of modules. -/

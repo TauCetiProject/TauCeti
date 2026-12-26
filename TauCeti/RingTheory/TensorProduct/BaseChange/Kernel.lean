@@ -16,11 +16,6 @@ of commutative rings `R → A`, and let `p' : M' → N'` be an `A`-linear map ex
 `p : M → N`, in the sense that `p' ∘ i = j ∘ p`. Since `A ⊗[R] -` is right exact, the kernel of
 `p'` is the extension of scalars of the kernel of `p`: it is spanned over `A` by the image of the
 kernel of `p` (`IsBaseChange.ker_eq_span_image_ker_of_surjective`).
-
-This is the form in which kernels of quotient maps of quasi-coherent sheaves are compared along a
-morphism of schemes: sections of a pullback over an affine open inside the inverse image of an
-affine open are a base change of the sections over that affine open, but not definitionally a
-tensor product.
 -/
 
 public section

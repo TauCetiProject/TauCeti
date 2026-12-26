@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Comap.Classified
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.OfEq
 
 import TauCeti.AlgebraicGeometry.Scheme.Sections.Tower
 
@@ -164,15 +165,15 @@ theorem grassmannianPullbackHom_toBase :
 
 variable {k} in
 /-- **The morphism `G(k, F) ⟶ G(k, E)` on points.** For `g : T ⟶ X`, it sends the point classifying
-a quotient `q : g^* F ⟶ Q` to the point classifying the composite
-`(g ≫ f)^* E ≅ g^* f^* E ⟶ g^* F ⟶ Q`. -/
+a quotient `q : g^* F ⟶ Q` to the point classifying the composite of `q` with the pullback
+`(g ≫ f)^* E ⟶ g^* F` of `p` along `g`. -/
 @[reassoc]
 theorem grassmannianClassifyingHom_grassmannianPullbackHom {g : T ⟶ X}
     {Q : FiniteLocallyFreeSheaf T} (q : (Modules.pullback g).obj F ⟶ Q.obj) [Epi q]
     (hk : ∀ x, Q.rank x = k) :
     q.grassmannianClassifyingHom hk ≫ p.grassmannianPullbackHom k =
-      ((Modules.pullbackComp g f).inv.app E ≫
-        (Modules.pullback g).map p ≫ q).grassmannianClassifyingHom hk := by
+      (p.pullbackOfEq rfl ≫ q).grassmannianClassifyingHom hk := by
+  simp_rw [pullbackOfEq_rfl_assoc]
   rw [grassmannianPullbackHom_def, grassmannianClassifyingHom_grassmannianComap_assoc,
     grassmannianClassifyingHom_pullbackGrassmannianHom]
 
@@ -182,15 +183,15 @@ variable {k} {g : T ⟶ X} (j : T ⟶ grassmannian F k) (hj : j ≫ grassmannian
 
 /-- For `j : T ⟶ G(k, F)` over `g : T ⟶ X`, the quotient of `(g ≫ f)^* E` classified by
 `T ⟶ G(k, F) ⟶ G(k, E)` is the quotient of `g^* F` classified by `j`. The projection from
-`(g ≫ f)^* E` is the composite `(g ≫ f)^* E ≅ g^* f^* E ⟶ g^* F` followed by the projection from
+`(g ≫ f)^* E` is the pullback `(g ≫ f)^* E ⟶ g^* F` of `p` followed by the projection from
 `g^* F` (`grassmannianClassifiedQuotientπ_grassmannianPullbackHomClassifiedQuotientIso_hom`). -/
 def grassmannianPullbackHomClassifiedQuotientIso :
     ((g ≫ f).grassmannianClassifiedQuotient (j ≫ p.grassmannianPullbackHom k)
       (by rw [Category.assoc, grassmannianPullbackHom_toBase, reassoc_of% hj])).obj ≅
       (g.grassmannianClassifiedQuotient j hj).obj :=
   grassmannianClassifiedQuotientIsoOfEq
-    ((Modules.pullbackComp g f).inv.app E ≫ (Modules.pullback g).map p ≫
-      g.grassmannianClassifiedQuotientπ j hj) (g.rank_grassmannianClassifiedQuotient j hj) _ _
+    (p.pullbackOfEq rfl ≫ g.grassmannianClassifiedQuotientπ j hj)
+    (g.rank_grassmannianClassifiedQuotient j hj) _ _
     (by rw [← grassmannianClassifyingHom_grassmannianPullbackHom,
       grassmannianClassifyingHom_grassmannianClassifiedQuotientπ])
 
@@ -199,9 +200,9 @@ theorem grassmannianClassifiedQuotientπ_grassmannianPullbackHomClassifiedQuotie
     (g ≫ f).grassmannianClassifiedQuotientπ (j ≫ p.grassmannianPullbackHom k)
         (by rw [Category.assoc, grassmannianPullbackHom_toBase, reassoc_of% hj]) ≫
       (p.grassmannianPullbackHomClassifiedQuotientIso j hj).hom =
-      (Modules.pullbackComp g f).inv.app E ≫ (Modules.pullback g).map p ≫
-        g.grassmannianClassifiedQuotientπ j hj :=
-  grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom _ _ _ _ _
+      p.pullbackOfEq rfl ≫ g.grassmannianClassifiedQuotientπ j hj := by
+  rw [grassmannianPullbackHomClassifiedQuotientIso,
+    grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom]
 
 end Classified
 

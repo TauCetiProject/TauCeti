@@ -5,6 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.OfEq
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Basic
 
 /-!
@@ -36,9 +37,14 @@ abbrev quotientLine (a : T ⟶ projectiveBundle S E.obj) : InvertibleSheaf T :=
 def quotientOfMap {a : T ⟶ projectiveBundle S E.obj}
     (ha : a ≫ projection S E.obj = f) :
     (pullback f).obj E.obj ⟶ (pullback a).obj (twistingSheaf S E.obj 1).obj :=
-  (pullbackCongr ha).inv.app E.obj ≫
-    (pullbackComp a (projection S E.obj)).inv.app E.obj ≫
-    (pullback a).map (universalQuotient S E.obj)
+  (universalQuotient S E.obj).pullbackOfEq ha
+
+/-- The quotient associated to `a` is the pullback along `a` of the universal quotient, in the sense
+of `AlgebraicGeometry.Scheme.Modules.Hom.pullbackOfEq`. -/
+theorem quotientOfMap_eq_pullbackOfEq {a : T ⟶ projectiveBundle S E.obj}
+    (ha : a ≫ projection S E.obj = f) :
+    quotientOfMap E ha = (universalQuotient S E.obj).pullbackOfEq ha :=
+  (rfl)
 
 /-- The quotient is the pullback of the universal quotient after comparing its source
 with the pullback of `E` along the base morphism. -/
@@ -47,30 +53,15 @@ theorem quotientOfMap_def {a : T ⟶ projectiveBundle S E.obj}
     quotientOfMap E ha =
       (pullbackCongr ha).inv.app E.obj ≫
         (pullbackComp a (projection S E.obj)).inv.app E.obj ≫
-        (pullback a).map (universalQuotient S E.obj) :=
-  (rfl)
-
-/-- Over the composite with the bundle projection, the quotient is the pullback of the universal
-quotient composed with the pullback comparison. -/
-@[simp]
-theorem quotientOfMap_refl (a : T ⟶ projectiveBundle S E.obj) :
-    quotientOfMap E (rfl : a ≫ projection S E.obj = a ≫ projection S E.obj) =
-      (pullbackComp a (projection S E.obj)).inv.app E.obj ≫
         (pullback a).map (universalQuotient S E.obj) := by
-  simp only [quotientOfMap_def, pullbackCongr_refl, Iso.refl_inv]
-  rw [NatTrans.id_app (pullback (a ≫ projection S E.obj)) E.obj, Category.id_comp]
+  rw [quotientOfMap_eq_pullbackOfEq]
+  exact Hom.pullbackOfEq_def ha (universalQuotient S E.obj)
 
 instance {a : T ⟶ projectiveBundle S E.obj} (ha : a ≫ projection S E.obj = f) :
     Epi (quotientOfMap E ha) := by
-  rw [quotientOfMap_def]
-  have := Functor.preservesEpimorphisms_of_adjunction (pullbackPushforwardAdjunction a)
   have : Epi (universalQuotient S E.obj) := epi_universalQuotient S E.obj
-  have hq : Epi ((pullback a).map (universalQuotient S E.obj)) :=
-    (pullback a).map_epi _
-  have : IsIso ((pullbackCongr ha).inv.app E.obj) := ((pullbackCongr ha).app E.obj).isIso_inv
-  have : IsIso ((pullbackComp a (projection S E.obj)).inv.app E.obj) :=
-    ((pullbackComp a (projection S E.obj)).app E.obj).isIso_inv
-  exact epi_comp' inferInstance (epi_comp' inferInstance hq)
+  rw [quotientOfMap_eq_pullbackOfEq]
+  exact Hom.epi_pullbackOfEq ha (universalQuotient S E.obj)
 
 /-- Evaluating the quotient on a pulled-back section gives the pullback of the associated
 tautological section. -/
@@ -82,10 +73,8 @@ theorem quotientOfMap_app_pullbackSectionsLE {a : T ⟶ projectiveBundle S E.obj
         (by simpa only [← Scheme.Hom.comp_preimage, ha] using hV)
         ((universalQuotient S E.obj).app _
           ((projection S E.obj).pullbackSections E.obj U s)) := by
-  subst f
-  rw [quotientOfMap_refl]
-  exact (Scheme.Hom.pullbackComp_inv_app_comp_map_app_pullbackSectionsLE
-    (projection S E.obj) E.obj U a _ le_rfl (universalQuotient S E.obj) hV s).trans
+  rw [quotientOfMap_eq_pullbackOfEq]
+  exact ((universalQuotient S E.obj).pullbackOfEq_app_pullbackSectionsLE ha le_rfl _ s).trans
       (congrArg (fun x ↦ a.pullbackSectionsLE _ _ V _ ((universalQuotient S E.obj).app _ x))
         (Scheme.Hom.pullbackSectionsLE_self (projection S E.obj) E.obj U s))
 
@@ -95,23 +84,11 @@ theorem quotientOfMap_comp {V : Scheme.{u}} (g : V ⟶ T)
     {a : T ⟶ projectiveBundle S E.obj} (ha : a ≫ projection S E.obj = f) :
     quotientOfMap E ((Category.assoc g a _).trans (congrArg (g ≫ ·) ha)) ≫
         (pullbackComp g a).inv.app (twistingSheaf S E.obj 1).obj =
-      (pullbackComp g f).inv.app E.obj ≫ (pullback g).map (quotientOfMap E ha) := by
+      (quotientOfMap E ha).pullbackOfEq (h := g) rfl := by
   subst f
-  let p := projection S E.obj
-  let q := universalQuotient S E.obj
-  have hq := (pullbackComp g a).inv.naturality q
-  dsimp only [Functor.comp_map] at hq
-  have hassoc :
-      (pullbackComp g (a ≫ p)).inv.app E.obj ≫
-          (pullback g).map ((pullbackComp a p).inv.app E.obj) =
-        (pullbackCongr (Category.assoc g a p)).inv.app E.obj ≫
-          (pullbackComp (g ≫ a) p).inv.app E.obj ≫
-          (pullbackComp g a).inv.app ((pullback p).obj E.obj) :=
-    pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app g a p E.obj
-  -- Normalize the quotient over the composite before expanding the outer functor map.
-  rw [quotientOfMap_refl, quotientOfMap_def, Functor.map_comp]
-  simp only [Category.assoc]
-  rw [hq, ← reassoc_of% hassoc]
+  rw [quotientOfMap_eq_pullbackOfEq, quotientOfMap_eq_pullbackOfEq]
+  rw [← Iso.app_inv, Iso.comp_inv_eq, Iso.app_hom]
+  exact ((universalQuotient S E.obj).pullbackOfEq_pullbackOfEq (h := a) rfl rfl).symm
 
 /-- Equal maps to a projective bundle give the same quotient after transporting along
 the map equality and the induced equality of their base morphisms. -/

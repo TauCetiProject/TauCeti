@@ -115,13 +115,13 @@ theorem pullback_map_grassmannianIncidenceMap_eq_zero_iff (haa : h ≫ a = a') (
   -- The classified quotients commute with base change, compatibly with the projections.
   let eA := grassmannianClassifiedQuotientPullbackIso h hg a ha ha' haa
   let eB := grassmannianClassifiedQuotientPullbackIso h hg b hb hb' hbb
-  let i := (Modules.pullbackCongr hg.symm).app E ≪≫ (Modules.pullbackComp h g).symm.app E
+  let i := (Modules.pullbackCongr hg).symm.app E ≪≫ (Modules.pullbackComp h g).symm.app E
   have hA : i.homCongr eA (g'.grassmannianClassifiedQuotientπ a' ha') =
       (Modules.pullback h).map (g.grassmannianClassifiedQuotientπ a ha) := by
-    simp [i, eA]
+    simp [i, eA, Modules.Hom.pullbackOfEq_def]
   have hB : i.homCongr eB (g'.grassmannianClassifiedQuotientπ b' hb') =
       (Modules.pullback h).map (g.grassmannianClassifiedQuotientπ b hb) := by
-    simp [i, eB]
+    simp [i, eB, Modules.Hom.pullbackOfEq_def]
   -- So factorizations of the quotients for `h ≫ a` and `h ≫ b` are those of the pullbacks.
   have hfac : (∃ r, g'.grassmannianClassifiedQuotientπ a' ha' ≫ r =
         g'.grassmannianClassifiedQuotientπ b' hb') ↔

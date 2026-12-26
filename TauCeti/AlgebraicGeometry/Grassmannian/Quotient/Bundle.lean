@@ -59,6 +59,9 @@ cokernel of its inclusion.
 
 * `Module.Grassmannian.range_sectionsFunctor_map_classifiedKernelι`: over every affine open `U`,
   the sections of the classified kernel are `N_U`.
+* `Module.Grassmannian.classifiedQuotientπ_app_eq_zero_iff`: over every affine open `U`, the
+  projection onto the classified quotient kills exactly the sections in `N_U`, and
+  `Module.Grassmannian.ker_appₗ_classifiedQuotientπ` is the same as an equality of submodules.
 * `Module.Grassmannian.isColimitClassifiedQuotient`: the classified quotient is the cokernel of
   the classified kernel.
 * `Module.Grassmannian.isIso_classifiedQuotientDesc`: an epimorphism from `π^* M~` onto a
@@ -115,6 +118,17 @@ theorem classifiedSectionsKernel_map_symm (U : Y.affineOpens) :
       (sectionsPoint f hf U.property).toSubmodule :=
   letI := π.sectionsAlgebra U
   (Submodule.map_symm_eq_iff _).2 (rfl)
+
+/-- Under `Γ(Y, U) ⊗[R] M ≃ Γ(π^* M~, U)`, the submodule `N_U` is the point classified by the
+restriction of `f` to `U`. -/
+@[simp]
+theorem pullbackTildeSectionsEquiv_mem_classifiedSectionsKernel_iff (U : Y.affineOpens)
+    (x : letI := π.sectionsAlgebra U; Γ(Y, U) ⊗[R] M) :
+    letI := π.sectionsAlgebra U
+    π.pullbackTildeSectionsEquiv M U.property x ∈ classifiedSectionsKernel f hf U ↔
+      x ∈ (sectionsPoint f hf U.property).toSubmodule := by
+  let := π.sectionsAlgebra U
+  rw [← classifiedSectionsKernel_map_symm f hf U, Submodule.mem_map_equiv, LinearEquiv.symm_symm]
 
 /-- For affine opens `V ≤ U` of `Y`, the submodule `N_V` is spanned by the restrictions of
 `N_U`. -/
@@ -197,6 +211,23 @@ theorem classifiedQuotientπ_app_classifiedKernelι_app (U : Y.Opens)
   rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app,
     classifiedKernelι_classifiedQuotientπ, Scheme.Modules.Hom.zero_app]
   simp
+
+/-- Over an affine open `U`, the projection onto the classified quotient kills exactly the sections
+in `N_U`. -/
+@[simp]
+theorem classifiedQuotientπ_app_eq_zero_iff (U : Y.affineOpens)
+    (s : Γ((Scheme.Modules.pullback π).obj (tilde M), U)) :
+    (classifiedQuotientπ f hf).app U s = 0 ↔ s ∈ classifiedSectionsKernel f hf U := by
+  rw [classifiedQuotientπ, ← classifiedKernelData_submodule,
+    ← Scheme.Modules.AffineSubmoduleData.sections_eq]
+  exact (classifiedKernelData f hf).π_app_eq_zero_iff U s
+
+/-- Over an affine open `U`, the kernel of the projection onto the classified quotient is `N_U`. -/
+@[simp]
+theorem ker_appₗ_classifiedQuotientπ (U : Y.affineOpens) :
+    LinearMap.ker ((classifiedQuotientπ f hf).appₗ U) = classifiedSectionsKernel f hf U := by
+  ext s
+  rw [LinearMap.mem_ker, Scheme.Modules.Hom.appₗ_apply, classifiedQuotientπ_app_eq_zero_iff]
 
 /-- **The classified quotient is the cokernel of the classified kernel.** -/
 def isColimitClassifiedQuotient :
