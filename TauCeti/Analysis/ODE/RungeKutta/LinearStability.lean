@@ -14,6 +14,7 @@ import Mathlib.Analysis.Normed.Field.Lemmas
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Bornology.BoundedOperation
+import TauCeti.Analysis.Complex.HalfPlaneUnbounded
 import TauCeti.Analysis.Complex.SlitPlane
 
 /-!
@@ -149,11 +150,8 @@ theorem mem_stabilityRegion_iff_of_isExplicit (hT : T.IsExplicit) {z : ℂ} :
 theorem IsAStable.not_isBounded_stabilityRegion (hT : T.IsAStable) :
     ¬Bornology.IsBounded T.stabilityRegion := fun h ↦ by
   obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.mp h
-  have h1 := hC ((-(|C| + 1) : ℝ) : ℂ) (isAStable_iff.mp hT _ (by
-    rw [Complex.ofReal_re]
-    linarith [abs_nonneg C]))
-  rw [Complex.norm_real, norm_neg, Real.norm_of_nonneg (by positivity)] at h1
-  linarith [le_abs_self C]
+  obtain ⟨z, hz, hCz⟩ := exists_re_lt_and_lt_norm 0 C
+  exact hCz.not_ge (hC z (isAStable_iff.mp hT z hz.le))
 
 /-! ### Explicit methods -/
 
