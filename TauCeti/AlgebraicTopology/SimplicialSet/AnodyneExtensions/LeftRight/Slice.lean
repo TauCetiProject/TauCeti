@@ -97,6 +97,21 @@ theorem hasLiftingProperty_restrictionMap_of_unionJoin (Λ : K.Subcomplex) (p : 
 
 end coslice
 
+/-- The `(n + 1)`-boundary lifting problem is equivalently the `n`-boundary
+lifting problem for every relative cone restriction over the empty diagram. -/
+theorem slice.hasLiftingProperty_boundary_succ_iff_restrictionMap (p : X ⟶ S) (n : ℕ) :
+    HasLiftingProperty ∂Δ[n + 1].ι p ↔
+      ∀ σ : Δ[0] ⟶ X, HasLiftingProperty ∂Δ[n].ι (slice.restrictionMap ∂Δ[0].ι p σ) := by
+  rw [slice.forall_hasLiftingProperty_restrictionMap_iff_of_isPushout ∂Δ[n].ι ∂Δ[0].ι p
+    (Subcomplex.unionJoin.isPushout _ _) (Subcomplex.unionJoin.ι₁_ι _ _)
+    (Subcomplex.unionJoin.ι₂_ι _ _)]
+  let e := join.stdSimplexIso.{u} n 0
+  have h : (Subcomplex.unionJoin ∂Δ[n] ∂Δ[0]).preimage e.inv = ∂Δ[n + 1] :=
+    join.preimage_unionJoin_boundary_boundary n 0
+  exact (HasLiftingProperty.iff_of_arrow_iso_left
+    (Arrow.isoMk (Subcomplex.isoOfPreimageEq e h) e
+      (Subcomplex.isoOfPreimageEq_hom_ι e h)) p).symm
+
 namespace slice
 
 /-- If `p` lifts against the union-join of every boundary with a subcomplex, its relative
