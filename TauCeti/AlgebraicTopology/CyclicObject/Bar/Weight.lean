@@ -23,8 +23,9 @@ sets `B^cy(P; m)` formed by the basepoint and the tuples of total weight `m`. Fo
 polynomial algebras and cusps this splits topological Hochschild homology into the pieces on which
 it is computed.
 
-In general, let `t` be a function on `W` with `t (a + b) = t (b + a)`. The *trace weight*
-`t (w x₀ + ⋯ + w xₙ)` is preserved, and `B^cy(P)` is the wedge of the parts on which it is constant.
+In general, let `t` be a function on `W` with `t (a + b) = t (b + a)`. The structure maps preserve
+the *trace weight* `t (w x₀ + ⋯ + w xₙ)` of the simplices which they do not send to the basepoint,
+and `B^cy(P)` is the wedge of the parts on which it is constant.
 If `W` is a free monoid and `t` sends a word to its cyclic word, this is the splitting by cyclic
 words which is used for coordinate axes.
 
@@ -40,7 +41,8 @@ words which is used for coordinate axes.
 
 ## Main results
 
-* `TauCeti.reducedCyclicBar.traceWeight_map`: the structure maps preserve the trace weight.
+* `TauCeti.reducedCyclicBar.traceWeight_map`: the structure maps preserve the trace weight of
+  the simplices which they do not send to the basepoint.
 * `TauCeti.reducedCyclicBar.exists_eq_mk_of_ne_point`: the simplices of a part other than the
   basepoint are tuples of nonzero elements.
 * `TauCeti.reducedCyclicBar.exists_traceWeightPart_map_σ_eq`: a tuple in a part with an entry `1`
@@ -93,8 +95,8 @@ lemma PointedMonoidWeight.apply_sum_ofFn_barMap (w : PointedMonoidWeight P W) {t
 namespace reducedCyclicBar
 
 /-- The trace weight of a simplex: the value `t (w x₀ + ⋯ + w xₙ)` at a tuple `(x₀, …, xₙ)` of
-nonzero elements, and `t 0` at the basepoint. It is preserved by the structure maps if
-`t (a + b) = t (b + a)`. -/
+nonzero elements, and `t 0` at the basepoint. If `t (a + b) = t (b + a)`, then the structure maps
+preserve it on the simplices which they do not send to the basepoint. -/
 def traceWeight (w : PointedMonoidWeight P W) (t : W → T) (a : CyclicCategoryᵒᵖ) :
     (reducedCyclicBar P).obj a → T :=
   elim (a := a.unop) (t 0) fun x ↦ t (List.ofFn fun i ↦ w (x i)).sum
@@ -179,8 +181,8 @@ lemma exists_eq_mk_of_ne_point {w : PointedMonoidWeight P W} {t : W → T}
   exact ⟨x, not_exists.1 h₀,
     ((mk_mem_range_traceWeightPartι_iff w ht l).1 ⟨z, hx.symm⟩).resolve_left h₀, hx.symm⟩
 
-/-- If a simplex of the part of trace weight `l` is given by a tuple whose entry after the `i`-th one
-is `1`, then it is the `i`-th degeneracy of a simplex of that part. -/
+/-- If a simplex of the part of trace weight `l` is given by a tuple whose entry after the `i`-th
+one is `1`, then it is the `i`-th degeneracy of a simplex of that part. -/
 lemma exists_traceWeightPart_map_σ_eq {w : PointedMonoidWeight P W} {t : W → T}
     {ht : ∀ a b, t (a + b) = t (b + a)} {l : T} {n : ℕ}
     {z : (traceWeightPart w ht l).obj (op (.mk (n + 1)))} {x : Fin (n + 2) → P}
