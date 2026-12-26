@@ -170,22 +170,17 @@ end Matrix.GeneralLinearGroup
 
 open Matrix.GeneralLinearGroup
 
+open scoped Pointwise in
 /-- The setwise stabilizer of a subset of polynomial projective space: the invertible matrices
-whose projective coordinate homeomorphism maps the subset onto itself. -/
+whose projective coordinate homeomorphism maps the subset onto itself. It is the preimage of the
+stabilizer `MulAction.stabilizer` of `Z` in the homeomorphism group under
+`polynomialProjHomeomorph`, which is a homomorphism on `(GL σ R)ᵐᵒᵖ` because composition in that
+group is `f * g = g.trans f`. -/
 def Set.polynomialProjStabilizer (Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R))) :
-    Subgroup (GL σ R) where
-  carrier := {g | polynomialProjHomeomorph g '' Z = Z}
-  one_mem' := by simp
-  mul_mem' {g h} hg hh := by
-    rw [Set.mem_ofPred_eq] at hg hh ⊢
-    have hfun : ⇑(polynomialProjHomeomorph (g * h)) =
-        fun x ↦ polynomialProjHomeomorph h (polynomialProjHomeomorph g x) :=
-      funext fun x ↦ by rw [polynomialProjHomeomorph_mul, Homeomorph.trans_apply]
-    rw [hfun, ← Set.image_image, hg, hh]
-  inv_mem' {g} hg := by
-    rw [Set.mem_ofPred_eq] at hg ⊢
-    rw [polynomialProjHomeomorph_inv, Homeomorph.image_symm, ← hg,
-      (polynomialProjHomeomorph g).preimage_image, hg]
+    Subgroup (GL σ R) :=
+  ((MulAction.stabilizer _ Z).comap
+    (MonoidHom.mk' (fun g : (GL σ R)ᵐᵒᵖ ↦ polynomialProjHomeomorph g.unop)
+      (fun g h ↦ polynomialProjHomeomorph_mul h.unop g.unop))).unop
 
 /-- An invertible matrix lies in the setwise stabilizer of `Z` exactly when its projective
 coordinate homeomorphism maps `Z` onto itself. -/
