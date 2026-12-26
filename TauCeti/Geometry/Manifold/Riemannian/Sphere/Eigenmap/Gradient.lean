@@ -14,21 +14,22 @@ import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 /-!
 # The derivatives of an orthonormal basis of a spherical harmonic subspace
 
-Let `f₁, …, f_N` be an orthonormal basis of the degree-`d` spherical harmonics on `Sᵐ`, `m ≥ 1`,
-with eigenvalue `λ = d (d + m - 1)`. The symmetric bilinear form `B_x(v, w) = Σᵢ dfᵢ(v) dfᵢ(w)`
-on `T_x Sᵐ` does not depend on the basis, so it is invariant under the linear isometries of
-`ℝᵐ⁺¹`. The stabilizer of `x` acts transitively on the tangent vectors of a given length, so
-`B_x(v, v) = c_x ‖v‖²`, and by polarization `B_x = c_x g`. Taking the trace,
-`m c_x = Σᵢ ‖∇fᵢ‖²`, and since `Σᵢ fᵢ² = N / Vol(Sᵐ)` is constant, the Laplacian gives
-`Σᵢ ‖∇fᵢ‖² = λ Σᵢ fᵢ² = λ N / Vol(Sᵐ)`. Hence
+Let `f₁, …, f_N` be an orthonormal basis of the degree-`d` spherical harmonics on `Sᵐ`, with
+eigenvalue `λ = d (d + m - 1)`. By `TauCeti.Geometry.Manifold.Riemannian.Sphere.Eigenmap.Basic`,
+the `fᵢ` are smooth, `Δ fᵢ = -λ fᵢ`, and `Σᵢ fᵢ² = N / Vol(Sᵐ)` is constant. Applying the
+Laplacian to this constant gives `Σᵢ ‖∇fᵢ‖² = λ Σᵢ fᵢ² = λ N / Vol(Sᵐ)`.
+
+The symmetric bilinear form `B_x(v, w) = Σᵢ dfᵢ(v) dfᵢ(w)` on `T_x Sᵐ` does not depend on the
+basis, so it is invariant under the linear isometries of `ℝᵐ⁺¹`. Let `m ≥ 1`. The stabilizer of
+`x` acts transitively on the tangent vectors of a given length, so `B_x(v, v) = c_x ‖v‖²`, and by
+polarization `B_x = c_x g`. Taking the trace, `m c_x = Σᵢ ‖∇fᵢ‖²`. Hence
 
 `Σᵢ dfᵢ ⊗ dfᵢ = (λ N / (m Vol(Sᵐ))) g`.
 
+This identity also holds for `m = 0`: the tangent spaces of `S⁰` are zero, so both sides vanish.
+
 ## Main results
 
-* `TauCeti.Manifold.Eigenmap.contMDiff_toContinuousMap`,
-  `TauCeti.Manifold.Eigenmap.laplaceBeltrami_toContinuousMap`: the continuous representatives
-  are smooth eigenfunctions of the Laplace–Beltrami operator, `Δ f = -λ f`.
 * `TauCeti.Manifold.Eigenmap.sum_mvfderiv_mul_mvfderiv_smul`: the form `B` is invariant under
   the linear isometries.
 * `TauCeti.Manifold.Eigenmap.sum_inner_mgradient`: `Σᵢ ‖∇fᵢ‖² = λ N / Vol(Sᵐ)`.
@@ -94,7 +95,8 @@ private theorem derivFunctional_act (e : Eₘ ≃ₗᵢ[ℝ] Eₘ) (x : Sₘ) (v
   rw [derivFunctional_apply, derivFunctional_apply, hfun, mvfderiv_comp_apply x
     ((contMDiff_toContinuousMap m d w (k := 1)).mdifferentiableAt one_ne_zero) he]
 
-/-- **The form `Σᵢ dfᵢ ⊗ dfᵢ` is invariant under the linear isometries.** -/
+/-- For an orthonormal basis `f₁, …, f_N` of the degree-`d` spherical harmonics on `Sᵐ`, **the form
+`Σᵢ dfᵢ ⊗ dfᵢ` is invariant under the linear isometries** of `ℝᵐ⁺¹`. -/
 theorem sum_mvfderiv_mul_mvfderiv_smul {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ (harmonicsL2 m d)) (e : Eₘ ≃ₗᵢ[ℝ] Eₘ) (x : Sₘ)
     (v w : TangentSpace (𝓡 m) x) :
@@ -111,7 +113,8 @@ theorem sum_mvfderiv_mul_mvfderiv_smul {ι : Type*} [Fintype ι]
     derivFunctional_act] at h
   simpa only [derivFunctional_apply] using h
 
-/-- `Σᵢ ‖∇fᵢ‖² = λ N / Vol(Sᵐ)`, by applying the Laplacian to the constant `Σᵢ fᵢ²`. -/
+/-- For an orthonormal basis `f₁, …, f_N` of the degree-`d` spherical harmonics on `Sᵐ`, the sum of
+the squared gradient norms is constant: `Σᵢ ‖∇fᵢ‖² = λ N / Vol(Sᵐ)`, where `λ = d (d + m - 1)`. -/
 theorem sum_inner_mgradient {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (harmonicsL2 m d))
     (x : Sₘ) :
     ∑ i, ⟪mgradient (𝓡 m) (toContinuousMap m d (b i)) x,

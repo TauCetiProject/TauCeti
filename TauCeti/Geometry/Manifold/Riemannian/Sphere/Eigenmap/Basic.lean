@@ -44,7 +44,6 @@ the constant is `N / Vol(Sᵐ)`.
 * `TauCeti.Manifold.Eigenmap.contMDiff_toContinuousMap` and
   `TauCeti.Manifold.Eigenmap.laplaceBeltrami_toContinuousMap`: the continuous representatives
   of spherical harmonics are smooth and satisfy their eigenvalue equation.
-
 * `TauCeti.Manifold.Eigenmap.finrank_harmonicsL2_pos`: the harmonic subspaces are nonzero
   when `1 ≤ m`.
 * `TauCeti.Manifold.Eigenmap.inner_eq_integral`: the inner product is `∫ f g`.
