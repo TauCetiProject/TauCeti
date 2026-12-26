@@ -41,7 +41,8 @@ the `p`-singular elements and `|G|_p` divides `Φ(1)`.
   vanishes at the `p`-singular elements.
 * `Representation.card_dvd_finrank_of_isPGroup`: the order of a `p`-subgroup divides the rank.
 * `Representation.ordProj_card_dvd_finrank`: the `p`-part of `|G|` divides the rank.
-* `Representation.natCard_dvd_finrank`: the group order divides the rank in the coefficient ring.
+* `Representation.natCast_card_dvd_natCast_finrank`: the group order divides the rank
+  after casting both to the coefficient ring.
 
 ## References
 
@@ -110,7 +111,7 @@ theorem ordProj_card_dvd_finrank (hp : ¬IsUnit (p : A)) :
 
 /-- Over a local ring `A` in which the prime `p` is not a unit, the image of `|G|` in `A`
 divides the image of the rank of a finitely generated projective representation of `G`. -/
-theorem natCard_dvd_finrank (hp : ¬ IsUnit (p : A)) :
+theorem natCast_card_dvd_natCast_finrank (hp : ¬ IsUnit (p : A)) :
     (Nat.card G : A) ∣ (Module.finrank A V : A) := by
   -- The prime-to-p part is a unit in A, and the p-part divides the rank in ℕ.
   obtain ⟨a, ha⟩ := (Fact.out : p.Prime).exists_natCast_mul_eq_prime_pow hp

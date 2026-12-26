@@ -163,7 +163,7 @@ theorem coeff_sum_classFunctionIdempotent_mem_range [NeZero (Nat.card G : K)]
     simp_rw [mul_comm ((LinearMap.trace O _ _) : O)] at hosima
     rw [hosima, map_sum, Finset.mul_sum]
     refine Submodule.sum_mem (LinearMap.range (Algebra.linearMap O K)) fun i _ ↦ ?_
-    obtain ⟨a, ha⟩ := (ξ i).natCard_dvd_finrank hp
+    obtain ⟨a, ha⟩ := (ξ i).natCast_card_dvd_natCast_finrank hp
     have ha' : algebraMap O K a = (finrank O (X i) : K) / (Nat.card G : K) := by
       apply (eq_div_iff (NeZero.ne _)).2
       simpa only [map_mul, map_natCast, mul_comm] using congrArg (algebraMap O K) ha.symm
