@@ -14,6 +14,7 @@ import Mathlib.Analysis.Polynomial.MahlerMeasure
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Algebra.Polynomial.Homogenize.Substitution
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Polynomial.RootLocation
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
@@ -40,9 +41,12 @@ method the leading coefficient does not depend on `μ`, and `μ → -∞` gives 
 with `ρ ≠ 0`, `μ → 0` gives `α k ≠ 0`
 (`TauCeti.LinearMultistepMethod.IsAStable.α_last_ne_zero`).
 
-For the second barrier let `ψ(z) = σ(ζ) / ρ(ζ) - z / 2` with `ζ = (z + 1) / (z - 1)`, which maps
-`re z > 0` to `|ζ| > 1`. A-stability says that `ρ(ζ) ≠ μ σ(ζ)` for `re μ < 0`, hence
-`re (σ(ζ) / ρ(ζ)) ≥ 0` and `re ψ(z) ≥ -(re z) / 2`. The Phragmén–Lindelöf principle for
+For the second barrier let `ψ(z) = σ(ζ) / ρ(ζ) - z / 2` with `ζ = (z + 1) / (z - 1)`, for `z ≠ 1`.
+The substitution maps `re z > 0`, `z ≠ 1`, to `|ζ| > 1`. The proof uses the homogenized polynomials
+`(z - 1) ^ k ρ(ζ)` and `(z - 1) ^ k σ(ζ)`, whose quotient extends `ψ` to `z = 1` with the value
+`β k / α k - 1 / 2`, since `α k ≠ 0`. A-stability says that `ρ(ζ) ≠ μ σ(ζ)` for `re μ < 0`, hence
+`re (σ(ζ) / ρ(ζ)) ≥ 0` and `re ψ(z) ≥ -(re z) / 2`; both hold at `z = 1` too, with `β k / α k` in
+place of `σ(ζ) / ρ(ζ)`. The Phragmén–Lindelöf principle for
 `exp (-ψ(z + ε))` improves this to `re ψ ≥ -ε / 2` for `re z ≥ ε`, and `ε → 0` gives `ψ ≥ 0` on the
 positive real axis. But for order `3` and `ζ = e^h` with `h → 0`, `ψ` is `-h / 12` up to terms of
 higher order, which is negative.
@@ -212,7 +216,9 @@ private theorem cayley_ne_mul (hA : m.IsAStable) {z μ : ℂ} (hz : 0 < z.re) (h
     exact (h₂ _ (mul_left_cancel₀ (pow_ne_zero _ (sub_ne_zero.2 hz₁)) h)).not_gt
       ((one_lt_norm_add_one_div_sub_one_iff z).2 ⟨hz₁, hz⟩)
 
-/-- The function `σ(ζ) / ρ(ζ) - z / 2` for `ζ = (z + 1) / (z - 1)`. -/
+/-- The quotient of the homogenized polynomials `σ` and `ρ` under the Cayley substitution, minus
+`z / 2`. For `z ≠ 1` this is `σ(ζ) / ρ(ζ) - z / 2` with `ζ = (z + 1) / (z - 1)`; at `z = 1` it is
+`β k / α k - 1 / 2` if `α k ≠ 0`. -/
 private noncomputable def psi (m : LinearMultistepMethod k) (z : ℂ) : ℂ :=
   aeval z (m.sigma.homogSubst k 𝒞) / aeval z (m.rho.homogSubst k 𝒞) - z / 2
 
@@ -351,16 +357,7 @@ theorem not_orderConditions_three_of_isAStable (hA : m.IsAStable) : ¬m.OrderCon
   -- The parameter `h` of the point `x` of the real axis tends to `0` as `x → ∞`.
   have hlog : Tendsto (fun x : ℝ ↦ Real.log ((x + 1) / (x - 1))) atTop (𝓝[>] 0) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · have h₁ : Tendsto (fun x : ℝ ↦ 1 + 2 / (x - 1)) atTop (𝓝 (1 + 0)) :=
-        ((tendsto_atTop_add_const_right _ (-1) tendsto_id).const_div_atTop 2).const_add 1
-      rw [add_zero] at h₁
-      rw [← Real.log_one]
-      refine (h₁.log one_ne_zero).congr' ?_
-      filter_upwards [eventually_gt_atTop 1] with x hx
-      have : x - 1 ≠ 0 := (sub_pos.2 hx).ne'
-      congr 1
-      field_simp
-      ring
+    · simpa [sub_eq_add_neg] using (tendsto_add_div_add_atTop (1 : ℝ) (-1)).log one_ne_zero
     · filter_upwards [eventually_gt_atTop 1] with x hx
       exact Real.log_pos ((one_lt_div (sub_pos.2 hx)).2 (by linarith))
   have hlim := (tendsto_div_sub_div h₃ hσ).comp hlog
