@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.LSeries.Deriv
 import Mathlib.NumberTheory.LSeries.Linearity
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex.OfReal
 import TauCeti.Analysis.SpecificLimits.WeightedGeometric
 import TauCeti.NumberTheory.LSeries.WienerIkehara.Smoothed
@@ -160,15 +161,6 @@ private lemma LSeriesHasSum_fiberSum (hN : ∀ i, 2 ≤ N i) {b : I × ℕ → �
     simp only [Set.mem_preimage, Set.mem_singleton_iff] at hp
     rw [natCast_cpow_neg_pow, hp, div_eq_mul_inv]
 
-private lemma norm_natCast_cpow_neg_le_half (hN : ∀ i, 2 ≤ N i) {s : ℂ} (hs : 1 < s.re) (i : I) :
-    (N i : ℝ) ^ (-s.re) ≤ 1 / 2 := by
-  have h2 : (2 : ℝ) ≤ N i := by exact_mod_cast hN i
-  calc (N i : ℝ) ^ (-s.re) ≤ (N i : ℝ) ^ (-1 : ℝ) :=
-        Real.rpow_le_rpow_of_exponent_le (by linarith) (by linarith)
-    _ ≤ 1 / 2 := by
-        rw [Real.rpow_neg_one]
-        exact inv_anti₀ two_pos h2 |>.trans_eq (one_div 2).symm
-
 variable {ι : Type*} [Fintype ι] {α : I → ι → ℂ}
 
 /-- The coefficients of the logarithm of the Euler product `∏ᵢ ∏ⱼ (1 - α i j N i ^ (-s))⁻¹`:
@@ -204,7 +196,8 @@ private lemma summable_logCoeff_mul (hN : ∀ i, 2 ≤ N i)
   have hnorm (i : I) : ‖(N i : ℂ) ^ (-s)‖ = (N i : ℝ) ^ (-s.re) := by
     rw [norm_natCast_cpow_of_pos (by have := hN i; omega), neg_re]
   have hle (i : I) : ‖(N i : ℂ) ^ (-s)‖ ≤ 1 - 1 / 2 :=
-    (hnorm i).trans_le ((norm_natCast_cpow_neg_le_half hN hs i).trans_eq (by norm_num))
+    (hnorm i).trans_le
+      ((Real.rpow_neg_le_half (by exact_mod_cast hN i) hs.le).trans_eq (by norm_num))
   refine Summable.of_norm_bounded (summable_mul_norm_pow_succ (w := fun _ ↦ (Fintype.card ι : ℝ))
     (r := fun i ↦ (N i : ℂ) ^ (-s)) ⟨1 / 2, one_half_pos, .of_forall fun i _ ↦ hle i⟩
     (by simpa only [hnorm] using (hsum _ hs).mul_left (Fintype.card ι : ℝ))
@@ -236,7 +229,8 @@ private lemma hasProd_exp_LSeries (hN : ∀ i, 2 ≤ N i)
     have hN0 : 0 < N i := by have := hN i; omega
     rw [norm_mul, norm_natCast_cpow_of_pos hN0, neg_re]
     calc ‖α i j‖ * (N i : ℝ) ^ (-s.re) ≤ 1 * (1 / 2) :=
-          mul_le_mul (hα i j) (norm_natCast_cpow_neg_le_half hN hs i) (by positivity) zero_le_one
+          mul_le_mul (hα i j) (Real.rpow_neg_le_half (by exact_mod_cast hN i) hs.le) (by positivity)
+            zero_le_one
       _ < 1 := by norm_num
   have hF := LSeriesHasSum_fiberSum_logCoeff hN hsum hα hs
   rw [hF.LSeries_eq]
