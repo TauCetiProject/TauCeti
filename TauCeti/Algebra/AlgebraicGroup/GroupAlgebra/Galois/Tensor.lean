@@ -96,9 +96,12 @@ private noncomputable def tensorRepresentation
   toFun σ := (groupAlgebraTensorActionSemilinearEquiv rho σ).toLinearMap.restrictScalarsₛₗ
     (τ := .id k) (by simp)
   map_one' := LinearMap.ext fun x ↦ by
-    simpa using groupAlgebraTensorActionSemilinearEquiv_one rho x
+    rw [LinearMap.coe_restrictScalarsₛₗ]
+    exact groupAlgebraTensorActionSemilinearEquiv_one rho x
   map_mul' σ τ := LinearMap.ext fun x ↦ by
-    simpa using groupAlgebraTensorActionSemilinearEquiv_mul rho σ τ x
+    rw [mul_apply_eq_comp, LinearMap.coe_restrictScalarsₛₗ, LinearMap.coe_restrictScalarsₛₗ,
+      LinearMap.coe_restrictScalarsₛₗ]
+    exact groupAlgebraTensorActionSemilinearEquiv_mul rho σ τ x
 
 private theorem tensorInclusion_range (rho : Representation ℤ (L ≃ₐ[k] L) M) :
     LinearMap.range (tensorInclusion rho).toLinearMap =
@@ -106,18 +109,22 @@ private theorem tensorInclusion_range (rho : Representation ℤ (L ≃ₐ[k] L) 
   have hf : Function.Surjective ((tensorInclusion rho).toLinearMap.liftBaseChange L) := by
     rw [← AlgHom.liftEquiv_toLinearMap (S := L) (tensorInclusion rho)]
     exact (liftEquiv_tensorInclusion_bijective rho).surjective
+  have happ (σ : L ≃ₐ[k] L)
+      (x : MonoidAlgebra L (Multiplicative M) ⊗[L] MonoidAlgebra L (Multiplicative M)) :
+      tensorRepresentation rho σ x = groupAlgebraTensorActionSemilinearEquiv rho σ x :=
+    congrFun (LinearMap.coe_restrictScalarsₛₗ _ _) x
   have hinv : (tensorRepresentation rho).invariants =
       (groupAlgebraTensorInvariants rho).toSubmodule := by
     ext x
-    simp [Representation.mem_invariants, tensorRepresentation]
+    simp [Representation.mem_invariants, happ]
   rw [← hinv]
   exact range_eq_invariants_of_liftBaseChange_surjective
     (ρ := tensorRepresentation rho)
     (fun σ a t ↦ by
-      rw [AlgEquiv.smul_def]
+      rw [AlgEquiv.smul_def, happ, happ]
       exact groupAlgebraTensorActionSemilinearEquiv_smul rho σ a t)
-    (fun σ x ↦ (mem_groupAlgebraTensorInvariants_iff rho _).mp
-      (tensorInclusion_mem rho x) σ) hf
+    (fun σ x ↦ (happ σ _).trans
+      ((mem_groupAlgebraTensorInvariants_iff rho _).mp (tensorInclusion_mem rho x) σ)) hf
 
 private theorem tensorInclusion_injective (rho : Representation ℤ (L ≃ₐ[k] L) M) :
     Function.Injective (tensorInclusion rho) := by

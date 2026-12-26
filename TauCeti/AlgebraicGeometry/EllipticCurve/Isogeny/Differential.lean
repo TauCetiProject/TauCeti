@@ -79,7 +79,7 @@ pullback. -/
 theorem pullbackDifferential_apply (φ : Isogeny W₁ W₂)
     (η : KaehlerDifferential F W₂.FunctionField) :
     φ.pullbackDifferential η = KaehlerDifferential.mapSemilinear φ.fieldPullback η := by
-  simp [pullbackDifferential]
+  rw [pullbackDifferential, LinearMap.coe_restrictScalarsₛₗ]
 
 /-- **The pullback commutes with the universal derivation**: `φ^*(d f) = d (φ^* f)`. -/
 @[simp]
