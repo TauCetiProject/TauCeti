@@ -35,6 +35,8 @@ with the `Commute` specialization `Commute.apply_apply`). When the maps also pre
   `(u, F)` is replaced by `(g * u * g⁻¹, g * F * (θ g)⁻¹)`.
 * `MonoidHom.semiconjBy_map_inv_of_map_conj_eq_pow`: if `u (φ τ φ⁻¹) = u τ ^ q` for a monoid
   hom `u` out of a group, then `u φ⁻¹` semiconjugates `u τ ^ q` to `u τ`.
+* `TauCeti.pow_mul_mul_inv_pow_of_mul_mul_inv_eq_pow`: if `s * t * s⁻¹ = t ^ q` in a group, then
+  `s ^ j * t * (s ^ j)⁻¹ = t ^ q ^ j`.
 * `SemiconjBy.apply_apply`, `Commute.apply_apply`: pointwise form `g (A v) = B (g v)` (resp.
   `f (g v) = g (f v)`) of a semiconjugation or commutation of endomorphism-like maps.
 * `SemiconjBy.apply_eq_zero`: if `g * A = B * g` and `A v = 0`, then `B (g v) = 0`.
@@ -88,6 +90,18 @@ theorem MonoidHom.semiconjBy_map_inv_of_map_conj_eq_pow {G M : Type*} [Group G] 
   rw [SemiconjBy, ← h, ← map_mul, ← map_mul]
   congr 1
   group
+
+namespace TauCeti
+
+/-- If `s * t * s⁻¹ = t ^ q` in a group, then `s ^ j * t * (s ^ j)⁻¹ = t ^ q ^ j`. -/
+theorem pow_mul_mul_inv_pow_of_mul_mul_inv_eq_pow {G : Type*} [Group G] {s t : G} {q : ℕ}
+    (h : s * t * s⁻¹ = t ^ q) (j : ℕ) : s ^ j * t * (s ^ j)⁻¹ = t ^ q ^ j := by
+  have h1 := (MonoidHom.semiconjBy_map_inv_of_map_conj_eq_pow (u := MonoidHom.id G) h)
+    |>.pow_left_pow_pow j
+  rw [MonoidHom.id_apply, MonoidHom.id_apply, inv_pow] at h1
+  rw [mul_assoc, ← h1.eq, mul_inv_cancel_left]
+
+end TauCeti
 
 /-- If `g * A = B * g` for endomorphism-like maps, then `g (A v) = B (g v)`. -/
 theorem SemiconjBy.apply_apply {F M : Type*} [Mul F] [FunLike F M M] [IsMulApplyEqComp F]
