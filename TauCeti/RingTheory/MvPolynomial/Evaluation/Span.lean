@@ -95,24 +95,18 @@ theorem exists_totalDegree_le_card_eval_ne_zero_and_forall_eval_eq_zero (X : Fin
     (x : σ → K) : ∃ F : MvPolynomial σ K, F.totalDegree ≤ X.card ∧
       eval x F ≠ 0 ∧ ∀ y ∈ X, y ≠ x → eval y F = 0 := by
   classical
-  -- For `y ≠ x` take `X i - y i` with a coordinate `i` at which `x` and `y` differ.
-  have hsep (y : σ → K) : ∃ G : MvPolynomial σ K, G.totalDegree ≤ 1 ∧
-      (y ≠ x → eval x G ≠ 0 ∧ eval y G = 0) := by
-    by_cases hy : y = x
-    · exact ⟨0, by simp, fun h ↦ (h hy).elim⟩
-    · obtain ⟨i, hi⟩ := Function.ne_iff.1 hy
-      exact ⟨MvPolynomial.X i - C (y i),
-        (totalDegree_sub_C_le _ _).trans (TauCeti.totalDegree_X_le i), fun _ ↦
-          ⟨by simpa [sub_eq_zero] using hi.symm, by simp⟩⟩
-  choose G hG hGx using hsep
-  refine ⟨∏ y ∈ X.erase x, G y, ?_, ?_, fun y hy hyx ↦ ?_⟩
-  · refine (totalDegree_finsetProd _ _).trans
-      ((Finset.sum_le_card_nsmul _ _ 1 fun y _ ↦ hG y).trans ?_)
-    simpa using Finset.card_erase_le
+  -- For `y ≠ x` take the factor `X i - y i` with a coordinate `i` at which `x` and `y` differ.
+  choose i hi using fun y : X.erase x ↦ Function.ne_iff.1 (Finset.ne_of_mem_erase y.property)
+  refine ⟨∏ y ∈ (X.erase x).attach, (MvPolynomial.X (i y) - C (y.val (i y))), ?_, ?_,
+    fun y hy hyx ↦ ?_⟩
+  · refine (totalDegree_prod_X_sub_C_le _ _ _).trans ?_
+    rw [Finset.card_attach]
+    exact Finset.card_erase_le
   · rw [eval_prod]
-    exact Finset.prod_ne_zero_iff.2 fun y hy ↦ (hGx y (Finset.ne_of_mem_erase hy)).1
+    exact Finset.prod_ne_zero_iff.2 fun y _ ↦ by simpa [sub_eq_zero] using (hi y).symm
   · rw [eval_prod]
-    exact Finset.prod_eq_zero (Finset.mem_erase.2 ⟨hyx, hy⟩) (hGx y hyx).2
+    exact Finset.prod_eq_zero
+      (Finset.mem_attach _ ⟨y, Finset.mem_erase.2 ⟨hyx, hy⟩⟩) (by simp)
 
 end Separating
 

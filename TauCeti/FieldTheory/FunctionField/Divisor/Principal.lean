@@ -186,6 +186,13 @@ theorem principal_div (hF : IsFunctionField k F) (y z : Fˣ) :
     principal hF (y / z) = principal hF y - principal hF z :=
   map_sub (principalHom hF) (Additive.ofMul y) (Additive.ofMul z)
 
+/-- A function and its negative have the same divisor. -/
+@[simp]
+theorem principal_neg (hF : IsFunctionField k F) (z : Fˣ) :
+    principal hF (-z) = principal hF z :=
+  WeilDivisor.ext fun P => by
+    rw [coeff_principal, coeff_principal, Units.val_neg, P.ord_neg]
+
 theorem principal_zpow (hF : IsFunctionField k F) (z : Fˣ) (n : ℤ) :
     principal hF (z ^ n) = n • principal hF z := by
   rw [principal, ofMul_zpow, map_zsmul, principalHom_ofMul]

@@ -32,9 +32,11 @@ three sets and of the sign classes; their topology is in
   (`MvPolynomial.zeroSet_eq_univ_iff`);
 * the sign classes of a family are pairwise disjoint (`MvPolynomial.pairwise_disjoint_signClass`);
   when the order of `R` is linear they cover exactly the points at which no member of the family
-  vanishes (`MvPolynomial.iUnion_signClass`); one more polynomial `g` gives two sign classes for
-  each old one, its intersections with `posSet g` and with `negSet g`, and leaves out the zeros of
-  `g` (`MvPolynomial.signClass_snoc`).
+  vanishes (`MvPolynomial.iUnion_signClass`), which for a finite family over a nontrivial ring
+  without zero divisors is the complement of the zero set of the product
+  (`MvPolynomial.iUnion_signClass_eq_compl_zeroSet_prod`); one more polynomial `g` gives two sign
+  classes for each old one, its intersections with `posSet g` and with `negSet g`, and leaves out
+  the zeros of `g` (`MvPolynomial.signClass_snoc`).
 
 ## References
 
@@ -287,7 +289,8 @@ theorem pairwise_disjoint_signClass [Preorder R] (f : ι → MvPolynomial σ R) 
 
 /-- Over a linearly ordered ring, the sign classes of a family cover exactly the points at which
 no member of the family vanishes. For a finite family over a nontrivial ring without zero
-divisors this is the complement of the zero set of the product, by `MvPolynomial.zeroSet_prod`. -/
+divisors this is the complement of the zero set of the product, by
+`MvPolynomial.iUnion_signClass_eq_compl_zeroSet_prod`. -/
 theorem iUnion_signClass [LinearOrder R] (f : ι → MvPolynomial σ R) :
     ⋃ ε, signClass f ε = (⋃ j, zeroSet (f j))ᶜ := by
   ext x
@@ -297,6 +300,13 @@ theorem iUnion_signClass [LinearOrder R] (f : ι → MvPolynomial σ R) :
   rcases lt_or_gt_of_ne (h j) with hj | hj
   · simp [hj, hj.not_gt]
   · simp [hj]
+
+/-- Over a linearly ordered nontrivial ring without zero divisors, the sign classes of a finite
+family cover exactly the complement of the zero set of the product of its members. -/
+theorem iUnion_signClass_eq_compl_zeroSet_prod [LinearOrder R] [Nontrivial R] [NoZeroDivisors R]
+    [Fintype ι] (f : ι → MvPolynomial σ R) :
+    ⋃ ε, signClass f ε = (zeroSet (∏ j, f j))ᶜ := by
+  simp [iUnion_signClass]
 
 /-- After one polynomial `g` is added to a family, the sign classes are the intersections of the
 old ones with the strict sign sets of `g`. The zeros of `g` lie in no new class. -/

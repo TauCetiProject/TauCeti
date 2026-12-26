@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
 public import Mathlib.RingTheory.Nullstellensatz
-import TauCeti.Geometry.PolynomialPartitioning.Lines
 import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional
+import TauCeti.RingTheory.MvPolynomial.Bezout.LineIntersection
 import TauCeti.RingTheory.MvPolynomial.VanishingOnFinset
 
 /-!
@@ -71,8 +71,11 @@ theorem line_subset_zeroLocus_of_totalDegree_lt_card (P : MvPolynomial σ K)
     simp [zeroLocus_span]
   rw [hZ] at hSP ⊢
   by_contra h
-  have hle := (Set.encard_le_encard (Set.subset_inter hSℓ hSP)).trans
-    (encard_line_inter_zeroSet_le (AffineMap.id K (σ → K)) hℓ h)
+  have hℓP : ((ℓ : Set (σ → K)) ∩ zeroSet P).encard ≤ P.totalDegree := by
+    simpa only [AffineMap.coe_id, Set.preimage_id] using
+      encard_line_inter_zeroSet_le (AffineMap.id K (σ → K)) hℓ (f := P)
+        (by simpa only [AffineMap.coe_id, Set.preimage_id] using h)
+  have hle := (Set.encard_le_encard (Set.subset_inter hSℓ hSP)).trans hℓP
   rw [Set.encard_coe_eq_coe_finsetCard, Nat.cast_le] at hle
   exact hS.not_ge hle
 

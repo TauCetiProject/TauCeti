@@ -12,8 +12,8 @@ public import TauCeti.Algebra.MvPolynomial.SignSets
 public import TauCeti.Geometry.Euclidean.SpherePolynomial
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Data.Set.Card.Arithmetic
-import Mathlib.MeasureTheory.Integral.CircleIntegral
 import TauCeti.Analysis.Normed.Module.Sphere
+import TauCeti.Geometry.Euclidean.Circle
 import TauCeti.RingTheory.MvPolynomial.Bezout.Points
 import TauCeti.Topology.Algebra.MvPolynomial.SignSets
 
@@ -25,8 +25,9 @@ variables meets it in at most `2 * deg f` points. A circle of positive radius is
 zero set exactly when its equation divides `f`, and the zero set of a nonzero `f` contains at most
 `deg f / 2` circles of positive radius. A circle meets at most `max 1 (2 * ∑ j, deg (f j))` sign
 classes of a finite family of polynomials `f j`. These are the counts for circles that correspond to
-those for lines in `TauCeti.Geometry.PolynomialPartitioning.Lines`. In the polynomial partitioning
-method they control the incidences of points with circles.
+those for lines in `TauCeti.RingTheory.MvPolynomial.Bezout.LineIntersection` and
+`TauCeti.Geometry.PolynomialPartitioning.Lines`. In the polynomial partitioning method they control
+the incidences of points with circles.
 
 ## Main results
 
@@ -135,19 +136,6 @@ private theorem encard_setOf_sphere_inter_signClass_nonempty_le_one
       (not_disjoint_iff.2 ⟨x.ofLp, hxε, hδ (mem_image_of_mem _ hx)⟩)
   exact encard_le_one_iff.2 fun ε ε' hε hε' => (h1 ε hε).trans (h1 ε' hε').symm
 
-/-- A circle of positive radius in the Euclidean plane is parametrized by the angle: it is the image
-of a continuous map of period `2π` that is injective on every half-open interval of that length. -/
-private theorem exists_continuous_periodic_range_eq_sphere (c : EuclideanSpace ℝ (Fin 2)) {r : ℝ}
-    (hr : 0 < r) : ∃ γ : ℝ → EuclideanSpace ℝ (Fin 2), Continuous γ ∧
-      Function.Periodic γ (2 * π) ∧ range γ = sphere c r ∧
-      ∀ a, InjOn γ (Ioc a (a + 2 * π)) := by
-  let e : ℂ ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2) := Complex.orthonormalBasisOneI.repr
-  refine ⟨e ∘ circleMap (e.symm c) r, e.continuous.comp (continuous_circleMap _ _),
-    (periodic_circleMap _ _).comp e, ?_, fun a θ hθ θ' hθ' h => ?_⟩
-  · rw [range_comp, range_circleMap, abs_of_pos hr, e.image_sphere, e.apply_symm_apply]
-  · exact eq_of_circleMap_eq hr.ne'
-      (abs_lt.2 ⟨by linarith [hθ.1, hθ'.2], by linarith [hθ.2, hθ'.1]⟩) (e.injective h)
-
 /-- A circle with a finite number `k ≥ 1` of points at which some member of a family of polynomials
 vanishes meets at most `k` sign classes, one for each arc between two successive such points. -/
 private theorem encard_setOf_sphere_inter_signClass_nonempty_le_encard
@@ -158,7 +146,8 @@ private theorem encard_setOf_sphere_inter_signClass_nonempty_le_encard
       (sphere c r ∩ ⋃ j, WithLp.ofLp ⁻¹' zeroSet (f j)).encard := by
   classical
   set W := sphere c r ∩ ⋃ j, WithLp.ofLp ⁻¹' zeroSet (f j)
-  obtain ⟨γ, hγ, hper, hrange, hγinj⟩ := exists_continuous_periodic_range_eq_sphere c hr
+  obtain ⟨γ, hγ, hper, hrange, hγinj⟩ := exists_continuous_periodic_range_eq_sphere
+    finrank_euclideanSpace_fin c hr
   obtain ⟨x₀, hx₀⟩ := hne
   obtain ⟨θ₀, rfl⟩ := hrange.ge hx₀.1
   -- The angles in one period, ending at a point of `W`, that belong to points of `W`.

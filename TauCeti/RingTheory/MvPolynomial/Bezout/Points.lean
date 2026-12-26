@@ -36,6 +36,11 @@ polynomials of degree at most `m` onto `K ^ N` for large `m`, and it kills the m
 of `Q`, whose span has codimension at most `deg P · deg Q`
 (`MvPolynomial.finrank_map_restrictTotalDegree_add_le`).
 
+Bézout's theorem for `n` equations in `n` unknowns bounds the number of common zeros as well
+(`TauCeti.MvPolynomial.finite_zeroLocus_and_ncard_le_prod_totalDegree`), but it assumes that the
+system has no solutions at infinity. Two relatively prime polynomials may have some, for instance
+the equations of two circles over `ℂ`.
+
 ## References
 
 * L. Guth, *The polynomial method*, lecture notes for MIT 18.S997 (Fall 2012), lecture

@@ -11,10 +11,11 @@ public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.Algebra.MvPolynomial.SignSets
-import Mathlib.Algebra.MvPolynomial.Nilpotent
+public import TauCeti.RingTheory.MvPolynomial.Harmonic
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Algebra.MvPolynomial.Units
 import TauCeti.Analysis.Normed.Module.Sphere
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
@@ -24,15 +25,19 @@ import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 The sphere with centre `c` and radius `r` in Euclidean space is the zero set of the polynomial
 `∑ i, (X i - c i) ^ 2 - r ^ 2`, which we call `TauCeti.spherePolynomial c r`. It has total
 degree `2` as soon as there is a variable, and over an ordered field it is irreducible in at least
-two variables. So a circle in the plane is an irreducible conic, and the polynomials that vanish on
-it are the multiples of its equation.
+two variables. Its quadratic part is `MvPolynomial.normSq`, the sum of the squares of the variables.
+For a real circle of positive radius, the polynomials that vanish on it are the multiples of its
+equation (`MvPolynomial.sphere_subset_zeroSet_iff`, in
+`TauCeti.Geometry.PolynomialPartitioning.Circles`).
 
 ## Main declarations
 
 * `TauCeti.spherePolynomial`: the polynomial `∑ i, (X i - c i) ^ 2 - r ^ 2`.
 * `TauCeti.preimage_zeroSet_spherePolynomial`: for `0 ≤ r` its zero set is the sphere of
   Euclidean space with centre `c` and radius `r`.
-* `TauCeti.totalDegree_spherePolynomial`: its total degree is `2`.
+* `TauCeti.homogeneousComponent_two_spherePolynomial`: its quadratic part is
+  `MvPolynomial.normSq`.
+* `TauCeti.totalDegree_spherePolynomial`: its total degree is `2`, in at least one variable.
 * `TauCeti.irreducible_spherePolynomial`: it is irreducible over an ordered field, in at least
   two variables, for every `r`.
 * `TauCeti.infinite_zeroSet_spherePolynomial`: for `0 < r` its zero set is infinite, in at least
@@ -73,23 +78,25 @@ theorem spherePolynomial_neg (c : ι → R) (r : R) :
 /-- The equation of a sphere is the sum of the squares of the variables, a linear form and a
 constant. -/
 private theorem spherePolynomial_eq (c : ι → R) (r : R) :
-    spherePolynomial c r = ∑ i, X i ^ 2 + (∑ i, C (-(2 * c i)) * X i +
+    spherePolynomial c r = normSq ι R + (∑ i, C (-(2 * c i)) * X i +
       C (∑ i, c i ^ 2 - r ^ 2)) := by
+  rw [normSq_def]
   simp only [spherePolynomial_def, map_sub, map_sum, ← add_assoc, ← add_sub_assoc,
     ← Finset.sum_add_distrib]
   refine congrArg (· - _) (Finset.sum_congr rfl fun i _ => ?_)
   simp only [map_neg, map_mul, map_pow, map_ofNat]
   ring
 
-/-- The quadratic part of the equation of a sphere is the sum of the squares of the variables. -/
+/-- The quadratic part of the equation of a sphere is `MvPolynomial.normSq`, the sum of the squares
+of the variables. -/
 theorem homogeneousComponent_two_spherePolynomial (c : ι → R) (r : R) :
-    homogeneousComponent 2 (spherePolynomial c r) = ∑ i, X i ^ 2 := by
+    homogeneousComponent 2 (spherePolynomial c r) = normSq ι R := by
   have h1 (i : ι) : (C (-(2 * c i)) * X i : MvPolynomial ι R).IsHomogeneous 1 := by
     simpa using (isHomogeneous_C ι (-(2 * c i))).mul (isHomogeneous_X R i)
   rw [spherePolynomial_eq, map_add, map_add,
     homogeneousComponent_of_mem (IsHomogeneous.sum _ _ 1 fun i _ => h1 i),
     homogeneousComponent_of_mem (isHomogeneous_C ι _),
-    homogeneousComponent_of_mem (IsHomogeneous.sum _ _ 2 fun i _ => isHomogeneous_X_pow i 2)]
+    homogeneousComponent_of_mem (isHomogeneous_normSq ι R)]
   simp
 
 /-- The equation of a sphere has total degree at most `2`. -/
@@ -105,35 +112,30 @@ theorem totalDegree_spherePolynomial_le (c : ι → R) (r : R) :
 @[simp]
 theorem totalDegree_spherePolynomial [Nonempty ι] [Nontrivial R] (c : ι → R) (r : R) :
     (spherePolynomial c r).totalDegree = 2 := by
-  classical
-  refine (totalDegree_spherePolynomial_le c r).antisymm (not_lt.1 fun hlt => ?_)
-  obtain ⟨i⟩ := ‹Nonempty ι›
-  -- The quadratic part takes the value `1` at the point `e i`.
-  have h := congrArg (eval (Pi.single i 1)) (homogeneousComponent_two_spherePolynomial c r)
-  rw [homogeneousComponent_eq_zero _ _ hlt] at h
-  simp [Pi.single_apply, ite_pow] at h
+  refine (totalDegree_spherePolynomial_le c r).antisymm
+    (not_lt.1 fun hlt => normSq_ne_zero ι R ?_)
+  rw [← homogeneousComponent_two_spherePolynomial c r, homogeneousComponent_eq_zero _ _ hlt]
 
 end CommRing
 
-/-- Over an ordered field, the equation of a sphere in at least two variables is irreducible: its
-quadratic part `∑ i, X i ^ 2` vanishes only at the origin, so it is not a product of two linear
-forms. The radius is arbitrary, so the equation `∑ i, (X i - c i) ^ 2` of a point is included. -/
+/-- Over an ordered field, the equation of a sphere in at least two variables is irreducible. The
+radius is arbitrary, so the equation `∑ i, (X i - c i) ^ 2` of a point is included. -/
 theorem irreducible_spherePolynomial {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
     [Nontrivial ι] (c : ι → K) (r : K) : Irreducible (spherePolynomial c r) := by
   classical
+  -- The quadratic part `∑ i, X i ^ 2` vanishes only at the origin, so it is not a product of two
+  -- linear forms.
   have hdeg := totalDegree_spherePolynomial c r
   have hne : spherePolynomial c r ≠ 0 := fun h => by simp [h] at hdeg
-  refine ⟨fun hu => by simp [(isUnit_iff_totalDegree_of_isReduced.1 hu).2] at hdeg,
+  refine ⟨fun hu => two_ne_zero (hdeg.symm.trans ((isUnit_iff_totalDegree_eq_zero hne).1 hu)),
     fun a b hab => ?_⟩
   obtain ⟨ha0, hb0⟩ := mul_ne_zero_iff.1 (hab ▸ hne)
-  have hunit {p : MvPolynomial ι K} (hp : p ≠ 0) (h : p.totalDegree = 0) : IsUnit p := by
-    rw [totalDegree_eq_zero_iff_eq_C] at h
-    rw [h] at hp ⊢
-    exact (isUnit_iff_ne_zero.2 fun h0 => hp (by rw [h0, C_0])).map C
   rw [hab, totalDegree_mul_of_isDomain ha0 hb0] at hdeg
   by_contra! hu
   have ha : a.totalDegree = 1 := by
-    have := mt (hunit ha0) hu.1; have := mt (hunit hb0) hu.2; omega
+    have := mt (isUnit_iff_totalDegree_eq_zero ha0).2 hu.1
+    have := mt (isUnit_iff_totalDegree_eq_zero hb0).2 hu.2
+    omega
   have hb : b.totalDegree = 1 := by omega
   -- The linear part of `a` vanishes at some `v ≠ 0`, where the quadratic part then vanishes.
   obtain ⟨v, hv0, hv⟩ : ∃ v : ι → K, v ≠ 0 ∧ eval v (homogeneousComponent 1 a) = 0 := by
@@ -149,7 +151,7 @@ theorem irreducible_spherePolynomial {K : Type*} [Field K] [LinearOrder K] [IsSt
   have h2 := congrArg (eval v) (homogeneousComponent_two_spherePolynomial c r)
   rw [hab, homogeneousComponent_two_mul, homogeneousComponent_eq_zero 2 a (ha.trans_lt one_lt_two),
     homogeneousComponent_eq_zero 2 b (hb.trans_lt one_lt_two)] at h2
-  simp only [smul_zero, zero_add, add_zero, map_mul, hv, zero_mul, map_sum, map_pow, eval_X] at h2
+  simp only [smul_zero, zero_add, add_zero, map_mul, hv, zero_mul, eval_normSq] at h2
   exact hv0 (_root_.funext fun i => by
     simpa using (Finset.sum_eq_zero_iff_of_nonneg fun i _ => sq_nonneg (v i)).1 h2.symm i
       (Finset.mem_univ i))

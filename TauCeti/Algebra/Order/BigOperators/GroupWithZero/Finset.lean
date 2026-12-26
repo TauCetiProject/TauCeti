@@ -42,6 +42,11 @@ times that over `s`.
 
 `Finset.prod_le_of_forall_one_lt_eq` bounds a product by a common upper bound `C ≥ 1` of its
 factors, if at most one factor is greater than `1`.
+
+`Finset.prod_pow_nonneg` and `Finset.prod_pow_le_prod_pow_mul_prod_pow` are about the weights
+`∏ i ∈ s, f i ^ n i` of exponent families `n : ι → ℕ`, as used for the weighted Mahler
+coefficients in `TauCeti/NumberTheory/Padics/MahlerBasis/BinomialAnalytic.lean`: they are
+nonnegative on nonnegative bases, and submultiplicative along `γ ≤ α + β` on bases `f i ≥ 1`.
 -/
 
 public section
@@ -132,6 +137,26 @@ theorem mul_prod_le_prod_of_card_eq [DecidableEq ι] {t : Finset ι} (hcard : #s
   · simpa [hst] using hsdiff
   · exact mul_le_mul_of_nonneg_left hsdiff
       (prod_nonneg_of_nonempty hst fun i hi ↦ hf i (mem_inter.1 hi).1)
+
+section ZeroLEOneClass
+
+variable [ZeroLEOneClass R]
+
+/-- If `0 ≤ f i` for every `i ∈ s`, then the weight `∏ i ∈ s, f i ^ n i` is nonnegative. -/
+theorem prod_pow_nonneg (hf : ∀ i ∈ s, 0 ≤ f i) (n : ι → ℕ) : 0 ≤ ∏ i ∈ s, f i ^ n i :=
+  prod_nonneg fun i hi ↦ pow_nonneg (hf i hi) _
+
+/-- If `1 ≤ f i` and `γ i ≤ α i + β i` for every `i ∈ s`, then the weight
+`∏ i ∈ s, f i ^ γ i` is at most `(∏ i ∈ s, f i ^ α i) * ∏ i ∈ s, f i ^ β i`. -/
+theorem prod_pow_le_prod_pow_mul_prod_pow (hf : ∀ i ∈ s, 1 ≤ f i) {α β γ : ι → ℕ}
+    (h : ∀ i ∈ s, γ i ≤ α i + β i) :
+    ∏ i ∈ s, f i ^ γ i ≤ (∏ i ∈ s, f i ^ α i) * ∏ i ∈ s, f i ^ β i := by
+  rw [← prod_mul_distrib]
+  refine prod_le_prod₀ (fun i hi ↦ pow_nonneg (zero_le_one.trans (hf i hi)) _) fun i hi ↦ ?_
+  rw [← pow_add]
+  exact pow_le_pow_right₀ (hf i hi) (h i hi)
+
+end ZeroLEOneClass
 
 end PosMulMono
 

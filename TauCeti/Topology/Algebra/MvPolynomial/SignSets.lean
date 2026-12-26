@@ -25,7 +25,10 @@ Over a linearly ordered topological ring whose order is closed, the sign classes
 meet the zero set of a polynomial lies in its positive set or in its negative set
 (`IsPreconnected.subset_posSet_or_subset_negSet`), so a preconnected set that meets the zero set
 of no member of a family, finite or not, lies in one sign class
-(`IsPreconnected.exists_subset_signClass`). In particular every connected component of the set of
+(`IsPreconnected.exists_subset_signClass`); for a finite family it is enough that the set does not
+meet the zero set of the product
+(`IsPreconnected.exists_subset_signClass_of_disjoint_zeroSet_prod`).
+In particular every connected component of the set of
 points at which no member of the family vanishes lies in one sign class. A curve along which the
 members of the family vanish at `k` parameters at most meets at most `k + 1` sign classes
 (`MvPolynomial.encard_setOf_exists_mem_signClass_le`).
@@ -82,6 +85,16 @@ theorem _root_.IsPreconnected.exists_subset_signClass {s : Set (σ → R)} (hs :
   by_cases hj : s ⊆ posSet (f j)
   · simp [hj]
   · simpa [hj] using (hs.subset_posSet_or_subset_negSet (h j)).resolve_left hj
+
+/-- Over a linearly ordered topological semiring whose order is closed, a preconnected set that
+does not meet the zero set of the product of a finite family of polynomials lies in one sign class
+of the family. -/
+theorem _root_.IsPreconnected.exists_subset_signClass_of_disjoint_zeroSet_prod [Fintype ι]
+    {s : Set (σ → R)} (hs : IsPreconnected s) (f : ι → MvPolynomial σ R)
+    (h : Disjoint s (zeroSet (∏ j, f j))) : ∃ ε, s ⊆ signClass f ε :=
+  hs.exists_subset_signClass f fun j => h.mono_right fun x hx => mem_zeroSet.2 <| by
+    simpa using Finset.prod_eq_zero (f := fun i => eval x (f i)) (Finset.mem_univ j)
+      (mem_zeroSet.1 hx)
 
 /-- A curve meets at most one more sign class of a family of polynomials than it has parameters at
 which some member of the family vanishes: if `γ` is continuous on an order-connected set `I` of
