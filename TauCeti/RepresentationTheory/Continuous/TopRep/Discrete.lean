@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Rep.Basic
+import TauCeti.Algebra.Category.ModuleCat.Topology.Iso
 import TauCeti.Algebra.GroupAction.Equiv
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
 
@@ -140,30 +141,6 @@ theorem exists_discreteTopRep_res_iso (X : TopRep.{w} R H) [DiscreteTopology X.V
 
 end Quotient
 
-section Iso
-
-omit [DiscreteTopology R] in
-variable {R G} in
-/-- A bijective morphism `X ⟶ Y` of topological representations with `Y`
-discrete is an isomorphism. -/
-theorem _root_.TopRep.isIso_of_bijective {X Y : TopRep.{w} R G} [DiscreteTopology Y.V] (f : X ⟶ Y)
-    (hf : Function.Bijective f.hom) : IsIso f := by
-  let e := LinearEquiv.ofBijective f.hom.toContinuousLinearMap.toLinearMap hf
-  refine ⟨TopRep.ofHom
-    { toContinuousLinearMap := ⟨e.symm.toLinearMap, continuous_of_discreteTopology⟩
-      isIntertwining' := fun g ↦ ?_ }, ?_, ?_⟩
-  · ext y
-    obtain ⟨x, rfl⟩ := hf.2 y
-    have h := DFunLike.congr_fun (f.hom.isIntertwining' g) x
-    exact (congrArg e.symm h.symm).trans ((e.symm_apply_apply _).trans
-      (congrArg (X.ρ g) (e.symm_apply_apply x).symm))
-  · ext x
-    exact e.symm_apply_apply x
-  · ext y
-    exact e.apply_symm_apply y
-
-end Iso
-
 end TauCeti
 
 namespace TopRep
@@ -219,5 +196,13 @@ theorem isoOfAddEquiv_inv_apply {k G : Type*} [Ring k] [TopologicalSpace k] [Mon
     (hρ : ∀ (h : G) (m : Y.V), q (Y.ρ h m) = W.ρ h (q m)) (m : W.V) :
     (isoOfAddEquiv q hq hρ).inv.hom m = q.symm m :=
   (rfl)
+
+/-- A bijective morphism of topological representations with discrete target is an isomorphism. -/
+theorem isIso_of_bijective {k G : Type*} [Ring k] [TopologicalSpace k] [Monoid G]
+    {X Y : TopRep k G} [DiscreteTopology Y.V] (f : X ⟶ Y) (hf : Function.Bijective f.hom) :
+    IsIso f := by
+  have : DiscreteTopology (toActionTopModFunc.obj Y).V := inferInstanceAs (DiscreteTopology Y.V)
+  have : IsIso (toActionTopModFunc.map f).hom := TopModuleCat.isIso_of_bijective _ hf
+  exact isIso_of_reflects_iso f toActionTopModFunc
 
 end TopRep

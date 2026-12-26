@@ -57,16 +57,16 @@ namespace TauCeti.ContCohomology.DiscreteShortExact
 
 open _root_.TauCeti.ContinuousCohomology
 
-universe u
+universe u vA vB vC
 
 section FixedPoints
 
 variable {G : Type u} [Group G] [TopologicalSpace G]
-  {A : Type u} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction G A]
+  {A : Type vA} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction G A]
   [ContinuousSMul G A]
-  {B : Type u} [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B] [DistribMulAction G B]
+  {B : Type vB} [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B] [DistribMulAction G B]
   [ContinuousSMul G B]
-  {C : Type u} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
+  {C : Type vC} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
   (S : DiscreteShortExact G A B C) (N : Subgroup G) [N.Normal] [Subsingleton (H1 N A)]
 
 omit [TopologicalSpace A] [DiscreteTopology A] [ContinuousSMul G A] [TopologicalSpace B]
@@ -96,27 +96,9 @@ def fixedPoints : DiscreteShortExact (G ⧸ N) (FixedPoints.addSubgroup N A)
   proj_equivariant := explicitCoeff0_quotient_smul N _ fun g b ↦ by
     simp only [DiscreteShortExact.projDistribMulActionHom_apply, DiscreteShortExact.restrict_proj,
       S.proj_equivariant]
-  incl_injective a a' h := Subtype.ext <| S.incl_injective <| by
-    simpa only [coe_explicitCoeff0, DiscreteShortExact.inclDistribMulActionHom_apply,
-      DiscreteShortExact.restrict_incl] using congrArg Subtype.val h
+  incl_injective := (S.restrict N).explicitLongExact_H0A
   proj_surjective := (S.restrict N).explicitCoeff0_surjective_of_subsingleton
-  exact b := by
-    refine ⟨fun hb ↦ ?_, ?_⟩
-    · have hb' : S.proj b = 0 := by
-        simpa only [coe_explicitCoeff0, DiscreteShortExact.projDistribMulActionHom_apply,
-          DiscreteShortExact.restrict_proj, ZeroMemClass.coe_zero] using congrArg Subtype.val hb
-      obtain ⟨a, ha⟩ := (S.exact b).1 hb'
-      refine ⟨⟨a, (FixedPoints.mem_addSubgroup N A a).2 fun n ↦ S.incl_injective ?_⟩,
-        Subtype.ext ?_⟩
-      · exact (S.incl_equivariant (n : G) a).trans
-          ((congrArg ((n : G) • ·) ha).trans ((b.property n).trans ha.symm))
-      · simpa only [coe_explicitCoeff0, DiscreteShortExact.inclDistribMulActionHom_apply,
-          DiscreteShortExact.restrict_incl] using ha
-    · rintro ⟨a, rfl⟩
-      apply Subtype.ext
-      simp only [coe_explicitCoeff0, DiscreteShortExact.inclDistribMulActionHom_apply,
-        DiscreteShortExact.projDistribMulActionHom_apply, DiscreteShortExact.restrict_incl,
-        DiscreteShortExact.restrict_proj, S.proj_incl, ZeroMemClass.coe_zero]
+  exact := AddMonoidHom.exact_iff.2 (S.restrict N).explicitLongExact_H0B.symm
 
 /-- The inclusion of the invariant sequence is the restriction of the inclusion of `S`. -/
 @[simp]

@@ -426,7 +426,6 @@ theorem subsingleton_continuousCohomology_quotient_fixedPoints_discreteCoind_bot
 
 end Coinduced
 
-
 /-! ### The bundled statement -/
 
 section Bundled
