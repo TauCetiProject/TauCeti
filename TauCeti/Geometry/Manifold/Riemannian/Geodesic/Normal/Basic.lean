@@ -474,6 +474,12 @@ namespace IsNormalDomain
 
 variable {p : M} {U : Set (TangentSpace I p)} {v : TangentSpace I p} {q : M}
 
+/-- If `q ∈ exp_p '' U`, the segment from zero to its logarithm lies in the domain of `exp_p`. -/
+theorem smul_riemannianLog_mem_expDomain (h : IsNormalDomain I M p U)
+    (hq : q ∈ riemannianExp I M p '' U) {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
+    s • riemannianLog I M p U q ∈ expDomain I M p :=
+  h.subset_expDomain (h.smul_mem (riemannianLog_mem hq) hs.1 hs.2)
+
 /-- **The logarithm inverts the exponential map** on a normal domain. -/
 @[simp] theorem riemannianLog_riemannianExp (h : IsNormalDomain I M p U) (hv : v ∈ U) :
     riemannianLog I M p U (riemannianExp I M p v) = v := by
@@ -732,7 +738,7 @@ theorem IsNormalDomain.Icc_prod_subset_radialGeodesicHomotopyDomain {q : M}
     Icc (0 : ℝ) 1 ×ˢ W ⊆ radialGeodesicHomotopyDomain I M q U := by
   rintro ⟨s, x⟩ ⟨hs, hx⟩
   rw [mem_radialGeodesicHomotopyDomain_iff]
-  exact ⟨hW hx, hq.subset_expDomain (hq.smul_mem (riemannianLog_mem (hW hx)) hs.1 hs.2)⟩
+  exact ⟨hW hx, hq.smul_riemannianLog_mem_expDomain (hW hx) hs⟩
 
 /-- On a normal domain `U` at `q`, the raw radial geodesic homotopy maps `[0, 1] ×ˢ (exp_q '' U)`
 into `exp_q '' U`. -/
