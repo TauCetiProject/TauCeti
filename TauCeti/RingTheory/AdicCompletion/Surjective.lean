@@ -187,14 +187,17 @@ theorem LinearMap.le_range_of_le_range_sup_smul {R A B : Type*} [CommRing R] [Ad
   let P := LinearMap.range f ⊔ N
   let f' : A →ₗ[R] P :=
     f.codRestrict P fun x ↦ Submodule.mem_sup_left (LinearMap.mem_range_self f x)
+  have hmap : (J • ⊤ ⊔ LinearMap.range f').map P.subtype = J • P ⊔ LinearMap.range f := by
+    simp only [f', Submodule.map_sup, Submodule.map_smul'', Submodule.map_subtype_top,
+      ← LinearMap.range_comp, LinearMap.subtype_comp_codRestrict]
+  have hP : P ≤ J • P ⊔ LinearMap.range f :=
+    sup_le le_sup_right <| h.trans <| sup_le le_sup_right <|
+      le_sup_of_le_left <| Submodule.smul_mono le_rfl le_sup_right
   have hf' : Function.Surjective f' := by
     refine surjective_of_mkQ_comp_surjective (I := J) ?_
     rw [← LinearMap.range_eq_top, LinearMap.range_comp, Submodule.map_mkQ_eq_top, eq_top_iff,
-      ← Submodule.map_le_map_iff_of_injective P.injective_subtype, Submodule.map_sup,
-      Submodule.map_smul'', Submodule.map_subtype_top, ← LinearMap.range_comp,
-      LinearMap.subtype_comp_codRestrict]
-    exact sup_le le_sup_right <| h.trans <| sup_le le_sup_right <|
-      le_sup_of_le_left <| Submodule.smul_mono le_rfl le_sup_right
+      ← Submodule.map_le_map_iff_of_injective P.injective_subtype, hmap, Submodule.map_subtype_top]
+    exact hP
   intro y hy
   obtain ⟨a, ha⟩ := hf' ⟨y, Submodule.mem_sup_right hy⟩
   exact ⟨a, (LinearMap.codRestrict_apply P f a).symm.trans (congrArg Subtype.val ha)⟩
