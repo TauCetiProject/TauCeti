@@ -33,7 +33,7 @@ open TauCeti.AlgebraicGeometry
 
 universe u
 
-variable {K : Type u} [Field K] [NeZero (6 : K)]
+variable {K : Type u} [Field K] [NeZero ((6 : ℕ) : K)]
 
 local notation "B" => Spec (CommRingCat.of K)
 local notation "η" => Scheme.fromSpecStalk (modularPolynomialPlane 1 K)
@@ -45,7 +45,7 @@ theorem existsUnique_toLevelOneModularPolynomialNormalization_desc {T : Scheme.{
     (ht : ∀ {W X : EllObj B} (f : W ⟶ X), f.base ≫ t X = t W) :
     ∃! k : (η).normalization ⟶ T, ∀ X : EllObj B,
       toLevelOneModularPolynomialNormalization X.curve X.structureMap ≫ k = t X := by
-  have h6 := NeZero.ne (6 : K)
+  have h6 : (6 : K) ≠ 0 := NeZero.ne ((6 : ℕ) : K)
   have h2 : IsUnit (2 : K) := isUnit_of_dvd_unit ⟨3, by norm_num⟩ (isUnit_iff_ne_zero.mpr h6)
   let := h2.invertible
   obtain ⟨k, hk, hu⟩ := EllObj.existsUnique_toJLine_desc K t ht
