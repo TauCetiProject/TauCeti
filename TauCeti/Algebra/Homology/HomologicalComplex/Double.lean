@@ -48,6 +48,8 @@ isomorphism, need a preadditive category with a zero object.
   `HomologicalComplex.π_doubleHomologyIso₁_inv_homologyι`).
 * `HomologicalComplex.isZero_double_homology`: the homology vanishes in every other degree.
 * `HomologicalComplex.acyclic_double_of_isIso`: the two-term complex of an isomorphism is acyclic.
+* `HomologicalComplex.doubleHomotopy`: the homotopy of two maps of two-term complexes given by a
+  morphism `X₁ ⟶ Y₀`.
 * `HomologicalComplex.doubleHomotopyToZero`: the null-homotopy of the identity of the two-term
   complex of an isomorphism `g`, with component `g⁻¹` from degree `i₁` to degree `i₀`
   (`HomologicalComplex.doubleHomotopyToZero_hom`) and zero otherwise
@@ -326,6 +328,50 @@ theorem doubleSplitting_r₁ : (doubleSplitting g hi₀₁ h i₁).r =
 
 end Preadditive
 
+section Homotopy
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
+  {X₀ X₁ Y₀ Y₁ : C} {g : X₀ ⟶ X₁} {g' : Y₀ ⟶ Y₁} {ι : Type*} {c : ComplexShape ι} {i₀ i₁ : ι}
+  (hi₀₁ : c.Rel i₀ i₁) (h : i₀ ≠ i₁) {f f' : double g hi₀₁ ⟶ double g' hi₀₁} (s : X₁ ⟶ Y₀)
+  (hf₀ : f.f i₀ =
+    (doubleXIso₀ g hi₀₁).hom ≫ g ≫ s ≫ (doubleXIso₀ g' hi₀₁).inv + f'.f i₀)
+  (hf₁ : f.f i₁ =
+    (doubleXIso₁ g hi₀₁ h).hom ≫ s ≫ g' ≫ (doubleXIso₁ g' hi₀₁ h).inv + f'.f i₁)
+
+open scoped Classical in
+/-- Two maps `f`, `f'` of two-term complexes `(X₀ ⟶ X₁) ⟶ (Y₀ ⟶ Y₁)` are homotopic by a morphism
+`s : X₁ ⟶ Y₀` if `f - f'` is `g ≫ s` in degree `i₀` and `s ≫ g'` in degree `i₁`. -/
+noncomputable def doubleHomotopy : Homotopy f f' where
+  hom i j :=
+    if hij : i = i₁ ∧ j = i₀ then
+      ((double g hi₀₁).XIsoOfEq hij.1).hom ≫ (doubleXIso₁ g hi₀₁ h).hom ≫ s ≫
+        (doubleXIso₀ g' hi₀₁).inv ≫ ((double g' hi₀₁).XIsoOfEq hij.2.symm).hom
+    else 0
+  zero i j hij := dite_eq_right fun ⟨hi, hj⟩ ↦ hij (by rwa [hi, hj])
+  comm k := by
+    by_cases h₀ : k = i₀
+    · subst h₀
+      rw [dNext_eq _ hi₀₁, hf₀]
+      simp [prevD, h, double_d g hi₀₁ h]
+    by_cases h₁ : k = i₁
+    · subst h₁
+      rw [prevD_eq _ hi₀₁, hf₁]
+      simp [dNext, double_d_eq_zero₀ g hi₀₁ _ _ h.symm, double_d g' hi₀₁ h]
+    exact (isZero_double_X g hi₀₁ k h₀ h₁).eq_of_src _ _
+
+/-- The component of `doubleHomotopy` from degree `i₁` to degree `i₀` is `s`. -/
+@[simp]
+theorem doubleHomotopy_hom : (doubleHomotopy hi₀₁ h s hf₀ hf₁).hom i₁ i₀ =
+    (doubleXIso₁ g hi₀₁ h).hom ≫ s ≫ (doubleXIso₀ g' hi₀₁).inv := by
+  simp [doubleHomotopy]
+
+/-- The other components of `doubleHomotopy` vanish. -/
+theorem doubleHomotopy_hom_eq_zero {i j : ι} (hij : ¬ (i = i₁ ∧ j = i₀)) :
+    (doubleHomotopy hi₀₁ h s hf₀ hf₁).hom i j = 0 := by
+  simp only [doubleHomotopy, dite_eq_right hij]
+
+end Homotopy
+
 section Acyclic
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
@@ -351,39 +397,23 @@ theorem acyclic_double_of_isIso : (double g hi₀₁).Acyclic := by
     exact inferInstanceAs (Epi ((double g hi₀₁).d i₀ k))
   exact ExactAt.of_isZero (isZero_double_X g hi₀₁ k h₀ h₁)
 
-open scoped Classical in
 /-- The two-term complex `X₀ ⟶ X₁` of an isomorphism `g` is contractible, by the inverse
 of `g`. -/
-noncomputable def doubleHomotopyToZero : Homotopy (𝟙 (double g hi₀₁)) 0 where
-  hom i j :=
-    if hij : i = i₁ ∧ j = i₀ then
-      ((double g hi₀₁).XIsoOfEq hij.1).hom ≫ (doubleXIso₁ g hi₀₁ h).hom ≫ inv g ≫
-        (doubleXIso₀ g hi₀₁).inv ≫ ((double g hi₀₁).XIsoOfEq hij.2.symm).hom
-    else 0
-  zero i j hij := dite_eq_right fun ⟨hi, hj⟩ ↦ hij (by rwa [hi, hj])
-  comm k := by
-    by_cases h₀ : k = i₀
-    · subst h₀
-      rw [dNext_eq _ hi₀₁]
-      simp [prevD, h, double_d g hi₀₁ h]
-    by_cases h₁ : k = i₁
-    · subst h₁
-      rw [prevD_eq _ hi₀₁]
-      simp [dNext, double_d_eq_zero₀ g hi₀₁ _ _ h.symm, double_d g hi₀₁ h]
-    exact (isZero_double_X g hi₀₁ k h₀ h₁).eq_of_src _ _
+noncomputable def doubleHomotopyToZero : Homotopy (𝟙 (double g hi₀₁)) 0 :=
+  doubleHomotopy hi₀₁ h (inv g) (by simp) (by simp)
 
 /-- The null-homotopy of the identity of the two-term complex of an isomorphism `g` is `g⁻¹` from
 degree `i₁` to degree `i₀`. -/
 @[simp]
 theorem doubleHomotopyToZero_hom : (doubleHomotopyToZero g hi₀₁ h).hom i₁ i₀ =
-    (doubleXIso₁ g hi₀₁ h).hom ≫ inv g ≫ (doubleXIso₀ g hi₀₁).inv := by
-  simp [doubleHomotopyToZero]
+    (doubleXIso₁ g hi₀₁ h).hom ≫ inv g ≫ (doubleXIso₀ g hi₀₁).inv :=
+  doubleHomotopy_hom _ _ _ _ _
 
 /-- The other components of the null-homotopy of the identity of the two-term complex of an
 isomorphism vanish. -/
 theorem doubleHomotopyToZero_hom_eq_zero {i j : ι} (hij : ¬ (i = i₁ ∧ j = i₀)) :
-    (doubleHomotopyToZero g hi₀₁ h).hom i j = 0 := by
-  simp only [doubleHomotopyToZero, dite_eq_right hij]
+    (doubleHomotopyToZero g hi₀₁ h).hom i j = 0 :=
+  doubleHomotopy_hom_eq_zero _ _ _ _ _ hij
 
 end Acyclic
 
