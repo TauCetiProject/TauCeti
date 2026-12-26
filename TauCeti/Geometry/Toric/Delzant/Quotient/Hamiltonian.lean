@@ -50,8 +50,18 @@ on `M_Δ` factors through the residual torus `T / N_Δ`, which for a Delzant pol
 `V / 2π i(N)` and acts effectively (`TauCeti.Toric.IsDelzant.faithfulVAdd_delzantQuotient`); the
 image of `μ_Δ` is `Δ` (`TauCeti.Toric.DelzantQuotient.range_reducedMomentMap`).
 
+The fundamental vector fields on the level are computed for every *simple* presentation, with
+linearly independent active real normals at every point of `Δ`, whose real normals span `V`
+(`TauCeti.Toric.mvfderiv_coe_fundamentalVectorField_delzantLevel`), which covers the labeled
+polytopes of Lerman–Tolman.
+
 ## Main results
 
+* `TauCeti.Toric.isHamiltonianVectorField_delzantMomentMap`: the generator of the rotations of
+  `ℂ^ι` by `ξ` is the Hamiltonian vector field of `⟨μ, ξ⟩`.
+* `TauCeti.Toric.mvfderiv_coe_fundamentalVectorField_delzantLevel`,
+  `TauCeti.Toric.mfderiv_coe_fundamentalVectorField_delzantLevel`: on the level of a simple
+  presentation, the fundamental vector fields of the torus are these generators.
 * `TauCeti.Toric.IsDelzant.mpullback_vadd_delzantQuotientSymplecticForm`: the torus preserves
   `ω_Δ`.
 * `TauCeti.Toric.IsDelzant.isMomentMap_delzantQuotientSymplecticForm`: `β_ℝ^* μ_Δ` is a moment
@@ -82,6 +92,98 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 variable {ι N V : Type*} [Fintype ι] [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   [FiniteDimensional ℝ V] {i : N →+ V} {u : ι → N} {c : ι → ℝ}
+
+/-- **The moment map of the torus on `ℂ^ι`.** The generator `weightGenerator (-ξ)` of the rotations
+`z_j ↦ exp(-i s ξ_j) z_j` is the Hamiltonian vector field of `⟨μ, ξ⟩` for the standard symplectic
+form, read as a two-form on the manifold `ℂ^ι`. -/
+theorem isHamiltonianVectorField_delzantMomentMap (c ξ : ι → ℝ) :
+    stdSymplecticForm.constSmooth.IsHamiltonianVectorField
+      (fun y ↦ delzantMomentMap c y ξ) (weightGenerator (-ξ)) := by
+  have h := (SymplecticForm.isNondegenerate_constSmooth stdSymplecticForm
+    ).isHamiltonianVectorField_hamiltonianVectorField fun y ↦ delzantMomentMap c y ξ
+  rwa [SymplecticForm.hamiltonianVectorField_constSmooth,
+    funext (hamiltonianVectorField_delzantMomentMap (c := c) ξ)] at h
+
+/-! ### The torus action on the level of a simple presentation
+
+The Lie algebra of the torus is its tangent space `ℝ^ι` at the identity, so its elements are read
+as angle velocities `ξ : ι → ℝ`. -/
+
+section Simple
+
+variable (hΔ : ∀ y ∈ facetPolyhedron i u c,
+    LinearIndepOn ℝ (fun j ↦ i (u j)) (activeSet (facetPairing i u) c y))
+  (hβ : Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j)))
+
+/-- **The fundamental vector fields on the level are rotation generators.** For the torus acting on
+the level, the inclusion into `ℂ^ι` sends the fundamental vector field `ξ_Z(z)` of `ξ ∈ ℝ^ι` to the
+generator `weightGenerator (-ξ) z` of the rotations, which is the Hamiltonian vector field of
+`⟨μ, ξ⟩` (`TauCeti.Toric.hamiltonianVectorField_delzantMomentMap`). -/
+theorem mvfderiv_coe_fundamentalVectorField_delzantLevel (z : delzantLevel i u c) (ξ : ι → ℝ) :
+    letI := delzantLevelChartedSpace hΔ hβ
+    haveI := contMDiffVAdd_delzantLevel hΔ hβ
+    mvfderiv 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
+        ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) z
+        (fundamentalVectorField 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
+          (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+          (G := Multiplicative (ι → AddCircle (2 * π))) ξ z) =
+      weightGenerator (-ξ) z := by
+  let _ := delzantLevelChartedSpace hΔ hβ
+  have := contMDiffVAdd_delzantLevel hΔ hβ
+  have hcoe := (contMDiff_coe_delzantLevel hΔ hβ (m := ∞)).mdifferentiableAt (x := z) (by simp)
+  have horbit : MDifferentiableAt (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+      𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
+      (fun g : Multiplicative (ι → AddCircle (2 * π)) ↦ g • z) 1 :=
+    ((contMDiff_id.smul contMDiff_const : ContMDiff _ _ ∞ _) 1).mdifferentiableAt (by simp)
+  have hrot : MDifferentiableAt (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+      𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
+      (fun θ : ι → AddCircle (2 * π) ↦ torusRotation θ z) 0 :=
+    ((contMDiff_torusRotation.comp (contMDiff_id.prodMk contMDiff_const) : ContMDiff _ _ ∞ _)
+      0).mdifferentiableAt (by simp)
+  have htoAdd : MDifferentiableAt (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+      (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+      (Multiplicative.toAdd : Multiplicative (ι → AddCircle (2 * π)) → ι → AddCircle (2 * π)) 1 :=
+    ((Multiplicative.contMDiff_toAdd : ContMDiff _ _ ∞ _) 1).mdifferentiableAt (by simp)
+  -- The multiplicative copy of the torus carries the charts of the torus, so forgetting the type
+  -- tag, which is the identity on the underlying torus, has the identity as derivative.
+  have hdtoAdd : mfderiv (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+      (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+      (Multiplicative.toAdd : Multiplicative (ι → AddCircle (2 * π)) → ι → AddCircle (2 * π)) 1
+        ξ = ξ :=
+    congrArg (· ξ) (mfderiv_id (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+      (M := Multiplicative (ι → AddCircle (2 * π))) (x := 1))
+  -- The composite of the orbit map with the inclusion is the rotation orbit map after `toAdd`.
+  have hcomp : ((↑) ∘ fun g : Multiplicative (ι → AddCircle (2 * π)) ↦ g • z) =
+      (fun θ ↦ torusRotation θ z) ∘ Multiplicative.toAdd :=
+    funext fun g ↦ by
+      rw [Function.comp_apply, Function.comp_apply, ← toAdd_vadd, coe_vadd_delzantLevel]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, fundamentalVectorField_apply
+      (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (G := Multiplicative (ι → AddCircle (2 * π))) ξ z,
+    ← mfderiv_comp_apply_of_eq 1 hcoe horbit (one_smul _ z) ξ, hcomp,
+    mfderiv_comp_apply_of_eq 1 hrot htoAdd toAdd_one ξ, hdtoAdd, mfderiv_torusRotation_zero]
+  exact NormedSpace.fromTangentSpace_apply _ _
+
+/-- **The fundamental vector fields on the level are rotation generators**, for the derivative of
+the inclusion into `ℂ^ι` read as a map of tangent spaces. The same statement with values in `ℂ^ι` is
+`TauCeti.Toric.mvfderiv_coe_fundamentalVectorField_delzantLevel`. -/
+theorem mfderiv_coe_fundamentalVectorField_delzantLevel (z : delzantLevel i u c)
+    (ξ : ι → ℝ) :
+    letI := delzantLevelChartedSpace hΔ hβ
+    haveI := contMDiffVAdd_delzantLevel hΔ hβ
+    mfderiv 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
+        𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
+        ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) z
+        (fundamentalVectorField 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
+          (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+          (G := Multiplicative (ι → AddCircle (2 * π))) ξ z) =
+      weightGenerator (-ξ) z :=
+  letI := delzantLevelChartedSpace hΔ hβ
+  ((mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply
+    (F := EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) _ _ _).trans
+      (NormedSpace.fromTangentSpace_symm_apply _ _)).trans
+        (mvfderiv_coe_fundamentalVectorField_delzantLevel hΔ hβ z ξ)
+
+end Simple
 
 namespace IsDelzant
 
@@ -116,58 +218,7 @@ theorem mpullback_vadd_delzantQuotientSymplecticForm (θ : ι → AddCircle (2 *
     hΔ.mpullback_delzantQuotientMk_delzantQuotientSymplecticForm hi,
     hΔ.mpullback_vadd_mpullback_coe_delzantLevel hi θ]
 
-/-! ### The moment map
-
-The Lie algebra of the torus is its tangent space `ℝ^ι` at the identity, so its elements are read
-as angle velocities `ξ : ι → ℝ`. -/
-
-/-- **The fundamental vector fields on the level are rotation generators.** For the torus acting on
-the level, the inclusion into `ℂ^ι` sends the fundamental vector field `ξ_Z(z)` of `ξ ∈ ℝ^ι` to the
-generator `weightGenerator (-ξ) z` of the rotations, which is the Hamiltonian vector field of
-`⟨μ, ξ⟩` (`TauCeti.Toric.hamiltonianVectorField_delzantMomentMap`). -/
-theorem mvfderiv_coe_fundamentalVectorField_delzantLevel (z : delzantLevel i u c) (ξ : ι → ℝ) :
-    letI := hΔ.delzantLevelChartedSpace hi
-    haveI := hΔ.contMDiffVAdd_delzantLevel hi
-    mvfderiv 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
-        ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) z
-        (fundamentalVectorField 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
-          (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-          (G := Multiplicative (ι → AddCircle (2 * π))) ξ z) =
-      weightGenerator (-ξ) z := by
-  let _ := hΔ.delzantLevelChartedSpace hi
-  have := hΔ.contMDiffVAdd_delzantLevel hi
-  have hcoe := (hΔ.contMDiff_coe_delzantLevel hi (m := ∞)).mdifferentiableAt (x := z) (by simp)
-  have horbit : MDifferentiableAt (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-      𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
-      (fun g : Multiplicative (ι → AddCircle (2 * π)) ↦ g • z) 1 :=
-    ((contMDiff_id.smul contMDiff_const : ContMDiff _ _ ∞ _) 1).mdifferentiableAt (by simp)
-  have hrot : MDifferentiableAt (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-      𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-      (fun θ : ι → AddCircle (2 * π) ↦ torusRotation θ z) 0 :=
-    ((contMDiff_torusRotation.comp (contMDiff_id.prodMk contMDiff_const) : ContMDiff _ _ ∞ _)
-      0).mdifferentiableAt (by simp)
-  have htoAdd : MDifferentiableAt (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-      (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-      (Multiplicative.toAdd : Multiplicative (ι → AddCircle (2 * π)) → ι → AddCircle (2 * π)) 1 :=
-    ((Multiplicative.contMDiff_toAdd : ContMDiff _ _ ∞ _) 1).mdifferentiableAt (by simp)
-  -- The multiplicative copy of the torus carries the charts of the torus, so forgetting the type
-  -- tag, which is the identity on the underlying torus, has the identity as derivative.
-  have hdtoAdd : mfderiv (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-      (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-      (Multiplicative.toAdd : Multiplicative (ι → AddCircle (2 * π)) → ι → AddCircle (2 * π)) 1
-        ξ = ξ :=
-    congrArg (· ξ) (mfderiv_id (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-      (M := Multiplicative (ι → AddCircle (2 * π))) (x := 1))
-  -- The composite of the orbit map with the inclusion is the rotation orbit map after `toAdd`.
-  have hcomp : ((↑) ∘ fun g : Multiplicative (ι → AddCircle (2 * π)) ↦ g • z) =
-      (fun θ ↦ torusRotation θ z) ∘ Multiplicative.toAdd :=
-    funext fun g ↦ by
-      rw [Function.comp_apply, Function.comp_apply, ← toAdd_vadd, coe_vadd_delzantLevel]
-  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, fundamentalVectorField_apply
-      (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (G := Multiplicative (ι → AddCircle (2 * π))) ξ z,
-    ← mfderiv_comp_apply_of_eq 1 hcoe horbit (one_smul _ z) ξ, hcomp,
-    mfderiv_comp_apply_of_eq 1 hrot htoAdd toAdd_one ξ, hdtoAdd, mfderiv_torusRotation_zero]
-  exact NormedSpace.fromTangentSpace_apply _ _
+/-! ### The moment map -/
 
 /-- **The fundamental vector fields on the Delzant quotient** are the images under the projection
 `π : Z → M_Δ` of those on the level: `ξ_M([z]) = dπ (ξ_Z(z))`, since `π` is equivariant. -/
@@ -216,13 +267,6 @@ private theorem eval₂_delzantQuotientSymplecticForm_fundamentalVectorField
   obtain ⟨w, rfl⟩ := (hΔ.isSubmersion_delzantQuotientMk hi).surjective_mfderiv (x := z) (by simp) v
   have := hΔ.isManifold_delzantLevel hi ∞
   have := hΔ.isManifold_delzantQuotient hi
-  -- In `ℂ^ι`, the generator of `ξ` is the Hamiltonian vector field of `⟨μ, ξ⟩`.
-  have hX : stdSymplecticForm.constSmooth.IsHamiltonianVectorField
-      (fun y ↦ delzantMomentMap c y ξ) (weightGenerator (-ξ)) := by
-    have h := (SymplecticForm.isNondegenerate_constSmooth stdSymplecticForm
-      ).isHamiltonianVectorField_hamiltonianVectorField fun y ↦ delzantMomentMap c y ξ
-    rwa [SymplecticForm.hamiltonianVectorField_constSmooth,
-      funext (hamiltonianVectorField_delzantMomentMap (c := c) ξ)] at h
   -- On representatives, `⟨μ_Δ, β_ℝ ξ⟩` is `⟨μ, ξ⟩`, since `μ(z) = β_ℝ^* μ_Δ [z]`.
   have hfF : (fun y ↦ delzantMomentMap c y ξ) ∘
       ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) =
@@ -235,14 +279,12 @@ private theorem eval₂_delzantQuotientSymplecticForm_fundamentalVectorField
   rw [hΔ.fundamentalVectorField_delzantQuotientMk hi z ξ]
   exact SmoothTwoForm.eval₂_mfderiv_eq_mvfderiv_of_mpullback_eq (hΔ.contMDiff_coe_delzantLevel hi)
     (hΔ.isSubmersion_delzantQuotientMk hi).contMDiff
-    (hΔ.mpullback_delzantQuotientMk_delzantQuotientSymplecticForm hi) hX hfF
+    (hΔ.mpullback_delzantQuotientMk_delzantQuotientSymplecticForm hi)
+    (isHamiltonianVectorField_delzantMomentMap c ξ) hfF
     (((contDiff_delzantMomentMap c (n := ∞)).clm_apply contDiff_const).contMDiff.mdifferentiableAt
       (by simp))
     (((hΔ.contMDiff_reducedMomentMap hi hβ).clm_apply contMDiff_const).mdifferentiableAt (by simp))
-    (((mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply
-      (F := EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) _ _ _).trans
-        (NormedSpace.fromTangentSpace_symm_apply _ _)).trans
-          (hΔ.mvfderiv_coe_fundamentalVectorField_delzantLevel hi z ξ)) w
+    (mfderiv_coe_fundamentalVectorField_delzantLevel _ _ z ξ) w
 
 /-- **The moment map of the torus action on the Delzant quotient.** For the action of the torus
 `(ℝ / 2πℤ)^ι` on `(M_Δ, ω_Δ)`, the reduced moment map composed with `β_ℝ : ℝ^ι → V`,
