@@ -39,6 +39,8 @@ does not depend on `p`.
   `TauCeti.ButcherTableau.orderConditions_two_iff`,
   `TauCeti.ButcherTableau.orderConditions_three_iff`,
   `TauCeti.ButcherTableau.orderConditions_four_iff`: the equations for each `p ≤ 4`.
+* `TauCeti.ButcherTableau.orderConditions_iff_of_four_le`: for `p ≥ 4` the conditions through `p`
+  are the conditions through `4`.
 * `TauCeti.ButcherTableau.TreeConditions.orderConditions`: under `c = A 𝟙` the tree conditions
   through `p` imply the order conditions.
 * `TauCeti.ButcherTableau.OrderConditions.dotProduct_pow_mulVec_one`: under `c = A 𝟙`,
@@ -123,6 +125,13 @@ theorem orderConditions_four_iff :
       ∑ i, T.b i * (T.A *ᵥ (T.A *ᵥ T.c)) i = 1 / 24 := by
   simp [orderConditions_iff]
 
+/-- For `p ≥ 4` the order conditions through `p` are the order conditions through `4`: no equation
+of order five or more is included. -/
+theorem orderConditions_iff_of_four_le (hp : 4 ≤ p) :
+    T.OrderConditions p ↔ T.OrderConditions 4 := by
+  refine ⟨fun h ↦ h.mono hp, fun h ↦ ⟨fun _ ↦ h.1 (by omega), fun _ ↦ h.2.1 (by omega),
+    fun _ ↦ h.2.2.1 (by omega), fun _ ↦ h.2.2.2 (by omega)⟩⟩
+
 /-- The order conditions through `p ≤ 4` contain the quadrature conditions `B(p)`. -/
 theorem OrderConditions.simplifyingB (hT : T.OrderConditions p) (hp : p ≤ 4) :
     T.SimplifyingB p := by
@@ -140,13 +149,28 @@ theorem OrderConditions.simplifyingB (hT : T.OrderConditions p) (hp : p ≤ 4) :
 
 /-! ### The tree conditions -/
 
+/-- Under the row-sum condition `c = A 𝟙`, the vector `A 𝟙` is the node vector `c`. -/
+private theorem mulVec_one_eq_c (hc : ∀ i, T.c i = ∑ j, T.A i j) :
+    (T.A *ᵥ fun _ ↦ (1 : ℝ)) = T.c := by
+  ext i
+  simp [mulVec, dotProduct, hc]
+
+/-- Under the row-sum condition `c = A 𝟙`, `bᵀ A² 𝟙 = ∑ i, b i * (A c) i`. -/
+private theorem dotProduct_sq_mulVec_one (hc : ∀ i, T.c i = ∑ j, T.A i j) :
+    T.b ⬝ᵥ (T.A ^ 2 *ᵥ fun _ ↦ 1) = ∑ i, T.b i * (T.A *ᵥ T.c) i := by
+  rw [pow_two, ← mulVec_mulVec, mulVec_one_eq_c hc, dotProduct]
+
+/-- Under the row-sum condition `c = A 𝟙`, `bᵀ A³ 𝟙 = ∑ i, b i * (A (A c)) i`. -/
+private theorem dotProduct_cube_mulVec_one (hc : ∀ i, T.c i = ∑ j, T.A i j) :
+    T.b ⬝ᵥ (T.A ^ 3 *ᵥ fun _ ↦ 1) = ∑ i, T.b i * (T.A *ᵥ (T.A *ᵥ T.c)) i := by
+  rw [pow_succ', pow_two, ← mulVec_mulVec, ← mulVec_mulVec, mulVec_one_eq_c hc, dotProduct]
+
 /-- Under the row-sum condition `c = A 𝟙`, the order conditions are among the tree conditions:
 the equations of order at most four are the conditions `Φ(t) = 1 / γ(t)` on the eight rooted trees
 with at most four vertices. -/
 theorem TreeConditions.orderConditions (hc : ∀ i, T.c i = ∑ j, T.A i j)
     (hT : T.TreeConditions p) : T.OrderConditions p := by
   have hB := fun q hq ↦ simplifyingB_iff.1 (hT.simplifyingB hc) q hq
-  have hc' : (T.A *ᵥ fun _ ↦ 1) = T.c := by ext i; simp [mulVec, dotProduct, hc]
   have hA (i : Fin s) : ∑ l, T.A i l * T.c l = (T.A *ᵥ T.c) i := by
     simp only [mulVec, dotProduct]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_, fun h ↦ ⟨?_, ?_⟩, fun h ↦ ⟨?_, ?_, ?_, ?_⟩⟩
@@ -155,8 +179,8 @@ theorem TreeConditions.orderConditions (hc : ∀ i, T.c i = ∑ j, T.A i j)
   · rw [hB 2 (by omega)]
     norm_num
   · have := hT.dotProduct_pow_mulVec_one (k := 2) (by omega)
-    rw [pow_two, ← mulVec_mulVec, hc'] at this
-    simpa [dotProduct, Nat.factorial] using this
+    rw [dotProduct_sq_mulVec_one hc] at this
+    simpa [Nat.factorial] using this
   · rw [hB 3 (by omega)]
     norm_num
   · have := treeConditions_iff.1 hT (.node {.node 0, .tall 1}) (h.trans' <| by simp)
@@ -164,24 +188,23 @@ theorem TreeConditions.orderConditions (hc : ∀ i, T.c i = ∑ j, T.A i j)
   · have := treeConditions_iff.1 hT (.node {.bushy 2}) (h.trans' <| by simp)
     simpa [mulVec, dotProduct, ← hc] using this
   · have := hT.dotProduct_pow_mulVec_one (k := 3) (by omega)
-    rw [pow_succ', pow_two, ← mulVec_mulVec, ← mulVec_mulVec, hc'] at this
-    simpa [dotProduct, Nat.factorial] using this
+    rw [dotProduct_cube_mulVec_one hc] at this
+    simpa [Nat.factorial] using this
 
 /-- **The conditions of the tall trees.** Under the row-sum condition `c = A 𝟙`, the order
 conditions through `p` give `bᵀ A ^ k 𝟙 = 1 / (k + 1)!` for `k < p`, `k < 4`. -/
 theorem OrderConditions.dotProduct_pow_mulVec_one (hc : ∀ i, T.c i = ∑ j, T.A i j)
     (hT : T.OrderConditions p) {k : ℕ} (hk : k < p) (hk4 : k < 4) :
     T.b ⬝ᵥ (T.A ^ k *ᵥ fun _ ↦ 1) = 1 / (k + 1).factorial := by
-  have hc' : (T.A *ᵥ fun _ ↦ 1) = T.c := by ext i; simp [mulVec, dotProduct, hc]
   obtain ⟨h1, h2, h3, h4⟩ := hT
   interval_cases k
   · simpa [dotProduct] using h1 (by omega)
-  · rw [pow_one, hc']
+  · rw [pow_one, mulVec_one_eq_c hc]
     simpa [dotProduct] using h2 (by omega)
-  · rw [pow_two, ← mulVec_mulVec, hc']
-    simpa [dotProduct, Nat.factorial] using (h3 (by omega)).2
-  · rw [pow_succ', pow_two, ← mulVec_mulVec, ← mulVec_mulVec, hc']
-    simpa [dotProduct, Nat.factorial] using (h4 (by omega)).2.2.2
+  · rw [dotProduct_sq_mulVec_one hc]
+    simpa [Nat.factorial] using (h3 (by omega)).2
+  · rw [dotProduct_cube_mulVec_one hc]
+    simpa [Nat.factorial] using (h4 (by omega)).2.2.2
 
 end ButcherTableau
 

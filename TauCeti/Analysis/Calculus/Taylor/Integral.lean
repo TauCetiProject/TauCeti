@@ -58,6 +58,8 @@ remainder bound `TauCeti.abs_sub_taylorWithinEval_le` along the segment `[0, 1]`
   remainder `O((t - x) ^ n)`.
 * `ContDiffAt.isBigO_sub_sub_sum_iteratedDeriv_of_hasDerivAt`: the expansion of a primitive of a
   `C^n` curve, in terms of the derivatives of that curve.
+* `ContDiffAt.isBigO_quadrature`: the expansion in `h` of the error of a quadrature formula
+  `u 0 + h • ∑ j, β j • v (c j * h)` for the primitive `u` of a `C^p` curve `v`.
 -/
 
 public section
@@ -415,6 +417,44 @@ theorem ContDiffAt.isBigO_sub_sub_sum_iteratedDeriv_of_hasDerivAt {u v : ℝ →
   refine hu'.isBigO_sub_sum_iteratedDeriv.congr_left fun t ↦ ?_
   simp only [Finset.sum_range_succ', hd, iteratedDeriv_zero, pow_zero, Nat.factorial_zero,
     Nat.cast_one, inv_one, one_smul]
+  abel
+
+open Finset Asymptotics Filter in
+/-- **The error of a quadrature formula.** For a curve `u` with `u' = v`, the error of the formula
+`u 0 + h • ∑ j, β j • v (c j * h)` as an approximation of `u (θ * h)` has the Taylor coefficients
+`θ ^ (m + 1) / (m + 1)! - ∑ j, β j * c j ^ m / m!`. -/
+theorem ContDiffAt.isBigO_quadrature {s : ℕ} {u v : ℝ → F} {p : ℕ}
+    (hu : ∀ᶠ t in 𝓝 0, HasDerivAt u (v t) t) (hv : ContDiffAt ℝ p v 0) (β c : Fin s → ℝ) (θ : ℝ) :
+    (fun h ↦ u (θ * h) - (u 0 + h • ∑ j, β j • v (c j * h)) - ∑ m ∈ range p,
+      h ^ (m + 1) • (θ ^ (m + 1) / (m + 1)! - (∑ j, β j * c j ^ m) / (m ! : ℝ)) •
+        iteratedDeriv m v 0)
+      =O[𝓝 0] fun h ↦ h ^ (p + 1) := by
+  have hmul (r : ℝ) : Tendsto (fun h : ℝ ↦ r * h) (𝓝 0) (𝓝 0) :=
+    (continuous_const_mul r).tendsto' 0 0 (mul_zero r)
+  have hpow (r : ℝ) (n : ℕ) : (fun h : ℝ ↦ (r * h) ^ n) =O[𝓝 0] fun h ↦ h ^ n := by
+    simpa only [mul_pow] using isBigO_const_mul_self (r ^ n) _ _
+  have hT := hv.isBigO_sub_sum_iteratedDeriv
+  have hT' := hv.isBigO_sub_sub_sum_iteratedDeriv_of_hasDerivAt hu
+  simp only [sub_zero] at hT hT'
+  have h1 := (hT'.comp_tendsto (hmul θ)).trans (hpow θ _)
+  have h2 (j : Fin s) := ((hT.comp_tendsto (hmul (c j))).trans (hpow (c j) _)).const_smul_left (β j)
+  have h3 := (isBigO_refl (fun h : ℝ ↦ h) (𝓝 0)).smul (IsBigO.fun_sum (s := univ) fun j _ ↦ h2 j)
+  refine (h1.sub (h3.congr_right fun h ↦ (pow_succ' h p).symm)).congr_left fun h ↦ ?_
+  have hswap : h • ∑ j, β j • ∑ m ∈ range p, (c j * h) ^ m • (m ! : ℝ)⁻¹ • iteratedDeriv m v 0 =
+      ∑ m ∈ range p, h ^ (m + 1) • ((∑ j, β j * c j ^ m) / (m ! : ℝ)) • iteratedDeriv m v 0 := by
+    simp only [smul_sum, sum_div, sum_smul]
+    rw [sum_comm]
+    refine sum_congr rfl fun m _ ↦ sum_congr rfl fun j _ ↦ ?_
+    simp only [smul_smul]
+    congr 1
+    ring
+  have hθ : ∑ m ∈ range p, (θ * h) ^ (m + 1) • ((m + 1)! : ℝ)⁻¹ • iteratedDeriv m v 0 =
+      ∑ m ∈ range p, h ^ (m + 1) • (θ ^ (m + 1) / (m + 1)!) • iteratedDeriv m v 0 := by
+    refine sum_congr rfl fun m _ ↦ ?_
+    simp only [smul_smul]
+    congr 1
+    ring
+  simp only [comp_apply, Pi.smul_apply, smul_sub, sum_sub_distrib, sub_smul, hswap, hθ]
   abel
 
 end RemainderBound

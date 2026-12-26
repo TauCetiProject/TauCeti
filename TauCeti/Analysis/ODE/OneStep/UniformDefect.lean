@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.Analysis.ODE.OneStep.Basic
 import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
-import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Calculus.Taylor.Basic
 
 /-!
@@ -141,7 +141,7 @@ theorem exists_norm_oneStepDefect_le_of_isBigO {p : ℕ} {Φ : ℝ → E → ℝ
     hΦ.comp (contDiff_fst.fst.prodMk (contDiff_fst.snd.prodMk contDiff_snd))
   obtain ⟨M₂, hM₂⟩ := (isCompact_Icc (a := a) (b := b)).prod (isCompact_Icc (a := 0) (b := b - a))
     |>.exists_bound_of_continuousOn (f := fun q ↦ iteratedDeriv p (Φ q.1 (y q.1)) q.2)
-      ((hG.continuous_iteratedDeriv_snd le_rfl).comp_continuousOn
+      (((hG.continuous_iteratedFDeriv_prod_right p le_rfl).eval_const fun _ ↦ 1).comp_continuousOn
         (f := fun q : ℝ × ℝ ↦ ((q.1, y q.1), q.2)) ((continuousOn_fst.prodMk
           (hy.continuousOn.comp continuousOn_fst fun _ hq ↦ (mem_prod.1 hq).1)).prodMk
             continuousOn_snd))

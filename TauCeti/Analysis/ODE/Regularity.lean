@@ -170,6 +170,16 @@ theorem contDiffAt_succ_of_hasDerivAt_comp {𝕜 F : Type*} [NontriviallyNormedF
   | top => exact contDiffAt_infty.2 fun m ↦ (key m le_top).of_le (mod_cast m.le_succ)
   | coe m => exact key m le_rfl
 
+/-- If `f' = v (f)` near `t₀` and both `g` and `v` are `C^n` at `f t₀`, then `g ∘ f` is `C^n` at
+`t₀`. -/
+theorem contDiffAt_comp_of_hasDerivAt_comp {𝕜 F G : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    {n : ℕ} {f : 𝕜 → F} {v : F → F} {g : F → G} {t₀ : 𝕜}
+    (hg : ContDiffAt 𝕜 n g (f t₀)) (hv : ContDiffAt 𝕜 n v (f t₀))
+    (hf : ∀ᶠ t in 𝓝 t₀, HasDerivAt f (v (f t)) t) :
+    ContDiffAt 𝕜 n (g ∘ f) t₀ :=
+  hg.comp t₀ ((contDiffAt_succ_of_hasDerivAt_comp (n := n) hv hf).of_le (mod_cast n.le_succ))
+
 /-- A solution of a time-dependent first-order equation `x' = X(t, x)` with a jointly `C^n`
 right-hand side is `C^(n + 1)`: the curve `t ↦ (t, x t)` solves the autonomous equation of the
 vector field `(t, y) ↦ (1, X(t, y))`. The order `n` may be infinite. -/

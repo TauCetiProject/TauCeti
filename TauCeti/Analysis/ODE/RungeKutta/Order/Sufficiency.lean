@@ -68,45 +68,6 @@ namespace ButcherTableau
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 
-/-! ### Quadrature along the solution -/
-
-/-- **The error of a quadrature formula.** For a curve `u` with `u' = v`, the error of the formula
-`u 0 + h • ∑ j, β j • v (c j * h)` as an approximation of `u (θ * h)` has the Taylor coefficients
-`θ ^ (m + 1) / (m + 1)! - ∑ j, β j * c j ^ m / m!`. -/
-private theorem isBigO_quadrature {s : ℕ} {u v : ℝ → X} {p : ℕ}
-    (hu : ∀ᶠ t in 𝓝 0, HasDerivAt u (v t) t) (hv : ContDiffAt ℝ p v 0) (β c : Fin s → ℝ) (θ : ℝ) :
-    (fun h ↦ u (θ * h) - (u 0 + h • ∑ j, β j • v (c j * h)) - ∑ m ∈ range p,
-      h ^ (m + 1) • (θ ^ (m + 1) / (m + 1)! - (∑ j, β j * c j ^ m) / (m ! : ℝ)) •
-        iteratedDeriv m v 0)
-      =O[𝓝 0] fun h ↦ h ^ (p + 1) := by
-  have hmul (r : ℝ) : Tendsto (fun h : ℝ ↦ r * h) (𝓝 0) (𝓝 0) :=
-    (continuous_const_mul r).tendsto' 0 0 (mul_zero r)
-  have hpow (r : ℝ) (n : ℕ) : (fun h : ℝ ↦ (r * h) ^ n) =O[𝓝 0] fun h ↦ h ^ n := by
-    simpa only [mul_pow] using isBigO_const_mul_self (r ^ n) _ _
-  have hT := hv.isBigO_sub_sum_iteratedDeriv
-  have hT' := hv.isBigO_sub_sub_sum_iteratedDeriv_of_hasDerivAt hu
-  simp only [sub_zero] at hT hT'
-  have h1 := (hT'.comp_tendsto (hmul θ)).trans (hpow θ _)
-  have h2 (j : Fin s) := ((hT.comp_tendsto (hmul (c j))).trans (hpow (c j) _)).const_smul_left (β j)
-  have h3 := (isBigO_refl (fun h : ℝ ↦ h) (𝓝 0)).smul (IsBigO.fun_sum (s := univ) fun j _ ↦ h2 j)
-  refine (h1.sub (h3.congr_right fun h ↦ (pow_succ' h p).symm)).congr_left fun h ↦ ?_
-  have hswap : h • ∑ j, β j • ∑ m ∈ range p, (c j * h) ^ m • (m ! : ℝ)⁻¹ • iteratedDeriv m v 0 =
-      ∑ m ∈ range p, h ^ (m + 1) • ((∑ j, β j * c j ^ m) / (m ! : ℝ)) • iteratedDeriv m v 0 := by
-    simp only [smul_sum, sum_div, sum_smul]
-    rw [sum_comm]
-    refine sum_congr rfl fun m _ ↦ sum_congr rfl fun j _ ↦ ?_
-    simp only [smul_smul]
-    congr 1
-    ring
-  have hθ : ∑ m ∈ range p, (θ * h) ^ (m + 1) • ((m + 1)! : ℝ)⁻¹ • iteratedDeriv m v 0 =
-      ∑ m ∈ range p, h ^ (m + 1) • (θ ^ (m + 1) / (m + 1)!) • iteratedDeriv m v 0 := by
-    refine sum_congr rfl fun m _ ↦ ?_
-    simp only [smul_smul]
-    congr 1
-    ring
-  simp only [comp_apply, Pi.smul_apply, smul_sub, sum_sub_distrib, sub_smul, hswap, hθ]
-  abel
-
 /-! ### The errors of the stages -/
 
 section Stages
@@ -129,16 +90,10 @@ private theorem isBigO_pointError_sub {p : ℕ} (hu : ∀ᶠ t in 𝓝 0, HasDer
     (fun h ↦ pointError T u k i h - h • ∑ j, T.A i j • slopeError T F u k j h -
       ∑ m ∈ range p, h ^ (m + 1) • ((∑ j, T.A i j * T.c j ^ m) / (m ! : ℝ) -
         T.c i ^ (m + 1) / (m + 1)!) • iteratedDeriv m (F ∘ u) 0) =O[𝓝 0] fun h ↦ h ^ (p + 1) := by
-  refine (isBigO_quadrature (v := F ∘ u) hu hv (T.A i) T.c (T.c i)).neg_left.congr_left fun h ↦ ?_
+  refine (ContDiffAt.isBigO_quadrature (v := F ∘ u) hu hv (T.A i) T.c (T.c i)).neg_left.congr_left
+    fun h ↦ ?_
   simp only [pointError, slopeError, comp_apply, sub_smul, smul_sub, sum_sub_distrib]
   abel
-
-/-- Weighted sums of stage quantities, multiplied by the step, gain one order. -/
-private theorem isBigO_smul_sum {w : Fin s → ℝ → X} {n : ℕ} (a : Fin s → ℝ)
-    (hw : ∀ i, w i =O[𝓝 0] fun h ↦ h ^ n) :
-    (fun h ↦ h • ∑ i, a i • w i h) =O[𝓝 0] fun h ↦ h ^ (n + 1) :=
-  ((isBigO_refl (fun h : ℝ ↦ h) (𝓝 0)).smul (IsBigO.fun_sum (s := univ) fun i _ ↦
-    (hw i).const_smul_left (a i))).congr_right fun h ↦ (pow_succ' h n).symm
 
 variable (hu : ∀ᶠ t in 𝓝 0, HasDerivAt u (F (u t)) t) (hk : ContinuousAt k 0)
   (hstage : ∀ᶠ h in 𝓝 0, T.IsStage (fun _ ↦ F) 0 (u 0) h (k h))
@@ -188,8 +143,7 @@ include hu hk hstage in
 private theorem isBigO_errors (hc : ∀ i, T.c i = ∑ j, T.A i j) (hF : ContDiffAt ℝ 1 F (u 0)) :
     (∀ i, pointError T u k i =O[𝓝 0] fun h ↦ h ^ 2) ∧
       ∀ i, slopeError T F u k i =O[𝓝 0] fun h ↦ h ^ 2 := by
-  have hv : ContDiffAt ℝ 1 (F ∘ u) 0 :=
-    hF.comp 0 ((contDiffAt_succ_of_hasDerivAt_comp (n := 1) hF hu).of_le le_self_add)
+  have hv : ContDiffAt ℝ 1 (F ∘ u) 0 := contDiffAt_comp_of_hasDerivAt_comp hF hF hu
   have key {n : ℕ} (hn : n ≤ 1) (hρ : ∀ i, slopeError T F u k i =O[𝓝 0] fun h ↦ h ^ n) (i : Fin s) :
       pointError T u k i =O[𝓝 0] fun h ↦ h ^ (n + 1) := by
     have h1 := isBigO_pointError_sub (T := T) (k := k) (p := 1) hu (by exact_mod_cast hv) i
@@ -206,9 +160,8 @@ private theorem isBigO_fderiv_sub (hu : ∀ᶠ t in 𝓝 0, HasDerivAt u (F (u t
     (fun h ↦ fderiv ℝ F (u (T.c i * h)) - ∑ m ∈ range n, (T.c i * h) ^ m • (m ! : ℝ)⁻¹ •
       iteratedDeriv m (fun t ↦ fderiv ℝ F (u t)) 0) =O[𝓝 0] fun h ↦ h ^ n := by
   have hd : ContDiffAt ℝ n (fun t ↦ fderiv ℝ F (u t)) 0 :=
-    (hF.fderiv_right (m := n) (by simp)).comp 0
-      ((contDiffAt_succ_of_hasDerivAt_comp (n := n)
-        (hF.of_le (by exact_mod_cast n.le_succ)) hu).of_le le_self_add)
+    contDiffAt_comp_of_hasDerivAt_comp (hF.fderiv_right (m := n) (by simp))
+      (hF.of_le (by exact_mod_cast n.le_succ)) hu
   have hT := hd.isBigO_sub_sum_iteratedDeriv
   simp only [sub_zero] at hT
   refine (hT.comp_tendsto
@@ -246,8 +199,7 @@ private theorem isBigO_errors_two (hc : ∀ i, T.c i = ∑ j, T.A i j) (hF : Con
     ∀ i, (fun h ↦ slopeError T F u k i h - h ^ 2 • coeffTwo T i •
       fderiv ℝ F (u 0) (deriv (F ∘ u) 0)) =O[𝓝 0] fun h ↦ h ^ 3 := by
   have hF' : ContDiffAt ℝ (2 : ℕ) F (u 0) := by exact_mod_cast hF
-  have hv : ContDiffAt ℝ (2 : ℕ) (F ∘ u) 0 :=
-    hF'.comp 0 ((contDiffAt_succ_of_hasDerivAt_comp (n := 2) hF' hu).of_le le_self_add)
+  have hv : ContDiffAt ℝ (2 : ℕ) (F ∘ u) 0 := contDiffAt_comp_of_hasDerivAt_comp hF' hF' hu
   obtain ⟨hδ, hρ⟩ := isBigO_errors hu hk hstage hc (hF.of_le (by norm_num))
   have hP (i : Fin s) : (fun h ↦ pointError T u k i h - h ^ 2 • coeffTwo T i • deriv (F ∘ u) 0)
       =O[𝓝 0] fun h ↦ h ^ 3 := by
@@ -277,8 +229,7 @@ private theorem isBigO_errors_three (hc : ∀ i, T.c i = ∑ j, T.A i j)
       =O[𝓝 0] fun h ↦ h ^ 4 := by
   have hF' : ContDiffAt ℝ (3 : ℕ) F (u 0) := by exact_mod_cast hF
   have hF₂ : ContDiffAt ℝ 2 F (u 0) := hF.of_le (by norm_num)
-  have hv : ContDiffAt ℝ (3 : ℕ) (F ∘ u) 0 :=
-    hF'.comp 0 ((contDiffAt_succ_of_hasDerivAt_comp (n := 3) hF' hu).of_le le_self_add)
+  have hv : ContDiffAt ℝ (3 : ℕ) (F ∘ u) 0 := contDiffAt_comp_of_hasDerivAt_comp hF' hF' hu
   have hδ := (isBigO_errors hu hk hstage hc (hF.of_le (by norm_num))).1 i
   obtain ⟨hP, hS⟩ := isBigO_errors_two hu hk hstage hc hF₂
   have hP₃ : (fun h ↦ pointError T u k i h - h ^ 2 • coeffTwo T i • deriv (F ∘ u) 0 -
@@ -334,10 +285,10 @@ private theorem isBigO_sum_slopeError (hc : ∀ i, T.c i = ∑ j, T.A i j) {p : 
     simp only [smul_sub, sum_sub_distrib, smul_smul, mul_left_comm _ (h ^ 2), ← mul_sum,
       ← sum_smul, hα, mul_zero, zero_smul, sub_zero]
   obtain ⟨h4, h5, h6, h7⟩ := (orderConditions_four_iff.1 hT).2.2.2
+  have h12 : ∑ i, T.b i * ∑ j, T.A i j * T.c j ^ 2 = 1 / 12 := by
+    simpa only [Matrix.mulVec, dotProduct] using h6
   have hβ : ∑ i, T.b i * coeffThree T i = 0 := by
-    have h2 : ∑ i, T.b i * ∑ j, T.A i j * T.c j ^ 2 = 1 / 12 := by
-      simpa only [Matrix.mulVec, dotProduct] using h6
-    simp only [coeffThree, mul_sub, sum_sub_distrib, ← mul_div_assoc, ← sum_div, h2, h4]
+    simp only [coeffThree, mul_sub, sum_sub_distrib, ← mul_div_assoc, ← sum_div, h12, h4]
     norm_num
   have hγ : ∑ i, T.b i * (T.c i * coeffTwo T i) = 0 := by
     have h2 : ∑ i, T.b i * (T.c i * ∑ j, T.A i j * T.c j) = 1 / 8 := by
@@ -348,9 +299,7 @@ private theorem isBigO_sum_slopeError (hc : ∀ i, T.c i = ∑ j, T.A i j) {p : 
   have hA : ∑ i, T.b i * ∑ j, T.A i j * coeffTwo T j = 0 := by
     have h2 : ∑ i, T.b i * ∑ j, T.A i j * ∑ l, T.A j l * T.c l = 1 / 24 := by
       simpa only [Matrix.mulVec, dotProduct] using h7
-    have h3 : ∑ i, T.b i * ∑ j, T.A i j * T.c j ^ 2 = 1 / 12 := by
-      simpa only [Matrix.mulVec, dotProduct] using h6
-    simp only [coeffTwo, mul_sub, sum_sub_distrib, h2, ← mul_div_assoc, ← sum_div, h3]
+    simp only [coeffTwo, mul_sub, sum_sub_distrib, h2, ← mul_div_assoc, ← sum_div, h12]
     norm_num
   refine (isBigO_smul_sum T.b (isBigO_errors_three hu hk hstage hc
     (hF.of_le (by norm_num)))).congr_left fun h ↦ ?_
@@ -363,10 +312,9 @@ include hu hk hstage in
 private theorem isBigO_of_orderConditions_autonomous (hc : ∀ i, T.c i = ∑ j, T.A i j) {p : ℕ}
     (hp : p ≤ 4) (hT : T.OrderConditions p) (hF : ContDiffAt ℝ p F (u 0)) :
     (fun h ↦ u h - (u 0 + h • ∑ i, T.b i • k h i)) =O[𝓝 0] fun h ↦ h ^ (p + 1) := by
-  have hv : ContDiffAt ℝ p (F ∘ u) 0 :=
-    hF.comp 0 ((contDiffAt_succ_of_hasDerivAt_comp (n := p) hF hu).of_le le_self_add)
+  have hv : ContDiffAt ℝ p (F ∘ u) 0 := contDiffAt_comp_of_hasDerivAt_comp hF hF hu
   have hB := simplifyingB_iff.1 (hT.simplifyingB hp)
-  refine ((isBigO_quadrature (v := F ∘ u) hu hv T.b T.c 1).sub
+  refine ((ContDiffAt.isBigO_quadrature (v := F ∘ u) hu hv T.b T.c 1).sub
     (isBigO_sum_slopeError hu hk hstage hc hp hT hF)).congr_left fun h ↦ ?_
   have h0 : ∑ m ∈ range p, h ^ (m + 1) • ((1 : ℝ) ^ (m + 1) / (m + 1)! -
       (∑ j, T.b j * T.c j ^ m) / (m ! : ℝ)) • iteratedDeriv m (F ∘ u) 0 = 0 := by
