@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.DiffContOnCl
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Analysis.Normed.Field.Inversion
 import TauCeti.Analysis.Normed.Operator.RBounded.Algebra
 import TauCeti.Analysis.Normed.Operator.RBounded.BoundedWeight
 import TauCeti.Analysis.Normed.Operator.RBounded.Hull
@@ -89,22 +90,6 @@ theorem familyBound_image_closure_eq_frontier {E : Type*} [NormedAddCommGroup E]
   rw [← ofReal_norm, ← ENNReal.ofReal_toReal hC]
   exact ENNReal.ofReal_le_ofReal hle
 
-/-- The Cauchy kernel of the circle of radius `R` about `c`, at a point `w` with
-`‖w - c‖ ≤ r < R` and scaled by `(R - r) / R`, has modulus at most one. -/
-private theorem norm_cauchyWeight_le {c w : ℂ} {r R : ℝ} (hR : 0 < R) (hrR : r < R)
-    (hw : ‖w - c‖ ≤ r) (θ : ℝ) :
-    ‖(((R - r) / R : ℝ) : ℂ) * (circleMap 0 R θ * (circleMap c R θ - w)⁻¹)‖ ≤ 1 := by
-  -- The circle stays at distance at least `R - r` from `w`.
-  have hd : R - r ≤ ‖circleMap c R θ - w‖ := by
-    linarith [TauCeti.sub_norm_sub_le_norm_circleMap_sub c w R θ]
-  have hRr : 0 < R - r := sub_pos.2 hrR
-  have hdpos : 0 < ‖circleMap c R θ - w‖ := hRr.trans_le hd
-  rw [norm_mul, norm_mul, norm_inv, norm_circleMap_zero, abs_of_pos hR, Complex.norm_real,
-    Real.norm_of_nonneg (div_pos hRr hR).le]
-  calc (R - r) / R * (R * ‖circleMap c R θ - w‖⁻¹) = (R - r) / ‖circleMap c R θ - w‖ := by
-        field_simp
-    _ ≤ 1 := (div_le_one hdpos).2 hd
-
 /-- **Cauchy estimate for family bounds.** Let `Y` be complete and let every orbit `z ↦ F z x`
 be holomorphic on the open disc `ball c R` and continuous on its closure. Then for `r < R` and
 every field-symmetric probability law, the range of `F` over `closedBall c r` has family bound at
@@ -132,9 +117,15 @@ theorem familyBound_image_closedBall_le [CompleteSpace Y] (hν : SymmetricLaw �
       (κ : ℂ)).aestronglyMeasurable
   · rintro _ ⟨w, hw, rfl⟩
     have hw' : ‖w - c‖ ≤ r := mem_closedBall_iff_norm.1 hw
-    -- The Cauchy weights at the point `w`.
+    -- The Cauchy weights at the point `w`, of modulus at most `(R - r) * (R - r)⁻¹ = 1`.
     refine ⟨fun θ ↦ (((R - r) / R : ℝ) : ℂ) * (circleMap 0 R θ * (circleMap c R θ - w)⁻¹),
-      by fun_prop, ae_of_all _ (norm_cauchyWeight_le hR hrR hw'), fun x ↦ ?_⟩
+      by fun_prop, ae_of_all _ fun θ ↦ ?_, fun x ↦ ?_⟩
+    · have hdist := norm_circleMap_sub_center c hR.le θ
+      have hinv := norm_inv_sub_le_of_mem_closedBall hw (hrR.trans_eq hdist.symm)
+      rw [hdist] at hinv
+      rw [norm_mul, norm_mul, norm_circleMap_zero, abs_of_pos hR, Complex.norm_real,
+        Real.norm_of_nonneg (div_pos hRr hR).le, ← mul_assoc, div_mul_cancel₀ _ hR.ne']
+      exact (mul_le_mul_of_nonneg_left hinv hRr.le).trans_eq (mul_inv_cancel₀ hRr.ne')
     -- The Cauchy integral formula, written as an integral mean over the circle.
     have hcauchy := (hF x).two_pi_i_inv_smul_circleIntegral_sub_inv_smul
       (mem_ball_iff_norm.2 (hw'.trans_lt hrR))
