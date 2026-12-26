@@ -45,6 +45,8 @@ the sum of the entries `N a (t a)`.
 * `Matrix.trace_two_mul_sub_one`: `trace (2 P - 1) = 2 trace P - n` for an `n × n` matrix `P`.
 * `Matrix.trace_reindex_self`: reindexing rows and columns along one equivalence preserves the
   trace.
+* `Matrix.sub_single_trace_eq_sum_sum`: a matrix minus the matrix with its trace as only entry, at a
+  diagonal position, as a sum of off-diagonal matrix units and differences of diagonal ones.
 * `Matrix.trace_sum_unique`: the trace of a matrix indexed by `m ⊕ n` with `m`, `n` singletons
   is the sum of its two diagonal entries.
 * `Matrix.sum_symmMinor_eq_two_mul_trace_sub`: double-sum identity for symmetrized `2 × 2` minors.
@@ -111,6 +113,20 @@ theorem trace_commutator_mul {R n : Type*} [NonUnitalCommRing R] [Fintype n]
     ((Z * A - A * Z) * B).trace = (Z * (A * B - B * A)).trace := by
   rw [Matrix.sub_mul, Matrix.mul_sub, trace_sub, trace_sub, Matrix.mul_assoc, Matrix.mul_assoc,
     trace_mul_comm A, Matrix.mul_assoc]
+
+/-- A matrix minus the matrix with its trace as only entry, at the diagonal position `(r, r)`, is
+the sum of its matrix units, with the matrix unit at `(r, r)` with the same entry subtracted from
+each diagonal one. For `i ≠ j` the summand is an off-diagonal matrix unit, and for `i = j` it is a
+difference of two diagonal ones. -/
+theorem sub_single_trace_eq_sum_sum {R n : Type*} [AddCommGroup R] [Fintype n] [DecidableEq n]
+    (r : n) (A : Matrix n n R) :
+    A - single r r A.trace =
+      ∑ i, ∑ j, (single i j (A i j) - if i = j then single r r (A i j) else 0) := by
+  have h : single r r A.trace = ∑ i, single r r (A i i) := by
+    simpa only [trace, diag_apply, singleAddMonoidHom_apply] using
+      map_sum (singleAddMonoidHom (α := R) r r) (fun i ↦ A i i) Finset.univ
+  simp only [Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true, h]
+  rw [← matrix_eq_sum_single A]
 
 variable {m n R : Type*} [Fintype m] [Fintype n] [CommSemiring R]
 
