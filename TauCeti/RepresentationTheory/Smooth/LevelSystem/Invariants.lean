@@ -54,19 +54,19 @@ variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
 spaces acts by `v ↦ g v`. -/
 def ofRep (V : Rep.{w} A G) : LevelSystem.{w} A G where
   obj K := ModuleCat.of A (invariants (V.ρ.comp K.unop.level.toSubgroup.subtype))
-  map {L K} f := ModuleCat.ofHom <| (V.ρ (CosetSpaceCat.rep f.unop)).restrict fun v hv ↦
+  map {L K} f := ModuleCat.ofHom <| (V.ρ (CosetSpaceCat.out f.unop)).restrict fun v hv ↦
       (mem_invariants _ _).2 fun k ↦ by
-    have := congr(V.ρ (CosetSpaceCat.rep f.unop)
-      $((mem_invariants _ _).1 hv ⟨_, CosetSpaceCat.rep_conj_mem f.unop k k.property⟩))
+    have := congr(V.ρ (CosetSpaceCat.out f.unop)
+      $((mem_invariants _ _).1 hv ⟨_, CosetSpaceCat.out_conj_mem f.unop k k.property⟩))
     simpa [← mul_apply_eq_comp, ← map_mul, mul_assoc] using this
   map_id K := by
     ext v
     simpa using V.ρ.apply_eq_apply_of_quotientGroup_mk_eq v.property
-      (CosetSpaceCat.mk_rep_id K.unop)
+      (CosetSpaceCat.mk_out_id K.unop)
   map_comp f f' := by
     ext v
     simpa using V.ρ.apply_eq_apply_of_quotientGroup_mk_eq v.property
-      (CosetSpaceCat.mk_rep_comp f'.unop f.unop)
+      (CosetSpaceCat.mk_out_comp f'.unop f.unop)
 
 /-- The value at the level `K` of the level system of a representation `V` is `V^K`. -/
 def ofRepEquiv (V : Rep.{w} A G) (K : CompactOpenSubgroup G) :
@@ -81,7 +81,7 @@ theorem coe_ofRepEquiv_res (V : Rep.{w} A G) {K L : CompactOpenSubgroup G} (g : 
   rw [← map_homMk_op]
   -- By definition, the morphism given by `g` acts by the representative of the coset `g L`.
   exact V.ρ.apply_eq_apply_of_quotientGroup_mk_eq (ofRepEquiv V L v).property
-    (CosetSpaceCat.mk_rep_homMk (K := ⟨K⟩) (L := ⟨L⟩) h)
+    (CosetSpaceCat.mk_out_homMk (K := ⟨K⟩) (L := ⟨L⟩) h)
 
 /-- Two elements of the level `K` of `K ↦ V^K` agree if the underlying vectors of `V` do. -/
 theorem ofRep_ext {V : Rep.{w} A G} {K : CompactOpenSubgroup G} {v w : (ofRep V).level K}

@@ -28,7 +28,7 @@ category) map to this category by sending `K ≤ L` to the projection `G ⧸ K �
 
 * `TauCeti.CosetSpaceCat G`: the category of the coset spaces `G ⧸ K`, for `K` compact open.
 * `TauCeti.CosetSpaceCat.homMk g h`: the morphism `x K ↦ x g L`, for `g⁻¹ K g ≤ L`.
-* `TauCeti.CosetSpaceCat.rep f`: an element `g` with `f = homMk g _`.
+* `TauCeti.CosetSpaceCat.out f`: an element `g` with `f = homMk g _`.
 * `TauCeti.CosetSpaceCat.projection G`: the functor `K ↦ G ⧸ K` on the inclusion order.
 
 ## Main results
@@ -99,24 +99,24 @@ theorem homMk_toMulActionHom_mk (g : G) (h : ∀ k ∈ K.level, g⁻¹ * k * g �
   simp [homMk]
 
 /-- An element `g` of `G` such that the morphism `f` is `x K ↦ x g L`. -/
-noncomputable def rep (f : K ⟶ L) : G :=
+noncomputable def out (f : K ⟶ L) : G :=
   (f.toMulActionHom (QuotientGroup.mk 1)).out
 
 @[simp]
-theorem mk_rep (f : K ⟶ L) :
-    (QuotientGroup.mk (rep f) : G ⧸ L.level.toSubgroup) =
+theorem mk_out (f : K ⟶ L) :
+    (QuotientGroup.mk (out f) : G ⧸ L.level.toSubgroup) =
       f.toMulActionHom (QuotientGroup.mk 1) :=
   QuotientGroup.out_eq' _
 
-/-- The element `rep f` conjugates `K` into `L`. -/
-theorem rep_conj_mem (f : K ⟶ L) : ∀ k ∈ K.level, (rep f)⁻¹ * k * rep f ∈ L.level :=
-  (L.level.toSubgroup.mk_mem_fixedPoints_quotient_iff K.level.toSubgroup (rep f)).1 <| by
-    rw [mk_rep, ← Subgroup.coe_quotientHomEquivFixedPoints_apply]
+/-- The element `out f` conjugates `K` into `L`. -/
+theorem out_conj_mem (f : K ⟶ L) : ∀ k ∈ K.level, (out f)⁻¹ * k * out f ∈ L.level :=
+  (L.level.toSubgroup.mk_mem_fixedPoints_quotient_iff K.level.toSubgroup (out f)).1 <| by
+    rw [mk_out, ← Subgroup.coe_quotientHomEquivFixedPoints_apply]
     exact Subtype.property _
 
 /-- Every morphism is given by an element of `G`. -/
 @[simp]
-theorem homMk_rep (f : K ⟶ L) : homMk (rep f) (rep_conj_mem f) = f :=
+theorem homMk_out (f : K ⟶ L) : homMk (out f) (out_conj_mem f) = f :=
   hom_ext <| by simp
 
 /-- Two elements of `G` give the same morphism to `G ⧸ L` exactly when they have the same left
@@ -144,22 +144,22 @@ theorem homMk_comp_homMk {g g' : G} (h : ∀ k ∈ K.level, g⁻¹ * k * g ∈ L
   hom_ext <| by simp
 
 /-- The representative of the morphism given by `g` lies in `g L`. -/
-theorem mk_rep_homMk {g : G} (h : ∀ k ∈ K.level, g⁻¹ * k * g ∈ L.level) :
-    (QuotientGroup.mk (rep (homMk g h)) : G ⧸ L.level.toSubgroup) = QuotientGroup.mk g := by
+theorem mk_out_homMk {g : G} (h : ∀ k ∈ K.level, g⁻¹ * k * g ∈ L.level) :
+    (QuotientGroup.mk (out (homMk g h)) : G ⧸ L.level.toSubgroup) = QuotientGroup.mk g := by
   simp
 
 /-- The representative of the identity of `K` lies in `K`. -/
-theorem mk_rep_id (K : CosetSpaceCat G) :
-    (QuotientGroup.mk (rep (𝟙 K)) : G ⧸ K.level.toSubgroup) = QuotientGroup.mk 1 := by
+theorem mk_out_id (K : CosetSpaceCat G) :
+    (QuotientGroup.mk (out (𝟙 K)) : G ⧸ K.level.toSubgroup) = QuotientGroup.mk 1 := by
   simp
 
 /-- The representative of a composite is the product of the representatives, up to the subgroup of
 the target. -/
-theorem mk_rep_comp (f : K ⟶ L) (f' : L ⟶ M) :
-    (QuotientGroup.mk (rep (f ≫ f')) : G ⧸ M.level.toSubgroup) =
-      QuotientGroup.mk (rep f * rep f') := by
-  conv_lhs => rw [← homMk_rep f, ← homMk_rep f', homMk_comp_homMk]
-  exact mk_rep_homMk _
+theorem mk_out_comp (f : K ⟶ L) (f' : L ⟶ M) :
+    (QuotientGroup.mk (out (f ≫ f')) : G ⧸ M.level.toSubgroup) =
+      QuotientGroup.mk (out f * out f') := by
+  conv_lhs => rw [← homMk_out f, ← homMk_out f', homMk_comp_homMk]
+  exact mk_out_homMk _
 
 variable (G) in
 /-- The functor from the compact open subgroups, ordered by inclusion, to the coset spaces. It

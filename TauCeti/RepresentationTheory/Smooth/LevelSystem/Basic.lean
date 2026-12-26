@@ -83,8 +83,8 @@ theorem map_homMk_op (g : G) (h : ∀ k ∈ K, g⁻¹ * k * g ∈ L) :
 
 /-- The value of a level system on a morphism is the map given by a representative of it. -/
 theorem map_op_hom (f : (⟨K⟩ : CosetSpaceCat G) ⟶ ⟨L⟩) :
-    (F.map f.op).hom = F.res (CosetSpaceCat.rep f) (CosetSpaceCat.rep_conj_mem f) := by
-  rw [res, CosetSpaceCat.homMk_rep]
+    (F.map f.op).hom = F.res (CosetSpaceCat.out f) (CosetSpaceCat.out_conj_mem f) := by
+  rw [res, CosetSpaceCat.homMk_out]
 
 variable {F} in
 /-- The map given by `g` depends only on the coset `g L`. -/
@@ -134,7 +134,7 @@ def homMk (f : ∀ K : CompactOpenSubgroup G, F.level K →ₗ[A] F'.level K)
   naturality L K φ := by
     have hφ (E : LevelSystem.{w} A G) : (E.map φ).hom = _ := E.map_op_hom φ.unop
     ext x
-    simpa [hφ] using hf _ (CosetSpaceCat.rep_conj_mem φ.unop) x
+    simpa [hφ] using hf _ (CosetSpaceCat.out_conj_mem φ.unop) x
 
 @[simp]
 theorem homMk_app_hom (f : ∀ K : CompactOpenSubgroup G, F.level K →ₗ[A] F'.level K)
