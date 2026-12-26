@@ -56,9 +56,9 @@ theorem exists_isClopen_forall_comp_eq_iff_range_subset {f g : X ⟶ Y} (s : Y �
       equalizer.condition]
 
 /-- **Rigidity of invariant morphisms.** Let `φ` be an endomorphism of `X` such that the only open
-and closed subsets of `X` stable under `φ` are `∅` and `X`. Two morphisms from `X` to a separated
-unramified scheme which are invariant under `φ` are equal if they agree on some nonempty test
-scheme. -/
+and closed subsets of `X` stable under `φ` are `∅` and `X`, and let `Y ⟶ Z` be separated, unramified
+and locally of finite type. Two morphisms `X ⟶ Y` over the same morphism to `Z` which are invariant
+under `φ` are equal if they agree on some nonempty test scheme. -/
 theorem ext_of_comp_eq_self_of_formallyUnramified [Nonempty W] {φ : X ⟶ X}
     (hφ : ∀ E : Set X, IsClopen E → φ ⁻¹' E = E → E = ∅ ∨ E = Set.univ) {f g : X ⟶ Y} (s : Y ⟶ Z)
     [IsSeparated s] [FormallyUnramified s] [LocallyOfFiniteType s] (h : f ≫ s = g ≫ s)
@@ -80,7 +80,9 @@ theorem ext_of_comp_eq_self_of_formallyUnramified [Nonempty W] {φ : X ⟶ X}
   · simpa using (hEq (𝟙 X)).mpr (Set.subset_univ _)
 
 /-- **Morphisms from a connected scheme into a separated unramified scheme are determined on any
-nonempty test scheme.** Neither a reduced source nor a dominant test morphism is needed. -/
+nonempty test scheme.** Let `X` be connected and `Y ⟶ Z` separated, unramified and locally of finite
+type. Two morphisms `X ⟶ Y` over the same morphism to `Z` are equal if they agree on some nonempty
+test scheme. Neither a reduced source nor a dominant test morphism is needed. -/
 theorem ext_of_preconnectedSpace_of_formallyUnramified [PreconnectedSpace X] [Nonempty W]
     {f g : X ⟶ Y} (s : Y ⟶ Z) [IsSeparated s] [FormallyUnramified s] [LocallyOfFiniteType s]
     (h : f ≫ s = g ≫ s) (q : W ⟶ X) (hq : q ≫ f = q ≫ g) : f = g :=

@@ -33,10 +33,10 @@ morphisms are equal if they agree on a scheme surjecting onto `X`. Applied to th
 ## Main results
 
 * `AlgebraicGeometry.Scheme.ext_of_partialFrobenius_comp_eq_self_of_preconnectedSpace`: for
-  connected `X` and `Y` and a separated target, invariant morphisms are determined on any nonempty
-  test scheme.
+  connected `X` and `Y`, invariant morphisms to a scheme separated and unramified over `B`, lying
+  over the same morphism to `B`, are determined on any nonempty test scheme.
 * `AlgebraicGeometry.Scheme.ext_of_partialFrobenius_comp_eq_self`: for connected `Y`, invariant
-  morphisms are determined on any test scheme that surjects onto `X`.
+  morphisms over a morphism `X ⟶ B` are determined on any test scheme that surjects onto `X`.
 * `AlgebraicGeometry.Scheme.existsUnique_fst_comp_eq_of_partialFrobenius_comp_eq_self`: invariant
   morphisms descend to `X`.
 * `AlgebraicGeometry.Scheme.existsUnique_pullback_fst_comp_eq_of_mapSnd_comp_eq`: morphisms between
