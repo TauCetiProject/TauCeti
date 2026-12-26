@@ -238,12 +238,26 @@ theorem induceAddEquiv_induceMk (X : EquivariantModuleCat.{v} A G) (x : X) :
     induceAddEquiv hφ X (induceMk hφ X x) = BalancedExtension.tmul _ 1 x :=
   (induceAddEquiv hφ X).apply_symm_apply _
 
+/-- The pure tensor `f ⊗ x` is `f` times `1 ⊗ x`. -/
+@[simp]
+theorem induceAddEquiv_symm_tmul (X : EquivariantModuleCat.{v} A G) (f : SkewMonoidAlgebra A H)
+    (x : X) :
+    (induceAddEquiv hφ X).symm (BalancedExtension.tmul _ f x) = f • induceMk hφ X x :=
+  (induceAddEquiv hφ X).injective (by simp)
+
+/-- The map `x ↦ 1 ⊗ x` is semilinear over `A{G} → A{H}`. -/
+@[simp]
+theorem induceMk_skewMonoidAlgebra_smul (X : EquivariantModuleCat.{v} A G)
+    (f : SkewMonoidAlgebra A G) (x : X) :
+    induceMk hφ X (f • x) = SkewMonoidAlgebra.mapDomain φ f • induceMk hφ X x :=
+  induceAddEquiv_symm_one_tmul_smul hφ X f x
+
 /-- The map `x ↦ 1 ⊗ x` turns the action of `g` into the action of `φ g`. -/
 @[simp]
 theorem induceMk_monoid_smul (X : EquivariantModuleCat.{v} A G) (g : G) (x : X) :
     induceMk hφ X (g • x) = φ g • induceMk hφ X x := by
-  simpa [induceMk, SkewMonoidAlgebra.mapDomain_single] using
-    induceAddEquiv_symm_one_tmul_smul hφ X (.single g 1) x
+  have h := induceMk_skewMonoidAlgebra_smul hφ X (.single g 1) x
+  rwa [single_smul, one_smul, SkewMonoidAlgebra.mapDomain_single, single_smul, one_smul] at h
 
 /-- The induction of `f` is `s ⊗ x ↦ s ⊗ f x`. -/
 @[simp]
@@ -281,6 +295,15 @@ theorem induceCompIso_hom_app_apply (X : EquivariantModuleCat.{v} A G) (x : (ind
   simp only [induceCompIso, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
     counitNatIso_hom_app]
   exact counitIso_hom_hom_apply _ x
+
+/-- The inverse of `induceCompIso` is the inverse of `induceAddEquiv` on elements. -/
+theorem induceCompIso_inv_app_apply (X : EquivariantModuleCat.{v} A G)
+    (m : BalancedExtension (SkewMonoidAlgebra.mapDomainRingHom hφ) X) :
+    induceAddEquiv hφ X (((induceCompIso hφ).inv.app X).hom m) = m := by
+  simp only [induceCompIso, Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app,
+    counitNatIso_inv_app]
+  exact counitIso_inv_hom_apply
+    (.of _ (BalancedExtension (SkewMonoidAlgebra.mapDomainRingHom hφ) X)) m
 
 /-- **Frobenius reciprocity**: induction along `φ` is left adjoint to restriction. -/
 noncomputable def induceAdjunction : induce.{max v u w₂} hφ ⊣ restrict.{max v u w₂} hφ :=
@@ -377,10 +400,7 @@ theorem span_image2_smul_induceMk_eq_top (X : EquivariantModuleCat.{v} A G) {s :
   induction z using BalancedExtension.induction_on with
   | add x y hx hy => simpa using add_mem hx hy
   | tmul f x =>
-    have hf : (induceAddEquiv hφ X).symm (BalancedExtension.tmul _ f x) = f • induceMk hφ X x :=
-      (induceAddEquiv hφ X).injective (by simp)
-    rw [hf]
-    clear hf
+    rw [induceAddEquiv_symm_tmul]
     induction f using SkewMonoidAlgebra.induction_on with
     | zero => simp
     | add f₁ f₂ h₁ h₂ => simpa [add_smul] using add_mem h₁ h₂
