@@ -306,7 +306,7 @@ theorem not_isSimpleGroup : ¬ IsSimpleGroup ThompsonF := fun _ ↦ by
   rcases (logSlopeZero.normal_ker).eq_bot_or_eq_top with h | h
   · have hx : x 1 = 1 := by
       rw [← Subgroup.mem_bot, ← h, MonoidHom.mem_ker, logSlopeZero_x_of_ne_zero one_ne_zero]
-    exact absurd (logSlopeOne_x 1) (by rw [hx, map_one]; decide)
+    exact absurd (logSlopeOne_x 1) (by rw [hx, map_one, eq_comm, ofAdd_eq_one]; exact one_ne_zero)
   · have hx : x 0 ∈ logSlopeZero.ker := h ▸ Subgroup.mem_top _
     simp [MonoidHom.mem_ker] at hx
 
