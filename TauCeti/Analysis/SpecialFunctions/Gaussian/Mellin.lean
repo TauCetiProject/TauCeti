@@ -10,7 +10,7 @@ public import Mathlib.Analysis.MellinTransform
 import TauCeti.Analysis.MellinTransform
 import TauCeti.Analysis.MellinTransform.Convolution
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
-import TauCeti.Analysis.SpecialFunctions.Gaussian.Laplace.Integral
+import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
 
 /-!
 # Mellin integrals of weighted Gaussians

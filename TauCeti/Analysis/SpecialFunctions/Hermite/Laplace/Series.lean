@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.RingTheory.Polynomial.Hermite.Basic
 public import Mathlib.RingTheory.Polynomial.Pochhammer
-public import TauCeti.Analysis.SpecialFunctions.Gaussian.Laplace.Integral
+public import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
 
 import Mathlib.Analysis.Complex.AbelLimit
 import Mathlib.Analysis.Complex.LocallyUniformLimit
