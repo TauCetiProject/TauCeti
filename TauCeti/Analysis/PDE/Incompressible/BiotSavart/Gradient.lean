@@ -74,28 +74,6 @@ variable {E ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finite
   [MeasurableSpace E] [BorelSpace E] [Fintype ι]
   {u : Lp E 2 (volume : Measure E)} {U : E → E →L[ℝ] E}
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- Postcomposition with `innerSL ℝ` preserves operator norms. -/
-private theorem norm_innerSL_comp (T : E →L[ℝ] E) :
-    ‖(innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ) ∘L T‖ = ‖T‖ :=
-  opNorm_ext _ _ fun v ↦ innerSL_apply_norm ℝ (T v)
-
-/-- Postcomposition with `innerSL ℝ` is an isometry `(E →L[ℝ] E) → (E →L[ℝ] E →L[ℝ] ℝ)`, so it
-preserves `Lᵖ` norms of operator fields. -/
-private theorem eLpNorm_innerSL_comp (Ω : E → E →L[ℝ] E) (p : ℝ≥0∞) :
-    eLpNorm (fun x ↦ (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ) ∘L Ω x) p volume = eLpNorm Ω p volume :=
-  Isometry.eLpNorm_comp_of_map_zero
-    (f := fun T : E →L[ℝ] E ↦ (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ) ∘L T)
-    (AddMonoidHomClass.isometry_of_norm (compL ℝ E E (E →L[ℝ] ℝ) (innerSL ℝ)) norm_innerSL_comp)
-    (comp_zero _) Ω p volume
-
-/-- The field `x ↦ ⟪U x ·, ·⟫` of bilinear forms is in `Lᵖ` with the operator field `U`. -/
-private theorem memLp_innerSL_comp {p : ℝ≥0∞} (hU : MemLp U p volume) :
-    MemLp (fun x ↦ (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ) ∘L U x) p volume :=
-  hU.congr_norm (F := E →L[ℝ] E →L[ℝ] ℝ)
-    ((continuous_const.clm_comp continuous_id).comp_aestronglyMeasurable hU.aestronglyMeasurable)
-    (.of_forall fun x ↦ (norm_innerSL_comp (U x)).symm)
-
 /-- The divergence of a solenoidal field, in the coordinates of an orthonormal basis: the trace
 `∑ₖ ⟪bₖ, U bₖ⟫` of its weak derivative vanishes almost everywhere. -/
 private theorem IsSolenoidalOn.ae_sum_inner_weakFDeriv_eq_zero (hdiv : IsSolenoidalOn volume ⊤ u)
@@ -125,7 +103,9 @@ theorem IsSolenoidalOn.compLp_weakFDeriv_eq_neg_sum_rieszTransform
           ((Complex.ofRealCLM ∘L innerSL ℝ (b k)) ∘L apply ℝ E e).compLp (hU₂.toLp U))) := by
   -- The one-form `x ↦ ⟪u x, ·⟫` and its derivative `x ↦ ⟪U x ·, ·⟫`.
   have hu' : MemLp (fun x ↦ innerSL ℝ (u x)) 2 volume := (innerSL ℝ).comp_memLp' (Lp.memLp u)
-  have hU'₂ := memLp_innerSL_comp hU₂
+  have hU'₂ : MemLp (fun x ↦ (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ) ∘L U x) 2 volume :=
+    ((compL ℝ E E (E →L[ℝ] ℝ) (innerSL ℝ)).comp_memLp' (𝕜 := ℝ) (𝕜' := ℝ)
+      (E := E →L[ℝ] E) (F := E →L[ℝ] E →L[ℝ] ℝ) hU₂ :)
   have hentry (w y : E) : ((Complex.ofRealCLM ∘L ContinuousLinearMap.id ℝ ℝ ∘L apply ℝ ℝ w) ∘L
       apply ℝ (E →L[ℝ] ℝ) y).compLp (𝕜 := ℝ) (𝕜' := ℝ)
         (MemLp.toLp (E := E →L[ℝ] E →L[ℝ] ℝ) _ hU'₂) =
@@ -171,7 +151,8 @@ theorem exists_eLpNorm_weakFDeriv_le_eLpNorm_sub_adjoint {p : ℝ≥0∞} (hp : 
   refine ⟨C, fun {u U} hdiv hU hU₂ ↦ ?_⟩
   set b := stdOrthonormalBasis ℝ E
   have h := hC b ((innerSL ℝ).comp_memLp' (Lp.memLp u)) (hU.clm_comp (innerSL ℝ))
-    (memLp_innerSL_comp hU₂)
+    ((compL ℝ E E (E →L[ℝ] ℝ) (innerSL ℝ)).comp_memLp' (𝕜 := ℝ) (𝕜' := ℝ)
+      (E := E →L[ℝ] E) (F := E →L[ℝ] E →L[ℝ] ℝ) hU₂ :)
   -- The divergence term vanishes, and the exterior derivative is `⟪(U - U†) ·, ·⟫`.
   have hdiv0 : eLpNorm (fun x ↦ ∑ k, ((innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ) ∘L U x) (b k) (b k)) p
       volume = 0 := by
@@ -179,8 +160,11 @@ theorem exists_eLpNorm_weakFDeriv_le_eLpNorm_sub_adjoint {p : ℝ≥0∞} (hp : 
     filter_upwards [hdiv.ae_sum_inner_weakFDeriv_eq_zero hU b] with x hx
     exact (Finset.sum_congr rfl fun k _ ↦ real_inner_comm (b k) (U x (b k))).trans hx
   rw [hdiv0, zero_add] at h
-  refine (eLpNorm_innerSL_comp U p).symm.trans_le (h.trans_eq ?_)
-  rw [← eLpNorm_innerSL_comp _ p]
+  have hL (Ω : E → E →L[ℝ] E) : eLpNorm (fun x ↦ (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ) ∘L Ω x) p volume =
+      eLpNorm Ω p volume :=
+    LinearIsometry.eLpNorm_comp (InnerProductSpace.toDualMap ℝ E).postcomp Ω p volume
+  refine (hL U).symm.trans_le (h.trans_eq ?_)
+  rw [← hL]
   congr 2
   funext x
   ext v w
