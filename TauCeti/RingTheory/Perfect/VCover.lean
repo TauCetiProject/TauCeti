@@ -10,10 +10,9 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.RingTheory.RingHom.VCover
 
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Algebra.TensorProduct.CommonOverfield
-import TauCeti.RingTheory.Ideal.MinimalPrime.Pi
 import TauCeti.RingTheory.IntegralClosure.Quotient
-import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.IsPRadical.Basic
 import TauCeti.RingTheory.Perfect.IsPRadical.Spectrum
 import TauCeti.RingTheory.Spectrum.Prime.Point
@@ -93,8 +92,9 @@ theorem coe_toFieldEqualizer_apply (f : A →+* B) (a : A) : (f.toFieldEqualizer
 namespace IsVCover
 
 /-- Let `V` be a valuation ring of a field `K` and `g : B →+* K` a homomorphism sending `A` into
-`V`. There are an extension `W` of `V` and a homomorphism `ψ : B →+* W` which agree with `g` on
-`fieldEqualizer f`. In particular `g` sends `fieldEqualizer f` into `V`. -/
+`V`. Then `g` sends `fieldEqualizer f` into `V`, and there are a local ring `W`, a local
+homomorphism `e : V →+* W` and a homomorphism `ψ : B →+* W` with `ψ b = e (g b)` for all `b` in
+`fieldEqualizer f`. -/
 theorem exists_lift_forall_mem_fieldEqualizer (hf : f.IsVCover) {K : Type u} [Field K]
     (V : ValuationSubring K) (g : B →+* K) (hg : ∀ a, g (f a) ∈ V) :
     ∃ (W : Type u) (_ : CommRing W) (_ : IsLocalRing W) (e : V →+* W) (ψ : B →+* W),

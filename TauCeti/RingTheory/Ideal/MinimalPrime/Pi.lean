@@ -31,8 +31,6 @@ on several.
   contains the kernel of at most one projection.
 * `RingEquiv.exists_ker_evalRingHom_comp_le`: a prime of a ring isomorphic to a finite product
   contains the kernel of some projection.
-* `RingHom.exists_comp_evalRingHom_eq`: a ring homomorphism from a finite product to a ring
-  without zero divisors factors through a projection.
 * `RingEquiv.minimalPrimes_eq_range_ker_evalRingHom_comp`: the minimal primes of a finite product
   of domains are the kernels of the projections.
 * `RingEquiv.eq_of_mem_minimalPrimes_of_le`: two minimal primes of a finite product of domains
@@ -138,29 +136,3 @@ theorem eq_of_mem_minimalPrimes_of_le_of_isLocalization {R : Type*} [CommSemirin
     e.eq_of_mem_minimalPrimes_of_le this.ne_top hpA hqA (Ideal.map_mono hpP) (Ideal.map_mono hqP)]
 
 end RingEquiv
-
-/-- A homomorphism from a finite product of semirings to a nontrivial semiring without zero divisors
-factors through one of the projections. -/
-theorem RingHom.exists_comp_evalRingHom_eq {ι : Type*} [_root_.Finite ι] {B : ι → Type*}
-    [∀ i, Semiring (B i)] {D : Type*} [Semiring D] [NoZeroDivisors D] [Nontrivial D]
-    (g : (Π i, B i) →+* D) :
-    ∃ (i : ι) (h : B i →+* D), h.comp (Pi.evalRingHom B i) = g := by
-  classical
-  have := Fintype.ofFinite ι
-  -- The images of the idempotents of the factors are orthogonal with sum `1`: one of them is `1`.
-  have hsum : ∑ i, g (Pi.single i 1) = 1 := by
-    rw [← map_sum, ← map_one g]
-    exact congrArg g (Finset.univ_sum_single 1)
-  obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hsum.trans_ne one_ne_zero)
-  have h1 : g (Pi.single i 1) = 1 := by
-    rw [← hsum, Finset.sum_eq_single i (fun j _ hj ↦ ?_) (by simp)]
-    refine (mul_eq_zero.1 ?_).resolve_left hi
-    rw [← map_mul, ← Pi.single_mul_left, Pi.single_eq_of_ne hj.symm, mul_zero, Pi.single_zero,
-      map_zero]
-  refine ⟨i, { toFun b := g (Pi.single i b)
-               map_one' := h1
-               map_mul' b c := by rw [Pi.single_mul, map_mul]
-               map_zero' := by rw [Pi.single_zero, map_zero]
-               map_add' b c := by rw [Pi.single_add, map_add] }, RingHom.ext fun x ↦ ?_⟩
-  calc g (Pi.single i (x i)) = g (Pi.single i 1 * x) := by rw [← Pi.single_mul_left, one_mul]
-    _ = g x := by rw [map_mul, h1, one_mul]

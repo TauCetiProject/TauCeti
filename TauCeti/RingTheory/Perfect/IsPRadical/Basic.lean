@@ -7,7 +7,6 @@ module
 
 public import Mathlib.FieldTheory.IsPerfectClosure
 public import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
-import TauCeti.RingTheory.Perfect.Basic
 
 /-!
 # Spectra of `p`-radical ring maps and maps into perfect rings
@@ -145,19 +144,15 @@ theorem liftEquiv_comp_self [Fact p.Prime] (hK : (p : K) = 0) [PerfectRing M p] 
 ring has no proper `p`-radical extension which is reduced. -/
 theorem bijective_of_perfectRing [Fact p.Prime] (hK : (p : K) = 0) [PerfectRing K p] [IsReduced L] :
     Function.Bijective i := by
-  have : IsReduced K := TauCeti.isReduced_of_perfectRing K p
-  refine ⟨(injective_iff_map_eq_zero i).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
-  · obtain ⟨n, hn⟩ := mem_pNilradical.1 (IsPRadical.ker_le i p hx)
-    exact eq_zero_of_pow_eq_zero hn
-  · -- `y ^ p ^ n` is the image of some `x ^ p ^ n`, and `p ^ n`-th roots are unique in `L`.
-    obtain ⟨n, z, hz⟩ := IsPRadical.pow_mem i p y
-    obtain ⟨x, rfl⟩ := (PerfectRing.bijective_frobenius (R := K) (p := p ^ n)).2 z
-    refine ⟨x, ?_⟩
-    rcases subsingleton_or_nontrivial L with _ | _
-    · exact Subsingleton.elim _ _
-    have : CharP L p := (CharP.charP_iff_prime_eq_zero Fact.out).2
-      (by rw [← map_natCast i, hK, map_zero])
-    refine sub_eq_zero.1 (eq_zero_of_pow_eq_zero (n := p ^ n) ?_)
-    rw [sub_pow_char_pow, ← map_pow, hz, sub_self]
+  -- `i` has a retraction `j`, and `i.comp j = id` because `L` is reduced.
+  obtain ⟨j, hj⟩ := (bijective_comp (M := K) i p hK).2 (RingHom.id K)
+  refine ⟨Function.LeftInverse.injective (RingHom.congr_fun hj), ?_⟩
+  rcases subsingleton_or_nontrivial L with _ | _
+  · exact Function.surjective_to_subsingleton _
+  have : CharP L p :=
+    (CharP.charP_iff_prime_eq_zero Fact.out).2 (by rw [← map_natCast i, hK, map_zero])
+  have h : i.comp j = RingHom.id L := injective_comp L i p <| by
+    simp only [RingHom.comp_assoc, hj, RingHom.comp_id, RingHom.id_comp]
+  exact Function.RightInverse.surjective (RingHom.congr_fun h)
 
 end IsPRadical
