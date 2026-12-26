@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.Dual.Grothendieck.Basic
 public import TauCeti.Analysis.Normed.Order.DualOrderContinuity
-import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
+import TauCeti.Analysis.LocallyConvex.Mazur
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 import TauCeti.Topology.Order.PointwiseLimit
 
@@ -90,10 +90,9 @@ theorem hasSequentiallyOrderContinuousDualNorm (hE : IsGrothendieck ℝ E) :
       simpa using isGrothendieck_iff_forall_eval_tendsto_zero.1 hE f (fun x ↦ by
         simpa using tendsto_apply_of_tendsto_apply_nonneg f (fun _ ↦ 0) hlim x) φ
   -- The weak limit `0` of the sequence lies in the weakly closed set `closure (dominatingSet f)`.
-  obtain ⟨g, hg, hg0⟩ := ((convex_dominatingSet hdec).closure.isClosed_toWeakSpace_image ℝ
-    isClosed_closure).mem_of_tendsto hweak
-    (.of_forall fun n ↦ ⟨f n, subset_closure (mem_iUnion_of_mem n (by simp)), rfl⟩)
-  rw [(toWeakSpace ℝ (StrongDual ℝ E)).injective hg0] at hg
+  have hg : (0 : StrongDual ℝ E) ∈ closure (dominatingSet f) :=
+    (convex_dominatingSet hdec).closure.mem_of_tendsto_weak (𝕜 := ℝ) isClosed_closure
+      (fun n ↦ subset_closure (mem_iUnion_of_mem n (by simp))) hweak
   have hanti : Antitone fun n ↦ ‖f n‖ := antitone_nat_of_succ_le fun n ↦
     (f (n + 1)).opNorm_le_opNorm_of_monotone_of_le_of_nonneg (hpos (n + 1)) (hdec n)
   have hinf : ⨅ n, ‖f n‖ = 0 :=
