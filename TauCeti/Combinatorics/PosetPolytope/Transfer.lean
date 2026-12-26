@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Logic.Equiv.Defs
+public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Combinatorics.PosetPolytope.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -16,6 +17,7 @@ import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import TauCeti.Order.Chain
+import TauCeti.Topology.Order.Lattice
 
 /-!
 # Stanley's transfer map between the order and chain polytopes
@@ -46,6 +48,8 @@ For any relation `<` on `P`:
 * `TauCeti.transfer_integral`: for finite `P` with a well-founded `<` and every real `m`, the
   function `x ↦ m * f x` takes integer values if and only if `x ↦ m * transfer f x` does.
 
+* `TauCeti.continuous_posetTransfer`: for finite `P` the transfer map is continuous.
+
 For a finite partial order `P`:
 
 * `TauCeti.inverseTransfer_eq_add`: the recursion
@@ -60,6 +64,7 @@ For a finite partial order `P`:
   integer values if and only if `x ↦ m * inverseTransfer g x` does; with
   `TauCeti.transfer_integral`, the transfer map matches the lattice points of the dilates of the
   two polytopes.
+* `TauCeti.continuous_inverseTransfer`: the inverse transfer map is continuous.
 
 ## References
 
@@ -168,6 +173,14 @@ theorem transfer_integral [Finite P] [WellFoundedLT P] (m : ℝ) (f : P → ℝ)
     · obtain ⟨b, hb⟩ := ih y hyx
       rw [hy, mul_sub, sub_eq_iff_eq_add] at ha
       exact ⟨a + b, by rw [ha, hb, Int.cast_add]⟩
+
+/-- The transfer map of a finite type is continuous. -/
+@[fun_prop]
+theorem continuous_posetTransfer [Finite P] : Continuous (transfer : (P → ℝ) → P → ℝ) :=
+  continuous_pi fun x ↦ by
+    simp_rw [transfer_apply, Set.image_eq_range, ← Option.range_elim]
+    exact (continuous_apply x).sub (continuous_ciSup_of_finite (Option.forall.2
+      ⟨continuous_const, fun y ↦ continuous_apply y.val⟩))
 
 end LT
 
@@ -388,6 +401,16 @@ theorem inverseTransfer_integral (m : ℝ) (g : P → ℝ) :
     (∀ x, ∃ z : ℤ, m * g x = z) ↔ ∀ x, ∃ z : ℤ, m * inverseTransfer g x = z := by
   conv_lhs => rw [← transfer_inverseTransfer g]
   exact (transfer_integral m (inverseTransfer g)).symm
+
+/-- The inverse transfer map of a finite partial order is continuous. -/
+@[fun_prop]
+theorem continuous_inverseTransfer : Continuous (inverseTransfer : (P → ℝ) → P → ℝ) :=
+  continuous_pi fun x ↦ by
+    induction x using WellFoundedLT.induction with
+    | _ x ih =>
+    simp_rw [inverseTransfer_eq_add _ x, Set.image_eq_range, ← Option.range_elim]
+    exact (continuous_apply x).add (continuous_ciSup_of_finite (Option.forall.2
+      ⟨continuous_const, fun y ↦ ih y.val y.property⟩))
 
 end Finite
 
