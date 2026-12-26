@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.GroupTheory.Abelianization.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Perfect
 -- Non-public: `GL₂(𝔽₂) ≃* S₃` transports the commutator subgroup to `A₃`, in one proof only.
@@ -112,6 +113,13 @@ theorem _root_.Matrix.GeneralLinearGroup.commutator_eq_ker_det {a : K}
         (sub_ne_zero.2 ha₁).isUnit (transvectionUnit_mem_elementarySubgroup hij c)
     rw [hgen] at hle
     exact hle (Subgroup.mem_top s)
+
+/-- Over a field with more than two elements, the determinant realizes the abelianization
+of the general linear group of positive degree. -/
+theorem _root_.Matrix.GeneralLinearGroup.isAbelianization_det [Nonempty ι] {a : K}
+    (ha₀ : a ≠ 0) (ha₁ : a ≠ 1) :
+    Group.IsAbelianization (GeneralLinearGroup.det (n := ι) (R := K)) :=
+  ⟨GeneralLinearGroup.det_surjective, (GeneralLinearGroup.commutator_eq_ker_det ha₀ ha₁).symm⟩
 
 /-- Over every field, a character of `GL ι K` with values in `Kˣ` is trivial on `SL ι K`: its
 restriction is a homomorphism `SL ι K →* Kˣ`, and every such homomorphism is trivial

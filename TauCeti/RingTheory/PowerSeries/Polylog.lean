@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.RingTheory.PowerSeries.Log.Basic
 
+import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Units
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
@@ -176,7 +177,7 @@ theorem mul_pderiv_subst_rationalPolylogSeries (k : ℤ) {w : MvPowerSeries σ A
 variables with constant coefficient `1`. -/
 theorem subst_rationalPolylogSeries_one_one_sub {f : MvPowerSeries σ A}
     (hf : MvPowerSeries.constantCoeff f = 1) :
-    (rationalPolylogSeries 1).subst (1 - f) = -(PowerSeries.log A).subst (f - 1) := by
+    (rationalPolylogSeries 1).subst (1 - f) = -MvPowerSeries.logOf f := by
   have h : PowerSeries.HasSubst (1 - f) := .of_constantCoeff_zero (by simp [hf])
   have hX : (1 - X - 1 : A⟦X⟧).subst (1 - f) = f - 1 := by
     rw [sub_sub_cancel_left, ← PowerSeries.coe_substAlgHom h, map_neg,
@@ -184,14 +185,15 @@ theorem subst_rationalPolylogSeries_one_one_sub {f : MvPowerSeries σ A}
   rw [← PowerSeries.subst_map_algebraMap h, rationalPolylogSeries_one, map_neg,
     map_logOf _ (by simp), map_sub, map_one, map_X, logOf_eq, ← PowerSeries.coe_substAlgHom h,
     map_neg, PowerSeries.coe_substAlgHom h,
-    PowerSeries.subst_comp_subst_apply (.of_constantCoeff_zero' (by simp)) h, hX]
+    PowerSeries.subst_comp_subst_apply (.of_constantCoeff_zero' (by simp)) h, hX,
+    MvPowerSeries.logOf_def]
 
 /-- **The partial derivatives of the dilogarithm `Li₂(1 - f)`**, for a power series `f` in several
 variables with constant coefficient `1`: `(1 - f) ∂ᵢ (Li₂(1 - f)) = log f ∂ᵢ f`. -/
 theorem one_sub_mul_pderiv_subst_rationalPolylogSeries_two {f : MvPowerSeries σ A}
     (hf : MvPowerSeries.constantCoeff f = 1) (i : σ) :
     (1 - f) * MvPowerSeries.pderiv i ((rationalPolylogSeries 2).subst (1 - f)) =
-      (PowerSeries.log A).subst (f - 1) * MvPowerSeries.pderiv i f := by
+      MvPowerSeries.logOf f * MvPowerSeries.pderiv i f := by
   rw [mul_pderiv_subst_rationalPolylogSeries 2 (.of_constantCoeff_zero (by simp [hf])) i,
     show (2 : ℤ) - 1 = 1 by norm_num, subst_rationalPolylogSeries_one_one_sub hf, map_sub,
     Derivation.map_one_eq_zero, zero_sub, neg_mul_neg]
@@ -203,17 +205,17 @@ private theorem subst_rationalPolylogSeries_two_one_sub_val_inv_of_mem_nonZeroDi
     (hreg : 1 - (u : MvPowerSeries σ A) ∈ nonZeroDivisors (MvPowerSeries σ A)) :
     (rationalPolylogSeries 2).subst (1 - ((u⁻¹ : (MvPowerSeries σ A)ˣ) : MvPowerSeries σ A)) =
       -(rationalPolylogSeries 2).subst (1 - (u : MvPowerSeries σ A)) -
-        (2⁻¹ : ℚ) • ((PowerSeries.log A).subst ((u : MvPowerSeries σ A) - 1)) ^ 2 := by
+        (2⁻¹ : ℚ) • MvPowerSeries.logOf (u : MvPowerSeries σ A) ^ 2 := by
   have : HasUniqueDiv A := .of_module_rat A
   have hu' := MvPowerSeries.constantCoeff_val_inv_eq_one hu
-  set L := (PowerSeries.log A).subst ((u : MvPowerSeries σ A) - 1) with hL
+  set L := MvPowerSeries.logOf (u : MvPowerSeries σ A) with hL
   refine MvPowerSeries.pderiv.ext (fun i ↦ ?_) ?_
   · -- Compare the derivatives after multiplication by `1 - u`.
     rw [← mul_cancel_left_mem_nonZeroDivisors hreg]
     have h := one_sub_mul_pderiv_subst_rationalPolylogSeries_two hu i
     have h' := one_sub_mul_pderiv_subst_rationalPolylogSeries_two hu' i
-    rw [← PowerSeries.pderiv_subst_log_sub_one_mul hu i, ← hL] at h
-    rw [← PowerSeries.pderiv_subst_log_sub_one_mul hu' i, PowerSeries.subst_log_val_inv_sub_one hu,
+    rw [← MvPowerSeries.pderiv_logOf_mul hu i, ← hL] at h
+    rw [← MvPowerSeries.pderiv_logOf_mul hu' i, MvPowerSeries.logOf_val_inv hu,
       map_neg, ← hL] at h'
     have hsq : MvPowerSeries.pderiv i ((2⁻¹ : ℚ) • L ^ 2) = L * MvPowerSeries.pderiv i L := by
       rw [Derivation.map_smul_of_tower, Derivation.leibniz_pow, ← Nat.cast_smul_eq_nsmul ℚ,
@@ -229,7 +231,7 @@ private theorem subst_rationalPolylogSeries_two_one_sub_val_inv_of_mem_nonZeroDi
       PowerSeries.constantCoeff_subst_eq_zero (by simp [hw]) _
         (constantCoeff_rationalPolylogSeries 2)
     have hL0 : MvPowerSeries.constantCoeff L = 0 :=
-      PowerSeries.constantCoeff_subst_eq_zero (by simp [hu]) _ PowerSeries.constantCoeff_log
+      MvPowerSeries.constantCoeff_logOf hu
     rw [map_sub, map_neg, MvPowerSeries.constantCoeff_smul, map_pow, hLi hu', hLi hu, hL0]
     simp
 
@@ -239,7 +241,7 @@ theorem subst_rationalPolylogSeries_two_one_sub_val_inv {u : (MvPowerSeries σ A
     (hu : MvPowerSeries.constantCoeff (u : MvPowerSeries σ A) = 1) :
     (rationalPolylogSeries 2).subst (1 - ((u⁻¹ : (MvPowerSeries σ A)ˣ) : MvPowerSeries σ A)) =
       -(rationalPolylogSeries 2).subst (1 - (u : MvPowerSeries σ A)) -
-        (2⁻¹ : ℚ) • ((PowerSeries.log A).subst ((u : MvPowerSeries σ A) - 1)) ^ 2 := by
+        (2⁻¹ : ℚ) • MvPowerSeries.logOf (u : MvPowerSeries σ A) ^ 2 := by
   -- Substitute `u - 1` for the variable in the identity for the unit `1 + X`.
   let v : A⟦X⟧ˣ := (isUnit_iff_constantCoeff.2 (by simp) : IsUnit (1 + X : A⟦X⟧)).unit
   have hv : (v : A⟦X⟧) = 1 + X := IsUnit.unit_spec _
@@ -259,9 +261,10 @@ theorem subst_rationalPolylogSeries_two_one_sub_val_inv {u : (MvPowerSeries σ A
       Φ ((rationalPolylogSeries 2).subst (1 - w)) = (rationalPolylogSeries 2).subst (1 - Φ w) := by
     rw [← map_one Φ, ← map_sub, PowerSeries.coe_substAlgHom, PowerSeries.subst_comp_subst_apply
       (.of_constantCoeff_zero' (by simp [hw])) hs]
-  have hlog : Φ ((PowerSeries.log A).subst ((v : A⟦X⟧) - 1)) =
-      (PowerSeries.log A).subst ((u : MvPowerSeries σ A) - 1) := by
-    rw [← hΦv, ← map_one Φ, ← map_sub, PowerSeries.coe_substAlgHom,
+  have hlog : Φ (MvPowerSeries.logOf (v : A⟦X⟧)) =
+      MvPowerSeries.logOf (u : MvPowerSeries σ A) := by
+    rw [MvPowerSeries.logOf_def, MvPowerSeries.logOf_def, ← hΦv, ← map_one Φ, ← map_sub,
+      PowerSeries.coe_substAlgHom,
       PowerSeries.subst_comp_subst_apply (.of_constantCoeff_zero' (by simp [hv1])) hs]
   -- The identity for `v` is an instance of the one in several variables: `A⟦X⟧` and its constant
   -- coefficient are by definition those of `MvPowerSeries Unit A`.

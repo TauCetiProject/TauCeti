@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Basic
 public import TauCeti.RingTheory.Norm.Units
 public import TauCeti.RingTheory.NormTrace.BaseChange
+public import TauCeti.RingTheory.TotallySplit
 
 /-!
 # Norm maps and norm-one tori
@@ -49,6 +50,8 @@ along the diagonal, whose quotient is the abstract group `μ_n(k' ⊗[k] R) / μ
 * `TauCeti.NormTorus.norm_unitsMap_lTensor`: the norm is natural in the coefficient algebra `R`.
 * `TauCeti.NormTorus.norm_self`: for the trivial extension `k' = k` the norm is the identity, so
   the norm kernel is trivial (`TauCeti.NormTorus.normOne_self`).
+* `TauCeti.NormTorus.coe_norm_eq_prod_algHom`: over an algebra over a field that splits `k'`, the
+  norm is the product over the maps from `k'` to that field.
 * `TauCeti.NormTorus.pointsMulEquiv_comp_normHom`: on points, `normHom` induces `norm`.
 
 ## References
@@ -147,6 +150,18 @@ theorem norm_self (u : (k ⊗[k] R)ˣ) :
   rw [coe_norm, ← Algebra.norm_eq_of_algEquiv (Algebra.TensorProduct.rid k R R),
     Algebra.norm_self, MonoidHom.id_apply, Units.coe_map, MonoidHom.coe_ofClass]
   exact TensorProduct.rid_comm (R := k) (M := R) _
+
+/-- **The norm over a splitting field.** If `R` is an algebra over a field `L` that splits `k'`, the
+norm of `u` is the product over the `k`-algebra maps `τ : k' →ₐ[k] L` of the images of `u` under
+`a ⊗ r ↦ τ(a) r`. -/
+theorem coe_norm_eq_prod_algHom (L : Type*) {k k' R : Type*} [CommRing k] [CommRing k']
+    [Algebra k k'] [CommRing R] [Algebra k R] [Field L] [Algebra k L] [Algebra L R]
+    [IsScalarTower k L R] [Algebra.IsFiniteSplit L (L ⊗[k] k')] [Fintype (k' →ₐ[k] L)]
+    (u : (k' ⊗[k] R)ˣ) :
+    (norm k k' R u : R) = ∏ τ : k' →ₐ[k] L, Algebra.TensorProduct.productMap
+      ((IsScalarTower.toAlgHom k L R).comp τ) (AlgHom.id k R) (u : k' ⊗[k] R) := by
+  rw [coe_norm, Algebra.IsFiniteSplit.norm_eq_prod_algHom (Ω := L)]
+  simp
 
 section NormOne
 

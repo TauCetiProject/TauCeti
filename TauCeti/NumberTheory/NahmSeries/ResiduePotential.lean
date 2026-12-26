@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NahmSeries.DeformedSolution
 public import TauCeti.RingTheory.PowerSeries.Polylog
 import Mathlib.Algebra.Algebra.Hom.Rat
+import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 
 /-!
@@ -30,9 +31,9 @@ once the series `1 - z j` are inverted. The coefficients of degree at most two a
 entries of `A`, so that `V_A` determines `A`. The duality `V_{1 - A} = -V_A` and the coefficients of
 the pure powers `t j` and `t j ^ 2` do not need the symmetry of `A`.
 
-The logarithm of a power series `f` with constant coefficient `1` is written as the composite
-`(PowerSeries.log R).subst (f - 1)`, and the dilogarithm of a power series without constant term as
-a composite with `TauCeti.rationalPolylogSeries 2`.
+The logarithm of a power series with constant coefficient `1` is `MvPowerSeries.logOf`, and the
+dilogarithm of a power series without constant term is written as a composite with
+`TauCeti.rationalPolylogSeries 2`.
 
 ## Main definitions
 
@@ -78,50 +79,44 @@ noncomputable def nahmResiduePotential (R : Type*) [CommRing R] [Algebra ℚ R] 
   -(∑ j, (rationalPolylogSeries 2).subst
       (1 - (deformedNahmSolution R A j : MvPowerSeries ι R))) -
     (2⁻¹ : ℚ) • ∑ i, ∑ j, (A i j : MvPowerSeries ι R) *
-      ((PowerSeries.log R).subst ((deformedNahmSolution R A i : MvPowerSeries ι R) - 1) *
-        (PowerSeries.log R).subst ((deformedNahmSolution R A j : MvPowerSeries ι R) - 1))
+      (logOf (deformedNahmSolution R A i : MvPowerSeries ι R) *
+        logOf (deformedNahmSolution R A j : MvPowerSeries ι R))
 
 theorem nahmResiduePotential_def (A : Matrix ι ι ℤ) :
     nahmResiduePotential R A =
       -(∑ j, (rationalPolylogSeries 2).subst
         (1 - (deformedNahmSolution R A j : MvPowerSeries ι R))) -
       (2⁻¹ : ℚ) • ∑ i, ∑ j, (A i j : MvPowerSeries ι R) *
-        ((PowerSeries.log R).subst ((deformedNahmSolution R A i : MvPowerSeries ι R) - 1) *
-          (PowerSeries.log R).subst ((deformedNahmSolution R A j : MvPowerSeries ι R) - 1)) :=
+        (logOf (deformedNahmSolution R A i : MvPowerSeries ι R) *
+          logOf (deformedNahmSolution R A j : MvPowerSeries ι R)) :=
   (rfl)
 
 /-- The residue potential has no constant term. -/
 @[simp]
 theorem constantCoeff_nahmResiduePotential (A : Matrix ι ι ℤ) :
     constantCoeff (nahmResiduePotential R A) = 0 := by
-  have hlog (i : ι) : constantCoeff ((PowerSeries.log R).subst
-      ((deformedNahmSolution R A i : MvPowerSeries ι R) - 1)) = 0 :=
-    PowerSeries.constantCoeff_subst_eq_zero (by simp) _ PowerSeries.constantCoeff_log
   have hLi (i : ι) : constantCoeff ((rationalPolylogSeries 2).subst
       (1 - (deformedNahmSolution R A i : MvPowerSeries ι R))) = 0 :=
     PowerSeries.constantCoeff_subst_eq_zero (by simp) _ (constantCoeff_rationalPolylogSeries 2)
   rw [nahmResiduePotential_def, map_sub, map_neg, map_sum, constantCoeff_smul]
-  simp [hlog, hLi]
+  simp [hLi]
 
 /-- The Euler derivatives of the dilogarithms `Li₂ (1 - z j)`. -/
 private theorem X_mul_pderiv_subst_polylog_two [DecidableEq ι] (A : Matrix ι ι ℤ) (j k : ι) :
     X k * pderiv k ((rationalPolylogSeries 2).subst
         (1 - (deformedNahmSolution R A j : MvPowerSeries ι R))) =
-      -(PowerSeries.log R).subst ((deformedNahmSolution R A j : MvPowerSeries ι R) - 1) *
+      -logOf (deformedNahmSolution R A j : MvPowerSeries ι R) *
         ((if j = k then 1 else 0) + ∑ i, (A j i : MvPowerSeries ι R) *
-          (X k * pderiv k ((PowerSeries.log R).subst
-            ((deformedNahmSolution R A i : MvPowerSeries ι R) - 1)))) := by
+          (X k * pderiv k (logOf (deformedNahmSolution R A i : MvPowerSeries ι R)))) := by
   -- Both sides agree after multiplication by `1 - z j`, which is not a zero divisor.
   have hreg := one_sub_deformedNahmSolution_mem_nonZeroDivisors (R := R) A j
   rw [← mul_cancel_left_mem_nonZeroDivisors hreg]
   have h := one_sub_mul_pderiv_subst_rationalPolylogSeries_two
     (constantCoeff_deformedNahmSolution (R := R) A j) k
   have h' := X_mul_pderiv_one_sub_deformedNahmSolution (R := R) A j k
-  simp only [PowerSeries.smul_pderiv_logDeriv_ofMul _ (constantCoeff_deformedNahmSolution A _)]
-    at h'
+  simp only [logDeriv_smul_pderiv_ofMul _ (constantCoeff_deformedNahmSolution A _)] at h'
   rw [map_sub, Derivation.map_one_eq_zero, zero_sub] at h'
-  linear_combination X k * h - (PowerSeries.log R).subst
-    ((deformedNahmSolution R A j : MvPowerSeries ι R) - 1) * h'
+  linear_combination X k * h - logOf (deformedNahmSolution R A j : MvPowerSeries ι R) * h'
 
 omit [Algebra ℚ R] in
 /-- The Euler derivative of a quadratic form in power series `L i`. The second sum vanishes for
@@ -140,8 +135,7 @@ private theorem X_mul_pderiv_sum_sum_mul (A : Matrix ι ι ℤ) (k : ι) (L : ι
 for symmetric `A`. -/
 private theorem X_mul_pderiv_nahmResiduePotential_add (A : Matrix ι ι ℤ) (k : ι)
     {L : ι → MvPowerSeries ι R}
-    (hL : ∀ i, L i = (PowerSeries.log R).subst
-      ((deformedNahmSolution R A i : MvPowerSeries ι R) - 1)) :
+    (hL : ∀ i, L i = logOf (deformedNahmSolution R A i : MvPowerSeries ι R)) :
     X k * pderiv k (nahmResiduePotential R A) + (2⁻¹ : ℚ) • ∑ i, ∑ j,
       (A i j : MvPowerSeries ι R) * (L j * (X k * pderiv k (L i)) - L i * (X k * pderiv k (L j))) =
       L k := by
@@ -161,7 +155,7 @@ private theorem X_mul_pderiv_nahmResiduePotential_add (A : Matrix ι ι ℤ) (k 
 the coordinates of the deformed Nahm solution: `t k * ∂V_A/∂t k = log (z k)`. -/
 theorem X_mul_pderiv_nahmResiduePotential {A : Matrix ι ι ℤ} (hA : A.IsSymm) (k : ι) :
     X k * pderiv k (nahmResiduePotential R A) =
-      (PowerSeries.log R).subst ((deformedNahmSolution R A k : MvPowerSeries ι R) - 1) := by
+      logOf (deformedNahmSolution R A k : MvPowerSeries ι R) := by
   rw [← X_mul_pderiv_nahmResiduePotential_add A k fun _ ↦ rfl, left_eq_add]
   -- The summands are antisymmetric in `i` and `j`.
   simp only [mul_sub, Finset.sum_sub_distrib]
@@ -172,7 +166,7 @@ theorem X_mul_pderiv_nahmResiduePotential {A : Matrix ι ι ℤ} (hA : A.IsSymm)
 Euler derivatives. -/
 theorem eq_nahmResiduePotential_iff {A : Matrix ι ι ℤ} (hA : A.IsSymm) {V : MvPowerSeries ι R} :
     V = nahmResiduePotential R A ↔ constantCoeff V = 0 ∧ ∀ j, X j * pderiv j V =
-      (PowerSeries.log R).subst ((deformedNahmSolution R A j : MvPowerSeries ι R) - 1) := by
+      logOf (deformedNahmSolution R A j : MvPowerSeries ι R) := by
   refine ⟨?_, fun ⟨h₀, h⟩ ↦ ?_⟩
   · rintro rfl
     exact ⟨constantCoeff_nahmResiduePotential A, X_mul_pderiv_nahmResiduePotential hA⟩
@@ -186,18 +180,19 @@ theorem eq_nahmResiduePotential_iff {A : Matrix ι ι ℤ} (hA : A.IsSymm) {V : 
 coefficient of `t ^ n` in `log (z j)`, for every `j`. -/
 theorem natCast_mul_coeff_nahmResiduePotential {A : Matrix ι ι ℤ} (hA : A.IsSymm) (j : ι)
     (n : ι →₀ ℕ) :
-    (n j : R) * coeff n (nahmResiduePotential R A) = coeff n ((PowerSeries.log R).subst
-      ((deformedNahmSolution R A j : MvPowerSeries ι R) - 1)) := by
+    (n j : R) * coeff n (nahmResiduePotential R A) =
+      coeff n (logOf (deformedNahmSolution R A j : MvPowerSeries ι R)) := by
   rw [← X_mul_pderiv_nahmResiduePotential hA, coeff_X_mul_pderiv]
 
 /-! ### Coefficients of low degree -/
 
 /-- The series `log (z i)` is divisible by `t i`. -/
-private theorem X_dvd_subst_log (A : Matrix ι ι ℤ) (i : ι) :
-    X i ∣ (PowerSeries.log R).subst ((deformedNahmSolution R A i : MvPowerSeries ι R) - 1) := by
+private theorem X_dvd_logOf (A : Matrix ι ι ℤ) (i : ι) :
+    X i ∣ logOf (deformedNahmSolution R A i : MvPowerSeries ι R) := by
   have hz : X i ∣ (deformedNahmSolution R A i : MvPowerSeries ι R) - 1 := by
     rw [← neg_sub, one_sub_deformedNahmSolution, dvd_neg]
     exact (dvd_mul_left _ _).mul_right _
+  rw [logOf_def]
   exact hz.trans (PowerSeries.dvd_subst_of_constantCoeff_eq_zero
     (.of_constantCoeff_zero (by simp)) PowerSeries.constantCoeff_log)
 
@@ -205,13 +200,12 @@ private theorem X_dvd_subst_log (A : Matrix ι ι ℤ) (i : ι) :
 matrix. -/
 private theorem natCast_mul_coeff_single_nahmResiduePotential (A : Matrix ι ι ℤ) (j : ι) (c : ℕ) :
     (c : R) * coeff (Finsupp.single j c) (nahmResiduePotential R A) =
-      coeff (Finsupp.single j c) ((PowerSeries.log R).subst
-        ((deformedNahmSolution R A j : MvPowerSeries ι R) - 1)) := by
+      coeff (Finsupp.single j c) (logOf (deformedNahmSolution R A j : MvPowerSeries ι R)) := by
   classical
-  have hdvd (i k : ι) : X i ∣ X k * pderiv k ((PowerSeries.log R).subst
-      ((deformedNahmSolution R A i : MvPowerSeries ι R) - 1)) :=
+  have hdvd (i k : ι) :
+      X i ∣ X k * pderiv k (logOf (deformedNahmSolution R A i : MvPowerSeries ι R)) :=
     X_dvd_iff.2 fun n hn ↦ by
-      rw [coeff_X_mul_pderiv, X_dvd_iff.1 (X_dvd_subst_log A i) n hn, mul_zero]
+      rw [coeff_X_mul_pderiv, X_dvd_iff.1 (X_dvd_logOf A i) n hn, mul_zero]
   rw [← X_mul_pderiv_nahmResiduePotential_add A j fun _ ↦ rfl, map_add, coeff_X_mul_pderiv,
     Finsupp.single_eq_same, left_eq_add, LinearMap.map_smul_of_tower, map_sum]
   simp only [map_sum]
@@ -221,14 +215,14 @@ private theorem natCast_mul_coeff_single_nahmResiduePotential (A : Matrix ι ι 
   · rw [sub_self, mul_zero, map_zero]
   rcases eq_or_ne i j with rfl | hij
   · refine X_dvd_iff.1 (Dvd.dvd.mul_left ?_ _) _ (show Finsupp.single i c k = 0 by simp [hik.symm])
-    exact ((X_dvd_subst_log A k).mul_right _).sub ((hdvd k i).mul_left _)
+    exact ((X_dvd_logOf A k).mul_right _).sub ((hdvd k i).mul_left _)
   · refine X_dvd_iff.1 (Dvd.dvd.mul_left ?_ _) _ (show Finsupp.single j c i = 0 by simp [hij])
-    exact ((hdvd i j).mul_left _).sub ((X_dvd_subst_log A i).mul_right _)
+    exact ((hdvd i j).mul_left _).sub ((X_dvd_logOf A i).mul_right _)
 
 /-- The coefficients of degree two of `log (z j)`. -/
-private theorem coeff_single_add_single_subst_log [DecidableEq ι] (A : Matrix ι ι ℤ) (i j : ι) :
-    coeff (Finsupp.single j 1 + Finsupp.single i 1) ((PowerSeries.log R).subst
-        ((deformedNahmSolution R A j : MvPowerSeries ι R) - 1)) =
+private theorem coeff_single_add_single_logOf [DecidableEq ι] (A : Matrix ι ι ℤ) (i j : ι) :
+    coeff (Finsupp.single j 1 + Finsupp.single i 1)
+        (logOf (deformedNahmSolution R A j : MvPowerSeries ι R)) =
       ((nahmSign A j * nahmSign A i : ℤˣ) : ℤ) * (A j i : R) -
         if i = j then algebraMap ℚ R 2⁻¹ else 0 := by
   have hd : Finsupp.single j 1 + Finsupp.single i 1 ≠ 0 := fun h ↦ by
@@ -253,7 +247,7 @@ private theorem coeff_single_add_single_subst_log [DecidableEq ι] (A : Matrix �
     · rw [← X_def]
       exact X_dvd_iff.1 (dvd_mul_right _ _) _ (by simp [Ne.symm h])
   have hdeg : (Finsupp.single j 1 + Finsupp.single i 1).degree = 2 := by simp
-  rw [PowerSeries.coeff_subst_eq_sum_range_degree (by simp), hdeg]
+  rw [logOf_def, PowerSeries.coeff_subst_eq_sum_range_degree (by simp), hdeg]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, pow_zero, pow_one, hsq,
     map_sub, coeff_single_add_single_deformedNahmSolution, coeff_one, hd, ite_false, smul_zero,
     sub_zero]
@@ -266,7 +260,7 @@ theorem coeff_single_nahmResiduePotential (A : Matrix ι ι ℤ) (j : ι) :
   classical
   have h := natCast_mul_coeff_single_nahmResiduePotential (R := R) A j 1
   rw [Nat.cast_one, one_mul] at h
-  simp [h, PowerSeries.coeff_subst_eq_sum_range_degree, Finset.sum_range_succ,
+  simp [h, logOf_def, PowerSeries.coeff_subst_eq_sum_range_degree, Finset.sum_range_succ,
     PowerSeries.coeff_log, coeff_one, coeff_single_deformedNahmSolution]
 
 /-- The coefficient of `t j ^ 2` in the residue potential is `(A j j - 1 / 2) / 2`. -/
@@ -276,7 +270,7 @@ theorem coeff_single_two_nahmResiduePotential (A : Matrix ι ι ℤ) (j : ι) :
       algebraMap ℚ R ((A j j - 2⁻¹) / 2) := by
   classical
   have h := natCast_mul_coeff_single_nahmResiduePotential (R := R) A j (1 + 1)
-  rw [Finsupp.single_add, coeff_single_add_single_subst_log, ← Finsupp.single_add, ite_eq_left rfl,
+  rw [Finsupp.single_add, coeff_single_add_single_logOf, ← Finsupp.single_add, ite_eq_left rfl,
     Int.units_mul_self, Units.val_one, Int.cast_one, one_mul] at h
   have h2 : algebraMap ℚ R 2⁻¹ * ((1 + 1 : ℕ) : R) = 1 := by
     rw [← map_natCast (algebraMap ℚ R), ← map_mul]
@@ -292,7 +286,7 @@ theorem coeff_single_add_single_nahmResiduePotential {A : Matrix ι ι ℤ} (hA 
   classical
   have h := natCast_mul_coeff_nahmResiduePotential (R := R) hA i
     (Finsupp.single i 1 + Finsupp.single j 1)
-  rw [coeff_single_add_single_subst_log, ite_eq_right hij.symm, sub_zero] at h
+  rw [coeff_single_add_single_logOf, ite_eq_right hij.symm, sub_zero] at h
   simpa [hij] using h
 
 /-- **The residue potential determines the matrix** among all symmetric integral matrices. -/
@@ -333,9 +327,8 @@ theorem hessian_nahmResiduePotential_mul {A : Matrix ι ι ℤ} (hA : A.IsSymm) 
   rw [Matrix.mul_add, ← Matrix.mul_assoc]
   ext1 k j
   have h := X_mul_pderiv_one_sub_deformedNahmSolution (R := R) A j k
-  simp only [PowerSeries.smul_pderiv_logDeriv_ofMul _ (constantCoeff_deformedNahmSolution A _)]
-    at h
-  rw [map_sub, Derivation.map_one_eq_zero, zero_sub, ← PowerSeries.pderiv_subst_log_sub_one_mul
+  simp only [logDeriv_smul_pderiv_ofMul _ (constantCoeff_deformedNahmSolution A _)] at h
+  rw [map_sub, Derivation.map_one_eq_zero, zero_sub, ← pderiv_logOf_mul
     (constantCoeff_deformedNahmSolution A j) k] at h
   simp only [hA.apply _ j] at h
   rw [Matrix.add_apply, mul_diagonal, mul_diagonal, Matrix.neg_apply, diagonal_apply,
@@ -382,29 +375,28 @@ and the logarithm. -/
 private theorem ringHom_nahmResiduePotential (Φ : MvPowerSeries ι R →+* MvPowerSeries κ S)
     (hLi : ∀ w, constantCoeff w = 0 →
       Φ ((rationalPolylogSeries 2).subst w) = (rationalPolylogSeries 2).subst (Φ w))
-    (hlog : ∀ w, constantCoeff w = 0 →
-      Φ ((PowerSeries.log R).subst w) = (PowerSeries.log S).subst (Φ w)) (A : Matrix ι ι ℤ) :
+    (hlog : ∀ f, constantCoeff f = 1 → Φ (logOf f) = logOf (Φ f)) (A : Matrix ι ι ℤ) :
     Φ (nahmResiduePotential R A) =
       -(∑ j, (rationalPolylogSeries 2).subst (1 - Φ (deformedNahmSolution R A j))) -
       (2⁻¹ : ℚ) • ∑ i, ∑ j, (A i j : MvPowerSeries κ S) *
-        ((PowerSeries.log S).subst (Φ (deformedNahmSolution R A i) - 1) *
-          (PowerSeries.log S).subst (Φ (deformedNahmSolution R A j) - 1)) := by
+        (logOf (Φ (deformedNahmSolution R A i)) * logOf (Φ (deformedNahmSolution R A j))) := by
   rw [nahmResiduePotential_def, map_sub, map_neg, map_sum, map_rat_smul, map_sum]
   simp only [map_sum, map_mul, map_intCast]
   simp only [hLi _ (show constantCoeff (1 - (deformedNahmSolution R A _ : MvPowerSeries ι R)) = 0
-    by simp), hlog _ (show constantCoeff ((deformedNahmSolution R A _ : MvPowerSeries ι R) - 1) = 0
-    by simp), map_sub, map_one]
+    by simp), hlog _ (constantCoeff_deformedNahmSolution A _), map_sub, map_one]
 
 /-- The residue potential commutes with coefficient homomorphisms. -/
 @[simp]
 theorem map_nahmResiduePotential (φ : R →+* S) (A : Matrix ι ι ℤ) :
     map φ (nahmResiduePotential R A) = nahmResiduePotential S A := by
-  rw [ringHom_nahmResiduePotential (map φ)
-    (fun w hw ↦ PowerSeries.algHom_subst (mapAlgHom (σ := ι) φ.toRatAlgHom)
-      (.of_constantCoeff_zero hw)
-      (.of_constantCoeff_zero ((constantCoeff_map φ w).trans (by simp [hw]))) _)
-    (fun w hw ↦ by rw [PowerSeries.map_subst (.of_constantCoeff_zero hw), PowerSeries.map_log]),
-    nahmResiduePotential_def]
+  -- `map φ` is a homomorphism of `ℚ`-algebras, so it commutes with composites of series over `ℚ`.
+  have hLi (w : MvPowerSeries ι R) (hw : constantCoeff w = 0) :
+      map φ ((rationalPolylogSeries 2).subst w) = (rationalPolylogSeries 2).subst (map φ w) := by
+    have hw' : PowerSeries.HasSubst (mapAlgHom φ.toRatAlgHom w) :=
+      .of_constantCoeff_zero (by simp [mapAlgHom_apply, hw])
+    simpa only [mapAlgHom_apply, RingHom.toRatAlgHom_toRingHom] using
+      PowerSeries.algHom_subst (mapAlgHom φ.toRatAlgHom) (.of_constantCoeff_zero hw) hw' _
+  rw [ringHom_nahmResiduePotential (map φ) hLi (fun _ ↦ map_logOf φ), nahmResiduePotential_def]
   simp only [map_deformedNahmSolution]
 
 omit [Fintype κ] in
@@ -414,20 +406,18 @@ private theorem rename_nahmResiduePotential (e : ι → κ) [Filter.TendstoCofin
     rename e (nahmResiduePotential R A) =
       -(∑ j, (rationalPolylogSeries 2).subst
         (1 - rename e (deformedNahmSolution R A j : MvPowerSeries ι R))) -
-      (2⁻¹ : ℚ) • ∑ i, ∑ j, (A i j : MvPowerSeries κ R) * ((PowerSeries.log R).subst
-          (rename e (deformedNahmSolution R A i : MvPowerSeries ι R) - 1) *
-        (PowerSeries.log R).subst
-          (rename e (deformedNahmSolution R A j : MvPowerSeries ι R) - 1)) := by
-  let Φ : MvPowerSeries ι R →+* MvPowerSeries κ R := (rename (R := R) e).toRingHom
+      (2⁻¹ : ℚ) • ∑ i, ∑ j, (A i j : MvPowerSeries κ R) *
+        (logOf (rename e (deformedNahmSolution R A i : MvPowerSeries ι R)) *
+          logOf (rename e (deformedNahmSolution R A j : MvPowerSeries ι R))) := by
   -- A renaming is a substitution, which commutes with the composites of one-variable series.
-  have h (w : MvPowerSeries ι R) (hw : constantCoeff w = 0) :
-      Φ ((rationalPolylogSeries 2).subst w) = (rationalPolylogSeries 2).subst (Φ w) ∧
-        Φ ((PowerSeries.log R).subst w) = (PowerSeries.log R).subst (Φ w) := by
-    constructor <;>
-      simpa only [Φ, rename_eq_subst, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
-        subst_powerSeriesSubst (HasSubst.X_comp e) (.of_constantCoeff_zero hw) _
-  simpa only [Φ, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
-    ringHom_nahmResiduePotential Φ (fun w hw ↦ (h w hw).1) (fun w hw ↦ (h w hw).2) A
+  simpa only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
+    ringHom_nahmResiduePotential (rename (R := R) e).toRingHom
+      (fun w hw ↦ by
+        simpa only [rename_eq_subst, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
+          subst_powerSeriesSubst (HasSubst.X_comp e) (.of_constantCoeff_zero hw) _)
+      (fun f hf ↦ by
+        simpa only [rename_eq_subst, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
+          (logOf_subst (HasSubst.X_comp e) hf).symm) A
 
 /-- Permuting the coordinates of `A` renames the variables of the residue potential. -/
 theorem nahmResiduePotential_submatrix (A : Matrix ι ι ℤ) (e : ι ≃ κ) :
@@ -463,7 +453,7 @@ theorem nahmResiduePotential_one_sub [DecidableEq ι] (A : Matrix ι ι ℤ) :
   rw [nahmResiduePotential_def, nahmResiduePotential_def]
   simp only [deformedNahmSolution_one_sub,
     subst_rationalPolylogSeries_two_one_sub_val_inv (constantCoeff_deformedNahmSolution A _),
-    PowerSeries.subst_log_val_inv_sub_one (constantCoeff_deformedNahmSolution A _), neg_mul_neg,
+    logOf_val_inv (constantCoeff_deformedNahmSolution A _), neg_mul_neg,
     Matrix.sub_apply, Matrix.one_apply, Int.cast_sub, Int.cast_ite, Int.cast_one, Int.cast_zero,
     sub_mul, ite_mul, one_mul, zero_mul, Finset.sum_sub_distrib, Finset.sum_neg_distrib,
     Finset.sum_ite_eq, Finset.mem_univ, ite_true, smul_sub, Finset.smul_sum, pow_two]

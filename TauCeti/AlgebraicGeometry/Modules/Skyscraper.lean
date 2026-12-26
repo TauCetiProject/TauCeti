@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
 public import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
-import TauCeti.Topology.Sheaves.ClosedEmbedding
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Pushforward
 
 /-!
 # The skyscraper sheaf of a residue field
@@ -135,13 +135,7 @@ lemma _root_.AlgebraicGeometry.Scheme.subsingleton_skyscraperResidueField
 /-- The stalk of the skyscraper sheaf `κ(x)ₓ` at a point outside the closure of `x` is zero. -/
 lemma _root_.AlgebraicGeometry.Scheme.subsingleton_stalk_skyscraperResidueField {x y : X}
     (hxy : ¬ x ⤳ y) : Subsingleton ((skyscraperResidueField x).presheaf.stalk y) := by
-  -- The underlying abelian sheaf of a pushforward of modules is, by definition, the direct image
-  -- of the underlying abelian sheaf.
-  refine AddCommGrpCat.isZero_iff_subsingleton.1 <|
-    TauCeti.Topology.isZero_stalk_pushforward_of_notMem_closure_range
-      (X.fromSpecResidueField x).base
-      ((SheafOfModules.toSheaf _).obj (SheafOfModules.unit (Spec (X.residueField x)).ringCatSheaf))
-      (y := y) ?_
+  refine Scheme.Modules.subsingleton_stalk_pushforward (X.fromSpecResidueField x) _ ?_
   rwa [Scheme.range_fromSpecResidueField, ← specializes_iff_mem_closure]
 
 /-- The restriction maps of `κ(x)ₓ` between open subsets containing `x` are bijective. -/

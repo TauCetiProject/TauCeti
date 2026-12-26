@@ -7,8 +7,8 @@ module
 
 public import TauCeti.NumberTheory.NahmSeries.DeformedSolution
 public import TauCeti.NumberTheory.NahmSeries.FormalSeries.Basic
+public import TauCeti.RingTheory.MvPowerSeries.Log
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Cyclotomic
-public import TauCeti.RingTheory.PowerSeries.Log.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Expand
 import TauCeti.Algebra.Group.FreeAbelianCharacter
 import TauCeti.Algebra.Group.Pow
@@ -16,7 +16,6 @@ import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Polynomial.Laurent.FractionRing
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.RingTheory.MvPowerSeries.Basic
-import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 
 /-!
@@ -58,8 +57,8 @@ solution `z` (`TauCeti.deformedNahmSolution`).
 
 * `Matrix.IsSymm.nahmShiftRatio_mul_formalNahmSeries`: `R_a * F_A = σ^a F_A`, when every `1 - q ^ n`
   with `n > 0` is a unit.
-* `Matrix.IsSymm.coeff_logDeriv_nahmShiftRatioUnit`: the logarithmic form of this equation,
-  `Θ_i R_a / R_a = (σ^a - 1) Θ_i log F_A` with `Θ_i = t i * ∂/∂t i`.
+* `Matrix.IsSymm.logOf_nahmShiftRatio`: the logarithmic form `log R_a = σ^a log F_A - log F_A` of
+  this equation.
 * `Matrix.IsSymm.eq_nahmShiftRatio_iff`: the characterization by the equations above.
 * `Matrix.IsSymm.coeff_nahmShiftRatio_mem`, `Matrix.IsSymm.map_nahmShiftRatio`,
   `Matrix.IsSymm.map_nahmShiftRatioUnit`: integrality, and specialization along ring
@@ -68,6 +67,8 @@ solution `z` (`TauCeti.deformedNahmSolution`).
 * `Matrix.IsSymm.sum_gaussianBinomial_mul_nahmShiftRatio`: the iterated `q`-difference equation.
 * `Matrix.IsSymm.nahmShiftRatio_nsmul_eq_expand`: `R_{m a}(t, ζ) = R_a(t ^ m, 1)` at a root `ζ` of
   `Φ_m`, for `m > 0`.
+* `Matrix.IsSymm.coeff_logOf_nahmShiftRatio_of_dvd`: the coefficients of `log R_{e_j}(t, ζ)` at the
+  exponents `n` with `m ∣ n j`.
 * `Matrix.IsSymm.one_sub_nahmShiftRatio_nsmul_single_eq_prod`: at a root of `Φ_m` the orbit
   products solve the deformed signed Nahm equations.
 * `Matrix.IsSymm.nahmShiftRatio_one_left_single`,
@@ -400,6 +401,33 @@ theorem nahmShiftRatio_nsmul_eq_expand {m : ℕ} (hq : (Polynomial.cyclotomic m 
   · rw [← map_one (expand m hm), ← map_sub, one_sub_nahmShiftRatio_single, map_mul, map_mul,
       expand_C, expand_X]
 
+variable {q} in
+/-- **The logarithm of the root orbit.** Let `ζ` be a root of the cyclotomic polynomial `Φ_m` with
+`m > 0`, for instance a primitive `m`-th root of unity in a domain. If `m` divides `n j`, then
+`log R_{e_j}(t, ζ)` and `log R_{e_j}(t ^ m, 1) / m` have the same coefficient at `t ^ n`. -/
+theorem coeff_logOf_nahmShiftRatio_of_dvd [Algebra ℚ R] [DecidableEq ι] {m : ℕ}
+    (hq : (Polynomial.cyclotomic m R).IsRoot (q : R)) (hm : m ≠ 0) {j : ι} {n : ι →₀ ℕ}
+    (hn : m ∣ n j) :
+    coeff n (logOf (hA.nahmShiftRatio q (Pi.single j 1))) =
+      (m : ℚ)⁻¹ • coeff n (expand m hm (logOf (hA.nahmShiftRatio (1 : Rˣ) (Pi.single j 1)))) := by
+  have h1 (q : Rˣ) := constantCoeff_nahmShiftRatio hA q (Pi.single j 1)
+  have hqn : (q : R) ^ n j = 1 := orderOf_dvd_iff_pow_eq_one.1
+    ((orderOf_dvd_of_pow_eq_one (Polynomial.pow_eq_one_of_isRoot_cyclotomic hq)).trans hn)
+  -- The shifts by `s e_j` multiply the coefficient of `t ^ n` by `ζ ^ (s n_j) = 1`.
+  have hshift (s : ℕ) (f : MvPowerSeries ι R) :
+      coeff n (torusScale q (s • Pi.single j 1) f) = coeff n f := by
+    induction s with
+    | zero => simp
+    | succ s ih =>
+      rw [succ_nsmul', ← torusScale_torusScale, coeff_torusScale_single, hqn,
+        one_mul, ih]
+  rw [← logOf_expand _ _ (h1 1), ← nahmShiftRatio_nsmul_eq_expand hA hq hm, nahmShiftRatio_nsmul,
+    logOf_prod fun s _ ↦ by rw [constantCoeff_torusScale, h1], map_sum,
+    Finset.sum_congr rfl fun s _ ↦ by
+      rw [torusScale_def, logOf_rescale _ (h1 q), ← torusScale_def, hshift],
+    Finset.sum_const, Finset.card_range, ← Nat.cast_smul_eq_nsmul ℚ,
+    inv_smul_smul₀ (Nat.cast_ne_zero.2 hm)]
+
 /-! ### The signed Nahm equations -/
 
 /-- The shift ratio `R_a` as a unit of the power series ring, with inverse `σ^a R_{-a}`. -/
@@ -452,25 +480,15 @@ theorem nahmShiftRatio_mul_formalNahmSeries (hq : ∀ n, IsUnit (1 - (q : R) ^ (
       (quotient_system hA hq hG)) a
   rw [← h, mul_assoc, mul_comm _ (formalNahmSeries A q), hG, mul_one]
 
-/-- **The logarithmic form of the `q`-difference equation** `σ^a F_A = R_a F_A`: the coefficients of
-the logarithmic derivative of `R_a` for the Euler operator `X i * ∂ i`, in terms of those of
-`log F_A`. -/
-theorem coeff_logDeriv_nahmShiftRatioUnit [Algebra ℚ R]
-    (hq : ∀ n, IsUnit (1 - (q : R) ^ (n + 1))) (a : ι → ℤ) (i : ι) (n : ι →₀ ℕ) :
-    coeff n (((X i : MvPowerSeries ι R) • pderiv i).logDeriv
-        (.ofMul (hA.nahmShiftRatioUnit q a))) =
-      (((q ^ (a ⬝ᵥ fun k ↦ (n k : ℤ)) : Rˣ) : R) - 1) *
-        (n i * coeff n ((PowerSeries.log R).subst (formalNahmSeries A q - 1))) := by
-  obtain ⟨F, hF⟩ : IsUnit (formalNahmSeries A q) := isUnit_iff_constantCoeff.2 (by simp)
-  have hσ : Units.map (torusScale q a : MvPowerSeries ι R →* MvPowerSeries ι R) F =
-      hA.nahmShiftRatioUnit q a * F :=
-    Units.ext (by simp [hF, hA.nahmShiftRatio_mul_formalNahmSeries hq])
-  have hn := congrArg (coeff n) (logDeriv_map_torusScale q a i F)
-  have hlog : coeff n (((X i : MvPowerSeries ι R) • pderiv i).logDeriv (.ofMul F)) =
-      n i * coeff n ((PowerSeries.log R).subst (formalNahmSeries A q - 1)) := by
-    rw [PowerSeries.smul_pderiv_logDeriv_ofMul _ (by simp [hF]), coeff_X_mul_pderiv, hF]
-  rw [hσ, ofMul_mul, map_add, map_add, coeff_torusScale_eq_zpow_dotProduct, hlog] at hn
-  linear_combination hn
+/-- **The logarithmic form of the `q`-difference equation** `σ^a F_A = R_a F_A`: the logarithm of
+`R_a` is `σ^a log F_A - log F_A`. -/
+theorem logOf_nahmShiftRatio [Algebra ℚ R] (hq : ∀ n, IsUnit (1 - (q : R) ^ (n + 1)))
+    (a : ι → ℤ) :
+    logOf (hA.nahmShiftRatio q a) =
+      torusScale q a (logOf (formalNahmSeries A q)) - logOf (formalNahmSeries A q) := by
+  have hF := constantCoeff_formalNahmSeries A q
+  rw [eq_sub_iff_add_eq, ← logOf_mul (constantCoeff_nahmShiftRatio hA q a) hF,
+    nahmShiftRatio_mul_formalNahmSeries hA hq, torusScale_def, logOf_rescale _ hF]
 
 /-- If `q ^ m = 1`, then `R_{m a}` is the product of the integer powers `R_{m e_i} ^ a i`. -/
 theorem nahmShiftRatioUnit_nsmul_eq_prod [DecidableEq ι] {m : ℕ} (hq : q ^ m = 1) (a : ι → ℤ) :
