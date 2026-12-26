@@ -29,7 +29,8 @@ locally profinite group are computed.
 ## Main definitions
 
 * `TopologicalSpace.CompactOpens.subgroupInvTransporter`: for a closed subgroup `H`, the compact
-  open set of the `h ∈ H` with `h⁻¹ x ∈ S`.
+  open
+  set of the `h ∈ H` with `h⁻¹ x ∈ S`.
 * `TopologicalSpace.CompactOpens.pointwiseMulAction`: the action `g • K` of `G` on compact open
   sets, an instance in the `Pointwise` scope.
 * `OpenSubgroup.toCompactOpens`: a compact open subgroup as a compact open set.

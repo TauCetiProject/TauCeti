@@ -65,7 +65,7 @@ private theorem isCompact_conjOpen (g : G) : IsCompact (conjOpen hK g : Set G) :
 
 omit [TotallyDisconnectedSpace G] in
 private theorem mem_conjOpen {g x : G} : x ∈ conjOpen hK g ↔ g⁻¹ * x * g ∈ K :=
-  Iff.trans (CompactOpenSubgroup.mem_toOpenSubgroup _)
+  (CompactOpenSubgroup.mem_toOpenSubgroup _).trans
     ContinuousAut.mem_conj_smul_compactOpenSubgroup_iff
 
 omit [TotallyDisconnectedSpace G] in
@@ -512,14 +512,12 @@ private theorem coindV_ext_of_invariants (hKA : HasUnitProOrder A K)
   exact smoothDual_ext_of_invariants σ
     ((conjOpen hK (c q)).comap H.subtype continuous_subtypeVal)
     ((hasUnitProOrder_conjOpen hK hKA _).comap_subtype (isCompact_conjOpen hK _) H)
-    (fun u hu ↦
-      coindV_val_apply_of_mem_conj σ hU₀ hA hH hK hψ _ u (OpenSubgroup.mem_comap.1 hu))
-    (fun u hu ↦
-      coindV_val_apply_of_mem_conj σ hU₀ hA hH hK hφ _ u (OpenSubgroup.mem_comap.1 hu))
+    (fun u hu ↦ coindV_val_apply_of_mem_conj σ hU₀ hA hH hK hψ _ u (OpenSubgroup.mem_comap.1 hu))
+    (fun u hu ↦ coindV_val_apply_of_mem_conj σ hU₀ hA hH hK hφ _ u (OpenSubgroup.mem_comap.1 hu))
     fun w hw ↦
       h q ⟨w, mem_invariants_comp_subtype_iff.2 fun x hx ↦ mem_stabilizer.2 <| hw x <|
-        OpenSubgroup.mem_comap.2 <|
-          (mem_conjOpen hK).2 (mem_mackeySubgroup_iff.1 (Subgroup.mem_subgroupOf.1 hx)).2⟩
+        OpenSubgroup.mem_comap.2 <| (mem_conjOpen hK).2
+          (mem_mackeySubgroup_iff.1 (Subgroup.mem_subgroupOf.1 hx)).2⟩
 
 private theorem dualMap_surjective : Function.Surjective (dualMap σ hU₀ hA hH) := by
   intro φ
