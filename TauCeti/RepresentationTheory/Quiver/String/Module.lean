@@ -153,6 +153,74 @@ theorem ofArrow_smul_basis_eq_zero (h : ¬ ∃ y, Position.Step e x y) :
   simp only [repr_smul, IsString.quotientAction_mk, Module.Basis.repr_self,
     Position.action_ofArrow_single_eq_zero k h, map_zero]
 
+section Coordinates
+
+variable {hm hle hw}
+
+local notation "A" => pathAlgebra k Q ⧸ I
+local notation "X" => StringModule hm hle hw
+local notation "B" => basis hm hle hw
+
+private theorem coord_smul (r : A) (z : Position w) (g : X →ₗ[k] k)
+    (h : ∀ x, (B).coord z (r • B x) = g (B x)) (m : X) :
+    (B).coord z (r • m) = g m := by
+  have he : ((B).coord z).comp (Algebra.lsmul k k X r) = g := (B).ext h
+  exact DFunLike.congr_fun he m
+
+/-- An incoming step determines the corresponding coordinate of the arrow action. -/
+theorem coord_ofArrow_smul {x z : Position w} (h : Position.Step e x z) (m : X) :
+    (B).coord z (Ideal.Quotient.mk I (ofArrow e) • m) = (B).coord x m := by
+  classical
+  refine coord_smul _ _ _ (fun u => ?_) m
+  by_cases hu : ∃ v, Position.Step e u v
+  · obtain ⟨v, hv⟩ := hu
+    rw [ofArrow_smul_basis _ _ _ hv]
+    have he : v = z ↔ u = x := by
+      constructor
+      · rintro rfl
+        exact hw.step_eq_of_target_eq hv h
+      · rintro rfl
+        exact hw.hasUniqueSteps.eq hv h
+    simp only [Module.Basis.coord_apply, Module.Basis.repr_self_apply, he]
+  · have hne : u ≠ x := fun he => hu ⟨z, he.symm ▸ h⟩
+    rw [ofArrow_smul_basis_eq_zero _ _ _ hu]
+    simp [Module.Basis.coord_apply, hne]
+
+/-- At a position without an incoming step the corresponding row vanishes. -/
+theorem coord_ofArrow_smul_eq_zero {z : Position w} (h : ¬ ∃ x, Position.Step e x z)
+    (m : X) : (B).coord z (Ideal.Quotient.mk I (ofArrow e) • m) = 0 := by
+  classical
+  refine coord_smul _ _ 0 (fun u => ?_) m
+  by_cases hu : ∃ v, Position.Step e u v
+  · obtain ⟨v, hv⟩ := hu
+    have hne : v ≠ z := fun he => h ⟨u, he ▸ hv⟩
+    rw [ofArrow_smul_basis _ _ _ hv]
+    simp [Module.Basis.coord_apply, hne]
+  · rw [ofArrow_smul_basis_eq_zero _ _ _ hu, map_zero, LinearMap.zero_apply]
+
+open Classical in
+/-- The vertex projection keeps precisely the coordinates over that vertex. -/
+@[simp]
+theorem repr_vertexIdempotent_smul (i : Q) (z : Position w) (m : X) :
+    (B).repr (Ideal.Quotient.mk I (vertexIdempotent k i) • m) z =
+      if z.vertex = i then (B).repr m z else 0 := by
+  rw [← Module.Basis.coord_apply, ← Module.Basis.coord_apply]
+  suffices (B).coord z (Ideal.Quotient.mk I (vertexIdempotent k i) • m) =
+      (if z.vertex = i then (B).coord z else 0) m by
+    by_cases h : z.vertex = i
+    · rw [ite_eq_left h] at this ⊢
+      exact this
+    · rw [ite_eq_right h] at this ⊢
+      exact this
+  refine coord_smul _ _ _ (fun u => ?_) m
+  rw [vertexIdempotent_smul_basis]
+  by_cases h : u = z
+  · subst u
+    split <;> simp
+  · simp [apply_ite, ite_apply, Module.Basis.coord_apply, h]
+
+end Coordinates
+
 private theorem smul_eq_of_basis (r : pathAlgebra k Q ⧸ I)
     (f : Module.End k (StringModule hm hle hw))
     (v : StringModule hm hle hw) (h : ∀ x, r • basis hm hle hw x = f (basis hm hle hw x)) :
