@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.ThompsonF.Basic
-import Mathlib.GroupTheory.Perm.Support.Disjoint
+import Mathlib.Algebra.Order.Group.Action.End
 import Mathlib.Order.Fin.Tuple
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.Action.Faithful
 
 /-!
 # The generators of Thompson's group `F`
@@ -330,11 +331,9 @@ theorem inv_x_mul_x_mul_x {k n : ℕ} (hkn : k < n) : (x k)⁻¹ * x n * x k = x
 
 /-- Elements of `F` with disjoint supports commute. -/
 theorem commute_of_forall_apply_eq_or {f g : ThompsonF}
-    (h : ∀ t, (f : ℝ ≃o ℝ) t = t ∨ (g : ℝ ≃o ℝ) t = t) : Commute f g := by
-  have hc := Equiv.Perm.Disjoint.commute (f := (f : ℝ ≃o ℝ).toEquiv)
-    (g := (g : ℝ ≃o ℝ).toEquiv) fun t ↦ by simpa using h t
-  ext t
-  simpa [Equiv.Perm.mul_apply] using congr($hc t)
+    (h : ∀ t, (f : ℝ ≃o ℝ) t = t ∨ (g : ℝ ≃o ℝ) t = t) : Commute f g :=
+  FaithfulSMul.commute_of_smul_eq_self_or_smul_eq_self (α := ℝ) <| by
+    simpa only [Subgroup.smul_def, RelIso.smul_def] using h
 
 /-- `x 0 * (x 1)⁻¹` is the identity on `[3/4, ∞)`. -/
 theorem x_zero_mul_inv_x_one_apply {t : ℝ} (ht : 3 / 4 ≤ t) :

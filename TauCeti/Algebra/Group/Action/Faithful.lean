@@ -7,14 +7,17 @@ module
 
 public import Mathlib.Algebra.Group.Action.Faithful
 public import Mathlib.Algebra.Group.Subgroup.Actions
+import Mathlib.Algebra.Group.Action.Basic
 import Mathlib.Basic.IsEmpty.Basic
+import Mathlib.GroupTheory.Perm.Support.Disjoint
 
 /-!
 # Faithful actions
 
-Three facts on faithful actions (`FaithfulSMul`). A type on which a type with at least two
-elements acts faithfully is not empty. A subgroup of a subgroup that acts faithfully acts
-faithfully. In any semigroup `R` whose left regular action on itself is faithful
+Four facts on faithful actions (`FaithfulSMul`). A type on which a type with at least two
+elements acts faithfully is not empty. Two elements of a group
+acting faithfully commute if each point is fixed by one of them. A subgroup of a subgroup that acts
+faithfully acts faithfully. In any semigroup `R` whose left regular action on itself is faithful
 (`FaithfulSMul R R`), a left identity exists if and only if a two-sided identity exists.
 
 ## Main results
@@ -23,6 +26,8 @@ faithfully. In any semigroup `R` whose left regular action on itself is faithful
   types.
 * `FaithfulSMul.subsingleton`: a type acting faithfully on a type with at most one element has at
   most one element.
+* `FaithfulSMul.commute_of_smul_eq_self_or_smul_eq_self`: for a faithful group action, elements with
+  disjoint supports commute.
 * `Subgroup.faithfulSMul_of_le`: a subgroup contained in a subgroup that acts faithfully acts
   faithfully. For a subgroup of a group that acts faithfully, Mathlib has an instance.
 * `FaithfulSMul.exists_left_identity_iff`: in a semigroup with `FaithfulSMul R R`, a left identity
@@ -48,6 +53,13 @@ one element has at most one element: any two elements of `M` act in the same way
 theorem subsingleton (M α : Type*) [SMul M α] [Subsingleton α] [FaithfulSMul M α] :
     Subsingleton M :=
   ⟨fun _ _ ↦ eq_of_smul_eq_smul fun _ : α ↦ Subsingleton.elim _ _⟩
+
+/-- For a faithful group action, elements with disjoint supports commute. -/
+theorem commute_of_smul_eq_self_or_smul_eq_self {G α : Type*} [Group G] [MulAction G α]
+    [FaithfulSMul G α] {g h : G} (hgh : ∀ x : α, g • x = x ∨ h • x = x) : Commute g h := by
+  have hd : (MulAction.toPerm g : Equiv.Perm α).Disjoint (MulAction.toPerm h) := hgh
+  refine eq_of_smul_eq_smul (α := α) fun x ↦ ?_
+  simpa [mul_smul] using congr($(hd.commute.eq) x)
 
 /-- In a semigroup whose left regular action is faithful, a left identity exists if and only if a
 two-sided identity exists. -/
