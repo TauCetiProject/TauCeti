@@ -89,8 +89,8 @@ The lemmas of `TauCeti.LowDimTopology.Heegaard.MapRegion` apply to `joinBasepoin
 ## References
 
 * P. Ozsváth, A. Stipsicz and Z. Szabó, *Combinatorial Heegaard Floer homology and nice Heegaard
-  diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830), §10
-  (the stable and twisted invariants of multipointed diagrams, and their comparison with
+  diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830), §9
+  (joining the basepoint regions of a multipointed diagram to obtain a diagram for
   `Y # (S¹ × S²) # ⋯ # (S¹ × S²)`).
 * P. Ozsváth and Z. Szabó, *Holomorphic disks, link invariants and the multi-variable Alexander
   polynomial*, Algebr. Geom. Topol. **8** (2008),
