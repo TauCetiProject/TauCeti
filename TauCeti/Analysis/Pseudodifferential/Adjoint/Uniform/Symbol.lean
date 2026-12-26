@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Adjoint.Uniform
+public import TauCeti.Analysis.Pseudodifferential.Adjoint.Uniform.Basic
 public import TauCeti.Analysis.Pseudodifferential.Composition.Uniform.Sharp
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
-import TauCeti.Analysis.Distribution.TestFunction.Inner
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 
 /-!

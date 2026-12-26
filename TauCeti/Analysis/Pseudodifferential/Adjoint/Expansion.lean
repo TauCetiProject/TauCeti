@@ -48,8 +48,8 @@ with an actual remainder symbol after every number of terms:
   `TauCeti.Symbol.exists_norm_mixedDeriv_adjointRemainder_le_sum_seminorm` is uniform in the
   position, and its constant depends on `K` only through the radius of a ball containing `K`; the
   expansion of the adjoints of uniform symbols without support condition, in
-  `TauCeti.Analysis.Pseudodifferential.Adjoint.Uniform`, rests on it. Like `a ↦ a*`, the terms and
-  remainders are conjugate-linear in `a` (`TauCeti.Symbol.adjointTerm_smul`,
+  `TauCeti.Analysis.Pseudodifferential.Adjoint.Uniform.Basic`, rests on it. Like `a ↦ a*`, the
+  terms and remainders are conjugate-linear in `a` (`TauCeti.Symbol.adjointTerm_smul`,
   `TauCeti.Symbol.adjointRemainder_smul`).
 
 ## Proof outline

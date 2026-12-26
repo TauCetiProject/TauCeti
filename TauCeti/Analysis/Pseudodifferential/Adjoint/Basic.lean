@@ -516,23 +516,6 @@ theorem eq_quantizeRightUniformCLM_of_forall_integral_inner_eq (ha : a.IsUniform
     (hB (hu.toSchwartzMap u.contDiff) v hu hv).symm.trans
       (integral_inner_quantizeUniformCLM a ha _ v)
 
-/-- **A symbol is determined by the pairings of its quantization.** Two symbols `b` and `c`, of any
-orders, with `∫ ⟪u, Op(b) v⟫ = ∫ ⟪u, Op(c) v⟫` for all compactly supported Schwartz functions `u`
-and `v` have the same coefficient. -/
-theorem coefficient_eq_of_forall_integral_inner_eq {m' m'' : ℝ} {b : Symbol n W V m'}
-    {c : Symbol n W V m''}
-    (h : ∀ (u : 𝓢(CoordinateSpace n, V)) (v : 𝓢(CoordinateSpace n, W)), HasCompactSupport u →
-      HasCompactSupport v →
-        ∫ x, inner ℂ (u x) (quantizeSchwartzValue b.coefficient v x) =
-          ∫ x, inner ℂ (u x) (quantizeSchwartzValue c.coefficient v x)) :
-    b.coefficient = c.coefficient := by
-  refine coefficient_eq_of_forall_quantizeSchwartzValue_eq fun v hv ↦
-    eq_of_forall_integral_inner_eq_of_continuous (𝕜 := ℂ) (μ := volume)
-      (b.contDiff_quantizeSchwartzValue v).continuous
-      (c.contDiff_quantizeSchwartzValue v).continuous fun u ↦ ?_
-  have hu := u.hasCompactSupport
-  simpa only [HasCompactSupport.toSchwartzMap_toFun] using h (hu.toSchwartzMap u.contDiff) v hu hv
-
 /-- **Uniqueness of the adjoint symbol.** A symbol `b`, of any order, whose quantization is the
 formal adjoint of the quantization of `a` on compactly supported Schwartz functions,
 `∫ ⟪Op(a) u, v⟫ = ∫ ⟪u, Op(b) v⟫`, has the coefficient of the adjoint symbol `a*`. -/
