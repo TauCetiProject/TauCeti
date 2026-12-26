@@ -187,6 +187,16 @@ theorem dvd_mul_left_iff_div_gcd_dvd {m n k : ℕ} (hm : m ≠ 0) :
   conv_lhs => rhs; rw [← Nat.mul_div_cancel' (Nat.gcd_dvd_left m n)]
   exact mul_right_inj' hg.ne'
 
+/-- Moving a positive `m` up to `Nat.lcm m n` multiplies it by a positive factor. -/
+theorem lcm_div_left_pos {m n : ℕ} (hm : 0 < m) (hn : 0 < n) : 0 < Nat.lcm m n / m :=
+  Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero (Nat.lcm_ne_zero hm.ne' hn.ne'))
+    (Nat.dvd_lcm_left m n)) hm
+
+/-- Moving a positive `n` up to `Nat.lcm m n` multiplies it by a positive factor. -/
+theorem lcm_div_right_pos {m n : ℕ} (hm : 0 < m) (hn : 0 < n) : 0 < Nat.lcm m n / n :=
+  Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero (Nat.lcm_ne_zero hm.ne' hn.ne'))
+    (Nat.dvd_lcm_right m n)) hn
+
 /-- `m * (n / gcd m n) = lcm m n`. -/
 theorem mul_div_gcd_eq_lcm (m n : ℕ) : m * (n / m.gcd n) = m.lcm n := by
   rcases eq_or_ne m 0 with rfl | hm0
