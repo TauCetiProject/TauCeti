@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
+import TauCeti.AlgebraicGeometry.VectorBundle.ShortExact
 
 /-!
 # The rank of the dual of a vector bundle
@@ -21,6 +22,9 @@ constant rank `r` has constant rank `r` (`FiniteLocallyFreeSheaf.FixedRank.dual`
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_dual`: `rank E^∨ = rank E`.
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_dual_apply_of_shortExact`: the rank of the
+  dual of the kernel of a surjection of finite locally free sheaves, and
+  `rank_dual_apply_of_shortExact_pullback` for a surjection from `g^* E`.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.dual`: the dual of a finite locally
   free sheaf of constant rank `r`, of constant rank `r`.
 -/
@@ -61,6 +65,33 @@ theorem rank_dual_apply (E : FiniteLocallyFreeSheaf X) (x : X) :
 @[simp]
 theorem rank_dual (E : FiniteLocallyFreeSheaf X) : (dual E).rank = E.rank :=
   LocallyConstant.ext (rank_dual_apply E)
+
+/-- If `E` has rank `k + l` at a point, its dual has rank `l + k` there. -/
+theorem rank_dual_apply_eq_add {E : FiniteLocallyFreeSheaf X} {x : X} {k l : ℕ}
+    (h : E.rank x = k + l) : (dual E).rank x = l + k := by
+  rw [rank_dual_apply, h, add_comm]
+
+/-- Let `0 → K → F → Q → 0` be a short exact sequence of finite locally free sheaves. If `F` has
+rank `k + l` and `Q` has rank `k` at a point, the dual of `K` has rank `l` there. -/
+theorem rank_dual_apply_of_shortExact {K F Q : FiniteLocallyFreeSheaf X} {i : K.obj ⟶ F.obj}
+    {q : F.obj ⟶ Q.obj} {w : i ≫ q = 0} {k l : ℕ} (hS : (ShortComplex.mk i q w).ShortExact) {x : X}
+    (hF : F.rank x = k + l) (hQ : Q.rank x = k) : (dual K).rank x = l := by
+  have hx := rank_apply_of_shortExact hS x
+  rw [rank_dual_apply]
+  omega
+
+/-- Let `0 → K → g^* E → Q → 0` be a short exact sequence of finite locally free sheaves on `T`, for
+a morphism `g : T ⟶ X`. If `E` has rank `k + l` at `g x` and `Q` has rank `k` at `x`, the dual of
+`K` has rank `l` at `x`. -/
+theorem rank_dual_apply_of_shortExact_pullback {T : Scheme.{u}} {g : T ⟶ X}
+    {E : FiniteLocallyFreeSheaf X} {K Q : FiniteLocallyFreeSheaf T}
+    {i : K.obj ⟶ (Scheme.Modules.pullback g).obj E.obj}
+    {q : (Scheme.Modules.pullback g).obj E.obj ⟶ Q.obj} {w : i ≫ q = 0} {k l : ℕ}
+    (hS : (ShortComplex.mk i q w).ShortExact) {x : T} (hE : E.rank (g x) = k + l)
+    (hQ : Q.rank x = k) : (dual K).rank x = l :=
+  rank_dual_apply_of_shortExact
+    (F := ⟨_, Scheme.Modules.isFiniteLocallyFree_pullback g E.property⟩) hS
+    ((rank_mk_pullback_obj_apply g E _ x).trans hE) hQ
 
 namespace FixedRank
 

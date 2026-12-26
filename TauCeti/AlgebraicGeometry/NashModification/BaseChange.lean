@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Functor
 public import TauCeti.AlgebraicGeometry.NashModification.Basic
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange
 
 /-!
@@ -165,23 +164,6 @@ private abbrev nashModificationMapQuotientπ :
       (nashModificationMap_nashModificationToBase g F r U hF hr) (nashModificationι F r U hF hr)
       (nashModificationι_grassmannianToBase F r U hF hr)
 
-/-- The pulled-back quotient is classified by the inclusion of `N(X', g^* F, r, g⁻¹(U))` into the
-Grassmannian of `g^* F`: both morphisms lie over the projection to `X'`, so they agree on the
-scheme-theoretically dense `g⁻¹(U)`. -/
-private theorem grassmannianClassifyingHom_nashModificationMapQuotientπ
-    (hk : ∀ x, ((FiniteLocallyFreeSheaf.pullback (nashModificationMap g F r U hF hr)).obj
-        ((nashModificationToBase F r U hF hr).grassmannianClassifiedQuotient
-          (nashModificationι F r U hF hr)
-          (nashModificationι_grassmannianToBase F r U hF hr))).rank x = r) :
-    nashModificationι ((pullback g).obj F) r (g ⁻¹ᵁ U)
-        (isFiniteLocallyFree_pullback_preimage g F U hF) (rank_pullback_preimage g F r U hF hr) =
-      (nashModificationMapQuotientπ g F r U hF hr).grassmannianClassifyingHom hk := by
-  refine TauCeti.ext_of_isSchemeTheoreticallyDominant
-    (toNashModification ((pullback g).obj F) r (g ⁻¹ᵁ U) _ _)
-    (grassmannianToBase ((pullback g).obj F) r) (by simp) ?_
-  rw [Scheme.Hom.toImage_imageι]
-  exact (eq_nashModificationSection _ _ _ _ _ _ (by simp)).symm
-
 /-- **Compatibility with the universal quotients.** On `N(X', g^* F, r, g⁻¹(U))`, the rank-`r`
 quotient of the pullback of `g^* F` classified by the inclusion into the Grassmannian is the
 pullback along `nashModificationMap` of the rank-`r` quotient of the pullback of `F` on
@@ -198,7 +180,8 @@ def nashModificationMapQuotientIso :
         (nashModificationι F r U hF hr) (nashModificationι_grassmannianToBase F r U hF hr)).obj :=
   (nashModificationMapQuotientπ g F r U hF hr).grassmannianClassifiedQuotientIsoOfEq
       (fun _ ↦ by simp) _ (nashModificationι_grassmannianToBase _ _ _ _ _)
-      (grassmannianClassifyingHom_nashModificationMapQuotientπ g F r U hF hr _) ≪≫
+      (grassmannianClassifyingHom_eq_nashModificationι _ _ _ _ _
+        (nashModificationMapQuotientπ g F r U hF hr) _).symm ≪≫
     (FiniteLocallyFreeSheaf.pullbackCompιIso _).app _
 
 /-- Under `nashModificationMapQuotientIso`, the projection onto the rank-`r` quotient of `g^* F` on

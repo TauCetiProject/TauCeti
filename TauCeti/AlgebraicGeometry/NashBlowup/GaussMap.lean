@@ -172,7 +172,7 @@ def pullbackUniversalQuotientIsoNashCotangent :
           (FiniteLocallyFreeSheaf.free (Spec (.of R)) ι).obj d).obj ≅
       (nashCotangent R X d).obj :=
   (pullbackCoordinateDifferentials R x).nashModificationQuotientIso d _ _ _ (nashCotangentπ R X d)
-    (rank_nashCotangent R X d) (grassmannianClassifyingHom_nashCotangentπ R X d)
+    (rank_nashCotangent R X d)
 
 /-- Under `pullbackUniversalQuotientIsoNashCotangent`, the pullback of the universal projection is
 the composite of the pullback of `e_j ↦ dx_j` with the projection from `ν^* Ω_{X/R}` onto the Nash
@@ -192,7 +192,6 @@ theorem pullback_map_grassmannianUniversalQuotientπ_pullbackUniversalQuotientIs
           (pullbackCoordinateDifferentials R x) ≫ nashCotangentπ R X d :=
   Scheme.Modules.Hom.pullback_map_grassmannianUniversalQuotientπ_nashModificationQuotientIso_hom
     _ d _ _ _ (nashCotangentπ R X d) (rank_nashCotangent R X d)
-    (grassmannianClassifyingHom_nashCotangentπ R X d)
 
 end
 
