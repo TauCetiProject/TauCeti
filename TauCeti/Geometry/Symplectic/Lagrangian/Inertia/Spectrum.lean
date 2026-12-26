@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import TauCeti.Geometry.Symplectic.Lagrangian.Inertia.Index
 
 /-!
@@ -31,6 +32,19 @@ noncomputable def inertiaMatrix (u v w : V) : Matrix (Fin 3) (Fin 3) ℝ :=
      σ u v / 2, 0, σ v w / 2;
      σ w u / 2, σ v w / 2, 0]
 
+/-- The entries are half the cyclic pairings off the diagonal and zero on it. -/
+theorem inertiaMatrix_def (u v w : V) :
+    σ.inertiaMatrix u v w =
+      !![0, σ u v / 2, σ w u / 2;
+         σ u v / 2, 0, σ v w / 2;
+         σ w u / 2, σ v w / 2, 0] := (rfl)
+
+/-- The inertia matrix is symmetric for any three generators. -/
+theorem isSymm_inertiaMatrix (u v w : V) : (σ.inertiaMatrix u v w).IsSymm := by
+  rw [inertiaMatrix_def]
+  ext i j
+  fin_cases i <;> fin_cases j <;> rfl
+
 /-- Evaluation in generator coordinates, valid even when some generators vanish. -/
 theorem dotProduct_inertiaMatrix_mulVec (u v w : V) (x : Fin 3 → ℝ) :
     x ⬝ᵥ (σ.inertiaMatrix u v w *ᵥ x) =
@@ -38,7 +52,7 @@ theorem dotProduct_inertiaMatrix_mulVec (u v w : V) (x : Fin 3 → ℝ) :
         (⟨x 0 • u, Submodule.mem_span_singleton.mpr ⟨_, rfl⟩⟩,
          ⟨x 1 • v, Submodule.mem_span_singleton.mpr ⟨_, rfl⟩⟩,
          ⟨x 2 • w, Submodule.mem_span_singleton.mpr ⟨_, rfl⟩⟩) := by
-  simp [inertiaForm_apply, inertiaMatrix, mulVec, dotProduct, Fin.sum_univ_three]
+  simp [inertiaForm_apply, inertiaMatrix_def, mulVec, dotProduct, Fin.sum_univ_three]
   ring
 
 /-- The characteristic polynomial in terms of the three cyclic half-pairings. -/
@@ -48,7 +62,7 @@ theorem charpoly_inertiaMatrix (u v w : V) :
       let b := C (σ v w / 2)
       let c := C (σ w u / 2)
       X ^ 3 - (a ^ 2 + b ^ 2 + c ^ 2) * X - 2 * a * b * c := by
-  simp [Matrix.charpoly, Matrix.det_fin_three, inertiaMatrix]
+  simp [Matrix.charpoly, Matrix.det_fin_three, inertiaMatrix_def]
   ring
 
 /-- When the third generator pairs with the vertical as the horizontal does, one
