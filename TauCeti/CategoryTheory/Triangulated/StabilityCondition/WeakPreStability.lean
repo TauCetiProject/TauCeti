@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Shift
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.PreStability
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
 # Weak pre-stability conditions
@@ -121,7 +122,7 @@ theorem Z_eq_norm_mul_exp_of_mem {φ : ℝ} (hE : σ.slicing.P φ E) :
   by_cases hE' : IsZero E
   · simp [TriangulatedK0.of_eq_zero_of_isZero hE']
   obtain ⟨m, hm, -, h⟩ := σ.mem_ray φ E hE hE'
-  rw [h, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_of_nonneg hm]
+  rw [h, Complex.norm_ofReal_mul_exp_mul_I hm]
 
 /-- The zero-charge part `A⁰(σ)` of a weak pre-stability condition: the objects of the slice `P 1`
 with central charge zero (compare BLMNPS, Definition 14.3, where `A⁰` is taken in the heart

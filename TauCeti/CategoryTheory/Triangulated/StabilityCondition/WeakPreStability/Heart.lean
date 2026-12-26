@@ -21,9 +21,10 @@ pre-stability conditions with respect to `v` correspond to pairs of a bounded t-
 `C`, with heart `A`, and an additive map `Z : Λ →+ ℂ` whose composite with `K₀(A) → K₀(C)` and `v`
 is a weak stability function on `A` with the Harder–Narasimhan property (BLMNPS, Lemma 14.4):
 `TauCeti.WeakPreStabilityCondition.equivWeakHeartPair`. The slicing of a pair is that of
-Piyaratne–Toda, §2.1. When no nonzero object has charge zero, this is Bridgeland's description of
-pre-stability conditions (Bridgeland, Proposition 5.3). The pair records `Z` on `Λ`, and not only
-the weak stability function on `A`, which does not determine `Z` outside the image of `v`.
+Piyaratne–Toda, §2.1. When no nonzero object of `A` has charge zero, this is Bridgeland's
+description of pre-stability conditions (Bridgeland, Proposition 5.3). The pair records `Z` on `Λ`,
+and not only the weak stability function on `A`, which does not determine `Z` outside the image of
+`v`.
 
 A weak pre-stability condition `σ = (P, Z)` is sent to the t-structure of its slicing at `0`, with
 heart `A = P((0, 1])`, and to `Z`. For `φ ∈ (0, 1]` the nonzero objects of `P(φ)` are the semistable
@@ -60,8 +61,8 @@ semistable objects of `A` and their phases. This slicing has t-structure `t` at 
 * `TauCeti.WeakPreStabilityCondition.hasHNProperty_heartWeakStabilityFunction`: the weak stability
   function on the heart has the Harder–Narasimhan property.
 * `TauCeti.WeakPreStabilityCondition.zeroCharge_heartWeakStabilityFunction_iff`,
-  `TauCeti.WeakPreStabilityCondition.zeroCharge_iff_heart`: the zero-charge part `A⁰(σ)`, defined
-  in `P(1)`, consists of the objects of the heart of charge zero.
+  `TauCeti.WeakPreStabilityCondition.zeroCharge_iff_heart_and_Z_eq_zero`: the zero-charge part
+  `A⁰(σ)`, defined in `P(1)`, consists of the objects of the heart of charge zero.
 
 ## References
 
@@ -112,8 +113,7 @@ variable (σ : WeakPreStabilityCondition v) {E : C}
 theorem arg_Z_of_mem {φ : ℝ} (hφ : φ ∈ Ioc (-1) 1) (hE : σ.slicing.P φ E)
     (hZ : σ.Z (v (TriangulatedK0.of E)) ≠ 0) :
     (σ.Z (v (TriangulatedK0.of E))).arg = Real.pi * φ := by
-  rw [σ.Z_eq_norm_mul_exp_of_mem hE, Complex.arg_ofReal_mul (norm_pos_iff.2 hZ),
-    Complex.arg_exp_mul_I, toIocMod_eq_self]
+  rw [σ.Z_eq_norm_mul_exp_of_mem hE, Complex.arg_ofReal_mul_exp_mul_I (norm_pos_iff.2 hZ)]
   constructor <;> nlinarith [hφ.1, hφ.2, Real.pi_pos]
 
 /-- The central charge of an object with phases in `(0, 1]` is zero or has positive argument. -/
@@ -479,7 +479,7 @@ theorem zeroCharge_heartWeakStabilityFunction_iff :
 
 /-- The zero-charge part `A⁰(σ)`, defined as the objects of `P(1)` with central charge zero,
 consists of the objects of the heart `P((0, 1])` with central charge zero. -/
-theorem zeroCharge_iff_heart :
+theorem zeroCharge_iff_heart_and_Z_eq_zero :
     σ.zeroCharge E ↔ (σ.slicing.tStructure 0).heart E ∧ σ.Z (v (TriangulatedK0.of E)) = 0 := by
   refine ⟨fun h ↦ ?_, fun ⟨hE, h⟩ ↦
     (σ.zeroCharge_heartWeakStabilityFunction_iff (X := ⟨E, hE⟩)).1 (by simpa using h)⟩
