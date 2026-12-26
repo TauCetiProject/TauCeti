@@ -271,12 +271,6 @@ theorem stdComplexSymplecticForm_tames_iff_im_pos (J : AlmostComplexStructure �
     rw [ha]
     exact mul_pos hsq h
 
-/-- The opposite standard structure lies outside the positive component. -/
-theorem stdComplexSymplecticForm_not_tames_neg :
-    ¬ stdComplexSymplecticForm.Tames (-(AlmostComplexStructure.ofComplexModule ℂ)) := by
-  rw [stdComplexSymplecticForm_tames_iff_im_pos]
-  simp [AlmostComplexStructure.ofComplexModule_apply]
-
 /-- Conjugating the real chart puts exactly the negative component in the positive chart.
 Thus the scalar unit-disc chart is used only after choosing the complex orientation. -/
 theorem stdComplexSymplecticForm_tames_transport_conj_iff (J : AlmostComplexStructure ℂ) :

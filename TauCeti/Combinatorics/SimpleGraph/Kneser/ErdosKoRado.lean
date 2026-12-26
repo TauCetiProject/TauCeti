@@ -33,6 +33,8 @@ an enumeration `α ≃ Fin |α|`.
   share at most one vertex.
 * `TauCeti.exists_subset_kneserStar_two`: a coclique of `KG(α, 2)` with at least four members
   lies in a star.
+* `TauCeti.exists_eq_kneserStar_of_isIndepSet_kneserGraph_two`: for `|α| ≥ 5`, the cocliques of
+  `KG(α, 2)` with `|α| - 1` members are the stars.
 
 The proofs are adapted from `ASGT/CocliquesColouringsAndTheta/Kneser.lean` in the lean-ASGT
 project (https://github.com/bjbraams/lean-ASGT).
@@ -172,6 +174,14 @@ theorem exists_subset_kneserStar_two {S : Finset {s : Finset α | s.card = 2}}
         (hbc_mem hD haD).2).trans hCe.symm)]
   have := (card_le_card hsub).trans card_le_three
   omega
+
+/-- For `|α| ≥ 5`, the cocliques of `KG(α, 2)` with `|α| - 1` members are the stars: four or
+more pairwise intersecting `2`-subsets have a common point. -/
+theorem exists_eq_kneserStar_of_isIndepSet_kneserGraph_two {S : Finset {s : Finset α | s.card = 2}}
+    (hS : (kneserGraph α 2).IsIndepSet (S : Set {s : Finset α | s.card = 2}))
+    (hv : 5 ≤ Fintype.card α) (hcard : #S = Fintype.card α - 1) : ∃ a, S = kneserStar 2 a := by
+  obtain ⟨a, ha⟩ := exists_subset_kneserStar_two hS (by omega)
+  exact ⟨a, eq_of_subset_of_card_le ha (by rw [card_kneserStar one_le_two, hcard]; simp)⟩
 
 end Star
 

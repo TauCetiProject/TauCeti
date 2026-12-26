@@ -91,10 +91,7 @@ theorem exists_brokenPoly_sipg_approximation (σ : ℝ) (m : ℕ) :
     (τ := fun i a ↦ tr₂(M, i, a) (Wkp.firstOrder (m + 1) res(M, m, i, u))) v
     (fun _ _ ↦ Lp.memLp _) (by
       intro i a hb
-      rw [hres, (M.cell i).facetTrace_restrictL_eq_zero_of_mem_w1p0Submodule
-        finrank_euclideanSpace_fin ENNReal.ofNat_ne_top a (M.cellOpen_le_domainOpens i)
-        (by simpa only [M.coe_domainOpens, M.frontier_interior_domain] using
-          hb.closedInterior_subset_frontier) hu]
+      rw [hres, M.facetTrace_restrictL_eq_zero_of_isBoundaryFacet ENNReal.ofNat_ne_top hb hu]
       exact Lp.coeFn_zero _ _ _) (by
       intro i a j b h
       rw [hres, hres]
