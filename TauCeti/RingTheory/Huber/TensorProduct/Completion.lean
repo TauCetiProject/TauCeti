@@ -13,7 +13,6 @@ import TauCeti.RingTheory.Huber.Completion.Basic
 import TauCeti.RingTheory.Huber.AdicHom.Completion
 import TauCeti.Topology.Algebra.UniformRing
 import TauCeti.Topology.Algebra.Nonarchimedean.Completion.Surjective
-import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
 # The separated completed tensor ring

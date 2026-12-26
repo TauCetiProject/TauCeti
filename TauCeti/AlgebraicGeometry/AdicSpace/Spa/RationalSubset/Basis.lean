@@ -51,9 +51,10 @@ the basis arguments uses it.
 
 ## Main results
 
-* `TauCeti.ValuationSpectrum.exists_span_eq_top_and_mem_rationalSubset_insert_pow`: at a point of
-  `Spa(A,A⁺)`, finitely many elements bounded by `d ∉ supp x` are among the numerators of a
-  rational subset `R(T/d)` containing the point, with `T · A = A`.
+* `TauCeti.ValuationSpectrum.exists_span_eq_top_and_mem_rationalSubset_insert_pow`: if `A` has a
+  pseudo-uniformiser, then at a point `x` of `Spa(A,A⁺)` finitely many elements bounded by
+  `d ∉ supp x` are among the numerators of a rational subset `R(T/d)` containing `x`, with
+  `T · A = A`.
 * `TauCeti.ValuationSpectrum.val_preimage_rationalSubset_mem_spaRationalFamily_of_isUnit_mem`:
   if some numerator `u ∈ T` is a unit, then `R(T/s)` belongs to the rational family.
 * `TauCeti.ValuationSpectrum.val_preimage_rationalSubset_mem_spaRationalFamily_of_isUnit`: a
