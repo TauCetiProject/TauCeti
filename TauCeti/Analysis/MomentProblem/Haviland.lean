@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Degrees
 public import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Adapted
 public import TauCeti.Topology.ContinuousMap.MvPolynomial
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
@@ -27,6 +28,8 @@ polynomial `p` that is nonnegative on `K`.
 ## Main statements
 
 * `TauCeti.haviland`: **Haviland's theorem**.
+* `TauCeti.stochel`: a functional has a representing measure on a closed set if and only if
+  each even-degree truncation has one.
 * `TauCeti.isAdapted_range_toContinuousMapOnAlgHom`: the restrictions of polynomials to a closed
   set `K ⊆ ℝ^ι`, for finite `ι`, form an adapted subspace of `C(K, ℝ)`.
 * `TauCeti.IsMomentFunctional.mono`, `TauCeti.IsMomentFunctional.nonneg`: a `K`-moment functional
@@ -48,7 +51,7 @@ space `K`.
 * E. K. Haviland, *On the momentum problem for distribution functions in more than one dimension.
   II*, Amer. J. Math. 58 (1936), 164–168.
 * K. Schmüdgen, *The Moment Problem*, Graduate Texts in Mathematics 277, Springer, 2017,
-  Definition 1.2 (p. 14) and Theorem 1.12 (p. 17).
+  Definition 1.2 (p. 14), Theorem 1.12 (p. 17) and Theorem 17.7 (p. 419).
 -/
 
 public section
@@ -75,6 +78,14 @@ theorem isMomentFunctional_iff : IsMomentFunctional K L ↔
 
 namespace IsMomentFunctional
 
+/-- A moment functional admits a finite representing measure. -/
+theorem exists_isFiniteMeasure (h : IsMomentFunctional K L) :
+    ∃ μ : Measure (ι → ℝ), IsFiniteMeasure μ ∧ μ Kᶜ = 0 ∧
+      ∀ p : MvPolynomial ι ℝ, Integrable (fun x ↦ eval x p) μ ∧ ∫ x, eval x p ∂μ = L p := by
+  obtain ⟨μ, hμ, hL⟩ := h
+  exact ⟨μ, (integrable_const_iff_isFiniteMeasure (one_ne_zero : (1 : ℝ) ≠ 0)).mp
+    (by simpa using (hL 1).1), hμ, hL⟩
+
 /-- A `K`-moment functional is a `K'`-moment functional for every larger set `K'`. -/
 theorem mono (h : IsMomentFunctional K L) (hK : K ⊆ K') : IsMomentFunctional K' L :=
   let ⟨μ, hμK, hμ⟩ := h
@@ -91,13 +102,18 @@ theorem nonneg (h : IsMomentFunctional K L) {p : MvPolynomial ι ℝ}
 
 end IsMomentFunctional
 
+/-- The zero measure represents the zero functional on every set. -/
+@[simp]
+theorem isMomentFunctional_zero (K : Set (ι → ℝ)) : IsMomentFunctional K 0 :=
+  ⟨0, by simp, by simp⟩
+
 /-- The only `∅`-moment functional is `0`. -/
 @[simp]
 theorem isMomentFunctional_empty_iff : IsMomentFunctional ∅ L ↔ L = 0 := by
   refine ⟨fun h ↦ LinearMap.ext fun p ↦ le_antisymm ?_ (h.nonneg (by simp)), ?_⟩
   · simpa using h.nonneg (p := -p) (by simp)
   · rintro rfl
-    exact ⟨0, by simp, fun p ↦ by simp⟩
+    exact isMomentFunctional_zero _
 
 /-- For countably many variables, evaluation at a point `a` is a `K`-moment functional exactly when
 `a ∈ K`. In particular, in one variable, evaluation at `2` is not a `[-1, 1]`-moment functional. -/
@@ -171,5 +187,18 @@ theorem haviland [Finite ι] (hK : IsClosed K) (L : MvPolynomial ι ℝ →ₗ[�
   · have hRp : ⇑(R p : C(K, ℝ)) = fun x : K ↦ eval x.val p := funext (hR p)
     rw [hemb.integrable_map_iff, hemb.integral_map, Function.comp_def, ← hL']
     simpa only [hRp] using hμ (R p)
+
+/-- **Stochel's theorem.** A functional on polynomials has a representing measure on a
+closed set if and only if each even-degree truncation does. The measures need not be
+compatible across degrees. -/
+theorem stochel [Finite ι] (hK : IsClosed K) :
+    IsMomentFunctional K L ↔ ∀ n : ℕ, ∃ μ : Measure (ι → ℝ), μ Kᶜ = 0 ∧
+      ∀ p : MvPolynomial ι ℝ, p.totalDegree ≤ 2 * n →
+        Integrable (fun x ↦ eval x p) μ ∧ ∫ x, eval x p ∂μ = L p := by
+  refine ⟨fun ⟨μ, hμ, hL⟩ _ ↦ ⟨μ, hμ, fun p _ ↦ hL p⟩, fun h ↦ (haviland hK L).mp ?_⟩
+  intro p hp
+  obtain ⟨μ, hμ, hL⟩ := h p.totalDegree
+  rw [← (hL p (by omega)).2]
+  exact integral_nonneg_of_ae (ae_iff.mpr hμ |>.mono hp)
 
 end TauCeti
