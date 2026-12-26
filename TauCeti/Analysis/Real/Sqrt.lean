@@ -291,6 +291,12 @@ theorem inv_sqrt_le_of_inv_sq_le {ρ d : ℝ} (hd : 0 < d) (h : (d ^ 2)⁻¹ ≤
 theorem sqrt_sq_mul (x y : ℝ) : √(x ^ 2 * y) = |x| * √y := by
   rw [sqrt_mul (sq_nonneg _), sqrt_sq_eq_abs]
 
+/-- Factor a positive scale out of the square root of its square plus a real offset. -/
+theorem sqrt_sq_add_eq_mul_sqrt {x : ℝ} (hx : 0 < x) (y : ℝ) :
+    √(x ^ 2 + y) = x * √(1 + y / x ^ 2) := by
+  have hfac : x ^ 2 + y = x ^ 2 * (1 + y / x ^ 2) := by field_simp
+  rw [hfac, sqrt_sq_mul, abs_of_pos hx]
+
 /-- A square factor comes out of a square root as its absolute value, on the right:
 `√(x * y ^ 2) = √x * |y|`. -/
 theorem sqrt_mul_sq (x y : ℝ) : √(x * y ^ 2) = √x * |y| := by
@@ -851,10 +857,7 @@ theorem tendsto_div_mul_add_sqrt_sq_add_atTop (α : ℝ) {β : ℝ} (hβ : β �
   rw [zero_div] at h
   refine h.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with y hy
-  have hs : √(y ^ 2 + c) = y * √(1 + c / y ^ 2) := by
-    have hfac : y ^ 2 + c = y ^ 2 * (1 + c / y ^ 2) := by field_simp
-    rw [hfac, sqrt_sq_mul, abs_of_pos hy]
-  simp only [Pi.div_apply, hs, div_div]
+  simp only [Pi.div_apply, sqrt_sq_add_eq_mul_sqrt hy, div_div]
   ring
 
 /-- The forward difference of the square root is asymptotic to its derivative:

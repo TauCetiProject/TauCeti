@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Coulomb.Wave
 
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Relations
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Contiguous
+import TauCeti.Basic.Complex.Basic
 
 /-!
 # Recurrence in `ℓ` and ladder relations for the Coulomb waves
@@ -93,21 +95,6 @@ private theorem IsLadder.reflect {r s ρ : ℝ} {X Y : ℝ → ℂ} (h : IsLadde
 
 /-! ### The ladder relations in the variable `z = -2iρ` -/
 
-/-- The derivative of `z ^ n e^{-z/2} u(z)`. -/
-private theorem hasDerivAt_pow_mul_exp_mul {u : ℂ → ℂ} {u' z : ℂ} (n : ℕ) (hz : z ≠ 0)
-    (hu : HasDerivAt u u' z) :
-    HasDerivAt (fun z => z ^ n * cexp (-z / 2) * u z)
-      (z ^ n * cexp (-z / 2) * ((n / z - 1 / 2) * u z + u')) z := by
-  have he : HasDerivAt (fun z : ℂ => cexp (-z / 2)) (cexp (-z / 2) * (-1 / 2)) z :=
-    ((hasDerivAt_neg z).div_const 2).cexp
-  refine (((hasDerivAt_pow n z).mul he).mul hu).congr_deriv ?_
-  rcases n with _ | n
-  · simp only [pow_zero, Nat.cast_zero, Pi.mul_apply]
-    ring
-  · simp only [Nat.add_sub_cancel, pow_succ, Pi.mul_apply]
-    field_simp
-    ring
-
 /-- Let `u` and `v` be functions whose derivatives at `z = -2iρ` are the combinations `hu'` and
 `hv'` of `u(z)` and `v(z)`. Then the multiples by `k` and `k'` of `z ^ (ℓ + 1) e^{-z/2} u(z)` and
 `z ^ (ℓ + 2) e^{-z/2} v(z)` satisfy the ladder relations in `ρ`, provided that `k` and `k'` match
@@ -134,8 +121,12 @@ private theorem isLadder_of_hasDerivAt (ℓ : ℕ) {u v : ℂ → ℂ} {u' v' p 
     push_cast
     field_simp
     linear_combination (η : ℂ) * ρ * I_sq
-  have hf := ((hasDerivAt_pow_mul_exp_mul (ℓ + 1) hz hu).comp ρ hlin).const_mul k
-  have hg := ((hasDerivAt_pow_mul_exp_mul (ℓ + 1 + 1) hz hv).comp ρ hlin).const_mul k'
+  have hzs : -2 * (ρ : ℂ) * I ∈ slitPlane := by simp [mem_slitPlane_iff, hρ]
+  have hf := hasDerivAt_exp_mul_cpow_mul (p := ((ℓ + 1 : ℕ) : ℂ)) hu hzs
+  have hg := hasDerivAt_exp_mul_cpow_mul (p := ((ℓ + 1 + 1 : ℕ) : ℂ)) hv hzs
+  simp only [cpow_natCast, ← neg_div, mul_comm (cexp _)] at hf hg
+  have hf := (hf.comp ρ hlin).const_mul k
+  have hg := (hg.comp ρ hlin).const_mul k'
   rw [IsLadder, hs]
   generalize -2 * (ρ : ℂ) * I = z at *
   have hu'' : u' = ((ℓ + 1 + η * I) * u z + p * z * v z) / (2 * (ℓ + 1)) := by
@@ -161,19 +152,12 @@ private theorem isLadder_of_hasDerivAt (ℓ : ℕ) {u v : ℂ → ℂ} {u' v' p 
 private theorem ofReal_sqrt_mul_self (ℓ : ℕ) (η : ℝ) :
     (√(1 + η ^ 2 / ((ℓ : ℝ) + 1) ^ 2) : ℂ) * √(1 + η ^ 2 / ((ℓ : ℝ) + 1) ^ 2) *
       ((ℓ : ℂ) + 1) ^ 2 = (ℓ + 1 + η * I) * (ℓ + 1 - η * I) := by
-  have hL : (ℓ : ℂ) + 1 ≠ 0 := Nat.cast_add_one_ne_zero ℓ
-  rw [← ofReal_mul, Real.mul_self_sqrt (by positivity)]
-  push_cast
-  field_simp
-  linear_combination (η : ℂ) ^ 2 * I_sq
-
-/-- `((ℓ + 1)² + η²)^{1/2} = (ℓ + 1) R_{ℓ+1}`. -/
-private theorem sqrt_add_sq_eq_mul_sqrt (ℓ : ℕ) (η : ℝ) :
-    √(((ℓ : ℝ) + 1) ^ 2 + η ^ 2) = (ℓ + 1) * √(1 + η ^ 2 / ((ℓ : ℝ) + 1) ^ 2) := by
-  have hL : (0 : ℝ) < (ℓ : ℝ) + 1 := Nat.cast_add_one_pos ℓ
-  rw [← Real.sqrt_sq hL.le, ← Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hL.le]
-  congr 1
-  field_simp
+  have h := Complex.mul_conj (((ℓ : ℝ) + 1 : ℝ) + η * I)
+  rw [normSq_eq_norm_sq, norm_add_mul_I,
+    Real.sqrt_sq_add_eq_mul_sqrt (Nat.cast_add_one_pos ℓ)] at h
+  simp only [ofReal_pow, ofReal_mul, ofReal_add, ofReal_natCast, ofReal_one, map_add, map_mul,
+    conj_ofReal, conj_natCast, map_one, conj_I, mul_neg, ← sub_eq_add_neg] at h
+  linear_combination -h
 
 /-! ### The regular wave -/
 
@@ -202,7 +186,8 @@ private theorem isLadder_coulombF (ℓ : ℕ) (η : ℝ) {ρ : ℝ} (hρ : ρ �
       push_cast
       ring
     simp only [k]
-    rw [hfac, coulombC_succ, sqrt_add_sq_eq_mul_sqrt, pow_succ (I / 2) (ℓ + 1)]
+    rw [hfac, coulombC_succ, Real.sqrt_sq_add_eq_mul_sqrt (Nat.cast_add_one_pos ℓ),
+      pow_succ (I / 2) (ℓ + 1)]
     push_cast
     rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_mul_eq_mul_div,
       div_eq_iff (mul_ne_zero hL h3)]
@@ -238,7 +223,7 @@ private theorem exp_coulombPhase_succ (ℓ : ℕ) (η : ℝ) :
         ((-I) ^ ℓ * cexp ((π * η / 2 : ℝ) + (coulombPhase ℓ η : ℂ) * I)) := by
   have h := Complex.norm_mul_exp_arctan_natCast_add_one_add_mul_I ℓ η
   have hn : ‖(ℓ : ℂ) + 1 + η * I‖ = (ℓ + 1) * √(1 + η ^ 2 / ((ℓ : ℝ) + 1) ^ 2) := by
-    rw [← sqrt_add_sq_eq_mul_sqrt]
+    rw [← Real.sqrt_sq_add_eq_mul_sqrt (Nat.cast_add_one_pos ℓ)]
     simpa using Complex.norm_add_mul_I ((ℓ : ℝ) + 1) η
   rw [hn] at h
   push_cast at h
@@ -270,8 +255,8 @@ private theorem isLadder_coulombHPlus_of_pos (ℓ : ℕ) (η : ℝ) {ρ : ℝ} (
     ring
   have hk := exp_coulombPhase_succ ℓ η
   have hrr := ofReal_sqrt_mul_self ℓ η
-  have ha₀ : (ℓ : ℂ) + 1 + η * I ≠ 0 := fun h => by
-    simpa using (Nat.cast_add_one_pos (α := ℝ) ℓ).ne' (by simpa using congrArg re h)
+  have ha₀ : (ℓ : ℂ) + 1 + η * I ≠ 0 :=
+    ne_zero_of_re_pos (re_natCast_add_one_add_mul_I_pos ℓ η)
   have hzρ : -2 * (ρ : ℂ) * I ≠ 0 := by simp [hρ.ne']
   have hzs : -2 * (ρ : ℂ) * I ∈ slitPlane := by simp [mem_slitPlane_iff, hρ.ne']
   set z : ℂ := -2 * ρ * I with hz
