@@ -42,8 +42,6 @@ integer.
 * `HeckeRing.GL2.Newform.eq_of_forall_prime_qExpansion_coeff_eq`: two trivial-nebentypus
   newforms of the same level and weight whose coefficients agree at the primes `p` with
   `12 p ≤ k μ(N)` are equal.
-* `HeckeRing.GL2.Newform.exists_qExpansion_coeff_eq_intCast_of_forall_algEquiv_apply_eq`: a
-  Fourier coefficient of a newform fixed by every automorphism of `ℂ` is an integer.
 * `HeckeRing.GL2.Newform.rationality_of_small_prime_coefficients`: a trivial-nebentypus newform
   whose coefficients at those primes are integers has integral Fourier coefficients.
 
@@ -92,19 +90,6 @@ theorem eq_of_forall_prime_qExpansion_coeff_eq {f g : Newform N k} (hf : f.χ = 
   rw [hF, hG] at hfg
   exact Newform.ext (CuspForm.ext (congrFun hfg))
 
-/-- **A Galois-invariant Fourier coefficient of a newform is an integer**: if the Fourier
-coefficient `a_n(f)` of a newform `f` is fixed by every automorphism of `ℂ`, then it lies in `ℤ`. -/
-theorem exists_qExpansion_coeff_eq_intCast_of_forall_algEquiv_apply_eq (f : Newform N k) (n : ℕ)
-    (h : ∀ σ : ℂ ≃ₐ[ℚ] ℂ,
-      σ ((qExpansion 1 f.toCuspForm).coeff n) = (qExpansion 1 f.toCuspForm).coeff n) :
-    ∃ z : ℤ, (qExpansion 1 f.toCuspForm).coeff n = z := by
-  -- `a_n(f)` is rational, and an algebraic integer, hence an integer
-  obtain ⟨r, hr⟩ := (IsAlgClosed.mem_range_algebraMap_iff_fixed (K := ℚ) _).2 h
-  have hint := f.isIntegral_qExpansion_coeff n
-  rw [← hr, isIntegral_algebraMap_iff] at hint
-  obtain ⟨z, rfl⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint
-  exact ⟨z, by rw [← hr]; simp⟩
-
 /-- **Rationality from finitely many prime coefficients** (Kraus, Lemma 1). Let `f` be a newform
 of level `N` and weight `k` with trivial nebentypus. If its Fourier coefficient `a_q(f)` is an
 integer at every prime `q` with `12 q ≤ k [SL(2, ℤ) : Γ₀(N)]`, then every Fourier coefficient of
@@ -123,7 +108,7 @@ theorem rationality_of_small_prime_coefficients (f : Newform N k) (hχ : f.χ = 
       obtain ⟨z, hz⟩ := hsmall p hp hpB
       rw [hg, PowerSeries.coeff_map, hz, map_intCast]
     simpa [hgf] using (congrArg (PowerSeries.coeff n) hg).symm
-  exact f.exists_qExpansion_coeff_eq_intCast_of_forall_algEquiv_apply_eq n
-    fun τ ↦ hfix τ.toRingEquiv
+  exact IsAlgClosed.exists_eq_intCast_of_isIntegral_of_forall_algEquiv_apply_eq
+    (f.isIntegral_qExpansion_coeff n) fun τ ↦ hfix τ.toRingEquiv
 
 end HeckeRing.GL2.Newform

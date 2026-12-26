@@ -8,8 +8,9 @@ module
 public import Mathlib.AlgebraicGeometry.EllipticCurve.LFunction
 public import TauCeti.NumberTheory.ModularForms.Newforms.Galois.Orbit
 public import TauCeti.NumberTheory.ModularForms.Newforms.Newform
+import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.NumberTheory.ModularForms.Newforms.Coefficient
-import TauCeti.NumberTheory.ModularForms.Newforms.Rationality
+import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
 import TauCeti.NumberTheory.ModularForms.Newforms.StrongMultiplicityOne.Basic
 
 /-!
@@ -197,8 +198,9 @@ index, the indices dividing the level included. -/
 theorem exists_qExpansion_coeff_eq_intCast (h : E.IsNewformOf F) (n : ℕ) :
     ∃ z : ℤ, (qExpansion 1 F.toCuspForm).coeff n = z :=
   -- every automorphism of `ℂ` fixes `F`, hence its coefficients
-  F.exists_qExpansion_coeff_eq_intCast_of_forall_algEquiv_apply_eq n fun σ ↦ by
-    rw [← Newform.qExpansion_coeff_smul, h.smul_eq_self]
+  TauCeti.IsAlgClosed.exists_eq_intCast_of_isIntegral_of_forall_algEquiv_apply_eq
+    (F.isIntegral_qExpansion_coeff n) fun σ ↦ by
+      rw [← Newform.qExpansion_coeff_smul, h.smul_eq_self]
 
 /-- **The coefficient field of an attached newform is `ℚ`**: the field generated over `ℚ` by its
 Fourier coefficients is `ℚ` itself. -/
