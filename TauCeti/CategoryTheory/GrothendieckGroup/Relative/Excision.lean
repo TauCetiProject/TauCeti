@@ -196,8 +196,8 @@ theorem map_surjective_of_fullyFaithful_patchingFunctor [HasZeroObject C'] [IsId
   -- Add an identity triple so that the second object is in the image of `F`.
   obtain ⟨S, Q, ⟨g⟩⟩ := Functor.IsSummandDense.exists_biprod_iso F B
   obtain ⟨S', R, ⟨k⟩⟩ := Functor.IsSummandDense.exists_biprod_iso F (A ⊞ S)
-  obtain ⟨x, ⟨f⟩⟩ := exists_tripleMap_iso h (T'.mapBiprod A S ≪≫ biprod.mapIso σ (Iso.refl _) ≪≫
-    (T'.mapBiprod B S).symm ≪≫ T'.mapIso g)
+  obtain ⟨x, ⟨f⟩⟩ := exists_tripleMap_iso h (Functor.mapBiprodIso σ
+    (Iso.refl (T'.obj S)) ≪≫ T'.mapIso g)
       ((BinaryBiproduct.bicone (A ⊞ S) S').retract_left.trans (.ofIso k))
   exact ⟨of x, (map_of F G e x).trans ((of_congr f).trans (of_biprod_refl_trans_mapIso σ S g))⟩
 

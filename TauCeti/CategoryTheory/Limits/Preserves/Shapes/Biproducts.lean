@@ -105,6 +105,10 @@ variable {C D E B : Type*} [Category* C] [Category* D] [Category* E] [Category* 
 noncomputable def mapBiprodIso : F.obj (X ⊞ Y) ≅ G.obj (X' ⊞ Y') :=
   F.mapBiprod X Y ≪≫ biprod.mapIso g h ≪≫ (G.mapBiprod X' Y').symm
 
+theorem mapBiprodIso_def :
+    mapBiprodIso g h = F.mapBiprod X Y ≪≫ biprod.mapIso g h ≪≫ (G.mapBiprod X' Y').symm :=
+  (rfl)
+
 @[reassoc (attr := simp)]
 theorem mapBiprodIso_hom_fst :
     (mapBiprodIso g h).hom ≫ G.map biprod.fst = F.map biprod.fst ≫ g.hom := by

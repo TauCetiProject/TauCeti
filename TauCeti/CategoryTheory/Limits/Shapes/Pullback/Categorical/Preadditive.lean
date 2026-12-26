@@ -67,13 +67,11 @@ variable (x y : F ⊡ G) [HasBinaryBiproduct x.fst y.fst] [HasBinaryBiproduct x.
 /-- The componentwise binary bicone in `F ⊡ G`. -/
 -- Its point must reduce in the types of the comparison and four biproduct arrow formulas.
 @[expose] noncomputable def binaryBicone : BinaryBicone x y :=
-  let isoF := F.mapBiprod x.fst y.fst
-  let isoG := (G.mapBiprod x.snd y.snd).symm
-  { pt := ⟨x.fst ⊞ y.fst, x.snd ⊞ y.snd, isoF ≪≫ biprod.mapIso x.iso y.iso ≪≫ isoG⟩
-    fst := ⟨biprod.fst, biprod.fst, by simp [isoF, isoG]⟩
-    snd := ⟨biprod.snd, biprod.snd, by simp [isoF, isoG]⟩
-    inl := ⟨biprod.inl, biprod.inl, by simp [isoF, isoG]⟩
-    inr := ⟨biprod.inr, biprod.inr, by simp [isoF, isoG]⟩
+  { pt := ⟨x.fst ⊞ y.fst, x.snd ⊞ y.snd, Functor.mapBiprodIso x.iso y.iso⟩
+    fst := ⟨biprod.fst, biprod.fst, (Functor.mapBiprodIso_hom_fst x.iso y.iso).symm⟩
+    snd := ⟨biprod.snd, biprod.snd, (Functor.mapBiprodIso_hom_snd x.iso y.iso).symm⟩
+    inl := ⟨biprod.inl, biprod.inl, Functor.inl_mapBiprodIso_hom x.iso y.iso⟩
+    inr := ⟨biprod.inr, biprod.inr, Functor.inr_mapBiprodIso_hom x.iso y.iso⟩
     inl_fst := hom_ext biprod.inl_fst biprod.inl_fst
     inl_snd := hom_ext biprod.inl_snd biprod.inl_snd
     inr_fst := hom_ext biprod.inr_fst biprod.inr_fst
@@ -87,7 +85,7 @@ variable (x y : F ⊡ G) [HasBinaryBiproduct x.fst y.fst] [HasBinaryBiproduct x.
 
 theorem binaryBicone_pt_iso :
     (binaryBicone x y).pt.iso =
-      F.mapBiprod x.fst y.fst ≪≫ biprod.mapIso x.iso y.iso ≪≫ (G.mapBiprod x.snd y.snd).symm :=
+      Functor.mapBiprodIso x.iso y.iso :=
   (rfl)
 
 @[simp] theorem binaryBicone_fst_fst :
@@ -117,22 +115,22 @@ theorem binaryBicone_pt_iso :
 @[reassoc (attr := simp)]
 theorem binaryBicone_pt_iso_hom_map_fst :
     (binaryBicone x y).pt.iso.hom ≫ G.map biprod.fst = F.map biprod.fst ≫ x.iso.hom :=
-  (binaryBicone x y).fst.w.symm
+  Functor.mapBiprodIso_hom_fst x.iso y.iso
 
 @[reassoc (attr := simp)]
 theorem binaryBicone_pt_iso_hom_map_snd :
     (binaryBicone x y).pt.iso.hom ≫ G.map biprod.snd = F.map biprod.snd ≫ y.iso.hom :=
-  (binaryBicone x y).snd.w.symm
+  Functor.mapBiprodIso_hom_snd x.iso y.iso
 
 @[reassoc, simp]
 theorem map_inl_binaryBicone_pt_iso_hom :
     F.map biprod.inl ≫ (binaryBicone x y).pt.iso.hom = x.iso.hom ≫ G.map biprod.inl :=
-  (binaryBicone x y).inl.w
+  Functor.inl_mapBiprodIso_hom x.iso y.iso
 
 @[reassoc, simp]
 theorem map_inr_binaryBicone_pt_iso_hom :
     F.map biprod.inr ≫ (binaryBicone x y).pt.iso.hom = y.iso.hom ≫ G.map biprod.inr :=
-  (binaryBicone x y).inr.w
+  Functor.inr_mapBiprodIso_hom x.iso y.iso
 
 private noncomputable def binaryBiconeIsLimit : IsLimit (binaryBicone x y).toCone :=
   BinaryFan.isLimitMk
