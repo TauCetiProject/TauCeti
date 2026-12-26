@@ -41,7 +41,7 @@ invertible `2 × 2` matrix over `k` has nonzero determinant, so the construction
   class of matrices by `Matrix.GeneralLinearGroup.pglEquivAlgEquiv_mk`.
 * `TauCeti.RatFunc.rescale`: the action of units by substitution of `q X` for `X`.
 * `TauCeti.RatFunc.translationAut`: the translation `X ↦ X + b`.
-* `TauCeti.RatFunc.inversionAut`: the inversion `X ↦ q / X` for a unit `q`.
+* `Units.ratFuncInversionAut`: the inversion `X ↦ q / X` for a unit `q`, an involution.
 * `TauCeti.RatFunc.branchPointAut`: the homomorphism `Perm (Fin 3) →* Aut(k(X)/k)` of the six
   substitutions `X`, `1 - X`, `X / (X - 1)`, `1 / X`, `(X - 1) / X` and `1 / (1 - X)` permuting
   `0, 1, ∞`, with its values at `X` on the five nonidentity permutations
@@ -521,19 +521,6 @@ theorem infinite_algEquiv [Infinite K] : Infinite (RatFunc K ≃ₐ[K] RatFunc K
 
 end Translation
 
-section Inversion
-
-/-- The **inversion automorphism** `X ↦ q / X` of `k(X)`, for a unit `q`. -/
-noncomputable def inversionAut (q : Kˣ) : RatFunc K ≃ₐ[K] RatFunc K :=
-  mobiusAutOf (a := 0) (b := (q : K)) (c := 1) (d := 0) (by simp)
-
-/-- Inversion sends the rational coordinate to `q / X`. -/
-@[simp]
-theorem inversionAut_X (q : Kˣ) : inversionAut q X = C (q : K) / X := by
-  simp [inversionAut, mobiusOf_def]
-
-end Inversion
-
 section Finite
 
 /-- **The automorphism group of `k(X)` over a finite field is finite**, because it is `PGL₂(k)`. -/
@@ -729,3 +716,34 @@ theorem branchPointAut_swap_zero_two_rescale (f : RatFunc K) (q : Kˣ) :
   exact DFunLike.congr_fun h f
 
 end RatFunc
+
+namespace Units
+
+open _root_.RatFunc TauCeti.RatFunc
+
+variable {K : Type*} [Field K]
+
+/-- The **inversion automorphism** `X ↦ q / X` of `k(X)`, for a unit `q`. -/
+noncomputable def ratFuncInversionAut (q : Kˣ) : RatFunc K ≃ₐ[K] RatFunc K :=
+  mobiusAutOf (a := 0) (b := (q : K)) (c := 1) (d := 0) (by simp)
+
+/-- Inversion sends the rational coordinate to `q / X`. -/
+@[simp]
+theorem ratFuncInversionAut_X (q : Kˣ) : q.ratFuncInversionAut X = C (q : K) / X := by
+  simp [ratFuncInversionAut, mobiusOf_def]
+
+/-- **Inversion is an involution**: `X ↦ q / X ↦ q / (q / X) = X`. -/
+@[simp]
+theorem ratFuncInversionAut_ratFuncInversionAut (q : Kˣ) (f : RatFunc K) :
+    q.ratFuncInversionAut (q.ratFuncInversionAut f) = f := by
+  have h : q.ratFuncInversionAut * q.ratFuncInversionAut = 1 :=
+    algEquiv_ext (by simp [AlgEquiv.mul_apply, ← algebraMap_eq_C])
+  exact DFunLike.congr_fun h f
+
+/-- Inversion is its own inverse. -/
+@[simp]
+theorem ratFuncInversionAut_symm (q : Kˣ) : q.ratFuncInversionAut.symm = q.ratFuncInversionAut :=
+  AlgEquiv.ext fun f ↦ by
+    rw [AlgEquiv.symm_apply_eq, ratFuncInversionAut_ratFuncInversionAut]
+
+end Units
