@@ -255,7 +255,8 @@ def labels : {s t : WebBoundary Λ} → WebExpr Λ s t → List Λ
   subst hs ht
   rfl
 
-/-- Reflection lists the edge labels of the two stacked factors in the opposite order. -/
+/-- Reflection preserves which labels occur on edges. The label lists themselves may differ
+in order, since reflection reverses stacking. -/
 @[simp] theorem mem_labels_flip {a : Λ} (f : WebExpr Λ s t) :
     a ∈ f.flip.labels ↔ a ∈ f.labels := by
   induction f <;> simp_all [or_comm]

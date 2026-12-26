@@ -163,7 +163,7 @@ theorem range_map_coeAddHom :
   refine ⟨?_, fun hs ↦ ⟨toPNat s, by simpa using eraseZero_eq_self.2 hs⟩⟩
   rintro ⟨s, rfl⟩ x hx
   obtain ⟨y, -, rfl⟩ := List.mem_map.1 hx
-  exact y.1.ne_zero
+  simpa only [Prod.map_fst, PNat.coeAddHom_apply] using y.1.ne_zero
 
 end WebBoundary
 
@@ -189,14 +189,18 @@ def toPNat : {s t : WebBoundary ℕ} → WebExpr ℕ s t → WebExpr ℕ+ s.toPN
     if ha : a = 0 then (id _).cast (by subst ha; simp only [Nat.zero_add] at h; simp [h]) rfl
     else if hb : b = 0 then (id _).cast (by subst hb; simp [← h]) rfl
     else (merge (a := ⟨a, Nat.pos_of_ne_zero ha⟩) (b := ⟨b, Nat.pos_of_ne_zero hb⟩)
-        (c := ⟨c, by omega⟩) (PNat.eq (by exact h))).cast
+        (c := ⟨c, by omega⟩)
+        (PNat.eq ((PNat.add_coe _ _).trans
+          (by rw [PNat.mk_coe, PNat.mk_coe, PNat.mk_coe]; exact h)))).cast
       (by simp [toPNat_cons_of_ne_zero ha, toPNat_cons_of_ne_zero hb])
       (by simp [toPNat_cons_of_ne_zero (show c ≠ 0 by omega)])
   | _, _, .split (a := a) (b := b) (c := c) h =>
     if ha : a = 0 then (id _).cast rfl (by subst ha; simp only [Nat.zero_add] at h; simp [h])
     else if hb : b = 0 then (id _).cast rfl (by subst hb; simp [← h])
     else (split (a := ⟨a, Nat.pos_of_ne_zero ha⟩) (b := ⟨b, Nat.pos_of_ne_zero hb⟩)
-        (c := ⟨c, by omega⟩) (PNat.eq (by exact h))).cast
+        (c := ⟨c, by omega⟩)
+        (PNat.eq ((PNat.add_coe _ _).trans
+          (by rw [PNat.mk_coe, PNat.mk_coe, PNat.mk_coe]; exact h)))).cast
       (by simp [toPNat_cons_of_ne_zero (show c ≠ 0 by omega)])
       (by simp [toPNat_cons_of_ne_zero ha, toPNat_cons_of_ne_zero hb])
   | _, _, .comp f g => comp f.toPNat g.toPNat
@@ -246,7 +250,7 @@ def toPNat : {s t : WebBoundary ℕ} → WebExpr ℕ s t → WebExpr ℕ+ s.toPN
   · simp [toPNat, ha]
 
 @[simp] theorem toPNat_merge_coe {a b c : ℕ+} (h : (a : ℕ) + b = c) :
-    (merge h).toPNat = (merge (PNat.eq h)).cast (by simp) (by simp) := by
+    (merge h).toPNat = (merge (PNat.eq ((PNat.add_coe _ _).trans h))).cast (by simp) (by simp) := by
   simp [toPNat, a.ne_zero, b.ne_zero]
   -- The erased generator has label `⟨(a : ℕ), _⟩`, which is `a` by structure eta.
   rfl
@@ -265,7 +269,7 @@ def toPNat : {s t : WebBoundary ℕ} → WebExpr ℕ s t → WebExpr ℕ+ s.toPN
   · simp [toPNat, ha]
 
 @[simp] theorem toPNat_split_coe {a b c : ℕ+} (h : (a : ℕ) + b = c) :
-    (split h).toPNat = (split (PNat.eq h)).cast (by simp) (by simp) := by
+    (split h).toPNat = (split (PNat.eq ((PNat.add_coe _ _).trans h))).cast (by simp) (by simp) := by
   simp [toPNat, a.ne_zero, b.ne_zero]
   -- The erased generator has label `⟨(a : ℕ), _⟩`, which is `a` by structure eta.
   rfl
@@ -316,10 +320,12 @@ def toPNat : {s t : WebBoundary ℕ} → WebExpr ℕ s t → WebExpr ℕ+ s.toPN
     exact (heq_of_eq (toPNat_cap_coe a b)).trans ((cast_heq_iff _ _ _ _).2 .rfl)
   | merge h =>
     rw [map_merge]
-    exact (heq_of_eq (toPNat_merge_coe (congrArg PNat.val h))).trans ((cast_heq_iff _ _ _ _).2 .rfl)
+    exact (heq_of_eq (toPNat_merge_coe ((PNat.add_coe _ _).symm.trans (congrArg PNat.val h)))).trans
+      ((cast_heq_iff _ _ _ _).2 .rfl)
   | split h =>
     rw [map_split]
-    exact (heq_of_eq (toPNat_split_coe (congrArg PNat.val h))).trans ((cast_heq_iff _ _ _ _).2 .rfl)
+    exact (heq_of_eq (toPNat_split_coe ((PNat.add_coe _ _).symm.trans (congrArg PNat.val h)))).trans
+      ((cast_heq_iff _ _ _ _).2 .rfl)
   | comp f g ihf ihg =>
     simp only [map_comp, toPNat_comp]
     congr! 1 <;> simp [*]
