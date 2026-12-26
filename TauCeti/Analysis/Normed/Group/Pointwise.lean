@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Pointwise
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Algebra.Group.Pointwise.Set.Pow
 
 /-!
@@ -16,6 +17,9 @@ A point lies outside `s + closedBall 0 r` whenever the closed ball of radius `r`
 
 Subtracting a point of `closedBall 0 r` from a point of `s` gives a point of the closed
 `r`-thickening of `s`.
+
+If `Q` is compact and the Hausdorff distance from `P` to `Q` is finite, adding the closed ball
+of that radius about zero to `Q` gives a set containing `P`.
 
 Adding a closed ball of radius `R₁` about `0` to an annulus `closedBall 0 R₂ \ ball 0 r` gives a
 subset of the annulus `closedBall 0 (R₁ + R₂) \ ball 0 (r - R₁)`: the outer radius grows and the
@@ -32,6 +36,8 @@ frequencies in a ball and a function with frequencies in an annulus.
   not in `s + closedBall 0 r`.
 * `TauCeti.closedBall_zero_add_diff_ball_subset`: the sum of a closed ball about `0` and an
   annulus lies in an annulus.
+* `TauCeti.subset_add_closedBall_hausdorffDist`: a set lies in a compact set plus the
+  closed ball whose radius is their Hausdorff distance, when that distance is finite.
 * `TauCeti.sub_mem_cthickening`: `x - t ∈ cthickening r s` for `x ∈ s` and `‖t‖ ≤ r`.
 * `Set.norm_comp_inv_mul_sub_le_of_mem_pow`, `Set.norm_comp_neg_add_sub_le_of_mem_nsmul`: iterated
   pointwise almost-period bounds along powers (or multiples) of a set.
@@ -64,6 +70,18 @@ theorem closedBall_zero_add_diff_ball_subset {E : Type*} [SeminormedAddCommGroup
   have := norm_sub_le (x + y) x
   rw [add_sub_cancel_left] at this
   exact ⟨(norm_add_le x y).trans (add_le_add hx hy), by linarith⟩
+
+/-- A set lies within its Hausdorff distance of a compact set `Q`, when that distance is
+finite: `P ⊆ Q + closedBall 0 (hausdorffDist P Q)`. -/
+theorem subset_add_closedBall_hausdorffDist {E : Type*} [SeminormedAddCommGroup E]
+    {P Q : Set E} (hQ : IsCompact Q) (hPQ : hausdorffEDist P Q ≠ ⊤) :
+    P ⊆ Q + closedBall 0 (hausdorffDist P Q) := by
+  intro x hx
+  obtain ⟨y, hy, hxy⟩ :=
+    hQ.exists_infDist_eq_dist (nonempty_of_hausdorffEDist_ne_top ⟨x, hx⟩ hPQ) x
+  refine ⟨y, hy, x - y, ?_, add_sub_cancel y x⟩
+  rw [mem_closedBall_zero_iff, ← dist_eq_norm, ← hxy]
+  exact infDist_le_hausdorffDist_of_mem hx hPQ
 
 /-- Subtracting a point of `closedBall 0 r` from a point of `s` moves it by at most `r`, so the
 difference stays in the closed `r`-thickening of `s`. This locates the points read by a convolution

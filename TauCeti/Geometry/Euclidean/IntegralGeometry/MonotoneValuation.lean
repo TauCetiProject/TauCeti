@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.Body.HausdorffContinuous
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.IntrinsicVolume
 import TauCeti.Analysis.Convex.Segment.Sum
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.Analysis.Normed.Group.Pointwise
 import TauCeti.Basic.NNReal.MonotoneAdditive
 import TauCeti.Topology.Algebra.Monoid
 
@@ -34,7 +35,7 @@ continuous for the Hausdorff metric. Finitely many centred segments `[-w i, w i]
 sum `Q` containing the closed unit ball. Adding the dilates `t • [-w i, w i]` one at a time to a
 nonempty convex body `L` inside a ball `closedBall 0 R`, each step raises `φ` by `t` times a
 quantity bounded, through monotonicity and translation invariance, by
-`φ (closedBall 0 R + Q) - φ {0}`. If the Hausdorff distance from `K` to `L` is less than
+`φ (closedBall 0 R + Q) - φ {0}`. If the Hausdorff distance from `K` to `L` is at most
 `t ≤ 1`, then `K ⊆ L + t • Q`, so `φ K ≤ φ L + n t (φ (closedBall 0 R + Q) - φ {0})`, with `n` the
 dimension, and symmetrically; so `φ` is locally Lipschitz for the Hausdorff distance. No polytope
 approximation is needed, and bodies of lower dimension need no separate treatment.
@@ -44,6 +45,8 @@ Translation invariance is a hypothesis of its own; invariance under proper rigid
 
 ## Main results
 
+* `TauCeti.apply_add_add_smul_segment_add`: Cauchy's equation without monotonicity.
+* `TauCeti.exists_abs_sub_le_mul_hausdorffDist`: a Lipschitz bound inside each fixed ball.
 * `TauCeti.apply_add_smul_segment_eq`: `φ (K + t • [u, v]) = φ K + t (φ (K + [u, v]) - φ K)` for
   `t ≥ 0`.
 * `TauCeti.exists_apply_add_smul_segment_eq`: `φ (K + t • [u, v]) = φ K + a t` for all `t ≥ 0`,
@@ -74,6 +77,21 @@ section Segment
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [ContinuousAdd E]
   [ContinuousSMul ℝ E] {φ : Set E → ℝ}
 
+/-- Adding segments in one direction gives Cauchy's equation for the increment of a
+translation-invariant valuation, even without monotonicity. -/
+theorem apply_add_add_smul_segment_add (hval : IsConvexValuation φ)
+    (htr : ∀ (x : E) (K : Set E), IsCompact K → Convex ℝ K → φ (x +ᵥ K) = φ K)
+    {K : Set E} (hK : IsCompact K) (hKc : Convex ℝ K) (v : E) {s r : ℝ} (hs : 0 ≤ s) (hr : 0 ≤ r) :
+    φ (K + (s + r) • segment ℝ 0 v) + φ K =
+      φ (K + s • segment ℝ 0 v) + φ (K + r • segment ℝ 0 v) := by
+  have hc (r : ℝ) : IsCompact (K + r • segment ℝ 0 v) := hK.add ((isCompact_segment ℝ 0 v).smul r)
+  have hv (r : ℝ) : Convex ℝ (K + r • segment ℝ 0 v) := hKc.add ((convex_segment 0 v).smul r)
+  have h := isConvexValuation_def.1 hval _ _ (hc s) (hv s) ((hc r).vadd (s • v))
+    ((hv r).vadd (s • v)) (K.add_smul_segment_zero_left_union_vadd v hs hr ▸ hv _)
+  rwa [K.add_smul_segment_zero_left_union_vadd v hs hr,
+    hKc.add_smul_segment_zero_left_inter_vadd v hs hr,
+    htr _ _ (hc r) (hv r), htr _ _ hK hKc] at h
+
 /-- The case `u = 0` of `TauCeti.apply_add_smul_segment_eq`. -/
 private theorem apply_add_smul_segment_zero_left_eq (hval : IsConvexValuation φ)
     (htr : ∀ (x : E) (K : Set E), IsCompact K → Convex ℝ K → φ (x +ᵥ K) = φ K)
@@ -83,16 +101,6 @@ private theorem apply_add_smul_segment_zero_left_eq (hval : IsConvexValuation φ
     φ (K + t • segment ℝ 0 v) = φ K + t * (φ (K + segment ℝ 0 v) - φ K) := by
   have hc (r : ℝ) : IsCompact (K + r • segment ℝ 0 v) := hK.add ((isCompact_segment ℝ 0 v).smul r)
   have hv (r : ℝ) : Convex ℝ (K + r • segment ℝ 0 v) := hKc.add ((convex_segment 0 v).smul r)
-  -- `r ↦ φ (K + r • [0, v]) - φ K` satisfies Cauchy's equation on `[0, ∞)` ...
-  have hadd {s r : ℝ} (hs : 0 ≤ s) (hr : 0 ≤ r) :
-      φ (K + (s + r) • segment ℝ 0 v) + φ K =
-        φ (K + s • segment ℝ 0 v) + φ (K + r • segment ℝ 0 v) := by
-    have h := isConvexValuation_def.1 hval _ _ (hc s) (hv s) ((hc r).vadd (s • v))
-      ((hv r).vadd (s • v)) (K.add_smul_segment_zero_left_union_vadd v hs hr ▸ hv _)
-    rwa [K.add_smul_segment_zero_left_union_vadd v hs hr,
-      hKc.add_smul_segment_zero_left_inter_vadd v hs hr,
-      htr _ _ (hc r) (hv r), htr _ _ hK hKc] at h
-  -- ... and is monotone.
   have hmonoP : Monotone fun r : ℝ≥0 ↦ φ (K + (r : ℝ) • segment ℝ 0 v) - φ K := by
     intro s r hsr
     rcases K.eq_empty_or_nonempty with rfl | ⟨k, hk⟩
@@ -104,7 +112,8 @@ private theorem apply_add_smul_segment_zero_left_eq (hval : IsConvexValuation φ
     exact (mem_add_smul_segment_zero_left_iff r.coe_nonneg v x).2 ⟨α, ⟨h₀, h₁.trans hsr⟩, hx⟩
   have hlin := hmonoP.apply_eq_mul_of_map_add (fun s r ↦ by
     simp only [NNReal.coe_add]
-    linarith [hadd s.coe_nonneg r.coe_nonneg]) t.toNNReal
+    linarith [apply_add_add_smul_segment_add hval htr hK hKc v
+      s.coe_nonneg r.coe_nonneg]) t.toNNReal
   simp only [Real.coe_toNNReal _ ht, NNReal.coe_one, one_smul] at hlin
   linarith
 
@@ -213,32 +222,29 @@ private theorem apply_add_sum_smul_segment_le (hval : IsConvexValuation φ)
     linarith
 
 /-- The local Lipschitz bound: let `Q = ∑ i, [-w i, w i]` contain the closed unit ball. For
-nonempty convex bodies `K` and `L` at Hausdorff distance less than `t ≤ 1`, with `L` inside a
+nonempty convex bodies `K` and `L` at Hausdorff distance at most `t ≤ 1`, with `L` inside a
 convex body `B`, an increasing translation-invariant valuation satisfies
 `φ K ≤ φ L + n t (φ (B + Q) - φ {0})`, where `n` is the number of segments. -/
-private theorem apply_le_apply_add_of_hausdorffDist_lt (hval : IsConvexValuation φ)
+private theorem apply_le_apply_add_of_hausdorffDist_le (hval : IsConvexValuation φ)
     (htr : ∀ (x : E) (K : Set E), IsCompact K → Convex ℝ K → φ (x +ᵥ K) = φ K)
     (hmono : ∀ K M : Set E, IsCompact K → Convex ℝ K → K.Nonempty → IsCompact M → Convex ℝ M →
       K ⊆ M → φ K ≤ φ M)
     {n : ℕ} {w : Fin n → E} (hw : closedBall (0 : E) 1 ⊆ ∑ i, segment ℝ (-w i) (w i))
     {B K L : Set E} (hB : IsCompact B) (hBc : Convex ℝ B) (hK : IsCompact K) (hKc : Convex ℝ K)
     (hKne : K.Nonempty) (hL : IsCompact L) (hLc : Convex ℝ L) (hLne : L.Nonempty) (hLB : L ⊆ B)
-    {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1) (hKL : hausdorffDist K L < t) :
+    {t : ℝ} (ht₁ : t ≤ 1) (hKL : hausdorffDist K L ≤ t) :
     φ K ≤ φ L + n * t * (φ (B + ∑ i, segment ℝ (-w i) (w i)) - φ {0}) := by
+  have ht₀ := hausdorffDist_nonneg.trans hKL
   obtain ⟨hsc, hsv, -⟩ := sum_smul_segment_neg_spec Finset.univ w t
   obtain ⟨hQc, hQv, hQ0⟩ := sum_smul_segment_neg_spec Finset.univ w 1
   simp only [one_smul] at hQc hQv hQ0
   -- `K ⊆ L + t • Q`.
   have hsub : K ⊆ L + ∑ i, t • segment ℝ (-w i) (w i) := by
-    intro x hx
-    obtain ⟨y, hy, hxy⟩ := exists_dist_lt_of_hausdorffDist_lt hx hKL
-      (hausdorffEDist_ne_top_of_nonempty_of_bounded hKne hLne hK.isBounded hL.isBounded)
-    have hball : x - y ∈ t • closedBall (0 : E) 1 := by
-      rw [smul_unitClosedBall_of_nonneg ht₀, mem_closedBall, dist_zero_right, ← dist_eq_norm]
-      exact hxy.le
-    have := smul_set_mono hw hball
-    rw [Finset.smul_sum] at this
-    exact ⟨y, hy, x - y, this, add_sub_cancel y x⟩
+    refine (subset_add_closedBall_hausdorffDist hL
+      (hausdorffEDist_ne_top_of_nonempty_of_bounded hKne hLne hK.isBounded hL.isBounded)).trans ?_
+    have h := smul_set_mono (a := t) hw
+    rw [smul_unitClosedBall_of_nonneg ht₀, Finset.smul_sum] at h
+    exact add_subset_add_left ((closedBall_subset_closedBall hKL).trans h)
   have hLt := apply_add_sum_smul_segment_le hval htr hmono Finset.univ w ht₀ ht₁ hL hLc hLne
   rw [Finset.card_univ, Fintype.card_fin] at hLt
   have h₁ : φ K ≤ φ (L + ∑ i, t • segment ℝ (-w i) (w i)) :=
@@ -258,6 +264,27 @@ private theorem apply_le_apply_add_of_hausdorffDist_lt (hval : IsConvexValuation
     φ (B + ∑ i, segment ℝ (-w i) (w i)) - φ {0} by linarith) (by positivity : (0 : ℝ) ≤ n * t)
   linarith
 
+/-- On nonempty convex bodies inside a fixed ball, an increasing translation-invariant
+valuation satisfies a uniform Lipschitz bound at Hausdorff distances at most one. -/
+theorem exists_abs_sub_le_mul_hausdorffDist [FiniteDimensional ℝ E] (hval : IsConvexValuation φ)
+    (htr : ∀ (x : E) (K : Set E), IsCompact K → Convex ℝ K → φ (x +ᵥ K) = φ K)
+    (hmono : ∀ K M : Set E, IsCompact K → Convex ℝ K → K.Nonempty → IsCompact M → Convex ℝ M →
+      K ⊆ M → φ K ≤ φ M) (R : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ K L : Set E, IsCompact K → Convex ℝ K → K.Nonempty →
+      K ⊆ closedBall 0 R → IsCompact L → Convex ℝ L → L.Nonempty → L ⊆ closedBall 0 R →
+      hausdorffDist K L ≤ 1 → |φ K - φ L| ≤ C * hausdorffDist K L := by
+  obtain ⟨w, hw⟩ := exists_closedBall_subset_sum_segment (E := E)
+  set C := (finrank ℝ E : ℝ) * (φ (closedBall 0 R + ∑ i, segment ℝ (-w i) (w i)) - φ {0})
+  refine ⟨max C 0, le_max_right _ _, fun K L hK hKc hKne hKR hL hLc hLne hLR hKL ↦ ?_⟩
+  have h₁ := apply_le_apply_add_of_hausdorffDist_le hval htr hmono hw (isCompact_closedBall 0 R)
+    (convex_closedBall 0 R) hK hKc hKne hL hLc hLne hLR hKL le_rfl
+  have h₂ := apply_le_apply_add_of_hausdorffDist_le hval htr hmono hw (isCompact_closedBall 0 R)
+    (convex_closedBall 0 R) hL hLc hLne hK hKc hKne hKR hKL (hausdorffDist_comm.le)
+  refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_left C 0) hausdorffDist_nonneg)
+  rw [abs_sub_le_iff]
+  dsimp [C]
+  constructor <;> linarith
+
 /-- **Increasing valuations are continuous.** In a finite-dimensional real normed space, a
 valuation on convex bodies that is invariant under translations and increasing on nonempty convex
 bodies is continuous for the Hausdorff metric. -/
@@ -266,24 +293,13 @@ theorem isHausdorffContinuous_of_monotone [FiniteDimensional ℝ E] (hval : IsCo
     (hmono : ∀ K M : Set E, IsCompact K → Convex ℝ K → K.Nonempty → IsCompact M → Convex ℝ M →
       K ⊆ M → φ K ≤ φ M) :
     IsHausdorffContinuous φ := by
-  obtain ⟨w, hw⟩ := exists_closedBall_subset_sum_segment (E := E)
-  obtain ⟨hQc, hQv, hQ0⟩ := sum_smul_segment_neg_spec Finset.univ w 1
-  simp only [one_smul] at hQc hQv hQ0
   rw [isHausdorffContinuous_iff_hausdorffDist]
   intro K hK hKc hKne ε hε
   obtain ⟨R₀, hR₀⟩ := hK.isBounded.subset_closedBall 0
   set R := max R₀ 0 + 1
-  have hR0 : 0 ≤ R := by positivity
-  -- `C` is the local Lipschitz constant of `φ` on the convex bodies inside `closedBall 0 R`.
-  set C := (finrank ℝ E : ℝ) * (φ (closedBall 0 R + ∑ i, segment ℝ (-w i) (w i)) - φ {0})
-    with hC
-  have hC0 : 0 ≤ C := mul_nonneg (Nat.cast_nonneg _) <| sub_nonneg.2 <|
-    hmono _ _ isCompact_singleton (convex_singleton 0) (singleton_nonempty 0)
-      ((isCompact_closedBall 0 R).add hQc) ((convex_closedBall 0 R).add hQv)
-      (singleton_subset_iff.2 ⟨0, mem_closedBall_self hR0, 0, hQ0, add_zero 0⟩)
+  obtain ⟨C, hC0, hbound⟩ := exists_abs_sub_le_mul_hausdorffDist hval htr hmono R
   refine ⟨min 1 (ε / (C + 1)), by positivity, fun L hL hLc hLne hLK ↦ ?_⟩
   set δ := min 1 (ε / (C + 1))
-  have hδ₀ : 0 ≤ δ := by positivity
   have hδ₁ : δ ≤ 1 := min_le_left _ _
   have hKR : K ⊆ closedBall 0 R :=
     hR₀.trans (closedBall_subset_closedBall (by linarith [le_max_left R₀ 0]))
@@ -294,22 +310,15 @@ theorem isHausdorffContinuous_of_monotone [FiniteDimensional ℝ E] (hval : IsCo
     have hx' := mem_closedBall.1 (hR₀ hx)
     rw [mem_closedBall]
     linarith [dist_triangle y x 0, le_max_left R₀ 0]
-  have h₁ := apply_le_apply_add_of_hausdorffDist_lt hval htr hmono hw (isCompact_closedBall 0 R)
-    (convex_closedBall 0 R) hL hLc hLne hK hKc hKne hKR hδ₀ hδ₁ hLK
-  have h₂ := apply_le_apply_add_of_hausdorffDist_lt hval htr hmono hw (isCompact_closedBall 0 R)
-    (convex_closedBall 0 R) hK hKc hKne hL hLc hLne hLR hδ₀ hδ₁ (by rwa [hausdorffDist_comm])
-  have hCδ : (finrank ℝ E : ℝ) * δ *
-      (φ (closedBall 0 R + ∑ i, segment ℝ (-w i) (w i)) - φ {0}) = C * δ := by
-    rw [hC]; ring
   have h₃ : C * δ < ε :=
     calc C * δ ≤ C * (ε / (C + 1)) :=
           mul_le_mul_of_nonneg_left (min_le_right _ _) hC0
       _ < ε := by
           rw [mul_div_assoc', div_lt_iff₀ (by linarith)]
           nlinarith
-  rw [hCδ] at h₁ h₂
-  rw [Real.dist_eq, abs_sub_lt_iff]
-  constructor <;> linarith
+  rw [Real.dist_eq]
+  exact (hbound L K hL hLc hLne hLR hK hKc hKne hKR (hLK.le.trans hδ₁)).trans_lt
+    ((mul_le_mul_of_nonneg_left hLK.le hC0).trans_lt h₃)
 
 end Continuity
 
