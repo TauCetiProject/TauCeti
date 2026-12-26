@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
-import TauCeti.NumberTheory.NumberField.CMField.SplitIdele
+import TauCeti.NumberTheory.NumberField.CMField.Split.Idele
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 
 /-!

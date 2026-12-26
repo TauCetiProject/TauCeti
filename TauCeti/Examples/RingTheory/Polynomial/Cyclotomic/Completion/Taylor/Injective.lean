@@ -35,13 +35,13 @@ namespace TauCeti.Examples
 open CycloCompletion
 
 /-- *test_linear_factors_one_neg_one*: `X - 1 ⇒_ℤ X + 1`, as `ℤ` is separated at `2`. -/
-example : RadicalRel (X - C 1 : ℤ[X]) (X - C (-1)) := by
+example : RadicalRel ℤ (X - C 1 : ℤ[X]) (X - C (-1)) := by
   refine radicalRel_X_sub_C_iff.2 (isHausdorff_span_singleton_iff_not_isUnit.2 ?_)
   rw [sub_neg_eq_add, one_add_one_eq_two]
   exact Int.prime_two.not_isUnit
 
 /-- *test_linear_factors_I_neg_I*: `X - i ⇒_ℂ X + i` fails, as `i - (-i) = 2i` is a unit. -/
-example : ¬RadicalRel (X - C Complex.I) (X - C (-Complex.I)) := fun h ↦
+example : ¬RadicalRel ℂ (X - C Complex.I) (X - C (-Complex.I)) := fun h ↦
   (radicalRel_X_sub_C_iff.1 h).not_isUnit_of_span_singleton
     (isUnit_iff_ne_zero.2 (by simp [Complex.I_ne_zero]))
 

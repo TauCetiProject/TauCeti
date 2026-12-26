@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Product
 import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 
@@ -28,6 +29,7 @@ a homomorphism.
 * `AbelianVariety.IsIsogeny.comp` composes isogenies;
 * `AbelianVariety.isIsogeny_baseChange_iff` shows that field extension preserves and reflects
   isogenies;
+* `AbelianVariety.IsIsogeny.tensorHom` shows that a product of isogenies is an isogeny;
 * `AbelianVariety.isIsogeny_mulBy_neg_one` supplies the multiplication-by-negative-one isogeny.
 
 That multiplication by every nonzero integer `n` is an isogeny requires torsion theory that is
@@ -38,7 +40,7 @@ morphism properties, including their stability under composition, isomorphism, a
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry MonoidalCategory
 
 namespace TauCeti
 
@@ -147,6 +149,13 @@ lemma isIsogeny_baseChange_iff {A B : AbelianVariety K} (f : A ⟶ B)
 lemma IsIsogeny.baseChange {A B : AbelianVariety K} {f : A ⟶ B} (hf : IsIsogeny f)
     (L : Type u) [Field L] [Algebra K L] : IsIsogeny (Hom.baseChange f L) :=
   (isIsogeny_baseChange_iff f L).mpr hf
+
+/-- A tensor product (that is, a product) of two isogenies is an isogeny. -/
+theorem IsIsogeny.tensorHom {A B A' B' : AbelianVariety K} {f : A ⟶ A'} {g : B ⟶ B'}
+    (hf : IsIsogeny f) (hg : IsIsogeny g) : IsIsogeny (f ⊗ₘ g) := by
+  rw [isIsogeny_iff] at hf hg ⊢
+  exact ⟨toSchemeHom_tensorHom_mem @IsFinite hf.1 hg.1,
+    toSchemeHom_tensorHom_mem @Surjective hf.2 hg.2⟩
 
 /-! ### A multiplication isogeny -/
 

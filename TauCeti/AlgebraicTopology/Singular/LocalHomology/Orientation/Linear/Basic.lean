@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Linear
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Chart
 public import TauCeti.LinearAlgebra.Orientation.Basic
+import TauCeti.Topology.Algebra.Module.Equiv.Basic
 
 /-!
 # Local orientations of oriented vector spaces
@@ -85,6 +86,9 @@ on the identification used.
   orientation it selects to the local orientation selected by the transported orientation.
 * `OpenPartialHomeomorph.preimage_sub_zero_subset`: the centred chart `x ↦ φ x - φ z` on the
   source of `φ` vanishes only at `z`, so it is a map of pairs into `(F, F ∖ {0})`.
+* `OpenPartialHomeomorph.localHomologyMap_chart_sub_localOrientationOfOrientedChart`: the centred
+  chart `x ↦ φ x - φ z` of an oriented chart `φ` carries the local orientation it selects to the
+  local orientation of the model selected by the same orientation.
 * `OpenPartialHomeomorph.localHomologyMap_of_eqOn_continuousLinearEquiv_comp`,
   `OpenPartialHomeomorph.localHomologyMap_transHomeomorph_continuousLinearEquiv`,
   `OpenPartialHomeomorph.localHomologyMap_localOrientationEquiv_symm_neg`: if the centred chart
@@ -619,6 +623,40 @@ theorem _root_.OpenPartialHomeomorph.preimage_sub_zero_subset (φ : OpenPartialH
   Subtype.ext (φ.injOn x.property hz (sub_eq_zero.1 hx))
 
 end ChartCentring
+
+section OrientedChartCentring
+
+variable {M X : Type w} [TopologicalSpace M] [T1Space M] [NormedAddCommGroup X]
+  [InnerProductSpace ℝ X] {n : ℕ}
+
+/-- **An oriented chart, centred at a point, reads the local orientation it selects as the local
+orientation of its model.** Let `φ` be a chart of `M` with values in a real inner product space `X`
+and `ν` an orientation of `X`. The centred chart `x ↦ φ x - φ z` on the source of `φ` carries the
+local orientation of `M` at `z` selected by `ν` in `φ`, read in the source through excision, to the
+local orientation of `X` at the origin selected by `ν`. This is
+`OpenPartialHomeomorph.localHomologyMap_chart_localOrientationOfOrientedChart` for the identity of
+`X`. -/
+theorem _root_.OpenPartialHomeomorph.localHomologyMap_chart_sub_localOrientationOfOrientedChart
+    (φ : OpenPartialHomeomorph M X) {z : M} (hz : z ∈ φ.source)
+    (ν : Orientation ℝ X (Fin (n + 1))) (hX : finrank ℝ X = n + 1) :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ))
+        (⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ :
+          C(φ.source, X)) (S := {⟨z, hz⟩}) (T := {0})
+        (φ.preimage_sub_zero_subset hz) (n + 1)
+        ((φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz⟩ (n + 1)).symm
+          (φ.localOrientationOfOrientedChart hz ν hX)).val =
+      (ν.localOrientation hX).val := by
+  have hσ : ((ContinuousMap.ofClass (ContinuousLinearEquiv.refl ℝ X : X →L[ℝ] X)).comp
+      ((⟨fun y ↦ y - φ z, by fun_prop⟩ : C(X, X)).comp φ.sourceRestrict)) =
+      (⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ :
+        C(φ.source, X)) :=
+    ContinuousMap.ext fun x ↦ congrArg (· - φ z) (φ.sourceRestrict_apply x)
+  have h := φ.localHomologyMap_chart_localOrientationOfOrientedChart hz
+    (ContinuousLinearEquiv.refl ℝ X) ν hX hX (hσ ▸ φ.preimage_sub_zero_subset hz)
+  simpa only [hσ, ContinuousLinearEquiv.toLinearEquiv_refl, Orientation.map_refl,
+    Equiv.refl_apply] using h
+
+end OrientedChartCentring
 
 section ChartTransport
 

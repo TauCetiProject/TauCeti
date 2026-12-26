@@ -22,6 +22,10 @@ continuous projections to be transported between different presentations of a mo
 preserved by restriction of scalars.
 A continuous linear map is unchanged by the projection along its kernel onto a topological
 complement of that kernel.
+For a topological direct sum `p ⊕ q` of the target, the component `p.projectionOntoL q h ∘L f` of
+a continuous linear map `f` in `p` along `q` has the preimage of `q` as kernel
+(`ContinuousLinearMap.ker_projectionOntoL_comp`), and it is surjective exactly when the range of
+`f` and `q` span the target (`ContinuousLinearMap.projectionOntoL_comp_surjective_iff`).
 A continuous linear quotient map admits a continuous linear section exactly when its kernel is
 continuously complemented; the section is obtained by descending the complementary projection
 through the quotient. An affine combination of continuous linear right inverses is again a
@@ -147,6 +151,19 @@ theorem projectionL_range_comp (f : E →L[R] F) {q : Submodule R F} (h : q.IsTo
     q.projectionL f.range h ∘L f = 0 :=
   ext fun x ↦ Submodule.projectionL_apply_eq_zero_of_mem_right h
     (LinearMap.mem_range_self (f : E →ₗ[R] F) x)
+
+/-- The kernel of a continuous linear map `f` followed by the projection onto `p` along `q` is the
+preimage of `q` under `f`. -/
+theorem ker_projectionOntoL_comp (f : E →L[R] F) {p q : Submodule R F} (h : p.IsTopCompl q) :
+    (p.projectionOntoL q h ∘L f).ker = q.comap (f : E →ₗ[R] F) := by
+  rw [toLinearMap_comp, LinearMap.ker_comp, Submodule.ker_projectionOntoL h]
+
+/-- A continuous linear map `f` followed by the projection onto `p` along `q` is surjective exactly
+when the range of `f` and `q` span the whole space. -/
+theorem projectionOntoL_comp_surjective_iff (f : E →L[R] F) {p q : Submodule R F}
+    (h : p.IsTopCompl q) : Function.Surjective (p.projectionOntoL q h ∘L f) ↔ f.range ⊔ q = ⊤ := by
+  rw [← coe_coe, ← LinearMap.range_eq_top, toLinearMap_comp, LinearMap.range_comp,
+    LinearMap.map_eq_top_iff (Submodule.range_projectionOntoL h), Submodule.ker_projectionOntoL h]
 
 variable [ContinuousSub E]
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 public import TauCeti.LinearAlgebra.Dual.BaseChange
 
 /-!
@@ -22,6 +22,9 @@ and projective orbit morphisms across scalar extensions.
 
 * `TauCeti.Comodule.matrixCoefficient_baseChange_tmul`: coefficients of scalar-extended
   functionals and vectors, without finiteness or freeness assumptions.
+
+* `TauCeti.Comodule.matrixCoefficient_baseChange`: the coefficients against a scalar-extended
+  functional are the scalar extension of the matrix-coefficient map.
 
 * `TauCeti.Comodule.coefficientMatrix_baseChange`: the coefficient matrix in the base-changed
   basis is obtained by sending `cᵢⱼ` to `1 ⊗ cᵢⱼ`.
@@ -73,6 +76,20 @@ theorem matrixCoefficient_baseChange_tmul (a b : A) (φ : Module.Dual R M) (m : 
         mul_one, Algebra.smul_def]
       congr 1
       ac_rfl
+
+/-- **Matrix coefficients commute with scalar extension**: the matrix coefficients of the
+scalar-extended comodule against the scalar extension of a functional `φ` are the scalar extension
+of the matrix coefficients against `φ`. -/
+theorem matrixCoefficient_baseChange (φ : Module.Dual R M) (x : A ⊗[R] M) :
+    letI := Comodule.baseChange (R := R) (H := C) (M := M) A
+    matrixCoefficient (C := A ⊗[R] C) (Module.Dual.baseChange A φ) x =
+      (matrixCoefficientLinear (C := C) φ).baseChange A x := by
+  let := Comodule.baseChange (R := R) (H := C) (M := M) A
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => rw [matrixCoefficient_add, hx, hy, map_add]
+  | tmul a m =>
+    rw [← Module.Dual.baseChangeEvaluation_one_tmul, matrixCoefficient_baseChange_tmul, one_mul]
+    simp
 
 /-- Base change sends every entry of a comodule's coefficient matrix to the corresponding pure
 tensor in the base-changed coefficient coalgebra. -/

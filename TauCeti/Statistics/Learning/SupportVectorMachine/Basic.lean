@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import TauCeti.Statistics.Learning.Risk.Basic
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.InnerProductSpace.Reproducing
 
 /-!
 # Kernel support vector machines and their box-constrained dual
@@ -69,6 +70,8 @@ over `h : H`. Its dual objective is
 * `TauCeti.svm_of_isEmpty`: for the empty sample and `λ > 0` the machine is `0`.
 * `TauCeti.svm_const`: on a nonempty sample of copies of one labelled point, the machine is that
   of the single point.
+* `TauCeti.svm_singleton`: for `λ > 0` and one point `x` with label sign `y`, the machine is
+  `(y / max (K(x, x)) (2λ)) • K(·, x)`.
 
 The proof is self-contained: the duality identity for `cObjective H C S` gives weak duality and
 identifies `h_α` as the unique minimizer at a dual point satisfying the complementary slackness
@@ -212,17 +215,14 @@ theorem inner_kernelExpansion (S : ι → X × Bool) (α : ι → ℝ) (h : H) :
 @[simp]
 theorem kernelExpansion_apply (S : ι → X × Bool) (α : ι → ℝ) (x : X) :
     kernelExpansion H S α x = ∑ j, α j * labelSign (S j).2 * RKHS.kernel H x (S j).1 1 := by
-  rw [← RKHS.eval_apply, kernelExpansion_def, map_sum]
-  simp only [map_smul, RKHS.eval_apply, RKHS.kerFun_apply, smul_eq_mul]
+  rw [kernelExpansion_def, RKHS.sum_smul_kerFun_one_apply]
 
 /-- The dual objective in terms of the kernel expansion: `∑ᵢ αᵢ - ‖h_α‖² / 2`. -/
 theorem kernelDual_eq_sum_sub_norm_sq (S : ι → X × Bool) (α : ι → ℝ) :
     kernelDual H S α = ∑ i, α i - ‖kernelExpansion H S α‖ ^ 2 / 2 := by
-  rw [← real_inner_self_eq_norm_sq, inner_kernelExpansion, kernelDual_def]
+  rw [kernelExpansion_def, RKHS.norm_sum_smul_kerFun_one_sq_real, kernelDual_def]
   congr 2
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [kernelExpansion_apply, Finset.mul_sum, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun j _ ↦ by ring
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 
 /-- **The duality identity** for the objective with weight `C` per point. For `h : H` and
 `α : ι → ℝ`, with the kernel expansion `h_α = kernelExpansion H S α`, margins `mᵢ = yᵢ h(xᵢ)` and
@@ -680,5 +680,38 @@ theorem isMaxOn_kernelDual_iff_eq_of_margin_lt_one (hlam : 0 < lam) (S : ι → 
   obtain ⟨β, hβ, hmax⟩ := exists_isMaxOn_kernelDual (H := H)
     (C := (2 * lam * Fintype.card ι)⁻¹) (by positivity) S
   exact key hβ hmax ▸ hmax
+
+/-- **The one-point machine.** For `λ > 0` and one point `x` with label `b` (of sign `y`), the
+machine is `(y / max (K(x, x)) (2λ)) • K(·, x)`. Its dual point is `1 / max (K(x, x)) (2λ)`, which
+is the upper end `(2λ)⁻¹` of the box exactly when `K(x, x) ≤ 2λ`. -/
+theorem svm_singleton (hlam : 0 < lam) (x : X) (b : Bool) :
+    svm H lam ![(x, b)] =
+      (labelSign b / max (RKHS.kernel H x x 1) (2 * lam)) • RKHS.kerFun H x 1 := by
+  set k := RKHS.kernel H x x 1
+  set M := max k (2 * lam)
+  have hM : 0 < M := lt_max_of_lt_right (by positivity)
+  have hb := labelSign_mul_self b
+  have hC : M⁻¹ ≤ (2 * lam * Fintype.card (Fin 1))⁻¹ := by
+    rw [Fintype.card_fin, Nat.cast_one, mul_one]
+    exact inv_anti₀ (by positivity) (le_max_right _ _)
+  have hm : labelSign b * kernelExpansion H ![(x, b)] ![M⁻¹] x = k / M := by
+    simp only [kernelExpansion_apply, Finset.univ_unique, Finset.sum_singleton,
+      Fin.default_eq_zero, Matrix.cons_val_zero]
+    field_simp
+    linear_combination k * hb
+  have hM' : 2 * lam < M → M = k := fun h ↦
+    max_eq_left ((lt_max_iff.1 h).resolve_right (lt_irrefl _)).le
+  rw [(svm_eq_kernelExpansion_of_margin hlam ![(x, b)] (α := ![M⁻¹])
+    ⟨fun i ↦ by fin_cases i; exact (inv_pos.2 hM).le, fun i ↦ by fin_cases i; exact hC⟩
+    fun i ↦ by
+      fin_cases i
+      refine ⟨fun _ ↦ hm.trans_le (div_le_one_of_le₀ (le_max_left _ _) hM.le), fun h ↦ ?_⟩
+      rw [Fintype.card_fin, Nat.cast_one, mul_one] at h
+      have hkM := hM' ((inv_lt_inv₀ hM (by positivity)).1 h)
+      exact (hm.trans (by rw [← hkM, div_self hM.ne'])).ge).1,
+    kernelExpansion_def]
+  simp only [Finset.univ_unique, Finset.sum_singleton, Fin.default_eq_zero, Matrix.cons_val_zero]
+  congr 1
+  field_simp
 
 end TauCeti

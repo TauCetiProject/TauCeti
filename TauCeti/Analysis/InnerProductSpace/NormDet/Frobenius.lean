@@ -19,6 +19,10 @@ where `‖A‖_F` is the Frobenius norm. If `d = 0`, both sides equal one.
 Over `ℝ`, `A.normDet` is the factor by which `A` scales `d`-dimensional volume. Over `ℂ`,
 it is the norm of the induced map on the `d`th complex exterior power. The factor for
 `2d`-dimensional real volume is then `A.normDet ^ 2`.
+
+For a square matrix `A` of size `n`, `Matrix.norm_det_le_frobenius_norm_div_sqrt_pow` reads this as
+`‖det A‖ ≤ (‖A‖_F / √n)ⁿ` for the scoped Frobenius norm, that is
+`√n * ‖det A‖ ^ (1 / n) ≤ ‖A‖_F` for `n ≥ 1`.
 -/
 
 public section
@@ -38,4 +42,14 @@ theorem LinearMap.normDet_le_frobenius_div_sqrt_pow {𝕜 E F : Type*} [RCLike �
   rw [frobenius_apply b]
   simpa only [Finset.card_univ, Fintype.card_fin] using
     Real.prod_le_sqrt_sum_sq_div_sqrt_card_pow Finset.univ (fun i ↦ ‖A (b i)‖)
-      (fun i _ ↦ norm_nonneg _)
+
+open scoped Matrix.Norms.Frobenius in
+/-- For a square matrix of size `n`, the norm of the determinant is at most `(‖A‖_F / √n) ^ n`,
+where `‖A‖_F` is the Frobenius norm: the geometric mean of the singular values is at most their
+root mean square. If `n = 0`, both sides equal one. -/
+theorem Matrix.norm_det_le_frobenius_norm_div_sqrt_pow {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n]
+    [DecidableEq n] (A : Matrix n n 𝕜) :
+    ‖A.det‖ ≤ (‖A‖ / √(Fintype.card n : ℝ)) ^ Fintype.card n := by
+  have h := (Matrix.toEuclideanLin A).normDet_le_frobenius_div_sqrt_pow
+  rwa [Matrix.frobenius_toEuclideanLin, finrank_euclideanSpace, LinearMap.normDet_eq_norm_det,
+    LinearMap.det_toLpLin] at h

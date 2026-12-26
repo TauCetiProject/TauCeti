@@ -165,7 +165,7 @@ theorem subsingleton_groupHomology_of_bijective_zsmul (hmk : (m : k) = 0) {A : T
     have : Subsingleton (Multiplicative A) :=
       ⟨fun x y ↦ Multiplicative.toAdd.injective <| hA.1 <| by simp⟩
     exact ModuleCat.subsingleton_of_isZero (isZero_groupHomology_succ_of_subsingleton _ n)
-  let _ : Module (Localization.Away m) A := hA.localizationAwayModule
+  let _ : Module (Localization.Away m) A := hA.localizationAwayModule _
   exact subsingleton_groupHomology_of_localizationAway k hm hmk A n
 
 /-- **The classifying space of a uniquely `m`-divisible abelian group.** If multiplication by `m`

@@ -18,6 +18,8 @@ For a cycle with span `M` and null class `δ`, project the cycle into the radica
 `E` of `δ^⊥`. The image of `M^⊥` is the orthogonal complement of the projected cycle in `E`.
 Both restrictions are nondegenerate. For a nondegenerate ambient lattice, the saturation
 index of the projection equals the original saturation index of the cycle.
+In this case the double orthogonal of `M` equals its saturation, and the radical
+of `M^⊥` is the line `ℤ ∙ δ`.
 The projected cycle has discriminant `n`. For a nondegenerate ambient lattice, the saturated
 cycle quotient is isometric to the projected saturation and has discriminant `n / s²`,
 where `s` is the saturation index.
@@ -349,6 +351,30 @@ theorem natCard_quotient_isotropicQuotientCycle_submoduleOf_isotropicQuotientSat
     C.isotropicQuotientSaturation).trans (by
     rw [isotropicQuotientSaturation_def, Submodule.relIndex_saturation,
       C.natCard_torsion_isotropicQuotientCycle])
+
+variable [L.IsNondegenerate]
+
+/-- The double orthogonal of the span of the components is its saturation. -/
+theorem orthogonal_cycleOrthogonal_eq_saturationSubmodule :
+    L.integralForm.orthogonal C.cycleOrthogonal = C.saturationSubmodule := by
+  rw [C.cycleOrthogonal_def, L.orthogonal_orthogonal_eq_saturation, C.saturationSubmodule_def]
+
+/-- The radical of the orthogonal complement of the components is the null line. -/
+theorem cycleOrthogonal_inf_orthogonal_eq_span_nullClass :
+    C.cycleOrthogonal ⊓ L.integralForm.orthogonal C.cycleOrthogonal = ℤ ∙ C.nullClass := by
+  apply le_antisymm
+  · rintro x ⟨hx, hx'⟩
+    rw [C.orthogonal_cycleOrthogonal_eq_saturationSubmodule] at hx'
+    refine C.ker_toSaturatedCycleQuotient.le (show (⟨x, hx'⟩ : C.saturationSubmodule) ∈
+      LinearMap.ker C.toSaturatedCycleQuotient from ?_)
+    rw [LinearMap.mem_ker, toSaturatedCycleQuotient,
+      restrictRadicalQuotientMap_eq_zero_iff_forall]
+    intro y
+    have hy := C.orthogonal_cycleOrthogonal_eq_saturationSubmodule.ge y.property
+    exact LinearMap.BilinForm.mem_orthogonal_iff.mp hy x hx
+  · refine (span_le.mpr ∘ Set.singleton_subset_iff.mpr) ⟨C.nullClass_mem_cycleOrthogonal, ?_⟩
+    rw [C.orthogonal_cycleOrthogonal_eq_saturationSubmodule]
+    exact C.spanSubmodule_le_saturationSubmodule C.nullClass_mem_spanSubmodule
 
 end SquareZeroCycle
 

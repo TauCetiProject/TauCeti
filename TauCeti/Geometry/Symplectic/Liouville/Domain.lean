@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 public import TauCeti.Geometry.Symplectic.Liouville.ContactType
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -47,6 +48,8 @@ primitive `-λ` of the cotangent bundle
 ## Main results
 
 * `TauCeti.IsLiouvilleDomain.isSymplectic`: the ambient form is symplectic.
+* `TauCeti.IsLiouvilleDomain.mextDeriv_hamiltonianVectorField`: `ι_{X_F} dα = dF` for the
+  Hamiltonian vector field `X_F` of `ω`.
 * `TauCeti.IsLiouvilleDomain.isLiouvilleVectorField`: the Liouville field of `α` is a Liouville
   vector field of `ω`.
 * `TauCeti.IsLiouvilleDomain.exists_sublevel_of_interior_eq`: every vector field `Z` with
@@ -109,6 +112,14 @@ and closed because it is exact. -/
 theorem isSymplectic (h : IsLiouvilleDomain ω α W) : ω.IsSymplectic where
   isClosed := by rw [SmoothForm.isClosed_def, ← h.mextDeriv_eq, SmoothForm.mextDeriv_mextDeriv]
   isNondegenerate := h.isNondegenerate
+
+/-- For a Liouville domain with primitive `α`, the Hamiltonian vector field `X_F` of `ω`
+satisfies `ι_{X_F} dα = dF`, written as `dα(v, X_F) = -dF(v)`. -/
+theorem mextDeriv_hamiltonianVectorField [FiniteDimensional ℝ E] (h : IsLiouvilleDomain ω α W)
+    (F : M → ℝ) (x : M) (v : TangentSpace I x) :
+    mextDeriv α.val x ![v, ω.hamiltonianVectorField F x] = -mvfderiv I F x v := by
+  rw [h.mextDeriv_eq, ← SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_swap,
+    h.isNondegenerate.eval₂_hamiltonianVectorField]
 
 /-- A Liouville domain is closed, as a sublevel set of a continuous function. -/
 theorem isClosed (h : IsLiouvilleDomain ω α W) : IsClosed W := by

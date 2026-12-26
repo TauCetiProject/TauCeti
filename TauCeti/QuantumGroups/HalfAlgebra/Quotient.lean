@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Star.Free
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative
+
+import TauCeti.Algebra.Star.Free
 
 /-!
 # Skew derivatives on quotients of the free algebra
@@ -15,7 +18,8 @@ Let `T = R⟨θᵢ : i ∈ I⟩` be the free algebra on the simple generators an
 `T`. If `𝔍` is stable under the diagonal scalings `θⱼ ↦ cⱼ θⱼ`, they descend to algebra
 endomorphisms of `T / 𝔍`; if it is moreover stable under the left and right skew derivatives `Lᵢ`,
 `Rᵢ` for a parameter matrix `χ`, these descend to `T / 𝔍` too, with the same twisted Leibniz rules
-and the commutation `Lᵢ Rⱼ = Rⱼ Lᵢ`.
+and the commutation `Lᵢ Rⱼ = Rⱼ Lᵢ`. If `𝔍` is stable under word reversal, the reversal descends to
+an anti-involution of `T / 𝔍`.
 
 Both the half quantum algebra `f = T / J` (`TauCeti.Half`), with `J` the radical of Lusztig's form,
 and the Serre half algebra `H = T / I_S` (`TauCeti.HalfSerre`) are quotients of this kind.
@@ -25,6 +29,8 @@ and the Serre half algebra `H = T / I_S` (`TauCeti.HalfSerre`) are quotients of 
 * `TauCeti.HalfQuotient.scale`: the descended diagonal scaling.
 * `TauCeti.HalfQuotient.remove`: the descended left skew derivative, a `TauCeti.SigmaDerivation`.
 * `TauCeti.HalfQuotient.removeRight`: the descended right skew derivative.
+* `TauCeti.HalfQuotient.reverse`: the descended word reversal, as a linear equivalence, and
+  `TauCeti.HalfQuotient.reverseOpHom`, the same map as an algebra map to the opposite algebra.
 
 ## Main results
 
@@ -34,6 +40,12 @@ and the Serre half algebra `H = T / I_S` (`TauCeti.HalfSerre`) are quotients of 
 * `TauCeti.HalfQuotient.remove_removeRight`: `Lᵢ Rⱼ = Rⱼ Lᵢ` when `χ i j = χ j i`.
 * `TauCeti.HalfQuotient.remove_scale`, `TauCeti.HalfQuotient.removeRight_scale`: both skew
   derivatives are homogeneous of degree `-αᵢ`.
+* `TauCeti.HalfQuotient.reverse_mul`: the descended word reversal reverses products.
+
+## References
+
+* G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
+  §§1.1–1.2.
 -/
 
 public section
@@ -82,6 +94,66 @@ theorem scale_comp_scale (c d : I → R) :
     (scale 𝔍 hσ c).comp (scale 𝔍 hσ d) = scale 𝔍 hσ (c * d) := by
   refine Ideal.Quotient.algHom_ext R (AlgHom.ext fun x => ?_)
   simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, scale_mk, diagScale_diagScale]
+
+/-! ### Word reversal -/
+
+section Reverse
+
+open MulOpposite
+
+/-- The word reversal of a quotient `T / 𝔍`, for an ideal `𝔍` stable under word reversal, as an
+algebra map to the opposite algebra: `x ↦ op (reverse x)` (`reverseOpHom_apply`). -/
+def reverseOpHom (hstar : ∀ x ∈ 𝔍, star x ∈ 𝔍) :
+    (FreeAlgebra R I ⧸ 𝔍) →ₐ[R] (FreeAlgebra R I ⧸ 𝔍)ᵐᵒᵖ :=
+  Ideal.Quotient.liftₐ 𝔍
+    ((AlgHom.op (Ideal.Quotient.mkₐ R 𝔍)).comp (starHom (R := R) (X := I)).toAlgHom) fun x hx => by
+      simpa [starHom_apply] using Ideal.Quotient.eq_zero_iff_mem.2 (hstar x hx)
+
+variable (hstar : ∀ x ∈ 𝔍, star x ∈ 𝔍)
+
+private theorem unop_reverseOpHom_mk (x : FreeAlgebra R I) :
+    unop (reverseOpHom 𝔍 hstar (Ideal.Quotient.mk 𝔍 x)) = Ideal.Quotient.mk 𝔍 (star x) := by rfl
+
+/-- The word reversal of a quotient `T / 𝔍`, for an ideal `𝔍` stable under word reversal, as a
+linear equivalence. It reverses products (`reverse_mul`) and fixes the generators (`reverse_ι`). -/
+def reverse : (FreeAlgebra R I ⧸ 𝔍) ≃ₗ[R] FreeAlgebra R I ⧸ 𝔍 :=
+  LinearEquiv.ofInvolutive
+    ((opLinearEquiv R).symm.toLinearMap ∘ₗ (reverseOpHom 𝔍 hstar).toLinearMap) fun x => by
+      obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+      simp [unop_reverseOpHom_mk]
+
+@[simp]
+theorem reverseOpHom_apply (x : FreeAlgebra R I ⧸ 𝔍) :
+    reverseOpHom 𝔍 hstar x = op (reverse 𝔍 hstar x) := (rfl)
+
+/-- The descended reversal is computed by word reversal on any free representative. -/
+@[simp]
+theorem reverse_mk (x : FreeAlgebra R I) :
+    reverse 𝔍 hstar (Ideal.Quotient.mk 𝔍 x) = Ideal.Quotient.mk 𝔍 (star x) :=
+  unop_reverseOpHom_mk 𝔍 hstar x
+
+theorem reverse_ι (i : I) :
+    reverse 𝔍 hstar (Ideal.Quotient.mk 𝔍 (ι R i)) = Ideal.Quotient.mk 𝔍 (ι R i) := by
+  rw [reverse_mk, star_ι]
+
+@[simp]
+theorem reverse_one : reverse 𝔍 hstar 1 = 1 := by
+  simpa using reverse_mk 𝔍 hstar 1
+
+@[simp]
+theorem reverse_mul (x y : FreeAlgebra R I ⧸ 𝔍) :
+    reverse 𝔍 hstar (x * y) = reverse 𝔍 hstar y * reverse 𝔍 hstar x := by
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+  simp only [← map_mul, reverse_mk, star_mul]
+
+@[simp]
+theorem reverse_reverse (x : FreeAlgebra R I ⧸ 𝔍) :
+    reverse 𝔍 hstar (reverse 𝔍 hstar x) = x := by
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  simp only [reverse_mk, star_star]
+
+end Reverse
 
 /-! ### Skew derivatives -/
 

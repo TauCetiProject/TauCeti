@@ -63,6 +63,8 @@ unitary group `{g | g* g = 1}` and its Lie algebra `{X | X* = -X}`.
   the inverse of a linear equivalence is the inverse of its adjoint;
 * `TauCeti.signedHermitianAdjoint_symm_of_signedHermitianAdjoint_eq`: the inverse of a
   self-adjoint automorphism is self-adjoint;
+* `TauCeti.exists_signedHermitianAdjoint_eq_and_neg_symm_eq`: an invertible self-adjoint
+  endomorphism is `-b⁻¹` for a self-adjoint automorphism `b`;
 * `TauCeti.SignedHermitianSpace.map_map_eq_of_nontrivial`: on a nonzero signed hermitian space
   over a domain, `σ σ = id`.
 
@@ -444,6 +446,19 @@ theorem signedHermitianAdjoint_symm_of_signedHermitianAdjoint_eq {a : V ≃ₗ[K
   have h := signedHermitianHomAdjoint_symm_apply_signedHermitianHomAdjoint_apply H H a (a.symm v)
   rw [signedHermitianHomAdjoint_self, signedHermitianHomAdjoint_self, ha] at h
   simpa using h
+
+/-- An invertible self-adjoint endomorphism `y` is `-b⁻¹` for a self-adjoint automorphism `b`,
+namely `b = -y⁻¹`. -/
+theorem exists_signedHermitianAdjoint_eq_and_neg_symm_eq {y : Module.End K V}
+    (hy : signedHermitianAdjoint H y = y) (hu : IsUnit y) :
+    ∃ b : V ≃ₗ[K] V, signedHermitianAdjoint H b = b ∧ -(b.symm : Module.End K V) = y := by
+  set c := LinearEquiv.ofBijective y ((Module.End.isUnit_iff _).1 hu)
+  have hcy : (c : Module.End K V) = y := LinearMap.ext fun v ↦ by simp [c]
+  have hc : signedHermitianAdjoint H c = c := by rw [hcy, hy]
+  have hb : ((c.symm.trans (LinearEquiv.neg K) : V ≃ₗ[K] V) : Module.End K V) =
+      -(c.symm : Module.End K V) := LinearMap.ext fun v ↦ by simp
+  refine ⟨c.symm.trans (LinearEquiv.neg K), ?_, LinearMap.ext fun v ↦ by simp [c]⟩
+  rw [hb, map_neg, signedHermitianAdjoint_symm_of_signedHermitianAdjoint_eq H hc]
 
 end Adjoint
 

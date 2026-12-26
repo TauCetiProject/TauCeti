@@ -131,8 +131,8 @@ theorem cycleOrthogonal_eq_span_nullClass_of_finrank_eq [L.IsNondegenerate]
 /-- In a nondegenerate lattice with `n + 1 = rank L`, `M^sat` equals `δ^⊥`. -/
 theorem saturationSubmodule_eq_nullOrthogonal_of_finrank_eq [L.IsNondegenerate]
     (h : n + 1 = Module.finrank ℤ L) : C.saturationSubmodule = C.nullOrthogonal := by
-  rw [C.saturationSubmodule_def, ← L.orthogonal_orthogonal_eq_saturation,
-    ← C.cycleOrthogonal_def, C.cycleOrthogonal_eq_span_nullClass_of_finrank_eq h,
+  rw [← C.orthogonal_cycleOrthogonal_eq_saturationSubmodule,
+    C.cycleOrthogonal_eq_span_nullClass_of_finrank_eq h,
     C.nullOrthogonal_def]
 
 private theorem isUnimodular_radicalQuotient_restrict_of_eq {S T : Submodule ℤ L} (h : S = T)

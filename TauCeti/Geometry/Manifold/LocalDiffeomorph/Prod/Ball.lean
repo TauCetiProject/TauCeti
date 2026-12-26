@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 public import TauCeti.Topology.MetricSpace.Pseudo.Prod
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
@@ -78,13 +79,7 @@ theorem exists_partialDiffeomorph_source_eq_biUnion_prod_ball
   rcases isEmpty_or_nonempty (X × F) with hXF | hXF
   · -- `X` is empty, as `F` contains `c`; so are both products, and `Φ` is the empty map.
     have : IsEmpty X := ⟨fun x ↦ isEmptyElim (x, c)⟩
-    let ψ : PartialDiffeomorph I J (X × F) (X × F') n :=
-      { toPartialEquiv := (Equiv.equivOfIsEmpty (X × F) (X × F')).toPartialEquiv
-        open_source := isOpen_univ
-        open_target := isOpen_univ
-        contMDiffOn_toFun := fun z ↦ isEmptyElim z
-        contMDiffOn_invFun := fun z ↦ isEmptyElim z }
-    exact ⟨ψ, Subsingleton.elim _ _, funext fun z ↦ isEmptyElim z⟩
+    exact ⟨.ofIsEmpty _ _ _ _ _, Subsingleton.elim _ _, funext fun z ↦ isEmptyElim z⟩
   exact ⟨hld.partialDiffeomorphOfInjOn hT hinj,
     hld.partialDiffeomorphOfInjOn_source hT hinj, hld.coe_partialDiffeomorphOfInjOn hT hinj⟩
 
