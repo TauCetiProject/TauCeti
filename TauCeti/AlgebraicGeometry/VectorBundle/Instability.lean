@@ -73,6 +73,16 @@ theorem instabilityAlong_def [IsLocallyNoetherian X] (hX : topologicalKrullDim X
       2 * degree k (E.obj.saturatedSubbundle L.submodule hX) - vectorBundleDegree k E :=
   (rfl)
 
+/-- `instabilityAlong k E L` is the degree of the line subbundle `M` with generic fiber `L` minus
+the degree of the quotient `E / M`. -/
+theorem instabilityAlong_eq_degree_sub_degree [IsLocallyNoetherian X]
+    (hX : topologicalKrullDim X ≤ 1) (E : FixedRank X 2)
+    (L : ℙ X.functionField ((genericFiber X).obj E.obj).obj) :
+    instabilityAlong k E L = degree k (E.obj.saturatedSubbundle L.submodule hX) -
+      degree k (E.obj.quotientSaturatedSubbundle L.submodule hX) := by
+  rw [instabilityAlong_def k hX, degree_quotientSaturatedSubbundle, degree_obj]
+  ring
+
 /-- The *instability* of a vector bundle `E` of rank two on a normal curve: the maximum of
 `deg M - deg (E / M)` over the line subbundles `M` of `E`. -/
 def instability (E : FixedRank X 2) : ℤ :=
@@ -80,16 +90,10 @@ def instability (E : FixedRank X 2) : ℤ :=
 
 variable {k} {E F : FixedRank X 2}
 
-/-- The generic fiber of a vector bundle of rank two is a plane, so it contains lines. -/
-private instance : Nontrivial ((genericFiber X).obj E.obj).obj :=
-  Module.nontrivial_of_finrank_pos (R := X.functionField) <| by
-    rw [finrank_genericFiber, rank_apply]
-    exact two_pos
-
 variable (k) in
 /-- **Two line subbundles cannot both destabilize**: for distinct line subbundles `M` and `M'` of a
 vector bundle `E` of rank two, `M` embeds in `E / M'`, so `deg M + deg M' ≤ deg E`. -/
-theorem instabilityAlong_add_le_zero
+theorem instabilityAlong_add_instabilityAlong_nonpos
     {L L' : ℙ X.functionField ((genericFiber X).obj E.obj).obj} (h : L ≠ L') :
     instabilityAlong k E L + instabilityAlong k E L' ≤ 0 := by
   have := Scheme.IsCurveOver.isNoetherian k X
@@ -117,7 +121,8 @@ private theorem bddAbove_range_instabilityAlong (E : FixedRank X 2) :
   rintro _ ⟨L', rfl⟩
   by_cases h : L' = L
   · exact h ▸ le_max_left _ _
-  · exact le_max_of_le_right (le_neg_iff_add_nonpos_right.mpr (instabilityAlong_add_le_zero k h))
+  · exact le_max_of_le_right (le_neg_iff_add_nonpos_right.mpr
+      (instabilityAlong_add_instabilityAlong_nonpos k h))
 
 variable (k) in
 /-- Every line subbundle bounds the instability from below. -/
@@ -141,7 +146,7 @@ theorem instability_eq_of_nonneg {L : ℙ X.functionField ((genericFiber X).obj 
   refine le_antisymm (instability_le_iff.mpr fun L' ↦ ?_) (instabilityAlong_le_instability k L)
   by_cases h : L' = L
   · rw [h]
-  · linarith [instabilityAlong_add_le_zero k h]
+  · linarith [instabilityAlong_add_instabilityAlong_nonpos k h]
 
 /-- **The maximal line subbundle is unique**: a vector bundle of rank two with positive instability
 has exactly one line subbundle computing its instability. -/
@@ -149,7 +154,7 @@ theorem existsUnique_instabilityAlong_eq (hE : 0 < instability k E) :
     ∃! L, instabilityAlong k E L = instability k E := by
   obtain ⟨L, hL⟩ := exists_instabilityAlong_eq k E
   refine ⟨L, hL, fun L' hL' ↦ by_contra fun h ↦ ?_⟩
-  linarith [instabilityAlong_add_le_zero k h]
+  linarith [instabilityAlong_add_instabilityAlong_nonpos k h]
 
 variable (k E) in
 /-- The instability of a vector bundle of rank two has the parity of its degree. -/
@@ -299,9 +304,8 @@ theorem instability_eq_add_one_or_sub_one (f : E.obj ⟶ F.obj) [Mono f.hom]
     instability k F = instability k E + 1 ∨ instability k F = instability k E - 1 := by
   have h (L) := abs_le.mp (abs_instabilityAlong_map_sub_le (k := k) f L)
   have h₁ : instability k F ≤ instability k E + 1 := instability_le_iff.mpr fun L' ↦ by
-    obtain ⟨L, rfl⟩ := (Projectivization.mem_range_map_iff (genericFiber_map_injective f) L').mpr
-      (le_top.trans_eq (LinearMap.range_eq_top.mpr (genericFiber_map_bijective f (by
-        rw [rank_apply, rank_apply])).2).symm)
+    obtain ⟨L, rfl⟩ := (Projectivization.map_bijective
+      (genericFiber_map_bijective f (by rw [rank_apply, rank_apply]))).surjective L'
     linarith [h L, instabilityAlong_le_instability k L]
   have h₂ : instability k E ≤ instability k F + 1 := instability_le_iff.mpr fun L ↦ by
     linarith [h L, instabilityAlong_le_instability k

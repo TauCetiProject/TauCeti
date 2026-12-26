@@ -68,7 +68,7 @@ theorem isIso_stalkFunctor_map (E : IwahoriBundle D n) (i : σ) (f : d ⟶ d')
     AddCommGrpCat.isZero_iff_subsingleton.mp <|
       (AddCommGrpCat.isZero_iff_subsingleton.mpr hL).of_iso
         ((Scheme.Modules.stalkFunctor x).mapIso e)
-  exact Scheme.Modules.isIso_stalkFunctor_map_of_subsingleton_stalk_cokernel _ x
+  exact Scheme.Modules.Hom.isIso_stalkFunctor_map_of_subsingleton_stalk_cokernel _ x
 
 /-- **The degree of a unit step**: on a proper scheme of dimension at most one over `k`, passing
 from `E(d)` to `E(d + i)` in an Iwahori bundle raises the degree by the degree of the divisor `Dᵢ`.
@@ -109,8 +109,8 @@ theorem vectorBundleDegree_toFixedRank_obj_of_isIso (k : Type u) [Field k] [X.Ov
     [IsIso ((D i).subschemeι ≫ X ↘ Spec (.of k))] :
     ((toFixedRank D n d').obj E).vectorBundleDegree k =
       ((toFixedRank D n d).obj E).vectorBundleDegree k + 1 := by
-  rw [E.vectorBundleDegree_toFixedRank_obj k hX i h default, Scheme.Hom.finrank_eq_one_of_isIso]
-  rfl
+  rw [E.vectorBundleDegree_toFixedRank_obj k hX i h default, Scheme.Hom.finrank_eq_one_of_isIso,
+    Pi.one_apply, Nat.cast_one]
 
 /-- **Steps along disjoint divisors are independent**: if `Dᵢ` and `Dⱼ` are disjoint, then in the
 square of the members `E(d)`, `E(d + i)`, `E(d + j)` and `E(d + i + j)` of an Iwahori bundle on a

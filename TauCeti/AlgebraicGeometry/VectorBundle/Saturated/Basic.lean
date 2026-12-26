@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.AlgebraicGeometry.VectorBundle.GenericFiber
 public import TauCeti.AlgebraicGeometry.VectorBundle.Subbundle
 import TauCeti.AlgebraicGeometry.VectorBundle.DimensionOne
+import TauCeti.AlgebraicGeometry.VectorBundle.ShortExact
 import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -51,6 +52,9 @@ subbundle of `E` (`FiniteLocallyFreeSheaf.isLocallySplit_saturatedSubsheaf`). It
   `FiniteLocallyFreeSheaf.rank_saturatedSubbundle`: its generic fiber and its rank.
 * `FiniteLocallyFreeSheaf.isoSaturatedSubbundle`: a monomorphism onto a saturated subsheaf
   identifies its source with the saturated subbundle.
+* `FiniteLocallyFreeSheaf.quotientSaturatedSubbundle`: the quotient `E / (E ∩ W)` as a vector
+  bundle, with its exact sequence `FiniteLocallyFreeSheaf.shortExact_quotientSaturatedSubbundle`
+  and its rank `FiniteLocallyFreeSheaf.rank_quotientSaturatedSubbundle`.
 
 ## References
 
@@ -419,6 +423,60 @@ theorem affineRange_saturatedSubbundleι_comp {F : FiniteLocallyFreeSheaf X} (f 
     obtain ⟨t, ht⟩ := (E.exists_saturatedSubbundleι_app_eq_iff W hX).mpr
       (genericFiber_map_injective f hvs ▸ hv)
     exact ⟨t, congrArg _ ht⟩
+
+/-! ### The quotient by a saturated subbundle -/
+
+/-- The quotient `E / (E ∩ W)` of a vector bundle on a normal curve by the saturated subbundle of
+`W`, as a vector bundle. -/
+-- Exposed because the statement of `quotientSaturatedSubbundleπ_hom`, which relates a morphism of
+-- bundles to the projection onto a cokernel, identifies the underlying modules.
+@[expose]
+def quotientSaturatedSubbundle : FiniteLocallyFreeSheaf X :=
+  ⟨Limits.cokernel (E.saturatedSubbundleι W hX).hom,
+    E.isFiniteLocallyFree_cokernel_saturatedSubbundleι W hX⟩
+
+/-- The module underlying the quotient by a saturated subbundle is the cokernel of its
+inclusion. -/
+@[simp]
+theorem quotientSaturatedSubbundle_obj : (E.quotientSaturatedSubbundle W hX).obj =
+    Limits.cokernel (E.saturatedSubbundleι W hX).hom :=
+  (rfl)
+
+/-- The projection of a vector bundle `E` onto its quotient `E / (E ∩ W)`. -/
+def quotientSaturatedSubbundleπ : E ⟶ E.quotientSaturatedSubbundle W hX :=
+  ObjectProperty.homMk (Limits.cokernel.π (E.saturatedSubbundleι W hX).hom)
+
+/-- The morphism of modules underlying `quotientSaturatedSubbundleπ` is the projection onto the
+cokernel. -/
+@[simp]
+theorem quotientSaturatedSubbundleπ_hom : (E.quotientSaturatedSubbundleπ W hX).hom =
+    Limits.cokernel.π (E.saturatedSubbundleι W hX).hom :=
+  (rfl)
+
+instance : Epi (E.quotientSaturatedSubbundleπ W hX).hom := by
+  rw [quotientSaturatedSubbundleπ_hom]
+  exact inferInstanceAs (Epi (Limits.cokernel.π _))
+
+/-- The saturated subbundle of `W` maps to zero in the quotient by it. -/
+@[reassoc]
+theorem saturatedSubbundleι_comp_quotientSaturatedSubbundleπ :
+    (E.saturatedSubbundleι W hX).hom ≫ (E.quotientSaturatedSubbundleπ W hX).hom = 0 := by
+  rw [quotientSaturatedSubbundleπ_hom]
+  exact Limits.cokernel.condition _
+
+/-- The defining exact sequence `0 ⟶ E ∩ W ⟶ E ⟶ E / (E ∩ W) ⟶ 0` of the quotient by a saturated
+subbundle. -/
+theorem shortExact_quotientSaturatedSubbundle : (ShortComplex.mk _ _
+    (E.saturatedSubbundleι_comp_quotientSaturatedSubbundleπ W hX)).ShortExact := by
+  simp only [quotientSaturatedSubbundleπ_hom]
+  exact TauCeti.cokernelSequence_shortExact _
+
+/-- The rank of `E / (E ∩ W)` is the rank of `E` minus the dimension of `W`. -/
+@[simp]
+theorem rank_quotientSaturatedSubbundle (x : X) : (E.quotientSaturatedSubbundle W hX).rank x =
+    E.rank x - Module.finrank X.functionField W := by
+  rw [rank_apply_of_shortExact (E.shortExact_quotientSaturatedSubbundle W hX) x,
+    rank_saturatedSubbundle, Nat.add_sub_cancel_left]
 
 end Curve
 

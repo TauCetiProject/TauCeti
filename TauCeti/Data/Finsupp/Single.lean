@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.ZeroLEOne
 public import Mathlib.Data.Finsupp.Order
 public import Mathlib.Data.Int.Cast.Basic
 
@@ -22,7 +23,9 @@ no `a i` hits is `0` (`Finsupp.finsetSum_single_apply_of_forall_ne`). Summing or
 additive function of the coefficients over it is summing or multiplying over the family
 (`Finsupp.sum_finsetSum_single_index`, `Finsupp.prod_finsetSum_single_index`). Over a finite
 index type, the sum `∑ i, Finsupp.single (f i) (a i)` is the image of `a` under
-`Finsupp.mapDomain f` (`Finsupp.mapDomain_equivFunOnFinite_symm`).
+`Finsupp.mapDomain f` (`Finsupp.mapDomain_equivFunOnFinite_symm`). The indicator
+`∑ i ∈ s, Finsupp.single i 1` of a finite set `s` is monotone in `s`
+(`Finsupp.monotone_sum_single_one`).
 
 For natural-valued exponents and distinct indices `i ≠ j`, adding `Finsupp.single i (d j)` makes
 the `i`-coordinate at least the `j`-coordinate (`Finsupp.apply_le_add_single_apply`), and
@@ -86,6 +89,12 @@ theorem mapDomain_equivFunOnFinite_symm {ι α M : Type*} [Fintype ι] [AddCommM
     (equivFunOnFinite.symm a).mapDomain f = ∑ i, single (f i) (a i) := by
   rw [equivFunOnFinite_symm_eq_sum, mapDomain_finsetSum]
   simp only [mapDomain_single]
+
+/-- The indicator `∑ i ∈ s, single i 1` of a finite set `s` is monotone in `s`. -/
+theorem monotone_sum_single_one {ι R : Type*} [AddCommMonoid R] [One R]
+    [PartialOrder R] [IsOrderedAddMonoid R] [ZeroLEOneClass R] :
+    Monotone fun s : Finset ι ↦ ∑ i ∈ s, single i (1 : R) :=
+  Finset.sum_mono_set_of_nonneg fun _ ↦ single_nonneg.mpr zero_le_one
 
 /-- Adding the `j`-coordinate to the distinct `i`-coordinate makes the latter at least as large
 as the former. -/

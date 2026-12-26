@@ -8,8 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.VectorBundle.Instability
 public import TauCeti.AlgebraicGeometry.VectorBundle.Iwahori.Twist
 import TauCeti.AlgebraicGeometry.VectorBundle.Iwahori.Degree
-import TauCeti.AlgebraicGeometry.VectorBundle.Saturated.Map
+import TauCeti.Data.Finsupp.Single
 import TauCeti.LinearAlgebra.Projectivization.Basic
+import TauCeti.Order.Lattice.Submodular
 
 /-!
 # The instability of an Iwahori bundle of rank two
@@ -30,8 +31,8 @@ of each other. So the same line of the generic fiber is maximal in every half-tw
 
 * `IwahoriBundle.halfTwist E S`: the half-twist `E(D_S / 2)`.
 * `IwahoriBundle.parabolicInstability k E`: the parabolic instability of `E`.
-* `IwahoriBundle.instability_halfTwist_symmDiff_singleton`: rotating one flag changes the
-  instability by one.
+* `IwahoriBundle.instability_halfTwist_symmDiff_singleton_eq_add_one_or_sub_one`: rotating one flag
+  changes the instability by one.
 * `IwahoriBundle.instability_halfTwist_eq_parabolicInstability_add_card_symmDiff`: the instabilities
   of all half-twists of a bundle of positive parabolic instability.
 * `IwahoriBundle.existsUnique_line_instabilityAlong_eq`: the maximal line subbundles of all
@@ -91,16 +92,14 @@ theorem submodule_mapLine (f : d ⟶ d')
 theorem mapLine_mapLine (f : d ⟶ d') (g : d' ⟶ d'')
     (L : ℙ X.functionField ((genericFiber X).obj ((toFixedRank D 2 d).obj E).obj).obj) :
     E.mapLine g (E.mapLine f L) = E.mapLine (f ≫ g) L := by
-  refine Projectivization.submodule_injective ?_
-  rw [submodule_mapLine, submodule_mapLine, submodule_mapLine, ← toFixedRankMap_comp,
-    ObjectProperty.FullSubcategory.comp_hom, Functor.map_comp, ← Submodule.map_comp]
-  rfl
+  simp only [mapLine, ← toFixedRankMap_comp, ObjectProperty.FullSubcategory.comp_hom,
+    Functor.map_comp, ModuleCat.hom_comp]
+  exact (congrFun (Projectivization.map_comp _ _ _ _) L).symm
 
 /-- The inclusions of members of an Iwahori bundle identify the lines of the generic fibers. -/
-theorem bijective_mapLine (f : d ⟶ d') : Function.Bijective (E.mapLine f) :=
-  ⟨Projectivization.map_injective _ _, fun L ↦ (Projectivization.mem_range_map_iff _ L).mpr
-    (le_top.trans_eq (LinearMap.range_eq_top.mpr (genericFiber_map_bijective _ (by
-      rw [rank_apply, rank_apply])).2).symm)⟩
+theorem mapLine_bijective (f : d ⟶ d') : Function.Bijective (E.mapLine f) :=
+  Projectivization.map_bijective
+    (genericFiber_map_bijective _ (by rw [rank_apply, rank_apply]))
 
 end Line
 
@@ -154,135 +153,99 @@ theorem instabilityAlong_add_instabilityAlong {i j : σ}
 
 end Step
 
-/-! ### Modular functions on finite sets -/
-
-/-- If the increments of `a` at distinct elements are independent of each other, then the increment
-of `a` at `i` is the same at every finite set. -/
-private theorem apply_insert_sub_apply [DecidableEq σ] {a : Finset σ → ℤ}
-    (ha : ∀ ⦃S : Finset σ⦄ ⦃i j : σ⦄, i ∉ S → j ∉ S → i ≠ j →
-      a S + a (insert j (insert i S)) = a (insert i S) + a (insert j S))
-    (S : Finset σ) {i : σ} (hi : i ∉ S) : a (insert i S) - a S = a {i} - a ∅ := by
-  induction S using Finset.induction_on with
-  | empty => rfl
-  | insert j S hj ih =>
-    rw [Finset.mem_insert, not_or] at hi
-    rw [← ih hi.2]
-    linarith [ha hj hi.2 (Ne.symm hi.1)]
-
-/-- If the increments of `a` at distinct elements are independent of each other, and `a` increases
-by one whenever a single element is added to or removed from `S₀`, then it increases by `n` whenever
-`n` elements are added or removed. -/
-private theorem apply_eq_add_card_symmDiff [DecidableEq σ] {a : Finset σ → ℤ}
-    (ha : ∀ ⦃S : Finset σ⦄ ⦃i j : σ⦄, i ∉ S → j ∉ S → i ≠ j →
-      a S + a (insert j (insert i S)) = a (insert i S) + a (insert j S))
-    {S₀ : Finset σ} (h₀ : ∀ i, a (S₀ ∆ {i}) = a S₀ + 1) (S : Finset σ) :
-    a S = a S₀ + (S ∆ S₀).card := by
-  have hsum (S : Finset σ) : a S = a ∅ + ∑ i ∈ S, (a {i} - a ∅) := by
-    induction S using Finset.induction_on with
-    | empty => simp
-    | insert i S hi ih =>
-      rw [Finset.sum_insert hi]
-      linarith [apply_insert_sub_apply ha S hi]
-  have hout {i : σ} (hi : i ∉ S₀) : a {i} - a ∅ = 1 := by
-    have h := h₀ i
-    rw [(Finset.disjoint_singleton_right.mpr hi).symmDiff_eq_sup,
-      Finset.union_comm, ← Finset.insert_eq] at h
-    linarith [apply_insert_sub_apply ha S₀ hi]
-  have hin {i : σ} (hi : i ∈ S₀) : a {i} - a ∅ = -1 := by
-    have h := h₀ i
-    rw [symmDiff_of_ge (Finset.singleton_subset_iff.mpr hi), ← Finset.erase_eq] at h
-    have h' := apply_insert_sub_apply ha _ (Finset.notMem_erase i S₀)
-    rw [Finset.insert_erase hi] at h'
-    linarith
-  have h := Finset.sum_sdiff_sub_sum_sdiff (s₁ := S) (s₂ := S₀) (f := fun i ↦ a {i} - a ∅)
-  rw [Finset.sum_congr rfl fun i hi ↦ hout (Finset.mem_sdiff.mp hi).2,
-    Finset.sum_congr rfl fun i hi ↦ hin (Finset.mem_sdiff.mp hi).1] at h
-  have hcard : (S ∆ S₀).card = (S \ S₀).card + (S₀ \ S).card :=
-    Finset.card_union_of_disjoint disjoint_sdiff_sdiff
-  rw [hsum S, hsum S₀, hcard]
-  simp only [Finset.sum_const, nsmul_eq_mul, mul_one, mul_neg] at h
-  push_cast
-  linarith
-
-/-- If adding an element to a finite set changes `a` by one, so does flipping an element. -/
-private theorem apply_symmDiff_singleton [DecidableEq σ] {a : Finset σ → ℤ}
-    (ha : ∀ ⦃S : Finset σ⦄ ⦃i : σ⦄, i ∉ S → a (insert i S) = a S + 1 ∨ a (insert i S) = a S - 1)
-    (S : Finset σ) (i : σ) : a (S ∆ {i}) = a S + 1 ∨ a (S ∆ {i}) = a S - 1 := by
-  by_cases hi : i ∈ S
-  · have h := ha (Finset.notMem_erase i S)
-    rw [Finset.insert_erase hi] at h
-    rw [symmDiff_of_ge (Finset.singleton_subset_iff.mpr hi), ← Finset.erase_eq]
-    omega
-  · rw [(Finset.disjoint_singleton_right.mpr hi).symmDiff_eq_sup, Finset.union_comm,
-      ← Finset.insert_eq]
-    exact ha hi
-
 /-! ### Half-twists -/
 
 /-- The half-twist `E(D_S / 2)` of an Iwahori bundle `E` of rank two, where `D_S = ∑_{i ∈ S} Dᵢ` for
 a finite set `S`: the member `E(d)` whose index `d` is the indicator function of `S`. -/
-abbrev halfTwist (E : IwahoriBundle D 2) (S : Finset σ) : FixedRank X 2 :=
+def halfTwist (E : IwahoriBundle D 2) (S : Finset σ) : FixedRank X 2 :=
   (toFixedRank D 2 (∑ i ∈ S, Finsupp.single i 1)).obj E
 
-private theorem sum_single_mono {S T : Finset σ} (h : S ⊆ T) :
-    ∑ i ∈ S, Finsupp.single i (1 : ℤ) ≤ ∑ i ∈ T, Finsupp.single i 1 :=
-  Finset.sum_le_sum_of_subset_of_nonneg h fun _ _ _ ↦ Finsupp.single_nonneg.mpr zero_le_one
+/-- The defining formula of the half-twist. -/
+theorem halfTwist_def (E : IwahoriBundle D 2) (S : Finset σ) :
+    E.halfTwist S = (toFixedRank D 2 (∑ i ∈ S, Finsupp.single i 1)).obj E :=
+  (rfl)
 
-private theorem sum_single_insert [DecidableEq σ] {S : Finset σ} {i : σ} (hi : i ∉ S) :
-    ∑ j ∈ insert i S, Finsupp.single j (1 : ℤ) = ∑ j ∈ S, Finsupp.single j 1 + Finsupp.single i 1 :=
-  (Finset.sum_insert hi).trans (add_comm _ _)
+/-- The half-twist by the empty set is the underlying vector bundle. -/
+@[simp]
+theorem halfTwist_empty (E : IwahoriBundle D 2) :
+    E.halfTwist ∅ = (toFixedRank D 2 0).obj E := by
+  rw [halfTwist_def, Finset.sum_empty]
 
 section HalfTwist
 
 variable (k : Type u) [Field k] [X.Over (Spec (.of k))] [X.IsCurveOver k] [IsNormalScheme X] (E :
 IwahoriBundle D 2)
 
+/-- The inequality `0 ≤ ∑ i ∈ S, single i 1`, as a morphism. -/
+private def zeroHom (S : Finset σ) : (0 : σ →₀ ℤ) ⟶ ∑ i ∈ S, Finsupp.single i 1 :=
+  homOfLE (Finset.sum_nonneg fun _ _ ↦ Finsupp.single_nonneg.mpr zero_le_one)
+
+/-- The inequality `∑ i ∈ S, single i 1 ≤ ∑ i ∈ T, single i 1` for `S ⊆ T`, as a morphism. -/
+private def homOfSubset {S T : Finset σ} (h : S ⊆ T) :
+    ∑ i ∈ S, Finsupp.single i (1 : ℤ) ⟶ ∑ i ∈ T, Finsupp.single i 1 :=
+  homOfLE (Finsupp.monotone_sum_single_one h)
+
 /-- For a line `L` of the generic fiber of `E(0)`, the value of `deg M - deg (E(D_S / 2) / M)` for
 the line subbundle `M` of `E(D_S / 2)` corresponding to `L`, as a function of `S`. -/
-private def index (L : ℙ X.functionField ((genericFiber X).obj (E.halfTwist ∅).obj).obj)
+private def index (L : ℙ X.functionField ((genericFiber X).obj ((toFixedRank D 2 0).obj E).obj).obj)
     (S : Finset σ) : ℤ :=
-  instabilityAlong k (E.halfTwist S) (E.mapLine (homOfLE (sum_single_mono S.empty_subset)) L)
+  instabilityAlong k _ (E.mapLine (zeroHom S) L)
+
+private theorem index_def (L) (S : Finset σ) (f : 0 ⟶ ∑ i ∈ S, Finsupp.single i 1) :
+    index k E L S = instabilityAlong k _ (E.mapLine f L) := by
+  rw [index, Subsingleton.elim f]
+
+private theorem instability_eq_index_of_nonneg {L} {S : Finset σ} (h : 0 ≤ index k E L S) :
+    instability k (E.halfTwist S) = index k E L S := by
+  rw [index_def k E L S (zeroHom S)] at h ⊢
+  rw [halfTwist_def]
+  exact instability_eq_of_nonneg h
 
 private theorem exists_index_eq (S : Finset σ) :
     ∃ L, index k E L S = instability k (E.halfTwist S) := by
-  obtain ⟨L, hL⟩ := exists_instabilityAlong_eq k (E.halfTwist S)
-  obtain ⟨L, rfl⟩ := (E.bijective_mapLine (homOfLE (sum_single_mono S.empty_subset))).2 L
-  exact ⟨L, hL⟩
+  rw [halfTwist_def]
+  obtain ⟨L, hL⟩ := exists_instabilityAlong_eq k ((toFixedRank D 2 (∑ i ∈ S, .single i 1)).obj E)
+  obtain ⟨L, rfl⟩ := (E.mapLine_bijective (zeroHom S)).surjective L
+  exact ⟨L, (index_def k E L S _).trans hL⟩
 
-private theorem index_symmDiff [DecidableEq σ] [∀ i, IsIso ((D i).subschemeι ≫ X ↘ Spec (.of k))]
-    (L) (S : Finset σ) (i : σ) :
+private theorem index_symmDiff [DecidableEq σ] (L) (S : Finset σ) (i : σ)
+    [IsIso ((D i).subschemeι ≫ X ↘ Spec (.of k))] :
     index k E L (S ∆ {i}) = index k E L S + 1 ∨ index k E L (S ∆ {i}) = index k E L S - 1 := by
-  refine apply_symmDiff_singleton (fun S i hi ↦ ?_) S i
-  have h := E.instabilityAlong_mapLine_eq_add_one_or_sub_one k i
-    (homOfLE (sum_single_mono (S.subset_insert i))) (sum_single_insert hi)
-    (E.mapLine (homOfLE (sum_single_mono S.empty_subset)) L)
-  rwa [mapLine_mapLine] at h
+  refine apply_symmDiff_singleton_eq_add_or_sub (fun S hi ↦ ?_) S
+  have h := E.instabilityAlong_mapLine_eq_add_one_or_sub_one k i (homOfSubset (S.subset_insert i))
+    ((Finset.sum_insert hi).trans (add_comm _ _)) (E.mapLine (zeroHom S) L)
+  rwa [mapLine_mapLine, ← index_def, ← index_def] at h
 
 private theorem index_add_index [DecidableEq σ]
     (hD : Pairwise (Function.onFun Disjoint fun i ↦ (D i).support)) (L)
-    ⦃S : Finset σ⦄ ⦃i j : σ⦄ (hi : i ∉ S) (hj : j ∉ S) (hij : i ≠ j) :
-    index k E L S + index k E L (insert j (insert i S)) =
+    (S : Finset σ) (i j : σ) (hi : i ∉ S) (hj : j ∉ S) (hij : i ≠ j) :
+    index k E L (insert i (insert j S)) + index k E L S =
       index k E L (insert i S) + index k E L (insert j S) := by
-  have hj' : j ∉ insert i S := by simp [hj, hij.symm]
-  have h := E.instabilityAlong_add_instabilityAlong k (hD hij)
-    (homOfLE (sum_single_mono (S.subset_insert i))) (homOfLE (sum_single_mono (S.subset_insert j)))
-    (homOfLE (sum_single_mono ((insert i S).subset_insert j)))
-    (homOfLE (sum_single_mono (Finset.insert_subset_insert j (S.subset_insert i))))
-    (sum_single_insert hi) (sum_single_insert hj)
-    ((sum_single_insert hj').trans (congrArg (· + _) (sum_single_insert hi)))
-    (E.mapLine (homOfLE (sum_single_mono S.empty_subset)) L)
-  rwa [mapLine_mapLine, mapLine_mapLine, mapLine_mapLine] at h
+  have hi' : i ∉ insert j S := by simp [hi, hij]
+  have hs {T : Finset σ} {a : σ} (ha : a ∉ T) : ∑ b ∈ insert a T, Finsupp.single b (1 : ℤ) =
+      ∑ b ∈ T, Finsupp.single b 1 + Finsupp.single a 1 :=
+    (Finset.sum_insert ha).trans (add_comm _ _)
+  have h := E.instabilityAlong_add_instabilityAlong k (hD hij.symm)
+    (homOfSubset (S.subset_insert j)) (homOfSubset (S.subset_insert i))
+    (homOfSubset ((insert j S).subset_insert i))
+    (homOfSubset (Finset.insert_subset_insert i (S.subset_insert j)))
+    (hs hj) (hs hi) ((hs hi').trans (congrArg (· + _) (hs hj))) (E.mapLine (zeroHom S) L)
+  rw [mapLine_mapLine, mapLine_mapLine, mapLine_mapLine, ← index_def, ← index_def, ← index_def,
+    ← index_def] at h
+  linarith
 
-/-- **Rotating one flag changes the instability by one.** -/
-theorem instability_halfTwist_symmDiff_singleton [DecidableEq σ]
-    [∀ i, IsIso ((D i).subschemeι ≫ X ↘ Spec (.of k))] (S : Finset σ) (i : σ) :
+/-- **Rotating one flag at a rational point changes the instability by one.** -/
+theorem instability_halfTwist_symmDiff_singleton_eq_add_one_or_sub_one [DecidableEq σ]
+    (S : Finset σ) (i : σ) [IsIso ((D i).subschemeι ≫ X ↘ Spec (.of k))] :
     instability k (E.halfTwist (S ∆ {i})) = instability k (E.halfTwist S) + 1 ∨
-      instability k (E.halfTwist (S ∆ {i})) = instability k (E.halfTwist S) - 1 :=
-  apply_symmDiff_singleton (a := fun S ↦ instability k (E.halfTwist S)) (fun S i hi ↦
-    instability_eq_add_one_or_sub_one
-      (E.toFixedRankMap (homOfLE (sum_single_mono (S.subset_insert i)))).hom
-      (E.vectorBundleDegree_toFixedRank_obj_of_isIso k
-        (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le i (sum_single_insert hi))) S i
+      instability k (E.halfTwist (S ∆ {i})) = instability k (E.halfTwist S) - 1 := by
+  refine apply_symmDiff_singleton_eq_add_or_sub
+    (f := fun S ↦ instability k (E.halfTwist S)) (fun S hi ↦ ?_) S
+  rw [halfTwist_def, halfTwist_def]
+  exact instability_eq_add_one_or_sub_one (E.toFixedRankMap (homOfSubset (S.subset_insert i))).hom
+    (E.vectorBundleDegree_toFixedRank_obj_of_isIso k
+      (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le i
+      ((Finset.sum_insert hi).trans (add_comm _ _)))
 
 private theorem index_eq_add_card_symmDiff [DecidableEq σ]
     [∀ i, IsIso ((D i).subschemeι ≫ X ↘ Spec (.of k))]
@@ -291,14 +254,14 @@ private theorem index_eq_add_card_symmDiff [DecidableEq σ]
     (hmin : ∀ i, instability k (E.halfTwist S₀) ≤ instability k (E.halfTwist (S₀ ∆ {i}))) {L}
     (hL : index k E L S₀ = instability k (E.halfTwist S₀)) (S : Finset σ) :
     index k E L S = instability k (E.halfTwist S₀) + (S ∆ S₀).card := by
-  rw [← hL]
-  refine apply_eq_add_card_symmDiff (index_add_index k E hD L) (fun i ↦ ?_) S
-  refine (index_symmDiff k E L S₀ i).resolve_right fun h ↦ ?_
-  -- Otherwise `L` still computes the instability after the flip, which has then decreased.
-  have h' : instability k (E.halfTwist (S₀ ∆ {i})) = index k E L (S₀ ∆ {i}) :=
-    instability_eq_of_nonneg (by change 0 ≤ index k E L (S₀ ∆ {i}); omega)
-  have := hmin i
-  omega
+  have hstep (i : σ) : index k E L (S₀ ∆ {i}) - index k E L S₀ = 1 := by
+    refine sub_eq_iff_eq_add'.mpr ((index_symmDiff k E L S₀ i).resolve_right fun h ↦ ?_)
+    -- Otherwise `L` still computes the instability after the flip, which has then decreased.
+    have := instability_eq_index_of_nonneg k E (L := L) (S := S₀ ∆ {i}) (by omega)
+    have := hmin i
+    omega
+  rw [← hL, apply_eq_add_sum_symmDiff_of_modular (index_add_index k E hD L) S₀ S,
+    Finset.sum_congr rfl fun i _ ↦ hstep i, Finset.sum_const, nsmul_one]
 
 /-- **Instability of the half-twists around a positive local minimum.** If the half-twist by `S₀`
 has positive instability and no single flip `S₀ ∆ {i}` has smaller instability, then the instability
@@ -314,7 +277,7 @@ theorem instability_halfTwist_eq_add_card_symmDiff [DecidableEq σ]
   obtain ⟨L, hL⟩ := exists_index_eq k E S₀
   have h := index_eq_add_card_symmDiff k E hD h₀ hmin hL S
   rw [← h]
-  exact instability_eq_of_nonneg (by change 0 ≤ index k E L S; omega)
+  exact instability_eq_index_of_nonneg k E (by omega)
 
 /-- **The common maximal line.** Under the hypotheses of
 `instability_halfTwist_eq_add_card_symmDiff`, the maximal line subbundles of all half-twists of `E`
@@ -326,23 +289,25 @@ theorem existsUnique_line_instabilityAlong_eq [DecidableEq σ]
     (hmin : ∀ i, instability k (E.halfTwist S₀) ≤ instability k (E.halfTwist (S₀ ∆ {i}))) :
     ∃! L : ℙ X.functionField ((genericFiber X).obj ((toFixedRank D 2 0).obj E).obj).obj,
       ∀ (S : Finset σ) (f : 0 ⟶ ∑ i ∈ S, Finsupp.single i 1),
-        instabilityAlong k (E.halfTwist S) (E.mapLine f L) = instability k (E.halfTwist S) := by
+        instabilityAlong k _ (E.mapLine f L) = instability k (E.halfTwist S) := by
   obtain ⟨L, hL⟩ := exists_index_eq k E S₀
   refine ⟨L, fun S f ↦ ?_, fun L' hL' ↦ ?_⟩
   · rw [instability_halfTwist_eq_add_card_symmDiff k E hD h₀ hmin S,
-      ← index_eq_add_card_symmDiff k E hD h₀ hmin hL S]
-    rfl
-  · have f : (0 : σ →₀ ℤ) ⟶ ∑ i ∈ S₀, Finsupp.single i 1 :=
-      homOfLE (sum_single_mono S₀.empty_subset)
-    exact (E.bijective_mapLine f).1 ((existsUnique_instabilityAlong_eq h₀).unique (hL' S₀ f) hL)
+      ← index_eq_add_card_symmDiff k E hD h₀ hmin hL S, index_def k E L S f]
+  · rw [index_def k E L S₀ (zeroHom S₀)] at hL
+    simp only [halfTwist_def] at h₀ hL hL'
+    exact (E.mapLine_bijective _).injective
+      ((existsUnique_instabilityAlong_eq h₀).unique (hL' S₀ _) hL)
 
 variable {k E} in
 /-- **Twisting by a line bundle does not change the instabilities of the half-twists.** -/
+@[simp]
 theorem instability_halfTwist_actionObj (N : InvertibleSheaf X) (S : Finset σ) :
     instability k ((N ⊙ₗ E : IwahoriBundle D 2).halfTwist S) = instability k (E.halfTwist S) := by
-  rw [← instability_twist (E.halfTwist S) N]
+  let F := (toFixedRank D 2 (∑ i ∈ S, Finsupp.single i 1)).obj E
+  rw [halfTwist_def, halfTwist_def, ← instability_twist F N]
   exact instability_congr (eqToIso (actionObj_obj_obj N E _) ≪≫ β_ _ _ ≪≫
-    eqToIso (twist_obj_obj (E.halfTwist S) N).symm)
+    eqToIso (twist_obj_obj F N).symm)
 
 /-! ### The parabolic instability -/
 
@@ -359,6 +324,12 @@ theorem parabolicInstability_le (S : Finset σ) :
     parabolicInstability k E ≤ instability k (E.halfTwist S) :=
   Finset.inf'_le _ (Finset.mem_univ S)
 
+/-- The parabolic instability is at least `n` exactly when the instability of every half-twist
+is. -/
+theorem le_parabolicInstability_iff {n : ℤ} :
+    n ≤ parabolicInstability k E ↔ ∀ S, n ≤ instability k (E.halfTwist S) := by
+  simp [parabolicInstability]
+
 /-- The minimum defining the parabolic instability is attained. -/
 theorem exists_instability_halfTwist_eq :
     ∃ S, instability k (E.halfTwist S) = parabolicInstability k E := by
@@ -370,8 +341,7 @@ theorem exists_instability_halfTwist_eq :
 theorem parabolicInstability_of_isEmpty [IsEmpty σ] :
     parabolicInstability k E = instability k ((toFixedRank D 2 0).obj E) := by
   obtain ⟨S, hS⟩ := exists_instability_halfTwist_eq k E
-  rw [← hS, Finset.eq_empty_of_isEmpty S]
-  rfl
+  rw [← hS, Finset.eq_empty_of_isEmpty S, halfTwist_empty]
 
 variable {k E}
 
@@ -405,9 +375,10 @@ theorem existsUnique_instability_halfTwist_eq
 /-- Isomorphic Iwahori bundles have the same parabolic instability. -/
 theorem parabolicInstability_congr {F : IwahoriBundle D 2} (e : E ≅ F) :
     parabolicInstability k E = parabolicInstability k F :=
-  Finset.inf'_congr _ rfl fun _ _ ↦ instability_congr <|
-    (Scheme.Modules.isFiniteLocallyFree X).ι.mapIso
-      ((isConstantRank X 2).ι.mapIso ((toFixedRank D 2 _).mapIso e))
+  Finset.inf'_congr _ rfl fun _ _ ↦ by
+    rw [halfTwist_def, halfTwist_def]
+    exact instability_congr ((Scheme.Modules.isFiniteLocallyFree X).ι.mapIso
+      ((isConstantRank X 2).ι.mapIso ((toFixedRank D 2 _).mapIso e)))
 
 /-- **The parabolic instability is an invariant of the associated `PGL₂`-bundle**: twisting by a
 line bundle does not change it. -/

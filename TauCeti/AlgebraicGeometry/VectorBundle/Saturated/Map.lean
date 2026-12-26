@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Degree
 public import TauCeti.AlgebraicGeometry.VectorBundle.Saturated.Basic
 import Mathlib.CategoryTheory.Abelian.CommSq
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
-import TauCeti.AlgebraicGeometry.VectorBundle.ShortExact
+import TauCeti.AlgebraicGeometry.VectorBundle.Saturated.Degree
 
 /-!
 # Saturated subbundles along a monomorphism of vector bundles
@@ -206,10 +206,12 @@ theorem degree_saturatedSubbundle_add_degree_saturatedSubbundle_of_commSq
         degree k (E₃.saturatedSubbundle (W.comap ((genericFiber X).map b).hom.hom) hX) := by
   have ht : W.comap ((genericFiber X).map (t ≫ r)).hom.hom =
       (W.comap ((genericFiber X).map r).hom.hom).comap ((genericFiber X).map t).hom.hom := by
-    rw [Functor.map_comp]; rfl
+    rw [Functor.map_comp, ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp,
+      Submodule.comap_comp]
   have hl : W.comap ((genericFiber X).map (t ≫ r)).hom.hom =
       (W.comap ((genericFiber X).map b).hom.hom).comap ((genericFiber X).map l).hom.hom := by
-    rw [sq.w, Functor.map_comp]; rfl
+    rw [sq.w, Functor.map_comp, ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp,
+      Submodule.comap_comp]
   have sq' : CommSq (saturatedSubbundleMap hX t ht.le).hom (saturatedSubbundleMap hX l hl.le).hom
       (saturatedSubbundleMap hX r (le_refl (W.comap _))).hom
       (saturatedSubbundleMap hX b (le_refl (W.comap _))).hom := by
@@ -226,23 +228,6 @@ theorem degree_saturatedSubbundle_add_degree_saturatedSubbundle_of_commSq
     fun ⟨_, _⟩ ↦ ⟨isIso_stalkFunctor_map_saturatedSubbundleMap hX l hl x,
       isIso_stalkFunctor_map_saturatedSubbundleMap hX r rfl x⟩
 
-/-- The quotient `E / (E ∩ W)`, a vector bundle. -/
-private def quotientBundle (E : FiniteLocallyFreeSheaf X)
-    (W : Submodule X.functionField ((genericFiber X).obj E).obj) : FiniteLocallyFreeSheaf X :=
-  ⟨_, E.isFiniteLocallyFree_cokernel_saturatedSubbundleι W hX⟩
-
-/-- The projection `E ⟶ E / (E ∩ W)`. -/
-private def quotientBundleπ (E : FiniteLocallyFreeSheaf X)
-    (W : Submodule X.functionField ((genericFiber X).obj E).obj) : E ⟶ quotientBundle hX E W :=
-  ObjectProperty.homMk (cokernel.π _)
-
-private theorem shortExact_quotientBundle (E : FiniteLocallyFreeSheaf X)
-    (W : Submodule X.functionField ((genericFiber X).obj E).obj) :
-    (ShortComplex.mk (E.saturatedSubbundleι W hX).hom (quotientBundleπ hX E W).hom
-      (cokernel.condition _)).ShortExact where
-  exact := ShortComplex.exact_cokernel _
-  epi_g := inferInstanceAs (Epi (cokernel.π _))
-
 /-- Along a monomorphism `f : E ⟶ F` of vector bundles of the same rank, the degree of a saturated
 subbundle increases by at most `deg F - deg E`. -/
 theorem degree_saturatedSubbundle_map_add_degree_le [Mono f.hom]
@@ -255,18 +240,13 @@ theorem degree_saturatedSubbundle_map_add_degree_le [Mono f.hom]
     (Submodule.comap_map_eq_of_injective hf W).symm
   -- The quotient of `E` embeds in that of `F`.
   have sq := (isPullback_saturatedSubbundleMap hX f hW).flip
-  let q : quotientBundle hX E W ⟶ quotientBundle hX F W' :=
+  let q : E.quotientSaturatedSubbundle W hX ⟶ F.quotientSaturatedSubbundle W' hX :=
     ObjectProperty.homMk (cokernel.map _ _ _ _ sq.w.symm)
   have : Mono q.hom := Abelian.mono_cokernel_map_of_isPullback sq
   have hle := degree_le_of_mono k hX q <| by
-    have h₁ := rank_apply_of_shortExact (shortExact_quotientBundle hX E W) (genericPoint X)
-    have h₂ := rank_apply_of_shortExact (shortExact_quotientBundle hX F W') (genericPoint X)
-    have h₃ : Module.finrank X.functionField W = Module.finrank X.functionField W' :=
-      (Submodule.equivMapOfInjective _ hf W).finrank_eq
-    rw [rank_saturatedSubbundle] at h₁ h₂
-    omega
-  have h₁ := degree_add_of_shortExact k hX (shortExact_quotientBundle hX E W)
-  have h₂ := degree_add_of_shortExact k hX (shortExact_quotientBundle hX F W')
+    rw [rank_quotientSaturatedSubbundle, rank_quotientSaturatedSubbundle, hr,
+      (Submodule.equivMapOfInjective _ hf W).finrank_eq]
+  rw [degree_quotientSaturatedSubbundle, degree_quotientSaturatedSubbundle] at hle
   linarith
 
 end Degree

@@ -113,6 +113,16 @@ theorem finrank_genericFiber (E : FiniteLocallyFreeSheaf X) :
     finrank_moduleSpecΓ ((pullback j).obj E) x
   rw [← h, ← hfin, genericFiber_obj_obj E, pullback_obj_obj]
 
+/-- The generic fiber of a vector bundle of nonzero generic rank is nonzero. -/
+theorem nontrivial_genericFiber {E : FiniteLocallyFreeSheaf X} (hE : E.rank (genericPoint X) ≠ 0) :
+    Nontrivial ((genericFiber X).obj E).obj :=
+  Module.nontrivial_of_finrank_pos (R := X.functionField)
+    (by rw [finrank_genericFiber]; exact Nat.pos_of_ne_zero hE)
+
+/-- The generic fiber of a vector bundle of fixed nonzero rank is nonzero. -/
+instance {r : ℕ} [NeZero r] (E : FixedRank X r) : Nontrivial ((genericFiber X).obj E.obj).obj :=
+  nontrivial_genericFiber (by rw [FixedRank.rank_apply]; exact NeZero.ne r)
+
 variable (X) in
 /-- The generic fiber of the free sheaf on a finite type `I` is canonically isomorphic to
 `I →₀ k(X)`. -/

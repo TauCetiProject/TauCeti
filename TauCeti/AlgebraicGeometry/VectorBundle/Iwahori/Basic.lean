@@ -274,6 +274,7 @@ theorem toFixedRankMap_hom_hom (E : IwahoriBundle D n) (f : d ⟶ d') :
 theorem toFixedRankMap_comp (E : IwahoriBundle D n) {d'' : σ →₀ ℤ} (f : d ⟶ d') (g : d' ⟶ d'') :
     E.toFixedRankMap f ≫ E.toFixedRankMap g = E.toFixedRankMap (f ≫ g) := by
   ext : 2
+  -- The modules underlying the values of `toFixedRank` are the members `E(d)` by definition.
   exact (E.obj.map_comp f g).symm
 
 instance (E : IwahoriBundle D n) (f : d ⟶ d') : Mono (E.toFixedRankMap f).hom.hom :=

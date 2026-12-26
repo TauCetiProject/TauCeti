@@ -171,7 +171,7 @@ theorem Hom.subsingleton_stalk_cokernel_of_surjective_stalkₗ (φ : M ⟶ N) {y
     LinearMap.zero_apply]
 
 /-- A monomorphism of `𝒪_X`-modules is an isomorphism on the stalks where its cokernel vanishes. -/
-theorem isIso_stalkFunctor_map_of_subsingleton_stalk_cokernel (φ : M ⟶ N) [Mono φ] (x : X)
+theorem Hom.isIso_stalkFunctor_map_of_subsingleton_stalk_cokernel (φ : M ⟶ N) [Mono φ] (x : X)
     [h : Subsingleton ((cokernel φ).presheaf.stalk x)] : IsIso ((stalkFunctor x).map φ) := by
   have hS := (TauCeti.cokernelSequence_shortExact φ).map_of_exact (stalkFunctor x)
   exact hS.isIso_f_iff.mpr (AddCommGrpCat.isZero_iff_subsingleton.mpr h)
