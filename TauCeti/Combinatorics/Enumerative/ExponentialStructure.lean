@@ -12,6 +12,7 @@ public import TauCeti.Order.Partition.Finpartition
 
 import TauCeti.Order.Chain.Maximal
 import TauCeti.Order.Hom.Set
+import TauCeti.Order.Interval.Set.Pi
 import TauCeti.Order.Partition.Fin
 import TauCeti.Order.Partition.MaxChain
 import TauCeti.Order.Pi
@@ -185,8 +186,8 @@ theorem isExponentialStructure_iff :
       exact nonempty_orderIso_Ici_of_ncard_eq (hchain (b j) (hb j).ne') (hfρ.apply j) e
     let i : Set.Icc ρ π ≃o Set.Ici (f ρ') :=
       (OrderIso.iciSubtypeIic ρ').symm.trans (f.subtypeEquiv fun _ => f.le_iff_le.symm)
-    let p : Set.Ici (f ρ') ≃o ((j : Fin m) → Set.Ici (f ρ' j)) := .subtypePiEquivPi
-    exact ⟨m, b, hb, hsum, ⟨(i.trans p).trans (.piCongrRight fun j => (key j).some)⟩, ⟨f⟩⟩
+    exact ⟨m, b, hb, hsum,
+      ⟨(i.trans (Pi.iciOrderIso _)).trans (.piCongrRight fun j => (key j).some)⟩, ⟨f⟩⟩
 
 /-- The lattices of partitions of `Fin n`, ordered by refinement, form an exponential structure. -/
 theorem isExponentialStructure_finpartition :

@@ -61,11 +61,8 @@ lemma under.rlp_map [Quasicategory C] (θ : A' ⟶ A) (hθ : rightAnodyneExtensi
 /-- In a quasicategory, restriction of cocones under an edge of cones to its target is a trivial
 fibration. -/
 lemma under.rlp_δ_zero [Quasicategory C] (f : (slice p) _⦋1⦌) {f' : (slice p) _⦋0⦌}
-    (h : (slice p).δ 0 f = f') : (monomorphisms SSet.{u}).rlp (under.δ 0 f h) := by
-  refine under.rlp_map _ ?_ _
-  have e : stdSimplex.{u}.map (SimplexCategory.const ⦋0⦌ ⦋0 + 1⦌ (Fin.last _)) = stdSimplex.δ 0 :=
-    congrArg _ SimplexCategory.δ_zero_eq_const.symm
-  exact e ▸ rightAnodyneExtensions_last.{u} 0
+    (h : (slice p).δ 0 f = f') : (monomorphisms SSet.{u}).rlp (under.δ 0 f h) :=
+  under.rlp_map _ rightAnodyneExtensions.δ_one_zero _
 
 end slice
 

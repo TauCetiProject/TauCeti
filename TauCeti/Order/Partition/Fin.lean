@@ -10,6 +10,7 @@ public import Mathlib.Order.Hom.Set
 
 import TauCeti.Order.Hom.Set
 import TauCeti.Order.Partition.Coarsen
+import TauCeti.Order.Partition.Equiv
 import TauCeti.Order.Partition.Interval
 import TauCeti.Order.Pi
 
@@ -30,7 +31,6 @@ corresponding to `π`.
 
 ## Main results
 
-* `Finpartition.nonempty_orderIso_fin`: `Finpartition s ≃o Π_n` for a set `s` with `n` elements.
 * `Finpartition.nonempty_orderIso_Ici_fin`: `Set.Ici P ≃o Π_{#P.parts}`.
 * `Finpartition.nonempty_orderIso_Iic_fin`: `Set.Iic P ≃o ∏_{B ∈ P} Π_{#B}`.
 * `OrderIso.nonempty_orderIso_Icc_fin` and `OrderIso.nonempty_orderIso_Ici_fin`: for an isomorphism
@@ -53,37 +53,25 @@ open Finset
 
 namespace Finpartition
 
-/-- The partition lattice of a set with `n` elements is that of `Fin n`: pull partitions back along
-an enumeration of the set. -/
-theorem nonempty_orderIso_fin {α : Type*} [DecidableEq α] {s : Finset α} {n : ℕ}
-    (h : #s = n) : Nonempty (Finpartition s ≃o Finpartition (univ : Finset (Fin n))) := by
-  subst h
-  obtain ⟨g, hg, hgs⟩ : ∃ g : Fin #s → α, Function.Injective g ∧ univ.image g = s :=
-    ⟨_, Subtype.val_injective.comp s.equivFin.symm.injective, by
-      rw [← image_image, image_univ_equiv, univ_eq_attach, attach_image_val]⟩
-  generalize #s = n at g
-  subst hgs
-  exact ⟨.ofSurjective (.ofMapLEIff (comap g) fun _ _ => comap_le_comap_iff)
-    (comap_bijective_of_injOn hg.injOn).surjective⟩
-
 /-- The partitions coarser than `P` form a copy of the lattice of partitions of `Fin k`, where `k`
 is the number of parts of `P`. -/
 theorem nonempty_orderIso_Ici_fin {α : Type*} [Lattice α] [OrderBot α] [IsModularLattice α]
     {a : α} (P : Finpartition a) :
     Nonempty (Set.Ici P ≃o Finpartition (univ : Finset (Fin #P.parts))) := by
   classical
-  obtain ⟨e⟩ := nonempty_orderIso_fin (rfl : #P.parts = _)
   let f : Finpartition P.parts ↪o Finpartition a :=
     .ofMapLEIff P.coarsen fun _ _ => coarsen_le_coarsen_iff
   have hf : Set.range f = Set.Ici P := Set.ext fun _ => exists_coarsen_eq_iff
-  exact ⟨((Set.orderIsoOfEq _ _ hf).symm.trans f.orderIso.symm).trans e⟩
+  exact ⟨((Set.orderIsoOfEq _ _ hf).symm.trans f.orderIso.symm).trans
+    (Finpartition.congr (equivOfCardEq (card_fin _).symm))⟩
 
 /-- The partitions finer than a partition `P` of a finite set form a copy of the product over the
 parts `B` of `P` of the lattices of partitions of `Fin #B`. -/
 theorem nonempty_orderIso_Iic_fin {α : Type*} [DecidableEq α] {s : Finset α}
     (P : Finpartition s) :
     Nonempty (Set.Iic P ≃o ((B : P.parts) → Finpartition (univ : Finset (Fin #B.val)))) :=
-  ⟨P.iicOrderIso.trans (.piCongrRight fun _ => (nonempty_orderIso_fin rfl).some)⟩
+  ⟨P.iicOrderIso.trans (.piCongrRight fun _ =>
+    Finpartition.congr (equivOfCardEq (card_fin _).symm))⟩
 
 end Finpartition
 

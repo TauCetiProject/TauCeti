@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.NumberTheory.ModularForms.LevelOne.DiscriminantEigenform
+import TauCeti.NumberTheory.ModularForms.LevelOne.Discriminant.Eigenform
 
 /-!
 # Checks for the normalization of the Hecke eigenvalues of `Δ`

@@ -47,6 +47,8 @@ Conversely, every stack section arises in this way from some member and rank.
   member.
 * `TauCeti.Delineation.mem_sectionSet_rootOrderEmb_iff`: member-indexed description of a stack
   section by membership and rank in `(P k x).roots.toFinset`.
+* `TauCeti.Delineation.sectionSet_rootOrderEmb`: the stack section at position
+  `D.rootOrderEmb k b` is the graph of the `b`-th root of `P k`.
 -/
 
 public section
@@ -169,5 +171,13 @@ theorem mem_sectionSet_rootOrderEmb_iff {k : ι} {b : Fin #(D.rootIndices k)} {z
     z ∈ sectionSet D.root (D.rootOrderEmb k b) ↔
       z.2 ∈ (P k z.1).roots.toFinset ∧ #{s ∈ (P k z.1).roots.toFinset | s < z.2} = b.val := by
   rw [mem_sectionSet, ← D.orderEmbOfFin_roots_toFinset k z.1 b, orderEmbOfFin_eq_iff]
+
+/-- The stack section at position `D.rootOrderEmb k b` is the graph of the `b`-th distinct real
+root of the `k`-th member, in increasing order. -/
+theorem sectionSet_rootOrderEmb {k : ι} (b : Fin #(D.rootIndices k)) :
+    sectionSet D.root (D.rootOrderEmb k b) = {z : X × ℝ |
+      (P k z.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k z.1) b = z.2} := by
+  ext z
+  simp only [Set.mem_ofPred_eq, mem_sectionSet, D.orderEmbOfFin_roots_toFinset]
 
 end TauCeti.Delineation
