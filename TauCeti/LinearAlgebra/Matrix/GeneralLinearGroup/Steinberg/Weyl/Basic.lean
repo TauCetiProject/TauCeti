@@ -663,6 +663,12 @@ theorem diagonalSubgroup_le_iff {H : Subgroup (IndexedSteinbergGroup ι R)} :
   rintro hH _ ⟨i, j, hij, u, hu, rfl⟩
   exact hH hij u hu
 
+/-- The diagonal subgroup of `V` is monotone in `V`. -/
+@[gcongr]
+theorem diagonalSubgroup_mono {W : Subgroup Rˣ} (hVW : V ≤ W) :
+    diagonalSubgroup ι V ≤ diagonalSubgroup ι W :=
+  diagonalSubgroup_le_iff.2 fun _ _ hij _ hu ↦ h_mem_diagonalSubgroup hij (hVW hu)
+
 /-- The homomorphism `St_ι(R) →* St_ι(S)` induced by a ring homomorphism `f` maps the diagonal
 subgroup of `V` into that of `W` when `f` maps `V` into `W`, since it sends `h_{ij}(u)` to
 `h_{ij}(f u)`. -/

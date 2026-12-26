@@ -142,6 +142,13 @@ theorem symbolNormalClosure_le_iff {N : Subgroup (IndexedSteinbergGroup ι R)} [
   rintro _ ⟨i, j, k, hij, hik, hjk, u, hu, v, hv, rfl⟩
   exact hN hij hik hjk u hu v hv
 
+/-- The symbol normal closure of `V` is monotone in `V`. -/
+@[gcongr]
+theorem symbolNormalClosure_mono {W : Subgroup Rˣ} (hVW : V ≤ W) :
+    symbolNormalClosure ι V ≤ symbolNormalClosure ι W :=
+  symbolNormalClosure_le_iff.2 fun _ _ _ hij hik hjk _ hu _ hv ↦
+    commutatorElement_h_h_mem_symbolNormalClosure hij hik hjk (hVW hu) (hVW hv)
+
 /-- Reindexing along an embedding `e : ι ↪ κ`, such as the inclusion `Fin n ↪ ℕ`, maps the symbol
 normal closure into the symbol normal closure, since it sends `⁅h_{ij}(u), h_{ik}(v)⁆` to
 `⁅h_{e i, e j}(u), h_{e i, e k}(v)⁆`. -/
@@ -325,16 +332,18 @@ theorem exists_toGL_eq_diagGL_and_mk_eq_pivotProd (hι : 3 ≤ ENat.card ι) (k�
     {x : IndexedSteinbergGroup ι R} (hx : x ∈ diagonalSubgroup ι V) :
     ∃ d : ι → V, toGL x = Matrix.GeneralLinearGroup.diagonal (fun k ↦ (d k : Rˣ)) ∧
       (x : IndexedSteinbergGroup ι R ⧸ symbolNormalClosure ι V) = pivotProd V hι k₀ d := by
-  -- `D d = diag(d)`, as a homomorphism on families of units in `V`; `change` names it in the goal.
+  -- `D d = diag(d)`, as a homomorphism on families of units in `V`.
   let D : (ι → V) →* Matrix.GeneralLinearGroup ι R :=
     Matrix.GeneralLinearGroup.diagonal.comp (V.subtype.compLeft ι)
-  change ∃ d, toGL x = D d ∧ _
+  have hD (d : ι → V) : Matrix.GeneralLinearGroup.diagonal (fun k ↦ (d k : Rˣ)) = D d := rfl
+  simp only [hD]
   rw [diagonalSubgroup_def] at hx
   induction hx using Subgroup.closure_induction with
   | mem _ hg =>
     obtain ⟨i, j, hij, u, hu, rfl⟩ := hg
-    exact ⟨Pi.mulSingle i ⟨u, hu⟩ * Pi.mulSingle j ⟨u, hu⟩⁻¹, toGL_h_coe hij ⟨u, hu⟩, by
-      rw [map_mul, pivotProd_mulSingle, pivotProd_mulSingle, ← mk_h_eq_pivotHom_mul hι k₀ hij]⟩
+    exact ⟨Pi.mulSingle i ⟨u, hu⟩ * Pi.mulSingle j ⟨u, hu⟩⁻¹,
+      (toGL_h_coe hij ⟨u, hu⟩).trans (hD _), by
+        rw [map_mul, pivotProd_mulSingle, pivotProd_mulSingle, ← mk_h_eq_pivotHom_mul hι k₀ hij]⟩
   | one => exact ⟨1, by rw [map_one, map_one], by rw [QuotientGroup.mk_one, map_one]⟩
   | mul x y _ _ hx hy =>
     obtain ⟨d₁, h₁, h₁'⟩ := hx
