@@ -49,6 +49,8 @@ theorem jLineNormalizationIso_hom_fromNormalization_modularPolynomialPlaneToSpec
       Spec.map (CommRingCat.ofHom (C : K →+* K[X])) := by
   simp only [jLineNormalizationIso, Iso.trans_hom, Iso.symm_hom, asIso_hom, asIso_inv,
     Category.assoc, IsIso.inv_hom_id_assoc]
+  rw [RingEquiv.toCommRingCatIso_hom, ← AlgEquiv.toRingEquiv_restrictScalars K,
+    AlgEquiv.toRingEquiv_toRingHom, ← Polynomial.algebraMap_eq]
   exact Spec.map_algHom_comp_map_algebraMap
     ((modularPolynomialCoordinateRingOneEquiv K).restrictScalars K)
 

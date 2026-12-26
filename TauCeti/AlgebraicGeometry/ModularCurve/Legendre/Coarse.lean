@@ -51,6 +51,9 @@ private theorem exists_legendre_rescaling :
   rw [asIso_hom, ← Spec.map_comp]
   apply Scheme.Hom.ext_toSpecPolynomial
   · rw [EllipticCurveGeom.toJLine_comp_SpecMap_C, Spec.map_comp, Category.assoc]
+    dsimp only [φ]
+    rw [RingEquiv.toCommRingCatIso_hom, AlgEquiv.toRingEquiv_toRingHom,
+      ← Polynomial.algebraMap_eq]
     exact (congrArg (π ≫ ·) (Spec.map_algHom_comp_map_algebraMap e)).trans
       (Spec.algebraMap_comp_algebraMap R R[X] A)
   · rw [Spec.map_appTop_ΓSpecIso_inv, EllipticCurveGeom.toJLine_appTop, eval₂_X, legendreCurve_j]

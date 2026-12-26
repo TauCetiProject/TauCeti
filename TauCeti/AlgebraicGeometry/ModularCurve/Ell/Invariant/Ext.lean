@@ -41,6 +41,11 @@ private noncomputable def chartArrow {B : Scheme.{u}} (X : EllObj B)
   zero_total := (c.equation.zero_toEllipticCurveGeomIso_hom_assoc _).trans
     c.projModelZero_modelIso_inv_toTotal
 
+private theorem chartArrow_base {B : Scheme.{u}} (X : EllObj B)
+    (c : PointedWeierstrassChart X.curve.structureMap X.curve.zero) :
+    (chartArrow X c).base = c.baseIso.inv ≫ c.baseMap :=
+  rfl
+
 variable {k : Type u} [CommRing k] [IsReduced k] {T : Scheme.{u}}
 
 local notation "B" => Spec (CommRingCat.of k)
@@ -75,11 +80,13 @@ theorem invariant_ext_of_isReduced (t t' : ∀ X : EllObj B, X.base ⟶ T)
   apply A.openCover.hom_ext
   intro i
   let c := A.chart i
-  let m := chartArrow X c
+  have hm := ht (chartArrow X c)
+  have hm' := ht' (chartArrow X c)
+  rw [chartArrow_base] at hm hm'
   apply (cancel_epi c.baseIso.inv).mp
   dsimp only [PointedWeierstrassAtlas.openCover_X, PointedWeierstrassAtlas.openCover_f]
   rw [← Category.assoc, ← Category.assoc]
-  exact (ht m).trans ((hmodel _ _).trans (ht' m).symm)
+  exact hm.trans ((hmodel _ _).trans hm'.symm)
 
 /-- A natural invariant of elliptic curves with values in any scheme is determined
 on every family by its values over algebraically closed fields. -/
