@@ -9,6 +9,7 @@ public import Mathlib.Analysis.LocallyConvex.Polar
 public import Mathlib.Analysis.LocallyConvex.WeakDual
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Mathlib.Topology.Algebra.Module.UniformConvergence
+public import TauCeti.Analysis.LocallyConvex.IsWeak
 
 /-!
 # Polar topologies
@@ -39,7 +40,8 @@ weakly compact subsets of `F`.
 * `LinearMap.t2Space_polarTopology_iff`: a polar topology is Hausdorff if and only if the members
   of `𝔖` separate the points of `E`.
 * `LinearMap.polarTopology_antitone`: a larger family gives a finer topology.
-* `LinearMap.polarTopology_setOf_finite`: the finite subsets of `F` give the weak topology.
+* `LinearMap.polarTopology_setOf_finite`: the finite subsets of `F` give the weak topology
+  `LinearMap.weakTopology B`.
 * `LinearMap.polarTopology_topDualPairing`: on the dual of a topological vector space, the polar
   topology of a family `𝔖` of subsets of `E` is the topology of `E →Lᵤ[𝕜, 𝔖] 𝕜`, and for the
   bounded sets it is the topology of `StrongDual 𝕜 E`
@@ -93,12 +95,11 @@ theorem polarTopology_antitone : Antitone (polarTopology B) := fun 𝔖 𝔗 h �
   rw [polarTopology_eq_iInf_singleton B 𝔖, polarTopology_eq_iInf_singleton B 𝔗]
   exact iInf_le_iInf_of_subset h
 
-/-- The polar topology of the finite subsets of `F` is the weak topology `σ(E, F)`, the topology
-induced by `x ↦ (y ↦ B x y)` from the product topology on `F → 𝕜`. -/
+/-- The polar topology of the finite subsets of `F` is the weak topology `σ(E, F)`. -/
 theorem polarTopology_setOf_finite :
-    polarTopology B {S | S.Finite} = .induced (fun x y ↦ B x y) Pi.topologicalSpace := by
-  rw [polarTopology_eq_induced, (UniformOnFun.isEmbedding_toFun_finite F 𝕜).eq_induced,
-    induced_compose, Function.comp_def]
+    polarTopology B {S | S.Finite} = weakTopology B := by
+  rw [polarTopology_eq_induced, weakTopology_eq_induced,
+    (UniformOnFun.isEmbedding_toFun_finite F 𝕜).eq_induced, induced_compose, Function.comp_def]
   simp only [UniformOnFun.toFun_ofFun]
 
 end CommSemiring

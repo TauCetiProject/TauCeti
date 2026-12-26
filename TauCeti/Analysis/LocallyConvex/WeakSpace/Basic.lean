@@ -7,15 +7,22 @@ module
 
 public import Mathlib.Analysis.Convex.Quasiconvex
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
+public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import Mathlib.Topology.Semicontinuity.Basic
 
 /-!
-# Weak lower semicontinuity of quasiconvex functions and Hermitian forms
+# Weakly closed convex sets and weak lower semicontinuity
 
 In a locally convex space, a convex set has the same closure in the original and in the weak
 topology (`Convex.toWeakSpace_closure`), so any closed convex set is weakly closed
-(`Convex.isClosed_toWeakSpace_image`). Applied to the relative sublevel sets of a function on a
-set `s`, this shows that a relatively lower semicontinuous function whose sublevel sets in `s` are
+(`Convex.isClosed_toWeakSpace_image`). More generally, two locally convex topologies with the same
+continuous linear functionals give the same closures of convex sets
+(`Convex.closure_eq_of_forall_continuous_iff`), hence the same closed convex sets
+(`Convex.isClosed_iff_of_forall_continuous_iff`) and the same closed submodules
+(`Submodule.isClosed_iff_of_forall_continuous_iff`).
+
+Weak closedness of closed convex sets, applied to the relative sublevel sets of a function on a
+set `s`, shows that a relatively lower semicontinuous function whose sublevel sets in `s` are
 convex, that is, a quasiconvex function on `s`, is also lower semicontinuous on the weak image
 `toWeakSpace 𝕜 E '' s` (`QuasiconvexOn.lowerSemicontinuousOn_comp_toWeakSpace_symm`), without
 requiring `s` itself to be closed; taking `s = Set.univ` gives global weak lower semicontinuity
@@ -38,7 +45,7 @@ this argument needs no real scalar structure on the space.
 
 public section
 
-open Set
+open Set Topology
 
 namespace Convex
 
@@ -52,7 +59,51 @@ theorem isClosed_toWeakSpace_image (𝕜 : Type*) [RCLike 𝕜] [Module 𝕜 E] 
   rw [← hc.closure_eq, hs.toWeakSpace_closure 𝕜]
   exact isClosed_closure
 
+/-- Two locally convex topologies on `E` with the same continuous linear functionals give the same
+closure of a convex set. -/
+theorem closure_eq_of_forall_continuous_iff {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    [Module ℝ E] [IsScalarTower ℝ 𝕜 E] {t₁ t₂ : TopologicalSpace E}
+    [@PolynormableSpace 𝕜 E _ _ _ t₁] [@PolynormableSpace 𝕜 E _ _ _ t₂]
+    (h : ∀ f : E →ₗ[𝕜] 𝕜, Continuous[t₁, _] f ↔ Continuous[t₂, _] f) {s : Set E}
+    (hs : Convex ℝ s) : closure[t₁] s = closure[t₂] s := by
+  have loc (t : TopologicalSpace E) [PolynormableSpace 𝕜 E] :
+      IsTopologicalAddGroup E ∧ ContinuousSMul 𝕜 E ∧ LocallyConvexSpace ℝ E :=
+    have := PolynormableSpace.isTopologicalAddGroup 𝕜 E
+    have := (PolynormableSpace.withSeminorms 𝕜 E).continuousSMul
+    ⟨inferInstance, inferInstance, (PolynormableSpace.withSeminorms 𝕜 E).toLocallyConvexSpace⟩
+  -- The identity maps the closure for `t` into the closure for `t'`.
+  have key (t t' : TopologicalSpace E) [@PolynormableSpace 𝕜 E _ _ _ t]
+      [@PolynormableSpace 𝕜 E _ _ _ t']
+      (h : ∀ f : E →ₗ[𝕜] 𝕜, Continuous[t', _] f → Continuous[t, _] f) :
+      closure[t] s ⊆ closure[t'] s := by
+    obtain ⟨_, _, _⟩ := loc t
+    obtain ⟨_, _, _⟩ := loc t'
+    simpa using @LinearMap.image_closure_of_convex 𝕜 E E _ _ _ _ _ _ _ _ _ t _ _ _ t' _ _ _ s hs
+      LinearMap.id fun f ↦ h _ f.continuous
+  exact (key t₁ t₂ fun f ↦ (h f).2).antisymm (key t₂ t₁ fun f ↦ (h f).1)
+
+/-- Two locally convex topologies on `E` with the same continuous linear functionals have the same
+closed convex sets. -/
+theorem isClosed_iff_of_forall_continuous_iff {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [Module ℝ E] [IsScalarTower ℝ 𝕜 E] {t₁ t₂ : TopologicalSpace E}
+    [@PolynormableSpace 𝕜 E _ _ _ t₁] [@PolynormableSpace 𝕜 E _ _ _ t₂]
+    (h : ∀ f : E →ₗ[𝕜] 𝕜, Continuous[t₁, _] f ↔ Continuous[t₂, _] f) {s : Set E}
+    (hs : Convex ℝ s) : IsClosed[t₁] s ↔ IsClosed[t₂] s := by
+  rw [← @closure_eq_iff_isClosed _ t₁, ← @closure_eq_iff_isClosed _ t₂,
+    hs.closure_eq_of_forall_continuous_iff h]
+
 end Convex
+
+/-- Two locally convex topologies on `E` with the same continuous linear functionals have the same
+closed submodules. -/
+theorem Submodule.isClosed_iff_of_forall_continuous_iff {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] {t₁ t₂ : TopologicalSpace E}
+    [@PolynormableSpace 𝕜 E _ _ _ t₁] [@PolynormableSpace 𝕜 E _ _ _ t₂]
+    (h : ∀ f : E →ₗ[𝕜] 𝕜, Continuous[t₁, _] f ↔ Continuous[t₂, _] f) (S : Submodule 𝕜 E) :
+    IsClosed[t₁] (S : Set E) ↔ IsClosed[t₂] (S : Set E) :=
+  let : Module ℝ E := Module.restrictScalars ℝ 𝕜 E
+  have : IsScalarTower ℝ 𝕜 E := IsScalarTower.restrictScalars ℝ 𝕜 E
+  (S.restrictScalars ℝ).convex.isClosed_iff_of_forall_continuous_iff h
 
 namespace QuasiconvexOn
 
