@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.BalancedExtension
 import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.SkewMonoidAlgebra.Basic
 public import Mathlib.GroupTheory.Index
+import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 
 /-!
 # Induction and restriction of equivariant modules
@@ -159,9 +160,8 @@ private noncomputable def restrictIso :
         ModuleCat.restrictScalars (SkewMonoidAlgebra.mapDomainRingHom hφ) ⋙
           ofModuleSkewMonoidAlgebra A G ≅ restrict.{v} hφ :=
   (Functor.associator _ _ _).symm ≪≫
-    Functor.isoWhiskerRight (restrictCompIso hφ).symm (ofModuleSkewMonoidAlgebra A G) ≪≫
-      Functor.associator _ _ _ ≪≫
-        Functor.isoWhiskerLeft (restrict hφ) (unitNatIso A G).symm ≪≫ Functor.rightUnitor _
+    Iso.compInverseIso (H := (adjunctionOfModuleSkewMonoidAlgebra A G).toEquivalence.symm)
+      (restrictCompIso hφ).symm
 
 /-- The isomorphism `restrictIso` is the identity on elements. -/
 private theorem restrictAddEquiv_restrictIso (Y : EquivariantModuleCat.{v} A H)
@@ -173,13 +173,16 @@ private theorem restrictAddEquiv_restrictIso (Y : EquivariantModuleCat.{v} A H)
   have h : ((restrictIso hφ).hom.app Y).hom m =
       ((restrictCompIso hφ).inv.app Y).hom (ofModuleAddEquiv (M := (ModuleCat.restrictScalars
         (SkewMonoidAlgebra.mapDomainRingHom hφ)).obj (.of _ Y)) m) := by
-    simp only [restrictIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
-      Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, unitNatIso_inv_app,
-      Functor.associator_hom_app, Functor.associator_inv_app, Functor.rightUnitor_hom_app,
-      Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Category.id_comp,
-      comp_hom]
-    exact (unitIso_inv_hom_apply _ _).trans
-      (ofModuleSkewMonoidAlgebra_map_hom_apply ((restrictCompIso hφ).inv.app Y) m)
+    have happ := (Iso.compInverseIso_hom_app
+        (H := (adjunctionOfModuleSkewMonoidAlgebra A G).toEquivalence.symm)
+        (restrictCompIso hφ).symm Y)
+    dsimp only [restrictIso, Iso.trans_hom, NatTrans.comp_app]
+    have hc : (adjunctionOfModuleSkewMonoidAlgebra A G).toEquivalence.symm.unitIso.inv.app
+        ((restrict hφ).obj Y) = (unitIso ((restrict hφ).obj Y)).inv :=
+      adjunctionOfModuleSkewMonoidAlgebra_counit_app _
+    erw [happ, hc]
+    exact ((unitIso_inv_hom_apply _ _).trans
+        (ofModuleSkewMonoidAlgebra_map_hom_apply ((restrictCompIso hφ).inv.app Y) m))
   exact (congrArg _ h).trans (restrictCompIso_inv_app_apply hφ Y _)
 
 /-- **Induction of equivariant modules** along `φ : G →* H`: the extension of scalars along the map
