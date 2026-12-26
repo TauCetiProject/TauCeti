@@ -78,6 +78,10 @@ theorem map_apply (x : Cadlag E) (hf : Continuous f) (t : ℝ≥0) : map f x t =
   have h : f ∘ const e = const (f e) := funext fun t ↦ by simp
   rw [map_eq_ofFun, h, ofFun_coe]
 
+/-- Composing with a constant function gives a constant path. -/
+@[simp] theorem map_fun_const (c : F) (x : Cadlag E) : map (fun _ ↦ c) x = const c :=
+  ext fun t ↦ by rw [map_apply x continuous_const, const_apply]
+
 /-- Composing with a continuous `f` and then with `g` is composing with `g ∘ f`. The map `g` need
 not be continuous. -/
 theorem map_map (x : Cadlag E) (g : F → G) (hf : Continuous f) :
