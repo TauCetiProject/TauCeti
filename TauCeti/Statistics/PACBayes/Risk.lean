@@ -23,7 +23,8 @@ measurable in the hypothesis (jointly with the sample, for the empirical risk) w
 jointly measurable, and that both are integrable against a finite measure on hypotheses when the
 loss is bounded, so that their averages over a posterior are meaningful and the average of their
 difference is the difference of their averages. Averaged over a distribution on hypotheses fixed
-before the sample, the empirical risk is still an unbiased estimator of the risk.
+before the sample, the empirical risk is still an unbiased estimator of the risk. For a loss with
+values in `[0, 1]`, a risk of `0` or `1` is attained by the empirical risk on almost every sample.
 
 The definitions live in the namespace `TauCeti.PACBayes`. They are the plain mean and sample mean
 of a loss; the risk of a randomized decision rule, which integrates against the law of an action
@@ -158,6 +159,32 @@ theorem integral_empiricalRisk [IsProbabilityMeasure P] {n : ℕ} (hn : n ≠ 0)
   rw [integral_div, integral_finsetSum _ fun i _ ↦ integrable_comp_eval (i := i) hℓ]
   simp_rw [integral_comp_eval (μ := fun _ : Fin n ↦ P) hℓ.aestronglyMeasurable]
   simp [risk_def, hn]
+
+/-- A loss with values almost surely in `[0, 1]` at `θ` whose risk at `θ` is `0` or `1` is almost
+surely constant, so on almost every nonempty sample its empirical risk at `θ` equals its risk. -/
+theorem ae_empiricalRisk_eq_risk_of_risk_eq_zero_or_one [IsZeroOrProbabilityMeasure P] {n : ℕ}
+    (hn : n ≠ 0) (hℓ : AEStronglyMeasurable (ℓ θ) P) (hb : ∀ᵐ z ∂P, ℓ θ z ∈ Set.Icc 0 1)
+    (hR : risk P ℓ θ = 0 ∨ risk P ℓ θ = 1) :
+    ∀ᵐ S ∂(Measure.pi fun _ : Fin n ↦ P), empiricalRisk ℓ S θ = risk P ℓ θ := by
+  rcases eq_zero_or_isProbabilityMeasure P with rfl | _
+  · have h0 : Measure.pi (fun _ : Fin n ↦ (0 : Measure Z)) = 0 := by
+      rw [← Measure.measure_univ_eq_zero, Measure.pi_univ]
+      simp [hn]
+    simp [h0]
+  have hint : Integrable (ℓ θ) P := .of_mem_Icc 0 1 hℓ.aemeasurable hb
+  have hconst : ∀ᵐ z ∂P, ℓ θ z = risk P ℓ θ := by
+    rw [risk_def] at hR ⊢
+    rcases hR with h | h
+    · rw [h]
+      exact (integral_eq_zero_iff_of_nonneg_ae (hb.mono fun _ hz ↦ hz.1) hint).1 h
+    · rw [h]
+      exact (integral_eq_iff_of_ae_le hint (integrable_const 1) (hb.mono fun _ hz ↦ hz.2)).1
+        (by simpa using h)
+  filter_upwards [ae_all_iff.2 fun i ↦
+    (Measure.quasiMeasurePreserving_eval (fun _ : Fin n ↦ P) i).ae hconst] with S hS
+  simp only [eval] at hS
+  rw [empiricalRisk_def, sum_congr rfl fun i _ ↦ hS i]
+  simp [hn]
 
 /-- The risk of a jointly measurable loss is measurable in the hypothesis. -/
 theorem measurable_risk [MeasurableSpace Θ] [SFinite P] (hℓ : Measurable (uncurry ℓ)) :
