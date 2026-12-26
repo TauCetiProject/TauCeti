@@ -14,6 +14,8 @@ public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.LinearAlgebra.Semisimple
 import TauCeti.Algebra.Lie.Basic
 
+import TauCeti.Algebra.Algebra.Bilinear
+
 /-!
 # The iterated adjoint action of an associative algebra
 
@@ -83,16 +85,15 @@ theorem ad_pow_eq_sum (a : A) (n : ℕ) :
     LieAlgebra.ad R A a ^ n =
       ∑ m ∈ range (n + 1),
         n.choose m • (LinearMap.mulLeft R (a ^ m) * LinearMap.mulRight R ((-a) ^ (n - m))) := by
-  have hneg : LinearMap.mulRight R (-a) = -LinearMap.mulRight R a := by
-    ext b
-    simp
-  have hcomm : Commute (LinearMap.mulLeft R a) (LinearMap.mulRight R (-a)) :=
-    LinearMap.commute_mulLeft_right a (-a)
-  rw [LieAlgebra.ad_eq_lmul_left_sub_lmul_right, Pi.sub_apply, sub_eq_add_neg, ← hneg,
-    hcomm.add_pow n]
+  refine LinearMap.ext fun b ↦ ?_
+  rw [LieAlgebra.ad_eq_lmul_left_sub_lmul_right, Pi.sub_apply,
+    ← one_smul R (LinearMap.mulRight R a), LinearMap.mulLeft_sub_smul_mulRight_pow_apply,
+    LinearMap.sum_apply]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
-  rw [LinearMap.pow_mulLeft, LinearMap.pow_mulRight, nsmul_eq_mul]
-  exact (Nat.cast_commute (n.choose m) _).eq.symm
+  have h : (-a) ^ (n - m) = (-1 : R) ^ (n - m) • a ^ (n - m) := by
+    rw [← neg_one_smul R a, smul_pow]
+  simp only [h, LinearMap.smul_apply, mul_apply_eq_comp, LinearMap.mulLeft_apply,
+    LinearMap.mulRight_apply, mul_smul_comm, mul_smul, Nat.cast_smul_eq_nsmul, mul_assoc]
 
 /-- **The iterated-commutator expansion, evaluated.**  This is `ad_pow_eq_sum` applied to an
 element: the `n`-fold commutator of `a` with `b` is the binomial sum of the products

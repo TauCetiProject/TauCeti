@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Module.Equiv.Opposite
+public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -33,6 +34,9 @@ itself with left multiplication `LinearMap.mulLeft R a`.
 Left multiplication `Algebra.lmul R A` is the action map `Algebra.lsmul R R A` of `A` on itself
 regarded as a module over itself (`TauCeti.Algebra.lmul_eq_lsmul`), so results about the trace or
 action of an arbitrary module specialise to the regular module.
+
+`LinearMap.mulLeft_sub_smul_mulRight_pow_apply` is the binomial expansion of the powers of the
+twisted commutator `b ↦ a * b - v • (b * a)`, for any scalar `v`.
 -/
 
 public section
@@ -115,3 +119,24 @@ theorem lmul_eq_lsmul : Algebra.lmul R A = Algebra.lsmul R R A := by
 end Algebra
 
 end TauCeti
+
+/-- **The iterated twisted commutator.** For a scalar `v`, the `n`-th power of the operator
+`b ↦ a * b - v • (b * a)` sends `b` to the sum of the products `a ^ m * b * a ^ (n - m)` with the
+coefficients `n.choose m * (-v) ^ (n - m)`. -/
+theorem LinearMap.mulLeft_sub_smul_mulRight_pow_apply {R A : Type*} [CommRing R] [Ring A]
+    [Algebra R A] (v : R) (a b : A) (n : ℕ) :
+    ((LinearMap.mulLeft R a - v • LinearMap.mulRight R a) ^ n) b =
+      ∑ m ∈ Finset.range (n + 1),
+        ((n.choose m : R) * (-v) ^ (n - m)) • (a ^ m * b * a ^ (n - m)) := by
+  have hcomm : Commute (LinearMap.mulLeft R a) ((-v) • LinearMap.mulRight R a) :=
+    (LinearMap.commute_mulLeft_right a a).smul_right _
+  have hsub : LinearMap.mulLeft R a - v • LinearMap.mulRight R a =
+      LinearMap.mulLeft R a + (-v) • LinearMap.mulRight R a := by
+    ext x
+    simp [sub_eq_add_neg]
+  rw [hsub, hcomm.add_pow, LinearMap.sum_apply]
+  refine Finset.sum_congr rfl fun m _ ↦ ?_
+  rw [← Nat.cast_comm, ← nsmul_eq_mul]
+  simp only [smul_pow, LinearMap.pow_mulLeft, LinearMap.pow_mulRight, LinearMap.smul_apply,
+    mul_apply_eq_comp, LinearMap.mulLeft_apply, LinearMap.mulRight_apply, mul_smul_comm,
+    mul_smul, Nat.cast_smul_eq_nsmul, mul_assoc]
