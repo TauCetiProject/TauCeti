@@ -67,17 +67,10 @@ theorem memWkp_succ_iff_forall_hasWeakLineDerivOn :
 provided the primitive lies in `Lᵖ`. -/
 theorem HasWeakFDerivOn.memWkp_succ [OpensMeasurableSpace E] (hD : HasWeakFDerivOn μ Ω u D)
     (hu : MemLp u p (μ.restrict Ω)) (hDp : MemWkp k p Ω D μ) :
-    MemWkp (k + 1) p Ω u μ := by
+    MemWkp (k + 1) p Ω u μ :=
   have := hD.completeSpace
-  refine memWkp_iff.2 ⟨hu, fun n hn v => ?_⟩
-  cases n with
-  | zero => exact ⟨u, hu, hasWeakIteratedLineDerivOn_self hD.locallyIntegrableOn v⟩
-  | succ n =>
-    obtain ⟨G, hGp, hG⟩ := hDp.exists_hasWeakIteratedLineDerivOn (by omega) (Fin.tail v)
-    let L := ContinuousLinearMap.apply ℝ X (v 0)
-    refine ⟨fun x => G x (v 0), hGp.continuousLinearMap_comp L, ?_⟩
-    simpa only [L, Fin.cons_self_tail, ContinuousLinearMap.apply_apply] using
-      (hG.clm_comp L).cons (hasWeakFDerivOn_iff.1 hD (v 0))
+  memWkp_succ_iff_forall_hasWeakLineDerivOn.2 ⟨hu, fun e => ⟨_, hD.hasWeakLineDerivOn e,
+    hDp.clm_comp (ContinuousLinearMap.apply ℝ X e)⟩⟩
 
 variable [FiniteDimensional ℝ E] [BorelSpace E]
 

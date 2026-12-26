@@ -87,7 +87,8 @@ theorem MemWkpLoc.exists_seq_contDiffOn_tendsto (h : G.MemWkpLoc 1 p Ω O μ)
 
 /-- **The Maurer–Cartan form is `𝔤`-valued.** For `p ≥ d`, let `O ∈ G^{1,p}_loc(Ω)` have weak
 derivative `D`. For almost every `x ∈ Ω`, the matrices `O;v = (D x v) (O x)⁻¹` lie in the Lie
-algebra of `G`. -/
+algebra of `G`. For `O ∈ G^{k,d/k}_loc(Ω)` with `1 ≤ k ≤ d`, apply this with `p = d` to
+`ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank`. -/
 theorem MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieAlgebra (h : G.MemWkpLoc 1 p Ω O μ)
     (hdp : (finrank ℝ E : ℝ≥0∞) ≤ p) {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O D) :
     ∀ᵐ x ∂μ.restrict Ω, ∀ v, D x v * (O x)⁻¹ ∈ G.matrixLieAlgebra := by
@@ -130,7 +131,8 @@ theorem MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieAlgebra (h : G.MemWkpLoc 1 p
 
 /-- **The left Maurer–Cartan form is `𝔤`-valued.** For `p ≥ d`, let `O ∈ G^{1,p}_loc(Ω)` have weak
 derivative `D`. For almost every `x ∈ Ω`, the matrices `(O x)⁻¹ (D x v)` lie in the Lie algebra of
-`G`. -/
+`G`. For `O ∈ G^{k,d/k}_loc(Ω)` with `1 ≤ k ≤ d`, apply this with `p = d` to
+`ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank`. -/
 theorem MemWkpLoc.ae_leftMaurerCartan_mem_matrixLieAlgebra (h : G.MemWkpLoc 1 p Ω O μ)
     (hdp : (finrank ℝ E : ℝ≥0∞) ≤ p) {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O D) :
     ∀ᵐ x ∂μ.restrict Ω, ∀ v, (O x)⁻¹ * D x v ∈ G.matrixLieAlgebra := by

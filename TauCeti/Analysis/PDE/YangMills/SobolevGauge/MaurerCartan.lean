@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Critical
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Matrix
-import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Approximation
 import TauCeti.Analysis.Sobolev.GraphStep.Derivative
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Localization
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
@@ -21,8 +20,10 @@ Let `G` be a closed subgroup of `U(n)` with Lie algebra `𝔤`, let `d` be the d
 `1 ≤ k < d`. For gauge transformations `O` of the critical class `G^{k,d/k}`
 (`ClosedSubgroup.MemWkp`, `ClosedSubgroup.MemWkpLoc`) this file shows:
 
-* the right and left Maurer–Cartan forms `O;v = (∂ᵥO) O⁻¹` and `O⁻¹ ∂ᵥO` are in `W^{k-1,d/k}`,
-  depend continuously on `O`, and take values in `𝔤` almost everywhere;
+* the right and left Maurer–Cartan forms `O;v = (∂ᵥO) O⁻¹` and `O⁻¹ ∂ᵥO` are in `W^{k-1,d/k}` and
+  depend continuously on `O`. They take values in `𝔤` almost everywhere by
+  `ClosedSubgroup.MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieAlgebra` and its left form, since
+  `G^{k,d/k}_loc ⊆ G^{1,d}_loc` (`ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank`);
 * for `j ≤ k` and `j < m < d`, the adjoint action `(O, B) ↦ Ad(O) B = O B O⁻¹` maps
   `G^{k,d/k} × W^{j,d/m}` to `W^{j,d/m}`, and it is jointly continuous. For `j = m ≥ 1` the same
   holds for bounded `B` with bounded convergence in `L^∞` (`TauCeti.BoundedTendstoLp`), which is
@@ -45,8 +46,6 @@ arbitrary open sets. They are instances of the products of `G^{k,d/k}` with Sobo
 * `ClosedSubgroup.MemWkp.memWkp_rightMaurerCartan`,
   `ClosedSubgroup.MemWkp.tendstoWkp_rightMaurerCartan`, the versions `leftMaurerCartan` and their
   local forms: Maurer–Cartan forms.
-* `ClosedSubgroup.MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieAlgebra_of_critical`,
-  `ClosedSubgroup.MemWkpLoc.ae_leftMaurerCartan_mem_matrixLieAlgebra_of_critical`: their values.
 * `ClosedSubgroup.MemWkp.memWkp_conj`, `ClosedSubgroup.MemWkp.tendstoWkp_conj` and their local
   forms: the adjoint action.
 * `ClosedSubgroup.MemWkpLoc.hasWeakFDerivOn_bilin`, `ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj`:
@@ -275,24 +274,6 @@ theorem MemWkpLoc.tendstoWkpLoc_leftMaurerCartan (hk : 1 ≤ k) (hkd : k < finra
       (fun x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E (O₀ x)⁻¹ (D₀ x)) l μ :=
   MemWkpLoc.tendstoWkpLoc_bilin_inv_weakDeriv
     ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E) hk hkd hO hO₀ h hD hD₀
-
-/-- **The right Maurer–Cartan form is `𝔤`-valued.** Let `1 ≤ k ≤ d` and let `O ∈ G^{k,d/k}_loc(Ω)`
-have weak derivative `D`. For almost every `x ∈ Ω`, the matrices `O;v = (D x v) (O x)⁻¹` lie in the
-Lie algebra of `G`. -/
-theorem MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieAlgebra_of_critical (hk : 1 ≤ k)
-    (hkd : k ≤ finrank ℝ E) (h : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ) {D}
-    (hD : TauCeti.HasWeakFDerivOn μ Ω O₀ D) :
-    ∀ᵐ x ∂μ.restrict Ω, ∀ v, D x v * (O₀ x)⁻¹ ∈ G.matrixLieAlgebra :=
-  (h.memWkpLoc_one_finrank hk hkd).ae_rightMaurerCartan_mem_matrixLieAlgebra le_rfl hD
-
-/-- **The left Maurer–Cartan form is `𝔤`-valued.** Let `1 ≤ k ≤ d` and let `O ∈ G^{k,d/k}_loc(Ω)`
-have weak derivative `D`. For almost every `x ∈ Ω`, the matrices `(O x)⁻¹ (D x v)` lie in the Lie
-algebra of `G`. -/
-theorem MemWkpLoc.ae_leftMaurerCartan_mem_matrixLieAlgebra_of_critical (hk : 1 ≤ k)
-    (hkd : k ≤ finrank ℝ E) (h : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ) {D}
-    (hD : TauCeti.HasWeakFDerivOn μ Ω O₀ D) :
-    ∀ᵐ x ∂μ.restrict Ω, ∀ v, (O₀ x)⁻¹ * D x v ∈ G.matrixLieAlgebra :=
-  (h.memWkpLoc_one_finrank hk hkd).ae_leftMaurerCartan_mem_matrixLieAlgebra le_rfl hD
 
 /-! ### The adjoint action -/
 

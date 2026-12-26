@@ -11,6 +11,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Local
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Convergence in `W^{k,p}` for families of functions
@@ -414,12 +415,9 @@ theorem tendstoWkpLoc_of_forall_mem [CompleteSpace X] (hp : 1 ≤ p)
     (h : ∀ x ∈ Ω, ∃ V : Opens E, x ∈ V ∧ TendstoWkp k p V u u₀ l μ) :
     TendstoWkpLoc k p Ω u u₀ l μ := fun W hW hWΩ => by
   choose! V hxV hV using h
-  obtain ⟨t, ht⟩ := hW.elim_finite_subcover (fun x : closure (W : Set E) => (V x : Set E))
-    (fun x => (V x).isOpen) fun x hx => mem_iUnion.2 ⟨⟨x, hx⟩, hxV x (hWΩ hx)⟩
-  refine tendstoWkp_of_le_iSup hp (fun i : t => V i) (fun x hx => ?_)
-    fun i => hV _ (hWΩ i.val.property)
-  obtain ⟨i, hi, hxi⟩ := mem_iUnion₂.1 (ht (subset_closure hx))
-  exact Opens.mem_iSup.2 ⟨⟨i, hi⟩, hxi⟩
+  obtain ⟨t, htW, ht⟩ := hW.exists_finset_subset_iSup_opens fun x hx => hxV x (hWΩ hx)
+  exact tendstoWkp_of_le_iSup hp (fun x : t => V x) (subset_closure.trans ht)
+    fun x => hV x (hWΩ (htW x x.property))
 
 /-- **Convergence of functions and convergence in the Sobolev space.** A family of elements of the
 Banach space `W^{k,p}(Ω; X)` converges in norm exactly when the underlying functions converge in the
