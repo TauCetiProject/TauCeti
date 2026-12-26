@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.WeilAction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom.IntegralOn
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent.Kronecker
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant.SupportedOn
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data.AdelicChar
 
@@ -159,10 +158,7 @@ theorem pairWeilRep_ofFinite_schrodingerOp
       (adelicUnitaryGroup.finitePart_onHom_mem_supportedOn
         (by rwa [adelicUnitaryGroup.finitePart_ofFinite])
         (by rwa [adelicUnitaryGroup.finitePart_ofFinite])),
-    adelicUnitaryGroup.coe_finitePart_onHom_ofFinite_eq_kroneckerHom,
-    IsIdempotentElem.cutGL_kroneckerHom, IsIdempotentElem.cutGL_inverseTranspose,
-    Matrix.GeneralLinearGroup.det_kroneckerHom, Matrix.GeneralLinearGroup.det_inverseTranspose,
-    inv_pow, smul_smul]
+    adelicUnitaryGroup.det_cutGL_finitePart_onHom_ofFinite, smul_smul]
 
 /-- **Finite pairs supported on `S ∪ conj S` on named data, with the splitting characters.** Let
 `S` be disjoint from its conjugate, `Ψ` Schwartz–Bruhat above `S`, and `k ∈ G_f(n)`,
@@ -207,18 +203,6 @@ theorem pairWeilRep_ofFinite_schrodingerOp_eq_ofNormOneHom
     ← ofNormOneHom_apply_mk, _root_.mul_apply, _root_.pow_apply, _root_.inv_apply]
   simp only [mul_pow, inv_pow, mul_inv, inv_inv]
   ring
-
-/-- For finite points `(1, k)` and `(1, k′)`, the inverse of the finite part of
-`x ↦ (1, k′) x (1, k)⁻¹` acts on a vector on `n′ × n`, read as a matrix `X`, by `X ↦ k′⁻¹ X k`. -/
-theorem _root_.TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_inv_smul_eq_uncurry
-    (k : finiteAdelicUnitaryGroup E n) (k' : finiteAdelicUnitaryGroup E n')
-    (x : n' × n → 𝔸ᶠ[E]) :
-    (adelicUnitaryGroup.finitePart E (pairSigns s' s) (adelicUnitaryGroup.onHom E s s'
-        (adelicUnitaryGroup.ofFinite E s k, adelicUnitaryGroup.ofFinite E s' k')))⁻¹ • x =
-      Function.uncurry ((((k' : GL n' 𝔸ᶠ[E])⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) *
-        Matrix.of (Function.curry x) * ((k : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])) := by
-  simp only [adelicUnitaryGroup.finitePart_onHom_inv_smul_eq_uncurry,
-    adelicUnitaryGroup.coe_ofFinite]
 
 /-- **Finite pairs supported on `S ∪ conj S` on named data, on matrices.** Let `S` be disjoint from
 its conjugate, `Ψ` Schwartz–Bruhat above `S`, and `k ∈ G_f(n)`, `k′ ∈ G_f(n′)` equal to `1` outside

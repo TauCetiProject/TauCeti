@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.WeilAction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.GeneralLinearGroup
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent.Kronecker
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.PairAction
 
 /-!
@@ -127,9 +126,7 @@ theorem pairWeilRep_ofFinite_realIntegrated_schrodingerOp_of_mem_supportedOn
               W.mem_range_schrodingerCombination hc (hΨ.comp_subgroup_smul _)⟩ f) := by
   rw [pairWeilRep_ofFinite_realIntegrated,
     W.pairWeilRep_ofFinite_schrodingerOp a b h₄ h₇ hc hΨ hk hk', map_smul,
-    coe_finitePart_onHom_ofFinite_eq_kroneckerHom, IsIdempotentElem.cutGL_kroneckerHom,
-    IsIdempotentElem.cutGL_inverseTranspose, GeneralLinearGroup.det_kroneckerHom,
-    GeneralLinearGroup.det_inverseTranspose, inv_pow]
+    det_cutGL_finitePart_onHom_ofFinite]
 
 end WeilData
 

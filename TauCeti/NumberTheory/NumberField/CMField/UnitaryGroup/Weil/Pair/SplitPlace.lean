@@ -12,11 +12,9 @@ public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent.Kronecker
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKernel
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKernel.WeightedSum
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.PairAction
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.WeilAction
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Determinant
 
 /-!
