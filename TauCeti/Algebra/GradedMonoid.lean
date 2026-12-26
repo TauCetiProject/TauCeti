@@ -59,6 +59,8 @@ homogeneous of the product of the degrees (`SetLike.mul_list_prod_ofFn_mem_of_mu
   multiplicative monoid and closed under multiplication, `b₀ * b₁ ⋯ bₙ` is homogeneous of the
   product of the degrees.
 * `SetLike.pow_mul_mem_graded` raises degree `p` to `q ≥ p` by a power without assuming `1 ∈ A 0`.
+* `SetLike.GradedMonoid.mul_sub_mul_mem`: in a decreasing graded monoid of additively closed
+  subsets of a ring, congruences modulo the next step can be multiplied.
 * `SetLike.GradedMonoid.comp`: a graded monoid pulled back along a homomorphism of the index monoids
   is a graded monoid.
 -/
@@ -193,6 +195,23 @@ theorem SetLike.GradedMonoid.monotone_of_one_mem_one {S M : Type*} [Monoid M]
     Monotone F :=
   monotone_int_of_le_succ fun p ↦ le_iff_mem_imp_mem.mpr fun b hb ↦ by
     simpa only [mul_one] using SetLike.mul_mem_graded hb h1
+
+/-- **Congruences modulo the next step of a filtration multiply**: for a decreasing multiplicative
+family `F` of subsets of a ring closed under addition, `a ∈ F m` and `b ∈ F n`, if
+`a' - a ∈ F (m + 1)` and `b' - b ∈ F (n + 1)`, then `a' b' - a b ∈ F (m + n + 1)`. So, for additive
+subgroups, the multiplication passes to the quotients `F n / F (n + 1)`. -/
+theorem SetLike.GradedMonoid.mul_sub_mul_mem {S R : Type*} [Ring R] [SetLike S R]
+    [AddMemClass S R] [Preorder S] [IsMemLE S R] {F : ℕ → S} [SetLike.GradedMonoid F]
+    (hF : Antitone F) {m n : ℕ} {a a' b b' : R} (ha : a ∈ F m) (hb : b ∈ F n)
+    (ha' : a' - a ∈ F (m + 1)) (hb' : b' - b ∈ F (n + 1)) :
+    a' * b' - a * b ∈ F (m + n + 1) := by
+  have hbn : b' ∈ F n := by
+    simpa using add_mem (mem_of_le_of_mem (hF n.le_succ) hb') hb
+  have h₁ := SetLike.mul_mem_graded ha' hbn
+  have h₂ := SetLike.mul_mem_graded ha hb'
+  rw [add_right_comm] at h₁
+  rw [← add_assoc] at h₂
+  simpa [sub_mul, mul_sub] using add_mem h₁ h₂
 
 /-- **A graded monoid pulled back along a homomorphism of the index monoids is a graded monoid**:
 for an additive homomorphism `e` from `ι'` to `ι`, the family `𝒜 ∘ e` has `1` in degree `0` and

@@ -38,9 +38,7 @@ example (σ τ : Finset (Fin 3)) :
 
 example : ¬ Collapsible (standardSuccSimplexBoundary 1).toPreAbstractSimplicialComplex := by
   rw [standardSuccSimplexBoundary_toPreAbstractSimplicialComplex]
-  refine not_collapsible_of_forall_not_isFreePair (not_isFreePair_simplexBoundary _)
-    (σ := {0, 1}) (mem_simplexBoundary.mpr ?_) (by decide)
-  exact ⟨by decide, by decide⟩
+  exact not_collapsible_simplexBoundary _
 
 example : ¬ ContractibleSpace (Realization (standardSuccSimplexBoundary 1)) := by
   intro h

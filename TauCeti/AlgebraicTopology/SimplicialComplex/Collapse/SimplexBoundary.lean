@@ -5,17 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialComplex.ElementaryCollapse
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Basic
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Collapse.Basic
 import Mathlib.Data.Finset.Grade
 
 /-!
-# Free pairs in a simplex boundary
+# Noncollapsibility of simplex boundaries
 
 The boundary of a simplex has no free pair (`not_isFreePair_simplexBoundary`), so no
-elementary collapse starts from it. Together with `not_collapsible_of_forall_not_isFreePair`,
-this shows that a simplex boundary containing a face with at least two vertices is not
-collapsible.
+elementary collapse starts from it. It is never a one-vertex complex, so even the empty
+collapse sequence cannot make it collapsible (`not_collapsible_simplexBoundary`).
 
 A boundary face with a proper coface has at least two distinct proper cofaces: exchange
 a vertex of the coface outside the face for a vertex outside the coface.
@@ -49,5 +47,13 @@ theorem not_isFreePair_simplexBoundary {ι : Type*} (V σ τ : Finset ι) :
       (Finset.ssubset_iff_of_subset hV).mpr
         ⟨a, hτ.subset (Finset.mem_insert_self _ _), by simp [hab, haσ]⟩⟩
   exact hbτ (h.subset_upper_of_lower_subset hω hs (Finset.mem_insert_self _ _))
+
+/-- The boundary of any simplex is not collapsible, including when the spanning set has
+at most two vertices. -/
+theorem not_collapsible_simplexBoundary {ι : Type*} (V : Finset ι) :
+    ¬ Collapsible (simplexBoundary V) := by
+  intro h
+  obtain ⟨v, hv⟩ := h.exists_eq_point_of_forall_not_isFreePair (not_isFreePair_simplexBoundary V)
+  exact simplexBoundary_ne_simplex_singleton V v (hv.trans (simplex_singleton v).symm)
 
 end PreAbstractSimplicialComplex

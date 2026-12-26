@@ -13,6 +13,7 @@ import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Operator.NNNorm
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.Normed.Module.Seminorm.Net
 
 /-!
 # Basic facts about bounded operators
@@ -65,10 +66,14 @@ combination of `‖K - K'‖` and `‖M - M'‖` (`ContinuousLinearMap.norm_comp
 using the triple-composition bound `ContinuousLinearMap.opNorm_comp_comp_le`, which also bounds
 the difference of two inverses through the resolvent identity,
 `‖f⁻¹ - g⁻¹‖ ≤ ‖f⁻¹‖ ‖g - f‖ ‖g⁻¹‖`
-(`ContinuousLinearMap.IsInvertible.norm_inverse_sub_inverse_le`). Precomposition by an
+(`ContinuousLinearMap.IsInvertible.norm_inverse_sub_inverse_le`). An operator of the form
+`a - b ∘ T ∘ M` changes by at most
+`‖a - a'‖ + ‖b - b'‖ ‖T‖ ‖M‖ + ‖b'‖ ‖T - T'‖ ‖M‖ + ‖b'‖ ‖T'‖ ‖M - M'‖`
+(`ContinuousLinearMap.norm_sub_comp_comp_sub_le`). Precomposition by an
 operator `T`, as a map between spaces of operators, has norm at most `‖T‖`
-(`ContinuousLinearMap.norm_precomp_le`). Composing a `K`-Lipschitz family of operators `g` with an
-operator `T` of norm at most `β` gives `‖T ∘ (g x - g y)‖ ≤ β K dist x y`
+(`ContinuousLinearMap.norm_precomp_le`), and any multiple of `‖(T - S) ∘ L‖` is small for `S` near
+`T` (`ContinuousLinearMap.eventually_mul_norm_sub_comp_lt`). Composing a `K`-Lipschitz family of
+operators `g` with an operator `T` of norm at most `β` gives `‖T ∘ (g x - g y)‖ ≤ β K dist x y`
 (`LipschitzOnWith.norm_clm_comp_sub_le`). A finite combination `∑ i ∈ s, c i • L i` of operators
 with `‖c i‖ ≤ M i` has norm at most `∑ i ∈ s, M i * ‖L i‖`
 (`ContinuousLinearMap.norm_sum_smul_le`).
@@ -140,7 +145,9 @@ of a normed `𝕜'`-space, the rank-one map `c.smulRight f : x ↦ c x • f` ha
 (`ContinuousLinearMap.norm_smulRight_le`). Mathlib's `ContinuousLinearMap.norm_smulRight_apply`
 is the equality for scalar-valued `c`; the inequality applies for instance to the real-linear maps
 `(ContinuousLinearMap.id ℝ ℂ).smulRight f` into a complex normed space, which have norm at most
-`‖f‖` (`ContinuousLinearMap.norm_id_smulRight_le`).
+`‖f‖` (`ContinuousLinearMap.norm_id_smulRight_le`). If the norms `‖c i‖` sum to one and `‖A i‖ ≤ C`,
+then `∑ i ∈ s, (c i • A i + (a i).smulRight (w i))` has norm at most `C + ∑ i ∈ s, ‖a i‖ * ‖w i‖`
+(`ContinuousLinearMap.norm_sum_smul_add_smulRight_le`).
 
 A **metric quotient map**, an operator `q` with `‖q‖ ≤ 1` lifting every vector of norm less than
 `r` to a vector of norm less than `r`, maps each open ball about `0` onto the open ball of the same
@@ -491,6 +498,14 @@ theorem norm_precomp_le {Z : Type*} [SeminormedAddCommGroup Z] [NormedSpace 𝕜
   opNorm_le_bound _ (norm_nonneg T) fun f ↦ by
     simpa only [precomp_apply, mul_comm] using opNorm_comp_le f T
 
+/-- For a fixed bounded operator `L`, a multiple of the norm of `(T - S) ∘ L` is small for `S` near
+`T` in operator norm. -/
+theorem eventually_mul_norm_sub_comp_lt {Z : Type*} [SeminormedAddCommGroup Z] [NormedSpace 𝕜 Z]
+    (T : Y →L[𝕜] Z) (L : X →L[𝕜] Y) (c : ℝ) {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ S in 𝓝 T, c * ‖(T - S) ∘L L‖ < δ := by
+  have : Continuous fun S : Y →L[𝕜] Z ↦ c * ‖(T - S) ∘L L‖ := by fun_prop
+  exact this.continuousAt.eventually_lt_const (by simpa using hδ)
+
 /-- A combination `∑ i ∈ s, c i • L i` of operators with coefficients `‖c i‖ ≤ M i` has operator
 norm at most `∑ i ∈ s, M i * ‖L i‖`. -/
 theorem norm_sum_smul_le {ι : Type*} (s : Finset ι) (L : ι → X →L[𝕜] Y) {c : ι → 𝕜}
@@ -505,6 +520,27 @@ theorem norm_sum_smul_le {ι : Type*} (s : Finset ι) (L : ι → X →L[𝕜] Y
     rw [norm_smul, mul_assoc]
     exact mul_le_mul (hc i) ((L i).le_opNorm x) (by positivity) ((norm_nonneg _).trans (hc i))
 
+/-- The perturbation estimate for an operator of the form `a - b ∘ T ∘ M`:
+`‖(a - b ∘ T ∘ M) - (a' - b' ∘ T' ∘ M')‖ ≤
+‖a - a'‖ + ‖b - b'‖ ‖T‖ ‖M‖ + ‖b'‖ ‖T - T'‖ ‖M‖ + ‖b'‖ ‖T'‖ ‖M - M'‖`.
+The middle factor `T` changes in the third term only, and the outer factor `b` enters the last two
+terms through `b'` alone. -/
+theorem norm_sub_comp_comp_sub_le {Z U : Type*} [SeminormedAddCommGroup Z] [NormedSpace 𝕜 Z]
+    [SeminormedAddCommGroup U] [NormedSpace 𝕜 U] (a a' : X →L[𝕜] Y) (b b' : Z →L[𝕜] Y)
+    (T T' : U →L[𝕜] Z) (M M' : X →L[𝕜] U) :
+    ‖(a - b.comp (T.comp M)) - (a' - b'.comp (T'.comp M'))‖ ≤
+      ‖a - a'‖ + ‖b - b'‖ * ‖T‖ * ‖M‖ + ‖b'‖ * ‖T - T'‖ * ‖M‖ + ‖b'‖ * ‖T'‖ * ‖M - M'‖ := by
+  have hsplit : (a - b.comp (T.comp M)) - (a' - b'.comp (T'.comp M')) =
+      (a - a') - (b - b').comp (T.comp M) - b'.comp ((T - T').comp M) -
+        b'.comp (T'.comp (M - M')) := by
+    ext v
+    simp only [sub_apply, coe_comp, Function.comp_apply, map_sub]
+    abel
+  rw [hsplit]
+  refine (norm_sub_le _ _).trans (add_le_add ((norm_sub_le _ _).trans (add_le_add
+    ((norm_sub_le _ _).trans (add_le_add le_rfl ?_)) ?_)) ?_) <;>
+    exact opNorm_comp_comp_le _ _ _
+
 /-- The conjugates `G ∘ K ∘ M` and `G' ∘ K' ∘ M'`, with `G` a left inverse of `M` and `G'` a
 right inverse of `M'`, differ by at most the differences of `K, K'` and of `M, M'`. -/
 theorem norm_comp_comp_sub_comp_comp_le {G G' : Y →L[𝕜] X} {K K' : Y →L[𝕜] Y}
@@ -514,23 +550,14 @@ theorem norm_comp_comp_sub_comp_comp_le {G G' : Y →L[𝕜] X} {K K' : Y →L[�
       ‖G‖ * ‖M - M'‖ * ‖G'‖ * ‖K‖ * ‖M‖ + ‖G'‖ * ‖K - K'‖ * ‖M‖ +
         ‖G'‖ * ‖K'‖ * ‖M - M'‖ := by
   -- `G - G' = G ∘ (M' - M) ∘ G'`, since `G ∘ M = id` and `M' ∘ G' = id`.
-  have hG : G - G' = G.comp ((M' - M).comp G') := by
-    simp [sub_comp, comp_sub, ← comp_assoc, hGM, hMG]
-  have hsplit : G.comp (K.comp M) - G'.comp (K'.comp M') =
-      (G - G').comp (K.comp M) + G'.comp ((K - K').comp M) + G'.comp (K'.comp (M - M')) := by
-    ext v
-    simp only [sub_apply, add_apply, coe_comp, Function.comp_apply, map_sub]
-    abel
-  have h₁ : ‖(G - G').comp (K.comp M)‖ ≤ ‖G‖ * ‖M - M'‖ * ‖G'‖ * ‖K‖ * ‖M‖ :=
-    calc ‖(G - G').comp (K.comp M)‖ ≤ ‖G - G'‖ * ‖K‖ * ‖M‖ := opNorm_comp_comp_le _ _ _
-      _ ≤ ‖G‖ * ‖M' - M‖ * ‖G'‖ * ‖K‖ * ‖M‖ := by
-          rw [hG]
-          gcongr
-          exact opNorm_comp_comp_le _ _ _
-      _ = ‖G‖ * ‖M - M'‖ * ‖G'‖ * ‖K‖ * ‖M‖ := by rw [norm_sub_rev]
-  rw [hsplit]
-  exact norm_add₃_le.trans (add_le_add (add_le_add h₁ (opNorm_comp_comp_le _ _ _))
-    (opNorm_comp_comp_le _ _ _))
+  have hG : ‖G - G'‖ ≤ ‖G‖ * ‖M - M'‖ * ‖G'‖ := by
+    rw [show G - G' = G.comp ((M' - M).comp G') by
+      simp [sub_comp, comp_sub, ← comp_assoc, hGM, hMG], norm_sub_rev M]
+    exact opNorm_comp_comp_le _ _ _
+  have h := norm_sub_comp_comp_sub_le 0 0 G G' K K' M M'
+  rw [sub_self, norm_zero, zero_add, zero_sub, zero_sub, neg_sub_neg, norm_sub_rev] at h
+  refine h.trans ?_
+  gcongr
 
 section Inverse
 
@@ -703,6 +730,18 @@ theorem norm_smulRight_le (c : E →L[𝕜] 𝕜') (f : F) : ‖c.smulRight f‖
 theorem norm_id_smulRight_le (f : F) : ‖(ContinuousLinearMap.id 𝕜 𝕜').smulRight f‖ ≤ ‖f‖ :=
   (norm_smulRight_le _ f).trans (mul_le_of_le_one_left (norm_nonneg f) norm_id_le)
 
+/-- A combination `∑ i ∈ s, c i • A i` of operators of norm at most `C`, with coefficients whose
+norms sum to one (for instance a convex combination), plus the rank-one maps `x ↦ a i x • w i`, has
+norm at most `C + ∑ i ∈ s, ‖a i‖ * ‖w i‖`. -/
+theorem norm_sum_smul_add_smulRight_le {ι : Type*} {s : Finset ι} {c : ι → 𝕜} {A : ι → E →L[𝕜] F}
+    {C : ℝ} (hc : ∑ i ∈ s, ‖c i‖ = 1) (hA : ∀ i ∈ s, ‖A i‖ ≤ C) (a : ι → E →L[𝕜] 𝕜') (w : ι → F) :
+    ‖∑ i ∈ s, (c i • A i + (a i).smulRight (w i))‖ ≤ C + ∑ i ∈ s, ‖a i‖ * ‖w i‖ := by
+  calc _ ≤ ∑ i ∈ s, (‖c i‖ * C + ‖a i‖ * ‖w i‖) := norm_sum_le_of_le _ fun i hi ↦
+        norm_add_le_of_le ((norm_smul_le _ _).trans
+          (mul_le_mul_of_nonneg_left (hA i hi) (norm_nonneg _))) (norm_smulRight_le _ _)
+    _ = C + ∑ i ∈ s, ‖a i‖ * ‖w i‖ := by
+        rw [Finset.sum_add_distrib, ← Finset.sum_mul, hc, one_mul]
+
 end SmulRight
 
 section Net
@@ -717,42 +756,35 @@ theorem norm_apply_bounds_of_net (T : V →L[𝕜] F) {t : Set V} {δ : ℝ}
     (hlow : ∀ v ∈ t, 1 - δ < ‖T v‖) (hup : ∀ v ∈ t, ‖T v‖ < 1 + δ)
     (hδ1 : δ ≤ 1 / 6) :
     (∀ v, (1 - 3 * δ) * ‖v‖ ≤ ‖T v‖) ∧ ∀ v, ‖T v‖ ≤ (1 + 3 * δ) * ‖v‖ := by
-  -- on a trivial space both bounds hold for any `δ`; otherwise the net forces `0 ≤ δ`
+  -- On a trivial space both bounds hold for any `δ`; otherwise the net forces `0 ≤ δ`.
   rcases subsingleton_or_nontrivial V with hV | hV
   · exact ⟨fun v ↦ by rw [Subsingleton.elim v 0]; simp, fun v ↦ by rw [Subsingleton.elim v 0]; simp⟩
   obtain ⟨x, hx⟩ := exists_ne (0 : V)
   have hδ : 0 ≤ δ := by
     obtain ⟨v, -, hwv⟩ := hnear ((‖x‖⁻¹ : 𝕜) • x) (norm_smul_inv_norm hx)
     exact (norm_nonneg _).trans hwv.le
-  -- Propagate the upper bound to the unit sphere, and then bound `‖T‖`.
-  have hTnorm : ‖T‖ ≤ 1 + 3 * δ := by
-    have hbound : ‖T‖ ≤ 1 + δ + ‖T‖ * δ := by
-      refine T.opNorm_le_of_unit_norm (by positivity) fun w hw ↦ ?_
-      obtain ⟨v, hv, hwv⟩ := hnear w hw
-      calc ‖T w‖ = ‖T v + T (w - v)‖ := by rw [map_sub, add_sub_cancel]
-        _ ≤ ‖T v‖ + ‖T (w - v)‖ := norm_add_le _ _
-        _ ≤ (1 + δ) + ‖T‖ * δ := by
-          gcongr
-          · exact (hup v hv).le
-          · exact (T.le_opNorm _).trans (by gcongr)
-    nlinarith [norm_nonneg T]
-  -- The lower bound on the unit sphere.
-  have hsphere : ∀ w : V, ‖w‖ = 1 → 1 - 3 * δ ≤ ‖T w‖ := by
-    intro w hw
-    obtain ⟨v, hv, hwv⟩ := hnear w hw
-    have hTwv : ‖T (w - v)‖ ≤ (1 + 3 * δ) * δ :=
-      (T.le_opNorm _).trans (mul_le_mul hTnorm hwv.le (norm_nonneg _) (by positivity))
-    have : ‖T v‖ ≤ ‖T w‖ + ‖T (w - v)‖ := by
-      calc ‖T v‖ = ‖T w - T (w - v)‖ := by rw [map_sub, sub_sub_cancel]
-        _ ≤ ‖T w‖ + ‖T (w - v)‖ := norm_sub_le _ _
-    nlinarith [hlow v hv]
-  refine ⟨fun v ↦ ?_, fun v ↦ (T.le_opNorm v).trans (by gcongr)⟩
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  have hTv : ‖T v‖ = ‖v‖ * ‖T ((‖v‖⁻¹ : 𝕜) • v)‖ := by
-    simp [norm_smul, hv]
-  rw [hTv, mul_comm]
-  exact mul_le_mul_of_nonneg_left (hsphere _ (norm_smul_inv_norm hv)) (norm_nonneg v)
+  lift δ to NNReal using hδ
+  -- Apply the net bounds for seminorms to the seminorm `p v = ‖T v‖`.
+  let p : Seminorm 𝕜 V := (normSeminorm 𝕜 F).comp T.toLinearMap
+  have hp (v : V) : p v = ‖T v‖ := by simp [p]
+  have hC (v : V) : p v ≤ ‖T‖ * ‖v‖ := hp v ▸ T.le_opNorm v
+  have hN : Metric.IsCover δ (Metric.sphere (0 : V) 1) t := fun w hw ↦ by
+    obtain ⟨v, hv, hwv⟩ := hnear w (mem_sphere_zero_iff_norm.1 hw)
+    refine ⟨v, hv, ?_⟩
+    simpa [edist_dist, dist_eq_norm, ← NNReal.coe_le_coe] using hwv.le
+  have hδ' : δ < 1 := by
+    rw [← NNReal.coe_lt_coe, NNReal.coe_one]
+    linarith
+  have ha : ∀ v ∈ t, p v ≤ 1 + δ := fun v hv ↦ (hp v).trans_le (hup v hv).le
+  have hb : ∀ v ∈ t, 1 - δ ≤ p v := fun v hv ↦ (hlow v hv).le.trans_eq (hp v).symm
+  have hK : (1 + δ : ℝ) / (1 - δ) ≤ 1 + 3 * δ := by
+    rw [div_le_iff₀ (by linarith)]
+    nlinarith [δ.coe_nonneg]
+  refine ⟨fun v ↦ ?_, fun v ↦ ?_⟩ <;> rw [← hp v]
+  · refine le_trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg v))
+      (p.mul_norm_le_apply_of_isCover_sphere hC hN hδ' ha hb v)
+    nlinarith [mul_le_mul_of_nonneg_left hK δ.coe_nonneg, δ.coe_nonneg]
+  · exact (p.apply_le_div_mul_norm_of_isCover_sphere hC hN hδ' ha v).trans (by gcongr)
 
 end Net
 

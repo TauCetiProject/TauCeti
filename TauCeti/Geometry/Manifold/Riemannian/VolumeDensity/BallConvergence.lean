@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.Comparison
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Distance
-import TauCeti.MeasureTheory.Measure.BallRadius
+import TauCeti.MeasureTheory.Measure.Ball.Radius
 import TauCeti.Topology.Instances.ENNReal
 
 /-!

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Basic
 import TauCeti.Algebra.Category.CommAlgCat.Quotient
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.OpenSubfunctor
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.Separated
 
 /-!
 # Restricting étale charts, and the intersection of two charts
@@ -193,7 +194,7 @@ theorem exists_locus_eq_inf
     ∃ (R' : CommAlgCat.{u} k) (g : b.R ⟶ R')
       (hg : IsOpenImmersion (yonedaEquiv.symm (F.map g.op.op b.pt))),
       (b.restrict g hg).locus = a.locus ⊓ b.locus := by
-  obtain ⟨J, hJ⟩ := Functor.isSeparated_iff.1 hF (A := CommAlgCat.of k (a.R ⊗[k] b.R))
+  obtain ⟨J, hJ⟩ := isSeparated_opOp_comp_iff.1 hF (A := CommAlgCat.of k (a.R ⊗[k] b.R))
     (F.map (tensorInl a b).op.op a.pt) (F.map (tensorInr a b).op.op b.pt)
   have hJ' : IsEqIdeal (a := a) (b := b) J := fun _ f ↦ by
     simpa [le_iff_mem_imp_mem] using hJ f
