@@ -70,6 +70,12 @@ def genericFiber :
     FiniteLocallyFreeSheaf X ⥤ (finiteProjectiveModules X.functionField).FullSubcategory :=
   pullback (X.fromSpecStalk (genericPoint X)) ⋙ (finiteProjectiveEquiv X.functionField).inverse
 
+/-- The generic fiber preserves addition of bundle maps. -/
+instance genericFiber_additive : (genericFiber X).Additive := by
+  unfold genericFiber
+  have := (finiteProjectiveEquiv X.functionField).inverse.additive_of_preserves_binary_products
+  infer_instance
+
 variable {X}
 
 /-- The underlying `k(X)`-module of the generic fiber of `E` is `Γ(Spec k(X), η^* E)`. -/
