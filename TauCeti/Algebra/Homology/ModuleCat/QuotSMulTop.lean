@@ -45,6 +45,8 @@ This is the analogue, for complexes of modules over a commutative ring, of
 
 ## Main results
 
+* `HomologicalComplex.le_annihilator_homology_moduleCatQuotSMulTop_iff`: an ideal `I` kills the
+  homology of `K / r K` iff it multiplies the cycles into the boundaries of the induced maps.
 * `HomologicalComplex.moduleCatQuotSMulTopShortComplex_shortExact`: it is short exact when the
   terms of `K` have no `r₂`-torsion.
 * `HomologicalComplex.shortExact_smul_id_extendRestrictScalarsAdj_mk_unit_app`: when `r` acts
@@ -63,9 +65,11 @@ namespace HomologicalComplex
 variable {R : Type u} [CommRing R] {ι : Type*} {c : ComplexShape ι}
   (K : HomologicalComplex (ModuleCat.{v} R) c) (r : R)
 
+-- Exposed, so that in other modules the terms and differentials of `K / r K` are by definition
+-- the quotients `QuotSMulTop r (K.X i)` and the maps induced on them.
 /-- The reduction `K / r K` of a complex of `R`-modules modulo `r ∈ R`: its terms are
 `QuotSMulTop r (K.X i) = K.X i ⧸ r K.X i`, with the differential induced by that of `K`. -/
-noncomputable def moduleCatQuotSMulTop : HomologicalComplex (ModuleCat.{v} R) c where
+@[expose] noncomputable def moduleCatQuotSMulTop : HomologicalComplex (ModuleCat.{v} R) c where
   X i := ModuleCat.of R (QuotSMulTop r (K.X i))
   d i j := ModuleCat.ofHom (QuotSMulTop.map r (K.d i j).hom)
   shape i j h := by
@@ -83,6 +87,27 @@ noncomputable def moduleCatToQuotSMulTop : K ⟶ K.moduleCatQuotSMulTop r where
     exact (QuotSMulTop.map_apply_mk _ _ x).symm
 
 variable {K r}
+
+/-- The differential of `K / r K` is the map induced on the quotients `QuotSMulTop r` by that of
+`K`. -/
+lemma moduleCatQuotSMulTop_d (i j : ι) :
+    (K.moduleCatQuotSMulTop r).d i j = ModuleCat.ofHom (QuotSMulTop.map r (K.d i j).hom) :=
+  (rfl)
+
+variable (K r) in
+/-- An ideal `I` kills the homology in degree `i` of `K / r K` iff it multiplies the cycles into
+the boundaries of the maps induced on the quotients `QuotSMulTop r`. -/
+theorem le_annihilator_homology_moduleCatQuotSMulTop_iff (I : Ideal R) (i : ι) :
+    I ≤ Module.annihilator R ((K.moduleCatQuotSMulTop r).homology i) ↔
+      I • LinearMap.ker (QuotSMulTop.map r (K.d i (c.next i)).hom) ≤
+        LinearMap.range (QuotSMulTop.map r (K.d (c.prev i) i).hom) := by
+  rw [le_annihilator_homology_iff, K.moduleCatQuotSMulTop_d, K.moduleCatQuotSMulTop_d]
+  rfl
+
+/-- The projection `K ⟶ K / r K` sends `x` to its class in `QuotSMulTop r (K.X i)`. -/
+lemma moduleCatToQuotSMulTop_f_apply {i : ι} (x : K.X i) :
+    (K.moduleCatToQuotSMulTop r).f i x = Submodule.Quotient.mk x :=
+  (rfl)
 
 /-- The differential of `K / r K` on the class of `x` is the class of `d x`. -/
 @[simp]
