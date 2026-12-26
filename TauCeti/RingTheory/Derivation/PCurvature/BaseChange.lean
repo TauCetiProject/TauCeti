@@ -101,6 +101,22 @@ theorem pCurvature_baseChange (c : ModuleConnection (KaehlerDifferential.D R A) 
   simpa using pCurvature_baseChange_tmul c p D_A D_B hD 1 m
 
 
+/-- If `m ↦ 1 ⊗ₜ m` is injective on `M`, the `p`-curvature of the pullback to `B` vanishes along
+`D_B` if and only if the `p`-curvature vanishes along a compatible derivation `D_A` of `A`. -/
+theorem pCurvature_baseChange_eq_zero_iff_of_injective
+    (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (p : ℕ) [ExpChar A p] [ExpChar B p] (D_A : Derivation R A A) (D_B : Derivation S B B)
+    (hD : ∀ a : A, D_B (algebraMap A B a) = algebraMap A B (D_A a))
+    (hinj : Function.Injective (TensorProduct.mk A B M 1)) :
+    (c.baseChange (KaehlerDifferential.D S B)
+      ((KaehlerDifferential.map R S A B).liftBaseChange B)
+      (fun a ↦ by simp)).pCurvature p D_B = 0 ↔ c.pCurvature p D_A = 0 := by
+  refine ⟨fun h ↦ LinearMap.ext fun m ↦ hinj ?_, fun h ↦ by
+    rw [pCurvature_baseChange c p D_A D_B hD, h, LinearMap.baseChange_zero]⟩
+  have hm := LinearMap.congr_fun h ((1 : B) ⊗ₜ[A] m)
+  rw [pCurvature_baseChange_tmul c p D_A D_B hD 1 m, LinearMap.zero_apply] at hm
+  simpa only [TensorProduct.mk_apply, LinearMap.zero_apply, tmul_zero] using hm
+
 /-- If `B` is faithfully flat over `A`, the `p`-curvature of the pullback to `B` vanishes along
 `D_B` if and only if the `p`-curvature vanishes along a compatible derivation `D_A` of `A`. -/
 theorem pCurvature_baseChange_eq_zero_iff (c : ModuleConnection (KaehlerDifferential.D R A) M)
@@ -109,10 +125,14 @@ theorem pCurvature_baseChange_eq_zero_iff (c : ModuleConnection (KaehlerDifferen
     (hD : ∀ a : A, D_B (algebraMap A B a) = algebraMap A B (D_A a)) :
     (c.baseChange (KaehlerDifferential.D S B)
       ((KaehlerDifferential.map R S A B).liftBaseChange B)
-      (fun a ↦ by simp)).pCurvature p D_B = 0 ↔ c.pCurvature p D_A = 0 := by
-  rw [pCurvature_baseChange c p D_A D_B hD]
-  exact ⟨fun h ↦ LinearMap.baseChange_injective (A := B) (by rwa [LinearMap.baseChange_zero]),
-    fun h ↦ by rw [h, LinearMap.baseChange_zero]⟩
+      (fun a ↦ by simp)).pCurvature p D_B = 0 ↔ c.pCurvature p D_A = 0 :=
+  pCurvature_baseChange_eq_zero_iff_of_injective c p D_A D_B hD fun m₁ m₂ h ↦ by
+    have h0 : LinearMap.baseChange B (LinearMap.toSpanSingleton A M (m₁ - m₂)) = 0 := by
+      ext
+      simpa [TensorProduct.mk_apply, tmul_sub, sub_eq_zero] using h
+    have h1 : LinearMap.toSpanSingleton A M (m₁ - m₂) = 0 :=
+      LinearMap.baseChange_injective (A := B) (h0.trans LinearMap.baseChange_zero.symm)
+    simpa [sub_eq_zero] using LinearMap.congr_fun h1 1
 
 end PCurvatureBaseChange
 
