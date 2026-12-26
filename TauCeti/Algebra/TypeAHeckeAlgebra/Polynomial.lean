@@ -152,6 +152,20 @@ theorem laurentRepresentation_T_mul_of_rename_eq (r : Fin (n - 1))
   rw [laurentRepresentation_T, LinearMap.smul_apply, LinearMap.smul_apply,
     LaurentRing.demazureLusztig_mul_of_rename_eq _ _ hp, mul_smul_comm]
 
+/-- The whole Hecke algebra acts linearly over Laurent polynomials fixed by every
+adjacent transposition. -/
+theorem laurentRepresentation_mul_of_rename_eq (a : TypeAHeckeAlgebra R q n)
+    {p : LaurentRing R (Fin n)} (hp : ∀ i : Fin (n - 1), LaurentRing.rename (transposition i) p = p)
+    (f : LaurentRing R (Fin n)) :
+    laurentRepresentation R q n a (p * f) = p * laurentRepresentation R q n a f := by
+  have ha : laurentRepresentation R q n a ∈ (laurentRepresentation R q n).range := ⟨a, rfl⟩
+  rw [← Algebra.adjoin_image_eq_range _ adjoin_range_T, ← Set.range_comp] at ha
+  have hc : Commute (LinearMap.mulLeft R p) (laurentRepresentation R q n a) := by
+    refine Algebra.commute_of_mem_adjoin_of_forall_mem_commute ha ?_
+    rintro _ ⟨i, rfl⟩
+    exact (LinearMap.ext fun g ↦ (laurentRepresentation_T_mul_of_rename_eq i (hp i) g).symm)
+  simpa only [mul_apply_eq_comp, LinearMap.mulLeft_apply] using LinearMap.congr_fun hc.symm.eq f
+
 /-- At `q = 1` the generator `T i` acts on Laurent polynomials by exchanging the variables `X i`
 and `X (i + 1)`. -/
 theorem laurentRepresentation_one_T (r : Fin (n - 1)) :
