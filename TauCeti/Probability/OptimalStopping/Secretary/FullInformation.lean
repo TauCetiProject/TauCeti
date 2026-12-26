@@ -313,9 +313,8 @@ private lemma measureReal_pos_of_extremal {Ω : Type*} {m0 : MeasurableSpace Ω}
   have hn₁ : ((n : ℝ≥0∞) + 1).toReal = n + 1 := by
     rw [← Nat.cast_add_one, ENNReal.toReal_natCast, Nat.cast_add_one]
   rw [hlaw j (Finset.mem_Icc.2 ⟨hj₁, by omega⟩)]
-  simp [hj₁.ne', measureReal_def, Measure.restrict_apply measurableSet_Ioi, hI, hJ,
+  norm_num [hj₁.ne', measureReal_def, Measure.restrict_apply measurableSet_Ioi, hI, hJ,
     ENNReal.toReal_inv, hn₁]
-  norm_num
 
 /-- In the extremal family, an observation `X k` that is the largest of `X 0, …, X n` is positive,
 and every later observation is not: the positive values of `X 0, …, X n` increase with the
@@ -358,12 +357,14 @@ private lemma oneSuccessProb_oddsThreshold_extremal {n : ℕ} (hn : n ≠ 0) :
     rw [hpj hk hj, div_lt_one (by positivity)]
     linarith
   -- From trial `k ≥ 1` on, every odds is `1 / n`.
+  have hq : 1 - 1 / ((n : ℝ) + 1) = n / (n + 1) := by
+    field_simp
+    ring
   have hsum {k : ℕ} (hk : 1 ≤ k) :
       ∑ j ∈ Finset.Ico k (n + 1), p j / (1 - p j) = ((n + 1 - k : ℕ) : ℝ) / n := by
     rw [Finset.sum_congr rfl fun j hj ↦ by rw [hpj hk hj], Finset.sum_const, Nat.card_Ico,
-      nsmul_eq_mul]
+      nsmul_eq_mul, hq]
     field_simp
-    rw [add_sub_cancel_right, mul_div_cancel_right₀ _ hn₀]
   have hs : oddsThreshold p (n + 1) = 1 := by
     refine le_antisymm (le_of_not_gt fun h ↦ ?_) (le_oddsThreshold ?_)
     · have h2 := (le_oddsThreshold_iff (fun j _ ↦ ?_) two_ne_zero).1 h
@@ -374,15 +375,11 @@ private lemma oneSuccessProb_oddsThreshold_extremal {n : ℕ} (hn : n ≠ 0) :
         split_ifs
         · norm_num
         · exact ⟨by positivity, (div_le_one (by positivity)).2 (by linarith)⟩
-    · rw [prod_le_oneSuccessProb_iff_one_le_sum_div fun j hj ↦ hp₁ le_rfl hj, hsum le_rfl,
-        Nat.add_sub_cancel, div_self hn'.ne']
+    · rw [prod_le_oneSuccessProb_iff_one_le_sum_div fun j hj ↦ hp₁ le_rfl hj, hsum le_rfl]
+      simp [hn₀]
   rw [hs, oneSuccessProb_eq_prod_mul_sum_div fun j hj ↦ (hp₁ le_rfl hj).ne, hsum le_rfl,
-    Nat.add_sub_cancel, div_self hn'.ne', mul_one,
-    Finset.prod_congr rfl fun j hj ↦ by rw [hpj le_rfl hj], Finset.prod_const, Nat.card_Ico,
-    Nat.add_sub_cancel]
-  congr 1
-  field_simp
-  ring
+    Finset.prod_congr rfl fun j hj ↦ by rw [hpj le_rfl hj], Finset.prod_const, hq]
+  simp [hn₀]
 
 /-- **The lower bound for full information is sharp** (Allaart and Islas, proof of Theorem 1.1).
 Let `X 0, …, X n` be independent strongly measurable real random variables, `X 0` uniform on
@@ -415,13 +412,10 @@ theorem bestChoice_le_pow_of_extremal {Ω : Type*} {m0 : MeasurableSpace Ω} {μ
     (fun ω ↦ (hτn ω).trans_lt (Nat.cast_lt.2 n.lt_succ_self))
   rw [oneSuccessProb_oddsThreshold_extremal hn.ne'] at hodds
   refine le_trans ?_ hodds
-  -- The reward is the indicator of the event `W` of stopping on the last success.
+  -- The expected reward is the probability of the event `W` of stopping on the last success.
   set W := {ω | stoppedValue R τ ω = 1}
-  have hW : MeasurableSet W :=
-    measurable_stoppedValue_of_countable
-      (fun i ↦ measurable_lastSuccessReward fun l _ ↦ hXm l measurableSet_Ioi)
-      hτ.measurable' (measurableSet_singleton 1)
-  rw [stoppedValue_lastSuccessReward_eq_indicator, integral_indicator_one hW]
+  rw [integral_stoppedValue_lastSuccessReward (A := fun j ↦ {ω | X j ω ∈ Ioi (0 : ℝ)})
+    (fun l _ ↦ hXm l measurableSet_Ioi) hτ.measurable']
   -- Almost surely, selecting the largest observation is stopping on the last positive one.
   refine ENNReal.toReal_mono (measure_ne_top μ W) (measure_mono_ae ?_)
   filter_upwards [ae_mem_of_extremal hXm hlaw₀ hlaw] with ω ⟨h₀, h⟩ hwin
@@ -456,12 +450,7 @@ theorem isGreatest_bestChoice_of_extremal {Ω : Type*} {m0 : MeasurableSpace Ω}
   have hatom (i : ℕ) (hi : i ∈ Finset.Icc 1 n) (x : ℝ) : μ {ω | X i ω = x} = 0 := by
     have hmap : μ {ω | X i ω = x} = μ.map (X i) {x} :=
       (Measure.map_apply (hX i).measurable (measurableSet_singleton x)).symm
-    rw [hmap, hlaw i hi, add_apply, smul_apply, smul_apply,
-      Measure.restrict_apply (measurableSet_singleton x),
-      Measure.restrict_apply (measurableSet_singleton x),
-      measure_mono_null inter_subset_left (Real.volume_singleton (a := x)),
-      measure_mono_null inter_subset_left (Real.volume_singleton (a := x))]
-    simp
+    simp [hmap, hlaw i hi]
   obtain ⟨τ, hτ, hτn, hle⟩ := exists_stoppingTime_pow_le_bestChoice hX hindep hatom
   refine ⟨⟨τ, hτ, hτn, le_antisymm (bestChoice_le_pow_of_extremal hX hindep hlaw₀ hlaw hτ hτn)
     hle⟩, ?_⟩

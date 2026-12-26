@@ -36,8 +36,6 @@ goes on; the independence of future trials and the backward-induction equation
 
 ## Main results
 
-* `TauCeti.stoppedValue_lastSuccessReward_eq_indicator`: the reward collected at a random time is
-  the indicator of stopping on the last success.
 * `TauCeti.integral_stoppedValue_lastSuccessReward_le`: no stopping time of `𝓕` stopping before `n`
   stops on the last success with probability above `oneSuccessProb p (oddsThreshold p n) n`.
 * `TauCeti.integral_stoppedValue_lastSuccessReward_hittingBtwn_oddsThreshold`: the rule that
@@ -238,17 +236,6 @@ private theorem measureReal_inter_win_le (hX : Adapted 𝓕 X) (hS : MeasurableS
     · -- Trial `i + 1` is independent of `𝓕 i`.
       exact measureReal_inter_success hX hS hfut hp i.lt_succ_self hi hE
 
-/-- The reward collected at a random time `τ` for stopping on the last success is the indicator of
-the event that it is `1`, the event of stopping on the last success. -/
-theorem stoppedValue_lastSuccessReward_eq_indicator {A : ℕ → Set Ω} {τ : Ω → WithTop ℕ} :
-    stoppedValue (lastSuccessReward n A) τ =
-      {ω | stoppedValue (lastSuccessReward n A) τ ω = 1}.indicator 1 := by
-  ext ω
-  simp only [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
-  split_ifs with h
-  · exact h
-  · exact (lastSuccessReward_apply_eq_zero_or_eq_one ω).resolve_right h
-
 /-- **The odds theorem: the upper bound.** Let the trials `X` be adapted to a filtration `𝓕`, with
 each trial `X (i + 1)`, `i + 1 < n`, independent of `𝓕 i`, and let trial `j` succeed (`X j ∈ S`)
 with probability `p j`. Then every stopping time of `𝓕` that stops before `n` stops on the last
@@ -261,18 +248,14 @@ theorem integral_stoppedValue_lastSuccessReward_le (hX : Adapted 𝓕 X) (hS : M
     (hτn : ∀ ω, τ ω < n) :
     μ[stoppedValue (lastSuccessReward n fun j ↦ {ω | X j ω ∈ S}) τ] ≤
       oneSuccessProb p (oddsThreshold p n) n := by
-  set W := {ω | stoppedValue (lastSuccessReward n fun l ↦ {ω | X l ω ∈ S}) τ ω = 1}
   obtain ⟨ω₀⟩ : Nonempty Ω := nonempty_of_isProbabilityMeasure μ
   have hn : 0 < n := by
     have h := hτn ω₀
     contrapose! h
     simp [Nat.le_zero.1 h]
-  have hXm (l : ℕ) : MeasurableSet {ω | X l ω ∈ S} := (hX l).mono (𝓕.le l) le_rfl hS
-  have hW : MeasurableSet W :=
-    measurable_stoppedValue_of_countable (fun i ↦ measurable_lastSuccessReward fun l _ ↦ hXm l)
-      hτ.measurable' (measurableSet_singleton 1)
-  -- The reward is the indicator of the win event `W`.
-  rw [stoppedValue_lastSuccessReward_eq_indicator, integral_indicator_one hW]
+  -- The expected reward is the probability of the win event.
+  rw [integral_stoppedValue_lastSuccessReward (A := fun l ↦ {ω | X l ω ∈ S})
+    (fun l _ ↦ (hX l).mono (𝓕.le l) le_rfl hS) hτ.measurable']
   -- Run the backward induction from trial `0`, with the whole space as the event.
   have h := measureReal_inter_win_le_of_succ hX hS hfut hp hτ hn MeasurableSet.univ
     (fun ω _ ↦ bot_le) (by rw [Set.univ_inter, probReal_univ, one_mul, hp 0 hn])
