@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.Topology.Algebra.Module.BasisCoordinates
 import TauCeti.Topology.Algebra.QuadraticForm.Continuity
 import Mathlib.Analysis.InnerProductSpace.PiL2
 
@@ -39,6 +40,20 @@ nonnegative wherever `‖x‖ ≤ C ‖T x‖` (`LinearMap.exists_negDef_on_ker_
 stability conditions these two lemmas give the equivalence of the quadratic-form and the norm forms
 of the support property (Bayer–Macrì–Stellari, Definitions A.2 and A.3, Lemma A.4).
 
+The same compactness makes bounds on that cone uniform. When `Q` is negative definite on the kernel
+of `L x₀`, the maps `L x` for `x` near `x₀` are close to `L x₀` there relative to `‖L x₀ v‖`
+(`QuadraticMap.eventually_norm_sub_le_mul_norm`), and a strict bound `‖S v‖ < r ‖T v‖` at every
+nonzero vector of the cone holds with a smaller constant
+(`QuadraticMap.exists_norm_le_mul_norm_of_norm_lt`).
+
+Now let `T` map into a normed space, and let `S` be a set of vectors of a finite-dimensional real
+vector space `V` without a chosen norm. The two lemmas combine: for a norm `x ↦ ‖L x‖`, given by an
+injective linear map `L` into a normed space, some quadratic form is negative definite on `ker T`
+and nonnegative on `S` exactly when `‖L x‖ ≤ K ‖T x‖` on `S` for some `K > 0`
+(`LinearMap.exists_negDef_on_ker_and_nonneg_iff`). So this norm bound on `S` is an open condition on
+`T` as well (`LinearMap.isOpen_setOf_exists_norm_le`): around `T`, it holds wherever one quadratic
+form that is nonnegative on `S` stays negative definite on the kernel.
+
 ## References
 
 * A. Bayer, E. Macrì, P. Stellari, *The space of stability conditions on abelian threefolds, and
@@ -52,8 +67,11 @@ of the support property (Bayer–Macrì–Stellari, Definitions A.2 and A.3, Lem
   `QuadraticMap.isCompact_sphere_inter` and `QuadraticMap.norm_inv_smul_mem_sphere_inter`, and its
   `hasSupportProperty_of_isCompatible` and `exists_isCompatible_of_hasSupportProperty` by
   `QuadraticMap.exists_norm_le_of_negDef_on_ker` and
-  `LinearMap.exists_negDef_on_ker_nonneg_of_norm_le`. There they are stated for continuous
-  functions homogeneous of degree two.
+  `LinearMap.exists_negDef_on_ker_nonneg_of_norm_le`. Its `hasSupportProperty_iff` and
+  `isOpen_hasSupportProperty` correspond to `LinearMap.exists_negDef_on_ker_and_nonneg_iff` and
+  `LinearMap.isOpen_setOf_exists_norm_le` (openness is deduced from the quadratic forms here).
+  There all but the last are stated for continuous functions homogeneous of degree two, and the
+  last for the operator norm.
 -/
 
 public section
@@ -97,10 +115,6 @@ theorem isOpen_setOf_negDef_on_ker (Q : QuadraticForm ℝ V) {L : X → V →ₗ
   -- Work in coordinates `e : V ≃ₗ[ℝ] ℝⁿ`, where the unit sphere is compact.
   let b := Module.finBasis ℝ V
   let e := b.equivFun
-  have hG : Continuous fun p : X × (Fin (Module.finrank ℝ V) → ℝ) ↦ L p.1 (e.symm p.2) := by
-    simp_rw [e, b.equivFun_symm_apply, map_sum, map_smul]
-    exact continuous_finsetSum _ fun i _ ↦
-      ((continuous_apply i).comp continuous_snd).smul ((hL (b i)).comp continuous_fst)
   -- The unit vectors on which `Q` is nonnegative.
   let K := Metric.sphere 0 1 ∩ {c | 0 ≤ Q (e.symm c)}
   have hK : IsCompact K := isCompact_sphere_inter Q e
@@ -115,9 +129,76 @@ theorem isOpen_setOf_negDef_on_ker (Q : QuadraticForm ℝ V) {L : X → V →ₗ
       exact h _ (norm_inv_smul_mem_sphere_inter Q e hv₀ hQ) (by simp [hv])
   rw [key, isOpen_iff_mem_nhds]
   exact fun x hx ↦ hK.eventually_forall_of_forall_eventually fun c hc ↦
-    hG.continuousAt.eventually_ne (hx c hc)
+    (b.continuousAt_apply_equivFun_symm (fun i ↦ (hL (b i)).continuousAt) c).eventually_ne
+      (hx c hc)
 
 end Openness
+
+/-- **Relative closeness on the cone where `Q ≥ 0`.** Let `Q` be a quadratic form on a
+finite-dimensional real vector space `V` and `L x : V →ₗ[ℝ] F` a family of linear maps into a normed
+space, such that `x ↦ L x v` is continuous at `x₀` for every `v`. If `Q` is negative definite on the
+kernel of `L x₀`, then for every `r > 0` and every `x` near `x₀`,
+`‖L x v - L x₀ v‖ ≤ r ‖L x₀ v‖` for all `v` with `Q v ≥ 0`. -/
+theorem eventually_norm_sub_le_mul_norm {V F X : Type*} [AddCommGroup V] [Module ℝ V]
+    [FiniteDimensional ℝ V] [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace X]
+    (Q : QuadraticForm ℝ V) {L : X → V →ₗ[ℝ] F} {x₀ : X}
+    (hL : ∀ v, ContinuousAt (fun x ↦ L x v) x₀)
+    (hQ : ∀ v, L x₀ v = 0 → v ≠ 0 → Q v < 0) {r : ℝ} (hr : 0 < r) :
+    ∀ᶠ x in 𝓝 x₀, ∀ v, 0 ≤ Q v → ‖L x v - L x₀ v‖ ≤ r * ‖L x₀ v‖ := by
+  let b := Module.finBasis ℝ V
+  let e := b.equivFun
+  have hG := b.continuousAt_apply_equivFun_symm fun i ↦ hL (b i)
+  have hG₀ : Continuous fun p : X × (Fin (Module.finrank ℝ V) → ℝ) ↦ L x₀ (e.symm p.2) :=
+    (L x₀ ∘ₗ e.symm.toLinearMap).continuous_of_finiteDimensional.comp continuous_snd
+  -- The strict bound holds at `x₀` on the compact set of unit vectors on which `Q` is nonnegative.
+  have key : ∀ᶠ x in 𝓝 x₀, ∀ c ∈ Metric.sphere 0 1 ∩ {c | 0 ≤ Q (e.symm c)},
+      ‖L x (e.symm c) - L x₀ (e.symm c)‖ < r * ‖L x₀ (e.symm c)‖ :=
+    (isCompact_sphere_inter Q e).eventually_forall_of_forall_eventually fun c ⟨hc₁, hc₂⟩ ↦
+      ((hG c).sub hG₀.continuousAt).norm.eventually_lt (hG₀.norm.const_mul r).continuousAt <| by
+        have hc : e.symm c ≠ 0 :=
+          e.symm.map_ne_zero_iff.2 (ne_zero_of_mem_unit_sphere ⟨c, hc₁⟩)
+        simpa only [Pi.sub_apply, e, sub_self, norm_zero] using
+            mul_pos hr (norm_pos_iff.2 fun h ↦ (hQ _ h hc).not_ge hc₂)
+  filter_upwards [key] with x hx v hv
+  rcases eq_or_ne v 0 with rfl | hv₀
+  · simp
+  have hv' : 0 < ‖e v‖ := norm_pos_iff.2 (e.map_ne_zero_iff.2 hv₀)
+  have := (hx _ (norm_inv_smul_mem_sphere_inter Q e hv₀ hv)).le
+  simpa [← smul_sub, norm_smul, mul_left_comm r, hv'] using this
+
+/-- **A strict bound on the cone where `Q ≥ 0` can be improved.** Let `Q` be a quadratic form on a
+finite-dimensional real vector space `V`, and `S`, `T` linear maps from `V` to seminormed spaces. If
+`‖S v‖ < r ‖T v‖` for every nonzero `v` with `Q v ≥ 0`, where `r > 0`, then `‖S v‖ ≤ r' ‖T v‖` for
+these `v` with some `r'` in `[0, r)`. -/
+theorem exists_norm_le_mul_norm_of_norm_lt {V F G : Type*} [AddCommGroup V] [Module ℝ V]
+    [FiniteDimensional ℝ V] [SeminormedAddCommGroup F] [NormedSpace ℝ F] [SeminormedAddCommGroup G]
+    [NormedSpace ℝ G] (Q : QuadraticForm ℝ V) {S : V →ₗ[ℝ] F} {T : V →ₗ[ℝ] G} {r : ℝ} (hr : 0 < r)
+    (h : ∀ v, v ≠ 0 → 0 ≤ Q v → ‖S v‖ < r * ‖T v‖) :
+    ∃ r' ∈ Set.Ico 0 r, ∀ v, 0 ≤ Q v → ‖S v‖ ≤ r' * ‖T v‖ := by
+  let e := (Module.finBasis ℝ V).equivFun
+  let K := Metric.sphere 0 1 ∩ {c | 0 ≤ Q (e.symm c)}
+  have hK (c) (hc : c ∈ K) : ‖S (e.symm c)‖ < r * ‖T (e.symm c)‖ :=
+    h _ (e.symm.map_ne_zero_iff.2 (ne_zero_of_mem_unit_sphere ⟨c, hc.1⟩)) hc.2
+  have hT (c) (hc : c ∈ K) : 0 < ‖T (e.symm c)‖ :=
+    pos_of_mul_pos_right ((norm_nonneg _).trans_lt (hK c hc)) hr.le
+  -- It is enough to bound the ratio on the compact set `K` of unit vectors with `Q ≥ 0`.
+  suffices ∃ r' ∈ Set.Ico 0 r, ∀ c ∈ K, ‖S (e.symm c)‖ ≤ r' * ‖T (e.symm c)‖ by
+    obtain ⟨r', hr', h'⟩ := this
+    refine ⟨r', hr', fun v hv ↦ ?_⟩
+    rcases eq_or_ne v 0 with rfl | hv₀
+    · simp
+    have hv' : 0 < ‖e v‖ := norm_pos_iff.2 (e.map_ne_zero_iff.2 hv₀)
+    simpa [norm_smul, mul_left_comm r', hv'] using
+      h' _ (norm_inv_smul_mem_sphere_inter Q e hv₀ hv)
+  rcases K.eq_empty_or_nonempty with hK₀ | hK₀
+  · exact ⟨0, ⟨le_rfl, hr⟩, by simp [hK₀]⟩
+  obtain ⟨c, hc, hmax⟩ := (isCompact_sphere_inter Q e).exists_isMaxOn hK₀
+    (f := fun c ↦ ‖S (e.symm c)‖ / ‖T (e.symm c)‖) <|
+      ((S ∘ₗ e.symm.toLinearMap).continuous_of_finiteDimensional.norm.continuousOn).div
+        ((T ∘ₗ e.symm.toLinearMap).continuous_of_finiteDimensional.norm.continuousOn)
+        fun c hc ↦ (hT c hc).ne'
+  exact ⟨_, ⟨by positivity, (div_lt_iff₀ (hT c hc)).2 (hK c hc)⟩,
+    fun d hd ↦ (div_le_iff₀ (hT d hd)).1 (hmax hd)⟩
 
 /-- **Negative definiteness on the kernel gives a norm bound** (Bayer–Macrì–Stellari, Lemma A.4).
 If a quadratic form `Q` on a finite-dimensional real seminormed space `V` is negative definite on
@@ -188,3 +269,63 @@ theorem LinearMap.exists_negDef_on_ker_nonneg_of_norm_le {V F : Type*} [NormedAd
       real_inner_self_eq_norm_sq, LinearEquiv.coe_toLinearMap,
       ContinuousLinearEquiv.coe_toLinearEquiv, smul_eq_mul, sub_nonneg, ← mul_pow]
     exact pow_le_pow_left₀ (norm_nonneg _) (by linarith) 2
+
+namespace LinearMap
+
+section NormBound
+
+variable {E V : Type*} [AddCommGroup E] [Module ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- **A quadratic form nonnegative on a set, and the norm bound** (Bayer–Macrì–Stellari,
+Definitions A.2 and A.3 and Lemma A.4). Let `E` be a finite-dimensional real vector space and let
+`L` be an injective linear map from `E` into a normed space, so that `x ↦ ‖L x‖` is a norm on `E`.
+For a linear map `T : E →ₗ[ℝ] F` into a normed space and a set `S` in `E`, some quadratic form is
+negative definite on the kernel of `T` and nonnegative on `S` exactly when there is `K > 0` with
+`‖L x‖ ≤ K ‖T x‖` for every `x ∈ S`. -/
+theorem exists_negDef_on_ker_and_nonneg_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (T : E →ₗ[ℝ] F) {L : E →ₗ[ℝ] V} (hL : Function.Injective L) (S : Set E) :
+    (∃ Q : QuadraticForm ℝ E, (∀ x, T x = 0 → x ≠ 0 → Q x < 0) ∧ ∀ x ∈ S, 0 ≤ Q x) ↔
+      ∃ K, 0 < K ∧ ∀ x ∈ S, ‖L x‖ ≤ K * ‖T x‖ := by
+  -- Transport to the range of `L`, a finite-dimensional normed space.
+  let e := LinearEquiv.ofInjective L hL
+  let T' := T ∘ₗ e.symm.toLinearMap
+  have he (x : E) : ‖e x‖ = ‖L x‖ := by simp [e]
+  have hT (x : E) : T' (e x) = T x := by simp [T']
+  refine ⟨fun ⟨Q, hQ, hS⟩ ↦ ?_, fun ⟨K, _, hK⟩ ↦ ?_⟩
+  · obtain ⟨K, hK, h⟩ := (Q.comp e.symm.toLinearMap).exists_norm_le_of_negDef_on_ker (T := T')
+      fun y hy hy₀ ↦ by
+        simpa using hQ (e.symm y) (by simpa [T'] using hy) (by simpa using hy₀)
+    refine ⟨K, hK, fun x hx ↦ ?_⟩
+    have := h (e x) (by simpa using hS x hx)
+    rwa [he, hT] at this
+  · obtain ⟨Q, hQ, hQ'⟩ := T'.exists_negDef_on_ker_nonneg_of_norm_le K
+    refine ⟨Q.comp e.toLinearMap, fun x hx hx₀ ↦ ?_, fun x hx ↦ ?_⟩
+    · simpa using hQ (e x) (by rwa [hT]) (by simpa using hx₀)
+    · simpa using hQ' (e x) (by rw [he, hT]; exact hK x hx)
+
+/-- **The norm bound on a set is an open condition.** Let `L` be an injective linear map from a
+finite-dimensional real vector space `E` into a normed space, `S` a set in `E`, and
+`T x : E →ₗ[ℝ] F` a family of linear maps into a seminormed space, depending continuously on `x` at
+every point of `E`. The set of `x` for which some `K > 0` has `‖L v‖ ≤ K ‖T x v‖` for every `v ∈ S`
+is open. -/
+theorem isOpen_setOf_exists_norm_le {F X : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F]
+    [TopologicalSpace X] {L : E →ₗ[ℝ] V} (hL : Function.Injective L) {T : X → E →ₗ[ℝ] F}
+    (hT : ∀ v, Continuous fun x ↦ T x v) (S : Set E) :
+    IsOpen {x | ∃ K, 0 < K ∧ ∀ v ∈ S, ‖L v‖ ≤ K * ‖T x v‖} := by
+  -- Compose with the norm-preserving map from `F` onto its separation quotient, a normed space.
+  let T' (x : X) := (SeparationQuotient.mkCLM ℝ F).toLinearMap ∘ₗ T x
+  have hT' (v : E) : Continuous fun x ↦ T' x v :=
+    (SeparationQuotient.mkCLM ℝ F).continuous.comp (hT v)
+  have h (x : X) (v : E) : ‖T' x v‖ = ‖T x v‖ := by simp [T']
+  simp_rw [← h]
+  -- Around `x`, a quadratic form `Q ≥ 0` on `S` stays negative definite on the kernel of `T' y`.
+  refine isOpen_iff_forall_mem_open.2 fun x hx ↦ ?_
+  obtain ⟨Q, hxQ, hQ⟩ := ((T' x).exists_negDef_on_ker_and_nonneg_iff hL S).2 hx
+  -- Membership in each of these sets is the condition that defines the set.
+  exact ⟨_, fun y hy ↦ ((T' y).exists_negDef_on_ker_and_nonneg_iff hL S).1 ⟨Q, hy, hQ⟩,
+    Q.isOpen_setOf_negDef_on_ker hT', hxQ⟩
+
+end NormBound
+
+end LinearMap

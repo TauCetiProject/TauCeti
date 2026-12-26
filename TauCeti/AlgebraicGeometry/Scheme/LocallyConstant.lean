@@ -5,15 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Limits
+public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
+import TauCeti.AlgebraicGeometry.Limits.Sigma
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 
 /-!
 # Covers from locally constant labels
 
 The fibres of a locally constant function on a scheme are open and closed subschemes, and the scheme
-is their coproduct (`LocallyConstant.isIso_sigmaDesc_fiberClopens`). The open immersion of the
-fibre over `a` has range `φ⁻¹(a)` (`LocallyConstant.range_ι_fiberClopens`).
+is their coproduct (`LocallyConstant.isIso_sigmaDesc_fiberClopens`), under which the inclusion of
+the fibre over `a` is the `a`-th coprojection (`LocallyConstant.ι_inv_sigmaDesc_fiberClopens`).
+The open immersion of the fibre over `a` has range `φ⁻¹(a)`
+(`LocallyConstant.range_ι_fiberClopens`). Hence a locally constant function `φ : X → α` and a
+morphism `g : X ⟶ Y` give a morphism from `X` to a coproduct of copies of `Y` indexed by `α`
+(`LocallyConstant.toSigma`), which is an open immersion or quasi-compact if `g` is.
 
 The fibres of a locally constant function on an affine scheme are affine clopen subschemes.
 Any small injective family of labels containing its image gives a coproduct of fibre spectra
@@ -51,6 +58,19 @@ theorem mem_opensRange_ι_fiberClopens {x : X} :
   -- membership in the open set of a clopen set is membership in the clopen set
   exact mem_fiberClopens
 
+/-- The `Set.range` form of `LocallyConstant.mem_opensRange_ι_fiberClopens`: a point is in the
+image of the open subscheme on the fibre `φ⁻¹(a)` if and only if `φ` takes the value `a` at it. -/
+theorem mem_range_ι_fiberClopens {x : X} :
+    x ∈ Set.range (Scheme.Opens.ι (φ.fiberClopens a).toOpens) ↔ φ x = a := by
+  rw [range_ι_fiberClopens, Set.mem_preimage, Set.mem_singleton_iff]
+
+/-- `φ` takes the value `a` at every point of the open subscheme on the fibre `φ⁻¹(a)`. It is a
+pre-simp lemma, so that it fires before `Scheme.Opens.ι_apply` rewrites the inclusion. -/
+@[simp↓]
+theorem apply_ι_fiberClopens (x : (φ.fiberClopens a).toOpens) :
+    φ (Scheme.Opens.ι (φ.fiberClopens a).toOpens x) = a :=
+  (φ.mem_range_ι_fiberClopens a).mp ⟨x, rfl⟩
+
 end Fiber
 
 section Scheme
@@ -69,6 +89,66 @@ instance isIso_sigmaDesc_fiberClopens :
   · simp only [Function.onFun, Scheme.Opens.opensRange_ι]
     exact TopologicalSpace.Opens.coe_disjoint.mp
       (TopologicalSpace.Clopens.coe_disjoint.mpr (φ.pairwise_disjoint_fiberClopens hab))
+
+/-- Under the decomposition of a scheme as the coproduct of the fibres of `φ`, the inclusion of
+the fibre over `a` is the `a`-th coprojection. -/
+@[reassoc (attr := simp)]
+theorem ι_inv_sigmaDesc_fiberClopens (a : α) :
+    Scheme.Opens.ι (φ.fiberClopens a).toOpens ≫
+        inv (Sigma.desc fun a ↦ Scheme.Opens.ι (φ.fiberClopens a).toOpens) =
+      Sigma.ι (fun a ↦ Scheme.Opens.toScheme (φ.fiberClopens a).toOpens) a := by
+  rw [IsIso.comp_inv_eq, Sigma.ι_comp_desc]
+
+variable {Y : Scheme.{u}} (g : X ⟶ Y)
+
+/-- The morphism from `X` to the coproduct of copies of `Y` indexed by `α` which sends the fibre
+`φ⁻¹(a)` into the `a`-th copy of `Y` by `g`. -/
+noncomputable def toSigma : X ⟶ ∐ fun _ : α ↦ Y :=
+  inv (Sigma.desc fun a ↦ Scheme.Opens.ι (φ.fiberClopens a).toOpens) ≫
+    Limits.Sigma.map fun a ↦ Scheme.Opens.ι (φ.fiberClopens a).toOpens ≫ g
+
+/-- On the fibre `φ⁻¹(a)`, the morphism `φ.toSigma g` is `g` followed by the `a`-th coprojection. -/
+@[reassoc (attr := simp)]
+theorem ι_toSigma (a : α) :
+    Scheme.Opens.ι (φ.fiberClopens a).toOpens ≫ φ.toSigma g =
+      Scheme.Opens.ι (φ.fiberClopens a).toOpens ≫ g ≫ Sigma.ι (fun _ : α ↦ Y) a := by
+  rw [toSigma, ι_inv_sigmaDesc_fiberClopens_assoc, Sigma.ι_map, Category.assoc]
+
+/-- Folding the copies of `Y` together turns `φ.toSigma g` into `g`. -/
+@[reassoc (attr := simp)]
+theorem toSigma_sigmaDesc : φ.toSigma g ≫ Sigma.desc (fun _ ↦ 𝟙 Y) = g := by
+  rw [toSigma, Category.assoc, IsIso.inv_comp_eq]
+  ext a : 1
+  simp
+
+/-- The morphism `φ.toSigma g` sends a point `x` into the copy of `Y` indexed by `φ x`. -/
+@[simp]
+theorem sigmaIndex_toSigma (x : X) :
+    TauCeti.AlgebraicGeometry.sigmaIndex (fun _ : α ↦ Y) (φ.toSigma g x) = φ x := by
+  generalize ha : φ x = a
+  obtain ⟨y, rfl⟩ := (φ.mem_range_ι_fiberClopens a).mpr ha
+  rw [← Scheme.Hom.comp_apply, ι_toSigma, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply]
+  exact TauCeti.AlgebraicGeometry.sigmaIndex_ι _ _ _
+
+/-- If `g` is an open immersion, so is `φ.toSigma g`: on each fibre of `φ` it is `g` followed by a
+coprojection. -/
+instance isOpenImmersion_toSigma [IsOpenImmersion g] : IsOpenImmersion (φ.toSigma g) := by
+  have : IsOpenImmersion
+      (Limits.Sigma.map fun a ↦ Scheme.Opens.ι (φ.fiberClopens a).toOpens ≫ g) :=
+    (IsZariskiLocalAtTarget.sigmaMap_iff _ @IsOpenImmersion).2 fun _ ↦ inferInstance
+  rw [toSigma]
+  infer_instance
+
+/-- If `g` is quasi-compact, so is `φ.toSigma g`: on each fibre of `φ`, which is closed, it is `g`
+followed by a coprojection. -/
+instance quasiCompact_toSigma [QuasiCompact g] : QuasiCompact (φ.toSigma g) := by
+  have (a : α) : IsClosedImmersion (Scheme.Opens.ι (φ.fiberClopens a).toOpens) :=
+    (Scheme.Opens.isClosedImmersion_ι_iff _).mpr (φ.fiberClopens a).isClosed
+  have : QuasiCompact
+      (Limits.Sigma.map fun a ↦ Scheme.Opens.ι (φ.fiberClopens a).toOpens ≫ g) :=
+    (IsZariskiLocalAtTarget.sigmaMap_iff _ @QuasiCompact).2 fun _ ↦ inferInstance
+  rw [toSigma]
+  infer_instance
 
 end Scheme
 

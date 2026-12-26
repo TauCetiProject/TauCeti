@@ -23,7 +23,9 @@ homomorphism commutes with `Ring.inverse` (`map_ringInverse`). For the same reas
 homomorphism preserves and reflects invertibility of square matrices (`Matrix.isUnit_map_iff`).
 The determinant version is `Matrix.isUnit_det_map_iff`. For an endomorphism `f`,
 `Matrix.map_nonsing_inv_mul_eq_of_map_mul_eq` transforms `f(H) A = B H` into
-`f(H⁻¹) B = A H⁻¹`, including the case where the nonsingular inverse is zero.
+`f(H⁻¹) B = A H⁻¹`, including the case where the nonsingular inverse is zero. A square matrix
+`A` is invertible as soon as `B * A⁻¹` has independent columns
+(`Matrix.isUnit_det_of_mul_nonsing_inv_mulVec_injective`).
 
 Locality is needed: `ℤ →+* ℚ` is not local, and the `1 × 1` matrix `2` over `ℤ` has inverse `0`,
 while its image in `ℚ` has inverse `1 / 2`. Every ring homomorphism from a field to a nontrivial
@@ -48,6 +50,9 @@ Scaling a square matrix by a semifield scalar scales its nonsingular inverse by 
 When `det A` is a unit, multiplying a vector by `A` and by `A⁻¹`, in either order, returns it
 (`Matrix.mulVec_nonsing_inv_mulVec`, `Matrix.nonsing_inv_mulVec_mulVec`); for invertible `A`,
 `A *ᵥ (z - A⁻¹ *ᵥ b) = -(b - A *ᵥ z)` (`Matrix.mulVec_sub_nonsing_inv_mulVec`).
+
+For invertible `P`, the powers of `P * A * P⁻¹` are the conjugates `P * A ^ m * P⁻¹`
+(`Matrix.conj_pow`), and likewise for `P⁻¹ * A * P` (`Matrix.conj_pow'`).
 
 If `G` is invertible, `S' * S = 1`, and `P * M * S' = M` for both `M = G` and `M = A`, then
 `G⁻¹ * A` commutes with `S` (`Matrix.commute_inv_mul_of_mul_mul_eq`).
@@ -272,6 +277,18 @@ theorem smul_transpose_mul_mul_inv_eq_inv {m : Type*} [Fintype m] (X : Matrix m 
     _ = _ := by
       rcases G.nonsing_inv_cancel_or_zero with h | h <;> simp [h]
 
+/-- The powers of a conjugate `P * A * P⁻¹` are the conjugates of the powers of `A`. -/
+protected theorem conj_pow {P : Matrix n n R} (hP : IsUnit P.det) (A : Matrix n n R) (m : ℕ) :
+    (P * A * P⁻¹) ^ m = P * A ^ m * P⁻¹ := by
+  obtain ⟨u, rfl⟩ := (isUnit_iff_isUnit_det P).2 hP
+  rw [← coe_units_inv, Units.conj_pow]
+
+/-- The powers of a conjugate `P⁻¹ * A * P` are the conjugates of the powers of `A`. -/
+theorem conj_pow' {P : Matrix n n R} (hP : IsUnit P.det) (A : Matrix n n R) (m : ℕ) :
+    (P⁻¹ * A * P) ^ m = P⁻¹ * A ^ m * P := by
+  obtain ⟨u, rfl⟩ := (isUnit_iff_isUnit_det P).2 hP
+  rw [← coe_units_inv, Units.conj_pow']
+
 /-- Multiplying a vector by `A⁻¹` and then by `A` returns it, when `det A` is a unit. -/
 theorem mulVec_nonsing_inv_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n → R) :
     A *ᵥ (A⁻¹ *ᵥ v) = v := by
@@ -307,6 +324,30 @@ theorem smul_inv_mul_mulVec_eq_smul_of_inv_mul_mulVec_eq_smul {P Q N : Matrix n 
     rw [hQP, add_mulVec, smul_mulVec, hNv, smul_smul, add_smul, one_smul]
   rw [← mulVec_mulVec, hNv, mulVec_smul, smul_comm, ← mulVec_smul, ← hQv,
     nonsing_inv_mulVec_mulVec ((isUnit_iff_isUnit_det Q).1 hQ)]
+
+/-- A common denominator for the difference between a matrix quotient and a scalar
+multiple of the identity over a field. -/
+theorem inv_smul_smul_mul_adjugate_sub_smul_one {K : Type*} [Field K]
+    (p dp : K) (P dP : Matrix n n K)
+    (hp : p ≠ 0) (hP : P.det ≠ 0) :
+    (p * P.det)⁻¹ • (p • (dP * P.adjugate) - (dp * P.det) • 1) =
+      dP * P⁻¹ - (dp / p) • 1 := by
+  rw [Matrix.inv_def, Ring.inverse_eq_inv', Matrix.mul_smul, smul_sub, smul_smul, smul_smul]
+  congr 1 <;> congr 1 <;> field_simp
+
+/-- If `B * A⁻¹` has independent columns, then `A` is invertible. -/
+theorem isUnit_det_of_mul_nonsing_inv_mulVec_injective {m : Type*} {A : Matrix n n R}
+    {B : Matrix m n R} (h : Function.Injective (B * A⁻¹).mulVec) : IsUnit A.det := by
+  -- Otherwise `A⁻¹ = 0`, and the zero matrix has independent columns only for empty `n`, where
+  -- `det A = 1`.
+  cases isEmpty_or_nonempty n
+  · simp [det_isEmpty]
+  by_contra h0
+  rw [nonsing_inv_apply_not_isUnit _ h0, Matrix.mul_zero] at h
+  obtain ⟨a⟩ := ‹Nonempty n›
+  have h1 : (1 : R) = 0 := by
+    simpa using congrFun (h (a₁ := Pi.single a 1) (a₂ := 0) (by simp)) a
+  exact h0 (haveI := subsingleton_of_zero_eq_one h1.symm; isUnit_of_subsingleton _)
 
 end Matrix
 

@@ -67,7 +67,7 @@ is the trace-dual different, with no completeness or finiteness assumption on th
 
 * [J.-P. Serre, *Corps locaux*][serre1968], Chapter III, §6 (the different of a monogenic
   extension) and §7 (the differential characterization of the different).
-* [Stacks Project, Tag 0BVH](https://stacks.math.columbia.edu/tag/0BVH): the Kähler different.
+* [Stacks Project, Tag 0BVV](https://stacks.math.columbia.edu/tag/0BVV): the Kähler different.
 -/
 
 public section

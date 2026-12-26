@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Group.Pointwise
 public import Mathlib.Topology.Algebra.Module.Compact
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+import Mathlib.RingTheory.Jacobson.Ideal
 
 /-!
 # The topological Nakayama lemma
@@ -65,6 +66,8 @@ and the algebraic Nakayama lemma for noncommutative rings applies to it.
 * `Submodule.eq_top_of_dense_sup_smul_of_le_jacobson`: over any ring, a closed submodule `N` of a
   compact linearly topologized module with `N ⊔ I • M` dense, for `I` in the Jacobson radical, is
   everything.
+* `IsTopologicallyNilpotent.mem_jacobson_of_compactSpace`: the topologically nilpotent elements of a
+  compact Hausdorff commutative ring lie in its Jacobson radical.
 
 ## References
 
@@ -168,6 +171,22 @@ theorem span_eq_top_of_span_image_mkQ_eq_top [CompactSpace R] [CompactSpace M] [
   rw [sup_comm, ← comap_map_mkQ, hspan, comap_top]
 
 end Submodule
+
+/-- **Topologically nilpotent elements of a compact Hausdorff commutative ring lie in its Jacobson
+radical.**
+Compare `IsTopologicallyNilpotent.mem_jacobson`, which needs an open ideal in the radical. -/
+theorem IsTopologicallyNilpotent.mem_jacobson_of_compactSpace [IsTopologicalRing R]
+    [CompactSpace R] [T2Space R] {a : R} (ha : IsTopologicallyNilpotent a) :
+    a ∈ Ring.jacobson R := by
+  refine Ring.mem_jacobson_iff.2 fun y ↦ ?_
+  -- The ideal `(a y + 1)` is compact, hence closed, and with `(a)` it generates `R`.
+  rw [← Ideal.span_singleton_eq_top, ← top_le_iff]
+  refine Submodule.le_of_le_sup_span_singleton_smul ha
+    (Submodule.isCompact_of_fg (Submodule.fg_span_singleton _)).isClosed
+    (by simpa using isCompact_univ) ?_
+  rw [smul_eq_mul, Ideal.mul_top, top_le_iff, Ideal.eq_top_iff_one]
+  exact Submodule.mem_sup.2 ⟨_, Ideal.mem_span_singleton_self (a * y + 1), _,
+    neg_mem (Ideal.mul_mem_right y _ (Ideal.mem_span_singleton_self a)), by ring⟩
 
 /-- **Finite generation from the reduction modulo `I`.** Over a compact ring, let `I` be a
 finitely generated ideal of topologically nilpotent elements. A compact Hausdorff topological

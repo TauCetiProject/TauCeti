@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
+public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.RepresentationTheory.Subrepresentation.GenEigenspace
 import TauCeti.Algebra.Order.Group.End
@@ -23,6 +24,10 @@ import TauCeti.LinearAlgebra.Matrix.Permutation
 Using Mathlib's `SimpleGraph.adjMatrix` and `Equiv.Perm.permMatrix`,
 `SimpleGraph.permMatrix_mul_adjMatrix_comm_iff` characterizes automorphisms of a finite
 simple graph as the vertex permutations whose matrices commute with its adjacency matrix.
+
+Graph isomorphisms preserve the entries of the powers of the adjacency matrix, the numbers of walks
+(`SimpleGraph.Iso.adjMatrix_pow_apply`), so in an edge-transitive graph these powers are constant on
+the edges (`SimpleGraph.IsEdgeTransitive.exists_adjMatrix_pow_apply_eq`).
 
 An isomorphism is a covering (`SimpleGraph.Iso.isCovering_toHom`), so eigenvectors pull back along
 it. In particular every automorphism `φ` maps each eigenspace of the adjacency matrix to itself by
@@ -56,12 +61,8 @@ adjacency matrix of `G`, over any (not necessarily associative) semiring. -/
 theorem commute_adjMatrix_permMatrix_of_adj_iff {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] (R : Type*) [NonAssocSemiring R]
     {σ : Equiv.Perm V} (h : ∀ x y, G.Adj (σ x) (σ y) ↔ G.Adj x y) :
-    Commute (G.adjMatrix R) (σ.permMatrix R) := by
-  rw [commute_iff_eq, PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv]
-  ext x y
-  have hxy : G.Adj (σ x) y ↔ G.Adj x (σ.symm y) := by
-    simpa only [Equiv.apply_symm_apply] using h x (σ.symm y)
-  simp only [Matrix.submatrix_apply, id_eq, adjMatrix_apply, hxy]
+    Commute (G.adjMatrix R) (σ.permMatrix R) :=
+  Matrix.commute_permMatrix_iff.mpr fun x y ↦ by simp only [adjMatrix_apply, h]
 
 /-- Over a nontrivial coefficient semiring (not necessarily associative), the permutation matrix of
 `σ` commutes with the adjacency matrix of `G` exactly when `σ` preserves adjacency.
@@ -73,10 +74,7 @@ theorem permMatrix_mul_adjMatrix_comm_iff {V : Type*} [Fintype V] [DecidableEq V
     σ.permMatrix R * G.adjMatrix R = G.adjMatrix R * σ.permMatrix R ↔
       ∀ x y, G.Adj (σ x) (σ y) ↔ G.Adj x y := by
   refine ⟨fun h x y ↦ ?_, fun h ↦ (commute_adjMatrix_permMatrix_of_adj_iff R h).eq.symm⟩
-  rw [PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv] at h
-  have hxy : G.adjMatrix R (σ x) (σ y) = G.adjMatrix R x y := by
-    simpa only [Matrix.submatrix_apply, id_eq, Equiv.symm_apply_apply] using
-      congrArg (fun M : Matrix V V R => M x (σ y)) h
+  have hxy := Matrix.commute_permMatrix_iff.mp (Commute.symm h) x y
   have hOne : (G.adjMatrix R (σ x) (σ y) = 1) = (G.adjMatrix R x y = 1) :=
     congrArg (fun a : R => a = 1) hxy
   simpa only [adjMatrix_apply, ite_eq_left_iff, zero_ne_one, imp_false, not_not, eq_iff_iff]
@@ -88,6 +86,34 @@ theorem Iso.commute_adjMatrix_permMatrix {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] (R : Type*) [NonAssocSemiring R] (φ : G ≃g G) :
     Commute (G.adjMatrix R) (Equiv.Perm.permMatrix R φ.toEquiv) :=
   commute_adjMatrix_permMatrix_of_adj_iff R fun _ _ ↦ φ.map_adj_iff
+
+/-- Graph isomorphisms preserve the entries of the powers of the adjacency matrix, that is, the
+numbers of walks of each length between two vertices. -/
+@[simp]
+theorem Iso.adjMatrix_pow_apply {V W R : Type*} [Fintype V] [DecidableEq V] [Fintype W]
+    [DecidableEq W] [Semiring R] {G : SimpleGraph V} [DecidableRel G.Adj] {H : SimpleGraph W}
+    [DecidableRel H.Adj] (φ : G ≃g H) (m : ℕ) (x y : V) :
+    (H.adjMatrix R ^ m) (φ x) (φ y) = (G.adjMatrix R ^ m) x y := by
+  have h := map_pow (Matrix.reindexRingEquiv R (φ : V ≃ W)) (G.adjMatrix R) m
+  rw [Matrix.coe_reindexRingEquiv, φ.reindex_adjMatrix R] at h
+  simp [← h]
+
+/-- In an edge-transitive graph every power of the adjacency matrix is constant on the edges: the
+number of walks of length `m` from `x` to `y` is the same for all adjacent pairs `x`, `y`. -/
+theorem IsEdgeTransitive.exists_adjMatrix_pow_apply_eq {V R : Type*} [Fintype V] [DecidableEq V]
+    [Semiring R] {G : SimpleGraph V} [DecidableRel G.Adj] (he : G.IsEdgeTransitive) (m : ℕ) :
+    ∃ c : R, ∀ x y, G.Adj x y → (G.adjMatrix R ^ m) x y = c := by
+  by_cases h : ∃ x y, G.Adj x y
+  · obtain ⟨x, y, hxy⟩ := h
+    refine ⟨(G.adjMatrix R ^ m) x y, fun i j hij ↦ ?_⟩
+    obtain ⟨φ, hφ⟩ := isEdgeTransitive_iff.1 he _ (G.mem_edgeSet.2 hxy) _ (G.mem_edgeSet.2 hij)
+    rcases Sym2.eq_iff.1 (by simpa using hφ) with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact φ.adjMatrix_pow_apply m x y
+    · -- The entries of the power are walk counts, which are symmetric over `ℕ`.
+      have hsymm := congrArg (Nat.cast : ℕ → R) (((G.isSymm_adjMatrix (α := ℕ)).pow m).apply x y)
+      rw [φ.adjMatrix_pow_apply]
+      simpa only [adjMatrix_pow_apply_eq_card_walk, Nat.cast_id] using hsymm
+  · exact ⟨0, fun i j hij ↦ (h ⟨i, j, hij⟩).elim⟩
 
 open Matrix
 

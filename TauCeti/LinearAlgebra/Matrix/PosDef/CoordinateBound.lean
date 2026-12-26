@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.LinearAlgebra.Matrix.Integer
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.PosDef.CauchySchwarz
 
 /-!
 # Coordinate bounds for definite quadratic forms and their isometries
@@ -67,19 +69,8 @@ namespace PosDef
 `c k ^ 2 ≤ (c ⬝ᵥ S *ᵥ c) * S⁻¹ k k`. -/
 theorem sq_le_dotProduct_mulVec_mul_inv_apply {S : Matrix m m K} (hS : S.PosDef) (c : m → K)
     (k : m) : c k ^ 2 ≤ (c ⬝ᵥ S *ᵥ c) * S⁻¹ k k := by
-  have : Nonempty m := ⟨k⟩
-  have := hS.trivialStar
-  have hdet : IsUnit S.det := (Matrix.isUnit_iff_isUnit_det S).mp hS.isUnit
-  set u : m → K := S⁻¹ *ᵥ Pi.single k 1
-  have hSu : S *ᵥ u = Pi.single k 1 := by
-    rw [mulVec_mulVec, mul_nonsing_inv S hdet, one_mulVec]
-  have hcu : c ⬝ᵥ S *ᵥ u = c k := by rw [hSu, dotProduct_single_one]
-  have huu : u ⬝ᵥ S *ᵥ u = S⁻¹ k k := by
-    rw [hSu, dotProduct_single_one]
-    simp [u]
-  have hCS := hS.star_dotProduct_mulVec_mul_le c u
-  simp only [star_trivial] at hCS
-  rwa [hcu, huu, ← sq] at hCS
+  simpa only [dotProduct_single_one, single_one_dotProduct, mulVec_single_one, col_apply] using
+    hS.dotProduct_sq_le_mul_inv c (Pi.single k 1)
 
 /-- **The trace of the inverse bounds the squared length by the quadratic value.** For positive
 definite `S`, `c ⬝ᵥ c ≤ (c ⬝ᵥ S *ᵥ c) * trace S⁻¹`. -/
@@ -147,7 +138,7 @@ theorem PosDef.intCast_dotProduct_col_self_le_mul_trace_inv {Q : Matrix m m ℤ}
     {P : Matrix m n ℤ} {Q' : Matrix n n ℤ} (hP : Pᵀ * Q * P = Q') (i : n) :
     ((P.col i ⬝ᵥ P.col i : ℤ) : ℚ) ≤ Q' i i * (Q.map (Int.cast : ℤ → ℚ))⁻¹.trace := by
   simpa [dotProduct] using
-    (TauCeti.Matrix.posDef_map_intCast hQ).dotProduct_col_self_le_mul_trace_inv
+    (Matrix.posDef_map_intCast_iff (K := ℚ).2 hQ).dotProduct_col_self_le_mul_trace_inv
       (P := P.map (↑)) (Q' := Q'.map (↑))
       (by rw [← hP, map_mul_intCast, map_mul_intCast, transpose_map]) i
 
@@ -159,7 +150,7 @@ theorem intCast_dotProduct_col_self_le_mul_trace_inv_of_posDef_neg {Q : Matrix m
     ((P.col i ⬝ᵥ P.col i : ℤ) : ℚ) ≤ Q' i i * (Q.map (Int.cast : ℤ → ℚ))⁻¹.trace := by
   have hQ' : (-Q.map (Int.cast : ℤ → ℚ)).PosDef := by
     rw [← Matrix.map_neg _ fun a ↦ Int.cast_neg a]
-    exact TauCeti.Matrix.posDef_map_intCast hQ
+    exact Matrix.posDef_map_intCast_iff.2 hQ
   simpa [dotProduct] using dotProduct_col_self_le_mul_trace_inv_of_posDef_neg hQ'
     (P := P.map (↑)) (Q' := Q'.map (↑))
     (by rw [← hP, map_mul_intCast, map_mul_intCast, transpose_map]) i

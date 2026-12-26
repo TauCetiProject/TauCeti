@@ -465,14 +465,11 @@ theorem closure_yRecords_subset :
     (((continuous_snd.comp continuous_snd).comp continuous_snd).tendsto w).comp hvw
   -- Where the limit lies on the unstable or stable manifolds, its records are the limits.
   have hup (hy : y ∈ hX₀.flow.unstableSet p) : w.1 = hX₀.upperLevelPoint c₀ y :=
-    tendsto_nhds_unique h₁w ((hX₀.continuousOn_upperLevelPoint hc₀ y hy).tendsto.comp
-      (tendsto_nhdsWithin_iff.2 ⟨hx, .of_forall fun n ↦ (hx' n).1⟩))
+    (hX₀.upperLevelPoint_eq_of_tendsto hc₀ (.of_forall fun n ↦ (hx' n).1) hx h₁w hy).symm
   have hlow₁ (hy : y ∈ hX₁.flow.stableSet q) : w.2.2.1 = hX₁.lowerLevelPoint c₁ y :=
-    tendsto_nhds_unique h₃w ((hX₁.continuousOn_lowerLevelPoint hf₁ hc₁ y hy).tendsto.comp
-      (tendsto_nhdsWithin_iff.2 ⟨hx, .of_forall fun n ↦ (hx' n).2.1⟩))
+    (hX₁.lowerLevelPoint_eq_of_tendsto hf₁ hc₁ (.of_forall fun n ↦ (hx' n).2.1) hx h₃w hy).symm
   have hlow₂ (hy : y ∈ hX₂.flow.stableSet r) : w.2.2.2 = hX₂.lowerLevelPoint c₂ y :=
-    tendsto_nhds_unique h₄w ((hX₂.continuousOn_lowerLevelPoint hf₂ hc₂ y hy).tendsto.comp
-      (tendsto_nhdsWithin_iff.2 ⟨hx, .of_forall fun n ↦ (hx' n).2.2⟩))
+    (hX₂.lowerLevelPoint_eq_of_tendsto hf₂ hc₂ (.of_forall fun n ↦ (hx' n).2.2) hx h₄w hy).symm
   rcases h.closure_morseYSlice_subset h₀ h₁ h₂ hf₀ hf₁ hf₂ hind
     (mem_closure_of_tendsto hx (.of_forall hxS)) with ((hy | hy) | hy) | hy
   · obtain ⟨hyp, hyq, hyr⟩ := (hX₀.mem_morseYSlice hX₁ hX₂).1 hy

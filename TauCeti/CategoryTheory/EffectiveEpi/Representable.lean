@@ -7,8 +7,10 @@ module
 
 public import Mathlib.CategoryTheory.EffectiveEpi.Basic
 public import Mathlib.CategoryTheory.Sites.IsSheafFor
+public import TauCeti.CategoryTheory.Category.Basic
 public import TauCeti.CategoryTheory.Comma.Over
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum
+import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # Representability of a presheaf which is representable after a base change
@@ -43,6 +45,9 @@ which becomes representable after a covering base change is representable.
   `f` from the canonical descent datum on `X₀ ×_S S'` to `e.descentDatum` which is an isomorphism
   over `S'`, the representation of `F` by `X₀`. After base change to `S'` it is base change
   followed by `f` (`CategoryTheory.Functor.RepresentableBy.sectionsEquiv_descend_homEquiv`).
+* `CategoryTheory.Functor.RepresentableBy.inTower`: transport a representation along a
+  factorization of the base map. It preserves classifying maps (`inTower_sectionsEquiv`)
+  and restricts the descent action to the intermediate base (`inTower_descentDatum_act`).
 
 ## References
 
@@ -72,6 +77,13 @@ over `S'`. -/
 noncomputable def sectionsEquiv {Z : Over S} (a : Z.left ⟶ S') (ha : a ≫ p = Z.hom) :
     F.obj (op Z) ≃ (Over.mk a ⟶ X) :=
   (F.mapIso (Over.mapMkIso a ha).op).toEquiv.trans e.homEquiv.symm
+
+/-- The classifying morphism is obtained by restriction to the chosen lift of the base map. -/
+theorem sectionsEquiv_apply_eq {Z : Over S} (a : Z.left ⟶ S') (ha : a ≫ p = Z.hom)
+    (ζ : F.obj (op Z)) :
+    sectionsEquiv e a ha ζ = e.homEquiv.symm (F.map (Over.mapMkIso a ha).hom.op ζ) := by
+  unfold sectionsEquiv
+  rfl
 
 variable {e}
 
@@ -394,5 +406,84 @@ theorem sectionsEquiv_descend_homEquiv
   sectionsEquiv_map_descendedSection hF f x
 
 end Representable
+
+section Tower
+
+variable {T : C} {r : S' ⟶ T} {q : T ⟶ S}
+  (e : ((Over.map p).op ⋙ F).RepresentableBy X) (hq : r ≫ q = p)
+
+/-- Transport a representation of a restricted presheaf to two successive restrictions. -/
+noncomputable def inTower :
+    ((Over.map r).op ⋙ (Over.map q).op ⋙ F).RepresentableBy X :=
+  e.ofIso (Functor.isoWhiskerRight
+    (NatIso.op (Over.mapCompOfHom (Over.homMk r hq : Over.mk p ⟶ Over.mk q))).symm F)
+
+/-- The tower representation transports its hom equivalence along the canonical isomorphism. -/
+@[simp]
+theorem inTower_homEquiv {Z : Over S'} :
+    (e.inTower hq).homEquiv (X := Z) = e.homEquiv.trans
+      (F.mapIso ((Over.mapCompOfHom
+        (Over.homMk r hq : Over.mk p ⟶ Over.mk q)).app Z).symm.op).toEquiv := by
+  ext f
+  simp only [inTower, ofIso_homEquiv_apply, Functor.isoWhiskerRight_hom,
+    Functor.whiskerRight_app, Iso.symm_hom, NatIso.op_inv, NatTrans.op_app,
+    Equiv.trans_apply, Iso.toEquiv_apply, Functor.mapIso_hom, Iso.op_hom]
+  rfl
+
+/-- Transport along a tower of base maps preserves the classifying morphism of every section. -/
+theorem inTower_sectionsEquiv {Z : Over T} (c : Z.left ⟶ S')
+    (hc : c ≫ r = Z.hom)
+    (ζ : F.obj (op ((Over.map q).obj Z))) :
+    ((inTower e hq).sectionsEquiv c hc ζ).left =
+      (e.sectionsEquiv (Z := (Over.map q).obj Z) c (Over.map_obj_hom_of_comp hq hc) ζ).left := by
+  apply congrArg Over.Hom.left
+  rw [Functor.RepresentableBy.sectionsEquiv_apply_eq,
+    Functor.RepresentableBy.sectionsEquiv_apply_eq]
+  apply (e.inTower hq).homEquiv.injective
+  simp only [Equiv.apply_symm_apply, inTower_homEquiv, Equiv.trans_apply, Iso.toEquiv_apply,
+    Functor.mapIso_hom, Iso.op_hom]
+  rw [← F.map_comp_apply]
+  refine congrArg (fun g ↦ F.map g ζ) ?_
+  apply Quiver.Hom.unop_inj
+  apply Over.OverMorphism.ext
+  simp
+
+/-- The descent action for two successive restrictions is the original action restricted to
+pairs over the intermediate base. -/
+theorem lift_act_descentDatum_inTower [HasPullbacks C] {A : C} (c : A ⟶ S') (x : A ⟶ X.left)
+    (h : c ≫ r = x ≫ X.hom ≫ r) :
+    pullback.lift (f := r) (g := X.hom ≫ r) c x h ≫
+        (descentDatum (p := r) (F := (Over.map q).op ⋙ F) (e.inTower hq)).act =
+      pullback.lift (f := p) (g := X.hom ≫ p) c x
+        (Category.comp_eq_of_comp_eq_comp hq h) ≫
+        e.descentDatum.act := by
+  let Z : Over T := Over.mk (c ≫ r)
+  have hx : (x ≫ X.hom) ≫ r = Z.hom :=
+    (Category.assoc _ _ _).trans h.symm
+  let e' : ((Over.map r).op ⋙ (Over.map q).op ⋙ F).RepresentableBy X := e.inTower hq
+  let a := sectionsEquiv (p := r) (F := (Over.map q).op ⋙ F) e' (Z := Z) (x ≫ X.hom) hx
+  let ζ : F.obj (op ((Over.map q).obj Z)) :=
+    a.symm (Over.homMk x : Over.mk (x ≫ X.hom) ⟶ X)
+  have hζ : (a ζ).left = x := congrArg Over.Hom.left (a.apply_symm_apply (Over.homMk x))
+  have hζ' := (inTower_sectionsEquiv e hq (Z := Z) (x ≫ X.hom) hx ζ).symm.trans hζ
+  have h₁ := lift_descentAct (p := r) (F := (Over.map q).op ⋙ F) e' (Z := Z) c
+    (x ≫ X.hom) rfl hx ζ x hζ h
+  have h₂ := lift_descentAct e (Z := (Over.map q).obj Z) c (x ≫ X.hom)
+    (Over.map_obj_hom_of_comp hq (Z := Z) rfl) (Over.map_obj_hom_of_comp hq hx) ζ x hζ'
+    (Category.comp_eq_of_comp_eq_comp hq h)
+  exact h₁.trans ((inTower_sectionsEquiv e hq (Z := Z) c rfl ζ).trans h₂.symm)
+
+/-- On the action space, the action of the representation restricted in two stages is the
+restriction of the original action along the map of pullbacks. -/
+theorem inTower_descentDatum_act [HasPullbacks C] :
+    (e.inTower hq).descentDatum.act =
+      pullback.lift (pullback.fst r (X.hom ≫ r)) (pullback.snd r (X.hom ≫ r))
+        (Category.comp_eq_of_comp_eq_comp hq pullback.condition) ≫ e.descentDatum.act := by
+  have h := e.lift_act_descentDatum_inTower hq (pullback.fst r (X.hom ≫ r))
+    (pullback.snd r (X.hom ≫ r)) pullback.condition
+  rw [pullback.lift_fst_snd, Category.id_comp] at h
+  exact h
+
+end Tower
 
 end CategoryTheory.Functor.RepresentableBy

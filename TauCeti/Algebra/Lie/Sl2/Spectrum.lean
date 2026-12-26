@@ -14,7 +14,9 @@ import Mathlib.Order.Int.LeastGreatest
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.Algebra.Lie.Sl2.BaseChange
 import TauCeti.LinearAlgebra.Eigenspace.BaseChange
+import TauCeti.LinearAlgebra.Eigenspace.IntCast
 import TauCeti.LinearAlgebra.Eigenspace.Separation
+import TauCeti.LinearAlgebra.Eigenspace.Smul
 
 /-!
 # The spectrum of the Cartan element of an `sl₂` triple
@@ -70,6 +72,12 @@ itself need not generate the ambient `L`.
 * `TauCeti.iSup_eigenspace_toEnd_intCast_eq_top` and
   `TauCeti.isInternal_eigenspace_toEnd_intCast`: the two halves combined — such a module is the
   internal direct sum of the eigenspaces at the *integers*.
+* `IsSl2Triple.isInternal_eigenspace_toEnd_inv_two_smul_intCast`: if `h` has no odd eigenvalues, the
+  module is also the internal direct sum of the eigenspaces of `h / 2` at the integers.
+* `IsSl2Triple.charZero_of_isInternal_eigenspace_ad_inv_two_smul_intCast`: such a grading of the Lie
+  algebra itself forces characteristic zero. The elements `e` and `f` have degrees `1` and `-1`
+  (`IsSl2Triple.e_mem_eigenspace_ad_inv_two_smul`,
+  `IsSl2Triple.f_mem_eigenspace_ad_inv_two_smul`).
 * `IsSl2Triple.exists_pos_weight_of_span_eq_top`: if a module over a characteristic-zero domain is
   spanned by `h`-eigenvectors whose nonzero vectors have integral weights bounded below and `h`
   acts nontrivially, then some nonzero generator has strictly positive weight.
@@ -359,7 +367,52 @@ end TauCeti
 
 namespace IsSl2Triple
 
-open LieModule
+open LieAlgebra LieModule
+
+section HalfGrading
+
+variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] {h e f : L}
+
+/-- The grading by the eigenvalues of `ad (h / 2)` forces `K` to have characteristic zero. -/
+theorem charZero_of_isInternal_eigenspace_ad_inv_two_smul_intCast (t : IsSl2Triple h e f)
+    (hρ : DirectSum.IsInternal fun j : ℤ ↦ (ad K L ((2 : K)⁻¹ • h)).eigenspace (j : K)) :
+    CharZero K :=
+  have : Nontrivial L := ⟨h, 0, t.h_ne_zero⟩
+  Module.End.charZero_of_isInternal_eigenspace_intCast hρ
+
+/-- The nilpositive element is an eigenvector of `ad (h / 2)` with eigenvalue `1`. -/
+theorem e_mem_eigenspace_ad_inv_two_smul [NeZero (2 : K)] (t : IsSl2Triple h e f) :
+    e ∈ (ad K L ((2 : K)⁻¹ • h)).eigenspace ((1 : ℤ) : K) := by
+  simp [t.lie_h_e_smul K, smul_smul, inv_mul_cancel₀ (two_ne_zero' K)]
+
+/-- The nilnegative element is an eigenvector of `ad (h / 2)` with eigenvalue `-1`. -/
+theorem f_mem_eigenspace_ad_inv_two_smul [NeZero (2 : K)] (t : IsSl2Triple h e f) :
+    f ∈ (ad K L ((2 : K)⁻¹ • h)).eigenspace ((-1 : ℤ) : K) := by
+  simp [t.lie_lie_smul_f K, smul_smul, inv_mul_cancel₀ (two_ne_zero' K)]
+
+/-- **The half grading of an even module.** If the Cartan element `h` has no odd eigenvalues on a
+finite-dimensional module, then the module is the internal direct sum of the eigenspaces of `h / 2`
+at the integers. -/
+theorem isInternal_eigenspace_toEnd_inv_two_smul_intCast [CharZero K] {M : Type*} [AddCommGroup M]
+    [Module K M] [LieRingModule L M] [LieModule K L M] [FiniteDimensional K M]
+    (t : IsSl2Triple h e f)
+    (heven : ∀ n : ℤ, Odd n → (toEnd K L M h).eigenspace (n : K) = ⊥) :
+    DirectSum.IsInternal fun j : ℤ ↦ (toEnd K L M ((2 : K)⁻¹ • h)).eigenspace (j : K) := by
+  have heq (j : ℤ) : (toEnd K L M ((2 : K)⁻¹ • h)).eigenspace (j : K) =
+      (toEnd K L M h).eigenspace ((2 * j : ℤ) : K) := by
+    rw [map_smul, Module.End.eigenspace_smul_eq_div _ (inv_ne_zero two_ne_zero), div_inv_eq_mul,
+      mul_comm, Int.cast_mul, Int.cast_ofNat]
+  have hint := TauCeti.isInternal_eigenspace_toEnd_intCast (K := K) (M := M) t
+  simp only [heq]
+  refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
+    (hint.submodule_iSupIndep.comp (mul_right_injective₀ two_ne_zero)) ?_
+  refine top_unique (hint.submodule_iSup_eq_top.ge.trans (iSup_le fun n ↦ ?_))
+  obtain ⟨j, rfl⟩ | hn := n.even_or_odd
+  · rw [← two_mul]
+    exact le_iSup (fun j : ℤ ↦ (toEnd K L M h).eigenspace ((2 * j : ℤ) : K)) j
+  · exact (heven n hn).le.trans bot_le
+
+end HalfGrading
 
 section Field
 

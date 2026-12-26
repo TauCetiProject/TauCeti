@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Yamabe.Energy
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
+import TauCeti.Analysis.SpecialFunctions.Pow.PowSign
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.MeasureTheory.Integral.AbsRpow
 import TauCeti.MeasureTheory.Integral.ContinuousMap
@@ -424,9 +425,8 @@ theorem forall_hasDerivAt_yamabeQuotient_add_smul_iff_exists_conformalLaplacian_
         c * u x ^ (criticalExponent (finrank ℝ E) - 1) := by
   have hp := two_lt_criticalExponent hn
   have hpow (x : M) : |u x| ^ (criticalExponent (finrank ℝ E) - 2) * u x =
-      u x ^ (criticalExponent (finrank ℝ E) - 1) := by
-    rw [abs_of_nonneg (hnn x), ← Real.rpow_add_one' (hnn x) (by linarith)]
-    ring_nf
+      u x ^ (criticalExponent (finrank ℝ E) - 1) :=
+    Real.abs_rpow_sub_two_mul_of_nonneg (one_lt_two.trans hp).ne' (hnn x)
   simpa only [hpow] using
     forall_hasDerivAt_yamabeQuotient_add_smul_iff_exists_conformalLaplacian_eq hn hu hu0
 

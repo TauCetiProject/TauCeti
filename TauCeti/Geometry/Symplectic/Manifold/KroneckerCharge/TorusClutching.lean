@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.EulerClass
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Nonvanishing.Torus
 public import TauCeti.Geometry.Symplectic.Manifold.KroneckerCharge.FirstChernClass
 public import TauCeti.Topology.VectorBundle.Complex.LineFrame
 import TauCeti.Analysis.Complex.SignedPow
@@ -49,12 +51,27 @@ The proof computes the Euler class through the zeros of a section with a single 
   of framed tubes around the zeros of a section, weighted by its zero charges
   (`TauCeti.lineFirstChernClass_eq_sum_sectionZeroCharge_smul_pontryaginThomCollapse`).
 
-For the normal line of an embedded torus in an almost complex four-manifold, this expresses the
-first Chern class, which the adjunction formula relates to the self-intersection of the torus, as
-`n` times the point class `c^* θ`, where the torus clutching number `n` decides whether the line has
-a frame (`TauCeti.torusClutchingNumber_cubeToQuotient_eq_zero_iff`). Comparing `n` with
-`⟨c₁(E), [X]⟩`, and so with the self-intersection, still needs `⟨c^* θ, [X]⟩ = ±1`, which is not
-proved here.
+**The Chern number.** When `X` is moreover a compact Riemann surface, such as a lattice torus
+`ℂ ⧸ Λ`, the point class evaluates to `±1` on the fundamental class `[X]` of the complex orientation
+(`TauCeti.evalFundamentalClass_pontryaginThomCollapse_squareCenterTube_eq_one_or_eq_neg_one`). The
+sign is not computed here. The proof needs a single line whose Chern number is known: the twist
+`𝒪(x)` of the trivial line at a point has `⟨c₁(𝒪(x)), [X]⟩ = 1`
+(`TauCeti.evalFundamentalClass_complexEulerClass_pointTwist_trivial`), and by the formula above
+this is its clutching number times `⟨c^* θ, [X]⟩`, so `⟨c^* θ, [X]⟩` divides `1`. Hence, for every
+complex line `E` over `X`,
+
+`⟨c₁(E), [X]⟩ = ⟨c^* θ, [X]⟩ · n`, `|⟨c₁(E), [X]⟩| = |n|`
+
+(`TauCeti.evalFundamentalClass_lineFirstChernClass_eq_mul_torusClutchingNumber`,
+`TauCeti.abs_evalFundamentalClass_lineFirstChernClass`). Since the clutching number vanishes
+exactly when `E` has a frame, so does the Chern number: `E` has a continuous nowhere vanishing
+section exactly when `⟨c₁(E), [X]⟩ = 0`
+(`TauCeti.evalFundamentalClass_lineFirstChernClass_eq_zero_iff_exists_continuous_forall_ne_zero`),
+and over a lattice torus a `C^n` line has a `C^n` frame exactly then
+(`TauCeti.evalFundamentalClass_lineFirstChernClass_eq_zero_iff_exists_contMDiffSection_forall_ne_zero`).
+This is the form in which the normal line of an embedded square-zero torus, whose Chern number
+the adjunction formula identifies with the self-intersection up to sign, receives a continuous
+frame; the smooth frame of that normal line is not constructed here.
 
 ## Main definitions
 
@@ -68,6 +85,14 @@ proved here.
 * `TauCeti.exists_sectionZeroCharge_normalDisc_squareCenterTube_eq_torusClutchingNumber`: a
   continuous section vanishing only at the centre, with zero charge the torus clutching number.
 * `TauCeti.lineFirstChernClass_eq_torusClutchingNumber_smul`: `c₁(E) = n • c^* θ`.
+* `TauCeti.evalFundamentalClass_pontryaginThomCollapse_squareCenterTube_eq_one_or_eq_neg_one`:
+  on a compact Riemann surface glued from the square, `⟨c^* θ, [X]⟩ = ±1`.
+* `TauCeti.evalFundamentalClass_lineFirstChernClass_eq_mul_torusClutchingNumber`,
+  `TauCeti.abs_evalFundamentalClass_lineFirstChernClass`: `⟨c₁(E), [X]⟩ = ⟨c^* θ, [X]⟩ · n`, so
+  the Chern number is the clutching number up to a sign that does not depend on `E`.
+* `TauCeti.evalFundamentalClass_lineFirstChernClass_eq_zero_iff_exists_continuous_forall_ne_zero`,
+  `TauCeti.evalFundamentalClass_lineFirstChernClass_eq_zero_iff_exists_contMDiffSection_forall_ne_zero`:
+  a line has a frame exactly when its Chern number vanishes.
 
 ## References
 
@@ -83,7 +108,7 @@ public section
 noncomputable section
 
 open Bundle Function Set Topology Module Metric OpenPartialHomeomorph
-open scoped unitInterval Complex.UnitDisc
+open scoped unitInterval Complex.UnitDisc Manifold ContDiff
 
 namespace TauCeti
 
@@ -412,5 +437,120 @@ theorem lineFirstChernClass_eq_torusClutchingNumber_smul (hu : IsQuotientMap u)
       (fun i j hij ↦ (hij (Subsingleton.elim i j)).elim)
       (fun y hy ↦ hs₀ y fun h ↦ hy (mem_iUnion.2 ⟨(), (), h.symm⟩)) hθ fun _ ↦ (),
     Fintype.sum_unique, hn]
+
+/-! ### The Chern number on a Riemann surface
+
+From now on `X` is a compact Riemann surface, so that it has the fundamental class `[X]` of its
+complex orientation (`TauCeti.complexHomologicalOrientation`). -/
+
+section ChernNumber
+
+variable [CompactSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ, ℂ) 1 X]
+
+/-- **The point class evaluates to `±1`.** Let `X` be a compact Riemann surface glued from the
+square by a quotient map `u` that identifies exactly the points whose coordinates differ by
+integers, and let `θ` be a class of `(ℂ⁺, ℂ⁺ ∖ 0)` restricting to the generator of
+`H²(ℂ, ℂ ∖ {0}; ℤ)` selected by the complex orientation. Then the class `c^* θ` pulled back by the
+Pontryagin–Thom collapse of the tube about the centre of the square evaluates to `1` or `-1` on the
+fundamental class of `X`. -/
+theorem evalFundamentalClass_pontryaginThomCollapse_squareCenterTube_eq_one_or_eq_neg_one
+    (hu : IsQuotientMap u) (hfib : ∀ y y', u y = u y' ↔ ∀ i, ∃ n : ℤ, (y' i : ℝ) - y i = n)
+    {θ : (onePointThomPair ℂ).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) 2}
+    (hθ : TopPair.singularCohomologyMap (onePointThomPairIncl ℂ) 2 θ =
+      Complex.orientation.localCohomologyClass Complex.finrank_real_complex) :
+    ((complexHomologicalOrientation X).evalFundamentalClass Complex.finrank_real_complex
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id X)
+        (TopCat.singularCohomologyMap (TopCat.ofHom (pontryaginThomCollapseMap
+            (isFramedTube_squareCenterTube hu fun y y' ↦ (hfib y y').1).isOpenEmbedding)) 2
+          ((onePointThomPair ℂ).singularCohomologyπ _ ℤ _ 2 θ))).down = 1 ∨
+      ((complexHomologicalOrientation X).evalFundamentalClass Complex.finrank_real_complex
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id X)
+        (TopCat.singularCohomologyMap (TopCat.ofHom (pontryaginThomCollapseMap
+            (isFramedTube_squareCenterTube hu fun y y' ↦ (hfib y y').1).isOpenEmbedding)) 2
+          ((onePointThomPair ℂ).singularCohomologyπ _ ℤ _ 2 θ))).down = -1 := by
+  -- The point twist `𝒪(x)` has Chern number `1`, and its first Chern class is its clutching
+  -- number times the point class, so the evaluation of the point class divides `1`.
+  have h := evalFundamentalClass_complexEulerClass_pointTwist_trivial (u 0)
+  rw [← lineFirstChernClass_def, lineFirstChernClass_eq_torusClutchingNumber_smul hu hfib hθ,
+    map_zsmul, ULift.smul_down, smul_eq_mul] at h
+  exact Int.eq_one_or_neg_one_of_mul_eq_one ((mul_comm _ _).trans h)
+
+/-- **The Chern number is the clutching number times the point class.** For a complex line bundle
+`E` over a compact Riemann surface `X` glued from the square by `u`, the first Chern number
+`⟨c₁(E), [X]⟩` is the torus clutching number of `E` along `u` times the evaluation of the point
+class `c^* θ` on `[X]`, which is `±1`
+(`TauCeti.evalFundamentalClass_pontryaginThomCollapse_squareCenterTube_eq_one_or_eq_neg_one`) and
+does not depend on `E`. -/
+theorem evalFundamentalClass_lineFirstChernClass_eq_mul_torusClutchingNumber
+    (hu : IsQuotientMap u) (hfib : ∀ y y', u y = u y' ↔ ∀ i, ∃ n : ℤ, (y' i : ℝ) - y i = n)
+    {θ : (onePointThomPair ℂ).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) 2}
+    (hθ : TopPair.singularCohomologyMap (onePointThomPairIncl ℂ) 2 θ =
+      Complex.orientation.localCohomologyClass Complex.finrank_real_complex) :
+    ((complexHomologicalOrientation X).evalFundamentalClass Complex.finrank_real_complex
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id X)
+        (lineFirstChernClass ℂ E (finrank_self ℂ))).down =
+      ((complexHomologicalOrientation X).evalFundamentalClass Complex.finrank_real_complex
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id X)
+        (TopCat.singularCohomologyMap (TopCat.ofHom (pontryaginThomCollapseMap
+            (isFramedTube_squareCenterTube hu fun y y' ↦ (hfib y y').1).isOpenEmbedding)) 2
+          ((onePointThomPair ℂ).singularCohomologyπ _ ℤ _ 2 θ))).down *
+        torusClutchingNumber ℂ E u := by
+  rw [lineFirstChernClass_eq_torusClutchingNumber_smul hu hfib hθ, map_zsmul, ULift.smul_down,
+    smul_eq_mul, mul_comm]
+
+/-- **The Chern number is the clutching number up to sign.** For a complex line bundle `E` over a
+compact Riemann surface `X` glued from the square by `u`, the first Chern number `⟨c₁(E), [X]⟩`
+and the torus clutching number of `E` along `u` have the same absolute value. -/
+theorem abs_evalFundamentalClass_lineFirstChernClass
+    (hu : IsQuotientMap u) (hfib : ∀ y y', u y = u y' ↔ ∀ i, ∃ n : ℤ, (y' i : ℝ) - y i = n) :
+    |((complexHomologicalOrientation X).evalFundamentalClass Complex.finrank_real_complex
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id X)
+        (lineFirstChernClass ℂ E (finrank_self ℂ))).down| = |torusClutchingNumber ℂ E u| := by
+  obtain ⟨θ, hθ⟩ := exists_singularCohomologyMap_onePointThomPairIncl_eq
+    (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (N := ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ
+    (Complex.orientation.localCohomologyClass Complex.finrank_real_complex)
+  rw [evalFundamentalClass_lineFirstChernClass_eq_mul_torusClutchingNumber hu hfib hθ, abs_mul]
+  rcases evalFundamentalClass_pontryaginThomCollapse_squareCenterTube_eq_one_or_eq_neg_one hu hfib
+    hθ with h | h <;> simp [h]
+
+/-- **Lines with Chern number zero have frames.** A complex line bundle `E` over a compact Riemann
+surface `X` glued from the square has a continuous nowhere vanishing section exactly when its first
+Chern number `⟨c₁(E), [X]⟩` vanishes. -/
+theorem evalFundamentalClass_lineFirstChernClass_eq_zero_iff_exists_continuous_forall_ne_zero
+    (hu : IsQuotientMap u) (hfib : ∀ y y', u y = u y' ↔ ∀ i, ∃ n : ℤ, (y' i : ℝ) - y i = n) :
+    ((complexHomologicalOrientation X).evalFundamentalClass Complex.finrank_real_complex
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id X)
+        (lineFirstChernClass ℂ E (finrank_self ℂ))).down = 0 ↔
+      ∃ s : Π x, E x, (Continuous fun x ↦ TotalSpace.mk' ℂ x (s x)) ∧ ∀ x, s x ≠ 0 := by
+  rw [← abs_eq_zero, abs_evalFundamentalClass_lineFirstChernClass hu hfib, abs_eq_zero,
+    torusClutchingNumber_eq_zero_iff_exists_continuous_forall_ne_zero (finrank_self ℂ) hu hfib]
+
+end ChernNumber
+
+section Lattice
+
+variable {Λ : AddSubgroup ℂ} [DiscreteTopology Λ] [CompactSpace (ℂ ⧸ Λ)] {n : ℕ∞}
+  {V : ℂ ⧸ Λ → Type} [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, TopologicalSpace (V x)]
+  [TopologicalSpace (TotalSpace ℂ V)] [FiberBundle ℂ V] [VectorBundle ℂ ℂ V] [VectorBundle ℝ ℂ V]
+  [ContMDiffVectorBundle n ℂ V 𝓘(ℝ, ℂ)] [∀ x, IsTopologicalAddGroup (V x)]
+  [∀ x, ContinuousSMul ℂ (V x)]
+
+/-- **Smooth frames of lines over a lattice torus.** Let `ℂ ⧸ Λ` be the torus of the lattice `Λ`
+spanned over `ℤ` by a real basis `b` of `ℂ`. A `C^n` complex line bundle `V` over it has a nowhere
+vanishing `C^n` section exactly when its first Chern number `⟨c₁(V), [ℂ ⧸ Λ]⟩` vanishes. -/
+theorem evalFundamentalClass_lineFirstChernClass_eq_zero_iff_exists_contMDiffSection_forall_ne_zero
+    {b : Module.Basis (Fin 2) ℝ ℂ} (hb : (Submodule.span ℤ (range b)).toAddSubgroup = Λ) :
+    ((complexHomologicalOrientation (ℂ ⧸ Λ)).evalFundamentalClass Complex.finrank_real_complex
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id _)
+        (lineFirstChernClass ℂ V (finrank_self ℂ))).down = 0 ↔
+      ∃ e : Cₛ^n⟮𝓘(ℝ, ℂ); ℂ, V⟯, ∀ x, e x ≠ 0 := by
+  rw [← abs_eq_zero, abs_evalFundamentalClass_lineFirstChernClass
+      (b.isQuotientMap_cubeToQuotient hb) fun _ _ ↦ b.cubeToQuotient_eq_cubeToQuotient_iff hb,
+    abs_eq_zero, torusClutchingNumber_cubeToQuotient_eq_zero_iff (n := n) hb (finrank_self ℂ)]
+
+end Lattice
 
 end TauCeti

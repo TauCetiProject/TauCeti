@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.CommHopfAlgCat
 public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Structure
+import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.Coalgebra.Subcoalgebra.Map
 import TauCeti.Algebra.HopfAlgebra.Basic
 import TauCeti.Algebra.HopfAlgebra.TensorShear
@@ -41,7 +42,8 @@ identifies its value in `H` with `f x`.
 
 Install the restricted structure locally with `letI : HopfAlgebra R A := hA.hopfAlgebra`.
 Then `hA.comul_apply x`, `hA.counit_apply x`, and `hA.coe_antipode_apply x` identify its
-operations with the restricted comultiplication, ambient counit, and ambient antipode.
+operations with the restricted comultiplication, ambient counit, and ambient antipode, and
+`hA.comul_eq_iff x t` identifies the comultiplication of `x` through its image in `H ⊗[R] H`.
 
 Over a field, closure under the antipode is automatic for a finite-dimensional subalgebra of a
 commutative Hopf algebra which is stable under comultiplication
@@ -261,6 +263,15 @@ theorem counit_apply (x : A) :
     Coalgebra.counit (R := R) x = Coalgebra.counit (R := R) (x : H) :=
   hA.coalgebra_counit_apply x
 
+/-- An element `t` of `A ⊗ A` is the comultiplication of `x` exactly when its image in `H ⊗ H` is
+the comultiplication of `x` in `H`. -/
+theorem comul_eq_iff (x : A) (t : A ⊗[R] A) :
+    letI : HopfAlgebra R A := hA.hopfAlgebra
+    Coalgebra.comul (R := R) x = t ↔
+      Algebra.TensorProduct.map A.val A.val t = Coalgebra.comul (R := R) (x : H) := by
+  rw [hA.comul_apply, ← hA.map_val_comulAlgHom x, (Algebra.TensorProduct.map_injective_of_flat_flat
+    A.val A.val Subtype.val_injective Subtype.val_injective).eq_iff, eq_comm]
+
 /-- The antipode of the restricted Hopf structure is the antipode of the ambient algebra. -/
 @[simp]
 theorem coe_antipode_apply (x : A) :
@@ -283,35 +294,30 @@ theorem valBialgHom_apply (x : A) :
     hA.valBialgHom x = (x : H) :=
   (rfl)
 
+/-- The inclusion bialgebra homomorphism is injective. -/
+theorem valBialgHom_injective :
+    letI : HopfAlgebra R A := hA.hopfAlgebra
+    Function.Injective hA.valBialgHom := fun x y h ↦
+  Subtype.ext (by rwa [hA.valBialgHom_apply, hA.valBialgHom_apply] at h)
+
 /-- Corestrict a bialgebra homomorphism whose image lies in a Hopf subalgebra. -/
 noncomputable def codRestrict {K : Type*} [Semiring K] [Bialgebra R K]
     (f : K →ₐc[R] H) (hf : ∀ x, f x ∈ A) :
     letI : HopfAlgebra R A := hA.hopfAlgebra
     K →ₐc[R] A :=
   letI : HopfAlgebra R A := hA.hopfAlgebra
-  BialgHom.ofAlgHom ((f : K →ₐ[R] H).codRestrict A hf)
-    (by
-      ext x
-      exact (hA.counit_apply _).trans
-        ((congrArg (Coalgebra.counit (R := R))
-          (AlgHom.coe_codRestrict (f : K →ₐ[R] H) A hf x)).trans
-          (CoalgHomClass.counit_comp_apply f x)))
-    (by
-      ext x
-      apply Algebra.TensorProduct.map_injective_of_flat_flat A.val A.val
-        Subtype.val_injective Subtype.val_injective
-      simp only [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, hA.comul_apply]
-      refine Eq.trans ?_ (hA.map_val_comulAlgHom _).symm
-      rw [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp]
-      exact CoalgHomClass.map_comp_comul_apply f x)
+  f.codRestrictOfInjective hA.valBialgHom hA.valBialgHom_injective fun x ↦
+    (AlgHom.mem_range _).mpr ⟨⟨f x, hf x⟩, hA.valBialgHom_apply ⟨f x, hf x⟩⟩
 
 /-- Corestriction preserves the values of the original bialgebra homomorphism. -/
 @[simp]
 theorem coe_codRestrict_apply {K : Type*} [Semiring K] [Bialgebra R K]
     (f : K →ₐc[R] H) (hf : ∀ x, f x ∈ A) (x : K) :
     letI : HopfAlgebra R A := hA.hopfAlgebra
-    (hA.codRestrict f hf x : H) = f x :=
-  (rfl)
+    (hA.codRestrict f hf x : H) = f x := by
+  let : HopfAlgebra R A := hA.hopfAlgebra
+  rw [← hA.valBialgHom_apply, codRestrict]
+  exact BialgHom.codRestrictOfInjective_comp_apply f hA.valBialgHom _ _ x
 
 end IsHopfSubalgebra
 
@@ -431,7 +437,7 @@ theorem range_hopfSubalgebraι (hA : A.IsHopfSubalgebra) :
 /-- The inclusion morphism of a Hopf subalgebra is injective. -/
 theorem hopfSubalgebraι_injective (hA : A.IsHopfSubalgebra) :
     Function.Injective (hopfSubalgebraι hA).hom :=
-  Subtype.val_injective
+  hA.valBialgHom_injective
 
 instance (hA : A.IsHopfSubalgebra) : Mono (hopfSubalgebraι hA) :=
   ConcreteCategory.mono_of_injective _ (hopfSubalgebraι_injective hA)
@@ -447,7 +453,7 @@ noncomputable def liftHopfSubalgebra (hA : A.IsHopfSubalgebra) (f : K ⟶ H)
 theorem coe_liftHopfSubalgebra_apply (hA : A.IsHopfSubalgebra) (f : K ⟶ H)
     (hf : ∀ x, f.hom x ∈ A) (x : K) :
     ((liftHopfSubalgebra hA f hf).hom x : H) = f.hom x :=
-  (rfl)
+  hA.coe_codRestrict_apply f.hom hf x
 
 /-- The corestriction followed by the inclusion is the original morphism. -/
 @[reassoc (attr := simp)]

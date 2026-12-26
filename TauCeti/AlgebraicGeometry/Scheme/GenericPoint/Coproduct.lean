@@ -7,12 +7,16 @@ module
 
 public import Mathlib.AlgebraicGeometry.Limits
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
+public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
+public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.ResidueField
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.Topology.NoetherianSpace.Decomposition
 
+import Mathlib.AlgebraicGeometry.Morphisms.UniversallyInjective
 import Mathlib.AlgebraicGeometry.Properties
 import Mathlib.AlgebraicGeometry.PullbackCarrier
+import TauCeti.Topology.Sober
 
 /-!
 # The scheme of generic points
@@ -20,9 +24,10 @@ import Mathlib.AlgebraicGeometry.PullbackCarrier
 For an arbitrary scheme, its scheme of generic points is the disjoint union of the spectra of
 the residue fields at its component-generic points. Its structural morphism is a dominant
 monomorphism, and the pullback along a morphism has image the points mapping to component-generic
-points. The generic-point scheme is normal and discrete. When the scheme has finitely many
-irreducible components (in particular, when it is Noetherian), the structural morphism is
-affine, so we can take the relative normalization in these residue fields.
+points. The generic-point scheme is normal and discrete. When the structural morphism is
+quasi-compact, it is affine, so we can take the relative normalization in these residue fields.
+This holds when the scheme has finitely many irreducible components, and when it is locally
+Noetherian.
 
 This construction follows M. Temkin, *Tame distillation and desingularization by
 p-alterations* (2017), §4.1.1, using Mathlib's `genericPoints`, scheme coproducts, and canonical
@@ -33,6 +38,10 @@ morphisms from spectra of residue fields.
 * `AlgebraicGeometry.Scheme.genericPointScheme`: the disjoint union of the residue-field
   spectra at the component-generic points of an arbitrary scheme.
 * `AlgebraicGeometry.Scheme.fromGenericPointScheme`: its dominant monomorphism to the scheme.
+* `AlgebraicGeometry.Scheme.quasiCompact_fromGenericPointScheme`: quasi-compactness over a
+  locally Noetherian scheme.
+* `AlgebraicGeometry.Scheme.isAffineHom_fromGenericPointScheme`: the structural morphism is affine
+  as soon as it is quasi-compact.
 * `AlgebraicGeometry.Scheme.Hom.range_pullback_fst_fromGenericPointScheme`: the first projection
   from its pullback has image the points mapping to component-generic points.
 -/
@@ -123,20 +132,57 @@ instance (X : Scheme.{u}) [Finite (irreducibleComponents X)] : Finite X.genericP
     (genericPoints.finite (finite_coe_iff.mp inferInstance)).to_subtype
   exact Finite.of_surjective _ (sigmaMk _).surjective
 
-/-- With finitely many components the generic-point morphism is affine: the preimage of
-any open is a finite discrete scheme. -/
-instance (X : Scheme.{u}) [Finite (irreducibleComponents X)] :
-    IsAffineHom X.fromGenericPointScheme where
-  isAffine_preimage U _ := by
+/-- If the generic-point morphism is quasi-compact, it is affine: the preimage of an affine open is
+quasi-compact and discrete, hence a finite discrete scheme. -/
+theorem isAffineHom_fromGenericPointScheme (X : Scheme.{u})
+    [QuasiCompact X.fromGenericPointScheme] : IsAffineHom X.fromGenericPointScheme where
+  isAffine_preimage U hU := by
     let V := X.fromGenericPointScheme ⁻¹ᵁ U
-    have : Finite V.toScheme := Finite.of_injective _ V.ι.isOpenEmbedding.injective
+    have : CompactSpace V.toScheme := isCompact_iff_compactSpace.mp
+      (X.fromGenericPointScheme.isCompact_preimage hU.isCompact)
     have : DiscreteTopology V.toScheme := V.ι.isOpenEmbedding.discreteTopology
+    have : Finite V.toScheme := finite_of_compact_of_discrete
     exact inferInstanceAs (IsAffine V.toScheme)
+
+/-- With finitely many components the generic-point morphism is affine. -/
+instance (X : Scheme.{u}) [Finite (irreducibleComponents X)] :
+    IsAffineHom X.fromGenericPointScheme :=
+  have : QuasiCompact X.fromGenericPointScheme := ⟨fun _ _ _ ↦ (Set.toFinite _).isCompact⟩
+  X.isAffineHom_fromGenericPointScheme
 
 /-- The scheme of generic points has dense image in the original scheme. -/
 instance (X : Scheme.{u}) : IsDominant X.fromGenericPointScheme := by
   rw [isDominant_iff, DenseRange, range_fromGenericPointScheme, dense_iff_closure_eq]
   exact genericPoints.closure
+
+/-- The map from the scheme of generic points of a locally Noetherian scheme is
+quasi-compact: each affine open meets only finitely many generic points. -/
+instance quasiCompact_fromGenericPointScheme (P : Scheme.{u}) [IsLocallyNoetherian P] :
+    QuasiCompact P.fromGenericPointScheme := by
+  rw [quasiCompact_iff_forall_isAffineOpen]
+  intro U hU
+  have : IsNoetherianRing Γ(P, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
+  have : NoetherianSpace U := noetherianSpace_of_isAffineOpen U hU
+  have hfinite : (genericPoints U).Finite := genericPoints.finite
+    NoetherianSpace.finite_irreducibleComponents
+  have hpre : (P.fromGenericPointScheme ⁻¹' (genericPoints P ∩ (U : Set P))) =
+      (P.fromGenericPointScheme ⁻¹' (U : Set P)) := by
+    rw [← Scheme.range_fromGenericPointScheme, Set.preimage_range_inter]
+  have hf := (hfinite.image (Subtype.val : U → P))
+  have hset : (Subtype.val : U → P) '' genericPoints U = genericPoints P ∩ (U : Set P) := by
+    have hj : Topology.IsOpenEmbedding (Subtype.val : ↥(U : Set P) → P) :=
+      U.isOpen.isOpenEmbedding_subtypeVal
+    have hr : range (Subtype.val : ↥(U : Set P) → P) = (U : Set P) := Subtype.range_coe
+    rw [← hr]
+    exact hj.image_genericPoints
+  rw [hset] at hf
+  exact (hpre ▸ hf.preimage P.fromGenericPointScheme.injective.injOn).isCompact
+
+/-- The generic-point morphism of a locally Noetherian scheme is affine, even with infinitely many
+components. -/
+instance isAffineHom_fromGenericPointScheme_of_isLocallyNoetherian (X : Scheme.{u})
+    [IsLocallyNoetherian X] : IsAffineHom X.fromGenericPointScheme :=
+  X.isAffineHom_fromGenericPointScheme
 
 end Scheme
 

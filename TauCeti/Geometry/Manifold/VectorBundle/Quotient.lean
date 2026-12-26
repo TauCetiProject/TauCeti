@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Subbundle
 public import TauCeti.Topology.VectorBundle.Quotient
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.ContMDiff.LeftInverse
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 
 /-!
 # Quotients of vector bundles by subbundles
@@ -68,6 +69,8 @@ a linear isomorphism between finite-dimensional spaces is a homeomorphism.
   `E → E ⧸ V` is `C^n`.
 * `TauCeti.HasLocalContMDiffSubbundleFrames.exists_contMDiffAt_linearMap_mk_eq`: near every
   point, `E ⧸ V` has a fibrewise linear lift to `E` that is `C^n` as a map of total spaces.
+* `TauCeti.HasLocalContMDiffSubbundleFrames.exists_contMDiffAt_retraction`: near every point,
+  `E` has a fibrewise linear retraction onto `V` that is `C^n` as a map of total spaces.
 * `TauCeti.HasLocalContMDiffSubbundleFrames.exists_contMDiffOn_mk_eq`: a `C^n` section of `E ⧸ V`
   is locally the class of a `C^n` section of `E`.
 * `TauCeti.HasLocalContMDiffSubbundleFrames.exists_contMDiffAt_mk_eq`: near every point of
@@ -508,6 +511,41 @@ theorem exists_contMDiffAt_linearMap_mk_eq (x₀ : B) :
     simp only [LinearMap.sum_apply, LinearMap.smulRight_apply, LinearMap.coe_comp,
       Function.comp_apply, LinearMap.coe_proj, Function.eval, he hq.1]
     exact (hlin _).trans (by simp only [hlin, map_sum, map_smul])
+
+omit [Fintype ι] in
+include hV in
+/-- **Local retractions onto a subbundle.** Near every point `x₀`, there are linear maps
+`R x : E x → E x` onto `V x`, fixing `V x`, at the points of an open neighbourhood `U` of `x₀`,
+whose map of total spaces `(x, v) ↦ (x, R x v)` is `C^n` at every point over `U`. Take
+`R x = id - L x ∘ mkQ` for a linear local lift `L` of `E ⧸ V`
+(`TauCeti.HasLocalContMDiffSubbundleFrames.exists_contMDiffAt_linearMap_mk_eq`). -/
+theorem exists_contMDiffAt_retraction [Finite ι] (x₀ : B) :
+    ∃ U : Set B, IsOpen U ∧ x₀ ∈ U ∧ ∃ R : Π x, E x →ₗ[𝕜] E x,
+      (∀ x ∈ U, ∀ v, R x v ∈ V x) ∧ (∀ x, ∀ v ∈ V x, R x v = v) ∧
+      ∀ p : TotalSpace F E, p.proj ∈ U →
+        ContMDiffAt (IB.prod 𝓘(𝕜, F)) (IB.prod 𝓘(𝕜, F)) n
+          (fun p : TotalSpace F E ↦ (⟨p.proj, R p.proj p.snd⟩ : TotalSpace F E)) p := by
+  let := Fintype.ofFinite ι
+  -- The quotient `E ⧸ V` has rank `dim F - card ι`, since `V x₀ ⊆ E x₀ ≃ F` has dimension `card ι`.
+  have e := (trivializationAt F E x₀).continuousLinearEquivAt 𝕜 x₀
+    (FiberBundle.mem_baseSet_trivializationAt' x₀)
+  have : FiniteDimensional 𝕜 (E x₀) := e.symm.toLinearEquiv.finiteDimensional
+  have hle : Fintype.card ι ≤ finrank 𝕜 F := by
+    rw [← hV.hasLocalSubbundleFrames.finrank_eq x₀, ← e.toLinearEquiv.finrank_eq]
+    exact Submodule.finrank_le _
+  have hκ : Fintype.card ι + Fintype.card (Fin (finrank 𝕜 F - Fintype.card ι)) = finrank 𝕜 F := by
+    rw [Fintype.card_fin]
+    omega
+  let := (hV.quotientPrebundle hκ).totalSpaceTopology
+  let := (hV.quotientPrebundle hκ).toFiberBundle
+  obtain ⟨U, hU, hx₀U, L, hL, hLn⟩ := hV.exists_contMDiffAt_linearMap_mk_eq hκ x₀
+  refine ⟨U, hU, hx₀U, fun x ↦ LinearMap.id - L x ∘ₗ (V x).mkQ, fun x hx v ↦ ?_,
+    fun x v hv ↦ ?_, fun p hp ↦ ?_⟩
+  · rw [← Submodule.Quotient.mk_eq_zero]
+    simp [hL x hx]
+  · simp [(Submodule.Quotient.mk_eq_zero _).2 hv]
+  · exact ContMDiffAt.sub_sectionAlong (b := TotalSpace.proj) (s := fun p ↦ p.snd)
+      contMDiffAt_id ((hLn _ hp).comp p (hV.contMDiff_totalSpace_mkQ hκ).contMDiffAt)
 
 /-- **Local lifts of sections.** A `C^n` section of the quotient bundle `E ⧸ V` on an open set
 `W` is, near every point of `W`, the class of a `C^n` section of `E`. -/

@@ -14,7 +14,9 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.Ring.Int.Parity
+import Mathlib.Algebra.Star.Pi
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Data.Sym.Card
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
@@ -38,7 +40,9 @@ For a symmetric integer matrix `A` and an integer vector `m`, the quadratic form
 because the summand is symmetric under swapping the indices, and `mᵢ² ≡ mᵢ` modulo two. In
 particular `∑ᵢ mᵢ aᵢᵢ` is even whenever `mᵀ A m = 0`, for instance whenever `A m = 0`.
 
-A symmetric idempotent matrix fixes each of its rows, since each row is also a column.
+A symmetric idempotent matrix fixes each of its rows, since each row is also a column. A
+symmetric matrix kills a vector exactly when the vector is orthogonal to the range of its action.
+A finite sum of symmetric matrices is symmetric.
 
 If a symmetric matrix over an ordered ring has nonpositive off-diagonal entries and constant row
 sums `d` on a block `O`, the Laplacian identity
@@ -72,8 +76,11 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
 ## Main results
 
 * `Matrix.isSymm_vecMulVec_self`: the outer product `v vᵀ` of a vector with itself is symmetric.
+* `Matrix.IsSymm.sum`: a finite sum of symmetric matrices is symmetric.
 * `Function.Even.isSymm_of_sub`: for an even function `γ` the matrix `(γ(xᵢ - xⱼ))` is symmetric.
 * `Matrix.IsSymm.mul_mul_transpose`: a congruence `P A Pᵀ` of a symmetric matrix is symmetric.
+* `Matrix.IsSymm.mul_transpose_sub_transpose_mul_eq_neg_smul`: for symmetric `H`, transposition
+  takes an eigenvector `X` of `X ↦ H * X - X * H` to an eigenvector for the opposite eigenvalue.
 * `Matrix.IsSymm.inv_transpose_mul_mul`: if `A` is symmetric, then so is `(Fᵀ A F)⁻¹`.
 * `Matrix.IsSymm.of_mul_eq_smul_one`: if `G` is symmetric and `G * H = a • 1` with `a` regular,
   then `H` is symmetric.
@@ -88,6 +95,8 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
   matrix then `∑ᵢ mᵢ aᵢᵢ` is even if and only if `mᵀ A m` is.
 * `Matrix.IsSymm.even_sum_mul_diag_of_dotProduct_mulVec_eq_zero`: if `A` is a symmetric integer
   matrix and `mᵀ A m = 0`, then `∑ᵢ mᵢ aᵢᵢ` is even.
+* `Matrix.IsSymm.mulVec_eq_zero_iff_forall_dotProduct_eq_zero`: a symmetric matrix kills a vector
+  exactly when the vector is orthogonal to the range of its action.
 * `Matrix.IsSymm.mulVec_row_of_isIdempotentElem`: a symmetric idempotent matrix fixes its rows.
 * `Matrix.IsSymm.mul_sum_sq_le`: with nonpositive off-diagonal entries and constant row sums `d`
   on a block `O`, `d ∑_{i ∈ O} sᵢ² ≤ ∑_{i, i' ∈ O} sᵢ A i i' sᵢ'`.
@@ -112,6 +121,9 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
   parametrized by the functions on `Sym2 n`.
 * `Matrix.dotProduct_mulVec_star_mulVec`: a star-invariant congruence `Jᵀ * G * J = H` with `H`
   symmetric preserves the star-bilinear pairing.
+* `Matrix.exists_star_dotProduct_map_mulVec_eq_and_dotProduct_map_mul_mulVec_eq`: for a
+  congruence `Jᵀ * G' * J = G` with `G'` symmetric, pairing with `v` through `G' * J` is the
+  Hermitian product with a vector of the same norm.
 -/
 
 public section
@@ -124,6 +136,19 @@ open Finset
 theorem isSymm_vecMulVec_self {n α : Type*} [CommMagma α] (v : n → α) :
     (vecMulVec v v).IsSymm :=
   transpose_vecMulVec v v
+
+/-- If `H` is symmetric and `X` is an eigenvector of the commutator with `H`, then `Xᵀ` is an
+eigenvector for the opposite eigenvalue. -/
+theorem IsSymm.mul_transpose_sub_transpose_mul_eq_neg_smul {n R S : Type*} [Fintype n]
+    [AddCommGroup R] [CommMagma R] [SMul S R] {H X : Matrix n n R} (hH : H.IsSymm) {c : S}
+    (h : H * X - X * H = c • X) : H * Xᵀ - Xᵀ * H = -(c • Xᵀ) := by
+  rw [← transpose_smul, ← h, transpose_sub, transpose_mul, transpose_mul, hH.eq, neg_sub]
+
+/-- A finite sum of symmetric matrices is symmetric. -/
+theorem IsSymm.sum {ι R n : Type*} [AddCommMonoid R] {s : Finset ι} {A : ι → Matrix n n R}
+    (hA : ∀ i ∈ s, (A i).IsSymm) : (∑ i ∈ s, A i).IsSymm := by
+  rw [Matrix.IsSymm, Matrix.transpose_sum]
+  exact Finset.sum_congr rfl fun i hi => (hA i hi).eq
 
 /-- For an even `γ` and points `x : ι → G`, the matrix `(γ(xᵢ - xⱼ))` is symmetric. -/
 theorem _root_.Function.Even.isSymm_of_sub {G R ι : Type*} [SubtractionMonoid G] {γ : G → R}
@@ -258,6 +283,18 @@ theorem IsSymm.mulVec_row_of_isIdempotentElem {ι R : Type*} [Fintype ι] [Semir
     ext j
     rw [mulVec_single_one, col_apply, hS.apply]
   rw [← hcol, mulVec_mulVec, hI.eq]
+
+/-- A symmetric matrix kills a vector exactly when the vector is orthogonal to the range of its
+action. -/
+theorem IsSymm.mulVec_eq_zero_iff_forall_dotProduct_eq_zero {ι R : Type*} [Fintype ι]
+    [CommSemiring R] {P : Matrix ι ι R} (hP : P.IsSymm) (z : ι → R) :
+    P *ᵥ z = 0 ↔ ∀ f ∈ LinearMap.range P.mulVecLin, z ⬝ᵥ f = 0 := by
+  constructor
+  · rintro hz _ ⟨u, rfl⟩
+    rw [mulVecLin_apply, hP.dotProduct_mulVec_comm, hz, dotProduct_zero]
+  · refine fun h => dotProduct_eq_zero_iff.mp fun u => ?_
+    rw [dotProduct_comm, hP.dotProduct_mulVec_comm]
+    exact h _ ⟨u, rfl⟩
 
 /-- **A Laplacian bound on a block with constant row sums.** If a symmetric matrix `A` over an
 ordered commutative ring has nonpositive off-diagonal entries and constant row sums `d` on a
@@ -626,6 +663,31 @@ theorem dotProduct_mulVec_star_mulVec {m n R : Type*} [Fintype m] [Fintype n]
     _ = star v ⬝ᵥ H *ᵥ v := by
       rw [hG]
       exact hH.dotProduct_mulVec_comm ..
+
+/-- For a congruence `Jᵀ * G' * J = G` with `G'` symmetric and a ring homomorphism `φ : R →+* S`
+into a commutative star semiring with `star (φ x) = φ x`, every `v` admits `v'` with
+`star v' ⬝ᵥ G'.map φ *ᵥ v' = star v ⬝ᵥ G.map φ *ᵥ v` and
+`u ⬝ᵥ (G' * J).map φ *ᵥ v = star v' ⬝ᵥ G'.map φ *ᵥ u` for all `u`: pairing with `v` through `J` is
+the Hermitian product with a vector of the same norm. Adapted from the Hermitian step of
+`New.exists_isDualPairing_of_isHCParam` in `src/Lib/GLn/Dual.lean` of
+leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, descended from
+https://github.com/lsernau/grh-lean). -/
+theorem exists_star_dotProduct_map_mulVec_eq_and_dotProduct_map_mul_mulVec_eq
+    {ι κ R S : Type*} [Fintype ι] [Fintype κ] [CommSemiring R] [CommSemiring S] [StarRing S]
+    (φ : R →+* S) (hφ : ∀ x, star (φ x) = φ x) {G' : Matrix κ κ R} {G : Matrix ι ι R}
+    (hG' : G'.IsSymm) {J : Matrix κ ι R} (hG : Jᵀ * G' * J = G) (v : ι → S) :
+    ∃ v' : κ → S,
+      star v' ⬝ᵥ G'.map φ *ᵥ v' = star v ⬝ᵥ G.map φ *ᵥ v ∧
+      ∀ u : κ → S, u ⬝ᵥ (G' * J).map φ *ᵥ v = star v' ⬝ᵥ G'.map φ *ᵥ u := by
+  have hJstar : (J.map φ).map star = J.map φ := by ext i j; simp [hφ]
+  have hGS : (J.map φ)ᵀ * G'.map φ * J.map φ = G.map φ := by
+    rw [← hG, Matrix.map_mul, Matrix.map_mul, Matrix.transpose_map]
+  have hGsymm : G.IsSymm := hG ▸ by simpa only [transpose_transpose] using hG'.mul_mul_transpose Jᵀ
+  refine ⟨star (J.map φ *ᵥ v), ?_, fun u ↦ ?_⟩
+  · rw [star_star]
+    exact dotProduct_mulVec_star_mulVec hJstar hGS (hGsymm.map φ) v
+  · rw [star_star, Matrix.map_mul, ← Matrix.mulVec_mulVec]
+    exact (hG'.map φ).dotProduct_mulVec_comm ..
 
 /-- A symmetric matrix gives the same weighted sum after transposing the entries it weights. -/
 theorem IsSymm.sum_mul_swap {ι R : Type*} [AddCommMonoid R] [Mul R]

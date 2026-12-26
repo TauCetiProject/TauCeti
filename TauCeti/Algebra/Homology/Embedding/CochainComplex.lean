@@ -21,21 +21,30 @@ This file records the resulting two statements: outside `Finset.Icc a b`, the te
 bounded complex vanish, while its cohomology vanishes under the corresponding cohomological
 bounds. They are the finiteness input to alternating-sum (Euler characteristic) computations over
 a bounded complex. It also records that a strict upper bound passes along a morphism which is an
-epimorphism in each degree, and that the canonical truncation `K.truncGE a` keeps an upper bound
+epimorphism in each degree, that the differentials of a complex strictly bounded above by `n` vanish
+out of degrees `≥ n`, and that the canonical truncation `K.truncGE a` keeps an upper bound
 of `K`. It describes the canonical truncation `τ_{≤ n} K` of a complex strictly bounded below by
 `n`, and the cokernel sequence `K.shortComplexTruncLE n` of the inclusion `K.truncLE n ⟶ K`: the
 inclusion is a quasi-isomorphism when `K` is exact in degrees `> n`, and the cokernel is exact in
-degrees at most `n` and keeps the strict bounds of `K`. The canonical maps between lower
-truncations at different bounds are `CochainComplex.truncGETransition`. In the lowest degree `n`
-of a complex strictly bounded below by `n`, the cohomology is the kernel of the differential.
+degrees at most `n` and keeps the strict bounds of `K`. We also construct the canonical maps
+between lower truncations and between upper truncations at different bounds. In the lowest
+degree `n` of a complex strictly bounded below by `n`, the cohomology is the kernel of the
+differential.
 
 ## Main results
 
 * `CochainComplex.isZero_X_of_notMem_Icc`: the terms vanish outside the bounding interval.
+* `CochainComplex.finite_setOf_not_isZero_X`: a strictly bounded complex has only finitely many
+  nonzero terms.
 * `CochainComplex.isZero_homology_of_notMem_Icc`: the cohomology vanishes outside the
   bounding interval.
 * `CochainComplex.isStrictlyLE_of_epi`: a strict upper bound passes along a morphism which is an
   epimorphism in each degree.
+* `CochainComplex.isStrictlyLE_extend_embeddingUpNat`: the extension by zero to `ℤ` of a complex
+  indexed by `ℕ` that is zero above degree `n` is strictly bounded above by `n`;
+  `CochainComplex.isZero_extend_embeddingUpNat_X`: its terms outside `0, …, n` are zero.
+* `CochainComplex.d_eq_zero_of_isStrictlyLE`: the differentials of a complex strictly bounded
+  above by `n` vanish out of degrees `≥ n`.
 * `CochainComplex.isStrictlyLE_truncGE`: the truncation `K.truncGE a` is strictly bounded above
   by any strict upper bound of `K`.
 * `CochainComplex.isZero_truncLE_X_of_ne`, `CochainComplex.truncLEXIsoHomology`: if `K` is
@@ -53,6 +62,8 @@ of a complex strictly bounded below by `n`, the cohomology is the kernel of the 
   quasi-isomorphism when `K` is exact in degrees `> n`, and its cokernel keeps the strict upper
   bounds of `K`.
 * `CochainComplex.truncGETransition`: canonical maps between lower truncations at different bounds.
+* `CochainComplex.truncLETransition` is the inclusion of upper truncations, dual to
+  `CochainComplex.truncGETransition`.
 * `CochainComplex.homologyIsoKernel`: the cohomology of a complex strictly bounded below by `n`
   in degree `n` is the kernel of its differential out of degree `n`.
 -/
@@ -73,6 +84,13 @@ theorem isZero_X_of_notMem_Icc (K : CochainComplex A ℤ) (a b : ℤ) [K.IsStric
   obtain h | h : n < a ∨ b < n := by simp only [Finset.mem_Icc] at hn; omega
   exacts [K.isZero_of_isStrictlyGE a n h, K.isZero_of_isStrictlyLE b n h]
 
+/-- A strictly bounded cochain complex has only finitely many nonzero terms. -/
+theorem finite_setOf_not_isZero_X (K : CochainComplex A ℤ) (a b : ℤ) [K.IsStrictlyGE a]
+    [K.IsStrictlyLE b] : {n | ¬IsZero (K.X n)}.Finite :=
+  (Finset.Icc a b).finite_toSet.subset fun _ hn ↦ by
+    by_contra h
+    exact hn (K.isZero_X_of_notMem_Icc a b h)
+
 /-- The homology of a cochain complex is zero outside any interval supplied by its cohomological
 bounds. -/
 theorem isZero_homology_of_notMem_Icc (K : CochainComplex A ℤ) (a b : ℤ) [K.IsGE a]
@@ -86,6 +104,32 @@ strictly bounded above by `n` is strictly bounded above by `n`. -/
 theorem isStrictlyLE_of_epi {K L : CochainComplex A ℤ} (f : K ⟶ L) [∀ i, Epi (f.f i)] (n : ℤ)
     [K.IsStrictlyLE n] : L.IsStrictlyLE n :=
   (L.isStrictlyLE_iff n).2 fun i hi ↦ (K.isZero_of_isStrictlyLE n i hi).of_epi (f.f i)
+
+/-- The extension by zero to `ℤ` of a cochain complex that is zero above degree `n` is strictly
+bounded above by `n`. -/
+theorem isStrictlyLE_extend_embeddingUpNat [HasZeroObject A] {K : CochainComplex A ℕ} {n : ℕ}
+    (hK : ∀ i, n < i → IsZero (K.X i)) :
+    IsStrictlyLE (K.extend ComplexShape.embeddingUpNat) n := by
+  refine (isStrictlyLE_iff _ _).2 fun i hi ↦ ?_
+  lift i to ℕ using by omega
+  exact (hK i (by omega)).of_iso (K.extendXIso ComplexShape.embeddingUpNat rfl)
+
+/-- The extension by zero to `ℤ` of a cochain complex that is zero above degree `n` is zero in the
+negative degrees and in the degrees above `n`. -/
+theorem isZero_extend_embeddingUpNat_X [HasZeroObject A] {K : CochainComplex A ℕ} {n : ℕ}
+    (hK : ∀ i, n < i → IsZero (K.X i)) {m : ℤ} (hm : m < 0 ∨ n < m) :
+    IsZero ((K.extend ComplexShape.embeddingUpNat).X m) :=
+  have := isStrictlyLE_extend_embeddingUpNat hK
+  isZero_X_of_notMem_Icc (K.extend ComplexShape.embeddingUpNat) 0 n
+    (by rw [Finset.mem_Icc]; omega)
+
+/-- The differentials of a cochain complex strictly bounded above by `n` vanish out of every
+degree `i ≥ n`, since their target is zero or they are zero by the shape of the complex. -/
+lemma d_eq_zero_of_isStrictlyLE (K : CochainComplex A ℤ) (n : ℤ) [K.IsStrictlyLE n] {i : ℤ}
+    (hi : n ≤ i) (j : ℤ) : K.d i j = 0 := by
+  by_cases hij : (ComplexShape.up ℤ).Rel i j
+  · exact (K.isZero_of_isStrictlyLE n j (by simp at hij; omega)).eq_of_tgt _ _
+  · exact K.shape _ _ hij
 
 /-- The canonical truncation `K.truncGE a` of a complex strictly bounded above by `b` is still
 strictly bounded above by `b`: its terms are those of `K` in degrees `> a`, a quotient of `K.X a`
@@ -297,5 +341,62 @@ lemma truncGETransition_naturality {L : CochainComplex A ℤ} [∀ i, L.HasHomol
     πTruncGE_naturality, πTruncGE_truncGETransition]
 
 end TruncGETransition
+
+section TruncLETransition
+
+variable {C : Type*} [Category* C] [HasZeroMorphisms C] [HasZeroObject C]
+  (K : CochainComplex C ℤ) [∀ i, K.HasHomology i]
+
+instance (a : ℤ) : Mono (K.ιTruncLE a) :=
+  inferInstanceAs (Mono (HomologicalComplex.ιTruncLE K (ComplexShape.embeddingUpIntLE a)))
+
+/-- The inclusion of canonical truncations for two ordered upper bounds. -/
+noncomputable def truncLETransition (a b : ℤ) (hab : a ≤ b) : K.truncLE a ⟶ K.truncLE b :=
+  have : (K.truncLE a).IsStrictlyLE b := (K.truncLE a).isStrictlyLE_of_le a b hab
+  inv ((K.truncLE a).ιTruncLE b) ≫ truncLEMap (K.ιTruncLE a) b
+
+/-- The transition is characterized by compatibility with the inclusions into `K`. -/
+@[reassoc (attr := simp)]
+lemma truncLETransition_ιTruncLE (a b : ℤ) (hab : a ≤ b) :
+    K.truncLETransition a b hab ≫ K.ιTruncLE b = K.ιTruncLE a := by
+  have : (K.truncLE a).IsStrictlyLE b := (K.truncLE a).isStrictlyLE_of_le a b hab
+  rw [truncLETransition, Category.assoc, ιTruncLE_naturality, IsIso.inv_hom_id_assoc]
+
+instance (a b : ℤ) (hab : a ≤ b) : Mono (K.truncLETransition a b hab) :=
+  mono_of_mono_fac (K.truncLETransition_ιTruncLE a b hab)
+
+/-- The transition at equal bounds is the identity. -/
+@[simp]
+lemma truncLETransition_self (a : ℤ) : K.truncLETransition a a le_rfl = 𝟙 _ := by
+  simp [← cancel_mono (K.ιTruncLE a)]
+
+/-- Successive inclusions of truncations compose to the direct inclusion. -/
+@[reassoc (attr := simp)]
+lemma truncLETransition_comp (a b d : ℤ) (hab : a ≤ b) (hbd : b ≤ d) :
+    K.truncLETransition a b hab ≫ K.truncLETransition b d hbd =
+      K.truncLETransition a d (hab.trans hbd) := by
+  simp [← cancel_mono (K.ιTruncLE d)]
+
+/-- Every cochain map preserves the canonical filtration. -/
+@[reassoc]
+lemma truncLETransition_naturality {L : CochainComplex C ℤ} [∀ i, L.HasHomology i]
+    (f : K ⟶ L) (a b : ℤ) (hab : a ≤ b) :
+    K.truncLETransition a b hab ≫ truncLEMap f b =
+      truncLEMap f a ≫ L.truncLETransition a b hab := by
+  simp [← cancel_mono (L.ιTruncLE b)]
+
+/-- Truncating the inclusion `τ≤b K ⟶ K` at an earlier degree gives an isomorphism.
+Thus the earlier stage can also be formed inside the later stage. -/
+lemma isIso_truncLEMap_ιTruncLE (a b : ℤ) (hab : a ≤ b) :
+    IsIso (truncLEMap (K.ιTruncLE b) a) := by
+  let g := inv ((K.truncLE a).ιTruncLE a) ≫ truncLEMap (K.truncLETransition a b hab) a
+  have hg : g ≫ (K.truncLE b).ιTruncLE a = K.truncLETransition a b hab := by
+    simp [g]
+  refine ⟨g, ?_, ?_⟩
+  · rw [← cancel_mono ((K.truncLE b).ιTruncLE a), ← cancel_mono (K.ιTruncLE b)]
+    simp [hg]
+  · simp [← cancel_mono (K.ιTruncLE a), ← Category.assoc g, hg]
+
+end TruncLETransition
 
 end CochainComplex

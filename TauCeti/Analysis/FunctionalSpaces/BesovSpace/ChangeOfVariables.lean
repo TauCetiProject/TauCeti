@@ -30,7 +30,8 @@ derivatives of positive order, say of orders `1` to `N + 1` with `N > |s|`. Pull
 distributions back along `Φ` (`TemperedDistribution.compCLM`) maps every inhomogeneous Besov space
 `B^s_{p,q}`, `1 ≤ p, q ≤ ∞`, boundedly to itself
 (`TauCeti.BesovSpace.exists_toDistr_eq_compCLM_and_norm_le`), with an operator norm depending only
-on the bump function `φ`, on `s`, `N` and the derivative bounds, and not on `p` or `q`. Pulling back
+on `F`, on the bump function `φ`, on `s`, `N` and the derivative bounds, and not on `p` or `q`.
+Pulling back
 along `Φ⁻¹` inverts it, so it is an isomorphism of `B^s_{p,q}` (`TauCeti.BesovSpace.compCLE`). This
 covers the Hölder–Zygmund scale `𝒞^s = B^s_{∞,∞}` and negative orders `s < 0`. Together with
 smooth multipliers (`TauCeti.BesovSpace.smulLeftCLM`), these give the changes of coordinates and
@@ -64,7 +65,7 @@ is bounded below in terms of the derivative of `Φ⁻¹`, so `Φ^*` is bounded o
   `g = 1` of the estimate `TauCeti.exists_littlewoodPaleyBlock_smulLeftCLM_compCLM_eq_and_norm_le`
   for `Δⱼ (g Φ^* Δₖ u)`, whose case `Φ = id` gives the one for smooth multipliers.
 * `TauCeti.BesovSpace.exists_toDistr_eq_compCLM_and_norm_le`: `Φ^*` maps `B^s_{p,q}` to itself with
-  norm at most a constant depending only on `φ`, `s`, `N` and the derivative bounds.
+  norm at most a constant depending only on `F`, `φ`, `s`, `N` and the derivative bounds.
 * `TemperedDistribution.MemBesov.compCLM`: `B^s_{p,q}` is stable under pullback along `Φ`.
 * `TemperedDistribution.memBesov_compCLM_iff`: `u ∈ B^s_{p,q}` if and only if `Φ^* u ∈ B^s_{p,q}`.
 * `TauCeti.BesovSpace.compCLE`: the pullback as an isomorphism of `B^s_{p,q}`, with inverse the
@@ -208,7 +209,7 @@ private theorem exists_iteratedLineDerivOp_smulLeftCLM_compCLM_eq_and_norm_le_su
         ‖w‖ ≤ K * G * max 1 R ^ (M + 1) * (∏ i, ‖m i‖) * ‖f‖ := by
   set b := stdOrthonormalBasis ℝ E
   obtain ⟨CB, hCB, hB⟩ :=
-    exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := E) (F := F)
+    exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := E)
   obtain ⟨K, hK, hKb⟩ := ih
   set d := Module.finrank ℝ E
   refine ⟨K * (1 + d * 2 ^ M * max L 0 * CB), by positivity,
@@ -272,7 +273,7 @@ private theorem exists_iteratedLineDerivOp_smulLeftCLM_compCLM_eq_and_norm_le_su
         ring
 
 /-- **Derivatives of a pulled-back band-limited function.** Let `M` be a natural number. There is
-`K`, depending only on `J`, `L` and `M`, with the following property. Let `J⁻¹ ≤ |det DΦ|`, let
+`K`, depending only on `F`, `J`, `L` and `M`, with the following property. Let `J⁻¹ ≤ |det DΦ|`, let
 the derivatives of `Φ` of orders `1` to `M` be bounded by `L`, let `g` be a function whose
 derivatives of order at most `M` are bounded by `G`, and let `f ∈ Lᵖ` have Fourier transform
 vanishing outside the closed ball of radius `R`. Then `∂_{m₁} ⋯ ∂_{m_M} (g Φ^* f)`
@@ -302,7 +303,7 @@ private theorem exists_iteratedLineDerivOp_smulLeftCLM_compCLM_eq_and_norm_le {J
       _ = _ := by simp; ring
   | succ M ih => exact exists_iteratedLineDerivOp_smulLeftCLM_compCLM_eq_and_norm_le_succ L ih
 
-/-- There is `K`, depending only on the bump `φ` and on `J`, such that for `J⁻¹ ≤ |det DΦ|`, a
+/-- There is `K`, depending only on `F`, the bump `φ` and on `J`, such that for `J⁻¹ ≤ |det DΦ|`, a
 function `g` bounded by `G` almost everywhere and `f ∈ Lᵖ`, every block `Δⱼ (g Φ^* f)` is an `Lᵖ`
 function of norm at most `K G ‖f‖_p`. -/
 private theorem exists_littlewoodPaleyBlock_smulLeftCLM_compCLM_eq_and_norm_le_of_norm_le
@@ -326,8 +327,8 @@ private theorem exists_littlewoodPaleyBlock_smulLeftCLM_compCLM_eq_and_norm_le_o
     _ = _ := by ring
 
 /-- **High output frequency, low input frequency.** Let `M` be a natural number. There is `K`,
-depending only on `φ`, `J`, `L` and `M`, with the following property. Let `J⁻¹ ≤ |det DΦ|` and let
-the derivatives of `Φ` of orders `1` to `M` be bounded by `L`. Let `g` be a function whose
+depending only on `F`, `φ`, `J`, `L` and `M`, with the following property. Let `J⁻¹ ≤ |det DΦ|` and
+let the derivatives of `Φ` of orders `1` to `M` be bounded by `L`. Let `g` be a function whose
 derivatives of order at most `M` are bounded by `G`, and let `f ∈ Lᵖ` have spectrum in the ball of
 radius `2^k φ.rOut`. Then for `j > k` the block `Δⱼ (g Φ^* f)` is an `Lᵖ` function of
 norm at most `K G (2^k / 2^j)^M ‖f‖_p`. -/
@@ -435,9 +436,9 @@ private theorem exists_littlewoodPaleyBlock_smulLeftCLM_compCLM_eq_and_norm_le_o
         ‖v‖ ≤ K * G * ((2 : ℝ) ^ j / R) ^ (M + 1) * ‖f‖ := by
   set b := stdOrthonormalBasis ℝ E
   set d := Module.finrank ℝ E
-  obtain ⟨Crep, hCrep, hrep⟩ := b.exists_eq_sum_lineDerivOp_and_norm_le (F := F) B
+  obtain ⟨Crep, hCrep, hrep⟩ := b.exists_eq_sum_lineDerivOp_and_norm_le B
   obtain ⟨CB, hCB, hB⟩ :=
-    exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := E) (F := F)
+    exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := E)
   obtain ⟨K, hK, hKb⟩ := ih
   refine ⟨d * d * Crep * (CB * φ.rOut + 1) * K *
     (2 ^ (M + 1) * ((M + 1).factorial * max L 0 * max 1 L ^ (M + 1))), by
@@ -505,9 +506,9 @@ private theorem exists_littlewoodPaleyBlock_smulLeftCLM_compCLM_eq_and_norm_le_o
         field_simp
 
 /-- **Low output frequency, high input frequency.** Let `B` be a real number and `M` a natural
-number. There is `K`, depending only on `φ`, `L`, `B` and `M`, with the following property. Let the
-derivatives of `Φ` of orders `1` to `M` and those of `Φ⁻¹` of orders `1` to `M + 1` be bounded by
-`L`. Let `g` be a function whose derivatives of order at most `M` are bounded by `G`, and let
+number. There is `K`, depending only on `F`, `φ`, `L`, `B` and `M`, with the following property. Let
+the derivatives of `Φ` of orders `1` to `M` and those of `Φ⁻¹` of orders `1` to `M + 1` be bounded
+by `L`. Let `g` be a function whose derivatives of order at most `M` are bounded by `G`, and let
 `f ∈ Lᵖ` have spectrum in the annulus `R ≤ ‖ξ‖ ≤ B R`. Then every block
 `Δⱼ (g Φ^* f)` is an `Lᵖ` function of norm at most `K G (2^j / R)^M ‖f‖_p`. -/
 private theorem exists_littlewoodPaleyBlock_smulLeftCLM_compCLM_eq_and_norm_le_of_annulus
@@ -541,9 +542,9 @@ private theorem exists_littlewoodPaleyBlock_smulLeftCLM_compCLM_eq_and_norm_le_o
     exact exists_littlewoodPaleyBlock_smulLeftCLM_compCLM_eq_and_norm_le_of_annulus_succ φ L B ih
 
 /-- **Off-diagonal decay of a multiplied pullback between Littlewood–Paley blocks.** Let `M` be a
-natural number. There is `K`, depending only on `φ`, `L` and `M`, with the following property. Let
-`Φ` be a bijection such that `Φ` and `Φ⁻¹` have temperate growth, the derivatives of `Φ` of orders
-`1` to `M` and those of `Φ⁻¹` of orders `1` to `M + 1` being bounded by `L`, and let `g` be a
+natural number. There is `K`, depending only on `F`, `φ`, `L` and `M`, with the following property.
+Let `Φ` be a bijection such that `Φ` and `Φ⁻¹` have temperate growth, the derivatives of `Φ` of
+orders `1` to `M` and those of `Φ⁻¹` of orders `1` to `M + 1` being bounded by `L`, and let `g` be a
 function whose derivatives of order at most `M` are bounded by `G`. Let `1 ≤ p ≤ ∞`, and let the
 block `Δₖ u` of a tempered distribution be an `Lᵖ` function `f`. Then for every `j` the block
 `Δⱼ (g Φ^* f)` is an `Lᵖ` function of norm at most `K G 2^{-M |j - k|} ‖f‖_p`. If `g` does not
@@ -590,10 +591,10 @@ theorem exists_littlewoodPaleyBlock_smulLeftCLM_compCLM_eq_and_norm_le (φ : Con
   exact ⟨v, hv, hvn.trans_eq (by ring)⟩
 
 /-- **Off-diagonal decay of a pullback between Littlewood–Paley blocks.** Let `M` be a natural
-number. There is `K`, depending only on `φ`, `L` and `M`, with the following property. Let `Φ` be
-a bijection such that `Φ` and `Φ⁻¹` have temperate growth, the derivatives of `Φ` of orders `1` to
-`M` and those of `Φ⁻¹` of orders `1` to `M + 1` being bounded by `L`. Let `1 ≤ p ≤ ∞`, and let the
-block `Δₖ u` of a tempered distribution be an `Lᵖ` function `f`. Then for every `j` the block
+number. There is `K`, depending only on `F`, `φ`, `L` and `M`, with the following property. Let `Φ`
+be a bijection such that `Φ` and `Φ⁻¹` have temperate growth, the derivatives of `Φ` of orders `1`
+to `M` and those of `Φ⁻¹` of orders `1` to `M + 1` being bounded by `L`. Let `1 ≤ p ≤ ∞`, and let
+the block `Δₖ u` of a tempered distribution be an `Lᵖ` function `f`. Then for every `j` the block
 `Δⱼ (Φ^* f)` is an `Lᵖ` function of norm at most `K 2^{-M |j - k|} ‖f‖_p`. -/
 theorem exists_littlewoodPaleyBlock_compCLM_eq_and_norm_le (φ : ContDiffBump (0 : E)) (L : ℝ)
     (M : ℕ) :
@@ -614,7 +615,7 @@ theorem exists_littlewoodPaleyBlock_compCLM_eq_and_norm_le (φ : ContDiffBump (0
 /-! ### Pullback on Besov spaces -/
 
 /-- **Pullback by a diffeomorphism is bounded on Besov spaces.** Let `N` be a natural number with
-`|s| < N`. There is `C`, depending only on `φ`, `s`, `N` and `L`, with the following property.
+`|s| < N`. There is `C`, depending only on `F`, `φ`, `s`, `N` and `L`, with the following property.
 Let `Φ` be a bijection such that `Φ` and `Φ⁻¹` have temperate growth, the derivatives of `Φ` of
 orders `1` to `N` and those of `Φ⁻¹` of orders `1` to `N + 1` being bounded by `L`. Then for all
 `1 ≤ p, q ≤ ∞` and every `u ∈ B^s_{p,q}`, the pullback `Φ^* u` lies in `B^s_{p,q}` and
@@ -753,10 +754,10 @@ theorem compCLE_symm :
   rw [ContinuousLinearEquiv.symm_apply_eq]
   exact ext (by simp)
 
-/-- **The norm of the pullback on Besov spaces.** There is `C`, depending only on `φ`, `s` and `L`,
-with the following property. If the derivatives of `Φ` and of `Φ⁻¹` of orders `1` to `⌊|s|⌋₊ + 2`
-are bounded by `L`, then the pullback along `Φ` has operator norm at most `C` on `B^s_{p,q}` for
-all `1 ≤ p, q ≤ ∞`. -/
+/-- **The norm of the pullback on Besov spaces.** There is `C`, depending only on `F`, `φ`, `s` and
+`L`, with the following property. If the derivatives of `Φ` and of `Φ⁻¹` of orders `1` to
+`⌊|s|⌋₊ + 2` are bounded by `L`, then the pullback along `Φ` has operator norm at most `C` on
+`B^s_{p,q}` for all `1 ≤ p, q ≤ ∞`. -/
 theorem exists_norm_compCLE_le (φ : ContDiffBump (0 : E)) (s L : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] {Φ : E ≃ E}
       (hΦ : (Φ : E → E).HasTemperateGrowth) (hΨ : (Φ.symm : E → E).HasTemperateGrowth)
@@ -866,7 +867,7 @@ theorem compCLM_compCLM_symm
 end CompCLM
 
 /-- **The norm of the pullback on Besov spaces.** Let `N` be a natural number with `|s| < N`.
-There is `C`, depending only on `φ`, `s`, `N` and `L`, with the following property. If the
+There is `C`, depending only on `F`, `φ`, `s`, `N` and `L`, with the following property. If the
 derivatives of `Φ` of orders `1` to `N` and those of `Φ⁻¹` of orders `1` to `N + 1` are bounded by
 `L`, then `TauCeti.BesovSpace.compCLM` has operator norm at most `C` on `B^s_{p,q}` for all
 `1 ≤ p, q ≤ ∞`. -/
@@ -971,10 +972,10 @@ theorem compCLEOfContDiff_trans {Φ₁ Φ₂ : E ≃ E}
         (compCLEOfContDiff F φ s p q Φ₁ hΦ₁ hΨ₁ hΦ₁b hΨ₁b) :=
   compCLE_trans _ _ _ _ _ _ _ _ _ _ _ _
 
-/-- **The norm of the pullback by a smooth diffeomorphism.** There is `C`, depending only on `φ`,
-`s` and `L`, with the following property. If the derivatives of `Φ` and of `Φ⁻¹` of orders `1` to
-`⌊|s|⌋₊ + 2` are bounded by `L`, then the pullback along `Φ` and its inverse have operator norm at
-most `C` on `B^s_{p,q}` for all `1 ≤ p, q ≤ ∞`. -/
+/-- **The norm of the pullback by a smooth diffeomorphism.** There is `C`, depending only on `F`,
+`φ`, `s` and `L`, with the following property. If the derivatives of `Φ` and of `Φ⁻¹` of orders `1`
+to `⌊|s|⌋₊ + 2` are bounded by `L`, then the pullback along `Φ` and its inverse have operator norm
+at most `C` on `B^s_{p,q}` for all `1 ≤ p, q ≤ ∞`. -/
 theorem exists_norm_compCLEOfContDiff_le (φ : ContDiffBump (0 : E)) (s L : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] {Φ : E ≃ E}
       (hΦ : ContDiff ℝ ∞ Φ) (hΨ : ContDiff ℝ ∞ Φ.symm)
