@@ -58,9 +58,9 @@ affine.
 
 ## References
 
-* [Stacks Project, Lemma 33.43.4](https://stacks.math.columbia.edu/tag/0A26) (a curve with no
-  proper component is affine, by reduction to the normal case) and
-  [Lemma 33.43.10](https://stacks.math.columbia.edu/tag/0A27).
+* [Stacks Project, Lemma 33.43.10](https://stacks.math.columbia.edu/tag/0A27) (a curve is affine or
+  projective) and [Lemma 33.43.11](https://stacks.math.columbia.edu/tag/0A28) (a separated scheme of
+  finite type and dimension at most one with no proper component of dimension one is affine).
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Exercises III.3.5 and IV.1.3.
 -/
 
@@ -90,7 +90,7 @@ private theorem isAffine_of_isNormalScheme_of_not_isProper [IsNormalScheme X]
 
 /-- **A curve which is not proper is affine**: an integral scheme of dimension at most one,
 separated and locally of finite type over a field `k`, which is not proper over `k`, is affine.
-Stacks, Lemma 33.43.4 (0A26). -/
+Stacks, Lemma 33.43.11 (0A28). -/
 theorem isAffine_of_not_isProper (hX : topologicalKrullDim X ≤ 1)
     (hP : ¬ IsProper (X ↘ Spec (.of k))) : IsAffine X := by
   obtain hX | hX := hX.eq_or_lt
@@ -127,7 +127,7 @@ theorem isAffine_of_not_isProper (hX : topologicalKrullDim X ≤ 1)
 
 /-- **A curve is affine or proper, and not both**: an integral scheme of dimension one, separated
 and locally of finite type over a field `k`, is either affine and not proper over `k`, or proper
-over `k` and not affine. Stacks, Lemmas 33.43.4 (0A26) and 33.43.10 (0A27). -/
+over `k` and not affine. Stacks, Lemma 33.43.10 (0A27). -/
 theorem isAffine_or_isProper (hX : topologicalKrullDim X = 1) :
     (IsAffine X ∧ ¬ IsProper (X ↘ Spec (.of k))) ∨
       (¬ IsAffine X ∧ IsProper (X ↘ Spec (.of k))) := by
