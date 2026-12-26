@@ -114,6 +114,10 @@ def unitalEquiv : UnitizationKOne 𝕜 A ≃* StableComponentGroup A where
   right_inv a := by simp only [MulEquiv.apply_symm_apply]
   map_mul' x y := by simp only [Subgroup.coe_mul, map_mul, Prod.fst_mul]
 
+/-- If the stable component group of a unital algebra `A` is trivial, so is `K₁(A)`. -/
+instance [Subsingleton (StableComponentGroup A)] : Subsingleton (UnitizationKOne 𝕜 A) :=
+  (unitalEquiv 𝕜 A).toEquiv.subsingleton
+
 /-- The isomorphism `K₁(A) ≃* π₀GL_∞(A)` is induced by the map `A⁺ → A`, `(r, a) ↦ r • 1 + a`, the
 lift of the identity of `A`. -/
 @[simp]
