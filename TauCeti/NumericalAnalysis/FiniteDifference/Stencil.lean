@@ -40,6 +40,8 @@ amplification factor `ρ_a / ρ_b` at the grid frequencies.
   matrix, with the symbol at the grid frequencies as eigenvalues.
 * `TauCeti.isUnit_stencilMatrix_iff`: the stencil matrix is invertible exactly when the symbol
   has no zero at the grid frequencies.
+* `TauCeti.isUnit_stencilMatrix_of_forall_ne_zero`: if the symbol has no zero at all, the stencil
+  matrix is invertible on every periodic grid.
 * `TauCeti.norm_toEuclideanCLM_inv_stencilMatrix_mul_stencilMatrix_pow`: the `ℓ²` operator norm
   of `(B⁻¹ A) ^ n` on `ZMod N` is the `n`-th power of the largest modulus of `ρ_a(θₖ) / ρ_b(θₖ)`.
 * `TauCeti.norm_toEuclideanCLM_stencilMatrix_pow`: the same for an explicit scheme, `B = 1`.
@@ -225,6 +227,12 @@ vanish at the grid frequencies `2π k.val / N`. -/
 theorem isUnit_stencilMatrix_iff (b : ℤ →₀ ℂ) :
     IsUnit (stencilMatrix b N) ↔ ∀ k : ZMod N, stencilSymbol b (2 * π * k.val / N) ≠ 0 := by
   simp_rw [stencilMatrix_eq_circulant, isUnit_circulant_iff, dft_mapDomain_neg_intCast]
+
+/-- If the symbol of `b` has no zero, the stencil matrix of `b` is invertible on every periodic
+grid, so that `B uⁿ⁺¹ = A uⁿ` determines `uⁿ⁺¹` from `uⁿ` there. -/
+theorem isUnit_stencilMatrix_of_forall_ne_zero {b : ℤ →₀ ℂ} (hb : ∀ θ, stencilSymbol b θ ≠ 0) :
+    IsUnit (stencilMatrix b N) :=
+  (isUnit_stencilMatrix_iff b).2 fun _ => hb _
 
 /-- **The `ℓ²` norm of the powers of a two-level scheme on a periodic grid.** If the symbol of
 `b` does not vanish at the grid frequencies `θₖ = 2π k.val / N`, the `ℓ²` operator norm of the
