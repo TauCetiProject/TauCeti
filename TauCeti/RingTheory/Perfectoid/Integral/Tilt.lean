@@ -69,6 +69,8 @@ nonzerodivisor hypothesis is made: `A` may have `p`-torsion and zero divisors. T
   `(w₀)♯ ∣ p`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.exists_associated_untilt_natCast`: some `t : A♭` has
   `t♯` a unit multiple of `p`.
+* `TauCeti.Perfectoid.IsIntegralPerfectoid.exists_associated_untilt_pow_natCast`: some `s : A♭` has
+  `(s♯) ^ p` a unit multiple of `p`, and `A` is `s♯`-adically complete.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.untilt_mem_ringJacobson`: the sharp map sends the
   Jacobson radical of `A♭` into that of `A`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.isAdicComplete_span_coeff_zero`: for a generator `g` of
@@ -330,6 +332,18 @@ an element `t` whose sharp `t♯` is associated to `p`; for instance `t = p♭`
 theorem exists_associated_untilt_natCast : ∃ t : PreTilt A p, Associated t.untilt (p : A) :=
   let ⟨_, _, hg⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
   ⟨_, associated_untilt_coeff_zero hg⟩
+
+/-- **The `p`-th power of some sharp is a unit multiple of `p`.** The tilt of an integral perfectoid
+ring `A` contains an element `s` such that `(s♯) ^ p` is associated to `p`; for instance
+`s = (p♭) ^ (1 / p)`. The ring `A` is `s♯`-adically complete for it. -/
+theorem exists_associated_untilt_pow_natCast :
+    ∃ s : PreTilt A p, Associated (s.untilt ^ p) (p : A) ∧ IsAdicComplete (span {s.untilt}) A := by
+  obtain ⟨t, ht⟩ := exists_associated_untilt_natCast (p := p) (A := A)
+  obtain ⟨s, rfl⟩ := (frobeniusEquiv (PreTilt A p) p).surjective t
+  rw [_root_.frobeniusEquiv_apply, frobenius_def, map_pow] at ht
+  exact ⟨s, ht, .of_span_singleton_pow_eq hp.out.ne_zero <| le_antisymm
+    (span_singleton_le_span_singleton.mpr ht.symm.dvd)
+    (span_singleton_le_span_singleton.mpr ht.dvd)⟩
 
 /-- **The sharp map preserves the Jacobson radical.** If `e` lies in the Jacobson radical of the
 tilt of an integral perfectoid ring `A`, then `e♯` lies in the Jacobson radical of `A`. -/
