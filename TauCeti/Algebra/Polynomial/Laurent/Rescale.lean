@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.NegOnePow
+public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 
 import TauCeti.Algebra.Ring.NegOnePow
@@ -16,6 +17,13 @@ import TauCeti.Algebra.Ring.NegOnePow
 Let `φ` and `ψ` be algebra homomorphisms out of `R[T;T⁻¹]` with `φ(T) = c ψ(T)` for a unit `c` of
 `R`. Then `φ` is `ψ` after the rescaling `T ↦ c T`, `LaurentPolynomial.rescale R c`. For `c = -1`
 this holds for ring homomorphisms out of `ℤ[T;T⁻¹]`.
+
+The rescaling `T ↦ c T` extends to every ring of fractions of `R[T;T⁻¹]`.
+
+## Main definitions
+
+* `TauCeti.laurentFractionRescale`: the automorphism `T ↦ c T` of a ring of fractions of
+  `R[T;T⁻¹]`.
 
 ## Main results
 
@@ -54,3 +62,31 @@ theorem apply_eq_apply_rescale_neg_one_of_map_T_eq_neg {A : Type*} [Ring A]
     (by rw [Units.val_neg, Units.val_one, neg_one_smul]; exact h) a
 
 end LaurentPolynomial
+
+namespace TauCeti
+
+open LaurentPolynomial
+
+variable {R : Type*} [CommRing R] (K : Type*) [CommRing K] [Algebra R[T;T⁻¹] K]
+  [IsFractionRing R[T;T⁻¹] K]
+
+/-- The automorphism `T ↦ c T` of a ring of fractions `K` of `R[T;T⁻¹]`, for a unit `c` of `R`. -/
+noncomputable def laurentFractionRescale (c : Rˣ) : K ≃+* K :=
+  IsFractionRing.ringEquivOfRingEquiv (rescaleEquiv c).toRingEquiv
+
+/-- On Laurent polynomials, the automorphism `T ↦ c T` of `K` is `LaurentPolynomial.rescale`. -/
+@[simp]
+theorem laurentFractionRescale_algebraMap (c : Rˣ) (p : R[T;T⁻¹]) :
+    laurentFractionRescale K c (algebraMap R[T;T⁻¹] K p) =
+      algebraMap R[T;T⁻¹] K (rescale R c p) := by
+  rw [laurentFractionRescale, IsFractionRing.ringEquivOfRingEquiv_algebraMap,
+    AlgEquiv.coe_toRingEquiv, rescaleEquiv_apply]
+
+/-- The inverse of the automorphism `T ↦ c T` of `K` is `T ↦ c⁻¹ T`. -/
+@[simp]
+theorem laurentFractionRescale_symm (c : Rˣ) :
+    (laurentFractionRescale K c).symm = laurentFractionRescale K c⁻¹ := by
+  rw [laurentFractionRescale, IsFractionRing.ringEquivOfRingEquiv_symm, AlgEquiv.toRingEquiv_symm,
+    laurentFractionRescale, map_inv, AlgEquiv.aut_inv]
+
+end TauCeti
