@@ -410,21 +410,22 @@ theorem dgMorseStrictSublevelComplexTwistedUmkehrHom_naturality {𝓕 𝓖 : DGL
   rw [dgMorseStrictSublevelComplexTwistedUmkehrHom_def,
     dgMorseStrictSublevelComplexTwistedUmkehrHom_def]
   -- The goal pastes four naturality squares. The middle objects of the composites agree only up to
-  -- unfolding the coefficient functors, so the squares are pasted by `exact`.
-  exact Iso.inv_comp_comp_naturality _
-    ((hX₁.neg hf₁).dgMorseStrictSublevelComplexTensorIso_hom_naturality hf₁.neg _ _ _
-      (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) L₁ (-b) ψ)
-    (hX₀.dgMorseStrictSublevelComplexUmkehrHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
-      hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ (L₁.tensor.map ψ))
-    (Functor.map_commSq _ (CommSq.horiz_comp ⟨Eq.symm
-      ((((hX₀.neg hf₀).dgMorseStrictSublevelComplexFunctor hf₀.neg _ _ _
-          (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) (-a)).map_comp _ _).symm.trans
-        ((Functor.congr_map _ ((RankOneLocalSystem.tensorPullbackMulIso g hg hN).hom.naturality
-          ψ)).trans (Functor.map_comp _ _ _)))⟩
-      ⟨Eq.symm
-      ((hX₀.neg hf₀).dgMorseStrictSublevelComplexTensorIso_hom_naturality hf₀.neg _ _ _
-        (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀ (-a)
-        (N.tensor.map ((DGLocalSystem.pullback R g hg).map ψ)))⟩)).w.symm
+  -- unfolding the coefficient functors, so the squares are pasted with `CommSq.horiz_comp`.
+  exact (CommSq.horiz_comp (CommSq.horiz_inv (CommSq.mk
+      ((hX₁.neg hf₁).dgMorseStrictSublevelComplexTensorIso_hom_naturality hf₁.neg _ _ _
+        (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) L₁ (-b) ψ).symm))
+    (CommSq.horiz_comp (CommSq.mk
+      (hX₀.dgMorseStrictSublevelComplexUmkehrHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
+        hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ (L₁.tensor.map ψ)).symm)
+      (Functor.map_commSq _ (CommSq.horiz_comp ⟨Eq.symm
+        ((((hX₀.neg hf₀).dgMorseStrictSublevelComplexFunctor hf₀.neg _ _ _
+            (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) (-a)).map_comp _ _).symm.trans
+          ((Functor.congr_map _ ((RankOneLocalSystem.tensorPullbackMulIso g hg hN).hom.naturality
+            ψ)).trans (Functor.map_comp _ _ _)))⟩
+        ⟨Eq.symm
+        ((hX₀.neg hf₀).dgMorseStrictSublevelComplexTensorIso_hom_naturality hf₀.neg _ _ _
+          (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀ (-a)
+          (N.tensor.map ((DGLocalSystem.pullback R g hg).map ψ)))⟩)))).w.symm
 
 /-- **The twisted relative Umkehr map of the sublevels is natural in the coefficients**: for a
 morphism `ψ : 𝓕 ⟶ 𝓖` of DG local systems on `(Y, y₀)`, it commutes with the morphisms of
@@ -455,21 +456,22 @@ theorem dgMorseSuperlevelComplexTwistedUmkehrHom_naturality {𝓕 𝓖 : DGLocal
   rw [dgMorseSuperlevelComplexTwistedUmkehrHom_def,
     dgMorseSuperlevelComplexTwistedUmkehrHom_def]
   -- The goal pastes four naturality squares. The middle objects of the composites agree only up to
-  -- unfolding the coefficient functors, so the squares are pasted by `exact`.
-  exact Iso.inv_comp_comp_naturality _
-    ((hX₁.neg hf₁).dgMorseSuperlevelComplexTensorIso_hom_naturality hf₁.neg _ _ _
-      (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) L₁ (-b) ψ)
-    (hX₀.dgMorseSuperlevelComplexUmkehrHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
-      hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ (L₁.tensor.map ψ))
-    (Functor.map_commSq _ (CommSq.horiz_comp ⟨Eq.symm
-      ((((hX₀.neg hf₀).dgMorseSuperlevelComplexFunctor hf₀.neg _ _ _
-          (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) (-a)).map_comp _ _).symm.trans
-        ((Functor.congr_map _ ((RankOneLocalSystem.tensorPullbackMulIso g hg hN).hom.naturality
-          ψ)).trans (Functor.map_comp _ _ _)))⟩
-      ⟨Eq.symm
-      ((hX₀.neg hf₀).dgMorseSuperlevelComplexTensorIso_hom_naturality hf₀.neg _ _ _
-        (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀ (-a)
-        (N.tensor.map ((DGLocalSystem.pullback R g hg).map ψ)))⟩)).w.symm
+  -- unfolding the coefficient functors, so the squares are pasted with `CommSq.horiz_comp`.
+  exact (CommSq.horiz_comp (CommSq.horiz_inv (CommSq.mk
+      ((hX₁.neg hf₁).dgMorseSuperlevelComplexTensorIso_hom_naturality hf₁.neg _ _ _
+        (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) L₁ (-b) ψ).symm))
+    (CommSq.horiz_comp (CommSq.mk
+      (hX₀.dgMorseSuperlevelComplexUmkehrHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
+        hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ (L₁.tensor.map ψ)).symm)
+      (Functor.map_commSq _ (CommSq.horiz_comp ⟨Eq.symm
+        ((((hX₀.neg hf₀).dgMorseSuperlevelComplexFunctor hf₀.neg _ _ _
+            (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) (-a)).map_comp _ _).symm.trans
+          ((Functor.congr_map _ ((RankOneLocalSystem.tensorPullbackMulIso g hg hN).hom.naturality
+            ψ)).trans (Functor.map_comp _ _ _)))⟩
+        ⟨Eq.symm
+        ((hX₀.neg hf₀).dgMorseSuperlevelComplexTensorIso_hom_naturality hf₀.neg _ _ _
+          (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀ (-a)
+          (N.tensor.map ((DGLocalSystem.pullback R g hg).map ψ)))⟩)))).w.symm
 
 /-! ### Trivial twists -/
 
