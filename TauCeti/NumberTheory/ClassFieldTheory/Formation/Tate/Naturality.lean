@@ -229,7 +229,10 @@ theorem map_tateNakayamaIso (r : ℤ) (x : tateCohomology M' r) :
   rw [tateNakayamaIso_apply, map_cup_toRes, ← cf.tateRangeIso_hom_fundamentalClass T,
     T.tateRangeIso_hom]
 
-/-- **The Tate–Nakayama isomorphism commutes with restriction** to an intermediate ground field. The
+/-- **The Tate–Nakayama isomorphism commutes with restriction** to an intermediate ground field. Let
+`φ : M' → M` commute with the action of the smaller Galois group. If `φ` carries `y` to the
+restriction of `x`, then the map induced by `φ` on the tensor products with the formation
+coefficients carries the Tate–Nakayama image of `y` to the restriction of the one of `x`. The
 restrictions are the ones to the image of the smaller Galois group in the larger one. -/
 theorem tateNakayamaIso_res (r : ℤ) (x : tateCohomology M r) (y : tateCohomology M' r)
     (h : _root_.TateCohomology.map _ hφ.toRes r y = res M T.galHom.range r x) :
@@ -243,7 +246,9 @@ theorem tateNakayamaIso_res (r : ℤ) (x : tateCohomology M r) (y : tateCohomolo
         congrArg _ (cf.tateNakayamaIso_apply big M r x).symm
 
 /-- **The Tate–Nakayama isomorphism commutes with corestriction** from an intermediate ground field.
-The corestrictions are the ones from the image of the smaller Galois group in the larger one. -/
+Let `φ : M' → M` commute with the action of the smaller Galois group. Then the Tate–Nakayama
+isomorphisms commute with the map induced by `φ`, followed by the corestriction from the image of the
+smaller Galois group in the larger one. -/
 theorem tateNakayamaIso_cor (r : ℤ) (y : tateCohomology M' r) :
     cor (M ⊗ big.rep F) T.galHom.range (r + 2)
         (_root_.TateCohomology.map _
