@@ -10,6 +10,7 @@ public import TauCeti.Probability.RandomSums.UnitRandomization
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.Probability.RandomSums.Norm.Sign
 
 /-!
@@ -18,6 +19,11 @@ import TauCeti.Probability.RandomSums.Norm.Sign
 Multiplying the vectors by scalars of modulus one does not change a random norm with a symmetric
 coefficient law (`TauCeti.SymmetricLaw 𝕜 id ν`), so freezing the coefficients leaves a random
 norm that depends only on their moduli (`MeasureTheory.Measure.lawNorm_ofReal_norm_smul`).
+
+Rotating the vectors by measurable unimodular scalar functions on an auxiliary probability space
+and averaging over that space leaves the random norm unchanged
+(`MeasureTheory.Measure.lawNorm_eq_eLpNorm_eLpNorm_sum_smul`); for the characters of the torus this
+is the averaging step that turns one-sided Fourier estimates into type and cotype bounds.
 
 Let `μ` be a unit law (`MeasureTheory.Measure.IsUnitLaw`), and let `aᵢ` be independent symmetric
 scalar coefficients with possibly different laws. The norm of `∑ aᵢ xᵢ` is obtained by freezing
@@ -84,6 +90,32 @@ theorem lawNorm_ofReal_norm_smul [SigmaFinite ν]
     funext i
     simp only [Pi.smul_apply', smul_smul, ← heq]
   rw [← hax, lawNorm_smul_of_forall_norm_eq_one hν ha]
+
+/-- **Averaging rotated random sums.** For a symmetric coefficient law `ν`, rotating each vector by
+a measurable unimodular scalar function `a · i` on a probability space `(Ω, μ)` and taking the
+iterated `Lˢ` norm, first over `Ω` and then over the coefficients, returns the random norm:
+`‖z ↦ ‖ω ↦ ∑ i, z i • a ω i • x i‖_{Lˢ(μ)}‖_{Lˢ(ν^ι)} = lawNorm ν s x`, at every moment `s`. -/
+theorem lawNorm_eq_eLpNorm_eLpNorm_sum_smul [SigmaFinite ν] (hν : TauCeti.SymmetricLaw 𝕜 id ν)
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {a : Ω → ι → 𝕜}
+    (ha : ∀ i, Measurable fun ω ↦ a ω i) (ha₁ : ∀ ω i, ‖a ω i‖ = 1) (x : ι → E) :
+    lawNorm ν s x = eLpNorm (fun z : ι → 𝕜 ↦ eLpNorm (fun ω ↦ ∑ i, z i • a ω i • x i) s μ) s
+      (Measure.pi fun _ : ι ↦ ν) := by
+  have hF := TauCeti.aestronglyMeasurable_sum_smul_prod (μ := Measure.pi fun _ : ι ↦ ν) (ν := μ)
+    (fun i (z : ι → 𝕜) ↦ z i) (fun i ω ↦ a ω i • x i)
+    (fun i ↦ (measurable_pi_apply i).aestronglyMeasurable)
+    (fun i ↦ (ha i).aestronglyMeasurable.smul_const (x i))
+  -- For each fixed `ω` the inner random norm is `lawNorm ν s x`, by rotation invariance.
+  have hω (ω : Ω) : eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, z i • a ω i • x i) s
+      (Measure.pi fun _ : ι ↦ ν) = lawNorm ν s x := by
+    rw [← lawNorm_smul_of_forall_norm_eq_one hν (ha₁ ω) x, lawNorm_def]
+    simp only [Pi.smul_apply']
+  rw [← TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hF, TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left hF]
+  simp only [hω]
+  rcases eq_or_ne s 0 with rfl | hs
+  · rw [eLpNorm_exponent_zero aestronglyMeasurable_const, lawNorm_def,
+      eLpNorm_exponent_zero (by fun_prop : Continuous fun z : ι → 𝕜 ↦
+        ∑ i, z i • x i).aestronglyMeasurable]
+  simp only [eLpNorm_const_of_isProbabilityMeasure _ hs, eNorm_eq_self]
 
 end Seminormed
 
