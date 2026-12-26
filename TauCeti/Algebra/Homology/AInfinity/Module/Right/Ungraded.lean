@@ -84,6 +84,8 @@ vectors over a matrix algebra is in
   operations.
 * `TauCeti.UngradedAInfinityRightModule.twistedDifferential`: the differential twisted by an
   element of the algebra.
+* `TauCeti.AInfinity.dgAct`: the operations `m₁ = dM`, `m₂` the right action, and zero beyond,
+  shared with the curved construction.
 * `TauCeti.IsUngradedDGRightModule.toUngradedAInfinityRightModule`: a differential right module as
   an `A∞` module.
 * `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital`: strict unitality for a family of
@@ -688,38 +690,53 @@ end UngradedAInfinityRightModule
 
 /-! ### Differential modules as `A∞` modules -/
 
-namespace IsUngradedDGRightModule
-
 variable [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
 
-/-- The operations of a differential right module: `m₁ = dM`, `m₂` is the right action and
-`m_{n+1} = 0` for `n ≥ 2`. -/
-private noncomputable def dgAct (dM : M →ₗ[R] M) :
+namespace AInfinity
+
+/-- The operations of a right module with a linear map `dM`, the algebra inputs first: `dgAct dM n`
+is `m_{n+1}`, where `m₁ = dM`, `m₂` is the right action and `m_{n+1} = 0` for `n ≥ 2`. These are the
+operations of a differential right module, ungraded
+(`TauCeti.IsUngradedDGRightModule.toUngradedAInfinityRightModule`) or curved
+(`TauCeti.IsCurvedDGRightModule.toCurvedAInfinityRightModule`). -/
+noncomputable def dgAct (dM : M →ₗ[R] M) :
     (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M)
   | 0 => MultilinearMap.constOfIsEmpty (RingHom.id R) _ dM
   | 1 => MultilinearMap.ofSubsingleton (RingHom.id R) A (M →ₗ[R] M) 0
     ((Algebra.lsmul R R M).toLinearMap ∘ₗ (opLinearEquiv R).toLinearMap)
   | _ + 2 => 0
 
-private theorem dgAct_apply_of_eq_zero (dM : M →ₗ[R] M) {n : ℕ} (hn : n = 0) (a : Fin n → A)
-    (m : M) : dgAct (R := R) dM n a m = dM m := by
+/-- The operation without algebra inputs is `dM`. The arity is only required to equal `0`, so that
+the lemma applies to arities such as `1 - 1`. -/
+theorem dgAct_apply_of_eq_zero (dM : M →ₗ[R] M) {n : ℕ} (hn : n = 0) (a : Fin n → A) (m : M) :
+    dgAct (R := R) dM n a m = dM m := by
   subst hn
   rfl
 
-private theorem dgAct_apply_of_eq_one (dM : M →ₗ[R] M) {n : ℕ} (hn : n = 1) (a : Fin n → A)
-    (m : M) : dgAct (R := R) dM n a m = op (a ⟨0, by omega⟩) • m := by
+/-- The operation with one algebra input is the right action. The arity is only required to equal
+`1`, so that the lemma applies to arities such as `2 - 1`. -/
+theorem dgAct_apply_of_eq_one (dM : M →ₗ[R] M) {n : ℕ} (hn : n = 1) (a : Fin n → A) (m : M) :
+    dgAct (R := R) dM n a m = op (a ⟨0, by omega⟩) • m := by
   subst hn
   rfl
 
-private theorem dgAct_eq_zero_of_two_le (dM : M →ₗ[R] M) {n : ℕ} (hn : 2 ≤ n) :
+/-- The operations with at least two algebra inputs vanish. -/
+theorem dgAct_eq_zero_of_two_le (dM : M →ₗ[R] M) {n : ℕ} (hn : 2 ≤ n) :
     dgAct (R := R) (A := A) dM n = 0 := by
   obtain ⟨n, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
   rfl
 
-private theorem dgAct_apply_of_two_le (dM : M →ₗ[R] M) {n : ℕ} (hn : 2 ≤ n) (a : Fin n → A)
-    (m : M) : dgAct (R := R) dM n a m = 0 := by
+/-- The operations with at least two algebra inputs vanish on all inputs. -/
+theorem dgAct_apply_of_two_le (dM : M →ₗ[R] M) {n : ℕ} (hn : 2 ≤ n) (a : Fin n → A) (m : M) :
+    dgAct (R := R) dM n a m = 0 := by
   rw [dgAct_eq_zero_of_two_le dM hn]
   rfl
+
+end AInfinity
+
+namespace IsUngradedDGRightModule
+
+open AInfinity
 
 variable {d : A →ₗ[R] A} {dM : M →ₗ[R] M}
 

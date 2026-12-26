@@ -66,13 +66,14 @@ insertions vanish, and the curved right modules are exactly the right `A∞` mod
 
 * `TauCeti.CurvedAInfinityRightModule.stasheffSum_toCurvedAInfinityAlgebra`: over an uncurved
   algebra the curved module Stasheff expression is the uncurved one.
-* `TauCeti.CurvedAInfinityRightModule.stasheffSum_zero` and
-  `TauCeti.CurvedAInfinityRightModule.stasheffSum_one`: the expressions of arities one and two,
-  written out.
+* `TauCeti.CurvedAInfinityRightModule.stasheffSum_zero`,
+  `TauCeti.CurvedAInfinityRightModule.stasheffSum_one` and
+  `TauCeti.CurvedAInfinityRightModule.stasheffSum_two`: the expressions of arities one, two and
+  three, written out.
 * `TauCeti.CurvedAInfinityRightModule.stasheffSum_eq_zero_of_m_eq_zero_of_three_le`: the
   expressions of arity at least four vanish when all operations of arity at least three do.
-* `TauCeti.CurvedAInfinityRightModule.taylor_tmul_one`: the Taylor map on the empty word is the
-  differential.
+* `TauCeti.CurvedAInfinityRightModule.taylor_tmul_one_eq_differential`: the Taylor map on the empty
+  word is the differential.
 * `TauCeti.CurvedAInfinityRightModule.differential_differential`: the unary operation squares to
   the right action of the curvature.
 
@@ -185,10 +186,8 @@ variable (𝒜 : CurvedAInfinityAlgebra R A)
 minus the right action of the curvature. -/
 theorem stasheffSum_zero :
     stasheffSum 𝒜 m x e d a 0 = m 1 (m 1 x ![]) ![] - m 2 x ![𝒜.curvature] := by
-  have h (y : M) (b : ℕ → A) : evalNat (m 1 y) b = m 1 y ![] :=
-    (evalNat_def _ _).trans (congrArg (m 1 y) (funext fun i : Fin 0 ↦ i.elim0))
   rw [stasheffSum_def, AInfinityRightModule.stasheffSum_def, AInfinity.curvatureInsertionSum_zero]
-  simp [h]
+  simp
 
 /-- **The curved module Stasheff expression of arity two**, on a module input `x` of degree `e`:
 `m₁^M(m₂^M(x, a)) - m₂^M(m₁^M(x), a) - (-1) ^ e m₂^M(x, m₁(a))`, the Leibniz expression, plus the
@@ -198,12 +197,30 @@ theorem stasheffSum_one :
       m 1 (m 2 x ![a 0]) ![] - m 2 (m 1 x ![]) ![a 0] -
           negOnePowCast R e • m 2 x ![𝒜.m 1 ![a 0]] +
         (m 3 x ![a 0, 𝒜.curvature] - m 3 x ![𝒜.curvature, a 0]) := by
-  have h (y : M) (b : ℕ → A) : evalNat (m 1 y) b = m 1 y ![] :=
-    (evalNat_def _ _).trans (congrArg (m 1 y) (funext fun i : Fin 0 ↦ i.elim0))
   rw [stasheffSum_def, AInfinityRightModule.stasheffSum_def, AInfinity.curvatureInsertionSum_one]
   simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add, add_zero,
     Nat.reduceSub, Nat.reduceAdd, Finset.Icc_self, Finset.sum_singleton]
-  simp [h, negOnePowCast_add, sub_eq_add_neg]
+  simp [negOnePowCast_add, sub_eq_add_neg]
+  abel
+
+/-- **The curved module Stasheff expression of arity three**, on a module input `x` of degree `e`
+and a first algebra input `a` of degree `d 0`: the associativity expression
+`m₂^M(m₂^M(x, a), b) - m₂^M(x, m₂(a, b))`, plus the differential of the ternary operation, plus the
+curvature insertions `m₄^M(x, a, m₀, b) - m₄^M(x, m₀, a, b) - m₄^M(x, a, b, m₀)`. When the ternary
+and quaternary operations vanish, only the associativity expression is left. -/
+theorem stasheffSum_two :
+    stasheffSum 𝒜 m x e d a 2 =
+      m 2 (m 2 x ![a 0]) ![a 1] - m 2 x ![𝒜.m 2 ![a 0, a 1]] +
+          (m 1 (m 3 x ![a 0, a 1]) ![] + m 3 (m 1 x ![]) ![a 0, a 1] +
+            negOnePowCast R e • m 3 x ![𝒜.m 1 ![a 0], a 1] +
+            negOnePowCast R (e + d 0) • m 3 x ![a 0, 𝒜.m 1 ![a 1]]) +
+        (m 4 x ![a 0, 𝒜.curvature, a 1] - m 4 x ![𝒜.curvature, a 0, a 1] -
+          m 4 x ![a 0, a 1, 𝒜.curvature]) := by
+  rw [stasheffSum_def, AInfinityRightModule.stasheffSum_def, AInfinity.curvatureInsertionSum_def]
+  simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add, add_zero,
+    Nat.reduceSub, Nat.reduceAdd, show Finset.Icc 1 2 = {1, 2} from rfl, Finset.Icc_self,
+    Finset.sum_insert (show 1 ∉ ({2} : Finset ℕ) by decide), Finset.sum_singleton]
+  simp [negOnePowCast_add, negOnePowCast_even even_two, sub_eq_add_neg]
   abel
 
 end CurvedAInfinityRightModule
@@ -287,7 +304,7 @@ theorem differential_apply (x : M) : MM.differential x = MM.m 1 x ![] :=
 
 /-- On the empty algebra word, the Taylor map is the differential. -/
 @[simp]
-theorem taylor_tmul_one (x : M) :
+theorem taylor_tmul_one_eq_differential (x : M) :
     MM.taylor (x ⊗ₜ[R] (1 : TensorWords R A)) = MM.differential x := by
   have hone : TensorWords.of R A 0 (PiTensorProduct.tprod R ![]) = 1 := by
     rw [TensorWords.of_tprod_eq_subword, TensorWords.subword_length_zero R _ le_rfl]
@@ -373,7 +390,7 @@ theorem toAInfinityRightModule_m (MM : CurvedAInfinityRightModule AA.toCurvedAIn
 /-- Regarding a curved right module over an uncurved algebra as a right `A∞` module keeps its
 Taylor map. -/
 @[simp]
-theorem toAInfinityRightModule_taylor
+theorem taylor_toAInfinityRightModule
     (MM : CurvedAInfinityRightModule AA.toCurvedAInfinityAlgebra M) :
     MM.toAInfinityRightModule.taylor = MM.taylor :=
   AInfinityRightModule.ofStasheff_taylor ..
@@ -381,7 +398,7 @@ theorem toAInfinityRightModule_taylor
 /-- Regarding a curved right module over an uncurved algebra as a right `A∞` module keeps its
 differential. -/
 @[simp]
-theorem toAInfinityRightModule_differential
+theorem differential_toAInfinityRightModule
     (MM : CurvedAInfinityRightModule AA.toCurvedAInfinityAlgebra M) :
     MM.toAInfinityRightModule.differential = MM.differential := by
   ext x
@@ -407,16 +424,16 @@ theorem toAInfinityRightModule_toCurvedAInfinityRightModule (MM : AInfinityRight
 
 /-- Regarding a right `A∞` module as a curved right module keeps its Taylor map. -/
 @[simp]
-theorem toCurvedAInfinityRightModule_taylor (MM : AInfinityRightModule AA M) :
+theorem taylor_toCurvedAInfinityRightModule (MM : AInfinityRightModule AA M) :
     MM.toCurvedAInfinityRightModule.taylor = MM.taylor := by
-  rw [← CurvedAInfinityRightModule.toAInfinityRightModule_taylor,
+  rw [← CurvedAInfinityRightModule.taylor_toAInfinityRightModule,
     toAInfinityRightModule_toCurvedAInfinityRightModule]
 
 /-- Regarding a right `A∞` module as a curved right module keeps its differential. -/
 @[simp]
-theorem toCurvedAInfinityRightModule_differential (MM : AInfinityRightModule AA M) :
+theorem differential_toCurvedAInfinityRightModule (MM : AInfinityRightModule AA M) :
     MM.toCurvedAInfinityRightModule.differential = MM.differential := by
-  rw [← CurvedAInfinityRightModule.toAInfinityRightModule_differential,
+  rw [← CurvedAInfinityRightModule.differential_toAInfinityRightModule,
     toAInfinityRightModule_toCurvedAInfinityRightModule]
 
 variable (AA) in

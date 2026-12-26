@@ -173,10 +173,7 @@ variable (m : ∀ k : ℕ, MultilinearMap (RingHom.id R) (fun _ : Fin k ↦ A) A
 theorem stasheffTerm_inner_zero (p t : ℕ) :
     stasheffTerm m d x p 0 t =
       negOnePowCast R (p : ℤ) • evalNat (m (p + 1 + t)) (replaceBlock x p 0 (m 0 ![])) := by
-  have h₀ : evalNat (m 0) (fun j ↦ x (p + j)) = m 0 ![] := by
-    rw [evalNat_def]
-    exact congrArg (m 0) (funext fun i ↦ i.elim0)
-  rw [stasheffTerm_of_even m d x Even.zero, h₀]
+  rw [stasheffTerm_of_even m d x Even.zero, evalNat_zero]
 
 /-- The left-hand side `(CSIₙ)` of the arity-`n` curved Stasheff identity: the sum of
 `TauCeti.AInfinity.stasheffTerm` over all decompositions `n = p + s + t`, including the inner

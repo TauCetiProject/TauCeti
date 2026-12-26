@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.AInfinity.Curved.DG
 public import TauCeti.Algebra.Homology.AInfinity.Curved.Module.Right.Basic
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Defs
+import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded
 
 /-!
 # Curved differential graded right modules as curved right `A∞` modules
@@ -62,7 +63,6 @@ of arity one, `d_M (d_M x) = m₂^M(x, m₀)`, is the equation `d_M (d_M x) = x 
 public section
 
 open MulOpposite
-open _root_.MultilinearMap (evalNat evalNat_def)
 
 namespace TauCeti
 
@@ -81,32 +81,29 @@ variable {R : Type uR} {A : Type uA} {M : Type uM}
 namespace IsCurvedDGRightModule
 
 /-- The operations of a curved differential graded right module with differential `dM`:
-`m₁^M = dM`, `m₂^M(x, a) = x a`, and zero otherwise. -/
+`m₁^M = dM`, `m₂^M(x, a) = x a`, and zero otherwise. They are the operations
+`TauCeti.AInfinity.dgAct` with the module input first. -/
 private noncomputable def dgRightModuleOperation (dM : M →ₗ[R] M) :
     (n : ℕ) → M →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin (n - 1) ↦ A) M
   | 0 => 0
-  | 1 => (MultilinearMap.constLinearEquivOfIsEmpty R (RingHom.id R) (fun _ : Fin 0 ↦ A)
-      M).toLinearMap ∘ₗ dM
-  | 2 => (MultilinearMap.ofSubsingletonₗ R (RingHom.id R) A M (0 : Fin 1)).toLinearMap ∘ₗ
-      LinearMap.mk₂ R (fun x a ↦ op a • x) (fun _ _ _ ↦ smul_add ..)
-        (fun _ _ _ ↦ (smul_comm ..).symm) (fun _ _ _ ↦ by rw [op_add, add_smul])
-        (fun _ _ _ ↦ by rw [op_smul, smul_assoc])
-  | _ + 3 => 0
+  | n + 1 => (AInfinity.dgAct dM n).flipLinear
 
 variable {dM : M →ₗ[R] M}
 
-private theorem dgRightModuleOperation_one_apply (x : M) :
-    dgRightModuleOperation (A := A) dM 1 x ![] = dM x :=
-  (rfl)
+private theorem dgRightModuleOperation_one_apply (x : M) (b : Fin 0 → A) :
+    dgRightModuleOperation dM 1 x b = dM x :=
+  (MultilinearMap.flipLinear_apply_apply ..).trans (AInfinity.dgAct_apply_of_eq_zero dM rfl b x)
 
-private theorem dgRightModuleOperation_two_apply (x : M) (b : A) :
-    dgRightModuleOperation dM 2 x ![b] = op b • x :=
-  (rfl)
+private theorem dgRightModuleOperation_two_apply (x : M) (b : Fin 1 → A) :
+    dgRightModuleOperation dM 2 x b = op (b 0) • x :=
+  (MultilinearMap.flipLinear_apply_apply ..).trans (AInfinity.dgAct_apply_of_eq_one dM rfl b x)
 
 private theorem dgRightModuleOperation_of_three_le {n : ℕ} (hn : 3 ≤ n) :
     dgRightModuleOperation (A := A) dM n = 0 := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  rfl
+  ext x b
+  exact (MultilinearMap.flipLinear_apply_apply ..).trans
+    (AInfinity.dgAct_apply_of_two_le dM (by omega) b x)
 
 /-- The operations of a curved differential graded right module satisfy every curved module
 Stasheff identity on a homogeneous module input. -/
@@ -119,7 +116,8 @@ private theorem stasheffSum_dgRightModuleOperation {h : IsCurvedDGAlgebra 𝒜 d
   | 0 =>
     rw [CurvedAInfinityRightModule.stasheffSum_zero, dgRightModuleOperation_one_apply,
       dgRightModuleOperation_one_apply, dgRightModuleOperation_two_apply,
-      IsCurvedDGAlgebra.curvature_toCurvedAInfinityAlgebra, hM.sq_eq, sub_self]
+      IsCurvedDGAlgebra.curvature_toCurvedAInfinityAlgebra, hM.sq_eq, Matrix.cons_val_zero,
+      sub_self]
   | 1 =>
     rw [CurvedAInfinityRightModule.stasheffSum_one, dgRightModuleOperation_of_three_le le_rfl,
       dgRightModuleOperation_two_apply, dgRightModuleOperation_two_apply,
@@ -128,22 +126,11 @@ private theorem stasheffSum_dgRightModuleOperation {h : IsCurvedDGAlgebra 𝒜 d
       hM.leibniz hx, negOnePow_smul_eq_negOnePowCast_smul (R := R)]
     simp
   | 2 =>
-    -- Only the two associativity terms survive: every other term has an operation of arity three
-    -- or four.
-    have key : dgRightModuleOperation dM 2 (dgRightModuleOperation dM 2 x ![a 0]) ![a 1] +
-        -dgRightModuleOperation dM 2 x ![a 0 * a 1] = 0 := by
-      rw [dgRightModuleOperation_two_apply, dgRightModuleOperation_two_apply,
-        dgRightModuleOperation_two_apply, op_mul, mul_smul, add_neg_cancel]
-    rw [CurvedAInfinityRightModule.stasheffSum_def, AInfinityRightModule.stasheffSum_def,
-      AInfinity.curvatureInsertionSum_def]
-    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
-      Nat.reduceSub, Nat.reduceAdd, show Finset.Icc 1 2 = {1, 2} from rfl,
-      Finset.sum_insert (show 1 ∉ ({2} : Finset ℕ) by decide), Finset.sum_singleton,
-      dgRightModuleOperation_of_three_le (n := 3) le_rfl,
-      dgRightModuleOperation_of_three_le (n := 4) (by norm_num)]
-    simpa [evalNat_def, IsCurvedDGAlgebra.toCurvedAInfinityAlgebra_m_two_apply,
-      negOnePowCast_even even_two, negOnePowCast_one,
-      dgRightModuleOperation_of_three_le (n := 3) le_rfl] using key
+    rw [CurvedAInfinityRightModule.stasheffSum_two, dgRightModuleOperation_of_three_le le_rfl,
+      dgRightModuleOperation_of_three_le (n := 4) (by norm_num), dgRightModuleOperation_two_apply,
+      dgRightModuleOperation_two_apply, dgRightModuleOperation_two_apply,
+      IsCurvedDGAlgebra.toCurvedAInfinityAlgebra_m_two_apply]
+    simp [mul_smul]
   | n + 3 =>
     exact CurvedAInfinityRightModule.stasheffSum_eq_zero_of_m_eq_zero_of_three_le _
       (fun _ ↦ dgRightModuleOperation_of_three_le)
@@ -163,18 +150,12 @@ noncomputable def toCurvedAInfinityRightModule (hM : IsCurvedDGRightModule h ℳ
     rw [InternalGrading.ofDecomposition_piece] at hx ⊢
     match n with
     | 0 =>
-      have hb : b = ![] := Subsingleton.elim _ _
-      subst hb
       rw [dgRightModuleOperation_one_apply]
       simpa using hM.isHomogeneous.map_mem hx
     | 1 =>
-      have hb' : b = ![b 0] := by
-        ext i
-        fin_cases i
-        rfl
       have hop : op (b 0) ∈ (InternalGrading.ofDecomposition 𝒜).opposite.piece (e 0) := by
         simpa using hb 0
-      rw [hb', dgRightModuleOperation_two_apply]
+      rw [dgRightModuleOperation_two_apply]
       simpa [add_comm] using SetLike.GradedSMul.smul_mem hop hx
     | n + 2 =>
       rw [dgRightModuleOperation_of_three_le (by omega), LinearMap.zero_apply, _root_.zero_apply]
@@ -197,14 +178,14 @@ module is its differential. -/
 @[simp]
 theorem toCurvedAInfinityRightModule_m_one_apply (x : M) (b : Fin 0 → A) :
     hM.toCurvedAInfinityRightModule.m 1 x b = dM x :=
-  (rfl)
+  dgRightModuleOperation_one_apply x b
 
 /-- The binary operation of the curved right `A∞` module of a curved differential graded right
 module is the action. -/
 @[simp]
 theorem toCurvedAInfinityRightModule_m_two_apply (x : M) (b : Fin 1 → A) :
     hM.toCurvedAInfinityRightModule.m 2 x b = op (b 0) • x :=
-  (rfl)
+  dgRightModuleOperation_two_apply x b
 
 /-- The operations of arity at least three of the curved right `A∞` module of a curved
 differential graded right module vanish. -/
@@ -224,8 +205,7 @@ is its differential. -/
 theorem differential_toCurvedAInfinityRightModule :
     hM.toCurvedAInfinityRightModule.differential = dM := by
   ext x
-  rw [CurvedAInfinityRightModule.differential_apply]
-  rfl
+  rw [CurvedAInfinityRightModule.differential_apply, toCurvedAInfinityRightModule_m_one_apply]
 
 end IsCurvedDGRightModule
 
