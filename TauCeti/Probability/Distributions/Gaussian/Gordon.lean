@@ -27,15 +27,16 @@ equal diagonals, that within each row the increments of `N(0, S)` are dominated 
 `N(0, T)`,
 `S (u, t) (u, t) + S (u, s) (u, s) - 2 S (u, t) (u, s) ≤` the same expression for `T`,
 and that across distinct rows the increments of `N(0, T)` are dominated by those of `N(0, S)`.
-Then for every real `τ`, the `N(0, S)`-probability that every row has a coordinate at least `τ`,
-that is `minᵤ maxₜ x (u, t) ≥ τ`, is at most the same `N(0, T)`-probability.
+Then for all real thresholds `τ u t`, the `N(0, S)`-probability that every row `u` has a coordinate
+`x (u, t) ≥ τ u t` is at most the same `N(0, T)`-probability. For one common threshold `τ` this is
+the event `minᵤ maxₜ x (u, t) ≥ τ`.
 
 For a single row this is Slepian's lemma, `TauCeti.Probability.slepian`.
 
 ## Main statements
 
 * `TauCeti.Probability.sum_sum_mul_iteratedFDeriv_two_prod_one_sub_prod_smoothTransition_nonneg`:
-  for the smooth cutoff `x ↦ ∏ u, (1 - ∏ t, ψ (c (τ - x (u, t))))`, the sum
+  for the smooth cutoff `x ↦ ∏ u, (1 - ∏ t, ψ (c (τ u t - x (u, t))))`, the sum
   `∑ p, ∑ q, (T p q - S p q) ∂_p∂_q f` of the Gaussian interpolation formula is nonnegative under
   the hypotheses of Gordon's inequality.
 * `TauCeti.Probability.gordon`: Gordon's inequality for tails.
@@ -44,13 +45,14 @@ For a single row this is Slepian's lemma, `TauCeti.Probability.slepian`.
 
 ## Implementation notes
 
-Write `ψ = Real.smoothTransition` and `h s = ψ (c (τ - s))` with `c > 0`, a smooth nonincreasing
-cutoff. The cutoff `f x = ∏ u, (1 - ∏ t, h (x (u, t)))` is a separated product over the rows
-`u`, each factor depending on the row `x (u, ·)` only, so its second partial derivatives are given
-by `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single_eq_mul_prod_erase` and
+Write `ψ = Real.smoothTransition` and `h u t s = ψ (c (τ u t - s))` with `c > 0`, smooth
+nonincreasing cutoffs. The cutoff `f x = ∏ u, (1 - ∏ t, h u t (x (u, t)))` is a separated product
+over the rows `u`, each factor depending on the row `x (u, ·)` only, so its second partial
+derivatives are given by
+`TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single_eq_mul_prod_erase` and
 `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_self_eq_mul_prod_erase`. For distinct
 coordinates `(u, t) ≠ (u, s)` within a row, `∂∂ f ≤ 0`, since the mixed partial derivatives of
-`∏ t, h (x (u, t))` are nonnegative
+`∏ t, h u t (x (u, t))` are nonnegative
 (`TauCeti.fderiv_fderiv_prod_smoothTransition_apply_single_single_nonneg`); the diagonal terms
 `p = q` carry the factor `T p p - S p p = 0` and cancel under equal variances. Across distinct
 rows, `∂∂ f ≥ 0`, as a product of two first partial derivatives of the sign of `c`
@@ -58,14 +60,15 @@ rows, `∂∂ f ≥ 0`, as a product of two first partial derivatives of the sig
 `S - T ≥ 0` between distinct coordinates of a row and `S - T ≤ 0` across rows, so the
 comparison principle `TauCeti.Probability.integral_le_integral_multivariateGaussian_of_sum_nonneg`
 applied with the roles of `S` and `T` exchanged gives `∫ f dN(0, S) ≤ ∫ f dN(0, T)`. For
-`c = n + 1 → ∞`, `f` tends pointwise to the indicator of `{x | ∀ u, ∃ t, τ ≤ x (u, t)}`, with
+`c = n + 1 → ∞`, `f` tends pointwise to the indicator of `{x | ∀ u, ∃ t, τ u t ≤ x (u, t)}`, with
 `|f| ≤ 1`, and dominated convergence concludes
 (`MeasureTheory.Measure.tendsto_integral_prod_one_sub_prod_smoothTransition`); the second
 derivative of `f` is bounded by
 `TauCeti.exists_forall_norm_iteratedFDeriv_prod_one_sub_prod_smoothTransition_le`.
 
-For the expectations, the tail inequality for all real `τ` says that `Z = minᵤ maxₜ x (u, t)` is
-stochastically larger under `N(0, T)` than under `N(0, S)`, which orders its expectations
+For the expectations, the tail inequality for all constant thresholds `τ` says that
+`Z = minᵤ maxₜ x (u, t)` is stochastically larger under `N(0, T)` than under `N(0, S)`, which
+orders its expectations
 (`MeasureTheory.Integrable.integral_le_integral_of_forall_measureReal_le`); `Z` is integrable
 because finite maxima and minima preserve integrability.
 
@@ -73,9 +76,14 @@ because finite maxima and minima preserve integrability.
 
 * Roman Vershynin, *High-Dimensional Probability: An Introduction with Applications in Data
   Science*, Cambridge University Press, 2018, Exercise 7.2.14 (pp. 167–168), stated there for
-  `τ ≥ 0`; the proof does not use the sign of `τ`.
+  one threshold `τ ≥ 0`; the proof does not use the sign of `τ`.
 * Yehoram Gordon, *Some inequalities for Gaussian processes and applications*, Israel Journal of
   Mathematics 50 (1985), 265–289.
+
+The tail inequality with one threshold for each coordinate is as in LML
+(https://github.com/anhhuyalex/LML at commit 93778672ff3007b90105bd134be23350752feb30, Apache 2.0),
+file `LeanMachineLearning/ForMathlib/Probability/Distributions/Gaussian/Matrix/GordonProcess.lean`
+(`measureReal_multivariateGaussian_forall_exists_le_of_covariance`).
 -/
 
 public section
@@ -89,7 +97,7 @@ variable {κ ι : Type*} [Fintype κ] [Fintype ι]
 /-- **The Gordon sign condition for a product of smooth cutoffs.** If `S` and `T` have equal
 diagonals, the increments of `S` within each row are dominated by those of `T`, and the
 increments of `T` across distinct rows are dominated by those of `S`, then for every real `c` the
-cutoff `f x = ∏ u, (1 - ∏ t, ψ (c (τ - x (u, t))))` satisfies
+cutoff `f x = ∏ u, (1 - ∏ t, ψ (c (τ u t - x (u, t))))` satisfies
 `∑ p, ∑ q, (T p q - S p q) ∂_p∂_q f(x) ≥ 0` at every `x`. -/
 theorem sum_sum_mul_iteratedFDeriv_two_prod_one_sub_prod_smoothTransition_nonneg
     [DecidableEq κ] [DecidableEq ι] {S T : Matrix (κ × ι) (κ × ι) ℝ}
@@ -98,33 +106,34 @@ theorem sum_sum_mul_iteratedFDeriv_two_prod_one_sub_prod_smoothTransition_nonneg
       T (u, t) (u, t) + T (u, s) (u, s) - 2 * T (u, t) (u, s))
     (hcross : ∀ u v, u ≠ v → ∀ t s, T (u, t) (u, t) + T (v, s) (v, s) - 2 * T (u, t) (v, s) ≤
       S (u, t) (u, t) + S (v, s) (v, s) - 2 * S (u, t) (v, s))
-    (c τ : ℝ) (x : EuclideanSpace ℝ (κ × ι)) :
+    (c : ℝ) (τ : κ → ι → ℝ) (x : EuclideanSpace ℝ (κ × ι)) :
     0 ≤ ∑ p, ∑ q, (T p q - S p q) * iteratedFDeriv ℝ 2
       (fun x : EuclideanSpace ℝ (κ × ι) ↦
-        ∏ u, (1 - ∏ t, Real.smoothTransition (c * (τ - x (u, t))))) x
+        ∏ u, (1 - ∏ t, Real.smoothTransition (c * (τ u t - x (u, t))))) x
         ![EuclideanSpace.single p 1, EuclideanSpace.single q 1] := by
-  set Φ : (ι → ℝ) → ℝ := fun y ↦ 1 - ∏ k, Real.smoothTransition (c * (τ - y k))
+  set Φ : κ → (ι → ℝ) → ℝ := fun u y ↦ 1 - ∏ k, Real.smoothTransition (c * (τ u k - y k))
   -- The coordinates of `x`, arranged in rows, so that the cutoff is a separated product of rows.
   let e : EuclideanSpace ℝ (κ × ι) ≃L[ℝ] (κ → ι → ℝ) :=
     (PiLp.continuousLinearEquiv 2 ℝ fun _ : κ × ι ↦ ℝ).trans
       (LinearEquiv.curry ℝ ℝ κ ι).toContinuousLinearEquiv
   have hfe : (fun x : EuclideanSpace ℝ (κ × ι) ↦
-      ∏ u, (1 - ∏ t, Real.smoothTransition (c * (τ - x (u, t))))) =
-      (fun z : κ → ι → ℝ ↦ ∏ u, Φ (z u)) ∘ e := funext fun x ↦ by simp [e, Φ]
+      ∏ u, (1 - ∏ t, Real.smoothTransition (c * (τ u t - x (u, t))))) =
+      (fun z : κ → ι → ℝ ↦ ∏ u, Φ u (z u)) ∘ e := funext fun x ↦ by simp [e, Φ]
   have he (p : κ × ι) : e (EuclideanSpace.single p 1) = Pi.single p.1 (Pi.single p.2 1) := by
     ext v s
     by_cases hv : v = p.1 <;> by_cases hs : s = p.2 <;> simp [e, Prod.ext_iff, hv, hs]
-  have hΦ : ContDiff ℝ 2 Φ := contDiff_const.sub (contDiff_prod fun t _ ↦
-    Real.smoothTransition.contDiff.comp (by fun_prop : ContDiff ℝ 2 fun y : ι → ℝ ↦ c * (τ - y t)))
-  have hΦ₀ (y : ι → ℝ) : 0 ≤ Φ y :=
+  have hΦ (u : κ) : ContDiff ℝ 2 (Φ u) := contDiff_const.sub (contDiff_prod fun t _ ↦
+    Real.smoothTransition.contDiff.comp
+      (by fun_prop : ContDiff ℝ 2 fun y : ι → ℝ ↦ c * (τ u t - y t)))
+  have hΦ₀ (u : κ) (y : ι → ℝ) : 0 ≤ Φ u y :=
     sub_nonneg.2 (Finset.prod_le_one₀ (fun _ _ ↦ Real.smoothTransition.nonneg _)
       fun _ _ ↦ Real.smoothTransition.le_one _)
-  have hDΦ : fderiv ℝ Φ = fun y ↦
-      -fderiv ℝ (fun z : ι → ℝ ↦ ∏ k, Real.smoothTransition (c * (τ - z k))) y :=
+  have hDΦ (u : κ) : fderiv ℝ (Φ u) = fun y ↦
+      -fderiv ℝ (fun z : ι → ℝ ↦ ∏ k, Real.smoothTransition (c * (τ u k - z k))) y :=
     funext fun y ↦ fderiv_const_sub _
   -- The first partial derivatives of a row factor are `c` times these nonnegative numbers.
-  have hD₀ (y : ι → ℝ) (t : ι) : 0 ≤ deriv Real.smoothTransition (c * (τ - y t)) *
-      ∏ k ∈ Finset.univ.erase t, Real.smoothTransition (c * (τ - y k)) :=
+  have hD₀ (u : κ) (y : ι → ℝ) (t : ι) : 0 ≤ deriv Real.smoothTransition (c * (τ u t - y t)) *
+      ∏ k ∈ Finset.univ.erase t, Real.smoothTransition (c * (τ u k - y k)) :=
     mul_nonneg (Real.smoothTransition.deriv_nonneg _)
       (Finset.prod_nonneg fun _ _ ↦ Real.smoothTransition.nonneg _)
   refine Finset.sum_nonneg fun p _ ↦ Finset.sum_nonneg fun q _ ↦ ?_
@@ -138,35 +147,38 @@ theorem sum_sum_mul_iteratedFDeriv_two_prod_one_sub_prod_smoothTransition_nonneg
     rcases eq_or_ne t s with rfl | hts
     · simp [hdiag]
     rw [fderiv_fderiv_prod_comp_eval_apply_single_self_eq_mul_prod_erase
-      (fun _ ↦ hΦ.contDiffAt), hDΦ, fderiv_fun_neg, neg_apply, neg_apply]
+      (fun u ↦ (hΦ u).contDiffAt)]
+    simp only [hDΦ, fderiv_fun_neg, neg_apply]
     exact mul_nonneg_of_nonpos_of_nonpos
       (by linarith [hrow u t s, hdiag (u, t), hdiag (u, s)])
       (mul_nonpos_of_nonpos_of_nonneg
-        (neg_nonpos.2 (fderiv_fderiv_prod_smoothTransition_apply_single_single_nonneg c τ _ hts))
-        (Finset.prod_nonneg fun _ _ ↦ hΦ₀ _))
+        (neg_nonpos.2
+          (fderiv_fderiv_prod_smoothTransition_apply_single_single_nonneg c (τ u) _ hts))
+        (Finset.prod_nonneg fun _ _ ↦ hΦ₀ _ _))
   · -- Across rows: `S - T ≤ 0` and the mixed partial derivative is a product of two first
     -- partial derivatives of the sign of `c`.
     rw [fderiv_fderiv_prod_comp_eval_apply_single_single_eq_mul_prod_erase
-      (fun _ ↦ hΦ.contDiffAt) huv, hDΦ, neg_apply, neg_apply,
-      fderiv_prod_smoothTransition_apply_single, fderiv_prod_smoothTransition_apply_single]
+      (fun u ↦ (hΦ u).contDiffAt) huv]
+    simp only [hDΦ, neg_apply, fderiv_prod_smoothTransition_apply_single]
     refine mul_nonneg (by linarith [hcross u v huv t s, hdiag (u, t), hdiag (v, s)])
-      (mul_nonneg ?_ (Finset.prod_nonneg fun _ _ ↦ hΦ₀ _))
-    nlinarith [mul_nonneg (mul_nonneg (hD₀ (e x u) t) (hD₀ (e x v) s)) (sq_nonneg c)]
+      (mul_nonneg ?_ (Finset.prod_nonneg fun _ _ ↦ hΦ₀ _ _))
+    nlinarith [mul_nonneg (mul_nonneg (hD₀ u (e x u) t) (hD₀ v (e x v) s)) (sq_nonneg c)]
 
 /-- **Gordon's inequality.** Let two centred Gaussian families indexed by `κ × ι`, arranged in
 rows `u ∈ κ`, have equal variances; suppose that within each row the increments of the first are
 dominated by those of the second, and across distinct rows the increments of the second are
-dominated by those of the first. Then for every real `τ` the probability that every row of the
-first family has a coordinate at least `τ` is at most the same probability for the second
-(Vershynin, *High-Dimensional Probability*, Exercise 7.2.14; Gordon 1985). -/
+dominated by those of the first. Then for all real thresholds `τ u t` the probability that every
+row `u` of the first family has a coordinate `(u, t)` at least `τ u t` is at most the same
+probability for the second (Vershynin, *High-Dimensional Probability*, Exercise 7.2.14, for one
+common threshold; Gordon 1985). -/
 theorem gordon [DecidableEq κ] [DecidableEq ι] {S T : Matrix (κ × ι) (κ × ι) ℝ}
     (hS : S.PosSemidef) (hT : T.PosSemidef) (hdiag : ∀ p, S p p = T p p)
     (hrow : ∀ u t s, S (u, t) (u, t) + S (u, s) (u, s) - 2 * S (u, t) (u, s) ≤
       T (u, t) (u, t) + T (u, s) (u, s) - 2 * T (u, t) (u, s))
     (hcross : ∀ u v, u ≠ v → ∀ t s, T (u, t) (u, t) + T (v, s) (v, s) - 2 * T (u, t) (v, s) ≤
-      S (u, t) (u, t) + S (v, s) (v, s) - 2 * S (u, t) (v, s)) (τ : ℝ) :
-    (multivariateGaussian 0 S).real {x | ∀ u, ∃ t, τ ≤ x (u, t)} ≤
-      (multivariateGaussian 0 T).real {x | ∀ u, ∃ t, τ ≤ x (u, t)} := by
+      S (u, t) (u, t) + S (v, s) (v, s) - 2 * S (u, t) (v, s)) (τ : κ → ι → ℝ) :
+    (multivariateGaussian 0 S).real {x | ∀ u, ∃ t, τ u t ≤ x (u, t)} ≤
+      (multivariateGaussian 0 T).real {x | ∀ u, ∃ t, τ u t ≤ x (u, t)} := by
   have hf (u : κ) (t : ι) : Measurable fun x : EuclideanSpace ℝ (κ × ι) ↦ x (u, t) := by
     fun_prop
   refine le_of_tendsto_of_tendsto'
@@ -210,6 +222,6 @@ theorem gordon_integral [DecidableEq κ] [DecidableEq ι] [Nonempty κ] [Nonempt
     ext x
     simp [Z, Finset.le_inf'_iff, Finset.le_sup'_iff]
   rw [hA]
-  exact gordon hS hT hdiag hrow hcross τ
+  exact gordon hS hT hdiag hrow hcross fun _ _ ↦ τ
 
 end TauCeti.Probability
