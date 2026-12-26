@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.Involution.Norm
 public import TauCeti.Algebra.Homology.Involution.WuClass
 import Mathlib.Algebra.Category.Grp.Zero
-import TauCeti.Algebra.Homology.Involution.QuasiIso
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
@@ -25,7 +24,8 @@ homology groups are Ranicki's groups `Q_n(C) = H_n(Hom_R(DC, C)_{hC₂})`.
 
 An element of degree `n` is a finite sum of terms `f ⊗ e_s` with `f` a pairing of degree `n - s`,
 and `d (f ⊗ e_{s + 1}) = d f ⊗ e_{s + 1} ± (f + (-1)^(s + 1) T f) ⊗ e_s`. The pullback along a chain
-map `K' ⟶ K` is functorial, and a homotopy equivalence induces a quasi-isomorphism.
+map `K' ⟶ K` is functorial, homotopic maps induce homotopic pullbacks, and a homotopy equivalence
+induces a homotopy equivalence.
 
 **Symmetrization.** The norm map of the transposition is Ranicki's symmetrization map `1 + T` from
 quadratic to symmetric structures (`TauCeti.ModuleWithInvolution.symmetrization`). The Wu classes of
@@ -42,6 +42,8 @@ bilinear forms. The symmetrization of the class of `b` is the class of the symme
 * `TauCeti.ModuleWithInvolution.quadraticPairingComplex`: the homotopy orbits `Hom_R(K, DK)_{hC₂}`
   of the transposition of pairings.
 * `TauCeti.ModuleWithInvolution.quadraticPairingComplexMap`: the map induced by a chain map.
+* `Homotopy.quadraticPairingComplexMap`, `HomotopyEquiv.quadraticPairingComplex`: the pullback of
+  elements of `Hom_R(K, DK)_{hC₂}` along homotopies and homotopy equivalences.
 * `TauCeti.ModuleWithInvolution.symmetrization`: symmetrization, from quadratic to symmetric
   structures.
 * `TauCeti.ModuleWithInvolution.singleQuadraticFormClass`: the quadratic structure of a form on a
@@ -149,15 +151,73 @@ theorem quadraticPairingIncl_quadraticPairingComplexMap_f (φ : K' ⟶ K) (s : �
       (J.pairingComplexMap φ φ).f p ≫ J.quadraticPairingIncl K' s h :=
   ChainComplex.homotopyOrbitsIncl_homotopyOrbitsMap_f _ _ s h
 
-/-- **Homotopy invariance of the homotopy orbits of the transposition.** A homotopy equivalence
-`K' ≃ K` induces a quasi-isomorphism `Hom_R(K, DK)_{hC₂} ⟶ Hom_R(K', DK')_{hC₂}`, although the
-homotopies witnessing the equivalence of complexes of pairings need not commute with
+end TauCeti.ModuleWithInvolution
+
+namespace Homotopy
+
+open TauCeti TauCeti.ModuleWithInvolution
+
+variable {R : Type u} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
+  {K K' : ChainComplex (ModuleCat.{v} R) ℤ} {φ₁ φ₂ : K' ⟶ K}
+
+/-- **Homotopic chain maps induce homotopic maps on quadratic structures.** A homotopy from `φ₁` to
+`φ₂` gives a homotopy between the pullbacks `Hom_R(K, DK)_{hC₂} ⟶ Hom_R(K', DK')_{hC₂}` along `φ₁`
+and `φ₂`, although the homotopy between the pullbacks of pairings does not commute with
 transposition. -/
+def quadraticPairingComplexMap (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M) :
+    Homotopy (J.quadraticPairingComplexMap φ₁) (J.quadraticPairingComplexMap φ₂) :=
+  (h.pairingComplexMap h J).homotopyOrbitsMap _ _ (h.pairingSquare J)
+    (fun _ _ _ _ hki _ ↦ h.transpose_pairingComplexMap_hom J hki)
+    fun i j _ ↦ h.transpose_pairingSquare J i j
+
+end Homotopy
+
+namespace HomotopyEquiv
+
+open TauCeti.ModuleWithInvolution
+
+variable {R : Type u} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
+  {K K' : ChainComplex (ModuleCat.{v} R) ℤ}
+
+/-- **Homotopy invariance of the homotopy orbits of the transposition.** A homotopy equivalence
+`K' ≃ K` induces a homotopy equivalence `Hom_R(K, DK)_{hC₂} ≃ Hom_R(K', DK')_{hC₂}`. -/
+def quadraticPairingComplex (e : HomotopyEquiv K' K) (J : TauCeti.ModuleWithInvolution R M) :
+    HomotopyEquiv (J.quadraticPairingComplex K) (J.quadraticPairingComplex K') where
+  hom := J.quadraticPairingComplexMap e.hom
+  inv := J.quadraticPairingComplexMap e.inv
+  homotopyHomInvId := (Homotopy.ofEq (quadraticPairingComplexMap_comp J _ _).symm).trans <|
+    (e.homotopyInvHomId.quadraticPairingComplexMap J).trans
+      (.ofEq (quadraticPairingComplexMap_id J K))
+  homotopyInvHomId := (Homotopy.ofEq (quadraticPairingComplexMap_comp J _ _).symm).trans <|
+    (e.homotopyHomInvId.quadraticPairingComplexMap J).trans
+      (.ofEq (quadraticPairingComplexMap_id J K'))
+
+/-- The homotopy equivalence of homotopy orbits is the pullback along the forward map. -/
+@[simp]
+theorem quadraticPairingComplex_hom (e : HomotopyEquiv K' K)
+    (J : TauCeti.ModuleWithInvolution R M) :
+    (e.quadraticPairingComplex J).hom = J.quadraticPairingComplexMap e.hom :=
+  (rfl)
+
+/-- Its inverse is the pullback along the inverse map. -/
+@[simp]
+theorem quadraticPairingComplex_inv (e : HomotopyEquiv K' K)
+    (J : TauCeti.ModuleWithInvolution R M) :
+    (e.quadraticPairingComplex J).inv = J.quadraticPairingComplexMap e.inv :=
+  (rfl)
+
+end HomotopyEquiv
+
+namespace TauCeti.ModuleWithInvolution
+
+variable {R : Type u} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
+  (J : ModuleWithInvolution R M) {K K' : ChainComplex (ModuleCat.{v} R) ℤ}
+
+/-- A homotopy equivalence `K' ≃ K` induces a quasi-isomorphism
+`Hom_R(K, DK)_{hC₂} ⟶ Hom_R(K', DK')_{hC₂}`. -/
 theorem quasiIso_quadraticPairingComplexMap (e : HomotopyEquiv K' K) :
     QuasiIso (J.quadraticPairingComplexMap e.hom) :=
-  have : QuasiIso (J.pairingComplexMap e.hom e.hom) := by
-    simpa using (e.pairingComplex e J).quasiIso_hom
-  ChainComplex.quasiIso_homotopyOrbitsMap _ _ _ _
+  (e.quadraticPairingComplex J).quasiIso_hom
 
 /-- **The homology of `Hom_R(DC, DDC)_{hC₂}` depends only on the homotopy type of `C`.**
 A homotopy equivalence `C' ≃ C` induces a quasi-isomorphism

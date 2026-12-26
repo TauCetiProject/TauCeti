@@ -476,20 +476,6 @@ namespace Homotopy
 variable {C : Type u} [Category.{v} C] [Preadditive C] {X Y : ChainComplex C ℤ} {T : X ⟶ X}
   {T' : Y ⟶ Y} {f g : X ⟶ Y}
 
-/-- If `T H T' - H = G d - d G`, then `H T' = T H + T G d - d T G`. -/
-private lemma hom_comp_f_eq (hT : T ≫ T = 𝟙 X) {H : Homotopy f g}
-    {G : (i j : ℤ) → (X.X i ⟶ Y.X j)}
-    (hG : ∀ i j k l, k + 1 = i → i + 1 = j → j + 1 = l →
-      T.f i ≫ H.hom i j ≫ T'.f j - H.hom i j = G i l ≫ Y.d l j - X.d i k ≫ G k j)
-    {i j k l : ℤ} (hki : k + 1 = i) (hij : i + 1 = j) (hjl : j + 1 = l) :
-    H.hom i j ≫ T'.f j =
-      T.f i ≫ H.hom i j + T.f i ≫ G i l ≫ Y.d l j - X.d i k ≫ T.f k ≫ G k j := by
-  rw [← HomologicalComplex.f_comp_f_of_comp_eq_id_assoc hT i (H.hom i j ≫ T'.f j),
-    eq_add_of_sub_eq (hG i j k l hki hij hjl),
-    ← HomologicalComplex.Hom.comm_assoc]
-  simp only [Preadditive.comp_add, Preadditive.comp_sub]
-  abel
-
 variable [HasProductsOfShape ℕ C] {hT : T ≫ T = 𝟙 X} {hT' : T' ≫ T' = 𝟙 Y}
 
 /-- The coefficients of the homotopy between maps of homotopy fixed points, from degree `n` to
@@ -530,9 +516,9 @@ private lemma homotopyFixedPointsMap_comm (H : Homotopy f g) (hf : T ≫ f = f �
   have hXTG {a b : ℤ} (h : a = b) (c : ℤ) :=
     X.XIsoOfEq_hom_comp_family (fun i ↦ T.f i ≫ G i c) h
   have hHT := X.homotopyFixedPointsCoeff T hT n s ≫=
-    hom_comp_f_eq hT hG (show n - 1 + s + 1 = n + s by ring)
-      (show n + s + 1 = n + (s + 1 : ℕ) by push_cast; ring)
-      (show n + (s + 1 : ℕ) + 1 = n + 1 + (s + 1 : ℕ) by ring)
+    HomologicalComplex.comp_eq_add_sub_of_f_comp_comp_sub_eq hT
+      (hG (n + s) (n + (s + 1 : ℕ)) (n - 1 + s) (n + 1 + (s + 1 : ℕ)) (by ring)
+        (by push_cast; ring) (by ring))
   have hc' := X.homotopyFixedPointsCoeff T hT n (s + 1) ≫= hc
   simp only [Preadditive.comp_add, Preadditive.comp_sub] at hHT hc'
   rcases s with _ | s <;>

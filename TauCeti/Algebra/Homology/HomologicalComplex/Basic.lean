@@ -35,7 +35,9 @@ mutually inverse in each degree (`HomologicalComplex.hom_inv_id_f`,
 `HomologicalComplex.inv_hom_id_f`), more generally that a one-sided inverse of a morphism of
 complexes is one in each degree (`HomologicalComplex.f_comp_f_of_comp_eq_id`), that for an
 endomorphism `T` of a complex the maps `1 + a T` commute with the differential
-(`HomologicalComplex.id_add_zsmul_f_comp_d`), that the zero map is a quasi-isomorphism in a degree
+(`HomologicalComplex.id_add_zsmul_f_comp_d`), how a morphism between terms which commutes with
+involutions up to a boundary passes them
+(`HomologicalComplex.comp_eq_add_sub_of_f_comp_comp_sub_eq`), that the zero map is a quasi-isomorphism in a degree
 exactly when both complexes are exact there (`HomologicalComplex.quasiIsoAt_zero_iff`), that
 families of
 morphisms out of or into the terms of a complex absorb the transports between equal degrees
@@ -443,6 +445,16 @@ terms commute with the differential. -/
 lemma id_add_zsmul_f_comp_d (T : K ⟶ K) (a : ℤ) (i j : ι) :
     (𝟙 _ + a • T.f i) ≫ K.d i j = K.d i j ≫ (𝟙 _ + a • T.f j) := by
   simp [Preadditive.add_comp, Preadditive.comp_add]
+
+/-- Let `T` be an involution of a complex and let `t` be an endomorphism of a term of another
+complex. If `T h t - h = g d - d g'`, then `h t = T h + T g d - d T g'`. -/
+lemma comp_eq_add_sub_of_f_comp_comp_sub_eq {L : HomologicalComplex C c} {T : K ⟶ K}
+    (hT : T ≫ T = 𝟙 K) {i j k l : ι} {t : L.X j ⟶ L.X j} {h : K.X i ⟶ L.X j} {g : K.X i ⟶ L.X l}
+    {g' : K.X k ⟶ L.X j} (hg : T.f i ≫ h ≫ t - h = g ≫ L.d l j - K.d i k ≫ g') :
+    h ≫ t = T.f i ≫ h + T.f i ≫ g ≫ L.d l j - K.d i k ≫ T.f k ≫ g' := by
+  rw [← f_comp_f_of_comp_eq_id_assoc hT i (h ≫ t), eq_add_of_sub_eq hg, ← Hom.comm_assoc]
+  simp only [Preadditive.comp_add, Preadditive.comp_sub]
+  abel
 
 /-- In a complex exact in degree `j`, the map onto the cycles in degree `j` from the preceding
 degree is an epimorphism. -/

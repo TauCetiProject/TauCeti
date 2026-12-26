@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.HomologicalComplex
+public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 import Mathlib.CategoryTheory.Linear.Basic
@@ -42,6 +42,8 @@ map `X ⟶ X_{hC₂}`, `x ↦ x ⊗ e₀`.
 * `ChainComplex.homotopyOrbitsDesc`: the morphism out of `X_{hC₂}` with given restrictions.
 * `ChainComplex.homotopyOrbitsMap`: the chain map induced by an equivariant chain map.
 * `ChainComplex.homotopyOrbitsι`: the chain map `X ⟶ X_{hC₂}`, `x ↦ x ⊗ e₀`.
+* `Homotopy.homotopyOrbitsMap`: the homotopy between maps of homotopy orbits induced by a homotopy
+  which commutes with the involutions up to a second homotopy.
 
 ## Main results
 
@@ -318,3 +320,156 @@ lemma homotopyOrbitsι_comp_homotopyOrbitsMap (f : X ⟶ Y) (hf : T ≫ f = f �
   simp
 
 end ChainComplex
+
+namespace Homotopy
+
+/-! ### Homotopies -/
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasCoproductsOfShape ℕ C]
+  {X Y : ChainComplex C ℤ} {T : X ⟶ X} {T' : Y ⟶ Y} {f g : X ⟶ Y}
+  {hT : T ≫ T = 𝟙 X} {hT' : T' ≫ T' = 𝟙 Y}
+
+/-- The homotopy between maps of homotopy orbits from degree `n` to degree `m`, on the summand `X_p`
+in position `s`: `H x ⊗ e₀` for `s = 0`, and `H x ⊗ e_{s + 1} + (-1)ⁿ L x ⊗ e_s` for `s + 1`, where
+`L` is a family of degree `2`. -/
+private def homotopyOrbitsMapCoeff (H : Homotopy f g) (L : (i j : ℤ) → (X.X i ⟶ Y.X j)) (n m : ℤ) :
+    ∀ (s : ℕ) (p : ℤ), p + s = n → (X.X p ⟶ (Y.homotopyOrbits T' hT').X m)
+  | 0, p, _ => H.hom p m ≫ Y.homotopyOrbitsIncl T' hT' 0 (by simp)
+  | s + 1, p, _ => H.hom p (m - (s + 1 : ℕ)) ≫ Y.homotopyOrbitsIncl T' hT' (s + 1) (by omega) +
+      n.negOnePow • L p (m - s) ≫ Y.homotopyOrbitsIncl T' hT' s (by omega)
+
+@[reassoc]
+private lemma homotopyOrbitsIncl_zero_desc_coeff (H : Homotopy f g)
+    (L : (i j : ℤ) → (X.X i ⟶ Y.X j)) {n m p q : ℤ} (h : p + (0 : ℕ) = n) (h' : q + (0 : ℕ) = m) :
+    X.homotopyOrbitsIncl T hT 0 h ≫
+        X.homotopyOrbitsDesc T hT (homotopyOrbitsMapCoeff (hT' := hT') H L n m) =
+      H.hom p q ≫ Y.homotopyOrbitsIncl T' hT' 0 h' := by
+  obtain rfl : q = m := by simpa using h'
+  rw [ChainComplex.homotopyOrbitsIncl_desc, homotopyOrbitsMapCoeff]
+
+@[reassoc]
+private lemma homotopyOrbitsIncl_succ_desc_coeff (H : Homotopy f g)
+    (L : (i j : ℤ) → (X.X i ⟶ Y.X j)) {n m p q r : ℤ} (s : ℕ) (h : p + (s + 1 : ℕ) = n)
+    (h' : q + (s + 1 : ℕ) = m) (h'' : r + s = m) :
+    X.homotopyOrbitsIncl T hT (s + 1) h ≫
+        X.homotopyOrbitsDesc T hT (homotopyOrbitsMapCoeff (hT' := hT') H L n m) =
+      H.hom p q ≫ Y.homotopyOrbitsIncl T' hT' (s + 1) h' +
+        n.negOnePow • L p r ≫ Y.homotopyOrbitsIncl T' hT' s h'' := by
+  obtain rfl : q = m - (s + 1 : ℕ) := by omega
+  obtain rfl : r = m - s := by omega
+  rw [ChainComplex.homotopyOrbitsIncl_desc, homotopyOrbitsMapCoeff]
+
+/-- The homotopy identity for `homotopyOrbitsMap`, on each summand. -/
+private lemma homotopyOrbitsMap_comm (H : Homotopy f g) (hf : T ≫ f = f ≫ T')
+    (hg : T ≫ g = g ≫ T') {L : (i j : ℤ) → (X.X i ⟶ Y.X j)}
+    (hL : ∀ i j k l, k + 1 = i → i + 1 = j → j + 1 = l →
+      H.hom i j ≫ T'.f j = T.f i ≫ H.hom i j + L i l ≫ Y.d l j - X.d i k ≫ L k j)
+    (hL' : ∀ i j, i + 2 = j → L i j ≫ T'.f j = -T.f i ≫ L i j) (n : ℤ) :
+    (ChainComplex.homotopyOrbitsMap hT hT' f hf).f n =
+      (X.homotopyOrbits T hT).d n (n - 1) ≫
+          X.homotopyOrbitsDesc T hT (homotopyOrbitsMapCoeff H L (n - 1) n) +
+        X.homotopyOrbitsDesc T hT (homotopyOrbitsMapCoeff H L n (n + 1)) ≫
+          (Y.homotopyOrbits T' hT').d (n + 1) n +
+        (ChainComplex.homotopyOrbitsMap hT hT' g hg).f n := by
+  ext s p hp
+  have hc := H.comm p
+  rw [dNext_eq _ (show (ComplexShape.down ℤ).Rel p (p - 1) by simp),
+    prevD_eq _ (show (ComplexShape.down ℤ).Rel (p + 1) p by simp)] at hc
+  rcases s with _ | s
+  · have h₁ : p - 1 + (0 : ℕ) = n - 1 := by omega
+    have h₂ : p + 1 + (0 : ℕ) = n + 1 := by omega
+    simp [ChainComplex.homotopyOrbitsIncl_zero_d_assoc _ _ _ hp h₁,
+      homotopyOrbitsIncl_zero_desc_coeff_assoc H L hp h₂,
+      homotopyOrbitsIncl_zero_desc_coeff H L h₁ hp,
+      ChainComplex.homotopyOrbitsIncl_zero_d _ _ _ h₂ hp, hc, Preadditive.add_comp]
+  have h₁ : p - 1 + (s + 1 : ℕ) = n - 1 := by omega
+  have h₂ : p + 1 + (s + 1 : ℕ) = n + 1 := by omega
+  have h₃ : p + s = n - 1 := by push_cast at hp; omega
+  have h₄ : p + 2 + s = n + 1 := by push_cast at hp; omega
+  have h₅ : p + 1 + s = n := by push_cast at hp; omega
+  have hHT := hL p (p + 1) (p - 1) (p + 2) (by omega) rfl (by omega)
+  have hLT := hL' p (p + 2) rfl
+  -- All signs are `(-1)ᵖ` and `(-1)ˢ`; in each of the cases the terms cancel in pairs.
+  rcases s with _ | s
+  · obtain rfl : n = p + 1 := by omega
+    simp only [Preadditive.comp_add, ChainComplex.homotopyOrbitsIncl_succ_d_assoc _ _ _ _ hp h₁ h₃,
+      homotopyOrbitsIncl_succ_desc_coeff_assoc H L _ hp h₂ h₄,
+      homotopyOrbitsIncl_succ_desc_coeff H L _ h₁ hp h₅,
+      homotopyOrbitsIncl_zero_desc_coeff H L h₃ h₅,
+      ChainComplex.homotopyOrbitsIncl_succ_d _ _ _ _ h₂ hp h₅,
+      ChainComplex.homotopyOrbitsIncl_zero_d _ _ _ h₄ h₅,
+      ChainComplex.homotopyOrbitsIncl_homotopyOrbitsMap_f, Preadditive.add_comp, Category.assoc,
+      Preadditive.zsmul_comp, Preadditive.comp_zsmul, Category.id_comp, hc, reassoc_of% hHT,
+      Preadditive.sub_comp, Units.smul_def]
+    rcases Int.units_eq_one_or p.negOnePow with h | h <;>
+    · simp [h, Int.negOnePow_succ]
+      abel
+  · have h₆ : p + 2 + (s : ℕ) = n := by push_cast at hp; omega
+    simp only [Preadditive.comp_add, ChainComplex.homotopyOrbitsIncl_succ_d_assoc _ _ _ _ hp h₁ h₃,
+      homotopyOrbitsIncl_succ_desc_coeff_assoc H L _ hp h₂ h₄,
+      homotopyOrbitsIncl_succ_desc_coeff H L _ h₁ hp h₅,
+      homotopyOrbitsIncl_succ_desc_coeff H L _ h₃ h₅ h₆,
+      ChainComplex.homotopyOrbitsIncl_succ_d _ _ _ _ h₂ hp h₅,
+      ChainComplex.homotopyOrbitsIncl_succ_d _ _ _ _ h₄ h₅ h₆,
+      ChainComplex.homotopyOrbitsIncl_homotopyOrbitsMap_f, Preadditive.add_comp, Category.assoc,
+      Preadditive.zsmul_comp, Preadditive.comp_zsmul, Category.id_comp, hc, reassoc_of% hHT,
+      reassoc_of% hLT, Preadditive.sub_comp, Units.smul_def]
+    obtain rfl : n = p + 2 + s := h₆.symm
+    rcases Int.units_eq_one_or p.negOnePow with h | h <;>
+    rcases neg_one_pow_eq_or ℤ s with h' | h' <;>
+    · simp [h, h', Int.negOnePow_add, Int.negOnePow_sub, pow_succ, Int.negOnePow_even 2 even_two,
+        Int.coe_negOnePow_natCast]
+      abel
+
+variable (H : Homotopy f g) (hf : T ≫ f = f ≫ T') (hg : T ≫ g = g ≫ T')
+  (G : (i j : ℤ) → (X.X i ⟶ Y.X j))
+  (hG : ∀ i j k l, k + 1 = i → i + 1 = j → j + 1 = l →
+    T.f i ≫ H.hom i j ≫ T'.f j - H.hom i j = G i l ≫ Y.d l j - X.d i k ≫ G k j)
+  (hG' : ∀ i j, i + 2 = j → T.f i ≫ G i j ≫ T'.f j = -G i j)
+
+/-- **Homotopies of maps of homotopy orbits.** Let `H` be a homotopy between equivariant chain maps
+`f` and `g` from `X` to `Y`. It need not commute with the involutions, but suppose that its failure
+to do so is the boundary `G d - d G` of a family `G` of degree `2` which is anti-invariant,
+`T G T' = -G`. Then `f` and `g` induce homotopic maps `X_{hC₂} ⟶ Y_{hC₂}`: the homotopy sends
+`x ⊗ e₀` to `H x ⊗ e₀`, and `x ⊗ e_{s + 1}` of degree `n` to
+`H x ⊗ e_{s + 1} + (-1)ⁿ G (T x) ⊗ e_s`. The hypotheses on `H` and `G` are those of
+`Homotopy.homotopyFixedPointsMap`. -/
+def homotopyOrbitsMap :
+    Homotopy (ChainComplex.homotopyOrbitsMap hT hT' f hf)
+      (ChainComplex.homotopyOrbitsMap hT hT' g hg) where
+  hom n m := if n + 1 = m then
+    X.homotopyOrbitsDesc T hT (homotopyOrbitsMapCoeff H (fun i j ↦ T.f i ≫ G i j) n m) else 0
+  zero n m h := ite_eq_right (by simpa using h)
+  comm n := by
+    rw [dNext_eq _ (show (ComplexShape.down ℤ).Rel n (n - 1) by simp),
+      prevD_eq _ (show (ComplexShape.down ℤ).Rel (n + 1) n by simp),
+      ite_eq_left (by omega), ite_eq_left rfl]
+    refine homotopyOrbitsMap_comm H hf hg (fun i j k l hki hij hjl ↦ ?_) (fun i j hij ↦ ?_) n
+    · simpa using
+        HomologicalComplex.comp_eq_add_sub_of_f_comp_comp_sub_eq hT (hG i j k l hki hij hjl)
+    · rw [Category.assoc, hG' i j hij, HomologicalComplex.f_comp_f_of_comp_eq_id_assoc hT]
+
+/-- The homotopy between maps of homotopy orbits sends `x ⊗ e₀` to `H x ⊗ e₀`. -/
+@[reassoc]
+lemma homotopyOrbitsIncl_zero_homotopyOrbitsMap_hom {n m p q : ℤ} (h : p + (0 : ℕ) = n)
+    (h' : q + (0 : ℕ) = m) :
+    X.homotopyOrbitsIncl T hT 0 h ≫
+        (H.homotopyOrbitsMap (hT := hT) (hT' := hT') hf hg G hG hG').hom n m =
+      H.hom p q ≫ Y.homotopyOrbitsIncl T' hT' 0 h' := by
+  by_cases hnm : n + 1 = m
+  · simp [homotopyOrbitsMap, hnm, homotopyOrbitsIncl_zero_desc_coeff H _ h h']
+  · rw [Homotopy.zero _ n m (by simpa using hnm), H.zero _ _ (by simp; omega), Limits.zero_comp,
+      Limits.comp_zero]
+
+/-- The homotopy between maps of homotopy orbits sends `x ⊗ e_{s + 1}`, of degree `n`, to
+`H x ⊗ e_{s + 1} + (-1)ⁿ G (T x) ⊗ e_s`. -/
+@[reassoc]
+lemma homotopyOrbitsIncl_succ_homotopyOrbitsMap_hom {n m p q r : ℤ} (hnm : n + 1 = m) (s : ℕ)
+    (h : p + (s + 1 : ℕ) = n) (h' : q + (s + 1 : ℕ) = m) (h'' : r + s = m) :
+    X.homotopyOrbitsIncl T hT (s + 1) h ≫
+        (H.homotopyOrbitsMap (hT := hT) (hT' := hT') hf hg G hG hG').hom n m =
+      H.hom p q ≫ Y.homotopyOrbitsIncl T' hT' (s + 1) h' +
+        n.negOnePow • T.f p ≫ G p r ≫ Y.homotopyOrbitsIncl T' hT' s h'' := by
+  simp [homotopyOrbitsMap, hnm, homotopyOrbitsIncl_succ_desc_coeff H _ s h h' h'']
+
+end Homotopy
