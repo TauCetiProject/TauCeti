@@ -12,6 +12,7 @@ import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Order.Ring.Abs
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Order.Fin.Interlacing
 
 /-!
@@ -388,8 +389,8 @@ theorem eval_derivative_nodal_castSucc_mul_eval_derivative_nodal_succ_neg {n : �
   have hi : n + 1 - 1 - (i.castSucc : ℕ) = n + 1 - 1 - (i.succ : ℕ) + 1 := by
     simp only [Fin.val_castSucc, Fin.val_succ]
     omega
-  rwa [hi, pow_succ, mul_neg_one, mul_mul_mul_comm, neg_mul, ← mul_pow, neg_one_mul, neg_neg,
-    one_pow, neg_one_mul, neg_pos] at h
+  rw [hi, mul_mul_mul_comm, TauCeti.neg_one_pow_add_mul_neg_one_pow] at h
+  simpa using h
 
 /-- At a point `c` above all the nodes, the nodal polynomial `∏ i ∈ s, (X - v i)` is positive. -/
 theorem eval_nodal_pos_of_forall_lt (hc : ∀ i ∈ s, v i < c) : 0 < (nodal s v).eval c := by

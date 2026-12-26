@@ -9,13 +9,13 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
-import Mathlib.Analysis.Convex.Measure
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.FieldTheory.IsRealClosed.Real
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.Convex.CoordinateSimplex
+import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecialFunctions.Gamma.Dirichlet.Simplex
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
@@ -87,6 +87,10 @@ private theorem interlacing_toDual (hx : x ∈ interlacingBox a) (i : Fin n) :
       OrderDual.toDual (x i) < OrderDual.toDual (a i.castSucc) :=
   ⟨(hx i trivial).2.dual, (hx i trivial).1.dual⟩
 
+private theorem strictMono_nodes_of_mem_interlacingBox (hx : x ∈ interlacingBox a) :
+    StrictMono a :=
+  strictAnti_toDual_comp_iff.1 (strictAnti_right_of_strictInterlacing (interlacing_toDual hx))
+
 private theorem strictMono_of_mem_interlacingBox (hx : x ∈ interlacingBox a) : StrictMono x :=
   strictAnti_toDual_comp_iff.1 (strictAnti_left_of_strictInterlacing (interlacing_toDual hx))
 
@@ -109,39 +113,37 @@ private theorem residue_pos (hx : x ∈ interlacingBox a) (j : Fin (n + 1)) :
 /-- The residues sum to `1`, the leading coefficient of `∏ᵢ (X - xᵢ)`. -/
 private theorem sum_residue (ha : Function.Injective a) (x : Fin n → ℝ) :
     ∑ j, residue a x j = 1 := by
-  have hdeg : (∏ i, (X - C (x i))).degree = (n : WithBot ℕ) := by
-    rw [degree_prod]
-    simp
   have h := Lagrange.leadingCoeff_eq_sum (s := univ) (v := a) ha.injOn
-    (P := ∏ i, (X - C (x i))) (by rw [hdeg]; simp)
-  rw [(monic_prod_X_sub_C x univ).leadingCoeff] at h
+    (P := Lagrange.nodal univ x) (by simp [Lagrange.degree_nodal])
+  rw [Lagrange.nodal_monic.leadingCoeff] at h
   rw [h]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← Fin.prod_univ_succAbove_eq_erase, residue, Finset.prod_div_distrib, eval_prod]
-  simp
+  rw [← Fin.prod_univ_succAbove_eq_erase, residue, Finset.prod_div_distrib, Lagrange.eval_nodal]
 
 /-- Interlacing points are determined by the residues. -/
-private theorem injOn_residue (ha : StrictMono a) :
+private theorem injOn_residue (a : Fin (n + 1) → ℝ) :
     InjOn (fun x i ↦ residue a x (Fin.succ i)) (interlacingBox a) := by
   intro x hx y hy hxy
+  have ha := strictMono_nodes_of_mem_interlacingBox hx
   have hres (j : Fin (n + 1)) : residue a x j = residue a y j := by
     refine Fin.cases ?_ (fun i ↦ congrFun hxy i) j
     have h := (sum_residue ha.injective x).trans (sum_residue ha.injective y).symm
     rw [Fin.sum_univ_succ, Fin.sum_univ_succ, Finset.sum_congr rfl fun i _ ↦ congrFun hxy i] at h
     exact add_right_cancel h
-  have hpoly : ∏ i, (X - C (x i)) = ∏ i, (X - C (y i)) := by
-    refine Polynomial.eq_of_degree_le_of_eval_index_eq univ ha.injective.injOn ?_ ?_ ?_ fun j _ ↦ ?_
-    · rw [degree_prod]
-      simpa using mod_cast n.le_succ
-    · simp [degree_prod]
-    · rw [(monic_prod_X_sub_C x univ).leadingCoeff, (monic_prod_X_sub_C y univ).leadingCoeff]
-    · have h := hres j
-      simp only [residue, Finset.prod_div_distrib] at h
-      rw [← Lagrange.eval_derivative_nodal_univ_eq_prod_succAbove, div_left_inj₀
-        (Lagrange.eval_derivative_nodal_ne_zero (Finset.mem_univ j) fun _ _ hij ↦
-          ha.injective.ne hij.symm)] at h
-      simpa [eval_prod] using h
+  have hdeg (z : Fin n → ℝ) :
+      (Lagrange.nodal univ z).degree < (univ : Finset (Fin (n + 1))).card := by
+    rw [Lagrange.degree_nodal, Nat.cast_lt]
+    simp
+  have hpoly : Lagrange.nodal univ x = Lagrange.nodal univ y := by
+    refine Polynomial.eq_of_degrees_lt_of_eval_index_eq univ ha.injective.injOn (hdeg x) (hdeg y)
+      fun j _ ↦ ?_
+    have h := hres j
+    simp only [residue, Finset.prod_div_distrib] at h
+    rwa [← Lagrange.eval_derivative_nodal_univ_eq_prod_succAbove, div_left_inj₀
+      (Lagrange.eval_derivative_nodal_ne_zero (Finset.mem_univ j) fun _ _ hij ↦
+        ha.injective.ne hij.symm), ← Lagrange.eval_nodal, ← Lagrange.eval_nodal] at h
   -- The roots agree up to a permutation, and both `x` and `y` are increasing.
+  rw [Lagrange.nodal_eq, Lagrange.nodal_eq] at hpoly
   obtain ⟨σ, hσ⟩ := exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C hpoly
   obtain rfl : y = x ∘ σ := funext hσ
   simpa using Tuple.unique_monotone (f := x) (σ := 1)
@@ -180,15 +182,15 @@ private theorem exists_residue_eq (ha : StrictMono a) {w : Fin (n + 1) → ℝ} 
   have hP : P.IsMonicOfDegree n := (isMonicOfDegree_iff P n).2
     ⟨natDegree_le_of_degree_le ((Lagrange.degree_interpolate_le _
       ha.injective.injOn).trans_eq (by simp)), hPcoeff⟩
-  have hPQ : P = ∏ i, (X - C (x i)) :=
-    eq_prod_X_sub_C_of_monic_of_isRoot hP.monic (by simp [hP.natDegree_eq]) hxinj.injOn
+  have hPQ : P = Lagrange.nodal univ x := by
+    rw [Lagrange.nodal_eq]
+    exact eq_prod_X_sub_C_of_monic_of_isRoot hP.monic (by simp [hP.natDegree_eq]) hxinj.injOn
       fun i _ ↦ hx0 i
   funext j
   have h := hPeval j
-  rw [hPQ, eval_prod] at h
-  rw [residue, Finset.prod_div_distrib, ← Lagrange.eval_derivative_nodal_univ_eq_prod_succAbove,
+  rw [hPQ, Lagrange.eval_nodal] at h
+  rwa [residue, Finset.prod_div_distrib, ← Lagrange.eval_derivative_nodal_univ_eq_prod_succAbove,
     div_eq_iff (hD j)]
-  simpa using h
 
 /-- The Jacobian matrix of the residues. -/
 private def residueJacobian (a : Fin (n + 1) → ℝ) (x : Fin n → ℝ) : Matrix (Fin n) (Fin n) ℝ :=
@@ -227,10 +229,7 @@ private theorem abs_det_residueJacobian (hx : x ∈ interlacingBox a) :
     (of fun i l : Fin n ↦ (a i.succ + -x l)⁻¹)
   simp only [of_apply] at h1
   have hV : ∏ i, ∏ j ∈ Finset.Ioi i, |-x j - -x i| = |(vandermonde x).det| := by
-    rw [det_vandermonde, Finset.abs_prod]
-    refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [Finset.abs_prod]
-    exact Finset.prod_congr rfl fun j _ ↦ by rw [neg_sub_neg, abs_sub_comm]
+    simpa only [neg_sub_neg, Real.rpow_one] using (abs_det_vandermonde_rpow_eq_prod x 1).symm
   rw [residueJacobian, h1, det_cauchy _ _ hne, abs_mul, abs_div]
   simp only [Finset.abs_prod, abs_neg, abs_mul, Finset.prod_mul_distrib, residue, abs_div]
   rw [hV, det_vandermonde (a ∘ Fin.succ)]
@@ -240,11 +239,11 @@ private theorem abs_det_residueJacobian (hx : x ∈ interlacingBox a) :
 
 /-- The Jacobian determinant of the residues turns Dirichlet's integrand, evaluated at the residues,
 into the Dixon–Anderson integrand. -/
-private theorem abs_det_residueJacobian_mul (ha : StrictMono a) (hx : x ∈ interlacingBox a)
-    (s : Fin (n + 1) → ℝ) :
+private theorem abs_det_residueJacobian_mul (hx : x ∈ interlacingBox a) (s : Fin (n + 1) → ℝ) :
     |(residueJacobian a x).det| * ∏ j, residue a x j ^ (s j - 1) =
       (∏ i, ∏ j ∈ Finset.Ioi i, |a i - a j| ^ (s i + s j - 1))⁻¹ *
         (|(vandermonde x).det| * ∏ i, ∏ j, |x i - a j| ^ (s j - 1)) := by
+  have ha := strictMono_nodes_of_mem_interlacingBox hx
   have hres (j : Fin (n + 1)) : residue a x j ^ (s j - 1) =
       (∏ i, |x i - a j| ^ (s j - 1)) / (∏ l, |a j - a (j.succAbove l)|) ^ (s j - 1) := by
     rw [← abs_of_pos (residue_pos hx j), residue, Finset.abs_prod]
@@ -297,21 +296,18 @@ theorem lintegral_dixonAnderson (ha : StrictMono a)
   have hbox : MeasurableSet (interlacingBox a) :=
     MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo
   -- Dirichlet's integral, with `s₀` as the exponent of `1 - ∑ᵢ wᵢ`, over the open simplex.
-  have hopen : {w : Fin n → ℝ | (∀ i, 0 < w i) ∧ ∑ i, w i < 1} =ᵐ[volume]
-      {w : Fin n → ℝ | (∀ i, 0 ≤ w i) ∧ ∑ i, w i ≤ 1} := by
-    have h : coordinateSimplex (Fin n) = {w : Fin n → ℝ | (∀ i, 0 ≤ w i) ∧ ∑ i, w i ≤ 1} :=
-      Set.ext (mem_coordinateSimplex (Fin n))
-    rw [← h, ← interior_coordinateSimplex]
-    exact interior_ae_eq_of_null_frontier
-      ((convex_coordinateSimplex (Fin n)).addHaar_frontier volume)
+  have hsimplex : {w : Fin n → ℝ | (∀ i, 0 ≤ w i) ∧ ∑ i, w i ≤ 1} = coordinateSimplex (Fin n) :=
+    (Set.ext (mem_coordinateSimplex (Fin n))).symm
   have hdir := lintegral_simplex_dirichlet (Fin.snoc (fun i ↦ s i.succ) (s 0) : Fin (n + 1) → ℝ)
     (Fin.lastCases (by simpa using hs 0) fun i ↦ by simpa using hs i.succ)
   simp only [Fin.prod_univ_castSucc, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last]
     at hdir
   rw [mul_comm _ (Real.Gamma (s 0)), add_comm _ (s 0), ← Fin.prod_univ_succ fun j ↦
-      Real.Gamma (s j), ← Fin.sum_univ_succ, ← setLIntegral_congr hopen,
-    ← image_residue_interlacingBox ha, lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hbox
-      (fun x hx ↦ (hasFDerivAt_residue hx).hasFDerivWithinAt) (injOn_residue ha)] at hdir
+      Real.Gamma (s j), ← Fin.sum_univ_succ, hsimplex,
+    (convex_coordinateSimplex (Fin n)).restrict_eq_restrict_interior volume,
+    interior_coordinateSimplex, ← image_residue_interlacingBox ha,
+    lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hbox
+      (fun x hx ↦ (hasFDerivAt_residue hx).hasFDerivWithinAt) (injOn_residue a)] at hdir
   have hcongr : ∀ x ∈ interlacingBox a,
       ENNReal.ofReal |((residueJacobian a x).mulVecLin.toContinuousLinearMap).det| *
         ENNReal.ofReal ((1 - ∑ i : Fin n, residue a x i.succ) ^ (s 0 - 1) *
@@ -322,7 +318,7 @@ theorem lintegral_dixonAnderson (ha : StrictMono a)
     have h0 : 1 - ∑ i : Fin n, residue a x i.succ = residue a x 0 := by
       rw [← sum_residue ha.injective x, Fin.sum_univ_succ, add_sub_cancel_right]
     rw [h0, ← ENNReal.ofReal_mul (abs_nonneg _), ← ENNReal.ofReal_mul (inv_nonneg.2 hK.le),
-      ← abs_det_residueJacobian_mul ha hx s, Fin.prod_univ_succ, ContinuousLinearMap.det,
+      ← abs_det_residueJacobian_mul hx s, Fin.prod_univ_succ, ContinuousLinearMap.det,
       LinearMap.coe_toContinuousLinearMap, det_mulVecLin]
   rw [setLIntegral_congr_fun hbox hcongr, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top] at hdir
   rw [mul_comm _ K, ENNReal.ofReal_mul hK.le, ← hdir, ← mul_assoc, ← ENNReal.ofReal_mul hK.le,

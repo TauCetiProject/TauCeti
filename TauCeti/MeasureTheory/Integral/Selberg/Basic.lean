@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.Matrix.MeasurableSpace
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
 import TauCeti.Data.Fin.Tuple.Spacing
@@ -433,11 +434,10 @@ private theorem selberg_integrand_comp_affine (hab : a < b) (α β γ : ℝ) {y 
       Real.mul_rpow hr.le (sub_nonneg.2 (hy i trivial).2.le), Real.rpow_add hr]
     ring
   rw [Finset.prod_congr rfl fun i _ ↦ hfac i, abs_det_vandermonde_const_mul_add_rpow,
-    abs_of_pos hr, ← ENNReal.ofReal_mul (Real.rpow_nonneg hr.le _), ← Finset.pow_card_mul_prod,
-    Finset.card_univ, Fintype.card_fin, ← Real.rpow_mul_natCast hr.le,
-    show (n : ℝ) * (α - 1 + (β - 1) + (n - 1) * γ) =
-      (α - 1 + (β - 1)) * n + 2 * γ * (n * (n - 1) / 2) by ring, Real.rpow_add hr, selbergWeight]
-  congr 1
+    abs_of_pos hr, ENNReal.ofReal_prod_rpow_mul_mul _ hr.le, Finset.card_fin,
+    mul_left_comm (∏ i, _), ENNReal.ofReal_mul (Real.rpow_nonneg hr.le _), ← mul_assoc,
+    ← ENNReal.ofReal_rpow_add hr, selbergWeight]
+  congr 3
   ring
 
 /-- **Selberg's integral** over an interval, in the form of an extended nonnegative integral. For

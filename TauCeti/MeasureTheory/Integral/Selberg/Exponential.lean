@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecialFunctions.Gamma.Quotient
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Lebesgue.ConvergenceFromBelow
 import TauCeti.MeasureTheory.Integral.Selberg.Basic
 
@@ -62,16 +63,6 @@ namespace TauCeti
 
 variable {n : ℕ} {α γ c : ℝ}
 
-/-- Pulling a factor `R ^ N` out of each of the `n` factors of a product weight. -/
-private theorem ofReal_prod_mul_eq_rpow_mul {R : ℝ} (hR : 0 < R) {N : ℕ} {u v : Fin n → ℝ}
-    (h : ∀ i, u i = R ^ N * v i) (G : ℝ) :
-    ENNReal.ofReal ((∏ i, v i) * G) =
-      ENNReal.ofReal (R ^ (-(n * N : ℝ))) * ENNReal.ofReal ((∏ i, u i) * G) := by
-  rw [Finset.prod_congr rfl fun i _ ↦ h i, ← Finset.pow_card_mul_prod, Finset.card_univ,
-    Fintype.card_fin, ← ENNReal.ofReal_mul (by positivity), ← mul_assoc, ← mul_assoc,
-    Real.rpow_neg hR.le, ← Nat.cast_mul, Real.rpow_natCast, ← pow_mul, mul_comm N n,
-    inv_mul_cancel₀ (by positivity), one_mul]
-
 /-- Selberg's integral over `(0, N / c)ⁿ` with weight `x ^ (α - 1) (1 - c x / N) ^ N`. -/
 private theorem setLIntegral_laguerre_approx (hc : 0 < c) (hα : 0 < α) (hγ : 0 ≤ γ) (n : ℕ)
     {N : ℕ} (hN : 0 < N) :
@@ -85,16 +76,16 @@ private theorem setLIntegral_laguerre_approx (hc : 0 < c) (hα : 0 < α) (hγ : 
   have hN' : (0 : ℝ) < N := mod_cast hN
   have hr : 0 < N / c := div_pos hN' hc
   have h := lintegral_selberg_Ioo hr hα (β := N + 1) (by positivity) hγ n
-  have hfac (t : ℝ) : (t - 0) ^ (α - 1) * (N / c - t) ^ ((N : ℝ) + 1 - 1) =
-      (N / c) ^ N * (t ^ (α - 1) * (1 - c * t / N) ^ N) := by
-    rw [sub_zero, add_sub_cancel_right, Real.rpow_natCast,
+  have hfac (t : ℝ) : t ^ (α - 1) * (1 - c * t / N) ^ N =
+      (N / c) ^ (-N : ℝ) * ((t - 0) ^ (α - 1) * (N / c - t) ^ ((N : ℝ) + 1 - 1)) := by
+    rw [sub_zero, add_sub_cancel_right, Real.rpow_neg hr.le, Real.rpow_natCast, Real.rpow_natCast,
+      eq_inv_mul_iff_mul_eq₀ (by positivity),
       show N / c - t = N / c * (1 - c * t / N) by field_simp, mul_pow]
     ring
-  simp only [fun x : Fin n → ℝ ↦ ofReal_prod_mul_eq_rpow_mul hr (fun i ↦ hfac (x i))
-    (|(vandermonde x).det| ^ (2 * γ))]
+  simp only [hfac, ENNReal.ofReal_prod_rpow_mul_mul _ hr.le, Finset.card_fin]
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, h, ← ENNReal.ofReal_mul (by positivity),
     ← mul_assoc, sub_zero, ← Real.rpow_add hr, Real.div_rpow hN'.le hc.le,
-    show -((n : ℝ) * N) + n * (α + (N + 1) - 1 + (n - 1) * γ) = (α + (n - 1) * γ) * n by ring,
+    show -(N : ℝ) * n + n * (α + (N + 1) - 1 + (n - 1) * γ) = (α + (n - 1) * γ) * n by ring,
     Real.rpow_mul_natCast hN'.le, Real.rpow_neg hc.le, mul_comm (n : ℝ) (α + (n - 1) * γ),
     div_eq_inv_mul, mul_assoc]
   congr 2
@@ -202,14 +193,15 @@ private theorem setLIntegral_mehta_approx (hc : 0 < c) (hγ : 0 ≤ γ) (n : ℕ
   have hr : 0 < √R := Real.sqrt_pos.2 hR0
   have h := lintegral_selberg_Ioo (neg_lt_self hr) (α := N + 1) (β := N + 1) (by positivity)
     (by positivity) hγ n
-  have hfac (t : ℝ) : (t - -√R) ^ ((N : ℝ) + 1 - 1) * (√R - t) ^ ((N : ℝ) + 1 - 1) =
-      R ^ N * (1 - c / 2 * t ^ 2 / N) ^ N := by
+  have hfac (t : ℝ) : (1 - c / 2 * t ^ 2 / N) ^ N =
+      R ^ (-N : ℝ) * ((t - -√R) ^ ((N : ℝ) + 1 - 1) * (√R - t) ^ ((N : ℝ) + 1 - 1)) := by
     have hsq : (t - -√R) * (√R - t) = R * (1 - c / 2 * t ^ 2 / N) := by
       rw [show (t - -√R) * (√R - t) = √R ^ 2 - t ^ 2 by ring, Real.sq_sqrt hR0.le, hR]
       field_simp
-    rw [add_sub_cancel_right, Real.rpow_natCast, Real.rpow_natCast, ← mul_pow, hsq, mul_pow]
+    rw [add_sub_cancel_right, Real.rpow_neg hR0.le, Real.rpow_natCast, Real.rpow_natCast,
+      Real.rpow_natCast, ← mul_pow, hsq, mul_pow, inv_mul_cancel_left₀ (by positivity)]
   -- Collect the powers of `2`, `N` and `2 / c`.
-  have hpow : R ^ (-(n * N : ℝ)) * (√R - -√R) ^ (n * ((N : ℝ) + 1 + (N + 1) - 1 + (n - 1) * γ)) =
+  have hpow : R ^ (-N * n : ℝ) * (√R - -√R) ^ (n * ((N : ℝ) + 1 + (N + 1) - 1 + (n - 1) * γ)) =
       (2 / c) ^ (n / 2 + γ * (n * (n - 1) / 2)) * (2 ^ (n * (2 * N + 1 + (n - 1) * γ)) *
         (N : ℝ) ^ (n / 2 + γ * (n * (n - 1) / 2))) := by
     rw [sub_neg_eq_add, ← two_mul, Real.mul_rpow two_pos.le hr.le, Real.sqrt_eq_rpow,
@@ -221,8 +213,7 @@ private theorem setLIntegral_mehta_approx (hc : 0 < c) (hγ : 0 ≤ γ) (n : ℕ
     · rw [hR]
       ring
     · ring
-  simp only [fun x : Fin n → ℝ ↦ ofReal_prod_mul_eq_rpow_mul hR0 (fun i ↦ hfac (x i))
-    (|(vandermonde x).det| ^ (2 * γ))]
+  simp only [hfac, ENNReal.ofReal_prod_rpow_mul_mul _ hR0.le, Finset.card_fin]
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, h, ← ENNReal.ofReal_mul (by positivity),
     ← mul_assoc, hpow, two_rpow_mul_rpow_eq_prod hN', mul_assoc, ← Finset.prod_mul_distrib]
   congr 2

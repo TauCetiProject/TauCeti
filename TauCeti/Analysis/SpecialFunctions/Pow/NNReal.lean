@@ -106,6 +106,8 @@ of nonnegative real functions to `ℝ≥0∞`. For a positive base `r`, `ofReal 
 as `ofReal (r ^ a) * ofReal (r ^ b)` for all real exponents; this rescales radii in power-law
 weights such as `r ^ (-λ)`. In particular `ofReal x = ofReal (x ^ a) * ofReal (x ^ (1 - a))`
 for `x > 0`, which splits a Lebesgue weight `x` between two factors of a Schur kernel.
+A common factor `r ^ a` with `0 ≤ r` in the terms of a finite product comes out of `ofReal` as
+`ofReal (r ^ (a * #s))`, whatever the signs of the other factors; this rescales product weights.
 For `0 ≤ x` and an arbitrary real exponent `p`,
 `ENNReal.ofReal (x ^ p) ≤ ENNReal.ofReal x ^ p`, extending `ENNReal.ofReal_rpow_of_pos` across
 `x = 0` where negative powers send `0` to `∞` in `ℝ≥0∞`.
@@ -197,6 +199,9 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.ofReal_rpow_mul_ofReal_rpow`: `ofReal a ^ p * ofReal b ^ q = ofReal (a ^ p * b ^ q)`
   for nonnegative `a`, `b`, `p`, `q`.
 * `ENNReal.ofReal_rpow_add`: `ofReal (r ^ (a + b)) = ofReal (r ^ a) * ofReal (r ^ b)` for `0 < r`.
+* `ENNReal.ofReal_prod_rpow_mul_mul`:
+  `ofReal ((∏ i ∈ s, r ^ a * v i) * G) = ofReal (r ^ (a * #s)) * ofReal ((∏ i ∈ s, v i) * G)` for
+  `0 ≤ r`.
 * `ENNReal.ofReal_rpow_sub_one`: `ofReal (x ^ (a - 1)) = ofReal (x ^ a) * (ofReal x)⁻¹` for `0 < x`.
 * `ENNReal.ofReal_eq_ofReal_rpow_mul_ofReal_rpow`:
   `ofReal x = ofReal (x ^ a) * ofReal (x ^ (1 - a))` for `0 < x`.
@@ -647,6 +652,14 @@ powers. -/
 theorem ofReal_rpow_add {r : ℝ} (hr : 0 < r) (a b : ℝ) :
     ENNReal.ofReal (r ^ (a + b)) = ENNReal.ofReal (r ^ a) * ENNReal.ofReal (r ^ b) := by
   rw [← ofReal_mul (by positivity), Real.rpow_add hr]
+
+/-- A common real power `r ^ a` of a nonnegative base in the terms of a finite product comes out of
+`ENNReal.ofReal`, with no hypothesis on the other factors. -/
+theorem ofReal_prod_rpow_mul_mul {ι : Type*} (s : Finset ι) {r : ℝ} (hr : 0 ≤ r) (a : ℝ)
+    (v : ι → ℝ) (G : ℝ) :
+    ENNReal.ofReal ((∏ i ∈ s, r ^ a * v i) * G) =
+      ENNReal.ofReal (r ^ (a * s.card)) * ENNReal.ofReal ((∏ i ∈ s, v i) * G) := by
+  rw [← Finset.pow_card_mul_prod, ← Real.rpow_mul_natCast hr, mul_assoc, ofReal_mul (by positivity)]
 
 /-- For a positive real base, `ENNReal.ofReal (x ^ (a - 1)) = ofReal (x ^ a) * (ofReal x)⁻¹` for
 every real exponent `a`. -/
