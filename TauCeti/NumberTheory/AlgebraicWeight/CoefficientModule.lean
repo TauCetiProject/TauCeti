@@ -64,8 +64,9 @@ invertible matrices, and gives the right action `TauCeti.algWeightAction` of `ι
 * `TauCeti.coe_algWeightSlash_monomial`: the slash of a monomial.
 * `TauCeti.algWeightSlash_scalar`: the scalar tuple `(u_i I)` acts by `∏_i u_i^{n_i + 2 s_i}`.
 * `TauCeti.finrank_algWeightModule`: `L_n(K)` has rank `∏_i (n_i + 1)`.
-* `TauCeti.mapRestrictSupport_algWeightSlash`: changing coefficients along a ring map carries the
-  slash by `γ` to the slash by the image of `γ`.
+* `TauCeti.mapRestrictSupport_algWeightMatrixRep`, `TauCeti.mapRestrictSupport_algWeightSlash`:
+  changing coefficients along a ring map carries the (untwisted) slash by `γ` to the slash by the
+  image of `γ`.
 
 ## References
 
@@ -271,6 +272,17 @@ theorem algWeightMatrixRep_scalar {n : ι → ℕ} (u : ι → K) :
   rw [basisRestrictSupport_apply, coe_algWeightMatrixRep_monomial _ hm]
   simp [smul_eq_C_mul, monomial_eq, Finsupp.prod_pow, key, Finset.prod_mul_distrib]
 
+/-- **Change of coefficients for the untwisted slash.** For a ring map `f : K →+* L`, changing the
+coefficients of the untwisted slash of `P` by `γ` along `f` gives the untwisted slash, by the
+image of `γ`, of `P` with coefficients changed. -/
+theorem mapRestrictSupport_algWeightMatrixRep {L : Type*} [CommSemiring L] (f : K →+* L)
+    (n : ι → ℕ) (γ : ι → Matrix (Fin 2) (Fin 2) K) (P : algWeightModule K n) :
+    mapRestrictSupport _ f (algWeightMatrixRep K n (op γ) P) =
+      algWeightMatrixRep L n (op fun i ↦ (γ i).map f) (mapRestrictSupport _ f P) :=
+  Subtype.ext <| by
+    simp [coe_algWeightMatrixRep_apply, map_linearSubst, map_blockDehomogenize, map_rename,
+      ← blockHomogenize_map, algWeightSubstMatrix_map]
+
 end Rep
 
 end Semiring
@@ -385,11 +397,11 @@ theorem mapRestrictSupport_algWeightSlash {L : Type*} [CommRing L] (f : K →+* 
     (s : ι → ℤ) (γ : ι → GL (Fin 2) K) (P : algWeightModule K n) :
     mapRestrictSupport _ f (algWeightSlash n s γ P) =
       algWeightSlash n s (fun i ↦ GeneralLinearGroup.map f (γ i)) (mapRestrictSupport _ f P) := by
-  refine Subtype.ext ?_
   have hdet := congrArg Units.val (algWeightDetChar_map f s γ)
   simp only [algWeightDetChar_apply, unop_op, Units.coe_map, MonoidHom.coe_ofClass] at hdet
-  simp [algWeightSlash_eq_smul, coe_algWeightMatrixRep_apply, smul_eq_C_mul, map_linearSubst,
-    map_blockDehomogenize, map_rename, ← blockHomogenize_map, algWeightSubstMatrix_map, hdet]
+  rw [algWeightSlash_eq_smul, algWeightSlash_eq_smul, LinearMap.smul_apply, map_smulₛₗ,
+    mapRestrictSupport_algWeightMatrixRep, LinearMap.smul_apply, hdet]
+  simp only [GeneralLinearGroup.val_map_apply]
 
 end Twist
 

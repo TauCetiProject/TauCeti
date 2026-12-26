@@ -14,8 +14,8 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Cat
 For a coalgebra `C` over `R` and a group-like element `g : GroupLike R C`, every `R`-module
 `M` has a right `C`-comodule structure with coaction `m ↦ m ⊗ g`. In a bialgebra, taking
 `g = 1` gives the trivial comodule. This is the comodule-theoretic analogue of the trivial
-representation, and the tensor-unit ingredient for the monoidal category of comodules over a
-Hopf algebra.
+representation. On the base semiring it is the tensor unit of the monoidal category of comodules
+over the bialgebra, in `TauCeti.Algebra.Coalgebra.Comodule.Monoidal`.
 
 The main definitions are intentionally explicit named comodule structures, not global
 instances: many modules carry nontrivial coactions, and typeclass search should not silently
@@ -304,7 +304,7 @@ variable (R : Type u) (C : Type v) [CommSemiring R] [Semiring C] [Bialgebra R C]
 
 /-- The bundled trivial right comodule over a bialgebra.
 
-This is the tensor-unit candidate for the monoidal category of right comodules: its
+This is the tensor unit of the monoidal category of right comodules: its
 underlying `R`-module is `R`, and its coaction is `r ↦ r ⊗ 1`. -/
 abbrev trivial : ComoduleCat.{u, v, u} R C :=
   letI : Comodule R C R := Comodule.trivial (R := R) (C := C) (M := R)

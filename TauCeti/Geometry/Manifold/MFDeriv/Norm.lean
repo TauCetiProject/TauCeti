@@ -28,6 +28,10 @@ modelled on a Banach space.
 * `TauCeti.apply_le_mfderivNorm_mul`, `TauCeti.mfderivNorm_le_bound`: for compatible continuous
   tangent norms (`TauCeti.IsContinuousTangentNorm`), `‖Df x‖` bounds `Df x`, and it is the least
   such constant.
+* `TauCeti.mfderivNorm_le_mul_mfderivNorm`: tangent norms comparable by factors `a` on the source
+  and `b` on the target give values of `‖Df‖` comparable by the factor `a * b`.
+* `TauCeti.mfderivNorm_comp_of_forall_eq`: postcomposing with norm-preserving linear maps leaves
+  `‖Df‖` unchanged.
 * `TauCeti.mfderivNorm_eq_inCoordinates`, `TauCeti.mfderivNorm_extChartAt_symm`: in charts, `‖Df‖`
   is the operator norm of the chart expression of `Df` for the norms read in the tangent
   trivializations (`TauCeti.chartNorm`).
@@ -37,6 +41,8 @@ modelled on a Banach space.
   chart expression of `Df`.
 * `ContMDiffAt.continuousAt_mfderivNorm`, `ContMDiff.continuous_mfderivNorm`: for `C¹` maps,
   `x ↦ ‖mfderiv f x‖` is continuous.
+* `ContMDiffAt.continuousAt_norm_mfderiv`, `ContMDiff.continuous_norm_mfderiv`: the same for the
+  operator norms of continuous Riemannian metrics.
 -/
 
 public section
@@ -110,6 +116,21 @@ theorem mfderivNorm_smul_left (r : ℝ≥0) (x : M) :
 theorem mfderivNorm_smul_right (r : ℝ≥0) (x : M) :
     mfderivNorm ν (fun y ↦ r • ν' y) f Df x = r * mfderivNorm ν ν' f Df x :=
   Seminorm.opNorm_smul_right r
+
+/-- Postcomposing a family `Df` with linear maps `L x` that preserve the target tangent norms
+leaves `‖Df‖` unchanged. -/
+theorem mfderivNorm_comp_of_forall_eq {E'' H'' P : Type*} [NormedAddCommGroup E'']
+    [NormedSpace ℝ E''] [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''}
+    [TopologicalSpace P] [ChartedSpace H'' P]
+    {ν'' : ∀ z : P, Seminorm ℝ (TangentSpace K z)} {g : N → P}
+    {L : (x : M) → TangentSpace J (f x) →L[ℝ] TangentSpace K (g (f x))}
+    {x : M} (hL : ∀ v, ν'' (g (f x)) (L x v) = ν' (f x) v) :
+    mfderivNorm ν ν'' (g ∘ f) (fun y ↦ (L y).comp (Df y)) x = mfderivNorm ν ν' f Df x := by
+  rw [mfderivNorm_apply, mfderivNorm_apply]
+  have hν'' : (ν'' (g (f x))).comp (L x).toLinearMap = ν' (f x) := Seminorm.ext hL
+  simpa [hν''] using (Seminorm.opNorm_comp_comp (ν := ν x) (ν' := ν'' (g (f x)))
+    (e := LinearMap.id) Function.surjective_id (e' := (L x).toLinearMap)
+    (A' := (Df x).toLinearMap) (A := ((L x).comp (Df x)).toLinearMap) fun _ ↦ rfl).symm
 
 section Chart
 
@@ -236,6 +257,15 @@ theorem apply_le_mfderivNorm_mul (x : M) (v : TangentSpace I x) :
     (ContinuousLinearMap.symmL_inCoordinates_apply hy (Df x) w).trans (congrArg (Df x) hv)
   simpa only [chartNorm_apply, ContinuousLinearMap.coe_coe, hv, hDv] using hb w
 
+/-- **Comparison.** Let `ν₂` and `ν₂'` be further families of norms on the tangent spaces of `M` and
+`N`. If `ν x ≤ a • ν₂ x` and `ν₂' (f x) ≤ b • ν' (f x)`, then `‖Df x‖` for `ν₂` and `ν₂'` is at most
+`a * b` times `‖Df x‖` for `ν` and `ν'`. Exchanging the two pairs gives the reverse bound. -/
+theorem mfderivNorm_le_mul_mfderivNorm {ν₂ : ∀ x : M, Seminorm ℝ (TangentSpace I x)}
+    {ν₂' : ∀ y : N, Seminorm ℝ (TangentSpace J y)} {a b : ℝ≥0} {x : M} (h : ν x ≤ a • ν₂ x)
+    (h' : ν₂' (f x) ≤ b • ν' (f x)) :
+    mfderivNorm ν₂ ν₂' f Df x ≤ a * b * mfderivNorm ν ν' f Df x :=
+  Seminorm.opNorm_le_mul_opNorm h h' (apply_le_mfderivNorm_mul hν hν' x)
+
 /-- **Continuity for `C¹` maps, at a point.** If `f`, possibly between manifolds with boundary, is
 `C¹` at `x₀`, then the function `x ↦ ‖mfderiv f x‖` is continuous at `x₀`. -/
 theorem _root_.ContMDiffAt.continuousAt_mfderivNorm {x₀ : M} (hf : ContMDiffAt I J 1 f x₀) :
@@ -262,5 +292,28 @@ theorem _root_.ContMDiff.continuous_mfderivNorm (hf : ContMDiff I J 1 f) :
   continuous_iff_continuousAt.2 fun x₀ ↦ (hf x₀).continuousAt_mfderivNorm hν hν'
 
 end Chart
+
+section Riemannian
+
+variable [IsManifold I 1 M] [IsManifold J 1 N]
+  [RiemannianBundle fun x : M ↦ TangentSpace I x]
+  [IsContinuousRiemannianBundle E fun x : M ↦ TangentSpace I x]
+  [RiemannianBundle fun y : N ↦ TangentSpace J y]
+  [IsContinuousRiemannianBundle E' fun y : N ↦ TangentSpace J y]
+
+/-- For continuous Riemannian metrics, the operator norm of the differential of `f` is continuous at
+each point where `f` is `C¹`. -/
+theorem _root_.ContMDiffAt.continuousAt_norm_mfderiv {x₀ : M} (hf : ContMDiffAt I J 1 f x₀) :
+    ContinuousAt (fun x ↦ ‖mfderiv I J f x‖) x₀ :=
+  (hf.continuousAt_mfderivNorm (isContinuousTangentNorm_norm I M)
+    (isContinuousTangentNorm_norm J N)).congr (.of_forall (mfderivNorm_normSeminorm f _))
+
+/-- For continuous Riemannian metrics, the operator norm of the differential of a `C¹` map is
+continuous. -/
+theorem _root_.ContMDiff.continuous_norm_mfderiv (hf : ContMDiff I J 1 f) :
+    Continuous fun x ↦ ‖mfderiv I J f x‖ :=
+  continuous_iff_continuousAt.2 fun x ↦ (hf x).continuousAt_norm_mfderiv
+
+end Riemannian
 
 end TauCeti

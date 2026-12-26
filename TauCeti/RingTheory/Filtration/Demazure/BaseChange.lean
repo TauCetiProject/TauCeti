@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Filtration.Demazure
-import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.RingTheory.Ideal.Over
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Filtration.BaseChange
@@ -28,7 +28,7 @@ finite projective `A ⧸ I`-module, so `A' ⊗[A] N (i + 1) → A' ⊗[A] N i` s
 (`Ideal.Filtration.lTensor_inclusion_injective`), and therefore so does
 `A' ⊗[A] N i → A' ⊗[A] M` (`Ideal.DemazureFiltration.lTensor_subtype_N_injective`). By right
 exactness of the tensor product, the `i`-th graded piece of the base change is then the base change
-`A' ⊗[A] (N i ⧸ N (i + 1))` of the `i`-th graded piece (`Ideal.Filtration.baseChangeGrEquiv`), so
+`A' ⊗[A] (N i ⧸ N (i + 1))` of the `i`-th graded piece (`Submodule.baseChangeSubquotientEquiv`), so
 modulo `I A'` it is the base change of a finite projective `A ⧸ I`-module along
 `A ⧸ I → A' ⧸ I A'`: finite projective of the same rank `#{j | i < μ j}` at every prime. Without the
 hypothesis `A' ⊗[A] N i → A' ⊗[A] M` can fail to be injective, so `N i A'` need not be
@@ -80,10 +80,14 @@ are the filtrations of type `μ - 1` on `A' ⊗[A] x.comapMkQ`
 * `Ideal.DemazureFiltration.baseChange_N_eq_pow_smul_top`: the base change of the `I`-adic
   filtration is the `I A'`-adic filtration.
 * `Ideal.DemazureFiltration.map_N`: the steps of `G.map φ hB` are the `B`-spans of the images of
-  the steps of `G`.
+  the steps of `G`; `Ideal.DemazureFiltration.map_cancelBaseChange_baseChange_N` reads them as base
+  changes.
 * `Ideal.DemazureFiltration.map_id`, `Ideal.DemazureFiltration.map_comp`,
   `Ideal.DemazureFiltration.map_baseChange`, `Ideal.DemazureFiltration.congr_lid_baseChange`:
   functoriality of base change.
+* `Ideal.DemazureFiltration.map_congr`, `Ideal.DemazureFiltration.congr_cancelBaseChange_map`: base
+  change along `φ` commutes with transport along linear equivalences, and with the identification of
+  filtrations of `B ⊗[A'] (A' ⊗[A] M)` and of `B ⊗[A] M`.
 * `Ideal.DemazureFiltration.reductionEquiv_toGrassmannian_baseChange`: base change commutes with
   `Ideal.DemazureFiltration.toGrassmannian`.
 * `Ideal.DemazureFiltration.map_fiberBaseChangeEquiv_N`: `fiberBaseChangeEquiv` shifts the steps by
@@ -118,50 +122,31 @@ include hI
 `A' ⊗[A] N i` is identified with the `A'`-span `Submodule.baseChange A' (N i)` of the image of
 `N i`. -/
 theorem lTensor_subtype_N_injective (i : ℕ) : Injective ((F.N i).subtype.lTensor A') :=
-  F.toFiltration.lTensor_subtype_N_injective hI F.N_zero i fun j _ ↦ F.projective_gr j
-
-omit hI in
-/-- A graded piece `X ⧸ Y` of an `A'`-module that is the base change `A' ⊗[A] (N i ⧸ N (i + 1))`
-of the `i`-th graded piece of `F` is, modulo `I A'`, finite projective of rank `#{j | i < μ j}`
-at every prime. Stated for an arbitrary ambient module, to be applied to `A' ⊗[A] M`. -/
-private theorem residue_gr {M' : Type*} [AddCommGroup M'] [Module A' M'] {X Y : Submodule A' M'}
-    (i : ℕ) (e : A' ⊗[A] F.GradedPiece i ≃ₗ[A'] ↥X ⧸ Y.comap X.subtype) :
-    Module.Finite (A' ⧸ I.map (algebraMap A A'))
-        ((A' ⧸ I.map (algebraMap A A')) ⊗[A'] (↥X ⧸ Y.comap X.subtype)) ∧
-      Module.Projective (A' ⧸ I.map (algebraMap A A'))
-        ((A' ⧸ I.map (algebraMap A A')) ⊗[A'] (↥X ⧸ Y.comap X.subtype)) ∧
-      ∀ 𝔭, rankAtStalk (R := A' ⧸ I.map (algebraMap A A'))
-        ((A' ⧸ I.map (algebraMap A A')) ⊗[A'] (↥X ⧸ Y.comap X.subtype)) 𝔭 = #{j | i < μ j} := by
-  -- The graded piece is `A' ⊗[A] gr`, so its reduction is `(A' ⧸ I A') ⊗[A] gr`, and `A' ⧸ I A'`
-  -- is an `A`-algebra killed by `I`.
-  let R' := A' ⧸ I.map (algebraMap A A')
-  let E := AlgebraTensorModule.congr (LinearEquiv.refl R' R') e.symm ≪≫ₗ
-    AlgebraTensorModule.cancelBaseChange A A' R' R' (F.GradedPiece i)
-  obtain ⟨_, _, hrank⟩ := F.finite_projective_rankAtStalk_gradedPiece R' (fun a ha ↦ by
-    rw [RingHom.mem_ker, IsScalarTower.algebraMap_apply A A' R', Ideal.Quotient.algebraMap_eq,
-      Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.mem_map_of_mem _ ha) i
-  exact ⟨.equiv E.symm, .of_equiv' E.symm, fun 𝔭 ↦
-    (congrFun (rankAtStalk_eq_of_equiv E) 𝔭).trans (hrank 𝔭)⟩
+  F.toFiltration.lTensor_subtype_N_injective hI F.N_zero i fun _ _ ↦ inferInstance
 
 variable (A') in
 /-- **Base change of a Demazure filtration.** If `A' ⊗[A] I → A' ⊗[A] A` is injective, the
 `A'`-spans `N i A' ⊆ A' ⊗[A] M` of the steps of a Demazure filtration `N` of type `μ` on `M` form
 a Demazure filtration of type `μ` on `A' ⊗[A] M` for the ideal `I A'`. -/
 noncomputable def baseChange : (I.map (algebraMap A A')).DemazureFiltration μ (A' ⊗[A] M) :=
-  -- The graded pieces are the base changed ones, so they are finite projective of the right rank.
-  have hgr i := F.residue_gr i
-    (F.toFiltration.baseChangeGrEquiv (F.lTensor_subtype_N_injective hI i))
-  { N i := (F.N i).baseChange A'
-    mono i := Submodule.baseChange_mono A' (F.mono i)
-    smul_le i := by
-      rw [← Submodule.baseChange_smul]
-      exact Submodule.baseChange_mono A' (F.smul_le i)
-    N_zero := by simp
-    N_eq_bot_of_forall_le i hi := by simp [F.N_eq_bot_of_forall_le i hi]
-    finite_gr i := (hgr i).1
-    projective_gr i := (hgr i).2.1
-    rankAtStalk_gr i := (hgr i).2.2 }
+  let G : (I.map (algebraMap A A')).Filtration (A' ⊗[A] M) :=
+    { N i := (F.N i).baseChange A'
+      mono i := Submodule.baseChange_mono A' (F.mono i)
+      smul_le i := by
+        rw [← Submodule.baseChange_smul]
+        exact Submodule.baseChange_mono A' (F.smul_le i) }
+  have hinj := F.lTensor_subtype_N_injective hI
+  have hG : G.HasFiniteProjectiveGradedPieces :=
+    .baseChange (F := F.toFiltration) (.refl A' _) hinj fun _ ↦ by simp [G]
+  { toFiltration := G
+    N_zero := by simp [G]
+    N_eq_bot_of_forall_le i hi := by simp [G, F.N_eq_bot_of_forall_le i hi]
+    hasFiniteProjectiveGradedPieces := hG
+    -- The graded pieces are the base changed ones, so they have the same rank.
+    rankAtStalk_gr i 𝔭 := by
+      rw [← rankAtStalk_eq_of_equiv (Filtration.reducedSubquotientBaseChangeEquiv
+        (F := F.toFiltration) (G := G) (.refl A' _) (hinj i) (by simp [G])
+        (by simp [G])), rankAtStalk_baseChange, F.rankAtStalk_gr] }
 
 /-- The `i`-th step of the base change is the `A'`-span of the image of the `i`-th step. -/
 @[simp]
@@ -201,8 +186,7 @@ noncomputable def map (φ : A' →ₐ[A] B) (hB : Injective (I.subtype.lTensor B
   haveI : IsScalarTower A A' B := .of_algebraMap_eq' φ.comp_algebraMap.symm
   congr (by rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq])
     (AlgebraTensorModule.cancelBaseChange A A' B B M)
-    (G.baseChange B ((LinearMap.lTensor_inj_iff_rTensor_inj _ _).2
-      (Ideal.map_subtype_rTensor_injective ((LinearMap.lTensor_inj_iff_rTensor_inj _ _).1 hB))))
+    (G.baseChange B (Ideal.map_subtype_lTensor_injective_of_subtype_lTensor_injective hB))
 
 variable (φ : A' →ₐ[A] B) (hB : Injective (I.subtype.lTensor B))
   (G : (I.map (algebraMap A A')).DemazureFiltration μ (A' ⊗[A] M))
@@ -215,11 +199,31 @@ theorem map_N (i : ℕ) :
   have : IsScalarTower A A' B := .of_algebraMap_eq' φ.comp_algebraMap.symm
   have hφ : IsScalarTower.toAlgHom A A' B = φ :=
     AlgHom.ext fun x ↦ congr($(RingHom.algebraMap_toAlgebra φ.toRingHom) x)
-  simp only [map, congr_N, baseChange_N, Submodule.baseChange_eq_span, Submodule.map_span,
-    Submodule.map_coe, ← Set.image_comp]
-  refine congrArg _ (Set.image_congr fun x _ ↦ ?_)
-  exact (AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor (1 : B) x).trans
-    (by rw [hφ, one_smul])
+  simp only [map, congr_N, baseChange_N, Submodule.map_cancelBaseChange_baseChange, hφ]
+
+variable {φ hB G} in
+/-- Base change along `φ` maps each step into the corresponding step. -/
+theorem rTensor_mem_map_N {i : ℕ} {x : A' ⊗[A] M} (hx : x ∈ G.N i) :
+    φ.toLinearMap.rTensor M x ∈ (G.map φ hB).N i := by
+  rw [map_N]
+  exact Submodule.subset_span (Set.mem_image_of_mem _ hx)
+
+/-- Base change along `φ : A' → B` is compatible with transport along linear equivalences `e` over
+`A'` and `e'` over `B` that `φ` intertwines. -/
+theorem map_congr {M' : Type*} [AddCommGroup M'] [Module A M'] (e : A' ⊗[A] M ≃ₗ[A'] A' ⊗[A] M')
+    (e' : B ⊗[A] M ≃ₗ[B] B ⊗[A] M')
+    (h : ∀ x, φ.toLinearMap.rTensor M' (e x) = e' (φ.toLinearMap.rTensor M x)) :
+    (congr rfl e G).map φ hB = congr rfl e' (G.map φ hB) := by
+  ext1 i
+  simp only [map_N, congr_N, Submodule.map_span, Submodule.map_coe, Set.image_image]
+  exact congrArg _ (Set.image_congr fun x _ ↦ h x)
+
+/-- If `B` is an algebra over `A'`, the steps of the base change of `G` along `A' → B` are the base
+changes of the steps, read in `B ⊗[A] M`. -/
+theorem map_cancelBaseChange_baseChange_N [Algebra A' B] [IsScalarTower A A' B] (i : ℕ) :
+    ((G.N i).baseChange B).map (AlgebraTensorModule.cancelBaseChange A A' B B M).toLinearMap =
+      (G.map (IsScalarTower.toAlgHom A A' B) hB).N i := by
+  rw [map_N, Submodule.map_cancelBaseChange_baseChange]
 
 /-- Base change along the identity does nothing. -/
 @[simp]
@@ -241,6 +245,22 @@ theorem map_baseChange (hA' : Injective (I.subtype.lTensor A')) :
     simp only [map_N, baseChange_N, Submodule.baseChange_eq_span, Submodule.map_coe,
       Submodule.span_rTensor_image_span, ← Set.image_comp]
     exact congrArg _ (Set.image_congr fun x _ ↦ by simp)
+
+/-- For a tower `A → A' → B`, filtrations of `B ⊗[A'] (A' ⊗[A] M)` and of `B ⊗[A] M` are identified
+compatibly with base change along maps `B → C` of `A'`-algebras. -/
+theorem congr_cancelBaseChange_map {I' : Ideal A'} [Algebra A' B] [IsScalarTower A A' B]
+    [Algebra A' C] [IsScalarTower A A' C] (h : I'.map (algebraMap A' B) = I.map (algebraMap A B))
+    (h' : I'.map (algebraMap A' C) = I.map (algebraMap A C))
+    (hC : Injective (I'.subtype.lTensor C)) (hC' : Injective (I.subtype.lTensor C))
+    (ψ : B →ₐ[A'] C)
+    (G : (I'.map (algebraMap A' B)).DemazureFiltration μ (B ⊗[A'] (A' ⊗[A] M))) :
+    congr h' (AlgebraTensorModule.cancelBaseChange A A' C C M) (map (M := A' ⊗[A] M) ψ hC G) =
+      (congr h (AlgebraTensorModule.cancelBaseChange A A' B B M) G).map
+        (ψ.restrictScalars A) hC' := by
+  ext1 i
+  simp only [map_N, congr_N, Submodule.map_span, Submodule.map_coe, Set.image_image]
+  exact congrArg _ (Set.image_congr fun z _ ↦
+    AlgebraTensorModule.cancelBaseChange_rTensor ψ.toLinearMap z)
 
 end Map
 
