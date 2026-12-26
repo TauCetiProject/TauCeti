@@ -43,8 +43,6 @@ existence of a symbol of the resulting operator, satisfies seminorm estimates au
 * `TauCeti.Symbol.clmOfCoefficient`: the continuous linear map to the symbols of order `m` with
   given coefficients, when these are symbols of order `m` depending linearly and pointwise
   continuously on the parameter.
-* `TauCeti.Symbol.exists_seminorm_apply_le_sum`: the seminorm estimates of a continuous linear map
-  between spaces of symbols.
 * `TauCeti.ClassicalSymbol.continuous_of_forall_continuous_coefficient`,
   `TauCeti.ClassicalSymbol.continuous_of_forall_continuous_quantizeSchwartzValue`: automatic
   continuity of linear maps into the classical symbols of order `m`.
@@ -117,25 +115,6 @@ theorem coefficient_clmOfCoefficient
     (hF : ∀ t, ∃ b : Symbol n V W m, b.coefficient = F t) (hc : ∀ p, Continuous fun t ↦ F t p)
     (t : A) : (clmOfCoefficient F hF hc t).coefficient = F t :=
   (hF t).choose_spec
-
-omit [CompleteSpace W] in
-/-- **Continuous linear maps between symbols are bounded.** For a continuous linear map `L` from the
-symbols of order `m` to those of order `m'`, every seminorm of `L a` is at most a constant times a
-finite sum of seminorms of `a`. -/
-theorem exists_seminorm_apply_le_sum {m' : ℝ} {V' W' : Type*} [NormedAddCommGroup V']
-    [NormedSpace ℂ V'] [NormedAddCommGroup W'] [NormedSpace ℂ W']
-    (L : Symbol n V W m →L[ℂ] Symbol n V' W' m') (K : Compacts (CoordinateSpace n))
-    (α β : List (Fin n)) :
-    ∃ (s : Finset (Compacts (CoordinateSpace n) × List (Fin n) × List (Fin n))) (C : ℝ), 0 ≤ C ∧
-      ∀ a, Symbol.seminorm K α β (L a) ≤ C * ∑ i ∈ s, Symbol.seminorm i.1 i.2.1 i.2.2 a := by
-  have hK : Continuous ((Symbol.seminorm K α β).comp L.toLinearMap) := by
-    have := (withSeminorms.continuous_seminorm (K, α, β)).comp L.continuous
-    rwa [seminormFamily_apply] at this
-  obtain ⟨s, C, -, h⟩ := Seminorm.bound_of_continuous withSeminorms _ hK
-  refine ⟨s, C, C.coe_nonneg, fun a ↦ (h a).trans ?_⟩
-  refine mul_le_mul_of_nonneg_left ((Seminorm.finset_sup_le_sum _ s a).trans_eq ?_) C.coe_nonneg
-  rw [FunLike.coe_sum, Finset.sum_apply]
-  exact Finset.sum_congr rfl fun ⟨K, α, β⟩ _ ↦ by rw [seminormFamily_apply]
 
 end Symbol
 

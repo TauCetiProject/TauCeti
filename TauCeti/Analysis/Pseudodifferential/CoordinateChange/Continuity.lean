@@ -70,8 +70,9 @@ quantized operators, are.
 * The value of `Tₖ(a)` at `(x, ξ)` is a combination of derivatives of the Kuranishi amplitude of `a`
   at `(x, x, ξ)`. Near `x`, `κ` agrees with a diffeomorphism of the whole space, for which the
   Kuranishi amplitude is `c · (a ∘ θ)` with `c` and `θ` smooth and independent of `a`
-  (`TauCeti.exists_contDiff_forall_kuranishiCoefficient_eq`), so these derivatives are continuous
-  in `a` (`TauCeti.Symbol.continuous_iteratedFDerivAlong_smul_comp`).
+  (`TauCeti.exists_contDiff_forall_kuranishiCoefficient_eq`,
+  `TauCeti.exists_contDiff_forall_kuranishiTerm_eq`), so these derivatives are continuous in `a`
+  (`TauCeti.Symbol.continuous_iteratedFDerivAlong_smul_comp`).
 * The values of the remainders are then continuous in `a`, and the remainders are symbols of order
   `m - N` by the complete expansion.
 
@@ -96,8 +97,9 @@ quantized operators, are.
   preserved.
 * `TauCeti.ClassicalSymbol.coefficient_principal_coordinateChangeCLM`: the principal symbol
   transforms by the cotangent map.
-* `TauCeti.Symbol.continuous_kuranishiTerm`, `TauCeti.kuranishiTerm_add_right`,
-  `TauCeti.kuranishiTerm_smul_right`: the terms `Tₖ(a)` at a point are linear and continuous in `a`.
+* `TauCeti.Symbol.continuous_kuranishiTerm`: the terms `Tₖ(a)` at a point are continuous in `a`;
+  they are linear in `a` by `TauCeti.kuranishiTerm_add_right` and
+  `TauCeti.kuranishiTerm_smul_right`.
 
 ## References
 
@@ -123,61 +125,6 @@ variable {n : ℕ} {m m' : ℝ} {V W : Type*} [NormedAddCommGroup V] [NormedSpac
 /-! ### The terms of the expansion as functions of the symbol -/
 
 section Terms
-
-/-- At a point `x` of the source of `κ`, the `k`-th term of the change of coordinates is a sum of
-iterated derivatives of `q ↦ c(q) f(θ(q))`, with a smooth weight `c` and a smooth substitution `θ`
-that do not depend on the coefficient `f`. -/
-private theorem exists_contDiff_forall_kuranishiTerm_eq (hκ : ContDiffOn ℝ ∞ κ κ.source)
-    (hκ' : ContDiffOn ℝ ∞ κ.symm κ.target) {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ)
-    {x : CoordinateSpace n} (hx : x ∈ κ.source) (ξ : CoordinateSpace n) (k : ℕ) :
-    ∃ (c : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n → ℝ)
-      (θ : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n →
-        CoordinateSpace n × CoordinateSpace n), ContDiff ℝ ∞ c ∧ ContDiff ℝ ∞ θ ∧
-      ∀ f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W,
-        kuranishiTerm κ ψ f k (x, ξ) = ((-Complex.I) ^ k / k.factorial) • ∑ w : Fin k → Fin n,
-          iteratedFDerivAlong ℝ (amplitudeDirections [] (List.ofFn w) (List.ofFn w))
-            (fun q ↦ c q • f (θ q)) (x, x, ξ) := by
-  -- Near `x`, `κ` agrees with a global diffeomorphism `κ'`, whose Kuranishi amplitudes are smooth.
-  obtain ⟨N, hN, hxN, -, κ', hκ'c, -, hκ'Φ, hNκ⟩ :=
-    κ.exists_eqOn_homeomorph_isUnit_hadamardFactor hκ hκ' le_top hx
-  obtain ⟨c, θ, hc, hθ, h⟩ :=
-    exists_contDiff_forall_kuranishiCoefficient_eq (V := V) (W := W) hκ'c hκ'Φ hψ
-  refine ⟨c, θ, hc, hθ, fun f ↦ ?_⟩
-  have hev : (κ : CoordinateSpace n → CoordinateSpace n) =ᶠ[𝓝 x] κ' :=
-    eventually_of_mem (hN.mem_nhds hxN) fun y hy ↦ (hNκ hy).symm
-  rw [(hev.kuranishiCoefficient ψ f ξ).kuranishiTerm_eq k, kuranishiTerm_apply, h f]
-
-/-- The terms `Tₖ(f)` of the change of coordinates by a diffeomorphism `κ` between open sets are
-additive in the smooth coefficient `f`, at the points of the source of `κ`. -/
-theorem kuranishiTerm_add_right (hκ : ContDiffOn ℝ ∞ κ κ.source)
-    (hκ' : ContDiffOn ℝ ∞ κ.symm κ.target) {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ)
-    {f g : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W} (hf : ContDiff ℝ ∞ f)
-    (hg : ContDiff ℝ ∞ g) (k : ℕ) {x : CoordinateSpace n} (hx : x ∈ κ.source)
-    (ξ : CoordinateSpace n) :
-    kuranishiTerm κ ψ (f + g) k (x, ξ) =
-      kuranishiTerm κ ψ f k (x, ξ) + kuranishiTerm κ ψ g k (x, ξ) := by
-  obtain ⟨c, θ, hc, hθ, h⟩ :=
-    exists_contDiff_forall_kuranishiTerm_eq (V := V) (W := W) hκ hκ' hψ hx ξ k
-  have hfg : (fun q ↦ c q • (f + g) (θ q)) =
-      (fun q ↦ c q • f (θ q)) + fun q ↦ c q • g (θ q) := funext fun q ↦ by simp
-  rw [h, h, h, hfg, ← smul_add, ← Finset.sum_add_distrib]
-  exact congrArg _ <| Finset.sum_congr rfl fun w _ ↦ congrFun
-    (iteratedFDerivAlong_add (hc.smul (hf.comp hθ)) (hc.smul (hg.comp hθ)) _ (by simp)) _
-
-/-- The terms `Tₖ(f)` of the change of coordinates by a diffeomorphism `κ` between open sets are
-homogeneous in the smooth coefficient `f`, at the points of the source of `κ`. -/
-theorem kuranishiTerm_smul_right (hκ : ContDiffOn ℝ ∞ κ κ.source)
-    (hκ' : ContDiffOn ℝ ∞ κ.symm κ.target) {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (z : ℂ)
-    {f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W} (hf : ContDiff ℝ ∞ f) (k : ℕ)
-    {x : CoordinateSpace n} (hx : x ∈ κ.source) (ξ : CoordinateSpace n) :
-    kuranishiTerm κ ψ (z • f) k (x, ξ) = z • kuranishiTerm κ ψ f k (x, ξ) := by
-  obtain ⟨c, θ, hc, hθ, h⟩ :=
-    exists_contDiff_forall_kuranishiTerm_eq (V := V) (W := W) hκ hκ' hψ hx ξ k
-  have hzf : (fun q ↦ c q • (z • f) (θ q)) = z • fun q ↦ c q • f (θ q) :=
-    funext fun q ↦ by simp [smul_comm z]
-  rw [h, h, hzf, smul_comm z, Finset.smul_sum (r := z)]
-  exact congrArg _ <| Finset.sum_congr rfl fun w _ ↦ congrFun
-    (iteratedFDerivAlong_const_smul (hc.smul (hf.comp hθ)) z _ (by simp)) _
 
 /-- The terms `Tₖ(a)` of the change of coordinates by a diffeomorphism `κ` between open sets depend
 continuously on the symbol `a`, at each point of the source of `κ`. -/
@@ -287,6 +234,7 @@ theorem coefficient_coordinateChangeCLM_congr {a : Symbol n V W m} {a' : Symbol 
     rw [quantizeSchwartzValue_coordinateChangeCLM hκ hκ' φ ψ a hv hv0, h]
 
 /-- The change of coordinates commutes with the inclusions of orders. -/
+@[simp]
 theorem coordinateChangeCLM_inclusion (h : m ≤ m') (a : Symbol n V W m) :
     coordinateChangeCLM hκ hκ' φ ψ (inclusion h a) =
       inclusion h (coordinateChangeCLM hκ hκ' φ ψ a) :=
@@ -362,8 +310,8 @@ theorem coordinateChangeCLM_coordinateChangeCLM
       exact hv0 _ fun h ↦ hzt (by simpa [κ₂.left_inv hz] using h.2)
   have hvw0 : ∀ z ∉ κ₂.target, v z = 0 := fun z hz ↦ hv0 z fun h ↦ hz h.1
   rw [quantizeSchwartzValue_coordinateChangeCLM hκ₁ hκ₁' φ₁ ψ₁ _ hw hw0,
-    quantizeSchwartzValue_coordinateChangeCLM hκ₂ hκ₂' φ₂ ψ₂ a hvw hvw0, smul_smul, ← hφ]
-  rfl
+    quantizeSchwartzValue_coordinateChangeCLM hκ₂ hκ₂' φ₂ ψ₂ a hvw hvw0, smul_smul, ← hφ,
+    OpenPartialHomeomorph.trans_apply]
 
 /-! ### The expansion and its remainders -/
 
@@ -440,6 +388,7 @@ def coordinateChangeRemainderCLM (N : ℕ) : Symbol n V W m →L[ℂ] Symbol n V
           (coordinateChangeTermCLM hκ hκ' φ ψ k).continuous)
 
 /-- The coefficient of the remainder after `N` terms of the change of coordinates. -/
+@[simp]
 theorem coefficient_coordinateChangeRemainderCLM (N : ℕ) (a : Symbol n V W m)
     (p : CoordinateSpace n × CoordinateSpace n) :
     (coordinateChangeRemainderCLM hκ hκ' φ ψ N a).coefficient p =
@@ -509,7 +458,7 @@ def coordinateChangeCLM : ClassicalSymbol n V W m →L[ℂ] ClassicalSymbol n V 
         fun a ↦ by
           rw [Function.comp_apply, Function.comp_apply,
             ← (exists_toSymbol_eq_coordinateChangeCLM hκ hκ' φ ψ a).choose_spec.1]
-          rfl }
+          simp only [L, LinearMap.coe_mk, AddHom.coe_mk] }
 
 /-- The full symbol of the change of coordinates of a classical symbol is the change of coordinates
 of its full symbol. -/

@@ -47,12 +47,14 @@ private theorem fderiv_smul_comp (hc : ContDiff ℝ ∞ c) (hθ : ContDiff ℝ �
   have hθq := (hθ.differentiable (by simp) q).hasFDerivAt
   have ha := (a.contDiff_coefficient.differentiable (by simp) (θ q)).hasFDerivAt.comp q hθq
   have h := (hc.differentiable (by simp) q).hasFDerivAt.smul ha
-  rw [show (fun q ↦ c q • a.coefficient (θ q)) = c • (a.coefficient ∘ θ) from rfl, h.fderiv]
-  simp only [Function.comp_apply, add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
+  rw [Pi.smul_def'] at h
+  simp only [Function.comp_apply] at h
+  rw [h.fderiv]
+  simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
     ContinuousLinearMap.comp_apply, Pi.add_apply, Finset.sum_apply]
-  rw [← Prod.mk.eta (p := fderiv ℝ θ q v), fderiv_coefficient_apply, add_comm, smul_add,
-    Finset.smul_sum, Finset.smul_sum]
-  simp only [smul_smul]
+  rw [← Prod.mk.eta (p := fderiv ℝ θ q v), fderiv_coefficient_apply]
+  simp only [smul_add, Finset.smul_sum, smul_smul]
+  abel
 
 /-- **Derivatives of substitutions are continuous in the symbol.** For a smooth map `θ` into
 `ℝⁿ × ℝⁿ` and a smooth function `c`, every iterated directional derivative of `q ↦ c(q) a(θ(q))` at
