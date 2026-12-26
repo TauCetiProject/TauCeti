@@ -28,7 +28,8 @@ map of class `C¹` read in a `C¹` frame, whose zeroth-order coefficient is only
 An element orthogonal to the range annihilates the operator on test sections
 (`TauCeti.ConformalSobolev.setIntegral_inner_apply_jet_eq_zero_of_mem_orthogonal_range`), so the
 statement is unique continuation for the annihilator of a real Cauchy–Riemann operator with rough
-coefficients, `TauCeti.ae_eq_zero_of_forall_integral_inner_eq_zero_of_contDiffOn`.
+coefficients,
+`TauCeti.ae_eq_zero_of_forall_integral_inner_cauchyRiemann_eq_zero_of_ae_restrict_eq_zero`.
 -/
 
 public section
@@ -60,9 +61,10 @@ theorem eq_zero_of_mem_orthogonal_range_jetOperator_firstOrderJetCoeff [InnerPro
     (hM.memLpLoc.clm_comp_continuousOn (E := fun _ ↦ ContinuousLinearMap.inl ℝ V (V × V))
       continuousOn_const).congr fun z _ ↦ by ext v; simp
   have hS : MemLpLoc ∞ U fun z ↦ √(ρ z) • C z := hC.continuousOn_smul hρ.continuousOn.sqrt
-  refine Lp.eq_zero_iff_ae_eq_zero.2 (ae_eq_zero_of_forall_integral_inner_eq_zero_of_contDiffOn
-    (Ω := ⟨U, hρ.isOpen⟩) (q := 2) ENNReal.ofNat_lt_top hU hA hA2 hS
-    (by simp) (Lp.memLp h).memLpLoc (fun φ ↦ ?_) hO hOne hOU hhO)
+  refine Lp.eq_zero_iff_ae_eq_zero.2 <|
+    ae_eq_zero_of_forall_integral_inner_cauchyRiemann_eq_zero_of_ae_restrict_eq_zero
+      (Ω := ⟨U, hρ.isOpen⟩) (q := 2) ENNReal.ofNat_lt_top hU hA hA2 hS
+      (by simp) (Lp.memLp h).memLpLoc (fun φ ↦ ?_) hO hOne hOU hhO
   -- The test function `φ` is a test section, and the integrand vanishes off its support.
   have hφ : (φ : ℝ × ℝ → V) ∈ testSection V U :=
     mem_testSection_iff.2 ⟨φ.contDiff.of_le (by simp), φ.hasCompactSupport, φ.tsupport_subset⟩

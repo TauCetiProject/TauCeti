@@ -25,8 +25,8 @@ field vanishes almost everywhere on a nonempty open subset of `Ω`, it vanishes 
 
 * `TauCeti.IsSobolevCRCoefficients.ae_eq_zero_of_forall_integral_inner_eq_zero`, for a continuous
   field `J ∈ W^{1,p}_loc` on an open subset of `ℂ`;
-* `TauCeti.ae_eq_zero_of_forall_integral_inner_eq_zero_of_contDiffOn`, for a `C¹` field `J` on an
-  open subset of `ℝ × ℝ`, in the real coordinates `z = (s, t)`.
+* `TauCeti.ae_eq_zero_of_forall_integral_inner_cauchyRiemann_eq_zero_of_ae_restrict_eq_zero`,
+  for a `C¹` field `J` on an open subset of `ℝ × ℝ`, in the real coordinates `z = (s, t)`.
 
 In Fredholm theory the fields `v` are the elements of the cokernel of a Sobolev realization of `D`.
 Unique continuation reduces the vanishing of a cokernel element to its vanishing on an open set of
@@ -144,10 +144,11 @@ structures on `V` over `Ω` and `S` a locally `Lᵖ` field of endomorphisms, `p 
 `L^q` field `v` with `1/p + 1/q < 1` satisfies `∫ ⟪∂_s φ + J ∂_t φ + S φ, v⟫ = 0` for every test
 function `φ` on `Ω` and vanishes almost everywhere on a nonempty open subset of `Ω`, then it
 vanishes almost everywhere on `Ω`. -/
-theorem ae_eq_zero_of_forall_integral_inner_eq_zero_of_contDiffOn {Ω : Opens (ℝ × ℝ)}
-    {J S : ℝ × ℝ → V →L[ℝ] V} {p q : ℝ≥0∞} (hp : 2 < p) (hΩ : IsPreconnected (Ω : Set (ℝ × ℝ)))
-    (hJ : ContDiffOn ℝ 1 J Ω) (hJ2 : ∀ z ∈ Ω, J z * J z = -1) (hS : MemLpLoc p Ω S)
-    (hpq : p⁻¹ + q⁻¹ < 1) {v : ℝ × ℝ → V} (hv : MemLpLoc q Ω v)
+theorem ae_eq_zero_of_forall_integral_inner_cauchyRiemann_eq_zero_of_ae_restrict_eq_zero
+    {Ω : Opens (ℝ × ℝ)} {J S : ℝ × ℝ → V →L[ℝ] V} {p q : ℝ≥0∞} (hp : 2 < p)
+    (hΩ : IsPreconnected (Ω : Set (ℝ × ℝ))) (hJ : ContDiffOn ℝ 1 J Ω)
+    (hJ2 : ∀ z ∈ Ω, J z * J z = -1) (hS : MemLpLoc p Ω S) (hpq : p⁻¹ + q⁻¹ < 1)
+    {v : ℝ × ℝ → V} (hv : MemLpLoc q Ω v)
     (h : ∀ φ : 𝓓(Ω, V), ∫ z, ⟪fderiv ℝ (φ : ℝ × ℝ → V) z (1, 0) +
       J z (fderiv ℝ (φ : ℝ × ℝ → V) z (0, 1)) + S z ((φ : ℝ × ℝ → V) z), v z⟫_ℝ = 0)
     {O : Set (ℝ × ℝ)} (hO : IsOpen O) (hOne : O.Nonempty) (hOΩ : O ⊆ Ω)
