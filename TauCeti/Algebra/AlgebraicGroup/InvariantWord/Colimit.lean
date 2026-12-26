@@ -103,33 +103,14 @@ theorem mem_cocycleInvariants {η : Δ →* Q}
 
 variable {η : Δ →* Q} {η' : Δ' →* Q} {η'' : Δ'' →* Q}
 
-private theorem restrict_rfl {R : CommAlgCat.{a} k} (f : Δ →* Δ')
-    (c : CrossedCocycle ((φ R).comp η')) : CrossedCocycle.restrict (φ R) f rfl c = c.comap f :=
-  CrossedCocycle.ext fun δ ↦ by simp
-
-private theorem restrict_map {R S : CommAlgCat.{a} k} (a : R ⟶ S) (f : Δ →* Δ')
-    (h : η'.comp f = η) (c : CrossedCocycle ((φ R).comp η')) :
-    CrossedCocycle.restrict (φ S) f h (c.map (N.map a).hom fun δ n ↦ hφ a (η' δ) n) =
-      (CrossedCocycle.restrict (φ R) f h c).map (N.map a).hom fun δ n ↦ hφ a (η δ) n := by
-  subst h
-  rw [restrict_rfl, restrict_rfl]
-  exact c.comap_map f _ _
-
-private theorem restrict_smul {R : CommAlgCat.{a} k} (f : Δ →* Δ') (h : η'.comp f = η)
-    (g : N.obj R) (c : CrossedCocycle ((φ R).comp η')) :
-    CrossedCocycle.restrict (φ R) f h (g • c) = g • CrossedCocycle.restrict (φ R) f h c := by
-  subst h
-  rw [restrict_rfl, restrict_rfl]
-  exact c.comap_smul f g
-
 /-- The pullback of invariant functions along the restriction of crossed cocycles to a homomorphism
 `f : Δ →* Δ'` over `Q`. -/
 def cocycleInvariantsMap (f : Δ →* Δ') (h : η'.comp f = η) :
     cocycleInvariants N φ hφ η →ₐ[k] cocycleInvariants N φ hφ η' where
   toFun F := ⟨fun R c ↦ F.val R (CrossedCocycle.restrict (φ R) f h c), mem_cocycleInvariants.mpr ⟨
     fun a c ↦ ((mem_cocycleInvariants.mp F.property).1 a _).trans <|
-      congrArg (F.val _) (restrict_map N φ hφ a f h c).symm,
-    fun R g c ↦ (congrArg (F.val R) (restrict_smul N φ f h g c)).trans <|
+      congrArg (F.val _) (c.restrict_map f h (N.map a).hom (hφ a)).symm,
+    fun R g c ↦ (congrArg (F.val R) (c.restrict_smul f h g)).trans <|
       (mem_cocycleInvariants.mp F.property).2 R g _⟩⟩
   map_one' := rfl
   map_mul' _ _ := rfl

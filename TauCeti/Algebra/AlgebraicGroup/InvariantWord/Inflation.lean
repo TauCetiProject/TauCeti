@@ -75,10 +75,8 @@ theorem cocycleInvariantsEquiv_map (f : Δ →* Δ') (h : η'.comp f = η)
       (restrictHom N φ hφ e e' f h).hom (cocycleInvariantsEquiv N φ hφ ν hν η e F : A) := by
   rw [coe_cocycleInvariantsEquiv_apply, coe_cocycleInvariantsEquiv_apply]
   rw [← val_homEquiv N φ hφ η e F (restrictHom N φ hφ e e' f h)]
-  refine cocycleInvariantsMap_apply_eq N φ hφ f h F _ _ fun δ ↦ ?_
-  have h₁ := homEquiv_restrictHom_comp_apply N φ hφ e e' f h (𝟙 A') δ
-  rw [Category.comp_id] at h₁
-  exact h₁
+  exact cocycleInvariantsMap_apply_eq N φ hφ f h F _ _
+    (homEquiv_restrictHom_apply N φ hφ e e' f h)
 
 /-- The homomorphism `restrictHom` of coordinate rings intertwines the gauge coactions. -/
 theorem coact_restrictHom_apply (f : Δ →* Δ') (h : η'.comp f = η) (a : A) :
@@ -102,8 +100,7 @@ theorem coact_restrictHom_apply (f : Δ →* Δ') (h : η'.comp f = η) (a : A) 
   have h₂ : restrictHom N φ hφ e e' f h ≫
       (e'.homEquiv (Y := S)).symm (((ν.app S).hom g)⁻¹ • c) =
         (e.homEquiv (Y := S)).symm (((ν.app S).hom g)⁻¹ • c.restrict (φ S) f h) := by
-    rw [restrictHom_comp_homEquiv_symm]
-    exact congrArg _ (CrossedCocycle.ext fun δ ↦ by simp [← h])
+    rw [restrictHom_comp_homEquiv_symm, CrossedCocycle.restrict_smul]
   have h₃ := gaugeAction_act_homEquiv_symm N φ hφ ν η' e' c g
   rw [hc] at h₃
   have h₄ := gaugeAction_act_homEquiv_symm N φ hφ ν η e (c.restrict (φ S) f h) g
