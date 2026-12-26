@@ -62,6 +62,8 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
 * `TauCeti.MeasureTheory.Measure.infinitePi_map_zero_succ`: splitting off `0` in `ℕ`.
 * `MeasureTheory.Measure.infinitePi_setOf_forall_lt_add_sum_succ`: the first-step
   decomposition of the survival of a walk with i.i.d. `ℕ`-valued steps.
+* `MeasureTheory.Measure.monotone_infinitePi_setOf_forall_lt_add_sum`: the survival probability of
+  such a walk is monotone in its starting point.
 * `TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure`: the product is `0`
   unless every factor is a probability measure. So it is always zero or a probability measure
   (`TauCeti.MeasureTheory.Measure.instIsZeroOrProbabilityMeasureInfinitePi`).
@@ -682,5 +684,13 @@ theorem infinitePi_setOf_forall_lt_add_sum_succ (ν : Measure ℕ) [IsProbabilit
   rw [hpre, ← map_apply (by fun_prop) hF, TauCeti.MeasureTheory.Measure.infinitePi_map_zero_succ,
     prod_apply hF]
   simp only [F, Set.preimage_ofPred_eq]
+
+open Finset in
+/-- The probability that the walk `a + x₀ + ⋯ + x_{t-1} - t` with independent `ℕ`-valued steps of
+law `ν` stays positive for `j` steps is monotone in its starting point `a`. -/
+theorem monotone_infinitePi_setOf_forall_lt_add_sum (ν : Measure ℕ) (j : ℕ) :
+    Monotone fun a : ℕ ↦
+      infinitePi (fun _ : ℕ ↦ ν) {x | ∀ t < j, t < a + ∑ i ∈ range t, x i} :=
+  fun _ _ h ↦ measure_mono fun _ hx t ht ↦ (hx t ht).trans_le (by gcongr)
 
 end MeasureTheory.Measure
