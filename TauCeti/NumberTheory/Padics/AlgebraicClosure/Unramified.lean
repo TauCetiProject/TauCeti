@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.Padics.LocalField
 public import TauCeti.NumberTheory.LocalField.Unramified.Maximal
 
 import TauCeti.Algebra.Group.Pow
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Data.Nat.GCD
 import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
@@ -73,8 +74,6 @@ theorem exists_norm_mul_normalizedTrace_mul_eq {f : ℕ} (hf : f ≠ 0) {x : Pad
   have hn : ¬p ∣ p ^ f - 1 :=
     hp.out.coprime_iff_not_dvd.mp (Nat.coprime_pow_sub_one hp.out.ne_zero hf)
   have hn0 : p ^ f - 1 ≠ 0 := fun h ↦ hn (h ▸ dvd_zero p)
-  have hroot {z : PadicAlgCl p} (hz : z ^ (p ^ f - 1) = 1) : ‖z‖ = 1 :=
-    (isOfFinOrder_iff_pow_eq_one.2 ⟨_, Nat.pos_of_ne_zero hn0, hz⟩).norm_eq_one
   -- The conjugates of `ζ` are distinct roots of unity of order prime to `p`.
   let u (σ : Gal(K/ℚ_[p])) : PadicAlgCl p := σ ⟨ζ, hζK⟩
   have hu1 (σ) : u σ ^ (p ^ f - 1) = 1 := by
@@ -89,10 +88,12 @@ theorem exists_norm_mul_normalizedTrace_mul_eq {f : ℕ} (hf : f ≠ 0) {x : Pad
     have h : σ.liftNormal (PadicAlgCl p) x = (σ ⟨x, hx⟩ : PadicAlgCl p) :=
       σ.liftNormal_commutes (PadicAlgCl p) ⟨x, hx⟩
     rw [← h, norm_div, AlgEquiv.norm_apply, div_self (norm_ne_zero_iff.mpr hx0)]
-  obtain ⟨k, hk⟩ := IsUltrametricDist.exists_norm_sum_mul_pow_eq_one hσx
-    (fun σ ↦ (hroot (hu1 σ)).le) fun σ τ h ↦ not_lt.mp fun hlt ↦ h <| hinj <|
+  obtain ⟨k, hk⟩ := IsUltrametricDist.exists_norm_sum_mul_pow_eq_one (fun σ ↦ (hσx σ).le)
+    ⟨1, hσx 1⟩ (fun σ ↦ (norm_eq_one_of_pow_eq_one (hu1 σ) hn0).le)
+    fun σ τ h ↦ not_lt.mp fun hlt ↦ h <| hinj <|
       TauCeti.PadicAlgCl.eq_of_pow_eq_one_of_norm_sub_lt_one hn (hu1 σ) (hu1 τ) hlt
-  refine ⟨ζ ^ k, pow_mem hζK k, by rw [norm_pow, hroot hζ.pow_eq_one, one_pow], ?_⟩
+  refine ⟨ζ ^ k, pow_mem hζK k,
+    by rw [norm_pow, norm_eq_one_of_pow_eq_one hζ.pow_eq_one hn0, one_pow], ?_⟩
   have h : (f : ℚ_[p]) * normalizedTrace ℚ_[p] (PadicAlgCl p) (x * ζ ^ k) =
       Algebra.trace ℚ_[p] K (⟨x, hx⟩ * ⟨ζ, hζK⟩ ^ k) := by
     have := normalizedTrace_intermediateField ℚ_[p] (PadicAlgCl p) (⟨x, hx⟩ * ⟨ζ, hζK⟩ ^ k : K)

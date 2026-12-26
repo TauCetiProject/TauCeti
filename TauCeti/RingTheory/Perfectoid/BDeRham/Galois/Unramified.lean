@@ -14,6 +14,7 @@ import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.Ring.Action.Invariant
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.Complex.DeRhamInvariants
+import TauCeti.NumberTheory.Padics.Complex.FixedPoints
 import TauCeti.NumberTheory.Padics.Complex.Unramified.FixedPoints
 import TauCeti.NumberTheory.Padics.Complex.Unramified.TateTwist
 import TauCeti.RingTheory.Perfectoid.BDeRham.Galois.Invariants
@@ -166,6 +167,19 @@ theorem exists_sub_algebraMap_mem_of_forall_smul_sub_mem (S : Submodule (BDeRham
     (fun y hy ↦ exists_smul_eq_and_bDeRhamPlusResidue_eq fun σ ↦
       (UniformSpace.Completion.algEquiv_restrictScalars_smul σ y).symm.trans (hy σ)) S hx
 
+/-- If `B_dR⁺` is an algebra over `L` such that the image of `L` contains the `G_M`-invariants, then
+modulo every `B_dR⁺`-submodule of `B_dR` each `G_M`-invariant class comes from `L`. -/
+theorem exists_sub_algebraMap_mem_of_fixedPoints_subset_range {L : Type*} [CommSemiring L]
+    [Algebra L (BDeRhamPlus 𝓞_ℂ_[p] p)] [Algebra L B] [IsScalarTower L (BDeRhamPlus 𝓞_ℂ_[p] p) B]
+    (hL : ∀ b : BDeRhamPlus 𝓞_ℂ_[p] p, (∀ σ : PadicAlgCl p ≃ₐ[M] PadicAlgCl p, σ • b = b) →
+      b ∈ Set.range (algebraMap L (BDeRhamPlus 𝓞_ℂ_[p] p)))
+    (S : Submodule (BDeRhamPlus O p) B) (x : B)
+    (hx : ∀ σ : PadicAlgCl p ≃ₐ[M] PadicAlgCl p, σ • x - x ∈ S) :
+    ∃ a : L, x - algebraMap L B a ∈ S := by
+  obtain ⟨b, hb, h⟩ := exists_sub_algebraMap_mem_of_forall_smul_sub_mem S hx
+  obtain ⟨a, rfl⟩ := hL b hb
+  exact ⟨a, by rwa [IsScalarTower.algebraMap_apply L (BDeRhamPlus O p) B]⟩
+
 end Invariants
 
 variable (M) in
@@ -249,8 +263,9 @@ instance smulCommClass_fixedPoints_bDeRhamPlus :
     rw [Algebra.smul_def, Algebra.smul_def, smul_mul',
       mem_range_algebraMap_fixedPoints_bDeRhamPlus_iff.mp ⟨y, rfl⟩ σ]
 
-/-- `G_M` acts on `B_dR`, the fraction field of `B_dR⁺`, linearly over the completion of `M`. -/
-instance smulCommClass_fixedPoints_bDeRham [Field B] [Algebra (BDeRhamPlus 𝓞_ℂ_[p] p) B]
+/-- `G_M` acts linearly over the completion of `M` on every `B_dR⁺`-algebra with a compatible
+action, for example on `B_dR`, the fraction field of `B_dR⁺`. -/
+instance smulCommClass_fixedPoints_bDeRham [Semiring B] [Algebra (BDeRhamPlus 𝓞_ℂ_[p] p) B]
     [Algebra (FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p]) B]
     [IsScalarTower (FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p])
       (BDeRhamPlus 𝓞_ℂ_[p] p) B]
@@ -274,16 +289,6 @@ variable {L B D : Type*} [Field L] [Algebra L (BDeRhamPlus 𝓞_ℂ_[p] p)]
   [SMulDistribClass (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) (BDeRhamPlus 𝓞_ℂ_[p] p) B]
   (hL : ∀ b : BDeRhamPlus 𝓞_ℂ_[p] p, (∀ σ : PadicAlgCl p ≃ₐ[M] PadicAlgCl p, σ • b = b) →
     b ∈ Set.range (algebraMap L (BDeRhamPlus 𝓞_ℂ_[p] p)))
-
-include hL in
-/-- If the image of a field `L` in `B_dR⁺` contains the `G_M`-invariants, then modulo every
-`B_dR⁺`-submodule of `B_dR` each `G_M`-invariant class comes from `L`. -/
-theorem exists_sub_algebraMap_mem_of_fixedPoints_subset_range (S : Submodule (BDeRhamPlus O p) B)
-    (x : B) (hx : ∀ σ : PadicAlgCl p ≃ₐ[M] PadicAlgCl p, σ • x - x ∈ S) :
-    ∃ a : L, x - algebraMap L B a ∈ S := by
-  obtain ⟨b, hb, h⟩ := exists_sub_algebraMap_mem_of_forall_smul_sub_mem S hx
-  obtain ⟨a, rfl⟩ := hL b hb
-  exact ⟨a, by rwa [IsScalarTower.algebraMap_apply L (BDeRhamPlus O p) B]⟩
 
 variable [SMulCommClass L (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) B] [AddCommGroup D] [Module L D]
   [FiniteDimensional L D] {ϖ : BDeRhamPlus 𝓞_ℂ_[p] p} (hϖ : Irreducible ϖ)

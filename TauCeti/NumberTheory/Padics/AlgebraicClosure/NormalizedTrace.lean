@@ -188,8 +188,7 @@ theorem norm_finrank_mul_normalizedTrace_le {K : IntermediateField ℚ_[p] (Padi
   let N := K ⊔ F
   let A : IntermediateField ℚ_[p] N := K.restrict le_sup_left
   let B : IntermediateField ℚ_[p] N := F.restrict le_sup_right
-  have hAB : A ⊔ B = ⊤ := by
-    rw [← lift_inj, lift_top, lift_sup, lift_restrict le_sup_left, lift_restrict le_sup_right]
+  have hAB : A ⊔ B = ⊤ := restrict_sup_restrict_eq_top K F
   let e : K ≃ₐ[ℚ_[p]] A := restrictAlgEquiv le_sup_left
   have : IsGalois ℚ_[p] A := IsGalois.of_algEquiv e
   have : FiniteDimensional ℚ_[p] A := e.toLinearEquiv.finiteDimensional

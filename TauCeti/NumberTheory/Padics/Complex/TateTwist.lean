@@ -15,6 +15,7 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Surjectivity
 import TauCeti.FieldTheory.Normal.Embeddings
+import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.NormalizedTrace
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
@@ -385,26 +386,14 @@ theorem eq_zero_of_forall_twist_mul_smul_eq_of_finiteDimensional [FiniteDimensio
     refine hk _ fun h ↦ ?_
     rw [algEquiv_smul_sum, Finset.mul_sum]
     -- Composition with `h` permutes the embeddings.
-    let e : (K →ₐ[k] PadicAlgCl p) ≃ (K →ₐ[k] PadicAlgCl p) :=
-      { toFun φ := (h : PadicAlgCl p →ₐ[k] PadicAlgCl p).comp φ
-        invFun φ := (h.symm : PadicAlgCl p →ₐ[k] PadicAlgCl p).comp φ
-        left_inv φ := AlgHom.ext fun _ ↦ h.symm_apply_apply _
-        right_inv φ := AlgHom.ext fun _ ↦ h.apply_symm_apply _ }
-    have he (φ : K →ₐ[k] PadicAlgCl p) :
-        e φ = (h : PadicAlgCl p →ₐ[k] PadicAlgCl p).comp φ :=
-      rfl
-    refine Fintype.sum_equiv e _ _ fun φ ↦ ?_
+    refine Fintype.sum_equiv (MulAction.toPerm h) _ _ fun φ ↦ ?_
     rw [algEquiv_smul_mul, smul_twist, ← mul_assoc, ← twist_algEquiv_mul, ← algEquiv_mul_smul]
     refine twist_mul_smul_eq_of_apply_eq hy (fun b ↦ ?_) a
-    rw [AlgEquiv.mul_apply, hg, hg, he, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+    rw [AlgEquiv.mul_apply, hg, hg, MulAction.toPerm_apply, AlgEquiv.smul_algHom_apply]
   -- The embeddings are linearly independent characters of `K` (Dedekind), so each `c φ` is `0`.
-  let f : (K →ₐ[k] PadicAlgCl p) → (K →* ℂ_[p]) := fun φ ↦
-    (coeRingHom : PadicAlgCl p →+* ℂ_[p]).toMonoidHom.comp (φ : K →* PadicAlgCl p)
-  have hf : Function.Injective f := fun φ ψ h ↦ AlgHom.ext fun a ↦
-    coe_injective _ (DFunLike.congr_fun h a)
-  have hc := Fintype.linearIndependent_iff.mp ((linearIndependent_monoidHom K ℂ_[p]).comp f hf) c
-    (funext fun a ↦ by simpa [f, mul_comm, coeRingHom] using hsum a)
-    (IsScalarTower.toAlgHom k K _)
+  have hc := Fintype.linearIndependent_iff.mp
+    (TauCeti.linearIndependent_algebraMap_comp_algHom (R₀ := k) (R := K) (K := PadicAlgCl p)
+      (L := ℂ_[p])) c (funext fun a ↦ by simpa [mul_comm, PadicComplex.coe_eq] using hsum a) K.val
   simpa [c, twist_ne_zero, algEquiv_smul_eq_zero_iff] using hc
 
 end Descent

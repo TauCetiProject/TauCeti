@@ -23,7 +23,9 @@ to the decreasing, exhaustive and separated filtrations of `D`. The lattice `Λ`
 filtration `Fⁱ = {d | t⁻ⁱ ⊗ d ∈ Λ}`, and `F` to the lattice `Fil⁰ (B ⊗ D) = ∑ᵢ t⁻ⁱ A ⊗ Fⁱ`. The
 filtration `F` has type `w` exactly when the elementary divisors of `Λ` relative to the standard
 lattice `A ⊗ D` are the integers `-wⱼ`. Every such filtration has a type
-(`TauCeti.exists_antitone_hasFiltrationType_iff`).
+(`TauCeti.exists_antitone_hasFiltrationType_iff`). That the two constructions are mutually inverse
+is `TauCeti.rationalFiltration_filtrationLattice`, for every decreasing filtration, and
+`TauCeti.filtrationLattice_rationalFiltration`, for stable lattices.
 
 For `A = B_dR⁺` and `B = B_dR` this is the description of the classical points of a Schubert cell in
 the `B_dR⁺`-affine Grassmannian of `GLₙ` by the points of a flag variety. The assumption on
@@ -37,9 +39,6 @@ invariant classes is proved for `B_dR⁺` in
 
 ## Main results
 
-* `TauCeti.rationalFiltration_filtrationLattice`: a filtration is recovered from its lattice. In the
-  other direction, `TauCeti.filtrationLattice_rationalFiltration` recovers a stable lattice from its
-  filtration.
 * `TauCeti.hasFiltrationType_rationalFiltration_iff`: the types on both sides correspond.
 
 ## References
@@ -55,15 +54,6 @@ public section
 open Module TensorProduct
 
 namespace TauCeti
-
-/-- If `ϖ` is a nonzero nonunit of `A ⊆ B`, then the filtration induced by the lattice
-`Fil⁰ (B ⊗ D)` of a decreasing filtration `F` of `D` is `F` itself. -/
-theorem rationalFiltration_filtrationLattice {L A B D : Type*} [Field L] [CommRing A] [Field B]
-    [Algebra L A] [Algebra L B] [Algebra A B] [IsScalarTower L A B] [FaithfulSMul A B]
-    [AddCommGroup D] [Module L D] {ϖ : A} (hϖ : ϖ ≠ 0) (hϖu : ¬IsUnit ϖ) {F : ℤ → Submodule L D}
-    (hF : Antitone F) : rationalFiltration ϖ (filtrationLattice B ϖ F) = F := by
-  ext i d
-  rw [mem_rationalFiltration, zpow_neg_tmul_mem_filtrationLattice_iff hϖ hϖu hF]
 
 variable {L A B D Γ : Type*} [Field L] [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
   [Field B] [Algebra L A] [Algebra L B] [Algebra A B] [IsScalarTower L A B] [IsFractionRing A B]

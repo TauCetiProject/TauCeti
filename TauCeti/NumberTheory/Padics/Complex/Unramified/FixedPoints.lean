@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.LocalField
-public import TauCeti.FieldTheory.IntermediateField.ScalarTower
 public import TauCeti.NumberTheory.LocalField.Unramified.Maximal
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
-import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Group.Ultra
-import TauCeti.FieldTheory.Galois.AxSen
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Unramified
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
 import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
@@ -19,18 +16,15 @@ import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
 /-!
 # The completed maximal unramified extension of `ℚ_p` as a field of invariants
 
-Let `ℚ_p^{ur}` be the maximal unramified extension of `ℚ_p` inside `PadicAlgCl p`, `M` a finite
-extension of `ℚ_p^{ur}`, and `G_M = Gal(PadicAlgCl p / M)`. By the Ax–Sen–Tate theorem the
-`G_M`-invariants of `ℂ_p` are the completion of `M`, the closure of `M` in `ℂ_p`. This file shows
-that for `M = ℚ_p^{ur}` the Frobenius is surjective modulo `p` on the integral invariants, and that
-in general the invariants are spanned by `M` over the completion of `ℚ_p^{ur}`.
+Let `ℚ_p^{ur}` be the maximal unramified extension of `ℚ_p` inside `PadicAlgCl p`. By the
+Ax–Sen–Tate theorem the elements of `ℂ_p` fixed by `Gal(PadicAlgCl p / ℚ_p^{ur})` are the completion
+of `ℚ_p^{ur}`, its closure in `ℂ_p`. This file shows that the Frobenius is surjective modulo `p` on
+the integral invariants.
 
 ## Main results
 
 * `TauCeti.PadicComplexInt.exists_dvd_sub_pow`: the Frobenius is surjective modulo `p` on the
   elements of `𝓞_ℂ_[p]` fixed by `Gal(PadicAlgCl p / ℚ_p^{ur})`.
-* `PadicComplex.mem_span_range_coe_of_forall_smul_eq`: the `G_M`-invariants of `ℂ_p` lie in the span
-  of `M` over the completion of `ℚ_p^{ur}`.
 
 ## References
 
@@ -79,52 +73,3 @@ theorem exists_dvd_sub_pow {x : O} (hx : ∀ σ : PadicAlgCl p ≃ₐ[U] PadicAl
     simpa using h.trans (max_le hu.le hy)
 
 end TauCeti.PadicComplexInt
-
-namespace PadicComplex
-
-variable {M : IntermediateField (maximalUnramifiedExtension ℚ_[p] (PadicAlgCl p)) (PadicAlgCl p)}
-  [FiniteDimensional (maximalUnramifiedExtension ℚ_[p] (PadicAlgCl p)) M]
-
-/-- **The completion of `M`.** For `M` finite over `ℚ_p^{ur}`, every element of `ℂ_p` fixed by `G_M`
-lies in the span of `M` over the field of `Gal(PadicAlgCl p / ℚ_p^{ur})`-invariants of `ℂ_p`, the
-completion of `ℚ_p^{ur}`: this span is finite-dimensional over a complete field, hence closed. -/
-theorem mem_span_range_coe_of_forall_smul_eq {y : ℂ_[p]}
-    (hy : ∀ σ : PadicAlgCl p ≃ₐ[M] PadicAlgCl p, σ • y = y) :
-    y ∈ Submodule.span (FixedPoints.subfield (PadicAlgCl p ≃ₐ[U] PadicAlgCl p) ℂ_[p])
-      (Set.range fun m : M ↦ ((m : PadicAlgCl p) : ℂ_[p])) := by
-  set F : Subfield ℂ_[p] := FixedPoints.subfield (PadicAlgCl p ≃ₐ[U] PadicAlgCl p) ℂ_[p]
-  have hF : IsClosed (F : Set ℂ_[p]) := by
-    -- By definition, `F` has the carrier `MulAction.fixedPoints _ _`.
-    have h : (F : Set ℂ_[p]) = MulAction.fixedPoints (PadicAlgCl p ≃ₐ[U] PadicAlgCl p) ℂ_[p] :=
-      rfl
-    rw [h, fixedPoints_algEquiv_eq_closure]
-    exact isClosed_closure
-  have : CompleteSpace F := hF.completeSpace_coe
-  have hnorm : ∃ c : F, 1 < ‖c‖ := by
-    refine ⟨(p : F)⁻¹, ?_⟩
-    rw [norm_inv, AddSubgroupClass.coe_norm, SubringClass.coe_natCast, PadicComplex.norm_p, inv_inv]
-    exact_mod_cast hp.out.one_lt
-  let : NontriviallyNormedField F := { (inferInstance : NormedField F) with non_trivial := hnorm }
-  let b := Module.finBasis U M
-  let V : Submodule F ℂ_[p] :=
-    Submodule.span F (Set.range fun i ↦ ((b i : PadicAlgCl p) : ℂ_[p]))
-  have hMV : (Set.range fun m : M ↦ ((m : PadicAlgCl p) : ℂ_[p])) ⊆ V := by
-    refine Set.range_subset_iff.mpr fun m ↦ ?_
-    have h : ((m : PadicAlgCl p) : ℂ_[p]) =
-        ∑ i, ((b.repr m i : PadicAlgCl p) : ℂ_[p]) * ((b i : PadicAlgCl p) : ℂ_[p]) := by
-      have h := congrArg (fun m : M ↦ algebraMap (PadicAlgCl p) ℂ_[p] m) (b.sum_repr m)
-      simpa [PadicComplex.coe_eq, Algebra.smul_def] using h.symm
-    rw [h]
-    exact Submodule.sum_mem _ fun i _ ↦ V.smul_mem
-      (⟨_, fun σ ↦ algEquiv_smul_coe_intermediateField σ (b.repr m i)⟩ : F)
-      (Submodule.subset_span ⟨i, rfl⟩)
-  have : FiniteDimensional F V := FiniteDimensional.span_of_finite F (Set.finite_range _)
-  have hyc := (fixedPoints_algEquiv_completion_eq_closure (F := M) hp.out
-    (PadicAlgCl.norm_p_lt_one p)).subset hy
-  simp only [IntermediateField.algebraMap_apply] at hyc
-  have hyV : y ∈ V := closure_minimal hMV V.isClosed_of_finiteDimensional hyc
-  refine Submodule.span_mono ?_ hyV
-  rintro _ ⟨i, rfl⟩
-  exact ⟨b i, rfl⟩
-
-end PadicComplex
