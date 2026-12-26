@@ -22,8 +22,8 @@ open scoped Pointwise
 
 namespace IsLocalizedModule
 
-variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-  [AddCommGroup N] [Module R N] (S : Submonoid R) {t : R}
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid N] [Module R N] (S : Submonoid R) {t : R}
 
 /-- If a scalar coprime to the denominators kills the target of a localization, its image
 on the source is exactly the kernel. -/

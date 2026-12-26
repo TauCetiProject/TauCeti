@@ -15,7 +15,9 @@ import Mathlib.Algebra.Polynomial.Div
 # Local cokernel of a split characteristic matrix
 
 Suppose independent changes of source and target basis reduce a polynomial matrix to
-diagonal entries `X - C (a i)`. At a point `a j` separated from the others, meaning that
+diagonal entries `X - C (a i)`. The residues are jointly injective and each is
+surjective, even when some of the points coincide. At a point `a j` separated from the
+others, meaning that
 `a j - a i` is a unit whenever `i ≠ j`, localize at polynomials whose value at `a j`
 is a unit. The cokernel becomes the evaluation line given by coordinate `j` in the
 target basis. For a characteristic matrix the same eigenbasis works on both sides.
@@ -87,23 +89,33 @@ include h in
   Submodule.liftQ_apply _ _ _
 
 include h in
+/-- The residues together detect every class, even with repeated eigenvalues. -/
+theorem injective_pi_spectralResidue :
+    Function.Injective (LinearMap.pi (spectralResidue U V h)) := by
+  unfold spectralResidue
+  rw [← LinearMap.ker_eq_bot, Submodule.pi_liftQ_eq_liftQ_pi]
+  exact Submodule.ker_liftQ_eq_bot _ _ _ (ker_pi_spectralEval U V h).le
+
+include h in
+/-- Each residue is onto its evaluation line without any separation hypothesis. -/
+theorem surjective_spectralResidue (j : ι) : Function.Surjective (spectralResidue U V h j) := by
+  intro x
+  obtain ⟨r, rfl⟩ := (Module.AEval.of R R (a j)).surjective x
+  refine ⟨(LinearMap.range A.mulVecLin).mkQ (U.val *ᵥ fun _ ↦ C r), ?_⟩
+  simp [mulVec_mulVec]
+
+include h in
 /-- If each difference `a j - a i` for `i ≠ j` is a unit, the residue realizes
 localization of the cokernel at polynomials evaluating to units at `a j`. -/
 theorem isLocalizedModule_spectralResidue (j : ι)
     (ha : ∀ i, i ≠ j → IsUnit (a j - a i)) :
     IsLocalizedModule ((IsUnit.submonoid R).comap (evalRingHom (a j)).toMonoidHom)
       (spectralResidue U V h j) := by
-  apply isLocalizedModule_of_X_sub_C_mem (spectralResidue U V h) _ _ j _
+  apply isLocalizedModule_of_X_sub_C_mem (spectralResidue U V h)
+    (injective_pi_spectralResidue U V h) _ j (surjective_spectralResidue U V h j)
     (fun _ hp ↦ (IsUnit.mem_submonoid_iff _).mp (Submonoid.mem_comap.mp hp))
   · intro i hi
     simpa [IsUnit.mem_submonoid_iff] using ha i hi
-  · unfold spectralResidue
-    rw [← LinearMap.ker_eq_bot, Submodule.pi_liftQ_eq_liftQ_pi]
-    exact Submodule.ker_liftQ_eq_bot _ _ _ (ker_pi_spectralEval U V h).le
-  · intro x
-    obtain ⟨r, rfl⟩ := (Module.AEval.of R R (a j)).surjective x
-    refine ⟨(LinearMap.range A.mulVecLin).mkQ (U.val *ᵥ fun _ ↦ C r), ?_⟩
-    simp [mulVec_mulVec]
 
 /-- The localized cokernel of the characteristic matrix at `a j` is the evaluation line
 when every difference `a j - a i` for `i ≠ j` is a unit. The map evaluates the coordinate

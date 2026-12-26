@@ -72,7 +72,7 @@ theorem conj_aeval_eq_lsmul {R A M : Type*} [CommSemiring R] [Semiring A] [Algeb
     AEval.of_aeval_smul, LinearEquiv.apply_symm_apply]
 
 /-- Polynomial scalars act on the evaluation module through their values. -/
-theorem smul_eq_eval_smul {R V : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V]
+@[simp] theorem smul_eq_eval_smul {R V : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V]
     {r : R} (p : R[X]) (x : AEval R V r) : p • x = p.eval r • x := by
   apply (of R V r).symm.injective
   rw [of_symm_smul, coe_aeval_eq_eval, map_smul]

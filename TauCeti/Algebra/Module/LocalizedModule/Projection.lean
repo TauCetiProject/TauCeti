@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.LocalizedModule.Basic
 public import Mathlib.LinearAlgebra.Pi
+import TauCeti.Algebra.Module.Torsion.Basic
 
 /-!
 # Localization by projection to a component
@@ -19,11 +20,11 @@ chosen independently. If every component is annihilated the localization vanishe
 
 public section
 
-namespace IsLocalizedModule
-
 variable {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
   {N : ι → Type*} [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
   (f : ∀ i, M →ₗ[R] N i) (hf : Function.Injective (LinearMap.pi f)) (S : Submonoid R)
+
+namespace IsLocalizedModule
 
 include hf in
 private theorem smul_eq_smul_of_component_eq {s : R} {x y : M}
@@ -54,16 +55,6 @@ theorem of_injective_pi_of_smul_eq_zero (j : ι) (hs : Function.Surjective (f j)
     exact ⟨⟨s, hs'⟩, smul_eq_smul_of_component_eq f hf fun i hi ↦
       hz i (fun h ↦ hi (h.symm ▸ he))⟩
 
-private theorem exists_common_annihilator (t : Finset ι)
-    (h : ∀ i ∈ t, ∃ s ∈ S, ∀ z : N i, s • z = 0) :
-    ∃ s ∈ S, ∀ i ∈ t, ∀ z : N i, s • z = 0 := by
-  classical
-  choose! r hr he using h
-  refine ⟨∏ i ∈ t, r i, S.prod_mem hr, ?_⟩
-  intro i hi z
-  obtain ⟨c, hc⟩ := Finset.dvd_prod_of_mem r hi
-  rw [hc, mul_smul, he i hi]
-
 include hf in
 /-- In a finite family each other component may have its own annihilating denominator. -/
 theorem of_injective_pi_of_exists_smul_eq_zero [Finite ι] (j : ι)
@@ -72,17 +63,24 @@ theorem of_injective_pi_of_exists_smul_eq_zero [Finite ι] (j : ι)
     (hz : ∀ i, i ≠ j → ∃ s ∈ S, ∀ z : N i, s • z = 0) : IsLocalizedModule S (f j) := by
   classical
   let := Fintype.ofFinite ι
-  obtain ⟨s, h, he⟩ := exists_common_annihilator (N := N) S (Finset.univ.erase j)
-    fun i hi ↦ hz i (Finset.mem_erase.mp hi).1
+  obtain ⟨s, h, he⟩ :=
+    S.exists_forall_smul_eq_zero_of_forall_exists_smul_eq_zero
+      (N := N) (Finset.univ.erase j)
+      fun i hi ↦ hz i (Finset.mem_erase.mp hi).1
   exact of_injective_pi_of_smul_eq_zero f hf S j hs hu h fun i hi ↦
     he i (Finset.mem_erase.mpr ⟨hi, Finset.mem_univ _⟩)
+
+end IsLocalizedModule
+
+namespace LocalizedModule
 
 include hf in
 /-- A common denominator annihilating all components kills the localization. -/
 theorem subsingleton_of_injective_pi_of_smul_eq_zero {s : R} (hs : s ∈ S)
     (hz : ∀ i, ∀ z : N i, s • z = 0) : Subsingleton (LocalizedModule S M) := by
-  refine (subsingleton_iff S (LocalizedModule.mkLinearMap S M)).mpr fun x ↦ ⟨s, hs, ?_⟩
-  exact (smul_eq_smul_of_component_eq f hf (x := x) (y := 0) (s := s)
+  refine (IsLocalizedModule.subsingleton_iff S (LocalizedModule.mkLinearMap S M)).mpr
+    fun x ↦ ⟨s, hs, ?_⟩
+  exact (IsLocalizedModule.smul_eq_smul_of_component_eq f hf (x := x) (y := 0) (s := s)
     (fun i _ ↦ hz i)).trans (smul_zero _)
 
 include hf in
@@ -91,7 +89,9 @@ some denominator. -/
 theorem subsingleton_of_injective_pi_of_exists_smul_eq_zero [Finite ι]
     (hz : ∀ i, ∃ s ∈ S, ∀ z : N i, s • z = 0) : Subsingleton (LocalizedModule S M) := by
   let := Fintype.ofFinite ι
-  obtain ⟨s, h, he⟩ := exists_common_annihilator (N := N) S Finset.univ fun i _ ↦ hz i
+  obtain ⟨s, h, he⟩ :=
+    S.exists_forall_smul_eq_zero_of_forall_exists_smul_eq_zero
+      (N := N) Finset.univ fun i _ ↦ hz i
   exact subsingleton_of_injective_pi_of_smul_eq_zero f hf S h fun i ↦ he i (Finset.mem_univ _)
 
-end IsLocalizedModule
+end LocalizedModule
