@@ -93,6 +93,20 @@ theorem constantCoeff_formalNahmSeries (A : Matrix ι ι ℤ) (q : Rˣ) :
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_formalNahmSeries, h]
   simp
 
+/-- If `1 - q` is not a unit, then the inverses in the coefficients are `0` by convention, and the
+formal Nahm series is `1`. -/
+theorem formalNahmSeries_eq_one_of_not_isUnit (A : Matrix ι ι ℤ) {q : Rˣ}
+    (hq : ¬ IsUnit (1 - (q : R))) : formalNahmSeries A q = 1 := by
+  classical
+  ext n
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  obtain ⟨j, hj⟩ := Finsupp.ne_iff.1 hn
+  rw [coeff_one, ite_eq_right hn, coeff_formalNahmSeries, Finset.prod_eq_zero (Finset.mem_univ j),
+    mul_zero]
+  refine Ring.inverse_non_unit _ fun h ↦ hq ?_
+  simpa using (isUnit_qPochhammer_self_iff _ _).1 h 0 (Nat.pos_of_ne_zero hj)
+
 /-- Without variables the formal Nahm series is `1`. -/
 @[simp]
 theorem formalNahmSeries_of_isEmpty [IsEmpty ι] (A : Matrix ι ι ℤ) (q : Rˣ) :
