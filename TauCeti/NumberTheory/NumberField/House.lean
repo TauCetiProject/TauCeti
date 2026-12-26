@@ -39,6 +39,8 @@ theorem.
 
 ## Main results
 
+* `NumberField.exists_conjugate_one_le_norm_of_isIntegral`: in an algebraic extension of `ℚ`, a
+  nonzero algebraic integer has a complex conjugate of absolute value at least `1`.
 * `NumberField.house_le_of_forall_norm_embedding_le`: a uniform upper bound on all complex
   conjugates bounds the house.
 * `NumberField.house_le_of_norm_embedding_eq`: if every complex conjugate of `γ` is, up to the
@@ -76,6 +78,21 @@ public section
 namespace NumberField
 
 open Finset Module Polynomial
+
+/-- In an algebraic extension `K` of `ℚ`, every nonzero algebraic integer `x` has a complex
+conjugate `σ x` with `‖σ x‖ ≥ 1`. For a number field `K` this is Mathlib's
+`NumberField.exists_conjugate_one_le_norm`. -/
+theorem exists_conjugate_one_le_norm_of_isIntegral {K : Type*} [Field K] [CharZero K]
+    [Algebra.IsAlgebraic ℚ K] {x : K} (hx : IsIntegral ℤ x) (hx0 : x ≠ 0) :
+    ∃ σ : K →+* ℂ, 1 ≤ ‖σ x‖ := by
+  -- `x` is the image of an algebraic integer `b` of a number field `F` inside `K`.
+  have halg : IsAlgebraic ℚ x := (hx.tower_top (A := ℚ)).isAlgebraic
+  obtain ⟨F, _, a, -, rfl, -⟩ := TauCeti.exists_numberField_mem halg halg
+  rw [← IntermediateField.algebraMap_apply, isIntegral_algebraMap_iff] at hx
+  obtain ⟨b, rfl⟩ := (IsIntegralClosure.isIntegral_iff (A := 𝓞 F)).mp hx
+  obtain ⟨σ, hσ⟩ := exists_conjugate_one_le_norm (α := b) (by rintro rfl; simp at hx0)
+  exact ⟨ComplexEmbedding.lift K σ, by
+    rwa [← IntermediateField.algebraMap_apply, ComplexEmbedding.lift_algebraMap_apply]⟩
 
 /-- If every complex conjugate `φ x` of `x` has norm at most `C`, then `house x ≤ C`. -/
 theorem house_le_of_forall_norm_embedding_le {F : Type*} [Field F] [NumberField F] {x : F}

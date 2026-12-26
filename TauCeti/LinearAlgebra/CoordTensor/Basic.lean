@@ -260,8 +260,8 @@ theorem coeff_unaryCast [CommSemiring F] [Fintype ι] (r : ℕ)
         exact absurd (h' p) (by omega)
     · exact if_congr (forall_congr' fun p => by have := hx p; omega) rfl rfl
 
-/-- The Kronecker power `npowRec n t` has the coordinate `t.coeff x ^ n` at the index that
-repeats `x` in each of its `n` factors. -/
+/-- Every power `t.coeff x ^ n` of a coordinate of `t` is a coordinate of the Kronecker power
+`npowRec n t`. -/
 theorem exists_coeff_npowRec_eq_pow [Monoid F] (t : CoordTensor F ι) (n : ℕ)
     (x : ∀ p, Fin (t.dim p)) : ∃ y, (npowRec n t).coeff y = t.coeff x ^ n := by
   -- `npowRec 0 t` is `1` and `npowRec (n + 1) t` is `npowRec n t * t`, by definition. The index
@@ -272,11 +272,8 @@ theorem exists_coeff_npowRec_eq_pow [Monoid F] (t : CoordTensor F ι) (n : ℕ)
   | succ n ih =>
     obtain ⟨y, hy⟩ := ih
     refine ⟨fun p => finProdFinEquiv (y p, x p), ?_⟩
-    have h (p : ι) := finProdFinEquiv_symm_apply (finProdFinEquiv (y p, x p))
-    simp only [Equiv.symm_apply_apply, Prod.ext_iff] at h
     change (npowRec n t * t).coeff _ = _
-    rw [coeff_mul, pow_succ, ← hy]
-    simp only [← (h _).1, ← (h _).2]
+    simp only [coeff_mul, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv, hy, pow_succ]
 
 end Operations
 
