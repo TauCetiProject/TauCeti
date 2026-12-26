@@ -148,20 +148,6 @@ private theorem IsNormal.exists_eventually_forall_apply_eq (hU : U.IsNormal)
     (incl (s (Fin.last n))) (H := univ) s fun k ↦ ⟨⟨s k, s.monotone (Fin.le_last k)⟩, trivial, rfl⟩
   simpa only [ht] using ha _ (hs (Fin.last n)) ⟨n + 1, t⟩
 
-/-- For almost all points `a`, a given set of a normal ultrafilter on `κ` has as many points below
-`a` as the cofinality of `a`. -/
-private theorem IsNormal.eventually_cof_le_mk (hU : U.IsNormal) {H : Set κ.ord.ToType}
-    (hH : H ∈ U) : ∀ᶠ a in U, (a.toOrd : Ordinal).cof ≤ #(H ∩ Iio a : Set κ.ord.ToType) := by
-  choose h hh using fun b ↦ U.nonempty_of_mem (U.inter_mem hH (hU.Ioi_mem b))
-  filter_upwards [hU.eventually_forall_lt h] with a ha
-  -- The points of `H` below `a` are cofinal in `Iio a`.
-  have hcof : IsCofinal ((↑) ⁻¹' H : Set (Iio a)) := fun x ↦
-    ⟨⟨h x, ha x x.property⟩, (hh x).1, (mem_Ioi.1 (hh x).2).le⟩
-  have hle := Order.cof_le hcof
-  rw [Order.cof_Iio, Ordinal.ToType.typein_lt_eq_toOrd] at hle
-  refine hle.trans_eq ?_
-  rw [← mk_image_eq Subtype.val_injective, Subtype.image_preimage_coe, inter_comm]
-
 /-- **Almost all points are Ramsey cardinals**: a normal ultrafilter on `κ` contains the set of
 Ramsey cardinals below `κ`. -/
 theorem IsNormal.eventually_isRamsey (hU : U.IsNormal) :
@@ -177,11 +163,12 @@ theorem IsNormal.eventually_isRamsey (hU : U.IsNormal) :
   obtain ⟨f, hf⟩ := hU.exists_eventually_forall_apply_eq g
   obtain ⟨H, hH, hhom⟩ := hU.exists_mem_forall_isHomogeneousOn (D := ULift Bool)
     ((by simp : #(ULift.{u} Bool) < ℵ₀).trans hU.isMeasurable.aleph0_lt) fun n s ↦ ⟨f n s⟩
-  filter_upwards [hf, hU.eventually_isRegular, hU.eventually_cof_le_mk hH]
+  filter_upwards [hf, hU.eventually_isRegular,
+    hU.eventually_cof_Iio_le_mk (hU.isStationary_of_mem hH).isCofinal]
     with a ha ⟨c, hc, hac⟩ hcard
   have hmk : #(Iio a) = c := by simp [hac]
   refine ⟨c, ⟨hc.aleph0_le, hmk ▸ hg a ⟨H ∩ Iio a, inter_subset_right, ?_, fun n ↦ ?_⟩⟩, hac⟩
-  · rwa [hmk, ← hc.cof_ord, ← hac]
+  · rwa [Order.cof_Iio, Ordinal.ToType.typein_lt_eq_toOrd, hac, hc.cof_ord, ← hmk] at hcard
   · cases n with
     | zero => exact isHomogeneousOn_zero _ _
     | succ n =>
