@@ -40,7 +40,8 @@ if and only if `-1 < s`. On an upper ray `(a, ∞)`,
 At the origin, comparison with a divergent power detects nonintegrability
 (`TauCeti.not_integrableOn_Ioo_of_rpow_le_mul`). In particular, the inverse natural power
 `t ↦ t⁻¹ ^ k` has infinite integral over `(0, c)` for `1 ≤ k` and `0 < c`
-(`TauCeti.lintegral_Ioo_inv_pow_eq_top`). On the ray `(c, ∞)`, the reciprocal `(t ^ k)⁻¹`
+(`TauCeti.lintegral_Ioo_inv_pow_eq_top`, and `TauCeti.lintegral_Ioo_inv_enorm_pow_eq_top` for the
+extended norm `t ↦ ‖t‖ₑ⁻¹ ^ k`). On the ray `(c, ∞)`, the reciprocal `(t ^ k)⁻¹`
 is integrable exactly when `2 ≤ k` and `0 < c` (`TauCeti.integrableOn_Ioi_inv_pow_iff`,
 with `TauCeti.integrableOn_Ioi_inv_sq_iff` for squares). Both results use the identity
 `Real.rpow_neg_natCast_eq_inv_pow`, valid without a sign condition on the base.
@@ -193,6 +194,21 @@ theorem lintegral_Ioo_inv_pow_eq_top {k : ℕ} {c : ℝ} (hk : 1 ≤ k) (hc : 0 
   refine not_integrableOn_Ioo_of_rpow_le_mul (C := 1) hk' hc ?_ hint
   filter_upwards with t
   rw [Real.rpow_neg_natCast_eq_inv_pow, one_mul, inv_pow]
+
+/-- For `0 < a`, the weight `(a ^ k)⁻¹` in `[0, ∞]` is the power `‖a‖ₑ⁻¹ ^ k` of the inverse
+extended norm. -/
+theorem ofReal_inv_pow_mul_eq_inv_enorm_pow_mul {a : ℝ} (ha : 0 < a) (k : ℕ) (b : ℝ) :
+    ENNReal.ofReal ((a ^ k)⁻¹ * b) = ‖a‖ₑ⁻¹ ^ k * ENNReal.ofReal b := by
+  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos (by positivity),
+    ENNReal.ofReal_pow ha.le, ENNReal.inv_pow, Real.eNorm_eq_ofReal ha.le]
+
+/-- On `(0, c)` with `0 < c`, the power `t ↦ ‖t‖ₑ⁻¹ ^ k` of the inverse extended norm has infinite
+integral for `1 ≤ k`. -/
+theorem lintegral_Ioo_inv_enorm_pow_eq_top {k : ℕ} {c : ℝ} (hk : 1 ≤ k) (hc : 0 < c) :
+    ∫⁻ t in Ioo 0 c, ‖t‖ₑ⁻¹ ^ k = ⊤ := by
+  rw [← lintegral_Ioo_inv_pow_eq_top hk hc]
+  refine setLIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_
+  simpa using (ofReal_inv_pow_mul_eq_inv_enorm_pow_mul ht.1 k 1).symm
 
 /-- The fractional part `{t} ∈ [0, 1)` weighted by `t^p` is integrable on `(a, ∞)` for `a > 0`
 and `p < -1`. -/
