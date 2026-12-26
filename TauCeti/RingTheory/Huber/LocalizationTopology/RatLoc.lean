@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Huber.LocalizationTopology.Completion
+public import TauCeti.RingTheory.Huber.LocalizationTopology.Restriction
 public import Mathlib.Topology.Algebra.Algebra
 
 /-!
@@ -134,5 +134,32 @@ theorem isUnit_algebraMap_ratLoc : IsUnit (algebraMap A (ratLoc P T s hden) s) :
   have _ := P.isTopologicalRing_locUniformSpace T s (Localization.Away s) hden
   rw [algebraMap_ratLoc, PairOfDefinition.toCompletionLoc_apply]
   exact (IsLocalization.Away.algebraMap_isUnit s).map UniformSpace.Completion.coeRingHom
+
+variable (T' : Finset A) (s' : A) (hden' : P.HasDenominatorPower T' s' (Localization.Away s'))
+  (r : A) (hs : s' = s * r) (hT : ∀ t ∈ T, t * r ∈ T')
+
+/-- The restriction to a refining presentation as a continuous algebra homomorphism. -/
+def ratLocRestriction : ratLoc P T s hden →A[A] ratLoc P T' s' hden' where
+  toRingHom := P.restrictionRingHom _ _ _ hden _ _ _ hden' r hs hT
+  commutes' a := by
+    rw [algebraMap_ratLoc, algebraMap_ratLoc]
+    exact DFunLike.congr_fun
+      (P.restrictionRingHom_comp_toCompletionLoc _ _ _ hden _ _ _ hden' r hs hT) a
+  cont := P.continuous_restrictionRingHom _ _ _ hden _ _ _ hden' r hs hT
+
+/-- The underlying ring map is the canonical restriction of completed localizations. -/
+@[simp]
+theorem ratLocRestriction_toRingHom :
+    ((ratLocRestriction P T s hden T' s' hden' r hs hT).toAlgHom : _ →+* _) =
+      P.restrictionRingHom _ _ _ hden _ _ _ hden' r hs hT :=
+  (rfl)
+
+/-- On the dense localization, restriction is the canonical map inverting the factor `s`. -/
+@[simp]
+theorem ratLocRestriction_coe (x : Localization.Away s) :
+    ratLocRestriction P T s hden T' s' hden' r hs hT x =
+      ((IsLocalization.Away.lift s (IsLocalization.Away.isUnit_of_dvd s' ⟨r, hs⟩) x :
+        Localization.Away s') : ratLoc P T' s' hden') :=
+  P.restrictionRingHom_coe _ _ _ hden _ _ _ hden' r hs hT x
 
 end TauCeti.Huber

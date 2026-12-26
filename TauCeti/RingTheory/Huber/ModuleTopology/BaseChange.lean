@@ -43,7 +43,7 @@ variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
 
 /-- When `g` exhibits `N` as a finite scalar extension of `M`, completing `N` amounts to
 extending scalars on `M` to the completed ring, with the natural module topology. -/
-noncomputable def completedBaseChange :
+noncomputable def completedBaseChangeEquiv :
     letI := P.completionModule (M := N)
     Completion A ⊗[R] M ≃L[Completion A] Completion N := by
   letI := P.completionModule (M := N)
@@ -54,32 +54,32 @@ noncomputable def completedBaseChange :
 
 /-- On elementary tensors the comparison is the completed action on the image of `g`. -/
 @[simp]
-theorem completedBaseChange_tmul (a : Completion A) (m : M) :
+theorem completedBaseChangeEquiv_tmul (a : Completion A) (m : M) :
     letI := P.completionModule (M := N)
-    P.completedBaseChange hg (a ⊗ₜ[R] m) = a • (g m : Completion N) := by
+    P.completedBaseChangeEquiv hg (a ⊗ₜ[R] m) = a • (g m : Completion N) := by
   let := P.completionModule (M := N)
-  simp only [completedBaseChange, LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology,
+  simp only [completedBaseChangeEquiv, LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology,
     LinearEquiv.trans_apply, AlgebraTensorModule.cancelBaseChange_symm_tmul,
     AlgebraTensorModule.congr_tmul, LinearEquiv.refl_apply, IsBaseChange.equiv_tmul, one_smul,
     completionTensorLinearEquiv_apply, smul_coe_eq_ofTensorProduct P]
 
 /-- The inverse comparison sends an original generator to its scalar extension. -/
 @[simp]
-theorem completedBaseChange_symm_coe (m : M) :
+theorem completedBaseChangeEquiv_symm_coe (m : M) :
     letI := P.completionModule (M := N)
-    (P.completedBaseChange hg).symm (g m : Completion N) = 1 ⊗ₜ[R] m := by
+    (P.completedBaseChangeEquiv hg).symm (g m : Completion N) = 1 ⊗ₜ[R] m := by
   let := P.completionModule (M := N)
-  rw [ContinuousLinearEquiv.symm_apply_eq, completedBaseChange_tmul, one_smul]
+  rw [ContinuousLinearEquiv.symm_apply_eq, completedBaseChangeEquiv_tmul, one_smul]
 
 /-- A scalar multiple before completion gives the corresponding pure tensor.
 This form lets one rewrite on the original module without installing the action on its
 completion, for instance when the uniformity is supplied by a localization topology. -/
-theorem completedBaseChange_symm_coe_smul (a : A) (m : M) :
+theorem completedBaseChangeEquiv_symm_coe_smul (a : A) (m : M) :
     letI := P.completionModule (M := N)
-    (P.completedBaseChange hg).symm (↑(a • g m) : Completion N) =
+    (P.completedBaseChangeEquiv hg).symm (↑(a • g m) : Completion N) =
       (a : Completion A) ⊗ₜ[R] m := by
   let := P.completionModule (M := N)
-  rw [ContinuousLinearEquiv.symm_apply_eq, completedBaseChange_tmul, P.coe_smul_completion,
+  rw [ContinuousLinearEquiv.symm_apply_eq, completedBaseChangeEquiv_tmul, P.coe_smul_completion,
     Completion.coe_smul]
 
 end TauCeti.Huber.PairOfDefinition
