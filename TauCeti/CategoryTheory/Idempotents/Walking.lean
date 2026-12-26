@@ -138,6 +138,13 @@ lemma idemHom_toKaroubi_obj :
     idemHom ((toKaroubi WalkingIdempotent.{w}).obj .pt) ((toKaroubi _).obj .pt) =
       (toKaroubi _).map idem := (rfl)
 
+/-- The underlying morphism of `idemHom` is `idem`. -/
+@[simp]
+lemma idemHom_f (x y : Karoubi WalkingIdempotent.{w}) : (idemHom x y).f = idem := by
+  obtain ⟨⟨⟩, p, hp⟩ := x
+  obtain ⟨⟨⟩, q, hq⟩ := y
+  rfl
+
 /-- The morphism `idemHom` absorbs each morphism after it. -/
 @[simp]
 lemma idemHom_comp {x y z : Karoubi WalkingIdempotent.{w}} (f : y ⟶ z) :
@@ -167,6 +174,11 @@ lemma splitObj_injective : Function.Injective splitObj.{w} := by
   have : (if a then 𝟙 pt else idem) = if b then 𝟙 pt else idem :=
     eq_of_heq (h' (x := splitObj a) (y := splitObj b) h)
   cases a <;> cases b <;> simp_all [idem_ne_id.symm]
+
+/-- Two objects `splitObj a` and `splitObj b` are equal exactly when `a = b`. -/
+@[simp]
+lemma splitObj_inj {a b : Bool} : splitObj.{w} a = splitObj b ↔ a = b :=
+  splitObj_injective.eq_iff
 
 /-- Every object of the walking split idempotent is one of the two objects `splitObj b`. -/
 lemma exists_splitObj_eq (x : Karoubi WalkingIdempotent.{w}) : ∃ b, splitObj b = x := by

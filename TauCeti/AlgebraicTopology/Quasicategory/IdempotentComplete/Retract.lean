@@ -198,17 +198,14 @@ public abbrev retractionTriangle : (nerve Split.{u}) _⦋2⦌ :=
     (Karoubi.decompId_i (⟨.pt, idem, idem_comp_idem⟩ : Karoubi WalkingIdempotent.{u}))
     (Karoubi.decompId_p _)
 
-lemma retractionTriangle_obj_zero : retractionTriangle.{u}.obj (0 : Fin 3) = splitObj false :=
+public lemma retractionTriangle_obj_zero : retractionTriangle.{u}.obj (0 : Fin 3) = splitObj false :=
   splitObj_false.symm
 
-lemma retractionTriangle_obj_one : retractionTriangle.{u}.obj (1 : Fin 3) = splitObj true :=
+public lemma retractionTriangle_obj_one : retractionTriangle.{u}.obj (1 : Fin 3) = splitObj true :=
   splitObj_true.symm
 
-lemma retractionTriangle_obj_two : retractionTriangle.{u}.obj (2 : Fin 3) = splitObj false :=
+public lemma retractionTriangle_obj_two : retractionTriangle.{u}.obj (2 : Fin 3) = splitObj false :=
   splitObj_false.symm
-
-lemma splitObj_false_ne_true : splitObj.{u} false ≠ splitObj true :=
-  fun h ↦ by cases splitObj_injective h
 
 /-- The retraction triangle lies in the walking retract shape. -/
 public lemma retractionTriangle_mem_retract :
@@ -217,9 +214,9 @@ public lemma retractionTriangle_mem_retract :
   have key : ∀ i : Fin 3, retractionTriangle.{u}.obj i = splitObj true → i = 1 := by
     intro i hi
     fin_cases i
-    · exact absurd (retractionTriangle_obj_zero.symm.trans hi) splitObj_false_ne_true
+    · exact absurd (splitObj_inj.1 (retractionTriangle_obj_zero.symm.trans hi)) Bool.false_ne_true
     · rfl
-    · exact absurd (retractionTriangle_obj_two.symm.trans hi) splitObj_false_ne_true
+    · exact absurd (splitObj_inj.1 (retractionTriangle_obj_two.symm.trans hi)) Bool.false_ne_true
   obtain rfl := key i hi
   obtain rfl := key j hj
   exact map_self_ne_idemHom _ hi _
@@ -623,7 +620,7 @@ lemma locHom_retractionTriangle :
   refine SimplexCategory.Hom.ext _ _ (OrderHom.ext _ _ (funext fun i ↦ ?_))
   -- The underlying map of `locHom` is `loc`, by definition.
   change loc retractionTriangle.{u} i = i
-  have hf := splitObj_false_ne_true.{u}
+  have hf : splitObj.{u} false ≠ splitObj true := by simp
   fin_cases i
   · exact loc_eq_zero (fun h ↦ hf (retractionTriangle_obj_zero.symm.trans h))
       ⟨(1 : Fin 3), Fin.zero_le _, retractionTriangle_obj_one⟩
@@ -638,10 +635,12 @@ lemma map_locHom_retractionTriangle (hs : s ∈ retract.obj (op ⦋n⦌)) :
     (nerve Split.{u}).map (locHom s hs).op retractionTriangle = s := by
   refine eq_of_mem_retract (retract.map (locHom s hs).op retractionTriangle_mem_retract) hs
     fun i ↦ ?_
+  -- The nerve map acts on objects by composing with `(locHom s hs).toOrderHom`, and the underlying
+  -- map of `locHom` is `loc`, both by definition.
   change retractionTriangle.{u}.obj (loc s i) = s.obj i
   obtain ⟨b, hb⟩ := exists_splitObj_eq (s.obj i)
   cases b
-  · have hi : s.obj i ≠ splitObj true := fun h ↦ splitObj_false_ne_true (hb.trans h)
+  · have hi : s.obj i ≠ splitObj true := fun h ↦ Bool.false_ne_true (splitObj_inj.1 (hb.trans h))
     by_cases h₁ : ∃ j, i ≤ j ∧ s.obj j = splitObj true
     · rw [loc_eq_zero hi h₁, retractionTriangle_obj_zero, hb]
     by_cases h₂ : ∃ j, s.obj j = splitObj true
@@ -719,6 +718,7 @@ public noncomputable def fromRetract (hσ : X.δ 1 σ = X.σ 0 y) : (retract.{u}
 /-- The map `fromRetract` sends the retraction triangle to the given `2`-simplex. -/
 public lemma fromRetract_app_retractionTriangle (hσ : X.δ 1 σ = X.σ 0 y) :
     (fromRetract hσ).app (op ⦋2⦌) ⟨retractionTriangle, retractionTriangle_mem_retract⟩ = σ := by
+  -- `(fromRetract hσ).app` is `↾` applied to `X.map (locHom _ _).op`, by definition.
   change X.map (locHom retractionTriangle.{u} retractionTriangle_mem_retract).op σ = σ
   rw [locHom_retractionTriangle]
   simp
