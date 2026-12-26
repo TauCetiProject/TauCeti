@@ -33,8 +33,8 @@ ring, complete when the coefficient ring is complete. A multiplicative coefficie
 a multiplicative Gauss norm. These structures let multivariate Tate algebras serve as coefficient
 rings for Weierstrass division in another variable.
 
-No finiteness assumption on the variable type is needed: restrictedness is convergence of the
-coefficients along the cofinite filter on the exponent set.
+No finiteness assumption on the variable type is needed: restrictedness is convergence to zero of
+the weighted coefficient norms along the cofinite filter on the exponent set.
 
 The construction follows `TauCeti.RingTheory.PowerSeries.TateAlgebra`, using Mathlib's
 multivariate restricted-series subring and Gauss norm. Multiplicativity selects a largest
