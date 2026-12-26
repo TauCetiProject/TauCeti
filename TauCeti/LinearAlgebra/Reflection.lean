@@ -17,8 +17,8 @@ import TauCeti.LinearAlgebra.Dual.Basis
 # Module reflections
 
 This file computes the determinant of Mathlib's `Module.reflection` on a finite free module, and
-records that a reflection negates the linear form defining it. Consequently a finite free module
-of positive rank has a linear automorphism of determinant `-1`.
+records that a reflection negates the linear form defining it. Consequently a free module of
+positive `Module.finrank` has a linear automorphism of determinant `-1`.
 
 The pre-reflection of an integral character along evaluation at a chosen point can be written
 using natural scalar multiples, as in `AddMonoidHom.preReflection_eval_of_nonneg` and
@@ -38,6 +38,15 @@ needed), read off the `f`-coordinate of `(r₁ r₂)ⁿ x`, which avoids the val
 zero, an integral Cartan product `c ≥ 4` gives infinite order for linearly independent `x` and `y`.
 This is the rank-two computation behind the Weyl group of a Kac–Moody realization, where the
 simple roots need not belong to any finite root system.
+
+Two reflections in the same vector, `y ↦ y - f y • x` and `y ↦ y - g y • x`, have as product the
+shear `y ↦ y + (g y - f y) • x`. Over a ring without additive torsion it has finite order only if
+`f = g` (`Module.Dual.eq_of_isOfFinOrder_reflection_mul_reflection`), so a finite group of linear
+automorphisms contains at most one reflection in a given vector
+(`Module.Dual.eq_of_reflection_mem`). Mathlib's `Module.Dual.eq_of_preReflection_mapsTo` draws the
+same conclusion from a finite spanning set stable under both reflections. The version here needs no
+spanning set: it determines the coroots of a root datum on the whole weight lattice, which its roots
+need not span.
 
 ## References
 
@@ -142,12 +151,13 @@ theorem apply_preReflection (y : M) : f (preReflection x f y) = -f y := by
   rw [preReflection_apply, map_sub, map_smul, smul_eq_mul, h]
   ring
 
-/-- A finite free module of positive rank has a linear automorphism of determinant `-1`, namely
-a reflection in a basis vector. -/
-theorem exists_det_eq_neg_one [Module.Free R M] [Module.Finite R M]
+/-- A free module of positive `Module.finrank` has a linear automorphism of determinant `-1`, namely
+a reflection in a basis vector. Over a nontrivial ring such a module is finite. -/
+theorem exists_det_eq_neg_one [Module.Free R M]
     (hM : 0 < finrank R M) : ∃ g : M ≃ₗ[R] M, LinearEquiv.det g = -1 := by
   rcases subsingleton_or_nontrivial R with hR | hR
   · exact ⟨LinearEquiv.refl R M, Subsingleton.elim _ _⟩
+  have := Module.finite_of_finrank_pos hM
   let b := Module.Free.chooseBasis R M
   have := Module.nontrivial_of_finrank_pos (R := R) hM
   obtain ⟨i⟩ := b.index_nonempty
@@ -365,6 +375,44 @@ theorem orderOf_reflection_mul_reflection_eq_zero [CharZero R]
   linarith [(Nat.cast_nonneg m : (0 : ℤ) ≤ m)]
 
 end Pair
+
+section SameVector
+
+variable {x : M} {f g : Dual R M}
+
+/-- The powers of a product of two reflections in the same vector are shears. -/
+theorem Dual.reflection_mul_reflection_pow_apply_of_same (hf : f x = 2) (hg : g x = 2) (n : ℕ)
+    (y : M) :
+    ((reflection hf * reflection hg) ^ n) y = y + (n : R) • (g y - f y) • x := by
+  induction n generalizing y with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, mul_apply_eq_comp, ih]
+    simp only [mul_apply_eq_comp, reflection_apply, map_sub, map_smul, hf, hg,
+      smul_eq_mul, Nat.cast_succ]
+    module
+
+variable [IsAddTorsionFree R]
+
+/-- **Two reflections in the same vector whose product has finite order are equal.** -/
+theorem Dual.eq_of_isOfFinOrder_reflection_mul_reflection (hf : f x = 2) (hg : g x = 2)
+    (h : IsOfFinOrder (reflection hf * reflection hg)) : f = g := by
+  obtain ⟨n, hn, hpow⟩ := isOfFinOrder_iff_pow_eq_one.mp h
+  ext y
+  have hy := Dual.reflection_mul_reflection_pow_apply_of_same hf hg n y
+  rw [hpow, FunLike.coe_one_eq_id, id_eq, left_eq_add] at hy
+  -- Evaluating `f` turns `n • (g y - f y) • x = 0` into `(n * 2) • (g y - f y) = 0`.
+  have h2 : (n * 2) • (g y - f y) = 0 := by
+    simpa [hf, nsmul_eq_mul, mul_assoc, mul_comm] using congrArg f hy
+  exact (sub_eq_zero.mp ((nsmul_eq_zero_iff_right (by positivity)).mp h2)).symm
+
+/-- **A finite group contains at most one reflection in a given vector.** -/
+theorem Dual.eq_of_reflection_mem (W : Subgroup (M ≃ₗ[R] M)) [Finite W] (hf : f x = 2)
+    (hg : g x = 2) (hfW : reflection hf ∈ W) (hgW : reflection hg ∈ W) : f = g :=
+  Dual.eq_of_isOfFinOrder_reflection_mul_reflection hf hg <|
+    W.subtype.isOfFinOrder (isOfFinOrder_of_finite (⟨_, W.mul_mem hfW hgW⟩ : W))
+
+end SameVector
 
 section BilinForm
 

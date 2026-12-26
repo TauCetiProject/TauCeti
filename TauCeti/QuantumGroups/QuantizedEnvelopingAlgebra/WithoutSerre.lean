@@ -11,6 +11,7 @@ public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
+import TauCeti.RingTheory.TensorProduct.TriangularLift
 
 /-!
 # The quantized enveloping algebra without Serre relations
@@ -457,9 +458,7 @@ theorem lift_torusZeroTuple_leftInverse :
 negative part, the torus and the positive part. -/
 def triangularMap :
     FreeAlgebra K ι ⊗[K] (AddMonoidAlgebra K Y ⊗[K] FreeAlgebra K ι) →ₗ[K] WithoutSerre D q :=
-  LinearMap.mul' K _ ∘ₗ TensorProduct.map (negativeAlgHom D q).toLinearMap
-    (LinearMap.mul' K _ ∘ₗ
-      TensorProduct.map (torusAlgHom D q).toLinearMap (positiveAlgHom D q).toLinearMap)
+  (negativeAlgHom D q).triangularMap (torusAlgHom D q) (positiveAlgHom D q)
 
 @[simp] theorem triangularMap_tmul (x : FreeAlgebra K ι) (a : AddMonoidAlgebra K Y)
     (z : FreeAlgebra K ι) :

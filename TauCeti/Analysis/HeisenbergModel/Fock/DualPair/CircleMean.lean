@@ -73,11 +73,9 @@ private theorem exists_forall_map_polyVector_rename_eq_mul (ε' : C → ℤˣ) (
     rename (Prod.map id (Prod.map id c))
   have h_minor : place (∏ τ, (Matrix.of fun i i' ↦ X (R := ℂ) (τ, i, i')).det ^ d τ) =
       ∏ τ, variableMinor τ id c ^ d τ := by
-    simp only [map_prod, map_pow, variableMinor_def, mvPolynomialMinor_eq_rename, AlgHom.map_det]
-    refine Finset.prod_congr rfl fun τ _ ↦
-      congrArg (fun M : Matrix R R (MvPolynomial (T × R × C) ℂ) ↦ M.det ^ d τ) ?_
-    ext i i'
-    simp [place, mvPolynomialX_apply]
+    have h (τ : T) : (Matrix.of fun i i' ↦ X (R := ℂ) (τ, i, i')).det =
+        variableMinor τ (id : R → R) (id : R → R) := by simp only [variableMinor_eq_det, id]
+    simp only [h, place, map_prod, map_pow, rename_variableMinor, id, Function.comp_id]
   rw [← h_minor]
   refine hκ (ℓ.toLinearMap ∘ₗ polyVector _ ∘ₗ place.toLinearMap) _ fun u ↦ ?_
   let u' (τ : T) : unitaryGroup (1 : R → ℤˣ) :=

@@ -8,16 +8,27 @@ module
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 
 /-!
-# Spectral differences from intertwining maps
+# Eigenvalues and intertwining maps
+
+If `X : E →ₗ[K] F` intertwines `A` on `E` with `B` on `F`, where `E` is finite-dimensional and `K`
+is algebraically closed, then the range of `X` lies in the sum of the maximal generalized
+eigenspaces of `B` for the eigenvalues of `A`
+(`Module.End.range_le_biSup_maxGenEigenspace_of_comp_eq`).
+
+If instead `X` is surjective, over any commutative ring and with no finiteness assumption, and the
+maximal generalized eigenspaces of `A` for the scalars in a set `S` span `E`, then those of `B` for
+the scalars in `S` span `F`
+(`Module.End.biSup_maxGenEigenspace_eq_top_of_surjective_of_comp_eq`).
 
 A nonzero map `X : E →ₗ[K] F` satisfying `A (X w) = X (B w) + z • X w` forces `z` to be a
 difference of spectral values of `A` and `B`, when `E` is finite-dimensional and `K` is
 algebraically closed. The codomain `F` may be infinite-dimensional. This gives a spectral
-obstruction to shifted intertwining, used to compute spectra of Sylvester operators.
+obstruction to shifted intertwining, used to compute spectra of Sylvester operators
+(`Module.End.exists_sub_mem_spectrum_of_intertwining`).
 
 ## References
 
-Adapted from `exists_sub_mem_spectrum_of_intertwining` in the Lean project
+The last result is adapted from `exists_sub_mem_spectrum_of_intertwining` in the Lean project
 `lean-NASC` (https://github.com/bjbraams/lean-NASC), file
 `NASC/MatrixFunctions/FunctionalCalculusAndEquations.lean`.
 -/
@@ -26,8 +37,38 @@ public section
 
 namespace Module.End
 
+section CommRing
+
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- Let a surjective linear map `X : M →ₗ[R] N` intertwine endomorphisms `A` of `M` and `B` of `N`.
+If the maximal generalized eigenspaces of `A` for the scalars in a set `S` span `M`, then those of
+`B` span `N`. -/
+theorem biSup_maxGenEigenspace_eq_top_of_surjective_of_comp_eq {A : End R M} {B : End R N}
+    {X : M →ₗ[R] N} (hX : Function.Surjective X) (h : B ∘ₗ X = X ∘ₗ A) {S : Set R}
+    (hA : ⨆ μ ∈ S, A.maxGenEigenspace μ = ⊤) : ⨆ μ ∈ S, B.maxGenEigenspace μ = ⊤ := by
+  rw [eq_top_iff, ← LinearMap.range_eq_top.mpr hX, LinearMap.range_eq_map, ← hA]
+  simp only [Submodule.map_iSup]
+  exact iSup₂_mono fun μ _ ↦ map_genEigenspace_le X h μ ⊤
+
+end CommRing
+
 variable {K E F : Type*} [Field K] [IsAlgClosed K] [AddCommGroup E] [Module K E]
   [FiniteDimensional K E] [AddCommGroup F] [Module K F]
+
+/-- Let `X : E →ₗ[K] F` intertwine an endomorphism `A` of a finite-dimensional space over an
+algebraically closed field with an endomorphism `B` of `F`. If a set `S` contains every eigenvalue
+of `A`, then the range of `X` lies in the sum of the maximal generalized eigenspaces of `B` for the
+scalars in `S`. -/
+theorem range_le_biSup_maxGenEigenspace_of_comp_eq {A : End K E} {B : End K F} {X : E →ₗ[K] F}
+    (h : B ∘ₗ X = X ∘ₗ A) {S : Set K} (hS : ∀ μ, A.HasEigenvalue μ → μ ∈ S) :
+    LinearMap.range X ≤ ⨆ μ ∈ S, B.maxGenEigenspace μ := by
+  rw [LinearMap.range_eq_map, ← iSup_maxGenEigenspace_eq_top A, Submodule.map_iSup]
+  refine iSup_le fun μ ↦ ?_
+  by_cases hμ : A.maxGenEigenspace μ = ⊥
+  · simp [hμ]
+  · exact (map_genEigenspace_le X h μ ⊤).trans
+      (le_biSup B.maxGenEigenspace (hS μ (HasUnifEigenvalue.lt zero_lt_one hμ)))
 
 /-- Let `X : E →ₗ[K] F` be a nonzero linear map from a finite-dimensional space over an
 algebraically closed field, with `A (X w) = X (B w) + z • X w` for all `w`. Then `z = a - b` for

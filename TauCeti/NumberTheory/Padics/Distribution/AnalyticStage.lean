@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Operator.Basic
-public import Mathlib.Order.DirectedInverseSystem
 public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 public import Mathlib.Topology.MetricSpace.Ultra.ContinuousMaps
 public import TauCeti.Algebra.Polynomial.Binomial
 public import TauCeti.Analysis.Normed.Module.InfiniteSum
 public import TauCeti.NumberTheory.Padics.Disc
 public import TauCeti.NumberTheory.Padics.PadicInt.Basic
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.NatLERec
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 import TauCeti.Data.ZMod.Cast
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Curry
@@ -127,6 +126,8 @@ The disc decomposition itself is the homeomorphism `PadicInt.discHomeomorph` of
   re-expansion to the final level.
 * `TauCeti.AnalyticStage.norm_transitionLE_le`,
   `TauCeti.AnalyticStage.opNorm_transitionLE_le_one`: every multi-level transition decreases norms.
+* `TauCeti.AnalyticStage.norm_transitionLE_apply_le`: after re-expansion of `c` from level `h` to
+  level `k`, each coefficient of degree `j` has norm at most `‖p‖ ^ ((k - h) j) ‖c‖`.
 * `TauCeti.AnalyticStage.eval_transitionLE`, `TauCeti.AnalyticStage.eval_comp_transitionLE`:
   every multi-level transition preserves evaluation.
 * `TauCeti.AnalyticStage.transitionLE_injective`: multi-level transitions are injective under
@@ -540,6 +541,12 @@ theorem reexpandScalar_succ_succ (s t : ℤ_[p]) (n j : ℕ) :
     ring
   · simp [Nat.choose_eq_zero_of_lt hjn, Nat.choose_eq_zero_of_lt (Nat.lt_succ_of_lt hjn)]
 
+/-- The binomial theorem in re-expansion scalars: `∑ⱼ wʲ R(n, j) = (s + t w)ⁿ`, the sum running
+over the degrees `j ≤ n`. -/
+theorem sum_pow_mul_reexpandScalar (s t w : ℤ_[p]) (n : ℕ) :
+    ∑ j ∈ Finset.range (n + 1), w ^ j * reexpandScalar s t n j = (s + t * w) ^ n := by
+  simpa only [reexpandScalar_zero_right] using sum_reexpandScalar_mul s t w 0 n 0
+
 omit [IsBoundedSMul ℤ_[p] E] [IsUltrametricDist E] [CompleteSpace E] in
 /-- The coefficients `∑ₙ (n choose j) sⁿ⁻ʲ tʲ • cₙ` of `∑ₙ (s + t v)ⁿ • cₙ` in powers of `v`. -/
 noncomputable def reexpand (s t : ℤ_[p]) (c : ℕ → E) (j : ℕ) : E :=
@@ -825,27 +832,36 @@ theorem eval_comp_transition :
 
 variable {k l : ℕ}
 
-/-- Re-expansion from level `h` to level `k`, obtained by composing adjacent transitions. -/
+/-- Re-expansion from level `h` to level `k`, the composite
+`ContinuousLinearMap.natLERec` of the adjacent transitions. -/
 noncomputable def transitionLE (hhk : h ≤ k) : AnalyticStage p h E →L[S] AnalyticStage p k E :=
-  Nat.leRecOn hhk (fun {_} L ↦ (transition S).comp L) (ContinuousLinearMap.id S _)
+  ContinuousLinearMap.natLERec (F := fun n ↦ AnalyticStage p n E) (fun _ ↦ transition S) h k hhk
+
+/-- Re-expansion from level `h` to level `k` is the composite `ContinuousLinearMap.natLERec` of
+the adjacent transitions. -/
+theorem transitionLE_def (hhk : h ≤ k) :
+    transitionLE (p := p) (E := E) S hhk =
+      ContinuousLinearMap.natLERec (F := fun n ↦ AnalyticStage p n E) (fun _ ↦ transition S) h k
+        hhk :=
+  (rfl)
 
 /-- Re-expansion from a level to itself is the identity. -/
 @[simp]
 theorem transitionLE_self :
     transitionLE (p := p) (E := E) S (le_refl h) = ContinuousLinearMap.id S _ :=
-  Nat.leRecOn_self _
+  ContinuousLinearMap.natLERec_self _ _ _
 
 /-- Re-expansion to the next target level appends one adjacent transition. -/
 theorem transitionLE_succ (hhk : h ≤ k) :
     transitionLE (p := p) (E := E) S (Nat.le_succ_of_le hhk) =
       (transition S).comp (transitionLE S hhk) :=
-  Nat.leRecOn_succ hhk _
+  ContinuousLinearMap.natLERec_succ _ hhk _
 
 /-- Re-expansion to the adjacent level is the original transition. -/
 @[simp]
 theorem transitionLE_succ_self :
-    transitionLE (p := p) (E := E) S (Nat.le_succ h) = transition S := by
-  rw [transitionLE_succ S (le_refl h), transitionLE_self, ContinuousLinearMap.comp_id]
+    transitionLE (p := p) (E := E) S (Nat.le_succ h) = transition S :=
+  ContinuousLinearMap.natLERec_self_succ _ _ _
 
 /-- Appending an adjacent transition is re-expansion to the next target level. -/
 @[simp]
@@ -865,19 +881,14 @@ theorem transition_transitionLE (hhk : h ≤ k) (c : AnalyticStage p h E) :
 @[simp]
 theorem transitionLE_comp (hhk : h ≤ k) (hkl : k ≤ l) :
     (transitionLE (p := p) (E := E) S hkl).comp (transitionLE S hhk) =
-      transitionLE S (hhk.trans hkl) := by
-  induction l, hkl using Nat.le_induction with
-  | base => simp
-  | succ l hkl ih =>
-    rw [transitionLE_succ S hkl, transitionLE_succ S (hhk.trans hkl),
-      ContinuousLinearMap.comp_assoc, ih]
+      transitionLE S (hhk.trans hkl) :=
+  ContinuousLinearMap.natLERec_comp _ hhk hkl
 
 /-- Applying two successive transitions is the transition across the combined levels. -/
 @[simp]
 theorem transitionLE_transitionLE (hhk : h ≤ k) (hkl : k ≤ l) (c : AnalyticStage p h E) :
-    transitionLE S hkl (transitionLE S hhk c) = transitionLE S (hhk.trans hkl) c := by
-  simpa only [ContinuousLinearMap.comp_apply] using
-    DFunLike.congr_fun (transitionLE_comp S hhk hkl) c
+    transitionLE S hkl (transitionLE S hhk c) = transitionLE S (hhk.trans hkl) c :=
+  ContinuousLinearMap.natLERec_natLERec (fun n ↦ transition (h := n) S) hhk hkl c
 
 /-- Re-expansion after an adjacent transition starts one level earlier. -/
 @[simp]
@@ -912,19 +923,29 @@ theorem transition_transition (c : AnalyticStage p h E) :
 /-- Analytic-stage transitions form a directed system of coefficient vectors. -/
 instance instDirectedSystemTransitionLE :
     DirectedSystem (fun h ↦ AnalyticStage p h E)
-      (fun {_ _} hhk ↦ transitionLE (p := p) (E := E) S hhk) where
-  map_self := fun {_} c ↦ by simp
-  map_map := fun {_ _ _} hhk hkl c ↦
-    transitionLE_transitionLE S hhk hkl c
+      (fun {_ _} hhk ↦ transitionLE (p := p) (E := E) S hhk) :=
+  ContinuousLinearMap.natLERec.directedSystem (F := fun n ↦ AnalyticStage p n E)
+    (fun n ↦ transition (h := n) S)
 
 /-- Re-expansion between any two analytic levels does not increase the Gauss norm. -/
 theorem norm_transitionLE_le (hhk : h ≤ k) (c : AnalyticStage p h E) :
-    ‖transitionLE S hhk c‖ ≤ ‖c‖ := by
-  induction k, hhk using Nat.le_induction with
-  | base => simp
+    ‖transitionLE S hhk c‖ ≤ ‖c‖ :=
+  ContinuousLinearMap.norm_natLERec_apply_le (F := fun n ↦ AnalyticStage p n E)
+    (f := fun n ↦ transition (h := n) S) (fun _ ↦ norm_transition_le S) hhk c
+
+/-- After re-expansion from level `h` to level `k`, the coefficient of degree `j` has norm at most
+`‖p‖ ^ ((k - h) j) ‖c‖`: every adjacent transition contributes a factor `‖p‖ʲ`. -/
+theorem norm_transitionLE_apply_le (hhk : h ≤ k) (c : AnalyticStage p h E) (a : ZMod (p ^ k))
+    (j : ℕ) : ‖transitionLE S hhk c (a, j)‖ ≤ ‖(p : ℤ_[p])‖ ^ ((k - h) * j) * ‖c‖ := by
+  induction k, hhk using Nat.le_induction generalizing j with
+  | base => simpa using c.norm_coe_le_norm (a, j)
   | succ k hhk ih =>
-    rw [transitionLE_succ S hhk, ContinuousLinearMap.comp_apply]
-    exact (norm_transition_le S _).trans ih
+    rw [transitionLE_succ S hhk, ContinuousLinearMap.comp_apply, transition_apply]
+    refine (norm_reexpand_le _ _ (C := ‖(p : ℤ_[p])‖ ^ ((k - h) * j) * ‖c‖) (by positivity)
+      fun n hn ↦ (ih _ n).trans ?_).trans_eq ?_
+    · exact mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one (norm_nonneg _)
+        (PadicInt.norm_le_one _) (Nat.mul_le_mul_left _ hn)) (norm_nonneg c)
+    · rw [← mul_assoc, ← pow_add, Nat.succ_sub hhk, Nat.succ_mul, add_comm]
 
 /-- Re-expansion between any two analytic levels has operator norm at most `1`. -/
 theorem opNorm_transitionLE_le_one {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
@@ -935,11 +956,9 @@ theorem opNorm_transitionLE_le_one {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 /-- Re-expansion between any two analytic levels preserves the evaluated function. -/
 @[simp]
 theorem eval_transitionLE (hhk : h ≤ k) (c : AnalyticStage p h E) :
-    eval S (transitionLE S hhk c) = eval S c := by
-  induction k, hhk using Nat.le_induction with
-  | base => simp
-  | succ k hhk ih =>
-    rw [transitionLE_succ S hhk, ContinuousLinearMap.comp_apply, eval_transition, ih]
+    eval S (transitionLE S hhk c) = eval S c :=
+  ContinuousLinearMap.apply_natLERec_eq (fun n ↦ transition (h := n) S) (fun n ↦ eval (h := n) S)
+    (fun _ ↦ eval_transition S) hhk c
 
 /-- Evaluation after re-expansion between two levels is evaluation, as an identity of continuous
 linear maps. -/
@@ -951,14 +970,9 @@ theorem eval_comp_transitionLE (hhk : h ≤ k) :
 /-- Re-expansion between any two levels is injective if multiplication by `p` on the
 coefficient module is injective. -/
 theorem transitionLE_injective (hpE : IsSMulRegular E (p : ℤ_[p])) (hhk : h ≤ k) :
-    Function.Injective (transitionLE (p := p) (E := E) S hhk) := by
-  induction k, hhk using Nat.le_induction with
-  | base =>
-    intro c d hcd
-    simpa using hcd
-  | succ k hhk ih =>
-    rw [transitionLE_succ S hhk]
-    exact (transition_injective S hpE).comp ih
+    Function.Injective (transitionLE (p := p) (E := E) S hhk) :=
+  ContinuousLinearMap.natLERec_injective (f := fun n ↦ transition (h := n) S)
+    (fun _ ↦ transition_injective S hpE) hhk
 
 /-! ### Projecting onto the discs of a set of classes -/
 

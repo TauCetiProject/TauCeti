@@ -71,9 +71,13 @@ theorem strictMonoOn_quantile_generalizedParetoMeasure (hs : 0 < s) (ξ : ℝ) :
     StrictMonoOn (generalizedParetoMeasure s ξ).quantile (Ioo 0 1) :=
   Measure.strictMonoOn_quantile _ (continuous_cdf_generalizedParetoMeasure hs ξ)
 
-/-- Generalized Pareto quantiles are continuous on the open unit interval. -/
-theorem continuousOn_quantile_generalizedParetoMeasure (hs : 0 < s) (ξ : ℝ) :
+/-- Generalized Pareto quantiles are continuous on the open unit interval. At nonpositive scale they
+are constantly zero. -/
+theorem continuousOn_quantile_generalizedParetoMeasure (s ξ : ℝ) :
     ContinuousOn (generalizedParetoMeasure s ξ).quantile (Ioo 0 1) := by
+  rcases le_or_gt s 0 with hs | hs
+  · rw [generalizedParetoMeasure_of_nonpos hs, funext Measure.quantile_zero]
+    exact continuousOn_const
   have hc : ContinuousOn (fun u : ℝ =>
       if ξ = 0 then -s * Real.log (1 - u) else s * ((1 - u) ^ (-ξ) - 1) / ξ)
       (Ioo 0 1) := by
@@ -88,10 +92,13 @@ theorem continuousOn_quantile_generalizedParetoMeasure (hs : 0 < s) (ξ : ℝ) :
       fun_prop (disch := left; exact (sub_pos.mpr hu.2).ne')
   exact hc.congr (fun u hu => quantile_generalizedParetoMeasure hs ξ hu)
 
-/-- Generalized Pareto quantiles tend to the lower support endpoint zero. -/
-theorem tendsto_quantile_generalizedParetoMeasure_nhdsGT_zero (hs : 0 < s) (ξ : ℝ) :
+/-- Generalized Pareto quantiles tend to zero as the level tends to zero from above. At positive
+scale this is the lower support endpoint; at nonpositive scale the quantiles are constantly zero. -/
+theorem tendsto_quantile_generalizedParetoMeasure_nhdsGT_zero (s ξ : ℝ) :
     Tendsto (fun u => ((generalizedParetoMeasure s ξ).quantile u : EReal))
       (𝓝[>] 0) (𝓝 0) := by
+  rcases le_or_gt s 0 with hs | hs
+  · simp [generalizedParetoMeasure_of_nonpos hs]
   apply EReal.tendsto_coe.2
   have hcont := (continuous_generalizedParetoMap s ξ).continuousAt (x := 0)
   have hsource := EReal.tendsto_coe.1 (tendsto_quantile_expMeasure_nhdsGT_zero (r := 1))

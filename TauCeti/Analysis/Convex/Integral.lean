@@ -14,6 +14,7 @@ import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Algebra.Order.Interval.Set.Group
+import TauCeti.Analysis.CompletelyMonotone.Power
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Subdifferential.Nonempty
 
@@ -86,6 +87,8 @@ semicontinuity through `lowerSemicontinuousOn_iff_isClosed_epigraph` and
 * `ConvexOn.map_integral_le_of_isOpen`, `ConcaveOn.le_map_integral_of_isOpen`: Jensen's
   inequality for integrals against a probability measure, for functions convex (or concave) and
   continuous on an open convex set.
+* `Real.rpow_average_le_average_rpow`: Jensen's inequality for the powers `x ↦ x ^ p` with `p ≤ 0`
+  or `1 ≤ p`.
 * `ConvexOn.map_integral_eq_integral_comp_iff_of_continuousAt`,
   `ConvexOn.map_integral_eq_integral_comp_iff`: the equality case of Jensen's inequality on an
   open convex set of a real Banach space, for a convex function continuous at the mean, and on an
@@ -255,6 +258,31 @@ theorem ConvexOn.map_integral_le_of_isOpen [IsProbabilityMeasure μ] (hg : Conve
     (hgc : ContinuousOn g s) (hso : IsOpen s) (hfs : ∀ᵐ x ∂μ, f x ∈ s) (hfi : Integrable f μ)
     (hgi : Integrable (g ∘ f) μ) : g (∫ x, f x ∂μ) ≤ ∫ x, g (f x) ∂μ := by
   simpa [integral_neg] using hg.neg.le_map_integral_of_isOpen hgc.neg hso hfs hfi hgi.neg
+
+/-! ### Jensen's inequality for real powers -/
+
+/-- **Jensen's inequality for real powers.** For `p ≤ 0` or `1 ≤ p` and a function `f` positive
+almost everywhere on a finite nonzero measure, the `p`-th power of the average of `f` is at most the
+average of `f ^ p`, provided `f ^ p` is integrable. If `f` is not integrable its average is `0` by
+convention, and the inequality still holds. -/
+theorem Real.rpow_average_le_average_rpow {α : Type*} {m0 : MeasurableSpace α} {μ : Measure α}
+    [IsFiniteMeasure μ] [NeZero μ] {f : α → ℝ} {p : ℝ} (hp : p ≤ 0 ∨ 1 ≤ p)
+    (hf : ∀ᵐ x ∂μ, 0 < f x) (hfp : Integrable (fun x ↦ f x ^ p) μ) :
+    (⨍ x, f x ∂μ) ^ p ≤ ⨍ x, f x ^ p ∂μ := by
+  have hpos : 0 ≤ ⨍ x, f x ^ p ∂μ :=
+    integral_nonneg_of_ae ((Measure.ae_smul_measure hf _).mono fun x hx ↦ (rpow_pos_of_pos hx p).le)
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp
+  by_cases hfi : Integrable f μ
+  · have hconv : ConvexOn ℝ (Ioi 0) fun x : ℝ ↦ x ^ p := by
+      rcases hp with hp | hp
+      · simpa using (TauCeti.isCompletelyMonotoneOnIoi_rpow_neg (neg_nonneg.2 hp)).convexOn
+      · exact (convexOn_rpow hp).subset Ioi_subset_Ici_self (convex_Ioi 0)
+    -- the average is the integral against the normalised measure
+    exact hconv.map_integral_le_of_isOpen (continuousOn_id.rpow_const fun x hx ↦ .inl hx.ne')
+      isOpen_Ioi (Measure.ae_smul_measure hf _) hfi.to_average hfp.to_average
+  · have h0 : ⨍ x, f x ∂μ = 0 := by rw [average_eq, integral_undef hfi, smul_zero]
+    rwa [h0, zero_rpow hp0]
 
 /-! ### The equality case of Jensen's inequality on open convex sets -/
 

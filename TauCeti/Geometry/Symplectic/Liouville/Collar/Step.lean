@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Liouville.Collar.Radial
 public import TauCeti.Geometry.Symplectic.Liouville.RadialFunction
-import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 
 /-!
 # The step Hamiltonian of a Liouville subdomain

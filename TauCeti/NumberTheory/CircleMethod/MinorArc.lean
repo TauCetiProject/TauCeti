@@ -43,7 +43,7 @@ public section
 noncomputable section
 
 open Finset
-open scoped Real ArithmeticFunction.vonMangoldt Chebyshev
+open scoped Real Chebyshev
 
 namespace TauCeti
 
@@ -199,12 +199,9 @@ theorem norm_primeExpSum_le_mul {N q : ℕ} {α : ℝ} {c : ℤ} (hq : 1 ≤ q)
     have hT1 := hT hU_45 le_rfl
     have hT2 := hT hUU_45 hUU_N
     rw [Nat.cast_mul, ← mul_assoc (2 : ℝ)] at hT2
-    have h_eq : primeExpSum N α = ∑ n ∈ Ioc 0 N, Λ n • expTwoPiI (n * α) := by
-      rw [primeExpSum_def, ← Icc_add_one_left_eq_Ioc, zero_add]
-      exact sum_congr rfl fun n _ ↦ (Complex.real_smul ..).symm
     have hU : 0 < U := (Nat.one_le_floor_iff _).2 hN25
     have hv := norm_sum_vonMangoldt_smul_expTwoPiI_le (α := α) (a := c) hq hc hα hU hU N
-    rw [← h_eq] at hv
+    rw [← primeExpSum_eq_sum_Ioc] at hv
     linarith [hpsi_le hUS, vaughan_typeII_le hqN hUlo]
   · -- For `q > N`, the trivial bound `|S(α)| ≤ ψ(N)` suffices, since `N ≤ √(N q) ≤ S`.
     have hN_sqrt : (N : ℝ) ≤ √(N * q) :=

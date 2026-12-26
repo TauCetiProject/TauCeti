@@ -22,6 +22,10 @@ coefficients.
 
 * `TauCeti.CrossedCocycle.ofFreeGroup`: extends a family of generator values to a crossed cocycle.
 * `TauCeti.CrossedCocycle.ext_freeGroup`: generator values determine a free-group crossed cocycle.
+* `TauCeti.CrossedCocycle.apply_eq_apply_of_freeGroup`: the same for cocycles for two actions that
+  are equal but not syntactically equal.
+* `TauCeti.CrossedCocycle.toSemidirectHom_ofFreeGroup`: the lift of the extension to a semidirect
+  product is the homomorphism with the given values on the generators.
 * `TauCeti.CrossedCocycle.freeGroupEquiv`: evaluation at the generators gives an equivalence.
 * `TauCeti.CrossedCocycle.comap_eq_ofFreeGroup`: the pullback along a homomorphism from a free group
   is the extension of its generator values.
@@ -61,12 +65,29 @@ theorem ofFreeGroup_of (x : I → H) (i : I) :
   rw [ofFreeGroup, ofSemidirectHom_apply (β := α) (η := MonoidHom.id (FreeGroup I)),
     FreeGroup.lift_apply_of]
 
+/-- Let `x` be a tuple in `H ⋊[β] Q` whose components in `Q` are the values of `η` on the
+generators. The lift to `H ⋊[β] Q` of the crossed cocycle with the components of `x` in `H` as
+generator values is the homomorphism with the values `x`. -/
+theorem toSemidirectHom_ofFreeGroup {Q : Type*} [Group Q] {β : Q →* MulAut H} {η : FreeGroup I →* Q}
+    (x : I → H ⋊[β] Q) (hx : ∀ i, (x i).right = η (FreeGroup.of i)) :
+    (ofFreeGroup (α := β.comp η) fun i ↦ (x i).left).toSemidirectHom = FreeGroup.lift x :=
+  FreeGroup.ext_hom _ _ fun i ↦ SemidirectProduct.ext (by simp) (by simp [hx])
+
 /-- Two crossed cocycles on a free group are equal if they agree on the generators. -/
 theorem ext_freeGroup {c c' : CrossedCocycle α}
     (h : ∀ i, c (FreeGroup.of i) = c' (FreeGroup.of i)) : c = c' := by
   refine ext_of_closure_eq_top (FreeGroup.closure_range_of I) ?_
   rintro _ ⟨i, rfl⟩
   exact h i
+
+/-- Two crossed cocycles of a free group for equal actions take the same values if they agree on the
+generators. The actions need not be syntactically equal, as for the actions of two free groups
+through their homomorphisms to a group related by a homomorphism of free groups. -/
+theorem apply_eq_apply_of_freeGroup {α' : FreeGroup I →* MulAut H} (h : α = α')
+    {c : CrossedCocycle α} {c' : CrossedCocycle α'}
+    (hc : ∀ i, c (FreeGroup.of i) = c' (FreeGroup.of i)) (w : FreeGroup I) : c w = c' w := by
+  subst h
+  rw [ext_freeGroup hc]
 
 /-- Evaluation at the generators identifies crossed cocycles for `α` with families `I → H`. -/
 def freeGroupEquiv : CrossedCocycle α ≃ (I → H) where

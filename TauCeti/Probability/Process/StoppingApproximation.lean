@@ -11,10 +11,22 @@ public import TauCeti.Topology.Instances.NNReal.Dyadic.Grid
 import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
+import Mathlib.Topology.Order.LeftRightNhds
 import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.Stopping
 
 /-!
-# Dyadic approximation of stopping times
+# Approximation of stopping times from above
+
+On a second-countable linear order every stopping time is the decreasing limit of stopping times
+with finitely many values
+(`MeasureTheory.IsStoppingTime.exists_seq_antitone_finite_range_tendsto`): the approximating times
+are the least points above it of growing finite sets of times. If the stopping time is bounded by
+`t`, they can be chosen bounded by `t`
+(`MeasureTheory.IsStoppingTime.exists_seq_antitone_finite_range_tendsto_of_le_const`). The values of
+an almost surely right-continuous process along times which tend to a finite time and are eventually
+above it converge almost surely (`TauCeti.ae_tendsto_stoppedValue_of_tendsto_of_le`). The rest of
+the file concerns the time index `ℝ≥0`, where the dyadic grids give an explicit approximation.
 
 Round a nonnegative stopping time upwards to the grid of mesh `2⁻ⁿ`, leaving infinity
 unchanged. The resulting times have countable range, remain stopping times on the original
@@ -220,6 +232,19 @@ theorem tendsto_stoppedValue_of_tendsto_of_le {α Ω E ι : Type*} [TopologicalS
     exact WithTop.untopA_mono ha hle
   simpa only [stoppedValue, Function.comp_def] using hX.tendsto.comp h
 
+/-- The values of an almost surely right-continuous process along random times which almost surely
+tend to an almost surely finite time `τ`, and are eventually above it, converge almost surely to its
+value at `τ`. No measurability is needed. -/
+theorem ae_tendsto_stoppedValue_of_tendsto_of_le {α Ω E ι : Type*} [TopologicalSpace E]
+    [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [Nonempty ι] {mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} {X : ι → Ω → E} {l : Filter α} {σ : α → Ω → WithTop ι} {τ : Ω → WithTop ι}
+    (hτ : ∀ᵐ ω ∂μ, τ ω ≠ ⊤) (hσ : ∀ᵐ ω ∂μ, Tendsto (σ · ω) l (𝓝 (τ ω)))
+    (hle : ∀ᵐ ω ∂μ, ∀ᶠ a in l, τ ω ≤ σ a ω) (hX : ∀ᵐ ω ∂μ, IsRightContinuous (X · ω)) :
+    ∀ᵐ ω ∂μ, Tendsto (fun a ↦ stoppedValue X (σ a) ω) l (𝓝 (stoppedValue X τ ω)) := by
+  filter_upwards [hτ, hσ, hle, hX] with ω hτω hσω hleω hXω
+  exact tendsto_stoppedValue_of_tendsto_of_le X hτω hσω hleω
+    (continuousWithinAt_Ioi_iff_Ici.1 (hXω _))
+
 /-- Right-continuous paths converge along the dyadic approximations at a finite random time.
 No measurability hypothesis is needed for this pathwise assertion. -/
 theorem tendsto_stoppedValue_dyadicCeilTime {Ω E : Type*} [TopologicalSpace E]
@@ -252,6 +277,58 @@ theorem tendsto_stoppedProcess_dyadicCeilTime {Ω E : Type*} [TopologicalSpace E
 end TauCeti
 
 namespace MeasureTheory.IsStoppingTime
+
+/-- Every stopping time on a second-countable linear order is the pointwise limit of a decreasing
+sequence of stopping times which are above it and take finitely many values. Neither density of the
+order nor right continuity of the filtration is needed. -/
+theorem exists_seq_antitone_finite_range_tendsto {Ω ι : Type*} [LinearOrder ι] [Nonempty ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) :
+    ∃ σ : ℕ → Ω → WithTop ι, (∀ n, IsStoppingTime ℱ (σ n)) ∧ (∀ n, (range (σ n)).Finite) ∧
+      Antitone σ ∧ (∀ n, τ ≤ σ n) ∧ ∀ ω, Tendsto (σ · ω) atTop (𝓝 (τ ω)) := by
+  classical
+  -- Enumerate a countable set of times which approximates every time from above.
+  obtain ⟨D, -, hDc, hD⟩ := exists_countable_subset_mem_closure_inter_Ici (univ : Set ι)
+  obtain ⟨d, hd⟩ := countable_iff_exists_subset_range.1 hDc
+  -- The `n`-th time is the least of the first `n` points of the enumeration at or above `τ`.
+  let s (n : ℕ) : Finset ι := (Finset.range n).image d
+  let σ (n : ℕ) (ω : Ω) : WithTop ι := ({x ∈ s n | τ ω ≤ x} : Finset ι).min
+  have hle_σ (n : ℕ) (ω : Ω) : τ ω ≤ σ n ω := Finset.le_min fun x hx ↦ (Finset.mem_filter.1 hx).2
+  refine ⟨σ, fun n ↦ hτ.finset_min_filter_le (s n), fun n ↦ ?_, fun n k hnk ω ↦ ?_, hle_σ,
+    fun ω ↦ ?_⟩
+  · refine ((s n).powerset.finite_toSet.image Finset.min).subset ?_
+    rintro _ ⟨ω, rfl⟩
+    exact ⟨_, Finset.mem_powerset.2 (Finset.filter_subset _ _), rfl⟩
+  · exact Finset.min_mono (Finset.filter_subset_filter _
+      (Finset.image_subset_image (Finset.range_mono hnk)))
+  · refine tendsto_order.2 ⟨fun a ha ↦ .of_forall fun n ↦ ha.trans_le (hle_σ n ω), fun b hb ↦ ?_⟩
+    obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 hb.ne_top
+    obtain ⟨x, hxb, hxD, htx⟩ := mem_closure_iff.1 (hD t (mem_univ t)) _
+      (isOpen_Iio.preimage WithTop.continuous_coe) (mem_preimage.2 (ht ▸ hb : (t : WithTop ι) < b))
+    obtain ⟨i, rfl⟩ := hd hxD
+    filter_upwards [eventually_gt_atTop i] with n hn
+    exact (Finset.min_le (Finset.mem_filter.2 ⟨Finset.mem_image_of_mem d (Finset.mem_range.2 hn),
+      ht ▸ WithTop.coe_le_coe.2 htx⟩)).trans_lt hxb
+
+/-- On a second-countable linear order, a stopping time bounded by `t` is the pointwise limit of a
+decreasing sequence of stopping times which are above it, bounded by `t`, and take finitely many
+values. -/
+theorem exists_seq_antitone_finite_range_tendsto_of_le_const {Ω ι : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} {t : ι} (hτ : IsStoppingTime ℱ τ)
+    (hb : ∀ ω, τ ω ≤ t) :
+    ∃ σ : ℕ → Ω → WithTop ι, (∀ n, IsStoppingTime ℱ (σ n)) ∧ (∀ n, (range (σ n)).Finite) ∧
+      Antitone σ ∧ (∀ n, τ ≤ σ n) ∧ (∀ n ω, σ n ω ≤ t) ∧
+        ∀ ω, Tendsto (σ · ω) atTop (𝓝 (τ ω)) := by
+  have : Nonempty ι := ⟨t⟩
+  obtain ⟨σ, hσ, hfin, hanti, hle, hlim⟩ := hτ.exists_seq_antitone_finite_range_tendsto
+  refine ⟨fun n ω ↦ min (σ n ω) t, fun n ↦ (hσ n).min_const t, fun n ↦ ?_,
+    fun n k hnk ω ↦ min_le_min_right _ (hanti hnk ω), fun n ω ↦ le_min (hle n ω) (hb ω),
+    fun n ω ↦ min_le_right _ _, fun ω ↦ ?_⟩
+  · rw [range_comp' (min · (t : WithTop ι)) (σ n)]
+    exact (hfin n).image _
+  · simpa only [min_eq_left (hb ω)] using
+      (hlim ω).min (tendsto_const_nhds (x := (t : WithTop ι)))
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ}
   {τ : Ω → WithTop ℝ≥0}

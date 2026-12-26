@@ -16,7 +16,6 @@ import TauCeti.RingTheory.RootsOfUnity.ZPowers
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Exact
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Uniqueness
-import TauCeti.CategoryTheory.Simple.Biproduct
 
 /-!
 # Classification of pure q-difference normal forms
@@ -39,10 +38,9 @@ rational-slope normal forms `E(r, a, c)` constructed in `PureNormalForm.Basic`.
   `TauCeti.meromorphicGerms.nonempty_iso_pureNormalForm_iff`,
   `TauCeti.meromorphicGerms.nonempty_iso_pureNormalForm_iff_quotientGroup`,
   `TauCeti.meromorphicGerms.pureNormalFormHomAddEquiv`,
-  `TauCeti.meromorphicGerms.endPureNormalFormRingEquiv`,
-  `TauCeti.meromorphicGerms.simple_pureNormalForm`, and
+  `TauCeti.meromorphicGerms.endPureNormalFormRingEquiv`, and
   `exists_equiv_eq_and_mem_zpowers_of_biproduct_pureNormalForm_iso`: classification of
-  `E(r, a, c)` by `c^r mod q^ℤ`, simplicity and `End ≃+* 𝕜` for `gcd(a, r) = 1` and
+  `E(r, a, c)` by `c^r mod q^ℤ`, `End ≃+* 𝕜` for `gcd(a, r) = 1` and
   infinite-order `q`, and Krull–Schmidt uniqueness for finite direct sums.
 
 ## References
@@ -424,16 +422,6 @@ theorem subsingleton_hom_pureNormalForm_of_notMem_zpowers (q : 𝕜ˣ) (r : ℕ+
           (mem_rootsOfUnity _ _).mp (zpow_mem η.property a), mul_one] at this
         exact this⟩).elim (f η) (g η)⟩
 
-@[simp] theorem not_isZero_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
-    (hp : p ^ (r : ℕ) = q) (a : ℤ) (c : 𝕜ˣ) :
-    ¬ IsZero (pureNormalForm q r p hp a c) := by
-  let G := restrictScalars (algebraMap K (Ramified 𝕜 r))
-    (Ramified.algebraMap_comp_rescale 𝕜 r p hp)
-  intro h
-  apply id_ne_zero (ramifiedRankOne r p a c)
-  rw [← G.map_eq_zero_iff, CategoryTheory.Functor.map_id]
-  exact h.eq_of_src _ _
-
 /-- For coprime `(a, r)`, two pure normal forms `E(r, a, c₁)` and `E(r, a, c₂)` are isomorphic if
 and only if `c₂^r * (c₁^r)⁻¹ ∈ ⟨q⟩`. -/
 theorem nonempty_iso_pureNormalForm_iff (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
@@ -676,40 +664,6 @@ theorem endPureNormalFormRingEquiv_symm_hom_f
     (by simp : c = c * p ^ (0 : ℤ) * ((1 : rootsOfUnity (r : ℕ) 𝕜) : 𝕜ˣ) ^ a)).symm.injective
   rw [← endPureNormalFormRingEquiv_symm_apply_asHom, RingEquiv.symm_apply_apply,
     AddEquiv.symm_apply_apply]
-
-
-/-- For coprime `(a, r)` and infinite-order `q`, the pure normal form `E(r, a, c)` is simple. -/
-theorem simple_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
-    [CompleteSpace 𝕜] [HasEnoughRootsOfUnity 𝕜 (r : ℕ)] (hq : ¬ IsOfFinOrder q) {a : ℤ}
-    (hcop : Nat.Coprime a.natAbs (r : ℕ)) (c : 𝕜ˣ) :
-    Simple (pureNormalForm q r p hp a c) := by
-  let F := extendScalars (algebraMap K (Ramified 𝕜 r)) (Ramified.algebraMap_comp_rescale 𝕜 r p hp)
-  let e := extendScalarsPureNormalFormIso q r p hp a c
-  let L : rootsOfUnity (r : ℕ) 𝕜 → _ := fun η ↦ ramifiedRankOne r p a (c * (η : 𝕜ˣ) ^ a)
-  have hL_orth : HomOrthogonal L :=
-    fun _ _ hne ↦ subsingleton_hom_ramifiedRankOne_rootsOfUnity hp hq hcop c hne
-  have : PreservesFiniteLimits (ModuleCat.extendScalars (algebraMap K (Ramified 𝕜 r))) :=
-    ModuleCat.preservesFiniteLimits_extendScalars_of_flat
-      (RingHom.flat_algebraMap_iff.mpr inferInstance)
-  refine ⟨fun {M} f _ ↦ ⟨fun _ h0 ↦ ?_, fun hf_ne ↦ ?_⟩⟩
-  · exact not_isZero_pureNormalForm q r p hp a c (IsZero.of_epi_eq_zero f h0)
-  · have hall_ne : ∀ η, (F.map f ≫ e.hom) ≫ biproduct.π L η ≠ 0 := by
-      intro η hη
-      let adj := extendRestrictScalarsAdj (algebraMap K (Ramified 𝕜 r))
-        (Ramified.algebraMap_comp_rescale 𝕜 r p hp)
-      dsimp only [F, e, L] at hη
-      -- The adjunction uses the restricted rank-one module as the pure normal form.
-      erw [Category.assoc, extendScalarsPureNormalFormIso_hom_π,
-        extendScalarsPureNormalFormProj_def, ← adj.homEquiv_naturality_left_symm] at hη
-      apply hf_ne
-      apply zero_of_comp_mono (pureNormalFormIsoOfEqMul q r p hp a (c₁ := c)
-        (c₂ := c * (η : 𝕜ˣ) ^ a) η 0 (by simp)).hom
-      apply (adj.homEquiv _ _).symm.injective
-      exact hη.trans (adj.homAddEquiv_symm_zero _ _).symm
-    have : Epi (F.map f ≫ e.hom) := epi_of_forall_comp_π_ne_zero L hL_orth _ hall_ne
-    have : IsIso (F.map f ≫ e.hom) := isIso_of_mono_of_epi _
-    have : IsIso (F.map f) := IsIso.of_isIso_comp_right (F.map f) e.hom
-    exact isIso_of_reflects_iso f F
 
 /-- **Krull–Schmidt uniqueness for pure normal forms.** For infinite-order `q` and reduced
 slopes, an isomorphism of finite direct sums matches the denominators, numerators and classes

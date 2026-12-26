@@ -14,8 +14,8 @@ public import TauCeti.Probability.RandomMatrix.MomentBounds
 import Mathlib.Analysis.PSeries
 import TauCeti.Data.Nat.Factorial.Asymptotics
 import TauCeti.Probability.Moments.Chebyshev
-import TauCeti.Probability.Moments.WeakConvergence
 import TauCeti.Probability.RandomMatrix.Covariance
+import TauCeti.Probability.RandomMatrix.SpectralMeasure.Moments
 import TauCeti.Probability.RandomMatrix.Wigner.Trace.Integrability
 
 /-!
@@ -415,18 +415,9 @@ theorem ae_tendsto_spectralMeasure_lift_wignerMatrix [Countable κ] [DecidableEq
   have hstar := (tendstoInStarMoments_iff_tendstoInMoments_of_isSelfAdjoint
     (fun n a ↦ (wignerMatrix_isHermitian (ξ a) (η a) ω (n + 1)).isSelfAdjoint) hσsa).2
     (hω.comp_tendsto (tendsto_add_atTop_nat 1))
-  have ha : IsSelfAdjoint (StarPolynomial.lift σ p) := hp.map _
-  refine ProbabilityMeasure.tendsto_of_tendsto_integral_pow
-    (ContinuousFunctionalCalculus.isCompact_spectrum (R := ℝ) (StarPolynomial.lift σ p))
-    (φ.law_compl_spectrum _) (fun k ↦ .of_forall fun n ↦ integrable_spectralMeasure _ _ _)
-    fun k ↦ Filter.tendsto_ofReal_iff.mp ?_
-  have hk := hstar.tendsto_starDistribution (p ^ k)
-  rw [starDistribution_apply, map_pow] at hk
-  rw [ProbabilityMeasure.coe_mk, φ.ofReal_integral_pow_law ha]
-  refine hk.congr fun n ↦ ?_
+  refine (hp.map (StarPolynomial.lift σ)).tendsto_spectralMeasure_of_law_eq (φ := φ) rfl fun k ↦ ?_
   simpa only [Nat.cast_add, Nat.cast_one, starDistribution_apply, map_pow, LinearMap.smul_apply,
-    traceLinearMap_apply, smul_eq_mul, Fintype.card_fin, Complex.coe_algebraMap] using
-    (ofReal_integral_pow_spectralMeasure (𝕜 := ℂ) _
-      (hp.map (StarPolynomial.lift fun a ↦ wignerMatrix (ξ a) (η a) (n + 1) ω)).isHermitian k).symm
+    traceLinearMap_apply, smul_eq_mul, Fintype.card_fin, PositiveLinearMap.coe_toLinearMap] using
+    hstar.tendsto_starDistribution (p ^ k)
 
 end TauCeti

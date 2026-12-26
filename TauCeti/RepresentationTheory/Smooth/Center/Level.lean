@@ -43,8 +43,9 @@ the intertwining map `φ_v : A[G ⧸ K] → V`, `g K ↦ g v`, as `φ_v (c_K [K]
 along a retraction intertwines every map between levels and not only the projection
 (`Representation.cosetCenterCompress_comp`), the family satisfies
 `c_K ∘ χ = χ ∘ c_{K'}` for every intertwining map `χ : A[G ⧸ K'] → A[G ⧸ K]` with `K' ≤ K` in `𝒦`
-(`TauCeti.SmoothCenter.comp_eq_comp_of_mem_levelCenterLimit`), which makes this action independent
-of `K`, linear, `G`-equivariant and natural in `V`.
+(`TauCeti.SmoothCenter.comp_eq_comp_of_mem_levelCenterLimit`). Applied to the maps
+`xK' ↦ xgK`, this makes the elements `c_K [K]` a compatible family of coset elements, so the action
+is an element of the smooth centre (`TauCeti.SmoothCenter.ofCosetFamily`).
 
 ## Main definitions
 
@@ -253,120 +254,39 @@ theorem toLevelCenterLimit_injective :
 
 /-! ### Surjectivity: the action of a compatible family -/
 
-omit [SeparatelyContinuousMul G] in
-/-- Every vector of a smooth representation is fixed by a level in `𝒦`. -/
-private theorem exists_mem_le_stabilizer (V : SmoothRep.{max u v} A G) (v : V.obj) :
-    ∃ K ∈ 𝒦, (K : Subgroup G) ≤ V.obj.ρ.stabilizer v :=
-  hcof ⟨_, IsSmooth.isOpen_stabilizer v⟩
-
-/-- The action of a compatible family `c` on a vector `v` fixed by a chosen level `K ∈ 𝒦`:
-`φ_v (c_K [K])`, for the intertwining map `φ_v : A[G ⧸ K] → V`, `g K ↦ g v`. -/
-private def limitFun (c : levelCenterLimit A 𝒦) (V : SmoothRep.{max u v} A G) (v : V.obj) :
-    V.obj :=
-  V.obj.ρ.cosetLift _ v (exists_mem_le_stabilizer hcof V v).choose_spec.right
-    ((c.val ⟨_, (exists_mem_le_stabilizer hcof V v).choose_spec.left⟩).val
-      (MonoidAlgebra.single ((1 : G) : G ⧸
-        ((exists_mem_le_stabilizer hcof V v).choose : Subgroup G)) 1))
-
 variable (h𝒦 : ∀ K ∈ 𝒦, IsCompact (K : Set G) ∧ HasUnitProOrder A K)
 include h𝒦
 
-/-- **The action of a compatible family on a translate of a vector fixed by a level**: for
-`K ∈ 𝒦` and an intertwining map `ψ : A[G ⧸ K] → V`, the action of `c` on `ψ (g K)` is
-`ψ (c_K (g K))`. Every other property of the action follows from this. -/
-private theorem limitFun_apply (c : levelCenterLimit A 𝒦) (V : SmoothRep.{max u v} A G) {K : 𝒦}
-    (ψ : IntertwiningMap (ofMulAction A G (G ⧸ ((K : OpenSubgroup G) : Subgroup G))) V.obj.ρ)
-    (g : G) :
-    limitFun hcof c V (ψ (MonoidAlgebra.single (g : G ⧸ ((K : OpenSubgroup G) : Subgroup G)) 1)) =
-      ψ ((c.val K).val
-        (MonoidAlgebra.single (g : G ⧸ ((K : OpenSubgroup G) : Subgroup G)) 1)) := by
-  set w := ψ (MonoidAlgebra.single (g : G ⧸ ((K : OpenSubgroup G) : Subgroup G)) 1)
-  obtain ⟨hK₀, h₀⟩ := (exists_mem_le_stabilizer hcof V w).choose_spec
-  set K₀ : 𝒦 := ⟨_, hK₀⟩
-  -- A level `K₁ ∈ 𝒦` below `K₀`, `K` and the stabilizer of the coset `g K`.
-  obtain ⟨K₁, hK₁, h₁⟩ := hcof ((K₀ : OpenSubgroup G) ⊓ (K : OpenSubgroup G) ⊓
-    ⟨(ofMulAction A G (G ⧸ ((K : OpenSubgroup G) : Subgroup G))).stabilizer
-      (MonoidAlgebra.single (g : G ⧸ ((K : OpenSubgroup G) : Subgroup G)) 1),
-      IsSmooth.isOpen_stabilizer _⟩)
-  have h₁₀ : (K₁ : Subgroup G) ≤ (K₀ : OpenSubgroup G) := fun x hx ↦ (h₁ hx).left.left
-  have h₁K : (K₁ : Subgroup G) ≤ (K : OpenSubgroup G) := fun x hx ↦ (h₁ hx).left.right
-  have h₁g : (K₁ : Subgroup G) ≤
-      (ofMulAction A G (G ⧸ ((K : OpenSubgroup G) : Subgroup G))).stabilizer
-        (MonoidAlgebra.single (g : G ⧸ ((K : OpenSubgroup G) : Subgroup G)) 1) :=
-    fun x hx ↦ (h₁ hx).right
-  set χ := (ofMulAction A G (G ⧸ ((K : OpenSubgroup G) : Subgroup G))).cosetLift _ _ h₁g
-  -- The two factorizations of the intertwining map `A[G ⧸ K₁] → V` sending `K₁` to `w`.
-  have hφ : (V.obj.ρ.cosetLift _ w h₀).comp (cosetProjection A h₁₀) = ψ.comp χ := by
-    ext1
-    simp [χ, w]
-  have hp := congr($(comp_eq_comp_of_mem_levelCenterLimit h𝒦 c.property (K := K₀) (K' := ⟨K₁, hK₁⟩)
-    h₁₀ (cosetProjection A h₁₀)) (MonoidAlgebra.single ((1 : G) : G ⧸ (K₁ : Subgroup G)) 1))
-  have hχ := congr($(comp_eq_comp_of_mem_levelCenterLimit h𝒦 c.property (K := K) (K' := ⟨K₁, hK₁⟩)
-    h₁K χ) (MonoidAlgebra.single ((1 : G) : G ⧸ (K₁ : Subgroup G)) 1))
-  simp only [IntertwiningMap.comp_apply, cosetProjection_single] at hp hχ
-  calc limitFun hcof c V w
-      = V.obj.ρ.cosetLift _ w h₀ ((c.val K₀).val
-          (MonoidAlgebra.single ((1 : G) : G ⧸ ((K₀ : OpenSubgroup G) : Subgroup G)) 1)) := rfl
-    _ = ψ (χ ((c.val ⟨K₁, hK₁⟩).val
-          (MonoidAlgebra.single ((1 : G) : G ⧸ (K₁ : Subgroup G)) 1))) := by
-      rw [hp]
-      exact congr($hφ _)
-    _ = ψ ((c.val K).val
-          (MonoidAlgebra.single (g : G ⧸ ((K : OpenSubgroup G) : Subgroup G)) 1)) := by
-      rw [← hχ]
-      simp [χ]
-
-/-- The action of a compatible family on a vector `v` fixed by any level `K ∈ 𝒦` is
-`φ_v (c_K [K])`. -/
-private theorem limitFun_eq (c : levelCenterLimit A 𝒦) (V : SmoothRep.{max u v} A G) {K : 𝒦}
-    {v : V.obj} (hv : ((K : OpenSubgroup G) : Subgroup G) ≤ V.obj.ρ.stabilizer v) :
-    limitFun hcof c V v = V.obj.ρ.cosetLift _ v hv ((c.val K).val
-      (MonoidAlgebra.single ((1 : G) : G ⧸ ((K : OpenSubgroup G) : Subgroup G)) 1)) := by
-  simpa using limitFun_apply hcof h𝒦 c V (V.obj.ρ.cosetLift _ v hv) 1
-
-/-- The action of a compatible family on a smooth representation, an intertwining endomorphism. -/
-private def limitHom (c : levelCenterLimit A 𝒦) (V : SmoothRep.{max u v} A G) :
-    IntertwiningMap V.obj.ρ V.obj.ρ where
-  toFun := limitFun hcof c V
-  map_add' v w := by
-    obtain ⟨K, hK, hKvw⟩ := hcof (⟨_, IsSmooth.isOpen_stabilizer (ρ := V.obj.ρ) v⟩ ⊓
-      ⟨_, IsSmooth.isOpen_stabilizer (ρ := V.obj.ρ) w⟩)
-    have hv : (K : Subgroup G) ≤ V.obj.ρ.stabilizer v := fun x hx ↦ (hKvw hx).left
-    have hw : (K : Subgroup G) ≤ V.obj.ρ.stabilizer w := fun x hx ↦ (hKvw hx).right
-    simpa [limitFun_eq hcof h𝒦 c V (K := ⟨K, hK⟩) hv, limitFun_eq hcof h𝒦 c V (K := ⟨K, hK⟩) hw]
-      using limitFun_apply hcof h𝒦 c V (K := ⟨K, hK⟩)
-        (V.obj.ρ.cosetLift _ v hv + V.obj.ρ.cosetLift _ w hw) 1
-  map_smul' a v := by
-    obtain ⟨K, hK, hv⟩ := exists_mem_le_stabilizer hcof V v
-    simpa [limitFun_eq hcof h𝒦 c V (K := ⟨K, hK⟩) hv]
-      using limitFun_apply hcof h𝒦 c V (K := ⟨K, hK⟩) (a • V.obj.ρ.cosetLift _ v hv) 1
-  isIntertwining' g := LinearMap.ext fun v ↦ by
-    obtain ⟨K, hK, hv⟩ := exists_mem_le_stabilizer hcof V v
-    have := limitFun_apply hcof h𝒦 c V (K := ⟨K, hK⟩) (V.obj.ρ.cosetLift _ v hv) g
-    -- The coset `g K` is the translate by `g` of the coset `K`.
-    have hg : MonoidAlgebra.single (g : G ⧸ (K : Subgroup G)) (1 : A) =
-        ofMulAction A G (G ⧸ (K : Subgroup G)) g
-          (MonoidAlgebra.single ((1 : G) : G ⧸ (K : Subgroup G)) 1) := by
-      simp [ofMulAction_single]
-    simp only [hg, IntertwiningMap.isIntertwining] at this
-    simpa [limitFun_eq hcof h𝒦 c V (K := ⟨K, hK⟩) hv] using this
+omit hcof in
+/-- **The images of the cosets under a compatible family are compatible**: for `K' ≤ K` in `𝒦` and
+`g ∈ G` such that `K'` fixes the coset `gK`, the map `A[G ⧸ K'] → A[G ⧸ K]`, `xK' ↦ xgK`, sends
+`c_{K'} [K']` to `g c_K [K]`. -/
+private theorem cosetLift_levelCenterLimit (c : levelCenterLimit A 𝒦) {K K' : OpenSubgroup G}
+    (hK : K ∈ 𝒦) (hK' : K' ∈ 𝒦) (h : K' ≤ K) (g : G)
+    (hg : (K' : Subgroup G) ≤ (ofMulAction A G (G ⧸ (K : Subgroup G))).stabilizer
+      (MonoidAlgebra.single (g : G ⧸ (K : Subgroup G)) 1)) :
+    (ofMulAction A G (G ⧸ (K : Subgroup G))).cosetLift _ _ hg ((c.val ⟨K', hK'⟩).val
+      (MonoidAlgebra.single ((1 : G) : G ⧸ (K' : Subgroup G)) 1)) =
+      ofMulAction A G (G ⧸ (K : Subgroup G)) g ((c.val ⟨K, hK⟩).val
+        (MonoidAlgebra.single ((1 : G) : G ⧸ (K : Subgroup G)) 1)) := by
+  have := congr($(comp_eq_comp_of_mem_levelCenterLimit h𝒦 c.property (K := ⟨K, hK⟩)
+    (K' := ⟨K', hK'⟩) h ((ofMulAction A G (G ⧸ (K : Subgroup G))).cosetLift _ _ hg))
+    (MonoidAlgebra.single ((1 : G) : G ⧸ (K' : Subgroup G)) 1))
+  -- The coset `g K` is the translate by `g` of the coset `K`.
+  have hgK : MonoidAlgebra.single (g : G ⧸ (K : Subgroup G)) (1 : A) =
+      ofMulAction A G (G ⧸ (K : Subgroup G)) g
+        (MonoidAlgebra.single ((1 : G) : G ⧸ (K : Subgroup G)) 1) := by
+    simp [ofMulAction_single]
+  simp only [IntertwiningMap.comp_apply, cosetLift_single, map_one, one_apply_eq_self,
+    one_smul] at this
+  rw [← this, hgK, IntertwiningMap.isIntertwining]
 
 /-- A compatible family, acting on every smooth representation, as an element of the smooth
-centre. -/
+centre: on a vector `v` fixed by `K ∈ 𝒦` it acts as `φ_v (c_K [K])`. -/
 private def ofLimit (c : levelCenterLimit A 𝒦) : SmoothCenter.{max u v} A G :=
-  .of
-    { app V := ObjectProperty.homMk (Rep.ofHom (limitHom hcof h𝒦 c V))
-      naturality V W f := by
-        ext v
-        obtain ⟨K, hK, hv⟩ := exists_mem_le_stabilizer hcof V v
-        have := limitFun_apply hcof h𝒦 c W (K := ⟨K, hK⟩)
-          (f.hom.hom.comp (V.obj.ρ.cosetLift _ v hv)) 1
-        simpa [limitHom, limitFun_eq hcof h𝒦 c V (K := ⟨K, hK⟩) hv] using this }
-
-/-- The element of the smooth centre given by `c` acts on `v` as `c` does. -/
-private theorem ofLimit_app_hom_hom_apply (c : levelCenterLimit A 𝒦) (V : SmoothRep.{max u v} A G)
-    (v : V.obj) : ((ofLimit hcof h𝒦 c).app V).hom.hom v = limitFun hcof c V v :=
-  (rfl)
+  ofCosetFamily hcof
+    (fun K hK ↦ (c.val ⟨K, hK⟩).val (MonoidAlgebra.single ((1 : G) : G ⧸ (K : Subgroup G)) 1))
+    fun _ hK _ hK' h g hg ↦ cosetLift_levelCenterLimit h𝒦 c hK hK' h g hg
 
 /-- The component at `K ∈ 𝒦` of the element of the smooth centre given by a compatible family `c`
 is `c_K`. -/
@@ -374,10 +294,9 @@ private theorem levelCenter_ofLimit (c : levelCenterLimit A 𝒦) (K : 𝒦) :
     levelCenter (K : OpenSubgroup G) (ofLimit hcof h𝒦 c) = c.val K :=
   Subtype.ext <| by
     ext1
-    rw [coe_levelCenter, ofLimit_app_hom_hom_apply]
-    simpa using limitFun_apply hcof h𝒦 c
-      (SmoothRep.of (ofMulAction A G (G ⧸ ((K : OpenSubgroup G) : Subgroup G))))
-      (IntertwiningMap.id _) 1
+    rw [coe_levelCenter, ofLimit, ofCosetFamily_app_apply _ _ _ _ K.property
+      (le_stabilizer_ofMulAction_single_one A _)]
+    exact congr($((IntertwiningMap.id _).eq_cosetLift.symm) _)
 
 /-- **Every compatible family comes from the smooth centre**, when `𝒦` consists of compact open
 subgroups of invertible pro-order and every open subgroup contains a member of `𝒦`. -/

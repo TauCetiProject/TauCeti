@@ -9,12 +9,14 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.Reduction
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.NumberTheory.PrimeCounting
 public import TauCeti.Data.Nat.Prime.Basic
+public import Mathlib.NumberTheory.Padics.LocalField
 import Mathlib.Tactic.NormNum.Prime
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
 import TauCeti.NumberTheory.PrimeCounting
 import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.NumberTheory.LocalField.Padic
 
 /-!
 # Primes of good reduction of a rational Weierstrass curve
@@ -44,6 +46,10 @@ does not depend on that choice, nor on the Weierstrass presentation of `E` over 
   the primes up to `x`, so there are at most `π(x)` of them.
 * `WeierstrassCurve.hasGoodReductionAt_smul` and `WeierstrassCurve.goodReductionPrimes_smul`:
   good reduction depends only on the isomorphism class over `ℚ`.
+* `WeierstrassCurve.hasGoodReductionAt_iff_integerRing`: good reduction at `p` may equally be read
+  on the minimal equation over the ring of integers `𝒪[ℚ_[p]]` of the local field `ℚ_[p]`.
+* `WeierstrassCurve.HasGoodReductionAt.isElliptic`: a curve with good reduction at some prime is
+  elliptic.
 * `WeierstrassCurve.isMinimal_baseChange_padic_of_not_pow_twelve_dvd`: an integral equation whose
   discriminant is not divisible by `p ^ 12` is minimal over `ℤ_p`.
 * `WeierstrassCurve.hasGoodReductionAt_baseChange_iff_not_dvd`: for an integral equation whose
@@ -73,6 +79,17 @@ theorem hasGoodReductionAt_iff {p : Nat.Primes} :
     E.HasGoodReductionAt p ↔ ((E.baseChange ℚ_[p]).minimal ℤ_[p]).HasGoodReduction ℤ_[p] :=
   Iff.rfl
 
+open ValuativeRel in
+/-- **Good reduction at `p` read over the valuation ring of `ℚ_[p]`**: `ℤ_[p]` and the ring of
+integers `𝒪[ℚ_[p]]` of the nonarchimedean local field `ℚ_[p]` are the same subring of `ℚ_[p]`, so
+the minimal equations over either have good reduction together. This is the form in which the
+local theory of elliptic curves over nonarchimedean local fields applies at `p`. -/
+theorem hasGoodReductionAt_iff_integerRing {p : Nat.Primes} :
+    E.HasGoodReductionAt p ↔
+      ((E.baseChange ℚ_[p]).minimal 𝒪[ℚ_[p]]).HasGoodReduction 𝒪[ℚ_[p]] :=
+  hasGoodReduction_minimal_congr ℤ_[p] (Padic.integerRingEquiv p).symm
+    (fun x ↦ Padic.coe_integerRingEquiv_symm_apply p x) _
+
 /-- **Good reduction is a property of the curve**: isomorphic equations over `ℚ` have good
 reduction at the same primes. No ellipticity is needed. -/
 @[simp]
@@ -80,6 +97,15 @@ theorem hasGoodReductionAt_smul (C : VariableChange ℚ) {p : Nat.Primes} :
     (C • E).HasGoodReductionAt p ↔ E.HasGoodReductionAt p := by
   rw [hasGoodReductionAt_iff, hasGoodReductionAt_iff, ← baseChange_smul_baseChange,
     hasGoodReduction_minimal_smul_iff]
+
+/-- **A curve with good reduction at some prime is elliptic**: a rational Weierstrass curve with
+good reduction at some prime `p` is elliptic. -/
+theorem HasGoodReductionAt.isElliptic {p : Nat.Primes} (h : E.HasGoodReductionAt p) :
+    E.IsElliptic := by
+  have := (E.hasGoodReductionAt_iff.1 h).isElliptic
+  obtain ⟨C, hC⟩ := (E.baseChange ℚ_[p]).exists_smul_eq_minimal ℤ_[p]
+  rw [← hC, isElliptic_smul_iff, isElliptic_iff, baseChange, map_Δ, isUnit_map_iff] at this
+  exact ⟨this⟩
 
 /-- The finite set of **primes `p ≤ x` at which `E` has good reduction**, the range over which
 the Frobenius angles of `E` are averaged in the Sato–Tate theorem. -/

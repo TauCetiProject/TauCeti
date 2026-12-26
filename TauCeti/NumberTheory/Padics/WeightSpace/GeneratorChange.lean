@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Arithmetic
 public import TauCeti.NumberTheory.Padics.WeightSpace.Basic
 
 /-!
@@ -20,6 +21,10 @@ complete ultrametric normed `ℤ_p`-algebra with contractive scalar action. Its 
 commutativity and a multiplicative norm are not required. `WeightSpace.coordAt` is the coordinate
 of an actual weight at the new generator.
 `WeightSpace.coordAt_eq_weightCoordChangeEquiv` identifies the two.
+
+The arithmetic generator `1 + q` is `γ ^ u` for `u = log(1 + q) / q`. At this exponent the
+coordinate of a weight `κ` is `κ(1 + q) - 1`
+(`WeightSpace.coordAt_arithmeticGeneratorExponent`).
 
 The construction transports precomposition of additive characters through Mathlib's
 `PadicInt.continuousAddCharEquiv`, rather than defining another binomial power operation.
@@ -135,6 +140,13 @@ theorem coordAt_eq_principalChar_sub_one (κ : WeightSpace p S) (u : ℤ_[p]ˣ) 
 theorem coordAt_one (κ : WeightSpace p S) : κ.coordAt 1 = κ.coord := by
   rw [coordAt_eq_principalChar_sub_one, Units.val_one, principalChar_one, coord_def]
 
+/-- The coordinate at the arithmetic generator `1 + q` is the value of the weight there, minus
+one. -/
+@[simp]
+theorem coordAt_arithmeticGeneratorExponent (κ : WeightSpace p S) :
+    κ.coordAt (arithmeticGeneratorExponent p) = κ (arithmeticGenerator p) - 1 := by
+  rw [coordAt, coe_unitsPrincipalLogEquiv_symm_arithmeticGeneratorExponent]
+
 end Ring
 
 omit [CompleteSpace R] in
@@ -151,6 +163,14 @@ theorem coordAt_eq_weightCoordChangeEquiv (κ : WeightSpace p R) (u : ℤ_[p]ˣ)
     κ.coordAt u = (weightCoordChangeEquiv p R u ⟨κ.coord, κ.tendsto_coord_pow⟩ : R) := by
   rw [coordAt_eq_principalChar_sub_one, coe_weightCoordChangeEquiv_apply,
     κ.principalChar_eq_addChar_of_value_at_one]
+
+/-- Passing from the generator `exp q` to the arithmetic generator `1 + q` acts on the coordinate
+of a weight by the binomial substitution with exponent `log(1 + q) / q`. -/
+theorem apply_arithmeticGenerator_sub_one_eq_weightCoordChangeEquiv (κ : WeightSpace p R) :
+    (κ (arithmeticGenerator p) : R) - 1 =
+      (weightCoordChangeEquiv p R (arithmeticGeneratorExponent p)
+        ⟨κ.coord, κ.tendsto_coord_pow⟩ : R) := by
+  rw [← coordAt_arithmeticGeneratorExponent, coordAt_eq_weightCoordChangeEquiv]
 
 /-- The original coordinate is recovered from the new one by the inverse binomial exponent. -/
 theorem coord_eq_addChar_of_value_at_one_coordAt_inv (κ : WeightSpace p R) (u : ℤ_[p]ˣ) :

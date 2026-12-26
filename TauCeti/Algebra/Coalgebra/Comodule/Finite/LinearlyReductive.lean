@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.CategoryTheory.Retract
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Splitting
 
@@ -15,7 +16,11 @@ A finite-dimensional comodule is completely reducible if and only if every monom
 into it splits. Consequently a coalgebra is linearly reductive if and only if every short
 exact sequence of finite-dimensional comodules splits. For coordinate Hopf algebras, this
 identifies the invariant-complement definition of linear reductivity with its categorical
-formulation in the rational representation category.
+formulation in the rational representation category. In particular all monomorphisms of
+finite-dimensional comodules over a linearly reductive coalgebra split
+(`TauCeti.Coalgebra.IsLinearlyReductive.splitMonoCategory`), and every subquotient of a completely
+reducible finite comodule is a retract of it
+(`TauCeti.FGComoduleCat.nonempty_retract_of_isCompletelyReducible`).
 
 No Hopf algebra structure or finite-dimensionality of the coalgebra is required. The monomorphism
 criterion and the middle-term splitting theorem hold more generally for finite comodules over a
@@ -93,6 +98,18 @@ theorem _root_.CategoryTheory.ShortComplex.nonempty_splitting_of_isCompletelyRed
     ((isCompletelyReducible_iff_forall_isSplitMono S.X₂).mp hM S.X₁ S.f hS.mono_f).exists_splitMono
   exact ⟨ShortComplex.Splitting.ofExactOfRetraction S hS.exact r hr hS.epi_g⟩
 
+/-- A subquotient `Y` of a completely reducible finite comodule `X`, given by a monomorphism
+`Z ⟶ X` and an epimorphism `Z ⟶ Y`, is a retract of `X`. -/
+theorem nonempty_retract_of_isCompletelyReducible {X Y Z : FGComoduleCat.{u, v, w} k C}
+    (hX : Comodule.IsCompletelyReducible k C X) (i : Z ⟶ X) (p : Z ⟶ Y) [Mono i] [Epi p] :
+    Nonempty (Retract Y X) := by
+  obtain ⟨s, hs⟩ := (isSplitMono_of_isCompletelyReducible hX i).exists_splitMono
+  obtain ⟨r, hr⟩ := (isSplitMono_of_isCompletelyReducible hX (kernel.ι p ≫ i)).exists_splitMono
+  let σ := ShortComplex.Splitting.ofExactOfRetraction (ShortComplex.kernelSequence p)
+    (kernelSequence_shortExact p).exact (i ≫ r) ((Category.assoc _ _ _).symm.trans hr) ‹Epi p›
+  obtain ⟨t, ht⟩ : ∃ t : Y ⟶ Z, t ≫ p = 𝟙 Y := ⟨σ.s, σ.s_g⟩
+  exact ⟨{ i := t ≫ i, r := s ≫ p, retract := by rw [Category.assoc, reassoc_of% hs, ht] }⟩
+
 end FGComoduleCat
 
 end
@@ -121,6 +138,13 @@ theorem isLinearlyReductive_iff_forall_nonempty_splitting :
     let : Mono f := hf
     obtain ⟨s⟩ := h (ShortComplex.cokernelSequence f) (cokernelSequence_shortExact f)
     exact s.isSplitMono_f
+
+/-- Over a linearly reductive coalgebra, every monomorphism of finite-dimensional comodules splits,
+in every carrier universe. -/
+theorem IsLinearlyReductive.splitMonoCategory (h : IsLinearlyReductive.{u, v, u} k C) :
+    SplitMonoCategory (FGComoduleCat.{u, v, w} k C) :=
+  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup k
+  ⟨fun f _ ↦ FGComoduleCat.isSplitMono_of_isCompletelyReducible h.isCompletelyReducible f⟩
 
 end Coalgebra
 

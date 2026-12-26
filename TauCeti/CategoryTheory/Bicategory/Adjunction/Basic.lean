@@ -14,10 +14,11 @@ import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp.Basic
 The composite unit and counit of two specified adjunctions are expressed with explicit
 associators and unitors by `Adjunction.compUnit_eq` and `Adjunction.compCounit_eq`, and
 `leftZigzag_eq` and `rightZigzag_eq` expand `leftZigzag` and `rightZigzag` with an explicit
-associator. Heterogeneous equality of specified adjunctions across equal endpoints is
-characterized by `Adjunction.heq_iff_unit_counit`, `Adjunction.heq_of_eqToIso` deduces
-heterogeneous equality from unit transport along `eqToIso`, and `Adjunction.ofEq` transports a
-specified adjunction along equalities of its left and right adjoints.
+associator. The left unitors of an identity `1`-morphism satisfy the left triangle identity
+(`leftZigzag_leftUnitor_id`). Heterogeneous equality of specified adjunctions across equal
+endpoints is characterized by `Adjunction.heq_iff_unit_counit`, `Adjunction.heq_of_eqToIso`
+deduces heterogeneous equality from unit transport along `eqToIso`, and `Adjunction.ofEq`
+transports a specified adjunction along equalities of its left and right adjoints.
 
 An adjoint equivalence `a ≌ b` in a bicategory (Mathlib's `Bicategory.Equivalence`) has an
 inverse `e.symm : b ≌ a`, exchanging the two `1`-morphisms and inverting the counit and unit, and
@@ -181,6 +182,12 @@ lemma rightZigzag_eq {f : a ⟶ b} {g : b ⟶ a} (η : 𝟙 a ⟶ f ≫ g) (ε :
     rightZigzag η ε = g ◁ η ≫ (α_ g f g).inv ≫ ε ▷ g := by
   dsimp only [rightZigzag]
   bicategory
+
+/-- The left unitors of an identity `1`-morphism satisfy the left triangle identity. Mathlib's
+`Adjunction.id`, whose unit and counit are the right unitors, states this for those. -/
+lemma leftZigzag_leftUnitor_id (a : B) :
+    leftZigzag (λ_ (𝟙 a)).inv (λ_ (𝟙 a)).hom = (λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv :=
+  (congrArg₂ leftZigzag unitors_inv_equal unitors_equal).trans (Adjunction.id a).left_triangle
 
 /-- The adjointified counit of isomorphisms `η : 𝟙 a ≅ f ≫ g` and `ε : g ≫ f ≅ 𝟙 b` is `ε`
 precomposed with `g` whiskered by the right zigzag of `ε⁻¹` and `η⁻¹` (the inverse of the left

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Homotopy.MappingPath.Fiber
+public import TauCeti.Topology.Homotopy.MappingPath.Functoriality
 public import TauCeti.Topology.Homotopy.MappingPath.LiftingFunction
+import Mathlib.AlgebraicTopology.FundamentalGroupoid.InducedMaps
+import TauCeti.Topology.Homotopy.Path
 
 /-!
 # The source projection of a mapping-path fibre
@@ -21,6 +23,16 @@ For `f = id` the projection is the fixed-end path fibration of `K`, sending a pa
 to its starting point. The fibre projection for a general `f` is its base change along `f`, by an
 explicit homeomorphism over `B`. The fibre of the projection over `b` is the native path space
 `Path (f b) k`; it may be empty.
+
+Base change along the source projection gives a second family of fibrations. For a Hurewicz
+fibration `q : E → B` and a map `g : B → K`, the map `hofib(g ∘ q, k) → hofib(g, k)`,
+`(e, γ) ↦ (q e, γ)`, induced by `q` is the base change of `q` along the source projection of
+`hofib(g, k)` (`TauCeti.MappingPathFiber.compPullbackHomeomorph`), so it is again a Hurewicz
+fibration; its fibre over `(b, γ)` is the fibre of `q` over `b`
+(`TauCeti.MappingPathFiber.mapFiberHomeomorph`). Applied to the endpoint fibration of the
+mapping-path replacement of a map `f`, this exhibits the homotopy fibres of `f` as the fibres of a
+fibration over each homotopy fibre of a map `g` out of the target of `f`, the comparison behind the
+homotopy fibres of a composite `g ∘ f`.
 
 The path-prepending construction below adapts
 `MappingPathSpace.endpointLiftingFunction` from `MappingPath/LiftingFunction.lean`, reversing the
@@ -41,6 +53,9 @@ attachment direction so that the new segment is prepended rather than appended.
   fibration, for test spaces in every universe.
 * `TauCeti.MappingPathFiber.projLiftingFunction_lift_one_val_snd`: the lift at time `1` carries
   the concatenation `(f ∘ β)⁻¹ * γ`.
+* `TauCeti.MappingPathFiber.joined_mk_iff`: the path components of the mapping-path fibre.
+* `TauCeti.MappingPathFiber.isHurewiczFibration_map`: for a Hurewicz fibration `q`, the map
+  `hofib(g ∘ q, k) → hofib(g, k)` induced by `q` is a Hurewicz fibration.
 
 ## References
 
@@ -156,10 +171,83 @@ theorem projLiftingFunction_lift_one_val_snd (x : MappingPathFiber f k) (β : C(
   · rw [IccExtend_of_mem _ _ ⟨by linarith, by linarith [u.property.2]⟩, Path.coe_mk']
     exact congrArg _ (Subtype.ext (by ring))
 
+variable {k} in
+/-- **Path components of the homotopy fibre.** Two points `(x, γ)` and `(x', γ')` are joined by a
+path exactly when `γ` is homotopic to the image of some path from `x` to `x'` followed by `γ'`. -/
+theorem joined_mk_iff {x x' : B} (γ : Path (f x) k) (γ' : Path (f x') k) :
+    Joined (⟨(x, γ.toContinuousMap), γ.source, γ.target⟩ : MappingPathFiber f k)
+        ⟨(x', γ'.toContinuousMap), γ'.source, γ'.target⟩ ↔
+      ∃ ρ : Path x x', γ.Homotopic ((ρ.map f.continuous).trans γ') := by
+  constructor
+  · rintro ⟨P⟩
+    -- The paths of the points of `P` form a square with left and right edges `γ` and `γ'`, bottom
+    -- edge the image of the track of the source point, and constant top edge.
+    let S : (f.comp ((proj f k).comp P.toContinuousMap)).Homotopy (.const I k) :=
+      { toFun z := (P z.2).val.2 z.1
+        continuous_toFun := by fun_prop
+        map_zero_left s := by simpa using (P s).property.1
+        map_one_left s := by simpa using (P s).property.2 }
+    have hS (s t : I) : S.evalAt s t = (P s).val.2 t := rfl -- the definition of `S`
+    let e : Path (0 : I) 1 := ⟨.id I, rfl, rfl⟩
+    have he (t : I) : e t = t := rfl -- the definition of `e`
+    refine ⟨P.map (f := fun z : MappingPathFiber f k ↦ z.val.1) (by fun_prop), ?_⟩
+    refine (Path.Homotopic.symm ⟨Path.Homotopy.transRefl _⟩).trans <|
+      .of_coe_eq (funext fun t ↦ ?_) (funext fun t ↦ ?_)
+        (Path.Homotopic.map_trans_evalAt S e).symm
+    · rw [Path.trans_apply, Path.trans_apply]
+      split_ifs
+      · exact Eq.trans (by simp) (hS 0 _).symm
+      · rfl -- both sides are values of constant maps to `k`
+    · rw [Path.trans_apply, Path.trans_apply]
+      split_ifs
+      · simp [he]
+      · exact Eq.trans (by simp) (hS 1 _).symm
+  · rintro ⟨ρ, ⟨F⟩⟩
+    let m : MappingPathFiber f k :=
+      ⟨(x, ((ρ.map f.continuous).trans γ').toContinuousMap), Path.source _, Path.target _⟩
+    -- Deform the path `γ`, keeping the source point `x`.
+    have h₁ : Joined (⟨(x, γ.toContinuousMap), γ.source, γ.target⟩ : MappingPathFiber f k) m := ⟨{
+      toFun t := ⟨(x, (F.eval t).toContinuousMap), Path.source _, Path.target _⟩
+      continuous_toFun := by
+        refine (continuous_const.prodMk ?_).subtype_mk _
+        exact ContinuousMap.continuous_of_continuous_uncurry _ F.continuous
+      source' := by simp
+      target' := by simp [m] }⟩
+    -- Lift `ρ` backwards from `(x', γ')`, prepending its image to `γ'`.
+    let q' : MappingPathFiber f k := ⟨(x', γ'.toContinuousMap), γ'.source, γ'.target⟩
+    have h₀ : ρ.symm.toContinuousMap 0 = proj f k q' := by simp [q']
+    have h₂ : Joined q' m := ⟨{
+      toContinuousMap := (projLiftingFunction f k).lift q' ρ.symm.toContinuousMap h₀
+      source' := LiftingFunction.lift_zero _ _ _ _
+      target' := by
+        refine Subtype.ext (Prod.ext (by simp [m]) (ContinuousMap.ext fun t ↦ ?_))
+        refine (DFunLike.congr_fun (projLiftingFunction_lift_one_val_snd f k q' _ h₀) t).trans ?_
+        simp [m, q', Path.trans_apply] }⟩
+    exact h₁.trans h₂.symm
+
 /-- The source projection of a mapping-path fibre is a Hurewicz fibration, for test spaces in
 every universe. -/
 theorem isHurewiczFibration_proj : IsHurewiczFibration.{w} (proj f k) :=
   (projLiftingFunction f k).isHurewiczFibration
+
+/-! ### Maps of homotopy fibres induced by fibrations -/
+
+section Map
+
+variable {E : Type*} [TopologicalSpace E] {q : C(E, B)} (g : C(B, K))
+
+/-- **The map of homotopy fibres induced by a fibration is a fibration.** For a Hurewicz fibration
+`q : E → B` and a map `g : B → K`, the map `hofib(g ∘ q, k) → hofib(g, k)`, `(e, γ) ↦ (q e, γ)`,
+is a Hurewicz fibration: it is the base change of `q` along the source projection of
+`hofib(g, k)`. -/
+theorem isHurewiczFibration_map (hq : IsHurewiczFibration.{w} q) :
+    IsHurewiczFibration.{w}
+      (map q (.id K) (ContinuousMap.id_comp (g.comp q)) (ContinuousMap.id_apply k) :
+        C(MappingPathFiber (g.comp q) k, MappingPathFiber g k)) := by
+  rw [map_eq_comp_compPullbackHomeomorph]
+  exact (hq.pullback (proj g k)).comp_homeomorph _
+
+end Map
 
 end MappingPathFiber
 

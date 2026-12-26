@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Basic
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Localization
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
+import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Modules.LocallyBijective
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # Sections of exterior powers
@@ -33,9 +35,15 @@ of `Scheme.Modules.symmetricPowerSectionsIso`.
   restriction of wedges;
 * `AlgebraicGeometry.Scheme.Modules.exteriorPower_map_app_exteriorPowerSections_mk`: the exterior
   power of a morphism acts on wedges factorwise;
+* `AlgebraicGeometry.Scheme.Modules.exteriorPowerOneIso_hom_app_exteriorPowerSections_mk`: the
+  isomorphism `⋀¹ M ≅ M` on wedges of one section, with inverse
+  `AlgebraicGeometry.Scheme.Modules.exteriorPowerOneIso_inv_app_apply`;
 * `AlgebraicGeometry.Scheme.Modules.bijective_exteriorPowerSections`: it is bijective for
   quasi-coherent `M` and affine `U`, giving the isomorphism
-  `AlgebraicGeometry.Scheme.Modules.exteriorPowerSectionsEquiv`.
+  `AlgebraicGeometry.Scheme.Modules.exteriorPowerSectionsEquiv`, compatible with morphisms
+  (`AlgebraicGeometry.Scheme.Modules.appₗ_exteriorPower_map_comp`);
+* `AlgebraicGeometry.Scheme.Modules.epi_exteriorPower_map`: exterior powers preserve epimorphisms of
+  quasi-coherent modules.
 
 This file is adapted from `QPainleve.AlgebraicGeometry.Modules.ExteriorPower.Sections` in
 [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache 2.0).
@@ -109,8 +117,7 @@ theorem bijective_exteriorPowerSections [M.IsQuasicoherent] (hU : IsAffineOpen U
 `U`, the isomorphism of `Γ(X, U)`-modules `⋀ⁿ_{Γ(X, U)} Γ(M, U) ≃ Γ(⋀ⁿ M, U)` given by
 `exteriorPowerSections`. -/
 def exteriorPowerSectionsEquiv [M.IsQuasicoherent] (hU : IsAffineOpen U) (n : ℕ) :
-    (⋀[Γ(X, U)]^n Γ(M, U)) ≃ₗ[Γ(X, U)]
-      (sectionsFunctor U).obj ((SheafOfModules.exteriorPower X.sheaf n).obj M) :=
+    (⋀[Γ(X, U)]^n Γ(M, U)) ≃ₗ[Γ(X, U)] Γ((exteriorPower n).obj M, U) :=
   LinearEquiv.ofBijective (M.exteriorPowerSections U n).hom
     (M.bijective_exteriorPowerSections hU n)
 
@@ -147,6 +154,33 @@ theorem exteriorPower_map_app_exteriorPowerSections_mk {N : X.Modules} (φ : M �
   exact h.symm.trans (congrArg (N.exteriorPowerSections U n).hom
     (ModuleCat.exteriorPower.map_mk ((sectionsFunctor U).map φ) m))
 
+/-- On sections over an affine open `U`, `⋀ⁿ φ` is the exterior power of `φ` on sections, through
+the isomorphisms `exteriorPowerSectionsEquiv`. -/
+theorem appₗ_exteriorPower_map_comp [M.IsQuasicoherent] {N : X.Modules} [N.IsQuasicoherent]
+    (φ : M ⟶ N) (hU : IsAffineOpen U) (n : ℕ) :
+    Hom.appₗ ((exteriorPower n).map φ) U ∘ₗ (M.exteriorPowerSectionsEquiv hU n).toLinearMap =
+      (N.exteriorPowerSectionsEquiv hU n).toLinearMap ∘ₗ _root_.exteriorPower.map n (φ.appₗ U) := by
+  refine _root_.exteriorPower.linearMap_ext (AlternatingMap.ext fun m ↦ ?_)
+  simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, _root_.exteriorPower.map_apply_ιMulti,
+    exteriorPowerSectionsEquiv_apply]
+  rw [Hom.coe_appₗ φ U]
+  exact (Hom.appₗ_apply _ U _).trans (exteriorPower_map_app_exteriorPowerSections_mk M φ U m)
+
+/-- The exterior powers of an epimorphism of quasi-coherent modules are epimorphisms. -/
+instance epi_exteriorPower_map [M.IsQuasicoherent] {N : X.Modules} [N.IsQuasicoherent] (φ : M ⟶ N)
+    [Epi φ] (n : ℕ) : Epi ((exteriorPower n).map φ) := by
+  refine Hom.epi_of_surjective_on_affineOpens _ fun U hU ↦ ?_
+  have hφ : Function.Surjective (φ.app U) := by
+    rw [← Hom.coe_appₗ]
+    exact φ.appₗ_surjective_of_epi_of_isAffineOpen U hU
+  have h : Function.Surjective
+      (ModuleCat.exteriorPower.map ((sectionsFunctor U).map φ) n ≫ N.exteriorPowerSections U n) :=
+    (N.bijective_exteriorPowerSections hU n).surjective.comp
+      (_root_.exteriorPower.map_surjective hφ)
+  rw [exteriorPowerSections_naturality] at h
+  exact Function.Surjective.of_comp h
+
 /-- Transport along an equality `k = k'` of degrees sends the section of `⋀ᵏ M` determined by a
 wedge `m₁ ∧ ⋯ ∧ mₖ` to the section of `⋀ᵏ' M` determined by the same wedge, reindexed along
 `Fin.cast`. -/
@@ -158,5 +192,28 @@ theorem eqToHom_app_exteriorPowerSections_mk {k k' : ℕ} (e : k = k') (U : X.Op
       M.exteriorPowerSections U k' (ModuleCat.exteriorPower.mk (m ∘ Fin.cast e.symm)) := by
   subst e
   rfl
+
+/-- The isomorphism `⋀¹ M ≅ M` sends the section determined by a wedge of one section `m 0` of `M`
+to `m 0`. -/
+@[simp↓] -- Apply the isomorphism before rewriting the wedge to `exteriorPowerMk`.
+theorem exteriorPowerOneIso_hom_app_exteriorPowerSections_mk (U : X.Opens) (m : Fin 1 → Γ(M, U)) :
+    Hom.app (X := X) ((SheafOfModules.exteriorPowerOneIso X.sheaf).hom.app M) U
+      (M.exteriorPowerSections U 1 (ModuleCat.exteriorPower.mk m)) = m 0 := by
+  let N := PresheafOfModulesOfCommRing.obj (R := X.presheaf) M.val (op U)
+  have h := congrArg (fun φ ↦ φ.app (op U) (ModuleCat.exteriorPower.mk (M := N) m))
+    (SheafOfModules.unit_comp_val_exteriorPowerOneIso_hom_app (R := X.sheaf) M)
+  rw [PresheafOfModulesOfCommRing.exteriorPowerOneIso_hom_app_app] at h
+  -- By definition `exteriorPowerSections` is the sheafification unit followed by the inverse of
+  -- `SheafOfModules.exteriorPowerIso`, so the left side of `h` is the left side of the goal.
+  exact h.trans (ModuleCat.exteriorPower.iso₁_hom_apply (M := N) m)
+
+/-- The inverse of the isomorphism `⋀¹ M ≅ M` sends a section `m` of `M` to the section determined
+by the wedge of the one section `m`. -/
+@[simp]
+theorem exteriorPowerOneIso_inv_app_apply (U : X.Opens) (m : Γ(M, U)) :
+    Hom.app (X := X) ((SheafOfModules.exteriorPowerOneIso X.sheaf).inv.app M) U m =
+      M.exteriorPowerSections U 1 (ModuleCat.exteriorPower.mk (![m] : Fin 1 → Γ(M, U))) :=
+  (congrArg _ (M.exteriorPowerOneIso_hom_app_exteriorPowerSections_mk U ![m]).symm).trans
+    (((SheafOfModules.exteriorPowerOneIso X.sheaf).app M).modules_hom_inv_id_app_apply U _)
 
 end AlgebraicGeometry.Scheme.Modules

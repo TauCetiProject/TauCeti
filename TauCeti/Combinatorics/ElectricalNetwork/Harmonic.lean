@@ -56,7 +56,8 @@ theorem harmonicAt_def : N.HarmonicAt f x ↔ ∑ y, N.cond x y * (f y - f x) = 
 
 /-- Harmonicity in terms of the conductance-weighted sum of the potential. -/
 theorem harmonicAt_iff : N.HarmonicAt f x ↔ ∑ y, N.cond x y * f y = N.weight x * f x := by
-  simp [harmonicAt_def, mul_sub, Finset.sum_sub_distrib, N.weight_def, Finset.sum_mul, sub_eq_zero]
+  simp [harmonicAt_def, mul_sub, Finset.sum_sub_distrib, N.weight_eq_sum, Finset.sum_mul,
+    sub_eq_zero]
 
 /-- Every constant potential is harmonic. -/
 @[simp] theorem harmonicAt_const (c : ℝ) (x : V) : N.HarmonicAt (fun _ => c) x := by

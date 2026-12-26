@@ -61,7 +61,9 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
   projection.
 * `TauCeti.TateModule.nonempty_linearEquiv_of_natCard`: if `A[p^n]` has `(p^n)^r` elements for
   every `n`, then `T_p A ≃ ℤ_p^r`; hence `T_p A` is free of rank `r`
-  (`TauCeti.TateModule.free_of_natCard`, `TauCeti.TateModule.finrank_eq_of_natCard`).
+  (`TauCeti.TateModule.free_of_natCard`, `TauCeti.TateModule.finrank_eq_of_natCard`), and
+  each level `A[p^n]` is free of rank `r` over `ℤ/p^n`
+  (`TauCeti.TateModule.nonempty_tateModuleLevel_linearEquiv_of_natCard`).
 * `TauCeti.TateModule.proj_eq_zero_iff`: the kernel of the projection to `A[p^n]` is
   `p^n T_p A`. So `T_p A` has no `p`-torsion (`TauCeti.TateModule.eq_zero_of_pow_nsmul_eq_zero`)
   and only `0` is divisible by every power of `p`
@@ -381,6 +383,18 @@ def mapLinearMap (f : A →+ B) : TateModule p A →ₗ[ℤ_[p]] TateModule p B 
 @[simp]
 theorem mapLinearMap_apply (f : A →+ B) (x : TateModule p A) : mapLinearMap f x = map f x :=
   (rfl)
+
+/-- The identity homomorphism induces the identity linear map on the Tate module. -/
+@[simp]
+theorem mapLinearMap_id : mapLinearMap (p := p) (AddMonoidHom.id A) = LinearMap.id :=
+  LinearMap.ext fun _ ↦ by simp
+
+/-- Composition of additive homomorphisms induces composition of linear maps on Tate modules. -/
+@[simp]
+theorem _root_.AddMonoidHom.tateModuleMapLinearMap_comp {C : Type*} [AddCommGroup C]
+    (g : B →+ C) (f : A →+ B) :
+    mapLinearMap (p := p) (g.comp f) = (mapLinearMap g).comp (mapLinearMap f) :=
+  LinearMap.ext fun _ ↦ by simp
 
 /-- The linear map induced on Tate modules by an injective homomorphism is injective. -/
 theorem mapLinearMap_injective {f : A →+ B} (hf : Function.Injective f) :
@@ -759,6 +773,16 @@ theorem finite_of_natCard : Module.Finite ℤ_[p] (TateModule p A) :=
 `ℤ_p`. -/
 theorem finrank_eq_of_natCard : Module.finrank ℤ_[p] (TateModule p A) = r := by
   rw [(nonempty_linearEquiv_of_natCard hcard).some.finrank_eq, Module.finrank_fin_fun]
+
+/-- If the `p ^ n`-torsion levels have `(p ^ n) ^ r` elements, then every level `A[p ^ n]` is a
+free `ZMod (p ^ n)`-module of rank `r`. The isomorphism is noncanonical, so the result asserts its
+existence. -/
+theorem nonempty_tateModuleLevel_linearEquiv_of_natCard (n : ℕ) :
+    Nonempty (TateModuleLevel p A n ≃ₗ[ZMod (p ^ n)] (Fin r → ZMod (p ^ n))) := by
+  obtain ⟨e, he⟩ := exists_independent_of_natCard hcard
+  refine ⟨(LinearEquiv.ofBijective
+    (Fintype.linearCombination (ZMod (p ^ n)) fun i ↦ proj n (e i)) ?_).symm⟩
+  simpa only [← Fintype.linearCombination_apply] using bijective_sum_smul_proj hcard he n
 
 end Free
 

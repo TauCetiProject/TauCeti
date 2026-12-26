@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic
+public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
+public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Noetherian
@@ -16,7 +18,11 @@ import Mathlib.AlgebraicGeometry.Cover.Directed
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Loci
+import TauCeti.AlgebraicGeometry.Cohomology.QuasiSeparated
 import TauCeti.AlgebraicGeometry.Cohomology.Semicontinuity
+import TauCeti.AlgebraicGeometry.Fibers.ResidueField
+import TauCeti.AlgebraicGeometry.LineBundle.Stalk
+import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
@@ -54,7 +60,11 @@ Semicontinuity then descends from the affine charts through
 * `AlgebraicGeometry.Scheme.Hom.upperSemicontinuous_fiberCohomologyFinrank`: the semicontinuity
   theorem over a locally Noetherian base;
 * `AlgebraicGeometry.Scheme.Hom.isLocallyConstant_eulerCharBelow_fiber`: local constancy of the
-  Euler characteristic of the fibres over a locally Noetherian base.
+  Euler characteristic of the fibres over a locally Noetherian base;
+* `AlgebraicGeometry.Scheme.Hom.exists_isLocallyConstant_lineBundleClass_eulerCharBelow_fiber`: for
+  a proper flat morphism to a Noetherian scheme, the Euler characteristics of the restrictions of
+  every line-bundle class to the fibres are locally constant, truncated below any `n` beyond a
+  bound that does not depend on the class.
 
 ## References
 
@@ -205,5 +215,26 @@ theorem isLocallyConstant_eulerCharBelow_fiber (n : ℕ)
   exact hconst q' hq'
 
 end Main
+
+/-- **Euler characteristics of line bundles on the fibres of a proper flat family.** Let `f : X ⟶ S`
+be a proper flat morphism to a Noetherian scheme. There is a bound `b`, depending only on `X`, such
+that for every `n ≥ b` and every line-bundle class `a` on `X` the Euler characteristic of the
+restriction of `a` to the fibre `X_s`, truncated below `n`, is a locally constant function of
+`s`. -/
+theorem exists_isLocallyConstant_lineBundleClass_eulerCharBelow_fiber [IsNoetherian S] [IsProper f]
+    [Flat f] :
+    ∃ b : ℕ, ∀ n, b ≤ n → ∀ a : LineBundleClass X, IsLocallyConstant fun s : S ↦
+      letI := f.fiberOverSpecResidueField s
+      LineBundleClass.eulerCharBelow (S.residueField s)
+        (LineBundleClass.pullback (f.fiberι s) a) n := by
+  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
+  have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated f
+  obtain ⟨b, hb⟩ := Scheme.Modules.exists_subsingleton_cohomology_of_isAffineHom X
+  refine ⟨b, fun n hn a ↦ ?_⟩
+  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
+  simpa only [LineBundleClass.pullback_mk, LineBundleClass.eulerCharBelow_mk,
+    InvertibleSheaf.pullback_obj_obj] using
+    f.isLocallyConstant_eulerCharBelow_fiber L.obj (fun x ↦ L.obj.flat_stalk_over_target f x) n
+      fun s m hm ↦ hb (f.fiberι s) _ m (hn.trans hm)
 
 end AlgebraicGeometry.Scheme.Hom

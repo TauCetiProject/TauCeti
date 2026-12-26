@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Connected.PathConnected
 public import Mathlib.Topology.MetricSpace.Polish
+public import TauCeti.Algebra.Group.Submonoid.Units
 
 /-!
 # Separation, neighbourhoods, σ-compactness, countability and connectedness in a group of units
@@ -32,7 +33,8 @@ file records consequences of that definition.
   countable.
 * In a group with zero with continuous inversion away from zero, the coercion `G₀ˣ → G₀` is a
   topological embedding, so a preconnected set of nonzero elements pulls back to a preconnected
-  set of units.
+  set of units. Mathlib's homeomorphism `unitsHomeomorphNeZero` onto the nonzero elements and its
+  inverse leave values unchanged.
 * Whenever `Units.val : Mˣ → M` is a topological embedding onto `{m : M | IsUnit m}`, the set of
   units is path-connected if and only if the topological group `Mˣ` is.
 * A homomorphism from a group with continuous inversion into `Mˣ` is continuous exactly when its
@@ -51,8 +53,13 @@ file records consequences of that definition.
 * `Units.instSecondCountableTopology`: the units of a second-countable monoid are second
   countable.
 * `Units.instPolishSpace`: the units of a Polish monoid with continuous multiplication are Polish.
+* `Submonoid.isClosed_units_centralizer`: the units of the centralizer of a set in a Hausdorff
+  monoid form a closed subgroup.
 * `IsPreconnected.preimage_units_val`: preconnected sets of nonzero elements pull back to
   preconnected sets of units.
+* `val_unitsHomeomorphNeZero_apply`, `val_unitsHomeomorphNeZero_symm_apply`: the evaluation
+  lemmas of Mathlib's homeomorphism `unitsHomeomorphNeZero` between the units and the nonzero
+  elements, and of its inverse.
 * `Topology.IsEmbedding.isPathConnected_isUnit_iff`: when `Units.val : Mˣ → M` is an embedding,
   `{m : M | IsUnit m}` is path-connected if and only if `Mˣ` is.
 * `MonoidHom.continuous_iff_continuous_val`, `MonoidHom.continuous_iff_continuous_val_subgroup`:
@@ -166,6 +173,24 @@ theorem IsPreconnected.preimage_units_val {G₀ : Type*} [GroupWithZero G₀] [T
   rwa [← Units.isEmbedding_val₀.isInducing.isPreconnected_image, Set.image_preimage_eq_of_subset
     fun x hx ↦ ⟨Units.mk0 x (ne_of_mem_of_not_mem hx h0), rfl⟩]
 
+section unitsHomeomorphNeZero
+
+variable {G₀ : Type*} [GroupWithZero G₀] [TopologicalSpace G₀] [ContinuousInv₀ G₀]
+
+/-- The homeomorphism `unitsHomeomorphNeZero` sends a unit to itself. -/
+@[simp]
+theorem val_unitsHomeomorphNeZero_apply (u : G₀ˣ) : (unitsHomeomorphNeZero u : G₀) = u :=
+  -- `unitsHomeomorphNeZero` is the corestriction of `Units.val`, so this holds by definition.
+  (rfl)
+
+/-- The inverse of the homeomorphism `unitsHomeomorphNeZero` sends a nonzero element to itself. -/
+@[simp]
+theorem val_unitsHomeomorphNeZero_symm_apply (x : {g : G₀ // g ≠ 0}) :
+    ((unitsHomeomorphNeZero.symm x : G₀ˣ) : G₀) = x := by
+  rw [← val_unitsHomeomorphNeZero_apply, Homeomorph.apply_symm_apply]
+
+end unitsHomeomorphNeZero
+
 namespace Topology
 
 /-- In a topological monoid `M` whose unit inclusion `Units.val : Mˣ → M` is an embedding (for
@@ -181,6 +206,21 @@ theorem IsEmbedding.isPathConnected_isUnit_iff {M : Type*} [Monoid M] [Topologic
   rw [← hrange, ← h.isInducing.isPathConnected_iff, pathConnectedSpace_iff_univ]
 
 end Topology
+
+namespace Submonoid
+
+/-- In a Hausdorff monoid with separately continuous multiplication, the units of the centralizer
+of a set `S`, that is the units commuting with every element of `S`, form a closed subgroup of the
+group of units. -/
+theorem isClosed_units_centralizer {M : Type*} [Monoid M] [TopologicalSpace M]
+    [SeparatelyContinuousMul M] [T2Space M] (S : Set M) :
+    IsClosed ((centralizer S).units : Set Mˣ) := by
+  convert (Set.isClosed_centralizer S).preimage Units.continuous_val using 1
+  ext g
+  rw [SetLike.mem_coe, mem_units_centralizer_iff, Set.mem_preimage, ← coe_centralizer,
+    SetLike.mem_coe]
+
+end Submonoid
 
 namespace ContinuousMulEquiv
 

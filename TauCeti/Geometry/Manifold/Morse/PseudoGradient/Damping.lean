@@ -70,26 +70,19 @@ It agrees with `X` on the open set where `|df(X)| < 1`, which contains the criti
 Morse charts of `X` restricted to that set serve for it. -/
 protected theorem rateDampedField (hX : IsAdaptedPseudoGradient f X)
     (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ f) :
-    IsAdaptedPseudoGradient f (rateDampedField 𝓘(ℝ, E) f X) where
-  contMDiff := contMDiff_rateDampedField (n := ⊤) (hf.of_le (by simp)) hX.contMDiff
-  mvfderiv_apply_lt_zero x hx := by
-    rw [mvfderiv_rateDampedField]
+    IsAdaptedPseudoGradient f (rateDampedField 𝓘(ℝ, E) f X) := by
+  refine .of_eventuallyEq (contMDiff_rateDampedField (n := ⊤) (hf.of_le (by simp)) hX.contMDiff)
+    (fun x hx ↦ ?_) fun x hx ↦ ⟨X, hX, ?_⟩
+  · rw [mvfderiv_rateDampedField]
     exact mul_neg_of_pos_of_neg (rateDamping_pos _) (hX.mvfderiv_apply_lt_zero x hx)
-  exists_morseChart x hx := by
-    obtain ⟨φ, hφ⟩ := hX.exists_morseChart x hx
-    -- On the open set where `|df(X)| < 1`, which contains `x`, the two fields agree.
+  · -- On the open set where `|df(X)| < 1`, which contains `x`, the two fields agree.
     have hdf : Continuous fun y ↦ mvfderiv 𝓘(ℝ, E) f y (X y) :=
       ((hf.contMDiff_mvfderiv_apply (m := 0) (by simp)).comp
         (hX.contMDiff.of_le (by simp))).continuous
-    have hs : IsOpen {y | |mvfderiv 𝓘(ℝ, E) f y (X y)| < 1} :=
-      isOpen_lt (continuous_abs.comp hdf) continuous_const
-    have hxs : x ∈ {y | |mvfderiv 𝓘(ℝ, E) f y (X y)| < 1} := by
+    have hxs : |mvfderiv 𝓘(ℝ, E) f x (X x)| < 1 := by
       simp [mvfderiv, hx]
-    refine ⟨φ.restr hs hxs, fun y hy ↦ ?_⟩
-    rw [MorseChart.restr_source] at hy
-    rw [MorseChart.restr_toChart, OpenPartialHomeomorph.restr_apply, MorseChart.restr_coord,
-      MorseChart.restr_weight, rateDampedField_of_abs_le_one hy.2.le]
-    exact hφ y hy.1
+    filter_upwards [(isOpen_lt (continuous_abs.comp hdf) continuous_const).mem_nhds hxs] with y hy
+    exact rateDampedField_of_abs_le_one (le_of_lt hy)
 
 /-- **The damped pseudo-gradient of a proper function is complete.** If `f` is smooth and proper
 and `X` is a pseudo-gradient adapted to `f`, the adapted pseudo-gradient

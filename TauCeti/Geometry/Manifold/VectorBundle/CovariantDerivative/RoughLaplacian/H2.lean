@@ -46,10 +46,10 @@ Laplacian
 * If `(f, g)` lies on the graph of the form realization, then `f` is a weak solution of
   `∇*∇ f = g`: since the form realization is symmetric and agrees with `∇*∇` on smooth sections,
   `re ⟪f, ∇*∇ u⟫ = re ⟪g, u⟫` for every smooth section `u`, and applying this to `i u` gives the
-  imaginary parts, since `∇*∇` is complex linear. Elliptic regularity for weak `L²` solutions
-  (`IsSectionClassicalElliptic.exists_sectionChartSobolevToLpSection_eq_of_forall_inner_eq`, in
-  the namespace `TauCeti`) puts `f` in `H²(M; E)`, and since the `H²` realization is symmetric its
-  value at `f` is `g`.
+  imaginary parts, since `∇*∇` is complex linear. By elliptic regularity, the weak solutions are
+  the pairs on the graph of the `H²` realization
+  (`IsSectionClassicalElliptic.mem_graph_sectionChartSobolevRealization_iff_forall_inner_eq`, in
+  the namespace `TauCeti`).
 * Conversely let `(f, g)` lie on the graph of the `H²` realization. For every `h` in the domain of
   the form realization, the first step and the symmetry of the `H²` realization give
   `re ⟪∇*∇ h, f⟫ = re ⟪h, g⟫`, so `f` lies in the domain of the adjoint of the form realization,
@@ -204,29 +204,13 @@ private theorem mem_graph_sectionChartSobolevRealization_of_mem_graph_roughLapla
       zero_le_two).graph := by
   have hL := cov.complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentialOperators
     (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M) hJ
-  -- `f` is a weak solution of `∇*∇ f = g`.
-  have hweak := inner_toLp_complexSmoothRoughLaplacian_eq_of_mem_graph hJ hE hcov h
-  -- By elliptic regularity, `f` lies in `H²(M; E)`.
-  obtain ⟨x, hx⟩ := (cov.isSectionClassicalElliptic_complexSmoothRoughLaplacian _
-    hJ).exists_sectionChartSobolevToLpSection_eq_of_forall_inner_eq
-      hasSmoothPositiveDensity_riemannianVolume he ψ t ρ hρ b hψ hρψ zero_le_two hE hL
-      (cov.integral_inner_complexSmoothRoughLaplacian_left_eq_right hJ hE hcov) hweak
-  have hdom := (mem_domain_sectionChartSobolevRealization_iff
-    hasSmoothPositiveDensity_riemannianVolume he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
-    (cov.complexSmoothRoughLaplacian (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M) hJ)
-    zero_le_two).2 ⟨x, hx⟩
-  refine (LinearPMap.mem_graph_iff _).2 ⟨⟨_, hdom⟩, rfl, ext_inner_right ℂ fun w ↦ ?_⟩
-  -- Both sides have the same inner products with the classes of smooth sections, which are dense.
-  refine (ContMDiffSection.denseRange_toLp (I := 𝓘(ℝ, CoordinateSpace n)) 2
-    (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M) ENNReal.ofNat_ne_top).induction_on w
-    (isClosed_eq (by fun_prop) (by fun_prop)) fun u ↦ ?_
-  have hsymm := cov.isFormalAdjoint_sectionChartSobolevRealization_complexSmoothRoughLaplacian hJ
-    hE hcov he ψ t ρ hρ b hψ hρψ ⟨_, hdom⟩
-    ⟨_, toLp_mem_domain_sectionChartSobolevRealization _ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
-      _ _ u⟩
-  rw [sectionChartSobolevRealization_toLp _ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ _ _ hL u]
-    at hsymm
-  exact hsymm.trans (hweak u)
+  -- `f` is a weak solution of `∇*∇ f = g`, and `∇*∇` is elliptic and formally self-adjoint.
+  exact ((cov.isSectionClassicalElliptic_complexSmoothRoughLaplacian _
+    hJ).mem_graph_sectionChartSobolevRealization_iff_forall_inner_eq
+      hasSmoothPositiveDensity_riemannianVolume he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+      zero_le_two hE hL hL
+      (cov.integral_inner_complexSmoothRoughLaplacian_left_eq_right hJ hE hcov)).2
+    (inner_toLp_complexSmoothRoughLaplacian_eq_of_mem_graph hJ hE hcov h)
 
 include hE hcov in
 /-- **The form realization of `∇*∇` is its `H²` realization.** On a closed manifold modelled on

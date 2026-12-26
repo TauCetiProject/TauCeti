@@ -42,7 +42,7 @@ Both conditions pass to smaller sets and only depend on the almost-everywhere cl
 subsets of `U` (`TauCeti.HasRealAxisTraceIn.of_tendsto`), which is how a boundary condition
 survives a limit. For a representative continuous up to the real axis the condition is the
 pointwise condition (`TauCeti.MemWkpLoc.hasRealAxisTraceIn_iff_of_continuousOn`), and for `p > 2`
-with finite-dimensional `V`, `TauCeti.halfPlanePreciseRepresentative` is continuous up to the axis
+`TauCeti.halfPlanePreciseRepresentative` is continuous up to the axis
 (`TauCeti.MemWkpLoc.hasRealAxisTraceIn_iff_halfPlanePreciseRepresentative`). For `L = ker A` the
 condition can be checked on the coordinates of `A ∘ u` in one basis
 (`TauCeti.hasRealAxisTraceIn_ker_iff_forall_coord`); for `ℝⁿ ⊆ ℂⁿ` these are the imaginary parts
@@ -424,13 +424,14 @@ theorem MemWkpLoc.hasRealAxisTraceIn_iff_of_continuousOn {Ω : Opens ℂ}
   linarith
 
 /-- **For `p > 2` the boundary condition is pointwise.** For `2 < p < ∞` and
-`u ∈ MemWkpLoc p (Ω ∩ {0 ≤ im}) 1` with values in a finite-dimensional space, the boundary values
-of `u` lie in `L` exactly when its representative `TauCeti.halfPlanePreciseRepresentative u`,
-continuous up to the real axis, takes values in `L` at the real points of `Ω`. -/
-theorem MemWkpLoc.hasRealAxisTraceIn_iff_halfPlanePreciseRepresentative [FiniteDimensional ℝ V]
+`u ∈ MemWkpLoc p (Ω ∩ {0 ≤ im}) 1`, the boundary values of `u` lie in `L` exactly when its
+representative `TauCeti.halfPlanePreciseRepresentative u`, continuous up to the real axis, takes
+values in `L` at the real points of `Ω`. -/
+theorem MemWkpLoc.hasRealAxisTraceIn_iff_halfPlanePreciseRepresentative
     {Ω : Opens ℂ} (hp2 : 2 < p) (hu : MemWkpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) 1 u) :
     HasRealAxisTraceIn hp ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) L u ↔
       ∀ x ∈ (Ω : Set ℂ), x.im = 0 → halfPlanePreciseRepresentative u x ∈ L :=
+  have := hu.completeSpace
   hu.hasRealAxisTraceIn_iff_of_continuousOn (hu.continuousOn_halfPlanePreciseRepresentative hp2)
     (hu.ae_eq_halfPlanePreciseRepresentative Fact.out)
 

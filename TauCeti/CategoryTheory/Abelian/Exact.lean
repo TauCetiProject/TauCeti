@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
+public import Mathlib.Algebra.Homology.ShortComplex.SnakeLemma
 public import Mathlib.CategoryTheory.Abelian.Exact
 
 /-!
-# Right exact functors preserving monomorphisms are exact
+# Exactness of functors between abelian categories
+
+## Right exact functors preserving monomorphisms are exact
 
 A functor between abelian categories which preserves finite colimits preserves cokernels and
 binary biproducts, hence is additive. Such a functor preserves homology as soon as it preserves
@@ -20,6 +23,13 @@ For example, tensoring with a fixed object `M` in a closed abelian monoidal cate
 adjoint, so `M` is flat, in the sense that `M ⊗ -` is exact, as soon as `M ⊗ -` preserves
 monomorphisms. This applies to categories such as sheaves of modules, whose tensor product is
 right exact but not exact in general.
+
+## Kernels of natural transformations
+
+Let `α : F ⟶ G` be the kernel of `β : G ⟶ K`, computed objectwise. Then `F` is left exact if `G` is
+left exact and `K` preserves monomorphisms (`Functor.preservesFiniteLimits_of_kernel`). If `G` is
+exact and `K` is left exact, a short exact sequence `S` gives an input of the snake lemma with the
+rows `S.map F`, `S.map G`, `S.map K` (`ShortComplex.ShortExact.kernelSnakeInput`).
 -/
 
 public section
@@ -39,4 +49,89 @@ lemma preservesFiniteLimits_of_preservesMonomorphisms {C D : Type*} [Category* C
   have := F.preservesHomology_of_preservesMonos_and_cokernels
   exact F.preservesFiniteLimits_of_preservesHomology
 
+/-- The objectwise kernel `F` of a natural transformation `β : G ⟶ K` is left exact if `G` is left
+exact and `K` preserves monomorphisms. -/
+theorem preservesFiniteLimits_of_kernel {C D : Type*} [Category* C] [Category* D]
+    [Abelian C] [Abelian D] (F : C ⥤ D) {G K : C ⥤ D} [PreservesFiniteLimits G]
+    [K.PreservesMonomorphisms] {α : F ⟶ G} {β : G ⟶ K} [∀ X, Mono (α.app X)]
+    {w : ∀ X, α.app X ≫ β.app X = 0}
+    (hαβ : ∀ X, (ShortComplex.mk (α.app X) (β.app X) (w X)).Exact) :
+    PreservesFiniteLimits F := by
+  -- `G` is additive because it preserves finite products, and `F` because `α` is a monomorphism.
+  have := G.additive_of_preserves_binary_products
+  have : F.Additive := ⟨fun {X Y f g} ↦ by
+    rw [← cancel_mono (α.app Y), Preadditive.add_comp, α.naturality, α.naturality, α.naturality,
+      G.map_add, Preadditive.comp_add]⟩
+  refine F.preservesFiniteLimits_iff_forall_exact_map_and_mono.2 fun S hS ↦ ?_
+  have := hS.mono_f
+  have hG : (S.map G).Exact := hS.exact.map_of_mono_of_preservesKernel G inferInstance inferInstance
+  have hFG : Mono (F.map S.f ≫ α.app S.X₂) := by
+    rw [α.naturality]
+    exact mono_comp _ _
+  have hF : Mono (S.map F).f := mono_of_mono (F.map S.f) (α.app S.X₂)
+  refine ⟨ShortComplex.exact_of_f_is_kernel _ (KernelFork.IsLimit.ofι' _ _ fun k hk ↦ ?_), hF⟩
+  -- Lift `k` to `G.obj S.X₁`; the lift is killed by `β`, because `K.map S.f` is a monomorphism.
+  have : Mono (S.map G).f := inferInstanceAs (Mono (G.map S.f))
+  have hk' : k ≫ F.map S.g = 0 := hk
+  let l := hG.lift (k ≫ α.app S.X₂) (by
+    rw [ShortComplex.map_g, Category.assoc, ← α.naturality, reassoc_of% hk', zero_comp])
+  have hl : l ≫ G.map S.f = k ≫ α.app S.X₂ := hG.lift_f _ _
+  have hlβ : l ≫ β.app S.X₁ = 0 := by
+    rw [← cancel_mono (K.map S.f), Category.assoc, ← β.naturality, reassoc_of% hl, w, comp_zero,
+      zero_comp]
+  have : Mono (ShortComplex.mk (α.app S.X₁) (β.app S.X₁) (w _)).f :=
+    inferInstanceAs (Mono (α.app S.X₁))
+  have hm : (hαβ S.X₁).lift l hlβ ≫ α.app S.X₁ = l := (hαβ S.X₁).lift_f _ _
+  refine ⟨(hαβ S.X₁).lift l hlβ, ?_⟩
+  rw [← cancel_mono (α.app S.X₂), Category.assoc, ShortComplex.map_f, α.naturality,
+    reassoc_of% hm, hl]
+
 end CategoryTheory.Functor
+
+namespace CategoryTheory.ShortComplex
+
+variable {C D : Type*} [Category* C] [Category* D] [Abelian D]
+
+/-- If `α : F ⟶ G` is objectwise the kernel of `β : G ⟶ K`, then it induces on the images of a short
+complex `S` a kernel in the category of short complexes. -/
+noncomputable def isLimitMapNatTrans [HasZeroMorphisms C] {F G K : C ⥤ D} [F.PreservesZeroMorphisms]
+    [G.PreservesZeroMorphisms] [K.PreservesZeroMorphisms] {α : F ⟶ G} {β : G ⟶ K}
+    [∀ X, Mono (α.app X)] {w : ∀ X, α.app X ≫ β.app X = 0}
+    (hαβ : ∀ X, (ShortComplex.mk (α.app X) (β.app X) (w X)).Exact) (S : ShortComplex C)
+    (h : S.mapNatTrans α ≫ S.mapNatTrans β = 0) :
+    IsLimit (KernelFork.ofι (S.mapNatTrans α) h) :=
+  isLimitOfIsLimitπ _
+    ((isLimitMapConeForkEquiv' π₁ h).symm (hαβ S.X₁).fIsKernel)
+    ((isLimitMapConeForkEquiv' π₂ h).symm (hαβ S.X₂).fIsKernel)
+    ((isLimitMapConeForkEquiv' π₃ h).symm (hαβ S.X₃).fIsKernel)
+
+/-- Let `α : F ⟶ G` be objectwise the kernel of `β : G ⟶ K`, with `G` exact and `K` left exact. The
+images under `F`, `G` and `K` of a short exact sequence, and the cokernel of the map induced by `β`,
+are an input of the snake lemma. -/
+@[expose, simps L₀ L₁ L₂ L₃ v₀₁ v₁₂ v₂₃]
+noncomputable def ShortExact.kernelSnakeInput [Abelian C] {S : ShortComplex C} (hS : S.ShortExact)
+    {F G K : C ⥤ D} [F.PreservesZeroMorphisms] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
+    [PreservesFiniteLimits K] {α : F ⟶ G} {β : G ⟶ K} [∀ X, Mono (α.app X)]
+    {w : ∀ X, α.app X ≫ β.app X = 0}
+    (hαβ : ∀ X, (ShortComplex.mk (α.app X) (β.app X) (w X)).Exact) : SnakeInput D where
+  L₀ := S.map F
+  L₁ := S.map G
+  L₂ := S.map K
+  L₃ := cokernel (S.mapNatTrans β)
+  v₀₁ := S.mapNatTrans α
+  v₁₂ := S.mapNatTrans β
+  v₂₃ := cokernel.π _
+  w₀₂ := hom_ext _ _ (w _) (w _) (w _)
+  w₁₃ := cokernel.condition _
+  h₀ := isLimitMapNatTrans hαβ S _
+  h₃ := cokernelIsCokernel _
+  L₁_exact := (hS.map_of_exact G).exact
+  epi_L₁_g := (hS.map_of_exact G).epi_g
+  L₂_exact :=
+    have := hS.mono_f
+    hS.exact.map_of_mono_of_preservesKernel K inferInstance inferInstance
+  mono_L₂_f :=
+    have := hS.mono_f
+    inferInstanceAs (Mono (K.map S.f))
+
+end CategoryTheory.ShortComplex

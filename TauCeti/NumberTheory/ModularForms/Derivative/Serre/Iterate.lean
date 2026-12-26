@@ -67,54 +67,54 @@ namespace TauCeti
 
 /-- The iterated Serre derivative `∂_k^[j] f` with changing weights: `∂_k^[0] f = f` and
 `∂_k^[j + 1] f = ∂_(k + 2j) (∂_k^[j] f)`, where `∂_w = Derivative.serreDerivative w`. If `f`
-is holomorphic and transforms with weight `k`, then `serreIter k j f` transforms with weight
-`k + 2j` (`TauCeti.serreIter_slash`). -/
-def serreIter (k : ℤ) : ℕ → (ℍ → ℂ) → ℍ → ℂ
+is holomorphic, integral starting weights give slash covariance from weight `k` to weight
+`k + 2j` (`TauCeti.serreIter_slash`). The recursion itself allows every complex starting weight. -/
+def serreIter (k : ℂ) : ℕ → (ℍ → ℂ) → ℍ → ℂ
   | 0, f => f
-  | j + 1, f => Derivative.serreDerivative ((k + 2 * j : ℤ) : ℂ) (serreIter k j f)
+  | j + 1, f => Derivative.serreDerivative (k + 2 * j) (serreIter k j f)
 
-variable {k : ℤ} {f g : ℍ → ℂ}
+variable {k : ℂ} {f g : ℍ → ℂ}
 
 @[simp]
-theorem serreIter_zero (k : ℤ) (f : ℍ → ℂ) : serreIter k 0 f = f :=
+theorem serreIter_zero (k : ℂ) (f : ℍ → ℂ) : serreIter k 0 f = f :=
   (rfl)
 
-theorem serreIter_succ (k : ℤ) (j : ℕ) (f : ℍ → ℂ) :
+theorem serreIter_succ (k : ℂ) (j : ℕ) (f : ℍ → ℂ) :
     serreIter k (j + 1) f =
-      Derivative.serreDerivative ((k + 2 * j : ℤ) : ℂ) (serreIter k j f) :=
+      Derivative.serreDerivative (k + 2 * j) (serreIter k j f) :=
   (rfl)
 
 @[simp]
-theorem serreIter_one (k : ℤ) (f : ℍ → ℂ) :
+theorem serreIter_one (k : ℂ) (f : ℍ → ℂ) :
     serreIter k 1 f = Derivative.serreDerivative (k : ℂ) f := by
   simp [serreIter_succ]
 
 /-- Composition of iterates: running `b` steps from weight `k + 2a` after `a` steps from weight
 `k` is running `a + b` steps from weight `k`. -/
-theorem serreIter_serreIter (k : ℤ) (a b : ℕ) (f : ℍ → ℂ) :
+theorem serreIter_serreIter (k : ℂ) (a b : ℕ) (f : ℍ → ℂ) :
     serreIter (k + 2 * a) b (serreIter k a f) = serreIter k (a + b) f := by
   induction b with
   | zero => simp
   | succ b ih =>
     rw [← add_assoc, serreIter_succ, serreIter_succ, ih]
-    congr 2
+    congr 1
     push_cast
     ring
 
 /-- The recursion of `serreIter` peeled from the inside: the first Serre derivative is taken at
 weight `k`, and the remaining `j` steps start at weight `k + 2`. -/
-theorem serreIter_succ' (k : ℤ) (j : ℕ) (f : ℍ → ℂ) :
+theorem serreIter_succ' (k : ℂ) (j : ℕ) (f : ℍ → ℂ) :
     serreIter k (j + 1) f = serreIter (k + 2) j (Derivative.serreDerivative (k : ℂ) f) := by
   simpa [add_comm 1 j] using (serreIter_serreIter k 1 j f).symm
 
 /-- Iterated Serre derivatives of a holomorphic function are holomorphic. -/
-theorem mdifferentiable_serreIter (hf : MDiff f) (k : ℤ) (j : ℕ) : MDiff (serreIter k j f) := by
+theorem mdifferentiable_serreIter (hf : MDiff f) (k : ℂ) (j : ℕ) : MDiff (serreIter k j f) := by
   induction j with
   | zero => simpa using hf
   | succ j ih => exact Derivative.serreDerivative_mdifferentiable _ ih
 
 /-- Iterated Serre derivatives are additive on holomorphic functions. -/
-theorem serreIter_add (hf : MDiff f) (hg : MDiff g) (k : ℤ) (j : ℕ) :
+theorem serreIter_add (hf : MDiff f) (hg : MDiff g) (k : ℂ) (j : ℕ) :
     serreIter k j (f + g) = serreIter k j f + serreIter k j g := by
   induction j with
   | zero => simp
@@ -151,14 +151,14 @@ theorem serreDerivative_zero_fun (k : ℂ) : Derivative.serreDerivative k 0 = 0 
 /-- Iterated Serre derivatives commute with scalar multiplication. No holomorphy is needed, by
 `TauCeti.serreDerivative_smul'`. -/
 @[simp]
-theorem serreIter_smul (c : ℂ) (k : ℤ) (j : ℕ) (f : ℍ → ℂ) :
+theorem serreIter_smul (c : ℂ) (k : ℂ) (j : ℕ) (f : ℍ → ℂ) :
     serreIter k j (c • f) = c • serreIter k j f := by
   induction j with
   | zero => simp
   | succ j ih => rw [serreIter_succ, serreIter_succ, ih, serreDerivative_smul']
 
 @[simp]
-theorem serreIter_zero_fun (k : ℤ) (j : ℕ) : serreIter k j (0 : ℍ → ℂ) = 0 := by
+theorem serreIter_zero_fun (k : ℂ) (j : ℕ) : serreIter k j (0 : ℍ → ℂ) = 0 := by
   simpa using serreIter_smul 0 k j 0
 
 /-- The Serre derivative commutes with finite sums of holomorphic functions. -/
@@ -175,7 +175,7 @@ theorem serreDerivative_sum {ι : Type*} {s : Finset ι} {F : ι → ℍ → ℂ
 
 /-- Iterated Serre derivatives commute with finite sums of holomorphic functions. -/
 theorem serreIter_sum {ι : Type*} {s : Finset ι} {F : ι → ℍ → ℂ}
-    (hF : ∀ i ∈ s, MDiff (F i)) (k : ℤ) (j : ℕ) :
+    (hF : ∀ i ∈ s, MDiff (F i)) (k : ℂ) (j : ℕ) :
     serreIter k j (∑ i ∈ s, F i) = ∑ i ∈ s, serreIter k j (F i) := by
   classical
   induction s using Finset.induction_on with
@@ -189,7 +189,7 @@ theorem serreIter_sum {ι : Type*} {s : Finset ι} {F : ι → ℍ → ℂ}
 functions. In particular, applying them coordinatewise to a vector-valued function commutes with
 any constant linear map, such as a change of basis or an intertwiner of representations. -/
 theorem serreIter_sum_smul {ι : Type*} {s : Finset ι} {F : ι → ℍ → ℂ}
-    (hF : ∀ i ∈ s, MDiff (F i)) (a : ι → ℂ) (k : ℤ) (j : ℕ) :
+    (hF : ∀ i ∈ s, MDiff (F i)) (a : ι → ℂ) (k : ℂ) (j : ℕ) :
     serreIter k j (∑ i ∈ s, a i • F i) = ∑ i ∈ s, a i • serreIter k j (F i) := by
   rw [serreIter_sum (fun i hi ↦ (hF i hi).const_smul (a i))]
   exact Finset.sum_congr rfl fun i _ ↦ serreIter_smul _ k j _
@@ -203,13 +203,15 @@ theorem serreIter_slash (hf : MDiff f) (k : ℤ) (j : ℕ) (γ : SL(2, ℤ)) :
   | succ j ih =>
     rw [serreIter_succ, serreIter_succ, ← ih,
       show k + 2 * ((j + 1 : ℕ) : ℤ) = (k + 2 * j) + 2 by push_cast; ring]
-    exact Derivative.serreDerivative_slash_equivariant (mdifferentiable_serreIter hf k j)
+    simpa only [Int.cast_add, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast] using
+      (Derivative.serreDerivative_slash_equivariant (k := k + 2 * (j : ℤ))
+        (mdifferentiable_serreIter hf k j))
 
 /-- Componentwise slash covariance of iterated Serre derivatives. If the weight-`k` slashes of a
 family of holomorphic functions by `γ` are the constant linear combinations given by the rows of
 `A`, then so are the weight-`(k + 2j)` slashes of their `j`-th iterates. For a vector-valued
 modular form `F` with representation `ρ`, take `A = ρ γ`. -/
-theorem serreIter_slash_eq_sum {ι : Type*} [Fintype ι] {F : ι → ℍ → ℂ}
+theorem serreIter_slash_eq_sum {k : ℤ} {ι : Type*} [Fintype ι] {F : ι → ℍ → ℂ}
     (hF : ∀ i, MDiff (F i)) {γ : SL(2, ℤ)} {A : Matrix ι ι ℂ}
     (hA : ∀ i, F i ∣[k] γ = ∑ l, A i l • F l) (j : ℕ) (i : ι) :
     serreIter k j (F i) ∣[k + 2 * j] γ = ∑ l, A i l • serreIter k j (F l) := by
@@ -232,33 +234,33 @@ open scoped Derivative
 `c_{j+1,0} = ∂_(k+2j) c_{j,0}`, `c_{j+1,t+1} = ∂_(k+2j) c_{j,t+1} + c_{j,t}`,
 
 so `c_{j,j} = 1` and `c_{j,t} = 0` for `t > j`. -/
-def serreIterCoeff (k : ℤ) : ℕ → ℕ → ℍ → ℂ
+def serreIterCoeff (k : ℂ) : ℕ → ℕ → ℍ → ℂ
   | 0, 0 => 1
   | 0, _ + 1 => 0
-  | j + 1, 0 => Derivative.serreDerivative ((k + 2 * j : ℤ) : ℂ) (serreIterCoeff k j 0)
-  | j + 1, t + 1 => Derivative.serreDerivative ((k + 2 * j : ℤ) : ℂ) (serreIterCoeff k j (t + 1)) +
+  | j + 1, 0 => Derivative.serreDerivative (k + 2 * j) (serreIterCoeff k j 0)
+  | j + 1, t + 1 => Derivative.serreDerivative (k + 2 * j) (serreIterCoeff k j (t + 1)) +
       serreIterCoeff k j t
 
-theorem serreIterCoeff_zero_zero (k : ℤ) : serreIterCoeff k 0 0 = 1 :=
+theorem serreIterCoeff_zero_zero (k : ℂ) : serreIterCoeff k 0 0 = 1 :=
   (rfl)
 
 @[simp]
-theorem serreIterCoeff_zero_succ (k : ℤ) (t : ℕ) : serreIterCoeff k 0 (t + 1) = 0 :=
+theorem serreIterCoeff_zero_succ (k : ℂ) (t : ℕ) : serreIterCoeff k 0 (t + 1) = 0 :=
   (rfl)
 
-theorem serreIterCoeff_succ_zero (k : ℤ) (j : ℕ) :
+theorem serreIterCoeff_succ_zero (k : ℂ) (j : ℕ) :
     serreIterCoeff k (j + 1) 0 =
-      Derivative.serreDerivative ((k + 2 * j : ℤ) : ℂ) (serreIterCoeff k j 0) :=
+      Derivative.serreDerivative (k + 2 * j) (serreIterCoeff k j 0) :=
   (rfl)
 
-theorem serreIterCoeff_succ_succ (k : ℤ) (j t : ℕ) :
+theorem serreIterCoeff_succ_succ (k : ℂ) (j t : ℕ) :
     serreIterCoeff k (j + 1) (t + 1) =
-      Derivative.serreDerivative ((k + 2 * j : ℤ) : ℂ) (serreIterCoeff k j (t + 1)) +
+      Derivative.serreDerivative (k + 2 * j) (serreIterCoeff k j (t + 1)) +
         serreIterCoeff k j t :=
   (rfl)
 
 /-- The coefficient of `D^[t]` in `∂_k^[j]` vanishes above the diagonal `t = j`. -/
-theorem serreIterCoeff_eq_zero_of_lt (k : ℤ) {j t : ℕ} (h : j < t) : serreIterCoeff k j t = 0 := by
+theorem serreIterCoeff_eq_zero_of_lt (k : ℂ) {j t : ℕ} (h : j < t) : serreIterCoeff k j t = 0 := by
   induction j generalizing t with
   | zero =>
     obtain ⟨t, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero h.ne'
@@ -269,7 +271,7 @@ theorem serreIterCoeff_eq_zero_of_lt (k : ℤ) {j t : ℕ} (h : j < t) : serreIt
 
 /-- The leading coefficient of `∂_k^[j]` in terms of `D^[j]` is one. -/
 @[simp]
-theorem serreIterCoeff_self (k : ℤ) (j : ℕ) : serreIterCoeff k j j = 1 := by
+theorem serreIterCoeff_self (k : ℂ) (j : ℕ) : serreIterCoeff k j j = 1 := by
   induction j with
   | zero => rfl
   | succ j ih =>
@@ -278,7 +280,7 @@ theorem serreIterCoeff_self (k : ℤ) (j : ℕ) : serreIterCoeff k j j = 1 := by
 
 /-- The first Serre derivative `∂_k f = D f - (k / 12) E₂ f` has constant coefficient
 `-(k / 12) E₂`. -/
-theorem serreIterCoeff_one_zero (k : ℤ) :
+theorem serreIterCoeff_one_zero (k : ℂ) :
     serreIterCoeff k 1 0 = fun τ ↦ -((k : ℂ) * 12⁻¹ * EisensteinSeries.E2 τ) := by
   ext τ
   have h : Derivative.normalizedDerivOfComplex (1 : ℍ → ℂ) = 0 :=
@@ -286,7 +288,7 @@ theorem serreIterCoeff_one_zero (k : ℤ) :
   simp [serreIterCoeff_succ_zero, h]
 
 /-- The coefficients of the iterated Serre derivative are holomorphic. -/
-theorem mdifferentiable_serreIterCoeff (k : ℤ) (j t : ℕ) : MDiff (serreIterCoeff k j t) := by
+theorem mdifferentiable_serreIterCoeff (k : ℂ) (j t : ℕ) : MDiff (serreIterCoeff k j t) := by
   induction j generalizing t with
   | zero => cases t <;> exact mdifferentiable_const
   | succ j ih =>
@@ -297,10 +299,10 @@ theorem mdifferentiable_serreIterCoeff (k : ℤ) (j t : ℕ) : MDiff (serreIterC
 /-- The recursion of `TauCeti.serreIterCoeff` at the level of sums: pairing the coefficients of
 `∂_k^[j + 1]` with any sequence `g` gives the Serre derivatives of the coefficients of `∂_k^[j]`
 paired with `g`, plus the coefficients of `∂_k^[j]` paired with the shifted sequence `g (t + 1)`. -/
-theorem sum_range_serreIterCoeff_succ_mul (k : ℤ) (j : ℕ) (g : ℕ → ℍ → ℂ) :
+theorem sum_range_serreIterCoeff_succ_mul (k : ℂ) (j : ℕ) (g : ℕ → ℍ → ℂ) :
     ∑ t ∈ Finset.range (j + 2), serreIterCoeff k (j + 1) t * g t =
       ∑ t ∈ Finset.range (j + 1),
-          Derivative.serreDerivative ((k + 2 * j : ℤ) : ℂ) (serreIterCoeff k j t) * g t +
+          Derivative.serreDerivative (k + 2 * j) (serreIterCoeff k j t) * g t +
         ∑ t ∈ Finset.range (j + 1), serreIterCoeff k j t * g (t + 1) := by
   rw [Finset.sum_range_succ' _ (j + 1)]
   simp only [serreIterCoeff_succ_succ, serreIterCoeff_succ_zero, add_mul, Finset.sum_add_distrib]
@@ -314,7 +316,7 @@ theorem sum_range_serreIterCoeff_succ_mul (k : ℤ) (j : ℕ) (g : ℕ → ℍ �
 `∂_k^[j] f = D^[j] f + ∑_{t < j} c_{j,t} D^[t] f`, where the holomorphic coefficients
 `c_{j,t} = serreIterCoeff k j t` do not depend on `f` and the leading one is `c_{j,j} = 1`
 (`TauCeti.serreIterCoeff_self`). -/
-theorem serreIter_eq_sum (hf : MDiff f) (k : ℤ) (j : ℕ) :
+theorem serreIter_eq_sum (hf : MDiff f) (k : ℂ) (j : ℕ) :
     serreIter k j f = ∑ t ∈ Finset.range (j + 1), serreIterCoeff k j t * D^[t] f := by
   have hD : ∀ t, MDiff (D^[t] f) := fun t ↦
     Function.Iterate.rec (fun g : ℍ → ℂ ↦ MDiff g) hf
@@ -323,12 +325,12 @@ theorem serreIter_eq_sum (hf : MDiff f) (k : ℤ) (j : ℕ) :
   | zero => simp
   | succ j ih =>
     -- The Leibniz rule at weights `k + 2j` and `0` differentiates each term of the sum.
-    have hterm : ∀ t, Derivative.serreDerivative ((k + 2 * j : ℤ) : ℂ)
+    have hterm : ∀ t, Derivative.serreDerivative (k + 2 * j)
         (serreIterCoeff k j t * D^[t] f) =
-          Derivative.serreDerivative ((k + 2 * j : ℤ) : ℂ) (serreIterCoeff k j t) * D^[t] f +
+          Derivative.serreDerivative (k + 2 * j) (serreIterCoeff k j t) * D^[t] f +
             serreIterCoeff k j t * D^[t + 1] f := by
       intro t
-      have h := Derivative.serreDerivative_mul ((k + 2 * j : ℤ) : ℂ) 0
+      have h := Derivative.serreDerivative_mul (k + 2 * j) 0
         (mdifferentiable_serreIterCoeff k j t) (hD t)
       rw [add_zero] at h
       rw [h, Function.iterate_succ_apply']

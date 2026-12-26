@@ -327,9 +327,9 @@ section EinsteinFlow
 theorem ricciTensor_leviCivitaConnection_einsteinFlow (x : M) :
     (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
         ⟨(g₀.einsteinFlow c t).toRiemannianMetric⟩;
-      (leviCivitaConnection I M).ricciTensor x) =
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x) =
     (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₀.toRiemannianMetric⟩;
-      (leviCivitaConnection I M).ricciTensor x) := by
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x) := by
   by_cases ht : 2 * c * t < 1
   · exact ricciTensor_leviCivitaConnection_eq_of_inner_eq_smul (einsteinFlow_inner ht) x
   · rw [einsteinFlow_of_le (not_lt.1 ht)]
@@ -338,10 +338,11 @@ theorem ricciTensor_leviCivitaConnection_einsteinFlow (x : M) :
 at `x` at every time `t` of its positive-scale interval `2 c t < 1`. -/
 theorem ricciTensor_leviCivitaConnection_einsteinFlow_eq_smul_inner (ht : 2 * c * t < 1)
     (hRic : letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₀.toRiemannianMetric⟩;
-      (leviCivitaConnection I M).ricciTensor x = c • innerₗ (TangentSpace I x)) :
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x =
+        c • innerₗ (TangentSpace I x)) :
     letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
       ⟨(g₀.einsteinFlow c t).toRiemannianMetric⟩
-    (leviCivitaConnection I M).ricciTensor x =
+    (CovariantDerivative.leviCivitaConnection I M).ricciTensor x =
       (c / (1 - 2 * c * t)) • innerₗ (TangentSpace I x) :=
   ricciTensor_leviCivitaConnection_eq_smul_inner_of_inner_eq_smul (einsteinFlow_inner ht) hRic
 
@@ -350,12 +351,13 @@ solution `g τ = (1 - 2 c τ) g₀` satisfies the Ricci flow equation `∂_τ g 
 every time `t` of its positive-scale interval `2 c t < 1`. -/
 theorem hasDerivAt_inner_einsteinFlow (ht : 2 * c * t < 1)
     (hRic : letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₀.toRiemannianMetric⟩;
-      (leviCivitaConnection I M).ricciTensor x = c • innerₗ (TangentSpace I x))
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x =
+        c • innerₗ (TangentSpace I x))
     (u v : TangentSpace I x) :
     HasDerivAt (fun τ ↦ (g₀.einsteinFlow c τ).inner x u v)
       (-2 * (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
           ⟨(g₀.einsteinFlow c t).toRiemannianMetric⟩;
-        (leviCivitaConnection I M).ricciTensor x u v)) t :=
+        (CovariantDerivative.leviCivitaConnection I M).ricciTensor x u v)) t :=
   (TauCeti.hasDerivWithinAt_inner_neg_two_mul_ricciTensor_of_inner_eq_one_sub_two_mul_smul
     (s := {τ | 2 * c * τ < 1}) (fun _ hτ ↦ einsteinFlow_inner hτ) ht
     hRic u v).hasDerivAt ((isOpen_lt (by fun_prop) continuous_const).mem_nhds ht)
@@ -367,9 +369,10 @@ theorem hasDerivAt_inner_einsteinFlow_iff (ht : 2 * c * t < 1) :
     (∀ u v : TangentSpace I x, HasDerivAt (fun τ ↦ (g₀.einsteinFlow c τ).inner x u v)
       (-2 * (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
           ⟨(g₀.einsteinFlow c t).toRiemannianMetric⟩;
-        (leviCivitaConnection I M).ricciTensor x u v)) t) ↔
+        (CovariantDerivative.leviCivitaConnection I M).ricciTensor x u v)) t) ↔
     (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₀.toRiemannianMetric⟩;
-      (leviCivitaConnection I M).ricciTensor x = c • innerₗ (TangentSpace I x)) :=
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x =
+        c • innerₗ (TangentSpace I x)) :=
   ⟨fun hflow ↦
     (TauCeti.hasDerivWithinAt_inner_neg_two_mul_ricciTensor_iff_of_inner_eq_one_sub_two_mul_smul
       (s := {τ | 2 * c * τ < 1}) (fun _ hτ ↦ einsteinFlow_inner hτ) ht
@@ -389,7 +392,8 @@ theorem scalarCurvature_einsteinFlow (ht : 2 * c * t < 1) (x : M) :
 dimension. -/
 theorem scalarCurvature_einsteinFlow_of_ricciTensor_eq_smul_inner (ht : 2 * c * t < 1)
     (hRic : letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₀.toRiemannianMetric⟩;
-      (leviCivitaConnection I M).ricciTensor x = c • innerₗ (TangentSpace I x)) :
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x =
+        c • innerₗ (TangentSpace I x)) :
     (g₀.einsteinFlow c t).scalarCurvature x = finrank ℝ E * c / (1 - 2 * c * t) :=
   scalarCurvature_eq_of_inner_eq_smul_of_ricciTensor_eq_smul_inner
     (einsteinFlow_inner ht) hRic
@@ -399,7 +403,8 @@ dimension. Then the scalar curvature at `x` of the Einstein solution tends to `+
 from below to the end `T = (2 c)⁻¹` of its positive-scale interval. -/
 theorem tendsto_scalarCurvature_einsteinFlow_nhdsLT_atTop (hc : 0 < c) (hE : 0 < finrank ℝ E)
     (hRic : letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₀.toRiemannianMetric⟩;
-      (leviCivitaConnection I M).ricciTensor x = c • innerₗ (TangentSpace I x)) :
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x =
+        c • innerₗ (TangentSpace I x)) :
     Tendsto (fun τ ↦ (g₀.einsteinFlow c τ).scalarCurvature x) (𝓝[<] (2 * c)⁻¹) atTop :=
   TauCeti.tendsto_scalarCurvature_nhdsLT_atTop_of_inner_eq_one_sub_two_mul_smul hc hE
     (eventually_nhdsWithin_of_forall fun τ (hτ : τ < (2 * c)⁻¹) ↦
@@ -410,7 +415,8 @@ theorem tendsto_scalarCurvature_einsteinFlow_nhdsLT_atTop (hc : 0 < c) (hE : 0 <
 theorem isRicciFlowOn_einsteinFlow {c : ℝ}
     (hRic : ∀ x : M, letI : RiemannianBundle (TangentSpace I : M → Type _) :=
       ⟨g₀.toRiemannianMetric⟩
-      (leviCivitaConnection I M).ricciTensor x = c • innerₗ (TangentSpace I x)) :
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x =
+        c • innerₗ (TangentSpace I x)) :
     TauCeti.IsRicciFlowOn (g₀.einsteinFlow c) {t | 2 * c * t < 1} := by
   constructor
   · exact (TauCeti.isSmoothMetricFamilyOn_const g₀ _).of_inner_eq_const_smul
@@ -440,22 +446,16 @@ theorem exists_pos_riemannCurvatureNorm_einsteinFlow_le [CompactSpace M]
 theorem hasNonnegativeCurvatureOperatorAt_einsteinFlow
     (h : g₀.HasNonnegativeCurvatureOperatorAt x) (ht : 2 * c * t < 1) :
     (g₀.einsteinFlow c t).HasNonnegativeCurvatureOperatorAt x := by
-  rw [einsteinFlow_of_lt (g₀ := g₀) ht, hasNonnegativeCurvatureOperatorAt_iff_curvatureOperatorForm]
-  have hscale := g₀.curvatureOperatorForm_lowerBound_rescale_const_iff (sub_pos.2 ht) x 0
-  simp only [zero_div, zero_mul] at hscale
-  exact hscale.2 ((hasNonnegativeCurvatureOperatorAt_iff_curvatureOperatorForm g₀ x).1 h)
+  rw [einsteinFlow_of_lt ht]
+  exact (g₀.hasNonnegativeCurvatureOperatorAt_rescale_const_iff (sub_pos.2 ht) x).2 h
 
 /-- A constant-curvature metric with nonnegative curvature has nonnegative curvature operator
 on every regular Einstein slice. -/
 theorem hasNonnegativeCurvatureOperatorAt_einsteinFlow_of_isConstantCurvatureTensor {k : ℝ}
     (hk : g₀.IsConstantCurvatureTensor k) (hk₀ : 0 ≤ k) (ht : 2 * c * t < 1) (x : M) :
-    (g₀.einsteinFlow c t).HasNonnegativeCurvatureOperatorAt x := by
-  apply hasNonnegativeCurvatureOperatorAt_einsteinFlow _ ht
-  rw [hasNonnegativeCurvatureOperatorAt_iff_curvatureOperatorForm,
-    curvatureOperatorForm_eq_smul_bivectorInner_of_isConstantCurvatureTensor hk]
-  intro z
-  simp only [LinearMap.smul_apply, smul_eq_mul]
-  exact mul_nonneg hk₀ (g₀.bivectorInner_self_nonneg x z)
+    (g₀.einsteinFlow c t).HasNonnegativeCurvatureOperatorAt x :=
+  hasNonnegativeCurvatureOperatorAt_einsteinFlow
+    (hasNonnegativeCurvatureOperatorAt_of_isConstantCurvatureTensor hk hk₀ x) ht
 
 end EinsteinFlow
 
@@ -513,7 +513,7 @@ theorem hasDerivAt_inner_einsteinFlow_sphereRoundMetric (ht : 2 * ((n : ℝ) - 1
       (-2 * (letI : RiemannianBundle (fun p : sphere (0 : F) 1 ↦ TangentSpace (𝓡 n) p) :=
           ⟨((sphereRoundMetric (E := F) (n := n)).ofLE (m := ∞) le_top
             |>.einsteinFlow ((n : ℝ) - 1) t).toRiemannianMetric⟩;
-        (leviCivitaConnection (𝓡 n) (sphere (0 : F) 1)).ricciTensor p u v)) t :=
+        (CovariantDerivative.leviCivitaConnection (𝓡 n) (sphere (0 : F) 1)).ricciTensor p u v)) t :=
   ContMDiffRiemannianMetric.hasDerivAt_inner_einsteinFlow ht (ricciTensor_sphereRoundMetric_ofLE p)
     u v
 

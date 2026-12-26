@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import Mathlib.CategoryTheory.Triangulated.Functor
 public import Mathlib.CategoryTheory.Triangulated.Pretriangulated
-public import TauCeti.CategoryTheory.Triangulated.TriangleIso
+public import TauCeti.CategoryTheory.Triangulated.Triangle.Iso
 
 /-!
 # Direct summands and sums of triangles in a pretriangulated category

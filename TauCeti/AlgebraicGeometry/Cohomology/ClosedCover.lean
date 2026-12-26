@@ -67,7 +67,7 @@ variable {R : Type u} [CommRing R] [IsNoetherianRing R] {X : Scheme.{u}}
 include f in
 /-- Serre vanishing for a coherent sheaf carried by a closed subscheme on which `L` is ample:
 the twists `P ⊗ L^{⊗n} ⊗ i_* G` have no higher cohomology for large `n`. -/
-private theorem eventually_subsingleton_cohomology_tensorPow_tensor_pushforward
+theorem eventually_subsingleton_cohomology_tensorPow_tensor_pushforward
     {Y : Scheme.{u}} (i : Y ⟶ X) [IsClosedImmersion i]
     (G : Y.Modules) [G.IsQuasicoherent] [G.IsFiniteType]
     (L P : InvertibleSheaf X) (hL : (LineBundleClass.pullback i (LineBundleClass.mk L)).IsAmple) :

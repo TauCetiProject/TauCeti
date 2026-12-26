@@ -67,10 +67,17 @@ kernel, `S[ν]` is holomorphic on `ℂ₊`, and `P[ν] = Re S[ν]` is therefore 
 * `TauCeti.upperHalfPlanePoissonMeasure`, `TauCeti.IsPoissonFinite`: the Poisson measure
   `dx / (1 + x ^ 2)`, which is `π` times the standard Cauchy distribution, and Poisson-finite
   measures.
+* `TauCeti.volume_absolutelyContinuous_upperHalfPlanePoissonMeasure`,
+  `TauCeti.upperHalfPlanePoissonMeasure_absolutelyContinuous`: Lebesgue measure and the Poisson
+  measure have the same null sets.
 * `TauCeti.IsPoissonFinite.isFiniteMeasureOnCompacts`: a Poisson-finite measure is finite on
   compact sets, hence σ-finite.
+* `TauCeti.IsPoissonFinite.isFiniteMeasure_withDensity`: for a Poisson-finite `ν`, the measure
+  `dν / (1 + x ^ 2)` is finite, and so is `dν / (π (1 + x ^ 2))`
+  (`TauCeti.IsPoissonFinite.isFiniteMeasure_withDensity_cauchyPDF`).
 * `TauCeti.integrable_upperHalfPlanePoissonMeasure_iff_integrable_smul`: `h` is integrable for the
   Poisson measure exactly when `h(x) / (1 + x ^ 2)` is Lebesgue integrable.
+* `TauCeti.integrable_upperHalfPlanePoissonMeasure_of_memLp`: `L^p(ℝ) ⊆ L¹(Π)` for `1 ≤ p`.
 * `TauCeti.upperHalfPlanePoissonIntegral`, `TauCeti.upperHalfPlaneSchwarzIntegral`: the Poisson and
   Schwarz integrals of a measure on `ℝ`, which vanish off the real axis for a measure that is not
   Poisson-finite (`TauCeti.upperHalfPlanePoissonIntegral_of_not_isPoissonFinite`,
@@ -366,19 +373,32 @@ theorem upperHalfPlanePoissonMeasure_def :
     upperHalfPlanePoissonMeasure = ENNReal.ofReal π • ProbabilityTheory.cauchyMeasure 0 1 := by
   rw [upperHalfPlanePoissonMeasure]
 
+/-- The standard Cauchy distribution is `Π / π`, for the Poisson measure `Π`. -/
+theorem cauchyMeasure_zero_one_eq_smul_upperHalfPlanePoissonMeasure :
+    ProbabilityTheory.cauchyMeasure 0 1 = ENNReal.ofReal π⁻¹ • upperHalfPlanePoissonMeasure := by
+  rw [upperHalfPlanePoissonMeasure_def, smul_smul,
+    ← ENNReal.ofReal_mul (inv_nonneg.2 Real.pi_pos.le), inv_mul_cancel₀ Real.pi_ne_zero,
+    ENNReal.ofReal_one, one_smul]
+
+/-- The standard Cauchy density `1 / (π (1 + x ^ 2))` as a multiple of the Poisson weight
+`1 / (1 + x ^ 2)`. -/
+theorem withDensity_cauchyPDF_zero_one (μ : Measure ℝ) :
+    μ.withDensity (ProbabilityTheory.cauchyPDF 0 1) =
+      ENNReal.ofReal π⁻¹ • μ.withDensity fun x ↦ ENNReal.ofReal (1 + x ^ 2)⁻¹ := by
+  rw [← withDensity_smul _ (by fun_prop)]
+  congr 1
+  ext x
+  rw [Pi.smul_apply, smul_eq_mul, ProbabilityTheory.cauchyPDF_def,
+    ProbabilityTheory.cauchyPDFReal_def, ← ENNReal.ofReal_mul (inv_nonneg.2 Real.pi_pos.le)]
+  simp [add_comm]
+
 /-- The Poisson measure has density `1 / (1 + x ^ 2)` with respect to Lebesgue measure. -/
 theorem upperHalfPlanePoissonMeasure_eq_withDensity :
     upperHalfPlanePoissonMeasure = volume.withDensity fun x ↦ ENNReal.ofReal (1 + x ^ 2)⁻¹ := by
   rw [upperHalfPlanePoissonMeasure_def,
-    ProbabilityTheory.cauchyMeasure_of_scale_ne_zero _ one_ne_zero,
-    ← withDensity_smul _ (ProbabilityTheory.measurable_cauchyPDF _ _)]
-  congr 1
-  funext x
-  rw [Pi.smul_apply, smul_eq_mul, ProbabilityTheory.cauchyPDF_def,
-    ← ENNReal.ofReal_mul Real.pi_pos.le, ProbabilityTheory.cauchyPDFReal_def]
-  congr 1
-  field_simp
-  simp [add_comm]
+    ProbabilityTheory.cauchyMeasure_of_scale_ne_zero _ one_ne_zero, withDensity_cauchyPDF_zero_one,
+    smul_smul, ← ENNReal.ofReal_mul Real.pi_pos.le, mul_inv_cancel₀ Real.pi_ne_zero,
+    ENNReal.ofReal_one, one_smul]
 
 /-- The Poisson measure has total mass `π`. -/
 @[simp]
@@ -397,6 +417,14 @@ theorem upperHalfPlanePoissonMeasure_absolutelyContinuous :
     upperHalfPlanePoissonMeasure ≪ volume := by
   rw [upperHalfPlanePoissonMeasure_eq_withDensity]
   exact withDensity_absolutelyContinuous _ _
+
+/-- Lebesgue measure is absolutely continuous with respect to the Poisson measure
+`dx / (1 + x ^ 2)`, since the density is everywhere positive. -/
+theorem volume_absolutelyContinuous_upperHalfPlanePoissonMeasure :
+    volume ≪ upperHalfPlanePoissonMeasure := by
+  rw [upperHalfPlanePoissonMeasure_eq_withDensity]
+  exact withDensity_absolutelyContinuous' (by fun_prop)
+    (.of_forall fun _ ↦ (ENNReal.ofReal_pos.2 (by positivity)).ne')
 
 /-- The Poisson measure `dx / (1 + x ^ 2)` is at most Lebesgue measure, since its density is at
 most one. -/
@@ -421,14 +449,18 @@ theorem integrable_upperHalfPlanePoissonMeasure_of_integrable {E : Type*}
     Integrable h upperHalfPlanePoissonMeasure :=
   hh.mono_measure upperHalfPlanePoissonMeasure_le_volume
 
-/-- A function integrable for the Poisson measure is Lebesgue a.e. strongly measurable, since the
-Poisson measure has an everywhere positive density. -/
+/-- A function in `L^p(ℝ)`, `1 ≤ p`, is integrable for the Poisson measure. -/
+theorem integrable_upperHalfPlanePoissonMeasure_of_memLp {E : Type*} [NormedAddCommGroup E]
+    {h : ℝ → E} {p : ℝ≥0∞} (hh : MemLp h p) (hp : 1 ≤ p) :
+    Integrable h upperHalfPlanePoissonMeasure :=
+  (hh.mono_measure upperHalfPlanePoissonMeasure_le_volume).integrable hp
+
+/-- A function integrable for the Poisson measure is Lebesgue a.e. strongly measurable, since
+Lebesgue measure is absolutely continuous with respect to the Poisson measure. -/
 theorem aestronglyMeasurable_of_integrable_upperHalfPlanePoissonMeasure {E : Type*}
     [NormedAddCommGroup E] {h : ℝ → E} (hh : Integrable h upperHalfPlanePoissonMeasure) :
     AEStronglyMeasurable h :=
-  hh.aestronglyMeasurable.mono_ac (upperHalfPlanePoissonMeasure_eq_withDensity ▸
-    withDensity_absolutelyContinuous' (by fun_prop)
-      (.of_forall fun _ ↦ (ENNReal.ofReal_pos.2 (by positivity)).ne'))
+  hh.aestronglyMeasurable.mono_ac volume_absolutelyContinuous_upperHalfPlanePoissonMeasure
 
 /-- On `[-R, R]` the Lebesgue integral of `f` is at most `1 + R ^ 2` times its integral against
 the Poisson measure `dx / (1 + x ^ 2)`. -/
@@ -549,6 +581,20 @@ theorem IsPoissonFinite.isFiniteMeasureOnCompacts {ν : Measure ℝ} (hν : IsPo
   have := hR hx
   rw [mem_closedBall, Real.dist_eq, sub_zero, abs_le] at this
   exact this
+
+/-- For a Poisson-finite measure `ν`, the measure `dν / (1 + x ^ 2)` is finite. -/
+theorem IsPoissonFinite.isFiniteMeasure_withDensity {ν : Measure ℝ} (hν : IsPoissonFinite ν) :
+    IsFiniteMeasure (ν.withDensity fun x ↦ ENNReal.ofReal (1 + x ^ 2)⁻¹) :=
+  isFiniteMeasure_withDensity_ofReal ((isPoissonFinite_iff ν).1 hν).hasFiniteIntegral
+
+/-- For a Poisson-finite measure `ν`, the measure `dν / (π (1 + x ^ 2))`, with the standard Cauchy
+density relative to `ν`, is finite. -/
+theorem IsPoissonFinite.isFiniteMeasure_withDensity_cauchyPDF {ν : Measure ℝ}
+    (hν : IsPoissonFinite ν) :
+    IsFiniteMeasure (ν.withDensity (ProbabilityTheory.cauchyPDF 0 1)) := by
+  have := hν.isFiniteMeasure_withDensity
+  rw [withDensity_cauchyPDF_zero_one]
+  exact Measure.smul_finite _ ENNReal.ofReal_ne_top
 
 /-- Reflecting the pole in the real axis changes the sign of the Poisson kernel. -/
 @[simp]

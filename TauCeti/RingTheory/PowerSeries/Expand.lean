@@ -258,7 +258,7 @@ theorem coeff_prod_expand_of_subset {s t : Finset ι} (hst : s ⊆ t) {m : ι �
       exact ⟨hl.1.trans hst, (hsum l hl.1).trans hl.2⟩
   rw [coeff_prod_expand, coeff_prod_expand, hconf]
   refine Finset.sum_congr rfl fun l hl ↦ (Finset.prod_subset hst fun c hct hcs ↦ ?_).symm
-  rw [Finsupp.notMem_support_iff.1 fun hc ↦ hcs ((Finset.mem_weightedFinsuppAntidiag.1 hl).1 hc),
+  rw [Finset.apply_eq_zero_of_mem_weightedFinsuppAntidiag hl hcs,
     coeff_zero_eq_constantCoeff_apply, hf c hct hcs]
 
 /-- An expanded series `f (X ^ p)` agrees with its constant coefficient modulo `X ^ p`. -/

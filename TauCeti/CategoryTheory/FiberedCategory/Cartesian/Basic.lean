@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Cartesian
+public import Mathlib.CategoryTheory.FiberedCategory.Cocartesian
 public import TauCeti.CategoryTheory.FiberedCategory.Fiber
 public import TauCeti.CategoryTheory.FiberedCategory.HomLift
 
 /-!
-# Cartesian morphisms under commuting squares
+# Basic lemmas on cartesian and cocartesian morphisms
 
 Given a strictly commuting square `w : F ⋙ q = p ⋙ f` of functors, when `F` is full and
 faithful and `f` is faithful, `F` reflects cartesian (`IsCartesian.of_map_of_comp_eq`) and
@@ -19,6 +20,9 @@ is also essentially surjective, `F` preserves and reflects cartesian morphisms o
 (`IsCartesian.map_of_comp_eq`, `IsCartesian.map_of_comp_eq_iff`), and when `F` is also
 essentially surjective and `f` is full, `F` preserves and reflects strongly cartesian morphisms
 (`IsStronglyCartesian.map_of_comp_eq`, `IsStronglyCartesian.map_of_comp_eq_iff`).
+
+Being cocartesian over a morphism `u` of the base is unchanged by composing `u` with an equality of
+objects (`isCocartesian_eqToHom_comp_iff`).
 -/
 
 public section
@@ -29,6 +33,13 @@ namespace CategoryTheory.Functor
 
 variable {𝒮 𝒯 𝒳 𝒴 : Type*} [Category* 𝒮] [Category* 𝒯] [Category* 𝒳] [Category* 𝒴]
 variable {p : 𝒳 ⥤ 𝒮} {q : 𝒴 ⥤ 𝒯} {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯}
+
+/-- Being cocartesian over `u` is unchanged by composing `u` with an equality of objects of `𝒮`. -/
+@[simp]
+lemma isCocartesian_eqToHom_comp_iff {R' R S : 𝒮} {a b : 𝒳} (h : R' = R) (u : R ⟶ S) (φ : a ⟶ b) :
+    IsCocartesian p (eqToHom h ≫ u) φ ↔ IsCocartesian p u φ := by
+  subst h
+  simp
 
 /-- When `F` and `f` are faithful and `F` is full, a commuting square reflects cartesian
 morphisms. -/

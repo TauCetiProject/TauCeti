@@ -202,19 +202,16 @@ theorem sum_apply {ι : Type*} {V W : PointRepresentationCat.{u, v, w} R H} (s :
 /-- An epimorphism of point representations is surjective. -/
 theorem surjective_of_epi {V W : PointRepresentationCat.{u, v, w} R H} (f : V ⟶ W) [Epi f] :
     Function.Surjective f :=
-  -- The comodule functor is an equivalence and forgetting the coaction preserves finite colimits,
-  -- so the underlying linear map of `(toComodule R H).map f` is an epimorphism of modules. Its
-  -- underlying function is that of `f` (`coe_toComodule_map`).
-  (ModuleCat.epi_iff_surjective _).1
-    (inferInstance : Epi ((forget₂ (ComoduleCat.{u, v, w} R H) (ModuleCat.{w} R)).map
-      ((toComodule R H).map f)))
+  -- The comodule functor is an equivalence, so `(toComodule R H).map f` is an epimorphism of
+  -- comodules. Its underlying function is that of `f` (`coe_toComodule_map`).
+  ComoduleCat.surjective_of_epi ((toComodule R H).map f)
 
 /-- A monomorphism of point representations of a flat affine group is injective. -/
 theorem injective_of_mono [Module.Flat R H] {V W : PointRepresentationCat.{u, v, w} R H}
     (f : V ⟶ W) [Mono f] : Function.Injective f :=
-  -- As in `surjective_of_epi`: over a flat coordinate algebra forgetting the coaction preserves
-  -- finite limits, and `(toComodule R H).map f` has the underlying function of `f`
-  -- (`coe_toComodule_map`).
+  -- Over a flat coordinate algebra forgetting the coaction preserves finite limits, so the linear
+  -- map underlying `(toComodule R H).map f` is a monomorphism of modules. Its underlying function
+  -- is that of `f` (`coe_toComodule_map`).
   (ModuleCat.mono_iff_injective _).1
     (inferInstance : Mono ((forget₂ (ComoduleCat.{u, v, w} R H) (ModuleCat.{w} R)).map
       ((toComodule R H).map f)))

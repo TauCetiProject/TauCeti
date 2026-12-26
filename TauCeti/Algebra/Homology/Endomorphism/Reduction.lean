@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Preadditive.EndoFunctor
 public import TauCeti.Algebra.Homology.Endomorphism.FixedPoints
-public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 
 /-!
 # Reduction of a complex with an endomorphism modulo an integer

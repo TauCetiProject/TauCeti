@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # Schur's lemma for irreducible smooth representations
@@ -37,6 +38,8 @@ representations of the Heisenberg group, where it shows that the centre acts by 
 * `Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_isSmooth`: Schur's lemma,
   every intertwining endomorphism of such a representation over an uncountable algebraically
   closed field is a scalar.
+* `Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_isSmooth_of_separableSpace`:
+  the same for a separable group with separately continuous multiplication.
 * `Representation.IsIrreducible.exists_forall_apply_eq_smul_of_isSmooth`: the same for an
   unbundled equivariant linear endomorphism.
 
@@ -77,6 +80,16 @@ theorem IsIrreducible.algebraMap_intertwiningMap_bijective_of_isSmooth [IsAlgClo
   refine IsIrreducible.algebraMap_intertwiningMap_bijective_of_lift_rank_lt ?_
   refine lt_of_le_of_lt (Cardinal.lift_le_aleph0.2 (rank_le_aleph0_of_isSmooth (ρ := ρ) hG)) ?_
   exact Cardinal.aleph0_lt_lift.2 (Cardinal.aleph0_lt_mk_iff.2 inferInstance)
+
+/-- **Schur's lemma for irreducible smooth representations of a separable group.** Let `G` be a
+separable group with separately continuous multiplication, and `k` an uncountable algebraically
+closed field. Every intertwining endomorphism of an irreducible smooth representation of `G` over
+`k` is a scalar. -/
+theorem IsIrreducible.algebraMap_intertwiningMap_bijective_of_isSmooth_of_separableSpace
+    [SeparatelyContinuousMul G] [TopologicalSpace.SeparableSpace G] [IsAlgClosed k]
+    [Uncountable k] [ρ.IsIrreducible] [ρ.IsSmooth] :
+    Function.Bijective (algebraMap k (IntertwiningMap ρ ρ)) :=
+  algebraMap_intertwiningMap_bijective_of_isSmooth fun _ ↦ QuotientGroup.countable_of_isOpen
 
 /-- **Schur's lemma for irreducible smooth representations, scalar form.** Under the hypotheses
 of `Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_isSmooth`, a linear

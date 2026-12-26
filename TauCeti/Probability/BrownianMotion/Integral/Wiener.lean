@@ -17,6 +17,7 @@ import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.OfMeasureLE
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Probability.Independence.Filtration
 
@@ -338,12 +339,10 @@ theorem aestronglyMeasurable_wienerIntegral_sub (hB : IsPreBrownianReal B P)
     (hBm : ∀ t, s ≤ t → t ≤ T → AEStronglyMeasurable[m] (B t - B s) P)
     {f : Lp ℝ 2 (timeMeasure T)} {g : Lp ℝ 2 (timeMeasure s)} (hfg : f =ᵐ[timeMeasure s] g) :
     AEStronglyMeasurable[m] (⇑(hB.wienerIntegral T f) - ⇑(hB.wienerIntegral s g)) P := by
-  have hle : timeMeasure s ≤ (1 : ENNReal) • timeMeasure T := by
-    rw [one_smul]; exact timeMeasure_mono hsT
-  let R := Lp.LpToLpOfMeasureLeSMul (E := ℝ) (p := 2) ENNReal.one_ne_top hle
+  let R := Lp.ofMeasureLE (E := ℝ) (p := 2) (timeMeasure_mono hsT)
   have hR (h : Lp ℝ 2 (timeMeasure T)) (k : Lp ℝ 2 (timeMeasure s))
       (hk : h =ᵐ[timeMeasure s] k) : R h = k :=
-    Lp.ext ((Lp.coeFn_LpToLpOfMeasureLeSMul _ _ h).trans hk)
+    Lp.ext ((Lp.coeFn_ofMeasureLE (timeMeasure_mono hsT) h).trans hk)
   let A : Lp ℝ 2 (timeMeasure T) →L[ℝ] Lp ℝ 2 P :=
     (hB.wienerIntegral T).toContinuousLinearMap -
       (hB.wienerIntegral s).toContinuousLinearMap.comp R

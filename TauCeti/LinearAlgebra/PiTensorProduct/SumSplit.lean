@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.Order.Sum.Order
 public import TauCeti.LinearAlgebra.PiTensorProduct.Fin
-public import TauCeti.LinearAlgebra.PiTensorProduct.SlotSum
+public import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Sum
 public import TauCeti.Order.Sum.Order
 
 /-!
@@ -16,7 +16,7 @@ public import TauCeti.Order.Sum.Order
 
 A tensor product indexed by `ι ⊕ ι₂` is the tensor product of the tensor products over `ι` and
 over `ι₂` (`PiTensorProduct.tmulEquivDep`). This file records how the slot constructions of
-`TauCeti.LinearAlgebra.PiTensorProduct.SlotSum` split along that identification:
+`TauCeti.LinearAlgebra.PiTensorProduct.Slot.Sum` split along that identification:
 
 * factorwise maps act block by block (`TauCeti.PiTensorProduct.map_tmulEquivDep`);
 * the slot sum over `ι ⊕ ι₂` is the slot sum over `ι` on the left plus the slot sum over `ι₂` on

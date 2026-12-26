@@ -1,0 +1,158 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import TauCeti.Analysis.Normed.Operator.Resolvent.Spectrum.Basic
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Conj
+
+/-!
+# Discrete and essential spectrum of a partial linear map
+
+The **discrete spectrum** of a partial linear map `A` on a normed space is the set of eigenvalues of
+`A` that are isolated points of the spectrum and have a finite-dimensional eigenspace. The
+**essential spectrum** is the rest of the spectrum. So a point of the spectrum is in the essential
+spectrum when it is an accumulation point of the spectrum, an eigenvalue of infinite multiplicity,
+or not an eigenvalue.
+
+The multiplicity here is geometric, the dimension of `ker (z I - A)`. For a self-adjoint operator on
+a Hilbert space the essential spectrum is the set of `z` for which `z I - A` is not Fredholm; see
+`TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.EssentialSpectrum`.
+
+## Main definitions
+
+* `LinearPMap.discreteSpectrum`: the isolated eigenvalues of finite multiplicity.
+* `LinearPMap.essentialSpectrum`: the complement of the discrete spectrum in the spectrum.
+
+## Main results
+
+* `LinearPMap.mem_discreteSpectrum_iff_exists_ball`: isolation expressed by a ball.
+* `LinearPMap.discreteSpectrum_union_essentialSpectrum` and
+  `LinearPMap.disjoint_discreteSpectrum_essentialSpectrum`: the two parts partition the spectrum.
+* `LinearPMap.isClosed_essentialSpectrum`: the essential spectrum is closed.
+* `LinearPMap.discreteSpectrum_conj` and `LinearPMap.essentialSpectrum_conj`: invariance under
+  conjugation by a continuous linear equivalence, in particular by a unitary.
+
+## References
+
+* G. Teschl, *Mathematical Methods in Quantum Mechanics*, Graduate Studies in Mathematics 99,
+  AMS 2009, §6.4, p. 145.
+-/
+
+public section
+
+open Filter Topology Set
+
+namespace LinearPMap
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- The **discrete spectrum** of a partial linear map `A`: the eigenvalues of `A` that are isolated
+points of the spectrum and whose eigenspace `ker (z I - A)` is finite-dimensional. -/
+def discreteSpectrum (A : E →ₗ.[𝕜] E) : Set 𝕜 :=
+  {z | z ∈ A.pointSpectrum ∧ ¬AccPt z (𝓟 A.spectrum) ∧
+    FiniteDimensional 𝕜 (LinearMap.ker (A.smulSub z))}
+
+/-- The **essential spectrum** of a partial linear map `A`: the points of the spectrum that are not
+isolated eigenvalues of finite multiplicity. -/
+def essentialSpectrum (A : E →ₗ.[𝕜] E) : Set 𝕜 :=
+  A.spectrum \ A.discreteSpectrum
+
+variable {A : E →ₗ.[𝕜] E} {z : 𝕜}
+
+/-- Membership in the discrete spectrum: `z` is an eigenvalue, is not an accumulation point of the
+spectrum, and has a finite-dimensional eigenspace. -/
+theorem mem_discreteSpectrum_iff :
+    z ∈ A.discreteSpectrum ↔ z ∈ A.pointSpectrum ∧ ¬AccPt z (𝓟 A.spectrum) ∧
+      FiniteDimensional 𝕜 (LinearMap.ker (A.smulSub z)) :=
+  Iff.rfl
+
+/-- Membership in the essential spectrum: `z` is in the spectrum but not in the discrete
+spectrum. -/
+theorem mem_essentialSpectrum_iff :
+    z ∈ A.essentialSpectrum ↔ z ∈ A.spectrum ∧ z ∉ A.discreteSpectrum :=
+  Iff.rfl
+
+/-- Membership in the discrete spectrum, with isolation expressed by a ball: some ball around `z`
+meets the spectrum in `z` alone, and `ker (z I - A)` is nonzero and finite-dimensional. -/
+theorem mem_discreteSpectrum_iff_exists_ball :
+    z ∈ A.discreteSpectrum ↔ z ∈ A.spectrum ∧
+      (∃ ε > 0, Metric.ball z ε ∩ A.spectrum = {z}) ∧
+      LinearMap.ker (A.smulSub z) ≠ ⊥ ∧ FiniteDimensional 𝕜 (LinearMap.ker (A.smulSub z)) := by
+  rw [mem_discreteSpectrum_iff, ← mem_pointSpectrum_iff_ker_smulSub_ne_bot, accPt_iff_nhds]
+  push Not
+  refine ⟨fun ⟨hp, ⟨U, hU, hUz⟩, hfin⟩ ↦ ?_, fun ⟨_, ⟨ε, hε, hball⟩, hp, hfin⟩ ↦
+    ⟨hp, ⟨_, Metric.ball_mem_nhds z hε, fun y hy ↦ hball.subset hy⟩, hfin⟩⟩
+  have hz := pointSpectrum_subset_spectrum hp
+  obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhds_iff.1 hU
+  exact ⟨hz, ⟨ε, hε, Subset.antisymm (fun y hy ↦ hUz y ⟨hεU hy.1, hy.2⟩)
+    (singleton_subset_iff.2 ⟨Metric.mem_ball_self hε, hz⟩)⟩, hp, hfin⟩
+
+/-- The discrete spectrum consists of eigenvalues. -/
+theorem discreteSpectrum_subset_pointSpectrum : A.discreteSpectrum ⊆ A.pointSpectrum :=
+  fun _ h ↦ h.1
+
+/-- The discrete spectrum lies in the spectrum. -/
+theorem discreteSpectrum_subset_spectrum : A.discreteSpectrum ⊆ A.spectrum :=
+  discreteSpectrum_subset_pointSpectrum.trans pointSpectrum_subset_spectrum
+
+/-- The essential spectrum lies in the spectrum. -/
+theorem essentialSpectrum_subset_spectrum : A.essentialSpectrum ⊆ A.spectrum :=
+  sdiff_subset
+
+/-- The discrete and essential spectra are disjoint. -/
+theorem disjoint_discreteSpectrum_essentialSpectrum :
+    Disjoint A.discreteSpectrum A.essentialSpectrum :=
+  disjoint_sdiff_right
+
+/-- The discrete and essential spectra together make up the spectrum. -/
+theorem discreteSpectrum_union_essentialSpectrum :
+    A.discreteSpectrum ∪ A.essentialSpectrum = A.spectrum :=
+  union_sdiff_cancel discreteSpectrum_subset_spectrum
+
+/-- An accumulation point of the spectrum that lies in the spectrum is in the essential
+spectrum. -/
+theorem mem_essentialSpectrum_of_accPt (hz : z ∈ A.spectrum) (h : AccPt z (𝓟 A.spectrum)) :
+    z ∈ A.essentialSpectrum :=
+  ⟨hz, fun hd ↦ hd.2.1 h⟩
+
+/-- **The essential spectrum is closed**, since the points removed from the spectrum are
+isolated in it. -/
+theorem isClosed_essentialSpectrum [HasSummableGeomSeries (E →L[𝕜] E)] (A : E →ₗ.[𝕜] E) :
+    _root_.IsClosed A.essentialSpectrum := by
+  refine isClosed_iff_accPt.2 fun z hz ↦ ?_
+  have hz' : AccPt z (𝓟 A.spectrum) := hz.mono (principal_mono.2 essentialSpectrum_subset_spectrum)
+  exact mem_essentialSpectrum_of_accPt
+    (isClosed_iff_accPt.1 A.isClosed_spectrum z hz') hz'
+
+section Conj
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- Conjugation by a continuous linear equivalence preserves the discrete spectrum. -/
+@[simp]
+theorem discreteSpectrum_conj (A : E →ₗ.[𝕜] E) (e : E ≃L[𝕜] F) :
+    (A.conj (e : E ≃ₗ[𝕜] F)).discreteSpectrum = A.discreteSpectrum := by
+  ext z
+  have hker : LinearMap.ker ((A.conj (e : E ≃ₗ[𝕜] F)).smulSub z) ≃ₗ[𝕜]
+      LinearMap.ker (A.smulSub z) :=
+    ((A.conj (e : E ≃ₗ[𝕜] F)).kerSmulSubEquiv z).trans <|
+      (LinearEquiv.ofEq _ _ (by rw [subScalar_conj, ker_conj])).trans <|
+        ((e : E ≃ₗ[𝕜] F).submoduleMap _).symm.trans (A.kerSmulSubEquiv z).symm
+  rw [mem_discreteSpectrum_iff, mem_discreteSpectrum_iff, pointSpectrum_conj, spectrum_conj]
+  exact and_congr_right fun _ ↦ and_congr_right fun _ ↦ Module.Finite.equiv_iff hker
+
+/-- **Invariance of the essential spectrum.** Conjugation by a continuous linear equivalence, in
+particular by a unitary, preserves the essential spectrum. -/
+@[simp]
+theorem essentialSpectrum_conj (A : E →ₗ.[𝕜] E) (e : E ≃L[𝕜] F) :
+    (A.conj (e : E ≃ₗ[𝕜] F)).essentialSpectrum = A.essentialSpectrum := by
+  ext z
+  rw [mem_essentialSpectrum_iff, mem_essentialSpectrum_iff, spectrum_conj, discreteSpectrum_conj]
+
+end Conj
+
+end LinearPMap

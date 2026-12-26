@@ -11,7 +11,9 @@ public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 public import TauCeti.FieldTheory.FunctionField.Divisor.Basic
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.FieldTheory.FunctionField.Place.BoundedDegree
+import TauCeti.FieldTheory.FunctionField.Place.Existence
 import TauCeti.RingTheory.PowerSeries.EulerTransform
 
 /-!
@@ -31,8 +33,10 @@ on coefficients is the recursion `r A_r = ∑_{i = 1}^{r} N_i A_{r - i}`.
 
 Classically, for `r ≥ 1`, `N_r` is the number of rational places of the constant field extension
 of `F` of degree `r`, that is, the number of points of the corresponding curve over the extension
-of `k` of degree `r`. That comparison is not proved here: this file works with `N_r` through its
-defining formula, which Möbius inversion recovers as `r B_r = ∑_{d ∣ r} μ(r / d) N_d`. The counts
+of `k` of degree `r`. This file works with `N_r` through its defining formula, which Möbius
+inversion recovers as `r B_r = ∑_{d ∣ r} μ(r / d) N_d`; the comparison with constant field
+extensions is `TauCeti.placeCount_one_eq_pointCount_of_constantCompositum_eq_top`, in
+`TauCeti.FieldTheory.FunctionField.Zeta.ConstantExtension`. The counts
 for the rational function field are in `TauCeti.FieldTheory.FunctionField.Zeta.RatFunc`.
 
 ## Main definitions
@@ -46,12 +50,15 @@ for the rational function field are in `TauCeti.FieldTheory.FunctionField.Zeta.R
 
 * `TauCeti.effectiveDivisorCount_zero`: `A_0 = 1`, the zero divisor being the only effective
   divisor of degree zero; so `Z_F` has constant coefficient one.
+* `TauCeti.effectiveDivisorCount_one`: `A_1 = B_1`, the effective divisors of degree one being the
+  rational places.
 * `TauCeti.hasProd_zetaSeries`: the Euler product `Z_F(T) = ∏_P (1 - T ^ deg P)⁻¹`.
 * `TauCeti.hasProd_expand_invOneSubPow_zpow_placeCount`: the Euler product grouped by degree,
   `Z_F(T) = ∏_{d ≥ 1} (1 - T ^ d) ^ (-B_d)`.
 * `TauCeti.X_mul_derivative_zetaSeries`: `T Z_F' = Z_F ∑_r N_r T ^ r`.
 * `TauCeti.mul_effectiveDivisorCount_eq_sum`: `r A_r = ∑_{i = 1}^{r} N_i A_{r - i}`.
 * `TauCeti.natCast_mul_placeCount`: `r B_r = ∑_{d ∣ r} μ(r / d) N_d`.
+* `TauCeti.pointCount_eq_finsum`: `N_r = ∑_{deg P ∣ r} deg P`, the sum over the places.
 
 ## References
 
@@ -124,7 +131,7 @@ end Defs
 
 variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 
-/-! ### Degree zero -/
+/-! ### Degrees zero and one -/
 
 /-- The zero divisor is the only effective divisor of degree zero: `A_0 = 1`. -/
 @[simp]
@@ -141,6 +148,23 @@ theorem constantCoeff_zetaSeries (hF : IsFunctionField k F) :
     constantCoeff (zetaSeries k F) = 1 := by
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_zetaSeries, effectiveDivisorCount_zero hF,
     Nat.cast_one]
+
+/-- **The effective divisors of degree one are the rational places**: `A_1 = B_1`, since every
+place of a function field has positive degree. -/
+@[simp]
+theorem effectiveDivisorCount_one (hF : IsFunctionField k F) :
+    effectiveDivisorCount k F 1 = placeCount k F 1 := by
+  have h : {D : Divisor k F | 0 ≤ D ∧ Divisor.degree D = ((1 : ℕ) : ℤ)} =
+      WeilDivisor.ofPoint '' {P : Place k F | P.degree = 1} := by
+    ext D
+    refine ⟨fun hD ↦ ?_, ?_⟩
+    · obtain ⟨P, hP, rfl⟩ :=
+        Divisor.exists_eq_ofPoint_of_degree_eq_one hF hD.1 (by exact_mod_cast hD.2)
+      exact ⟨P, hP, rfl⟩
+    · rintro ⟨P, hP, rfl⟩
+      exact ⟨WeilDivisor.ofPoint_nonneg P, by rw [Divisor.degree_ofPoint, hP, Nat.cast_one]⟩
+  rw [effectiveDivisorCount_def, h, Set.ncard_image_of_injective _ WeilDivisor.ofPoint_injective,
+    placeCount_def]
 
 /-- A function field has no place of degree zero. -/
 @[simp]
@@ -274,5 +298,31 @@ theorem natCast_mul_placeCount (r : ℕ) :
     (g := fun d ↦ (pointCount k F d : ℤ))).mp (fun m _ ↦ by simp [pointCount_def]) r
     (Nat.pos_of_ne_zero hr)
   simpa only [Int.cast_id] using this.symm
+
+/-! ### The point count as a sum over places -/
+
+/-- **The weighted place count as a sum over places**: `N_r = ∑_{deg P ∣ r} deg P`, the sum over
+the places of `F` whose degree divides `r`. At `r = 0` both sides vanish, the right side as a
+`finsum` with infinite support. -/
+theorem pointCount_eq_finsum (hF : IsFunctionField k F) [Finite k] (r : ℕ) :
+    pointCount k F r = ∑ᶠ P ∈ {P : Place k F | P.degree ∣ r}, P.degree := by
+  classical
+  rcases eq_or_ne r 0 with rfl | hr
+  · -- Every place has positive degree, and there are infinitely many places.
+    have := Place.infinite hF
+    refine (finsum_mem_eq_zero_of_infinite ?_).symm
+    convert Set.infinite_univ (α := Place k F)
+    exact Set.eq_univ_of_forall fun P ↦ ⟨dvd_zero _,
+      Nat.one_le_iff_ne_zero.mp (P.one_le_degree_of_isFunctionField hF)⟩
+  have hfin : {P : Place k F | P.degree ∣ r}.Finite :=
+    (Place.finite_setOf_degree_le hF r).subset fun P hP ↦ Nat.le_of_dvd (Nat.pos_of_ne_zero hr) hP
+  have hdiv : {P : Place k F | P.degree ∣ r} = Place.degree ⁻¹' (r.divisors : Set ℕ) :=
+    Set.ext fun P ↦ by simp [hr]
+  -- Group the places by degree; the places of degree `d` contribute `d B_d`.
+  rw [hdiv, ← finsum_mem_fiberwise _ _ _ ((hdiv ▸ hfin).subset Set.inter_subset_left),
+    finsum_mem_congr rfl fun d _ ↦ (finsum_mem_congr (g := fun _ ↦ d) rfl fun _ hP ↦ hP).trans
+      (Set.finsum_mem_const _ d), finsum_mem_coe_finset, pointCount_def]
+  exact Finset.sum_congr rfl fun d _ ↦ by
+    simp only [smul_eq_mul, placeCount_def, Set.preimage, Set.mem_singleton_iff, mul_comm]
 
 end TauCeti

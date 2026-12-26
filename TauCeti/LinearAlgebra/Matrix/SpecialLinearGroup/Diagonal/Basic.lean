@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Diagonal matrices in the special linear group
@@ -24,6 +25,8 @@ endomorphism of `SL₂`.
 
 * `Matrix.SpecialLinearGroup.diag2nUnit`: the two-coordinate diagonal matrix attached to a unit.
 * `Matrix.SpecialLinearGroup.diagonalTorus`: the diagonal torus of `SL_n`.
+* `Matrix.SpecialLinearGroup.mem_diagonalTorus_two_iff`: a matrix of `SL₂` is diagonal exactly when
+  its off-diagonal entries vanish.
 * `Matrix.SpecialLinearGroup.apply_self_ne_zero_of_mem_diagonalTorus`: the diagonal entries of an
   element of the diagonal torus are nonzero.
 * `Matrix.SpecialLinearGroup.DiagonalTorusSeparatesCoordinates`: coordinate separation by the torus.
@@ -39,7 +42,8 @@ endomorphism of `SL₂`.
 * `Matrix.GeneralLinearGroup.exists_toGL_mul_eq`: every invertible matrix is a determinant-one
   matrix times a diagonal matrix.
 * `Matrix.GeneralLinearGroup.slFactor`: in rank two, the explicit determinant-one factor `g` of
-  `γ = g diag(1, det γ)` (`Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL`).
+  `γ = g diag(1, det γ)` (`Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL`, and as a matrix
+  identity `Matrix.GeneralLinearGroup.coe_eq_slFactor_mul_diagonal`).
 * `Matrix.SpecialLinearGroup.diag2nUnit_mul`: multiplicativity in the defining unit.
 * `Matrix.SpecialLinearGroup.map_diag2nUnit`: naturality under a ring homomorphism.
 * `TauCeti.diagInvGL`: the homomorphism `μ ↦ diag(μ, μ⁻¹)` from `Rˣ` to `GL₂(R)`, the image of
@@ -310,6 +314,16 @@ theorem _root_.Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL (γ : GL (Fin 
       γ := by
   rw [Matrix.GeneralLinearGroup.toGL_slFactor, inv_mul_cancel_right]
 
+/-- An invertible `2 × 2` matrix `γ` is, as a matrix, its special linear factor times
+`diag(1, det γ)`: the matrix form of `Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL`. -/
+theorem _root_.Matrix.GeneralLinearGroup.coe_eq_slFactor_mul_diagonal (γ : GL (Fin 2) R) :
+    (γ : Matrix (Fin 2) (Fin 2) R) =
+      (γ.slFactor : Matrix (Fin 2) (Fin 2) R) *
+        Matrix.diagonal ![1, (Matrix.GeneralLinearGroup.det γ : R)] := by
+  conv_lhs => rw [← Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL γ]
+  rw [Units.val_mul, diagGL_coe_fin_two, Units.val_one,
+    Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
+
 /-- An invertible `2 × 2` matrix of determinant one is its own special linear factor. -/
 theorem _root_.Matrix.GeneralLinearGroup.toGL_slFactor_of_det_eq_one {γ : GL (Fin 2) R}
     (hγ : Matrix.GeneralLinearGroup.det γ = 1) :
@@ -370,6 +384,12 @@ theorem mem_diagonalTorus_iff_toGL_mem {g : SpecialLinearGroup (Fin n) R} :
 theorem mem_diagonalTorus_iff {g : SpecialLinearGroup (Fin n) R} :
     g ∈ diagonalTorus R n ↔ (g : Matrix (Fin n) (Fin n) R).IsDiag := by
   rw [mem_diagonalTorus_iff_toGL_mem, TauCeti.mem_diagonalTorus_iff, coe_GL_coe_matrix]
+
+/-- A matrix of `SL₂` over a commutative ring is diagonal exactly when its two off-diagonal entries
+vanish. -/
+theorem mem_diagonalTorus_two_iff {g : SpecialLinearGroup (Fin 2) R} :
+    g ∈ diagonalTorus R 2 ↔ g 0 1 = 0 ∧ g 1 0 = 0 :=
+  mem_diagonalTorus_iff.trans isDiag_fin_two_iff
 
 /-- A diagonal entry of an element of the diagonal torus of `SL_n(R)` is nonzero. -/
 theorem apply_self_ne_zero_of_mem_diagonalTorus [Nontrivial R] {g : SpecialLinearGroup (Fin n) R}
