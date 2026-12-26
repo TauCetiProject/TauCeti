@@ -77,7 +77,9 @@ theorem largestLapEigenvalue_le_signlessLapEigenvalues [Nonempty V] :
     G.largestLapEigenvalue ≤ G.signlessLapEigenvalues ⟨0, Fintype.card_pos⟩ ∧
     (G.Connected → (G.largestLapEigenvalue = G.signlessLapEigenvalues ⟨0, Fintype.card_pos⟩ ↔
       G.IsBipartite)) := by
-  obtain ⟨u, hu0, hu⟩ := G.exists_lapMatrix_mulVec_eq_largestLapEigenvalue_smul
+  obtain ⟨u, hu0, hu⟩ :=
+    G.exists_lapMatrix_mulVec_eq_lapEigenvalues_smul ⟨0, Fintype.card_pos⟩
+  rw [← largestLapEigenvalue_def] at hu
   have hform : u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u) = G.largestLapEigenvalue * (u ⬝ᵥ u) := by
     rw [hu, dotProduct_smul, smul_eq_mul]
   have habs : |u| ⬝ᵥ |u| = u ⬝ᵥ u := sum_congr rfl fun x _ ↦ abs_mul_abs_self (u x)

@@ -263,6 +263,13 @@ theorem IsBipartite.lapEigenvalues_eq_signlessLapEigenvalues (hG : G.IsBipartite
   rw [lapEigenvalues_def, signlessLapEigenvalues_def, IsHermitian.eigenvalues₀_eq_eigenvalues₀_iff]
   exact hG.charpoly_lapMatrix_eq_charpoly_signlessLapMatrix ℝ
 
+/-- Each sorted Laplacian eigenvalue has a nonzero real eigenvector. -/
+theorem exists_lapMatrix_mulVec_eq_lapEigenvalues_smul (i : Fin (Fintype.card V)) :
+    ∃ u : V → ℝ, u ≠ 0 ∧ G.lapMatrix ℝ *ᵥ u = G.lapEigenvalues i • u := by
+  rw [lapEigenvalues_def]
+  exact mem_spectrum_iff_exists_mulVec_eq_smul.1
+    ((G.isHermitian_lapMatrix ℝ).eigenvalues₀_mem_spectrum_real i)
+
 /-! ### The largest eigenvalue -/
 
 /-- The largest Laplacian eigenvalue `ν₁` of a graph on a nonempty vertex type, at index `0`. -/
@@ -271,13 +278,6 @@ noncomputable def largestLapEigenvalue [Nonempty V] : ℝ :=
 
 theorem largestLapEigenvalue_def [Nonempty V] :
     G.largestLapEigenvalue = G.lapEigenvalues ⟨0, Fintype.card_pos⟩ := (rfl)
-
-/-- The largest Laplacian eigenvalue has a nonzero real eigenvector. -/
-theorem exists_lapMatrix_mulVec_eq_largestLapEigenvalue_smul [Nonempty V] :
-    ∃ u : V → ℝ, u ≠ 0 ∧ G.lapMatrix ℝ *ᵥ u = G.largestLapEigenvalue • u := by
-  rw [largestLapEigenvalue_def, lapEigenvalues_def]
-  exact mem_spectrum_iff_exists_mulVec_eq_smul.1
-    ((G.isHermitian_lapMatrix ℝ).eigenvalues₀_mem_spectrum_real _)
 
 /-- Every Laplacian eigenvalue is at most the largest one. -/
 theorem lapEigenvalues_le_largestLapEigenvalue [Nonempty V] (i : Fin (Fintype.card V)) :
