@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.SimplicialSet.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
 public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 
 /-!
@@ -149,6 +149,28 @@ def flat : SSet.{u} ⥤ MarkedSSet.{u} where
 lemma mem_flat_marked_iff {X : SSet.{u}} {e : X _⦋1⦌} :
     e ∈ (flat.obj X).marked ↔ ∃ x, X.σ 0 x = e :=
   Iff.rfl
+
+/-- A constant map sends every edge to a marked edge. -/
+lemma mem_marked_const {K : SSet.{u}} (y : X.toSSet _⦋0⦌) (z : K _⦋1⦌) :
+    (SSet.const (X := K) y).app _ z ∈ X.marked := by
+  rw [SSet.const_app_one]
+  exact X.σ_mem_marked y
+
+/-- A triangle whose three faces are marked sends every edge to a marked edge. -/
+lemma mem_marked_of_faces (a : Δ[2] ⟶ X.toSSet)
+    (h : ∀ i, X.toSSet.δ i (SSet.yonedaEquiv a) ∈ X.marked)
+    (z : Δ[2] _⦋1⦌) : a.app _ z ∈ X.marked := by
+  rw [← SSet.yonedaEquiv.symm_apply_apply a, SSet.yonedaEquiv_symm_app]
+  obtain h₀ | h₁ | h₂ | ⟨k, hk⟩ :=
+    SimplexCategory.eq_of_one_to_two' (SSet.stdSimplex.objEquiv z)
+  · rw [h₀]; exact h 0
+  · rw [h₁]; exact h 1
+  · rw [h₂]; exact h 2
+  · have hconst : ⦋1⦌.const ⦋2⦌ k = SimplexCategory.σ 0 ≫ ⦋0⦌.const ⦋2⦌ k := by
+      rw [SimplexCategory.const_fac_thru_zero ⦋1⦌ ⦋2⦌ k,
+        Subsingleton.elim (⦋1⦌.const ⦋0⦌ 0) (SimplexCategory.σ 0)]
+    rw [hk, hconst, op_comp, Functor.map_comp]
+    exact X.σ_mem_marked _
 
 /-- A morphism of simplicial sets into a marked simplicial set sends degenerate edges to marked
 edges. -/

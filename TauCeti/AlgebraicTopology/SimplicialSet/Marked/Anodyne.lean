@@ -41,9 +41,9 @@ respect to the horns `Λ[n, i]`, `0 < i`, for instance every Kan fibration, to a
 right lifting property with respect to marked anodyne extensions; in particular `K♯` is fibrant
 for every Kan complex `K`. Conversely, if a marked simplicial set `X` is fibrant, that is
 `X ⟶ 𝟙_` has the right lifting property with respect to marked anodyne extensions, then its
-underlying simplicial set is a quasicategory, every marked edge is an equivalence, a composite of
-two marked edges is marked, and every morphism from a Kan complex sends all edges to marked edges.
-That every equivalence of `X` is marked is not proved here.
+underlying simplicial set is a quasicategory, a composite of two marked edges is marked,
+and every morphism from a Kan complex sends all edges to marked edges.
+The identification of marked edges with equivalences is in `Marked.Cartesian`.
 
 ## Main definitions
 
@@ -61,22 +61,14 @@ That every equivalence of `X` is marked is not proved here.
   complex `K`.
 * `TauCeti.MarkedSSet.hasLiftingProperty_iff_of_hom_eq_id`: lifting against a morphism `A ⟶ A♯`
   which is the identity on underlying simplicial sets only asks to mark edges.
-* `TauCeti.MarkedSSet.quasicategory_of_rlp_markedAnodyneExtensions`,
-  `TauCeti.MarkedSSet.isEquivalence_of_mem_marked`, `TauCeti.MarkedSSet.mem_marked_of_compStruct`
-  and `TauCeti.MarkedSSet.map_mem_marked_of_kanComplex`: the properties of fibrant marked
-  simplicial sets listed above.
-
-## Implementation notes
-
-That a marked edge `e` of a fibrant marked simplicial set is an equivalence follows from filling
-two last horns whose last edge is `e`: `Λ[2, 2]` gives an edge `g` with `g ≫ e = id`, and then
-`Λ[3, 3]` gives `e ≫ g = id`. This is the easy half of Joyal's characterization of equivalences
-by special outer horns (HTT Proposition 1.2.4.3).
+* `hasLiftingProperty_spineMarkedToSharp_iff` characterizes lifting against the marked
+  spine by closure under composition over marked edges.
+* `quasicategory_of_rlp_markedAnodyneExtensions`, `mem_marked_of_compStruct`
+  and `map_mem_marked_of_kanComplex` give the properties of fibrant objects listed above.
 
 ## References
 
-* J. Lurie, *Higher Topos Theory*, Definition 3.1.1.1, Proposition 3.1.4.1 and
-  Proposition 1.2.4.3.
+* J. Lurie, *Higher Topos Theory*, Definition 3.1.1.1 and Proposition 3.1.4.1.
 -/
 
 public section
@@ -103,6 +95,23 @@ abbrev lastEdgeHorn (n : ℕ) : MarkedSSet.{u} :=
   ofEdges Λ[n + 1, Fin.last (n + 1)]
     (Λ[n + 1, Fin.last (n + 1)].ι.app _ ⁻¹'
       {SSet.stdSimplex.edge (n + 1) (Fin.last n).castSucc (Fin.last (n + 1)) (Fin.le_last _)})
+
+/-- The distinguished last edge in a last horn of dimension at least two. -/
+abbrev lastEdgeHornEdge (n : ℕ) : (lastEdgeHorn.{u} (n + 1)).toSSet _⦋1⦌ :=
+  SSet.horn.edge (n + 2) (Fin.last (n + 2)) (Fin.last (n + 1)).castSucc
+    (Fin.last (n + 2)) (Fin.le_last _) (by simp)
+
+/-- The distinguished horn edge is the unique edge over the last edge of the simplex. -/
+lemma lastEdgeHorn_ι_app_eq_iff (n : ℕ) (z : (lastEdgeHorn.{u} (n + 1)).toSSet _⦋1⦌) :
+    Λ[n + 2, Fin.last (n + 2)].ι.app _ z =
+      SSet.stdSimplex.edge (n + 2) (Fin.last (n + 1)).castSucc (Fin.last (n + 2))
+        (Fin.le_last _) ↔ z = lastEdgeHornEdge n :=
+  -- The inclusion takes the subtype value, which for horn.edge is the defining simplex edge.
+  ⟨fun h ↦ Subtype.ext h, by rintro rfl; rfl⟩
+
+lemma lastEdgeHornEdge_mem_marked (n : ℕ) :
+    lastEdgeHornEdge.{u} n ∈ (lastEdgeHorn (n + 1)).marked :=
+  Or.inr rfl
 
 /-- The inclusion of the marked horn `lastEdgeHorn n` into `lastEdgeSimplex n`. -/
 def lastEdgeHornι (n : ℕ) : lastEdgeHorn.{u} n ⟶ lastEdgeSimplex n :=
@@ -197,6 +206,41 @@ lemma hasLiftingProperty_iff_of_hom_eq_id {A : MarkedSSet.{u}} (i : A ⟶ sharp.
               fac_left := by ext : 1; exact hcomp _
               fac_right := by ext : 1; exact hw }⟩⟩
 
+/-- Lifting against the marked spine means composites of marked edges are marked
+whenever the composite itself has marked image in the base. -/
+theorem hasLiftingProperty_spineMarkedToSharp_iff (p : X ⟶ Y) :
+    HasLiftingProperty spineMarkedToSharp p ↔ ∀ σ : X.toSSet _⦋2⦌,
+      X.toSSet.δ 2 σ ∈ X.marked → X.toSSet.δ 0 σ ∈ X.marked →
+      p.hom.app _ (X.toSSet.δ 1 σ) ∈ Y.marked → X.toSSet.δ 1 σ ∈ X.marked := by
+  rw [hasLiftingProperty_iff_of_hom_eq_id spineMarkedToSharp spineMarkedToSharp_hom]
+  constructor
+  · intro H σ h₂ h₀ h₁
+    let a : spineMarked ⟶ X := ofEdgesHom (SSet.yonedaEquiv.symm σ) (by
+      rintro _ (rfl | rfl) <;>
+        simpa [← SSet.yonedaEquiv_comp, SSet.stdSimplex.δ_comp_yonedaEquiv_symm])
+    have hm (i : Fin 3) : Y.toSSet.δ i (SSet.yonedaEquiv (a.hom ≫ p.hom)) ∈ Y.marked := by
+      rw [SSet.yonedaEquiv_comp, ← SSet.δ_naturality_apply]
+      simp only [a, ofEdgesHom_hom, Equiv.apply_symm_apply]
+      fin_cases i
+      · exact map_mem_marked p h₀
+      · exact h₁
+      · exact map_mem_marked p h₂
+    simpa [a, ← SSet.yonedaEquiv_comp, SSet.stdSimplex.δ_comp_yonedaEquiv_symm] using
+      H a (mem_marked_of_faces _ hm) (SSet.yonedaEquiv (SSet.stdSimplex.δ 1))
+  · intro H a ha
+    have h₀ := map_mem_marked a (e := SSet.yonedaEquiv (SSet.stdSimplex.δ 0))
+      (Or.inr (Or.inr rfl))
+    have h₂ := map_mem_marked a (e := SSet.yonedaEquiv (SSet.stdSimplex.δ 2))
+      (Or.inr (Or.inl rfl))
+    have h₁ := ha (SSet.yonedaEquiv (SSet.stdSimplex.δ 1))
+    simp only [← SSet.yonedaEquiv_comp, SSet.stdSimplex.yonedaEquiv_δ_comp] at h₀ h₁ h₂
+    apply mem_marked_of_faces a.hom
+    intro i
+    fin_cases i
+    · exact h₀
+    · exact H _ h₂ h₀ h₁
+    · exact h₂
+
 /-- The functor `(-)♯` sends a morphism with the right lifting property with respect to the horns
 `Λ[n + 1, i]` with `0 < i` to a morphism with the right lifting property with respect to all marked
 anodyne extensions. -/
@@ -243,6 +287,18 @@ lemma rlp_markedAnodyneExtensions_toUnit_sharp_obj (K : SSet.{u}) [K.KanComplex]
 
 end lifting
 
+/-- A composite of two marked edges is marked if its image is marked and the
+map lifts against marked anodyne extensions. -/
+lemma mem_marked_of_compStruct_of_map {X Y : MarkedSSet.{u}} {p : X ⟶ Y}
+    (hp : markedAnodyneExtensions.rlp p) {x₀ x₁ x₂ : X.toSSet _⦋0⦌}
+    {e₀₁ : SSet.Edge x₀ x₁} {e₁₂ : SSet.Edge x₁ x₂} {e₀₂ : SSet.Edge x₀ x₂}
+    (h : e₀₁.CompStruct e₁₂ e₀₂) (h₀₁ : e₀₁.edge ∈ X.marked) (h₁₂ : e₁₂.edge ∈ X.marked)
+    (hm : p.hom.app _ e₀₂.edge ∈ Y.marked) : e₀₂.edge ∈ X.marked := by
+  have H := (hasLiftingProperty_spineMarkedToSharp_iff p).1
+    (hp _ (markedAnodyneGenerators_le _ .spine)) h.simplex
+  rw [h.d₂, h.d₀, h.d₁] at H
+  exact H h₀₁ h₁₂ hm
+
 section fibrant
 
 variable {X : MarkedSSet.{u}}
@@ -263,14 +319,6 @@ lemma quasicategory_of_rlp_markedAnodyneExtensions
   exact (SSet.quasicategory_iff_of_isTerminal (toUnit X).hom
     (isTerminalTensorUnit.isTerminalObj forget)).2 this
 
-/-- In a fibrant marked simplicial set, a generator of the marked anodyne extensions has a lift
-against every morphism out of its source. -/
-private lemma exists_lift (hX : markedAnodyneExtensions.rlp (toUnit X)) {A B : MarkedSSet.{u}}
-    {i : A ⟶ B} (hi : markedAnodyneGenerators i) (a : A ⟶ X) : ∃ b : B ⟶ X, i ≫ b = a := by
-  have := hX _ (markedAnodyneGenerators_le _ hi)
-  have sq : CommSq a i (toUnit X) (toUnit B) := ⟨toUnit_unique _ _⟩
-  exact ⟨sq.lift, sq.fac_left⟩
-
 /-- In a fibrant marked simplicial set, every morphism from a Kan complex sends all edges to marked
 edges. -/
 lemma map_mem_marked_of_kanComplex (hX : markedAnodyneExtensions.rlp (toUnit X))
@@ -287,127 +335,7 @@ lemma mem_marked_of_compStruct (hX : markedAnodyneExtensions.rlp (toUnit X))
     {x₀ x₁ x₂ : X.toSSet _⦋0⦌} {e₀₁ : SSet.Edge x₀ x₁} {e₁₂ : SSet.Edge x₁ x₂}
     {e₀₂ : SSet.Edge x₀ x₂} (h : e₀₁.CompStruct e₁₂ e₀₂) (h₀₁ : e₀₁.edge ∈ X.marked)
     (h₁₂ : e₁₂.edge ∈ X.marked) : e₀₂.edge ∈ X.marked := by
-  have key := (hasLiftingProperty_iff_of_hom_eq_id spineMarkedToSharp spineMarkedToSharp_hom
-    (toUnit X)).1 (hX _ (markedAnodyneGenerators_le _ .spine))
-  have ha : ∀ e ∈ ({SSet.yonedaEquiv (SSet.stdSimplex.δ 2),
-      SSet.yonedaEquiv (SSet.stdSimplex.δ 0)} : Set (Δ[2] _⦋1⦌)),
-      (SSet.yonedaEquiv.symm h.simplex).app _ e ∈ X.marked := by
-    rintro _ (rfl | rfl) <;>
-      simpa [← SSet.yonedaEquiv_comp, SSet.stdSimplex.δ_comp_yonedaEquiv_symm]
-  simpa [← SSet.yonedaEquiv_comp, SSet.stdSimplex.δ_comp_yonedaEquiv_symm] using
-    key (ofEdgesHom _ ha) (fun _ ↦ mem_tensorUnit_marked _) (SSet.yonedaEquiv (SSet.stdSimplex.δ 1))
-
-private lemma stdSimplex_edge_last_one_eq :
-    SSet.stdSimplex.edge.{u} (0 + 1) (Fin.last 0).castSucc (Fin.last (0 + 1)) (Fin.le_last _) =
-      SSet.yonedaEquiv (𝟙 Δ[1]) := by
-  ext i
-  fin_cases i <;> rfl
-
-private lemma stdSimplex_edge_last_two_eq :
-    SSet.stdSimplex.edge.{u} (1 + 1) (Fin.last 1).castSucc (Fin.last (1 + 1)) (Fin.le_last _) =
-      SSet.yonedaEquiv (SSet.stdSimplex.δ (0 : Fin 3)) := by
-  ext i
-  fin_cases i <;> rfl
-
-private lemma stdSimplex_δ_zero_app_edge (n : ℕ) :
-    (SSet.stdSimplex.δ.{u} (0 : Fin (n + 3))).app _
-        (SSet.stdSimplex.edge (n + 1) (Fin.last n).castSucc (Fin.last (n + 1)) (Fin.le_last _)) =
-      SSet.stdSimplex.edge (n + 2) (Fin.last (n + 1)).castSucc (Fin.last (n + 2))
-        (Fin.le_last _) := by
-  ext i
-  fin_cases i <;> rfl
-
-/-- In a fibrant marked simplicial set, a compatible family of faces of the horn `Λ[n + 2, n + 2]`
-whose face `0` sends the last edge of `Δ[n + 1]` to a marked edge consists of the faces of an
-`(n + 2)`-simplex: the last edge of the horn is the last edge of its face `0`, so the horn
-extends along the generator `lastEdgeHornι (n + 1)`. -/
-private lemma exists_δ_eq_of_isCompatible (hX : markedAnodyneExtensions.rlp (toUnit X)) {n : ℕ}
-    {f : ∀ j : Fin (n + 3), j ≠ Fin.last (n + 2) → (Δ[n + 1] ⟶ X.toSSet)}
-    (hf : SSet.horn.IsCompatible f)
-    (hf₀ : (f 0 (by simp)).app _ (SSet.stdSimplex.edge (n + 1) (Fin.last n).castSucc
-      (Fin.last (n + 1)) (Fin.le_last _)) ∈ X.marked) :
-    ∃ s : X.toSSet _⦋n + 2⦌, ∀ j hj, X.toSSet.δ j s = SSet.yonedaEquiv (f j hj) := by
-  have hmarked : ∀ t ∈ Λ[n + 2, Fin.last (n + 2)].ι.app _ ⁻¹'
-      {SSet.stdSimplex.edge (n + 2) (Fin.last (n + 1)).castSucc (Fin.last (n + 2))
-        (Fin.le_last _)}, hf.desc.app _ t ∈ X.marked := by
-    intro t ht
-    rw [Set.mem_preimage, Set.mem_singleton_iff] at ht
-    obtain rfl : t = (SSet.horn.ι (Fin.last (n + 2)) 0 (by simp)).app _
-        (SSet.stdSimplex.edge (n + 1) (Fin.last n).castSucc (Fin.last (n + 1))
-          (Fin.le_last _)) := by
-      refine injective_of_mono (SSet.Subcomplex.ι.{u} _ |>.app _) (ht.trans ?_)
-      rw [← NatTrans.comp_app_apply, SSet.horn.ι_ι, stdSimplex_δ_zero_app_edge]
-    rwa [hf.desc_app_ι_app]
-  obtain ⟨b, hb⟩ := exists_lift hX (.lastEdgeHorn (n + 1)) (ofEdgesHom hf.desc hmarked)
-  obtain ⟨s, hs⟩ := SSet.yonedaEquiv.symm.surjective b.hom
-  have hι : Λ[n + 2, Fin.last (n + 2)].ι ≫ SSet.yonedaEquiv.symm s = hf.desc := by
-    simpa [hs] using congrArg Hom.hom hb
-  exact ⟨s, fun j hj ↦ by simpa using hf.δ_yonedaEquiv_of_desc_eq hι.symm j hj⟩
-
-/-- In a fibrant marked simplicial set, a marked edge `e : x₀ ⟶ x₁` has a right inverse up to a
-`2`-simplex: filling the horn `Λ[2, 2]` with faces `e` (from `1` to `2`) and `id x₁` (from `0`
-to `2`) gives an edge `g` with `g ≫ e = id x₁`. -/
-private lemma exists_compStruct_id_of_mem_marked (hX : markedAnodyneExtensions.rlp (toUnit X))
-    {x₀ x₁ : X.toSSet _⦋0⦌} (e : SSet.Edge x₀ x₁) (he : e.edge ∈ X.marked) :
-    ∃ g : SSet.Edge x₁ x₀, Nonempty (g.CompStruct e (.id x₁)) := by
-  let f : ∀ j : Fin 3, j ≠ Fin.last 2 → (Δ[1] ⟶ X.toSSet) := fun j _ ↦
-    ![SSet.yonedaEquiv.symm e.edge, SSet.yonedaEquiv.symm (SSet.Edge.id x₁).edge,
-      SSet.yonedaEquiv.symm e.edge] j
-  have hf : SSet.horn.IsCompatible f := by
-    rw [SSet.horn.isCompatible_iff]
-    intro j k hj hk hjk
-    fin_cases j <;> fin_cases k <;> simp at hj hk hjk ⊢
-    simp [f, SSet.stdSimplex.δ_comp_yonedaEquiv_symm, -SSet.Edge.id_edge]
-  obtain ⟨s, hs⟩ := exists_δ_eq_of_isCompatible hX hf (by
-    rw [stdSimplex_edge_last_one_eq]
-    simpa [f] using he)
-  have hs₀ : X.toSSet.δ 0 s = e.edge := by simpa [f] using hs 0 (by decide)
-  have hs₁ : X.toSSet.δ 1 s = (SSet.Edge.id x₁).edge := by
-    simpa [f, -SSet.Edge.id_edge] using hs 1 (by decide)
-  exact ⟨.mk (X.toSSet.δ 2 s)
-    ((SSet.δ_comp_δ_apply (i := 1) (j := 1) le_rfl s).trans (by simp [hs₁, -SSet.Edge.id_edge]))
-    ((SSet.δ_comp_δ_apply (i := 0) (j := 1) (by decide) s).trans (by simp [hs₀])),
-    ⟨.mk s rfl hs₀ hs₁⟩⟩
-
-/-- In a fibrant marked simplicial set, a right inverse `g` of a marked edge `e : x₀ ⟶ x₁` is also
-a left inverse: filling the horn `Λ[3, 3]` with faces given by `g ≫ e = id x₁` (on `1, 2, 3`),
-`id x₀ ≫ e = e` (on `0, 2, 3`) and `e ≫ id x₁ = e` (on `0, 1, 3`), the remaining face exhibits
-`e ≫ g = id x₀`. -/
-private lemma nonempty_compStruct_id_of_mem_marked (hX : markedAnodyneExtensions.rlp (toUnit X))
-    {x₀ x₁ : X.toSSet _⦋0⦌} {e : SSet.Edge x₀ x₁} (he : e.edge ∈ X.marked)
-    {g : SSet.Edge x₁ x₀} (c : g.CompStruct e (.id x₁)) :
-    Nonempty (e.CompStruct g (.id x₀)) := by
-  let f : ∀ j : Fin 4, j ≠ Fin.last 3 → (Δ[2] ⟶ X.toSSet) := fun j _ ↦
-    ![SSet.yonedaEquiv.symm c.simplex,
-      SSet.yonedaEquiv.symm (SSet.Edge.CompStruct.idComp e).simplex,
-      SSet.yonedaEquiv.symm (SSet.Edge.CompStruct.compId e).simplex,
-      SSet.yonedaEquiv.symm c.simplex] j
-  have hf : SSet.horn.IsCompatible f := by
-    rw [SSet.horn.isCompatible_iff]
-    intro j k hj hk hjk
-    fin_cases j <;> fin_cases k <;> simp at hj hk hjk ⊢ <;>
-      simp [f, SSet.stdSimplex.δ_comp_yonedaEquiv_symm, -SSet.Edge.id_edge,
-        -SSet.Edge.CompStruct.idComp_simplex, -SSet.Edge.CompStruct.compId_simplex]
-  obtain ⟨w, hw⟩ := exists_δ_eq_of_isCompatible hX hf (by
-    rw [stdSimplex_edge_last_two_eq, ← SSet.yonedaEquiv_comp]
-    simpa [f, SSet.stdSimplex.δ_comp_yonedaEquiv_symm] using he)
-  exact ⟨.mk (X.toSSet.δ 3 w)
-    ((SSet.δ_comp_δ_apply (i := 2) (j := 2) le_rfl w).trans (by
-      simpa [f, -SSet.Edge.CompStruct.compId_simplex] using
-        congrArg (X.toSSet.δ 2) (hw 2 (by decide))))
-    ((SSet.δ_comp_δ_apply (i := 0) (j := 2) (by decide) w).trans (by
-      simpa [f] using congrArg (X.toSSet.δ 2) (hw 0 (by decide))))
-    ((SSet.δ_comp_δ_apply (i := 1) (j := 2) (by decide) w).trans (by
-      simpa [f, -SSet.Edge.CompStruct.idComp_simplex, -SSet.Edge.id_edge] using
-        congrArg (X.toSSet.δ 2) (hw 1 (by decide))))⟩
-
-/-- In a fibrant marked simplicial set, every marked edge is an equivalence. -/
-lemma isEquivalence_of_mem_marked (hX : markedAnodyneExtensions.rlp (toUnit X))
-    {x₀ x₁ : X.toSSet _⦋0⦌} (e : SSet.Edge x₀ x₁) (he : e.edge ∈ X.marked) :
-    e.IsEquivalence := by
-  obtain ⟨g, ⟨c₁⟩⟩ := exists_compStruct_id_of_mem_marked hX e he
-  obtain ⟨c₂⟩ := nonempty_compStruct_id_of_mem_marked hX he c₁
-  exact SSet.Edge.InvStruct.isEquivalence { inv := g, homInvId := c₂, invHomId := c₁ }
+  exact mem_marked_of_compStruct_of_map hX h h₀₁ h₁₂ (mem_tensorUnit_marked _)
 
 end fibrant
 
