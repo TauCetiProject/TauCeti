@@ -67,12 +67,16 @@ instance strictlyCommPicard : StrictlyCommPicard (quotientGroupoidStack K J) whe
     (PicardGroupoid (Obj.{v} J (quotientGroupoid K) X.as.unop))
   braiding_self_hom x := by exact braiding_self_hom x
   braidedMap f := inferInstanceAs (Obj.pullFunctor.{v} J (quotientGroupoid K) f.as.unop).Braided
-  ε_comp_mapId_hom_app X := by exact pullFunctorε_comp_pullFunctorId_hom_app J K X.as.unop
-  μ_comp_mapId_hom_app x y := by exact pullFunctorμ_comp_pullFunctorId_hom_app x y
-  ε_comp_mapComp_hom_app f g := by
-    exact pullFunctorε_comp_pullFunctorComp_hom_app J K f.as.unop g.as.unop _ rfl
-  μ_comp_mapComp_hom_app f g x y := by
-    exact pullFunctorμ_comp_pullFunctorComp_hom_app x y f.as.unop g.as.unop _ rfl
+  -- The monoidal structures are the fields above. Instance search does not see them here, so `(_)`
+  -- takes them from the expected type.
+  isMonoidal := @Pseudofunctor.IsMonoidal.mk _ _ _ (_) (_)
+    (@PrelaxFunctor.isMonoidal_map₂_of_isLocallyDiscrete _ _ _
+      (quotientGroupoidStack K J).toPrelaxFunctor (_) (_))
+    (fun X ↦ by exact pullFunctorε_comp_pullFunctorId_hom_app J K X.as.unop)
+    (fun x y ↦ by exact pullFunctorμ_comp_pullFunctorId_hom_app x y)
+    (fun f g ↦ by exact pullFunctorε_comp_pullFunctorComp_hom_app J K f.as.unop g.as.unop _ rfl)
+    (fun f g x y ↦ by
+      exact pullFunctorμ_comp_pullFunctorComp_hom_app x y f.as.unop g.as.unop _ rfl)
 
 variable {K}
 
