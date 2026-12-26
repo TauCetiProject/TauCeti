@@ -183,25 +183,6 @@ lemma coe_cellPullbackPairMap_snd_apply (n : ℕ) (x : (cellPullbackPair p C n).
       (TopPair.Hom.snd (cellPullbackPairMap p C n)) x).val = x.val.val.2 :=
   (rfl)
 
-variable (p) in
-/-- The inclusion `(p⁻¹(Sᵏ), p⁻¹(Sᵏ⁻¹)) ⟶ (p⁻¹(Xᵏ), p⁻¹(Xᵏ⁻¹))` of the pair of consecutive preimages
-of skeleta of a subcomplex `S` of `C` into that of `C`. -/
-def preimageSkeletonPairSubcomplexMap (S : Subcomplex C) (k : ℕ) :
-    preimageSkeletonPair p (S : Set B) k ⟶ preimageSkeletonPair p C k :=
-  TopPair.ofInclusionMap _ _
-    ⟨Set.inclusion (preimage_mono (skeletonLT_subcomplex_subset S _)), continuous_inclusion _⟩
-    fun _ hx ↦ skeletonLT_subcomplex_subset S _ hx
-
-/-- The inclusion of the preimages of the skeleta of `S` into those of `C` is the identity on
-points. -/
-@[simp]
-lemma coe_preimageSkeletonPairSubcomplexMap_fst_apply (S : Subcomplex C) (k : ℕ)
-    (y : (preimageSkeletonPair p (S : Set B) k).fst) :
-    (TopPair.Hom.fst (preimageSkeletonPairSubcomplexMap p S k) y).val = y.val := by
-  unfold preimageSkeletonPairSubcomplexMap
-  exact (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ y)).trans
-    (Set.coe_inclusion (preimage_mono (skeletonLT_subcomplex_subset S _)) y)
-
 section Map
 
 variable {E' B' : _root_.TopCat.{u}} [T2Space B'] {C' D' : Set B'} [RelCWComplex C' D']
@@ -215,6 +196,7 @@ def preimageSkeletonPairMap (hfg : f ≫ p' = p ≫ g)
     (hg : ∀ n : ℕ, MapsTo g (skeletonLT C n) (skeletonLT C' n)) (n : ℕ) :
     preimageSkeletonPair p C n ⟶ preimageSkeletonPair p' C' n :=
   TopPair.ofInclusionMap _ _ (f.preimageMapOver hfg (hg (n + 1))).hom fun x hx ↦ by
+    -- Unfold membership in the smaller skeleton inside the larger preimage subtype.
     change (f.preimageMapOver hfg (hg (n + 1)) x : E') ∈ p' ⁻¹' (skeletonLT C' n : Set B')
     rw [f.coe_preimageMapOver_apply]
     exact f.mapsTo_preimage_of_comp_eq_comp hfg (hg n) hx
@@ -227,6 +209,18 @@ lemma coe_preimageSkeletonPairMap_fst_apply (hfg : f ≫ p' = p ≫ g)
     (TopPair.Hom.fst (preimageSkeletonPairMap C C' hfg hg n) x).val = f x.val :=
   (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ x)).trans
     (f.coe_preimageMapOver_apply hfg (hg (n + 1)) x)
+
+/-- Over the identity of the base, the map of skeletal pairs is the restriction of `f`. -/
+lemma preimageSkeletonPairMap_eq_preimagePairMap {E₁ : _root_.TopCat.{u}} {p₁ : E₁ ⟶ B}
+    {f : E ⟶ E₁} (hf : f ≫ p₁ = p) (hfg : f ≫ p₁ = p ≫ 𝟙 B)
+    (hg : ∀ i : ℕ, MapsTo (𝟙 B) (skeletonLT C i) (skeletonLT C i)) (n : ℕ) :
+    preimageSkeletonPairMap C C hfg hg n =
+      TopCat.Hom.preimagePairMap f hf (skeletonLT_subset_skeletonLT_succ C n) := by
+  apply TopPair.hom_ext_of_fst
+  rw [TopCat.Hom.preimagePairMap_fst]
+  ext x
+  exact Subtype.ext ((coe_preimageSkeletonPairMap_fst_apply hfg hg n x).trans
+      (f.coe_preimageMap_apply hf _ x).symm)
 
 variable {gC : _root_.TopCat.of C ⟶ _root_.TopCat.of C'} in
 variable (C C') in

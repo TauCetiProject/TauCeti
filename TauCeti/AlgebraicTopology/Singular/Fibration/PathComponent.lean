@@ -106,7 +106,9 @@ private lemma firstPageCellLeg_comp_subcomplexMap (S : Subcomplex C) (k m : ℕ)
         ((serreSpectralSequenceSubcomplexMap R p S).hom 2 le_rfl).f pq =
       TopPair.singularHomologyMap (cellDiskPullbackPairSubcomplexIso p S k j).hom
           (ModuleCat.of R R) m ≫ firstPageCellLeg R p C k m pq hb ha j.val := by
-  let incl := preimageSkeletonPairSubcomplexMap p S k
+  let incl := preimageSkeletonPairMap (S : Set B) C
+      (p := p) (p' := p) (f := 𝟙 E) (g := 𝟙 B) (by simp)
+      (fun i _ hx ↦ skeletonLT_subcomplex_subset S i hx) k
   have hS := mapsTo_preimageSkeleton_of_mapsTo_skeletonLT (p := p) (p' := p) (f := 𝟙 E)
     (g := 𝟙 B) (by simp) fun n _ hx ↦ skeletonLT_subcomplex_subset S n hx
   -- Through the identifications of the first pages, the morphism is the map of consecutive stages.
@@ -122,7 +124,9 @@ private lemma firstPageCellLeg_comp_subcomplexMap (S : Subcomplex C) (k m : ℕ)
     (preimageSkeleton_add_one_eq_preimage_skeletonLT p k pq.2 hb).symm incl
     (filteredSpaceStepMap (monotone_preimageSkeleton (C := (S : Set B)) p)
       (monotone_preimageSkeleton (C := C) p) (𝟙 E) hS (Int.le_add_one le_rfl))
-    (fun x ↦ (coe_preimageSkeletonPairSubcomplexMap_fst_apply S k x).trans
+    (fun x ↦ (coe_preimageSkeletonPairMap_fst_apply (C := (S : Set B)) (C' := C)
+      (p := p) (p' := p) (f := 𝟙 E) (g := 𝟙 B) (by simp)
+      (fun i _ hx ↦ skeletonLT_subcomplex_subset S i hx) k x).trans
       ((filteredSpaceStepMap_fst_apply _ _ (𝟙 E) hS _ _).trans (by simp)).symm) m
   simp only [firstPageCellLeg, Category.assoc]
   rw [h₁, ← Category.assoc (eqToHom _), ← h₂]

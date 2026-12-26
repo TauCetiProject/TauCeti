@@ -743,6 +743,43 @@ end CategoryTheory.CommSq
 
 namespace TauCeti.TopCat
 
+section OverBase
+
+variable {E E' B : TopCat.{u}} {p : E ⟶ B} {p' : E' ⟶ B} {f : E ⟶ E'}
+  (hp : serreFibrations p) (hp' : serreFibrations p') (hf : f ≫ p' = p)
+  {A : Type w} [Ring A] (R : ModuleCat.{u} A) (k : Type w') [Ring k]
+  [Linear k (ModuleCat.{u} A)] (M : ModuleCat.{u} A) (q : ℕ)
+
+/-- A map of fibrations over the same base induces a morphism of fibre cohomology systems
+by restriction to the fibres. -/
+def serreFiberCohomologyLocalSystemMapOver :
+    serreFiberCohomologyLocalSystem hp' R k M q ⟶ serreFiberCohomologyLocalSystem hp R k M q :=
+  (LocalCoefficientSystem.pullbackIdIso B).inv.app _ ≫
+    (CommSq.mk (hf.trans (Category.comp_id p).symm)).serreFiberCohomologyLocalSystemMap
+      hp hp' R k M q
+
+/-- The map over a fixed base uses the canonical identification with pullback along the identity. -/
+lemma serreFiberCohomologyLocalSystemMapOver_def :
+    serreFiberCohomologyLocalSystemMapOver hp hp' hf R k M q =
+      (LocalCoefficientSystem.pullbackIdIso B).inv.app _ ≫
+        (CommSq.mk (hf.trans (Category.comp_id p).symm)).serreFiberCohomologyLocalSystemMap
+          hp hp' R k M q := (rfl)
+
+/-- At a point of the common base the map is pullback along the restriction to its fibre. -/
+@[simp]
+lemma serreFiberCohomologyLocalSystemMapOver_app (b : FundamentalGroupoid B) :
+    (serreFiberCohomologyLocalSystemMapOver hp hp' hf R k M q).app b =
+      (serreFiberCohomologyLocalSystemObjIso hp' R k M q b).hom ≫
+        _root_.TopCat.singularCohomologyMap
+          ((CommSq.mk (hf.trans (Category.comp_id p).symm)).fiberMap b.as) q ≫
+        (serreFiberCohomologyLocalSystemObjIso hp R k M q b).inv := by
+  -- The pullback along the identity agrees with the original system after unfolding.
+  erw [serreFiberCohomologyLocalSystemMapOver, NatTrans.comp_app,
+    LocalCoefficientSystem.pullbackIdIso_inv_app_app,
+    CommSq.serreFiberCohomologyLocalSystemMap_app, Category.id_comp]
+
+end OverBase
+
 variable {E B B' : TopCat.{u}} {p : E ⟶ B} (hp : serreFibrations p) {A : Type w} [Ring A]
   (R : ModuleCat.{u} A) (k : Type w') [Ring k] [Linear k (ModuleCat.{u} A)] (M : ModuleCat.{u} A)
   (g : B' ⟶ B) (n : ℕ)

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Cohomology.Zero
+public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Zero.RelCWComplex
 public import TauCeti.AlgebraicTopology.Cohomology.Fibration.Naturality
 public import TauCeti.AlgebraicTopology.Cohomology.Fibration.ZeroColumn.LocalCoefficients
 
@@ -265,9 +265,8 @@ theorem serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology_hom_naturali
         (serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology R k M hp q st hs ht).hom =
       (serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology R k M hp' q st hs ht).hom ≫
         LocalCoefficientSystem.cohomologyCoefficientMap
-          ((LocalCoefficientSystem.pullbackIdIso B).inv.app _ ≫
-            (CommSq.mk (hf.trans (Category.comp_id p).symm)).serreFiberCohomologyLocalSystemMap hp
-              hp' (ModuleCat.of R R) k M q) 0 := by
+          (serreFiberCohomologyLocalSystemMapOver hp hp' hf (ModuleCat.of R R) k M q) 0 := by
+  rw [serreFiberCohomologyLocalSystemMapOver_def]
   rw [LocalCoefficientSystem.cohomologyCoefficientMap_comp,
     ← LocalCoefficientSystem.cohomologyPullback_id]
   exact serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology_hom_naturality hp hp' R k M
