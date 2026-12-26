@@ -32,7 +32,8 @@ of `P` with `S'` over `S` (`Over.isPullback_sigmaPresheafRestrict`).
   restriction of `P` along `q : S' ⟶ S` to that of `P`.
 * `CategoryTheory.Over.isPullback_sigmaPresheafRestrict`: the cartesian square.
 * `CategoryTheory.Over.sigmaOverRestrictIso`: the same as an isomorphism with the base change along
-  `q` in `Over (yoneda.obj S')`.
+  `q` in `Over (yoneda.obj S')`. It is natural in `P`
+  (`CategoryTheory.Over.sigmaOverRestrictNatIso`).
 -/
 
 public section
@@ -107,22 +108,42 @@ def sigmaOverFunctor (S : C) : ((Over S)ᵒᵖ ⥤ Type v) ⥤ Over (yoneda.obj 
   map_id _ := Over.OverMorphism.ext sigmaPresheafMap_id
   map_comp _ _ := Over.OverMorphism.ext (sigmaPresheafMap_comp _ _)
 
+/-- The identification of `F.left` with a total presheaf is compatible with the projections to the
+presheaf represented by `S`. -/
+private lemma sigmaPresheafOverYonedaEquivPresheafOverIso_hom_comp_hom (F : Over (yoneda.obj S)) :
+    (sigmaPresheafOverYonedaEquivPresheafOverIso F).hom ≫ F.hom = sigmaPresheafFst _ := by
+  rw [← Iso.eq_inv_comp]
+  refine NatTrans.ext (funext fun T ↦ ConcreteCategory.hom_ext _ _ fun y ↦ ?_)
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply, sigmaPresheafFst_app_apply,
+    sigmaPresheafOverYonedaEquivPresheafOverIso_inv_app_apply_fst]
+
+/-- The identification of `F.left` with a total presheaf is natural in `F`. -/
+private lemma sigmaPresheafOverYonedaEquivPresheafOverIso_hom_naturality
+    {F G : Over (yoneda.obj S)} (f : F ⟶ G) :
+    sigmaPresheafMap ((TauCeti.overYonedaEquivPresheafOver S).functor.map f) ≫
+        (sigmaPresheafOverYonedaEquivPresheafOverIso G).hom =
+      (sigmaPresheafOverYonedaEquivPresheafOverIso F).hom ≫ f.left := by
+  refine NatTrans.ext (funext fun T ↦ ConcreteCategory.hom_ext _ _ fun x ↦ ?_)
+  rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
+    ConcreteCategory.comp_apply, sigmaPresheafMap_app_apply,
+    sigmaPresheafOverYonedaEquivPresheafOverIso_hom_app_apply]
+  -- The image of `f` under the equivalence is by definition `OverArrows.map₁ f.left`
+  -- (`TauCeti.overYonedaEquivPresheafOver_functor_map_app`), which applies `f.left` to the
+  -- underlying section.
+  exact (sigmaPresheafOverYonedaEquivPresheafOverIso_hom_app_apply G T _).trans
+    (OverPresheafAux.OverArrows.map₁_val _ _ _ (Over.w f))
+
 /-- The total presheaf functor is the inverse of the equivalence between presheaves over the
 presheaf represented by `S` and presheaves on `Over S`. -/
 noncomputable def sigmaOverFunctorIsoInverse (S : C) :
     sigmaOverFunctor S ≅ (TauCeti.overYonedaEquivPresheafOver S).inverse :=
   letI E := TauCeti.overYonedaEquivPresheafOver S
   letI e : E.functor ⋙ sigmaOverFunctor S ≅ 𝟭 _ :=
-    NatIso.ofComponents (fun F ↦ Over.isoMk (sigmaPresheafOverYonedaEquivPresheafOverIso F) <| by
-        refine (Iso.eq_inv_comp _).1 ?_
-        ext T y
-        exact (sigmaPresheafOverYonedaEquivPresheafOverIso_inv_app_apply_fst F T y).symm)
-      fun {F G} f ↦ by
-        ext T x
-        exact ((congrArg _ (sigmaPresheafMap_app_apply (E.functor.map f) T x)).trans
-          (sigmaPresheafOverYonedaEquivPresheafOverIso_hom_app_apply G T _)).trans
-            (congrArg (f.left.app T)
-              (sigmaPresheafOverYonedaEquivPresheafOverIso_hom_app_apply F T x)).symm
+    NatIso.ofComponents
+      (fun F ↦ Over.isoMk (sigmaPresheafOverYonedaEquivPresheafOverIso F)
+        (sigmaPresheafOverYonedaEquivPresheafOverIso_hom_comp_hom F))
+      fun f ↦ Over.OverMorphism.ext
+        (sigmaPresheafOverYonedaEquivPresheafOverIso_hom_naturality f)
   (Functor.leftUnitor _).symm ≪≫ Functor.isoWhiskerRight E.counitIso.symm _ ≪≫
     Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft E.inverse e ≪≫ Functor.rightUnitor _
 
@@ -215,5 +236,19 @@ lemma sigmaOverRestrictIso_hom_naturality {P Q : (Over S)ᵒᵖ ⥤ Type v} (φ 
   apply pullback.hom_ext
   · simp [sigmaPresheafMap_whiskerLeft_comp_sigmaPresheafRestrict]
   · simp [h]
+
+/-- Base change of total presheaves as a natural isomorphism: restricting a presheaf along
+`q : S' ⟶ S` and then taking the total presheaf is the same as taking the total presheaf and then
+its base change along `q`. Its components are the isomorphisms `sigmaOverRestrictIso`. -/
+noncomputable def sigmaOverRestrictNatIso (q : S' ⟶ S) :
+    (Functor.whiskeringLeft _ _ _).obj (Over.map q).op ⋙ sigmaOverFunctor S' ≅
+      sigmaOverFunctor S ⋙ Over.pullback (yoneda.map q) :=
+  NatIso.ofComponents (fun P ↦ sigmaOverRestrictIso P q)
+    fun φ ↦ sigmaOverRestrictIso_hom_naturality φ q
+
+@[simp]
+lemma sigmaOverRestrictNatIso_hom_app (q : S' ⟶ S) (P : (Over S)ᵒᵖ ⥤ Type v) :
+    (sigmaOverRestrictNatIso q).hom.app P = (sigmaOverRestrictIso P q).hom :=
+  (rfl)
 
 end CategoryTheory.Over

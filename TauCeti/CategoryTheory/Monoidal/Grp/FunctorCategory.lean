@@ -80,6 +80,11 @@ def toGrpObject (F : C ⥤ GrpCat.{w}) : Grp (C ⥤ Type w) where
         ext X p
         exact mul_inv_cancel p }
 
+/-- The multiplication of `toGrpObject F` is, at `X`, that of the group `F.obj X`. -/
+theorem toGrpObject_mul_app_apply (F : C ⥤ GrpCat.{w}) (X : C) (x y : F.obj X) :
+    (μ[(toGrpObject F).X]).app X (x, y) = x * y :=
+  rfl
+
 /-- A natural transformation of group-valued functors is a morphism of their associated group
 objects in type-valued functors. -/
 def toGrpObjectMap {F G : C ⥤ GrpCat.{w}} (α : F ⟶ G) :
@@ -160,7 +165,11 @@ def fullyFaithfulToGrpObjectFunctor :
     (toGrpObjectFunctor : (C ⥤ GrpCat.{w}) ⥤ Grp (C ⥤ Type w)).FullyFaithful where
   preimage {F G} ψ :=
     { app X := GrpCat.ofHom (MonoidHom.mk' (fun x : F.obj X ↦ (ψ.hom.hom.app X x : G.obj X))
-        fun x y ↦ congr($(IsMonHom.mul_hom (f := ψ.hom.hom)).app X (x, y)))
+        -- Evaluate `μ ≫ ψ = (ψ ⊗ₘ ψ) ≫ μ` at `(x, y)`. By definition `ψ ⊗ₘ ψ` acts
+        -- componentwise, so the right-hand side is `μ` at `(ψ x, ψ y)`.
+        fun x y ↦ (congrArg (ψ.hom.hom.app X) (toGrpObject_mul_app_apply F X x y)).symm.trans <|
+          (congr($(IsMonHom.mul_hom (f := ψ.hom.hom)).app X (x, y))).trans
+            (toGrpObject_mul_app_apply G X _ _))
       naturality X Y f := by
         ext x
         exact NatTrans.naturality_apply ψ.hom.hom f x }

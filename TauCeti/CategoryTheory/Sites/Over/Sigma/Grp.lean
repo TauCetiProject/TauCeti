@@ -11,8 +11,6 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Monoidal.Grp.FunctorCategory
 public import TauCeti.CategoryTheory.Sites.Over.Sigma.Restrict
 
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
-
 /-!
 # The group object of a presheaf of groups on a slice category
 
@@ -118,6 +116,15 @@ private lemma exists_mul_eq {Q : (Over S)ᵒᵖ ⥤ Type v} [MonObj Q]
     by rw [Category.assoc, Functor.Monoidal.μ_snd, lift_snd],
     by rw [Category.assoc, Hom.mul_def, Functor.obj.μ_def]⟩
 
+/-- Postcomposition with `sigmaOverMap φ` applies `φ` in the fibres. -/
+private lemma comp_sigmaOverMap_left_app_of_eq {Q R : (Over S)ᵒᵖ ⥤ Type v} (c : A ⟶ sigmaOver Q)
+    (φ : Q ⟶ R) {T : Cᵒᵖ} {t : A.left.obj T} {k : T.unop ⟶ S} {x : Q.obj (op (mk k))}
+    (hx : c.left.app T t = ⟨k, x⟩) :
+    (c ≫ sigmaOverMap φ).left.app T t = ⟨k, φ.app _ x⟩ := by
+  rw [Over.comp_left, NatTrans.comp_app, ConcreteCategory.comp_apply, hx]
+  -- The morphism underlying `sigmaOverMap φ` is `sigmaPresheafMap φ` by definition.
+  exact sigmaPresheafMap_app_apply φ T _
+
 variable (a b : A ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) (T : Cᵒᵖ) (t : A.left.obj T)
 
 /-- The product of two points of the group object of `P` is computed in the fibres: on a section
@@ -130,15 +137,18 @@ lemma sigmaOver_mul_left_app_of_eq {h : T.unop ⟶ S} {s s' : P.obj (op (mk h))}
     c.left.app T t = ⟨k, x⟩ := ⟨_, _, rfl⟩
   have key {g : A ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)} {φ}
       (hg : g = c ≫ (sigmaOverFunctor S).map φ) : g.left.app T t = ⟨k, φ.app _ x⟩ := by
-    subst hg
-    exact (congrArg ((sigmaPresheafMap φ).app T) hx).trans (sigmaPresheafMap_app_apply φ T _)
-  obtain rfl : k = h := congrArg Sigma.fst ((key h₁).symm.trans ha)
+    rw [hg]
+    exact comp_sigmaOverMap_left_app_of_eq c φ hx
+  -- The projections of `Q ⊗ Q` are componentwise those of a product of types, by definition
+  -- (`Functor.Monoidal.fst_app`, `Functor.Monoidal.snd_app`): they send `x` to `x.1` and `x.2`.
+  have hx₁ : a.left.app T t = ⟨k, x.1⟩ := key h₁
+  have hx₂ : b.left.app T t = ⟨k, x.2⟩ := key h₂
+  obtain rfl : k = h := congrArg Sigma.fst (hx₁.symm.trans ha)
   obtain rfl : x.1 = s := sigma_mk_injective (β := fun k : T.unop ⟶ S ↦ P.obj (op (mk k)))
-    ((key h₁).symm.trans ha)
+    (hx₁.symm.trans ha)
   obtain rfl : x.2 = s' := sigma_mk_injective (β := fun k : T.unop ⟶ S ↦ P.obj (op (mk k)))
-    ((key h₂).symm.trans hb)
-  -- The multiplication of `Functor.toGrpObject P` is that of the groups `P Y` by definition.
-  exact key h₃
+    (hx₂.symm.trans hb)
+  exact (key h₃).trans (congrArg (Sigma.mk k) (Functor.toGrpObject_mul_app_apply P _ x.1 x.2))
 
 /-- A point of the total presheaf of `P` sends a section `t` to the fibre over the image of `t` in
 `h_S`. -/
@@ -274,49 +284,35 @@ section Restrict
 
 variable (P : (Over S)ᵒᵖ ⥤ GrpCat.{v}) (q : S' ⟶ S)
 
-/-- **Base change of the group object of a presheaf of groups**, on underlying objects: for
-`q : S' ⟶ S`, the total presheaf of the restriction to `Over S'` of a presheaf of groups `P` is the
-base change along `q` of the total presheaf of `P`. It is `sigmaOverRestrictIso` for the presheaf of
-sets underlying `P`; here the source has the group law of the restriction of `P`. -/
-private def sigmaGrpRestrictIsoX :
-    sigmaOver (((Over.map q).op ⋙ P) ⋙ CategoryTheory.forget GrpCat) ≅
-      (Over.pullback (yoneda.map q)).obj (sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) :=
-  sigmaOverRestrictIso (P ⋙ CategoryTheory.forget GrpCat) q
-
-/-- The identification of the total presheaf of the restriction of `P` along `q` with a base change
-is a homomorphism of group objects over `h_{S'}`. -/
-private instance isMonHom_sigmaGrpRestrictIsoX_hom : IsMonHom (sigmaGrpRestrictIsoX P q).hom := by
-  let e := (sigmaGrpRestrictIsoX P q).hom
-  have h {A : Over (yoneda.obj S')}
-      (a b : A ⟶ sigmaOver (((Over.map q).op ⋙ P) ⋙ CategoryTheory.forget GrpCat)) :
-      (a * b) ≫ e = (a ≫ e) * (b ≫ e) := by
-    -- Compare the transposes, which are points of the group object of `P`.
-    apply ((Over.mapPullbackAdj (yoneda.map q)).homEquiv _ _).symm.injective
-    rw [Adjunction.homEquiv_symm_mul]
-    ext T t
-    obtain ⟨s, hs⟩ := exists_sigmaOver_left_app_eq a T t
-    obtain ⟨s', hs'⟩ := exists_sigmaOver_left_app_eq b T t
-    have he {h : T.unop ⟶ S'}
-        {x : A ⟶ sigmaOver (((Over.map q).op ⋙ P) ⋙ CategoryTheory.forget GrpCat)}
-        {r : P.obj (op (mk (h ≫ q)))} (hx : x.left.app T t = ⟨h, r⟩) :
-        (((Over.mapPullbackAdj (yoneda.map q)).homEquiv _ _).symm (x ≫ e)).left.app T t =
-          ⟨h ≫ q, r⟩ := by
-      have h₁ : (((Over.mapPullbackAdj (yoneda.map q)).homEquiv _ _).symm (x ≫ e)).left =
-          x.left ≫ sigmaPresheafRestrict q (P ⋙ CategoryTheory.forget GrpCat) := by
-        rw [mapPullbackAdj_homEquiv_symm_left, Over.comp_left, Category.assoc]
-        -- `e` is the morphism of `sigmaOverRestrictIso` by definition (`sigmaGrpRestrictIsoX`).
-        exact congrArg (x.left ≫ ·) (sigmaOverRestrictIso_hom_left_fst _ q)
-      rw [h₁, NatTrans.comp_app, ConcreteCategory.comp_apply, hx]
-      exact sigmaPresheafRestrict_app_apply q _ T _
-    exact (he (sigmaOver_mul_left_app_of_eq a b T t hs hs')).trans
-      (sigmaOver_mul_left_app_of_eq _ _ T t (he hs) (he hs')).symm
-  exact (isMonHom_iff_forall_mul_comp _).2 fun _ ↦ h
+/-- The group object of the restriction of `P` along `q` is the restriction of the group object of
+`P`, as presheaves of sets on `Over S'`. -/
+private def toGrpObjectRestrictIso : Functor.toGrpObject ((Over.map q).op ⋙ P) ≅
+    ((Functor.whiskeringLeft _ _ _).obj (Over.map q).op).mapGrp.obj (Functor.toGrpObject P) :=
+  Grp.mkIso (.refl _)
 
 /-- **Base change of the group object of a presheaf of groups.** For `q : S' ⟶ S`, the group object
-of the restriction of `P` to `Over S'` is the base change along `q` of the group object of `P`. -/
+of the restriction of `P` to `Over S'` is the base change along `q` of the group object of `P`. It
+is the image of the group object of `P` under the natural isomorphism `sigmaOverRestrictNatIso q`
+of functors preserving finite products. -/
 def sigmaGrpRestrictIso : (sigmaGrp S').obj ((Over.map q).op ⋙ P) ≅
     (Over.pullback (yoneda.map q)).mapGrp.obj ((sigmaGrp S).obj P) :=
-  Grp.mkIso' (sigmaGrpRestrictIsoX P q)
+  (sigmaOverFunctor S').mapGrp.mapIso (toGrpObjectRestrictIso P q) ≪≫
+    Functor.mapGrpCompIso.symm.app (Functor.toGrpObject P) ≪≫
+    (Functor.mapGrpNatIso (sigmaOverRestrictNatIso q)).app (Functor.toGrpObject P) ≪≫
+    Functor.mapGrpCompIso.app (Functor.toGrpObject P)
+
+/-- The isomorphism of objects over `h_{S'}` underlying `sigmaGrpRestrictIso` is
+`sigmaOverRestrictIso`. -/
+lemma sigmaGrpRestrictIso_hom_hom_hom : (sigmaGrpRestrictIso P q).hom.hom.hom =
+    (sigmaOverRestrictIso (P ⋙ CategoryTheory.forget GrpCat) q).hom := by
+  -- On underlying objects, the four factors of `sigmaGrpRestrictIso` are by definition the image of
+  -- an identity, an identity, the component of `sigmaOverRestrictNatIso q` and an identity.
+  have h : (sigmaGrpRestrictIso P q).hom.hom.hom =
+      (sigmaOverFunctor S').map (𝟙 (((Over.map q).op ⋙ P) ⋙ CategoryTheory.forget GrpCat)) ≫
+        𝟙 _ ≫ (sigmaOverRestrictNatIso q).hom.app (P ⋙ CategoryTheory.forget GrpCat) ≫ 𝟙 _ :=
+    rfl
+  rw [h, Functor.map_id, Category.id_comp, Category.id_comp, Category.comp_id,
+    sigmaOverRestrictNatIso_hom_app]
 
 /-- After projection to the total presheaf of `P`, the isomorphism `sigmaGrpRestrictIso` is the
 morphism `(h, s) ↦ (h ≫ q, s)`. -/
@@ -325,9 +321,7 @@ lemma sigmaGrpRestrictIso_hom_left_fst :
     (sigmaGrpRestrictIso P q).hom.hom.hom.left ≫
         pullback.fst (sigmaPresheafFst (P ⋙ CategoryTheory.forget GrpCat)) (yoneda.map q) =
       sigmaPresheafRestrict q (P ⋙ CategoryTheory.forget GrpCat) := by
-  rw [sigmaGrpRestrictIso, Grp.mkIso'_hom_hom_hom, sigmaGrpRestrictIsoX]
-  -- The objects over `h_{S'}` underlying the two group objects are those of `sigmaOverRestrictIso`
-  -- only after unfolding `sigmaGrp` and `Functor.mapGrp`, so `rw` does not apply here.
+  rw [sigmaGrpRestrictIso_hom_hom_hom]
   exact sigmaOverRestrictIso_hom_left_fst _ q
 
 /-- The base change isomorphism `sigmaGrpRestrictIso` is natural in the presheaf of groups. -/
@@ -337,9 +331,9 @@ lemma sigmaGrpRestrictIso_hom_naturality {P Q : (Over S)ᵒᵖ ⥤ GrpCat.{v}} (
       (sigmaGrpRestrictIso P q).hom ≫
         (Over.pullback (yoneda.map q)).mapGrp.map ((sigmaGrp S).map φ) := by
   apply Grp.hom_ext
-  -- The morphisms underlying `(sigmaGrp S).map φ`, `sigmaGrpRestrictIso` and the image of a
-  -- homomorphism under `Functor.mapGrp` are by definition `sigmaOverMap`, `sigmaOverRestrictIso`
-  -- and the image of the underlying morphism.
+  rw [Grp.comp_hom_hom, Grp.comp_hom_hom, sigmaGrpRestrictIso_hom_hom_hom,
+    sigmaGrpRestrictIso_hom_hom_hom, sigmaGrp_map_hom_hom, Functor.mapGrp_map_hom_hom,
+    sigmaGrp_map_hom_hom]
   exact sigmaOverRestrictIso_hom_naturality
     (Functor.whiskerRight φ (CategoryTheory.forget GrpCat)) q
 
