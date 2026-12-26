@@ -41,7 +41,9 @@ A normal scheme is its own normalization along a dominant quasi-compact open imm
 (`Hom.isIso_fromNormalization_of_isOpenImmersion`). More generally, if `W` maps to a normal scheme
 `T` by a dominant open immersion and `T` is integral over `Y`, then `T` is the relative
 normalization of `Y` in `W` when the composite is quasi-compact
-(`Hom.isIso_normalizationDesc_of_isOpenImmersion`).
+(`Hom.isIso_normalizationDesc_of_isOpenImmersion`). Consequently, a lift through an integral
+morphism from a dense quasi-compact open of a normal scheme extends uniquely to that scheme
+(`Hom.existsUnique_extension_of_isIntegralHom`).
 
 ## References
 
@@ -180,5 +182,31 @@ theorem Hom.isIso_normalizationDesc_of_isOpenImmersion {W T Y : Scheme.{u}}
   rw [← Hom.normalizationCompIntegralInv_fromNormalization,
     ← Hom.normalizationCompIntegralIso_inv]
   infer_instance
+
+/-- A lift through an integral morphism on a dense quasi-compact open of a normal
+scheme extends uniquely over the whole scheme. -/
+theorem Hom.existsUnique_extension_of_isIntegralHom {U X Y S : Scheme.{u}}
+    [IsNormalScheme X] (j : U ⟶ X) [IsOpenImmersion j] [IsDominant j] [QuasiCompact j]
+    (f : X ⟶ S) (q : Y ⟶ S) [IsIntegralHom q] (g : U ⟶ Y) (hg : g ≫ q = j ≫ f) :
+    ∃! a : X ⟶ Y, a ≫ q = f ∧ j ≫ a = g := by
+  -- The graph of the given lift factors through the relative normalization.
+  let b := pullback.lift j g hg.symm
+  have hb : j = b ≫ pullback.fst f q := (pullback.lift_fst ..).symm
+  let c := j.normalizationDesc b (pullback.fst f q) hb
+  have hc : c ≫ pullback.fst f q = j.fromNormalization := j.normalizationDesc_comp ..
+  have := j.isIso_fromNormalization_of_isOpenImmersion
+  let a := inv j.fromNormalization ≫ c ≫ pullback.snd f q
+  have ha : a ≫ q = f := by
+    unfold a
+    rw [Category.assoc, Category.assoc, ← pullback.condition, ← Category.assoc c,
+      hc, IsIso.inv_hom_id_assoc]
+  have hja : j ≫ a = g := by
+    unfold a
+    have hj : j ≫ inv j.fromNormalization = j.toNormalization := by
+      rw [IsIso.comp_inv_eq, Hom.toNormalization_fromNormalization]
+    rw [← Category.assoc, hj, ← Category.assoc, show j.toNormalization ≫ c = b from
+      j.toNormalization_normalizationDesc .., pullback.lift_snd]
+  exact ⟨a, ⟨ha, hja⟩, fun _ h ↦
+    ext_of_isDominant_of_isSeparated q (h.1.trans ha.symm) j (h.2.trans hja.symm)⟩
 
 end AlgebraicGeometry.Scheme

@@ -110,6 +110,17 @@ theorem isNowhereDense_centre (f : X ⟶ Y) [IsModification f] : IsNowhereDense 
     Scheme.Hom.compl_centre]
   exact dense_isoLocus f
 
+/-- A reduced modification has no nontrivial endomorphisms over its base. -/
+theorem eq_id_of_comp_eq [IsReduced X] (f : X ⟶ Y) [IsModification f]
+    {a : X ⟶ X} (ha : a ≫ f = f) : a = 𝟙 X := by
+  let U := f ⁻¹ᵁ f.isoLocus
+  have := Opens.isDominant_ι (witness_isoLocus f).dense_preimage
+  have hr : Set.range (U.ι ≫ f) ⊆ f.isoLocus := Set.range_subset_iff.mpr fun x ↦ x.property
+  apply ext_of_isDominant_of_isSeparated f (ha.trans (Category.id_comp f).symm) U.ι
+  rw [Category.comp_id]
+  exact (f.eq_liftOfRangeSubsetIsoLocus hr _ (by rw [Category.assoc, ha])).trans
+    (f.eq_liftOfRangeSubsetIsoLocus hr _ rfl).symm
+
 end IsModification
 
 end TauCeti.AlgebraicGeometry
