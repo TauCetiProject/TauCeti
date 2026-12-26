@@ -117,7 +117,8 @@ theorem exists_mem_affineWeylGroup_apply_eq_self_and_apply_eq [Fintype ι] {x y 
   rw [AffineEquiv.coe_mul, Function.comp_apply] at hux
   -- the distance has not changed, so the reflection fixes `y`
   have hinv : P.CorootForm (u x - u y) (u x - u y) = P.CorootForm (x - y) (x - y) := by
-    rw [← vsub_eq_sub (u x), ← AffineEquiv.linear_apply_vsub, vsub_eq_sub]
+    rw [AffineEquiv.apply_eq_linear_add u x, AffineEquiv.apply_eq_linear_add u y,
+      add_sub_add_right_eq_sub, ← map_sub]
     exact P.corootForm_apply_apply_of_mem_closure_range_coreflection
       (P.mem_affineWeylGroup_iff.mp hu).1 _ _
   rw [huy, hux, hkey] at hinv
@@ -144,7 +145,7 @@ private theorem root'_sub_mul_root'_apply_sub_neg {x y : N}
     simp only [root', root_neg_index, map_neg, LinearMap.neg_apply]
   have hsep (i : ι) (m : ℤ) : ¬((m : K) < P.root' i x ∧ P.root' i y < m) := fun h ↦
     notMem_empty (i, m) (hy ▸ P.mem_separatingAffineRoots.mpr h)
-  obtain ⟨⟨i, m⟩, him⟩ := nonempty_iff_ne_empty.mpr hne
+  obtain ⟨⟨i, m⟩, him⟩ := ne_empty_iff_nonempty.mp hne
   obtain ⟨hx, hux⟩ := P.mem_separatingAffineRoots.mp him
   have hiy : P.root' i y = m := by
     refine le_antisymm ?_ (not_lt.mp fun h ↦ hsep i m ⟨hx, h⟩)
