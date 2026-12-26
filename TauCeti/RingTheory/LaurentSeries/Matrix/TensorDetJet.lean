@@ -48,8 +48,7 @@ theorem le_orderTop_det_map_sub_iff_jet [Fintype n] [DecidableEq n] (φ : R →+
   rw [← RingHom.mapMatrix_apply, ← RingHom.map_det,
     le_orderTop_mapRingHom_sub_iff_jet φ hd hg]
   dsimp only
-  rw [AlgHom.map_det, RingHom.map_det]
-  rfl
+  rw [AlgHom.map_det, RingHom.map_det, AlgHom.mapMatrix_apply, RingHom.mapMatrix_apply]
 
 /-- The tensor product of the extended matrices agrees with `C` in degrees below
 `k` exactly when the Kronecker product of the extended jets agrees with the jet of
@@ -72,8 +71,10 @@ theorem forall_le_orderTop_kronecker_sub_iff_jet (φ : R →+* S)
       single_mul_single, one_mul]
   dsimp only
   rw [← map_kronecker, ← map_kronecker, ← map_kronecker, ← Matrix.ext_iff]
-  exact forall_congr' fun i ↦ forall_congr' fun j ↦
-    le_orderTop_mapRingHom_sub_iff_jet φ
-      (congrArg (fun M ↦ M i j) he) (congrArg (fun M ↦ M i j) hc) k
+  simp only [Matrix.sub_apply, Matrix.map_apply]
+  refine forall_congr' fun i ↦ forall_congr' fun j ↦ ?_
+  apply le_orderTop_mapRingHom_sub_iff_jet φ (a := a + b)
+  · simpa only [Matrix.map_apply, Matrix.smul_apply, smul_eq_mul] using congr($he i j)
+  · simpa only [Matrix.map_apply, Matrix.smul_apply, smul_eq_mul] using congr($hc i j)
 
 end TauCeti.LaurentSeries

@@ -409,10 +409,23 @@ noncomputable abbrev jetMap {S : Type*} [CommRing S] (φ : R →+* S) (N : ℕ) 
 
 /-- **Jets are natural in the coefficient ring.** For a ring homomorphism `φ : R →+* S`, the image
 in `S[X]/(X ^ N)` of the `N`-jet of `f` is the `N`-jet of the image of `f`. -/
-theorem map_jet {S : Type*} [CommRing S] (φ : R →+* S) (f : R⟦X⟧) :
-    AdjoinRoot.map φ (Polynomial.X ^ N : R[X]) (Polynomial.X ^ N : S[X]) (by simp) (jet R N f) =
-      jet S N (map φ f) := by
+@[simp] theorem map_jet {S : Type*} [CommRing S] (φ : R →+* S) (f : R⟦X⟧) :
+    jetMap φ N (jet R N f) = jet S N (map φ f) := by
   rw [jet_apply, AdjoinRoot.map_mk, jet_apply, trunc_map]
+
+variable (R N) in
+/-- The identity on coefficients induces the identity on jets. -/
+@[simp] theorem jetMap_id : jetMap (RingHom.id R) N = RingHom.id _ := by
+  apply RingHom.ext
+  intro x
+  obtain ⟨f, rfl⟩ := jet_surjective x
+  rw [map_jet, map_id, id_eq, RingHom.id_apply]
+
+variable (N) in
+/-- Composing coefficient changes on jets agrees with changing coefficients once. -/
+theorem jetMap_comp {S T : Type*} [CommRing S] [CommRing T] (φ : R →+* S) (ψ : S →+* T) :
+    (jetMap ψ N).comp (jetMap φ N) = jetMap (ψ.comp φ) N :=
+  AdjoinRoot.map_comp_map φ ψ _ _ _ _ _
 
 /-- Changing coefficients of a jet commutes with truncation to any shorter length. -/
 theorem algHomOfDvd_jetMap {S : Type*} [CommRing S] (φ : R →+* S) {M : ℕ} (h : N ≤ M)

@@ -39,7 +39,7 @@ theorem le_orderTop_iff_jet_eq_zero {f : R⸨X⸩} {p : R⟦X⟧} {a : ℤ}
   constructor
   · intro hf n hn
     have he := hc n
-    simp [PowerSeries.coeff_coe] at he
+    rw [ofPowerSeries_apply_coeff] at he
     exact he.trans (hf _ (WithTop.coe_lt_coe.mpr (by omega)))
   · intro hp i hi
     have hlt : i < k := WithTop.coe_lt_coe.mp hi
