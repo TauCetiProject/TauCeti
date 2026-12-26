@@ -28,7 +28,9 @@ splitting `ℓ`-modular system for `Δ`: every subgroup, centralizer and
 quotient of `Δ` has exponent dividing `e`, so the one system at `v` splits them all.
 
 Splitting is asserted over `K` only. That the residue field `k₀` also splits `Δ` and its
-subgroups is a separate step and is not part of this bundle.
+subgroups is a separate step and is not part of this bundle; it is
+`TauCeti.finrank_end_eq_one_residueField_adicCompletionIntegers_of_isPrimitiveRoot` in
+`TauCeti.RepresentationTheory.Modular.Splitting.ResidueField`.
 
 This file bundles these properties, each proved elsewhere for the completion of a
 cyclotomic field, into the single package `TauCeti.Cyclotomic.IsSplittingModularSystem`,
