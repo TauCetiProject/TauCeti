@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.DimensionShifting.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.ConnectingMap
-import Mathlib.Algebra.FiveLemma
+import TauCeti.Algebra.Category.ModuleCat.Topology.FiveLemma
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 import TauCeti.RepresentationTheory.Homological.ContCohomology.DegreeZero
 
@@ -68,24 +68,6 @@ variable [CompactSpace G]
   [ContinuousSMul G B]
   {C : Type u} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
 
-/-- The right-exact five lemma for topological modules, with surjectivity of the last maps of the
-rows given by exactness before a zero module. Stated for general objects: elaborating these steps on
-the cohomology groups themselves exceeds the heartbeat limit. -/
-private theorem bijective_hom_of_right_exact {X₁ X₂ X₃ Y₁ Y₂ Y₃ : TopModuleCat ℤ} {f₁ : X₁ ⟶ X₂}
-    {f₂ : X₂ ⟶ X₃} {g₁ : Y₁ ⟶ Y₂} {g₂ : Y₂ ⟶ Y₃} {i₁ : X₁ ⟶ Y₁} {i₂ : X₂ ⟶ Y₂} {i₃ : X₃ ⟶ Y₃}
-    {Z W : TopModuleCat ℤ} {k : X₃ ⟶ Z} {l : Y₃ ⟶ W} (hZ : Subsingleton Z) (hW : Subsingleton W)
-    (sq₁ : f₁ ≫ i₂ = i₁ ≫ g₁) (sq₂ : f₂ ≫ i₃ = i₂ ≫ g₂)
-    (hf : Function.Exact f₁.hom f₂.hom) (hg : Function.Exact g₁.hom g₂.hom)
-    (hi₁ : Function.Surjective i₁.hom) (hi₂ : Function.Bijective i₂.hom)
-    (hk : Function.Exact f₂.hom k.hom) (hl : Function.Exact g₂.hom l.hom) :
-    Function.Bijective i₃.hom :=
-  LinearMap.bijective_of_surjective_of_bijective_of_right_exact f₁.hom.toLinearMap
-    f₂.hom.toLinearMap g₁.hom.toLinearMap g₂.hom.toLinearMap i₁.hom.toLinearMap
-    i₂.hom.toLinearMap i₃.hom.toLinearMap
-    (LinearMap.ext fun x ↦ (ConcreteCategory.congr_hom sq₁ x).symm)
-    (LinearMap.ext fun x ↦ (ConcreteCategory.congr_hom sq₂ x).symm) hf hg hi₁ hi₂
-    (fun x ↦ (hk x).1 (hZ.elim _ _)) fun x ↦ (hl x).1 (hW.elim _ _)
-
 omit [CompactSpace G] [ContinuousSMul G B] in
 /-- Inflation from the invariants is natural in the projection of a short exact sequence. -/
 private theorem coeffMap_proj_comp_fixedPointsInfl (S : DiscreteShortExact G A B C)
@@ -123,12 +105,11 @@ private theorem bijective_fixedPointsInfl_succ (S : DiscreteShortExact G A B C)
   have hδ : SN.delta n ≫ fixedPointsInfl N A (n + 1) = fixedPointsInfl N C n ≫ S.delta n := by
     rw [fixedPointsInfl, fixedPointsInfl, Category.assoc]
     exact S.delta_infl N SN hincl hproj n
-  exact bijective_hom_of_right_exact
-    ‹Subsingleton (continuousCohomology (n + 1)
-      (ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N B)))›
-    ‹Subsingleton (continuousCohomology (n + 1) (ofDiscreteModule ℤ G B))›
+  exact TopModuleCat.bijective_of_surjective_of_bijective_of_right_exact
     (coeffMap_proj_comp_fixedPointsInfl N S SN hproj n) hδ (SN.longExact_exact₃ n)
-    (S.longExact_exact₃ n) hB hC (SN.longExact_exact₁ n) (S.longExact_exact₁ n)
+    (S.longExact_exact₃ n) hB hC
+    (fun x ↦ (SN.longExact_exact₁ n x).1 (Subsingleton.elim _ _))
+    (fun x ↦ (S.longExact_exact₁ n x).1 (Subsingleton.elim _ _))
 
 variable [TotallyDisconnectedSpace G]
 
