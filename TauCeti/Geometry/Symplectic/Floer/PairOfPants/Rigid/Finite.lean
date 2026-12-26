@@ -55,7 +55,11 @@ The solutions are considered as maps on `S`: their values at the two punctures a
 ## Main results
 
 All of them are under the standing assumptions above, in particular for nondegenerate end orbits.
+The first one does not need the bounds on `J`, `J'` and `G'`.
 
+* `TauCeti.SymplecticForm.exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub`: solutions
+  with fixed actions that converge in `C¹`, locally uniformly on `S`, converge in `W^{1,p}` for
+  every `1 ≤ p < ∞`.
 * `TauCeti.SymplecticForm.eventually_eqOn_of_mem_floerPairsOfPants_of_injective`: regular rigid
   pairs of pants are isolated.
 * `TauCeti.SymplecticForm.finite_image_domRestrict_floerPairsOfPants_of_injective`: finiteness when
@@ -93,9 +97,9 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {B : Set V}
 
 /-- Floer pairs of pants `w_k` with the same actions as a Floer pair of pants `v`, converging to it
-in `C¹` locally uniformly on `S`, converge to it in `W^{1,p}`; and `v` has bounded derivative in the
-cylindrical metric. -/
-private theorem exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub
+in `C¹` locally uniformly on `S`, converge to it in `W^{1,p}` for every `1 ≤ p < ∞`; and `v` has
+bounded derivative in the cylindrical metric. -/
+theorem exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hH : ∀ q, Periodic (H q) 1) (hB : IsCompact B)
@@ -128,7 +132,6 @@ private theorem exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub
       Tendsto (fun k ↦ eLpNorm (orthonormalJet cylindricalWeight (w k - v)) p
         (areaMeasure thricePuncturedSphereReal cylindricalWeight)) l (𝓝 0) := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hS := isOpen_thricePuncturedSphereReal
   have hws (k : ι) := contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp))
     (hKt.of_le (by simp)) hJ (hw k)
   -- The end Hamiltonians are smooth, as `K` is.
@@ -159,15 +162,12 @@ private theorem exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub
       hJet hL hnd hy hyper hyB hv₁ (fun r ↦ (hyv r).tendsto_at 0)
       (fun r ↦ (hA r).symm ▸ tendsto_hamiltonianAction_of_mem_floerPairsOfPants hv r)
       (fun k ↦ (hws k).of_le (hle (n := 3))) (R₁ := max T₀ 1)
-      (fun r k ζ hζ ↦ mapsTo_of_mem_floerPairsOfPants (hw k) (hmem r ζ hζ)) (fun r k ζ hζ ↦ ?_)
+      (fun r k ζ hζ ↦ mapsTo_of_mem_floerPairsOfPants (hw k) (hmem r ζ hζ)) (fun r k ζ hζ ↦
+        isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_mem_floerPairsOfPants (hKH r)
+          (hH r) (hHd r) (hJeq r) (hw k) ((le_max_left _ _).trans hζ)
+          (zero_lt_one.trans_le ((le_max_right _ _).trans hζ)))
       (fun r ↦ .of_forall fun k ↦
         (hA r).symm ▸ tendsto_hamiltonianAction_of_mem_floerPairsOfPants (hw k) r) hwv hdwv p hpt⟩
-  have hζT : T₀ ≤ ζ.1 := (le_max_left _ _).trans hζ
-  rw [← hJeq r ζ hζT]
-  exact isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart (hKH r) (hH r) (hHd r) hζT
-    (((contDiffOn_one_of_mem_floerPairsOfPants (hw k)).contDiffAt
-      (hS.mem_nhds (hmem r ζ hζ))).differentiableAt one_ne_zero)
-    (isComplexLinearMap_of_mem_floerPairsOfPants (hw k) (hmem r ζ hζ))
 
 /-- **A regular rigid Floer pair of pants is isolated.** Let `K` be equal to `H_q(t) dt` beyond `T₀`
 on each end `q`, for `1`-periodic Hamiltonians `H_q`, and let the perturbation and `J(z, x)` be

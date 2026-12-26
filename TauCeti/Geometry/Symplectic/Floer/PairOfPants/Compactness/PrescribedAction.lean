@@ -49,6 +49,9 @@ with `s → ∞` at the puncture.
   `exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants`: along an end `r`
   with nondegenerate orbits a Floer pair of pants converges to an orbit of action `a_r`.
 * `TauCeti.SymplecticForm.hamiltonianAction_comp_positiveEndChart_mem_Icc`: the action window.
+* In the same namespace,
+  `isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_mem_floerPairsOfPants`: read in an
+  end chart, a Floer pair of pants solves the Floer equation of the end datum.
 * `TauCeti.SymplecticForm.exists_subseq_tendstoLocallyUniformlyOn_fderiv_floerPairsOfPants`:
   compactness up to breaking at the ends.
 
@@ -250,6 +253,29 @@ theorem hamiltonianAction_comp_positiveEndChart_mem_Icc
     (hvE.trans (setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants hu))
     (tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu r) hs
   rwa [max_eq_left hE₀] at h
+
+/-- **The ends of a Floer pair of pants solve the end Floer equation.** Let `K` be equal to
+`H_r(t) dt` beyond `T₀` on the end `r`, and suppose that beyond `T₀` the structures `J(z, x)` read
+in its positive end chart `φ'_r` are `J_r(t, x)`. Then at every point `ζ` of the chart with `s ≥ T₀`
+and `s > 0`, a Floer pair of pants `u` read in the chart solves the Floer equation of the end
+Hamiltonian `H'_r` and the structures `J_r`. -/
+theorem isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_mem_floerPairsOfPants
+    {r : Puncture} (hKH : ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
+      K w x = H r (r.endCoord w).im x • r.endAngularForm w)
+    (hH : Periodic (H r) 1) (hHd : ∀ t, Differentiable ℝ (H r t))
+    {Je : ℝ → V → AlmostComplexStructure V}
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je ζ.2) {E : ℝ}
+    {a : Puncture → ℝ} {u : ℝ × ℝ → V} (hu : u ∈ ω.floerPairsOfPants K J H B E a) {ζ : ℝ × ℝ}
+    (hζT : T₀ ≤ ζ.1) (hζ : 0 < ζ.1) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Je ζ.2 ((u ∘ positiveEndChart r) ζ))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H r w.2)
+        (u ∘ positiveEndChart r) ζ : ℝ × ℝ →ₗ[ℝ] V) := by
+  have hz := positiveEndChart_mem_thricePuncturedSphereReal (q := r) hζ
+  rw [← hJeq ζ hζT]
+  exact isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart hKH hH hHd hζT
+    (((contDiffOn_one_of_mem_floerPairsOfPants hu).contDiffAt
+      (isOpen_thricePuncturedSphereReal.mem_nhds hz)).differentiableAt one_ne_zero)
+    (isComplexLinearMap_of_mem_floerPairsOfPants hu hz)
 
 end NormedSpace
 
