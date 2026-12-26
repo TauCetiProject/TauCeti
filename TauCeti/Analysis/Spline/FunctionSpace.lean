@@ -25,26 +25,30 @@ equal to the piece `s j` on `[x j, x (j + 1))`, and to the last piece also at th
 `x (K + 1)`. At an interior breakpoint of multiplicity `n + 1` the two adjacent pieces may have
 different values, and the function takes the value from the right.
 
-For strictly increasing breakpoints a tuple of pieces is determined by its function, so the space
-of spline functions is linearly equivalent to `splineSpace n K x mult` and has the same dimension
-`n + 1 + ∑ i, mult i`. Over `ℝ`, the spline functions are described without reference to the
-divisibility condition on the jumps: they are the piecewise polynomial functions of degree at most
-`n` that are of class `C^(n - mult i)` at each interior breakpoint `x (i + 1)` with `mult i ≤ n`.
+Over an integral domain with a dense order and for strictly increasing breakpoints, a tuple of
+pieces is determined by its function, so the space of spline functions is linearly equivalent to
+`splineSpace n K x mult`. For multiplicities `mult i ≤ n + 1` it therefore has dimension
+`n + 1 + ∑ i, mult i`. Over `ℝ`, again for strictly increasing breakpoints, the spline functions
+are described without reference to the divisibility condition on the jumps: they are the piecewise
+polynomial functions of degree at most `n` that are of class `C^(n - mult i)` at each interior
+breakpoint `x (i + 1)` with `mult i ≤ n`.
 
 ## Main definitions
 
 * `TauCeti.splineEval x`: the linear map from tuples of polynomial pieces to functions on
   `[x 0, x (K + 1)]`.
 * `TauCeti.splineFunctionSpace n K x mult`: the space of spline functions on `[x 0, x (K + 1)]`.
-* `TauCeti.splineFunctionEquiv`: for strictly increasing breakpoints, the linear equivalence of
-  `splineSpace n K x mult` with `splineFunctionSpace n K x mult`.
+* `TauCeti.splineFunctionEquiv`: over an integral domain with a dense order and for strictly
+  increasing breakpoints, the linear equivalence of `splineSpace n K x mult` with
+  `splineFunctionSpace n K x mult`.
 
 ## Main statements
 
-* `TauCeti.splineEval_injective`: for strictly increasing breakpoints, the function determines
-  the pieces.
-* `TauCeti.finrank_splineFunctionSpace`: the dimension of the space of spline functions.
-* `TauCeti.domRestrict_mem_splineFunctionSpace_iff`: the description by smoothness.
+* `TauCeti.splineEval_injective`: over an integral domain with a dense order and for strictly
+  increasing breakpoints, the function determines the pieces.
+* `TauCeti.finrank_splineFunctionSpace`: the dimension of the space of spline functions, for
+  multiplicities `mult i ≤ n + 1`.
+* `TauCeti.domRestrict_mem_splineFunctionSpace_iff`: the description by smoothness over `ℝ`.
 
 ## References
 
