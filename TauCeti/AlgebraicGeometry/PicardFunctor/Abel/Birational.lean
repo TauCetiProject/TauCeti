@@ -40,6 +40,8 @@ preimage of its image.
   representing `Divᵍ` and `Picᵍ` are birational over the ground field.
 * `TauCeti.AlgebraicGeometry.isModification_abelMorphismOfDegree_genus`: the Abel map is a
   modification.
+* `TauCeti.AlgebraicGeometry.isModification_abelJacobiMorphismOfDegree_genus`: for a pointed curve,
+  the normalized map `E ↦ 𝒪(E - g • x₀)` to the Jacobian is a modification.
 
 ## References
 
@@ -185,5 +187,17 @@ theorem isModification_abelMorphismOfDegree_genus :
       infer_instance
     exact .of_comp _ P.hom
   exists_isIso_morphismRestrict := exists_isIso_morphismRestrict_abelMorphismOfDegree_genus rD rP hd
+
+/-- For a pointed smooth proper geometrically connected curve of genus `g` over a field, with
+Jacobian `J`, the normalized Abel–Jacobi map `E ↦ 𝒪(E - g • x₀)` from effective divisors of
+degree `g` to `J` is a modification: proper, and an isomorphism over a dense open of `J` with
+dense preimage. -/
+theorem isModification_abelJacobiMorphismOfDegree_genus {x₀ : Spec (.of k) ⟶ C}
+    (hx₀ : x₀ ≫ π = 𝟙 _) {J : Over (Spec (.of k))}
+    (hPic : ((relativePicardDegreeZeroFppfSheaf π).obj ⋙ forget AddCommGrpCat).RepresentableBy J)
+    (hd : C.genus k = d) :
+    IsModification (abelJacobiMorphismOfDegree π hx₀ hPic rD).left := by
+  rw [← abelMorphismOfDegree_relativePicardDegreeRepresentableByOfBasePoint]
+  exact isModification_abelMorphismOfDegree_genus rD _ hd
 
 end TauCeti.AlgebraicGeometry

@@ -189,11 +189,8 @@ theorem abelJacobiMapOfDegreeToPicZeroFppf_app_surjective
     (baseChangeSection f x₀ hx₀ (Over.mk g))
     (baseChangeSection_fst f x₀ hx₀ (Over.mk g))).surjective
   let T := op (Over.mk g)
-  let B : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj T :=
-    ⟨_, graphDivisor_basePoint_pow_mem_relativeEffectiveCartierDegreeSubfunctor_obj f hx₀ d T⟩
-  let b := (abelMapOfDegreeToPicardDegreeFppf f d).app T (ULift.up B)
   intro σ
-  let a := relativePicardDegreeTranslateEquiv f 0 d (zero_add _) b
+  let a := relativePicardDegreeTranslateEquiv f 0 d (zero_add _) (basePointClass f hx₀ d T)
     ((relativePicardDegreeZeroFppfSheafIso f).hom.app T σ)
   obtain ⟨⟨D⟩, hD⟩ :=
     abelMapOfDegreeToPicardDegreeFppf_app_surjective_of_sheafification f g

@@ -5,25 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Smooth.Birational
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Smooth.HighDegree
 
 /-!
-# Smoothness and birationality of the normalized Abel–Jacobi maps
+# Smoothness of the normalized Abel–Jacobi maps
 
 For a pointed curve over a field, an object `J` representing the degree-zero part of the Picard
 functor also represents the degree-`d` part, and under this identification the normalized
 Abel–Jacobi morphism `E ↦ 𝒪(E - d • x₀)` from `Divᵈ` to `J` is the Abel morphism `E ↦ 𝒪(E)`
-(`TauCeti.AlgebraicGeometry.exists_representableBy_abelMorphismOfDegree_eq`). The smoothness and
-birationality theorems for the Abel morphism therefore hold for the normalized Abel–Jacobi morphism
-to the Jacobian.
+(`TauCeti.AlgebraicGeometry.abelMorphismOfDegree_relativePicardDegreeRepresentableByOfBasePoint`).
+The smoothness theorem for the Abel morphism in large degree therefore holds for the normalized
+Abel–Jacobi morphism to the Jacobian.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.smooth_abelJacobiMorphismOfDegree_left_of_field`: for a pointed curve
   of genus `g` over a field, the normalized map is smooth for `d ≥ 2g - 1`.
-* `TauCeti.AlgebraicGeometry.isModification_abelJacobiMorphismOfDegree_genus`: it is a
-  modification for `d = g`.
 
 ## References
 
@@ -56,19 +53,7 @@ effective divisors of degree `d` to the Jacobian is smooth. -/
 theorem smooth_abelJacobiMorphismOfDegree_left_of_field
     (hd : 2 * (C.genus k : ℤ) - 2 < d) :
     Smooth (abelJacobiMorphismOfDegree (C ↘ Spec (.of k)) hx₀ hPic rD).left := by
-  obtain ⟨rP, h⟩ := exists_representableBy_abelMorphismOfDegree_eq _ hx₀ d hPic
-  rw [← h rD]
-  exact smooth_abelMorphismOfDegree_left_of_field k rD rP hd
-
-variable {k} in
-/-- For a pointed smooth proper geometrically connected curve of genus `g` over a field, with
-Jacobian `J`, the normalized Abel–Jacobi map `E ↦ 𝒪(E - g • x₀)` from effective divisors of
-degree `g` to `J` is a modification: proper, and an isomorphism over a dense open of `J` with
-dense preimage. -/
-theorem isModification_abelJacobiMorphismOfDegree_genus (hd : C.genus k = d) :
-    IsModification (abelJacobiMorphismOfDegree (C ↘ Spec (.of k)) hx₀ hPic rD).left := by
-  obtain ⟨rP, h⟩ := exists_representableBy_abelMorphismOfDegree_eq _ hx₀ d hPic
-  rw [← h rD]
-  exact isModification_abelMorphismOfDegree_genus rD rP hd
+  rw [← abelMorphismOfDegree_relativePicardDegreeRepresentableByOfBasePoint]
+  exact smooth_abelMorphismOfDegree_left_of_field k rD _ hd
 
 end TauCeti.AlgebraicGeometry
