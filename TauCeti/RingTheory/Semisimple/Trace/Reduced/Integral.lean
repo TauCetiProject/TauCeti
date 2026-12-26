@@ -56,7 +56,8 @@ private theorem isIntegral_semisimpleReducedTrace_of_isCentral (Z : Type*) [Fiel
 /-- **Reduced traces of integral elements are integral.** Let `F` be a field which is an algebra
 over `R`, and `B` a finite-dimensional semisimple `F`-algebra. The reduced trace of an element of
 `B` integral over `R` is integral over `R`. -/
-theorem isIntegral_semisimpleReducedTrace [FiniteDimensional F B] [IsSemisimpleRing B] {b : B} (hb : IsIntegral R b) :
+theorem isIntegral_semisimpleReducedTrace [FiniteDimensional F B] [IsSemisimpleRing B] {b : B}
+    (hb : IsIntegral R b) :
     IsIntegral R (semisimpleReducedTrace F B b) := by
   classical
   obtain ⟨n, D, d, _, _, _, _, ⟨e⟩⟩ :=

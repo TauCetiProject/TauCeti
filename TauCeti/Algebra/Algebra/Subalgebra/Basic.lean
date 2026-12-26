@@ -272,8 +272,8 @@ theorem comp_codRestrictOfInjective (A₀ : Subalgebra R B) (f : A →ₐ[R] A')
 
 end CodRestrictOfInjective
 
-/-- The underlying submodule of the image of an `R`-subalgebra under an equivalence of `S`-algebras is
-the image of its underlying submodule under the equivalence of `S`-modules, restricted to `R`. -/
+/-- The underlying submodule of the image of an `R`-subalgebra under an equivalence of `S`-algebras
+is the image of its underlying submodule under the equivalence of `S`-modules, restricted to `R`. -/
 theorem toSubmodule_map_restrictScalars_algEquiv {R S A B : Type*} [CommSemiring R] [CommSemiring S]
     [Semiring A] [Semiring B] [Algebra R S] [Algebra S A] [Algebra S B] [Algebra R A] [Algebra R B]
     [IsScalarTower R S A] [IsScalarTower R S B] (e : A ≃ₐ[S] B) (O : Subalgebra R A) :
