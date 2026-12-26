@@ -36,6 +36,8 @@ Let `G` be an affine group over `k` with coordinate Hopf algebra `H`, and let `L
 * `TauCeti.GaloisPoints.smul_ofCocharacter`: the Galois action on the values of a cocharacter.
 * `TauCeti.GaloisPoints.ofCocharacter_injective`: a cocharacter is determined by its values.
 * `TauCeti.GaloisPoints.scalarConjCocharacter_smul`: the Galois action on conjugate cocharacters.
+* `TauCeti.GaloisPoints.smul_scalarConjCocharacter_eq_self_iff`: the condition `Ad(g) ∘ σ(ν) = ν`
+  in terms of the values of `ν`.
 -/
 
 public section
@@ -191,7 +193,29 @@ theorem smul_trivialCocharacter (g : GaloisPoints k H L) :
     g • trivialCocharacter L (L ⊗[k] H) = trivialCocharacter L (L ⊗[k] H) := by
   rw [smul_cocharacter_def, BialgHom.conjCocharacter_trivialCocharacter]
 
+/-- The conjugacy class of the trivial cocharacter contains only the trivial cocharacter. -/
+@[simp]
+theorem quotientMk_eq_quotientMk_trivialCocharacter_iff
+    {ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L} :
+    (Quotient.mk _ ν : MulAction.orbitRel.Quotient (GaloisPoints k H L) _) =
+        Quotient.mk _ (trivialCocharacter L (L ⊗[k] H)) ↔
+      ν = trivialCocharacter L (L ⊗[k] H) := by
+  rw [TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq]
+  simp [smul_eq_iff_eq_inv_smul]
+
 end Conj
+
+/-- **The condition `Ad(g) ∘ σ(ν) = ν` on values**: if `L` is a domain with infinitely many units,
+for instance an infinite field, it means that `g σ(ν(z)) = ν(σ z) g` for all `z ∈ Lˣ`. -/
+theorem smul_scalarConjCocharacter_eq_self_iff [CommRing L] [IsDomain L] [Infinite Lˣ] [Algebra k L]
+    [CommSemiring H] [HopfAlgebra k H] {σ : L ≃ₐ[k] L} {g : GaloisPoints k H L}
+    {ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L} :
+    g • ν.scalarConjCocharacter σ = ν ↔
+      ∀ z : Lˣ, g * σ • ofCocharacter ν z = ofCocharacter ν (σ • z) * g := by
+  refine ⟨fun h z ↦ ?_, fun h ↦ ofCocharacter_injective (MonoidHom.ext fun z ↦ ?_)⟩
+  · rw [smul_ofCocharacter, ← mul_inv_eq_iff_eq_mul, ← ofCocharacter_smul, h]
+  · obtain ⟨z, rfl⟩ := MulAction.surjective σ z
+    rw [ofCocharacter_smul, ← smul_ofCocharacter, h, mul_inv_cancel_right]
 
 section Central
 

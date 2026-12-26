@@ -118,13 +118,6 @@ variable (ν : ℂ ⊗[ℝ] H →ₐc[ℂ] LaurentPolynomial ℂ) (J : GaloisPoi
   (hJ : J * Complex.conjAe • J = ofCocharacter ν (-1))
   (hν : J • ν.scalarConjCocharacter Complex.conjAe = ν)
 
-include hν in
-/-- The relation `J σ(ν(z)) = ν(conj z) J` that `J σ(ν) J⁻¹ = ν` gives on points. -/
-private theorem mul_conj_smul_ofCocharacter (z : ℂˣ) :
-    J * Complex.conjAe • ofCocharacter ν z = ofCocharacter ν (star z) * J := by
-  have hz : Complex.conjAe • z = star z := Units.ext (by simp)
-  rw [smul_ofCocharacter, hz, ← mul_inv_eq_iff_eq_mul, ← ofCocharacter_smul, hν]
-
 /-- The algebraic 1-cocycle `(ν, x)` of `W_ℝ` with `x(j) = J`, for a cocharacter `ν` of `G_ℂ` and a
 point `J ∈ G(ℂ)` with `J σ(J) = ν(-1)` and `J σ(ν) J⁻¹ = ν`. -/
 noncomputable def algebraicCocycleOfJ : AlgebraicCocycle groupExtension H :=
@@ -139,7 +132,8 @@ noncomputable def algebraicCocycleOfJ : AlgebraicCocycle groupExtension H :=
             simp)
         fun z ↦ by
           ext1
-          · simpa using mul_conj_smul_ofCocharacter ν J hν z
+          · have hz : Complex.conjAe • z = star z := Units.ext (by simp)
+            simpa [hz] using smul_scalarConjCocharacter_eq_self_iff.mp hν z
           · simp)
       (hom_ext (by ext; simp) (by simp)))
     fun z ↦ by simp

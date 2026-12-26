@@ -162,13 +162,6 @@ theorem newtonPoint_map (φ : H' →ₐc[k] H) (x : AlgebraicH1 S H) :
   rw [map_mk, newtonPoint_mk, newtonPoint_mk, AlgebraicCocycle.newtonPoint_map,
     mapCocharacterQuotient_mk]
 
-/-- The Newton point of a class is trivial exactly when that of a representative is. -/
-theorem newtonPoint_mk_eq_mk_trivialCocharacter_iff {b : AlgebraicCocycle S H} :
-    newtonPoint (mk b) = Quotient.mk _ (trivialCocharacter L (L ⊗[k] H)) ↔
-      b.newtonPoint = trivialCocharacter L (L ⊗[k] H) := by
-  rw [newtonPoint_mk, TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq]
-  simp [smul_eq_iff_eq_inv_smul]
-
 /-- **Classes for a trivial Galois group.** If `Gal(L/k)` is trivial, for instance if `L = k`, an
 algebraic 1-cocycle is the same as its Newton point, so the Newton map identifies `H¹_alg(W, G(L))`
 with the set of conjugacy classes of cocharacters of `G_L`. -/
@@ -223,8 +216,8 @@ theorem isBasic_of_isCocomm [Coalgebra.IsCocomm k H] (x : AlgebraicH1 S H) : x.I
 theorem isBasic_of_newtonPoint_eq_mk_trivialCocharacter {x : AlgebraicH1 S H}
     (hx : x.newtonPoint = Quotient.mk _ (trivialCocharacter L (L ⊗[k] H))) : x.IsBasic := by
   obtain ⟨b, rfl⟩ := mk_surjective x
-  rw [isBasic_mk_iff, newtonPoint_mk_eq_mk_trivialCocharacter_iff.mp hx]
-  rw [BialgHom.toAlgHom_convOne]
+  rw [newtonPoint_mk, quotientMk_eq_quotientMk_trivialCocharacter_iff] at hx
+  rw [isBasic_mk_iff, hx, BialgHom.toAlgHom_convOne]
   exact HopfAlgebra.isCentralPoint_one
 
 variable (S H) in
@@ -302,9 +295,9 @@ theorem mem_range_ofNonabelianH1_iff [DiscreteTopology (L ≃ₐ[k] L)] {x : Alg
   · rintro ⟨x, rfl⟩
     exact newtonPoint_ofNonabelianH1 x
   · obtain ⟨b, rfl⟩ := mk_surjective x
+    rw [newtonPoint_mk, quotientMk_eq_quotientMk_trivialCocharacter_iff]
     intro hb
-    obtain ⟨c, rfl⟩ := AlgebraicCocycle.mem_range_inflate_iff.mpr
-      (newtonPoint_mk_eq_mk_trivialCocharacter_iff.mp hb)
+    obtain ⟨c, rfl⟩ := AlgebraicCocycle.mem_range_inflate_iff.mpr hb
     refine ⟨.mk (CrossedCocycle.nonabelianCocycleEquiv (fun _ _ ↦ by simp) c), ?_⟩
     rw [ofNonabelianH1_mk, ← CrossedCocycle.nonabelianCocycleEquiv_symm_apply,
       Equiv.symm_apply_apply]

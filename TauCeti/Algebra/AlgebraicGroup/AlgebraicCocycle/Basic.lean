@@ -117,15 +117,11 @@ def ofCrossedCocycle (hS : ∀ w z, w * S.inl z * w⁻¹ = S.inl (S.rightHom w �
   newtonPoint := ν
   toCrossedCocycle := x
   apply_inl := hx
-  apply_smul_scalarConjCocharacter w := ofCocharacter_injective <| MonoidHom.ext fun z ↦ by
-    -- Evaluate `x` on both sides of `w * z' = σ(z') * w`, where `z = σ(z')`.
-    obtain ⟨z, rfl⟩ := MulAction.surjective (S.rightHom w) z
+  apply_smul_scalarConjCocharacter w := smul_scalarConjCocharacter_eq_self_iff.mpr fun z ↦ by
+    -- Evaluate `x` on both sides of `w * z = σ(z) * w`, where `w` maps to `σ`.
     have h := congrArg x (mul_inv_eq_iff_eq_mul.mp (hS w z))
     rw [x.apply_mul, x.apply_mul, hx, hx] at h
-    simp only [MonoidHom.comp_apply, S.rightHom_inl, map_one, MulAut.one_apply,
-      MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
-      smul_ofCocharacter] at h
-    rw [ofCocharacter_smul, h, mul_inv_cancel_right]
+    simpa using h
 
 variable (hS : ∀ w z, w * S.inl z * w⁻¹ = S.inl (S.rightHom w • z))
   (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L)
