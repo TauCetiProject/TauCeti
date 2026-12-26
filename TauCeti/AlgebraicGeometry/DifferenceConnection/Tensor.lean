@@ -389,43 +389,44 @@ private theorem underlying_map (f : A ⟶ B) :
   apply ObjectProperty.hom_ext
   exact (fiberMap_hom f).symm
 
-private theorem forgetFiniteProjective_map_hom
-    {M N : (FrobeniusModuleCat.isFiniteProjective σ.hom.functionFieldMap.hom).FullSubcategory}
-    (f : M ⟶ N) :
-    ((FrobeniusModuleCat.forgetFiniteProjective σ.hom.functionFieldMap.hom).map f).hom =
-      f.hom.hom.f := rfl
-
+-- In the four comparisons below, the tensor and unit carriers of finite
+-- projective Frobenius modules and the carriers of the genericFiberFunctor
+-- objects reduce to the corresponding generic fibers when cancelling identities.
 private theorem underlying_μ (A B : WithRationalHom σ) :
     μ (underlying σ) A B = μ (genericFiber X) A.bundle B.bundle := by
   apply ObjectProperty.hom_ext
   unfold underlying
   rw [comp_μ, genericFiberFunctor_μ, ObjectProperty.FullSubcategory.comp_hom]
-  erw [ObjectProperty.lift_ι_comp_μ_hom, FrobeniusModuleCat.forget_μ, Category.id_comp]
-  rw [forgetFiniteProjective_map_hom, tensorComparison_hom_hom, tensorFrobeniusIso_hom_hom_f]
+  erw [FrobeniusModuleCat.forgetFiniteProjective_μ_hom, Category.id_comp]
+  rw [FrobeniusModuleCat.forgetFiniteProjective_map_hom,
+    tensorComparison_hom_hom, tensorFrobeniusIso_hom_hom_f]
 
 private theorem underlying_δ (A B : WithRationalHom σ) :
     δ (underlying σ) A B = δ (genericFiber X) A.bundle B.bundle := by
   apply ObjectProperty.hom_ext
   unfold underlying
   rw [comp_δ, genericFiberFunctor_δ, ObjectProperty.FullSubcategory.comp_hom]
-  erw [ObjectProperty.lift_ι_comp_δ_hom, FrobeniusModuleCat.forget_δ, Category.comp_id]
-  rw [forgetFiniteProjective_map_hom, tensorComparison_inv_hom, tensorFrobeniusIso_inv_hom_f]
+  erw [FrobeniusModuleCat.forgetFiniteProjective_δ_hom, Category.comp_id]
+  rw [FrobeniusModuleCat.forgetFiniteProjective_map_hom,
+    tensorComparison_inv_hom, tensorFrobeniusIso_inv_hom_f]
 
 private theorem underlying_ε :
     ε (underlying σ) = ε (genericFiber X) := by
   apply ObjectProperty.hom_ext
   unfold underlying
   rw [comp_ε, genericFiberFunctor_ε, ObjectProperty.FullSubcategory.comp_hom]
-  erw [ObjectProperty.lift_ι_comp_ε_hom, FrobeniusModuleCat.forget_ε, Category.id_comp]
-  rw [forgetFiniteProjective_map_hom, unitComparison_hom_hom, unitFrobeniusIso_hom_hom_f]
+  erw [FrobeniusModuleCat.forgetFiniteProjective_ε_hom, Category.id_comp]
+  rw [FrobeniusModuleCat.forgetFiniteProjective_map_hom,
+    unitComparison_hom_hom, unitFrobeniusIso_hom_hom_f]
 
 private theorem underlying_η :
     η (underlying σ) = η (genericFiber X) := by
   apply ObjectProperty.hom_ext
   unfold underlying
   rw [comp_η, genericFiberFunctor_η, ObjectProperty.FullSubcategory.comp_hom]
-  erw [ObjectProperty.lift_ι_comp_η_hom, FrobeniusModuleCat.forget_η, Category.comp_id]
-  rw [forgetFiniteProjective_map_hom, unitComparison_inv_hom, unitFrobeniusIso_inv_hom_f]
+  erw [FrobeniusModuleCat.forgetFiniteProjective_η_hom, Category.comp_id]
+  rw [FrobeniusModuleCat.forgetFiniteProjective_map_hom,
+    unitComparison_inv_hom, unitFrobeniusIso_inv_hom_f]
 
 /-- The associator acts on fibers by the corresponding bundle map. -/
 @[simp] theorem fiberMap_associator_hom (A B C : WithRationalHom σ) :
@@ -504,6 +505,68 @@ end WithRationalHom
   erw [WithRationalHom.fiberMap_tensorHom, toWithRationalHom_map_fiberMap,
     toWithRationalHom_map_fiberMap, toWithRationalHom_map_fiberMap, tensorHom_hom_hom]
   exact map_tensor (genericFiber X) f.hom.hom g.hom.hom
+
+@[simp] theorem toWithRationalHom_map_whiskerLeft (E : RationalDifferenceConnection σ)
+    (g : F ⟶ F') :
+    (toWithRationalHom σ).map (E ◁ g) =
+      (toWithRationalHom σ).obj E ◁ (toWithRationalHom σ).map g := by
+  rw [← id_tensorHom, toWithRationalHom_map_tensorHom,
+    CategoryTheory.Functor.map_id, id_tensorHom]
+
+@[simp] theorem toWithRationalHom_map_whiskerRight (f : E ⟶ E')
+    (F : RationalDifferenceConnection σ) :
+    (toWithRationalHom σ).map (f ▷ F) =
+      (toWithRationalHom σ).map f ▷ (toWithRationalHom σ).obj F := by
+  rw [← tensorHom_id, toWithRationalHom_map_tensorHom,
+    CategoryTheory.Functor.map_id, tensorHom_id]
+
+-- Passing to rational maps and forming the tensor or unit in either order gives
+-- definitionally equal bundles. We use this to compare maps on generic fibers.
+@[simp] theorem toWithRationalHom_map_associator_hom (E F G : RationalDifferenceConnection σ) :
+    (toWithRationalHom σ).map (α_ E F G).hom =
+      (α_ ((toWithRationalHom σ).obj E) ((toWithRationalHom σ).obj F)
+        ((toWithRationalHom σ).obj G)).hom := by
+  apply WithRationalHom.hom_ext
+  erw [toWithRationalHom_map_fiberMap, WithRationalHom.fiberMap_associator_hom]
+  exact congrArg (genericFiber X).map (associator_hom_hom_hom E F G)
+
+@[simp] theorem toWithRationalHom_map_associator_inv (E F G : RationalDifferenceConnection σ) :
+    (toWithRationalHom σ).map (α_ E F G).inv =
+      (α_ ((toWithRationalHom σ).obj E) ((toWithRationalHom σ).obj F)
+        ((toWithRationalHom σ).obj G)).inv := by
+  apply WithRationalHom.hom_ext
+  erw [toWithRationalHom_map_fiberMap, WithRationalHom.fiberMap_associator_inv]
+  exact congrArg (genericFiber X).map (associator_inv_hom_hom E F G)
+
+-- Keep the four unitor formulas out of the simp set. The lax and oplax
+-- unitality rules expand the unitors on the right back into mapped unitors.
+theorem toWithRationalHom_map_leftUnitor_hom (E : RationalDifferenceConnection σ) :
+    (toWithRationalHom σ).map (λ_ E).hom =
+      (λ_ ((toWithRationalHom σ).obj E)).hom := by
+  apply WithRationalHom.hom_ext
+  erw [toWithRationalHom_map_fiberMap, WithRationalHom.fiberMap_leftUnitor_hom]
+  exact congrArg (genericFiber X).map (leftUnitor_hom_hom_hom E)
+
+theorem toWithRationalHom_map_leftUnitor_inv (E : RationalDifferenceConnection σ) :
+    (toWithRationalHom σ).map (λ_ E).inv =
+      (λ_ ((toWithRationalHom σ).obj E)).inv := by
+  apply WithRationalHom.hom_ext
+  erw [toWithRationalHom_map_fiberMap, WithRationalHom.fiberMap_leftUnitor_inv]
+  exact congrArg (genericFiber X).map (leftUnitor_inv_hom_hom E)
+
+theorem toWithRationalHom_map_rightUnitor_hom (E : RationalDifferenceConnection σ) :
+    (toWithRationalHom σ).map (ρ_ E).hom =
+      (ρ_ ((toWithRationalHom σ).obj E)).hom := by
+  apply WithRationalHom.hom_ext
+  erw [toWithRationalHom_map_fiberMap, WithRationalHom.fiberMap_rightUnitor_hom]
+  exact congrArg (genericFiber X).map (rightUnitor_hom_hom_hom E)
+
+theorem toWithRationalHom_map_rightUnitor_inv (E : RationalDifferenceConnection σ) :
+    (toWithRationalHom σ).map (ρ_ E).inv =
+      (ρ_ ((toWithRationalHom σ).obj E)).inv := by
+  apply WithRationalHom.hom_ext
+  erw [toWithRationalHom_map_fiberMap, WithRationalHom.fiberMap_rightUnitor_inv]
+  exact congrArg (genericFiber X).map (rightUnitor_inv_hom_hom E)
 
 @[simp] theorem forgetBundle_μ (E F : RationalDifferenceConnection σ) :
     μ (forgetBundle σ) E F = 𝟙 (E.bundle ⊗ F.bundle) := (rfl)

@@ -300,6 +300,28 @@ noncomputable abbrev forgetFiniteProjective :
   (finiteProjectiveModules S).lift ((isFiniteProjective σ).ι ⋙ forget σ) fun M ↦
     finiteProjectiveModules_iff.mpr (isFiniteProjective_iff.mp M.property)
 
+open Functor.LaxMonoidal Functor.OplaxMonoidal
+
+theorem forgetFiniteProjective_map_hom
+    {M N : (isFiniteProjective σ).FullSubcategory} (f : M ⟶ N) :
+    ((forgetFiniteProjective σ).map f).hom = f.hom.hom.f := (rfl)
+
+theorem forgetFiniteProjective_μ_hom (M N : (isFiniteProjective σ).FullSubcategory) :
+    (μ (forgetFiniteProjective σ) M N).hom = 𝟙 (M.obj.carrier ⊗ N.obj.carrier) := by
+  erw [ObjectProperty.lift_ι_comp_μ_hom, forget_μ]
+
+theorem forgetFiniteProjective_δ_hom (M N : (isFiniteProjective σ).FullSubcategory) :
+    (δ (forgetFiniteProjective σ) M N).hom = 𝟙 (M.obj.carrier ⊗ N.obj.carrier) := by
+  erw [ObjectProperty.lift_ι_comp_δ_hom, forget_δ]
+
+theorem forgetFiniteProjective_ε_hom :
+    (ε (forgetFiniteProjective σ)).hom = 𝟙 (𝟙_ (ModuleCat.{u} S)) := by
+  erw [ObjectProperty.lift_ι_comp_ε_hom, forget_ε]
+
+theorem forgetFiniteProjective_η_hom :
+    (η (forgetFiniteProjective σ)).hom = 𝟙 (𝟙_ (ModuleCat.{u} S)) := by
+  erw [ObjectProperty.lift_ι_comp_η_hom, forget_η]
+
 instance : (forgetFG σ).ReflectsIsomorphisms := by
   have : (forgetFG σ ⋙ (ModuleCat.isFG S).ι).ReflectsIsomorphisms :=
     inferInstanceAs ((isFG σ).ι ⋙ forget σ).ReflectsIsomorphisms
