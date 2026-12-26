@@ -5,13 +5,14 @@ Authors: Bastiaan Braams, Claude
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.Cholesky.Basic
-import Mathlib.Analysis.CStarAlgebra.Matrix
 import TauCeti.Analysis.Matrix.LDL
 import TauCeti.Analysis.Matrix.Triangular
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Cholesky.Equiv
@@ -53,6 +54,12 @@ of the positive definite matrix `Aᴴ A`, and the reduced QR factorization is un
 * `TauCeti.exists_phase_tendsto_of_tendsto_mul`: the QR factorization is continuous up to phases:
   if `P k * V k` tends to a nonsingular `U * T`, with `P k`, `U` unitary and `V k`, `T` upper
   triangular, then `P k * S k → U` and `(S k)ᴴ * V k → T` for some phase matrices `S k`.
+* `TauCeti.norm_sub_le_card_mul_of_mul_eq_mul`: if `Q₀ * M = W * V` with `Q₀`, `W` real
+  orthogonal and `V` upper triangular, then `‖W - Q₀‖ ≤ card n * (‖M - 1‖ + ‖W - Q₀‖ ^ 2)` in the
+  spectral norm.
+* `TauCeti.exists_forall_exists_norm_mul_diagonal_sub_le`: the orthogonal QR factor is Lipschitz
+  at the identity up to signs: there is `C` such that `Q₀ * M = P * V` as above implies
+  `‖P * S - Q₀‖ ≤ C * ‖M - 1‖` for a sign matrix `S`.
 * `Matrix.IsReducedQR.transpose_eq_cholesky`: for real `A` of rank `n`, the factor `R` with
   positive diagonal is the transpose of the Cholesky factor of `Aᵀ A`.
 
@@ -430,5 +437,126 @@ theorem exists_phase_tendsto_of_tendsto_mul {P V : ι → Matrix n n 𝕜} {U T 
   rw [conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_mul_of_mul_eq hPP, Matrix.one_mul]
 
 end Continuity
+
+/-! ### Orthogonal QR factors near a given one -/
+
+section Rate
+
+open Filter Topology
+open scoped Matrix.Norms.L2Operator
+
+/-- **An orthogonal QR factor near a given one.** Let `Q₀` and `W` be real orthogonal matrices
+and `V` an upper triangular matrix with `Q₀ * M = W * V`. Then, in the spectral norm,
+`‖W - Q₀‖ ≤ card n * (‖M - 1‖ + ‖W - Q₀‖ ^ 2)`. So `‖W - Q₀‖ ≤ 2 * card n * ‖M - 1‖` as soon as
+`2 * card n * ‖W - Q₀‖ ≤ 1`. -/
+theorem norm_sub_le_card_mul_of_mul_eq_mul {Q₀ W M V : Matrix n n ℝ}
+    (hQ₀ : Q₀ ∈ orthogonalGroup n ℝ) (hW : W ∈ orthogonalGroup n ℝ) (hV : V.IsUpperTriangular)
+    (h : Q₀ * M = W * V) :
+    ‖W - Q₀‖ ≤ Fintype.card n * (‖M - 1‖ + ‖W - Q₀‖ ^ 2) := by
+  -- `O = Wᴴ * Q₀ = 1 + G` is orthogonal with `O * M = V` upper triangular, and `‖G‖ = ‖W - Q₀‖`
+  have hWW : Wᴴ * W = 1 := Unitary.star_mul_self_of_mem hW
+  have hO : Wᴴ * Q₀ ∈ orthogonalGroup n ℝ := mul_mem (Unitary.star_mem hW) hQ₀
+  have hOO : (Wᴴ * Q₀)ᴴ * (Wᴴ * Q₀) = 1 := Unitary.star_mul_self_of_mem hO
+  obtain ⟨G, hG⟩ : ∃ G, G = Wᴴ * Q₀ - 1 := ⟨_, rfl⟩
+  have hGn : ‖G‖ = ‖W - Q₀‖ := by
+    rw [← CStarRing.norm_mem_unitary_mul G hW, hG, Matrix.mul_sub, ← star_eq_conjTranspose,
+      Matrix.mul_mul_of_mul_eq (Unitary.mul_star_self_of_mem hW), Matrix.one_mul,
+      Matrix.mul_one, norm_sub_rev]
+  have hGG (i j : n) : G i j + G j i = -(Gᴴ * G) i j := by
+    have hsum : Gᴴ * G = -(Gᴴ + G) := by
+      simp only [hG, conjTranspose_sub, conjTranspose_one, sub_mul, mul_sub, hOO,
+        Matrix.mul_one, Matrix.one_mul]
+      abel
+    rw [hsum, Matrix.neg_apply, neg_neg, Matrix.add_apply, conjTranspose_apply, star_trivial,
+      add_comm]
+  have hsq (i j : n) : |(Gᴴ * G) i j| ≤ ‖G‖ ^ 2 := by
+    rw [← Real.norm_eq_abs, sq, ← l2_opNorm_conjTranspose_mul_self]
+    exact norm_apply_le_l2_opNorm _ i j
+  -- below the diagonal `G = -(Wᴴ * Q₀) * (M - 1)`, since `(Wᴴ * Q₀) * M = V` vanishes there
+  have hlow {i j : n} (hji : j < i) : |G i j| ≤ ‖M - 1‖ := by
+    have h0 : ((Wᴴ * Q₀) * M) i j = 0 := by
+      rw [Matrix.mul_assoc, h, Matrix.mul_mul_of_mul_eq hWW, Matrix.one_mul]
+      exact hV hji
+    have hGij : G i j = -((Wᴴ * Q₀) * (M - 1)) i j := by
+      rw [hG, Matrix.sub_apply, Matrix.one_apply_ne hji.ne', sub_zero, Matrix.mul_sub,
+        Matrix.mul_one, Matrix.sub_apply, h0, zero_sub, neg_neg]
+    rw [hGij, abs_neg, ← Real.norm_eq_abs, ← CStarRing.norm_mem_unitary_mul (M - 1) hO]
+    exact norm_apply_le_l2_opNorm _ i j
+  have hentry (i j : n) : ‖G i j‖ ≤ ‖M - 1‖ + ‖G‖ ^ 2 := by
+    rw [Real.norm_eq_abs]
+    rcases lt_trichotomy i j with hij | rfl | hij
+    · rw [show G i j = -(Gᴴ * G) i j - G j i by linarith [hGG i j]]
+      refine (abs_sub _ _).trans ?_
+      rw [abs_neg]
+      linarith [hsq i j, hlow hij]
+    · rw [show G i i = -(Gᴴ * G) i i / 2 by linarith [hGG i i], abs_div, abs_neg, abs_two]
+      linarith [hsq i i, norm_nonneg (M - 1), sq_nonneg ‖G‖]
+    · linarith [hlow hij, sq_nonneg ‖G‖]
+  rw [← hGn]
+  calc ‖G‖ ≤ √(Fintype.card n * Fintype.card n) * (‖M - 1‖ + ‖G‖ ^ 2) :=
+        (l2_opNorm_le_sqrt_card_mul_norm G).trans
+          (by gcongr; exact (norm_le_iff (by positivity)).2 hentry)
+    _ = Fintype.card n * (‖M - 1‖ + ‖G‖ ^ 2) := by rw [Real.sqrt_mul_self (Nat.cast_nonneg _)]
+
+/-- **Orthogonal QR factors are Lipschitz at the identity up to signs.** There is a constant
+`C ≥ 0`, depending only on `n`, such that whenever `Q₀ * M = P * V` with `Q₀` and `P` real
+orthogonal and `V` upper triangular, some signs `σ`, `‖σ i‖ = 1`, give
+`‖P * diagonal σ - Q₀‖ ≤ C * ‖M - 1‖` in the spectral norm. In particular `P * diagonal σ = Q₀`
+when `M = 1`. -/
+theorem exists_forall_exists_norm_mul_diagonal_sub_le :
+    ∃ C, 0 ≤ C ∧ ∀ ⦃Q₀ M P V : Matrix n n ℝ⦄, Q₀ ∈ orthogonalGroup n ℝ →
+      P ∈ orthogonalGroup n ℝ → V.IsUpperTriangular → Q₀ * M = P * V →
+      ∃ σ : n → ℝ, (∀ i, ‖σ i‖ = 1) ∧ ‖P * diagonal σ - Q₀‖ ≤ C * ‖M - 1‖ := by
+  -- Otherwise there are counterexamples `Q₀ k * M k = P k * V k` for the constants `C = k + 1`.
+  by_contra! hcon
+  choose Q₀ M P V hQ₀ hP hV hMPV hlt using fun k : ℕ ↦ hcon (k + 1) (by positivity)
+  -- `W k = (Q₀ k)ᴴ * P k` is an orthogonal QR factor of `M k`, as far from `1` as `P k` from `Q₀ k`
+  have hW (k : ℕ) : (Q₀ k)ᴴ * P k ∈ orthogonalGroup n ℝ :=
+    mul_mem (Unitary.star_mem (hQ₀ k)) (hP k)
+  have hWV (k : ℕ) : (Q₀ k)ᴴ * P k * V k = M k := by
+    rw [Matrix.mul_assoc, ← hMPV, ← star_eq_conjTranspose,
+      Matrix.mul_mul_of_mul_eq (Unitary.star_mul_self_of_mem (hQ₀ k)), Matrix.one_mul]
+  have hnorm (k : ℕ) (σ : n → ℝ) :
+      ‖(Q₀ k)ᴴ * P k * diagonal σ - 1‖ = ‖P k * diagonal σ - Q₀ k‖ := by
+    rw [← CStarRing.norm_mem_unitary_mul _ (hQ₀ k), Matrix.mul_sub, Matrix.mul_one,
+      ← star_eq_conjTranspose, Matrix.mul_assoc, Matrix.mul_mul_of_mul_eq
+        (Unitary.mul_star_self_of_mem (hQ₀ k)), Matrix.one_mul]
+  -- `(k + 1) * ‖M k - 1‖ < ‖P k - Q₀ k‖ ≤ 2`, so `M k → 1`
+  have hM : Tendsto M atTop (𝓝 1) := by
+    refine tendsto_iff_norm_sub_tendsto_zero.mpr (squeeze_zero (fun _ ↦ norm_nonneg _)
+      (g := fun k : ℕ ↦ 2 * (1 / ((k : ℝ) + 1))) (fun k ↦ ?_) (by
+        simpa only [mul_zero] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul 2))
+    have h1 := hlt k (fun _ ↦ 1) fun _ ↦ norm_one
+    rw [diagonal_one, Matrix.mul_one] at h1
+    have h2 : ‖P k - Q₀ k‖ ≤ 2 := (norm_sub_le _ _).trans (by
+      linarith [CStarRing.norm_le_one_of_mem_unitary (hP k),
+        CStarRing.norm_le_one_of_mem_unitary (hQ₀ k)])
+    rw [mul_one_div, le_div_iff₀ (by positivity)]
+    linarith
+  obtain ⟨s, hs, hWs, -⟩ := exists_phase_tendsto_of_tendsto_mul hW hV (one_mem _)
+    (blockTriangular_one (b := id)) (by rw [det_one]; exact one_ne_zero)
+    (by simpa only [hWV, Matrix.mul_one] using hM)
+  -- for large `k` the estimate near the identity contradicts the choice of `M k`
+  set N : ℝ := (Fintype.card n : ℝ)
+  obtain ⟨k, hk1, hk2⟩ := (((tendsto_iff_norm_sub_tendsto_zero.mp hWs).const_mul
+    (2 * N)).eventually (gt_mem_nhds (by rw [mul_zero]; exact one_pos))).and
+    (tendsto_natCast_atTop_atTop.eventually_gt_atTop (2 * N)) |>.exists
+  have hSu : diagonal (s k) ∈ orthogonalGroup n ℝ :=
+    diagonal_mem_unitary.mpr (Pi.mem_unitary_iff.mpr fun i ↦
+      TauCeti.RCLike.mem_unitary_iff_norm_eq_one.mpr (hs k i))
+  have hcore := norm_sub_le_card_mul_of_mul_eq_mul (one_mem _) (mul_mem (hW k) hSu)
+    (V := (diagonal (s k))ᴴ * V k) (by
+      rw [diagonal_conjTranspose]
+      exact (blockTriangular_diagonal _).mul (hV k)) (by
+      rw [Matrix.one_mul, Matrix.mul_assoc ((Q₀ k)ᴴ * P k), ← Matrix.mul_assoc (diagonal (s k)),
+        ← star_eq_conjTranspose (diagonal (s k)), Unitary.mul_star_self_of_mem hSu,
+        Matrix.one_mul, hWV])
+  have h3 := hlt k (s k) (hs k)
+  rw [← hnorm] at h3
+  nlinarith [norm_nonneg (M k - 1), norm_nonneg ((Q₀ k)ᴴ * P k * diagonal (s k) - 1),
+    mul_le_mul_of_nonneg_left hk1.le (norm_nonneg ((Q₀ k)ᴴ * P k * diagonal (s k) - 1)),
+    mul_le_mul_of_nonneg_right hk2.le (norm_nonneg (M k - 1))]
+
+end Rate
 
 end TauCeti
