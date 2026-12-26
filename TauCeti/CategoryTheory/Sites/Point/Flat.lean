@@ -13,7 +13,7 @@ public import Mathlib.CategoryTheory.Sites.Point.Conservative
 public import Mathlib.CategoryTheory.Sites.Point.Monoidal
 public import Mathlib.RingTheory.Flat.CategoryTheory
 public import TauCeti.Algebra.Category.ModuleCat.AB
-public import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
+public import TauCeti.Algebra.Category.ModuleCat.Forget.Corepresentable
 public import TauCeti.CategoryTheory.Abelian.Exact
 public import TauCeti.CategoryTheory.Sites.Monoidal.Exact
 public import TauCeti.CategoryTheory.Sites.Point.ConstantSheaf

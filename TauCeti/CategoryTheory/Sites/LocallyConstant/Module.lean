@@ -11,7 +11,7 @@ public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.PreservesLocallyBijective
 public import Mathlib.RingTheory.Noetherian.Basic
-public import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
+public import TauCeti.Algebra.Category.ModuleCat.Forget.Corepresentable
 public import TauCeti.CategoryTheory.Sites.Continuous
 public import TauCeti.CategoryTheory.Sites.Grothendieck
 public import TauCeti.CategoryTheory.Sites.Limits

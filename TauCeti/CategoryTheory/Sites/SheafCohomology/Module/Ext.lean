@@ -15,7 +15,7 @@ public import TauCeti.CategoryTheory.Sites.Monoidal
 public import TauCeti.CategoryTheory.Sites.Preadditive
 import Mathlib.Algebra.Homology.ShortComplex.Ab
 import Mathlib.CategoryTheory.Adjunction.Whiskering
-import TauCeti.Algebra.Category.ModuleCat.ForgetAdjunction
+import TauCeti.Algebra.Category.ModuleCat.Forget.Adjunction
 import TauCeti.Algebra.Homology.Ext.VanishingClass
 import TauCeti.CategoryTheory.Sites.TorsionFree
 

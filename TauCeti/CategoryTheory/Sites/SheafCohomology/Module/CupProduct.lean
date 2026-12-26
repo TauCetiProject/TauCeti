@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.Hom.Congr
+public import TauCeti.Algebra.Group.Equiv.Congr
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.ExtCup
 public import TauCeti.CategoryTheory.Sites.Monoidal.KFlat
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module.Ext

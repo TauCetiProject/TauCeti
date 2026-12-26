@@ -21,7 +21,8 @@ this file defines the cup product
 `Λ`-modules, and proves that it is natural in `X`. No condition is imposed on `X` or `Λ`. The cup
 product is the case of the small étale site of `CategoryTheory.Sheaf.H.cup`, which is defined on
 sites with sheafification compatible with tensor products and enough injective sheaves of modules.
-Its bilinearity and its naturality in `F` and `G` are proved there.
+Its bilinearity and its naturality in `F` and `G` are proved there. Likewise the pullback along a
+morphism of schemes is the case of the small étale sites of `CategoryTheory.Sheaf.H.pullbackModule`.
 
 The étale cohomology `Hⁿ(X, F)` has two descriptions: as `Extⁿ(Λ, F)` in étale sheaves of
 `Λ`-modules, where `Λ` is the constant sheaf, which is the unit of the tensor product; and as
@@ -100,81 +101,31 @@ namespace Hom
 variable {Y : Scheme.{u}} [HasExt.{t'} (Sheaf (smallEtaleTopology Y) AddCommGrpCat.{u})] (f : X ⟶ Y)
 
 /-- The pullback `Hⁿ(Y, F) → Hⁿ(X, f^* F)` on étale cohomology along a morphism of schemes
-`f : X ⟶ Y`, where `f^* F` is the inverse image as a sheaf of `Λ`-modules. It is the pullback
-`CategoryTheory.Sheaf.H.pullback` of cohomology of abelian sheaves, followed by the canonical
-morphism from the inverse image of the underlying abelian sheaf of `F` to the underlying abelian
-sheaf of `f^* F`. -/
-def etaleHPullback (F : Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)) (n : ℕ) :
+`f : X ⟶ Y`, where `f^* F` is the inverse image as a sheaf of `Λ`-modules. This abbreviates
+`CategoryTheory.Sheaf.H.pullbackModule` for the base change functor between the small étale sites,
+whose lemmas apply to it: it is natural in `F` by `CategoryTheory.Sheaf.H.pullbackModule_map`, and
+`CategoryTheory.Sheaf.extUnitEquivH_mapExtPrecomp` describes it on the groups `Extⁿ(Λ, F)`. -/
+abbrev etaleHPullback (F : Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)) (n : ℕ) :
     EtaleH.{t'} F n →+ EtaleH.{t} ((f.smallEtalePullback (ModuleCat.{u} Λ)).obj F) n :=
-  (Sheaf.H.map ((f.smallEtaleBaseChange.sheafPullbackForget (smallEtaleTopology Y)
-    (smallEtaleTopology X) Λ).app F) n).comp
-      (Sheaf.H.pullback (f.smallEtalePullback AddCommGrpCat.{u})
-        (f.smallEtaleBaseChange.sheafPullbackConstantSheafIso AddCommGrpCat.{u}
-          (smallEtaleTopology Y) (smallEtaleTopology X) (.of (ULift.{u} ℤ))).inv _ n)
-
-/-- The formula for the pullback on étale cohomology. -/
-lemma etaleHPullback_apply {F : Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)} {n : ℕ}
-    (x : EtaleH.{t'} F n) :
-    (f.etaleHPullback F n x : EtaleH.{t} _ n) =
-      Sheaf.H.map ((f.smallEtaleBaseChange.sheafPullbackForget (smallEtaleTopology Y)
-        (smallEtaleTopology X) Λ).app F) n
-        (Sheaf.H.pullback (f.smallEtalePullback AddCommGrpCat.{u})
-          (f.smallEtaleBaseChange.sheafPullbackConstantSheafIso AddCommGrpCat.{u}
-            (smallEtaleTopology Y) (smallEtaleTopology X) (.of (ULift.{u} ℤ))).inv _ n x) :=
-  (rfl)
-
-/-- **The two pullbacks agree.** Under the isomorphisms `Extⁿ(Λ, F) ≃+ Hⁿ(X, F)`, the pullback on
-étale cohomology is the map induced by the exact monoidal functor `f^*` on étale sheaves of
-`Λ`-modules. -/
-theorem extUnitEquivEtaleH_mapExtUnit
-    [HasExt.{w} (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))]
-    [HasExt.{w'} (Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ))]
-    {F : Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)} {n : ℕ}
-    (x : Ext.{w'} (𝟙_ _) F n) :
-    (extUnitEquivEtaleH _ n
-        ((f.smallEtalePullback (ModuleCat.{u} Λ)).mapExtUnit x : Ext.{w} _ _ n) : EtaleH.{t} _ n) =
-      f.etaleHPullback F n (extUnitEquivEtaleH F n x : EtaleH.{t'} F n) := by
-  let U := sheafCompose (smallEtaleTopology X) (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})
-  let κ := f.smallEtaleBaseChange.sheafPullbackForget (smallEtaleTopology Y)
-    (smallEtaleTopology X) Λ
-  -- The two morphisms `ℤ ⟶ f^* Λ` obtained from `1 ∈ Λ` on `X` and on `Y` agree.
-  have hε : U.map (Functor.OplaxMonoidal.η (f.smallEtalePullback (ModuleCat.{u} Λ))) ≫
-      U.map (Functor.LaxMonoidal.ε (f.smallEtalePullback (ModuleCat.{u} Λ))) = 𝟙 _ := by
-    rw [← Functor.map_comp, Functor.Monoidal.η_ε, U.map_id]
-  have h : Sheaf.intToForgetUnit _ Λ ≫
-        U.map (Functor.LaxMonoidal.ε (f.smallEtalePullback (ModuleCat.{u} Λ))) =
-      ((f.smallEtaleBaseChange.sheafPullbackConstantSheafIso AddCommGrpCat.{u}
-          (smallEtaleTopology Y) (smallEtaleTopology X) (.of (ULift.{u} ℤ))).inv ≫
-        (f.smallEtalePullback AddCommGrpCat.{u}).map (Sheaf.intToForgetUnit _ Λ)) ≫ κ.app _ := by
-    refine (congrArg (· ≫ U.map _) (f.smallEtaleBaseChange.sheafPullback_map_intToForgetUnit
-      (J := smallEtaleTopology Y) (K := smallEtaleTopology X) Λ)).symm.trans ?_
-    refine (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans ?_))
-    exact (congrArg (κ.app _ ≫ ·) hε).trans (Category.comp_id _)
-  -- Exchange the class of `x` with the natural transformation `κ`.
-  have hκ := x.mapExactFunctor_comp_mk₀_natTransApp κ
-  rw [Ext.comp_mapExactFunctor, Ext.comp_mapExactFunctor] at hκ
-  -- Write both sides as composites of degree `0` classes with the images of `x`.
-  rw [etaleHPullback_apply, Sheaf.extUnitEquivH_apply, Sheaf.extUnitEquivH_apply,
-    Functor.mapExtPrecomp_apply, Sheaf.H.pullback_apply, Sheaf.H.map_apply]
-  simp only [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀]
-  -- Collapse the degree `0` classes, and compare them by `h`.
-  rw [Ext.mk₀_comp_mk₀_assoc, h, ← Ext.mk₀_comp_mk₀_assoc, ← hκ, Ext.mk₀_comp_mk₀_assoc,
-    Ext.comp_assoc_of_third_deg_zero]
+  Sheaf.H.pullbackModule (smallEtaleTopology X) f.smallEtaleBaseChange F n
 
 /-- **Naturality of the cup product in the scheme.** For a morphism of schemes `f : X ⟶ Y` and
 classes `x ∈ Hⁱ(Y, F)` and `y ∈ Hʲ(Y, G)`, the classes `f^* x ∪ f^* y` and `f^* (x ∪ y)` correspond
-to each other under the isomorphism `f^* F ⊗ f^* G ≅ f^* (F ⊗ G)`. -/
+to each other under the isomorphism `f^* F ⊗ f^* G ≅ f^* (F ⊗ G)`. This is the form of
+`CategoryTheory.Sheaf.H.cup_pullbackModule` for the monoidal functor `f^*`. -/
 theorem etaleHPullback_cup {F G : Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)} {i j n : ℕ}
     (h : i + j = n) (x : EtaleH.{t'} F i) (y : EtaleH.{t'} G j) :
     Sheaf.H.map ((sheafCompose _ (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map
         (Functor.LaxMonoidal.μ (f.smallEtalePullback (ModuleCat.{u} Λ)) F G)) n
         (EtaleH.cup _ _ h (f.etaleHPullback F i x) (f.etaleHPullback G j y) : EtaleH.{t} _ n) =
       f.etaleHPullback (F ⊗ G) n (EtaleH.cup F G h x y) := by
-  obtain ⟨x, rfl⟩ := (extUnitEquivEtaleH.{u} F i).surjective x
-  obtain ⟨y, rfl⟩ := (extUnitEquivEtaleH.{u} G j).surjective y
-  rw [← Sheaf.extUnitEquivH_cup, ← extUnitEquivEtaleH_mapExtUnit.{u, u},
-    ← extUnitEquivEtaleH_mapExtUnit.{u, u}, ← extUnitEquivEtaleH_mapExtUnit.{u, u},
-    ← Sheaf.extUnitEquivH_cup, ← Sheaf.extUnitEquivH_comp_mk₀, Functor.mapExtUnit_cup]
+  have hμ : (sheafCompose (smallEtaleTopology X) (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map
+        (Functor.OplaxMonoidal.δ (f.smallEtalePullback (ModuleCat.{u} Λ)) F G) ≫
+      (sheafCompose _ (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map
+        (Functor.LaxMonoidal.μ (f.smallEtalePullback (ModuleCat.{u} Λ)) F G) = 𝟙 _ := by
+    rw [← Functor.map_comp, Functor.Monoidal.δ_μ, Functor.map_id]
+  rw [Sheaf.H.cup_pullbackModule.{t', t, u, u}, Sheaf.H.map_apply, Sheaf.H.map_apply,
+    Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀, hμ, Ext.comp_mk₀_id]
 
 end Hom
 

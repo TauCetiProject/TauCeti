@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Functor
 public import TauCeti.Algebra.Homology.DerivedCategory.Coproduct
 public import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
-public import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
+public import TauCeti.Algebra.Category.ModuleCat.Forget.Corepresentable
 public import TauCeti.Algebra.Category.ModuleCat.Generator
 public import Mathlib.Algebra.Category.ModuleCat.AB
 public import Mathlib.Algebra.Module.Torsion.Basic

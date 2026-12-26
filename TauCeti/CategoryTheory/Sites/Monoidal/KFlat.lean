@@ -13,7 +13,7 @@ public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.Adjunction
 public import Mathlib.RingTheory.Flat.CategoryTheory
 public import TauCeti.Algebra.Category.ModuleCat.AB
-public import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
+public import TauCeti.Algebra.Category.ModuleCat.Forget.Corepresentable
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Free
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivabilityStructure
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Monoidal

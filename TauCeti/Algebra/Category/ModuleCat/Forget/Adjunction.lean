@@ -89,9 +89,19 @@ def extendScalarsIntAdj : extendScalarsInt Λ ⊣ forget₂ (ModuleCat.{w} Λ) A
       homEquiv_naturality_right f g := rfl }
 
 /-- The additive map corresponding to `f : Λ ⊗ A ⟶ M` under the adjunction is `a ↦ f (1 ⊗ a)`. -/
+@[simp]
 lemma extendScalarsIntAdj_homEquiv_apply {A : AddCommGrpCat.{w}} {M : ModuleCat.{w} Λ}
     (f : (extendScalarsInt Λ).obj A ⟶ M) (a : A) :
     (extendScalarsIntAdj Λ).homEquiv A M f a = f ((1 : Λ) ⊗ₜ[ℤ] a) := by
+  simp only [extendScalarsIntAdj, Adjunction.mkOfHomEquiv_homEquiv]
+  rfl
+
+/-- The `Λ`-linear map corresponding to `g : A ⟶ M` under the adjunction sends `r ⊗ a` to
+`r • g a`. -/
+@[simp]
+lemma extendScalarsIntAdj_homEquiv_symm_apply_tmul {A : AddCommGrpCat.{w}} {M : ModuleCat.{w} Λ}
+    (g : A ⟶ (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w}).obj M) (r : Λ) (a : A) :
+    ((extendScalarsIntAdj Λ).homEquiv A M).symm g (r ⊗ₜ[ℤ] a) = (r • (g a : M) : M) := by
   simp only [extendScalarsIntAdj, Adjunction.mkOfHomEquiv_homEquiv]
   rfl
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.EtalePoint
-public import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
+public import TauCeti.Algebra.Category.ModuleCat.Forget.Corepresentable
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
 public import TauCeti.CategoryTheory.Sites.Point.InitialElement
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.LocalSite

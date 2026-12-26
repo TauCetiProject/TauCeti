@@ -23,7 +23,7 @@ public import Mathlib.CategoryTheory.Sites.PreservesSheafification
 public import TauCeti.CategoryTheory.Sites.Preadditive
 public import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.Whiskering
-import TauCeti.Algebra.Category.ModuleCat.ForgetAdjunction
+import TauCeti.Algebra.Category.ModuleCat.Forget.Adjunction
 import TauCeti.CategoryTheory.Sites.LocallyBijective
 
 /-!
