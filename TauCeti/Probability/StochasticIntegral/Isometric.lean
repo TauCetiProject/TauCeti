@@ -14,6 +14,7 @@ public import TauCeti.Probability.Process.Stieltjes.Doleans
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.SquareIntegrable.DoleansMeasure
+import TauCeti.Probability.Process.Predictable.JumpSum
 import TauCeti.Probability.Process.SimpleProcess.L2Bound
 
 /-!
@@ -32,6 +33,10 @@ the initial time and if `‖B e x‖ = ‖e‖ ‖x‖`, the extension preserves
 isometry. If `F` is a Hilbert space, the Doléans measure of a nondecreasing right-continuous process
 `A` such that `‖M‖² - A` is a martingale satisfies these conditions, and the isometry reads
 `‖∫ B(V, dM)‖² = E[∫ ‖V_t‖² dA_t]`.
+
+Almost surely, the jumps of `N = ∫ B(V, dM)` are `ΔN = B(V, ΔM)`, simultaneously at all times. This
+passes from simple processes to `V` by a bound on the sum of `‖V‖² ‖ΔM‖²` over all times
+(`TauCeti.outerLIntegral_tsum_eNorm_sq_mul_eNorm_sub_sq_le`).
 
 The space `ℳ²(G)` is complete because the filtration is complete and the measure `P` is finite.
 
@@ -55,6 +60,10 @@ The space `ℳ²(G)` is complete because the filtration is complete and the meas
 * `TauCeti.setLIntegral_eNorm_stochasticIntegralL2_sub_sq_le`,
   `TauCeti.setLIntegral_eNorm_stochasticIntegralL2_sub_sq_eq`: the bound and the isometry for the
   increments over `(s, t]`, on an event known at time `s`.
+* `TauCeti.ae_tendstoUniformly_integral_stochasticIntegralL2`: the elementary integrals of simple
+  processes which converge fast in `L²(ν)` converge almost surely, uniformly in time.
+* `TauCeti.ae_forall_tendsto_coe_Iio_atTop_stochasticIntegralL2`: the jump of `∫ B(V, dM)` is
+  `B(V, ΔM)`, almost surely at all times.
 * `TauCeti.stochasticIntegralL2_eq_comp_ofMeasureLE`: independence of the dominating measure.
 
 ## References
@@ -355,6 +364,121 @@ theorem setLIntegral_eNorm_stochasticIntegralL2_sub_sq_eq (hM : IsSquareIntegrab
   rw [one_mul]
   exact W.setLIntegral_eNorm_integral_sub_sq_eq hM.martingale hB
     (fun u v _ huv _ ↦ hν u v huv) hst ((hM.memLp_two t).sub (hM.memLp_two s)) hA
+
+/-! ### Jumps -/
+
+section Jumps
+
+variable (hM : IsSquareIntegrable M 𝓕 P)
+  (hν : ∀ u v, u ≤ v → ∀ A, MeasurableSet[𝓕 u] A →
+    ∫⁻ ω in A, ‖M v ω - M u ω‖ₑ ^ 2 ∂P ≤ ν (Ioc u v ×ˢ A))
+  {V : ι → Ω → E} (hV : IsStronglyPredictable 𝓕 V) (hV_mem : MemLp (uncurry V) 2 ν)
+  {W : ℕ → SimpleProcess E 𝓕} (hW : ∑' n, eLpNorm (uncurry ⇑(W n) - uncurry V) 2 ν ≠ ∞)
+
+include hν
+
+include hW in
+/-- If the `L²(ν)` distances of simple processes `W n` to `V` are summable, then almost surely the
+paths of the elementary integrals of the `W n` converge, uniformly in time, to the path of the
+stochastic integral of `V`. -/
+theorem ae_tendstoUniformly_integral_stochasticIntegralL2 :
+    ∀ᵐ ω ∂P, TendstoUniformly (fun n t ↦ (W n ●[B] M) t ω)
+      (stochasticIntegralL2 B hM ν (hV.toL2Predictable hV_mem) · ω) atTop := by
+  set N := stochasticIntegralL2 B hM ν (hV.toL2Predictable hV_mem)
+  have hle (n : ℕ) : ‖integralL2ₗ B hM (W n) - N‖ₑ ≤
+      ‖stochasticIntegralL2 (E := E) B hM ν‖ₑ * eLpNorm (uncurry ⇑(W n) - uncurry V) 2 ν := by
+    rw [← stochasticIntegralL2_toL2Predictable hM hν, ← map_sub]
+    refine ((stochasticIntegralL2 B hM ν).le_opENorm _).trans_eq ?_
+    rw [SimpleProcess.toL2Predictable_apply, ← IsStronglyPredictable.toL2Predictable_sub,
+      IsStronglyPredictable.eNorm_toL2Predictable]
+    rfl
+  have hsum : ∑' n, ‖integralL2ₗ B hM (W n) - N‖ₑ ≠ ∞ := by
+    refine ne_top_of_le_ne_top (ENNReal.mul_ne_top
+      (eNorm_ne_top (x := stochasticIntegralL2 (E := E) B hM ν)) hW) ?_
+    rw [← ENNReal.tsum_mul_left]
+    exact tsum_le_tsum hle
+  filter_upwards [SquareIntegrable.ae_tendstoUniformly_of_tsum_ne_top hsum,
+    ae_all_iff.2 fun n ↦ coeFn_integralL2ₗ (B := B) hM (W n)] with ω hω hω'
+  simpa only [hω' _ _] using hω
+
+variable {M' : ι → Ω → F}
+  (hM' : ∀ᵐ ω ∂P, ∀ s, Tendsto (fun x : Iio s ↦ M x ω) atTop (𝓝 (M' s ω)))
+
+include hM'
+
+omit [CompleteSpace F] [CompleteSpace G] [IsFiniteMeasure P] [𝓕.IsComplete P] in
+include hM hV hV_mem hW in
+/-- If the `L²(ν)` distances of simple processes `W n` to `V` are summable, then almost surely
+`B(W n, ΔM)` converges to `B(V, ΔM)` at every time. The times form an uncountable set in general:
+this uses the bound on `∑ ‖W n - V‖² ‖ΔM‖²` by the integral of `‖W n - V‖²` for `ν`. -/
+private theorem ae_forall_tendsto_jump :
+    ∀ᵐ ω ∂P, ∀ s, ⊥ < s → Tendsto (fun n ↦ B (W n s ω) (M s ω - M' s ω)) atTop
+      (𝓝 (B (V s ω) (M s ω - M' s ω))) := by
+  let S (n : ℕ) (ω : Ω) : ℝ≥0∞ :=
+    ∑' s : Ioi (⊥ : ι), ‖W n s ω - V s ω‖ₑ ^ 2 * ‖M s ω - M' s ω‖ₑ ^ 2
+  have hS (n : ℕ) : outerLIntegral P (S n) ≤ eLpNorm (uncurry ⇑(W n) - uncurry V) 2 ν ^ 2 := by
+    rw [eLpNorm_two_sq_eq_lintegral
+      (((W n).memLp 2 ν).aestronglyMeasurable.sub hV_mem.aestronglyMeasurable)]
+    exact outerLIntegral_tsum_eNorm_sq_mul_eNorm_sub_sq_le (V := fun t ω ↦ W n t ω - V t ω)
+      (fun t ↦ (hM.memLp_two t).aestronglyMeasurable)
+      (ae_of_all _ fun ω ↦ (hM.isCadlag ω).isRightContinuous) hM' hν
+      (fun t ↦ measure_ne_top ν _) ((W n).isStronglyPredictable.sub hV)
+  have hS_top : outerLIntegral P (fun ω ↦ ∑' n, S n ω) ≠ ∞ := by
+    refine ne_top_of_le_ne_top (ENNReal.mul_ne_top hW hW)
+      ((outerLIntegral_tsum_le P S).trans ((tsum_le_tsum hS).trans ?_))
+    rw [← ENNReal.tsum_mul_right]
+    refine tsum_le_tsum fun n ↦ ?_
+    rw [sq]
+    gcongr
+    exact le_tsum (fun n ↦ eLpNorm (uncurry ⇑(W n) - uncurry V) 2 ν) n
+  filter_upwards [ae_lt_top_of_outerLIntegral_ne_top hS_top] with ω hω s hs
+  have h₀ : Tendsto (fun n ↦ ‖W n s ω - V s ω‖ₑ * ‖M s ω - M' s ω‖ₑ) atTop (𝓝 0) := by
+    have h₁ : Tendsto (fun n ↦ (‖W n s ω - V s ω‖ₑ * ‖M s ω - M' s ω‖ₑ) ^ 2) atTop (𝓝 0) := by
+      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+        (ENNReal.tendsto_atTop_zero_of_tsum_ne_top hω.ne) (fun _ ↦ zero_le) fun n ↦ ?_
+      rw [mul_pow]
+      exact le_tsum (fun s : Ioi (⊥ : ι) ↦ ‖W n s ω - V s ω‖ₑ ^ 2 * ‖M s ω - M' s ω‖ₑ ^ 2) ⟨s, hs⟩
+    simpa [← ENNReal.rpow_natCast_mul] using h₁.ennrpow_const (2⁻¹ : ℝ)
+  refine tendsto_iff_eNorm_sub_tendsto_zero.2 (tendsto_of_tendsto_of_tendsto_of_le_of_le
+    tendsto_const_nhds (by simpa using ENNReal.Tendsto.const_mul (a := ‖B‖ₑ) h₀ (.inr eNorm_ne_top))
+    (fun _ ↦ zero_le) fun n ↦ ?_)
+  rw [← sub_apply, ← map_sub, ← mul_assoc]
+  exact B.le_opENorm₂ _ _
+
+/-- **The jumps of the stochastic integral.** Let `V` be a predictable process which is square
+integrable for `ν` and let `N = ∫ B(V, dM)`. Almost surely, at every time `s`, the left value of `N`
+is `N s - B (V s) (M s - M' s)`, where `M' s` is the left value of `M`: the jump of `N` is
+`B(V, ΔM)`.
+
+Left values are limits along `atTop` on `Iio s`. They are left limits when `s` is not isolated on
+the left, and values at the predecessor of `s` when there is one, so that on `ℕ` this is the formula
+`N (n + 1) - N n = B (V (n + 1)) (M (n + 1) - M n)`. -/
+theorem ae_forall_tendsto_coe_Iio_atTop_stochasticIntegralL2 :
+    ∀ᵐ ω ∂P, ∀ s, Tendsto
+      (fun x : Iio s ↦ stochasticIntegralL2 B hM ν (hV.toL2Predictable hV_mem) x ω) atTop
+      (𝓝 (stochasticIntegralL2 B hM ν (hV.toL2Predictable hV_mem) s ω -
+        B (V s ω) (M s ω - M' s ω))) := by
+  -- simple processes which converge to `V` fast in `L²(ν)`
+  choose W hW using fun n : ℕ ↦ exists_eLpNorm_sub_lt one_le_two ENNReal.ofNat_ne_top hV hV_mem
+    (ε := 2⁻¹ ^ n) (by simp)
+  simp_rw [eLpNorm_sub_comm (uncurry V)] at hW
+  have hsum : ∑' n, eLpNorm (uncurry ⇑(W n) - uncurry V) 2 ν ≠ ∞ :=
+    ((tsum_le_tsum fun n ↦ (hW n).le).trans_lt
+      (tsum_geometric_lt_top.2 (ENNReal.inv_lt_one.2 ENNReal.one_lt_two))).ne
+  filter_upwards [ae_tendstoUniformly_integral_stochasticIntegralL2 (B := B) hM hν hV hV_mem hsum,
+    ae_forall_tendsto_jump (B := B) hM hν hV hV_mem hsum hM', hM'] with ω h₁ h₂ h₃ s
+  rcases eq_or_ne s ⊥ with rfl | hs
+  · have : IsEmpty (Iio (⊥ : ι)) := by simp
+    simp [filter_eq_bot_of_isEmpty]
+  -- exchange the limits in `n` and in time
+  refine (h₁.comp ((↑) : Iio s → ι)).tendsto_of_eventually_tendsto (.of_forall fun n ↦ ?_)
+    ((h₁.tendsto_at s).sub (h₂ s hs.bot_lt))
+  refine Tendsto.congr' ?_ ((tendsto_const_nhds (x := (W n ●[B] M) s ω)).sub
+    (((B (W n s ω)).continuous.tendsto _).comp (tendsto_const_nhds.sub (h₃ s))))
+  filter_upwards [(W n).eventually_integral_apply_sub_eq (B := B) M s ω] with x hx
+  simp [← hx]
+
+end Jumps
 
 end Dominating
 

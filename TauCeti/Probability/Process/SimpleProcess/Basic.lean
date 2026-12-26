@@ -76,6 +76,8 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.aemeasurable_iSup_lt_eNorm_integral_sq`: against a right-continuous
   process, the supremum of the squared norm of the elementary integral strictly before a stopping
   time is almost everywhere measurable.
+* `TauCeti.SimpleProcess.eventually_integral_apply_sub_eq`: for `x < t` close to `t`, the increment
+  of the path of `V ●[B] X` over `(x, t]` is `B (V t ω) (X t ω - X x ω)`.
 * `TauCeti.SimpleProcess.tendsto_nhdsLT_integral`: if the path of `X` tends to `l` from the left of
   `t`, the path of `V ●[B] X` tends to `(V ●[B] X) t ω - B (V t ω) (X t ω - l)`.
 * `TauCeti.SimpleProcess.isCadlag_integral`, `TauCeti.SimpleProcess.continuous_integral`: the
@@ -781,6 +783,34 @@ theorem aemeasurable_iSup_lt_eNorm_integral_sq [TopologicalSpace ι] [OrderTopol
   filter_upwards [hX_rc] with ω hω t _
   exact (V.isRightContinuous_integral hω).continuous_comp
     ((ENNReal.continuous_pow 2).comp continuous_eNorm) t
+
+/-- **The last increment of the elementary integral.** For every `x < t` close enough to `t`, the
+increment of the path of `V ●[B] X` over `(x, t]` is the height of `V` at `t` paired with the
+increment of the path of `X`. The filter is `atTop` on the times strictly before `t`: when `t` has a
+predecessor, the identity holds at that predecessor. -/
+theorem eventually_integral_apply_sub_eq (V : SimpleProcess E 𝓕) (X : ι → Ω → F) (t : ι) (ω : Ω) :
+    ∀ᶠ x : Set.Iio t in atTop,
+      (V ●[B] X) t ω - (V ●[B] X) x ω = B (V t ω) (X t ω - X x ω) := by
+  rcases eq_or_ne t ⊥ with rfl | ht
+  · exact .of_forall fun x ↦ (not_lt_bot x.property).elim
+  -- the times `x` after all the end points of the intervals of `V` which are strictly before `t`
+  have hev (a : ι) : ∀ᶠ x : Set.Iio t in atTop, a < t → a ≤ x := by
+    by_cases ha : a < t
+    · filter_upwards [eventually_ge_atTop (⟨a, ha⟩ : Set.Iio t)] with x hx _ using hx
+    · exact .of_forall fun _ h ↦ (ha h).elim
+  filter_upwards [(eventually_all_finset V.value.support).2 fun p _ ↦ (hev p.1).and (hev p.2)]
+    with x hx
+  have hxt : (x : ι) < t := x.property
+  rw [V.integral_apply_sub_integral_apply_eq_sum X hxt.le, V.apply_of_ne_bot ht, map_sum, sum_apply]
+  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  obtain ⟨h1, h2⟩ := hx p hp
+  have hp12 := V.le_of_mem_support_value p hp
+  -- the three positions of `t` with respect to the interval `(p.1, p.2]`
+  rcases le_or_gt t p.1 with h | h
+  · simp [h, h.trans hp12]
+  rcases le_or_gt t p.2 with h' | h'
+  · simp [h, h', h.le, h1 h, hxt.le]
+  · simp [h.le, h'.le, h1 h, h2 h', h'.not_ge]
 
 /-- **Left limits of the elementary integral.** If the path of `X` at `ω` tends to `l` from the
 left of `t`, then the path of `V ●[B] X` at `ω` tends to `(V ●[B] X) t ω - B (V t ω) (X t ω - l)`
