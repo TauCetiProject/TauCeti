@@ -591,12 +591,9 @@ lemma nerve.morphismProperty_edge_hom_iff {C : Type u} [Category.{v} C] (W : Mor
 
 /-- The `1`-simplex of an edge of the nerve is the `1`-simplex of its morphism. -/
 lemma nerve.edge_eq_edgeMk_homEquiv {C : Type u} [Category.{v} C] {x y : (nerve C) _⦋0⦌}
-    (e : SSet.Edge x y) : e.edge = (edgeMk (homEquiv e)).edge := by
-  obtain ⟨x, rfl⟩ := nerveEquiv.symm.surjective x
-  obtain ⟨y, rfl⟩ := nerveEquiv.symm.surjective y
-  obtain ⟨f, rfl⟩ := edgeMk_surjective e
-  rw [homEquiv_edgeMk]
-  rfl
+    (e : SSet.Edge x y) : e.edge = (edgeMk (homEquiv e)).edge :=
+  ((mk₁_homEquiv_apply e).trans (ComposableArrows.mk₁_hom e.edge)).symm.trans
+    (edgeMk_edge (homEquiv e)).symm
 
 /-- A property of the morphism of an edge of the nerve only depends on the `1`-simplex of the
 edge. -/
