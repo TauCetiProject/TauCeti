@@ -20,6 +20,7 @@ import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Normed.Field.NatCast
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.HasFPowerSeriesOnBall
+import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.Log.Eval
 import TauCeti.RingTheory.PowerSeries.OpenDisc.Eval
 import TauCeti.RingTheory.PowerSeries.OpenDisc.Radius
@@ -130,21 +131,17 @@ theorem polylogSer_eq_of_hasSum [T2Space K] {k : ℤ} {z a : K}
 
 end Field
 
-/-- **Weight one**: `Li_1(z) = -log (1 - z)`, with Mathlib's logarithm `NormedSpace.log`. Both
-sides are sums of the same series `∑_{n ≥ 1} zⁿ / n`, so the identity needs no convergence
-hypothesis: where the series diverges both sides are the junk value `0`. -/
+/-- **Weight one**: `Li_1(z) = -log (1 - z)`, with Mathlib's logarithm `NormedSpace.log`: the
+value of the formal identity `q_1 = -log (1 - X)`. Both sides are sums of the same series
+`∑_{n ≥ 1} zⁿ / n`, so the identity needs no convergence hypothesis: where the series diverges
+both sides are the junk value `0`. -/
+@[simp]
 theorem polylogSer_weight_one {K : Type*} [Field K] [CharZero K] [TopologicalSpace K]
     [IsTopologicalRing K] [T2Space K] (z : K) : polylogSer 1 z = -NormedSpace.log (1 - z) := by
-  rw [sub_eq_add_neg, ← evalAt_log, evalAt_def, polylogSer_def, evalAt_def, ← tsum_neg]
-  refine tsum_congr fun n ↦ ?_
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  have h : ((-1 : K) ^ n) * (-1) ^ n = 1 := by rw [← mul_pow]; simp
-  simp only [coeff_rationalPolylogSeries, coeff_log, hn, ↓reduceIte,
-    zpow_neg_one, neg_pow z, Algebra.smul_def, eq_ratCast, Algebra.algebraMap_self,
-    RingHom.id_apply]
-  push_cast
-  linear_combination (-(n : K)⁻¹ * z ^ n) * h
+  have h : (1 - X : ℚ⟦X⟧) = rescale (-1) (1 + X) := by simp [sub_eq_add_neg]
+  rw [polylogSer_def, rationalPolylogSeries_one, evalAt_neg, h, logOf_rescale _ (by simp),
+    logOf_one_add_X, evalAt_rescale, ← evalAt_map_algebraMap (S := K), map_log, evalAt_log,
+    sub_eq_add_neg, neg_one_smul]
 
 /-- **Weight one, with a branch of the logarithm**: on the open unit disc,
 `Li_1(z) = -L (1 - z)` for every branch `L` of the logarithm, whatever its parameter. In
@@ -173,6 +170,7 @@ variable {K : Type*} [NormedField K] [CharZero K]
 variable (K) in
 /-- **The radius of the polylogarithm series.** Over every normed field of characteristic zero
 the series `∑_{n ≥ 1} Xⁿ / nᵏ` has radius of convergence exactly `1`. -/
+@[simp]
 theorem radius_map_rationalPolylogSeries (k : ℤ) :
     ((rationalPolylogSeries k).map (algebraMap ℚ K)).radius = 1 := by
   set f := (rationalPolylogSeries k).map (algebraMap ℚ K)
@@ -223,6 +221,7 @@ private theorem eNorm_lt_radius_map_rationalPolylogSeries (k : ℤ) {z : K} (hz 
 
 /-- **Weight zero**: `Li_0(z) = z / (1 - z)` on the open unit disc. No completeness is needed: the
 geometric series converges in every normed field. -/
+@[simp]
 theorem polylogSer_weight_zero {z : K} (hz : ‖z‖ < 1) : polylogSer 0 z = z / (1 - z) := by
   refine polylogSer_eq_of_hasSum ?_
   simpa [pow_succ', div_eq_mul_inv] using (hasSum_geometric_of_norm_lt_one hz).mul_left z
@@ -250,6 +249,7 @@ theorem not_summable_pow_div_zpow_of_one_le_norm (k : ℤ) {z : K} (hz : 1 ≤ �
   exact (hterm n hm).not_gt (hN n (by omega))
 
 /-- Over an ultrametric normed field `Li_k` takes the junk value `0` off the open unit disc. -/
+@[simp]
 theorem polylogSer_of_one_le_norm (k : ℤ) {z : K} (hz : 1 ≤ ‖z‖) : polylogSer k z = 0 := by
   rw [polylogSer_def, evalAt_def]
   refine tsum_eq_zero_of_not_summable fun h ↦ not_summable_pow_div_zpow_of_one_le_norm k hz ?_
@@ -280,10 +280,8 @@ continuous automorphism `σ` of `ℂ_[p]` satisfies `σ (Li_k(z)) = Li_k(σ z)` 
 theorem map_polylogSer {L : Type*} [Field L] [CharZero L] [TopologicalSpace L] [T2Space L]
     (σ : K →+* L) (hσ : Continuous σ) (k : ℤ) {z : K} (hz : ‖z‖ < 1) :
     σ (polylogSer k z) = polylogSer k (σ z) := by
-  refine (polylogSer_eq_of_hasSum ?_).symm
-  convert (hasSum_polylogSer k hz).map σ hσ using 1
-  ext n
-  simp [map_div₀, map_zpow₀]
+  rw [polylogSer_eq_evalAt_map, polylogSer_eq_evalAt_map,
+    ← (onOpenDisc_map_rationalPolylogSeries k).evalAt_map σ hσ hz, map_map_rationalPolylogSeries]
 
 end NormedField
 
