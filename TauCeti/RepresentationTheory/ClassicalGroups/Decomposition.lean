@@ -14,8 +14,8 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.TensorPower.Basic
 # The first decomposition of the standard representation
 
 When `2` is invertible, the tensor square of the standard representation of the general linear
-group splits into its symmetric and exterior squares. The corresponding character identity holds
-over every commutative ring, even when the decomposition does not split.
+group splits into its symmetric and exterior squares. The corresponding character identity
+requires no hypothesis on `2`. The coefficient ring `k : Type` is as in `TauCeti.symPowerRep`.
 
 ## Main definitions
 
@@ -83,8 +83,8 @@ theorem tensorSquareFDRepIso_inv_hom : (tensorSquareFDRepIso k n).inv.hom =
 
 end Splitting
 
-/-- Over any commutative ring, the square of the standard character is the sum of the
-symmetric-square and exterior-square characters. -/
+/-- The square of the standard character is the sum of the symmetric-square and exterior-square
+characters, even when the decomposition does not split. -/
 theorem char_tensorSquare_stdRep (g : GL (Fin n) k) :
     Matrix.trace (g : Matrix (Fin n) (Fin n) k) ^ 2 =
       (symPowerRep k n 2).character g + (extPowerRep k n 2).character g := by

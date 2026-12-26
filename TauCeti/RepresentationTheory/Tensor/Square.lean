@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.TensorSquare
 public import TauCeti.RepresentationTheory.ExteriorPower
 public import TauCeti.RepresentationTheory.SymmetricPower
 public import TauCeti.RepresentationTheory.Tensor.Power
-import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
 # Tensor-square decompositions of representations
@@ -45,7 +44,7 @@ difference identities coincide, so these formulas do not determine the individua
 
 ## Implementation notes
 
-In finite rank we specialize `LinearMap.trace_piTensorProduct_map_two` and
+We specialize `LinearMap.trace_piTensorProduct_map_two` and
 `LinearMap.trace_symmetricPower_sub_trace_exteriorPower` to the action of a representation.
 In infinite rank the bases of both squares are infinite as well, so all three characters vanish
 by the convention for `LinearMap.trace`.
@@ -108,8 +107,6 @@ end Splitting
 
 section Characters
 
-open TauCeti.LinearMap (trace_eq_zero_of_not_finite)
-
 variable [CommRing R] [Monoid G]
 variable [AddCommGroup M] [Module R M] [Module.Free R M]
 
@@ -117,30 +114,17 @@ variable [AddCommGroup M] [Module R M] [Module.Free R M]
 symmetric-square and exterior-square characters. -/
 theorem char_tensorSquare (ρ : Representation R G M) (g : G) : (ρ.character g) ^ 2 =
       (ρ.symmetricPower 2).character g + (ρ.exteriorPower 2).character g := by
-  by_cases hM : Module.Finite R M
-  · rw [← char_tensorPower ρ 2 g]
-    simpa only [character, tensorPower_apply, symmetricPower_apply, exteriorPower_apply] using
-      (ρ g).trace_piTensorProduct_map_two
-  nontriviality R
-  obtain ⟨ι, b⟩ := Module.Free.exists_basis R M
-  have : Infinite ι := not_finite_iff_infinite.mp fun _ ↦ hM (.of_basis b)
-  have hS := Module.not_finite_of_infinite_basis (b.symmetricPower 2)
-  have hE := exteriorPower.not_finite_of_not_finite (n := 2) hM (by decide)
-  simp [character, trace_eq_zero_of_not_finite hM, trace_eq_zero_of_not_finite hS,
-    trace_eq_zero_of_not_finite hE]
+  rw [← char_tensorPower ρ 2 g]
+  simpa only [character, tensorPower_apply, symmetricPower_apply, exteriorPower_apply] using
+    (ρ g).trace_piTensorProduct_map_two
 
 /-- **The difference of the two square characters is the character at the square.**
 Like `Representation.char_tensorSquare`, this holds even in characteristic two. -/
 theorem char_symmetricSquare_sub_char_exteriorSquare (ρ : Representation R G M) (g : G) :
     (ρ.symmetricPower 2).character g - (ρ.exteriorPower 2).character g
       = ρ.character (g * g) := by
-  by_cases hM : Module.Finite R M
-  · simpa only [character, symmetricPower_apply, exteriorPower_apply, map_mul,
-      Module.End.mul_eq_comp] using (ρ g).trace_symmetricPower_sub_trace_exteriorPower
-  nontriviality R
-  have hE := exteriorPower.not_finite_of_not_finite (n := 2) hM (by decide)
-  simpa [character, trace_eq_zero_of_not_finite hM, trace_eq_zero_of_not_finite hE] using
-    (char_tensorSquare ρ g).symm
+  simpa only [character, symmetricPower_apply, exteriorPower_apply, map_mul,
+    Module.End.mul_eq_comp] using (ρ g).trace_symmetricPower_sub_trace_exteriorPower
 
 /-- **The symmetric-square character, without dividing**: `2·χ_{Sym²}(g) = χ(g)² + χ(g²)`. -/
 theorem two_mul_char_symmetricSquare (ρ : Representation R G M) (g : G) :
