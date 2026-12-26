@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.MonoidAlgebra
 public import TauCeti.Algebra.MonoidAlgebra.LaurentBasis
-public import TauCeti.AlgebraicTopology.CosimplicialObject.BaseChange
+public import TauCeti.AlgebraicTopology.CosimplicialObject.BaseChangeIso
 public import TauCeti.Algebra.MonoidAlgebra.Frobenius
 
 /-!
@@ -165,14 +165,15 @@ private lemma word_insert {n : ℕ} (i : Fin (n + 1)) (a : Fin n → S) :
       word_apply, Fin.insertNth_apply_succAbove]
 
 include h hr in
-/-- A power map with a pointed system of representatives gives a quasi-isomorphism
-on the Čech complex with arbitrary coefficients. -/
-theorem quasiIso_cechPower {N : CosimplicialObject (ModuleCat.{max u v} k)}
-    [∀ i, Module ((cech k G).obj i) (N.obj i)]
-    [∀ i, IsScalarTower k ((cech k G).obj i) (N.obj i)]
-    (hN : (cech k G).IsSemilinearOver N) :
-    QuasiIso ((alternatingCofaceMapComplex _).map (hN.toBaseChange (cechPower k G p))) := by
-  refine hN.quasiIso_toBaseChange _ (cechBasis k p r h) ?_ ?_
+/-- Descent for any coordinate presentation of the source of the power map. -/
+theorem quasiIso_cechPower_of_iso
+    {T : CosimplicialObject (CommAlgCat.{max u v} k)} (e : T ≅ cech k G)
+    {N : CosimplicialObject (ModuleCat.{max u v} k)}
+    [∀ i, Module (T.obj i) (N.obj i)] [∀ i, IsScalarTower k (T.obj i) (N.obj i)]
+    (hN : T.IsSemilinearOver N) :
+    QuasiIso ((alternatingCofaceMapComplex _).map
+      (hN.toBaseChange (e.hom ≫ cechPower k G p))) := by
+  refine hN.quasiIso_toBaseChange_of_iso e _ (cechBasis k p r h) ?_ ?_
   · intro n i a
     rw [cechBasis_apply, cechBasis_apply]
     change mapDomainAlgHom k k (Finsupp.mapDomain.addMonoidHom i.succAbove)
@@ -183,6 +184,18 @@ theorem quasiIso_cechPower {N : CosimplicialObject (ModuleCat.{max u v} k)}
     have hz : word r (n + 1) 0 = 0 := by ext; simp [word_apply, hr]
     rw [cechBasis_apply, hz]
     rfl
+
+include h hr in
+/-- A power map with a pointed system of representatives gives a quasi-isomorphism
+on the Čech complex with arbitrary coefficients. -/
+theorem quasiIso_cechPower {N : CosimplicialObject (ModuleCat.{max u v} k)}
+    [∀ i, Module ((cech k G).obj i) (N.obj i)]
+    [∀ i, IsScalarTower k ((cech k G).obj i) (N.obj i)]
+    (hN : (cech k G).IsSemilinearOver N) :
+    QuasiIso ((alternatingCofaceMapComplex _).map (hN.toBaseChange (cechPower k G p))) :=
+  Eq.mp (congrArg (fun f ↦
+    QuasiIso ((alternatingCofaceMapComplex _).map (hN.toBaseChange f))) (Category.id_comp _))
+      (quasiIso_cechPower_of_iso k p r h hr (Iso.refl _) hN)
 
 /-- **Laurent relative Frobenius invariance.** For the Laurent polynomial ring in any
 set of variables, extension of scalars along the power map preserves the unnormalized
