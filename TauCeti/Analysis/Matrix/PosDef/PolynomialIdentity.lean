@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.PosDef
-public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
+public import TauCeti.Topology.Algebra.MvPolynomial.Nonvanishing
 import TauCeti.Analysis.Matrix.PosDef
 
 /-!
@@ -21,9 +21,9 @@ determined (`Module.Basis.mvPolynomial_funext_of_isOpen`).
 
 This is how identities between determinants and characteristic polynomials of matrices built from
 `X`, first proved on the cone with the help of square roots, inverses or triangular
-decompositions, extend to all self-adjoint matrices. Agreement on a subset of the cone with empty
-interior is not enough: the real part of an off-diagonal entry and `0` agree on the diagonal
-positive-definite matrices.
+decompositions, extend to all self-adjoint matrices. Agreement on an arbitrary subset of the cone
+is not enough in general: when `n` has at least two elements, the real part of an off-diagonal
+entry and `0` agree on the diagonal positive-definite matrices.
 
 ## Main declarations
 

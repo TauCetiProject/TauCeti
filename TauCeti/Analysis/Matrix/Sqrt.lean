@@ -306,8 +306,8 @@ theorem PosSemidef.charpoly_sqrt_mul_mul_sqrt [DecidableEq ι] {S : Matrix ι ι
 
 /-- **Spectra of symmetrized products.** For positive-semidefinite `X` and `Y`, the sandwiches
 `X^(1/2) Y X^(1/2)` and `Y^(1/2) X Y^(1/2)` have the same characteristic polynomial, that of
-`X * Y`. They are different matrices in general, so a spectral function of a product of two
-positive-semidefinite matrices does not depend on the order of the factors. -/
+`X * Y`. The two sandwiches are different matrices in general, but since their characteristic
+polynomials agree, any function of the spectrum takes the same value on both. -/
 theorem PosSemidef.charpoly_sqrt_mul_mul_sqrt_comm [DecidableEq ι] {X Y : Matrix ι ι 𝕜}
     (hX : X.PosSemidef) (hY : Y.PosSemidef) :
     (CFC.sqrt X * Y * CFC.sqrt X).charpoly = (CFC.sqrt Y * X * CFC.sqrt Y).charpoly := by
