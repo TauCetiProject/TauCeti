@@ -250,9 +250,11 @@ private theorem mem_diagonalLatticeSubalgebra_iff_forall_exists
   refine forall_congr' fun i ↦ forall_congr' fun j ↦ ?_
   rw [← hinj.val_inv_zpow_mul_algebraMap_mem_range_iff hξ.unit_spec.symm, RingHom.mem_range]
   refine exists_congr fun a ↦ ?_
-  rw [eq_comm, Units.inv_mul_eq_iff_eq_mul, ← (Units.mul_left_inj (hξ.unit ^ k j)),
-    mul_assoc, mul_comm (algebraMap B K a), ← mul_assoc, ← Units.val_mul, ← _root_.zpow_add,
-    sub_add_cancel]
+  have hp : (hξ.unit ^ (k i - k j) : Kˣ).val * (hξ.unit ^ k j : Kˣ).val =
+      (hξ.unit ^ k i : Kˣ).val := by
+    rw [← Units.val_mul, ← _root_.zpow_add, sub_add_cancel]
+  rw [eq_comm, Units.inv_mul_eq_iff_eq_mul, ← (Units.mul_left_inj (hξ.unit ^ k j))]
+  rw [mul_right_comm _ (algebraMap B K a), hp]
 
 /-- **The subalgebra is the intersection with the conjugate.** If `B → K` is injective and `ξ`
 becomes a unit in `K`, a matrix `A` over `B` lies in `diagonalLatticeSubalgebra k ξ` iff
