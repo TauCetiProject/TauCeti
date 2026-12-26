@@ -24,6 +24,8 @@ subset (`Dense.continuousMap_measurableSpace_eq_comap`).
 A random continuous map is a.e. measurable exactly when all its evaluations are a.e.
 measurable under the same topological assumptions. The evaluation criteria and measurable
 finite-dimensional restrictions are also available for based continuous maps.
+Under the same assumptions the sigma algebra of based continuous maps is the pullback of the product
+sigma algebra (`TauCeti.BasedMap.measurableSpace_eq_comap_coe`).
 
 A continuous map on an order interval extends to the ambient linearly ordered space by its
 endpoint values. Evaluation of this extension at a fixed point is measurable for the Borel
@@ -151,6 +153,10 @@ theorem measurableEmbedding_val [MeasurableSingletonClass E] :
     MeasurableEmbedding (Subtype.val : BasedMap T E t₀ x₀ → C(T, E)) :=
   MeasurableEmbedding.subtypeVal ((ContinuousMap.measurable_eval t₀) (measurableSet_singleton x₀))
 
+/-- Evaluation at a fixed time is measurable on based continuous maps. -/
+theorem measurable_eval (t : T) : Measurable fun γ : BasedMap T E t₀ x₀ ↦ γ.val t :=
+  (ContinuousMap.measurable_eval t).comp measurable_subtypeVal
+
 /-- Restriction to finitely many times is measurable on based continuous maps. -/
 theorem measurable_finsetRestrict (I : Finset T) :
     Measurable (fun γ : BasedMap T E t₀ x₀ ↦ I.restrict (γ.val : T → E)) :=
@@ -158,6 +164,14 @@ theorem measurable_finsetRestrict (I : Finset T) :
 
 variable [SecondCountableTopology T] [LocallyCompactSpace T]
   [SecondCountableTopology E] [RegularSpace E] [MeasurableSpace Ω]
+
+/-- The sigma algebra of based continuous maps is the pullback of the product sigma algebra on
+functions, under the hypotheses of `ContinuousMap.measurableSpace_eq_comap_coe`. -/
+theorem measurableSpace_eq_comap_coe :
+    (Subtype.instMeasurableSpace : MeasurableSpace (BasedMap T E t₀ x₀)) =
+      MeasurableSpace.pi.comap fun γ ↦ (γ.val : T → E) := by
+  rw [Subtype.instMeasurableSpace, ContinuousMap.measurableSpace_eq_comap_coe,
+    MeasurableSpace.comap_comp, Function.comp_def]
 
 /-- A map into based continuous maps is measurable exactly when every evaluation is. -/
 theorem measurable_iff_eval {f : Ω → BasedMap T E t₀ x₀} :
