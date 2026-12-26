@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
+public import TauCeti.AlgebraicTopology.ClassifyingSpace.Aspherical.FirstHomology
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Uniqueness
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.FirstHomology
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Homology.Basic
@@ -34,7 +35,13 @@ corresponding cycle in Mathlib's first group homology.
 
 In every degree, the equivalence identifies the singular homology of the torus with coefficients
 in a commutative ring `k` with the group homology of `ℤ^ι` with trivial coefficients `k`
-(`TauCeti.torusSingularHomologyIsoGroupHomology`). The homology of the torus is the exterior
+(`TauCeti.torusSingularHomologyIsoGroupHomology`). For every CW structure on the torus this is
+exactly the comparison `TauCeti.IsAspherical.singularHomologyIsoGroupHomology` of the torus, based
+at `0` and with the winding-number identification of its fundamental group
+(`TauCeti.torusSingularHomologyIsoGroupHomology_eq_singularHomologyIsoGroupHomology`), although the
+equivalence need not be pointed; so it sends the class of the straight loop with winding vector
+`n` to the class of `-n` (`TauCeti.torusSingularHomologyIsoGroupHomology_hom_torusLoop`). The
+homology of the torus is the exterior
 algebra on its first homology (`TauCeti.torusExteriorPowerEquiv`), so the same holds for the group
 homology of `ℤ^ι`: `Hₙ(ℤ^ι, k) ≃ ⋀ⁿ H₁(ℤ^ι, k)`
 (`TauCeti.groupHomologyPiMultiplicativeIntExteriorPowerEquiv`). In particular `Hₙ(ℤ^ι, k)` is a
@@ -187,6 +194,40 @@ theorem torusSingularHomologyIsoGroupHomology_hom (n : ℕ) :
   -- definitional equality of `singularHomologyFunctor` with the homology of `singularChains`.
   congrArg (· ≫ (classifyingSpaceSingularHomologyIsoGroupHomology k (ι → Multiplicative ℤ) n).hom)
     ((torusHomotopyEquivClassifyingSpace p hp).singularHomologyIso_hom (ModuleCat.of k k) n)
+
+/-- **The homology isomorphism of a torus is its comparison as a `K(G, 1)`.** For every CW
+structure on a finite torus of nonzero periods, the isomorphism
+`TauCeti.torusSingularHomologyIsoGroupHomology` is the comparison
+`TauCeti.IsAspherical.singularHomologyIsoGroupHomology` of the torus, based at `0`, with its
+fundamental group identified with `ℤ^ι` by the winding numbers
+`AddCircle.piFundamentalGroupMulEquivZero`, although `TauCeti.torusHomotopyEquivClassifyingSpace`
+need not send `0` to the base point of the classifying space. -/
+theorem torusSingularHomologyIsoGroupHomology_eq_singularHomologyIsoGroupHomology
+    [Topology.CWComplex (Set.univ : Set (∀ i, AddCircle (p i)))] (n : ℕ) :
+    torusSingularHomologyIsoGroupHomology k p hp n =
+      (AddCircle.isAspherical_pi p 0).singularHomologyIsoGroupHomology
+        (AddCircle.piFundamentalGroupMulEquivZero hp) k n := by
+  ext1
+  rw [torusSingularHomologyIsoGroupHomology_hom,
+    IsAspherical.singularHomologyIsoGroupHomology_hom_eq_of_path _ _ k n
+      (torusClassifyingSpaceBasepointPath p hp)
+      (classifyingSpaceFundamentalGroupMulEquiv_map_torusHomotopyEquivClassifyingSpace p hp)]
+
+/-- For every CW structure on a finite torus of nonzero periods and every commutative ring `k`, the
+isomorphism `TauCeti.torusSingularHomologyIsoGroupHomology` sends the class of the straight loop
+`TauCeti.torusLoop p m` of winding vector `m` to the class in `H₁(ℤ^ι, k)` of the `1`-cycle, with
+coefficient `1`, at `-m`. -/
+theorem torusSingularHomologyIsoGroupHomology_hom_torusLoop
+    [Topology.CWComplex (Set.univ : Set (∀ i, AddCircle (p i)))] (m : ι → ℤ) :
+    (torusSingularHomologyIsoGroupHomology k p hp 1).hom
+        (H₁AddEquivHomology k (TopCat.of (∀ i, AddCircle (p i))) (loopClass k (torusLoop p m))) =
+      groupHomology.H1π (Rep.trivial k (ι → Multiplicative ℤ) k)
+        ((groupHomology.cycles₁IsoOfIsTrivial (Rep.trivial k (ι → Multiplicative ℤ) k)).inv
+          (Finsupp.single (fun i ↦ Multiplicative.ofAdd (-m i)) 1)) := by
+  rw [torusSingularHomologyIsoGroupHomology_eq_singularHomologyIsoGroupHomology,
+    IsAspherical.singularHomologyIsoGroupHomology_hom_loopClass,
+    AddCircle.piFundamentalGroupMulEquivZero_torusLoop]
+  simp only [Pi.inv_def, ofAdd_neg]
 
 variable (ι)
 
