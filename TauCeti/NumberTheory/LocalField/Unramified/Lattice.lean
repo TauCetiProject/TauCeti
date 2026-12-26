@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.PNat.Basic
-public import TauCeti.NumberTheory.LocalField.Unramified.Existence
+public import TauCeti.NumberTheory.LocalField.Unramified.Maximal
 
 /-!
 # The lattice of finite unramified extensions
@@ -84,6 +84,21 @@ def IsFiniteUnramifiedSubextension (E : IntermediateField K Ω) : Prop :=
     letI := finiteIntermediateField_valuativeExtension K Ω E
     IsUnramified K E
 
+/-- A subextension is finite and unramified precisely when it is finite and lies
+inside the maximal unramified extension. This criterion uses no valuation or
+topology on the ambient separably closed field. -/
+theorem isFiniteUnramifiedSubextension_iff_le_maximalUnramifiedExtension
+    (E : IntermediateField K Ω) :
+    IsFiniteUnramifiedSubextension K Ω E ↔
+      Module.Finite K E ∧ E ≤ maximalUnramifiedExtension K Ω := by
+  rw [IsFiniteUnramifiedSubextension, ← exists_prop]
+  refine exists_congr fun hE ↦ ?_
+  let _ := finiteIntermediateFieldValuativeRel K Ω E
+  let _ := finiteIntermediateFieldTopology K Ω E
+  let _ := finiteIntermediateField_isNonarchimedeanLocalField K Ω E
+  let _ := finiteIntermediateField_valuativeExtension K Ω E
+  exact E.le_maximalUnramifiedExtension_iff.symm
+
 /-- A finite intermediate field is unramified exactly when it is a canonical unramified
 extension of some positive degree. The degree, and hence the extension, is unique by
 `unramifiedExtension_le_unramifiedExtension_iff`. -/
@@ -109,11 +124,28 @@ theorem isFiniteUnramifiedSubextension_iff_exists_eq_unramifiedExtension
     have _ := finiteIntermediateField_valuativeExtension K Ω (unramifiedExtension K Ω f)
     exact isUnramified_unramifiedExtension
 
-/-- The type of finite unramified intermediate fields of a fixed separably closed extension. -/
+/-- The type of finite unramified intermediate fields of a fixed field extension. -/
 abbrev FiniteUnramifiedSubextension :=
   {E : IntermediateField K Ω // IsFiniteUnramifiedSubextension K Ω E}
 
 namespace FiniteUnramifiedSubextension
+
+variable {K Ω} in
+instance finite (E : FiniteUnramifiedSubextension K Ω) : Module.Finite K E.val :=
+  E.property.choose
+
+variable {K Ω} in
+omit [IsSepClosed Ω] in
+/-- Every finite unramified subextension lies in the maximal unramified extension. -/
+theorem le_maximalUnramifiedExtension (E : FiniteUnramifiedSubextension K Ω) :
+    E.val ≤ maximalUnramifiedExtension K Ω := by
+  obtain ⟨_, hE⟩ := E.property
+  let _ := finiteIntermediateFieldValuativeRel K Ω E.val
+  let _ := finiteIntermediateFieldTopology K Ω E.val
+  have _ := finiteIntermediateField_isNonarchimedeanLocalField K Ω E.val
+  have _ := finiteIntermediateField_valuativeExtension K Ω E.val
+  have : IsUnramified K E.val := hE
+  exact E.val.le_maximalUnramifiedExtension
 
 omit [IsSepClosed Ω] in
 /-- Two finite unramified subextensions are equal when their underlying intermediate fields are
