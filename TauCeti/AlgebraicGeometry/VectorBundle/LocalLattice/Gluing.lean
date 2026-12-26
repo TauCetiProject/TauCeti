@@ -279,6 +279,8 @@ end LocalModels
 
 end SmallModels
 
+section GeneralModels
+
 variable {V : Type*} [AddCommGroup V] [Module X.functionField V]
   (L : ∀ x : X, Submodule (X.stalkSubring x) V)
 
@@ -351,6 +353,49 @@ theorem exists_forall_modelLattice_eq_of_eventually_eq_span
       exact Submodule.IsFullLattice.span_eq_top (M := L x)
     filter_upwards [hb, (free X _).eventually_modelLattice_eq_span g hX hs hspan] with x hx he
     exact hx.trans he.symm
+
+end GeneralModels
+
+section ModifiedLattices
+
+variable (E : FiniteLocallyFreeSheaf X)
+    (L : ∀ p : CodimensionOnePoint X, Submodule (X.stalkSubring p) ((genericFiber X).obj E).obj)
+
+/-- A finite family of changes of free full lattices at codimension-one points
+comes from a rational change of bundle. No lattice at the generic point is required. -/
+theorem exists_forall_codimensionOnePoint_modifiedLattice_eq [NoetherianSpace X]
+    (hX : topologicalKrullDim X ≤ 1)
+    [hf : ∀ p : CodimensionOnePoint X, Module.Free (X.stalkSubring p) (L p)]
+    [hl : ∀ p, (L p).IsFullLattice X.functionField]
+    (h : {p | L p ≠ E.localLattice p}.Finite) :
+    ∃ (F : FiniteLocallyFreeSheaf X) (g : (genericFiber X).obj E ≅ (genericFiber X).obj F),
+      ∀ p : CodimensionOnePoint X, modifiedLattice g p = L p := by
+  classical
+  let M (x : X) := if hx : Order.coheight x = 1 then L ⟨x, hx⟩ else E.localLattice x
+  have hm (p : CodimensionOnePoint X) : M p = L p := dite_eq_left p.property
+  have hM (x : X) : Module.Free (X.stalkSubring x) (M x) ∧ (M x).IsFullLattice X.functionField := by
+    by_cases hx : Order.coheight x = 1
+    · rw [hm ⟨x, hx⟩]
+      exact ⟨hf ⟨x, hx⟩, hl ⟨x, hx⟩⟩
+    · rw [show M x = _ from dite_eq_right hx]
+      exact ⟨inferInstance, inferInstance⟩
+  have : ∀ x : X, Module.Free (X.stalkSubring x) (M x) := fun x ↦ (hM x).1
+  have : ∀ x : X, (M x).IsFullLattice X.functionField := fun x ↦ (hM x).2
+  have hs := h.image (fun p : CodimensionOnePoint X ↦ (p : X))
+  obtain ⟨F, f, hF⟩ := exists_forall_modelLattice_eq_of_eventually_eq M E
+    (LinearEquiv.refl _ _) hX (by
+      filter_upwards [hs.compl_mem_cofinite] with x hx
+      rw [modelLattice_refl]
+      unfold M
+      split
+      · rename_i hcod
+        exact of_not_not fun hn ↦ hx ⟨⟨x, hcod⟩, hn, rfl⟩
+      · rfl)
+  refine ⟨F, (finiteProjectiveModules _).isoMk f.symm.toModuleIso, fun p ↦ ?_⟩
+  rw [modifiedLattice_eq_modelLattice, ← hm]
+  exact hF p
+
+end ModifiedLattices
 
 end FiniteLocallyFreeSheaf
 

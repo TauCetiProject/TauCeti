@@ -680,6 +680,16 @@ theorem modifiedLattice_trans (x : X) :
 
 variable (k : (genericFiber X).obj E ≅ (genericFiber X).obj H)
 
+/-- A rational comparison is regular at a point precisely when the corresponding
+lattices in the original generic fiber are ordered by inclusion. -/
+theorem mapsTo_localLattice_iff_modifiedLattice_le (x : X) :
+    Set.MapsTo (g.inv ≫ k.hom).hom (F.localLattice x) (H.localLattice x) ↔
+      modifiedLattice g x ≤ modifiedLattice k x := by
+  rw [modifiedLattice_def g, Submodule.map_le_iff_le_comap]
+  simp only [Set.MapsTo, le_iff_mem_imp_mem, Submodule.mem_comap,
+    LinearMap.coe_restrictScalars, mem_modifiedLattice_iff, ObjectProperty.FullSubcategory.comp_hom,
+    ConcreteCategory.comp_apply, SetLike.mem_coe]
+
 theorem map_localLattice_eq_iff_modifiedLattice_eq (x : X) :
     (F.localLattice x).map ((g.inv ≫ k.hom).hom.hom.restrictScalars (X.stalkSubring x)) =
       H.localLattice x ↔ modifiedLattice g x = modifiedLattice k x := by
