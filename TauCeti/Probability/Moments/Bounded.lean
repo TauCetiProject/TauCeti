@@ -10,11 +10,12 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Chord
 import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
 
 /-!
-# Moment-generating-function bounds for bounded variables
+# Moment-generating functions of bounded variables
 
-The first results are lower counterparts of Bernstein's upper MGF bounds. The integrated Taylor
-bound retains the mean and requires square integrability, an almost sure lower bound,
-and integrability of the exponential at a nonnegative tilt. For an almost everywhere
+The moment-generating function of a bounded variable is the exponential series of its moments, at
+every real argument. The next results are lower counterparts of Bernstein's upper MGF bounds. The
+integrated Taylor bound retains the mean and requires square integrability, an almost sure lower
+bound, and integrability of the exponential at a nonnegative tilt. For an almost everywhere
 measurable centred variable with an almost sure absolute bound, the exponential lower
 bound applies at every real tilt. Independence lifts it to finite sums.
 The next result is an upper bound: for a variable with values in `[0, 1]`, the moment generating
@@ -23,6 +24,7 @@ variable bounded by `r` are bounded by the powers of `r`.
 
 ## Main results
 
+* `AEMeasurable.hasSum_mgf_of_abs_le`: the moment series for a bounded variable.
 * `MeasureTheory.MemLp.one_add_mul_le_mgf_of_neg_le`: the integrated Taylor lower bound.
 * `AEMeasurable.exp_le_mgf_of_abs_le`: the exponential lower bound for a centred bounded variable.
 * `ProbabilityTheory.iIndepFun.exp_le_mgf_sum_of_abs_le`: the bound for independent sums.
@@ -38,6 +40,15 @@ public section
 open MeasureTheory ProbabilityTheory Real
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+
+/-- **The moment-generating function of a bounded variable is the exponential series of its
+moments.** If `μ` is finite, `X` is almost everywhere measurable and `|X| ≤ b` almost everywhere,
+then `E exp (t X) = ∑ k, t ^ k / k! * E X ^ k` for every real `t`. -/
+theorem _root_.AEMeasurable.hasSum_mgf_of_abs_le [IsFiniteMeasure μ] {X : Ω → ℝ} {b : ℝ}
+    (hX : AEMeasurable X μ) (hb : ∀ᵐ ω ∂μ, |X ω| ≤ b) (t : ℝ) :
+    HasSum (fun k : ℕ ↦ t ^ k / k.factorial * ∫ ω, X ω ^ k ∂μ) (mgf X μ t) := by
+  exact hX.hasSum_mgf (integrable_exp_mul_of_le |t| b (abs_nonneg t)
+    (continuous_abs.measurable.comp_aemeasurable hX) hb)
 
 namespace ProbabilityTheory
 

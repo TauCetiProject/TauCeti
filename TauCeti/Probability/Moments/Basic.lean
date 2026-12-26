@@ -24,6 +24,7 @@ This file supplements Mathlib's basic API for moments and moment-generating func
 
 ## Main results
 
+* `AEMeasurable.hasSum_mgf`: the moment series under exponential integrability.
 * `AEMeasurable.mgf_le_tilt`: comparison of three exponential tilts for a finite measure.
 
 * `TauCeti.mgf_zero_eq_one_iff`: the moment-generating function of any real-valued statistic
@@ -102,6 +103,21 @@ open MeasureTheory ProbabilityTheory
 namespace TauCeti
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ}
+
+/-- The moment series sums to the moment-generating function at any tilt for which
+the absolute exponential series has an integrable sum. -/
+theorem _root_.AEMeasurable.hasSum_mgf {t : ℝ} (hX : AEMeasurable X μ)
+    (ht : Integrable (fun ω ↦ Real.exp (|t| * |X ω|)) μ) :
+    HasSum (fun k : ℕ ↦ t ^ k / k.factorial * ∫ ω, X ω ^ k ∂μ) (mgf X μ t) := by
+  simp_rw [← integral_const_mul]
+  refine hasSum_integral_of_dominated_convergence (fun k ω ↦ (|t| * |X ω|) ^ k / k.factorial)
+    (fun k ↦ ((hX.pow_const k).const_mul _).aestronglyMeasurable) (fun k ↦ ?_)
+    (.of_forall fun _ ↦ Real.summable_pow_div_factorial _) ?_ (.of_forall fun ω ↦ ?_)
+  · exact .of_forall fun ω ↦ by simp [div_mul_eq_mul_div, mul_pow]
+  · exact ht.congr (.of_forall fun ω ↦ by
+      simp only [Real.exp_eq_exp_ℝ, (NormedSpace.expSeries_div_hasSum_exp _).tsum_eq])
+  · simpa only [div_mul_eq_mul_div, ← mul_pow, ← Real.exp_eq_exp_ℝ] using
+      NormedSpace.expSeries_div_hasSum_exp (t * X ω)
 
 /-- A random variable with a given law has the same moment-generating function as that law. -/
 theorem _root_.ProbabilityTheory.HasLaw.mgf_eq {ν : Measure ℝ} (hX : HasLaw X ν μ) (t : ℝ) :
