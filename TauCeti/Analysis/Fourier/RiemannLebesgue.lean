@@ -38,6 +38,8 @@ simple-pole factor `1 / (σ + i t - 1)` for `σ > 1`.
   `ℤ^ι`.
 * `TauCeti.tendsto_intervalIntegral_exp_mul_I_smul_cocompact`: Fourier integrals over an oriented
   interval tend to `0` as the absolute value of the real frequency tends to infinity.
+* `IntervalIntegrable.tendsto_integral_sin_mul_smul_atTop`: sine-modulated integrals over an
+  oriented interval tend to zero as the real frequency tends to positive infinity.
 * `MeasureTheory.Integrable.tendsto_integral_sin_smul_atTop`: sine-modulated integrals
   tend to zero as the real frequency tends to positive infinity.
 * `MeasureTheory.Integrable.tendsto_integral_mul_sin_atTop`: the same for a real function and
@@ -240,6 +242,25 @@ theorem MeasureTheory.Integrable.tendsto_integral_sin_smul_atTop
       -- The reflected parameter -T supplies the opposite frequency in the second phase.
       rw [show (2 * π * T) * u = -2 * π * u * -T by ring]
     exact heq ▸ hi (2 * π * T)
+
+/-- The sine-modulated integral of an integrable function over an oriented interval tends to zero as
+the frequency tends to positive infinity. The codomain need not be complete. -/
+theorem IntervalIntegrable.tendsto_integral_sin_mul_smul_atTop
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {q : ℝ → E} {a b : ℝ}
+    (hq : IntervalIntegrable q volume a b) :
+    Tendsto (fun T : ℝ ↦ ∫ u in a..b, (Real.sin (T * u) : ℂ) • q u) atTop (nhds 0) := by
+  have h := ((hq.def'.integrable_indicator measurableSet_uIoc).tendsto_integral_sin_smul_atTop.comp
+    (tendsto_id.atTop_div_const Real.two_pi_pos)).const_smul (if a ≤ b then 1 else -1 : ℝ)
+  rw [smul_zero] at h
+  refine h.congr fun T ↦ ?_
+  have hT (u : ℝ) : 2 * π * (id T / (2 * π)) * u = T * u := by
+    simp only [id]
+    field_simp
+  rw [intervalIntegral.intervalIntegral_eq_integral_uIoc, ← integral_indicator measurableSet_uIoc]
+  simp only [Function.comp_apply, hT]
+  congr 2
+  funext u
+  by_cases hu : u ∈ uIoc a b <;> simp [hu]
 
 /-- **Riemann--Lebesgue for real sine modulation**: for an integrable real function `g`, the
 integral `∫ g(u) sin (T u) du` tends to zero as the frequency `T` tends to positive infinity. -/

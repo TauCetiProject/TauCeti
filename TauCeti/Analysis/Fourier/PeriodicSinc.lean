@@ -27,6 +27,7 @@ summing its `r`-th power over the translates `ξ = t + m` gives `H_r(t)`.
 
 ## Main results
 
+* `Real.integral_exp_mul_mul_I_eq_sinc`: `∫_{-r}^{r} exp (b i x) dx = 2 r sinc (r b)`.
 * `Real.fourierCoeffOn_exp`: the Fourier coefficients on `[0, 1]` of `s ↦ exp (2π i t s)` are
   `exp (π i (t - m)) sinc (π (t - m))`.
 * `Real.hasSum_sinc_pi_mul_add_intCast_sq`: Parseval's identity for this function gives
@@ -68,6 +69,19 @@ open Complex Real Set Filter Function
 open scoped Real
 
 namespace Real
+
+/-- The integral of `x ↦ exp (b i x)` over `[-r, r]` is `2 r sinc (r b)`. -/
+theorem integral_exp_mul_mul_I_eq_sinc (b r : ℝ) :
+    ∫ x in (-r)..r, Complex.exp (b * x * I) = 2 * r * sinc (r * b) := by
+  rcases eq_or_ne b 0 with rfl | hb
+  · simp [two_mul]
+  have h := intervalIntegral.smul_integral_comp_mul_left (f := fun t : ℝ ↦ Complex.exp (t * I))
+    (a := -r) (b := r) b
+  rw [mul_neg, integral_exp_mul_I_eq_sinc, real_smul, mul_comm b r] at h
+  refine mul_left_cancel₀ (ofReal_ne_zero.2 hb) ?_
+  push_cast at h ⊢
+  rw [h]
+  ring
 
 /-- The integral of `x ↦ exp (2 θ i x)` over `[0, 1]` is `exp (θ i) sinc θ`. -/
 theorem integral_exp_two_mul_mul_I_eq_exp_mul_sinc (θ : ℝ) :
