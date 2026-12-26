@@ -58,10 +58,13 @@ theorem exists_tendsto_of_mem_closure [Nontrivial R] [TopologicalSpace R] [Order
     have hcoord (i : Fin (1 + n)) := definableFunOn_apply (S.definable_univ _) i
     have hconst (i : Fin n) := definableFunOn_const (S.definable_univ (1 + n)) (a i)
     simp only [B, ofPred_and, ofPred_forall]
-    refine (hA.preimage_comp (Fin.natAdd 1)).inter ?_
-    exact Definable.iInter fun i => by
-      simpa using ((hconst i).definable_inter_setOf_lt ((hcoord _).add hadd (hcoord _))).inter
-        ((hcoord (Fin.natAdd 1 i)).definable_inter_setOf_lt ((hconst i).add hadd (hcoord _)))
+    refine (hA.preimage_comp (Fin.natAdd 1)).inter (Definable.iInter fun i => ?_)
+    simpa using ((hconst i).definable_inter_setOf_lt ((hcoord _).add hadd (hcoord _))).inter
+      ((hcoord (Fin.natAdd 1 i)).definable_inter_setOf_lt ((hconst i).add hadd (hcoord _)))
+  have hBmem {t : R} {y : Fin n → R} : Fin.append (fun _ => t) y ∈ B ↔
+      y ∈ A ∧ ∀ i, a i < y i + t ∧ y i < a i + t := by
+    have h : Fin.append (fun _ => t) y ∘ Fin.natAdd 1 = y := funext (Fin.append_right _ y)
+    simp only [B, mem_ofPred_eq, h, Fin.append_left, Fin.append_right]
   obtain ⟨f, hf, hfB, -⟩ := exists_definableMapOn_section hadd hB
   let γ (t : R) : Fin n → R := f fun _ => t
   have hγ : S.DefinableMapOn (fun t : Fin 1 → R => γ (t 0)) univ :=
@@ -74,22 +77,19 @@ theorem exists_tendsto_of_mem_closure [Nontrivial R] [TopologicalSpace R] [Order
         h.eventually_lt_const (lt_add_of_pos_right (a i) ht)] with y hy hy'
       exact ⟨sub_lt_iff_lt_add.1 hy, hy'⟩
     obtain ⟨y, hyU, hyA⟩ := mem_closure_iff_nhds.1 ha _ hU
-    simpa [B, γ, Function.comp_def] using
-      hfB (fun _ => t) ⟨y, by simpa [B, Function.comp_def] using ⟨hyA, hyU⟩⟩
+    exact hBmem.1 (hfB _ ⟨y, hBmem.2 ⟨hyA, hyU⟩⟩)
   -- Each coordinate of `γ` has finitely many discontinuities, so `γ` is continuous near `0⁺`.
   have hfin : {t | ¬ ContinuousAt γ t}.Finite := by
     have h := finite_iUnion fun i => (hγ.definableFunOn_apply i).finite_setOf_not_continuousAt
       (A := univ) (f := fun t => γ t i)
-    refine h.subset fun t ht => ?_
-    simpa [continuousAt_pi] using ht
+    exact h.subset fun t ht => by simpa [continuousAt_pi] using ht
   have hev : ∀ᶠ t in 𝓝[>] (0 : R), ContinuousAt γ t :=
     (eventually_cofinite.2 hfin).filter_mono ((nhdsGT_le_nhdsNE 0).trans (nhdsNE_le_cofinite 0))
   obtain ⟨ε, hε, hcont⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hev
   have hIoo : S.Definable 1 {t | t 0 ∈ Ioo 0 ε} :=
     (S.definable_setOf_const_lt 0 0).inter (S.definable_setOf_lt_const 0 ε)
   refine ⟨ε, hε, γ, hγ.mono hIoo (subset_univ _), fun t ht => (hcont ht).continuousWithinAt,
-    fun t ht => (hγB ht.1).1, ?_⟩
-  refine tendsto_pi_nhds.2 fun i => ?_
+    fun t ht => (hγB ht.1).1, tendsto_pi_nhds.2 fun i => ?_⟩
   have hid : Tendsto id (𝓝[>] (0 : R)) (𝓝 0) := nhdsWithin_le_nhds
   have hsub : Tendsto (fun t => a i - t) (𝓝[>] 0) (𝓝 (a i)) := by
     simpa using tendsto_const_nhds.sub hid

@@ -43,7 +43,10 @@ example (S : OMinimalStructure ℝ) :
     S.DefinableMapOn (fun x : Fin 1 → ℝ => x) univ ∧ ∀ x : Fin 1 → ℝ,
       Fin.append x x ∈ {z : Fin (1 + 1) → ℝ | z 0 ≤ z 1 ∧ z 1 ≤ z 0 + 1} := by
   refine ⟨definableMapOn_precomp (S.definable_univ 1) id, fun x => ?_⟩
-  simp [Fin.append, Fin.addCases]
+  have h₀ : (0 : Fin (1 + 1)) = Fin.castAdd 1 0 := by decide
+  have h₁ : (1 : Fin (1 + 1)) = Fin.natAdd 1 0 := by decide
+  rw [mem_ofPred_eq, h₀, h₁, Fin.append_left, Fin.append_right]
+  exact ⟨le_rfl, le_add_of_nonneg_right zero_le_one⟩
 
 /-- The origin lies in the closure of the graph of `x ↦ sin (1 / x)` on `(0, ∞)`. -/
 theorem zero_mem_closure_graph_sin_inv :
