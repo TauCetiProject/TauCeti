@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
-public import Mathlib.Algebra.Category.Grp.Basic
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.GroupTheory.FixedSubgroup.InnerTwist
 public import TauCeti.RingTheory.TensorProduct.Maps
@@ -39,6 +38,12 @@ This file does not prove that the functor is representable.
 
 If `c = g * b * σ(g)⁻¹`, conjugation by the image of `g` in `G(A ⊗[R] L)` is an isomorphism from
 `J_b` to `J_c`. These isomorphisms are compatible with products and inverses of the elements `g`.
+
+The file `TauCeti.Algebra.AlgebraicGroup.Hopf.NormCentralizer` uses the groups
+`AlgHom.twistedCentralizerBaseChange σ A b` when `L` is a finite étale torsor under a cyclic group
+with generator `σ`. For an `L`-algebra `A`, the isomorphism
+`TauCeti.HopfAlgebra.twistedCentralizerBaseChangeEquivCentralizer` identifies the group with the
+centralizer in `G(A)` of the Frobenius norm of `b`.
 
 ## Main definitions
 
@@ -85,13 +90,24 @@ variable {R H A : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
 algebra: the subgroup of the points `g` with `g * b = b * σ(g)`
 (`AlgHom.mem_twistedCentralizer_iff`), that is, the fixed subgroup of the inner twist
 `g ↦ b * σ(g) * b⁻¹`. By `MonoidHom.twistedCentralizer_const_eq_fixedSubgroup` it is the group
-`TauCeti.twistedCentralizer` for the endomorphism `mapValue σ` and the element `b`. -/
-noncomputable abbrev twistedCentralizer (σ : A →ₐ[R] A) (b : WithConv (H →ₐ[R] A)) :
+`TauCeti.twistedCentralizer` for the endomorphism `mapValue σ` and the element `b`.
+
+The lemma `AlgHom.twistedCentralizer_eq_fixedSubgroup` gives access to the results on fixed
+subgroups. -/
+noncomputable def twistedCentralizer (σ : A →ₐ[R] A) (b : WithConv (H →ₐ[R] A)) :
     Subgroup (WithConv (H →ₐ[R] A)) :=
   fixedSubgroup ((MulAut.conj b : WithConv (H →ₐ[R] A) →* WithConv (H →ₐ[R] A)).comp
     (mapValue σ))
 
+/-- The twisted centralizer of `b` is the fixed subgroup of the inner twist `g ↦ b * σ(g) * b⁻¹`. -/
+theorem twistedCentralizer_eq_fixedSubgroup (σ : A →ₐ[R] A) (b : WithConv (H →ₐ[R] A)) :
+    twistedCentralizer σ b =
+      fixedSubgroup ((MulAut.conj b : WithConv (H →ₐ[R] A) →* WithConv (H →ₐ[R] A)).comp
+        (mapValue σ)) :=
+  (rfl)
+
 /-- A point `g` lies in the twisted centralizer of `b` exactly when `g * b = b * σ(g)`. -/
+@[simp]
 theorem mem_twistedCentralizer_iff {σ : A →ₐ[R] A} {b g : WithConv (H →ₐ[R] A)} :
     g ∈ twistedCentralizer σ b ↔ g * b = b * mapValue σ g :=
   -- The group is given explicitly, for the reason stated in `twistedCentralizerCongr`.
@@ -106,7 +122,7 @@ theorem twistedCentralizer_one (σ : A →ₐ[R] A) :
 /-- For the identity endomorphism, the twisted centralizer of `b` is the centralizer of `b`. -/
 theorem twistedCentralizer_id (b : WithConv (H →ₐ[R] A)) :
     twistedCentralizer (AlgHom.id R A) b = Subgroup.centralizer {b} := by
-  rw [← MonoidHom.fixedSubgroup_conj_comp_id b, ← mapValue_id]
+  rw [twistedCentralizer_eq_fixedSubgroup, ← MonoidHom.fixedSubgroup_conj_comp_id b, ← mapValue_id]
 
 /-- For the identity endomorphism, the twisted centralizer of the identity is the whole group of
 points. -/
@@ -121,24 +137,29 @@ noncomputable def twistedCentralizerCongr (σ : A →ₐ[R] A) {b c : WithConv (
     twistedCentralizer σ b ≃* twistedCentralizer σ c :=
   -- The group is given explicitly: `G` cannot be found quickly from the convolution structure of
   -- `mapValue σ`.
-  (MonoidHom.fixedSubgroupConjEquiv (G := WithConv (H →ₐ[R] A)) (mapValue σ) b g).trans
-    (MulEquiv.subgroupCongr (congrArg (twistedCentralizer σ) h))
+  (MulEquiv.subgroupCongr (twistedCentralizer_eq_fixedSubgroup σ b)).trans <|
+    (MonoidHom.fixedSubgroupConjEquiv (G := WithConv (H →ₐ[R] A)) (mapValue σ) b g).trans <|
+      MulEquiv.subgroupCongr <|
+        (twistedCentralizer_eq_fixedSubgroup σ (g * b * (mapValue σ g)⁻¹)).symm.trans
+          (congrArg (twistedCentralizer σ) h)
 
 /-- The change of representative conjugates by `g`. -/
 @[simp]
 theorem coe_twistedCentralizerCongr_apply (σ : A →ₐ[R] A) {b c : WithConv (H →ₐ[R] A)}
     (g : WithConv (H →ₐ[R] A)) (h : g * b * (mapValue σ g)⁻¹ = c) (x : twistedCentralizer σ b) :
     (twistedCentralizerCongr σ g h x : WithConv (H →ₐ[R] A)) = g * x * g⁻¹ := by
-  rw [twistedCentralizerCongr, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
-    MonoidHom.coe_fixedSubgroupConjEquiv_apply]
+  rw [twistedCentralizerCongr, MulEquiv.trans_apply, MulEquiv.trans_apply,
+    MulEquiv.subgroupCongr_apply, MonoidHom.coe_fixedSubgroupConjEquiv_apply,
+    MulEquiv.subgroupCongr_apply]
 
 /-- The inverse change of representative conjugates by `g⁻¹`. -/
 @[simp]
 theorem coe_twistedCentralizerCongr_symm_apply (σ : A →ₐ[R] A) {b c : WithConv (H →ₐ[R] A)}
     (g : WithConv (H →ₐ[R] A)) (h : g * b * (mapValue σ g)⁻¹ = c) (x : twistedCentralizer σ c) :
     ((twistedCentralizerCongr σ g h).symm x : WithConv (H →ₐ[R] A)) = g⁻¹ * x * g := by
-  rw [twistedCentralizerCongr, MulEquiv.symm_trans_apply,
-    MonoidHom.coe_fixedSubgroupConjEquiv_symm_apply, MulEquiv.subgroupCongr_symm_apply]
+  rw [twistedCentralizerCongr, MulEquiv.symm_trans_apply, MulEquiv.symm_trans_apply,
+    MulEquiv.subgroupCongr_symm_apply, MonoidHom.coe_fixedSubgroupConjEquiv_symm_apply,
+    MulEquiv.subgroupCongr_symm_apply]
 
 /-- The change of representative by `g' * g` is the change by `g` followed by the change by `g'`. -/
 theorem twistedCentralizerCongr_mul_apply (σ : A →ₐ[R] A) {b c d : WithConv (H →ₐ[R] A)}
@@ -151,8 +172,8 @@ theorem twistedCentralizerCongr_mul_apply (σ : A →ₐ[R] A) {b c d : WithConv
   rw [coe_twistedCentralizerCongr_apply, coe_twistedCentralizerCongr_apply,
     coe_twistedCentralizerCongr_apply]
   have hx := MonoidHom.coe_fixedSubgroupConjEquiv_mul_apply (G := WithConv (H →ₐ[R] A))
-    (mapValue σ) b g g' x
-  simpa only [MonoidHom.coe_fixedSubgroupConjEquiv_apply] using hx
+    (mapValue σ) b g g' (MulEquiv.subgroupCongr (twistedCentralizer_eq_fixedSubgroup σ b) x)
+  simpa only [MonoidHom.coe_fixedSubgroupConjEquiv_apply, MulEquiv.subgroupCongr_apply] using hx
 
 end Points
 
@@ -178,6 +199,15 @@ noncomputable def twistedCentralizerBaseChange (b : WithConv (H →ₐ[R] L)) :
     Subgroup (WithConv (H →ₐ[R] A ⊗[R] L)) :=
   twistedCentralizer (Algebra.TensorProduct.map (AlgHom.id R A) σ)
     (mapValue (Algebra.TensorProduct.includeRight : L →ₐ[R] A ⊗[R] L) b)
+
+variable (A) in
+/-- The twisted centralizer with coefficients in `A` is the twisted centralizer of the image of `b`
+for the endomorphism `id ⊗ σ` of `A ⊗[R] L`. -/
+theorem twistedCentralizerBaseChange_def (b : WithConv (H →ₐ[R] L)) :
+    twistedCentralizerBaseChange σ A b =
+      twistedCentralizer (Algebra.TensorProduct.map (AlgHom.id R A) σ)
+        (mapValue (Algebra.TensorProduct.includeRight : L →ₐ[R] A ⊗[R] L) b) :=
+  (rfl)
 
 /-- Membership in the twisted centralizer with coefficients in `A` is `g * b = b * (id ⊗ σ)(g)`. -/
 @[simp]
@@ -364,6 +394,25 @@ theorem coe_twistedCentralizerBaseChangeCongr_symm_apply {b c : WithConv (H →�
         mapValue (Algebra.TensorProduct.includeRight : L →ₐ[R] A ⊗[R] L) g :=
   coe_twistedCentralizerCongr_symm_apply _ _ (includeRight_mul_mul_inv σ A h) x
 
+/-- The change of representative by `1` is the identity. -/
+theorem twistedCentralizerBaseChangeCongr_one_apply {b : WithConv (H →ₐ[R] L)}
+    (h : 1 * b * (mapValue σ 1)⁻¹ = b) (x : twistedCentralizerBaseChange σ A b) :
+    twistedCentralizerBaseChangeCongr σ A 1 h x = x := by
+  refine Subtype.ext ?_
+  refine (coe_twistedCentralizerBaseChangeCongr_apply σ 1 h x).trans ?_
+  rw [map_one, one_mul, inv_one, mul_one]
+
+/-- The inverse of the change of representative by `g` is the change by `g⁻¹`. -/
+theorem twistedCentralizerBaseChangeCongr_symm_apply {b c : WithConv (H →ₐ[R] L)}
+    (g : WithConv (H →ₐ[R] L)) (h : g * b * (mapValue σ g)⁻¹ = c)
+    (h' : g⁻¹ * c * (mapValue σ g⁻¹)⁻¹ = b) (x : twistedCentralizerBaseChange σ A c) :
+    (twistedCentralizerBaseChangeCongr σ A g h).symm x =
+      twistedCentralizerBaseChangeCongr σ A g⁻¹ h' x := by
+  refine Subtype.ext ?_
+  refine (coe_twistedCentralizerBaseChangeCongr_symm_apply σ g h x).trans ?_
+  refine Eq.trans ?_ (coe_twistedCentralizerBaseChangeCongr_apply σ g⁻¹ h' x).symm
+  rw [map_inv, inv_inv]
+
 /-- The change of representative by `g' * g` is the change by `g` followed by the change by `g'`. -/
 theorem twistedCentralizerBaseChangeCongr_mul_apply {b c d : WithConv (H →ₐ[R] L)}
     (g g' : WithConv (H →ₐ[R] L)) (h : g * b * (mapValue σ g)⁻¹ = c)
@@ -490,6 +539,18 @@ theorem twistedCentralizerFunctor_map (b : WithConv (H →ₐ[R] L)) {A B : Comm
       GrpCat.ofHom (twistedCentralizerBaseChangeMap σ b φ.hom) :=
   rfl
 
+/-- On points, the twisted centralizer functor acts by post-composition with `φ ⊗ id`.
+
+This is not a `simp` lemma, because `AlgHom.twistedCentralizerFunctor_map` already rewrites its
+left side. -/
+theorem coe_twistedCentralizerFunctor_map_apply (b : WithConv (H →ₐ[R] L))
+    {A B : CommAlgCat.{w} R} (φ : A ⟶ B) (x : twistedCentralizerBaseChange σ A b) :
+    Subtype.val (p := fun y ↦ y ∈ twistedCentralizerBaseChange σ B b)
+        ((twistedCentralizerFunctor σ b).map φ x) =
+      mapValue (H := H) (Algebra.TensorProduct.map φ.hom (AlgHom.id R L)) x := by
+  rw [twistedCentralizerFunctor_map]
+  exact coe_twistedCentralizerBaseChangeMap_apply σ b φ.hom x
+
 /-- **Change of representative.** If `c = g * b * σ(g)⁻¹`, the twisted centralizer functors of `b`
 and `c` are isomorphic. The component at `A` is conjugation by the image of `g` in the points with
 values in `A ⊗[R] L`. -/
@@ -520,6 +581,36 @@ theorem twistedCentralizerFunctorIso_inv_app {b c : WithConv (H →ₐ[R] L)}
       GrpCat.ofHom (twistedCentralizerBaseChangeCongr σ A g h).symm.toMonoidHom :=
   (rfl)
 
+/-- On points, the change of representative is conjugation by the image of `g`.
+
+This is not a `simp` lemma, because `AlgHom.twistedCentralizerFunctorIso_hom_app` already rewrites
+its left side. -/
+theorem coe_twistedCentralizerFunctorIso_hom_app_apply {b c : WithConv (H →ₐ[R] L)}
+    (g : WithConv (H →ₐ[R] L)) (h : g * b * (mapValue σ g)⁻¹ = c) (A : CommAlgCat.{w} R)
+    (x : twistedCentralizerBaseChange σ A b) :
+    Subtype.val (p := fun y ↦ y ∈ twistedCentralizerBaseChange σ A c)
+        ((twistedCentralizerFunctorIso σ g h).hom.app A x) =
+      mapValue (Algebra.TensorProduct.includeRight : L →ₐ[R] A ⊗[R] L) g *
+        (x : WithConv (H →ₐ[R] A ⊗[R] L)) *
+        (mapValue (Algebra.TensorProduct.includeRight : L →ₐ[R] A ⊗[R] L) g)⁻¹ := by
+  rw [twistedCentralizerFunctorIso_hom_app]
+  exact coe_twistedCentralizerBaseChangeCongr_apply σ g h x
+
+/-- On points, the inverse change of representative is conjugation by the image of `g⁻¹`.
+
+This is not a `simp` lemma, because `AlgHom.twistedCentralizerFunctorIso_inv_app` already rewrites
+its left side. -/
+theorem coe_twistedCentralizerFunctorIso_inv_app_apply {b c : WithConv (H →ₐ[R] L)}
+    (g : WithConv (H →ₐ[R] L)) (h : g * b * (mapValue σ g)⁻¹ = c) (A : CommAlgCat.{w} R)
+    (x : twistedCentralizerBaseChange σ A c) :
+    Subtype.val (p := fun y ↦ y ∈ twistedCentralizerBaseChange σ A b)
+        ((twistedCentralizerFunctorIso σ g h).inv.app A x) =
+      (mapValue (Algebra.TensorProduct.includeRight : L →ₐ[R] A ⊗[R] L) g)⁻¹ *
+        (x : WithConv (H →ₐ[R] A ⊗[R] L)) *
+        mapValue (Algebra.TensorProduct.includeRight : L →ₐ[R] A ⊗[R] L) g := by
+  rw [twistedCentralizerFunctorIso_inv_app]
+  exact coe_twistedCentralizerBaseChangeCongr_symm_apply σ g h x
+
 /-- The change of representative by `1` is the identity. -/
 @[simp]
 theorem twistedCentralizerFunctorIso_one {b : WithConv (H →ₐ[R] L)}
@@ -527,12 +618,7 @@ theorem twistedCentralizerFunctorIso_one {b : WithConv (H →ₐ[R] L)}
     twistedCentralizerFunctorIso.{u, v, w} σ 1 h = Iso.refl _ := by
   refine Iso.ext (NatTrans.ext (funext fun A ↦ GrpCat.ext fun x ↦ ?_))
   rw [twistedCentralizerFunctorIso_hom_app, Iso.refl_hom, NatTrans.id_app, GrpCat.id_apply]
-  -- `GrpCat.ofHom_apply` does not rewrite here: the value of the functor at `A` is `GrpCat.of` of
-  -- the subgroup only after unfolding the functor. `change` unfolds it.
-  change twistedCentralizerBaseChangeCongr σ A 1 h x = x
-  refine Subtype.ext ?_
-  refine (coe_twistedCentralizerBaseChangeCongr_apply σ 1 h x).trans ?_
-  rw [map_one, one_mul, inv_one, mul_one]
+  exact twistedCentralizerBaseChangeCongr_one_apply σ h x
 
 /-- The change of representative by `g' * g` is the change by `g` followed by the change by
 `g'`. -/
@@ -554,13 +640,7 @@ theorem twistedCentralizerFunctorIso_symm {b c : WithConv (H →ₐ[R] L)}
       twistedCentralizerFunctorIso σ g⁻¹ h' := by
   refine Iso.ext (NatTrans.ext (funext fun A ↦ GrpCat.ext fun x ↦ ?_))
   rw [Iso.symm_hom, twistedCentralizerFunctorIso_inv_app, twistedCentralizerFunctorIso_hom_app]
-  -- As in `twistedCentralizerFunctorIso_one`, `change` unfolds the values of the functors.
-  change (twistedCentralizerBaseChangeCongr σ A g h).symm x =
-    twistedCentralizerBaseChangeCongr σ A g⁻¹ h' x
-  refine Subtype.ext ?_
-  refine (coe_twistedCentralizerBaseChangeCongr_symm_apply σ g h x).trans ?_
-  refine Eq.trans ?_ (coe_twistedCentralizerBaseChangeCongr_apply σ g⁻¹ h' x).symm
-  rw [map_inv, inv_inv]
+  exact twistedCentralizerBaseChangeCongr_symm_apply σ g h h' x
 
 end Functor
 

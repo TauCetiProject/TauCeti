@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Equivalence
-public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # Twisted centralizers as tensor automorphisms commuting with a Frobenius
@@ -138,6 +137,7 @@ theorem forall_scalarExtensionComponent_twistedFrobenius_iff
 
 /-- The group of the tensor automorphisms `η` of scalar extension whose components commute with the
 semilinear operators `θ_M ∘ (σ ⊗ id)` on all finite comodules. By
+`TauCeti.Tannaka.frobeniusTensorAut_eq_fixedSubgroup` and
 `MonoidHom.twistedCentralizer_const_eq_fixedSubgroup` it is the group `TauCeti.twistedCentralizer`
 for the base change of tensor automorphisms along `σ` and the element `θ`. -/
 noncomputable def frobeniusTensorAut :
@@ -145,6 +145,15 @@ noncomputable def frobeniusTensorAut :
   fixedSubgroup
     ((MulAut.conj θ : _ →* Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)).comp
       (tensorAutMapValueHom R H A A σ))
+
+/-- The group `TauCeti.Tannaka.frobeniusTensorAut σ θ` is the fixed subgroup of the inner twist by
+`θ` of the base change of tensor automorphisms along `σ`. -/
+theorem frobeniusTensorAut_eq_fixedSubgroup :
+    frobeniusTensorAut σ θ =
+      fixedSubgroup
+        ((MulAut.conj θ : _ →* Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)).comp
+          (tensorAutMapValueHom R H A A σ)) :=
+  (rfl)
 
 /-- A tensor automorphism `η` commutes with the operators exactly when `η * θ = θ * σ(η)`. -/
 @[simp]
@@ -213,11 +222,16 @@ variable {k H A : Type u} [CommRing k] [IsNoetherianRing k] [Semiring H] [HopfAl
   [Module.Flat k H] [CommSemiring A] [Algebra k A] (σ : A →ₐ[k] A) (b : WithConv (H →ₐ[k] A))
 
 /-- **The twisted centralizer is a group of tensor automorphisms.** For a flat Hopf algebra `H`
-over a noetherian ring `k`, the points `g` with `g * b = b * σ(g)` correspond to the tensor
-automorphisms of scalar extension to `A` that commute with the operators `b σ` on all finite
-comodules. For the Frobenius `σ` of the completed maximal unramified extension of a local field,
-this says that `J_b(k)` is the tensor automorphism group of the isocrystal with `G`-structure
-defined by `b`. -/
+over a noetherian ring `k`, the twisted centralizer of `b`, that is, the group of the `A`-valued
+points `g` with `g * b = b * σ(g)`, is isomorphic to the group of the tensor automorphisms of scalar
+extension to `A` that commute with the operators `b σ` on all finite comodules.
+
+The source is a subgroup of the `A`-valued points. The value of the functor
+`AlgHom.twistedCentralizerFunctor σ b` at `k` is a subgroup of the points with values in `k ⊗[k] A`;
+composition with `AlgHom.twistedCentralizerBaseChangeSelfEquiv` identifies this value with the same
+tensor automorphisms. The target is the automorphism group of the family of operators `b σ`. For the
+Frobenius `σ` of the completed maximal unramified extension of a local field, this family is the
+data of the `G`-isocrystal defined by `b`; no isocrystal is constructed here. -/
 noncomputable def twistedCentralizerEquivFrobeniusTensorAut :
     AlgHom.twistedCentralizer σ b ≃* frobeniusTensorAut σ (fgPointTensorIso k H A b) :=
   Subgroup.congrOfMapEq (fgPointTensorIsoEquiv k H A)
