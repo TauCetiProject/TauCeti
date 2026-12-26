@@ -63,6 +63,8 @@ Likewise an `ℝ`-algebra map out of the complex plane is determined by its valu
 conjugacy `g z = w * f z * w⁻¹` by a unit `w` between two such maps holds everywhere once it holds
 at `I` (`Units.conj_complexAlgHom_apply`).
 
+A star-closed complex subspace contains the real and imaginary parts of its elements
+(`StarMemClass.realPart_mem` and `StarMemClass.imaginaryPart_mem`).
 The real part `ℜ a = (a + a*) / 2` of an element of a complex star module is `a` corrected by
 half its skew difference `a* - a` (`TauCeti.realPart_eq_add_half_star_sub`). Every element `a` of
 a complex star module is a complex combination of skew-adjoint ones, its skew-adjoint part plus `I`
@@ -385,6 +387,25 @@ theorem im_conj_mul_smul_add_smul_sub {a b : ℝ} (hab : a + b = 1) (c x y p : �
     im_ofReal_mul]
 
 end Complex
+
+namespace StarMemClass
+
+open scoped ComplexStarModule
+
+variable {A : Type*} [AddCommGroup A] [Module ℂ A] [StarAddMonoid A] [StarModule ℂ A]
+  {S : Type*} [SetLike S A] [AddMemClass S A] [StarMemClass S A] [SMulMemClass S ℂ A] {M : S}
+
+/-- A star-closed complex subspace contains the real part of each element. -/
+theorem realPart_mem {x : A} (hx : x ∈ M) : (ℜ x : A) ∈ M := by
+  rw [realPart_apply_coe, ← Complex.coe_smul]
+  exact SMulMemClass.smul_mem _ (add_mem hx (star_mem hx))
+
+/-- A star-closed complex subspace contains the imaginary part of each element. -/
+theorem imaginaryPart_mem {x : A} (hx : x ∈ M) : (ℑ x : A) ∈ M := by
+  simpa only [neg_smul, map_neg, realPart_I_smul, neg_neg] using
+    realPart_mem (SMulMemClass.smul_mem (-Complex.I) hx)
+
+end StarMemClass
 
 namespace TauCeti
 

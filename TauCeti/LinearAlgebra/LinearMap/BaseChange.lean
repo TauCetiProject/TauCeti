@@ -20,6 +20,9 @@ The canonical map from `A ⊗[R] Hom_R(M,N)` to `Hom_A(A ⊗[R] M, A ⊗[R] N)` 
 no finiteness condition is needed on `N` or on the commutative value algebra `A`.
 This comparison allows a scalar-extended Hom representation to act on scalar-extended vectors.
 
+The `A`-linear extension `A ⊗[R] M → N` of a surjective `R`-linear map from `M` to an `A`-module
+`N` is surjective (`LinearMap.liftBaseChange_surjective`).
+
 When the coefficient algebra is faithfully flat, extension of scalars is injective on linear
 maps (`LinearMap.baseChange_injective`). Faithful flatness therefore permits checking equality of
 linear maps after extension of scalars; in particular only the identity extends to the identity
@@ -68,6 +71,13 @@ theorem tensorProduct_distribBaseChange_symm_tmul
           | tmul c m =>
               simp [TensorProduct.smul_tmul', Algebra.smul_def, mul_comm, mul_left_comm,
                 mul_assoc]
+
+variable (A) in
+/-- The `A`-linear extension `A ⊗[R] M → N` of a surjective `R`-linear map `M → N` is surjective. -/
+theorem liftBaseChange_surjective [Module A N] [IsScalarTower R A N] {l : M →ₗ[R] N}
+    (hl : Function.Surjective l) : Function.Surjective (l.liftBaseChange A) := fun n ↦ by
+  obtain ⟨m, rfl⟩ := hl n
+  exact ⟨1 ⊗ₜ m, liftBaseChange_one_tmul A l m⟩
 
 end LinearMap
 
