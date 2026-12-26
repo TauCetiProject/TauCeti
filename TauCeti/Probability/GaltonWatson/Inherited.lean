@@ -41,8 +41,8 @@ step fails, but then the tree is the ray almost surely, so `a` is `0` or `1`, an
 * `MeasureTheory.Measure.bgwLaw_eq_extinctionProb_or_eq_one`: an inherited set has BGW
   probability `q` or `1` (Lyons–Peres, Proposition 5.6). No measurability is needed, the
   probability being the outer measure.
-* `MeasureTheory.Measure.ae_eq_setOf_isFinite_or_ae_mem_of_isInherited`: a measurable inherited
-  set is either almost surely the set of finite trees, or almost sure.
+* `MeasureTheory.Measure.ae_eq_setOf_isFinite_or_ae_mem_of_isInherited`: an inherited set that is
+  null-measurable for the BGW law is either almost surely the set of finite trees, or almost sure.
 
 ## References
 
@@ -135,9 +135,10 @@ theorem bgwLaw_eq_extinctionProb_or_eq_one {A : Set LocallyFiniteTree} (hA : A.I
   · exact .inl (by rw [← ofReal_measureReal, h])
   · exact .inr (by rw [← ofReal_measureReal, h, ENNReal.ofReal_one])
 
-/-- **The zero–one law for inherited properties, almost-sure form.** A measurable inherited set of
-trees either agrees almost surely with the set of finite trees, so that the BGW tree almost surely
-lacks the property on survival, or contains the BGW tree almost surely. -/
+/-- **The zero–one law for inherited properties, almost-sure form.** An inherited set of trees
+that is null-measurable for the BGW law either agrees almost surely with the set of finite trees, so
+that the BGW tree almost surely lacks the property on survival, or contains the BGW tree almost
+surely. -/
 theorem ae_eq_setOf_isFinite_or_ae_mem_of_isInherited {A : Set LocallyFiniteTree}
     (hA : A.IsInherited) (hAm : NullMeasurableSet A (bgwLaw ν)) :
     A =ᵐ[bgwLaw ν] {T : LocallyFiniteTree | T.IsFinite} ∨ ∀ᵐ T ∂bgwLaw ν, T ∈ A := by
