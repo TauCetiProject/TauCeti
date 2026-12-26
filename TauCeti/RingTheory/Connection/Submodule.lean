@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.Connection.Basic
-import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
 /-!
 # The connection on a horizontal submodule
