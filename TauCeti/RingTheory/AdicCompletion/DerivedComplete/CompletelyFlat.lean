@@ -16,6 +16,7 @@ import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Coefficients
 import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Tor
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Resolution
 import TauCeti.Algebra.Module.Torsion.IdealPower
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Coefficients
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.ProjectiveIdeal
 import TauCeti.RingTheory.Ideal.Dual
@@ -23,18 +24,19 @@ import TauCeti.RingTheory.Ideal.Dual
 /-!
 # Completely flat complexes over a ring with bounded torsion
 
-Let `I` be an invertible ideal of a commutative ring `A` and `r ∈ A` an element such that `A ⧸ I`
-has bounded `r`-power torsion: `r ^ k` kills every element killed by a power of `r`. For instance
-`(A, I)` is a bounded prism and `r = p`. Let `M` be an object of `D(A)`, with no bound on its
-cohomology, which is derived `(r, I)`-complete and `(r, I)`-completely flat. Then
+Let `I` be a finitely generated projective ideal of a commutative ring `A` and `r ∈ A` an element
+such that `A ⧸ I` has bounded `r`-power torsion: `r ^ k` kills every element killed by a power of
+`r`. For instance `(A, I)` is a bounded prism and `r = p`, or `I = 0` and `A` has bounded `r`-power
+torsion. Let `M` be an object of `D(A)`, with no bound on its cohomology, which is derived
+`(r, I)`-complete and `(r, I)`-completely flat. Then
 
 * `M` is an `A`-module placed in degree zero;
 * this module is classically `(r, I)`-adically complete;
-* it has no `I ^ n`-torsion;
-* `r ^ (k * n)` kills the `r`-power torsion of `M ⧸ I ^ n M`.
+* `H⁰(M) ⊗ I → H⁰(M)` is injective, so that `H⁰(M)` has no `I ^ n`-torsion if `I` is invertible;
+* `r ^ (k * n)` kills the `r`-power torsion of `H⁰(M) ⧸ I ^ n H⁰(M)`.
 
-This is Lemma 3.7 (2) of Bhatt and Scholze. Derived completeness of `M` is an explicit hypothesis
-here.
+For a bounded prism this is Lemma 3.7 (2) of Bhatt and Scholze. Derived completeness of
+`M` is an explicit hypothesis here.
 
 The proof uses the cohomology `Hⁱ(N ⊗^L M)` of `M` with coefficients in an `A`-module `N`, which
 is concentrated in degree zero if `N` is killed by a power of `(r, I)`. Let `T` be the `r`-power
@@ -42,16 +44,19 @@ torsion of `A ⧸ I`, which is killed by `r ^ k`. As `r` acts injectively on `N 
 `N ⧸ r N` is killed by `(r, I)`, `r` acts bijectively on `Hⁱ(N ⊗^L M)` for `i ≠ 0`, which is
 derived `(r)`-complete, hence zero. So `Hⁱ((A ⧸ I) ⊗^L M) = 0` for `i ≠ 0`, and by the same argument
 with `I` in place of `r`, `Hⁱ(M) = 0`. The source reduces to a principal ideal `I` by localizing on
-`A`; here functionals on the invertible module `I` replace division by a generator.
+`A`; here functionals on the projective module `I` replace division by a generator.
 
 ## Main results
 
 * `TauCeti.DerivedDeRham.IsCompletelyFlat.nonempty_iso_singleFunctor_homology`: `M` is the module
   `H⁰(M)` in degree zero.
 * `TauCeti.DerivedDeRham.IsCompletelyFlatModule.isAdicComplete`,
-  `TauCeti.DerivedDeRham.IsCompletelyFlatModule.eq_zero_of_forall_mem_pow_smul_eq_zero`,
-  `TauCeti.DerivedDeRham.IsCompletelyFlatModule.pow_smul_mem_pow_smul_top`: completeness, absence
-  of torsion and the torsion bound, for modules. The first statement gives them for `H⁰(M)`.
+  `TauCeti.DerivedDeRham.IsCompletelyFlatModule.lTensor_subtype_injective`,
+  `TauCeti.DerivedDeRham.IsCompletelyFlatModule.pow_smul_mem_pow_smul_top`: completeness,
+  injectivity of `M ⊗ I → M` and the torsion bound, for modules. The first
+  statement gives them for `H⁰(M)`.
+* `TauCeti.DerivedDeRham.IsCompletelyFlatModule.eq_zero_of_forall_mem_pow_smul_eq_zero`: absence of
+  `I ^ n`-torsion, for `I` invertible.
 
 ## References
 
@@ -148,38 +153,43 @@ private lemma homologyCoefficients_of_bounded_torsion {N : ModuleCat.{u} A}
 private abbrev ofElem (a : I) : ModuleCat.of A A ⟶ .of A I :=
   ModuleCat.ofHom (LinearMap.toSpanSingleton A I a)
 
-/-- For `I` invertible, a class with coefficients in `A` killed by `I` vanishes if cohomology with
-coefficients in `I` embeds in cohomology with coefficients in `A`. -/
-private lemma eq_zero_of_forall_smul_homologyCoefficients_eq_zero [Module.Invertible A I] {n : ℤ}
-    (h : Function.Injective ((P.homologyCoefficients n).map (ModuleCat.ofHom I.subtype)))
-    {x : (P.homologyCoefficients n).obj (.of A A)} (hx : ∀ a ∈ I, a • x = 0) : x = 0 := by
+/-- For `I` projective, let `H` be the cohomology with coefficients in `A`. If cohomology with
+coefficients in `I` embeds in `H`, then `H ⊗ I → H` is injective. -/
+private lemma lTensor_subtype_injective_homologyCoefficients [Module.Projective A I] {n : ℤ}
+    (h : Function.Injective ((P.homologyCoefficients n).map (ModuleCat.ofHom I.subtype))) :
+    Function.Injective (I.subtype.lTensor ((P.homologyCoefficients n).obj (.of A A))) := by
   let H := P.homologyCoefficients n
-  -- The class of `a ⊗ x` with coefficients in `I` vanishes, as its image is `a • x`.
-  have h0 (a : I) : H.map (ofElem a) x = 0 := h <| by
-    rw [HomologicalComplex.homologyCoefficients_map_map_eq_smul (a := (a : A)) (by ext; simp) x,
-      hx a a.property, map_zero]
-  -- The values `φ a` generate the unit ideal.
-  have h3 (t : Module.Dual A I ⊗[A] I) : contractLeft A I t • x = 0 := by
+  -- The class `z` of `t` with coefficients in `I` has the contractions of `t` as its images.
+  have hz (t : H.obj (.of A A) ⊗[A] I) : ∃ z : H.obj (.of A I), ∀ φ : I →ₗ[A] A,
+      H.map (ModuleCat.ofHom φ) z = LinearMap.tensorComponent φ t := by
     induction t with
-    | add s t hs ht => rw [map_add, add_smul, hs, ht, add_zero]
-    | tmul φ a =>
-      rw [contractLeft_apply, ← HomologicalComplex.homologyCoefficients_map_map_eq_smul
-        (u := ofElem a) (v := ModuleCat.ofHom φ) (by ext; simp) x, h0 a, map_zero]
-  obtain ⟨t, ht⟩ := (Module.Invertible.bijective (R := A) (M := I)).2 1
-  simpa [ht] using h3 t
+    | add s t hs ht =>
+      obtain ⟨y, hy⟩ := hs
+      obtain ⟨z, hz⟩ := ht
+      exact ⟨y + z, fun φ ↦ by rw [map_add, map_add, hy, hz]⟩
+    | tmul x a =>
+      refine ⟨H.map (ofElem a) x, fun φ ↦ ?_⟩
+      rw [LinearMap.tensorComponent_tmul]
+      exact HomologicalComplex.homologyCoefficients_map_map_eq_smul (by ext; simp) x
+  refine Ideal.tensorComponent_subtype_injective_iff.1 <| (injective_iff_map_eq_zero _).2
+    fun t ht ↦ TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_
+  obtain ⟨z, hz⟩ := hz t
+  obtain rfl : z = 0 := h (by rw [hz, ht, map_zero])
+  rw [← hz, map_zero, map_zero]
 
 include hP in
 /-- The cohomology of a K-flat complex of flat modules which is derived `(r, I)`-complete and
-`(r, I)`-completely flat, where `I` is invertible and `r ^ k` kills the `r`-power torsion of
-`A ⧸ I`. -/
-private lemma homologyCoefficients_self_of_isCompletelyFlat [P.IsKFlat] [Module.Invertible A I]
+`(r, I)`-completely flat, where `I` is finitely generated projective and `r ^ k` kills the `r`-power
+torsion of `A ⧸ I`. -/
+private lemma homologyCoefficients_self_of_isCompletelyFlat [P.IsKFlat] [Module.Finite A I]
+    [Module.Projective A I]
     [HasDerivedCategory.{w} (ModuleCat.{u} A)]
     [HasDerivedCategory.{w'} (ModuleCat.{u} (A ⧸ (Ideal.span {r} ⊔ I)))]
     (hk : ∀ m x, r ^ m * x ∈ I → r ^ k * x ∈ I)
     (hc : ∀ n, IsDerivedComplete (Ideal.span {r} ⊔ I) ((P.homologyCoefficients n).obj (.of A A)))
     (h : IsCompletelyFlat.{w, w'} (Ideal.span {r} ⊔ I) (Q.obj P)) :
     (∀ n ≠ 0, IsZero ((P.homologyCoefficients n).obj (.of A A))) ∧
-      (∀ x : (P.homologyCoefficients 0).obj (.of A A), (∀ a ∈ I, a • x = 0) → x = 0) ∧
+      Function.Injective (I.subtype.lTensor ((P.homologyCoefficients 0).obj (.of A A))) ∧
       ∀ m, ∀ x : (P.homologyCoefficients 0).obj (.of A A),
         r ^ m • x ∈ I • (⊤ : Submodule A ((P.homologyCoefficients 0).obj (.of A A))) →
           r ^ k • x ∈ I • (⊤ : Submodule A ((P.homologyCoefficients 0).obj (.of A A))) := by
@@ -210,9 +220,9 @@ private lemma homologyCoefficients_self_of_isCompletelyFlat [P.IsKFlat] [Module.
         obtain ⟨y, rfl⟩ := (P.exact_homologyCoefficients hP hS n x).1 (Subsingleton.elim _ _)
         exact HomologicalComplex.homologyCoefficients_map_subtype_mem_smul_top y
     exact ModuleCat.isZero_of_subsingleton _
-  refine ⟨hzero, fun x hx ↦ ?_, fun m x hx ↦ ?_⟩
-  · exact eq_zero_of_forall_smul_homologyCoefficients_eq_zero
-      (P.injective_homologyCoefficients_map_f hP hS (i := -1) (by simp) (h₁ (-1) (by simp))) hx
+  refine ⟨hzero, lTensor_subtype_injective_homologyCoefficients
+    (P.injective_homologyCoefficients_map_f hP hS (i := -1) (by simp) (h₁ (-1) (by simp))),
+    fun m x hx ↦ ?_⟩
   · -- Multiples of `I` die with coefficients in `A ⧸ I`, and conversely.
     have h0 (y : (P.homologyCoefficients 0).obj (.of A A))
         (hy : y ∈ I • (⊤ : Submodule A ((P.homologyCoefficients 0).obj (.of A A)))) :
@@ -233,21 +243,25 @@ end Complex
 /-- The conclusions on torsion are invariant under linear isomorphisms. -/
 private lemma torsion_of_linearEquiv {N N' : Type*} [AddCommGroup N] [Module A N] [AddCommGroup N']
     [Module A N'] (f : N ≃ₗ[A] N')
-    (h : (∀ x : N, (∀ a ∈ I, a • x = 0) → x = 0) ∧ ∀ m, ∀ x : N,
+    (h : Function.Injective (I.subtype.lTensor N) ∧ ∀ m, ∀ x : N,
       r ^ m • x ∈ I • (⊤ : Submodule A N) → r ^ k • x ∈ I • (⊤ : Submodule A N)) :
-    (∀ x : N', (∀ a ∈ I, a • x = 0) → x = 0) ∧ ∀ m, ∀ x : N',
+    Function.Injective (I.subtype.lTensor N') ∧ ∀ m, ∀ x : N',
       r ^ m • x ∈ I • (⊤ : Submodule A N') → r ^ k • x ∈ I • (⊤ : Submodule A N') := by
   have hf (x : N) : f x ∈ I • (⊤ : Submodule A N') ↔ x ∈ I • (⊤ : Submodule A N) :=
     ⟨fun h ↦ by simpa using Submodule.smul_top_le_comap_smul_top I f.symm.toLinearMap h,
       fun h ↦ Submodule.smul_top_le_comap_smul_top I f.toLinearMap h⟩
-  refine ⟨f.surjective.forall.2 fun x hx ↦ ?_, fun m ↦ f.surjective.forall.2 fun x hx ↦ ?_⟩
-  · rw [h.1 x fun a ha ↦ f.injective (by rw [map_smul, hx a ha, map_zero]), map_zero]
+  refine ⟨.of_comp_right (g := f.rTensor I) ?_ (f.rTensor I).surjective,
+    fun m ↦ f.surjective.forall.2 fun x hx ↦ ?_⟩
+  · have hcomm : I.subtype.lTensor N' ∘ₗ (f.rTensor I).toLinearMap =
+        (f.rTensor A).toLinearMap ∘ₗ I.subtype.lTensor N := by ext; simp
+    rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, hcomm]
+    exact (f.rTensor A).injective.comp h.1
   · rw [← map_smul, hf] at hx ⊢
     exact h.2 m x hx
 
 /-! ### Objects of the derived category -/
 
-variable [Module.Invertible A I]
+variable [Module.Finite A I] [Module.Projective A I]
 
 section Derived
 
@@ -259,7 +273,7 @@ private lemma homology_of_isCompletelyFlat
     (h : IsCompletelyFlat.{w, w'} (Ideal.span {r} ⊔ I) M)
     (hM : derivedComplete (Ideal.span {r} ⊔ I) M) (hk : ∀ m x, r ^ m * x ∈ I → r ^ k * x ∈ I) :
     (∀ n ≠ 0, IsZero ((homologyFunctor (ModuleCat.{u} A) n).obj M)) ∧
-      (∀ x : (homologyFunctor (ModuleCat.{u} A) 0).obj M, (∀ a ∈ I, a • x = 0) → x = 0) ∧
+      Function.Injective (I.subtype.lTensor ((homologyFunctor (ModuleCat.{u} A) 0).obj M)) ∧
       ∀ m, ∀ x : (homologyFunctor (ModuleCat.{u} A) 0).obj M,
         r ^ m • x ∈ I • (⊤ : Submodule A ((homologyFunctor (ModuleCat.{u} A) 0).obj M)) →
           r ^ k • x ∈ I • (⊤ : Submodule A ((homologyFunctor (ModuleCat.{u} A) 0).obj M)) := by
@@ -275,20 +289,21 @@ private lemma homology_of_isCompletelyFlat
   exact ⟨fun n hn ↦ (h₁ n hn).of_iso (e' n).symm,
     torsion_of_linearEquiv (e' 0).toLinearEquiv ⟨h₂, h₃⟩⟩
 
-/-- **Completely flat complexes are discrete** (Bhatt and Scholze, Lemma 3.7 (2)). Let `I` be an
-invertible ideal of `A` such that `r ^ k` kills the `r`-power torsion of `A ⧸ I`. The cohomology of
-a derived `(r, I)`-complete and `(r, I)`-completely flat object of `D(A)` is concentrated in degree
-zero. -/
+/-- **Completely flat complexes are discrete** (Bhatt and Scholze, Lemma 3.7 (2)). Let `I` be a
+finitely generated projective ideal of `A` such that `r ^ k` kills the `r`-power torsion of `A ⧸ I`.
+The cohomology of a derived `(r, I)`-complete and `(r, I)`-completely flat object of `D(A)` is
+concentrated in degree zero. -/
 theorem IsCompletelyFlat.isZero_homology
     (h : IsCompletelyFlat.{w, w'} (Ideal.span {r} ⊔ I) M)
     (hM : derivedComplete (Ideal.span {r} ⊔ I) M) (hk : ∀ m x, r ^ m * x ∈ I → r ^ k * x ∈ I)
     {n : ℤ} (hn : n ≠ 0) : IsZero ((homologyFunctor (ModuleCat.{u} A) n).obj M) :=
   (homology_of_isCompletelyFlat h hM hk).1 n hn
 
-/-- **Completely flat complexes are modules** (Bhatt and Scholze, Lemma 3.7 (2)). Let `I` be an
-invertible ideal of `A` such that `r ^ k` kills the `r`-power torsion of `A ⧸ I`. A derived
-`(r, I)`-complete and `(r, I)`-completely flat object `M` of `D(A)` is the module `H⁰(M)` placed in
-degree zero, and `H⁰(M)` is a derived `(r, I)`-complete and `(r, I)`-completely flat module. -/
+/-- **Completely flat complexes are modules** (Bhatt and Scholze, Lemma 3.7 (2)). Let `I` be a
+finitely generated projective ideal of `A` such that `r ^ k` kills the `r`-power torsion of `A ⧸ I`.
+A derived `(r, I)`-complete and `(r, I)`-completely flat object `M` of `D(A)` is the module `H⁰(M)`
+placed in degree zero, and `H⁰(M)` is a derived `(r, I)`-complete and `(r, I)`-completely flat
+module. -/
 theorem IsCompletelyFlat.nonempty_iso_singleFunctor_homology
     (h : IsCompletelyFlat.{w, w'} (Ideal.span {r} ⊔ I) M)
     (hM : derivedComplete (Ideal.span {r} ⊔ I) M) (hk : ∀ m x, r ^ m * x ∈ I → r ^ k * x ∈ I) :
@@ -312,7 +327,7 @@ variable {M : ModuleCat.{u} A}
 
 private lemma torsion_of_isDerivedComplete (h : IsCompletelyFlatModule A (Ideal.span {r} ⊔ I) M)
     (hM : IsDerivedComplete (Ideal.span {r} ⊔ I) M) (hk : ∀ m x, r ^ m * x ∈ I → r ^ k * x ∈ I) :
-    (∀ x : M, (∀ a ∈ I, a • x = 0) → x = 0) ∧ ∀ m, ∀ x : M,
+    Function.Injective (I.subtype.lTensor M) ∧ ∀ m, ∀ x : M,
       r ^ m • x ∈ I • (⊤ : Submodule A M) → r ^ k • x ∈ I • (⊤ : Submodule A M) := by
   let := HasDerivedCategory.standard (ModuleCat.{u} A)
   let := HasDerivedCategory.standard (ModuleCat.{u} (A ⧸ (Ideal.span {r} ⊔ I)))
@@ -321,31 +336,33 @@ private lemma torsion_of_isDerivedComplete (h : IsCompletelyFlatModule A (Ideal.
     (homology_of_isCompletelyFlat ((ModuleCat.isCompletelyFlat_single_iff M).2 h)
       (derivedComplete_singleFunctor_iff.2 hM) hk).2
 
+/-- For a derived `(r, I)`-complete and `(r, I)`-completely flat module `M`, the map `M ⊗ I → M` is
+injective. Here `I` is finitely generated projective and `r ^ k` kills the `r`-power torsion of
+`A ⧸ I`. -/
+theorem lTensor_subtype_injective (h : IsCompletelyFlatModule A (Ideal.span {r} ⊔ I) M)
+    (hM : IsDerivedComplete (Ideal.span {r} ⊔ I) M)
+    (hk : ∀ m x, r ^ m * x ∈ I → r ^ k * x ∈ I) : Function.Injective (I.subtype.lTensor M) :=
+  (torsion_of_isDerivedComplete h hM hk).1
+
+omit [Module.Finite A I] [Module.Projective A I] in
 /-- A derived `(r, I)`-complete and `(r, I)`-completely flat module has no `I ^ n`-torsion
 (Bhatt and Scholze, Lemma 3.7 (2)). Here `I` is invertible and `r ^ k` kills the `r`-power torsion
 of `A ⧸ I`. -/
-theorem eq_zero_of_forall_mem_pow_smul_eq_zero
+theorem eq_zero_of_forall_mem_pow_smul_eq_zero [Module.Invertible A I]
     (h : IsCompletelyFlatModule A (Ideal.span {r} ⊔ I) M)
     (hM : IsDerivedComplete (Ideal.span {r} ⊔ I) M) (hk : ∀ m x, r ^ m * x ∈ I → r ^ k * x ∈ I)
     {n : ℕ} {x : M} (hx : ∀ a ∈ I ^ n, a • x = 0) : x = 0 := by
   induction n generalizing x with
   | zero => simpa using hx 1 (by simp)
   | succ n ih =>
-    refine ih fun a ha ↦ (torsion_of_isDerivedComplete h hM hk).1 _ fun b hb ↦ ?_
+    refine ih fun a ha ↦ Ideal.lTensor_subtype_injective_iff_forall_smul_eq_zero.1
+      (h.lTensor_subtype_injective hM hk) _ fun b hb ↦ ?_
     rw [smul_smul]
     exact hx _ (pow_succ' I n ▸ Ideal.mul_mem_mul hb ha)
 
-/-- For a derived `(r, I)`-complete and `(r, I)`-completely flat module `M`, the map `M ⊗ I → M` is
-injective. Here `I` is invertible and `r ^ k` kills the `r`-power torsion of `A ⧸ I`. -/
-theorem lTensor_subtype_injective (h : IsCompletelyFlatModule A (Ideal.span {r} ⊔ I) M)
-    (hM : IsDerivedComplete (Ideal.span {r} ⊔ I) M)
-    (hk : ∀ m x, r ^ m * x ∈ I → r ^ k * x ∈ I) : Function.Injective (I.subtype.lTensor M) :=
-  Ideal.lTensor_subtype_injective_of_forall_smul_eq_zero
-    (torsion_of_isDerivedComplete h hM hk).1
-
 /-- For a derived `(r, I)`-complete and `(r, I)`-completely flat module `M`, `r ^ (k * n)` kills the
-`r`-power torsion of `M ⧸ I ^ n M` (Bhatt and Scholze, Lemma 3.7 (2)). Here `I` is invertible and
-`r ^ k` kills the `r`-power torsion of `A ⧸ I`. -/
+`r`-power torsion of `M ⧸ I ^ n M` (Bhatt and Scholze, Lemma 3.7 (2)). Here `I` is finitely
+generated projective and `r ^ k` kills the `r`-power torsion of `A ⧸ I`. -/
 theorem pow_smul_mem_pow_smul_top (h : IsCompletelyFlatModule A (Ideal.span {r} ⊔ I) M)
     (hM : IsDerivedComplete (Ideal.span {r} ⊔ I) M) (hk : ∀ m x, r ^ m * x ∈ I → r ^ k * x ∈ I)
     {m n : ℕ} {x : M} (hx : r ^ m • x ∈ I ^ n • (⊤ : Submodule A M)) :
@@ -356,7 +373,8 @@ theorem pow_smul_mem_pow_smul_top (h : IsCompletelyFlatModule A (Ideal.span {r} 
 
 /-- **Completely flat modules are classically complete** (Bhatt and Scholze, Lemma 3.7 (2)). A
 derived `(r, I)`-complete and `(r, I)`-completely flat module is classically `(r, I)`-adically
-complete. Here `I` is invertible and `r ^ k` kills the `r`-power torsion of `A ⧸ I`. -/
+complete. Here `I` is finitely generated projective and `r ^ k` kills the `r`-power torsion of
+`A ⧸ I`. -/
 theorem isAdicComplete (h : IsCompletelyFlatModule A (Ideal.span {r} ⊔ I) M)
     (hM : IsDerivedComplete (Ideal.span {r} ⊔ I) M)
     (hk : ∀ m x, r ^ m * x ∈ I → r ^ k * x ∈ I) : IsAdicComplete (Ideal.span {r} ⊔ I) M :=

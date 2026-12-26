@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Ideal.Defs
 public import Mathlib.RingTheory.Ideal.Operations
+public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.Dual.Lemmas
@@ -26,7 +27,8 @@ membership in `I * J` (`Ideal.forall_dual_apply_mem_iff_mem_mul`), and a bound o
 
 For a module `M`, functionals on `I` act on `M ⊗ I` by contraction. If `I` is projective and
 `M ⊗ I → M` is injective, which holds if `M` has no `I`-torsion
-(`Ideal.lTensor_subtype_injective_of_forall_smul_eq_zero`), a bound on the torsion of `M ⧸ I M`
+(`Ideal.lTensor_subtype_injective_of_forall_smul_eq_zero`, with a converse for `I` invertible in
+`Ideal.lTensor_subtype_injective_iff_forall_smul_eq_zero`), a bound on the torsion of `M ⧸ I M`
 gives one for every `M ⧸ I ^ n M` (`Ideal.pow_smul_mem_pow_smul_top_of_forall_smul_mem`).
 -/
 
@@ -160,6 +162,24 @@ theorem lTensor_subtype_injective_of_forall_smul_eq_zero {R M : Type*} [CommRing
     TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_
   rw [map_zero]
   exact h _ fun a ha ↦ by rw [smul_tensorComponent φ ⟨a, ha⟩, ht, smul_zero]
+
+/-- For an invertible ideal `I`, the map `M ⊗ I → M ⊗ R` is injective exactly when no nonzero
+element of `M` is killed by `I`. -/
+theorem lTensor_subtype_injective_iff_forall_smul_eq_zero {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] {I : Ideal R} [Module.Invertible R I] :
+    Function.Injective (I.subtype.lTensor M) ↔ ∀ x : M, (∀ a ∈ I, a • x = 0) → x = 0 := by
+  refine ⟨fun h x hx ↦ ?_, lTensor_subtype_injective_of_forall_smul_eq_zero⟩
+  -- The tensors `x ⊗ a` vanish, hence so do their contractions `φ a • x`, and the values `φ a`
+  -- generate the unit ideal.
+  have h0 (a : I) : x ⊗ₜ[R] a = 0 := tensorComponent_subtype_injective_iff.2 h <| by
+    simpa using hx a a.property
+  have h1 (t : Module.Dual R I ⊗[R] I) : contractLeft R I t • x = 0 := by
+    induction t with
+    | add s t hs ht => rw [map_add, add_smul, hs, ht, add_zero]
+    | tmul φ a =>
+      rw [contractLeft_apply, ← LinearMap.tensorComponent_tmul, h0, map_zero]
+  obtain ⟨t, ht⟩ := (Module.Invertible.bijective (R := R) (M := I)).2 1
+  simpa [ht] using h1 t
 
 end TensorProduct
 
