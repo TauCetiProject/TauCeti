@@ -9,11 +9,13 @@ public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Algebra.Ring.Subring.Defs
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.Order.Filter.AtTopBot.Defs
+public import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Tactic.Abel
+import TauCeti.Combinatorics.Enumerative.Stirling.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -84,6 +86,8 @@ an integer.
 * `TauCeti.fwdDiff_iter_pow_apply_zero`: `Δᵏ (t ↦ t ^ m) (0) = k! S(m, k)`.
 * `TauCeti.fwdDiff_iter_pow_eq_sum`: the `k`-th difference of `y ↦ y ^ m` with step `h` at `x`
   as `∑ₗ C(m, l) x ^ (m - l) h ^ l k! S(l, k)`.
+* `Polynomial.factorial_smul_eq_sum_fwdDiff_iter_smul_descPochhammer`: Newton’s formula with
+  denominators cleared by a factorial.
 * `Polynomial.fwdDiff_iter_eval_of_natDegree_le`: over any ring, the `d`-th difference of the
   values of a polynomial of degree at most `d` is `d!` times the coefficient of `X ^ d`;
   `Polynomial.fwdDiff_iter_eval_natCast_of_natDegree_le` is its restriction to the sequence of
@@ -94,6 +98,8 @@ an integer.
   torsion, a polynomial vanishing at `0, 1, …, natDegree p` is zero.
 * `Polynomial.exists_intCast_eq_factorial_mul_coeff`: `d! * p.coeff d` is an integer when
   `p.natDegree ≤ d` and `p` is integer-valued at all large natural numbers.
+* `Polynomial.exists_map_intCast_eq_factorial_smul_of_forall_le_eval_natCast`: if the values at
+  `0, …, f.natDegree` are integer casts, multiplying by the degree factorial clears denominators.
 -/
 
 public section
@@ -569,5 +575,62 @@ theorem exists_intCast_eq_factorial_mul_coeff {R : Type*} [CommRing R] {p : R[X]
   rw [zsmul_eq_mul, nsmul_one, ← Nat.cast_add, hm k]
   push_cast
   ring
+
+open Finset
+open scoped Nat
+
+/-- **Newton's forward-difference formula**, with cleared denominators: if `f` has degree at most
+`m`, then `m! f = ∑_{k ≤ m} (m! / k!) (Δᵏ f)(0) X (X - 1) ⋯ (X - k + 1)`, over any ring. -/
+theorem factorial_smul_eq_sum_fwdDiff_iter_smul_descPochhammer {R : Type*} [Ring R] (f : R[X])
+    {m : ℕ} (hf : f.natDegree ≤ m) :
+    m ! • f = ∑ k ∈ range (m + 1),
+      (m ! / k !) • (Δ_[1]^[k] (fun x ↦ f.eval x) 0 • descPochhammer R k) := by
+  -- Both sides are linear in `f`. The `k`-th difference of `X ^ i` at `0` is `k! S(i, k)`, where
+  -- `S(i, k)` is the coordinate of `X ^ i` in the basis of falling factorials.
+  refine induction_with_natDegree_le (fun f ↦ m ! • f = ∑ k ∈ range (m + 1),
+    (m ! / k !) • (Δ_[1]^[k] (fun x ↦ f.eval x) 0 • descPochhammer R k)) m ?_ ?_ ?_ f hf
+  · simp [fwdDiff_iter_eq_sum_shift]
+  · intro i r _ hi
+    have hD (k : ℕ) : Δ_[1]^[k] (fun x ↦ (C r * X ^ i : R[X]).eval x) 0 =
+        r * (k ! * i.stirlingSecond k) := by
+      have hr : (fun x ↦ (C r * X ^ i : R[X]).eval x) = r • fun x : R ↦ x ^ i := by
+        ext x
+        rw [C_mul_X_pow_eq_monomial, eval_monomial, Pi.smul_apply, smul_eq_mul]
+      rw [hr, fwdDiff_iter_const_smul, Pi.smul_apply, smul_eq_mul,
+        TauCeti.fwdDiff_iter_pow_apply_zero]
+    simp only [hD]
+    rw [TauCeti.X_pow_eq_sum_stirlingSecond_mul_descPochhammer, mul_sum, smul_sum]
+    refine sum_subset_zero_on_sdiff (range_mono (by omega)) (fun k hk ↦ ?_) fun k hk ↦ ?_
+    · rw [Nat.stirlingSecond_eq_zero_of_lt (by simp only [mem_sdiff, mem_range] at hk; omega)]
+      simp
+    · obtain ⟨a, ha⟩ := Nat.factorial_dvd_factorial (by rw [mem_range] at hk; omega : k ≤ m)
+      rw [ha, Nat.mul_div_cancel_left _ k.factorial_pos]
+      simp only [smul_eq_C_mul, map_mul, map_natCast, nsmul_eq_mul, Nat.cast_mul, mul_assoc]
+      rw [(Nat.cast_commute (k !) (a : R[X])).left_comm,
+        (Nat.cast_commute (k !) (C r)).left_comm]
+  · intro f g _ _ hf hg
+    have hD (k : ℕ) : Δ_[1]^[k] (fun x ↦ (f + g).eval x) 0 =
+        Δ_[1]^[k] (fun x ↦ f.eval x) 0 + Δ_[1]^[k] (fun x ↦ g.eval x) 0 := by
+      simp [fwdDiff_iter_eq_sum_shift, sum_add_distrib]
+    simp only [hD, add_smul, smul_add, sum_add_distrib, hf, hg]
+
+/-- **Clearing denominators** (Pólya–Szegő, Problem 86). If a polynomial takes integer values
+at `0, …, f.natDegree`, multiplying by its degree factorial gives a polynomial over the integers.
+In particular this applies to integer-valued rational polynomials. -/
+theorem exists_map_intCast_eq_factorial_smul_of_forall_le_eval_natCast {R : Type*} [Ring R]
+    (f : R[X]) (hf : ∀ n ≤ f.natDegree, ∃ z : ℤ, f.eval (n : R) = z) :
+    ∃ g : ℤ[X], g.map (Int.castRingHom R) = f.natDegree ! • f := by
+  let v (n : ℕ) := if h : n ≤ f.natDegree then (hf n h).choose else 0
+  refine ⟨∑ k ∈ range (f.natDegree + 1),
+    (f.natDegree ! / k !) • (Δ_[1]^[k] v 0 • descPochhammer ℤ k), ?_⟩
+  rw [factorial_smul_eq_sum_fwdDiff_iter_smul_descPochhammer f le_rfl, Polynomial.map_sum]
+  refine sum_congr rfl fun k hk ↦ ?_
+  have h : Δ_[1]^[k] (fun x ↦ f.eval x) 0 = (Δ_[1]^[k] v 0 : ℤ) := by
+    rw [fwdDiff_iter_eq_sum_shift, fwdDiff_iter_eq_sum_shift, Int.cast_sum]
+    refine sum_congr rfl fun j hj ↦ ?_
+    have hj' : j ≤ f.natDegree := by rw [mem_range] at hj hk; omega
+    simp [v, hj', ← (hf j hj').choose_spec, zsmul_eq_mul]
+  simp only [h, nsmul_eq_mul, smul_eq_C_mul, Polynomial.map_mul, Polynomial.map_natCast,
+    map_C, Int.coe_castRingHom, descPochhammer_map]
 
 end Polynomial
