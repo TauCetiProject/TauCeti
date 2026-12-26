@@ -125,10 +125,10 @@ theorem measureReal_lt_restrictedIsometryConstant_le [IsFiniteMeasure μ] {B : �
         refine sum_le_card_nsmul _ _ _ fun S hS ↦ ?_
         rw [← mem_powersetCard_univ.1 hS]
         refine measureReal_lt_restrictedGramDeviation_le hη0 hη ht hp fun x hx hxS ↦ h x hx ?_
-        rw [← mem_powersetCard_univ.1 hS]
-        exact card_le_card fun i hi ↦ by
-          by_contra hiS
-          exact (mem_filter.1 hi).2 (hxS i hiS)
+        rw [← mem_powersetCard_univ.1 hS, hammingNorm]
+        refine card_le_card fun i hi ↦ ?_
+        by_contra hiS
+        exact (mem_filter.1 hi).2 (hxS i hiS)
     _ ≤ _ := by
         rw [card_powersetCard, card_univ]
         gcongr

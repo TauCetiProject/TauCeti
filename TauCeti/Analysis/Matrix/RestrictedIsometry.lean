@@ -502,6 +502,19 @@ theorem abs_norm_toEuclideanLin_sq_sub_norm_sq_le (A : Matrix m ι ℝ) (T : Fin
   simpa only [conjTranspose_eq_transpose_of_trivial, l2_opNorm_def, LinearEquiv.trans_apply] using
     (Bᴴ * B - 1).toEuclideanLin.toContinuousLinearMap.abs_re_inner_map_self_le_opNorm z
 
+/-- For `x` vanishing off `T`, a bound `‖A_Tᵀ A_T - 1‖ ≤ δ` gives
+`(1 - δ)‖x‖² ≤ ‖A x‖² ≤ (1 + δ)‖x‖²`. -/
+private lemma norm_toEuclideanLin_sq_bounds_of_norm_transpose_mul_sub_one_le {A : Matrix m ι ℝ}
+    {T : Finset ι} {δ : ℝ}
+    (hT : ‖(A.submatrix id (Subtype.val : T → ι))ᵀ * A.submatrix id (Subtype.val : T → ι) - 1‖ ≤ δ)
+    {x : EuclideanSpace ℝ ι} (hx : ∀ j ∉ T, x j = 0) :
+    (1 - δ) * ‖x‖ ^ 2 ≤ ‖toEuclideanLin A x‖ ^ 2 ∧
+      ‖toEuclideanLin A x‖ ^ 2 ≤ (1 + δ) * ‖x‖ ^ 2 := by
+  have hle := (A.abs_norm_toEuclideanLin_sq_sub_norm_sq_le T hx).trans
+    (mul_le_mul_of_nonneg_right hT (sq_nonneg _))
+  rw [abs_le] at hle
+  constructor <;> linarith [hle.1, hle.2]
+
 /-- If the Gram matrix `A_Tᵀ A_T` of every column submatrix on at most `s` columns is within `δ`
 of the identity in the Euclidean operator norm, then `A` has the restricted isometry property of
 order `s` with constant `δ` (Foucart–Rauhut, §6.1). -/
@@ -512,11 +525,8 @@ theorem hasRIP_of_forall_norm_transpose_mul_sub_one_le {A : Matrix m ι ℝ} {s 
   intro x hx
   -- The support `T` of `x` has `hammingNorm x` elements, and `x` vanishes off it.
   set T : Finset ι := {j | x j ≠ 0}
-  have hT := h T (by simpa [hammingNorm, T] using hx)
-  have hle := (A.abs_norm_toEuclideanLin_sq_sub_norm_sq_le T
-    (x := x) fun j hj ↦ by simpa [T] using hj).trans (mul_le_mul_of_nonneg_right hT (sq_nonneg _))
-  rw [abs_le] at hle
-  constructor <;> linarith [hle.1, hle.2]
+  exact norm_toEuclideanLin_sq_bounds_of_norm_transpose_mul_sub_one_le
+    (h T (by simpa [hammingNorm, T] using hx)) fun j hj ↦ by simpa [T] using hj
 
 /-- The rescaled form of `hasRIP_of_forall_norm_transpose_mul_sub_one_le`: if `c > 0` and
 `‖A_Tᵀ A_T - c • 1‖ ≤ δ c` for every set `T` of at most `s` columns, then `c^{-1/2} A` has the
@@ -665,12 +675,10 @@ theorem restrictedIsometryConstant_le_iff_of_le_card {A : Matrix m ι ℝ} {s : 
   -- Enlarge the support of `x` to a set `T` of exactly `s` columns.
   obtain ⟨T, hxT, hT⟩ := Finset.exists_superset_card_eq (s := {j | x j ≠ 0})
     (by simpa [hammingNorm] using hx) hs
-  have hle := (A.abs_norm_toEuclideanLin_sq_sub_norm_sq_le T (x := x) fun j hj ↦ by
-    by_contra hxj
-    exact hj (hxT (by simpa using hxj))).trans
-      (mul_le_mul_of_nonneg_right (A.coe_restrictedGramDeviation T ▸ h T hT) (sq_nonneg _))
-  rw [abs_le] at hle
-  constructor <;> linarith [hle.1, hle.2]
+  refine norm_toEuclideanLin_sq_bounds_of_norm_transpose_mul_sub_one_le
+    ((A.coe_restrictedGramDeviation T).symm.trans_le (h T hT)) fun j hj ↦ ?_
+  by_contra hxj
+  exact hj (hxT (by simpa using hxj))
 
 /-- The restricted isometry constant of order `0` is `0`: only the zero vector is `0`-sparse. -/
 @[simp]
