@@ -11,6 +11,7 @@ public import TauCeti.Algebra.TrivSqZeroExt.SymmetricBimodule
 public import TauCeti.RingTheory.PicardGroup.Prod
 public import TauCeti.Topology.LocallyConstant.ClopenRingHom
 import TauCeti.RingTheory.Ideal.Quotient.Operations
+import TauCeti.Topology.LocallyConstant.Algebra
 import TauCeti.Topology.LocallyConstant.CharFn
 
 /-!
@@ -341,10 +342,8 @@ noncomputable def mapRingHomₛₗ (ψ : R →+* S) :
       Additive (Pic S) where
   __ := (mapRingHom ψ).toAdditive
   map_smul' f x := by
-    have hf : LocallyConstant.comapRingHom ⟨comap ψ, continuous_comap ψ⟩ f =
-        f.comap ⟨comap ψ, continuous_comap ψ⟩ := LocallyConstant.ext fun p ↦ by
-      rw [LocallyConstant.comapRingHom_apply_apply, LocallyConstant.coe_comap_apply]
-    simpa only [hf, ZeroHom.toFun_eq_coe, AddMonoidHom.toZeroHom_coe] using mapRingHom_smul ψ f x
+    simpa only [LocallyConstant.comapRingHom_apply, ZeroHom.toFun_eq_coe,
+      AddMonoidHom.toZeroHom_coe] using mapRingHom_smul ψ f x
 
 @[simp]
 theorem mapRingHomₛₗ_apply (ψ : R →+* S) (x : Additive (Pic R)) :
