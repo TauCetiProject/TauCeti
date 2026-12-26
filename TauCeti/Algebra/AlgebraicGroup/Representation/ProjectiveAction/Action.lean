@@ -198,6 +198,7 @@ noncomputable def projectiveSmul :
     exact (projectiveTranslationMap_toSpecCoeff R H M).trans pullback.condition.symm)
 
 /-- The action morphism is universal translation after swapping the two factors. -/
+@[simp]
 theorem projectiveSmul_left :
     (projectiveSmul R H M).left =
       (pullbackSymmetry _ _).hom ≫ projectiveTranslationMap R H M := by
@@ -219,24 +220,6 @@ theorem lift_projectiveSmul_left {Z : Over (Spec (.of R))}
   -- As in `projectiveSmul_left`, `Over.homMk_left` is applied as a term.
   exact congrArg (_ ≫ ·) (Over.homMk_left _ _)
 
-/-- Pairing two points of `Spec H` and passing to `Spec (H ⊗[R] H)`, the left inclusion
-`ι₁ : h ↦ h ⊗ 1` recovers the first point. -/
-private theorem lift_pullbackSpecIso_hom_includeLeft {T : Scheme.{u}} (a b : T ⟶ Spec (.of H))
-    (hab : a ≫ Spec.map (CommRingCat.ofHom (algebraMap R H)) =
-      b ≫ Spec.map (CommRingCat.ofHom (algebraMap R H))) :
-    pullback.lift a b hab ≫ (pullbackSpecIso R H H).hom ≫ Spec.map (CommRingCat.ofHom
-      ((Algebra.TensorProduct.includeLeft : H →ₐ[R] H ⊗[R] H) : H →+* H ⊗[R] H)) = a :=
-  (congrArg (_ ≫ ·) (pullbackSpecIso_hom_fst R H H)).trans (pullback.lift_fst _ _ _)
-
-/-- Pairing two points of `Spec H` and passing to `Spec (H ⊗[R] H)`, the right inclusion
-`ι₂ : h ↦ 1 ⊗ h` recovers the second point. -/
-private theorem lift_pullbackSpecIso_hom_includeRight {T : Scheme.{u}} (a b : T ⟶ Spec (.of H))
-    (hab : a ≫ Spec.map (CommRingCat.ofHom (algebraMap R H)) =
-      b ≫ Spec.map (CommRingCat.ofHom (algebraMap R H))) :
-    pullback.lift a b hab ≫ (pullbackSpecIso R H H).hom ≫ Spec.map (CommRingCat.ofHom
-      ((Algebra.TensorProduct.includeRight : H →ₐ[R] H ⊗[R] H) : H →+* H ⊗[R] H)) = b := by
-  rw [pullbackSpecIso_hom_snd, pullback.lift_snd]
-
 /-- The identity of the group acts trivially on points of projective space. -/
 private theorem one_smul_projectiveSmul {Z : Over (Spec (.of R))}
     (x : Z ⟶ Over.mk (Proj.toSpecCoeff (homogeneousSubmodule R M))) :
@@ -250,6 +233,8 @@ private theorem one_smul_projectiveSmul {Z : Over (Spec (.of R))}
     -- `(Over.mk f).hom` is `f` by unfolding `Over.mk`.
     exact Category.assoc _ _ _
   simp only [hx]
+  -- The pullback structure maps agree by unfolding `Over.mk` and `asOver`: they are
+  -- `Proj.toSpecCoeff` and the spectrum of the algebra map, respectively.
   exact lift_counit_projectiveTranslationMap x.left
 
 /-- A product of group points acts as the composite of their actions on points. -/
@@ -271,10 +256,14 @@ private theorem mul_smul_projectiveSmul {Z : Over (Spec (.of R))}
     exact (Category.assoc _ _ _).symm
   have hg : g.left = k ≫ Spec.map (CommRingCat.ofHom
       ((Algebra.TensorProduct.includeLeft : H →ₐ[R] H ⊗[R] H) : H →+* H ⊗[R] H)) :=
-    ((Category.assoc _ _ _).trans (lift_pullbackSpecIso_hom_includeLeft _ _ _)).symm
+    -- Coercing `includeLeft` to a ring homomorphism unfolds to `includeLeftRingHom`.
+    -- Apply the projection lemma as a term to avoid rewriting through the `asOver` wrappers.
+    ((Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) (pullbackSpecIso_hom_fst R H H)).trans
+      (pullback.lift_fst _ _ _))).symm
   have hh : h.left = k ≫ Spec.map (CommRingCat.ofHom
       ((Algebra.TensorProduct.includeRight : H →ₐ[R] H ⊗[R] H) : H →+* H ⊗[R] H)) :=
-    ((Category.assoc _ _ _).trans (lift_pullbackSpecIso_hom_includeRight _ _ _)).symm
+    ((Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) (pullbackSpecIso_hom_snd R H H)).trans
+      (pullback.lift_snd _ _ _))).symm
   have hxh : x.left ≫ Proj.toSpecCoeff (homogeneousSubmodule R M) =
       h.left ≫ Spec.map (CommRingCat.ofHom (algebraMap R H)) :=
     (Over.w x).trans (Over.w h).symm
@@ -306,6 +295,8 @@ private theorem map_smul_pointsMulAction ⦃Z Z' : Over (Spec (.of R))⦄ (f : Z
     (yoneda.obj (Over.mk (Proj.toSpecCoeff (homogeneousSubmodule R M)))).map f.op (g • x) =
       (f ≫ g) •
         (yoneda.obj (Over.mk (Proj.toSpecCoeff (homogeneousSubmodule R M)))).map f.op x :=
+  -- By definition of `pointsMulAction`, `g • x` is `lift g x ≫ projectiveSmul R H M`,
+  -- and `yoneda.map f.op` is precomposition with `f`.
   comp_lift_assoc f g x (projectiveSmul R H M)
 
 variable (R H M) in
