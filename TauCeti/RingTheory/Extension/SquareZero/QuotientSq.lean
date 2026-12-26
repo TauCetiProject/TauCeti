@@ -93,20 +93,6 @@ namespace Algebra.Extension
 
 variable {A : Type u} {B : Type v} [CommRing A] [CommRing B] [Algebra A B] (P : Extension.{w} A B)
 
-/-- The projection `P/I² → B` of the infinitesimal extension sends the class of `z ∈ P` to its
-image in `B`. -/
-private theorem infinitesimal_algebraMap_mk (z : P.Ring) :
-    algebraMap P.infinitesimal.Ring B (Ideal.Quotient.mk (P.ker ^ 2) z) = algebraMap P.Ring B z :=
-  -- The algebra structure of `P/I²` over `B` is the one induced from `P`.
-  (rfl)
-
-/-- The inclusion `I/I² → P/I²` sends the class of `z ∈ I` to the class of `z`. -/
-private theorem cotangentToQuotientSquare_cotangentEquivCotangentKer_mk (z : P.ker) :
-    P.ker.cotangentToQuotientSquare (P.cotangentEquivCotangentKer (Cotangent.mk z)) =
-      Ideal.Quotient.mk (P.ker ^ 2) (z : P.Ring) := by
-  rw [cotangentEquivCotangentKer_apply, Cotangent.val_mk, Ideal.toCotangent_to_quotient_square,
-    Submodule.mkQ_apply, Ideal.Quotient.mk_eq_mk]
-
 /-- For an extension `0 → I → P → B → 0` of `B` over `A`, the infinitesimal extension
 `0 → I/I² → P/I² → B → 0` (Mathlib's `Algebra.Extension.infinitesimal`) as a square-zero extension
 of `B` by the conormal module `I/I²`. -/
@@ -119,38 +105,41 @@ of `B` by the conormal module `I/I²`. -/
   ι_injective := P.ker.cotangentToQuotientSquare_injective.comp
     P.cotangentEquivCotangentKer.injective
   exact z := by
-    obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective z
-    rw [IsScalarTower.coe_toAlgHom', infinitesimal_algebraMap_mk, ← RingHom.mem_ker]
-    refine ⟨fun hz ↦ ⟨Cotangent.mk ⟨z, hz⟩, ?_⟩, ?_⟩
-    · exact cotangentToQuotientSquare_cotangentEquivCotangentKer_mk P ⟨z, hz⟩
-    rintro ⟨y, hy⟩
-    obtain ⟨y, rfl⟩ := Cotangent.mk_surjective y
-    -- `P.infinitesimal.Ring` is `P/I²` by definition, so `hy` is an equation in `P/I²`.
-    have hy : Ideal.Quotient.mk (P.ker ^ 2) (y : P.Ring) = Ideal.Quotient.mk (P.ker ^ 2) z :=
-      (cotangentToQuotientSquare_cotangentEquivCotangentKer_mk P y).symm.trans hy
-    rw [Ideal.Quotient.eq] at hy
-    simpa using P.ker.sub_mem y.property (Ideal.pow_le_self two_ne_zero hy)
-  mul_ι z y := by
-    obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective z
-    obtain ⟨y, rfl⟩ := Cotangent.mk_surjective y
-    rw [IsScalarTower.coe_toAlgHom', infinitesimal_algebraMap_mk, algebraMap_smul, ← map_smul]
-    -- `P.infinitesimal.Ring` is `P/I²` by definition, and `z • y` is `z * y` as an element of `P`.
-    refine (congrArg (Ideal.Quotient.mk (P.ker ^ 2) z * ·)
-      (cotangentToQuotientSquare_cotangentEquivCotangentKer_mk P y)).trans ?_
-    exact (map_mul _ z y).symm.trans
-      (cotangentToQuotientSquare_cotangentEquivCotangentKer_mk P (z • y)).symm
+    have hι :
+        Set.range (P.ker.cotangentToQuotientSquare ∘ₗ P.cotangentEquivCotangentKer.toLinearMap) =
+          P.ker.cotangentIdeal := by
+      rw [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+        P.cotangentEquivCotangentKer.surjective.range_comp, ← LinearMap.coe_range,
+        Ideal.range_cotangentToQuotientSquare, Submodule.coe_restrictScalars]
+    -- `P.infinitesimal.Ring` is `P/I²` by definition, and its kernel is `I/I²`.
+    exact (RingHom.mem_ker (f := algebraMap P.infinitesimal.Ring B)).symm.trans
+      ((SetLike.ext_iff.mp P.ker_infinitesimal z).trans (Set.ext_iff.mp hι z).symm)
+  mul_ι x m := by
+    obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective x
+    -- The algebra structure of `P/I²` over `B` is `(Algebra.ofId P.Ring B).kerSquareLift`.
+    have hπ : algebraMap P.infinitesimal.Ring B (Ideal.Quotient.mk (P.ker ^ 2) z) =
+        algebraMap P.Ring B z :=
+      AlgHom.kerSquareLift_mk (Algebra.ofId P.Ring B) z
+    rw [IsScalarTower.coe_toAlgHom', hπ, algebraMap_smul]
+    -- The kernel inclusion is `P`-linear, and `z` acts on `P/I²` by multiplication by its class.
+    exact ((map_smul (P.ker.cotangentToQuotientSquare ∘ₗ P.cotangentEquivCotangentKer.toLinearMap)
+      z m).trans (Algebra.smul_def z _)).symm
 
 /-- The projection of `toSquareZeroExtension` sends the class of `z ∈ P` to its image in `B`. -/
 @[simp]
 theorem toSquareZeroExtension_π_mk (z : P.Ring) :
     P.toSquareZeroExtension.π (Ideal.Quotient.mk (P.ker ^ 2) z) = algebraMap P.Ring B z :=
-  infinitesimal_algebraMap_mk P z
+  -- The algebra structure of `P/I²` over `B` is `(Algebra.ofId P.Ring B).kerSquareLift`.
+  AlgHom.kerSquareLift_mk (Algebra.ofId P.Ring B) z
 
 /-- The kernel inclusion of `toSquareZeroExtension` sends the class of `z ∈ I` to the class of `z`
 in `P/I²`. -/
 @[simp]
 theorem toSquareZeroExtension_ι_mk (z : P.ker) :
-    P.toSquareZeroExtension.ι (Cotangent.mk z) = Ideal.Quotient.mk (P.ker ^ 2) (z : P.Ring) :=
-  cotangentToQuotientSquare_cotangentEquivCotangentKer_mk P z
+    P.toSquareZeroExtension.ι (Cotangent.mk z) = Ideal.Quotient.mk (P.ker ^ 2) (z : P.Ring) := by
+  -- Unfold the kernel inclusion of `toSquareZeroExtension` to the composite defining it.
+  change P.ker.cotangentToQuotientSquare (P.cotangentEquivCotangentKer (Cotangent.mk z)) = _
+  rw [cotangentEquivCotangentKer_apply, Cotangent.val_mk, Ideal.toCotangent_to_quotient_square,
+    Submodule.mkQ_apply, Ideal.Quotient.mk_eq_mk]
 
 end Algebra.Extension
