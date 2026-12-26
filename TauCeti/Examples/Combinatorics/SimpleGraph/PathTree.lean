@@ -51,6 +51,28 @@ namespace TauCeti.Examples.PathTree
 
 variable {V : Type*}
 
+/-- Godsil's identity solved for `μ(T)`: if `μ(G - u) q = μ(G) ∏_(w ~ u) μ(T(G - u, w))`, then
+`μ(T) = q`, by cancelling the monic factor `μ(G - u)`. -/
+private theorem matchingPolynomial_pathTree_eq_of_mul_eq [Finite V] {G : SimpleGraph V} {u : V}
+    [Fintype (G.neighborSet u)] {q : ℤ[X]}
+    (h : (G.induce ({u}ᶜ : Set V)).matchingPolynomial * q =
+      G.matchingPolynomial * ∏ w : G.neighborSet u, ((G.induce ({u}ᶜ : Set V)).pathTree
+        ⟨w, G.neighborSet_subset_compl u w.property⟩).matchingPolynomial) :
+    (G.pathTree u).matchingPolynomial = q := by
+  refine mul_left_cancel₀ (G.induce ({u}ᶜ : Set V)).monic_matchingPolynomial.ne_zero ?_
+  rw [G.matchingPolynomial_induce_mul_pathTree u, matchingPolynomial_induce_compl_pathTreeRoot, h]
+
+/-- When `G - u` is a tree, each path tree of `G - u` is a copy of `G - u`, so the product of the
+matching polynomials of the path trees of `G - u` at the neighbours of `u` is
+`μ(G - u) ^ deg u`. -/
+private theorem prod_matchingPolynomial_pathTree_of_isTree {G : SimpleGraph V} {u : V}
+    [Fintype (G.neighborSet u)] (htree : (G.induce ({u}ᶜ : Set V)).IsTree) :
+    ∏ w : G.neighborSet u, ((G.induce ({u}ᶜ : Set V)).pathTree
+        ⟨w, G.neighborSet_subset_compl u w.property⟩).matchingPolynomial =
+      (G.induce ({u}ᶜ : Set V)).matchingPolynomial ^ G.degree u := by
+  rw [Finset.prod_congr rfl fun w _ ↦ matchingPolynomial_congr (htree.pathTreeIso _), prod_const,
+    card_univ, card_neighborSet_eq_degree]
+
 /-- **The triangle.** The path tree of `K₃` at any vertex has matching polynomial
 `x⁵ - 4x³ + 3x`. -/
 theorem matchingPolynomial_pathTree_top_of_card_eq_three (hV : Nat.card V = 3) (u : V) :
@@ -67,14 +89,13 @@ theorem matchingPolynomial_pathTree_top_of_card_eq_three (hV : Nat.card V = 3) (
   have htree : ((⊤ : SimpleGraph V).induce ({u}ᶜ : Set V)).IsTree := by
     have : Nonempty ({u}ᶜ : Set V) := Nat.card_pos_iff.1 (by omega) |>.1
     rw [induce_top]
-    exact ⟨connected_top, IsAcyclic.of_card_le_two (by rw [ENat.card_eq_coe_natCard, hcard]; rfl)⟩
-  have h := (⊤ : SimpleGraph V).matchingPolynomial_induce_mul_pathTree u
-  rw [matchingPolynomial_induce_compl_pathTreeRoot,
-    Finset.prod_congr rfl fun w _ ↦ matchingPolynomial_congr (htree.pathTreeIso _), prod_const,
-    card_univ, card_neighborSet_eq_degree, complete_graph_degree, ← Nat.card_eq_fintype_card, hV,
-    hdel, matchingPolynomial_congr (Iso.completeGraph (Finite.equivFinOfCardEq hV)),
-    matchingPolynomial_top_fin_three] at h
-  refine mul_left_cancel₀ (hdel ▸ (monic_matchingPolynomial _).ne_zero) (h.trans ?_)
+    exact ⟨connected_top,
+      IsAcyclic.of_card_le_two (by rw [ENat.card_eq_coe_natCard, hcard, Nat.cast_ofNat])⟩
+  refine matchingPolynomial_pathTree_eq_of_mul_eq ?_
+  rw [prod_matchingPolynomial_pathTree_of_isTree htree, complete_graph_degree,
+    ← Nat.card_eq_fintype_card, hV, hdel,
+    matchingPolynomial_congr (Iso.completeGraph (Finite.equivFinOfCardEq hV)),
+    matchingPolynomial_top_fin_three]
   ring
 
 /-- **`K₄`.** The path tree of `K₄` at any vertex has matching polynomial
@@ -97,13 +118,11 @@ theorem matchingPolynomial_pathTree_top_of_card_eq_four (hV : Nat.card V = 4) (u
         X ^ 5 - 4 * X ^ 3 + 3 * X := by
     rw [induce_top]
     exact matchingPolynomial_pathTree_top_of_card_eq_three hcard w
-  have h := (⊤ : SimpleGraph V).matchingPolynomial_induce_mul_pathTree u
-  rw [matchingPolynomial_induce_compl_pathTreeRoot, Finset.prod_congr rfl fun w _ ↦ hbranch _,
-    prod_const, card_univ, card_neighborSet_eq_degree, complete_graph_degree,
-    ← Nat.card_eq_fintype_card, hV, hdel,
+  refine matchingPolynomial_pathTree_eq_of_mul_eq ?_
+  rw [Finset.prod_congr rfl fun w _ ↦ hbranch _, prod_const, card_univ,
+    card_neighborSet_eq_degree, complete_graph_degree, ← Nat.card_eq_fintype_card, hV, hdel,
     matchingPolynomial_congr (Iso.completeGraph (Finite.equivFinOfCardEq hV)),
-    matchingPolynomial_top_fin_four] at h
-  refine mul_left_cancel₀ (hdel ▸ (monic_matchingPolynomial _).ne_zero) (h.trans ?_)
+    matchingPolynomial_top_fin_four]
   ring
 
 /-- **The `4`-cycle.** The path tree of the `4`-cycle at a vertex has matching polynomial
@@ -118,12 +137,9 @@ theorem matchingPolynomial_pathTree_cycleGraph_four :
   have hdel : ((cycleGraph 4).induce ({0}ᶜ : Set (Fin 4))).matchingPolynomial = X ^ 3 - 2 * X := by
     rw [← matchingPolynomial_congr e, matchingPolynomial_pathGraph_three]
   have htree := e.isTree_iff.1 (isTree_pathGraph_add_one 2)
-  have h := (cycleGraph 4).matchingPolynomial_induce_mul_pathTree 0
-  rw [matchingPolynomial_induce_compl_pathTreeRoot,
-    Finset.prod_congr rfl fun w _ ↦ matchingPolynomial_congr (htree.pathTreeIso _), prod_const,
-    card_univ, card_neighborSet_eq_degree, cycleGraph_degree_three_le, hdel,
-    matchingPolynomial_cycleGraph_four] at h
-  refine mul_left_cancel₀ (hdel ▸ (monic_matchingPolynomial _).ne_zero) (h.trans ?_)
+  refine matchingPolynomial_pathTree_eq_of_mul_eq ?_
+  rw [prod_matchingPolynomial_pathTree_of_isTree htree, cycleGraph_degree_three_le, hdel,
+    matchingPolynomial_cycleGraph_four]
   ring
 
 /-- The graph on the vertices `0, 1, 2` whose only edge is `01`, so that `2` is isolated. -/
@@ -152,9 +168,8 @@ theorem matchingPolynomial_pathTree_edgeAndIsolated :
     rw [matchingPolynomial_eq_sum_getD _ 3 (by simp) [1, 1]
       (by rw [map_range_matchingCount]; decide +kernel)]
     simp [sum_range_succ, sub_eq_add_neg]
-  have h := edgeAndIsolated.matchingPolynomial_induce_mul_pathTree 2
-  rw [matchingPolynomial_induce_compl_pathTreeRoot, univ_eq_empty, prod_empty, hdel, hG] at h
-  refine mul_left_cancel₀ (hdel ▸ (monic_matchingPolynomial _).ne_zero) (h.trans ?_)
+  refine matchingPolynomial_pathTree_eq_of_mul_eq ?_
+  rw [univ_eq_empty, prod_empty, hdel, hG]
   ring
 
 /-! ### Quotients and numbers of paths

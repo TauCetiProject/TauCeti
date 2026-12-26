@@ -670,6 +670,9 @@ theorem matchingPolynomial_iSup_map_sigmaMk {ι : Type*} [Fintype ι] {W : ι �
     | empty => simp
     | insert i s hi ih =>
       let f : G i ↪g H := ⟨Function.Embedding.sigmaMk i, iSup_map_sigmaMk_adj G i _ _⟩
+      have hf : Set.range f = Sigma.fst ⁻¹' {i} := by
+        simp only [f, ← Set.range_sigmaMk]
+        exact congrArg Set.range (funext (Function.Embedding.sigmaMk_apply i))
       have hsdiff : Sigma.fst ⁻¹' ↑(insert i s) \ Sigma.fst ⁻¹' {i} =
           (Sigma.fst ⁻¹' ↑s : Set (Σ i, W i)) := by
         ext p
@@ -678,8 +681,7 @@ theorem matchingPolynomial_iSup_map_sigmaMk {ι : Type*} [Fintype ι] {W : ι �
         grind
       rw [Finset.prod_insert hi, H.matchingPolynomial_induce_eq_mul_induce_sdiff
         (t := Sigma.fst ⁻¹' {i}) (Set.preimage_mono (by simp))
-        (fun p hp q hq ↦ not_adj_iSup_map_sigmaMk_of_fst_ne G (by grind)), hsdiff, ih,
-        ← Set.range_sigmaMk]
+        (fun p hp q hq ↦ not_adj_iSup_map_sigmaMk_of_fst_ne G (by grind)), hsdiff, ih, ← hf]
       exact congrArg (· * _) (matchingPolynomial_congr f.isoInduceRange).symm
   have h := key Finset.univ
   rwa [Finset.coe_univ, Set.preimage_univ, matchingPolynomial_congr (induceUnivIso H)] at h
