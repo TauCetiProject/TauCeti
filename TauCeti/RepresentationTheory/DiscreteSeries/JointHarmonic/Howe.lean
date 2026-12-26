@@ -40,9 +40,12 @@ multiple of the given one, so it lies in `G` and in its orthogonal complement, a
 ## References
 
 * R. Howe, *Transcending classical invariant theory*, J. Amer. Math. Soc. 2 (1989), 535--552.
-* The statement corresponds to `New.IsJointHarmonic.howe_argument` in
-  `src/Lib/DiscreteSeries/Theta/LocalCorrespondence.lean` of
-  https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0).
+* The statement corresponds to `New.IsJointHarmonic.howe_argument` in grh-lean
+  (https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `grh/src/Lib/DiscreteSeries/Theta/LocalCorrespondence.lean`, and in its descendant
+  https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0), file
+  `src/Lib/DiscreteSeries/Theta/LocalCorrespondence.lean`.
 -/
 
 public section

@@ -20,6 +20,8 @@ representations of reductive Lie algebras. The eigenvalues of `H` need not lie i
 
 ## Main results
 
+* `Module.End.exists_ne_zero_forall_apply_eq_zero_of_lie_eq_smul`: on a nonzero finite-dimensional
+  space, the raising operators have a common nonzero kernel vector.
 * `Submodule.exists_mem_ne_zero_forall_apply_eq_zero_of_lie_eq_smul`: a nonzero
   finite-dimensional stable subspace meets the common kernel of the raising operators.
 -/
@@ -30,8 +32,10 @@ open Module
 
 variable {K M κ : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
 
-/-- The case of the whole space. -/
-private theorem exists_ne_zero_forall_apply_eq_zero_of_lie_eq_smul [FiniteDimensional K M]
+/-- **Raising operators have a common kernel.** In characteristic zero, let `⁅H, E i⁆ = c i • E i`
+with integers `c i > 0`, for endomorphisms `H` and `E i` of a nonzero finite-dimensional space.
+Then there is a nonzero vector killed by all the `E i`. -/
+theorem Module.End.exists_ne_zero_forall_apply_eq_zero_of_lie_eq_smul [FiniteDimensional K M]
     [Nontrivial M] {H : End K M} {E : κ → End K M} {c : κ → ℤ} (hc : ∀ i, 0 < c i)
     (hE : ∀ i, ⁅H, E i⁆ = (c i : K) • E i) : ∃ x : M, x ≠ 0 ∧ ∀ i, E i x = 0 := by
   obtain ⟨v, hv⟩ := exists_ne (0 : M)
@@ -67,7 +71,7 @@ theorem Submodule.exists_mem_ne_zero_forall_apply_eq_zero_of_lie_eq_smul {V : Su
     (hc : ∀ i, 0 < c i) (hE : ∀ i, ⁅H, E i⁆ = (c i : K) • E i) (hHV : Set.MapsTo H V V)
     (hEV : ∀ i, Set.MapsTo (E i) V V) : ∃ x ∈ V, x ≠ 0 ∧ ∀ i, E i x = 0 := by
   have := V.nontrivial_iff_ne_bot.2 hV
-  obtain ⟨x, hx0, hx⟩ := exists_ne_zero_forall_apply_eq_zero_of_lie_eq_smul
+  obtain ⟨x, hx0, hx⟩ := End.exists_ne_zero_forall_apply_eq_zero_of_lie_eq_smul
     (H := H.restrict hHV) (E := fun i ↦ (E i).restrict (hEV i)) hc fun i ↦
       LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun (hE i) (x : M))
   exact ⟨x, x.property, by simpa using hx0, fun i ↦ congrArg Subtype.val (hx i)⟩
