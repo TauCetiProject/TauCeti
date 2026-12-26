@@ -5,21 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.OpenPos
-public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
-public import Mathlib.Topology.Semicontinuity.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 
 /-!
 # Lower semicontinuity and local mean bounds for Lebesgue integrals
 
-This file records two general results combining lower semicontinuity with extended-real Lebesgue
+This file records three general results combining lower semicontinuity with extended-real Lebesgue
 integration:
 
 * `TauCeti.lowerSemicontinuousAt_lintegral`: a parameter-dependent Fatou lemma showing that
   `x ↦ ∫⁻ p, F x p ∂ρ` is lower semicontinuous at `x₀` whenever `𝓝 x₀` is countably generated,
   each `F x` is a.e. measurable, and `F · p` is a.e. lower semicontinuous at `x₀`.
+* `TauCeti.lintegral_le_liminf_of_forall_le_liminf`: Fatou's lemma along an arbitrary filter, for
+  extended-real functions `F i` that depend on functions `f i` converging in `L¹`.
 * `LowerSemicontinuousAt.le_of_setLIntegral_le`: if `ν` is finite on some neighborhood of `b` and
   positive on nonempty open sets, and a function `A` lower semicontinuous at `b` satisfies
   `∫⁻ t in S, A t ∂ν ≤ C * ν S` for all sufficiently small open neighborhoods `S` of `b`,
@@ -52,6 +53,32 @@ theorem lowerSemicontinuousAt_lintegral {X P : Type*} [TopologicalSpace X] [Meas
     ∫⁻ p, F x₀ p ∂ρ ≤ ∫⁻ p, liminf (F · p) (𝓝 x₀) ∂ρ :=
       lintegral_mono_ae (h_lsc.mono fun _ ↦ lowerSemicontinuousAt_iff_le_liminf.1)
     _ ≤ liminf (fun x ↦ ∫⁻ p, F x p ∂ρ) (𝓝 x₀) := lintegral_liminf_le' h_meas
+
+/-- **Fatou's lemma along an arbitrary filter, under `L¹` convergence.** Let `∫⁻ ‖f i - g‖ₑ → 0`
+along a filter `l`, where eventually all `f i` are a.e. strongly measurable, and let the `F i` be
+a.e. measurable. If, along every filter `l'` with these two properties, `G ≤ liminf F i` holds
+almost everywhere, then `∫⁻ G ≤ liminf ∫⁻ F i` along `l`. The filter `l` need not be countably
+generated; typically `F i = T (f i)` and `G = T g` for an operator `T` that is lower semicontinuous
+under `L¹` convergence. -/
+theorem lintegral_le_liminf_of_forall_le_liminf {ι X Y : Type*} [MeasurableSpace X]
+    {μ : Measure X} [SeminormedAddCommGroup Y] {l : Filter ι} {f : ι → X → Y} {g : X → Y}
+    {F : ι → X → ℝ≥0∞} {G : X → ℝ≥0∞} (hF : ∀ i, AEMeasurable (F i) μ)
+    (hf : ∀ᶠ i in l, AEStronglyMeasurable (f i) μ)
+    (hfg : Tendsto (fun i ↦ ∫⁻ x, ‖f i x - g x‖ₑ ∂μ) l (𝓝 0))
+    (hle : ∀ l' : Filter ι, (∀ᶠ i in l', AEStronglyMeasurable (f i) μ) →
+      Tendsto (fun i ↦ ∫⁻ x, ‖f i x - g x‖ₑ ∂μ) l' (𝓝 0) →
+        ∀ᵐ x ∂μ, G x ≤ liminf (F · x) l') :
+    ∫⁻ x, G x ∂μ ≤ liminf (fun i ↦ ∫⁻ x, F i x ∂μ) l := by
+  -- Fatou's lemma needs a countably generated filter: pass from `l` to the larger filter `l'`.
+  let l' := Filter.comap (fun i ↦ ∫⁻ x, ‖f i x - g x‖ₑ ∂μ) (𝓝 0) ⊓
+    𝓟 {i | AEStronglyMeasurable (f i) μ}
+  have hl : l ≤ l' := le_inf hfg.le_comap (Filter.le_principal_iff.2 hf)
+  calc ∫⁻ x, G x ∂μ
+      ≤ ∫⁻ x, liminf (F · x) l' ∂μ :=
+        lintegral_mono_ae (hle l' (Filter.mem_inf_of_right (Filter.mem_principal_self _))
+          (Filter.tendsto_comap.mono_left inf_le_left))
+    _ ≤ liminf (fun i ↦ ∫⁻ x, F i x ∂μ) l' := lintegral_liminf_le' hF
+    _ ≤ liminf (fun i ↦ ∫⁻ x, F i x ∂μ) l := liminf_le_liminf_of_le hl
 
 /-- Let `ν` be finite on some neighborhood of `b` and positive on nonempty open sets.
 A function that is lower semicontinuous at `b`, and whose mean for `ν` over every open set
