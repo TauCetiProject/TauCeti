@@ -99,6 +99,9 @@ needs, in addition, an `I`-adically complete ring of definition.
   ideal of definition to an open ideal, and every homomorphism out of a Tate ring into a ring with
   continuous multiplication that is continuous at zero sends bounded sets to bounded sets and
   power-bounded elements to power-bounded elements.
+* `RingHom.powerBoundedSubringMap`: the restriction `A° →+* B°` of a continuous ring homomorphism
+  `A → B` out of a Tate ring, functorial in the homomorphism
+  (`RingHom.powerBoundedSubringMap_id`, `RingHom.powerBoundedSubringMap_comp`).
 
 ## Provenance
 
@@ -772,3 +775,42 @@ theorem IsPowerBounded.map_of_isTateRing {a : A} (ha : IsPowerBounded a) {f : A 
 end BoundedImage
 
 end TauCeti.Huber
+
+namespace RingHom
+
+open TauCeti.Huber
+
+variable {A B C : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A]
+  [CommRing B] [TopologicalSpace B]
+
+section
+
+variable [NonarchimedeanAddGroup B] [ContinuousMul B]
+
+/-- The restriction `A° →+* B°` of a continuous ring homomorphism `φ : A → B` out of a Tate ring to
+the subrings of power-bounded elements. For isometries of ultrametric fields, which may be trivially
+normed, see `RingHom.powerBoundedRestrict`. -/
+noncomputable def powerBoundedSubringMap (φ : A →+* B) (hφ : Continuous φ) :
+    powerBoundedSubring A →+* powerBoundedSubring B :=
+  φ.restrict _ _ fun _ ha ↦ mem_powerBoundedSubring.mpr <|
+    (mem_powerBoundedSubring.mp ha).map_of_isTateRing hφ.continuousAt
+
+@[simp]
+theorem coe_powerBoundedSubringMap (φ : A →+* B) (hφ : Continuous φ) (a : powerBoundedSubring A) :
+    (φ.powerBoundedSubringMap hφ a : B) = φ a := (rfl)
+
+end
+
+@[simp]
+theorem powerBoundedSubringMap_id :
+    (RingHom.id A).powerBoundedSubringMap continuous_id = RingHom.id (powerBoundedSubring A) :=
+  (rfl)
+
+/-- `RingHom.powerBoundedSubringMap` respects composition. -/
+theorem powerBoundedSubringMap_comp [IsTopologicalRing B] [IsTateRing B] [CommRing C]
+    [TopologicalSpace C] [NonarchimedeanAddGroup C] [ContinuousMul C] (ψ : B →+* C)
+    (hψ : Continuous ψ) (φ : A →+* B) (hφ : Continuous φ) :
+    (ψ.comp φ).powerBoundedSubringMap (hψ.comp hφ) =
+      (ψ.powerBoundedSubringMap hψ).comp (φ.powerBoundedSubringMap hφ) := (rfl)
+
+end RingHom

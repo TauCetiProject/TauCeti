@@ -76,16 +76,7 @@ theorem isInduced_iff_isPermutation_cocharacterGaloisRepresentation :
       (cocharacterGaloisRepresentation
         (toMultiplicativeTypeCommHopfAlgCat T)).IsPermutation := by
   have := cocharacterLattice_module_finite T
-  have hB (σ : Field.absoluteGaloisGroup k)
-      (x : CommHopfAlgCat.additiveCharacterGroup T.obj.obj)
-      (y : cocharacterLattice (toMultiplicativeTypeCommHopfAlgCat T)) :
-      characterCocharacterPairing (toMultiplicativeTypeCommHopfAlgCat T)
-          (Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
-            (CommHopfAlgCat.geometricCharacterGroup T.obj.obj) σ x)
-          (cocharacterGaloisRepresentation (toMultiplicativeTypeCommHopfAlgCat T) σ y) =
-        characterCocharacterPairing (toMultiplicativeTypeCommHopfAlgCat T) x y := by
-    rw [CommHopfAlgCat.ofMulDistribMulAction_geometricCharacterGroup_apply_apply,
-      characterCocharacterPairing_galois_invariant]
+  have hB := characterCocharacterPairing_representation (toMultiplicativeTypeCommHopfAlgCat T)
   exact ⟨fun h ↦ h.of_isPerfPair _ hB,
     fun h ↦ h.of_isPerfPair (characterCocharacterPairing _).flip fun σ y x ↦ hB σ x y⟩
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Constructions.Join
-public import TauCeti.Topology.Constructions.UnreducedSuspension
+public import TauCeti.Topology.Constructions.UnreducedSuspension.Basic
 
 /-!
 # The Hopf construction

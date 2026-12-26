@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Nilpotent
 public import TauCeti.RingTheory.PowerSeries.Ideal
 import TauCeti.Algebra.Coalgebra.Convolution.PowerSeries
+import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
 /-!
 # The exponential of the congruence subgroups of the positive loop group
@@ -408,8 +409,8 @@ theorem X_pow_dvd_congruenceLoopExpEquiv_apply_sub (hN : N ≠ 0)
     (f := toConv (congruenceLoopExpEquiv k H R hN d : WithConv (H →ₐ[k] R⟦X⟧)).ofConv.toLinearMap -
       1 - δ)).1 (by
       rw [map_sub, map_sub, map_one, convPostcomp_mkₐ_congruenceLoopExpEquiv_apply, ← hδ,
-        IsNilpotent.exp_eq_sum hsq]
-      simp [sum_range_succ]) h)
+        IsNilpotent.exp_eq_one_add_of_sq_eq_zero hsq]
+      simp) h)
   simpa [hδ] using hdvd
 
 /-- **Naturality in the coefficients.** Along a homomorphism of `k`-algebras `f : R → S`, the

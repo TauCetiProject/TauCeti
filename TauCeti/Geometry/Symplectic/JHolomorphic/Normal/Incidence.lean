@@ -40,6 +40,10 @@ lifts normal sections with the metric on `X`. None of these choices matters:
 * relabelling the points does not change the sign
   (`TauCeti.SmoothEmbedding.normalIncidenceSign_comp_equiv`).
 
+Nor does the parametrization of the curve matter
+(`TauCeti.SmoothEmbedding.normalIncidenceSign_of_comp_eq`, proved in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Incidence.Reparametrization`).
+
 So the incidence sign is an invariant of the embedding, the almost complex structure and the
 points. When the Nijenhuis tensor of `J` vanishes along the curve, for instance on a complex
 surface, the normal operator is complex linear, and a nonzero incidence sign is `1`

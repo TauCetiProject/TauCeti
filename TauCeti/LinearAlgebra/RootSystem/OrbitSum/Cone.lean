@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Basic
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Hom
+import TauCeti.LinearAlgebra.RootSystem.Chamber
 
 /-!
 # Fixed vectors of the positive root monoid and of the root lattice
@@ -34,10 +36,17 @@ coordinates: the fixed vector `(α₁ + α₂) / 2` of `A₂` under its diagram 
 difference, it agrees on fixed endpoints with dominance for the simple-orbit sums
 (`RootPairing.rootLE_iff_sub_mem_closure_orbitSum`).
 
+Dually, for a balanced root pairing over a field and `σ` permuting the simple roots, a linear form
+on the weight space that is invariant under `σ` can take any values at the simple roots that are
+constant along `σ`.
+
 ## Main results
 
 * `RootPairing.apply_indexEquiv_eq_of_weightMap_sum_smul_root_eq`: a fixed combination of the
   simple roots has coefficients constant along `σ`.
+* `RootPairing.Base.exists_linearMap_smul_eq_and_root_eq`: for a balanced root pairing over a
+  field, a `σ`-invariant linear form with prescribed values, constant along `σ`, at the simple
+  roots.
 * `RootPairing.span_orbitSum_support`: over any coefficient semiring `A`, the `A`-span of the
   simple-orbit sums is the set of fixed vectors in the `A`-span of the simple roots.
 * `RootPairing.mem_posRootCone_iff_mem_closure_orbitSum`: a fixed vector lies in `Q⁺` exactly when
@@ -88,32 +97,30 @@ theorem apply_indexEquiv_eq_of_weightMap_sum_smul_root_eq
   simpa using (linearIndepOn_finset_iffₛ.mp b.linearIndepOn_root _ _ hmove
     (σ.indexEquiv j) (hσ j hj)).symm
 
+/-- **Invariant linear forms.** For numbers `cᵢ` constant along `σ` on the simple roots, there is a
+`σ`-invariant linear form on the weight space with value `cᵢ` at each simple root `αᵢ`. -/
+theorem Base.exists_linearMap_smul_eq_and_root_eq {K V W : Type*} [Field K] [AddCommGroup V]
+    [Module K V] [AddCommGroup W] [Module K W] {P : RootPairing ι K V W} [P.IsBalanced]
+    {σ : P.Aut} (b : P.Base) (hσ : ∀ i ∈ b.support, σ.indexEquiv i ∈ b.support) {c : ι → K}
+    (hc : ∀ i ∈ b.support, c (σ.indexEquiv i) = c i) :
+    ∃ φ : V →ₗ[K] K, (∀ v, φ (σ • v) = φ v) ∧ ∀ i ∈ b.support, φ (P.root i) = c i := by
+  obtain ⟨y, hy⟩ := b.exists_forall_root'_eq c
+  -- Extend the pairing with `y` from the root span by the equivariant projection.
+  let ψ : V →ₗ[K] K := P.toLinearMap.flip y
+  have hψ {i : ι} (hi : i ∈ b.support) : ψ (P.root i) = c i := hy i hi
+  refine ⟨ψ ∘ₗ (P.rootSpan K).subtype ∘ₗ P.rootSpanProj, fun v ↦ ?_, fun i hi ↦ ?_⟩
+  · have hv : (P.rootSpanProj v : V) ∈ span K (P.root '' b.support) := by
+      rw [b.span_root_support]
+      exact (P.rootSpanProj v).property
+    simp only [LinearMap.comp_apply, subtype_apply, coe_rootSpanProj_smul]
+    refine LinearMap.eqOn_span (f := ψ ∘ₗ DistribSMul.toLinearMap K V σ) (g := ψ)
+      (Set.forall_mem_image.mpr fun i hi ↦ ?_) hv
+    rw [LinearMap.comp_apply, DistribSMul.toLinearMap_apply, ← Equiv.root_indexEquiv_eq_smul,
+      hψ (hσ i hi), hψ hi, hc i hi]
+  · rw [LinearMap.comp_apply, LinearMap.comp_apply, subtype_apply,
+      coe_rootSpanProj_of_mem _ (subset_span ⟨i, rfl⟩), hψ hi]
+
 variable [Finite ι]
-
-/-- A function on root indices that is invariant under `σ` on the simple roots is constant on
-each simple orbit. -/
-private theorem apply_eq_of_mem_orbitIndices {X : Type*} {f : ι → X}
-    (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support)
-    (hf : ∀ j ∈ b.support, f (σ.indexEquiv j) = f j) {i k : ι} (hi : i ∈ b.support)
-    (hk : k ∈ P.orbitIndices σ i) : f k = f i := by
-  obtain ⟨m, rfl⟩ := mem_orbitIndices_iff_exists_pow.mp hk
-  induction m with
-  | zero => rfl
-  | succ m ih =>
-    have hm : (σ.indexEquiv ^ m) i ∈ P.orbitIndices σ i :=
-      mem_orbitIndices_iff_exists_pow.mpr ⟨m, rfl⟩
-    rw [pow_succ', Equiv.Perm.mul_apply,
-      hf _ ((mem_support_iff_of_mem_orbitIndices hσ hm).mpr hi), ih hm]
-
-/-- The simple indices whose orbit is the orbit of a simple index `i` form exactly that orbit. -/
-private theorem filter_orbitIndices_eq [DecidableEq ι]
-    (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) {i : ι} (hi : i ∈ b.support) :
-    {j ∈ b.support | P.orbitIndices σ j = P.orbitIndices σ i} = P.orbitIndices σ i := by
-  ext j
-  refine ⟨fun hj ↦ ?_, fun hj ↦ mem_filter.mpr
-    ⟨(mem_support_iff_of_mem_orbitIndices hσ hj).mpr hi, orbitIndices_eq_of_mem hj⟩⟩
-  rw [← (mem_filter.mp hj).2]
-  exact self_mem_orbitIndices P σ j
 
 variable {A : Type*} [CommSemiring A] [Algebra A R] [Module A M] [IsScalarTower A R M]
 

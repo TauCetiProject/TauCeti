@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Rank
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.LinearAlgebra.Matrix.Rank.Closed
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 
@@ -326,6 +327,15 @@ theorem finrank_range_ad_apply (e : L ≃ₗ⁅K⁆ L') (x : L) :
     finrank K (range (ad K L' (e x))) = finrank K (range (ad K L x)) := by
   rw [← conj_ad_apply, LinearEquiv.conj_apply, LinearEquiv.range_comp,
     LinearMap.range_comp, LinearEquiv.finrank_map_eq]
+
+/-- The adjoint endomorphisms of corresponding elements under a Lie algebra isomorphism have
+eigenspaces of the same dimension, even for infinite-dimensional Lie algebras. -/
+@[simp]
+theorem finrank_eigenspace_ad_apply (e : L ≃ₗ⁅K⁆ L') (x : L) (μ : K) :
+    finrank K ((ad K L' (e x)).eigenspace μ) = finrank K ((ad K L x).eigenspace μ) := by
+  rw [TauCeti.eigenspace_eq_comap_of_intertwine (e := e.toLinearEquiv) (f := ad K L x)
+    (g := ad K L' (e x)) (fun y ↦ e.map_lie x y) μ]
+  exact (e.toLinearEquiv.ofSubmodule' _).finrank_eq.symm
 
 /-- **Regularity is invariant under Lie algebra isomorphisms**, in particular under the adjoint
 action of a group acting by Lie algebra automorphisms. -/

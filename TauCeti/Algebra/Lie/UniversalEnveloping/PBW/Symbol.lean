@@ -42,6 +42,8 @@ the Koszul complex `Sym L ⊗ ⋀ L` (see `TauCeti.Algebra.Lie.Cohomology.Standa
   `TauCeti.UniversalEnvelopingAlgebra.pbwSymbol_ι`,
   `TauCeti.UniversalEnvelopingAlgebra.pbwSymbol_mul`: the symbols of `1` and `ι(x)` are `1` and
   `x`, and the symbol of a product is the product of the symbols.
+* `TauCeti.UniversalEnvelopingAlgebra.pbwSymbol_prod_map_ι`: the symbol in degree `n` of a word of
+  `n` elements of `L` is their product in `Sym L`.
 
 ## References
 
@@ -150,6 +152,14 @@ theorem pbwSymbol_eq_of_pbwHomogeneousComponentMap_eq {n : ℕ} {u : pbwFiltrati
     pbwSymbol R L n u = s := by
   apply pbwAssociatedGradedMap_injective R L
   rw [pbwAssociatedGradedMap_pbwSymbol, pbwAssociatedGradedMap_apply_homogeneous, h]
+
+/-- The symbol in degree `n` of a word of `n` elements of `L` is their product in `Sym L`. -/
+theorem pbwSymbol_prod_map_ι {n : ℕ} (l : List L) (hl : l.length = n)
+    (h : (l.map (_root_.UniversalEnvelopingAlgebra.ι R)).prod ∈ pbwFiltration R L n) :
+    pbwSymbol R L n ⟨(l.map (_root_.UniversalEnvelopingAlgebra.ι R)).prod, h⟩ =
+      (l.map (SymmetricAlgebra.ι R L)).prod :=
+  pbwSymbol_eq_of_pbwHomogeneousComponentMap_eq (u := ⟨_, h⟩) <| by
+    rw [pbwHomogeneousComponentMap_prod_map_ι_of_length_eq R L l hl, pbwGradedPieceMk_apply]
 
 /-- Symbols in degree `n` are homogeneous of degree `n`. -/
 theorem pbwSymbol_mem_homogeneousSubmodule {n : ℕ} (u : pbwFiltration R L n) :

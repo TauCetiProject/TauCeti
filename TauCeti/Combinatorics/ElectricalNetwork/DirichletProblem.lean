@@ -11,10 +11,12 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 /-!
 # The Dirichlet problem on a finite electrical network
 
-Boundary values extend uniquely to a potential harmonic at the remaining vertices whenever the
-boundary meets every connected component. The maximum principle gives a trivial kernel for the
+Whenever the boundary meets every connected component, prescribed boundary values and prescribed
+net inward currents at the remaining vertices determine a unique potential: this is the Dirichlet
+problem for Poisson's equation on the network. The maximum principle gives a trivial kernel for the
 linear system with boundary values and interior net currents as its coordinates. Since the system
-is square, arbitrary boundary data with zero interior currents have a solution.
+is square, it is also surjective, so arbitrary boundary data and interior currents have a solution.
+With zero interior currents this is the Dirichlet problem for harmonic potentials.
 
 ## References
 
@@ -37,27 +39,40 @@ private noncomputable def dirichletSystem (N : ElectricalNetwork V) (B : Set V) 
 
 variable (N : ElectricalNetwork V)
 
-private theorem dirichletSystem_eq_indicator_iff (B : Set V) (f φ : V → ℝ) :
-    dirichletSystem N B f = B.indicator φ ↔ Set.EqOn f φ B ∧ ∀ x ∉ B, N.HarmonicAt f x := by
-  classical
-  have row (x : V) : dirichletSystem N B f x = B.indicator φ x ↔
-      (x ∈ B → f x = φ x) ∧ (x ∉ B → N.HarmonicAt f x) := by
-    by_cases hx : x ∈ B <;> simp [dirichletSystem, hx, harmonicAt_iff_netInwardCurrent_eq_zero]
+private theorem dirichletSystem_eq_piecewise_iff (B : Set V) [DecidablePred (· ∈ B)]
+    (f φ ρ : V → ℝ) :
+    dirichletSystem N B f = B.piecewise φ ρ ↔
+      Set.EqOn f φ B ∧ ∀ x ∉ B, N.netInwardCurrent x f = ρ x := by
+  have row (x : V) : dirichletSystem N B f x = B.piecewise φ ρ x ↔
+      (x ∈ B → f x = φ x) ∧ (x ∉ B → N.netInwardCurrent x f = ρ x) := by
+    by_cases hx : x ∈ B <;> simp [dirichletSystem, hx]
   simp [funext_iff, row, forall_and, Set.EqOn]
+
+/-- **The Dirichlet problem for Poisson's equation.** If every vertex can reach the boundary `B`,
+then for any boundary values `φ` and any currents `ρ` there is exactly one potential equal to `φ`
+on `B` whose net inward current at each vertex outside `B` is the prescribed `ρ`. -/
+theorem existsUnique_eqOn_netInwardCurrent_eq {B : Set V}
+    (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b) (φ ρ : V → ℝ) :
+    ∃! f : V → ℝ, Set.EqOn f φ B ∧ ∀ x ∉ B, N.netInwardCurrent x f = ρ x := by
+  classical
+  have hinj : Function.Injective (dirichletSystem N B) := by
+    apply LinearMap.ker_eq_bot.mp
+    refine LinearMap.ker_eq_bot'.mpr fun f hf => ?_
+    obtain ⟨hb, hi⟩ := (dirichletSystem_eq_piecewise_iff N B f 0 0).mp (by simpa using hf)
+    exact N.eq_of_eqOn_of_harmonicAt hb
+      (fun x hx => (N.harmonicAt_iff_netInwardCurrent_eq_zero).2 (hi x hx))
+      (fun v _ => N.harmonicAt_const 0 v) hB
+  have hbij : Function.Bijective (dirichletSystem N B) :=
+    ⟨hinj, LinearMap.surjective_of_injective hinj⟩
+  exact (existsUnique_congr (dirichletSystem_eq_piecewise_iff N B · φ ρ)).mp
+    (hbij.existsUnique (B.piecewise φ ρ))
 
 /-- **The Dirichlet problem.** If every vertex can reach the boundary, any prescribed boundary
 values extend uniquely to a potential harmonic off the boundary. In particular this applies to
 every nonempty boundary in a connected network. -/
 theorem existsUnique_harmonic_extension {B : Set V} (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b)
     (φ : V → ℝ) : ∃! f : V → ℝ, Set.EqOn f φ B ∧ ∀ x ∉ B, N.HarmonicAt f x := by
-  have hinj : Function.Injective (dirichletSystem N B) := by
-    apply LinearMap.ker_eq_bot.mp
-    refine LinearMap.ker_eq_bot'.mpr fun f hf => ?_
-    obtain ⟨hb, hi⟩ := (dirichletSystem_eq_indicator_iff N B f 0).mp (by simpa using hf)
-    exact N.eq_of_eqOn_of_harmonicAt hb hi (fun v _ => N.harmonicAt_const 0 v) hB
-  have hbij : Function.Bijective (dirichletSystem N B) :=
-    ⟨hinj, LinearMap.surjective_of_injective hinj⟩
-  exact (existsUnique_congr (dirichletSystem_eq_indicator_iff N B · φ)).mp
-    (hbij.existsUnique (B.indicator φ))
+  simpa [harmonicAt_iff_netInwardCurrent_eq_zero] using
+    N.existsUnique_eqOn_netInwardCurrent_eq hB φ 0
 
 end TauCeti.ElectricalNetwork

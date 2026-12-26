@@ -40,6 +40,8 @@ chi mean `√2 Γ((d + 1) / 2) / Γ(d / 2)`.
 
 * `TauCeti.Probability.integral_abs_inner_uniformSphereMeasure`:
   `∫ |⟪v, u⟫| dσ(u) = sphereAbsMean d * ‖v‖`.
+* `TauCeti.Probability.integral_sum_mul_abs_inner_uniformSphereMeasure`:
+  `∫ ∑ i ∈ s, c i |⟪v i, u⟫| dσ(u) = sphereAbsMean d * ∑ i ∈ s, c i ‖v i‖`.
 * `TauCeti.Probability.sphereAbsMean_zero`, `sphereAbsMean_one`, `sphereAbsMean_two`,
   `sphereAbsMean_three`: the values `m_0 = 0`, `m_1 = 1`, `m_2 = 2 / π` and `m_3 = 1 / 2`.
 * `TauCeti.Probability.sphereAbsMean_nonneg`, `sphereAbsMean_pos`: `0 ≤ m_n`, and `0 < m_n`
@@ -114,11 +116,6 @@ vanish. -/
 theorem integral_abs_inner_uniformSphereMeasure (v : E) :
     ∫ u : sphere (0 : E) 1, |⟪v, (u : E)⟫| ∂uniformSphereMeasure E =
       sphereAbsMean (finrank ℝ E) * ‖v‖ := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · obtain rfl := Subsingleton.elim v 0
-    simp
-  have hmeas : AEStronglyMeasurable (fun u : sphere (0 : E) 1 ↦ |⟪v, (u : E)⟫|)
-      (uniformSphereMeasure E) := by fun_prop
   have hhom {r : ℝ} (hr : 0 < r) (x : E) : |⟪v, r • x⟫| = r • |⟪v, x⟫| := by
     rw [inner_smul_right, abs_mul, abs_of_pos hr, smul_eq_mul]
   have hchi : ∫ r, r ∂chiMeasure (finrank ℝ E) 1 =
@@ -128,11 +125,23 @@ theorem integral_abs_inner_uniformSphereMeasure (v : E) :
     rw [integral_abs_inner_stdGaussian, sqrt_div' _ pi_pos.le]
   calc ∫ u : sphere (0 : E) 1, |⟪v, (u : E)⟫| ∂uniformSphereMeasure E
       = (∫ r, r ∂chiMeasure (finrank ℝ E) 1)⁻¹ * ∫ x, |⟪v, x⟫| ∂stdGaussian E := by
-        rw [integral_uniformSphereMeasure_of_posHomog (f := fun x : E ↦ |⟪v, x⟫|) hmeas hhom,
+        rw [integral_uniformSphereMeasure_of_posHomog (f := fun x : E ↦ |⟪v, x⟫|) hhom,
           smul_eq_mul]
     _ = sphereAbsMean (finrank ℝ E) * ‖v‖ := by
         rw [hchi, hgauss, sphereAbsMean_def]
         field_simp
+
+/-- The average of `u ↦ ∑ i ∈ s, c i |⟪v i, u⟫|` over the unit sphere for the uniform law is
+`m_d ∑ i ∈ s, c i ‖v i‖`, where `d = finrank ℝ E` and `m_d = sphereAbsMean d`. -/
+theorem integral_sum_mul_abs_inner_uniformSphereMeasure {ι : Type*} (s : Finset ι) (v : ι → E)
+    (c : ι → ℝ) :
+    ∫ u : sphere (0 : E) 1, ∑ i ∈ s, c i * |⟪v i, (u : E)⟫| ∂uniformSphereMeasure E =
+      sphereAbsMean (finrank ℝ E) * ∑ i ∈ s, c i * ‖v i‖ := by
+  rw [integral_finsetSum (f := fun i (u : sphere (0 : E) 1) ↦ c i * |⟪v i, (u : E)⟫|) _
+    fun i _ ↦ Continuous.integrable_uniformSphereMeasure (g := fun u : E ↦ c i * |⟪v i, u⟫|)
+      (by fun_prop)]
+  simp only [integral_const_mul, integral_abs_inner_uniformSphereMeasure, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ by ring
 
 /-- The spherical weight `⟪v, u⟫ / sphereAbsMean d` has total variation `‖v‖`.
 In particular, unit vectors give weights of total variation one. This includes dimension zero,

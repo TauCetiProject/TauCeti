@@ -64,6 +64,18 @@ theorem localDiscrepancy_eq_particleCount_div_sub_prod (P : Fin n → Fin s → 
   classical
   rw [localDiscrepancy_eq_card_div_sub_prod, particleCount_def]
 
+open Classical Finset in
+/-- `n` times the local discrepancy is the sum over the points of the box indicator minus the
+coordinate product of `y`. This product is the box volume when `y ∈ Set.Icc 0 1`. -/
+theorem natCast_mul_localDiscrepancy (P : Fin n → Fin s → ℝ) (y : Fin s → ℝ) :
+    n * localDiscrepancy P y = ∑ i, ((if P i ∈ Set.Icc 0 y then 1 else 0) - ∏ j, y j) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  · have hn' : (n : ℝ) ≠ 0 := by positivity
+    rw [localDiscrepancy_eq_card_div_sub_prod, mul_sub, mul_div_cancel₀ _ hn', sum_sub_distrib,
+      sum_boole]
+    simp
+
 /-- The absolute value of `localDiscrepancy P x` is at most `1` for every corner `x` in
  the closed unit cube, including for the empty sample. -/
 theorem abs_localDiscrepancy_le_one (P : Fin n → Fin s → ℝ)

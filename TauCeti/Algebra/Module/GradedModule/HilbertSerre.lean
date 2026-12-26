@@ -17,7 +17,7 @@ import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Module.GradedModule.Coarsen
-import TauCeti.Algebra.Module.GradedModule.Finite
+import TauCeti.Algebra.Module.GradedModule.Finite.Basic
 import TauCeti.Algebra.Module.GradedModule.Generated
 import TauCeti.Algebra.Module.GradedModule.Length
 import TauCeti.Algebra.Module.MvPolynomial

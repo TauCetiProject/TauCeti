@@ -62,9 +62,7 @@ theorem IsWeakForm.eq_zero_of_sturm_bound {N : ℕ} [NeZero N] {f : ℍ → ℂ}
       (laurentQExpansion N f).coeff ℓ = 0) :
     f = 0 := by
   set B := ((k + 12 * (m : ℤ)) * (Gamma N).index).toNat / 12
-  have hΔm : IsWeakForm (Gamma N) (12 * m) (discriminant ^ m) := by
-    have := (isWeakForm_discriminant.pow m).mono (le_top : Gamma N ≤ ⊤)
-    rwa [mul_comm] at this
+  have hΔm := isWeakForm_discriminant_pow (Gamma N) m
   -- `f Δᵐ` is a modular form of weight `k + 12 m` on `Γ(N)`
   obtain ⟨P, hP⟩ := exists_modularForm_coe_eq_iff.mpr ⟨hf.mul hΔm, hpole⟩
   have hPan : AnalyticAt ℂ (cuspFunction N P) 0 := by

@@ -133,8 +133,8 @@ theorem smul_add_smul_mul_ι_mul_ι_swap_of_polar_eq_one (he : Q e = 0) (hef : p
   rw [add_mul, smul_mul_assoc, smul_mul_assoc, hF, hEF, smul_zero, zero_add]
 
 /-- For a pair with `polar Q e f = 1`, `e f` is nonzero in a nontrivial Clifford algebra (for
-instance that of a free module over a nontrivial ring, by
-`CliffordAlgebra.algebraMap_injective_of_free`). -/
+instance that of a projective module over a nontrivial ring, by
+`CliffordAlgebra.algebraMap_injective_of_projective`). -/
 theorem ι_mul_ι_ne_zero_of_polar_eq_one [Nontrivial (CliffordAlgebra Q)]
     (hef : polar Q e f = 1) : ι Q e * ι Q f ≠ 0 := by
   intro h
