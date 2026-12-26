@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Comma.Over
-public import TauCeti.CategoryTheory.Comma.Presheaf.OverYoneda
+public import TauCeti.CategoryTheory.Comma.Presheaf.Over.Yoneda
 public import TauCeti.CategoryTheory.MorphismProperty.Representable.Basic
 
 /-!

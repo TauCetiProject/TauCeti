@@ -25,18 +25,18 @@ morphisms over `A` from `yonedaMk a` to `Z` are the sections of `Z` over `U` whi
 
 public section
 
-universe v u
+universe w v u
 
 open Opposite
 
 namespace CategoryTheory.Over
 
-variable {C : Type u} [Category.{v} C] {A : Cᵒᵖ ⥤ Type v} {U V : Cᵒᵖ} {Z W : Over A}
+/-- A morphism of functors to types over `F` preserves the image of an element in `F`. -/
+lemma hom_app_left_app {J : Type*} [Category* J] {F : J ⥤ Type w} {Z W : Over F} (k : Z ⟶ W) {j : J}
+    (z : Z.left.obj j) : W.hom.app j (k.left.app j z) = Z.hom.app j z :=
+  congr($(Over.w k).app j z)
 
-/-- A morphism of presheaves over `A` preserves the image of a section in `A`. -/
-lemma hom_app_left_app (k : Z ⟶ W) (z : Z.left.obj U) :
-    W.hom.app U (k.left.app U z) = Z.hom.app U z :=
-  congr($(Over.w k).app U z)
+variable {C : Type u} [Category.{v} C] {A : Cᵒᵖ ⥤ Type v} {U V : Cᵒᵖ} {Z W : Over A}
 
 /-- The presheaf represented by `U`, as a presheaf over `A` by the section `a` of `A` over `U`. -/
 abbrev yonedaMk (a : A.obj U) : Over A :=

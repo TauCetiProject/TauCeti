@@ -30,9 +30,11 @@ is an equivalence relation (Stacks, Definition 39.3.1 (022P), for schemes).
   `Rel.ofPairHom p₁ p₂ T` is an equivalence for every `T`.
 * `CategoryTheory.IsEquivalenceRelation.refl`, `.symm`, `.trans`: chosen reflexivity, symmetry
   and transitivity morphisms of an internal equivalence relation, with their laws.
-* `CategoryTheory.IsEquivalenceRelation.mono_lift`: the total space `R` of an internal equivalence
-  relation is a subobject of `X × X`, and `CategoryTheory.IsEquivalenceRelation.app_ext`: for
-  functors to types, its elements are determined by their projections.
+* `CategoryTheory.JointlyMono₂.mono_lift`: a jointly monic pair `R ⟶ X₁`, `R ⟶ X₂`, for instance an
+  internal equivalence relation, makes `R` a subobject of `X₁ × X₂`, and
+  `CategoryTheory.JointlyMono₂.app_ext`: for functors to types, the elements of `R` are determined
+  by their images. The Yoneda embedding preserves jointly monic pairs
+  (`CategoryTheory.JointlyMono₂.yoneda_map`).
 * `CategoryTheory.IsEquivalenceRelation.swap`: exchanging the projections of an internal
   equivalence relation gives an internal equivalence relation.
 * `CategoryTheory.IsEquivalenceRelation.map`: a functor that preserves pullbacks and the joint
@@ -141,6 +143,37 @@ open Limits TauCeti.CategoryTheory
 
 variable {C : Type*} [Category* C] {R X : C} {p₁ p₂ : R ⟶ X}
 
+namespace JointlyMono₂
+
+section
+
+open MonoidalCategory CartesianMonoidalCategory
+
+/-- For a jointly monic pair `p₁ : R ⟶ X₁`, `p₂ : R ⟶ X₂`, the morphism `(p₁, p₂) : R ⟶ X₁ × X₂` is
+a monomorphism. -/
+theorem mono_lift [CartesianMonoidalCategory C] {X₁ X₂ : C} (p₁ : R ⟶ X₁) (p₂ : R ⟶ X₂)
+    [JointlyMono₂ p₁ p₂] : Mono (lift p₁ p₂) :=
+  ⟨fun f g hfg ↦ right_cancellation (p₁ := p₁) (p₂ := p₂) f g
+    (by simpa using congr($hfg ≫ fst _ _)) (by simpa using congr($hfg ≫ snd _ _))⟩
+
+/-- For a jointly monic pair `p₁ : R ⟶ X₁`, `p₂ : R ⟶ X₂` of morphisms of functors to types, an
+element of `R` is determined by its images under `p₁` and `p₂`. -/
+theorem app_ext {R X₁ X₂ : C ⥤ Type w} (p₁ : R ⟶ X₁) (p₂ : R ⟶ X₂) [JointlyMono₂ p₁ p₂] {U : C}
+    {r r' : R.obj U} (h₁ : p₁.app U r = p₁.app U r') (h₂ : p₂.app U r = p₂.app U r') : r = r' :=
+  (mono_iff_injective _).1 ((NatTrans.mono_iff_mono_app _).1 (mono_lift p₁ p₂) U)
+    ((Functor.Monoidal.lift_app_apply_eq_iff p₁ p₂).2 ⟨h₁, h₂⟩)
+
+end
+
+/-- The Yoneda embedding preserves jointly monic pairs. -/
+instance yoneda_map {X₁ X₂ : C} (p₁ : R ⟶ X₁) (p₂ : R ⟶ X₂) [JointlyMono₂ p₁ p₂] :
+    JointlyMono₂ (yoneda.map p₁) (yoneda.map p₂) where
+  right_cancellation _ f g h₁ h₂ := by
+    ext U y
+    exact right_cancellation (p₁ := p₁) (p₂ := p₂) _ _ congr($(h₁).app U y) congr($(h₂).app U y)
+
+end JointlyMono₂
+
 /-- The projections of an internal equivalence relation are jointly monic. -/
 instance IsEquivalenceRelation.jointlyMono₂ [h : IsEquivalenceRelation p₁ p₂] :
     JointlyMono₂ p₁ p₂ :=
@@ -188,21 +221,6 @@ theorem hom_ext (_ : IsEquivalenceRelation p₁ p₂) {T : C} {f g : T ⟶ R} (h
     (h₂ : f ≫ p₂ = g ≫ p₂) : f = g :=
   JointlyMono₂.right_cancellation f g h₁ h₂
 
-open MonoidalCategory CartesianMonoidalCategory in
-/-- For an internal equivalence relation, `(p₁, p₂) : R ⟶ X × X` is a monomorphism. -/
-theorem mono_lift [CartesianMonoidalCategory C] (h : IsEquivalenceRelation p₁ p₂) :
-    Mono (lift p₁ p₂) :=
-  ⟨fun f g hfg ↦ h.hom_ext (by simpa using congr($hfg ≫ fst _ _))
-    (by simpa using congr($hfg ≫ snd _ _))⟩
-
-open MonoidalCategory CartesianMonoidalCategory in
-/-- An element of the total space of an internal equivalence relation in functors to types is
-determined by its two projections. -/
-theorem app_ext {R X : C ⥤ Type w} {p₁ p₂ : R ⟶ X} (h : IsEquivalenceRelation p₁ p₂) {U : C}
-    {r r' : R.obj U} (h₁ : p₁.app U r = p₁.app U r') (h₂ : p₂.app U r = p₂.app U r') : r = r' :=
-  (mono_iff_injective _).1 ((NatTrans.mono_iff_mono_app _).1 h.mono_lift U)
-    ((Functor.Monoidal.lift_app_apply_eq_iff p₁ p₂).2 ⟨h₁, h₂⟩)
-
 /-- Exchanging the two projections of an internal equivalence relation gives an internal
 equivalence relation. -/
 theorem swap (h : IsEquivalenceRelation p₁ p₂) : IsEquivalenceRelation p₂ p₁ :=
@@ -233,9 +251,6 @@ theorem map {D : Type*} [Category* D] (h : IsEquivalenceRelation p₁ p₂) (F :
 presheaves. -/
 theorem yoneda_map (h : IsEquivalenceRelation p₁ p₂) :
     IsEquivalenceRelation (yoneda.map p₁) (yoneda.map p₂) :=
-  have : JointlyMono₂ (yoneda.map p₁) (yoneda.map p₂) := ⟨fun Y f g h₁ h₂ ↦ by
-    ext U y
-    exact h.hom_ext congr($(h₁).app U y) congr($(h₂).app U y)⟩
   h.map yoneda
 
 /-- The chosen reflexivity morphism `X ⟶ R` of an internal equivalence relation, a section of both

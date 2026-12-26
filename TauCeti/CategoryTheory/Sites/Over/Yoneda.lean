@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Comma.Presheaf.OverYoneda
+public import TauCeti.CategoryTheory.Comma.Presheaf.Over.Yoneda
 public import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!

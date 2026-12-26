@@ -257,8 +257,7 @@ lemma stabilizerAtPointsEquiv_inv {T T' : Scheme.{u}} (x : yoneda.obj T ⟶ G.X)
 theorem isIso_stabilizer_ofEquivRel_hom {R X : SchemePresheaf.{u}} (hR : IsAlgebraicSpace R)
     (hX : IsAlgebraicSpace X) {s t : R ⟶ X} (h : IsEquivalenceRelation t s) (π : X ⟶ B)
     (hπ : s ≫ π = t ≫ π) : IsIso (ofEquivRel hR hX h π hπ).stabilizer.hom :=
-  (GroupoidObject.mono_lift_iff_isIso_stabilizer_hom _).1
-    h.swap.mono_lift
+  GroupoidObject.isIso_stabilizer_ofIsEquivalenceRelation_hom h
 
 /-- **An action of a group algebraic space is free if and only if the stabilizer of its action
 groupoid is trivial**, that is, equal to the space of objects. -/

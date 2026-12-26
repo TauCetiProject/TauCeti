@@ -31,6 +31,8 @@ these are the simplices of a pullback of simplicial sets.
   under a morphism to the pullback.
 * `CategoryTheory.FunctorToTypes.pullback_app_ext`: an element of `pullback f g` is determined by
   its two projections.
+* `CategoryTheory.FunctorToTypes.lift_app_eq_pullbackMk`: the image of an element under a morphism
+  to the pullback is the pair of its images.
 * `CategoryTheory.FunctorToTypes.map_pullbackMk`: the morphisms of `C` act componentwise.
 -/
 
@@ -84,6 +86,13 @@ lemma pullback_app_ext {c : C} {x y : (pullback f g).obj c}
     (h₁ : (pullback.fst f g).app c x = (pullback.fst f g).app c y)
     (h₂ : (pullback.snd f g).app c x = (pullback.snd f g).app c y) : x = y :=
   Types.ext_of_isPullback (isPullback_app f g c) h₁ h₂
+
+/-- The image of an element under `pullback.lift a b w` is the pair of its images under `a` and
+`b`. -/
+lemma lift_app_eq_pullbackMk {W : C ⥤ Type w} (a : W ⟶ X) (b : W ⟶ Y) (w : a ≫ f = b ≫ g) {c : C}
+    (x : W.obj c) : (pullback.lift a b w).app c x =
+      pullbackMk (a.app c x) (b.app c x) congr($(w).app c x) :=
+  pullback_app_ext (by simp) (by simp)
 
 /-- Equal pairs of elements give equal elements of the pullback. -/
 lemma pullbackMk_congr {c : C} {x x' : X.obj c} {y y' : Y.obj c} (hx : x = x') (hy : y = y')

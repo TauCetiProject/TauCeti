@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.EquivalenceRelation
 public import TauCeti.CategoryTheory.Limits.FunctorCategory.Shapes.Pullbacks
-public import TauCeti.CategoryTheory.Sites.GroupoidObject.Restriction
+public import TauCeti.CategoryTheory.Sites.GroupoidObject
 
 /-!
 # Constructions of groupoid objects
@@ -15,22 +15,18 @@ public import TauCeti.CategoryTheory.Sites.GroupoidObject.Restriction
 This file constructs groupoid objects in presheaves of sets from simpler data.
 
 * The *discrete* groupoid object of a presheaf `P`, whose only arrows are the identities.
-* The *restriction* of a groupoid object `G = (X, R)` along a morphism `g : X' ⟶ X`, with arrows
-  from `x` to `y` the arrows of `G` from `g x` to `g y`. Its presheaf of arrows is the fibre product
-  `R ×_{X × X} (X' × X')` (Stacks, Section 78.17). For the discrete groupoid object of `B` and a
-  morphism `X ⟶ B` it is the *pair groupoid* `X ×_B X ⇉ X`.
 * The *base change* of a groupoid object over `B`, that is one with a morphism `π : X ⟶ B` whose
   composites with the source and the target agree, along a morphism `f : B' ⟶ B`.
 * The groupoid object of an internal equivalence relation `R ⇉ X` in presheaves of sets, for
   instance of the relation on representable presheaves given by an internal equivalence relation of
   `C` (`CategoryTheory.IsEquivalenceRelation.yoneda_map`).
 
+The restriction of a groupoid object along a morphism to its presheaf of objects is in
+`TauCeti.CategoryTheory.Sites.GroupoidObject.Restriction`.
+
 ## Main declarations
 
 * `TauCeti.CategoryTheory.GroupoidObject.discrete`
-* `TauCeti.CategoryTheory.GroupoidObject.restrict`,
-  `TauCeti.CategoryTheory.GroupoidObject.restrictHom`,
-  `TauCeti.CategoryTheory.GroupoidObject.isRestriction_restrictHom`
 * `TauCeti.CategoryTheory.GroupoidObject.baseChange`,
   `TauCeti.CategoryTheory.GroupoidObject.baseChangeHom`,
   `TauCeti.CategoryTheory.GroupoidObject.isPullback_baseChange_X`,
@@ -74,120 +70,6 @@ def discrete (P : Cᵒᵖ ⥤ Type w) : GroupoidObject.{w} C where
   t_i _ _ := rfl
   c_i _ _ := rfl
   i_c _ _ := rfl
-
-section Restrict
-
-variable (G : GroupoidObject.{w} C) {X' : Cᵒᵖ ⥤ Type w} (g : X' ⟶ G.X)
-
-/-- The presheaf of arrows of the restriction of `G` along `g : X' ⟶ X`: triples `(x, y, r)` of two
-sections of `X'` and an arrow `r` of `G` from `g x` to `g y`. -/
-@[expose, simps]
-def restrictArrows : Cᵒᵖ ⥤ Type w where
-  obj U := {q : (X'.obj U × X'.obj U) × G.R.obj U //
-    G.s.app U q.2 = g.app U q.1.1 ∧ G.t.app U q.2 = g.app U q.1.2}
-  map φ := ↾fun q ↦ ⟨((X'.map φ q.val.1.1, X'.map φ q.val.1.2), G.R.map φ q.val.2), by
-    simp only [NatTrans.naturality_apply, q.property.1, q.property.2, and_self]⟩
-  map_id U := by ext q <;> simp
-  map_comp φ ψ := by ext q <;> simp
-
-/-- The **restriction** of a groupoid object `G = (X, R)` along a morphism `g : X' ⟶ X`: its
-presheaf of objects is `X'`, and its arrows from `x` to `y` are the arrows of `G` from `g x` to
-`g y`. -/
-@[expose, simps X R]
-def restrict : GroupoidObject.{w} C where
-  X := X'
-  R := G.restrictArrows g
-  s := { app U := ↾fun q ↦ q.val.1.1 }
-  t := { app U := ↾fun q ↦ q.val.1.2 }
-  e :=
-    { app U := ↾fun x ↦ ⟨((x, x), G.e.app U (g.app U x)), G.s_e _, G.t_e _⟩
-      naturality U V φ := by
-        ext x
-        have h := (congrArg (G.e.app V) (NatTrans.naturality_apply g φ x)).trans
-          (NatTrans.naturality_apply G.e φ (g.app U x))
-        exact Subtype.ext (Prod.ext rfl h) }
-  i :=
-    { app U := ↾fun q ↦ ⟨((q.val.1.2, q.val.1.1), G.i.app U q.val.2), (G.s_i _).trans q.property.2,
-        (G.t_i _).trans q.property.1⟩
-      naturality U V φ := by
-        ext q
-        have h := NatTrans.naturality_apply G.i φ q.val.2
-        exact Subtype.ext (Prod.ext rfl h) }
-  c U q q' h := ⟨((q.val.1.1, q'.val.1.2), G.c q.val.2 q'.val.2
-    (q.property.2.trans ((congrArg (g.app U) h).trans q'.property.1.symm))),
-      (G.s_c _ _ _).trans q.property.1, (G.t_c _ _ _).trans q'.property.2⟩
-  map_c _ _ φ _ _ _ := Subtype.ext (Prod.ext rfl (G.map_c φ _ _ _))
-  s_e _ _ := rfl
-  t_e _ _ := rfl
-  s_c _ _ _ _ := rfl
-  t_c _ _ _ _ := rfl
-  e_c _ _ := Subtype.ext (Prod.ext rfl (G.e_c' _ _ _))
-  c_e _ _ := Subtype.ext (Prod.ext rfl (G.c_e' _ _ _))
-  c_assoc _ _ _ _ _ _ := Subtype.ext (Prod.ext rfl (G.c_assoc _ _ _ _ _))
-  s_i _ _ := rfl
-  t_i _ _ := rfl
-  c_i U q := Subtype.ext (Prod.ext rfl ((G.c_i _).trans (congrArg (G.e.app U) q.property.1)))
-  i_c U q := Subtype.ext (Prod.ext rfl ((G.i_c _).trans (congrArg (G.e.app U) q.property.2)))
-
-variable {U : Cᵒᵖ}
-
-/-- The source of an arrow `(x, y, r)` of the restriction is `x`. -/
-@[simp]
-lemma restrict_s_app_apply (q : (G.restrictArrows g).obj U) :
-    (G.restrict g).s.app U q = q.val.1.1 :=
-  rfl
-
-/-- The target of an arrow `(x, y, r)` of the restriction is `y`. -/
-@[simp]
-lemma restrict_t_app_apply (q : (G.restrictArrows g).obj U) :
-    (G.restrict g).t.app U q = q.val.1.2 :=
-  rfl
-
-/-- The identity of `x` in the restriction is given by the identity of `g x`. -/
-@[simp]
-lemma restrict_e_app_apply (x : X'.obj U) :
-    (G.restrict g).e.app U x =
-      (⟨((x, x), G.e.app U (g.app U x)), G.s_e _, G.t_e _⟩ : (G.restrictArrows g).obj U) :=
-  rfl
-
-/-- The inverse of an arrow `(x, y, r)` of the restriction is `(y, x, i r)`. -/
-@[simp]
-lemma restrict_i_app_apply (q : (G.restrictArrows g).obj U) :
-    (G.restrict g).i.app U q =
-      (⟨((q.val.1.2, q.val.1.1), G.i.app U q.val.2), (G.s_i _).trans q.property.2,
-        (G.t_i _).trans q.property.1⟩ : (G.restrictArrows g).obj U) :=
-  rfl
-
-/-- The composite of `(x, y, r)` followed by `(y, z, r')` in the restriction is
-`(x, z, c r r')`. -/
-@[simp]
-lemma restrict_c (q q' : (G.restrictArrows g).obj U)
-    (h : (G.restrict g).t.app U q = (G.restrict g).s.app U q') :
-    (G.restrict g).c q q' h =
-      (⟨((q.val.1.1, q'.val.1.2), G.c q.val.2 q'.val.2
-        (q.property.2.trans ((congrArg (g.app U) h).trans q'.property.1.symm))),
-          (G.s_c _ _ _).trans q.property.1, (G.t_c _ _ _).trans q'.property.2⟩ :
-        (G.restrictArrows g).obj U) :=
-  rfl
-
-/-- The projection from the restriction of `G` along `g` to `G`: it is `g` on objects and
-`(x, y, r) ↦ r` on arrows. -/
-@[expose, simps homX homR_app]
-def restrictHom : Hom (G.restrict g) G where
-  homX := g
-  homR := { app U := ↾fun q ↦ q.val.2 }
-  s_homR _ q := q.property.1
-  t_homR _ q := q.property.2
-  homR_c _ _ _ _ := rfl
-
-/-- The restriction of `G` along `g` is a restriction: its presheaf of arrows is the fibre product
-of `X' × X'` and `R` over `X × X`. -/
-theorem isRestriction_restrictHom : (G.restrictHom g).IsRestriction :=
-  (Hom.isRestriction_iff _).2 fun _ x y r hs ht ↦
-    ⟨⟨((x, y), r), hs, ht⟩, ⟨rfl, rfl, rfl⟩, fun _ ⟨h₁, h₂, h₃⟩ ↦
-      Subtype.ext (Prod.ext (Prod.ext h₂ h₃) h₁)⟩
-
-end Restrict
 
 section BaseChange
 
@@ -330,27 +212,24 @@ noncomputable def ofIsEquivalenceRelation (h : IsEquivalenceRelation t s) :
   t_c _ f g hfg := by
     exact t_app_trans h f g hfg.symm
   e_c U f := by
-    exact h.swap.app_ext
-      ((s_app_trans h _ _ _).trans congr($(h.reflexivity₂).app U (s.app U f))) (t_app_trans h _ _ _)
+    exact (congrArg (h.trans.app U) (FunctorToTypes.lift_app_eq_pullbackMk _ _ _ f)).symm.trans
+      congr($(h.lift_id_refl_trans).app U f)
   c_e U f := by
-    exact h.swap.app_ext (s_app_trans h _ _ _)
-      ((t_app_trans h _ _ _).trans congr($(h.reflexivity₁).app U (t.app U f)))
+    exact (congrArg (h.trans.app U) (FunctorToTypes.lift_app_eq_pullbackMk _ _ _ f)).symm.trans
+      congr($(h.lift_refl_id_trans).app U f)
   c_assoc U f g k hfg hgk := by
-    exact h.swap.app_ext
+    have := h.swap
+    exact JointlyMono₂.app_ext s t
       ((s_app_trans h _ _ _).trans ((s_app_trans h _ _ _).trans (s_app_trans h _ _ _).symm))
       ((t_app_trans h _ _ _).trans ((t_app_trans h _ _ _).trans (t_app_trans h _ _ _)).symm)
   s_i U f := congr($(h.symmetry₂).app U f)
   t_i U f := congr($(h.symmetry₁).app U f)
   c_i U f := by
-    exact h.swap.app_ext
-      ((s_app_trans h _ _ _).trans congr($(h.reflexivity₂).app U (s.app U f)).symm)
-      ((t_app_trans h _ _ _).trans (congr($(h.symmetry₁).app U f).trans
-        congr($(h.reflexivity₁).app U (s.app U f)).symm))
+    exact (congrArg (h.trans.app U) (FunctorToTypes.lift_app_eq_pullbackMk _ _ _ f)).symm.trans
+      congr($(h.lift_symm_id_trans).app U f)
   i_c U f := by
-    exact h.swap.app_ext
-      ((s_app_trans h _ _ _).trans (congr($(h.symmetry₂).app U f).trans
-        congr($(h.reflexivity₂).app U (t.app U f)).symm))
-      ((t_app_trans h _ _ _).trans congr($(h.reflexivity₁).app U (t.app U f)).symm)
+    exact (congrArg (h.trans.app U) (FunctorToTypes.lift_app_eq_pullbackMk _ _ _ f)).symm.trans
+      congr($(h.lift_id_symm_trans).app U f)
 
 end EquivalenceRelation
 

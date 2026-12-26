@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Pullback
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.FreeAction
-import TauCeti.CategoryTheory.Comma.Presheaf.OverYoneda
+import TauCeti.CategoryTheory.Comma.Presheaf.Over.Yoneda
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Over
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 
