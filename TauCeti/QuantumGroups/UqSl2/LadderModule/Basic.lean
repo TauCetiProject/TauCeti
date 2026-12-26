@@ -679,7 +679,6 @@ theorem liftEquiv_apply (hv0 : v ≠ 0) (hdim : finrank ℂ V = m + 1)
   rfl
 
 /-- The recognition equivalence sends the highest ladder vector to the chosen vector. -/
-@[simp]
 theorem liftEquiv_vec_zero (hv0 : v ≠ 0) (hdim : finrank ℂ V = m + 1) :
     liftEquiv hq hv he hf hv0 hdim (vec q m ε 0) = v := by
   rw [liftEquiv_apply, lift_vec_zero]
