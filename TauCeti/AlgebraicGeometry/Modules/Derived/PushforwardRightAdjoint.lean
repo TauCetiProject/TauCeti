@@ -64,11 +64,7 @@ instance isLeftAdjoint_totalDirectImageDQCoh [CompactSpace X] [QuasiSeparatedSpa
     f.totalDirectImageDQCoh
   · simpa only [ObjectProperty.singleton_le_iff] using
       Scheme.Modules.isCompactForCoproducts_of_isPerfect hG
-  · ext K
-    rw [ObjectProperty.FullSubcategory.rightOrthogonal_shiftClosure_singleton_iff]
-    refine ⟨fun h ↦ ?_, fun h n a ↦ ?_⟩
-    · exact IsZero.of_full_of_faithful_of_isZero (DQCoh X).ι K (hgen K.obj K.property h)
-    · exact ((DQCoh X).ι.map_isZero h).eq_of_tgt a 0
+  · exact ObjectProperty.FullSubcategory.rightOrthogonal_shiftClosure_singleton_eq_isZero G' hgen
 
 variable [CompactSpace X] [QuasiSeparatedSpace X]
 

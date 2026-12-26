@@ -370,7 +370,7 @@ instance preservesColimitsOfShape_discrete_totalDirectImageDQCoh {X Y : Scheme.{
     PreservesColimitsOfShape (Discrete J) f.totalDirectImageDQCoh := by
   have : PreservesColimitsOfShape (Discrete J)
       (f.totalDirectImageDQCoh ⋙ (DQCoh Y).ι) :=
-    preservesColimitsOfShape_of_natIso (f.totalDirectImageDQCohCompιIso).symm
+    preservesColimitsOfShape_of_natIso ((DQCoh Y).liftCompιIso _ _).symm
   exact preservesColimitsOfShape_of_reflects_of_preserves f.totalDirectImageDQCoh (DQCoh Y).ι
 
 end AlgebraicGeometry.Scheme.Hom

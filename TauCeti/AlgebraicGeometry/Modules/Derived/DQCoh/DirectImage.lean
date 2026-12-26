@@ -174,45 +174,12 @@ abbrev totalDirectImageDQCoh [HasDerivedCategory.{w} X.Modules]
   (DQCoh Y).lift ((DQCoh X).ι ⋙ f.totalDirectImage)
     fun K ↦ f.totalDirectImage_mem_DQCoh K.property
 
-@[simp]
-lemma totalDirectImageDQCoh_obj_obj [HasDerivedCategory.{w} X.Modules]
-    [HasDerivedCategory.{w'} Y.Modules] [QuasiCompact f] [QuasiSeparated f]
-    (K : (DQCoh X).FullSubcategory) :
-    (f.totalDirectImageDQCoh.obj K).obj = f.totalDirectImage.obj K.obj := (rfl)
-
-@[simp]
-lemma totalDirectImageDQCoh_map_hom [HasDerivedCategory.{w} X.Modules]
-    [HasDerivedCategory.{w'} Y.Modules] [QuasiCompact f] [QuasiSeparated f]
-    {K L : (DQCoh X).FullSubcategory} (a : K ⟶ L) :
-    (f.totalDirectImageDQCoh.map a).hom = f.totalDirectImage.map a.hom := (rfl)
-
-/-- Forgetting quasi-coherence after taking total direct image recovers the ambient total
-direct image. -/
-def totalDirectImageDQCohCompιIso [HasDerivedCategory.{w} X.Modules]
-    [HasDerivedCategory.{w'} Y.Modules] [QuasiCompact f] [QuasiSeparated f] :
-    f.totalDirectImageDQCoh ⋙ (DQCoh Y).ι ≅ (DQCoh X).ι ⋙ f.totalDirectImage :=
-  (DQCoh Y).liftCompιIso _ _
-
-noncomputable instance [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Y.Modules]
-    [QuasiCompact f] [QuasiSeparated f] : f.totalDirectImageDQCoh.CommShift ℤ :=
-  Functor.CommShift.ofComp f.totalDirectImageDQCohCompιIso ℤ
-
-noncomputable instance [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Y.Modules]
-    [QuasiCompact f] [QuasiSeparated f] :
-    NatTrans.CommShift f.totalDirectImageDQCohCompιIso.hom ℤ :=
-  Functor.CommShift.ofComp_compatibility _ _
-
-instance [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Y.Modules]
-    [QuasiCompact f] [QuasiSeparated f] : f.totalDirectImageDQCoh.IsTriangulated := by
-  rw [Functor.isTriangulated_iff_comp_right f.totalDirectImageDQCohCompιIso]
-  infer_instance
-
 variable (X) in
 /-- Total direct image along the identity acts as the identity on quasi-coherent complexes. -/
 noncomputable def totalDirectImageDQCohIdIso [HasDerivedCategory.{w} X.Modules] :
     totalDirectImageDQCoh (𝟙 X) ≅ 𝟭 (DQCoh X).FullSubcategory :=
   Functor.fullyFaithfulCancelRight (DQCoh X).ι
-    (totalDirectImageDQCohCompιIso (𝟙 X) ≪≫
+    ((DQCoh X).liftCompιIso _ _ ≪≫
       Functor.isoWhiskerLeft (DQCoh X).ι (totalDirectImageIdIso X) ≪≫
       (DQCoh X).ι.rightUnitor ≪≫ (DQCoh X).ι.leftUnitor.symm)
 
