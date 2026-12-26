@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.ConstantLoop
 public import TauCeti.Geometry.Manifold.Morse.DG.DirectMap.RowFinite
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.IntegralDegree
-import TauCeti.Algebra.Homology.ModuleCat.HomologyMapSMul
+import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.ModTwoDegree
 
 /-!
