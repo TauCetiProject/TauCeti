@@ -9,20 +9,20 @@ public import TauCeti.RepresentationTheory.Homological.TateCohomology.LowDegree
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Restriction.AllDegrees
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID
-import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 
 /-!
 # Finiteness of Tate cohomology for finitely generated representations
 
-For a finite group acting on a finitely generated module over a Noetherian ring, Tate cohomology is
-finitely generated in every degree, because the terms of the Tate complex are. For a finitely
+For a finite group acting linearly on a Noetherian module, Tate cohomology is finitely generated in
+every degree, because the terms of the Tate complex are Noetherian. For a finitely
 generated abelian group it is then finite, because the group order kills it. These finiteness
 results allow Herbrand quotients of arithmetic lattices, in particular the `S`-units, to be used
 without separate finiteness assumptions.
 
 ## Main results
 
-* `TauCeti.TateCohomology.moduleFinite_tateCohomology`: finite generation over a Noetherian ring.
+* `TauCeti.TateCohomology.moduleFinite_tateCohomology`: finite generation for a Noetherian module.
 * `TauCeti.TateCohomology.finite_tateCohomology_of_moduleFinite`: finiteness for a finitely
   generated abelian group.
 -/
@@ -35,25 +35,20 @@ open CategoryTheory
 
 namespace TauCeti.TateCohomology
 
-/-- Tate cohomology of a finitely generated representation of a finite group over a Noetherian ring
-is finitely generated in every degree. -/
-theorem moduleFinite_tateCohomology {R G : Type u} [CommRing R] [IsNoetherianRing R] [Group G]
-    [Fintype G] (M : Rep R G) [Module.Finite R M] (n : ℤ) :
-    Module.Finite R (tateCohomology M n) := by
-  -- The terms of the Tate complex are by definition `(Fin n → G) → M` and `(Fin n → G) →₀ M`.
-  -- Mathlib states no lemma which names these carriers, so `change` exposes them.
-  have : IsNoetherian R ((tateComplex M).X n) := by
+/-- Tate cohomology of a representation of a finite group on a Noetherian module is finitely
+generated in every degree. -/
+theorem moduleFinite_tateCohomology {R G : Type u} [CommRing R] [Group G] [Fintype G]
+    (M : Rep R G) [IsNoetherian R M] (n : ℤ) : Module.Finite R (tateCohomology M n) := by
+  -- Mathlib states no lemma which names the carriers of the terms, so `change` exposes them.
+  have : IsNoetherian R ((tateComplex M).sc n).X₂ := by
     rcases n with n | n
-    · change IsNoetherian R ((Fin n → G) → M)
+    · -- the term is by definition the module of functions
+      change IsNoetherian R ((Fin n → G) → M)
       infer_instance
-    · change IsNoetherian R ((Fin n → G) →₀ M)
-      infer_instance
-  have : Module.Finite R ((tateComplex M).cycles n) :=
-    .of_injective ((tateComplex M).iCycles n).hom ((tateComplex M).moduleCat_iCycles_injective n)
-  -- `tateCohomology M n` unfolds to the homology of the Tate complex.
-  exact (Module.Finite.of_surjective ((tateComplex M).homologyπ n).hom
-    ((tateComplex M).moduleCat_homologyπ_surjective n) :
-      Module.Finite R ((tateComplex M).homology n))
+    · -- the term is by definition the module of finitely supported functions
+      change IsNoetherian R ((Fin n → G) →₀ M)
+      exact isNoetherian_of_linearEquiv (Finsupp.linearEquivFunOnFinite R M (Fin n → G)).symm
+  exact ((tateComplex M).sc n).finite_homology
 
 /-- Tate cohomology of a finitely generated integral representation of a finite group is finite in
 every degree. -/
