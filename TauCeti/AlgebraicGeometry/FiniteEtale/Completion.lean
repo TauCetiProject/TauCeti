@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Basic
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Extension
-public import TauCeti.AlgebraicGeometry.Scheme.SectionsBaseChange
+public import TauCeti.AlgebraicGeometry.Scheme.Sections.BaseChange
 public import TauCeti.RingTheory.Depth.Flat
 public import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 public import Mathlib.RingTheory.AdicCompletion.LocalRing

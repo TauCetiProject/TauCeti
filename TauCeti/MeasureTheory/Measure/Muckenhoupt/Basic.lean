@@ -53,6 +53,11 @@ over a ball `B` by a weighted integral:
 `w(B) (⨍⁻_B g dμ) ≤ [w]_{A₁} ∫_B g w dμ`
 (`MeasureTheory.Measure.IsMuckenhouptA1.measure_mul_setLAverage_le`).
 
+For `w ∈ A_p`, the case `g = 1_E` of the first bound compares measure ratios in a ball `B`:
+`(μ(E) / μ(B))^p ≤ [w]_{A_p} * (w(E) / w(B))` for every `E ⊆ B`
+(`MeasureTheory.Measure.IsMuckenhouptAp.measure_div_rpow_le`). For `E = B` it gives
+`1 ≤ [w]_{A_p}` if `μ ≠ 0` (`MeasureTheory.Measure.IsMuckenhouptAp.one_le_muckenhouptApConst`).
+
 ## References
 
 * B. Muckenhoupt, *Weighted norm inequalities for the Hardy maximal function*, Trans. Amer.
@@ -385,6 +390,53 @@ theorem IsMuckenhouptA1.setLAverage_ball_ne_zero (hw : μ.IsMuckenhouptA1 w)
 theorem IsMuckenhouptA1.setLAverage_ball_lt_top (hw : μ.IsMuckenhouptA1 w)
     (x : X) (r : ℝ) : ⨍⁻ z in ball x r, w z ∂μ < ∞ :=
   setLAverage_lt_top (hw.setLIntegral_ball_lt_top x r).ne
+
+/-- **Measure ratio bound for `A_p`.** If `w ∈ A_p` and `E` is a subset of an open ball `B`, then
+`(μ(E) / μ(B))^p ≤ [w]_{A_p} * (w(E) / w(B))`, where `w(E)` is the measure of `E` for
+`μ.withDensity w`. No measurability of `E` is assumed. -/
+theorem IsMuckenhouptAp.measure_div_rpow_le (hw : μ.IsMuckenhouptAp p w) {x : X} {r : ℝ}
+    {E : Set X} (hE : E ⊆ ball x r) :
+    (μ E / μ (ball x r)) ^ p ≤ μ.muckenhouptApConst p w *
+      ((μ.withDensity w) E / (μ.withDensity w) (ball x r)) := by
+  have hp : 0 < p := one_pos.trans hw.one_lt
+  have hfin := (hw.measure_ball_lt_top x r).ne
+  rcases eq_or_ne (μ (ball x r)) 0 with h0 | h0
+  · simp [measure_mono_null hE h0, hp]
+  have hwB := withDensity_apply_of_ne_top w hfin
+  have hwB0 : (μ.withDensity w) (ball x r) ≠ 0 := by
+    rw [hwB, ← measure_mul_setLAverage w hfin]
+    exact mul_ne_zero h0 (hw.setLAverage_ball_ne_zero h0)
+  have hwBtop : (μ.withDensity w) (ball x r) ≠ ∞ :=
+    hwB.trans_ne (hw.setLIntegral_ball_lt_top x r).ne
+  -- Test the ball-average bound on the indicator of a measurable `F ⊇ E` with `w(F) = w(E)`.
+  obtain ⟨F, hEF, hF, hwF⟩ := exists_measurable_superset (μ.withDensity w) E
+  have havg : μ E / μ (ball x r) ≤ ⨍⁻ z in ball x r, F.indicator 1 z ∂μ := by
+    rw [setLAverage_eq, lintegral_indicator_one hF, restrict_apply hF]
+    gcongr
+    exact Set.subset_inter hEF hE
+  have hint : ∫⁻ z in ball x r, F.indicator 1 z ^ p * w z ∂μ ≤ (μ.withDensity w) E := by
+    calc ∫⁻ z in ball x r, F.indicator 1 z ^ p * w z ∂μ
+        = ∫⁻ z in ball x r, F.indicator w z ∂μ := lintegral_congr fun z ↦ by
+          by_cases hz : z ∈ F <;> simp [hz, hp]
+      _ ≤ ∫⁻ z, F.indicator w z ∂μ := setLIntegral_le_lintegral _ _
+      _ = (μ.withDensity w) E := by
+          rw [lintegral_indicator hF, ← withDensity_apply w hF, hwF]
+  rw [← mul_div_assoc, ENNReal.le_div_iff_mul_le (.inl hwB0) (.inl hwBtop), mul_comm]
+  calc (μ.withDensity w) (ball x r) * (μ E / μ (ball x r)) ^ p
+      ≤ (μ.withDensity w) (ball x r) * (⨍⁻ z in ball x r, F.indicator 1 z ∂μ) ^ p := by gcongr
+    _ ≤ μ.muckenhouptApConst p w * ∫⁻ z in ball x r, F.indicator 1 z ^ p * w z ∂μ :=
+        hw.measure_mul_rpow_setLAverage_le _ x r
+    _ ≤ μ.muckenhouptApConst p w * (μ.withDensity w) E := by gcongr
+
+/-- **Lower bound for the `A_p` constant.** If `w ∈ A_p` with respect to a nonzero measure `μ`,
+then `1 ≤ [w]_{A_p}`. -/
+theorem IsMuckenhouptAp.one_le_muckenhouptApConst (hw : μ.IsMuckenhouptAp p w) (hμ : μ ≠ 0) :
+    1 ≤ μ.muckenhouptApConst p w := by
+  obtain ⟨x, -⟩ := nonempty_of_measure_ne_zero (measure_univ_ne_zero.2 hμ)
+  obtain ⟨n, hn⟩ := exists_pos_ball x hμ
+  have h := hw.measure_div_rpow_le (subset_refl (ball x n))
+  rw [ENNReal.div_self hn.ne' (hw.measure_ball_lt_top x n).ne, ENNReal.one_rpow] at h
+  exact h.trans (mul_le_of_le_one_right' ENNReal.div_self_le_one)
 
 /-- Ball-average negative-power bound for an `A₁` weight `v` on an open ball:
 for `s ≤ 0`, `⨍⁻_B (u * v ^ s) ≤ (⨍⁻_B u) * ((⨍⁻_B v) ^ s * [v]_{A₁} ^ (-s))`. -/

@@ -48,6 +48,7 @@ the exponentials above preserve an integral lattice. The application to the Kost
 * `TauCeti.pow_sum_smul_pow_succ_eq_zero`: a power killing `x` kills every linear combination of
   positive powers of `x`.
 * `IsNilpotent.pow_exp_sub_one_eq_zero`: if `x ^ n = 0`, then `(exp x - 1) ^ n = 0`.
+* `IsNilpotent.exp_eq_one_add_of_sq_eq_zero`: if `x ^ 2 = 0`, then `exp x = 1 + x`.
 * `IsNilpotent.exists_commute_mul_eq_exp_sub_one`: `exp x - 1` is `x` times a commuting unit.
 * `IsNilpotent.exp_add_smul`: the addition formula `exp ((r + s) • x) = exp (r • x) * exp (s • x)`.
 * `TauCeti.exp_smul_eq_sum_smul_dividedPower`: the rescaled expansion `exp (r • x) = ∑ rⁱ • x⁽ⁱ⁾`.
@@ -168,6 +169,10 @@ variable {A : Type*} [Ring A] [Module ℚ A]
 theorem pow_exp_sub_one_eq_zero {a : A} {n : ℕ} (ha : a ^ n = 0) : (exp a - 1) ^ n = 0 := by
   rw [exp_eq_sum (pow_eq_zero_of_le n.le_succ ha), sum_range_succ']
   simpa using TauCeti.pow_sum_smul_pow_succ_eq_zero ha (range n) fun i => ((i + 1).factorial : ℚ)⁻¹
+
+/-- An element of square zero has exponential `1 + a`. -/
+theorem exp_eq_one_add_of_sq_eq_zero {a : A} (ha : a ^ 2 = 0) : exp a = 1 + a := by
+  simp [exp_eq_sum ha, sum_range_succ]
 
 /-- For nilpotent `a`, the difference `exp a - 1` is `a` times a commuting unit.
 Thus the exponential preserves not just vanishing powers but the kernels and images of powers

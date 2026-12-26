@@ -33,7 +33,7 @@ variable {K L Ω : Type*} [Field K] [Field L] [Field Ω] [Algebra K L]
 
 include hj in
 private theorem restrict_comp_aut (τ : K →+* Ω) (g : L ≃ₐ[K] L) :
-    ((j τ).comp g.toRingHom).comp (algebraMap K L) = τ := by
+    ((j τ).comp (g : L →+* L)).comp (algebraMap K L) = τ := by
   ext x
   exact (congrArg (j τ) (g.commutes x)).trans (DFunLike.congr_fun (hj τ) x)
 
@@ -44,7 +44,7 @@ embedding and the automorphism which recovers it from the chosen prolongation. -
 def ringHomEquivProd (j : (K →+* Ω) → L →+* Ω)
     (hj : ∀ τ, (j τ).comp (algebraMap K L) = τ) :
     (L →+* Ω) ≃ (K →+* Ω) × (L ≃ₐ[K] L) :=
-  (Equiv.ofBijective (fun p : (K →+* Ω) × (L ≃ₐ[K] L) ↦ (j p.1).comp p.2.toRingHom) (by
+  (Equiv.ofBijective (fun p : (K →+* Ω) × (L ≃ₐ[K] L) ↦ (j p.1).comp (p.2 : L →+* L)) (by
     constructor
     · rintro ⟨τ, g⟩ ⟨σ, h⟩ e
       have he : τ = σ := (restrict_comp_aut j hj τ g).symm.trans
@@ -62,7 +62,7 @@ def ringHomEquivProd (j : (K →+* Ω) → L →+* Ω)
 
 @[simp]
 theorem ringHomEquivProd_symm_apply (p : (K →+* Ω) × (L ≃ₐ[K] L)) :
-    (ringHomEquivProd j hj).symm p = (j p.1).comp p.2.toRingHom :=
+    (ringHomEquivProd j hj).symm p = (j p.1).comp (p.2 : L →+* L) :=
   (rfl)
 
 @[simp]
@@ -78,8 +78,9 @@ theorem ringHomEquivProd_apply_of_section (τ : K →+* Ω) :
   rfl
 
 /-- Precomposing a label by an automorphism multiplies the second coordinate on the right. -/
+@[simp]
 theorem ringHomEquivProd_comp (σ : L →+* Ω) (g : L ≃ₐ[K] L) :
-    ringHomEquivProd j hj (σ.comp g.toRingHom) =
+    ringHomEquivProd j hj (σ.comp (g : L →+* L)) =
       ((ringHomEquivProd j hj σ).1, (ringHomEquivProd j hj σ).2 * g) := by
   obtain ⟨p, rfl⟩ := (ringHomEquivProd j hj).symm.surjective σ
   rw [← Equiv.eq_symm_apply, Equiv.apply_symm_apply, ringHomEquivProd_symm_apply,
@@ -102,13 +103,13 @@ theorem ringHomEquivProd_apply_snd_apply (σ : L →+* Ω) (x : L) :
 by the inverse of the automorphism at the restricted embedding. -/
 theorem ringHomEquivProd_change_section
     (j' : (K →+* Ω) → L →+* Ω) (hj' : ∀ τ, (j' τ).comp (algebraMap K L) = τ)
-    (h : (K →+* Ω) → L ≃ₐ[K] L) (he : ∀ τ, j' τ = (j τ).comp (h τ).toRingHom)
+    (h : (K →+* Ω) → L ≃ₐ[K] L) (he : ∀ τ, j' τ = (j τ).comp (h τ : L →+* L))
     (σ : L →+* Ω) :
     ringHomEquivProd j' hj' σ = ((ringHomEquivProd j hj σ).1,
       (h (σ.comp (algebraMap K L)))⁻¹ * (ringHomEquivProd j hj σ).2) := by
   rw [← Equiv.eq_symm_apply, ringHomEquivProd_symm_apply, ringHomEquivProd_apply_fst, he]
   let τ := σ.comp (algebraMap K L)
-  change σ = (j τ).comp (h τ * ((h τ)⁻¹ * (ringHomEquivProd j hj σ).2)).toRingHom
+  change σ = (j τ).comp ↑(h τ * ((h τ)⁻¹ * (ringHomEquivProd j hj σ).2))
   rw [mul_inv_cancel_left]
   exact (comp_ringHomEquivProd_apply_snd j hj σ).symm
 

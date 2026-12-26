@@ -18,9 +18,9 @@ For a commutative `k`-algebra `A` and a tuple `g : ι → A` with a unit entry `
 and the *affine chart coordinate ring*
 `TauCeti.ConeAffineChart k g hg := MvPolynomial ι k ⧸ RingHom.ker (coneChartEval k g hg)`.
 
-The universal coordinates `ConeAffineChart.coord g hg` satisfy `coord g hg i = 1`
-(`coord_self`), evaluate polynomials to their quotient classes (`aeval_coord`), and lie on the
-cone of `g` (`liesOnCone_coord`). The chart specializes uniquely
+The universal coordinates `ConeAffineChart.coord g hg` satisfy `coord g hg i = 1` (`coord_self`),
+generate the unit ideal (`span_range_coord`), evaluate polynomials to their quotient classes
+(`aeval_coord`), and lie on the cone of `g` (`liesOnCone_coord`). The chart specializes uniquely
 (`ConeAffineChart.specialize`, `specialize_unique`) to every tuple `w : ι → B` on the homogeneous
 cone `TauCeti.LiesOnCone k g` with `w i` a unit, and specializing to `g` itself is an injective
 `k`-algebra embedding into `A` (`specialize_self_injective`). Lifting via the homogenization
@@ -90,6 +90,11 @@ theorem coord_self (g : ι → A) {i : ι} (hg : IsUnit (g i)) :
     coord (k := k) g hg i = 1 :=
   Ideal.kerLiftAlg_injective (coneChartEval k g hg) <| by
     rw [coord, Ideal.kerLiftAlg_mk, map_one, coneChartEval_X, hg.val_inv_mul]
+
+/-- The universal coordinates `coord g hg` generate the unit ideal. -/
+theorem span_range_coord (g : ι → A) {i : ι} (hg : IsUnit (g i)) :
+    Ideal.span (Set.range (coord (k := k) g hg)) = ⊤ :=
+  Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ⟨i, rfl⟩) (by rw [coord_self]; exact isUnit_one)
 
 /-- The universal coordinate tuple `coord g hg` lies on the homogeneous cone of `g`. -/
 theorem liesOnCone_coord (g : ι → A) {i : ι} (hg : IsUnit (g i)) :

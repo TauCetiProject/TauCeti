@@ -19,6 +19,7 @@ import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Asymptotics.Integration
 import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 import TauCeti.Topology.Algebra.Order.Floor
 
@@ -92,6 +93,9 @@ tilted weight `t ^ (1 / log z) / log t`, start their partial sums at `k = 2`, wh
 * `TauCeti.summable_div_mul_one_add_log_cube`: if the partial sums `∑_{1 ≤ k ≤ t} u k` of a
   nonnegative sequence are `O(t log t)`, then `∑ u n / (n (1 + log n) ^ 3)` converges.
 * `TauCeti.sum_Icc_rpow_mul_eq`: the exact Abel-summation identity for the weight `t ^ τ`.
+* `TauCeti.sum_Icc_log_div_eq_integral_natFloor_div`:
+  `∑_{1 ≤ k ≤ y} log (y / k) = ∫_1^y ⌊t⌋₊ / t dt`, Abel summation against `log` for the counting
+  sequence.
 * `TauCeti.tendsto_rpow_inv_mul_sum_Icc_rpow_mul`: if `x⁻¹ ∑_{1 ≤ n ≤ x} c n → κ`, then
   `(x ^ (τ + 1))⁻¹ ∑_{1 ≤ n ≤ x} n ^ τ c n → κ / (τ + 1)` for `τ > -1`.
 * `TauCeti.sum_Icc_div_log_eq`: the exact Abel-summation identity for the weight `1 / log t`.
@@ -508,6 +512,33 @@ theorem sum_Icc_rpow_mul_eq (c : ℕ → ℝ) (τ : ℝ) (x : ℝ) :
   rw [habel, intervalIntegral.integral_of_le hx, ← integral_const_mul]
   congr 2
   funext t
+  ring
+
+/-- Abel summation against `log` for the counting sequence:
+`∑_{1 ≤ k ≤ y} log (y / k) = ∫_1^y ⌊t⌋₊ / t dt` for every real `y`. For `y < 1` both sides
+are `0`. -/
+theorem sum_Icc_log_div_eq_integral_natFloor_div (y : ℝ) :
+    ∑ k ∈ Finset.Icc 1 ⌊y⌋₊, Real.log (y / k) = ∫ t in (1 : ℝ)..y, (⌊t⌋₊ : ℝ) / t := by
+  rcases lt_or_ge y 1 with hy | hy
+  · rw [Nat.floor_eq_zero.mpr hy, Finset.Icc_eq_empty (by norm_num), Finset.sum_empty,
+      intervalIntegral.integral_eq_zero_of_forall_lt
+        (fun t ht ↦ by rw [Nat.floor_eq_zero.mpr ht, Nat.cast_zero, zero_div]) hy.le]
+  have habel := sum_mul_eq_sub_integral_mul₀ (f := Real.log)
+    (fun k ↦ if k = 0 then 0 else 1) (by simp) y
+    (fun t ht ↦ Real.differentiableAt_log (by linarith [ht.1]))
+    (by
+      rw [Real.deriv_log']
+      exact (continuousOn_inv₀.mono fun t ht ↦ by
+        exact ne_of_gt (by linarith [ht.1] : (0 : ℝ) < t)).integrableOn_Icc)
+  have hsum (t : ℝ) : ∑ k ∈ Finset.Icc 0 ⌊t⌋₊, (if k = 0 then (0 : ℝ) else 1) = ⌊t⌋₊ := by
+    simpa using sum_Icc_zero_mul_ite (fun _ ↦ 1) (fun _ ↦ 1) ⌊t⌋₊
+  simp only [sum_Icc_zero_mul_ite, hsum, Real.deriv_log', mul_one] at habel
+  have hlog : ∀ k ∈ Finset.Icc 1 ⌊y⌋₊, Real.log (y / k) = Real.log y - Real.log k :=
+    fun k hk ↦ Real.log_div (one_pos.trans_le hy).ne'
+      (Nat.cast_ne_zero.mpr (Nat.one_le_iff_ne_zero.mp (Finset.mem_Icc.mp hk).1))
+  rw [Finset.sum_congr rfl hlog, Finset.sum_sub_distrib, habel, Finset.sum_const, Nat.card_Icc,
+    add_tsub_cancel_right, nsmul_eq_mul, intervalIntegral.integral_of_le hy]
+  simp only [inv_mul_eq_div]
   ring
 
 /-- The partial sums of `c`, minus a linear function, are interval integrable from `1` to any

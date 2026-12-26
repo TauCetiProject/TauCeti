@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Homotopy
-public import TauCeti.CategoryTheory.Exact.QConstruction.Equivalence
-public import TauCeti.CategoryTheory.Exact.SmallModel
+public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
+public import TauCeti.CategoryTheory.Exact.QConstruction.KGroup.SmallModel
 public import TauCeti.CategoryTheory.GrothendieckGroup.FiniteDimensionalVectorSpace
 
 /-!
@@ -15,16 +14,20 @@ public import TauCeti.CategoryTheory.GrothendieckGroup.FiniteDimensionalVectorSp
 
 Checks of the small exact models of `TauCeti.SmallExactModel`.
 
-* **Independence of the model.** The classifying spaces of the Q-constructions of two small exact
-  models in the same universe are homotopy equivalent, through the Q-equivalence of the exact
-  equivalence `M.exactEquiv.symm.trans M'.exactEquiv` comparing the two models.
-* **Existence.** The finitely generated modules over the zero ring have a small exact model, by
-  `TauCeti.SmallExactModel.ofEssentiallySmall`.
+* **Zero exact categories.** The finitely generated modules over the zero ring form an essentially
+  small category all of whose objects are zero. It has a small exact model, by
+  `TauCeti.SmallExactModel.ofEssentiallySmall`, and its K-groups vanish.
+* **Small exact categories.** The K-groups of a small exact category do not change when it is
+  regarded as an essentially small one.
 * **Finite-dimensional vector spaces.** In every small model of the finite-dimensional
   `k`-vector spaces, `K₀` is identified with `ℤ` through the model's exact equivalence, and the
   image of a space has its dimension as class
   (`TauCeti.SmallExactModelChecks.finrankEquiv_mapEquiv_symm_of`), so that the image of the line
-  `k` has class `1`.
+  `k` has class `1`. The same holds in `π₁ BQ` of the model, for the loop classes
+  (`TauCeti.SmallExactModelChecks.kZeroEquivInt_loopClass`). The matrix skeleton
+  `TauCeti.SmallExactModelChecks.matrixModel`, with one object `kⁿ` for each `n`, is such a model.
+* **Finitely generated projective modules.** For a ring `R`, `K₀` of the finitely generated
+  projective `R`-modules is their exact Grothendieck group.
 * **The exact structure is part of the data.** On finitely generated abelian groups, the
   sequence `ℤ --2--> ℤ ⟶ ℤ/2` is a conflation of the abelian exact structure but not of the split
   one, so the identity functor, an additive equivalence, is not an exact equivalence from the
@@ -40,31 +43,38 @@ namespace TauCeti.SmallExactModelChecks
 
 universe w v u
 
-section Independence
-
-variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
-  {E : ExactStructure C}
-
-/-- **Independence of the model.** The classifying spaces of the Q-constructions of two small
-exact models in the same universe are homotopy equivalent. -/
-noncomputable example (M M' : SmallExactModel.{w} E) :
-    ContinuousMap.HomotopyEquiv (classifyingSpace M.exactStructure.QConstruction)
-      (classifyingSpace M'.exactStructure.QConstruction) :=
-  (M.exactEquiv.symm.trans M'.exactEquiv).qEquivalence.classifyingSpaceHomotopyEquiv
-
-end Independence
-
 section Existence
 
 /-- The finitely generated modules over the zero ring have a small exact model. -/
 example : Nonempty (SmallExactModel.{u} (ExactStructure.split (FGModuleCat.{v} PUnit.{u + 1}))) :=
   ⟨.ofEssentiallySmall _⟩
 
+/-- The K-groups of the finitely generated modules over the zero ring vanish. -/
+example (n : ℕ) : Subsingleton
+    ((ExactStructure.split (FGModuleCat.{v} PUnit.{u + 1})).SmallKGroup.{u} n) :=
+  let M := SmallExactModel.ofEssentiallySmall.{u}
+    (ExactStructure.split (FGModuleCat.{v} PUnit.{u + 1}))
+  M.exactStructure.subsingleton_kGroup (fun Y ↦
+    let F := M.exactEquiv.equiv.inverse ⋙
+      forget₂ (FGModuleCat.{v} PUnit.{u + 1}) (ModuleCat.{v} PUnit.{u + 1})
+    haveI := Module.subsingleton PUnit.{u + 1} (F.obj Y)
+    IsZero.of_full_of_faithful_of_isZero F Y (ModuleCat.isZero_of_subsingleton (F.obj Y))) n
+
 end Existence
+
+section Small
+
+/-- A small exact category is a small model of itself, so its K-groups as an essentially small
+exact category are its K-groups. -/
+noncomputable example {C : Type w} [SmallCategory C] [Preadditive C] [HasZeroObject C]
+    [HasBinaryBiproducts C] (E : ExactStructure C) (n : ℕ) : E.SmallKGroup.{w} n ≃* E.KGroup n :=
+  ExactStructure.SmallKGroup.equivOfModel (.self E) n
+
+end Small
 
 section VectorSpaces
 
-variable (k : Type u) [Field k]
+variable (k : Type u) [DivisionRing k]
 
 /-- **`K₀` of a small model of finite-dimensional vector spaces.** For every small model `M` of
 the finite-dimensional `k`-vector spaces with the abelian exact structure, the exact equivalence
@@ -91,7 +101,92 @@ example (M : SmallExactModel.{w} (ExactStructure.abelian (FGModuleCat.{u} k))) :
   rw [finrankEquiv_mapEquiv_symm_of]
   simp
 
+/-- **`K₀ = ℤ` for finite-dimensional vector spaces.** For every small model `M` of the
+finite-dimensional `k`-vector spaces, `K₀(M) = π₁(BQ(M), 0)` is infinite cyclic, by dimension. -/
+noncomputable def kZeroEquivInt
+    (M : SmallExactModel.{w} (ExactStructure.abelian (FGModuleCat.{u} k))) :
+    M.exactStructure.KGroup 0 ≃* Multiplicative ℤ :=
+  M.exactEquiv.exactK0MulEquivKGroup.symm.trans
+    (AddEquiv.toMultiplicative ((AbelianK0.toExactK0 _).symm.trans (AbelianK0.finrankEquiv k)))
+
+/-- The loop class of the image of a space `L` in a small model corresponds to `finrank L`. -/
+@[simp]
+theorem kZeroEquivInt_loopClass
+    (M : SmallExactModel.{w} (ExactStructure.abelian (FGModuleCat.{u} k))) (L : FGModuleCat.{u} k) :
+    kZeroEquivInt k M (M.exactStructure.loopClass (M.exactEquiv.equiv.functor.obj L)) =
+      Multiplicative.ofAdd (Module.finrank k L : ℤ) := by
+  simp [kZeroEquivInt]
+
+/-- In every small model, the loop class of the line `k` has class `1`. -/
+example (M : SmallExactModel.{w} (ExactStructure.abelian (FGModuleCat.{u} k))) :
+    kZeroEquivInt k M (M.exactStructure.loopClass
+      (M.exactEquiv.equiv.functor.obj (FGModuleCat.of k k))) = Multiplicative.ofAdd 1 := by
+  simp
+
+/-- The comparison of two small models respects the identification of `K₀` with `ℤ`. -/
+example (M M' : SmallExactModel.{w} (ExactStructure.abelian (FGModuleCat.{u} k)))
+    (x : Multiplicative (ExactK0.{u} (ExactStructure.abelian (FGModuleCat.{u} k)))) :
+    kZeroEquivInt k M' (M.exactEquiv.kGroupCompare M'.exactEquiv 0
+      (M.exactEquiv.exactK0MulEquivKGroup x)) =
+        kZeroEquivInt k M (M.exactEquiv.exactK0MulEquivKGroup x) := by
+  simp [kZeroEquivInt]
+
 end VectorSpaces
+
+section MatrixSkeleton
+
+variable (k : Type u)
+
+/-- The matrix skeleton: one object `kⁿ` for each natural number `n`, with the linear maps
+`kⁿ → kᵐ`, that is matrices, as morphisms. -/
+abbrev MatrixSkeleton [Ring k] : Type u :=
+  InducedCategory (FGModuleCat.{u} k) fun n : ULift.{u} ℕ ↦ FGModuleCat.of k (Fin n.down → k)
+
+/-- The inclusion of the matrix skeleton in the finitely generated `k`-modules. -/
+abbrev matrixInclusion [Ring k] : MatrixSkeleton k ⥤ FGModuleCat.{u} k := inducedFunctor _
+
+variable [DivisionRing k]
+
+/-- The inclusion of the matrix skeleton is essentially surjective over a division ring: a space of
+dimension `n` is isomorphic to `kⁿ`. -/
+instance : (matrixInclusion k).EssSurj where
+  mem_essImage V := ⟨⟨Module.finrank k V⟩,
+    ⟨(Module.finBasis k V).equivFun.symm.toFGModuleCatIso⟩⟩
+
+instance : (matrixInclusion k).IsEquivalence where
+
+/-- **The matrix skeleton is a small exact model** of the finite-dimensional `k`-vector spaces. -/
+noncomputable def matrixModel :
+    SmallExactModel.{u} (ExactStructure.abelian (FGModuleCat.{u} k)) :=
+  let e := (matrixInclusion k).asEquivalence
+  haveI : HasFiniteCoproducts (MatrixSkeleton k) :=
+    ⟨fun _ ↦ Adjunction.hasColimitsOfShape_of_equivalence e.functor⟩
+  haveI : HasFiniteBiproducts (MatrixSkeleton k) := .of_hasFiniteCoproducts
+  haveI : HasBinaryBiproducts (MatrixSkeleton k) := hasBinaryBiproducts_of_finite_biproducts _
+  haveI : HasZeroObject (MatrixSkeleton k) := hasZeroObject_of_hasFiniteBiproducts _
+  haveI : e.functor.Additive := inferInstanceAs (matrixInclusion k).Additive
+  haveI : e.symm.functor.Additive := inferInstanceAs e.inverse.Additive
+  { carrier := MatrixSkeleton k
+    exactStructure := (ExactStructure.abelian _).transport e.symm
+    exactEquiv := (ExactStructure.abelian _).transportExactEquiv e.symm }
+
+/-- The matrix skeleton computes all K-groups of finite-dimensional vector spaces. -/
+noncomputable example (n : ℕ) : (ExactStructure.abelian (FGModuleCat.{u} k)).SmallKGroup.{u} n ≃*
+    (matrixModel k).exactStructure.KGroup n :=
+  ExactStructure.SmallKGroup.equivOfModel (matrixModel k) n
+
+end MatrixSkeleton
+
+section ProjectiveModules
+
+/-- `K₀` of the finitely generated projective modules over a ring, defined by the Q-construction,
+is their exact Grothendieck group. -/
+noncomputable example (R : Type u) [Ring R] :
+    Multiplicative (ExactK0.{u} (finiteProjectiveModulesExactStructure R)) ≃*
+      (finiteProjectiveModulesExactStructure R).SmallKGroup.{u} 0 :=
+  ExactStructure.SmallKGroup.exactK0MulEquiv _
+
+end ProjectiveModules
 
 section AbelianGroups
 

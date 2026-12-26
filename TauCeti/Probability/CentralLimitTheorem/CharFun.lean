@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.IdentDistrib
+import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.CentralLimitTheorem
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.OneAddPow
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+import TauCeti.Probability.Independence.CharacteristicFunction
 
 /-!
 # The central limit theorem for characteristic functions, rescaled
@@ -25,6 +29,11 @@ converge to `v` and the third absolute central moments stay bounded, the third-o
 gives the same limit: with `φᵢ`, `mᵢ` the characteristic function and mean of the summands of row
 `i` and `Nᵢ → ∞` their number, `(φᵢ(u / √Nᵢ) exp (-i u mᵢ / √Nᵢ))^Nᵢ → exp (-v u² / 2)`.
 
+For independent identically distributed summands `X i` with an arbitrary norming `a n`, the same
+passage from `n (φ - 1)` to `φ ^ n` gives a criterion for convergence in distribution: if
+`n (φ(t / a n) - 1) → -v t² / 2` for every `t`, with `φ` the characteristic function of `X 0 - m`,
+then `(X 0 + ⋯ + X (n - 1) - n m) / a n` converges in distribution to `N(0, v)`.
+
 ## Main results
 
 * `TauCeti.Probability.tendsto_charFun_mul_div_sqrt_pow`: `ψ(σ u / √n)ⁿ` tends to
@@ -32,6 +41,8 @@ gives the same limit: with `φᵢ`, `mᵢ` the characteristic function and mean 
 * `TauCeti.Probability.tendsto_charFun_mul_exp_neg_pow_of_integral_abs_sub_integral_pow_three_le`:
   the version for triangular arrays with convergent variances and bounded third absolute central
   moments.
+* `ProbabilityTheory.iIndepFun.tendstoInDistribution_gaussianReal_of_tendsto_mul_charFun_sub_one`:
+  the criterion for sums of independent identically distributed variables with a general norming.
 -/
 
 public section
@@ -108,3 +119,37 @@ theorem tendsto_charFun_mul_exp_neg_pow_of_integral_abs_sub_integral_pow_three_l
     ring_nf
 
 end TauCeti.Probability
+
+namespace ProbabilityTheory
+
+/-- **A characteristic function criterion for asymptotic normality.** Let `X 0, X 1, …` be
+independent identically distributed real random variables, let `m` be real, and let `φ` be the
+characteristic function of `X 0 - m`. If `n (φ(t / a n) - 1) → -v t² / 2` for every `t`, then
+`(X 0 + ⋯ + X (n - 1) - n m) / a n` converges in distribution to `N(0, v)`. Nothing is assumed
+about the moments of `X 0` or the constants `a n`. -/
+theorem iIndepFun.tendstoInDistribution_gaussianReal_of_tendsto_mul_charFun_sub_one
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+    {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    {a : ℕ → ℝ} {m : ℝ} {v : ℝ≥0}
+    (h : ∀ t : ℝ, Tendsto (fun n : ℕ ↦ (n : ℂ) *
+      (charFun (P.map fun ω ↦ X 0 ω - m) (t / a n) - 1)) atTop (𝓝 (-(v * t ^ 2 / 2)))) :
+    TendstoInDistribution (fun (n : ℕ) ω ↦ (∑ i ∈ Finset.range n, X i ω - n * m) / a n) atTop
+      id (fun _ ↦ P) (gaussianReal 0 v) := by
+  have hX (i : ℕ) : AEMeasurable (X i) P := (hident i).aemeasurable_fst
+  have hindep' : iIndepFun (fun i ω ↦ X i ω - m) P :=
+    hindep.comp (fun _ x ↦ x - m) fun _ ↦ by fun_prop
+  have hident' (i : ℕ) : IdentDistrib (fun ω ↦ X i ω - m) (fun ω ↦ X 0 ω - m) P P :=
+    (hident i).comp (u := fun x ↦ x - m) (by fun_prop)
+  rw [tendstoInDistribution_iff_tendsto_charFun (fun _ ↦ by fun_prop) aemeasurable_id,
+    Measure.map_id]
+  intro t
+  have hchar (n : ℕ) : charFun (P.map fun ω ↦ (∑ i ∈ Finset.range n, X i ω - n * m) / a n) t =
+      (1 + (charFun (P.map fun ω ↦ X 0 ω - m) (t / a n) - 1)) ^ n := by
+    simpa [Finset.sum_sub_distrib] using
+      hindep'.charFun_map_sum_range_sub_div hident' n (a n) 0 t
+  simp only [hchar]
+  rw [charFun_gaussianReal]
+  refine tendsto_one_add_pow_exp_of_tendsto ?_
+  simpa using h t
+
+end ProbabilityTheory

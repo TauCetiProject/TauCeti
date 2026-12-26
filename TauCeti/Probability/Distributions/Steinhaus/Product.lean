@@ -31,6 +31,33 @@ variable {ι Ω S X : Type*} [Fintype ι] [MeasurableSpace Ω] [MeasurableSpace 
   {μ : Measure Ω} {σ : Measure S}
   {r : ι → Ω → Circle}
 
+/-- Almost everywhere replacement by complex scalar multiples of norm at most one contracts
+the joint spatial and phase seminorm when the joint phase law is rotation invariant.
+Both vector families need only be a.e. strongly measurable; the scalar multiples need not be
+chosen measurably. The phase measure may be s-finite and the exponent may be infinite. -/
+theorem eLpNorm_sum_smul_prod_le_of_exists_smul_of_map_mul_eq [SFinite μ]
+    (hr : ∀ i, AEMeasurable (r i) μ)
+    (hrot : ∀ a : ι → Circle, μ.map (fun ω i ↦ a i * r i ω) = μ.map (fun ω i ↦ r i ω))
+    {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (f g : ι → S → X) (hf : ∀ i, AEStronglyMeasurable (f i) σ)
+    (hg : ∀ i, AEStronglyMeasurable (g i) σ)
+    (hgf : ∀ᵐ s ∂σ, ∀ i, ∃ c : ℂ, ‖c‖ ≤ 1 ∧ g i s = c • f i s) :
+    eLpNorm (fun z : S × Ω ↦ ∑ i, (r i z.2 : ℂ) • g i z.1) p (σ.prod μ) ≤
+      eLpNorm (fun z : S × Ω ↦ ∑ i, (r i z.2 : ℂ) • f i z.1) p (σ.prod μ) := by
+  have hm (v : ι → S → X) (hv : ∀ i, AEStronglyMeasurable (v i) σ) :
+      AEStronglyMeasurable (fun z : S × Ω ↦ ∑ i, (r i z.2 : ℂ) • v i z.1)
+        (σ.prod μ) :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+      ((Circle.measurable_coe.comp_aemeasurable (hr i)).aestronglyMeasurable.comp_snd).smul
+        (hv i).comp_fst
+  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm (hm g hg),
+    eLpNorm_prod_eq_eLpNorm_eLpNorm (hm f hf)]
+  apply eLpNorm_mono_eNorm_ae (hm g hg).eLpNorm_prod_right
+  filter_upwards [hgf] with s hs
+  choose c hc he using hs
+  simpa only [eNorm_eq_self, he, smul_smul, mul_comm] using
+    eLpNorm_sum_mul_smul_le_of_map_mul_eq hr hrot (fun i ↦ f i s) hc hp
+
 /-- Phase contraction for measurable functions on a product space when the joint phase law
 is invariant under coordinatewise rotations. The phase measure may be any s-finite measure,
 the complex coefficients may have any common bound, and the exponent may be infinite. -/
@@ -50,13 +77,6 @@ theorem eLpNorm_sum_mul_smul_prod_le_of_map_mul_eq [SFinite μ]
   have hd (i : ι) : ‖d i‖ ≤ 1 := by
     simpa [d, norm_div, Complex.norm_real, abs_of_nonneg D.coe_nonneg]
       using (div_le_one (by exact_mod_cast (pos_iff_ne_zero.mpr hD))).mpr (hc i)
-  have hm (a : ι → ℂ) : AEStronglyMeasurable
-      (fun z : S × Ω ↦ ∑ i, (a i * r i z.2) • f i z.1) (σ.prod μ) := by
-    have hri (i : ι) : AEStronglyMeasurable (fun z : S × Ω ↦ (r i z.2 : ℂ))
-        (σ.prod μ) :=
-      (Circle.measurable_coe.comp_aemeasurable (hr i)).aestronglyMeasurable.comp_snd
-    exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      ((hri i).const_mul (a i)).smul ((hf i).comp_fst)
   have heq : (fun z : S × Ω ↦ ∑ i, (c i * r i z.2) • f i z.1) =
       (D : ℂ) • (fun z : S × Ω ↦ ∑ i, (d i * r i z.2) • f i z.1) := by
     ext z
@@ -68,11 +88,10 @@ theorem eLpNorm_sum_mul_smul_prod_le_of_map_mul_eq [SFinite μ]
       ENNReal.ofReal_coe_nnreal]
   rw [hnorm]
   gcongr
-  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm (hm d),
-    eLpNorm_prod_eq_eLpNorm_eLpNorm (by simpa using hm (fun _ ↦ 1))]
-  exact eLpNorm_mono_eNorm_ae (hm d |>.eLpNorm_prod_right) (.of_forall fun x ↦ by
-    simpa only [eNorm_eq_self] using
-      eLpNorm_sum_mul_smul_le_of_map_mul_eq hr hrot (fun i ↦ f i x) hd hp)
+  simpa only [smul_smul, mul_comm] using
+    eLpNorm_sum_smul_prod_le_of_exists_smul_of_map_mul_eq hr hrot hp f
+      (fun i s ↦ d i • f i s) hf (fun i ↦ (hf i).const_smul (d i))
+      (.of_forall fun _ i ↦ ⟨d i, hd i, rfl⟩)
 
 /-- Independent phase contraction for a finite family of measurable functions on a product
 space, with any common bound on the complex coefficients. The exponent may be infinite. -/
@@ -85,6 +104,21 @@ theorem IndependentPhases.eLpNorm_sum_mul_smul_prod_le
   have := hr.independent.isProbabilityMeasure
   exact eLpNorm_sum_mul_smul_prod_le_of_map_mul_eq (fun i ↦ (hr.measurable i).aemeasurable)
     hr.map_mul_eq hp f hf hc
+
+/-- Almost everywhere replacement by complex scalar multiples of norm at most one contracts
+the joint spatial and independent-phase seminorm. Both vector families need only be a.e.
+strongly measurable; the scalar multiples need not be chosen measurably, and the exponent may
+be infinite. -/
+theorem IndependentPhases.eLpNorm_sum_smul_prod_le_of_exists_smul
+    (hr : IndependentPhases μ r) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (f g : ι → S → X) (hf : ∀ i, AEStronglyMeasurable (f i) σ)
+    (hg : ∀ i, AEStronglyMeasurable (g i) σ)
+    (hgf : ∀ᵐ s ∂σ, ∀ i, ∃ c : ℂ, ‖c‖ ≤ 1 ∧ g i s = c • f i s) :
+    eLpNorm (fun z : S × Ω ↦ ∑ i, (r i z.2 : ℂ) • g i z.1) p (σ.prod μ) ≤
+      eLpNorm (fun z : S × Ω ↦ ∑ i, (r i z.2 : ℂ) • f i z.1) p (σ.prod μ) := by
+  have := hr.independent.isProbabilityMeasure
+  exact eLpNorm_sum_smul_prod_le_of_exists_smul_of_map_mul_eq
+    (fun i ↦ (hr.measurable i).aemeasurable) hr.map_mul_eq hp f g hf hg hgf
 
 /-- Multiplying independent phases by almost everywhere unimodular, almost everywhere measurable
 coefficients depending on an additional variable does not change the `Lᵖ` norm on the product, also
