@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Schrodinger.BoundedPotential
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.KatoRellich
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Perturbation
 import TauCeti.Analysis.PDE.Schrodinger.FreeHamiltonian.SupNorm
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Schrödinger operators with potentials in `L² + L^∞`
@@ -49,8 +50,8 @@ noncomputable section
 
 namespace TauCeti
 
-open Filter InnerProductSpace Laplacian _root_.LinearPMap MeasureTheory Module Set
-  TemperedDistribution Topology TopologicalSpace
+open InnerProductSpace Laplacian _root_.LinearPMap MeasureTheory Module Set
+  TemperedDistribution TopologicalSpace
 open scoped ContDiff Distributions ENNReal FourierTransform SchwartzMap
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -59,15 +60,13 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 /-! ### The relative bound -/
 
-/-- The coefficient of `‖Δu‖₂` in the bound of the supremum norm tends to zero as `R → ∞`. -/
+/-- The coefficient of `‖Δu‖₂` in the bound of the supremum norm is at most `ε` for some `R`. -/
 private theorem exists_pos_mul_rpow_div_le {d : ℝ} (hd : d < 4) (K : ℝ) {ε : ℝ} (hε : 0 < ε) :
     ∃ R : ℝ, 0 < R ∧ K * R ^ (d / 2) / (4 * Real.pi ^ 2 * R ^ 2) ≤ ε := by
-  have h : Tendsto (fun R : ℝ ↦ K / (4 * Real.pi ^ 2) * R ^ (-(2 - d / 2))) atTop (𝓝 0) := by
-    simpa using (tendsto_rpow_neg_atTop (by linarith : 0 < 2 - d / 2)).const_mul
-      (K / (4 * Real.pi ^ 2))
-  obtain ⟨R, hRε, hR⟩ := ((h.eventually_le_const hε).and (eventually_gt_atTop 0)).exists
-  refine ⟨R, hR, le_trans (le_of_eq ?_) hRε⟩
-  rw [neg_sub, Real.rpow_sub hR, Real.rpow_ofNat]
+  obtain ⟨R, hR, hRε⟩ := Real.exists_pos_mul_rpow_lt (K / (4 * Real.pi ^ 2)) hε
+    (by linarith : d / 2 - 2 < 0).ne
+  refine ⟨R, hR, le_trans (le_of_eq ?_) hRε.le⟩
+  rw [Real.rpow_sub hR, Real.rpow_ofNat]
   field_simp
 
 /-- **The relative bound of a square integrable potential.** In dimension `d < 4` there is a

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Schrodinger.FreeHamiltonian.Basic
+import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 import TauCeti.Analysis.Sobolev.GagliardoNirenberg.Laplacian
 
 /-!
@@ -49,12 +50,9 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 /-- **The Fourier transform of a function in `H²` is integrable** in dimension less than four. -/
 theorem integrable_fourier_of_mem_domain_freeHamiltonian (hd : finrank ℝ E < 4)
     (hm : m ≠ 0) {u : Lp F 2 (volume : Measure E)} (hu : u ∈ (freeHamiltonian F m).domain) :
-    Integrable (𝓕 u : Lp F 2 (volume : Measure E)) := by
-  obtain ⟨v, hv⟩ := ((mem_domain_freeHamiltonian_iff_memSobolev hm).1 hu).fourier_memL1
+    Integrable (𝓕 u : Lp F 2 (volume : Measure E)) :=
+  ((mem_domain_freeHamiltonian_iff_memSobolev hm).1 hu).integrable_fourier
     (by norm_num; exact_mod_cast hd)
-  rw [Lp.fourier_toTemperedDistribution_eq] at hv
-  exact (L1.integrable_coeFn v).congr
-    (Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 hv).symm
 
 /-- At mass `1/2` the free Hamiltonian is `-Δ`. -/
 private theorem laplacian_eq_neg_freeHamiltonian

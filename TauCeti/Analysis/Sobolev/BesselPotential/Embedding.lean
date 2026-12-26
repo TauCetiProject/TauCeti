@@ -81,6 +81,8 @@ spaces.
 
 ## Main declarations
 
+* `TemperedDistribution.MemSobolev.integrable_fourier`: the Fourier transform of an `L²` function
+  in `H^s`, `2s > n`, is integrable.
 * `TemperedDistribution.MemSobolev.exists_zeroAtInftyContinuousMap_ae_eq`: an `L²` function in
   `H^s`, `2s > n`, agrees almost everywhere with a continuous function vanishing at infinity.
 * `MemSobolev.eLpNorm_one_add_norm_sq_rpow_smul_eq_enorm_toBesselPotentialSpace` (in
@@ -149,6 +151,16 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpa
 namespace TemperedDistribution
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
+
+/-- The Fourier transform of an `L²` function on `E` lying in the Bessel-potential space `H^s` with
+`s > dim E / 2` is integrable. -/
+theorem MemSobolev.integrable_fourier {s : ℝ} (hs : finrank ℝ E < 2 * s)
+    {u : Lp F 2 (volume : Measure E)} (hu : MemSobolev s 2 (u : 𝓢'(E, F))) :
+    Integrable (𝓕 u : Lp F 2 (volume : Measure E)) := by
+  obtain ⟨v, hv⟩ := hu.fourier_memL1 hs
+  rw [Lp.fourier_toTemperedDistribution_eq] at hv
+  exact (L1.integrable_coeFn v).congr
+    (Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 hv).symm
 
 /-- **Sobolev embedding into `C₀`.** An `L²` function on `E` lying in the Bessel-potential space
 `H^s` with `s > dim E / 2` agrees almost everywhere with a continuous function vanishing at

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Fourier.Laplacian.Symbol
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # The Gagliardo–Nirenberg inequality for the Laplacian in dimension less than four
@@ -39,7 +40,7 @@ noncomputable section
 
 namespace TauCeti
 
-open Filter Laplacian MeasureTheory Module Set TemperedDistribution Topology
+open Laplacian MeasureTheory Module TemperedDistribution
 open scoped ENNReal FourierTransform SchwartzMap
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -129,20 +130,17 @@ theorem exists_eLpNorm_top_le_of_laplacian_eq (hd : finrank ℝ E < 4) :
         eLpNorm u ∞ volume ≤ ENNReal.ofReal (K * R ^ ((finrank ℝ E : ℝ) / 2) *
           (‖u‖ + ‖h‖ / (4 * Real.pi ^ 2 * R ^ 2))) := by
   refine ⟨weightNorm E, weightNorm_nonneg, fun R hR u h hu ↦ ?_⟩
-  have hle := eLpNorm_one_fourier_le hd hR hu
-  exact (Lp.eLpNorm_top_le_eLpNorm_one_fourier (memLp_one_iff_integrable.1
-    ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 (hle.trans_lt ENNReal.ofReal_lt_top)))).trans hle
+  exact (Lp.eLpNorm_top_le_eLpNorm_one_fourier u).trans (eLpNorm_one_fourier_le hd hR hu)
 
 /-- A quantity bounded by `K R^s a` for every `R > 0`, with `s > 0`, is zero. -/
 private theorem eq_zero_of_forall_le_ofReal_mul_rpow {x : ℝ≥0∞} {K a s : ℝ} (hs : 0 < s)
     (h : ∀ R : ℝ, 0 < R → x ≤ ENNReal.ofReal (K * R ^ s * a)) : x = 0 := by
-  have hlim : Tendsto (fun R : ℝ ↦ ENNReal.ofReal (K * R ^ s * a)) (𝓝[>] 0) (𝓝 0) := by
-    have h₁ := (Real.continuous_rpow_const hs.le).tendsto 0
-    rw [Real.zero_rpow hs.ne'] at h₁
-    have h₂ := ENNReal.tendsto_ofReal ((h₁.const_mul K).mul_const a)
-    rw [mul_zero, zero_mul, ENNReal.ofReal_zero] at h₂
-    exact h₂.mono_left nhdsWithin_le_nhds
-  exact nonpos_iff_eq_zero.1 (ge_of_tendsto hlim (eventually_mem_nhdsWithin.mono h))
+  by_contra hx
+  have hx' : x ≠ ∞ := ((h 1 one_pos).trans_lt ENNReal.ofReal_lt_top).ne
+  obtain ⟨R, hR, hlt⟩ := Real.exists_pos_mul_rpow_lt (K * a) (ENNReal.toReal_pos hx hx') hs.ne'
+  rw [mul_right_comm, ← ENNReal.ofReal_lt_ofReal_iff (ENNReal.toReal_pos hx hx'),
+    ENNReal.ofReal_toReal hx'] at hlt
+  exact hlt.not_ge (h R hR)
 
 /-- **The Gagliardo–Nirenberg inequality for the distributional Laplacian.** In dimension `d < 4`
 there is a constant `C` with `‖u‖∞ ≤ C ‖u‖₂^(1 - d/4) ‖Δu‖₂^(d/4)` for every `u ∈ L²` whose
