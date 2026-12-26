@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.Topology.Algebra.ProperAction.Basic
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 public import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 public import TauCeti.MeasureTheory.Measure.Count.Topology
