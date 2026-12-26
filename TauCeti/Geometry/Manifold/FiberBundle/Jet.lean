@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Core
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.FiberBundle.CoordChange
+import TauCeti.Topology.FiberBundle.Trivialization
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
@@ -57,6 +58,13 @@ When `V` is a vector bundle, its transition functions are fibre-linear and the t
   (`TauCeti.FiberJetBundle.jet_congr_of_eventuallyEq`), its value is the value of the section read
   in the preferred trivialization (`TauCeti.FiberJetBundle.valueL_jet`), and truncation sends
   `jʳs(x)` to `jʳ's(x)` (`TauCeti.FiberJetBundle.truncate_jet`).
+* Holonomic prolongation: the `r`-jet `x ↦ jʳs(x)` of a section that is `C^(n+r)` on an open set
+  is a section of `JʳV` that is `C^n` there (`TauCeti.FiberJetBundle.contMDiffOn_jet`, with
+  `TauCeti.FiberJetBundle.contMDiff_jet` and `TauCeti.FiberJetBundle.contMDiff_infty_jet` for
+  global sections). Conversely every `r`-jet is the jet of a local section: one that is `C^n` at
+  the base point for every `n` (`TauCeti.FiberJetBundle.exists_contMDiffAt_jet_eq`), and `C^n` on
+  the chart domain when `M` and `V` are `C^n` (`TauCeti.FiberJetBundle.exists_contMDiffOn_jet_eq`).
+  In the chart and trivialization at the base point it is the Taylor polynomial of the jet.
 * `TauCeti.FiberJetBundle.truncate`: the truncation `JʳV → Jʳ'V`, read in every chart as the
   truncation of symmetric jets (`TauCeti.FiberJetBundle.trivializationAt_truncate`). It is onto in
   every fibre (`TauCeti.FiberJetBundle.truncate_surjective`), a `C^n` map of total spaces for
@@ -517,6 +525,130 @@ theorem jet_eq_jet_iff_sameJetAt {s t : ∀ x, V x} {y : M}
       toJets 𝕜 E F r (coordChange I F V r y i y A)) h
     exact congrFun (hs'.symm.trans (hst.trans ht')) ⟨k, Nat.lt_succ_of_le hk⟩
   · exact hs'.trans ((funext fun k ↦ h k.val (Nat.le_of_lt_succ k.isLt)).trans ht'.symm)
+
+/-! ### Realization of jets by sections -/
+
+variable (I F) in
+/-- The section of `V` that reads, in the chart and trivialization at `x`, as the Taylor
+polynomial at `x` of the `r`-jet `A`. -/
+private def taylorSection [∀ y, Nonempty (V y)] (x : M) (A : FiberJetBundle I F V r x) (y : M) :
+    V y :=
+  (trivializationAt F V x).symm y
+    (finiteJetPolynomial r (toJets 𝕜 E F r A) (extChartAt I x x) (extChartAt I x y))
+
+/-- In the trivialization at `x`, the section `taylorSection I F x A` reads as the Taylor
+polynomial of `A` in the chart at `x`. -/
+private theorem trivializationAt_taylorSection [∀ y, Nonempty (V y)] {x y : M}
+    (A : FiberJetBundle I F V r x) (hy : y ∈ (trivializationAt F V x).baseSet) :
+    (trivializationAt F V x ⟨y, taylorSection I F x A y⟩).2 =
+      finiteJetPolynomial r (toJets 𝕜 E F r A) (extChartAt I x x) (extChartAt I x y) := by
+  rw [taylorSection, (trivializationAt F V x).apply_mk_symm hy]
+
+/-- The section `taylorSection I F x A` is `C^n` at `x` for every `n`. -/
+private theorem contMDiffAt_taylorSection [∀ y, Nonempty (V y)] {n : ℕ∞ω} (x : M)
+    (A : FiberJetBundle I F V r x) :
+    ContMDiffAt I (I.prod 𝓘(𝕜, F)) n (fun y ↦ TotalSpace.mk' F y (taylorSection I F x A y)) x := by
+  rw [Bundle.contMDiffAt_section_iff]
+  exact ((contDiff_finiteJetPolynomial r _ _).contMDiff.contMDiffAt.comp x
+    contMDiffAt_extChartAt).congr_of_eventuallyEq
+    (eventually_of_mem ((trivializationAt F V x).open_baseSet.mem_nhds
+      (mem_baseSet_trivializationAt F V x)) fun y hy ↦ trivializationAt_taylorSection A hy)
+
+/-- The `r`-jet at `x` of the section `taylorSection I F x A` is `A`. -/
+private theorem jet_taylorSection [∀ y, Nonempty (V y)] (x : M) (A : FiberJetBundle I F V r x) :
+    jet I F r (taylorSection I F x A) x = A := by
+  refine toJets_injective ?_
+  have hx := FirstJetBundle.mem_baseSet_self (H := H) F V x
+  -- Near the image of `x`, the local representative is the Taylor polynomial of `A`.
+  have hrep : FirstJetBundle.localRep I F (taylorSection I F x A) x
+      =ᶠ[𝓝 (extChartAt I x x)] finiteJetPolynomial r (toJets 𝕜 E F r A) (extChartAt I x x) := by
+    filter_upwards [eventually_extChartAt_symm_mem_baseSet_nhds I hx
+      ((mem_baseSet_iff F V).1 hx).2, extChartAt_target_mem_nhds x] with z hz hzt
+    rw [FirstJetBundle.localRep_apply,
+      trivializationAt_taylorSection A ((mem_baseSet_iff F V).1 hz).1,
+      (extChartAt I x).right_inv hzt]
+  rw [toJets_jet (contMDiffAt_taylorSection x A)]
+  funext k
+  rw [(hrep.iteratedFDeriv 𝕜 k.val).eq_of_nhds]
+  exact iteratedFDeriv_finiteJetPolynomial_self r _ _ k (mem_symmetricJets.1 (toJets_mem A) k)
+
+/-- **Every `r`-jet is the `r`-jet of a section that is `C^n` at the base point**, for every `n`.
+In the chart and trivialization at `x`, the section is the Taylor polynomial of the jet. -/
+theorem exists_contMDiffAt_jet_eq {n : ℕ∞ω} (x : M) (A : FiberJetBundle I F V r x) :
+    ∃ s : ∀ y, V y, ContMDiffAt I (I.prod 𝓘(𝕜, F)) n (fun y ↦ TotalSpace.mk' F y (s y)) x ∧
+      jet I F r s x = A :=
+  have := nonempty_fiber_of_nonempty F V
+  ⟨taylorSection I F x A, contMDiffAt_taylorSection x A, jet_taylorSection x A⟩
+
+/-- **Every `r`-jet is the `r`-jet of a section that is `C^n` near the base point**, when `M` and
+`V` are `C^n`. The section is `C^n` on the domain `TauCeti.FirstJetBundle.baseSet F V x` of the
+chart and trivialization at `x`, an open neighbourhood of `x`, and in these coordinates it is the
+Taylor polynomial of the jet. -/
+theorem exists_contMDiffOn_jet_eq {n : ℕ∞ω} [IsManifold I n M]
+    [ContMDiffFiberBundle n F V I 𝓘(𝕜, F)] (x : M) (A : FiberJetBundle I F V r x) :
+    ∃ s : ∀ y, V y, ContMDiffOn I (I.prod 𝓘(𝕜, F)) n (fun y ↦ TotalSpace.mk' F y (s y))
+      (FirstJetBundle.baseSet (H := H) F V x) ∧ jet I F r s x = A := by
+  have := nonempty_fiber_of_nonempty F V
+  set e := trivializationAt F V x
+  refine ⟨taylorSection I F x A, ?_, jet_taylorSection x A⟩
+  -- On the chart domain, the section is the inverse of `e` applied to the Taylor polynomial of
+  -- `A` read in the chart at `x`.
+  have hP : ContMDiffOn I 𝓘(𝕜, F) n (fun y ↦ finiteJetPolynomial r (toJets 𝕜 E F r A)
+      (extChartAt I x x) (extChartAt I x y)) (FirstJetBundle.baseSet (H := H) F V x) :=
+    ((contDiff_finiteJetPolynomial r _ _).contMDiff.comp_contMDiffOn
+      contMDiffOn_extChartAt).mono fun y hy ↦ ((mem_baseSet_iff F V).1 hy).2
+  exact ((ManifoldTotalSpace.contMDiff_homeomorph_symm n F V I).comp_contMDiffOn
+    (ManifoldTotalSpace.contMDiffOn_totalSpaceMk_trivialization_symm e hP
+      fun y hy ↦ ((mem_baseSet_iff F V).1 hy).1)).congr fun y _ ↦ by
+    rw [Function.comp_apply, Homeomorph.symm_apply_apply, taylorSection]
+
+/-! ### Smoothness of the holonomic prolongation -/
+
+/-- **The `r`-jet of a section that is `C^(n+r)` on an open set is `C^n` there.** If a section
+`s` of `V` is `C^(n+r)` on an open set `U`, then its holonomic prolongation `x ↦ jʳs(x)` is a
+section of `JʳV` that is `C^n` on `U`. -/
+theorem contMDiffOn_jet {n : ℕ∞ω} {s : ∀ x, V x} {U : Set M} (hU : IsOpen U)
+    (hs : ContMDiffOn I (I.prod 𝓘(𝕜, F)) (n + r) (fun x ↦ TotalSpace.mk' F x (s x)) U) :
+    ContMDiffOn I (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r)) n
+      (fun x ↦ TotalSpace.mk' (SymmetricJet 𝕜 E F r) (E := FiberJetBundle I F V r) x
+        (jet I F r s x)) U := by
+  intro x₀ hx₀
+  have hx₀b := FirstJetBundle.mem_baseSet_self (H := H) F V x₀
+  have hrep := FirstJetBundle.contDiffAt_localRep_self I F (hs.contMDiffAt (hU.mem_nhds hx₀))
+  -- In the chart at `x₀`, the jet is the symmetrized tuple of iterated derivatives of the local
+  -- representative at `x₀`, a `C^n` function of the chart coordinate.
+  set Φ : E → SymmetricJet 𝕜 E F r := fun z ↦ symmetrizeJets 𝕜 E F r fun k : Fin (r + 1) ↦
+    iteratedFDeriv 𝕜 k.val (FirstJetBundle.localRep I F s x₀) z
+  have hΦ : ContDiffAt 𝕜 n Φ (extChartAt I x₀ x₀) :=
+    (symmetrizeJets 𝕜 E F r).contDiff.contDiffAt.comp _ (contDiffAt_pi.2 fun k ↦
+      hrep.iteratedFDeriv_right (add_le_add_right (by exact_mod_cast k.is_le) n))
+  refine ContMDiffAt.contMDiffWithinAt ((Bundle.contMDiffAt_section_iff x₀).2 ?_)
+  refine (hΦ.contMDiffAt.comp x₀ contMDiffAt_extChartAt).congr_of_eventuallyEq ?_
+  filter_upwards [hU.mem_nhds hx₀, (FirstJetBundle.isOpen_baseSet F V x₀).mem_nhds hx₀b]
+    with x hxU hxb
+  have hsx := ((hs x hxU).contMDiffAt (hU.mem_nhds hxU)).of_le
+    (le_add_self : (r : ℕ∞ω) ≤ n + r)
+  refine toJets_injective ?_
+  rw [toJets_trivializationAt_jet hsx hxb, Function.comp_apply]
+  exact (toJets_symmetrizeJets_iteratedFDeriv (contDiffAt_localRep I F hsx hxb) (by simp)).symm
+
+/-- **The `r`-jet of a `C^(n+r)` section is a `C^n` section of `JʳV`.** -/
+theorem contMDiff_jet {n : ℕ∞ω} {s : ∀ x, V x}
+    (hs : ContMDiff I (I.prod 𝓘(𝕜, F)) (n + r) fun x ↦ TotalSpace.mk' F x (s x)) :
+    ContMDiff I (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r)) n
+      fun x ↦ TotalSpace.mk' (SymmetricJet 𝕜 E F r) (E := FiberJetBundle I F V r) x
+        (jet I F r s x) := by
+  rw [← contMDiffOn_univ] at hs ⊢
+  exact contMDiffOn_jet isOpen_univ hs
+
+/-- **The `r`-jet of a smooth section is a smooth section of `JʳV`.** -/
+theorem contMDiff_infty_jet {s : ∀ x, V x}
+    (hs : ContMDiff I (I.prod 𝓘(𝕜, F)) ∞ fun x ↦ TotalSpace.mk' F x (s x)) :
+    ContMDiff I (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r)) ∞
+      fun x ↦ TotalSpace.mk' (SymmetricJet 𝕜 E F r) (E := FiberJetBundle I F V r) x
+        (jet I F r s x) := by
+  have h : (∞ : ℕ∞ω) + r = ∞ := by exact_mod_cast top_add (r : ℕ∞)
+  exact contMDiff_jet (n := ∞) (by rw [h]; exact hs)
 
 /-! ### Truncation -/
 
