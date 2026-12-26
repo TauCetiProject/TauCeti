@@ -65,8 +65,9 @@ private theorem map_mk {R S : CommAlgCat.{max u v} O} (a : R ⟶ S) (x : WithCon
       (fun _ ↦ (1 : Q →* _))
       (fun _ _ _ _ _ ↦ by simp only [one_apply, MulAut.one_apply])).map a
         (SemidirectProduct.mk x s) = SemidirectProduct.mk (AlgHom.mapValue a.hom x) s :=
-  (GrpCat.semidirectProductFunctor_map_apply ..).trans <|
-    SemidirectProduct.ext (pointsFunctor_map_eq_mapValue a x) rfl
+  SemidirectProduct.ext
+    ((InvariantWordAlgebra.points_map_left ..).trans (pointsFunctor_map_eq_mapValue a x))
+    (InvariantWordAlgebra.points_map_right ..)
 
 /-- An invariant function in the tensor power of `C` gives a natural function on tuples of points of
 `H × Q`: its evaluation at the components in `H`. -/
