@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Adjunction.Additive
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.GlobalSections
+public import TauCeti.CategoryTheory.Adjunction.Additive
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
@@ -22,6 +22,15 @@ identification with sections at a terminal object is the actual global-section r
 with its inverse cancellation formula. Global sections preserve a short exact sequence whose
 last map is epimorphic on sections at a terminal object
 (`CategoryTheory.ShortComplex.ShortExact.map_Γ_of_epi_sections`).
+
+For abelian sheaves, the constant integer sheaf corepresents global sections via
+`CategoryTheory.GrothendieckTopology.constantIntegersPreadditiveCoyonedaIsoΓ`. The comparison
+uses the native `Sheaf.Γ` and its adjunction. The sections are lifted to the universe of sheaf
+morphisms.
+
+This comparison is adapted from Paul-Lez/HodgeConjecture,
+commit 2ead713179628a3c738197d5996f51c8a9c886ac,
+`HodgeConjecture/Definitions/AlgebraicGeometry/Cohomology/GlobalSections.lean`.
 
 For a linear category `A` of coefficients, the category of `A`-valued sheaves on a site is linear,
 as a full subcategory of the linear category of presheaves. On a site with a terminal object `T`,
@@ -130,3 +139,51 @@ theorem map_Γ_of_epi_sections {C : Type*} [Category* C] {J : GrothendieckTopolo
   exact hS.map_of_epi _
 
 end CategoryTheory.ShortComplex.ShortExact
+
+namespace CategoryTheory.GrothendieckTopology
+
+universe w
+
+variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
+
+variable [HasWeakSheafify J AddCommGrpCat.{w}]
+
+variable [HasGlobalSectionsFunctor J AddCommGrpCat.{w}]
+
+/-- Morphisms from the constant integer sheaf are global sections. The universe lift
+puts the sections in the universe of sheaf morphisms without restricting the site. -/
+def constantIntegersPreadditiveCoyonedaIsoΓ :
+    preadditiveCoyoneda.obj
+        (op ((constantSheaf J AddCommGrpCat.{w}).obj (AddCommGrpCat.of (ULift.{w} ℤ)))) ≅
+      Sheaf.Γ J AddCommGrpCat.{w} ⋙ AddCommGrpCat.uliftFunctor.{u} :=
+  Adjunction.preadditiveCoyonedaObjULiftIntIso.{w, u}
+    (constantSheafΓAdj J AddCommGrpCat.{w})
+
+/-- The comparison evaluates the adjoint morphism of abelian groups at the integer one. -/
+@[simp]
+lemma constantIntegersPreadditiveCoyonedaIsoΓ_hom_app_apply
+    (F : Sheaf J AddCommGrpCat.{w})
+    (f : (constantSheaf J AddCommGrpCat.{w}).obj (AddCommGrpCat.of (ULift.{w} ℤ)) ⟶ F) :
+    DFunLike.coe
+      (F := ((constantSheaf J AddCommGrpCat.{w}).obj (AddCommGrpCat.of (ULift.{w} ℤ)) ⟶ F) →+
+        ULift.{u} ((Sheaf.Γ J AddCommGrpCat.{w}).obj F))
+      ((J.constantIntegersPreadditiveCoyonedaIsoΓ).hom.app F).hom f =
+      ULift.up (((constantSheafΓAdj J AddCommGrpCat.{w}).homEquiv _ _ f) (ULift.up 1)) := by
+  exact Adjunction.preadditiveCoyonedaObjULiftIntIso_hom_app_apply
+    (constantSheafΓAdj J AddCommGrpCat.{w}) F f
+
+/-- The inverse comparison takes a section to its adjoint constant-integer sheaf morphism. -/
+@[simp]
+lemma constantIntegersPreadditiveCoyonedaIsoΓ_inv_app_apply
+    (F : Sheaf J AddCommGrpCat.{w})
+    (s : ULift.{u} ((Sheaf.Γ J AddCommGrpCat.{w}).obj F)) :
+    DFunLike.coe
+      (F := ULift.{u} ((Sheaf.Γ J AddCommGrpCat.{w}).obj F) →+
+        ((constantSheaf J AddCommGrpCat.{w}).obj (AddCommGrpCat.of (ULift.{w} ℤ)) ⟶ F))
+      ((J.constantIntegersPreadditiveCoyonedaIsoΓ).inv.app F).hom s =
+      ((constantSheafΓAdj J AddCommGrpCat.{w}).homEquiv _ _).symm
+        ((AddCommGrpCat.uliftZMultiplesAddEquiv _).symm s.down) := by
+  exact Adjunction.preadditiveCoyonedaObjULiftIntIso_inv_app_apply
+    (constantSheafΓAdj J AddCommGrpCat.{w}) F s
+
+end CategoryTheory.GrothendieckTopology
