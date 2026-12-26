@@ -25,9 +25,9 @@ A function convex on an upper set and eventually bounded above at `+∞` (for in
 finite limit there) is nonincreasing there: beyond an increase between two points it would lie
 above a line of positive slope.
 
-A concave function that is bounded below on a set unbounded above is nondecreasing there: a
-decrease between two points would continue with at least the same negative slope to the right,
-and the function would eventually fall below any bound. In particular a nonnegative function
+A concave function that is bounded below on a set unbounded above is nondecreasing there: such a
+set, being convex, is an upper set, and the negated function is convex there and eventually bounded
+above, so this is the previous statement applied to `-f`. In particular a nonnegative function
 concave on `[0, ∞)` (or on `(0, ∞)`) is nondecreasing there.
 
 A function concave and nonnegative on `(0, ∞)` lies above each of its chords from points near `0`,
@@ -107,25 +107,15 @@ theorem monotoneOn_of_bddBelow {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [I
     {f : 𝕜 → 𝕜} {s : Set 𝕜} (hf : ConcaveOn 𝕜 s f) (hs : ¬BddAbove s)
     (hb : BddBelow (f '' s)) : MonotoneOn f s := by
   obtain ⟨c, hc⟩ := hb
-  intro x hx y hy hxy
-  rcases hxy.eq_or_lt with rfl | hxy
-  · exact le_rfl
-  by_contra! hlt
-  -- The slope `m` of `f` on `[x, y]` is negative, and concavity keeps the slopes to the right of
-  -- `y` at most `m`; at a point `z ∈ s` past `y + (f y - c + 1) / (-m)` the value drops below `c`.
-  set m := (f y - f x) / (y - x)
-  have hm : m < 0 := div_neg_of_neg_of_pos (sub_neg.2 hlt) (sub_pos.2 hxy)
-  have hcy : c ≤ f y := hc ⟨y, hy, rfl⟩
-  obtain ⟨z, hz, hzlt⟩ := not_bddAbove_iff.1 hs (y + (f y - c + 1) / -m)
-  have hyz : y < z :=
-    (le_add_of_nonneg_right (div_nonneg (by linarith) (neg_nonneg.2 hm.le))).trans_lt hzlt
-  have hslope := hf.slope_anti_adjacent hx hz hxy hyz
-  rw [div_le_iff₀ (sub_pos.2 hyz)] at hslope
-  have hbound : m * (z - y) < -(f y - c + 1) := by
-    have := (div_lt_iff₀ (neg_pos.2 hm)).1 (lt_sub_iff_add_lt'.2 hzlt)
-    linarith
-  have hcz : c ≤ f z := hc ⟨z, hz, rfl⟩
-  linarith
+  obtain ⟨x₀, hx₀⟩ := not_bddAbove_iff.1 hs 0 |>.imp fun _ h ↦ h.1
+  -- a convex set that is not bounded above is an upper set
+  have hS : IsUpperSet s := fun x y hxy hx ↦ by
+    obtain ⟨z, hz, hyz⟩ := not_bddAbove_iff.1 hs y
+    exact hf.1.segment_subset hx hz ((segment_eq_Icc (hxy.trans hyz.le)).symm ▸ ⟨hxy, hyz.le⟩)
+  have hanti := hf.neg.antitoneOn_of_isBoundedUnder hS
+    ⟨-c, eventually_map.2 (eventually_ge_atTop x₀ |>.mono fun x hx ↦
+      neg_le_neg (hc ⟨x, hS hx hx₀, rfl⟩))⟩
+  exact fun x hx y hy hxy ↦ neg_le_neg_iff.1 (hanti hx hy hxy)
 
 /-- A function concave and nonnegative on `(0, ∞)` is nondecreasing on `(0, ∞)`. -/
 theorem monotoneOn_Ioi_of_nonneg {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]

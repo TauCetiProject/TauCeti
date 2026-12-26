@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
@@ -49,6 +50,8 @@ explicit measures through their integrated distribution functions.
 
 * `MeasureTheory.Measure.lintegral_ofReal_sub_eq_setLIntegral_Iio`: the hinge identity
   `∫ (u - t)₊ dμ = ∫_{s < u} μ (-∞, s] ds`.
+* `TauCeti.lintegral_ofReal_eq_lintegral_mul_measure_Iic`: for `f` convex on `(0, ∞)` with limit
+  `0` at `+∞` and `μ` carried by `(0, ∞)`, `∫ f dμ = ∫ (-f'₊(v)) μ (-∞, v] dv`.
 * `TauCeti.setLIntegral_le_setLIntegral_of_isLowerSet`: integrated domination on all half-lines
   `(-∞, w)` gives integrated domination on every lower set.
 * `TauCeti.lintegral_le_lintegral_of_convexOn`: the comparison of integrals of convex functions
@@ -115,8 +118,8 @@ section Convex
 variable {f : ℝ → ℝ}
 
 /-- For a measure `μ` carried by `(0, ∞)` and `f` convex on `(0, ∞)` with limit `0` at `+∞`,
-Tonelli gives `∫ f dμ = ∫ (-f'₊(v)) μ (-∞, v] dv`. -/
-private theorem lintegral_ofReal_eq_lintegral_mul_measure_Iic (hconv : ConvexOn ℝ (Ioi 0) f)
+Tonelli gives `∫ f dμ = ∫ (-f'₊(v)) μ (-∞, v] dv`, where `f'₊` is the right derivative. -/
+theorem lintegral_ofReal_eq_lintegral_mul_measure_Iic (hconv : ConvexOn ℝ (Ioi 0) f)
     (hlim : Tendsto f atTop (𝓝 0)) {μ : Measure ℝ} [SFinite μ] (hμ : μ (Iic 0) = 0) :
     ∫⁻ t, ENNReal.ofReal (f t) ∂μ =
       ∫⁻ v, ENNReal.ofReal (-derivWithin f (Ioi v) v) * μ (Iic v) := by
