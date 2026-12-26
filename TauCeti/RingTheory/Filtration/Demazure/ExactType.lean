@@ -47,6 +47,9 @@ Nakayama's lemma.
 * `Ideal.DemazureFiltration.exists_forall_N_eq_pow_smul_top_iff_forall_baseChange`: the `I`-adic
   filtration of `M` is a Demazure filtration of type `μ` exactly when the `I A'`-adic filtration
   of `A' ⊗[A] M` is one for every `A'` in the family.
+* `Ideal.DemazureFiltration.N_eq_pow_smul_top_of_forall_baseChange`: a step of a given Demazure
+  filtration is the `I`-adic one if it is so after base change to every `A'` in the family. This
+  does not need `A ⧸ I` reduced.
 
 ## References
 
@@ -65,7 +68,7 @@ variable {A : Type*} [CommRing A] {I : Ideal A} {ι : Type*} [Fintype ι] {μ : 
 
 /-- The steps, and so the graded pieces, of the `I`-adic filtration of a finite module are finite
 when `I` is finitely generated. -/
-private theorem finite_N [Module.Finite A M] (hfg : I.FG) {F : I.Filtration M}
+private theorem finite_N_of_eq_pow_smul_top [Module.Finite A M] (hfg : I.FG) {F : I.Filtration M}
     (hF : ∀ i, F.N i = I ^ i • ⊤) (i : ℕ) : Module.Finite A (F.N i) :=
   .of_fg (hF i ▸ Submodule.FG.smul hfg.pow Module.Finite.fg_top)
 
@@ -105,7 +108,7 @@ private theorem finrank_fiber_gradedPiece [Module.Finite A M] (hfg : I.FG) {i : 
       Ideal.mk_ker]
     exact Ideal.map_le_iff_le_comap.2 hIp
   obtain ⟨e⟩ := nonempty_baseChange_gradedPiece_equiv hF F' hF' hinj
-  have := finite_N hfg hF i
+  have := finite_N_of_eq_pow_smul_top hfg hF i
   have : Module.Finite A' (F'.GradedPiece i) := .equiv e
   let Q := q.asIdeal.comap (algebraMap A' (A' ⧸ I.map (algebraMap A A')))
   calc
@@ -140,7 +143,7 @@ theorem exists_forall_N_eq_pow_smul_top_iff_forall_baseChange [IsReduced (A ⧸ 
   obtain ⟨F, hF⟩ : ∃ F : I.Filtration M, ∀ i, F.N i = I ^ i • ⊤ :=
     ⟨I.stableFiltration ⊤, I.stableFiltration_N ⊤⟩
   have h₀ : F.N 0 = ⊤ := by simp [hF]
-  have hfin := finite_N hfg hF
+  have hfin := finite_N_of_eq_pow_smul_top hfg hF
   -- The graded pieces are projective of the right rank, by induction on the step.
   have hgr (i : ℕ) : Module.Projective (A ⧸ I) ((A ⧸ I) ⊗[A] F.GradedPiece i) ∧
       ∀ p, rankAtStalk (R := A ⧸ I) ((A ⧸ I) ⊗[A] F.GradedPiece i) p = #{j | i < μ j} := by
@@ -175,5 +178,49 @@ theorem exists_forall_N_eq_pow_smul_top_iff_forall_baseChange [IsReduced (A ⧸ 
   refine Submodule.eq_bot_of_le_smul_of_le_jacobson I _ (Module.Finite.iff_fg.1 (hfin i)) ?_ hjac
   rw [Submodule.Subquotient.subsingleton_iff] at this
   exact this.trans_eq (by rw [hF, hF, pow_succ', Submodule.mul_smul])
+
+/-- **The `I`-adic steps can be detected after base change.** Let `F` be a Demazure filtration of
+`M` for the ideal `I`, and let `A' x` be `A`-algebras with `A' x ⊗[A] I → A' x ⊗[A] A` injective,
+such that every prime of `A` containing `I` is the preimage of a prime of some `A' x`. If the `i`-th
+step `N i` of `F` spans `(I (A' x)) ^ i (A' x ⊗[A] M)` for every `x`, then `N i = I ^ i M`. -/
+theorem N_eq_pow_smul_top_of_forall_baseChange (F : I.DemazureFiltration μ M) {X : Type*}
+    (A' : X → Type*) [∀ x, CommRing (A' x)] [∀ x, Algebra A (A' x)]
+    (hI : ∀ x, Injective (I.subtype.lTensor (A' x)))
+    (hX : PrimeSpectrum.zeroLocus (I : Set A) ⊆
+      ⋃ x, Set.range (PrimeSpectrum.comap (algebraMap A (A' x)))) {i : ℕ}
+    (h : ∀ x, (F.N i).baseChange (A' x) = I.map (algebraMap A (A' x)) ^ i • ⊤) :
+    F.N i = I ^ i • ⊤ := by
+  refine le_antisymm ?_ (F.pow_smul_top_le i)
+  rw [← Submodule.comap_subtype_eq_top, ← Submodule.Quotient.subsingleton_iff,
+    ← support_eq_empty_iff (R := A), Set.eq_empty_iff_forall_notMem]
+  -- The quotient `C` of `N i` by `I ^ i M` is finite and killed by a power of `I`.
+  set C := ↥(F.N i) ⧸ (I ^ i • ⊤ : Submodule A M).comap (F.N i).subtype
+  have := F.finite_N i
+  intro q hq
+  have hIq : I ≤ q.asIdeal := by
+    refine Ideal.IsPrime.le_of_pow_le (n := univ.sup μ)
+      (le_trans (fun a ha ↦ mem_annihilator.2 fun c ↦ ?_) (annihilator_le_of_mem_support hq))
+    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+    have hy : a • (y : M) ∈ F.N (univ.sup μ + i) :=
+      F.pow_smul_le _ i (Submodule.smul_mem_smul ha y.property)
+    rw [F.N_eq_bot_of_forall_le _ fun j ↦ (le_sup (mem_univ j)).trans (Nat.le_add_right _ _),
+      Submodule.mem_bot] at hy
+    rw [← Submodule.Quotient.mk_smul, show a • y = 0 from Subtype.ext hy,
+      Submodule.Quotient.mk_zero]
+  obtain ⟨x, Q, rfl⟩ := Set.mem_iUnion.1 (hX hIq)
+  -- The base change of `C` to `A' x` is the quotient of the span of `N i` by the span of `I ^ i M`,
+  -- and these spans agree.
+  have hC : Subsingleton (A' x ⊗[A] C) := by
+    have : Subsingleton (((F.N i).baseChange (A' x)).Subquotient
+        ((I ^ i • ⊤ : Submodule A M).baseChange (A' x))) :=
+      Submodule.Quotient.subsingleton_iff.2 <| Submodule.comap_subtype_eq_top.2 <| by
+        rw [Submodule.baseChange_pow_smul_top, h]
+    exact (Submodule.baseChangeSubquotientEquiv (F.lTensor_subtype_N_injective (hI x) i)
+      (.inl (F.pow_smul_top_le i))).toEquiv.subsingleton
+  let q := PrimeSpectrum.comap (algebraMap A (A' x)) Q
+  have hfib : finrank q.asIdeal.ResidueField (q.asIdeal.Fiber C) = 0 :=
+    (Q.asIdeal.finrank_fiber_baseChange (R := A) (M := C)).symm.trans finrank_zero_of_subsingleton
+  exact not_subsingleton_iff_nontrivial.2
+    ((mem_support_iff_nontrivial_residueField_tensorProduct q).1 hq) (finrank_zero_iff.1 hfib)
 
 end Ideal.DemazureFiltration

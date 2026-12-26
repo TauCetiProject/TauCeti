@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.ProductRandomization
 public import TauCeti.Probability.RandomSums.CoefficientLaw
+import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.Lp.Indicator
+import TauCeti.Probability.RandomSums.Bochner
 import TauCeti.Probability.RandomSums.Norm.Index
 import TauCeti.Probability.RandomSums.UnitRandomization
 
@@ -44,11 +47,26 @@ upper bound passes through independent entries and uses the contraction principl
 four estimates hold at every moment, including infinity, except that the upper bound needs
 `1 ≤ s`. Zero padding reduces rectangular arrays to square ones.
 
+For every coefficient law the mask constants are stable under embeddings, and for a σ-finite
+law under passage to Bochner spaces:
+
+* `TauCeti.TypeCotype.maskConst_le_of_distortion`: a linear embedding of `E` into `F` with
+  distortion `D` gives `maskConst E ≤ D * maskConst F`;
+* `TauCeti.TypeCotype.maskConst_Lp_eq`: for `1 ≤ s < ∞` and a measure with a set of finite
+  positive measure, `Lˢ(μ; E)` has the same mask constants as `E` at the matching moment `s`.
+
+For the upper bound `TauCeti.TypeCotype.maskConst_Lp_le`, Fubini's theorem
+(`MeasureTheory.Measure.doubleNorm_Lp_eq_eLpNorm_doubleNorm`) writes the double random norm in
+`Lˢ(μ; E)` as the `Lˢ(μ)` norm of the pointwise double random norms in `E`; when the latter norm
+is finite, the pointwise norms are finite almost everywhere and the finite test applies there.
+The lower bound `TauCeti.TypeCotype.maskConst_le_maskConst_Lp` embeds `E` by the indicator of a
+set of finite positive measure, which multiplies all norms by the same factor.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
   Springer, 2017, §7.5.a, Definitions 7.5.1–7.5.2 and Proposition 7.5.4, pp. 130–132, and
-  Definition 7.5.7, p. 136.
+  Definition 7.5.7, p. 136, and Proposition 7.5.8, p. 136.
 -/
 
 public noncomputable section
@@ -298,5 +316,124 @@ theorem maskConst_full_le_alphaPlus_mul_alphaMinus (hν : IsUnitLaw ν) (hs : 1 
     _ = alphaPlus E ν s * alphaMinus E ν s * doubleNorm ν s x := by ring
 
 end UnitLaw
+
+section Transport
+
+variable {𝕜 E F : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
+  [SecondCountableTopology 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {ν : Measure 𝕜} {M : Mask} {s : ℝ≥0∞}
+
+/-- **Transport of mask constants.** For every coefficient law, a linear map from `E` into `F`
+with a common positive lower scale `b` and upper scale `D * b` transports the mask constants with
+loss at most the distortion `D`, at every moment, including infinity. -/
+theorem maskConst_le_of_distortion (f : E →ₗ[𝕜] F) {b D : ℝ≥0}
+    (hb : 0 < b) (hlo : ∀ v, b * ‖v‖ ≤ ‖f v‖) (hhi : ∀ v, ‖f v‖ ≤ (D * b : ℝ≥0) * ‖v‖) :
+    maskConst E M ν s ≤ D * maskConst F M ν s := by
+  rw [maskConst_def]
+  refine iSup_le fun k ↦ iSup_le fun x ↦ iSup_le fun a ↦ iSup_le fun ha ↦ ?_
+  rcases eq_or_ne D 0 with rfl | hD
+  · -- With zero distortion the space `E` is trivial.
+    have h0 (v : E) : v = 0 := norm_le_zero_iff.1 <| le_of_mul_le_mul_left
+      ((hlo v).trans ((hhi v).trans (by simp))) (NNReal.coe_pos.2 hb)
+    rw [show a • x = 0 from funext fun ij ↦ h0 _, doubleNorm_zero, ENNReal.zero_div]
+    exact zero_le
+  have hK (v : E) : ‖v‖ ≤ (b⁻¹ : ℝ≥0) * ‖f v‖ := by
+    rw [NNReal.coe_inv, le_inv_mul_iff₀ (NNReal.coe_pos.mpr hb)]
+    exact hlo v
+  have hmap : (fun ij ↦ f ((a • x) ij)) = a • fun ij ↦ f (x ij) := by
+    funext ij
+    simp only [Pi.smul_apply', map_smul]
+  have hA : doubleNorm ν s (a • x) ≤
+      (b⁻¹ : ℝ≥0) * doubleNorm ν s (a • fun ij ↦ f (x ij)) := by
+    simpa only [ENNReal.ofReal_coe_nnreal, hmap] using f.doubleNorm_le_mul_comp hK (a • x)
+  have hB : doubleNorm ν s (fun ij ↦ f (x ij)) ≤ (D * b : ℝ≥0) * doubleNorm ν s x := by
+    simpa only [ENNReal.ofReal_coe_nnreal] using f.doubleNorm_comp_le hhi x
+  have hd : ((D * b : ℝ≥0) : ℝ≥0∞) ≠ 0 := by simp [hD, hb.ne']
+  calc doubleNorm ν s (a • x) / doubleNorm ν s x
+      ≤ (b⁻¹ : ℝ≥0) * doubleNorm ν s (a • fun ij ↦ f (x ij)) / doubleNorm ν s x :=
+        ENNReal.div_le_div_right hA _
+    _ = (b⁻¹ : ℝ≥0) * ((D * b : ℝ≥0) * (doubleNorm ν s (a • fun ij ↦ f (x ij)) /
+          ((D * b : ℝ≥0) * doubleNorm ν s x))) := by
+        rw [mul_div_assoc, ← mul_div_assoc ((D * b : ℝ≥0) : ℝ≥0∞),
+          ENNReal.mul_div_mul_left _ _ hd ENNReal.coe_ne_top]
+    _ ≤ (b⁻¹ : ℝ≥0) * ((D * b : ℝ≥0) * (doubleNorm ν s (a • fun ij ↦ f (x ij)) /
+          doubleNorm ν s (fun ij ↦ f (x ij)))) := by
+        gcongr
+    _ ≤ (b⁻¹ : ℝ≥0) * ((D * b : ℝ≥0) * maskConst F M ν s) := by
+        gcongr
+        exact div_le_maskConst _ ha
+    _ = D * maskConst F M ν s := by
+        rw [← mul_assoc, ← one_mul (((D * b : ℝ≥0) : ℝ≥0∞)), ← mul_assoc,
+          ENNReal.coe_inv_mul_mul_coe_mul hb.ne', mul_one]
+
+end Transport
+
+section Bochner
+
+variable {𝕜 E T : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
+  [SecondCountableTopology 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [MeasurableSpace T]
+  {μ : Measure T} {ν : Measure 𝕜} {M : Mask} {r s : ℝ≥0∞} {A : Set T}
+
+/-- **Mask constants of Bochner spaces, upper bound.** For a σ-finite coefficient law and a finite
+moment `1 ≤ s < ∞`, the mask constant of `Lˢ(μ; E)` at the matching moment `s` is at most that of
+`E`. The measure `μ` is arbitrary and `E` need not be complete. -/
+theorem maskConst_Lp_le [SigmaFinite ν] [Fact (1 ≤ s)] (hs : s ≠ ∞) :
+    maskConst (Lp E s μ) M ν s ≤ maskConst E M ν s := by
+  rw [maskConst_def (E := Lp E s μ)]
+  refine iSup_le fun k ↦ iSup_le fun x ↦ iSup_le fun a ↦ iSup_le fun ha ↦ ?_
+  rcases eq_or_ne (maskConst E M ν s) ∞ with hC | hC
+  · exact hC ▸ le_top
+  rcases eq_or_ne (doubleNorm ν s x) ∞ with hx | hx
+  · rw [hx, ENNReal.div_top]
+    exact zero_le
+  have hs₀ : s ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ s)).ne'
+  have hm (ij : Fin k × Fin k) : StronglyMeasurable (x ij) := Lp.stronglyMeasurable (x ij)
+  -- The pointwise double norms of `x` are almost everywhere finite.
+  have hfin : ∀ᵐ t ∂μ, doubleNorm ν s (fun ij ↦ x ij t) ≠ ∞ := by
+    rw [doubleNorm_Lp_eq_eLpNorm_doubleNorm hs,
+      ← lt_top_iff_ne_top, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hs₀ hs
+        (measurable_doubleNorm_apply hm).aestronglyMeasurable] at hx
+    filter_upwards [ae_lt_top ((measurable_doubleNorm_apply hm).pow_const _) hx.ne] with t ht
+    rw [ENNReal.rpow_lt_top_iff_of_pos (ENNReal.toReal_pos hs₀ hs)] at ht
+    exact ht.ne
+  -- The representatives of the entries of `a • x` are those of `x` multiplied by `a`.
+  have hcoe : ∀ᵐ t ∂μ, (fun ij ↦ (a • x) ij t) = a • fun ij ↦ x ij t := by
+    filter_upwards [ae_all_iff.2 fun ij ↦ Lp.coeFn_smul (a ij) (x ij)] with t ht
+    funext ij
+    simp only [Pi.smul_apply', ht ij, Pi.smul_apply]
+  refine ENNReal.div_le_of_le_mul ?_
+  rw [doubleNorm_Lp_eq_eLpNorm_doubleNorm hs, doubleNorm_Lp_eq_eLpNorm_doubleNorm hs,
+    eLpNorm_congr_ae (hcoe.mono fun t ht ↦ congrArg (doubleNorm ν s) ht)]
+  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' s ?_ ?_
+  · have hm' (ij : Fin k × Fin k) : StronglyMeasurable fun t ↦ a ij • x ij t :=
+      (hm ij).const_smul (a ij)
+    simp only [Pi.smul_def']
+    exact (measurable_doubleNorm_apply hm').aestronglyMeasurable
+  · filter_upwards [hfin] with t ht
+    simpa only [eNorm_eq_self] using (ENNReal.div_le_iff_le_mul (.inr hC) (.inl ht)).1
+      (div_le_maskConst (fun ij ↦ x ij t) ha)
+
+/-- **Bochner spaces contain the fibre.** If `μ` has a measurable set of finite positive measure,
+then for every coefficient law the mask constant of `E` is at most that of `Lʳ(μ; E)`, for every
+`1 ≤ r ≤ ∞` and every moment `s`. -/
+theorem maskConst_le_maskConst_Lp [Fact (1 ≤ r)] (hA : MeasurableSet A) (hA₀ : μ A ≠ 0)
+    (hA₁ : μ A ≠ ∞) : maskConst E M ν s ≤ maskConst (Lp E r μ) M ν s := by
+  have hr₀ : r ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne'
+  have hb : 0 < μ.real A ^ (1 / r.toReal) := Real.rpow_pos_of_pos (ENNReal.toReal_pos hA₀ hA₁) _
+  simpa using maskConst_le_of_distortion (M := M) (s := s) (ν := ν) (indicatorConstLpₗ 𝕜 r hA hA₁)
+    (D := 1) (Real.toNNReal_pos.mpr hb)
+    (fun v ↦ by rw [norm_indicatorConstLpₗ hr₀ hA₀, Real.coe_toNNReal _ hb.le])
+    (fun v ↦ by rw [one_mul, norm_indicatorConstLpₗ hr₀ hA₀, Real.coe_toNNReal _ hb.le])
+
+/-- **Mask constants of Bochner spaces.** If `μ` has a measurable set of finite positive measure,
+then for a σ-finite coefficient law and `1 ≤ s < ∞`, the mask constant of `Lˢ(μ; E)` at the
+matching moment `s` equals that of `E`. In particular the contraction constant `αₛ` and the
+triangular truncation constant `Δₛ` of `Lˢ(μ; E)` are those of `E`. -/
+theorem maskConst_Lp_eq [SigmaFinite ν] [Fact (1 ≤ s)] (hs : s ≠ ∞)
+    (hA : MeasurableSet A) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) :
+    maskConst (Lp E s μ) M ν s = maskConst E M ν s :=
+  le_antisymm (maskConst_Lp_le hs) (maskConst_le_maskConst_Lp hA hA₀ hA₁)
+
+end Bochner
 
 end TauCeti.TypeCotype

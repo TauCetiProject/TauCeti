@@ -14,12 +14,10 @@ import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.Coordinate
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Points
 import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.FiniteIndex
 import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.FiniteSubgroup
-import TauCeti.Algebra.AlgebraicGroup.Reductive.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
-import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
+import TauCeti.Algebra.AlgebraicGroup.Reductive.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Embedding
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.NormalSubgroup
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -158,13 +156,8 @@ theorem linearlyReductiveCommHopfAlgProperty.unipotentRadicalDefiningIdeal_eq_au
 finite-type affine group is reductive, in every characteristic. -/
 theorem linearlyReductiveCommHopfAlgProperty.reductive_identityComponent
     [IsReduced H] (hH : linearlyReductiveCommHopfAlgProperty k H.obj) :
-    reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.identityComponent H) := by
-  rw [reductiveCommHopfAlgProperty_iff_unipotentRadicalDefiningIdeal_eq_augmentation]
-  refine ⟨(smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _),
-    FiniteTypeCommHopfAlgCat.geometricallyConnected_identityComponent H, ?_⟩
-  exact FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_quotient_eq_augmentation_of_isNormal
-    H _ (FiniteTypeCommHopfAlgCat.isNormal_identityComponentHopfIdeal H)
+    reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.identityComponent H) :=
+  H.reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmentation
     hH.unipotentRadicalDefiningIdeal_eq_augmentation
 
 end AlgClosed

@@ -24,7 +24,8 @@ compare them:
 
 * `blockLaw μ X k` — the law of the finite selection `(X (k 0), …, X (k (m - 1)))`, for an
   arbitrary index type;
-* `prefixLaw μ X n` — the law of the first `n` coordinates;
+* `TauCeti.blockLabel X n` — the first `n` coordinates of the process as a tuple;
+* `prefixLaw μ X n` — the law of that tuple (`MeasureTheory.Measure.map_blockLabel`);
 * `pathLaw μ X` — the law of the whole path `ω ↦ (i ↦ X i ω)`;
 * `blockLaw_congr`, `prefixLaw_congr`, `pathLaw_congr` — invariance of these laws under
   coordinatewise almost-everywhere equality;
@@ -38,15 +39,14 @@ compare them:
 * `map_finSnoc_map_prefix_eval` — appending the coordinate at time `n` to the first `n`
   coordinates with `Fin.snoc` turns their joint law into the law of the first `n + 1`.
 
-The definitions are hypothesis-light; measurability hypotheses enter only in the lemmas that
-compose `Measure.map`s (`map_prefixProj_pathLaw`, `map_blockLaw`, `map_reindex_pathLaw`,
-`MeasureTheory.Measure.map_permReindex_pathLaw`, …).
+Measurability hypotheses enter when proving that process maps are measurable or when
+evaluating and composing pushforwards, as in `measurable_blockLabel` and `map_prefixProj_pathLaw`.
 Nothing here mentions a symmetry of the process: the exchangeability predicates built on these
 laws live in `TauCeti.Probability.Exchangeability.Basic`.
 
 The laws and path-space maps are adapted from the `cameronfreer/exchangeability` sources pinned
 at `e0532e59ceff23edab44dda9ab0655debbc9cc22`, with Tau Ceti API names and hypotheses;
-`prefixSplitEquiv` is not taken from those sources.
+`prefixSplitEquiv` and `TauCeti.blockLabel` are independent additions.
 -/
 
 public section
@@ -439,5 +439,44 @@ theorem map_prefixLaw_castLE (μ : Measure Ω) {X : ℕ → Ω → α} {m n : �
   exact (prefixLaw_def μ X m).symm
 
 end Probability
+
+variable {Ω ι : Type*}
+
+/-- The first `n` letters of a source, in order starting at time zero. -/
+def blockLabel (X : ℕ → Ω → ι) (n : ℕ) : Ω → Fin n → ι :=
+  Probability.prefixProj ι n ∘ Function.swap X
+
+/-- Coordinate `i` of a block is the letter at time `i`. -/
+@[simp]
+theorem blockLabel_apply (X : ℕ → Ω → ι) (n : ℕ) (ω : Ω) (i : Fin n) :
+    blockLabel X n ω i = X i ω := by
+  simp only [blockLabel, Function.comp_apply, Probability.prefixProj_apply, Function.swap]
+
+/-- The block as a single tuple-valued map, for use with joint laws. -/
+theorem blockLabel_def (X : ℕ → Ω → ι) (n : ℕ) :
+    blockLabel X n = fun ω (i : Fin n) ↦ X i ω := by
+  funext ω i
+  exact blockLabel_apply X n ω i
+
+/-- A block is measurable if its first `n` letters are measurable. -/
+@[fun_prop]
+theorem measurable_blockLabel [MeasurableSpace Ω] [MeasurableSpace ι] {X : ℕ → Ω → ι}
+    {n : ℕ} (hX : ∀ i : Fin n, Measurable (X i)) : Measurable (blockLabel X n) := by
+  rw [blockLabel_def]
+  exact Measurable.of_eval hX
+
+/-- A block is almost everywhere measurable if its first `n` letters are. -/
+@[fun_prop]
+theorem aemeasurable_blockLabel [MeasurableSpace Ω] [MeasurableSpace ι] {μ : Measure Ω}
+    {X : ℕ → Ω → ι} {n : ℕ} (hX : ∀ i : Fin n, AEMeasurable (X i) μ) :
+    AEMeasurable (blockLabel X n) μ := by
+  rw [blockLabel_def]
+  exact AEMeasurable.of_eval hX
+
+/-- The law of the block of the first `n` letters is the prefix law of the process. -/
+theorem _root_.MeasureTheory.Measure.map_blockLabel [MeasurableSpace Ω] [MeasurableSpace ι]
+    (μ : Measure Ω) (X : ℕ → Ω → ι) (n : ℕ) :
+    μ.map (blockLabel X n) = Probability.prefixLaw μ X n := by
+  rw [blockLabel_def, Probability.prefixLaw_def, Probability.blockLaw_def]
 
 end TauCeti
