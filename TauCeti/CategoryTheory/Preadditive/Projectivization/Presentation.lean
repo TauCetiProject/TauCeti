@@ -45,25 +45,10 @@ theorem preadditiveCoyonedaObj_map_bijective_of_presentation
     {d : U ⟶ V} {p : V ⟶ X} {w : d ≫ p = 0}
     (hp : IsColimit (CokernelCofork.ofπ p w)) [Epi ((preadditiveCoyonedaObj T).map p)]
     (Y : C) : Function.Bijective ((preadditiveCoyonedaObj T).map : (X ⟶ Y) → _) := by
-  let H := preadditiveCoyonedaObj T
-  have : Epi p := epi_of_isColimit_cofork hp
-  have h := preadditiveCoyonedaObj_map_bijective hV Y
-  constructor
-  · intro f g e
-    apply (cancel_epi p).1
-    apply h.1
-    rw [Functor.map_comp, Functor.map_comp, e]
-  · intro φ
-    obtain ⟨f, hf⟩ := h.2 (H.map p ≫ φ)
-    have hdf : d ≫ f = 0 := by
-      apply (preadditiveCoyonedaObj_map_bijective hU Y).1
-      rw [Functor.map_comp, hf, ← Category.assoc, ← Functor.map_comp, w,
-        Functor.map_zero, zero_comp, Functor.map_zero]
-    obtain ⟨g, hg⟩ := CokernelCofork.IsColimit.desc' hp f hdf
-    -- The cofork projection is p by definition.
-    have hg : p ≫ g = f := hg
-    refine ⟨g, (cancel_epi (H.map p)).1 ?_⟩
-    rw [← Functor.map_comp, hg, hf]
+  -- A cokernel is the coequalizer of the given morphism and zero.
+  exact (preadditiveCoyonedaObj T).map_bijective_of_coequalizer
+    (w := show d ≫ p = (0 : U ⟶ V) ≫ p by rw [w, zero_comp]) hp
+    (preadditiveCoyonedaObj_map_bijective hU Y).1 (preadditiveCoyonedaObj_map_bijective hV Y)
 
 end
 

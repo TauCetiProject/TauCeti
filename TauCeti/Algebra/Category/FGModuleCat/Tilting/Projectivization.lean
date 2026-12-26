@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FGModuleCat.Projectivization
 public import TauCeti.Algebra.Category.FGModuleCat.Tilting.Perpendicular
 public import TauCeti.CategoryTheory.Preadditive.Projectivization.Presentation
 
