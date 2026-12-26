@@ -102,8 +102,8 @@ theorem isConnectingTrajectory_preglue_add_continuousValue (hq : 2 < q) (hqt : q
   have hw : ContDiff ℝ (⊤ : ℕ∞) (preglue x u v R) := contDiff_preglue hxs hu.contDiff hv.contDiff
   have hwper := periodic_preglue (R := R) hu.right_periodic hu.periodic hv.periodic
   obtain ⟨hsm, hfl⟩ :=
-    ω.contDiff_add_continuousValue_and_isComplexLinearMap_perturbedFDeriv_of_ae_floer hq hqt hH
-      hHper hJ hJper hw hwper hξ
+    ω.contDiff_add_continuousValue_and_isComplexLinearMap_perturbedFDeriv_of_ae_floer hq hqt
+      le_top hH hHper hJ hJper hw hwper hξ
   have hξs : ContDiff ℝ (⊤ : ℕ∞) (continuousValue q ξ) := by
     simpa only [add_sub_cancel_left] using hsm.sub hw
   -- The correction decays at both ends, where `w_R` is a translate of `u` or of `v`.

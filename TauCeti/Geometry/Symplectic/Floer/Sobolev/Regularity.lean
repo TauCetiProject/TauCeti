@@ -184,34 +184,34 @@ theorem floerOperator_add_continuousValue_eq_zero_of_ae_floer (ω : SymplecticFo
   exact congrFun ((hFc.ae_eq_iff_eq volume continuous_const).1 hvol) z
 
 /-- **Weak solutions near a smooth cylinder are smooth solutions**, for almost complex
-structures `J_t` and the cylindrical datum `H_t dt` of period one in `t`. Let `2 < p < ∞`, let `w`
-be a smooth map of period one in `t`, and let `ξ ∈ W^{1,p}(ℝ × S¹, V)` with continuous
+structures `J_t` and the cylindrical datum `H_t dt` of period one in `t`. Let `2 < p < ∞` and
+`1 ≤ ℓ ≤ ∞`, let `J` be of class `C^ℓ` and `H` of class `C^(ℓ+1)`, jointly in all variables, let `w`
+be a `C^ℓ` map of period one in `t`, and let `ξ ∈ W^{1,p}(ℝ × S¹, V)` with continuous
 representative `ξ` be such that `w + ξ` solves the Floer equation
 `∂s w + ξ_s + J_t(w + ξ) (∂t w + ξ_t - X_{H_t}(w + ξ)) = 0` almost everywhere on the strip. Then
-`w + ξ` is smooth, and its perturbed derivative is complex linear at every point: it solves the
-Floer equation everywhere. -/
+`w + ξ` is of class `C^ℓ`, and its perturbed derivative is complex linear at every point: it solves
+the Floer equation everywhere. -/
 theorem contDiff_add_continuousValue_and_isComplexLinearMap_perturbedFDeriv_of_ae_floer
-    (ω : SymplecticForm V) (hp : 2 < p) (hpt : p ≠ ∞) {H : ℝ → V → ℝ}
+    (ω : SymplecticForm V) (hp : 2 < p) (hpt : p ≠ ∞) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ) {H : ℝ → V → ℝ}
     {J : ℝ → V → AlmostComplexStructure V}
-    (hH : ContDiff ℝ (⊤ : ℕ∞) (Function.uncurry H)) (hHper : Function.Periodic H 1)
-    (hJ : ContDiff ℝ (⊤ : ℕ∞)
-      (fun y : ℝ × V ↦ (J y.1 y.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Function.Periodic J 1) {w : ℝ × ℝ → V} (hw : ContDiff ℝ (⊤ : ℕ∞) w)
+    (hH : ContDiff ℝ (ℓ + 1) (Function.uncurry H)) (hHper : Function.Periodic H 1)
+    (hJ : ContDiff ℝ ℓ (fun y : ℝ × V ↦ (J y.1 y.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Function.Periodic J 1) {w : ℝ × ℝ → V} (hw : ContDiff ℝ ℓ w)
     (hwper : ∀ s, Function.Periodic (fun t ↦ w (s, t)) 1) {ξ : CylinderSobolev.W1p V p}
     (hξ : ∀ᵐ z ∂stripMeasure,
       fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 +
           (J z.2 (w z + continuousValue p ξ z)).toLinearMap.toContinuousLinearMap
             (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.2 -
               ω.hamiltonianVectorField (H z.2) (w z + continuousValue p ξ z)) = 0) :
-    ContDiff ℝ (⊤ : ℕ∞) (fun z ↦ w z + continuousValue p ξ z) ∧
+    ContDiff ℝ ℓ (fun z ↦ w z + continuousValue p ξ z) ∧
       ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (J z.2 (w z + continuousValue p ξ z)) (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2)
           (fun z ↦ w z + continuousValue p ξ z) z : ℝ × ℝ →ₗ[ℝ] V) := by
   let J' : ℝ × ℝ → V → V →L[ℝ] V := fun z y ↦ (J z.2 y).toLinearMap.toContinuousLinearMap
   let Kt : ℝ × ℝ → V → ℝ := fun z ↦ H z.2
-  have hJ' : ContDiff ℝ (⊤ : ℕ∞) fun y : (ℝ × ℝ) × V ↦ J' y.1 y.2 :=
+  have hJ' : ContDiff ℝ ℓ fun y : (ℝ × ℝ) × V ↦ J' y.1 y.2 :=
     hJ.comp (contDiff_fst.snd.prodMk contDiff_snd)
-  have hKt : ContDiff ℝ ((⊤ : ℕ∞) + 1) (Function.uncurry Kt) :=
+  have hKt : ContDiff ℝ (ℓ + 1) (Function.uncurry Kt) :=
     hH.comp (g := Function.uncurry H) (f := fun y : (ℝ × ℝ) × V ↦ (y.1.2, y.2))
       (contDiff_fst.snd.prodMk contDiff_snd)
   have hJ2 : ∀ᵐ z ∂stripMeasure,
@@ -229,10 +229,10 @@ theorem contDiff_add_continuousValue_and_isComplexLinearMap_perturbedFDeriv_of_a
     hξ.mono fun z hz ↦ by
       rw [hamiltonianVectorField_const, Pi.zero_apply, sub_zero]
       exact hz
-  exact ⟨ω.contDiff_add_continuousValue_of_ae_floer hp hpt le_top hJ' contDiff_const hKt hJper'
+  exact ⟨ω.contDiff_add_continuousValue_of_ae_floer hp hpt hℓ hJ' contDiff_const hKt hJper'
       (fun _ _ ↦ rfl) hKtper hw hwper ξ hJ2 hξ',
     fun z ↦ (ω.floerOperator_eq_zero_iff (fun z ↦ J z.2) (fun _ _ ↦ 0) Kt _ z).1
-      (ω.floerOperator_add_continuousValue_eq_zero_of_ae_floer hp hpt le_top hJ' contDiff_const hKt
+      (ω.floerOperator_add_continuousValue_eq_zero_of_ae_floer hp hpt hℓ hJ' contDiff_const hKt
         hJper' (fun _ _ ↦ rfl) hKtper hw hwper ξ hJ2 hξ' z)⟩
 
 /-- **Classical Floer cylinders are weak solutions.** Let `2 < p < ∞`, let `w` and `u'` be
