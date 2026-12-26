@@ -39,6 +39,13 @@ theorem normalVelocity_def (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fi
     normalVelocity d ε Z i j =
       inner ℝ ((Z i).2 - (Z j).2) (contactNormal d ε (Z i).1 (Z j).1) := (rfl)
 
+/-- In Euclidean space the normal velocity is the inner product of the relative position and the
+relative velocity, divided by the diameter. -/
+theorem normalVelocity_euclidean (ε : ℝ)
+    (Z : Fin N → EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d)) (i j : Fin N) :
+    normalVelocity d ε Z i j = ε⁻¹ * inner ℝ ((Z i).1 - (Z j).1) ((Z i).2 - (Z j).2) := by
+  rw [normalVelocity_def, contactNormal_euclidean, real_inner_smul_right, real_inner_comm]
+
 /-- Normal relative velocity is unchanged by exchanging the two labels. -/
 theorem normalVelocity_swap (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i j : Fin N) :
     normalVelocity d ε Z j i = normalVelocity d ε Z i j := by

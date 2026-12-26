@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HardSphere.Trajectory.Basic
+import Mathlib.Tactic.FinCases
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
+import TauCeti.Dynamics.HardSphere.Configurations.Contact.SignedScatter
+import TauCeti.Dynamics.HardSphere.FreeFlow.Euclidean
 import TauCeti.Order.Interval.Set.UnorderedInterval
 
 /-!
@@ -16,7 +20,8 @@ free motion of `W` is strictly separated at the positive times of a set `J` and 
 scattering `σ_M W` at the negative times of `J`, then the path that follows the free motion of
 `σ_M W` before time `0` and that of `W` from time `0` on is a hard-sphere trajectory on `J`
 (`TauCeti.HardSphere.isTrajectory_freeFlow_ite`). So there are trajectories with
-contacts; an example is the head-on collision of two spheres in `ℝᵈ`.
+contacts. For two spheres in `ℝᵈ` in outgoing contact the separation holds at all times
+(`TauCeti.HardSphere.isTrajectory_freeFlow_ite_fin_two`).
 -/
 
 public section
@@ -157,5 +162,36 @@ theorem isTrajectory_freeFlow_ite (hW : W ∈ hardCoreSet ε N) (hM : IsContactM
       rcases h0.lt_or_gt with h | h
       · simp only [h, h.le, ↓reduceIte]
       · simp only [h.le.not_gt, h.not_ge, ↓reduceIte]
+
+/-- **The collision of two spheres in Euclidean space.** Let `W` be a state of two spheres at
+distance `ε` whose relative position and velocity have a positive inner product. The path that
+follows the free motion of the contact scattering of `W` before time `0` and that of `W` from time
+`0` on is a trajectory on `ℝ`. -/
+theorem isTrajectory_freeFlow_ite_fin_two
+    {W : Fin 2 → EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d)}
+    (hW : ‖(W 0).1 - (W 1).1‖ = ε)
+    (hout : 0 < inner ℝ ((W 0).1 - (W 1).1) ((W 0).2 - (W 1).2)) :
+    IsTrajectory d ε univ fun t ↦
+      freeFlow d (EuclideanSpace ℝ (Fin d)) 2 t (if t < 0 then contactScatter d ε W else W) := by
+  have hε : 0 < ε := hW ▸ norm_pos_iff.2 fun h ↦ by simp [h] at hout
+  have hmem : s(0, 1) ∈ contactPairs ε W :=
+    mk_mem_contactPairs.2 ⟨by decide, (dist_eq_norm _ _).trans hW⟩
+  have hn : 0 < normalVelocity d ε W 0 1 := by
+    rw [normalVelocity_euclidean]
+    positivity
+  refine isTrajectory_freeFlow_ite (mem_hardCoreSet_two_iff.2 hW.ge)
+    (isContactMatching_fin_two ε W) (fun i j hij ↦ ?_) (fun t _ ht ↦ ?_) fun t _ ht ↦ ?_
+  · have hne := (mk_mem_contactPairs.1 hij).1
+    fin_cases i <;> fin_cases j
+    exacts [absurd rfl hne, hn, normalVelocity_swap (d := d) ε W 0 1 ▸ hn, absurd rfl hne]
+  · have hn' := normalVelocity_contactScatter (d := d) (isContactMatching_fin_two ε W) hmem
+    rw [normalVelocity_euclidean, normalVelocity_euclidean] at hn'
+    rw [freeFlow_mem_openHardCoreSet_two_iff]
+    simp only [contactScatter_fst] at hn' ⊢
+    refine hW.symm.trans_lt (norm_lt_norm_add_smul_of_mul_inner_pos (mul_pos_of_neg_of_neg ht ?_))
+    have : 0 < ε⁻¹ := inv_pos.2 hε
+    nlinarith
+  · exact (freeFlow_mem_openHardCoreSet_two_iff t).2
+      (hW.symm.trans_lt (norm_lt_norm_add_smul_of_mul_inner_pos (mul_pos ht hout)))
 
 end TauCeti.HardSphere

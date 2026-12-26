@@ -46,18 +46,6 @@ theorem mk_mem_contactPairs_outgoing : s(0, 1) ∈ contactPairs 1 outgoing := by
   refine ⟨by decide, ?_⟩
   simp [outgoing, dist_eq_norm]
 
-/-- Two labels always form a contact matching: the only possible pair is `{0, 1}`. -/
-theorem isContactMatching_outgoing : IsContactMatching 1 outgoing := by
-  have h : ∀ p ∈ contactPairs (1 : ℝ) outgoing, p = s(0, 1) := by
-    intro p hp
-    induction p using Sym2.ind with
-    | mk i j =>
-      have hij := (mk_mem_contactPairs.1 hp).1
-      fin_cases i <;> fin_cases j <;> simp_all [Sym2.eq_swap]
-  rw [isContactMatching_iff]
-  intro p hp q hq hpq
-  exact absurd ((h p hp).trans (h q hq).symm) hpq
-
 /-- The contact normal is `ν₀₁ = (1, 0)`. -/
 theorem contactNormal_outgoing :
     contactNormal 2 1 (outgoing 0).1 (outgoing 1).1 = e₀ := by
@@ -66,7 +54,8 @@ theorem contactNormal_outgoing :
 /-- **Check: the contact scattering exchanges the velocities**, `σ_M V = (0, (1, 0))`. -/
 theorem contactScatter_outgoing :
     (contactScatter 2 1 outgoing 0).2 = 0 ∧ (contactScatter 2 1 outgoing 1).2 = e₀ := by
-  have h := contactScatter_pair (d := 2) isContactMatching_outgoing mk_mem_contactPairs_outgoing
+  have h := contactScatter_pair (d := 2) (isContactMatching_fin_two 1 outgoing)
+    mk_mem_contactPairs_outgoing
   rw [contactNormal_outgoing, scatter_apply] at h
   simp only [outgoing, Matrix.cons_val_zero, Matrix.cons_val_one, sub_zero,
     inner_e₀_self, one_smul, sub_self, zero_add, Prod.mk.injEq] at h
