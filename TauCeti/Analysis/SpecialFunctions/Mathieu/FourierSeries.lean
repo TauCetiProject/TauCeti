@@ -39,6 +39,9 @@ Fourier coefficients of the Mathieu functions rest.
 * `TauCeti.tsum_mul_cexp_I_mul_add_pi`, `TauCeti.fourierCoeffOn_tsum_mul_cexp_I_mul`: the series
   `∑ c_n e^{i(ν+2n)z}` picks up the factor `e^{iπν}` under `z ↦ z + π`, and for `∑ ‖c_n‖ < ∞`
   its `c_n` are the Fourier coefficients on `[0, π]` of `e^{-iνx} ∑ c_n e^{i(ν+2n)x}`.
+* `TauCeti.superGeometricDecay_of_forall_ofReal_eq_tsum_I_mul`: if `∑ ‖c_n‖ < ∞` and the sum of the
+  series on the real line extends to an entire function, then `c` decays faster than every
+  geometric sequence.
 * `TauCeti.IsMathieuSolution.isMathieuRecurrence_fourierCoeffOn`: the Fourier coefficients on
   `[0, π]` of `e^{-iνx} w(x)`, for a Floquet solution `w`, solve the recurrence;
   `TauCeti.IsMathieuSolution.superGeometricDecay_fourierCoeffOn` and
@@ -98,31 +101,24 @@ theorem isMathieuRecurrence_def : IsMathieuRecurrence a q ν c ↔
 
 section Decay
 
-private lemma norm_two_mul_intCast (n : ℤ) : ‖(2 : ℂ) * n‖ = 2 * n.natAbs := by
-  rw [norm_mul, Complex.norm_two, Complex.norm_intCast, Nat.cast_natAbs, Int.cast_abs]
-
-private lemma two_mul_natAbs_le_norm_add (ν : ℂ) (n : ℤ) :
-    2 * n.natAbs ≤ ‖ν + 2 * n‖ + ‖ν‖ := by
-  have h := norm_sub_le (ν + 2 * n) ν
-  rwa [add_sub_cancel_left, norm_two_mul_intCast] at h
-
 /-- For `|n|` large, the coefficient `a - (ν + 2n)²` of the recurrence dominates `2‖q‖ / r`. -/
 private lemma two_mul_norm_le_mul_norm_sub_sq {r : ℝ} (hr : 0 < r) {n : ℤ}
     (hn : ⌈‖ν‖ + ‖a‖ + 2 * ‖q‖ / r⌉₊ + 1 ≤ n.natAbs) :
     2 * ‖q‖ ≤ r * ‖a - (ν + 2 * n) ^ 2‖ ∧ 0 < ‖a - (ν + 2 * n) ^ 2‖ := by
-  have h1 : ‖ν‖ + ‖a‖ + 2 * ‖q‖ / r + 1 ≤ n.natAbs := by
-    have hc := Nat.le_ceil (‖ν‖ + ‖a‖ + 2 * ‖q‖ / r)
-    have hn' : ((⌈‖ν‖ + ‖a‖ + 2 * ‖q‖ / r⌉₊ + 1 : ℕ) : ℝ) ≤ n.natAbs := by exact_mod_cast hn
-    push_cast at hn'
-    linarith
   have hq : 0 ≤ 2 * ‖q‖ / r := by positivity
-  have h2 := two_mul_natAbs_le_norm_add ν n
-  have h3 : ‖ν‖ + ‖a‖ + 2 * ‖q‖ / r + 1 ≤ ‖ν + 2 * n‖ := by
-    linarith [norm_nonneg ν, norm_nonneg a]
-  have h4 : ‖ν + 2 * n‖ ≤ ‖ν + 2 * n‖ ^ 2 := by nlinarith [norm_nonneg a]
+  have h1 : ‖ν‖ + ‖a‖ + 2 * ‖q‖ / r + 1 ≤ n.natAbs := by
+    refine le_trans ?_ (Nat.cast_le.2 hn)
+    rw [Nat.cast_add_one]
+    gcongr
+    exact Nat.le_ceil _
+  have h3 : ‖a‖ + 2 * ‖q‖ / r + 1 ≤ ‖ν + 2 * n‖ := by
+    have hfreq := norm_mul_natAbs_le_norm_add ν 2 n
+    rw [Complex.norm_two] at hfreq
+    linarith only [h1, hfreq, Nat.cast_nonneg (α := ℝ) n.natAbs]
   have h5 : ‖ν + 2 * n‖ ^ 2 - ‖a‖ ≤ ‖a - (ν + 2 * n) ^ 2‖ := by
     rw [norm_sub_rev, ← norm_pow]
     exact norm_sub_norm_le _ _
+  have h4 : ‖ν + 2 * n‖ ≤ ‖ν + 2 * n‖ ^ 2 := by nlinarith [norm_nonneg a]
   have h6 : 2 * ‖q‖ / r + 1 ≤ ‖a - (ν + 2 * n) ^ 2‖ := by linarith [norm_nonneg ν]
   have h7 : r * (2 * ‖q‖ / r) = 2 * ‖q‖ := by field_simp
   refine ⟨?_, by linarith [h6]⟩
@@ -133,43 +129,17 @@ DLMF 28.2.19 decays faster than every geometric sequence: for every `r > 0` ther
 `‖c_n‖ ≤ C r^{|n|}` for all `n`. -/
 theorem IsMathieuRecurrence.superGeometricDecay (h : IsMathieuRecurrence a q ν c) {M : ℝ}
     (hM : ∀ n, ‖c n‖ ≤ M) : SuperGeometricDecay c := by
-  refine superGeometricDecay_def.2 fun r hr ↦ ?_
-  wlog hr1 : r ≤ 1 generalizing r
-  · obtain ⟨C, hC⟩ := this 1 one_pos le_rfl
-    have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
-    refine ⟨C, fun n ↦ (hC n).trans ?_⟩
-    rw [one_pow, mul_one]
-    exact le_mul_of_one_le_right hC0 (one_le_pow₀ (by linarith))
-  set N₀ : ℕ := ⌈‖ν‖ + ‖a‖ + 2 * ‖q‖ / r⌉₊ + 1
-  set M' := max M 0
-  -- If `|n| ≥ N₀ + k`, then `‖c n‖ ≤ M' r^k`, by induction on `k`.
-  have key (k : ℕ) : ∀ n : ℤ, N₀ + k ≤ n.natAbs → ‖c n‖ ≤ M' * r ^ k := by
-    induction k with
-    | zero => exact fun n _ ↦ by rw [pow_zero, mul_one]; exact (hM n).trans (le_max_left _ _)
-    | succ k ih =>
-      intro n hn
-      obtain ⟨hq, hpos⟩ := two_mul_norm_le_mul_norm_sub_sq (a := a) (q := q) (ν := ν) hr
-        (n := n) (by omega)
-      have hm := ih (n - 1) (by omega)
-      have hp := ih (n + 1) (by omega)
-      have hrec : ‖a - (ν + 2 * n) ^ 2‖ * ‖c n‖ = ‖q‖ * ‖c (n - 1) + c (n + 1)‖ := by
+  refine .of_norm_le_mul_norm_add_norm hM fun r hr ↦
+    ⟨⌈‖ν‖ + ‖a‖ + 2 * ‖q‖ / r⌉₊ + 1, fun n hn ↦ ?_⟩
+  obtain ⟨hq, hpos⟩ := two_mul_norm_le_mul_norm_sub_sq (a := a) (q := q) (ν := ν) hr hn
+  have hq' : ‖q‖ ≤ r * ‖a - (ν + 2 * n) ^ 2‖ := by linarith [norm_nonneg q]
+  refine le_of_mul_le_mul_left ?_ hpos
+  calc ‖a - (ν + 2 * n) ^ 2‖ * ‖c n‖ = ‖q‖ * ‖c (n - 1) + c (n + 1)‖ := by
         rw [← norm_mul, ← norm_mul, sub_eq_zero.1 (h n)]
-      refine le_of_mul_le_mul_left ?_ hpos
-      calc ‖a - (ν + 2 * n) ^ 2‖ * ‖c n‖ = ‖q‖ * ‖c (n - 1) + c (n + 1)‖ := hrec
-        _ ≤ ‖q‖ * (M' * r ^ k + M' * r ^ k) := by
-          gcongr
-          exact (norm_add_le _ _).trans (add_le_add hm hp)
-        _ = 2 * ‖q‖ * (M' * r ^ k) := by ring
-        _ ≤ r * ‖a - (ν + 2 * n) ^ 2‖ * (M' * r ^ k) := by gcongr
-        _ = ‖a - (ν + 2 * n) ^ 2‖ * (M' * r ^ (k + 1)) := by ring
-  refine ⟨M' * (r ^ N₀)⁻¹, fun n ↦ ?_⟩
-  rcases le_or_gt N₀ n.natAbs with hn | hn
-  · calc ‖c n‖ ≤ M' * r ^ (n.natAbs - N₀) := key _ n (by omega)
-      _ = M' * (r ^ N₀)⁻¹ * r ^ n.natAbs := by rw [pow_sub₀ _ hr.ne' hn]; ring
-  · calc ‖c n‖ ≤ M' := (hM n).trans (le_max_left _ _)
-      _ = M' * (r ^ N₀)⁻¹ * r ^ N₀ := by field_simp
-      _ ≤ M' * (r ^ N₀)⁻¹ * r ^ n.natAbs :=
-        mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hr.le hr1 hn.le) (by positivity)
+    _ ≤ r * ‖a - (ν + 2 * n) ^ 2‖ * (‖c (n - 1)‖ + ‖c (n + 1)‖) := by
+        gcongr
+        exact norm_add_le _ _
+    _ = ‖a - (ν + 2 * n) ^ 2‖ * (r * (‖c (n - 1)‖ + ‖c (n + 1)‖)) := by ring
 
 end Decay
 
@@ -186,20 +156,6 @@ private lemma I_mul_add_intCast_mul_div_pi (ν : ℂ) (n : ℤ) :
     I * ν + n * (2 * π * I / π) = I * (ν + 2 * n) := by
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
   field_simp
-
-/-- The terms of the series with exponent `ν + 2(n + 1)` are those with exponent `ν + 2n`
-multiplied by `e^{2iz}`. -/
-private lemma cexp_add_one (ν z : ℂ) (n : ℤ) :
-    cexp (I * (ν + 2 * ↑(n + 1)) * z) = cexp (2 * z * I) * cexp (I * (ν + 2 * n) * z) := by
-  rw [← exp_add]
-  push_cast
-  ring_nf
-
-private lemma cexp_sub_one (ν z : ℂ) (n : ℤ) :
-    cexp (I * (ν + 2 * ↑(n - 1)) * z) = cexp (-(2 * z) * I) * cexp (I * (ν + 2 * n) * z) := by
-  rw [← exp_add]
-  push_cast
-  ring_nf
 
 /-- **Floquet solutions from the recurrence.** If `c` is a bounded solution of the recurrence
 DLMF 28.2.19, then `z ↦ ∑ c_n e^{i(ν+2n)z}` is an entire solution of Mathieu's equation. -/
@@ -222,19 +178,11 @@ theorem IsMathieuRecurrence.isMathieuSolution_tsum (h : IsMathieuRecurrence a q 
       (∑' n, c n * (I * (ν + 2 * n)) * (I * (ν + 2 * n)) * e n) := by
     simpa only [I_mul_add_intCast_mul] using
       ((hc'.mul_add_mul (I * ν) (2 * I)).summable_norm_mul_cexp (I * ν) (2 * I) z).of_norm.hasSum
-  have hP : HasSum (fun n ↦ c (n - 1) * e n) (cexp (2 * z * I) * ∑' n, c n * e n) := by
-    refine (Equiv.addRight (1 : ℤ)).hasSum_iff.1 ?_
-    convert hB.mul_left (cexp (2 * z * I)) using 1
-    funext n
-    simp only [Function.comp_apply, Equiv.coe_addRight, add_sub_cancel_right, he,
-      cexp_add_one]
-    ring
-  have hN : HasSum (fun n ↦ c (n + 1) * e n) (cexp (-(2 * z) * I) * ∑' n, c n * e n) := by
-    refine (Equiv.subRight (1 : ℤ)).hasSum_iff.1 ?_
-    convert hB.mul_left (cexp (-(2 * z) * I)) using 1
-    funext n
-    simp only [Function.comp_apply, Equiv.subRight_apply, sub_add_cancel, he, cexp_sub_one]
-    ring
+  have hB' := hB
+  simp only [he, ← I_mul_add_intCast_mul] at hB'
+  have hP := hasSum_sub_one_mul_cexp hB'
+  have hN := hasSum_add_one_mul_cexp hB'
+  simp only [I_mul_add_intCast_mul, mul_right_comm 2 I z, ← neg_mul (2 * z) I] at hP hN
   have hall := (hA.add (hB.mul_left a)).sub ((hP.add hN).mul_left q)
   have hzero : (fun n ↦ c n * (I * (ν + 2 * n)) * (I * (ν + 2 * n)) * e n + a * (c n * e n) -
       q * (c (n - 1) * e n + c (n + 1) * e n)) = fun _ ↦ 0 := by
@@ -287,6 +235,16 @@ theorem fourierCoeffOn_tsum_mul_cexp_I_mul (hc : Summable fun n ↦ ‖c n‖) (
       (fun x : ℝ ↦ cexp (-(I * ν * x)) * ∑' n, c n * cexp (I * (ν + 2 * n) * x)) m = c m := by
   simpa only [I_mul_add_intCast_mul_div_pi] using
     fourierCoeffOn_tsum_mul_cexp Real.pi_pos hc (I * ν) m
+
+/-- **Decay from analyticity.** If `∑ ‖c_n‖ < ∞` and an entire function `f` is equal to
+`∑ c_n e^{i(ν+2n)x}` at every real `x`, then the `c_n` decay faster than every geometric sequence.
+So the series converges to `f` on all of `ℂ`. -/
+theorem superGeometricDecay_of_forall_ofReal_eq_tsum_I_mul
+    (hc : Summable fun n ↦ ‖c n‖) {f : ℂ → ℂ}
+    (hf : Differentiable ℂ f)
+    (h : ∀ x : ℝ, f x = ∑' n, c n * cexp (I * (ν + 2 * n) * x)) : SuperGeometricDecay c := by
+  apply superGeometricDecay_of_forall_ofReal_eq_tsum Real.pi_pos (μ := I * ν) hc hf
+  simpa only [I_mul_add_intCast_mul_div_pi] using h
 
 end Coefficients
 
