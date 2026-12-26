@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SingularHomology.Basic
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homology.MapHomologicalComplex
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Pairing
 
 /-!
 # Changing the category of coefficients of singular homology
@@ -71,6 +72,20 @@ lemma singularChainComplexFunctorObjCompMapIso_inv_app (X : TopCat.{w}) :
     (singularChainComplexFunctorObjCompMapIso F R).inv.app X =
       (SSet.chainComplexFunctorObjCompMapIso F R).inv.app (TopCat.toSSet.obj X) :=
   (rfl)
+
+variable {F} in
+/-- The comparison of singular chains with a change of coefficients commutes with every
+natural transformation between additive functors preserving the relevant coproducts. -/
+@[reassoc]
+theorem _root_.CategoryTheory.NatTrans.singularChainComplexFunctorObjCompMapIso_naturality
+    {G : C ⥤ D} [G.Additive] [∀ T : Type w, PreservesColimitsOfShape (Discrete T) G]
+    (τ : F ⟶ G) (X : TopCat.{w}) :
+    (F.singularChainComplexFunctorObjCompMapIso R).hom.app X ≫
+        ((singularChainComplexFunctor D).map (τ.app R)).app X =
+      (NatTrans.mapHomologicalComplex τ (.down ℕ)).app
+          (((singularChainComplexFunctor C).obj R).obj X) ≫
+        (G.singularChainComplexFunctorObjCompMapIso R).hom.app X :=
+  SSet.chainComplexFunctorObjCompMapIso_naturality R τ (TopCat.toSSet.obj X)
 
 variable [CategoryWithHomology C] [CategoryWithHomology D] [F.PreservesHomology]
 
