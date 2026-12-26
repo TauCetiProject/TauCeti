@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.Lie.Current.AdjointLift.Positive
 public import TauCeti.Algebra.Lie.Current.CompletedModules.Equivariant
 public import TauCeti.CategoryTheory.Monoidal.Action.Congruence
+import TauCeti.RepresentationTheory.OfAlgEquiv
 
 /-!
 # The congruence quotients are equivariant for positive loops
@@ -26,7 +28,9 @@ Conjugation by `g` therefore induces isomorphisms `T_g Q_N ≅ Q_N` for `Q_N = U
 class of `x` to the class of `g · x`. They are strictly compatible with products, so `Q_N` is an
 equivariant object of the action of the positive loops preserving `Φ`
 (`TauCeti.CurrentAlgebra.positiveLoopOrderQuotientEquivariantObject`), and so is every direct sum
-of the `Q_N` (`TauCeti.CurrentAlgebra.positiveLoopDirectSumOrderQuotientEquivariantObject`).
+of the `Q_N` (`TauCeti.CurrentAlgebra.positiveLoopDirectSumOrderQuotientEquivariantObject`). On the
+`R`-module `Q_N` these isomorphisms are the operators of a representation of the positive loops
+preserving `Φ` (`TauCeti.CurrentAlgebra.positiveLoopOrderQuotientRepresentation`).
 
 Two consequences concern the congruence subgroups `K_n = ker (G(R⟦t⟧) → G(R⟦t⟧ / tⁿ))`.
 
@@ -44,6 +48,8 @@ Two consequences concern the congruence subgroups `K_n = ker (G(R⟦t⟧) → G(
 * `TauCeti.CurrentAlgebra.loopSmoothModulesMonoidalLeftAction`,
   `TauCeti.CurrentAlgebra.positiveLoopSmoothModulesMonoidalLeftAction`: the twisting actions of the
   loops and of the positive loops preserving `Φ` on smooth `U`-modules.
+* `TauCeti.CurrentAlgebra.positiveLoopOrderQuotientRepresentation`: the representation of the
+  positive loops preserving `Φ` on `Q_N` over `R`.
 * `TauCeti.CurrentAlgebra.positiveLoopOrderQuotientEquivariantObject`,
   `TauCeti.CurrentAlgebra.positiveLoopDirectSumOrderQuotientEquivariantObject`: the equivariant
   objects `Q_N` and `⨁ i, Q_(N i)`.
@@ -169,6 +175,51 @@ lemma positiveLoopSmoothModulesMonoidalLeftAction_actionHomRight_hom
         UK →+* UK)).map f.hom :=
   (rfl)
 
+/-! ### The representation on a congruence quotient -/
+
+/-- **The conjugation action on a congruence quotient.** The representation of the positive loops
+preserving `Φ` on `U / I_M` over `R`, in which `g` sends the class of `x` to the class of
+`g · x`. -/
+def positiveLoopOrderQuotientRepresentation (M : ℤ) :
+    Representation R (positiveLoopFormStabilizer R H Φ) (UK ⧸ orderLeftIdeal Φ hΦ hΦs a M) :=
+  let ρ := (((loopMaurerCartanAction R H Φ).envelopingAut hΦ hΦs a).comp
+    (positiveLoopHom R H Φ)).toRepresentation
+  ((Submodule.Quotient.restrictScalarsEquiv R (orderLeftIdeal Φ hΦ hΦs a M)).conjRingEquiv :
+    _ →* _).comp <| ρ.quotient ((orderLeftIdeal Φ hΦ hΦs a M).restrictScalars R)
+      fun g x hx ↦ by
+        rw [Submodule.restrictScalars_mem] at hx
+        rw [Submodule.mem_comap, MonoidHom.toRepresentation_apply, Submodule.restrictScalars_mem]
+        exact envelopingAut_positiveLoopHom_mem_orderLeftIdeal g hx
+
+/-- A positive loop `g` sends the class of `x` in `U / I_M` to the class of `g · x`. -/
+@[simp]
+theorem positiveLoopOrderQuotientRepresentation_apply_mk (M : ℤ)
+    (g : positiveLoopFormStabilizer R H Φ) (x : UK) :
+    positiveLoopOrderQuotientRepresentation hΦ hΦs a M g (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk
+        ((loopMaurerCartanAction R H Φ).envelopingAut hΦ hΦs a (positiveLoopHom R H Φ g) x) := by
+  simp [positiveLoopOrderQuotientRepresentation]
+
+/-- The action of a positive loop on `U / I_M` is semilinear over its action on `U`. -/
+theorem positiveLoopOrderQuotientRepresentation_apply_smul (M : ℤ)
+    (g : positiveLoopFormStabilizer R H Φ) (x : UK) (q : UK ⧸ orderLeftIdeal Φ hΦ hΦs a M) :
+    positiveLoopOrderQuotientRepresentation hΦ hΦs a M g (x • q) =
+      (loopMaurerCartanAction R H Φ).envelopingAut hΦ hΦs a (positiveLoopHom R H Φ g) x •
+        positiveLoopOrderQuotientRepresentation hΦ hΦs a M g q := by
+  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ q
+  simp only [← Submodule.Quotient.mk_smul, smul_eq_mul,
+    positiveLoopOrderQuotientRepresentation_apply_mk, map_mul]
+
+/-- The projections `U / I_M → U / I_N`, for `N ≤ M`, are equivariant. -/
+theorem factor_positiveLoopOrderQuotientRepresentation {M N : ℤ} (h : N ≤ M)
+    (g : positiveLoopFormStabilizer R H Φ) (q : UK ⧸ orderLeftIdeal Φ hΦ hΦs a M) :
+    Submodule.factor (orderLeftIdeal_antitone Φ hΦ hΦs a h)
+        (positiveLoopOrderQuotientRepresentation hΦ hΦs a M g q) =
+      positiveLoopOrderQuotientRepresentation hΦ hΦs a N g
+        (Submodule.factor (orderLeftIdeal_antitone Φ hΦ hΦs a h) q) := by
+  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ q
+  simp
+
 /-! ### The equivariant objects -/
 
 /-- **The congruence quotients are equivariant for the positive loops preserving `Φ`**:
@@ -207,6 +258,18 @@ theorem positiveLoopOrderQuotientEquivariantObject_iso_hom_twistElem_mk (N : ℤ
     (fun g ↦ exists_orderLeftIdeal_le_comap_envelopingAut_symm hΦ hΦs a
       (positiveLoopHom R H Φ g)) N
     (fun g _ hx ↦ envelopingAut_positiveLoopHom_mem_orderLeftIdeal g hx) g x
+
+/-- The isomorphism from the twist of `U / I_M` by a positive loop `g` to `U / I_M` is the action of
+`g` on the underlying abelian group. -/
+theorem positiveLoopOrderQuotientEquivariantObject_iso_hom_twistElem (M : ℤ)
+    (g : Discrete (positiveLoopFormStabilizer R H Φ)) (q : UK ⧸ orderLeftIdeal Φ hΦ hΦs a M) :
+    letI := positiveLoopSmoothModulesMonoidalLeftAction hΦ hΦs a
+    ((positiveLoopOrderQuotientEquivariantObject hΦ hΦs a M).iso g).hom.hom
+        ((αP).twistElem g (X := ModuleCat.of _ (_ ⧸ orderLeftIdeal Φ hΦ hΦs a M)) q) =
+      positiveLoopOrderQuotientRepresentation hΦ hΦs a M g.as q := by
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
+  rw [positiveLoopOrderQuotientRepresentation_apply_mk]
+  exact positiveLoopOrderQuotientEquivariantObject_iso_hom_twistElem_mk hΦ hΦs a M g x
 
 /-- **Direct sums of congruence quotients are equivariant for the positive loops preserving `Φ`**,
 with the isomorphisms of `TauCeti.CurrentAlgebra.positiveLoopOrderQuotientEquivariantObject` on the

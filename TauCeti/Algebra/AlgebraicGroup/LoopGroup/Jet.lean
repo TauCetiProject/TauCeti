@@ -9,8 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Basic
 public import TauCeti.Algebra.HopfAlgebra.WeilRestriction
 public import TauCeti.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.PowerSeries.Jet.Basic
+public import TauCeti.RingTheory.RegularFunction
 public import TauCeti.Algebra.HopfAlgebra.DirectLimit
 import TauCeti.Algebra.Coalgebra.Convolution
+import TauCeti.RingTheory.Polynomial.Truncated.Basic
 import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
@@ -63,6 +65,12 @@ this is the presentation of `L⁺G` as a proalgebraic group.
 
 ## Main results
 
+* `TauCeti.HopfAlgebra.ofConv_universalCoefficient` and
+  `TauCeti.HopfAlgebra.ofConv_jetProjection_universalCoefficient`: the coefficients of the
+  coordinates of a jet, or of a positive loop, are the values of the universal coefficients of the
+  Weil restriction.
+* `TauCeti.HopfAlgebra.coeff_ofConv_mem_regularFunctions`: so the coefficients of index less than
+  `N` of the coordinates of a positive loop are regular functions of its `N`-jet.
 * `TauCeti.HopfAlgebra.jetPointsMulEquiv_mapDomain_jetTruncation`: on points, `jetTruncation` is
   truncation of the coefficients.
 * `TauCeti.HopfAlgebra.ker_jetProjection`: the kernel of the `N`-th projection is the congruence
@@ -151,6 +159,19 @@ theorem jetPointsMulEquiv_naturality {S : Type*} [CommRing S] [Algebra k S] (φ 
     (Algebra.WeilRestriction.homEquiv k _ _ R f.ofConv (1 ⊗ₜ h))
   rw [← hφ] at key
   exact key
+
+/-- The universal coefficient of `1 ⊗ h` at the coefficient functional of `X ^ i` on
+`k[X]/(X ^ N)` is the function on the jet group of level `N` taking a point `g` to the `i`-th
+coefficient of `g(h)`. -/
+theorem ofConv_universalCoefficient {N : ℕ} (i : ℕ) (g : WithConv (jetHopfAlgebra k H N →ₐ[k] R))
+    (h : H) :
+    g.ofConv (Algebra.WeilRestriction.universalCoefficient
+        ((Polynomial.lcoeff k i).comp (AdjoinRoot.modByMonicHom (Polynomial.monic_X_pow N)))
+        (1 ⊗ₜ h)) =
+      (AdjoinRoot.modByMonicHom (Polynomial.monic_X_pow N)
+        ((jetPointsMulEquiv k H R N g).ofConv h)).coeff i := by
+  rw [Algebra.WeilRestriction.map_universalCoefficient, jetPointsMulEquiv_apply_apply,
+    AdjoinRoot.coeff_modByMonicHom_tensorXPowAlgEquiv]
 
 end Points
 
@@ -255,6 +276,27 @@ theorem jetPointsMulEquiv_jetProjection {N : ℕ} (g : WithConv (H →ₐ[k] R�
     jetPointsMulEquiv k H R N (jetProjection k H R N g) =
       AlgHom.mapValue ((PowerSeries.jet R N).restrictScalars k) g := by
   rw [jetProjection, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply]
+
+/-- For `i < N`, the universal coefficient of `1 ⊗ h` at the coefficient functional of `X ^ i` takes
+the `N`-jet of a loop `g` to the `i`-th coefficient of `g(h)`. -/
+@[simp]
+theorem ofConv_jetProjection_universalCoefficient {N i : ℕ} (hi : i < N)
+    (g : WithConv (H →ₐ[k] R⟦X⟧)) (h : H) :
+    (jetProjection k H R N g).ofConv (Algebra.WeilRestriction.universalCoefficient
+        ((Polynomial.lcoeff k i).comp (AdjoinRoot.modByMonicHom (Polynomial.monic_X_pow N)))
+        (1 ⊗ₜ h)) =
+      PowerSeries.coeff i (g.ofConv h) := by
+  rw [ofConv_universalCoefficient, jetPointsMulEquiv_jetProjection]
+  simp [PowerSeries.jet_apply, AdjoinRoot.coeff_modByMonicHom_mk_X_pow, PowerSeries.coeff_trunc, hi,
+    -AdjoinRoot.modByMonicHom_mk]
+
+/-- The coefficients of index less than `N` of the coordinates of a positive loop are regular
+functions of its `N`-jet. -/
+theorem coeff_ofConv_mem_regularFunctions {N i : ℕ} (hi : i < N) (h : H) :
+    (fun g : WithConv (H →ₐ[k] k⟦X⟧) ↦ PowerSeries.coeff i (g.ofConv h)) ∈
+      regularFunctions (fun g ↦ (jetProjection k H k N g).ofConv) (⊤ : Submodule k k) :=
+  mem_regularFunctions_top_iff.2 ⟨_, fun g ↦
+    (ofConv_jetProjection_universalCoefficient hi g h).symm⟩
 
 /-- The projections are compatible with the truncations `J_(N+1) G → J_N G`. -/
 theorem mapDomain_jetTruncation_jetProjection {N : ℕ} (g : WithConv (H →ₐ[k] R⟦X⟧)) :
