@@ -29,6 +29,11 @@ least `K`. Up to time `t`, the process stopped at `ρ` is bounded in norm by `ma
 of its value at `ρ` if `ρ ≤ t` (`MeasureTheory.biSup_eNorm_stoppedProcess_leastGE_le`). No bound on
 the jumps is assumed: the value at `ρ` may exceed `K`.
 
+When the jumps of an adapted right-continuous process are bounded by `c`, its norm is at most
+`a + c` up to and including the first time at which it exceeds `a`
+(`MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_add`). That time is a stopping time
+for every right-continuous filtration, which need not be complete.
+
 ## Main statements
 
 * `MeasureTheory.IsStronglyProgressive.isLocalizingSequence_leastGE`: level crossings of a real
@@ -37,6 +42,8 @@ the jumps is assumed: the value at `ρ` may exceed `K`.
   a process.
 * `MeasureTheory.biSup_eNorm_stoppedProcess_leastGE_le`: the bound on the supremum of the process
   stopped when its norm reaches a level.
+* `MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_add`: the first passage above a level
+  of an adapted right-continuous process with bounded jumps.
 
 ## References
 
@@ -56,7 +63,7 @@ was copied; the statements and proofs here are written from the mathematics.
 public section
 
 open Filter Set
-open scoped ENNReal
+open scoped ENNReal Topology
 
 namespace MeasureTheory
 
@@ -80,9 +87,44 @@ theorem biSup_eNorm_stoppedProcess_leastGE_le [SeminormedAddGroup E] (X : ι →
     rw [stoppedProcess_eq_of_ge hs, indicator_of_mem (by simpa using hle), stoppedValue]
     exact le_add_self
 
-variable [TopologicalSpace ι] [OrderTopology ι] [MeasurableSpace ι] {mΩ : MeasurableSpace Ω}
-  {ℱ : Filtration ι mΩ} {P : Measure Ω} [SFinite P] [ℱ.IsRightContinuous]
-  [∀ t, (P.trim (ℱ.le t)).IsComplete] {c : ℕ → ℝ}
+variable [TopologicalSpace ι] [OrderTopology ι] {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ}
+  {P : Measure Ω} [ℱ.IsRightContinuous]
+
+/-- **The first passage above a level of a process with bounded jumps.** Let `V` be an adapted
+process with right-continuous paths, for a right-continuous filtration. Suppose that almost surely
+`‖V ⊥‖ ≤ a + c` and, at every time `s` of `(⊥, T]`, the path has a left value `V' s ω` and a jump of
+norm at most `c`. Then there is a stopping time `ρ` before which `‖V‖ ≤ a`, up to which (and up to
+time `T`) `‖V‖ ≤ a + c` almost surely, and which can only occur by time `T` if `‖V‖` reaches `a` by
+time `T`. -/
+theorem StronglyAdapted.exists_isStoppingTime_norm_le_add [SecondCountableTopology ι]
+    [SeminormedAddGroup E] {V V' : ι → Ω → E} (hV : StronglyAdapted ℱ V)
+    (hVc : ∀ ω, IsRightContinuous (V · ω)) {a c : ℝ} {T : ι}
+    (hbot : ∀ᵐ ω ∂P, ‖V ⊥ ω‖ ≤ a + c)
+    (hV' : ∀ᵐ ω ∂P, ∀ s ∈ Ioc ⊥ T, Tendsto (fun x : Iio s ↦ V x ω) atTop (𝓝 (V' s ω)))
+    (hjump : ∀ᵐ ω ∂P, ∀ s ∈ Ioc ⊥ T, ‖V s ω - V' s ω‖ ≤ c) :
+    ∃ ρ : Ω → WithTop ι, IsStoppingTime ℱ ρ ∧ (∀ ω, ρ ω ≤ T → ∃ t ≤ T, a ≤ ‖V t ω‖) ∧
+      (∀ ω (t : ι), t < ρ ω → ‖V t ω‖ ≤ a) ∧
+        ∀ᵐ ω ∂P, ∀ t ≤ T, (t : WithTop ι) ≤ ρ ω → ‖V t ω‖ ≤ a + c := by
+  have hVnc (ω : Ω) : IsRightContinuous fun t ↦ ‖V t ω‖ := fun t ↦ (hVc ω t).norm
+  have hlt (ω : Ω) (t : ι) (ht : t < Function.hittingAfter (fun t ↦ ‖V t ω‖) (Ioi a) ⊥) :
+      ‖V t ω‖ ≤ a := not_lt.1 (Function.notMem_of_lt_hittingAfter bot_le ht)
+  refine ⟨fun ω ↦ Function.hittingAfter (fun t ↦ ‖V t ω‖) (Ioi a) ⊥,
+    Adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous
+      (fun t ↦ (continuous_norm.comp_stronglyMeasurable (hV t)).measurable) hVnc isOpen_Ioi ⊥,
+    fun ω hω ↦ ?_, hlt, ?_⟩
+  · obtain ⟨u, hu, -, hmem⟩ := (hVnc ω).exists_hittingAfter_eq_and_mem_closure
+      (ne_top_of_le_ne_top WithTop.coe_ne_top hω)
+    rw [closure_Ioi] at hmem
+    exact ⟨u, WithTop.coe_le_coe.1 (hu.symm.trans_le hω), hmem⟩
+  · filter_upwards [hbot, hV', hjump] with ω hbot hV' hjump t htT ht
+    rcases eq_bot_or_bot_lt t with rfl | hpos
+    · exact hbot
+    have : Nonempty (Iio t) := ⟨⟨⊥, hpos⟩⟩
+    have hleft : ‖V' t ω‖ ≤ a := le_of_tendsto' (hV' t ⟨hpos, htT⟩).norm fun x ↦
+      hlt ω x ((WithTop.coe_lt_coe.2 x.property).trans_le ht)
+    exact (norm_le_norm_add_norm_sub' _ _).trans (add_le_add hleft (hjump t ⟨hpos, htT⟩))
+
+variable [MeasurableSpace ι] [SFinite P] [∀ t, (P.trim (ℱ.le t)).IsComplete] {c : ℕ → ℝ}
 
 namespace IsStronglyProgressive
 

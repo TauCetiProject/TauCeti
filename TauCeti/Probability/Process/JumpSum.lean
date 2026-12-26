@@ -24,13 +24,14 @@ import TauCeti.Topology.Order.FineGrid
 Let `X` be a process with values in a pseudo-emetric space, indexed by a second countable linear
 order, with right-continuous paths which have a left value `X' s ω` at each time `s` of a set `S`.
 If the expected sums of the `p`-th powers of the increments of `X` along finite grids starting at
-`r` are all bounded by `C`, then the expected sum of the `p`-th powers of the jumps of `X` at the
-times of `S` after `r` is at most `C` (`IsLeast.lintegral_tsum_edist_rpow_le`). In particular that
-sum is almost surely finite when `C` is (`IsLeast.ae_tsum_edist_rpow_lt_top`).
+`r` are all bounded by `C`, then the sum of the `p`-th powers of the jumps of `X` at the times of
+`S` after `r` is almost surely at most an almost everywhere measurable function of integral at most
+`C` (`IsLeast.exists_aemeasurable_tsum_edist_rpow_le`). In particular the expectation of that sum is
+at most `C`, and the sum is almost surely finite when `C` is.
 
 The sum over the jumps runs over uncountably many times, and it is not assumed to be measurable in
 `ω`: the proof bounds it, almost everywhere, by the lower limit of sums along a sequence of grids,
-which is almost everywhere measurable (`IsLeast.exists_aemeasurable_tsum_edist_rpow_le`).
+which is almost everywhere measurable.
 
 The left value of a path at `s` is its limit along `atTop` on `Iio s`: the left limit when `s` is
 not isolated on the left, and the value at the predecessor of `s` when there is one. A process with
@@ -69,11 +70,13 @@ variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology
   [SecondCountableTopology ι] [PseudoEMetricSpace E] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   {X X' : ι → Ω → E} {J S : Set ι} [J.OrdConnected] {r : ι} {p : ℝ} {C : ℝ≥0∞}
 
-/-- **A measurable bound on the sum of the powers of the jumps.** If the expected sums of the `p`-th
-powers of the increments of `X` along the grids of `J` starting at `r` are at most `C`, then the sum
-of the `p`-th powers of the jumps of `X` at the times of `S` is almost surely at most an almost
-everywhere measurable function of integral at most `C`. The sum itself, over uncountably many times,
-need not be measurable, so this is the form from which bounds on its tail follow. -/
+/-- **A measurable bound on the sum of the powers of the jumps.** Let `J` be an interval with least
+element `r` and let `S` be a set of times of `J` after `r`. Suppose that the paths of `X` are
+right-continuous in `J` at the times of `S` with left values `X' s ω`. If the expected sums of the
+`p`-th powers of the increments of `X` along the grids of `J` starting at `r` are at most `C`, then
+the sum of the `p`-th powers of the jumps of `X` at the times of `S` is almost surely at most an
+almost everywhere measurable function of integral at most `C`. The sum itself, over uncountably many
+times, need not be measurable, so this is the form from which bounds on its tail follow. -/
 theorem _root_.IsLeast.exists_aemeasurable_tsum_edist_rpow_le (hr : IsLeast J r)
     (hSJ : S ⊆ J ∩ Ioi r)
     (hX : ∀ t ∈ J, AEStronglyMeasurable (X t) P)
@@ -95,34 +98,5 @@ theorem _root_.IsLeast.exists_aemeasurable_tsum_edist_rpow_le (hr : IsLeast J r)
       (fun k ↦ (hu k).monotoneOn _) (fun k i _ ↦ huJ k i) hfine
   · exact (liminf_le_liminf (Eventually.of_forall fun k ↦ hC _ _ (hu k) (huJ k) (hu0 k))).trans
       (liminf_const C).le
-
-/-- **The expected sum of the powers of the jumps is bounded by the sums along grids.** Let `J` be
-an interval with least element `r` and let `S` be a set of times of `J` after `r`. If the paths of
-`X` are right-continuous in `J` at the times of `S` with left values `X' s ω`, and the expected sums
-of the `p`-th powers of the increments of `X` along the grids of `J` starting at `r` are at most
-`C`, then so is the expected sum of the `p`-th powers of the jumps of `X` at the times of `S`. -/
-theorem _root_.IsLeast.lintegral_tsum_edist_rpow_le (hr : IsLeast J r) (hSJ : S ⊆ J ∩ Ioi r)
-    (hX : ∀ t ∈ J, AEStronglyMeasurable (X t) P)
-    (hcont : ∀ᵐ ω ∂P, ∀ s ∈ S, ContinuousWithinAt (X · ω) (J ∩ Ici s) s)
-    (hX' : ∀ᵐ ω ∂P, ∀ s ∈ S, Tendsto (fun x : Iio s ↦ X x ω) atTop (𝓝 (X' s ω)))
-    (hC : ∀ (N : ℕ) (u : ℕ → ι), Monotone u → (∀ i, u i ∈ J) → u 0 = r →
-      ∫⁻ ω, ∑ i ∈ Finset.range N, edist (X (u i) ω) (X (u (i + 1)) ω) ^ p ∂P ≤ C) :
-    ∫⁻ ω, ∑' s : S, edist (X' s ω) (X s ω) ^ p ∂P ≤ C := by
-  obtain ⟨g, -, hle, hg⟩ := hr.exists_aemeasurable_tsum_edist_rpow_le hSJ hX hcont hX' hC
-  exact (lintegral_mono_ae hle).trans hg
-
-/-- If the expected sums of the `p`-th powers of the increments of `X` along grids are bounded by a
-finite constant, then the sum of the `p`-th powers of the jumps of `X` is almost surely finite. See
-`IsLeast.lintegral_tsum_edist_rpow_le` for the bound on its expectation. -/
-theorem _root_.IsLeast.ae_tsum_edist_rpow_lt_top (hr : IsLeast J r) (hSJ : S ⊆ J ∩ Ioi r)
-    (hX : ∀ t ∈ J, AEStronglyMeasurable (X t) P)
-    (hcont : ∀ᵐ ω ∂P, ∀ s ∈ S, ContinuousWithinAt (X · ω) (J ∩ Ici s) s)
-    (hX' : ∀ᵐ ω ∂P, ∀ s ∈ S, Tendsto (fun x : Iio s ↦ X x ω) atTop (𝓝 (X' s ω)))
-    (hC : ∀ (N : ℕ) (u : ℕ → ι), Monotone u → (∀ i, u i ∈ J) → u 0 = r →
-      ∫⁻ ω, ∑ i ∈ Finset.range N, edist (X (u i) ω) (X (u (i + 1)) ω) ^ p ∂P ≤ C) (hC_top : C ≠ ∞) :
-    ∀ᵐ ω ∂P, ∑' s : S, edist (X' s ω) (X s ω) ^ p < ∞ := by
-  obtain ⟨g, hgm, hle, hg⟩ := hr.exists_aemeasurable_tsum_edist_rpow_le hSJ hX hcont hX' hC
-  filter_upwards [hle, ae_lt_top' hgm (hg.trans_lt hC_top.lt_top).ne] with ω h h'
-  exact h.trans_lt h'
 
 end TauCeti

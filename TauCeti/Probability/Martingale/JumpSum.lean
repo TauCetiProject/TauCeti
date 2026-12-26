@@ -28,7 +28,8 @@ in `L²` the same holds for the sum over all times after `r`
 
 The sum of the squared jumps is not assumed to be measurable. Bounds on its tail follow from an
 almost everywhere measurable upper bound which satisfies the same inequality
-(`MeasureTheory.Martingale.exists_aemeasurable_tsum_eNorm_sub_sq_le`).
+(`MeasureTheory.Martingale.exists_aemeasurable_tsum_eNorm_sub_sq_le` on `(r, t]` and
+`MeasureTheory.Martingale.exists_aemeasurable_tsum_Ioi_eNorm_sub_sq_le` after `r`).
 
 The left value of a path at `s` is its limit along `atTop` on `Iio s`: the left limit when `s` is
 not isolated on the left, and the value at the predecessor of `s` when there is one. With this
@@ -61,6 +62,16 @@ private theorem eNorm_sub_sq_le_of_eq_or_eq {E : Type*} [SeminormedAddCommGroup 
     (h : y = x ∨ y = z) : ‖x - y‖ₑ ^ 2 ≤ ‖x - z‖ₑ ^ 2 := by
   rcases h with rfl | rfl <;> simp
 
+/-- The expectation of a function is at most `C`, and the function is almost surely finite when `C`
+is, if it has an almost everywhere measurable upper bound of integral at most `C`. -/
+private theorem lintegral_le_and_ae_lt_top {f : Ω → ℝ≥0∞} {C : ℝ≥0∞}
+    (h : ∃ g : Ω → ℝ≥0∞, AEMeasurable g P ∧ (∀ᵐ ω ∂P, f ω ≤ g ω) ∧ ∫⁻ ω, g ω ∂P ≤ C) :
+    ∫⁻ ω, f ω ∂P ≤ C ∧ (C ≠ ∞ → ∀ᵐ ω ∂P, f ω < ∞) := by
+  obtain ⟨g, hgm, hle, hg⟩ := h
+  refine ⟨(lintegral_mono_ae hle).trans hg, fun hC ↦ ?_⟩
+  filter_upwards [hle, ae_lt_top' hgm (hg.trans_lt hC.lt_top).ne] with ω h h'
+  exact h.trans_lt h'
+
 include 𝕜
 
 /-- A bound on the second moments of the increments from `r` over the times of `J` bounds the
@@ -85,20 +96,6 @@ private theorem exists_aemeasurable_tsum_le (hM : Martingale M ℱ P) {J S : Set
   rw [hM.lintegral_sum_eNorm_sub_sq 𝕜 (hu.monotoneOn _), hu0]
   exact hC _ (huJ N)
 
-/-- A bound on the second moments of the increments from `r` over the times of `J` bounds the
-expected sum of the squared jumps, which is almost surely finite when the bound is. -/
-private theorem lintegral_le_and_ae_lt_top (hM : Martingale M ℱ P) {J S : Set ι} [J.OrdConnected]
-    {C : ℝ≥0∞} (hr : IsLeast J r) (hSJ : S = J ∩ Ioi r)
-    (hcont : ∀ᵐ ω ∂P, IsRightContinuousOn (M · ω) S)
-    (hM' : ∀ᵐ ω ∂P, ∀ s ∈ S, Tendsto (fun x : Iio s ↦ M x ω) atTop (𝓝 (M' s ω)))
-    (hC : ∀ s ∈ J, ∫⁻ ω, ‖M s ω - M r ω‖ₑ ^ 2 ∂P ≤ C) :
-    ∫⁻ ω, ∑' s : S, ‖M s ω - M' s ω‖ₑ ^ 2 ∂P ≤ C ∧
-      (C ≠ ∞ → ∀ᵐ ω ∂P, ∑' s : S, ‖M s ω - M' s ω‖ₑ ^ 2 < ∞) := by
-  obtain ⟨g, hgm, hle, hg⟩ := hM.exists_aemeasurable_tsum_le 𝕜 hr hSJ hcont hM' hC
-  refine ⟨(lintegral_mono_ae hle).trans hg, fun hC_top ↦ ?_⟩
-  filter_upwards [hle, ae_lt_top' hgm (hg.trans_lt hC_top.lt_top).ne] with ω h h'
-  exact h.trans_lt h'
-
 /-- **A measurable bound on the sum of the squared jumps of a martingale.** Under the assumptions of
 Bessel's inequality for the jumps (`MeasureTheory.Martingale.lintegral_tsum_eNorm_sub_sq_le`), the
 sum of the squared jumps in `(r, t]` is almost surely at most an almost everywhere measurable
@@ -115,6 +112,19 @@ theorem exists_aemeasurable_tsum_eNorm_sub_sq_le (hM : Martingale M ℱ P)
       hM.lintegral_eNorm_sub_sq_mono 𝕜 le_rfl hs.1 hs.2
   · exact ⟨0, aemeasurable_const, by simp [Ioc_eq_empty hrt.not_gt], by simp⟩
 
+/-- **A measurable bound on the sum of the squared jumps of a martingale**, over all times after
+`r`. Under the assumptions of `MeasureTheory.Martingale.lintegral_tsum_Ioi_eNorm_sub_sq_le`, the sum
+of the squared jumps after `r` is almost surely at most an almost everywhere measurable function,
+whose integral is at most the supremum of the second moments of the increments `M t - M r`. -/
+theorem exists_aemeasurable_tsum_Ioi_eNorm_sub_sq_le (hM : Martingale M ℱ P)
+    (hcont : ∀ᵐ ω ∂P, IsRightContinuousOn (M · ω) (Ioi r))
+    (hM' : ∀ᵐ ω ∂P, ∀ s ∈ Ioi r, Tendsto (fun x : Iio s ↦ M x ω) atTop (𝓝 (M' s ω))) :
+    ∃ g : Ω → ℝ≥0∞, AEMeasurable g P ∧
+      (∀ᵐ ω ∂P, ∑' s : Ioi r, ‖M s ω - M' s ω‖ₑ ^ 2 ≤ g ω) ∧
+        ∫⁻ ω, g ω ∂P ≤ ⨆ t ∈ Ici r, ∫⁻ ω, ‖M t ω - M r ω‖ₑ ^ 2 ∂P :=
+  hM.exists_aemeasurable_tsum_le 𝕜 isLeast_Ici (inter_eq_right.2 Ioi_subset_Ici_self).symm hcont hM'
+    fun _ hs ↦ le_iSup₂ (f := fun t (_ : t ∈ Ici r) ↦ ∫⁻ ω, ‖M t ω - M r ω‖ₑ ^ 2 ∂P) _ hs
+
 /-- **Bessel's inequality for the jumps of a martingale** (He–Wang–Yan, Theorem 6.22). Let `M` be a
 martingale with values in a Hilbert space, whose paths are almost surely right-continuous on
 `(r, t]` and have left values `M' s ω` at the times `s` of `(r, t]`. Then the expected sum of the
@@ -122,9 +132,8 @@ squared jumps of `M` in `(r, t]` is at most the second moment of `M t - M r`. -/
 theorem lintegral_tsum_eNorm_sub_sq_le (hM : Martingale M ℱ P)
     (hcont : ∀ᵐ ω ∂P, IsRightContinuousOn (M · ω) (Ioc r t))
     (hM' : ∀ᵐ ω ∂P, ∀ s ∈ Ioc r t, Tendsto (fun x : Iio s ↦ M x ω) atTop (𝓝 (M' s ω))) :
-    ∫⁻ ω, ∑' s : Ioc r t, ‖M s ω - M' s ω‖ₑ ^ 2 ∂P ≤ ∫⁻ ω, ‖M t ω - M r ω‖ₑ ^ 2 ∂P := by
-  obtain ⟨g, -, hle, hg⟩ := hM.exists_aemeasurable_tsum_eNorm_sub_sq_le 𝕜 hcont hM'
-  exact (lintegral_mono_ae hle).trans hg
+    ∫⁻ ω, ∑' s : Ioc r t, ‖M s ω - M' s ω‖ₑ ^ 2 ∂P ≤ ∫⁻ ω, ‖M t ω - M r ω‖ₑ ^ 2 ∂P :=
+  (lintegral_le_and_ae_lt_top (hM.exists_aemeasurable_tsum_eNorm_sub_sq_le 𝕜 hcont hM')).1
 
 /-- **The squared jumps of a martingale are summable.** Let `M` be a martingale with values in a
 Hilbert space, whose increments from `r` are square integrable, and whose paths are almost surely
@@ -145,10 +154,9 @@ theorem ae_forall_tsum_eNorm_sub_sq_lt_top (hM : Martingale M ℱ P)
       exact ⟨d, hdD, le_of_lt hdt⟩
   have hfin (t : ι) : ∀ᵐ ω ∂P, ∑' s : Ioc r t, ‖M s ω - M' s ω‖ₑ ^ 2 < ∞ := by
     rcases le_or_gt r t with hrt | hrt
-    · refine (hM.lintegral_le_and_ae_lt_top 𝕜 (isLeast_Icc hrt) (by grind)
+    · refine (lintegral_le_and_ae_lt_top (hM.exists_aemeasurable_tsum_eNorm_sub_sq_le 𝕜
         (hcont.mono fun ω h ↦ h.mono Ioc_subset_Ioi_self)
-        (hM'.mono fun ω h s hs ↦ h s hs.1)
-        fun s hs ↦ hM.lintegral_eNorm_sub_sq_mono 𝕜 le_rfl hs.1 hs.2).2 ?_
+        (hM'.mono fun ω h s hs ↦ h s hs.1))).2 ?_
       have h₂ := hM₂ t hrt
       exact (h₂.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 h₂).ne
     · simp [Ioc_eq_empty hrt.not_gt]
@@ -165,8 +173,7 @@ theorem lintegral_tsum_Ioi_eNorm_sub_sq_le (hM : Martingale M ℱ P)
     (hM' : ∀ᵐ ω ∂P, ∀ s ∈ Ioi r, Tendsto (fun x : Iio s ↦ M x ω) atTop (𝓝 (M' s ω))) :
     ∫⁻ ω, ∑' s : Ioi r, ‖M s ω - M' s ω‖ₑ ^ 2 ∂P ≤
       ⨆ t ∈ Ici r, ∫⁻ ω, ‖M t ω - M r ω‖ₑ ^ 2 ∂P :=
-  (hM.lintegral_le_and_ae_lt_top 𝕜 isLeast_Ici (inter_eq_right.2 Ioi_subset_Ici_self).symm hcont hM'
-    fun _ hs ↦ le_iSup₂ (f := fun t (_ : t ∈ Ici r) ↦ ∫⁻ ω, ‖M t ω - M r ω‖ₑ ^ 2 ∂P) _ hs).1
+  (lintegral_le_and_ae_lt_top (hM.exists_aemeasurable_tsum_Ioi_eNorm_sub_sq_le 𝕜 hcont hM')).1
 
 /-- If the second moments of the increments `M t - M r` are bounded, for instance if `M` is bounded
 in `L²`, then almost surely the sum of the squared jumps of `M` over all times after `r` is
@@ -176,8 +183,7 @@ theorem ae_tsum_Ioi_eNorm_sub_sq_lt_top (hM : Martingale M ℱ P)
     (hcont : ∀ᵐ ω ∂P, IsRightContinuousOn (M · ω) (Ioi r))
     (hM' : ∀ᵐ ω ∂P, ∀ s ∈ Ioi r, Tendsto (fun x : Iio s ↦ M x ω) atTop (𝓝 (M' s ω))) :
     ∀ᵐ ω ∂P, ∑' s : Ioi r, ‖M s ω - M' s ω‖ₑ ^ 2 < ∞ :=
-  (hM.lintegral_le_and_ae_lt_top 𝕜 isLeast_Ici (inter_eq_right.2 Ioi_subset_Ici_self).symm hcont hM'
-    fun _ hs ↦ le_iSup₂ (f := fun t (_ : t ∈ Ici r) ↦ ∫⁻ ω, ‖M t ω - M r ω‖ₑ ^ 2 ∂P) _ hs).2 hbdd
+  (lintegral_le_and_ae_lt_top (hM.exists_aemeasurable_tsum_Ioi_eNorm_sub_sq_le 𝕜 hcont hM')).2 hbdd
 
 /-- **Bessel's inequality for the jumps of a càdlàg martingale**, with left limits: the expected sum
 of the squares `‖M s - M (s-)‖²` over `(r, t]` is at most the second moment of `M t - M r`. The
