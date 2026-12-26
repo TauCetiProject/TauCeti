@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.DiagramAutomorphism.Root.Basic
 import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.NonSimplyLaced
 import TauCeti.LinearAlgebra.RootSystem.OrbitSum.FixedWeylGroup
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism.FixedRoot
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism.Orbit
 
 /-!
@@ -39,7 +40,7 @@ product carries `e_γ` to `± e_{s γ}`, for `s` the block reflection of the orb
 (`RootPairing.simpleOrbitWeyl`), so it carries root vectors fixed by `τ` to root vectors fixed by
 `τ`. Every root fixed by `ρ` is obtained from a simple root fixed by `σ`, whose root vector `τ`
 fixes, by a product of block reflections
-(`RootPairing.exists_weylGroup_comm_and_mem_support_of_isPos`,
+(`TauCeti.DynkinType.exists_weylGroup_comm_and_weylGroupToPerm_simpleIndex_eq_of_isPos`,
 `RootPairing.fixedWeylGroup_eq_closure_simpleOrbitWeyl`).
 
 ## Main results
@@ -297,24 +298,14 @@ private theorem diagramLieEquiv_chevalleySystem_of_isPos (hsl : t.IsSimplyLaced)
     {α : Fin t.numRoots} (hpos : (t.rationalBase ht).IsPos α)
     (hα : t.diagramRootPerm ht hσ α = α) :
     t.diagramLieEquiv ht hσ (t.chevalleySystem ht α) = t.chevalleySystem ht α := by
-  -- The root is the image of a simple root under a Weyl group element commuting with `σ`.
-  obtain ⟨w, hw, i, hi, rfl⟩ :=
-    (t.rationalRootSystem ht).exists_weylGroup_comm_and_mem_support_of_isPos (t.rationalBase ht)
-      (rationalDiagramAut ht hσ)
-      (((hasCartanType_rationalRootSystem t ht).isSimplyLaced_iff_of_valid ht).mpr hsl)
-      (fun _ => rationalDiagramAut_indexEquiv_mem_support ht hσ)
-      (fun _ hi _ => pairing_rationalRootSystem_eq_zero_of_mem_orbitIndices ht hσ horth hi) hpos
-  -- That simple root is fixed by the root permutation, so its root vector is fixed.
-  have hi' : t.diagramRootPerm ht hσ i = i := by
-    have h := RootPairing.Equiv.indexEquiv_comm_of_commute (Commute.symm hw) i
-    rw [rationalDiagramAut_indexEquiv, ← RootPairing.weylGroupToPerm_apply, hα,
-      RootPairing.weylGroupToPerm_apply] at h
-    exact ((w : (t.rationalRootSystem ht).Aut).indexEquiv.injective h).symm
-  obtain ⟨a, rfl⟩ := exists_simpleIndex_eq_of_mem_support hi
+  -- The root is the image of a simple root fixed by `σ` under a Weyl group element commuting
+  -- with `σ`, and the root vector of that simple root is fixed.
+  obtain ⟨w, hw, a, ha, rfl⟩ :=
+    exists_weylGroup_comm_and_weylGroupToPerm_simpleIndex_eq_of_isPos ht hσ hsl horth hpos hα
   exact (diagramLieEquiv_chevalleySystem_weylGroupToPerm_iff ht hσ horth
     (RootPairing.mem_fixedWeylGroup_iff.mpr hw) _).mp
       ((diagramLieEquiv_chevalleySystem_eq_self_iff ht hσ).mpr
-        ⟨hi', chevalleyDiagramSign_simpleIndex ht hσ a⟩)
+        ⟨by rw [diagramRootPerm_simpleIndex, ha], chevalleyDiagramSign_simpleIndex ht hσ a⟩)
 
 /-- **A pinned diagram automorphism fixes the root vectors of the fixed roots.** If the nodes of
 each cycle of the diagram symmetry `σ` are pairwise non-adjacent, the diagram automorphism of `σ`

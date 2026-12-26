@@ -28,6 +28,9 @@ no finiteness or spanning assumption.
   sum is a root pair to `-1`.
 * `RootPairing.pairing_eq_one_of_root_eq_add`: a summand pairs to `1` with the root sum.
 * `RootPairing.root_add_notMem_of_root_eq_add`: a root sum cannot be extended to another root.
+* `RootPairing.two_nsmul_root_add_root_notMem_of_root_eq_add` and
+  `RootPairing.root_add_two_nsmul_root_notMem_of_root_eq_add`: if `α + β` is a root, then
+  `2α + β` and `α + 2β` are not roots.
 * `RootPairing.chainBotCoeff_comm_of_root_add_mem`: `chainBotCoeff` is symmetric when the sum of
   two roots is a root.
 * `RootPairing.chainBotCoeff_eq_one_and_chainTopCoeff_eq_one_of_pairingIn_eq_zero`:
@@ -125,6 +128,18 @@ theorem root_add_notMem_of_root_eq_add (hγ : P.root γ = P.root α + P.root β)
   have h₁ := pairing_eq_one_of_root_eq_add hcomm hγ
   have h₂ := pairing_eq_neg_one_of_root_eq_add hcomm hδ
   omega
+
+/-- With symmetric integer pairings, if `α + β` is a root then `2α + β` is not a root. -/
+theorem two_nsmul_root_add_root_notMem_of_root_eq_add (hγ : P.root γ = P.root α + P.root β) :
+    2 • P.root α + P.root β ∉ Set.range P.root := by
+  rw [two_nsmul, add_assoc, ← hγ]
+  exact root_add_notMem_of_root_eq_add hcomm hγ
+
+/-- With symmetric integer pairings, if `α + β` is a root then `α + 2β` is not a root. -/
+theorem root_add_two_nsmul_root_notMem_of_root_eq_add (hγ : P.root γ = P.root α + P.root β) :
+    P.root α + 2 • P.root β ∉ Set.range P.root := by
+  rw [two_nsmul, ← add_assoc, ← hγ, add_comm]
+  exact root_add_notMem_of_root_eq_add hcomm (hγ.trans (add_comm _ _))
 
 end SymmetricPairing
 

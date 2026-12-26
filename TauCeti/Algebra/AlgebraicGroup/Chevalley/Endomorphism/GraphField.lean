@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.TwistedRoot.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.TwistedRoot.FixedRoot
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.TwistedRoot.Heisenberg
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.TwistedRoot.Positive
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.GraphAutomorphism
@@ -15,9 +16,12 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.TwistedRoot.Commuta
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.GraphAutomorphism
 import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Unitary.Card
 import TauCeti.LinearAlgebra.RootSystem.InvariantForm.RootString
+import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.SimplyLaced
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism.Based
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism.FixedRoot
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism.Orbit
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.DiagramAutomorphism.Root.Fixed
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.StructureConstant.SimplyLaced
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.SimplyLaced
 
 /-!
@@ -137,6 +141,27 @@ group is parametrized by the unitary subgroup of the Heisenberg group
   consist of its elements that lie in the root subgroup of `γ`. So the fixed points of the root
   subgroup of the fixed root `γ` do not form a twisted root group of their own: they are the
   centre and the derived subgroup of the twisted root group of the class `{α, ρ α, γ}`.
+
+In a simply laced type, if the nodes of each cycle of `σ` are pairwise non-adjacent, the
+`F`-fixed points of the root subgroup of a root `γ` fixed by `ρ` lie in a commutator subgroup of
+fixed points whenever `γ` is the sum of two roots fixed by `ρ`, over every ring and for every
+`φ`. Unlike the commutators of a twisted root group with the fixed points of the torus, this
+needs no element `s` of the field with `s² ≠ 1`, so it covers the fields with two and three
+elements:
+
+* `fixedSubgroup_chevalleyGraphAut_comp_map_inf_range_rootSubgroupPoints_le_commutator`: in a
+  simply laced type, if `σ` has pairwise non-adjacent node cycles and `γ = α + β` with `α` and
+  `β` fixed by `ρ`, the `F`-fixed points of the root subgroup of `γ` lie in the commutator of the
+  `F`-fixed points of the root subgroups of `α` and `β`.
+* `fixedSubgroup_chevalleyGraphAut_comp_map_inf_range_rootSubgroupPoints_le_commutator_self`: if
+  moreover the simple root of every node fixed by `σ` has Cartan pairing `-1` with a root fixed
+  by `ρ`, the `F`-fixed points of the root subgroup of every root fixed by `ρ` lie in the derived
+  subgroup of the group of `F`-fixed points.
+* `fixedSubgroup_chevalleyGraphAut_comp_map_inf_range_rootSubgroupPoints_le_commutator_self_D`
+  and `fixedSubgroup_chevalleyGraphAut_comp_map_inf_range_rootSubgroupPoints_le_commutator_self_E6`:
+  all these conditions hold in type `Dₙ` for `σ` of order at most two and in type `E₆`. The
+  condition on the nodes fails for the chain reversal of type `A₃`, where two roots fixed by `ρ`
+  are equal, opposite or orthogonal.
 
 ## References
 
@@ -633,30 +658,16 @@ variable {α γ : Fin t.numRoots}
 include hγ
 
 /-- The roots `α` and `ρ α` are distinct, so the type is simply laced. -/
-private theorem pairing_comm_of_root_eq_add (β δ : Fin t.numRoots) :
-    (t.simplyConnectedRootDatum ht).pairing β δ = (t.simplyConnectedRootDatum ht).pairing δ β := by
+private theorem isSimplyLaced_of_root_eq_add : t.IsSimplyLaced := by
   have := t.isReduced_simplyConnectedRootDatum ht
   have hne : α ≠ t.diagramRootPerm ht hσ α := ((RootPairing.IsReduced.linearIndependent_iff _).mp
     ((t.simplyConnectedRootDatum ht).linearIndependent_of_add_mem_range_root' ⟨γ, hγ⟩)).1
-  exact t.pairing_simplyConnectedRootDatum_comm ht
-    (isSimplyLaced_of_sameCycle_of_ne ht hσ ⟨1, by simp⟩ hne) β δ
+  exact isSimplyLaced_of_sameCycle_of_ne ht hσ ⟨1, by simp⟩ hne
 
-/-- In a simply laced type `α + γ = 2α + ρ α` is not a root. -/
-private theorem two_nsmul_root_add_root_notMem_of_root_eq_add :
-    2 • (t.simplyConnectedRootDatum ht).root α +
-      (t.simplyConnectedRootDatum ht).root (t.diagramRootPerm ht hσ α) ∉
-        Set.range (t.simplyConnectedRootDatum ht).root := by
-  rw [two_nsmul, add_assoc, ← hγ]
-  exact RootPairing.root_add_notMem_of_root_eq_add (pairing_comm_of_root_eq_add ht hσ hγ) hγ
-
-/-- In a simply laced type `ρ α + γ = α + 2 ρ α` is not a root. -/
-private theorem root_add_two_nsmul_root_notMem_of_root_eq_add :
-    (t.simplyConnectedRootDatum ht).root α +
-      2 • (t.simplyConnectedRootDatum ht).root (t.diagramRootPerm ht hσ α) ∉
-        Set.range (t.simplyConnectedRootDatum ht).root := by
-  rw [two_nsmul, ← add_assoc, ← hγ, add_comm]
-  exact RootPairing.root_add_notMem_of_root_eq_add (pairing_comm_of_root_eq_add ht hσ hγ)
-    (hγ.trans (add_comm _ _))
+/-- The Cartan pairing is symmetric, as the type is simply laced. -/
+private theorem pairing_comm_of_root_eq_add (β δ : Fin t.numRoots) :
+    (t.simplyConnectedRootDatum ht).pairing β δ = (t.simplyConnectedRootDatum ht).pairing δ β :=
+  t.pairing_simplyConnectedRootDatum_comm ht (isSimplyLaced_of_root_eq_add ht hσ hγ) β δ
 
 /-- The symmetry `σ` is an involution, since two roots of one orbit have a root as their sum. -/
 private theorem sq_eq_one_of_root_eq_add : σ ^ 2 = 1 :=
@@ -690,15 +701,11 @@ private theorem chevalleyDiagramSign_mul_map_of_root_eq_add (φ : A →+* A) :
   rw [Finset.prod_range_succ, Finset.prod_range_one, iterate_zero_apply, iterate_one] at h
   rw [map_intCast, mul_comm, ← Int.cast_mul, ← Units.val_mul, h, Units.val_one, Int.cast_one]
 
-/-- The root string through `ρ α` in the direction of `α` starts at `ρ α`, so the structure
-constant `N_{α, ρ α}` is `±1`. -/
+/-- The type is simply laced, so the structure constant `N_{α, ρ α}` is `±1`. -/
 private theorem isUnit_structureConstant_of_root_eq_add (A : Type v) [CommRing A] :
     IsUnit ((t.structureConstant ht α (t.diagramRootPerm ht hσ α) : ℤ) : A) := by
-  have h := structureConstant_eq_natCast_or_eq_neg_natCast (ht := ht) ⟨γ, hγ⟩
-  rw [RootPairing.chainBotCoeff_eq_zero_iff.mpr
-    (.inr (root_sub_root_notMem_range_root_of_sameCycle ht hσ
-      (Equiv.Perm.SameCycle.symm ⟨1, by simp⟩)))] at h
-  rcases h with h | h <;> simp [h]
+  rcases structureConstant_eq_one_or_eq_neg_one_of_isSimplyLaced
+    (isSimplyLaced_of_root_eq_add ht hσ hγ) ⟨γ, hγ⟩ with h | h <;> simp [h]
 
 /-- **The twisted root group of type `A₂` of a graph–field endomorphism is a unitary root
 group.** Let `F = γ_σ ∘ G(φ)` and let `α` be a root whose sum with its image `ρ α` under the
@@ -716,8 +723,10 @@ noncomputable def unitarySubgroupEquivFixedSubgroupChevalleyGraphAutCompMapInfSu
   (t.scChevalleyDatum ht).unitarySubgroupEquivFixedSubgroupInfSubsystemPoints
     (fun u => t.chevalleyGraphAut_map_rootSubgroupPoints ht hσ φ α u)
     (chevalleyGraphAut_comp_map_rootSubgroupPoints_diagramRootPerm ht hσ hγ φ) hγ
-    (two_nsmul_root_add_root_notMem_of_root_eq_add ht hσ hγ)
-    (root_add_two_nsmul_root_notMem_of_root_eq_add ht hσ hγ)
+    (RootPairing.two_nsmul_root_add_root_notMem_of_root_eq_add
+      (pairing_comm_of_root_eq_add ht hσ hγ) hγ)
+    (RootPairing.root_add_two_nsmul_root_notMem_of_root_eq_add
+      (pairing_comm_of_root_eq_add ht hσ hγ) hγ)
     (chevalleyDiagramSign_mul_map_of_root_eq_add ht hσ hγ φ)
     ((t.chevalleyDiagramSign ht hσ α).isUnit.map (Int.castRingHom A))
     (isUnit_structureConstant_of_root_eq_add ht hσ hγ A)
@@ -782,8 +791,10 @@ theorem mem_fixedSubgroup_chevalleyGraphAut_comp_map_inf_subsystemPoints_iff_of_
   rw [(t.scChevalleyDatum ht).fixedSubgroup_inf_subsystemPoints_eq_map_unitarySubgroup
     (fun u => t.chevalleyGraphAut_map_rootSubgroupPoints ht hσ φ α u)
     (chevalleyGraphAut_comp_map_rootSubgroupPoints_diagramRootPerm ht hσ hγ φ) hγ
-    (two_nsmul_root_add_root_notMem_of_root_eq_add ht hσ hγ)
-    (root_add_two_nsmul_root_notMem_of_root_eq_add ht hσ hγ)
+    (RootPairing.two_nsmul_root_add_root_notMem_of_root_eq_add
+      (pairing_comm_of_root_eq_add ht hσ hγ) hγ)
+    (RootPairing.root_add_two_nsmul_root_notMem_of_root_eq_add
+      (pairing_comm_of_root_eq_add ht hσ hγ) hγ)
     (chevalleyDiagramSign_mul_map_of_root_eq_add ht hσ hγ φ)
     ((t.chevalleyDiagramSign ht hσ α).isUnit.map (Int.castRingHom A))
     (isUnit_structureConstant_of_root_eq_add ht hσ hγ A), Subgroup.mem_map]
@@ -917,5 +928,126 @@ theorem center_fixedSubgroup_chevalleyGraphAut_comp_frobenius_inf_subsystemPoint
 end Card
 
 end RootSum
+
+section FixedRoot
+
+variable (hs : t.IsSimplyLaced)
+  (horth : ∀ i j, σ.SameCycle i j → i ≠ j → t.cartanMatrix i j = 0)
+include hs horth
+
+/-- **The fixed points of the root group of a sum of two fixed roots lie in a commutator
+subgroup.** Let `F = γ_σ ∘ G(φ)` in a simply laced type, where the nodes of each cycle of the
+diagram symmetry `σ` are pairwise non-adjacent, and let `γ = α + β` be a root with `α` and `β`
+fixed by the permutation of the roots induced by `σ`. Then the `F`-fixed points of the root
+subgroup of `γ` lie in the commutator of the `F`-fixed points of the root subgroups of `α` and
+`β`. No hypothesis is made on the ring `A` or on `φ`. -/
+theorem fixedSubgroup_chevalleyGraphAut_comp_map_inf_range_rootSubgroupPoints_le_commutator
+    {α β γ : Fin t.numRoots} (hα : t.diagramRootPerm ht hσ α = α)
+    (hβ : t.diagramRootPerm ht hσ β = β)
+    (hγ : (t.simplyConnectedRootDatum ht).root γ =
+      (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root β)
+    (φ : A →+* A) :
+    fixedSubgroup ((t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+          (((t.scChevalleyDatum ht).pointsPresentation A).map
+            ((t.scChevalleyDatum ht).pointsPresentation A) φ)) ⊓
+        ((t.scChevalleyDatum ht).rootSubgroupPoints γ A).range ≤
+      ⁅fixedSubgroup ((t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+            (((t.scChevalleyDatum ht).pointsPresentation A).map
+              ((t.scChevalleyDatum ht).pointsPresentation A) φ)) ⊓
+          ((t.scChevalleyDatum ht).rootSubgroupPoints α A).range,
+        fixedSubgroup ((t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+            (((t.scChevalleyDatum ht).pointsPresentation A).map
+              ((t.scChevalleyDatum ht).pointsPresentation A) φ)) ⊓
+          ((t.scChevalleyDatum ht).rootSubgroupPoints β A).range⁆ := by
+  have hcomm := t.pairing_simplyConnectedRootDatum_comm ht hs
+  refine (t.scChevalleyDatum ht).fixedSubgroup_inf_range_rootSubgroupPoints_le_commutator hγ
+    (RootPairing.two_nsmul_root_add_root_notMem_of_root_eq_add hcomm hγ)
+    (RootPairing.root_add_two_nsmul_root_notMem_of_root_eq_add hcomm hγ) ?_ ?_ isUnit_one ?_
+  · simpa only [hα] using
+      t.map_range_rootSubgroupPoints_chevalleyGraphAut_comp_map_le ht hσ φ α
+  · rcases structureConstant_eq_one_or_eq_neg_one_of_isSimplyLaced hs ⟨γ, hγ⟩ with h | h <;>
+      simp [h]
+  · -- The sign of `σ` at the fixed root `β` is one, so `F` fixes `x_β(1)`.
+    rw [mem_fixedSubgroup, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+      t.chevalleyGraphAut_map_rootSubgroupPoints ht hσ φ β 1, hβ,
+      chevalleyDiagramSign_eq_one_of_diagramRootPerm_eq ht hσ horth hβ]
+    simp
+
+/-- **The fixed points of the root groups of the fixed roots lie in the derived subgroup.** Let
+`F = γ_σ ∘ G(φ)` in a simply laced type, where the nodes of each cycle of the diagram symmetry
+`σ` are pairwise non-adjacent, and suppose that the simple root of every node fixed by `σ` has
+Cartan pairing `-1` with some root fixed by the permutation `ρ` of the roots induced by `σ`. Then
+for every root `γ` fixed by `ρ`, the `F`-fixed points of the root subgroup of `γ` lie in the
+derived subgroup of the group of `F`-fixed points. No hypothesis is made on the ring `A` or on
+`φ`. -/
+theorem fixedSubgroup_chevalleyGraphAut_comp_map_inf_range_rootSubgroupPoints_le_commutator_self
+    (hnode : ∀ i, σ i = i → ∃ β, t.diagramRootPerm ht hσ β = β ∧
+      (t.simplyConnectedRootDatum ht).pairing (t.simpleIndex ht i) β = -1)
+    {γ : Fin t.numRoots} (hγ : t.diagramRootPerm ht hσ γ = γ) (φ : A →+* A) :
+    fixedSubgroup ((t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+          (((t.scChevalleyDatum ht).pointsPresentation A).map
+            ((t.scChevalleyDatum ht).pointsPresentation A) φ)) ⊓
+        ((t.scChevalleyDatum ht).rootSubgroupPoints γ A).range ≤
+      ⁅fixedSubgroup ((t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+          (((t.scChevalleyDatum ht).pointsPresentation A).map
+            ((t.scChevalleyDatum ht).pointsPresentation A) φ)),
+        fixedSubgroup ((t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+          (((t.scChevalleyDatum ht).pointsPresentation A).map
+            ((t.scChevalleyDatum ht).pointsPresentation A) φ))⁆ := by
+  obtain ⟨β, hβ, h⟩ := exists_diagramRootPerm_eq_and_pairing_eq_neg_one ht hσ hs horth hnode hγ
+  obtain ⟨α, β', hα, hβ', hsum⟩ :=
+    exists_diagramRootPerm_eq_and_root_eq_add_of_pairing_eq_neg_one ht hσ hγ hβ h
+  exact (t.fixedSubgroup_chevalleyGraphAut_comp_map_inf_range_rootSubgroupPoints_le_commutator
+    ht hσ hs horth hα hβ' hsum φ).trans (Subgroup.commutator_mono inf_le_left inf_le_left)
+
+end FixedRoot
+
+/-- **Root groups of the fixed roots in type `Dₙ`.** Let `F = γ_σ ∘ G(φ)` for a diagram symmetry
+`σ` of type `Dₙ` with `σ ^ 2 = 1`. For every root `γ` fixed by the permutation of the roots
+induced by `σ`, the `F`-fixed points of the root subgroup of `γ` lie in the derived subgroup of
+the group of `F`-fixed points, over every commutative ring `A` and for every `φ`. -/
+theorem fixedSubgroup_chevalleyGraphAut_comp_map_inf_range_rootSubgroupPoints_le_commutator_self_D
+    {n : ℕ} (ht : (D n).Valid) {σ : Equiv.Perm (Fin (D n).rank)}
+    (hσ : σ ∈ (D n).diagramSymmetry) (hσ2 : σ ^ 2 = 1) {γ : Fin (D n).numRoots}
+    (hγ : (D n).diagramRootPerm ht hσ γ = γ) (φ : A →+* A) :
+    fixedSubgroup (((D n).chevalleyGraphAut ht hσ A).toMonoidHom.comp
+          ((((D n).scChevalleyDatum ht).pointsPresentation A).map
+            (((D n).scChevalleyDatum ht).pointsPresentation A) φ)) ⊓
+        (((D n).scChevalleyDatum ht).rootSubgroupPoints γ A).range ≤
+      ⁅fixedSubgroup (((D n).chevalleyGraphAut ht hσ A).toMonoidHom.comp
+          ((((D n).scChevalleyDatum ht).pointsPresentation A).map
+            (((D n).scChevalleyDatum ht).pointsPresentation A) φ)),
+        fixedSubgroup (((D n).chevalleyGraphAut ht hσ A).toMonoidHom.comp
+          ((((D n).scChevalleyDatum ht).pointsPresentation A).map
+            (((D n).scChevalleyDatum ht).pointsPresentation A) φ))⁆ :=
+  (D n).fixedSubgroup_chevalleyGraphAut_comp_map_inf_range_rootSubgroupPoints_le_commutator_self
+    ht hσ (isSimplyLaced_D n)
+    (fun _ _ h hne => cartanMatrix_D_eq_zero_of_sameCycle (valid_D.mp ht) hσ h hne)
+    (fun i _ =>
+      let ⟨_, hj, h⟩ := exists_apply_eq_and_cartanMatrix_D_eq_neg_one (valid_D.mp ht) hσ hσ2 i
+      exists_diagramRootPerm_eq_and_pairing_simpleIndex_eq_neg_one ht hσ hj h) hγ φ
+
+/-- **Root groups of the fixed roots in type `E₆`.** Let `F = γ_σ ∘ G(φ)` for a diagram symmetry
+`σ` of type `E₆`. For every root `γ` fixed by the permutation of the roots induced by `σ`, the
+`F`-fixed points of the root subgroup of `γ` lie in the derived subgroup of the group of
+`F`-fixed points, over every commutative ring `A` and for every `φ`. -/
+theorem fixedSubgroup_chevalleyGraphAut_comp_map_inf_range_rootSubgroupPoints_le_commutator_self_E6
+    (ht : E6.Valid) {σ : Equiv.Perm (Fin E6.rank)} (hσ : σ ∈ E6.diagramSymmetry)
+    {γ : Fin E6.numRoots} (hγ : E6.diagramRootPerm ht hσ γ = γ) (φ : A →+* A) :
+    fixedSubgroup ((E6.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+          (((E6.scChevalleyDatum ht).pointsPresentation A).map
+            ((E6.scChevalleyDatum ht).pointsPresentation A) φ)) ⊓
+        ((E6.scChevalleyDatum ht).rootSubgroupPoints γ A).range ≤
+      ⁅fixedSubgroup ((E6.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+          (((E6.scChevalleyDatum ht).pointsPresentation A).map
+            ((E6.scChevalleyDatum ht).pointsPresentation A) φ)),
+        fixedSubgroup ((E6.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+          (((E6.scChevalleyDatum ht).pointsPresentation A).map
+            ((E6.scChevalleyDatum ht).pointsPresentation A) φ))⁆ :=
+  E6.fixedSubgroup_chevalleyGraphAut_comp_map_inf_range_rootSubgroupPoints_le_commutator_self
+    ht hσ isSimplyLaced_E6 (fun _ _ h hne => cartanMatrix_E6_eq_zero_of_sameCycle hσ h hne)
+    (fun _ hi =>
+      let ⟨_, hj, h⟩ := exists_apply_eq_and_cartanMatrix_E6_eq_neg_one hσ hi
+      exists_diagramRootPerm_eq_and_pairing_simpleIndex_eq_neg_one ht hσ hj h) hγ φ
 
 end TauCeti.DynkinType
