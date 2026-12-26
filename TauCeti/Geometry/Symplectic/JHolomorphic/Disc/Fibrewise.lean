@@ -18,9 +18,9 @@ import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 
 Let `F` be a finite-dimensional complex normed space and `J : F → (F →L[ℝ] F)` a field of complex
 structures, `J(x)² = -1`, which is multiplication by `i` at the origin; for instance an almost
-complex structure of a manifold read in exponential coordinates on a tangent space. The existence
-theorems of `TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Rescaling` produce, for `ξ ∈ F`, a
-`J`-holomorphic disc through `0` with first jet `ξ`, by rescaling a Beltrami disc
+complex structure of a manifold read in exponential coordinates on a tangent space. The
+rotation-equivariant families of `TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Rescaling` produce,
+for `‖ξ‖ ≤ 1`, a `J`-holomorphic disc through `0` with first jet `ξ`, by rescaling a Beltrami disc
 (`TauCeti.beltramiDisc`). This file names that disc:
 
 `pseudoholomorphicDisc J t ξ z = t v(z / t)`,
@@ -29,9 +29,9 @@ where `v` is the Beltrami disc with first jet `ξ` of the coefficient
 `x ↦ -cayleyCoord i (J (t x))` and `t > 0` is a small rescaling factor.
 
 The disc is defined for every space `F` by one formula that does not mention coordinates, and it is
-natural: a complex-linear isomorphism `A` carrying `J` to `J'` carries the discs of `J` to those of
-`J'`, for small `t`, depending on `A`, and first jets `ξ` and `A ξ` in the closed unit balls
-(`TauCeti.exists_pos_forall_pseudoholomorphicDisc_apply_eq`). The smallness of the rescaled
+natural: a complex-linear isomorphism `A` carrying `J` to `J'` near `0` carries the discs of `J` to
+those of `J'`, for small `t`, depending on `A`, and first jets `ξ` and `A ξ` in the closed unit
+balls (`TauCeti.exists_pos_forall_pseudoholomorphicDisc_apply_eq`). The smallness of the rescaled
 structures that is needed for this depends only on `F` and a bound for `‖A‖` and `‖A⁻¹‖`, as for
 Beltrami discs (`TauCeti.exists_pos_forall_beltramiDisc_apply_eq`). This uniform version is used in
 `TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Bundle` to show that the discs in the fibres of a
@@ -49,8 +49,8 @@ parameter (`TauCeti.exists_pos_forall_pseudoholomorphicDisc_cauchyRiemann`).
 * `TauCeti.pseudoholomorphicDisc_apply_of_forall_apply_eq_I_smul`: for the constant structure
   `J = i`, `t ≠ 0` and `‖ξ‖ ≤ 1` it is the complex line `z ↦ z ξ`.
 * `TauCeti.exists_pos_forall_pseudoholomorphicDisc_apply_eq`: for a fixed complex-linear isomorphism
-  `A` carrying `J` to `J'`, naturality of the discs for all sufficiently small `t`, depending on
-  `A`, and `‖ξ‖, ‖A ξ‖ ≤ 1`.
+  `A` carrying `J` to `J'` near `0`, naturality of the discs for all sufficiently small `t`,
+  depending on `A`, and `‖ξ‖, ‖A ξ‖ ≤ 1`.
 * `TauCeti.exists_pos_forall_pseudoholomorphicDisc_cauchyRiemann`: for small rescaling factors
   `t > 0` and `‖ξ‖ ≤ 1` the disc is, on the disc of radius `t / 2`, a `C¹` solution of the
   Cauchy–Riemann equation with first jet `ξ`.
@@ -140,17 +140,36 @@ private theorem RescaledSmall.mono {J : F → F →L[ℝ] F} {η η' t : ℝ} (h
     (fderiv_bounds_mono hη h.norm_fderiv_le h.lipschitz_fderiv).1,
     (fderiv_bounds_mono hη h.norm_fderiv_le h.lipschitz_fderiv).2, h.structure_apply⟩
 
-/-- If `A` carries `J` to `J'`, the structure `J'(A x)` is the conjugate of `J(x)` by `A`. -/
-private theorem conj_structure {A : F ≃L[ℂ] F'} {J : F → F →L[ℝ] F} {J' : F' → F' →L[ℝ] F'}
-    (hJ : ∀ x v, J' (A x) (A v) = A (J x v)) (x : F) :
+/-- Being `η`-small after rescaling by `t` only depends on the structure near the points `t x`,
+`‖x‖ ≤ 4`. -/
+private theorem RescaledSmall.congr {J J' : F → F →L[ℝ] F} {η t : ℝ} (h : RescaledSmall J η t)
+    (hJ : ∀ x ∈ closedBall (0 : F) 4, ∀ᶠ y in 𝓝 (t • x), J' y = J y) : RescaledSmall J' η t := by
+  have hQ (x : F) (hx : x ∈ closedBall (0 : F) 4) :
+      (fun x ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J' (t • x))) =ᶠ[𝓝 x]
+        fun x ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J (t • x)) :=
+    ((continuous_const_smul t).continuousAt.eventually (hJ x hx)).mono fun y hy ↦ by
+      simp only [hy]
+  refine ⟨(hQ 0 (mem_closedBall_self (by norm_num))).eq_of_nhds.trans h.map_zero,
+    fun x hx ↦ (h.differentiableAt x hx).congr_of_eventuallyEq (hQ x hx), fun x hx ↦ ?_,
+    fun x hx y hy ↦ ?_, fun x hx ↦ ?_⟩
+  · rw [(hQ x hx).fderiv_eq]
+    exact h.norm_fderiv_le x hx
+  · rw [(hQ x hx).fderiv_eq, (hQ y hy).fderiv_eq]
+    exact h.lipschitz_fderiv x hx y hy
+  · rw [(hJ x hx).self_of_nhds]
+    exact h.structure_apply x hx
+
+/-- If `A` carries `J(x)` to `J'(A x)`, then `J'(A x)` is the conjugate of `J(x)` by `A`. -/
+private theorem conj_structure {A : F ≃L[ℂ] F'} {J : F → F →L[ℝ] F} {J' : F' → F' →L[ℝ] F'} {x : F}
+    (hJ : ∀ v, J' (A x) (A v) = A (J x v)) :
     (A.restrictScalars' ℝ).conjContinuousAlgEquiv (J x) = J' (A x) := by
   ext v
   simp [← hJ]
 
-/-- If `A` carries `J` to `J'`, it carries the Beltrami coefficient of `J(x)` to that of
+/-- If `A` carries `J(x)` to `J'(A x)`, it carries the Beltrami coefficient of `J(x)` to that of
 `J'(A x)`. -/
 private theorem conj_neg_cayleyCoord {A : F ≃L[ℂ] F'} {J : F → F →L[ℝ] F}
-    {J' : F' → F' →L[ℝ] F'} (hJ : ∀ x v, J' (A x) (A v) = A (J x v)) (x : F) :
+    {J' : F' → F' →L[ℝ] F'} {x : F} (hJ : ∀ v, J' (A x) (A v) = A (J x v)) :
     (A.restrictScalars' ℝ).conjContinuousAlgEquiv
         (-cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J x)) =
       -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J' (A x)) := by
@@ -237,7 +256,7 @@ private theorem RescaledSmall.map {A : F ≃L[ℂ] F'} {M : ℝ} (hA : ‖(A : F
   -- The coefficient of `J'` is `T ∘ Q ∘ S`.
   have hQ : (fun x ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J' ((s * t) • x))) =
       fun x ↦ T (Q (S x)) := funext fun x ↦ by
-    rw [← hAS x, hT_apply, conj_neg_cayleyCoord hJ]
+    rw [← hAS x, hT_apply, conj_neg_cayleyCoord (hJ _)]
   obtain ⟨hd, h1, h2⟩ := comp_bounds hT hS h.differentiableAt h.norm_fderiv_le
     h.lipschitz_fderiv
   refine ⟨?_, hQ ▸ hd, hQ ▸ h1, hQ ▸ h2, fun x hx ↦ ?_⟩
@@ -251,7 +270,7 @@ private theorem RescaledSmall.map {A : F ≃L[ℂ] F'} {M : ℝ} (hA : ‖(A : F
       rw [hJ, hJ, h₁, map_neg]
     · have := h₂.map (A.restrictScalars' ℝ).conjContinuousAlgEquiv
       rwa [map_add, ContinuousLinearEquiv.conjContinuousAlgEquiv_restrictScalars'_lsmul,
-        conj_structure hJ] at this
+        conj_structure (hJ _)] at this
 
 /-- **Changing coordinates at a smaller scale.** Let `A` carry `J` to `J'`, with
 `‖A‖, ‖A⁻¹‖ ≤ M`. If `J` is `η`-small after rescaling by `t₀`, then `J'` is `M² η`-small after
@@ -325,14 +344,16 @@ variable [FiniteDimensional ℂ F]
 /-! ### Naturality -/
 
 /-- The discs of two structures that are both `η`-small after rescaling by `t` and correspond to
-each other under `A` correspond to each other, for first jets `ξ` and `A ξ` in the closed unit
-balls, with `η` depending only on `F` and a bound for `A` and `A⁻¹`. -/
+each other under `A` at the points `t x`, `‖x‖ ≤ 2`, correspond to each other, for first jets `ξ`
+and `A ξ` in the closed unit balls, with `η` depending only on `F` and a bound for `A` and
+`A⁻¹`. -/
 private theorem exists_pos_forall_pseudoholomorphicDisc_map (F : Type u) [NormedAddCommGroup F]
     [NormedSpace ℂ F] [FiniteDimensional ℂ F] (M : ℝ) :
     ∃ η > 0, ∀ {F' : Type v} [NormedAddCommGroup F'] [NormedSpace ℂ F'] [FiniteDimensional ℂ F']
       (A : F ≃L[ℂ] F'), ‖(A : F →L[ℂ] F')‖ ≤ M → ‖(A.symm : F' →L[ℂ] F)‖ ≤ M →
       ∀ (J : F → F →L[ℝ] F) (J' : F' → F' →L[ℝ] F') (t : ℝ),
-        RescaledSmall J η t → RescaledSmall J' η t → (∀ x v, J' (A x) (A v) = A (J x v)) →
+        RescaledSmall J η t → RescaledSmall J' η t →
+        (∀ x ∈ closedBall (0 : F) 2, ∀ v, J' (A (t • x)) (A v) = A (J (t • x) v)) →
         ∀ ξ : F, ‖ξ‖ ≤ 1 → ‖A ξ‖ ≤ 1 →
           ∀ z, pseudoholomorphicDisc J' t (A ξ) z = A (pseudoholomorphicDisc J t ξ z) := by
   obtain ⟨η, hη, h⟩ := exists_pos_forall_beltramiDisc_apply_eq.{u, v} F M
@@ -342,20 +363,21 @@ private theorem exists_pos_forall_pseudoholomorphicDisc_map (F : Type u) [Normed
   rw [pseudoholomorphicDisc, pseudoholomorphicDisc, hA_smul,
     h A hA hA' _ _ hJ.map_zero hJ.differentiableAt hJ'.differentiableAt
       hJ.norm_fderiv_le hJ'.norm_fderiv_le hJ.lipschitz_fderiv hJ'.lipschitz_fderiv
-      (fun x _ v ↦ ?_) ξ hξ hξ']
-  rw [← hA_smul, ← conj_neg_cayleyCoord hJJ']
+      (fun x hx v ↦ ?_) ξ hξ hξ']
+  rw [← hA_smul, ← conj_neg_cayleyCoord (hJJ' x hx)]
   simp
 
 /-- **Pseudoholomorphic discs are natural under complex-linear isomorphisms.** Let `J` be a field
 of real endomorphisms of a finite-dimensional complex normed space `F`, of class `C²` near `0`, with
 `J(0) = i` and `J(x)² = -1` near `0`, and let the complex-linear isomorphism `A : F ≃ F'` carry `J`
-to `J'`, `J'(A x) (A v) = A (J(x) v)`. Then for every sufficiently small rescaling factor `t > 0`,
-`A` carries the discs of `J` to those of `J'`: the disc of `J'` with first jet `A ξ` is
-`A ∘ pseudoholomorphicDisc J t ξ`, whenever `‖ξ‖ ≤ 1` and `‖A ξ‖ ≤ 1`. -/
+to `J'` near `0`: `J'(A x) (A v) = A (J(x) v)` for all `x` near `0` and all `v`. Then for every
+sufficiently small rescaling factor `t > 0`, `A` carries the discs of `J` to those of `J'`: the disc
+of `J'` with first jet `A ξ` is `A ∘ pseudoholomorphicDisc J t ξ`, whenever `‖ξ‖ ≤ 1` and
+`‖A ξ‖ ≤ 1`. -/
 theorem exists_pos_forall_pseudoholomorphicDisc_apply_eq [FiniteDimensional ℂ F']
     {J : F → F →L[ℝ] F} (hJ : ContDiffAt ℝ 2 J 0) (hJ0 : ∀ v, J 0 v = I • v)
     (hJJ : ∀ᶠ x in 𝓝 (0 : F), ∀ v, J x (J x v) = -v) (A : F ≃L[ℂ] F') {J' : F' → F' →L[ℝ] F'}
-    (hJ' : ∀ x v, J' (A x) (A v) = A (J x v)) :
+    (hJ' : ∀ᶠ x in 𝓝 (0 : F), ∀ v, J' (A x) (A v) = A (J x v)) :
     ∃ t₀ > 0, ∀ t ∈ Ioc 0 t₀, ∀ ξ : F, ‖ξ‖ ≤ 1 → ‖A ξ‖ ≤ 1 →
       ∀ z, pseudoholomorphicDisc J' t (A ξ) z = A (pseudoholomorphicDisc J t ξ z) := by
   have := FiniteDimensional.completeSpace ℂ F
@@ -367,10 +389,32 @@ theorem exists_pos_forall_pseudoholomorphicDisc_apply_eq [FiniteDimensional ℂ 
   obtain ⟨t₀, ht₀, hJt⟩ := exists_pos_forall_rescaledSmall_of_contDiffAt hJ hJ0 hJJ
     (η := η / M ^ 2) (by positivity)
   have hηM : η / M ^ 2 ≤ η := div_le_self hη.le (one_le_pow₀ hM)
-  refine ⟨t₀ / M, by positivity, fun t ht ↦ h A hA hA' J J' t
-    ((hJt t ⟨ht.1, ht.2.trans (div_le_self ht₀.le hM)⟩).mono hηM) ?_ hJ'⟩
-  exact ((hJt t₀ ⟨ht₀, le_rfl⟩).map_of_le_div hA hA' hJ' ht.1 ht.2).mono
-    (mul_div_cancel₀ _ (by positivity)).le
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 hJ'
+  refine ⟨min (t₀ / M) (ε / (5 * M)), by positivity, fun t ht ↦ ?_⟩
+  have htM : t ≤ t₀ / M := ht.2.trans (min_le_left _ _)
+  have htε : t * (M * 4) < ε := by
+    have := (le_div_iff₀ (by positivity)).1 (ht.2.trans (min_le_right _ _))
+    nlinarith [mul_pos ht.1 (one_pos.trans_le hM)]
+  -- The conjugate `J''` of `J` by `A` is small after rescaling, and agrees with `J'` near `0`.
+  set J'' : F' → F' →L[ℝ] F' := fun y ↦
+    (A.restrictScalars' ℝ).conjContinuousAlgEquiv (J (A.symm y))
+  have hJ'' (x v : F) : J'' (A x) (A v) = A (J x v) := by simp [J'']
+  have heq (y : F') (hy : A.symm y ∈ ball (0 : F) ε) : J' y = J'' y := by
+    simpa [J''] using (conj_structure (hball _ hy)).symm
+  have hsmall : RescaledSmall J'' η t :=
+    ((hJt t₀ ⟨ht₀, le_rfl⟩).map_of_le_div hA hA' hJ'' ht.1 htM).mono
+      (mul_div_cancel₀ _ (by positivity)).le
+  refine h A hA hA' J J' t ((hJt t ⟨ht.1, htM.trans (div_le_self ht₀.le hM)⟩).mono hηM)
+    (hsmall.congr fun y hy ↦ ?_) fun x hx ↦ hball _ ?_
+  · refine (A.symm.continuous.continuousAt.eventually (isOpen_ball.mem_nhds ?_)).mono heq
+    rw [← Complex.coe_smul, map_smul, mem_ball_zero_iff, norm_smul, Complex.norm_real,
+      Real.norm_of_nonneg ht.1.le]
+    refine (mul_le_mul_of_nonneg_left ?_ ht.1.le).trans_lt htε
+    exact ((A.symm : F' →L[ℂ] F).le_of_opNorm_le hA' y).trans
+      (by gcongr; exact mem_closedBall_zero_iff.1 hy)
+  · rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg ht.1.le]
+    refine (mul_le_mul_of_nonneg_left ?_ ht.1.le).trans_lt htε
+    linarith [mem_closedBall_zero_iff.1 hx]
 
 /-! ### The Cauchy–Riemann equation -/
 

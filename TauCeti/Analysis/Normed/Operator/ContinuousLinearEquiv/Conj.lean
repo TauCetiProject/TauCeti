@@ -43,6 +43,7 @@ variable {R : Type*} [SeminormedRing R] [NormedAlgebra 𝕜 R] [Module R E] [IsB
 
 /-- Conjugation by an `R`-linear equivalence, with scalars restricted to `𝕜`, fixes multiplication
 by every scalar `c : R`. -/
+@[simp]
 theorem conjContinuousAlgEquiv_restrictScalars'_lsmul (e : E ≃L[R] F) (c : R) :
     (e.restrictScalars' 𝕜).conjContinuousAlgEquiv (ContinuousLinearMap.lsmul 𝕜 R c) =
       ContinuousLinearMap.lsmul 𝕜 R c := by

@@ -20,22 +20,22 @@ import TauCeti.Topology.VectorBundle.Trivialization
 /-!
 # Pseudoholomorphic discs in the fibres of a complex vector bundle
 
-Let `E → B` be a complex vector bundle of finite rank over a manifold, with a continuous fibre
-norm, and let `J` be a differentiable family of almost complex structures on its fibres: for `b : B`
-and `x ∈ E_b`, `J b x` is a real endomorphism of `E_b`, equal to multiplication by `i` at `x = 0`
-and with square `-1` for `x` near `0`. The model is the restriction `TX|_C` of the tangent bundle of
-an almost complex manifold to a pseudoholomorphic curve `C`, with the almost complex structure of
-`X` read on `T_zX` in exponential coordinates at `z ∈ C`.
+Let `E → B` be a complex vector bundle of finite rank over a finite-dimensional manifold without
+boundary, with a continuous fibre norm, and let `J` be a differentiable family of almost complex
+structures on its fibres: for `b : B` and `x ∈ E_b`, `J b x` is a real endomorphism of `E_b`, equal
+to multiplication by `i` at `x = 0` and with square `-1` for `x` near `0`. The model is the
+restriction `TX|_C` of the tangent bundle of an almost complex manifold to a pseudoholomorphic curve
+`C`, with the almost complex structure of `X` read on `T_zX` in exponential coordinates at `z ∈ C`.
 
-For `ξ ∈ E_b` the disc `pseudoholomorphicDisc (J b) t ξ : ℂ → E_b`
-(`TauCeti.pseudoholomorphicDisc`) is defined on the fibre itself, without choosing a frame. This
-file shows that these discs form one family over `B` which is jointly `C¹`. Let the bundle and `J`
-be of class `C^(n+2)`. Over a compact set `K` of base points there are one bound `c` for the first
-jets and one bound `t₀` for the rescaling factors such that, for `0 < t ≤ t₀` and `b` near `K`, the
-following holds (`TauCeti.exists_pos_forall_contMDiffAt_pseudoholomorphicDisc`). For `‖ξ‖ ≤ c` the
-disc is `C¹` on the disc of radius `t / 2` and solves the Cauchy–Riemann equation there, with centre
-`0` and first jet `ξ`. If `n ≠ 0`, then for `‖ξ‖ < c` and `|z| < t / 2` the point `u_{b, ξ}(z)` is
-jointly `C¹` in `(b, ξ)` and `z`, and for fixed `z` it is `C^n` in `(b, ξ)`.
+For `ξ ∈ E_b` the disc `pseudoholomorphicDisc (J b) t ξ : ℂ → E_b` (`TauCeti.pseudoholomorphicDisc`)
+is defined on the fibre itself, without choosing a frame. This file shows that these discs form one
+family over `B` which is jointly `C¹`. Let `B`, the bundle and `J` be of class `C^(n+2)`. Over a
+compact set `K` of base points there are one bound `c` for the first jets and one bound `t₀` for the
+rescaling factors such that, for `0 < t ≤ t₀` and `b` near `K`, the following holds
+(`TauCeti.exists_pos_forall_contMDiffAt_pseudoholomorphicDisc`). For `‖ξ‖ ≤ c` the disc is `C¹` on
+the disc of radius `t / 2` and solves the Cauchy–Riemann equation there, with centre `0` and first
+jet `ξ`. If `n ≠ 0`, then for `‖ξ‖ < c` and `|z| < t / 2` the point `u_{b, ξ}(z)` is jointly `C¹` in
+`(b, ξ)` and `z`, and for fixed `z` it is `C^n` in `(b, ξ)`.
 
 ## Proof
 
@@ -292,7 +292,7 @@ private theorem exists_forall_pseudoholomorphicDisc_eq_continuousLinearEquivAt_s
     ((hbt t₁ ⟨ht₁, le_rfl⟩).map_of_le_div hA hA' hJb ht.1 ht.2).mono hη'₁
   have := hmap e.symm hA hA' _ (J b) t
     ((hbt t (hle ht)).mono ((min_le_right _ _).trans (div_le_self hη₁.le (one_le_pow₀ hM)))) hsE
-    hJb _ hξ' (by rwa [ContinuousLinearEquiv.symm_apply_apply]) z
+    (fun x _ ↦ hJb (t • x)) _ hξ' (by rwa [ContinuousLinearEquiv.symm_apply_apply]) z
   rwa [ContinuousLinearEquiv.symm_apply_apply] at this
 
 /-- Near every point `b₀` the discs in the fibres have the properties `IsDiscPoint`, with one bound
@@ -393,12 +393,13 @@ private theorem exists_pos_forall_isDiscPoint {n : ℕ} [IsManifold I (n + 2) B]
       by rw [hUo.nhdsSet_eq]; exact hU⟩
 
 /-- **Pseudoholomorphic discs in the fibres of a complex vector bundle over a compact set.** Let
-`E → B` be a complex vector bundle of class `C^(n+2)` with finite-dimensional model fibre `F` and
-continuous fibre norm, and let `J b x`, for `x ∈ E_b`, be real endomorphisms of its fibres. Let `K`
-be a compact subset of `B` such that `J b 0 = i` for `b` near `K` and, near the zero vectors over
-`K`, `J` is of class `C^(n+2)` and `J b x` has square `-1`. Then there are `c > 0` and `t₀ > 0` such
-that for all `b` near `K` and `0 < t ≤ t₀`, the discs `u_{b, ξ} = pseudoholomorphicDisc (J b) t ξ`
-have the following properties.
+`B` be a finite-dimensional manifold without boundary of class `C^(n+2)`, let `E → B` be a complex
+vector bundle of class `C^(n+2)` with finite-dimensional model fibre `F` and continuous fibre norm,
+and let `J b x`, for `x ∈ E_b`, be real endomorphisms of its fibres. Let `K` be a compact subset of
+`B` such that `J b 0 = i` for `b` near `K` and, near the zero vectors over `K`, `J` is of class
+`C^(n+2)` and `J b x` has square `-1`. Then there are `c > 0` and `t₀ > 0` such that for all `b`
+near `K` and `0 < t ≤ t₀`, the discs `u_{b, ξ} = pseudoholomorphicDisc (J b) t ξ` have the following
+properties.
 
 * For `‖ξ‖ ≤ c` the disc `u_{b, ξ}` is `C¹` on the disc of radius `t / 2`, with `∂ₛu_{b, ξ}(0) = ξ`,
   and solves `∂ₛu + J b (u) ∂ₜu = 0` there; its centre is `0`

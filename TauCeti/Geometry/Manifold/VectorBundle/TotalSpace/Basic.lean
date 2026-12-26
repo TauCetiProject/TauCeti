@@ -23,7 +23,8 @@ model-fibre coordinates `u` that are `C^n` there
 the coordinates `v ↦ (φ v.proj, (e v).2)` of the total space given by an extended chart `φ` of the
 base and an atlas trivialization `e` are `C^n`
 (`Bundle.Trivialization.contMDiffAt_extChartAt_proj_prodMk_snd`), and so are the inverse coordinates
-`(p, y) ↦ e.symm (φ.symm p) y` (`Bundle.Trivialization.contMDiffAt_mk_extChartAt_symm_symm`).
+`(p, y) ↦ e.symm (φ.symm p) y` at points `p` where the target of `φ` is a neighbourhood of `p`
+(`Bundle.Trivialization.contMDiffAt_mk_extChartAt_symm_symm`).
 -/
 
 public section
