@@ -9,8 +9,10 @@ public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
+import Mathlib.CategoryTheory.MorphismProperty.Comma
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
+import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 import TauCeti.RingTheory.Flat.Fiber.Basic
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
@@ -64,12 +66,6 @@ universe u
 
 variable {X Y S : Scheme.{u}}
 
-/-- Precomposition with an isomorphism keeps a morphism flat. Inside the main proof below, instance
-search for this times out, so it is stated separately. -/
-private lemma flat_iso_hom_comp {X' Z : Scheme.{u}} (e : X' ≅ X) (k : X ⟶ Z) (_ : Flat k) :
-    Flat (e.hom ≫ k) :=
-  inferInstance
-
 /-- Translate flatness of a base change on spectra into flatness of the tensor product. -/
 private lemma flat_tensor_of_flat_pullback {R B A : CommRingCat.{u}}
     [Algebra R B] [Algebra B A] (κ : Type u) [CommRing κ] [Algebra R κ]
@@ -78,20 +74,14 @@ private lemma flat_tensor_of_flat_pullback {R B A : CommRingCat.{u}}
         (Spec.map (CommRingCat.ofHom (algebraMap R κ)))))) :
     Module.Flat (B ⊗[R] κ) ((B ⊗[R] κ) ⊗[B] A) := by
   set F := B ⊗[R] κ
-  -- The base change of `Spec A ⟶ Spec B` to the fibre `Spec F` is `Spec` of `F ⟶ A ⊗[B] F`.
-  rw [← pullbackSpecIso_hom_fst' R B κ] at h₁
   have h₂ := MorphismProperty.pullback_snd_of_comp_eq (P := @Flat) _ _ _
-    (Iso.inv_hom_id_assoc (pullbackSpecIso R B κ) _) h₁
-  rw [← pullbackSpecIso_hom_snd B A F] at h₂
-  have h₃ := flat_iso_hom_comp (pullbackSpecIso B A F).symm _ h₂
-  rw [Iso.symm_hom, Iso.inv_hom_id_assoc, Flat.SpecMap_iff] at h₃
-  rw [← RingHom.flat_algebraMap_iff]
-  have : algebraMap F (F ⊗[B] A) =
-      (Algebra.TensorProduct.comm B A F).toRingHom.comp
-        (Algebra.TensorProduct.includeRight (R := B) (A := A) (B := F)).toRingHom := by
-    ext x <;> simp [F]
-  rw [this]
-  exact .comp h₃ (.of_bijective (Algebra.TensorProduct.comm B A F).bijective)
+    (pullbackSpecIso_inv_fst' R B κ) h₁
+  let e := TauCeti.AlgebraicGeometry.pullbackSpecIsoOfAlgEquiv B A F (F ⊗[B] A)
+    AlgEquiv.refl
+  have h₃ : Flat (Spec.algebraMap F (F ⊗[B] A)) :=
+    (MorphismProperty.over_iso_iff @Flat e).mp h₂
+  rw [Spec.algebraMap, Flat.SpecMap_iff] at h₃
+  exact RingHom.flat_algebraMap_iff.mp h₃
 
 /-- Over a local target it suffices to test the fibre over the image of its closed point. -/
 private lemma flat_specMap_of_flat_closedFiber {R B A : CommRingCat.{u}} [IsLocalRing B]
