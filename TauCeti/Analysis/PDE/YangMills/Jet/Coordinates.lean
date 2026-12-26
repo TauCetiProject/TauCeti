@@ -44,6 +44,22 @@ theorem selected_apply (H : ι → ι → ι → V) (l : ι) :
 variable [DecidableEq ι]
 
 @[simp]
+theorem selected_pureJet [Zero V] (z : ι → V) : selected r (pureJet r z) = z := by
+  funext l
+  simp [selected, pureJet_apply]
+
+@[simp]
+theorem pureJet_zero [Zero V] : pureJet r (0 : ι → V) = 0 := by
+  funext i k l
+  simp [pureJet_apply]
+
+theorem pureJet_add [AddZeroClass V] (z w : ι → V) :
+    pureJet r (z + w) = pureJet r z + pureJet r w := by
+  funext i k l
+  simp only [pureJet_apply, Pi.add_apply]
+  split_ifs <;> simp
+
+@[simp]
 theorem selected_add_pureJet [Zero V] [Add V] (H : ι → ι → ι → V) (z : ι → V) :
     selected r (H + pureJet r z) = selected r H + z := by
   funext l
@@ -117,9 +133,12 @@ theorem restoreJet_def (K : ι → ι → ι → V) :
   (rfl)
 
 /-- The restored jet has the prescribed equation components. -/
-theorem equation_restoreJet (h : IsUnit (ρ • principalMatrix g r).det) (K : ι → ι → ι → V) :
+@[simp]
+theorem equation_restoreJet (h : IsUnit (ρ • principalMatrix g r)) (K : ι → ι → ι → V) :
     equation β A P ρ g dρ dg (restoreJet r β A P ρ g dρ dg K) = selected r K := by
-  rw [restoreJet_def, equation_add_pureJet, ← mul_smul, mul_nonsing_inv _ h, one_smul,
+  rw [restoreJet_def, equation_add_pureJet, ← mul_smul,
+    mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).mp h),
+    one_smul,
     add_sub_cancel]
 
 /-- Restoration leaves each parametric coordinate unchanged even at singular data. -/
@@ -134,31 +153,53 @@ theorem restoreJet_swap_iff (K : ι → ι → ι → V) (i k l : ι) :
       restoreJet r β A P ρ g dρ dg K k i l ↔ K i k l = K k i l := by
   rw [restoreJet_def, add_pureJet_swap_iff]
 
+@[simp]
+theorem restoreJet_insertEquation (h : IsUnit (ρ • principalMatrix g r))
+    (H : ι → ι → ι → V) :
+    restoreJet r β A P ρ g dρ dg (insertEquation r β A P ρ g dρ dg H) = H := by
+  rw [restoreJet_def, selected_insertEquation, insertEquation_def, equation_add_pureJet,
+    sub_add_cancel_left, smul_neg, ← mul_smul, nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp h),
+    one_smul,
+    pureJet_neg, add_neg_cancel_right]
+
+@[simp]
+theorem insertEquation_restoreJet (h : IsUnit (ρ • principalMatrix g r))
+    (K : ι → ι → ι → V) :
+    insertEquation r β A P ρ g dρ dg (restoreJet r β A P ρ g dρ dg K) = K := by
+  rw [insertEquation_def, equation_restoreJet r β A P ρ g dρ dg h, restoreJet_def,
+    selected_add_pureJet, sub_add_cancel_left, pureJet_neg, add_neg_cancel_right]
+
 /-- Replace the leaders by the equation values. The same matrix works at all values of
 the field, including zero. -/
 def equationCoordinates (h : IsUnit (ρ • principalMatrix g r).det) :
     Equiv.Perm (ι → ι → ι → V) where
   toFun := insertEquation r β A P ρ g dρ dg
   invFun := restoreJet r β A P ρ g dρ dg
-  left_inv H := by
-    rw [restoreJet_def, selected_insertEquation, insertEquation_def, equation_add_pureJet,
-      sub_add_cancel_left, smul_neg, ← mul_smul, nonsing_inv_mul _ h, one_smul,
-      pureJet_neg, add_neg_cancel_right]
-  right_inv K := by
-    rw [insertEquation_def, equation_restoreJet r β A P ρ g dρ dg h, restoreJet_def,
-      selected_add_pureJet, sub_add_cancel_left, pureJet_neg, add_neg_cancel_right]
+  left_inv := restoreJet_insertEquation r β A P ρ g dρ dg ((isUnit_iff_isUnit_det _).mpr h)
+  right_inv := insertEquation_restoreJet r β A P ρ g dρ dg ((isUnit_iff_isUnit_det _).mpr h)
 
 variable (h : IsUnit (ρ • principalMatrix g r).det)
 
-@[simp]
+-- Keep the equivalence visible to `simp` so both inverse laws fire before projection.
 theorem equationCoordinates_apply (H : ι → ι → ι → V) :
     equationCoordinates r β A P ρ g dρ dg h H = insertEquation r β A P ρ g dρ dg H :=
   (rfl)
 
-@[simp]
 theorem equationCoordinates_symm_apply (K : ι → ι → ι → V) :
     (equationCoordinates r β A P ρ g dρ dg h).symm K = restoreJet r β A P ρ g dρ dg K :=
   (rfl)
+
+@[simp]
+theorem selected_equationCoordinates (H : ι → ι → ι → V) :
+    selected r (equationCoordinates r β A P ρ g dρ dg h H) = equation β A P ρ g dρ dg H := by
+  rw [equationCoordinates_apply, selected_insertEquation]
+
+@[simp]
+theorem equation_equationCoordinates_symm (K : ι → ι → ι → V) :
+    equation β A P ρ g dρ dg ((equationCoordinates r β A P ρ g dρ dg h).symm K) =
+      selected r K := by
+  rw [equationCoordinates_symm_apply,
+    equation_restoreJet r β A P ρ g dρ dg ((isUnit_iff_isUnit_det _).mpr h)]
 
 /-- Every other entry is a parametric coordinate. -/
 theorem insertEquation_apply_of_ne (H : ι → ι → ι → V) (i k l : ι)

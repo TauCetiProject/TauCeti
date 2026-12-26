@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.YangMills.Jet.Block
 public import Mathlib.Topology.Instances.Matrix
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Choosing the time and spatial directions locally
@@ -58,8 +59,7 @@ theorem exists_isUnit_eventually_det_principalMatrix_ne_zero [Invertible (2 : �
       ((hentry τ (inr p)).mul (hentry (inr p) τ))).eventually_ne ?_
     simpa [G, he, diagonal_apply] using mul_ne_zero (hd τ) (hd (inr p))
   have hc : ∀ᶠ y in 𝓝 x, (G y).det ≠ 0 :=
-    (continuous_id.matrix_det.continuousAt.comp hG).eventually_ne
-      ((isUnit_iff_isUnit_det _).mp hu).ne_zero
+    hG.tendsto.eventually_matrix_det_ne_zero ((isUnit_iff_isUnit_det _).mp hu).ne_zero
   filter_upwards [ha, hb, hc] with y hy hb' hc'
   refine ⟨hy, fun p ↦ ⟨hb' p, fun ρ hρ ↦ ?_⟩⟩
   rw [det_smul, det_principalMatrix_leaderAxis]

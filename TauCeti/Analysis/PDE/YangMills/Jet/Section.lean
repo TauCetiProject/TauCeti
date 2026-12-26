@@ -8,9 +8,8 @@ module
 public import TauCeti.Analysis.PDE.YangMills.Jet.Equation
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
-import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.FDeriv.Linear
+import TauCeti.Analysis.Calculus.LineDeriv.Bilinear
 
 /-!
 # Evaluating the Yang–Mills equation on sections
@@ -40,12 +39,12 @@ theorem hasLineDerivAt_flux (i j : ι) {v : E}
     (hg₂ : ∀ l, HasLineDerivAt 𝕜 (fun y ↦ g y j l) (dg i j l) x v) :
     HasLineDerivAt 𝕜 (fun y ↦ flux (fun a b ↦ β a b) (A y) (P y) (ρ y) (g y) i j)
       (fluxDeriv (fun a b ↦ β a b) (A x) (P x) (ρ x) (g x) dρ dg H i j) x v := by
+  have hb (k l : ι) := (hA k).clm_bilin β (hA l)
   unfold HasLineDerivAt at *
   simp only [flux_def, fluxDeriv_def, curvature_def]
   refine HasDerivAt.fun_sum fun k _ ↦ HasDerivAt.fun_sum fun l _ ↦ ?_
-  have hb := (β.hasFDerivAt.comp_hasDerivAt 0 (hA k)).clm_apply (hA l)
-  have hf := ((hP k l).fun_sub (hP l k)).fun_add hb
-  simpa only [zero_smul, add_zero, Function.comp_apply] using
+  have hf := ((hP k l).fun_sub (hP l k)).fun_add (hb k l)
+  simpa only [zero_smul, add_zero] using
     ((hρ.fun_mul (hg₁ k)).fun_mul (hg₂ l)).fun_smul hf
 
 /-- Covariant divergence of the flux formed with `P`. When `P y k l` is the derivative
