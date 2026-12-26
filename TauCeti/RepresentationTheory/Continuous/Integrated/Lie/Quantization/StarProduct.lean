@@ -443,9 +443,7 @@ continuous representation of `G`, `χ` a smooth cutoff supported in `𝒢`, and 
 function equal to `1` at every point `x ∗ y = log (exp x * exp y)` with `x, y ∈ supp χ`. Then for
 every real `h` and all Schwartz symbols `a`, `b`, `Op_h(a, χ) Op_h(b, χ) = Op_h(a ⋆_h b, χ')`,
 where `Op_h(c, χ) = π.quantize χ (fun η ↦ c (h • η))` and `a ⋆_h b = rescaledStarProduct G χ h a b`.
-The neighbourhood `𝒢` is that of the unrescaled law
-`TauCeti.exists_mem_nhds_quantize_quantize_eq_quantize_starProduct`, so it does not depend on `h`
-or on `π`. -/
+The neighbourhood `𝒢` depends neither on `h` nor on `π`. -/
 theorem exists_mem_nhds_quantize_quantize_eq_quantize_rescaledStarProduct :
     ∃ 𝒢 ∈ 𝓝 (0 : E), ∀ {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
       (π : ContRepresentation ℂ G V), (∀ v, Continuous fun g ↦ π g v) →
