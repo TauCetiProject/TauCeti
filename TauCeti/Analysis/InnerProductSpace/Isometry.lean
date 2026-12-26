@@ -40,6 +40,8 @@ values of `g`, which equal the corresponding inner products in the source, where
 * `LinearIsometry.re_inner_map_map` and `LinearIsometryEquiv.re_inner_map_map` — a semilinear
   isometry preserves the real part of the inner product.
 * `LinearIsometry.inner_map_map_eq_conj` — a conjugate-linear isometry conjugates inner products.
+* `LinearIsometry.inner_map_map_comm` and `LinearIsometryEquiv.inner_map_map_comm`: equivalently,
+  a conjugate-linear isometry exchanges the arguments of the inner product.
 * `LinearIsometry.inner_map_comm_of_involutive` and
   `LinearIsometry.real_inner_map_comm_of_involutive` — an involution of this kind gives a
   symmetric pairing. Over the reals the symmetry holds for any involutive semilinear isometry.
@@ -128,7 +130,8 @@ variable {𝕜 E E' : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProd
 preserves the real part of the inner product. The target need only be a module over the codomain
 `R₂` of `σ`, unrelated to its scalar field: for instance a real-linear isometry into a complex
 inner product space. -/
-@[simp]
+-- `simp↓`, so that it applies before `inner_map_map_eq_conj` rewrites the inner product.
+@[simp↓]
 theorem re_inner_map_map {R₂ 𝕜₂ F : Type*} [Semiring R₂] [RCLike 𝕜₂] [SeminormedAddCommGroup F]
     [InnerProductSpace 𝕜₂ F] [Module R₂ F] {σ : 𝕜 →+* R₂} (f : E →ₛₗᵢ[σ] F) (x y : E) :
     RCLike.re ⟪f x, f y⟫_𝕜₂ = RCLike.re ⟪x, y⟫_𝕜 := by
@@ -150,11 +153,17 @@ theorem inner_map_map_eq_conj (f : E →ₗᵢ⋆[𝕜] E') (x y : E) :
     map_ofNat]
   ring
 
+/-- A conjugate-linear isometry exchanges the arguments of the inner product:
+`⟪J x, J y⟫ = ⟪y, x⟫`. -/
+-- Not a simp lemma: `inner_map_map_eq_conj` has the same left-hand side.
+theorem inner_map_map_comm (J : E →ₗᵢ⋆[𝕜] E') (x y : E) : ⟪J x, J y⟫_𝕜 = ⟪y, x⟫_𝕜 :=
+  (J.inner_map_map_eq_conj x y).trans (inner_conj_symm y x)
+
 /-- The pairing associated to an involutive conjugate-linear isometry is symmetric. -/
 theorem inner_map_comm_of_involutive (J : E →ₗᵢ⋆[𝕜] E) (hJ : Function.Involutive J) (x y : E) :
     ⟪x, J y⟫_𝕜 = ⟪y, J x⟫_𝕜 := by
-  have h := J.inner_map_map_eq_conj (J x) y
-  rwa [hJ, inner_conj_symm] at h
+  have h := J.inner_map_map_comm (J x) y
+  rwa [hJ] at h
 
 /-- An involutive semilinear isometry gives a symmetric pairing for any real inner product
 inducing the given norm. -/
@@ -175,11 +184,20 @@ open scoped InnerProductSpace
 
 /-- A semilinear isometric equivalence, possibly between inner product spaces over different scalar
 fields, preserves the real part of the inner product. -/
-@[simp]
+-- `simp↓`, so that it applies before `inner_map_map_comm` rewrites the inner product.
+@[simp↓]
 theorem re_inner_map_map {𝕜 𝕜₂ E F : Type*} [RCLike 𝕜] [RCLike 𝕜₂] [SeminormedAddCommGroup E]
     [InnerProductSpace 𝕜 E] [SeminormedAddCommGroup F] [InnerProductSpace 𝕜₂ F] {σ : 𝕜 →+* 𝕜₂}
     {σ' : 𝕜₂ →+* 𝕜} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ] (f : E ≃ₛₗᵢ[σ] F) (x y : E) :
     RCLike.re ⟪f x, f y⟫_𝕜₂ = RCLike.re ⟪x, y⟫_𝕜 :=
   f.toLinearIsometry.re_inner_map_map x y
+
+variable {𝕜 E E' : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [SeminormedAddCommGroup E'] [InnerProductSpace 𝕜 E']
+
+/-- An antiunitary map exchanges the arguments of the inner product: `⟪J x, J y⟫ = ⟪y, x⟫`. -/
+@[simp]
+theorem inner_map_map_comm (J : E ≃ₗᵢ⋆[𝕜] E') (x y : E) : ⟪J x, J y⟫_𝕜 = ⟪y, x⟫_𝕜 :=
+  J.toLinearIsometry.inner_map_map_comm x y
 
 end LinearIsometryEquiv
