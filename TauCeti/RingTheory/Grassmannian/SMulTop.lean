@@ -40,7 +40,8 @@ the `A'`-span of the image of `x.comapMkQ`.
 
 ## Main results
 
-* `Module.Grassmannian.smul_top_le_comapMkQ`: `I • M ≤ x.comapMkQ`.
+* `Module.Grassmannian.smul_top_le_comapMkQ`: `I • M ≤ x.comapMkQ`. For a point `x` attached to a
+  submodule `P` of `M`, `Module.Grassmannian.smul_le_map_subtype_comapMkQ` states this inside `M`.
 * `Module.Grassmannian.map_mkQ_comapMkQ`: the image of `x.comapMkQ` in `M ⧸ I • M` is `x`.
 * `Module.Grassmannian.comapMkQ_injective`: `x` is determined by `x.comapMkQ`.
 * `Module.Grassmannian.rTensor_mem_reductionEquiv`: the kernel of `y` in `A' ⊗[A] M` is the inverse
@@ -88,6 +89,14 @@ theorem smul_top_le_comapMkQ (x : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Sub
     I • ⊤ ≤ x.comapMkQ := fun m hm ↦ by
   rw [mem_comapMkQ, (Submodule.Quotient.mk_eq_zero _).2 hm]
   exact x.toSubmodule.zero_mem
+
+/-- For a submodule `P` of `M` and a point `x` of the Grassmannian of `P ⧸ I • P`, the kernel
+`x.comapMkQ`, viewed as a submodule of `M`, contains `I • P`. -/
+theorem smul_le_map_subtype_comapMkQ {P : Submodule A M}
+    (x : Grassmannian (A ⧸ I) (P ⧸ I • (⊤ : Submodule A P)) k) :
+    I • P ≤ x.comapMkQ.map P.subtype := by
+  simpa only [Submodule.map_smul'', Submodule.map_subtype_top] using
+    Submodule.map_mono (f := P.subtype) x.smul_top_le_comapMkQ
 
 /-- The image of `x.comapMkQ` in `M ⧸ I • M` is `x`, viewed as an `A`-submodule. -/
 theorem map_mkQ_comapMkQ (x : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) k) :

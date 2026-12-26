@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure
+public import TauCeti.Algebra.Module.ProjectiveLattice.Grassmannian
 
 /-!
 # Truncating the chain of a lattice with a Demazure filtration
@@ -30,8 +31,6 @@ quotients of `(B' ⊗ Λ) ⧸ n`, naturally in `B'`
 
 ## Main definitions
 
-* `TauCeti.ProjectiveLattice.ofGrassmannian`: the sublattice of `Λ` which is the kernel of a finite
-  projective quotient of `Λ ⧸ ϖ Λ`.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.truncate`: the first `m` steps of a chain.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.snoc`: a chain extended by one step.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.lastStep`: the last step of a chain, as a point of a
@@ -67,44 +66,6 @@ namespace TauCeti.ProjectiveLattice
 variable {B K V : Type*} [CommRing B] [CommRing K] [Algebra B K]
 variable [AddCommGroup V] [Module B V] [Module K V] [IsScalarTower B K V]
 variable {ϖ : B}
-
-section OfGrassmannian
-
-variable {k : ℕ} (hϖ : ϖ ∈ nonZeroDivisors B) (hK : IsUnit (algebraMap B K ϖ))
-  (Λ : ProjectiveLattice B K V)
-  (x : G(k, Λ.toSubmodule ⧸ Ideal.span {ϖ} • (⊤ : Submodule B Λ.toSubmodule); B ⧸ Ideal.span {ϖ}))
-
-/-- The kernel of `Λ → (Λ ⧸ ϖ Λ) ⧸ x` contains `ϖ Λ`, as submodules of `V`. -/
-private theorem smul_le_map_comapMkQ :
-    Ideal.span {ϖ} • Λ.toSubmodule ≤ x.comapMkQ.map Λ.toSubmodule.subtype :=
-  (by rw [Submodule.map_smul'', Submodule.map_subtype_top] :
-    (Ideal.span {ϖ} • (⊤ : Submodule B Λ.toSubmodule)).map Λ.toSubmodule.subtype =
-      Ideal.span {ϖ} • Λ.toSubmodule).ge.trans (Submodule.map_mono x.smul_top_le_comapMkQ)
-
-/-- **The sublattice of a quotient of `Λ ⧸ ϖ Λ`.** Let `ϖ` be a nonzerodivisor of `B` which is
-invertible in `K`. For a point `x` of the Grassmannian of quotients of `Λ ⧸ ϖ Λ` over `B ⧸ (ϖ)`, the
-kernel of `Λ → (Λ ⧸ ϖ Λ) ⧸ x` is a lattice between `ϖ Λ` and `Λ`. -/
-def ofGrassmannian : ProjectiveLattice B K V where
-  toSubmodule := x.comapMkQ.map Λ.toSubmodule.subtype
-  fg := (Module.Finite.iff_fg.mp (x.finite_projective_comapMkQ hϖ).1).map _
-  projective :=
-    have := (x.finite_projective_comapMkQ hϖ).2
-    .of_equiv (x.comapMkQ.equivMapOfInjective _ Λ.toSubmodule.injective_subtype)
-  span_eq_top := by
-    refine top_unique (Λ.span_eq_top.ge.trans (Submodule.span_le.mpr fun v hv ↦ ?_))
-    -- The lattice contains `ϖ v`, and `ϖ` is invertible in `K`.
-    have h := smul_le_map_comapMkQ Λ x
-      (Submodule.smul_mem_smul (Ideal.mem_span_singleton_self ϖ) hv)
-    rw [SetLike.mem_coe, ← (Submodule.span K _).smul_mem_iff_of_isUnit hK, algebraMap_smul]
-    exact Submodule.subset_span h
-
-/-- The submodule underlying `ofGrassmannian hϖ hK Λ x` is the kernel of `Λ → (Λ ⧸ ϖ Λ) ⧸ x`. -/
-@[simp]
-theorem toSubmodule_ofGrassmannian :
-    (ofGrassmannian hϖ hK Λ x).toSubmodule = x.comapMkQ.map Λ.toSubmodule.subtype :=
-  (rfl)
-
-end OfGrassmannian
 
 namespace DemazureSublattice
 
@@ -280,7 +241,7 @@ noncomputable def snoc : DemazureSublattice (Ideal.span {ϖ}) μ Λ₀ :=
       · rw [snocStep_of_le y x hi.le, snocStep_of_le y x hi]
         exact y.smul_step_le i
       · rw [snocStep_of_le y x le_rfl, snocStep_of_lt y x i.lt_succ_self, step_eq_lattice]
-        exact smul_le_map_comapMkQ y.lattice x
+        exact x.smul_le_map_subtype_comapMkQ
       · rw [snocStep_of_lt y x hi, snocStep_of_lt y x (hi.trans i.lt_succ_self)]
         exact Submodule.smul_le_right)
     (fun i hi ↦ (snocStep_eq y x i hi).trans (toSubmodule_ofGrassmannian ..).symm)
