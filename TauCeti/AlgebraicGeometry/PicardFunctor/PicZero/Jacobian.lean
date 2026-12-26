@@ -172,12 +172,13 @@ theorem geometricallyIntegral_picardComponent_zero_of_field :
     (picardComponentZeroRepresentableBy f)
   infer_instance
 
-/-- **The Picard components of a curve over a field are geometrically integral.** Every degree
-component `Picᵈ_{X/k}` of a smooth proper geometrically connected curve `f : X ⟶ Spec k` is a
-torsor under `Pic⁰_{X/k}`, which is geometrically integral, and geometric integrality descends
-along a covering that trivialises the torsor. No rational point of the curve is assumed. -/
+/-- **The Picard components of a curve over a field are geometrically integral.** For a smooth
+proper geometrically connected curve `f : X ⟶ Spec k`, every degree component `Picᵈ_{X/k}` is
+geometrically integral over `k`. No rational point of the curve is assumed. -/
 theorem geometricallyIntegral_picardComponent_of_field (d : ℤ) :
     GeometricallyIntegral (picardComponent f d).hom := by
+  -- `Picᵈ_{X/k}` is a torsor under `Pic⁰_{X/k}`, which is geometrically integral, and geometric
+  -- integrality descends along a covering that trivialises the torsor.
   have : MorphismProperty.DescendsAlong @GeometricallyIntegral.{u}
       (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation) :=
     .of_le (Q := @Surjective) fun _ _ _ h ↦ h.1.1

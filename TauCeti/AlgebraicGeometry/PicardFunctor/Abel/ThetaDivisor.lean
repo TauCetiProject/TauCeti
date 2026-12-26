@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Factorial
 import TauCeti.AlgebraicGeometry.Hilbert.Curve.Geometry
 import TauCeti.AlgebraicGeometry.Hilbert.Degree.Zero
-import TauCeti.AlgebraicGeometry.IdealSheaf.MapIso
+import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.EffectiveLocus.Dimension
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.GeometricallyIntegral
@@ -29,7 +29,7 @@ hence factorial, so the ideal sheaf of `W_{g-1}` is invertible: `W_{g-1}` is an 
 divisor** (`isEffectiveCartier_ker_effectivePicardLocusι`). No rational point of `X` is needed.
 
 A rational point `x₀` of `X` identifies `Pic^{g-1}_{X/k}` with the Jacobian, by `L ↦ L(-(g-1)x₀)`
-(`picardComponentIsoOfBasePoint`).
+(`picardComponentIsoOfSection`, for the section `picardComponentBasePoint`).
 The **theta divisor** `Θ` of the pointed curve is the translate of `W_{g-1}`. It is defined here as
 the ideal sheaf on the Jacobian of the scheme-theoretic image of the morphism
 `D ↦ 𝒪(D - (g-1)x₀)` on effective divisors of degree `g - 1` (`thetaDivisor`), and it is shown that
@@ -146,11 +146,11 @@ theorem thetaDivisor_eq_ker_abelJacobiMorphismOfDegree (hd : d + 1 = X.genus k)
 /-- **The theta divisor is the translate of `W_{g-1}`** to the Jacobian by `-(g-1)x₀`. -/
 theorem thetaDivisor_eq_ker (hd : d + 1 = X.genus k) :
     thetaDivisor k X hx₀ = (effectivePicardLocusι (X ↘ Spec (.of k)) d ≫
-      (picardComponentIsoOfBasePoint (X ↘ Spec (.of k)) hx₀ d
+      (picardComponentIsoOfSection (picardComponentBasePoint (X ↘ Spec (.of k)) hx₀ d)
         (jacobianRepresentableBy (X ↘ Spec (.of k)))).hom).left.ker := by
   rw [thetaDivisor_eq_ker_abelJacobiMorphismOfDegree k X hx₀ hd
       (relativeEffectiveCartierDegreeSubfunctorRepresentableByHilbert _ d),
-    ← abelMorphismOfDegree_comp_picardComponentIsoOfBasePoint_hom, ← hilbertAbelMorphism_def,
+    ← abelMorphismOfDegree_comp_picardComponentIsoOfSection_hom, ← hilbertAbelMorphism_def,
     Over.comp_left, Over.comp_left, Scheme.Hom.ker_comp, Scheme.Hom.ker_comp,
     ker_effectivePicardLocusι]
 
@@ -158,11 +158,11 @@ theorem thetaDivisor_eq_ker (hd : d + 1 = X.genus k) :
 the Jacobian to `Pic^{g-1}_{X/k}`. -/
 theorem thetaDivisor_eq_comap (hd : d + 1 = X.genus k) :
     thetaDivisor k X hx₀ = (effectivePicardLocusι (X ↘ Spec (.of k)) d).left.ker.comap
-      (picardComponentIsoOfBasePoint (X ↘ Spec (.of k)) hx₀ d
+      (picardComponentIsoOfSection (picardComponentBasePoint (X ↘ Spec (.of k)) hx₀ d)
         (jacobianRepresentableBy (X ↘ Spec (.of k)))).inv.left := by
   rw [thetaDivisor_eq_ker k X hx₀ hd, Over.comp_left, Scheme.Hom.ker_comp]
   exact Scheme.IdealSheafData.map_hom_eq_comap_inv _
-    ((Over.forget _).mapIso (picardComponentIsoOfBasePoint _ hx₀ d _))
+    ((Over.forget _).mapIso (picardComponentIsoOfSection (picardComponentBasePoint _ hx₀ d) _))
 
 /-- **The theta divisor is an effective Cartier divisor** on the Jacobian of a pointed curve of
 positive genus. -/
@@ -177,6 +177,7 @@ divisor is reduced and irreducible, also after extension of the base field. -/
 theorem geometricallyIntegral_thetaDivisor :
     GeometricallyIntegral ((thetaDivisor k X hx₀).subschemeι ≫
       (jacobian (X ↘ Spec (.of k))).toOver.hom) := by
+  rw [thetaDivisor_def]
   let a := abelJacobiMorphismOfDegree (X ↘ Spec (.of k)) hx₀
     (jacobianRepresentableBy (X ↘ Spec (.of k)))
     (relativeEffectiveCartierDegreeSubfunctorRepresentableByHilbert (X ↘ Spec (.of k))

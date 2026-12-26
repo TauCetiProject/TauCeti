@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.EffectiveLocus
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Representability
 import TauCeti.AlgebraicGeometry.Hilbert.Curve.Geometry
+import TauCeti.AlgebraicGeometry.Morphisms.Proper.Over
 import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Addition
@@ -41,7 +42,9 @@ morphism is birational onto `W_d`.
 
 ## References
 
-* J. S. Milne, *Abelian varieties* (2008), Part III, *Jacobian varieties*, Section 6.
+* J. S. Milne, *Abelian varieties* (2008), Part III, *Jacobian varieties*, Section 5
+  (Theorem 5.1), for the subvarieties `W^r` and their dimension, proved there through the
+  birationality of the Abel morphism.
 -/
 
 public section
@@ -67,9 +70,8 @@ attribute [local instance] isRepresentableHilbertFunctorCurve
 class of degree `d`. -/
 private def effectivePicardLocusAddPoint :
     effectivePicardLocus f d ⊗ Over.mk f ⟶ picardComponent f ((d + 1 : ℕ) : ℤ) :=
-  (effectivePicardLocusι f d ⊗ₘ abelMorphismOfDegree f (curveDegreeOneRepresentableBy f)
-      (picardComponentRepresentableBy f (1 : ℕ))) ≫
-    picardComponentAdd f d (1 : ℕ) ((d + 1 : ℕ) : ℤ) (Nat.cast_add d 1).symm
+  (effectivePicardLocusι f d ⊗ₘ abelMorphismToPicardComponent f) ≫
+    picardComponentAdd f d 1 ((d + 1 : ℕ) : ℤ) (Nat.cast_succ d).symm
 
 /-- Adding a point to a divisor of degree `d` and taking classes is the addition of the class of
 the point on `W_d`. -/
@@ -95,25 +97,22 @@ private theorem range_effectivePicardLocusι_succ_subset :
     Scheme.Hom.comp_base, TopCat.coe_comp]
   exact Set.range_comp_subset_range _ _
 
-private theorem isProper_effectivePicardLocus_tensor_hom :
-    IsProper (effectivePicardLocus f d ⊗ Over.mk f).hom := by
-  simp only [Over.tensorObj_hom, Over.mk_hom]
-  infer_instance
-
 private theorem isProper_effectivePicardLocusAddPoint :
     IsProper (effectivePicardLocusAddPoint f d).left := by
   have := isProper_picardComponent_of_field f ((d + 1 : ℕ) : ℤ)
   have : IsProper ((effectivePicardLocusAddPoint f d).left ≫
       (picardComponent f ((d + 1 : ℕ) : ℤ)).hom) := by
+    have : IsProper (Over.mk f).hom := ‹IsProper f›
     rw [Over.w]
-    exact isProper_effectivePicardLocus_tensor_hom f d
+    exact isProper_tensorObj_hom (effectivePicardLocus f d) (Over.mk f)
   exact .of_comp _ (picardComponent f ((d + 1 : ℕ) : ℤ)).hom
 
 /-- The product `W_d ×_k X` has dimension at most `dim W_d + 1`. -/
 private theorem topologicalKrullDim_effectivePicardLocus_tensor_le :
     topologicalKrullDim (effectivePicardLocus f d ⊗ Over.mk f).left ≤
       topologicalKrullDim (effectivePicardLocus f d).left + (1 : ℕ) := by
-  have := isProper_effectivePicardLocus_tensor_hom f d
+  have : IsProper (Over.mk f).hom := ‹IsProper f›
+  have := isProper_tensorObj_hom (effectivePicardLocus f d) (Over.mk f)
   have : IsNoetherian (effectivePicardLocus f d ⊗ Over.mk f).left :=
     isNoetherian_of_finiteType (effectivePicardLocus f d ⊗ Over.mk f).hom
   have : RelativeDimensionLE 1 (fst (effectivePicardLocus f d) (Over.mk f)).left := by
@@ -127,22 +126,12 @@ private theorem topologicalKrullDim_effectivePicardLocus_tensor_le :
 theorem topologicalKrullDim_effectivePicardLocus_succ_le :
     topologicalKrullDim (effectivePicardLocus f (d + 1)).left ≤
       topologicalKrullDim (effectivePicardLocus f d).left + (1 : ℕ) := by
-  let a := (effectivePicardLocusAddPoint f d).left
-  let i := (effectivePicardLocusι f (d + 1)).left
-  have : IsProper a := isProper_effectivePicardLocusAddPoint f d
-  have hsub : Set.range i ⊆ Set.range a := range_effectivePicardLocusι_succ_subset f d
-  have hcl : IsClosed (Set.range a) := a.isClosedMap.isClosed_range
+  have := isProper_effectivePicardLocusAddPoint f d
   -- The image of the addition map is a closed subset, and it contains a copy of `W_{d+1}`.
-  have hi : Topology.IsInducing fun x ↦ (⟨i x, hsub ⟨x, rfl⟩⟩ : Set.range a) :=
-    .of_comp (i.continuous.subtype_mk _) continuous_subtypeVal i.isEmbedding.isInducing
-  have ha : IsClosedMap (Set.rangeFactorization a) := fun F hF ↦ by
-    rw [hcl.isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed, ← Set.image_comp]
-    exact a.isClosedMap F hF
-  have := hcl.isClosedEmbedding_subtypeVal.quasiSober
-  exact hi.topologicalKrullDim_le.trans
-    ((ha.specializingMap.topologicalKrullDim_le_of_surjective
-      Set.rangeFactorization_surjective).trans
-        (topologicalKrullDim_effectivePicardLocus_tensor_le f d))
+  exact ((effectivePicardLocusAddPoint f d).left.isClosedMap.topologicalKrullDim_le_of_range_subset
+    (effectivePicardLocusι f (d + 1)).left.isEmbedding.isInducing
+    (range_effectivePicardLocusι_succ_subset f d)).trans
+      (topologicalKrullDim_effectivePicardLocus_tensor_le f d)
 
 /-- Raising the degree by `n` raises the dimension of the locus of effective classes by at most
 `n`. -/
