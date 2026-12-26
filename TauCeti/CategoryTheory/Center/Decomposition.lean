@@ -33,6 +33,9 @@ subcategories. For an idempotent `p`, the family `![p, 1 - p]`
 
 * `CategoryTheory.CatCenter.isIdentityOn.eq_zero_of_mul_eq_zero`: there are no nonzero morphisms
   between objects on which two orthogonal central elements act as the identity.
+* `CategoryTheory.CatCenter.existsUnique_isIdentityOn`: exactly one member of a complete orthogonal
+  family of central idempotents acts as the identity on a nonzero object without nontrivial
+  idempotent endomorphisms.
 * `CategoryTheory.CatCenter.decompositionFunctor`: the functor from `C` to the product of the
   subcategories. It is fully faithful if idempotents split in `C`.
 * `CategoryTheory.CatCenter.isBilimitImageBicone`: for a complete family, an object is a
@@ -199,6 +202,22 @@ lemma isIdentityOn.eq_zero_of_mul_eq_zero {p q : CatCenter C} {X Y : C} (hX : p.
   calc
     f = f ≫ p.app Y ≫ q.app Y := by rw [p.naturality_assoc, hX, hY]; simp
     _ = 0 := by rw [← mul_app, h, app_zero, comp_zero]
+
+/-- Let `e i` be a finite complete orthogonal family of idempotents in the centre, and let `X` be a
+nonzero object whose only idempotent endomorphisms are `0` and `𝟙 X`. Then exactly one of the `e i`
+acts as the identity on `X`. -/
+lemma existsUnique_isIdentityOn {I : Type*} [Fintype I] {e : I → CatCenter C}
+    (he : CompleteOrthogonalIdempotents e) {X : C} (hX : ¬ IsZero X)
+    (h : ∀ p : X ⟶ X, p ≫ p = p → p = 0 ∨ p = 𝟙 X) : ∃! i, (e i).isIdentityOn X := by
+  obtain ⟨i, hi⟩ : ∃ i, (e i).isIdentityOn X := by
+    by_contra! hne
+    refine hX ((IsZero.iff_id_eq_zero X).2 ?_)
+    rw [← app_one X, ← he.complete, app_sum]
+    exact Finset.sum_eq_zero fun i _ ↦
+      (h _ (by rw [← mul_app, (he.idem i).eq])).resolve_right (hne i)
+  refine ⟨i, hi, fun j hj ↦ ?_⟩
+  by_contra hji
+  exact hX ((IsZero.iff_id_eq_zero X).2 (hj.eq_zero_of_mul_eq_zero hi (he.ortho hji) _))
 
 instance additive_imageFunctor [IsIdempotentComplete C] {p : CatCenter C}
     (hp : IsIdempotentElem p) : (imageFunctor hp).Additive where
