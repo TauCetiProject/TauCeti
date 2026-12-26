@@ -143,11 +143,8 @@ example (h2 : MemLp id 2 ρ) (h0 : ∫ x, x ∂ρ = 0) (T : ℝ≥0) :
       (mem_range_ofContinuous.1 (mem_range_self _)).continuousAt
   have hD := h2.tendstoInDistribution_stepPath_infinitePi_of_integral_eq_zero h0
     isBrownianReal_eval_wienerMeasure
-  have hconv := hD.comp_of_ae_continuousAt (g := fun x : Cadlag ℝ ↦ x.maxJump T)
-    (fun _ ↦ (measurable_maxJump T).aemeasurable) <| by
-      refine (ae_map_iff hD.aemeasurable_limit (measurableSet_of_continuousAt _)).2
-        (.of_forall fun ω ↦ continuousAt_maxJump_apply ?_)
-      exact (mem_range_ofContinuous.1 (mem_range_self _)).continuousAt
+  have hconv := hD.cadlag_maxJump_apply (t := T) <| .of_forall fun ω ↦
+    (mem_range_ofContinuous.1 (mem_range_self _)).continuousAt
   refine tendstoInMeasure_iff_dist.2 fun ε hε ↦ ?_
   have h := hconv.tendsto_measure_preimage_of_null_frontier (s := Ici ε) (by
     simp [preimage, hlim, hε.ne])
