@@ -27,7 +27,7 @@ The Gaussian law is normalized by `E |g|² = 1`. Empty index types, zero bounds 
 normed spaces are allowed.
 
 Both estimates apply the scaled covariance comparison
-`MeasureTheory.Measure.IsStandardGaussianLaw.mul_lawNorm_two_le_mul_lawNorm_two_of_forall_dual`
+`MeasureTheory.Measure.IsStandardGaussianLaw.mul_lawNorm_le_mul_lawNorm_of_forall_dual`
 to the scalar evaluations of the rows and the scaled input tuple.
 
 ## References
@@ -61,7 +61,7 @@ theorem ofReal_norm_toLp_sum_smul_le_mul_lawNorm (S : Matrix ι κ 𝕜)
   rw [mul_assoc]
   refine hrows.trans (mul_le_mul_right ?_ _)
   rw [← one_mul (lawNorm g 2 _), ← ENNReal.coe_one]
-  refine hg.mul_lawNorm_two_le_mul_lawNorm_two_of_forall_dual _ _ fun f ↦ ?_
+  refine hg.mul_lawNorm_le_mul_lawNorm_of_forall_dual 2 _ _ fun f ↦ ?_
   simpa only [NNReal.coe_one, one_mul, _root_.map_sum, map_smul, smul_eq_mul,
     WithLp.ofLp_toLp, funext (S.mulVec_apply_eq_sum (fun j ↦ f (x j)))] using
     hS (WithLp.toLp 2 fun j ↦ f (x j))
@@ -76,7 +76,7 @@ theorem mul_lawNorm_le_mul_ofReal_norm_toLp_sum_smul (S : Matrix ι κ 𝕜)
       T * ENNReal.ofReal ‖WithLp.toLp 2 (fun i ↦ ∑ j, S i j • x j)‖ := by
   refine le_trans ?_ ((typeAt_card_le_iff.1 hT) (fun i ↦ ∑ j, S i j • x j))
   rw [← one_mul (lawNorm g 2 (fun i ↦ ∑ j, S i j • x j)), ← ENNReal.coe_one]
-  refine hg.mul_lawNorm_two_le_mul_lawNorm_two_of_forall_dual _ _ fun f ↦ ?_
+  refine hg.mul_lawNorm_le_mul_lawNorm_of_forall_dual 2 _ _ fun f ↦ ?_
   simpa only [NNReal.coe_one, one_mul, _root_.map_sum, map_smul, smul_eq_mul,
     WithLp.ofLp_toLp, funext (S.mulVec_apply_eq_sum (fun j ↦ f (x j)))] using
     hS (WithLp.toLp 2 fun j ↦ f (x j))

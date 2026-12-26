@@ -127,9 +127,7 @@ theorem eLpNorm_sum_smul_le_cot_mul_lawNorm (hg : IsStandardGaussianLaw g)
     have := hg.symmetricLaw.isNegInvariant
     rcases eq_or_ne x 0 with rfl | hx
     · simp
-    have hid : eLpNorm id 2 g ≠ 0 := by
-      rw [(hg.memLp_id (by simp)).eLpNorm_two_eq_ofReal_sqrt_integral]
-      simp [hg.integral_norm_sq]
+    have hid : eLpNorm id 2 g ≠ 0 := by simp [hg.eLpNorm_id_two]
     have hG := (lawNorm_eq_zero_iff hid).not.mpr hx
     rw [htop, ENNReal.top_mul (ENNReal.coe_ne_zero.mpr hA), ENNReal.top_mul hG]
     exact le_top
