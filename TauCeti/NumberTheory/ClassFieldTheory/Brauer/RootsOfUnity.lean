@@ -184,24 +184,20 @@ theorem explicitCoeff2_kummerCoeffInclHom_kummerCoeffPow {m : ℕ} (h : m ∣ n)
         (ContCohomology.explicitCoeff2 _ _ (kummerCoeffPow F h) continuous_of_discreteTopology x) =
       (n / m) • ContCohomology.explicitCoeff2 _ _ (kummerCoeffInclHom F n)
         continuous_of_discreteTopology x := by
-  induction x using QuotientAddGroup.induction_on with
-  | H c =>
-    rw [ContCohomology.explicitCoeff2_mk, ContCohomology.explicitCoeff2_mk,
-      ContCohomology.explicitCoeff2_mk, ← QuotientAddGroup.mk_nsmul]
-    refine congrArg _ (Subtype.ext (funext fun ⟨g, g'⟩ ↦ Additive.toMul.injective ?_))
-    rw [AddSubgroup.coe_nsmul, Pi.smul_apply]
-    refine ((congrArg Additive.toMul
-      (ContCohomology.cocyclesMap2_apply _ _ _ _ _ _ _ _ _ g g')).trans ?_).trans
-        (congrArg (fun u ↦ Additive.toMul ((n / m) • u))
-          (ContCohomology.cocyclesMap2_apply _ _ _ _ _ _ _ _ c g g')).symm
-    refine (congrArg (fun u ↦ Additive.toMul (kummerCoeffInclHom F m u))
-      (ContCohomology.cocyclesMap2_apply _ _ _ _ _ _ _ _ c g g')).trans ?_
-    -- both sides are values at `c (g, g')`, up to the identity homomorphism of the group
-    change Additive.toMul (kummerCoeffInclHom F m (kummerCoeffPow F h _)) =
-      Additive.toMul ((n / m) • kummerCoeffInclHom F n _)
-    rw [kummerCoeffInclHom_apply, kummerCoeffInclHom_apply, toMul_nsmul, toMul_kummerCoeffIncl,
-      toMul_kummerCoeffIncl]
-    exact coe_toMul_kummerCoeffPow h _
+  let q : UnitsCoeff F →+[AbsoluteGaloisGroup F] UnitsCoeff F :=
+    SMulCommClass.toDistribMulActionHom _ _ (n / m)
+  have hq : (kummerCoeffInclHom F m).comp (kummerCoeffPow F h) =
+      q.comp (kummerCoeffInclHom F n) := by
+    refine DistribMulActionHom.ext fun y ↦ Additive.toMul.injective ?_
+    change (kummerCoeffInclHom F m (kummerCoeffPow F h y)).toMul =
+      ((n / m) • kummerCoeffInclHom F n y).toMul
+    rw [toMul_nsmul, kummerCoeffInclHom_apply, kummerCoeffInclHom_apply, toMul_kummerCoeffIncl,
+      toMul_kummerCoeffIncl, coe_toMul_kummerCoeffPow]
+  rw [← AddMonoidHom.comp_apply, ← ContCohomology.explicitCoeff2_comp]
+  simp only [hq]
+  rw [ContCohomology.explicitCoeff2_comp _ _ _ q continuous_of_discreteTopology
+    continuous_of_discreteTopology, AddMonoidHom.comp_apply,
+    ContCohomology.explicitCoeff2_eq_nsmul _ _ q _ fun _ ↦ rfl]
 
 /-- **The power map `μₙ → μₘ` is the reduction `ℤ/n → ℤ/m` on invariants**, for `m ∣ n`. -/
 theorem explicitH2MuEquivZMod_kummerCoeffPow {m : ℕ} (hm : IsUnit (m : F)) (hn : IsUnit (n : F))

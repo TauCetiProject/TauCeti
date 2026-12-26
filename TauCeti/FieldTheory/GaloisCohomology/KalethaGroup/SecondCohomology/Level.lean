@@ -125,14 +125,6 @@ theorem exists_zsmul_levelNorm_eq
       exact congrArg _ (hk ζ)
   exact ⟨k, DFunLike.congr_fun key⟩
 
-/-- The finite level `u_{E/F,n}` is killed by `n`. -/
-theorem exponent_nsmul_level_eq_zero (i : Index F) (x : Level i) : i.exponent • x = 0 := by
-  have key : nsmulAddMonoidHom (α := Level i) i.exponent = 0 :=
-    CoindQuotient.addMonoidHom_ext_single i.isOpen_subgroup fun g ζ => by
-      rw [← Level.single_apply, nsmulAddMonoidHom_apply, ← map_nsmul,
-        nsmul_additive_rootsOfUnity_eq_zero, map_zero, zero_apply]
-  exact DFunLike.congr_fun key x
-
 end Norm
 
 section Nonarchimedean
@@ -147,7 +139,7 @@ theorem explicitCoeff2_levelNorm_bijective :
       continuous_of_discreteTopology) := by
   have hn : IsUnit (i.exponent : F) := i.natCast_exponent_ne_zero.isUnit
   have hb := ClassFieldTheory.dualityMap2_kummerCoeff_bijective hn (Level i)
-    (exponent_nsmul_level_eq_zero i)
+    fun _ ↦ Level.exponent_nsmul_eq_zero _
   -- the norm generates the group of equivariant homomorphisms, which has order `n`
   let N : H0 (AbsoluteGaloisGroup F)
     (InternalHom (AbsoluteGaloisGroup F) (Level i) (KummerCoeff F i.exponent)) :=
