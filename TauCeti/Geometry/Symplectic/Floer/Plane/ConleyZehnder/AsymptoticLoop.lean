@@ -12,9 +12,11 @@ import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.ODE.DysonSeries.Path
 import TauCeti.Analysis.ODE.DysonSeries.Reflection
 import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.ChangeEnd
+import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.ContinuousPath
 import TauCeti.Geometry.Symplectic.Floer.Plane.Index
 import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.EndLift
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart
@@ -450,17 +452,9 @@ theorem isFredholm_jetOperator_comp_subtypeL_and_index_eq_finrank_add_endSign_mu
       simp only [S', neg_apply, inner_neg_left, inner_neg_right, neg_im]
       linarith
     -- The propagator of the reversed loop is a path of symplectic maps.
-    let Ψ' : Path (1 : F →L[ℝ] F) (dysonSeriesLeft S' 1) :=
-      { toFun := fun t ↦ dysonSeriesLeft S' t
-        continuous_toFun := (continuous_dysonSeriesLeft hS'c).comp continuous_subtypeVal
-        source' := by simp
-        target' := by simp }
-    have hΨ'f (t : unitInterval) : Ψ' t = dysonSeriesLeft S' t := rfl
-    have hΨ' (t : unitInterval) (u v : F) :
-        imInnerSymplecticForm F (Ψ' t u) (Ψ' t v) = imInnerSymplecticForm F u v := by
-      simpa only [zero_smul, sub_zero, hΨ'f] using apply_dysonSeriesLeft_sub_smul_apply
-        (J := fun _ ↦ 𝐢) hS'c continuous_const (fun _ ↦ imInnerSymplecticForm_compatible.invariant)
-        (by simpa only [imInnerSymplecticForm_apply] using hS'ω) 0 t u v
+    let Ψ' := propagatorPath hS'c
+    have hΨ'f (t : unitInterval) : Ψ' t = dysonSeriesLeft S' t := propagatorPath_apply hS'c t
+    have hΨ' := imInnerSymplecticForm_propagatorPath_apply hS'c hS'ω
     have hCZ : (imInnerSymplecticForm F).conleyZehnderIndex Ψ' hΨ' =
         -(imInnerSymplecticForm F).conleyZehnderIndex Ψ hΨ := by
       refine conleyZehnderIndex_eq_neg_of_apply_apply_eq _ Ψ Ψ' hΨ hΨ' rfl fun t v ↦ ?_

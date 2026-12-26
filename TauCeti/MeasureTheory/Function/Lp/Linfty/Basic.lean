@@ -18,9 +18,9 @@ obtained pointwise, for instance from a Sobolev embedding, are fed to estimates 
 factors.
 
 Two essentially bounded functions have a common essential bound
-(`MeasureTheory.MemLp.exists_ae_norm_le_and_norm_le`), and interpolating between them with a
-measurable weight in `[0, 1]` gives an essentially bounded function
-(`MeasureTheory.MemLp.one_sub_smul_add_smul`).
+(`MeasureTheory.MemLp.exists_ae_norm_le_and_norm_le`). Interpolating between two `Lᵖ` functions,
+for instance two essentially bounded ones, with a measurable weight in `[0, 1]` gives an `Lᵖ`
+function (`MeasureTheory.MemLp.one_sub_smul_add_smul`).
 -/
 
 public section
@@ -49,13 +49,13 @@ theorem _root_.MeasureTheory.MemLp.exists_ae_norm_le_and_norm_le {α E F : Type*
     filter_upwards [ae_le_lpNorm_exponent_top hf, ae_le_lpNorm_exponent_top hg] with x h₁ h₂
       using ⟨h₁.trans (le_max_left _ _), h₂.trans (le_max_right _ _)⟩⟩
 
-/-- The interpolation `(1 - w) f + w g` of two essentially bounded functions, for an almost
-everywhere strongly measurable weight `w` with values in `[0, 1]`, is essentially bounded. -/
+/-- The interpolation `(1 - w) f + w g` of two `Lᵖ` functions, for an almost everywhere strongly
+measurable weight `w` with values in `[0, 1]`, is in `Lᵖ`. -/
 theorem _root_.MeasureTheory.MemLp.one_sub_smul_add_smul {α E : Type*} [MeasurableSpace α]
-    {μ : Measure α} [NormedAddCommGroup E] [NormedSpace ℝ E] {f g : α → E} (hf : MemLp f ∞ μ)
-    (hg : MemLp g ∞ μ) {w : α → ℝ} (hw : AEStronglyMeasurable w μ)
+    {μ : Measure α} [NormedAddCommGroup E] [NormedSpace ℝ E] {p : ℝ≥0∞} {f g : α → E}
+    (hf : MemLp f p μ) (hg : MemLp g p μ) {w : α → ℝ} (hw : AEStronglyMeasurable w μ)
     (hw01 : ∀ᵐ x ∂μ, w x ∈ Set.Icc (0 : ℝ) 1) :
-    MemLp (fun x ↦ (1 - w x) • f x + w x • g x) ∞ μ := by
+    MemLp (fun x ↦ (1 - w x) • f x + w x • g x) p μ := by
   have hw' : MemLp w ∞ μ := memLp_top_of_bound hw 1 <| hw01.mono fun x hx ↦ by
     simpa [abs_of_nonneg hx.1] using hx.2
   exact (((memLp_top_const (1 : ℝ)).sub hw').smul hf).add (hw'.smul hg)
