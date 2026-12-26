@@ -16,9 +16,8 @@ import Mathlib.LinearAlgebra.Vandermonde
 # Nondegeneracy of the Hopf pairing of `U_q(sl₂)` and `O_q(SL₂)`
 
 For `q - q⁻¹ ≠ 0` and a unit `β`, `TauCeti.UqSl2.hopfPairing hq β` pairs `U_q(sl₂)` with
-`O_q(SL₂)`. This file proves that the pairing is nondegenerate in the `O_q(SL₂)` argument exactly
-when `q` is not a root of unity: for a generic parameter, an element `f` with `⟨x, f⟩ = 0` for all
-`x` is zero.
+`O_q(SL₂)`. The pairing is nondegenerate in the `O_q(SL₂)` argument exactly when `q` is not a
+root of unity: for a generic parameter, an element `f` with `⟨x, f⟩ = 0` for all `x` is zero.
 
 As a consequence, the paired action is fully faithful: a linear map between two
 `O_q(SL₂)`-comodules that intertwines the paired `U_q(sl₂)`-actions is a comodule morphism.
@@ -56,11 +55,17 @@ exponents `(j₀, k₀)`, and on `a^n b^j₀ c^k₀` it gives
 
 ## References
 
+* J. C. Jantzen, *Lectures on Quantum Groups*, Graduate Studies in Mathematics 6, AMS, 1996,
+  §§7.10–7.13, pp. 136–139, for the matrix coefficient algebra inside the dual of
+  `U_q(sl₂)` and its generating relations. Chapter 7 starts with transcendental `q` and
+  points to §8.30 for the extension to parameters that are not roots of unity.
+  The triangular argument above treats the presentation directly and also gives the
+  root-of-unity kernel element.
 * C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics 155, Springer, 1995,
   Definition III.6.1 and equation (6.6), p. 62, for comodules and their morphisms;
   Theorem VII.4.4, p. 153, for the Hopf duality between `U_q(sl₂)` and `SL_q(2)`.
-  Kassel uses left coactions; the coactions here are right coactions. His Hopf-duality theorem
-  supplies the pairing context, while this file proves injectivity and the intertwiner converse.
+  Kassel uses left coactions, whereas the coactions here are right coactions. His
+  Definition V.7.1, p. 110, specifies the Hopf-pairing identities.
 -/
 
 public section
