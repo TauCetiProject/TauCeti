@@ -7,29 +7,32 @@ module
 
 public import Mathlib.Dynamics.FixedPoints.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.LinearAlgebra.LinearMap.LocallyFinite
-import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.FieldTheory.Perfect
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.FieldTheory.IsAlgClosed.PolynomialFixedPoint
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.RangeSpan
 import TauCeti.LinearAlgebra.Basis.SpanExtend
+import TauCeti.LinearAlgebra.FiniteDimensional.Semilinear
 import TauCeti.LinearAlgebra.LinearIndependent.Iterate
 import TauCeti.LinearAlgebra.LinearIndependent.Semilinear
 import TauCeti.LinearAlgebra.LinearMap.FixedPoints
 import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 
 /-!
-# Fixed vectors of Frobenius-semilinear maps over algebraically closed fields
+# Fixed vectors of Frobenius-semilinear maps over separably closed fields
 
-Let `k` be an algebraically closed field of characteristic `p > 0`, let `q = p ^ f` with `f > 0`,
+Let `k` be a separably closed field of characteristic `p > 0`, let `q = p ^ f` with `f > 0`,
 and let `σ : k → k` be the `q`-power Frobenius `x ↦ x ^ q`. Let `V` be a finite-dimensional
-`k`-vector space and `F : V → V` an injective `σ`-semilinear map. This file proves *Lang's lemma*:
-`V` has a basis of `F`-fixed vectors. In matrix form, every invertible `A` over `k` can be
+`k`-vector space and `F : V → V` a `σ`-semilinear map whose range spans `V`; if `k` is algebraically
+closed, this says that `F` is injective. This file proves *Lang's lemma*: `V` has a basis of
+`F`-fixed vectors. In matrix form, every invertible `A` over `k` can be
 written as `B σ(B)⁻¹` for an invertible `B`, where `σ` acts entrywise; this is Lang's theorem for
 the general linear group. If `F` is not assumed to be injective, it still has a nonzero fixed vector
 as soon as some vector is not killed by any iterate of `F`.
@@ -43,10 +46,11 @@ nonlinear. The proof has two steps.
   `d₀ = a₀ σ(dₙ)` and `dⱼ₊₁ = σ(dⱼ) + aⱼ₊₁ σ(dₙ)`. Writing `t = dₙ`, all coordinates are additive
   polynomials in `t`, and the remaining condition is one polynomial equation
   `∑ σⁿ⁻ⁱ(aᵢ) t ^ (qⁿ⁻ⁱ⁺¹) = t` in `t`, which has a nonzero root in `k`.
-* The fixed vectors span. Otherwise `F` induces an injective semilinear map on the quotient by
-  their span, which has a nonzero fixed vector by the first step. A lift `w` of it satisfies
-  `F w = w + ∑ cᵢ vᵢ` with `vᵢ` fixed, and solving the Artin–Schreier equations
-  `sᵢ ^ q - sᵢ = -cᵢ` makes `w + ∑ sᵢ vᵢ` fixed, a contradiction.
+* The fixed vectors span. Otherwise `F` induces a semilinear map with spanning range on the quotient
+  by their span. It is injective, so it has a nonzero fixed vector by the first step.
+  A lift `w` of it satisfies `F w = w + ∑ cᵢ vᵢ` with `vᵢ` fixed, and
+  solving the Artin–Schreier equations `sᵢ ^ q - sᵢ = -cᵢ` makes `w + ∑ sᵢ vᵢ` fixed, a
+  contradiction.
 
 The fixed vectors also span when `V` has any dimension, if `F` is injective and *locally finite*:
 every vector then lies in a finite-dimensional `F`-stable subspace, to which Lang's lemma applies.
@@ -63,7 +67,11 @@ trivial.
 
 * `LinearMap.exists_ne_zero_isFixedPt_of_injective_iterateFrobenius`: an injective
   Frobenius-semilinear map on a nonzero finite-dimensional space has a nonzero fixed vector.
-* `LinearMap.span_fixedPoints_eq_top_of_injective_iterateFrobenius`: its fixed vectors span the
+* `LinearMap.span_fixedPoints_eq_top_of_span_range_iterateFrobenius`,
+  `LinearMap.exists_basis_isFixedPt_of_span_range_iterateFrobenius`: if the range of the map spans
+  the space, then the fixed vectors span it, and there is a basis of fixed vectors.
+* `LinearMap.span_fixedPoints_eq_top_of_injective_iterateFrobenius`: over an algebraically closed
+  field, the same for an injective map: its fixed vectors span the
   space.
 * `LinearMap.le_span_fixedPoints_of_injective_iterateFrobenius`,
   `LinearMap.le_span_fixedPoints_of_injective`: on a space of any dimension, the span of the fixed
@@ -94,14 +102,14 @@ public section
 
 open Function Polynomial Submodule Module Finset
 
-namespace IsAlgClosed
+namespace IsSepClosed
 
-variable {k : Type*} [Field k] [IsAlgClosed k]
+variable {k : Type*} [Field k] [IsSepClosed k]
 
-/-- Over an algebraically closed field, for `q > 1` and coefficients `a₀, …, aₙ` not all zero, the
-equation `∑ aᵢ ^ (q ^ (n - i)) t ^ (q ^ (n - i + 1)) = t` has a nonzero solution `t`. -/
-private theorem exists_ne_zero_sum_pow_eq_self {q : ℕ} (hq : 1 < q) (a : ℕ → k) (n : ℕ)
-    (ha : ∃ i ≤ n, a i ≠ 0) :
+/-- Over a separably closed field in which `q > 1` is zero, and for coefficients `a₀, …, aₙ` not all
+zero, the equation `∑ aᵢ ^ (q ^ (n - i)) t ^ (q ^ (n - i + 1)) = t` has a nonzero solution `t`. -/
+private theorem exists_ne_zero_sum_pow_eq_self {q : ℕ} (hq : 1 < q) (hq0 : (q : k) = 0) (a : ℕ → k)
+    (n : ℕ) (ha : ∃ i ≤ n, a i ≠ 0) :
     ∃ t : k, t ≠ 0 ∧ ∑ i ∈ range (n + 1), a i ^ q ^ (n - i) * t ^ q ^ (n - i + 1) = t := by
   set g : k[X] := ∑ i ∈ range (n + 1), C (a i ^ q ^ (n - i)) * X ^ q ^ (n - i + 1) with hg_def
   have hcoeff (d : ℕ) : g.coeff d =
@@ -129,18 +137,27 @@ private theorem exists_ne_zero_sum_pow_eq_self {q : ℕ} (hq : 1 < q) (a : ℕ �
     refine Finset.sum_eq_zero fun i _ ↦ ite_eq_right_iff.2 fun heq ↦ ?_
     have : q ≤ q ^ (n - i + 1) := Nat.le_self_pow (by omega) q
     omega
-  obtain ⟨t, ht0, ht⟩ := exists_ne_zero_eval_eq_self hg h2
+  have hd : derivative g = 0 := by
+    rw [hg_def, derivative_sum]
+    refine Finset.sum_eq_zero fun i _ ↦ ?_
+    rw [derivative_C_mul, derivative_X_pow]
+    simp [hq0]
+  obtain ⟨t, ht0, ht⟩ := exists_ne_zero_eval_eq_self hg h2 hd
   refine ⟨t, ht0, ?_⟩
   simpa only [hg_def, eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X] using ht
 
-end IsAlgClosed
+end IsSepClosed
 
 namespace LinearMap
 
 variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
-variable {p f : ℕ} [Fact p.Prime] [CharP k p] [IsAlgClosed k]
+variable {p f : ℕ} [Fact p.Prime] [CharP k p]
 
-/-- **A nonzero fixed vector, from one vector that is not killed.** Over an algebraically closed
+section IsSepClosed
+
+variable [IsSepClosed k]
+
+/-- **A nonzero fixed vector, from one vector that is not killed.** Over a separably closed
 field `k` of characteristic `p`, a `σ`-semilinear map `F` on a finite-dimensional space, for the
 Frobenius `σ x = x ^ p ^ f` with `f ≠ 0`, has a nonzero fixed vector as soon as some vector is not
 killed by any iterate of `F`. -/
@@ -163,7 +180,8 @@ theorem exists_ne_zero_isFixedPt_of_iterate_ne_zero_iterateFrobenius [FiniteDime
     rw [hrel]
     exact Finset.sum_eq_zero fun i hi ↦ by
       rw [h i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)), zero_smul]
-  obtain ⟨t, ht0, ht⟩ := IsAlgClosed.exists_ne_zero_sum_pow_eq_self hq a n ha
+  obtain ⟨t, ht0, ht⟩ := IsSepClosed.exists_ne_zero_sum_pow_eq_self hq
+    (by simp [q, hf]) a n ha
   -- the coordinates of the fixed vector
   set d : ℕ → k := fun j ↦ ∑ i ∈ Finset.range (j + 1), a i ^ q ^ (j - i) * t ^ q ^ (j - i + 1)
     with hd_def
@@ -193,7 +211,7 @@ theorem exists_ne_zero_isFixedPt_of_iterate_ne_zero_iterateFrobenius [FiniteDime
       iterate_zero, id_eq, smul_comm (t ^ q), Nat.succ_eq_add_one]
     abel
 
-/-- **A nonzero fixed vector.** Over an algebraically closed field `k` of characteristic `p`, an
+/-- **A nonzero fixed vector.** Over a separably closed field `k` of characteristic `p`, an
 injective `σ`-semilinear map `F` on a nonzero finite-dimensional space, for the Frobenius
 `σ x = x ^ p ^ f` with `f ≠ 0`, has a nonzero fixed vector. -/
 theorem exists_ne_zero_isFixedPt_of_injective_iterateFrobenius [FiniteDimensional k V]
@@ -203,19 +221,29 @@ theorem exists_ne_zero_isFixedPt_of_injective_iterateFrobenius [FiniteDimensiona
   exact exists_ne_zero_isFixedPt_of_iterate_ne_zero_iterateFrobenius hf F (v := v) fun n h =>
     hv (hF.iterate n (h.trans (iterate_map_zero F n).symm))
 
-/-- **The fixed vectors span.** Over an algebraically closed field `k` of characteristic `p`, the
-fixed vectors of an injective `σ`-semilinear map on a finite-dimensional space, for the Frobenius
-`σ x = x ^ p ^ f` with `f ≠ 0`, span the space. -/
-theorem span_fixedPoints_eq_top_of_injective_iterateFrobenius [FiniteDimensional k V]
-    (hf : f ≠ 0) {F : V →ₛₗ[_root_.iterateFrobenius k p f] V} (hF : Injective F) :
+/-- **The fixed vectors span, over a separably closed field.** Let `k` be separably closed of
+characteristic `p`, and let `F` be a `σ`-semilinear map on a finite-dimensional space, for the
+Frobenius `σ x = x ^ p ^ f` with `f ≠ 0`. If the range of `F` spans the space, that is, if the
+linearization of `F` is bijective, then the fixed vectors of `F` span the space.
+
+It is not enough that `F` is injective: if `t : k` is not a `p`-th power, then
+`(x, y) ↦ (x ^ p ^ f + t * y ^ p ^ f, 0)` is injective, and its fixed vectors lie on a line. -/
+theorem span_fixedPoints_eq_top_of_span_range_iterateFrobenius [FiniteDimensional k V]
+    (hf : f ≠ 0) {F : V →ₛₗ[_root_.iterateFrobenius k p f] V} (hF : span k (Set.range F) = ⊤) :
     span k (fixedPoints F) = ⊤ := by
   set U := span k (fixedPoints F)
   have hq : 1 < p ^ f := Nat.one_lt_pow hf (Fact.out : p.Prime).one_lt
   have hσ (c : k) : _root_.iterateFrobenius k p f c = c ^ p ^ f := _root_.iterateFrobenius_def p f c
   by_contra hU
   have : Nontrivial (V ⧸ U) := Submodule.Quotient.nontrivial_iff.2 hU
+  have hrange : span k (Set.range (U.mapQ U F (span_fixedPoints_le_comap F))) = ⊤ := by
+    rw [← (Submodule.Quotient.mk_surjective U).range_comp, eq_top_iff, ← U.range_mkQ,
+      ← Submodule.map_top, ← hF, map_span]
+    refine span_mono ?_
+    rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
+    exact ⟨x, rfl⟩
   obtain ⟨y, hy0, hy⟩ := exists_ne_zero_isFixedPt_of_injective_iterateFrobenius hf
-    (injective_mapQ_span_fixedPoints (iterateFrobeniusEquiv k p f).surjective hF)
+    (injective_of_span_range_eq_topₛₗ (f := U.mapQ U F (span_fixedPoints_le_comap F)) hrange)
   obtain ⟨w, rfl⟩ := Submodule.Quotient.mk_surjective U y
   have hw : F w - w ∈ U := by
     rwa [IsFixedPt, mapQ_apply, ← sub_eq_zero, ← Submodule.Quotient.mk_sub,
@@ -235,6 +263,30 @@ theorem span_fixedPoints_eq_top_of_injective_iterateFrobenius [FiniteDimensional
   have hsum : ∑ i, s i • (g i : V) ∈ U :=
     sum_mem fun i _ ↦ smul_mem _ _ (subset_span (g i).property)
   simpa using sub_mem (subset_span hfix) hsum
+
+/-- **Lang's lemma over a separably closed field.** Let `k` be separably closed of characteristic
+`p`. A finite-dimensional space with a `σ`-semilinear map `F` whose range spans the space, for the
+Frobenius `σ x = x ^ p ^ f` with `f ≠ 0`, has a basis of `F`-fixed vectors. -/
+theorem exists_basis_isFixedPt_of_span_range_iterateFrobenius [FiniteDimensional k V]
+    (hf : f ≠ 0) {F : V →ₛₗ[_root_.iterateFrobenius k p f] V} (hF : span k (Set.range F) = ⊤) :
+    ∃ b : Basis (Fin (finrank k V)) k V, ∀ i, IsFixedPt F (b i) :=
+  (finBasis k V).exists_forall_mem_of_span_eq_top
+    (span_fixedPoints_eq_top_of_span_range_iterateFrobenius hf hF)
+
+end IsSepClosed
+
+variable [IsAlgClosed k]
+
+/-- **The fixed vectors span.** Over an algebraically closed field `k` of characteristic `p`, the
+fixed vectors of an injective `σ`-semilinear map on a finite-dimensional space, for the Frobenius
+`σ x = x ^ p ^ f` with `f ≠ 0`, span the space. -/
+theorem span_fixedPoints_eq_top_of_injective_iterateFrobenius [FiniteDimensional k V]
+    (hf : f ≠ 0) {F : V →ₛₗ[_root_.iterateFrobenius k p f] V} (hF : Injective F) :
+    span k (fixedPoints F) = ⊤ := by
+  have : RingHomSurjective (_root_.iterateFrobenius k p f) :=
+    ⟨(iterateFrobeniusEquiv k p f).surjective⟩
+  exact span_fixedPoints_eq_top_of_span_range_iterateFrobenius hf
+    (by rw [(surjective_of_injectiveₛₗ hF).range_eq, span_univ])
 
 /-- **The fixed vectors span the finite-dimensional stable subspaces.** Let `F` be an injective
 `σ`-semilinear map on a space of any dimension over an algebraically closed field `k` of
@@ -327,17 +379,24 @@ end LinearMap
 namespace Matrix
 
 variable {k n : Type*} [Field k] [Fintype n] [DecidableEq n] {p f : ℕ} [Fact p.Prime] [CharP k p]
-  [IsAlgClosed k]
+  [IsSepClosed k]
 
-/-- **Lang's theorem for `GLₙ`.** Over an algebraically closed field `k` of characteristic `p`,
+/-- **Lang's theorem for `GLₙ`.** Over a separably closed field `k` of characteristic `p`,
 for the Frobenius `σ x = x ^ p ^ f` with `f ≠ 0` acting entrywise, every invertible matrix `A`
 is `B σ(B)⁻¹` for an invertible matrix `B`: `A σ(B) = B`. -/
 theorem exists_isUnit_mul_map_iterateFrobenius_eq (hf : f ≠ 0) {A : Matrix n n k}
     (hA : IsUnit A) : ∃ B : Matrix n n k, IsUnit B ∧ A * B.map (iterateFrobenius k p f) = B := by
   set σ := iterateFrobenius k p f
-  have hF : Injective (A.mulVecSemilinear σ) :=
-    mulVecSemilinear_injective σ.injective (mulVec_injective_of_isUnit hA)
-  obtain ⟨b, hb⟩ := LinearMap.exists_basis_isFixedPt_of_injective_iterateFrobenius hf hF
+  have hF : span k (Set.range (A.mulVecSemilinear σ)) = ⊤ := by
+    refine eq_top_iff.2 (((linearIndependent_col_iff_isUnit.2 hA).span_eq_top_of_card_eq_finrank'
+      (by simp)).ge.trans (span_mono ?_))
+    rintro _ ⟨j, rfl⟩
+    refine ⟨Pi.single j 1, ?_⟩
+    have hσ : σ ∘ Pi.single j 1 = Pi.single j 1 := by
+      ext i
+      obtain rfl | hij := eq_or_ne i j <;> simp [*]
+    rw [mulVecSemilinear_apply, hσ, mulVec_single_one]
+  obtain ⟨b, hb⟩ := LinearMap.exists_basis_isFixedPt_of_span_range_iterateFrobenius hf hF
   let b' := b.reindex (b.indexEquiv (Pi.basisFun k n))
   have hb' (j : n) : A *ᵥ (σ ∘ b' j) = b' j := by
     rw [← mulVecSemilinear_apply, Basis.reindex_apply]
