@@ -245,8 +245,7 @@ variable (R : Type u) [CommRing R] (d : Fin n → ℤ)
 
 /- The Weyl module's coaction is definitionally that of the contravariant dual of `lowerInduced`.
 The linear equivalence `equivDual` is definitionally the identity, and `generator` reduces to the
-restricted counit. The proofs here and in the universal property file use these definitional
-equalities to transfer results for the contravariant dual. -/
+restricted counit. External proofs can transfer results using the comodule morphisms below. -/
 
 /-- The **Weyl module** `Δ(d)` of `GLₙ` over a commutative ring, for an integer vector `d`: the
 dual of the induced module `∇(d)`, on which `GLₙ` acts by `(g · x)(F) = x(gᵀ · F)`. -/
@@ -274,6 +273,36 @@ instance : Module.Finite R (WeylModule R d) :=
 noncomputable def equivDual : WeylModule R d ≃ₗ[R] Module.Dual R (lowerInduced R d) :=
   LinearEquiv.refl R _
 
+/-- The linear identification of `Δ(d)` with the contravariant dual respects the coactions. -/
+noncomputable def toDualHom :
+    letI := contravariantDual (R := R) (n := n) (lowerInduced R d)
+    Comodule.Hom R (coordinateHopfAlgebra R n) (WeylModule R d)
+      (Module.Dual R (lowerInduced R d)) := by
+  let _ := contravariantDual (R := R) (n := n) (lowerInduced R d)
+  exact Comodule.Hom.id R (coordinateHopfAlgebra R n) (Module.Dual R (lowerInduced R d))
+
+/-- The inverse identification of the contravariant dual with `Δ(d)` respects the coactions. -/
+noncomputable def ofDualHom :
+    letI := contravariantDual (R := R) (n := n) (lowerInduced R d)
+    Comodule.Hom R (coordinateHopfAlgebra R n) (Module.Dual R (lowerInduced R d))
+      (WeylModule R d) := by
+  let _ := contravariantDual (R := R) (n := n) (lowerInduced R d)
+  exact Comodule.Hom.id R (coordinateHopfAlgebra R n) (Module.Dual R (lowerInduced R d))
+
+/-- The forward comodule identification acts by the linear equivalence. -/
+@[simp]
+theorem toDualHom_apply (x : WeylModule R d) :
+    letI := contravariantDual (R := R) (n := n) (lowerInduced R d)
+    toDualHom R d x = equivDual R d x :=
+  (rfl)
+
+/-- The reverse comodule identification acts by the inverse linear equivalence. -/
+@[simp]
+theorem ofDualHom_apply (φ : Module.Dual R (lowerInduced R d)) :
+    letI := contravariantDual (R := R) (n := n) (lowerInduced R d)
+    ofDualHom R d φ = (equivDual R d).symm φ :=
+  (rfl)
+
 variable {R d} in
 /-- **The action on the Weyl module.** The coaction of `x` in `Δ(d)`, contracted against a
 function `F` in `∇(d)`, is the matrix coefficient `g ↦ x(g · F)` composed with the transpose:
@@ -295,9 +324,10 @@ noncomputable def generator : WeylModule R d :=
 
 /-- The canonical generator of the Weyl module is the evaluation at the identity matrix. -/
 @[simp]
-theorem equivDual_generator (F : lowerInduced R d) :
-    equivDual R d (generator R d) F =
-      Coalgebra.counit (R := R) (F : coordinateHopfAlgebra R n) :=
+theorem equivDual_generator :
+    equivDual R d (generator R d) =
+      (Coalgebra.counit (R := R) (A := coordinateHopfAlgebra R n)).comp
+        (SMulMemClass.subtype (lowerInduced R d)) :=
   (rfl)
 
 /-- **The canonical generator is a highest weight vector.** The upper triangular subgroup acts on

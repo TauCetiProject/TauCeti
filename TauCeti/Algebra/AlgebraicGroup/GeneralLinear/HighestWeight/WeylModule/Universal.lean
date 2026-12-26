@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HighestWeight.WeylModule
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.SmoothConnected
--- The universal property and simple-head proof transfer along the defining coaction of the Weyl
--- module. Import its implementation for those proofs.
-import all TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HighestWeight.WeylModule
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Induced.HighestWeight
+import TauCeti.Algebra.Coalgebra.Subcomodule.Transport
 
 /-!
 # The universal property of the Weyl modules of `GLₙ`
@@ -69,68 +67,6 @@ namespace TauCeti.GeneralLinear
 
 universe u
 
-/-! ### The highest weight vectors of the induced module -/
-
-namespace lowerInduced
-
-variable (R : Type u) [CommRing R] {n : ℕ}
-
-variable {R}
-
-/-- **The highest weight vector of `∇(d)` has weight `d`**: the upper triangular subgroup acts on
-it through the character `b ↦ ∏ᵢ bᵢᵢ ^ dᵢ`. -/
-theorem highestWeightVector_mem_weightSpace (d : DominantWeight n) :
-    highestWeightVector R d ∈ (UpperTriangular.definingHopfIdeal R n).weightSpace
-      (lowerInduced R d.val) (UpperTriangular.weightGroupLike R n d.val) := by
-  have h := leadingMinorFunction_mem_rightWeightSubcomodule_weightGroupLike R
-    (leadingMinorExponent fun j : Fin n ↦ d.detShiftShape.rowLen j) d.detShift
-  rw [funext d.natCast_leadingMinorWeight_detShiftShape_add_detShift] at h
-  apply UpperTriangular.mem_weightSpace_subcomodule_iff.mpr
-  rw [coe_highestWeightVector]
-  exact UpperTriangular.mem_weightSpace_self_iff.mpr h
-
-/-- **The highest weight vectors of an induced module.** If the upper triangular subgroup acts
-on a function `v` in `∇(e)`, for a dominant weight `e`, through a character `χ_d`, then `v` is the
-multiple `v(1) • F_e` of the highest weight vector of `∇(e)`. -/
-theorem eq_counit_smul_highestWeightVector {d : Fin n → ℤ} {e : DominantWeight n}
-    {v : lowerInduced R e.val}
-    (hv : v ∈ (UpperTriangular.definingHopfIdeal R n).weightSpace (lowerInduced R e.val)
-      (UpperTriangular.weightGroupLike R n d)) :
-    v = Coalgebra.counit (R := R) (v : coordinateHopfAlgebra R n) • highestWeightVector R e := by
-  apply Subtype.ext
-  rw [SetLike.val_smul, coe_highestWeightVector]
-  refine eq_counit_smul_leadingMinorFunction R (strictMono_id (α := Fin n)) _ _ ?_
-    (GroupLike.mem_rightWeightSubcomodule.mpr ?_)
-  · rw [funext e.natCast_leadingMinorWeight_detShiftShape_add_detShift]
-    exact v.property
-  · rw [GroupLike.val_one, ← Comodule.instSelf_coact]
-    exact UpperTriangular.lTensor_coact_eq_tmul_one_of_mem_weightSpace
-      (UpperTriangular.mem_weightSpace_subcomodule_iff.mp hv)
-
-/-- **An induced module has no highest weight vectors of other weights.** If the upper triangular
-subgroup acts on a function `v` in `∇(e)` through the character `χ_d` with `d ≠ e`, then
-`v = 0`. -/
-theorem weightSpace_eq_bot_of_ne {d e : Fin n → ℤ} (hde : d ≠ e) :
-    (UpperTriangular.definingHopfIdeal R n).weightSpace (lowerInduced R e)
-      (UpperTriangular.weightGroupLike R n d) = ⊥ := by
-  refine (Submodule.eq_bot_iff _).mpr fun v hv ↦ ?_
-  by_cases he : Antitone e
-  · -- The vector `v` is a multiple of `F_e`, so it has both weights `d` and `e` for the torus.
-    have hve : v ∈ (UpperTriangular.definingHopfIdeal R n).weightSpace (lowerInduced R e)
-        (UpperTriangular.weightGroupLike R n e) := by
-      rw [eq_counit_smul_highestWeightVector (e := ⟨e, he⟩) hv]
-      exact Submodule.smul_mem _ _ (highestWeightVector_mem_weightSpace ⟨e, he⟩)
-    by_contra hv₀
-    have h := SplitTorus.weightCharacter_injective
-      (eq_of_mem_weightSpace hv₀ (UpperTriangular.mem_diagonalTorusWeightSpace hv)
-        (UpperTriangular.mem_diagonalTorusWeightSpace hve))
-    exact hde (funext fun i ↦ congrFun h (ULift.up i))
-  · exact Subtype.ext (Subcomodule.mem_bot.mp
-      ((leftWeightSubcomodule_weightParabolicWeightGroupLike_eq_bot_of_not_antitone R
-        strictMono_id he).le v.property))
-
-end lowerInduced
-
 /-! ### The universal property -/
 
 namespace WeylModule
@@ -167,8 +103,15 @@ generator are equal. -/
 @[ext]
 theorem hom_ext [Module.Projective R M]
     {f g : Comodule.Hom R (coordinateHopfAlgebra R n) (WeylModule R d) M}
-    (h : f (generator R d) = g (generator R d)) : f = g :=
-  hom_contravariantDual_ext (V := lowerInduced R d) h
+    (h : f (generator R d) = g (generator R d)) : f = g := by
+  let _ := contravariantDual (R := R) (n := n) (lowerInduced R d)
+  have heq : f.comp (ofDualHom R d) = g.comp (ofDualHom R d) :=
+    hom_contravariantDual_ext (V := lowerInduced R d) (by
+      simpa only [Comodule.Hom.comp_apply, ofDualHom_apply, ← equivDual_generator,
+        LinearEquiv.symm_apply_apply] using h)
+  exact Comodule.Hom.ext fun x ↦ by
+    simpa only [Comodule.Hom.comp_apply, ofDualHom_apply, LinearEquiv.symm_apply_apply] using
+      DFunLike.congr_fun heq (equivDual R d x)
 
 /-- **The universal property of the Weyl module over a commutative ring.** Let `v` be a vector of a
 projective representation `M` of `GLₙ`. There is a morphism `Δ(d) → M` sending
@@ -182,8 +125,13 @@ theorem existsUnique_hom_apply_generator_iff [Module.Projective R M] {v : M} :
   refine ⟨?_, fun hv ↦ ?_⟩
   · rintro ⟨f, rfl, -⟩
     exact hom_generator_mem_weightSpace f
-  · exact (existsUnique_hom_contravariantDual_apply_counit_iff (V := lowerInduced R d)).mpr
-      (transpose_matrixCoefficient_mem_lowerInduced hv)
+  · let _ := contravariantDual (R := R) (n := n) (lowerInduced R d)
+    obtain ⟨f, hf, -⟩ :=
+      (existsUnique_hom_contravariantDual_apply_counit_iff (V := lowerInduced R d)).mpr
+        (transpose_matrixCoefficient_mem_lowerInduced hv)
+    have h : f.comp (toDualHom R d) (generator R d) = v := by
+      rwa [Comodule.Hom.comp_apply, toDualHom_apply, equivDual_generator]
+    exact ⟨_, h, fun _ hg ↦ hom_ext (hg.trans h.symm)⟩
 
 variable [Module.Projective R M]
 
@@ -337,16 +285,12 @@ theorem exists_hom_surjective_iff :
 /-- **The endomorphisms of a Weyl module are the scalars**, over every field. -/
 theorem exists_eq_smul_id
     (f : Comodule.Hom k (coordinateHopfAlgebra k n) (WeylModule k d) (WeylModule k d)) :
-    ∃ c : k, f = c • Comodule.Hom.id k (coordinateHopfAlgebra k n) (WeylModule k d) := by
-  -- The weight space of weight `d` of `Δ(d)` is the line through the canonical generator.
-  have hf := UpperTriangular.mem_diagonalTorusWeightSpace (hom_generator_mem_weightSpace f)
-  rw [weightSpace_diagonalTorus_eq_span_singleton k
+    ∃ c : k, f = c • Comodule.Hom.id k (coordinateHopfAlgebra k n) (WeylModule k d) :=
+  exists_eq_smul_id_of_cyclic_highestWeight k
     (Subcomodule.cyclic_eq_top_iff.mp (cyclic_generator k d))
     (UpperTriangular.mem_diagonalTorusWeightSpace (generator_mem_weightSpace k d))
     (UpperTriangular.lTensor_coact_eq_tmul_one_of_mem_weightSpace
-      (generator_mem_weightSpace k d))] at hf
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hf
-  exact ⟨c, hom_ext (by rw [Comodule.Hom.smul_apply, Comodule.Hom.id_apply, hc])⟩
+      (generator_mem_weightSpace k d)) f
 
 /-- **The simple head of the Weyl module.** For a dominant weight `d` over a field, the kernel of
 the normalized morphism `Δ(d) → ∇(d)` is a proper subrepresentation of `Δ(d)` containing every
@@ -354,35 +298,44 @@ proper subrepresentation. -/
 theorem isGreatest_ker_toLowerInduced (d : DominantWeight n) :
     IsGreatest {W : Subcomodule k (coordinateHopfAlgebra k n) (WeylModule k d.val) | W ≠ ⊤}
       (Comodule.Hom.ker (toLowerInduced k d)) := by
-  -- Composed with the inclusion of `∇(d)`, the normalized morphism is the coefficient morphism
-  -- against `F_d`, as both send the canonical generator to `F_d`.
-  have h : (lowerInduced k d.val).subtype.comp (toLowerInduced k d) =
-      Comodule.matrixCoefficientHom (Module.Dual.eval k (lowerInduced k d.val)
-        (lowerInduced.highestWeightVector k d) ∘ₗ (equivDual k d.val).toLinearMap) := hom_ext (by
-    rw [Comodule.Hom.comp_apply, toLowerInduced_generator, Subcomodule.subtype_apply]
-    rw [Comodule.matrixCoefficientHom_apply, matrixCoefficient_eval_equivDual]
-    have hε : equivDual k d.val (generator k d.val) =
-        (Coalgebra.counit (R := k) (A := coordinateHopfAlgebra k n)).comp
-          (SMulMemClass.subtype (lowerInduced k d.val)) := by
-      ext F
-      exact equivDual_generator k d.val F
-    rw [hε, ← Subcomodule.subtype_toLinearMap, Comodule.matrixCoefficient_counit_comp,
-      Subcomodule.subtype_apply, lowerInduced.coe_highestWeightVector,
-      transposeCoordinateAlgEquiv_leadingMinorFunction])
-  have hker : Comodule.Hom.ker (toLowerInduced k d) =
-      Comodule.Hom.ker ((lowerInduced k d.val).subtype.comp (toLowerInduced k d)) :=
-    SetLike.ext fun x ↦ by
-      rw [Comodule.Hom.mem_ker, Comodule.Hom.mem_ker, Comodule.Hom.comp_apply,
-        map_eq_zero_iff _ (Subcomodule.subtype_injective _)]
-  rw [hker, h]
+  let _ := contravariantDual (R := k) (n := n) (lowerInduced k d.val)
   have hF := lowerInduced.coe_highestWeightVector k d ▸
     (lowerInduced.highestWeightVector k d).property
-  rw [show lowerInduced.highestWeightVector k d = ⟨_, hF⟩ from
-    Subtype.ext (lowerInduced.coe_highestWeightVector k d)]
-  -- The Weyl module has the defining coaction of the contravariant dual, and `equivDual` is
-  -- the identity, so the kernel theorem for the dual applies.
-  exact isGreatest_ker_matrixCoefficientHom_eval_leadingMinorFunction strictMono_id
-    d.natCast_leadingMinorWeight_detShiftShape_add_detShift le_rfl hF
+  let a := Comodule.matrixCoefficientHom (C := coordinateHopfAlgebra k n)
+    (Module.Dual.eval k (lowerInduced k d.val) ⟨_, hF⟩)
+  -- Both morphisms to the regular representation send the canonical generator to the same minors.
+  have h : (lowerInduced k d.val).subtype.comp (toLowerInduced k d) =
+      a.comp (toDualHom k d.val) := hom_ext (by
+    rw [Comodule.Hom.comp_apply, toLowerInduced_generator, Subcomodule.subtype_apply,
+      lowerInduced.coe_highestWeightVector, Comodule.Hom.comp_apply, toDualHom_apply,
+      equivDual_generator]
+    exact (matrixCoefficientHom_eval_leadingMinorFunction_counit_comp_subtype hF).symm)
+  have ha : IsGreatest {W | W ≠ ⊤} a.ker :=
+    isGreatest_ker_matrixCoefficientHom_eval_leadingMinorFunction strictMono_id
+      d.natCast_leadingMinorWeight_detShiftShape_add_detShift le_rfl hF
+  let e := Subcomodule.mapOrderIso (toDualHom k d.val) (ofDualHom k d.val)
+    (Comodule.Hom.ext fun x ↦ by
+      simp only [Comodule.Hom.comp_apply, toDualHom_apply, ofDualHom_apply,
+        LinearEquiv.symm_apply_apply, Comodule.Hom.id_apply])
+    (Comodule.Hom.ext fun x ↦ by
+      simp only [Comodule.Hom.comp_apply, ofDualHom_apply, toDualHom_apply,
+        LinearEquiv.apply_symm_apply, Comodule.Hom.id_apply])
+  have hk : e (toLowerInduced k d).ker = a.ker := by
+    rw [Subcomodule.mapOrderIso_apply]
+    apply SetLike.ext
+    intro x
+    rw [Subcomodule.mem_map, Comodule.Hom.mem_ker]
+    have hzero (y : WeylModule k d.val) : toLowerInduced k d y = 0 ↔
+        a (toDualHom k d.val y) = 0 := by
+      rw [← Comodule.Hom.comp_apply, ← h, Comodule.Hom.comp_apply,
+        map_eq_zero_iff _ (Subcomodule.subtype_injective _)]
+    refine ⟨fun ⟨y, hy, hxy⟩ ↦ hxy ▸ (hzero y).mp (Comodule.Hom.mem_ker.mp hy), fun hx ↦ ?_⟩
+    obtain ⟨y, hy⟩ := (equivDual k d.val).surjective x
+    have hxy := (toDualHom_apply k d.val y).trans hy
+    exact ⟨y, Comodule.Hom.mem_ker.mpr ((hzero y).mpr (hxy.symm ▸ hx)), hxy⟩
+  refine ⟨fun ht ↦ ha.1 (by simpa only [ht, e.map_top] using hk.symm), fun W hW ↦ ?_⟩
+  apply e.le_iff_le.mp
+  exact hk ▸ ha.2 (fun ht ↦ hW (e.injective (ht.trans e.map_top.symm)))
 
 /-- **The image of the normalized morphism `Δ(d) → ∇(d)` is the simple representation
 `L(d)`**, over a field. -/

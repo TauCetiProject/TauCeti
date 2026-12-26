@@ -67,12 +67,8 @@ theorem matrixCoefficient_externalTensor_mem_range_mapIncl [Module.Projective R 
     -- As `M` is projective, the coaction of `m` lies in `M ⊗ E`.
     obtain ⟨t, ht⟩ := (Submodule.tensor_mem_range_iff_forall_tensorComponent_mem E
       (TensorProduct.comm R M B (coact m))).mpr fun φ ↦ by
-        have h : LinearMap.tensorComponent φ (TensorProduct.comm R M B (coact m)) =
-            matrixCoefficient φ m := by
-          rw [matrixCoefficient_def, LinearMap.tensorComponent_def, LinearMap.comp_apply,
-            LinearMap.lTensor_comm, LinearEquiv.coe_toLinearMap, TensorProduct.rid_comm,
-            LinearMap.rTensor_def]
-        exact h ▸ hM φ m
+        rw [tensorComponent_comm_coact]
+        exact hM φ m
     replace ht := (LinearEquiv.eq_symm_apply _).mpr ht.symm
     rw [matrixCoefficient_def, externalTensor_coact, externalCoact_tmul, ht]
     clear ht

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.Inverse
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Cyclic
@@ -329,14 +328,18 @@ theorem apply_antipode_matrixCoefficient_mem_of_hom_contravariantDual
 
 open TensorProduct
 
-omit [Module.Flat R H] in
-/-- Swapping the coaction factors turns a matrix coefficient into a right tensor contraction. -/
-private theorem tensorComponent_comm_coact (φ : Module.Dual R M) (m : M) :
-    LinearMap.tensorComponent φ (TensorProduct.comm R M H (Comodule.coact m)) =
-      Comodule.matrixCoefficient (C := H) φ m := by
-  rw [LinearMap.tensorComponent_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearMap.lTensor_comm, TensorProduct.rid_comm, Comodule.matrixCoefficient_def,
-    LinearMap.rTensor_def]
+omit [Module.Flat R H] [Module.Finite R V] [Module.Projective R V] in
+/-- Each contraction of a lift of the twisted coaction is a twisted matrix coefficient. -/
+private theorem coe_tensorComponent_of_twisted_coact {v : M} {t : V ⊗[R] M}
+    (ht : TensorProduct.map (SMulMemClass.subtype V) LinearMap.id t =
+      (θ.toLinearMap ∘ₗ HopfAlgebra.antipode R).rTensor M
+        (TensorProduct.comm R M H (Comodule.coact v))) (φ : Module.Dual R M) :
+    ((LinearMap.tensorComponent φ t : V) : H) =
+      θ (HopfAlgebra.antipode R (Comodule.matrixCoefficient (C := H) φ v)) := by
+  have h := congrArg (LinearMap.tensorComponent φ) ht
+  simpa only [LinearMap.tensorComponent_map, LinearMap.comp_id, SMulMemClass.subtype_apply,
+    LinearMap.tensorComponent_rTensor, Comodule.tensorComponent_comm_coact, LinearMap.comp_apply,
+    CoalgHom.coe_toLinearMap] using h
 
 omit [Module.Finite R V] [Module.Projective R V] in
 /-- The coproduct identity for the twisted coaction gives the coaction of its contractions. -/
@@ -350,23 +353,19 @@ private theorem coact_tensorComponent_of_twisted_coact {v : M} {t : V ⊗[R] M}
         t := by
   let T := θ.toLinearMap ∘ₗ HopfAlgebra.antipode R
   let i : V →ₗ[R] H := SMulMemClass.subtype V
-  have hcoeff : i (LinearMap.tensorComponent φ t) =
-      T (Comodule.matrixCoefficient (C := H) φ v) := by
-    rw [← LinearMap.tensorComponent_rTensor, LinearMap.rTensor_def, ht,
-      LinearMap.tensorComponent_rTensor, tensorComponent_comm_coact]
-  change Comodule.coact (LinearMap.tensorComponent φ t) =
-    TensorProduct.map LinearMap.id (T ∘ₗ Comodule.matrixCoefficientLinear (C := H) φ) t
   apply (Module.Flat.rTensor_preserves_injective_linearMap (M := H) i Subtype.val_injective)
   have hsub := Comodule.Hom.map_coact_apply V.subtype (LinearMap.tensorComponent φ t)
   rw [subtype_toLinearMap, subtype_apply, Comodule.instSelf_coact] at hsub
   rw [LinearMap.rTensor_def, hsub]
-  change Coalgebra.comul (i (LinearMap.tensorComponent φ t)) = _
+  -- Express the coaction on the regular comodule as the coproduct of the ambient coefficient.
+  change Coalgebra.comul ((LinearMap.tensorComponent φ t : V) : H) = _
   have hmap := congrArg
     (TensorProduct.map (LinearMap.id : H →ₗ[R] H)
       (T ∘ₗ Comodule.matrixCoefficientLinear (C := H) φ)) ht
   simp only [LinearMap.rTensor_def, TensorProduct.map_map, LinearMap.id_comp,
     LinearMap.comp_id] at hmap
-  rw [hcoeff, TensorProduct.map_map, LinearMap.comp_id, LinearMap.id_comp, hmap]
+  rw [coe_tensorComponent_of_twisted_coact ht φ, TensorProduct.map_map, LinearMap.comp_id,
+    LinearMap.id_comp, hmap]
   dsimp [T]
   rw [← CoalgHomClass.map_comp_comul_apply, TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply,
     Comodule.comul_matrixCoefficient, TensorProduct.map_map, ← TensorProduct.map_comm,
@@ -388,21 +387,19 @@ private theorem exists_hom_of_twisted_coact [Module.Projective R M]
   have hex : ∃ t : V ⊗[R] M, TensorProduct.map i LinearMap.id t = T.rTensor M ρ :=
     (V.toSubmodule.tensor_mem_range_iff_forall_tensorComponent_mem (T.rTensor M ρ)).mpr
       fun φ ↦ by
-        rw [LinearMap.tensorComponent_rTensor, tensorComponent_comm_coact]
+        rw [LinearMap.tensorComponent_rTensor, Comodule.tensorComponent_comm_coact]
         exact h φ
   obtain ⟨t, ht⟩ := hex
-  have hcoeff (φ : Module.Dual R M) :
-      i (LinearMap.tensorComponent φ t) = T (Comodule.matrixCoefficient (C := H) φ v) := by
-    rw [← LinearMap.tensorComponent_rTensor, LinearMap.rTensor_def, ht,
-      LinearMap.tensorComponent_rTensor, tensorComponent_comm_coact]
   let F := (LinearMap.tensorComponent (R := R) (M := M) (N := V)).flip (TensorProduct.comm R V M t)
+  have hF (ψ : Module.Dual R V) :
+      F ψ = LinearMap.tensorComponent ψ (TensorProduct.comm R V M t) :=
+    LinearMap.flip_apply _ _ _
   have hp (φ : Module.Dual R M) :
       φ ∘ₗ F = Module.Dual.eval R V (LinearMap.tensorComponent φ t) := by
     apply LinearMap.ext
     intro ψ
-    change φ (LinearMap.tensorComponent ψ (TensorProduct.comm R V M t)) =
-      ψ (LinearMap.tensorComponent φ t)
-    clear hcoeff ht
+    rw [LinearMap.comp_apply, hF, Module.Dual.eval_apply]
+    clear hF F ht
     induction t using TensorProduct.inductionOn with
     | tmul x m => simp [mul_comm]
     | add x y hx hy => simp only [map_add, hx, hy]
@@ -411,22 +408,18 @@ private theorem exists_hom_of_twisted_coact [Module.Projective R M]
       (TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_)
     rw [LinearMap.comp_apply, LinearMap.comp_apply, ← TensorProduct.map_comm,
       LinearMap.tensorComponent_map, LinearMap.id_apply, hp,
-      tensorComponent_comm_coact, tensorComponent_comm_coact,
+      Comodule.tensorComponent_comm_coact, Comodule.tensorComponent_comm_coact,
       Comodule.matrixCoefficient_contravariantDual_eval]
-    change T (Comodule.matrixCoefficient (C := H) ψ (LinearMap.tensorComponent φ t)) = _
-    rw [Comodule.matrixCoefficient_def, coact_tensorComponent_of_twisted_coact ht,
-      ← TensorProduct.rid_comm,
-      ← TensorProduct.map_comm, ← TensorProduct.map_comm]
-    rw [← LinearMap.lTensor_def, ← LinearEquiv.coe_toLinearMap,
-      ← LinearMap.comp_apply (TensorProduct.rid R H).toLinearMap (ψ.lTensor H),
-      ← LinearMap.tensorComponent_def, LinearMap.tensorComponent_map, LinearMap.comp_id]
+    rw [← Comodule.tensorComponent_comm_coact (C := H) ψ,
+      coact_tensorComponent_of_twisted_coact ht, ← TensorProduct.map_comm,
+      LinearMap.tensorComponent_map, LinearMap.comp_id, LinearMap.comp_apply,
+      Comodule.matrixCoefficientLinear_apply, LinearMap.comp_apply, hF]
     exact hθ _
   · refine Module.eval_apply_injective R (LinearMap.ext fun φ ↦ ?_)
-    change φ (F _) = φ v
-    rw [← LinearMap.comp_apply, hp]
-    change Coalgebra.counit (i (LinearMap.tensorComponent φ t)) = φ v
-    rw [hcoeff]
-    simp [T]
+    rw [Module.Dual.eval_apply, Module.Dual.eval_apply, Comodule.Hom.coe_mk,
+      ← LinearMap.comp_apply, hp, Module.Dual.eval_apply, LinearMap.comp_apply,
+      SMulMemClass.subtype_apply, coe_tensorComponent_of_twisted_coact ht φ]
+    simp
 
 /-- **The universal property of the contravariant dual of a space of functions.** Let `V` be a
 finitely generated projective subcomodule of the regular comodule of a flat Hopf algebra `H`, let

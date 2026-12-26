@@ -260,8 +260,8 @@ theorem mem_weightSpace_of_mem_weightSpace_weightGroupLike
   rw [mem_weightSpace_iff_endOfPoint]
   exact key
 
-/-- An upper triangular weight indexed by an integer vector restricts to the corresponding
-character of the diagonal torus. -/
+/-- A vector on which the upper triangular subgroup acts through `b ↦ ∏ᵢ bᵢᵢ ^ dᵢ`
+has weight `d` for the diagonal torus. -/
 theorem mem_diagonalTorusWeightSpace {d : Fin n → ℤ} {v : V}
     (hv : v ∈ (definingHopfIdeal R n).weightSpace V (weightGroupLike R n d)) :
     v ∈ weightSpace V (diagonalTorusCoordinateMap (R := R) (N := n)).hom.toCoalgHom
