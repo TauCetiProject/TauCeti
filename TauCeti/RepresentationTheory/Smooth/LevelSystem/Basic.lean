@@ -178,6 +178,9 @@ def normalizerRep (K : CompactOpenSubgroup G) :
   map_one' := F.res_one _
   map_mul' g g' := by ext; simp
 
+/-- An element of the normalizer of `K` acts on `F(K)` by `F.res`. This is not a `simp` lemma:
+`simp` rewrites the coercion of `K` in the type of the normalizer, after which the lemma no longer
+applies. -/
 theorem normalizerRep_apply (K : CompactOpenSubgroup G)
     (g : Subgroup.normalizer (K.toSubgroup : Set G)) :
     F.normalizerRep K g = F.res (g : G) fun k ↦ (Subgroup.mem_normalizer_iff''.1 g.property k).1 :=

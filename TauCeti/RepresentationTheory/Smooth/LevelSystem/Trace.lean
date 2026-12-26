@@ -41,14 +41,18 @@ norm `∑_{γ ∈ L / K} γ` of the representation `F_∞`.
 * `TauCeti.LevelSystem.Trace.mem_range_pull_iff`: if moreover `L` normalizes `K`, the image of
   `F(L)` in `F(K)` consists of the vectors fixed by `L`.
 * `TauCeti.LevelSystem.Trace.toColimit_injective`,
-  `TauCeti.LevelSystem.Trace.range_toColimit`: when the pro-order of `K` is invertible, `F(K)` maps
-  isomorphically onto the `K`-fixed vectors of `F_∞`.
+  `TauCeti.LevelSystem.Trace.range_toColimit`,
+  `TauCeti.LevelSystem.Trace.toColimitInvariants_bijective`: when the pro-order of `K` is
+  invertible, `F(K)` maps isomorphically onto the `K`-fixed vectors of `F_∞`.
 * `TauCeti.LevelSystem.Trace.toColimit_tr`: the trace is the relative norm on `F_∞`.
 
 ## References
 
 * L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*, §IX.3,
   pp. 324–326.
+* P. Scholze, J. Weinstein, *Berkeley Lectures on p-adic Geometry*, Annals of Mathematics Studies
+  207 (2020), §23.3, between Proposition 23.3.1 and Corollary 23.3.2, p. 219, and after Corollary
+  23.5.3, p. 224, for the trace and pullback identities and the averaging idempotent.
 -/
 
 public noncomputable section
@@ -105,6 +109,17 @@ structure Trace (F : LevelSystem.{w} A G) where
 namespace Trace
 
 variable {F : LevelSystem.{w} A G} (T : F.Trace) {K L : CompactOpenSubgroup G}
+
+/-- Two traces on a level system agree if their trace maps agree on the elements of every level. -/
+@[ext]
+theorem ext {T T' : F.Trace}
+    (h : ∀ ⦃K L : CompactOpenSubgroup G⦄ (h : K ≤ L) (x : F.level K), T.tr h x = T'.tr h x) :
+    T = T' := by
+  cases T
+  cases T'
+  congr 1
+  funext K L hKL
+  exact LinearMap.ext (h hKL)
 
 /-- When `[L : K]` is invertible, its inverse times the trace retracts the pullback. -/
 theorem inverse_relIndex_smul_tr_pull (h : K ≤ L)
@@ -231,7 +246,7 @@ theorem range_toColimit (hK : HasUnitProOrder A K.toSubgroup) :
   · rintro _ ⟨x, rfl⟩ k
     exact F.colimitRep_toColimit_of_mem k.property x
   · -- Represent `z` at a level `N ≤ K` normalized by `K`.
-    obtain ⟨N', x, rfl⟩ := @exists_toColimit_eq _ _ _ _ _ F _ ⟨K⟩ z
+    obtain ⟨N', -, x, rfl⟩ := F.exists_le_toColimit_eq K z
     obtain ⟨N, hN', hNK, hconj⟩ := K.exists_le_conj_smul_eq N'.toOpenSubgroup
     have hn : K.toSubgroup ≤ Subgroup.normalizer (N.toSubgroup : Set G) := fun k hk ↦
       ContinuousAut.conj_smul_compactOpenSubgroup_eq_self_iff_mem_normalizer.1 (hconj k hk)
@@ -247,18 +262,47 @@ theorem range_toColimit (hK : HasUnitProOrder A K.toSubgroup) :
         exact hz k
     exact ⟨y, by rw [← F.toColimit_pull hNK, hy, F.toColimit_pull]⟩
 
+include T in
+/-- When the pro-order of `K` is invertible in `A`, the canonical map from `F(K)` to the
+`K`-invariants of `F_∞` is bijective. -/
+theorem toColimitInvariants_bijective (hK : HasUnitProOrder A K.toSubgroup) :
+    Function.Bijective (F.toColimitInvariants K) := by
+  refine ⟨fun x y h ↦ T.toColimit_injective hK (by simpa using congr(($h : F.Colimit))),
+    fun z ↦ ?_⟩
+  obtain ⟨x, hx⟩ := (T.range_toColimit hK).ge z.property
+  exact ⟨x, Subtype.ext ((F.coe_toColimitInvariants x).trans hx)⟩
+
 /-- **Descent from infinite level.** For a level system with a trace and a level `K` whose pro-order
 is invertible in `A`, for example a pro-`p` group with `p` invertible in `A`, the canonical map
 from `F(K)` to the `K`-invariants of `F_∞` is an isomorphism. -/
 def levelEquivInvariants (hK : HasUnitProOrder A K.toSubgroup) :
     F.level K ≃ₗ[A] Representation.invariants (F.colimitRep.comp K.toSubgroup.subtype) :=
-  (LinearEquiv.ofInjective _ (T.toColimit_injective hK)).trans
-    (LinearEquiv.ofEq _ _ (T.range_toColimit hK))
+  .ofBijective (F.toColimitInvariants K) (T.toColimitInvariants_bijective hK)
+
+/-- The descent isomorphism is the canonical map from `F(K)` to the `K`-invariants of `F_∞`. -/
+theorem levelEquivInvariants_toLinearMap (hK : HasUnitProOrder A K.toSubgroup) :
+    (T.levelEquivInvariants hK).toLinearMap = F.toColimitInvariants K :=
+  (rfl)
 
 @[simp]
 theorem coe_levelEquivInvariants (hK : HasUnitProOrder A K.toSubgroup) (x : F.level K) :
-    (T.levelEquivInvariants hK x : F.Colimit) = F.toColimit K x :=
-  (rfl)
+    (T.levelEquivInvariants hK x : F.Colimit) = F.toColimit K x := by
+  rw [← LinearEquiv.coe_toLinearMap, T.levelEquivInvariants_toLinearMap,
+    F.coe_toColimitInvariants]
+
+@[simp]
+theorem levelEquivInvariants_symm_toColimitInvariants (hK : HasUnitProOrder A K.toSubgroup)
+    (x : F.level K) : (T.levelEquivInvariants hK).symm (F.toColimitInvariants K x) = x := by
+  rw [← T.levelEquivInvariants_toLinearMap hK, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.symm_apply_apply]
+
+/-- The inverse of the descent isomorphism sends a `K`-fixed vector `z` of `F_∞` to the element of
+`F(K)` whose image in `F_∞` is `z`. -/
+@[simp]
+theorem toColimit_levelEquivInvariants_symm_apply (hK : HasUnitProOrder A K.toSubgroup)
+    (z : Representation.invariants (F.colimitRep.comp K.toSubgroup.subtype)) :
+    F.toColimit K ((T.levelEquivInvariants hK).symm z) = z := by
+  rw [← T.coe_levelEquivInvariants hK, LinearEquiv.apply_symm_apply]
 
 end Trace
 
