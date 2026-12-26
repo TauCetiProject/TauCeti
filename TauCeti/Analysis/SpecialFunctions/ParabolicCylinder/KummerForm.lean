@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.RealSolutions
-import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Maclaurin
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 
 /-!
 # Kummer forms of the solutions of the oscillatory Weber equation
@@ -37,9 +37,6 @@ and `W(a, x) = W(a, 0) w₁(a, x) + W′(a, 0) w₂(a, x)`.
 * `TauCeti.exp_neg_pi_mul_I_div_four_mul_parabolicCylinderOdd`,
   `TauCeti.exp_neg_pi_mul_I_div_four_mul_parabolicCylinderOdd_eq_exp_mul`: the two Kummer forms of
   `w₂` (DLMF 12.14.16).
-* `Real.ofReal_re_parabolicCylinderEven_exp_pi_mul_I_div_four_mul`,
-  `Real.ofReal_re_exp_neg_pi_mul_I_div_four_mul_parabolicCylinderOdd`: `w₁(a, x)` and `w₂(a, x)`
-  are real for real `a` and `x`.
 * `Real.ofReal_parabolicCylinderW_eq_regularizedHGFun`: the Kummer form of `W(a, x)`.
 
 ## References
@@ -57,23 +54,12 @@ open scoped Real
 
 namespace TauCeti
 
-/-- `(e^{iπ/4} z)² = i z²`. -/
-private theorem exp_pi_mul_I_div_four_mul_sq (z : ℂ) :
-    (cexp (π * I / 4) * z) ^ 2 = I * z ^ 2 := by
-  rw [mul_pow, ← Complex.exp_natCast_mul,
-    show ((2 : ℕ) : ℂ) * (π * I / 4) = π / 2 * I by push_cast; ring, exp_pi_div_two_mul_I]
-
-/-- `e^{−iπ/4} e^{iπ/4} = 1`. -/
-private theorem exp_neg_pi_mul_I_div_four_mul_exp :
-    cexp (-(π * I / 4)) * cexp (π * I / 4) = 1 := by
-  rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
-
 /-- **The Kummer form of the even solution of the oscillatory Weber equation** (DLMF 12.14.15):
 `u₁(−ia, e^{iπ/4} z) = e^{−iz²/4} Γ(½) 𝐌(¼ − ia/2, ½, iz²/2)`. -/
 theorem parabolicCylinderEven_exp_pi_mul_I_div_four_mul (a z : ℂ) :
     parabolicCylinderEven (-(I * a)) (cexp (π * I / 4) * z) = cexp (-(I * z ^ 2 / 4)) *
       (Gamma (1 / 2) * regularizedHGFun {1 / 4 - I * a / 2} {1 / 2} (I * z ^ 2 / 2)) := by
-  rw [parabolicCylinderEven_def, exp_pi_mul_I_div_four_mul_sq,
+  rw [parabolicCylinderEven_def, mul_pow, exp_pi_mul_I_div_four_sq,
     show -(I * a) / 2 + 1 / 4 = 1 / 4 - I * a / 2 by ring, neg_div]
 
 /-- **The second Kummer form of the even solution of the oscillatory Weber equation**
@@ -81,7 +67,7 @@ theorem parabolicCylinderEven_exp_pi_mul_I_div_four_mul (a z : ℂ) :
 theorem parabolicCylinderEven_exp_pi_mul_I_div_four_mul_eq_exp_mul (a z : ℂ) :
     parabolicCylinderEven (-(I * a)) (cexp (π * I / 4) * z) = cexp (I * z ^ 2 / 4) *
       (Gamma (1 / 2) * regularizedHGFun {1 / 4 + I * a / 2} {1 / 2} (-(I * z ^ 2 / 2))) := by
-  rw [parabolicCylinderEven_eq_exp_mul, exp_pi_mul_I_div_four_mul_sq,
+  rw [parabolicCylinderEven_eq_exp_mul, mul_pow, exp_pi_mul_I_div_four_sq,
     show 1 / 4 - -(I * a) / 2 = 1 / 4 + I * a / 2 by ring]
 
 /-- **The Kummer form of the odd solution of the oscillatory Weber equation** (DLMF 12.14.16):
@@ -90,9 +76,9 @@ theorem exp_neg_pi_mul_I_div_four_mul_parabolicCylinderOdd (a z : ℂ) :
     cexp (-(π * I / 4)) * parabolicCylinderOdd (-(I * a)) (cexp (π * I / 4) * z) =
       z * cexp (-(I * z ^ 2 / 4)) *
         (Gamma (3 / 2) * regularizedHGFun {3 / 4 - I * a / 2} {3 / 2} (I * z ^ 2 / 2)) := by
-  rw [parabolicCylinderOdd_def, exp_pi_mul_I_div_four_mul_sq,
+  rw [parabolicCylinderOdd_def, mul_pow, exp_pi_mul_I_div_four_sq,
     show -(I * a) / 2 + 3 / 4 = 3 / 4 - I * a / 2 by ring, neg_div]
-  simp only [← mul_assoc, exp_neg_pi_mul_I_div_four_mul_exp, one_mul]
+  simp only [← mul_assoc, exp_neg_pi_mul_I_div_four_mul_exp_pi_mul_I_div_four, one_mul]
 
 /-- **The second Kummer form of the odd solution of the oscillatory Weber equation**
 (DLMF 12.14.16): `e^{−iπ/4} u₂(−ia, e^{iπ/4} z) = z e^{iz²/4} Γ(3/2) 𝐌(¾ + ia/2, 3/2, −iz²/2)`. -/
@@ -100,33 +86,15 @@ theorem exp_neg_pi_mul_I_div_four_mul_parabolicCylinderOdd_eq_exp_mul (a z : ℂ
     cexp (-(π * I / 4)) * parabolicCylinderOdd (-(I * a)) (cexp (π * I / 4) * z) =
       z * cexp (I * z ^ 2 / 4) *
         (Gamma (3 / 2) * regularizedHGFun {3 / 4 + I * a / 2} {3 / 2} (-(I * z ^ 2 / 2))) := by
-  rw [parabolicCylinderOdd_eq_exp_mul, exp_pi_mul_I_div_four_mul_sq,
+  rw [parabolicCylinderOdd_eq_exp_mul, mul_pow, exp_pi_mul_I_div_four_sq,
     show 3 / 4 - -(I * a) / 2 = 3 / 4 + I * a / 2 by ring]
-  simp only [← mul_assoc, exp_neg_pi_mul_I_div_four_mul_exp, one_mul]
+  simp only [← mul_assoc, exp_neg_pi_mul_I_div_four_mul_exp_pi_mul_I_div_four, one_mul]
 
 end TauCeti
 
 namespace Real
 
 open TauCeti
-
-/-- The even solution `u₁(−ia, e^{iπ/4} x)` of the oscillatory Weber equation is real for real `a`
-and `x`. -/
-theorem ofReal_re_parabolicCylinderEven_exp_pi_mul_I_div_four_mul (a x : ℝ) :
-    ((parabolicCylinderEven (-(I * a)) (cexp (π * I / 4) * x)).re : ℂ) =
-      parabolicCylinderEven (-(I * a)) (cexp (π * I / 4) * x) := by
-  refine (Complex.hasSum_ofReal.2
-    (hasSum_re_parabolicCylinderEven_exp_pi_mul_I_div_four_mul a x)).unique ?_
-  simpa using hasSum_parabolicCylinderEven_exp_pi_mul_I_div_four_mul a x
-
-/-- The odd solution `e^{−iπ/4} u₂(−ia, e^{iπ/4} x)` of the oscillatory Weber equation is real for
-real `a` and `x`. -/
-theorem ofReal_re_exp_neg_pi_mul_I_div_four_mul_parabolicCylinderOdd (a x : ℝ) :
-    ((cexp (-(π * I / 4)) * parabolicCylinderOdd (-(I * a)) (cexp (π * I / 4) * x)).re : ℂ) =
-      cexp (-(π * I / 4)) * parabolicCylinderOdd (-(I * a)) (cexp (π * I / 4) * x) := by
-  refine (Complex.hasSum_ofReal.2
-    (hasSum_re_exp_neg_pi_mul_I_div_four_mul_parabolicCylinderOdd a x)).unique ?_
-  simpa using hasSum_exp_neg_pi_mul_I_div_four_mul_parabolicCylinderOdd a x
 
 /-- **The Kummer form of `W(a, x)`** (DLMF 12.14.8 with 12.14.15–12.14.16), for real `a` and `x`:
 `W(a, x) = e^{−ix²/4} (W(a, 0) Γ(½) 𝐌(¼ − ia/2, ½, ix²/2)

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.RealSolutions
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.SecondTransformation
@@ -15,10 +16,12 @@ import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 /-!
 # Weber's equation with parameter zero and Bessel functions
 
-At `a = 0` the solutions of Weber's equation `w'' = (z²/4 + a) w` and of its oscillatory form
-`w'' + (x²/4 − a) w = 0` are Bessel functions of order `±¼` in the variable `z²/4`. Write
-`𝐅(b, z) = Complex.regularizedHGFun 0 {b} z = ∑ zⁿ / (n! Γ(b + n))` for the regularized `₀F₁`, so
-that `J_ν(z) = (z/2)^ν 𝐅(ν + 1, −z²/4)`.
+At `a = 0` and for `x > 0`, the solutions of the oscillatory Weber equation `w'' + (x²/4 − a) w = 0`
+are `√x` times the linear combinations of the Bessel functions `J_{±1/4}(x²/4)`, and those of
+Weber's equation `w'' = (x²/4 + a) w` are `√x` times the linear combinations of the modified Bessel
+functions `I_{±1/4}(x²/4)`. The latter are expressed here through the regularized `₀F₁`. Write
+`𝐅(b, z) = Complex.regularizedHGFun 0 {b} z = ∑ zⁿ / (n! Γ(b + n))` for this function, so that
+`J_ν(z) = (z/2)^ν 𝐅(ν + 1, −z²/4)`.
 
 Kummer's second transformation gives the even and odd solutions of Weber's equation as
 
@@ -135,12 +138,6 @@ theorem parabolicCylinderWDerivZero_zero :
 
 /-! ### `W(0, x)` for every real `x` -/
 
-/-- `(e^{iπ/4} z)⁴ = −z⁴`. -/
-private theorem exp_pi_mul_I_div_four_mul_pow_four (z : ℂ) :
-    (cexp (π * I / 4) * z) ^ 4 = -z ^ 4 := by
-  rw [mul_pow, ← Complex.exp_natCast_mul,
-    show ((4 : ℕ) : ℂ) * (π * I / 4) = π * I by push_cast; ring, Complex.exp_pi_mul_I, neg_one_mul]
-
 /-- **`W(0, x)` through `₀F₁`**: `W(0, x) = √(π/2) 𝐅(¾, −x⁴/64) − (√π/4) x 𝐅(5/4, −x⁴/64)` for every
 real `x`. -/
 theorem ofReal_parabolicCylinderW_zero_left (x : ℝ) :
@@ -151,8 +148,6 @@ theorem ofReal_parabolicCylinderW_zero_left (x : ℝ) :
   have h₅ : Complex.Gamma (5 / 4) = 1 / 4 * Complex.Gamma (1 / 4) := by
     rw [← Complex.Gamma_add_one _ (by norm_num)]
     norm_num
-  have he : cexp (-(π * I / 4)) * cexp (π * I / 4) = 1 := by
-    rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
   have hG₃ : ((Real.Gamma (3 / 4) : ℝ) : ℂ) = Complex.Gamma (3 / 4) := by
     simp [← Complex.Gamma_ofReal]
   have hG : Complex.Gamma (1 / 4) * Complex.Gamma (3 / 4) = √π * √(2 * π) := by
@@ -162,13 +157,15 @@ theorem ofReal_parabolicCylinderW_zero_left (x : ℝ) :
     simpa [← Complex.Gamma_ofReal] using h
   have hs : ((√(2 * π) : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
   rw [ofReal_parabolicCylinderW, ofReal_zero, mul_zero, neg_zero, parabolicCylinderEven_zero_left,
-    parabolicCylinderOdd_zero_left, exp_pi_mul_I_div_four_mul_pow_four, parabolicCylinderWZero_zero,
-    parabolicCylinderWDerivZero_zero, h₅, ofReal_div, ofReal_neg, ofReal_div, hG₃]
+    parabolicCylinderOdd_zero_left, mul_pow, exp_pi_mul_I_div_four_pow_four, neg_one_mul,
+    parabolicCylinderWZero_zero, parabolicCylinderWDerivZero_zero, h₅, ofReal_div, ofReal_neg,
+    ofReal_div, hG₃]
   generalize regularizedHGFun 0 {3 / 4} (-(x : ℂ) ^ 4 / 64) = F
   generalize regularizedHGFun 0 {5 / 4} (-(x : ℂ) ^ 4 / 64) = G
   generalize √(2 * π) = c at hs hG ⊢
   field_simp
-  linear_combination (-(√π * c : ℂ) * x * G) * he -
+  linear_combination (-(√π * c : ℂ) * x * G) *
+      exp_neg_pi_mul_I_div_four_mul_exp_pi_mul_I_div_four -
     x * cexp (-(π * I / 4)) * cexp (π * I / 4) * G * hG
 
 /-- **`W′(0, x)` through `₀F₁`**: `W′(0, x) = −(√(π/2) (x³/16) 𝐅(7/4, −x⁴/64) + √π 𝐅(¼, −x⁴/64))`
@@ -191,9 +188,10 @@ theorem ofReal_deriv_parabolicCylinderW_zero_left (x : ℝ) :
     (.of_forall fun t => ofReal_parabolicCylinderW_zero_left t))]
   -- the contiguous relation `𝐅(¼) = ¼ 𝐅(5/4) + t 𝐅(9/4)`
   have hc := regularizedHGFun_zero_singleton_eq_mul_add_mul (1 / 4) (-(x : ℂ) ^ 4 / 64)
-  norm_num at hc ⊢
-  rw [hc]
-  ring
+  rw [show (1 / 4 : ℂ) + 1 = 5 / 4 by norm_num, show (1 / 4 : ℂ) + 2 = 9 / 4 by norm_num] at hc
+  rw [show (3 / 4 : ℂ) + 1 = 7 / 4 by norm_num, show (5 / 4 : ℂ) + 1 = 9 / 4 by norm_num]
+  simp only [id]
+  linear_combination √π * hc
 
 /-! ### The Bessel function forms -/
 
