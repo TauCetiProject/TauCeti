@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SingularHomology.Basic
+public import Mathlib.AlgebraicTopology.SimplicialSet.Homology.HomologyZero
 public import TauCeti.Algebra.Category.ModuleCat.RatAddCircle
 public import TauCeti.Algebra.Homology.LinearYoneda
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
@@ -473,6 +474,28 @@ lemma d_comp_constCochain (K : SSet.{w}) (e : R ⟶ M) :
     (K.chainComplex R).d 1 0 ≫ K.constCochain e = 0 := by
   ext σ
   simp [Fin.sum_univ_two]
+
+/-- Every closed zero-cochain of a preconnected simplicial set is constant. -/
+theorem exists_constCochain_eq_of_isPreconnected (S : SSet.{w}) [SSet.IsPreconnected S]
+    (φ : (S.chainComplex R).X 0 ⟶ M) (hφ : (S.chainComplex R).d 1 0 ≫ φ = 0) :
+    ∃ e : R ⟶ M, S.constCochain e = φ := by
+  by_cases h : Nonempty (S _⦋0⦌)
+  · let s := CokernelCofork.ofπ φ hφ
+    let g := (S.isColimitCokernelCoforkChainComplexDOneZero R).desc s
+    have hfac : π₀.fromChainComplexXZero S R ≫ g = φ :=
+      (S.isColimitCokernelCoforkChainComplexDOneZero R).fac s WalkingParallelPair.one
+    let x₀ : S _⦋0⦌ := Classical.choice h
+    refine ⟨S.ιChainComplex x₀ ≫ φ, ?_⟩
+    apply SSet.chainComplex_hom_ext
+    intro x
+    rw [ιChainComplex_constCochain, ← hfac, ← Category.assoc,
+      π₀.comp_fromChainComplexXZero, ← Category.assoc,
+      π₀.comp_fromChainComplexXZero]
+    exact congrArg (fun z ↦ Sigma.ι (fun _ : π₀ S ↦ R) z ≫ g) (Subsingleton.elim _ _)
+  · refine ⟨0, ?_⟩
+    apply SSet.chainComplex_hom_ext
+    intro x
+    exact (h ⟨x⟩).elim
 
 end ConstCochain
 
