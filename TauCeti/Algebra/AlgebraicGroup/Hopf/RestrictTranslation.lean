@@ -143,11 +143,11 @@ theorem comul_restrictMulRight (x : C) :
     comul (R := R) (restrictMulRight f g x) =
       (restrictMulRight f g).toLinearMap.lTensor D
         ((f : C →ₐ[R] D).toLinearMap.rTensor C (comul (R := R) x)) := by
-  rw [restrictMulRight_apply, ← CoalgHomClass.map_comp_comul_apply, comul_rightTranslationAlgHom,
-    ← LinearMap.comp_apply, LinearMap.map_comp_lTensor,
-    ← LinearMap.comp_apply (LinearMap.lTensor D _), LinearMap.lTensor_comp_rTensor,
-    restrictMulRight, AlgHom.comp_toLinearMap, AlgHom.toLinearMap_eq_coe (f : C →ₐ[R] D),
-    BialgHom.toAlgHom_toLinearMap]
+  have h := LinearMap.congr_fun (congrArg AlgHom.toLinearMap
+    (comulAlgHom_comp_restrictMulRight f g)) x
+  simpa only [AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
+    TensorProduct.AlgebraTensorModule.map_eq, ← LinearMap.lTensor_comp_rTensor,
+    LinearMap.comp_apply, AlgHom.toLinearMap_apply, Bialgebra.comulAlgHom_apply] using h
 
 end Definitions
 

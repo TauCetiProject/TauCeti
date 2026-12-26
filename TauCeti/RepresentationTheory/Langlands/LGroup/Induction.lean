@@ -48,7 +48,7 @@ cardinalities of the two residue fields. The base has to change with the field: 
 * `TauCeti.Langlands.LGroup.isGeometric_representation_induced_comp_iff` and
   `TauCeti.Langlands.LGroup.weightMultiset_representation_induced`: weights of an induced
   representation.
-* `TauCeti.Langlands.LGroup.isGeometric_representation_induced_comp_iff_weilTransfer` and
+* `TauCeti.Langlands.LGroup.isGeometric_representation_induced_weilTransfer_iff` and
   `TauCeti.Langlands.LGroup.weightMultiset_representation_induced_weilTransfer`: the case of a
   finite extension of nonarchimedean local fields.
 
@@ -320,7 +320,7 @@ restriction to `W_E` of a homomorphism `φ` from `W_F` to an L-group, with open 
 be a finite-dimensional representation of `G ⋊ Δ`. The induced representation of `G ⋊ Γ` has integer
 weights on `φ` relative to the cardinality `q_F` of the residue field of `F` exactly when `M` has
 integer weights on `φ'` relative to `q_E`. -/
-theorem isGeometric_representation_induced_comp_iff_weilTransfer (hj : Function.Injective j)
+theorem isGeometric_representation_induced_weilTransfer_iff (hj : Function.Injective j)
     (h : IsRestriction φ φ' (weilTransfer F E ι)) (hφ' : IsOpen (φ'.ker : Set (WeilGroup E))) :
     haveI := finite_induced_restrictActing ρ hj M
     Representation.IsGeometric
