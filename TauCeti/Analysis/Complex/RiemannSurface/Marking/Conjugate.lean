@@ -199,6 +199,18 @@ theorem precompReversing_precompReversing_equivalent (X : MarkedRiemannSurface.{
       Diffeomorph.coe_restrictScalars, Diffeomorph.coe_ofComplexStructurePullback,
       c, c']
 
+/-- The class of two reversing precompositions equals the class of the preserving
+precomposition along their composite. -/
+@[simp]
+theorem mk_precompReversing_precompReversing (X : MarkedRiemannSurface.{v} o)
+    (φ : S' ≃ₘ⟮I', I⟯ S) (ψ : S'' ≃ₘ⟮I'', I'⟯ S')
+    (hφ : ∀ x, o'.IsOrientationReversingAt o φ x)
+    (hψ : ∀ x, o''.IsOrientationReversingAt o' ψ x) :
+    Quotient.mk (setoid o'') ((X.precompReversing φ hφ).precompReversing ψ hψ) =
+      Quotient.mk (setoid o'') (X.precomp (ψ.trans φ) (by
+        simpa only [Diffeomorph.coe_trans] using fun x ↦ (hφ (ψ x)).comp (hψ x))) :=
+  Quotient.sound (setoid_r_iff.mpr (X.precompReversing_precompReversing_equivalent φ ψ hφ hψ))
+
 private theorem changeReferenceReversingMap_comp
     (φ : S' ≃ₘ⟮I', I⟯ S) (ψ : S'' ≃ₘ⟮I'', I'⟯ S')
     (hφ : ∀ x, o'.IsOrientationReversingAt o φ x)
@@ -208,9 +220,8 @@ private theorem changeReferenceReversingMap_comp
       (ψ.trans φ).changeReference (by
         simpa only [Diffeomorph.coe_trans] using fun x ↦ (hφ (ψ x)).comp (hψ x)) q :=
   Quotient.inductionOn q fun X ↦ by
-    simp only [changeReferenceReversingMap, Quotient.map_mk, Diffeomorph.changeReference_mk]
-    exact Quotient.sound
-      (setoid_r_iff.mpr (X.precompReversing_precompReversing_equivalent φ ψ hφ hψ))
+    simp only [changeReferenceReversingMap, Quotient.map_mk, Diffeomorph.changeReference_mk,
+      mk_precompReversing_precompReversing]
 
 /-- An orientation-reversing reference diffeomorphism gives an equivalence of marked classes by
 precomposing markings and conjugating their targets. -/
