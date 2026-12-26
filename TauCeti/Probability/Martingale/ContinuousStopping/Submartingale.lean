@@ -10,6 +10,8 @@ public import TauCeti.Probability.Process.StopIndicator
 public import Mathlib.Probability.Martingale.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.Metrizable.Urysohn
+import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Data.Real.Truncation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
@@ -25,7 +27,7 @@ import TauCeti.Probability.Process.StoppingApproximation
 Let `X` be a real submartingale with almost surely right-continuous paths, indexed by a
 second-countable linear order, for a raw filtration (neither complete nor right-continuous). This
 file proves the optional sampling inequality `X_{σ ∧ τ} ≤ E[X_τ | ℱ_σ]` at stopping times of
-arbitrary range, `τ` almost surely bounded, and its consequences.
+arbitrary range, with `τ` almost surely bounded and `X_τ` integrable, and its consequences.
 `TauCeti.Probability.Martingale.CountableStopping.Submartingale` treats stopping times with
 countable range, where nothing is assumed of the paths, and
 `TauCeti.Probability.Martingale.ContinuousStopping` treats right-continuous martingales.
@@ -49,9 +51,12 @@ For a finite measure and a strongly progressive `X`:
 
 * `MeasureTheory.Submartingale.stoppedValue_min_ae_le_condExp` and
   `MeasureTheory.Supermartingale.condExp_ae_le_stoppedValue_min`: optional sampling,
-  `X_{σ ∧ τ} ≤ E[X_τ | ℱ_σ]` for a submartingale and the reverse inequality for a supermartingale.
-* `MeasureTheory.Submartingale.stoppedValue_ae_le_condExp_of_le_const`: `X_τ ≤ E[X_t | ℱ_τ]` if
-  `τ ≤ t`.
+  `X_{σ ∧ τ} ≤ E[X_τ | ℱ_σ]` for a submartingale and the reverse inequality for a supermartingale,
+  if `τ` is almost surely bounded and `X_τ` is integrable. The integrability is automatic when `τ`
+  is also almost surely bounded below.
+* `MeasureTheory.Submartingale.stoppedValue_ae_le_condExp_of_le_const` and
+  `MeasureTheory.Supermartingale.condExp_ae_le_stoppedValue_of_le_const`: `X_τ ≤ E[X_t | ℱ_τ]` for a
+  submartingale if `τ ≤ t`, and the reverse inequality for a supermartingale.
 * `MeasureTheory.Submartingale.stoppedProcess_of_ae_isRightContinuous`,
   `MeasureTheory.Supermartingale.stoppedProcess_of_ae_isRightContinuous` and
   `MeasureTheory.Submartingale.stopIndicator_of_ae_isRightContinuous`: on an index with a least
@@ -154,23 +159,6 @@ section Nonempty
 
 variable [Nonempty ι]
 
-omit [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] in
-/-- If a submartingale is bounded below by a constant, its values at countable-range stopping times
-bounded by `t` which converge almost surely converge in `L¹`. -/
-private theorem integrable_and_tendsto_setIntegral_of_const_le (hX : Submartingale X ℱ μ) {c : ℝ}
-    (hc : ∀ i, (fun _ ↦ c) ≤ᵐ[μ] X i) {ρ : ℕ → Ω → WithTop ι} (hρ : ∀ n, IsStoppingTime ℱ (ρ n))
-    (hcount : ∀ n, (range (ρ n)).Countable) (hρt : ∀ n ω, ρ n ω ≤ t) {g : Ω → ℝ}
-    (hlim : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ stoppedValue X (ρ n) ω) atTop (𝓝 (g ω))) :
-    (∀ n, Integrable (stoppedValue X (ρ n)) μ) ∧ Integrable g μ ∧
-      ∀ A, Tendsto (fun n ↦ ∫ ω in A, stoppedValue X (ρ n) ω ∂μ) atTop (𝓝 (∫ ω in A, g ω ∂μ)) := by
-  have hui := hX.uniformIntegrable_stoppedValue_of_countable_range hρ hcount
-    (fun n ↦ .of_forall (hρt n)) (integrable_const c) fun i _ ↦ hc i
-  have hint (n : ℕ) := memLp_one_iff_integrable.1 (hui.memLp one_ne_zero n)
-  have hg := hui.memLp_of_ae_tendsto hlim one_ne_zero
-  exact ⟨hint, memLp_one_iff_integrable.1 hg, fun A ↦ tendsto_setIntegral_of_L1' g
-    (.of_forall hint) (tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top
-      hui.aestronglyMeasurable hg hui.unifIntegrable hlim) A⟩
-
 /-- Optional sampling in integrated form, for a submartingale bounded below by a constant and
 ordered stopping times bounded by `t`. -/
 private theorem setIntegral_stoppedValue_le_of_const_le (hX : Submartingale X ℱ μ) {c : ℝ}
@@ -197,42 +185,28 @@ private theorem setIntegral_stoppedValue_le_of_const_le (hX : Submartingale X �
     (.of_forall fun ω ↦ ne_top_of_le_ne_top WithTop.coe_ne_top ((hle ω).trans (hb ω)))
     (.of_forall fun ω ↦ by simpa only [min_eq_left (hle ω)] using (hlimπ ω).min (hlim ω))
     (.of_forall fun ω ↦ .of_forall fun n ↦ hσmin n ω) hcont
-  obtain ⟨hintρ, hτi, hτA⟩ := hX.integrable_and_tendsto_setIntegral_of_const_le hc hρ
-    (fun n ↦ (hfin n).countable) hρt haeτ
-  obtain ⟨hintπ, hσi, hσA⟩ := hX.integrable_and_tendsto_setIntegral_of_const_le hc
-    (fun n ↦ (hπ n).min (hρ n)) hcmin (fun n ω ↦ (min_le_left _ _).trans (hπt n ω)) haeσ
+  -- The values of `X` at the approximating times converge in `L¹`.
+  have hL1 {κ : ℕ → Ω → WithTop ι} (hκ : ∀ n, IsStoppingTime ℱ (κ n))
+      (hκc : ∀ n, (range (κ n)).Countable) (hκt : ∀ n ω, κ n ω ≤ t) {g : Ω → ℝ}
+      (hg : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ stoppedValue X (κ n) ω) atTop (𝓝 (g ω))) :
+      (∀ n, Integrable (stoppedValue X (κ n)) μ) ∧ Integrable g μ ∧ ∀ A,
+        Tendsto (fun n ↦ ∫ ω in A, stoppedValue X (κ n) ω ∂μ) atTop (𝓝 (∫ ω in A, g ω ∂μ)) := by
+    have hκt' (n : ℕ) : ∀ᵐ ω ∂μ, κ n ω ≤ t := .of_forall (hκt n)
+    have hui := hX.uniformIntegrable_stoppedValue_of_countable_range hκ hκc hκt'
+      (integrable_const c) fun i _ ↦ hc i
+    have hint (n : ℕ) := memLp_one_iff_integrable.1 (hui.memLp one_ne_zero n)
+    exact ⟨hint, memLp_one_iff_integrable.1 (hui.memLp_of_ae_tendsto hg one_ne_zero),
+      tendsto_setIntegral_of_L1' g (.of_forall hint)
+        (hX.tendsto_eLpNorm_stoppedValue_of_countable_range hκ hκc hκt' (integrable_const c)
+          (fun i _ ↦ hc i) hg)⟩
+  obtain ⟨hintρ, hτi, hτA⟩ := hL1 hρ (fun n ↦ (hfin n).countable) hρt haeτ
+  obtain ⟨hintπ, hσi, hσA⟩ := hL1 (fun n ↦ (hπ n).min (hρ n)) hcmin
+    (fun n ω ↦ (min_le_left _ _).trans (hπt n ω)) haeσ
   refine ⟨hσi, hτi, fun A hA ↦ le_of_tendsto_of_tendsto' (hσA A) (hτA A) fun n ↦ ?_⟩
   exact hX.setIntegral_stoppedValue_le_of_countable_range ((hπ n).min (hρ n)) (hρ n) (hcmin n)
     (hfin n).countable (.of_forall (hρt n))
     (hσ.measurableSpace_mono ((hπ n).min (hρ n)) (hσmin n) A hA) (hintπ n).integrableOn (hintρ n)
     (.of_forall fun ω _ ↦ min_le_right _ _)
-
-omit [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
-  [Nonempty ι] in
-/-- Truncating a submartingale from below at a constant gives a submartingale. -/
-private theorem sup_const [Preorder ι] {ℱ : Filtration ι mΩ} (hX : Submartingale X ℱ μ) (c : ℝ) :
-    Submartingale (X ⊔ fun _ _ ↦ c) ℱ μ :=
-  hX.sup (martingale_const ℱ μ c).submartingale
-
-omit [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] in
-/-- Stopping commutes with truncation from below. -/
-private theorem stoppedValue_sup_const (ρ : Ω → WithTop ι) (c : ℝ) :
-    stoppedValue (X ⊔ fun _ _ ↦ c) ρ = fun ω ↦ stoppedValue X ρ ω ⊔ c :=
-  rfl
-
-/-- The values of the truncations at `-n` of a real number are eventually this number. -/
-private theorem tendsto_sup_neg_natCast (x : ℝ) :
-    Tendsto (fun n : ℕ ↦ x ⊔ -(n : ℝ)) atTop (𝓝 x) := by
-  obtain ⟨n, hn⟩ := exists_nat_ge (-x)
-  refine tendsto_const_nhds.congr' ((eventually_ge_atTop n).mono fun m hm ↦ ?_)
-  have : (n : ℝ) ≤ m := Nat.cast_le.2 hm
-  exact (max_eq_left (by linarith)).symm
-
-/-- Truncating a real number from below at `-n` does not increase its norm. -/
-private theorem norm_sup_neg_natCast_le (x : ℝ) (n : ℕ) : ‖x ⊔ -(n : ℝ)‖ ≤ ‖x‖ := by
-  have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-  exact abs_le.2 ⟨(neg_abs_le x).trans le_sup_left,
-    max_le (le_abs_self x) ((neg_nonpos.2 hn).trans (abs_nonneg x))⟩
 
 /-- **Optional sampling in integrated form.** Let `X` be a real submartingale with almost surely
 right-continuous paths. The integral of `X` over an event `A` known at the stopping time `σ` does
@@ -254,7 +228,8 @@ theorem setIntegral_stoppedValue_le_of_ae_isRightContinuous (hX : Submartingale 
     exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, le_min (h₁ h) ((h₁ h).trans h₂)⟩⟩
   have key (n : ℕ) : ∫ ω in A, stoppedValue X σ ω ⊔ -(n : ℝ) ∂μ ≤
       ∫ ω in A, stoppedValue X τ ω ⊔ -(n : ℝ) ∂μ := by
-    have h := ((hX.sup_const (-(n : ℝ))).setIntegral_stoppedValue_le_of_const_le
+    have h := ((hX.sup
+        (martingale_const ℱ μ (-(n : ℝ))).submartingale).setIntegral_stoppedValue_le_of_const_le
       (fun i ↦ .of_forall fun ω ↦ le_sup_right)
       (hcont.mono fun ω h a ↦ (h a).sup continuousWithinAt_const) (hσ.min hτt) hτt
       (fun ω ↦ min_le_right _ _) (fun ω ↦ min_le_right _ _)).2.2 _ hA'
@@ -269,8 +244,8 @@ theorem setIntegral_stoppedValue_le_of_ae_isRightContinuous (hX : Submartingale 
       Tendsto (fun n : ℕ ↦ ∫ ω in A, f ω ⊔ -(n : ℝ) ∂μ) atTop (𝓝 (∫ ω in A, f ω ∂μ)) :=
     tendsto_integral_of_dominated_convergence (fun ω ↦ ‖f ω‖)
       (fun n ↦ hf.aestronglyMeasurable.sup aestronglyMeasurable_const) hf.norm
-      (fun n ↦ .of_forall fun ω ↦ norm_sup_neg_natCast_le _ n)
-      (.of_forall fun ω ↦ tendsto_sup_neg_natCast _)
+      (fun n ↦ .of_forall fun ω ↦ TauCeti.abs_max_neg_le_abs n.cast_nonneg _)
+      (.of_forall fun ω ↦ tendsto_nhds_of_eventually_eq (Real.eventually_max_neg_eq _))
   exact le_of_tendsto_of_tendsto' (hlim hintσ) (hlim hintτ) key
 
 /-- The expected value of a real submartingale with almost surely right-continuous paths does not
@@ -303,10 +278,13 @@ theorem stoppedValue_min_ae_le_condExp (hX : Submartingale X ℱ μ)
     (f := fun n ω ↦ stoppedValue X (fun ω ↦ min (σ ω) (τ ω)) ω ⊔ -(n : ℝ))
     (g := fun n ω ↦ stoppedValue X τ ω ⊔ -(n : ℝ)) (fun ω ↦ ‖stoppedValue X τ ω‖)
     (fun n ↦ hint.aestronglyMeasurable.sup aestronglyMeasurable_const) hint.norm
-    (fun n ↦ .of_forall fun ω ↦ norm_sup_neg_natCast_le _ n)
-    (.of_forall fun ω ↦ tendsto_sup_neg_natCast _) (.of_forall fun ω ↦ tendsto_sup_neg_natCast _)
+    (fun n ↦ .of_forall fun ω ↦ TauCeti.abs_max_neg_le_abs n.cast_nonneg _)
+    (.of_forall fun ω ↦ tendsto_nhds_of_eventually_eq (Real.eventually_max_neg_eq _))
+    (.of_forall fun ω ↦ tendsto_nhds_of_eventually_eq (Real.eventually_max_neg_eq _))
     fun n ↦ ?_
-  have hY := hX.sup_const (-(n : ℝ))
+  have hY := hX.sup (martingale_const ℱ μ (-(n : ℝ))).submartingale
+  have hsup (ρ : Ω → WithTop ι) : stoppedValue (X ⊔ fun _ _ ↦ -(n : ℝ)) ρ =
+      fun ω ↦ stoppedValue X ρ ω ⊔ -(n : ℝ) := stoppedValue_sup
   have hYprog : IsStronglyProgressive ℱ (X ⊔ fun _ _ ↦ -(n : ℝ)) := fun i ↦
     (continuous_id.sup continuous_const).comp_stronglyMeasurable (hprog i)
   obtain ⟨hi₁, hi₂, hle⟩ := hY.setIntegral_stoppedValue_le_of_const_le
@@ -314,12 +292,13 @@ theorem stoppedValue_min_ae_le_condExp (hX : Submartingale X ℱ μ)
     (hcont.mono fun ω h a ↦ (h a).sup continuousWithinAt_const) (hσ.min hτt) hτt
     (fun ω ↦ min_le_right _ _) (fun ω ↦ min_le_right _ _)
   filter_upwards [ae_le_condExp_of_forall_setIntegral_le (hσ.min hτt).measurableSpace_le
-      (hYprog.stronglyMeasurable_stoppedValue (hσ.min hτt)) hi₁ hi₂ fun s hs _ ↦ hle s hs,
+      hi₂ (fun _ _ _ ↦ hi₁.integrableOn) (fun s hs _ ↦ hle s hs)
+      (hYprog.stronglyMeasurable_stoppedValue (hσ.min hτt)).aestronglyMeasurable,
     condExp_min_stopping_time_ae_eq_of_stronglyMeasurable (μ := μ) hσ hτt
       (hYprog.stronglyMeasurable_stoppedValue hτt),
     condExp_congr_ae (m := hσ.measurableSpace)
       (stoppedValue_min_const_ae_eq (u := X ⊔ fun _ _ ↦ -(n : ℝ)) hb), hb] with ω h₁ h₂ h₃ h₄
-  rw [h₂, h₃, stoppedValue_sup_const, stoppedValue_sup_const] at h₁
+  rw [h₂, h₃, hsup, hsup] at h₁
   simpa only [stoppedValue, min_eq_left h₄] using h₁
 
 /-- A strongly progressive real submartingale with almost surely right-continuous paths, evaluated
@@ -390,6 +369,19 @@ theorem condExp_ae_le_stoppedValue_min [Nonempty ι] (hX : Supermartingale X ℱ
     (hcont.mono fun ω h a ↦ (h a).neg) hτ hσ hb (by simpa only [stoppedValue_neg] using hint.neg)
   simp only [stoppedValue_neg] at hle
   filter_upwards [hle, condExp_neg (stoppedValue X τ) hσ.measurableSpace (μ := μ)] with ω h h'
+  exact neg_le_neg_iff.1 (h.trans_eq h')
+
+/-- A strongly progressive real supermartingale with almost surely right-continuous paths, evaluated
+at a stopping time `τ` almost surely bounded by `t`, satisfies `E[X_t | ℱ_τ] ≤ X_τ` almost surely.
+Integrability of `X_τ` is not needed. -/
+theorem condExp_ae_le_stoppedValue_of_le_const [Nonempty ι] (hX : Supermartingale X ℱ μ)
+    (hprog : IsStronglyProgressive ℱ X) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (X · ω))
+    (hτ : IsStoppingTime ℱ τ) (hb : ∀ᵐ ω ∂μ, τ ω ≤ t) :
+    μ[X t | hτ.measurableSpace] ≤ᵐ[μ] stoppedValue X τ := by
+  have hle := hX.neg.stoppedValue_ae_le_condExp_of_le_const (fun i ↦ (hprog i).neg)
+    (hcont.mono fun ω h a ↦ (h a).neg) hτ hb
+  rw [stoppedValue_neg] at hle
+  filter_upwards [hle, condExp_neg (X t) hτ.measurableSpace (μ := μ)] with ω h h'
   exact neg_le_neg_iff.1 (h.trans_eq h')
 
 /-- Stopping a strongly progressive real supermartingale with almost surely right-continuous paths,

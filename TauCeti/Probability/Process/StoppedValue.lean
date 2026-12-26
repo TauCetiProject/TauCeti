@@ -126,6 +126,13 @@ theorem stoppedValue_posPart [Lattice β] [AddGroup β] :
   funext ω
   simp only [stoppedValue, Pi.posPart_apply]
 
+/-- The stopped value of the pointwise maximum of two processes is the maximum of their stopped
+values. -/
+@[simp]
+theorem stoppedValue_sup [Max β] {v : ι → Ω → β} :
+    stoppedValue (u ⊔ v) τ = stoppedValue u τ ⊔ stoppedValue v τ :=
+  rfl
+
 /-- Capping a random time at a time `T` which almost surely bounds it does not change the stopped
 value, up to a null set. -/
 theorem stoppedValue_min_const_ae_eq [LinearOrder ι] {μ : Measure Ω} {T : ι}

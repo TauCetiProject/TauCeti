@@ -16,7 +16,8 @@ import Mathlib.Topology.Algebra.Indicator
 
 Truncating two reals to `[-r, r]` does not increase the positive part of their sum
 (`ENNReal.ofReal_max_neg_min_add_max_neg_min_le`), and a fixed real number is eventually unchanged
-by truncation to `[-n, n]` as `n → ∞` (`Real.eventually_max_neg_min_eq`).
+by truncation to `[-n, n]` as `n → ∞` (`Real.eventually_max_neg_min_eq`), and by truncation from
+below at `-n` (`Real.eventually_max_neg_eq`).
 
 The closed-interval cutoff `Real.truncate c` is `x` on `[-c, c]` and `0` outside. Its branch
 simp lemmas, absolute-value bounds, measurability and continuity away from `|x| = c` support
@@ -53,6 +54,11 @@ theorem Real.eventually_max_neg_min_eq (a : ℝ) :
   filter_upwards [Filter.eventually_ge_atTop N] with n hn
   have hle : |a| ≤ n := hN.trans (Nat.cast_le.2 hn)
   simp only [min_eq_left (abs_le.1 hle).2, max_eq_right (abs_le.1 hle).1]
+
+/-- A real number is eventually unchanged by truncation from below at `-n`. -/
+theorem Real.eventually_max_neg_eq (a : ℝ) :
+    ∀ᶠ n : ℕ in Filter.atTop, max a (-(n : ℝ)) = a :=
+  (tendsto_natCast_atTop_atTop.eventually_ge_atTop (-a)).mono fun _ hn ↦ max_eq_left (neg_le.1 hn)
 
 noncomputable section
 
