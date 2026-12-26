@@ -548,20 +548,18 @@ identities. -/
 @[expose] noncomputable def Torsor.toTorsorPseudofunctor :
     Pseudofunctor.StrongTrans (TauCeti.Stack.terminal.{max u v (w + 1), max u v w} (C := C))
       (torsorPseudofunctor G) :=
-  Pseudofunctor.StrongTrans.ofComponents (F := TauCeti.Stack.terminal) (H := torsorPseudofunctor G)
-    (fun U ↦ (Functor.const _).obj (P.restrict (J.over U.as.unop) (Over.forget U.as.unop)))
-    (fun {U _} f ↦ (Functor.constComp (TauCeti.Stack.terminal.obj U)
-      (P.restrict (J.over U.as.unop) (Over.forget U.as.unop))
-        (Torsor.overMapPullback f.as.unop)).symm)
-    (fun _ _ ↦ (Category.id_comp _).trans (Torsor.overMapPullbackId_hom_app_restrict P _))
-    (fun {_ V _} f g _ ↦ by
+  TauCeti.Stack.terminal.point (K := torsorPseudofunctor G)
+    (fun U ↦ P.restrict (J.over U.as.unop) (Over.forget U.as.unop))
+    (fun {_ V} _ ↦ Iso.refl (P.restrict (J.over V.as.unop) (Over.forget V.as.unop)))
+    (fun _ ↦ (Category.id_comp _).trans (Torsor.overMapPullbackId_hom_app_restrict P _))
+    (fun {_ V _} f g ↦ by
       refine (Category.id_comp _).trans ((Torsor.overMapPullbackCompSymm_hom_app_restrict P
         f.as.unop g.as.unop (f ≫ g).as.unop rfl).trans ?_)
-      -- The components of the terminal pseudofunctor and of the naturality isomorphisms are
-      -- identities only up to unfolding `Functor.const` and `Functor.constComp`.
-      change 𝟙 _ = 𝟙 _ ≫ 𝟙 _ ≫ (Torsor.overMapPullback g.as.unop).map
+      -- The pullback functors of `torsorPseudofunctor G` are `Torsor.overMapPullback` only by
+      -- definition.
+      change 𝟙 _ = 𝟙 _ ≫ (Torsor.overMapPullback g.as.unop).map
         (𝟙 (P.restrict (J.over V.as.unop) (Over.forget V.as.unop)))
-      rw [Functor.map_id, Category.id_comp, Category.id_comp])
+      rw [Functor.map_id, Category.id_comp])
 
 /-- The component over `U` of the section given by `P` is the restriction of `P` to the slice site
 over `U`. -/
