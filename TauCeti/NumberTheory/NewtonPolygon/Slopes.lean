@@ -595,7 +595,8 @@ theorem le_of_mem_newtonSlopes {σ : ℝ}
   have ha : f.newtonPolygon v f.natTrailingDegree ≠ ⊤ := by
     rwa [newtonPolygon_natTrailingDegree]
   have ha1 : f.newtonPolygon v (f.natTrailingDegree + 1) ≠ ⊤ :=
-    (f.isConvexSeq_newtonPolygon v).ordConnected.out ha hk'.2 ⟨by omega, by omega⟩
+    (f.isConvexSeq_newtonPolygon v).ne_top_of_le_of_le ha hk'.2 (Nat.le_succ _)
+      (Nat.succ_le_succ hak)
   -- the line of slope `σ` through the trailing point supports the Newton polygon
   have hline : IsSupportingLine (f.newtonPolygon v) σ
       ((f.newtonPolygon v f.natTrailingDegree).untop₀ - σ * f.natTrailingDegree) := by

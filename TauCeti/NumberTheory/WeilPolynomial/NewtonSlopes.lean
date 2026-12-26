@@ -36,7 +36,7 @@ normalisation `v q = 1`. These results are for comparing the slopes of Frobenius
 * `TauCeti.IsWeilPolynomial.mem_Icc_of_mem_newtonSlopes_reverse`: every slope lies in `[0, c]`.
 * `TauCeti.IsWeilPolynomial.sum_newtonSlopes_reverse`: the slopes add up to `natDegree P * c / 2`.
 * `TauCeti.IsWeilPolynomial.forall_mem_newtonSlopes_reverse_eq_iff` and
-  `TauCeti.IsWeilPolynomial.forall_mem_newtonSlopes_map_reverse_padicRealValuation_eq_iff`:
+  `IsWeilPolynomial.forall_mem_newtonSlopes_map_reverse_padicRealValuation_eq_iff_isSupersingular`:
   all slopes equal `c / 2` exactly when every coefficient is divisible enough; over `ℚ_[p]` with
   `q = p ^ r`, exactly when the polynomial is supersingular.
 
@@ -160,8 +160,8 @@ theorem forall_mem_newtonSlopes_reverse_eq_iff (hP : IsWeilPolynomial q P) (hc :
 
 /-- **All `p`-adic slopes of a Weil `p ^ r`-polynomial equal `r / 2`** exactly when the
 polynomial is supersingular (`TauCeti.IsSupersingular`). -/
-theorem forall_mem_newtonSlopes_map_reverse_padicRealValuation_eq_iff {p r : ℕ} [Fact p.Prime]
-    (hP : IsWeilPolynomial (p ^ r) P) :
+theorem forall_mem_newtonSlopes_map_reverse_padicRealValuation_eq_iff_isSupersingular
+    {p r : ℕ} [Fact p.Prime] (hP : IsWeilPolynomial (p ^ r) P) :
     (∀ s ∈ (P.reverse.map (Int.castRingHom ℚ_[p])).newtonSlopes (padicRealValuation p),
         s = r / 2) ↔
       IsSupersingular (p ^ r) P := by

@@ -39,6 +39,9 @@ The extensions `(functorExtension₁ C D).obj F`, `(functorExtension₂ C D).obj
 idempotent complete, `(functorExtension C D).obj F` of an additive functor `F` between preadditive
 categories are additive.
 
+The idempotent completion of an essentially small category is essentially small
+(`CategoryTheory.Idempotents.essentiallySmall_karoubi`).
+
 ## References
 
 * M. Schlichting, *Negative K-theory of derived categories*, preprint (2003), Facts 1.2.
@@ -49,6 +52,8 @@ public section
 namespace CategoryTheory
 
 open Idempotents CategoryTheory.Functor
+
+universe w
 
 variable {C D : Type*} [Category* C] [Category* D] {F : C ⥤ D}
 
@@ -181,6 +186,17 @@ theorem karoubiEquivalence_functor (hF : F.FullyFaithful) (h : F.essImage.retrac
 end Functor.FullyFaithful
 
 namespace Idempotents
+
+/-- The idempotent completion of an essentially small category is essentially small: it embeds in
+the idempotent completion of a small model. -/
+instance essentiallySmall_karoubi [EssentiallySmall.{w} C] : EssentiallySmall.{w} (Karoubi C) :=
+  have : EssentiallySmall.{w} (Karoubi (SmallModel.{w} C)) := essentiallySmallSelf _
+  have hF := (Functor.FullyFaithful.ofFullyFaithful
+    (equivSmallModel.{w} C).functor).functorExtension₂
+  have := hF.full
+  have := hF.faithful
+  essentiallySmall_of_fully_faithful
+    ((functorExtension₂ C (SmallModel.{w} C)).obj (equivSmallModel.{w} C).functor)
 
 variable {E : Type*} [Category* E]
 
