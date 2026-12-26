@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
+public import Mathlib.Algebra.Homology.ShortComplex.Abelian
+public import Mathlib.CategoryTheory.Sites.Abelian
+public import TauCeti.CategoryTheory.Sites.Limits
 public import Mathlib.Topology.Sheaves.Flasque
 public import Mathlib.CategoryTheory.Sites.ConcreteSheafification
 import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
@@ -47,7 +50,9 @@ presheaf is the sheaf of arbitrary functions on points with values in the coeffi
 so its sheafification is flasque on every space. Compatible raw cochains on a covering sieve have
 a global extension, and every first-plus cochain has a raw representative on the whole open set.
 Hence the first-plus presheaves are flasque. These constructions do not assert higher exactness or
-higher-degree flasqueness of the sheafification on arbitrary spaces.
+higher-degree flasqueness of the sheafification on arbitrary spaces. On locally path-connected
+spaces, the constant coefficient sheaf maps to the singular cochain sheaf complex by an
+isomorphism on degree-zero cohomology; the proof is in `Cohomology/Sheaf/Exact.lean`.
 
 ## References
 
@@ -243,10 +248,6 @@ theorem singularCochainSheafificationUnit_f (n : ℕ) :
     toSheafify _ ((X.singularCochainPresheafComplex R k M).X n) ≫ 𝟙 _
   erw [Category.comp_id]
 
-local instance : Limits.HasZeroObject (X.Sheaf (ModuleCat.{w} k)) :=
-  Functor.hasZeroObject_of_additive
-    (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k))
-
 /-- The constant coefficient sheaf, concentrated in degree zero, augments the singular
 cochain sheaf complex. This map does not require local contractibility or exactness. -/
 def constantToSingularCochainSheafComplex :
@@ -273,6 +274,26 @@ theorem constantToSingularCochainSheafComplex_f_zero :
   erw [Category.comp_id, constantToSingularCochainSheafComplex,
     CochainComplex.singleMapHomologicalComplex_inv_app_comp_map_f_zero,
     constantToSingularCochainPresheafComplex_f_zero]
+
+/-- The degree-zero constant-sheaf augmentation is a quasi-isomorphism exactly when its mapped
+presheaf augmentation is exact and monic. -/
+theorem quasiIsoAt_zero_constantToSingularCochainSheafComplex_iff
+    [HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{w} k)] :
+    QuasiIsoAt (X.constantToSingularCochainSheafComplex R k M) 0 ↔
+      ((ShortComplex.mk (X.singularCochainPresheafAugmentation R k M)
+          ((X.singularCochainPresheafComplex R k M).d 0 1)
+          (X.singularCochainPresheafAugmentation_comp_d R k M)).map
+        (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k))).Exact ∧
+      Mono ((presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).map
+        (X.singularCochainPresheafAugmentation R k M)) := by
+  unfold constantToSingularCochainSheafComplex
+  convert (CochainComplex.quasiIsoAt_zero_singleMap_comp_iff_exact_and_mono
+      (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k))
+      (X.constantToSingularCochainPresheafComplex R k M)) using 1 <;>
+    (try simp only [constantToSingularCochainPresheafComplex_f_zero,
+      CochainComplex.single₀_obj_zero])
+  -- The two constructions use the subsingleton instances of zero morphisms on sheaves.
+  exact Iff.of_eq (by congr 1)
 
 /-- The degree-zero augmentation commutes with the presheaf sheafification units. -/
 @[reassoc]
@@ -375,7 +396,6 @@ theorem singularCochainPresheafComplex_d_app (U : Opens X) (i j : ℕ) :
 end Abelian
 
 end TopCat
-
 
 namespace TopCat
 

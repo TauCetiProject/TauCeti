@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Sheaves.Abelian
 public import Mathlib.CategoryTheory.Sites.LeftExact
 public import Mathlib.CategoryTheory.Sites.PreservesSheafification
 
@@ -305,3 +306,49 @@ theorem germ_stalkComposeAndSheafifyIso_hom_app (F : X.Sheaf A)
         (ι_preservesColimitIso_inv G ((OpenNhds.inclusion x).op ⋙ F.obj) (op ⟨U, hx⟩)))
 
 end CategoryTheory.Functor
+
+
+namespace CategoryTheory.ShortComplex
+
+variable {C : Type*} [Category.{u} C] [Abelian C] [HasColimits C]
+  {X : TopCat.{u}} [HasSheafify (Opens.grothendieckTopology X) C]
+
+/-- Sheafification does not change the stalk complex of a short complex of presheaves. -/
+def stalkSheafificationIso (S : ShortComplex (X.Presheaf C)) (x : X) :
+    S.map (TopCat.Presheaf.stalkFunctor C x) ≅
+      (S.map (presheafToSheaf (Opens.grothendieckTopology X) C)).map
+        (TopCat.Sheaf.forget C X ⋙ TopCat.Presheaf.stalkFunctor C x) := by
+  let stalk := TopCat.Presheaf.stalkFunctor C x
+  let T := (S.map (presheafToSheaf (Opens.grothendieckTopology X) C)).map
+    (TopCat.Sheaf.forget C X ⋙ stalk)
+  let η : S.map stalk ⟶ T := (stalk.mapShortComplex).map
+    (S.mapNatTrans (sheafificationAdjunction (Opens.grothendieckTopology X) C).unit)
+  -- Each component of η is the stalk map of the sheafification unit toSheafify.
+  let : IsIso η.τ₁ := TopCat.Presheaf.isIso_stalkFunctor_map_toSheafify _ _
+  let : IsIso η.τ₂ := TopCat.Presheaf.isIso_stalkFunctor_map_toSheafify _ _
+  let : IsIso η.τ₃ := TopCat.Presheaf.isIso_stalkFunctor_map_toSheafify _ _
+  let : IsIso η := ShortComplex.isIso_of_isIso η
+  exact asIso η
+
+/-- The first comparison component is the stalk map of the sheafification unit. -/
+@[simp]
+lemma stalkSheafificationIso_hom_τ₁ (S : ShortComplex (X.Presheaf C)) (x : X) :
+    (S.stalkSheafificationIso x).hom.τ₁ =
+      (TopCat.Presheaf.stalkFunctor C x).map (toSheafify (Opens.grothendieckTopology X) S.X₁) := by
+  rfl
+
+/-- The second comparison component is the stalk map of the sheafification unit. -/
+@[simp]
+lemma stalkSheafificationIso_hom_τ₂ (S : ShortComplex (X.Presheaf C)) (x : X) :
+    (S.stalkSheafificationIso x).hom.τ₂ =
+      (TopCat.Presheaf.stalkFunctor C x).map (toSheafify (Opens.grothendieckTopology X) S.X₂) := by
+  rfl
+
+/-- The third comparison component is the stalk map of the sheafification unit. -/
+@[simp]
+lemma stalkSheafificationIso_hom_τ₃ (S : ShortComplex (X.Presheaf C)) (x : X) :
+    (S.stalkSheafificationIso x).hom.τ₃ =
+      (TopCat.Presheaf.stalkFunctor C x).map (toSheafify (Opens.grothendieckTopology X) S.X₃) := by
+  rfl
+
+end CategoryTheory.ShortComplex
