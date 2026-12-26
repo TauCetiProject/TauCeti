@@ -28,7 +28,9 @@ comparison is a definite function of `(X, x, Ψ)`: the homology of a `K(G, 1)` i
 
 * It is computed by any pointed map `X → classifyingSpace G` inducing `Ψ`, since such maps are
   homotopic relative to the base point
-  (`TauCeti.IsAspherical.singularHomologyIsoGroupHomology_hom_eq`).
+  (`TauCeti.IsAspherical.singularHomologyIsoGroupHomology_hom_eq`). More generally it is computed
+  by any map inducing `Ψ` after a change of base point along a path, since such a map is homotopic
+  to the pointed ones (`TauCeti.IsAspherical.singularHomologyIsoGroupHomology_hom_eq_of_path`).
 * On Milnor's model with its own identification of the fundamental group it is the isomorphism
   `TauCeti.classifyingSpaceSingularHomologyIsoGroupHomology` on the nose
   (`TauCeti.IsAspherical.singularHomologyIsoGroupHomology_classifyingSpace`).
@@ -75,6 +77,19 @@ noncomputable def singularHomologyIsoGroupHomology :
   (hX.classifyingSpaceHomotopyEquiv Ψ).singularHomologyIso (ModuleCat.of k k) n ≪≫
     classifyingSpaceSingularHomologyIsoGroupHomology k G n
 
+/-- The comparison is computed by any map homotopic to the pointed comparison. -/
+private theorem singularHomologyIsoGroupHomology_hom_eq_of_homotopic
+    {c : C(X, classifyingSpace G)} (hc : (hX.classifyingSpaceHomotopyEquiv Ψ).toFun.Homotopic c) :
+    (hX.singularHomologyIsoGroupHomology Ψ k n).hom =
+      HomologicalComplex.homologyMap ((singularChains k).map (TopCat.ofHom c)) n ≫
+        (classifyingSpaceSingularHomologyIsoGroupHomology k G n).hom :=
+  -- `Iso.trans_hom` does not rewrite here: the two isomorphisms are composed along the
+  -- definitional equality `TauCeti.singularHomologyFunctor_obj_obj`.
+  congrArg (· ≫ (classifyingSpaceSingularHomologyIsoGroupHomology k G n).hom)
+    ((((hX.classifyingSpaceHomotopyEquiv Ψ).singularHomologyIso_hom (ModuleCat.of k k) n).trans
+      (singularHomologyFunctor_obj_map_eq_homologyMap (ModuleCat.of k k) n _)).trans
+      (ContinuousMap.Homotopic.homologyMap_singularChains_map_eq k n hc))
+
 /-- **The comparison is computed by any pointed map inducing `Ψ`.** If `c : X → classifyingSpace G`
 sends `x` to the base point and induces `Ψ` on fundamental groups, then
 `TauCeti.IsAspherical.singularHomologyIsoGroupHomology` is the map `c` induces on homology,
@@ -85,13 +100,23 @@ theorem singularHomologyIsoGroupHomology_hom_eq {c : C(X, classifyingSpace G)}
     (hX.singularHomologyIsoGroupHomology Ψ k n).hom =
       HomologicalComplex.homologyMap ((singularChains k).map (TopCat.ofHom c)) n ≫
         (classifyingSpaceSingularHomologyIsoGroupHomology k G n).hom :=
-  -- `Iso.trans_hom` does not rewrite here: the two isomorphisms are composed along the
-  -- definitional equality `TauCeti.singularHomologyFunctor_obj_obj`.
-  congrArg (· ≫ (classifyingSpaceSingularHomologyIsoGroupHomology k G n).hom)
-    ((((hX.classifyingSpaceHomotopyEquiv Ψ).singularHomologyIso_hom (ModuleCat.of k k) n).trans
-      (singularHomologyFunctor_obj_map_eq_homologyMap (ModuleCat.of k k) n _)).trans
-      (ContinuousMap.Homotopic.homologyMap_singularChains_map_eq k n
-        (hX.homotopicRel_classifyingSpaceHomotopyEquiv Ψ hc hcΨ).homotopic))
+  hX.singularHomologyIsoGroupHomology_hom_eq_of_homotopic Ψ k n
+    (hX.homotopicRel_classifyingSpaceHomotopyEquiv Ψ hc hcΨ).homotopic
+
+/-- **The comparison is computed by any map inducing `Ψ` after a change of base point.** If
+`c : X → classifyingSpace G` is a map, not necessarily pointed, and `γ` is a path from `c x` to the
+base point such that `c` followed by the change of base point along `γ` induces `Ψ`, then
+`TauCeti.IsAspherical.singularHomologyIsoGroupHomology` is the map `c` induces on homology,
+followed by `TauCeti.classifyingSpaceSingularHomologyIsoGroupHomology`. -/
+theorem singularHomologyIsoGroupHomology_hom_eq_of_path {c : C(X, classifyingSpace G)}
+    (γ : Path (c x) (classifyingSpaceBasepoint G))
+    (hcΨ : ∀ a, classifyingSpaceFundamentalGroupMulEquiv G
+      (fundamentalGroupMulEquivOfPath γ (map c x a)) = Ψ a) :
+    (hX.singularHomologyIsoGroupHomology Ψ k n).hom =
+      HomologicalComplex.homologyMap ((singularChains k).map (TopCat.ofHom c)) n ≫
+        (classifyingSpaceSingularHomologyIsoGroupHomology k G n).hom :=
+  hX.singularHomologyIsoGroupHomology_hom_eq_of_homotopic Ψ k n
+    (hX.homotopic_classifyingSpaceHomotopyEquiv Ψ γ hcΨ)
 
 /-- **On Milnor's model the comparison is the pinned isomorphism.** For
 `X = classifyingSpace G`, based at its base point, with the identification
