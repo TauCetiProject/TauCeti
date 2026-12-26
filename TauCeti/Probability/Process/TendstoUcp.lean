@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Adapted
 public import Mathlib.Probability.Process.Indistinguishable
+public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.MetricSpace.UniformConvergence
 public import Mathlib.Topology.Order.Cadlag
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
@@ -54,6 +55,7 @@ order whose intervals `Ici T` are closed.
 * `TauCeti.TendstoUcp.uniformContinuous_comp`, `TauCeti.TendstoUcp.prodMk`: convergence in ucp is
   preserved by uniformly continuous maps and by pairing, hence by sums, differences and continuous
   linear maps.
+* `TauCeti.TendstoUcp.stoppedProcess`: convergence in ucp is preserved by stopping at a random time.
 * `TauCeti.TendstoUcp.exists_subseq_ae_tendstoUniformlyOn`: if the time index is directed and its
   `atTop` filter is countably generated, a sequence converging in ucp has a subsequence which
   converges almost surely, uniformly on every interval `Iic T`.
@@ -267,6 +269,26 @@ theorem tendstoUcp_iff_forall_tendstoInMeasure [LocallyFiniteOrderBot ι] :
   simpa using hω
 
 end Seminormed
+
+/-! ### Stopping -/
+
+/-- Convergence uniformly on compacts in probability is preserved by stopping at a random time. The
+random time need not be a stopping time, nor be measurable. -/
+theorem TendstoUcp.stoppedProcess {ι : Type*} [LinearOrder ι] [Nonempty ι]
+    [SeminormedAddCommGroup G] {Y : ℕ → ι → Ω → G} {Z : ι → Ω → G} (h : TendstoUcp P Y Z)
+    (τ : Ω → WithTop ι) :
+    TendstoUcp P (fun n ↦ stoppedProcess (Y n) τ) (stoppedProcess Z τ) := by
+  refine fun T ε hε ↦ tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (h T ε hε)
+    (fun _ ↦ zero_le) fun n ↦ measure_mono fun ω (hω : ε ≤ _) ↦
+      hω.trans (iSup₂_le fun t ht ↦ ?_)
+  beta_reduce
+  rcases le_total (t : WithTop ι) (τ ω) with hτ | hτ
+  · rw [stoppedProcess_eq_of_le hτ, stoppedProcess_eq_of_le hτ]
+    exact le_iSup₂_of_le t ht le_rfl
+  · rw [stoppedProcess_eq_of_ge hτ, stoppedProcess_eq_of_ge hτ]
+    obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top WithTop.coe_ne_top hτ)
+    rw [← hs] at hτ ⊢
+    exact le_iSup₂_of_le s ((WithTop.coe_le_coe.1 hτ).trans ht) le_rfl
 
 /-! ### Continuous linear maps -/
 

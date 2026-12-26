@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.SimpleProcess.Basic
 public import TauCeti.Probability.Process.TendstoUcp
+import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.SimpleProcess.Density
 import TauCeti.Probability.Process.SimpleProcess.DominatedInduction
 
@@ -49,6 +50,8 @@ the predictable processes.
 * `TauCeti.IsElementaryIntegralExtension.mem_of_forall_norm_le_of_forall_lt_eq_zero`: the domain
   contains every bounded predictable process which vanishes after some time, without this condition
   on the time index.
+* `TauCeti.IsElementaryIntegralExtension.ae_induction`: an induction principle for the almost sure
+  properties of the paths of the integrals of predictable processes.
 * `TauCeti.IsElementaryIntegralExtension.indist`: **uniqueness** of the extension, on the
   predictable processes, if the time index has a countable cofinal sequence.
 * `TauCeti.IsElementaryIntegralExtension.congr_integral`,
@@ -167,6 +170,24 @@ theorem sub (hI : IsElementaryIntegralExtension B X 𝓕 P I S) (hV : V ∈ S) (
   simpa only [sub_eq_add_neg] using
     (hI.add hV (hI.neg_mem hW)).trans ((Indistinguishable.refl P _).add (hI.neg hW))
 
+/-- The domain is closed under finite sums. -/
+theorem sum_mem (hI : IsElementaryIntegralExtension B X 𝓕 P I S) {κ : Type*} {s : Finset κ}
+    {V : κ → ι → Ω → E} (hV : ∀ k ∈ s, V k ∈ S) : ∑ k ∈ s, V k ∈ S :=
+  Finset.sum_induction V (· ∈ S) (fun _ _ ↦ hI.add_mem) hI.zero_mem hV
+
+/-- The integral commutes with finite sums. -/
+theorem sum (hI : IsElementaryIntegralExtension B X 𝓕 P I S) {κ : Type*} {s : Finset κ}
+    {V : κ → ι → Ω → E} (hV : ∀ k ∈ s, V k ∈ S) :
+    I (∑ k ∈ s, V k) ≡ᵐ[P] ∑ k ∈ s, I (V k) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using hI.zero
+  | insert k s hk ih =>
+    have hs : ∀ j ∈ s, V j ∈ S := fun j hj ↦ hV j (Finset.mem_insert_of_mem hj)
+    rw [Finset.sum_insert hk, Finset.sum_insert hk]
+    exact (hI.add (hV k (Finset.mem_insert_self k s)) (hI.sum_mem hs)).trans
+      ((Indistinguishable.refl P _).add (ih hs))
+
 /-! ### Indistinguishable integrals and integrators -/
 
 /-- An extension of the elementary integral remains one when the integral of each process of the
@@ -227,6 +248,56 @@ theorem mem_of_norm_le (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
     (fun W ↦ ⟨W, hI.mem_simple W, fun _ _ ↦ le_rfl⟩) hI.mem_simple
     (fun _ _ _ _ ↦ hI.add_mem) (fun _ _ _ _ hΦ h_le h_lim hW ↦ hI.mem_of_tendsto hW hΦ h_le h_lim)
     hW h
+
+/-- The sum of the norms of two predictable processes of the domain is dominated by the norm of a
+predictable process of the domain. -/
+theorem exists_norm_add_norm_le (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
+    {Φ₁ Φ₂ : ι → Ω → E} (h₁ : IsStronglyPredictable 𝓕 Φ₁) (h₁S : Φ₁ ∈ S)
+    (h₂ : IsStronglyPredictable 𝓕 Φ₂) (h₂S : Φ₂ ∈ S) :
+    ∃ Φ ∈ S, IsStronglyPredictable 𝓕 Φ ∧ ∀ t ω, ‖Φ₁ t ω‖ + ‖Φ₂ t ω‖ ≤ ‖Φ t ω‖ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · exact ⟨Φ₁, h₁S, h₁, fun t ω ↦ by simp [Subsingleton.elim (Φ₂ t ω) 0]⟩
+  obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
+  have h (Ψ : ι → Ω → E) (hΨ : IsStronglyPredictable 𝓕 Ψ) :
+      IsStronglyPredictable 𝓕 fun t ω ↦ ‖Ψ t ω‖ • e :=
+    hΨ.norm.smul (isStronglyPredictable_const 𝓕 e)
+  refine ⟨_, hI.add_mem (hI.mem_of_norm_le (h _ h₁) h₁S fun t ω ↦ ?_)
+    (hI.mem_of_norm_le (h _ h₂) h₂S fun t ω ↦ ?_), (h _ h₁).add (h _ h₂), fun t ω ↦ ?_⟩
+  · simp [norm_smul, he]
+  · simp [norm_smul, he]
+  · rw [Pi.add_apply, Pi.add_apply, ← add_smul, norm_smul, he, mul_one]
+    exact le_abs_self _
+
+/-- **Pathwise induction for the integrals of predictable processes**: let `p ω v y` be a property
+of a path `v` of the integrand and a path `y` of the integral. If it holds almost surely for the
+simple processes and their elementary integrals, is additive, and is stable under the limits of
+sequences for which the paths of the integrands converge pointwise and the paths of the integrals
+converge uniformly on every interval `Iic T`, then it holds almost surely for every predictable
+process of the domain and its integral. The time index is assumed to have a countable cofinal
+sequence. -/
+theorem ae_induction (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
+    {p : Ω → (ι → E) → (ι → G) → Prop}
+    (simple : ∀ W : SimpleProcess E 𝓕, ∀ᵐ ω ∂P, p ω (W · ω) ((W ●[B] X) · ω))
+    (add : ∀ ⦃ω v w y z⦄, p ω v y → p ω w z → p ω (v + w) (y + z))
+    (lim : ∀ ⦃ω⦄ ⦃v : ℕ → ι → E⦄ ⦃v' : ι → E⦄ ⦃y : ℕ → ι → G⦄ ⦃y' : ι → G⦄,
+      (∀ n, p ω (v n) (y n)) → (∀ t, Tendsto (v · t) atTop (𝓝 (v' t))) →
+      (∀ T, TendstoUniformlyOn y y' atTop (Iic T)) → p ω v' y')
+    (hV : IsStronglyPredictable 𝓕 V) (hVS : V ∈ S) :
+    ∀ᵐ ω ∂P, p ω (V · ω) (I V · ω) := by
+  refine (hV.induction_of_dominated (D := S) (Φ := V)
+    (motive := fun V ↦ V ∈ S ∧ ∀ᵐ ω ∂P, p ω (V · ω) (I V · ω))
+    (fun W ↦ ⟨W, hI.mem_simple W, fun _ _ ↦ le_rfl⟩) (fun W ↦ ⟨hI.mem_simple W, ?_⟩)
+    (fun V W _ _ ⟨hV, hVp⟩ ⟨hW, hWp⟩ ↦ ⟨hI.add_mem hV hW, ?_⟩)
+    (fun W V Φ _ hΦ h_le h_lim hW ↦ ?_) hVS fun _ _ ↦ le_rfl).2
+  · filter_upwards [simple W, hI.simple W] with ω hω h_eq
+    simpa only [h_eq] using hω
+  · filter_upwards [hI.add hV hW, hVp, hWp] with ω h_eq h₁ h₂
+    simpa only [h_eq] using! add h₁ h₂
+  · refine ⟨hI.mem_of_tendsto (fun n ↦ (hW n).1) hΦ h_le h_lim, ?_⟩
+    obtain ⟨φ, hφ, hφ_lim⟩ :=
+      (hI.tendstoUcp (fun n ↦ (hW n).1) hΦ h_le h_lim).exists_subseq_ae_tendstoUniformlyOn
+    filter_upwards [hφ_lim, ae_all_iff.2 fun n ↦ (hW n).2] with ω h_int h_p
+    exact lim (fun k ↦ h_p (φ k)) (fun t ↦ (h_lim t ω).comp hφ.tendsto_atTop) h_int
 
 /-- **Uniqueness of the extension of the elementary integral**: two extensions of the elementary
 integral against `X` agree, up to indistinguishability, on the predictable processes which belong to

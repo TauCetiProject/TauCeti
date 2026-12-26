@@ -201,6 +201,16 @@ theorem MeasureTheory.IsStronglyPredictable.continuous_comp {F : Type*} [Topolog
   unfold IsStronglyPredictable at *
   exact hg.comp_stronglyMeasurable hH
 
+/-- The image of two strongly predictable processes by a jointly continuous map is strongly
+predictable. -/
+theorem MeasureTheory.IsStronglyPredictable.continuous_comp₂ {F G : Type*} [TopologicalSpace F]
+    [TopologicalSpace G] {K : ι → Ω → F} (hH : IsStronglyPredictable ℱ H)
+    (hK : IsStronglyPredictable ℱ K) {g : E → F → G} (hg : Continuous (Function.uncurry g)) :
+    IsStronglyPredictable ℱ (fun t ω ↦ g (H t ω) (K t ω)) := by
+  -- Uncurrying commutes with postcomposition by `g`.
+  unfold IsStronglyPredictable at *
+  exact hg.comp_stronglyMeasurable (hH.prodMk hK)
+
 /-- The norm of a strongly predictable process is strongly predictable. -/
 theorem MeasureTheory.IsStronglyPredictable.norm {E : Type*} [SeminormedAddGroup E]
     {H : ι → Ω → E} (hH : IsStronglyPredictable ℱ H) :

@@ -69,6 +69,8 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.stronglyAdapted_integral`,
   `TauCeti.SimpleProcess.isRightContinuous_integral`: the elementary integral of an adapted
   (resp. right-continuous) process is adapted (resp. right-continuous).
+* `TauCeti.SimpleProcess.tendsto_integral_of_forall_lt`: the limit of the elementary integral along
+  times `< t` which eventually pass every `u < t`.
 * `TauCeti.SimpleProcess.tendsto_nhdsLT_integral`: if the path of `X` tends to `l` from the left of
   `t`, the path of `V ●[B] X` tends to `(V ●[B] X) t ω - B (V t ω) (X t ω - l)`.
 * `TauCeti.SimpleProcess.isCadlag_integral`, `TauCeti.SimpleProcess.continuous_integral`: the
@@ -724,24 +726,29 @@ theorem isRightContinuous_integral [TopologicalSpace ι] [OrderClosedTopology ι
   exact tendsto_finsetSum _ fun p _ ↦
     ((hmin p.2).sub (hmin p.1)).continuous_comp (B (V.value p ω)).continuous t
 
-/-- **Left limits of the elementary integral.** If the path of `X` at `ω` tends to `l` from the
-left of `t`, then the path of `V ●[B] X` at `ω` tends to `(V ●[B] X) t ω - B (V t ω) (X t ω - l)`
-from the left of `t`: the jump of the integral at `t` is the height of `V` at `t` paired with the
-jump of `X`. These are topological left limits, so on a discrete index such as `ℕ` the statement
-is vacuous. -/
-theorem tendsto_nhdsLT_integral [TopologicalSpace ι] [ClosedIicTopology ι]
+/-- **Left values of the elementary integral.** Let `g a < t` be times which eventually pass every
+`u < t`. If the path of `X` at `ω` tends to `l` along these times, then the path of `V ●[B] X` at
+`ω` tends to `(V ●[B] X) t ω - B (V t ω) (X t ω - l)`: the jump of the integral at `t` is the
+height of `V` at `t` paired with the jump of `X`. The times may stay at the predecessor of `t`, when
+there is one, so that this statement applies to discrete time. -/
+theorem tendsto_integral_of_forall_lt {α : Type*} {k : Filter α} {g : α → ι}
     (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {t : ι} {ω : Ω} {l : F}
-    (hX : Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
-    Tendsto ((V ●[B] X) · ω) (𝓝[<] t) (𝓝 ((V ●[B] X) t ω - B (V t ω) (X t ω - l))) := by
+    (hX : Tendsto (fun a ↦ X (g a) ω) k (𝓝 l)) (hgt : ∀ᶠ a in k, g a < t)
+    (hg : ∀ u < t, ∀ᶠ a in k, u ≤ g a) :
+    Tendsto (fun a ↦ (V ●[B] X) (g a) ω) k
+      (𝓝 ((V ●[B] X) t ω - B (V t ω) (X t ω - l))) := by
   rcases eq_or_ne t ⊥ with rfl | ht
-  · simp
-  -- the limit of each term is computed by `Filter.Tendsto.comp_min_const_nhdsLT`
-  have hterm (p : ι × ι) : Tendsto (fun s ↦ B (V.value p ω) (X (min p.2 s) ω - X (min p.1 s) ω))
-      (𝓝[<] t) (𝓝 (B (V.value p ω)
-        ((if t ≤ p.2 then l else X p.2 ω) - if t ≤ p.1 then l else X p.1 ω))) := by
+  · have hk : k = ⊥ := by simpa using hgt
+    simp [hk]
+  -- the limit of each term is computed by `Filter.Tendsto.comp_min_const_of_forall_lt`
+  have hterm (p : ι × ι) :
+      Tendsto (fun a ↦ B (V.value p ω) (X (min p.2 (g a)) ω - X (min p.1 (g a)) ω)) k
+        (𝓝 (B (V.value p ω)
+          ((if t ≤ p.2 then l else X p.2 ω) - if t ≤ p.1 then l else X p.1 ω))) := by
     simp only [min_comm p.2, min_comm p.1]
     exact ((B (V.value p ω)).continuous.tendsto _).comp
-      ((hX.comp_min_const_nhdsLT p.2).sub (hX.comp_min_const_nhdsLT p.1))
+      ((hX.comp_min_const_of_forall_lt (f := (X · ω)) hgt hg p.2).sub
+        (hX.comp_min_const_of_forall_lt (f := (X · ω)) hgt hg p.1))
   suffices hlim : (V ●[B] X) t ω - B (V t ω) (X t ω - l) = ∑ p ∈ V.value.support,
       B (V.value p ω) ((if t ≤ p.2 then l else X p.2 ω) - if t ≤ p.1 then l else X p.1 ω) by
     rw [hlim]
@@ -759,6 +766,17 @@ theorem tendsto_nhdsLT_integral [TopologicalSpace ι] [ClosedIicTopology ι]
       Set.indicator_of_mem (Set.mem_Ioc.mpr ⟨h1, h2⟩), ← map_sub]
     abel_nf
   · simp [min_eq_left h1.le, min_eq_left h2.le, not_le.mpr h1, not_le.mpr h2]
+
+/-- **Left limits of the elementary integral.** If the path of `X` at `ω` tends to `l` from the
+left of `t`, then the path of `V ●[B] X` at `ω` tends to `(V ●[B] X) t ω - B (V t ω) (X t ω - l)`
+from the left of `t`. These are topological left limits, so on a discrete index such as `ℕ` the
+statement is vacuous; see `TauCeti.SimpleProcess.tendsto_integral_of_forall_lt`. -/
+theorem tendsto_nhdsLT_integral [TopologicalSpace ι] [ClosedIicTopology ι]
+    (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {t : ι} {ω : Ω} {l : F}
+    (hX : Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
+    Tendsto ((V ●[B] X) · ω) (𝓝[<] t) (𝓝 ((V ●[B] X) t ω - B (V t ω) (X t ω - l))) :=
+  V.tendsto_integral_of_forall_lt hX self_mem_nhdsWithin
+    fun _ hu ↦ mem_of_superset (Ioo_mem_nhdsLT hu) fun _ hs ↦ hs.1.le
 
 /-- If the path of `X` at `ω` has a left limit at `t`, so does the path of `V ●[B] X`. -/
 theorem exists_tendsto_nhdsLT_integral [TopologicalSpace ι] [ClosedIicTopology ι]
