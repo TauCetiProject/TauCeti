@@ -43,16 +43,18 @@ worked example at the end of the file moves a term at which the slopes drop by e
 * `TauCeti.RankDegree.SlopeGrowthLE.isThresholdPiece_apply`: if the slopes grow by at most `M` along
   `e` and by at most `N` along `e.symm`, then `e` maps an element that is the threshold piece at
   both `μ` and `ν`, where `μ + (M + N) ≤ ν`, to a threshold piece.
-* `TauCeti.RankDegree.SlopeGrowthLE.le_apply_succ_of_slope_add_lt`: for Harder–Narasimhan series `p`
-  and `q` for `D` and `D'`, the steps of `q` whose slopes exceed that of a step `j` of `p` by more
-  than `M` end below the image of the start of `j`.
-* `TauCeti.RankDegree.SlopeGrowthLE.exists_apply_eq_of_slope_add_lt`: `e` maps the common end of two
-  consecutive steps whose slopes differ by more than `M + N` to a term of the Harder–Narasimhan
-  series for `D'`.
-* `TauCeti.RankDegree.SlopeGrowthLE.apply_succ_eq_of_slope_add_lt`: for an automorphism `φ`, a bound
-  `M` on the growth in one direction suffices, and `φ` fixes the common end of the two steps.
-* `TauCeti.RankDegree.SlopeGrowthLE.apply_eq_of_forall_slope_add_lt`: if all consecutive slopes
-  differ by more than `M`, then `φ` fixes every term.
+* `TauCeti.RankDegree.SlopeGrowthLE.le_apply_succ_of_slope_add_lt`: let `p` and `q` be
+  Harder–Narasimhan series for `D` and `D'` such that the ends of `q` lie below the images of the
+  ends of `p`. The steps of `q` whose slopes exceed that of a step `j` of `p` by more than `M` end
+  below the image of the start of `j`, if `j` is not the first step.
+* `TauCeti.RankDegree.SlopeGrowthLE.exists_apply_eq_of_slope_add_lt`: if the ends of `p` and `q`
+  correspond under `e`, then `e` maps the common end of two consecutive steps of `p` whose slopes
+  differ by more than `M + N` to a term of `q`.
+* `TauCeti.RankDegree.SlopeGrowthLE.apply_succ_eq_of_slope_add_lt`: for an automorphism `φ` that
+  fixes the ends of `p`, a bound `M` on the growth in one direction suffices, and `φ` fixes the
+  common end of two consecutive steps of `p` whose slopes differ by more than `M`.
+* `TauCeti.RankDegree.SlopeGrowthLE.apply_eq_of_forall_slope_add_lt`: if `φ` fixes the ends of `p`
+  and all consecutive slopes differ by more than `M`, then `φ` fixes every term of `p`.
 
 ## References
 
@@ -240,11 +242,10 @@ theorem apply_eq_of_forall_slope_add_lt (h : D.SlopeGrowthLE D φ M) (hp : D.IsH
       D.slope (p j.castSucc) (p j.succ) + M < D.slope (p i.castSucc) (p i.succ))
     (k : Fin (p.length + 1)) : φ (p k) = p k := by
   rcases Fin.eq_zero_or_eq_succ k with rfl | ⟨i, rfl⟩
-  · exact hhead
+  · rwa [p.apply_zero]
   rcases Fin.eq_castSucc_or_eq_last i.succ with ⟨j, hij⟩ | hi
   · exact h.apply_succ_eq_of_slope_add_lt hp hhead hlast hij (hgap i j hij)
-  · rw [hi]
-    exact hlast
+  · rwa [hi, p.apply_last]
 
 end IsHNSeries
 

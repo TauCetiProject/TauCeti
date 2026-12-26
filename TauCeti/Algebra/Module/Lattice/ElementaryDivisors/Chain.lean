@@ -43,8 +43,8 @@ a chain whose `j`-th step has elementary divisors `x j`.
 
 ## Main results
 
-* `Submodule.IsTypeLE.latticeElementaryDivisors_le`,
-  `Submodule.IsTypeLE.le_latticeElementaryDivisors`: bounds for the entries of `μ` bound the
+* `Submodule.IsTypeLE.forall_latticeElementaryDivisors_le`,
+  `Submodule.IsTypeLE.forall_le_latticeElementaryDivisors`: bounds for the entries of `μ` bound the
   elementary divisors of a pair of lattices bounded by `μ`.
 * `Submodule.exists_chain_latticeElementaryDivisors_eq`: if the elementary divisors of `(L, M)`
   are the entries of `∑ j, x j`, there is a chain from `L` to `M` whose `j`-th step has elementary
@@ -126,14 +126,14 @@ theorem IsTypeLE.lengthIndex_eq_sum (h : L.IsTypeLE K M μ) : lengthIndex L M = 
 
 /-- An upper bound for the entries of `μ` bounds the elementary divisors of a pair of lattices
 bounded by `μ`. -/
-theorem IsTypeLE.latticeElementaryDivisors_le (h : L.IsTypeLE K M μ) {n : ℤ} (hn : ∀ i, μ i ≤ n) :
+theorem IsTypeLE.forall_latticeElementaryDivisors_le (h : L.IsTypeLE K M μ) {n : ℤ} (hn : ∀ i, μ i ≤ n) :
     ∀ a ∈ L.latticeElementaryDivisors K M, a ≤ n := by
   obtain ⟨a, ha, haμ⟩ := h
   simpa [ha] using haμ.apply_le hn
 
 /-- A lower bound for the entries of `μ` bounds the elementary divisors of a pair of lattices
 bounded by `μ` from below. -/
-theorem IsTypeLE.le_latticeElementaryDivisors (h : L.IsTypeLE K M μ) {n : ℤ} (hn : ∀ i, n ≤ μ i) :
+theorem IsTypeLE.forall_le_latticeElementaryDivisors (h : L.IsTypeLE K M μ) {n : ℤ} (hn : ∀ i, n ≤ μ i) :
     ∀ a ∈ L.latticeElementaryDivisors K M, n ≤ a := by
   obtain ⟨a, ha, haμ⟩ := h
   simpa [ha] using haμ.le_apply hn
