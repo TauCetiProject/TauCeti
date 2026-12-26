@@ -20,51 +20,29 @@ step map `x ↦ x + h • T.increment (fun _ ↦ X) t x h` preserves the symplec
 The derivatives of the stages in two directions `u` and `v` solve the stage equations of the
 variational equation `δ' = DX(Y) δ` (`TauCeti.ButcherTableau.fderiv_stages_apply`), and `DX` is
 infinitesimally symplectic. The condition on the coefficients turns this into conservation of `ω`,
-by the change of a bilinear form in one step, `TauCeti.ButcherTableau.bilin_add_smul_sum_eq`: its
-quadratic term has the coefficients `b i * A i j + b j * A j i - b i * b j`. The conservation law is
-stated for a bilinear form in two different variables, so that it also applies to pairs of
-solutions of two systems, such as a variational equation and its adjoint.
+by `TauCeti.ButcherTableau.bilin_add_smul_sum_add_smul_sum_eq`.
 
 ## Main results
 
-* `TauCeti.ButcherTableau.bilin_add_smul_sum_add_smul_sum_eq`: a sufficient condition for a step to
-  preserve a bilinear form.
 * `TauCeti.ButcherTableau.symplecticForm_fderiv_step_eq`: the derivative of the step map preserves
   the symplectic form.
 
 ## References
 
 * J. M. Sanz-Serna, *Symplectic Runge–Kutta schemes for adjoint equations, automatic
-  differentiation, optimal control and more*, arXiv:1503.04021, 2015, Theorem 2.2 and Lemma 2.5.
-  Theorem 2.2 is attributed there to Lasagni, to Suris and to the author; its proof is not given.
+  differentiation, optimal control and more*, arXiv:1503.04021, 2015, Theorem 2.2, attributed
+  there to Lasagni, to Suris and to the author; its proof is not given.
 -/
 
 public section
 
-open Finset
 open scoped NNReal
 
 namespace TauCeti
 
 namespace ButcherTableau
 
-variable {s : ℕ} (T : ButcherTableau s)
-
-/-- **Conservation of a bilinear form by a Runge–Kutta step.** Suppose that the coefficients satisfy
-`b i * A i j + b j * A j i = b i * b j`, and that the slopes `k` and `l` satisfy
-`B (k i) (Z i) + B (Y i) (l i) = 0` at the stage points `Y i = y + h • ∑ j, A i j • k j` and
-`Z i = z + h • ∑ j, A i j • l j`. Then one step from `(y, z)` preserves the value of `B`
-(Sanz-Serna, 2015, Lemma 2.5, for a partitioned method with equal weights and coefficients). -/
-theorem bilin_add_smul_sum_add_smul_sum_eq {E F G : Type*} [AddCommGroup E] [Module ℝ E]
-    [AddCommGroup F] [Module ℝ F] [AddCommGroup G] [Module ℝ G]
-    (hT : ∀ i j, T.b i * T.A i j + T.b j * T.A j i = T.b i * T.b j)
-    (B : E →ₗ[ℝ] F →ₗ[ℝ] G) {h : ℝ} {y : E} {z : F} {k : Fin s → E} {l : Fin s → F}
-    (hB : ∀ i, B (k i) (z + h • ∑ j, T.A i j • l j) + B (y + h • ∑ j, T.A i j • k j) (l i) = 0) :
-    B (y + h • ∑ i, T.b i • k i) (z + h • ∑ i, T.b i • l i) = B y z := by
-  simp only [bilin_add_smul_sum_eq, T.algStabMatrix_eq_zero_iff.2 hT, hB, Matrix.zero_apply,
-    smul_zero, zero_smul, sum_const_zero, add_zero, sub_zero]
-
-variable {T}
+variable {s : ℕ} {T : ButcherTableau s}
 
 /-- **Symplectic Runge–Kutta methods** (Lasagni, Sanz-Serna, Suris). Let the coefficients satisfy
 `b i * A i j + b j * A j i = b i * b j`, let the absolute row sums of `A` be at most `α`, and let
@@ -92,8 +70,8 @@ theorem symplecticForm_fderiv_step_eq {V : Type*} [NormedAddCommGroup V] [Normed
   have hK := fderiv_stages_apply (T := T) (f := fun _ ↦ ω₀.hamiltonianVectorField H)
     hα hf hsmall t y fun i ↦ hd _
   set K := fderiv ℝ (fun x ↦ T.stages (fun _ ↦ ω₀.hamiltonianVectorField H) t x h) y
-  simpa using T.bilin_add_smul_sum_add_smul_sum_eq hT ω₀.toBilinForm (h := h) (y := u) (z := v)
-    (k := K u) (l := K v) fun i ↦ by
+  simpa using bilin_add_smul_sum_add_smul_sum_eq (T.algStabMatrix_eq_zero_iff.2 hT)
+    ω₀.toBilinForm (h := h) (y := u) (z := v) (k := K u) (l := K v) fun i ↦ by
       rw [hK u i, hK v i]
       exact ω₀.apply_fderiv_hamiltonianVectorField_add hH.contDiffAt _ _
 
