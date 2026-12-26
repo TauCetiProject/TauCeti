@@ -37,10 +37,14 @@ fundamental domain `s`, the averages `x ↦ ∫₀¹ f (x + t v) dt` have the sa
 `f`. -/
 theorem setIntegral_intervalIntegral_add_smul {V W : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] [ProperSpace V] [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup W]
-    [NormedSpace ℝ W] [CompleteSpace W] {μ : Measure V} [μ.IsAddLeftInvariant]
+    [NormedSpace ℝ W] {μ : Measure V} [μ.IsAddLeftInvariant]
     [IsFiniteMeasureOnCompacts μ] {Γ : AddSubgroup V} {s : Set V}
-    (hs : IsAddFundamentalDomain Γ s μ) (hsb : IsBounded s) {f : V → W} (hf : Continuous f) (hper : ∀ a ∈ Γ, Periodic f a) (v : V) :
+    (hs : IsAddFundamentalDomain Γ s μ) (hsb : IsBounded s) {f : V → W}
+    (hf : Continuous f) (hper : ∀ a ∈ Γ, Periodic f a) (v : V) :
     ∫ x in s, (∫ t in (0 : ℝ)..1, f (x + t • v)) ∂μ = ∫ x in s, f x ∂μ := by
+  by_cases hW : CompleteSpace W
+  swap
+  · simp [integral_of_not_completeSpace hW]
   -- If `s` is not a null set, then `Γ` is countable, since its translates are almost disjoint.
   rcases eq_or_ne (μ s) 0 with h | h
   · simp [Measure.restrict_eq_zero.2 h]
