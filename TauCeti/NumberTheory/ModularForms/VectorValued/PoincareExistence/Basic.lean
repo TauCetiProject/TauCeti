@@ -5,24 +5,48 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.VectorValued.PoincareExistence.CuspExpansion
+public import Mathlib.Analysis.Complex.SummableUniformlyOn
+public import Mathlib.Analysis.Normed.Group.Tannery
+public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Summable
+public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
+public import TauCeti.NumberTheory.ModularForms.VectorValued.CuspExpansion
+public import TauCeti.NumberTheory.ModularForms.VectorValued.PoincareExistence.Estimates
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
+import TauCeti.Analysis.SpecificLimits.ZPow
+import TauCeti.RepresentationTheory.Basic
 import TauCeti.Topology.Instances.Matrix
 
 /-!
 # High-weight vector-valued Poincare series
 
 This file completes the high-weight Poincare construction from the foundational representation,
-primitive-row, and seed material in `PoincareExistence.Estimates`.
+primitive-row, and seed material in `PoincareExistence.Estimates`. The scalar models for
+covariance, locally uniform convergence, and the cusp bound are Mathlib’s
+`EisensteinSeries.eisensteinSeries_slash_apply`,
+`EisensteinSeries.eisensteinSeries_tendstoLocallyUniformly`, and
+`isBoundedAtImInfty_eisensteinSeriesSIF`, respectively.
 -/
 
-@[expose] public section
+public noncomputable section
 
 open Complex Matrix MatrixGroups ModularGroup UpperHalfPlane
 open scoped Manifold MatrixGroups Topology
 
 namespace TauCeti
+
+/-- Absorbing integral polynomial growth into an integral denominator weight gives the expected
+real decay exponent. -/
+private theorem PrimitiveBottomRow.zpow_mul_pow_eq_rpow_sub (cd : PrimitiveBottomRow)
+    (k : ℤ) (m : ℕ) :
+    ‖cd.val‖ ^ (-k) * ‖cd.val‖ ^ m =
+      ‖cd.val‖ ^ (-((k : ℝ) - (m : ℝ))) := by
+  rw [← Real.rpow_intCast, ← Real.rpow_natCast]
+  rw [← Real.rpow_add cd.norm_pos]
+  congr 1
+  push_cast
+  ring
 
 /-- An exponential seed built from a translation eigenvector has the required translation
 covariance.  No distinctness hypothesis on the eigenvalue is used. -/
@@ -30,7 +54,7 @@ theorem poincareSeed_T_smul {d : ℕ} (ρ : FullModularGroupRepresentation d)
     (r : ℝ) (b : Fin d → ℂ)
     (hb : ρ T b = Complex.exp (2 * Real.pi * (r : ℂ) * Complex.I) • b)
     (τ : ℍ) : poincareSeed r b (T • τ) = ρ T (poincareSeed r b τ) := by
-  unfold poincareSeed
+  simp only [poincareSeed_apply]
   rw [modular_T_smul]
   have harg :
       2 * Real.pi * (r : ℂ) * (((1 : ℝ) +ᵥ τ : ℍ) : ℂ) * Complex.I =
@@ -50,13 +74,20 @@ noncomputable def poincareEigenSeed {d : ℕ} {ρ : FullModularGroupRepresentati
     (E : TranslationEigenbasis ρ) (offset : Fin d → ℤ) (τ : ℍ) : Fin d → ℂ :=
   ∑ j, poincareSeed (E.shift j + (offset j : ℝ)) (E.basis j) τ
 
+/-- The combined seed is the sum of the shifted eigenvector seeds. -/
+theorem poincareEigenSeed_apply {d : ℕ} {ρ : FullModularGroupRepresentation d}
+    (E : TranslationEigenbasis ρ) (offset : Fin d → ℤ) (τ : ℍ) :
+    poincareEigenSeed E offset τ =
+      ∑ j, poincareSeed (E.shift j + (offset j : ℝ)) (E.basis j) τ := by rfl
+
 /-- A canonical exponential seed sampled at the `j`th imaginary point is the corresponding
-positive cusp base to the power `j+1`. -/
+positive cusp base to the power `j + 2`, acting by scalar multiplication
+on the eigenvector `E.basis i`. -/
 theorem TranslationEigenbasis.poincareSeed_canonicalCuspSample {d : ℕ}
     {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ) (i j : Fin d) :
-    poincareSeed (E.canonicalFrequency i) (E.basis i) (E.canonicalCuspSample j) =
+    poincareSeed (E.canonicalFrequency i) (E.basis i) (canonicalCuspSample j) =
       E.canonicalCuspBase i ^ ((j : ℕ) + 2) • E.basis i := by
-  unfold poincareSeed canonicalCuspSample canonicalCuspBase
+  rw [poincareSeed_apply, canonicalCuspSample_coe, E.canonicalCuspBase_eq]
   congr 1
   rw [← Complex.exp_mul_natCast]
   congr 1
@@ -69,15 +100,15 @@ theorem TranslationEigenbasis.poincareSeed_canonicalCuspSample {d : ℕ}
 theorem TranslationEigenbasis.det_poincareEigenSeed_canonicalCuspSample_ne_zero {d : ℕ}
     {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ) :
     Matrix.det (fun i j : Fin d ↦
-      poincareEigenSeed E E.canonicalOffset (E.canonicalCuspSample j) i) ≠ 0 := by
+      poincareEigenSeed E E.canonicalOffset (canonicalCuspSample j) i) ≠ 0 := by
   let B : Matrix (Fin d) (Fin d) ℂ := fun i j ↦ E.basis j i
   let Q : Matrix (Fin d) (Fin d) ℂ := fun i j ↦
     E.canonicalCuspBase i ^ ((j : ℕ) + 2)
   let M : Matrix (Fin d) (Fin d) ℂ := fun i j ↦
-    poincareEigenSeed E E.canonicalOffset (E.canonicalCuspSample j) i
+    poincareEigenSeed E E.canonicalOffset (canonicalCuspSample j) i
   have hBcols : B.col = E.basis := by
     funext j i
-    rfl
+    exact Matrix.col_apply B j i
   have hBunit : IsUnit B := Matrix.linearIndependent_col_iff_isUnit.mp (by
     rw [hBcols]
     exact E.basis.linearIndependent)
@@ -92,10 +123,17 @@ theorem TranslationEigenbasis.det_poincareEigenSeed_canonicalCuspSample_ne_zero 
     apply Finset.sum_congr rfl
     intro t _
     have ht := congrFun (E.poincareSeed_canonicalCuspSample t j) i
-    simpa only [canonicalFrequency, Pi.smul_apply, smul_eq_mul, mul_comm] using ht
+    simpa only [E.canonicalFrequency_eq, Pi.smul_apply, smul_eq_mul, mul_comm] using ht
   change Matrix.det M ≠ 0
   rw [hfactor, Matrix.det_mul]
   exact mul_ne_zero hBdet hQdet
+
+private theorem funLeft_sample_eq_matrix_row {d : ℕ} (F : ℍ → Fin d → ℂ) :
+    (⇑(LinearMap.funLeft ℂ ℂ (canonicalCuspSample (d := d))) ∘ fun i τ ↦ F τ i) =
+      Matrix.row (fun i j : Fin d ↦ F (canonicalCuspSample j) i) := by
+  funext i j
+  simp only [Function.comp_apply, LinearMap.funLeft_apply]
+  exact (Matrix.row_apply (fun i j : Fin d ↦ F (canonicalCuspSample j) i) i j).symm
 
 /-- The canonical combined seed has linearly independent coordinate functions.  The finite
 evaluation map at the canonical imaginary samples detects this through the nonsingular
@@ -104,9 +142,8 @@ theorem TranslationEigenbasis.linearIndependent_poincareEigenSeed_components {d 
     {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ) :
     LinearIndependent ℂ fun i : Fin d ↦
       fun τ : ℍ ↦ poincareEigenSeed E E.canonicalOffset τ i := by
-  apply LinearIndependent.of_comp (LinearMap.funLeft ℂ ℂ E.canonicalCuspSample)
-  change LinearIndependent ℂ (Matrix.row fun i j : Fin d ↦
-    poincareEigenSeed E E.canonicalOffset (E.canonicalCuspSample j) i)
+  apply LinearIndependent.of_comp (LinearMap.funLeft ℂ ℂ canonicalCuspSample)
+  rw [funLeft_sample_eq_matrix_row (poincareEigenSeed E E.canonicalOffset)]
   exact Matrix.linearIndependent_rows_of_det_ne_zero
     E.det_poincareEigenSeed_canonicalCuspSample_ne_zero
 
@@ -168,11 +205,9 @@ theorem seed_T_zpow_smul {d : ℕ} (ρ : FullModularGroupRepresentation d)
     (P := fun γ : SL(2, ℤ) ↦ ∀ z : ℍ, seed (γ • z) = ρ γ (seed z)) ?_ ?_ ?_ n τ
   · simp
   · intro γ hγ z
-    rw [mul_smul, hT, hγ, map_mul]
-    rfl
+    rw [mul_smul, hT, hγ, map_mul, mul_apply_eq_comp]
   · intro γ hγ z
-    rw [mul_smul, seed_T_inv_smul ρ seed hT, hγ, map_mul]
-    rfl
+    rw [mul_smul, seed_T_inv_smul ρ seed hT, hγ, map_mul, mul_apply_eq_comp]
 
 /-- The combined eigenbasis seed is covariant under every integral translation. -/
 theorem poincareEigenSeed_T_zpow_smul {d : ℕ} (ρ : FullModularGroupRepresentation d)
@@ -182,25 +217,25 @@ theorem poincareEigenSeed_T_zpow_smul {d : ℕ} (ρ : FullModularGroupRepresenta
   seed_T_zpow_smul ρ (poincareEigenSeed E offset)
     (poincareEigenSeed_T_smul ρ E offset) n τ
 
-/-- Left translation by any integral power does not change the automorphy denominator. -/
-@[simp]
-theorem denom_T_zpow_mul (n : ℤ) (γ : SL(2, ℤ)) (τ : ℍ) :
-    denom ((T : GL (Fin 2) ℝ) ^ n * (γ : GL (Fin 2) ℝ)) τ = denom (γ : GL (Fin 2) ℝ) τ := by
-  change denom (SpecialLinearGroup.mapGL ℝ T ^ n * SpecialLinearGroup.mapGL ℝ γ) τ =
-    denom (SpecialLinearGroup.mapGL ℝ γ) τ
-  rw [← map_zpow, ← map_mul, Matrix.SpecialLinearGroup.denom_mapGL_mul (T ^ n) γ τ]
-  rw [_root_.ModularGroup.denom_mapGL (T ^ n)]
-  simp [coe_T_zpow]
-
 /-- A Poincare summand written for a specified group representative. -/
 noncomputable def poincareTermAt {d : ℕ} (ρ : FullModularGroupRepresentation d) (k : ℤ)
     (seed : ℍ → Fin d → ℂ) (γ : SL(2, ℤ)) (τ : ℍ) : Fin d → ℂ :=
   denom γ τ ^ (-k) • ρ γ⁻¹ (seed (γ • τ))
 
+/-- Evaluation of a summand in a specified representative. -/
+theorem poincareTermAt_apply {d : ℕ} (ρ : FullModularGroupRepresentation d) (k : ℤ)
+    (seed : ℍ → Fin d → ℂ) (γ : SL(2, ℤ)) (τ : ℍ) :
+    poincareTermAt ρ k seed γ τ = denom γ τ ^ (-k) • ρ γ⁻¹ (seed (γ • τ)) := by rfl
+
 /-- One term of the vector-valued Poincare series, indexed by a primitive bottom row. -/
 noncomputable def poincareTerm {d : ℕ} (ρ : FullModularGroupRepresentation d) (k : ℤ)
     (seed : ℍ → Fin d → ℂ) (cd : PrimitiveBottomRow) (τ : ℍ) : Fin d → ℂ :=
   poincareTermAt ρ k seed cd.completion τ
+
+/-- The summand indexed by a primitive row uses its chosen completion. -/
+theorem poincareTerm_apply {d : ℕ} (ρ : FullModularGroupRepresentation d) (k : ℤ)
+    (seed : ℍ → Fin d → ℂ) (cd : PrimitiveBottomRow) (τ : ℍ) :
+    poincareTerm ρ k seed cd τ = poincareTermAt ρ k seed cd.completion τ := by rfl
 
 /-- Polynomial representative growth and a uniform seed bound give the basic pointwise
 majorant for one Poincare summand. -/
@@ -220,9 +255,11 @@ theorem norm_poincareTerm_le_of_polynomialGrowth_of_seed_bound {d : ℕ}
           ‖seed (cd.completion • τ)‖ :=
       (ρ cd.completion⁻¹).toContinuousLinearMap.le_opNorm _
     _ ≤ (C * ‖cd.val‖ ^ m) * B :=
-      mul_le_mul (hgrowth.right cd) (hseed (cd.completion • τ))
-        (norm_nonneg _) (mul_nonneg hgrowth.left (by positivity))
-    _ = C * ‖cd.val‖ ^ m * B := rfl
+      mul_le_mul (((hasPolynomialCompletionGrowth_iff ρ m C).mp hgrowth).2 cd)
+        (hseed (cd.completion • τ))
+        (norm_nonneg _)
+        (mul_nonneg ((hasPolynomialCompletionGrowth_iff ρ m C).mp hgrowth).1 (by positivity))
+    _ = C * ‖cd.val‖ ^ m * B := by rfl
 
 /-- The pointwise majorant for the combined eigenbasis seed with nonnegative frequencies. -/
 theorem norm_poincareEigenTerm_le_of_polynomialGrowth {d : ℕ}
@@ -264,7 +301,8 @@ theorem norm_poincareEigenTerm_le_on_verticalStrip {d : ℕ}
           (C * ∑ j, ‖E.basis j‖) := by ring
     _ ≤ ((EisensteinSeries.r ⟨⟨A, B⟩, hB⟩ ^ (-(k : ℝ)) * ‖cd.val‖ ^ (-k)) *
           ‖cd.val‖ ^ m) * (C * ∑ j, ‖E.basis j‖) := by
-      apply mul_le_mul_of_nonneg_right _ (mul_nonneg hgrowth.left (by positivity))
+      have hC := ((hasPolynomialCompletionGrowth_iff ρ m C).mp hgrowth).1
+      apply mul_le_mul_of_nonneg_right _ (mul_nonneg hC (by positivity))
       exact mul_le_mul_of_nonneg_right hdenom (by positivity)
     _ = (EisensteinSeries.r ⟨⟨A, B⟩, hB⟩ ^ (-(k : ℝ)) *
           (C * ∑ j, ‖E.basis j‖)) *
@@ -289,7 +327,7 @@ theorem poincareTermAt_component_mdifferentiable {d : ℕ}
     ((ρ γ⁻¹).toContinuousLinearMap.contMDiff.mdifferentiable one_ne_zero).comp hcomp
   have hcoord : MDiff fun τ ↦ ρ γ⁻¹ (seed (γ • τ)) j :=
     mdifferentiable_pi_space_iff.mp hrep j
-  change MDiff fun τ : ℍ ↦ denom γ τ ^ (-k) * (ρ γ⁻¹ (seed (γ • τ))) j
+  simp only [poincareTermAt, Pi.smul_apply, smul_eq_mul]
   exact (UpperHalfPlane.mdifferentiable_denom_zpow (γ : GL (Fin 2) ℝ) (-k)).mul hcoord
 
 /-- A summand is independent of left translation of its representative whenever its seed is
@@ -361,36 +399,25 @@ theorem tendsto_poincareEigenTerm_parityWeight_zero {d : ℕ}
     (ρ : FullModularGroupRepresentation d) (k : ℤ) (E : TranslationEigenbasis ρ)
     (cd : PrimitiveBottomRow) (hc : cd.val 0 ≠ 0) (j : Fin d) :
     Filter.Tendsto (fun n : ℕ ↦ poincareTerm ρ (parityWeight k n)
-      (poincareEigenSeed E E.canonicalOffset) cd (E.canonicalCuspSample j))
+      (poincareEigenSeed E E.canonicalOffset) cd (canonicalCuspSample j))
       Filter.atTop (𝓝 0) := by
-  let z : ℂ := denom cd.completion (E.canonicalCuspSample j)
+  let z : ℂ := denom cd.completion (canonicalCuspSample j)
   let v : Fin d → ℂ := ρ cd.completion⁻¹
     (poincareEigenSeed E E.canonicalOffset
-      (cd.completion • E.canonicalCuspSample j))
-  have hz : z ≠ 0 := denom_ne_zero cd.completion (E.canonicalCuspSample j)
+      (cd.completion • canonicalCuspSample j))
   have hznorm : 1 < ‖z‖ :=
-    cd.one_lt_norm_denom_completion_canonicalCuspSample E hc j
-  have hinv : ‖z⁻¹‖ < 1 := by
-    rw [norm_inv]
-    exact inv_lt_one_of_one_lt₀ hznorm
-  have hbase : ‖(z⁻¹) ^ 2‖ < 1 := by
-    rw [norm_pow]
-    exact pow_lt_one₀ (norm_nonneg _) hinv (by norm_num)
-  have hp : Filter.Tendsto (fun n : ℕ ↦ ((z⁻¹) ^ 2) ^ n) Filter.atTop (𝓝 0) :=
-    tendsto_pow_atTop_nhds_zero_of_norm_lt_one hbase
+    cd.one_lt_norm_denom_completion_canonicalCuspSample hc j
+  have hweight : Filter.Tendsto (parityWeight k) Filter.atTop Filter.atTop := by
+    refine Filter.tendsto_atTop_mono' _ ?_ tendsto_natCast_atTop_atTop
+    filter_upwards [Filter.eventually_ge_atTop k.natAbs] with n hn
+    dsimp [parityWeight]
+    omega
   have hscalar : Filter.Tendsto (fun n : ℕ ↦ z ^ (-(parityWeight k n)))
       Filter.atTop (𝓝 0) := by
-    have hconst : Filter.Tendsto (fun _ : ℕ ↦ z ^ (-k)) Filter.atTop (𝓝 (z ^ (-k))) :=
-      tendsto_const_nhds
-    have hmul : Filter.Tendsto
-        (fun n : ℕ ↦ z ^ (-k) * ((z⁻¹) ^ 2) ^ n) Filter.atTop (𝓝 0) := by
-      simpa using hconst.mul hp
-    convert hmul using 1
-    · funext n
-      rw [show -(parityWeight k n) = -k + (-2) * (n : ℤ) by
-        simp [parityWeight]; ring]
-      rw [zpow_add₀ hz, _root_.zpow_mul]
-      simp
+    rw [tendsto_zero_iff_norm_tendsto_zero]
+    simp only [norm_zpow]
+    exact (TauCeti.tendsto_zpow_atBot_nhds_zero_of_one_lt hznorm).comp
+      (Filter.tendsto_neg_atTop_atBot.comp hweight)
   simpa only [poincareTerm, poincareTermAt, z, v, zero_smul] using
     hscalar.smul_const v
 
@@ -400,14 +427,14 @@ theorem norm_poincareEigenTerm_parityWeight_le {d : ℕ}
     (ρ : FullModularGroupRepresentation d) (k : ℤ) (E : TranslationEigenbasis ρ)
     (cd : PrimitiveBottomRow) (j : Fin d) (n : ℕ) :
     ‖poincareTerm ρ (parityWeight k n) (poincareEigenSeed E E.canonicalOffset)
-        cd (E.canonicalCuspSample j)‖ ≤
+        cd (canonicalCuspSample j)‖ ≤
       ‖poincareTerm ρ k (poincareEigenSeed E E.canonicalOffset)
-        cd (E.canonicalCuspSample j)‖ := by
+        cd (canonicalCuspSample j)‖ := by
   unfold poincareTerm poincareTermAt
   rw [norm_smul, norm_smul, norm_zpow, norm_zpow]
   apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
   apply zpow_le_zpow_right₀
-  · exact cd.one_le_norm_denom_completion_canonicalCuspSample E j
+  · exact cd.one_le_norm_denom_completion_canonicalCuspSample j
   · simp [parityWeight]
 
 /-- Right reindexing can use any seed covariant under integral translations. -/
@@ -455,7 +482,13 @@ noncomputable def poincareSeries {d : ℕ} (ρ : FullModularGroupRepresentation 
     (seed : ℍ → Fin d → ℂ) (τ : ℍ) : Fin d → ℂ :=
   ∑' cd : PrimitiveBottomRow, poincareTerm ρ k seed cd τ
 
-/-- A summable Poincare series has the expected vector-valued modular covariance. -/
+/-- Evaluation of the Poincare series as a sum over primitive rows. -/
+theorem poincareSeries_apply {d : ℕ} (ρ : FullModularGroupRepresentation d) (k : ℤ)
+    (seed : ℍ → Fin d → ℂ) (τ : ℍ) :
+    poincareSeries ρ k seed τ = ∑' cd : PrimitiveBottomRow, poincareTerm ρ k seed cd τ := by rfl
+
+/-- A summable Poincare series is modular covariant if its seed is covariant under all
+integral translations. -/
 theorem poincareSeries_smul_of_summable_of_covariant {d : ℕ}
     (ρ : FullModularGroupRepresentation d) (k : ℤ) (seed : ℍ → Fin d → ℂ)
     (hseed : ∀ (n : ℤ) (z : ℍ), seed (T ^ n • z) = ρ (T ^ n) (seed z))
@@ -477,7 +510,7 @@ theorem poincareSeries_smul_of_summable_of_covariant {d : ℕ}
         denom B τ ^ k • ρ B (poincareTerm ρ k seed (e cd) τ) := by
     calc
       poincareTerm ρ k seed cd (B • τ) =
-          poincareTermAt ρ k seed cd.completion (B • τ) := rfl
+          poincareTermAt ρ k seed cd.completion (B • τ) := by rfl
       _ = denom B τ ^ k • ρ B
           (poincareTermAt ρ k seed (cd.completion * B) τ) :=
         poincareTermAt_smul ρ k seed cd.completion B τ
@@ -517,26 +550,19 @@ theorem poincareEigenSeries_smul_of_summable {d : ℕ}
   poincareSeries_smul_of_summable_of_covariant ρ k (poincareEigenSeed E offset)
     (poincareEigenSeed_T_zpow_smul ρ E offset) B τ hsum
 
-/-- Extension of a Poincare term to the open upper half-plane in `ℂ`, used by Mathlib's native
-locally-uniform summability API. -/
-noncomputable def poincareTermOn {d : ℕ} (ρ : FullModularGroupRepresentation d) (k : ℤ)
-    (seed : ℍ → Fin d → ℂ) (cd : PrimitiveBottomRow) (z : ℂ) : Fin d → ℂ :=
-  if hz : 0 < z.im then poincareTerm ρ k seed cd ⟨z, hz⟩ else 0
-
-/-- The complex extension of a Poincare summand is differentiable at every point of the upper
-half-plane when the seed components are holomorphic. -/
-theorem poincareTermOn_differentiableAt {d : ℕ}
+/-- A represented Poincare summand is differentiable in the complex chart on the upper
+half-plane if its seed components are holomorphic. -/
+private theorem poincareTerm_differentiableAt_comp_ofComplex {d : ℕ}
     (ρ : FullModularGroupRepresentation d) (k : ℤ) (seed : ℍ → Fin d → ℂ)
     (hseed : ∀ j, MDiff fun τ ↦ seed τ j) (cd : PrimitiveBottomRow)
-    (z : ℂ) (hz : 0 < z.im) : DifferentiableAt ℂ (poincareTermOn ρ k seed cd) z := by
-  rw [differentiableAt_pi]
-  intro j
-  have h := UpperHalfPlane.mdifferentiableAt_iff.mp
-    (poincareTermAt_component_mdifferentiable ρ k seed hseed cd.completion j ⟨z, hz⟩)
-  apply h.congr_of_eventuallyEq
-  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds hz] with w hw
-  simp [poincareTermOn, poincareTerm,
-    UpperHalfPlane.ofComplex_apply_of_im_pos hw, hw]
+    (z : ℂ) (hz : 0 < z.im) :
+    DifferentiableAt ℂ (poincareTerm ρ k seed cd ∘ UpperHalfPlane.ofComplex) z := by
+  let τ : ℍ := ⟨z, hz⟩
+  have hterm : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, Fin d → ℂ) (poincareTerm ρ k seed cd) := by
+    apply mdifferentiable_pi_space_iff.mpr
+    intro j
+    exact poincareTermAt_component_mdifferentiable ρ k seed hseed cd.completion j
+  exact TauCeti.UpperHalfPlane.mdifferentiableAt_iff_differentiableAt_comp_ofComplex.mp (hterm τ)
 
 /-- Normal convergence on compact subsets of the upper half-plane: on every compact subset, the
 summands admit a summable uniform norm majorant indexed by primitive bottom rows. -/
@@ -544,14 +570,27 @@ def PoincareNormallyConverges {d : ℕ} (ρ : FullModularGroupRepresentation d) 
     (seed : ℍ → Fin d → ℂ) : Prop :=
   ∀ K : Set ℂ, K ⊆ {z : ℂ | 0 < z.im} → IsCompact K →
     ∃ u : PrimitiveBottomRow → ℝ, Summable u ∧
-      ∀ cd : PrimitiveBottomRow, ∀ z ∈ K, ‖poincareTermOn ρ k seed cd z‖ ≤ u cd
+      ∀ cd : PrimitiveBottomRow, ∀ z ∈ K,
+        ‖poincareTerm ρ k seed cd (UpperHalfPlane.ofComplex z)‖ ≤ u cd
+
+/-- Normal convergence gives a summable family of term bounds on each compact subset. -/
+theorem poincareNormallyConverges_iff {d : ℕ}
+    (ρ : FullModularGroupRepresentation d) (k : ℤ) (seed : ℍ → Fin d → ℂ) :
+    PoincareNormallyConverges ρ k seed ↔
+      ∀ K : Set ℂ, K ⊆ {z : ℂ | 0 < z.im} → IsCompact K →
+        ∃ u : PrimitiveBottomRow → ℝ, Summable u ∧
+          ∀ cd : PrimitiveBottomRow, ∀ z ∈ K,
+            ‖poincareTerm ρ k seed cd (UpperHalfPlane.ofComplex z)‖ ≤ u cd :=
+  Iff.rfl
 
 /-- Normal convergence on compact subsets implies locally uniform summability. -/
 theorem PoincareNormallyConverges.summableLocallyUniformlyOn {d : ℕ}
     {ρ : FullModularGroupRepresentation d} {k : ℤ} {seed : ℍ → Fin d → ℂ}
     (h : PoincareNormallyConverges ρ k seed) :
-    SummableLocallyUniformlyOn (poincareTermOn ρ k seed) {z : ℂ | 0 < z.im} :=
-  SummableLocallyUniformlyOn_of_locally_bounded isOpen_upperHalfPlaneSet h
+    SummableLocallyUniformlyOn (fun cd ↦ poincareTerm ρ k seed cd ∘ UpperHalfPlane.ofComplex)
+      {z : ℂ | 0 < z.im} :=
+  SummableLocallyUniformlyOn_of_locally_bounded isOpen_upperHalfPlaneSet
+    ((poincareNormallyConverges_iff ρ k seed).mp h)
 
 /-- Compact-normal convergence supplies the pointwise summability used in the covariance proof. -/
 theorem PoincareNormallyConverges.summable {d : ℕ}
@@ -560,7 +599,7 @@ theorem PoincareNormallyConverges.summable {d : ℕ}
     Summable (fun cd : PrimitiveBottomRow ↦ poincareTerm ρ k seed cd τ) := by
   have hs := h.summableLocallyUniformlyOn.summable
     (show (τ : ℂ) ∈ {z : ℂ | 0 < z.im} from τ.im_pos)
-  simpa [poincareTermOn, τ.im_pos] using hs
+  simpa only [Function.comp_apply, UpperHalfPlane.ofComplex_apply] using hs
 
 /-- A compact-wise majorant by a summable power of the primitive bottom-row norm implies normal
 convergence.  This isolates the analytic topology from the representation-growth estimate. -/
@@ -569,7 +608,7 @@ theorem PoincareNormallyConverges.of_norm_le_rpow {d : ℕ}
     {q : ℝ} (hq : 2 < q)
     (hbound : ∀ K : Set ℂ, K ⊆ {z : ℂ | 0 < z.im} → IsCompact K →
       ∃ D : ℝ, ∀ cd : PrimitiveBottomRow, ∀ z ∈ K,
-        ‖poincareTermOn ρ k seed cd z‖ ≤ D * ‖cd.val‖ ^ (-q)) :
+        ‖poincareTerm ρ k seed cd (UpperHalfPlane.ofComplex z)‖ ≤ D * ‖cd.val‖ ^ (-q)) :
     PoincareNormallyConverges ρ k seed := by
   intro K hK hKc
   obtain ⟨D, hD⟩ := hbound K hK hKc
@@ -598,7 +637,7 @@ theorem poincareEigenSeries_normalConvergence_of_polynomialGrowth {d : ℕ}
   refine ⟨EisensteinSeries.r ⟨⟨A, B⟩, hB⟩ ^ (-(k : ℝ)) *
     (C * ∑ j, ‖E.basis j‖), ?_⟩
   rintro cd z ⟨τ, hτ, rfl⟩
-  simpa [poincareTermOn, τ.im_pos] using
+  simpa only [Function.comp_apply, UpperHalfPlane.ofComplex_apply] using
     (norm_poincareEigenTerm_le_on_verticalStrip ρ k hk0 hgrowth E offset hfreq
       cd τ hB (hABK hτ))
 
@@ -641,22 +680,23 @@ theorem norm_poincareEigenSeries_le_on_verticalStrip {d : ℕ}
       norm_poincareEigenTerm_le_on_verticalStrip ρ k hk0 hgrowth E offset
         hfreq cd τ hB hτ
 
-/-- The canonical Poincare series is uniformly bounded high in the cusp, so it is holomorphic
-(not merely weakly holomorphic) at the cusp.  Translation first moves a point into a fixed
-vertical strip, and diagonalizability bounds the inverse translation uniformly. -/
-theorem poincareCanonicalEigenSeries_isBoundedAtImInfty {d : ℕ}
+/-- The Poincare series with nonnegative frequencies is uniformly bounded high in the cusp.
+Translation moves a point into a fixed vertical strip, and diagonalizability bounds the
+inverse translation uniformly. -/
+theorem poincareEigenSeries_isBoundedAtImInfty {d : ℕ}
     (ρ : FullModularGroupRepresentation d) (k : ℤ) {m : ℕ} {C : ℝ}
     (hk : 2 < (k : ℝ) - (m : ℝ))
     (hgrowth : HasPolynomialCompletionGrowth ρ m C)
-    (E : TranslationEigenbasis ρ) :
-    IsBoundedAtImInfty (poincareSeries ρ k (poincareEigenSeed E E.canonicalOffset)) := by
-  let F := poincareSeries ρ k (poincareEigenSeed E E.canonicalOffset)
+    (E : TranslationEigenbasis ρ) (offset : Fin d → ℤ)
+    (hfreq : ∀ j, 0 ≤ E.shift j + (offset j : ℝ)) :
+    IsBoundedAtImInfty (poincareSeries ρ k (poincareEigenSeed E offset)) := by
+  let F := poincareSeries ρ k (poincareEigenSeed E offset)
   let V :=
     (EisensteinSeries.r ⟨⟨(1 : ℝ), (1 : ℝ)⟩, by norm_num⟩ ^ (-(k : ℝ)) *
       (C * ∑ j, ‖E.basis j‖)) *
     ∑' cd : PrimitiveBottomRow, ‖cd.val‖ ^ (-((k : ℝ) - (m : ℝ)))
-  have hnorm := poincareCanonicalEigenSeries_normalConvergence_of_polynomialGrowth
-    ρ k hk hgrowth E
+  have hnorm := poincareEigenSeries_normalConvergence_of_polynomialGrowth
+    ρ k hk hgrowth E offset hfreq
   obtain ⟨Ct, hCt, htranslate⟩ := E.exists_norm_map_zpow_le
   refine UpperHalfPlane.isBoundedAtImInfty_iff.mpr ⟨Ct * max V 0, 1, ?_⟩
   intro τ hτ
@@ -675,15 +715,15 @@ theorem poincareCanonicalEigenSeries_isBoundedAtImInfty {d : ℕ}
       F τ = F ((T ^ (-n)) • τ') := congrArg F hback
       _ = denom (T ^ (-n) : SL(2, ℤ)) τ' ^ k • ρ (T ^ (-n)) (F τ') :=
         by simpa only [F, map_zpow] using
-          (poincareEigenSeries_smul_of_summable ρ k E E.canonicalOffset
+          (poincareEigenSeries_smul_of_summable ρ k E offset
             (T ^ (-n)) τ' (hnorm.summable τ'))
       _ = ρ (T ^ (-n)) (F τ') := by
         rw [hdenom]
         simp
   have hV : ‖F τ'‖ ≤ V := by
     simpa only [F, V] using
-      norm_poincareEigenSeries_le_on_verticalStrip ρ k hk hgrowth E E.canonicalOffset
-        E.shift_add_canonicalOffset_nonneg (by norm_num) τ' hstrip
+      norm_poincareEigenSeries_le_on_verticalStrip ρ k hk hgrowth E offset
+        hfreq (by norm_num) τ' hstrip
   calc
     ‖F τ‖ = ‖ρ (T ^ (-n)) (F τ')‖ := congrArg norm hcov
     _ ≤ Ct * ‖F τ'‖ := htranslate (-n) (F τ')
@@ -691,16 +731,16 @@ theorem poincareCanonicalEigenSeries_isBoundedAtImInfty {d : ℕ}
     _ ≤ Ct * max V 0 := mul_le_mul_of_nonneg_left (le_max_left V 0) hCt
 
 /-- A concrete weight of prescribed parity lying safely above a polynomial growth degree. -/
-def highPoincareWeight (w : ℤ) (m : ℕ) : ℤ :=
+private def highPoincareWeight (w : ℤ) (m : ℕ) : ℤ :=
   w + 2 * (Int.natAbs w + m + 2)
 
 @[simp]
-theorem highPoincareWeight_mod_two (w : ℤ) (m : ℕ) :
+private theorem highPoincareWeight_mod_two (w : ℤ) (m : ℕ) :
     highPoincareWeight w m % 2 = w % 2 := by
   simp [highPoincareWeight, Int.add_emod]
 
 /-- The explicit high weight lies more than two above the completion-growth degree. -/
-theorem highPoincareWeight_sub_nat_gt_two (w : ℤ) (m : ℕ) :
+private theorem highPoincareWeight_sub_nat_gt_two (w : ℤ) (m : ℕ) :
     2 < (highPoincareWeight w m : ℝ) - (m : ℝ) := by
   cases w with
   | ofNat n =>
@@ -719,23 +759,23 @@ canonical sample tends to the sum of its two horizontal summands. -/
 theorem tendsto_poincareEigenSeries_canonicalCuspSample {d : ℕ}
     (ρ : FullModularGroupRepresentation d) (k w : ℤ) (E : TranslationEigenbasis ρ)
     (hcentral : HasCentralParity ρ w) (hparity : k % 2 = w % 2)
-    (hnorm : PoincareNormallyConverges ρ k
-      (poincareEigenSeed E E.canonicalOffset)) (j : Fin d) :
+    (j : Fin d) (hsum₀ : Summable (fun cd : PrimitiveBottomRow ↦
+      poincareTerm ρ k (poincareEigenSeed E E.canonicalOffset) cd (canonicalCuspSample j))) :
     Filter.Tendsto (fun n : ℕ ↦ poincareSeries ρ (parityWeight k n)
-      (poincareEigenSeed E E.canonicalOffset) (E.canonicalCuspSample j))
+      (poincareEigenSeed E E.canonicalOffset) (canonicalCuspSample j))
       Filter.atTop (𝓝 (2 • poincareEigenSeed E E.canonicalOffset
-        (E.canonicalCuspSample j))) := by
-  let s := poincareEigenSeed E E.canonicalOffset (E.canonicalCuspSample j)
+        (canonicalCuspSample j))) := by
+  let s := poincareEigenSeed E E.canonicalOffset (canonicalCuspSample j)
   let g : PrimitiveBottomRow → (Fin d → ℂ) := fun cd ↦
     (if cd = primitiveBottomRowOne then s else 0) +
       (if cd = primitiveBottomRowNegOne then s else 0)
   have hone : primitiveBottomRowOne ≠ primitiveBottomRowNegOne := by
     intro h
     have hh := congrArg (fun cd : PrimitiveBottomRow ↦ cd.val 1) h
-    norm_num [primitiveBottomRowOne, primitiveBottomRowNegOne] at hh
+    norm_num at hh
   have hab (cd : PrimitiveBottomRow) : Filter.Tendsto
       (fun n : ℕ ↦ poincareTerm ρ (parityWeight k n)
-        (poincareEigenSeed E E.canonicalOffset) cd (E.canonicalCuspSample j))
+        (poincareEigenSeed E E.canonicalOffset) cd (canonicalCuspSample j))
       Filter.atTop (𝓝 (g cd)) := by
     by_cases hpos : cd = primitiveBottomRowOne
     · subst cd
@@ -756,8 +796,8 @@ theorem tendsto_poincareEigenSeries_canonicalCuspSample {d : ℕ}
           (tendsto_poincareEigenTerm_parityWeight_zero ρ k E cd hc j)
   have hsum : Summable (fun cd : PrimitiveBottomRow ↦
       ‖poincareTerm ρ k (poincareEigenSeed E E.canonicalOffset) cd
-        (E.canonicalCuspSample j)‖) :=
-    (hnorm.summable (E.canonicalCuspSample j)).norm
+        (canonicalCuspSample j)‖) :=
+    hsum₀.norm
   have ht := tendsto_tsum_of_dominated_convergence hsum hab
     (Filter.Eventually.of_forall fun n cd ↦
       norm_poincareEigenTerm_parityWeight_le ρ k E cd j n)
@@ -772,22 +812,22 @@ series have linearly independent component functions. -/
 theorem TranslationEigenbasis.exists_parityWeight_independentComponents {d : ℕ}
     {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ) (k w : ℤ)
     (hcentral : HasCentralParity ρ w) (hparity : k % 2 = w % 2)
-    (hnorm : PoincareNormallyConverges ρ k
-      (poincareEigenSeed E E.canonicalOffset)) :
+    (hsum₀ : ∀ j : Fin d, Summable (fun cd : PrimitiveBottomRow ↦
+      poincareTerm ρ k (poincareEigenSeed E E.canonicalOffset) cd (canonicalCuspSample j))) :
     ∃ n : ℕ, LinearIndependent ℂ fun i : Fin d ↦ fun τ : ℍ ↦
       poincareSeries ρ (parityWeight k n)
         (poincareEigenSeed E E.canonicalOffset) τ i := by
   let M : Matrix (Fin d) (Fin d) ℂ := fun i j ↦
-    poincareEigenSeed E E.canonicalOffset (E.canonicalCuspSample j) i
+    poincareEigenSeed E E.canonicalOffset (canonicalCuspSample j) i
   let A : ℕ → Matrix (Fin d) (Fin d) ℂ := fun n i j ↦
     poincareSeries ρ (parityWeight k n) (poincareEigenSeed E E.canonicalOffset)
-      (E.canonicalCuspSample j) i
+      (canonicalCuspSample j) i
   have hA : Filter.Tendsto A Filter.atTop (𝓝 ((2 : ℕ) • M)) := by
     rw [Matrix.tendsto_iff_tendsto_apply]
     intro i j
     exact tendsto_pi_nhds.mp
       (tendsto_poincareEigenSeries_canonicalCuspSample ρ k w E
-        hcentral hparity hnorm j) i
+        hcentral hparity j (hsum₀ j)) i
   have hMdet : Matrix.det M ≠ 0 :=
     E.det_poincareEigenSeed_canonicalCuspSample_ne_zero
   have hlimdet : Matrix.det ((2 : ℕ) • M) ≠ 0 := by
@@ -799,8 +839,9 @@ theorem TranslationEigenbasis.exists_parityWeight_independentComponents {d : ℕ
     exact mul_ne_zero (pow_ne_zero _ (by norm_num)) hMdet
   obtain ⟨n, hn⟩ := (hA.eventually_matrix_det_ne_zero hlimdet).exists
   refine ⟨n, ?_⟩
-  apply LinearIndependent.of_comp (LinearMap.funLeft ℂ ℂ E.canonicalCuspSample)
-  change LinearIndependent ℂ (Matrix.row (A n))
+  apply LinearIndependent.of_comp (LinearMap.funLeft ℂ ℂ canonicalCuspSample)
+  rw [funLeft_sample_eq_matrix_row
+    (poincareSeries ρ (parityWeight k n) (poincareEigenSeed E E.canonicalOffset))]
   exact Matrix.linearIndependent_rows_of_det_ne_zero hn
 
 /-- Normal convergence of holomorphic summands makes every component of the Poincare series
@@ -809,24 +850,15 @@ theorem PoincareNormallyConverges.component_mdifferentiable {d : ℕ}
     {ρ : FullModularGroupRepresentation d} {k : ℤ} {seed : ℍ → Fin d → ℂ}
     (hnorm : PoincareNormallyConverges ρ k seed)
     (hterm : ∀ (cd : PrimitiveBottomRow) (z : ℂ), 0 < z.im →
-      DifferentiableAt ℂ (poincareTermOn ρ k seed cd) z) :
+      DifferentiableAt ℂ (poincareTerm ρ k seed cd ∘ UpperHalfPlane.ofComplex) z) :
     ∀ j, MDiff fun τ ↦ poincareSeries ρ k seed τ j := by
   have hdiff : DifferentiableOn ℂ
-      (fun z ↦ ∑' cd : PrimitiveBottomRow, poincareTermOn ρ k seed cd z)
+      (fun z ↦ ∑' cd : PrimitiveBottomRow, poincareTerm ρ k seed cd (UpperHalfPlane.ofComplex z))
       {z : ℂ | 0 < z.im} :=
     hnorm.summableLocallyUniformlyOn.differentiableOn isOpen_upperHalfPlaneSet hterm
-  intro j
-  rw [UpperHalfPlane.mdifferentiable_iff]
-  refine (differentiableOn_pi.mp hdiff j).congr ?_
-  intro z hz
-  simp only [Function.comp_apply, poincareSeries]
-  apply congrArg (fun v : Fin d → ℂ ↦ v j)
-  apply tsum_congr
-  intro cd
-  rw [poincareTermOn]
-  split
-  · next h => rw [UpperHalfPlane.ofComplex_apply_of_im_pos h]
-  · next h => exact (h hz).elim
+  apply mdifferentiable_pi_space_iff.mp
+  apply TauCeti.UpperHalfPlane.mdifferentiable_iff_differentiableOn_comp_ofComplex.mpr
+  exact hdiff.congr fun z _ ↦ poincareSeries_apply ρ k seed (UpperHalfPlane.ofComplex z)
 
 /-- For a holomorphic seed, normal convergence alone supplies component holomorphy of the
 Poincare series. -/
@@ -836,31 +868,7 @@ theorem PoincareNormallyConverges.component_mdifferentiable_of_seed {d : ℕ}
     (hseed : ∀ j, MDiff fun τ ↦ seed τ j) :
     ∀ j, MDiff fun τ ↦ poincareSeries ρ k seed τ j :=
   hnorm.component_mdifferentiable fun cd z hz ↦
-    poincareTermOn_differentiableAt ρ k seed hseed cd z hz
-
-/-- The component functions of `F` are linearly independent over `ℂ`. -/
-def HasIndependentComponents {d : ℕ} (F : ℍ → Fin d → ℂ) : Prop :=
-  LinearIndependent ℂ fun j : Fin d ↦ fun τ : ℍ ↦ F τ j
-
-/-- A holomorphic vector-valued modular form of weight `k` for `ρ`: holomorphic components,
-the weight-`k` automorphy law, and holomorphy at the cusp in the form of a uniform bound high in
-the upper half-plane.  Exponential cusp growth alone (weak holomorphy) is not sufficient. -/
-structure IsVectorValuedModularForm {d : ℕ} (ρ : FullModularGroupRepresentation d)
-    (k : ℤ) (F : ℍ → Fin d → ℂ) : Prop where
-  component_mdifferentiable : ∀ j, MDiff fun τ ↦ F τ j
-  map_smul : ∀ (γ : SL(2, ℤ)) (τ : ℍ),
-    F (γ • τ) = denom γ τ ^ k • ρ γ (F τ)
-  isBoundedAtImInfty : IsBoundedAtImInfty F
-
-/-- A uniform cusp bound is in particular an exponential cusp bound with zero rate. -/
-theorem IsVectorValuedModularForm.exists_exponential_cusp_bound {d : ℕ}
-    {ρ : FullModularGroupRepresentation d} {k : ℤ} {F : ℍ → Fin d → ℂ}
-    (hF : IsVectorValuedModularForm ρ k F) :
-    ∃ A C Y : ℝ, 0 ≤ A ∧ 0 ≤ C ∧
-      ∀ τ : ℍ, Y ≤ τ.im → ‖F τ‖ ≤ C * Real.exp (A * τ.im) := by
-  obtain ⟨M, Y, hM⟩ := UpperHalfPlane.isBoundedAtImInfty_iff.mp hF.isBoundedAtImInfty
-  refine ⟨0, max M 0, Y, le_rfl, le_max_right M 0, fun τ hτ ↦ ?_⟩
-  simpa using (hM τ hτ).trans (le_max_left M 0)
+    poincareTerm_differentiableAt_comp_ofComplex ρ k seed hseed cd z hz
 
 /-- Normal convergence and a uniform cusp bound assemble the combined eigenbasis Poincare
 series into the holomorphic vector-valued modular form used by the existence theorem. -/
@@ -876,16 +884,6 @@ theorem poincareEigenSeries_isVectorValuedModularForm {d : ℕ}
   map_smul γ τ := poincareEigenSeries_smul_of_summable ρ k E offset γ τ
     (hnorm.summable τ)
   isBoundedAtImInfty := hbounded
-
-/-- Every holomorphic vector-valued modular form with semisimple unit-circle translation has a
-genuine finite-principal-part expansion in the coordinates of any supplied translation
-eigenbasis `E`. -/
-theorem IsVectorValuedModularForm.exists_semisimpleCuspExpansion {d : ℕ}
-    {ρ : FullModularGroupRepresentation d} {k : ℤ} {F : ℍ → Fin d → ℂ}
-    (hF : IsVectorValuedModularForm ρ k F) (E : TranslationEigenbasis ρ) :
-    Nonempty (SemisimpleCuspExpansion E F) :=
-  exists_semisimpleCuspExpansion_of_exponential_cusp_bound hF.component_mdifferentiable
-    (fun τ ↦ by simpa [denom_apply] using hF.map_smul T τ) hF.exists_exponential_cusp_bound E
 
 /-- Complete output of the high-weight Poincare construction.
 
@@ -938,7 +936,8 @@ theorem exists_highWeightPoincareForm {d : ℕ}
     poincareCanonicalEigenSeries_normalConvergence_of_polynomialGrowth
       ρ k₀ hk₀ hgrowth E
   obtain ⟨n, hind⟩ := E.exists_parityWeight_independentComponents
-    k₀ w hcentral (highPoincareWeight_mod_two w m) hnorm₀
+    k₀ w hcentral (highPoincareWeight_mod_two w m)
+    (fun j ↦ hnorm₀.summable (canonicalCuspSample j))
   let k := parityWeight k₀ n
   have hk : 2 < (k : ℝ) - (m : ℝ) := by
     have hle : (k₀ : ℝ) ≤ (k : ℝ) := by
@@ -951,7 +950,8 @@ theorem exists_highWeightPoincareForm {d : ℕ}
       (poincareEigenSeed E E.canonicalOffset) :=
     poincareCanonicalEigenSeries_normalConvergence_of_polynomialGrowth
       ρ k hk hgrowth E
-  have hbounded := poincareCanonicalEigenSeries_isBoundedAtImInfty ρ k hk hgrowth E
+  have hbounded := poincareEigenSeries_isBoundedAtImInfty ρ k hk hgrowth E
+    E.canonicalOffset E.shift_add_canonicalOffset_nonneg
   have hform := poincareEigenSeries_isVectorValuedModularForm
     ρ k E E.canonicalOffset hnorm hbounded
   obtain ⟨hexp⟩ := hform.exists_semisimpleCuspExpansion E
@@ -965,9 +965,9 @@ theorem exists_highWeightPoincareForm {d : ℕ}
     two_lt_weight_sub_growthDegree := hk
     normallyConverges := hnorm
     toFun := poincareSeries ρ k (poincareEigenSeed E E.canonicalOffset)
-    toFun_eq := rfl
+    toFun_eq := by rfl
     isVectorValuedModularForm := hform
-    independent_components := hind
+    independent_components := (hasIndependentComponents_iff _).mpr hind
     cuspExpansion := hexp }⟩
   simpa only [k, k₀, parityWeight_emod_two] using highPoincareWeight_mod_two w m
 

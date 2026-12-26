@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 import TauCeti.Algebra.Field.LinearFractional
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # The Möbius-action conjugation at a positive determinant
@@ -344,6 +345,7 @@ theorem mem_transformationLawSubgroup {k : ℤ} {f : ℍ → ℂ} {g : SL(2, ℝ
       ∀ τ : ℍ, f (g • τ) = denom (Matrix.SpecialLinearGroup.mapGL ℝ g) τ ^ k * f τ :=
   Iff.rfl
 
+
 end TauCeti.UpperHalfPlane
 
 namespace ModularGroup
@@ -362,6 +364,15 @@ theorem denom_mapGL (γ : SL(2, ℤ)) (z : ℂ) :
   simp only [denom, Matrix.SpecialLinearGroup.mapGL_coe_matrix, algebraMap_int_eq,
     Matrix.SpecialLinearGroup.map_apply_coe, Int.coe_castRingHom, Matrix.map_apply,
     Complex.ofReal_intCast]
+
+/-- Left translation by any integral power does not change the automorphy denominator. -/
+@[simp]
+theorem denom_T_zpow_mul (n : ℤ) (γ : SL(2, ℤ)) (τ : ℍ) :
+    denom ((T : GL (Fin 2) ℝ) ^ n * (γ : GL (Fin 2) ℝ)) τ = denom (γ : GL (Fin 2) ℝ) τ := by
+  simp only [Matrix.SpecialLinearGroup.coe_GL_eq_mapGL]
+  rw [← map_zpow, ← map_mul, Matrix.SpecialLinearGroup.denom_mapGL_mul (T ^ n) γ τ]
+  rw [_root_.ModularGroup.denom_mapGL (T ^ n)]
+  simp [coe_T_zpow]
 
 /-- Elements of `SL(2, ℤ)` that agree up to sign act alike on `ℍ`, since `-1` acts trivially
 (`ModularGroup.SL_neg_smul`). This absorbs the sign ambiguity `g = k ∨ g = -k` in the cases of

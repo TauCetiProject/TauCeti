@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
-public import TauCeti.NumberTheory.ModularForms.VectorValued.PoincareExistence.Estimates
+public import TauCeti.NumberTheory.ModularForms.VectorValued.Basic
 import TauCeti.LinearAlgebra.Basis.Diagonal
 
 /-!
@@ -21,7 +20,7 @@ exponential growth at the cusp has an expansion
 coefficients vanishing below `lower j`.
 -/
 
-@[expose] public section
+public section
 
 open Complex Matrix MatrixGroups ModularGroup UpperHalfPlane TauCeti.UpperHalfPlane
 open scoped Manifold MatrixGroups Topology
@@ -52,7 +51,7 @@ theorem TranslationEigenbasis.mdifferentiable_exponentGauge_repr {d : ℕ}
   have hFvec : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, Fin d → ℂ) F :=
     mdifferentiable_pi_space_iff.mpr hF
   have hcoord : MDiff fun τ ↦ E.basis.repr (F τ) j := by
-    change MDiff fun τ ↦ E.basis.coord j (F τ)
+    simp_rw [← Module.Basis.coord_apply]
     exact ((E.basis.coord j).toContinuousLinearMap.contMDiff.mdifferentiable one_ne_zero).comp
       hFvec
   have hexp : MDiff fun τ : ℍ ↦
@@ -67,12 +66,12 @@ negative integral translate of its frequency. -/
 theorem TranslationEigenbasis.exists_isBoundedAtImInfty_exponentGauge_repr {d : ℕ}
     {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ)
     (F : ℍ → Fin d → ℂ)
-    (hbound : ∃ A C Y : ℝ, 0 ≤ A ∧ 0 ≤ C ∧
+    (hbound : ∃ A C Y : ℝ, 0 ≤ C ∧
       ∀ τ : ℍ, Y ≤ τ.im → ‖F τ‖ ≤ C * Real.exp (A * τ.im))
     (j : Fin d) :
     ∃ n : ℤ, IsBoundedAtImInfty
       (exponentGauge 1 ((E.shift j + n : ℝ) : ℂ) (fun τ ↦ E.basis.repr (F τ) j)) := by
-  obtain ⟨A, C, Y, _, hC, hbound⟩ := hbound
+  obtain ⟨A, C, Y, hC, hbound⟩ := hbound
   obtain ⟨n, hn⟩ := exists_int_le (-E.shift j - A / (2 * Real.pi))
   have hr : E.shift j + (n : ℝ) ≤ -A / (2 * Real.pi) := by
     calc
@@ -145,13 +144,25 @@ structure SemisimpleCuspExpansion {d : ℕ} {ρ : FullModularGroupRepresentation
           ((E.shift j : ℂ) + (lower j + n : ℤ)) * (τ : ℂ) * Complex.I))
       ((E.basis.repr (F τ)) j)
 
+/-- Translation covariance makes each shifted eigen-coordinate periodic after gauging. -/
+private theorem TranslationEigenbasis.periodic_exponentGauge_repr {d : ℕ}
+    {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ)
+    {F : ℍ → Fin d → ℂ} (hFT : ∀ τ, F (T • τ) = ρ T (F τ)) (j : Fin d) (n : ℤ) :
+    Function.Periodic ((exponentGauge 1 ((E.shift j + n : ℝ) : ℂ)
+      (fun τ ↦ E.basis.repr (F τ) j)) ∘ UpperHalfPlane.ofComplex) 1 := by
+  refine (periodic_exponentGauge_comp_ofComplex_iff one_ne_zero).mpr fun τ ↦ ?_
+  rw [← modular_T_smul, hFT, E.basis.repr_apply_eq_mul_of_apply_eq_smul E.basis E.map_basis,
+    E.eigenvalue_eq_exp_add_int j n]
+  congr 2
+  ring
+
 /-- A function with holomorphic components, translation covariance, and at most exponential
 growth at the cusp has a genuine finite-principal-part expansion in the coordinates of the
 supplied translation eigenbasis `E`.  This applies to weakly holomorphic forms as well. -/
 theorem exists_semisimpleCuspExpansion_of_exponential_cusp_bound {d : ℕ}
     {ρ : FullModularGroupRepresentation d} {F : ℍ → Fin d → ℂ}
     (hmd : ∀ j, MDiff fun τ ↦ F τ j) (hFT : ∀ τ, F (T • τ) = ρ T (F τ))
-    (hbound : ∃ A C Y : ℝ, 0 ≤ A ∧ 0 ≤ C ∧
+    (hbound : ∃ A C Y : ℝ, 0 ≤ C ∧
       ∀ τ : ℍ, Y ≤ τ.im → ‖F τ‖ ≤ C * Real.exp (A * τ.im))
     (E : TranslationEigenbasis ρ) :
     Nonempty (SemisimpleCuspExpansion E F) := by
@@ -170,13 +181,7 @@ theorem exists_semisimpleCuspExpansion_of_exponential_cusp_bound {d : ℕ}
   intro j τ
   let U : ℂ := Complex.exp
     (2 * Real.pi * (((E.shift j + lower j : ℝ) : ℂ)) * (τ : ℂ) * Complex.I)
-  have hper : Function.Periodic ((exponentGauge 1 ((E.shift j + lower j : ℝ) : ℂ)
-      (fun τ ↦ E.basis.repr (F τ) j)) ∘ UpperHalfPlane.ofComplex) 1 := by
-    refine (periodic_exponentGauge_comp_ofComplex_iff one_ne_zero).mpr fun τ ↦ ?_
-    rw [← modular_T_smul, hFT, E.basis.repr_apply_eq_mul_of_apply_eq_smul E.basis E.map_basis,
-      E.eigenvalue_eq_exp_add_int j (lower j)]
-    congr 2
-    ring
+  have hper := E.periodic_exponentGauge_repr hFT j (lower j)
   have hq := UpperHalfPlane.hasSum_qExpansion (h := (1 : ℝ)) zero_lt_one hper
     (E.mdifferentiable_exponentGauge_repr F hmd j (lower j))
     (hlower j) τ
@@ -206,5 +211,16 @@ theorem exists_semisimpleCuspExpansion_of_exponential_cusp_bound {d : ℕ}
     ring
   rw [hexp]
   ring
+
+/-- Every holomorphic vector-valued modular form with semisimple unit-circle translation has a
+genuine finite-principal-part expansion in the coordinates of any supplied translation
+eigenbasis `E`. -/
+theorem IsVectorValuedModularForm.exists_semisimpleCuspExpansion {d : ℕ}
+    {ρ : FullModularGroupRepresentation d} {k : ℤ} {F : ℍ → Fin d → ℂ}
+    (hF : IsVectorValuedModularForm ρ k F) (E : TranslationEigenbasis ρ) :
+    Nonempty (SemisimpleCuspExpansion E F) :=
+  exists_semisimpleCuspExpansion_of_exponential_cusp_bound hF.component_mdifferentiable
+    (fun τ ↦ by simpa [denom_apply] using hF.map_smul T τ)
+    hF.isBoundedAtImInfty.exists_exponential_cusp_bound E
 
 end TauCeti

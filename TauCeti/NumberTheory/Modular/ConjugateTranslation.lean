@@ -8,6 +8,8 @@ module
 public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
 import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 import TauCeti.NumberTheory.Modular.Relations
 
 /-!
@@ -69,6 +71,25 @@ theorem ModularGroup.eq_T_zpow_or_eq_neg_T_zpow_of_c_eq_zero {g : SL(2, ℤ)}
   · right
     ext i j
     fin_cases i <;> fin_cases j <;> simp [ha, hc, hd, ModularGroup.coe_T_zpow]
+
+/-- Two determinant-one completions with the same bottom row differ by a left translation. -/
+theorem _root_.Matrix.SpecialLinearGroup.exists_eq_T_zpow_mul_of_bottom_row_eq
+    (A B : SL(2, ℤ)) (h0 : A 1 0 = B 1 0) (h1 : A 1 1 = B 1 1) :
+    ∃ n : ℤ, A = ModularGroup.T ^ n * B := by
+  have hcol : ((B⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ).col 0 =
+      ((A⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ).col 0 := by
+    apply funext
+    rw [Fin.forall_fin_two]
+    simp only [Matrix.col_apply, Matrix.SpecialLinearGroup.inv_apply_zero_zero,
+      Matrix.SpecialLinearGroup.inv_apply_one_zero, h0, h1, and_self]
+  obtain ⟨n, hn⟩ := Matrix.SpecialLinearGroup.exists_eq_mul_transvection_of_col_zero_eq hcol
+  have hT : ModularGroup.T ^ n =
+      Matrix.SpecialLinearGroup.transvection (zero_ne_one : (0 : Fin 2) ≠ 1) n := by
+    rw [TauCeti.ModularGroup.T_eq_transvection, Matrix.SpecialLinearGroup.transvection_zpow]
+    simp
+  rw [← hT] at hn
+  refine ⟨-n, ?_⟩
+  simpa only [inv_inv, _root_.mul_inv_rev, _root_.zpow_neg] using congrArg Inv.inv hn
 
 /-- An element of `SL(2, ℤ)` with vanishing lower-left entry is a power of `T` in `PSL(2, ℤ)`. -/
 theorem ModularGroup.exists_coe_eq_T_zpow_of_c_eq_zero {g : SL(2, ℤ)} (hc : g 1 0 = 0) :
@@ -134,7 +155,7 @@ theorem ModularGroup.dvd_of_conj_zpowers_coe_T_zpow_le {a b : ℤ} {g : ConjAct 
         Subgroup.zpowers ((_root_.ModularGroup.T : PSL(2, ℤ)) ^ b) :=
     h ⟨(_root_.ModularGroup.T : PSL(2, ℤ)) ^ a, Subgroup.mem_zpowers _, ConjAct.smul_def _ _⟩
   obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp hmem
-  rw [← zpow_mul] at hk
+  rw [← _root_.zpow_mul] at hk
   exact ⟨k, ModularGroup.eq_of_conj_coe_T_zpow_eq hk.symm⟩
 
 /-- Every cyclic translation subgroup `⟨T ^ k⟩` has infinite index (`index = 0`) in `PSL(2, ℤ)`. -/
