@@ -32,13 +32,15 @@ private theorem continuous_gaugeVelocity_mulVec {u : ℝ → ι → ℂ}
     (B : Matrix ι ι ℂ) (hg : Continuous (fun x ↦ gaugeKernel B x *ᵥ u x)) :
     Continuous (fun x ↦ gaugeVelocity B x *ᵥ u x) := by
   simp_rw [gaugeVelocity_mulVec]
-  exact (continuous_const.matrix_mulVec hg).const_smul _
+  exact ((continuous_const : Continuous (fun _ : ℝ ↦ B)).matrix_mulVec hg).const_smul
+    (-2 * (Real.pi : ℂ) * I)
 
 private theorem continuous_gaugeAcceleration_mulVec {u : ℝ → ι → ℂ}
     (B : Matrix ι ι ℂ) (hg : Continuous (fun x ↦ gaugeKernel B x *ᵥ u x)) :
     Continuous (fun x ↦ gaugeAcceleration B x *ᵥ u x) := by
   simp_rw [gaugeAcceleration_mulVec]
-  exact (continuous_const.matrix_mulVec hg).const_smul _
+  exact ((continuous_const : Continuous (fun _ : ℝ ↦ B ^ 2)).matrix_mulVec hg).const_smul
+    ((-2 * (Real.pi : ℂ) * I) ^ 2)
 
 /-- At positive height, the first gauged vertical derivative is jointly continuously
 differentiable in height and horizontal coordinate. -/
@@ -86,6 +88,7 @@ theorem IsRealAnalytic.gaugeIntegrand_contDiffOn_global {F : ℍ → ι → ℂ}
       (Ioi 0 ×ˢ (Set.univ : Set ℝ)) := hF.contDiffOn_sample
   simpa only [gaugeIntegrand_def] using hk.matrix_mulVec hsample
 
+omit [DecidableEq ι] in
 private theorem contDiffOn_horizontalDerivative {g g' : ℝ × ℝ → ι → ℂ}
     (hg : ContDiffOn ℝ ∞ g (Ioi 0 ×ˢ (Set.univ : Set ℝ)))
     (hderiv : ∀ y : ℝ, 0 < y → ∀ x : ℝ,
@@ -96,8 +99,8 @@ private theorem contDiffOn_horizontalDerivative {g g' : ℝ × ℝ → ι → �
     (hg.fderiv_of_isOpen (isOpen_Ioi.prod isOpen_univ) (by simp)).clm_apply contDiffOn_const
   apply hD.congr
   intro p hp
-  have hgAt := (hg.contDiffAt ((isOpen_Ioi.prod isOpen_univ).mem_nhds hp)).
-    differentiableAt (by simp)
+  have hgAt := (hg.contDiffAt ((isOpen_Ioi.prod isOpen_univ).mem_nhds hp)).differentiableAt
+    (by simp)
   have hpath := hgAt.hasFDerivAt.comp_hasDerivAt p.2
     ((hasDerivAt_const p.2 p.1).prodMk (hasDerivAt_id p.2))
   simpa only [Function.comp_def] using (hderiv p.1 hp.1 p.2).unique hpath
@@ -174,7 +177,8 @@ theorem IsRealAnalytic.continuous_gaugeKernel_mulVec_horizontalDerivative {F : �
   have hg := (hF.gaugeIntegrand_contDiff B hy).continuous
   let v : ℝ → ι → ℂ := fun x ↦ gaugeVelocity B x *ᵥ
     F (UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I))
-  have hv : Continuous v := continuous_gaugeVelocity_mulVec B hg
+  have hv : Continuous v := continuous_gaugeVelocity_mulVec B
+    (hg.congr (gaugeIntegrand_def B F y))
   have heq : (fun x ↦ gaugeKernel B x *ᵥ horizontalDerivative F y x) =
       fun x ↦ gaugeHorizontalDerivative B F y x - v x := by
     funext x
@@ -192,7 +196,8 @@ theorem IsRealAnalytic.continuous_gaugeKernel_mulVec_horizontalSecondDerivative
   have hH1 := hF.continuous_gaugeKernel_mulVec_horizontalDerivative B hy
   let a : ℝ → ι → ℂ := fun x ↦ gaugeAcceleration B x *ᵥ
     F (UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I))
-  have ha : Continuous a := continuous_gaugeAcceleration_mulVec B hg
+  have ha : Continuous a := continuous_gaugeAcceleration_mulVec B
+    (hg.congr (gaugeIntegrand_def B F y))
   let q : ℝ → ι → ℂ := fun x ↦
     gaugeVelocity B x *ᵥ horizontalDerivative F y x
   have hq : Continuous q := continuous_gaugeVelocity_mulVec B hH1
@@ -241,7 +246,8 @@ theorem IsRealAnalytic.integral_gaugeKernel_mulVec_horizontalDerivative {F : ℍ
     funext x
     simpa only [gaugeIntegrand_def] using gaugeVelocity_mulVec B x _
   have hv : IntervalIntegrable v MeasureTheory.volume 0 w :=
-    (continuous_gaugeVelocity_mulVec B hg.continuous).intervalIntegrable 0 w
+    (continuous_gaugeVelocity_mulVec B
+      (hg.continuous.congr (gaugeIntegrand_def B F y))).intervalIntegrable 0 w
   have hr : IntervalIntegrable r MeasureTheory.volume 0 w :=
     (hF.continuous_gaugeKernel_mulVec_horizontalDerivative B hy).intervalIntegrable 0 w
   have hvIntegral : (∫ x in (0 : ℝ)..w, v x) =
@@ -307,7 +313,8 @@ theorem IsRealAnalytic.integral_gaugeKernel_mulVec_horizontalSecondDerivative
   have haEq : a = fun x ↦ c ^ 2 • (B ^ 2 *ᵥ g x) := by
     funext x
     simpa only [g, gaugeIntegrand_def] using gaugeAcceleration_mulVec B x _
-  have ha : Continuous a := continuous_gaugeAcceleration_mulVec B hg.continuous
+  have ha : Continuous a := continuous_gaugeAcceleration_mulVec B
+    (hg.continuous.congr (gaugeIntegrand_def B F y))
   have hqEq : q = fun x ↦ c • (B *ᵥ d x) := by
     funext x
     exact gaugeVelocity_mulVec B x _
