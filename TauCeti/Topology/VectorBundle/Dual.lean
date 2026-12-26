@@ -13,8 +13,10 @@ public import Mathlib.Topology.VectorBundle.Constructions
 # Dual vector-bundle charts
 
 The induced dual-bundle chart reads a functional as its precomposition with the inverse of the
-original bundle chart, and pairs with the original bundle chart by evaluation. This follows from
-Mathlib's hom-bundle chart formula and its inverse law.
+original bundle chart, and pairs with the original bundle chart by evaluation. Its inverse reads a
+model functional as its precomposition with the original bundle chart
+(`TauCeti.dual_trivializationAt_symmL_apply`). This follows from Mathlib's hom-bundle chart formula
+and its inverse law.
 
 Continuous linear functionals separate the points of every fibre of a vector bundle whose model
 fibre has this property (`TauCeti.separatingDual_fiber`), since a trivialization identifies each
@@ -68,6 +70,27 @@ theorem dual_trivializationAt_symm_apply (a : M) {x : M}
     Trivialization.symmL_apply _ hdual] at hφ
   -- The scalar target chart is the identity, so evaluating this equality at v gives the claim.
   simpa [Trivial.eq_trivialization, hx] using congrArg (fun f : StrongDual 𝕜 F ↦ f v) hφ
+
+/-- The inverse of the preferred dual-bundle chart at `a` reads a model functional `φ` as `φ`
+precomposed with the preferred chart of `V` at `a`. Off the base set both sides vanish. -/
+theorem dual_trivializationAt_symmL_apply (a x : M) (φ : StrongDual 𝕜 F) :
+    (trivializationAt (StrongDual 𝕜 F) (fun y ↦ StrongDual 𝕜 (V y)) a).symmL 𝕜 x φ =
+      φ ∘L (trivializationAt F V a).continuousLinearMapAt 𝕜 x := by
+  by_cases hx : x ∈ (trivializationAt F V a).baseSet
+  · have hdual : x ∈ (trivializationAt (StrongDual 𝕜 F)
+        (fun y ↦ StrongDual 𝕜 (V y)) a).baseSet :=
+      (mem_dual_trivializationAt_baseSet V a).2 hx
+    ext v
+    -- Write `v` as the image under the inverse chart of its coordinates.
+    conv_lhs => rw [← (trivializationAt F V a).symmL_continuousLinearMapAt (R := 𝕜) hx v]
+    rw [Trivialization.symmL_apply _ hdual, Trivialization.symmL_apply _ hx]
+    exact dual_trivializationAt_symm_apply V a hx φ _
+  · have hdual : x ∉ (trivializationAt (StrongDual 𝕜 F)
+        (fun y ↦ StrongDual 𝕜 (V y)) a).baseSet :=
+      mt (mem_dual_trivializationAt_baseSet V a).1 hx
+    ext v
+    simp [Trivialization.symmL_apply_of_notMem _ hdual,
+      Trivialization.linearMapAt_def_of_notMem _ hx]
 
 /-- **Continuous linear functionals separate the points of a fibre.** If the continuous linear
 functionals on the model fibre `F` separate its points, then those on each fibre `V x` separate

@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Derivative
+import TauCeti.Algebra.Regular.NatCast
+import TauCeti.NumberTheory.Padics.QuotientTower
 
 /-!
 # Locally polynomial functions of bounded degree
@@ -29,6 +32,9 @@ locally polynomial functions of degree at most `k`.
 The derivative of order `n > N` kills the locally polynomial functions of degree at most `N`
 (`TauCeti.LocallyAnalytic.iterate_derivative_apply_eq_zero`), which is why the condition
 `r < k + 1` cannot be relaxed.
+For `N = 0` the converse holds: a locally analytic function with derivative zero is locally
+polynomial of degree `0` (`TauCeti.LocallyAnalytic.ker_derivative`), that is, locally constant
+(`TauCeti.LocallyAnalytic.derivative_eq_zero_iff_isLocallyConstant`).
 
 ## Main definitions
 
@@ -41,8 +47,14 @@ The derivative of order `n > N` kills the locally polynomial functions of degree
   functions of degree at most `N`.
 * `TauCeti.LocallyAnalytic.map_eval_locallyPolynomial`: for `N = k` finite, their evaluations are
   the functions polynomial of degree at most `k` on the discs of some level.
+* `TauCeti.LocallyAnalytic.mem_locallyPolynomial_zero_iff`: for coefficients without `p`-torsion,
+  the locally polynomial functions of degree `0` are the locally constant ones.
 * `TauCeti.LocallyAnalytic.iterate_derivative_apply_eq_zero`: derivatives of order greater than the
   degree vanish.
+* `TauCeti.LocallyAnalytic.ker_derivative` and
+  `TauCeti.LocallyAnalytic.derivative_eq_zero_iff_isLocallyConstant`: when `p` is invertible, the
+  kernel of `d/dx` is the locally polynomial functions of degree `0`, that is, the locally constant
+  functions.
 
 ## References
 
@@ -140,6 +152,35 @@ theorem map_eval_locallyPolynomial (k : ℕ) :
     obtain ⟨c, hc, rfl⟩ := (mem_locallyPolynomialSubmodule S f).mp hf
     exact ⟨ofStage S h c, ofStage_mem_locallyPolynomial le_rfl hc, eval_ofStage S h c⟩
 
+/-- **The locally polynomial functions of degree `0` are the locally constant ones.** When
+multiplication by `p` on `E` is injective, a locally analytic function is locally polynomial of
+degree `0` exactly when the function it defines is locally constant. -/
+theorem mem_locallyPolynomial_zero_iff (hpE : IsSMulRegular E (p : ℤ_[p]))
+    {f : LocallyAnalytic p S E} :
+    f ∈ locallyPolynomial p E S 0 ↔ IsLocallyConstant (eval S f) := by
+  constructor
+  · rintro ⟨h, k, hk, c, hc, rfl⟩
+    obtain rfl : k = 0 := Nat.le_zero.mp (by exact_mod_cast hk)
+    -- On the disc of `a`, the function is the constant `c (a, 0)`.
+    have heval : ⇑(eval S (ofStage S h c)) = (fun a ↦ c (a, 0)) ∘ PadicInt.toZModPow h := by
+      funext x
+      conv_lhs => rw [← PadicInt.natCast_val_toZModPow_add_mul_snd_discHomeomorph_symm h x]
+      rw [eval_ofStage, eval_polynomial_natCast_val_add_mul S ⟨c, hc⟩]
+      simp
+    rw [heval]
+    exact (IsLocallyConstant.of_discrete _).comp_continuous (PadicInt.continuous_toZModPow h)
+  · intro hf
+    -- A locally constant function is constant on the discs of some level `h`, so it is the
+    -- function of the vector of degree `0` carrying its values.
+    obtain ⟨h, g, hg⟩ := hf.exists_comp_toZModPow_eq
+    let c := (polynomialEquiv (p := p) (h := h) (E := E) S 0).symm fun i ↦ g i.1
+    refine ⟨h, 0, le_rfl, c.val, c.property, eval_injective S hpE ?_⟩
+    ext x
+    rw [← hg]
+    conv_lhs => rw [← PadicInt.natCast_val_toZModPow_add_mul_snd_discHomeomorph_symm h x]
+    rw [eval_ofStage, eval_polynomial_natCast_val_add_mul]
+    simp [c]
+
 section Derivative
 
 variable {𝕜 : Type*} [Field 𝕜] [NeZero (p : 𝕜)] [Module 𝕜 E] [ContinuousConstSMul 𝕜 E]
@@ -153,6 +194,36 @@ theorem iterate_derivative_apply_eq_zero {n : ℕ} (hn : N < n) {f : LocallyAnal
   have hkn : k < n := Nat.cast_lt.mp (hk.trans_lt hn)
   exact iterate_derivative_ofStage_eq_zero 𝕜 fun a j hj ↦
     (mem_polynomialSubmodule 𝕜 c).mp hc a j (hkn.trans_le hj)
+
+variable (𝕜) in
+/-- **The kernel of the derivative is the locally polynomial functions of degree `0`.** -/
+theorem ker_derivative :
+    LinearMap.ker (derivative (p := p) (E := E) 𝕜) = locallyPolynomial p E 𝕜 0 := by
+  have hpE := PadicInt.isSMulRegular_natCast_p_of_module (p := p) 𝕜 (M := E)
+  refine le_antisymm (fun f hf ↦ ?_) fun f hf ↦ ?_
+  · obtain ⟨h, c, rfl⟩ := exists_ofStage 𝕜 f
+    rw [LinearMap.mem_ker, derivative_ofStage, ← map_zero (ofStage 𝕜 h)] at hf
+    have hc := ofStage_injective 𝕜 hpE h hf
+    refine ofStage_mem_locallyPolynomial le_rfl ((mem_polynomialSubmodule 𝕜 c).mpr ?_)
+    intro a n hn
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
+    -- The coefficient of degree `j` of the derivative is `p⁻ʰ (j + 1) c(a, j + 1)`.
+    have hj := DFunLike.congr_fun hc (a, j)
+    rw [AnalyticStage.derivative_apply, zero_apply,
+      smul_eq_zero_iff_right (inv_ne_zero (pow_ne_zero _ (NeZero.ne _))),
+      ← Nat.cast_smul_eq_nsmul ℤ_[p]] at hj
+    exact hpE.natCast_of_coprime_isUnit (fun _ ↦ PadicInt.isUnit_natCast_of_coprime)
+      j.succ_ne_zero (hj.trans (smul_zero _).symm)
+  · rw [LinearMap.mem_ker]
+    simpa using iterate_derivative_apply_eq_zero (n := 1) (by simp) hf
+
+variable (𝕜) in
+/-- **The kernel of the derivative is the locally constant functions.** A locally analytic
+function has derivative zero exactly when it is locally constant. -/
+theorem derivative_eq_zero_iff_isLocallyConstant {f : LocallyAnalytic p 𝕜 E} :
+    derivative 𝕜 f = 0 ↔ IsLocallyConstant (eval 𝕜 f) := by
+  rw [← LinearMap.mem_ker, ker_derivative,
+    mem_locallyPolynomial_zero_iff (PadicInt.isSMulRegular_natCast_p_of_module 𝕜)]
 
 end Derivative
 

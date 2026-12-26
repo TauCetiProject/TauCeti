@@ -10,7 +10,8 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.FieldTheory.IntermediateField.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import Mathlib.Algebra.Module.LinearMap.Rat
+import Mathlib.Algebra.Algebra.Hom.Rat
+import Mathlib.Algebra.Module.Rat
 import Mathlib.FieldTheory.Tower
 
 /-!
@@ -165,9 +166,9 @@ theorem finrank_toSubfield_left {L : Type*} [Field L] [CharZero L] [Algebra ℚ 
       right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl
       map_add' := fun _ _ ↦ rfl }
-  let f : E.toSubfield ≃ₗ[ℚ] E :=
-    { e.toAddEquiv with map_smul' := fun q x ↦ map_rat_smul e.toAddEquiv q x }
-  exact f.finrank_eq
+  -- `convert` identifies the two `ℚ`-module structures on `E`
+  convert Algebra.finrank_eq_of_equiv_equiv (RingEquiv.refl ℚ) e (Subsingleton.elim _ _)
+  exact Subsingleton.elim _ _
 
 variable (K : Type*) {L' L : Type*} [Field K] [Field L'] [Field L] [Algebra K L'] [Algebra K L]
   [Algebra L' L] [IsScalarTower K L' L]
