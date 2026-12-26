@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Tree.LocallyFinite
+public import TauCeti.Combinatorics.Tree.KeptSubtree
 public import TauCeti.Probability.Distributions.SetBernoulli
 import TauCeti.Combinatorics.Tree.Cutset
 import Mathlib.MeasureTheory.Measure.Continuity
@@ -22,6 +22,8 @@ A vertex lies in the root cluster exactly when the finite set of its nonempty pr
 Membership is computed along both constructors of words: appending a letter to a vertex asks for
 one more open edge, and prepending one passes to the cluster of a subtree at a child of the root.
 More generally, the cluster below any of its vertices is the cluster of the subtree there.
+Renumbering the cluster gives the kept tree `T.keptTree ω`, which is finite exactly when the
+cluster is.
 
 The cluster is prefix-closed and is infinite exactly when it reaches every generation.
 Consequently the probabilities of reaching successive generations decrease to the percolation
@@ -73,14 +75,21 @@ theorem mem_rootCluster_iff :
 theorem rootCluster_subset : T.rootCluster ω ⊆ {x | T.IsVertex x} :=
   fun _ hx ↦ (mem_rootCluster_iff.1 hx).1
 
+/-- A vertex belongs to the root cluster exactly when all its nonempty prefixes are open. This is
+the description of the vertices retained by `keptTree`, as in `keptAddress_bijOn`. -/
+theorem mem_rootCluster_iff_forall_prefix :
+    x ∈ T.rootCluster ω ↔ T.IsVertex x ∧ ∀ y, y <+: x → y ≠ [] → y ∈ ω := by
+  refine mem_rootCluster_iff.trans <| and_congr_right fun _ ↦
+    ⟨fun h y hy hne ↦ ?_, fun h k hk hkx ↦ ?_⟩
+  · rw [List.prefix_iff_eq_take.1 hy]
+    exact h y.length (List.length_pos_iff.2 hne) hy.length_le
+  · exact h _ (List.take_prefix k x) (List.ne_nil_of_length_pos (by simp; omega))
+
 /-- An open connection to a vertex also connects each of its prefixes. -/
 theorem mem_rootCluster_of_prefix (hxy : x <+: y) (hy : y ∈ T.rootCluster ω) :
     x ∈ T.rootCluster ω := by
-  obtain ⟨hyT, hyω⟩ := mem_rootCluster_iff.1 hy
-  refine mem_rootCluster_iff.2 ⟨IsVertex.of_prefix hxy hyT, fun k hk1 hkx ↦ ?_⟩
-  obtain ⟨z, rfl⟩ := hxy
-  simpa only [List.take_append_of_le_length hkx] using
-    hyω k hk1 (hkx.trans (by simp))
+  rw [mem_rootCluster_iff_forall_prefix] at hy ⊢
+  exact ⟨IsVertex.of_prefix hxy hy.1, fun z hz ↦ hy.2 z (hz.trans hxy)⟩
 
 /-- A child belongs to the root cluster exactly when its parent does and the edge between them is
 an open edge of the tree. -/
@@ -161,6 +170,11 @@ theorem rootCluster_mono (hω : ω ⊆ ω') : T.rootCluster ω ⊆ T.rootCluster
     mem_rootCluster_iff_coe_image_take_subset.2 ⟨hx, IsVertex.coe_image_take_subset hx⟩
 
 variable (T)
+
+/-- The tree obtained by keeping the open edges is finite exactly when the root cluster is. -/
+theorem isFinite_keptTree_iff_finite_rootCluster (ω : Set (List ℕ)) :
+    (T.keptTree ω).IsFinite ↔ (T.rootCluster ω).Finite := by
+  simp only [isFinite_keptTree_iff, ← mem_rootCluster_iff_forall_prefix, Set.ofPred_mem_eq]
 
 /-- The cluster is infinite exactly when it meets every generation. -/
 theorem infinite_rootCluster_iff (ω : Set (List ℕ)) :
