@@ -45,8 +45,6 @@ vanishes identically as soon as it vanishes on the ball, and `U` need not be con
 * `TauCeti.SeibergWitten.eq_zero_or_forall_ne_zero_of_tendstoLocallyUniformlyOn`: a section with
   `∂bar_a α = 0` that is a locally uniform limit of continuous functions without zeros on an open
   set either vanishes identically or has no zeros there.
-* `TauCeti.SeibergWitten.forall_ne_zero_or_forall_eq_zero_of_tendstoLocallyUniformlyOn`: the
-  corollary that such a limit is nowhere zero or identically zero on the open set.
 
 ## References
 
@@ -116,24 +114,5 @@ theorem eq_zero_or_forall_ne_zero_of_tendstoLocallyUniformlyOn
   -- so `α` vanishes on the ball, hence everywhere by unique continuation
   exact eq_zero_of_covariantDBar_eq_zero_of_eventuallyEq_zero hb hJ hα hdbar
     (eventuallyEq_of_mem (ball_mem_nhds x₀ hδ) hzero)
-
-/-- **Hurwitz's theorem for a flat abelian Higgs pair.** Let `b` be a smooth connection form on a
-finite-dimensional complex space whose curvature is invariant under the complex structure,
-`db(i v, i w) = db(v, w)`, and let `α` be a real-differentiable section with `∂bar_a α = 0` for
-`a = i b`. If `α` is the locally uniform limit, on an open set `U`, of functions `F i` that, for
-infinitely many `i` (frequently along `l`), are continuous and without zeros on `U`, then `α` is
-nowhere zero on `U` or identically zero on `U`. This is the form of
-`TauCeti.SeibergWitten.eq_zero_or_forall_ne_zero_of_tendstoLocallyUniformlyOn` that only speaks
-about `U`. -/
-theorem forall_ne_zero_or_forall_eq_zero_of_tendstoLocallyUniformlyOn
-    {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} (hb : ContDiff ℝ ∞ b)
-    (hJ : ∀ x v w, extDeriv b x ![I • v, I • w] = extDeriv b x ![v, w])
-    {α : V → ℂ} (hα : Differentiable ℝ α)
-    (hdbar : ∀ x, covariantDBar (AlmostComplexStructure.ofComplexModule V) b α x = 0)
-    {U : Set V} (hUo : IsOpen U) {F : ι → V → ℂ} (hconv : TendstoLocallyUniformlyOn F α l U)
-    (hF : ∃ᶠ i in l, ContinuousOn (F i) U ∧ ∀ x ∈ U, F i x ≠ 0) :
-    (∀ x ∈ U, α x ≠ 0) ∨ ∀ x ∈ U, α x = 0 :=
-  (eq_zero_or_forall_ne_zero_of_tendstoLocallyUniformlyOn hb hJ hα hdbar hUo hconv hF).symm.imp
-    id fun h x _ ↦ congrFun h x
 
 end TauCeti.SeibergWitten
