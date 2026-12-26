@@ -177,7 +177,7 @@ theorem tvDist_comp_le_mul (κ : Kernel α β) [IsFiniteKernel κ] {μ ν : Meas
     simp only [measureReal_restrict_apply_univ] at h1 h2
     linarith [h x hx y hy, (abs_le.1 h1).1, (abs_le.1 h2).2]
   have hGm : Measurable G := (hm ht.measurableSet.compl).sub (hm ht.measurableSet)
-  have hint := abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le hmass
+  have hint := abs_integral_sub_integral_le_mul_tvDist_div_two_of_forall_mem_sub_le hmass
     hGm.aestronglyMeasurable hGm.aestronglyMeasurable hμ hν hosc
   rw [hG μ, hG ν] at hint
   rw [ht.tvDist_eq]
