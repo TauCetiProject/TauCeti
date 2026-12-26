@@ -55,6 +55,45 @@ local notation "Ψ" => completedFrobenius hp hq hd hf
 local notation "hD" => isRegular_completed hp hq hd K
 local notation "T" => truncatedSpan K q p
 
+include hp hq hd hdiv in
+/-- The cutoff defining the closed span is sharp. Reduction and adic closure do not
+introduce any individual monomial of exponent at or above the cutoff. -/
+theorem generator_mem_truncatedSpan_iff (m : ℕ) (i : rootExponents p) :
+    Ideal.Quotient.mk (span {D}) (algebraMap B C (generator K q weight i)) ∈ T m ↔
+      (i : ℚ≥0) < m := by
+  have := (algebraMap A K).domain_nontrivial
+  have := IsHausdorff.quotient_span_singleton_of_continuous_division hdiv
+  let c := completedBasis hp hq hd K
+  have h := c.mk_mem_closedSpan_iff (d := δ)
+    {j : rootExponents p | (j : ℚ≥0) < m} (c.b i)
+  simp only [truncatedSpan, Submodule.mem_iInf]
+  simp only [c, completedBasis_b] at h
+  rw [h, ← completedBasis_b hp hq hd]
+  refine ⟨fun hi ↦ Classical.byContradiction fun he ↦ ?_, fun hi j hj ↦ ?_⟩
+  · have h' := hi i he
+    rw [AdicBasis.coord_b_self] at h'
+    have hj : δ ∈ Ring.jacobson A := IsAdicComplete.le_jacobson I (subset_span (by simp))
+    have ht := (eq_top_iff_one _).mpr ((span_singleton_le_iff_mem _).mpr hj
+      (mem_span_singleton.mpr h'))
+    rw [← jacobson_bot, jacobson_eq_top_iff] at ht
+    exact bot_ne_top ht
+  · rw [AdicBasis.coord_b_ne _ (show j ≠ i from fun he ↦ hj (he.symm ▸ hi))]
+    exact dvd_zero _
+
+include hp hq hd hdiv in
+/-- At every step the closed span gains at least the boundary monomial. -/
+theorem strictMono_truncatedSpan : StrictMono (T) := by
+  intro m n hmn
+  refine lt_of_le_of_ne ?_ ?_
+  · unfold truncatedSpan
+    refine iInf_mono fun _ ↦ sup_le_sup (Submodule.span_mono (Set.image_mono ?_)) le_rfl
+    exact fun i hi ↦ lt_trans (show (i : ℚ≥0) < m from hi) (Nat.cast_lt.mpr hmn)
+  intro h
+  have hm := generator_mem_truncatedSpan_iff (K := K) hp hq hd hdiv m
+    (m : rootExponents p)
+  rw [h, generator_mem_truncatedSpan_iff hp hq hd hdiv, Subsemiring.coe_natCast] at hm
+  exact lt_irrefl _ (hm.mp (by exact_mod_cast hmn))
+
 include hdiv in
 /-- The image ring, canonically isomorphic to `C / Fil¹` by
 `Nygaard.quotientFilOneEquivImageRing`, is the entire first block of monomials. -/
