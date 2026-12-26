@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.UniversalProperty
 import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Homogeneous coordinates and the morphism to projective space
@@ -22,6 +23,8 @@ homogeneous coordinates separate the points.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.isHomogeneousCoordinates_comp_projectiveMap`:
+  homogeneous coordinates of a point are homogeneous coordinates of its image in projective space.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.comp_projectiveMap_eq_of_isHomogeneousCoordinates`:
   two points with a common vector of homogeneous coordinates, possibly of two schemes with a line
   bundle and sections each, have the same image under the projective maps.
@@ -56,6 +59,22 @@ namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 variable {X T : Scheme.{u}} (L : InvertibleSheaf X) {R I : Type u} [CommRing R]
   {s : I → Γ(L.obj, ⊤)} (c : R →+* Γ(X, ⊤)) (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
   {x y : T ⟶ X} {v : I → Γ(T, ⊤)}
+
+/-- **Homogeneous coordinates in projective space.** Homogeneous coordinates of a point `x` of `X`
+for the sections `s i` of `L` are homogeneous coordinates of its image under the projective map of
+the `s i`, for the coordinate sections of `𝒪(1)`. -/
+theorem isHomogeneousCoordinates_comp_projectiveMap (hx : x.IsHomogeneousCoordinates L.obj s v) :
+    (x ≫ L.projectiveMap s c hcover).IsHomogeneousCoordinates
+      (Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule I R) 1)
+      (Proj.polynomialCoordinateSection ⊤) v := by
+  have hΦ := (L.projectiveMap s c hcover).isSectionLift_of_iso
+    (L.projectiveMapPullbackTwistingSheafIso s c hcover)
+  refine .of_isSectionLift hΦ ?_
+  convert hx using 1
+  funext i
+  exact (L.projectiveMapPullbackTwistingSheafIso_hom_coordinate s c hcover ⊤
+    (L.projectiveMap s c hcover).preimage_top.ge i).trans
+      (Functor.map_apply_eq_self _ _ _)
 
 /-- A point `x` of `X` and a point `y'` of `Y` with a common vector of homogeneous coordinates, for
 the sections `s i` of `L` on `X` and for the sections `s' i` of `L'` on `Y`, and with the same
