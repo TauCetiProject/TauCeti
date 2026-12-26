@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Martingale.Basic
+public import TauCeti.Probability.Process.Predictable.StrictPast
 public import TauCeti.Probability.Process.SingleJump.Basic
 
 /-!
@@ -26,7 +27,9 @@ The events `A ∩ {s < S}` are those which are decided at a time when the jump h
 Together with the events of the initial σ-algebra they generate the σ-algebra `𝓕_{S−}` of the strict
 past of `S`, so a jump `ξ 1_{S < ∞}` centered given `𝓕_{S−}` gives a martingale. The criterion is
 slightly weaker than this: where `S` is the initial time the process is constant in time, and it
-puts no restriction on `ξ` there.
+puts no restriction on `ξ` there, whereas a jump centered given `𝓕_{S−}` vanishes almost surely
+where `S` is the initial time
+(`MeasureTheory.IsStoppingTime.ae_eq_zero_of_eq_bot_of_condExp_eq_zero`).
 
 The proof identifies the process with the martingale closed by its terminal value: at a time `t` the
 difference `ξ 1_{S < ∞} - ξ 1_{S ≤ t}` is `ξ 1_{t < S < ∞}`, whose integrals over the events of
@@ -160,6 +163,30 @@ theorem martingale_singleJump_iff (hS : IsStoppingTime 𝓕 S)
   exact integral_congr_ae (ae_restrict_of_ae (hM.singleJump_ae_eq_condExp hint s).symm)
 
 end Criterion
+
+/-- **A centered jump vanishes at the initial time.** Let `ξ` be known at the stopping time `S`,
+with `ξ 1_{S < ∞}` integrable and centered given the strict past of `S`. Then `ξ = 0` almost surely
+on `{S = ⊥}`: there `ξ` is known at the initial time, which belongs to the strict past. -/
+theorem IsStoppingTime.ae_eq_zero_of_eq_bot_of_condExp_eq_zero [OrderBot ι] [CompleteSpace E]
+    [SigmaFinite (μ.trim (𝓕.le ⊥))] (hS : IsStoppingTime 𝓕 S)
+    (hξ : StronglyMeasurable[hS.measurableSpace] ξ)
+    (hint : Integrable ({ω | S ω < ⊤}.indicator ξ) μ)
+    (hcond : μ[{ω | S ω < ⊤}.indicator ξ | 𝓕.leftMeasurableSpace S] =ᵐ[μ] 0) :
+    ∀ᵐ ω ∂μ, S ω = ⊥ → ξ ω = 0 := by
+  have := sigmaFiniteTrim_mono (μ := μ) hS.leftMeasurableSpace_le_ambient
+    (𝓕.bot_le_leftMeasurableSpace S)
+  have hA : MeasurableSet[𝓕 ⊥] {ω | S ω ≤ (⊥ : ι)} := hS ⊥
+  have he : {ω | S ω ≤ (⊥ : ι)}.indicator ({ω | S ω < ⊤}.indicator ξ) = singleJump S ξ ⊥ := by
+    rw [← singleJump_eq_indicator, singleJump_indicator_lt_top]
+  have hm : StronglyMeasurable[𝓕.leftMeasurableSpace S] (singleJump S ξ (⊥ : ι)) :=
+    (stronglyAdapted_singleJump hS hξ ⊥).mono (𝓕.bot_le_leftMeasurableSpace S)
+  have h := condExp_indicator (m := 𝓕.leftMeasurableSpace S) hint
+    (𝓕.bot_le_leftMeasurableSpace S _ hA)
+  rw [he, condExp_of_stronglyMeasurable hS.leftMeasurableSpace_le_ambient hm
+    (he ▸ hint.indicator (𝓕.le ⊥ _ hA))] at h
+  filter_upwards [h, hcond] with ω h1 h2 hω
+  have hω' : S ω ≤ (⊥ : ι) := hω.le
+  rwa [singleJump_of_le hω', indicator_of_mem (show ω ∈ {ω | S ω ≤ (⊥ : ι)} from hω'), h2] at h1
 
 section Deterministic
 

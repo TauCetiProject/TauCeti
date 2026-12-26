@@ -11,6 +11,7 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Process.Predictable.StrictPast
 public import TauCeti.Probability.Process.SingleJump.Basic
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Martingale.SingleJump
 import TauCeti.Probability.Process.StoppedValue
@@ -72,32 +73,10 @@ variable {ι Ω E F G : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [Lin
   [NormedAddCommGroup G] [NormedSpace ℝ G]
   {𝓕 : Filtration ι mΩ} {L : ι → Ω → E} {S : Ω → WithTop ι} {ξ : Ω → F} {p q : ℝ≥0∞}
 
-omit [NormedSpace ℝ F] in
-/-- The value at time `t` of a single-jump process at a stopping time `S`, whose size is known at
-time `S`, is already known at time `min S t`. -/
-private theorem IsStoppingTime.stronglyMeasurable_singleJump_min_const (hS : IsStoppingTime 𝓕 S)
-    (hξ : StronglyMeasurable[hS.measurableSpace] ξ) (t : ι) :
-    StronglyMeasurable[(hS.min_const t).measurableSpace] (singleJump S ξ t) := by
-  borelize F
-  have h1 : StronglyMeasurable[hS.measurableSpace] (singleJump S ξ t) :=
-    singleJump_eq_indicator S ξ t ▸ hξ.indicator (hS.measurableSet_le' t)
-  have h2 : StronglyMeasurable[𝓕 t] (singleJump S ξ t) := stronglyAdapted_singleJump hS hξ t
-  refine stronglyMeasurable_iff_measurable_separable.2 ⟨fun A hA ↦ ?_, h1.isSeparable_range⟩
-  rw [hS.measurableSpace_min_const]
-  exact MeasurableSpace.measurableSet_inf.2 ⟨h1.measurable hA, h2.measurable hA⟩
-
 section Product
 
 variable [IsFiniteMeasure μ] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
   [MeasurableSpace ι] [BorelSpace ι] [CompleteSpace E] [CompleteSpace G]
-
-omit [IsFiniteMeasure μ] [CompleteSpace E] [NormedSpace ℝ E] in
-/-- The value at time `t` of a progressive process stopped at `S` is known at time `min S t`. -/
-private theorem stronglyMeasurable_stoppedProcess_min_const [Nonempty ι]
-    (hprog : IsStronglyProgressive 𝓕 L) (hS : IsStoppingTime 𝓕 S) (t : ι) :
-    StronglyMeasurable[(hS.min_const t).measurableSpace] (stoppedProcess L S t) := by
-  rw [stoppedProcess_eq_stoppedValue]
-  simpa only [min_comm] using hprog.stronglyMeasurable_stoppedValue (hS.min_const t)
 
 /-- For `s ≤ t`, the conditional expectation of `B (L_t - L_S, ξ) 1_{S ≤ t}` given the past of
 `max (min S t) s` is `B (L_s - L_S, ξ) 1_{S ≤ s}`. -/
@@ -114,16 +93,17 @@ private theorem Martingale.condExp_bilin_sub_stoppedProcess_singleJump [Nonempty
   have hst' : (s : WithTop ι) ≤ t := WithTop.coe_le_coe.2 hst
   have hle : (hS.min_const t).measurableSpace ≤ hρ.measurableSpace :=
     (hS.min_const t).measurableSpace_mono hρ fun _ ↦ le_max_left _ _
+  have hsub : μ[fun ω ↦ L t ω - stoppedProcess L S t ω | hρ.measurableSpace] =ᵐ[μ]
+      μ[L t | hρ.measurableSpace] - μ[stoppedProcess L S t | hρ.measurableSpace] :=
+    condExp_sub (hL.integrable t) hstop hρ.measurableSpace
   filter_upwards [condExp_bilin_of_stronglyMeasurable_right B
       ((hS.stronglyMeasurable_singleJump_min_const hξ t).mono hle) hint
       ((hL.integrable t).sub hstop),
-    condExp_sub (hL.integrable t) hstop hρ.measurableSpace,
+    hsub,
     hL.stoppedValue_ae_eq_condExp_of_le_const' hprog hcont hρ
       fun _ ↦ max_le (min_le_right _ _) hst'] with ω h1 h2 h3
-  rw [h1]
-  change B (μ[L t - stoppedProcess L S t | hρ.measurableSpace] ω) _ = _
-  rw [h2, Pi.sub_apply, ← h3, condExp_of_stronglyMeasurable hρ.measurableSpace_le
-    ((stronglyMeasurable_stoppedProcess_min_const hprog hS t).mono hle) hstop]
+  rw [h1, h2, Pi.sub_apply, ← h3, condExp_of_stronglyMeasurable hρ.measurableSpace_le
+    ((hprog.stronglyMeasurable_stoppedProcess_min_const hS t).mono hle) hstop]
   rcases le_or_gt (S ω) s with hSs | hsS
   · have h4 : max (min (S ω) t) (s : WithTop ι) = s := max_eq_right ((min_le_left _ _).trans hSs)
     rw [stoppedValue_of_eq (τ := fun ω ↦ max (min (S ω) t) s) h4, singleJump_of_le hSs,
@@ -154,7 +134,7 @@ theorem Martingale.bilin_sub_stoppedProcess_singleJump [Nonempty ι] [p.HolderCo
   have hadp : StronglyAdapted 𝓕
       fun t ω ↦ B (L t ω - stoppedProcess L S t ω) (singleJump S ξ t ω) := fun t ↦
     B.continuous₂.comp_stronglyMeasurable <| ((hL.stronglyAdapted t).sub
-      ((stronglyMeasurable_stoppedProcess_min_const hprog hS t).mono
+      ((hprog.stronglyMeasurable_stoppedProcess_min_const hS t).mono
         ((hS.min_const t).measurableSpace_le_of_le_const fun _ ↦ min_le_right _ _))).prodMk
       (stronglyAdapted_singleJump hS hξ t)
   refine ⟨hadp, fun {s t} hst ↦ ?_⟩
@@ -193,26 +173,12 @@ section StrictPast
 
 variable [OrderBot ι] [CompleteSpace F] [CompleteSpace G] {η : Ω → E}
 
-/-- A known factor keeps a conditional expectation equal to zero, on an event. -/
-private theorem condExp_indicator_bilin_eq_zero {m : MeasurableSpace Ω} (B : E →L[ℝ] F →L[ℝ] G)
-    {A : Set Ω} (hη : StronglyMeasurable[m] (A.indicator η)) (hξint : Integrable (A.indicator ξ) μ)
-    (hint : Integrable (A.indicator fun ω ↦ B (η ω) (ξ ω)) μ)
-    (hcond : μ[A.indicator ξ | m] =ᵐ[μ] 0) :
-    μ[A.indicator fun ω ↦ B (η ω) (ξ ω) | m] =ᵐ[μ] 0 := by
-  have he : (A.indicator fun ω ↦ B (η ω) (ξ ω)) =
-      fun ω ↦ B (A.indicator η ω) (A.indicator ξ ω) := by
-    ext ω
-    by_cases h : ω ∈ A <;> simp [h]
-  rw [he] at hint ⊢
-  filter_upwards [condExp_bilin_of_stronglyMeasurable_left B hη hint hξint, hcond] with ω h1 h2
-  simp [h1, h2]
-
-/-- **Transform of a centered jump.** If the jump `ξ 1_{S < ∞}` is centered given the strict past of
-the stopping time `S`, and `η 1_{S < ∞}` is known strictly before `S`, then
-`B (η, ξ) 1_{[[S, ∞[[}` is a martingale, provided its terminal value is integrable. For example `η`
-can be the value at `S` of a predictable process
+/-- **Transform of a centered jump.** Let `S` be a stopping time and `ξ` a random variable known at
+time `S`, with `ξ 1_{S < ∞}` integrable and centered given the strict past of `S`. If `η 1_{S < ∞}`
+is known strictly before `S`, then `B (η, ξ) 1_{[[S, ∞[[}` is a martingale, provided its terminal
+value is integrable. For example `η` can be the value at `S` of a predictable process
 (`MeasureTheory.IsStronglyPredictable.stronglyMeasurable_indicator_stoppedValue_left`). -/
-theorem martingale_singleJump_bilin [IsFiniteMeasure μ] (B : E →L[ℝ] F →L[ℝ] G)
+theorem martingale_singleJump_bilin [SigmaFiniteFiltration μ 𝓕] (B : E →L[ℝ] F →L[ℝ] G)
     (hS : IsStoppingTime 𝓕 S) (hξ : StronglyMeasurable[hS.measurableSpace] ξ)
     (hη : StronglyMeasurable[𝓕.leftMeasurableSpace S] ({ω | S ω < ⊤}.indicator η))
     (hξint : Integrable ({ω | S ω < ⊤}.indicator ξ) μ)
@@ -223,10 +189,13 @@ theorem martingale_singleJump_bilin [IsFiniteMeasure μ] (B : E →L[ℝ] F →L
       singleJump S fun ω ↦ B ({ω | S ω < ⊤}.indicator η ω) (ξ ω) :=
     singleJump_congr fun ω hω ↦ by
       rw [indicator_of_mem (show ω ∈ {ω | S ω < ⊤} from lt_top_iff_ne_top.2 hω)]
-  have hc := condExp_indicator_bilin_eq_zero B hη hξint hint hcond
+  have hc := TauCeti.MeasureTheory.condExp_indicator_bilin_eq_zero_of_condExp_eq_zero B
+    hη.aestronglyMeasurable hint hξint hcond
   have hi : ({ω | S ω < ⊤}.indicator fun ω ↦ B ({ω | S ω < ⊤}.indicator η ω) (ξ ω)) =
       {ω | S ω < ⊤}.indicator fun ω ↦ B (η ω) (ξ ω) :=
     indicator_congr fun ω hω ↦ by rw [indicator_of_mem hω]
+  have := sigmaFiniteTrim_mono (μ := μ) hS.leftMeasurableSpace_le_ambient
+    (𝓕.bot_le_leftMeasurableSpace S)
   rw [he]
   exact martingale_singleJump_of_condExp_eq_zero hS.leftMeasurableSpace_le_ambient hS
     (B.continuous₂.comp_stronglyMeasurable ((hη.mono hS.leftMeasurableSpace_le).prodMk hξ))
@@ -260,9 +229,10 @@ theorem Martingale.bilin_singleJump_sub (B : E →L[ℝ] F →L[ℝ] G)
   exact h1.add h2
 
 /-- **A martingale whose value at `S` is known strictly before `S` is orthogonal to the centered
-jumps at `S`**: the product `B (L, ξ 1_{[[S, ∞[[})` is a martingale if `ξ 1_{S < ∞}` is centered
-given the strict past of `S` and `L_S 1_{S < ∞}` is almost surely equal to a random variable of the
-strict past. -/
+jumps at `S`**. Let `L` be a right-continuous martingale in `L^p`, `S` a stopping time, and `ξ`
+known at time `S` with `ξ 1_{S < ∞}` in the dual `L^q` and centered given the strict past of `S`. If
+`L_S 1_{S < ∞}` is in `L^p` and almost surely equal to a random variable of the strict past, then
+the product `B (L, ξ 1_{[[S, ∞[[})` is a martingale. -/
 theorem Martingale.bilin_singleJump (B : E →L[ℝ] F →L[ℝ] G)
     (hL : Martingale L 𝓕 μ) (hprog : IsStronglyProgressive 𝓕 L)
     (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (L · ω)) (hLp : ∀ t, MemLp (L t) p μ)
@@ -323,7 +293,8 @@ theorem Martingale.integral_bilin_singleJump (B : E →L[ℝ] F →L[ℝ] G)
   have h2zero : ∫ ω, singleJump S (fun ω ↦ B (η ω) (ξ ω)) t ω ∂μ = 0 := by
     rw [integral_congr_ae (h2.singleJump_ae_eq_condExp hint t), integral_condExp (𝓕.le t),
       ← integral_condExp hS.leftMeasurableSpace_le_ambient,
-      integral_congr_ae (condExp_indicator_bilin_eq_zero B hη hξint hint hcond)]
+      integral_congr_ae (TauCeti.MeasureTheory.condExp_indicator_bilin_eq_zero_of_condExp_eq_zero B
+        hη.aestronglyMeasurable hint hξint hcond)]
     simp
   have hsum : ∫ ω, (B (L t ω) (singleJump S ξ t ω) -
       singleJump S (fun ω ↦ B (stoppedValue L S ω - η ω) (ξ ω)) t ω) ∂μ = 0 := by

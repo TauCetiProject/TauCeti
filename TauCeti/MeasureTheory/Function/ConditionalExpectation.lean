@@ -52,6 +52,9 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
   `μ[f | m] ≤ μ[g | m]`, then `∫⁻ f ≤ ∫⁻ g⁺` over every `m`-measurable set.
 - `condExp_smul_eq_zero_of_condExp_eq_zero`: if `μ[g | m] = 0` and `f` is `m`-measurable, then
   `μ[f • g | m] = 0`.
+- `condExp_bilin_eq_zero_of_condExp_eq_zero` and
+  `condExp_indicator_bilin_eq_zero_of_condExp_eq_zero`: the same for a continuous bilinear map in
+  place of the scalar multiplication, and for its values on an event.
 - `integral_mul_le_of_condExp_le`: if `Z` is a.e. `m`-measurable and `Z * μ[W | m] ≤ K * Z`
   almost everywhere, then `∫ Z * W ≤ K * ∫ Z`.
 - `integral_mul_eq_of_forall_setIntegral_eq`: if `g` is `m`-measurable with the same set integrals
@@ -441,14 +444,43 @@ theorem setLIntegral_ofReal_le_of_condExp_le_condExp {Ω : Type*} {m m₀ : Meas
     exact ofReal_integral_le_lintegral_ofReal
   · simp [condExp_of_not_integrable hg]
 
+/-- If `μ[g | m] = 0` and `f` is a.e. `m`-measurable, then `μ[B f g | m] = 0` for every continuous
+bilinear map `B`. -/
+theorem condExp_bilin_eq_zero_of_condExp_eq_zero {Ω E F G : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G] {m m₀ : MeasurableSpace Ω}
+    {μ : Measure Ω} (B : E →L[ℝ] F →L[ℝ] G) {f : Ω → E} {g : Ω → F}
+    (hf : AEStronglyMeasurable[m] f μ) (hfg : Integrable (fun ω ↦ B (f ω) (g ω)) μ)
+    (hg : Integrable g μ) (hcg : μ[g | m] =ᵐ[μ] 0) :
+    μ[fun ω ↦ B (f ω) (g ω) | m] =ᵐ[μ] 0 := by
+  filter_upwards [condExp_bilin_of_aestronglyMeasurable_left B hf hfg hg, hcg] with ω h₁ h₂
+  simp [h₁, h₂]
+
+/-- If `μ[g 1_A | m] = 0` and `f 1_A` is a.e. `m`-measurable, then `μ[B f g 1_A | m] = 0` for every
+continuous bilinear map `B`. The set `A` is arbitrary, and nothing is asked of `f` and `g` outside
+`A`. -/
+theorem condExp_indicator_bilin_eq_zero_of_condExp_eq_zero {Ω E F G : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [CompleteSpace F] [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+    {m m₀ : MeasurableSpace Ω} {μ : Measure Ω} (B : E →L[ℝ] F →L[ℝ] G) {f : Ω → E} {g : Ω → F}
+    {A : Set Ω} (hf : AEStronglyMeasurable[m] (A.indicator f) μ)
+    (hfg : Integrable (A.indicator fun ω ↦ B (f ω) (g ω)) μ) (hg : Integrable (A.indicator g) μ)
+    (hcg : μ[A.indicator g | m] =ᵐ[μ] 0) :
+    μ[A.indicator fun ω ↦ B (f ω) (g ω) | m] =ᵐ[μ] 0 := by
+  have he : (A.indicator fun ω ↦ B (f ω) (g ω)) =
+      fun ω ↦ B (A.indicator f ω) (A.indicator g ω) := by
+    ext ω
+    by_cases h : ω ∈ A <;> simp [h]
+  rw [he] at hfg ⊢
+  exact condExp_bilin_eq_zero_of_condExp_eq_zero B hf hfg hg hcg
+
 /-- If `μ[g | m] = 0` and `f` is `m`-measurable, then `μ[f • g | m] = 0`: a measurable factor
 times a martingale difference is again a martingale difference. -/
 theorem condExp_smul_eq_zero_of_condExp_eq_zero {Ω E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {m m₀ : MeasurableSpace Ω} {μ : Measure Ω} {f : Ω → ℝ}
+    [NormedSpace ℝ E] [CompleteSpace E] {m _ : MeasurableSpace Ω} {μ : Measure Ω} {f : Ω → ℝ}
     {g : Ω → E} (hf : AEStronglyMeasurable[m] f μ) (hfg : Integrable (f • g) μ)
-    (hg : Integrable g μ) (hcg : μ[g | m] =ᵐ[μ] 0) : μ[f • g | m] =ᵐ[μ] 0 := by
-  filter_upwards [condExp_smul_of_aestronglyMeasurable_left hf hfg hg, hcg] with ω h₁ h₂
-  simp [h₁, h₂]
+    (hg : Integrable g μ) (hcg : μ[g | m] =ᵐ[μ] 0) : μ[f • g | m] =ᵐ[μ] 0 :=
+  condExp_bilin_eq_zero_of_condExp_eq_zero (ContinuousLinearMap.lsmul ℝ ℝ) hf hfg hg hcg
 
 /-- Pulling out an a.e. `m`-measurable factor: if `Z * μ[W | m] ≤ K * Z` almost everywhere,
 then `∫ Z * W ≤ K * ∫ Z`. This holds in particular when `Z ≥ 0` and the conditional mean of `W`

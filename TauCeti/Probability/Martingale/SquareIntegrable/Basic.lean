@@ -10,6 +10,10 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.Probability.Martingale.MaximalInequality.Lp
+import TauCeti.Probability.Process.Predictable.StoppedLeftLim
+import TauCeti.Probability.Process.Progressive
+import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.Stopping
 import TauCeti.Topology.Order.Cadlag
 
 /-!
@@ -37,7 +41,11 @@ surely.
   Doob's `L²` inequality `E[sup_t ‖X_t‖²] ≤ 4 sup_t E[‖X_t‖²]`
   (`IsSquareIntegrable.lintegral_iSup_eNorm_sq_le`), whose left side is finite
   (`IsSquareIntegrable.lintegral_iSup_eNorm_sq_lt_top`), so that almost every path is bounded
-  (`IsSquareIntegrable.ae_iSup_eNorm_lt_top`).
+  (`IsSquareIntegrable.ae_iSup_eNorm_lt_top`). Random variables bounded by this supremum are in `L²`
+  (`IsSquareIntegrable.memLp_two_of_eNorm_le`), in particular the value and the left value of the
+  martingale at a stopping time, on the event that it is finite
+  (`IsSquareIntegrable.memLp_two_indicator_stoppedValue`,
+  `IsSquareIntegrable.memLp_two_indicator_stoppedValue_leftLimProcess`).
 * Constructions: a strongly adapted càdlàg version of `t ↦ E[ξ | ℱ_t]` with `ξ ∈ L²`
   (`MeasureTheory.StronglyAdapted.isSquareIntegrable_of_ae_eq_condExp`), and a càdlàg martingale
   stopped at a fixed time at which its value is in `L²`
@@ -57,12 +65,15 @@ The definition of `IsSquareIntegrable` is that of brownian-motion
 (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2025 Rémy Degenne: file
 `BrownianMotion/StochasticIntegral/SquareIntegrable.lean` by Rémy Degenne, with code by Etienne
-Marion and Yongxi Lin.
+Marion and Yongxi Lin. The statements of `memLp_two_of_eNorm_le`,
+`memLp_two_indicator_stoppedValue` and `memLp_two_indicator_stoppedValue_leftLimProcess` are adapted
+from file `BrownianMotion/MartingaleStructure/PredictableJump.lean` by Rémy Degenne, at the same
+commit.
 -/
 
 public section
 
-open Filter MeasureTheory ProbabilityTheory Topology
+open Filter MeasureTheory ProbabilityTheory Set Topology
 open scoped ENNReal
 
 namespace TauCeti
@@ -245,6 +256,45 @@ theorem ae_iSup_eNorm_lt_top (hX : IsSquareIntegrable X ℱ μ) :
     (ae_of_all _ fun ω ↦ (hX.isCadlag ω).isRightContinuous)
   filter_upwards [ae_lt_top' (hmeas.pow_const 2) hX.lintegral_iSup_eNorm_sq_lt_top.ne] with ω hω
   exact (ENNReal.pow_lt_top_iff.1 hω).resolve_right two_ne_zero
+
+/-- A random variable bounded by the supremum over all times of the norm of a square-integrable
+martingale is in `L²`. -/
+theorem memLp_two_of_eNorm_le {G : Type*} [NormedAddCommGroup G] (hX : IsSquareIntegrable X ℱ μ)
+    {f : Ω → G} (hf : AEStronglyMeasurable f μ) (h : ∀ᵐ ω ∂μ, ‖f ω‖ₑ ≤ ⨆ t, ‖X t ω‖ₑ) :
+    MemLp f 2 μ := by
+  refine hf.memLp_two_iff_lintegral_enorm_sq_lt_top.2
+    ((lintegral_mono_ae ?_).trans_lt hX.lintegral_iSup_eNorm_sq_lt_top)
+  filter_upwards [h] with ω hω using pow_le_pow_left hω 2
+
+/-- The value of a square-integrable martingale at a stopping time `S`, on `{S < ∞}`, is in `L²`.
+The time `S` may be unbounded. -/
+theorem memLp_two_indicator_stoppedValue [Nonempty ι] {S : Ω → WithTop ι}
+    (hX : IsSquareIntegrable X ℱ μ) (hS : IsStoppingTime ℱ S) :
+    MemLp ({ω | S ω < ⊤}.indicator (stoppedValue X S)) 2 μ := by
+  borelize ι
+  have hprog := hX.martingale.stronglyAdapted.isStronglyProgressive_of_isRightContinuous
+    fun ω ↦ (hX.isCadlag ω).isRightContinuous
+  refine hX.memLp_two_of_eNorm_le (((hprog.stronglyMeasurable_stoppedValue hS).indicator
+    hS.measurableSet_lt_top).mono hS.measurableSpace_le).aestronglyMeasurable
+    (.of_forall fun ω ↦ (eNorm_indicator_le_eNorm_self _ _).trans ?_)
+  exact le_iSup (fun t ↦ ‖X t ω‖ₑ) _
+
+/-- The left value of a square-integrable martingale at a stopping time `S`, on `{S < ∞}`, is in
+`L²`. Here `X'` is the process of the left values of `X`, equal to `X` at the initial time. The time
+`S` need not be announced, and may be unbounded. -/
+theorem memLp_two_indicator_stoppedValue_leftLimProcess [OrderBot ι] {X' : ι → Ω → E}
+    {S : Ω → WithTop ι} (hX : IsSquareIntegrable X ℱ μ) (hbot : X' ⊥ = X ⊥)
+    (hX' : ∀ ω s, Tendsto (fun x : Iio s ↦ X x ω) atTop (𝓝 (X' s ω))) (hS : IsStoppingTime ℱ S) :
+    MemLp ({ω | S ω < ⊤}.indicator (stoppedValue X' S)) 2 μ := by
+  have hle (ω : Ω) (s : ι) : ‖X' s ω‖ₑ ≤ ⨆ t, ‖X t ω‖ₑ := by
+    rcases eq_bot_or_bot_lt s with rfl | hs
+    · exact congrFun hbot ω ▸ le_iSup (fun t ↦ ‖X t ω‖ₑ) ⊥
+    · have : Nonempty (Iio s) := ⟨⟨⊥, hs⟩⟩
+      exact le_of_tendsto (hX' ω s).eNorm (.of_forall fun x ↦ le_iSup (fun t ↦ ‖X t ω‖ₑ) x)
+  have hmeas := hX.martingale.stronglyAdapted
+    |>.stronglyMeasurable_indicator_stoppedValue_leftLimProcess hbot hX' S
+  exact hX.memLp_two_of_eNorm_le (hmeas.mono hS.leftMeasurableSpace_le_ambient).aestronglyMeasurable
+    (.of_forall fun ω ↦ (eNorm_indicator_le_eNorm_self _ _).trans (hle ω _))
 
 end IsSquareIntegrable
 

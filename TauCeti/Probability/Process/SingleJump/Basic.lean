@@ -43,7 +43,8 @@ process at time `t` differ by the integral of `ξ 1_{S < ∞}` over `{t < S}`
 (`MeasureTheory.IsStoppingTime.setIntegral_indicator_lt_top_sub_singleJump`). If moreover `ξ` is
 measurable with respect to the σ-algebra `𝓕_S` of events known at time `S`, then `singleJump S ξ`
 is adapted
-(`MeasureTheory.stronglyAdapted_singleJump`).
+(`MeasureTheory.stronglyAdapted_singleJump`), and its value at time `t` is already known at time
+`min S t` (`MeasureTheory.IsStoppingTime.stronglyMeasurable_singleJump_min_const`).
 
 ## References
 
@@ -328,5 +329,20 @@ theorem stronglyAdapted_singleJump {mΩ : MeasurableSpace Ω} [LinearOrder ι] [
     [Zero E] {𝓕 : Filtration ι mΩ} {S : Ω → WithTop ι} {ξ : Ω → E} (hS : IsStoppingTime 𝓕 S)
     (hξ : StronglyMeasurable[hS.measurableSpace] ξ) : StronglyAdapted 𝓕 (singleJump S ξ) :=
   hS.stronglyMeasurable_indicator_le hξ
+
+/-- The value at time `t` of a single-jump process at a stopping time `S`, whose size is known at
+time `S`, is already known at time `min S t`. -/
+theorem IsStoppingTime.stronglyMeasurable_singleJump_min_const {mΩ : MeasurableSpace Ω}
+    [LinearOrder ι] [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E] [Zero E]
+    {𝓕 : Filtration ι mΩ} {S : Ω → WithTop ι} {ξ : Ω → E} (hS : IsStoppingTime 𝓕 S)
+    (hξ : StronglyMeasurable[hS.measurableSpace] ξ) (t : ι) :
+    StronglyMeasurable[(hS.min_const t).measurableSpace] (singleJump S ξ t) := by
+  borelize E
+  have h1 : StronglyMeasurable[hS.measurableSpace] (singleJump S ξ t) :=
+    singleJump_eq_indicator S ξ t ▸ hξ.indicator (hS.measurableSet_le' t)
+  have h2 : StronglyMeasurable[𝓕 t] (singleJump S ξ t) := stronglyAdapted_singleJump hS hξ t
+  refine stronglyMeasurable_iff_measurable_separable.2 ⟨fun A hA ↦ ?_, h1.isSeparable_range⟩
+  rw [hS.measurableSpace_min_const]
+  exact MeasurableSpace.measurableSet_inf.2 ⟨h1.measurable hA, h2.measurable hA⟩
 
 end MeasureTheory
