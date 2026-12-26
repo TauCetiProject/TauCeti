@@ -115,11 +115,14 @@ theorem tsum_moebius_div_sq_coprime {q : ℕ} (hq : q ≠ 0) :
 
 /-- The `n ≤ x` with `d² ∣ n` and `n ≡ a (mod q)`, for `a` coprime to `q`: if `d` is coprime to
 `q` they form one residue class modulo `d² q` and number `x / (d² q)` up to an error less than
-one, and otherwise there are none. -/
+one, and otherwise there are none. (For `d = 0` both the count and the main term are
+zero.) -/
 private theorem abs_card_sq_dvd_and_modEq_sub_lt {q a d : ℕ} (hq : q ≠ 0) (ha : a.Coprime q)
-    (hd : d ≠ 0) {x : ℝ} (hx : 0 ≤ x) :
+    {x : ℝ} (hx : 0 ≤ x) :
     |(#{n ∈ Icc 1 ⌊x⌋₊ | d ^ 2 ∣ n ∧ n ≡ a [MOD q]} : ℝ) -
       (if d.Coprime q then x / q * (1 / (d : ℝ) ^ 2) else 0)| < 1 := by
+  rcases eq_or_ne d 0 with rfl | hd
+  · simp
   split_ifs with hdq
   · have hco : (d ^ 2).Coprime q := hdq.pow_left 2
     have h := Nat.abs_card_Ioc_floor_filter_modEq_sub_div_lt hx
@@ -138,12 +141,14 @@ private theorem abs_card_sq_dvd_and_modEq_sub_lt {q a d : ℕ} (hq : q ≠ 0) (h
     simp [hempty]
 
 /-- The main term `(6 / π²) q⁻¹ ∏_{p ∣ q} (1 - p⁻²)⁻¹ x`, split as the part of its series with
-`d ≤ T` plus `x / q` times the tail. -/
-private theorem mainTerm_eq_sum_add {q : ℕ} (hq : q ≠ 0) (x : ℝ) (T : ℕ) :
+`d ≤ T` plus `x / q` times the tail. (For `q = 0` both sides are zero.) -/
+private theorem mainTerm_eq_sum_add (q : ℕ) (x : ℝ) (T : ℕ) :
     6 / π ^ 2 / q * (∏ p ∈ q.primeFactors, (1 - 1 / (p : ℝ) ^ 2)⁻¹) * x =
       ∑ d ∈ Icc 1 T, (μ d : ℝ) * (if d.Coprime q then x / q * (1 / (d : ℝ) ^ 2) else 0) +
         x / q * ∑' k : ℕ, (if (k + (T + 1)).Coprime q then
           (μ (k + (T + 1)) : ℝ) / ((k + (T + 1) : ℕ) : ℝ) ^ 2 else 0) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp
   have hsplit := (summable_moebius_div_sq_coprime q).sum_Icc_add_tsum_nat_add (by simp) T
   rw [tsum_moebius_div_sq_coprime hq] at hsplit
   rw [show 6 / π ^ 2 / q * (∏ p ∈ q.primeFactors, (1 - 1 / (p : ℝ) ^ 2)⁻¹) * x =
@@ -152,6 +157,15 @@ private theorem mainTerm_eq_sum_add {q : ℕ} (hq : q ≠ 0) (x : ℝ) (T : ℕ)
   congr 1
   refine sum_congr rfl fun d _ ↦ ?_
   split_ifs <;> ring
+
+/-- Modulo `0` the residue class of `a` is `{a}`, so it contains at most one squarefree
+`n ≤ x`. -/
+private theorem card_squarefree_modEq_zero_le_one (a : ℕ) (x : ℝ) :
+    (#{n ∈ Icc 1 ⌊x⌋₊ | Squarefree n ∧ n ≡ a [MOD 0]} : ℝ) ≤ 1 := by
+  have hsub : {n ∈ Icc 1 ⌊x⌋₊ | Squarefree n ∧ n ≡ a [MOD 0]} ⊆
+      {n ∈ Icc 1 ⌊x⌋₊ | n ≡ a [MOD 0]} :=
+    monotone_filter_right _ fun _ _ h ↦ h.2
+  exact_mod_cast (card_le_card hsub).trans (Nat.card_filter_modEq_zero_le_one _ a)
 
 /-- **Squarefree integers in a residue class.** For `a` coprime to `q` and real `x ≥ 0`, the
 number of squarefree `n` with `1 ≤ n ≤ x` and `n ≡ a (mod q)` differs from
@@ -163,16 +177,9 @@ theorem abs_card_squarefree_modEq_sub_le {q a : ℕ} (ha : a.Coprime q) {x : ℝ
         6 / π ^ 2 / q * (∏ p ∈ q.primeFactors, (1 - 1 / (p : ℝ) ^ 2)⁻¹) * x| ≤
       2 * √x + 5 / 3 := by
   rcases eq_or_ne q 0 with rfl | hq
-  · -- Modulo zero the residue class of `a` is `{a}` and the main term vanishes.
-    have hle : (#{n ∈ Icc 1 ⌊x⌋₊ | Squarefree n ∧ n ≡ a [MOD 0]} : ℝ) ≤ 1 := by
-      have hsub : {n ∈ Icc 1 ⌊x⌋₊ | Squarefree n ∧ n ≡ a [MOD 0]} ⊆
-          {n ∈ Icc 1 ⌊x⌋₊ | n ≡ a [MOD 0]} :=
-        fun n hn ↦ by
-          rw [mem_filter] at hn ⊢
-          exact ⟨hn.1, hn.2.2⟩
-      exact_mod_cast (card_le_card hsub).trans (Nat.card_filter_modEq_zero_le_one _ a)
+  · -- Modulo zero the main term vanishes.
     rw [Nat.cast_zero, div_zero, zero_mul, zero_mul, sub_zero, abs_of_nonneg (by positivity)]
-    linarith [Real.sqrt_nonneg x]
+    linarith [Real.sqrt_nonneg x, card_squarefree_modEq_zero_le_one a x]
   set T := ⌊x⌋₊.sqrt
   set g : ℕ → ℝ := fun d ↦ if d.Coprime q then (μ d : ℝ) / (d : ℝ) ^ 2 else 0
   set count : ℕ → ℝ := fun d ↦ #{n ∈ Icc 1 ⌊x⌋₊ | d ^ 2 ∣ n ∧ n ≡ a [MOD q]}
@@ -187,15 +194,14 @@ theorem abs_card_squarefree_modEq_sub_le {q a : ℕ} (ha : a.Coprime q) {x : ℝ
   -- The main term, through the series `∑_{(d, q) = 1} μ(d) / d²` split after `d = T`.
   set tail := ∑' k : ℕ, g (k + (T + 1))
   have hmain : 6 / π ^ 2 / q * (∏ p ∈ q.primeFactors, (1 - 1 / (p : ℝ) ^ 2)⁻¹) * x =
-      ∑ d ∈ Icc 1 T, (μ d : ℝ) * main d + x / q * tail := mainTerm_eq_sum_add hq x T
+      ∑ d ∈ Icc 1 T, (μ d : ℝ) * main d + x / q * tail := mainTerm_eq_sum_add q x T
   -- Each residue class count is within one of its main term.
   have herr : |∑ d ∈ Icc 1 T, (μ d : ℝ) * (count d - main d)| ≤ T := by
     refine (abs_sum_le_sum_abs _ _).trans ?_
     calc ∑ d ∈ Icc 1 T, |(μ d : ℝ) * (count d - main d)|
-        ≤ ∑ _d ∈ Icc 1 T, (1 : ℝ) := sum_le_sum fun d hd ↦
+        ≤ ∑ _d ∈ Icc 1 T, (1 : ℝ) := sum_le_sum fun d _ ↦
           (ArithmeticFunction.abs_moebius_mul_le d _).trans
-            (abs_card_sq_dvd_and_modEq_sub_lt hq ha
-              (Nat.one_le_iff_ne_zero.1 (mem_Icc.1 hd).1) hx).le
+            (abs_card_sq_dvd_and_modEq_sub_lt hq ha hx).le
       _ = T := by simp
   -- The tail of the series is at most `1 / (T + 1/2)`.
   have htail : |tail| ≤ 1 / ((T : ℝ) + 1 / 2) :=
