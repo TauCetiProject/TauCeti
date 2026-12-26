@@ -1065,6 +1065,22 @@ theorem germToFunctionField_affineCoordinate_one :
     TopCat.Presheaf.germ_res_apply, germToFunctionField_affineCoordinate_zero] at h
   exact eq_inv_of_mul_eq_one_right h
 
+/-- The generic germ of the polynomial variable on the first chart is the coordinate. -/
+@[simp]
+theorem germToFunctionField_chartSectionsEquiv_zero_symm_X :
+    (projectiveLine R).germToFunctionField (awayι R 0 ''ᵁ ⊤)
+      ((chartSectionsEquiv R 0).symm X) = coordinateFunction R := by
+  rw [← functionFieldEquiv_symm_X_eq_coordinateFunction, functionFieldEquiv_symm_X]
+
+/-- The generic germ of the polynomial variable on the second chart is the reciprocal coordinate. -/
+@[simp]
+theorem germToFunctionField_chartSectionsEquiv_one_symm_X :
+    (projectiveLine R).germToFunctionField (awayι R 1 ''ᵁ ⊤)
+      ((chartSectionsEquiv R 1).symm X) = (coordinateFunction R)⁻¹ := by
+  rw [chartSectionsEquiv_symm_X_eq_affineCoordinate, ← germToFunctionField_affineCoordinate_one]
+  exact TopCat.Presheaf.germ_res_apply (projectiveLine R).presheaf
+    (eqToHom (image_awayι_top R 1)) _ _ _
+
 end projectiveLine
 
 end TauCeti.AlgebraicGeometry
