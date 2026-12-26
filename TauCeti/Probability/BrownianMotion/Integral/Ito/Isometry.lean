@@ -11,6 +11,7 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.BrownianMotion.Integral.Process
 import TauCeti.Probability.Finance.SimpleStrategy.Energy
 import TauCeti.Probability.Martingale.ContinuousLimit
+import TauCeti.Probability.Process.TendstoUcp
 
 /-!
 # Existence of the Itô integral for square-integrable integrands and the Itô isometry
@@ -113,7 +114,8 @@ private theorem exists_itoIntegralApprox
   have hIto : IsItoIntegral ℱ P W H I :=
     isItoIntegral_of_tendstoInMeasure h (hIpath.mono fun _ hpath ↦ hpath.1) fun t ↦
       tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero (hIlim t).2
-  exact ⟨⟨I, h, hIto, hIp, hIm, fun T ↦ (hIlim T).2, hIunif, φ, hφ,
+  exact ⟨⟨I, h, hIto, hIp, hIm, fun T ↦ (hIlim T).2,
+    fun T ε hε ↦ tendstoUcp_iff_tendsto_measure_exists_lt_norm.1 hIunif T ε hε, φ, hφ,
     hIpath.mono fun _ hpath ↦ hpath.2⟩⟩
 
 /-- **Existence and uniform approximation of the `L²` Brownian Itô integral**: every
