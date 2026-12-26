@@ -106,6 +106,17 @@ theorem homEquiv_comp_abelMorphismOfDegree {P T : Over S}
         ((Functor.representableByUliftFunctorEquiv.symm rD).homEquiv q) :=
   (Functor.representableByUliftFunctorEquiv.symm rD).homEquiv_comp_homOfNatTrans rP _ q
 
+/-- The represented Abel morphism sends the point classifying a divisor `E` to the image of the
+class of `𝒪(E)` in the Picard sheaf. -/
+theorem homEquiv_comp_abelMorphismOfDegree_val {P T : Over S}
+    (rP : (relativePicardDegreeFppfSubfunctor f d).toFunctor.RepresentableBy P) (q : T ⟶ D) :
+    (rP.homEquiv (q ≫ abelMorphismOfDegree f rD rP)).val =
+      (relativePicardToFppfSheaf f).app (op T) (relativePicardAddPresheafMk f (op T)
+        (divisorBundleClass f (rD.homEquiv q).val)) := by
+  rw [homEquiv_comp_abelMorphismOfDegree, ← relativePicardToFppfSheafOfMul_app_mk]
+  exact (abelMapOfDegreeToPicardDegreeFppf_app_val f (rD.homEquiv q)).trans
+    (congrArg _ (abelMap_app_apply f _))
+
 /-- A `T`-point of `Picᵈ` lifts along the represented degree-`d` Abel morphism exactly when its
 class is the class of a relative effective Cartier divisor of degree `d` over `T`. -/
 theorem exists_comp_abelMorphismOfDegree_eq_iff {P T : Over S}

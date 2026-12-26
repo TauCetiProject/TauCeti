@@ -11,7 +11,6 @@ import TauCeti.AlgebraicGeometry.Descent.Fppf
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.NoetherianLifting
 import TauCeti.AlgebraicGeometry.Morphisms.Thickening
-import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.LinearEquivalence
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Smooth.DivisorLift
 import TauCeti.AlgebraicGeometry.PicardFunctor.FinitePresentation
 import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf.Local

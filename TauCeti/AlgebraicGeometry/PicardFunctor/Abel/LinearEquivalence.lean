@@ -20,8 +20,6 @@ their divisors on `X_T` differ by a line bundle from `T`. No section of `f` is a
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.homEquiv_comp_abelMorphismOfDegree_val`: the Picard section classified
-  by the image of a divisor `E` is the class of `𝒪(E)`.
 * `TauCeti.AlgebraicGeometry.abelMap_app_eq_of_comp_abelMorphismOfDegree_eq`: two divisors with the
   same image in `P` have the same class in `Pic(X_T) / Pic(T)`.
 
@@ -43,16 +41,6 @@ variable {S X : Scheme.{u}} (f : X ⟶ S) [IsProper f] [SmoothOfRelativeDimensio
   [GeometricallyConnected f] {d : ℕ} {D P : Over S}
   (rD : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.RepresentableBy D)
   (rP : (relativePicardDegreeFppfSubfunctor f d).toFunctor.RepresentableBy P)
-
-/-- The represented Abel morphism sends the point classifying a divisor `E` to the image of the
-class of `𝒪(E)` in the Picard sheaf. -/
-theorem homEquiv_comp_abelMorphismOfDegree_val {T : Over S} (q : T ⟶ D) :
-    (rP.homEquiv (q ≫ abelMorphismOfDegree f rD rP)).val =
-      (relativePicardToFppfSheaf f).app (op T) (relativePicardAddPresheafMk f (op T)
-        (divisorBundleClass f (rD.homEquiv q).val)) := by
-  rw [homEquiv_comp_abelMorphismOfDegree, ← relativePicardToFppfSheafOfMul_app_mk]
-  exact (abelMapOfDegreeToPicardDegreeFppf_app_val f (rD.homEquiv q)).trans
-    (congrArg _ (abelMap_app_apply f _))
 
 include rP in
 /-- If `f` preserves global functions after every base change, then two divisors with the same image
