@@ -74,13 +74,8 @@ two elements `e, e'` of `H` fixing `m`: both equal `φ(f) • m` for a local uni
 `e'`. -/
 theorem inr_apply_smul_eq_of_smul_eq (φ : CentroidHom H) {m : M} {e e' : H}
     (he : (e : Unitization A H) • m = m) (he' : (e' : Unitization A H) • m = m) :
-    (φ e : Unitization A H) • m = (φ e' : Unitization A H) • m := by
-  classical
-  obtain ⟨f, -, hf⟩ := IsIdempotented.exists_isIdempotentElem {e, e'}
-  have key {e : H} (hfe : f * e = e) (he : (e : Unitization A H) • m = m) :
-      (φ e : Unitization A H) • m = (φ f : Unitization A H) • m := by
-    rw [← hfe, map_mul_right, Unitization.inr_mul, mul_smul, he]
-  rw [key (hf e (by simp)).1 he, key (hf e' (by simp)).1 he']
+    (φ e : Unitization A H) • m = (φ e' : Unitization A H) • m :=
+  inr_map_smul_eq_of_smul_eq φ (map_mul_right φ) he he'
 
 /-- The underlying function of `CentroidHom.moduleEnd`: `m ↦ φ(e) • m` for a chosen local unit `e`
 of `m`. -/
