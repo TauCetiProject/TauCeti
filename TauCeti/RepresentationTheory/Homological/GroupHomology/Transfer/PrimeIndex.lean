@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Transfer.Cyclic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.ReducedSchurMultiplier
 import TauCeti.GroupTheory.Index.Prime.Basic
+import TauCeti.GroupTheory.OrderOfElement.Cauchy
+import TauCeti.RepresentationTheory.Homological.GroupHomology.Finiteness
 
 /-!
 # Integral homology at prime index
@@ -49,9 +51,9 @@ theorem not_dvd_natCard_groupHomology_of_index_prime (hp : H.index.Prime)
     ¬ H.index ∣ Nat.card (groupHomology (Rep.trivial ℤ G ℤ) n) := by
   have : Finite G := H.finite_iff_finite_and_finiteIndex.mpr
     ⟨Nat.finite_of_card_ne_zero (hc.symm.ne_zero_of_ne_one hp.ne_one), ⟨hp.ne_zero⟩⟩
-  obtain ⟨C, hC, hi⟩ := H.exists_isCyclic_and_index_eq_natCard_of_index_prime hp
-  rw [← hi] at hc
-  exact hp.coprime_iff_not_dvd.mp (C.coprime_natCard_groupHomology_of_isCyclic hc hn).symm
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
+  exact AddGroup.not_dvd_natCard_of_nsmul_eq_zero hp (hp.coprime_iff_not_dvd.mp hc.symm)
+    (H.natCard_nsmul_groupHomology_eq_zero_of_index_prime hp hn)
 
 /-- In a group with a prime-index Hall subgroup, reduction by elements killed by
 the index imposes no relations on the integral Schur multiplier. In particular this
@@ -80,14 +82,7 @@ theorem odd_index_two_reduction [H.Normal] (hodd : Odd (Nat.card H)) (hidx : H.i
   constructor
   · have he : ρ = conjNormalRepresentation H (Rep.trivial ℤ G ℤ) 2 := by
       ext g z
-      -- Restricting trivial coefficients preserves the trivial action, so conjugation
-      -- acts on coefficients by the identity.
-      have hcoeff : conjNormalCoeff H (Rep.trivial ℤ G ℤ) g =
-          Rep.ofHom ⟨LinearMap.id, by intro h; rfl⟩ := by
-        ext
-        rw [conjNormalCoeff_hom_toLinearMap]
-        rfl
-      rw [conjNormalRepresentation_apply, conjNormalMap_def, hcoeff]
+      rw [conjNormalRepresentation_apply, conjNormalMap_trivial]
       exact hρ g z
     subst ρ
     have kill : ∀ x : groupHomology (Rep.trivial ℤ G ℤ) (1 + 1),

@@ -5,18 +5,15 @@ Authors: Claude Code, Codex
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.GroupHomology.Finiteness
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.InfiniteCyclic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Transfer.Hall
 
-import Mathlib.GroupTheory.Schreier
 import Mathlib.GroupTheory.SchurZassenhaus
 
 /-!
 # Transfer to cyclic subgroups
 
-The index of a cyclic subgroup kills positive even integral homology, so for finite
-groups its order is coprime to every integer coprime to that index. For a normal Hall
+The index of a cyclic subgroup kills positive even integral homology. For a normal Hall
 subgroup with cyclic quotient, a cyclic complement gives annihilation by the subgroup
 order, as required by `TauCeti.groupHomology.coresCoinvariantsEquiv`.
 
@@ -48,15 +45,6 @@ theorem index_nsmul_eq_zero_of_isCyclic (P : Subgroup G) [IsCyclic P] {n : ℕ}
   exact index_nsmul_eq_zero_of_transfer_eq_zero (Subsingleton.elim _ _)
 
 variable {n : ℕ} [NeZero n]
-
-/-- Positive even integral homology has order coprime to every number coprime
-to the index of a cyclic subgroup. -/
-theorem coprime_natCard_groupHomology_of_isCyclic [Finite G] (C : Subgroup G) [IsCyclic C]
-    {m : ℕ} (hc : Nat.Coprime C.index m) (hn : Even n) :
-    Nat.Coprime (Nat.card (groupHomology (Rep.trivial ℤ G ℤ) n)) m := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
-  exact (hc.pow_left _).coprime_dvd_left
-    (card_dvd_exponent_nsmul_rank' _ (C.index_nsmul_eq_zero_of_isCyclic hn))
 
 /-- The order of a normal Hall subgroup with cyclic quotient kills positive even
 integral homology of the ambient group. -/
