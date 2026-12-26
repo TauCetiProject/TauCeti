@@ -8,6 +8,8 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+import Mathlib.Data.Set.Card.Arithmetic
+import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Convex.BoundedOverlap
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Combinatorics.SimpleGraph.Walk.Growth
@@ -22,6 +24,10 @@ patches of cells into global estimates.
 
 * **Bounded overlap** (`TauCeti.SimplicialMesh.ncard_cells_meeting_le`): every point lies in at
   most `⌊(1 + 2σ) ^ d⌋₊` closed cells. The bound depends only on `d` and `σ`, not on the mesh.
+  Since two cells that meet share a vertex, every cell meets at most `N = (d + 1) ⌊(1 + 2σ) ^ d⌋₊`
+  closed cells (`TauCeti.SimplicialMesh.ncard_cells_inter_nonempty_le`). Hence bounds
+  `a_K ≤ ∑_{K' ∩ K ≠ ∅} b_K'` on the patches of cells sum to `∑_K a_K ^ p ≤ N ^ p ∑_K b_K ^ p`
+  for `p ≥ 1` (`TauCeti.SimplicialMesh.sum_rpow_le_of_le_sum_inter_nonempty`).
 * **Neighbouring cells** (`TauCeti.SimplicialMesh.cellDiam_le_pow_mul_cellDiam_of_inter_nonempty`):
   if `d ≥ 2` and the mesh has connected stars, any two cells that meet have comparable diameters,
   `h_K ≤ σ ^ (⌊(1 + 2σ) ^ d⌋₊ - 1) h_{K'}`. Two cells sharing a facet share an edge when
@@ -76,6 +82,51 @@ theorem ncard_cells_meeting_le (hσ : ∀ i, (M.cell i).cellDiam ≤ σ * (M.cel
     (fun i _ j _ hij ↦ M.disjoint_interior_closedInterior hij)
   rw [finrank_euclideanSpace_fin, ← ncard_eq_toFinset_card'] at h
   exact Nat.le_floor h
+
+/-- **Bounded patches.** If every cell of a mesh of dimension `d ≥ 1` satisfies `h_K ≤ σ ρ_K`, then
+every closed cell meets at most `(d + 1) ⌊(1 + 2σ) ^ d⌋₊` closed cells, itself included: two cells
+that meet share a vertex, and each vertex lies in at most `⌊(1 + 2σ) ^ d⌋₊` cells. -/
+theorem ncard_cells_inter_nonempty_le (hσ : ∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball)
+    (i : Fin M.numCells) :
+    {j | ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty}.ncard ≤
+      (d + 1) * ⌊(1 + 2 * σ) ^ d⌋₊ := by
+  -- A cell meeting the cell `i` contains one of its vertices.
+  have hsub : {j | ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty} ⊆
+      ⋃ a, {j | (M.cell i).points a ∈ (M.cell j).closedInterior} := by
+    intro j hj
+    rw [mem_ofPred_eq, M.conforming, convexHull_nonempty_iff] at hj
+    obtain ⟨-, ⟨a, rfl⟩, b, hb⟩ := hj
+    exact mem_iUnion.2 ⟨a, hb ▸ (M.cell j).point_mem_closedInterior b⟩
+  calc _ ≤ (⋃ a, {j | (M.cell i).points a ∈ (M.cell j).closedInterior}).ncard :=
+        ncard_le_ncard hsub (toFinite _)
+    _ ≤ ∑ a, {j | (M.cell i).points a ∈ (M.cell j).closedInterior}.ncard :=
+        ncard_iUnion_le_of_fintype _
+    _ ≤ ∑ _a : Fin (d + 1), ⌊(1 + 2 * σ) ^ d⌋₊ :=
+        Finset.sum_le_sum fun a _ ↦ M.ncard_cells_meeting_le hσ _
+    _ = (d + 1) * ⌊(1 + 2 * σ) ^ d⌋₊ := by simp
+
+open scoped Classical in
+/-- **Patch bounds sum to global bounds.** Let every cell of a mesh of dimension `d ≥ 1` satisfy
+`h_K ≤ σ ρ_K`, and let nonnegative numbers `a_K` and `b_K` attached to the cells satisfy
+`a_K ≤ ∑_{K' ∩ K ≠ ∅} b_K'`, a sum over the patch of cells meeting `K`. Then for `p ≥ 1`,
+`∑_K a_K ^ p ≤ N ^ p ∑_K b_K ^ p`, where `N = (d + 1) ⌊(1 + 2σ) ^ d⌋₊` bounds the number of cells
+of a patch. -/
+theorem sum_rpow_le_of_le_sum_inter_nonempty
+    (hσ : ∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) {a b : Fin M.numCells → ℝ}
+    (ha : ∀ i, 0 ≤ a i) (hb : ∀ j, 0 ≤ b j)
+    (hab : ∀ i, a i ≤
+      ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty, b j)
+    {p : ℝ} (hp : 1 ≤ p) :
+    ∑ i, a i ^ p ≤ (((d + 1) * ⌊(1 + 2 * σ) ^ d⌋₊ : ℕ) : ℝ) ^ p * ∑ j, b j ^ p := by
+  set S : Fin M.numCells → Finset (Fin M.numCells) := fun i ↦
+    Finset.univ.filter fun j ↦ ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty
+  have hS (i : Fin M.numCells) : (S i).card ≤ (d + 1) * ⌊(1 + 2 * σ) ^ d⌋₊ := by
+    have h := M.ncard_cells_inter_nonempty_le hσ i
+    rwa [ncard_eq_toFinset_card', toFinset_ofPred] at h
+  -- Meeting is symmetric, so every cell lies in at most as many patches as a patch has cells.
+  refine Real.sum_rpow_le_rpow_mul_sum_rpow_of_le_sum S hS (fun j ↦ ?_) ha hb hab hp
+  refine le_of_eq_of_le (congrArg Finset.card (Finset.filter_congr fun i _ ↦ ?_)) (hS j)
+  simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, inter_comm]
 
 /-- In a mesh of dimension `d ≥ 2`, if the cell `i` satisfies `h_K ≤ σ ρ_K` and shares a facet with
 the cell `j`, then `h_{K_i} ≤ σ h_{K_j}`. -/
