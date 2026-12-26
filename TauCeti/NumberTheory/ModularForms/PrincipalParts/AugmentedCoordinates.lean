@@ -108,7 +108,7 @@ theorem exists_positive_coefficient_cutoff
   let x : W := ⟨F - G, (LinearMap.sub_mem_ker_iff_eq P).mpr hP⟩
   have hx : x ∈ K L := (hmem L x).mpr fun j n hn hnL ↦ by
     simp [x, map_sub, hC j n hn hnL]
-  refine hsep x x.2 fun j n hn ↦ ?_
+  refine hsep x x.property fun j n hn ↦ ?_
   have heq : K L = K (max L n) := hL (max L n) (le_max_left _ _)
   exact (hmem (max L n) x).mp (heq ▸ hx) j n hn (le_max_right _ _)
 
