@@ -1213,8 +1213,11 @@ theorem deriv_modularLambda_ne_zero (τ : ℍ) : deriv modularLambda τ ≠ 0 :=
 /-- The native holomorphic lambda map is a universal cover: its source is the simply connected
 upper half-plane and its deck action is the effective group `Γ(2)/{±I}`. -/
 theorem modularLambda_universalCovering :
-    IsCoveringMap modularLambdaToPuncturedPlane ∧ SimplyConnectedSpace ℍ :=
-  ⟨isCoveringMap_modularLambdaToPuncturedPlane, inferInstance⟩
+    IsQuotientCoveringMap modularLambdaToPuncturedPlane GammaTwoEffective ∧
+      SimplyConnectedSpace ℍ ∧
+        MDifferentiable 𝓘(ℂ) 𝓘(ℂ) modularLambdaToPuncturedPlane :=
+  ⟨isQuotientCoveringMap_modularLambdaToPuncturedPlane, inferInstance,
+    mdifferentiable_modularLambdaToPuncturedPlane⟩
 
 /-- The deck group attached to a finite-index subgroup is its normalizer quotient inside the
 effective level-two group. -/
@@ -1225,11 +1228,15 @@ abbrev gammaTwoFiniteCoverDeckGroup {Δ : Subgroup PSL(2, ℝ)}
 /-- The ordinary complex-valued modular lambda function is surjective onto exactly the
 complement of `0` and `1`. -/
 theorem modularLambda_surjective_onto_punctured :
-    Set.SurjOn modularLambda Set.univ ({0, 1}ᶜ : Set ℂ) := by
-  intro z hz
-  have hz' : z ≠ 0 ∧ z ≠ 1 := by simpa [Set.mem_compl_iff] using hz
-  obtain ⟨τ, hτ⟩ := modularLambdaToPuncturedPlane_surjective
-    (⟨z, hz'⟩ : LambdaPuncturedPlane)
-  exact ⟨τ, Set.mem_univ τ, congrArg Subtype.val hτ⟩
+    Set.range (fun τ : ℍ ↦ modularLambda τ) = ({0, 1}ᶜ : Set ℂ) := by
+  apply Set.Subset.antisymm
+  · rintro z ⟨τ, rfl⟩
+    simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+    exact ⟨modularLambda_ne_zero τ.im_pos, modularLambda_ne_one τ.im_pos⟩
+  · intro z hz
+    have hz' : z ≠ 0 ∧ z ≠ 1 := by simpa [Set.mem_compl_iff] using hz
+    obtain ⟨τ, hτ⟩ := modularLambdaToPuncturedPlane_surjective
+      (⟨z, hz'⟩ : LambdaPuncturedPlane)
+    exact ⟨τ, congrArg Subtype.val hτ⟩
 
 end TauCeti.ModularForm

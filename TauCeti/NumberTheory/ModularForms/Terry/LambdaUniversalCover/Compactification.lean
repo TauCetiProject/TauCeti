@@ -33,8 +33,9 @@ theorem isQuotientCoveringMap_scaledModularLambdaToPuncturedPlane :
 
 /-- Hence `x = λ / 16` universally covers `ℂ ∖ {0, 1/16}` with the same effective deck group. -/
 theorem scaledModularLambda_universalCovering :
-    IsCoveringMap scaledModularLambdaToPuncturedPlane ∧ SimplyConnectedSpace ℍ :=
-  ⟨isQuotientCoveringMap_scaledModularLambdaToPuncturedPlane.isCoveringMap, inferInstance⟩
+    IsQuotientCoveringMap scaledModularLambdaToPuncturedPlane GammaTwoEffective ∧
+      SimplyConnectedSpace ℍ :=
+  ⟨isQuotientCoveringMap_scaledModularLambdaToPuncturedPlane, inferInstance⟩
 
 /-- The compactified integral coordinate, with infinity fixed by the rescaling. -/
 def scaledLambdaSphere : GammaTwoEffective.CompactifiedQuotient → OnePoint ℂ :=
