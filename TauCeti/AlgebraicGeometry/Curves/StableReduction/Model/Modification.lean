@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
-import TauCeti.AlgebraicGeometry.Fibers.SchematicDensity
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Image
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Lift
 import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic

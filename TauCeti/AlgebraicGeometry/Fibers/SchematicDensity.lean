@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Fibers
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Image
 public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
-import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 
 /-!
 # Schematic density of the generic fibre
@@ -27,11 +26,9 @@ Mathlib's stability of schematic dominance under flat base change.
 
 Over a Bezout domain `R`, for instance a discrete valuation ring, the converse holds: a scheme over
 `R` whose generic fibre is scheme-theoretically dense is flat, because it is then the
-scheme-theoretic image of a scheme over the fraction field. For the same reason, over an integral
-scheme whose stalks are valuation rings, flatness passes from a flat scheme to the target of any
-scheme-theoretically dominant morphism out of it; for instance, from the complement of an effective
-Cartier divisor to the whole scheme. Over Dedekind schemes, this flatness criterion is Liu,
-*op. cit.*, Proposition 4.3.9.
+scheme-theoretic image of a scheme over the fraction field. The corresponding statements over an
+integral scheme whose stalks are valuation rings are in
+`TauCeti.AlgebraicGeometry.Morphisms.Flat.Image`.
 -/
 
 public section
@@ -90,31 +87,3 @@ theorem flat_of_isSchemeTheoreticallyDominant_genericFiberι {R : Type u} (K : T
   infer_instance
 
 end TauCeti
-
-namespace AlgebraicGeometry.Scheme.Hom
-
-universe u
-
-/-- Over an integral scheme `S` whose stalks are valuation rings, for instance the spectrum of a
-Bezout domain, the target of a scheme-theoretically dominant morphism from a flat scheme over `S`
-is flat over `S`. -/
-theorem flat_of_isSchemeTheoreticallyDominant_of_flat_comp {S X Z : Scheme.{u}} [IsIntegral S]
-    (hS : ∀ s : S, ValuationRing (S.presheaf.stalk s)) (h : Z ⟶ X)
-    [IsSchemeTheoreticallyDominant h] (toBase : X ⟶ S) [Flat (h ≫ toBase)] : Flat toBase := by
-  let j := S.fromSpecStalk (genericPoint S)
-  have : IsSchemeTheoreticallyDominant j := .of_isDominant _
-  have : IsSchemeTheoreticallyDominant (pullback.fst (h ≫ toBase) j) :=
-    .of_isPullback (IsPullback.of_hasPullback _ _).flip
-  -- The generic fibre of `Z` maps to `X` through the generic fibre of `X`.
-  let m := pullback.map (h ≫ toBase) j toBase j h (𝟙 _) (𝟙 _) (by simp) (by simp)
-  let q := pullback.fst toBase j
-  have : IsSchemeTheoreticallyDominant (m ≫ q) := by
-    rw [show m ≫ q = pullback.fst (h ≫ toBase) j ≫ h by simp [m, q]]
-    infer_instance
-  have := IsSchemeTheoreticallyDominant.of_comp m q
-  -- So the generic fibre of `X` is schematically dense in `X`, and its image is flat.
-  have := flat_imageι_comp_of_valuationRing hS q (pullback.snd _ _) pullback.condition
-  rw [← IsIso.inv_hom_id_assoc q.imageι toBase]
-  infer_instance
-
-end AlgebraicGeometry.Scheme.Hom

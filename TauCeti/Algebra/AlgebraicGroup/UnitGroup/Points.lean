@@ -114,14 +114,17 @@ section UniversalUnit
 
 variable {H : Type*} [CommRing H] [Algebra R H]
 
-omit [Finite ι] in
-private theorem unitsMap_comp {T : Type*} [CommRing T] [Algebra R T] (g : S →ₐ[R] T)
-    (f : H →ₐ[R] S) (u : (A ⊗[R] H)ˣ) :
-    Units.map (Algebra.TensorProduct.map (AlgHom.id R A) (g.comp f) : A ⊗[R] H →* A ⊗[R] T) u =
-      Units.map (Algebra.TensorProduct.map (AlgHom.id R A) g : A ⊗[R] S →* A ⊗[R] T)
-        (Units.map (Algebra.TensorProduct.map (AlgHom.id R A) f : A ⊗[R] H →* A ⊗[R] S) u) := by
+/-- If `f` carries `u` to the universal unit, then `g.comp f` carries `u` to the unit classified by
+`g`. -/
+private theorem map_comp_eq_pointsEquiv {u : (A ⊗[R] H)ˣ} {f : H →ₐ[R] CoordinateRing b}
+    (hf : Units.map (Algebra.TensorProduct.map (AlgHom.id R A) f :
+      A ⊗[R] H →* A ⊗[R] CoordinateRing b) u = pointsEquiv b _ (.id R _))
+    (g : CoordinateRing b →ₐ[R] S) :
+    Units.map (Algebra.TensorProduct.map (AlgHom.id R A) (g.comp f) : A ⊗[R] H →* A ⊗[R] S) u =
+      pointsEquiv b S g := by
+  rw [← AlgHom.comp_id g, pointsEquiv_comp, ← hf, AlgHom.comp_id]
   ext
-  simp [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_id_comp]
+  simp [Algebra.TensorProduct.map_id_comp]
 
 variable (u : (A ⊗[R] H)ˣ)
   (hinj : Function.Injective fun f : H →ₐ[R] H ↦
@@ -140,8 +143,8 @@ def algEquivOfUniversalUnit : H ≃ₐ[R] CoordinateRing b :=
   .ofAlgHom (hsurj (pointsEquiv b _ (.id R _))).choose ((pointsEquiv b H).symm u)
     ((pointsEquiv b _).injective <| by rw [pointsEquiv_comp, Equiv.apply_symm_apply]; exact h)
     (hinj <| by
-      dsimp only at h ⊢
-      rw [unitsMap_comp, h, ← pointsEquiv_comp, AlgHom.comp_id, Equiv.apply_symm_apply]
+      dsimp only
+      rw [map_comp_eq_pointsEquiv b h, Equiv.apply_symm_apply]
       ext
       simp)
 
@@ -151,10 +154,8 @@ theorem map_comp_algEquivOfUniversalUnit (f : CoordinateRing b →ₐ[R] S) :
     Units.map (Algebra.TensorProduct.map (AlgHom.id R A)
         (f.comp (algEquivOfUniversalUnit b u hinj hsurj).toAlgHom) : A ⊗[R] H →* A ⊗[R] S) u =
       pointsEquiv b S f := by
-  have h := (hsurj (pointsEquiv b _ (.id R _))).choose_spec
-  dsimp only at h
-  rw [unitsMap_comp, algEquivOfUniversalUnit, AlgEquiv.toAlgHom_ofAlgHom, h, ← pointsEquiv_comp,
-    AlgHom.comp_id]
+  rw [algEquivOfUniversalUnit, AlgEquiv.toAlgHom_ofAlgHom]
+  exact map_comp_eq_pointsEquiv b (hsurj (pointsEquiv b _ (.id R _))).choose_spec f
 
 end UniversalUnit
 
