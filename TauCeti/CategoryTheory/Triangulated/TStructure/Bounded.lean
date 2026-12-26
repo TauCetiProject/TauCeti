@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Triangulated.Generators
 public import Mathlib.CategoryTheory.Triangulated.TStructure.Heart
 public import Mathlib.CategoryTheory.Triangulated.TStructure.Induced
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Bounds
@@ -25,7 +26,9 @@ and the hearts are only assumed to be contained in one another: if `t` is bounde
 `t.heart ≤ t'.heart`, then `t = t'`. The two inclusions `t.ge n ≤ t'.ge n` and
 `t.le n ≤ t'.le n` each use only one half of boundedness, and the reverse inclusions follow
 by orthogonality (`CategoryTheory.Triangulated.TStructure.isLE_iff_orthogonal` and
-`CategoryTheory.Triangulated.TStructure.isGE_iff_orthogonal`). The octahedral axiom is not used.
+`CategoryTheory.Triangulated.TStructure.isGE_iff_orthogonal`). These comparison
+results do not use the octahedral axiom. In a triangulated category the truncation tower
+also gives a generation criterion for individual bounded objects.
 
 ## Main results
 
@@ -40,6 +43,10 @@ by orthogonality (`CategoryTheory.Triangulated.TStructure.isLE_iff_orthogonal` a
   the same heart are equal.
 * `CategoryTheory.Triangulated.TStructure.onBounded_bounded`: the t-structure `t.onBounded` induced
   on the bounded objects of `t` is bounded.
+* `CategoryTheory.Triangulated.TStructure.prop_of_bounded_of_truncGELT`: a class closed under
+  isomorphisms and extensions contains a bounded object if it contains all its graded pieces.
+* `CategoryTheory.Triangulated.TStructure.bounded_le_triangEnvelope_heart`: the thick closure
+  of the heart under shifts, extensions and retracts contains every bounded object.
 
 ## References
 
@@ -176,5 +183,35 @@ lemma onBounded_bounded [IsTriangulated C] (X : t.bounded.FullSubcategory) :
   obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := X.property
   exact ⟨⟨a, (t.bounded.tStructure_isGE_iff t X a).2 ha⟩,
     ⟨b, (t.bounded.tStructure_isLE_iff t X b).2 hb⟩⟩
+
+variable [IsTriangulated C]
+
+/-- A class closed under isomorphisms and extensions contains a bounded object if it contains
+each of the object's single-degree truncations. -/
+lemma prop_of_bounded_of_truncGELT (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms]
+    [P.IsTriangulatedClosed₂] {X : C} (hX : t.bounded X)
+    (h : ∀ i : ℤ, P ((t.truncGELT i (i + 1)).obj X)) : P X := by
+  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := hX
+  have H (n : ℤ) (hn : a ≤ n) : P ((t.truncLT (n + 1)).obj X) := by
+    induction n, hn using Int.leInduction with
+    | base =>
+      exact P.prop_of_iso (asIso ((t.truncGEπ a).app ((t.truncLT (a + 1)).obj X))).symm (h a)
+    | succ n _ ih =>
+      exact P.ext_of_isTriangulatedClosed₂ _
+        (t.triangleLTLTGELT_distinguished (n + 1) (n + 1 + 1) (by lia) X) ih (h (n + 1))
+  have := (t.isLE_iff_isIso_truncLTι_app (max a b) _ rfl X).1
+    (t.isLE_of_le X b _ (le_max_right _ _))
+  exact P.prop_of_iso (asIso ((t.truncLTι (max a b + 1)).app X)) (H _ (le_max_left _ _))
+
+/-- The thick closure of the heart contains every bounded object. -/
+lemma bounded_le_triangEnvelope_heart : t.bounded ≤ t.heart.triangEnvelope := by
+  intro X hX
+  apply t.prop_of_bounded_of_truncGELT _ hX
+  intro i
+  let Y := (t.truncGELT i (i + 1)).obj X
+  have : t.IsLE Y i := t.isLE_of_le Y (i + 1 - 1) i (by lia)
+  apply (t.heart.triangEnvelope.prop_shift_iff_of_isStableUnderShift Y i).1
+  exact t.heart.le_triangEnvelope _ ((t.mem_heart_iff _).2
+    ⟨t.isLE_shift Y i i 0, t.isGE_shift Y i i 0⟩)
 
 end CategoryTheory.Triangulated.TStructure

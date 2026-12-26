@@ -59,11 +59,11 @@ All three are in the `TauCeti.ValuationSpectrum` namespace.
 
 Step 1 asks `(B, B⁺)` to be a henselian Huber pair (`TauCeti.Huber.IsHenselian`). Wedhorn's
 *complete affinoid rings* are henselian by `TauCeti.Huber.isHenselian_of_completeSpace`, so this is
-free at the generality he states. Deriving the unit from an *open* maximal ideal of `B` instead —
-the route of `TauCeti.ValuationSpectrum.isUnit_of_forall_not_vle_zero` — is no option for the
-targets §8 is about: by `TauCeti.Huber.IsTateRing.isOpen_iff_eq_top` an ideal of a Tate ring is
-open exactly when it is `⊤`, so a nonzero Tate ring has no open maximal ideal at all, and the
-affinoid rings §8 works with are Tate in its principal case.
+free at the generality he states. Deriving the unit from an *open* maximal ideal of `B` instead, as
+the support of a trivial valuation (`TauCeti.ValuationSpectrum.exists_mem_spa_supp_eq`), is no
+option for the targets §8 is about: by `TauCeti.Huber.IsTateRing.isOpen_iff_eq_top` an ideal of a
+Tate ring is open exactly when it is `⊤`, so a nonzero Tate ring has no open maximal ideal at all,
+and the affinoid rings §8 works with are Tate in its principal case.
 
 ## What this file consumes
 
@@ -127,7 +127,8 @@ theorem isUnit_of_forall_comap_mem_rationalSubset [TopologicalSpace B] [IsTopolo
     (hB : Huber.IsRingOfIntegralElements Bplus) {s : A}
     (hfac : ∀ w ∈ spa Bplus, comap φ w ∈ rationalSubset Aplus T s) :
     IsUnit (φ s) := by
-  refine (isUnit_iff_forall_mem_spa_notMem_supp Bplus hB (φ s)).mpr fun w hw hsupp ↦ ?_
+  refine (isUnit_iff_forall_mem_spa_notMem_supp Bplus hB.le_powerBoundedSubring (φ s)).mpr
+    fun w hw hsupp ↦ ?_
   refine ((mem_rationalSubset_iff Aplus T s _).mp (hfac w hw)).2.2 ?_
   rw [comap_vle, map_zero]
   exact (mem_supp_iff w (φ s)).mp hsupp

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 public import Mathlib.RepresentationTheory.Basic
 
 /-!
@@ -13,6 +14,8 @@ public import Mathlib.RepresentationTheory.Basic
 A representation `ρ` and a one-cocycle `b` define the affine action
 `g • v = ρ g v + b g`. This construction retains the original module as its carrier;
 install `Representation.affineMulAction` locally to avoid conflicting with the linear action.
+Over a ring, `Representation.affineHom` is the same action as a homomorphism to the monoid of affine
+maps.
 Differences transform by `ρ`, and adding a coboundary conjugates the action by a translation.
 These facts apply, in particular, to the nonequivariance cocycle of a moment map.
 -/
@@ -69,5 +72,34 @@ theorem affineMulAction_smul_add {b' : G → V}
       (letI := ρ.affineMulAction b hb; g • v) + c := by
   simp only [affineMulAction_smul, hc, map_add]
   abel
+
+section AffineHom
+
+variable {k G V : Type*} [Ring k] [Monoid G] [AddCommGroup V] [Module k V]
+  (ρ : Representation k G V) (b : G → V) (hb : ∀ g h, b (g * h) = ρ g (b h) + b g)
+
+/-- The affine action with linear part `ρ` and translation cocycle `b`, as a homomorphism to the
+monoid of affine maps. -/
+def affineHom : G →* (V →ᵃ[k] V) where
+  toFun g := (ρ g).toAffineMap + AffineMap.const k V (b g)
+  map_one' := by
+    let := ρ.affineMulAction b hb
+    ext v
+    rw [FunLike.coe_add, Pi.add_apply, LinearMap.coe_toAffineMap, AffineMap.const_apply,
+      ← affineMulAction_smul ρ b hb, one_smul, FunLike.coe_one_eq_id, id]
+  map_mul' g h := by
+    let := ρ.affineMulAction b hb
+    ext v
+    simp only [FunLike.coe_add, Pi.add_apply, LinearMap.coe_toAffineMap, AffineMap.const_apply,
+      FunLike.coe_mul_eq_comp, Function.comp_apply]
+    rw [← affineMulAction_smul ρ b hb, ← affineMulAction_smul ρ b hb,
+      ← affineMulAction_smul ρ b hb, mul_smul]
+
+/-- Evaluation of the affine action, as a homomorphism to the monoid of affine maps. -/
+@[simp]
+theorem affineHom_apply (g : G) (v : V) : ρ.affineHom b hb g v = ρ g v + b g :=
+  (rfl)
+
+end AffineHom
 
 end Representation
