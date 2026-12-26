@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.LocalRing.Module
 public import TauCeti.CategoryTheory.GradedObject.VecTwisted.Biproducts
 public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
+import TauCeti.CategoryTheory.ObjectProperty.Biproducts
 
 /-!
 # The free objects of `Vec^ω_G`
@@ -73,14 +74,10 @@ theorem free_pi {J : Type} [Finite J] (X : J → VecTwisted R G c) (h : ∀ j, f
   exact inferInstanceAs (Module.Free R (∀ j, (X j).obj n))
 
 /-- The free objects are closed under finite products. -/
-instance : (free c).IsClosedUnderFiniteProducts where
-  isClosedUnderLimitsOfShape J _ :=
-    { limitsOfShape_le := by
-        rintro X ⟨p⟩
-        exact (free c).prop_of_iso (p.isLimit.conePointsIsoOfNatIso
-          (piBiconeIsBilimit fun j ↦ p.diag.obj ⟨j⟩).isLimit Discrete.natIsoFunctor).symm
-          (by simpa only [Bicone.toCone_pt, piBicone_pt] using
-            free_pi _ fun j ↦ p.prop_diag_obj ⟨j⟩) }
+instance : (free c).IsClosedUnderFiniteProducts :=
+  ObjectProperty.isClosedUnderFiniteProducts_of_prop_biproduct _ fun _ _ X h ↦
+    (free c).prop_of_iso (biproduct.uniqueUpToIso X (piBiconeIsBilimit X))
+      (by simpa only [piBicone_pt] using free_pi X h)
 
 /-- The free objects of `Vec^ω_G` have finite biproducts. -/
 instance : HasFiniteBiproducts (free c).FullSubcategory := .of_hasFiniteProducts
@@ -160,12 +157,14 @@ endomorphisms, there are no nonzero morphisms between different ones, and every 
 components is a finite direct sum of them. -/
 theorem isSplitSimpleFamily_freeDelta : IsSplitSimpleFamily R (freeDelta (c := c)) where
   bijective_algebraMap g := by
-    obtain ⟨hi, hs⟩ := bijective_algebraMap_delta (c := c) g
-    refine ⟨fun r s h ↦ hi (End.ext ?_), fun f ↦ ?_⟩
-    · simpa [Algebra.algebraMap_eq_smul_one] using congr(($h).asHom.hom)
-    · obtain ⟨r, hr⟩ := hs (End.of f.asHom.hom)
-      refine ⟨r, End.ext (ObjectProperty.hom_ext _ ?_)⟩
-      simpa [Algebra.algebraMap_eq_smul_one] using congr(($hr).asHom)
+    -- The inclusion is fully faithful, so it identifies the endomorphisms of `δ_g`.
+    have h : (free c).ι.mapEndAlgHom R (freeDelta g) ∘ algebraMap R (End (freeDelta g)) =
+        algebraMap R (End (delta (c := c) g)) :=
+      funext ((free c).ι.mapEndAlgHom R (freeDelta g)).commutes
+    refine (Function.Bijective.of_comp_iff' (((free c).ι.mapEndAlgHom_bijective_iff R _).mpr
+      ⟨(free c).ι.map_injective, (free c).ι.map_surjective⟩) _).mp ?_
+    rw [h]
+    exact bijective_algebraMap_delta g
   homOrthogonal g h hgh := ⟨fun f f' ↦ ObjectProperty.hom_ext _ <|
     (delta_hom_eq_zero hgh f.hom).trans (delta_hom_eq_zero hgh f'.hom).symm⟩
   exists_iso_biproduct X := by

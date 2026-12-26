@@ -69,14 +69,20 @@ theorem fusionHom_hom {g h l : G} (e : g * h = l) :
 /-- Every morphism `δ_g ⊗ δ_h ⟶ δ_{gh}` is a unique multiple of `VecTwisted.fusionHom`. -/
 private theorem bijective_smul_fusionHom {g h l : G} (e : g * h = l) :
     Function.Bijective fun r : R ↦ r • fusionHom (c := c) e := by
-  subst e
-  obtain ⟨hi, hs⟩ := bijective_algebraMap_delta (c := c) (g * h)
-  refine ⟨fun r s hrs ↦ hi (End.ext ?_), fun f ↦ ?_⟩
-  · have := congr((deltaTensorIso g h).inv ≫ ($hrs).hom)
-    simpa [Algebra.algebraMap_eq_smul_one] using this
-  · obtain ⟨r, hr⟩ := hs (End.of ((deltaTensorIso g h).inv ≫ f.hom))
-    refine ⟨r, ObjectProperty.hom_ext _ ((cancel_epi (deltaTensorIso g h).inv).mp ?_)⟩
-    simpa [Algebra.algebraMap_eq_smul_one] using congr(($hr).asHom)
+  -- `fusionHom e` is invertible, so composing with it identifies these morphisms with the
+  -- endomorphisms of `δ_l`.
+  let i : freeDelta (c := c) g ⊗ freeDelta h ≅ freeDelta l :=
+    ObjectProperty.isoMk _ (deltaTensorIso g h ≪≫ eqToIso (congrArg delta e))
+  have hi : i.hom = fusionHom e := by
+    ext : 1
+    simp [i]
+  let E := (End.linearEquiv (R := R) (X := freeDelta (c := c) l)).trans
+    (Linear.homCongr R i.symm (Iso.refl _))
+  have h : (fun r : R ↦ r • fusionHom (c := c) e) = E ∘ algebraMap R (End (freeDelta l)) := by
+    funext r
+    simp [E, Linear.homCongr_apply, End.algebraMap_asHom, hi]
+  rw [h]
+  exact E.bijective.comp (isSplitSimpleFamily_freeDelta.bijective_algebraMap l)
 
 /-- There are no nonzero morphisms `δ_g ⊗ δ_h ⟶ δ_l` for `l ≠ g * h`. -/
 private theorem hom_tensor_freeDelta_eq_zero {g h l : G} (e : g * h ≠ l)
