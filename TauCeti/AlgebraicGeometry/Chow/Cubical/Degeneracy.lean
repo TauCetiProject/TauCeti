@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.AlgebraicGeometry.Scheme.Basic
 
 /-!
 # Degeneracies of face-admissible cubical cycles
@@ -106,8 +107,7 @@ lemma IsAdmissibleCubeSupport.preimage_cubeForget [IsLocallyNoetherian X]
     rcases Fin.eq_self_or_eq_succAbove i l with rfl | ⟨l, rfl⟩
     · rwa [hself]
     · convert ih ((isAdmissibleCubeSupport_succ_iff.mp hZ).2 l ε) (l.predAbove i) using 1
-      ext y
-      simp only [Set.mem_preimage, ← Scheme.Hom.comp_apply, cubeFace_cubeForget_succAbove]
+      exact Scheme.Hom.preimage_preimage_eq_of_comp_eq (cubeFace_cubeForget_succAbove i l _) Z
 
 /-- The inverse image of a support under a coordinate projection of cubes is admissible exactly when
 the support is. -/
