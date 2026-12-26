@@ -136,6 +136,7 @@ namespace Center
 namespace Hom
 
 /-- A morphism in the Drinfeld centre commutes with the inverses of the half-braidings. -/
+@[reassoc (attr := simp)]
 theorem comm_inv {X Y : Center C} (f : X ⟶ Y) (U : C) :
     U ◁ f.f ≫ (Y.2.β U).inv = (X.2.β U).inv ≫ f.f ▷ U := by
   rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp, f.comm]

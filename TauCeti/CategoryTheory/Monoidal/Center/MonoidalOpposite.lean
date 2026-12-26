@@ -46,7 +46,7 @@ variable {C : Type*} [Category C] [MonoidalCategory C] {X : C}
 
 /-- A half-braiding on `X` gives one on `mop X` in the monoidal opposite: at `mop U` it is the
 inverse half-braiding `U ⊗ X ≅ X ⊗ U`, read in `Cᴹᵒᵖ`. -/
-@[expose] def mop (b : HalfBraiding X) : HalfBraiding (MonoidalOpposite.mop X) where
+def mop (b : HalfBraiding X) : HalfBraiding (MonoidalOpposite.mop X) where
   β U := (b.β U.unmop).symm.mop
   monoidal U U' := by
     apply Quiver.Hom.unmop_inj
@@ -57,7 +57,7 @@ inverse half-braiding `U ⊗ X ≅ X ⊗ U`, read in `Cᴹᵒᵖ`. -/
 
 /-- A half-braiding on `Y : Cᴹᵒᵖ` gives one on `Y.unmop`: at `U` it is the inverse of the
 half-braiding at `mop U`, read in `C`. -/
-@[expose] def unmop {Y : Cᴹᵒᵖ} (b : HalfBraiding Y) : HalfBraiding Y.unmop where
+def unmop {Y : Cᴹᵒᵖ} (b : HalfBraiding Y) : HalfBraiding Y.unmop where
   β U := ((unmopFunctor C).mapIso (b.β (MonoidalOpposite.mop U))).symm
   monoidal U U' := by
     apply Quiver.Hom.mop_inj
@@ -68,19 +68,29 @@ half-braiding at `mop U`, read in `C`. -/
 
 /-- The hom component of the half-braiding on the monoidal opposite. -/
 @[simp] theorem mop_β_hom (b : HalfBraiding X) (U : Cᴹᵒᵖ) :
-    ((mop b).β U).hom = (b.β U.unmop).inv.mop := rfl
+    ((mop b).β U).hom = (b.β U.unmop).inv.mop := (rfl)
 
 /-- The inverse component of the half-braiding on the monoidal opposite. -/
 @[simp] theorem mop_β_inv (b : HalfBraiding X) (U : Cᴹᵒᵖ) :
-    ((mop b).β U).inv = (b.β U.unmop).hom.mop := rfl
+    ((mop b).β U).inv = (b.β U.unmop).hom.mop := (rfl)
 
 /-- The hom component of a half-braiding transported out of the monoidal opposite. -/
 @[simp] theorem unmop_β_hom {Y : Cᴹᵒᵖ} (b : HalfBraiding Y) (U : C) :
-    ((unmop b).β U).hom = (b.β (MonoidalOpposite.mop U)).inv.unmop := rfl
+    ((unmop b).β U).hom = (b.β (MonoidalOpposite.mop U)).inv.unmop := (rfl)
 
 /-- The inverse component of a half-braiding transported out of the monoidal opposite. -/
 @[simp] theorem unmop_β_inv {Y : Cᴹᵒᵖ} (b : HalfBraiding Y) (U : C) :
-    ((unmop b).β U).inv = (b.β (MonoidalOpposite.mop U)).hom.unmop := rfl
+    ((unmop b).β U).inv = (b.β (MonoidalOpposite.mop U)).hom.unmop := (rfl)
+
+/-- Transporting a half-braiding to the monoidal opposite and back gives the original. -/
+@[simp] theorem unmop_mop (b : HalfBraiding X) : b.mop.unmop = b := by
+  ext U
+  simp
+
+/-- Transporting a half-braiding out of the monoidal opposite and back gives the original. -/
+@[simp] theorem mop_unmop {Y : Cᴹᵒᵖ} (b : HalfBraiding Y) : b.unmop.mop = b := by
+  ext U
+  simp
 
 end CategoryTheory.HalfBraiding
 
@@ -105,11 +115,11 @@ variable (C) in
 
 /-- The hom component of the half-braiding of `toMop.obj Z`. -/
 @[simp] theorem toMop_obj_β_hom (Z : Center C) (U : Cᴹᵒᵖ) :
-    (((toMop C).obj Z).2.β U).hom = (Z.2.β U.unmop).inv.mop := rfl
+    (((toMop C).obj Z).2.β U).hom = (Z.2.β U.unmop).inv.mop := (rfl)
 
 /-- The inverse component of the half-braiding of `toMop.obj Z`. -/
 @[simp] theorem toMop_obj_β_inv (Z : Center C) (U : Cᴹᵒᵖ) :
-    (((toMop C).obj Z).2.β U).inv = (Z.2.β U.unmop).hom.mop := rfl
+    (((toMop C).obj Z).2.β U).inv = (Z.2.β U.unmop).hom.mop := (rfl)
 
 /-- The underlying morphism of `toMop.map f`. -/
 @[simp] theorem toMop_map_f {Z Z' : Center C} (f : Z ⟶ Z') :
@@ -141,12 +151,12 @@ variable (C) in
 /-- The hom component of the half-braiding of `fromMop.obj Y`. -/
 @[simp] theorem fromMop_obj_β_hom (Y : Center Cᴹᵒᵖ) (U : C) :
     (((fromMop C).obj Y).2.β U).hom =
-      (Y.2.β (MonoidalOpposite.mop U)).inv.unmop := rfl
+      (Y.2.β (MonoidalOpposite.mop U)).inv.unmop := (rfl)
 
 /-- The inverse component of the half-braiding of `fromMop.obj Y`. -/
 @[simp] theorem fromMop_obj_β_inv (Y : Center Cᴹᵒᵖ) (U : C) :
     (((fromMop C).obj Y).2.β U).inv =
-      (Y.2.β (MonoidalOpposite.mop U)).hom.unmop := rfl
+      (Y.2.β (MonoidalOpposite.mop U)).hom.unmop := (rfl)
 
 /-- The underlying morphism of `fromMop.map f`. -/
 @[simp] theorem fromMop_map_f {Y Y' : Center Cᴹᵒᵖ} (f : Y ⟶ Y') :
