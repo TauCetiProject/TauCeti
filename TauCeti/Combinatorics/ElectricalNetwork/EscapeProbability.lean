@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.HitBefore
 public import TauCeti.Combinatorics.ElectricalNetwork.ResistanceMetric
+import TauCeti.Probability.MarkovChain.ClosedClass
 
 /-!
 # Escape probabilities
@@ -47,6 +48,8 @@ probability formula.
   and `TauCeti.ElectricalNetwork.weight_mul_escapeProb`, its form with conductances.
 * `TauCeti.ElectricalNetwork.sum_cond_mul_sub_hitBefore`: the escape probability from a vertex of
   `A` is the current leaving it under the equilibrium potential.
+* `TauCeti.ElectricalNetwork.exists_reachable_of_escapeProb_pos`: a vertex from which
+  the walk enters `B` before it returns to `A` with positive probability can reach `B`.
 * `TauCeti.ElectricalNetwork.escapeProb_eq`: on a preconnected network with `a ≠ z`,
   `P_a(τ_z < τ_a⁺) = (c a * R(a ↔ z))⁻¹`.
 * `TauCeti.ElectricalNetwork.escapeProb_le_of_cond_le`: raising conductances without changing the
@@ -153,6 +156,19 @@ theorem sum_cond_mul_sub_hitBefore (hAB : Disjoint A B) (hx : x ∈ A) :
   -- A vertex `y` with `c x y > 0` is `x` or a neighbour of `x ∈ A`, so it reaches `A ∪ B`.
   rw [← hitBefore_add_hitBefore hAB ⟨x, Or.inl hx, (N.reachable_of_cond_pos hc).symm⟩,
     add_sub_cancel_left]
+
+/-- If the walk from `x` enters `B` before it returns to `A` with positive probability, then `x` can
+reach `B`. -/
+theorem exists_reachable_of_escapeProb_pos (h : 0 < N.escapeProb A B x) :
+    ∃ b ∈ B, N.graph.Reachable x b := by
+  by_contra! hB
+  -- The walk never leaves the component of `x`, which does not meet `B`.
+  have ht := (N.isClosedSet_walk_setOf_reachable x).ae_hittingAfter_eq_top
+    (Set.toFinite _).measurableSet ((ae_dirac_iff (Set.toFinite _).measurableSet).2 (.refl x))
+    (Set.disjoint_right.2 hB) 0
+  refine h.ne' ?_
+  rw [escapeProb_def, measureReal_def,
+    measure_eq_zero_iff_ae_notMem.2 (ht.mono fun ω hω => by simp [hω]), ENNReal.toReal_zero]
 
 section Voltage
 
