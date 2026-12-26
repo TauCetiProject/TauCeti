@@ -72,8 +72,7 @@ omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
 private theorem eventually_interior_riemannianVolumeForm_removeNth
     (o : Manifold.Orientation I M (Fin (m + 1))) (σ : Fin (finrank ℝ E) ≃ Fin (m + 1))
     (X : (x : M) → TangentSpace I x) {x : M} {c : ℝ}
-    (hc : ∀ᶠ y in 𝓝 x, riemannianVolumeForm o y (fun i ↦ chartLocalFrame (I := I) x (σ.symm i) y) =
-      c * chartVolumeDensity (I := I) x y) :
+    (hc : ∀ᶠ y in 𝓝 x, chartFrameVolume o σ x y = c * chartVolumeDensity (I := I) x y) :
     ∀ᶠ y in 𝓝 x, ∀ i : Fin (m + 1),
       (riemannianVolumeForm o).interior X y (i.removeNth fun j ↦ chartLocalFrame x (σ.symm j) y) =
         (-1) ^ (i : ℕ) * c * (chartVolumeDensity (I := I) x y *
@@ -85,6 +84,7 @@ private theorem eventually_interior_riemannianVolumeForm_removeNth
   set e := trivializationAt E (TangentSpace I) x
   filter_upwards [hc, e.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' x)]
     with y hcy hy i
+  rw [chartFrameVolume_def] at hcy
   have h := (riemannianVolumeForm o y).toAlternatingMap.map_vecCons_removeNth_basis
     ((e.basisAt (Module.finBasis ℝ E) hy).reindex σ) (X y) i
   rw [coe_basisAt_reindex_eq_chartLocalFrame σ x hy] at h
@@ -98,8 +98,7 @@ private theorem eventually_interior_riemannianVolumeForm_removeNth
 private theorem mvfderiv_interior_riemannianVolumeForm_removeNth
     (o : Manifold.Orientation I M (Fin (m + 1))) (σ : Fin (finrank ℝ E) ≃ Fin (m + 1))
     {X : (x : M) → TangentSpace I x} {x : M} {c : ℝ}
-    (hc : ∀ᶠ y in 𝓝 x, riemannianVolumeForm o y (fun i ↦ chartLocalFrame (I := I) x (σ.symm i) y) =
-      c * chartVolumeDensity (I := I) x y)
+    (hc : ∀ᶠ y in 𝓝 x, chartFrameVolume o σ x y = c * chartVolumeDensity (I := I) x y)
     (hX : MDifferentiableAt I I.tangent (fun y ↦ (X y : TangentBundle I M)) x)
     (i : Fin (m + 1)) :
     mvfderiv I (fun y ↦ (riemannianVolumeForm o).interior X y
@@ -139,7 +138,7 @@ theorem mextDeriv_interior_riemannianVolumeForm_apply
   let σ : Fin (finrank ℝ E) ≃ Fin (m + 1) := finCongr hm
   set e := trivializationAt E (TangentSpace I) x
   have hx : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
-  obtain ⟨c, -, hc⟩ := exists_eventually_riemannianVolumeForm_chartLocalFrame_eq o σ x
+  obtain ⟨c, -, hc⟩ := exists_eventually_chartFrameVolume_eq o σ x
   -- The inputs of the invariant formula are differentiable at `x`, and the frame commutes.
   have hφ := RoughForm.mdifferentiableAt_interior hX
     (((isSmoothForm_riemannianVolumeForm (n := 1) o).contMDiff x).mdifferentiableAt one_ne_zero)
@@ -170,7 +169,7 @@ theorem mextDeriv_interior_riemannianVolumeForm_apply
   rw [Equiv.sum_comp σ.symm (fun k ↦ mvfderiv I (fun y ↦ chartVolumeDensity (I := I) x y *
       e.localFrameCoeff I (Module.finBasis ℝ E) k y (X y)) x (chartLocalFrame (I := I) x k x)),
     ← chartVolumeDensity_mul_divergence x hx hX, _root_.smul_apply, smul_eq_mul,
-    hc.self_of_nhds]
+    ← chartFrameVolume_def, hc.self_of_nhds]
   ring
 
 /-- **The divergence through the volume form.** For a differentiable vector field `X`, the
