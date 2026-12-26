@@ -37,7 +37,8 @@ holds whatever the moments of `X 0` are: without a finite second moment both var
 and both normal terms vanish.
 
 For integer variables whose law has maximal span `d` on `c + dℤ`, in the sense of
-`MeasureTheory.Measure.HasMaximalSpan`, the same identity with `Y = (X - c) / d` gives the theorem
+`MeasureTheory.Measure.HasMaximalSpan`, `d` is also the maximal span on the real line
+(`MeasureTheory.Measure.hasMaximalSpan_iff_map_intCast`), and the real theorem gives the theorem
 at the points `n c + d k` (`TauCeti.Probability.localLimit_lattice_of_hasMaximalSpan`).
 
 ## Main results
@@ -221,31 +222,12 @@ theorem localLimit_lattice_of_hasMaximalSpan {c : ℤ} {d : ℕ} (X : ℕ → Ω
           gaussianPDFReal 0 (Var[fun ω ↦ (X 0 ω : ℝ); P]).toNNReal
             ((n * c + d * k - n * P[fun ω ↦ (X 0 ω : ℝ)]) / √(n : ℝ))| ≤ ε := by
   have := hindep.isProbabilityMeasure
-  have hd : (0 : ℝ) < d := by exact_mod_cast hspan.pos
-  let f : ℤ → ℤ := fun k ↦ (k - c) / (d : ℤ)
-  have hf : Measurable f := .of_discrete
-  -- The integer variables `Y i = (X i - c) / d` satisfy `X i = c + d Y i` almost surely.
-  have hXY (i : ℕ) : (fun ω ↦ (X i ω : ℝ)) =ᵐ[P] fun ω ↦ c + d * (f ∘ X i) ω := by
-    have hdvd : ∀ᵐ k ∂P.map (X i), (d : ℤ) ∣ k - c := (hident i).map_eq ▸ hspan.ae_dvd_sub
-    filter_upwards [ae_of_ae_map (hident i).aemeasurable_fst hdvd] with ω hω
-    have h : X i ω = c + d * f (X i ω) := by rw [Int.mul_ediv_cancel' hω, add_sub_cancel]
-    exact_mod_cast h
-  have hspanY : (P.map (f ∘ X 0)).HasMaximalSpanOne := by
-    rw [← AEMeasurable.map_map_of_aemeasurable hf.aemeasurable (hident 0).aemeasurable_fst]
-    exact hspan.hasMaximalSpanOne_map_sub_ediv
-  intro ε hε
-  filter_upwards [localLimit_lattice (fun i ↦ f ∘ X i) (hindep.comp _ fun _ ↦ hf)
-    (fun i ↦ (hident i).comp hf) hspanY (d * ε) (by positivity)] with n hn k
-  have key := abs_sqrt_div_mul_measureReal_sum_sub_gaussianPDFReal_eq hd.le
-    (hf.comp_aemeasurable (hident 0).aemeasurable_fst) hXY n k
-  have hset : {ω | ∑ i ∈ Finset.range n, (X i ω : ℝ) = n * c + d * k} =
-      {ω | ∑ i ∈ Finset.range n, X i ω = n * c + d * k} := by
-    ext ω
-    simp only [Set.mem_ofPred_eq]
-    norm_cast
-  rw [hset] at key
-  rw [key]
-  calc (d : ℝ)⁻¹ * _ ≤ (d : ℝ)⁻¹ * (d * ε) := by gcongr; exact hn k
-    _ = ε := by field_simp
+  have hcast : Measurable (Int.cast : ℤ → ℝ) := measurable_of_countable _
+  obtain ⟨-, hcarrier, hmax⟩ := Measure.hasMaximalSpan_iff_map_intCast.1 hspan
+  rw [AEMeasurable.map_map_of_aemeasurable hcast.aemeasurable (hident 0).aemeasurable_fst]
+    at hcarrier hmax
+  have h := localLimit_lattice_real (fun i ω ↦ (X i ω : ℝ)) (hindep.comp _ fun _ ↦ hcast)
+    (fun i ↦ (hident i).comp hcast) c d hcarrier hmax
+  exact_mod_cast h
 
 end TauCeti.Probability
