@@ -113,15 +113,15 @@ private theorem character_laurentPolynomialToContRepRing (p : LaurentPolynomial 
 
 /-- The pairing `(n, x) ↦ fourier n x` of `ℤ` with the circle group. -/
 private noncomputable def fourierPairing :
-    Multiplicative ℤ →* Multiplicative (AddCircle T) →* ℂ where
-  toFun n := (fourierAddChar n.toAdd).toMonoidHom
-  map_one' := by
-    ext x
-    simp
-  map_mul' m n := MonoidHom.ext fun x => (fourierAddChar_apply _ x.toAdd).trans <|
-    AddCircle.fourier_add.trans <|
-      (congrArg₂ (· * ·) (fourierAddChar_apply m.toAdd x.toAdd)
-        (fourierAddChar_apply n.toAdd x.toAdd)).symm
+    Multiplicative ℤ →* Multiplicative (AddCircle T) →* ℂ :=
+  (MonoidHom.compHom Circle.coeHom).comp
+    (zpowersHom (Multiplicative (AddCircle T) →* Circle) AddCircle.toCircle_addChar.toMonoidHom)
+
+omit hT in
+private theorem fourierPairing_apply (n : Multiplicative ℤ) (x : Multiplicative (AddCircle T)) :
+    fourierPairing T n x = AddCircle.fourier n.toAdd x.toAdd := by
+  rw [fourier_apply_eq_coe_toCircle_zpow]
+  exact Circle.coe_zpow (AddCircle.toCircle x.toAdd) n.toAdd
 
 private theorem laurentPolynomialToContRepRing_injective :
     Function.Injective (laurentPolynomialToContRepRing T) := by
@@ -130,10 +130,12 @@ private theorem laurentPolynomialToContRepRing_injective :
   simp only [character_laurentPolynomialToContRepRing, map_zero] at h
   refine AddMonoidAlgebra.eq_zero_of_forall_lift_mul_flip_eq_zero (P := fourierPairing T) (r := 1)
     (fun _ => one_ne_zero) (fun m _ n _ hmn => fourierAddChar_injective hT.out.ne' ?_) fun x => ?_
-  · exact DFunLike.ext _ _ fun x => DFunLike.congr_fun hmn (Multiplicative.ofAdd x)
+  · refine DFunLike.ext _ _ fun x => ?_
+    simpa only [fourierPairing_apply, fourierAddChar_apply, toAdd_ofAdd] using
+      DFunLike.congr_fun hmn (Multiplicative.ofAdd x)
   · have hx := congrFun h x
     rw [Finsupp.sum_apply'] at hx
-    simpa [AddMonoidAlgebra.lift_apply, fourierPairing] using hx
+    simpa [AddMonoidAlgebra.lift_apply, fourierPairing_apply] using hx
 
 private theorem laurentPolynomialToContRepRing_surjective :
     Function.Surjective (laurentPolynomialToContRepRing T) := by
