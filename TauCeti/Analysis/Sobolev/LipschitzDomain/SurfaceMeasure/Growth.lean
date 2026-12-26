@@ -45,6 +45,10 @@ a ball of radius `r` of `E`, and the surface measure of the chart patch is at mo
 * `Set.IsLipschitzDomainWith.exists_lintegral_compl_closedBall_rpow_neg_le`: the companion away from
   `x`: for `α > 0` the integral of `|x - y|^(-(m + α))` over the boundary points `y` with
   `|x - y| > r` is at most `C r^(-α)`, for every point `x` and every radius `r > 0`.
+* `Set.IsLipschitzDomainWith.exists_forall_lintegral_rpow_sub_le`: for `0 < α ≤ m` the integral of
+  `|x - y|^(α - m)` over the whole boundary is bounded uniformly in `x`.
+* `Set.IsLipschitzDomainWith.exists_forall_lintegral_infDist_mul_rpow_le`: the integral of
+  `dist(x, ∂Ω) |x - y|^(-m - 1)` over the boundary is bounded uniformly in `x`.
 -/
 
 public section
@@ -128,8 +132,8 @@ theorem IsLipschitzDomainWith.exists_boundaryMeasure_closedBall_le
     ENNReal.coe_toNNReal hvol]
 
 /-- The surface measure of a Lipschitz domain with compact frontier, as a measure on the ambient
-space, is finite. The dimension need not be assumed finite: a nonempty compact Lipschitz boundary
-forces it to be. -/
+space, is finite. The dimension of the domain need not be assumed finite: a nonempty compact
+Lipschitz boundary forces it to be. -/
 theorem IsLipschitzDomainWith.isFiniteMeasure_boundaryMeasure {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] [MeasurableSpace F] [BorelSpace F] {Ω : Set (WithLp 2 (ℝ × F))}
     (hΩ : Ω.IsLipschitzDomainWith L) (hc : IsCompact (frontier Ω)) :
@@ -226,5 +230,72 @@ theorem IsLipschitzDomainWith.exists_lintegral_compl_closedBall_rpow_neg_le {F :
   refine h.trans_eq ?_
   rw [NNReal.coe_mul, Real.coe_toNNReal _ hκ, mul_assoc, ENNReal.ofReal_mul C.coe_nonneg,
     ENNReal.ofReal_coe_nnreal]
+
+/-- **The surface estimate on the whole boundary.** If `Ω` is a Lipschitz domain with compact
+frontier, `m = dim F` is the dimension of the boundary and `0 < α ≤ m`, the integral of
+`|x - y|^(α - m)` over the boundary points `y` is bounded uniformly in the point `x` of the ambient
+space. -/
+theorem IsLipschitzDomainWith.exists_forall_lintegral_rpow_sub_le {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [MeasurableSpace F] [BorelSpace F] {Ω : Set (WithLp 2 (ℝ × F))}
+    (hΩ : Ω.IsLipschitzDomainWith L) (hc : IsCompact (frontier Ω)) {α : ℝ} (hα : 0 < α)
+    (hαm : α ≤ finrank ℝ F) :
+    ∃ C : ℝ≥0, ∀ x : WithLp 2 (ℝ × F),
+      ∫⁻ y, ENNReal.ofReal (‖x - y‖ ^ (α - finrank ℝ F)) ∂boundaryMeasure Ω ≤ C := by
+  rcases (frontier Ω).eq_empty_or_nonempty with hempty | hne
+  · exact ⟨0, by simp [boundaryMeasure_def, hempty]⟩
+  have := hΩ.isLipschitzDomain.finiteDimensional_of_isCompact_frontier hc hne
+  obtain ⟨A, hA⟩ := hΩ.exists_lintegral_ball_rpow_le hc hα
+  have := hΩ.isFiniteMeasure_boundaryMeasure hc
+  refine ⟨A.toNNReal + (boundaryMeasure Ω univ).toNNReal, fun x ↦ ?_⟩
+  rw [← lintegral_add_compl _ (measurableSet_ball (x := x) (ε := 1)), ENNReal.coe_add,
+    ENNReal.coe_toNNReal (measure_ne_top _ _)]
+  refine add_le_add ((hA x 1).trans_eq (by simp [ENNReal.ofReal])) ?_
+  -- Off the unit ball about `x` the integrand is at most `1`.
+  calc _ ≤ ∫⁻ _ in (ball x 1)ᶜ, 1 ∂boundaryMeasure Ω :=
+        setLIntegral_mono measurable_const fun y hy ↦ by
+          rw [mem_compl_iff, mem_ball, not_lt, dist_comm, dist_eq_norm] at hy
+          exact ENNReal.ofReal_le_one.2 (Real.rpow_le_one_of_one_le_of_nonpos hy (by linarith))
+    _ ≤ _ := by simpa using measure_mono (subset_univ _)
+
+/-- If `Ω` is a Lipschitz domain with compact frontier and `m = dim F` is the dimension of the
+boundary, the integral of `dist(x, ∂Ω) |x - y|^(-m - 1)` over the boundary points `y` is bounded
+uniformly in the point `x` of the ambient space: at distance at least `δ > 0` from `x` the integral
+of `|x - y|^(-m - 1)` is `O(1 / δ)`. -/
+theorem IsLipschitzDomainWith.exists_forall_lintegral_infDist_mul_rpow_le {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [MeasurableSpace F] [BorelSpace F]
+    {Ω : Set (WithLp 2 (ℝ × F))}
+    (hΩ : Ω.IsLipschitzDomainWith L) (hc : IsCompact (frontier Ω)) :
+    ∃ C : ℝ≥0, ∀ x : WithLp 2 (ℝ × F), ∫⁻ y, ENNReal.ofReal
+      (infDist x (frontier Ω) * ‖x - y‖ ^ (-((finrank ℝ F : ℝ) + 1))) ∂boundaryMeasure Ω ≤ C := by
+  rcases (frontier Ω).eq_empty_or_nonempty with hempty | hne
+  · exact ⟨0, by simp [boundaryMeasure_def, hempty]⟩
+  have := hΩ.isLipschitzDomain.finiteDimensional_of_isCompact_frontier hc hne
+  obtain ⟨A, hA⟩ := hΩ.exists_forall_boundaryMeasure_closedBall_le hc
+  set n : ℝ := (finrank ℝ F : ℝ)
+  set B : ℝ := 2 ^ n / (1 - 2 ^ (n - (n + 1)))
+  refine ⟨A * (B * 2).toNNReal, fun x ↦ ?_⟩
+  rcases (infDist_nonneg (x := x) (s := frontier Ω)).eq_or_lt with hδ | hδ
+  · simp [← hδ]
+  set δ := infDist x (frontier Ω)
+  -- Every boundary point is at distance more than `δ / 2` from `x`.
+  have hσ : boundaryMeasure Ω = (boundaryMeasure Ω).restrict {y | δ / 2 < dist y x} := by
+    refine (Measure.restrict_eq_self_of_ae_mem ?_).symm
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1 (boundaryMeasure_compl_frontier Ω)] with y hy
+    have := infDist_le_dist_of_mem (x := x) (notMem_compl_iff.1 hy)
+    rw [dist_comm]
+    linarith
+  have htail := setLIntegral_ofReal_dist_rpow_neg_le (μ := boundaryMeasure Ω) (y := x)
+    (R := δ / 2) (n := n) (s := n + 1) (A := A)
+    (fun r hr ↦ (measure_mono ball_subset_closedBall).trans (hA x r (by linarith)))
+    (lt_add_one n) (half_pos hδ)
+  rw [← hσ] at htail
+  simp_rw [ENNReal.ofReal_mul hδ.le, ← dist_eq_norm, dist_comm x]
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine (mul_le_mul_right htail _).trans_eq ?_
+  rw [mul_left_comm, ← ENNReal.ofReal_mul hδ.le, ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal]
+  have hpow : (δ / 2) ^ (n - (n + 1)) = 2 / δ := by
+    rw [sub_add_cancel_left, Real.rpow_neg_one, inv_div]
+  have hB : δ * (B * (2 / δ)) = B * 2 := by field_simp
+  rw [hpow, hB]
 
 end Set

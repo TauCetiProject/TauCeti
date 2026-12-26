@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight.Map
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 
 /-!
 # The category `O` of the quantized enveloping algebra
@@ -120,8 +120,7 @@ theorem isCategoryO_iff_exists_isInternal [DecidableEq X] (hq : IsGenericQuantum
       ∃ S : Set X, S.Finite ∧
         ∀ mu, G mu ≠ ⊥ → ∃ lam ∈ S, lam - mu ∈ AddSubmonoid.closure (Set.range D.root) := by
   refine ⟨fun h => ⟨weightSpace D q M,
-    isInternal_submodule_of_iSupIndep_of_iSup_eq_top (iSupIndep_weightSpace hq)
-      (isTypeOneWeightModule_iff.mp h.isTypeOneWeightModule),
+    h.isTypeOneWeightModule.isInternal_weightSpace hq,
     fun _ y _ hm => mem_weightSpace.mp hm y, fun i _ _ hm => e_smul_mem_weightSpace hm i,
     fun i _ _ hm => f_smul_mem_weightSpace hm i, h.finiteDimensional_weightSpace,
     h.exists_finite_forall_sub_mem_closure⟩, ?_⟩

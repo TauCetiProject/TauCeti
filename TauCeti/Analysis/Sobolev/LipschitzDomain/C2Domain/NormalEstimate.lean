@@ -41,6 +41,8 @@ The first estimate implies that the point `x + t ν(x)`, for `|t|` small, stays 
   a `C²` domain with bounded boundary, `E` finite-dimensional.
 * `Set.IsC2Domain.exists_norm_sq_div_two_add_sq_le_norm_add_smul_outerUnitNormal_sub_sq`: the
   points `x ± t ν(x)`, `0 ≤ t ≤ δ`, have distance at least `t` from the boundary, uniformly in `x`.
+* `Set.IsC2Domain.exists_abs_inner_outerUnitNormal_sub_le`: for a compact boundary, the bound
+  `|⟪ν(y), z - y⟫| ≤ dist(z, ∂Ω) + L ‖z - y‖²` for a boundary point `y` and any point `z`.
 
 ## References
 
@@ -205,5 +207,38 @@ theorem exists_norm_sq_div_two_add_sq_le_norm_add_smul_outerUnitNormal_sub_sq
   rw [add_sub_right_comm, norm_add_sq_real, inner_smul_right, norm_smul,
     hΩ.norm_outerUnitNormal hx, mul_one, Real.norm_eq_abs, sq_abs, real_inner_comm]
   linarith [neg_abs_le (t * ⟪Ω.outerUnitNormal x, x - y⟫)]
+
+/-- **The normal component of `z - y` for a point `z` off the boundary.** On a `C²` domain with
+compact boundary there is a constant `L` such that `|⟪ν y, z - y⟫| ≤ dist(z, ∂Ω) + L |z - y|²` for
+every boundary point `y` and every point `z` of the space. For `z` on the boundary this is Kress's
+estimate `Set.IsC2Domain.exists_abs_inner_outerUnitNormal_le`. -/
+theorem exists_abs_inner_outerUnitNormal_sub_le {Ω : Set (WithLp 2 (ℝ × E))} (hΩ : Ω.IsC2Domain)
+    (hc : IsCompact (frontier Ω)) :
+    ∃ L : ℝ≥0, ∀ (z : WithLp 2 (ℝ × E)), ∀ y ∈ frontier Ω,
+      |⟪Ω.outerUnitNormal y, z - y⟫| ≤ infDist z (frontier Ω) + L * ‖z - y‖ ^ 2 := by
+  obtain ⟨L, hL⟩ := hΩ.exists_abs_inner_outerUnitNormal_le_of_isCompact_frontier hc
+  refine ⟨4 * L.toNNReal, fun z y hy ↦ ?_⟩
+  -- A compact nonempty boundary forces the dimension to be finite.
+  have := (hΩ.isLipschitzDomainWith one_pos).isLipschitzDomain
+    |>.finiteDimensional_of_isCompact_frontier hc ⟨y, hy⟩
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  obtain ⟨x, hx, hzx⟩ := hc.exists_infDist_eq_dist ⟨y, hy⟩ z
+  have hδ : infDist z (frontier Ω) ≤ ‖z - y‖ := by
+    simpa [dist_eq_norm] using infDist_le_dist_of_mem (x := z) hy
+  rw [hzx, dist_eq_norm] at hδ ⊢
+  have h1 : |⟪Ω.outerUnitNormal y, z - x⟫| ≤ ‖z - x‖ := by
+    simpa [hΩ.norm_outerUnitNormal hy] using abs_real_inner_le_norm (Ω.outerUnitNormal y) (z - x)
+  have h2 : |⟪Ω.outerUnitNormal y, x - y⟫| ≤ L * ‖x - y‖ ^ 2 := by
+    rw [norm_sub_rev, ← abs_neg, ← inner_neg_right, neg_sub]
+    exact (hL y hy x hx).1
+  have h3 : ‖x - y‖ ≤ 2 * ‖z - y‖ := by
+    linarith [norm_sub_le_norm_sub_add_norm_sub x z y, norm_sub_rev x z]
+  calc |⟪Ω.outerUnitNormal y, z - y⟫|
+      = |⟪Ω.outerUnitNormal y, z - x⟫ + ⟪Ω.outerUnitNormal y, x - y⟫| := by
+        rw [← inner_add_right, sub_add_sub_cancel]
+    _ ≤ ‖z - x‖ + L.toNNReal * ‖x - y‖ ^ 2 := (abs_add_le _ _).trans <| add_le_add h1 <|
+        h2.trans (by gcongr; exact Real.le_coe_toNNReal L)
+    _ ≤ ‖z - x‖ + L.toNNReal * (2 * ‖z - y‖) ^ 2 := by gcongr
+    _ = _ := by push_cast; ring
 
 end Set.IsC2Domain

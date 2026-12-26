@@ -57,7 +57,9 @@ at the place of `τ` and `(N, 0)` at the other places.
   generalized CM type.
 * `TauCeti.GeneralizedCMType.apply_le`: every coefficient is at most the rank, so in rank one
   every coefficient is `0` or `1` (`TauCeti.GeneralizedCMType.apply_eq_zero_or_eq_one`).
-* `TauCeti.GeneralizedCMType.smul_apply_comp`: `(σΨ)(σ ∘ τ) = Ψ(τ)`.
+* `TauCeti.GeneralizedCMType.smul_apply_comp`: `(σΨ)(σ ∘ τ) = Ψ(τ)`; for complex conjugation,
+  the coefficient of `conj • Ψ` at `ψ` is that of `Ψ` at `conj ∘ ψ`
+  (`TauCeti.GeneralizedCMType.starRingAut_smul_apply`).
 * `TauCeti.GeneralizedCMType.toCMType_smul`: the identification of rank-one types with CM types
   commutes with the action of `Aut(ℂ)`.
 
@@ -268,6 +270,15 @@ theorem smul_eq_self_iff {σ : RingAut ℂ} {Ψ : GeneralizedCMType E N} :
   · conv_rhs => rw [← smul_apply_comp σ Ψ τ, h]
   · rw [smul_apply_eq_symm_apply, ← h, ← RingEquiv.toRingHom_eq_coe,
       ← RingAut.toPermRingHom_apply, Equiv.apply_symm_apply]
+
+/-- Complex conjugation sends `Ψ` to its conjugate type: the coefficient of `conj • Ψ` at `ψ` is
+that of `Ψ` at `conj ∘ ψ`. -/
+@[simp]
+theorem starRingAut_smul_apply (Ψ : GeneralizedCMType E N) (ψ : E →+* ℂ) :
+    ((starRingAut : RingAut ℂ) • Ψ) ψ = Ψ (star ψ) := by
+  have h : ((starRingAut : RingAut ℂ).symm : ℂ →+* ℂ).comp ψ = star ψ :=
+    RingHom.ext fun _ ↦ by simp [RingEquiv.symm_apply_eq, RingHom.star_apply]
+  rw [smul_apply, h]
 
 /-- The CM type of `σΨ` is `σ` applied to the CM type of `Ψ`. -/
 @[simp]

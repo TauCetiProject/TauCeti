@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import TauCeti.Analysis.Sobolev.Fractional.Boundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
 public import TauCeti.NumericalAnalysis.BoundaryElement.LayerPotential
-import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import TauCeti.Algebra.Order.Field.Power
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.NormalEstimate
@@ -17,6 +16,7 @@ import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Integral.Kernel.Potential
 import TauCeti.NumericalAnalysis.BoundaryElement.BoundaryOperators
+import TauCeti.NumericalAnalysis.BoundaryElement.DoubleLayer.Integrable
 
 /-!
 # The normal derivative of the single-layer potential near the boundary
@@ -332,57 +332,37 @@ private theorem exists_lintegral_kernelBound_le (hΩ : Ω.IsC2Domain) (hc : IsCo
 
 /-! ### Integrability of the kernels -/
 
-private theorem aestronglyMeasurable_doubleLayerKernel (hΩ : Ω.IsC2Domain)
-    (z : WithLp 2 (ℝ × E)) :
-    AEStronglyMeasurable (doubleLayerKernel Ω.outerUnitNormal z) (boundaryMeasure Ω) := by
-  have hν : AEStronglyMeasurable Ω.outerUnitNormal (boundaryMeasure Ω) := by
-    rw [boundaryMeasure_def]
-    exact hΩ.continuousOn_outerUnitNormal.aestronglyMeasurable isClosed_frontier.measurableSet
-  simp only [funext (doubleLayerKernel_def Ω.outerUnitNormal z)]
-  exact AEStronglyMeasurable.inner hν ((measurable_divergenceKernel _).comp
-    (measurable_const.sub measurable_id)).aestronglyMeasurable
-
-/-- At a boundary point `x` both kernels are bounded by a constant times `|x - y|^(1 - d)`, hence
-integrable. -/
-private theorem integrable_doubleLayerKernel_of_mem_frontier (hΩ : Ω.IsC2Domain)
+/-- At a boundary point `x` the kernel of the adjoint double-layer operator is bounded by a constant
+times `|x - y|^(1 - d)`, hence integrable. -/
+private theorem integrable_doubleLayerKernel_left_of_mem_frontier (hΩ : Ω.IsC2Domain)
     (hc : IsCompact (frontier Ω)) {x : WithLp 2 (ℝ × E)} (hx : x ∈ frontier Ω) :
-    Integrable (fun y ↦ doubleLayerKernel Ω.outerUnitNormal y x) (boundaryMeasure Ω) ∧
-      Integrable (doubleLayerKernel Ω.outerUnitNormal x) (boundaryMeasure Ω) := by
+    Integrable (fun y ↦ doubleLayerKernel Ω.outerUnitNormal y x) (boundaryMeasure Ω) := by
   obtain ⟨M, hM⟩ := hΩ.exists_abs_doubleLayerKernel_outerUnitNormal_le hc
   obtain ⟨A, -, hA⟩ := exists_lintegral_rpow_one_sub_le hΩ hc
   have hint : Integrable (fun y ↦ M * ‖x - y‖ ^ (1 - finrank ℝ E : ℝ)) (boundaryMeasure Ω) := by
     refine Integrable.const_mul ⟨Measurable.aestronglyMeasurable (by fun_prop), ?_⟩ _
     rw [hasFiniteIntegral_iff_ofReal (.of_forall fun y ↦ by positivity)]
     exact (hA x hx).2.trans_lt ENNReal.ofReal_lt_top
-  constructor
-  · refine hint.mono' (measurable_doubleLayerKernel_left _ x).aestronglyMeasurable ?_
-    filter_upwards [ae_mem_frontier_boundaryMeasure Ω] with y hy
-    rw [norm_sub_rev]
-    exact hM y hy x hx
-  · refine hint.mono' (aestronglyMeasurable_doubleLayerKernel hΩ x) ?_
-    filter_upwards [ae_mem_frontier_boundaryMeasure Ω] with y hy
-    exact hM x hx y hy
+  refine hint.mono' (measurable_doubleLayerKernel_left _ x).aestronglyMeasurable ?_
+  filter_upwards [ae_mem_frontier_boundaryMeasure Ω] with y hy
+  rw [norm_sub_rev]
+  exact hM y hy x hx
 
-/-- At a point `z` off the boundary both kernels are integrable. -/
-private theorem integrable_doubleLayerKernel_of_notMem_frontier (hΩ : Ω.IsC2Domain)
+/-- At a point `z` off the boundary the kernel of the adjoint double-layer operator for a constant
+field is integrable. -/
+private theorem integrable_doubleLayerKernel_const_of_notMem_frontier (hΩ : Ω.IsC2Domain)
     (hc : IsCompact (frontier Ω)) {z : WithLp 2 (ℝ × E)} (hz : z ∉ frontier Ω)
     (n : WithLp 2 (ℝ × E)) :
-    Integrable (fun y ↦ doubleLayerKernel (fun _ ↦ n) y z) (boundaryMeasure Ω) ∧
-      Integrable (doubleLayerKernel Ω.outerUnitNormal z) (boundaryMeasure Ω) := by
+    Integrable (fun y ↦ doubleLayerKernel (fun _ ↦ n) y z) (boundaryMeasure Ω) := by
   have := (hΩ.isLipschitzDomainWith one_pos).isFiniteMeasure_boundaryMeasure hc
   have hG : Integrable (fun y ↦ divergenceKernel volume (z - y)) (boundaryMeasure Ω) := by
     simpa only [one_smul] using
       (integrable_const (1 : ℝ)).integrable_smul_comp_sub_of_continuousAt
         (fun _ h ↦ (hasFDerivAt_divergenceKernel _ h).continuousAt) hc
         (boundaryMeasure_compl_frontier Ω) hz
-  constructor
-  · refine (hG.const_inner n).neg.congr (.of_forall fun y ↦ ?_)
-    simp only [Pi.neg_apply, doubleLayerKernel_def]
-    rw [← neg_sub z y, divergenceKernel_neg, inner_neg_right]
-  · refine hG.norm.mono' (aestronglyMeasurable_doubleLayerKernel hΩ z) ?_
-    filter_upwards [ae_mem_frontier_boundaryMeasure Ω] with y hy
-    rw [doubleLayerKernel_def]
-    exact (norm_inner_le_norm _ _).trans_eq (by rw [hΩ.norm_outerUnitNormal hy, one_mul])
+  refine (hG.const_inner n).neg.congr (.of_forall fun y ↦ ?_)
+  simp only [Pi.neg_apply, doubleLayerKernel_def]
+  rw [← neg_sub z y, divergenceKernel_neg, inner_neg_right]
 
 /-! ### The estimate -/
 
@@ -498,10 +478,12 @@ theorem exists_abs_adjointDoubleLayer_add_doubleLayerPotential_sub_le (hΩ : Ω.
     have h := hdist x hx z hz t (ht.trans (min_le_right _ _))
     rw [sub_self, norm_zero] at h
     nlinarith [sq_pos_of_pos ht0, sq_abs t, sq_nonneg ‖x - z‖]
-  obtain ⟨h1, h2⟩ := integrable_doubleLayerKernel_of_notMem_frontier hΩ hc hz (Ω.outerUnitNormal x)
-  obtain ⟨h3, h4⟩ := integrable_doubleLayerKernel_of_mem_frontier hΩ hc hx
   simp only [adjointDoubleLayer_def, doubleLayerPotential_def]
-  exact abs_integral_add_sub_le h1 h2 h3 h4 hφ (by positivity)
+  exact abs_integral_add_sub_le
+    (integrable_doubleLayerKernel_const_of_notMem_frontier hΩ hc hz (Ω.outerUnitNormal x))
+    (hΩ.integrable_doubleLayerKernel hc z)
+    (integrable_doubleLayerKernel_left_of_mem_frontier hΩ hc hx)
+    (hΩ.integrable_doubleLayerKernel hc x) hφ (by positivity)
     (hC x hx t (ht.trans (min_le_left _ _)))
 
 variable {φ : WithLp 2 (ℝ × E) → ℝ}
