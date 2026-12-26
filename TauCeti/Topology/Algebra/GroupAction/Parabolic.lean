@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.SubMulAction.OfStabilizer
 public import TauCeti.GroupTheory.GroupAction.Loxodromic
-public import TauCeti.Topology.Algebra.GroupAction.Cocompact
+public import TauCeti.Topology.Algebra.GroupAction.Cocompact.Basic
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.GroupAction.Convergence.Collapsing

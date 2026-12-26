@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Inserter.Basic
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Range
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.BaseChangeInserter
 import TauCeti.LinearAlgebra.Span.Range
 
 /-!
@@ -46,6 +46,8 @@ Breuil–Kisin prism the units of `W(k)⟦u⟧[1/E]` include `c • E ^ n` for `
 F-crystal is effective exactly when `u` lies in the image of `A`
 (`TauCeti.Prismatic.FCrystal.OverPrism.isEffective_rankOne_iff`).
 
+This is the category `TauCeti.BaseChangeIdentifiedFiniteProjectiveModules` for the two ring
+homomorphisms `(A → L) ∘ φ` and `A → L`, so that F-crystals have a symmetric monoidal structure.
 F-crystals form a full subcategory of Mathlib's inserter category `CategoryTheory.Inserter` of
 the functors `L ⊗_{A,φ} -` and `L ⊗_A -` from `A`-modules to `L`-modules. So morphisms of
 F-crystals are the `A`-linear maps `f : M → N` with `φ_N ∘ (L ⊗ f) = (L ⊗ f) ∘ φ_M`, equivalently
@@ -55,8 +57,6 @@ to `A`-modules is faithful and reflects isomorphisms.
 
 ## Main definitions
 
-* `TauCeti.Prismatic.FCrystal.IsOverPrism φ L`: the objects of the inserter of `L ⊗_{A,φ} -` and
-  `L ⊗_A -` that are F-crystals.
 * `TauCeti.Prismatic.FCrystal.OverPrism φ L`: the category of F-crystals over `(A, φ)` with
   coefficients in `L`.
 * `TauCeti.Prismatic.FCrystal.OverPrism.of`: the F-crystal of a finite projective module with an
@@ -104,14 +104,6 @@ namespace TauCeti.Prismatic.FCrystal
 
 variable {A : Type u} [CommRing A] (φ : A →+* A) (L : Type u) [CommRing L] [Algebra A L]
 
-/-- The property of an object of the inserter of `L ⊗_{A,φ} -` and `L ⊗_A -`, an `A`-module `M`
-with an `L`-linear map `L ⊗_{A,φ} M → L ⊗_A M`, of being an F-crystal: `M` is finite projective
-and the map is an isomorphism. -/
-abbrev IsOverPrism :
-    ObjectProperty (Inserter (ModuleCat.extendScalars.{u} ((algebraMap A L).comp φ))
-      (ModuleCat.extendScalars.{u} (algebraMap A L))) :=
-  fun M ↦ Module.Finite A M.obj ∧ Module.Projective A M.obj ∧ IsIso M.hom
-
 /-- An **F-crystal** over a commutative ring `A` with an endomorphism `φ`, with coefficients in an
 `A`-algebra `L`: a finite projective `A`-module `M` with an `L`-linear isomorphism
 `L ⊗_{A,φ} M ≅ L ⊗_A M`. For a prism `(A, I)` with Frobenius `φ` and `L = A[1/I]` these are the
@@ -120,7 +112,7 @@ isomorphism is `(φ^* M)[1/I] ≅ M[1/I]`. They form a full subcategory of the i
 functors `L ⊗_{A,φ} -` and `L ⊗_A -`, whose morphisms are the module maps `f` with
 `φ_N ∘ (L ⊗ f) = (L ⊗ f) ∘ φ_M`. -/
 abbrev OverPrism :=
-  (IsOverPrism φ L).FullSubcategory
+  BaseChangeIdentifiedFiniteProjectiveModules ((algebraMap A L).comp φ) (algebraMap A L)
 
 namespace OverPrism
 
@@ -130,29 +122,21 @@ variable {φ L}
 abbrev carrier (M : OverPrism φ L) : ModuleCat.{u} A :=
   M.obj.obj
 
-instance (M : OverPrism φ L) : Module.Finite A M.carrier :=
-  M.property.1
-
-instance (M : OverPrism φ L) : Module.Projective A M.carrier :=
-  M.property.2.1
-
-instance (M : OverPrism φ L) : IsIso M.obj.hom :=
-  M.property.2.2
-
 /-- The linearized Frobenius `L ⊗_{A,φ} M ≅ L ⊗_A M` of an F-crystal. -/
 def linearization (M : OverPrism φ L) :
     (ModuleCat.extendScalars ((algebraMap A L).comp φ)).obj M.carrier ≅
       (ModuleCat.extendScalars (algebraMap A L)).obj M.carrier :=
-  asIso M.obj.hom
+  M.identification
 
-theorem linearization_hom (M : OverPrism φ L) : M.linearization.hom = M.obj.hom := (rfl)
+theorem linearization_hom (M : OverPrism φ L) : M.linearization.hom = M.obj.hom :=
+  M.identification_hom
 
 /-- The F-crystal on a finite projective `A`-module `M` with linearized Frobenius
 `e : L ⊗_{A,φ} M ≅ L ⊗_A M`. -/
 @[expose] def of (M : ModuleCat.{u} A) [Module.Finite A M] [Module.Projective A M]
     (e : (ModuleCat.extendScalars ((algebraMap A L).comp φ)).obj M ≅
       (ModuleCat.extendScalars (algebraMap A L)).obj M) : OverPrism φ L :=
-  ⟨⟨e.hom⟩, ‹_›, ‹_›, inferInstance⟩
+  BaseChangeIdentifiedFiniteProjectiveModules.of M e
 
 @[simp] theorem of_carrier (M : ModuleCat.{u} A) [Module.Finite A M] [Module.Projective A M]
     (e : (ModuleCat.extendScalars ((algebraMap A L).comp φ)).obj M ≅
@@ -164,7 +148,7 @@ theorem linearization_hom (M : OverPrism φ L) : M.linearization.hom = M.obj.hom
     (e : (ModuleCat.extendScalars ((algebraMap A L).comp φ)).obj M ≅
       (ModuleCat.extendScalars (algebraMap A L)).obj M) :
     (of M e).linearization = e :=
-  Iso.ext (rfl)
+  BaseChangeIdentifiedFiniteProjectiveModules.identification_of M e
 
 /-! ### The Frobenius -/
 
@@ -248,10 +232,13 @@ variable (M : ModuleCat.{u} A) [Module.Finite A M] [Module.Projective A M]
 
 theorem ofFrobenius_linearization_hom :
     (ofFrobenius M F).linearization.hom =
-      (ModuleCat.extendScalarsHomEquivSemilinearMap _ M _).symm F := (rfl)
+      (ModuleCat.extendScalarsHomEquivSemilinearMap _ M _).symm F :=
+  congrArg Iso.hom (of_linearization _ _)
 
 @[simp] theorem frobenius_ofFrobenius : (ofFrobenius M F).frobenius = F :=
-  (ModuleCat.extendScalarsHomEquivSemilinearMap _ M _).apply_symm_apply F
+  (congrArg (ModuleCat.extendScalarsHomEquivSemilinearMap _ M _)
+    (ofFrobenius_linearization_hom M F)).trans <|
+      (ModuleCat.extendScalarsHomEquivSemilinearMap _ M _).apply_symm_apply F
 
 /-- The F-crystal of a semilinear map `F` is effective exactly when `F` takes values in the image
 of `m ↦ 1 ⊗ m`. -/
@@ -273,13 +260,11 @@ instance (M : OverPrism φ L) :
 
 /-- An F-crystal is the F-crystal of its Frobenius. -/
 @[simp]
-theorem ofFrobenius_frobenius (M : OverPrism φ L) : ofFrobenius M.carrier M.frobenius = M := by
-  obtain ⟨⟨h⟩, hM⟩ := M
-  refine ObjectProperty.FullSubcategory.ext ?_
-  -- Both inserter objects have the same underlying module; their structure maps agree because
-  -- linearizing the Frobenius of `h` gives back `h`.
-  exact congrArg Inserter.mk
-    ((ModuleCat.extendScalarsHomEquivSemilinearMap _ _ _).symm_apply_apply h)
+theorem ofFrobenius_frobenius (M : OverPrism φ L) : ofFrobenius M.carrier M.frobenius = M :=
+  -- Both inserter objects have the same underlying module, and the linearization of the Frobenius
+  -- is the structure map of `M`.
+  ObjectProperty.FullSubcategory.ext <| congrArg Inserter.mk <|
+    M.linearization_hom_eq.symm.trans M.linearization_hom
 
 /-! ### Morphisms -/
 
@@ -290,8 +275,8 @@ Frobenii: `φ_N ∘ (L ⊗ f) = (L ⊗ f) ∘ φ_M`. -/
 @[reassoc (attr := simp, grind _=_)]
 theorem comm (f : M ⟶ N) :
     (ModuleCat.extendScalars ((algebraMap A L).comp φ)).map f.hom.hom ≫ N.linearization.hom =
-      M.linearization.hom ≫ (ModuleCat.extendScalars (algebraMap A L)).map f.hom.hom :=
-  f.hom.comm
+      M.linearization.hom ≫ (ModuleCat.extendScalars (algebraMap A L)).map f.hom.hom := by
+  simpa only [linearization_hom] using f.hom.comm
 
 /-- Two morphisms of F-crystals agree when their underlying module maps agree. -/
 @[ext]
@@ -302,7 +287,7 @@ theorem hom_ext {f g : M ⟶ N} (h : f.hom.hom = g.hom.hom) : f = g :=
 def homMk (f : M.carrier ⟶ N.carrier)
     (h : (ModuleCat.extendScalars ((algebraMap A L).comp φ)).map f ≫ N.linearization.hom =
       M.linearization.hom ≫ (ModuleCat.extendScalars (algebraMap A L)).map f) : M ⟶ N :=
-  ObjectProperty.homMk ⟨f, h⟩
+  ObjectProperty.homMk ⟨f, by simpa only [linearization_hom] using h⟩
 
 @[simp] theorem homMk_hom_hom (f : M.carrier ⟶ N.carrier) (h) : (homMk f h).hom.hom = f :=
   (rfl)
@@ -339,7 +324,7 @@ Frobenii. -/
 def isoMk (e : M.carrier ≅ N.carrier)
     (h : (ModuleCat.extendScalars ((algebraMap A L).comp φ)).map e.hom ≫ N.linearization.hom =
       M.linearization.hom ≫ (ModuleCat.extendScalars (algebraMap A L)).map e.hom) : M ≅ N :=
-  (IsOverPrism φ L).isoMk (Inserter.mkIso e h)
+  ObjectProperty.isoMk _ (Inserter.mkIso e (by simpa only [linearization_hom] using h))
 
 @[simp] theorem isoMk_hom_hom_hom (e : M.carrier ≅ N.carrier) (h) :
     (isoMk e h).hom.hom.hom = e.hom :=
@@ -367,18 +352,18 @@ variable (φ L) in
 /-- The forgetful functor from F-crystals to `A`-modules. -/
 -- Exposed so that `(forget φ L).obj M` reduces to `M.carrier` in dependent morphism types.
 @[expose] def forget : OverPrism φ L ⥤ ModuleCat.{u} A :=
-  (IsOverPrism φ L).ι ⋙ Inserter.proj _ _
+  ObjectProperty.ι _ ⋙ Inserter.proj _ _
 
 @[simp] theorem forget_obj (M : OverPrism φ L) : (forget φ L).obj M = M.carrier := (rfl)
 
 @[simp] theorem forget_map (f : M ⟶ N) : (forget φ L).map f = f.hom.hom := (rfl)
 
 instance : (forget φ L).Faithful :=
-  inferInstanceAs ((IsOverPrism φ L).ι ⋙ Inserter.proj _ _).Faithful
+  inferInstanceAs (ObjectProperty.ι _ ⋙ Inserter.proj _ _).Faithful
 
 /-- A morphism of F-crystals is an isomorphism when its underlying module map is. -/
 instance : (forget φ L).ReflectsIsomorphisms :=
-  inferInstanceAs ((IsOverPrism φ L).ι ⋙ Inserter.proj _ _).ReflectsIsomorphisms
+  inferInstanceAs (ObjectProperty.ι _ ⋙ Inserter.proj _ _).ReflectsIsomorphisms
 
 /-! ### The rank-one F-crystals -/
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Free
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Free.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Integral
 public import TauCeti.Algebra.HopfAlgebra.Integral.Sweedler
 
@@ -228,9 +228,7 @@ section Free
 -- The diagonal coaction on a tensor product is not a global instance; see `Comodule.tensor`.
 attribute [local instance] Comodule.tensor IsRelativeHopfModule.tensor
 
-variable {A N : Type*} [CommSemiring A] [Algebra R A] [ComoduleAlgebra R H A]
-  [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N] [Comodule R H N]
-  [IsRelativeHopfModule R H A N]
+variable [IsRelativeHopfModule R H A N]
 
 /-- **Relative Hopf modules are retracts of induced modules.** Let `H` be flat over `R` with a left
 invariant integral `φ` such that `φ 1 = 1`. Let `N` be a relative Hopf module that is finitely
@@ -286,7 +284,7 @@ an equivariant module `N` that is finitely generated and projective over `A` is 
 retract of `A ⊗[k] V`, where `V` is a finite-dimensional subcomodule of `N`. -/
 theorem Coalgebra.IsLinearlyReductive.exists_finite_subcomodule_equivariant_rightInverse
     {k : Type u} {H : Type v} {A N : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
-    (hH : IsLinearlyReductive.{u, v, u} k H) [CommSemiring A] [Algebra k A] [ComoduleAlgebra k H A]
+    (hH : IsLinearlyReductive.{u, v, u} k H) [Semiring A] [Algebra k A] [ComoduleAlgebra k H A]
     [AddCommMonoid N] [Module k N] [Module A N] [IsScalarTower k A N] [Comodule k H N]
     [IsRelativeHopfModule k H A N] [Module.Finite A N] [Module.Projective A N] :
     ∃ V : Subcomodule k H N, Module.Finite k V.toSubmodule ∧ ∃ t : N →ₗ[A] A ⊗[k] V,
