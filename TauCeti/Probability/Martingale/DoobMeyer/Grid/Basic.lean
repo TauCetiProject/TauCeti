@@ -18,7 +18,7 @@ import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Martingale.DoobMeyer.UniformIntegrable
 import TauCeti.Probability.Process.Predictable.Basic
-import TauCeti.Topology.Order.NextGridPoint
+import TauCeti.Topology.Order.Grid
 
 /-!
 # The Doob compensator along a grid as a process on the whole time set
