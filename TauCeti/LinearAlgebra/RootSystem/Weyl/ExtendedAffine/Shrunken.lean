@@ -83,6 +83,8 @@ affine Deligne–Lusztig varieties in the affine flag variety.
 * `RootPairing.isShrunken_coweightAffineHom_mul_iff`: for `z` in the extended affine Weyl group
   such that every positive root is negative on `z(-A)`, the element `g z` is shrunken exactly when
   the inclusions between root groups that this gives are strict.
+* `RootPairing.isShrunken_coweightAffineHom_mul_constVAdd_neg_mul_iff`: the shrunken elements
+  `x t^λ y` with `t^λ y` minimal in its coset `W₀ t^λ y`, in terms of the values of `λ`.
 
 ## References
 
@@ -470,6 +472,57 @@ theorem isShrunken_coweightAffineHom_mul_iff {z : N ≃ᵃ[R] N} (g : P.Aut)
       rw [root'_reflectionPerm_self, LinearMap.neg_apply] at this
       linarith [hmem.2]
 
+/-! ### Shrunken elements in normal form -/
+
+/-- **The shrunken elements `x t^λ y` with `t^λ y` minimal in its coset `W₀ t^λ y`.** Here `t^λ`
+acts as the translation by `-λ`, and minimality says that `λ` is dominant and orthogonal to no
+inversion of `y⁻¹`. The element is shrunken exactly when every positive root `α` with `x α` positive
+takes a value at least `1` at `λ`, and a value at least `2` if moreover `y⁻¹ α` is negative. -/
+theorem isShrunken_coweightAffineHom_mul_constVAdd_neg_mul_iff {x y : P.weylGroup} {lam : N}
+    (hlam : lam ∈ P.coweightLattice) (hdom : lam ∈ dominantChamber P.flip b.flip)
+    (hy : ∀ i ∈ inversions P b y⁻¹, P.root' i lam ≠ 0) :
+    IsShrunken P b (P.coweightAffineHom x * (AffineEquiv.constVAdd R N (-lam) *
+      P.coweightAffineHom y)) ↔
+      ∀ i, b.IsPos i → b.IsPos (P.weylGroupToPerm x i) →
+        1 ≤ P.root' i lam ∧ (¬ b.IsPos (P.weylGroupToPerm y⁻¹ i) → 2 ≤ P.root' i lam) := by
+  have hneg := Base.forall_root'_constVAdd_neg_mul_coweightAffineHom_apply_neg_neg_iff hlam |>.mpr
+    ⟨hdom, hy⟩
+  have hx (i : ι) (z : N) :
+      P.root' (P.weylGroupToPerm x i) (P.coweightAffineHom x z) = P.root' i z := by
+    simp [Equiv.root'_coweightEquiv_symm_apply]
+  have hval (i : ι) (v : N) : P.root' i ((AffineEquiv.constVAdd R N (-lam) *
+      P.coweightAffineHom y) (-v)) = -P.root' i lam - P.root' (P.weylGroupToPerm y⁻¹ i) v := by
+    simp [Equiv.root'_coweightEquiv_symm_apply, Equiv.Perm.inv_def, sub_eq_add_neg]
+  obtain ⟨v₀, hv₀⟩ := fundamentalAlcove_nonempty b
+  simp only [isShrunken_iff, mem_shrunkenSet_iff_le_or_le, mem_posRoots]
+  refine ⟨fun h i hi hxi ↦ ?_, fun h v hv β hβ ↦ ?_⟩
+  · -- `αᵢ` is negative on `t_{-λ} y (-A)`, so it is at most `-1` there.
+    have hle := (h v₀ hv₀ _ hxi).resolve_right (by
+      rw [AffineEquiv.coe_mul, Function.comp_apply, hx]; exact (hneg i hi v₀ hv₀).not_ge)
+    rw [AffineEquiv.coe_mul, Function.comp_apply, hx, hval] at hle
+    obtain ⟨n, hn⟩ := P.mem_coweightLattice.mp hlam i
+    rw [hn] at hle ⊢
+    have hlt := root'_lt_one_of_mem_fundamentalAlcove hv₀ (P.weylGroupToPerm y⁻¹ i)
+    refine ⟨?_, fun hyi ↦ ?_⟩
+    · have : (0 : R) < n := by linarith
+      exact_mod_cast (Int.cast_pos.mp this : 0 < n)
+    · have := root'_neg_of_not_isPos ((mem_fundamentalAlcove P b).mp hv₀).1 hyi
+      have : (1 : R) < n := by linarith
+      exact_mod_cast (by exact_mod_cast this : 1 < n)
+  · obtain ⟨i, rfl⟩ := (P.weylGroupToPerm x).surjective β
+    rw [AffineEquiv.coe_mul, Function.comp_apply, hx]
+    by_cases hi : b.IsPos i
+    · obtain ⟨h₁, h₂⟩ := h i hi hβ
+      rw [hval]
+      left
+      by_cases hyi : b.IsPos (P.weylGroupToPerm y⁻¹ i)
+      · linarith [root'_pos_of_isPos ((mem_fundamentalAlcove P b).mp hv).1 hyi]
+      · linarith [h₂ hyi, neg_one_lt_root'_of_mem_fundamentalAlcove hv (P.weylGroupToPerm y⁻¹ i)]
+    · -- The opposite root `-αᵢ` is positive, so it is negative on `t_{-λ} y (-A)`.
+      have := hneg _ ((isPos_reflectionPerm_self_iff_mem_negRoots P b i).mpr
+        ((mem_negRoots P b i).mpr hi)) v hv
+      rw [root'_reflectionPerm_self, LinearMap.neg_apply, neg_neg_iff_pos] at this
+      exact .inr this.le
 end Field
 
 end RootPairing

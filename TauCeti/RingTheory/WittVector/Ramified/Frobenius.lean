@@ -51,6 +51,7 @@ diagonal of Fargues and Fontaine.
   `x_0 ^ q + π x_1`.
 * `TauCeti.RamifiedWittVector.coeff_frobenius_of_algebraMap_eq_zero`: if `π` maps to `0` in `A`,
   then `F` raises each coordinate to the `q`-th power.
+* `TauCeti.RamifiedWittVector.frobenius_bijective`: if moreover `A` is perfect, `F` is bijective.
 * `TauCeti.RamifiedWittVector.dvd_frobenius_sub_pow`: `π ∣ F x - x ^ q` in `W_π(A)`.
 * `TauCeti.RamifiedWittVector.exists_eq_pow_add_algebraMap_mul`: if `π` maps to `0` in `A` and
   every element of `A` is a `q`-th power, every element of `W_π(A)` is a `q`-th power modulo `π`.
@@ -182,6 +183,19 @@ theorem coeff_frobenius_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0) (x :
   obtain ⟨g, hg⟩ := C_dvd_frobeniusPoly_sub_pow (π := π) n
   rw [coeff_frobenius_eq_aeval, sub_eq_iff_eq_add'.1 hg]
   simp [hπ]
+
+/-- If `π` maps to `0` in `A` and `A` is perfect, the Frobenius of `W_π(A)` is bijective. -/
+theorem frobenius_bijective [PerfectRing A q] (hπ : algebraMap O A π = 0) :
+    Function.Bijective (frobenius : W A → W A) := by
+  have hq : Function.Bijective fun a : A ↦ a ^ q := PerfectRing.bijective_frobenius
+  refine ⟨fun x y h ↦ ?_, fun y ↦ ?_⟩
+  · ext n
+    exact hq.injective <| by
+      simpa [coeff_frobenius_of_algebraMap_eq_zero hπ] using congrArg (fun z : W A ↦ z.coeff n) h
+  · choose b hb using fun n ↦ hq.surjective (y.coeff n)
+    refine ⟨mk b, ?_⟩
+    ext n
+    simpa [coeff_frobenius_of_algebraMap_eq_zero hπ] using hb n
 
 /-- On residue algebras each power of Frobenius acts coordinatewise. -/
 theorem coeff_frobenius_pow_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0)

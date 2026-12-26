@@ -22,15 +22,20 @@ and `d`, then `[c, d]` lies in a single cell. No monotonicity of `s` is needed. 
 family from `a` to `b`, every point of the family lies in `[a, b]`.
 
 Points in `(τ 0, τ n]` likewise lie in one of the cells `(τ j, τ (j + 1)]`, `j < n`,
-even when the sequence `τ` is not monotone. If `τ` is monotone up to `n`, this cell is unique, so a
-function constant on the cells, written as a sum of indicators, takes the value of that cell.
+even when the sequence `τ` is not monotone. If `τ` is monotone up to `n`, this cell is unique, so
+finite sums over such points split along the cells, and a function constant on the cells, written as
+a sum of indicators, takes the value of that cell.
 
 ## Main results
 
 * `TauCeti.exists_lt_mem_Ioc_of_mem_Ioc`: a point between the first and last entries of a
   finite sequence lies in a successive half-open cell.
+* `MonotoneOn.card_filter_range_mem_Ioc_eq_one`: for a sequence monotone up to `n`, that cell is
+  unique;
+* `MonotoneOn.sum_eq_sum_range_sum_filter_mem_Ioc`: for a sequence monotone up to `n`, finite sums
+  over points of `(τ 0, τ n]` split along the cells;
 * `MonotoneOn.exists_mem_Ioc_sum_indicator_eq`: a function constant on the cells of a monotone
-  sequence takes at a point the value given by the cell of this point.
+  sequence takes at a point the value given by the cell of this point;
 * `TauCeti.exists_Icc_subset_Icc_castSucc_succ`: an interval meeting no point of the family in
   its interior lies in a single cell;
 * `TauCeti.ne_zero_of_map_zero_of_map_last`: a family from `a` to `b ≠ a` has at least one cell;
@@ -72,6 +77,32 @@ theorem _root_.MonotoneOn.notMem_Ioc_of_mem_Ioc_of_ne {α : Type*} [Preorder α]
   rcases lt_or_gt_of_ne hij with hij | hij
   · exact (hit.2.trans (hτ (hij.trans hj) hj.le hij)).not_gt ht.1
   · exact (ht.2.trans (hτ (hij.trans hi) hi.le hij)).not_gt hit.1
+
+/-- A point of `(τ 0, τ n]` lies in exactly one successive cell `(τ i, τ (i + 1)]`, `i < n`, of a
+sequence monotone up to `n`. -/
+theorem _root_.MonotoneOn.card_filter_range_mem_Ioc_eq_one {α : Type*} [LinearOrder α]
+    {τ : ℕ → α} {n : ℕ} {t : α} (hτ : MonotoneOn τ (Iic n)) (ht : t ∈ Ioc (τ 0) (τ n)) :
+    ((Finset.range n).filter fun i ↦ t ∈ Ioc (τ i) (τ (i + 1))).card = 1 := by
+  obtain ⟨j, hj, htj⟩ := exists_lt_mem_Ioc_of_mem_Ioc ht
+  refine Finset.card_eq_one.2 ⟨j, Finset.eq_singleton_iff_unique_mem.2
+    ⟨Finset.mem_filter.2 ⟨Finset.mem_range.2 hj, htj⟩, fun i hi ↦ ?_⟩⟩
+  obtain ⟨hi, hti⟩ := Finset.mem_filter.1 hi
+  by_contra hij
+  exact hτ.notMem_Ioc_of_mem_Ioc_of_ne (Finset.mem_range.1 hi) hj hij htj hti
+
+/-- A finite product over points of `(τ 0, τ n]` splits along the successive cells
+`(τ i, τ (i + 1)]`, `i < n`, of a sequence monotone up to `n`. -/
+@[to_additive /-- A finite sum over points of `(τ 0, τ n]` splits along the successive cells
+`(τ i, τ (i + 1)]`, `i < n`, of a sequence monotone up to `n`. -/]
+theorem _root_.MonotoneOn.prod_eq_prod_range_prod_filter_mem_Ioc {α M : Type*} [LinearOrder α]
+    [CommMonoid M] {τ : ℕ → α} {n : ℕ} (hτ : MonotoneOn τ (Iic n)) {s : Finset α}
+    (hs : ∀ x ∈ s, x ∈ Ioc (τ 0) (τ n)) (f : α → M) :
+    ∏ x ∈ s, f x = ∏ i ∈ Finset.range n, ∏ x ∈ s.filter (· ∈ Ioc (τ i) (τ (i + 1))), f x := by
+  simp_rw [Finset.prod_filter]
+  rw [Finset.prod_comm]
+  refine Finset.prod_congr rfl fun x hx ↦ ?_
+  rw [← Finset.prod_filter, Finset.prod_const, hτ.card_filter_range_mem_Ioc_eq_one (hs x hx),
+    pow_one]
 
 /-- A point `t` of `(τ 0, τ n]` lies in exactly one cell `(τ i, τ (i + 1)]` of a sequence `τ`
 monotone up to `n`, so that a function which is constant on the cells takes at `t` the value given

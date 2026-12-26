@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Grassmannian.HopfIdeal
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.IdealLocus
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Properties
-public import TauCeti.AlgebraicGeometry.Modules.Tilde.PullbackSections
+public import TauCeti.AlgebraicGeometry.Modules.Tilde.Pullback.Sections
 public import TauCeti.Algebra.Bialgebra.BaseChange
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
