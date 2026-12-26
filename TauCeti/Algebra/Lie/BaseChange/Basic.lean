@@ -30,6 +30,8 @@ submodules that need not be Lie submodules also pass to the base change.
   kernel of the action of `1 ⊗ₜ x` is the extension of the kernel of the action of `x`.
 * `Submodule.lie_mem_baseChange`: a bound `⁅p, q⁆ ⊆ r` on brackets of plain submodules survives
   base change, the submodule counterpart of `LieSubmodule.lie_baseChange`.
+* `Submodule.exists_mem_baseChange_add_lie_mem`: transversality of a submodule to the vectors
+  `⁅x, m⁆` survives base change.
 
 ## References
 
@@ -129,5 +131,32 @@ theorem lie_mem_baseChange {p : Submodule R L} {q r : Submodule R M}
   | add_right x m₁ m₂ _ _ _ h₁ h₂ => simpa only [lie_add] using add_mem h₁ h₂
   | smul_left a x m _ _ hxm => simpa only [smul_lie (L := A ⊗[R] L) a x m] using smul_mem _ a hxm
   | smul_right a x m _ _ hxm => simpa only [lie_smul] using smul_mem _ a hxm
+
+/-- If every `v ∈ p` can be moved into `r` by adding `⁅x, m⁆` for some `x ∈ q`, then every vector of
+`p.baseChange A` can be moved into `r.baseChange A` by adding `⁅x, 1 ⊗ₜ m⁆` for some
+`x ∈ q.baseChange A`. -/
+theorem exists_mem_baseChange_add_lie_mem {m : M} {p r : Submodule R M} {q : Submodule R L}
+    (h : ∀ v ∈ p, ∃ x ∈ q, v + ⁅x, m⁆ ∈ r) {v : A ⊗[R] M} (hv : v ∈ p.baseChange A) :
+    ∃ x ∈ q.baseChange A, v + ⁅x, (1 : A) ⊗ₜ[R] m⁆ ∈ r.baseChange A := by
+  rw [baseChange_eq_span] at hv
+  induction hv using span_induction with
+  | mem v hv =>
+    obtain ⟨v, hv, rfl⟩ := hv
+    obtain ⟨x, hx, hxv⟩ := h v hv
+    exact ⟨1 ⊗ₜ x, tmul_mem_baseChange_of_mem 1 hx, by
+      simpa [TensorProduct.tmul_add] using tmul_mem_baseChange_of_mem (1 : A) hxv⟩
+  | zero => exact ⟨0, zero_mem _, by
+      rw [zero_lie (L := A ⊗[R] L) ((1 : A) ⊗ₜ[R] m), add_zero]; exact zero_mem _⟩
+  | add v w _ _ hv hw =>
+    obtain ⟨x, hx, hxv⟩ := hv
+    obtain ⟨y, hy, hyw⟩ := hw
+    refine ⟨x + y, add_mem hx hy, ?_⟩
+    rw [add_lie (L := A ⊗[R] L) x y ((1 : A) ⊗ₜ[R] m), add_add_add_comm]
+    exact add_mem hxv hyw
+  | smul a v _ hv =>
+    obtain ⟨x, hx, hxv⟩ := hv
+    refine ⟨a • x, smul_mem _ a hx, ?_⟩
+    rw [smul_lie (L := A ⊗[R] L) a x ((1 : A) ⊗ₜ[R] m), ← smul_add]
+    exact smul_mem _ a hxv
 
 end Submodule
