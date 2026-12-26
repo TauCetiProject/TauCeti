@@ -184,7 +184,7 @@ along the conjugation isomorphism `g ↦ h * g * h⁻¹` between the stabilizers
 theorem mfderiv_smul_comp_tangentRepresentation {h : G}
     (hd : ∀ g ∈ stabilizer G x, MDifferentiableAt I I (fun y : M ↦ g • y) x)
     (hd' : ∀ g ∈ stabilizer G (h • x), MDifferentiableAt I I (fun y : M ↦ g • y) (h • x))
-    (hh : MDifferentiableAt I I (fun y : M ↦ h • y) x) (g : stabilizer G x) :
+    (g : stabilizer G x) :
     (mfderiv I I (fun y : M ↦ h • y) x).comp (tangentRepresentation hd g) =
       (tangentRepresentation hd' (stabilizerEquivStabilizer rfl g)).comp
         (mfderiv I I (fun y : M ↦ h • y) x) := by
@@ -193,10 +193,9 @@ theorem mfderiv_smul_comp_tangentRepresentation {h : G}
       (fun y : M ↦ (g' : G) • y) ∘ fun y : M ↦ h • y := by
     ext y
     simp [g', stabilizerEquivStabilizer_apply, mul_smul]
-  have hl := mfderiv_comp_of_apply_eq_self hh (hd g g.property) g.property
-  rw [hcomm, mfderiv_comp x (hd' g' g'.property) hh] at hl
   rw [tangentRepresentation_apply, tangentRepresentation_apply]
-  exact hl.symm
+  exact Filter.EventuallyEq.mfderiv_comp_mfderiv_of_comp hcomm.eventuallyEq g.property
+    (hd g g.property) (hd' g' g'.property)
 
 end Defs
 
