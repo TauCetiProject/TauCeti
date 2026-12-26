@@ -300,26 +300,7 @@ theorem isEmbedding_tail_of_injOn {𝒞 : Set (Set (Fin (n + 1) → ℝ))}
 theorem isPartition (h : IsCAD n 𝒞) : Setoid.IsPartition 𝒞 := by
   induction h with
   | zero => exact ⟨fun h ↦ empty_ne_univ (mem_singleton_iff.1 h), fun a ↦ ⟨univ, by simp, by simp⟩⟩
-  | @succ n 𝒟 k θ h𝒟 hθ ih =>
-    refine PairwiseDisjoint.isPartition_of_exists_of_ne_empty ?_ (fun y ↦ ?_) fun h₀ ↦ ?_
-    · -- Cells over distinct base cells have disjoint projections.
-      simp only [PairwiseDisjoint, Set.Pairwise, mem_iUnion₂, onFun, id]
-      rintro E ⟨C, hC, hE⟩ E' ⟨C', hC', hE'⟩ hne
-      rcases eq_or_ne C C' with rfl | hCC'
-      · exact pairwiseDisjoint_stackCells (fun x ↦ ((hθ C hC).strictMono x).injective) hE hE'
-          hne
-      · refine Disjoint.of_image (f := Fin.tail) ?_
-        rw [image_tail_of_mem_stackCells (hθ C hC).strictMono hE,
-          image_tail_of_mem_stackCells (hθ C' hC').strictMono hE']
-        exact ih.pairwiseDisjoint hC hC' hCC'
-    · -- A point lies in a cell of the stack over the base cell containing its projection.
-      obtain ⟨C, ⟨hC, hyC⟩, -⟩ := ih.2 (Fin.tail y)
-      have hy : y ∈ ⋃₀ stackCells C (θ C) := by
-        rw [sUnion_stackCells fun x ↦ ((hθ C hC).strictMono x).monotone]
-        exact hyC
-      obtain ⟨E, hE, hyE⟩ := hy
-      exact ⟨E, mem_iUnion₂.2 ⟨C, hC, hE⟩, hyE⟩
-    · exact not_nonempty_empty ((IsCAD.succ k θ h𝒟 hθ).isConnected h₀).nonempty
+  | succ k θ _ hθ ih => exact isPartition_biUnion_stackCells ih fun C hC ↦ (hθ C hC).strictMono
 
 /-- The projections of the cells of a cylindrical algebraic decomposition of `ℝ ^ (n + 1)`,
 forgetting the distinguished coordinate `0`, form a cylindrical algebraic decomposition of

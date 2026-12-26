@@ -65,6 +65,8 @@ determinant `K₀(R) → Pic(R)` and for determinant lines of perfect complexes.
 * `TauCeti.rankAtStalk_projectiveDeterminant`: the determinant has rank one at every prime, and
   `TauCeti.instInvertibleProjectiveDeterminant` makes it an invertible module.
 * `TauCeti.projectiveDeterminant_constantRank`: in constant rank `r`, `det P = ⋀ʳ P`.
+* `TauCeti.span_image_projectiveDeterminantOfExteriorPower_ιMulti_eq_top_iff`: in constant rank `r`,
+  the wedges of `r` vectors from a set span `det P` exactly when the set spans `P`.
 * `TauCeti.mul_ι_eq_zero_of_mem_projectiveDeterminant`: the product of an element of `det P` with a
   vector of `P` vanishes in the exterior algebra.
 * `TauCeti.coe_projectiveDeterminantProdEquiv_tmul`: the direct-sum isomorphism is the wedge
@@ -199,6 +201,29 @@ theorem projectiveDeterminantComponent_ofExteriorPower (n : ℕ) (x : ⋀[R]^n P
       rankIdempotent R P n • x := by
   apply Subtype.ext
   simp [smul_smul, (isIdempotentElem_rankIdempotent n).eq]
+
+/-- If `P` has rank `r` at every prime, the map from the top exterior power `⋀ʳ P` to the
+determinant of `P` is bijective. -/
+theorem projectiveDeterminantOfExteriorPower_bijective {r : ℕ}
+    (h : ∀ p : PrimeSpectrum R, rankAtStalk (R := R) P p = r) :
+    Function.Bijective (projectiveDeterminantOfExteriorPower (R := R) (P := P) r) :=
+  Function.bijective_iff_has_inverse.2 ⟨projectiveDeterminantComponent r,
+    fun x ↦ by simp [rankIdempotent_eq_one_iff.2 h],
+    fun x ↦ by simp [rankIdempotent_eq_one_iff.2 h]⟩
+
+/-- **Wedges that generate the determinant.** Let `P` be a finite projective module of constant rank
+`r`. The wedges `v₁ ∧ ⋯ ∧ v_r` of vectors from a set `s` span the determinant of `P` exactly when
+`s` spans `P`. -/
+theorem span_image_projectiveDeterminantOfExteriorPower_ιMulti_eq_top_iff {r : ℕ}
+    (h : ∀ p : PrimeSpectrum R, rankAtStalk (R := R) P p = r) {s : Set P} :
+    Submodule.span R
+        ((fun v ↦ projectiveDeterminantOfExteriorPower r (exteriorPower.ιMulti R r v)) ''
+          {v : Fin r → P | Set.range v ⊆ s}) = ⊤ ↔
+      Submodule.span R s = ⊤ := by
+  rw [← exteriorPower.span_image_ιMulti_eq_top_iff_of_rankAtStalk_eq h, ← Set.image_image,
+    ← LinearMap.map_span]
+  exact Submodule.map_eq_top_iff
+    (e := LinearEquiv.ofBijective _ (projectiveDeterminantOfExteriorPower_bijective h))
 
 theorem projectiveDeterminantComponent_ofExteriorPower_of_ne {m n : ℕ} (h : m ≠ n)
     (x : ⋀[R]^n P) :
@@ -366,6 +391,15 @@ theorem _root_.LinearMap.coe_projectiveDeterminantMap_apply (f : P →ₗ[R] Q)
     (f.projectiveDeterminantMap h x : ExteriorAlgebra R Q) = ExteriorAlgebra.map f x :=
   (rfl)
 
+/-- On the image of `⋀ⁿ P` in the determinant, the determinant map is the `n`th exterior power. -/
+@[simp]
+theorem _root_.LinearMap.projectiveDeterminantMap_ofExteriorPower (f : P →ₗ[R] Q)
+    (h : rankAtStalk (R := R) P = rankAtStalk Q) (n : ℕ) (x : ⋀[R]^n P) :
+    f.projectiveDeterminantMap h (projectiveDeterminantOfExteriorPower n x) =
+      projectiveDeterminantOfExteriorPower n (exteriorPower.map n f x) := by
+  apply Subtype.ext
+  simp [exteriorPower.coe_map, rankIdempotent_eq_of_rankAtStalk_eq h]
+
 /-- The rank-`n` component of the determinant map is induced by the `n`th exterior power. -/
 @[simp]
 theorem _root_.LinearMap.projectiveDeterminantComponent_projectiveDeterminantMap
@@ -423,6 +457,15 @@ theorem _root_.LinearEquiv.coe_projectiveDeterminantCongr_apply (f : P ≃ₗ[R]
     (f.projectiveDeterminantCongr x : ExteriorAlgebra R Q) =
       ExteriorAlgebra.map (f : P →ₗ[R] Q) x :=
   (rfl)
+
+/-- On the image of `⋀ⁿ P` in the determinant, the isomorphism induced by `f` is the `n`th exterior
+power of `f`. -/
+@[simp]
+theorem _root_.LinearEquiv.projectiveDeterminantCongr_ofExteriorPower (f : P ≃ₗ[R] Q) (n : ℕ)
+    (x : ⋀[R]^n P) :
+    f.projectiveDeterminantCongr (projectiveDeterminantOfExteriorPower n x) =
+      projectiveDeterminantOfExteriorPower n (exteriorPower.map n f.toLinearMap x) :=
+  f.toLinearMap.projectiveDeterminantMap_ofExteriorPower (rankAtStalk_eq_of_equiv f) n x
 
 @[simp]
 theorem _root_.LinearEquiv.projectiveDeterminantCongr_refl :

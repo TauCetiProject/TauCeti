@@ -16,6 +16,9 @@ public import Mathlib.Data.Nat.Log
 The depth of a wire starts at zero. A comparator raises the depths of its two wires to one
 more than their maximum; the depth of a network is the maximum final wire depth. This counts
 the longest chain of comparators sharing wires, including comparators joining a wire to itself.
+Equivalently, by `depth_le_iff_exists_stage`, the depth is the least number of stages over which
+the comparators can be distributed so that, of two comparators that share a wire, the earlier one
+in the list has the smaller stage. The depth of a concatenation is at most the sum of the depths.
 
 The set `inputWires c k` records the input wires connected to output wire `k` through the
 comparators. Agreement on this set suffices for agreement of the output on `k`, and its
@@ -66,6 +69,19 @@ theorem wireDepth_le_depth (c : ComparatorNetwork n) (k : Fin n) :
     c.wireDepth k ≤ c.depth :=
   Finset.le_sup (Finset.mem_univ k)
 
+/-- Further comparators do not lower the depth of a wire: if the list `c` is a prefix of `c'`, every
+wire has at most the depth in `c` that it has in `c'`. -/
+theorem wireDepth_le_of_prefix {c c' : ComparatorNetwork n} (h : c <+: c') (k : Fin n) :
+    c.wireDepth k ≤ c'.wireDepth k := by
+  obtain ⟨t, rfl⟩ := h
+  induction t using List.reverseRecOn with
+  | nil => rw [List.append_nil]
+  | append_singleton t p ih =>
+    rw [← List.append_assoc, wireDepth_append_singleton]
+    split_ifs with h
+    · rcases h with rfl | rfl <;> omega
+    · exact ih
+
 /-- Appending a comparator takes the maximum of the old network depth and the new depths
 of the comparator's two wires. -/
 @[simp]
@@ -81,19 +97,89 @@ theorem depth_append_singleton (c : ComparatorNetwork n) (p : Fin n × Fin n) :
   · apply max_le
     · apply (depth_le_iff _ _).2
       intro k
-      have hk : c.wireDepth k ≤ (c ++ [p]).wireDepth k := by
-        rw [wireDepth_append_singleton]
-        split
-        · next h =>
-            rcases h with rfl | rfl <;> omega
-        · exact le_rfl
-      exact hk.trans (wireDepth_le_depth _ _)
+      exact (wireDepth_le_of_prefix (List.prefix_append c [p]) k).trans (wireDepth_le_depth _ _)
     · simpa using wireDepth_le_depth (c ++ [p]) p.1
 
 /-- A single comparator has depth one, including when its wires coincide. -/
 @[simp]
 theorem depth_singleton (p : Fin n × Fin n) : depth [p] = 1 := by
   simpa using depth_append_singleton [] p
+
+/-- Further comparators raise the depth of every wire that one of them meets. -/
+theorem wireDepth_lt_wireDepth_append (c : ComparatorNetwork n) {c' : ComparatorNetwork n}
+    {k : Fin n} (h : ∃ p ∈ c', k = p.1 ∨ k = p.2) :
+    c.wireDepth k < (c ++ c').wireDepth k := by
+  obtain ⟨p, hp, hk⟩ := h
+  obtain ⟨s, t, rfl⟩ := List.append_of_mem hp
+  calc
+    c.wireDepth k ≤ (c ++ s).wireDepth k := wireDepth_le_of_prefix (List.prefix_append ..) k
+    _ < (c ++ s ++ [p]).wireDepth k := by
+      rw [wireDepth_append_singleton, ite_eq_left hk]
+      rcases hk with rfl | rfl <;> omega
+    _ ≤ (c ++ (s ++ p :: t)).wireDepth k := wireDepth_le_of_prefix ⟨t, by simp⟩ k
+
+/-- The network `c'` raises the depth of a wire above the depth of the network `c` before it by at
+most the depth that the wire has in `c'` alone. -/
+theorem wireDepth_append_le (c c' : ComparatorNetwork n) (k : Fin n) :
+    (c ++ c').wireDepth k ≤ c.depth + c'.wireDepth k := by
+  induction c' using List.reverseRecOn generalizing k with
+  | nil => simpa using c.wireDepth_le_depth k
+  | append_singleton c' p ih =>
+    rw [← List.append_assoc, wireDepth_append_singleton, wireDepth_append_singleton]
+    have h₁ := ih p.1
+    have h₂ := ih p.2
+    split_ifs
+    · omega
+    · exact ih k
+
+/-- The depth of a concatenation is at most the sum of the depths. -/
+theorem depth_append_le (c c' : ComparatorNetwork n) : (c ++ c').depth ≤ c.depth + c'.depth :=
+  (depth_le_iff _ _).2 fun k =>
+    (wireDepth_append_le c c' k).trans (Nat.add_le_add_left (wireDepth_le_depth c' k) _)
+
+/-- **Depth as a number of stages.** A network has depth at most `d` if and only if its comparators
+can be distributed over `d` stages so that, of two comparators that share a wire `k`, the earlier
+one in the list has the smaller stage. So the depth is the least number of such stages. -/
+theorem depth_le_iff_exists_stage (c : ComparatorNetwork n) (d : ℕ) :
+    c.depth ≤ d ↔ ∃ s : Fin c.length → Fin d, ∀ i j, i < j → ∀ k,
+      (k = c[i].1 ∨ k = c[i].2) → (k = c[j].1 ∨ k = c[j].2) → s i < s j := by
+  constructor
+  · intro hd
+    -- The stage of a comparator is the larger depth of its two wires just before it.
+    let s (i : Fin c.length) : ℕ :=
+      max (wireDepth (c.take i) c[i].1) (wireDepth (c.take i) c[i].2)
+    have hs (i : Fin c.length) (k : Fin n) (hk : k = c[i].1 ∨ k = c[i].2) :
+        wireDepth (c.take (i + 1)) k = s i + 1 := by
+      rw [List.take_succ_eq_append_getElem i.isLt, wireDepth_append_singleton]
+      exact ite_eq_left hk
+    refine ⟨fun i => ⟨s i, ?_⟩, fun i j hij k hi hj => Fin.mk_lt_mk.2 ?_⟩
+    · rw [← Nat.add_one_le_iff, ← hs i _ (Or.inl rfl)]
+      exact (wireDepth_le_of_prefix (List.take_prefix ..) _).trans
+        ((wireDepth_le_depth c _).trans hd)
+    · rw [← Nat.add_one_le_iff, ← hs i k hi]
+      refine (wireDepth_le_of_prefix (List.take_prefix_take_left hij) k).trans ?_
+      rcases hj with rfl | rfl
+      · exact le_max_left ..
+      · exact le_max_right ..
+  · rintro ⟨s, hs⟩
+    -- After the first `m` comparators, the depth of a wire is at most every bound `t` for the
+    -- stages of those comparators among them that meet the wire.
+    have h (m : ℕ) (hm : m ≤ c.length) : ∀ (k : Fin n) (t : ℕ),
+        (∀ i : Fin c.length, (i : ℕ) < m → (k = c[i].1 ∨ k = c[i].2) → (s i : ℕ) < t) →
+          wireDepth (c.take m) k ≤ t := by
+      induction m with
+      | zero => simp
+      | succ m ih =>
+        intro k t ht
+        rw [List.take_succ_eq_append_getElem hm, wireDepth_append_singleton]
+        split_ifs with hk
+        · refine (Nat.add_one_le_iff.2 (ht ⟨m, hm⟩ m.lt_succ_self hk)).trans' ?_
+          exact Nat.add_le_add_right (max_le
+            (ih (by omega) _ _ fun i hi hik => hs i ⟨m, hm⟩ hi _ hik (Or.inl rfl))
+            (ih (by omega) _ _ fun i hi hik => hs i ⟨m, hm⟩ hi _ hik (Or.inr rfl))) 1
+        · exact ih (by omega) k t fun i hi => ht i (by omega)
+    refine (depth_le_iff _ _).2 fun k => ?_
+    simpa using h c.length le_rfl k d fun i _ _ => (s i).isLt
 
 /-- The input wires connected to a given output wire through the comparators. These are
 structural dependencies: some may have no effect on the output for a particular input. -/

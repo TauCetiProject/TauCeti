@@ -635,6 +635,21 @@ theorem _root_.LinearIsometryEquiv.unitClosedBallDiffeomorph_symm (e : F ≃ₗ�
       e.symm.unitClosedBallDiffeomorph :=
   (rfl)
 
+/-- The identity isometry restricts to the identity diffeomorphism on the closed unit ball. -/
+@[simp]
+theorem _root_.LinearIsometryEquiv.unitClosedBallDiffeomorph_refl :
+    (LinearIsometryEquiv.refl ℝ E).unitClosedBallDiffeomorph (m := n) (n := n) (k := k) =
+      Diffeomorph.refl _ _ _ :=
+  Diffeomorph.ext fun x ↦ Subtype.ext (by simp)
+
+/-- Restricting a composite isometry to the closed unit balls composes the restrictions. -/
+theorem _root_.LinearIsometryEquiv.unitClosedBallDiffeomorph_trans
+    {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G] {p : ℕ} [NeZero p]
+    [Fact (finrank ℝ G = p)] (e : F ≃ₗᵢ[ℝ] E) (e' : E ≃ₗᵢ[ℝ] G) :
+    (e.trans e').unitClosedBallDiffeomorph (m := m) (n := p) (k := k) =
+      (e.unitClosedBallDiffeomorph (n := n)).trans e'.unitClosedBallDiffeomorph :=
+  Diffeomorph.ext fun x ↦ Subtype.ext (by simp)
+
 end LinearIsometry
 
 /-- The closed complex unit disk uses its existing half-space atlas without a local dimension

@@ -18,6 +18,9 @@ import Mathlib.Topology.Sequences
 Evaluations on a dense subset generate the Borel sigma algebra of continuous maps
 when the domain is second-countable and locally compact and the codomain is second-countable
 and regular, the assumptions of Mathlib's `ContinuousMap.borel_eq_iSup_comap_eval`.
+Under the same assumptions this sigma algebra is the pullback of the product sigma algebra on
+functions (`ContinuousMap.measurableSpace_eq_comap_coe`), or on functions restricted to a dense
+subset (`Dense.continuousMap_measurableSpace_eq_comap`).
 A random continuous map is a.e. measurable exactly when all its evaluations are a.e.
 measurable under the same topological assumptions. The evaluation criteria and measurable
 finite-dimensional restrictions are also available for based continuous maps.
@@ -59,6 +62,26 @@ theorem measurable_coeFun {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y
     [MeasurableSpace Y] [BorelSpace Y] :
     Measurable (DFunLike.coe : C(X, Y) → (X → Y)) :=
   Measurable.of_eval measurable_eval
+
+/-- The Borel sigma algebra of continuous maps is the pullback of the product sigma algebra on
+functions, under the hypotheses of Mathlib's `ContinuousMap.measurableSpace_eq_iSup_comap_eval`. -/
+theorem measurableSpace_eq_comap_coe {X Y : Type*} [TopologicalSpace X]
+    [SecondCountableTopology X] [LocallyCompactSpace X] [TopologicalSpace Y]
+    [SecondCountableTopology Y] [RegularSpace Y] [MeasurableSpace Y] [BorelSpace Y] :
+    (measurableSpace : MeasurableSpace C(X, Y)) = MeasurableSpace.pi.comap DFunLike.coe := by
+  rw [measurableSpace_eq_iSup_comap_eval]
+  exact (MeasurableSpace.comap_process_pi fun x (f : C(X, Y)) ↦ f x).symm
+
+/-- The Borel sigma algebra of continuous maps is the pullback of the product sigma algebra under
+restriction to a dense set `D`, under the hypotheses of `borel_eq_iSup_comap_eval_of_dense`. -/
+theorem _root_.Dense.continuousMap_measurableSpace_eq_comap {X Y : Type*} [TopologicalSpace X]
+    [SecondCountableTopology X] [LocallyCompactSpace X] [TopologicalSpace Y]
+    [SecondCountableTopology Y] [RegularSpace Y] [MeasurableSpace Y] [BorelSpace Y] {D : Set X}
+    (hD : Dense D) :
+    (measurableSpace : MeasurableSpace C(X, Y)) = MeasurableSpace.pi.comap fun f (d : D) ↦ f d := by
+  simp_rw [BorelSpace.measurable_eq, borel_eq_iSup_comap_eval_of_dense hD,
+    ← BorelSpace.measurable_eq, ← iSup_subtype'' D]
+  exact (MeasurableSpace.comap_process_pi fun (d : D) (f : C(X, Y)) ↦ f d).symm
 
 /-- Restricting a continuous map to finitely many evaluation points is measurable. -/
 theorem measurable_finsetRestrict {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]

@@ -12,7 +12,7 @@ public import TauCeti.MeasureTheory.Measure.Dirac
 public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.Probability.UniformOn
-import TauCeti.Probability.UniformSampling
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import Mathlib.MeasureTheory.Measure.Real
 
 /-!

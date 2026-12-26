@@ -6,11 +6,13 @@ Authors: Claude
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import TauCeti.MeasureTheory.MeasurableSpace.Pi.SplitAt
 
 -- Access the outer-measure construction of `Measure.pi`, for product measures of non-σ-finite
 -- factors.
 import all Mathlib.MeasureTheory.Constructions.Pi
+import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Algebra.BigOperators.Group.Finset.Equiv
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
@@ -29,6 +31,14 @@ discarded factors are σ-finite but need not be probability measures: it suffice
 product is one. For probability factors this is the
 finite-family form of the fact that a subfamily of independent coordinates is still independent,
 with the same laws.
+
+Conversely, if a function of the retained coordinates is almost everywhere strongly measurable as a
+function on the whole product, then it is so on the product of the retained factors, provided that
+all factors are σ-finite and the discarded ones are nonzero.
+
+**Boxes and points for arbitrary factors.** Without σ-finiteness, a finite product measure gives
+a box at most the product of the measures of its sides (`MeasureTheory.Measure.pi_pi_le`), and a
+point exactly the product of the masses of its coordinates (`TauCeti.pi_singleton`).
 
 **Splitting off the first coordinate.** `MeasurableEquiv.piFinSuccAbove` at `0` is `Fin.cons` in
 the reverse direction (`MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons`). Read forwards,
@@ -91,7 +101,8 @@ measure whose `k`-th factor has no atoms, as their intersection lies in the coor
 **Mixing two samples.** For independent samples `x⁰`, `x¹` of a product of probability measures
 and a set of indices `s`, the point `s.piecewise x¹ x⁰` reading the coordinates in `s` from `x¹`
 and the others from `x⁰` is again a sample of the product. The vertices of the box spanned by two
-independent points of a product space are of this form, one for each `s`.
+independent points of a product space are of this form, one for each `s`. For σ-finite factors the
+map `(x⁰, x¹) ↦ s.piecewise x¹ x⁰` is still quasi-measure-preserving.
 
 **Three and four coordinates.** Mathlib identifies `Fin 2 → β` with `β × β`
 (`MeasurableEquiv.finTwoArrow`, `measurePreserving_finTwoArrow`). `finThreeArrow`
@@ -122,6 +133,12 @@ form a π-system generating the product σ-algebra and contain the whole space. 
 `γ × (∀ i, α i)` for the products `S ×ˢ Set.univ.pi s`. These are the box analogues of Mathlib's
 `MeasureTheory.Measure.ext_prod`; Mathlib's `MeasureTheory.Measure.pi_eq` covers only the case
 where one side is a product measure.
+
+**Extensionality from lower orthants.** For a finite family of second-countable linear orders `α i`
+with their Borel sets, the lower orthants `Set.Iic a`, the sets of points `y` with `y i ≤ a i` for
+every `i`, already determine a finite measure on `∀ i, α i`. For a probability measure on `ι → ℝ`
+this says that the joint distribution function determines the law. It extends Mathlib's
+`MeasureTheory.Measure.ext_of_Iic` from one coordinate to finitely many.
 
 **Integrating over fibres.** Splitting the coordinates along a predicate `p` with Mathlib's
 `MeasurableEquiv.piEquivPiSubtypeProd`, the product measure of a measurable set is the integral,
@@ -188,6 +205,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   component of a pair of points and the others from the first is measurable;
 * `TauCeti.measurePreserving_piecewise` — choosing each coordinate from one of two independent
   samples of a product of probability measures is measure preserving;
+* `TauCeti.quasiMeasurePreserving_piecewise` — for σ-finite factors, the same choice of coordinates
+  is quasi-measure-preserving;
 * `TauCeti.aeDisjoint_Icc_update` — the two halves of a box cut along a coordinate hyperplane
   are almost-everywhere disjoint;
 * `TauCeti.finThreeArrow` and `TauCeti.finFourArrow`, with
@@ -199,12 +218,17 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   product measures.
 * `MeasureTheory.Measure.instNeZeroPi` — a finite product of nonzero σ-finite measures is
   nonzero;
+* `MeasureTheory.AEStronglyMeasurable.of_pi_comp_embedding` — a function of the coordinates
+  selected by an embedding that is almost everywhere strongly measurable for the whole product
+  measure is so for the product of the selected factors;
 * `MeasureTheory.Measure.pi_pi_le` — a finite product measure gives a box at most the product of
   the measures of its sides, with no σ-finiteness assumption;
 * `MeasureTheory.Measure.ae_pi_of_ae` — coordinate predicates holding almost everywhere in the
   factors hold simultaneously almost everywhere under the finite product;
 * `MeasureTheory.Measure.ext_pi` — two finite measures on a finite product that agree on
   measurable boxes are equal;
+* `MeasureTheory.Measure.ext_pi_of_Iic` — two measures on a finite product of linear orders that
+  agree on every lower orthant are equal, provided the first is finite;
 * `MeasureTheory.Measure.ext_prod_pi` — two finite measures on `γ × (∀ i, α i)` that agree
   on products of a measurable set and a measurable box are equal;
 * `MeasureTheory.Measure.pi_finsetSum` — a product of finite sums of measures is the sum of the
@@ -216,6 +240,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   σ-finiteness assumption;
 * `MeasureTheory.Measure.pi_eq_zero_of_eq_zero` — a product measure with a zero factor is zero,
   with no σ-finiteness assumption;
+* `MeasureTheory.Measure.sigmaFinite_of_pi` — the factors of a σ-finite product of nonzero measures
+  are σ-finite;
 * `MeasureTheory.Measure.isFiniteMeasure_of_pi` — the factors of a finite product of nonzero
   measures are finite, with no σ-finiteness assumption;
 * `MeasureTheory.Measure.restrict_pi_pi_of_measurableSet` — the restriction of a product measure
@@ -282,6 +308,23 @@ theorem _root_.MeasureTheory.Measure.ae_pi_of_ae {ι : Type*} [Fintype ι] {α :
     refine le_antisymm ((Measure.pi_pi_le _ _).trans_eq ?_) bot_le
     exact Finset.prod_eq_zero (Finset.mem_univ i) (by simpa only [update_self] using ae_iff.1 (h i))
   exact hi
+
+/-- A finite product measure gives a point the product of the masses of its coordinates, for
+arbitrary factors: Mathlib's `MeasureTheory.Measure.pi_singleton` without σ-finiteness. -/
+theorem pi_singleton {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    (μ : ∀ i, Measure (α i)) (f : ∀ i, α i) : Measure.pi μ {f} = ∏ i, μ i {f i} := by
+  refine le_antisymm (by simpa [univ_pi_singleton] using Measure.pi_pi_le μ fun i ↦ {f i}) ?_
+  -- Every box containing the point has at least this product as the product of the measures of
+  -- its sides.
+  have h : (∏ i, μ i {f i}) • OuterMeasure.dirac f ≤
+      OuterMeasure.pi fun i ↦ (μ i).toOuterMeasure := by
+    refine OuterMeasure.le_pi.2 fun s _ ↦ ?_
+    by_cases hf : f ∈ univ.pi s
+    · simpa [hf] using Finset.prod_le_prod fun i _ ↦
+        measure_mono (singleton_subset_iff.2 (hf i (mem_univ i)))
+    · simp [hf]
+  rw [Measure.pi]
+  simpa using (h {f}).trans (le_toMeasure_apply _ _ _)
 
 open Classical in
 /-- One inequality of `measurePreserving_pi_comp_embedding`, for arbitrary factors whose discarded
@@ -845,6 +888,30 @@ theorem measurePreserving_piecewise (μ : ∀ i, Measure (α i)) [∀ i, IsProba
     Measure.pi_pi, Measure.pi_pi, ← Finset.prod_mul_distrib]
   exact Finset.prod_congr rfl fun i _ => by by_cases hi : i ∈ s <;> simp [hi]
 
+omit [DecidableEq ι] in
+/-- For σ-finite factors, choosing the coordinates in `s` from the second of two points and the
+others from the first pulls null sets of the product measure back to null sets. For probability
+measures this map is measure preserving, by `TauCeti.measurePreserving_piecewise`. -/
+theorem quasiMeasurePreserving_piecewise (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
+    (s : Set ι) [DecidablePred (· ∈ s)] :
+    QuasiMeasurePreserving (fun x : (∀ i, α i) × (∀ i, α i) => s.piecewise x.2 x.1)
+      ((Measure.pi μ).prod (Measure.pi μ)) (Measure.pi μ) := by
+  -- Split the coordinates along `s`: keep the `s`-half of one point and the `sᶜ`-half of the other.
+  have hfun : (fun x : (∀ i, α i) × (∀ i, α i) => s.piecewise x.2 x.1) = fun x =>
+      (MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ s)).symm
+        ((MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ s) x.2).1,
+          (MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ s) x.1).2) := by
+    ext x i
+    by_cases hi : i ∈ s <;>
+      simp [MeasurableEquiv.piEquivPiSubtypeProd_apply,
+        MeasurableEquiv.piEquivPiSubtypeProd_symm_apply, hi]
+  rw [hfun]
+  have he := measurePreserving_piEquivPiSubtypeProd μ (· ∈ s)
+  have hs := Measure.quasiMeasurePreserving_fst.comp he.quasiMeasurePreserving
+  have hsc := Measure.quasiMeasurePreserving_snd.comp he.quasiMeasurePreserving
+  exact he.symm.quasiMeasurePreserving.comp
+    ((hs.prodMap hsc).comp Measure.measurePreserving_swap.quasiMeasurePreserving)
+
 section FinArrow
 
 variable {β : Type*} [MeasurableSpace β]
@@ -965,6 +1032,29 @@ instance instNeZeroPi {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, Meas
     NeZero (Measure.pi μ) :=
   ⟨measure_univ_ne_zero.1 <| by simp [pi_univ, Finset.prod_ne_zero_iff, NeZero.ne]⟩
 
+/-- Let `e : ι ↪ κ` be an embedding of finite index types and `H` a function of the coordinates
+`x (e i)`. If `x ↦ H fun i ↦ x (e i)` is almost everywhere strongly measurable for the product of
+the σ-finite measures `μ j`, `j : κ`, then `H` is so for the product of the selected factors
+`μ (e i)`. The discarded factors, those outside the range of `e`, must be nonzero: if one of them
+is zero, then the product of all factors is zero, and the hypothesis on `H` is empty. -/
+protected theorem _root_.MeasureTheory.AEStronglyMeasurable.of_pi_comp_embedding {ι κ X : Type*}
+    [Fintype ι] [Fintype κ] [TopologicalSpace X] {α : κ → Type*} [∀ j, MeasurableSpace (α j)]
+    {μ : ∀ j, Measure (α j)} [∀ j, SigmaFinite (μ j)] {e : ι ↪ κ} {H : (∀ i, α (e i)) → X}
+    (hH : AEStronglyMeasurable (fun x : ∀ j, α j ↦ H fun i ↦ x (e i)) (Measure.pi μ))
+    (hμ : ∀ j ∉ range e, μ j ≠ 0) :
+    AEStronglyMeasurable H (Measure.pi fun i ↦ μ (e i)) := by
+  classical
+  have (j : {j // j ∉ range e}) : NeZero (μ j) := ⟨hμ j j.property⟩
+  -- Up to reindexing, an assignment on `κ` is its restriction along `e` together with its discarded
+  -- coordinates, and `H` is a function of the first of the two.
+  let s : ι ⊕ {j // j ∉ range e} ≃ κ :=
+    ((Equiv.ofInjective e e.injective).sumCongr (.refl _)).trans (.sumCompl (· ∈ range e))
+  have h := (measurePreserving_piCongrLeft μ s).comp
+    (measurePreserving_sumPiEquivProdPi_symm fun b ↦ μ (s b))
+  refine .of_comp_fst (ν := Measure.pi fun j : {j // j ∉ range e} ↦ μ j) ?_ (NeZero.ne _)
+  exact (hH.comp_measurePreserving h).congr <| .of_forall fun z ↦
+    congrArg H (funext fun i ↦ Equiv.piCongrLeft_apply_apply α s _ (.inl i))
+
 /-- A finite product of measures that are each zero or a probability measure is zero or a
 probability measure: its total mass is the product of the total masses, each `0` or `1`. -/
 instance instIsZeroOrProbabilityMeasurePi {ι : Type*} [Fintype ι] {α : ι → Type*}
@@ -1005,6 +1095,36 @@ theorem ext_pi {μ ν : Measure (∀ i, α i)} [IsFiniteMeasure μ]
   · rintro _ ⟨s, hs, rfl⟩
     exact h s fun i ↦ hs i (mem_univ i)
   · simpa using h (fun _ ↦ univ) fun _ ↦ .univ
+
+/-- **Finite measures on a finite product are determined by lower orthants.** Two measures on
+`∀ i, α i`, each `α i` a second-countable linear order with its Borel sets, that agree on every
+`Set.Iic a` are equal, provided the first is finite. -/
+theorem ext_pi_of_Iic [∀ i, TopologicalSpace (α i)] [∀ i, SecondCountableTopology (α i)]
+    [∀ i, LinearOrder (α i)] [∀ i, OrderTopology (α i)] [∀ i, BorelSpace (α i)]
+    {μ ν : Measure (∀ i, α i)} [IsFiniteMeasure μ] (h : ∀ a, μ (Iic a) = ν (Iic a)) :
+    μ = ν := by
+  rcases isEmpty_or_nonempty (∀ i, α i) with hα | hα
+  · exact Subsingleton.elim _ _
+  have (i : ι) : Nonempty (α i) := hα.map (· i)
+  choose u hu hlim using fun i ↦
+    Filter.exists_seq_monotone_tendsto_atTop_atTop (α i)
+  have hspan (i : ι) : ⋃ n, Iic (u i n) = univ :=
+    iUnion_eq_univ_iff.2 fun x ↦ ((hlim i).eventually_ge_atTop x).exists
+  -- The orthants `Iic (fun i ↦ u i n)` increase to the whole space.
+  have hmono : Monotone fun n ↦ Iic fun i ↦ u i n := fun m n hmn ↦
+    Iic_subset_Iic.2 fun i ↦ hu i hmn
+  have huniv : ⋃ n, Iic (fun i ↦ u i n) = univ := iUnion_eq_univ_iff.2 fun x ↦
+    (Filter.eventually_all.2 fun i ↦ (hlim i).eventually_ge_atTop (x i)).exists
+  refine ext_of_generate_finite _ (generateFrom_eq_pi (C := fun i ↦ range (Iic : α i → _))
+    (fun i ↦ ((borel_eq_generateFrom_Iic _).symm.trans BorelSpace.measurable_eq.symm))
+    fun i ↦ ⟨fun n ↦ Iic (u i n), fun n ↦ mem_range_self _, hspan i⟩).symm
+    (IsPiSystem.pi fun i ↦ isPiSystem_Iic) ?_ ?_
+  · rintro _ ⟨s, hs, rfl⟩
+    choose a ha using fun i ↦ hs i (mem_univ i)
+    rw [← funext ha, pi_univ_Iic]
+    exact h a
+  · rw [← huniv, hmono.measure_iUnion, hmono.measure_iUnion]
+    simp only [h]
 
 /-- **Finite measures on `γ × (∀ i, α i)` are determined by box rectangles.** Two measures agreeing
 on every product `S ×ˢ Set.univ.pi s` of a measurable set and a measurable box are equal, provided
@@ -1078,47 +1198,64 @@ theorem pi_eq_zero_of_eq_zero {ι : Type*} [Fintype ι] {α : ι → Type*}
   refine le_antisymm ((pi_pi_le _ _).trans_eq ?_) bot_le
   exact Finset.prod_eq_zero (Finset.mem_univ k) (by simp [hk])
 
+/-- **The factors of a σ-finite product measure are σ-finite.** If `Measure.pi μ` is σ-finite and no
+factor is zero, then every factor `μ i` is σ-finite, for arbitrary factors. A zero factor has to be
+excluded, since it makes the product zero whatever the other factors are. -/
+theorem sigmaFinite_of_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)} [∀ i, NeZero (μ i)]
+    [SigmaFinite (Measure.pi μ)] (i : ι) : SigmaFinite (μ i) := by
+  classical
+  -- The space is covered by countably many sets `t k n`, the product of whose projections is
+  -- finite.
+  have hcover (k : ℕ) : ∃ t : ℕ → Set (∀ i, α i), spanningSets (Measure.pi μ) k ⊆ ⋃ n, t n ∧
+      ∑' n, ⨆ _ : (t n).Nonempty, piPremeasure (fun i ↦ (μ i).toOuterMeasure) (t n) < ∞ := by
+    have h := measure_spanningSets_lt_top (Measure.pi μ) k
+    generalize spanningSets (Measure.pi μ) k = s, measurableSet_spanningSets (Measure.pi μ) k = hs
+      at h ⊢
+    rw [Measure.pi, toMeasure_apply _ _ hs, OuterMeasure.pi, OuterMeasure.boundedBy_apply] at h
+    simpa only [iInf_lt_iff, exists_prop] using h
+  choose t ht hsum using hcover
+  have hfin {k n : ℕ} (hn : (t k n).Nonempty) (h0 : ∀ i, μ i (eval i '' t k n) ≠ 0) (i : ι) :
+      μ i (eval i '' t k n) ≠ ∞ := by
+    have hprod : ∏ i, μ i (eval i '' t k n) ≠ ∞ := by
+      refine ne_top_of_le_ne_top (hsum k).ne (le_trans ?_ (le_tsum _ n))
+      simp only [hn, iSup_pos, piPremeasure, Measure.coe_toOuterMeasure, le_refl]
+    exact fun hi ↦ hprod (WithTop.prod_eq_top (Finset.mem_univ i) hi fun j _ ↦ h0 j)
+  -- The point `x` avoids every null projection.
+  have hx (i : ι) : ∃ x : α i, ∀ p : ℕ × ℕ, x ∈ eval i '' t p.1 p.2 →
+      μ i (eval i '' t p.1 p.2) ≠ 0 := by
+    by_contra! h
+    refine NeZero.ne (μ i) (measure_univ_eq_zero.1 (measure_mono_null (fun x _ ↦ ?_)
+      ((measure_biUnion_null_iff
+        (to_countable {p : ℕ × ℕ | μ i (eval i '' t p.1 p.2) = 0})).2 fun _ hp ↦ hp)))
+    obtain ⟨p, hp, h0⟩ := h x
+    exact mem_biUnion h0 hp
+  choose x hx using hx
+  -- Moving `x` along the coordinate `i` covers `α i` by projections of finite measure.
+  refine sigmaFinite_of_countable
+    (S := {s | μ i s ≠ ∞} ∩ range fun p : ℕ × ℕ ↦ eval i '' t p.1 p.2)
+    ((countable_range _).mono inter_subset_right) (fun s hs ↦ hs.1.lt_top)
+    (eq_univ_of_forall fun y ↦ ?_)
+  obtain ⟨k, hk⟩ := mem_iUnion.1
+    ((iUnion_spanningSets (Measure.pi μ)).symm ▸ mem_univ (update x i y))
+  obtain ⟨n, hn⟩ := mem_iUnion.1 (ht k hk)
+  refine ⟨_, ⟨fun htop ↦ ?_, (k, n), rfl⟩, _, hn, update_self i y x⟩
+  refine hfin ⟨_, hn⟩ (fun j ↦ ?_) i htop
+  obtain rfl | hj := eq_or_ne j i
+  · exact htop ▸ ENNReal.top_ne_zero
+  · exact hx j (k, n) ⟨_, hn, update_of_ne hj y x⟩
+
 /-- **The factors of a finite product measure are finite.** If `Measure.pi μ` is a finite measure
 and no factor is zero, then every factor `μ i` is finite, for arbitrary factors. A zero factor has
 to be excluded, since it makes the product zero whatever the other factors are. -/
 theorem isFiniteMeasure_of_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
     [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)} [∀ i, NeZero (μ i)]
     [IsFiniteMeasure (Measure.pi μ)] (i : ι) : IsFiniteMeasure (μ i) := by
-  classical
-  have hprod {a : ι → ℝ≥0∞} (h0 : ∀ i, a i ≠ 0) (h : ∏ i, a i ≠ ∞) (i : ι) : a i ≠ ∞ :=
-    fun hi ↦ h (WithTop.prod_eq_top (Finset.mem_univ i) hi fun j _ ↦ h0 j)
-  -- The space is covered by countably many sets `t n`, the product of whose projections is finite.
-  obtain ⟨t, ht, hsum⟩ : ∃ t : ℕ → Set (∀ i, α i), univ ⊆ ⋃ n, t n ∧
-      ∑' n, ⨆ _ : (t n).Nonempty, piPremeasure (fun i ↦ (μ i).toOuterMeasure) (t n) < ∞ := by
-    have h := measure_lt_top (Measure.pi μ) univ
-    rw [Measure.pi, toMeasure_apply _ _ .univ, OuterMeasure.pi, OuterMeasure.boundedBy_apply] at h
-    simpa only [iInf_lt_iff, exists_prop] using h
-  have hfin {n : ℕ} (hn : (t n).Nonempty) (h0 : ∀ i, μ i (eval i '' t n) ≠ 0) (i : ι) :
-      μ i (eval i '' t n) ≠ ∞ := by
-    refine hprod h0 (ne_top_of_le_ne_top hsum.ne ?_) i
-    refine le_trans ?_ (le_tsum _ n)
-    simp only [hn, iSup_pos, piPremeasure, Measure.coe_toOuterMeasure, le_refl]
-  -- The point `x` avoids every null projection.
-  have hx (i : ι) : ∃ x : α i, ∀ n, x ∈ eval i '' t n → μ i (eval i '' t n) ≠ 0 := by
-    by_contra! h
-    refine NeZero.ne (μ i) (measure_univ_eq_zero.1 (measure_mono_null (fun x _ ↦ ?_)
-      ((measure_biUnion_null_iff (to_countable {n | μ i (eval i '' t n) = 0})).2 fun _ hn ↦ hn)))
-    obtain ⟨n, hn, h0⟩ := h x
-    exact mem_biUnion h0 hn
-  choose x hx using hx
-  -- Moving `x` along the coordinate `i` covers `α i` by projections of finite measure.
-  have (i : ι) : SigmaFinite (μ i) := by
-    refine sigmaFinite_of_countable (S := {s | μ i s ≠ ∞} ∩ range fun n ↦ eval i '' t n)
-      ((countable_range _).mono inter_subset_right) (fun s hs ↦ hs.1.lt_top)
-      (eq_univ_of_forall fun y ↦ ?_)
-    obtain ⟨n, hn⟩ := mem_iUnion.1 (ht (mem_univ (update x i y)))
-    refine ⟨_, ⟨fun htop ↦ ?_, n, rfl⟩, _, hn, update_self i y x⟩
-    refine hfin ⟨_, hn⟩ (fun j ↦ ?_) i htop
-    obtain rfl | hj := eq_or_ne j i
-    · exact htop ▸ ENNReal.top_ne_zero
-    · exact hx j n ⟨_, hn, update_of_ne hj y x⟩
-  refine ⟨(hprod (fun i ↦ (measure_univ_ne_zero.2 (NeZero.ne (μ i)))) ?_ i).lt_top⟩
-  exact Measure.pi_univ μ ▸ measure_ne_top (Measure.pi μ) univ
+  have (i : ι) : SigmaFinite (μ i) := sigmaFinite_of_pi i
+  refine ⟨lt_top_iff_ne_top.2 fun hi ↦ measure_ne_top (Measure.pi μ) univ ?_⟩
+  rw [Measure.pi_univ]
+  exact WithTop.prod_eq_top (Finset.mem_univ i) hi fun j _ ↦
+    measure_univ_ne_zero.2 (NeZero.ne (μ j))
 
 /-- **Restricting a product measure to a box.** For arbitrary factors and measurable sides `s i`,
 the restriction of `Measure.pi μ` to the box `univ.pi s` is the product of the restrictions of the

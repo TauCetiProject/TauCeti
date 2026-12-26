@@ -13,7 +13,9 @@ public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
 public import TauCeti.Topology.Algebra.Module.GeneralLinearGroup
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.NumberTheory.LocalField.Topology
+import TauCeti.Topology.Algebra.Module.LatticeTopology
 
 /-!
 # Lattices over a nonarchimedean local field
@@ -42,8 +44,11 @@ topological commutative ring.
 
 ## Main results
 
-* `Module.Basis.coe_span_range`, `Module.Basis.isOpen_span_range`: the `𝒪[E]`-span of a finite
-  `E`-basis is the preimage of `univ.pi fun _ => 𝒪[E]` under `b.equivFun`, and is open.
+* `Module.Basis.coe_span_range`: the `𝒪[E]`-span of a finite `E`-basis is the preimage of
+  `univ.pi fun _ => 𝒪[E]` under `b.equivFun`.
+* `Submodule.isOpen_of_span_eq_top`, `Submodule.isOpen_preimage_val_span`: every `𝒪[E]`-submodule of
+  `V` is open in its `E`-span, also when `V` is infinite-dimensional. In particular the
+  `𝒪[E]`-span of an `E`-basis is open (`Module.Basis.isOpen_span_range`).
 * `Submodule.IsFullLattice.isOpen`, `Submodule.IsFullLattice.isClosed`,
   `Submodule.IsFullLattice.isCompact`: a lattice is open, closed and compact.
 * `Submodule.exists_isFullLattice_superset_of_isCompact`,
@@ -99,24 +104,44 @@ variable {E V : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E] [IsValuat
   [AddCommGroup V] [Module E V] [Module 𝒪[E] V] [IsScalarTower 𝒪[E] E V]
   [TopologicalSpace V] [IsModuleTopology E V]
 
-/-- The `𝒪[E]`-span of a finite `E`-basis of `V` is open: it is the set of vectors whose
-coordinates all lie in the open subring `𝒪[E]`. -/
-theorem _root_.Module.Basis.isOpen_span_range {ι : Type*} [Finite ι] (b : Basis ι E V) :
-    IsOpen (span 𝒪[E] (range b) : Set V) := by
-  rw [b.coe_span_range]
-  exact (isOpen_set_pi finite_univ fun _ _ => Valuation.isOpen_integer).preimage
-    (IsModuleTopology.continuous_of_linearMap b.equivFun.toLinearMap)
+open TauCeti Topology Filter in
+/-- **A spanning submodule is open.** An `𝒪[E]`-submodule of `V` that spans `V` over `E` is open.
+Neither the submodule nor `V` need be finitely generated. -/
+theorem isOpen_of_span_eq_top {M : Submodule 𝒪[E] V} (hM : span E (M : Set V) = ⊤) :
+    IsOpen (M : Set V) := by
+  -- the module topology is finer than the lattice topology for the discrete topology on `M`
+  let S := nonZeroDivisors 𝒪[E]
+  have := M.isLocalizedModule_subtype_of_span_eq_top S hM
+  let _ : TopologicalSpace M := ⊥
+  have : DiscreteTopology M := ⟨rfl⟩
+  have := isTopologicalAddGroup_latticeTopology S M.subtype
+  have := continuousSMul_latticeTopology S M.subtype E <|
+    mem_of_superset (Valuation.isOpen_integer.mem_nhds (zero_mem 𝒪[E])) fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩
+  have hle : moduleTopology E V ≤ latticeTopology S M.subtype :=
+    moduleTopology_le (τA := latticeTopology S M.subtype) E V
+  have h : IsOpen[latticeTopology S M.subtype] (range M.subtype) :=
+    isOpen_range_latticeTopology fun _ ↦ isOpen_discrete _
+  rw [eq_moduleTopology E V]
+  simpa using h.mono hle
+
+/-- The `𝒪[E]`-span of an `E`-basis of `V` is open. -/
+theorem _root_.Module.Basis.isOpen_span_range {ι : Type*} (b : Basis ι E V) :
+    IsOpen (span 𝒪[E] (range b) : Set V) :=
+  isOpen_of_span_eq_top (by rw [span_span_of_tower, b.span_eq])
+
+/-- **A submodule is open in its span**, for the subspace topology on the `E`-span of an
+`𝒪[E]`-submodule of `V`. -/
+theorem isOpen_preimage_val_span (M : Submodule 𝒪[E] V) :
+    IsOpen ((↑) ⁻¹' (M : Set V) : Set (span E (M : Set V))) :=
+  -- the preimage is by definition the underlying set of this inverse image submodule
+  isOpen_of_span_eq_top (M := M.comap ((span E (M : Set V)).subtype.restrictScalars 𝒪[E]))
+    span_span_coe_preimage
 
 variable (L : Submodule 𝒪[E] V) [IsFullLattice E L]
 
-/-- **A lattice is open.** It contains the `𝒪[E]`-span of an `E`-basis of `V`, which is open. -/
-theorem IsFullLattice.isOpen : IsOpen (L : Set V) := by
-  have : IsTopologicalAddGroup V := IsModuleTopology.isTopologicalAddGroup E V
-  have := Module.Finite.of_isFullLattice (A := E) L
-  have hs : ⊤ ≤ span E (L : Set V) := (IsFullLattice.span_eq_top (A := E) (M := L)).ge
-  let b := Basis.ofSpan hs
-  have : Finite _ := Module.Finite.finite_basis b
-  exact isOpen_mono (span_le.mpr (Basis.ofSpan_subset hs)) b.isOpen_span_range
+/-- **A lattice is open.** -/
+theorem IsFullLattice.isOpen : IsOpen (L : Set V) :=
+  isOpen_of_span_eq_top (IsFullLattice.span_eq_top (A := E) (M := L))
 
 /-- **A lattice is closed**, being an open subgroup. -/
 theorem IsFullLattice.isClosed : IsClosed (L : Set V) := by
