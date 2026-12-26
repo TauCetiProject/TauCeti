@@ -40,7 +40,7 @@ and inverses.
   `∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere
   (`ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj_of_holderTriple`). If `B` takes values in the Lie
   algebra of `G` almost everywhere, so does `Ad(O) B`
-  (`ClosedSubgroup.MemWkpLoc.ae_conj_mem_matrixLieAlgebra`).
+  (`ClosedSubgroup.ae_conj_mem_matrixLieAlgebra`).
 
 The only property of the values used is that they are unitary, hence bounded, so that the
 Leibniz rule for weak derivatives applies with a bounded factor
@@ -55,8 +55,9 @@ order one. For the critical exponent and every order `k < d` see
 
 ## Main declarations
 
-* `ClosedSubgroup.MemWkpLoc.ae_conj_mem_matrixLieAlgebra`: the adjoint action preserves
-  `𝔤`-valued maps.
+* `ClosedSubgroup.ae_mul_mem_image`, `ClosedSubgroup.star_ae_eq_inv`,
+  `ClosedSubgroup.ae_conj_mem_matrixLieAlgebra`: products, inverses and the adjoint action of maps
+  with values in `G` almost everywhere.
 * `ClosedSubgroup.MemWkp.inv`, `ClosedSubgroup.MemWkpLoc.inv`: inverses.
 * `ClosedSubgroup.MemWkp.mul`, `ClosedSubgroup.MemWkpLoc.mul`: products at order one.
 * `ClosedSubgroup.MemWkpLoc.hasWeakFDerivOn_bilin_of_holderTriple`: the Leibniz rule for bilinear
@@ -104,20 +105,27 @@ theorem ae_mul_mem_image {ν : Measure E}
     ∀ᵐ x ∂ν, (O₁ * O₂) x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G := by
   filter_upwards [h₁, h₂] with x using mul_mem_image_coe_matrix
 
-/-- The conjugate transpose of an element of `G^{k,p}_loc(Ω)` agrees almost everywhere on `Ω` with
-its inverse. -/
-theorem MemWkpLoc.star_ae_eq_inv (h : G.MemWkpLoc k p Ω O μ) :
-    (fun x => star (O x)) =ᵐ[μ.restrict Ω] O⁻¹ :=
-  h.ae_mem.mono fun _ ⟨g, _, hg⟩ => by
+variable (G) in
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
+/-- The conjugate transpose of a map with values in `G` almost everywhere agrees almost everywhere
+with its inverse. -/
+theorem star_ae_eq_inv {ν : Measure E}
+    (h : ∀ᵐ x ∂ν, O x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) :
+    (fun x => star (O x)) =ᵐ[ν] O⁻¹ :=
+  h.mono fun _ ⟨g, _, hg⟩ => by
     simp only [Pi.inv_apply, ← hg, Matrix.UnitaryGroup.coe_nonsing_inv]
 
-/-- The adjoint action of a gauge transformation preserves functions with values in the Lie algebra
-`𝔤` of `G`: if `O ∈ G^{k,p}_loc(Ω)` and `B` has values in `𝔤` almost everywhere on `Ω`, then so does
-`Ad(O) B = O B O⁻¹`. -/
-theorem MemWkpLoc.ae_conj_mem_matrixLieAlgebra (h : G.MemWkpLoc k p Ω O μ) {B : E → Matrix n n 𝕜}
-    (hB : ∀ᵐ x ∂μ.restrict Ω, B x ∈ G.matrixLieAlgebra) :
-    ∀ᵐ x ∂μ.restrict Ω, O x * B x * (O x)⁻¹ ∈ G.matrixLieAlgebra := by
-  filter_upwards [h.ae_mem, hB] with x ⟨g, hg, hgx⟩ hx
+variable (G) in
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
+/-- The adjoint action of a map with values in `G` preserves functions with values in the Lie
+algebra `𝔤` of `G`: if `O` has values in `G` and `B` has values in `𝔤` almost everywhere, then
+`Ad(O) B = O B O⁻¹` has values in `𝔤` almost everywhere. For `O ∈ G^{k,p}_loc(Ω)` the first
+hypothesis is `ClosedSubgroup.MemWkpLoc.ae_mem`. -/
+theorem ae_conj_mem_matrixLieAlgebra {ν : Measure E} {B : E → Matrix n n 𝕜}
+    (hO : ∀ᵐ x ∂ν, O x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G)
+    (hB : ∀ᵐ x ∂ν, B x ∈ G.matrixLieAlgebra) :
+    ∀ᵐ x ∂ν, O x * B x * (O x)⁻¹ ∈ G.matrixLieAlgebra := by
+  filter_upwards [hO, hB] with x ⟨g, hg, hgx⟩ hx
   rw [← hgx, Matrix.UnitaryGroup.coe_nonsing_inv]
   exact G.mul_mul_star_mem_matrixLieAlgebra hg hx
 
@@ -129,7 +137,7 @@ variable [OpensMeasurableSpace E]
 theorem MemWkp.inv (h : G.MemWkp k p Ω O μ) : G.MemWkp k p Ω O⁻¹ μ :=
   memWkp_iff.2 ⟨(h.memWkp.clm_comp
       (starL' ℝ : Matrix n n 𝕜 ≃L[ℝ] Matrix n n 𝕜).toContinuousLinearMap).congr_ae
-      h.memWkpLoc.star_ae_eq_inv,
+      (G.star_ae_eq_inv h.ae_mem),
     h.ae_mem.mono fun _ => inv_mem_image_coe_matrix⟩
 
 /-- **Inverses in `G^{k,p}_loc`.** If `O ∈ G^{k,p}_loc(Ω)`, then `O⁻¹ ∈ G^{k,p}_loc(Ω)`. -/

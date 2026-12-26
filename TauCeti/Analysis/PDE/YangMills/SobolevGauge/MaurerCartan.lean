@@ -25,10 +25,10 @@ Let `G` be a closed subgroup of `U(n)` with Lie algebra `𝔤`, let `d` be the d
   depend continuously on `O`, and take values in `𝔤` almost everywhere;
 * for `j ≤ k` and `j < m < d`, the adjoint action `(O, B) ↦ Ad(O) B = O B O⁻¹` maps
   `G^{k,d/k} × W^{j,d/m}` to `W^{j,d/m}`, and it is jointly continuous. For `j = m ≥ 1` the same
-  holds for bounded `B` with
-  bounded convergence in `L^∞` (`TauCeti.BoundedTendstoLp`), which is weaker than convergence in
-  `L^∞`. If `B` has values in `𝔤`, so does `Ad(O) B`, for every class `G^{k,p}_loc`
-  (`ClosedSubgroup.MemWkpLoc.ae_conj_mem_matrixLieAlgebra`);
+  holds for bounded `B` with bounded convergence in `L^∞` (`TauCeti.BoundedTendstoLp`), which is
+  weaker than convergence in `L^∞`. If `B` has values in `𝔤` almost everywhere, so does `Ad(O) B`,
+  for every `O` with values in `G` almost everywhere
+  (`ClosedSubgroup.ae_conj_mem_matrixLieAlgebra`);
 * `∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere, for `O ∈ G^{1,d}_loc` and
   `B ∈ W^{1,p}_loc` with `p > 1`, in dimension `d ≥ 2`.
 

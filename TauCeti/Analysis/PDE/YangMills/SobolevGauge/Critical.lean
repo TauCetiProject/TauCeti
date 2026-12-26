@@ -114,8 +114,8 @@ theorem MemWkp.tendstoWkp_inv (hO : ∀ᶠ i in l, G.MemWkp k p Ω (O i) μ) (hO
     -- `starL' ℝ` is `star` by definition. `simp only [starL'_apply]` does not rewrite here, since
     -- `clm_comp` uses the norm topology of the matrices and `starL' ℝ` their product topology.
     h.clm_comp (starL' ℝ : Matrix n n 𝕜 ≃L[ℝ] Matrix n n 𝕜).toContinuousLinearMap
-  exact hstar.congr_ae (hO.mono fun _ hi => hi.memWkpLoc.star_ae_eq_inv)
-    hO₀.memWkpLoc.star_ae_eq_inv
+  exact hstar.congr_ae (hO.mono fun _ hi => G.star_ae_eq_inv hi.ae_mem)
+    (G.star_ae_eq_inv hO₀.ae_mem)
 
 /-- **Inversion is continuous on `G^{k,p}_loc`**, for all `k` and `p`. -/
 theorem MemWkpLoc.tendstoWkpLoc_inv (hO : ∀ᶠ i in l, G.MemWkpLoc k p Ω (O i) μ)
@@ -126,7 +126,8 @@ theorem MemWkpLoc.tendstoWkpLoc_inv (hO : ∀ᶠ i in l, G.MemWkpLoc k p Ω (O i
     -- `starL' ℝ` is `star` by definition. `simp only [starL'_apply]` does not rewrite here, since
     -- `clm_comp` uses the norm topology of the matrices and `starL' ℝ` their product topology.
     h.clm_comp (starL' ℝ : Matrix n n 𝕜 ≃L[ℝ] Matrix n n 𝕜).toContinuousLinearMap
-  exact hstar.congr_ae (hO.mono fun _ hi => hi.star_ae_eq_inv) hO₀.star_ae_eq_inv
+  exact hstar.congr_ae (hO.mono fun _ hi => G.star_ae_eq_inv hi.ae_mem)
+    (G.star_ae_eq_inv hO₀.ae_mem)
 
 end NormedSpace
 
