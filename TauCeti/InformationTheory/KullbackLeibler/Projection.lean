@@ -46,6 +46,10 @@ how far `σ` is from `π.fitLaw f μ`.
 * `MeasureTheory.Measure.rnDeriv_fitLaw` and `MeasureTheory.Measure.fitLaw_withDensity`: the
   projection has density `dμ/d(f₊π) ∘ f` against `π`, so a law with density `g` against `f₊π` is
   fitted by the density `g ∘ f`.
+* `MeasureTheory.Measure.fitLaw_of_map_eq_withDensity_exp`: if `f₊π` has density `exp u` against
+  `μ`, the projection has density `exp (-u ∘ f)` against `π`.
+  `MeasureTheory.Measure.fitLaw_withDensity_exp_of_map_eq_withDensity_exp` is the same for a
+  measure with density `exp h`, whose projection has density `exp (h - u ∘ f)`.
 * `MeasureTheory.Measure.fitLaw_apply_singleton`: when the target has measurable singletons, the
   projection multiplies the mass of each point `ω` by `μ {f ω} / π.map f {f ω}`;
   `MeasureTheory.Measure.fitLaw_real_singleton` is the same for real masses.
@@ -109,6 +113,33 @@ theorem fitLaw_withDensity [SigmaFinite (π.map f)] (hf : Measurable f) {g : X �
     π.fitLaw f ((π.map f).withDensity g) = π.withDensity fun ω ↦ g (f ω) := by
   rw [fitLaw_def]
   exact withDensity_congr_ae (ae_of_ae_map hf.aemeasurable (rnDeriv_withDensity₀ _ hg))
+
+/-- If the law of `f` under `π` has density `exp u` against the target `μ`, then projecting onto `μ`
+reweights `π` by `exp (-u ∘ f)`. -/
+theorem fitLaw_of_map_eq_withDensity_exp [SigmaFinite (π.map f)] (hf : Measurable f) {u : X → ℝ}
+    (hu : AEMeasurable u μ)
+    (h : π.map f = μ.withDensity fun x ↦ ENNReal.ofReal (Real.exp (u x))) :
+    π.fitLaw f μ = π.withDensity fun ω ↦ ENNReal.ofReal (Real.exp (-u (f ω))) := by
+  have hu' : AEMeasurable u (π.map f) := h ▸ hu.mono_ac (withDensity_absolutelyContinuous _ _)
+  have hμ : μ = (π.map f).withDensity fun x ↦ ENNReal.ofReal (Real.exp (-u x)) := by
+    simp_rw [Real.exp_neg, ENNReal.ofReal_inv_of_pos (Real.exp_pos _)]
+    exact (withDensity_eq_iff_eq_withDensity_inv (by fun_prop) (by fun_prop)
+      (ae_of_all _ fun x ↦ by simp [Real.exp_pos]) (ae_of_all _ fun x ↦ by simp)).1 h.symm
+  conv_lhs => rw [hμ]
+  exact fitLaw_withDensity hf (by fun_prop)
+
+/-- If the law of `f` under the measure with density `exp h` against `π` has density `exp u` against
+the target `μ`, then fitting this law subtracts `u ∘ f` from the log-density. -/
+theorem fitLaw_withDensity_exp_of_map_eq_withDensity_exp [SigmaFinite μ] {h : Ω → ℝ} {u : X → ℝ}
+    (hf : Measurable f) (hh : AEMeasurable h π) (hu : AEMeasurable u μ)
+    (hmap : (π.withDensity fun ω ↦ ENNReal.ofReal (Real.exp (h ω))).map f =
+      μ.withDensity fun x ↦ ENNReal.ofReal (Real.exp (u x))) :
+    (π.withDensity fun ω ↦ ENNReal.ofReal (Real.exp (h ω))).fitLaw f μ =
+      π.withDensity fun ω ↦ ENNReal.ofReal (Real.exp (h ω + -u (f ω))) := by
+  have : SigmaFinite ((π.withDensity fun ω ↦ ENNReal.ofReal (Real.exp (h ω))).map f) := by
+    rw [hmap]
+    exact SigmaFinite.withDensity_ofReal _
+  rw [fitLaw_of_map_eq_withDensity_exp hf hu hmap, ← withDensity_ofReal_exp_add hh]
 
 /-- The law of `f` under `π.fitLaw f μ` is the law of `f` under `π` reweighted by `dμ/d(f₊π)`,
 which is the absolutely continuous part of `μ` when `μ` has a Lebesgue decomposition with

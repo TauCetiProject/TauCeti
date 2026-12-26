@@ -8,6 +8,9 @@ module
 public import TauCeti.Data.Matrix.Sinkhorn.Basic
 public import TauCeti.MeasureTheory.Measure.Prod
 public import TauCeti.MeasureTheory.OptimalTransport.ProportionalFitting
+import TauCeti.MeasureTheory.Measure.Smul
+import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.MeasureTheory.OptimalTransport.ProportionalFitting.Rate
 
 /-!
 # Iterative proportional fitting on finite spaces is the Sinkhorn iteration
@@ -29,14 +32,16 @@ proportional fitting fits the rows first and the columns second, so it ends with
 exact, while `Matrix.sinkhornPlan` ends with the rows exact: the iterates of proportional fitting
 are the Sinkhorn plans of the transposed problem, started from the constant column factors `1`.
 
-For a strictly positive `K` and strictly positive `a` and `b`, the linear convergence of the
-Sinkhorn iteration (`Matrix.tendsto_sinkhornPlan_iterate`) then transfers to proportional fitting.
-The limit is identified measure-theoretically: the Sinkhorn–Knopp scaling `u i * K i j * v j` of
-`K` with marginals `a` and `b` is the coupling of `μ` and `ν` with density
-`exp (log u i + log v j)` against `R`, which is the Schrödinger minimizer by the potential
-certificate `TauCeti.IsCoupling.klDiv_eq_schroedingerValue_of_eq_withDensity`. So on finite spaces
-with strictly positive masses the iterates of proportional fitting converge, setwise, to the
-unique coupling of `μ` and `ν` of least relative entropy against `R`.
+The Sinkhorn–Knopp scaling `u i * K i j * v j` of `K` with marginals `a` and `b` is the coupling of
+`μ` and `ν` with density `exp (log u i + log v j)` against `R`, which is the Schrödinger minimizer
+by the potential certificate `TauCeti.IsCoupling.klDiv_eq_schroedingerValue_of_eq_withDensity`.
+
+When the reference measure `R` and `μ.prod ν` are absolutely continuous with respect to each other,
+for instance when every point has positive mass under `R`, `μ` and `ν`, they are comparable because
+the space is finite, so the general convergence theorem
+`TauCeti.IsCoupling.tendsto_tvDist_proportionalFitting` applies: the iterates of proportional
+fitting converge, setwise, to the unique coupling of `μ` and `ν` of least relative entropy
+against `R`.
 
 ## Main statements
 
@@ -48,8 +53,8 @@ unique coupling of `μ` and `ν` of least relative entropy against `R`.
   transposed Sinkhorn plans `(Kᵀ.sinkhornPlan b a ((Kᵀ.sinkhornStep b a)^[n] 1))ᵀ`.
 * `TauCeti.IsCoupling.real_singleton_eq_of_klDiv_eq_schroedingerValue`: the Schrödinger minimizer
   has the masses of any diagonal scaling of `K` by positive factors with marginals `a` and `b`.
-* `TauCeti.tendsto_proportionalFitting_apply`: for strictly positive masses, proportional fitting
-  converges setwise to the Schrödinger minimizer.
+* `TauCeti.tendsto_proportionalFitting_apply`: for a reference measure equivalent to the product of
+  the marginals, proportional fitting converges setwise to the Schrödinger minimizer.
 
 ## References
 
@@ -66,7 +71,7 @@ public section
 noncomputable section
 
 open MeasureTheory InformationTheory Filter Topology Matrix Measure
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -213,68 +218,38 @@ theorem IsCoupling.real_singleton_eq_of_klDiv_eq_schroedingerValue [IsFiniteMeas
   have hψ : Measurable fun j ↦ Real.log (v j) := measurable_of_finite _
   have hφi : Integrable (fun i ↦ Real.log (u i)) μ := Integrable.of_finite
   have hψi : Integrable (fun j ↦ Real.log (v j)) ν := Integrable.of_finite
-  have hσR : klDiv σ R = schroedingerValue R μ ν :=
-    hσc.klDiv_eq_schroedingerValue_of_eq_withDensity (φ := fun i ↦ Real.log (u i))
-      (ψ := fun j ↦ Real.log (v j)) hσ hφ hψ hφi hψi
-  have hfin : schroedingerValue R μ ν ≠ ∞ := by
-    rw [← hσR, hσc.klDiv_eq_ofReal_of_eq_withDensity (φ := fun i ↦ Real.log (u i))
-      (ψ := fun j ↦ Real.log (v j)) hσ hφ hψ hφi hψi]
-    exact ENNReal.ofReal_ne_top
-  rw [hπ.eq_of_klDiv_eq_schroedingerValue hσc hπR hσR hfin, hσ_apply]
+  rw [hπ.eq_of_klDiv_eq_schroedingerValue_of_eq_withDensity (φ := fun i ↦ Real.log (u i))
+    (ψ := fun j ↦ Real.log (v j)) hπR hσc hσ hφ hψ hφi hψi, hσ_apply]
 
 omit [Fintype ι] [Fintype κ] in
 /-- **Convergence of proportional fitting on a finite space.** Let `R` be a finite reference
-measure on `ι × κ` and `μ` a finite measure on `ι`, and let every point have positive mass under
-`R`, `μ` and `ν`. If `π` is a coupling of `μ` and `ν` of least relative entropy against `R`, then
+measure on `ι × κ` and `μ` a finite measure on `ι`, and let `R` and `μ.prod ν` be absolutely
+continuous with respect to each other, for instance because every point has positive mass under `R`,
+`μ` and `ν`. If `π` is a coupling of `μ` and `ν` of least relative entropy against `R`, then
 the iterates of proportional fitting towards `μ` and `ν` converge to `π` on every set. Such a
 coupling exists as soon as `μ` and `ν` have the same total mass
 (`TauCeti.exists_isCoupling_klDiv_eq_schroedingerValue`), and it is unique
 (`TauCeti.IsCoupling.eq_of_klDiv_eq_schroedingerValue`). -/
 theorem tendsto_proportionalFitting_apply [Finite ι] [Finite κ] [IsFiniteMeasure R]
-    [IsFiniteMeasure μ] (hR : ∀ z, R {z} ≠ 0) (hμ : ∀ i, μ {i} ≠ 0) (hν : ∀ j, ν {j} ≠ 0)
+    [IsFiniteMeasure μ] (hμνR : μ.prod ν ≪ R) (hRμν : R ≪ μ.prod ν)
     (hπ : IsCoupling π μ ν) (hπR : klDiv π R = schroedingerValue R μ ν) (s : Set (ι × κ)) :
     Tendsto (fun n ↦ R.proportionalFitting μ ν n s) atTop (𝓝 (π s)) := by
-  have := Fintype.ofFinite ι
-  have := Fintype.ofFinite κ
   have := hπ.isFiniteMeasure
   have : IsFiniteMeasure ν := hπ.snd_eq ▸ inferInstance
-  -- the masses of the points as a matrix and two vectors, all strictly positive
-  obtain ⟨K, hK⟩ : ∃ K : Matrix ι κ ℝ, ∀ i j, R.real {(i, j)} = K i j :=
-    ⟨of fun i j ↦ R.real {(i, j)}, fun _ _ ↦ rfl⟩
-  obtain ⟨a, ha⟩ : ∃ a : ι → ℝ, ∀ i, μ.real {i} = a i := ⟨fun i ↦ μ.real {i}, fun _ ↦ rfl⟩
-  obtain ⟨b, hb⟩ : ∃ b : κ → ℝ, ∀ j, ν.real {j} = b j := ⟨fun j ↦ ν.real {j}, fun _ ↦ rfl⟩
-  have hKpos : ∀ i j, 0 < K i j := fun i j ↦
-    hK i j ▸ ENNReal.toReal_pos (hR _) (measure_ne_top _ _)
-  have hapos : ∀ i, 0 < a i := fun i ↦ ha i ▸ ENNReal.toReal_pos (hμ i) (measure_ne_top _ _)
-  have hbpos : ∀ j, 0 < b j := fun j ↦ hb j ▸ ENNReal.toReal_pos (hν j) (measure_ne_top _ _)
-  have hmass : ∑ i, a i = ∑ j, b j := by
-    simp_rw [← ha, ← hb]
-    rw [sum_measureReal_singleton, sum_measureReal_singleton, Finset.coe_univ, Finset.coe_univ,
-      measureReal_def, measureReal_def, hπ.measure_univ_eq]
-  obtain ⟨u, v, hu, hv, hrow, hcol⟩ := exists_sinkhorn_scaling hKpos hapos hbpos hmass
-  have hπmass := hπ.real_singleton_eq_of_klDiv_eq_schroedingerValue hK ha hb hu hv hrow hcol hπR
-  -- convergence on the points, from the convergence of the transposed Sinkhorn plans
-  obtain ⟨P, hP⟩ : ∃ P : Matrix ι κ ℝ, ∀ i j, P i j = u i * K i j * v j :=
-    ⟨of fun i j ↦ u i * K i j * v j, fun _ _ ↦ rfl⟩
-  have hPs : IsDiagonalScaling P K u v := (isDiagonalScaling_def _ _ _ _).2 hP
-  have hPm : HasMarginals Pᵀ b a := (hasMarginals_def _ _ _).2
-    ⟨fun j ↦ by simp_rw [transpose_apply, hP, hcol],
-      fun i ↦ by simp_rw [transpose_apply, hP, hrow]⟩
-  have hlim := tendsto_sinkhornPlan_iterate (K := Kᵀ) (fun j i ↦ hKpos i j) hbpos
-    hPs.transpose hPm hu (u₀ := 1) fun _ ↦ one_pos
-  have hpt : ∀ z, Tendsto (fun n ↦ R.proportionalFitting μ ν n {z}) atTop (𝓝 (π {z})) := by
-    rintro ⟨i, j⟩
-    refine (tendsto_add_atTop_iff_nat 1).1 ?_
-    have h := (ENNReal.continuous_ofReal.tendsto _).comp
-      (tendsto_pi_nhds.1 (tendsto_pi_nhds.1 hlim j) i)
-    rw [← ofReal_measureReal, hπmass, ← hP, ← transpose_apply P]
-    refine h.congr fun n ↦ ?_
-    rw [Function.comp_apply, ← transpose_apply (Kᵀ.sinkhornPlan b a _) i j,
-      ← proportionalFitting_real_singleton hK ha hb hKpos hapos hbpos, ofReal_measureReal]
-  -- a set of the finite space `ι × κ` is a finite union of points
-  have hsum : ∀ m : Measure (ι × κ), m s = ∑ z ∈ s.toFinite.toFinset, m {z} := fun m ↦ by
-    rw [sum_measure_singleton, Set.Finite.coe_toFinset]
-  simp_rw [hsum]
-  exact tendsto_finsetSum _ fun z _ ↦ hpt z
+  -- On a finite space, equivalent finite measures are comparable.
+  obtain ⟨c, hc0, hc⟩ := hμνR.exists_le_smul
+  obtain ⟨d, hd0, hd⟩ := hRμν.exists_le_smul
+  have hexp {r : ℝ≥0} (hr : r ≠ 0) : ENNReal.ofReal (Real.exp (Real.log r)) = r := by
+    rw [Real.exp_log (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hr)), ENNReal.ofReal_coe_nnreal]
+  have ha : ENNReal.ofReal (Real.exp (-Real.log c)) • μ.prod ν ≤ R := by
+    rw [Real.exp_neg, ENNReal.ofReal_inv_of_pos (Real.exp_pos _), hexp hc0,
+      smul_le_iff_le_inv_smul (by simp) (by simpa using hc0), inv_inv, coe_nnreal_smul]
+    exact hc
+  have hb : R ≤ ENNReal.ofReal (Real.exp (Real.log d)) • μ.prod ν := by
+    rwa [hexp hd0, coe_nnreal_smul]
+  refine (ENNReal.tendsto_toReal_iff (fun _ ↦ measure_ne_top _ s) (measure_ne_top π s)).1 ?_
+  exact tendsto_iff_dist_tendsto_zero.2 <| squeeze_zero (fun _ ↦ dist_nonneg)
+    (fun _ ↦ abs_measureReal_sub_le_tvDist s.toFinite.measurableSet)
+    (hπ.tendsto_tvDist_proportionalFitting ha hb hπR)
 
 end TauCeti
