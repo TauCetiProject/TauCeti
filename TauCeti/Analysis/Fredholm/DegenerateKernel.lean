@@ -141,7 +141,7 @@ theorem bijective_one_add_sum_rankOne_iff (f g : ι → E) :
     Function.Bijective (1 + ∑ j, rankOne 𝕜 (f j) (g j) : E →L[𝕜] E) ↔
       (1 + Matrix.of fun i j ↦ ⟪g i, f j⟫_𝕜).det ≠ 0 := by
   have h := bijective_one_add_sum_smulRight_iff (fun j ↦ innerₛₗ 𝕜 (g j)) f
-  rw [← toLinearMap_one_add_sum_rankOne, ContinuousLinearMap.coe_coe] at h
+  rw [← toLinearMap_one_add_sum_rankOne, ContinuousLinearMap.coe_coe, isUnit_iff_ne_zero] at h
   simpa using h
 
 end Seminormed

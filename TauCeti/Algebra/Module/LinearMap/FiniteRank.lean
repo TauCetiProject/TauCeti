@@ -255,7 +255,7 @@ open scoped Matrix
 
 section SumSmulRight
 
-variable {R M N ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+variable {R M N ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
   [Module R N] [Fintype ι]
 
 /-- The map `u ↦ ∑ⱼ φⱼ(u) fⱼ` takes values in the span of the `fⱼ`. -/
@@ -273,7 +273,7 @@ theorem isFiniteRank_sum_smulRight (φ : ι → Module.Dual R M) (f : ι → N) 
 end SumSmulRight
 
 /-- Over a Noetherian ring, the map `u ↦ ∑ⱼ φⱼ(u) fⱼ` has finitely generated range. -/
-theorem hasFiniteRange_sum_smulRight {R M N ι : Type*} [CommRing R] [IsNoetherianRing R]
+theorem hasFiniteRange_sum_smulRight {R M N ι : Type*} [Ring R] [IsNoetherianRing R]
     [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Fintype ι]
     (φ : ι → Module.Dual R M) (f : ι → N) :
     (∑ j, (φ j).smulRight (f j)).HasFiniteRange :=
@@ -354,39 +354,35 @@ theorem finrank_ker_one_add_sum_smulRight (φ : ι → Module.Dual R M) (f : ι 
   · ext u : 2
     exact ((hmem u _).1 ⟨u.property, rfl⟩).2.symm
 
-end Functional
-
-section FieldFunctional
-
-variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V] [Fintype ι] [DecidableEq ι]
-
 /-- **Fredholm's criterion for finite-rank perturbations of the identity.**
-`u ↦ u + ∑ⱼ φⱼ(u) fⱼ` is bijective exactly when the matrix `1 + G`, `Gᵢⱼ = φᵢ(fⱼ)`, has nonzero
-determinant. -/
-theorem bijective_one_add_sum_smulRight_iff (φ : ι → Module.Dual K V) (f : ι → V) :
-    Function.Bijective (1 + ∑ j, (φ j).smulRight (f j) : Module.End K V) ↔
-      (1 + Matrix.of fun i j ↦ φ i (f j)).det ≠ 0 := by
+`u ↦ u + ∑ⱼ φⱼ(u) fⱼ` is bijective exactly when the matrix `1 + G`, `Gᵢⱼ = φᵢ(fⱼ)`, has invertible
+determinant; over a field, exactly when that determinant is nonzero. -/
+theorem bijective_one_add_sum_smulRight_iff (φ : ι → Module.Dual R M) (f : ι → M) :
+    Function.Bijective (1 + ∑ j, (φ j).smulRight (f j) : Module.End R M) ↔
+      IsUnit (1 + Matrix.of fun i j ↦ φ i (f j)).det := by
   set G := 1 + Matrix.of fun i j ↦ φ i (f j)
-  rw [← isUnit_iff_ne_zero, ← Matrix.isUnit_iff_isUnit_det]
+  rw [← Matrix.isUnit_iff_isUnit_det]
   constructor
-  · -- A null vector `c` of `1 + G` gives the solution `-∑ⱼ cⱼ fⱼ` of the homogeneous equation,
-    -- whose coefficients are `c`.
-    refine fun hT ↦ Matrix.mulVec_injective_iff_isUnit.1 fun c c' hcc' ↦ ?_
-    rw [← sub_eq_zero, ← Matrix.mulVec_sub] at hcc'
-    have hc : G *ᵥ (c - c') = fun i ↦ φ i (0 : V) := by simpa [Pi.zero_def] using hcc'
-    obtain ⟨hu, hcu⟩ := (one_add_sum_smulRight_apply_eq_and_iff φ f).2 ⟨hc, rfl⟩
-    rw [← sub_eq_zero, ← hcu, hT.1 (hu.trans (map_zero _).symm)]
-    simp [Pi.zero_def]
+  · -- For `d : ι → R`, a solution `u` of `u + ∑ⱼ φⱼ(u) fⱼ = ∑ⱼ dⱼ fⱼ` has coefficients
+    -- `c` with `(1 + G) *ᵥ c = (1 + G) *ᵥ d - d`, so `(1 + G) *ᵥ (d - c) = d`.
+    refine fun hT ↦ Matrix.mulVec_surjective_iff_isUnit.1 fun d ↦ ?_
+    obtain ⟨u, hu⟩ := hT.2 (∑ j, d j • f j)
+    have hc := ((one_add_sum_smulRight_apply_eq_and_iff φ f).1 ⟨hu, rfl⟩).1
+    refine ⟨d - fun i ↦ φ i u, ?_⟩
+    rw [Matrix.mulVec_sub, hc]
+    ext i
+    rw [Pi.sub_apply, one_add_of_mulVec_apply]
+    simp [map_sum, mul_comm]
   · intro hG
     refine ⟨(injective_iff_map_eq_zero _).2 fun u hu ↦ ?_, fun h ↦ ?_⟩
     · obtain ⟨hc, hu'⟩ := (one_add_sum_smulRight_apply_eq_and_iff φ f).1 ⟨hu, rfl⟩
-      have h0 := Matrix.mulVec_injective_iff_isUnit.2 hG
+      have h0 := Matrix.mulVec_injective_of_isUnit hG
         (hc.trans ((funext fun _ ↦ map_zero _).trans (Matrix.mulVec_zero G).symm))
       rw [hu']
       simp [congrFun h0]
     · obtain ⟨c, hc⟩ := Matrix.mulVec_surjective_iff_isUnit.2 hG fun i ↦ φ i h
       exact ⟨_, ((one_add_sum_smulRight_apply_eq_and_iff φ f).2 ⟨hc, rfl⟩).1⟩
 
-end FieldFunctional
+end Functional
 
 end TauCeti

@@ -219,7 +219,7 @@ theorem bijective_one_add_degenerateKernelOperator_iff :
       (1 + Matrix.of fun i j ↦ ∫ y, b i y * a j y ∂μ).det ≠ 0 := by
   have H := bijective_one_add_sum_smulRight_iff (degenerateKernelFunctional μ hb) a
   rw [← toLinearMap_one_add_degenerateKernelOperator, ContinuousLinearMap.coe_coe,
-    of_degenerateKernelFunctional] at H
+    of_degenerateKernelFunctional, isUnit_iff_ne_zero] at H
   exact H
 
 omit [DecidableEq ι]
