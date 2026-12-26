@@ -94,7 +94,7 @@ def monoidAlgebraAlgEquivLaurentPolynomial (e : G ≃* Multiplicative ℤ) :
     MonoidAlgebra A G ≃ₐ[R] A[T;T⁻¹] :=
   .ofCommutes (monoidAlgebraRingEquivLaurentPolynomial A e) fun r ↦ by simp
 
-/-- The monomial `r g` goes to `C r * T n` for `e g = ofAdd n`. -/
+/-- The monomial `a g` goes to `C a * T n` for `e g = ofAdd n`. -/
 @[simp]
 theorem monoidAlgebraAlgEquivLaurentPolynomial_single (e : G ≃* Multiplicative ℤ) (g : G)
     (a : A) :
