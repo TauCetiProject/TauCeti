@@ -114,7 +114,7 @@ variable {X} in
 /-- `pullbackMatrixIso` is the composition comparison of pullbacks of the integer matrices, along
 any morphism `g` to `Spec ℤ`. -/
 @[reassoc]
-theorem pullbackIntMatrixIso_hom_comp_pullbackMatrixIso_hom (f : Y ⟶ X)
+theorem pullback_map_pullbackIntMatrixIso_hom_comp_pullbackMatrixIso_hom (f : Y ⟶ X)
     (g : X ⟶ Spec (.of (ULift.{u} ℤ))) :
     (pullback f).map (pullbackIntMatrixIso n g).hom ≫ (pullbackMatrixIso n f).hom =
       (pullbackComp f g).hom.app _ ≫ (pullbackIntMatrixIso n (f ≫ g)).hom := by
@@ -201,8 +201,8 @@ theorem pullback_map_matrixReindexIso_hom_comp_pullbackMatrixIso_hom (f : Y ⟶ 
   let g := specULiftZIsTerminal.from X
   rw [← cancel_epi ((pullback f).map (pullbackIntMatrixIso m g).hom), ← Functor.map_comp_assoc,
     pullbackIntMatrixIso_hom_comp_matrixReindexIso_hom, Functor.map_comp_assoc,
-    pullbackIntMatrixIso_hom_comp_pullbackMatrixIso_hom,
-    pullbackIntMatrixIso_hom_comp_pullbackMatrixIso_hom_assoc,
+    pullback_map_pullbackIntMatrixIso_hom_comp_pullbackMatrixIso_hom,
+    pullback_map_pullbackIntMatrixIso_hom_comp_pullbackMatrixIso_hom_assoc,
     pullbackIntMatrixIso_hom_comp_matrixReindexIso_hom]
   exact (pullbackComp f g).hom.naturality_assoc _ _
 
