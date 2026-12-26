@@ -43,6 +43,9 @@ Conversely, a function into a discrete space is right-continuous exactly when it
 right neighbourhood of each point (`TauCeti.isRightContinuous_iff_eventually_eq`,
 `IsRightContinuous.eventually_eq`), as for counting paths.
 
+Stopping a right-continuous path at a deterministic horizon preserves right continuity
+(`IsRightContinuous.comp_min_const`).
+
 A function is càdlàg iff it is right-continuous and has a left limit at every point
 (`TauCeti.isCadlag_iff_forall`), and this condition at a given point only depends on the values of
 the function on some lower ray `(-∞, k]`
@@ -216,6 +219,13 @@ theorem IsRightContinuous.comp_monotone {α β Y : Type*} [Preorder α] [Topolog
   intro a
   exact (continuousWithinAt_Ioi_iff_Ici.mp (hf (g a))).comp (hgc a)
     (fun _ h ↦ hg h.le)
+
+/-- Stopping a right-continuous path at a deterministic horizon preserves right continuity. -/
+theorem IsRightContinuous.comp_min_const {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderClosedTopology X] [TopologicalSpace Y] {f : X → Y} (hf : IsRightContinuous f) (u : X) :
+    IsRightContinuous fun t ↦ f (min t u) :=
+  hf.comp_monotone (monotone_id.min monotone_const)
+    (continuous_id.min continuous_const).isRightContinuous
 
 /-- A function whose increments are bounded by those of a right-continuous real function `g`, in the
 sense that `dist (f x) (f y) ≤ g y - g x` for `x ≤ y`, is right-continuous. -/
