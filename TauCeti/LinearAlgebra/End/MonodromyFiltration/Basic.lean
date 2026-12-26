@@ -447,46 +447,6 @@ section Ring
 
 variable [Ring R] [AddCommGroup V] [Module R V] {N : Module.End R V} {c : ℤ} {F : ℤ → Submodule R V}
 
-/-- **The kernel-image formula for a monodromy filtration.** Over any ring, a monodromy filtration
-of `N` centred at `c` is the kernel-image filtration of `N` shifted to `c`. For a nilpotent
-endomorphism the shifted kernel-image filtration is conversely a monodromy filtration
-(`Module.End.isMonodromyFiltration_iff`). -/
-theorem IsMonodromyFiltration.monodromyFiltration_eq (hF : N.IsMonodromyFiltration c F) (a : ℤ) :
-    N.monodromyFiltration a = F (c + a) := by
-  refine le_antisymm (N.monodromyFiltration_le_iff.2 ?_) ?_
-  · rintro i j rfl _ ⟨hx, y, rfl⟩
-    have hy : y ∈ LinearMap.ker (N ^ (i + j + 1)) := by
-      rwa [SetLike.mem_coe, LinearMap.mem_ker, ← _root_.mul_apply_eq_comp, ← pow_add,
-        add_right_comm] at hx
-    exact hF.le_comap_pow (by push_cast; omega) (hF.ker_pow_succ_le (i + j) hy)
-  -- Above the centre, `F (c + r) ⊆ N (F (c + r + 2)) + ker N ^ (r + 1)`; use descending induction.
-  have hup (r : ℕ) : F (c + r) ≤ N.monodromyFiltration r := by
-    induction r using Nat.strong_decreasing_induction with
-    | base =>
-      obtain ⟨d, hd⟩ := hF.isNilpotent
-      exact ⟨d, fun r hr ↦ le_top.trans_eq (N.monodromyFiltration_eq_top_of_le
-        (pow_eq_zero_of_le d.le_succ hd) (by omega)).symm⟩
-    | step r ih =>
-      intro x hx
-      have hx' : (N ^ (r + 1)) x ∈ F (c - (r + 2 : ℕ)) :=
-        hF.le_comap_pow (by push_cast; omega) hx
-      rw [← hF.map_pow_eq] at hx'
-      obtain ⟨z, hz, hzx⟩ := hx'
-      have hNz : N z ∈ N.monodromyFiltration r := by
-        simpa using N.map_monodromyFiltration_le _ (mem_map_of_mem (ih (r + 2) (by omega) hz))
-      have hker : x - N z ∈ LinearMap.ker (N ^ (r + 1)) := by
-        rw [LinearMap.mem_ker, map_sub, ← hzx, pow_succ N (r + 1), _root_.mul_apply_eq_comp,
-          sub_self]
-      rw [← sub_add_cancel x (N z)]
-      exact add_mem (by simpa using N.ker_pow_le_monodromyFiltration (r + 1) hker) hNz
-  rcases le_total 0 a with ha | ha
-  · obtain ⟨r, rfl⟩ := Int.eq_ofNat_of_zero_le ha
-    exact hup r
-  · obtain ⟨r, hr⟩ := Int.eq_ofNat_of_zero_le (neg_nonneg.2 ha)
-    rw [show c + a = c - r by omega, ← hF.map_pow_eq]
-    exact (map_mono (hup r)).trans ((N.map_pow_monodromyFiltration_le r _).trans_eq
-      (by congr 1; omega))
-
 variable (N) in
 /-- The step `r - 1` of the monodromy filtration consists of the vectors that `N ^ r` sends into the
 step `-r - 1`. This holds for every endomorphism of every module over a ring. -/
@@ -530,6 +490,15 @@ theorem isMonodromyFiltration_monodromyFiltration (hN : IsNilpotent N) (c : ℤ)
   · rw [show c + (r : ℤ) - c = r by ring, show c - r - 1 - c = -r - 1 by ring,
       show c + r - 1 - c = r - 1 by ring]
     exact N.monodromyFiltration_inf_comap_pow r
+
+/-- **The kernel-image formula for a monodromy filtration.** Over any ring, a monodromy filtration
+of `N` centred at `c` is the kernel-image filtration of `N` shifted to `c`. For a nilpotent
+endomorphism the shifted kernel-image filtration is conversely a monodromy filtration
+(`Module.End.isMonodromyFiltration_iff`). -/
+theorem IsMonodromyFiltration.monodromyFiltration_eq (hF : N.IsMonodromyFiltration c F) (a : ℤ) :
+    N.monodromyFiltration a = F (c + a) := by
+  simpa using (congrFun (hF.unique
+    (isMonodromyFiltration_monodromyFiltration hF.isNilpotent c)) (c + a)).symm
 
 /-- For a nilpotent endomorphism of a module over a ring, the kernel-image filtration is a monodromy
 filtration centred at `0`. -/
