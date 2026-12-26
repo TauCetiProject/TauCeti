@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 public import Mathlib.RingTheory.Flat.Basic
-public import Mathlib.Algebra.Module.Projective
 
 /-!
 # Completing finite submodules
@@ -21,30 +20,6 @@ The ambient module need not be finite or separated.
 public section
 
 open scoped TensorProduct
-
-namespace AdicCompletion
-
-/-- For a finite projective module, completion agrees with extension of scalars to the
-completed ring. This follows by splitting a surjection from a finite free module. -/
-theorem ofTensorProduct_bijective_of_finite_projective {R : Type*} [CommRing R] (I : Ideal R)
-    (M : Type*) [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M] :
-    Function.Bijective (ofTensorProduct I M) := by
-  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R M
-  obtain ⟨g, hg⟩ := f.exists_rightInverse_of_surjective (LinearMap.range_eq_top.mpr hf)
-  refine ⟨?_, ofTensorProduct_surjective_of_finite I M⟩
-  have hs : Function.Injective (g.baseChange (AdicCompletion I R)) := by
-    refine Function.LeftInverse.injective (g := f.baseChange (AdicCompletion I R)) ?_
-    intro z
-    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hg, LinearMap.baseChange_id,
-      LinearMap.id_apply]
-  intro a b hab
-  apply hs
-  apply (ofTensorProduct_bijective_of_pi_of_fintype I (Fin n)).injective
-  have he := ofTensorProduct_naturality I g
-  exact (LinearMap.congr_fun he a).symm.trans
-    ((congrArg (map I g) hab).trans (LinearMap.congr_fun he b))
-
-end AdicCompletion
 
 namespace Submodule
 

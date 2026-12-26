@@ -69,6 +69,8 @@ their restrictions to the module.
   is precomplete at its own maximal ideal, without a Noetherian hypothesis.
 * `IsAdicComplete.of_finite_of_isLocalRing`: a finite local algebra over a complete Noetherian
   local ring is complete at its own maximal ideal.
+* `AdicCompletion.ofTensorProduct_bijective_of_finite_projective`: completion of a finite
+  projective module agrees with scalar extension to the completed ring.
 * `AdicCompletion.linearMap_ext_of_finite`: a linear map over the completion out of the completion
   of a finite module is determined on the image of the module, since
   `AdicCompletion.ofTensorProduct` is surjective.
@@ -249,6 +251,27 @@ theorem IsAdicComplete.of_finite_of_isLocalRing (R S : Type*) [CommRing R] [IsLo
   exact {
     toIsHausdorff := inferInstance
     toIsPrecomplete := IsPrecomplete.of_finite_of_isLocalRing R S }
+
+/-- For a finite projective module, completion agrees with extension of scalars to the
+completed ring. This follows by splitting a surjection from a finite free module. -/
+theorem AdicCompletion.ofTensorProduct_bijective_of_finite_projective
+    {R : Type*} [CommRing R] (I : Ideal R)
+    (M : Type*) [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M] :
+    Function.Bijective (ofTensorProduct I M) := by
+  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R M
+  obtain ⟨g, hg⟩ := f.exists_rightInverse_of_surjective (LinearMap.range_eq_top.mpr hf)
+  refine ⟨?_, ofTensorProduct_surjective_of_finite I M⟩
+  have hs : Function.Injective (g.baseChange (AdicCompletion I R)) := by
+    refine Function.LeftInverse.injective (g := f.baseChange (AdicCompletion I R)) ?_
+    intro z
+    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hg, LinearMap.baseChange_id,
+      LinearMap.id_apply]
+  intro a b hab
+  apply hs
+  apply (ofTensorProduct_bijective_of_pi_of_fintype I (Fin n)).injective
+  have he := ofTensorProduct_naturality I g
+  exact (LinearMap.congr_fun he a).symm.trans
+    ((congrArg (map I g) hab).trans (LinearMap.congr_fun he b))
 
 variable {M} in
 /-- Linear maps over the completion out of the completion of a finite module are determined by
