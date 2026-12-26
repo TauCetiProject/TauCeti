@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Graph
 public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Framed
-public import TauCeti.CategoryTheory.Yoneda.HomFamily
+public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 
 /-!
@@ -73,12 +73,14 @@ variable {B X : Scheme.{u}} {f : X ⟶ B} {I : Type w} [Fintype I] {J : Type w'}
 section LegsCompl
 
 open Classical in
+-- Exposed so that the open can be used as the complement of the support of this product of ideals.
 /-- For `T`-points `(x_i)_{i ∈ I}` of `X` over `B` and a map `p : I → Fin k`, the open subscheme of
 `T ×_B X` which is the complement of the supports of the kernel ideal sheaves of the graphs of the
 `x_i` with `p i = j`, that is, of the scheme-theoretic images of these graphs. If `f` is
 quasi-separated the graphs are quasi-compact, so this is the complement of their closures. If `f` is
 separated the graphs are closed, so it is the complement of the graphs themselves, see
 `mem_legsCompl_iff`. -/
+@[expose]
 def legsCompl (p : I → Fin k) {T : Over B} (x : I → (T ⟶ Over.mk f)) (j : Fin k) :
     (pullback T.hom f).Opens :=
   (∏ i with p i = j, (graphSection (x i)).ker).support.compl
@@ -394,14 +396,16 @@ recording the legs. The fibre power is given by its functor of points, the famil
 `X` over `B` indexed by `I`. -/
 @[expose, simps]
 def bdGrassmannianLegs :
-    bdGrassmannian f p n ⟶ homFamilyPresheaf (Over.mk f) I ⋙ uliftFunctor.{u + 1} where
+    bdGrassmannian f p n ⟶
+      (FunctorToTypes.pi fun _ : I ↦ yoneda.obj (Over.mk f)) ⋙ uliftFunctor.{u + 1} where
   app T := TypeCat.ofHom fun a ↦ ULift.up a.legs
 
 /-- The unit section of the Beilinson–Drinfeld Grassmannian over the fibre power of `X`, given by
 the trivial chain. -/
 @[expose, simps]
 def bdGrassmannianUnit :
-    homFamilyPresheaf (Over.mk f) I ⋙ uliftFunctor.{u + 1} ⟶ bdGrassmannian f p n where
+    (FunctorToTypes.pi fun _ : I ↦ yoneda.obj (Over.mk f)) ⋙ uliftFunctor.{u + 1} ⟶
+      bdGrassmannian f p n where
   app T := TypeCat.ofHom fun x ↦ Point.unit p n x.down
   naturality T T' φ := by ext x; exact (Point.map_unit φ.unop x.down).symm
 
@@ -449,7 +453,8 @@ lemma bdGrassmannianReindex_comp {I' : Type w} [Fintype I'] {ξ : I' → I} (hζ
 lemma bdGrassmannianReindex_comp_bdGrassmannianLegs (hζ : ζ.Surjective) :
     bdGrassmannianReindex f q n hζ ≫ bdGrassmannianLegs f (q ∘ ζ) n =
       bdGrassmannianLegs f q n ≫
-        Functor.whiskerRight (homFamilyPresheafMap (Over.mk f) ζ) uliftFunctor.{u + 1} := by
+        Functor.whiskerRight (FunctorToTypes.piReindex (fun _ ↦ yoneda.obj (Over.mk f)) ζ)
+          uliftFunctor.{u + 1} := by
   ext T a
   exact congrArg ULift.up (a.legs_reindex hζ)
 
@@ -457,7 +462,8 @@ lemma bdGrassmannianReindex_comp_bdGrassmannianLegs (hζ : ζ.Surjective) :
 @[reassoc (attr := simp)]
 lemma bdGrassmannianUnit_comp_bdGrassmannianReindex (hζ : ζ.Surjective) :
     bdGrassmannianUnit f q n ≫ bdGrassmannianReindex f q n hζ =
-      Functor.whiskerRight (homFamilyPresheafMap (Over.mk f) ζ) uliftFunctor.{u + 1} ≫
+      Functor.whiskerRight (FunctorToTypes.piReindex (fun _ ↦ yoneda.obj (Over.mk f)) ζ)
+          uliftFunctor.{u + 1} ≫
         bdGrassmannianUnit f (q ∘ ζ) n := by
   ext T y
   exact Point.reindex_unit hζ y.down
@@ -469,7 +475,8 @@ modifications at the common one. -/
 theorem isPullback_bdGrassmannianReindex (hζ : ζ.Surjective) :
     IsPullback (bdGrassmannianReindex f q n hζ) (bdGrassmannianLegs f q n)
       (bdGrassmannianLegs f (q ∘ ζ) n)
-      (Functor.whiskerRight (homFamilyPresheafMap (Over.mk f) ζ) uliftFunctor.{u + 1}) := by
+      (Functor.whiskerRight (FunctorToTypes.piReindex (fun _ ↦ yoneda.obj (Over.mk f)) ζ)
+        uliftFunctor.{u + 1}) := by
   refine .of_forall_isPullback_app fun T ↦ (Types.isPullback_iff _ _ _ _).mpr
     ⟨congr(($(bdGrassmannianReindex_comp_bdGrassmannianLegs f q n hζ)).app T),
       fun a b h ↦ Point.reindex_injective hζ h.1, fun a y h ↦ ?_⟩

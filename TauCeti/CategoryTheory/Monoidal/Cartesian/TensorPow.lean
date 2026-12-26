@@ -6,8 +6,8 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
-public import TauCeti.CategoryTheory.Yoneda.HomFamily
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Basic
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
@@ -24,8 +24,8 @@ Coordinate permutations give an action by automorphisms of the tensor power. The
 projections are pairwise distinct when the two projections from the tensor square are distinct.
 The block product formula computes the product of a weight over two concatenated tuples.
 
-The `n`-th tensor power of `X` represents the presheaf `homFamilyPresheaf X (Fin n)` of `n`-tuples
-of morphisms into `X` (`tensorPow.representableBy`).
+The `n`-th tensor power of `X` represents the presheaf of `n`-tuples of morphisms into `X`
+(`tensorPow.representableBy`).
 -/
 
 public section
@@ -216,14 +216,14 @@ theorem homEquiv_apply {T X : C} (n : ℕ) (a : T ⟶ tensorPow X n) (i : Fin n)
 theorem homEquiv_symm_apply {T X : C} (n : ℕ) (x : Fin n → (T ⟶ X)) :
     (homEquiv n).symm x = lift n x := (rfl)
 
-/-- The `n`-th cartesian tensor power of `X` represents the presheaf of families of morphisms into
-`X` indexed by `Fin n`. -/
+/-- The `n`-th cartesian tensor power of `X` represents the presheaf of `n`-tuples of morphisms into
+`X`. -/
 def representableBy (X : C) (n : ℕ) :
-    (homFamilyPresheaf X (Fin n)).RepresentableBy (tensorPow X n) where
+    (FunctorToTypes.pi fun _ : Fin n ↦ yoneda.obj X).RepresentableBy (tensorPow X n) where
   homEquiv := homEquiv n
   homEquiv_comp φ a := by
     have h : homEquiv n (φ ≫ a) = fun i ↦ φ ≫ homEquiv n a i := by ext1 i; simp
-    -- By `homFamilyPresheaf_map` the right-hand side is this family. `rw` cannot use that lemma
+    -- By `FunctorToTypes.pi_map` the right-hand side is this family. `rw` cannot use that lemma
     -- here, because `homEquiv n a` is not syntactically an element of the value of the presheaf.
     exact h
 
@@ -233,11 +233,12 @@ def representableBy (X : C) (n : ℕ) :
 /-- Under `representableBy`, reindexing of tuples along `ζ : Fin m → Fin n` is composition with the
 morphism of tensor powers whose `i`-th coordinate is the coordinate `ζ i`. For surjective `ζ` this
 is the diagonal `X^n ⟶ X^m`. -/
-lemma homFamilyPresheafMap_app_representableBy_homEquiv {T : C} (X : C) {m n : ℕ}
+lemma piReindex_app_representableBy_homEquiv {T : C} (X : C) {m n : ℕ}
     (ζ : Fin m → Fin n) (a : T ⟶ tensorPow X n) :
-    (homFamilyPresheafMap X ζ).app (.op T) ((representableBy X n).homEquiv a) =
+    (FunctorToTypes.piReindex (fun _ ↦ yoneda.obj X) ζ).app (.op T)
+        ((representableBy X n).homEquiv a) =
       (representableBy X m).homEquiv (a ≫ lift m fun i ↦ π X n (ζ i)) := by
-  rw [homFamilyPresheafMap_app, representableBy_homEquiv, representableBy_homEquiv]
+  rw [FunctorToTypes.piReindex_app, representableBy_homEquiv, representableBy_homEquiv]
   have h : (fun i ↦ homEquiv n a (ζ i)) = homEquiv m (a ≫ lift m fun i ↦ π X n (ζ i)) := by
     ext1 i; simp
   -- By definition the reindexing evaluates to the left-hand side.
