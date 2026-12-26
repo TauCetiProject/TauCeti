@@ -1,0 +1,89 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicTopology.ModelCategory.Homotopy
+
+/-!
+# Homotopy equivalences between bifibrant objects
+
+A map between objects that are both fibrant and cofibrant is a weak equivalence as soon as it has
+an inverse up to left homotopy. Together with Mathlib's `LeftHomotopyClass.whitehead` this
+characterizes the weak equivalences between such objects.
+
+## References
+
+* M. Hovey, *Model categories*, Proposition 1.2.8.
+-/
+
+public section
+
+open CategoryTheory
+
+universe v u
+
+namespace HomotopicalAlgebra
+
+variable {C : Type u} [Category.{v} C] [ModelCategory C]
+
+/-- If `Y` is cofibrant and `s : Y ⟶ Z` composed with a fibration `p : Z ⟶ Y` is left homotopic
+to `𝟙 Y`, then `s` is left homotopic to a section of `p`. -/
+lemma LeftHomotopyRel.exists_section {Y Z : C} [IsCofibrant Y]
+    {s : Y ⟶ Z} {p : Z ⟶ Y} [Fibration p]
+    (h : LeftHomotopyRel (s ≫ p) (𝟙 Y)) :
+    ∃ q : Y ⟶ Z, LeftHomotopyRel s q ∧ q ≫ p = 𝟙 Y := by
+  obtain ⟨P, hP, ⟨h⟩⟩ := h.exists_good_cylinder
+  let _ : P.IsGood := hP
+  obtain ⟨q, h', hlift⟩ := h.covering_homotopy p s
+  refine ⟨q, h'.leftHomotopyRel, ?_⟩
+  calc
+    q ≫ p = (P.i₁ ≫ h'.h) ≫ p := by rw [h'.h₁]
+    _ = P.i₁ ≫ h.h := by rw [Category.assoc, hlift]
+    _ = 𝟙 Y := h.h₁
+
+/-- A map between bifibrant objects with a two-sided inverse up to left homotopy is a weak
+equivalence. This is the converse of `LeftHomotopyClass.whitehead`. -/
+lemma weakEquivalence_of_leftHomotopyRel_id {X Y : C}
+    [IsCofibrant X] [IsCofibrant Y] [IsFibrant X] [IsFibrant Y]
+    (f : X ⟶ Y) (g : Y ⟶ X)
+    (hgf : LeftHomotopyRel (f ≫ g) (𝟙 X))
+    (hfg : LeftHomotopyRel (g ≫ f) (𝟙 Y)) : WeakEquivalence f := by
+  -- Factor `f` as a trivial cofibration `d.i` and a fibration `d.p`; the latter has a section, and
+  -- is a retract of a map homotopic to the identity.
+  let d := MorphismProperty.factorizationData (trivialCofibrations C) (fibrations C) f
+  have : IsCofibrant d.Z := isCofibrant_of_cofibration d.i
+  have : IsFibrant d.Z := isFibrant_of_fibration d.p
+  obtain ⟨j, _, hji⟩ := LeftHomotopyClass.whitehead d.i
+  have hsec : LeftHomotopyRel ((g ≫ d.i) ≫ d.p) (𝟙 Y) := by
+    simpa only [Category.assoc, d.fac] using hfg
+  obtain ⟨q, hgq, hqp⟩ := hsec.exists_section
+  have hp : LeftHomotopyRel (j ≫ f) d.p := by
+    have h := hji.postcomp d.p
+    simpa only [Category.assoc, d.fac, Category.id_comp] using h
+  have h₁ : LeftHomotopyRel (d.p ≫ q) (d.p ≫ (g ≫ d.i)) := by
+    simpa only [Category.assoc] using (hgq.precomp d.p).symm
+  have h₂ : LeftHomotopyRel (d.p ≫ (g ≫ d.i)) ((j ≫ f) ≫ (g ≫ d.i)) := by
+    simpa only [Category.assoc] using (hp.postcomp (g ≫ d.i)).symm
+  have h₃ : LeftHomotopyRel ((j ≫ f) ≫ (g ≫ d.i)) (j ≫ d.i) := by
+    have h := (hgf.precomp j).postcomp d.i
+    simpa only [Category.assoc, Category.comp_id] using h
+  have hpq : LeftHomotopyRel (d.p ≫ q) (𝟙 d.Z) :=
+    (h₁.trans h₂).trans (h₃.trans hji)
+  have hpq_we : WeakEquivalence (d.p ≫ q) := by
+    obtain ⟨P, ⟨h⟩⟩ := hpq
+    exact (h.weakEquivalence_iff).2 inferInstance
+  let hr : RetractArrow d.p (d.p ≫ q) :=
+    { i := Arrow.homMk' (𝟙 d.Z) q
+      r := Arrow.homMk' (𝟙 d.Z) d.p (by simp [Category.assoc, hqp])
+      retract := by ext <;> simp [hqp] }
+  have hp_we : WeakEquivalence d.p := by
+    rw [weakEquivalence_iff]
+    exact MorphismProperty.of_retract hr hpq_we.mem
+  let _ : WeakEquivalence d.p := hp_we
+  rw [← d.fac]
+  infer_instance
+
+end HomotopicalAlgebra
