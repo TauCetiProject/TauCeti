@@ -15,9 +15,22 @@ normalized section. The two compatibility conditions are conjugation of the kern
 the section's factor-set multiplication law. This universal property also applies to
 monoid targets, such as the endomorphisms of a module, without first constructing inverses.
 
+For a section `s` with `s 1 = 1` this gives a bijection between the homomorphisms `ρ : E →* H` and
+the pairs `(π, u)` that satisfy these conditions: `π` is the restriction of `ρ` to the kernel, and
+`u q = ρ (s q)`. When `H` is the endomorphism monoid of a vector space, these pairs are the objects
+of the equivariantization of the representations of the kernel under `Q`.
+
+## Main definitions
+
+* `GroupExtension.Section.lift`: the homomorphism given by a compatible pair, for `s 1 = 1`.
+* `GroupExtension.Section.LiftData`: the compatible pairs `(π, u)`.
+* `GroupExtension.Section.liftDataEquiv`: the bijection, for `s 1 = 1`.
+
 ## References
 
 * G. Karpilovsky, *Projective Representations of Finite Groups* (1985).
+* P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor Categories*, Mathematical Surveys and
+  Monographs 205 (2015), Exercise 4.15.3.
 -/
 
 public section
@@ -112,5 +125,63 @@ theorem hom_ext {F F' : E →* H} (hf : ∀ d, F (S.inl d) = F' (S.inl d))
   ext e
   obtain ⟨d, hd⟩ := exists_eq_inl_mul_section s e
   rw [hd, map_mul, map_mul, hf, hu]
+
+/-- **The data of a lift** from the kernel to the whole extension: a homomorphism `π` on the kernel
+and elements `u q` that satisfy `u 1 = 1`, the conjugation law and the factor-set law. The elements
+`u q` are automatically units, see `GroupExtension.Section.LiftData.isUnit_u`. -/
+@[ext]
+structure LiftData (H : Type*) [Monoid H] where
+  /-- The homomorphism on the kernel. -/
+  toMonoidHom : K →* H
+  /-- The value at the section representative of an element of the quotient. -/
+  u : Q → H
+  u_one : u 1 = 1
+  u_mul_map (q : Q) (d : K) : u q * toMonoidHom d = toMonoidHom (S.conjAct (s q) d) * u q
+  u_mul_u (q r : Q) : u q * u r = toMonoidHom (factorSetFun s (q, r)) * u (q * r)
+
+attribute [simp] LiftData.u_one
+
+variable {s} in
+/-- The elements `u q` of lifting data are units. -/
+@[simp]
+theorem LiftData.isUnit_u (π : s.LiftData H) (q : Q) : IsUnit (π.u q) := by
+  have h (r t : Q) (hrt : r * t = 1) : IsUnit (π.u r * π.u t) := by
+    rw [π.u_mul_u, hrt, π.u_one, mul_one]
+    exact (Group.isUnit _).map π.toMonoidHom
+  obtain ⟨a, ha⟩ := (h q q⁻¹ (mul_inv_cancel q)).exists_right_inv
+  obtain ⟨b, hb⟩ := (h q⁻¹ q (inv_mul_cancel q)).exists_left_inv
+  exact isUnit_iff_exists_and_exists.2
+    ⟨⟨π.u q⁻¹ * a, by rwa [← mul_assoc]⟩, ⟨b * π.u q⁻¹, by rwa [mul_assoc]⟩⟩
+
+/-- **Homomorphisms out of an extension.** For a section `s` with `s 1 = 1`, the homomorphisms
+`ρ : E →* H` correspond to the lifting data: `π` is the restriction of `ρ` to the kernel, and
+`u q = ρ (s q)`. The inverse is `GroupExtension.Section.lift`. -/
+noncomputable def liftDataEquiv : (E →* H) ≃ s.LiftData H where
+  toFun ρ :=
+    { toMonoidHom := ρ.comp S.inl
+      u q := ρ (s q)
+      u_one := by rw [hs, map_one]
+      u_mul_map q d := by
+        simp only [MonoidHom.comp_apply, inl_conjAct_comm, ← map_mul, inv_mul_cancel_right]
+      u_mul_u q r := by
+        simp only [MonoidHom.comp_apply, ← map_mul, section_mul] }
+  invFun π := s.lift hs π.toMonoidHom π.u π.u_one π.u_mul_map π.u_mul_u
+  left_inv ρ := s.hom_ext (by simp) (by simp)
+  right_inv π := by ext <;> simp
+
+@[simp]
+theorem liftDataEquiv_apply_toMonoidHom (ρ : E →* H) :
+    (s.liftDataEquiv hs ρ).toMonoidHom = ρ.comp S.inl :=
+  (rfl)
+
+@[simp]
+theorem liftDataEquiv_apply_u (ρ : E →* H) (q : Q) : (s.liftDataEquiv hs ρ).u q = ρ (s q) :=
+  (rfl)
+
+@[simp]
+theorem liftDataEquiv_symm_apply (π : s.LiftData H) :
+    (s.liftDataEquiv hs).symm π =
+      s.lift hs π.toMonoidHom π.u π.u_one π.u_mul_map π.u_mul_u :=
+  (rfl)
 
 end GroupExtension.Section
