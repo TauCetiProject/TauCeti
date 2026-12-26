@@ -420,23 +420,23 @@ end Cone
 
 /-! ## Orthogonality and support -/
 
-/-- In a nonnegative expansion, vanishing of the pairing with a square detects precisely
-the summands whose idempotents annihilate that square. -/
-theorem IsCompleteSystem.associativeForm_sum_smul_eq_zero_iff {ι K J : Type*} [Fintype ι]
+/-- A nonnegative linear combination of idempotents pairs to zero with a square exactly when
+every idempotent with nonzero coefficient annihilates that square. -/
+theorem associativeForm_sum_smul_eq_zero_iff {ι K J : Type*} [Fintype ι]
     [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] [Invertible (2 : K)]
-    [NonAssocCommRing J] [Module K J] [SMulCommClass K J J] [IsCommJordan J]
-    {p : ι → J} (hp : IsCompleteSystem p) {B : J →ₗ[K] J →ₗ[K] K}
+    [NonUnitalNonAssocCommRing J] [Module K J] [SMulCommClass K J J] [IsCommJordan J]
+    {p : ι → J} (hp : ∀ i, IsIdempotentElem (p i)) {B : J →ₗ[K] J →ₗ[K] K}
     (hB : ∀ a b c, B (a * b) c = B b (a * c))
     (hpos : (LinearMap.BilinMap.toQuadraticMap B).PosDef)
     {a : ι → K} (ha : ∀ i, 0 ≤ a i) {y : J} (hy : y ∈ squareCone J) :
     B (∑ i, a i • p i) y = 0 ↔ ∀ i, a i ≠ 0 → p i * y = 0 := by
   have hn (i : ι) (_ : i ∈ Finset.univ) : 0 ≤ a i * B (p i) y :=
     mul_nonneg (ha i)
-      (associativeForm_nonneg_of_isIdempotentElem hB hpos.nonneg (hp.isIdempotentElem i) hy)
+      (associativeForm_nonneg_of_isIdempotentElem hB hpos.nonneg (hp i) hy)
   simp only [map_sum, LinearMap.sum_apply, map_smul, LinearMap.smul_apply, smul_eq_mul]
   rw [Finset.sum_eq_zero_iff_of_nonneg hn]
   simp only [Finset.mem_univ, forall_const, mul_eq_zero, or_iff_not_imp_left,
-    associativeForm_eq_zero_iff_mem_peirceSpace_zero hB hpos (hp.isIdempotentElem _) hy,
+    associativeForm_eq_zero_iff_mem_peirceSpace_zero hB hpos (hp _) hy,
     mem_peirceSpace, zero_smul]
 
 section Orthogonality
@@ -456,7 +456,7 @@ theorem mul_eq_zero_and_mul_self_mul_eq_zero_of_associativeForm_eq_zero
     ⟨B, associativeForm_comm hB, hpos, hB⟩
   obtain ⟨n, p, a, hp, -, rfl⟩ := spectralResolution K u
   rw [hp.sum_smul_mul_sum_smul] at h ⊢
-  have hz := (hp.associativeForm_sum_smul_eq_zero_iff hB hpos
+  have hz := (associativeForm_sum_smul_eq_zero_iff hp.isIdempotentElem hB hpos
     (fun i ↦ mul_self_nonneg (a i)) hy).mp h
   have kill (b : Fin n → K) (hb : ∀ i, a i = 0 → b i = 0) : (∑ i, b i • p i) * y = 0 := by
     rw [Finset.sum_mul]
@@ -524,7 +524,7 @@ theorem IsCompleteSystem.isLeast_sum_filter_ne_zero (hp : IsCompleteSystem p) (a
     have hz := (associativeForm_one_sub_eq_zero_iff_mem_peirceSpace_one
       (traceForm_assoc K) (posDef_traceForm K) hc (mem_squareCone.mpr (.mul_self _))).mpr hsq
     rw [traceForm_comm, hp.sum_smul_mul_sum_smul] at hz
-    have hkill := (hp.associativeForm_sum_smul_eq_zero_iff (traceForm_assoc K)
+    have hkill := (associativeForm_sum_smul_eq_zero_iff hp.isIdempotentElem (traceForm_assoc K)
       (posDef_traceForm K) (fun i ↦ mul_self_nonneg (a i)) hc.one_sub.mem_squareCone).mp hz
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun i hi ↦ ?_
