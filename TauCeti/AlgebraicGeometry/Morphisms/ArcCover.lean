@@ -54,10 +54,10 @@ source of an arc-cover may be refined by an open cover.
 * `TauCeti.AlgebraicGeometry.IsArcCover.of_isLocalIso`: surjective local isomorphisms are
   arc-covers, so by `TauCeti.AlgebraicGeometry.IsArcCover.comp_iff` the source may be refined by
   an open cover.
-* `TauCeti.AlgebraicGeometry.isArcCover_coprod_desc_SpecMap_quotientMk`: a Milnor square gives the
+* `TauCeti.AlgebraicGeometry.isArcCover_coprodDesc_SpecMap_quotientMk`: a Milnor square gives the
   arc-cover `Spec (A ⧸ I) ⨿ Spec B ⟶ Spec A`; the prime-splitting cover
   `Spec (V ⧸ p) ⨿ Spec V_p ⟶ Spec V` of a valuation domain is the case
-  `TauCeti.AlgebraicGeometry.isArcCover_coprod_desc_SpecMap_quotientMk_algebraMap`.
+  `TauCeti.AlgebraicGeometry.isArcCover_coprodDesc_SpecMap_quotientMk_algebraMap`.
 
 ## References
 
@@ -224,7 +224,7 @@ theorem SpecMap_iff {R S : CommRingCat.{u}} (φ : R ⟶ S) :
 
 /-- The two spectra `Spec B ⨿ Spec C` arc-cover `Spec A` along `φ : A →+* B` and `ψ : A →+* C` if
 and only if `φ.prod ψ : A →+* B × C` is an arc-cover. -/
-theorem coprod_desc_SpecMap_iff {A B C : Type u} [CommRing A] [CommRing B] [CommRing C]
+theorem coprodDesc_SpecMap_iff {A B C : Type u} [CommRing A] [CommRing B] [CommRing C]
     (φ : A →+* B) (ψ : A →+* C) :
     IsArcCover (coprod.desc (Spec.map (CommRingCat.ofHom φ)) (Spec.map (CommRingCat.ofHom ψ))) ↔
       (φ.prod ψ).IsArcCover := by
@@ -241,20 +241,20 @@ end IsArcCover
 
 /-- A Milnor square gives an arc-cover of schemes: if `f : A →+* B` carries the ideal `I`
 bijectively onto an ideal of `B`, then `Spec (A ⧸ I) ⨿ Spec B ⟶ Spec A` is an arc-cover. -/
-theorem isArcCover_coprod_desc_SpecMap_quotientMk {A B : Type u} [CommRing A] [CommRing B]
+theorem isArcCover_coprodDesc_SpecMap_quotientMk {A B : Type u} [CommRing A] [CommRing B]
     (f : A →+* B) {I : Ideal A} (hinj : Set.InjOn f I) (himage : (I.map f : Set B) ⊆ f '' I) :
     IsArcCover (coprod.desc (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)))
       (Spec.map (CommRingCat.ofHom f))) :=
-  (IsArcCover.coprod_desc_SpecMap_iff _ _).mpr (RingHom.isArcCover_quotientMk_prod f hinj himage)
+  (IsArcCover.coprodDesc_SpecMap_iff _ _).mpr (RingHom.isArcCover_quotientMk_prod f hinj himage)
 
 /-- The prime-splitting arc-cover: for a prime `p` of a valuation domain `V`,
 `Spec (V ⧸ p) ⨿ Spec V_p ⟶ Spec V` is an arc-cover. It is not a v-cover when `p` is neither zero
 nor maximal, as `TauCeti.ValuationRing.not_isVCover_quotientMk_prod_algebraMap` shows on rings. -/
-theorem isArcCover_coprod_desc_SpecMap_quotientMk_algebraMap {V : Type u} [CommRing V] [IsDomain V]
+theorem isArcCover_coprodDesc_SpecMap_quotientMk_algebraMap {V : Type u} [CommRing V] [IsDomain V]
     [ValuationRing V] (p : Ideal V) [p.IsPrime] :
     IsArcCover (coprod.desc (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk p)))
       (Spec.map (CommRingCat.ofHom (algebraMap V (Localization.AtPrime p))))) :=
-  (IsArcCover.coprod_desc_SpecMap_iff _ _).mpr
+  (IsArcCover.coprodDesc_SpecMap_iff _ _).mpr
     (TauCeti.ValuationRing.isArcCover_quotientMk_prod_algebraMap p)
 
 end TauCeti.AlgebraicGeometry
