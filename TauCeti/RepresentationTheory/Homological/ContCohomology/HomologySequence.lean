@@ -150,7 +150,7 @@ theorem delta_apply (n : ℕ) (z₃ : cocycles (ofDiscreteModule ℤ G C) n)
 omit [CompactSpace G] in
 /-- The data `TauCeti.ContCohomology.DiscreteShortExact.delta_apply` computes the connecting map
 from: a lift `x₂` of the cocycle `z` to `B`, and a cocycle `z₁` on `A` whose image is `d x₂`. -/
-theorem exists_delta_witness [LocallyCompactSpace G] (m : ℕ)
+theorem exists_delta_witness (m : ℕ)
     (z : cocycles (ofDiscreteModule ℤ G C) m) :
     ∃ (x₂ : (TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).X m)
       (z₁ : cocycles (ofDiscreteModule ℤ G A) (m + 1)),
@@ -203,9 +203,9 @@ theorem longExact_exact₁ (n : ℕ) :
 
 omit [CompactSpace G] in
 /-- **Exactness at `Hⁿ(G, B)`**: the image of the coefficient map induced by `A → B` is the
-kernel of the coefficient map induced by `B → C`. No connecting map is involved, so local
-compactness of `G` suffices. -/
-theorem longExact_exact₂ [LocallyCompactSpace G] (n : ℕ) :
+kernel of the coefficient map induced by `B → C`. No connecting map is involved, so `G`
+need not be compact. -/
+theorem longExact_exact₂ (n : ℕ) :
     Function.Exact (M := continuousCohomology n (ofDiscreteModule ℤ G A))
       (N := continuousCohomology n (ofDiscreteModule ℤ G B))
       (P := continuousCohomology n (ofDiscreteModule ℤ G C))
@@ -251,7 +251,7 @@ theorem delta_comp_coeffMap_incl (n : ℕ) :
 omit [CompactSpace G] in
 /-- If `Hⁿ(G, A)` vanishes, the coefficient map `Hⁿ(G, B) → Hⁿ(G, C)` is injective, by exactness
 at `Hⁿ(G, B)`. -/
-theorem coeffMap_proj_injective [LocallyCompactSpace G] {n : ℕ}
+theorem coeffMap_proj_injective {n : ℕ}
     [Subsingleton (continuousCohomology n (ofDiscreteModule ℤ G A))] :
     Function.Injective (α := continuousCohomology n (ofDiscreteModule ℤ G B))
       (β := continuousCohomology n (ofDiscreteModule ℤ G C))
@@ -262,8 +262,9 @@ theorem coeffMap_proj_injective [LocallyCompactSpace G] {n : ℕ}
     rw [Subsingleton.elim (α := continuousCohomology n (ofDiscreteModule ℤ G A)) a 0,
       _root_.map_zero]
 
+omit [CompactSpace G] in
 /-- If `Hⁿ(G, C)` vanishes, the coefficient map `Hⁿ⁺¹(G, A) → Hⁿ⁺¹(G, B)` is injective, by
-exactness at `Hⁿ⁺¹(G, A)`. -/
+exactness at `Hⁿ⁺¹(G, A)`. The group need not be compact. -/
 theorem coeffMap_incl_injective {n : ℕ}
     [Subsingleton (continuousCohomology n (ofDiscreteModule ℤ G C))] :
     Function.Injective (α := continuousCohomology (n + 1) (ofDiscreteModule ℤ G A))
@@ -271,19 +272,23 @@ theorem coeffMap_incl_injective {n : ℕ}
       ((continuousCohomologyFunctor ℤ G (n + 1)).map
         (ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant)) :=
   (injective_iff_map_eq_zero _).2 fun x hx ↦ by
-    obtain ⟨c, rfl⟩ := (S.longExact_exact₁ n x).1 hx
-    rw [Subsingleton.elim c 0, _root_.map_zero]
+    obtain ⟨c, rfl⟩ := (S.topShortExact.longExact_exact₁ n x).1 hx
+    rw [Subsingleton.elim (α := continuousCohomology n (ofDiscreteModule ℤ G C)) c 0]
+    exact _root_.map_zero (S.topShortExact.delta n).hom
 
+omit [CompactSpace G] in
 /-- If `Hⁿ⁺¹(G, A)` vanishes, the coefficient map `Hⁿ(G, B) → Hⁿ(G, C)` is surjective, by
 exactness at `Hⁿ(G, C)`: the connecting map `δ : Hⁿ(G, C) ⟶ Hⁿ⁺¹(G, A)` is zero, so every class
-of `Hⁿ(G, C)` lies in its kernel, which is the image of `Hⁿ(G, B)`. -/
+of `Hⁿ(G, C)` lies in its kernel, which is the image of `Hⁿ(G, B)`. The group need not be
+compact. -/
 theorem coeffMap_proj_surjective {n : ℕ}
     [Subsingleton (continuousCohomology (n + 1) (ofDiscreteModule ℤ G A))] :
     Function.Surjective (α := continuousCohomology n (ofDiscreteModule ℤ G B))
       (β := continuousCohomology n (ofDiscreteModule ℤ G C))
       ((continuousCohomologyFunctor ℤ G n).map
         (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant)) :=
-  fun y ↦ (S.longExact_exact₃ n y).1 (Subsingleton.elim _ 0)
+  fun y ↦ (S.topShortExact.longExact_exact₃ n y).1
+    (Subsingleton.elim (α := continuousCohomology (n + 1) (ofDiscreteModule ℤ G A)) _ 0)
 
 section Map
 

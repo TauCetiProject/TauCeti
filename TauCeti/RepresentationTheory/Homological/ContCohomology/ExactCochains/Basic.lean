@@ -42,8 +42,9 @@ those:
   twisted section `(h, c) ↦ h • s (h⁻¹ • c)` is jointly continuous because the actions are, and
   it is equivariant in the sense
   `k • σ(h, c) = σ(k h, k • c)`, which is what makes the lift invariant. Carrying this through the
-  iterated function spaces uses continuity of evaluation `C(G, V) × G → V`, which is where local
-  compactness of `G` enters; profinite groups are locally compact.
+  iterated function spaces uses continuity of `(h, φ) ↦ (y ↦ (h, φ y))` from `G × C(G, V)` to
+  `C(G, G × V)`, which holds for every topological group `G`
+  (`ContinuousMap.continuous_prodMk_const`).
 
 The cochain functor is defined in `Additive.lean`, and the coefficient short complex is defined
 in `ShortExact.lean`.
@@ -64,7 +65,7 @@ in `ShortExact.lean`.
   group, provided the source action is jointly continuous.
 * `TauCeti.ContinuousCohomology.cochainsMap_id_f_surjective_of_section`: invariant cochains lift
   along any coefficient map admitting a continuous family of sections `σ : G × Z → Y` that is
-  equivariant in the sense `k • σ(h, z) = σ(k h, k • z)`, over a locally compact group.
+  equivariant in the sense `k • σ(h, z) = σ(k h, k • z)`, over any topological group.
 * `CategoryTheory.ShortComplex.TopShortExact.cochains_shortExact_moduleCat`: after forgetting
   topologies, the cochains of a topologically short exact sequence form a short exact sequence of
   cochain complexes of modules.
@@ -224,9 +225,6 @@ variable {R : Type u} [Ring R] [TopologicalSpace R]
   {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {Y Z : TopRep.{v} R G}
 
-variable (hprod : ∀ (T : Type v) [TopologicalSpace T],
-  Continuous fun p : G × C(G, T) ↦ ContinuousMap.prodMk (ContinuousMap.const G p.1) p.2)
-
 /-- A continuous family `σ : G × Z → Y` of maps, transported to every level of the coinduced
 resolution by `σₙ₊₁ (h, φ) = (y ↦ σₙ (h, φ y))`. Each step postcomposes the constant pairing map
 with the preceding level. -/
@@ -235,18 +233,19 @@ private noncomputable def levelLift (σ : C(G × Z.V, Y.V)) :
   | 0 => σ
   | n + 1 => ⟨fun p ↦ (levelLift σ n).comp
       (ContinuousMap.prodMk (ContinuousMap.const G p.1) p.2),
-      (ContinuousMap.continuous_postcomp (levelLift σ n)).comp (hprod _)⟩
+      (ContinuousMap.continuous_postcomp (levelLift σ n)).comp
+        ContinuousMap.continuous_prodMk_const⟩
 
 private theorem levelLift_succ_apply (σ : C(G × Z.V, Y.V)) (n : ℕ) (h : G)
     (φ : C(G, (TopRep.resolutionX Z n).V)) (y : G) :
-    (levelLift hprod σ (n + 1) (h, φ) : C(G, (TopRep.resolutionX Y n).V)) y =
-      levelLift hprod σ n (h, φ y) :=
+    (levelLift σ (n + 1) (h, φ) : C(G, (TopRep.resolutionX Y n).V)) y =
+      levelLift σ n (h, φ y) :=
   (rfl)
 
 /-- Every level of the transported family is a section of the level map of `g`. -/
 private theorem resolutionMap_levelLift (σ : C(G × Z.V, Y.V)) (g : Y ⟶ Z)
     (hσ : ∀ h z, g.hom (σ (h, z)) = z) :
-    ∀ n h φ, (resolutionResMap (ContinuousMonoidHom.id G) g n).hom (levelLift hprod σ n (h, φ)) = φ
+    ∀ n h φ, (resolutionResMap (ContinuousMonoidHom.id G) g n).hom (levelLift σ n (h, φ)) = φ
   | 0, h, z => hσ h z
   | n + 1, h, (φ : C(G, (TopRep.resolutionX Z n).V)) => ContinuousMap.ext fun y ↦ by
     rw [resolutionMap_id_succ_apply, levelLift_succ_apply, resolutionMap_levelLift σ g hσ n]
@@ -255,67 +254,53 @@ private theorem resolutionMap_levelLift (σ : C(G × Z.V, Y.V)) (g : Y ⟶ Z)
 `k • σₙ (h, φ) = σₙ (k h, k • φ)`. -/
 private theorem ρ_levelLift (σ : C(G × Z.V, Y.V))
     (hσ : ∀ k h z, Y.ρ k (σ (h, z)) = σ (k * h, Z.ρ k z)) :
-    ∀ n k h φ, (TopRep.resolutionX Y n).ρ k (levelLift hprod σ n (h, φ)) =
-      levelLift hprod σ n (k * h, (TopRep.resolutionX Z n).ρ k φ)
+    ∀ n k h φ, (TopRep.resolutionX Y n).ρ k (levelLift σ n (h, φ)) =
+      levelLift σ n (k * h, (TopRep.resolutionX Z n).ρ k φ)
   | 0, k, h, z => hσ k h z
   | n + 1, k, h, (φ : C(G, (TopRep.resolutionX Z n).V)) => ContinuousMap.ext fun y ↦ by
     calc
-      ((TopRep.resolutionX Y (n + 1)).ρ k (levelLift hprod σ (n + 1) (h, φ))) y =
+      ((TopRep.resolutionX Y (n + 1)).ρ k (levelLift σ (n + 1) (h, φ))) y =
           (TopRep.resolutionX Y n).ρ k
-            ((levelLift hprod σ (n + 1) (h, φ)) (k⁻¹ * y)) :=
+            ((levelLift σ (n + 1) (h, φ)) (k⁻¹ * y)) :=
         TopRep.resolutionX_succ_ρ_apply_apply Y n k _ y
-      _ = levelLift hprod σ n (k * h, (TopRep.resolutionX Z n).ρ k (φ (k⁻¹ * y))) := by
+      _ = levelLift σ n (k * h, (TopRep.resolutionX Z n).ρ k (φ (k⁻¹ * y))) := by
         rw [levelLift_succ_apply]
         exact ρ_levelLift σ hσ n k h (φ (k⁻¹ * y))
-      _ = (levelLift hprod σ (n + 1)
+      _ = (levelLift σ (n + 1)
           (k * h, (TopRep.resolutionX Z (n + 1)).ρ k φ)) y := by
         rw [levelLift_succ_apply, TopRep.resolutionX_succ_ρ_apply_apply]
 
-include hprod in
 /-- **Invariant cochains lift along a map with an equivariant continuous family of sections.** If
 `σ : G × Z → Y` is continuous, `g (σ (h, z)) = z` and `k • σ (h, z) = σ (k h, k • z)`, then every
 homogeneous `n`-cochain of `Z` is the image of one of `Y`: the lift of `F` is
 `x ↦ σₙ (x, F x)`. -/
-private theorem cochainsMap_id_f_surjective_of_section_aux (g : Y ⟶ Z) (σ : C(G × Z.V, Y.V))
+theorem cochainsMap_id_f_surjective_of_section (g : Y ⟶ Z) (σ : C(G × Z.V, Y.V))
     (hσ : ∀ h z, g.hom (σ (h, z)) = z)
     (hσ' : ∀ k h z, Y.ρ k (σ (h, z)) = σ (k * h, Z.ρ k z)) (n : ℕ) :
     Function.Surjective ((cochainsResMap (ContinuousMonoidHom.id G) g).f n).hom := by
   intro (F : (TopRep.resolutionX Z (n + 1)).ρ.invariants)
   let F₀ : C(G, (TopRep.resolutionX Z n).V) := F.val
   let L : C(G, (TopRep.resolutionX Y n).V) :=
-    ⟨fun x ↦ levelLift hprod σ n (x, F₀ x), (levelLift hprod σ n).continuous.comp
+    ⟨fun x ↦ levelLift σ n (x, F₀ x), (levelLift σ n).continuous.comp
       (continuous_id.prodMk F₀.continuous)⟩
   have hL : L ∈ (TopRep.resolutionX Y (n + 1)).ρ.invariants := fun k ↦ ContinuousMap.ext fun y ↦ by
     calc
       ((TopRep.resolutionX Y (n + 1)).ρ k L) y =
           (TopRep.resolutionX Y n).ρ k (L (k⁻¹ * y)) :=
         TopRep.resolutionX_succ_ρ_apply_apply Y n k L y
-      _ = levelLift hprod σ n (y, F₀ y) := by
+      _ = levelLift σ n (y, F₀ y) := by
         -- The invariant condition is stated for the successor resolution; unfold its action
         -- to apply the equivariance rule for `levelLift` at level `n`.
         change (TopRep.resolutionX Y n).ρ k
-          (levelLift hprod σ n (k⁻¹ * y, F₀ (k⁻¹ * y))) = levelLift hprod σ n (y, F₀ y)
-        rw [ρ_levelLift hprod σ hσ', mul_inv_cancel_left]
+          (levelLift σ n (k⁻¹ * y, F₀ (k⁻¹ * y))) = levelLift σ n (y, F₀ y)
+        rw [ρ_levelLift σ hσ', mul_inv_cancel_left]
         congr 2
         exact congrArg (fun F' : C(G, (TopRep.resolutionX Z n).V) ↦ F' y) (F.property k)
       _ = L y := rfl
   refine ⟨⟨L, hL⟩, Subtype.ext ((coe_cochainsMap_id_f_hom_apply g n ⟨L, hL⟩).trans ?_)⟩
   exact ContinuousMap.ext fun y ↦ by
     rw [resolutionMap_id_succ_apply]
-    exact resolutionMap_levelLift hprod σ g hσ n y (F₀ y)
-
-/-- **Invariant cochains lift along a map with an equivariant continuous family of sections.** If
-`σ : G × Z → Y` is continuous, `g (σ (h, z)) = z` and `k • σ (h, z) = σ (k h, k • z)`, then every
-homogeneous `n`-cochain of `Z` is the image of one of `Y`: the lift of `F` is
-`x ↦ σₙ (x, F x)`. -/
-theorem cochainsMap_id_f_surjective_of_section [LocallyCompactSpace G] (g : Y ⟶ Z)
-    (σ : C(G × Z.V, Y.V)) (hσ : ∀ h z, g.hom (σ (h, z)) = z)
-    (hσ' : ∀ k h z, Y.ρ k (σ (h, z)) = σ (k * h, Z.ρ k z)) (n : ℕ) :
-    Function.Surjective ((cochainsResMap (ContinuousMonoidHom.id G) g).f n).hom :=
-  cochainsMap_id_f_surjective_of_section_aux (fun T _ ↦ by
-    apply ContinuousMap.continuous_of_continuous_uncurry
-    exact continuous_fst.fst.prodMk <|
-      continuous_eval.comp (continuous_fst.snd.prodMk continuous_snd)) g σ hσ hσ' n
+    exact resolutionMap_levelLift σ g hσ n y (F₀ y)
 
 end Lift
 
@@ -432,19 +417,19 @@ private theorem exists_twisted_section :
   · simp [hσ, ← mul_apply_eq_comp, ← map_mul, mul_assoc]
 
 /-- **Continuous cochains lift along the second map** of a topologically short exact sequence,
-in every degree, over a locally compact group. The lift uses the twisted section
+in every degree, over any topological group. The lift uses the twisted section
 `(h, z) ↦ h • s (h⁻¹ • z)`, which is continuous by joint continuity of the actions and
 equivariant. -/
-theorem cochainsMap_g_f_surjective [LocallyCompactSpace G] (n : ℕ) :
+theorem cochainsMap_g_f_surjective (n : ℕ) :
     Function.Surjective ((cochainsResMap (ContinuousMonoidHom.id G) S.g).f n).hom := by
   obtain ⟨σ, hσ, hσ'⟩ := hS.exists_twisted_section
   exact cochainsMap_id_f_surjective_of_section S.g σ hσ hσ' n
 
 /-- **The cochain sequence of a topologically short exact sequence is short exact.** After
 forgetting topologies, `0 → C•(G, X₁) → C•(G, X₂) → C•(G, X₃) → 0` is a short exact sequence of
-cochain complexes of modules, for a locally compact group `G`. This is the input to the snake
+cochain complexes of modules, for any topological group `G`. This is the input to the snake
 lemma, and hence to the long exact sequence of continuous cohomology in every degree. -/
-theorem cochains_shortExact_moduleCat [LocallyCompactSpace G] :
+theorem cochains_shortExact_moduleCat :
     ((S.map (homogeneousCochainsFunctor R G)).map
       ((forget₂ (TopModuleCat.{v} R) (ModuleCat.{v} R)).mapHomologicalComplex _)).ShortExact :=
   HomologicalComplex.shortExact_of_degreewise_shortExact _ fun n ↦ by
@@ -484,9 +469,7 @@ theorem homogeneousCochainsFunctor_map_f_surjective_of_continuous_section (g : Y
       exact := TopRep.exact_kerι g
       exists_continuous_section := hs
       continuous_ρ₂ := hρ }
-  obtain ⟨σ, hσ, hσ'⟩ := hS.exists_twisted_section
-  exact cochainsMap_id_f_surjective_of_section_aux
-    (fun _ _ ↦ ContinuousMap.continuous_prodMk_const) S.g σ hσ hσ' n
+  exact hS.cochainsMap_g_f_surjective n
 
 end TauCeti.ContinuousCohomology
 
@@ -614,11 +597,10 @@ theorem topShortExact [ContinuousSMul G B] : S.toShortComplex.TopShortExact :=
       S.incl_injective fun _ _ ↦ isClosed_discrete _).isEmbedding
     S.exact S.proj_surjective (continuous_smul (M := G) (X := B))
 
-/-- **Continuous cochains lift along `B → C` in every degree.** For a locally compact group `G`
+/-- **Continuous cochains lift along `B → C` in every degree.** For a topological group `G`
 acting continuously on the discrete module `B`, every homogeneous continuous `n`-cochain with
 values in `C` is the image of one with values in `B`. -/
-theorem continuousCochainsShortExact_g_surjective [LocallyCompactSpace G]
-    [ContinuousSMul G B] (n : ℕ) :
+theorem continuousCochainsShortExact_g_surjective [ContinuousSMul G B] (n : ℕ) :
     Function.Surjective (S.continuousCochainsShortExact.g.f n).hom :=
   by
   have h := S.topShortExact.cochainsMap_g_f_surjective n
@@ -627,11 +609,10 @@ theorem continuousCochainsShortExact_g_surjective [LocallyCompactSpace G]
 
 /-- **The cochain sequence of a short exact sequence of discrete modules is short exact.** After
 forgetting topologies, `0 → C•(G, A) → C•(G, B) → C•(G, C) → 0` is a short exact sequence of
-cochain complexes of `ℤ`-modules, for a locally compact group `G` acting continuously on `B`.
+cochain complexes of `ℤ`-modules, for a topological group `G` acting continuously on `B`.
 This is the input to the snake lemma, and hence to the long exact sequence of continuous
 cohomology in every degree. -/
-theorem continuousCochainsShortExact_shortExact_moduleCat [LocallyCompactSpace G]
-    [ContinuousSMul G B] :
+theorem continuousCochainsShortExact_shortExact_moduleCat [ContinuousSMul G B] :
     (S.continuousCochainsShortExact.map
       ((forget₂ (TopModuleCat.{u} ℤ) (ModuleCat.{u} ℤ)).mapHomologicalComplex _)).ShortExact :=
   S.topShortExact.cochains_shortExact_moduleCat

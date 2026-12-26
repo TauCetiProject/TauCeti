@@ -14,19 +14,19 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Devissage
 /-!
 # Finiteness of the cohomology of a pro-`p` group with finite coefficients
 
-Let `G` be a compact pro-`p` group and `n` a degree. If `Hⁿ(G, 𝔽_p)` is finite, then `Hⁿ(G, M)`
+Let `G` be a pro-`p` topological group and `n` a degree. If `Hⁿ(G, 𝔽_p)` is finite, then `Hⁿ(G, M)`
 is finite for every finite discrete `p`-primary `G`-module `M`, whatever the action. This is the
 finiteness dévissage `TauCeti.IsProP.finite_continuousCohomology_of_forall_natCard_eq_smul_eq_self`
 with `𝔽_p` as the test module: a trivial discrete `G`-module of order `p` has the cohomology of
 `𝔽_p` (`TauCeti.finite_continuousCohomology_iff_finite_cohomFp_of_natCard_eq`).
 
-In degree `2` the statement is restated on the explicit cocycle model `H2 G M`. For a profinite
-pro-`p` group, through the permutation module `Coind_U^G 𝔽_p` of an open subgroup `U` and Shapiro's
-lemma in every degree, it gives that `Hⁿ(U, 𝔽_p)` is finite whenever `Hⁿ(G, 𝔽_p)` is. No bound on
-the cohomological dimension of `G` enters: finiteness of `Hⁿ(G, 𝔽_p)` alone controls the finite
-coefficients in degree `n`. For a finitely presented pro-`p` group `H²(G, 𝔽_p)` is finite, so
-`H²(G, M)` is finite for every finite `p`-primary `M`; the case of a Demushkin group, where
-`H²(G, 𝔽_p)` is one-dimensional, is the one Tate's duality argument uses.
+For locally compact `G`, the degree-`2` statement is restated on the explicit cocycle model `H2 G
+M`. For a profinite pro-`p` group, through the permutation module `Coind_U^G 𝔽_p` of an open
+subgroup `U` and Shapiro's lemma in every degree, it gives that `Hⁿ(U, 𝔽_p)` is finite whenever
+`Hⁿ(G, 𝔽_p)` is. No bound on the cohomological dimension of `G` enters: finiteness of `Hⁿ(G, 𝔽_p)`
+alone controls the finite coefficients in degree `n`. For a finitely presented pro-`p` group `H²(G,
+𝔽_p)` is finite, so `H²(G, M)` is finite for every finite `p`-primary `M`; the case of a Demushkin
+group, where `H²(G, 𝔽_p)` is one-dimensional, is the one Tate's duality argument uses.
 
 ## Main results
 
@@ -51,10 +51,10 @@ open ContCohomology
 universe u
 
 variable {p : ℕ} [hp : Fact p.Prime] {G : Type u} [Group G] [TopologicalSpace G]
-  [IsTopologicalGroup G] [CompactSpace G]
+  [IsTopologicalGroup G]
 
-/-- **Finiteness of `Hⁿ` on finite `p`-primary modules.** Let `G` be a compact pro-`p` group with
-`Hⁿ(G, 𝔽_p)` finite. Then `Hⁿ(G, M)` is finite for every finite discrete `p`-primary `G`-module
+/-- **Finiteness of `Hⁿ` on finite `p`-primary modules.** Let `G` be a pro-`p` topological group
+with `Hⁿ(G, 𝔽_p)` finite. Then `Hⁿ(G, M)` is finite for every finite discrete `p`-primary `G`-module
 `M`. -/
 theorem IsProP.finite_continuousCohomology_of_finite_cohomFp (hG : IsProP p G) {n : ℕ}
     [Finite (cohomFp p G n)] (M : Type u) [AddCommGroup M] [TopologicalSpace M]
@@ -65,16 +65,17 @@ theorem IsProP.finite_continuousCohomology_of_finite_cohomFp (hG : IsProP p G) {
       (finite_continuousCohomology_iff_finite_cohomFp_of_natCard_eq A hA htriv n).2
         ‹Finite (cohomFp p G n)›) M hM
 
-/-- **Finiteness of `H²` on finite `p`-primary modules.** Let `G` be a compact pro-`p` group
-with `H²(G, 𝔽_p)` finite. Then the explicit `H²(G, M)` is finite for every finite discrete
+/-- **Finiteness of `H²` on finite `p`-primary modules.** Let `G` be a locally compact pro-`p`
+group with `H²(G, 𝔽_p)` finite. Then the explicit `H²(G, M)` is finite for every finite discrete
 `p`-primary `G`-module `M`. -/
-theorem IsProP.finite_H2 (hG : IsProP p G) [Finite (cohomFp p G 2)] (M : Type u) [AddCommGroup M]
-    [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M] [ContinuousSMul G M]
-    [Finite M] (hM : IsAddPGroup p M) : Finite (H2 G M) :=
+theorem IsProP.finite_H2 [LocallyCompactSpace G] (hG : IsProP p G) [Finite (cohomFp p G 2)]
+    (M : Type u) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction G M] [ContinuousSMul G M] [Finite M] (hM : IsAddPGroup p M) :
+    Finite (H2 G M) :=
   have := hG.finite_continuousCohomology_of_finite_cohomFp (n := 2) M hM
   Finite.of_equiv _ (explicitH2AddEquivContinuousCohomology G M).symm.toEquiv
 
-variable [TotallyDisconnectedSpace G]
+variable [CompactSpace G] [TotallyDisconnectedSpace G]
 
 attribute [local instance] TopRep.distribMulAction continuousSMul_trivialFp
 

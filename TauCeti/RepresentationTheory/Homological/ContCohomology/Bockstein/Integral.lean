@@ -301,23 +301,27 @@ theorem mem_primaryComponent_iff_exists_integralBockstein (p : ℕ) [NeZero p]
   · rintro ⟨k, y, rfl⟩
     exact ⟨k, (mem_range_integralBockstein_iff G (p ^ k) 1 _).1 ⟨y, rfl⟩⟩
 
-/-- **Vanishing of the `p`-primary part of integral cohomology.** Let `G` be a compact, locally
-compact group, all coefficients carrying the trivial action. If `Hⁱ⁺¹(G, ℤ/pᵐ)` vanishes and `pᵐ`
+omit [CompactSpace G] in
+/-- **Vanishing of the `p`-primary part of integral cohomology.** Let `G` be a topological
+group, all coefficients carrying the trivial action. If `Hⁱ⁺¹(G, ℤ/pᵐ)` vanishes and `pᵐ`
 kills `Hⁱ(G, ℤ/pᵏ)` for every `k`, then the `p`-primary component of `Hⁱ⁺¹(G, ℤ)` vanishes. -/
-theorem primaryComponent_continuousCohomology_int_eq_bot [LocallyCompactSpace G] (p : ℕ) [NeZero p]
-    (m i : ℕ)
+theorem primaryComponent_continuousCohomology_int_eq_bot (p : ℕ) [NeZero p] (m i : ℕ)
     [Subsingleton (continuousCohomology (i + 1)
       (ofDiscreteModule ℤ G (ULift.{u} (ZMod (p ^ m)))))]
     (h : ∀ (k : ℕ) (y : continuousCohomology i (ofDiscreteModule ℤ G (ULift.{u} (ZMod (p ^ k))))),
       p ^ m • y = 0) :
     AddCommGroup.primaryComponent
       (continuousCohomology (i + 1) (ofDiscreteModule ℤ G (ULift.{u} ℤ))) p = ⊥ := by
-  -- every `p`-primary class is an integral Bockstein, hence killed by `pᵐ`
+  -- every `p`-primary class is in the image of a connecting map, hence killed by `pᵐ`
   have hkill : ∀ x ∈ AddCommGroup.primaryComponent
       (continuousCohomology (i + 1) (ofDiscreteModule ℤ G (ULift.{u} ℤ))) p, p ^ m • x = 0 := by
     rintro x ⟨k, hk⟩
-    obtain ⟨y, rfl⟩ := (exists_integralBockstein_eq_iff G (p ^ k) i x).2 hk
-    rw [← map_nsmul, h k y, _root_.map_zero]
+    let S := (integralBocksteinShortExact G (p ^ k)).topShortExact
+    have hincl := congrArg (fun f ↦ f.hom x)
+      (coeffMap_integralBocksteinShortExact_incl G (p ^ k) (i + 1))
+    obtain ⟨y, rfl⟩ := (S.longExact_exact₁ i x).1 (hincl.trans hk)
+    exact (map_nsmul (S.delta i).hom _ y).symm.trans
+      ((congrArg _ (h k y)).trans (_root_.map_zero _))
   refine (AddSubgroup.eq_bot_iff_forall _).2 fun x hx ↦ ?_
   -- `x` reduces to zero in `Hⁱ⁺¹(G, ℤ/pᵐ) = 0`, so it is `pᵐ` times a class `x'`, which is again
   -- `p`-primary and hence killed by `pᵐ`
@@ -392,8 +396,9 @@ theorem integralBockstein_mulCastHom (n k : ℕ) {m : ℕ} [NeZero n] [NeZero m]
   rw [hid, ← zmodCoeffMap_def, CategoryTheory.Functor.map_id] at h
   exact (h.symm.trans (Category.comp_id _))
 
+omit [CompactSpace G] in
 /-- **Vanishing of the coefficient map `ℤ/n → ℤ/m`, `a ↦ ka`, for `m = n * k`.** Let `G` be a
-compact group, all coefficients carrying the trivial action. If `Hⁱ⁺¹(G, ℤ) = 0` and `k` kills
+topological group, all coefficients carrying the trivial action. If `Hⁱ⁺¹(G, ℤ) = 0` and `k` kills
 `Hⁱ(G, ℤ/m)`, then the map `Hⁱ(G, ℤ/n) → Hⁱ(G, ℤ/m)` is zero: a class of `Hⁱ(G, ℤ/n)` is the
 reduction of an integral class `z`, and its image is `k` times the reduction of `z` modulo `m`. -/
 theorem coeffMap_mulCastHom_eq_zero (n k : ℕ) {m : ℕ} [NeZero n] (h : n * k = m) (i : ℕ)
