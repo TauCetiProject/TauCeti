@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup
+public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Arithmetic
 public import TauCeti.NumberTheory.ModularForms.Adelization.CentralCharacter
 public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.LowerRight
@@ -30,7 +30,7 @@ trivial on `ℝ_{>0}`.
 ## Main definitions
 
 * `TauCeti.AdelicGL2.levelCharacter N χ`: the character `u ↦ χ(d_u)⁻¹` of `K₀(N)`, where
-  `u ↦ d_u` is `IsDedekindDomain.FiniteAdeleRing.lowerRight N`.
+  `u ↦ d_u` is `IsDedekindDomain.FiniteAdeleRing.lowerRightZMod N`.
 
 ## Main results
 
@@ -64,12 +64,12 @@ variable (N : ℕ) [NeZero N]
 /-- The **level character** of `K₀(N)` attached to a character `χ` of `(ℤ/N)^×`:
 `u ↦ χ(d_u)⁻¹`. -/
 def levelCharacter (χ : (ZMod N)ˣ →* ℂˣ) : level0 ℚ (Ideal.span {(N : ℤ)}) →* ℂˣ :=
-  (χ.comp (lowerRight N))⁻¹
+  (χ.comp (lowerRightZMod N))⁻¹
 
 /-- The level character is `u ↦ χ(d_u)⁻¹`. -/
 @[simp]
 theorem levelCharacter_apply (χ : (ZMod N)ˣ →* ℂˣ) (u : level0 ℚ (Ideal.span {(N : ℤ)})) :
-    levelCharacter N χ u = (χ (lowerRight N u))⁻¹ :=
+    levelCharacter N χ u = (χ (lowerRightZMod N u))⁻¹ :=
   (rfl)
 
 /-- The level character is trivial on `K₁(N)`. -/
@@ -77,22 +77,13 @@ theorem levelCharacter_eq_one_of_mem_level1 (χ : (ZMod N)ˣ →* ℂˣ)
     {u : level0 ℚ (Ideal.span {(N : ℤ)})}
     (hu : (u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) ∈ level1 ℚ (Ideal.span {(N : ℤ)})) :
     levelCharacter N χ u = 1 := by
-  rw [levelCharacter_apply, lowerRight_eq_one_of_mem_level1 N hu, map_one, inv_one]
+  rw [levelCharacter_apply, lowerRightZMod_eq_one_iff.mpr hu, map_one, inv_one]
 
 /-! ### Functions of level `K₀(N)` and `K₁(N)` -/
 
 section ComponentGroup
 
 variable {J : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} {Γ : Subgroup SL(2, ℤ)}
-
-/-- If the rational intersection of `J` is the image of `Γ ⊆ SL₂(ℤ)`, then the diagonal image of
-`Γ` lies in `J`. -/
-theorem map_mapGL_mem_of_componentGroup_eq_map
-    (hJ : AdelicExamples.GL2.componentGroup J 1 = Γ.map (mapGL ℚ)) {δ : SL(2, ℤ)} (hδ : δ ∈ Γ) :
-    GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) (mapGL ℚ δ) ∈ J := by
-  have h : mapGL ℚ δ ∈ AdelicExamples.GL2.componentGroup J 1 :=
-    hJ ▸ Subgroup.mem_map_of_mem _ hδ
-  simpa using (AdelicExamples.GL2.mem_componentGroup_iff.mp h).2
 
 /-- If the rational intersection of `J` is the image of `Γ ⊆ SL₂(ℤ)`, then the functions of level
 `J` and character `η` in weight `k` are the functions `f` with `f ∣[k] δ = η(δ_f)⁻¹ f` for
@@ -102,7 +93,7 @@ theorem mem_levelFunctions_iff_of_componentGroup_eq_map
     {f : ℍ → ℂ} :
     f ∈ levelFunctions J η k ↔ ∀ (δ : SL(2, ℤ)) (hδ : δ ∈ Γ),
       f ∣[k] (mapGL ℝ δ : GL (Fin 2) ℝ) =
-        (η ⟨_, map_mapGL_mem_of_componentGroup_eq_map hJ hδ⟩ : ℂ)⁻¹ • f := by
+        (η ⟨_, AdelicExamples.GL2.map_mapGL_mem_of_componentGroup_eq_map hJ hδ⟩ : ℂ)⁻¹ • f := by
   rw [mem_levelFunctions_iff]
   constructor
   · intro hf δ hδ
@@ -125,9 +116,9 @@ theorem levelFunctions_level0 (k : ℤ) (χ : (ZMod N)ˣ →* ℂˣ) :
   have hχ (δ : Gamma0 N) (h : GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ))
       (mapGL ℚ (δ : SL(2, ℤ))) ∈ level0 ℚ (Ideal.span {(N : ℤ)})) :
       ((levelCharacter N χ ⟨_, h⟩ : ℂˣ) : ℂ)⁻¹ = χ ((Gamma0Map N).toHomUnits δ) := by
-    have hd : lowerRight N ⟨_, h⟩ = (Gamma0Map N).toHomUnits δ := by
+    have hd : lowerRightZMod N ⟨_, h⟩ = (Gamma0Map N).toHomUnits δ := by
       refine Units.ext ?_
-      rw [val_lowerRight_of_eq_map N (γ := (δ : SL(2, ℤ)).toGL)
+      rw [val_lowerRightZMod_of_eq_map N (γ := (δ : SL(2, ℤ)).toGL)
         (by ext; simp [mapGL_coe_matrix]), MonoidHom.coe_toHomUnits, Gamma0Map_apply]
       simp
     rw [levelCharacter_apply, hd, Units.val_inv_eq_inv_val, inv_inv]
@@ -199,7 +190,7 @@ theorem centralCharacter_levelCharacter (χ : (ZMod N)ˣ →* ℂˣ) (ε : (inte
   rw [h, levelCharacter_apply]
   congr 2
   refine Units.ext ?_
-  rw [val_lowerRight N (g := GeneralLinearGroup.scalar (Fin 2) ε)
+  rw [val_lowerRightZMod N (g := GeneralLinearGroup.scalar (Fin 2) ε)
     (by rw [integralGL_def, GeneralLinearGroup.map_scalar])]
   simp
 

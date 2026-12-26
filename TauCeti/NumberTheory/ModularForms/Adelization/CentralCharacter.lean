@@ -110,14 +110,8 @@ finite idele `-1`, because `-1 ∈ ℚ^×`. -/
 theorem centralCharacter_real_neg_one
     (h : (integralUnits ℤ ℚ).map (GeneralLinearGroup.scalar (Fin 2)) ≤ J) :
     centralCharacter η h (IdeleGroup.ratEquiv.symm (-1, 1)) =
-      centralCharacter η h (IdeleGroup.ofFiniteIdele ℤ ℚ (-1)) := by
-  have hneg : IdeleGroup.ratEquiv.symm (-1, 1) = IdeleGroup.unitEmbedding ℤ ℚ (-1) *
-      IdeleGroup.ofFiniteIdele ℤ ℚ (-1) := by
-    refine IdeleGroup.ratEquiv.injective ?_
-    rw [map_mul, IdeleGroup.ratEquiv_unitEmbedding, MulEquiv.apply_symm_apply,
-      IdeleGroup.ratEquiv_ofFiniteIdele, Prod.mk_mul_mk]
-    refine Prod.ext (Units.ext (by simp)) (Units.ext (by simp [unitEmbedding_apply]))
-  rw [hneg, map_mul, centralCharacter_unitEmbedding, one_mul]
+      centralCharacter η h (IdeleGroup.ofFiniteIdele ℤ ℚ (-1)) :=
+  IdeleGroup.ratCharacter_real_neg_one _
 
 /-- **The central character of an adelic lift**: if `J` is open, contains the scalar matrices of
 `Ô^×`, and `det J` contains `Ô^×`, then right translation of an adelic lift by the scalar matrix of

@@ -31,6 +31,8 @@ character `ψ` of `Ô^×` extends in exactly one way to a character of `𝔸^×`
 
 * `NumberField.IdeleGroup.exists_rat_mul_real_mul_integralUnits_eq`: `𝔸^× = ℚ^× · ℝ_{>0} · Ô^×`.
 * `NumberField.IdeleGroup.eq_ratCharacter`: uniqueness of the extension.
+* `NumberField.IdeleGroup.ratCharacter_real_neg_one`: its value at `-1 ∈ ℝ^×` is its value at the
+  finite idele `-1`.
 -/
 
 public noncomputable section
@@ -88,6 +90,15 @@ theorem ratEquiv_ofFiniteIdele (v : (FiniteAdeleRing R ℚ)ˣ) :
 theorem ratEquiv_symm_one_mk (v : (FiniteAdeleRing R ℚ)ˣ) :
     ratEquiv.symm (1, v) = ofFiniteIdele R ℚ v :=
   ratEquiv.symm_apply_eq.mpr (ratEquiv_ofFiniteIdele v).symm
+
+/-- The idele with components `-1` and `1` is the product of the rational idele `-1` and the idele
+with finite component `-1` and trivial real component. -/
+theorem ratEquiv_symm_neg_one_one :
+    ratEquiv.symm (-1, 1) = unitEmbedding R ℚ (-1) * ofFiniteIdele R ℚ (-1) := by
+  refine ratEquiv.injective ?_
+  rw [map_mul, ratEquiv_unitEmbedding, MulEquiv.apply_symm_apply, ratEquiv_ofFiniteIdele,
+    Prod.mk_mul_mk]
+  exact Prod.ext (Units.ext (by simp)) (Units.ext (by simp [unitEmbedding_apply]))
 
 end Components
 
@@ -204,6 +215,12 @@ theorem ratCharacter_unitEmbedding (ψ : integralUnits ℤ ℚ →* M) (q : ℚ�
 theorem ratCharacter_real (ψ : integralUnits ℤ ℚ →* M) {t : ℝˣ} (ht : 0 < (t : ℝ)) :
     ratCharacter ψ (ratEquiv.symm (t, 1)) = 1 :=
   ratCharacter_of_mem_ratRealPos ψ (Subgroup.mem_sup_right ⟨t, ht, rfl⟩)
+
+/-- **The sign at the real place**: `ratCharacter ψ` takes the same value at `-1 ∈ ℝ^×` and at the
+finite idele `-1`, because it is trivial at `-1 ∈ ℚ^×`. -/
+theorem ratCharacter_real_neg_one (ψ : integralUnits ℤ ℚ →* M) :
+    ratCharacter ψ (ratEquiv.symm (-1, 1)) = ratCharacter ψ (ofFiniteIdele ℤ ℚ (-1)) := by
+  rw [ratEquiv_symm_neg_one_one, map_mul, ratCharacter_unitEmbedding, one_mul]
 
 /-- `ratCharacter ψ` extends `ψ`. -/
 @[simp]

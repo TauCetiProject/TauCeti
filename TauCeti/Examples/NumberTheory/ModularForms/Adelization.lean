@@ -73,7 +73,7 @@ by `-i`. -/
 theorem mul_ofFinite_of_char_eq_I {N : ℕ} [NeZero N] {k : ℤ} {χ : (ZMod N)ˣ →* ℂˣ} {f : ℍ → ℂ}
     {φ : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ}
     (h : IsAdelicLift (level0 ℚ (Ideal.span {(N : ℤ)})) (levelCharacter N χ) k f φ)
-    {u : level0 ℚ (Ideal.span {(N : ℤ)})} (hu : (χ (lowerRight N u) : ℂ) = Complex.I)
+    {u : level0 ℚ (Ideal.span {(N : ℤ)})} (hu : (χ (lowerRightZMod N u) : ℂ) = Complex.I)
     (x : GL (Fin 2) (AdeleRing ℤ ℚ)) : φ (x * ofFinite u) = -Complex.I * φ x := by
   rw [h.mul_ofFinite, levelCharacter_apply, Units.val_inv_eq_inv_val, hu, Complex.inv_I]
 
