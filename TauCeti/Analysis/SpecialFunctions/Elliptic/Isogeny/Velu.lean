@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Velu.Isogeny
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Velu.Equation
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Isogeny
 import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.Translation
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Overlattice
