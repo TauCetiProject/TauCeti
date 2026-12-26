@@ -359,8 +359,8 @@ variable {n : ℕ}
 /-- The signed classes of the two faces of a cube in the coordinate `j`. -/
 private def faceTerm (x : X) (c : SingularCube X (n + 3)) (j : Fin (n + 3)) :
     Additive (HomotopyGroup (Fin (n + 2)) X x) :=
-  (-1 : ℤ) ^ (j : ℕ) • (Additive.ofMul (basedClass x (face j 0 c)) -
-    Additive.ofMul (basedClass x (face j 1 c)))
+  (-1 : ℤ) ^ (j : ℕ) • (Additive.ofMul (basedClass x (face j 1 c)) -
+    Additive.ofMul (basedClass x (face j 0 c)))
 
 /-- Capping does not change the alternating sum of the classes of the faces. -/
 private lemma sum_faceTerm_comp_capMap {c : SingularCube X (n + 3)} (hc : FacesBased x c)
@@ -491,9 +491,7 @@ theorem basedClassHom_ofCube_of_not_isBased {n : ℕ} {c : SingularCube X (n + 2
 of its faces, which are generalized loops, vanishes. -/
 theorem basedClassHom_boundary_ofCube {n : ℕ} {c : SingularCube X (n + 3)}
     (hc : c.IsBased (n + 2) x) : basedClassHom x n (boundary X ℤ (n + 2) (ofCube X ℤ c)) = 0 := by
-  have h := congrArg Neg.neg (sum_faceTerm_eq_zero hc)
-  simp only [faceTerm, ← Finset.sum_neg_distrib, ← smul_neg, neg_sub, neg_zero] at h
-  simpa using h
+  simpa [faceTerm] using sum_faceTerm_eq_zero hc
 
 /-- The boundary of a combination of `(n + 2)`-based `(n + 3)`-cubes is sent to zero in
 `π_{n+2}(X, x)`. -/

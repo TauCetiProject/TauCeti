@@ -36,8 +36,8 @@ Convex sets, in particular the cubes `Iⁿ` and the topological simplices, are c
 are the models of the comparison between cubical and simplicial singular chains, and this is the
 acyclicity of the cubical side on them.
 
-The cone is degenerate on degenerate cubes (`SingularCube.IsDegenerateAt.cone`), so it descends to
-the normalized chains.
+The cone is degenerate on degenerate cubes, as every prism is
+(`SingularCube.IsDegenerateAt.prism`), so it descends to the normalized chains.
 
 ## Main definitions
 
@@ -95,44 +95,14 @@ theorem cone_eq_prism (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id 
 @[simp]
 theorem face_zero_one_cone (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id X)) {n : ℕ}
     (c : SingularCube X n) : face 0 1 (cone H c) = c := by
-  ext x
-  simp [Fin.insertNth_zero']
-
-/-- The face of the cone at the new coordinate equal to `0` is the constant cube at `v`. -/
-theorem face_zero_zero_cone_apply (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id X))
-    {n : ℕ} (c : SingularCube X n) (x : Fin n → I) : face 0 0 (cone H c) x = v := by
-  simp [Fin.insertNth_zero']
+  rw [cone_eq_prism, face_one_prism, ContinuousMap.id_comp]
 
 /-- The faces of the cone in the other coordinates are the cones on the faces. -/
 @[simp]
 theorem face_succ_cone (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id X)) {n : ℕ}
     (j : Fin (n + 1)) (t : I) (c : SingularCube X (n + 1)) :
     face j.succ t (cone H c) = cone H (face j t c) := by
-  ext x
-  obtain ⟨a, y, rfl⟩ : ∃ a y, x = Fin.cons a y := ⟨x 0, Fin.tail x, (Fin.cons_self_tail x).symm⟩
-  simp
-
-/-- The face of the cone at the new coordinate equal to `0` is degenerate in positive dimensions:
-it is constant. -/
-theorem isDegenerate_face_zero_zero_cone
-    (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id X)) {n : ℕ}
-    (c : SingularCube X (n + 1)) : IsDegenerate (face 0 0 (cone H c)) :=
-  isDegenerate_iff.2 ⟨0, isDegenerateAt_iff.2 fun x t ↦ by
-    rw [face_zero_zero_cone_apply, face_zero_zero_cone_apply]⟩
-
-/-- The cone on a cube independent of its `i`-th coordinate is independent of its
-`(i+1)`-st. -/
-theorem IsDegenerateAt.cone (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id X))
-    {n : ℕ} {c : SingularCube X n} {i : Fin n} (h : IsDegenerateAt c i) :
-    IsDegenerateAt (SingularCube.cone H c) i.succ :=
-  isDegenerateAt_iff.2 fun x t ↦ by
-    simp only [cone_apply, Function.update_of_ne (Fin.succ_ne_zero i).symm, Fin.tail_update_succ,
-      h.apply_update]
-
-/-- The cone on a degenerate cube is degenerate. -/
-theorem IsDegenerate.cone (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id X)) {n : ℕ}
-    {c : SingularCube X n} (h : IsDegenerate c) : IsDegenerate (SingularCube.cone H c) :=
-  (isDegenerate_iff.1 h).elim fun _ hi ↦ (hi.cone H).isDegenerate
+  rw [cone_eq_prism, face_succ_prism, cone_eq_prism]
 
 end SingularCube
 
@@ -159,25 +129,6 @@ theorem cone_eq_prism (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id 
     cone R H n = prism R H n :=
   lhom_ext fun c a ↦ by rw [cone_single, prism_single, SingularCube.cone_eq_prism]
 
-/-- The chain of the faces of the cones at the new coordinate equal to `0`: the constant cubes at
-`v`, with the coefficients of the chain. -/
-def coneBase (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id X)) (n : ℕ) :
-    CubicalChain X R n →ₗ[R] CubicalChain X R n :=
-  lmapDomain R R fun c ↦ face 0 0 (SingularCube.cone H c)
-
-@[simp]
-theorem coneBase_single (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id X)) {n : ℕ}
-    (c : SingularCube X n) (a : R) :
-    coneBase R H n (single c a) = single (face 0 0 (SingularCube.cone H c)) a := by
-  rw [coneBase, lmapDomain_apply, mapDomain_single]
-
-/-- The faces of the cones at the new coordinate equal to `0` are the images of the cubes under the
-constant map at `v`. -/
-theorem coneBase_eq_map (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id X)) (n : ℕ) :
-    coneBase R H n = map R (ContinuousMap.const X v) n :=
-  lhom_ext fun c a ↦ by
-    rw [coneBase_single, SingularCube.cone_eq_prism, face_zero_prism, map_single]
-
 /-- The cone of a degenerate chain is degenerate. -/
 theorem cone_mem_degenerate (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id X))
     {n : ℕ} {f : CubicalChain X R n} (hf : f ∈ degenerate X R n) :
@@ -185,30 +136,22 @@ theorem cone_mem_degenerate (H : (ContinuousMap.const X v).Homotopy (ContinuousM
   rw [cone_eq_prism]
   exact prism_mem_degenerate R H hf
 
-/-- In positive degrees the constant cubes at `v` are degenerate. -/
-theorem coneBase_mem_degenerate (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id X))
-    {n : ℕ} (f : CubicalChain X R (n + 1)) : coneBase R H (n + 1) f ∈ degenerate X R (n + 1) := by
-  induction f using Finsupp.induction_linear with
-  | zero => simp
-  | add f g hf hg => rw [map_add]; exact Submodule.add_mem _ hf hg
-  | single c a =>
-    rw [coneBase_single]
-    exact single_mem_degenerate R (isDegenerate_face_zero_zero_cone H c) a
-
 /-- The cone in degree zero: the boundary of the cone on a point is the point minus the
-point `v`. -/
+point `v`, its image under the constant map at `v`. -/
 theorem boundary_cone_zero (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id X))
-    (f : CubicalChain X R 0) : boundary X R R 0 (cone R H 0 f) = f - coneBase R H 0 f := by
-  simpa [cone_eq_prism, coneBase_eq_map] using LinearMap.congr_fun (boundary_prism_zero R H) f
+    (f : CubicalChain X R 0) :
+    boundary X R R 0 (cone R H 0 f) = f - map R (ContinuousMap.const X v) 0 f := by
+  simpa [cone_eq_prism] using LinearMap.congr_fun (boundary_prism_zero R H) f
 
 /-- **The cone formula**: `∂ (cone f) + cone (∂ f) = f - [v]`, where `[v]` is the chain of the
-constant cubes at `v` with the coefficients of `f`. -/
+constant cubes at `v` with the coefficients of `f`, the image of `f` under the constant map at
+`v`. -/
 theorem boundary_cone_add_cone_boundary
     (H : (ContinuousMap.const X v).Homotopy (ContinuousMap.id X)) {n : ℕ}
     (f : CubicalChain X R (n + 1)) :
     boundary X R R (n + 1) (cone R H (n + 1) f) + cone R H n (boundary X R R n f) =
-      f - coneBase R H (n + 1) f := by
-  simpa [cone_eq_prism, coneBase_eq_map] using
+      f - map R (ContinuousMap.const X v) (n + 1) f := by
+  simpa [cone_eq_prism] using
     LinearMap.congr_fun (boundary_prism_add_prism_boundary R H n) f
 
 end CubicalChain

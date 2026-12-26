@@ -50,7 +50,7 @@ fundamental class of the space the trajectories sweep out.
 * `TauCeti.MoorePathFrom.map_endpoint_cone_map_eq_sweepChain`: the end points of the cone on a
   pushed-forward chain are its swept cross product.
 * `TauCeti.MoorePathFrom.isCubicalRepresentative_sweepChain_cubicalHomologySuspension`: the
-  swept cross product of a pushed-forward cycle of loops represents minus its suspension.
+  swept cross product of a pushed-forward cycle of loops represents its suspension.
 
 ## References
 

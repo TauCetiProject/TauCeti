@@ -38,10 +38,10 @@ constant case have to move it.
   The cube is simply connected, so such a path class is determined by its end points. Hence the
   prism identity `∂ P + P ∂ = ι ρ - id` holds exactly as for constant coefficients.
 
-For `n = ⊤` these operators are a chain map and a chain homotopy. For finite `n` the swept-cube
-operator is still defined in every degree, but the retraction is defined only in degrees below
-`n`, and the prism identity holds only in degrees `m` with `m < n`. This is enough to compare the
-homology of `A` and `X` there: a cycle `y` of `X` of degree `m < n` is the image of the cycle
+For `n = ⊤` the retraction is a chain map and `-P` is a chain homotopy. For finite `n` the
+swept-cube operator is still defined in every degree, but the retraction is defined only in degrees
+below `n`, and the prism identity holds only in degrees `m` with `m < n`. This is enough to compare
+the homology of `A` and `X` there: a cycle `y` of `X` of degree `m < n` is the image of the cycle
 `ρ y` up to the boundary of `-P y`, and a cycle `x` of `A` of degree `m` with `m + 1 < n` whose
 image bounds `b` in `X` bounds `ρ b` in `A`.
 
@@ -604,7 +604,8 @@ private def twistedPrismHom (m : ℕ) :
   ModuleCat.ofHom (D.twistedPrismChain L m)
 
 /-- **The chain homotopy from the identity to the composite of the retraction and the inclusion of
-`A`**, given in degree `m` by the swept-cube operator `-D.twistedPrismChain L m`. -/
+`A`**, given in degree `m` by the negative `-D.twistedPrismChain L m` of the swept-cube
+operator. -/
 def twistedRetractHomotopy :
     Homotopy (𝟙 _) (D.twistedRetractChainMap L ≫
       normalizedTwistedCubicalChainComplexMap (X := TopCat.of A) (ContinuousMap.subtypeVal A) L) :=
@@ -639,7 +640,7 @@ def twistedRetractHomotopy :
           (add_comm _ _))))
     |>.symm
 
-/-- The chain homotopy is the swept-cube operator. -/
+/-- The chain homotopy is the negative of the swept-cube operator. -/
 @[simp]
 theorem twistedRetractHomotopy_hom_succ (m : ℕ) (g : L.NormalizedTwistedCubicalChain m) :
     (D.twistedRetractHomotopy L).hom m (m + 1) g = -D.twistedPrismChain L m g := by

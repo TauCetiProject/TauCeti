@@ -169,7 +169,7 @@ theorem _root_.GenLoop.singularHomologyMap_toCubeBoundaryPairHom_cubeBoundaryPai
 /-! ### The boundary of the fundamental cycle -/
 
 /-- The **fundamental cycle of the boundary of the cube** `∂Iᵐ⁺¹`: the boundary of the identity
-cube, the signed sum `∑ᵢ (-1)ⁱ (∂ᵢ⁰ - ∂ᵢ¹)` of the faces of `Iᵐ⁺¹`, as a normalized cubical
+cube, the signed sum `∑ᵢ (-1)ⁱ (∂ᵢ¹ - ∂ᵢ⁰)` of the faces of `Iᵐ⁺¹`, as a normalized cubical
 `m`-cycle of `∂Iᵐ⁺¹` with coefficients in `k`. -/
 def cubeBoundaryCycle (m : ℕ) :
     ((normalizedCubicalChainComplex k).obj (cubeBoundaryPair.{u} (m + 1)).snd).cycles m :=

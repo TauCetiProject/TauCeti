@@ -15,10 +15,10 @@ Let `D` be a `TauCeti.SubspaceCubeDeformation A n`: a homotopy of every singular
 ending at a cube with values in `A ⊆ X` when the dimension of `c` is less than `n`, compatible with
 faces and degeneracies and constant on the cubes that already have values in `A`. As for every
 deformation of the singular cubes (`TauCeti.CubeDeformation`), the end of the homotopy induces a
-chain endomorphism `D.endChainMap R` of Massey's normalized cubical chains, and the swept-cube
-operator `-D.prismChain R` is a chain homotopy `D.endHomotopy R` from the identity to it. This file
-shows that, for `n = ⊤`, **the inclusion `A → X` induces a chain homotopy equivalence of
-normalized cubical chains**.
+chain endomorphism `D.endChainMap R` of Massey's normalized cubical chains, and the negative
+`-D.prismChain R` of the swept-cube operator is a chain homotopy `D.endHomotopy R` from the identity
+to it. This file shows that, for `n = ⊤`, **the inclusion `A → X` induces a chain homotopy
+equivalence of normalized cubical chains**.
 
 * The end of the deformation fixes the chains pushed forward into `A`, and below dimension `n` it
   carries every chain into them. The swept-cube operator kills the chains of `A`, whose
@@ -333,7 +333,7 @@ theorem retractChainMap_comp_normalizedCubicalChainComplex_map :
   exact (D.map_subtypeVal_retractChain R g).trans (D.endChainMap_f_apply R m g).symm
 
 /-- **The chain homotopy from the identity to the composite of the retraction and the inclusion of
-`A`**, given in degree `m` by the swept-cube operator `-D.prismChain R m`. -/
+`A`**, given in degree `m` by the negative `-D.prismChain R m` of the swept-cube operator. -/
 def retractHomotopy :
     Homotopy (𝟙 _) (D.retractChainMap R ≫
       (normalizedCubicalChainComplex R).map (TopCat.ofHom (ContinuousMap.subtypeVal A))) :=

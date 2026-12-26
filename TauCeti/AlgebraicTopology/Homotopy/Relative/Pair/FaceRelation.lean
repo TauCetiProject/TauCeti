@@ -223,8 +223,8 @@ section FaceSum
 private def relFaceTerm (b : B) (c : SingularCube Y (n + 3)) (j : Fin (n + 3)) :
     Additive (RelHomotopyGroup (Fin (n + 1)) ⟨TopPair.ofSubset B, b⟩ ⧸
       actionSubgroup (Fin (n + 1)) ⟨TopPair.ofSubset B, b⟩) :=
-  (-1 : ℤ) ^ (j : ℕ) • (Additive.ofMul (relClass b (face j 0 c)) -
-    Additive.ofMul (relClass b (face j 1 c)))
+  (-1 : ℤ) ^ (j : ℕ) • (Additive.ofMul (relClass b (face j 1 c)) -
+    Additive.ofMul (relClass b (face j 0 c)))
 
 variable {c : SingularCube Y (n + 3)}
 
@@ -331,11 +331,10 @@ theorem relClassHom_boundary_ofCube {c : SingularCube Y (n + 3)}
     (hc : ∀ (j : Fin (n + 3)) (t : I), (t = 0 ∨ t = 1) →
       MapsTo (face j t c) (Cube.boundary (Fin (n + 2))) B) :
     relClassHom b n (boundary Y ℤ (n + 2) (ofCube Y ℤ c)) = 0 := by
-  have h := congrArg Neg.neg (sum_relFaceTerm_eq_zero_aux (b := b) (n + 2) c (edgesMapTo_iff.2 hc)
-    fun _ j hj ↦ absurd j.isLt (by omega))
-  simp only [relFaceTerm, ← Finset.sum_neg_distrib, ← smul_neg, neg_sub, neg_zero] at h
+  have := sum_relFaceTerm_eq_zero_aux (b := b) (n + 2) c (edgesMapTo_iff.2 hc)
+    fun _ j hj ↦ absurd j.isLt (by omega)
   rw [boundary_ofCube, map_sum]
-  simpa only [map_zsmul, map_sub, relClassHom_ofCube] using h
+  simpa only [map_zsmul, map_sub, relClassHom_ofCube, relFaceTerm] using this
 
 /-- Chains pushed forward along a map with values in `B` have trivial class. -/
 theorem relClassHom_map_eq_zero_of_range_subset {X : Type*} [TopologicalSpace X]

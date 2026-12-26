@@ -276,7 +276,7 @@ theorem singularCubicalHomologyIso_inv_homologyπ_cubicalCycleOfCube {m : ℕ}
   have hT : orderedChainOfCube k c =
       π.f (m + 1) (((orderedTriangulationNatTrans k).app P.fst).f (m + 1) x) := by
     rw [orderedTriangulationNatTrans_app_f_rawCubicalChainOfCube]
-    rfl
+    exact orderedChainOfCube_def k c
   have hG : (cubicalToSingularRel k P).f (m + 1) (cubicalChainOfCube k c) =
       π.f (m + 1) (((rawCubicalChainComplexπ k ≫ cubicalToSingular k).app P.fst).f (m + 1) x) := by
     rw [NatTrans.comp_app, HomologicalComplex.comp_f, ModuleCat.comp_apply,

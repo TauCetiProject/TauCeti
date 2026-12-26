@@ -116,7 +116,9 @@ theorem coordinateCubeClass_eq_singularCubicalHomologyIso_inv (m : ℕ) :
       (mapsTo_upCube_boundary (m + 1)) :=
     HomologicalComplex.moduleCat_iCycles_injective _ (m + 1)
       ((iCycles_cubeBoundaryPairCycle k m).trans (TopPair.iCycles_cubicalCycleOfCube ..).symm)
-  rw [hz]
+  rw [hz, coordinateCubeClass_def]
+  -- The ambient space of the cube pair is the cube model only up to unfolding `Arrow.mk`, so the
+  -- relative formula is applied as a term rather than rewritten.
   exact (TopPair.singularCubicalHomologyIso_inv_homologyπ_cubicalCycleOfCube (k := k)
     (P := cubeBoundaryPair.{u} (m + 1)) _ (mapsTo_upCube_boundary (m + 1))).symm
 

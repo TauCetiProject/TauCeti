@@ -28,8 +28,9 @@ deformed to.
 * The homotopy of `c`, with time as the first coordinate, sweeps out the cube `D.sweep c` of one
   dimension more. Its first two faces are `c` and `D.endCube c`, and its other faces are the swept
   faces of `c`. The swept-cube operator `D.prismChain R` therefore satisfies
-  `∂ P + P ∂ = ε - id` for the end `ε` of the deformation, so the swept-cube operator
-  `-D.prismChain R` is a chain homotopy `D.endHomotopy R` from the identity to `D.endChainMap R`.
+  `∂ P + P ∂ = ε - id` for the end `ε` of the deformation, so the negative
+  `-D.prismChain R` of the swept-cube operator is a chain homotopy `D.endHomotopy R` from the
+  identity to `D.endChainMap R`.
 
 In particular the end of a deformation induces the identity on normalized cubical homology.
 Applied to the deformations of the singular cubes into based cubes and into a compressible
@@ -306,7 +307,7 @@ private def prismHom (m : ℕ) :
   ModuleCat.ofHom (D.prismChain R m)
 
 /-- **The chain homotopy from the identity to the end of the deformation**, given in degree `m` by
-the swept-cube operator `-D.prismChain R m`. -/
+the negative `-D.prismChain R m` of the swept-cube operator. -/
 def endHomotopy : Homotopy (𝟙 _) (D.endChainMap R) :=
   (Homotopy.equivSubZero.symm
     (Homotopy.mkChainComplex (D.endChainMap R - 𝟙 _)

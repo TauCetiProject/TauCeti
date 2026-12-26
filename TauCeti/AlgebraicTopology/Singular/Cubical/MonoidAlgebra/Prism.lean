@@ -84,8 +84,8 @@ theorem cubicalChainModulePrism_mem_cubicalChainModuleSupportedIn (H : f.Homotop
   induction hx using Submodule.span_induction with
   | mem x hx =>
     obtain ⟨n, c, hc, rfl⟩ := hx
-    rw [cubicalChainModulePrism_lof, NormalizedCubicalChain.prism_ofCube, map_neg]
-    refine neg_mem (cubicalChainModuleLof_ofCube_mem_cubicalChainModuleSupportedIn ?_)
+    rw [cubicalChainModulePrism_lof, NormalizedCubicalChain.prism_ofCube]
+    refine cubicalChainModuleLof_ofCube_mem_cubicalChainModuleSupportedIn ?_
     rintro _ ⟨t, rfl⟩
     rw [SingularCube.prism_apply]
     exact hH _ _ (hc (Set.mem_range_self _))

@@ -59,7 +59,7 @@ of the swept class with local homology is not made here.
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `isCubicalRepresentative_sweepChain_sphereHeight`: the swept cross product of the chain of the
-  trajectory space represents minus the coefficient times the class of the characteristic cube.
+  trajectory space represents the coefficient times the class of the characteristic cube.
 * `isUnit_iff_span_eq_top_of_isCubicalRepresentative_sweepChain`: the coefficient is a unit
   exactly when the swept class generates `Hₙ(Sⁿ, {b}; k)`.
 
@@ -116,7 +116,7 @@ local notation "Kₛ" =>
   Functor.obj (normalizedCubicalChainComplex k)
     (TopPair.snd (X := MoorePathFrom.loopPair Sph (spherePolePoint h)))
 
-/-- **The swept trajectories represent minus the coefficient on the attaching cycle.** For the
+/-- **The swept trajectories represent the coefficient on the attaching cycle.** For the
 height function on `Sⁿ`, `n = m + 2`, and critical points `p` and `q` (the north and the south pole
 in the case of interest), suppose that the entry of the Barraud–Cornea cocycle of `S` at `(p, q)`
 is `a x + d y`, where `x` is the attaching cycle of the top cell (`TauCeti.sphereAttachingChain`);
