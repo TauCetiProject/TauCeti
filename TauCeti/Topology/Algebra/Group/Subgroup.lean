@@ -232,6 +232,8 @@ namespace Subgroup
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
 /-- A subgroup inherits a countable base for its topology from the ambient group. -/
+@[to_additive /-- An additive subgroup inherits a countable base for its topology from the ambient
+additive group. -/]
 instance secondCountableTopology [SecondCountableTopology G] (H : Subgroup G) :
     SecondCountableTopology H :=
   inferInstanceAs (SecondCountableTopology (H : Set G))
@@ -260,6 +262,8 @@ instance isClosed_subgroupOf (H K : Subgroup G) [IsClosed (H : Set G)] :
 
 /-- For `H ≤ K`, the subgroup `H`, read inside `K` as `H.subgroupOf K`, is locally compact if `H`
 is. -/
+@[to_additive /-- For `H ≤ K`, the additive subgroup `H`, read inside `K` as `H.addSubgroupOf K`, is
+locally compact if `H` is. -/]
 theorem locallyCompactSpace_subgroupOf {H K : Subgroup G} [LocallyCompactSpace H] (h : H ≤ K) :
     LocallyCompactSpace (H.subgroupOf K) :=
   (subgroupOfContinuousMulEquivOfLe h).toHomeomorph.locallyCompactSpace_iff.2 inferInstance

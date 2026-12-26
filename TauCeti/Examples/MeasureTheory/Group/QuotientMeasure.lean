@@ -69,8 +69,6 @@ theorem addQuotientMeasure_int_univ :
 /-- With twice counting measure on `ℤ`, the total mass of `ℤ \ ℝ` is `1/2`. -/
 theorem addQuotientMeasure_two_smul_int_univ :
     ((2 : ℝ≥0∞) • (count : Measure int)).addQuotientMeasure (volume : Measure ℝ) univ = 1 / 2 := by
-  have : Countable int := int.countable_of_discreteTopology
-  have : MeasurableVAdd₂ int ℝ := measurableVAdd₂_of_countable
   rw [addQuotientMeasure_smul_left measurePreserving_addCutoffMeasure two_ne_zero
     ENNReal.ofNat_ne_top, smul_apply, addQuotientMeasure_int_univ, smul_eq_mul, mul_one, one_div]
 

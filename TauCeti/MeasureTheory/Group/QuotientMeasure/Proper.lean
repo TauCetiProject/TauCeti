@@ -59,9 +59,9 @@ omit [LocallyCompactSpace X] [SecondCountableTopology X] in
 /-- Let `ν` be positive on nonempty open sets. If `(x, h) ↦ h • x` carries `ν.cutoffMeasure μ × ν`
 to `μ`, and `μ` is finite on compact sets, then the quotient measure of `μ` is finite on compact
 sets. -/
-@[to_additive isFiniteMeasureOnCompacts_addQuotientMeasure /-- Let `ν` be positive on nonempty open
-sets. If `(x, h) ↦ h +ᵥ x` carries `ν.addCutoffMeasure μ × ν` to `μ`, and `μ` is finite on compact
-sets, then the quotient measure of `μ` is finite on compact sets. -/]
+@[to_additive /-- Let `ν` be positive on nonempty open sets. If `(x, h) ↦ h +ᵥ x` carries
+`ν.addCutoffMeasure μ × ν` to `μ`, and `μ` is finite on compact sets, then the quotient measure of
+`μ` is finite on compact sets. -/]
 theorem isFiniteMeasureOnCompacts_quotientMeasure [LocallyCompactSpace H] [ContinuousSMul H X]
     [WeaklyLocallyCompactSpace X] [ν.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts μ]
     (hμ : MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ) :
@@ -135,13 +135,12 @@ measure on the orbit space, finite on compact sets, with
 `∫_{H \ X} ∫_H f (h • x) dν(h) dρ = ∫_X f dμ` for every compactly supported continuous
 `f : X → ℝ`. Then `ρ` is the quotient measure of `μ`. A proper action has an orbit cutoff whenever
 `ν ≠ 0` (`MeasureTheory.hasOrbitCutoff_of_properSMul`). -/
-@[to_additive eq_addQuotientMeasure_of_integral_eq /-- **Uniqueness of the quotient measure, for
-compactly supported continuous functions.** Let the additive action be proper, with an additive
-orbit cutoff for `ν`, and let `μ` be finite on compact sets. Let `ρ` be a measure on the orbit
-space, finite on compact sets, with `∫_{H \ X} ∫_H f (h +ᵥ x) dν(h) dρ = ∫_X f dμ` for every
-compactly supported continuous `f : X → ℝ`. Then `ρ` is the quotient measure of `μ`. A proper
-additive action has an additive orbit cutoff whenever `ν ≠ 0`
-(`MeasureTheory.hasAddOrbitCutoff_of_properVAdd`). -/]
+@[to_additive /-- **Uniqueness of the quotient measure, for compactly supported continuous
+functions.** Let the additive action be proper, with an additive orbit cutoff for `ν`, and let `μ`
+be finite on compact sets. Let `ρ` be a measure on the orbit space, finite on compact sets, with
+`∫_{H \ X} ∫_H f (h +ᵥ x) dν(h) dρ = ∫_X f dμ` for every compactly supported continuous `f : X → ℝ`.
+Then `ρ` is the quotient measure of `μ`. A proper additive action has an additive orbit cutoff
+whenever `ν ≠ 0` (`MeasureTheory.hasAddOrbitCutoff_of_properVAdd`). -/]
 theorem eq_quotientMeasure_of_integral_eq [ProperSMul H X] [IsFiniteMeasureOnCompacts ν]
     [HasOrbitCutoff ν X] [IsFiniteMeasureOnCompacts μ] {ρ : Measure (orbitRel.Quotient H X)}
     [IsFiniteMeasureOnCompacts ρ]

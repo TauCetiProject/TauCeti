@@ -73,11 +73,10 @@ variable {H X : Type*} [Group H] [MulAction H X] [MeasurableSpace H] [Measurable
 whose action on `X` has an orbit cutoff, and an `H`-invariant measure `μ` with a fundamental domain,
 the only measure `ρ` on `H \ X` satisfying `MeasureTheory.QuotientMeasureEqMeasurePreimage μ ρ` is
 `Measure.count.quotientMeasure μ`. -/
-@[to_additive addQuotientMeasure_count_eq /-- **Agreement with Mathlib's quotient measure**: for a
-countable additive group `H` with counting measure whose additive action on `X` has an additive
-orbit cutoff, and an `H`-invariant measure `μ` with a fundamental domain, the only measure `ρ` on
-`H \ X` satisfying `MeasureTheory.AddQuotientMeasureEqMeasurePreimage μ ρ` is
-`Measure.count.addQuotientMeasure μ`. -/]
+@[to_additive /-- **Agreement with Mathlib's quotient measure**: for a countable additive group `H`
+with counting measure whose additive action on `X` has an additive orbit cutoff, and an
+`H`-invariant measure `μ` with a fundamental domain, the only measure `ρ` on `H \ X` satisfying
+`MeasureTheory.AddQuotientMeasureEqMeasurePreimage μ ρ` is `Measure.count.addQuotientMeasure μ`. -/]
 theorem quotientMeasure_count_eq [HasFundamentalDomain H X μ] (ρ : Measure (orbitRel.Quotient H X))
     [QuotientMeasureEqMeasurePreimage μ ρ] : (count : Measure H).quotientMeasure μ = ρ := by
   rw [quotientMeasure_def]
@@ -86,9 +85,9 @@ theorem quotientMeasure_count_eq [HasFundamentalDomain H X μ] (ρ : Measure (or
 /-- For a countable group `H` with counting measure and an `H`-invariant measure `μ` on `X`, the
 quotient measure of a set `U` of orbits is the measure of the part of a fundamental domain over
 `U`. -/
-@[to_additive addQuotientMeasureEqMeasurePreimage_addQuotientMeasure_count /-- For a countable
-additive group `H` with counting measure and an `H`-invariant measure `μ` on `X`, the quotient
-measure of a set `U` of orbits is the measure of the part of a fundamental domain over `U`. -/]
+@[to_additive /-- For a countable additive group `H` with counting measure and an `H`-invariant
+measure `μ` on `X`, the quotient measure of a set `U` of orbits is the measure of the part of a
+fundamental domain over `U`. -/]
 instance quotientMeasureEqMeasurePreimage_quotientMeasure_count [HasFundamentalDomain H X μ] :
     QuotientMeasureEqMeasurePreimage μ ((count : Measure H).quotientMeasure μ) := by
   obtain ⟨s, hs⟩ := HasFundamentalDomain.ExistsIsFundamentalDomain (G := H) (ν := μ)
@@ -97,9 +96,9 @@ instance quotientMeasureEqMeasurePreimage_quotientMeasure_count [HasFundamentalD
 
 /-- **Unfolding over a countable group**: `∫_{H \ X} ∑_h f(h • x) = ∫_X f dμ` for integrable `f`,
 for any s-finite `H`-invariant measure `μ` on `X`. -/
-@[to_additive integral_addQuotientMeasure_count_tsum /-- **Unfolding over a countable additive
-group**: `∫_{H \ X} ∑_h f(h +ᵥ x) = ∫_X f dμ` for integrable `f`, for any s-finite `H`-invariant
-measure `μ` on `X`. -/]
+@[to_additive /-- **Unfolding over a countable additive group**:
+`∫_{H \ X} ∑_h f(h +ᵥ x) = ∫_X f dμ` for integrable `f`, for any s-finite `H`-invariant measure `μ`
+on `X`. -/]
 theorem integral_quotientMeasure_count_tsum [SFinite μ]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : X → E} (hf : Integrable f μ) :
     ∫ q, ∑' h : H, f (h • q.out) ∂(count : Measure H).quotientMeasure μ = ∫ x, f x ∂μ := by
@@ -123,8 +122,8 @@ variable {G : Type*} [Group G] [Countable G] [MeasurableSpace G] [MeasurableSing
 
 /-- In a countable group with counting measure, every right coset of a subgroup with counting
 measure has mass `1`. -/
-@[to_additive addQuotientMeasure_count_count /-- In a countable additive group with counting
-measure, every right coset of an additive subgroup with counting measure has mass `1`. -/]
+@[to_additive /-- In a countable additive group with counting measure, every right coset of an
+additive subgroup with counting measure has mass `1`. -/]
 theorem quotientMeasure_count_count (q : orbitRel.Quotient H G) :
     (count : Measure H).quotientMeasure (count : Measure G) {q} = 1 := by
   classical
@@ -168,10 +167,10 @@ variable [SMulInvariantMeasure Γ G μ]
 and a measure `μ` preserved by left multiplication by `Γ`, the only measure `ρ` on `Γ \ G`
 satisfying `MeasureTheory.QuotientMeasureEqMeasurePreimage μ ρ` is
 `Measure.count.quotientMeasure μ`. -/
-@[to_additive addQuotientMeasure_count_eq /-- **Agreement with Mathlib's quotient measure**: for a
-discrete additive subgroup `Γ` with counting measure and a measure `μ` preserved by left addition by
-`Γ`, the only measure `ρ` on `Γ \ G` satisfying
-`MeasureTheory.AddQuotientMeasureEqMeasurePreimage μ ρ` is `Measure.count.addQuotientMeasure μ`. -/]
+@[to_additive /-- **Agreement with Mathlib's quotient measure**: for a discrete additive subgroup
+`Γ` with counting measure and a measure `μ` preserved by left addition by `Γ`, the only measure `ρ`
+on `Γ \ G` satisfying `MeasureTheory.AddQuotientMeasureEqMeasurePreimage μ ρ` is
+`Measure.count.addQuotientMeasure μ`. -/]
 theorem quotientMeasure_count_eq (ρ : Measure (orbitRel.Quotient Γ G))
     [QuotientMeasureEqMeasurePreimage μ ρ] : (count : Measure Γ).quotientMeasure μ = ρ := by
   have : Countable Γ := Γ.countable_of_discreteTopology
@@ -182,10 +181,9 @@ theorem quotientMeasure_count_eq (ρ : Measure (orbitRel.Quotient Γ G))
 /-- For a discrete subgroup `Γ` with counting measure and a measure `μ` preserved by left
 multiplication by `Γ`, the quotient measure of a set `U` of cosets is the measure of the part of a
 fundamental domain over `U`. -/
-@[to_additive addQuotientMeasureEqMeasurePreimage_addQuotientMeasure_count /-- For a discrete
-additive subgroup `Γ` with counting measure and a measure `μ` preserved by left addition by `Γ`, the
-quotient measure of a set `U` of cosets is the measure of the part of a fundamental domain over `U`.
--/]
+@[to_additive /-- For a discrete additive subgroup `Γ` with counting measure and a measure `μ`
+preserved by left addition by `Γ`, the quotient measure of a set `U` of cosets is the measure of the
+part of a fundamental domain over `U`. -/]
 instance quotientMeasureEqMeasurePreimage_quotientMeasure_count :
     QuotientMeasureEqMeasurePreimage μ ((count : Measure Γ).quotientMeasure μ) := by
   have : Countable Γ := Γ.countable_of_discreteTopology
@@ -195,9 +193,9 @@ instance quotientMeasureEqMeasurePreimage_quotientMeasure_count :
 
 /-- **Unfolding over a discrete subgroup**, on `Γ \ G`: `∫_{Γ \ G} ∑_γ f(γ g) = ∫_G f` for
 integrable `f`, for any s-finite `μ` preserved by left multiplication by `Γ`. -/
-@[to_additive integral_addQuotientMeasure_count_tsum /-- **Unfolding over a discrete additive
-subgroup**, on `Γ \ G`: `∫_{Γ \ G} ∑_γ f(γ + g) = ∫_G f` for integrable `f`, for any s-finite `μ`
-preserved by left addition by `Γ`. -/]
+@[to_additive /-- **Unfolding over a discrete additive subgroup**, on `Γ \ G`:
+`∫_{Γ \ G} ∑_γ f(γ + g) = ∫_G f` for integrable `f`, for any s-finite `μ` preserved by left addition
+by `Γ`. -/]
 theorem integral_quotientMeasure_count_tsum [SFinite μ]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : G → E} (hf : Integrable f μ) :
     ∫ q, ∑' γ : Γ, f (γ * q.out) ∂(count : Measure Γ).quotientMeasure μ = ∫ g, f g ∂μ := by
@@ -214,7 +212,7 @@ variable [μ.IsHaarMeasure] [μ.IsMulRightInvariant]
 unimodular group `G`, the homeomorphism `Γ \ G ≃ₜ G ⧸ Γ`, `Γ g ↦ g⁻¹ Γ`, carries the quotient
 measure for left multiplication by `Γ` to Mathlib's quotient measure on `G ⧸ Γ`, for right
 multiplication by `Γ`. -/
-@[to_additive addQuotientMeasureEqMeasurePreimage_map_quotientRightRelHomeomorphQuotientLeftRel /--
+@[to_additive /--
 **Negation exchanges the two quotient conventions.** For a discrete additive subgroup `Γ` of a
 unimodular additive group `G`, the homeomorphism `Γ \ G ≃ₜ G ⧸ Γ`, `Γ + g ↦ -g + Γ`, carries the
 quotient measure for left addition by `Γ` to Mathlib's quotient measure on `G ⧸ Γ`, for right

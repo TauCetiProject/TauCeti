@@ -196,34 +196,32 @@ on `H`: the image of `μ` weighted by an orbit cutoff. When `ν` is right invari
 action is measurable and has an orbit cutoff, and `(x, h) ↦ h • x` carries `ν.cutoffMeasure μ × ν`
 to `μ`, it is the only measure on `H \ X` with `∫_{H \ X} ∫_H f (h • x) dν(h) = ∫_X f dμ` for all
 measurable `f ≥ 0` (`MeasureTheory.Measure.eq_quotientMeasure_iff`). -/
-@[to_additive addQuotientMeasure /-- The **quotient measure** on the orbit space `H \ X` of a
-measure `μ` on `X`, for a measure `ν` on `H`: the image of `μ` weighted by an additive orbit cutoff.
-When `ν` is right invariant and s-finite, the additive action is measurable and has an additive
-orbit cutoff, and `(x, h) ↦ h +ᵥ x` carries `ν.addCutoffMeasure μ × ν` to `μ`, it is the only
-measure on `H \ X` with `∫_{H \ X} ∫_H f (h +ᵥ x) dν(h) = ∫_X f dμ` for all measurable `f ≥ 0`
+@[to_additive /-- The **quotient measure** on the orbit space `H \ X` of a measure `μ` on `X`, for a
+measure `ν` on `H`: the image of `μ` weighted by an additive orbit cutoff. When `ν` is right
+invariant and s-finite, the additive action is measurable and has an additive orbit cutoff, and
+`(x, h) ↦ h +ᵥ x` carries `ν.addCutoffMeasure μ × ν` to `μ`, it is the only measure on `H \ X` with
+`∫_{H \ X} ∫_H f (h +ᵥ x) dν(h) = ∫_X f dμ` for all measurable `f ≥ 0`
 (`MeasureTheory.Measure.eq_addQuotientMeasure_iff`). -/]
 noncomputable def quotientMeasure (μ : Measure X) : Measure (orbitRel.Quotient H X) :=
   (ν.cutoffMeasure μ).map (Quotient.mk (orbitRel H X))
 
-@[to_additive addQuotientMeasure_def]
+@[to_additive]
 theorem quotientMeasure_def (μ : Measure X) :
     ν.quotientMeasure μ = (ν.cutoffMeasure μ).map (Quotient.mk (orbitRel H X)) :=
   (rfl)
 
 /-- The quotient map carries the cutoff measure to the quotient measure. -/
-@[to_additive measurePreserving_quotient_mk_addQuotientMeasure /-- The quotient map carries the
-cutoff measure to the quotient measure. -/]
+@[to_additive /-- The quotient map carries the cutoff measure to the quotient measure. -/]
 theorem measurePreserving_quotient_mk_quotientMeasure (μ : Measure X) :
     MeasurePreserving (Quotient.mk (orbitRel H X)) (ν.cutoffMeasure μ) (ν.quotientMeasure μ) :=
   ⟨measurable_quotient_mk'', (quotientMeasure_def ν μ).symm⟩
 
-@[to_additive (attr := simp) addQuotientMeasure_zero]
+@[to_additive (attr := simp)]
 theorem quotientMeasure_zero : ν.quotientMeasure (0 : Measure X) = 0 := by
   rw [quotientMeasure_def, cutoffMeasure_zero, Measure.map_zero]
 
 /-- The quotient measure is additive in the measure on `X`. -/
-@[to_additive (attr := simp) addQuotientMeasure_add /-- The quotient measure is additive in the
-measure on `X`. -/]
+@[to_additive (attr := simp) /-- The quotient measure is additive in the measure on `X`. -/]
 theorem quotientMeasure_add (μ μ' : Measure X) :
     ν.quotientMeasure (μ + μ') = ν.quotientMeasure μ + ν.quotientMeasure μ' := by
   rw [quotientMeasure_def, cutoffMeasure_add, Measure.map_add _ _ measurable_quotient_mk'',
@@ -240,14 +238,14 @@ theorem quotientMeasure_smul_right {R : Type*} [SMul R ℝ≥0∞] [IsScalarTowe
 
 /-- The quotient measure of a measurable set `U` of orbits is the cutoff measure of the union of the
 orbits in `U`. -/
-@[to_additive (attr := simp) addQuotientMeasure_apply /-- The quotient measure of a measurable set
-`U` of orbits is the cutoff measure of the union of the orbits in `U`. -/]
+@[to_additive (attr := simp) /-- The quotient measure of a measurable set `U` of orbits is the
+cutoff measure of the union of the orbits in `U`. -/]
 theorem quotientMeasure_apply (μ : Measure X) {U : Set (orbitRel.Quotient H X)}
     (hU : MeasurableSet U) :
     ν.quotientMeasure μ U = ν.cutoffMeasure μ (Quotient.mk (orbitRel H X) ⁻¹' U) := by
   rw [quotientMeasure_def, map_apply measurable_quotient_mk'' hU]
 
-@[to_additive sFinite_addQuotientMeasure]
+@[to_additive]
 instance sFinite_quotientMeasure (μ : Measure X) [SFinite μ] : SFinite (ν.quotientMeasure μ) := by
   rw [quotientMeasure_def, cutoffMeasure_def]
   infer_instance
@@ -257,9 +255,9 @@ variable {ν} {μ : Measure X} {ρ : Measure (orbitRel.Quotient H X)}
 /-- The lower integral of a measurable `F` over `H \ X` for the quotient measure is that of
 `x ↦ F (H x)` for `ν.cutoffMeasure μ`. No unfolding hypothesis is needed. The integration formula,
 for functions on `X`, is `MeasureTheory.Measure.lintegral_quotientMeasure_lintegral`. -/
-@[to_additive lintegral_addQuotientMeasure /-- The lower integral of a measurable `F` over `H \ X`
-for the quotient measure is that of `x ↦ F (H x)` for `ν.addCutoffMeasure μ`. No unfolding
-hypothesis is needed. The integration formula, for functions on `X`, is
+@[to_additive /-- The lower integral of a measurable `F` over `H \ X` for the quotient measure is
+that of `x ↦ F (H x)` for `ν.addCutoffMeasure μ`. No unfolding hypothesis is needed. The integration
+formula, for functions on `X`, is
 `MeasureTheory.Measure.lintegral_addQuotientMeasure_lintegral`. -/]
 theorem lintegral_quotientMeasure {F : orbitRel.Quotient H X → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ q, F q ∂ν.quotientMeasure μ = ∫⁻ x, F (Quotient.mk _ x) ∂ν.cutoffMeasure μ := by
@@ -268,10 +266,9 @@ theorem lintegral_quotientMeasure {F : orbitRel.Quotient H X → ℝ≥0∞} (hF
 /-- The integral of `F` over `H \ X` for the quotient measure is that of `x ↦ F (H x)` for
 `ν.cutoffMeasure μ`. No unfolding hypothesis is needed. The integration formula, for functions on
 `X`, is `MeasureTheory.Measure.integral_quotientMeasure_integral`. -/
-@[to_additive integral_addQuotientMeasure /-- The integral of `F` over `H \ X` for the quotient
-measure is that of `x ↦ F (H x)` for `ν.addCutoffMeasure μ`. No unfolding hypothesis is needed. The
-integration formula, for functions on `X`, is
-`MeasureTheory.Measure.integral_addQuotientMeasure_integral`. -/]
+@[to_additive /-- The integral of `F` over `H \ X` for the quotient measure is that of `x ↦ F (H x)`
+for `ν.addCutoffMeasure μ`. No unfolding hypothesis is needed. The integration formula, for
+functions on `X`, is `MeasureTheory.Measure.integral_addQuotientMeasure_integral`. -/]
 theorem integral_quotientMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {F : orbitRel.Quotient H X → E} (hF : AEStronglyMeasurable F (ν.quotientMeasure μ)) :
     ∫ q, F q ∂ν.quotientMeasure μ = ∫ x, F (Quotient.mk _ x) ∂ν.cutoffMeasure μ := by
@@ -428,9 +425,9 @@ theorem measurePreserving_smul_orbitUnfold [HasOrbitCutoff ν X]
 /-- **The integration formula for nonnegative functions**: if `(x, h) ↦ h • x` carries
 `ν.cutoffMeasure μ × ν` to `μ`, then `∫_{H \ X} ∫_H f (h • x) dν(h) = ∫_X f dμ` for measurable `f`
 with values in `[0, ∞]`. -/
-@[to_additive lintegral_addQuotientMeasure_lintegral /-- **The integration formula for nonnegative
-functions**: if `(x, h) ↦ h +ᵥ x` carries `ν.addCutoffMeasure μ × ν` to `μ`, then
-`∫_{H \ X} ∫_H f (h +ᵥ x) dν(h) = ∫_X f dμ` for measurable `f` with values in `[0, ∞]`. -/]
+@[to_additive /-- **The integration formula for nonnegative functions**: if `(x, h) ↦ h +ᵥ x`
+carries `ν.addCutoffMeasure μ × ν` to `μ`, then `∫_{H \ X} ∫_H f (h +ᵥ x) dν(h) = ∫_X f dμ` for
+measurable `f` with values in `[0, ∞]`. -/]
 theorem lintegral_quotientMeasure_lintegral
     (hμ : MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ)
     {f : X → ℝ≥0∞} (hf : Measurable f) :
@@ -440,10 +437,10 @@ theorem lintegral_quotientMeasure_lintegral
 /-- **Uniqueness of the quotient measure**: if the action has an orbit cutoff for `ν` and
 `(x, h) ↦ h • x` carries `ν.cutoffMeasure μ × ν` to `μ`, then `ν.quotientMeasure μ` is the only
 measure on the orbit space for which the integration formula holds for all measurable `f ≥ 0`. -/
-@[to_additive eq_addQuotientMeasure_iff /-- **Uniqueness of the quotient measure**: if the additive
-action has an additive orbit cutoff for `ν` and `(x, h) ↦ h +ᵥ x` carries `ν.addCutoffMeasure μ × ν`
-to `μ`, then `ν.addQuotientMeasure μ` is the only measure on the orbit space for which the
-integration formula holds for all measurable `f ≥ 0`. -/]
+@[to_additive /-- **Uniqueness of the quotient measure**: if the additive action has an additive
+orbit cutoff for `ν` and `(x, h) ↦ h +ᵥ x` carries `ν.addCutoffMeasure μ × ν` to `μ`, then
+`ν.addQuotientMeasure μ` is the only measure on the orbit space for which the integration formula
+holds for all measurable `f ≥ 0`. -/]
 theorem eq_quotientMeasure_iff [HasOrbitCutoff ν X]
     (hμ : MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ) :
     ρ = ν.quotientMeasure μ ↔ ∀ f : X → ℝ≥0∞, Measurable f →
@@ -560,11 +557,11 @@ with values in a real normed space.
 The inner integral exists on almost every orbit
 (`MeasureTheory.Measure.ae_integrable_smul_out`) and is integrable on the orbit space
 (`MeasureTheory.Measure.integrable_integral_smul_out`). -/
-@[to_additive integral_addQuotientMeasure_integral /-- **The integration formula for integrable
-functions**: if `(x, h) ↦ h +ᵥ x` carries `ν.addCutoffMeasure μ × ν` to `μ`, then
-`∫_{H \ X} ∫_H f (h +ᵥ x) dν(h) = ∫_X f dμ` for `f` integrable with values in a real normed space.
-The inner integral exists on almost every orbit (`MeasureTheory.Measure.ae_integrable_vadd_out`) and
-is integrable on the orbit space (`MeasureTheory.Measure.integrable_integral_vadd_out`). -/]
+@[to_additive /-- **The integration formula for integrable functions**: if `(x, h) ↦ h +ᵥ x` carries
+`ν.addCutoffMeasure μ × ν` to `μ`, then `∫_{H \ X} ∫_H f (h +ᵥ x) dν(h) = ∫_X f dμ` for `f`
+integrable with values in a real normed space. The inner integral exists on almost every orbit
+(`MeasureTheory.Measure.ae_integrable_vadd_out`) and is integrable on the orbit space
+(`MeasureTheory.Measure.integrable_integral_vadd_out`). -/]
 theorem integral_quotientMeasure_integral
     (hμ : MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ)
     (hf : Integrable f μ) :
@@ -579,11 +576,11 @@ omit [MeasurableMul H] [ν.IsMulRightInvariant] [MeasurableSMul₂ H X] in
 on `Y` has an orbit cutoff for `ν'` and that `(x, h) ↦ h • x` carries `ν.cutoffMeasure μ × ν` to
 `μ`. A `σ`-equivariant map `φ : X → Y` that preserves the measures on `X` and `Y` induces a map
 `H \ X → H' \ Y` that preserves the quotient measures. -/
-@[to_additive measurePreserving_orbitRelQuotientMap_addQuotientMeasure /-- Let `σ : H → H'` preserve
-the measures on the acting additive groups, and suppose that the additive action of `H'` on `Y` has
-an additive orbit cutoff for `ν'` and that `(x, h) ↦ h +ᵥ x` carries `ν.addCutoffMeasure μ × ν` to
-`μ`. A `σ`-equivariant map `φ : X → Y` that preserves the measures on `X` and `Y` induces a map
-`H \ X → H' \ Y` that preserves the quotient measures. -/]
+@[to_additive /-- Let `σ : H → H'` preserve the measures on the acting additive groups, and suppose
+that the additive action of `H'` on `Y` has an additive orbit cutoff for `ν'` and that
+`(x, h) ↦ h +ᵥ x` carries `ν.addCutoffMeasure μ × ν` to `μ`. A `σ`-equivariant map `φ : X → Y` that
+preserves the measures on `X` and `Y` induces a map `H \ X → H' \ Y` that preserves the quotient
+measures. -/]
 theorem measurePreserving_orbitRelQuotientMap_quotientMeasure {H' Y : Type*} [Group H']
     [MulAction H' Y] [MeasurableSpace H'] [MeasurableSpace Y] [MeasurableSMul₂ H' Y]
     {ν' : Measure H'} [HasOrbitCutoff ν' Y] {μ' : Measure Y} {σ : H → H'}
@@ -610,10 +607,10 @@ omit [MeasurableMul H] [ν.IsMulRightInvariant] in
 /-- Suppose that the action of `H` has an orbit cutoff for `ν` and that `(x, h) ↦ h • x` carries
 `ν.cutoffMeasure μ × ν` to `μ`. If an action on `X` commutes with the action of `H` and preserves
 `μ`, then the induced action on the orbit space preserves the quotient measure. -/
-@[to_additive vaddInvariantMeasure_addQuotientMeasure /-- Suppose that the additive action of `H`
-has an additive orbit cutoff for `ν` and that `(x, h) ↦ h +ᵥ x` carries `ν.addCutoffMeasure μ × ν`
-to `μ`. If an additive action on `X` commutes with the additive action of `H` and preserves `μ`,
-then the induced additive action on the orbit space preserves the quotient measure. -/]
+@[to_additive /-- Suppose that the additive action of `H` has an additive orbit cutoff for `ν` and
+that `(x, h) ↦ h +ᵥ x` carries `ν.addCutoffMeasure μ × ν` to `μ`. If an additive action on `X`
+commutes with the additive action of `H` and preserves `μ`, then the induced additive action on the
+orbit space preserves the quotient measure. -/]
 theorem smulInvariantMeasure_quotientMeasure [HasOrbitCutoff ν X]
     (hμ : MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ)
     (L : Type*) [Monoid L] [MulAction L X] [SMulCommClass L H X] [MeasurableConstSMul L X]
