@@ -163,7 +163,6 @@ theorem cuspFunction_normalizedDerivOfComplex_eventuallyEq {h : ℝ} (hh : 0 < h
   rw [hderiv, TauCeti.Periodic.deriv_qParam,
     Function.Periodic.qParam_right_inv hh.ne' hq0]
   field_simp [show (h : ℂ) ≠ 0 by exact_mod_cast hh.ne']
-  ring
 
 /-- The normalized derivative of a periodic holomorphic cusp-meromorphic function is
 cusp-meromorphic. -/
@@ -171,7 +170,8 @@ theorem meromorphicAt_cuspFunction_normalizedDerivOfComplex {h : ℝ} (hh : 0 < 
     (hf : MDiff f) (hper : Periodic (f ∘ ofComplex) h)
     (hmero : MeromorphicAt (cuspFunction h f) 0) :
     MeromorphicAt (cuspFunction h (Derivative.normalizedDerivOfComplex f)) 0 := by
-  exact (((analyticAt_id.meromorphicAt.mul hmero.deriv).const_mul (h : ℂ)⁻¹).congr
+  exact ((analyticAt_const.meromorphicAt.mul
+    (analyticAt_id.meromorphicAt.mul hmero.deriv)).congr
     (cuspFunction_normalizedDerivOfComplex_eventuallyEq hh hf hper).symm)
 
 /-- The normalized derivative multiplies the `k`-th power of the width-`h` parameter by `k/h`.
@@ -198,7 +198,6 @@ theorem normalizedDerivOfComplex_qParam_pow (h : ℝ) (k : ℕ) :
     rw [heq.deriv_eq, TauCeti.Periodic.deriv_qParam]
     simp only [Pi.smul_apply, smul_eq_mul]
     field_simp [hhC]
-    ring
   rw [hDq]
   ext τ
   simp only [Pi.mul_apply, Pi.pow_apply, Pi.smul_apply, Pi.natCast_apply, smul_eq_mul]
@@ -256,7 +255,7 @@ private theorem analyticAt_cuspFunction_qParamPowMul_normalizedDeriv
     rw [Derivative.normalizedDerivOfComplex_mul qk f hqk hf,
       normalizedDerivOfComplex_qParam_pow h]
     ext τ
-    simp only [qk, g, Pi.mul_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    simp only [qk, Pi.mul_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     ring
   have hsolve : qk * Derivative.normalizedDerivOfComplex f =
       Derivative.normalizedDerivOfComplex g - ((k : ℂ) / h) • g := by
@@ -275,7 +274,6 @@ private theorem analyticAt_cuspFunction_qParamPowMul_normalizedDeriv
     filter_upwards [hsub, hsmul, hDg_cusp] with q h₁ h₂ h₃
     simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at h₁
     rw [h₁, h₂, h₃]
-    simp only [Pi.mul_apply, id_eq, div_eq_mul_inv]
     ring
   have hcuspB : cuspFunction h (qk * Derivative.normalizedDerivOfComplex f) =ᶠ[𝓝 0]
       normalizedDerivCuspModel h k f :=
