@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.LocalLattice
+import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.RegularLocus
 
 /-!
 # Extending rational horizontal maps along orbits
