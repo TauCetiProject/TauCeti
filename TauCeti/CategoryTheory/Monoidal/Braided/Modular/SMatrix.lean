@@ -267,6 +267,12 @@ theorem thetaMatrix_eq_diagonal [DecidableEq (SimpleClasses C)] :
     rw [thetaMatrix_apply_eq, Matrix.diagonal_apply_eq]
   · rw [thetaMatrix_apply_ne h, Matrix.diagonal_apply_ne _ h]
 
+/-- A forward twist entry cancels the corresponding inverse-twist entry. -/
+@[simp] theorem thetaMatrix_apply_self_mul_tMatrix_apply_self (i : SimpleClasses C) :
+    thetaMatrix k C i i * tMatrix k C i i = 1 := by
+  rw [thetaMatrix_apply_eq, tMatrix_apply_eq, ← map_mul, ← End.of_comp]
+  simp
+
 variable [Fintype (SimpleClasses C)] [DecidableEq (SimpleClasses C)]
 
 /-- The forward twist cancels the inverse twist on every simple summand. -/
