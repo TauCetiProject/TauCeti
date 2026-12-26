@@ -225,13 +225,13 @@ theorem existsUnique_perfectWittLatticeFunctor_map_eq {κ : Type*} [_root_.Finit
     ∃! Λ₀, ∀ k, (perfectWittLatticeFunctor p n).map (f k) Λ₀ = Λ k := by
   classical
   let := fun k ↦ (f k).hom.hom.toAlgebra
-  obtain ⟨hAp, hA0⟩ := isPerfectFpAlgebra_iff.mp A.property
+  have hAp := (isPerfectFpAlgebra_iff.mp A.property).1
   rcases subsingleton_or_nontrivial A.obj with hA | hA
   · -- Over the zero ring there is exactly one lattice.
     have (k : κ) : Subsingleton (B k).obj := (algebraMap A.obj (B k).obj).codomain_trivial
     exact ⟨default, fun k ↦ Subsingleton.elim _ _, fun _ _ ↦ Subsingleton.elim _ _⟩
   have : Module.FaithfullyFlat A.obj (∀ k, (B k).obj) := (faithfullyFlat_pi_iff_module _).mp hf
-  have : CharP A.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA0
+  have : CharP A.obj p := A.property.charP_of_nontrivial
   have (k : κ) : PerfectRing (B k).obj p := (isPerfectFpAlgebra_iff.mp (B k).property).1
   -- The rings `B k ⊗[A] B l` are perfect, so the hypothesis applies to them.
   let C (k l : κ) : (isPerfectFpAlgebra.{u} p).FullSubcategory :=

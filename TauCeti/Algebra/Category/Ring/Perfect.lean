@@ -27,6 +27,8 @@ maps of a diagram induce the `p`-th power map of its colimit. The zero ring is i
 
 * `TauCeti.isPerfectFpAlgebra p`: the perfect commutative rings in which `p = 0`, including the zero
   ring.
+* `TauCeti.isPerfectFpAlgebra.charP_of_nontrivial`: a nonzero perfect ring with `p = 0` has
+  characteristic `p`.
 * `TauCeti.isPerfectFpAlgebra.tensorProduct`, `TauCeti.isPerfectFpAlgebra.of_isPushout`: such rings
   are closed under tensor products and pushouts, and they are closed under connected colimits (an
   instance of `ObjectProperty.IsClosedUnderColimitsOfShape`).
@@ -60,6 +62,11 @@ theorem isPerfectFpAlgebra_iff {A : CommRingCat.{u}} :
     isPerfectFpAlgebra p A ↔ PerfectRing A p ∧ (p : A) = 0 :=
   Iff.rfl
 
+/-- A nonzero perfect ring with `p = 0` has characteristic `p`. -/
+theorem isPerfectFpAlgebra.charP_of_nontrivial [Fact p.Prime] {A : CommRingCat.{u}}
+    (hA : isPerfectFpAlgebra p A) [Nontrivial A] : CharP A p :=
+  (CharP.charP_iff_prime_eq_zero Fact.out).mpr (isPerfectFpAlgebra_iff.mp hA).2
+
 /-- The tensor product of two perfect algebras over a perfect ring, with `p = 0`, is perfect. -/
 theorem isPerfectFpAlgebra.tensorProduct [Fact p.Prime] {A B C : Type u} [CommRing A] [CommRing B]
     [CommRing C] [Algebra A B] [Algebra A C] (hA : isPerfectFpAlgebra p (.of A))
@@ -74,7 +81,7 @@ theorem isPerfectFpAlgebra.tensorProduct [Fact p.Prime] {A B C : Type u} [CommRi
   · exact .of_subsingleton _ p
   -- `A` maps to the nontrivial ring `B ⊗[A] C`, so it has characteristic `p`.
   have := (algebraMap A (B ⊗[A] C)).domain_nontrivial
-  have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA0
+  have : CharP A p := hA.charP_of_nontrivial
   exact Algebra.TensorProduct.perfectRing p
 
 /-- A localization of a perfect ring with `p = 0` is perfect. -/
@@ -86,7 +93,7 @@ theorem isPerfectFpAlgebra.of_isLocalization [Fact p.Prime] {A B : Type u} [Comm
   rcases subsingleton_or_nontrivial A with h | h
   · have := (algebraMap A B).codomain_trivial
     exact .of_subsingleton _ p
-  have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA0
+  have : CharP A p := hA.charP_of_nontrivial
   exact IsLocalization.perfectRing p M B
 
 instance : (isPerfectFpAlgebra.{u} p).IsClosedUnderIsomorphisms where
@@ -153,12 +160,6 @@ variable [Fact p.Prime] {F : (isPerfectFpAlgebra.{max u v} p).FullSubcategory �
     [PerfectRing A.obj p] [CharP B.obj p] [PerfectRing B.obj p] (f : A ⟶ B) (g : S →+* A.obj),
     e B (f.hom.hom.comp g) = F.map f (e A g))
 
-/-- A nonzero object of the category of perfect rings with `p = 0` has characteristic `p`. -/
-private theorem charP_and_perfectRing (A : (isPerfectFpAlgebra.{u} p).FullSubcategory)
-    [Nontrivial A.obj] : CharP A.obj p ∧ PerfectRing A.obj p :=
-  have h := isPerfectFpAlgebra_iff.mp A.property
-  ⟨(CharP.charP_iff_prime_eq_zero Fact.out).mpr h.2, h.1⟩
-
 open scoped Classical in
 /-- The extension of the bijections `e` to the zero rings. -/
 private noncomputable def extendRingHomEquiv
@@ -171,8 +172,8 @@ private noncomputable def extendRingHomEquiv
         fun _ ↦ ⟨RingHom.mk' 1 fun _ _ ↦ Subsingleton.elim _ _, Subsingleton.elim _ _⟩⟩
   else
     have : Nontrivial A.obj := not_subsingleton_iff_nontrivial.mp hA
-    have := (charP_and_perfectRing A).1
-    have := (charP_and_perfectRing A).2
+    have := A.property.charP_of_nontrivial
+    have := (isPerfectFpAlgebra_iff.mp A.property).1
     e A
 
 private theorem extendRingHomEquiv_eq
@@ -193,8 +194,10 @@ noncomputable def corepresentableByUliftPerfectFpAlgebra :
     rcases subsingleton_or_nontrivial B.obj with hB | hB
     · exact (hF B hB).1.elim _ _
     have := f.hom.hom.domain_nontrivial
-    obtain ⟨_, _⟩ := charP_and_perfectRing A
-    obtain ⟨_, _⟩ := charP_and_perfectRing B
+    have := A.property.charP_of_nontrivial
+    have := B.property.charP_of_nontrivial
+    have := (isPerfectFpAlgebra_iff.mp A.property).1
+    have := (isPerfectFpAlgebra_iff.mp B.property).1
     rw [extendRingHomEquiv_eq, extendRingHomEquiv_eq, he]
 
 /-- On a ring `A` of characteristic `p`, the bijection of `corepresentableByUliftPerfectFpAlgebra`
