@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Pullback
-public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
-public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.Edge.Basic
 
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
-import TauCeti.AlgebraicGeometry.Morphisms.Modification.Contraction
 
 /-!
 # Pullback on cohomology as the Leray edge map
@@ -33,12 +30,8 @@ In degree one the Leray edge map is injective, the first map of the five-term ex
 `H¹(X, M) ⟶ H¹(Y, g^* M)` is injective
 (`AlgebraicGeometry.Scheme.Hom.cohomologyPullback_one_injective`). For the structure sheaves this
 applies when `𝒪_X ≅ g_* 𝒪_Y`, that is, when `g` induces isomorphisms on functions over every open
-of `X` (`AlgebraicGeometry.Scheme.Hom.cohomologyPullback_unit_one_injective`), for instance for a
-modification with reduced source of a normal integral scheme
-(`TauCeti.AlgebraicGeometry.IsModification.cohomologyPullback_unit_one_injective`): pullback
-`H¹(X, 𝒪_X) ⟶ H¹(Y, g^* 𝒪_X) ≅ H¹(Y, 𝒪_Y)` is then injective. This is the monotonicity on which
-Lipman's resolution of two-dimensional schemes rests: the first cohomology of the structure sheaf
-can only grow along modifications with reduced source of a normal surface.
+of `X` (`AlgebraicGeometry.Scheme.Hom.cohomologyPullback_unit_one_injective`): pullback
+`H¹(X, 𝒪_X) ⟶ H¹(Y, g^* 𝒪_X) ≅ H¹(Y, 𝒪_Y)` is then injective.
 
 ## Main results
 
@@ -48,15 +41,11 @@ can only grow along modifications with reduced source of a normal surface.
   injective on `H¹(X, M)`.
 * `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_unit_one_injective`: if `𝒪_X ≅ g_* 𝒪_Y`,
   pullback is injective on the first cohomology of the structure sheaf.
-* `TauCeti.AlgebraicGeometry.IsModification.cohomologyPullback_unit_one_injective`: the same for a
-  modification with reduced source of a normal integral scheme.
 
 ## References
 
 * [The Stacks Project, Lemma 21.14.5 (0732)](https://stacks.math.columbia.edu/tag/0732), the
   Leray spectral sequence and its edge maps.
-* J. Lipman, *Desingularization of two-dimensional schemes*, Ann. of Math. (2) 107 (1978),
-  151–207.
 -/
 
 public section
@@ -142,21 +131,3 @@ theorem cohomologyPullback_unit_one_injective (hg : ∀ U, IsIso (g.app U)) :
     (g.isIso_unitToPushforwardObjUnit_of_isIso_app hg)
 
 end AlgebraicGeometry.Scheme.Hom
-
-namespace TauCeti.AlgebraicGeometry.IsModification
-
-open _root_.AlgebraicGeometry
-
-variable {X Y : Scheme.{u}}
-
-/-- **The first cohomology of the structure sheaf grows along modifications of a normal integral
-scheme.** If `X` is a normal integral scheme and `g : Y ⟶ X` is a modification from a reduced
-scheme, then `𝒪_X ≅ g_* 𝒪_Y` (`TauCeti.AlgebraicGeometry.IsModification.isContraction`), so
-pullback `H¹(X, 𝒪_X) ⟶ H¹(Y, g^* 𝒪_X) ≅ H¹(Y, 𝒪_Y)` is injective. -/
-theorem cohomologyPullback_unit_one_injective [IsReduced Y] [IsIntegral X] [IsNormalScheme X]
-    (g : Y ⟶ X) [IsModification g] :
-    Function.Injective (g.cohomologyPullback (SheafOfModules.unit X.ringCatSheaf) 1) :=
-  have := isContraction g
-  g.cohomologyPullback_unit_one_injective fun _ ↦ inferInstance
-
-end TauCeti.AlgebraicGeometry.IsModification
