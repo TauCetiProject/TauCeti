@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.CompressibleEuler.Development.Common
 public import TauCeti.Examples.Analysis.PDE.CompressibleEuler.Development
 import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.CausalPast
+import TauCeti.Analysis.PDE.CompressibleEuler.Development.OfSolution
 import TauCeti.Examples.Analysis.PDE.CompressibleEuler.DomainOfDependence
 
 /-!
@@ -268,6 +269,37 @@ end Collision
 
 /-! ### Constant data on a ball -/
 
+/-- For a constant cone field `(c₀, v₀)` with `c₀ > 0` on the half-space `[t₀, ∞) × E`, the domain
+of dependence of the ball `{t₀} × B(x₀, R)` lies in the backward cone over the ball. -/
+private theorem futureDomainOfDependence_const_ball_subset {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [Nontrivial E] {c₀ : ℝ} (hc₀ : 0 < c₀) (v₀ x₀ : E)
+    (t₀ R : ℝ) :
+    futureDomainOfDependence (fun _ ↦ (c₀, v₀)) (Ici t₀ ×ˢ univ) ({t₀} ×ˢ ball x₀ R) ⊆
+      {q | t₀ ≤ q.1 ∧ ‖q.2 - x₀ - (q.1 - t₀) • v₀‖ < R - c₀ * (q.1 - t₀)} := by
+  intro p hp
+  have hp₀ : t₀ ≤ p.1 := (futureDomainOfDependence_subset hp).1
+  refine ⟨hp₀, ?_⟩
+  -- Translate the initial time to `0`, and restrict to a slab which ends after the point.
+  have hq : p - (t₀, 0) ∈ futureDomainOfDependence (fun _ ↦ (c₀, v₀))
+      (Ici 0 ×ˢ univ) ({0} ×ˢ ball x₀ R) := by
+    have h := futureDomainOfDependence_comp_smul_add (κ := fun _ : ℝ × E ↦ (c₀, v₀))
+      (D := Ici t₀ ×ˢ univ) (S := {t₀} ×ˢ ball x₀ R) one_pos (t₀, 0)
+    have hD : (fun q : ℝ × E ↦ (1 : ℝ) • q + (t₀, 0)) ⁻¹' (Ici t₀ ×ˢ univ) = Ici 0 ×ˢ univ := by
+      ext; simp
+    have hS : (fun q : ℝ × E ↦ (1 : ℝ) • q + (t₀, 0)) ⁻¹' ({t₀} ×ˢ ball x₀ R) =
+        {0} ×ˢ ball x₀ R := by
+      ext; simp
+    rw [hD, hS] at h
+    simpa [h] using hp
+  have hslab := futureDomainOfDependence_inter_subset (D' := Ico 0 (p.1 - t₀ + 1) ×ˢ univ)
+    (prod_mono_left Ico_subset_Ici_self)
+    (fun q hq r hr ↦ ⟨⟨(causalPast_subset hr).1, (fst_le_of_mem_causalPast hr).trans_lt hq.1.2⟩,
+      mem_univ _⟩) ⟨hq, ⟨sub_nonneg.2 hp₀, lt_add_one _⟩, mem_univ _⟩
+  have hS : ({0} : Set ℝ) ×ˢ ball x₀ R ⊆ Ico 0 (p.1 - t₀ + 1) ×ˢ univ :=
+    prod_mono (singleton_subset_iff.2 ⟨le_rfl, by linarith⟩) (subset_univ _)
+  rw [inter_eq_left.2 hS, futureDomainOfDependence_const_ball hc₀] at hslab
+  simpa [sub_right_comm] using hslab.2
+
 /-- **Constant data on a ball have a largest development.** In space dimension `n ≥ 1`, every
 development of the constant data `(ρ₀, v₀, s₀)`, of sound speed `c₀`, on the ball `B(x₀, R)` lies
 below the constant solution on `{t ≥ t₀, |x - x₀ - (t - t₀) v₀| < R - c₀ (t - t₀)}`. -/
@@ -282,29 +314,7 @@ theorem isTop_const_ball {n : ℕ} [NeZero n] {e : EquationOfState} {ρ s : ℝ}
   obtain ⟨hsub, -⟩ := hmax d.domain d.field d.isDevelopment
   rw [EquationOfState.Development.le_iff_domain_subset,
     EquationOfState.IsDevelopment.domain_toDevelopment]
-  refine hsub.trans fun p hp ↦ ?_
-  have hp₀ : t₀ ≤ p.1 := (futureDomainOfDependence_subset hp).1
-  rw [e.acousticalCone_const] at hp
-  refine ⟨hp₀, ?_⟩
-  -- Translate the initial time to `0`, and restrict to a slab which ends after the point.
-  have hq : p - (t₀, 0) ∈ futureDomainOfDependence (fun _ ↦ (e.soundSpeed (ρ, s), v₀))
-      (Ici 0 ×ˢ univ) ({0} ×ˢ ball x₀ R) := by
-    have h := futureDomainOfDependence_comp_smul_add
-      (κ := fun _ : ℝ × EuclideanSpace ℝ (Fin n) ↦ (e.soundSpeed (ρ, s), v₀))
-      (D := Ici t₀ ×ˢ univ) (S := {t₀} ×ˢ ball x₀ R) one_pos (t₀, 0)
-    have hD : (fun q : ℝ × EuclideanSpace ℝ (Fin n) ↦ (1 : ℝ) • q + (t₀, 0)) ⁻¹'
-        (Ici t₀ ×ˢ univ) = Ici 0 ×ˢ univ := by ext; simp
-    have hS : (fun q : ℝ × EuclideanSpace ℝ (Fin n) ↦ (1 : ℝ) • q + (t₀, 0)) ⁻¹'
-        ({t₀} ×ˢ ball x₀ R) = {0} ×ˢ ball x₀ R := by ext; simp
-    rw [hD, hS] at h
-    simpa [h] using hp
-  have hslab := futureDomainOfDependence_inter_subset (D' := Ico 0 (p.1 - t₀ + 1) ×ˢ univ)
-    (prod_mono_left Ico_subset_Ici_self)
-    (fun q hq r hr ↦ ⟨⟨(causalPast_subset hr).1, (fst_le_of_mem_causalPast hr).trans_lt hq.1.2⟩,
-      mem_univ _⟩) ⟨hq, ⟨sub_nonneg.2 hp₀, lt_add_one _⟩, mem_univ _⟩
-  have hS : ({0} : Set ℝ) ×ˢ ball x₀ R ⊆ Ico 0 (p.1 - t₀ + 1) ×ˢ univ :=
-    prod_mono (singleton_subset_iff.2 ⟨le_rfl, by linarith⟩) (subset_univ _)
-  rw [inter_eq_left.2 hS, futureDomainOfDependence_const_ball (e.soundSpeed_pos hz)] at hslab
-  simpa [sub_right_comm] using hslab.2
+  rw [e.acousticalCone_const] at hsub
+  exact hsub.trans (futureDomainOfDependence_const_ball_subset (e.soundSpeed_pos hz) v₀ x₀ t₀ R)
 
 end TauCeti.CompressibleEuler.Examples

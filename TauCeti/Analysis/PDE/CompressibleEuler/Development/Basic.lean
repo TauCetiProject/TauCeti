@@ -369,11 +369,6 @@ theorem Compatible.mono {d₁' d₂' : e.Development t₀ Λ S Ubar} (h : d₁.C
 theorem compatible_of_le_of_le (h₁ : d₁ ≤ d) (h₂ : d₂ ≤ d) : d₁.Compatible d₂ :=
   (Compatible.refl d).mono h₁ h₂
 
-/-- Among compatible developments, one extends another exactly when its domain is larger. -/
-theorem Compatible.le_iff_domain_subset (h : d₁.Compatible d₂) :
-    d₁ ≤ d₂ ↔ d₁.domain ⊆ d₂.domain :=
-  ⟨fun hle ↦ hle.1, fun hsub ↦ ⟨hsub, fun _ hq ↦ (h ⟨hq, hsub hq⟩).symm⟩⟩
-
 /-- The data on the empty set have exactly one development, the empty one. -/
 noncomputable instance instUniqueEmpty : Unique (e.Development t₀ Λ ∅ Ubar) where
   default := (isDevelopment_empty_iff (U := 0).2 rfl).toDevelopment

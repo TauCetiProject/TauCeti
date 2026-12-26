@@ -112,13 +112,12 @@ point at every time from `t₀` to the time of `p`. -/
 theorem exists_mem_causalPast_fst_eq (hS : S ⊆ {t₀} ×ˢ univ)
     (hp : p ∈ futureDomainOfDependence κ D S) {t : ℝ} (ht : t ∈ Icc t₀ p.1) :
     ∃ q ∈ causalPast κ D p, q.1 = t := by
-  obtain ⟨J, x, hx, -⟩ := mem_causalPast.1
-    (self_mem_causalPast (κ := κ).2 (futureDomainOfDependence_subset hp))
-  obtain ⟨J', y, -, -, hy, hinext⟩ := hx.exists_isPastInextendible
-  obtain ⟨s, hs, hsS⟩ := (mem_futureDomainOfDependence.1 hp).2 J' y hy hinext
+  obtain ⟨J, y, -, -, hy, hinext⟩ :=
+    (isPastCausalCurve_singleton κ (futureDomainOfDependence_subset hp)).exists_isPastInextendible
+  obtain ⟨s, hs, hsS⟩ := (mem_futureDomainOfDependence.1 hp).2 J y hy hinext
   obtain rfl : s = t₀ := (hS hsS).1
   exact ⟨(t, y t),
-    mem_causalPast.2 ⟨J', y, hy, hy.ordConnected.out hs hy.isGreatest.1 ht, rfl⟩, rfl⟩
+    mem_causalPast.2 ⟨J, y, hy, hy.ordConnected.out hs hy.isGreatest.1 ht, rfl⟩, rfl⟩
 
 /-- For an event in the domain, initial data determine the event if they contain its causal past
 on the initial slice and every past-inextendible curve ending at the event reaches that slice. -/
