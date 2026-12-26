@@ -65,6 +65,8 @@ whenever `spectrum ℂ a ⊆ Metric.eball z₀ r` for some `r ≤ p.radius`.
   `u s ≤ M * ‖a ^ s‖` has bounded `s`-th roots, with `limsup` at most `gelfandRadius a`.
 * `TauCeti.exists_le_mul_pow_of_limsup_lt`: if the `s`-th roots of a nonnegative sequence `u` are
   bounded above with `limsup` less than `r`, then `u s ≤ C * r ^ s` for some `C`.
+* `TauCeti.gelfandRadius_le_of_norm_pow_le_succ_mul`: a bound `‖a ^ n‖ ≤ (n + 1) * C * r ^ n`
+  gives `gelfandRadius a ≤ r`.
 * `TauCeti.summable_norm_smul_sub_pow_of_le_radius`: absolute convergence of a formal power series
   evaluated at `a - z₀` whenever `spectrum ℂ a` lies in `Metric.eball z₀ r` with `r ≤ p.radius`.
 * `TauCeti.spectralRadius_eq_gelfandRadius_toLp_inr`: Gelfand's formula for a nonunital complex
@@ -352,6 +354,27 @@ theorem exists_le_mul_pow_of_limsup_lt {u : ℕ → ℝ} {r : ℝ} (hu0 : ∀ s,
     exact hs.le
   obtain ⟨C, hC⟩ := (isBoundedUnder_of_eventually_le h).bddAbove_range
   exact ⟨C, fun s ↦ by rw [← div_le_iff₀ (by positivity)]; exact hC ⟨s, rfl⟩⟩
+
+/-- **A linear factor does not change the Gelfand radius.** If `‖a ^ n‖ ≤ (n + 1) * C * r ^ n` for
+every `n`, then `gelfandRadius a ≤ r`, as in `gelfandRadius_le_of_bound` without the factor
+`n + 1`. -/
+theorem gelfandRadius_le_of_norm_pow_le_succ_mul {A : Type*} [SeminormedRing A] {a : A}
+    {C r : ℝ} (hr : 0 ≤ r) (h : ∀ n : ℕ, ‖a ^ n‖ ≤ (n + 1) * C * r ^ n) :
+    gelfandRadius a ≤ r := by
+  refine le_of_forall_gt_imp_ge_of_dense fun r' hr' ↦ ?_
+  have hr'0 : 0 < r' := hr.trans_lt hr'
+  have hq : r / r' < 1 := (div_lt_one hr'0).2 hr'
+  -- `(n + 1) * (r / r') ^ n` tends to zero, so it is bounded, say by `B`
+  have hlim : Tendsto (fun n : ℕ ↦ (n + 1) * (r / r') ^ n) atTop (𝓝 0) := by
+    simpa [add_mul] using (tendsto_self_mul_const_pow_of_lt_one (by positivity) hq).add
+      (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) hq)
+  obtain ⟨B, hB⟩ := hlim.bddAbove_range
+  refine gelfandRadius_le_of_bound (C := max C 0 * B) hr'0.le fun n ↦ ?_
+  calc ‖a ^ n‖ ≤ C * ((n + 1) * r ^ n) := (h n).trans_eq (by ring)
+    _ ≤ max C 0 * ((n + 1) * r ^ n) := by gcongr; exact le_max_left _ _
+    _ = max C 0 * ((n + 1) * (r / r') ^ n) * r' ^ n := by
+      rw [div_pow, mul_assoc, mul_assoc, div_mul_cancel₀ _ (by positivity)]
+    _ ≤ max C 0 * B * r' ^ n := by gcongr; exact hB ⟨n, rfl⟩
 
 variable {A : Type*} [NonUnitalNormedRing A] [NormedSpace ℂ A] [IsScalarTower ℂ A A]
   [SMulCommClass ℂ A A] [CompleteSpace A]

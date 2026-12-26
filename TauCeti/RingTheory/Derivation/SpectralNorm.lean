@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Analysis.Normed.Group.HomRing
 public import TauCeti.RingTheory.Derivation.CyclicVector
+import Mathlib.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.Normed.Algebra.GelfandRadius
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 
@@ -23,30 +24,32 @@ the normed ring `NormedAddGroupHom V V` of bounded additive endomorphisms; its s
 then Mathlib's `gelfandRadius D`, and Mathlib's `tendsto_gelfandRadius` says that the limit
 exists. The spectral norm `|∂|_{F,sp}` of the field is the case `V = F`, `D = ∂`. These are the
 invariants from which the generic radius of convergence of a differential module over `F` is
-defined, and the Christol–Dwork theorem reads them off a cyclic presentation.
+defined. The Christol–Dwork theorem computes `max |∂|_F |D|_sp`, where `|∂|_F` is the operator
+norm of the derivation, from the Newton polygon of a cyclic presentation of `V`.
 
 If `F` is complete, `V` is finite-dimensional and the derivation is bounded, then `D` is bounded
 for every norm on `V` (`TauCeti.IsDifferentialModuleMap.exists_norm_le`), and the spectral norm
 does not depend on the norm, nor on `V` up to isomorphism of differential modules
-(`TauCeti.IsDifferentialModuleMap.gelfandRadius_toNormedAddGroupHom_eq`). In the nonarchimedean
-case:
+(`TauCeti.IsDifferentialModuleMap.gelfandRadius_toNormedAddGroupHom_eq`). When the norm of `F` is
+nonarchimedean (the norm of `V` need not be):
 
 * `|∂|_{F,sp} ≤ |D|_sp` whenever `V ≠ 0`
   (`TauCeti.IsDifferentialModuleMap.gelfandRadius_le_gelfandRadius`). By the inverse Leibniz
-  rule, multiplication by `a⁽ˢ⁾` is `∑ (-1)ʲ (s choose i) Dⁱ ∘ a ∘ Dʲ`, and the binomial
-  coefficients have norm at most one.
+  rule, multiplication by `a⁽ˢ⁾` is `∑ (-1)ʲ (s choose i) Dⁱ ∘ a ∘ Dʲ`, a sum of `s + 1` terms
+  whose binomial coefficients have norm at most one.
 * For a basis `b` of `V`, let `Dₛ` be the matrix of `Dˢ`, with entries `b.repr (Dˢ (b j)) i`.
   Then `max |∂|_{F,sp} |D|_sp = max |∂|_{F,sp} (limsup ‖Dₛ‖ ^ (1 / s))`, where `‖Dₛ‖` is the
   largest norm of an entry (`TauCeti.IsDifferentialModuleMap.max_gelfandRadius_eq_max_limsup`).
   In particular the right-hand side does not depend on the basis, and when `V ≠ 0` the spectral
   norm is `max |∂|_{F,sp} (limsup ‖Dₛ‖ ^ (1 / s))`
   (`TauCeti.IsDifferentialModuleMap.gelfandRadius_eq_max_limsup`).
-* In rank one, if `D e = f • e` and `‖a′‖ ≤ c * ‖a‖` with `c < ‖f‖`, then `|D|_sp = ‖f‖`
+* In rank one, if `D e = f • e` and `‖a′‖ ≤ c * ‖a‖` for some `c` with `c < ‖f‖`, then
+  `|D|_sp = ‖f‖`
   (`TauCeti.IsDifferentialModuleMap.gelfandRadius_eq_norm_of_apply_eq_smul`).
 
 The spectral norm and the operator norm differ: if `K` is a complete nonarchimedean field of
 characteristic `0` and residue characteristic `p > 0`, then on the completion of `K(t)` for the
-`ρ`-Gauss norm, `d/dt` has operator norm `ρ⁻¹` and spectral norm `p ^ (-1 / (p - 1)) * ρ⁻¹`
+`ρ`-Gauss norm, `d/dt` has operator norm `ρ⁻¹` and spectral norm `‖p‖ ^ (1 / (p - 1)) * ρ⁻¹`
 (see Kedlaya's *p-adic Differential Equations* below). When the residue characteristic is `0`,
 the two agree.
 
@@ -89,8 +92,8 @@ private theorem pow_apply_eq_iterate_deriv {d : NormedAddGroupHom F F} (hd : ∀
   exact funext hd
 
 /-- **The spectral norm of a differential module dominates that of the field**,
-`|∂|_{F,sp} ≤ |D|_sp`, for a nonzero differential module with an ultrametric norm. -/
-theorem gelfandRadius_le_gelfandRadius [Nontrivial V] [IsUltrametricDist V]
+`|∂|_{F,sp} ≤ |D|_sp`, for a nonzero differential module over a nonarchimedean field. -/
+theorem gelfandRadius_le_gelfandRadius [Nontrivial V] [IsUltrametricDist F]
     (hD : IsDifferentialModuleMap F D.toAddMonoidHom) {d : NormedAddGroupHom F F}
     (hd : ∀ a, d a = a′) : gelfandRadius d ≤ gelfandRadius D := by
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
@@ -98,12 +101,21 @@ theorem gelfandRadius_le_gelfandRadius [Nontrivial V] [IsUltrametricDist V]
   refine le_of_forall_gt_imp_ge_of_dense fun r hr ↦ ?_
   obtain ⟨C, hC, hDC⟩ := norm_pow_le_mul_pow_of_gelfandRadius_lt D hr
   have hr0 : 0 ≤ r := (gelfandRadius_nonneg D).trans hr.le
-  refine gelfandRadius_le_of_bound (C := C * C) hr0 fun s ↦
+  refine gelfandRadius_le_of_norm_pow_le_succ_mul (C := C * C) hr0 fun s ↦
     NormedAddGroupHom.opNorm_le_bound _ (by positivity) fun a ↦ ?_
   refine le_of_mul_le_mul_right ?_ hv0
   rw [← norm_smul, pow_apply_eq_iterate_deriv hd, hD.iterate_deriv_smul_eq_sum]
-  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun ij hij ↦ ?_
-  refine (IsUltrametricDist.norm_zsmul_le _ _).trans ?_
+  -- each of the `s + 1` summands is at most `C * C * r ^ s * ‖a‖ * ‖v‖`
+  refine (norm_sum_le _ _).trans <| (sum_le_sum (g := fun _ ↦ C * C * r ^ s * ‖a‖ * ‖v‖)
+    fun ij hij ↦ ?_).trans_eq ?_
+  swap
+  · rw [sum_const, Nat.card_antidiagonal, nsmul_eq_mul]
+    push_cast
+    ring
+  -- integers have norm at most one in `F`
+  rw [← Int.cast_smul_eq_zsmul F, norm_smul]
+  refine (mul_le_of_le_one_left (norm_nonneg _)
+    (IsUltrametricDist.norm_intCast_le_one F _)).trans ?_
   rw [NormedAddGroupHom.coe_toAddMonoidHom, ← pow_apply_eq_iterate, ← pow_apply_eq_iterate]
   calc ‖(D ^ ij.1) (a • (D ^ ij.2) v)‖ ≤ ‖D ^ ij.1‖ * (‖a‖ * (‖D ^ ij.2‖ * ‖v‖)) := by
         refine (NormedAddGroupHom.le_opNorm _ _).trans ?_
@@ -113,30 +125,29 @@ theorem gelfandRadius_le_gelfandRadius [Nontrivial V] [IsUltrametricDist V]
     _ ≤ C * r ^ ij.1 * (‖a‖ * (C * r ^ ij.2 * ‖v‖)) := by gcongr <;> exact hDC _
     _ = C * C * r ^ s * ‖a‖ * ‖v‖ := by rw [← mem_antidiagonal.1 hij, pow_add]; ring
 
-/-- **The spectral norm in rank one.** If `V` is a line spanned by `e` with `D e = f • e`, and the
-derivation satisfies `‖a′‖ ≤ c * ‖a‖` for some `c < ‖f‖`, then `‖D v‖ = ‖f‖ * ‖v‖` for every `v`,
-so the spectral norm of `D` is `‖f‖`. This is the case `P = T - f` of the Christol–Dwork theorem,
-when the slope of `P` is below the derivation bound. -/
-theorem gelfandRadius_eq_norm_of_apply_eq_smul [IsUltrametricDist V]
+/-- **The spectral norm in rank one.** Over a nonarchimedean field, if `V` is a line spanned by
+`e` with `D e = f • e`, and the derivation satisfies `‖a′‖ ≤ c * ‖a‖` for some `c` with
+`c < ‖f‖`, then the spectral norm of `D` is `‖f‖`. This is the case `P = T - f` of the
+Christol–Dwork theorem, when `‖f‖` exceeds the bound `c` on the derivation. -/
+theorem gelfandRadius_eq_norm_of_apply_eq_smul [IsUltrametricDist F]
     (hD : IsDifferentialModuleMap F D.toAddMonoidHom) {e : V} (he : e ≠ 0) (h1 : finrank F V = 1)
     {f : F} (hDe : D e = f • e) {c : ℝ} (hc : ∀ a : F, ‖a′‖ ≤ c * ‖a‖) (hcf : c < ‖f‖) :
     gelfandRadius D = ‖f‖ := by
   refine NormedAddGroupHom.gelfandRadius_eq_of_forall_norm_apply_eq ⟨e, norm_ne_zero_iff.2 he⟩
     fun v ↦ ?_
   obtain ⟨a, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' e he).1 h1 v
-  have hDa : D (a • e) = a′ • e + (a * f) • e := by
+  have hDa : D (a • e) = (a′ + a * f) • e := by
     rw [← NormedAddGroupHom.coe_toAddMonoidHom, hD.leibniz, NormedAddGroupHom.coe_toAddMonoidHom,
-      hDe, smul_smul]
+      hDe, smul_smul, add_smul]
   rcases eq_or_ne a 0 with rfl | ha
   · simp
-  have hlt : ‖a′ • e‖ < ‖(a * f) • e‖ := by
-    rw [norm_smul, norm_smul, norm_mul]
-    gcongr ?_ * _
-    · calc ‖a′‖ ≤ c * ‖a‖ := hc a
-        _ < ‖f‖ * ‖a‖ := by gcongr
-        _ = ‖a‖ * ‖f‖ := mul_comm _ _
-  rw [hDa, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hlt.ne, max_eq_right hlt.le,
-    norm_smul, norm_smul, norm_mul]
+  have hlt : ‖a′‖ < ‖a * f‖ := by
+    rw [norm_mul]
+    calc ‖a′‖ ≤ c * ‖a‖ := hc a
+      _ < ‖f‖ * ‖a‖ := by gcongr
+      _ = ‖a‖ * ‖f‖ := mul_comm _ _
+  rw [hDa, norm_smul, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hlt.ne,
+    max_eq_right hlt.le, norm_smul, norm_mul]
   ring
 
 end NormedField
@@ -230,13 +241,13 @@ private theorem iSup_norm_repr_nonneg (s : ℕ) : 0 ≤ ⨆ i, ⨆ j, ‖b.repr 
   Real.iSup_nonneg fun _ ↦ Real.iSup_nonneg fun _ ↦ norm_nonneg _
 
 /-- The converse estimate: if the entries of the matrices of `Dˢ` and the iterates of the
-derivation are both `O(rˢ)`, then so are the operator norms of the iterates of `D`. -/
-private theorem exists_norm_pow_le_mul_pow [IsUltrametricDist V]
+derivation are both `O(rˢ)`, then the operator norms of the iterates of `D` are `O(s rˢ)`. -/
+private theorem exists_norm_pow_le_mul_pow [IsUltrametricDist F]
     (hD : IsDifferentialModuleMap F D.toAddMonoidHom) {d : NormedAddGroupHom F F}
     (hd : ∀ a, d a = a′) {r C₁ C₂ : ℝ} (hr : 0 ≤ r) (hC₂ : 0 ≤ C₂)
     (h₁ : ∀ s, ⨆ i, ⨆ j, ‖b.repr ((D ^ s) (b j)) i‖ ≤ C₁ * r ^ s)
     (h₂ : ∀ s, ‖d ^ s‖ ≤ C₂ * r ^ s) :
-    ∃ C, ∀ s, ‖D ^ s‖ ≤ C * r ^ s := by
+    ∃ C, ∀ s : ℕ, ‖D ^ s‖ ≤ (s + 1) * C * r ^ s := by
   have := Fintype.ofFinite ι
   set K := ‖(b.equivFunL : V →L[F] ι → F)‖
   set B := ∑ i, ‖b i‖ with hB_def
@@ -256,13 +267,16 @@ private theorem exists_norm_pow_le_mul_pow [IsUltrametricDist V]
   conv_lhs => rw [← b.sum_repr v]
   rw [map_sum]
   refine (norm_sum_le _ _).trans ?_
-  calc ∑ j, ‖(D ^ s) (b.repr v j • b j)‖ ≤ ∑ _j : ι, C₂ * K * (C₁ * B) * r ^ s * ‖v‖ := by
+  calc ∑ j, ‖(D ^ s) (b.repr v j • b j)‖
+      ≤ ∑ _j : ι, ∑ _kl ∈ antidiagonal s, C₂ * K * (C₁ * B) * r ^ s * ‖v‖ := by
         refine sum_le_sum fun j _ ↦ ?_
         rw [pow_apply_eq_iterate, ← NormedAddGroupHom.coe_toAddMonoidHom,
           hD.iterate_smul_eq_sum]
-        refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity)
-          fun kl hkl ↦ ?_
-        refine (IsUltrametricDist.norm_nsmul_le _ _).trans ?_
+        refine (norm_sum_le _ _).trans (sum_le_sum fun kl hkl ↦ ?_)
+        -- natural numbers have norm at most one in `F`
+        rw [← Nat.cast_smul_eq_nsmul F, norm_smul]
+        refine (mul_le_of_le_one_left (norm_nonneg _)
+          (IsUltrametricDist.norm_natCast_le_one F _)).trans ?_
         rw [norm_smul, ← pow_apply_eq_iterate_deriv hd, NormedAddGroupHom.coe_toAddMonoidHom,
           ← pow_apply_eq_iterate]
         calc ‖(d ^ kl.1) (b.repr v j)‖ * ‖(D ^ kl.2) (b j)‖
@@ -273,13 +287,16 @@ private theorem exists_norm_pow_le_mul_pow [IsUltrametricDist V]
               · exact hcol _ _
           _ = C₂ * K * (C₁ * B) * r ^ s * ‖v‖ := by
               rw [← mem_antidiagonal.1 hkl, pow_add]; ring
-    _ = _ := by rw [sum_const, card_univ, nsmul_eq_mul]; ring
+    _ = _ := by
+        rw [sum_const, sum_const, card_univ, Nat.card_antidiagonal, nsmul_eq_mul, nsmul_eq_mul]
+        push_cast
+        ring
 
 /-- **The spectral norm from the matrices of the iterates** (Christol–Dwork). Let `Dₛ` be the
 matrix of `Dˢ` in a basis `b` of `V`, with entries `b.repr (Dˢ (b j)) i`, and `‖Dₛ‖` the largest
 norm of an entry. Then `max |∂|_{F,sp} |D|_sp = max |∂|_{F,sp} (limsup ‖Dₛ‖ ^ (1 / s))`. In
 particular the right-hand side does not depend on the basis. -/
-theorem max_gelfandRadius_eq_max_limsup [IsUltrametricDist V]
+theorem max_gelfandRadius_eq_max_limsup [IsUltrametricDist F]
     (hD : IsDifferentialModuleMap F D.toAddMonoidHom) {d : NormedAddGroupHom F F}
     (hd : ∀ a, d a = a′) :
     max (gelfandRadius d) (gelfandRadius D) = max (gelfandRadius d)
@@ -297,12 +314,12 @@ theorem max_gelfandRadius_eq_max_limsup [IsUltrametricDist V]
   obtain ⟨C₂, hC₂, h₂⟩ :=
     norm_pow_le_mul_pow_of_gelfandRadius_lt d ((le_max_left _ _).trans_lt hr)
   obtain ⟨C, hC⟩ := exists_norm_pow_le_mul_pow b hD hd hr0.le hC₂.le hC₁ h₂
-  exact gelfandRadius_le_of_bound hr0.le hC
+  exact gelfandRadius_le_of_norm_pow_le_succ_mul hr0.le hC
 
 /-- For a nonzero differential module, the spectral norm of `D` is
 `max |∂|_{F,sp} (limsup ‖Dₛ‖ ^ (1 / s))`, where `‖Dₛ‖` is the largest norm of an entry of the
 matrix of `Dˢ` in any basis. -/
-theorem gelfandRadius_eq_max_limsup [Nontrivial V] [IsUltrametricDist V]
+theorem gelfandRadius_eq_max_limsup [Nontrivial V] [IsUltrametricDist F]
     (hD : IsDifferentialModuleMap F D.toAddMonoidHom) {d : NormedAddGroupHom F F}
     (hd : ∀ a, d a = a′) :
     gelfandRadius D = max (gelfandRadius d)
