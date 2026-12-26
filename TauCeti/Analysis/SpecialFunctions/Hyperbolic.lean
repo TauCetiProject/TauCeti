@@ -50,7 +50,10 @@ derivative. These facts support changes of variable in hypergeometric differenti
   `Real.tanh` is `1 / cosh x ^ 2 = 1 - tanh x ^ 2`.
 * `Real.lipschitzWith_tanh` and `Real.abs_tanh_sub_tanh_le`: `Real.tanh` is `1`-Lipschitz,
   because that derivative is at most `1`.
+* `Real.tanh_half` — `tanh (x / 2) = (exp x - 1) / (exp x + 1)`.
 * `Real.tendsto_tanh_atTop` and `Real.tendsto_tanh_atBot` — `Real.tanh` tends to `±1` at `±∞`.
+* `Real.mul_tanh_pow_nonneg` — `x * tanh y ^ n` is nonnegative for odd `n` when `x` and `y`
+  have the same sign.
 * `Real.hasDerivAt_inv_cosh` — the derivative of `(cosh x)⁻¹` is `-tanh x * (cosh x)⁻¹`.
 * `Real.one_add_exp_two_mul`, `Real.one_add_tanh`, `Real.one_sub_tanh`,
   `Real.one_sub_tanh_div_two`, `Real.one_add_tanh_div_two`, `Real.one_add_tanh_le` and
@@ -69,6 +72,8 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.tendsto_sinh_atTop` — `Real.sinh` tends to infinity at `+∞`.
 * `Real.cosh_add_le_exp_abs_mul_cosh` — `cosh (x + y) ≤ exp |y| * cosh x`: a shift by `y` changes
   `Real.cosh` by a factor between `exp (-|y|)` and `exp |y|`.
+* `Real.cosh_dist_le_exp_dist_mul_cosh_dist` — in a pseudometric space,
+  `cosh (dist x z) ≤ exp (dist x y) * cosh (dist y z)`.
 * `Real.bijOn_cosh_sub_one_Ioi` — `u ↦ cosh u - 1` maps `(0, ∞)` bijectively onto `(0, ∞)`.
 * `Real.abs_lt_arcosh_iff`, `Real.abs_le_arcosh_iff` and `Real.image_cosh_Ioi_abs` — for
   `1 ≤ u`, `|s| < arcosh u ↔ cosh s < u` and `|s| ≤ arcosh u ↔ cosh s ≤ u`, so `Real.cosh` maps
@@ -82,6 +87,9 @@ derivative. These facts support changes of variable in hypergeometric differenti
   `x → ∞`.
 * `Real.tendsto_cosh_mul_div_cosh_mul_atTop` — `cosh (a * x) / cosh (b * x)` tends to infinity
   as `x → ∞` when `|b| < |a|`.
+* `Real.tendsto_two_mul_cosh_div_exp_sub_one_atTop` — `2 cosh x / (exp x - 1) → 1` as `x → ∞`,
+  the limiting ratio in the sharpness example for the trapezoidal rule (Trefethen and Weideman,
+  *The exponentially convergent trapezoidal rule*, example following Theorem 2.2).
 * `Complex.norm_inv_ofReal_cosh_sq_lt_one` and `Complex.hasDerivAt_inv_ofReal_cosh_sq` —
   `cosh⁻² s` lies in the complex unit disc for real `s ≠ 0`, and its derivative is
   `-2 cosh⁻² s tanh s`.
@@ -249,6 +257,14 @@ theorem hasDerivAt_inv_cosh (x : ℝ) :
   rw [tanh_eq_sinh_div_cosh]
   field_simp
 
+/-- The hyperbolic tangent of half a number in terms of the exponential:
+`tanh (x / 2) = (exp x - 1) / (exp x + 1)`. -/
+theorem tanh_half (x : ℝ) : tanh (x / 2) = (exp x - 1) / (exp x + 1) := by
+  have h : exp x = exp (x / 2) * exp (x / 2) := by rw [← exp_add, add_halves]
+  have := exp_pos (x / 2)
+  rw [tanh_eq, exp_neg, h]
+  field_simp
+
 /-- The hyperbolic tangent tends to `1` at `+∞`. -/
 theorem tendsto_tanh_atTop : Filter.Tendsto tanh Filter.atTop (nhds 1) := by
   -- Divide numerator and denominator of `tanh x = (exp x - exp (-x)) / (exp x + exp (-x))` by
@@ -268,6 +284,15 @@ theorem tendsto_tanh_atTop : Filter.Tendsto tanh Filter.atTop (nhds 1) := by
 theorem tendsto_tanh_atBot : Filter.Tendsto tanh Filter.atBot (nhds (-1)) := by
   simpa [Function.comp_def, tanh_neg] using
     (tendsto_tanh_atTop.comp Filter.tendsto_neg_atBot_atTop).neg
+
+/-- An odd power of `tanh y` has the sign of `y`, so its product with any `x` of the same sign as
+`y` is nonnegative. -/
+theorem mul_tanh_pow_nonneg {x y : ℝ} (h : 0 ≤ x * y) {n : ℕ} (hn : Odd n) :
+    0 ≤ x * tanh y ^ n := by
+  rcases mul_nonneg_iff.1 h with ⟨hx, hy⟩ | ⟨hx, hy⟩
+  · exact mul_nonneg hx (pow_nonneg (tanh_nonneg_iff.2 hy) n)
+  · refine mul_nonneg_of_nonpos_of_nonpos hx (hn.pow_nonpos ?_)
+    exact not_lt.1 fun h' ↦ hy.not_gt (tanh_pos_iff.1 h')
 
 /-- `1 + tanh x = exp x / cosh x`, since `cosh x + sinh x = exp x`. -/
 theorem one_add_tanh (x : ℝ) : 1 + tanh x = exp x / cosh x := by
@@ -470,6 +495,17 @@ theorem cosh_add_le_exp_abs_mul_cosh (x y : ℝ) : cosh (x + y) ≤ exp |y| * co
   rw [cosh_eq, cosh_eq]
   linarith
 
+/-- In a pseudometric space, moving one of two points from `y` to `x` multiplies the hyperbolic
+cosine of their distance by at most `exp (dist x y)`. -/
+theorem cosh_dist_le_exp_dist_mul_cosh_dist {X : Type*} [PseudoMetricSpace X] (x y z : X) :
+    cosh (dist x z) ≤ exp (dist x y) * cosh (dist y z) := by
+  calc cosh (dist x z) ≤ cosh (dist y z + dist x y) := by
+        rw [cosh_le_cosh, abs_of_nonneg dist_nonneg, abs_of_nonneg (by positivity), add_comm]
+        exact dist_triangle x y z
+    _ ≤ exp (dist x y) * cosh (dist y z) := by
+        simpa only [abs_of_nonneg dist_nonneg] using
+          cosh_add_le_exp_abs_mul_cosh (dist y z) (dist x y)
+
 /-- The shifted hyperbolic cosine `u ↦ cosh u - 1` maps `(0, ∞)` bijectively onto `(0, ∞)`. -/
 theorem bijOn_cosh_sub_one_Ioi :
     Set.BijOn (fun u : ℝ ↦ cosh u - 1) (Set.Ioi 0) (Set.Ioi 0) := by
@@ -563,6 +599,19 @@ theorem tendsto_cosh_mul_div_cosh_mul_atTop {a b : ℝ} (h : |b| < |a|) :
   exact le_add_of_nonneg_right (mul_nonneg
     (sinh_nonneg_iff.mpr (mul_nonneg (sub_nonneg.mpr h.le) hx))
     (sinh_nonneg_iff.mpr (mul_nonneg (abs_nonneg _) hx)))
+
+open Filter Topology in
+/-- The ratio `2 cosh a / (exp a - 1)` tends to one as `a` tends to infinity. -/
+theorem tendsto_two_mul_cosh_div_exp_sub_one_atTop :
+    Tendsto (fun a ↦ 2 * Real.cosh a / (Real.exp a - 1)) atTop (𝓝 1) := by
+  have hden : Tendsto (fun a ↦ Real.exp a - 1) atTop atTop := by
+    simpa only [sub_eq_add_neg] using tendsto_atTop_add_const_right atTop (-1) tendsto_exp_atTop
+  have h := ((tendsto_exp_neg_atTop_nhds_zero.add_const 1).div_atTop hden).const_add 1
+  rw [add_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with a ha
+  rw [one_add_div (sub_pos.mpr (one_lt_exp_iff.mpr ha)).ne', cosh_eq]
+  ring
 
 end Real
 

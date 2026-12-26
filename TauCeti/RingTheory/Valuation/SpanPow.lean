@@ -33,12 +33,16 @@ element of `I` rather than a generator only ever yields the bound `1`, so the ex
 grows. Instead the power is rewritten as the span of the pointwise power `s ^ n`
 (`Submodule.span_pow`), which keeps the generators visible.
 
+A strict bound on the whole ideal, rather than on generators, needs no shift: if `v < γ` on an ideal
+`I`, then `v < γ ^ n` on `I ^ n` for `n ≠ 0`.
+
 A finite set also contains a nonvanishing element of greatest value whenever the radical
 of its span contains an element of nonzero value. This maximum needs no bound on the ideal.
 
 ## Main results
 
 * `Valuation.map_le_pow_of_mem_span_pow_succ`
+* `Valuation.map_lt_pow_of_mem_pow`
 * `Valuation.exists_mem_max_restrict_ne_zero`
 
 ## References
@@ -93,6 +97,20 @@ theorem map_le_pow_of_mem_span_pow_succ (hs : ∀ t ∈ s, v t ≤ δ)
   refine Submodule.mul_induction_on ha (fun r hr y hy ↦ ?_) fun x y hx hy ↦ ?_
   · exact v.map_mul_le_pow_of_mem_span_pow hs h1 n y hy r hr
   · exact v.map_add_le hx hy
+
+/-- If a valuation is less than `γ` on an ideal `I`, then it is less than `γ ^ n` on `I ^ n`, for
+`n ≠ 0`. -/
+theorem map_lt_pow_of_mem_pow {I : Ideal R} {γ : Γ₀}
+    (hI : ∀ a ∈ I, v a < γ) {n : ℕ} (hn : n ≠ 0) {y : R} (hy : y ∈ I ^ n) : v y < γ ^ n := by
+  induction n, Nat.one_le_iff_ne_zero.mpr hn using Nat.le_induction generalizing y with
+  | base => simpa using hI y (by simpa using hy)
+  | succ n hn ih =>
+    rw [pow_succ] at hy
+    induction hy using Submodule.mul_induction_on' with
+    | mem_mul_mem a ha b hb =>
+      rw [map_mul, pow_succ]
+      exact mul_lt_mul'' (ih (by omega) ha) (hI b hb) zero_le zero_le
+    | add a _ b _ ha hb => exact v.map_add_lt ha hb
 
 /-- A finite set has a nonvanishing element of greatest value if the radical of its span
 contains an element of nonzero value. -/

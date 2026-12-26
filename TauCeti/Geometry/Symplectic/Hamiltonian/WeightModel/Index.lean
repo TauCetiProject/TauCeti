@@ -314,8 +314,8 @@ theorem exists_weights_manifoldMorseIndex
   · have hg := (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') (n := ∞) g).mdifferentiableAt
       (x := p) (by simp)
     rw [hLv v, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
-      NormedSpace.fromTangentSpace_apply, ← mfderiv_apply_mfderiv_of_apply_eq_self_of_eventuallyEq
-        (chart.mdifferentiableAt (by simp) hpchart) hg (hp g)
+      NormedSpace.fromTangentSpace_apply,
+      ← MDifferentiableAt.mfderiv_apply_mfderiv_of_apply_eq_self_of_eventuallyEq hg (hp g)
         (eventually_of_mem (chart.open_source.mem_nhds hpchart) fun y hy ↦ (hequiv g y hy).2)]
     exact (hLv _).trans ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
       (NormedSpace.fromTangentSpace_apply _ _))

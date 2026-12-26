@@ -58,6 +58,7 @@ image of `R` is `R`-linear (`Derivation.subRelative`). An `R`-algebra isomorphis
 ## Main results
 
 * `Derivation.map_ofNat`: a derivation vanishes on numeric literals.
+* `Derivation.map_invOf_ofNat`: a derivation vanishes on the inverse of a numeral.
 * `Derivation.restrictScalars_self`: an `R`-derivation, regarded as an `R`-derivation by restriction
   of scalars, is itself.
 * `Derivation.map_pow_eq_zero_of_natCast_eq_zero`: a derivation vanishes on `n`-th powers when
@@ -125,6 +126,14 @@ theorem mem_kerSubalgebra {a : A} : a ∈ D.kerSubalgebra ↔ D a = 0 :=
 @[simp]
 theorem map_ofNat (n : ℕ) [n.AtLeastTwo] : D (no_index (OfNat.ofNat n : A)) = 0 := by
   rw [← Nat.cast_ofNat, map_natCast]
+
+/-- A derivation vanishes on the inverse of an invertible numeral, such as `⅟2`. -/
+@[simp]
+theorem map_invOf_ofNat (n : ℕ) [n.AtLeastTwo] [Invertible (ofNat(n) : A)] :
+    D ⅟(ofNat(n) : A) = 0 := by
+  have h : (ofNat(n) : A) • D ⅟(ofNat(n) : A) = 0 := by
+    simpa using (D.leibniz (ofNat(n) : A) ⅟(ofNat(n) : A)).symm
+  rw [← one_smul A (D _), ← invOf_mul_self (ofNat(n) : A), mul_smul, h, smul_zero]
 
 /-- Restricting the scalars of an `R`-derivation along the identity of `R` leaves it unchanged. -/
 @[simp]

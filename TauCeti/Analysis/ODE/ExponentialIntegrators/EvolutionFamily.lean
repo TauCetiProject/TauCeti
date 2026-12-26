@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.ODE.Gronwall.Discrete
 
 /-!
 # Evolution families and mild solutions
@@ -34,8 +35,10 @@ integrand `r ↦ U t r (g r)` of a variation-of-constants formula is continuous 
 every `g` continuous there, although `U` is only strongly continuous. For the error analysis of
 one-step methods, `TauCeti.ExponentialIntegrators.IsEvolutionFamily.eq_apply_add_sum` is the
 discrete variation-of-constants formula, writing the `n`-th term of any sequence as its propagated
-initial term plus its propagated deviations from the family over each step, and
-`TauCeti.ExponentialIntegrators.HasGrowthBound.norm_integral_smul_apply_le` bounds a
+initial term plus its propagated deviations from the family over each step,
+`TauCeti.ExponentialIntegrators.IsEvolutionFamily.norm_le_exp_mul_of_norm_apply_sub_le` bounds
+the terms of a sequence whose propagated deviations over each step are at most linear in its
+norm, and `TauCeti.ExponentialIntegrators.HasGrowthBound.norm_integral_smul_apply_le` bounds a
 variation-of-constants integral by the growth bound. The trivial family
 `U t s = 1` is an evolution family, and for it, with `b = 1`, a mild solution on a Banach space is
 a solution of the integral equation `x t = x s + ∫ r in s..t, F r (x r)` with an interval
@@ -245,6 +248,69 @@ theorem IsEvolutionFamily.eq_apply_add_sum (hU : IsEvolutionFamily U) {t : ℕ �
   rw [Finset.sum_congr rfl hk, Finset.sum_range_sub (fun k ↦ U (t n) (t k) (e k)),
     hU.apply_self_apply]
   abel
+
+/-- **A discrete Grönwall inequality for evolution families.** Let `U` be an evolution family
+with growth bound `(M, ω)`, `ω ≥ 0`, let `t 0 ≤ t 1 ≤ ⋯ ≤ t n`, and let `K, D ≥ 0`. If the
+deviations of a sequence `e` from the family over each step, propagated to every later time,
+satisfy
+`‖U (t m) (t (k + 1)) (e (k + 1) - U (t (k + 1)) (t k) (e k))‖ ≤
+exp (ω (t m - t k)) (K ‖e k‖ + D) (t (k + 1) - t k)` for `k < m ≤ n`, then
+`‖e n‖ ≤ exp ((ω + K) (t n - t 0)) (M ‖e 0‖ + D (t n - t 0))`.
+The constant `M` enters once and not once for every step, because the hypothesis bounds the
+propagated deviations and not the deviations themselves. -/
+theorem IsEvolutionFamily.norm_le_exp_mul_of_norm_apply_sub_le (hU : IsEvolutionFamily U)
+    (hgb : HasGrowthBound U M ω) (hω : 0 ≤ ω) {t : ℕ → ℝ} {n : ℕ} (ht : MonotoneOn t (Iic n))
+    {e : ℕ → E} {K D : ℝ} (hK : 0 ≤ K) (hD : 0 ≤ D)
+    (he : ∀ k m, k < m → m ≤ n → ‖U (t m) (t (k + 1)) (e (k + 1) - U (t (k + 1)) (t k) (e k))‖ ≤
+      Real.exp (ω * (t m - t k)) * (K * ‖e k‖ + D) * (t (k + 1) - t k)) :
+    ‖e n‖ ≤ Real.exp ((ω + K) * (t n - t 0)) * (M * ‖e 0‖ + D * (t n - t 0)) := by
+  have hle : ∀ {i j}, i ≤ j → j ≤ n → t i ≤ t j := fun hij hj ↦
+    ht (mem_Iic.2 (hij.trans hj)) (mem_Iic.2 hj) hij
+  have hstep : ∀ k < n, 0 ≤ t (k + 1) - t k := fun k hk ↦ sub_nonneg.2 (hle k.le_succ hk)
+  have hM := hgb.nonneg
+  have htn : 0 ≤ t n - t 0 := sub_nonneg.2 (hle n.zero_le le_rfl)
+  -- The weighted norms `exp (-ω (t k - t 0)) ‖e k‖` satisfy a summed inequality.
+  have hgron := le_mul_exp_of_le_add_mul_sum
+    (η := fun k ↦ Real.exp (-(ω * (t k - t 0))) * ‖e k‖) (h := fun k ↦ t (k + 1) - t k)
+    (C := M * ‖e 0‖ + D * (t n - t 0)) (by positivity) hK hstep fun m hm ↦ by
+      have hsum : ‖e m‖ ≤ M * Real.exp (ω * (t m - t 0)) * ‖e 0‖ + ∑ k ∈ Finset.range m,
+          Real.exp (ω * (t m - t k)) * (K * ‖e k‖ + D) * (t (k + 1) - t k) := by
+        rw [hU.eq_apply_add_sum (ht.mono (Iic_subset_Iic.2 hm)) e]
+        exact (norm_add_le _ _).trans (add_le_add (hgb.norm_apply_le (hle m.zero_le hm) _)
+          ((norm_sum_le _ _).trans (Finset.sum_le_sum fun k hk ↦
+            he k m (Finset.mem_range.1 hk) hm)))
+      calc Real.exp (-(ω * (t m - t 0))) * ‖e m‖
+          ≤ Real.exp (-(ω * (t m - t 0))) * _ :=
+            mul_le_mul_of_nonneg_left hsum (Real.exp_pos _).le
+        _ = M * ‖e 0‖ + ∑ k ∈ Finset.range m, (Real.exp (-(ω * (t k - t 0))) * D *
+              (t (k + 1) - t k) + K * ((t (k + 1) - t k) *
+                (Real.exp (-(ω * (t k - t 0))) * ‖e k‖))) := by
+            rw [mul_add, Finset.mul_sum]
+            congr 1
+            · rw [Real.exp_neg]
+              field_simp
+            · refine Finset.sum_congr rfl fun k _ ↦ ?_
+              rw [show -(ω * (t k - t 0)) = -(ω * (t m - t 0)) + ω * (t m - t k) by ring,
+                Real.exp_add]
+              ring
+        _ ≤ M * ‖e 0‖ + ∑ k ∈ Finset.range m, (1 * D * (t (k + 1) - t k) + K *
+              ((t (k + 1) - t k) * (Real.exp (-(ω * (t k - t 0))) * ‖e k‖))) := by
+            gcongr with k hk
+            · exact hstep k ((Finset.mem_range.1 hk).trans_le hm)
+            · exact Real.exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg hω
+                (sub_nonneg.2 (hle k.zero_le ((Finset.mem_range.1 hk).le.trans hm)))))
+        _ = M * ‖e 0‖ + D * (t m - t 0) + K * ∑ k ∈ Finset.range m,
+              (t (k + 1) - t k) * (Real.exp (-(ω * (t k - t 0))) * ‖e k‖) := by
+            rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
+              Finset.sum_range_sub t, one_mul, add_assoc]
+        _ ≤ _ := by
+            gcongr
+            exact hle hm le_rfl
+  -- Undo the weight.
+  rw [Finset.sum_range_sub t, Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos _)] at hgron
+  refine hgron.trans_eq ?_
+  rw [add_mul ω, Real.exp_add]
+  ring
 
 /-- An evolution family can be moved inside a variation-of-constants integral: for
 `s ≤ t ≤ T`, `U T t (∫ r in s..t, b r • U t r (f r)) = ∫ r in s..t, b r • U T r (f r)`. -/
