@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Quotient
 public import TauCeti.Analysis.QuantumMetric.Radius
+import TauCeti.Analysis.Normed.Module.Quotient
+import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
 # Lip-norms
@@ -20,8 +22,11 @@ weak-star topology on the state space.
 * `isLipNorm_iff_totallyBounded_centeredUnitBall`: for a continuous functional `φ` with
   `φ e = 1`, in particular for any state, `L` is a Lip-norm exactly when its centered unit ball
   at `φ` is totally bounded.
-* `IsLipNorm.ediam_ne_top` and `IsLipNorm.stateEDist_ne_top`: the state space of a Lip-norm has
-  finite diameter, so any two states are at finite distance.
+* `IsLipNorm.stateEDist_ne_top`: for a Lip-norm, continuous functionals that agree at `e` are at
+  finite distance. `IsLipNorm.ediam_ne_top`: the state space of a Lip-norm has finite diameter.
+* `IsLipNorm.tendsto_stateEDist_zero_of_tendsto`: for a Lip-norm, an eventually norm-bounded
+  family of functionals, eventually agreeing with the limit at `e`, that converges weak-star also
+  converges for the state distance.
 * `IsLipNorm.tendsto_stateEDist_iff`: for a Lip-norm, convergence of states for the state
   distance is weak-star convergence, along any filter.
 * `IsLipNorm.stateEMetricSpace_toTopologicalSpace_eq`: the topology of the state metric of a
@@ -82,6 +87,66 @@ theorem isLipNorm_iff_totallyBounded_centeredUnitBall (hφ : φ e = 1) :
 
 end Centered
 
+section Functionals
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {e : E}
+  {L : ExtendedLipschitzSeminorm e}
+
+/-- Two continuous functionals that agree at `e` are at finite distance for the state distance
+of a Lip-norm. -/
+theorem IsLipNorm.stateEDist_ne_top (hL : L.IsLipNorm) {φ ψ : WeakDual ℝ E} (h : φ e = ψ e) :
+    L.stateEDist φ ψ ≠ ∞ := by
+  obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hL.isBounded
+  have hker : ℝ ∙ e ≤ (WeakDual.toStrongDual (φ - ψ)).ker := by
+    rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
+    simp [h]
+  refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := ‖WeakDual.toStrongDual (φ - ψ)‖ * R))
+    (stateEDist_le_iff.2 fun a ha => ?_)
+  rw [edist_dist, Real.dist_eq]
+  refine ENNReal.ofReal_le_ofReal ?_
+  simpa using ((ℝ ∙ e).norm_apply_le_norm_mul_norm_quotientMk _ hker a).trans
+    (mul_le_mul_of_nonneg_left (hR _ (mem_image_of_mem _ ha)) (norm_nonneg _))
+
+/-- **Rieffel's criterion, (b) → (a), for functionals.** For a Lip-norm, an eventually
+norm-bounded family of continuous functionals that eventually agrees with `ψ` at `e` and converges
+weak-star to `ψ` also converges to `ψ` for the state distance. -/
+theorem IsLipNorm.tendsto_stateEDist_zero_of_tendsto (hL : L.IsLipNorm) {ι : Type*}
+    {l : Filter ι} {φ : ι → WeakDual ℝ E} {ψ : WeakDual ℝ E} {C : ℝ}
+    (hbound : ∀ᶠ i in l, ‖WeakDual.toStrongDual (φ i)‖ ≤ C) (heq : ∀ᶠ i in l, φ i e = ψ e)
+    (h : Tendsto φ l (𝓝 ψ)) : Tendsto (fun i => L.stateEDist (φ i) ψ) l (𝓝 0) := by
+  have hker {i : ι} (hi : φ i e = ψ e) : ℝ ∙ e ≤ (WeakDual.toStrongDual (φ i - ψ)).ker := by
+    rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
+    simp [hi]
+  -- Where `φ i` agrees with `ψ` at `e`, the difference `φ i - ψ` descends to the quotient by the
+  -- scalar line; these descended maps are eventually uniformly Lipschitz.
+  let g (i : ι) : E ⧸ (ℝ ∙ e) → ℝ :=
+    if hi : φ i e = ψ e then (ℝ ∙ e).liftQL _ (hker hi) else 0
+  have hg : ∀ᶠ i in l, ∀ a, g i (Submodule.Quotient.mk a) = φ i a - ψ a := by
+    filter_upwards [heq] with i hi a
+    simp [g, hi]
+  have hlip : ∀ᶠ i in l, LipschitzWith (C + ‖WeakDual.toStrongDual ψ‖).toNNReal (g i) := by
+    filter_upwards [heq, hbound] with i hi hC
+    rw [show g i = (ℝ ∙ e).liftQL _ (hker hi) from dite_eq_left hi]
+    refine ((ℝ ∙ e).liftQL _ (hker hi)).lipschitzWith.weaken ?_
+    rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal', Submodule.norm_liftQL, map_sub]
+    exact (norm_sub_le _ _).trans ((add_le_add_left hC _).trans (le_max_left _ _))
+  have hpt : ∀ x ∈ Submodule.Quotient.mk (p := ℝ ∙ e) '' {a | L a ≤ 1},
+      Tendsto (g · x) l (𝓝 0) := by
+    rintro _ ⟨a, -, rfl⟩
+    exact (tendsto_sub_nhds_zero_iff.2 (WeakDual.tendsto_iff_forall_eval_tendsto.1 h a)).congr'
+      (hg.mono fun i hi => (hi a).symm)
+  have hunif := EMetric.tendstoUniformlyOn_iff.1
+    (TauCeti.tendstoUniformlyOn_of_lipschitzWith hlip hL hpt)
+  refine ENNReal.tendsto_nhds_zero.2 fun ε hε => ?_
+  filter_upwards [hunif ε hε, hg] with i hi hgi
+  refine stateEDist_le_iff.2 fun a ha => ?_
+  have := hi _ (mem_image_of_mem _ ha)
+  rw [hgi, edist_zero_left] at this
+  rw [eDist_eq_eNorm_sub]
+  exact this.le
+
+end Functionals
+
 section Criterion
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [PartialOrder E]
@@ -94,83 +159,24 @@ theorem IsLipNorm.ediam_ne_top (he : IsOrderUnitNorm e) (hL : L.IsLipNorm) :
     ediam (univ : Set (OrderUnit.stateSpace e)) ≠ ∞ := by
   obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hL.isBounded
   rw [ediam_eq_iSup_stateEDist]
-  refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := 2 * (R + 1)))
+  refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := 2 * R))
     (iSup₂_le fun φ ψ => stateEDist_le_iff.2 fun a ha => ?_)
-  -- Replace `a` by a representative `m = a - t • e` of its class of norm below `R + 1`.
-  obtain ⟨m, hm, hmR⟩ :=
-    Submodule.Quotient.norm_mk_lt (Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e)) one_pos
-  obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.1 ((Submodule.Quotient.eq _).1 hm.symm)
-  have hma : φ.val a - ψ.val a = φ.val m - ψ.val m := by
-    rw [show a = m + t • e by rw [ht]; abel, map_add, map_add, map_smul, map_smul,
-      OrderUnit.apply_eq_one_of_mem_stateSpace φ.property,
-      OrderUnit.apply_eq_one_of_mem_stateSpace ψ.property]
-    ring
-  rw [edist_dist, Real.dist_eq, hma]
-  refine ENNReal.ofReal_le_ofReal ?_
-  linarith [abs_sub (φ.val m) (ψ.val m), he.abs_apply_le_of_mem_stateSpace φ.property m,
-    he.abs_apply_le_of_mem_stateSpace ψ.property m, hR _ (mem_image_of_mem _ ha)]
-
-/-- Under `IsOrderUnitNorm e`, two states are at finite distance for the state distance of a
-Lip-norm. -/
-theorem IsLipNorm.stateEDist_ne_top (he : IsOrderUnitNorm e) (hL : L.IsLipNorm)
-    {φ ψ : WeakDual ℝ E} (hφ : φ ∈ OrderUnit.stateSpace e) (hψ : ψ ∈ OrderUnit.stateSpace e) :
-    L.stateEDist φ ψ ≠ ∞ :=
-  ne_top_of_le_ne_top (hL.ediam_ne_top he) (L.stateEDist_le_ediam ⟨φ, hφ⟩ ⟨ψ, hψ⟩)
-
-/-- The finite-net estimate behind Rieffel's criterion: if the centered unit ball of `L` at a
-state `ψ` lies within distance `δ` of a set `t`, and a state `φ` is within `δ` of `ψ` on every
-element of `t`, then `φ` and `ψ` are within `3 * δ` for the state distance. -/
-private theorem stateEDist_le_of_centeredUnitBall_subset (he : IsOrderUnitNorm e)
-    {φ ψ : WeakDual ℝ E} (hφ : φ ∈ OrderUnit.stateSpace e) (hψ : ψ ∈ OrderUnit.stateSpace e)
-    {t : Set E} {δ : ℝ} (ht : L.centeredUnitBall ψ ⊆ ⋃ b ∈ t, ball b δ)
-    (hφt : ∀ b ∈ t, dist (φ b) (ψ b) < δ) :
-    L.stateEDist φ ψ ≤ ENNReal.ofReal (3 * δ) := by
-  have hφe := OrderUnit.apply_eq_one_of_mem_stateSpace hφ
-  have hψe := OrderUnit.apply_eq_one_of_mem_stateSpace hψ
-  refine stateEDist_le_iff.2 fun a ha => ?_
-  -- Center `a` at `ψ`: this changes neither `L a` nor `φ a - ψ a`.
-  set c := a - ψ a • e
-  have hcB : c ∈ L.centeredUnitBall ψ :=
-    L.mem_centeredUnitBall.2 ⟨(L.map_sub_smul_self a (ψ a)).trans_le ha, by simp [c, hψe]⟩
-  have hca : φ a - ψ a = φ c := by simp [c, hφe]
-  obtain ⟨b, hb, hcb⟩ := mem_iUnion₂.1 (ht hcB)
-  rw [mem_ball, dist_eq_norm] at hcb
-  have hφc : |φ (c - b)| ≤ ‖c - b‖ := he.abs_apply_le_of_mem_stateSpace hφ _
-  have hψc : |ψ (c - b)| ≤ ‖c - b‖ := he.abs_apply_le_of_mem_stateSpace hψ _
-  have hb' := hφt b hb
-  rw [Real.dist_eq] at hb'
-  have hψc0 : ψ c = 0 := (L.mem_centeredUnitBall.1 hcB).2
-  rw [edist_dist, Real.dist_eq, hca]
-  refine ENNReal.ofReal_le_ofReal ?_
-  have : φ c = φ (c - b) + (φ b - ψ b) - ψ (c - b) := by
-    simp only [map_sub, hψc0]; ring
-  rw [this]
-  calc |φ (c - b) + (φ b - ψ b) - ψ (c - b)|
-      ≤ |φ (c - b)| + |φ b - ψ b| + |ψ (c - b)| :=
-        (abs_sub _ _).trans (by gcongr; exact abs_add_le _ _)
-    _ ≤ 3 * δ := by linarith
+  rw [edist_dist, Real.dist_eq]
+  refine ENNReal.ofReal_le_ofReal
+    ((he.abs_apply_sub_apply_le_two_mul_norm_quotient_mk φ.property ψ.property a).trans ?_)
+  linarith [hR _ (mem_image_of_mem _ ha)]
 
 /-- **Rieffel's criterion, (b) → (a).** Under `IsOrderUnitNorm e`, convergence of states for the
 state distance of a Lip-norm is weak-star convergence, along any filter. -/
 theorem IsLipNorm.tendsto_stateEDist_iff (he : IsOrderUnitNorm e) (hL : L.IsLipNorm) {ι : Type*}
     {l : Filter ι} {φ : ι → OrderUnit.stateSpace e} {ψ : OrderUnit.stateSpace e} :
-    Tendsto (fun i => L.stateEDist (φ i) ψ) l (𝓝 0) ↔ Tendsto φ l (𝓝 ψ) := by
-  refine ⟨L.tendsto_of_stateEDist_tendsto_zero he, fun h => ?_⟩
-  have hB : TotallyBounded (L.centeredUnitBall ψ) :=
-    (L.isLipNorm_iff_totallyBounded_centeredUnitBall
-      (OrderUnit.apply_eq_one_of_mem_stateSpace ψ.property)).1 hL
-  have hφ := WeakDual.tendsto_iff_forall_eval_tendsto.1 (tendsto_subtype_rng.1 h)
-  refine ENNReal.tendsto_nhds_zero.2 fun ε hε => ?_
-  obtain ⟨r, -, hr0, hrε⟩ := ENNReal.lt_iff_exists_real_btwn.1 hε
-  have hr : 0 < r / 3 := by have := ENNReal.ofReal_pos.1 hr0; positivity
-  -- A finite `r / 3`-net of the centered unit ball, on which `φ i` is eventually `r / 3`-close
-  -- to `ψ`.
-  obtain ⟨t, ht, htB⟩ := Metric.totallyBounded_iff.1 hB (r / 3) hr
-  filter_upwards [ht.eventually_all.2 fun b _ => Metric.tendsto_nhds.1 (hφ b) (r / 3) hr]
-    with i hi
-  calc L.stateEDist (φ i) ψ ≤ ENNReal.ofReal (3 * (r / 3)) :=
-        stateEDist_le_of_centeredUnitBall_subset he (φ i).property ψ.property htB hi
-    _ ≤ ε := by rw [mul_div_cancel₀ r three_ne_zero]; exact hrε.le
+    Tendsto (fun i => L.stateEDist (φ i) ψ) l (𝓝 0) ↔ Tendsto φ l (𝓝 ψ) :=
+  ⟨L.tendsto_of_stateEDist_tendsto_zero he, fun h => hL.tendsto_stateEDist_zero_of_tendsto
+    (.of_forall fun i => (he.norm_toStrongDual_of_mem_stateSpace (φ i).property).le)
+    (.of_forall fun i => by
+      rw [OrderUnit.apply_eq_one_of_mem_stateSpace (φ i).property,
+        OrderUnit.apply_eq_one_of_mem_stateSpace ψ.property])
+    (tendsto_subtype_rng.1 h)⟩
 
 /-- **Rieffel's criterion, (b) → (a), topologically.** Under `IsOrderUnitNorm e`, the topology of
 the state metric of a Lip-norm is the inherited weak-star topology of the state space. -/
