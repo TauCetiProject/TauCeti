@@ -69,8 +69,11 @@ noncomputable def complexYOneMeromorphicFormsEquiv (hN : 4 ≤ N) (k : ℤ) :
   haveI := isIntegral_complexYOne hN
   haveI : NeZero N := ⟨by omega⟩
   (complexYOneFunctionFieldEquiv hN).toLinearEquiv.trans
-    ((isWeakForm_tateNormalFormScale_pointedWeierstrassCurve_zpow k).meromorphicFormsEquiv
-      fun z ↦ zpow_ne_zero k (tateNormalFormScale_pointedWeierstrassCurve_ne_zero hN z))
+    (meromorphicFormsEquiv
+      (isWeakForm_tateNormalFormScale_pointedWeierstrassCurve_zpow
+        k).ofMDifferentiable_mem_meromorphicForms
+      (ofMDifferentiable_ne_zero _
+        (zpow_ne_zero k (tateNormalFormScale_pointedWeierstrassCurve_ne_zero hN UpperHalfPlane.I))))
 
 /-- The form attached to a rational function `φ` is the product of `u ^ k` and the meromorphic
 function on `X₁(N)` corresponding to `φ`. -/
@@ -78,22 +81,35 @@ theorem complexYOneMeromorphicFormsEquiv_apply (hN : 4 ≤ N) (k : ℤ) :
     haveI := isIntegral_complexYOne hN
     haveI : NeZero N := ⟨by omega⟩
     ∀ φ : (complexYOne N).functionField, complexYOneMeromorphicFormsEquiv hN k φ =
-      (isWeakForm_tateNormalFormScale_pointedWeierstrassCurve_zpow k).meromorphicFormsEquiv
-        (fun z ↦ zpow_ne_zero k (tateNormalFormScale_pointedWeierstrassCurve_ne_zero hN z))
+      meromorphicFormsEquiv
+        (isWeakForm_tateNormalFormScale_pointedWeierstrassCurve_zpow
+          k).ofMDifferentiable_mem_meromorphicForms
+        (ofMDifferentiable_ne_zero _ (zpow_ne_zero k
+          (tateNormalFormScale_pointedWeierstrassCurve_ne_zero hN UpperHalfPlane.I)))
         (complexYOneFunctionFieldEquiv hN φ) :=
   fun _ ↦ (rfl)
 
+/-- For `N ≥ 4` the scale `u` has no zeros on `ℍ`, so `u ^ k` has order `0` everywhere. -/
+private theorem order_tateNormalFormScale_zpow (hN : 4 ≤ N) (k : ℤ) (z : ℍ) :
+    order z (ofMDifferentiable (isWeakForm_tateNormalFormScale_pointedWeierstrassCurve_zpow
+      (N := N) k).mdifferentiable) = 0 :=
+  (order_ofMDifferentiable_eq_zero_iff _).2
+    (zpow_ne_zero k (tateNormalFormScale_pointedWeierstrassCurve_ne_zero hN z))
+
 /-- The meromorphic function on `X₁(N)` corresponding to the rational function attached to a form
 `F` is the one attached to `F` by dividing by `u ^ k`. By
-`TauCeti.IsWeakForm.comap_meromorphicFormsEquiv_symm`, its pullback to `ℍ` is `F (u ^ k)⁻¹`. -/
+`TauCeti.comap_meromorphicFormsEquiv_symm`, its pullback to `ℍ` is `F / u ^ k`. -/
 theorem complexYOneFunctionFieldEquiv_complexYOneMeromorphicFormsEquiv_symm (hN : 4 ≤ N) (k : ℤ) :
     haveI := isIntegral_complexYOne hN
     haveI : NeZero N := ⟨by omega⟩
     ∀ F : meromorphicForms (Gamma1 N) k,
       complexYOneFunctionFieldEquiv hN ((complexYOneMeromorphicFormsEquiv hN k).symm F) =
-        ((isWeakForm_tateNormalFormScale_pointedWeierstrassCurve_zpow k).meromorphicFormsEquiv
-          fun z ↦ zpow_ne_zero k
-            (tateNormalFormScale_pointedWeierstrassCurve_ne_zero hN z)).symm F := by
+        (meromorphicFormsEquiv
+          (isWeakForm_tateNormalFormScale_pointedWeierstrassCurve_zpow
+            k).ofMDifferentiable_mem_meromorphicForms
+          (ofMDifferentiable_ne_zero _ (zpow_ne_zero k
+            (tateNormalFormScale_pointedWeierstrassCurve_ne_zero hN UpperHalfPlane.I)))).symm
+          F := by
   have := isIntegral_complexYOne hN
   have : NeZero N := ⟨by omega⟩
   intro F
@@ -112,7 +128,8 @@ theorem finitePart_complexYOneMeromorphicFormsEquiv (hN : 4 ≤ N) (k : ℤ) (z 
   have := isIntegral_complexYOne hN
   intro φ
   have : NeZero N := ⟨by omega⟩
-  rw [complexYOneMeromorphicFormsEquiv_apply, IsWeakForm.finitePart_meromorphicFormsEquiv]
+  rw [complexYOneMeromorphicFormsEquiv_apply, finitePart_meromorphicFormsEquiv _ _ _
+    (order_tateNormalFormScale_zpow hN k z), finitePart_ofMDifferentiable]
 
 /-- **Values.** Let `t` be a regular function on an open subset `U` of `Y₁(N)_ℂ` and `z ∈ ℍ` with
 `u₁(z) ∈ U`. The form of weight `k` attached to `t` takes the value `t(u₁(z)) u(z) ^ k` at `z`. -/
@@ -139,7 +156,8 @@ theorem complexYOneMeromorphicFormsEquiv_apply_eq_infty_iff (hN : 4 ≤ N) (k : 
   have := isIntegral_complexYOne hN
   intro φ
   have : NeZero N := ⟨by omega⟩
-  rw [complexYOneMeromorphicFormsEquiv_apply, IsWeakForm.meromorphicFormsEquiv_apply_eq_infty_iff]
+  rw [complexYOneMeromorphicFormsEquiv_apply, meromorphicFormsEquiv_apply_eq_infty_iff _ _
+    (order_tateNormalFormScale_zpow hN k z)]
 
 /-- **The analytic order equals the algebraic order.** For a nonzero rational function `φ` on
 `Y₁(N)_ℂ`, the order at `z ∈ ℍ` of the meromorphic modular form `φ(u₁(z)) u(z) ^ k` is the order of
@@ -152,8 +170,9 @@ theorem order_complexYOneMeromorphicFormsEquiv (hN : 4 ≤ N) (k : ℤ) (z : ℍ
   have := isIntegral_complexYOne hN
   intro φ hφ
   have : NeZero N := ⟨by omega⟩
-  rw [complexYOneMeromorphicFormsEquiv_apply, IsWeakForm.order_meromorphicFormsEquiv,
-    stabilizer_Gamma1_map_eq_bot hN, Subgroup.card_bot, Nat.cast_one, one_mul,
+  rw [complexYOneMeromorphicFormsEquiv_apply, order_meromorphicFormsEquiv,
+    order_tateNormalFormScale_zpow hN, add_zero, stabilizer_Gamma1_map_eq_bot hN,
+    Subgroup.card_bot, Nat.cast_one, one_mul,
     order_complexYOneFunctionFieldEquiv hN z hφ]
 
 /-- The meromorphic modular form of weight `k` attached to a rational function `φ` on `Y₁(N)_ℂ` is
