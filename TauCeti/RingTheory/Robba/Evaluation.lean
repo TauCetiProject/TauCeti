@@ -8,9 +8,9 @@ module
 public import Mathlib.RingTheory.LaurentSeries
 public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import TauCeti.RingTheory.Robba.LaurentOn
-import Mathlib.Algebra.Polynomial.Coeff
-import Mathlib.Topology.Algebra.Valued.LocallyCompact
-import TauCeti.RingTheory.LocalRing.ResidueField.Polynomial
+public import TauCeti.Topology.Algebra.Valued.ResidueField
+import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.Topology.Algebra.Valued.Integer
 
 /-!
 # Evaluating Laurent series on an annulus at points
@@ -28,12 +28,13 @@ smaller annuli, with extension of the coefficients and with the substitution `t 
 power series it is the usual sum `∑_{n ≥ 0} aₙ wⁿ`. A value has norm at most the Gauss norm on the
 circle through the point.
 
-When the residue field of `L` is infinite, as for `ℂ_p`, the Gauss norm is attained: on every
-circle `|t| = ρ` through a point of `L`, the largest value of `|f|` is `|f|_ρ`. The series is
-rescaled to the unit circle, and the finitely many coefficients of largest weighted norm form a
-Laurent polynomial whose reduction is nonzero; at a unit whose residue is not a root of that
-reduction, the value has norm exactly `|f|_ρ`. In particular a series converging on such a circle
-is determined by its values on it.
+When the residue field of `L` is infinite, the Gauss norm is attained. This applies to every
+algebraically closed `L`, such as `ℂ_p`, whose residue field is algebraically closed
+(`Valued.instIsAlgClosedResidueField`) and hence infinite. On every circle `|t| = ρ` through a
+point of `L`, the largest value of `|f|` is `|f|_ρ`. The series is rescaled to the unit circle, and
+the finitely many coefficients of largest weighted norm form a Laurent polynomial whose reduction
+is nonzero; at a unit whose residue is not a root of that reduction, the value has norm exactly
+`|f|_ρ`. In particular a series converging on such a circle is determined by its values on it.
 
 ## Main definitions
 
@@ -44,6 +45,7 @@ is determined by its values on it.
 
 * `TauCeti.LaurentConvergesAt.hasSum_laurentSeriesEval`: the series converges at every point of
   a circle of convergence.
+* `TauCeti.LaurentConvergesAt.laurentSeriesEval_add`: values add on a circle of convergence.
 * `TauCeti.norm_laurentSeriesEval_le`: a value has norm at most the Gauss norm.
 * `TauCeti.laurentSeriesEval_coeff_coe`: on power series, the value is `∑_{n ≥ 0} aₙ wⁿ`.
 * `TauCeti.LaurentOn.eval_restrict`, `TauCeti.LaurentOn.eval_map`,
@@ -89,6 +91,12 @@ theorem laurentSeriesEval_def (a : ℤ → R) (w : L) :
 
 end Def
 
+/-- The value of the zero family is zero. -/
+@[simp]
+theorem laurentSeriesEval_zero {R L : Type*} [Zero R] [DivisionRing L] [TopologicalSpace L]
+    [SMulWithZero R L] (w : L) : laurentSeriesEval (0 : ℤ → R) w = 0 := by
+  simp [laurentSeriesEval_def]
+
 section Normed
 
 variable {K L : Type*} [NormedField K] [NormedField L] [NormedAlgebra K L] {a : ℤ → K} {w : L}
@@ -120,8 +128,8 @@ theorem laurentSeriesEval_coeff_coe (f : K⟦X⟧) (w : L) :
 variable [IsUltrametricDist L]
 
 /-- **A value has norm at most the Gauss norm** on the circle through the point:
-`‖∑ aₙ wⁿ‖ ≤ |a|_{‖w‖}`. Without convergence both sides are junk values and the bound still
-holds. -/
+`‖∑ aₙ wⁿ‖ ≤ |a|_{‖w‖}`. The bound needs no convergence hypothesis; without convergence the value
+is the junk value of the `tsum`. -/
 theorem norm_laurentSeriesEval_le (a : ℤ → K) (w : L) :
     ‖laurentSeriesEval a w‖ ≤ laurentGaussNorm ‖w‖ a := by
   by_cases hb : BddAbove (Set.range fun n ↦ ‖a n‖ * ‖w‖ ^ n)
@@ -141,6 +149,13 @@ variable [CompleteSpace L]
 theorem LaurentConvergesAt.hasSum_laurentSeriesEval (ha : LaurentConvergesAt ‖w‖ a) :
     HasSum (fun n ↦ a n • w ^ n) (laurentSeriesEval a w) :=
   (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero ha.tendsto_smul_zpow).hasSum
+
+/-- Evaluation at `w` is additive on coefficient families converging on the circle through `w`. -/
+theorem LaurentConvergesAt.laurentSeriesEval_add {b : ℤ → K} (ha : LaurentConvergesAt ‖w‖ a)
+    (hb : LaurentConvergesAt ‖w‖ b) :
+    laurentSeriesEval (a + b) w = laurentSeriesEval a w + laurentSeriesEval b w := by
+  simpa [laurentSeriesEval_def, add_smul] using
+    (ha.hasSum_laurentSeriesEval.add hb.hasSum_laurentSeriesEval).tsum_eq
 
 end Normed
 
@@ -171,9 +186,7 @@ noncomputable def eval (w : L) (hw : ‖w‖ ∈ I) (hw₀ : w ≠ 0) : LaurentO
     have hf := (laurentConvergesAt f hw hw₀).hasSum_laurentSeriesEval
     have hg := (laurentConvergesAt g hw hw₀).hasSum_laurentSeriesEval
     -- the products of the terms of `f(w)` and `g(w)` are summable over `ℤ × ℤ`
-    have hprod := hf.mul hg <| NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero <|
-      tendsto_mul_cofinite_nhds_zero (laurentConvergesAt f hw hw₀).tendsto_smul_zpow
-        (laurentConvergesAt g hw hw₀).tendsto_smul_zpow
+    have hprod := hf.mul_of_nonarchimedean hg
     -- group them by total degree `n`; the `n`-th group sums to the `n`-th coefficient of `f g`
     let e : ℤ × ℤ ≃ ℤ × ℤ :=
       { toFun := fun p ↦ (p.1 - p.2, p.2)
@@ -186,11 +199,8 @@ noncomputable def eval (w : L) (hw : ‖w‖ ∈ I) (hw₀ : w ≠ 0) : LaurentO
     funext m
     simp only [Function.comp_apply, e, Equiv.coe_fn_mk]
     rw [smul_mul_smul_comm, ← zpow_add₀ hw₀, sub_add_cancel]
-  map_zero' := by simp [laurentSeriesEval_def]
-  map_add' f g := by
-    refine ((laurentConvergesAt (f + g) hw hw₀).hasSum_laurentSeriesEval).unique ?_
-    simpa [add_smul] using (laurentConvergesAt f hw hw₀).hasSum_laurentSeriesEval.add
-      (laurentConvergesAt g hw hw₀).hasSum_laurentSeriesEval
+  map_zero' := by simp
+  map_add' f g := (laurentConvergesAt f hw hw₀).laurentSeriesEval_add (laurentConvergesAt g hw hw₀)
   commutes' c := by
     rw [coe_algebraMap, laurentSeriesEval_single, zpow_zero, Algebra.algebraMap_eq_smul_one]
 
@@ -250,55 +260,6 @@ open scoped NormedField Valued
 
 variable {L : Type*} [NontriviallyNormedField L] [IsUltrametricDist L] [Infinite 𝓀[L]]
 
-/-- **A Laurent polynomial with integral coefficients, one of them a unit, has a value of norm one
-at a point of norm one**, over a field whose residue field is infinite: if `‖βₙ‖ ≤ 1` for
-`n ∈ F` and `‖βⱼ‖ = 1` for some `j ∈ F`, then `‖∑_{n ∈ F} βₙ uⁿ‖ = 1` for some `u` with
-`‖u‖ = 1`. The reduction of the polynomial is nonzero and has finitely many roots, and any unit
-whose residue is not a root will do. -/
-theorem exists_norm_eq_one_and_norm_sum_mul_zpow_eq_one {F : Finset ℤ} {β : ℤ → L}
-    (hβ : ∀ n ∈ F, ‖β n‖ ≤ 1) {j : ℤ} (hj : j ∈ F) (hβj : ‖β j‖ = 1) :
-    ∃ u : L, ‖u‖ = 1 ∧ ‖∑ n ∈ F, β n * u ^ n‖ = 1 := by
-  classical
-  set N₀ := F.min' ⟨j, hj⟩
-  -- the polynomial `Q = ∑ βₙ X^(n - N₀)` over the valuation ring `𝒪[L]`
-  let b : ℤ → 𝒪[L] := fun n ↦ if hn : n ∈ F then ⟨β n, Valued.integer.mem_iff.2 (hβ n hn)⟩ else 0
-  let Q : Polynomial 𝒪[L] := ∑ n ∈ F, Polynomial.C (b n) * Polynomial.X ^ (n - N₀).toNat
-  have hQj : Q.coeff (j - N₀).toNat = b j := by
-    simp only [Q, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
-    refine (Finset.sum_eq_single j (fun n hn hnj ↦ ?_) (fun h ↦ (h hj).elim)).trans (by simp)
-    have := F.min'_le n hn
-    have := F.min'_le j hj
-    exact ite_eq_right_iff.2 fun h ↦ absurd (by omega) hnj
-  have hbj : IsUnit (b j) := by
-    rw [Valued.integer.isUnit_iff_norm_eq_one]
-    simpa [b, hj] using hβj
-  -- `X Q` has nonzero reduction, so it takes a unit value at some `u ∈ 𝒪[L]`
-  have hred : (Polynomial.X * Q).map (IsLocalRing.residue 𝒪[L]) ≠ 0 := by
-    rw [Polynomial.map_mul, Polynomial.map_X]
-    refine mul_ne_zero Polynomial.X_ne_zero fun h ↦ ?_
-    have h' := congrArg (fun P ↦ P.coeff (j - N₀).toNat) h
-    simp only [Polynomial.coeff_map, hQj, Polynomial.coeff_zero] at h'
-    exact (IsLocalRing.residue_ne_zero_iff_isUnit _).2 hbj h'
-  obtain ⟨u, hu⟩ := Polynomial.exists_forall_isUnit_eval {()} (fun _ ↦ Polynomial.X * Q)
-    (by simpa using hred)
-  have hu' := hu () (Finset.mem_singleton_self _)
-  rw [Polynomial.eval_mul, Polynomial.eval_X, IsUnit.mul_iff] at hu'
-  have hu1 : ‖(u : L)‖ = 1 := Valued.integer.isUnit_iff_norm_eq_one.1 hu'.1
-  have hQ1 : ‖((Q.eval u : 𝒪[L]) : L)‖ = 1 := Valued.integer.isUnit_iff_norm_eq_one.1 hu'.2
-  have hu0 : (u : L) ≠ 0 := norm_ne_zero_iff.1 (by rw [hu1]; exact one_ne_zero)
-  -- `∑ βₙ uⁿ = u^N₀ Q(u)`
-  have hsum : ∑ n ∈ F, β n * (u : L) ^ n = (u : L) ^ N₀ * ((Q.eval u : 𝒪[L]) : L) := by
-    simp only [Q, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
-      Polynomial.eval_pow, Polynomial.eval_X]
-    push_cast
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun n hn ↦ ?_
-    have hle : N₀ ≤ n := F.min'_le n hn
-    simp only [b, hn, dite_true]
-    rw [← zpow_natCast, Int.toNat_of_nonneg (by omega), mul_left_comm, ← zpow_add₀ hu0,
-      add_sub_cancel]
-  exact ⟨u, hu1, by rw [hsum, norm_mul, norm_zpow, hu1, one_zpow, one_mul, hQ1]⟩
-
 variable {K : Type*} [NormedField K] [NormedAlgebra K L] [CompleteSpace L] {a : ℤ → K} {c : L}
 
 /-- **The maximum principle on a circle**: over a complete ultrametric field `L` with infinite
@@ -322,7 +283,7 @@ theorem LaurentConvergesAt.exists_norm_laurentSeriesEval_eq (ha : LaurentConverg
   have hjF : j ∈ F := by
     simp only [F, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, hj, not_lt]
     linarith
-  obtain ⟨u, hu1, hQ⟩ := exists_norm_eq_one_and_norm_sum_mul_zpow_eq_one (F := F)
+  obtain ⟨u, hu1, hQ⟩ := Valued.integer.exists_norm_eq_one_and_norm_sum_mul_zpow_eq_one (F := F)
     (β := fun n ↦ b n / b j) (fun n _ ↦ by
       rw [norm_div, hb, hb j, hj]
       exact div_le_one_of_le₀ (le_laurentGaussNorm ha.bddAbove n) hM.le) hjF

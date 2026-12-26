@@ -11,9 +11,11 @@ public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Algebra.Ring.Action.Invariant
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 
+import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.Analysis.Normed.Operator.NNNorm
 import TauCeti.LinearAlgebra.Submodule.Prod.Basic
 import TauCeti.RingTheory.Length.Finiteness
+import TauCeti.RingTheory.LocalRing.ResidueField.Polynomial
 import TauCeti.Topology.Algebra.Valued.NormedValued
 import TauCeti.Topology.MetricSpace.IsometricSMul
 
@@ -55,6 +57,9 @@ same way an action of a monoid on `K` by isometric ring endomorphisms, such as t
   of norm at most that of one of its elements.
 * `Valued.integer.exists_eq_mul_of_linearMap_maximalIdeal`: every `𝒪[K]`-linear map
   `𝓂[K] → K` is multiplication by an element of `K`.
+* `Valued.integer.exists_norm_eq_one_and_norm_sum_mul_zpow_eq_one`: over a field with infinite
+  residue field, a Laurent polynomial with integral coefficients, one of them a unit, takes a value
+  of norm one at a point of norm one.
 * `Valued.integer.isInvariantSubring`: a monoid acting on `K` by isometric ring endomorphisms
   acts on `𝒪[K]`, by the restriction of its action on `K`.
 * `RingHom.integerRestrict`: a norm-nonincreasing homomorphism of nonarchimedean fields restricts
@@ -210,6 +215,55 @@ theorem Valued.integer.exists_eq_mul_of_linearMap_maximalIdeal
     simpa only [map_smul, Valued.integer.smul_def, smul_eq_mul] using congrArg f hac
   field_simp [ha]
   linear_combination h
+
+/-- **A Laurent polynomial with integral coefficients, one of them a unit, has a value of norm one
+at a point of norm one**, over a field whose residue field is infinite: if `‖βₙ‖ ≤ 1` for
+`n ∈ F` and `‖βⱼ‖ = 1` for some `j ∈ F`, then `‖∑_{n ∈ F} βₙ uⁿ‖ = 1` for some `u` with
+`‖u‖ = 1`. -/
+theorem Valued.integer.exists_norm_eq_one_and_norm_sum_mul_zpow_eq_one [Infinite 𝓀[K]]
+    {F : Finset ℤ} {β : ℤ → K} (hβ : ∀ n ∈ F, ‖β n‖ ≤ 1) {j : ℤ} (hj : j ∈ F) (hβj : ‖β j‖ = 1) :
+    ∃ u : K, ‖u‖ = 1 ∧ ‖∑ n ∈ F, β n * u ^ n‖ = 1 := by
+  classical
+  set N₀ := F.min' ⟨j, hj⟩
+  -- the polynomial `Q = ∑ βₙ X^(n - N₀)` over the valuation ring `𝒪[K]`
+  let b : ℤ → 𝒪[K] := fun n ↦ if hn : n ∈ F then ⟨β n, Valued.integer.mem_iff.2 (hβ n hn)⟩ else 0
+  let Q : Polynomial 𝒪[K] := ∑ n ∈ F, Polynomial.C (b n) * Polynomial.X ^ (n - N₀).toNat
+  have hQj : Q.coeff (j - N₀).toNat = b j := by
+    simp only [Q, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
+    refine (Finset.sum_eq_single j (fun n hn hnj ↦ ?_) (fun h ↦ (h hj).elim)).trans (by simp)
+    have := F.min'_le n hn
+    have := F.min'_le j hj
+    exact ite_eq_right_iff.2 fun h ↦ absurd (by omega) hnj
+  have hbj : IsUnit (b j) := by
+    rw [Valued.integer.isUnit_iff_norm_eq_one]
+    simpa [b, hj] using hβj
+  -- `X Q` has nonzero reduction, which has finitely many roots, so `X Q` takes a unit value at
+  -- some `u ∈ 𝒪[K]` whose residue is not one of them
+  have hred : (Polynomial.X * Q).map (IsLocalRing.residue 𝒪[K]) ≠ 0 := by
+    rw [Polynomial.map_mul, Polynomial.map_X]
+    refine mul_ne_zero Polynomial.X_ne_zero fun h ↦ ?_
+    have h' := congrArg (fun P ↦ P.coeff (j - N₀).toNat) h
+    simp only [Polynomial.coeff_map, hQj, Polynomial.coeff_zero] at h'
+    exact (IsLocalRing.residue_ne_zero_iff_isUnit _).2 hbj h'
+  obtain ⟨u, hu⟩ := Polynomial.exists_forall_isUnit_eval {()} (fun _ ↦ Polynomial.X * Q)
+    (by simpa using hred)
+  have hu' := hu () (Finset.mem_singleton_self _)
+  rw [Polynomial.eval_mul, Polynomial.eval_X, IsUnit.mul_iff] at hu'
+  have hu1 : ‖(u : K)‖ = 1 := Valued.integer.isUnit_iff_norm_eq_one.1 hu'.1
+  have hQ1 : ‖((Q.eval u : 𝒪[K]) : K)‖ = 1 := Valued.integer.isUnit_iff_norm_eq_one.1 hu'.2
+  have hu0 : (u : K) ≠ 0 := norm_ne_zero_iff.1 (by rw [hu1]; exact one_ne_zero)
+  -- `∑ βₙ uⁿ = u^N₀ Q(u)`
+  have hsum : ∑ n ∈ F, β n * (u : K) ^ n = (u : K) ^ N₀ * ((Q.eval u : 𝒪[K]) : K) := by
+    simp only [Q, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
+      Polynomial.eval_pow, Polynomial.eval_X]
+    push_cast
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun n hn ↦ ?_
+    have hle : N₀ ≤ n := F.min'_le n hn
+    simp only [b, hn, dite_true]
+    rw [← zpow_natCast, Int.toNat_of_nonneg (by omega), mul_left_comm, ← zpow_add₀ hu0,
+      add_sub_cancel]
+  exact ⟨u, hu1, by rw [hsum, norm_mul, norm_zpow, hu1, one_zpow, one_mul, hQ1]⟩
 
 variable {ι F : Type*} [SeminormedAddCommGroup F] [NormedSpace K F] [Module (Valued.integer K) F]
   [IsScalarTower (Valued.integer K) K F]
