@@ -144,6 +144,14 @@ theorem rootSpanProj_eq_iff {x : M} {y : P.rootSpan R} :
   have hzero := P.rootSpanProj_eq_zero_iff.mpr h
   rwa [map_sub, rootSpanProj_coe, sub_eq_zero] at hzero
 
+/-- The projection to the central kernel `P.corootKer` along `P.rootSpan R` subtracts from a weight
+its root-span projection. -/
+theorem coe_projectionOnto_corootKer_apply (x : M) :
+    (P.corootKer.projectionOnto (P.rootSpan R) P.isCompl_rootSpan_corootKer.symm x : M) =
+      x - P.rootSpanProj x := by
+  rw [rootSpanProj, coe_projectionOnto_apply, coe_projectionOnto_apply,
+    projection_eq_self_sub_projection P.isCompl_rootSpan_corootKer]
+
 /-- Pairing `P.rootSpanProj x` with any coroot agrees with pairing `x` with that coroot. -/
 @[simp]
 theorem toLinearMap_coe_rootSpanProj_coroot (i : ι) (x : M) :

@@ -1,45 +1,39 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
 public import Mathlib.CategoryTheory.EssentialImage
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
+import Mathlib.CategoryTheory.Shift.Adjunction
 
 /-!
 # Shifts of objects and functors that commute with shifts
 
-The essential image of a functor commuting with shifts is stable under shifts
+The image of the shift closure of a property of objects under a functor commuting with shifts is
+the shift closure of the image (`CategoryTheory.ObjectProperty.map_shiftClosure`), and the image of
+a property stable under shifts is stable under shifts
+(`CategoryTheory.ObjectProperty.isStableUnderShift_map`). In particular, the essential image of a
+functor commuting with shifts is stable under shifts
 (`CategoryTheory.Functor.essImage_isStableUnderShift`). No fullness is needed, unlike for the
-triangulated subcategory structure on the essential image of a full triangle functor. The image of
-the shift closure of a property of objects is the shift closure of the image
-(`CategoryTheory.ObjectProperty.map_shiftClosure`).
+triangulated subcategory structure on the essential image of a full triangle functor. It is enough
+that an adjoint of the functor commutes with shifts by an additive group.
 
 ## Main results
 
+* `CategoryTheory.ObjectProperty.map_shiftClosure`: images commute with shift closures.
+* `CategoryTheory.ObjectProperty.isStableUnderShift_map`: the image of a property stable under
+  shifts is stable under shifts.
 * `CategoryTheory.Functor.essImage_isStableUnderShift`: the essential image of a functor
   commuting with shifts is stable under shifts.
-* `CategoryTheory.ObjectProperty.map_shiftClosure`: images commute with shift closures.
+* `CategoryTheory.Adjunction.essImage_leftAdjoint_isStableUnderShift`,
+  `CategoryTheory.Adjunction.essImage_rightAdjoint_isStableUnderShift`: the essential image of an
+  adjoint of such a functor is stable under shifts.
 -/
 
 public section
-
-namespace CategoryTheory.Functor
-
-variable {C D : Type*} [Category* C] [Category* D] {A : Type*} [AddMonoid A] [HasShift C A]
-  [HasShift D A]
-
-/-- The essential image of a functor commuting with shifts is stable under shifts: if
-`F.obj X ≅ Y`, then `F.obj (X⟦a⟧) ≅ (F.obj X)⟦a⟧ ≅ Y⟦a⟧`. -/
-instance essImage_isStableUnderShift (F : C ⥤ D) [F.CommShift A] :
-    F.essImage.IsStableUnderShift A where
-  isStableUnderShiftBy a := ⟨by
-    rintro Y ⟨X, ⟨e⟩⟩
-    exact ⟨X⟦a⟧, ⟨(F.commShiftIso a).app X ≪≫ (shiftFunctor D a).mapIso e⟩⟩⟩
-
-end CategoryTheory.Functor
 
 namespace CategoryTheory.ObjectProperty
 
@@ -57,4 +51,48 @@ theorem map_shiftClosure : (P.shiftClosure A).map F = (P.map F).shiftClosure A :
     exact (prop_map_iff _ _ _).mpr ⟨X⟦a⟧, ⟨X, a, Iso.refl _, hX⟩,
       ⟨(F.commShiftIso a).app X ≪≫ (shiftFunctor D a).mapIso e ≪≫ i.symm⟩⟩
 
+/-- The image of a property stable under shifts by a functor commuting with shifts is stable under
+shifts: if `P X` and `F.obj X ≅ Y`, then `P (X⟦a⟧)` and `F.obj (X⟦a⟧) ≅ (F.obj X)⟦a⟧ ≅ Y⟦a⟧`. -/
+instance isStableUnderShift_map [P.IsStableUnderShift A] : (P.map F).IsStableUnderShift A where
+  isStableUnderShiftBy a := ⟨by
+    rintro Y ⟨X, hX, ⟨e⟩⟩
+    exact ⟨X⟦a⟧, P.le_shift a X hX, ⟨(F.commShiftIso a).app X ≪≫ (shiftFunctor D a).mapIso e⟩⟩⟩
+
 end CategoryTheory.ObjectProperty
+
+namespace CategoryTheory.Functor
+
+variable {C D : Type*} [Category* C] [Category* D] {A : Type*} [AddMonoid A] [HasShift C A]
+  [HasShift D A]
+
+/-- The essential image of a functor commuting with shifts is stable under shifts: it is the image
+of `⊤`, so this is the case `P = ⊤` of `CategoryTheory.ObjectProperty.isStableUnderShift_map`. -/
+instance essImage_isStableUnderShift (F : C ⥤ D) [F.CommShift A] :
+    F.essImage.IsStableUnderShift A := by
+  rw [← ObjectProperty.map_top]
+  infer_instance
+
+end CategoryTheory.Functor
+
+namespace CategoryTheory.Adjunction
+
+variable {C D : Type*} [Category* C] [Category* D] {A : Type*} [AddGroup A] [HasShift C A]
+  [HasShift D A] {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G)
+
+include adj
+
+/-- If a right adjoint commutes with shifts by an additive group, the essential image of its left
+adjoint is stable under shifts. -/
+theorem essImage_leftAdjoint_isStableUnderShift [G.CommShift A] :
+    F.essImage.IsStableUnderShift A :=
+  let _ := adj.leftAdjointCommShift A
+  inferInstance
+
+/-- If a left adjoint commutes with shifts by an additive group, the essential image of its right
+adjoint is stable under shifts. -/
+theorem essImage_rightAdjoint_isStableUnderShift [F.CommShift A] :
+    G.essImage.IsStableUnderShift A :=
+  let _ := adj.rightAdjointCommShift A
+  inferInstance
+
+end CategoryTheory.Adjunction

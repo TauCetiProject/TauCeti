@@ -14,6 +14,15 @@ In the units of a finite-dimensional real normed algebra, the Lie dimension of
 a subgroup is bounded by the dimension of the algebra. Among the closed connected
 unipotent subgroups of any subgroup, one attains the largest dimension.
 Strict inclusion increases the dimension, so this subgroup is maximal for inclusion.
+`Subgroup.exists_maximumUnipotent_of_isClosedEmbedding` pulls a subgroup of
+maximum Lie dimension back along a closed embedding. The dimension bound applies
+to limits of conjugates in the argument for maximal unipotent symmetry.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §10, for the
+  choice of a unipotent subgroup of maximal dimension.
 -/
 
 public section
@@ -28,15 +37,13 @@ variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ
   {H V : Subgroup Aˣ}
 
 /-- A closed connected unipotent subgroup of largest Lie dimension in `H`. -/
-structure MaximumUnipotent (H V : Subgroup Aˣ) : Prop extends
-    V.IsClosedConnectedUnipotent (MonoidHom.id _) H where
-  /-- The Lie dimension bounds that of every other candidate. -/
-  maximum : ∀ W : Subgroup Aˣ, W.IsClosedConnectedUnipotent (MonoidHom.id _) H →
-    finrank ℝ W.linearLieSubalgebra.toSubmodule ≤ finrank ℝ V.linearLieSubalgebra.toSubmodule
+abbrev MaximumUnipotent (V H : Subgroup Aˣ) : Prop :=
+  MaximalFor (fun W : Subgroup Aˣ ↦ W.IsClosedConnectedUnipotent (MonoidHom.id _) H)
+    (fun W ↦ finrank ℝ W.linearLieSubalgebra.toSubmodule) V
 
-/-- A subgroup of largest Lie dimension exists even if `H` is not closed. -/
+/-- Every subgroup contains a closed connected unipotent subgroup of largest Lie dimension. -/
 theorem exists_maximumUnipotent (H : Subgroup Aˣ) :
-    ∃ V, MaximumUnipotent H V := by
+    ∃ V : Subgroup Aˣ, V.MaximumUnipotent H := by
   let S := {W : Subgroup Aˣ | W.IsClosedConnectedUnipotent (MonoidHom.id _) H}
   have hb : ⊥ ∈ S := ⟨bot_le, by simp, inferInstance, by simp⟩
   let d := fun W : Subgroup Aˣ ↦ finrank ℝ W.linearLieSubalgebra.toSubmodule
@@ -44,44 +51,32 @@ theorem exists_maximumUnipotent (H : Subgroup Aˣ) :
     refine (Set.finite_Iic (finrank ℝ A)).subset ?_
     rintro _ ⟨W, -, rfl⟩
     exact W.linearLieSubalgebra.toSubmodule.finrank_le
-  obtain ⟨_, ⟨V, hv, rfl⟩, hmax⟩ := Set.exists_max_image _ id hfin ⟨d ⊥, ⊥, hb, rfl⟩
-  exact ⟨V, hv, fun W hw ↦ hmax _ ⟨W, hw, rfl⟩⟩
+  exact Set.Finite.exists_maximalFor' d S hfin ⟨⊥, hb⟩
 
 /-- A subgroup of maximum Lie dimension is maximal for inclusion. -/
-theorem MaximumUnipotent.maximal (hv : MaximumUnipotent H V) :
+theorem MaximumUnipotent.maximal (hv : V.MaximumUnipotent H) :
     V.MaximalUnipotent (MonoidHom.id _) H := by
-  refine ⟨hv.toIsClosedConnectedUnipotent, ?_⟩
+  refine ⟨hv.1, ?_⟩
   intro W hw hle
   have he : V.linearLieSubalgebra.toSubmodule = W.linearLieSubalgebra.toSubmodule :=
-    Submodule.eq_of_le_of_finrank_le (Subgroup.linearLieSubalgebra_mono hle) (hv.maximum W hw)
+    Submodule.eq_of_le_of_finrank_le (Subgroup.linearLieSubalgebra_mono hle)
+      (hv.2 hw (Submodule.finrank_mono (Subgroup.linearLieSubalgebra_mono hle)))
   exact Subgroup.le_of_linearLieSubalgebra_le hw.closed
     (isConnected_iff_connectedSpace.mpr hw.connected).isPreconnected he.ge
 
 variable {G : Type*} [Group G] [TopologicalSpace G] {ρ : G →* Aˣ}
 
-/-- Choose a maximum-dimensional subgroup in a closed representation
-and pull it back to a maximal unipotent subgroup of the original group. -/
-theorem exists_maximumUnipotent_of_isClosedEmbedding (hρ : IsClosedEmbedding ρ) :
-    ∃ U : Subgroup G, U.MaximalUnipotent ρ ⊤ ∧ MaximumUnipotent ρ.range (U.map ρ) := by
-  obtain ⟨V, hv⟩ := exists_maximumUnipotent ρ.range
-  have he := Subgroup.map_comap_eq_self hv.le
-  refine ⟨V.comap ρ, ?_, he.symm ▸ hv⟩
-  have hc : ConnectedSpace (V.comap ρ) := by
-    refine isConnected_iff_connectedSpace.mp ⟨⟨1, Subgroup.one_mem _⟩,
-      hρ.isEmbedding.isInducing.isPreconnected_image.mp ?_⟩
-    change IsPreconnected ((V.comap ρ).map ρ : Set Aˣ)
-    rw [he]
-    exact (isConnected_iff_connectedSpace.mpr hv.connected).isPreconnected
-  refine ⟨⟨le_top, hv.closed.preimage hρ.continuous, hc,
-    fun u hu ↦ hv.unipotent (ρ u) hu⟩, ?_⟩
-  rintro W ⟨-, hw', hconn, hn⟩ hw
-  have hconn' : IsConnected (W : Set G) := isConnected_iff_connectedSpace.mpr hconn
-  apply Subgroup.map_le_iff_le_comap.mp
-  refine Maximal.le_of_ge hv.maximal
-    ⟨Subgroup.map_le_range ρ W, hρ.isClosedMap _ hw',
-    isConnected_iff_connectedSpace.mp
-      (hconn'.image ρ hρ.continuous.continuousOn), ?_⟩ (he.ge.trans (Subgroup.map_mono hw))
-  rintro _ ⟨u, hu, rfl⟩
-  exact hn u hu
+/-- Given a closed embedding `ρ`, a maximal unipotent subgroup of `L` can be chosen
+whose image has largest Lie dimension among closed connected unipotent subgroups of `L.map ρ`. -/
+theorem exists_maximumUnipotent_of_isClosedEmbedding (L : Subgroup G)
+    (hρ : IsClosedEmbedding ρ) :
+    ∃ U : Subgroup G, U.MaximalUnipotent ρ L ∧ (U.map ρ).MaximumUnipotent (L.map ρ) := by
+  obtain ⟨V, hv⟩ := exists_maximumUnipotent (L.map ρ)
+  have hp := hv.1
+  have he := Subgroup.map_comap_eq_self (hp.le.trans (Subgroup.map_le_range ρ L))
+  refine ⟨V.comap ρ, ⟨hp.comap hρ, ?_⟩, he.symm ▸ hv⟩
+  intro W hw hle
+  exact Subgroup.map_le_iff_le_comap.mp
+    (Maximal.le_of_ge hv.maximal (hw.map hρ) (he.ge.trans (Subgroup.map_mono hle)))
 
 end Subgroup

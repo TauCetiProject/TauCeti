@@ -38,6 +38,10 @@ fixes every endomorphism with both properties
 of `End(TM)` by a smooth map of the total space
 (`TauCeti.SmoothTwoForm.IsNondegenerate.contMDiff_compatiblePart`).
 
+On rank-one endomorphisms the compatible part is explicit: that of `v ↦ σ(J₀ u, v) w` sends `u` to a
+multiple of `w` modulo the complex line spanned by `u`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.compatiblePart_smulRight_flat_apply`).
+
 So the compatible part fixes the Cayley coordinate of every structure compatible with `σ`
 (`TauCeti.ContMDiffAlmostComplexStructure.compatiblePart_cayleyCoord`), and the Cayley
 parametrization of a compatible part is compatible with `σ` wherever it is tamed by `σ`
@@ -55,6 +59,8 @@ parametrization of a compatible part is compatible with `σ` wherever it is tame
   `TauCeti.SmoothTwoForm.IsNondegenerate.flat_compatiblePart_apply_apply_eq`,
   `TauCeti.SmoothTwoForm.IsNondegenerate.compatiblePart_of_mul_eq_neg_mul`: the compatible part is
   a projection onto the compatible directions.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.compatiblePart_smulRight_flat_apply`: the compatible part
+  of a rank-one endomorphism.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.contMDiff_compatiblePart`: it is smooth on the total
   space of `End(TM)`.
 * `TauCeti.ContMDiffAlmostComplexStructure.compatiblePart_cayleyCoord`,
@@ -206,6 +212,31 @@ theorem IsNondegenerate.compatiblePart_compatiblePart
     σ.compatiblePart J₀ x (σ.compatiblePart J₀ x C) = σ.compatiblePart J₀ x C :=
   hσ.compatiblePart_of_mul_eq_neg_mul (hσ.compatiblePart_mul_eq_neg_mul h₀ C)
     (hσ.flat_compatiblePart_apply_apply_eq h₀ C)
+
+include hσ in
+/-- **The compatible part of a rank-one endomorphism.** For the endomorphism
+`v ↦ σ(J₀ u, v) w`, the compatible part sends `u` to
+`(σ(J₀ u, u) w + σ(w, u) J₀ u - σ(w, J₀ u) u) / 4`: up to the complex line spanned by `u`, a
+nonzero multiple of `w` when `σ` tames `J₀` and `u ≠ 0`. So compatible variations of `J₀`
+prescribe any value on `u` modulo that line. -/
+theorem IsNondegenerate.compatiblePart_smulRight_flat_apply (u w : TangentSpace I x) :
+    σ.compatiblePart J₀ x ((σ.flat x (J₀.toEndomorphism x u)).smulRight w) u =
+      (4⁻¹ : ℝ) • (σ.flat x (J₀.toEndomorphism x u) u • w +
+        σ.flat x w u • J₀.toEndomorphism x u - σ.flat x w (J₀.toEndomorphism x u) • u) := by
+  have hS (v : TangentSpace I x) :
+      σ.skewPartAt x ((σ.flat x (J₀.toEndomorphism x u)).smulRight w) v =
+        (2⁻¹ : ℝ) • (σ.flat x (J₀.toEndomorphism x u) v • w +
+          σ.flat x w v • J₀.toEndomorphism x u) := by
+    refine isNondegenerate_iff_injective_flat.1 hσ x (ContinuousLinearMap.ext fun z ↦ ?_)
+    rw [hσ.flat_skewPartAt_apply]
+    simp only [ContinuousLinearMap.smulRight_apply, map_smul, map_add, smul_apply, add_apply,
+      smul_eq_mul]
+    ring
+  have h0 : σ.flat x (J₀.toEndomorphism x u) (J₀.toEndomorphism x u) = 0 := by
+    rw [flat_apply, SmoothBundleForm.eval₂_self]
+  simp only [compatiblePart, smul_apply, add_apply, ContinuousLinearMap.comp_apply, hS, h0,
+    zero_smul, zero_add, map_smul, SmoothAlmostComplexStructure.apply_apply]
+  module
 
 end Compatible
 

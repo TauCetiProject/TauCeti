@@ -51,6 +51,8 @@ class.
   that of `L(k)_{n+1}`.
 * `Valuation.serreMap_eq_zero_iff_milnorResidue_eq_zero`: in degrees at least two, the kernel of
   `d_t` is the kernel of the residue `∂_v`.
+* `Valuation.bijective_nsmul_ker_tameSymbolHom`: the kernel of the tame symbol on `K₂(F)` is
+  uniquely `m`-divisible.
 * `Valuation.bijective_nsmul_degree_of_three_le`: `K_nᴹ(F)` is uniquely `m`-divisible for `n ≥ 3`.
 
 ## Implementation notes
@@ -237,16 +239,6 @@ private theorem ofUnit_mul_ofUnit_eq_zero_of_pow_eq_one {M : ℕ} (hM : IsUnit (
     mul_smul_comm, ← smul_mul_assoc, ← ofUnit_pow, hξ]
   simp
 
-/-- If `{a, u} = 0` in `K_2ᴹ(F⟮ξ⟯)` for some `a ∈ Fˣ`, then `{a, N(u)} = 0` in `K_2ᴹ(F)`, by the
-projection formula. -/
-private theorem ofUnit_mul_ofUnit_norm_eq_zero {K : Type*} [Field K] [Algebra F K] {ξ : K}
-    (h : IsIntegral F ξ) {a : Fˣ} {u : F⟮ξ⟯ˣ}
-    (hau : ofUnit (Units.map (algebraMap F F⟮ξ⟯ : F →* F⟮ξ⟯) a) * ofUnit u = 0) :
-    ofUnit a * ofUnit (Units.map (Algebra.norm F : F⟮ξ⟯ →* F) u) = 0 := by
-  have hproj := coe_simpleTransfer_map_algebraMap_mul h (degreeOneEquiv (.ofMul a))
-    (degreeOneEquiv (.ofMul u)) 0 (by simp [hau])
-  simpa [simpleTransfer_degreeOneEquiv] using hproj.symm
-
 /-- If `g` is a monic irreducible divisor of `X ^ M - 1` of degree `d`, then
 `{α}{α ^ d g(α⁻¹)} = 0`: the second entry is the norm of `1 - ξ α` for a root `ξ` of `g`. -/
 private theorem ofUnit_mul_ofUnit_eq_zero_of_irreducible {M : ℕ} (hM : IsUnit (M : O)) {a : O}
@@ -267,10 +259,11 @@ private theorem ofUnit_mul_ofUnit_eq_zero_of_irreducible {M : ℕ} (hM : IsUnit 
   have hu0 : 1 - IntermediateField.AdjoinSimple.gen F ξ * algebraMap F F⟮ξ⟯ α ≠ 0 := fun h0 ↦
     e.ne_zero (by rw [← hN, h0, Algebra.norm_zero])
   rw [show e = Units.map (Algebra.norm F : F⟮ξ⟯ →* F) (Units.mk0 _ hu0) from Units.ext hN.symm]
-  exact ofUnit_mul_ofUnit_norm_eq_zero hint <|
+  -- `{α, N(u)}` is the transfer of `{α, u}`, which vanishes
+  rw [← coe_simpleTransfer_eq_ofUnit_mul_ofUnit_norm hint α _ 0 (Eq.symm <|
     ofUnit_mul_ofUnit_eq_zero_of_pow_eq_one hM ha (ξ := Units.ofPowEqOne _ M hξM hM0)
       (by rw [Units.coe_map, MonoidHom.coe_ofClass, hα, ← IsScalarTower.algebraMap_apply])
-      (Units.pow_ofPowEqOne _ _) (by simp)
+      (Units.pow_ofPowEqOne _ _) (by simp)), map_zero, ZeroMemClass.coe_zero]
 
 /-- If `f` is a monic divisor of `X ^ M - 1` of degree `d`, then `{α}{α ^ d f(α⁻¹)} = 0`, by
 factoring `f` into irreducible polynomials. -/
@@ -700,6 +693,30 @@ theorem serreMap_eq_zero_iff_milnorResidue_eq_zero [Finite (ResidueField v.valua
   rw [milnorSpecialization_apply] at h
   rw [SerreAlgebra.ext_iff, milnorResidue_apply, h, SerreAlgebra.fst_zero, SerreAlgebra.snd_zero,
     and_iff_right rfl]
+
+include hm in
+/-- **The kernel of the tame symbol on `K₂` is uniquely `m`-divisible** if the valuation ring of `v`
+is henselian with finite residue field `k`, some element has order one, and `m` is invertible in
+`k`: multiplication by `m` is bijective on the kernel of `∂_v : K₂(F) → kˣ`. -/
+theorem bijective_nsmul_ker_tameSymbolHom [Finite (ResidueField v.valuationSubring)]
+    (h : ∃ t : Fˣ, v.ord (t : F) = 1) :
+    Function.Bijective fun x : v.tameSymbolHom.ker ↦ m • x := by
+  obtain ⟨t, ht⟩ := h
+  have key (x : SymbolGroup F) :
+      v.serreMap t ht ((degreeTwoEquiv F).symm x) = 0 ↔ x ∈ v.tameSymbolHom.ker := by
+    rw [v.serreMap_eq_zero_iff_milnorResidue_eq_zero t ht le_rfl (Subtype.property _),
+      milnorResidue_degreeTwoEquiv_symm, ofUnit_eq_zero, toMul_eq_one, AddMonoidHom.mem_ker]
+  refine ⟨fun x y hxy ↦ Subtype.ext ((degreeTwoEquiv F).symm.injective (Subtype.ext ?_)),
+    fun ⟨x, hx⟩ ↦ ?_⟩
+  · refine v.eq_of_serreMap_eq_of_nsmul_eq t ht hm
+      (((key _).2 x.property).trans ((key _).2 y.property).symm) ?_
+    simpa using congrArg (fun z : v.tameSymbolHom.ker ↦
+      ((degreeTwoEquiv F).symm (z : SymbolGroup F) : MilnorK F)) hxy
+  · obtain ⟨y, hyn, hy, hyx⟩ := v.exists_nsmul_eq_of_serreMap_eq_zero t ht hm
+      (Subtype.property _) ((key x).2 hx)
+    refine ⟨⟨degreeTwoEquiv F ⟨y, hyn⟩, (key _).1 (by simpa using hy)⟩, Subtype.ext ?_⟩
+    rw [AddSubgroup.coe_nsmul, ← map_nsmul, ← LinearEquiv.eq_symm_apply]
+    exact Subtype.ext hyx
 
 /-- **Unique divisibility in degrees `n ≥ 3`**: if the valuation ring of a rank one discrete
 valuation `v` on `F` is henselian with finite residue field `k` and `m` is invertible in `k`,

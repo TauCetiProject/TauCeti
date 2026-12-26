@@ -56,7 +56,7 @@ theorem norm_extensionEmbedding_ideleInfiniteCoord (w : InfinitePlace E) (x : U)
       extensionEmbeddingOfIsReal (IsTotallyReal.isReal v) (a : v.Completion)) hcoord
     rw [Units.val_one, map_one, TauCeti.Algebra.coe_normUnits,
       extensionEmbeddingOfIsReal_norm_of_isRamified
-        (isRamified_iff.mpr ⟨IsTotallyComplex.isComplex w, IsTotallyReal.isReal v⟩),
+        (w.isRamified_of_isTotallyComplex E⁺),
       Complex.normSq_eq_norm_sq] at h
     nlinarith [norm_nonneg (extensionEmbedding w (w.ideleInfiniteCoord x.val : w.Completion))]
   · intro a ha
@@ -113,7 +113,7 @@ theorem exists_normOneCircleCoord_eq (z : InfinitePlace E → Circle) :
       apply (extensionEmbeddingOfIsReal (IsTotallyReal.isReal v)).injective
       rw [Units.val_one, map_one, Algebra.coe_normUnits,
         extensionEmbeddingOfIsReal_norm_of_isRamified
-          (isRamified_iff.mpr ⟨IsTotallyComplex.isComplex w, IsTotallyReal.isReal v⟩),
+          (w.isRamified_of_isTotallyComplex E⁺),
         hu, Circle.normSq_coe]
     rw [hn, map_one]
   let x : IdeleGroup (𝓞 E) E := ∏ w, IdeleGroup.ofCompletion (𝓞 E) E w (u w)
