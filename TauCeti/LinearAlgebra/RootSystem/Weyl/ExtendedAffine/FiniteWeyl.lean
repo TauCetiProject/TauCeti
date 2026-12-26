@@ -17,6 +17,10 @@ the stabilizer of the origin (`RootPairing.mem_range_weylGroupToExtendedAffine_i
 embedding is equivariant for the conjugation actions of the automorphisms of `P` preserving a base
 (`RootPairing.weylGroupToExtendedAffine_conjWeylGroup`).
 
+Conversely the linear part of an element of `W_ext` is the action of a unique element of `W`, its
+finite part. This is a homomorphism `W_ext →* W` (`RootPairing.extendedAffineWeylGroupToWeylGroup`),
+a retraction of the embedding, and it is equivariant for the same automorphisms.
+
 For a root datum, a root pairing over `ℤ`, the extended affine Weyl group is `N ⋊ W`. Every element
 is uniquely a product `w tₓ` with `w ∈ W` and `tₓ` the translation by a cocharacter `x`
 (`RootPairing.exists_weylGroupToExtendedAffine_mul_cocharacterTranslation_eq` and
@@ -25,6 +29,7 @@ is uniquely a product `w tₓ` with `w ∈ W` and `tₓ` the translation by a co
 ## Main definitions
 
 * `RootPairing.weylGroupToExtendedAffine`: the embedding `W →* W_ext`.
+* `RootPairing.extendedAffineWeylGroupToWeylGroup`: the projection `W_ext →* W` to the finite part.
 
 ## References
 
@@ -82,11 +87,80 @@ theorem weylGroupToExtendedAffine_conjWeylGroup {b : P.Base} (δ : b.basedAut) (
     simp only [coe_weylGroupToExtendedAffine, coe_conjExtendedAffineWeylGroup_apply,
       Base.coe_conjWeylGroup_apply, map_mul, map_inv]
 
+/-- **The finite part** of an element of the extended affine Weyl group: the element of the Weyl
+group which acts on the coweight space by its linear part. This is a retraction of the embedding
+of the Weyl group (`RootPairing.extendedAffineWeylGroupToWeylGroup_weylGroupToExtendedAffine`). -/
+noncomputable def extendedAffineWeylGroupToWeylGroup : P.extendedAffineWeylGroup →* P.weylGroup :=
+  P.weylGroupMulEquivCoreflectionGroup.symm.toMonoidHom.comp
+    ((AffineEquiv.linearHom.comp P.extendedAffineWeylGroup.subtype).codRestrict _
+      fun f ↦ by simpa using (P.mem_extendedAffineWeylGroup_iff.mp f.property).1)
+
+/-- The finite part of `f` acts on the coweight space by the linear part of `f`. -/
+@[simp]
+theorem coweightEquiv_symm_extendedAffineWeylGroupToWeylGroup (f : P.extendedAffineWeylGroup) :
+    (P.extendedAffineWeylGroupToWeylGroup f : P.Aut).coweightEquiv.symm = f.val.linear := by
+  rw [← coe_weylGroupMulEquivCoreflectionGroup_apply]
+  simp [extendedAffineWeylGroupToWeylGroup]
+
+/-- An element `w` of the Weyl group is the finite part of `f` exactly when `w` acts on the
+coweight space by the linear part of `f`. -/
+theorem extendedAffineWeylGroupToWeylGroup_eq_iff {f : P.extendedAffineWeylGroup}
+    {w : P.weylGroup} :
+    P.extendedAffineWeylGroupToWeylGroup f = w ↔
+      (w : P.Aut).coweightEquiv.symm = f.val.linear := by
+  refine ⟨fun h ↦ h ▸ P.coweightEquiv_symm_extendedAffineWeylGroupToWeylGroup f, fun h ↦ ?_⟩
+  refine P.weylGroupToExtendedAffine_injective (Subtype.ext <| AffineEquiv.ext fun x ↦ ?_)
+  simp [h]
+
+/-- The finite part of `f` is trivial exactly when `f` is a translation, that is when its linear
+part is the identity. -/
+theorem extendedAffineWeylGroupToWeylGroup_eq_one_iff {f : P.extendedAffineWeylGroup} :
+    P.extendedAffineWeylGroupToWeylGroup f = 1 ↔ f.val.linear = LinearEquiv.refl R N := by
+  rw [extendedAffineWeylGroupToWeylGroup_eq_iff, Subgroup.coe_one, ← linear_coweightAffineHom,
+    map_one, AffineEquiv.one_def, AffineEquiv.linear_refl, eq_comm]
+
+/-- The Weyl group is a retract of the extended affine Weyl group. -/
+@[simp]
+theorem extendedAffineWeylGroupToWeylGroup_weylGroupToExtendedAffine (w : P.weylGroup) :
+    P.extendedAffineWeylGroupToWeylGroup (P.weylGroupToExtendedAffine w) = w := by
+  simp [extendedAffineWeylGroupToWeylGroup_eq_iff]
+
+/-- The projection to the Weyl group is surjective. -/
+theorem extendedAffineWeylGroupToWeylGroup_surjective :
+    Surjective P.extendedAffineWeylGroupToWeylGroup :=
+  RightInverse.surjective P.extendedAffineWeylGroupToWeylGroup_weylGroupToExtendedAffine
+
+/-- The projection to the Weyl group is equivariant for the based automorphisms, which act on both
+groups by conjugation. -/
+theorem extendedAffineWeylGroupToWeylGroup_conjExtendedAffineWeylGroup {b : P.Base}
+    (δ : b.basedAut) (f : P.extendedAffineWeylGroup) :
+    P.extendedAffineWeylGroupToWeylGroup (P.conjExtendedAffineWeylGroup δ f) =
+      b.conjWeylGroup δ (P.extendedAffineWeylGroupToWeylGroup f) := by
+  rw [extendedAffineWeylGroupToWeylGroup_eq_iff, ← linear_coweightAffineHom]
+  simp only [Base.coe_conjWeylGroup_apply, coe_conjExtendedAffineWeylGroup_apply, map_mul, map_inv,
+    AffineEquiv.linear_mul, linear_coweightAffineHom,
+    coweightEquiv_symm_extendedAffineWeylGroupToWeylGroup]
+
+/-- The root functional `αⱼ` composed with the linear part of `f` is `α_{w⁻¹ j}`, for the finite
+part `w` of `f`. -/
+theorem root'_linear_extendedAffineWeylGroup (f : P.extendedAffineWeylGroup) (j : ι) (x : N) :
+    P.root' j (f.val.linear x) =
+      P.root' ((P.weylGroupToPerm (P.extendedAffineWeylGroupToWeylGroup f)).symm j) x := by
+  rw [← coweightEquiv_symm_extendedAffineWeylGroupToWeylGroup,
+    Equiv.root'_coweightEquiv_symm_apply]
+  simp
+
 end
 
 /-! ### Root data -/
 
 variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι ℤ M N}
+
+/-- The finite part of a translation is trivial. -/
+@[simp]
+theorem extendedAffineWeylGroupToWeylGroup_cocharacterTranslation (x : Multiplicative N) :
+    P.extendedAffineWeylGroupToWeylGroup (P.cocharacterTranslation x) = 1 :=
+  P.extendedAffineWeylGroupToWeylGroup_eq_one_iff.mpr (P.linear_cocharacterTranslation x)
 
 /-- **The commutation rule** `w tₓ = t_{w x} w`. -/
 theorem weylGroupToExtendedAffine_mul_cocharacterTranslation (w : P.weylGroup) (x : N) :
