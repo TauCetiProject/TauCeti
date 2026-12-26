@@ -669,14 +669,11 @@ theorem weightedRestrictedSubring.hasSum_of_monomials_self [NonarchimedeanRing A
   set t := fun ν ↦ algebraMap A (weightedRestrictedSubring T hT) (a ν) *
     ∏ i, weightedX T hT i ^ ν i with ht
   have hcoe (ν) : (t ν : MvPowerSeries (Fin k) A) = MvPowerSeries.monomial ν (a ν) := by
-    rw [← MvPolynomial.coe_monomial, MvPolynomial.monomial_eq,
-      Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _,
-      ← MvPolynomial.coeToMvPowerSeries.ringHom_apply, map_mul, map_prod]
+    rw [MvPowerSeries.monomial_eq', Finsupp.prod_pow]
     simp [ht, algebraMap_weightedRestrictedSubring]
   rw [HasSum, SummationFilter.unconditional_filter, ← tendsto_sub_nhds_zero_iff]
   refine (hasBasis_nhds_zero_weightedTopology hT).tendsto_right_iff.mpr fun U _ ↦ ?_
-  have hfin := Filter.eventually_cofinite.mp
-    (isWeightedRestricted_iff.mp (mem_weightedRestrictedSubring.mp f.property) U)
+  have hfin := (mem_weightedRestrictedSubring.mp f.property).finite_coeff_notMem U
   filter_upwards [Filter.eventually_ge_atTop hfin.toFinset] with S hS
   refine mem_weightedNhd.mpr fun μ ↦ ?_
   have hsum : MvPowerSeries.coeff μ ((∑ ν ∈ S, t ν - f : weightedRestrictedSubring T hT) :
