@@ -43,6 +43,8 @@ by `R √(2 log #K)`. The unit-ball bound `√(2 log #K)` is the case `R = 1`.
   width `0`.
 * `Set.gaussianWidth_convexHull`, `Set.gaussianWidth_closure`: the width does not change under
   convex hull and closure.
+* `Set.integrable_realSupportFunction_stdGaussian`: for bounded `K` the supremum of `⟪g, u⟫` over
+  `u ∈ K` is integrable.
 * `DenseRange.tendsto_integral_sup'_inner_gaussianWidth`: finite samples of a dense sequence
   recover the width of a bounded set.
 * `Submodule.gaussianWidth_inter_sphere`, `Set.gaussianWidth_sphere`: the width of the unit sphere
@@ -129,6 +131,14 @@ omit [BorelSpace E] in
 @[simp]
 theorem gaussianWidth_closure (K : Set E) : (closure K).gaussianWidth = K.gaussianWidth := by
   simp only [gaussianWidth_eq_integral_realSupportFunction, realSupportFunction_closure]
+
+/-- The support function of a bounded set is integrable under the standard Gaussian measure. -/
+theorem integrable_realSupportFunction_stdGaussian {K : Set E} (hK : Bornology.IsBounded K) :
+    Integrable K.realSupportFunction (stdGaussian E) := by
+  obtain ⟨R, hR0, hR⟩ := hK.subset_closedBall_lt 0 0
+  refine (IsGaussian.integrable_id.norm.const_mul R).mono'
+    (continuous_realSupportFunction hK).aestronglyMeasurable (ae_of_all _ fun g ↦ ?_)
+  simpa using abs_realSupportFunction_sub_le_of_subset_closedBall hR hR0.le g 0
 
 end Set
 
