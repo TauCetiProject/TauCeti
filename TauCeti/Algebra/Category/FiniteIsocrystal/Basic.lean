@@ -483,10 +483,12 @@ variable {ι : Type w} [Finite ι] {D D' : ι → FiniteIsocrystal.{max w u} σ}
 def piMapIso (R : ∀ i, D i ≅ D' i) : pi D ≅ pi D' :=
   isoMk (LinearEquiv.piCongrRight fun i => (isoEquivLinearEquiv (R i)).val) fun x => by
     funext i
-    -- Both sides are the image of `Φ (x i)` under `R i`.
-    exact (congrArg (isoEquivLinearEquiv (R i)).val (piFrobenius_apply D x i)).trans
-      (((isoEquivLinearEquiv (R i)).property (x i)).trans
-        (piFrobenius_apply D' (fun j => (isoEquivLinearEquiv (R j)).val (x j)) i).symm)
+    -- By definition, the Frobenius of `pi` is `piFrobenius` and `LinearEquiv.piCongrRight`
+    -- applies its `i`-th equivalence in the coordinate `i`; `change` uses both equalities.
+    change (isoEquivLinearEquiv (R i)).val (piFrobenius D x i) =
+      piFrobenius D' (fun j => (isoEquivLinearEquiv (R j)).val (x j)) i
+    rw [piFrobenius_apply, piFrobenius_apply]
+    exact (isoEquivLinearEquiv (R i)).property (x i)
 
 /-- `piMapIso R` applies `R i` in the coordinate `i`. -/
 @[simp]
@@ -578,12 +580,12 @@ def piIsoPiPi (hn : n = g * k) :
   isoMk ((LinearEquiv.funCongrLeft L D (finProdFinEquiv.trans (finCongr hn.symm))).trans
     (LinearEquiv.curry L D (Fin g) (Fin k))) fun x => by
       funext i j
-      let y (i : Fin g) (j : Fin k) : D := x (Fin.cast hn.symm (finProdFinEquiv (i, j)))
-      -- Both sides are `Φ (y i j)`.
-      have h := congrArg (fun z : Fin k → D => z j)
-        (piFrobenius_apply (fun _ : Fin g => pi fun _ : Fin k => D) y i)
-      exact (piFrobenius_apply (fun _ : Fin n => D) x _).trans
-        (h.trans (piFrobenius_apply (fun _ : Fin k => D) (y i) j)).symm
+      -- By definition, the Frobenius of `pi` is `piFrobenius`, also in the nested sum, and the
+      -- equivalence reads the coordinate `(i, j)` at `finProdFinEquiv (i, j)`.
+      change piFrobenius (fun _ : Fin n => D) x (Fin.cast hn.symm (finProdFinEquiv (i, j))) =
+        piFrobenius (fun _ : Fin k => D)
+          (fun l => x (Fin.cast hn.symm (finProdFinEquiv (i, l)))) j
+      rw [piFrobenius_apply, piFrobenius_apply]
 
 /-- The coordinate `(i, j)` of the image of `x` under `piIsoPiPi` is the coordinate of `x` with
 index `finProdFinEquiv (i, j)`. -/

@@ -94,7 +94,7 @@ noncomputable def standardBlockReducedPiIsoOfMatrix (hσπ : σ π = π) {s : �
   -- `r / q.den * q.num = s` and `r / q.den * q.den = r`.
   standardBlockPiIsoOfMatrix hσπ B hB hBσ ≪≫ eqToIso (by
     subst hq
-    rw [Rat.natCast_div_den_mul_num s (NeZero.ne r), Rat.natCast_div_den_mul_den s (NeZero.ne r)])
+    rw [Rat.natCast_div_den_mul_num s (NeZero.ne r), Rat.natCast_div_den_mul_den s r])
 
 /-- For `q = s / r`, the isomorphism `standardBlockReducedPiIsoOfMatrix` sends `e_0` in the `j`-th
 summand `D(q.num, q.den)` to `∑_m (π ^ (-(q.num m)) * B m j) • e_(q.den m)` in `D(s, r)`. -/
@@ -113,7 +113,7 @@ theorem standardBlockReducedPiIsoOfMatrix_hom_hom_single_single_zero (hσπ : σ
     exact Rat.natCast_div_den_mul_num s (NeZero.ne r)
   have hr : r / q.den * q.den = r := by
     subst hq
-    exact Rat.natCast_div_den_mul_den s (NeZero.ne r)
+    exact Rat.natCast_div_den_mul_den s r
   have hidx (m : Fin (r / q.den)) :
       Fin.cast hr (finProdFinEquiv (m, 0)) = ((q.den * m : ℕ) : Fin r) := by
     have hlt : q.den * (m : ℕ) < r :=
