@@ -38,6 +38,11 @@ smooth of relative dimension `n`. For `n = 1`, such as the smooth locus of a nod
 this is the hypothesis under which a section through the smooth locus is a relative effective
 Cartier divisor.
 
+On the source, the relative dimension of a smooth morphism is locally constant: the points near
+which it is smooth of relative dimension `n` form an open and closed subset, since two relative
+dimensions near the same point agree. This is what lets a relative dimension over a cofiltered
+limit pass to a finite stage.
+
 For a smooth morphism whose fibres are irreducible, such as a smooth morphism with geometrically
 connected fibres, the fibre dimension is a locally constant function on the target. Near a point
 of the source the morphism is smooth of some relative dimension `n`, and an irreducible fibre
@@ -55,6 +60,8 @@ dimension `n`.
   not they are irreducible.
 * `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_smoothLocus_ι_comp`: a morphism of
   pure relative dimension `n` is smooth of relative dimension `n` on its smooth locus.
+* `AlgebraicGeometry.Scheme.Hom.isClopen_setOf_smoothOfRelativeDimension_ι_comp`: the points near
+  which a smooth morphism is smooth of relative dimension `n` form an open and closed subset.
 * `AlgebraicGeometry.SmoothOfRelativeDimension.of_comp_surjective`: if `g` is surjective and smooth
   of relative dimension `m`, `f` is locally of finite presentation, and `g ≫ f` is smooth of
   relative dimension `m + n`, then `f` is smooth of relative dimension `n`.
@@ -177,6 +184,21 @@ theorem relativeDimension_eq_of_etale {Y X S : Scheme.{u}} {n₁ n₂ : ℕ}
   have : Smooth ((u ⁻¹ᵁ U₁).ι ≫ u ≫ g) := SmoothOfRelativeDimension.smooth n₁ _
   have : Smooth (W₂.ι ≫ u ≫ g) := SmoothOfRelativeDimension.smooth n₂ _
   exact (u ≫ g).relativeDimension_eq_of_mem (n₁ := n₁) (n₂ := n₂) (u.mem_preimage.mpr hzU) hzW
+
+/-- **The relative dimension of a smooth morphism is locally constant.** For a smooth morphism `f`,
+the points of the source with an open neighbourhood on which `f` is smooth of relative dimension
+`n` form an open and closed subset. -/
+theorem isClopen_setOf_smoothOfRelativeDimension_ι_comp {X S : Scheme.{u}} (f : X ⟶ S) [Smooth f]
+    (n : ℕ) : IsClopen {x : X | ∃ V : X.Opens, x ∈ V ∧ SmoothOfRelativeDimension n (V.ι ≫ f)} := by
+  refine ⟨isOpen_compl_iff.mp (isOpen_iff_forall_mem_open.mpr fun x hx ↦ ?_),
+    isOpen_iff_forall_mem_open.mpr fun x ⟨V, hxV, hV⟩ ↦ ⟨V, fun y hy ↦ ⟨V, hy, hV⟩, V.isOpen, hxV⟩⟩
+  -- Near `x` the morphism `f` has some relative dimension `k`, which is not `n`, and it has
+  -- relative dimension `k` near every point of that neighbourhood.
+  obtain ⟨V, k, hxV, hk⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth x
+  refine ⟨V, fun y hyV ⟨W, hyW, hW⟩ ↦ hx ⟨V, hxV, ?_⟩, V.isOpen, hxV⟩
+  have := SmoothOfRelativeDimension.smooth k (V.ι ≫ f)
+  have := SmoothOfRelativeDimension.smooth n (W.ι ≫ f)
+  rwa [f.relativeDimension_eq_of_mem (n₁ := k) (n₂ := n) hyV hyW] at hk
 
 end AlgebraicGeometry.Scheme.Hom
 
