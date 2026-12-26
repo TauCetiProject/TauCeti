@@ -8,10 +8,6 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Tower
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Simple
-import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Criteria
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
 /-!
@@ -23,9 +19,8 @@ can appear over extensions. Geometric simplicity is invariant under
 algebraic extension and under isogeny. In particular, one may pass to a finite extension
 and replace a geometrically simple factor by an isogenous variety there.
 
-The dimension criterion for proper subvarieties and the isogeny argument work in every
-characteristic. For the reverse isogeny we use `IsIsogeny.exists_comp_eq_mulBy_deg`,
-the integral quasi-inverse of Milne, *Abelian Varieties* (2008), I, Remark 8.6.
+Every abelian variety of dimension one is geometrically simple. These results hold in
+every characteristic, including for inseparable isogenies.
 -/
 
 public section
@@ -38,59 +33,7 @@ universe u
 
 open scoped Hom
 
-variable {K : Type u} [Field K] {A B : AbelianVariety K} {L : Type u} [Field L] [Algebra K L]
-
-/-- Simplicity descends along every extension of the ground field. -/
-theorem IsSimple.of_baseChange (h : (A.baseChange L).IsSimple) : A.IsSimple := by
-  have hA := topologicalKrullDim_eq_of_isPullback_Spec_map_of_field (A.isPullback_baseChangeπ L)
-  refine ⟨fun hz ↦ h.dim_ne_zero (hA.trans hz), fun {B} i hi ↦ ?_⟩
-  have hB := topologicalKrullDim_eq_of_isPullback_Spec_map_of_field (B.isPullback_baseChangeπ L)
-  rcases h.dim_eq_zero_or_isIso (Hom.baseChange i L) inferInstance with hz | hiso
-  · exact .inl (hB.symm.trans hz)
-  · right
-    by_contra hn
-    have he := dim_eq_of_iso (asIso (Hom.baseChange i L))
-    exact (dim_lt_of_isClosedImmersion_of_not_isIso i hn).ne (hB.symm.trans (he.trans hA))
-
-/-- Simplicity over an algebraically closed extension implies simplicity over every
-algebraic extension of the ground field. -/
-theorem IsSimple.baseChange_of_isAlgClosed {M : Type u} [Field M] [Algebra K M] [IsAlgClosed M]
-    (h : (A.baseChange M).IsSimple) (L : Type u) [Field L] [Algebra K L]
-    [Algebra.IsAlgebraic K L] : (A.baseChange L).IsSimple := by
-  let i : L →ₐ[K] M := IsAlgClosed.lift
-  let _ := i.toAlgebra
-  have : IsScalarTower K L M := IsScalarTower.of_algebraMap_eq fun x ↦ (i.commutes x).symm
-  exact (h.of_iso (A.baseChangeTowerIso L M).symm).of_baseChange
-
-/-- The source of an isogeny onto a simple abelian variety is simple. -/
-theorem IsSimple.of_isIsogeny (h : B.IsSimple) {f : A ⟶ B} (hf : IsIsogeny f) :
-    A.IsSimple := by
-  refine ⟨hf.dim_eq ▸ h.dim_ne_zero, fun {C} i hi ↦ ?_⟩
-  by_cases hz : C.dim = 0
-  · exact .inl hz
-  right
-  -- A positive-dimensional subvariety cannot map to zero under a finite homomorphism.
-  have hne : i ≫ f ≠ 1 := by
-    intro he
-    have := hf.isFinite
-    have hfin : IsFinite (Hom.toSchemeHom (i ≫ f)) := by
-      rw [Hom.toSchemeHom_comp]
-      infer_instance
-    rw [he, Hom.toSchemeHom_one] at hfin
-    exact hz ((isFinite_toOver_hom_iff C).mp (IsFinite.of_comp _ B.zeroSection))
-  by_contra hn
-  exact (dim_lt_of_isClosedImmersion_of_not_isIso i hn).not_ge
-    (hf.dim_eq.le.trans (h.dim_le_of_ne_one hne))
-
-/-- Isogenous abelian varieties are simple simultaneously. -/
-theorem IsIsogeny.isSimple_iff {f : A ⟶ B} (hf : IsIsogeny f) :
-    A.IsSimple ↔ B.IsSimple := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.of_isIsogeny hf⟩
-  obtain ⟨g, hfg, -⟩ := hf.exists_comp_eq_mulBy_deg
-  have hcomp : IsIsogeny (f ≫ g) := by
-    rw [hfg]
-    exact isIsogeny_mulBy A (Int.natCast_ne_zero.mpr (deg_pos hf).ne')
-  exact h.of_isIsogeny ((isIsogeny_comp_iff f g hf.dim_eq.ge).mp hcomp).2
+variable {K : Type u} [Field K] {A B : AbelianVariety K}
 
 /-- An abelian variety is geometrically simple if it is simple over an algebraic closure. -/
 def IsGeomSimple (A : AbelianVariety K) : Prop :=
@@ -132,7 +75,7 @@ theorem isGeomSimple_of_dim_eq_one (h : A.dim = 1) : A.IsGeomSimple :=
     ((topologicalKrullDim_eq_of_isPullback_Spec_map_of_field
       (A.isPullback_baseChangeπ (AlgebraicClosure K))).trans h))
 
-/-- The trivial abelian variety is excluded by the positive dimension condition. -/
+/-- The trivial abelian variety is not geometrically simple. -/
 @[simp]
 theorem not_isGeomSimple_trivial : ¬ (trivial K).IsGeomSimple :=
   fun h ↦ not_isSimple_trivial h.isSimple
