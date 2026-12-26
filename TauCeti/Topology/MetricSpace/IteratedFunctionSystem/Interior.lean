@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
 
-import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 import TauCeti.MeasureTheory.Covering.Besicovitch
 import TauCeti.MeasureTheory.Measure.DisjointUnion
@@ -138,27 +137,6 @@ protected theorem IsSimilarity.isOpenMap (hF : F.IsSimilarity) (i : ι) : IsOpen
 
 variable [MeasurableSpace E] [BorelSpace E]
 
-/-- **Uniformly porous sets are null.** Let `μ` be an additive Haar measure on a finite-dimensional
-real normed space and let `δ > 0`. If around every point every small closed ball, of radius `r`,
-contains a ball of radius `δ * r` that misses `s`, then `μ s = 0`. -/
-private theorem measure_eq_zero_of_forall_exists_ball_subset_closedBall_sdiff (μ : Measure E)
-    [μ.IsAddHaarMeasure] {s : Set E} {δ : ℝ} (hδ : 0 < δ)
-    (h : ∀ x, ∀ᶠ r in 𝓝[>] 0, ∃ y, ball y (δ * r) ⊆ closedBall x r \ s) : μ s = 0 := by
-  -- `s` fills at most the fraction `1 - δ ^ n` of every small ball.
-  have hδn : 0 < ENNReal.ofReal (δ ^ finrank ℝ E) := ENNReal.ofReal_pos.2 (by positivity)
-  refine measure_eq_zero_of_forall_measure_inter_closedBall_le μ s
-    (ENNReal.sub_lt_self ENNReal.one_ne_top one_ne_zero hδn.ne') fun x ↦ ?_
-  filter_upwards [h x, self_mem_nhdsWithin] with r ⟨y, hy⟩ (hr : 0 < r)
-  have hball : μ (ball y (δ * r)) = ENNReal.ofReal (δ ^ finrank ℝ E) * μ (closedBall x r) := by
-    rw [Measure.addHaar_ball_mul_of_pos _ _ hδ, Measure.addHaar_closedBall _ _ hr.le,
-      Measure.addHaar_ball_of_pos _ _ hr]
-  rw [ENNReal.sub_mul fun _ _ ↦ measure_closedBall_lt_top.ne, one_mul, ← hball]
-  refine ENNReal.le_sub_of_add_le_right measure_ball_lt_top.ne ?_
-  have hdisj : Disjoint (s ∩ closedBall x r) (ball y (δ * r)) :=
-    disjoint_left.2 fun z hz hzy ↦ (hy hzy).2 hz.1
-  rw [← measure_union hdisj measurableSet_ball]
-  exact measure_mono (union_subset inter_subset_right (hy.trans sdiff_subset))
-
 namespace IsAttractor
 
 variable [Fintype ι]
@@ -224,7 +202,8 @@ theorem interior_nonempty_iff_hausdorffMeasure_pos (hK : F.IsAttractor K) (hF : 
   by_contra hK₀
   obtain ⟨δ, hδ, h⟩ := hK.exists_pos_forall_exists_ball_subset_ball_sdiff hF hs hpos
     (not_nonempty_iff_eq_empty.1 hK₀)
-  refine hpos.ne' (measure_eq_zero_of_forall_exists_ball_subset_closedBall_sdiff _ hδ fun x ↦ ?_)
+  refine hpos.ne' (measure_eq_zero_of_forall_exists_ball_subset_closedBall_sdiff _ fun x _ ↦
+    ⟨δ, hδ, Eventually.frequently ?_⟩)
   filter_upwards [Ioo_mem_nhdsGT one_pos] with r ⟨hr₀, hr₁⟩
   lift r to ℝ≥0 using hr₀.le
   obtain ⟨y, hy⟩ := h r (by exact_mod_cast hr₀) (by exact_mod_cast hr₁) x
