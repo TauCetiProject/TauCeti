@@ -246,29 +246,6 @@ private theorem exists_conj_of_projectedAxis_homotopic
         rw [congr_fun hlift 1, axisTraversal_one_eq_smul_zero h', mul_smul]
   exact ⟨a, eq_mul_inv_iff_mul_eq.mpr hmul⟩
 
-/-- Two frames conjugating the same nontrivial dilation to the same element differ by a
-dilation on the right. -/
-private theorem exists_eq_mul_dilation_of_conj_dilation_eq {p q : PSL(2, ℝ)} {L : ℝ}
-    (hL : L ≠ 0) (h : p * ↑(dilation L) * p⁻¹ = q * ↑(dilation L) * q⁻¹) :
-    ∃ s : ℝ, p = q * ↑(dilation s) := by
-  have hframe : (q⁻¹ * p) * ↑(dilation L) * (q⁻¹ * p)⁻¹ = (dilation L : PSL(2, ℝ)) := calc
-    _ = q⁻¹ * (p * ↑(dilation L) * p⁻¹) * q := by group
-    _ = q⁻¹ * (q * ↑(dilation L) * q⁻¹) * q := by rw [h]
-    _ = _ := by group
-  rcases exists_eq_dilation_or_antidiag_of_conj_dilation hL (Or.inl hframe) with
-    ⟨s, hs⟩ | ⟨X, hX, h₀₀, h₁₁⟩
-  · exact ⟨s, inv_mul_eq_iff_eq_mul.mp hs⟩
-  · -- An antidiagonal change of frame reverses the dilation.
-    have hd : (dilation L : PSL(2, ℝ)) = ↑(dilation (-L)) := calc
-      _ = (q⁻¹ * p) * ↑(dilation L) * (q⁻¹ * p)⁻¹ := hframe.symm
-      _ = ↑(X * dilation L * X⁻¹) := by
-        rw [← hX, QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv]
-      _ = _ := by rw [conj_dilation_eq_dilation_neg L h₀₀ h₁₁]
-    have hline : geodesicLine 1 L = geodesicLine 1 (-L) := by
-      simpa only [UpperHalfPlane.pslMk_smul, ← geodesicLine_one_eq_dilation_smul_I] using
-        congrArg (fun k : PSL(2, ℝ) ↦ k • UpperHalfPlane.I) hd
-    exact (hL (CharZero.eq_neg_self_iff.mp (geodesicLine_injective 1 hline))).elim
-
 /-- Freely homotopic projected oriented axes have the same positive traversal period and
 their unit-speed parametrizations agree up to a shift of the real parameter. The homotopy
 compares the two circles by the linear rescaling of their periods. -/
