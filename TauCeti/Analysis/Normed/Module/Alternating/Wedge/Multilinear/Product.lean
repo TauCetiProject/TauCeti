@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Basic
+public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Pow
+public import TauCeti.Analysis.Normed.Module.Multilinear.Pairing
 public import TauCeti.Topology.Algebra.Module.Multilinear.Symmetrize
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Data.Int.Order.Units
@@ -46,6 +47,9 @@ two places agree (`ContinuousMultilinearMap.multilinearWedge_eq_zero_of_odd`).
   degree the signs disappear (`ContinuousMultilinearMap.symmetrize_multilinearWedge_of_even`).
 * `ContinuousMultilinearMap.symmetrize_multilinearWedge_const_of_even`: in even degree,
   `f(φ ∧ ⋯ ∧ φ)` depends only on the symmetrization of `f`.
+* `ContinuousMultilinearMap.pairedWedge_multilinearWedgePow_apply`,
+  `ContinuousMultilinearMap.symmetrize_multilinearWedgePow_of_even`: the two rules for the powers
+  `f(φ ∧ ⋯ ∧ φ)`, as forms of degree `m * k`.
 * `ContinuousMultilinearMap.multilinearWedge_eq_zero_of_odd`: in odd degree, `f(φ₁ ∧ ⋯ ∧ φ_k)`
   vanishes if `f` is symmetric in two arguments at which the forms agree.
 
@@ -115,6 +119,26 @@ theorem pairedWedge_multilinearWedge (μ : W₁ →L[ℝ] W₂ →L[ℝ] W₃)
     inv_smul_smul₀ (by positivity)]
 
 end Product
+
+/-- **Multiplicativity of the powers `f(φ ∧ ⋯ ∧ φ)`**: the wedge of `f(φ ∧ ⋯ ∧ φ)` and
+`g(φ ∧ ⋯ ∧ φ)` paired by `μ` is `h(φ ∧ ⋯ ∧ φ)` for `h(x, y) = μ(f(x), g(y))`, after identifying
+the degrees `m * k + m * l` and `m * (k + l)`. -/
+theorem pairedWedge_multilinearWedgePow_apply {k l m : ℕ} {V W₁ W₂ W₃ : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W₁] [NormedSpace ℝ W₁]
+    [NormedAddCommGroup W₂] [NormedSpace ℝ W₂] [NormedAddCommGroup W₃] [NormedSpace ℝ W₃]
+    (μ : W₁ →L[ℝ] W₂ →L[ℝ] W₃) (f : V [×k]→L[ℝ] W₁) (g : V [×l]→L[ℝ] W₂)
+    (φ : E [⋀^Fin m]→L[ℝ] V) (v : Fin (m * k + m * l) → E) :
+    ContinuousAlternatingMap.pairedWedge μ μ.continuous₂ (f.multilinearWedgePow φ)
+        (g.multilinearWedgePow φ) v =
+      (f.pairFinAdd μ g).multilinearWedgePow φ (v ∘ Fin.cast (Nat.mul_add m k l)) := by
+  have hdeg (j : ℕ) : ∑ _i : Fin j, m = m * j := by simp [mul_comm]
+  rw [ContinuousAlternatingMap.pairedWedge_apply_of_eq_cast μ μ.continuous₂ (hdeg k) (hdeg l)
+      (multilinearWedgePow_apply_eq_multilinearWedge f φ (hdeg k))
+      (multilinearWedgePow_apply_eq_multilinearWedge g φ (hdeg l)),
+    multilinearWedgePow_apply_eq_multilinearWedge _ φ (hdeg (k + l))]
+  -- The two sides index the vectors through composites of casts of `Fin`, which agree on values.
+  exact pairedWedge_multilinearWedge (V := fun _ ↦ V) (n := fun _ ↦ m) μ f g (f.pairFinAdd μ g)
+    (pairFinAdd_apply μ f g) (fun _ ↦ φ) _
 
 /-! ### Graded symmetry -/
 
@@ -198,6 +222,18 @@ theorem symmetrize_multilinearWedge_const_of_even (hm : Even m) (f : V [×k]→L
   rw [symmetrize_multilinearWedge_of_even hm, sum_const (s := (univ : Finset (Perm (Fin k)))),
     card_univ, Fintype.card_perm, Fintype.card_fin, ← Nat.cast_smul_eq_nsmul ℝ,
     inv_smul_smul₀ (by positivity)]
+
+/-- **In even degree the power `f(φ ∧ ⋯ ∧ φ)`, of degree `m * k`, depends only on the
+symmetrization of `f`**. -/
+theorem symmetrize_multilinearWedgePow_of_even {V W : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W] (hm : Even m) (f : V [×k]→L[ℝ] W)
+    (φ : E [⋀^Fin m]→L[ℝ] V) :
+    (symmetrize ℝ (Fin k) V W f).multilinearWedgePow φ = f.multilinearWedgePow φ := by
+  have hdeg : ∑ _i : Fin k, m = m * k := by simp [mul_comm]
+  ext v
+  rw [multilinearWedgePow_apply_eq_multilinearWedge _ φ hdeg,
+    multilinearWedgePow_apply_eq_multilinearWedge _ φ hdeg,
+    symmetrize_multilinearWedge_const_of_even hm]
 
 /-- In odd degree, `f(φ₁ ∧ ⋯ ∧ φ_k)` vanishes if `f` does not change when two of its arguments are
 exchanged and the forms in these two places are equal. In particular `f(φ ∧ ⋯ ∧ φ) = 0` for `f`

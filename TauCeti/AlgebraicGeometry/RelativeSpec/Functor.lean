@@ -58,8 +58,16 @@ variable {A B C : CommMon X.Modules}
 /-- The relative spectrum of an algebra morphism, contravariant in the algebra. -/
 def _root_.CategoryTheory.CommMon.relativeSpecMap (f : A ⟶ B) :
     B.relativeSpec ⟶ A.relativeSpec :=
-  colimMap (Functor.whiskerRight
-    (((toOpensFunctor X).op.whiskerLeft (CommMon.sectionsPresheafMap f)).rightOp) Scheme.Spec)
+  relativeGluingDataMap A.coequifibered_toSectionsPresheaf B.coequifibered_toSectionsPresheaf
+    ((toOpensFunctor X).op.whiskerLeft (CommMon.sectionsPresheafMap f))
+
+/-- The map of relative spectra is the morphism of glued schemes induced by the algebra morphism on
+sections over the affine opens. -/
+lemma _root_.CategoryTheory.CommMon.relativeSpecMap_def (f : A ⟶ B) :
+    CommMon.relativeSpecMap f =
+      relativeGluingDataMap A.coequifibered_toSectionsPresheaf B.coequifibered_toSectionsPresheaf
+        ((toOpensFunctor X).op.whiskerLeft (CommMon.sectionsPresheafMap f)) :=
+  (rfl)
 
 /-- On an affine chart, the relative-spectrum map is Spec of the algebra map on sections. -/
 @[reassoc (attr := simp)]
@@ -68,15 +76,10 @@ lemma _root_.CategoryTheory.CommMon.relativeSpecCover_f_relativeSpecMap
     B.relativeSpecCover.f U ≫ CommMon.relativeSpecMap f =
       Spec.map (CommRingCat.ofHom (CommMon.sectionsAlgHom f U.val).toRingHom) ≫
         A.relativeSpecCover.f U := by
-  let α : B.relativeSpecGluingData.functor ⟶ A.relativeSpecGluingData.functor :=
-    Functor.whiskerRight
-      (((toOpensFunctor X).op.whiskerLeft (CommMon.sectionsPresheafMap f)).rightOp) Scheme.Spec
-  have hα : α.app U =
-      Spec.map (CommRingCat.ofHom (CommMon.sectionsAlgHom f U.val).toRingHom) := by
-    dsimp only [α, Functor.whiskerRight_app, NatTrans.rightOp_app, Functor.whiskerLeft_app]
-    rw [CommMon.sectionsPresheafMap_app]
-    rfl
-  exact (ι_colimMap α U).trans (congrArg (· ≫ A.relativeSpecCover.f U) hα)
+  refine (relativeGluingData_cover_f_relativeGluingDataMap A.coequifibered_toSectionsPresheaf
+    B.coequifibered_toSectionsPresheaf _ U).trans ?_
+  rw [Functor.whiskerLeft_app]
+  exact congrArg (Spec.map · ≫ A.relativeSpecCover.f U) (CommMon.sectionsPresheafMap_app f _)
 
 /-- Maps out of a relative spectrum are determined on its affine charts. -/
 @[ext]
@@ -89,80 +92,21 @@ lemma _root_.CategoryTheory.CommMon.relativeSpec_hom_ext (A : CommMon X.Modules)
 /-- The relative-spectrum map commutes with the structure morphism to the base. -/
 @[reassoc (attr := simp)]
 lemma _root_.CategoryTheory.CommMon.relativeSpecMap_relativeSpecToBase (f : A ⟶ B) :
-    CommMon.relativeSpecMap f ≫ A.relativeSpecToBase = B.relativeSpecToBase := by
-  apply B.relativeSpec_hom_ext
-  intro U
-  let fU := CommRingCat.ofHom (CommMon.sectionsAlgHom f U.val).toRingHom
-  -- Rebind chart inclusions at their explicit spectrum source, rather than the
-  -- definitionally equal object of the open cover.
-  let ιA : Spec (CommRingCat.of Γ(A.X, U.val)) ⟶ A.relativeSpec := A.relativeSpecCover.f U
-  let ιB : Spec (CommRingCat.of Γ(B.X, U.val)) ⟶ B.relativeSpec := B.relativeSpecCover.f U
-  let aU : CommRingCat.of Γ(X, U.val) ⟶ CommRingCat.of Γ(A.X, U.val) :=
-    A.toSectionsPresheaf.app (op U.val)
-  let bU : CommRingCat.of Γ(X, U.val) ⟶ CommRingCat.of Γ(B.X, U.val) :=
-    B.toSectionsPresheaf.app (op U.val)
-  let pU : Spec (CommRingCat.of Γ(X, U.val)) ⟶ X := U.property.fromSpec
-  have hab : aU ≫ fU = bU := by
-    have h := NatTrans.congr_app (CommMon.toSectionsPresheaf_comp_sectionsPresheafMap f) (op U.val)
-    rw [NatTrans.comp_app, CommMon.sectionsPresheafMap_app] at h
-    exact h
-  exact calc
-    ιB ≫ (CommMon.relativeSpecMap f ≫ A.relativeSpecToBase) =
-        (ιB ≫ CommMon.relativeSpecMap f) ≫ A.relativeSpecToBase :=
-      (Category.assoc _ _ _).symm
-    _ = (Spec.map fU ≫ ιA) ≫ A.relativeSpecToBase :=
-      congrArg (· ≫ A.relativeSpecToBase) (CommMon.relativeSpecCover_f_relativeSpecMap f U)
-    _ = Spec.map fU ≫ (Spec.map aU ≫ pU) :=
-      (Category.assoc _ _ _).trans (congrArg (Spec.map fU ≫ ·)
-        (A.relativeSpecCover_f_relativeSpecToBase U))
-    _ = Spec.map (aU ≫ fU) ≫ pU :=
-      (Spec.map_comp_assoc _ _ _).symm
-    _ = Spec.map bU ≫ pU :=
-      congrArg (fun h ↦ Spec.map h ≫ pU) hab
-    _ = ιB ≫ B.relativeSpecToBase :=
-      (B.relativeSpecCover_f_relativeSpecToBase U).symm
+    CommMon.relativeSpecMap f ≫ A.relativeSpecToBase = B.relativeSpecToBase :=
+  relativeGluingDataMap_toBase _ _ (by
+    rw [← Functor.whiskerLeft_comp, CommMon.toSectionsPresheaf_comp_sectionsPresheafMap])
 
 @[simp]
 lemma _root_.CategoryTheory.CommMon.relativeSpecMap_id (A : CommMon X.Modules)
     [A.X.IsQuasicoherent] : CommMon.relativeSpecMap (𝟙 A) = 𝟙 A.relativeSpec := by
-  apply A.relativeSpec_hom_ext
-  intro U
-  simp only [CommMon.relativeSpecCover_f_relativeSpecMap, Category.comp_id]
-  have h : CommRingCat.ofHom (CommMon.sectionsAlgHom (𝟙 A) U.val).toRingHom =
-      𝟙 (CommRingCat.of Γ(A.X, U.val)) := by
-    rw [CommMon.sectionsAlgHom_id]
-    ext x
-    simp
-  rw [h, Spec.map_id]
-  exact Category.id_comp _
+  rw [CommMon.relativeSpecMap, CommMon.sectionsPresheafMap_id, Functor.whiskerLeft_id']
+  exact relativeGluingDataMap_id _
 
 @[simp]
 lemma _root_.CategoryTheory.CommMon.relativeSpecMap_comp (f : A ⟶ B) (g : B ⟶ C) :
     CommMon.relativeSpecMap (f ≫ g) = CommMon.relativeSpecMap g ≫ CommMon.relativeSpecMap f := by
-  apply C.relativeSpec_hom_ext
-  intro U
-  let fU := CommRingCat.ofHom (CommMon.sectionsAlgHom f U.val).toRingHom
-  let gU := CommRingCat.ofHom (CommMon.sectionsAlgHom g U.val).toRingHom
-  have hU : CommRingCat.ofHom (CommMon.sectionsAlgHom (f ≫ g) U.val).toRingHom = fU ≫ gU := by
-    rw [CommMon.sectionsAlgHom_comp]
-    ext x
-    simp [fU, gU]
-  -- Explicit sources keep the spectrum formulas independent of the cover's
-  -- object accessor when composing chart maps.
-  let ιA : Spec (CommRingCat.of Γ(A.X, U.val)) ⟶ A.relativeSpec := A.relativeSpecCover.f U
-  let ιB : Spec (CommRingCat.of Γ(B.X, U.val)) ⟶ B.relativeSpec := B.relativeSpecCover.f U
-  let ιC : Spec (CommRingCat.of Γ(C.X, U.val)) ⟶ C.relativeSpec := C.relativeSpecCover.f U
-  exact calc
-    ιC ≫ CommMon.relativeSpecMap (f ≫ g) =
-        Spec.map (fU ≫ gU) ≫ ιA :=
-      (CommMon.relativeSpecCover_f_relativeSpecMap (f ≫ g) U).trans
-        (congrArg (fun h ↦ Spec.map h ≫ ιA) hU)
-    _ = Spec.map gU ≫ (Spec.map fU ≫ ιA) :=
-      Spec.map_comp_assoc _ _ _
-    _ = Spec.map gU ≫ (ιB ≫ CommMon.relativeSpecMap f) :=
-      congrArg (Spec.map gU ≫ ·) (CommMon.relativeSpecCover_f_relativeSpecMap f U).symm
-    _ = ιC ≫ (CommMon.relativeSpecMap g ≫ CommMon.relativeSpecMap f) :=
-      (CommMon.relativeSpecCover_f_relativeSpecMap_assoc g U _).symm
+  rw [CommMon.relativeSpecMap, CommMon.sectionsPresheafMap_comp, Functor.whiskerLeft_comp]
+  exact (relativeGluingDataMap_comp ..).symm
 
 /-- The relative spectrum of an isomorphism of algebras is an isomorphism. -/
 instance _root_.CategoryTheory.CommMon.isIso_relativeSpecMap (f : A ⟶ B) [IsIso f] :

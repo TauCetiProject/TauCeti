@@ -67,6 +67,8 @@ All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 * `setOf_exists_smul_crossSection_range_ad_eq`: `G • Y_p⁺ = μ₊⁻¹(star p)`.
 * `isOpen_setOf_exists_mem_stabilizer_apply_smul_eq`: `Y_p⁺` is open in `Y_p` when the action map
   `G ×_{G_p} Y_p → M` is locally injective.
+* `eventually_exists_mem_stabilizer_apply_smul_eq`: for nondegenerate `σ`, the points of `Y_p`
+  near a point with value `B p`, for `p` in the closed chamber, lie in `Y_p⁺`.
 * `exists_partialDiffeomorph_liftRightTranslation_crossSection_range_ad`: the `G`-equivariant
   diffeomorphism `G ×_{G_p} Y_p⁺ ≅ μ₊⁻¹(star p)`.
 
@@ -332,6 +334,35 @@ theorem isOpen_setOf_exists_mem_stabilizer_apply_smul_eq
     hinj hc (fun i hi ↦ hq₀' ▸ hpq₀ i hi) (hU.trans inf_le_left) hg₀K hcg).and
       (eventually_mem_set.2 (le_principal_iff.mp (hU.trans inf_le_right)))).exists
   exact hzV ⟨c z, hcz, _, (hD.chamberMap hT hB hsep hF ht hX μ z).property, hOz, hc z⟩
+
+include hD hT hB hsep hF ht hX in
+/-- **Near a point over `p`, the cross-section lies in `Y_p⁺`.** Let `σ` be nondegenerate, let `p`
+be a point of the closed Weyl chamber and `z` a point of the symplectic cross-section `Y_p` along
+the image of `ad p` with `μ z = B p`. For `y` in `Y_p` near `z`, some `k` in the coadjoint
+stabilizer `G_p` of `B p` moves `y` to a point with value `B q`, for a point `q` of the closed Weyl
+chamber in the open star of `p`. -/
+theorem eventually_exists_mem_stabilizer_apply_smul_eq [T2Space M] [I'.Boundaryless]
+    (hσ : σ.IsNondegenerate) (hp : p ∈ closedChamber α X)
+    (z : {x : M //
+      x ∈ h.kirillovOpens (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)) ∧
+        μ x ∈ (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)).dualAnnihilator})
+    (hz : μ z = B p) :
+    ∀ᶠ y : {x : M //
+      x ∈ h.kirillovOpens (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)) ∧
+        μ x ∈ (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)).dualAnnihilator} in 𝓝 z,
+      ∃ k ∈ (coadjointRepresentation ℝ I G).stabilizer (B p), ∃ q ∈ closedChamber α X,
+        (∀ i, α i p ≠ 0 → α i q ≠ 0) ∧ μ (k • (y : M)) = B q := by
+  let : TopologicalSpace (Dual ℝ (GroupLieAlgebra I G)) := moduleTopology ℝ _
+  have : IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G)) := ⟨rfl⟩
+  have hopen := hD.isOpen_setOf_exists_mem_stabilizer_apply_smul_eq hT hB hsep hF ht hX p h (by
+    -- The charts of the balanced product `G ×_{G_p} Y_p` and of `G_p` are not instances: the local
+    -- diffeomorphism supplies them, as in `isOpenMap_liftRightTranslation_crossSection_range_ad`.
+    apply +allowSynthFailures IsLocalHomeomorph.isLocallyInjective
+    apply +allowSynthFailures IsLocalDiffeomorph.isLocalHomeomorph
+    exact h.isLocalDiffeomorph_liftRightTranslation_crossSection_range_ad hσ hB hsep p
+      (EmbeddedLieSubgroupData.ofIsClosed (I := I)
+        (isClosed_stabilizer_coadjointRepresentation I (B p))) rfl)
+  exact hopen.mem_nhds ⟨1, one_mem _, p, hp, fun _ hi ↦ hi, by rwa [one_smul]⟩
 
 include hD hT hB hsep hF ht hX in
 /-- **The symplectic cross-section at `p`: `G ×_{G_p} Y_p⁺ ≅ μ₊⁻¹(star p)`.** Let `G_p` be the

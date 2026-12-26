@@ -21,7 +21,9 @@ If the function is bounded on the entire open disc, then
 `DifferentiableOn.norm_iteratedDeriv_le_of_forall_mem_ball_norm_le` gives the Cauchy estimate
 at the full radius without assuming continuity at the boundary, and
 `DifferentiableOn.norm_coeff_taylorSeries_le_of_forall_mem_ball_norm_le` gives the corresponding
-bound for `TauCeti.taylorSeries` coefficients.
+bound for `TauCeti.taylorSeries` coefficients. For a function continuous up to the boundary,
+`DiffContOnCl.norm_coeff_taylorSeries_le_of_forall_mem_sphere_norm_le` needs a bound on the boundary
+circle only.
 
 In several variables, `TauCeti.exists_norm_iteratedFDeriv_le_of_analyticOnNhd_ball` gives Cauchy
 estimates for all iterated derivatives at once: on concentric balls `closedBall c r ⊆ ball c R`
@@ -81,6 +83,20 @@ theorem DifferentiableOn.norm_coeff_taylorSeries_le_of_forall_mem_ball_norm_le
     ‖PowerSeries.coeff n (TauCeti.taylorSeries f c)‖ ≤ M / R ^ n := by
   rw [TauCeti.coeff_taylorSeries]
   exact hf.norm_iterate_dslope_le_of_forall_mem_ball_norm_le hR hM n
+
+/-- **Cauchy's estimate for Taylor coefficients from the boundary circle.** For a function into a
+complete normed algebra that is holomorphic on an open disc of radius `R > 0`, continuous on its
+closure and bounded by `M` on the boundary circle, the `n`-th coefficient of the Taylor series at
+the centre is bounded by `M / R ^ n`. -/
+theorem DiffContOnCl.norm_coeff_taylorSeries_le_of_forall_mem_sphere_norm_le
+    {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
+    {f : ℂ → A} {c : ℂ} {R M : ℝ} (hf : DiffContOnCl ℂ f (ball c R)) (hR : 0 < R)
+    (hM : ∀ z ∈ sphere c R, ‖f z‖ ≤ M) (n : ℕ) :
+    ‖PowerSeries.coeff n (TauCeti.taylorSeries f c)‖ ≤ M / R ^ n := by
+  have hle := Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le n hR hf hM
+  rw [← (hf.differentiableOn.analyticAt (ball_mem_nhds c hR)).factorial_smul_coeff_taylorSeries,
+    ← Nat.cast_smul_eq_nsmul ℂ, norm_smul, Complex.norm_natCast, mul_div_assoc] at hle
+  exact le_of_mul_le_mul_left hle (by positivity)
 
 /-- The norm of the `k`-th Taylor coefficient at the centre of a holomorphic disc is bounded by
 `M / r ^ k` at every strictly smaller positive radius `r`, with one `M` for all `k`. -/

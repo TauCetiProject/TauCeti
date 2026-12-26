@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RingTheory.QuotSMulTop
+public import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 public import TauCeti.RingTheory.QuotSMulTop
 
 /-!
@@ -27,7 +28,10 @@ of `k`, and reductions modulo the powers `Iⁿ` describe its `I`-adic topology.
 ## Main definitions
 
 * `Representation.quotSMulTop`: the representation induced by `ρ` on `V ⧸ r • V`.
-* `Representation.IntertwiningMap.quotSMulTop`: the reduction modulo `r` of an intertwining map.
+* `Representation.quotSMulTopMkQ`: the reduction map `V → V ⧸ r • V` as an intertwining map.
+* `Representation.IntertwiningMap.quotSMulTop`: the reduction modulo `r` of an intertwining map,
+  compatible with the reduction maps
+  (`Representation.IntertwiningMap.quotSMulTop_comp_quotSMulTopMkQ`).
 * `Representation.smulTopSubrepresentation`: the subrepresentation `I • V` for an ideal `I`.
 * `Representation.quotientSMulTop`, `Representation.IntertwiningMap.quotientSMulTop`: the
   reductions modulo an ideal `I`, on `V ⧸ I • V`.
@@ -83,6 +87,29 @@ theorem quotSMulTop_apply_mk (ρ : Representation k G V) (r : k) (g : G) (x : V)
     ρ.quotSMulTop r g (Submodule.Quotient.mk x) = Submodule.Quotient.mk (ρ g x) :=
   (rfl)
 
+/-- The reduction map `V → V ⧸ r • V`, as an intertwining map from `ρ` to `ρ.quotSMulTop r`: the
+quotient map `Subrepresentation.mkQ` by the subrepresentation `r • V`. -/
+noncomputable def quotSMulTopMkQ (ρ : Representation k G V) (r : k) :
+    IntertwiningMap ρ (ρ.quotSMulTop r) :=
+  Subrepresentation.mkQ ⟨r • ⊤, fun g _ h ↦ ρ.smul_top_le_comap_smul_top r g h⟩
+
+/-- `ρ.quotSMulTopMkQ r` sends `x` to its class modulo `r • V`. -/
+@[simp]
+theorem quotSMulTopMkQ_apply (ρ : Representation k G V) (r : k) (x : V) :
+    ρ.quotSMulTopMkQ r x = Submodule.Quotient.mk x :=
+  congrFun (Subrepresentation.coe_mkQ _) x
+
+/-- The linear map underlying `ρ.quotSMulTopMkQ r` is the quotient map `Submodule.mkQ`. -/
+@[simp]
+theorem toLinearMap_quotSMulTopMkQ (ρ : Representation k G V) (r : k) :
+    (ρ.quotSMulTopMkQ r).toLinearMap = (r • ⊤ : Submodule k V).mkQ :=
+  Subrepresentation.toLinearMap_mkQ _
+
+/-- The reduction map `V → V ⧸ r • V` is surjective. -/
+theorem quotSMulTopMkQ_surjective (ρ : Representation k G V) (r : k) :
+    Function.Surjective (ρ.quotSMulTopMkQ r) :=
+  Subrepresentation.mkQ_surjective _
+
 namespace IntertwiningMap
 
 variable {W : Type*} [AddCommGroup W] [Module k W] {ρ : Representation k G V}
@@ -101,6 +128,12 @@ noncomputable def quotSMulTop (f : IntertwiningMap ρ σ) (r : k) :
 theorem toLinearMap_quotSMulTop (f : IntertwiningMap ρ σ) (r : k) :
     (f.quotSMulTop r).toLinearMap = QuotSMulTop.map r f.toLinearMap :=
   (rfl)
+
+/-- Reducing an intertwining map modulo `r` is compatible with the reduction maps: the square
+formed by `f`, `f.quotSMulTop r` and the two maps `quotSMulTopMkQ r` commutes. -/
+theorem quotSMulTop_comp_quotSMulTopMkQ (f : IntertwiningMap ρ σ) (r : k) :
+    (f.quotSMulTop r).comp (ρ.quotSMulTopMkQ r) = (σ.quotSMulTopMkQ r).comp f :=
+  IntertwiningMap.ext (LinearMap.ext fun _ ↦ by simp)
 
 end IntertwiningMap
 

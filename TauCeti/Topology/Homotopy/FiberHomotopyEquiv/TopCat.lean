@@ -55,10 +55,10 @@ theorem ofHom_pullbackTopCat_toFun (Φ : FiberHomotopyEquiv p.hom p'.hom) (g : B
   -- Both sides send `(c, e)` to `(c, Φ e)`; on the shared carrier, `simpa` reads the components
   -- of `Φ.pullbackTopCat g` off `Φ.pullback g` and compares them with
   -- `TopCat.coe_pullbackMapOfCompEq_apply`.
-  · simpa [pullbackTopCat] using
+  · simpa [pullbackTopCat, Function.Pullback.fst] using
       (congrArg Prod.fst (TopCat.coe_pullbackMapOfCompEq_apply g _ x)).symm
-  · simpa [pullbackTopCat] using (congrArg Prod.snd (TopCat.coe_pullbackMapOfCompEq_apply
-      (f := TopCat.ofHom Φ.toFun) g _ x)).symm
+  · simpa [pullbackTopCat, Function.Pullback.snd] using (congrArg Prod.snd
+      (TopCat.coe_pullbackMapOfCompEq_apply (f := TopCat.ofHom Φ.toFun) g _ x)).symm
 
 /-- The inverse map of the base change `TauCeti.FiberHomotopyEquiv.pullbackTopCat` of a fibre
 homotopy equivalence `Φ` along `g` is the map `B' ×_B E' ⟶ B' ×_B E` of the pullbacks in
@@ -70,9 +70,9 @@ theorem ofHom_pullbackTopCat_invFun (Φ : FiberHomotopyEquiv p.hom p'.hom) (g : 
         (TopCat.hom_ext Φ.comp_invFun) := by
   ext x
   -- As for `ofHom_pullbackTopCat_toFun`, both sides send `(c, e')` to `(c, Φ⁻¹ e')`.
-  · simpa [pullbackTopCat] using
+  · simpa [pullbackTopCat, Function.Pullback.fst] using
       (congrArg Prod.fst (TopCat.coe_pullbackMapOfCompEq_apply g _ x)).symm
-  · simpa [pullbackTopCat] using (congrArg Prod.snd (TopCat.coe_pullbackMapOfCompEq_apply
-      (f := TopCat.ofHom Φ.invFun) g _ x)).symm
+  · simpa [pullbackTopCat, Function.Pullback.snd] using (congrArg Prod.snd
+      (TopCat.coe_pullbackMapOfCompEq_apply (f := TopCat.ofHom Φ.invFun) g _ x)).symm
 
 end TauCeti.FiberHomotopyEquiv

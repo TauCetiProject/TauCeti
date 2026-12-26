@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Basic
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Local
-import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
@@ -27,7 +26,8 @@ has none; the diffeotopy is read off at the times `τ ∈ [0, 1]` and the depths
 
 These are the motions which reparametrize the depth of a smooth collar, by a function of the depth
 alone in `TauCeti.SmoothCollar.exists_diffeotopy_final_apply_eq_shrink`, and by a function which
-also depends on the boundary point in `TauCeti.SmoothCollar.exists_diffeotopy_final_apply_eq`.
+also depends on the boundary point in
+`TauCeti.SmoothCollar.exists_diffeotopy_final_apply_eq_of_isClosed`.
 
 ## Main results
 
@@ -146,34 +146,13 @@ theorem exists_diffeotopy_depth_of_deriv_pos [CompleteSpace E] [IsManifold I k B
     · exact Filter.tendsto_id.congr' ((Filter.eventually_le_atBot (-a)).mono
         fun t ht ↦ (hfa z t ((le_neg_of_le_neg ht).trans (neg_le_abs t))).symm)
   have h1 (z : ℝ × B) : f (z, 1) = 1 := hfa z 1 (by simpa using ha.le)
-  -- The family is a diffeomorphism of `(ℝ × B) × ℝ` over `ℝ × B`, by the inverse function theorem.
-  have hloc := isLocalDiffeomorph_fst_prodMk hf hk fun q ↦ by
-    have h := (differentiableAt_of_deriv_ne_zero (hd q.1 q.2).ne').hasDerivAt
-    rw [mfderiv_eq_fderiv, (h.hasFDerivAt_equiv (hd q.1 q.2).ne').fderiv]
-    simp only [ContinuousLinearMap.isInvertible_equiv_comp,
-      ContinuousLinearMap.isInvertible_comp_equiv, ContinuousLinearMap.isInvertible_equiv]
-  have hbij : Bijective fun q : (ℝ × B) × ℝ ↦ (q.1, f q) := by
-    refine ⟨fun q r h ↦ ?_, fun q ↦ ?_⟩
-    · obtain ⟨h₁, h₂⟩ := Prod.mk.inj h
-      obtain ⟨z, t⟩ := q
-      obtain rfl : z = r.1 := h₁
-      exact Prod.ext rfl ((hmono _).injective h₂)
-    · obtain ⟨t, ht⟩ := hsurj q.1 q.2
-      exact ⟨(q.1, t), Prod.ext rfl ht⟩
-  let Ψ := hloc.diffeomorphOfBijective hbij
-  have hΨ (q) : (((Ψ.symm q).1, f (Ψ.symm q)) : (ℝ × B) × ℝ) = q :=
-    (congrFun (hloc.coe_diffeomorphOfBijective hbij) _).symm.trans (Ψ.apply_symm_apply q)
-  have hfg (z : ℝ × B) (t : ℝ) : f (z, (Ψ.symm (z, t)).2) = t := by
-    have h₁ : (Ψ.symm (z, t)).1 = z := congrArg Prod.fst (hΨ (z, t))
-    have h₂ : f (Ψ.symm (z, t)) = t := congrArg Prod.snd (hΨ (z, t))
-    rwa [← Prod.mk.eta (p := Ψ.symm (z, t)), h₁] at h₂
-  have hgf (z : ℝ × B) (t : ℝ) : (Ψ.symm (z, f (z, t))).2 = t := (hmono z).injective (hfg z _)
-  refine exists_diffeotopy_depth hf (contMDiff_snd.comp Ψ.symm.contMDiff)
+  obtain ⟨g, hg, hfg, hgf⟩ := exists_contMDiff_inverse_slices_of_deriv_pos hf hk hd hsurj
+  refine exists_diffeotopy_depth hf hg
     (fun s x t ht ↦ ?_) (fun s x t ht ↦ ?_)
     (fun s x ↦ ⟨fun t _ ↦ hgf (s, x) t, fun t _ ↦ hfg (s, x) t⟩) hf0
   · exact ⟨(hz (s, x)).symm.trans_le ((hmono _).monotone ht.1), (hmono _ ht.2).trans_eq (h1 _)⟩
   · refine ⟨(hmono (s, x)).le_iff_le.1 ?_, (hmono (s, x)).lt_iff_lt.1 ?_⟩
-    · simpa only [comp_apply, hfg, hz] using ht.1
-    · simpa only [comp_apply, hfg, h1] using ht.2
+    · simpa only [hfg, hz] using ht.1
+    · simpa only [hfg, h1] using ht.2
 
 end TauCeti.EuclideanHalfSpace

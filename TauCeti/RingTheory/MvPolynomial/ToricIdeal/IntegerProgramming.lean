@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Finsupp.PosExponent
 public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 public import TauCeti.RingTheory.MvPolynomial.ToricIdeal.Basic
+import TauCeti.LinearAlgebra.Matrix.MulVec.LinearCombination
 
 /-!
 # Standard monomials of toric ideals and integer programming
@@ -29,6 +31,8 @@ Traverso.
 
 * `MonomialOrder.mem_standardMonomials_toricIdeal_iff`: over a nontrivial ring, the standard
   monomials of the toric ideal are the least points of their fibres.
+* `MonomialOrder.notMem_standardMonomials_toricIdeal_of_mulVec_eq_zero`: over a nontrivial ring, if
+  `A v = 0` and `v⁻ ≺ v⁺`, then `v⁺` is not standard for the columns of the integer matrix `A`.
 * `MonomialOrder.exists_mem_standardMonomials_toricIdeal` and
   `MonomialOrder.eq_of_mem_standardMonomials_toricIdeal`: every fibre contains a standard
   monomial, and over a nontrivial ring at most one.
@@ -50,6 +54,7 @@ Traverso.
 public section
 
 open MvPolynomial TauCeti
+open scoped Matrix MonomialOrder
 
 namespace MonomialOrder
 
@@ -70,7 +75,7 @@ theorem mem_standardMonomials_toricIdeal_iff [Nontrivial R] {u : ι →₀ ℕ} 
     have hne : monomial u (1 : R) ≠ monomial v 1 :=
       (monomial_left_injective one_ne_zero).ne fun huv ↦ hlt.ne' (congrArg m.toSyn huv)
     refine hu _ (monomial_sub_monomial_mem_toricIdeal hv.symm) (sub_ne_zero.2 hne) ?_
-    rw [m.degree_sub_of_lt] <;> simp [m.degree_monomial, hlt]
+    exact (m.degree_monomial_sub_monomial_of_lt one_ne_zero 1 hlt).le
   · -- The leading exponent `d` of `p` has a smaller exponent `w` of `p` in its fibre, and then
     -- `u - d + w` is a point of the fibre of `u` below `u`.
     set d := m.degree p
@@ -90,6 +95,15 @@ theorem mem_standardMonomials_toricIdeal_iff [Nontrivial R] {u : ι →₀ ℕ} 
       rw [← map_add, tsub_add_cancel_of_le hle]
     rw [hu', map_add] at hfib
     exact (not_le.2 hlt) (le_of_add_le_add_left hfib)
+
+/-- Over a nontrivial commutative ring, if `A v = 0` and `v⁻ ≺ v⁺`, then the positive part `v⁺` is
+not a standard monomial of the toric ideal of the columns of `A`. -/
+theorem notMem_standardMonomials_toricIdeal_of_mulVec_eq_zero [Nontrivial R] [Fintype ι]
+    {κ : Type*} {A : Matrix κ ι ℤ} {v : ι → ℤ} (hv : A *ᵥ v = 0)
+    (hlt : posExponent (-v) ≺[m] posExponent v) :
+    posExponent v ∉ m.standardMonomials (toricIdeal R fun j i => A i j) := fun h ↦
+  hlt.not_ge <| m.mem_standardMonomials_toricIdeal_iff.1 h _
+    (Matrix.linearCombination_posExponent_eq_iff_mulVec_eq_zero.2 hv).symm
 
 /-- Over a nontrivial commutative ring, a fibre contains at most one standard monomial of the
 toric ideal: two standard monomials `u`, `v` with `A u = A v` are equal. -/

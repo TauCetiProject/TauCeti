@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.RandomWalk.Group.Expansion
 public import TauCeti.Analysis.Normed.Lp.DiscreteConvolution
+import TauCeti.Topology.Algebra.InfiniteSum.Group
 
 /-!
 # The Dirichlet form of a step measure on a group
@@ -80,14 +81,6 @@ theorem dirichletForm_nonneg {μ : G → ℝ} (h0 : ∀ g, 0 ≤ μ g) (f : G �
     0 ≤ dirichletForm μ f :=
   div_nonneg (tsum_nonneg fun s ↦ mul_nonneg (h0 s) (tsum_nonneg fun _ ↦ sq_nonneg _))
     zero_le_two
-
-/-- For a step `s`, the sum `∑ₓ F(sx, x)` over the edges `{x, sx}` is also `∑ₓ F(x, s⁻¹x)`, by
-the substitution `x ↦ sx`. -/
-private theorem tsum_mul_left_eq_tsum_inv_mul (F : G → G → ℝ) (s : G) :
-    ∑' x, F (s * x) x = ∑' x, F x (s⁻¹ * x) := by
-  have h := (Equiv.mulLeft s).tsum_eq fun x ↦ F x (s⁻¹ * x)
-  simp only [Equiv.coe_mulLeft, inv_mul_cancel_left] at h
-  exact h
 
 /-- For a square-summable `f`, a step `s` and a real `c`,
 `∑ₓ (f(s⁻¹x) + c f(x))² = (1 + c²) ‖f‖₂² + 2c ∑ₓ f(s⁻¹x) f(x)`. -/
