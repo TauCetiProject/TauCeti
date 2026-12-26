@@ -1,0 +1,181 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Asymptotics.RegularVariation.TruncatedMoment
+public import TauCeti.Probability.GaltonWatson.Kernel
+public import TauCeti.Probability.GaltonWatson.Tree
+import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.GaltonWatson.Forest
+import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
+import TauCeti.Probability.Independence.IdenticallyDistributed
+import TauCeti.Probability.LocalLimit.Stable.FirstHit
+import TauCeti.Probability.Moments.Tail.Basic
+import TauCeti.Probability.Moments.Tail.Nat
+
+/-!
+# The size of a critical Bienaymé–Galton–Watson tree in the Gaussian domain of attraction
+
+Let `ν` be a critical offspring law on `ℕ`, of mean `1` and span `d`, and let `T` be the
+Bienaymé–Galton–Watson (BGW) tree with offspring law `ν`. When `ν` has a finite variance
+`σ² > 0`, `n^(3/2) P(|T| = n) → d / √(2πσ²)` along `n ≡ 1 (mod d)`. When the variance is infinite,
+the same normalization gives the limit `0`. This file gives the exact order of `P(|T| = n)` for
+offspring laws in the Gaussian domain of attraction, with finite or infinite variance: if the
+truncated second moment `L₀` of the law of `ξ - 1`, with `ξ` of law `ν`, is slowly varying and
+`n L₀(a n) / a n² → v > 0`, then
+
+`n · a n · P(|T| = n) → d / √(2πv)` along `n ≡ 1 (mod d)`.
+
+For tails `k² ν (k, ∞) → v > 0` one can take `a n = √(n log n)`, so `n^(3/2) √(log n) P(|T| = n)`
+converges to `d / √(2πv)`: the infinite variance lowers `P(|T| = n)` by the factor `√(log n)`. This
+covers the laws with `k³ ν {k} → C > 0`, for which `v = C / 2`.
+
+The number of vertices of `T` has the law of the first time at which the walk with steps `ξ - 1`
+started at `1` is at `0`, and the limit is that of the first passage times of left-continuous walks
+in the Gaussian domain of attraction.
+
+## Main results
+
+* `MeasureTheory.Measure.tendsto_bgwLaw_vertexCount_of_truncSecondMoment`: the limit of
+  `n · a n · P(|T| = n)` for a slowly varying truncated second moment.
+* `MeasureTheory.Measure.tendsto_bgwLaw_vertexCount_of_tendsto_sq_mul_tail`: the limit of
+  `n · √(n log n) · P(|T| = n)` for tails of order `k⁻²`.
+* `MeasureTheory.Measure.tendsto_bgwLaw_vertexCount_of_tendsto_pow_three_mul_singleton`: the same
+  for point masses of order `k⁻³`, where `d = 1`.
+
+## References
+
+* I. Kortchemski, *A simple proof of Duquesne's theorem on contour processes of conditioned
+  Galton–Watson trees*, Séminaire de Probabilités XLV (2013), Lemma 1 (i), p. 544, for critical
+  offspring laws of span one in the domain of attraction of a stable law of index in `(1, 2]`.
+-/
+
+public section
+
+open Filter MeasureTheory ProbabilityTheory TauCeti TauCeti.Probability
+open scoped NNReal Topology
+
+namespace MeasureTheory.Measure
+
+variable (ν : Measure ℕ) [IsProbabilityMeasure ν] {v : ℝ≥0}
+
+/-- The law of the real number `x i - 1`, with `x i` of law `ν`. -/
+private theorem map_step :
+    (infinitePi fun _ : ℕ ↦ ν).map (fun x ↦ (((x 0 : ℤ) - 1 : ℤ) : ℝ)) =
+      ν.map fun k : ℕ ↦ (k : ℝ) - 1 := by
+  simpa [Function.comp_def] using
+    ((ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
+      (f := fun k : ℕ ↦ (k : ℝ) - 1) .of_discrete).map_eq 0
+
+variable {ν} in
+/-- For any norming `a`, the limit of `n · a n · P(τ = n)`, where `τ` is the first time at which the
+walk with steps `x i - 1` started at `1` is at `0`, is the limit of `n · a n · P(|T| = n)`. -/
+private theorem tendsto_bgwLaw_vertexCount_of_firstHit (hm : ν.offspringMean ≠ 0) {a : ℕ → ℝ}
+    (h : Tendsto (fun n : ℕ ↦ n * a n * (infinitePi fun _ : ℕ ↦ ν).real
+        {x | (∀ s < n, 0 < ((1 : ℕ) : ℤ) + ∑ i ∈ Finset.range s, ((x i : ℤ) - 1)) ∧
+          ((1 : ℕ) : ℤ) + ∑ i ∈ Finset.range n, ((x i : ℤ) - 1) = 0})
+      (atTop ⊓ 𝓟 {n : ℕ | (ν.offspringSpan : ℤ) ∣ (1 : ℕ) + n * (-1)})
+      (𝓝 (ν.offspringSpan * (1 : ℕ) * gaussianPDFReal 0 v 0))) :
+    Tendsto (fun j : ℕ ↦ ((ν.offspringSpan * j + 1 : ℕ) : ℝ) * a (ν.offspringSpan * j + 1) *
+        (bgwLaw ν).real {T : LocallyFiniteTree | T.vertexCount = (ν.offspringSpan * j + 1 : ℕ)})
+      atTop (𝓝 (ν.offspringSpan / √(2 * Real.pi * v))) := by
+  have hn : Tendsto (fun j : ℕ ↦ ν.offspringSpan * j + 1) atTop
+      (atTop ⊓ 𝓟 {n : ℕ | (ν.offspringSpan : ℤ) ∣ (1 : ℕ) + n * (-1)}) :=
+    tendsto_inf.2 ⟨tendsto_offspringSpan_mul_add_one hm,
+      tendsto_principal.2 (.of_forall fun j ↦ ⟨-j, by push_cast; ring⟩)⟩
+  have hlim := h.comp hn
+  rw [Nat.cast_one (R := ℝ), mul_one, gaussianPDFReal_self, ← div_eq_mul_inv] at hlim
+  refine hlim.congr fun j ↦ ?_
+  -- `P(|T| = n) = P(τ = n)`, by the depth-first exploration of the tree.
+  have hT := bgwForestLaw_sum_vertexCount_eq_firstHit ν 1 (ν.offspringSpan * j + 1)
+  simp only [Fin.sum_univ_one] at hT
+  rw [Function.comp_apply, measureReal_def (infinitePi _), ← hT, measureReal_def,
+    ← bgwForestLaw_one_preimage]
+  simp only [Set.mem_ofPred_eq]
+
+/-- **The size of a critical BGW tree in the Gaussian domain of attraction.** Let `ν` be a critical
+offspring law of span `d`, and suppose that the truncated second moment `L₀` of the law of `ξ - 1`,
+with `ξ` of law `ν`, is slowly varying. If `n L₀(a n) / a n² → v > 0`, then the number of vertices
+`|T|` of the BGW tree satisfies `n · a n · P(|T| = n) → d / √(2πv)` as `n = d j + 1 → ∞`. The
+variance of `ν` may be infinite. If it is a finite `σ² > 0`, one can take `a n = √n` and `v = σ²`.
+The law `δ₁`, for which `L₀ = 0`, does not satisfy the hypotheses. -/
+theorem tendsto_bgwLaw_vertexCount_of_truncSecondMoment (hcrit : ν.offspringMean = 1)
+    (hL : IsRegularlyVarying 0 (truncSecondMoment (ν.map fun k : ℕ ↦ (k : ℝ) - 1))) {a : ℕ → ℝ}
+    (hv : v ≠ 0)
+    (hav : Tendsto (fun n : ℕ ↦ n * truncSecondMoment (ν.map fun k : ℕ ↦ (k : ℝ) - 1) (a n) /
+      a n ^ 2) atTop (𝓝 v)) :
+    Tendsto (fun j : ℕ ↦ ((ν.offspringSpan * j + 1 : ℕ) : ℝ) * a (ν.offspringSpan * j + 1) *
+        (bgwLaw ν).real {T : LocallyFiniteTree | T.vertexCount = (ν.offspringSpan * j + 1 : ℕ)})
+      atTop (𝓝 (ν.offspringSpan / √(2 * Real.pi * v))) := by
+  have hm : ν.offspringMean ≠ 0 := by simp [hcrit]
+  -- A critical law not charging `0` is `δ₁`, whose steps are `0`.
+  have h0 : ν {0} ≠ 0 := fun h0 ↦ by
+    rw [eq_dirac_one_of_offspringMean_le_one hcrit.le h0, map_dirac' .of_discrete] at hav
+    refine hv (NNReal.coe_eq_zero.1 (tendsto_nhds_unique hav ?_))
+    classical simp [truncSecondMoment_def, setIntegral_dirac]
+  have hiid := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
+    (f := fun k : ℕ ↦ (k : ℤ) - 1) .of_discrete
+  exact tendsto_bgwLaw_vertexCount_of_firstHit hm
+    (hiid.iIndepFun.tendsto_mul_measureReal_firstHit_of_truncSecondMoment
+      (fun i ↦ hiid.identDistrib i 0)
+      (ae_of_all _ fun x ↦ by simp only [Function.comp_apply]; omega)
+      (hasMaximalSpan_map_sub_one_eval_infinitePi h0
+        (offspringSpan_pos_of_offspringMean_ne_zero hm).ne' 0)
+      (by rw [Function.comp_def, integral_sub_one_eval_infinitePi
+        (integrable_natCast_of_offspringMean_eq_one hcrit) 0,
+        integral_natCast_eq_one_of_offspringMean_eq_one hcrit, sub_self])
+      (by simpa only [Function.comp_apply, map_step] using hL) hv
+      (by simpa only [Function.comp_apply, map_step] using hav) 1)
+
+/-- **The size of a critical BGW tree, for offspring tails of order `k⁻²`.** Let `ν` be a critical
+offspring law of span `d` with `k² ν (k, ∞) → v > 0`. Then the number of vertices `|T|` of the BGW
+tree satisfies `n · √(n log n) · P(|T| = n) → d / √(2πv)` as `n = d j + 1 → ∞`. For `v = 0` the
+statement fails: a finite variance `σ² > 0` gives `v = 0` and the order `n^(-3/2)`. -/
+theorem tendsto_bgwLaw_vertexCount_of_tendsto_sq_mul_tail (hcrit : ν.offspringMean = 1)
+    (hv : v ≠ 0)
+    (htail : Tendsto (fun k : ℕ ↦ (k : ℝ) ^ 2 * ν.real (Set.Ioi k)) atTop (𝓝 v)) :
+    Tendsto (fun j : ℕ ↦ ((ν.offspringSpan * j + 1 : ℕ) : ℝ) *
+        √((ν.offspringSpan * j + 1 : ℕ) * Real.log (ν.offspringSpan * j + 1 : ℕ)) *
+        (bgwLaw ν).real {T : LocallyFiniteTree | T.vertexCount = (ν.offspringSpan * j + 1 : ℕ)})
+      atTop (𝓝 (ν.offspringSpan / √(2 * Real.pi * v))) := by
+  -- The tail of `|ξ - 1|` at real thresholds.
+  have hreal : Tendsto (fun x : ℝ ↦ x ^ (2 : ℝ) * ν.real {k : ℕ | x < |(k : ℝ)|}) atTop (𝓝 v) := by
+    simpa only [Nat.abs_cast] using
+      (tendsto_rpow_mul_measureReal_natCast_gt_iff ν).2 (by simpa only [Real.rpow_two] using htail)
+  have hstep := AEMeasurable.of_discrete.tendsto_rpow_mul_measureReal_map_sub_const two_pos hreal 1
+  simp only [Real.rpow_two] at hstep
+  exact tendsto_bgwLaw_vertexCount_of_truncSecondMoment ν hcrit
+    (hstep.isRegularlyVarying_truncSecondMoment (NNReal.coe_ne_zero.2 hv)) hv
+    hstep.natCast_mul_truncSecondMoment_sqrt_mul_log_div_sq
+
+/-- **The size of a critical BGW tree, for offspring probabilities of order `k⁻³`.** Let `ν` be a
+critical offspring law with `k³ ν {k} → C > 0`. Then the number of vertices `|T|` of the BGW tree
+satisfies `n · √(n log n) · P(|T| = n) → 1 / √(πC)` as `n → ∞`. The law has span `1`, since it
+charges all large integers, so `n` is not restricted to a residue class. -/
+theorem tendsto_bgwLaw_vertexCount_of_tendsto_pow_three_mul_singleton (hcrit : ν.offspringMean = 1)
+    {C : ℝ≥0} (hC : C ≠ 0)
+    (hatom : Tendsto (fun k : ℕ ↦ (k : ℝ) ^ 3 * ν.real {k}) atTop (𝓝 C)) :
+    Tendsto (fun n : ℕ ↦ n * √(n * Real.log n) *
+        (bgwLaw ν).real {T : LocallyFiniteTree | T.vertexCount = n})
+      atTop (𝓝 (√(Real.pi * C))⁻¹) := by
+  have hspan : ν.offspringSpan = 1 := by
+    have hne : ∀ᶠ k : ℕ in atTop, ν {k} ≠ 0 :=
+      (hatom.eventually_ne (NNReal.coe_ne_zero.2 hC)).mono fun k hk h ↦
+        hk (by simp [measureReal_def, h])
+    obtain ⟨k, hk, hk'⟩ := (hne.and ((tendsto_add_atTop_nat 1).eventually hne)).exists
+    exact Nat.dvd_one.1 ((Nat.dvd_add_right (offspringSpan_dvd hk)).1 (offspringSpan_dvd hk'))
+  have htail := Tendsto.rpow_mul_measureReal_Ioi (ν := ν) (α := 2) (C := C)
+    (hatom.congr fun k ↦ by norm_cast) two_pos.le
+  have h := tendsto_bgwLaw_vertexCount_of_tendsto_sq_mul_tail ν hcrit (v := C / 2) (by positivity)
+    (by simpa using htail)
+  have hconst : 2 * Real.pi * ((C / 2 : ℝ≥0) : ℝ) = Real.pi * C := by
+    push_cast
+    ring
+  rw [hspan, hconst, Nat.cast_one, one_div] at h
+  simp only [one_mul] at h
+  exact (tendsto_add_atTop_iff_nat 1).1 h
+
+end MeasureTheory.Measure

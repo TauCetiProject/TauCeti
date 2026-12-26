@@ -74,6 +74,7 @@ noncomputable def opEquivalenceCompHomologyFunctorIso (n : ℤ) :
       Functor.isoWhiskerRight (opEquivalenceCompQIso C) _ ≪≫ Functor.associator _ _ _ ≪≫
       Functor.isoWhiskerLeft _ (homologyFunctorFactors Cᵒᵖ n) ≪≫
       CochainComplex.opEquivalenceCompHomologyFunctorIso C n ≪≫
+      -- `(Q ⋙ H).op` and `Q.op ⋙ H.op` are equal by definition, so `Functor.opComp` is omitted.
       NatIso.op (homologyFunctorFactors C (-n)))
 
 variable {C} in

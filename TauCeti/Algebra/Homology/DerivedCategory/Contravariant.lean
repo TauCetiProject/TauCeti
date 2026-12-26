@@ -225,6 +225,7 @@ noncomputable def mapDerivedCategoryLeftOpRightOpIso :
   Localization.liftNatIso Q (HomologicalComplex.quasiIso C (.up ℤ))
     (Q ⋙ F.mapDerivedCategoryLeftOp.rightOp ⋙ (opEquivalence D).functor)
     (Q ⋙ F.mapDerivedCategory) _ _
+    -- The associators are omitted: they are identities, so the factors compose definitionally.
     (isoWhiskerRight h (opEquivalence D).functor ≪≫
       isoWhiskerLeft ((CochainComplex.opEquivalence C).functor ⋙
         F.leftOp.mapHomologicalComplex (.up ℤ)).rightOp (opEquivalenceCompQIso D) ≪≫
@@ -342,6 +343,7 @@ lemma isIso_mapDerivedCategoryLeftOp_unit_app_iff (K : DerivedCategory C) :
     rw [isIso_comp_right_iff]
     exact adj.isIso_mapDerivedCategory_unit_app_iff K
   rw [mapDerivedCategoryLeftOp_unit_app]
+  -- The goal differs from `h` only by unfolding `G.mapDerivedCategoryLeftOp`.
   exact h
 
 end CategoryTheory.Adjunction
