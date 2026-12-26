@@ -24,9 +24,13 @@ the native dual carrying the inverse-antipode contragredient action. On a reflex
 `TauCeti.BialgebraModule.leftDualEvalEquiv` is evaluation as an `H`-linear equivalence with the
 `S`-contragredient `TauCeti.BialgebraModule.Dual` of this left contragredient. It identifies the
 module with the right dual of its left dual, from which left duals of finite-dimensional
-modules are obtained. When the antipode is involutive (for example over a commutative or
-cocommutative Hopf algebra), `S⁻¹ = S`, and `TauCeti.BialgebraModule.leftDualEquivDual` identifies
-`LeftDual` with `Dual` as `H`-modules by the identity of the native dual.
+modules are obtained. When a unit `g` implements the square of the antipode, `S²(a) = g a g⁻¹`,
+then `S⁻¹(a) = g⁻¹ S(a) g`, and `TauCeti.BialgebraModule.unitLeftDualEquivDual` identifies
+`LeftDual` with `Dual` as `H`-modules by `ψ ↦ (m ↦ ψ(g⁻¹ m))`; for `U_q(sl₂)` the pivot `K⁻¹`
+gives `ψ ↦ (m ↦ ψ(K m))`. No finiteness is needed. When the antipode is involutive (for example
+over a commutative or cocommutative Hopf algebra), `S⁻¹ = S`, and
+`TauCeti.BialgebraModule.leftDualEquivDual` is the case `g = 1`, the identity of the native
+dual.
 
 The construction follows `AlgHom.hopfDual`, reusing Mathlib's
 `Module.Dual.transpose` and `Module.evalEquiv`. See C. Kassel,
@@ -204,6 +208,53 @@ instance [Module.Projective R (Module.Dual R M)] : Module.Projective R (LeftDual
 
 end Action
 
+section Pivot
+
+variable (R H M : Type*) [CommSemiring R] [Semiring H] [HopfAlgebra R H]
+  [AddCommMonoid M] [Module R M] [Module H M] [IsScalarTower R H M]
+  (hS : Function.Bijective (HopfAlgebra.antipode R : H →ₗ[R] H))
+
+/-- If the unit `g` implements the square of the antipode, `S²(a) = g a g⁻¹`, then
+`S⁻¹(a) = g⁻¹ S(a) g`, and `ψ ↦ (m ↦ ψ(g⁻¹ m))` is an `H`-linear equivalence from the
+inverse-antipode contragredient `LeftDual R H M hS` to the contragredient `Dual R H M`. Its inverse
+is `φ ↦ (m ↦ φ(g m))`. -/
+noncomputable def unitLeftDualEquivDual (g : Hˣ)
+    (hg : ∀ a : H, HopfAlgebra.antipode R (HopfAlgebra.antipode R a) = g * a * ↑g⁻¹) :
+    LeftDual R H M hS ≃ₗ[H] Dual R H M :=
+  { (leftDualEquiv R H M hS).trans
+      ((DistribMulAction.toLinearEquiv R M g⁻¹).dualMap.trans (dualEquiv R H M).symm) with
+    map_smul' a ψ := by
+      ext m
+      simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
+        RingHom.id_apply, dualEquiv_smul_apply, LinearEquiv.trans_apply,
+        LinearEquiv.apply_symm_apply, LinearEquiv.dualMap_apply, leftDualEquiv_smul_apply,
+        DistribMulAction.toLinearEquiv_apply]
+      rw [inverseAntipode_eq_of_antipode_antipode hS hg]
+      simp only [Units.smul_def]
+      rw [← mul_smul (↑g⁻¹ * HopfAlgebra.antipode R a * (g : H)) (↑g⁻¹ : H) m,
+        ← mul_smul (↑g⁻¹ : H) (HopfAlgebra.antipode R a) m]
+      simp [mul_assoc] }
+
+/-- The comparison sends `ψ` to the functional `m ↦ ψ(g⁻¹ m)`. -/
+@[simp]
+theorem dualEquiv_unitLeftDualEquivDual_apply (g : Hˣ)
+    (hg : ∀ a : H, HopfAlgebra.antipode R (HopfAlgebra.antipode R a) = g * a * ↑g⁻¹)
+    (ψ : LeftDual R H M hS) (m : M) :
+    dualEquiv R H M (unitLeftDualEquivDual R H M hS g hg ψ) m =
+      leftDualEquiv R H M hS ψ ((↑g⁻¹ : H) • m) := by
+  simp [unitLeftDualEquivDual, Units.smul_def]
+
+/-- The inverse comparison sends `φ` to the functional `m ↦ φ(g m)`. -/
+@[simp]
+theorem leftDualEquiv_unitLeftDualEquivDual_symm_apply (g : Hˣ)
+    (hg : ∀ a : H, HopfAlgebra.antipode R (HopfAlgebra.antipode R a) = g * a * ↑g⁻¹)
+    (φ : Dual R H M) (m : M) :
+    leftDualEquiv R H M hS ((unitLeftDualEquivDual R H M hS g hg).symm φ) m =
+      dualEquiv R H M φ ((g : H) • m) := by
+  simp [unitLeftDualEquivDual, Units.smul_def]
+
+end Pivot
+
 section Involutive
 
 variable (R H M : Type*) [CommSemiring R] [Semiring H] [HopfAlgebra R H]
@@ -211,14 +262,11 @@ variable (R H M : Type*) [CommSemiring R] [Semiring H] [HopfAlgebra R H]
 
 /-- When the antipode is involutive, `S⁻¹ = S`, so the inverse-antipode contragredient
 `LeftDual R H M hinv.bijective` agrees `H`-linearly with the contragredient `Dual R H M` by the
-identity of the underlying linear dual. -/
+identity of the underlying linear dual. This is `unitLeftDualEquivDual` for the unit `1`. -/
 noncomputable def leftDualEquivDual
     (hinv : Function.Involutive (HopfAlgebra.antipode R : H →ₗ[R] H)) :
     LeftDual R H M hinv.bijective ≃ₗ[H] Dual R H M :=
-  { (leftDualEquiv R H M hinv.bijective).trans (dualEquiv R H M).symm with
-    map_smul' h φ := by
-      ext m
-      simp [inverseAntipode_eq_antipode_of_involutive hinv] }
+  unitLeftDualEquivDual R H M hinv.bijective 1 (by simp [hinv _])
 
 /-- On underlying linear functionals, `leftDualEquivDual` is the identity. -/
 @[simp]
@@ -226,16 +274,18 @@ theorem dualEquiv_leftDualEquivDual
     (hinv : Function.Involutive (HopfAlgebra.antipode R : H →ₗ[R] H))
     (φ : LeftDual R H M hinv.bijective) :
     dualEquiv R H M (leftDualEquivDual R H M hinv φ) =
-      leftDualEquiv R H M hinv.bijective φ :=
-  (dualEquiv R H M).apply_symm_apply _
+      leftDualEquiv R H M hinv.bijective φ := by
+  ext m
+  simp [leftDualEquivDual]
 
 /-- On underlying linear functionals, the inverse of `leftDualEquivDual` is the identity. -/
 @[simp]
 theorem leftDualEquiv_leftDualEquivDual_symm
     (hinv : Function.Involutive (HopfAlgebra.antipode R : H →ₗ[R] H)) (φ : Dual R H M) :
     leftDualEquiv R H M hinv.bijective ((leftDualEquivDual R H M hinv).symm φ) =
-      dualEquiv R H M φ :=
-  (leftDualEquiv R H M hinv.bijective).apply_symm_apply _
+      dualEquiv R H M φ := by
+  ext m
+  simp [leftDualEquivDual]
 
 end Involutive
 

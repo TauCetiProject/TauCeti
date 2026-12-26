@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BaseChain
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Excision
-public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cube.Pair
+public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cube.Free
 import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
@@ -74,11 +74,13 @@ noncomputable section
 open CategoryTheory Limits Metric Set Topology Topology.RelCWComplex unitInterval
 open scoped DirectSum
 
+universe u
+
 namespace TauCeti
 
 section Basis
 
-variable {X : Type} [TopologicalSpace X] [T2Space X] {D : Set X} (C : Set X) [RelCWComplex C D]
+variable {X : Type u} [TopologicalSpace X] [T2Space X] {D : Set X} (C : Set X) [RelCWComplex C D]
 
 /-- The **characteristic cube** `TauCeti.cellCube C n j` of the `n`-cell `j`, as a cube of the
 `n`-skeleton `Xⁿ`, the ambient space of the skeletal pair `TauCeti.skeletonPair C n`. -/
@@ -126,7 +128,7 @@ theorem mapsTo_skeletonCellCube_boundary (n : ℕ) (j : cell C n) :
 /-- The disk of the `n`-cell `j` read on the cube, as a map of pairs
 `(Iⁿ, ∂Iⁿ) ⟶ ∐ⱼ (Dⁿ, Sⁿ⁻¹)`. -/
 private def cellCubeDiskPairHom (n : ℕ) (j : cell C n) :
-    cubeBoundaryPair.{0} n ⟶ sigmaDiskPair (cell C n) n :=
+    cubeBoundaryPair.{u} n ⟶ sigmaDiskPair (cell C n) n :=
   cubeBoundaryPairHom (P := sigmaDiskPair (cell C n) n) (cellCubeMap C n j) fun d hd ↦
     ⟨⟨cellCubeMap C n j d, by
       rw [mem_ofPred_eq, cellCubeMap_apply]
@@ -137,15 +139,15 @@ of the cube pair `(Iⁿ, ∂Iⁿ)`. -/
 private def isColimitCofanCellCubeDiskPairHom (n : ℕ) :
     IsColimit (Cofan.mk (sigmaDiskPair (cell C n) n) (cellCubeDiskPairHom C n)) :=
   TopPair.isColimitCofanOfIsHomeomorph _ (by
-    have hfun : (fun x : Σ _ : cell C n, (cubeBoundaryPair.{0} n).fst ↦
+    have hfun : (fun x : Σ _ : cell C n, (cubeBoundaryPair.{u} n).fst ↦
           TopPair.Hom.fst (cellCubeDiskPairHom C n x.1) x.2) =
-        Sigma.map (β₁ := fun _ : cell C n ↦ ULift.{0} (Fin n → I))
+        Sigma.map (β₁ := fun _ : cell C n ↦ ULift.{u} (Fin n → I))
           (β₂ := fun _ : cell C n ↦ closedBall (0 : Fin n → ℝ) 1) id
-          (fun _ ↦ ⇑(Homeomorph.ulift.{0, 0}.trans (cubeHomeomorphClosedBall (Fin n)))) :=
+          (fun _ ↦ ⇑(Homeomorph.ulift.{u, 0}.trans (cubeHomeomorphClosedBall (Fin n)))) :=
       funext fun x ↦ (cubeBoundaryPairHom_fst_apply _ _ _).trans (cellCubeMap_apply ..)
     rw [hfun]
     exact IsHomeomorph.sigmaMap Function.bijective_id fun _ ↦
-      (Homeomorph.ulift.{0, 0}.trans (cubeHomeomorphClosedBall (Fin n))).isHomeomorph) fun y ↦ by
+      (Homeomorph.ulift.{u, 0}.trans (cubeHomeomorphClosedBall (Fin n))).isHomeomorph) fun y ↦ by
     -- A point of a boundary sphere is the image of a point of the boundary of its cube.
     obtain ⟨⟨j, v⟩, hv⟩ := y
     refine ⟨j, ⟨ULift.up ((cubeHomeomorphClosedBall (Fin n)).symm v), ?_⟩, ?_⟩
@@ -171,7 +173,7 @@ private theorem cubeBoundaryPairHom_skeletonCellCube (n : ℕ) (j : cell C n) :
     exact (cellCube_apply n j _).trans (characteristicPairMap_fst_apply C n
       ⟨j, cubeHomeomorphClosedBall (Fin n) (ULift.down z)⟩).symm
 
-variable (k : Type) [CommRing k] (m : ℕ)
+variable (k : Type u) [CommRing k] (m : ℕ)
 
 /-- The relative cubical cycle of the characteristic cube of the `(m + 1)`-cell `j` in the pair of
 skeleta `(Xᵐ⁺¹, Xᵐ)`. -/
@@ -282,8 +284,6 @@ end Basis
 
 section CellularBoundary
 
-universe u
-
 variable {X : Type u} [TopologicalSpace X] [T2Space X] {D : Set X} (C : Set X)
   [RelCWComplex C D] {k : Type u} [Ring k] {m : ℕ}
 
@@ -390,8 +390,8 @@ end CellularBoundary
 
 section Brown
 
-variable {B : Type} [TopologicalSpace B] [T2Space B] {b : B} {C : Set B} [CWComplex C]
-  {H : Type*} {R : Type} [CommRing R]
+variable {B : Type u} [TopologicalSpace B] [T2Space B] {b : B} {C : Set B} [CWComplex C]
+  {H : Type*} {R : Type u} [CommRing R]
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0)) (hC : pathComponent b ⊆ C)
   (m : ℕ)
 

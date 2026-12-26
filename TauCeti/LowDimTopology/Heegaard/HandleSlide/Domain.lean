@@ -71,6 +71,16 @@ generators is unchanged (`TauCeti.HeegaardRegionSystem.coe_relativeGrading_handl
 not run backwards: the coefficient `P(R_q) - ∂P(a)` of a transported periodic domain on a strip
 can be negative while its old coefficients are not.
 
+**Corners.** The corners along the `α`-curves of any domain of the new diagram at a point of `α₂`,
+at `alphaNext a` and at a copy are read off from its multiplicities
+(`TauCeti.HeegaardRegionSystem.alphaArcBoundary_alphaBoundary_handleSlide_inl_of_alpha_eq`,
+`TauCeti.HeegaardRegionSystem.alphaArcBoundary_alphaBoundary_handleSlide_inl_alphaNext`,
+`TauCeti.HeegaardRegionSystem.alphaArcBoundary_alphaBoundary_handleSlide_inr`). Those at the copies
+add up to the difference between its multiplicities on what is left of `R` and on the bigon
+(`TauCeti.HeegaardRegionSystem.sum_alphaArcBoundary_alphaBoundary_handleSlide_inr`), so a domain
+from an old generator to one using a copy has multiplicity on the bigon one less than on `R`
+(`TauCeti.HeegaardRegionSystem.IsDomainBetween.handleSlide_inr_self_add_one`).
+
 ## Main definitions
 
 * `TauCeti.HeegaardRegionSystem.handleSlideGenerator`: an old generator in the new diagram.
@@ -90,6 +100,8 @@ can be negative while its old coefficients are not.
 * `TauCeti.HeegaardRegionSystem.coe_relativeGrading_handleSlide` and
   `TauCeti.HeegaardRegionSystem.relativeGrading_handleSlide`: the relative grading of old
   generators is unchanged.
+* `TauCeti.HeegaardRegionSystem.sum_alphaArcBoundary_alphaBoundary_handleSlide_inr`: the corners of
+  a domain at the copies.
 
 ## References
 
@@ -535,6 +547,112 @@ theorem WeaklyAdmissible.handleSlide (hH : H.WeaklyAdmissible) :
   rw [hQeq, hH _ hQ' fun r => hQ₀ (Sum.inl r), map_zero]
 
 end Domain
+
+section Corners
+
+variable [DecidableEq Point] {c : Point}
+
+/-- A function vanishing on the old regions and on the bigon cut off from `R` vanishes on the region
+to the left of every copied arc, which is one of these. -/
+theorem apply_handleSlideAlphaLeft_inr_eq_zero {M : Type*} [Zero M]
+    {D : Region ⊕ {q // H.alpha q = H.alpha c} → M} (hD : D ∘ Sum.inl = 0)
+    (hc : D (Sum.inr ⟨c, rfl⟩) = 0) (x : {q // H.alpha q = H.alpha c}) :
+    D (H.handleSlideAlphaLeft c (Sum.inr x)) = 0 := by
+  by_cases hx : x.val = H.alphaNext c
+  · obtain ⟨x, hxC⟩ := x
+    simp only at hx
+    subst hx
+    simpa using hc
+  · rw [H.handleSlideAlphaLeft_inr_of_ne hx]
+    exact congrFun hD _
+
+variable {H} {a : Point} (h : H.IsHandleSlideArc a c)
+include h
+
+/-- The corner along the `α`-curves of a domain `D` of the new diagram at a point `x` of `α₂`, read
+off from the old regions to the left of the two arcs of `α₂` at `x` and the regions to their
+right. -/
+theorem alphaArcBoundary_alphaBoundary_handleSlide_inl_of_alpha_eq
+    (D : Region ⊕ {q // H.alpha q = H.alpha c} → ℤ) {x : Point} (hx : H.alpha x = H.alpha c) :
+    (H.handleSlide h).alphaArcBoundary ((H.handleSlide h).alphaBoundary D) (Sum.inl x) =
+      D (Sum.inl (H.alphaLeft (H.alphaNext.symm x))) -
+          D (H.handleSlideRightRegion a c (H.alphaNext.symm x)) -
+        (D (Sum.inl (H.alphaLeft x)) - D (H.handleSlideRightRegion a c x)) := by
+  simp only [alphaArcBoundary_apply, alphaBoundary_apply, handleSlide_alphaNext,
+    handleSlide_alphaLeft, handleSlide_alphaRight,
+    H.handleSlideAlphaNext_symm_inl_of_ne (h.ne_alphaNext hx), handleSlideAlphaLeft_inl,
+    handleSlideAlphaRight_inl]
+
+/-- The corner along the `α`-curves of a domain `D` of the new diagram at `alphaNext a`, where `α₁'`
+comes back from the copies: the arc of `α₁'` from the copy of `alphaNext c` has the bigon cut off
+from `R` to its left and the region `H.alphaRight a` to its right. -/
+theorem alphaArcBoundary_alphaBoundary_handleSlide_inl_alphaNext
+    (D : Region ⊕ {q // H.alpha q = H.alpha c} → ℤ) :
+    (H.handleSlide h).alphaArcBoundary ((H.handleSlide h).alphaBoundary D)
+        (Sum.inl (H.alphaNext a)) =
+      D (Sum.inr ⟨c, rfl⟩) - D (Sum.inl (H.alphaRight a)) -
+        (D (Sum.inl (H.alphaLeft (H.alphaNext a))) -
+          D (Sum.inl (H.alphaRight (H.alphaNext a)))) := by
+  simp [alphaArcBoundary_apply, alphaBoundary_apply, h.alpha_ne]
+
+/-- The corner along the `α`-curves of a domain `D` of the new diagram at the copy of a point `q`
+of `α₂`, read off from the regions to the left and right of the two arcs of `α₁'` at the copy. -/
+theorem alphaArcBoundary_alphaBoundary_handleSlide_inr
+    (D : Region ⊕ {q // H.alpha q = H.alpha c} → ℤ) (q : {q // H.alpha q = H.alpha c}) :
+    (H.handleSlide h).alphaArcBoundary ((H.handleSlide h).alphaBoundary D) (Sum.inr q) =
+      D (Sum.inl (H.alphaRight q)) - D (H.handleSlideRightRegion a c q) -
+        (D (H.handleSlideAlphaLeft c (Sum.inr q)) -
+          D (H.handleSlideRightRegion a c (H.alphaNext.symm q))) := by
+  rw [alphaArcBoundary_apply, alphaBoundary_apply, alphaBoundary_apply, handleSlide_alphaNext,
+    handleSlide_alphaLeft, handleSlide_alphaRight,
+    h.handleSlideAlphaLeft_handleSlideAlphaNext_symm_inr,
+    h.handleSlideAlphaRight_handleSlideAlphaNext_symm_inr, handleSlideAlphaRight_inr]
+
+/-- **The corners of a domain at the copies.** The corners along the `α`-curves of a domain `D` of
+the new diagram, at the copies of the points of `α₂`, add up to the difference between its
+multiplicities on what is left of the region `R = H.alphaLeft a` and on the bigon cut off from
+it. -/
+theorem sum_alphaArcBoundary_alphaBoundary_handleSlide_inr [Fintype Point]
+    (D : Region ⊕ {q // H.alpha q = H.alpha c} → ℤ) :
+    ∑ q : {q // H.alpha q = H.alpha c},
+        (H.handleSlide h).alphaArcBoundary ((H.handleSlide h).alphaBoundary D) (Sum.inr q) =
+      D (Sum.inl (H.alphaLeft a)) - D (Sum.inr ⟨c, rfl⟩) := by
+  simp only [alphaArcBoundary_alphaBoundary_handleSlide_inr h, Finset.sum_sub_distrib]
+  rw [sum_handleSlideAlphaLeft_inr h, H.sum_alphaNext_symm fun q =>
+    D (H.handleSlideRightRegion a c q)]
+  ring
+
+variable {h} in
+/-- A generator of the new diagram using a copy uses exactly one: its `0`-chain sums to one over
+the copies. -/
+theorem sum_generatorChain_handleSlide_inr [Fintype Point] {g : (H.handleSlide h).Generator}
+    {p : {q // H.alpha q = H.alpha c}}
+    (hp : (g.2 (H.alpha a) : Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inr p) :
+    ∑ q : {q // H.alpha q = H.alpha c}, (H.handleSlide h).generatorChain g (Sum.inr q) = 1 := by
+  simp [HeegaardIntersectionSystem.generatorChain_apply, hp]
+
+/-- An old generator uses no copy: its `0`-chain sums to zero over the copies. -/
+theorem sum_generatorChain_handleSlideGenerator_inr [Fintype Point] (x : H.Generator) :
+    ∑ q : {q // H.alpha q = H.alpha c},
+        (H.handleSlide h).generatorChain (handleSlideGenerator h x) (Sum.inr q) = 0 := by
+  simp
+
+variable {h} in
+/-- A domain from an old generator to a generator using a copy has multiplicity on the bigon cut
+off from the region `R = H.alphaLeft a` one less than on what is left of `R`. -/
+theorem IsDomainBetween.handleSlide_inr_self_add_one {g : (H.handleSlide h).Generator}
+    {p : {q // H.alpha q = H.alpha c}} {x : H.Generator}
+    {D : Region ⊕ {q // H.alpha q = H.alpha c} → ℤ}
+    (hD : (H.handleSlide h).IsDomainBetween (handleSlideGenerator h x) g D)
+    (hp : (g.2 (H.alpha a) : Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inr p) :
+    D (Sum.inr ⟨c, rfl⟩) + 1 = D (Sum.inl (H.alphaLeft a)) := by
+  have := H.pointFintype
+  have hsum := sum_alphaArcBoundary_alphaBoundary_handleSlide_inr h D
+  simp only [(isDomainBetween_iff.mp hD).1, Pi.sub_apply, Finset.sum_sub_distrib,
+    sum_generatorChain_handleSlide_inr hp, sum_generatorChain_handleSlideGenerator_inr] at hsum
+  omega
+
+end Corners
 
 section MaslovIndex
 

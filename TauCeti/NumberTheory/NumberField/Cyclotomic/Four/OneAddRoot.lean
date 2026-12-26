@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.QuarticReciprocity.IntCa
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.RationalResidue
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.SupplementaryLaws
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
 # The quartic supplementary laws for `1 + i`, `1 - i`, and `2`
@@ -146,9 +147,7 @@ private theorem symbol_one_add_inert (hζ : IsPrimitiveRoot ζ 4) {q : ℕ}
   have : P.IsMaximal :=
     ((span_singleton_prime (by exact_mod_cast hq.ne_zero)).mpr
       (TauCeti.prime_natCast_of_mod_four_eq_three hq hq3)).isMaximal (by simpa using hq.ne_zero)
-  have hq0 : (q : 𝓞 K ⧸ P) = 0 := by
-    rw [← map_natCast (Ideal.Quotient.mk P), Ideal.Quotient.eq_zero_iff_mem]
-    exact mem_span_singleton_self _
+  have hq0 : (q : 𝓞 K ⧸ P) = 0 := Ideal.Quotient.natCast_singleton_self q
   have : CharP (𝓞 K ⧸ P) q := (CharP.charP_iff_prime_eq_zero hq).mpr hq0
   let i := Ideal.Quotient.mk P hζ.toInteger
   have hi2 : i ^ 2 = -1 := by

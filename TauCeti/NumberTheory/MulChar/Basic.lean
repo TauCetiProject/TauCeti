@@ -214,19 +214,16 @@ theorem ringHomComp_eq_pow {M R : Type*} [CommMonoid M] [CommRing R] [IsDomain R
 
 /-- The order of a character divides the exponent of `Mˣ`. -/
 theorem orderOf_dvd_exponent {M R : Type*} [CommMonoid M] [CommMonoidWithZero R]
-    (χ : MulChar M R) : orderOf χ ∣ Monoid.exponent Mˣ :=
-  orderOf_dvd_of_pow_eq_one <| eq_one_iff.2 fun u ↦ by
-    rw [pow_apply_coe, ← map_pow, ← Units.val_pow_eq_pow_val, Monoid.pow_exponent_eq_one,
-      Units.val_one, map_one]
+    (χ : MulChar M R) : orderOf χ ∣ Monoid.exponent Mˣ := by
+  rw [← mulEquivToUnitHom.orderOf_eq χ, mulEquivToUnitHom_apply, ← toUnitHom_eq]
+  exact χ.toUnitHom.orderOf_dvd_exponent
 
 /-- A character that is injective on units has the exponent of `Mˣ` as its order. -/
 theorem orderOf_eq_exponent_of_injective_toUnitHom {M R : Type*} [CommMonoid M]
     [CommMonoidWithZero R] {ω : MulChar M R} (hω : Function.Injective ω.toUnitHom) :
     orderOf ω = Monoid.exponent Mˣ := by
-  refine Nat.dvd_antisymm ω.orderOf_dvd_exponent
-    (Monoid.exponent_dvd_of_forall_pow_eq_one fun u ↦ hω <| Units.ext ?_)
-  rw [map_pow, map_one, Units.val_pow_eq_pow_val, coe_toUnitHom, ← pow_apply_coe,
-    pow_orderOf_eq_one, one_apply_coe, Units.val_one]
+  rw [← mulEquivToUnitHom.orderOf_eq ω, mulEquivToUnitHom_apply, ← toUnitHom_eq]
+  exact MonoidHom.orderOf_eq_exponent_of_injective hω
 
 /-- The order of a character is the exponent of its image on units. -/
 theorem orderOf_eq_exponent_range_toUnitHom {M R : Type*} [CommMonoid M] [CommMonoidWithZero R]

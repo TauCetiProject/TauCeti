@@ -85,7 +85,7 @@ theorem aestronglyMeasurable_iff_forall_inner {h : α → E} :
   obtain ⟨U, _, -, hlim⟩ := (isSeparable_univ_iff.2
     ‹SeparableSpace E›).exists_monotone_finiteDimensional_tendsto_starProjection (𝕜 := 𝕜)
   refine aestronglyMeasurable_of_tendsto_ae atTop (fun n ↦ ?_)
-    (ae_of_all _ fun t ↦ hlim (h t) (mem_univ _))
+    (ae_of_all _ fun t ↦ hlim (h t) (subset_closure (mem_univ _)))
   -- Each projection is a finite sum of coordinates against an orthonormal basis of `U n`.
   set b := stdOrthonormalBasis 𝕜 (U n)
   have hsum : (fun t ↦ (U n).starProjection (h t)) =

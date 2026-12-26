@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Etale
+public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Etale.Diagonal
+public import TauCeti.AlgebraicGeometry.AdicSpace.Pullback.Etale
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Emptiness
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.PadicInt
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Polydisc.ClassicalPoint.Basic
@@ -33,7 +34,7 @@ Concrete positive and negative examples for `TauCeti.AdicSpace.IsFiniteEtale` an
 * the rational open immersion `{|T| ≤ |p|} ↪ Spa(ℚ_[p]⟨T⟩, ℤ_[p]⟨T⟩)` is étale
   (`of_isOpenImmersion`) and not finite étale (`η_{|p|} ⤳ η_{|p|⁺}`);
 * the trivial double cover `Spa(A × A, (A × A)°) ⟶ Spa(A, A°)` of the closed unit disc is finite
-  étale and étale;
+  étale and étale, and its diagonal is finite étale and an open and closed immersion;
 * neither the squaring map `T ↦ S²` (for any prime `p`, including `p = 2`) nor the origin closed
   immersion `T ↦ 0` on `Spa(ℚ_[p]⟨T⟩, ℤ_[p]⟨T⟩)` is étale or finite étale, obstructed by
   `eq_of_sqZero_quotient` and `exists_of_sqZero_quotient` against `ℚ_[p]⟨X⟩ ⧸ (X²)`.
@@ -41,7 +42,7 @@ Concrete positive and negative examples for `TauCeti.AdicSpace.IsFiniteEtale` an
 
 public section
 
-open AlgebraicGeometry CategoryTheory TopologicalSpace Topology UniformSpace IsLocalRing
+open AlgebraicGeometry CategoryTheory Limits TopologicalSpace Topology UniformSpace IsLocalRing
 
 namespace TauCeti.AdicSpace.Examples
 
@@ -163,6 +164,29 @@ example :
     ((discPair p).finiteAlgebra (A × A)).isRingOfIntegralElements
   exact ⟨hB, hφ, AdicSpace.isFiniteEtale_comapOfPair _ hB φ hφ,
     .of_isFiniteEtale (AdicSpace.isFiniteEtale_comapOfPair _ hB φ hφ)⟩
+
+/-- The diagonal of the trivial double cover `Spa(A × A, (A × A)°) ⟶ Spa(A, A°)` of the closed unit
+disc is finite étale, and an open and closed immersion. In particular the cover is separated. -/
+example :
+    let A := restrictedMvPowerSeriesCompletion 1 ℚ_[p]
+    let φ := Pair.finiteAlgebra.algebraHom (discPair p) (A × A)
+    ∃ hB : IsSheafyForEveryPresentation ((discPair p).finiteAlgebra (A × A)).plus,
+      let f := AdicSpace.comapOfPair (isSheafy_discPair p) hB φ
+      IsSeparated f ∧ ∃ _ : HasPullback f f, IsFiniteEtale (pullback.diagonal f) ∧
+        PreAdicSpace.IsOpenImmersion (pullback.diagonal f).hom ∧
+        PreAdicSpace.IsClosedImmersion (pullback.diagonal f).hom := by
+  intro A φ
+  have hφ : φ.IsFiniteEtale := Pair.finiteAlgebra.isFiniteEtale_algebraHom (discPair p) (A × A)
+  have _ : IsStronglyNoetherian (A × A) :=
+    hφ.isFinite.isTopologicallyFiniteType.isTopologicallyFiniteType_toRingHom.isStronglyNoetherian
+  have hB := isSheafyForEveryPresentation_of_isStronglyNoetherian
+    ((discPair p).finiteAlgebra (A × A)).isRingOfIntegralElements
+  have hf := AdicSpace.isFiniteEtale_comapOfPair (isSheafy_discPair p) hB φ hφ
+  have hX := isLocallyStablySheafy_ofPair hB isStablySheafyRing_of_isStronglyNoetherian
+  have := hf.hasPullback (comapOfPair (isSheafy_discPair p) hB φ) hX
+  exact ⟨hB, hf.isSeparated hX, this, hf.diagonal hX,
+    (IsEtaleLocalDescription.of_isFiniteEtale hf).isOpenImmersion_diagonal hX,
+    hf.isClosedImmersion_diagonal hX⟩
 
 private structure DualNumberData (p : ℕ) [Fact p.Prime] : Type 1 where
   /-- Dual-number coefficient ring `ℚ_[p]⟨X⟩ ⧸ (X²)`. -/

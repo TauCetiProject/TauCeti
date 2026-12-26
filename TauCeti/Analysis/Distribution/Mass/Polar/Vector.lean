@@ -149,8 +149,8 @@ private theorem apply_eq_integral_polarDensity_smoothRestrict (hT : HasLocallyFi
   have := Ω.isOpen.locallyCompactSpace
   set τ := polarDensity (smoothRestrict T hT)
   have hT' : HasLocallyFiniteMass (smoothRestrict T hT) := hT.comp_monoCLM
-  have hτ1 := ae_norm_polarDensity_eq_one hT'
-  have hτi := locallyIntegrable_polarDensity hT'
+  have hτ1 := ae_norm_polarDensity_eq_one (T := smoothRestrict T hT)
+  have hτi := locallyIntegrable_polarDensity (T := smoothRestrict T hT)
   rw [massMeasure_smoothRestrict hT] at hτ1 hτi
   have hint (f : 𝓓^{n}(Ω, F)) : Integrable (fun x : Ω => τ x (f x)) (massMeasure T) :=
     f.integrable_bilin_subtype (ContinuousLinearMap.apply ℝ ℝ) hτi
@@ -195,8 +195,7 @@ private theorem apply_eq_integral_polarDensity_smoothRestrict (hT : HasLocallyFi
 private theorem exists_polarVector (hT : HasLocallyFiniteMass T) :
     ∃ η : Ω → F, StronglyMeasurable η ∧ (∀ᵐ x ∂massMeasure T, ‖η x‖ = 1) ∧
       ∀ φ : 𝓓^{n}(Ω, F), T φ = ∫ x, ⟪η x, φ x⟫ ∂massMeasure T := by
-  have hT' : HasLocallyFiniteMass (smoothRestrict T hT) := hT.comp_monoCLM
-  have hτ1 := ae_norm_polarDensity_eq_one hT'
+  have hτ1 := ae_norm_polarDensity_eq_one (T := smoothRestrict T hT)
   rw [massMeasure_smoothRestrict hT] at hτ1
   refine ⟨fun x => (InnerProductSpace.toDual ℝ F).symm (polarDensity (smoothRestrict T hT) x),
     (InnerProductSpace.toDual ℝ F).symm.continuous.comp_stronglyMeasurable

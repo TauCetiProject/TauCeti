@@ -102,8 +102,8 @@ theorem exists_mem_weylGroup_comp_eq
   simp only [map_weightFiltration_basePointsRepresentation] at hg
   -- Both `T` and `g T g⁻¹` lie in the dynamic parabolic of `ψ`.
   have hle (ψ : X →* Multiplicative ℤ) : parabolicDefiningHopfIdeal (π.cocharacter ψ) ≤ I :=
-    (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _).trans
-      (π.leviDefiningHopfIdeal_cocharacter_le_kerOfSurjective hπ ψ)
+    fun _ hx ↦ (HopfIdeal.mem_kerOfSurjective π hπ).mpr <| BialgHom.mem_ker_toAlgHom_toRingHom.mp <|
+      π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ (HopfIdeal.mem_toIdeal.mpr hx)
   have hle' : parabolicDefiningHopfIdeal (π.cocharacter ψ) ≤ I.conjugate g := by
     rw [← hV.parabolicDefiningHopfIdeal_eq_of_forall_weightFiltration_eq hg,
       parabolicDefiningHopfIdeal_conjCocharacter]

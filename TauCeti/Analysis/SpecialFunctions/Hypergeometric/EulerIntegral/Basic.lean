@@ -59,6 +59,12 @@ value can vanish when a Gamma factor has a pole.
   with Kummer's integral and Euler's integral for Appell's `F₁`.
 * `Complex.regularizedGaussHGFun_eq_eulerIntegral` — `𝐅(a, b; c; z) = eulerIntegral a b c z` on
   `‖z‖ < 1` when `0 < b.re < c.re` (DLMF 15.6.1).
+* `Complex.integral_eulerIntegrand_ofReal`,
+  `Complex.Gamma_mul_Gamma_mul_regularizedGaussHGFun_ofReal` — for real parameters and argument,
+  Euler's integral is the coercion of a real integral.
+* `Real.hasSum_integral_rpow_mul_inv`, `Real.hasSum_integral_one_sub_rpow_mul_rpow` — for `0 < a`
+  and `|z| < 1`, the integrals over `[0, 1]` of `t ^ (a - 1) / (1 - z t)` and of
+  `(1 - t) ^ (a - 1) (1 - z t) ^ (-a)` both equal `∑ zⁿ / (a + n)`.
 * `Complex.eulerIntegral_one` — `eulerIntegral a b c 1 = Γ(c - a - b) / (Γ(c - a) Γ(c - b))` when
   `0 < b.re` and `(a + b).re < c.re`.
 * `Complex.continuousOn_eulerIntegral_closedBall` — continuity of `eulerIntegral a b c` on
@@ -307,6 +313,60 @@ theorem regularizedGaussHGFun_eq_eulerIntegral (a : ℂ) {b c z : ℂ}
   rw [coeff_regularizedGaussHGFunSeries,
     TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer]
   ring
+
+/-- For real parameters and real `z ≤ 1`, the complex Euler integrand integrates to the coercion
+of the real integral. -/
+theorem integral_eulerIntegrand_ofReal (a b c : ℝ) {z : ℝ} (hz : z ≤ 1) :
+    ∫ t : ℝ in 0..1, (t : ℂ) ^ ((b : ℂ) - 1) * (1 - (t : ℂ)) ^ ((c : ℂ) - b - 1) *
+      (1 - (z : ℂ) * t) ^ (-(a : ℂ)) =
+    ((∫ t : ℝ in 0..1, t ^ (b - 1) * (1 - t) ^ (c - b - 1) * (1 - z * t) ^ (-a) : ℝ) : ℂ) := by
+  rw [← intervalIntegral.integral_ofReal]
+  refine intervalIntegral.integral_congr fun t ht => ?_
+  rw [uIcc_of_le zero_le_one] at ht
+  have h1 : 0 ≤ 1 - t := by linarith [ht.2]
+  have h2 : 0 ≤ 1 - z * t := by nlinarith [ht.1, ht.2]
+  simp only [ofReal_mul, ofReal_cpow ht.1, ofReal_cpow h1, ofReal_cpow h2]
+  push_cast
+  ring
+
+/-- Euler's integral for real parameters `0 < b < c` and real `|z| < 1`, as a real integral. -/
+theorem Gamma_mul_Gamma_mul_regularizedGaussHGFun_ofReal (a : ℝ) {b c z : ℝ} (hb : 0 < b)
+    (hbc : b < c) (hz : |z| < 1) :
+    Gamma b * Gamma ((c : ℂ) - b) * regularizedGaussHGFun a b c z =
+      ((∫ t : ℝ in 0..1, t ^ (b - 1) * (1 - t) ^ (c - b - 1) * (1 - z * t) ^ (-a) : ℝ) : ℂ) := by
+  have hb' : 0 < (b : ℂ).re := by simpa using hb
+  have hcb : 0 < ((c : ℂ) - b).re := by simpa using hbc
+  rw [regularizedGaussHGFun_eq_eulerIntegral _ hb' (by simpa using hbc) (by simpa using hz),
+    eulerIntegral_def, integral_eulerIntegrand_ofReal a b c (abs_lt.mp hz).2.le, ← mul_assoc,
+    mul_inv_cancel₀, one_mul]
+  exact mul_ne_zero (Gamma_ne_zero_of_re_pos hb') (Gamma_ne_zero_of_re_pos hcb)
+
+/-- `∫₀¹ t ^ (a - 1) / (1 - z t) dt = ∑ₙ zⁿ / (a + n)` for `0 < a` and `|z| < 1`. -/
+theorem _root_.Real.hasSum_integral_rpow_mul_inv {a z : ℝ} (ha : 0 < a) (hz : |z| < 1) :
+    HasSum (fun n : ℕ => z ^ n / (a + n)) (∫ t : ℝ in 0..1, t ^ (a - 1) * (1 - z * t)⁻¹) := by
+  have h := Gamma_mul_Gamma_mul_regularizedGaussHGFun_ofReal 1 (b := a) (c := a + 1)
+    ha (by linarith) hz
+  simp only [show a + 1 - a - 1 = 0 by ring, Real.rpow_zero, mul_one, Real.rpow_neg_one] at h
+  have hs := hasSum_Gamma_mul_regularizedGaussHGFun_self_one_self_add_one
+    (ne_neg_natCast_of_re_pos (b := a) (by simpa using ha)) (z := (z : ℂ)) (by simpa using hz)
+  push_cast at h
+  rw [show (a : ℂ) + 1 - a = 1 by ring, Gamma_one, mul_one, regularizedGaussHGFun_symm] at h
+  rw [h] at hs
+  exact Complex.hasSum_ofReal.mp (by simpa using hs)
+
+/-- `∫₀¹ (1 - t) ^ (a - 1) (1 - z t) ^ (-a) dt = ∑ₙ zⁿ / (a + n)` for `0 < a` and `|z| < 1`. -/
+theorem _root_.Real.hasSum_integral_one_sub_rpow_mul_rpow {a z : ℝ} (ha : 0 < a) (hz : |z| < 1) :
+    HasSum (fun n : ℕ => z ^ n / (a + n))
+      (∫ t : ℝ in 0..1, (1 - t) ^ (a - 1) * (1 - z * t) ^ (-a)) := by
+  have h := Gamma_mul_Gamma_mul_regularizedGaussHGFun_ofReal a (b := 1) (c := a + 1)
+    one_pos (by linarith) hz
+  simp only [sub_self, Real.rpow_zero, one_mul, show a + 1 - 1 - 1 = a - 1 by ring] at h
+  have hs := hasSum_Gamma_mul_regularizedGaussHGFun_self_one_self_add_one
+    (ne_neg_natCast_of_re_pos (b := a) (by simpa using ha)) (z := (z : ℂ)) (by simpa using hz)
+  push_cast at h
+  rw [show (a : ℂ) + 1 - 1 = a by ring, Gamma_one, one_mul] at h
+  rw [h] at hs
+  exact Complex.hasSum_ofReal.mp (by simpa using hs)
 
 /-- At `z = 1`, Euler's normalized integral reduces to Euler's Beta integral when `0 < b.re` and
 `(a + b).re < c.re`. -/

@@ -14,10 +14,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
 # Local regularity of distributions on manifolds, chart by chart
 
 Let `V → M` be a smooth real vector bundle over a smooth manifold modelled on a finite-dimensional
-real inner product space `E`, and let `T` be a real continuous linear functional on the bundle tests
-`TauCeti.BundleTest I F V`, for instance a distributional section of a bundle
-(`TauCeti.BundleDistribution`). In a smooth chart `c` with smooth inverse and a bundle frame `t`
-over its source, the component of `T` along `v : F` (`Bundle.Trivialization.chartComponent`) is
+real inner product space `E`, and let `T` be a continuous real-linear functional on the bundle tests
+`TauCeti.BundleTest I F V`, with real or complex values, for instance a distributional section of a
+bundle (`TauCeti.BundleDistribution`). In a smooth chart `c` with smooth inverse and a bundle frame
+`t` over its source, the component of `T` along `v : F` (`Bundle.Trivialization.chartComponent`) is
 the complex distribution `ψ ↦ T (ψ • v)` on the chart target, the test function `ψ • v` being
 extended to a bundle test through the chart and the frame.
 
@@ -60,7 +60,11 @@ converse.
 * `TauCeti.BundleTest.IsLocallyAt`: the functional `T` satisfies `P` near a point of `M`, and
   `TauCeti.BundleTest.isLocallyAt_iff`, its characterization in every chart and frame.
 * `TauCeti.BundleTest.isOpen_setOf_isLocallyAt`: the points near which `T` satisfies `P` form an
-  open set, and the rules for sums, differences, negatives and real multiples.
+  open set, and the rules for sums, differences, negatives and scalar multiples.
+* `TauCeti.BundleTest.isLocallyAt_algebraMap_postcomp_iff`,
+  `TauCeti.BundleTest.isLocallyAt_conj_postcomp_iff`: it is the same condition for a real functional
+  and for that functional read as a complex one, and, if conjugation preserves `P`, for a complex
+  functional and its conjugate.
 * `TauCeti.BundleTest.exists_forall_isLocallyAt`: on a manifold without boundary, for a scale of
   notions of local regularity in which every distribution has a finite order near each point,
   every functional on bundle tests has a finite order near every compact set.
@@ -92,6 +96,7 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fin
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V]
   [ContMDiffVectorBundle ∞ F V I] [IsManifold I ∞ M]
+  {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
   {t t' : Trivialization F (π F V)} [MemTrivializationAtlas t] [MemTrivializationAtlas t']
   {c c' : OpenPartialHomeomorph M E}
   {hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source} {hct : c.source ⊆ t.baseSet}
@@ -100,11 +105,11 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fin
 
 /-- Finitely many components, along a basis of `F`, control the local regularity of all
 components. -/
-theorem chartComponent_of_basis (hP : IsLocalRegularity P) {ι : Type*} [Finite ι]
-    (b : Module.Basis ι ℝ F) (T : BundleTest I F V →L_c[ℝ] ℝ) {y : E} (hy : y ∈ c.target)
+theorem chartComponent_of_basis (hP : IsLocalRegularity P) {ι : Type*}
+    (b : Module.Basis ι ℝ F) (T : BundleTest I F V →L_c[ℝ] 𝕜) {y : E} (hy : y ∈ c.target)
     (h : ∀ i, P _ (t.chartComponent c hc hct T (b i)) y) (v : F) :
     P _ (t.chartComponent c hc hct T v) y := by
-  have := Fintype.ofFinite ι
+  have := FiniteDimensional.fintypeBasisIndex b
   rw [chartComponent_eq_sum _ _ _ _ b]
   exact hP.sum hy fun i _ ↦ hP.smul _ (h i)
 
@@ -112,7 +117,7 @@ theorem chartComponent_of_basis (hP : IsLocalRegularity P) {ι : Type*} [Finite 
 transition `κ = c ∘ c'⁻¹`, then every component in `(t', c')` satisfies `P` near `y`. -/
 private theorem chartComponent_of_forall (hP : IsInvariantLocalRegularity P)
     (hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target)
-    (hcs' : ContMDiffOn 𝓘(ℝ, E) I ∞ c'.symm c'.target) (T : BundleTest I F V →L_c[ℝ] ℝ)
+    (hcs' : ContMDiffOn 𝓘(ℝ, E) I ∞ c'.symm c'.target) (T : BundleTest I F V →L_c[ℝ] 𝕜)
     {y : E} (hy : y ∈ (c'.symm.trans c).source)
     (h : ∀ w, P _ (t.chartComponent c hc hct T w) (c'.symm.trans c y)) (v : F) :
     P _ (t'.chartComponent c' hc' hct' T v) y := by
@@ -131,7 +136,7 @@ representative of `T` in `(t', c')` satisfy `P` near `c' x` exactly when all com
 satisfy `P` near `c x`. -/
 theorem forall_chartComponent_iff (hP : IsInvariantLocalRegularity P)
     (hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target)
-    (hcs' : ContMDiffOn 𝓘(ℝ, E) I ∞ c'.symm c'.target) (T : BundleTest I F V →L_c[ℝ] ℝ)
+    (hcs' : ContMDiffOn 𝓘(ℝ, E) I ∞ c'.symm c'.target) (T : BundleTest I F V →L_c[ℝ] 𝕜)
     {x : M} (hx : x ∈ c.source) (hx' : x ∈ c'.source) :
     (∀ v, P _ (t'.chartComponent c' hc' hct' T v) (c' x)) ↔
       ∀ v, P _ (t.chartComponent c hc hct T v) (c x) := by
@@ -166,23 +171,24 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fin
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V]
   [ContMDiffVectorBundle ∞ F V I] [IsManifold I ∞ M]
+  {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
-/-- A real functional `T` on bundle tests **satisfies the notion of local regularity `P` near
-`x`** if, in some smooth chart `c` at `x` with smooth inverse and some frame `t` over its source,
-the component `ψ ↦ T (ψ • v)` of the local representative of `T` along every `v : F` satisfies `P`
-near `c x`. For an invariant notion of local regularity `P`, the chart and the frame do not matter
-(`TauCeti.BundleTest.isLocallyAt_iff`).
+/-- A real or complex functional `T` on bundle tests **satisfies the notion of local regularity `P`
+near `x`** if, in some smooth chart `c` at `x` with smooth inverse and some frame `t` over its
+source, the component `ψ ↦ T (ψ • v)` of the local representative of `T` along every `v : F`
+satisfies `P` near `c x`. For an invariant notion of local regularity `P`, the chart and the frame
+do not matter (`TauCeti.BundleTest.isLocallyAt_iff`).
 
 The notion is meant for a boundaryless model `I`, where such charts exist at every point. At a
 boundary point of a manifold with boundary there is no chart into `E`, and `T` never satisfies `P`
 there. -/
-def IsLocallyAt (P : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → Prop) (T : BundleTest I F V →L_c[ℝ] ℝ)
+def IsLocallyAt (P : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → Prop) (T : BundleTest I F V →L_c[ℝ] 𝕜)
     (x : M) : Prop :=
   ∃ (t : Trivialization F (π F V)) (_ : MemTrivializationAtlas t) (c : OpenPartialHomeomorph M E)
     (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source) (_ : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target)
     (hct : c.source ⊆ t.baseSet), x ∈ c.source ∧ ∀ v, P _ (t.chartComponent c hc hct T v) (c x)
 
-variable {P Q : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → Prop} {T T' : BundleTest I F V →L_c[ℝ] ℝ}
+variable {P Q : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → Prop} {T T' : BundleTest I F V →L_c[ℝ] 𝕜}
   {x : M}
 
 /-- Unfolding `TauCeti.BundleTest.IsLocallyAt`: `T` satisfies `P` near `x` exactly when, in some
@@ -198,7 +204,7 @@ theorem isLocallyAt_def :
 /-- **Introduction rule.** If, in a smooth chart `c` at `x` with smooth inverse and a frame `t`
 over its source, every component of the local representative of `T` satisfies `P` near `c x`, then
 `T` satisfies `P` near `x`. No property of `P` is needed. -/
-theorem IsLocallyAt.intro (T : BundleTest I F V →L_c[ℝ] ℝ) {t : Trivialization F (π F V)}
+theorem IsLocallyAt.intro (T : BundleTest I F V →L_c[ℝ] 𝕜) {t : Trivialization F (π F V)}
     [MemTrivializationAtlas t] {c : OpenPartialHomeomorph M E}
     (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source) (hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target)
     (hct : c.source ⊆ t.baseSet) (hx : x ∈ c.source)
@@ -209,7 +215,7 @@ theorem IsLocallyAt.intro (T : BundleTest I F V →L_c[ℝ] ℝ) {t : Trivializa
 regularity. For a smooth chart `c` at `x` with smooth inverse and a frame `t` over its source, `T`
 satisfies `P` near `x` exactly when every component of its local representative in `(t, c)`
 satisfies `P` near `c x`. -/
-theorem isLocallyAt_iff (hP : IsInvariantLocalRegularity P) (T : BundleTest I F V →L_c[ℝ] ℝ)
+theorem isLocallyAt_iff (hP : IsInvariantLocalRegularity P) (T : BundleTest I F V →L_c[ℝ] 𝕜)
     {t : Trivialization F (π F V)} [MemTrivializationAtlas t] {c : OpenPartialHomeomorph M E}
     (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source) (hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target)
     (hct : c.source ⊆ t.baseSet) (hx : x ∈ c.source) :
@@ -227,7 +233,7 @@ theorem IsLocallyAt.mono (h : IsLocallyAt P T x)
   ⟨t, ht, c, hc, hcs, hct, hx, fun v ↦ hPQ _ _ _ (h v)⟩
 
 /-- The points near which `T` satisfies a notion of local regularity `P` form an open set. -/
-theorem isOpen_setOf_isLocallyAt (hP : IsLocalRegularity P) (T : BundleTest I F V →L_c[ℝ] ℝ) :
+theorem isOpen_setOf_isLocallyAt (hP : IsLocalRegularity P) (T : BundleTest I F V →L_c[ℝ] 𝕜) :
     IsOpen {x : M | IsLocallyAt P T x} := by
   refine isOpen_iff_mem_nhds.2 fun x ⟨t, ht, c, hc, hcs, hct, hx, h⟩ ↦ ?_
   -- Finitely many components, along a basis of `F`, determine all of them.
@@ -238,9 +244,9 @@ theorem isOpen_setOf_isLocallyAt (hP : IsLocalRegularity P) (T : BundleTest I F 
     fun y ⟨hy, hyj⟩ ↦ ⟨t, ht, c, hc, hcs, hct, hy,
       chartComponent_of_basis hP b T (c.map_source hy) (mem_iInter.1 hyj)⟩
 
-/-- A real multiple of a functional satisfying a notion of local regularity `P` near `x` satisfies
+/-- A scalar multiple of a functional satisfying a notion of local regularity `P` near `x` satisfies
 `P` near `x`. -/
-theorem IsLocallyAt.smul (hP : IsLocalRegularity P) (h : IsLocallyAt P T x) (a : ℝ) :
+theorem IsLocallyAt.smul (hP : IsLocalRegularity P) (h : IsLocallyAt P T x) (a : 𝕜) :
     IsLocallyAt P (a • T) x := by
   obtain ⟨t, _, c, hc, hcs, hct, hx, hT⟩ := h
   refine ⟨t, inferInstance, c, hc, hcs, hct, hx, fun v ↦ ?_⟩
@@ -251,11 +257,12 @@ theorem IsLocallyAt.smul (hP : IsLocalRegularity P) (h : IsLocallyAt P T x) (a :
 `P` near `x`. -/
 theorem IsLocallyAt.neg (hP : IsLocalRegularity P) (h : IsLocallyAt P T x) :
     IsLocallyAt P (-T) x := by
-  simpa using h.smul hP (-1)
+  rw [← neg_one_smul 𝕜 T]
+  exact h.smul hP (-1)
 
-/-- For a notion of local regularity `P`, a nonzero real multiple of `T` satisfies `P` near `x`
+/-- For a notion of local regularity `P`, a nonzero scalar multiple of `T` satisfies `P` near `x`
 exactly when `T` does. -/
-theorem isLocallyAt_smul_iff (hP : IsLocalRegularity P) {a : ℝ} (ha : a ≠ 0) :
+theorem isLocallyAt_smul_iff (hP : IsLocalRegularity P) {a : 𝕜} (ha : a ≠ 0) :
     IsLocallyAt P (a • T) x ↔ IsLocallyAt P T x :=
   ⟨fun h ↦ by simpa [smul_smul, inv_mul_cancel₀ ha] using h.smul hP a⁻¹, fun h ↦ h.smul hP a⟩
 
@@ -263,7 +270,7 @@ theorem isLocallyAt_smul_iff (hP : IsLocalRegularity P) {a : ℝ} (ha : a ≠ 0)
 `T` does. -/
 theorem isLocallyAt_neg_iff (hP : IsLocalRegularity P) :
     IsLocallyAt P (-T) x ↔ IsLocallyAt P T x := by
-  rw [← neg_one_smul ℝ T, isLocallyAt_smul_iff hP (neg_ne_zero.2 one_ne_zero)]
+  rw [← neg_one_smul 𝕜 T, isLocallyAt_smul_iff hP (neg_ne_zero.2 one_ne_zero)]
 
 /-- For an invariant notion of local regularity `P`, a sum of functionals satisfying `P` near `x`
 satisfies `P` near `x`. -/
@@ -280,6 +287,23 @@ theorem IsLocallyAt.sub (hP : IsInvariantLocalRegularity P) (h : IsLocallyAt P T
     (h' : IsLocallyAt P T' x) : IsLocallyAt P (T - T') x := by
   simpa [sub_eq_add_neg] using h.add hP (h'.neg hP.toIsLocalRegularity)
 
+/-- Whether `T` satisfies a notion of local regularity `P` near `x` does not depend on the field `T`
+is taken to have values in. No property of `P` is needed. -/
+theorem isLocallyAt_algebraMap_postcomp_iff :
+    IsLocallyAt P (((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _ T) x ↔
+      IsLocallyAt P T x := by
+  simp only [isLocallyAt_def, chartComponent_algebraMap_postcomp]
+
+/-- If complex conjugation preserves the notion of local regularity `P`, as it does for being `H^s`
+or `H^{s,p}`, then the conjugate `s ↦ conj (T s)` of a complex functional on bundle tests satisfies
+`P` near `x` exactly when `T` does. -/
+theorem isLocallyAt_conj_postcomp_iff {T : BundleTest I F V →L_c[ℝ] ℂ}
+    (hconj : ∀ (Ω : Opens E) (S : 𝓓'(Ω, ℂ)) (y : E),
+      P Ω (mapCLM conjCLE.toContinuousLinearMap S) y ↔ P Ω S y) :
+    IsLocallyAt P (conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T) x ↔
+      IsLocallyAt P T x := by
+  simp only [isLocallyAt_def, chartComponent_conj_postcomp, hconj]
+
 /-! ### Manifolds without boundary -/
 
 section Boundaryless
@@ -290,7 +314,7 @@ variable (P) in
 /-- On a manifold without boundary, the zero functional satisfies every notion of local regularity
 near every point. -/
 theorem isLocallyAt_zero (hP : IsLocalRegularity P) (x : M) :
-    IsLocallyAt P (0 : BundleTest I F V →L_c[ℝ] ℝ) x := by
+    IsLocallyAt P (0 : BundleTest I F V →L_c[ℝ] 𝕜) x := by
   obtain ⟨c, hc, hcs, hct, hx⟩ := exists_chart_source_subset_baseSet F I V (n := ∞) x
   refine ⟨trivializationAt F V x, inferInstance, c, hc, hcs, hct, hx, fun v ↦ ?_⟩
   rw [chartComponent_zero]
@@ -304,7 +328,7 @@ theorem exists_forall_isLocallyAt {P : ℝ → (Ω : Opens E) → 𝓓'(Ω, ℂ)
     (hP : ∀ s, IsLocalRegularity (P s))
     (hmono : ∀ {s s' : ℝ} {Ω : Opens E} {S : 𝓓'(Ω, ℂ)} {y : E}, s' ≤ s → P s Ω S y → P s' Ω S y)
     (hfin : ∀ {Ω : Opens E} (S : 𝓓'(Ω, ℂ)) {y : E}, y ∈ Ω → ∃ s, P s Ω S y)
-    (T : BundleTest I F V →L_c[ℝ] ℝ) {K : Set M} (hK : IsCompact K) :
+    (T : BundleTest I F V →L_c[ℝ] 𝕜) {K : Set M} (hK : IsCompact K) :
     ∃ s : ℝ, ∀ x ∈ K, IsLocallyAt (P s) T x := by
   -- At each point, the finitely many basis components have a common finite order.
   have hpt (x : M) : ∃ s : ℝ, IsLocallyAt (P s) T x := by

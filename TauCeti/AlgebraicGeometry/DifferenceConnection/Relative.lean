@@ -436,8 +436,7 @@ def ofPullbackInvariant {Y B : Scheme.{u}} (π : Y ⟶ B) {σ : Y ⟶ Y} (hπ : 
     RelativeDifferenceConnection σ I :=
   mk ((FiniteLocallyFreeSheaf.pullback π).obj L)
     ((FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)).mapIso
-      ((FiniteLocallyFreeSheaf.pullbackComp σ π ≪≫
-        eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k) hπ)).symm.app L))
+      ((FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hπ).symm.app L))
 
 @[simp] lemma ofPullbackInvariant_sheaf {Y B : Scheme.{u}} (π : Y ⟶ B) {σ : Y ⟶ Y}
     (hπ : σ ≫ π = π) (I : Y.IdealSheafData) (L : FiniteLocallyFreeSheaf B) :
@@ -449,8 +448,7 @@ and the equality `σ ≫ π = π`. -/
     (hπ : σ ≫ π = π) (I : Y.IdealSheafData) (L : FiniteLocallyFreeSheaf B) :
     let R := FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)
     (ofPullbackInvariant π hπ I L).iso =
-      R.mapIso ((pullbackComp σ π ≪≫
-        eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k) hπ)).symm.app L) :=
+      R.mapIso ((pullbackCompIsoOfEq hπ).symm.app L) :=
   Iso.ext rfl
 
 end Pullback
