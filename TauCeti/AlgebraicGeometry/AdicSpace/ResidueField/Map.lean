@@ -7,8 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Valued
 
-import Mathlib.Topology.Algebra.Field
-
 /-!
 # Density of residue fields along a ring map
 
@@ -28,9 +26,10 @@ namespace TauCeti.ValuationSpectrum
 
 variable {B C : Type*} [CommRing B] [CommRing C] [TopologicalSpace C] [IsSemitopologicalRing C]
 
-/-- **The residue field of the image point is dense in the residue field of the point** when the
-fractions of elements of `B` are dense in `C`. The residue fields carry the topologies of their
-valuations. -/
+/-- **The residue field of the image point is dense in the residue field of the point.** Let
+`f : B →+* C` be a ring map such that the fractions `f b / f s`, with `f s` a unit, are dense in
+`C`. For a continuous point `z` of `Spv C`, the residue field of the image of `z` in `Spv B` has
+dense image in the residue field of `z`, for the topologies of their valuations. -/
 theorem denseRange_withValMap_residueFieldMap (f : B →+* C) {z : Spv C} (hz : z.IsContinuous)
     (hf : Dense {c : C | ∃ b s : B, IsUnit (f s) ∧ c * f s = f b}) :
     DenseRange (WithVal.map (residueFieldValuation (comap f z)) (residueFieldValuation z)
@@ -38,19 +37,18 @@ theorem denseRange_withValMap_residueFieldMap (f : B →+* C) {z : Spv C} (hz : 
   set φ := WithVal.map (residueFieldValuation (comap f z)) (residueFieldValuation z)
     (Ideal.ResidueField.map _ _ f (supp_comap f z))
   set g := algebraMap C (WithVal (residueFieldValuation z))
-  have hφ (b : B) : φ (algebraMap B _ b) = g (f b) :=
-    congrArg (WithVal.toVal _) (Ideal.ResidueField.map_algebraMap ..)
+  have hφ (b : B) : φ (algebraMap B _ b) = g (f b) := by
+    simp only [φ, g, WithVal.map_apply, WithVal.algebraMap_right_apply,
+      Ideal.ResidueField.map_algebraMap]
+  -- `Subfield.coe_topologicalClosure` and `RingHom.coe_fieldRange` hold by `rfl`, but `rw` does not
+  -- find their patterns here. So `hg` and the last step unfold `Subfield.topologicalClosure`.
   have hg (c : C) : g c ∈ φ.fieldRange.topologicalClosure := by
     refine map_mem_closure (continuous_algebraMap_residueFieldValuation hz) (hf c) ?_
     rintro d ⟨b, s, hs, h⟩
     refine ⟨algebraMap B _ b / algebraMap B _ s, ?_⟩
     rw [map_div₀, hφ, hφ, div_eq_iff (hs.map g).ne_zero, ← map_mul, h]
   intro y
-  obtain ⟨c, d, -, h⟩ := IsFractionRing.div_surjective (A := C ⧸ z.supp) y.ofVal
-  obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective c
-  obtain ⟨d, rfl⟩ := Ideal.Quotient.mk_surjective d
-  have hy : y = g c / g d := WithVal.ofVal_injective _ h.symm
-  rw [hy]
+  obtain ⟨c, d, -, rfl⟩ := exists_eq_algebraMap_div_algebraMap z y
   exact Subfield.div_mem _ (hg c) (hg d)
 
 end TauCeti.ValuationSpectrum

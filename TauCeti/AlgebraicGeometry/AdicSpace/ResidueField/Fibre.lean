@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Completion
 public import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Map
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.TensorProduct.Fibre
 
+import TauCeti.RingTheory.Huber.TensorProduct.Fraction
+
 /-!
 # The fibre of an affinoid adic spectrum over a point
 
@@ -18,8 +20,11 @@ completed residue pair `(K, K⁺)`. The projection from `Spa ((B, B⁺) ⊗̂_A 
 When `x` has rank at most one, this is the fibre over `x`. The main theorem is
 `isEmbedding_and_range_spaComap_completedTensor_residueFieldCompletionPair`, and
 `range_spaComap_completedTensor_residueFieldCompletionPair_of_isRankLeOne` is the rank one case.
-For a point `z` of the source, the residue field of its image is dense in the residue field of `z`
-(`denseRange_withValMap_residueFieldMap_completedTensor_inl`).
+For a continuous point `z` of `B ⊗̂_A K`, the residue field of its image in `Spv B` is dense in the
+residue field of `z` for the topologies of the valuations
+(`denseRange_withValMap_residueFieldMap_completedTensor_inl`). This is the density in Huber (1.2.4)
+when `z` is analytic, which is always the case over a Tate ring `A`. At a point that is not
+analytic, Huber's residue field is discrete, and the density in (1.2.4) is a stronger statement.
 
 ## References
 
@@ -92,10 +97,16 @@ theorem range_spaComap_completedTensor_residueFieldCompletionPair_of_isRankLeOne
   simp only [Set.mem_singleton_iff]
 
 omit [IsHuberRing B] in
-/-- **Residue fields of the points over a point** (Huber (1.2.4), affinoid case). Let the completed
-residue field `κ(x)` be an `A`-algebra through the canonical map. For a continuous point `z` of
-`B ⊗̂_A κ(x)`, for example a point of its adic spectrum, the residue field of the image of `z` in
-`Spv B` is dense in the residue field of `z`. -/
+/-- **Residue fields of the points over a point.** Let the completed residue field `κ(x)` of a point
+`x` of `Spv A` be an `A`-algebra through the canonical map, and let this map be adic. For a
+continuous point `z` of `B ⊗̂_A κ(x)`, for example a point of its adic spectrum, the residue field
+of the image of `z` in `Spv B` has dense image in the residue field of `z`, for the topologies of
+their valuations.
+
+When `z` is analytic, for example when `A` is a Tate ring, this is the density in Huber (1.2.4),
+affinoid case. When `z` is not analytic, (1.2.4) uses the discrete topology on the residue field of
+`z`. The density for the topology of the valuation is then a weaker statement, unless this topology
+is discrete. -/
 theorem denseRange_withValMap_residueFieldMap_completedTensor_inl (x : Spv A)
     [Algebra A (residueFieldValuation x).Completion]
     [IsAdicHom (algebraMap A (residueFieldValuation x).Completion)]
@@ -104,7 +115,7 @@ theorem denseRange_withValMap_residueFieldMap_completedTensor_inl (x : Spv A)
     DenseRange (WithVal.map
       (residueFieldValuation (comap (CompletedTensor.inl A B _) z)) (residueFieldValuation z)
       (Ideal.ResidueField.map _ _ (CompletedTensor.inl A B _) (supp_comap _ z))) :=
-  denseRange_withValMap_residueFieldMap _ hz <| dense_setOf_mul_completedTensor_inl_eq <| by
+  denseRange_withValMap_residueFieldMap _ hz <| CompletedTensor.dense_setOf_mul_inl_eq <| by
     simpa only [halg] using dense_setOf_mul_residueFieldCompletionMap_eq x
 
 end TauCeti.ValuationSpectrum
