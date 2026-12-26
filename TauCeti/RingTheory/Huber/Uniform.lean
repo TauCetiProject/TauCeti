@@ -289,6 +289,26 @@ theorem IsUniform.isAdicComplete_span_singleton (a : powerBoundedSubring A)
 
 end Complete
 
+/-- **Uniformity descends along a split map.** Let `f : A → B` be a continuous homomorphism out
+of a Tate ring, and `ρ : B → A` a continuous additive map with `ρ 1 = 1` and
+`ρ (f a * b) = a * ρ b`. If `B` is uniform, then `A` is uniform. -/
+theorem IsUniform.of_retraction {A B : Type*} [CommRing A] [TopologicalSpace A]
+    [IsTopologicalRing A] [IsTateRing A] [CommRing B] [TopologicalSpace B] [IsTopologicalRing B]
+    [IsUniform B] (f : A →+* B) (hf : Continuous f) (ρ : B →+ A) (hρ : Continuous ρ)
+    (hρ₁ : ρ 1 = 1) (hmul : ∀ a b, ρ (f a * b) = a * ρ b) : IsUniform A := by
+  obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
+  have hbdd := isUniform_iff.mp ‹IsUniform B›
+  refine isUniform_iff.mpr (isBounded_iff.mpr fun U hU ↦ ?_)
+  obtain ⟨V, hV, hVB⟩ := isBounded_iff.mp hbdd (ρ ⁻¹' U)
+    (hρ.continuousAt.preimage_mem_nhds (by rwa [map_zero]))
+  refine ⟨f ⁻¹' V, hf.continuousAt.preimage_mem_nhds (by rwa [map_zero]), ?_⟩
+  rintro _ ⟨v, hv, a, ha, rfl⟩
+  have hfa : IsPowerBounded (f a) := IsPowerBounded.map_of_isPseudoUniformizer hϖ hf.continuousAt ha
+  have h := hVB (Set.mul_mem_mul (Set.mem_preimage.mp hv) hfa)
+  rw [Set.mem_preimage, hmul] at h
+  have hρf : ρ (f a) = a := by simpa [hρ₁] using hmul a 1
+  rwa [hρf] at h
+
 end TauCeti.Huber
 
 namespace CategoryTheory.Iso
