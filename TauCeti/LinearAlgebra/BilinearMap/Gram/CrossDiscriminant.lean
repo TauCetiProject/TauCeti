@@ -164,7 +164,7 @@ private theorem subtype_comp_eq_sum_toMatrix_smul {E : Type*} [AddCommGroup E]
       fun j ↦ ∑ i, d.toMatrix (Submodule.inclusion h ∘ d') i j • P.subtype (d i) := by
   ext j
   simp only [Function.comp_apply, ← map_smul, ← map_sum, d.sum_toMatrix_smul_self]
-  rfl
+  simp only [Submodule.subtype_apply, Submodule.coe_inclusion]
 
 /-- **The cross-discriminant of a pair of sublattices.** If `L' ≤ L` are lattices in `M` and
 `N' ≤ N₀` lattices in `N`, all four with bases indexed by the same finite type, then the

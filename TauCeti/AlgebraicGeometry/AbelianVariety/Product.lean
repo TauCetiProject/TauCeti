@@ -227,7 +227,7 @@ lemma toOverHom_lift {A B C : AbelianVariety K} (f : C ⟶ A) (g : C ⟶ B) :
   by simp [lift]
 
 /-- The first projection of a pairing is its first component. -/
-@[simp]
+@[reassoc (attr := simp)]
 lemma lift_fst {A B C : AbelianVariety K} (f : C ⟶ A) (g : C ⟶ B) :
     lift f g ≫ fst A B = f := by
   apply Hom.toOverHom_injective
@@ -236,7 +236,7 @@ lemma lift_fst {A B C : AbelianVariety K} (f : C ⟶ A) (g : C ⟶ B) :
   simp
 
 /-- The second projection of a pairing is its second component. -/
-@[simp]
+@[reassoc (attr := simp)]
 lemma lift_snd {A B C : AbelianVariety K} (f : C ⟶ A) (g : C ⟶ B) :
     lift f g ≫ snd A B = g := by
   apply Hom.toOverHom_injective
