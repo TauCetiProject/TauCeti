@@ -11,6 +11,7 @@ public import TauCeti.Probability.Process.Alternation
 import TauCeti.Data.Finset.Sort
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.CountableDiscontinuity
 import TauCeti.MeasureTheory.Measure.Continuity
+import TauCeti.Order.Bounds.Countable
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.Crossings.Alternating
 import TauCeti.Probability.Process.Filtration.Comp
@@ -33,9 +34,10 @@ This file proves that Doob's inequalities only need this bound. For a countable 
 
 Hence almost every path of `X` along a countable set `T` of times after `r` is bounded up to `t`
 and has finitely many alternations between any two rational numbers: it has a limit along `T` on
-each side of every time before `t` (`TauCeti.isRegularityFamily_regularitySet`). These limits,
-along a countable dense set of times, are what the construction of modifications with càdlàg paths
-starts from.
+each side of every time before `t` (`TauCeti.isRegularityFamily_regularitySet`). If the mean gains
+are bounded between any two times, then almost every path along any countable set of times has a
+limit on each side of all times simultaneously. These limits, along a countable dense set of times,
+are what the construction of modifications with càdlàg paths starts from.
 
 If the mean gains are bounded between any two times, for a second countable time set, `X` is
 continuous in probability outside a countable set of times. The limits from the right along a
@@ -67,6 +69,12 @@ of times a linearly ordered one.
   `MeasureTheory.Submartingale.countable_not_tendstoInMeasure_nhds`,
   `MeasureTheory.Submartingale.countable_not_ae_eq_of_ae_tendsto_nhdsGT`: the case of a
   submartingale.
+* `MeasureTheory.StronglyAdapted.ae_forall_mem_regularitySet`,
+  `MeasureTheory.Submartingale.ae_forall_mem_regularitySet`: regularity between any two times, along
+  any countable set of times.
+* `MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsGT`,
+  `MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsLT`: one-sided limits of the paths of a
+  submartingale at all times.
 
 ## References
 
@@ -508,5 +516,64 @@ theorem _root_.MeasureTheory.Submartingale.countable_not_ae_eq_of_ae_tendsto_nhd
     hT hTd hY
 
 end ExceptionalTimes
+
+section AllTimes
+
+/-! ### Regularity between any two times -/
+
+variable [LinearOrder ι] {𝓕 : Filtration ι mΩ}
+
+/-- **Regularity of the paths between any two times.** Let `X` be a real adapted integrable process
+such that, for all `r` and `t`, the strategies holding one unit of `X` or nothing have bounded mean
+gains between times `r` and `t`. Along any countable set `T` of times, almost every path of `X` is,
+between any two times, bounded with finitely many alternations between any two rational numbers. The
+null set does not depend on the two times. -/
+theorem _root_.MeasureTheory.StronglyAdapted.ae_forall_mem_regularitySet
+    (hX : StronglyAdapted 𝓕 X) (hint : ∀ i, Integrable (X i) P)
+    (hC : ∀ r t, ∃ C : ℝ, ∀ (n : ℕ) (s : ℕ → ι) (A : ℕ → Set Ω), Monotone s → r ≤ s 0 → s n ≤ t →
+      (∀ k, MeasurableSet[𝓕 (s k)] (A k)) →
+      ∫ ω, ∑ k ∈ range n, (A k).indicator (fun ω ↦ X (s (k + 1)) ω - X (s k) ω) ω ∂P ≤ C)
+    (hT : T.Countable) : ∀ᵐ ω ∂P, ∀ r t, ω ∈ regularitySet (T ∩ Set.Ici r) X t := by
+  obtain ⟨L, hL, hTL⟩ := hT.exists_countable_forall_inter_Ici_subset_Ici
+  obtain ⟨D, hD, hTD⟩ := hT.exists_countable_forall_inter_Iic_subset_Iic
+  have h : ∀ᵐ ω ∂P, ∀ r ∈ L, ∀ t ∈ D, ω ∈ regularitySet (T ∩ Set.Ici r) X t := by
+    refine (ae_ball_iff hL).2 fun r _ ↦ (ae_ball_iff hD).2 fun t _ ↦ ?_
+    obtain ⟨C, hC⟩ := hC r t
+    exact hX.ae_mem_regularitySet hint hC (hT.mono Set.inter_subset_left) Set.inter_subset_right
+  filter_upwards [h] with ω hω r t
+  obtain ⟨r', hr', hr⟩ := hTL r
+  obtain ⟨t', ht', ht⟩ := hTD t
+  have hsub : T ∩ Set.Ici r ∩ Set.Iic t ⊆ T ∩ Set.Ici r' ∩ Set.Iic t' :=
+    fun s hs ↦ ⟨⟨hs.1.1, hr hs.1⟩, ht ⟨hs.1.1, hs.2⟩⟩
+  exact regularitySet_subset_regularitySet hsub (hω r' hr' t' ht')
+
+/-- **Regularity of the paths of a submartingale between any two times.** Along any countable set
+`T` of times, almost every path of a real submartingale is, between any two times, bounded with
+finitely many alternations between any two rational numbers. -/
+theorem _root_.MeasureTheory.Submartingale.ae_forall_mem_regularitySet
+    (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
+    ∀ᵐ ω ∂P, ∀ r t, ω ∈ regularitySet (T ∩ Set.Ici r) X t :=
+  hX.stronglyAdapted.ae_forall_mem_regularitySet hX.integrable
+    (fun _ _ ↦ ⟨_, fun _ _ _ hs hr ht hA ↦ hX.integral_sum_indicator_sub_le hs hr ht hA⟩) hT
+
+variable [TopologicalSpace ι] [OrderClosedTopology ι]
+
+/-- Along any countable set of times, almost every path of a real submartingale has a limit from the
+right at all times simultaneously. -/
+theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsGT
+    (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
+    ∀ᵐ ω ∂P, ∀ t, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Ioi t] t) (𝓝 y) :=
+  (hX.ae_forall_mem_regularitySet hT).mono
+    fun _ ↦ exists_tendsto_nhdsGT_of_forall_mem_regularitySet
+
+/-- Along any countable set of times, almost every path of a real submartingale has a limit from the
+left at all times simultaneously. -/
+theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsLT
+    (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
+    ∀ᵐ ω ∂P, ∀ t, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Iio t] t) (𝓝 y) :=
+  (hX.ae_forall_mem_regularitySet hT).mono
+    fun _ ↦ exists_tendsto_nhdsLT_of_forall_mem_regularitySet
+
+end AllTimes
 
 end TauCeti
