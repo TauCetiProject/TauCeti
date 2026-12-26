@@ -45,6 +45,10 @@ sheaves valued in any concrete category satisfying the hypotheses of Mathlib's
 Conversely, a map of such sheaves which is surjective on the sections over the members of a basis
 is an epimorphism (`TopCat.Sheaf.epi_of_isBasis`).
 
+For sheaves valued in a preadditive category with colimits, the stalk at `x` of the cokernel of a
+map is zero exactly when the map is an epimorphism on the stalks at `x`
+(`TopCat.Sheaf.isZero_stalk_cokernel_iff_epi`).
+
 For sheaves of modules, a map `F ⟶ G` which is injective over every open, with image the kernel
 of `G ⟶ H` over every open, is a kernel of `G ⟶ H` (`TopCat.Sheaf.isLimitKernelForkOfApp`).
 
@@ -93,6 +97,19 @@ theorem stalkFunctor_map_exact_of_locally_exact {X : TopCat.{u}}
 end CategoryTheory.ShortComplex
 
 namespace TopCat.Sheaf
+
+/-- For a map `φ` of sheaves valued in a preadditive category with colimits, the stalk at `x` of the
+cokernel of `φ` is zero if and only if `φ` induces an epimorphism on the stalks at `x`. -/
+theorem isZero_stalk_cokernel_iff_epi {C : Type u'} [Category.{u} C] [Preadditive C]
+    [HasColimits C] {X : TopCat.{u}} {F G : TopCat.Sheaf C X} (φ : F ⟶ G) [HasCokernel φ] (x : X) :
+    IsZero ((cokernel φ).presheaf.stalk x) ↔
+      Epi ((TopCat.Presheaf.stalkFunctor C x).map φ.hom) :=
+  have : HasZeroObject C := hasZeroObject_of_hasInitial_object
+  let Φ := TopCat.Sheaf.forget C X ⋙ TopCat.Presheaf.stalkFunctor C x
+  -- taking the stalk is left adjoint to the skyscraper sheaf
+  have : Φ.IsLeftAdjoint := by classical exact (stalkSkyscraperSheafAdjunction x).isLeftAdjoint
+  have : Φ.PreservesZeroMorphisms := Functor.preservesZeroMorphisms_of_isLeftAdjoint Φ
+  (PreservesCokernel.iso Φ φ).isZero_iff.trans (Preadditive.epi_iff_isZero_cokernel (Φ.map φ)).symm
 
 section Abelian
 

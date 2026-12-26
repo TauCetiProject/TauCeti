@@ -52,29 +52,35 @@ theorem finrank_map_add_finrank_inf_ker {K : Type*} {M : Type v} {N : Type*} [Ri
 
 /-- Let `G'` be induced by an endomorphism `G` on the quotient by `W`. If the part of the range of
 `G` in `W` is the image of `W`, then the dimensions of the kernels of `G'` and of `G` on `W` add up
-to the dimension of the kernel of `G`. -/
-theorem finrank_ker_add_finrank_ker_inf {K V : Type*} [DivisionRing K] [AddCommGroup V]
-    [Module K V] [Module.Finite K V] (G : V →ₗ[K] V) {W : Submodule K V}
-    {G' : V ⧸ W →ₗ[K] V ⧸ W} (hG' : G'.comp W.mkQ = W.mkQ.comp G)
-    (hW : range G ⊓ W = W.map G) :
+to the dimension of the kernel of `G`. Only this kernel has to be finitely generated. -/
+theorem finrank_ker_add_finrank_ker_inf {K : Type*} {V : Type v} [Ring K]
+    [HasRankNullity.{v} K] [StrongRankCondition K] [AddCommGroup V] [Module K V] (G : V →ₗ[K] V)
+    [Module.Finite K (ker G)] {W : Submodule K V} {G' : V ⧸ W →ₗ[K] V ⧸ W}
+    (hG' : G'.comp W.mkQ = W.mkQ.comp G) (hW : range G ⊓ W = W.map G) :
     Module.finrank K (ker G') + Module.finrank K ↥(ker G ⊓ W) = Module.finrank K (ker G) := by
-  have hrange : range G' = (range G).map W.mkQ := by
-    rw [← range_comp, ← range_comp_of_range_eq_top G' W.range_mkQ, hG']
-  have h1 := G'.finrank_range_add_finrank_ker
-  have h2 := G.finrank_range_add_finrank_ker
-  have h3 : Module.finrank K (W.map G) + Module.finrank K ↥(ker G ⊓ W) = Module.finrank K W := by
-    rw [inf_comm]
-    exact G.finrank_map_add_finrank_inf_ker W
-  have h4 : Module.finrank K ((range G).map W.mkQ) + Module.finrank K W =
-      Module.finrank K ↥(range G ⊔ W) := by
-    have := W.mkQ.finrank_map_add_finrank_inf_ker (range G ⊔ W)
-    rwa [Submodule.ker_mkQ, inf_eq_right.2 le_sup_right, Submodule.map_sup,
-      Submodule.mkQ_map_self, sup_bot_eq] at this
-  have h5 := Submodule.finrank_sup_add_finrank_inf_eq (range G) W
-  have h6 := W.finrank_quotient_add_finrank
-  rw [hW] at h5
-  rw [hrange] at h1
-  omega
+  have hker : ker G' = (ker G).map W.mkQ := by
+    refine le_antisymm (fun y hy ↦ ?_) ?_
+    · obtain ⟨x, rfl⟩ := W.mkQ_surjective y
+      have h := LinearMap.congr_fun hG' x
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, mem_ker.1 hy] at h
+      have hGx : G x ∈ ker W.mkQ := mem_ker.2 h.symm
+      rw [Submodule.ker_mkQ] at hGx
+      -- correct `x` by an element of `W` with the same image under `G`
+      obtain ⟨w, hw, hwx⟩ : G x ∈ W.map G := by
+        rw [← hW]
+        exact Submodule.mem_inf.2 ⟨mem_range_self G x, hGx⟩
+      have hwQ : w ∈ ker W.mkQ := by
+        rw [Submodule.ker_mkQ]
+        exact hw
+      refine Submodule.mem_map.2 ⟨x - w, mem_ker.2 ?_, ?_⟩
+      · rw [map_sub, hwx, sub_self]
+      · rw [map_sub, mem_ker.1 hwQ, sub_zero]
+    · rintro _ ⟨x, hx, rfl⟩
+      have h := LinearMap.congr_fun hG' x
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, mem_ker.1 hx, map_zero] at h
+      exact mem_ker.2 h
+  have h := W.mkQ.finrank_map_add_finrank_inf_ker (ker G)
+  rwa [Submodule.ker_mkQ, ← hker] at h
 
 /-- An independent family whose span maps onto a line loses one dimension on
 intersecting its span with the kernel. Neither ambient space need be finite-dimensional. -/
