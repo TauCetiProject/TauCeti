@@ -33,8 +33,9 @@ category of `G`-linearised invertible sheaves are the invariant units of `X`.
 
 * D. Mumford, J. Fogarty, F. Kirwan, *Geometric Invariant Theory*, 3rd ed., Ergebnisse der
   Mathematik und ihrer Grenzgebiete (2) 34, Springer (1994), Chapter 1, §3.
-* R. Hartshorne, *Algebraic Geometry*, Chapter II, Exercise II.5.1(d), for the sheaves without a
-  linearisation.
+* R. Hartshorne, *Algebraic Geometry*, Exercise II.5.1(b) and Proposition II.6.12, for the sheaves
+  without a linearisation: the sheaf of endomorphisms of an invertible sheaf `L` is `L^∨ ⊗ L`, which
+  is isomorphic to `𝒪_X`.
 
 The form of the statements follows `TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms`.
 -/
