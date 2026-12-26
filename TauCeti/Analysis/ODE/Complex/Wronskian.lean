@@ -54,6 +54,8 @@ has determinant `W`.
   converse holds as well.
 * `IsOpen.differentiableOn_and_hasDerivAt_wronskian_of_secondOrderLinearEquation`: Abel's
   identity on an open set, with the holomorphy of the Wronskian.
+* `IsOpen.mul_wronskian_eq_of_sturmLiouville`: Abel's identity for `(p w')' + q w = 0` on a
+  preconnected open set, with the equation required only on a dense set.
 * `IsOpen.exists_eq_mul_add_mul_of_secondOrderLinearEquation`: the span criterion for
   `P w'' + Q w' + R w = 0` on a preconnected open set.
 * `TauCeti.LinearEquation.hasDerivAt_derivWronskian`: Abel's identity for an equation of order
@@ -281,6 +283,33 @@ theorem _root_.IsOpen.differentiableOn_and_hasDerivAt_wronskian_of_secondOrderLi
       (hP z hz) ((hf.deriv hU).differentiableAt (hU.mem_nhds hz.1))
       (hg.differentiableAt (hU.mem_nhds hz.1))
       ((hg.deriv hU).differentiableAt (hU.mem_nhds hz.1)) (hf' z hz) (hg' z hz)⟩
+
+/-- **Abel's identity** for the Sturm–Liouville equation `p w'' + p' w' + q w = 0` on a preconnected
+open set `U ⊆ ℂ`: if `f` and `g` are holomorphic on `U` and solve the equation on `U ∩ S` for a
+dense set `S`, then the product `p 𝒲{f, g}` is constant on `U`. In
+`TauCeti.mul_wronskian_eq_of_sturmLiouville` the equation is required on all of `U`; here `U` may
+contain singular points of `q`. -/
+theorem _root_.IsOpen.mul_wronskian_eq_of_sturmLiouville {U S : Set ℂ} (hU : IsOpen U)
+    (hUc : IsPreconnected U) (hS : Dense S) {p p' q f g : ℂ → ℂ}
+    (hp : ∀ z ∈ U, HasDerivAt p (p' z) z)
+    (hf : DifferentiableOn ℂ f U) (hg : DifferentiableOn ℂ g U)
+    (hf' : ∀ z ∈ U ∩ S, p z * deriv (deriv f) z + p' z * deriv f z + q z * f z = 0)
+    (hg' : ∀ z ∈ U ∩ S, p z * deriv (deriv g) z + p' z * deriv g z + q z * g z = 0)
+    {x z : ℂ} (hx : x ∈ U) (hz : z ∈ U) :
+    p x * (f x * deriv g x - deriv f x * g x) = p z * (f z * deriv g z - deriv f z * g z) := by
+  have hF : DifferentiableOn ℂ (fun x ↦ p x * (f x * deriv g x - deriv f x * g x)) U :=
+    DifferentiableOn.fun_mul (fun y hy ↦ (hp y hy).differentiableAt.differentiableWithinAt)
+      ((hf.fun_mul (hg.deriv hU)).fun_sub ((hf.deriv hU).fun_mul hg))
+  -- By Lagrange's identity the product solves `y' = 0` on `U ∩ S`, as does the constant `1`.
+  obtain ⟨C, hC⟩ := hU.exists_eq_const_mul_of_hasDerivAt_mul hUc hS (p := 0) (v := fun _ ↦ 1) hF
+    (differentiableOn_const 1) hx one_ne_zero
+    (fun y hy ↦ by
+      have hy' := hU.mem_nhds hy.1
+      simpa using hasDerivAt_mul_wronskian_of_sturmLiouville (hp y hy.1)
+        (hf.differentiableAt hy') ((hf.deriv hU).differentiableAt hy')
+        (hg.differentiableAt hy') ((hg.deriv hU).differentiableAt hy') (hf' y hy) (hg' y hy))
+    fun y _ ↦ by simpa using hasDerivAt_const y (1 : ℂ)
+  exact (hC x hx).trans (hC z hz).symm
 
 /-- **The span criterion** for a second-order linear equation `P w'' + Q w' + R w = 0` on a
 preconnected open set `U ⊆ ℂ` whose leading coefficient `P` is nonzero on `U ∩ S` for a dense
