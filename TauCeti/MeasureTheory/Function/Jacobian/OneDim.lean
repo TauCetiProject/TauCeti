@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Calculus.Deriv.InjOn
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -198,44 +199,25 @@ theorem setIntegral_Ioi_comp_mul_add (g : ℝ → F) (u : ℝ) :
       abs_of_pos hpos, smul_inv_smul₀ hpos.ne']
   · simpa using ((hasDerivAt_id' r).fun_mul ((hasDerivAt_id' r).add_const u)).hasDerivWithinAt
 
-/-- For `c > 0`, the map `t ↦ e^{ct} - 1` is strictly increasing. -/
-private theorem strictMono_exp_mul_sub_one {c : ℝ} (hc : 0 < c) :
-    StrictMono fun t : ℝ ↦ Real.exp (c * t) - 1 := fun _ _ h ↦
-  sub_lt_sub_right (Real.exp_lt_exp.2 (mul_lt_mul_of_pos_left h hc)) 1
-
-/-- For `c > 0`, the map `t ↦ e^{ct} - 1` sends `(0, ∞)` onto itself. -/
-private theorem image_exp_mul_sub_one_Ioi {c : ℝ} (hc : 0 < c) :
-    (fun t : ℝ ↦ Real.exp (c * t) - 1) '' Ioi 0 = Ioi 0 := by
-  rw [ContinuousOn.image_Ioi_of_strictMonoOn (by fun_prop)
-    ((strictMono_exp_mul_sub_one hc).strictMonoOn _) (tendsto_atTop_add_const_right _ (-1)
-      (Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop hc)))]
-  simp
-
-/-- The derivative of `t ↦ e^{ct} - 1`. -/
-private theorem hasDerivAt_exp_mul_sub_one (c t : ℝ) :
-    HasDerivAt (fun t : ℝ ↦ Real.exp (c * t) - 1) (c * Real.exp (c * t)) t := by
-  simpa [mul_comm] using (((hasDerivAt_id' t).const_mul c).exp).sub_const 1
-
 /-- **The substitution `x = e^{ct} - 1`**, which maps `(0, ∞)` onto itself for `c > 0`:
 `∫_0^∞ c e^{ct} g(e^{ct} - 1) dt = ∫_0^∞ g(x) dx`. -/
 theorem setIntegral_Ioi_comp_exp_mul_sub_one {c : ℝ} (hc : 0 < c) (g : ℝ → F) :
     ∫ t in Ioi 0, (c * Real.exp (c * t)) • g (Real.exp (c * t) - 1) = ∫ x in Ioi 0, g x := by
-  conv_rhs => rw [← image_exp_mul_sub_one_Ioi hc]
-  rw [integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi
-    (fun t _ ↦ (hasDerivAt_exp_mul_sub_one c t).hasDerivWithinAt)
-    (strictMono_exp_mul_sub_one hc).injective.injOn]
-  simp only [abs_of_pos (mul_pos hc (Real.exp_pos _))]
+  have h := integral_comp_mul_left_Ioi' (fun y ↦ Real.exp y • g (Real.exp y + -1)) 0 hc
+  rw [integral_comp_exp_Ioi (fun y ↦ g (y + -1)), TauCeti.integral_comp_add_right_Ioi] at h
+  simpa [mul_smul, integral_smul, sub_eq_add_neg] using h
 
 /-- For `c > 0`, the integrand `c e^{ct} g(e^{ct} - 1)` of the substitution `x = e^{ct} - 1` is
 integrable on `(0, ∞)` if and only if `g` is. -/
 theorem integrableOn_Ioi_comp_exp_mul_sub_one_iff {c : ℝ} (hc : 0 < c) (g : ℝ → F) :
     IntegrableOn (fun t ↦ (c * Real.exp (c * t)) • g (Real.exp (c * t) - 1)) (Ioi 0) ↔
       IntegrableOn g (Ioi 0) := by
-  conv_rhs => rw [← image_exp_mul_sub_one_Ioi hc]
-  rw [integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioi
-    (fun t _ ↦ (hasDerivAt_exp_mul_sub_one c t).hasDerivWithinAt)
-    (strictMono_exp_mul_sub_one hc).injective.injOn]
-  simp only [abs_of_pos (mul_pos hc (Real.exp_pos _))]
+  have h := integrableOn_Ioi_comp_mul_left_iff (fun y ↦ Real.exp y • g (Real.exp y + -1)) 0 hc
+  rw [integrableOn_comp_exp_Ioi (fun y ↦ g (y + -1)),
+    TauCeti.integrableOn_Ioi_comp_add_right_iff] at h
+  simp only [mul_smul, sub_eq_add_neg]
+  rw [IntegrableOn, integrable_fun_smul_iff hc.ne']
+  simpa [IntegrableOn] using h
 
 end MeasureTheory
 
