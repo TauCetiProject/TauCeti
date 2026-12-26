@@ -491,6 +491,10 @@ def pullbackToQuasicoherentIso (f : X ⟶ Y) :
   NatIso.ofComponents
     (fun L ↦ ObjectProperty.isoMk _ (eqToIso ((pullback_obj_obj f L).trans
       (QuasicoherentSheaf.pullback_obj_obj f ((toQuasicoherent Y).obj L)).symm)))
+    -- The term below unfolds functor composition, full-subcategory composition, `isoMk`,
+    -- `homMk`, `eqToIso` and `toQuasicoherent` on morphisms to apply module naturality.
+    -- Definitional reduction bridges the `X.Modules` / `SheafOfModules _` instances,
+    -- which `simp` does not identify in these composites.
     fun {L K} φ ↦ ObjectProperty.hom_ext _
       (QuasicoherentSheaf.comp_eqToHom_eq_eqToHom_comp_pullback_map_hom f
         ((toQuasicoherent Y).map φ) (pullback_obj_obj f L) (pullback_obj_obj f K) _

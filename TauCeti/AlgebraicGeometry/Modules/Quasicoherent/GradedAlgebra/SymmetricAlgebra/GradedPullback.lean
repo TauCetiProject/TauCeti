@@ -206,6 +206,7 @@ theorem pullbackGradedSymmetricAlgebraIso_hom_naturality {F' : QuasicoherentShea
   rw [← cancel_epi (pullbackGradedSymmetricAlgebraIso g F).inv,
     ← cancel_mono (pullbackGradedSymmetricAlgebraIso g F').inv]
   simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id, Iso.inv_hom_id_assoc]
+  rw [pullbackGradedSymmetricAlgebraIso_inv, pullbackGradedSymmetricAlgebraIso_inv]
   exact (symmetricAlgebraPullbackToPullback_naturality g F φ).symm
 
 /-- Pulling back a graded symmetric algebra is naturally isomorphic to taking the graded
