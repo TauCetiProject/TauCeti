@@ -193,6 +193,9 @@ theorem raisedHodgeTateMap_mapExactFunctor
         (hodgeTateMap.{t, w} ψ toSqZero N h q x) := by
   rw [raisedHodgeTateMap, hodgeTateMap_def, raisedContractionCocycle,
     ← FunctorCocycle.mapExactFunctor_extClass_whiskeringRight]
+  -- the general lemma has sources `(sqZeroExt ⋙ N) ⋙ uliftFunctor` and `(B ⋙ N) ⋙ uliftFunctor`,
+  -- the goal `sqZeroExt ⋙ N ⋙ uliftFunctor` and `B ⋙ N ⋙ uliftFunctor`: these agree by `rfl`, and
+  -- so do the source maps, by `Functor.uliftCoeff_map_whiskerRight toSqZero N`
   exact Functor.weightedExtComparison_mapExactFunctor_whiskeringRight
     (N := TauCeti.CommAlgCat.HodgePair.sqZeroExt ⋙ N) (toHodgePair p R ψ)
     (toHodgePairExteriorHom p R ψ) (contractionCocycle p R).extClass (exteriorProj p R)
