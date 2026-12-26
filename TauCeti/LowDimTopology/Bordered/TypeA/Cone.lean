@@ -25,7 +25,7 @@ structures with mapping cones.
   `fromBlocks δ F 0 δ'` vanish from some arity on
   (`TauCeti.TypeDStructure.typeABoxDifferential_cone_sumElim`). When `N` and `N'` are bounded, it
   squares to zero, so `T_F` is a chain map
-  (`TauCeti.TypeDStructure.typeABoxDifferential_typeABoxMap_of_isBounded`).
+  (`TypeDStructure.typeABoxDifferential_typeABoxMap_of_morphismDifferential_eq_zero_of_isBounded`).
 * **The box tensor product over the idempotents.** A row vector lies in `M ⊗ cone F` exactly when
   its two components lie in `M ⊗ N` and `M ⊗ N'`
   (`TauCeti.TypeDStructure.mem_typeABoxTensor_cone_iff`), so
@@ -148,8 +148,8 @@ theorem IsBounded.exists_matrixAct_fromBlocks_eq_zero (hC : (cone N N' F hF hF')
 Over a ring of characteristic two, if the iterates of `N` and `N'` vanish eventually and `∂F = 0`,
 then `∂' ∘ T_F = T_F ∘ ∂`, whatever the operations of `M`: the box tensor differential of the
 mapping cone of `F` squares to zero, and this is its component from `N` to `N'`. -/
-theorem typeABoxDifferential_typeABoxMap_of_isBounded [CharP R 2] (hN : N.IsBounded)
-    (hN' : N'.IsBounded) (hF' : morphismDifferential N N' F = 0) (φ : X → M) :
+theorem typeABoxDifferential_typeABoxMap_of_morphismDifferential_eq_zero_of_isBounded [CharP R 2]
+    (hN : N.IsBounded) (hN' : N'.IsBounded) (hF' : morphismDifferential N N' F = 0) (φ : X → M) :
     N'.typeABoxDifferential Mm (typeABoxMap N N' Mm F φ) =
       typeABoxMap N N' Mm F (N.typeABoxDifferential Mm φ) := by
   rw [← morphismDifferential_withUnitIdem] at hF'
@@ -241,7 +241,8 @@ theorem typeABoxTensorMap_comp_typeABoxTensorDifferential_of_isBounded (hN : N.I
     typeABoxTensorMap N N' Mm hMm hι hF ∘ₗ N.typeABoxTensorDifferential hMm hι =
       N'.typeABoxTensorDifferential hMm hι ∘ₗ typeABoxTensorMap N N' Mm hMm hι hF :=
   LinearMap.ext fun φ => Subtype.ext <| by
-    simpa using (typeABoxDifferential_typeABoxMap_of_isBounded hN hN' hF' (φ : X → M)).symm
+    simpa using (typeABoxDifferential_typeABoxMap_of_morphismDifferential_eq_zero_of_isBounded
+      hN hN' hF' (φ : X → M)).symm
 
 variable {K : ℕ} (hK : ∀ n, K ≤ n → Mm.act n = 0)
 
