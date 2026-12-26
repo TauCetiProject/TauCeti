@@ -167,6 +167,11 @@ theorem of_mul_self_mem_annihilator_of_distTriang [(tensorLeft Z).Additive]
     whiskerLeft_tensorHom_self_eq_zero_of_distTriang hT, zero_comp, comp_zero]
   exact zero_mem _
 
+/-- A homogeneous element acts nilpotently on its cone. -/
+theorem isNilpotentOn_of_distTriang [∀ X : C, (tensorLeft X).Additive]
+    (hT : Triangle.mk f g h ∈ distTriang C) : isNilpotentOn (of φ m f) Z :=
+  isNilpotentOn_iff.2 ⟨2, pow_two (of φ m f) ▸ of_mul_self_mem_annihilator_of_distTriang hT ⊥⟩
+
 end Lax
 
 variable [∀ X : C, (tensorLeft X).IsTriangulated] {P : ObjectProperty C} [P.IsThickTensorIdeal]
@@ -175,11 +180,6 @@ section Single
 
 variable [AddMonoid M] {φ : Discrete M ⥤ C} [φ.Monoidal] {m : M} [IsInvertible (φ.obj ⟨m⟩)]
   {f : 𝟙_ C ⟶ φ.obj ⟨m⟩} {Z : C} {g : φ.obj ⟨m⟩ ⟶ Z} {h : Z ⟶ (𝟙_ C)⟦(1 : ℤ)⟧}
-
-/-- A homogeneous element acts nilpotently on its cone. -/
-theorem isNilpotentOn_of_distTriang (hT : Triangle.mk f g h ∈ distTriang C) :
-    isNilpotentOn (of φ m f) Z :=
-  isNilpotentOn_iff.2 ⟨2, pow_two (of φ m f) ▸ of_mul_self_mem_annihilator_of_distTriang hT ⊥⟩
 
 /-- A thick tensor ideal contains every object on which a homogeneous element `f` acts nilpotently
 exactly when it contains the cone of `f` (Balmer 2010, Theorem 2.15). -/

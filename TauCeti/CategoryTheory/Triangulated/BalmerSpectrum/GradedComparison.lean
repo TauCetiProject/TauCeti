@@ -77,11 +77,7 @@ private def gradedComparisonComponent (P : Spc C) (m : M) : AddSubgroup (𝟙_ C
   carrier := {f | ¬ P.asIdeal.trW f}
   zero_mem' h := P.asIdeal.not_prop_unit <|
     (P.asIdeal.factorsThrough_iff_of_trW h).1 (.zero _ _ _)
-  add_mem' {f g} hf hg h := by
-    obtain ⟨X, a, b, hX⟩ := distinguished_cocone_triangle f
-    obtain ⟨Y, a', b', hY⟩ := distinguished_cocone_triangle g
-    have := IsPrimeThickTensorIdeal.prop_or_prop (prop_tensor_of_trW_add h hX hY)
-    exact this.elim (fun h ↦ hf (trW.mk _ hX h)) (fun h ↦ hg (trW.mk _ hY h))
+  add_mem' hf hg h := (trW_or_trW_of_trW_add h).elim hf hg
   neg_mem' {f} hf h := hf <| (P.asIdeal.smul_mem_trW_iff f (-1)).1 (by simpa using h)
 
 omit [AddMonoid M] [DecidableEq M] [φ.Monoidal] in

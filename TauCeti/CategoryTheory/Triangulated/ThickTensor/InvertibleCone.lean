@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
-public import TauCeti.CategoryTheory.Triangulated.ThickPower
-public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Ideal
-import TauCeti.CategoryTheory.Shift.CommShift.Two
+public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Prime
+import TauCeti.CategoryTheory.Monoidal.Preadditive.OfAdditive
 import TauCeti.CategoryTheory.Monoidal.ZeroMorphisms
+import TauCeti.CategoryTheory.Shift.CommShift.Two
 
 /-!
 # Cones of morphisms from the unit to invertible objects
@@ -25,8 +25,9 @@ The cone of `f ⊗ g` lies in `P` exactly when the cones of `f` and `g` do. If `
 
 The proofs work modulo `P`, that is, modulo the morphisms that factor through an object of `P`. If
 the cone of `f` lies in `P`, then `f` can be cancelled: a morphism `a` acts as zero on `X` modulo
-`P` as soon as `a ⊗ f` does. The octahedral axiom is not needed, and the braiding does not have to
-be symmetric.
+`P` as soon as `a ⊗ f` does
+(`CategoryTheory.ObjectProperty.FactorsThrough.of_whiskerLeft_tensorHom`). The octahedral
+axiom is not needed, and the braiding does not have to be symmetric.
 
 For the endomorphisms of the unit, the results on products and tensor powers need no braiding. They
 are in `TauCeti.CategoryTheory.Triangulated.ThickTensor.Scalar`.
@@ -34,12 +35,12 @@ are in `TauCeti.CategoryTheory.Triangulated.ThickTensor.Scalar`.
 ## Main results
 
 * `TauCeti.whiskerLeft_tensorHom_self_eq_zero_of_distTriang`: `f ⊗ f` acts as zero on the cone.
-* `CategoryTheory.ObjectProperty.FactorsThrough.of_whiskerLeft_tensorHom`: cancellation of a
-  morphism with cone in `P`.
 * `TauCeti.prop_tensorPow_iff_of_distTriang_of_isInvertible`,
   `TauCeti.thickTensorIdealClosure_singleton_tensorPow_of_isInvertible` and
   `TauCeti.isIso_iff_exists_isZero_tensorPow`: tensor powers of the cone.
 * `TauCeti.trW_tensorHom_iff` and `TauCeti.prop_tensor_of_trW_add`: the cones of products and sums.
+* `TauCeti.trW_or_trW_of_trW_add`: if a prime contains the cone of a sum, it contains the cone of a
+  summand.
 
 ## References
 
@@ -94,28 +95,7 @@ theorem whiskerLeft_tensorHom_self_eq_zero_of_distTriang [(curriedTensor C).Comm
   have h₂ : h ≫ f⟦(1 : ℤ)⟧' = 0 := comp_distTriang_mor_zero₃₁ _ hT
   rw [comp_whiskerRight_assoc, comp_shift_whiskerLeft_eq_zero h₂, comp_zero]
 
-end TauCeti
-
-namespace CategoryTheory.ObjectProperty.FactorsThrough
-
-/-- **Cancellation of morphisms with cone in a tensor ideal.** Let `P` be closed under fibres and
-absorb tensor factors, for example a thick tensor ideal. Let `f` be a morphism from the unit such
-that `P` contains the cone of `X ◁ f`, for example because it contains the cone of `f`. If `a ⊗ f`
-acts on `X` as a morphism that factors through `P`, then so does `a`. -/
-theorem of_whiskerLeft_tensorHom [HasZeroObject C] [Pretriangulated C] [BraidedCategory C]
-    {P : ObjectProperty C} [P.IsTriangulatedClosed₁] [TensorLE (⊤ : ObjectProperty C) P P]
-    {X A A' U : C} [(tensorLeft A').CommShift ℤ] [(tensorLeft A').IsTriangulated] {a : A ⟶ A'}
-    {f : 𝟙_ C ⟶ U} (h : P.FactorsThrough (X ◁ (a ⊗ₘ f))) (hf : P.trW (X ◁ f)) :
-    P.FactorsThrough (X ◁ a) := by
-  rw [MonoidalCategory.tensorHom_def, MonoidalCategory.whiskerLeft_comp] at h
-  have ha : a = (ρ_ A).inv ≫ a ▷ 𝟙_ C ≫ (ρ_ A').hom := by simp
-  exact ha ▸ (h.of_comp_of_trW (P.trW_whiskerLeft_whiskerLeft X A' hf)).whiskerLeft_comp_comp _ _
-
-end CategoryTheory.ObjectProperty.FactorsThrough
-
-namespace TauCeti
-
-variable [HasZeroObject C] [Pretriangulated C] [BraidedCategory C] [(curriedTensor C).CommShift₂Int]
+variable [(curriedTensor C).CommShift₂Int]
   [∀ X : C, (tensorLeft X).IsTriangulated] {P : ObjectProperty C} [P.IsThickTensorIdeal]
 
 section Cone
@@ -128,9 +108,10 @@ private lemma prop_tensor_of_prop_tensor_tensor (hT : Triangle.mk f g h ∈ dist
     (hX : P ((X ⊗ Z) ⊗ Z)) : P (X ⊗ Z) := by
   -- The cone of `(X ⊗ Z) ◁ f` is `(X ⊗ Z) ⊗ Z`.
   have hf : P.trW ((X ⊗ Z) ◁ f) := .mk P ((tensorLeft (X ⊗ Z)).map_distinguished _ hT) hX
+  have := monoidalPreadditive_of_braided C
   have h₀ : (X ⊗ Z) ◁ (f ⊗ₘ f) = 0 := by
     rw [tensor_whiskerLeft, whiskerLeft_tensorHom_self_eq_zero_of_distTriang hT,
-      ← curriedTensor_obj_map, Functor.map_zero, zero_comp, comp_zero]
+      MonoidalPreadditive.whiskerLeft_zero, zero_comp, comp_zero]
   exact ObjectProperty.FactorsThrough.prop_of_whiskerLeft
     (.of_whiskerLeft_tensorHom (h₀ ▸ .zero P _ _) hf) hf
 
@@ -211,9 +192,10 @@ theorem prop_tensor_of_trW_add {U : C} [IsInvertible U] {f g : 𝟙_ C ⟶ U} (h
     {Z₁ Z₂ : C} {a₁ : U ⟶ Z₁} {b₁ : Z₁ ⟶ (𝟙_ C)⟦(1 : ℤ)⟧} {a₂ : U ⟶ Z₂}
     {b₂ : Z₂ ⟶ (𝟙_ C)⟦(1 : ℤ)⟧} (hT₁ : Triangle.mk f a₁ b₁ ∈ distTriang C)
     (hT₂ : Triangle.mk g a₂ b₂ ∈ distTriang C) : P (Z₁ ⊗ Z₂) := by
+  have := monoidalPreadditive_of_braided C
   -- The squares of `f` and of `g` act as zero on the tensor product of the cones.
   have h₀ {X Y A B : C} {a : A ⟶ B} (ha : Y ◁ a = 0) : P.FactorsThrough ((X ⊗ Y) ◁ a) := by
-    rw [tensor_whiskerLeft, ha, ← curriedTensor_obj_map, Functor.map_zero, zero_comp, comp_zero]
+    rw [tensor_whiskerLeft, ha, MonoidalPreadditive.whiskerLeft_zero, zero_comp, comp_zero]
     exact .zero P _ _
   have hg : P.FactorsThrough ((Z₁ ⊗ Z₂) ◁ (g ⊗ₘ g)) :=
     h₀ (whiskerLeft_tensorHom_self_eq_zero_of_distTriang hT₂)
@@ -227,9 +209,7 @@ theorem prop_tensor_of_trW_add {U : C} [IsInvertible U] {f g : 𝟙_ C ⟶ U} (h
   have cancel {A B : C} {a : A ⟶ B} (h₁ : P.FactorsThrough ((Z₁ ⊗ Z₂) ◁ (a ⊗ₘ f)))
       (h₂ : P.FactorsThrough ((Z₁ ⊗ Z₂) ◁ (a ⊗ₘ g))) : P.FactorsThrough ((Z₁ ⊗ Z₂) ◁ a) := by
     refine .of_whiskerLeft_tensorHom ?_ hfg
-    have hadd {X Y Y' : C} (u v : Y ⟶ Y') : X ◁ (u + v) = X ◁ u + X ◁ v := by
-      simp only [← curriedTensor_obj_map, Functor.map_add]
-    rw [tensorHom_def, hadd, Preadditive.comp_add, hadd, ← tensorHom_def, ← tensorHom_def]
+    rw [MonoidalPreadditive.tensor_add, MonoidalPreadditive.whiskerLeft_add]
     exact h₁.add h₂
   -- Modulo `P`, the morphisms `f ⊗ g`, `f` and `g` act as zero.
   have h₁ : P.FactorsThrough ((Z₁ ⊗ Z₂) ◁ (f ⊗ₘ g)) := by
@@ -244,7 +224,17 @@ theorem prop_tensor_of_trW_add {U : C} [IsInvertible U] {f g : 𝟙_ C ⟶ U} (h
     have : g ⊗ₘ f = (β_ _ _).hom ≫ (f ⊗ₘ g) ≫ (β_ _ _).inv := by simp
     exact this ▸ h₁.whiskerLeft_comp_comp _ _
   refine ObjectProperty.FactorsThrough.prop_of_whiskerLeft ?_ hfg
-  rw [← curriedTensor_obj_map, Functor.map_add]
+  rw [MonoidalPreadditive.whiskerLeft_add]
   exact (cancel hf h₁).add (cancel h₂ hg)
+
+omit [P.IsThickTensorIdeal] in
+/-- Let `f` and `g` be morphisms from the unit to an invertible object. If a prime thick tensor
+ideal contains the cone of `f + g`, then it contains the cone of `f` or the cone of `g`. -/
+theorem trW_or_trW_of_trW_add [P.IsPrimeThickTensorIdeal] {U : C} [IsInvertible U]
+    {f g : 𝟙_ C ⟶ U} (h : P.trW (f + g)) : P.trW f ∨ P.trW g := by
+  obtain ⟨X, a, b, hX⟩ := distinguished_cocone_triangle f
+  obtain ⟨Y, a', b', hY⟩ := distinguished_cocone_triangle g
+  exact (ObjectProperty.IsPrimeThickTensorIdeal.prop_or_prop
+    (prop_tensor_of_trW_add h hX hY)).imp (.mk P hX) (.mk P hY)
 
 end TauCeti

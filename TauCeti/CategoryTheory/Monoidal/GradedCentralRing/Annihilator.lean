@@ -21,11 +21,11 @@ components act as zero. More generally, for a morphism ideal `I` of `C`, the ann
 modulo `I` consists of the elements whose components act as morphisms in `I`. It is the annihilator
 of the image of `X` in the quotient of `C` by `I`, if this is a monoidal category.
 
-If `I` is the ideal `P.factorIdeal` of the morphisms that factor through a class `P` of objects, for
-example through a thick tensor ideal of a tensor triangulated category, and the unit map
-`𝟙_ C ⟶ φ 0` is an isomorphism, for example because `φ` is monoidal, then the annihilator of `X`
-modulo `I` contains `1` exactly when `X` belongs to `P`. So membership in `P` becomes a statement
-about ideals of the graded central ring.
+Let `I` be the ideal `P.factorIdeal` of the morphisms that factor through a class `P` of objects
+closed under binary products and retracts, for example through a thick tensor ideal of a tensor
+triangulated category. If the unit map `𝟙_ C ⟶ φ 0` is an isomorphism, for example because `φ` is
+monoidal, then the annihilator of `X` modulo `I` contains `1` exactly when `X` belongs to `P`. So
+membership in `P` becomes a statement about ideals of the graded central ring.
 
 The annihilator is a two-sided ideal. No braiding is needed for this.
 
@@ -37,7 +37,8 @@ The annihilator is a two-sided ideal. No braiding is needed for this.
 * `TauCeti.GradedCentralRing.annihilator_eq_top_iff`: if the unit map `𝟙_ C ⟶ φ 0` is an
   isomorphism, the annihilator is the whole ring exactly when the identity of `X` lies in `I`;
 * `TauCeti.GradedCentralRing.one_mem_annihilator_factorIdeal_iff`: if the unit map `𝟙_ C ⟶ φ 0` is
-  an isomorphism, membership in a class of objects is a condition on the annihilator;
+  an isomorphism, membership in a class of objects closed under binary products and retracts is a
+  condition on the annihilator;
 * `TauCeti.GradedCentralRing.annihilator_le_annihilator_tensorObj_left` and
   `TauCeti.GradedCentralRing.annihilator_le_annihilator_tensorObj_right`: annihilators of tensor
   products;

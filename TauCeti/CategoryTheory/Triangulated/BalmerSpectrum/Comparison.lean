@@ -65,11 +65,8 @@ def comparisonMap (P : Spc C) : PrimeSpectrum (End (𝟙_ C)) where
     { carrier := {r | ¬ P.asIdeal.trW r.asHom}
       zero_mem' := fun h ↦ P.asIdeal.not_prop_unit <|
         P.asIdeal.prop_of_trW_of_isNilpotent (f := 0) h .zero
-      add_mem' := fun {r t} hr ht h ↦ by
-        obtain ⟨X, f, g, hX⟩ := distinguished_cocone_triangle r.asHom
-        obtain ⟨Y, f', g', hY⟩ := distinguished_cocone_triangle t.asHom
-        exact (IsPrimeThickTensorIdeal.prop_or_prop (prop_tensor_of_trW_add h hX hY)).elim
-          (fun h ↦ hr (trW.mk _ hX h)) (fun h ↦ ht (trW.mk _ hY h))
+      add_mem' := fun {r t} hr ht h ↦
+        (trW_or_trW_of_trW_add (End.add_asHom _ r t ▸ h)).elim hr ht
       smul_mem' := fun s r hr h ↦ hr (trW_mul_iff.1 (smul_eq_mul s r ▸ h)).2 }
   isPrime := Ideal.isPrime_iff.2
     ⟨(Ideal.ne_top_iff_one _).2 fun h ↦ h (End.one_asHom (𝟙_ C) ▸ P.asIdeal.trW.id_mem _),
