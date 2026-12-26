@@ -159,23 +159,17 @@ theorem sameLeaf (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) {z : N₀} (hz : 
   exact (hs.isLeafwisePath z hz).sameLeaf (left_mem_Icc.2 zero_le_one)
     (right_mem_Icc.2 zero_le_one)
 
-/-- The starting point of the path `Γ z` depends continuously on `z`. -/
-theorem continuousOn_apply_zero (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) :
-    ContinuousOn (fun z ↦ Γ z 0) U :=
-  hs.continuousOn_uncurry.comp (continuousOn_id.prodMk continuousOn_const) fun _ hz ↦
-    ⟨hz, left_mem_Icc.2 zero_le_one⟩
-
-/-- The endpoint of the path `Γ z` depends continuously on `z`. -/
-theorem continuousOn_apply_one (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) :
-    ContinuousOn (fun z ↦ Γ z 1) U :=
-  hs.continuousOn_uncurry.comp (continuousOn_id.prodMk continuousOn_const) fun _ hz ↦
-    ⟨hz, right_mem_Icc.2 zero_le_one⟩
+/-- At a fixed time `t ∈ [0, 1]`, the point `Γ z t` depends continuously on `z`. -/
+theorem continuousOn_apply (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+    ContinuousOn (fun z ↦ Γ z t) U :=
+  hs.continuousOn_uncurry.comp (continuousOn_id.prodMk continuousOn_const) fun _ hz ↦ ⟨hz, ht⟩
 
 /-- When `ι₁` is an inducing map, for instance an embedding or a transversal, the endpoint map of a
 sliding is continuous on its parameter set. -/
 theorem continuousOn [TopologicalSpace N₁] (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h)
     (hι₁ : IsInducing ι₁) : ContinuousOn h U :=
-  hι₁.continuousOn_iff.2 <| hs.continuousOn_apply_one.congr fun z hz ↦ (hs.apply_one z hz).symm
+  hι₁.continuousOn_iff.2 <| (hs.continuousOn_apply (right_mem_Icc.2 zero_le_one)).congr
+    fun z hz ↦ (hs.apply_one z hz).symm
 
 /-- A sliding restricts to every smaller open neighbourhood of its base point. -/
 theorem mono (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) {V : Set N₀} (hV : IsOpen V) (hz₀ : z₀ ∈ V)
