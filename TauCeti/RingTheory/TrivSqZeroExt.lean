@@ -25,7 +25,7 @@ Over a local ring `R` the extension is local and the inclusion of `R` is a local
 When `M` is finite, `TauCeti.Algebra.TrivSqZeroExt.Finite` gives finiteness over `R`. Here we
 deduce that the extension is Noetherian if `R` is Noetherian and `M` is finite. Integrality
 over `R` gives equality of Krull dimensions. Over a free module of finite rank `n` the
-extension is free of rank `n + 1`.
+extension is free of rank `n + 1`. It is torsion-free over `ℤ` when `R` and `M` are.
 
 Taking for `M` the residue field of a local ring `A` gives `A[z] ⧸ (z², 𝔪z)`, a finite local
 `A`-algebra with the dimension of `A` and of depth zero, which is not flat over `A` unless `A` is
@@ -44,6 +44,13 @@ public section
 open IsLocalRing
 
 namespace TrivSqZeroExt
+
+/-- If multiplication by nonzero natural numbers is injective on `R` and on `M`, then it is
+injective on the trivial square-zero extension. -/
+instance {R M : Type*} [AddMonoid R] [AddMonoid M] [HasUniqueDiv R] [HasUniqueDiv M] :
+    HasUniqueDiv (TrivSqZeroExt R M) :=
+  -- As an additive monoid, `TrivSqZeroExt R M` is the product `R × M`.
+  inferInstanceAs (HasUniqueDiv (R × M))
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module Rᵐᵒᵖ M]
   [IsCentralScalar R M]
