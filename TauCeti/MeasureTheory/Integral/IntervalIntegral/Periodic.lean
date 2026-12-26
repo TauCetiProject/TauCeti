@@ -98,6 +98,9 @@ domain for `θℤ`, so `θℤ` has covolume `θ`, and unfolding over `[t, t + θ
   `x ↦ f (-x)` have the same integral over `[0, T]`.
 * `Function.Periodic.intervalIntegrable_of_even`: an almost-everywhere even `T`-periodic function
   (`T ≠ 0`) which is interval integrable on `[0, T/2]` is interval integrable on every interval.
+* `Function.Periodic.intervalIntegrable_comp_sub_left`: if a `T`-periodic function `f` (`T ≠ 0`) is
+  interval integrable from `t` to `t + T`, then `x ↦ f (c - x)` is interval integrable on every
+  interval, for every real `c`.
 * `Function.Periodic.intervalIntegral_add_zsmul_eq'`: Mathlib's
   `Function.Periodic.intervalIntegral_add_zsmul_eq` without its integrability hypothesis.
 * `Function.Periodic.intervalIntegral_eq_two_smul_of_even` and
@@ -467,6 +470,14 @@ theorem intervalIntegrable_of_even (hper : Periodic f T) (heven : ∀ᵐ x, f (-
     rw [sub_half, sub_zero] at h
     exact h.symm
   exact hper.intervalIntegrable₀ hT (hf.trans h2) a b
+
+/-- If a `T`-periodic function `f` (`T ≠ 0`) is interval integrable from `t` to `t + T`, then for
+every real `c` the function `x ↦ f (c - x)` is interval integrable over every interval. -/
+theorem intervalIntegrable_comp_sub_left {t : ℝ} (hper : Periodic f T) (hT : T ≠ 0)
+    (hf : IntervalIntegrable f volume t (t + T)) (c a b : ℝ) :
+    IntervalIntegrable (fun x ↦ f (c - x)) volume a b := by
+  simpa only [sub_sub_cancel] using
+    (hper.intervalIntegrable hT hf (c - a) (c - b)).comp_sub_left c
 
 variable [NormedSpace ℝ E]
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
+public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
 
 import Mathlib.CategoryTheory.Adjunction.Additive
@@ -33,6 +34,8 @@ In a monoidal preadditive category, precomposition in internal homs commutes wit
 * `TauCeti.uncurry_smul` and `TauCeti.curry_smul`: scalar compatibility of the closed adjunction.
 * `TauCeti.uncurry_sub` and `TauCeti.curry_sub`: (un)currying commutes with subtraction.
 * `TauCeti.pre_sub_app`: precomposition in internal homs commutes with subtraction.
+* `CategoryTheory.MonoidalClosed.pre_app_add`, `.pre_app_sum` and `.pre_app_smul`: restriction of
+  internal homs is additive and linear in the restriction map.
 * `TauCeti.tensorSwapCurryEquiv`: additive currying after braiding the tensor factors.
 -/
 
@@ -131,3 +134,33 @@ lemma tensorSwapCurryEquiv_precomp {X' : C} (f : X' ⟶ X) (g : X ⊗ Y ⟶ Z) :
   rw [← Category.assoc, ← BraidedCategory.braiding_inv_naturality_right, Category.assoc]
 
 end TauCeti
+
+namespace CategoryTheory.MonoidalClosed
+
+variable {C : Type*} [Category* C] [MonoidalCategory C] [Preadditive C] [MonoidalPreadditive C]
+  {A B : C} [Closed A] [Closed B]
+
+/-- Restriction of internal homs is additive in the restriction map. -/
+theorem pre_app_add (f g : B ⟶ A) (X : C) :
+    (pre (f + g)).app X = (pre f).app X + (pre g).app X := by
+  apply uncurry_injective
+  rw [uncurry_pre, MonoidalPreadditive.add_whiskerRight, Preadditive.add_comp, uncurry_eq,
+    MonoidalPreadditive.whiskerLeft_add, Preadditive.add_comp]
+  simp only [id_tensor_pre_app_comp_ev]
+
+/-- Restriction of internal homs along a finite sum is the sum of the restrictions. -/
+theorem pre_app_sum {ι : Type*} (s : Finset ι) (f : ι → (B ⟶ A)) (X : C) :
+    (pre (∑ i ∈ s, f i)).app X = ∑ i ∈ s, (pre (f i)).app X := by
+  apply uncurry_injective
+  rw [uncurry_pre, sum_whiskerRight, Preadditive.sum_comp, uncurry_eq, whiskerLeft_sum,
+    Preadditive.sum_comp]
+  simp only [id_tensor_pre_app_comp_ev]
+
+/-- Restriction of internal homs is linear in the restriction map. -/
+theorem pre_app_smul {R : Type*} [Semiring R] [Linear R C] [MonoidalLinear R C] (r : R)
+    (f : B ⟶ A) (X : C) : (pre (r • f)).app X = r • (pre f).app X := by
+  apply uncurry_injective
+  rw [TauCeti.uncurry_smul, uncurry_pre, uncurry_pre, MonoidalLinear.smul_whiskerRight,
+    Linear.smul_comp]
+
+end CategoryTheory.MonoidalClosed

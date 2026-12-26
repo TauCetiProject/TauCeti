@@ -105,11 +105,6 @@ section Complement
 
 variable {R V : Type*} [Semiring R] [AddCommGroup V] [Module R V]
 
-/-- Subtracting from a series its truncation below `a` leaves a series in `U_a(V)`. -/
-theorem sub_truncLT_mem_lattice (a : ℤ) (f : HahnSeries ℤ V) :
-    f - truncLT a f ∈ lattice R V a :=
-  mem_lattice_iff.mpr fun n hn ↦ by rw [coeff_sub, coeff_truncLT_of_lt hn, sub_self]
-
 /-- The lattice `U_a(V)` and the series `P_a(V)` with terms below `a` are complements. -/
 theorem isCompl_lattice_principalPartSubmodule (a : ℤ) :
     IsCompl (lattice R V a) (principalPartSubmodule R V a) := by

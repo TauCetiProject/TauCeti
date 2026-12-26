@@ -37,8 +37,10 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `TauCeti.preimage_one_subset_tsupport`: the set where a function equals one lies in its
   topological support.
 * `TauCeti.eq_zero_of_notMem_tsupport_norm`: a section of a family of normed groups vanishes off
-  the topological support of its fibre norm, and `TauCeti.tsupport_norm_smul_subset_left`: the
-  topological support of the fibre norm of `c • X` lies in that of `c`.
+  the topological support of its fibre norm, `TauCeti.tsupport_norm_eq_closure_setOf_ne_zero`:
+  that support is the closure of the set where the section does not vanish, and
+  `TauCeti.tsupport_norm_smul_subset_left`: the topological support of the fibre norm of `c • X`
+  lies in that of `c`.
 * `Continuous.smul_of_continuousOn_of_tsupport_subset`: a continuous function supported
   in `U`, times a function continuous on `U`, is continuous.
 * `Continuous.continuousOn_smul_comp_snd_of_continuousAt`: for `f` continuous,
@@ -171,6 +173,13 @@ theorem eq_zero_of_notMem_tsupport_norm {B : Type*} [TopologicalSpace B] {E : B 
     [∀ x, NormedAddGroup (E x)] {X : ∀ x, E x} {x : B}
     (hx : x ∉ tsupport fun x ↦ ‖X x‖) : X x = 0 :=
   norm_eq_zero.1 (image_eq_zero_of_notMem_tsupport (f := fun x ↦ ‖X x‖) hx)
+
+/-- The closed support of the fibre norm of a section of a family of normed groups is the closure
+of the set where the section does not vanish. -/
+theorem tsupport_norm_eq_closure_setOf_ne_zero {B : Type*} [TopologicalSpace B] {E : B → Type*}
+    [∀ x, NormedAddGroup (E x)] (X : ∀ x, E x) :
+    tsupport (fun x ↦ ‖X x‖) = closure {x | X x ≠ 0} := by
+  simp only [tsupport, Function.support, norm_ne_zero_iff]
 
 /-- The closed support of the fibre norm of `c • X`, for a section `X` of a family of seminormed
 groups with a scalar action, lies in the closed support of `c`. -/

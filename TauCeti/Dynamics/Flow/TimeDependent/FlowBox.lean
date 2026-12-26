@@ -22,7 +22,7 @@ time-dependent flow (`TauCeti.timeDependentFlow`). For a base time `τ₀`, the 
 `Ψ (τ, z) = (τ, φ(τ₀, τ) z)` (`TauCeti.timeDependentFlowBox`)
 
 is a homeomorphism of `ℝ × E` preserving the time coordinate, with inverse
-`(τ, y) ↦ (τ, φ(τ, τ₀) y)`, and it is a `C^(n+1)` diffeomorphism when `v` is jointly `C^(n+1)`
+`(τ, y) ↦ (τ, φ(τ, τ₀) y)`, and it is a `C^r` diffeomorphism when `v` is jointly `C^r`
 (`TauCeti.timeDependentFlowBoxDiffeomorph`).
 It is the flow box of the suspension of `v`: it carries the lines `t ↦ (t, z)`, the integral curves
 of the constant field `(1, 0)`, to the integral curves of `(1, v)`.
@@ -57,15 +57,15 @@ are bounded by continuity and compactness, and Leibniz' rule for `G` and the cha
 ## Main definitions
 
 * `TauCeti.timeDependentFlowBox`: the flow box `(τ, z) ↦ (τ, φ(τ₀, τ) z)`, as a homeomorphism.
-* `TauCeti.timeDependentFlowBoxDiffeomorph`: the flow box of a jointly `C^(n+1)` field, as a
-  `C^(n+1)` diffeomorphism.
+* `TauCeti.timeDependentFlowBoxDiffeomorph`: the flow box of a jointly `C^r` field, as a `C^r`
+  diffeomorphism.
 * `TauCeti.timeDependentFlowBoxPushforward`: the time-dependent field `Ψ_* w` whose suspension is
   the image of the suspension of `w` under the flow box.
 
 ## Main results
 
 * `TauCeti.contDiff_timeDependentFlowBox`, `TauCeti.contDiff_timeDependentFlowBox_symm`: the flow
-  box and its inverse are `C^(n+1)` for a jointly `C^(n+1)` field.
+  box and its inverse are `C^r` for a jointly `C^r` field, for every `r : ℕ∞`.
 * `TauCeti.fderiv_timeDependentFlowBox_timeDependentSuspension`: the differential of the flow box
   carries the suspension of `w` to the suspension of `Ψ_* w`.
 * `TauCeti.timeDependentSuspension_timeDependentFlowBoxPushforward`: the suspension of `Ψ_* w` is
@@ -132,47 +132,47 @@ theorem timeDependentFlowBox_symm_apply (p : ℝ × E) :
 theorem timeDependentFlowBox_base (z : E) : timeDependentFlowBox hv τ₀ (τ₀, z) = (τ₀, z) := by
   simp
 
-/-- The flow box of a jointly `C^(n+1)` time-dependent field is `C^(n+1)`. -/
-theorem contDiff_timeDependentFlowBox (n : ℕ)
-    (hvs : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ v p.1 p.2) :
-    ContDiff ℝ (n + 1) (timeDependentFlowBox hv τ₀) := by
+/-- The flow box of a jointly `C^r` time-dependent field is `C^r`, for every `r : ℕ∞`. -/
+theorem contDiff_timeDependentFlowBox {r : ℕ∞}
+    (hvs : ContDiff ℝ r fun p : ℝ × E ↦ v p.1 p.2) :
+    ContDiff ℝ r (timeDependentFlowBox hv τ₀) := by
   have h : ⇑(timeDependentFlowBox hv τ₀) =
       fun p : ℝ × E ↦ (p.1, timeDependentFlow v hv τ₀ p.1 p.2) :=
     funext (timeDependentFlowBox_apply hv τ₀)
   rw [h]
-  exact contDiff_fst.prodMk <| (contDiff_succ_timeDependentFlow hv n hvs).comp
-    (by fun_prop : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ ((τ₀, p.1), p.2))
+  exact contDiff_fst.prodMk <| (contDiff_timeDependentFlow hv hvs).comp
+    (by fun_prop : ContDiff ℝ r fun p : ℝ × E ↦ ((τ₀, p.1), p.2))
 
-/-- The inverse of the flow box of a jointly `C^(n+1)` time-dependent field is `C^(n+1)`. -/
-theorem contDiff_timeDependentFlowBox_symm (n : ℕ)
-    (hvs : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ v p.1 p.2) :
-    ContDiff ℝ (n + 1) (timeDependentFlowBox hv τ₀).symm := by
+/-- The inverse of the flow box of a jointly `C^r` time-dependent field is `C^r`, for every
+`r : ℕ∞`. -/
+theorem contDiff_timeDependentFlowBox_symm {r : ℕ∞}
+    (hvs : ContDiff ℝ r fun p : ℝ × E ↦ v p.1 p.2) :
+    ContDiff ℝ r (timeDependentFlowBox hv τ₀).symm := by
   have h : ⇑(timeDependentFlowBox hv τ₀).symm =
       fun p : ℝ × E ↦ (p.1, timeDependentFlow v hv p.1 τ₀ p.2) :=
     funext (timeDependentFlowBox_symm_apply hv τ₀)
   rw [h]
-  exact contDiff_fst.prodMk <| (contDiff_succ_timeDependentFlow hv n hvs).comp
-    (by fun_prop : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ ((p.1, τ₀), p.2))
+  exact contDiff_fst.prodMk <| (contDiff_timeDependentFlow hv hvs).comp
+    (by fun_prop : ContDiff ℝ r fun p : ℝ × E ↦ ((p.1, τ₀), p.2))
 
-/-- The flow box of a jointly `C^(n+1)` time-dependent field, as a `C^(n+1)` diffeomorphism of
-`ℝ × E`. -/
+/-- The flow box of a jointly `C^r` time-dependent field, as a `C^r` diffeomorphism of `ℝ × E`. -/
 def timeDependentFlowBoxDiffeomorph (hv : LipschitzWith K (timeDependentSuspension v)) (τ₀ : ℝ)
-    (n : ℕ) (hvs : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ v p.1 p.2) :
-    (ℝ × E) ≃ₘ^(n + 1)⟮𝓘(ℝ, ℝ × E), 𝓘(ℝ, ℝ × E)⟯ ℝ × E where
+    {r : ℕ∞} (hvs : ContDiff ℝ r fun p : ℝ × E ↦ v p.1 p.2) :
+    (ℝ × E) ≃ₘ^r⟮𝓘(ℝ, ℝ × E), 𝓘(ℝ, ℝ × E)⟯ ℝ × E where
   toEquiv := (timeDependentFlowBox hv τ₀).toEquiv
-  contMDiff_toFun := (contDiff_timeDependentFlowBox hv τ₀ n hvs).contMDiff
-  contMDiff_invFun := (contDiff_timeDependentFlowBox_symm hv τ₀ n hvs).contMDiff
+  contMDiff_toFun := (contDiff_timeDependentFlowBox hv τ₀ hvs).contMDiff
+  contMDiff_invFun := (contDiff_timeDependentFlowBox_symm hv τ₀ hvs).contMDiff
 
 @[simp]
-theorem coe_timeDependentFlowBoxDiffeomorph (n : ℕ)
-    (hvs : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ v p.1 p.2) :
-    ⇑(timeDependentFlowBoxDiffeomorph hv τ₀ n hvs) = timeDependentFlowBox hv τ₀ :=
+theorem coe_timeDependentFlowBoxDiffeomorph {r : ℕ∞}
+    (hvs : ContDiff ℝ r fun p : ℝ × E ↦ v p.1 p.2) :
+    ⇑(timeDependentFlowBoxDiffeomorph hv τ₀ hvs) = timeDependentFlowBox hv τ₀ :=
   (rfl)
 
 @[simp]
-theorem coe_timeDependentFlowBoxDiffeomorph_symm (n : ℕ)
-    (hvs : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ v p.1 p.2) :
-    ⇑(timeDependentFlowBoxDiffeomorph hv τ₀ n hvs).symm = (timeDependentFlowBox hv τ₀).symm :=
+theorem coe_timeDependentFlowBoxDiffeomorph_symm {r : ℕ∞}
+    (hvs : ContDiff ℝ r fun p : ℝ × E ↦ v p.1 p.2) :
+    ⇑(timeDependentFlowBoxDiffeomorph hv τ₀ hvs).symm = (timeDependentFlowBox hv τ₀).symm :=
   (rfl)
 
 /-- The **pushforward of a time-dependent field `w` by the flow box** of `v` based at `τ₀`:
@@ -219,22 +219,21 @@ theorem timeDependentFlowBoxPushforward_zero :
   funext fun _ ↦ timeDependentFlowBoxPushforward_of_eq_zero hv τ₀ rfl
 
 /-- The pushforward of a `C^n` field `w` by the flow box of a jointly `C^(n+1)` field `v` is
-jointly `C^n`. -/
-theorem contDiff_timeDependentFlowBoxPushforward (n : ℕ) {w : ℝ → E → E}
+jointly `C^n`, for every `n : ℕ∞`. -/
+theorem contDiff_timeDependentFlowBoxPushforward (n : ℕ∞) {w : ℝ → E → E}
     (hvs : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ v p.1 p.2)
     (hws : ContDiff ℝ n fun p : ℝ × E ↦ w p.1 p.2) :
     ContDiff ℝ n fun p : ℝ × E ↦ timeDependentFlowBoxPushforward hv τ₀ w p.1 p.2 := by
-  have hφ := contDiff_succ_timeDependentFlow hv n hvs
+  have hvn : ContDiff ℝ n fun p : ℝ × E ↦ v p.1 p.2 := hvs.of_le le_self_add
   -- The flow-box coordinate `z = φ(τ, τ₀) y` and the derivative `Dφ(τ₀, τ)` there.
   have hz : ContDiff ℝ n fun p : ℝ × E ↦ timeDependentFlow v hv p.1 τ₀ p.2 :=
-    (hφ.comp (by fun_prop : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ ((p.1, τ₀), p.2))).of_le
-      (by exact_mod_cast Nat.le_succ n)
+    (contDiff_timeDependentFlow hv hvn).comp
+      (by fun_prop : ContDiff ℝ n fun p : ℝ × E ↦ ((p.1, τ₀), p.2))
   have hD : ContDiff ℝ n fun p : ℝ × E ↦
       fderiv ℝ (timeDependentFlow v hv τ₀ p.1) (timeDependentFlow v hv p.1 τ₀ p.2) :=
     (contDiff_fderiv_timeDependentFlow_uncurry hv n hvs τ₀).comp (contDiff_fst.prodMk hz)
   simp only [timeDependentFlowBoxPushforward_apply]
-  exact (hvs.of_le (by exact_mod_cast Nat.le_succ n)).add
-    (hD.clm_apply (hws.comp (contDiff_fst.prodMk hz)))
+  exact hvn.add (hD.clm_apply (hws.comp (contDiff_fst.prodMk hz)))
 
 variable {hv τ₀}
 
@@ -250,7 +249,7 @@ theorem fderiv_timeDependentFlowBox_timeDependentSuspension
   -- The second component `F (t, x) = φ(τ₀, t) x` of the flow box is differentiable.
   set F : ℝ × E → E := fun q ↦ timeDependentFlow v hv τ₀ q.1 q.2
   have hF : DifferentiableAt ℝ F (τ, z) :=
-    ((contDiff_succ_timeDependentFlow hv 0 (by simpa using hvs)).comp
+    ((contDiff_timeDependentFlow hv (r := 1) (by simpa using hvs)).comp
       (by fun_prop : ContDiff ℝ 1 fun q : ℝ × E ↦ ((τ₀, q.1), q.2))).differentiable
       one_ne_zero _
   -- Its partial derivative in time is the field, ...
@@ -280,7 +279,7 @@ theorem timeDependentSuspension_timeDependentFlowBoxPushforward
       VectorField.pullback ℝ (timeDependentFlowBox hv τ₀).symm (timeDependentSuspension w) := by
   funext q
   obtain ⟨p, rfl⟩ := (timeDependentFlowBox hv τ₀).surjective q
-  set D := timeDependentFlowBoxDiffeomorph hv τ₀ 0 (by simpa using hvs)
+  set D := timeDependentFlowBoxDiffeomorph hv τ₀ (r := 1) (by simpa using hvs)
   have hd := D.differentiable one_ne_zero p
   have hds := D.symm.differentiable one_ne_zero (D p)
   simp only [D, coe_timeDependentFlowBoxDiffeomorph, coe_timeDependentFlowBoxDiffeomorph_symm]
@@ -300,7 +299,7 @@ theorem isIntegralCurveOn_timeDependentFlowBox_comp_iff
     IsIntegralCurveOn (timeDependentFlowBox hv τ₀ ∘ γ)
         (fun _ ↦ timeDependentSuspension (timeDependentFlowBoxPushforward hv τ₀ w)) s ↔
       IsIntegralCurveOn γ (fun _ ↦ timeDependentSuspension w) s := by
-  set D := timeDependentFlowBoxDiffeomorph hv τ₀ 0 (by simpa using hvs)
+  set D := timeDependentFlowBoxDiffeomorph hv τ₀ (r := 1) (by simpa using hvs)
   have hXY (p : ℝ × E) : mfderiv 𝓘(ℝ, ℝ × E) 𝓘(ℝ, ℝ × E) D p (timeDependentSuspension w p) =
       timeDependentSuspension (timeDependentFlowBoxPushforward hv τ₀ w) (D p) := by
     rw [mfderiv_eq_fderiv]
@@ -391,7 +390,7 @@ theorem exists_norm_iteratedFDeriv_timeDependentFlowBoxPushforward_sub_le {n : �
   -- The derivatives of `(τ, x) ↦ Dφ(τ₀, τ)(x)` on `T × B` and of `Ψ⁻¹` on `Ψ (T × B)` are bounded.
   have hDφ := contDiff_fderiv_timeDependentFlow_uncurry hv n hvs τ₀
   have hΦc : ContDiff ℝ n (timeDependentFlowBox hv τ₀).symm :=
-    (contDiff_timeDependentFlowBox_symm hv τ₀ n hvs).of_le (by exact_mod_cast Nat.le_succ n)
+    contDiff_timeDependentFlowBox_symm hv τ₀ (r := n) (hvs.of_le le_self_add)
   obtain ⟨A, -, hA⟩ := hDφ.contDiffOn.exists_nonneg_bound_iteratedFDeriv_of_isOpen isOpen_univ
     (hT.prod hB) (subset_univ _)
   obtain ⟨D, -, hD⟩ := hΦc.contDiffOn.exists_nonneg_bound_iteratedFDeriv_of_isOpen isOpen_univ

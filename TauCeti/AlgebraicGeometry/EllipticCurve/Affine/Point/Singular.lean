@@ -552,9 +552,7 @@ private theorem addEquivVariableChange_symm_translate_some {x y : F}
     ∃ h' : (VariableChange.mk 1 x₀ 0 y₀ • W).toAffine.Nonsingular (x - x₀) (y - y₀),
       (addEquivVariableChange W (VariableChange.mk 1 x₀ 0 y₀)).symm (.some x y hxy) =
         .some _ _ h' := by
-  refine ⟨(variableChange_nonsingular W _ _ _).1 (by simpa using hxy), ?_⟩
-  rw [coe_addEquivVariableChange_symm, equivVariableChange_symm_some, Point.some.injEq]
-  constructor <;> simp [VariableChange.inv_def] <;> ring
+  simpa using exists_equivVariableChange_symm_some_eq W (VariableChange.mk 1 x₀ 0 y₀) hxy
 
 /-- **The nonsingular points at a cusp form the additive group** (Silverman III.2.5). If
 `(x₀, y₀)` is a singular point of `W` whose tangent quadratic `T² + a₁ T - (3 x₀ + a₂)` has the

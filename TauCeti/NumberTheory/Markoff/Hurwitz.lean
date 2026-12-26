@@ -118,6 +118,15 @@ theorem comp_perm_mem_positiveMarkoffHurwitzSet_iff {a k : ℤ} {x : Fin n → �
   simp only [mem_positiveMarkoffHurwitzSet, comp_perm_mem_markoffHurwitzSet_iff,
     Function.comp_apply, σ.forall_congr_right (q := fun i ↦ 0 < x i)]
 
+/-- The equation of the three-variable Markoff–Hurwitz surface, written in the cyclic coordinate
+order starting at `i`. -/
+theorem mem_markoffHurwitzSet_three_iff {c k : R} (i : Fin 3) {x : Fin 3 → R} :
+    x ∈ markoffHurwitzSet 3 c k ↔
+      x i ^ 2 + x (i + 1) ^ 2 + x (i + 2) ^ 2 = c * x i * x (i + 1) * x (i + 2) + k := by
+  rw [mem_markoffHurwitzSet, ← Equiv.sum_comp (Equiv.addLeft i),
+    ← Equiv.prod_comp (Equiv.addLeft i)]
+  simp [Fin.sum_univ_three, Fin.prod_univ_three, mul_assoc]
+
 /-- The three-variable form with coefficient three is the classical Markoff form.
 
 Not a simp lemma: rewriting to `markoffForm` would stop the general `markoffHurwitzForm`
