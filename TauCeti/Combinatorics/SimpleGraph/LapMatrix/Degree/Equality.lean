@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.LargestEigenvalue
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Combinatorics.SimpleGraph.Isoperimetric
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Complement
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
@@ -56,10 +57,9 @@ theorem Connected.largestLapEigenvalue_eq_maxDegree_add_one_iff [Nontrivial V]
     rw [G.degree_eq_card_sub_one]
     intro w hvw
     by_contra hw
-    obtain ⟨a, ha, b, hb, hab⟩ := hG.preconnected.exists_adj_of_mem_of_notMem
-      (s := (S : Set V)) (a := v) (b := w) (by simp [S]) (by simp [S, hvw.symm, hw])
-    have hp : 0 < #(G.interedges S Sᶜ) :=
-      card_pos.mpr ⟨(a, b), (G.mk_mem_interedges_iff).mpr ⟨ha, mem_compl.mpr hb, hab⟩⟩
+    have hp := ((hG.preconnected v w).edgeBoundary_nonempty (S := S)
+      (by simp [S]) (by simp [S, hvw.symm, hw])).card_pos
+    rw [edgeBoundary_def] at hp
     exact (Nat.cast_pos.mpr hp).not_ge hcut
   · intro hd
     refine le_antisymm ?_ (G.degree_add_one_le_largestLapEigenvalue
