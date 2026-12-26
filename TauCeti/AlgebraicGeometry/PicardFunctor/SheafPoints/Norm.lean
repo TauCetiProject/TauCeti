@@ -70,11 +70,11 @@ variable {k L : Type u} [Field k] [Field L] [Algebra k L] [FiniteDimensional k L
 
 local notation "g" => Spec.map (CommRingCat.ofHom (algebraMap k L))
 
-/-- **A line bundle representing a rational divisor class carries a descent datum.** Let `L/k` be
-a finite field extension such that `X_L = Spec L ×_k X` is integral, universally closed and
-quasi-separated over `L` and has an `L`-rational point. If a line-bundle class `M` on `X_L`
-represents the restriction to `L` of a section `c` of `Pic_{X/k}(k)`, then its two pullbacks to
-`X_L ×_X X_L` are equal. -/
+/-- **A line bundle representing a rational divisor class has equal pullbacks to `X_L ×_X X_L`.**
+Let `L/k` be a finite field extension such that `X_L = Spec L ×_k X` is integral, universally
+closed and quasi-separated over `L` and has an `L`-rational point. If a line-bundle class `M` on
+`X_L` represents the restriction to `L` of a section `c` of `Pic_{X/k}(k)`, then its two
+pullbacks to `X_L ×_X X_L` are equal. -/
 theorem pullback_fst_eq_pullback_snd
     [IsIntegral (pullback g f)] [UniversallyClosed (pullback.fst g f)]
     [QuasiSeparated (pullback.fst g f)] (σ : Spec (.of L) ⟶ pullback g f)
@@ -151,7 +151,7 @@ theorem ofLineBundleClass_norm_eq_finrank_smul
         (Over.homMk g (Category.comp_id g) : Over.mk g ⟶ Over.mk (𝟙 _)).op c) :
     ofLineBundleClass f (.ofMul (LineBundleClass.norm (pullback.snd g f) M)) =
       Module.finrank k L • c := by
-  -- `π^* Norm_π M = M ^ [L : k]` on `X_L`, since `M` carries a descent datum.
+  -- `π^* Norm_π M = M ^ [L : k]` on `X_L`, since `M` has equal pullbacks to `X_L ×_X X_L`.
   have hnorm := LineBundleClass.pullback_norm_of_isPullback_specMap
     (IsPullback.of_hasPullback g f) M
     (pullback_fst_eq_pullback_snd f σ hσ c M hM)

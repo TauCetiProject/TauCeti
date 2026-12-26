@@ -30,8 +30,7 @@ satisfies `Norm_π (π^* L) ≅ L^{⊗ rank_R A}`: on line-bundle classes, the n
 scalars is multiplication by the degree, the identity `cor ∘ res = deg` of restriction–corestriction
 arguments.
 
-Conversely, a line bundle `M` on `X_A` whose two pullbacks to `X_A ×_X X_A` agree, for instance
-one representing a section over `Spec R` of a relative Picard sheaf, satisfies
+Conversely, a line bundle `M` on `X_A` whose two pullbacks to `X_A ×_X X_A` agree satisfies
 `π^* Norm_π M ≅ M^{⊗ rank_R A}`. Indeed `X_A ×_X X_A = X_A ×_A Spec (A ⊗_R A)`, and by base change
 `π^* Norm_π M = Norm_{pr₁} (pr₂^* M) = Norm_{pr₁} (pr₁^* M)`, where `A ⊗_R A` is free over `A` of
 rank `rank_R A`. This is the other half of the restriction–corestriction identity: on classes
@@ -144,10 +143,11 @@ theorem norm_pullback_of_isPullback_specMap {R A : Type u} [CommRing R] [CommRin
       (pushforwardUnitSpecIsoFree b)), Module.finrank_eq_nat_card_basis b]
 
 open TensorProduct in
-/-- **Restriction of the norm of a class with descent datum.** Let `A` be a finite free algebra
-over a commutative ring `R`, and let `π : X' ⟶ X` be the base change of `Spec A ⟶ Spec R` along
-`h : X ⟶ Spec R`, so that `X' = X ×_R Spec A`. If a line-bundle class `c` on `X'` has equal
-pullbacks along the two projections `X' ×_X X' ⟶ X'`, then `π^* Norm_π c = c ^ rank_R A`. -/
+/-- **Restriction of the norm of a class with equal pullbacks to `X' ×_X X'`.** Let `A` be a
+finite free algebra over a commutative ring `R`, and let `π : X' ⟶ X` be the base change of
+`Spec A ⟶ Spec R` along `h : X ⟶ Spec R`, so that `X' = X ×_R Spec A`. If a line-bundle class `c`
+on `X'` has equal pullbacks along the two projections `X' ×_X X' ⟶ X'`, then
+`π^* Norm_π c = c ^ rank_R A`. -/
 theorem pullback_norm_of_isPullback_specMap {R A : Type u} [CommRing R] [CommRing A]
     [Algebra R A] [Module.Finite R A] [Module.Free R A] {X X' : Scheme.{u}}
     {h : X ⟶ Spec (.of R)} {q : X' ⟶ Spec (.of A)} {π : X' ⟶ X}
