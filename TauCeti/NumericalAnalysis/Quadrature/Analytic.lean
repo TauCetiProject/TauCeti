@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import TauCeti.Analysis.Complex.Approximation.BernsteinEllipse
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Basic
 public import TauCeti.NumericalAnalysis.Quadrature.ClenshawCurtis
+public import TauCeti.NumericalAnalysis.Quadrature.Gauss.Symmetry
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Algebra.Polynomial
@@ -27,15 +29,19 @@ evaluated term by term, so that `E(f) = ∑ a_k E(T_k)`
 (`ContinuousOn.hasSum_smul_chebyshevCoeff_integral_sub_sum`).
 
 Suppose the rule has nonnegative weights and nodes in `[-1, 1]`, is exact on `T_k` for `k ≤ d`
-with `d ≥ 2`, and vanishes on `T_k` for odd `k`, as a symmetric rule does. Then only even `k > d`
-contribute, each with `|E(T_k)| ≤ 2/15 + 2 = 32/15` by `∫_{-1}^{1} T_k = 2/(1 - k²)` and the weights
-summing to `2`. If moreover `f` is complex differentiable and bounded by `M` on the Bernstein
+and vanishes on `T_k` for odd `k`, as a symmetric rule does. Then only even `k > d` contribute.
+For `k ≥ 4` each has `|E(T_k)| ≤ 2/15 + 2 = 32/15` by `∫_{-1}^{1} T_k = 2/(1 - k²)` and the weights
+summing to `2`. For `d < 2` we require the same bound on `T_2` separately.
+If moreover `f` is complex differentiable and bounded by `M` on the Bernstein
 ellipse `E_ρ`, `ρ > 1`, then `‖a_k‖ ≤ 2 M ρ⁻ᵏ`, and summing over the even `k > d` gives
 
 `‖E(f)‖ ≤ (64/15) M / (ρ^{d-1} (ρ² - 1))`.
 
+Here `d - 1` denotes natural number subtraction.
 For the `(n + 1)`-point Clenshaw–Curtis rule, `n ≥ 2`, this is Trefethen's geometric rate
-`(64/15) M ρ^{1-n} / (ρ² - 1)`.
+`(64/15) M ρ^{1-n} / (ρ² - 1)`. For the `(n + 1)`-point Gauss–Legendre rule, exactness through
+degree `2n + 1` gives `(64/15) M ρ^{-2n} / (ρ² - 1)`. This includes the one-point rule
+`f ↦ 2 f(0)`, whose error on `T_2` is `4/3`.
 
 ## Main results
 
@@ -44,14 +50,18 @@ For the `(n + 1)`-point Clenshaw–Curtis rule, `n ≥ 2`, this is Trefethen's g
 * `TauCeti.abs_integral_chebyshevT_sub_sum_le`: the error of a positive rule on `T_k`, `k ≥ 4`, is
   at most `32/15`.
 * `TauCeti.norm_integral_sub_sum_smul_le_of_differentiableOn_bernsteinEllipse`: the geometric
-  bound for a positive rule, exact through degree `d ≥ 2` and vanishing on odd `T_k`.
+  bound for a positive rule vanishing on odd `T_k` with `|E(T_2)| ≤ 32/15`.
 * `TauCeti.norm_integral_sub_sum_ccWeight_smul_le_of_differentiableOn_bernsteinEllipse`: the
   geometric rate of Clenshaw–Curtis quadrature for analytic integrands.
+* `TauCeti.norm_integral_sub_gaussLegendre_le_of_differentiableOn_bernsteinEllipse`:
+  the geometric rate of Gauss–Legendre quadrature for analytic integrands.
 
 ## References
 
 * L. N. Trefethen, *Approximation Theory and Approximation Practice*, SIAM, 2013, Theorem 19.3,
-  (19.6)–(19.7).
+  (19.6)–(19.8).
+* L. N. Trefethen, *Is Gauss quadrature better than Clenshaw–Curtis?*, SIAM Review 50
+  (2008), Theorem 4.5, (4.14).
 -/
 
 public section
@@ -145,17 +155,20 @@ private theorem geometric_tail_le {ρ M : ℝ} (hρ : 1 < ρ) (hM : 0 ≤ M) {d 
 
 /-- **Quadrature errors for analytic integrands** (Trefethen, Theorem 19.3). Let a rule on
 `[-1, 1]` have nonnegative weights `w_j` and nodes `x_j ∈ [-1, 1]`, be exact on the Chebyshev
-polynomials `T_k` of degree `k ≤ d`, `d ≥ 2`, and vanish on `T_k` for every odd `k`, as every rule
-with symmetric nodes and weights does. If `f` is complex differentiable and bounded by `M` on the
+polynomials `T_k` of degree `k ≤ d`, and vanish on `T_k` for every odd `k`, as every rule with
+symmetric nodes and weights does. When `d < 2`, suppose also that the absolute error on `T_2`
+is at most `32/15`. If `f` is complex differentiable and bounded by `M` on the
 Bernstein ellipse `E_ρ`, `ρ > 1`, then the error of the rule on `f` is at most
-`(64/15) M / (ρ^{d-1} (ρ² - 1))`. -/
+`(64/15) M / (ρ^{d-1} (ρ² - 1))`, with `d - 1` truncated at zero. -/
 theorem norm_integral_sub_sum_smul_le_of_differentiableOn_bernsteinEllipse [NormedSpace ℂ E]
     {f : ℂ → E} {ρ M : ℝ} (hρ : 1 < ρ) (hf : DifferentiableOn ℂ f (bernsteinEllipse ρ))
-    (hM : ∀ z ∈ bernsteinEllipse ρ, ‖f z‖ ≤ M) {d : ℕ} (hd : 2 ≤ d) {w x : ι → ℝ}
+    (hM : ∀ z ∈ bernsteinEllipse ρ, ‖f z‖ ≤ M) {d : ℕ} {w x : ι → ℝ}
     (hx : ∀ j, x j ∈ Icc (-1) 1) (hw : ∀ j, 0 ≤ w j)
     (hexact : ∀ k ≤ d, ∑ j, w j * (Chebyshev.T ℝ k).eval (x j) =
       ∫ t in (-1 : ℝ)..1, (Chebyshev.T ℝ k).eval t)
-    (hodd : ∀ k : ℕ, Odd k → ∑ j, w j * (Chebyshev.T ℝ k).eval (x j) = 0) :
+    (hodd : ∀ k : ℕ, Odd k → ∑ j, w j * (Chebyshev.T ℝ k).eval (x j) = 0)
+    (h₂ : d < 2 → |(∫ t in (-1 : ℝ)..1, (Chebyshev.T ℝ 2).eval t) -
+      ∑ j, w j * (Chebyshev.T ℝ 2).eval (x j)| ≤ 32 / 15) :
     ‖(∫ t in (-1 : ℝ)..1, f t) - ∑ j, w j • f (x j)‖ ≤
       64 / 15 * M / (ρ ^ (d - 1) * (ρ ^ 2 - 1)) := by
   have hM₀ : 0 ≤ M := (norm_nonneg _).trans
@@ -192,7 +205,12 @@ theorem norm_integral_sub_sum_smul_le_of_differentiableOn_bernsteinEllipse [Norm
   have hgj : g j ≠ 0 := by simp only [hg]; omega
   have hcoeff := norm_chebyshevCoeff_le_of_differentiableOn_bernsteinEllipse hρ hf hM (g j)
   simp only [hgj, ↓reduceIte] at hcoeff
-  have hE := abs_integral_chebyshevT_sub_sum_le hx hw hsum (k := g j) (by simp only [hg]; omega)
+  have hE : |e (g j)| ≤ 32 / 15 := by
+    by_cases h : 4 ≤ g j
+    · exact abs_integral_chebyshevT_sub_sum_le hx hw hsum h
+    simp only [hg] at h
+    rw [show g j = 2 by simp only [hg]; omega]
+    exact h₂ (by omega)
   simp only [Function.comp_apply, norm_smul, Real.norm_eq_abs]
   calc |e (g j)| * ‖a (g j)‖ ≤ 32 / 15 * (2 * M / ρ ^ g j) :=
         mul_le_mul hE hcoeff (norm_nonneg _) (by norm_num)
@@ -211,9 +229,41 @@ theorem norm_integral_sub_sum_ccWeight_smul_le_of_differentiableOn_bernsteinElli
     {n : ℕ} (hn : 2 ≤ n) :
     ‖(∫ t in (-1 : ℝ)..1, f t) - ∑ j, ccWeight n j • f (ccNode n j)‖ ≤
       64 / 15 * M / (ρ ^ (n - 1) * (ρ ^ 2 - 1)) := by
-  refine norm_integral_sub_sum_smul_le_of_differentiableOn_bernsteinEllipse hρ hf hM hn
+  refine norm_integral_sub_sum_smul_le_of_differentiableOn_bernsteinEllipse hρ hf hM (d := n)
     (ccNode_mem_Icc n) (fun j ↦ (ccWeight_pos n j).le)
     (fun k hk ↦ (integral_eq_sum_ccWeight_mul (by simpa using hk)).symm)
-    fun _ hk ↦ sum_ccWeight_mul_eval_T_of_odd (by omega) hk
+    (fun _ hk ↦ sum_ccWeight_mul_eval_T_of_odd (by omega) hk) (by omega)
+
+open OrthogonalPolynomials
+
+/-- **Geometric error bound for Gauss–Legendre quadrature** (Trefethen, 2008, Theorem 4.5).
+For a complex differentiable function bounded by `M` on the Bernstein ellipse of parameter
+`ρ > 1`, the error of the `(n + 1)`-point rule is at most `(64/15) M ρ^{-2n} / (ρ² - 1)`. -/
+theorem norm_integral_sub_gaussLegendre_le_of_differentiableOn_bernsteinEllipse
+    [NormedSpace ℂ E] {f : ℂ → E} {ρ M : ℝ} (hρ : 1 < ρ)
+    (hf : DifferentiableOn ℂ f (bernsteinEllipse ρ))
+    (hM : ∀ z ∈ bernsteinEllipse ρ, ‖f z‖ ≤ M) (n : ℕ) :
+    ‖(∫ t in (-1 : ℝ)..1, f t) - ∑ i, christoffelNumber legendreMeasure (n + 1) i •
+      f (zeros legendreMeasure (n + 1) i)‖ ≤ 64 / 15 * M / (ρ ^ (2 * n) * (ρ ^ 2 - 1)) := by
+  have hμ : IsOrthogonalityMeasure legendreMeasure := by
+    rw [legendreMeasure_def]
+    exact isOrthogonalityMeasure_volume_restrict_Icc (by norm_num)
+  refine norm_integral_sub_sum_smul_le_of_differentiableOn_bernsteinEllipse hρ hf hM
+    (d := 2 * n + 1) (fun i ↦ Set.Ioo_subset_Icc_self
+      (hμ.zeros_mem_Ioo ae_mem_Icc_legendreMeasure (n + 1) i))
+    (fun i ↦ (hμ.christoffelNumber_pos _ i).le) (fun k hk ↦ ?_)
+    (fun _ hk ↦ sum_christoffelNumber_legendreMeasure_mul_eval_T_of_odd _ hk) ?_
+  · rw [← integral_legendreMeasure]
+    exact (hμ.integral_eq_sum_christoffelNumber (by simp; omega)).symm
+  · intro hd
+    obtain rfl : n = 0 := by omega
+    -- The one-point rule gives -2 on T₂, whose integral is -2/3.
+    have hw := hμ.integral_eq_sum_christoffelNumber (q := 1) (n := 1) (by simp)
+    rw [integral_legendreMeasure] at hw
+    norm_num at hw
+    have hT := integral_chebyshevT 2
+    norm_num at hT
+    rw [hT, Fin.sum_univ_one, zeros_one]
+    norm_num [Chebyshev.T_two, integral_legendreMeasure, ← hw]
 
 end TauCeti
