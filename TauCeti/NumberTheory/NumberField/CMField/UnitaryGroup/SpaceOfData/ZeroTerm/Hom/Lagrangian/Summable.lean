@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Lagrangian
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.SplitWeil
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.WittOrbit
 import TauCeti.NumberTheory.NumberField.CMField.HermitianCount
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
@@ -19,7 +20,7 @@ import TauCeti.NumberTheory.NumberField.Global.Adeles.DyadicCount
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
-import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal.ExponentVector
 
 /-!
 # Uniform summability of the zero terms along Lagrangians
@@ -101,13 +102,9 @@ private theorem adelicLevi_neg_mul_adelicUnipotent_neg_mul (t : p → ℤ)
     (ν : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) (g : adelicUnitaryGroup E s) :
     D.adelicLevi (dyadicDiagonal E (-t), 1) * D.adelicUnipotent hj 0 (-ν) *
       (D.adelicUnipotent hj 0 ν * D.adelicLevi (dyadicDiagonal E t, 1) * g) = g := by
-  have h₁ : D.adelicLevi (dyadicDiagonal E (-t), 1) =
-      (D.adelicLevi (dyadicDiagonal E t, 1))⁻¹ := by
-    rw [dyadicDiagonal_neg, ← map_inv]
-    simp only [Prod.inv_mk, inv_one]
-  have h₂ : D.adelicUnipotent hj 0 (-ν) = (D.adelicUnipotent hj 0 ν)⁻¹ := by
+  have h : D.adelicUnipotent hj 0 (-ν) = (D.adelicUnipotent hj 0 ν)⁻¹ := by
     rw [adelicUnipotent_inv, neg_zero]
-  rw [h₁, h₂]
+  rw [adelicLevi_dyadicDiagonal_neg, h]
   group
 
 /-- `a_d n(ν)` acts on the frame vectors `k v` through `δ_d`. -/
@@ -297,13 +294,6 @@ end Matrix.CompleteSplitting
 
 namespace TauCeti
 
-/-- The hermitian part `b + bᴴ` commutes with the entrywise extension of scalars. -/
-private theorem map_add_conjTranspose_map {R A p : Type*} [CommSemiring R] [StarRing R]
-    [Semiring A] [StarRing A] [Algebra R A] [StarModule R A] (b : Matrix p p R) :
-    b.map (algebraMap R A) + (b.map (algebraMap R A))ᴴ = (b + bᴴ).map (algebraMap R A) := by
-  rw [Matrix.map_add _ (map_add (algebraMap R A)),
-    ← conjTranspose_map _ fun a ↦ algebraMap_star_comm a]
-
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {p : Type*} [Fintype p]
   [DecidableEq p]
 
@@ -344,8 +334,8 @@ private theorem of_dyadicDiagonal_mul_mul_sub_eq (t : p → ℤ)
     abel
   refine Matrix.ext fun i l ↦ Prod.ext ?_ ?_
   · simp only [Matrix.of_apply]
-    rw [key, map_add_conjTranspose_map, GlobalNumberFields.coe_twoInf_zpow, Prod.fst_mul,
-      AdeleRing.algebraMap_fst_def]
+    rw [key, ← map_add_conjTranspose_self (algebraMap E (InfiniteAdeleRing E)) algebraMap_star_comm,
+      GlobalNumberFields.coe_twoInf_zpow, Prod.fst_mul, AdeleRing.algebraMap_fst_def]
     simp only [a, coe_dyadicDiagonal_fst, diagonal_conjTranspose, diagonal_mul, mul_diagonal,
       Pi.star_apply, map_apply, Pi.neg_apply,
       ← algebraMap_star_comm, star_zpow₀, star_ofNat, ← map_mul]
@@ -355,8 +345,8 @@ private theorem of_dyadicDiagonal_mul_mul_sub_eq (t : p → ℤ)
   · simp only [Matrix.of_apply]
     rw [show ν.2 + q.map (algebraMap E _) + (ν.2 + q.map (algebraMap E _))ᴴ - (ν.2 + ν.2ᴴ) =
       q.map (algebraMap E 𝔸ᶠ[E]) + (q.map (algebraMap E _))ᴴ by rw [conjTranspose_add]; abel,
-      map_add_conjTranspose_map, GlobalNumberFields.snd_twoInf_zpow_mul,
-      AdeleRing.algebraMap_snd_def, map_apply]
+      ← map_add_conjTranspose_self (algebraMap E 𝔸ᶠ[E]) algebraMap_star_comm,
+      GlobalNumberFields.snd_twoInf_zpow_mul, AdeleRing.algebraMap_snd_def, map_apply]
 
 end TauCeti
 
@@ -411,8 +401,10 @@ private theorem exists_encard_preimage_le {ι : Type*} {K : Set (adelicUnitaryGr
     have hn : D.adelicUnipotent hj 0 (b'.map (algebraMap E _), b'.map (algebraMap E _)) =
         D.adelicUnipotent hj 0 ((q a).map (algebraMap E _), (q a).map (algebraMap E _)) :=
       (adelicUnipotent_eq_adelicUnipotent_iff D hj).2
-        ⟨rfl, by simp only [map_add_conjTranspose_map, hb'],
-          by simp only [map_add_conjTranspose_map, hb']⟩
+        ⟨rfl, by simp only [← map_add_conjTranspose_self (algebraMap E (InfiniteAdeleRing E))
+            algebraMap_star_comm, hb'],
+          by simp only [← map_add_conjTranspose_self (algebraMap E 𝔸ᶠ[E])
+            algebraMap_star_comm, hb']⟩
     rw [hn] at hmem'
     refine ⟨_, Set.inv_mem_inv.2 hmem', _, hqK a, ?_⟩
     simp only [map_mul, map_inv]
@@ -447,8 +439,8 @@ private theorem adelicUnipotent_mul_adelicLevi_mul_eq {t d e : p → ℤ} (ht : 
       Prod.mk_add_mk, add_comm b.1, add_comm b.2]
   have hlevi : D.adelicLevi (dyadicDiagonal E (-d), 1) =
       D.adelicLevi (dyadicDiagonal E t, 1) * (D.adelicLevi (dyadicDiagonal E e, 1))⁻¹ := by
-    rw [ht, dyadicDiagonal_add, ← map_inv, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk, inv_one,
-      mul_one, mul_inv_cancel_right]
+    rw [← adelicLevi_dyadicDiagonal_neg, ← map_mul, Prod.mk_one_mul_mk_one, ← dyadicDiagonal_add,
+      ht, add_neg_cancel_right]
   rw [← hsum, ← hconj, hlevi]
   group
 
@@ -565,15 +557,18 @@ theorem exists_summable_norm_zeroTerm_comp_normalizedTorus_le
         pow_lt_pow_right₀ one_lt_two (Nat.mul_lt_mul_of_pos_left hm Fintype.card_pos)
       rw [mul_comm, ← div_eq_mul_inv, ENNReal.div_lt_iff (by simp) (by simp), one_mul]
       exact_mod_cast h
+    have hterm (L : {L : Submodule E (n → E) // V.gram.IsLagrangian L}) :
+        (((2 ^ (f * Fintype.card n' * ∑ i, t L i))⁻¹ : ℝ≥0) : ℝ≥0∞) =
+          (2 ^ (f * Fintype.card n'))⁻¹ ^ ∑ i, t L i := by
+      rw [ENNReal.coe_inv (pow_ne_zero _ two_ne_zero), ENNReal.coe_pow, ENNReal.coe_two, pow_mul,
+        ENNReal.inv_pow]
     rw [← ENNReal.tsum_coe_ne_top_iff_summable]
-    convert (ENNReal.tsum_pow_sum_lt_top_of_encard_le t (C := C * F) (by finiteness) hlt
-      fun x ↦ ?_).ne using 3 with L
-    · push_cast [pow_mul, ENNReal.inv_pow]
-      rfl
-    · have h := ENat.toENNReal_le.2 (hCF x)
-      rw [hsum] at h
-      push_cast [← mul_assoc, pow_mul] at h ⊢
-      rwa [mul_right_comm]
+    refine ((tsum_congr hterm).trans_lt (ENNReal.tsum_pow_sum_lt_top_of_encard_le t (C := C * F)
+      (by finiteness) hlt fun x ↦ ?_)).ne
+    have h := ENat.toENNReal_le.2 (hCF x)
+    rw [hsum] at h
+    push_cast [← mul_assoc, pow_mul] at h ⊢
+    rwa [mul_right_comm]
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun f ↦ ?_
   rw [ContinuousLinearMap.comp_apply]
   refine (hR (δ L) (t L) _ (hqK L) L.property (hlag L) x f).trans ?_

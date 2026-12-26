@@ -23,6 +23,9 @@ index type, such as a `1 × 1` matrix, is the real scalar given by the real part
 multiple of another Hermitian matrix, the scalar can be taken real
 (`Matrix.IsHermitian.exists_eq_real_smul_of_eq_smul`).
 
+The matrix `A + Aᴴ` is taken entry by entry to `B + Bᴴ`, with `B = A.map f`, by an additive map `f`
+commuting with `star` (`Matrix.map_add_conjTranspose_self`).
+
 Over any star ring, if `A` and `A * S` are Hermitian, then `S` is self-adjoint for the form `A`
 (`Matrix.IsHermitian.conjTranspose_mul_eq_mul_of_isHermitian_mul`).
 
@@ -54,6 +57,13 @@ theorem IsHermitian.conjTranspose_mul_eq_mul_of_isHermitian_mul {n R : Type*} [F
     [NonUnitalSemiring R] [StarRing R] {A S : Matrix n n R} (hA : A.IsHermitian)
     (hS : (A * S).IsHermitian) : Sᴴ * A = A * S := by
   simpa only [conjTranspose_mul, hA.eq] using hS.eq
+
+/-- An additive map `f` commuting with `star`, applied to the entries, takes `A + Aᴴ` to
+`A.map f + (A.map f)ᴴ`. -/
+theorem map_add_conjTranspose_self {n α β F : Type*} [Add α] [Star α] [Add β] [Star β]
+    [FunLike F α β] [AddHomClass F α β] (f : F) (hf : Function.Semiconj f star star)
+    (A : Matrix n n α) : (A + Aᴴ).map f = A.map f + (A.map f)ᴴ := by
+  rw [Matrix.map_add _ (map_add f), conjTranspose_map f hf]
 
 /-- The self-adjoint part `(X + Xᴴ) / 2` of a matrix is Hermitian. -/
 theorem isHermitian_selfAdjointPart {n 𝕜 : Type*} [RCLike 𝕜] (X : Matrix n n 𝕜) :
