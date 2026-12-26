@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Fourier.ZMod
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.NumberTheory.DirichletCharacter.IntervalSum
-import Mathlib.NumberTheory.MulChar.Lemmas
 import TauCeti.Analysis.Fourier.ZMod
 import TauCeti.Analysis.Fourier.ZMod.IntervalSum
 import TauCeti.Data.ZMod.Count

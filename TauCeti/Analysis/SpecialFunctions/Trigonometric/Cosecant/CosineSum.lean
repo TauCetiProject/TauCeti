@@ -90,11 +90,17 @@ private theorem mul_polar_sub_le_mul_inv_sin {q b : ℕ} (hb : b ∈ Ico 1 q) {c
 private theorem sum_cos_div_sub_eq {q : ℕ} (hq₀ : (q : ℝ) ≠ 0) (n : ℤ) :
     ∑ b ∈ Ico 1 q, cos (2 * π * b * n / q) / (q - b : ℕ) =
       ∑ b ∈ Ico 1 q, cos (2 * π * b * n / q) / b := by
-  refine sum_nbij' (q - ·) (q - ·) ?_ ?_ ?_ ?_ ?_ <;> simp only [mem_Ico] <;>
-    intro b hb <;> try omega
+  have hmem (b : ℕ) (hb : b ∈ Ico 1 q) : q - b ∈ Ico 1 q := by
+    simp only [mem_Ico] at hb ⊢
+    omega
+  have hinv (b : ℕ) (hb : b ∈ Ico 1 q) : q - (q - b) = b :=
+    Nat.sub_sub_self (mem_Ico.mp hb).2.le
+  refine sum_nbij' (q - ·) (q - ·) hmem hmem hinv hinv ?_
+  intro b hb
+  have hbq := (mem_Ico.mp hb).2.le
   congr 1
   have : 2 * π * (q - b : ℕ) * n / q = n * (2 * π) - 2 * π * b * n / q := by
-    rw [Nat.cast_sub hb.2.le]
+    rw [Nat.cast_sub hbq]
     field_simp
   rw [this, cos_int_mul_two_pi_sub]
 

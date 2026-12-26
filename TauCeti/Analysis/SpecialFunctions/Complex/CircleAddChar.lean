@@ -60,6 +60,7 @@ logarithmic estimate, after summing over nonzero frequencies.
   along the inverse of `ZMod.chineseRemainder` and with `AddChar.coprodEquiv`.
 * `ZMod.two_div_norm_stdAddChar_sub_one_le`: an upper bound for the reciprocal chord length.
 * `ZMod.norm_stdAddChar_sub_one`: the chord length `‖stdAddChar k - 1‖ = 2 sin (π k / N)`.
+* `ZMod.norm_sum_range_stdAddChar_mul_add_sq`: the exact squared norm at nonzero frequency.
 * `ZMod.norm_sum_range_stdAddChar_mul_add_le`: a geometric-sum bound at nonzero frequency.
 * `ZMod.norm_sum_range_stdAddChar_mul_add_le_min`: the same bound as
   `min (H, 1 / sin (π k / N))` for a sum of length `H`.
@@ -368,6 +369,38 @@ theorem norm_stdAddChar_sub_one (k : ZMod N) :
     ring_nf
   rw [hchar, TauCeti.norm_exp_ofReal_mul_I_sub_one_of_mem_Icc hk]
   ring_nf
+
+/-- The interval geometric sum at a nonzero frequency: its squared modulus is
+`(1 - cos (2 π a N / q)) / (2 sin² (π a / q))`. -/
+theorem norm_sum_range_stdAddChar_mul_add_sq {q : ℕ} [NeZero q]
+    {a : ZMod q} (ha : a ≠ 0) (x : ZMod q) (N : ℕ) :
+    ‖∑ j ∈ range N, stdAddChar (a * (x + (j : ZMod q)))‖ ^ 2 =
+      (1 - (stdAddChar (a * (N : ZMod q)) : ℂ).re) / (2 * Real.sin (π * a.val / q) ^ 2) := by
+  have hs : Real.sin (π * a.val / q) ≠ 0 := by
+    intro h
+    have hz := norm_stdAddChar_sub_one a
+    rw [h, mul_zero, norm_eq_zero, sub_eq_zero] at hz
+    apply ha
+    apply injective_stdAddChar
+    simpa only [AddChar.map_zero_eq_one] using hz
+  have hgeom : (∑ j ∈ range N, stdAddChar (a * (x + (j : ZMod q)))) * (stdAddChar a - 1) =
+      stdAddChar (a * x) * (stdAddChar (a * (N : ZMod q)) - 1) := by
+    simp_rw [mul_add, AddChar.map_add_eq_mul, ← mul_sum, mul_assoc]
+    congr 1
+    simpa only [mul_comm a] using AddChar.sum_range_nat_mul_mul_sub_one stdAddChar a N
+  have hnorm := congrArg (‖·‖ ^ 2) hgeom
+  have hu (b : ZMod q) : ‖stdAddChar b‖ = 1 := by rw [stdAddChar_apply, Circle.norm_coe]
+  simp only [norm_mul, hu, one_mul, norm_stdAddChar_sub_one a] at hnorm
+  have hunit : ‖stdAddChar (a * (N : ZMod q)) - 1‖ ^ 2 =
+      2 * (1 - (stdAddChar (a * (N : ZMod q)) : ℂ).re) := by
+    have h₁ : Complex.normSq (stdAddChar (a * (N : ZMod q))) = 1 := by
+      rw [Complex.normSq_eq_norm_sq, hu, one_pow]
+    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_sub, h₁]
+    rw [map_one, map_one, mul_one]
+    ring
+  rw [hunit] at hnorm
+  rw [eq_div_iff (by positivity)]
+  linear_combination hnorm / 2
 
 /-- A geometric sum of `H` standard additive-character values at a nonzero frequency `k` has
 norm at most `min (H, 1 / sin (π k / N))`, where `k` is taken to be its least nonnegative

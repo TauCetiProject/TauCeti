@@ -13,8 +13,10 @@ import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.NumberTheory.Harmonic.Bounds
+import TauCeti.Algebra.Order.BigOperators.Sum.AbsSub
 import TauCeti.Algebra.Order.BigOperators.Sum.ByParts
 import TauCeti.Analysis.Fourier.ZMod
+import TauCeti.Analysis.Normed.Group.ZMod
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.CosineSum
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
@@ -139,7 +141,7 @@ private theorem sum_erase_zero_le {G : ZMod q → ℝ} (hG : ∀ a, 0 ≤ G a) :
 
 /-- The unnormalized Fejér weight `‖∑_{j < H} e(a j / q)‖ ^ 2`. -/
 private noncomputable def fejerWeight (H : ℕ) (a : ZMod q) : ℝ :=
-  ‖∑ j ∈ range H, stdAddChar (a * (0 + (j : ZMod q)))‖ ^ 2
+  ‖∑ j ∈ range H, stdAddChar (a * (j : ZMod q))‖ ^ 2
 
 private theorem fejerWeight_nonneg (H : ℕ) (a : ZMod q) : 0 ≤ fejerWeight H a := sq_nonneg _
 
@@ -173,7 +175,8 @@ private theorem fejerWeight_div_freqSin_le {H b : ℕ} (hH : 0 < H) (hb : b ∈ 
   have hb₀ := natCast_ne_zero_of_le_half hb₁ hb₂
   have hs := freqSin_pos hb₀
   have hP := norm_sum_range_stdAddChar_mul_add_le_min 0 (b : ZMod q) H hb₀
-  have hH' : (0 : ℝ) < H := by exact_mod_cast hH
+  have _ : (0 : ℝ) < H := by exact_mod_cast hH
+  simp only [zero_add] at hP
   rw [← freqSin] at hP
   obtain ⟨hP₁, hP₂⟩ := le_min_iff.mp hP
   rw [majorant, ← freqSin_natCast hbq, mul_min_of_nonneg _ _ (by positivity), div_eq_mul_inv,
@@ -189,17 +192,20 @@ private theorem sin_pi_mul_div_pos {b : ℕ} (hb₁ : 1 ≤ b) (hb₂ : b ≤ q 
   rw [← freqSin_natCast hbq]
   exact freqSin_pos (natCast_ne_zero_of_le_half hb₁ hb₂)
 
+private theorem pi_mul_div_le_pi_div_two {b : ℕ} (hb : b ≤ q / 2) : π * b / q ≤ π / 2 := by
+  have hq : (0 : ℝ) < q := by exact_mod_cast NeZero.pos q
+  rw [div_le_div_iff₀ hq two_pos, mul_assoc]
+  have : b * 2 ≤ q := by omega
+  exact mul_le_mul_of_nonneg_left (by exact_mod_cast this) Real.pi_pos.le
+
 private theorem majorant_succ_le {H b : ℕ} (hb₁ : 1 ≤ b) (hb₂ : b + 1 ≤ q / 2) :
     majorant q H (b + 1) ≤ majorant q H b := by
-  have hq : (0 : ℝ) < q := by exact_mod_cast NeZero.pos q
   have h₀ := sin_pi_mul_div_pos (q := q) hb₁ (by omega)
   have h₁ : Real.sin (π * b / q) ≤ Real.sin (π * (b + 1 : ℕ) / q) := by
     refine Real.sin_le_sin_of_le_of_le_pi_div_two ?_ ?_ ?_
     · have : 0 ≤ π * b / q := by positivity
       linarith [Real.pi_pos]
-    · rw [div_le_div_iff₀ hq two_pos, mul_assoc]
-      have : (b + 1 : ℕ) * 2 ≤ q := by omega
-      exact mul_le_mul_of_nonneg_left (by exact_mod_cast this) Real.pi_pos.le
+    · exact pi_mul_div_le_pi_div_two hb₂
     · gcongr
       omega
   have h₂ : (Real.sin (π * (b + 1 : ℕ) / q))⁻¹ ≤ (Real.sin (π * b / q))⁻¹ := inv_anti₀ h₀ h₁
@@ -212,12 +218,6 @@ private theorem majorant_nonneg {H b : ℕ} (hb₁ : 1 ≤ b) (hb₂ : b ≤ q /
   have := sin_pi_mul_div_pos (q := q) hb₁ hb₂
   unfold majorant
   positivity
-
-private theorem pi_mul_div_le_pi_div_two {b : ℕ} (hb : b ≤ q / 2) : π * b / q ≤ π / 2 := by
-  have hq : (0 : ℝ) < q := by exact_mod_cast NeZero.pos q
-  rw [div_le_div_iff₀ hq two_pos, mul_assoc]
-  have : b * 2 ≤ q := by omega
-  exact mul_le_mul_of_nonneg_left (by exact_mod_cast this) Real.pi_pos.le
 
 private theorem majorant_le_inv_add (H : ℕ) {b : ℕ} (hb₁ : 1 ≤ b) (hb₂ : b ≤ q / 2) :
     majorant q H b ≤ q / π * (b : ℝ)⁻¹ + π ^ 2 / 24 := by
@@ -275,8 +275,9 @@ private theorem sum_majorant_le {H : ℕ} (hH : q ≤ H ^ 2) :
           omega
     _ ≤ (q / π * (1 + Real.log H) + π ^ 2 / 24 * H) + q ^ 3 / (8 * H ^ 3) * (H : ℝ)⁻¹ := by
         refine add_le_add ?_ ?_
-        · rw [sum_add_distrib, ← mul_sum, ← TauCeti.cast_harmonic_eq_sum_Ioc, sum_const,
-            Nat.card_Ioc, nsmul_eq_mul, Nat.sub_zero, mul_comm (H : ℝ)]
+        · have hg : ∑ b ∈ Ioc 0 H, g b = q / π * harmonic H + π ^ 2 / 24 * H := by
+            simp [g, sum_add_distrib, ← mul_sum, TauCeti.cast_harmonic_eq_sum_Ioc, mul_comm (H : ℝ)]
+          rw [hg]
           gcongr
           exact harmonic_le_one_add_log H
         · rw [← mul_sum]
@@ -381,82 +382,7 @@ private theorem sum_one_sub_re_mul_le {H : ℕ} (hH : 0 < H) (N : ℕ) :
   rw [sum_sub_distrib]
   linarith
 
-/-- The interval geometric sum at a nonzero frequency: its squared modulus is
-`(1 - cos (2 π a N / q)) / (2 sin² (π a / q))`. -/
-private theorem norm_sq_geom_sum {a : ZMod q} (ha : a ≠ 0) (x : ZMod q) (N : ℕ) :
-    ‖∑ j ∈ range N, stdAddChar (a * (x + (j : ZMod q)))‖ ^ 2 =
-      (1 - (stdAddChar (a * (N : ZMod q)) : ℂ).re) / (2 * freqSin a ^ 2) := by
-  have hs := freqSin_pos ha
-  have hchord : ‖stdAddChar a - 1‖ = 2 * freqSin a := norm_stdAddChar_sub_one a
-  have hgeom : (∑ j ∈ range N, stdAddChar (a * (x + (j : ZMod q)))) * (stdAddChar a - 1) =
-      stdAddChar (a * x) * (stdAddChar (a * (N : ZMod q)) - 1) := by
-    have hpow (j : ℕ) : stdAddChar (a * (j : ZMod q)) = stdAddChar a ^ j := by
-      rw [← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, mul_comm]
-    simp_rw [mul_add, AddChar.map_add_eq_mul, ← mul_sum, hpow, mul_assoc, geom_sum_mul]
-  have hnorm := congrArg (‖·‖ ^ 2) hgeom
-  simp only [norm_mul, AddChar.norm_apply, one_mul, hchord] at hnorm
-  have hunit : ‖stdAddChar (a * (N : ZMod q)) - 1‖ ^ 2 =
-      2 * (1 - (stdAddChar (a * (N : ZMod q)) : ℂ).re) := by
-    have h₁ : Complex.normSq (stdAddChar (a * (N : ZMod q))) = 1 := by
-      rw [Complex.normSq_eq_norm_sq, AddChar.norm_apply, one_pow]
-    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_sub, h₁]
-    simp
-    ring
-  rw [hunit] at hnorm
-  rw [eq_div_iff (by positivity)]
-  linear_combination hnorm / 2
-
 /-! ### Averaging over translates -/
-
-omit [NeZero q] in
-private theorem norm_sum_range_add_le_length {f : ZMod q → ℂ} (hf : ∀ x, ‖f x‖ ≤ 1) (x : ZMod q)
-    (N : ℕ) : ‖∑ j ∈ range N, f (x + j)‖ ≤ N := by
-  simpa using norm_sum_le_of_le (range N) fun j _ ↦ hf (x + j)
-
-omit [NeZero q] in
-private theorem sum_range_add_split (f : ZMod q → ℂ) (x : ZMod q) (k l : ℕ) :
-    ∑ j ∈ range (k + l), f (x + j) =
-      ∑ j ∈ range k, f (x + j) + ∑ j ∈ range l, f (x + k + j) := by
-  simpa only [Nat.cast_add, add_assoc] using sum_range_add (fun j ↦ f (x + (j : ℕ))) k l
-
-omit [NeZero q] in
-/-- Translating an interval by `k` steps changes the sum by at most `2 k`. -/
-private theorem norm_sum_range_add_sub_le {f : ZMod q → ℂ} (hf : ∀ x, ‖f x‖ ≤ 1) (x : ZMod q)
-    (N k : ℕ) :
-    ‖∑ j ∈ range N, f (x + j) - ∑ j ∈ range N, f (x + k + j)‖ ≤ 2 * k := by
-  have hsplit : ∑ j ∈ range N, f (x + j) + ∑ j ∈ range k, f (x + N + j) =
-      ∑ j ∈ range k, f (x + j) + ∑ j ∈ range N, f (x + k + j) := by
-    rw [← sum_range_add_split, ← sum_range_add_split, add_comm]
-  have hdiff : ∑ j ∈ range N, f (x + j) - ∑ j ∈ range N, f (x + k + j) =
-      ∑ j ∈ range k, f (x + j) - ∑ j ∈ range k, f (x + N + j) :=
-    sub_eq_sub_iff_add_eq_add.mpr hsplit
-  rw [hdiff, two_mul]
-  exact (norm_sub_le _ _).trans
-    (add_le_add (norm_sum_range_add_le_length hf _ _) (norm_sum_range_add_le_length hf _ _))
-
-private theorem sum_sum_abs_sub_le (H : ℕ) :
-    ∑ i ∈ range H, ∑ j ∈ range H, |(i : ℝ) - j| ≤ H ^ 3 / 3 := by
-  induction H with
-  | zero => simp
-  | succ H ih =>
-    have hrow : ∑ j ∈ range H, |(H : ℝ) - j| = H * (H + 1) / 2 := by
-      have hterm : ∀ j ∈ range H, |(H : ℝ) - j| = H - j := fun j hj ↦
-        abs_of_nonneg (sub_nonneg.mpr (by exact_mod_cast (mem_range.mp hj).le))
-      have hsum : ∑ j ∈ range H, (j : ℝ) = H * (H - 1) / 2 := by
-        have h := congrArg (Nat.cast : ℕ → ℝ) (sum_range_id_mul_two H)
-        rw [Nat.cast_mul, Nat.cast_sum, Nat.cast_mul, Nat.cast_two] at h
-        rcases Nat.eq_zero_or_pos H with rfl | hH
-        · simp
-        · rw [Nat.cast_sub hH, Nat.cast_one] at h
-          linarith
-      rw [sum_congr rfl hterm, sum_sub_distrib, hsum, sum_const, card_range, nsmul_eq_mul]
-      ring
-    have hcol : ∑ i ∈ range H, |(i : ℝ) - H| = H * (H + 1) / 2 := by
-      simp_rw [abs_sub_comm _ (H : ℝ), hrow]
-    simp_rw [sum_range_succ, sum_add_distrib]
-    rw [hrow, hcol, sub_self, abs_zero]
-    push_cast
-    linarith
 
 omit [NeZero q] in
 /-- The average over the translates by `i - j`, `0 ≤ i, j < H`, is within `2 H / 3`. -/
@@ -466,15 +392,16 @@ private theorem norm_sq_mul_sub_sum_le {f : ZMod q → ℂ} (hf : ∀ x, ‖f x�
       ∑ i ∈ range H, ∑ k ∈ range H, ∑ j ∈ range N, f (x + (i - k) + j)‖ ≤ H ^ 2 * (2 * H / 3) := by
   have hterm (i k : ℕ) : ‖∑ j ∈ range N, f (x + j) - ∑ j ∈ range N, f (x + (i - k) + j)‖ ≤
       2 * |(i : ℝ) - k| := by
+    have aux (y : ZMod q) (u v : ℕ) (h : v ≤ u) :
+        ‖∑ j ∈ range N, f (y + j) - ∑ j ∈ range N, f (y + (u - v) + j)‖ ≤
+          2 * |(u : ℝ) - v| := by
+      rw [abs_of_nonneg (sub_nonneg.mpr (Nat.cast_le.mpr h))]
+      simpa only [Nat.cast_sub h] using norm_sum_range_add_sub_le hf y N (u - v)
     rcases le_total k i with h | h
-    · have := norm_sum_range_add_sub_le hf x N (i - k)
-      rwa [Nat.cast_sub h, Nat.cast_sub h, ← abs_of_nonneg (sub_nonneg.mpr
-        (Nat.cast_le (α := ℝ).mpr h))] at this
-    · have := norm_sum_range_add_sub_le hf (x + (i - k)) N (k - i)
-      rw [Nat.cast_sub h, Nat.cast_sub h, add_assoc x, sub_add_sub_cancel, sub_self, add_zero,
-        ← abs_of_nonneg (sub_nonneg.mpr (Nat.cast_le (α := ℝ).mpr h)), abs_sub_comm,
-        norm_sub_rev] at this
-      exact this
+    · exact aux x i k h
+    · rw [norm_sub_rev, abs_sub_comm]
+      simpa only [add_assoc x (↑i - ↑k) (↑k - ↑i), sub_add_sub_cancel, sub_self, add_zero]
+        using aux (x + (i - k)) k i h
   have hconst : (H : ℂ) ^ 2 * ∑ j ∈ range N, f (x + j) =
       ∑ _i ∈ range H, ∑ _k ∈ range H, ∑ j ∈ range N, f (x + j) := by
     simp only [sum_const, card_range, nsmul_eq_mul]
@@ -484,7 +411,7 @@ private theorem norm_sq_mul_sub_sum_le {f : ZMod q → ℂ} (hf : ∀ x, ‖f x�
   calc _ ≤ ∑ i ∈ range H, ∑ k ∈ range H, 2 * |(i : ℝ) - k| :=
         norm_sum_le_of_le _ fun i _ ↦ norm_sum_le_of_le _ fun k _ ↦ hterm i k
     _ = 2 * ∑ i ∈ range H, ∑ k ∈ range H, |(i : ℝ) - k| := by simp_rw [mul_sum]
-    _ ≤ 2 * (H ^ 3 / 3) := by gcongr; exact sum_sum_abs_sub_le H
+    _ ≤ 2 * (H ^ 3 / 3) := by gcongr; exact sum_range_sum_range_abs_sub_le H
     _ = _ := by ring
 
 /-- Fourier expansion of the sum over translates, with the Fejér weight. -/
@@ -528,7 +455,8 @@ private theorem norm_sum_translates_le {f : ZMod q → ℂ} (h₀ : ∑ x, f x =
     have hs := freqSin_pos (mem_erase.mp ha).1
     have hP := fejerWeight_nonneg H a
     have hD : 1 - (stdAddChar (a * (N : ZMod q)) : ℂ).re = ‖D a‖ ^ 2 * (2 * freqSin a ^ 2) := by
-      rw [norm_sq_geom_sum (mem_erase.mp ha).1, div_mul_cancel₀ _ (by positivity)]
+      rw [norm_sum_range_stdAddChar_mul_add_sq (mem_erase.mp ha).1, ← freqSin,
+        div_mul_cancel₀ _ (by positivity)]
     rw [hD, norm_mul, norm_mul, Complex.norm_real, Real.norm_of_nonneg hP]
     have hsq : 0 ≤ fejerWeight H a / (2 * r * freqSin a) *
         (‖𝓕 f a‖ - r * freqSin a * ‖D a‖) ^ 2 := by positivity
@@ -549,33 +477,6 @@ private theorem norm_sum_translates_le {f : ZMod q → ℂ} (h₀ : ∑ x, f x =
         field_simp
         rw [hr₂]
         ring
-
-/-- A sum over consecutive residues of a function bounded by `1` with sum zero is at most half the
-period. -/
-private theorem norm_sum_range_add_le_half {f : ZMod q → ℂ} (hf : ∀ x, ‖f x‖ ≤ 1)
-    (h₀ : ∑ x, f x = 0) (x : ZMod q) (N : ℕ) :
-    ‖∑ j ∈ range N, f (x + j)‖ ≤ q / 2 := by
-  have hfull (y : ZMod q) : ∑ j ∈ range q, f (y + j) = 0 := by
-    rw [← sum_val_eq_sum_range (fun j ↦ f (y + j))]
-    simp only [natCast_zmod_val]
-    rw [← h₀]
-    exact Equiv.sum_comp (Equiv.addLeft y) f
-  -- Remove whole periods, then compare with the complementary interval.
-  have hper : Function.Periodic (fun k ↦ ∑ j ∈ range k, f (x + j)) q := fun k ↦ by
-    simp only [sum_range_add_split, hfull, add_zero]
-  rw [← hper.map_mod_nat N]
-  have hr := Nat.mod_lt N (NeZero.pos q)
-  set r := N % q
-  rcases le_total (2 * r) q with h | h
-  · have : (2 * r : ℝ) ≤ q := by exact_mod_cast h
-    exact (norm_sum_range_add_le_length hf x r).trans (by linarith)
-  · have hcompl := sum_range_add_split f x r (q - r)
-    rw [Nat.add_sub_cancel' hr.le, hfull] at hcompl
-    rw [eq_neg_of_add_eq_zero_left hcompl.symm, norm_neg]
-    refine (norm_sum_range_add_le_length hf _ _).trans ?_
-    have : (q : ℝ) ≤ 2 * r := by exact_mod_cast h
-    rw [Nat.cast_sub hr.le]
-    linarith
 
 private theorem half_le_of_le {q : ℕ} (hq₀ : 0 < q) (hq : q ≤ 36) :
     (q / 2 : ℝ) ≤ 1 / (π * √2) * √q * (Real.log q + 6) + √q := by
