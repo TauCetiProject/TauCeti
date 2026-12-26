@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.LinearAlgebra.Matrix.Antitranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.AbelianizedStabilizer
+import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # The reversal involution of an upper-unitriangular group
@@ -108,21 +110,18 @@ variable (R m) in
 /-- **The reversal involution** `τ(g) = (P g⁻¹ P⁻¹)ᵀ` of the upper-unitriangular group `Uₘ(R)`,
 for `P` the permutation matrix of the reversal `Fin.rev` of the indices. Its `(i, j)` entry is the
 `(rev j, rev i)` entry of `g⁻¹` (`TauCeti.UpperUnitriangularGroup.coe_reversal_apply`). -/
-def reversal : upperUnitriangularGroup (Fin m) R ≃* upperUnitriangularGroup (Fin m) R where
-  toFun g := ⟨Fin.revPerm.reindexGL R (inverseTranspose (g : GL (Fin m) R)),
-    reindexGL_inverseTranspose_mem g.property⟩
-  invFun g := ⟨Fin.revPerm.reindexGL R (inverseTranspose (g : GL (Fin m) R)),
-    reindexGL_inverseTranspose_mem g.property⟩
-  left_inv g := Subtype.ext (reindexGL_inverseTranspose_reindexGL_inverseTranspose _)
-  right_inv g := Subtype.ext (reindexGL_inverseTranspose_reindexGL_inverseTranspose _)
-  map_mul' g h := Subtype.ext (by simp only [Subgroup.coe_mul, map_mul])
+def reversal : upperUnitriangularGroup (Fin m) R ≃* upperUnitriangularGroup (Fin m) R :=
+  Subgroup.congrOfMapEq (inverseTranspose.trans (Fin.revPerm.reindexGL R)) <|
+    Subgroup.map_equiv_eq_of_forall_mem_iff _ fun g ↦
+      ⟨fun hg ↦ reindexGL_inverseTranspose_reindexGL_inverseTranspose g ▸
+        reindexGL_inverseTranspose_mem hg, reindexGL_inverseTranspose_mem⟩
 
 /-- The reversal of `g`, as an element of `GLₘ(R)`, is the inverse transpose of `g` reindexed
 along the reversal of the indices. -/
 theorem coe_reversal (g : upperUnitriangularGroup (Fin m) R) :
     (reversal R m g : GL (Fin m) R) =
       Fin.revPerm.reindexGL R (inverseTranspose (g : GL (Fin m) R)) :=
-  (rfl)
+  Subgroup.coe_congrOfMapEq_apply _ _ g
 
 /-- The `(i, j)` entry of the reversal of `g` is the `(rev j, rev i)` entry of `g⁻¹`. -/
 @[simp]
@@ -143,7 +142,8 @@ theorem coe_reversal_eq_antitranspose (g : upperUnitriangularGroup (Fin m) R) :
 @[simp]
 theorem reversal_reversal (g : upperUnitriangularGroup (Fin m) R) :
     reversal R m (reversal R m g) = g :=
-  (reversal R m).left_inv g
+  Subtype.ext (by
+    rw [coe_reversal, coe_reversal, reindexGL_inverseTranspose_reindexGL_inverseTranspose])
 
 /-- The reversal is its own inverse automorphism. -/
 @[simp]
@@ -180,34 +180,38 @@ theorem reversal_mem_superdiagonalSubgroup_iff {r : ℕ} {g : upperUnitriangular
 
 /-- The reversal maps each term `U^r` of the superdiagonal filtration onto itself. -/
 theorem map_reversal_superdiagonalSubgroup (r : ℕ) :
-    (superdiagonalSubgroup (R := R) (n := m) r).map (reversal R m).toMonoidHom =
-      superdiagonalSubgroup r := by
-  ext g
-  rw [Subgroup.mem_map_equiv, reversal_symm, reversal_mem_superdiagonalSubgroup_iff]
+    (superdiagonalSubgroup (R := R) (n := m) r).map
+        (reversal R m : upperUnitriangularGroup (Fin m) R →* upperUnitriangularGroup (Fin m) R) =
+      superdiagonalSubgroup r :=
+  Subgroup.map_equiv_eq_of_forall_mem_iff (reversal R m) fun _ ↦
+    reversal_mem_superdiagonalSubgroup_iff
 
 variable (R m) in
 /-- The restriction of the reversal to the term `U^r` of the superdiagonal filtration. -/
 def superdiagonalReversal (r : ℕ) :
-    superdiagonalSubgroup (R := R) (n := m) r ≃* superdiagonalSubgroup (R := R) (n := m) r where
-  toFun Q := ⟨reversal R m Q, reversal_mem_superdiagonalSubgroup_iff.2 Q.property⟩
-  invFun Q := ⟨reversal R m Q, reversal_mem_superdiagonalSubgroup_iff.2 Q.property⟩
-  left_inv _ := Subtype.ext (reversal_reversal _)
-  right_inv _ := Subtype.ext (reversal_reversal _)
-  map_mul' _ _ := Subtype.ext (map_mul (reversal R m) _ _)
+    superdiagonalSubgroup (R := R) (n := m) r ≃* superdiagonalSubgroup (R := R) (n := m) r :=
+  Subgroup.congrOfMapEq (reversal R m) (map_reversal_superdiagonalSubgroup r)
 
 /-- The restricted reversal is the reversal of `Uₘ(R)`. -/
 @[simp]
 theorem coe_superdiagonalReversal (r : ℕ) (Q : superdiagonalSubgroup (R := R) (n := m) r) :
     (superdiagonalReversal R m r Q : upperUnitriangularGroup (Fin m) R) =
       reversal R m (Q : upperUnitriangularGroup (Fin m) R) :=
-  (rfl)
+  Subgroup.coe_congrOfMapEq_apply _ _ Q
 
 /-- The restricted reversal is an involution. -/
 @[simp]
 theorem superdiagonalReversal_superdiagonalReversal (r : ℕ)
     (Q : superdiagonalSubgroup (R := R) (n := m) r) :
     superdiagonalReversal R m r (superdiagonalReversal R m r Q) = Q :=
-  (superdiagonalReversal R m r).left_inv Q
+  Subtype.ext (by rw [coe_superdiagonalReversal, coe_superdiagonalReversal, reversal_reversal])
+
+/-- The restricted reversal is its own inverse automorphism. -/
+@[simp]
+theorem superdiagonalReversal_symm (r : ℕ) :
+    (superdiagonalReversal R m r).symm = superdiagonalReversal R m r :=
+  MulEquiv.ext fun Q ↦ by
+    rw [MulEquiv.symm_apply_eq, superdiagonalReversal_superdiagonalReversal]
 
 end CommRing
 
@@ -230,6 +234,14 @@ def adjacentReversal : (Fin n → R) ≃ₗ[R] (Fin n → R) :=
 theorem adjacentReversal_apply (a : Fin n → R) (i : Fin n) :
     adjacentReversal R n a i = -a i.rev :=
   (rfl)
+
+/-- The involution of the adjacent quotient sends the basis vector `c eᵢ` to `-c e_{rev i}`. -/
+@[simp]
+theorem adjacentReversal_single (i : Fin n) (c : R) :
+    adjacentReversal R n (Pi.single i c) = Pi.single i.rev (-c) := by
+  ext j
+  simp only [adjacentReversal_apply, Pi.single_apply, Fin.rev_eq_iff]
+  split_ifs <;> simp
 
 /-- The involution of the adjacent quotient is an involution. -/
 @[simp]
@@ -278,6 +290,16 @@ def stabilizerReversal : (StabilizerPosition n → R) ≃ₗ[R] (StabilizerPosit
 theorem stabilizerReversal_apply (b : StabilizerPosition n → R) (p : StabilizerPosition n) :
     stabilizerReversal R n b p = -b p.rev :=
   (rfl)
+
+/-- The involution of the abelianized stabilizer sends the basis vector `c e_{ij}` to
+`-c e_{rev j, rev i}`. -/
+@[simp]
+theorem stabilizerReversal_single (p : StabilizerPosition n) (c : R) :
+    stabilizerReversal R n (Pi.single p c) = Pi.single p.rev (-c) := by
+  ext q
+  have : q.rev = p ↔ q = p.rev := ⟨fun h ↦ h ▸ q.rev_rev.symm, fun h ↦ h ▸ p.rev_rev⟩
+  simp only [stabilizerReversal_apply, Pi.single_apply, this]
+  split_ifs <;> simp
 
 /-- The involution of the abelianized stabilizer is an involution. -/
 @[simp]
@@ -358,17 +380,11 @@ theorem isConj_superdiagonalReversal_conjNormal (g : upperUnitriangularGroup (Fi
     IsConj (superdiagonalReversal R (n + 1) 2 (MulAut.conjNormal g Q))
       (MulAut.conjNormal (sparseLift R (adjacentReversal R n (adjacentHom R n g).toAdd))
         (superdiagonalReversal R (n + 1) 2 Q)) := by
-  set h := sparseLift R (adjacentReversal R n (adjacentHom R n g).toAdd)
-  -- `u = h⁻¹ τ(g)` has trivial adjacent entries, so lies in `U^2`, and `τ(g) = h u`.
-  have hu : h⁻¹ * reversal R (n + 1) g ∈ superdiagonalSubgroup (R := R) (n := n + 1) 2 := by
-    rw [← ker_adjacentHom, MonoidHom.mem_ker, map_mul, map_inv, adjacentHom_reversal,
-      adjacentHom_sparseLift, inv_mul_cancel]
-  set u : superdiagonalSubgroup (R := R) (n := n + 1) 2 := ⟨_, hu⟩
-  rw [superdiagonalReversal_conjNormal, show reversal R (n + 1) g = h * u by simp [u],
-    map_mul, MulAut.mul_apply]
-  -- Conjugation by `h` preserves conjugacy in `U^2`, and `u τ(Q) u⁻¹` is conjugate to `τ(Q)`.
-  refine ((MulAut.conjNormal h).toMonoidHom.map_isConj (isConj_iff.2 ⟨u, ?_⟩)).symm
-  exact Subtype.ext (by simp [MulAut.conjNormal_apply])
+  rw [superdiagonalReversal_conjNormal]
+  -- `h⁻¹ τ(g)`, for `h` the sparse lift, has trivial adjacent entries, so lies in `U^2`.
+  refine MulAut.isConj_conjNormal_of_inv_mul_mem ?_ _
+  rw [← ker_adjacentHom, MonoidHom.mem_ker, map_mul, map_inv, adjacentHom_reversal,
+    adjacentHom_sparseLift, inv_mul_cancel]
 
 /-- **The reversal carries fixed conjugacy classes to fixed conjugacy classes.** If conjugation by
 the sparse lift of `a` fixes the conjugacy class of `Q` in `U^2`, then conjugation by the sparse
