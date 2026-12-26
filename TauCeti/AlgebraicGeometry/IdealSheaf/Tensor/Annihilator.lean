@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.Ext.SquareZeroLift
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Product
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 import TauCeti.AlgebraicGeometry.Modules.Tensor.HomExt
@@ -15,7 +16,13 @@ import TauCeti.AlgebraicGeometry.Modules.Tensor.HomExt
 Let `I` be an ideal sheaf on a scheme `X` and `M` an `𝒪_X`-module. The multiplication
 `M ⊗ I ⟶ M` sends a pure tensor `m ⊗ r` to `r m`, so it vanishes exactly when `I` annihilates the
 sections of `M` over the affine opens. In particular the multiplication `I ⊗ I ⟶ I` vanishes when
-`I ^ 2 = ⊥`.
+`I ^ 2 = ⊥`. The multiplications are the components of a natural transformation from `- ⊗ I` to the
+identity, which is then square-zero in the sense of `CategoryTheory.NatTrans.IsSquareZero`.
+
+## Main definitions
+
+* `AlgebraicGeometry.Scheme.IdealSheafData.tensorSheafιNatTrans`: the multiplication as a natural
+  transformation.
 
 ## Main results
 
@@ -25,6 +32,8 @@ sections of `M` over the affine opens. In particular the multiplication `I ⊗ I
   `M ⊗ I ⟶ M` is zero if and only if `I` annihilates `M`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.tensorSheafι_sheaf_eq_zero`: the multiplication
   `I ⊗ I ⟶ I` is zero if `I ^ 2 = ⊥`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.isSquareZero_tensorSheafιNatTrans`: the natural
+  transformation is square-zero if `I ^ 2 = ⊥`.
 -/
 
 public section
@@ -65,6 +74,17 @@ theorem tensorSheafι_eq_zero_iff (M : X.Modules) :
 
 variable {I}
 
+/-- If the multiplication `N ⊗ I ⟶ N` is zero, so is `(M ⊗ N) ⊗ I ⟶ M ⊗ N`. -/
+theorem tensorSheafι_tensor_eq_zero_right (M : X.Modules) {N : X.Modules}
+    (h : I.tensorSheafι N = 0) : I.tensorSheafι (M ⊗ N) = 0 := by
+  rw [tensorSheafι_tensor, h, MonoidalPreadditive.whiskerLeft_zero, Limits.comp_zero]
+
+/-- If the multiplication `M ⊗ I ⟶ M` is zero, so is `(M ⊗ N) ⊗ I ⟶ M ⊗ N`. -/
+theorem tensorSheafι_tensor_eq_zero_left {M : X.Modules} (h : I.tensorSheafι M = 0)
+    (N : X.Modules) : I.tensorSheafι (M ⊗ N) = 0 := by
+  rw [← cancel_mono (β_ M N).hom, ← tensorSheafι_naturality,
+    tensorSheafι_tensor_eq_zero_right N h, Limits.comp_zero, Limits.zero_comp]
+
 /-- If `I ^ 2 = ⊥`, the multiplication `I ⊗ I ⟶ I` is zero. -/
 theorem tensorSheafι_sheaf_eq_zero (hI : I ^ 2 = ⊥) : I.tensorSheafι I.sheaf = 0 := by
   refine (I.tensorSheafι_eq_zero_iff _).2 fun U r hr ↦ Module.mem_annihilator.2 fun t ↦ ?_
@@ -76,12 +96,6 @@ theorem tensorSheafι_sheaf_eq_zero (hI : I ^ 2 = ⊥) : I.tensorSheafι I.sheaf
   rw [hI, ideal_bot, Pi.bot_apply, Ideal.mem_bot] at h
   exact (I.sheafSectionsEquiv U).injective (Subtype.ext (by
     rw [_root_.map_smul, Submodule.coe_smul, smul_eq_mul, h, _root_.map_zero, Submodule.coe_zero]))
-
-/-- If `I ^ 2 = ⊥`, the multiplication `(M ⊗ I) ⊗ I ⟶ M ⊗ I` is zero. -/
-theorem tensorSheafι_tensor_sheaf_eq_zero (hI : I ^ 2 = ⊥) (M : X.Modules) :
-    I.tensorSheafι (M ⊗ I.sheaf) = 0 := by
-  rw [tensorSheafι_tensor, tensorSheafι_sheaf_eq_zero hI,
-    MonoidalPreadditive.whiskerLeft_zero, Limits.comp_zero]
 
 /-- If `I ^ 2 = ⊥`, the multiplication `M ⊗ I ⟶ M` becomes zero after tensoring with `I`. -/
 theorem tensorSheafι_whiskerRight_sheaf_eq_zero (hI : I ^ 2 = ⊥) (M : X.Modules) :
@@ -96,5 +110,26 @@ theorem tensorSheafι_whiskerRight_sheaf_eq_zero (hI : I ^ 2 = ⊥) (M : X.Modul
     _ = 0 := by
         rw [h, tensorSheafι_sheaf_eq_zero hI, Limits.comp_zero,
           MonoidalPreadditive.whiskerLeft_zero, Limits.comp_zero]
+
+variable (I) in
+/-- The multiplications `M ⊗ I ⟶ M` by an ideal sheaf `I`, as a natural transformation. -/
+noncomputable def tensorSheafιNatTrans : tensorRight I.sheaf ⟶ 𝟭 X.Modules where
+  app := I.tensorSheafι
+  naturality _ _ f := I.tensorSheafι_naturality f
+
+variable (I) in
+/-- The component at `M` is the multiplication `M ⊗ I ⟶ M`. -/
+@[simp]
+theorem tensorSheafιNatTrans_app (M : X.Modules) :
+    I.tensorSheafιNatTrans.app M = I.tensorSheafι M :=
+  (rfl)
+
+/-- If `I ^ 2 = ⊥`, multiplication by `I` is a square-zero natural transformation. -/
+theorem isSquareZero_tensorSheafιNatTrans (hI : I ^ 2 = ⊥) :
+    I.tensorSheafιNatTrans.IsSquareZero where
+  map_app M := by
+    simpa using tensorSheafι_whiskerRight_sheaf_eq_zero hI M
+  app_obj M := by
+    simpa using tensorSheafι_tensor_eq_zero_right M (tensorSheafι_sheaf_eq_zero hI)
 
 end AlgebraicGeometry.Scheme.IdealSheafData

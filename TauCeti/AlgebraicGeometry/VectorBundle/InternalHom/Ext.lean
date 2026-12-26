@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 public import TauCeti.AlgebraicGeometry.Modules.Linear
 public import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.ShortExact
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
-import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Basic
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Dualizable
 import TauCeti.AlgebraicGeometry.Cohomology.Flasque
 import TauCeti.Algebra.Homology.Ext.Basic
 
@@ -29,10 +29,12 @@ The isomorphism sends the class of an extension `0 ⟶ G ⟶ F ⟶ E ⟶ 0` to t
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.extOneLinearEquivCohomologyIhom`: the linear equivalence
-  `Ext¹(E, G) ≃ H¹(X, 𝓗om(E, G))`.
-* `AlgebraicGeometry.Scheme.Modules.extOneLinearEquivCohomologyIhom_mk₀_comp_extClass`: it is
+* `AlgebraicGeometry.Scheme.Modules.extOneAddEquivCohomologyIhom`: the additive equivalence
+  `Ext¹(E, G) ≃ H¹(X, 𝓗om(E, G))`, for any scheme `X`.
+* `AlgebraicGeometry.Scheme.Modules.extOneAddEquivCohomologyIhom_mk₀_comp_extClass`: it is
   compatible with connecting maps, and determined by this.
+* `AlgebraicGeometry.Scheme.Modules.extOneLinearEquivCohomologyIhom`: the same equivalence is
+  `R`-linear for a scheme over `R`.
 
 ## References
 
@@ -50,134 +52,152 @@ noncomputable section
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-variable {X : Scheme.{u}} (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
-  (E : X.Modules) [E.IsLocallyFree] [E.IsFiniteType] [HasExt.{w} X.Modules]
+variable {X : Scheme.{u}} (E : X.Modules) [E.IsLocallyFree] [E.IsFiniteType] [HasExt.{w} X.Modules]
 
 section Connecting
 
 variable {S : ShortComplex X.Modules} (hS : S.ShortExact)
 
-/-- The connecting map `Hom(E, S.X₃) → Ext¹(E, S.X₁)`, as a linear map. -/
-private def extδ : (E ⟶ S.X₃) →ₗ[R] Ext.{w} E S.X₁ 1 where
+/-- The connecting map `Hom(E, S.X₃) → Ext¹(E, S.X₁)`, as an additive map. -/
+private def extδ : (E ⟶ S.X₃) →+ Ext.{w} E S.X₁ 1 where
   toFun a := (Ext.mk₀ a).comp hS.extClass (zero_add 1)
+  map_zero' := by rw [Ext.mk₀_zero, Ext.zero_comp]
   map_add' a b := by rw [Ext.mk₀_add, Ext.add_comp]
-  map_smul' r a := by rw [Ext.mk₀_smul, Ext.smul_comp, RingHom.id_apply]
+
+omit [E.IsLocallyFree] [E.IsFiniteType] in
+private theorem extδ_apply (a : E ⟶ S.X₃) :
+    extδ.{w} E hS a = (Ext.mk₀ a).comp hS.extClass (zero_add 1) :=
+  rfl
 
 omit [HasExt.{w} X.Modules] in
 /-- The connecting map `Hom(E, S.X₃) ≃ H⁰(X, 𝓗om(E, S.X₃)) → H¹(X, 𝓗om(E, S.X₁))`. -/
-private def ihomδ : (E ⟶ S.X₃) →ₗ[R] Cohomology ((ihom E).obj S.X₁) 1 :=
-  (cohomologyδBaseLinear R X (shortExact_map_ihom E hS) 0 1 rfl).comp
-    (homLinearEquivCohomologyZeroIhom R E S.X₃).toLinearMap
+private def ihomδ : (E ⟶ S.X₃) →+ Cohomology ((ihom E).obj S.X₁) 1 :=
+  (cohomologyδ (shortExact_map_ihom E hS) 0 1 rfl).comp
+    (homAddEquivCohomologyZeroIhom E S.X₃).toAddMonoidHom
 
 omit [HasExt.{w} X.Modules] in
-private theorem ihomδ_apply (a : E ⟶ S.X₃) : ihomδ R E hS a =
-    cohomologyδ (shortExact_map_ihom E hS) 0 1 rfl (homLinearEquivCohomologyZeroIhom R E S.X₃ a) :=
-  cohomologyδBaseLinear_apply R X (shortExact_map_ihom E hS) 0 1 rfl _
+private theorem ihomδ_apply (a : E ⟶ S.X₃) : ihomδ E hS a =
+    cohomologyδ (shortExact_map_ihom E hS) 0 1 rfl (homAddEquivCohomologyZeroIhom E S.X₃ a) :=
+  rfl
 
-private theorem ker_extδ_eq_ker_ihomδ :
-    LinearMap.ker (extδ.{w} R E hS) = LinearMap.ker (ihomδ R E hS) := by
+private theorem ker_extδ_eq_ker_ihomδ : (extδ.{w} E hS).ker = (ihomδ E hS).ker := by
   ext a
-  rw [LinearMap.mem_ker, LinearMap.mem_ker, ihomδ_apply]
+  rw [AddMonoidHom.mem_ker, AddMonoidHom.mem_ker, ihomδ_apply, extδ_apply]
   refine (hS.mk₀_comp_extClass_eq_zero_iff a).trans (.trans ?_
     (exact_cohomologyMap_cohomologyδ (shortExact_map_ihom E hS) 0 1 rfl _).symm)
-  refine .trans ?_ (homLinearEquivCohomologyZeroIhom R E S.X₂).surjective.exists.symm
+  refine .trans ?_ (homAddEquivCohomologyZeroIhom E S.X₂).surjective.exists.symm
   refine exists_congr fun b ↦
-    (homLinearEquivCohomologyZeroIhom R E S.X₃).injective.eq_iff.symm.trans
-    (Eq.congr_left (cohomologyMap_ihom_map_homLinearEquivCohomologyZeroIhom b S.g).symm)
+    (homAddEquivCohomologyZeroIhom E S.X₃).injective.eq_iff.symm.trans
+    (Eq.congr_left (cohomologyMap_ihom_map_homAddEquivCohomologyZeroIhom b S.g).symm)
 
 omit [E.IsLocallyFree] [E.IsFiniteType] in
-private theorem extδ_surjective [Injective S.X₂] : Function.Surjective (extδ.{w} R E hS) :=
+private theorem extδ_surjective [Injective S.X₂] : Function.Surjective (extδ.{w} E hS) :=
   have := Ext.subsingleton_of_injective.{w} E S.X₂ 0
   hS.exists_mk₀_comp_extClass_eq
 
 omit [HasExt.{w} X.Modules] in
-private theorem ihomδ_surjective [Injective S.X₂] : Function.Surjective (ihomδ R E hS) := by
-  -- `𝓗om(E, -)` preserves injectives, as its left adjoint `E ⊗ -` is exact
-  have : (tensorLeft E).PreservesMonomorphisms := ⟨fun f _ ↦
-    (shortExact_map_tensorLeft E (ShortComplex.ShortExact.mk (S := .mk f _ (cokernel.condition f))
-      (ShortComplex.exact_cokernel f))).mono_f⟩
+private theorem ihomδ_surjective [Injective S.X₂] : Function.Surjective (ihomδ E hS) := by
+  -- `E` is flat, so `E ⊗ -` preserves monomorphisms and its right adjoint `𝓗om(E, -)` injectives
+  have : PreservesLimits (tensorLeft E) :=
+    SheafOfModules.preservesLimits_tensorLeft_of_isLocallyFree E
   have : Injective ((ihom E).obj S.X₂) := (ihom.adjunction E).map_injective S.X₂ inferInstance
   have : (S.map (ihom E)).X₂.presheaf.IsFlasque :=
     inferInstanceAs ((ihom E).obj S.X₂).presheaf.IsFlasque
-  intro x
-  obtain ⟨y, rfl⟩ := cohomologyδ_surjective_of_isFlasque (shortExact_map_ihom E hS) 0 1 rfl x
-  obtain ⟨a, rfl⟩ := (homLinearEquivCohomologyZeroIhom R E S.X₃).surjective y
-  exact ⟨a, ihomδ_apply R E hS a⟩
+  exact (cohomologyδ_surjective_of_isFlasque (shortExact_map_ihom E hS) 0 1 rfl).comp
+    (homAddEquivCohomologyZeroIhom E S.X₃).surjective
 
 end Connecting
 
-omit [HasExt.{w} X.Modules] in
-/-- An embedding of `G` in an injective sheaf of modules, as a short exact sequence. -/
-private theorem shortExact_injectiveUnder (G : X.Modules) :
-    (ShortComplex.mk (Injective.ι G) _ (cokernel.condition _)).ShortExact :=
-  .mk (ShortComplex.exact_cokernel _)
-
 /-- **Extensions of a vector bundle.** For a finite locally free sheaf `E` and any sheaf of modules
-`G` on a scheme over `R`, the `R`-linear equivalence `Ext¹(E, G) ≃ H¹(X, 𝓗om(E, G))`. It sends the
-class of an extension to the image of `𝟙 E` under the connecting map
-(`extOneLinearEquivCohomologyIhom_extClass`). -/
-def extOneLinearEquivCohomologyIhom (G : X.Modules) :
-    Ext.{w} E G 1 ≃ₗ[R] Cohomology ((ihom E).obj G) 1 :=
-  have : Injective (ShortComplex.mk (Injective.ι G) _ (cokernel.condition _)).X₂ :=
-    inferInstanceAs (Injective (Injective.under G))
-  ((extδ R E (shortExact_injectiveUnder G)).quotKerEquivOfSurjective
-    (extδ_surjective R E _)).symm.trans
-  ((Submodule.quotEquivOfEq _ _ (ker_extδ_eq_ker_ihomδ R E _)).trans
-    ((ihomδ R E (shortExact_injectiveUnder G)).quotKerEquivOfSurjective (ihomδ_surjective R E _)))
+`G` on a scheme `X`, the additive equivalence `Ext¹(E, G) ≃ H¹(X, 𝓗om(E, G))`. It sends the class of
+an extension to the image of `𝟙 E` under the connecting map
+(`extOneAddEquivCohomologyIhom_extClass`). -/
+def extOneAddEquivCohomologyIhom (G : X.Modules) :
+    Ext.{w} E G 1 ≃+ Cohomology ((ihom E).obj G) 1 :=
+  have hS := TauCeti.injectiveCokernelSequence_shortExact G
+  ((QuotientAddGroup.quotientKerEquivOfSurjective _ (extδ_surjective E hS)).symm.trans
+    (QuotientAddGroup.quotientAddEquivOfEq (ker_extδ_eq_ker_ihomδ E hS))).trans
+    (QuotientAddGroup.quotientKerEquivOfSurjective _ (ihomδ_surjective E hS))
 
-private theorem extOneLinearEquivCohomologyIhom_extδ (G : X.Modules)
-    (a : E ⟶ cokernel (Injective.ι G)) :
-    extOneLinearEquivCohomologyIhom R E G (extδ.{w} R E (shortExact_injectiveUnder G) a) =
-      ihomδ R E (shortExact_injectiveUnder G) a := by
-  have : Injective (ShortComplex.mk (Injective.ι G) _ (cokernel.condition _)).X₂ :=
-    inferInstanceAs (Injective (Injective.under G))
-  rw [extOneLinearEquivCohomologyIhom, LinearEquiv.trans_apply,
-    ← LinearMap.quotKerEquivOfSurjective_apply_mk _ (extδ_surjective.{w} R E _),
-    LinearEquiv.symm_apply_apply]
-  rfl
+private theorem extOneAddEquivCohomologyIhom_extδ (G : X.Modules)
+    (a : E ⟶ (TauCeti.injectiveCokernelSequence G).X₃) :
+    extOneAddEquivCohomologyIhom E G
+        (extδ.{w} E (TauCeti.injectiveCokernelSequence_shortExact G) a) =
+      ihomδ E (TauCeti.injectiveCokernelSequence_shortExact G) a := by
+  have hS := TauCeti.injectiveCokernelSequence_shortExact G
+  have h : (QuotientAddGroup.quotientKerEquivOfSurjective _ (extδ_surjective.{w} E hS)).symm
+      (extδ E hS a) = QuotientAddGroup.mk a := by
+    rw [AddEquiv.symm_apply_eq]
+    exact (QuotientAddGroup.kerLift_mk (extδ.{w} E hS) a).symm
+  rw [extOneAddEquivCohomologyIhom, AddEquiv.trans_apply, AddEquiv.trans_apply, h,
+    QuotientAddGroup.quotientAddEquivOfEq_mk]
+  exact QuotientAddGroup.kerLift_mk (ihomδ E hS) a
 
 /-- **The connecting maps agree.** For a short exact sequence `0 → S.X₁ → S.X₂ → S.X₃ → 0`, the
 equivalence `Ext¹(E, S.X₁) ≃ H¹(X, 𝓗om(E, S.X₁))` carries the connecting map of `Hom(E, -)` to the
 connecting map of the sequence `0 → 𝓗om(E, S.X₁) → 𝓗om(E, S.X₂) → 𝓗om(E, S.X₃) → 0`. -/
 @[simp]
-theorem extOneLinearEquivCohomologyIhom_mk₀_comp_extClass {S : ShortComplex X.Modules}
+theorem extOneAddEquivCohomologyIhom_mk₀_comp_extClass {S : ShortComplex X.Modules}
     (hS : S.ShortExact) (a : E ⟶ S.X₃) :
-    extOneLinearEquivCohomologyIhom R E S.X₁
-        ((Ext.mk₀.{w} a).comp hS.extClass (zero_add 1)) =
-      cohomologyδ (shortExact_map_ihom E hS) 0 1 rfl
-        (homLinearEquivCohomologyZeroIhom R E S.X₃ a) := by
+    extOneAddEquivCohomologyIhom E S.X₁ ((Ext.mk₀.{w} a).comp hS.extClass (zero_add 1)) =
+      cohomologyδ (shortExact_map_ihom E hS) 0 1 rfl (homAddEquivCohomologyZeroIhom E S.X₃ a) := by
   have := hS.mono_f
   have := hS.epi_g
+  have hT := TauCeti.injectiveCokernelSequence_shortExact S.X₁
   -- `S` maps to the injective embedding of `S.X₁`, by the identity on `S.X₁`
   let b : S.X₂ ⟶ Injective.under S.X₁ := Injective.factorThru (Injective.ι S.X₁) S.f
   have hb : S.f ≫ b = Injective.ι S.X₁ := Injective.comp_factorThru _ _
-  let φ : S ⟶ .mk (Injective.ι S.X₁) _ (cokernel.condition _) :=
+  let φ : S ⟶ TauCeti.injectiveCokernelSequence S.X₁ :=
     ShortComplex.homMk (𝟙 _) b (hS.exact.desc (b ≫ cokernel.π _) (by simp [reassoc_of% hb]))
       (by simp [hb]) (by simp)
   -- hence the class of `S` is the pullback along `φ.τ₃` of the class of that embedding
-  have h₁ : hS.extClass = (Ext.mk₀.{w} φ.τ₃).comp
-      (shortExact_injectiveUnder S.X₁).extClass (zero_add 1) := by
-    rw [← hS.extClass_naturality (shortExact_injectiveUnder S.X₁) φ]
-    exact (Ext.comp_mk₀_id _).symm
-  have h₂ := cohomologyδ_naturality (shortExact_map_ihom E hS)
-    (shortExact_map_ihom E (shortExact_injectiveUnder S.X₁)) ((ihom E).mapShortComplex.map φ)
-    0 1 rfl (homLinearEquivCohomologyZeroIhom R E S.X₃ a)
+  have h₁ : hS.extClass = (Ext.mk₀.{w} φ.τ₃).comp hT.extClass (zero_add 1) := by
+    rw [← hS.extClass_naturality hT φ, ShortComplex.homMk_τ₁, Ext.comp_mk₀_id]
+  have h₂ := cohomologyδ_naturality (shortExact_map_ihom E hS) (shortExact_map_ihom E hT)
+    ((ihom E).mapShortComplex.map φ) 0 1 rfl (homAddEquivCohomologyZeroIhom E S.X₃ a)
   have h₃ : cohomologyMap ((ihom E).mapShortComplex.map φ).τ₁ 1 = AddMonoidHom.id _ := by
-    have : ((ihom E).mapShortComplex.map φ).τ₁ = 𝟙 _ := (ihom E).map_id _
-    rw [this]
+    rw [Functor.mapShortComplex_map_τ₁, ShortComplex.homMk_τ₁, CategoryTheory.Functor.map_id]
     exact cohomologyMap_id _ _
-  rw [h₁, Ext.mk₀_comp_mk₀_assoc]
-  refine (extOneLinearEquivCohomologyIhom_extδ R E S.X₁ (a ≫ φ.τ₃)).trans ?_
-  rw [ihomδ_apply, ← cohomologyMap_ihom_map_homLinearEquivCohomologyZeroIhom]
+  rw [h₁, Ext.mk₀_comp_mk₀_assoc, ← extδ_apply, extOneAddEquivCohomologyIhom_extδ,
+    ihomδ_apply, ← cohomologyMap_ihom_map_homAddEquivCohomologyZeroIhom]
   exact h₂.symm.trans (DFunLike.congr_fun h₃ _)
 
 /-- The class of an extension `0 → G → F → E → 0` corresponds to the image of `𝟙 E` under the
 connecting map of `0 → 𝓗om(E, G) → 𝓗om(E, F) → 𝓗om(E, E) → 0`. -/
-theorem extOneLinearEquivCohomologyIhom_extClass {G F : X.Modules} {f : G ⟶ F} {g : F ⟶ E}
+theorem extOneAddEquivCohomologyIhom_extClass {G F : X.Modules} {f : G ⟶ F} {g : F ⟶ E}
     {w : f ≫ g = 0} (hS : (ShortComplex.mk f g w).ShortExact) :
-    extOneLinearEquivCohomologyIhom R E G hS.extClass =
-      cohomologyδ (shortExact_map_ihom E hS) 0 1 rfl
-        (homLinearEquivCohomologyZeroIhom R E E (𝟙 E)) := by
-  simpa using extOneLinearEquivCohomologyIhom_mk₀_comp_extClass R E hS (𝟙 E)
+    extOneAddEquivCohomologyIhom E G hS.extClass =
+      cohomologyδ (shortExact_map_ihom E hS) 0 1 rfl (homAddEquivCohomologyZeroIhom E E (𝟙 E)) := by
+  simpa using extOneAddEquivCohomologyIhom_mk₀_comp_extClass E hS (𝟙 E)
+
+section Linear
+
+variable (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
+
+/-- For a scheme over `R`, the identification `Ext¹(E, G) ≃ H¹(X, 𝓗om(E, G))` is `R`-linear. -/
+def extOneLinearEquivCohomologyIhom (G : X.Modules) :
+    Ext.{w} E G 1 ≃ₗ[R] Cohomology ((ihom E).obj G) 1 where
+  __ := extOneAddEquivCohomologyIhom E G
+  map_smul' r x := by
+    -- every class is a connecting image, and both connecting maps are `R`-linear
+    have hS := TauCeti.injectiveCokernelSequence_shortExact G
+    obtain ⟨a, rfl⟩ := extδ_surjective.{w} E hS x
+    have h : r • extδ.{w} E hS a = extδ E hS (r • a) := by
+      rw [extδ_apply, extδ_apply, Ext.mk₀_smul, Ext.smul_comp]
+    refine (congrArg _ h).trans ((extOneAddEquivCohomologyIhom_extδ E G (r • a)).trans
+      (.trans ?_ (congrArg (r • ·) (extOneAddEquivCohomologyIhom_extδ E G a)).symm))
+    rw [ihomδ_apply, ihomδ_apply, ← homLinearEquivCohomologyZeroIhom_apply R,
+      ← homLinearEquivCohomologyZeroIhom_apply R, _root_.map_smul,
+      ← cohomologyδBaseLinear_apply R X (shortExact_map_ihom E hS) 0 1 rfl,
+      ← cohomologyδBaseLinear_apply R X (shortExact_map_ihom E hS) 0 1 rfl]
+    exact (cohomologyδBaseLinear R X (shortExact_map_ihom E hS) 0 1 rfl).map_smul r _
+
+/-- The linear equivalence `Ext¹(E, G) ≃ H¹(X, 𝓗om(E, G))` is the additive one. -/
+@[simp]
+theorem extOneLinearEquivCohomologyIhom_apply (G : X.Modules) (x : Ext.{w} E G 1) :
+    extOneLinearEquivCohomologyIhom E R G x = extOneAddEquivCohomologyIhom E G x :=
+  (rfl)
+
+end Linear
 
 end AlgebraicGeometry.Scheme.Modules

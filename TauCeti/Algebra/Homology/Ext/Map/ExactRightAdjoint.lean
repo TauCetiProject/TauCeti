@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Ext.Map.Injective
 import Mathlib.CategoryTheory.Abelian.ShortExact
 import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
+import TauCeti.CategoryTheory.Adjunction.IsoUnit
 
 /-!
 # First extension groups and an exact faithful right adjoint
@@ -35,24 +36,6 @@ namespace CategoryTheory.Adjunction
 
 variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D]
   {L : D ⥤ C} {R : C ⥤ D} (adj : L ⊣ R)
-
-/-- If `R` reflects isomorphisms, the counit is an isomorphism at `X` as soon as the unit is an
-isomorphism at `R X`. -/
-theorem isIso_counit_app_of_isIso_unit_app [R.ReflectsIsomorphisms] (X : C)
-    [IsIso (adj.unit.app (R.obj X))] : IsIso (adj.counit.app X) := by
-  have : IsIso (R.map (adj.counit.app X)) :=
-    IsIso.of_isIso_fac_left (adj.right_triangle_components X)
-  exact isIso_of_reflects_iso _ R
-
-/-- If the unit is an isomorphism at `R X`, every morphism `R X ⟶ R Y` is the image of a morphism
-`X ⟶ Y`. -/
-theorem map_surjective_of_isIso_unit_app [R.ReflectsIsomorphisms] (X Y : C)
-    [IsIso (adj.unit.app (R.obj X))] : Function.Surjective (R.map : (X ⟶ Y) → _) := fun f ↦ by
-  have := adj.isIso_counit_app_of_isIso_unit_app X
-  exact ⟨inv (adj.counit.app X) ≫ L.map f ≫ adj.counit.app Y, by
-    rw [R.map_comp, R.map_inv, IsIso.inv_comp_eq, R.map_comp]
-    rw [← cancel_epi (adj.unit.app (R.obj X))]
-    simp⟩
 
 variable [Abelian C] [Abelian D] [HasExt.{w} C] [HasExt.{w'} D]
   [R.Additive] [PreservesFiniteLimits R] [PreservesFiniteColimits R] [R.Faithful]
