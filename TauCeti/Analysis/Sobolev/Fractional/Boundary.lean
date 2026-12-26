@@ -105,6 +105,11 @@ theorem boundaryMeasure_compl_frontier (Ω : Set F) :
   rw [boundaryMeasure_def, Measure.restrict_apply' isClosed_frontier.measurableSet,
     Set.compl_inter_self, measure_empty]
 
+/-- Almost every point for the surface measure of `Ω` lies on the frontier. -/
+theorem ae_mem_frontier_boundaryMeasure (Ω : Set F) :
+    ∀ᵐ x ∂boundaryMeasure Ω, x ∈ frontier Ω :=
+  ae_iff.2 (boundaryMeasure_compl_frontier Ω)
+
 /-- The defining iterated integral of the boundary energy. -/
 theorem boundaryEnergy_def (Ω : Set F) (s : ℝ) (p : ℝ≥0∞) (g : F → X) :
     boundaryEnergy Ω s p g =
@@ -144,7 +149,7 @@ theorem surfaceMeasure_apply (Ω : Set F) (s : Set (frontier Ω)) :
 @[simp] theorem map_surfaceMeasure (Ω : Set F) :
     (surfaceMeasure Ω).map Subtype.val = boundaryMeasure Ω := by
   rw [surfaceMeasure_def, map_comap_subtypeVal isClosed_frontier.measurableSet,
-    Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr (boundaryMeasure_compl_frontier Ω))]
+    Measure.restrict_eq_self_of_ae_mem (ae_mem_frontier_boundaryMeasure Ω)]
 
 /-- Integrating an ambient function on the frontier agrees with its boundary integral. -/
 theorem integral_surfaceMeasure {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
