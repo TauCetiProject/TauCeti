@@ -10,11 +10,12 @@ public import TauCeti.MeasureTheory.OptimalTransport.ContinuityEquation.Endpoint
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
-import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Distribution.OrderZero
 import TauCeti.Analysis.ODE.Nonautonomous
 import TauCeti.MeasureTheory.OptimalTransport.ContinuityEquation.Subsolution
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Solutions of the continuity equation with a Lipschitz field are pushforwards
@@ -82,21 +83,6 @@ private theorem exists_forall_norm_le_of_transported_ne_zero (hχc : HasCompactS
     ⟨hq₁, subset_tsupport _ hq⟩, ?_⟩⟩
   simp only [ODE.nonautonomousSolution_trans, ODE.nonautonomousSolution_self]
 
-/-- The trajectories through the points of a ball stay near these points for a short time, uniformly
-in the point and in the starting time. -/
-private theorem exists_forall_dist_lt [FiniteDimensional ℝ E] (hw : ∀ x, Continuous (w · x))
-    (hL : ∀ t, LipschitzWith K (w t)) (A B R : ℝ) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ ρ > 0, ∀ t ∈ Icc A B, ∀ r ∈ Icc A B, dist r t < ρ → ∀ x, ‖x‖ ≤ R →
-      dist (ODE.nonautonomousSolution w hw hL t x r) x < δ := by
-  obtain ⟨ρ, hρ, h⟩ := Metric.uniformContinuousOn_iff.1
-    ((isCompact_Icc.prod ((isCompact_closedBall (0 : E) R).prod
-      isCompact_Icc)).uniformContinuousOn_of_continuous
-        (ODE.continuous_nonautonomousSolution w hw hL).continuousOn) δ hδ
-  refine ⟨ρ, hρ, fun t ht r hr hrt x hx ↦ ?_⟩
-  have hx' : x ∈ closedBall (0 : E) R := mem_closedBall_zero_iff.2 hx
-  simpa only [ODE.nonautonomousSolution_self] using h (t, x, r) ⟨ht, hx', hr⟩ (t, x, t)
-    ⟨ht, hx', ht⟩ (by simpa [Prod.dist_eq, hρ] using hrt)
-
 /-- If the field is close to the vector `d` along a trajectory during a time `s`, then the
 transported function changes little from its value at the start of this piece in the direction
 `(1, d)`. -/
@@ -138,7 +124,9 @@ private theorem eventually_dist_transported_le [FiniteDimensional ℝ E]
     ∀ᶠ s in 𝓝[>] (0 : ℝ), ∀ y ∈ ball (0 : ℝ × E) (δ / 2),
       dist (transported hw hL a χ ((t, x) - y + s • (1, w t x)))
         (transported hw hL a χ ((t, x) - y)) ≤ s * (M * Real.exp (K * (b - a + 1)) * η) := by
-  obtain ⟨ρ, hρ, hΦρ⟩ := exists_forall_dist_lt hw hL (a - 1) (b + 1) (R + 2) (half_pos hδ)
+  obtain ⟨ρ, hρ, hΦρ⟩ := ODE.exists_pos_forall_dist_nonautonomousSolution_lt w hw hL
+    (isCompact_Icc.prod (isCompact_closedBall _ _) :
+      IsCompact (Icc (a - 1) (b + 1) ×ˢ closedBall (0 : E) (R + 2))) (half_pos hδ)
   filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < min ρ (δ / 2) by positivity)] with s hs y hy
   obtain ⟨hsρ, hsδ⟩ := lt_min_iff.1 hs.2
   have hs₀ : 0 < s := hs.1
@@ -150,9 +138,9 @@ private theorem eventually_dist_transported_le [FiniteDimensional ℝ E]
     (abs_le.2 ⟨by linarith [ht.2], by linarith [ht.1, ht.2]⟩) fun r hr ↦ ?_
   have hrab : r ∈ Icc (a - 1) (b + 1) := Icc_subset_Icc ht'.1 hts.2 hr
   -- The trajectory stays near `x` during a time `s`.
-  have h₁ := hΦρ _ ht' r hrab
-    (by rw [Real.dist_eq, abs_of_nonneg (by linarith [hr.1])]; linarith [hr.2]) (x - y.2)
-    ((norm_sub_le _ _).trans (by linarith))
+  have h₁ := hΦρ (t - y.1, x - y.2)
+    ⟨ht', mem_closedBall_zero_iff.2 ((norm_sub_le _ _).trans (by linarith))⟩ r
+    (by rw [Real.dist_eq, abs_of_nonneg (by linarith [hr.1])]; linarith [hr.2])
   have h₂ : dist (ODE.nonautonomousSolution w hw hL (t - y.1) (x - y.2) r) x ≤ δ := by
     refine (dist_triangle _ (x - y.2) _).trans ?_
     rw [dist_eq_norm (x - y.2) x, sub_sub_cancel_left, norm_neg]
@@ -231,26 +219,6 @@ private theorem exists_forall_fderiv_convolution_le (hχ : LipschitzWith M χ)
         (by simpa using by linarith), zero_add]
     exact mul_nonneg hs'.1.le (by positivity)
 
-/-- If the derivative of a bounded `C¹` function along the field is at most `c`, then its integral
-against a solution grows at most at the rate `c` times the total mass. -/
-private theorem integral_sub_integral_le (hab : a ≤ b)
-    (h : IsContinuityEquation (fun t ↦ (ν t : Measure E)) v a b) (hν : ContinuousOn ν (Icc a b))
-    {U : ℝ × E → ℝ} (hU : ContDiff ℝ 1 U) {N N' c : ℝ} (hN : ∀ q, ‖U q‖ ≤ N)
-    (hN' : ∀ q, ‖fderiv ℝ U q‖ ≤ N') (hc : 0 ≤ c)
-    (hUc : ∀ t ∈ Icc a b, ∀ x, fderiv ℝ U (t, x) (1, v t x) ≤ c) :
-    ∫ x, U (b, x) ∂(ν b : Measure E) - ∫ x, U (a, x) ∂(ν a : Measure E) ≤
-      c * ((ν a : Measure E).real univ * (b - a)) := by
-  refine (ENNReal.ofReal_le_ofReal_iff
-    (mul_nonneg hc (mul_nonneg measureReal_nonneg (sub_nonneg.2 hab)))).1
-    ((h.ofReal_integral_sub_integral_le_lintegral_of_fderiv_le (L := fun _ ↦ c) hν hab hU hN hN'
-      fun t ht x ↦ hUc t (Ioo_subset_Icc_self ht) x).trans_eq ?_)
-  rw [setLIntegral_congr_fun (g := fun _ ↦ ENNReal.ofReal c * (ν a : Measure E) univ)
-    measurableSet_Ioo fun t ht ↦ by
-      simp only [lintegral_const,
-        h.measure_univ_eq hν (left_mem_Icc.2 hab) (Ioo_subset_Icc_self ht)],
-    setLIntegral_const, Real.volume_Ioo, ENNReal.ofReal_mul hc,
-    ENNReal.ofReal_mul measureReal_nonneg, ofReal_measureReal, mul_assoc]
-
 /-- The integral of the transported function does not increase from time `a` to time `b`. -/
 private theorem integral_transported_le (hab : a ≤ b)
     (h : IsContinuityEquation (fun t ↦ (ν t : Measure E)) v a b) (hν : ContinuousOn ν (Icc a b))
@@ -260,17 +228,14 @@ private theorem integral_transported_le (hab : a ≤ b)
   let m : Measure (ℝ × E) := Measure.addHaar
   have huc := continuous_transported (hw := hw) (hL := hL) (a := a) hχ.continuous
   obtain ⟨N, hN⟩ := hχ.continuous.bounded_above_of_compact_support hχc
-  let β (n : ℕ) : ContDiffBump (0 : ℝ × E) :=
-    ⟨1 / (n + 1 : ℝ) / 2, 1 / (n + 1 : ℝ), by positivity, half_lt_self (by positivity)⟩
-  have hβ : Tendsto (fun n ↦ (β n).rOut) atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
+  let β (n : ℕ) : ContDiffBump (0 : ℝ × E) := .shrinking one_pos n
+  have hβ : Tendsto (fun n ↦ (β n).rOut) atTop (𝓝 0) := ContDiffBump.tendsto_rOut_shrinking one_pos
   set U : ℕ → ℝ × E → ℝ := fun n ↦
     (β n).normed m ⋆[ContinuousLinearMap.lsmul ℝ ℝ, m] transported hw hL a χ
   have hUC (n : ℕ) : ContDiff ℝ 1 (U n) :=
-    (β n).hasCompactSupport_normed.contDiff_convolution_left _ (β n).contDiff_normed
-      huc.locallyIntegrable
+    mod_cast (β n).contDiff_normed_convolution huc.locallyIntegrable (n := 1)
   have hUN (n : ℕ) (q : ℝ × E) : ‖U n q‖ ≤ N :=
-    norm_convolution_lsmul_le_of_forall_norm_le (β n).support_normed_eq.subset
-      (β n).nonneg_normed (β n).integral_normed fun q _ ↦ hN _
+    (β n).norm_normed_convolution_le (.of_forall fun _ ↦ hN _) q
   have hlim (t : ℝ) : Tendsto (fun n ↦ ∫ x, U n (t, x) ∂(ν t : Measure E)) atTop
       (𝓝 (∫ x, transported hw hL a χ (t, x) ∂(ν t : Measure E))) :=
     tendsto_integral_of_dominated_convergence (fun _ ↦ N)
@@ -284,11 +249,10 @@ private theorem integral_transported_le (hab : a ≤ b)
     (b := b) hχ hχc (η := θ / (C + 1)) (by positivity)
   refine le_of_tendsto_of_tendsto (hlim b) ((hlim a).add_const θ) ?_
   filter_upwards [hβ.eventually_lt_const hδ] with n hn
-  have hDb := ((β n).hasCompactSupport_normed (μ := m)).norm_fderiv_convolution_left_le
-    (β n).contDiff_normed (μ := m) huc.locallyIntegrable (M := N) fun q ↦ hN _
   rw [← sub_le_iff_le_add']
-  refine (integral_sub_integral_le hab h hν (hUC n) (hUN n) hDb (by positivity) fun t ht x ↦
-    hvw t ht ▸ hD (β n) hn t ht x).trans ?_
+  refine (h.integral_sub_integral_le_of_fderiv_le hν hab (hUC n) (hUN n) (by positivity)
+    fun t ht x ↦ hvw t (Ioo_subset_Icc_self ht) ▸
+      hD (β n) hn t (Ioo_subset_Icc_self ht) x).trans ?_
   calc _ = C * (θ / (C + 1)) := by ring
     _ ≤ θ := by
       rw [mul_div_assoc', div_le_iff₀ (by positivity)]
@@ -308,15 +272,11 @@ private theorem eq_map_right_of_isContinuityEquation (hφ : IsFlowOn v φ a b) (
   -- Extend the field to all times, constant in time outside `[a, b]`.
   let w (t : ℝ) : E → E := v (projIcc a b hab t)
   have hvw (t : ℝ) (ht : t ∈ Icc a b) : v t = w t := by simp only [w, projIcc_of_mem hab ht]
-  have hw (x : E) : Continuous (w · x) :=
-    (hcont x).comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
-      fun t ↦ (projIcc a b hab t).prop
+  have hw (x : E) : Continuous (w · x) := (hcont x).comp_projIcc hab
   have hL (t : ℝ) : LipschitzWith K (w t) := hLip _ (projIcc a b hab t).prop
-  have hφw (x : E) : ODE.nonautonomousSolution w hw hL a x b = φ b x := by
-    have hΨ : IsFlowOn v (fun t x ↦ ODE.nonautonomousSolution w hw hL a x t) a b :=
-      ⟨ODE.nonautonomousSolution_self w hw hL a, fun x t ht ↦
-        hvw t ht ▸ (ODE.hasDerivAt_nonautonomousSolution w hw hL a x t).hasDerivWithinAt⟩
-    exact congrFun (hΨ.eqOn hφ hLip (right_mem_Icc.2 hab)) x
+  have hφw (x : E) : ODE.nonautonomousSolution w hw hL a x b = φ b x :=
+    (congrFun (hφ.eq_nonautonomousSolution hw hL (fun t ht ↦ (hvw t ht).symm)
+      (right_mem_Icc.2 hab)) x).symm
   have hφL := hφ.lipschitzWith hLip (right_mem_Icc.2 hab)
   obtain ⟨e, he, -⟩ := hφ.exists_homeomorph hcont hLip (right_mem_Icc.2 hab)
   -- Test with the function that is `ψ` at time `b`.
@@ -366,7 +326,7 @@ theorem eq_of_apply_eq (h : IsContinuityEquation (fun t ↦ (ν t : Measure E)) 
   obtain ⟨e, he, -⟩ := hφ.exists_homeomorph hcont hLip hs
   have ha : (ν a : Measure E) = ν' a := e.toMeasurableEquiv.map_measurableEquiv_injective <| by
     rw [Homeomorph.toMeasurableEquiv_coe, he, ← hmap hs, ← hmap' hs, h₀]
-  exact Subtype.ext ((hmap ht).trans (ha ▸ (hmap' ht).symm))
+  exact FiniteMeasure.toMeasure_injective ((hmap ht).trans (ha ▸ (hmap' ht).symm))
 
 end IsContinuityEquation
 

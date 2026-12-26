@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 public import TauCeti.MeasureTheory.OptimalTransport.ContinuityEquation.Uniqueness
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -53,17 +52,19 @@ theorem exists_ne_of_sqrtField : ∃ ν ν' : ℝ → FiniteMeasure ℝ,
     IsContinuityEquation (fun t ↦ (ν t : Measure ℝ)) sqrtField 0 1 ∧
       IsContinuityEquation (fun t ↦ (ν' t : Measure ℝ)) sqrtField 0 1 ∧
       Continuous ν ∧ Continuous ν' ∧ ν 0 = ν' 0 ∧ ν 1 ≠ ν' 1 := by
-  refine ⟨fun _ ↦ (diracProba 0).toFiniteMeasure, fun t ↦ (diracProba (t ^ 2)).toFiniteMeasure,
+  have h₀ : IsContinuityEquation (fun _ ↦ Measure.dirac 0) sqrtField 0 1 :=
     isContinuityEquation_dirac (γ := fun _ ↦ 0) measurable_const
       contDiff_const.contDiffOn.absolutelyContinuousOnInterval measurable_sqrtField
-      (.of_forall fun t _ ↦ by simpa [sqrtField] using hasDerivAt_const t (0 : ℝ)),
+      (.of_forall fun t _ ↦ by simpa [sqrtField] using hasDerivAt_const t (0 : ℝ))
+  have h₁ : IsContinuityEquation (fun t ↦ Measure.dirac (t ^ 2)) sqrtField 0 1 :=
     isContinuityEquation_dirac (γ := fun t ↦ t ^ 2) (measurable_id.pow_const 2)
       (contDiff_id.pow 2).contDiffOn.absolutelyContinuousOnInterval measurable_sqrtField
       (.of_forall fun t ht ↦ by
-        simpa [sqrtField, Real.sqrt_sq ht.1.le] using hasDerivAt_pow 2 t),
-    continuous_const, ProbabilityMeasure.toFiniteMeasure_continuous.comp
+        simpa [sqrtField, Real.sqrt_sq ht.1.le] using hasDerivAt_pow 2 t)
+  refine ⟨fun _ ↦ (diracProba 0).toFiniteMeasure, fun t ↦ (diracProba (t ^ 2)).toFiniteMeasure,
+    h₀, h₁, continuous_const, ProbabilityMeasure.toFiniteMeasure_continuous.comp
       (continuous_diracProba.comp (continuous_pow 2)), by simp, fun h ↦ ?_⟩
-  have h' : Measure.dirac (0 : ℝ) = Measure.dirac (1 ^ 2) := congrArg Subtype.val h
-  simpa using dirac_eq_dirac_iff.1 h'
+  have h' := injective_diracProba ((ProbabilityMeasure.toFiniteMeasure_isEmbedding ℝ).injective h)
+  norm_num at h'
 
 end TauCeti.Examples.ContinuityEquation

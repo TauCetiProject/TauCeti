@@ -12,6 +12,7 @@ import Mathlib.Topology.Order.ProjIcc
 import TauCeti.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.ODE.Gronwall.TwoSided
 import TauCeti.MeasureTheory.Integral.Cosh
+import TauCeti.Topology.UniformSpace.HeineCantor
 
 /-!
 # Global solutions of nonautonomous globally Lipschitz ODEs
@@ -46,6 +47,8 @@ produces a bounded-in-time field whose global solutions agree on `(-min R₁ R�
 * `ODE.nonautonomousSolution_neg`: time reversal.
 * `ODE.dist_nonautonomousSolution_le`: two-sided exponential Grönwall bound in the initial state.
 * `ODE.continuous_nonautonomousSolution`: joint continuity in `(t₀, x, t)`.
+* `ODE.exists_pos_forall_dist_nonautonomousSolution_lt`: for initial data in a compact set, the
+  solutions stay near their initial states for a short time, uniformly in the data.
 
 ## References
 
@@ -410,6 +413,17 @@ theorem nonautonomousSolution_neg (t₀ : ℝ) (x : E) (t : ℝ) :
   have heq := congrFun (eq_nonautonomousSolution (fun u z ↦ -v (-u) z)
     (fun z ↦ ((hvc z).comp continuous_neg).neg) (fun u ↦ (hv (-u)).neg) hγ (-t₀)) t
   simpa using heq
+
+/-- For initial data `(t₀, x)` in a compact set, the solutions stay near their initial states for a
+short time, uniformly in the initial data. -/
+theorem exists_pos_forall_dist_nonautonomousSolution_lt {s : Set (ℝ × E)} (hs : IsCompact s) {δ : ℝ}
+    (hδ : 0 < δ) : ∃ ρ > 0, ∀ p ∈ s, ∀ t, dist t p.1 < ρ →
+      dist (nonautonomousSolution v hvc hv p.1 p.2 t) p.2 < δ := by
+  have hc : Continuous fun q : (ℝ × E) × ℝ ↦ nonautonomousSolution v hvc hv q.1.1 q.1.2 q.2 :=
+    (continuous_nonautonomousSolution v hvc hv).comp (f := fun q : (ℝ × E) × ℝ ↦
+      (q.1.1, q.1.2, q.2)) (by fun_prop)
+  simpa only [nonautonomousSolution_self] using
+    hs.exists_pos_forall_dist_lt (x := Prod.fst) continuousOn_fst (fun _ _ ↦ hc.continuousAt) hδ
 
 end API
 
