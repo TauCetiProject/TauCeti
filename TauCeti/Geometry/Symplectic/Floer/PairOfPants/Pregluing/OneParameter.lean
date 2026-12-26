@@ -257,7 +257,7 @@ theorem tendstoLocallyUniformlyOn_preglueEnd_add_continuousValue (hξ : Tendsto 
     TendstoLocallyUniformlyOn (fun (R : ℝ) z ↦ preglueEnd q x u v R z +
       continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R) z) u atTop
         thricePuncturedSphereReal := by
-  refine BoundedContinuousFunction.tendstoLocallyUniformlyOn_add_comp_of_tendsto_norm
+  refine TendstoLocallyUniformlyOn.add_comp_of_tendsto_norm
     (fun U hU z hz ↦ ⟨{y | (positiveEndCoord q y).1 < (positiveEndCoord q z).1 + 1}, ?_, ?_⟩)
     (tendsto_norm_continuousValue hξ) fun _ z ↦ z
   · exact mem_nhdsWithin_of_mem_nhds ((continuousAt_fst_positiveEndCoord q
@@ -279,7 +279,7 @@ theorem tendstoLocallyUniformly_preglueEnd_add_continuousValue_positiveEndChart
         continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R)
           (positiveEndChart q (ζ + (2 * R, 0)))) v atTop := by
   rw [← tendstoLocallyUniformlyOn_univ]
-  refine BoundedContinuousFunction.tendstoLocallyUniformlyOn_add_comp_of_tendsto_norm
+  refine TendstoLocallyUniformlyOn.add_comp_of_tendsto_norm
     (fun U hU ζ _ ↦ ⟨{y | ζ.1 - 1 < y.1}, ?_, ?_⟩) (tendsto_norm_continuousValue hξ)
       fun R ζ ↦ positiveEndChart q (ζ + (2 * R, 0))
   · exact mem_nhdsWithin_of_mem_nhds (continuousAt_fst.eventually_const_lt (sub_one_lt _))

@@ -178,7 +178,7 @@ private theorem tendstoLocallyUniformly_add_continuousValue
     (hf : ∀ B : ℝ, ∀ᶠ R in atTop, ∀ z : ℝ × ℝ, |z.1| ≤ B → f R z = g z) :
     TendstoLocallyUniformly (fun R z ↦ f R z + continuousValue q (ξ R) (z + c R)) g atTop := by
   rw [← tendstoLocallyUniformlyOn_univ]
-  refine BoundedContinuousFunction.tendstoLocallyUniformlyOn_add_comp_of_tendsto_norm
+  refine TendstoLocallyUniformlyOn.add_comp_of_tendsto_norm
     (fun U hU z₀ _ ↦ ⟨{z | |z.1| < |z₀.1| + 1}, mem_nhdsWithin_of_mem_nhds
       ((isOpen_lt continuous_fst.abs continuous_const).mem_nhds (lt_add_one |z₀.1|)), ?_⟩)
     (by simpa using (((continuousValue q).continuous.tendsto 0).comp hξ).norm) fun R z ↦ z + c R
