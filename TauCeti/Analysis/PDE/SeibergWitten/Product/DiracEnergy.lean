@@ -205,7 +205,7 @@ theorem interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_diracOperator_eq_z
   have h₂ : 0 ≤ ∫ x, ‖cov.transverseDiracOperator c T σ x‖ ^ 2 ∂riemannianVolume I M :=
     integral_nonneg fun _ ↦ sq_nonneg _
   exact SmoothForm.interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_integral_add_nonpos o
-    hT1 hTs hF (by linarith) hpos
+    hTs hF (by linarith) hpos
 
 end Integral
 

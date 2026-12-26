@@ -246,7 +246,7 @@ theorem interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_halfSpinorDiracOpe
   have h := s.two_mul_integral_norm_covariantDerivative_sq_add_eq_zero hs hA' hT hTpar hT1 oX hFc
     hψ hψc hD hF
   refine SmoothForm.interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_integral_add_nonpos oX
-    hT1 hT hFc ?_ hnonneg
+    hT hFc ?_ hnonneg
   have hn : 0 ≤ ∫ x, ‖(∇⁺) ψ x (T x)‖ ^ 2 ∂riemannianVolume IB B :=
     integral_nonneg fun _ ↦ sq_nonneg _
   linarith

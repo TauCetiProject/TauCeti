@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Contraction
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
+import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 import TauCeti.Geometry.Manifold.Riemannian.OneForm.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
 
@@ -100,11 +101,11 @@ local instance contractionVolumeIsManifoldTopAddOne : IsManifold I (∞ + 1) M :
 
 omit [T2Space M] in
 /-- **Vanishing from the energy `∫ |ι_T F|² dV + (∫_M F ∧ F) / 2`.** On an oriented Riemannian
-four-manifold, let `T` be a smooth unit vector field and `F` a compactly supported two-form with
+four-manifold, let `T` be a smooth vector field and `F` a compactly supported two-form with
 `∫ |ι_T F|² dV + (∫_M F ∧ F) / 2 ≤ 0` for the Riemannian volume. If `∫_M F ∧ F ≥ 0`, then
 `ι_T F = 0` and `∫_M F ∧ F = 0`. -/
 theorem interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_integral_add_nonpos
-    (o : Manifold.Orientation I M (Fin (2 + 2))) (hT : ∀ x, ‖T x‖ = 1)
+    (o : Manifold.Orientation I M (Fin (2 + 2)))
     (hTs : ContMDiff I I.tangent ∞ fun x ↦ (T x : TangentBundle I M))
     {F : SmoothForm I M ℝ 2} (hF : F ∈ compactlySupportedForms I M 2)
     (hneg : ∫ x, alternatingFormInner (TangentSpace I x) 1 (RoughForm.interior T F.val x)
@@ -112,14 +113,19 @@ theorem interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_integral_add_nonpo
         integralTopForm o (RoughForm.wedge F.val F.val) / 2 ≤ 0)
     (hpos : 0 ≤ integralTopForm o (RoughForm.wedge F.val F.val)) :
     RoughForm.interior T F.val = 0 ∧ integralTopForm o (RoughForm.wedge F.val F.val) = 0 := by
-  have h := two_mul_integralTopForm_inner_wedge_interior_selfDualPart o hT hTs (fun _ ↦ rfl) hF
+  have hB : 0 ≤ ∫ x, alternatingFormInner (TangentSpace I x) 1 (RoughForm.interior T F.val x)
+      (RoughForm.interior T F.val x) ∂riemannianVolume I M :=
+    integral_nonneg fun _ ↦ alternatingFormInner_self_nonneg _
+  refine ⟨?_, by linarith⟩
+  -- The energy `∫ |ι_T F|² dV` vanishes, and it is the `L²` norm of a smooth form.
   let ιF : SmoothForm I M ℝ 1 :=
     ⟨RoughForm.interior T F.val, (F.isSmoothForm.interior hTs).mem_smoothBundleForms⟩
-  rw [integralTopForm_inner_self_smul_riemannianVolumeForm o (φ := ιF)
-    ((mem_compactlySupportedForms I).mpr
-      (RoughForm.isCompact_tsupport_interior T ((mem_compactlySupportedForms I).mp hF)))] at h
-  exact interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_integralTopForm_nonpos o hT hTs
-    (fun _ ↦ rfl) hF (by linarith) hpos
+  have hιc : ιF ∈ compactlySupportedForms I M 1 := (mem_compactlySupportedForms I).mpr
+    (RoughForm.isCompact_tsupport_interior T ((mem_compactlySupportedForms I).mp hF))
+  have h0 := (integralTopForm_inner_self_smul_riemannianVolumeForm_eq_zero_iff o
+    (show 1 + 3 = 2 + 2 from rfl) hιc).mp
+    (by rw [integralTopForm_inner_self_smul_riemannianVolumeForm o hιc]; linarith)
+  exact congrArg Subtype.val h0
 
 omit [T2Space M] in
 /-- **The integrated curvature term of a two-form split along a unit vector field.** On an oriented
