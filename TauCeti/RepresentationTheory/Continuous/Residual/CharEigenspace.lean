@@ -29,12 +29,15 @@ applies to `θ * ψ` and `θ` when `ψ` has `ℓ`-power order.
 
 ## Main results
 
-* `TauCeti.ContinuousRep.nonempty_iso_residual_baseChangeCharEigenspace`: the residual
-  representation of `V_χ` is the semisimplification of `κ ⊗[O] M_θ` when `M_θ` is free over `O`.
-* `TauCeti.ContinuousRep.nonempty_iso_residual_baseChangeCharEigenspace_of_residue_eq`:
+These are in the namespace `TauCeti.ContinuousRep`.
+
+* `nonempty_iso_residual_baseChangeCharEigenspace_semisimplification_charCoinvariants`:
+  the residual representation of `V_χ` is the semisimplification of `κ ⊗[O] M_θ` when `M_θ` is free
+  over `O`.
+* `nonempty_iso_residual_baseChangeCharEigenspace_of_residue_eq`:
   characters with the same reduction have eigenspaces with isomorphic residual representations when
   both modules of coinvariants are free over `O`.
-* `TauCeti.ContinuousRep.nonempty_iso_residual_baseChangeCharEigenspace_mul_of_pow_eq_one`:
+* `nonempty_iso_residual_baseChangeCharEigenspace_mul_of_pow_eq_one`:
   twisting the character by a character of `ℓ`-power order does not change the residual
   representation of the eigenspace when both modules of coinvariants are free over `O`.
 
@@ -63,8 +66,9 @@ variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ] [
 the image of a character `θ` with values in a coefficient ring `O`, and the `θ`-coinvariants `M_θ`
 are free over `O`, then the residual representation of the `χ`-eigenspace of `PadicAlgCl ℓ ⊗ M`
 is the semisimplification of `κ ⊗[O] M_θ`. -/
-theorem nonempty_iso_residual_baseChangeCharEigenspace (θ : A →* O.val)
-    [Module.Free O.val (CharCoinvariants δ θ)] [TopologicalSpace (CharCoinvariants δ θ)]
+theorem nonempty_iso_residual_baseChangeCharEigenspace_semisimplification_charCoinvariants
+    (θ : A →* O.val) [Module.Free O.val (CharCoinvariants δ θ)]
+    [TopologicalSpace (CharCoinvariants δ θ)]
     [IsModuleTopology O.val (CharCoinvariants δ θ)]
     [TopologicalSpace (PadicAlgCl ℓ ⊗[O.val] CharCoinvariants δ θ)]
     [IsModuleTopology (PadicAlgCl ℓ) (PadicAlgCl ℓ ⊗[O.val] CharCoinvariants δ θ)]
@@ -112,8 +116,12 @@ theorem nonempty_iso_residual_baseChangeCharEigenspace_of_residue_eq {θ θ₂ :
     (𝓀[PadicAlgCl ℓ] ⊗[O.val] CharCoinvariants δ θ)
   have := IsModuleTopology.toContinuousAdd 𝓀[PadicAlgCl ℓ]
     (𝓀[PadicAlgCl ℓ] ⊗[O.val] CharCoinvariants δ θ₂)
-  obtain ⟨e⟩ := ρ.nonempty_iso_residual_baseChangeCharEigenspace δ hρδ θ χ h
-  obtain ⟨e₂⟩ := ρ.nonempty_iso_residual_baseChangeCharEigenspace δ hρδ θ₂ χ₂ h₂
+  obtain ⟨e⟩ :=
+    ρ.nonempty_iso_residual_baseChangeCharEigenspace_semisimplification_charCoinvariants
+      δ hρδ θ χ h
+  obtain ⟨e₂⟩ :=
+    ρ.nonempty_iso_residual_baseChangeCharEigenspace_semisimplification_charCoinvariants
+      δ hρδ θ₂ χ₂ h₂
   obtain ⟨f⟩ := nonempty_iso_semisimplification_of_iso
     (ρ.charCoinvariantsResidualIso δ hρδ 𝓀[PadicAlgCl ℓ] hθ)
   exact ⟨e.trans (f.trans e₂.symm)⟩

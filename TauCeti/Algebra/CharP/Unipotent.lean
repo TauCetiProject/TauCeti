@@ -28,6 +28,8 @@ exponential characteristic `1`: in a `ℚ`-algebra containing a nonzero element 
 
 * `TauCeti.isNilpotent_sub_one_of_pow_expChar_pow_eq_one`: an element of `p`-power order is
   unipotent.
+* `TauCeti.eq_one_of_pow_expChar_pow_eq_one`: in a reduced ring, an element of `p`-power order
+  is `1`.
 * `MonoidHom.map_apply_eq_one_of_pow_expChar_pow_eq_one`: the values of a character of `p`-power
   order become `1` in every reduced ring of exponential characteristic `p`.
 
@@ -50,13 +52,20 @@ theorem isNilpotent_sub_one_of_pow_expChar_pow_eq_one {p n : ℕ} [ExpChar R p]
     (h : x ^ p ^ n = 1) : IsNilpotent (x - 1) :=
   ⟨p ^ n, by simp [sub_pow_expChar_pow_of_commute p n (.one_right x), h]⟩
 
+/-- **A reduced ring of exponential characteristic `p` has no nontrivial elements of `p`-power
+order**: if `x ^ p ^ n = 1`, then `x = 1`. For commutative rings this is the case `m = 1` of
+`ExpChar.pow_prime_pow_mul_eq_one_iff`. -/
+theorem eq_one_of_pow_expChar_pow_eq_one [IsReduced R] {p n : ℕ} [ExpChar R p]
+    (h : x ^ p ^ n = 1) : x = 1 :=
+  sub_eq_zero.1 (isNilpotent_sub_one_of_pow_expChar_pow_eq_one h).eq_zero
+
 /-- **A character of `p`-power order is trivial modulo `p`**: if `ψ : A →* O` has order dividing
 `p ^ n` and `f` is a homomorphism from `O` to a reduced ring of exponential characteristic `p`,
 then `f (ψ a) = 1` for every `a`. -/
 theorem _root_.MonoidHom.map_apply_eq_one_of_pow_expChar_pow_eq_one [IsReduced R]
     {A O F : Type*} [MulOneClass A] [CommMonoid O] [FunLike F O R] [MonoidHomClass F O R]
     {p n : ℕ} [ExpChar R p] {ψ : A →* O} (hψ : ψ ^ p ^ n = 1) (f : F) (a : A) : f (ψ a) = 1 :=
-  sub_eq_zero.1 (isNilpotent_sub_one_of_pow_expChar_pow_eq_one (p := p) (n := n) <| by
-    rw [← map_pow, ← pow_apply, hψ, one_apply, map_one]).eq_zero
+  eq_one_of_pow_expChar_pow_eq_one (p := p) (n := n) <| by
+    rw [← map_pow, ← pow_apply, hψ, one_apply, map_one]
 
 end TauCeti
