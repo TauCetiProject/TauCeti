@@ -79,7 +79,7 @@ theorem exists_isDarbouxBasis_forall_apply_eq_smul_of_skewAdjoint [FiniteDimensi
       (hw : w ∈ ⨅ i, (f i).eigenspace (ψ i)) (hvw : ω v w ≠ 0) : ψ = -χ :=
     funext fun i ↦ eq_neg_of_add_eq_zero_right <| by_contra fun h ↦ hvw <|
       ((LinearMap.mem_skewAdjointSubmodule _).1 (hf i)).apply_eq_zero_of_mem_genEigenspace
-        (isUnit_iff_ne_zero.2 h) ((Submodule.mem_iInf _).1 hv i) ((Submodule.mem_iInf _).1 hw i)
+        (.of_ne_zero h) ((Submodule.mem_iInf _).1 hv i) ((Submodule.mem_iInf _).1 hw i)
   -- A Darboux basis of joint eigenvectors, with opposite eigenvalues on each pair.
   obtain ⟨m, d, hd, hdW⟩ := ω.isAlt.exists_basis_toMatrix_eq_J_of_iSup_eq_top ω.nondegenerate
     (σ := Neg.neg) neg_involutive hspan

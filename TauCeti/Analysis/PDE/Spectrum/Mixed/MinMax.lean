@@ -682,9 +682,9 @@ private theorem exists_mixedEigenvalue_laplacian_zero_eq_of_isLipschitzDomain
     (hΓ : (μHE[Module.finrank ℝ (EuclideanSpace ℝ ι) - 1] : Measure (EuclideanSpace ℝ ι))
       (Γ ∩ frontier (Omega : Set (EuclideanSpace ℝ ι))) ≠ 0)
     (hΓΩ : Disjoint Γ Omega) :
-    ∃ hB : IsCoercive (mixedForm (memLp_energyIntegrand_const_zero_zero (mu := volume)
+    ∃ hB : IsCoercive (mixedForm (memLp_energyIntegrand_const_zero_zero (mu := mu)
         (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ 0),
-      mixedEigenvalue volume Omega Γ (fun _ ↦ 1) 0 0 0 = firstMixedEigenvalue _ Γ hB := by
+      mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 0 = firstMixedEigenvalue _ Γ hB := by
   -- `Ω` is nonempty, since `Γ` meets its frontier in a set of positive measure, and so is `ι`.
   have hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty := by
     refine ne_empty_iff_nonempty.mp fun h ↦ hΓ ?_
@@ -696,16 +696,16 @@ private theorem exists_mixedEigenvalue_laplacian_zero_eq_of_isLipschitzDomain
     have : Subsingleton (EuclideanSpace ℝ ι) := ⟨fun _ _ ↦ PiLp.ext fun i ↦ isEmptyElim i⟩
     refine hΓ ?_
     rw [Subsingleton.eq_univ_of_nonempty hOmega, frontier_univ, inter_empty, measure_empty]
-  have hB := isCoercive_mixedForm_laplacian_of_isLipschitzDomain hΩ hb hconn hΓ
+  have hB := isCoercive_mixedForm_laplacian_of_isLipschitzDomain (mu := mu) hΩ hb hconn hΓ
   exact ⟨hB, mixedEigenvalue_zero_eq_firstMixedEigenvalue _ hB hΓΩ
     (fun _ _ ↦ energyFormH1_one_zero_zero_comm _ _)
     (W1p.isCompactOperator_value_of_isLipschitzDomain hΩ hb) hOmega⟩
 
 /-- **The least mixed eigenvalue of `-Δ_Γ` is positive for a boundary part of positive measure.**
-Let `Ω ⊆ EuclideanSpace ℝ ι` be a bounded connected Lipschitz domain, and let `Γ`, disjoint from
-`Ω`, meet the frontier of `Ω` in a set of positive surface measure. Then `λ₀(Γ) > 0`; it is the
-first mixed eigenvalue of `TauCeti.PDE.exists_firstMixedEigenvalue_laplacian_of_isLipschitzDomain`.
--/
+Let `Ω ⊆ EuclideanSpace ℝ ι` be a bounded connected Lipschitz domain and `μ` an additive Haar
+measure, and let `Γ`, disjoint from `Ω`, meet the frontier of `Ω` in a set of positive surface
+measure. Then `λ₀(Γ) > 0`; it is the first mixed eigenvalue of
+`TauCeti.PDE.exists_firstMixedEigenvalue_laplacian_of_isLipschitzDomain`. -/
 theorem mixedEigenvalue_laplacian_zero_pos_of_isLipschitzDomain
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
@@ -713,19 +713,19 @@ theorem mixedEigenvalue_laplacian_zero_pos_of_isLipschitzDomain
     (hΓ : (μHE[Module.finrank ℝ (EuclideanSpace ℝ ι) - 1] : Measure (EuclideanSpace ℝ ι))
       (Γ ∩ frontier (Omega : Set (EuclideanSpace ℝ ι))) ≠ 0)
     (hΓΩ : Disjoint Γ Omega) :
-    0 < mixedEigenvalue volume Omega Γ (fun _ ↦ 1) 0 0 0 := by
+    0 < mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 0 := by
   obtain ⟨hB, h⟩ :=
-    exists_mixedEigenvalue_laplacian_zero_eq_of_isLipschitzDomain hΩ hb hconn hΓ hΓΩ
+    exists_mixedEigenvalue_laplacian_zero_eq_of_isLipschitzDomain (mu := mu) hΩ hb hconn hΓ hΓΩ
   obtain ⟨_, hpos, -⟩ :=
-    exists_firstMixedEigenvalue_laplacian_of_isLipschitzDomain hΩ hb hconn hΓ hΓΩ
+    exists_firstMixedEigenvalue_laplacian_of_isLipschitzDomain (mu := mu) hΩ hb hconn hΓ hΓΩ
   rw [h]
   exact hpos
 
 /-- **The optimal Poincaré–Friedrichs constant is `1 / √λ₀(Γ)`.** Let `Ω ⊆ EuclideanSpace ℝ ι` be a
-bounded connected Lipschitz domain, and let `Γ`, disjoint from `Ω`, meet the frontier of `Ω` in a
-set of positive surface measure. Then the least `P ≥ 0` with `‖u‖_{L²(Ω)} ≤ P ‖∇u‖_{L²(Ω)}` for
-every `u ∈ H¹_Γ(Ω)` is `1 / √λ₀(Γ)`: the least mixed eigenvalue of `-Δ_Γ` is the reciprocal of the
-square of the optimal constant. -/
+bounded connected Lipschitz domain and `μ` an additive Haar measure, and let `Γ`, disjoint from
+`Ω`, meet the frontier of `Ω` in a set of positive surface measure. Then the least `P ≥ 0` with
+`‖u‖_{L²(Ω)} ≤ P ‖∇u‖_{L²(Ω)}` for every `u ∈ H¹_Γ(Ω)` is `1 / √λ₀(Γ)`: the least mixed eigenvalue
+of `-Δ_Γ` is the reciprocal of the square of the optimal constant. -/
 theorem
     isLeast_norm_value_le_mul_norm_gradient_inv_sqrt_mixedEigenvalue_zero_of_isLipschitzDomain
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
@@ -734,13 +734,13 @@ theorem
     (hΓ : (μHE[Module.finrank ℝ (EuclideanSpace ℝ ι) - 1] : Measure (EuclideanSpace ℝ ι))
       (Γ ∩ frontier (Omega : Set (EuclideanSpace ℝ ι))) ≠ 0)
     (hΓΩ : Disjoint Γ Omega) :
-    IsLeast {P : ℝ | 0 ≤ P ∧ ∀ u ∈ w1pVanishingOnSubmodule volume Omega 2 Γ,
+    IsLeast {P : ℝ | 0 ≤ P ∧ ∀ u ∈ w1pVanishingOnSubmodule mu Omega 2 Γ,
         ‖W1p.value u‖ ≤ P * ‖W1p.gradient u‖}
-      (√(mixedEigenvalue volume Omega Γ (fun _ ↦ 1) 0 0 0))⁻¹ := by
+      (√(mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 0))⁻¹ := by
   obtain ⟨hB, h⟩ :=
-    exists_mixedEigenvalue_laplacian_zero_eq_of_isLipschitzDomain hΩ hb hconn hΓ hΓΩ
+    exists_mixedEigenvalue_laplacian_zero_eq_of_isLipschitzDomain (mu := mu) hΩ hb hconn hΓ hΓΩ
   obtain ⟨_, -, -, hP, -⟩ :=
-    exists_firstMixedEigenvalue_laplacian_of_isLipschitzDomain hΩ hb hconn hΓ hΓΩ
+    exists_firstMixedEigenvalue_laplacian_of_isLipschitzDomain (mu := mu) hΩ hb hconn hΓ hΓΩ
   rw [h]
   exact hP
 

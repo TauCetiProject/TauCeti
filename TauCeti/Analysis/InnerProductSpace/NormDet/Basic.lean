@@ -50,6 +50,9 @@ basis `b` of `U`, and hence by `‖A‖ ^ Module.finrank 𝕜 U`. Equality holds
 
 * `ContinuousLinearMap.continuous_normDet`, `ContinuousLinearMap.continuous_normDet_adjoint`:
   the Jacobian `normDet` and the coarea Jacobian `A ↦ A†.normDet` are continuous.
+* `LinearMap.normDet_eq_sqrt_det_gram`: `normDet A` is the square root of the Gram determinant of
+  the images of an orthonormal basis.
+* `ContinuousLinearMap.normDet_eq_sqrt_det_adjoint_comp_self`: `normDet B = √(det (B† B))`.
 * `LinearMap.normDet_eq_norm_apply_one`, `LinearMap.normDet_toSpanSingleton`: for a map from an
   `RCLike` scalar field `𝕜`, the Jacobian is the norm of the image of `1`.
 * `LinearMap.normDet_adjoint`: between spaces of equal dimension, the adjoint has the same
@@ -116,6 +119,16 @@ theorem normDet_eq_norm_apply_one {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommG
   have hreal : A.normDet ^ 2 = ‖A 1‖ ^ 2 :=
     RCLike.ofReal_injective (K := 𝕜) (by simpa using h)
   exact (sq_eq_sq₀ A.normDet_nonneg (norm_nonneg (A 1))).mp hreal
+
+/-- The norm determinant of a map between real inner product spaces is the square root of the Gram
+determinant of the images of an orthonormal basis. -/
+theorem normDet_eq_sqrt_det_gram {ι U V : Type*} [Fintype ι] [DecidableEq ι] [NormedAddCommGroup U]
+    [InnerProductSpace ℝ U] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ U]
+    (A : U →ₗ[ℝ] V) (b : OrthonormalBasis ι ℝ U) :
+    A.normDet = √(Matrix.gram ℝ fun i ↦ A (b i)).det := by
+  have hsq := A.normDet_sq_eq_det_gram b
+  simp only [RCLike.ofReal_real_eq_id, _root_.id] at hsq
+  exact (hsq ▸ Real.sqrt_sq A.normDet_nonneg).symm
 
 /-- Over any `RCLike` scalar field, the one-dimensional `normDet` of `a ↦ a • y` is `‖y‖`. -/
 @[simp]
@@ -226,16 +239,18 @@ omit [FiniteDimensional ℝ V] in
 continuously on the map. -/
 theorem ContinuousLinearMap.continuous_normDet :
     Continuous fun A : U →L[ℝ] V => A.normDet := by
-  let b := stdOrthonormalBasis ℝ U
-  have h (A : U →L[ℝ] V) :
-      A.normDet = √(Matrix.gram ℝ fun i => A (b i)).det := by
-    have hsq := (A : U →ₗ[ℝ] V).normDet_sq_eq_det_gram b
-    simp only [RCLike.ofReal_real_eq_id, id] at hsq
-    exact (hsq ▸ Real.sqrt_sq A.normDet_nonneg).symm
-  simp_rw [h]
+  simp_rw [LinearMap.normDet_eq_sqrt_det_gram _ (stdOrthonormalBasis ℝ U)]
   refine Continuous.sqrt (Continuous.matrix_det (continuous_matrix fun i j => ?_))
-  simp only [Matrix.gram_apply]
+  simp only [Matrix.gram_apply, ContinuousLinearMap.coe_coe]
   fun_prop
+
+omit [FiniteDimensional ℝ V] in
+/-- The norm determinant is the square root of the Gram determinant `det (B† B)`. -/
+theorem ContinuousLinearMap.normDet_eq_sqrt_det_adjoint_comp_self [CompleteSpace V]
+    (B : U →L[ℝ] V) : B.toLinearMap.normDet = √(B.adjoint ∘L B).det := by
+  have hsq := B.normDet_sq
+  simp only [RCLike.ofReal_real_eq_id, _root_.id] at hsq
+  rw [← hsq, Real.sqrt_sq B.toLinearMap.normDet_nonneg]
 
 omit [FiniteDimensional ℝ U] in
 /-- The coarea Jacobian `A ↦ A.adjoint.normDet` of a continuous linear map `U →L[ℝ] V` depends
@@ -355,11 +370,8 @@ theorem ContinuousLinearMap.normDet_normalGraphL (A : U →L[ℝ] ℝ) :
     simp [Matrix.mul_apply, u, Matrix.one_apply, mul_comm, add_comm]
   have hu : u ⬝ᵥ u = ‖A‖ ^ 2 := by
     simpa [u, dotProduct, Real.norm_eq_abs, sq] using b.sum_sq_norm_apply_eq_norm_sq A
-  have hsq : A.normalGraphL.normDet ^ 2 = 1 + ‖A‖ ^ 2 := by
-    have h := A.normalGraphL.toLinearMap.normDet_sq_eq_det_gram b
-    simp only [RCLike.ofReal_real_eq_id, id_eq] at h
-    rw [h, hgram, Matrix.det_one_add_replicateCol_mul_replicateRow, hu]
-  rw [← Real.sqrt_sq A.normalGraphL.normDet_nonneg, hsq]
+  rw [LinearMap.normDet_eq_sqrt_det_gram _ b, hgram,
+    Matrix.det_one_add_replicateCol_mul_replicateRow, hu]
 
 /-- **The Jacobian of a linear graph.** The graph map `v ↦ (v, A v)` into `WithLp 2 (U × V)` has
 Jacobian `sqrt (det (I + A† A))`. -/
@@ -375,12 +387,7 @@ theorem ContinuousLinearMap.normDet_graphL (A : U →L[ℝ] V) :
       OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply,
       LinearMap.add_apply, one_apply_eq_self, LinearMap.comp_apply, inner_add_right,
       LinearMap.adjoint_inner_right]
-  have hsq : A.graphL.normDet ^ 2 =
-      LinearMap.det (1 + LinearMap.adjoint (A : U →ₗ[ℝ] V) ∘ₗ A) := by
-    have h := A.graphL.toLinearMap.normDet_sq_eq_det_gram b
-    simp only [RCLike.ofReal_real_eq_id, id_eq] at h
-    rw [h, hgram, LinearMap.det_toMatrix]
-  rw [← hsq, Real.sqrt_sq A.graphL.normDet_nonneg]
+  rw [LinearMap.normDet_eq_sqrt_det_gram _ b, hgram, LinearMap.det_toMatrix]
 
 /-- **The graph of the identity of a plane.** If `dim U = 2`, the graph map `x ↦ (x, x)` has
 Jacobian `2 = sqrt (det (2 I))`, whereas the codimension-one factor `sqrt (1 + ‖A‖²)` with
