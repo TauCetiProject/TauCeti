@@ -99,22 +99,23 @@ theorem mem_futureDomainOfDependence (h : e.IsDevelopment t₀ Λ S Ubar D U) (h
   h.futureDomainOfDependence_eq.symm ▸ hp
 
 /-- **A development agrees with every solution with the same data on a larger domain.** Let `(D, U)`
-be a development, and let `U'` be a classical solution on a half-space domain `O ⊇ D` which attains
-the data. Then `U = U'` on `D`. -/
+be a development, and let `U'` be a classical solution on a set `O ⊇ D` which attains the data. Then
+`U = U'` on `D`. -/
 theorem eqOn_of_subset (h : e.IsDevelopment t₀ Λ S Ubar D U)
     {U' : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
-    (hO : IsHalfSpaceDomain t₀ O) (hU' : e.IsSolution O U') (hDO : D ⊆ O)
+    (hU' : e.IsSolution O U') (hDO : D ⊆ O)
     (hdata : ∀ x ∈ S, U' (t₀, x) = Ubar x) : EqOn U U' D := fun _ hp ↦
-  h.isSolution.eqOn_causalPast hU' h.isHalfSpaceDomain hO h.isInitialData.isOpen
+  h.isSolution.eqOn_causalPast (hU'.mono h.isHalfSpaceDomain.uniqueDiffOn hDO)
+    h.isHalfSpaceDomain h.isHalfSpaceDomain h.isInitialData.isOpen
     (fun x hx _ ↦ (h.apply_initial x hx).trans (hdata x hx).symm)
     (h.mem_futureDomainOfDependence hp)
-    (CompressibleEuler.causalPast_subset.trans hDO) (self_mem_causalPast.2 hp)
+    CompressibleEuler.causalPast_subset (self_mem_causalPast.2 hp)
 
 /-- Two developments of the same data, one of which has the larger domain, agree on the smaller
 domain. -/
 theorem eqOn_of_domain_subset (h₁ : e.IsDevelopment t₀ Λ S Ubar D₁ U₁)
     (h₂ : e.IsDevelopment t₀ Λ S Ubar D₂ U₂) (h : D₁ ⊆ D₂) : EqOn U₁ U₂ D₁ :=
-  h₁.eqOn_of_subset h₂.isHalfSpaceDomain h₂.isSolution h h₂.apply_initial
+  h₁.eqOn_of_subset h₂.isSolution h h₂.apply_initial
 
 /-! ### Past-closed truncations -/
 
@@ -332,10 +333,10 @@ end Common
 /-- A development contained in the domain `O` of a solution with the same data lies in the domain of
 dependence of the data in `O`. -/
 private theorem IsDevelopment.subset_futureDomainOfDependence
-    (h : e.IsDevelopment t₀ Λ S Ubar D U₁) (hO : IsHalfSpaceDomain t₀ O) (hU : e.IsSolution O U)
+    (h : e.IsDevelopment t₀ Λ S Ubar D U₁) (hU : e.IsSolution O U)
     (hdata : ∀ x ∈ S, U (t₀, x) = Ubar x) (hDO : D ⊆ O) :
     D ⊆ futureDomainOfDependence (e.acousticalCone U) O ({t₀} ×ˢ S) := by
-  have h' := h.congr (h.eqOn_of_subset hO hU hDO hdata).symm
+  have h' := h.congr (h.eqOn_of_subset hU hDO hdata).symm
   exact h'.futureDomainOfDependence_eq.symm.subset.trans 
     (futureDomainOfDependence_mono h.isHalfSpaceDomain hDO Subset.rfl)
 
@@ -349,7 +350,7 @@ private theorem isDevelopment_bot (hO : IsHalfSpaceDomain t₀ O) (hU : e.IsSolu
   have hD := isHalfSpaceDomain_futureDomainOfDependence hO hU.continuousOn_acousticalCone
     (fun _ ↦ hU.acousticalCone_fst_pos) hS
   refine ⟨hD, by simp, ?_, hU.mono hD.uniqueDiffOn futureDomainOfDependence_subset, by simp, hdata,
-    futureDomainOfDependence_futureDomainOfDependence hO.subset hS₀⟩
+    futureDomainOfDependence_futureDomainOfDependence hS₀⟩
   refine Subset.antisymm (fun p hp ↦ causalPast_inter_singleton_prod_subset hO.subset hS₀ hp.1
     ⟨self_mem_causalPast.2 (futureDomainOfDependence_subset hp.1), hp.2⟩) fun p hp ↦
       ⟨mem_futureDomainOfDependence.2 ⟨hSO hp, fun J x hx _ ↦ ⟨p.1, hx.isGreatest.1, ?_⟩⟩, hS₀ hp⟩
@@ -371,8 +372,8 @@ theorem isGreatest_development_of_subset (hO : IsHalfSpaceDomain t₀ O)
         (U' : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ),
         e.IsDevelopment t₀ Λ S Ubar D U' → D ⊆ O →
         D ⊆ futureDomainOfDependence (e.acousticalCone U) O ({t₀} ×ˢ S) ∧ EqOn U U' D := by
-  refine ⟨?_, fun D U' h hDO ↦ ⟨h.subset_futureDomainOfDependence hO hU hdata hDO,
-    (h.eqOn_of_subset hO hU hDO hdata).symm⟩⟩
+  refine ⟨?_, fun D U' h hDO ↦ ⟨h.subset_futureDomainOfDependence hU hdata hDO,
+    (h.eqOn_of_subset hU hDO hdata).symm⟩⟩
   have hbot := isDevelopment_bot hO hU hS hSO hdata
   -- The translate of `U` by a period is a solution on `O` with the same data.
   have key (l) (hl : l ∈ Λ) (q) (hq : q ∈
@@ -397,11 +398,11 @@ theorem isGreatest_development_of_subset (hO : IsHalfSpaceDomain t₀ O)
     have hpre := futureDomainOfDependence_comp_smul_add (κ := e.acousticalCone U) (D := O)
       (S := {t₀} ×ˢ S) one_pos ((0 : ℝ), l)
     simp only [one_smul, hOl, hSl] at hpre
-    have hq' := hbot.subset_futureDomainOfDependence hO hUl hdatal
+    have hq' := hbot.subset_futureDomainOfDependence hUl hdatal
       futureDomainOfDependence_subset hq
     rw [acousticalCone_comp, hpre, mem_preimage, hadd] at hq'
     refine ⟨hq', ?_⟩
-    have := hbot.eqOn_of_subset hO hUl futureDomainOfDependence_subset hdatal hq
+    have := hbot.eqOn_of_subset hUl futureDomainOfDependence_subset hdatal hq
     simp only [hadd] at this
     exact this.symm
   exact { hbot with
