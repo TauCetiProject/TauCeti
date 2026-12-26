@@ -66,6 +66,8 @@ its conclusion, so instance search could not find it.
   Galois.
 * `SeparableClosure.neZero_two`: `2` stays nonzero in `SeparableClosure K`.
 * `IsSepClosed.of_ringEquiv`: separable closedness transfers along ring isomorphisms.
+* `IsSepClosed.pow_sub_self_surjective`: the Artin–Schreier map `x ↦ x ^ p - x` is onto a
+  separably closed field of characteristic `p`.
 -/
 
 public section
@@ -100,6 +102,17 @@ theorem IsSepClosed.of_ringEquiv {k K : Type*} [Field k] [Field K] [IsSepClosed 
   splits_of_separable p hp := by
     simpa [Polynomial.map_map] using
       IsSepClosed.splits_domain (f := (e : k →+* K)) _ (hp.map (f := (e.symm : K →+* k)))
+
+/-- **The Artin–Schreier map `x ↦ x ^ p - x` is onto** a separably closed field of characteristic
+`p`, perfect or not: for `p` prime, `X ^ p - X - a` has derivative `-1`, so it is separable and
+has a root; for `p = 0` the map is `x ↦ 1 - x`. -/
+theorem IsSepClosed.pow_sub_self_surjective (p : ℕ) (K : Type*) [Field K] [IsSepClosed K]
+    [CharP K p] : Function.Surjective fun x : K ↦ x ^ p - x := fun a ↦ by
+  rcases CharP.char_is_prime_or_zero K p with hp | rfl
+  · obtain ⟨x, hx⟩ := IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C' p p (1 : K) (-1)
+      (-a) dvd_rfl hp.two_le (neg_ne_zero.mpr one_ne_zero)
+    exact ⟨x, by linear_combination hx⟩
+  · exact ⟨1 - a, by simp⟩
 
 /-- **Separable elements come from any separably closed field.** In a field `Ω` over `k`, the
 elements separable over `k` lie in the image of any embedding over `k` of a separably closed
