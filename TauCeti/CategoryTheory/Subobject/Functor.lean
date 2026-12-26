@@ -22,6 +22,11 @@ does.
 For an equivalence of categories the map is an order isomorphism, and both implications are
 equivalences; see `CategoryTheory.Equivalence.subobjectOrderIso`.
 
+## Main definitions
+
+* `CategoryTheory.Functor.mapSubobject`: the map on subobjects induced by a functor that preserves
+  monomorphisms.
+
 ## Main results
 
 * `CategoryTheory.Functor.subobjectMk_map_arrow_strictMono`: a functor that preserves monomorphisms
@@ -35,8 +40,30 @@ public section
 
 namespace CategoryTheory.Functor
 
-variable {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) [F.PreservesMonomorphisms]
-  [F.ReflectsIsomorphisms] (X : C)
+variable {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) [F.PreservesMonomorphisms] (X : C)
+
+/-- A functor that preserves monomorphisms sends a subobject `B` of `X` to the subobject of
+`F.obj X` represented by the image of the inclusion of `B`. -/
+noncomputable def mapSubobject : Subobject X →o Subobject (F.obj X) where
+  toFun B := Subobject.mk (F.map B.arrow)
+  monotone' A B h := Subobject.mk_le_mk_of_comm (F.map (Subobject.ofLE A B h))
+    (by rw [← F.map_comp, Subobject.ofLE_arrow])
+
+theorem mapSubobject_apply (B : Subobject X) :
+    F.mapSubobject X B = Subobject.mk (F.map B.arrow) :=
+  (rfl)
+
+variable {X} in
+/-- The subobject represented by a monomorphism `f` is sent to the one represented by `F.map f`. -/
+theorem mapSubobject_mk {A : C} (f : A ⟶ X) [Mono f] :
+    F.mapSubobject X (Subobject.mk f) = Subobject.mk (F.map f) :=
+  Subobject.mk_eq_mk_of_comm _ _ (F.mapIso (Subobject.underlyingIso f)) (by simp [← F.map_comp])
+
+@[simp]
+theorem mapSubobject_top : F.mapSubobject X ⊤ = ⊤ :=
+  (Subobject.isIso_iff_mk_eq_top (F.map (⊤ : Subobject X).arrow)).1 inferInstance
+
+variable [F.ReflectsIsomorphisms]
 
 /-- A functor that preserves monomorphisms and reflects isomorphisms is strictly monotone on
 subobjects. -/
