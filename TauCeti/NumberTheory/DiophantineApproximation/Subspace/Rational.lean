@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.SIntegral
-import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.NumberTheory.Height.Northcott
-import TauCeti.NumberTheory.Height.Primitive
-import TauCeti.NumberTheory.NumberField.FinitePlace.InfinitePlace
+import TauCeti.NumberTheory.Height.Rat
 import TauCeti.NumberTheory.NumberField.Global.Places.Rat
 import TauCeti.NumberTheory.Padics.AbsoluteValue
 
@@ -60,33 +58,22 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι]
 
-/-- The height of a nonzero integer point of `ℚⁿ` is at most its sup norm. -/
-private theorem mulHeight_intCast_le_norm [Nonempty ι] {x : ι → ℤ}
-    (hx : (fun j ↦ (x j : ℚ)) ≠ 0) : mulHeight (fun j ↦ (x j : ℚ)) ≤ ‖x‖ := by
-  refine (mulHeight_le_prod ∅ hx fun j ↦ intCast_mem _ _).trans ?_
-  have hmult (v : InfinitePlace ℚ) : v.mult = 1 :=
-    (Subsingleton.elim v Rat.infinitePlace ▸ Rat.isReal_infinitePlace).mult_eq_one
-  simp only [Fintype.prod_unique, hmult, pow_one, prod_empty, mul_one, Rat.infinitePlace_apply,
-    Rat.cast_abs, Rat.cast_intCast]
-  exact ciSup_le fun j ↦ by simpa only [Int.norm_eq_abs] using norm_le_pi_norm x j
-
 /-- Above the threshold `max C 1 ^ (2 / ε)` for the sup norm of an integer point `x`, the bound
 `C * ‖x‖ ^ (-ε)` is at most the `-(ε / 2)`-th power of the height of `x`. -/
-private theorem mul_norm_rpow_neg_le_mulHeight_rpow_neg [Nonempty ι] {C ε : ℝ} (hε : 0 < ε)
+private theorem mul_norm_rpow_neg_le_mulHeight_rpow_neg {C ε : ℝ} (hε : 0 < ε)
     {x : ι → ℤ} (hx0 : (fun j ↦ (x j : ℚ)) ≠ 0) (hx : max C 1 ^ (2 / ε) ≤ ‖x‖) :
     C * ‖x‖ ^ (-ε) ≤ mulHeight (fun j ↦ (x j : ℚ)) ^ (-(ε / 2)) := by
   have hpos : 0 < ‖x‖ := (Real.rpow_pos_of_pos (by positivity) _).trans_le hx
   have hC : C ≤ ‖x‖ ^ (ε / 2) := calc
     C ≤ max C 1 := le_max_left _ _
     _ = (max C 1 ^ (2 / ε)) ^ (ε / 2) := by
-      rw [← Real.rpow_mul (by positivity), div_mul_div_comm, mul_comm, div_self (by positivity),
-        Real.rpow_one]
+      rw [← Real.rpow_mul (by positivity), show 2 / ε * (ε / 2) = 1 by field_simp, Real.rpow_one]
     _ ≤ ‖x‖ ^ (ε / 2) := Real.rpow_le_rpow (by positivity) hx (by positivity)
   calc C * ‖x‖ ^ (-ε) ≤ ‖x‖ ^ (ε / 2) * ‖x‖ ^ (-ε) :=
         mul_le_mul_of_nonneg_right hC (by positivity)
     _ = ‖x‖ ^ (-(ε / 2)) := by rw [← Real.rpow_add hpos]; ring_nf
     _ ≤ _ := Real.rpow_le_rpow_of_nonpos (zero_lt_one.trans_le (one_le_mulHeight _))
-      (mulHeight_intCast_le_norm hx0) (by linarith)
+      (Rat.mulHeight_le_norm fun h ↦ hx0 (by ext; simp [h])) (by linarith)
 
 variable {K : Type*} [Field K] [NumberField K]
 
@@ -177,7 +164,8 @@ theorem exists_finset_submodule_of_prod_prod_le [Nontrivial ι] (S : Finset ℕ)
   by_cases hx0 : (fun j ↦ (x j : ℚ)) = 0
   · exact ⟨⊥, mem_insert_self _ _, hx0 ▸ zero_mem _⟩
   by_cases hsmall : ‖x‖ < max C 1 ^ (2 / ε)
-  · obtain ⟨W, hW, hxW⟩ := hlines _ hx0 ((mulHeight_intCast_le_norm hx0).trans hsmall.le)
+  · obtain ⟨W, hW, hxW⟩ := hlines _ hx0
+      ((Rat.mulHeight_le_norm fun h ↦ hx0 (by ext; simp [h])).trans hsmall.le)
     exact ⟨W, mem_insert_of_mem (mem_union_right _ hW), hxW⟩
   push Not at hsmall
   obtain ⟨W, hW, hxW⟩ := hcov _ hx0 (fun j ↦ intCast_mem _ _) <|
