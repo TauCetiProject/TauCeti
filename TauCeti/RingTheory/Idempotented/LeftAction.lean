@@ -15,6 +15,11 @@ acts on `H` from the left such that `(u x) y = u (x y)`. An example is a ring `U
 as a left ideal. Then `U` acts on every nondegenerate `H`-module `M`, by `u m = (u e) m` for any
 `e ∈ H` with `e m = m`. This is the only action with `u (x m) = (u x) m` for `x ∈ H`.
 
+The construction generalizes the argument of `CentroidHom.moduleEnd`, the action of the bimodule
+endomorphisms of `H` on `M`, to left multipliers: the value `(u e) m` does not depend on `e`, since
+two elements of `H` have a common local unit, and `x ↦ u x` commutes with right multiplications.
+Bimodule endomorphisms also commute with left multiplications, so they act by `H`-linear maps.
+
 As in `TauCeti.IsNondegenerate`, an `H`-module is a module over the unitization `A ⊕ H`.
 
 ## Main definitions
@@ -26,8 +31,8 @@ As in `TauCeti.IsNondegenerate`, an `H`-module is a module over the unitization 
 * `TauCeti.IsNondegenerate.moduleOfLeftAction_smul`: `u m = (u e) m` if `e m = m`.
 * `TauCeti.IsNondegenerate.moduleOfLeftAction_smul_inr_smul`: `u (x m) = (u x) m`.
 * `TauCeti.IsNondegenerate.moduleOfLeftAction_eq`: uniqueness of the action.
-* `TauCeti.IsNondegenerate.map_moduleOfLeftAction_smul`: homomorphisms of `H`-modules are
-  `U`-linear.
+* `TauCeti.IsNondegenerate.map_moduleOfLeftAction_smul`: maps that commute with the
+  action of `H` commute with the action of `U`.
 -/
 
 public section
@@ -133,7 +138,7 @@ theorem moduleOfLeftAction_eq (hM : IsNondegenerate A H M) (inst : Module U M)
 /-- `(a u) m = a (u m)` for `a ∈ A`, if `A` acts on `U` such that `(a u) x = a (u x)` for
 `x ∈ H`. -/
 theorem isScalarTower_moduleOfLeftAction (hM : IsNondegenerate A H M) [SMul A U]
-    [IsScalarTower A U H] [Module A M] [IsScalarTower A (Unitization A H) M] :
+    [IsScalarTower A U H] [SMul A M] [IsScalarTower A (Unitization A H) M] :
     letI := hM.moduleOfLeftAction U
     IsScalarTower A U M := by
   let _ := hM.moduleOfLeftAction U
@@ -142,10 +147,10 @@ theorem isScalarTower_moduleOfLeftAction (hM : IsNondegenerate A H M) [SMul A U]
     hM.moduleOfLeftAction_smul _ (hM.localUnit_smul m), smul_assoc, Unitization.inr_smul,
     smul_assoc]
 
-/-- An additive map between nondegenerate modules that commutes with the action of `H` commutes with
-the action of `U`. -/
+/-- A map between nondegenerate modules that commutes with the action of `H` commutes with the
+action of `U`. The map need not be additive. -/
 theorem map_moduleOfLeftAction_smul {N : Type*} [AddCommMonoid N] [Module (Unitization A H) N]
-    (hM : IsNondegenerate A H M) (hN : IsNondegenerate A H N) (f : M →+ N)
+    (hM : IsNondegenerate A H M) (hN : IsNondegenerate A H N) (f : M → N)
     (hf : ∀ (x : H) (m : M), f ((x : Unitization A H) • m) = (x : Unitization A H) • f m)
     (u : U) (m : M) :
     letI := hM.moduleOfLeftAction U

@@ -7,7 +7,8 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.ModifiedForm.Basic
 public import TauCeti.RingTheory.Idempotented.LeftAction
-import TauCeti.RingTheory.Idempotents.LocalUnits
+import TauCeti.Algebra.Algebra.Tower
+import TauCeti.RingTheory.Idempotents.Module.LocalUnits
 
 /-!
 # Modules over the modified form
@@ -67,36 +68,32 @@ variable {M : Type*} [AddCommGroup M] [Module R M] [Module (IntegralFormBaseChan
 
 /-- The action of the modified form on a module with a weight grading, as a homomorphism of
 nonunital algebras. -/
-noncomputable def actAlgHom (hG : IsWeightGrading D G) :
+noncomputable def actNonUnitalAlgHom (hG : IsWeightGrading D G) :
     ModifiedForm D R →ₙₐ[R] Module.End R M where
-  toFun x :=
-    { toFun := fun m => hG.act m x
-      map_add' := fun m m' => by rw [map_add, LinearMap.add_apply]
-      map_smul' := fun r m => by rw [map_smul, LinearMap.smul_apply, RingHom.id_apply] }
-  map_smul' r x := LinearMap.ext fun m => LinearMap.map_smul_of_tower (hG.act m) r x
-  map_zero' := LinearMap.ext fun m => map_zero (hG.act m)
-  map_add' x y := LinearMap.ext fun m => map_add (hG.act m) x y
+  toDistribMulActionHom := (LinearMap.restrictScalarsₗ R (IntegralFormBaseChange D R) _ _ R ∘ₗ
+    hG.act).flip.toDistribMulActionHom
   map_mul' x y := LinearMap.ext fun m => hG.act_mul m x y
 
 @[simp]
-theorem actAlgHom_apply (hG : IsWeightGrading D G) (x : ModifiedForm D R) (m : M) :
-    hG.actAlgHom x m = hG.act m x := (rfl)
+theorem actNonUnitalAlgHom_apply (hG : IsWeightGrading D G) (x : ModifiedForm D R) (m : M) :
+    hG.actNonUnitalAlgHom x m = hG.act m x := (rfl)
 
 /-- The module over the modified form attached to a weight grading. -/
 @[implicit_reducible]
 noncomputable def module (hG : IsWeightGrading D G) : Module (Unitization R (ModifiedForm D R)) M :=
-  Module.compHom M (Unitization.lift hG.actAlgHom).toRingHom
+  Module.compHom M (Unitization.lift hG.actNonUnitalAlgHom).toRingHom
 
 /-- `r + x` acts by `r m + x m`. -/
 theorem module_smul (hG : IsWeightGrading D G) (z : Unitization R (ModifiedForm D R)) (m : M) :
     letI := hG.module
     z • m = z.fst • m + hG.act m z.snd := by
   -- the action of `Module.compHom` is by definition that of the image of `z`
-  change Unitization.lift hG.actAlgHom z m = _
+  change Unitization.lift hG.actNonUnitalAlgHom z m = _
   rw [Unitization.lift_apply, NonUnitalAlgHom.toAlgHom_apply, LinearMap.add_apply,
-    Module.algebraMap_end_apply, actAlgHom_apply]
+    Module.algebraMap_end_apply, actNonUnitalAlgHom_apply]
 
 /-- `x ∈ H` acts by the action of the modified form. -/
+@[simp]
 theorem module_inr_smul (hG : IsWeightGrading D G) (x : ModifiedForm D R) (m : M) :
     letI := hG.module
     (x : Unitization R (ModifiedForm D R)) • m = hG.act m x := by
@@ -105,11 +102,8 @@ theorem module_inr_smul (hG : IsWeightGrading D G) (x : ModifiedForm D R) (m : M
 /-- The action of `R` on `M` is the one through the unitization. -/
 theorem isScalarTower_module (hG : IsWeightGrading D G) :
     letI := hG.module
-    IsScalarTower R (Unitization R (ModifiedForm D R)) M := by
-  let _ := hG.module
-  refine ⟨fun r z m => ?_⟩
-  rw [module_smul, module_smul, Unitization.fst_smul, Unitization.snd_smul, smul_add, smul_assoc,
-    LinearMap.map_smul_of_tower]
+    IsScalarTower R (Unitization R (ModifiedForm D R)) M :=
+  (Unitization.lift hG.actNonUnitalAlgHom).isScalarTower_compHom (M := M)
 
 /-- An element has degree `μ` exactly when `1_μ` fixes it. -/
 theorem mem_piece_iff_act_idem (hG : IsWeightGrading D G) {μ : X} {m : M} :
@@ -167,11 +161,12 @@ theorem map_smul_iff_map_act (hG : IsWeightGrading D G) (hG' : IsWeightGrading D
     (f : M →+ M') :
     (∀ (u : IntegralFormBaseChange D R) (m : M), f (u • m) = u • f m) ↔
       ∀ (x : ModifiedForm D R) (m : M), f (hG.act m x) = hG'.act (f m) x := by
-  classical
   refine ⟨fun h x m => hG.map_act hG' { f with map_smul' := h } m x, fun h u m => ?_⟩
-  have hm := hG.act_sum_idem m
-  set e := ∑ μ ∈ (decompose G.piece m).support, ModifiedForm.idem D R μ
-  rw [← hm, ← map_smul, h, map_smul, ← h, hm]
+  let _ := hG.module
+  let _ := hG'.module
+  have key := hG.isNondegenerate.map_moduleOfLeftAction_smul hG'.isNondegenerate f
+    (fun x m => by rw [module_inr_smul, module_inr_smul, h]) u m
+  rwa [hG.moduleOfLeftAction_module, hG'.moduleOfLeftAction_module] at key
 
 end IsWeightGrading
 
@@ -221,7 +216,7 @@ elements fixed by `1_μ`. -/
 noncomputable def weightGrading (hN : IsNondegenerate R (ModifiedForm D R) N) :
     InternalGrading R N X where
   piece μ := (idem D R μ : Unitization R (ModifiedForm D R)) • (⊤ : Submodule R N)
-  isInternal := (isInternal_smul_top_iff (orthogonalIdempotents_inr_idem D R)).2
+  isInternal := (orthogonalIdempotents_inr_idem D R).isInternal_smul_top_iff.2
     (exists_finset_sum_idem_smul hN)
 
 @[simp]
@@ -230,6 +225,7 @@ theorem mem_weightGrading_piece (hN : IsNondegenerate R (ModifiedForm D R) N) {�
   ((orthogonalIdempotents_inr_idem D R).idem μ).mem_smul_top_iff_smul_eq_self
 
 /-- The component of degree `μ` of `n` is `1_μ n`. -/
+@[simp]
 theorem coe_decompose_weightGrading (hN : IsNondegenerate R (ModifiedForm D R) N) (n : N) (μ : X) :
     (decompose (weightGrading hN).piece n μ : N) =
       (idem D R μ : Unitization R (ModifiedForm D R)) • n := by
@@ -237,7 +233,7 @@ theorem coe_decompose_weightGrading (hN : IsNondegenerate R (ModifiedForm D R) N
   let _ : Decomposition fun μ =>
       (idem D R μ : Unitization R (ModifiedForm D R)) • (⊤ : Submodule R N) :=
     (inferInstance : Decomposition (weightGrading hN).piece)
-  exact coe_decompose_smul_top (orthogonalIdempotents_inr_idem D R) n μ
+  exact (orthogonalIdempotents_inr_idem D R).coe_decompose_smul_top n μ
 
 /-- The grading of a nondegenerate module over the modified form is a weight grading, for the action
 of `U_R` of `TauCeti.IsNondegenerate.moduleOfLeftAction`. -/
@@ -255,6 +251,7 @@ theorem isWeightGrading_weightGrading (hN : IsNondegenerate R (ModifiedForm D R)
 
 /-- The action of the modified form on a nondegenerate module is recovered from the weight
 grading. -/
+@[simp]
 theorem act_weightGrading (hN : IsNondegenerate R (ModifiedForm D R) N) (x : ModifiedForm D R)
     (n : N) :
     letI := hN.moduleOfLeftAction (IntegralFormBaseChange D R)
