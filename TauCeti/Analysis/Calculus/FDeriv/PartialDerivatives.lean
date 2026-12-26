@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 
@@ -30,6 +31,8 @@ stay close to `u`.
 
 ## Main results
 
+* `TauCeti.toMatrix'_fderiv_apply`: a matrix entry of a Fréchet derivative is the
+  corresponding one-coordinate derivative.
 * `TauCeti.hasStrictFDerivAt_of_hasDerivAt_piSingle` and
   `TauCeti.contDiffOn_one_of_hasDerivAt_piSingle`: strict differentiability at a point from
   partial derivatives existing nearby and continuous at the point, and `C¹` on an open set from
@@ -56,6 +59,20 @@ public section
 open Filter Metric Set Topology
 
 namespace TauCeti
+
+/-- The matrix entry of a Fréchet derivative on a finite coordinate space is the
+corresponding one-coordinate directional derivative. -/
+theorem toMatrix'_fderiv_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Finite κ]
+    {f : (ι → 𝕜) → (κ → 𝕜)} {x : ι → 𝕜}
+    (hf : DifferentiableAt 𝕜 f x) (r : κ) (j : ι) :
+    LinearMap.toMatrix' (fderiv 𝕜 f x : (ι → 𝕜) →ₗ[𝕜] (κ → 𝕜)) r j =
+      deriv (fun t => f (Function.update x j t) r) (x j) := by
+  let : Fintype κ := Fintype.ofFinite κ
+  have hslice :=
+    (hf.hasFDerivAt.hasLineDerivAt (Pi.single j 1)).hasDerivAt_update
+  simpa [LinearMap.toMatrix'_apply] using
+    (hasDerivAt_pi.mp hslice r).deriv.symm
 
 variable {ι G : Type*} [Fintype ι] [DecidableEq ι] [NormedAddCommGroup G] [NormedSpace ℝ G]
 

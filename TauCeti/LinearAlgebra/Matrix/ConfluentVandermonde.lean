@@ -40,6 +40,8 @@ upper unitriangular, and the jet matrix of the new basis is lower triangular wit
 
 * `Matrix.det_confluentVandermonde`: `det (confluentVandermonde a m) = ∏_{i < j} (a j - a i) ^
   (m i * m j)`; for `a = (1, 0)` and `m = (1, 1)` it is `-1`, which pins the sign.
+* `Matrix.det_confluentVandermonde_two`: the determinant when every node has multiplicity two.
+* `Matrix.abs_det_confluentVandermonde_two`: its absolute value over an ordered ring.
 * `Matrix.confluentVandermonde_map` and `Matrix.confluentVandermonde_mul`: functoriality under
   semiring homomorphisms, and expressing the jet matrix of a family of polynomials of degree below
   `M` as the confluent Vandermonde matrix times their coefficient matrix.
@@ -276,6 +278,26 @@ theorem det_confluentVandermonde (a : Fin r → R) (m : Fin r → ℕ) :
   rw [prod_comm]
   refine prod_congr rfl fun j _ => ?_
   rw [prod_filter]
+
+/-- The confluent Vandermonde determinant at nodes of multiplicity two. -/
+theorem det_confluentVandermonde_two (n : ℕ) (lam : Fin n → R) :
+    (Matrix.confluentVandermonde lam (fun _ => 2)).det =
+      ∏ i : Fin n, ∏ j ∈ Finset.Ioi i, (lam i - lam j) ^ 4 := by
+  rw [Matrix.det_confluentVandermonde]
+  refine Finset.prod_congr rfl fun i _ => ?_
+  rw [← Finset.prod_filter]
+  refine Finset.prod_congr (by ext j; simp) fun j _ => ?_
+  ring
+
+/-- The absolute value of the multiplicity-two confluent Vandermonde determinant. -/
+theorem abs_det_confluentVandermonde_two [LinearOrder R] [IsOrderedRing R]
+    (n : ℕ) (lam : Fin n → R) :
+    |(confluentVandermonde lam (fun _ => 2)).det| =
+      ∏ i : Fin n, ∏ j ∈ Finset.Ioi i, (lam i - lam j) ^ 4 := by
+  rw [det_confluentVandermonde_two, abs_of_nonneg]
+  exact Finset.prod_nonneg fun i _ => Finset.prod_nonneg fun j _ => by
+    convert sq_nonneg ((lam i - lam j) ^ 2) using 1
+    ring
 
 /-- The confluent Vandermonde matrix with ordinary derivatives `D^k (X ^ j) (a i)` in place of
 Hasse derivatives: row `⟨i, k⟩` is `k !` times that of `confluentVandermonde a m`. -/

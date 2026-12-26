@@ -51,6 +51,8 @@ squares.
 
 ## Main results
 
+* `Lagrange.basisDivisor_mul_mul` and `Lagrange.basis_smul`: scaling the nodes composes the
+  divisor or basis polynomial with inverse scaling.
 * `Lagrange.sum_eval_div_sub_mul_eval_derivative_nodal`: for `x` injective on `s`, `deg F < #s`,
   and `c ∉ x '' s`,
   `∑ i ∈ s, F.eval (x i) / ((x i - c) * (derivative (nodal s x)).eval (x i)) =
@@ -184,6 +186,29 @@ noncomputable section
 open Finset Polynomial
 
 namespace Lagrange
+
+/-- Scaling both nodes of a Lagrange divisor composes it with the inverse scaling. -/
+theorem basisDivisor_mul_mul {K : Type*} [Field K] {s x y : K} (hs : s ≠ 0) :
+    basisDivisor (s * x) (s * y) =
+      (basisDivisor x y).comp (Polynomial.C s⁻¹ * Polynomial.X) := by
+  rw [basisDivisor, basisDivisor, Polynomial.mul_comp,
+    Polynomial.sub_comp, Polynomial.C_comp, Polynomial.X_comp]
+  rw [show s * x - s * y = s * (x - y) by ring, mul_inv,
+    Polynomial.C_mul, Polynomial.C_mul, Polynomial.C_comp]
+  calc
+    _ = Polynomial.C (x - y)⁻¹ *
+        (Polynomial.C s⁻¹ * Polynomial.X - (Polynomial.C s⁻¹ * Polynomial.C s) *
+          Polynomial.C y) := by ring
+    _ = _ := by rw [← Polynomial.C_mul, inv_mul_cancel₀ hs, map_one, one_mul]
+
+/-- Scaling Lagrange nodes composes the basis polynomial with the inverse scaling. -/
+theorem basis_smul {K ι : Type*} [Field K] [DecidableEq ι]
+    {s : Finset ι} {c : K} (hc : c ≠ 0) (lam : ι → K) (k : ι) :
+    Lagrange.basis s (c • lam) k =
+      (Lagrange.basis s lam k).comp (Polynomial.C c⁻¹ * Polynomial.X) := by
+  simp only [Lagrange.basis, Pi.smul_apply, smul_eq_mul]
+  rw [Polynomial.prod_comp]
+  exact Finset.prod_congr rfl fun j _ => basisDivisor_mul_mul hc
 
 section Ring
 

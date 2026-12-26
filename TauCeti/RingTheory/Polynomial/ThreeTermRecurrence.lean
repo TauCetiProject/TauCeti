@@ -381,18 +381,19 @@ variable {R S : Type*} [CommRing R] [CommRing S]
 
 /-- The truncated Jacobi (tridiagonal) matrix `J_n` with diagonal `b₀, …, b_{n-1}`, entries `a_i`
 at `(i, i + 1)` above the diagonal and `c_i` at `(i, i - 1)` below it (DLMF 18.2.18). -/
-noncomputable def jacobiMatrix (a b c : ℕ → R) (n : ℕ) : Matrix (Fin n) (Fin n) R :=
+def jacobiMatrix {T : Type*} [Zero T] (a b c : ℕ → T) (n : ℕ) :
+    Matrix (Fin n) (Fin n) T :=
   Matrix.of fun i j ↦
     if (j : ℕ) = i then b i else if (j : ℕ) = i + 1 then a i else if (i : ℕ) = j + 1 then c i
     else 0
 
-variable (a b c : ℕ → R)
-
-theorem jacobiMatrix_apply {n : ℕ} (i j : Fin n) :
+theorem jacobiMatrix_apply {T : Type*} [Zero T] {n : ℕ} (a b c : ℕ → T) (i j : Fin n) :
     jacobiMatrix a b c n i j =
       if (j : ℕ) = i then b i else if (j : ℕ) = i + 1 then a i else if (i : ℕ) = j + 1 then c i
       else 0 :=
   (rfl)
+
+variable {T : Type*} [Zero T] (a b c : ℕ → T)
 
 @[simp]
 theorem jacobiMatrix_apply_self {n : ℕ} (i : Fin n) : jacobiMatrix a b c n i i = b i := by
@@ -416,7 +417,7 @@ theorem jacobiMatrix_apply_eq_zero {n : ℕ} {i j : Fin n} (h : (i : ℕ) + 1 < 
 variable {a b c} in
 /-- The Jacobi matrix `J_n` depends only on `a_k` for `k + 1 < n`, on `b_k` for `k < n` and on
 `c_k` for `1 ≤ k < n`. -/
-theorem jacobiMatrix_congr {a' b' c' : ℕ → R} {n : ℕ} (ha : ∀ k, k + 1 < n → a k = a' k)
+theorem jacobiMatrix_congr {a' b' c' : ℕ → T} {n : ℕ} (ha : ∀ k, k + 1 < n → a k = a' k)
     (hb : ∀ k < n, b k = b' k) (hc : ∀ k, 1 ≤ k → k < n → c k = c' k) :
     jacobiMatrix a b c n = jacobiMatrix a' b' c' n := by
   ext i j
@@ -428,6 +429,8 @@ theorem jacobiMatrix_congr {a' b' c' : ℕ → R} {n : ℕ} (ha : ∀ k, k + 1 <
   · rw [jacobiMatrix_apply_subdiag _ _ _ h₁, jacobiMatrix_apply_subdiag _ _ _ h₁,
       hc i (by omega) i.isLt]
   · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁, jacobiMatrix_apply_eq_zero _ _ _ h₁]
+
+variable (a b c : ℕ → R)
 
 /-- The sum of two Jacobi matrices is the Jacobi matrix of the sums of their entries. -/
 @[simp]
@@ -466,13 +469,7 @@ theorem smul_one_eq_jacobiMatrix (n : ℕ) (μ : R) :
   · have h' : (j : ℕ) ≠ i := fun h'' ↦ h (Fin.ext h''.symm)
     simp [h, h']
 
-/-- Jacobi matrices commute with ring homomorphisms applied to their entries. -/
-@[simp]
-theorem jacobiMatrix_map (f : R →+* S) (n : ℕ) :
-    (jacobiMatrix a b c n).map f = jacobiMatrix (f ∘ a) (f ∘ b) (f ∘ c) n := by
-  ext i j
-  simp only [Matrix.map_apply, jacobiMatrix_apply]
-  split_ifs <;> simp
+variable {T : Type*} [Zero T] (a b c : ℕ → T)
 
 /-- The transpose of a Jacobi matrix is the Jacobi matrix with the same diagonal and the
 off-diagonal entries exchanged: `c_{k+1}` at `(k, k + 1)` and `a_{k-1}` at `(k, k - 1)`. -/
@@ -505,6 +502,16 @@ theorem isSymm_jacobiMatrix_iff {n : ℕ} :
     · rw [jacobiMatrix_apply_superdiag _ _ _ h₁, jacobiMatrix_apply_subdiag _ _ _ h₁,
         h _ (by omega) i.isLt, h₁, Nat.add_sub_cancel]
     · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁.symm, jacobiMatrix_apply_eq_zero _ _ _ h₁]
+
+/-- Jacobi matrices commute with ring homomorphisms applied to their entries. -/
+@[simp]
+theorem jacobiMatrix_map (a b c : ℕ → R) (f : R →+* S) (n : ℕ) :
+    (jacobiMatrix a b c n).map f = jacobiMatrix (f ∘ a) (f ∘ b) (f ∘ c) n := by
+  ext i j
+  simp only [Matrix.map_apply, jacobiMatrix_apply]
+  split_ifs <;> simp
+
+variable (a b c : ℕ → R)
 
 /-- The Jacobi matrix with `d_{k+1}` at both `(k, k + 1)` and `(k + 1, k)`, that is with the
 entries `k ↦ d_{k+1}` above the diagonal and `d` below it, is symmetric. -/
