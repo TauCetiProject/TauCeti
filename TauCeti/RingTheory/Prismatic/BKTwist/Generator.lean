@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Prismatic.BKTwist.Transversal
-import Mathlib.Algebra.GroupWithZero.Action.Regular
 import TauCeti.RingTheory.Ideal.Cotangent.Span
 import TauCeti.RingTheory.Prismatic.Transversal.Complete
 
@@ -43,8 +42,8 @@ element `TauCeti.Prism.IsTransversal.qIntegerTwist` given by the classes of the 
 
 * `TauCeti.Prism.IsTransversal.exists_span_twistProj_eq_top_iff`: some `e ∈ A{1}` has projections
   generating every `I_r / I_r ^ 2` if and only if `I` is principal.
-* `TauCeti.Prism.IsTransversal.free_twist`: the Breuil–Kisin twist of an orientable transversal
-  prism is a free module.
+* `TauCeti.Prism.IsTransversal.free_twist`, `TauCeti.Prism.IsTransversal.invertible_twist`: the
+  Breuil–Kisin twist of an orientable transversal prism is a free, and invertible, module.
 * `TauCeti.Prism.IsTransversal.ker_twistProj`: for orientable `(A, I)`, the kernel of `π_r` is
   `I_r A{1}`.
 * `TauCeti.Prism.IsTransversal.span_twistProj_qIntegerTwist`: the projections of the
@@ -68,24 +67,17 @@ variable {p : ℕ} [Fact p.Prime] {B : Type u} [CommRing B] [DeltaRing p B] {P :
   (hP : P.IsTransversal)
 include hP
 
-/-- If `y` generates `I_r / I_r ^ 2`, then only the elements of `I_r` kill `y`: by Nakayama's lemma
-a lift of `y` generates `I_r`, and it is a nonzerodivisor since `I_r` is faithful. -/
+/-- If `y` generates `I_r / I_r ^ 2`, then only the elements of `I_r` kill `y`, as `I_r` is
+finitely generated, faithful and in the Jacobson radical
+(`Ideal.annihilator_cotangent_eq_of_span_eq_top`). -/
 private theorem mem_Ir_of_smul_eq_zero {r : ℕ} {y : (Ir (frobenius p B) P.ideal r).Cotangent}
     (hy : span B {y} = ⊤) {a : B} (ha : a • y = 0) : a ∈ Ir (frobenius p B) P.ideal r := by
   rcases Nat.eq_zero_or_pos r with rfl | hr
   · rw [Ir_zero]
     exact Submodule.mem_top
-  obtain ⟨x, rfl⟩ := toCotangent_surjective _ y
-  have hIx := eq_span_singleton_of_span_toCotangent_eq_top _ (fg_Ir _ P.fg_ideal r)
-    ((Ir_le _ _ hr).trans P.ideal_le_jacobson) hy
-  have hx : IsSMulRegular B (x : B) := IsSMulRegular.of_right_eq_zero_of_smul fun z hz ↦ by
-    have hJ := Module.annihilator_eq_bot.mpr (hP.faithfulSMul_Ir r)
-    refine (Submodule.mem_bot B).mp (hJ ▸ Module.mem_annihilator.mpr fun w ↦ Subtype.ext ?_)
-    obtain ⟨c, hc⟩ := mem_span_singleton'.mp (hIx.le w.property)
-    rw [smul_eq_mul] at hz
-    simp only [Submodule.coe_smul, smul_eq_mul, Submodule.coe_zero, ← hc]
-    linear_combination c * hz
-  rw [← annihilator_cotangent_eq_of_eq_span_singleton _ hIx hx, ← annihilator_top, ← hy]
+  have := hP.faithfulSMul_Ir r
+  rw [← annihilator_cotangent_eq_of_span_eq_top _ (fg_Ir _ P.fg_ideal r)
+    ((Ir_le _ _ hr).trans P.ideal_le_jacobson) hy, ← annihilator_top, ← hy]
   exact (mem_annihilator_span_singleton _ a).mpr ha
 
 omit hP in
@@ -100,13 +92,16 @@ section Generator
 variable (e : hP.twist) (he : ∀ r, span B {hP.twistProj r e} = ⊤)
 include he
 
-private theorem smul_twist_injective : Function.Injective fun a : B ↦ a • e := by
-  refine (injective_iff_map_eq_zero (LinearMap.toSpanSingleton B _ e)).mpr fun a ha ↦ ?_
+private theorem toSpanSingleton_twist_injective :
+    Function.Injective (LinearMap.toSpanSingleton B _ e) := by
+  refine (injective_iff_map_eq_zero _).mpr fun a ha ↦ ?_
+  rw [LinearMap.toSpanSingleton_apply] at ha
   refine (hP.isCompleteFiltration_Ir).eq_zero_of_forall_mem a fun r ↦
     hP.mem_Ir_of_smul_eq_zero (he r) ?_
-  rw [← map_smul, show a • e = 0 from ha, map_zero]
+  rw [← map_smul, ha, map_zero]
 
-private theorem smul_twist_surjective : Function.Surjective fun a : B ↦ a • e := by
+private theorem toSpanSingleton_twist_surjective :
+    Function.Surjective (LinearMap.toSpanSingleton B _ e) := by
   intro x
   -- Write `π_r x = a_r π_r e`; the `a_r` are compatible modulo the `I_r`, and a limit `a` of
   -- them has `π_r (a e) = π_r x` for all `r`.
@@ -117,24 +112,34 @@ private theorem smul_twist_surjective : Function.Surjective fun a : B ↦ a • 
     rw [sub_smul, ha r, ← hP.cotangentTransition_twistProj r e, ← map_smul, ha (r + 1),
       cotangentTransition_twistProj, sub_self]
   refine ⟨L, hP.twist_ext fun r ↦ ?_⟩
-  rw [map_smul, ← sub_add_cancel L (a r), add_smul, Cotangent.smul_eq_zero_of_mem (hL r), zero_add,
-    ha]
+  rw [LinearMap.toSpanSingleton_apply, map_smul, ← sub_add_cancel L (a r), add_smul,
+    Cotangent.smul_eq_zero_of_mem (hL r), zero_add, ha]
 
 /-- If the projections of `e ∈ A{1}` generate every conormal module `I_r / I_r ^ 2`, then
 `a ↦ a e` is an isomorphism from `A` onto the Breuil–Kisin twist `A{1}`: `e` is a basis of
 `A{1}`. -/
 noncomputable def twistEquivOfSpan : B ≃ₗ[B] hP.twist :=
   LinearEquiv.ofBijective (LinearMap.toSpanSingleton B _ e)
-    ⟨hP.smul_twist_injective e he, hP.smul_twist_surjective e he⟩
+    ⟨hP.toSpanSingleton_twist_injective e he, hP.toSpanSingleton_twist_surjective e he⟩
 
 @[simp]
-theorem twistEquivOfSpan_apply (a : B) : hP.twistEquivOfSpan e he a = a • e :=
-  (rfl)
+theorem twistEquivOfSpan_apply (a : B) : hP.twistEquivOfSpan e he a = a • e := by
+  unfold twistEquivOfSpan
+  exact LinearMap.toSpanSingleton_apply ..
 
 @[simp]
 theorem twistEquivOfSpan_symm_smul (x : hP.twist) :
     (hP.twistEquivOfSpan e he).symm x • e = x := by
   rw [← twistEquivOfSpan_apply hP e he, LinearEquiv.apply_symm_apply]
+
+/-- The coordinate of `a • e` in the basis `e` is `a`. Not a simp lemma: `simp` already proves it
+from `map_smul` and `TauCeti.Prism.IsTransversal.twistEquivOfSpan_symm_self`. -/
+theorem twistEquivOfSpan_symm_apply_smul (a : B) : (hP.twistEquivOfSpan e he).symm (a • e) = a := by
+  rw [← twistEquivOfSpan_apply hP e he, LinearEquiv.symm_apply_apply]
+
+@[simp]
+theorem twistEquivOfSpan_symm_self : (hP.twistEquivOfSpan e he).symm e = 1 := by
+  simpa using hP.twistEquivOfSpan_symm_apply_smul e he 1
 
 end Generator
 
@@ -203,6 +208,12 @@ one, by `TauCeti.Prism.IsTransversal.twistEquivOfSpan`). -/
 theorem free_twist (hO : P.IsOrientable) : Module.Free B hP.twist :=
   have ⟨e, he⟩ := hP.exists_span_twistProj_eq_top_iff.mpr hO
   Module.Free.of_equiv (hP.twistEquivOfSpan e he)
+
+/-- The Breuil–Kisin twist `A{1}` of an orientable transversal prism is an invertible
+`A`-module, being free of rank one by `TauCeti.Prism.IsTransversal.twistEquivOfSpan`. -/
+theorem invertible_twist (hO : P.IsOrientable) : Module.Invertible B hP.twist :=
+  have ⟨e, he⟩ := hP.exists_span_twistProj_eq_top_iff.mpr hO
+  .congr (hP.twistEquivOfSpan e he)
 
 /-- For an orientable transversal prism, the kernel of the projection `π_r : A{1} → I_r / I_r ^ 2`
 is `I_r A{1}`. -/

@@ -23,8 +23,9 @@ Noetherian ring with two minimal primes, as in `IsLocalRing.isDomain_of_isIntegr
 
 A nilpotent ideal of a nontrivial ring, at the other extreme, kills a nonzero element: its last
 nonzero power does. By contrast, if no nonzero element kills an ideal, then none kills a power of
-it; this applies to invertible ideals. For a submodule and its quotient, the product of their
-annihilators annihilates the ambient module.
+it; this applies to invertible ideals. A product of faithful ideals is faithful, and a generator
+of a faithful principal ideal is a nonzerodivisor. For a submodule and its quotient, the product
+of their annihilators annihilates the ambient module.
 
 ## Main results
 
@@ -33,6 +34,9 @@ annihilators annihilates the ambient module.
 * `Ideal.exists_ne_zero_forall_mul_eq_zero_of_isNilpotent`: a nilpotent ideal of a nontrivial
   ring kills a nonzero element.
 * `Ideal.annihilator_pow_eq_bot`: the powers of a faithful ideal have zero annihilator.
+* `Ideal.faithfulSMul_mul`: a product of faithful ideals is faithful.
+* `Ideal.isSMulRegular_of_faithfulSMul_of_eq_span_singleton`: a generator of a faithful principal
+  ideal is a nonzerodivisor.
 * `Submodule.annihilator_mul_annihilator_quotient_le`: the product of annihilators in an extension.
 -/
 
@@ -85,6 +89,25 @@ theorem Ideal.annihilator_pow_eq_bot {R : Type*} [CommSemiring R] (I : Ideal R) 
     refine ih _ fun c hc ↦ ?_
     rw [smul_assoc]
     exact hb _ (pow_succ' I n ▸ Ideal.mul_mem_mul a.property hc)
+
+/-- A product of two faithful ideals is faithful: if `z₁ • (a b) = z₂ • (a b)` for all `a ∈ I` and
+`b ∈ J`, then `z₁ a = z₂ a` for all `a ∈ I`, by faithfulness of `J`, and so `z₁ = z₂`. -/
+theorem Ideal.faithfulSMul_mul {R : Type*} [CommSemiring R] (I J : Ideal R) [FaithfulSMul R I]
+    [FaithfulSMul R J] : FaithfulSMul R ↥(I * J) := by
+  refine ⟨fun {z₁ z₂} h ↦ FaithfulSMul.eq_of_smul_eq_smul (α := I) fun a ↦ Subtype.ext ?_⟩
+  have ha : z₁ * a = z₂ * a := FaithfulSMul.eq_of_smul_eq_smul (α := J) fun b ↦ Subtype.ext <| by
+    have h := congrArg Subtype.val (h ⟨a * b, Ideal.mul_mem_mul a.property b.property⟩)
+    simpa only [Submodule.coe_smul, smul_eq_mul, mul_assoc] using h
+  simpa only [Submodule.coe_smul, smul_eq_mul] using ha
+
+/-- A generator `x` of a faithful principal ideal `J = (x)` is a nonzerodivisor. -/
+theorem Ideal.isSMulRegular_of_faithfulSMul_of_eq_span_singleton {R : Type*} [CommSemiring R]
+    {J : Ideal R} [FaithfulSMul R J] {x : R} (h : J = Ideal.span {x}) : IsSMulRegular R x :=
+  fun a b (hab : x * a = x * b) ↦ FaithfulSMul.eq_of_smul_eq_smul (α := J) fun w ↦ Subtype.ext <| by
+    have hw : (w : R) ∈ Ideal.span {x} := h ▸ w.property
+    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp hw
+    simp only [Submodule.coe_smul, smul_eq_mul, ← hc]
+    rw [mul_left_comm, mul_comm a, hab, mul_comm x, mul_left_comm]
 
 /-- The product of the annihilators of a submodule and its quotient annihilates the
 ambient module. -/

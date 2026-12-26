@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Prismatic.Prism
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.Order.Lattice.Nat
 import Mathlib.RingTheory.Flat.Localization
+import TauCeti.RingTheory.Ideal.Annihilator
 import TauCeti.RingTheory.Ideal.Dual
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Regular
@@ -495,25 +496,16 @@ theorem faithfulSMul_frobeniusIdeal (k : ℕ) :
   linear_combination hzJ y y.property
 
 /-- For a transversal prism `(B, I)`, each ideal `I_r = I · φ(I) B ⋯ φ^(r - 1)(I) B` is a faithful
-`B`-module, since each of its factors `φ^s(I) B` is. -/
+`B`-module, since each of its factors `φ^s(I) B` is (`Ideal.faithfulSMul_mul`). -/
 theorem faithfulSMul_Ir (r : ℕ) : FaithfulSMul B (Ir (frobenius p B) P.ideal r) := by
-  rw [← Module.annihilator_eq_bot, eq_bot_iff]
   induction r with
   | zero =>
-    intro z hz
-    simpa using congrArg Subtype.val
-      (Module.mem_annihilator.mp hz ⟨1, by rw [Ir_zero]; exact Submodule.mem_top⟩)
+    rw [Ir_zero]
+    exact ⟨fun h ↦ by simpa using congrArg Subtype.val (h ⟨1, Submodule.mem_top⟩)⟩
   | succ r ih =>
-    -- If `z` kills `I_(r + 1) = I_r φ^r(I) B`, then `z y` kills `φ^r(I) B` for each `y ∈ I_r`.
-    intro z hz
-    have hJ := Module.annihilator_eq_bot.mpr (hP.faithfulSMul_frobeniusIdeal r)
-    refine ih (Module.mem_annihilator.mpr fun y ↦ Subtype.ext ?_)
-    have hzy : z * y ∈ Module.annihilator B (frobeniusIdeal (frobenius p B) P.ideal r) :=
-      Module.mem_annihilator.mpr fun w ↦ Subtype.ext <| by
-        have h := congrArg Subtype.val <| Module.mem_annihilator.mp hz
-          ⟨y * w, by rw [Ir_succ]; exact mul_mem_mul y.property w.property⟩
-        simpa [mul_assoc] using h
-    simpa [hJ] using hzy
+    have := hP.faithfulSMul_frobeniusIdeal r
+    rw [Ir_succ]
+    exact Ideal.faithfulSMul_mul _ _
 
 /-- Near each maximal ideal `m` of a transversal prism, the transversal chain generating the ideals
 `φ^k(I) B_m` consists of nonzerodivisors. -/
