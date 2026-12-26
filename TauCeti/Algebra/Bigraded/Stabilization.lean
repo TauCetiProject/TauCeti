@@ -97,6 +97,9 @@ exposing the quotient and choice implementations downstream.
 one in bidegree `(-1, -1)`. -/
 noncomputable def W : Series := 1 + single (-1, -1) 1
 
+/-- `W` is the sum of the monomials of bidegrees `(0, 0)` and `(-1, -1)`. -/
+theorem W_def : W = 1 + single (-1, -1) 1 := (rfl)
+
 /-- The coefficient of `W` in bidegree `(0, 0)`. -/
 @[simp]
 theorem coeff_W_zero : W.coeff 0 = 1 := by
@@ -176,6 +179,10 @@ section StablyEquiv
 /-- Two bigraded vector spaces are stably equivalent when they become isomorphic after tensoring
 each with some number of copies of `W`. -/
 def IsStablyEquiv (P Q : Series) : Prop := ∃ i j : ℕ, P * W ^ i = Q * W ^ j
+
+/-- Unfolding stable equivalence of series. -/
+theorem isStablyEquiv_iff {P Q : Series} : IsStablyEquiv P Q ↔ ∃ i j : ℕ, P * W ^ i = Q * W ^ j :=
+  Iff.rfl
 
 /-- Stable equivalence is reflexive. -/
 @[refl]

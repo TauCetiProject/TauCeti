@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.UniformOn
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
+import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Measure.Support
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Convolution of measures on a countable group or monoid
@@ -19,7 +22,9 @@ multiplication, then has the familiar discrete formula
 `(μ ∗ₘ ν) {g} = ∑' x, μ {x} * ν {x⁻¹ * g}`
 
 (`MeasureTheory.Measure.mconv_apply_singleton`), with the finite-sum form for the real masses of
-finite measures on a finite group (`MeasureTheory.Measure.measureReal_mconv_singleton`).
+finite measures on a finite group (`MeasureTheory.Measure.measureReal_mconv_singleton`). On a
+finite group the walk with uniform steps gives mass `1 / |G|` to every point at every positive time
+(`MeasureTheory.Measure.measureReal_mconvolutionPower_uniformOn_univ_singleton`).
 
 As a consequence, masses constant on conjugacy classes are preserved by convolution
 (`MeasureTheory.Measure.mconv_apply_singleton_conj`) and hence by convolution powers
@@ -192,6 +197,18 @@ theorem measureReal_mconv_singleton (μ ν : Measure G) [IsFiniteMeasure μ] [Is
   rw [measureReal_def, mconv_apply_singleton, tsum_fintype,
     ENNReal.toReal_sum fun x _ => ENNReal.mul_ne_top (measure_ne_top _ _) (measure_ne_top _ _)]
   simp [measureReal_def]
+
+/-- On a finite group, the walk with uniform steps gives mass `1 / |G|` to every point at every
+positive time. -/
+@[to_additive measureReal_convolutionPower_uniformOn_univ_singleton
+  /-- On a finite additive group, the walk with uniform steps gives mass `1 / |G|` to every point at
+  every positive time. -/]
+theorem measureReal_mconvolutionPower_uniformOn_univ_singleton {n : ℕ} (hn : n ≠ 0) (g : G) :
+    ((ProbabilityTheory.uniformOn (Set.univ : Set G)).mconvolutionPower n).real {g} =
+      (Fintype.card G : ℝ)⁻¹ := by
+  rw [mconvolutionPower_eq_self_of_isMulLeftInvariant _ hn, measureReal_def,
+    ProbabilityTheory.uniformOn_univ]
+  simp
 
 end Group
 

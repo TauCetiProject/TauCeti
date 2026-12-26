@@ -173,11 +173,8 @@ private theorem exists_hasFDerivAt_coreReading_unknotSolidTorus :
         L 0 ∧
         L (1, 0) = EuclideanSpace.single 2 1 ∧ L (I, 0) = EuclideanSpace.single 3 1 ∧
           L (0, 1) = EuclideanSpace.single 1 1 := by
-  -- The reading is `A ∘ F` near the origin, for the linear isometry `A : ℂ × ℂ → ℝ⁴` and
+  -- The reading is `complexProdL ∘ F` near the origin, for
   -- `F (u, t) = (√(1 + ‖u‖ ^ 2))⁻¹ • (exp (t i), u)`.
-  let A : ℂ × ℂ →L[ℝ] EuclideanSpace ℝ (Fin 4) :=
-    complexProdToEuclideanFour.toContinuousLinearEquiv.toContinuousLinearMap ∘L
-      (WithLp.prodContinuousLinearEquiv 2 ℝ ℂ ℂ).symm.toContinuousLinearMap
   let c : ℂ × ℝ → ℝ := fun v ↦ (√(1 + ‖v.1‖ ^ 2))⁻¹
   let G : ℂ × ℝ → ℂ × ℂ := fun v ↦ (exp ((v.2 : ℂ) * I), v.1)
   have hsq : HasFDerivAt (fun v : ℂ × ℝ ↦ √(1 + ‖v.1‖ ^ 2)) _ (0 : ℂ × ℝ) :=
@@ -186,15 +183,15 @@ private theorem exists_hasFDerivAt_coreReading_unknotSolidTorus :
     (hasFDerivAt_inv (𝕜 := ℝ) (by positivity)).comp (0 : ℂ × ℝ) hsq
   have hG : HasFDerivAt G _ (0 : ℂ × ℝ) :=
     ((((ofRealCLM.hasFDerivAt).comp _ hasFDerivAt_snd).mul_const I).cexp).prodMk hasFDerivAt_fst
-  have hF := A.hasFDerivAt.comp (0 : ℂ × ℝ) (hc.smul hG)
+  have hF := complexProdL.hasFDerivAt.comp (0 : ℂ × ℝ) (hc.smul hG)
   refine ⟨_, hF.congr_of_eventuallyEq ?_, ?_, ?_, ?_⟩
   · filter_upwards [SolidTorus.eventually_coreReading_eq
       fun q ↦ (unknotSolidTorus q : EuclideanSpace ℝ (Fin 4))] with v ⟨hv, heq⟩
     rw [heq, coe_unknotSolidTorus_apply]
-    simp [A, c, G, Circle.coe_exp]
+    simp [c, G, Circle.coe_exp]
   all_goals
     ext i
-    fin_cases i <;> simp [A, c, G]
+    fin_cases i <;> simp [c, G]
 
 /-- In the standard orientation of `ℝ⁴`, the basis `(e₁, e₃, e₄, e₂)` is positive: its
 determinant is `1`. -/

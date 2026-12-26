@@ -245,10 +245,6 @@ theorem isZFinite_iff_of_iso {V W : SmoothRep.{w} A G} (e : V ≅ W) :
   exact finite_centerInvariants_of_surjective e.hom hf K fun y hy ↦
     ⟨e.inv.hom.hom y, hom_mem_centerInvariants e.inv hy, h y⟩
 
-/-- A representation on the zero module is Z-finite. -/
-theorem isZFinite_of_subsingleton (V : SmoothRep.{w} A G) [Subsingleton V.obj] : V.IsZFinite :=
-  ⟨inferInstance, fun _ _ ↦ inferInstance⟩
-
 /-- An admissible representation whose image `Z_V` of the smooth centre is of finite type is
 Z-finite. -/
 theorem isZFinite_of_isAdmissible (V : SmoothRep.{w} A G) [V.obj.ρ.IsAdmissible]
@@ -263,6 +259,10 @@ theorem isZFinite_of_isAdmissible (V : SmoothRep.{w} A G) [V.obj.ρ.IsAdmissible
   have : Module.Finite A (V.centerInvariants K) :=
     Module.Finite.of_surjective e fun x ↦ ⟨⟨x.val, x.property⟩, rfl⟩
   exact Module.Finite.of_restrictScalars_finite A _ _
+
+/-- A representation on the zero module is Z-finite. -/
+theorem isZFinite_of_subsingleton (V : SmoothRep.{w} A G) [Subsingleton V.obj] : V.IsZFinite :=
+  isZFinite_of_isAdmissible V
 
 /-- On a trivial representation every vector is invariant. -/
 @[simp]
@@ -291,11 +291,8 @@ theorem isZFinite_iff_finite_of_isTrivial [SeparatelyContinuousMul G]
     rw [centerInvariants_eq_top] at this
     have : Module.Finite V.centerImage V.obj := Module.Finite.equiv Submodule.topEquiv
     exact Module.Finite.trans V.centerImage V.obj
-  · intro h
-    have : Module.Finite V.centerImage V.obj := Module.Finite.of_restrictScalars_finite A _ _
-    refine ⟨inferInstance, fun K _ ↦ ?_⟩
-    rw [centerInvariants_eq_top]
-    exact Module.Finite.equiv Submodule.topEquiv.symm
+  · intro _
+    exact isZFinite_of_isAdmissible V
 
 /-- The countable direct sum of trivial `ℚ`-lines of the trivial group is not Z-finite. -/
 example : ¬ (of (Representation.trivial ℚ PUnit.{1} (ℕ →₀ ℚ))).IsZFinite := fun h ↦ by

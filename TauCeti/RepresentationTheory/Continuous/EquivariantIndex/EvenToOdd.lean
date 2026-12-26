@@ -338,7 +338,6 @@ theorem equivariantIndex_graphSndIntertwiningMap_eq_evenToOddEquivariantIndex
   have := (kerEquivKerInfEigenspaceOne hΓ he hK hDs).symm.finiteDimensional
   have := (kerAdjointEquivKerInfEigenspaceNegOne hΓ he hK hDs).symm.finiteDimensional
   rw [equivariantIndex_graphSndIntertwiningMap hK'
-      (isClosed_of_forall_mem_graph_iff hK hDs.isClosed)
       (dense_domain_of_forall_mem_graph_iff hΓ he hK hDs) hσu hτu
       (toContinuousLinearMap_graphSndIntertwiningMap hK' ▸
         isFredholm_graphSnd_of_forall_mem_graph_iff hΓ he hK hDs hF) hσ hτ,

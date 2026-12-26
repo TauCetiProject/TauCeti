@@ -19,7 +19,7 @@ source colours `c`, multiplies by `p`, applies the crossings of `ω`, and places
 in the summand with colours `c ∘ (wordProd ω)⁻¹`. Thus it is the operator of a normal form
 `ψ_ω p(y) e(c)`, with the polynomial on the right of the crossings.
 
-For the ordered factors `Parameters.crossingFactor` of a parameter family, these operators,
+For any factorization of the parameter polynomials, these operators,
 with one reduced word for each permutation and monomials for `p`,
 are linearly independent over any commutative coefficient ring.
 The reduced words may be chosen separately for each source sequence. This is the operator
@@ -99,20 +99,21 @@ private theorem crossingWordExpansion_single [DecidableEq I]
     simp [LinearMap.lsum_apply, polynomialCrossingWordTerm_apply, Pi.single_eq_of_ne hc]
   · simp
 
-private theorem crossingWordExpansion_injective [LinearOrder I]
-    {A : SymmetrizableDatum I} (P : Parameters A k)
+private theorem crossingWordExpansion_injective [DecidableEq I]
+    {A : SymmetrizableDatum I} (P : Parameters A k) (F : I → I → MvPolynomial (Fin 2) k)
+    (hF : ∀ i j, i ≠ j → F i j * rename (Equiv.swap 0 1) (F j i) = P.Q i j)
     (ω : (Fin n → I) → Equiv.Perm (Fin n) → List (Fin (n - 1)))
     (hω : ∀ c w, (permCoxeterSystem n).IsReduced (ω c w))
     (hprod : ∀ c w, (permCoxeterSystem n).wordProd (ω c w) = w) :
-    Function.Injective (crossingWordExpansion P.crossingFactor ω) := by
+    Function.Injective (crossingWordExpansion F ω) := by
   classical
-  apply (crossingWordExpansion P.crossingFactor ω).ker_eq_bot.mp
+  apply (crossingWordExpansion F ω).ker_eq_bot.mp
   rw [LinearMap.ker_eq_bot']
   intro g hg
   apply Finsupp.ext
   intro c
   funext w
-  apply (P.sum_polynomialCrossingWord_mul_eq_zero_iff
+  apply (P.sum_polynomialCrossingWord_mul_eq_zero_iff F hF
     (ω c) (hω c) (hprod c) c (g c)).mp ?_ w
   intro f
   let targets : Finset (Fin n → I) :=
@@ -124,22 +125,23 @@ private theorem crossingWordExpansion_injective [LinearOrder I]
   rw [Finset.sum_comm] at h
   simpa [targets] using h
 
-/-- For the ordered parameter factors, monomials on source summands followed by crossings
-are independent as operators, with one chosen reduced expression for each permutation and
-source sequence. -/
-theorem Parameters.linearIndependent_polynomialCrossingWordTerm [LinearOrder I]
-    {A : SymmetrizableDatum I} (P : Parameters A k)
+/-- For any factorization of the parameter polynomials, monomials on source summands followed by
+crossings are independent as operators, with one chosen reduced expression for each permutation
+and source sequence. -/
+theorem Parameters.linearIndependent_polynomialCrossingWordTerm [DecidableEq I]
+    {A : SymmetrizableDatum I} (P : Parameters A k) (F : I → I → MvPolynomial (Fin 2) k)
+    (hF : ∀ i j, i ≠ j → F i j * rename (Equiv.swap 0 1) (F j i) = P.Q i j)
     (ω : (Fin n → I) → Equiv.Perm (Fin n) → List (Fin (n - 1)))
     (hω : ∀ c w, (permCoxeterSystem n).IsReduced (ω c w))
     (hprod : ∀ c w, (permCoxeterSystem n).wordProd (ω c w) = w) :
     LinearIndependent k (fun b : Σ _ : Fin n → I, Σ _ : Equiv.Perm (Fin n), Fin n →₀ ℕ =>
-      polynomialCrossingWordTerm P.crossingFactor (ω b.1 b.2.1) b.1
+      polynomialCrossingWordTerm F (ω b.1 b.2.1) b.1
         (monomial b.2.2 1)) := by
   classical
   let B := Finsupp.basis fun _ : Fin n → I =>
     Pi.basis fun _ : Equiv.Perm (Fin n) => MvPolynomial.basisMonomials (Fin n) k
-  have h := B.linearIndependent.map' (crossingWordExpansion P.crossingFactor ω)
-    (LinearMap.ker_eq_bot.mpr (crossingWordExpansion_injective P ω hω hprod))
+  have h := B.linearIndependent.map' (crossingWordExpansion F ω)
+    (LinearMap.ker_eq_bot.mpr (crossingWordExpansion_injective P F hF ω hω hprod))
   convert h using 1
   funext b
   simp only [B, Function.comp_apply, Finsupp.coe_basis, Pi.basis_apply,

@@ -125,7 +125,7 @@ theorem orthogonalNormalSpaceTrivialization_coordChangeL
 def orthogonalNormalSpaceFiberBundle (f : SmoothEmbedding I 𝓘(ℝ, V) n M V) (hn : n ≠ 0)
     (hdim : Module.finrank ℝ F = Module.finrank ℝ V - Module.finrank ℝ E) :
     FiberBundle F (fun x => f.isImmersion.NormalSpace x hn) where
-  totalSpaceMk_isInducing' x := (f.isEmbedding_normalBundle_mk hn x).isInducing
+  totalSpaceMk_isInducing' x := (f.isClosedEmbedding_normalBundle_mk hn x).isInducing
   trivializationAtlas' := range (f.orthogonalNormalSpaceTrivialization hn hdim)
   trivializationAt' := f.orthogonalNormalSpaceTrivialization hn hdim
   mem_baseSet_trivializationAt' x := by simp

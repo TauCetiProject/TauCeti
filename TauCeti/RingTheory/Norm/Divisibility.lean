@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Norm.Basic
+import Mathlib.RingTheory.Ideal.Span
 
 /-!
 # Scalar divisibility and the algebra norm
 
 For a free algebra `S` of rank `n` over `R`, the norm of `algebraMap R S r` is `r ^ n`
 (Mathlib's `Algebra.norm_algebraMap`) and the norm is multiplicative, so divisibility of `a` by
-`algebraMap R S r ^ e` gives `r ^ (n * e) ∣ Algebra.norm R a`.
+`algebraMap R S r ^ e` gives `r ^ (n * e) ∣ Algebra.norm R a`. Likewise, because `Algebra.norm R`
+preserves divisibility, two elements generating the same principal ideal have norms generating the
+same principal ideal.
 
 ## Main results
 
@@ -20,6 +23,8 @@ For a free algebra `S` of rank `n` over `R`, the norm of `algebraMap R S r` is `
   `algebraMap R S r ∣ a`.
 * `Algebra.pow_finrank_mul_dvd_norm_of_algebraMap_pow_dvd`: `r ^ (finrank R S * e) ∣ norm R a`
   whenever `algebraMap R S r ^ e ∣ a`.
+* `Algebra.span_singleton_norm_eq_of_span_singleton_eq`: if `(x) = (y)` in `S`, then
+  `(norm R x) = (norm R y)` in `R`.
 
 ## References
 
@@ -46,5 +51,16 @@ theorem pow_finrank_mul_dvd_norm_of_algebraMap_pow_dvd {r : R} {e : ℕ} {a : S}
     (h : algebraMap R S r ^ e ∣ a) : r ^ (finrank R S * e) ∣ norm R a := by
   rw [mul_comm, pow_mul]
   exact pow_finrank_dvd_norm_of_algebraMap_dvd (by simpa using h)
+
+/-- Two elements generating the same principal ideal of a commutative `R`-algebra `S` have norms
+generating the same principal ideal of `R`. -/
+theorem span_singleton_norm_eq_of_span_singleton_eq {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] {x y : S} (h : Ideal.span {x} = Ideal.span {y}) :
+    Ideal.span {norm R x} = Ideal.span {norm R y} :=
+  le_antisymm
+    (Ideal.span_singleton_le_span_singleton.mpr
+      (map_dvd (norm R) (Ideal.span_singleton_le_span_singleton.mp h.le)))
+    (Ideal.span_singleton_le_span_singleton.mpr
+      (map_dvd (norm R) (Ideal.span_singleton_le_span_singleton.mp h.ge)))
 
 end Algebra

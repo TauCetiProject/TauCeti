@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.DotAction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
-public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
-import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
+public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing.Basic
+import Mathlib.LinearAlgebra.RootSystem.BaseExists
+import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
 import TauCeti.LinearAlgebra.RootSystem.Flip
 
 /-!
@@ -33,7 +35,7 @@ Its affine reflections are `s_{β,c}(λ) = λ - (⟨λ, β^∨⟩ - c ℓ_β) β
 `M_ℓ` is spanned by the `(ℓ/d_β) β` (`RootPairing.corootSpan_levelPairing_of_dvd`), which is
 `ℓ ℤΦ^∨` through a form identifying `β` with `d_β β^∨`
 (`RootPairing.corootSpan_levelPairing_eq_map_of_dvd`). These are the two descriptions of Sawin's
-Lemma 1, proved in `LevelPairing.lean`.
+Lemma 1, proved in `LevelPairing/Basic.lean`.
 
 `W_ℓ` and its dot action commute with the translations by the weights `χ` with `⟨χ, β^∨⟩ = 0` for
 every root `β` (`RootPairing.apply_add_of_mem_affineWeylGroup_levelPairing`,
@@ -43,6 +45,10 @@ every root `β` (`RootPairing.apply_add_of_mem_affineWeylGroup_levelPairing`,
 
 * `RootPairing.dotAction_affineCoreflection_levelPairing`: the generators of the dot action.
 * `RootPairing.mem_affineWeylGroup_levelPairing_iff`: `W_ℓ = W ⋉ M_ℓ`.
+* `RootPairing.exists_mem_affineWeylGroup_levelPairing_apply_eq_smul_add`: the map `x ↦ w x + t`
+  lies in `W_ℓ` for `w ∈ W` and `t ∈ M_ℓ`.
+* `RootPairing.relIndex_span_rootLevel_smul_root_ne_zero`: `M_ℓ` has finite index in the
+  lattice of integral weights.
 * `RootPairing.apply_sub_mem_rootSpan_of_mem_affineWeylGroup_levelPairing`: `W_ℓ` moves a weight
   that is integral on every coroot by an element of the root lattice.
 * `RootPairing.exists_intCast_eq_coroot'_apply_of_mem_affineWeylGroup_levelPairing`: `W_ℓ`
@@ -100,6 +106,22 @@ theorem mem_affineWeylGroup_levelPairing_iff {f : M ≃ᵃ[K] M} :
   have h : (P.levelPairing hd ℓ).coreflection = P.reflection :=
     funext (P.coreflection_levelPairing hd ℓ)
   rw [mem_affineWeylGroup_iff, ← corootSpan_levelPairing_int, h]
+
+/-- The affine map `x ↦ w x + t` lies in the level-`ℓ` affine Weyl group for `w ∈ W` and
+`t ∈ M_ℓ`. -/
+theorem exists_mem_affineWeylGroup_levelPairing_apply_eq_smul_add (w : P.weylGroup) {t : M}
+    (ht : t ∈ span ℤ (range fun i ↦ (rootLevel d ℓ i : K) • P.root i)) :
+    ∃ f ∈ (P.levelPairing hd ℓ).affineWeylGroup, f.linear = Equiv.weightHom P w ∧
+      ∀ x, f x = w • x + t := by
+  have hf (x : M) : AffineEquiv.ofLinearEquiv (Equiv.weightHom P w) 0 t x = w • x + t := by
+    rw [AffineEquiv.ofLinearEquiv_apply, vsub_eq_sub, sub_zero, vadd_eq_add,
+      Equiv.weightHom_apply_eq_smul, Subgroup.smul_def]
+  refine ⟨AffineEquiv.ofLinearEquiv (Equiv.weightHom P w) 0 t,
+    (P.mem_affineWeylGroup_levelPairing_iff hd ℓ).mpr ⟨?_, ?_⟩,
+    AffineEquiv.linear_ofLinearEquiv .., hf⟩
+  · rw [AffineEquiv.linear_ofLinearEquiv, ← range_weylGroup_weightHom]
+    exact ⟨w, rfl⟩
+  · rwa [hf, smul_zero, zero_add]
 
 /-- The translations in the level-`ℓ` affine Weyl group are the translations by `M_ℓ`. -/
 theorem constVAdd_mem_affineWeylGroup_levelPairing_iff {v : M} :
@@ -165,6 +187,40 @@ theorem exists_intCast_eq_coroot'_apply_of_mem_affineWeylGroup_levelPairing {f :
     (P.apply_sub_mem_rootSpan_of_mem_affineWeylGroup_levelPairing hd ℓ hf hx))
   simpa only [flip_root'] using P.flip.mem_coweightLattice.mp hfx j
 
+/-- **`M_ℓ` has finite index in the lattice of integral weights**, the coweight lattice of
+`P.flip`. -/
+theorem relIndex_span_rootLevel_smul_root_ne_zero [P.IsRootSystem] (d : ι → ℕ) :
+    (span ℤ (range fun i ↦ (rootLevel d ℓ i : K) • P.root i)).toAddSubgroup.relIndex
+      P.flip.coweightLattice.toAddSubgroup ≠ 0 := by
+  classical
+  obtain ⟨b⟩ := P.nonempty_base
+  set T := span ℤ (range fun i ↦ (rootLevel d ℓ i : K) • P.root i)
+  have hQ : (P.flip.corootSpan ℤ).toAddSubgroup.relIndex
+      P.flip.coweightLattice.toAddSubgroup ≠ 0 := by
+    rw [b.flip.relIndex_corootSpan_coweightLattice, Int.natAbs_ne_zero]
+    exact Matrix.nondegenerate_iff_det_ne_zero.mp b.flip.cartanMatrix_nondegenerate
+  have hℓ {x : M} (hx : x ∈ P.flip.corootSpan ℤ) : ℓ • x ∈ T := by
+    induction hx using span_induction with
+    | mem x hx =>
+      obtain ⟨i, rfl⟩ := hx
+      have h : ℓ • P.flip.coroot i = ℓ.gcd (d i) • ((rootLevel d ℓ i : K) • P.root i) := by
+        rw [← Nat.cast_smul_eq_nsmul K, ← Nat.cast_smul_eq_nsmul K, smul_smul, ← Nat.cast_mul,
+          mul_comm, rootLevel_mul_gcd, flip_coroot]
+      exact h ▸ nsmul_mem (subset_span (mem_range_self i)) _
+    | zero => rw [smul_zero]; exact zero_mem _
+    | add x y _ _ hx hy => rw [smul_add]; exact add_mem hx hy
+    | smul a x _ hx => rw [smul_comm]; exact zsmul_mem hx a
+  have hfg : (P.flip.corootSpan ℤ).FG := fg_span (finite_range _)
+  have := AddSubgroup.isFiniteRelIndex_map_nsmulAddMonoidHom_of_fg
+    (Submodule.fg_toAddSubgroup hfg) (NeZero.ne ℓ)
+  have hT : T.toAddSubgroup.IsFiniteRelIndex (P.flip.corootSpan ℤ).toAddSubgroup :=
+    AddSubgroup.isFiniteRelIndex_of_le_left
+      (H := (P.flip.corootSpan ℤ).toAddSubgroup.map (nsmulAddMonoidHom ℓ)) _
+      (AddSubgroup.map_le_iff_le_comap.mpr fun x hx ↦ by
+        rw [AddSubgroup.mem_comap, nsmulAddMonoidHom_apply, Submodule.mem_toAddSubgroup]
+        exact hℓ (Submodule.mem_toAddSubgroup _ |>.mp hx))
+  exact AddSubgroup.relIndex_ne_zero_trans hT.relIndex_ne_zero hQ
+
 /-- **The dot action of the level-`ℓ` affine Weyl group preserves lattices of weights**: if a
 subgroup `Λ` of the weights contains the roots and `x`, and every coroot takes an integer value at
 `x + ρ`, then `f ⬝ x ∈ Λ` for `f ∈ W_ℓ`. -/
@@ -201,9 +257,9 @@ theorem Base.exists_weylSign_eq_neg_one_pow_length (b : P.Base) (l : List (ι ×
   | cons p l ih =>
     obtain ⟨w, hw, hsign⟩ := ih
     refine ⟨weylGroup.ofIdx P p.1 * w, fun z ↦ ?_, ?_⟩
-    · rw [List.map_cons, List.prod_cons, ← AffineEquiv.linearHom_apply, map_mul]
-      simp only [mul_apply_eq_comp, AffineEquiv.linearHom_apply, hw, linear_affineCoreflection,
-        coreflection_levelPairing, mul_smul, weylGroup.ofIdx_smul, Equiv.reflection_smul]
+    · simp only [List.map_cons, List.prod_cons, AffineEquiv.linear_mul, mul_apply_eq_comp, hw,
+        linear_affineCoreflection, coreflection_levelPairing, mul_smul, weylGroup.ofIdx_smul,
+        Equiv.reflection_smul]
     · rw [map_mul, weylSign_ofIdx, hsign, List.length_cons, pow_succ']
 
 end RootPairing
