@@ -118,16 +118,10 @@ private theorem etale_twistStr [Algebra.Etale A S] : (twistStr p S θ).Etale := 
 over `A ⧸ p`: it is the reduction of the twist of the algebra itself. -/
 private theorem etale_twistStr_adicCompletion [Algebra.Etale A R] :
     (twistStr p (AdicCompletion (span {(p : R)}) R) θ).Etale := by
-  have hb := quotientMap_map_bijective θ
-    (IsScalarTower.toAlgHom A R (AdicCompletion (span {(p : R)}) R))
-    (I := span {(p : R)} ^ 1) (I' := span {(p : AdicCompletion (span {(p : R)}) R)} ^ 1)
-    (hg := (pow_right_mono span_natCast_le_comap 1).trans (le_comap_pow _ 1))
-    (by
-      simpa only [AlgHom.toRingHom_eq_coe, IsScalarTower.coe_toAlgHom] using
-        AdicCompletion.quotientMap_algebraMap_bijective_span_natCast (R := R) p 1)
-    (by rw [pow_one, map_span_natCast]) (by rw [pow_one, map_span_natCast])
-    (H := span_natCast_le_comap)
-  convert (RingHom.Etale.of_bijective hb).comp (etale_twistStr (p := p) (S := R) (θ := θ)) using 1
+  have hb := fun H ↦ quotientMap_map_toAlgHom_adicCompletion_bijective (S := R) θ p 1 (H := H)
+  rw [pow_one, pow_one] at hb
+  convert (RingHom.Etale.of_bijective (hb span_natCast_le_comap)).comp
+    (etale_twistStr (p := p) (S := R) (θ := θ)) using 1
   exact Ideal.Quotient.ringHom_ext (RingHom.ext fun a ↦ by simp [twistStr])
 
 end Reduction

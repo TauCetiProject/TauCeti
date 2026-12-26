@@ -45,6 +45,8 @@ existence only that it is formally smooth (`TauCeti.AlgebraTwist.exists_completi
 
 ## Main results
 
+* `TauCeti.AlgebraTwist.quotientMap_map_toAlgHom_adicCompletion_bijective`: the twists of `S` and of
+  its `n`-adic completion have the same reductions modulo the powers of `n`.
 * `TauCeti.AlgebraTwist.completion_ringHom_ext`, `TauCeti.AlgebraTwist.completion_algHom_ext`:
   homomorphisms to a separated ring are determined on the elements `a ⊗ s`.
 * `TauCeti.AlgebraTwist.completion_ringHom_ext_of_formallyUnramified`,
@@ -91,6 +93,23 @@ theorem completionMk_smul (a : A) (s : S) :
     completionMk S θ n (a • s) = θ a • completionMk S θ n s := by
   rw [Algebra.smul_def, map_mul, completionMk_algebraMap, ← Algebra.smul_def]
 
+/-- The twists of `S` and of its `n`-adic completion have the same reductions modulo the powers of
+`n`. No flatness is needed: `S` and its completion have the same reductions, and hence so do their
+twists. -/
+theorem quotientMap_map_toAlgHom_adicCompletion_bijective (m : ℕ)
+    {H : span {(n : AlgebraTwist θ S)} ^ m ≤
+      (span {(n : AlgebraTwist θ (AdicCompletion (span {(n : S)}) S))} ^ m).comap
+        (map θ (IsScalarTower.toAlgHom A S (AdicCompletion (span {(n : S)}) S))).toRingHom} :
+    Function.Bijective (quotientMap _
+      (map θ (IsScalarTower.toAlgHom A S (AdicCompletion (span {(n : S)}) S))).toRingHom H) :=
+  quotientMap_map_bijective θ _
+    (I := span {(n : S)} ^ m) (I' := span {(n : AdicCompletion (span {(n : S)}) S)} ^ m)
+    (hg := (pow_right_mono span_natCast_le_comap m).trans (le_comap_pow _ m))
+    (by
+      simpa only [AlgHom.toRingHom_eq_coe, IsScalarTower.coe_toAlgHom] using
+        AdicCompletion.quotientMap_algebraMap_bijective_span_natCast (R := S) n m)
+    (by rw [Ideal.map_pow, map_span_natCast]) (by rw [Ideal.map_pow, map_span_natCast])
+
 variable (S) in
 /-- **Completed twists do not see the completion of the algebra.** For a natural number `n`, the
 `n`-adic completions of the twists of `S` and of the `n`-adic completion of `S` are isomorphic. -/
@@ -98,22 +117,13 @@ noncomputable def completionEquiv :
     Completion S θ n ≃ₐ[A] Completion (AdicCompletion (span {(n : S)}) S) θ n :=
   AdicCompletion.mapEquivOfBijective
     (map θ (IsScalarTower.toAlgHom A S (AdicCompletion (span {(n : S)}) S))) span_natCast_le_comap
-    fun m ↦ quotientMap_map_bijective θ _
-      (I := span {(n : S)} ^ m) (I' := span {(n : AdicCompletion (span {(n : S)}) S)} ^ m)
-      (hg := (pow_right_mono span_natCast_le_comap m).trans (le_comap_pow _ m))
-      (by
-        simpa only [AlgHom.toRingHom_eq_coe, IsScalarTower.coe_toAlgHom] using
-          AdicCompletion.quotientMap_algebraMap_bijective_span_natCast (R := S) n m)
-      (by rw [Ideal.map_pow, map_span_natCast]) (by rw [Ideal.map_pow, map_span_natCast])
+    fun m ↦ quotientMap_map_toAlgHom_adicCompletion_bijective θ n m
 
 /-- The isomorphism `completionEquiv` sends `1 ⊗ s` to `1 ⊗ s`. -/
 @[simp]
 theorem completionEquiv_completionMk (s : S) :
     completionEquiv S θ n (completionMk S θ n s) = completionMk _ θ n (algebraMap S _ s) := by
-  rw [completionEquiv, AdicCompletion.mapEquivOfBijective_apply, ← algebraMap_mk_eq_completionMk,
-    ← algebraMap_mk_eq_completionMk]
-  simp only [AdicCompletion.algebraMap_apply, Algebra.algebraMap_self_apply, AdicCompletion.mapₐ_of,
-    map_mk, IsScalarTower.coe_toAlgHom']
+  simp [completionEquiv, ← algebraMap_mk_eq_completionMk, AdicCompletion.algebraMap_apply]
 
 /-- The inverse of `completionEquiv` sends `1 ⊗ s`, for `s` in `S`, to `1 ⊗ s`. -/
 @[simp]
@@ -132,9 +142,7 @@ noncomputable def completionIdEquiv [IsAdicComplete (span {(n : S)}) S] :
 @[simp]
 theorem completionIdEquiv_completionMk [IsAdicComplete (span {(n : S)}) S] (s : S) :
     completionIdEquiv A S n (completionMk S (RingHom.id A) n s) = s := by
-  rw [completionIdEquiv, AlgEquiv.trans_apply, ← algebraMap_mk_eq_completionMk,
-    AdicCompletion.algebraMap_apply, Algebra.algebraMap_self_apply, AdicCompletion.congrₐ_of,
-    idEquiv_mk, AlgEquiv.restrictScalars_apply, AdicCompletion.ofAlgEquiv_symm_of]
+  simp [completionIdEquiv, ← algebraMap_mk_eq_completionMk, AdicCompletion.algebraMap_apply]
 
 /-- The inverse of `completionIdEquiv` is the tautological map `s ↦ 1 ⊗ s`. -/
 @[simp]
@@ -273,10 +281,7 @@ theorem exists_completion_algHom [Algebra A T] [Algebra.FormallySmooth A S]
   let f' := lift θ _ f fun a ↦ congr($hfA a)
   refine ⟨((AdicCompletion.ofAlgEquiv (span {(n : T)})).symm.restrictScalars A).toAlgHom.comp
     (AdicCompletion.mapₐ f' span_natCast_le_comap), fun s ↦ ?_⟩
-  rw [← hf s, ← algebraMap_mk_eq_completionMk, AdicCompletion.algebraMap_apply,
-    Algebra.algebraMap_self_apply, AlgHom.comp_apply, AdicCompletion.mapₐ_of,
-    AlgEquiv.coe_toAlgHom, AlgEquiv.restrictScalars_apply, AdicCompletion.ofAlgEquiv_symm_of,
-    lift_mk]
+  simp [← hf s, f', ← algebraMap_mk_eq_completionMk, AdicCompletion.algebraMap_apply]
 
 end Unramified
 
