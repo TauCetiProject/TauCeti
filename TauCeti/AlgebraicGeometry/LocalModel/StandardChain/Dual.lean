@@ -121,25 +121,6 @@ section Step
 
 variable {a : Fin r → Fin h} {e : Equiv.Perm (Fin r)}
 
-/-- Reflecting `k ↦ h - 1 - k` reverses the half-open cyclic interval from `x` to `y` into the one
-from `-y` to `-x`. -/
-private theorem rev_mem_cyclicInterval_iff (x y k : Fin h) :
-    (if x < y then x ≤ k.rev ∧ k.rev < y else ¬(y ≤ k.rev ∧ k.rev < x)) ↔
-      (if -y < -x then -y ≤ k ∧ k < -x else ¬(-x ≤ k ∧ k < -y)) := by
-  have : NeZero h := .of_pos x.pos
-  simp only [Fin.lt_def, Fin.le_def, Fin.val_rev, Fin.val_neg, Fin.ext_iff, Fin.val_zero]
-  split_ifs <;> omega
-
-/-- **The steps of the dual chain.** If `e j = e (j + 1) + 1` for all `j`, the basis vector `e_k`
-is rescaled by the `j`th transition of the chain `j ↦ -a (e j)` exactly when `e_{h-1-k}` is
-rescaled by the `e (j + 1)`th transition of the chain `a`. -/
-theorem rev_mem_standardChainStep_iff (he : ∀ j, e j = finRotate r (e (finRotate r j)))
-    (j : Fin r) (k : Fin h) :
-    k.rev ∈ standardChainStep a (e (finRotate r j)) ↔
-      k ∈ standardChainStep (fun j ↦ -a (e j)) j := by
-  rw [mem_standardChainStep_iff, mem_standardChainStep_iff, he j]
-  exact rev_mem_cyclicInterval_iff _ _ k
-
 variable (R : Type u) [CommRing R] (π : R)
 
 /-- **The transitions of the dual chain are the adjoint transitions.** If `e j = e (j + 1) + 1`
