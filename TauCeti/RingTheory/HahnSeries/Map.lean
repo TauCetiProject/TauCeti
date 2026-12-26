@@ -63,6 +63,11 @@ constructions on Laurent series are natural.
   coefficient map sending only `0` to `0` preserves the support and the order; the
   `_of_injective` versions, also for `mapRingHom` and `mapAlgHom`, are the simp lemmas for
   injective coefficient maps.
+* `HahnSeries.mapRingHom_injective`, `HahnSeries.mapRingHom_surjective`,
+  `HahnSeries.mapAlgHom_injective`, `HahnSeries.mapAlgHom_surjective`: injective and surjective
+  coefficient maps induce injective and surjective maps.
+* `HahnSeries.map_mapRingHom_algebraMap_mul`: applying a `K`-linear map `A → B` to the
+  coefficients is linear over series with coefficients in `K`.
 * `HahnSeries.exists_mul_eval₂_C_eq_eval₂_C_of_mapRingHom_of_apply_coeff_ne_zero`: for an algebra
   `L` over a commutative semiring `K`, a relation `φ Q(ℓ) = P(ℓ)` with `P, Q` over `L` between
   series `φ, ℓ` with coefficients in `K` descends to such a relation with `P, Q` over `K` and
@@ -222,6 +227,11 @@ theorem mapRingHom_injective {f : R →+* S} (hf : Function.Injective f) :
     Function.Injective (mapRingHom f : R⟦Γ⟧ →+* S⟦Γ⟧) := fun _ _ h ↦
   HahnSeries.ext <| funext fun g ↦ hf congr(($h).coeff g)
 
+/-- A surjective homomorphism of coefficient semirings is surjective on Hahn series. -/
+theorem mapRingHom_surjective {f : R →+* S} (hf : Function.Surjective f) :
+    Function.Surjective (mapRingHom f : R⟦Γ⟧ →+* S⟦Γ⟧) :=
+  fun x ↦ by simpa only [mapRingHom_apply] using exists_map_eq_iff.mpr fun g ↦ hf (x.coeff g)
+
 @[simp]
 theorem support_mapRingHom_of_injective (x : R⟦Γ⟧) {f : R →+* S} (hf : Function.Injective f) :
     (mapRingHom f x).support = x.support :=
@@ -334,6 +344,11 @@ theorem coe_mapAlgHom (f : A →ₐ[R] B) :
     ((mapAlgHom f : A⟦Γ⟧ →ₐ[R] B⟦Γ⟧) : A⟦Γ⟧ →+* B⟦Γ⟧) = mapRingHom (f : A →+* B) :=
   (rfl)
 
+/-- Applying the structure map of an algebra to the coefficients. -/
+theorem mapAlgHom_ofId_apply (x : R⟦Γ⟧) :
+    mapAlgHom (Algebra.ofId R A) x = mapRingHom (algebraMap R A) x :=
+  (rfl)
+
 @[simp]
 theorem mapAlgHom_id : mapAlgHom (AlgHom.id R A) = AlgHom.id R A⟦Γ⟧ :=
   AlgHom.ext fun _ ↦ HahnSeries.ext rfl
@@ -350,6 +365,11 @@ theorem mapAlgHom_single (f : A →ₐ[R] B) (a : Γ) (r : A) :
 theorem mapAlgHom_injective {f : A →ₐ[R] B} (hf : Function.Injective f) :
     Function.Injective (mapAlgHom f : A⟦Γ⟧ →ₐ[R] B⟦Γ⟧) :=
   mapRingHom_injective (f := (f : A →+* B)) hf
+
+/-- A surjective homomorphism of coefficient algebras is surjective on Hahn series. -/
+theorem mapAlgHom_surjective {f : A →ₐ[R] B} (hf : Function.Surjective f) :
+    Function.Surjective (mapAlgHom f : A⟦Γ⟧ →ₐ[R] B⟦Γ⟧) :=
+  mapRingHom_surjective (f := (f : A →+* B)) hf
 
 @[simp]
 theorem support_mapAlgHom_of_injective (x : A⟦Γ⟧) {f : A →ₐ[R] B} (hf : Function.Injective f) :
@@ -453,6 +473,34 @@ theorem mapAlgHom_comp_ofPowerSeriesAlg {k A B : Type*} [CommSemiring k] [Semiri
   exact map_ofPowerSeries (f : A →+* B) p
 
 end PowerSeries
+
+section LinearMap
+
+variable [PartialOrder Γ] [AddCommMonoid Γ] [IsOrderedCancelAddMonoid Γ]
+  {K A B : Type*} [CommSemiring K] [Semiring A] [Algebra K A] [Semiring B] [Algebra K B]
+
+/-- **Coefficientwise linear maps are linear over series with base coefficients.** Applying a
+`K`-linear map `f : A → B` to every coefficient of `x * y`, for a series `x` with coefficients in
+`K` and `y` with coefficients in `A`, gives `x * y.map f`, with `x` read in `A⟦Γ⟧` and `B⟦Γ⟧`
+through the scalar maps. -/
+theorem map_mapRingHom_algebraMap_mul (f : A →ₗ[K] B) (x : K⟦Γ⟧) (y : A⟦Γ⟧) :
+    (mapRingHom (algebraMap K A) x * y).map f = mapRingHom (algebraMap K B) x * y.map f := by
+  have hA : (mapRingHom (algebraMap K A) x).support ⊆ x.support :=
+    Function.support_comp_subset (map_zero (algebraMap K A)) _
+  have hB : (mapRingHom (algebraMap K B) x).support ⊆ x.support :=
+    Function.support_comp_subset (map_zero (algebraMap K B)) _
+  have hy : (y.map f).support ⊆ y.support := Function.support_comp_subset (map_zero f) _
+  ext n
+  rw [map_coeff, coeff_mul_left' x.isPWO_support hA, coeff_mul_left' x.isPWO_support hB, map_sum]
+  -- The right-hand sum omits the pairs where `f` kills the coefficient of `y`, which contribute
+  -- zero to the left-hand one.
+  refine ((Finset.sum_subset (Finset.antidiagonal_mono_right hy) fun ij hij hij' ↦ ?_).trans
+    (Finset.sum_congr rfl fun ij _ ↦ ?_)).symm
+  · simp only [Finset.mem_antidiagonal, mem_support, map_coeff, ne_eq, not_and] at hij hij'
+    rw [map_coeff, not_not.mp fun h ↦ hij' hij.1 h hij.2.2, mul_zero]
+  · rw [coeff_mapRingHom, coeff_mapRingHom, LinearMap.map_algebraMap_mul, map_coeff]
+
+end LinearMap
 
 section Descent
 

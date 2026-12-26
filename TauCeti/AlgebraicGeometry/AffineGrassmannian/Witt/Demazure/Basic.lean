@@ -46,6 +46,8 @@ removed.
 
 ## Main results
 
+* `TauCeti.AffineGrassmannian.wittDemazureFunctor_map_apply`: the functor acts on morphisms by base
+  change of filtrations.
 * `TauCeti.AffineGrassmannian.toSubmodule_wittDemazureToGrassmannian_app`: the kernel of the first
   step is the `S`-span of the image of `N 1` under `W(S) ⊗ Q → S ⊗ Q`.
 * `TauCeti.AffineGrassmannian.mem_fiberSubfunctor_iff_wittDemazureToGrassmannian_app`: the
@@ -81,9 +83,7 @@ noncomputable abbrev perfectWittVector :
     (CommAlgCat.isPerfectFpAlgebra.{w} (R := R) p).FullSubcategory ⥤
       (Ideal.injectiveLTensorSubtype.{u, w} (Ideal.span {(p : 𝕎 R)})).FullSubcategory :=
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ CommAlgCat.wittVector p R)
-    fun S ↦
-      have : IsReduced S.obj := S.property.isReduced
-      CommAlgCat.injectiveLTensorSubtype_wittVector (S := S.obj)
+    fun S ↦ CommAlgCat.injectiveLTensorSubtype_wittVector (S := S.obj)
 
 variable {ι : Type*} [Fintype ι]
 
@@ -111,6 +111,15 @@ noncomputable def wittDemazureToGrassmannian (μ : ι → ℕ) (Q : Type v) [Add
       (Grassmannian.functor (R := 𝕎 R) (M := Q) #{j | 0 < μ j})
 
 variable {μ : ι → ℕ} {Q : Type v} [AddCommGroup Q] [Module (WittVector p R) Q]
+
+/-- The Demazure functor acts on morphisms by base change of filtrations along `W(S) → W(T)`. -/
+theorem wittDemazureFunctor_map_apply
+    {S T : (CommAlgCat.isPerfectFpAlgebra.{w} (R := R) p).FullSubcategory} (f : S ⟶ T)
+    (N : (wittDemazureFunctor p μ Q).obj S) :
+    (wittDemazureFunctor p μ Q).map f N =
+      Ideal.DemazureFiltration.map ((CommAlgCat.wittVector p R).map f.hom).hom
+        (Ideal.injectiveLTensorSubtype_iff.1 ((perfectWittVector p R).obj T).property) N :=
+  Ideal.DemazureFiltration.functor_map_apply ((perfectWittVector p R).map f) N
 
 /-- The first step of `N`, read over `S` through `W(S) ⧸ p W(S) ≅ S`. -/
 theorem wittDemazureToGrassmannian_app_apply

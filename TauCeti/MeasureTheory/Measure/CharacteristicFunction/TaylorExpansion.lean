@@ -158,8 +158,7 @@ theorem MemLp.charFun_sub_one_sub_eq_integral {μ : Measure ℝ} [IsProbabilityM
   have h1 : Integrable (fun x : ℝ ↦ (x : ℂ)) μ := (hμ.integrable one_le_two).ofReal
   have h2 : Integrable (fun x : ℝ ↦ ((x ^ 2 : ℝ) : ℂ)) μ := hμ.integrable_sq.ofReal
   have hexp : Integrable (fun x : ℝ ↦ cexp ((t : ℂ) * (x : ℂ) * I)) μ :=
-    (TauCeti.integrable_exp_inner_mul_I (μ := μ) t).congr
-      (ae_of_all _ fun x ↦ by simp [RCLike.inner_apply, mul_comm])
+    TauCeti.integrable_exp_mul_mul_I t
   have hP1 : Integrable (fun x : ℝ ↦ 1 + (t * I) * x) μ :=
     (integrable_const _).add (h1.const_mul _)
   have hP2 : Integrable (fun x : ℝ ↦ (t ^ 2 / 2 : ℂ) * ((x ^ 2 : ℝ) : ℂ)) μ :=

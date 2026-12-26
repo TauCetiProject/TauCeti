@@ -37,6 +37,8 @@ Related files:
   cocycles, for topological groups and an action `α` agreeing with a `MulDistribMulAction`, with
   the cocycles of `TauCeti.NonabelianH1`. When `Γ` is discrete every crossed cocycle is
   continuous, so all crossed cocycles are cocycles of `TauCeti.NonabelianH1`.
+* `TauCeti/GroupTheory/CrossedCocycle/GaugeClass.lean` gives the change of coefficients on gauge
+  classes along an equivariant isomorphism.
 
 ## Main definitions
 
@@ -47,6 +49,7 @@ Related files:
 * `TauCeti.CrossedCocycle.GaugeClass`: gauge orbits of crossed cocycles.
 * `TauCeti.CrossedCocycle.comap`: restriction along a monoid homomorphism.
 * `TauCeti.CrossedCocycle.map`: change of coefficients along an equivariant homomorphism.
+* `TauCeti.CrossedCocycle.mapEquiv`: change of coefficients along an equivariant isomorphism.
 * `TauCeti.CrossedCocycle.instCommGroup`: the pointwise commutative group structure, for values in a
   commutative group.
 * `TauCeti.CrossedCocycle.equivMonoidHom`: for the trivial action, crossed cocycles are
@@ -120,6 +123,12 @@ theorem apply_inv {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} (c : CrossedCo
     c γ⁻¹ = α γ⁻¹ (c γ)⁻¹ := by
   refine (mul_eq_one_iff_eq_inv.mp ?_).trans (map_inv (α γ⁻¹) (c γ)).symm
   simpa using (c.apply_mul γ⁻¹ γ).symm
+
+/-- The value of a crossed cocycle at the inverse conjugate `γ⁻¹ * x * γ`, transported by the action
+of `γ`. -/
+theorem action_apply_inv_mul_mul {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} (c : CrossedCocycle α)
+    (γ x : Γ) : α γ (c (γ⁻¹ * x * γ)) = (c γ)⁻¹ * c x * α x (c γ) := by
+  simp [c.apply_mul, c.apply_inv, map_mul, mul_assoc]
 
 /-- Two elements with the same action have the same value under a crossed cocycle exactly when the
 value at their quotient is `1`. -/
@@ -248,6 +257,31 @@ theorem map_one (f : H →* H') (hf : ∀ γ x, f (α γ x) = α' γ (f x)) :
 theorem map_smul (f : H →* H') (hf : ∀ γ x, f (α γ x) = α' γ (f x)) (h : H)
     (c : CrossedCocycle α) : (h • c).map f hf = f h • c.map f hf :=
   ext fun _ ↦ by simp [hf]
+
+/-- An `α`-equivariant isomorphism `e : H ≃* H'` identifies the crossed cocycles with values in `H`
+with those with values in `H'`, by change of coefficients along `e` and `e.symm`. -/
+def mapEquiv (e : H ≃* H') (he : ∀ γ x, e (α γ x) = α' γ (e x)) :
+    CrossedCocycle α ≃ CrossedCocycle α' where
+  toFun c := c.map (e : H →* H') he
+  invFun c := c.map (e.symm : H' →* H) fun γ x ↦ by simp [e.symm_apply_eq, he]
+  left_inv c := ext fun _ ↦ by simp
+  right_inv c := ext fun _ ↦ by simp
+
+@[simp]
+theorem mapEquiv_apply (e : H ≃* H') (he : ∀ γ x, e (α γ x) = α' γ (e x)) (c : CrossedCocycle α)
+    (γ : Γ) : mapEquiv e he c γ = e (c γ) :=
+  (rfl)
+
+@[simp]
+theorem mapEquiv_symm_apply (e : H ≃* H') (he : ∀ γ x, e (α γ x) = α' γ (e x))
+    (c : CrossedCocycle α') (γ : Γ) : (mapEquiv e he).symm c γ = e.symm (c γ) :=
+  (rfl)
+
+/-- Change of coefficients along an isomorphism commutes with gauge. -/
+@[simp]
+theorem mapEquiv_smul (e : H ≃* H') (he : ∀ γ x, e (α γ x) = α' γ (e x)) (h : H)
+    (c : CrossedCocycle α) : mapEquiv e he (h • c) = e h • mapEquiv e he c :=
+  map_smul (e : H →* H') he h c
 
 end Map
 

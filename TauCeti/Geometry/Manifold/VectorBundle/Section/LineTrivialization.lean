@@ -18,11 +18,12 @@ A nowhere-zero `C^n` section of a line bundle gives a fibre-linear `C^n` diffeom
 from the trivial line bundle. Its forward map takes a scalar to that scalar times the
 chosen section. Its inverse is the coordinate along the chosen section, with the base
 point unchanged. Hence the coordinate of a `C^n` section along the chosen one is a `C^n` function
-(`TauCeti.VectorBundle.contMDiff_lineCoord_apply`): every `C^n` section is a `C^n` multiple of the
-chosen section (`TauCeti.VectorBundle.exists_contMDiffMap_forall_eq_smul`). The model field can
-be the line's scalar field or a subfield over which the latter is finite dimensional. In
-particular, the construction applies to a holomorphic section using the complex model and to a
-smooth complex line bundle using the real model.
+(`TauCeti.VectorBundle.contMDiff_lineCoord_apply`), and so is the coordinate of a `C^n` section
+along a map (`TauCeti.VectorBundle.contMDiff_lineCoord_apply_comp`). So every `C^n` section is a
+`C^n` multiple of the chosen section (`TauCeti.VectorBundle.exists_contMDiffMap_forall_eq_smul`).
+The model field can be the line's scalar field or a subfield over which the latter is finite
+dimensional. In particular, the construction applies to a holomorphic section using the complex
+model and to a smooth complex line bundle using the real model.
 
 ## References
 
@@ -80,15 +81,41 @@ theorem lineSectionDiffeomorph_symm_apply (p : TotalSpace F V) :
   simp only [lineSectionDiffeomorph, bundleDiffeomorph_symm_apply,
     ContinuousLinearEquiv.coe_restrictScalars'_symm, ContinuousLinearEquiv.symm_symm]
 
+section AlongMap
+
+variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace 𝕜 EM] {HM : Type*} [TopologicalSpace HM]
+  {IM : ModelWithCorners 𝕜 EM HM} {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
+  {ψ : M → B} {t : ∀ x, V (ψ x)}
+
+include hs in
+/-- The coordinate, along the chosen nowhere-zero section, of a `C^n` section along a map `ψ` is a
+`C^n` function. -/
+theorem contMDiff_lineCoord_apply_comp
+    (ht : ContMDiff IM (I.prod 𝓘(𝕜, F)) n fun x ↦ TotalSpace.mk' F (ψ x) (t x)) :
+    ContMDiff IM 𝓘(𝕜, 𝕜') n fun x ↦ lineCoord hF (hs₀ (ψ x)) (t x) := by
+  have h := (lineSectionDiffeomorph hF hs hs₀).symm.contMDiff.comp ht
+  simp only [Function.comp_def, lineSectionDiffeomorph_symm_apply] at h
+  exact (Trivial.contMDiff_mk_iff.mp h).2
+
+include hs in
+/-- The coordinate, along the chosen nowhere-zero `C^n` section with `n ≠ 0`, of a section along a
+map `ψ` is differentiable wherever the section is. -/
+theorem mdifferentiableAt_lineCoord_apply_comp (hn : n ≠ 0) {x : M}
+    (ht : MDifferentiableAt IM (I.prod 𝓘(𝕜, F)) (fun x ↦ TotalSpace.mk' F (ψ x) (t x)) x) :
+    MDifferentiableAt IM 𝓘(𝕜, 𝕜') (fun x ↦ lineCoord hF (hs₀ (ψ x)) (t x)) x := by
+  have h := ((lineSectionDiffeomorph hF hs hs₀).symm.contMDiff.mdifferentiable hn _).comp x ht
+  simp only [Function.comp_def, lineSectionDiffeomorph_symm_apply] at h
+  exact (Trivial.mdifferentiableAt_mk_iff.mp h).2
+
+end AlongMap
+
 include hs in
 /-- The coordinate of a `C^n` section along the chosen nowhere-zero section is a `C^n`
 function. -/
 theorem contMDiff_lineCoord_apply {t : ∀ b, V b}
     (ht : ContMDiff I (I.prod 𝓘(𝕜, F)) n fun b ↦ TotalSpace.mk' F b (t b)) :
-    ContMDiff I 𝓘(𝕜, 𝕜') n fun b ↦ lineCoord hF (hs₀ b) (t b) := by
-  have h := (lineSectionDiffeomorph hF hs hs₀).symm.contMDiff.comp ht
-  simp only [Function.comp_def, lineSectionDiffeomorph_symm_apply] at h
-  exact (Trivial.contMDiff_mk_iff.mp h).2
+    ContMDiff I 𝓘(𝕜, 𝕜') n fun b ↦ lineCoord hF (hs₀ b) (t b) :=
+  contMDiff_lineCoord_apply_comp hF hs hs₀ (ψ := id) ht
 
 include hF hs hs₀ in
 /-- Every `C^n` section of a line bundle is a `C^n` function times a nowhere-zero `C^n`

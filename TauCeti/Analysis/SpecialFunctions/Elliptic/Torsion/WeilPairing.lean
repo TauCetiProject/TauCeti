@@ -13,6 +13,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Theta
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.WeilPairingFunction
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Compatibility
+import TauCeti.RingTheory.RootsOfUnity.ZMod
 
 /-!
 # The Weil pairing under complex uniformization
@@ -32,7 +33,9 @@ gives the pairing `exp(-2π i (a d - b c) / N)` for integer coordinate rows `(a,
 and `(c, d)`. For `Im(ω₂ / ω₁) < 0`, `PeriodPair.weilPairing_coordinates_of_im_neg`
 gives the inverse value. For `τ` in the upper half-plane, the frame `(τ / N, 1 / N)`
 has rows `(0, 1)` and `(1, 0)` in the basis `(1, τ)`. In the basis `(τ, 1)` the rows
-are reversed, so the determinant and the orientation both change sign.
+are reversed, so the determinant and the orientation both change sign. In that basis the
+pairing is `exp(2π i / N)` exactly when the determinant is `1` modulo `N`
+(`UpperHalfPlane.weilPairing_periodPair_eq_exp_iff`).
 
 The function `PeriodPair.weilPairingFunction` constructed from Weierstrass sigma represents
 a rational function of divisor `[N]^*(P(l / N)) - [N]^*(O)`. The comparison of places with
@@ -204,6 +207,18 @@ theorem weilPairing_periodPair (a b c d : ℤ) :
       cexp (2 * π * I * (a * d - b * c) / N) :=
   τ.periodPair.weilPairing_coordinates_of_im_neg N τ.periodPair_im_div_neg a b c d
 
+/-- In the ordered basis `(τ, 1)`, the pairing of the division points of `m = aτ + b` and
+`l = cτ + d` is the power of `ζ_N = exp(2π i / N)` with exponent the determinant `ad - bc`. -/
+theorem weilPairing_periodPair_eq_zpow (a b c d : ℤ) :
+    (((weilPairing τ.periodPair.weierstrassCurve N (NeZero.ne _)
+      ((τ.periodPair.torsionEquivCoordinates N).symm ![a, b])
+      ((τ.periodPair.torsionEquivCoordinates N).symm ![c, d])).toMul : ℂˣ) : ℂ) =
+      cexp (2 * π * I / N) ^ (a * d - b * c) := by
+  rw [weilPairing_periodPair, ← exp_intCast_mul]
+  congr 1
+  push_cast
+  ring
+
 /-- **The standard torsion frame** `(τ / N, 1 / N)` has Weil pairing `exp(2π i / N)`. -/
 @[simp]
 theorem weilPairing_periodPair_standard :
@@ -212,6 +227,18 @@ theorem weilPairing_periodPair_standard :
       ((τ.periodPair.torsionEquivCoordinates N).symm ![0, 1])).toMul : ℂˣ) : ℂ) =
       cexp (2 * π * I / N) := by
   simpa using τ.weilPairing_periodPair N 1 0 0 1
+
+/-- **The determinant criterion for the Weil pairing.** In the ordered basis `(τ, 1)`, the
+division points of `m = aτ + b` and `l = cτ + d` have Weil pairing `ζ_N = exp(2π i / N)` exactly
+when `ad - bc ≡ 1 mod N`. -/
+theorem weilPairing_periodPair_eq_exp_iff (a b c d : ℤ) :
+    (((weilPairing τ.periodPair.weierstrassCurve N (NeZero.ne _)
+      ((τ.periodPair.torsionEquivCoordinates N).symm ![a, b])
+      ((τ.periodPair.torsionEquivCoordinates N).symm ![c, d])).toMul : ℂˣ) : ℂ) =
+      cexp (2 * π * I / N) ↔ ((a * d - b * c : ℤ) : ZMod N) = 1 := by
+  simpa only [weilPairing_periodPair_eq_zpow, zpow_one, Int.cast_one] using
+    (isPrimitiveRoot_exp N (NeZero.ne N)).zpow_eq_zpow_iff_intCast_eq (NeZero.ne N)
+      (a * d - b * c) 1
 
 /-- Reversing the lattice frame inverts the distinguished root of unity. -/
 @[simp]

@@ -187,9 +187,9 @@ theorem ribbon_single {n : ℕ} (h : 0 < n) : ribbon R (Composition.single n h) 
 /-- **The ribbon function of the empty composition** is `1`: `R_∅ = H_∅ = 1`. -/
 @[simp]
 theorem ribbon_of_composition_zero (α : Composition 0) : ribbon R α = 1 := by
-  have hα : ∀ β : Composition 0, β = α := fun β =>
-    Composition.ext (by rw [β.blocks_eq_nil.2 rfl, α.blocks_eq_nil.2 rfl])
-  rw [ribbon_def, Finset.sum_eq_single_of_mem α (by simp) fun β _ hβ => absurd (hα β) hβ,
+  have hα : α ∈ Finset.univ.filter fun β : Composition 0 => β.boundaries ⊆ α.boundaries :=
+    Finset.mem_filter.2 ⟨Finset.mem_univ α, Finset.Subset.refl _⟩
+  rw [ribbon_def, Finset.sum_eq_single_of_mem α hα fun β _ hβ => absurd (Subsingleton.elim β α) hβ,
     Nat.sub_self, pow_zero, one_smul, hsymmComposition_def, α.blocks_eq_nil.2 rfl]
   simp
 
