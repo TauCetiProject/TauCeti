@@ -198,7 +198,8 @@ theorem inertiaPadicTameCharacter_conjNormal [Fact ℓ.Prime]
   -- `Field.absoluteGaloisGroup K` is `Gal(AlgebraicClosure K/K)` by definition.
   exact (congrArg _ (Subtype.ext (MulAut.conjNormal_apply w σ))).trans <|
     (inertiaPadicTameCharacter_conj w σ.property).trans <|
-      congrArg Multiplicative.ofAdd (galoisRepresentation_apply_eq_smul (F := K) _ _)
+      congrArg Multiplicative.ofAdd ((galoisRepresentation_apply (F := K) _ _).trans
+        (smul_eq_cyclotomicCharacter_smul _ _))
 
 /-- **Conjugation by a Frobenius lift is the `q`-th power on the `ℓ`-adic tame character**: for an
 arithmetic Frobenius lift `φ` and `σ ∈ I_K`, `t_ℓ(φ σ φ⁻¹) = t_ℓ(σ) ^ q`, since `φ` raises every

@@ -65,6 +65,8 @@ its conclusion, so instance search could not find it.
 * `TauCeti.isGalois_of_isSepClosed`: a separably closed algebraic extension of a perfect field is
   Galois.
 * `SeparableClosure.neZero_two`: `2` stays nonzero in `SeparableClosure K`.
+* `IsSepClosed.prod_units_pow_eq_sub`: `∏ (c - x) = c ^ n - a` over the `n`-th roots `x` of a unit
+  `a`, for `n` invertible in a separably closed field.
 * `IsSepClosed.of_ringEquiv`: separable closedness transfers along ring isomorphisms.
 -/
 
@@ -100,6 +102,31 @@ theorem IsSepClosed.of_ringEquiv {k K : Type*} [Field k] [Field K] [IsSepClosed 
   splits_of_separable p hp := by
     simpa [Polynomial.map_map] using
       IsSepClosed.splits_domain (f := (e : k →+* K)) _ (hp.map (f := (e.symm : K →+* k)))
+
+/-- **The product over the `n`-th roots of a unit `a`**: if `n` is invertible in a separably closed
+field, then `∏ (c - x) = c ^ n - a`, where `x` runs through the units with `x ^ n = a`. -/
+theorem IsSepClosed.prod_units_pow_eq_sub {K : Type*} [Field K] [IsSepClosed K] {n : ℕ}
+    (hn : (n : K) ≠ 0) (a : Kˣ) [Fintype {x : Kˣ // x ^ n = a}] (c : K) :
+    ∏ x : {x : Kˣ // x ^ n = a}, (c - (x : Kˣ)) = c ^ n - a := by
+  have hn0 : 0 < n := Nat.pos_of_ne_zero (by rintro rfl; simp at hn)
+  have hroots : Polynomial.nthRoots n (a : K) =
+      Finset.univ.val.map fun x : {x : Kˣ // x ^ n = a} ↦ ((x : Kˣ) : K) := by
+    refine (Multiset.Nodup.ext (s := Polynomial.nthRoots n _)
+      (Polynomial.nodup_roots (Polynomial.separable_X_pow_sub_C _ hn a.ne_zero))
+      ((Finset.nodup _).map (Units.val_injective.comp Subtype.val_injective))).2 fun r ↦ ?_
+    simp only [Polynomial.mem_nthRoots hn0, Multiset.mem_map, Finset.mem_val, Finset.mem_univ,
+      true_and]
+    constructor
+    · intro h
+      exact ⟨⟨Units.mk0 r fun h0 ↦ a.ne_zero (by rw [← h, h0, zero_pow hn0.ne']),
+        Units.ext (by simpa using h)⟩, rfl⟩
+    · rintro ⟨⟨x, rfl⟩, rfl⟩
+      simp
+  have heval := (IsSepClosed.splits_of_separable _
+    (Polynomial.separable_X_pow_sub_C _ hn a.ne_zero)).eval_eq_prod_roots_of_monic
+    (Polynomial.monic_X_pow_sub_C (a : K) hn0.ne') c
+  rw [← Polynomial.nthRoots, hroots, Multiset.map_map] at heval
+  simpa using heval.symm
 
 /-- **Separable elements come from any separably closed field.** In a field `Ω` over `k`, the
 elements separable over `k` lie in the image of any embedding over `k` of a separably closed
