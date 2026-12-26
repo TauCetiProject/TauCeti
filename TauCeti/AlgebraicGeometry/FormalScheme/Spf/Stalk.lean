@@ -59,6 +59,10 @@ Cohen–Macaulay condition at a point of a formal spectrum are computed from its
 * `TauCeti.FormalScheme.Spf.flat_localizationToStalk`: the map `A_𝔭 → O_{Spf A, p}` is flat.
 * `TauCeti.FormalScheme.Spf.faithfullyFlat_localizationToStalk`: for noetherian `A`, the map
   `A_𝔭 → O_{Spf A, p}` is faithfully flat.
+* `TauCeti.FormalScheme.Spf.subsingleton_iff_forall_subsingleton_stalk_tensorProduct`,
+  `TauCeti.FormalScheme.Spf.flat_iff_forall_flat_stalk_tensorProduct`: for noetherian `A`, an
+  `A`-module `M` is zero, respectively flat, if and only if all the modules `O_{Spf A, p} ⊗_A M`
+  are.
 * `TauCeti.FormalScheme.Spf.map_maximalIdeal_localizationToStalk`: the maximal ideal of `A_𝔭`
   generates the maximal ideal of the stalk.
 * `TauCeti.FormalScheme.Spf.germ_topSectionsIso_inv`: the germ at `p` of the global section given
@@ -86,7 +90,7 @@ public section
 
 universe u
 
-open CategoryTheory Limits IsLocalRing
+open CategoryTheory Limits IsLocalRing TensorProduct
 
 namespace TauCeti.FormalScheme.Spf
 
@@ -374,6 +378,55 @@ theorem faithfullyFlat_localizationToStalk [IsNoetherianRing A] :
   have : IsLocalHom (algebraMap (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)
     ((Spf A).presheaf.stalk p)) := isLocalHom_localizationToStalk p
   Module.FaithfullyFlat.of_flat_of_isLocalHom
+
+/-- For an `A`-module `M`, the module `𝒪_{Spf A, p} ⊗_A M` is the base change of `M_𝔭` along
+the map `A_𝔭 → 𝒪_{Spf A, p}`. -/
+private noncomputable def stalkTensorEquiv (M : Type*) [AddCommGroup M] [Module A M] :
+    (Spf A).presheaf.stalk p ⊗[A] M ≃ₗ[(Spf A).presheaf.stalk p]
+      (Spf A).presheaf.stalk p ⊗[Localization.AtPrime (p : PrimeSpectrum A).asIdeal]
+        LocalizedModule (p : PrimeSpectrum A).asIdeal.primeCompl M :=
+  let P := (p : PrimeSpectrum A).asIdeal
+  have : IsScalarTower A (Localization.AtPrime P) ((Spf A).presheaf.stalk p) :=
+    .of_algebraMap_eq (algebraMap_stalk p)
+  ((IsLocalizedModule.isBaseChange P.primeCompl (Localization.AtPrime P)
+    (LocalizedModule.mkLinearMap P.primeCompl M)).comp
+      (TensorProduct.isBaseChange (Localization.AtPrime P) _ _)).equiv
+
+/-- A module `M` over a noetherian adic ring `A` is zero if and only if `𝒪_{Spf A, p} ⊗_A M` is zero
+for every point `p` of `Spf A`. Only the open primes of `A` are needed, because they include the
+maximal ideals. -/
+theorem subsingleton_iff_forall_subsingleton_stalk_tensorProduct [IsNoetherianRing A]
+    {M : Type*} [AddCommGroup M] [Module A M] :
+    Subsingleton M ↔ ∀ p : carrier A, Subsingleton ((Spf A).presheaf.stalk p ⊗[A] M) := by
+  refine ⟨fun _ _ ↦ inferInstance, fun h ↦
+    Module.subsingleton_of_localization_maximal (R := A) (fun m _ ↦ LocalizedModule m.primeCompl M)
+      (fun m _ ↦ LocalizedModule.mkLinearMap m.primeCompl M) fun m _ ↦ ?_⟩
+  let p := pointOfIsMaximal m
+  let : Algebra (Localization.AtPrime m) ((Spf A).presheaf.stalk p) := localizationToStalkAlgebra p
+  have : Module.FaithfullyFlat (Localization.AtPrime m) ((Spf A).presheaf.stalk p) :=
+    faithfullyFlat_localizationToStalk p
+  exact Module.FaithfullyFlat.subsingleton_tensorProduct_iff_right (Localization.AtPrime m)
+    ((Spf A).presheaf.stalk p) |>.mp ((stalkTensorEquiv p M).symm.subsingleton_congr.mpr (h p))
+
+/-- A module `M` over a noetherian adic ring `A` is flat if and only if `𝒪_{Spf A, p} ⊗_A M` is flat
+over `𝒪_{Spf A, p}` for every point `p` of `Spf A`. Only the open primes of `A` are needed, because
+they include the maximal ideals. -/
+theorem flat_iff_forall_flat_stalk_tensorProduct [IsNoetherianRing A]
+    {M : Type*} [AddCommGroup M] [Module A M] :
+    Module.Flat A M ↔ ∀ p : carrier A, Module.Flat ((Spf A).presheaf.stalk p)
+      ((Spf A).presheaf.stalk p ⊗[A] M) := by
+  refine ⟨fun _ _ ↦ inferInstance, fun h ↦ Module.flat_of_localized_maximal _ fun m _ ↦ ?_⟩
+  let p := pointOfIsMaximal m
+  let : Algebra (Localization.AtPrime m) ((Spf A).presheaf.stalk p) := localizationToStalkAlgebra p
+  have : Module.FaithfullyFlat (Localization.AtPrime m) ((Spf A).presheaf.stalk p) :=
+    faithfullyFlat_localizationToStalk p
+  have := h p
+  have : Module.Flat ((Spf A).presheaf.stalk p) ((Spf A).presheaf.stalk p
+      ⊗[Localization.AtPrime m] LocalizedModule m.primeCompl M) :=
+    .of_linearEquiv (stalkTensorEquiv p M).symm
+  have := Module.Flat.of_flat_tensorProduct (Localization.AtPrime m)
+    (LocalizedModule m.primeCompl M) ((Spf A).presheaf.stalk p)
+  exact (Module.flat_iff_of_isLocalization (Localization.AtPrime m) m.primeCompl _).mp this
 
 /-- For a noetherian adic ring `A`, the germ at `p` of the global section of `Spf A` given by an
 element `a` of `A` is a nonzerodivisor exactly when the image of `a` in `A_𝔭` is. -/

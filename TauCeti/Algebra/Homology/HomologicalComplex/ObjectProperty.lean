@@ -39,6 +39,8 @@ from `P`. The second is the analogue for complexes of `DerivedCategory.homologyI
   `HomologicalComplex.termsIn P` and `HomologicalComplex.homologyIn P`
 * `HomologicalComplex.termsIn_X₂_of_splitting`: closure under degreewise split extensions
 * `HomologicalComplex.homologyIn_iff_of_quasiIso`: invariance under quasi-isomorphisms
+* `HomologicalComplex.homologyIn_mapHomologicalComplex_iff`: the image of a complex under a functor
+  which preserves homology
 * `HomologicalComplex.homologyIn_isZero_iff`: the complexes with zero homology are the acyclic ones
 * `HomologicalComplex.termsIn_double_iff`, `HomologicalComplex.homologyIn_double_iff`: the criteria
   for a two-term complex `X₀ ⟶ X₁`, the second in terms of its kernel and cokernel
@@ -192,6 +194,14 @@ quasi-isomorphisms. -/
 theorem homologyIn_iff_of_quasiIso [P.IsClosedUnderIsomorphisms] {K L : HomologicalComplex C c}
     (f : K ⟶ L) [QuasiIso f] : homologyIn P c K ↔ homologyIn P c L :=
   forall_congr' fun i ↦ P.prop_iff_of_iso (isoOfQuasiIsoAt f i)
+
+/-- Let `F` be a functor which preserves homology. The image of a complex `K` under `F` has homology
+in `P` exactly when `F` sends the homology of `K` into `P`. -/
+theorem homologyIn_mapHomologicalComplex_iff {D : Type*} [Category* D] [HasZeroMorphisms D]
+    [CategoryWithHomology D] {P : ObjectProperty D} [P.IsClosedUnderIsomorphisms] (F : C ⥤ D)
+    [F.PreservesZeroMorphisms] [F.PreservesHomology] {K : HomologicalComplex C c} :
+    homologyIn P c ((F.mapHomologicalComplex c).obj K) ↔ homologyIn (P.inverseImage F) c K :=
+  forall_congr' fun i ↦ P.prop_iff_of_iso ((K.sc i).mapHomologyIso F)
 
 variable (P)
 

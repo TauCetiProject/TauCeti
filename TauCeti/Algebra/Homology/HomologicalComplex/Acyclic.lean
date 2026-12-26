@@ -25,6 +25,9 @@ induction, using the short exact sequences `0 ⟶ Zⁿ ⟶ Qⁿ ⟶ Zⁿ⁺¹ �
 this gives exactness of `F(Q)` degree by degree
 (`HomologicalComplex.mapHomologicalComplex_obj_exactAt_of_exact_map`).
 
+A faithful functor which preserves homology preserves and reflects acyclicity of all complexes
+(`CategoryTheory.Functor.mapHomologicalComplex_obj_acyclic_iff`).
+
 ## References
 
 * The Stacks Project, Derived Categories, Lemma 13.15.6 (tag 05T8).
@@ -39,6 +42,15 @@ noncomputable section
 open CategoryTheory Limits HomologicalComplex
 
 universe v₁ v₂ u₁ u₂
+
+/-- A faithful functor which preserves homology preserves and reflects acyclicity of complexes. -/
+@[simp]
+theorem CategoryTheory.Functor.mapHomologicalComplex_obj_acyclic_iff {C D ι : Type*} [Category* C]
+    [Category* D] [HasZeroMorphisms C] [HasZeroMorphisms D] (F : C ⥤ D) [F.PreservesZeroMorphisms]
+    [F.PreservesHomology] [F.Faithful] {c : ComplexShape ι} {K : HomologicalComplex C c}
+    [∀ i, K.HasHomology i] : ((F.mapHomologicalComplex c).obj K).Acyclic ↔ K.Acyclic :=
+  forall_congr' fun i ↦
+    (F.mapHomologicalComplex_obj_exactAt_iff K i).trans ((K.sc i).exact_map_iff_of_faithful F)
 
 namespace HomologicalComplex
 
