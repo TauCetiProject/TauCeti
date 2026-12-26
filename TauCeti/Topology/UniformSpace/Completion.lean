@@ -29,6 +29,9 @@ yields a subsingleton, and completing a nontrivial `T0Space` yields a nontrivial
 * `UniformSpace.Completion.isCountablyGenerated_nhds_coe_iff`.
 * `UniformSpace.Completion.coe_eq_coe_iff_inseparable`.
 * `UniformSpace.Completion.instSubsingleton`, `UniformSpace.Completion.instNontrivial`.
+* `UniformSpace.Completion.isHomeomorph_of_isUniformInducing_comp_coe`: a continuous map from the
+  completion to a complete Hausdorff space is a homeomorphism if its restriction to the original
+  space is uniformly inducing with dense range.
 * `TauCeti.range_coe_completion_eq_univ`: a complete uniform space maps onto its completion.
 -/
 
@@ -65,6 +68,18 @@ instance instSubsingleton {α : Type*} [UniformSpace α] [Subsingleton α] :
 instance instNontrivial {α : Type*} [UniformSpace α] [T0Space α] [Nontrivial α] :
     Nontrivial (Completion α) :=
   let ⟨a, b, hab⟩ := exists_pair_ne α; ⟨a, b, coe_inj.not.2 hab⟩
+
+/-- A continuous map from a separated completion to a complete Hausdorff uniform space is a
+homeomorphism if its restriction to the original space is uniformly inducing with dense range. -/
+theorem isHomeomorph_of_isUniformInducing_comp_coe {α β : Type*} [UniformSpace α] [UniformSpace β]
+    [CompleteSpace β] [T0Space β] {f : Completion α → β} (hf : Continuous f)
+    (hind : IsUniformInducing (f ∘ (↑) : α → β)) (hdense : DenseRange (f ∘ (↑) : α → β)) :
+    IsHomeomorph f := by
+  let K : AbstractCompletion α := ⟨β, _, _, inferInstance, inferInstance, hind, hdense⟩
+  let k : Completion α ≃ᵤ β := cPkg.compareEquiv K
+  have hk : f = k :=
+    Completion.ext hf k.continuous fun a ↦ (cPkg.compare_coe K a).symm
+  exact hk ▸ k.toHomeomorph.isHomeomorph
 
 end UniformSpace.Completion
 
