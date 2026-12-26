@@ -69,6 +69,15 @@ theorem jet_expansionOfKer_eq_mk_iff (n : ℕ) (x : A) (p : R[X]) :
     jet R n (expansionOfKer ε h ht x) = AdjoinRoot.mk _ p ↔ t ^ n ∣ x - Polynomial.aeval t p := by
   rw [jet_expansionOfKer, jetEquivOfKer_symm_mk_eq_mk_iff]
 
+/-- Expansion sends a polynomial in the parameter to its image in the power series ring. -/
+@[simp]
+theorem expansionOfKer_aeval (p : R[X]) :
+    expansionOfKer ε h ht (Polynomial.aeval t p) = (p : R⟦X⟧) := by
+  apply eq_of_forall_jet_eq
+  intro n
+  rw [jet_coe, jet_expansionOfKer_eq_mk_iff, sub_self]
+  exact dvd_zero _
+
 /-- The expansion preserves and reflects divisibility by each power of the parameter. -/
 @[simp] theorem X_pow_dvd_expansionOfKer_iff (n : ℕ) (x : A) :
     X ^ n ∣ expansionOfKer ε h ht x ↔ t ^ n ∣ x := by
@@ -82,10 +91,8 @@ theorem jet_expansionOfKer_eq_mk_iff (n : ℕ) (x : A) (p : R[X]) :
 /-- The chosen generator expands to the formal variable. -/
 @[simp]
 theorem expansionOfKer_parameter : expansionOfKer ε h ht t = X := by
-  apply eq_of_forall_jet_eq
-  intro n
-  rw [jet_X, ← AdjoinRoot.mk_X, jet_expansionOfKer_eq_mk_iff]
-  simp
+  simpa only [Polynomial.aeval_X, Polynomial.coe_X] using
+    expansionOfKer_aeval ε h ht (Polynomial.X : R[X])
 
 /-- The expansion is the unique algebra map sending the parameter to the variable. -/
 theorem expansionOfKer_unique (f : A →ₐ[R] R⟦X⟧) (hf : f t = X) :
