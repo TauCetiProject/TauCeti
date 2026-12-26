@@ -297,8 +297,8 @@ variable {K}
 /-- The map `ℤ[v, v⁻¹] → K` is evaluation at the unit `v = laurentParameter K`. -/
 theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
     algebraMap ℤ[T;T⁻¹] K p = laurentEval (laurentParameterUnit K) p :=
-  DFunLike.congr_fun (laurentEval_unique (laurentParameterUnit K)
-    (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom (laurentParameter_def K).symm) p
+  algebraMap_eq_laurentEval (laurentParameterUnit K)
+    (by rw [val_laurentParameterUnit, laurentParameter_def]) p
 
 variable (K) in
 /-- Evaluation at `T^d ∈ ℤ[T;T⁻¹]`, mapped to `K`, is evaluation at the power `v^d` of the
