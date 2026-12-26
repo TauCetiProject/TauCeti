@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Moments.SubGaussian
 import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.Analysis.SpecialFunctions.Exp.Chord
+import TauCeti.Data.Real.Supremum
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Tail
@@ -68,23 +69,8 @@ theorem _root_.MeasureTheory.Measure.integral_exp_mul_sub_integral_le_of_abs_sub
     ∫ a, Real.exp (t * (X a - ∫ a', X a' ∂ν)) ∂ν ≤ Real.exp ((C / 2) ^ 2 * t ^ 2 / 2) := by
   have : Nonempty β := nonempty_of_isProbabilityMeasure ν
   have hC : 0 ≤ C := (abs_nonneg _).trans (hosc (Classical.arbitrary β) (Classical.arbitrary β))
-  set A : ℝ := sInf (Set.range X)
-  have hbdd : BddBelow (Set.range X) := by
-    refine ⟨X (Classical.arbitrary β) - C, ?_⟩
-    rintro _ ⟨a, rfl⟩
-    have := hosc (Classical.arbitrary β) a
-    rw [abs_sub_le_iff] at this
-    linarith [this.1]
-  have hmem : ∀ a, X a ∈ Set.Icc A (A + C) := by
-    intro a
-    refine ⟨csInf_le hbdd ⟨a, rfl⟩, ?_⟩
-    have hle : A ≥ X a - C := by
-      apply le_csInf (Set.range_nonempty X)
-      rintro _ ⟨a', rfl⟩
-      have := hosc a a'
-      rw [abs_sub_le_iff] at this
-      linarith [this.1]
-    linarith
+  set A : ℝ := ⨅ a, X a
+  have hmem (a : β) : X a ∈ Set.Icc A (A + C) := Real.mem_Icc_iInf_of_abs_sub_le hosc a
   have hml := (ProbabilityTheory.hasSubgaussianMGF_of_mem_Icc (μ := ν)
     hX (ae_of_all _ hmem)).mgf_le t
   have hexp : ((((‖(A + C) - A‖₊ / 2) ^ 2 : NNReal) : ℝ)) = (C / 2) ^ 2 := by

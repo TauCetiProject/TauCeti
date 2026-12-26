@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import TauCeti.Probability.MarkovChain.Mixing
+import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 
 /-!
@@ -29,6 +31,9 @@ the chain started from a probability measure `π`. No finiteness of the state sp
 * `ProbabilityTheory.Kernel.abs_measureReal_preimage_shift_iterate_sub_le_tvToStationary`: after
   a burn-in of `r` steps, path probabilities are within `d(r)` of those of the chain started from
   `π`.
+* `ProbabilityTheory.Kernel.abs_integral_comp_eval_markovChainLaw_sub_integral_le`: the
+  mean of `g (X t)` is within `c d(t)` of the mean of `g` under `π` when `g` is measurable and has
+  oscillation at most `c`.
 
 ## References
 
@@ -78,5 +83,30 @@ theorem abs_measureReal_preimage_shift_iterate_sub_le_tvToStationary {B : Set (�
         abs_measureReal_sub_le_tvDist_div_two (by simp) B
     _ = tvDist ((κ ^ r) x) π / 2 := by rw [tvDist_markovChainLaw]
     _ ≤ κ.tvToStationary π r := κ.tvDist_pow_apply_div_two_le_tvToStationary_of_isFiniteKernel x
+
+variable (κ) in
+/-- **The bias of one sample.** For a measurable function `g` with `|g x - g y| ≤ c` and any
+initial probability law `ν`, the mean of `g` at time `t` is within `c d(t)` of its mean under a
+probability measure `π`, where `d(t)` is the worst-case distance of the chain to `π`. -/
+theorem abs_integral_comp_eval_markovChainLaw_sub_integral_le {ν : Measure α}
+    [IsProbabilityMeasure ν] {g : α → ℝ} {c : ℝ} (hg : Measurable g)
+    (hc : ∀ x y, |g x - g y| ≤ c) (t : ℕ) :
+    |∫ ω, g (ω t) ∂markovChainLaw ν κ - ∫ x, g x ∂π| ≤ c * κ.tvToStationary π t := by
+  obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure π
+  have hx (x : α) : ‖∫ y, g y ∂(κ ^ t : Kernel α α) x - ∫ y, g y ∂π‖ ≤ c * κ.tvToStationary π t :=
+    (abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le (by simp)
+      hg.aestronglyMeasurable hg.aestronglyMeasurable hc).trans
+        (mul_le_mul_of_nonneg_left
+          (κ.tvDist_pow_apply_div_two_le_tvToStationary_of_isFiniteKernel x)
+          ((abs_nonneg _).trans (hc x₀ x₀)))
+  have hint : Integrable g ((κ ^ t : Kernel α α) ∘ₘ ν) :=
+    .of_bound hg.aestronglyMeasurable (|g x₀| + c) <| ae_of_all _ fun x ↦ by
+      rw [Real.norm_eq_abs, ← sub_le_iff_le_add']
+      exact (abs_sub_abs_le_abs_sub _ _).trans (hc x x₀)
+  rw [← integral_map (measurable_pi_apply t).aemeasurable hg.aestronglyMeasurable,
+    Measure.markovChainLaw_map_eval, Measure.integral_bind (Kernel.aemeasurable _) hint]
+  have h := norm_integral_le_of_norm_le_const (μ := ν) (ae_of_all _ hx)
+  rwa [integral_sub (Measure.integrable_integral_bind (Kernel.aemeasurable _) hint)
+    (integrable_const _), integral_const, probReal_univ, one_smul, mul_one] at h
 
 end ProbabilityTheory.Kernel

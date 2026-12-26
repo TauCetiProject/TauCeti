@@ -54,7 +54,9 @@ theorem abs_transitionMatrix_pow_sub_stationaryMatrix_mulVec_apply_le {f : S →
     |((κ.transitionMatrix ^ t - π.stationaryMatrix) *ᵥ f) x| ≤ c * κ.tvToStationary π t := by
   have hc : 0 ≤ c := (abs_nonneg _).trans (hf x x)
   rw [transitionMatrix_pow_sub_stationaryMatrix_mulVec_apply]
-  exact (abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le (by simp) hf).trans
+  exact (abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le (by simp)
+    (measurable_of_finite f).aestronglyMeasurable (measurable_of_finite f).aestronglyMeasurable
+    hf).trans
     (mul_le_mul_of_nonneg_left (κ.tvDist_pow_apply_div_two_le_tvToStationary x) hc)
 
 /-- For `f` of oscillation at most `c`, `|(P ^ t f) x - (P ^ t f) y| ≤ c D(t)`. -/
@@ -64,7 +66,9 @@ theorem abs_transitionMatrix_pow_mulVec_sub_le {f : S → ℝ} {c : ℝ}
       c * κ.tvBetweenStarts t := by
   have hc : 0 ≤ c := (abs_nonneg _).trans (hf x x)
   rw [← transitionMatrix_pow, transitionMatrix_mulVec]
-  exact (abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le (by simp) hf).trans
+  exact (abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le (by simp)
+    (measurable_of_finite f).aestronglyMeasurable (measurable_of_finite f).aestronglyMeasurable
+    hf).trans
     (mul_le_mul_of_nonneg_left (κ.tvDist_pow_apply_div_two_le_tvBetweenStarts x y) hc)
 
 end ProbabilityTheory.Kernel
