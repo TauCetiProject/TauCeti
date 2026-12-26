@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Galois
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Corestrict
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.LinearlyReductive
-import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Stable.Ideal
 
 /-!
 # Invariant rings of linearly reductive closed subgroups

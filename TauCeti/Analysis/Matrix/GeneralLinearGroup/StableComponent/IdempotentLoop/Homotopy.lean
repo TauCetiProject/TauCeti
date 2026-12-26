@@ -210,9 +210,7 @@ private theorem mk_pencilIdempotent_X_pow {k : ℕ} (hk : k ≤ d) :
   obtain ⟨m, hm⟩ : ∃ m : ℕ, IdempotentMonoid.mk _
       (isIdempotentElem_pencilIdempotent d (X ^ k : ℂ[X])) =
         m • IdempotentMonoid.mk (1 : Matrix (Fin 1) (Fin 1) ℂ) .one :=
-    ⟨IdempotentMonoid.finrankAddEquiv ℂ _, by
-      rw [IdempotentMonoid.nsmul_mk_one, ← IdempotentMonoid.finrankAddEquiv_symm_apply,
-        AddEquiv.symm_apply_apply]⟩
+    ⟨_, (IdempotentMonoid.finrankAddEquiv_nsmul_mk_one ℂ _).symm⟩
   rw [hm]
   congr 1
   -- The companion pencil of `X ^ k` at the loop `z` has determinant `z ^ k`.

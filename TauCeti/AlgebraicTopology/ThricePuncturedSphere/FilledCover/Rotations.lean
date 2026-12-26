@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.FilledCover.Edges
 
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.Complex.RootsOfUnity.Circle
-import TauCeti.Topology.Covering.PuncturedDisc
+import TauCeti.Topology.Covering.Punctured.Disc
 
 /-!
 # Rotations of the edges and positive triangles around the added points of a filled cover

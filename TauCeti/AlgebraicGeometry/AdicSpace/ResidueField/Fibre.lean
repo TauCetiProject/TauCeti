@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Completion
-public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.TensorProduct.Fibre
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.TensorProduct.Fibre.Basic
 
 /-!
 # The fibre of an affinoid adic spectrum over a point

@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Semilinear endomorphisms of finite-dimensional spaces
@@ -22,6 +25,10 @@ bijective whenever there is an injective `σ`-semilinear map `g : N →ₛₗ[σ
 isocrystal, which is semilinear with respect to an automorphism of the coefficient field. It
 follows that an injective semilinear map induces an injective map on the quotient by a
 finite-dimensional stable subspace (`Submodule.injective_mapQ_of_injectiveₛₗ`).
+
+If `σ` is not surjective, for instance the Frobenius of an imperfect field, then an injective
+endomorphism need not have a spanning range. Conversely, a semilinear endomorphism whose range spans
+the space is injective for every `σ` (`LinearMap.injective_of_span_range_eq_topₛₗ`).
 
 If every scalar difference polynomial with at least one nonzero coefficient acts surjectively,
 a linear dependence among iterates transfers this solvability to the equation `Φ x - x = v`
@@ -61,6 +68,25 @@ theorem _root_.Submodule.injective_mapQ_of_injectiveₛₗ (U : Submodule K V)
     (fun x y h => Subtype.ext (hf (congrArg Subtype.val h))) ⟨f x, hx⟩
   rw [← hf (congrArg Subtype.val hu)]
   exact u.property
+
+omit [RingHomSurjective σ] in
+/-- If the range of a semilinear endomorphism of a finite-dimensional vector space spans the space,
+then the endomorphism is injective. The ring endomorphism `σ` of the scalars need not be surjective.
+The converse holds if `σ` is surjective (`LinearMap.surjective_of_injectiveₛₗ`), and can fail in
+dimension at least `2` otherwise. -/
+theorem injective_of_span_range_eq_topₛₗ {f : V →ₛₗ[σ] V}
+    (hf : Submodule.span K (Set.range f) = ⊤) : Function.Injective f := by
+  let b := Module.finBasis K V
+  have hspan : ⊤ ≤ Submodule.span K (Set.range (f ∘ b)) :=
+    (hf.symm.trans (Submodule.span_range_eq_span_range_comp_of_span_eq_top b.span_eq f)).le
+  have hli : LinearIndependent K (f ∘ b) :=
+    linearIndependent_of_top_le_span_of_card_eq_finrank hspan (Fintype.card_fin _)
+  intro x y h
+  apply b.repr.injective
+  apply Finsupp.mapRange_injective σ (map_zero σ) σ.injective
+  apply hli.finsuppLinearCombination_injective
+  rw [← Finsupp.apply_linearCombinationₛₗ, ← Finsupp.apply_linearCombinationₛₗ]
+  simp [b.linearCombination_repr, h]
 
 /-- Over a division ring `K`, an injective linear map `f : M →ₗ[K] N` from a finite-dimensional
 module `M` is bijective if there is an injective `σ`-semilinear map `g : N →ₛₗ[σ] M`

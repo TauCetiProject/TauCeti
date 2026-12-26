@@ -44,6 +44,7 @@ individual members.
   independent finite family combine into an independent family indexed by the sigma type.
 * `CompleteSublattice.iSupIndep_coe_iff`: a family in a complete sublattice is independent exactly
   when it is independent in the ambient lattice.
+* `sSupIndep.image_orderIso`: an order isomorphism maps independent sets to independent sets.
 * `TauCeti.iSupIndep_of_disjoint_biSup_rank_le`: in a modular lattice, a finite family is
   independent if, for a rank function into a linear order, each member is disjoint from the
   supremum of the other members of at least its rank.
@@ -185,6 +186,13 @@ complete lattice. -/
 theorem CompleteSublattice.iSupIndep_coe_iff {ι α : Type*} [CompleteLattice α]
     {L : CompleteSublattice α} {f : ι → L} : iSupIndep (fun i ↦ (f i : α)) ↔ iSupIndep f := by
   simp only [iSupIndep_def, CompleteSublattice.disjoint_iff, CompleteSublattice.coe_iSup]
+
+/-- An order isomorphism of complete lattices maps independent sets to independent sets. -/
+theorem sSupIndep.image_orderIso {α β : Type*} [CompleteLattice α] [CompleteLattice β] {s : Set α}
+    (hs : sSupIndep s) (e : α ≃o β) : sSupIndep (e '' s) := by
+  rintro _ ⟨x, hx, rfl⟩
+  rw [← Set.image_singleton, ← Set.image_sdiff e.injective, sSup_image, ← e.map_sSup]
+  exact (hs hx).map_orderIso e
 
 namespace TauCeti
 
