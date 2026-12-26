@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Normed.Module.Normalize
+import Mathlib.Analysis.Calculus.FDeriv.Const
 import TauCeti.Analysis.Normed.Module.Normalize
 
 /-!

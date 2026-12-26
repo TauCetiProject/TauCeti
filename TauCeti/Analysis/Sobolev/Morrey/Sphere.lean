@@ -200,10 +200,10 @@ private theorem measurable_sphere_enorm_rpow_add {f : E → F}
     Measurable fun θ : sphere (0 : E) 1 ↦
       ‖f θ‖ₑ ^ (p : ℝ) + c * ‖fderiv ℝ f θ‖ₑ ^ (p : ℝ) := by
   have h₀ : Continuous fun θ : sphere (0 : E) 1 ↦ f θ := continuous_iff_continuousAt.2 fun θ ↦
-    (hf θ θ.property).continuousAt.comp continuous_subtype_val.continuousAt
+    (hf θ θ.property).continuousAt.comp continuous_subtypeVal.continuousAt
   have h₁ : Continuous fun θ : sphere (0 : E) 1 ↦ fderiv ℝ f θ :=
     continuous_iff_continuousAt.2 fun θ ↦ ((hf θ θ.property).fderiv_right (m := 0)
-      (by simp)).continuousAt.comp continuous_subtype_val.continuousAt
+      (by simp)).continuousAt.comp continuous_subtypeVal.continuousAt
   exact ((ENNReal.continuous_rpow_const.comp h₀.eNorm).add ((ENNReal.continuous_const_mul hc).comp
     (ENNReal.continuous_rpow_const.comp h₁.eNorm))).measurable
 

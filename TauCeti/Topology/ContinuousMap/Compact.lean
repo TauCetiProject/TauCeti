@@ -188,7 +188,7 @@ theorem cauchySeq_of_edist_rpow_le {Y : Type*} [PseudoEMetricSpace Y] {p : ℝ} 
       ((ENNReal.continuous_rpow_const (y := p⁻¹)).tendsto 0).comp h
   refine cauchySeq_iff_tendsto.2
     (hasBasis_compactConvergenceUniformity.tendsto_right_iff.2 fun V hV ↦ ?_)
-  obtain ⟨ε, hε, hεV⟩ := EMetric.mem_uniformity_edist.1 hV.2
+  obtain ⟨ε, hε, hεV⟩ := mem_uniformity_edist.1 hV.2
   filter_upwards [h0.eventually_lt_const hε] with q hq x _
   exact hεV (((ENNReal.le_rpow_inv_iff hp).2 (hg q.1 q.2 x)).trans_lt hq)
 

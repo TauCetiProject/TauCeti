@@ -145,8 +145,8 @@ theorem setLIntegral_preimage_norm_Ioo_comp_normalize {f : E → ℝ≥0∞}
   have hm : Measurable ((sphere (0 : E) 1).indicator f) :=
     measurable_of_measurable_union_cover _ _ isClosed_sphere.measurableSet
       isClosed_sphere.measurableSet.compl (union_compl_self _).ge
-      (by simpa only [indicator_of_mem (Subtype.coe_prop _)] using hf)
-      (by simpa only [indicator_of_notMem (Subtype.coe_prop _)] using measurable_const)
+      (by convert hf with θ; exact indicator_of_mem θ.property f)
+      (by convert measurable_zero with x; exact indicator_of_notMem x.property f)
   have hfm : AEMeasurable (fun x ↦ f (normalize x)) (μ.restrict ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b)) :=
     (hm.comp measurable_normalize).aemeasurable.congr <|
       ae_restrict_of_forall_mem measurableSet_preimage_norm_Ioo fun x hx ↦
