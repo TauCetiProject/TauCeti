@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Spline.BSpline.Integral
 import TauCeti.Analysis.Spline.BSpline.DualFunctional
+import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 
 /-!
 # Stability of the B-spline basis
@@ -163,55 +164,23 @@ theorem eLpNorm_sum_bSpline_smul_le (ht : Monotone t) (k : ℕ) {p : ℝ≥0∞}
 
 end Monotone
 
-/-- For nondecreasing knots each point lies in at most `k + 1` of the knot spans
-`[t j, t (j + k + 1))`: two such spans containing a point have indices at most `k` apart. -/
-private theorem encard_setOf_mem_Ico_le {α : Type*} [Preorder α] {t : ℕ → α} (ht : Monotone t)
-    (k : ℕ) (x : α) : {j | x ∈ Ico (t j) (t (j + k + 1))}.encard ≤ k + 1 := by
-  set S := {j | x ∈ Ico (t j) (t (j + k + 1))}
-  rcases S.eq_empty_or_nonempty with h | h
-  · simp [h]
-  have hsub : S ⊆ Icc (sInf S) (sInf S + k) := fun j hj ↦ by
-    refine ⟨Nat.sInf_le hj, not_lt.1 fun hlt ↦ ?_⟩
-    exact lt_irrefl _ (((ht (by omega : sInf S + k + 1 ≤ j)).trans hj.1).trans_lt
-      (Nat.sInf_mem h).2)
-  refine (encard_le_encard hsub).trans_eq ?_
-  rw [← Finset.coe_Icc, encard_coe_eq_coe_finsetCard, Nat.card_Icc,
-    show sInf S + k + 1 - sInf S = k + 1 by omega]
-  push_cast
-  rfl
-
 namespace Monotone
-
-/-- For nondecreasing knots, the integrals of a nonnegative function over the supports
-`[t j, t (j+k+1))` of the first `n` B-splines of degree `k` add up to at most `k + 1` times its
-integral over `[t 0, t (n+k)]`, since each point lies in at most `k + 1` of the supports. -/
-theorem sum_setLIntegral_Ico_le (ht : Monotone t) (k n : ℕ) (g : ℝ → ℝ≥0∞) :
-    ∑ j ∈ Finset.range n, ∫⁻ x in Ico (t j) (t (j + k + 1)), g x ≤
-      (k + 1) * ∫⁻ x in Icc (t 0) (t (n + k)), g x := by
-  calc ∑ j ∈ Finset.range n, ∫⁻ x in Ico (t j) (t (j + k + 1)), g x
-      = ∫⁻ x, g x ∂Measure.sum fun j : Fin n ↦ volume.restrict (Ico (t j) (t (j + k + 1))) := by
-        rw [lintegral_sum_measure, tsum_fintype, Fin.sum_univ_eq_sum_range
-          (fun j ↦ ∫⁻ x in Ico (t j) (t (j + k + 1)), g x)]
-    _ ≤ ∫⁻ x, g x ∂((k + 1 : ℕ) • volume.restrict (⋃ j : Fin n, Ico (t j) (t (j + k + 1)))) :=
-        lintegral_mono' (Measure.sum_restrict_le (fun _ ↦ measurableSet_Ico) fun y ↦
-          (encard_le_encard_of_injOn (f := Fin.val) (fun _ hi ↦ hi) Fin.val_injective.injOn).trans
-            (by exact_mod_cast encard_setOf_mem_Ico_le ht k y)) le_rfl
-    _ ≤ _ := by
-      rw [lintegral_smul_measure, nsmul_eq_mul]
-      push_cast
-      gcongr
-      exact iUnion_subset fun j ↦ Ico_subset_Icc_self.trans
-        (Icc_subset_Icc (ht (Nat.zero_le _)) (ht (by omega)))
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The `p`-th power of the coefficient bound `Monotone.eNorm_coeff_le_eLpNorm`, weighted by the
-mass of the index, for `1 ≤ p < ∞`. The support length cancels against the mass. -/
+mass of the index, for `1 ≤ p ≤ ∞`. The support length cancels against the mass. For `p = ∞`
+both sides are the mass, since `p.toReal = 0`. -/
 private theorem rpow_eNorm_coeff_mul_coeffMeasure_le (ht : Monotone t) (k : ℕ) {p : ℝ≥0∞}
-    (hp : 1 ≤ p) (hp' : p ≠ ∞) (c : Fin n → E) (j : Fin n) :
+    (hp : 1 ≤ p) (c : Fin n → E) (j : Fin n) :
     ‖c j‖ₑ ^ p.toReal * coeffMeasure t k n {j} ≤
       ((2 * k + 3) * 9 ^ k : ℝ≥0∞) ^ p.toReal / (k + 1) *
         ∫⁻ x in Ico (t j) (t (j + k + 1)), ‖∑ i : Fin n, bSpline t k i x • c i‖ₑ ^ p.toReal := by
+  rcases eq_or_ne p ∞ with rfl | hp'
+  · simp only [ENNReal.toReal_top, ENNReal.rpow_zero, one_mul, setLIntegral_one, Real.volume_Ico]
+    rw [coeffMeasure_singleton, ENNReal.ofReal_div_of_pos (by positivity),
+      ENNReal.ofReal_add (by positivity) zero_le_one, ENNReal.ofReal_natCast, ENNReal.ofReal_one,
+      one_div, ENNReal.div_eq_inv_mul]
   have hp₀ : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
   have hq : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp'
   by_cases hpos : t j < t (j + k + 1)
@@ -268,12 +237,13 @@ theorem eLpNorm_le_mul_eLpNorm_sum_bSpline_smul (ht : Monotone t) (k : ℕ) {p :
       C ^ p.toReal * ∫⁻ x in Icc (t 0) (t (n + k)), g x := by
     rw [lintegral_fintype]
     calc _ ≤ ∑ j : Fin n, C ^ p.toReal / (k + 1) * ∫⁻ x in Ico (t j) (t (j + k + 1)), g x :=
-          Finset.sum_le_sum fun j _ ↦ rpow_eNorm_coeff_mul_coeffMeasure_le ht k hp hp' c j
+          Finset.sum_le_sum fun j _ ↦ rpow_eNorm_coeff_mul_coeffMeasure_le ht k hp c j
       _ ≤ C ^ p.toReal / (k + 1) * ((k + 1) * ∫⁻ x in Icc (t 0) (t (n + k)), g x) := by
           rw [← Finset.mul_sum, Fin.sum_univ_eq_sum_range
             (fun j ↦ ∫⁻ x in Ico (t j) (t (j + k + 1)), g x)]
           gcongr
-          exact ht.sum_setLIntegral_Ico_le k n g
+          exact (ht.sum_setLIntegral_Ico_le k n g).trans
+            (by gcongr; exact Ico_subset_Icc_self)
       _ = _ := by rw [← mul_assoc, ENNReal.div_mul_cancel (by positivity) (by simp)]
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp' hc,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp' hf.restrict]
