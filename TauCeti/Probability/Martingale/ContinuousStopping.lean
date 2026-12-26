@@ -87,7 +87,8 @@ theorem tendsto_eLpNorm_stoppedValue_of_countable_range [FirstCountableTopology 
     (hle : ∀ᵐ ω ∂μ, ∀ᶠ n in atTop, τ ω ≤ ρ n ω) (hlim : ∀ᵐ ω ∂μ, Tendsto (ρ · ω) atTop (𝓝 (τ ω)))
     (hp : 1 ≤ p) (hp_top : p ≠ ∞) (ht : MemLp (M t) p μ) :
     Tendsto (fun n ↦ eLpNorm (stoppedValue M (ρ n) - stoppedValue M τ) p μ) atTop (𝓝 0) := by
-  have hui := hM.uniformIntegrable_stoppedValue_of_countable_range hρ hc hb hp hp_top ht
+  have hui := hM.uniformIntegrable_stoppedValue_of_countable_range hρ hc hb hp hp_top
+    (uniformIntegrable_const hp hp_top ht)
   have hfin : ∀ᵐ ω ∂μ, τ ω ≠ ⊤ := hle.mono fun ω hω ↦
     have ⟨n, hn⟩ := hω.exists
     ne_top_of_le_ne_top WithTop.coe_ne_top (hn.trans (hb n ω))
