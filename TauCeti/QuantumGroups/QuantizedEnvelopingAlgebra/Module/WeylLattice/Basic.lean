@@ -721,31 +721,19 @@ theorem weylLattice_eq_span_of_coweight_eq_zero (h : ∀ i, D.coweight lam i = 0
   refine le_antisymm (fun w hw => ?_) ((Submodule.span_singleton_le_iff_mem _ _).mpr
     highestVector_mem_weylLattice)
   obtain ⟨x, hx, rfl⟩ := mem_weylLattice_iff.mp hw
-  -- An element of `U_v` acting on `v_λ` by a scalar in `A` preserves `A v_λ`.
-  have hstable {g : U} (hg : ∃ a : ℤ[T;T⁻¹], g • highestVector D v lam =
-      algebraMap ℤ[T;T⁻¹] K a • highestVector D v lam) :
-      ∀ w ∈ ℤ[T;T⁻¹] ∙ highestVector D v lam, g • w ∈ ℤ[T;T⁻¹] ∙ highestVector D v lam := by
-    intro w hw
-    obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton.mp hw
-    obtain ⟨a, ha⟩ := hg
-    rw [← algebraMap_smul K b, smul_comm, ha, algebraMap_smul, algebraMap_smul]
-    exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
-  have htorus {g : U} (hg : g ∈ integralFormTorus D K) :=
-    hstable (exists_smul_eq_of_mem_integralFormTorus highestVector_mem_weightSpace hg)
-  refine smul_mem_of_mem_integralForm _ ((integralFormGenerators_subset_iff D K).mpr
-    ⟨fun i n => hstable ?_, fun i n => hstable ?_, fun y => htorus (k_mem_integralFormTorus D y),
-      fun i n => hstable ?_, fun y c n => htorus (toralBinomial_mem_integralFormTorus D y c n)⟩) hx
+  refine smul_mem_of_mem_integralForm _ (integralFormGenerators_subset_smul_mem_span ?_ ?_ ?_) hx
     (Submodule.mem_span_singleton_self _)
-  all_goals
-    rcases n with _ | n
-    · exact ⟨1, by simp⟩
-    refine ⟨0, ?_⟩
-    rw [map_zero, zero_smul]
-  · exact quantumDividedPower_e_succ_smul_eq_zero (e_smul_highestVector i) n _
-  · exact quantumDividedPower_smul_eq_zero_of_le
-      (f_pow_succ_smul_highestVector_eq_zero (n := 0) (h i)) (Nat.le_add_left 1 n) _
-  · exact simpleToralBinomial_succ_smul_eq_zero_of_coweight_eq_zero highestVector_mem_weightSpace
-      (h i) n
+  · rintro _ rfl
+    exact ⟨lam, highestVector_mem_weightSpace⟩
+  · rintro i (_ | n) _ rfl
+    · simp
+    rw [quantumDividedPower_e_succ_smul_eq_zero (e_smul_highestVector i)]
+    exact zero_mem _
+  · rintro i (_ | n) _ rfl
+    · simp
+    rw [quantumDividedPower_smul_eq_zero_of_le
+      (f_pow_succ_smul_highestVector_eq_zero (n := 0) (h i)) (Nat.le_add_left 1 n)]
+    exact zero_mem _
 
 variable (D K) in
 /-- **Check (weights orthogonal to the simple coroots)**: when `⟨λ, hᵢ⟩ = 0` for every `i` and

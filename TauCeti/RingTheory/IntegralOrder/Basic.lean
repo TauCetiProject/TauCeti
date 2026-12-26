@@ -253,6 +253,12 @@ theorem isOrder_iff_isFullLattice {Λ : Subalgebra R E} :
   ⟨fun h => { toIsLattice := IsLattice.of_fg F h.1, span_eq_top := h.2 },
     fun h => ⟨IsLattice.fg F _, h.span_eq_top⟩⟩
 
+/-- A full order spans a finite-dimensional algebra over the fraction field. -/
+theorem IsOrder.finiteDimensional {Λ : Subalgebra R E} (h : IsOrder F Λ) :
+    FiniteDimensional F E := by
+  have := isOrder_iff_isFullLattice.mp h
+  exact Module.Finite.of_isFullLattice Λ.toSubmodule
+
 /-- Over a noetherian ring with fraction field `F`, the intersection of two orders is an order. -/
 theorem IsOrder.inf [IsNoetherianRing R] {Λ Γ : Subalgebra R E} (hΛ : IsOrder F Λ)
     (hΓ : IsOrder F Γ) : IsOrder F (Λ ⊓ Γ) := by

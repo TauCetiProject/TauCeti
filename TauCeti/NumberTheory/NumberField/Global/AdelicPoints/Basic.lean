@@ -23,6 +23,8 @@ written `𝔸_K`, over its two factors and over the completions at the finite pl
 * `TauCeti.AdelicPoints.InfinitePoints K H`, the points `G(K_∞)` over the infinite adeles;
 * `TauCeti.AdelicPoints.LocalPoints R K H v`, the points `G(K_v)` over the completion at a finite
   place `v`,
+* `TauCeti.AdelicPoints.InfiniteLocalPoints K H w`, the points over the completion at an
+  infinite place `w`,
 
 each with the convolution product and Tau Ceti's point topology, the coarsest topology making
 every evaluation `x ↦ x h` continuous. For a Hopf algebra `H` these are topological groups
@@ -59,7 +61,8 @@ its infinite coordinate is the identity point, not zero.
 ## Main declarations
 
 * `TauCeti.AdelicPoints`, `TauCeti.AdelicPoints.FiniteAdelicPoints`,
-  `TauCeti.AdelicPoints.InfinitePoints`, `TauCeti.AdelicPoints.LocalPoints`.
+  `TauCeti.AdelicPoints.InfinitePoints`, `TauCeti.AdelicPoints.LocalPoints`,
+  `TauCeti.AdelicPoints.InfiniteLocalPoints`.
 * `TauCeti.AdelicPoints.diagonal`, `TauCeti.AdelicPoints.finiteDiagonal`,
   `TauCeti.AdelicPoints.infiniteDiagonal`: the rational diagonals.
 * `TauCeti.AdelicPoints.rationalToReal`: the map `G(K) → G(ℝ)`, for a field `K` embedded in `ℝ`;
@@ -78,6 +81,8 @@ its infinite coordinate is the identity point, not zero.
   are its images in the local points.
 * `TauCeti.AdelicPoints.prodContinuousMulEquiv`: `G(𝔸_K) ≃ₜ* G(K_∞) × G(𝔸_{K,f})`, with
   `TauCeti.AdelicPoints.prodContinuousMulEquiv_finiteEmbed`.
+* `TauCeti.AdelicPoints.infinitePlacesFiniteContinuousMulEquiv` splits the infinite factor
+  into local components. The diagonal uses the same rational point in every component.
 * `TauCeti.AdelicPoints.finiteEmbed`, with `TauCeti.AdelicPoints.finiteProjection_finiteEmbed`
   and `TauCeti.AdelicPoints.infiniteProjection_finiteEmbed`.
 * `TauCeti.AdelicPoints.ext_iff_projection`: an adelic point is determined by its infinite and
@@ -123,6 +128,9 @@ abbrev InfinitePoints := WithConv (H →ₐ[K] InfiniteAdeleRing K)
 /-- The local points `G(K_v) = WithConv (H →ₐ[K] K_v)` of `G = Spec H` at the finite place `v`,
 over the completion `K_v` of `K` at `v`, with the convolution product and the point topology. -/
 abbrev LocalPoints (v : HeightOneSpectrum R) := WithConv (H →ₐ[K] v.adicCompletion K)
+
+/-- Points over the completion at the infinite place `w`. -/
+abbrev InfiniteLocalPoints (w : InfinitePlace K) := WithConv (H →ₐ[K] w.Completion)
 
 open TauCeti.PointTopology
 
@@ -288,13 +296,13 @@ noncomputable def localProjection (v : HeightOneSpectrum R) :
 /-- The component `G(K_∞) → G(K_w)` of an infinite point at the infinite place `w`, along the
 projection `K_∞ → K_w` onto the completion at `w`. -/
 noncomputable def infiniteLocalProjection (w : InfinitePlace K) :
-    InfinitePoints K H →* WithConv (H →ₐ[K] w.Completion) :=
+    InfinitePoints K H →* InfiniteLocalPoints K H w :=
   AlgHom.mapValue (Pi.evalAlgHom K _ w)
 
 /-- The component `p_w : G(𝔸_K) → G(K_w)` of an adelic point at the infinite place `w`: the
 infinite component followed by `TauCeti.AdelicPoints.infiniteLocalProjection`. -/
 noncomputable def infinitePlaceProjection (w : InfinitePlace K) :
-    AdelicPoints R K H →* WithConv (H →ₐ[K] w.Completion) :=
+    AdelicPoints R K H →* InfiniteLocalPoints K H w :=
   (infiniteLocalProjection K H w).comp (infiniteProjection R K H)
 
 /-- The finite local projection is change of coefficients along `𝔸_{K,f} → K_v`. -/
@@ -423,6 +431,58 @@ theorem prodContinuousMulEquiv_symm_apply_apply
     (p : InfinitePoints K H × FiniteAdelicPoints R K H) (h : H) :
     (prodContinuousMulEquiv R K H).symm p h = (p.1 h, p.2 h) := by
   rw [prodContinuousMulEquiv, PointTopology.prodContinuousMulEquiv_symm_apply_apply]
+
+variable (R K H)
+
+/-- Split off the coordinates at infinity, keeping the finite component adelic. -/
+noncomputable def infinitePlacesFiniteContinuousMulEquiv :
+    AdelicPoints R K H ≃ₜ* (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints R K H :=
+  piProdContinuousMulEquiv K H (fun w : InfinitePlace K ↦ w.Completion) (FiniteAdeleRing R K)
+
+variable {R K H}
+
+@[simp]
+theorem infinitePlacesFiniteContinuousMulEquiv_apply_fst (x : AdelicPoints R K H)
+    (w : InfinitePlace K) :
+    (infinitePlacesFiniteContinuousMulEquiv R K H x).1 w = infinitePlaceProjection R K H w x := by
+  apply WithConv.ext
+  apply AlgHom.ext
+  intro h
+  rw [infinitePlacesFiniteContinuousMulEquiv, piProdContinuousMulEquiv_apply_fst,
+    infinitePlaceProjection_apply_apply]
+
+@[simp]
+theorem infinitePlacesFiniteContinuousMulEquiv_apply_snd (x : AdelicPoints R K H) :
+    (infinitePlacesFiniteContinuousMulEquiv R K H x).2 = finiteProjection R K H x := by
+  apply WithConv.ext
+  apply AlgHom.ext
+  intro h
+  rw [infinitePlacesFiniteContinuousMulEquiv, piProdContinuousMulEquiv_apply_snd,
+    finiteProjection_apply_apply]
+
+@[simp]
+theorem infinitePlaceProjection_infinitePlacesFiniteContinuousMulEquiv_symm
+    (g : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints R K H) (w : InfinitePlace K) :
+    infinitePlaceProjection R K H w ((infinitePlacesFiniteContinuousMulEquiv R K H).symm g) =
+      g.1 w := by
+  rw [← infinitePlacesFiniteContinuousMulEquiv_apply_fst, ContinuousMulEquiv.apply_symm_apply]
+
+@[simp]
+theorem finiteProjection_infinitePlacesFiniteContinuousMulEquiv_symm
+    (g : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints R K H) :
+    finiteProjection R K H ((infinitePlacesFiniteContinuousMulEquiv R K H).symm g) = g.2 := by
+  rw [← infinitePlacesFiniteContinuousMulEquiv_apply_snd, ContinuousMulEquiv.apply_symm_apply]
+
+/-- A rational point gives its local images at infinity and its finite diagonal. -/
+@[simp]
+theorem infinitePlacesFiniteContinuousMulEquiv_diagonal (x : WithConv (H →ₐ[K] K)) :
+    infinitePlacesFiniteContinuousMulEquiv R K H (diagonal R K H x) =
+      ((fun w : InfinitePlace K ↦ AlgHom.mapValue (Algebra.ofId K w.Completion) x),
+        finiteDiagonal R K H x) := by
+  apply Prod.ext
+  · funext w
+    simp
+  · simp
 
 /-- The projection of the adelic points onto the finite adelic points is an open quotient map. -/
 theorem isOpenQuotientMap_finiteProjection : IsOpenQuotientMap (finiteProjection R K H) := by
