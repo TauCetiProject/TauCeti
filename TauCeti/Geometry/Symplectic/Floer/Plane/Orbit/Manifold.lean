@@ -842,4 +842,23 @@ theorem mem_periodicSolutions_comp_endSign_mul (p : PSSPlane) {x : ℝ → M}
       (γ := fun t ↦ x (-t))).1 (by simpa only [neg_neg] using hx)
     simpa only [endSign_negative, neg_one_mul] using h
 
+/-- **Isolation of the orbits of `H`, read with the time of the end.** If the one-periodic orbits of
+`H` are isolated, each at its value at `t = 0`, then so are those of the end Hamiltonian
+`ε H(ε t)` of `p`, whose perturbation of the positive plane is the perturbation of `H` for `p`
+(`TauCeti.Floer.PSSPlane.perturbation_eq_positive`). -/
+theorem forall_mem_periodicSolutions_endSign_mul_eventually_eq (p : PSSPlane)
+    (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+        x' 0 = y → x' = x) :
+    ∀ x ∈ periodicSolutions
+        (fun t ↦ ω.hamiltonianVectorField (fun y ↦ p.endSign * H (p.endSign * t) y)) 1,
+      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions
+        (fun t ↦ ω.hamiltonianVectorField (fun y ↦ p.endSign * H (p.endSign * t) y)) 1,
+        x' 0 = y → x' = x := by
+  cases p
+  · simpa only [endSign_positive, one_mul] using hiso
+  · simpa only [endSign_negative, neg_one_mul, mem_univ, implies_true, true_implies] using
+      ω.forall_mem_periodicSolutions_hamiltonianVectorField_neg_eventually_eq H (K := univ)
+        (by simpa only [mem_univ, implies_true, true_implies] using hiso)
+
 end TauCeti.Floer.PSSPlane
