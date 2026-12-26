@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Stalk
+public import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Morphisms.Epi
+import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 
 /-!
@@ -29,6 +32,8 @@ two morphisms through their restrictions to the spectra of the local rings of th
   composite.
 * `AlgebraicGeometry.Scheme.Hom.ext_of_forall_fromSpecStalk`: two morphisms agree if they
   agree on the spectrum of every local ring of the source.
+* `AlgebraicGeometry.Scheme.Hom.ext_of_fromSpecAlgebraicClosure_eq` tests equality on a reduced
+  source using the algebraic closures of its residue fields.
 -/
 
 public section
@@ -79,5 +84,17 @@ theorem ext_of_forall_fromSpecStalk {X Y : Scheme.{u}} {f g : X ⟶ Y}
       Set.mem_iUnion.2 ⟨x, _, fromSpecStalk_closedPoint⟩
   have := Flat.epi_of_flat_of_surjective (Sigma.desc X.fromSpecStalk)
   exact (cancel_epi (Sigma.desc X.fromSpecStalk)).1 (Sigma.hom_ext _ _ fun x ↦ by simpa using h x)
+
+/-- Geometric points above the points of a reduced scheme detect equality of morphisms. -/
+theorem ext_of_fromSpecAlgebraicClosure_eq {X Y : Scheme.{u}} [IsReduced X] {f g : X ⟶ Y}
+    (h : ∀ x : X, X.fromSpecAlgebraicClosure x ≫ f = X.fromSpecAlgebraicClosure x ≫ g) :
+    f = g := by
+  apply ext_of_forall_fromSpecResidueField_eq
+  intro x
+  let v := Spec.map (CommRingCat.ofHom (algebraMap (X.residueField x)
+    (AlgebraicClosure (X.residueField x))))
+  have := epi_of_codomain_Spec_field v
+  apply (cancel_epi v).mp
+  simpa only [Scheme.fromSpecAlgebraicClosure_def, Category.assoc] using h x
 
 end AlgebraicGeometry.Scheme.Hom

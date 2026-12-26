@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Jacobian.Point
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
+import Mathlib.Algebra.MvPolynomial.Nilpotent
+import Mathlib.RingTheory.LocalProperties.Reduced
 import Mathlib.Tactic.DeriveFintype
 import TauCeti.RingTheory.Noetherian.ULift
 
@@ -686,6 +688,40 @@ theorem exists_map_eq_of_isElliptic :
     W.specializeElliptic.comp ULift.ringEquiv.toRingHom, by
       rw [map_map, RingHom.comp_assoc, RingEquiv.toRingHom_comp_symm_toRingHom, RingHom.comp_id,
         map_specializeElliptic]⟩
+
+/-- An elliptic equation over a ring receiving a map from a reduced ring descends to a
+reduced algebra over that ring, compatibly with the given coefficient map. -/
+theorem exists_isReduced_map_eq {k : Type u} [CommRing k] [IsReduced k] (a : k →+* R) :
+    ∃ (D : Type u) (_ : CommRing D) (_ : IsReduced D) (_ : Algebra k D)
+      (V : WeierstrassCurve D) (_ : V.IsElliptic) (f : D →+* R), V.map f = W ∧
+        f.comp (algebraMap k D) = a := by
+  let A := MvPolynomial Coeff k
+  let ι := MvPolynomial.map (σ := Coeff) (Int.castRingHom k)
+  let V : WeierstrassCurve A := (Universal.curve : WeierstrassCurve _).map ι
+  let ev : A →+* R := MvPolynomial.eval₂Hom a (fun i ↦ W.specialize (MvPolynomial.X i))
+  have hcomp : ev.comp ι = W.specialize := by
+    apply MvPolynomial.ringHom_ext' (Subsingleton.elim _ _)
+    intro i
+    dsimp only [ev, ι]
+    rw [RingHom.comp_apply, MvPolynomial.map_X, MvPolynomial.eval₂Hom_X']
+  have hW : V.map ev = W :=
+    ((Universal.curve : WeierstrassCurve _).map_map ι ev).trans
+      ((congrArg (WeierstrassCurve.map (Universal.curve : WeierstrassCurve _)) hcomp).trans
+        W.map_specialize)
+  let D := Localization.Away V.Δ
+  have hu : IsUnit (ev V.Δ) := by rw [← map_Δ, hW]; exact W.isUnit_Δ
+  let f : D →+* R := IsLocalization.Away.lift V.Δ (g := ev) hu
+  let j := algebraMap A D
+  have : (V.map j).IsElliptic := ⟨(V.map_Δ j).symm ▸
+    (IsLocalization.Away.algebraMap_isUnit (S := D) V.Δ)⟩
+  refine ⟨D, inferInstance, inferInstance, inferInstance, V.map j, inferInstance, f, ?_, ?_⟩
+  · have hf : f.comp j = ev := IsLocalization.Away.lift_comp ..
+    exact (V.map_map j f).trans ((congrArg (WeierstrassCurve.map V) hf).trans hW)
+  · ext x
+    dsimp only [f]
+    rw [RingHom.comp_apply, IsScalarTower.algebraMap_apply k A D, ← RingHom.comp_apply,
+      IsLocalization.Away.lift_comp]
+    simp [ev, A, MvPolynomial.algebraMap_eq]
 
 variable (C : VariableChange R)
 
