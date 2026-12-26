@@ -53,7 +53,9 @@ The base change functors `B_u(p)` are not assumed to be equivalences.
 
 ## Main declarations
 
-* `TauCeti.prescribedActionBaseChangeIso`: the equivariance of the prescribed base change functors;
+* `TauCeti.prescribedActionBaseChangeIso`: the equivariance of the prescribed base change functors,
+  with its unit and product diagrams `TauCeti.prescribedActionBaseChangeIso_one` and
+  `TauCeti.prescribedActionBaseChangeIso_mul`;
 * `TauCeti.RelativeEquivariantLift`: relative equivariant lifts of `P`;
 * `TauCeti.RelativeEquivariantLift.lift`: the equivariant lift over one coefficient object;
 * `TauCeti.RelativeEquivariantLift.total`: the total pseudofunctor with fibres those of `P`;
@@ -105,8 +107,9 @@ variable (P : LocallyDiscrete (PrescribedParameters Γ H) ⥤ᵖ Cat.{v₂, w₂
 /-- **Equivariance of the prescribed base change**: for `u : R ⟶ S` with `u p = q` and `g : H R`,
 the action of `g` followed by base change is isomorphic to base change followed by the action of
 `u g`. This is the naturality isomorphism at `g` of the strong transformation
-`P.mapNatTrans (monoidInclusionBaseChange u p q h)`, whose laws are the unit and product diagrams
-of these isomorphisms. -/
+`P.mapNatTrans (monoidInclusionBaseChange u p q h)`, by
+`TauCeti.prescribedActionBaseChangeIso_def`. Its unit and product diagrams are
+`TauCeti.prescribedActionBaseChangeIso_one` and `TauCeti.prescribedActionBaseChangeIso_mul`. -/
 def prescribedActionBaseChangeIso :
     ((prescribedAction P R p).map (X := ⟨SingleObj.star _⟩) (Y := ⟨SingleObj.star _⟩)
         ⟨g⟩).toFunctor ⋙ prescribedBaseChange P u h ≅
@@ -142,6 +145,59 @@ theorem prescribedActionBaseChangeIso_inv_app
           g).toLoc (prescribedTransport u h).toLoc).hom.toNatTrans.app M :=
   -- As above.
   (rfl)
+
+/-- The equivariance isomorphism at `g` is the naturality isomorphism at `g` of the strong
+transformation induced by the transport arrows over `u`. -/
+theorem prescribedActionBaseChangeIso_def :
+    prescribedActionBaseChangeIso P u h g =
+      Cat.Hom.toNatIso ((P.mapNatTrans (monoidInclusionBaseChange u p q h)).naturality
+        (a := ⟨SingleObj.star _⟩) (b := ⟨SingleObj.star _⟩) ⟨g⟩) :=
+  (rfl)
+
+/-- **Unit diagram** of the equivariance of base change: at `1 : H R`, the equivariance isomorphism
+is the comparison of the unit isomorphisms of the actions of `H R` and of `H S`. -/
+@[reassoc]
+theorem prescribedActionBaseChangeIso_one
+    (M : EquivariantGroupoidLift.fiber (prescribedAction P R) p) :
+    (prescribedActionBaseChangeIso P u h 1).hom.app M ≫
+        ((prescribedAction P S q).mapId' (b := ⟨SingleObj.star _⟩) ⟨(H.map u).hom 1⟩
+          (Discrete.ext (by
+            rw [LocallyDiscrete.id_as, SingleObj.id_as_one, map_one]))).hom.toNatTrans.app
+              ((prescribedBaseChange P u h).obj M) =
+      (prescribedBaseChange P u h).map
+        ((EquivariantGroupoidLift.actId (prescribedAction P R) p).hom.app M) := by
+  rw [prescribedActionBaseChangeIso_def, Pseudofunctor.mapNatTrans_naturality,
+    EquivariantGroupoidLift.actId_hom_app, Pseudofunctor.comp_mapId'_eq_mapId',
+    Pseudofunctor.comp_mapId'_eq_mapId']
+  -- The goal is this unit equation of the naturality square, with the values of `P` written through
+  -- `prescribedAction` and `monoidInclusionBaseChange`, so the lemma is applied as a term.
+  exact P.isoMapOfCommSq_hom_whiskerLeft_mapId'_app
+    (CommSq.mk (monoidInclusion_map_comp_prescribedTransport u h 1)).toLoc _ _ M
+
+/-- **Product diagram** of the equivariance of base change: at a product `g' * g`, the equivariance
+isomorphism is the pasting of those at `g` and at `g'`, along the composition isomorphisms of the
+actions of `H R` and of `H S`. -/
+@[reassoc]
+theorem prescribedActionBaseChangeIso_mul (g' : H.obj R)
+    (M : EquivariantGroupoidLift.fiber (prescribedAction P R) p) :
+    (prescribedActionBaseChangeIso P u h (g' * g)).hom.app M ≫
+        (EquivariantGroupoidLift.actComp (prescribedAction P S) q ((H.map u).hom g)
+          ((H.map u).hom g') ((H.map u).hom (g' * g))
+          (by rw [SingleObj.comp_as_mul, map_mul])).hom.app ((prescribedBaseChange P u h).obj M) =
+      (prescribedBaseChange P u h).map ((EquivariantGroupoidLift.actComp (prescribedAction P R) p
+          g g' (g' * g) (SingleObj.comp_as_mul _ _ _)).hom.app M) ≫
+        (prescribedActionBaseChangeIso P u h g').hom.app
+            ((EquivariantGroupoidLift.act (prescribedAction P R) p g).obj M) ≫
+          (EquivariantGroupoidLift.act (prescribedAction P S) q ((H.map u).hom g')).map
+            ((prescribedActionBaseChangeIso P u h g).hom.app M) := by
+  simp only [prescribedActionBaseChangeIso_def, Pseudofunctor.mapNatTrans_naturality]
+  rw [EquivariantGroupoidLift.actComp_hom_app, EquivariantGroupoidLift.actComp_hom_app,
+    Pseudofunctor.comp_mapComp'_eq_mapComp', Pseudofunctor.comp_mapComp'_eq_mapComp']
+  -- As above, for the pasting equation of the naturality squares at `g` and at `g'`.
+  exact P.isoMapOfCommSq_hom_whiskerLeft_mapComp'_app
+    (CommSq.mk (monoidInclusion_map_comp_prescribedTransport u h g)).toLoc
+    (CommSq.mk (monoidInclusion_map_comp_prescribedTransport u h g')).toLoc
+    (CommSq.mk (monoidInclusion_map_comp_prescribedTransport u h (g' * g))).toLoc _ _ M
 
 end ActionBaseChange
 
