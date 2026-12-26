@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.LyapunovPerron.Smooth
 public import TauCeti.Dynamics.Flow.OfLipschitz
-import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Extension
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 
 /-!
@@ -18,7 +18,7 @@ finite or infinite, whose derivative `A` at `x` has an exponential dichotomy wit
 `P`. The Lyapunov--Perron method describes the solutions of `y' = A y + N y` which tend to `0` when
 the nonlinearity `N` has a small global Lipschitz constant. The remainder `z ↦ V (x + z) - A z` has
 derivative zero at `0`, so it agrees near `0` with such an `N`
-(`ContDiffOn.exists_lipschitzWith_contDiff_eventuallyEq_of_nnNorm_fderiv_lt`), and the field
+(`ContDiffOn.exists_contDiff_eventuallyEq_norm_fderiv_sub_le`), and the field
 `W = A + N` is a globally Lipschitz `C^n` field agreeing with `z ↦ V (x + z)` near `0`.
 
 The cutoff does not depend on the order of differentiability, so the whole stable set of `W` is
@@ -73,12 +73,14 @@ theorem exists_lipschitzWith_eventuallyEq_stableCurves (A P : E →L[ℝ] E) {K 
   -- Replace the remainder of `V` at `x` by a globally `ε`-Lipschitz map `N`.
   have hcont : Tendsto (fun z : E ↦ x + z) (𝓝 0) (𝓝 x) := by
     simpa using (continuous_const_add x).tendsto (0 : E)
-  obtain ⟨N, hN, hNε, hNV⟩ :=
-    ContDiffOn.exists_lipschitzWith_contDiff_eventuallyEq_of_nnNorm_fderiv_lt hn
-      (f := fun z ↦ V (x + z) - A z) (s := (fun z ↦ x + z) ⁻¹' s)
-      ((hV.comp (contDiff_const.add contDiff_id).contDiffOn fun _ h ↦ h).sub
-        A.contDiff.contDiffOn) (hcont hsx) (ε := ε)
-      (by simpa [hA.hasFDerivAt_comp_add_sub_zero.fderiv] using hε)
+  have hR : ContDiffOn ℝ n (fun z ↦ V (x + z) - A z) ((fun z ↦ x + z) ⁻¹' s) :=
+    (hV.comp (contDiff_const.add contDiff_id).contDiffOn fun _ h ↦ h).sub A.contDiff.contDiffOn
+  obtain ⟨N, hN, hNV, hN'⟩ :=
+    (hR.mono interior_subset).exists_contDiff_eventuallyEq_norm_fderiv_sub_le isOpen_interior hn
+      (mem_interior_iff_mem_nhds.2 (hcont hsx)) (NNReal.coe_pos.2 hε)
+  have hNε : LipschitzWith ε N := lipschitzWith_of_nnNorm_fderiv_le
+    (hN.differentiable (by exact_mod_cast (zero_lt_one.trans_le hn).ne')) fun z ↦
+      NNReal.coe_le_coe.1 (by simpa [hA.hasFDerivAt_comp_add_sub_zero.fderiv] using hN' z)
   have hN0 : N 0 = 0 := by simpa [hx] using hNV.self_of_nhds
   have hW : LipschitzWith (‖A‖₊ + ε) (fun z ↦ A z + N z) := A.lipschitzWith.add hNε
   refine ⟨fun z ↦ A z + N z, _, hW, lyapunovPerronSolution A P N hs hu hα hNε hsmall,

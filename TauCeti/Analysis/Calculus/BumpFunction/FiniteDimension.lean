@@ -7,10 +7,8 @@ module
 
 public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
-import TauCeti.Analysis.Calculus.BumpFunction.LipschitzCutoff
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Normed.Group.Prod
 
@@ -32,9 +30,7 @@ The compact-set extension agrees with the original function on a single positive
 (`IsCompact.exists_contDiff_hasCompactSupport_eqOn_thickening`).
 A smooth bump function performs the extension while preserving the original
 function near the base point. Since the bump is compactly supported, so is the representative,
-and a representative of order at least one is moreover globally Lipschitz. If the derivative at the
-base point has norm less than `ε`, a representative can be chosen `ε`-Lipschitz
-(`ContDiffOn.exists_lipschitzWith_contDiff_eventuallyEq_of_nnNorm_fderiv_lt`).
+and a representative of order at least one is moreover globally Lipschitz.
 
 Dually, a function smooth outside a compact set agrees near every point outside a larger compact
 set with a globally smooth function, obtained by cutting it off near the origin
@@ -157,104 +153,6 @@ theorem ContDiffOn.exists_lipschitzWith_contDiff_eventuallyEq_of_finiteDimension
   obtain ⟨g, hg, hgsupp, hgf⟩ := hf.exists_contDiff_eventuallyEq_of_finiteDimensional hs
   obtain ⟨C, hC⟩ := hg.lipschitzWith_of_hasCompactSupport hgsupp (by simp)
   exact ⟨g, C, hg, hC, hgf⟩
-
-section LipschitzConstant
-
-open Filter Metric Topology
-open scoped ContDiff NNReal
-
-/-- A `C^n` map, `n ≥ 1`, vanishing with its derivative at the origin agrees near the origin with a
-globally `C^n` map whose derivative has norm at most a given `ε > 0` everywhere. The map is cut off
-where `‖z‖` is of order `r`: there the map is `o(r)` and the cutoff has derivative `O(1 / r)`. -/
-private theorem exists_contDiff_nnNorm_fderiv_le_eventuallyEq
-    [FiniteDimensional ℝ E] {n : ℕ∞} (hn : 1 ≤ n) {R : E → F}
-    {s : Set E} (hR : ContDiffOn ℝ n R s) (hs : s ∈ 𝓝 0) (hR0 : R 0 = 0)
-    (hR' : fderiv ℝ R 0 = 0) {ε : ℝ≥0} (hε : 0 < ε) :
-    ∃ g : E → F, ContDiff ℝ n g ∧ (∀ z, ‖fderiv ℝ g z‖₊ ≤ ε) ∧ g =ᶠ[𝓝 0] R := by
-  have hn' : (1 : WithTop ℕ∞) ≤ n := by exact_mod_cast hn
-  have hn0 : (n : WithTop ℕ∞) ≠ 0 := (zero_lt_one.trans_le hn').ne'
-  let e : E →L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := toEuclidean (E := E)
-  let e' : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) →L[ℝ] E := (toEuclidean (E := E)).symm
-  have he (z : E) : ‖z‖ ≤ ‖e'‖ * ‖e z‖ := by simpa [e, e'] using e'.le_opNorm (e z)
-  -- The derivative of `R` is at most `η` on a ball of radius `δ`.
-  obtain ⟨η, hη, hηε⟩ := exists_pos_mul_lt (NNReal.coe_pos.2 hε) (1 + 4 * ‖e‖ * ‖e'‖)
-  have hcont : ContinuousAt (fderiv ℝ R) 0 := (hR.contDiffAt hs).continuousAt_fderiv hn0
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 ((eventually_mem_nhds_iff.2 hs).and
-    (hcont.norm.eventually_lt_const (show ‖fderiv ℝ R 0‖ < η by simpa [hR'] using hη)))
-  have hd (z : E) (hz : z ∈ ball 0 δ) : DifferentiableAt ℝ R z :=
-    (hR.contDiffAt (hball z hz).1).differentiableAt hn0
-  have hRz (z : E) (hz : z ∈ ball 0 δ) : ‖R z‖ ≤ η * ‖z‖ := by
-    simpa [hR0] using (convex_ball (0 : E) δ).norm_image_sub_le_of_norm_fderiv_le hd
-      (fun w hw ↦ (hball w hw).2.le) (mem_ball_self hδ) hz
-  -- Cut `R` off by `χ`, equal to one where `‖e z‖ ≤ r` and supported where `‖e z‖ ≤ 2 r`.
-  obtain ⟨r, hr, hrδ⟩ := exists_pos_mul_lt hδ (2 * ‖e'‖)
-  obtain ⟨χ, hχ, hχ01, hχ1, hχ0, -, -, hχ'⟩ :=
-    TauCeti.exists_contDiff_cutoff_comp_continuousLinearMap e hr
-  have hsupp : tsupport χ ⊆ {z | ‖e z‖ ≤ 2 * r} :=
-    closure_minimal (fun z hz ↦ not_lt.1 fun h ↦ hz (hχ0 z h.le))
-      (isClosed_le (by fun_prop) continuous_const)
-  have hsuppδ {z : E} (hz : z ∈ tsupport χ) : z ∈ ball (0 : E) δ := by
-    rw [mem_ball_zero_iff]
-    calc ‖z‖ ≤ ‖e'‖ * ‖e z‖ := he z
-      _ ≤ ‖e'‖ * (2 * r) := by gcongr; exact hsupp hz
-      _ < δ := by linarith
-  refine ⟨fun z ↦ χ z • R z, ?_, fun z ↦ ?_, ?_⟩
-  · exact ContDiffOn.contDiff_smul_of_tsupport_subset (s := ball 0 δ)
-      (fun z hz ↦ (hR.contDiffAt (hball z hz).1).contDiffWithinAt) isOpen_ball
-      (hχ.of_le (by simp)).contDiffOn fun z hz ↦ hsuppδ hz
-  · by_cases hz : z ∈ tsupport χ
-    · rw [← NNReal.coe_le_coe, coe_nnNorm, fderiv_fun_smul (hχ.differentiable (by simp) z)
-        (hd z (hsuppδ hz))]
-      have hz2 : ‖z‖ ≤ ‖e'‖ * (2 * r) := (he z).trans (by gcongr; exact hsupp hz)
-      calc _ ≤ ‖χ z • fderiv ℝ R z‖ + ‖(fderiv ℝ χ z).smulRight (R z)‖ := norm_add_le _ _
-        _ ≤ 1 * η + 2 * ‖e‖ / r * (η * (‖e'‖ * (2 * r))) := by
-            rw [norm_smul, ContinuousLinearMap.norm_smulRight_apply, Real.norm_of_nonneg (hχ01 z).1]
-            gcongr
-            exacts [(hχ01 z).2, (hball z (hsuppδ hz)).2.le, hχ' z,
-              (hRz z (hsuppδ hz)).trans (by gcongr)]
-        _ = (1 + 4 * ‖e‖ * ‖e'‖) * η := by field_simp; ring
-        _ ≤ ε := hηε.le
-    · have h : (fun z ↦ χ z • R z) =ᶠ[𝓝 z] fun _ ↦ 0 := by
-        filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hz] with w hw
-        simp [hw]
-      simp [h.fderiv_eq]
-  · filter_upwards [(e.continuous.norm.continuousAt (x := 0)).eventually_lt_const
-      (show ‖e 0‖ < r by simpa using hr)] with z hz
-    rw [hχ1 z hz.le, one_smul]
-
-/-- **Smooth extension with control of the Lipschitz constant.** A `C^n` function, `n ≥ 1`, on a
-neighbourhood of a point `x` of a finite-dimensional real normed space whose derivative at `x` has
-norm less than `ε` agrees near `x` with a globally `C^n` and globally `ε`-Lipschitz function. This
-is the global smooth form of `HasStrictFDerivAt.exists_lipschitzOnWith_of_nnNorm_lt`; compared with
-`ContDiffOn.exists_lipschitzWith_contDiff_eventuallyEq_of_finiteDimensional`, the Lipschitz constant
-is prescribed. -/
-theorem ContDiffOn.exists_lipschitzWith_contDiff_eventuallyEq_of_nnNorm_fderiv_lt
-    [FiniteDimensional ℝ E] {n : ℕ∞} (hn : 1 ≤ n) {f : E → F} {x : E}
-    {s : Set E} (hf : ContDiffOn ℝ n f s) (hs : s ∈ 𝓝 x) {ε : ℝ≥0}
-    (hε : ‖fderiv ℝ f x‖₊ < ε) :
-    ∃ g : E → F, ContDiff ℝ n g ∧ LipschitzWith ε g ∧ g =ᶠ[𝓝 x] f := by
-  have hn0 : (n : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (zero_lt_one.trans_le hn).ne'
-  set L := fderiv ℝ f x
-  have hcont : Tendsto (fun z : E ↦ x + z) (𝓝 0) (𝓝 x) := by
-    simpa using (continuous_const_add x).tendsto (0 : E)
-  have hfx : HasFDerivAt f L (x + 0) := by
-    simpa using ((hf.contDiffAt hs).differentiableAt hn0).hasFDerivAt
-  have hR' : HasFDerivAt (fun z ↦ f (x + z) - f x - L z) (0 : E →L[ℝ] F) 0 := by
-    simpa using (((hasFDerivAt_comp_add_left x).2 hfx).sub_const (f x)).fun_sub L.hasFDerivAt
-  -- Cut off the first-order remainder of `f` at `x`, a function of the displacement `z`.
-  obtain ⟨g, hg, hg', hgR⟩ := exists_contDiff_nnNorm_fderiv_le_eventuallyEq hn
-    (((hf.comp (contDiff_const.add contDiff_id).contDiffOn (fun _ h ↦ h)).sub contDiffOn_const).sub
-      L.contDiff.contDiffOn) (hcont hs) (by simp) hR'.fderiv (tsub_pos_of_lt hε)
-  have hgL := L.lipschitzWith.add (lipschitzWith_of_nnNorm_fderiv_le (hg.differentiable hn0) hg')
-  rw [add_tsub_cancel_of_le hε.le] at hgL
-  refine ⟨fun y ↦ f x + (L (y - x) + g (y - x)), by fun_prop, ?_, ?_⟩
-  · refine LipschitzWith.of_dist_le_mul fun y z ↦ ?_
-    simpa using hgL.dist_le_mul (y - x) (z - x)
-  · have h : Tendsto (fun y ↦ y - x) (𝓝 x) (𝓝 0) := tendsto_sub_nhds_zero_iff.2 tendsto_id
-    filter_upwards [h.eventually hgR] with y hy
-    simp [hy]
-
-end LipschitzConstant
 
 namespace TauCeti
 

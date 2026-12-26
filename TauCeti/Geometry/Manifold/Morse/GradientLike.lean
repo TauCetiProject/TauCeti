@@ -14,7 +14,6 @@ public import TauCeti.Geometry.Manifold.VectorField.Chart.Derivative
 import TauCeti.Analysis.Calculus.FDeriv.DifferenceQuotient
 import TauCeti.Analysis.ODE.ExponentialDichotomy.StableSubspace
 import TauCeti.Geometry.Manifold.Immersion.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 import TauCeti.Geometry.Manifold.VectorField.HyperbolicZero.Immersion
@@ -135,8 +134,7 @@ variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 
 /-- For a continuous metric, an inequality `κ |df|² ≤ df(V)` near `p` holds in the chart at `p`,
 with another constant and the norm of the model space. -/
-private theorem exists_eventually_mul_norm_sq_fderiv_le (hf : ContMDiffAt I 𝓘(ℝ) 1 f p)
-    {κ : ℝ} (hκ : 0 < κ)
+private theorem exists_eventually_mul_norm_sq_fderiv_le {κ : ℝ} (hκ : 0 < κ)
     (h : ∀ᶠ x in 𝓝 p, κ * ‖mvfderiv I f x‖ ^ 2 ≤ mvfderiv I f x (V x)) :
     ∃ κ' > 0, ∀ᶠ y in 𝓝 (extChartAt I p p),
       κ' * ‖fderiv ℝ (f ∘ (extChartAt I p).symm) y‖ ^ 2 ≤
@@ -144,31 +142,18 @@ private theorem exists_eventually_mul_norm_sq_fderiv_le (hf : ContMDiffAt I 𝓘
           (mpullback 𝓘(ℝ, E) I (extChartAt I p).symm V y) := by
   obtain ⟨C, hC, hbound⟩ :=
     Manifold.eventually_norm_fderiv_comp_extChartAt_symm_le_mul_norm_mgradient (I := I) p
-  have hfd : ∀ᶠ x in 𝓝 p, MDifferentiableAt I 𝓘(ℝ) f x :=
-    ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hf).mono fun x hx ↦
-      hx.mdifferentiableAt one_ne_zero
+  have hsymm := (continuousAt_extChartAt_symm (I := I) p).tendsto
+  rw [extChartAt_to_inv] at hsymm
   refine ⟨κ / C ^ 2, by positivity, ?_⟩
-  suffices hx : ∀ᶠ x in 𝓝 p,
-      κ / C ^ 2 * ‖fderiv ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p x)‖ ^ 2 ≤
-        fderiv ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p x)
-          (mpullback 𝓘(ℝ, E) I (extChartAt I p).symm V (extChartAt I p x)) by
-    have hsymm := (continuousAt_extChartAt_symm (I := I) p).tendsto
-    rw [extChartAt_to_inv] at hsymm
-    filter_upwards [hsymm.eventually hx, extChartAt_target_mem_nhds (I := I) p] with y hy hyt
-    rwa [(extChartAt I p).right_inv hyt] at hy
-  filter_upwards [hbound, h, hfd, extChartAt_source_mem_nhds (I := I) p] with x hxC hx hxd hxs
-  have hd := (mdifferentiableAt_iff_source_of_mem_source
-    (by rwa [extChartAt_source] at hxs)).1 hxd
-  rw [I.range_eq_univ, mdifferentiableWithinAt_univ, mdifferentiableAt_iff_differentiableAt] at hd
-  have hV : fderiv ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p x)
-      (mpullback 𝓘(ℝ, E) I (extChartAt I p).symm V (extChartAt I p x)) = mvfderiv I f x (V x) := by
-    rw [mpullback_extChartAt_symm_apply_eq_mfderiv V hxs (by simp [I.range_eq_univ])]
-    exact (DFunLike.congr_fun (mfderiv_eq_fderiv_comp_mfderiv_extChartAt hxs hd) (V x)).symm
+  filter_upwards [hsymm.eventually hbound, hsymm.eventually h,
+    extChartAt_target_mem_nhds (I := I) p] with y hyC hy hyt
+  have hV := fderivWithin_chart_apply_mpullbackWithin (p := f) (U := V) hyt
+  rw [I.range_eq_univ, fderivWithin_univ, mpullbackWithin_univ] at hV
   rw [hV]
-  refine le_trans ?_ hx
-  specialize hxC f
-  rw [Manifold.norm_mgradient_eq_norm_mvfderiv] at hxC
-  calc _ ≤ κ / C ^ 2 * (C * ‖mvfderiv I f x‖) ^ 2 := by gcongr
+  refine le_trans ?_ hy
+  specialize hyC f
+  rw [(extChartAt I p).right_inv hyt, Manifold.norm_mgradient_eq_norm_mvfderiv] at hyC
+  calc _ ≤ κ / C ^ 2 * (C * ‖mvfderiv I f ((extChartAt I p).symm y)‖) ^ 2 := by gcongr
     _ = _ := by field_simp
 
 /-- **The Hessian is a Lyapunov form of the derivative of a gradient-like field.** Let `p` be a
@@ -185,7 +170,7 @@ theorem IsManifoldNondegenerateCriticalPoint.criticalHessian_vectorFieldChartDer
   obtain ⟨hf2, hcrit, hinv⟩ := isManifoldNondegenerateCriticalPoint_iff_criticalHessian.1 hf
   have hp : V p = 0 :=
     hf.eq_zero_of_eventually_nonneg hV (h.mono fun x hx ↦ (by positivity : (0 : ℝ) ≤ _).trans hx)
-  obtain ⟨κ', hκ', h'⟩ := exists_eventually_mul_norm_sq_fderiv_le (hf2.of_le one_le_two) hκ h
+  obtain ⟨κ', hκ', h'⟩ := exists_eventually_mul_norm_sq_fderiv_le hκ h
   have hU := hasFDerivAt_mpullback_extChartAt_symm_of_coe_eq hV
     (vectorFieldChartDerivative_def V p).symm
   have hU0 : mpullback 𝓘(ℝ, E) I (extChartAt I p).symm V (extChartAt I p p) = 0 :=

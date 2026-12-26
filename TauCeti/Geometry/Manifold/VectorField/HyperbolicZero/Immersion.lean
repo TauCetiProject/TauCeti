@@ -426,8 +426,8 @@ theorem exists_isImmersion_range_eq_setOf_tendsto_flowOf {n : ℕ∞} (hn : 1 �
     refine ⟨C, hC.mono fun t ht ↦ ⟨ht.1, ?_⟩⟩
     obtain ⟨-, D, hD, hDF⟩ := ht
     have h := hDF.comp v A.stableSubspace.subtypeL.hasFDerivAt
-    rw [show fderiv ℝ (fun w : A.stableSubspace ↦ extChartAt I p (flowOf V t (F w))) v = _ from
-      h.fderiv]
+    simp only [Function.comp_def] at h
+    rw [h.fderiv]
     exact ((D.opNorm_comp_le _).trans
       (mul_le_of_le_one_right (norm_nonneg _) A.stableSubspace.norm_subtypeL_le)).trans hD
 
