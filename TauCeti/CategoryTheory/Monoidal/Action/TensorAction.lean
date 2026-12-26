@@ -13,9 +13,9 @@ import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 # Actions by monoidal functors
 
 Let a monoidal category `S` act on a monoidal category `C`. The action is a *tensor action* if each
-functor `X ↦ s ⊙ₗ X` is monoidal, and the morphisms of `S`, the associator and the unitor of the
-action act by monoidal transformations. For `S = Discrete G` this is an action of the group `G` by
-monoidal autoequivalences.
+functor `X ↦ s ⊙ₗ X` is monoidal, and the morphisms of `S` and the associator of the action act by
+monoidal transformations. The unitor of the action is then monoidal too. For `S = Discrete G` this
+is an action of the group `G` by monoidal autoequivalences.
 
 ## Main definitions
 
@@ -24,6 +24,11 @@ monoidal autoequivalences.
 * `TauCeti.TensorAction.ofIsDiscrete`: the constructor for a discrete monoidal category `S`.
 * `TauCeti.TensorAction.actionTensorObjIso`: the comparison `s ⊙ₗ (X ⊗ Y) ≅ (s ⊙ₗ X) ⊗ (s ⊙ₗ Y)`.
 * `TauCeti.TensorAction.actionTensorUnitIso`: the comparison `s ⊙ₗ 𝟙_ C ≅ 𝟙_ C`.
+
+## Main results
+
+* `TauCeti.isMonoidal_actionUnitNatIso_hom`: the unitor of the action is monoidal, if the associator
+  and the morphisms of `S` act by monoidal transformations.
 
 ## References
 
@@ -37,10 +42,43 @@ namespace TauCeti
 
 open CategoryTheory MonoidalCategory MonoidalLeftAction Functor
 
+/-- Let the functors `X ↦ s ⊙ₗ X` of an action be monoidal. If the associator of the action at the
+unit of `S` is monoidal, and `ρ_ (𝟙_ S)` acts by a monoidal transformation, then the unitor of the
+action is monoidal. -/
+theorem isMonoidal_actionUnitNatIso_hom {S C : Type*} [Category* S] [MonoidalCategory S]
+    [Category* C] [MonoidalCategory C] [MonoidalLeftAction S C] [∀ s : S, (actionLeft C s).Monoidal]
+    (hρ : NatTrans.IsMonoidal (F₁ := actionLeft C (𝟙_ S ⊗ 𝟙_ S)) (F₂ := actionLeft C (𝟙_ S))
+      ((curriedAction S C).map (ρ_ (𝟙_ S)).hom))
+    (hα : NatTrans.IsMonoidal (actionLeftTensorIso C (𝟙_ S) (𝟙_ S)).hom) :
+    NatTrans.IsMonoidal (actionUnitNatIso S C).hom := by
+  let F := actionLeft C (𝟙_ S)
+  let l := (actionUnitNatIso S C).hom
+  have : F.Faithful := .of_iso (actionUnitNatIso S C).symm
+  have key (X : C) : ((curriedAction S C).map (ρ_ (𝟙_ S)).hom).app X =
+      (actionLeftTensorIso C (𝟙_ S) (𝟙_ S)).hom.app X ≫ F.map (l.app X) :=
+    (MonoidalLeftAction.rightUnitor_actionHom (𝟙_ S) X).trans <| by
+      rw [actionLeftTensorIso_hom_app]
+      rfl
+  -- By `key`, the transformation `F.map (l.app X)` is monoidal. The functor `F` is faithful.
+  constructor
+  · have h := hρ.unit
+    rw [key, reassoc_of% hα.unit, LaxMonoidal.comp_ε, Category.assoc] at h
+    refine F.map_injective ?_
+    rw [F.map_comp, LaxMonoidal.id_ε, F.map_id]
+    exact (cancel_epi (LaxMonoidal.ε F)).1 (h.trans (Category.comp_id _).symm)
+  · intro X Y
+    have h := hρ.tensor X Y
+    rw [key, key, key, reassoc_of% hα.tensor X Y, ← tensorHom_comp_tensorHom, Category.assoc,
+      cancel_epi, LaxMonoidal.comp_μ, Category.assoc] at h
+    refine F.map_injective ?_
+    rw [F.map_comp, LaxMonoidal.id_μ, Category.comp_id]
+    exact (cancel_epi _).1 (h.trans (LaxMonoidal.μ_natural F (l.app X) (l.app Y)))
+
 /-- **An action by monoidal functors** of a monoidal category `S` on a monoidal category `C`: each
-functor `X ↦ s ⊙ₗ X` is monoidal, and the morphisms of `S`, the associator and the unitor of the
-action act by monoidal transformations. For `S = Discrete G` this is an action of the group `G` by
-monoidal autoequivalences. -/
+functor `X ↦ s ⊙ₗ X` is monoidal, and the morphisms of `S` and the associator of the action act by
+monoidal transformations. The unitor of the action is then monoidal too, see
+`TensorAction.isMonoidal_unit`. For `S = Discrete G` this is an action of the group `G` by monoidal
+autoequivalences. -/
 class TensorAction (S C : Type*) [Category* S] [MonoidalCategory S] [Category* C]
     [MonoidalCategory C] [MonoidalLeftAction S C] where
   /-- The action functors are monoidal. -/
@@ -49,13 +87,17 @@ class TensorAction (S C : Type*) [Category* S] [MonoidalCategory S] [Category* C
   isMonoidal_map {s t : S} (f : s ⟶ t) : NatTrans.IsMonoidal ((curriedAction S C).map f)
   /-- The associator of the action is monoidal. -/
   isMonoidal_assoc (s t : S) : NatTrans.IsMonoidal (actionLeftTensorIso C s t).hom
-  /-- The unitor of the action is monoidal. -/
-  isMonoidal_unit : NatTrans.IsMonoidal (actionUnitNatIso S C).hom
 
 namespace TensorAction
 
 attribute [instance_reducible, instance] monoidal
-attribute [instance] isMonoidal_map isMonoidal_assoc isMonoidal_unit
+attribute [instance] isMonoidal_map isMonoidal_assoc
+
+/-- The unitor of a tensor action is monoidal. -/
+instance isMonoidal_unit {S C : Type*} [Category* S] [MonoidalCategory S] [Category* C]
+    [MonoidalCategory C] [MonoidalLeftAction S C] [TensorAction S C] :
+    NatTrans.IsMonoidal (actionUnitNatIso S C).hom :=
+  isMonoidal_actionUnitNatIso_hom (isMonoidal_map _) (isMonoidal_assoc _ _)
 
 section Discrete
 
@@ -74,14 +116,13 @@ theorem isMonoidal_curriedAction_map [∀ s : S, (actionLeft C s).Monoidal] {s t
 
 -- `ofIsDiscrete` is an `abbrev`, because it constructs an instance.
 /-- An action of a discrete monoidal category, for example of `Discrete G` for a group `G`, is a
-tensor action if the action functors are monoidal and the associator and the unitor of the action
-are monoidal transformations. There is no condition on the morphisms of `S`. -/
+tensor action if the action functors are monoidal and the associator of the action is a monoidal
+transformation. There is no condition on the morphisms of `S`. -/
 abbrev ofIsDiscrete [∀ s : S, (actionLeft C s).Monoidal]
-    (isMonoidal_assoc : ∀ s t : S, NatTrans.IsMonoidal (actionLeftTensorIso C s t).hom)
-    (isMonoidal_unit : NatTrans.IsMonoidal (actionUnitNatIso S C).hom) : TensorAction S C where
+    (isMonoidal_assoc : ∀ s t : S, NatTrans.IsMonoidal (actionLeftTensorIso C s t).hom) :
+    TensorAction S C where
   isMonoidal_map := isMonoidal_curriedAction_map
   isMonoidal_assoc := isMonoidal_assoc
-  isMonoidal_unit := isMonoidal_unit
 
 end Discrete
 
@@ -114,9 +155,11 @@ theorem actionTensorUnitIso_hom (s : S) :
 theorem actionTensorUnitIso_inv (s : S) :
     (actionTensorUnitIso C s).inv = LaxMonoidal.ε (actionLeft C s) := (rfl)
 
-/-! The proofs below state the laws of the monoidal functors `actionLeft C s` in the notation of the
-action: `(actionLeft C s).obj X` is `s ⊙ₗ X` and `(actionLeft C s).map f` is `s ⊴ₗ f`, both by
-definition. -/
+/-! The laws of the comparisons: naturality, and compatibility with the associators and the unitors
+of the action and of `C`. -/
+
+-- The proofs use the laws of the monoidal functors `actionLeft C s`: `(actionLeft C s).obj X` is
+-- `s ⊙ₗ X` and `(actionLeft C s).map f` is `s ⊴ₗ f`, both by definition.
 
 /-- The tensor comparison is natural in the objects of `C`. -/
 @[reassoc]

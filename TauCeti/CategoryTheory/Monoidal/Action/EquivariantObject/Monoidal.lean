@@ -86,9 +86,10 @@ private theorem rightUnitor_comm (X : EquivariantObject H C) (c : Discrete H) :
         (ρ_ X.obj).hom := by
   simp only [actionHomRight_rightUnitor_hom, tensorHom_def', Category.assoc, rightUnitor_naturality]
 
-/-- The tensor product of `(X, u)` and `(Y, v)` is `X ⊗ Y` with `w_h = (u_h ⊗ v_h) ∘ J_h⁻¹`. The
-proofs are given `by exact`, because the lemmas are private and the structure is exposed. -/
+/-- The tensor product of `(X, u)` and `(Y, v)` is `X ⊗ Y` with `w_h = (u_h ⊗ v_h) ∘ J_h⁻¹`,
+and the unit is `𝟙_ C` with the unit comparison. -/
 instance : MonoidalCategoryStruct (EquivariantObject H C) where
+  -- Proofs are given `by exact`, because the lemmas are private and the structure is exposed.
   tensorObj X Y :=
     { obj := X.obj ⊗ Y.obj
       iso c := actionTensorObjIso c X.obj Y.obj ≪≫ (X.iso c ⊗ᵢ Y.iso c)
