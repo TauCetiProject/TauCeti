@@ -58,63 +58,70 @@ private noncomputable abbrev indBot (X : SmoothDiscreteTopRep.{u, v, max v w} A 
     (⟨(⊥ : Subgroup G).subtype, continuous_subtypeVal⟩ : (⊥ : Subgroup G) →ₜ* G)).obj
       ((equivSmoothDiscreteTopRep A G).inverse.obj X))
 
-/-- The continuous map `x ↦ x • f x⁻¹` of a smoothly induced function `f`. -/
-private noncomputable def indBotToCoind₁ (X : SmoothDiscreteTopRep.{u, v, max v w} A G)
-    (f : (indBot.{u, v, w} X).obj) : C(G, X.obj.V) where
-  toFun x := X.obj.ρ x (f.val.val x⁻¹)
-  continuous_toFun := by
-    let := TopRep.distribMulAction X.obj
-    have : ContinuousSMul G X.obj.V := X.property.continuousSMul
-    have hf₀ := isLocallyConstant_coindV_inv_of_mem_smoothVectors f.property
-    -- the same function, with values in `X.obj.V`, where the topology and the action are found
-    let f' : G → X.obj.V := fun x ↦ f.val.val x⁻¹
-    have hf : IsLocallyConstant f' := hf₀
-    exact continuous_id.smul hf.continuous
+omit [DiscreteTopology A] in
+/-- The action map `(g, v) ↦ g • v` of a smooth discrete representation is jointly continuous. -/
+private theorem continuous_ρ (X : SmoothDiscreteTopRep.{u, v, w} A G) :
+    Continuous fun gv : G × X.obj.V ↦ X.obj.ρ gv.1 gv.2 := by
+  let := TopRep.distribMulAction X.obj
+  have : ContinuousSMul G X.obj.V := X.property.continuousSMul
+  exact continuous_smul
 
-private theorem indBotToCoind₁_apply (X : SmoothDiscreteTopRep.{u, v, max v w} A G)
-    (f : (indBot.{u, v, w} X).obj) (x : G) :
-    indBotToCoind₁ X f x = X.obj.ρ x (f.val.val x⁻¹) := rfl
+/-- The continuous map `x ↦ x • f x⁻¹` of a smoothly induced function `f`: the value of
+`ContRepresentation.coindEquivCoind₁` at `f`, as a function in the continuous coinduction along
+`1 : Unit →ₜ* G`. -/
+private noncomputable def indBotToCoind₁ (X : SmoothDiscreteTopRep.{u, v, max v w} A G)
+    (f : (indBot.{u, v, w} X).obj) : C(G, X.obj.V) :=
+  have hf₀ := isLocallyConstant_coindV_of_mem_smoothVectors f.property
+  -- the same function, with values in `X.obj.V`, where the topology is found
+  let f' : G → X.obj.V := f.val.val
+  have hf : IsLocallyConstant f' := hf₀
+  let e := ContRepresentation.coindEquivCoind₁ X.obj.ρ (continuous_ρ X)
+  e ⟨⟨f', hf.continuous⟩, fun _ x ↦ congrArg f' (one_mul x)⟩
 
 variable [CompactSpace G]
 
 /-- The `G`-map from `C(G, X)` to the smooth induction of `X` from the trivial subgroup that
-corresponds to evaluation at `1`. -/
--- It is written out, because `resIndHomEquiv` asks for a commutative ring `A`.
+sends `F` to the function `g ↦ g • F g⁻¹`: the inverse of
+`ContRepresentation.coindEquivCoind₁`, with values in the smooth vectors, because `C(G, X)` is
+smooth. -/
 private noncomputable def coind₁ToIndBot (X : SmoothDiscreteTopRep.{u, v, max v w} A G) :
     (equivSmoothDiscreteTopRep A G).inverse.obj ⟨X.obj.coind₁, X.property.coind₁⟩ ⟶
       indBot.{u, v, w} X :=
-  let ρ := ((equivSmoothDiscreteTopRep A G).inverse.obj ⟨X.obj.coind₁, X.property.coind₁⟩).obj.ρ
+  let e := (ContRepresentation.coindEquivCoind₁ X.obj.ρ (continuous_ρ X)).symm
   ObjectProperty.homMk <| Rep.ofHom <| IntertwiningMap.liftSmoothVectors
-    ⟨(LinearMap.pi fun g ↦ (ContinuousMap.evalCLM A (1 : G)).toLinearMap ∘ₗ ρ g).codRestrict _
-        fun F h g ↦ by
+    ⟨(FunLike.coeLinearMap A C(G, X.obj.V) ∘ₗ Submodule.subtype _ ∘ₗ
+        e.toContinuousLinearEquiv.toLinearEquiv.toLinearMap).codRestrict _ fun F h g ↦ by
           rw [Subsingleton.elim h 1, map_one, map_one, one_mul]
+          -- both sides are now the same value, up to the action of `1` as the identity map
           rfl,
       fun g ↦ LinearMap.ext fun F ↦ Subtype.ext <| funext fun x ↦
-        congrArg (ContinuousMap.evalCLM A (1 : G)) (LinearMap.congr_fun (map_mul ρ x g) F).symm⟩
+        DFunLike.congr_fun (congrArg Subtype.val (e.toContIntertwiningMap.isIntertwining g F)) x⟩
 
+/-- The function of `coind₁ToIndBot X F` is that of the inverse of
+`ContRepresentation.coindEquivCoind₁`. -/
 private theorem coind₁ToIndBot_apply (X : SmoothDiscreteTopRep.{u, v, max v w} A G)
     (F : C(G, X.obj.V)) (g : G) :
-    ((coind₁ToIndBot.{u, v, w} X).hom.hom F).val.val g = X.obj.ρ g (F g⁻¹) :=
-  -- the action on `C(G, X)` is `(g • F) x = g • F (g⁻¹ * x)`, here at `x = 1`
+    ((coind₁ToIndBot.{u, v, w} X).hom.hom F).val.val g =
+      ((ContRepresentation.coindEquivCoind₁ X.obj.ρ (continuous_ρ X)).symm F).val g :=
+  -- `coind₁ToIndBot X` is by definition the lift of this inverse to the smooth vectors
   (congrFun (congrArg Subtype.val (IntertwiningMap.coe_liftSmoothVectors_apply
     (ρ := ((equivSmoothDiscreteTopRep A G).inverse.obj ⟨X.obj.coind₁, X.property.coind₁⟩).obj.ρ)
-      _ F)) g).trans <|
-    (ContRepresentation.coind₁_apply_apply X.obj.ρ g F 1).trans (by rw [mul_one])
+      _ F)) g).trans rfl
 
 private theorem indBotToCoind₁_coind₁ToIndBot (X : SmoothDiscreteTopRep.{u, v, max v w} A G)
     (F : C(G, X.obj.V)) :
     indBotToCoind₁.{u, v, w} X ((coind₁ToIndBot.{u, v, w} X).hom.hom F) = F :=
-  ContinuousMap.ext fun x ↦ (indBotToCoind₁_apply X _ x).trans <|
-    (congrArg (X.obj.ρ x) (coind₁ToIndBot_apply X F x⁻¹)).trans <|
-      (ContRepresentation.apply_inv_apply A X.obj.V X.obj.ρ x _).trans (congrArg F (inv_inv x))
+  (congrArg (ContRepresentation.coindEquivCoind₁ X.obj.ρ (continuous_ρ X))
+    (Subtype.ext (ContinuousMap.ext (coind₁ToIndBot_apply X F)))).trans
+      (ContRepresentation.Equiv.apply_symm_apply _ F)
 
 private theorem coind₁ToIndBot_indBotToCoind₁ (X : SmoothDiscreteTopRep.{u, v, max v w} A G)
     (f : (indBot.{u, v, w} X).obj) :
     (coind₁ToIndBot.{u, v, w} X).hom.hom (indBotToCoind₁.{u, v, w} X f) = f :=
-  indFunctor_obj_ext fun g ↦ (coind₁ToIndBot_apply X _ g).trans <|
-    (congrArg (X.obj.ρ g) (indBotToCoind₁_apply X f g⁻¹)).trans <|
-      (ContRepresentation.apply_inv_apply A X.obj.V X.obj.ρ g _).trans
-        (congrArg f.val.val (inv_inv g))
+  indFunctor_obj_ext fun g ↦ (coind₁ToIndBot_apply X _ g).trans <| by
+    rw [indBotToCoind₁, ContRepresentation.Equiv.symm_apply_apply]
+    -- `indBotToCoind₁` keeps the function of `f`
+    rfl
 
 /-- **Continuous coinduction is smooth induction from the trivial subgroup.** For a smooth discrete
 representation `X` of a compact group `G`, the representation `C(G, X)` with the action
@@ -139,7 +146,9 @@ noncomputable def coind₁IsoIndFunctorBot (X : SmoothDiscreteTopRep.{u, v, max 
 theorem coind₁IsoIndFunctorBot_hom_apply_val_val (X : SmoothDiscreteTopRep.{u, v, max v w} A G)
     (F : C(G, X.obj.V)) (g : G) :
     ((coind₁IsoIndFunctorBot.{u, v, w} X).hom.hom.hom F).val.val g = X.obj.ρ g (F g⁻¹) :=
-  coind₁ToIndBot_apply X F g
+  -- `ContRepresentation.coindEquivCoind₁` is the twist `f ↦ (g ↦ g • f g⁻¹)` in both directions
+  (coind₁ToIndBot_apply X F g).trans
+    (ContRepresentation.coindLEquivCoind₁_symm_apply_coe_apply X.obj.ρ (continuous_ρ X) F g)
 
 /-- The inverse of `coind₁IsoIndFunctorBot` sends a smoothly induced function `f` to the continuous
 map `x ↦ x • f x⁻¹`. -/
@@ -149,7 +158,7 @@ theorem coind₁IsoIndFunctorBot_inv_apply (X : SmoothDiscreteTopRep.{u, v, max 
         ((equivSmoothDiscreteTopRep A G).inverse.obj X))).obj) (x : G) :
     DFunLike.coe (F := C(G, X.obj.V)) ((coind₁IsoIndFunctorBot.{u, v, w} X).inv.hom.hom f) x =
       X.obj.ρ x (f.val.val x⁻¹) :=
-  indBotToCoind₁_apply X f x
+  ContRepresentation.coindLEquivCoind₁_apply_apply X.obj.ρ (continuous_ρ X) _ x
 
 /-- The isomorphism `coind₁IsoIndFunctorBot` is natural in the smooth discrete representation. -/
 @[reassoc]
@@ -172,6 +181,8 @@ theorem coind₁IsoIndFunctorBot_hom_naturality {X Y : SmoothDiscreteTopRep.{u, 
     (⟨(⊥ : Subgroup G).subtype, continuous_subtypeVal⟩ : (⊥ : Subgroup G) →ₜ* G)).map
       ((equivSmoothDiscreteTopRep A G).inverse.map f))
     ((coind₁IsoIndFunctorBot.{u, v, w} X).hom.hom.hom F) g
+  -- `TopRep.coind₁Functor` maps `F` to `f ∘ F`, and `resFunctor` and the inverse of
+  -- `equivSmoothDiscreteTopRep` keep the underlying map of `f`, all by definition
   exact h₁.trans ((TopRep.hom_comm_apply f.hom g _).symm.trans (h₂.symm.trans h₃.symm))
 
 end TauCeti.SmoothRep

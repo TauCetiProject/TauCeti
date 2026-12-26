@@ -116,9 +116,15 @@ theorem homogeneousResolutionι_apply (V : SmoothRep.{max v w} A G) (x : V.obj) 
 /-- The augmentation of the homogeneous resolution is a monomorphism. -/
 instance mono_homogeneousResolutionι (V : SmoothRep.{max v w} A G) :
     Mono (homogeneousResolutionι.{u, v, w} V) :=
-  (mono_iff_injective _).2 fun x y h ↦
-    congrArg (fun F : C(G, (δ V).obj.V) ↦ F 1) ((homogeneousResolutionι_apply V x).symm.trans
-      (h.trans (homogeneousResolutionι_apply V y)))
+  (mono_iff_injective _).2 fun x y h ↦ by
+    -- the value at `1` of the orbit map of `z` is `z`
+    have h₁ (z : (δ V).obj.V) :
+        DFunLike.coe (F := C(G, (δ V).obj.V)) ((TopRep.d (δ V).obj 0).hom z) 1 = z := by
+      simp only [TopRep.d_zero, TopRep.hom_ofHom, ContRepresentation.coind₁ι_toFun,
+        ContinuousMap.const_apply]
+    have h₂ := congrArg (fun F : C(G, (δ V).obj.V) ↦ F 1)
+      ((homogeneousResolutionι_apply V x).symm.trans (h.trans (homogeneousResolutionι_apply V y)))
+    exact (h₁ x).symm.trans (h₂.trans (h₁ y))
 
 /-- The augmentation followed by the first differential is zero. -/
 @[reassoc (attr := simp)]
@@ -127,17 +133,20 @@ theorem homogeneousResolutionι_d (V : SmoothRep.{max v w} A G) :
   ext x
   have h : (TopRep.d (δ V).obj 1).hom ((TopRep.d (δ V).obj 0).hom x) = 0 :=
     congrArg (fun f ↦ f.hom x) (TopRep.d_comp_d (δ V).obj 0)
-  exact (homogeneousResolution_d_apply V 0 ((homogeneousResolutionι V).hom.hom x)).trans h
+  have hι := congrArg ((homogeneousResolution V).d 0 1).hom.hom (homogeneousResolutionι_apply V x)
+  exact hι.trans ((homogeneousResolution_d_apply V 0 _).trans h)
 
 /-- The augmented homogeneous resolution is exact in degree zero. -/
 theorem homogeneousResolution_exact_zero (V : SmoothRep.{max v w} A G) :
     (ShortComplex.mk (homogeneousResolutionι.{u, v, w} V)
       ((homogeneousResolution.{u, v, w} V).d 0 1) (homogeneousResolutionι_d V)).Exact := by
   rw [exact_iff_function_exact]
-  refine fun x ↦ ⟨fun h ↦ (TopRep.exact_hom_d (δ V).obj 0 x).1
-    ((homogeneousResolution_d_apply V 0 x).symm.trans h), ?_⟩
-  rintro ⟨y, rfl⟩
-  exact congrArg (fun f ↦ f.hom.hom y) (homogeneousResolutionι_d V)
+  refine fun x ↦ ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨y, hy⟩ := (TopRep.exact_hom_d (δ V).obj 0 x).1
+      ((homogeneousResolution_d_apply V 0 x).symm.trans h)
+    exact ⟨y, (homogeneousResolutionι_apply V y).trans hy⟩
+  · rintro ⟨y, rfl⟩
+    exact congrArg (fun f ↦ f.hom.hom y) (homogeneousResolutionι_d V)
 
 /-- The homogeneous resolution is exact in positive degrees. -/
 theorem homogeneousResolution_exactAt_succ (V : SmoothRep.{max v w} A G) (j : ℕ) :
@@ -211,7 +220,13 @@ theorem homogeneousResolutionι_comp_map {V W : SmoothRep.{max v w} A G} (f : V 
     homogeneousResolutionι.{u, v, w} V ≫ (homogeneousResolutionMap f).f 0 =
       f ≫ homogeneousResolutionι W := by
   ext x
-  exact congrArg (fun h ↦ h.hom x) (ContinuousCohomology.resolutionMap_comp_d
-    ((equivSmoothDiscreteTopRep A G).functor.map f).hom 0).symm
+  let φ := ((equivSmoothDiscreteTopRep A G).functor.map f).hom
+  have h₁ := congrArg ((homogeneousResolutionMap f).f 0).hom.hom (homogeneousResolutionι_apply V x)
+  have h₂ := homogeneousResolutionMap_f_apply f 0 ((TopRep.d (δ V).obj 0).hom x)
+  -- `resolutionMap φ 0` is `φ` by definition, and `φ` acts on elements as `f`
+  have h₃ : (ContinuousCohomology.resolutionMap φ 1).hom ((TopRep.d (δ V).obj 0).hom x) =
+      (TopRep.d (δ W).obj 0).hom (f.hom.hom x) :=
+    (congrArg (fun h ↦ h.hom x) (ContinuousCohomology.resolutionMap_comp_d φ 0)).symm
+  exact h₁.trans (h₂.trans (h₃.trans (homogeneousResolutionι_apply W (f.hom.hom x)).symm))
 
 end TauCeti.SmoothRep

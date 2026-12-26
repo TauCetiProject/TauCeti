@@ -64,6 +64,9 @@ Exactness of a complex of smooth representations is computed on the underlying m
   compact induction is exact.
 * `TauCeti.SmoothRep.preservesHomology_cIndFunctor_of_isOpen`: compact induction from an open
   subgroup is exact, without a hypothesis of local profiniteness.
+* `TauCeti.SmoothRep.preservesFiniteLimits_cIndFunctor_openSubgroup`,
+  `TauCeti.SmoothRep.preservesFiniteColimits_cIndFunctor_openSubgroup`: the same exactness, as
+  preservation of finite limits and of finite colimits.
 * `TauCeti.SmoothRep.exact_map_indFunctor_of_compactSpace`,
   `TauCeti.SmoothRep.preservesHomology_indFunctor_of_compactSpace`: smooth induction is exact
   when `G ⧸ H` is compact.
@@ -366,5 +369,23 @@ theorem preservesHomology_cIndFunctor_of_isOpen [SeparatelyContinuousMul G] {H :
     (hH : IsOpen (H : Set G)) : (cIndFunctor.{u, v, w} A H).PreservesHomology :=
   have := (cIndResAdjunction.{u, v, w} (A := A) hH).leftAdjoint_preservesColimits
   Functor.preservesHomology_of_preservesMonos_and_cokernels _
+
+section OpenSubgroup
+
+variable [SeparatelyContinuousMul G] (U : OpenSubgroup G)
+
+/-- Compact induction from an open subgroup preserves finite limits. -/
+theorem preservesFiniteLimits_cIndFunctor_openSubgroup :
+    PreservesFiniteLimits (cIndFunctor.{u, v, max u v} A (U : Subgroup G)) :=
+  have := preservesHomology_cIndFunctor_of_isOpen.{u, v, max u v} (A := A) U.isOpen
+  Functor.preservesFiniteLimits_of_preservesHomology _
+
+/-- Compact induction from an open subgroup preserves finite colimits. -/
+theorem preservesFiniteColimits_cIndFunctor_openSubgroup :
+    PreservesFiniteColimits (cIndFunctor.{u, v, max u v} A (U : Subgroup G)) :=
+  have := preservesHomology_cIndFunctor_of_isOpen.{u, v, max u v} (A := A) U.isOpen
+  Functor.preservesFiniteColimits_of_preservesHomology _
+
+end OpenSubgroup
 
 end TauCeti.SmoothRep

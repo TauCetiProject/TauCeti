@@ -65,22 +65,40 @@ noncomputable def invariantsEquivTrivialHom (W : SmoothRep.{max u w} A G) :
 @[simp]
 theorem invariantsEquivTrivialHom_hom_hom_apply (W : SmoothRep.{max u w} A G)
     (w : W.obj.ρ.invariants) (a : ULift.{w} A) :
-    (dsimp% only ((invariantsEquivTrivialHom W w).hom.hom a)) = a.down • w.val :=
-  haveI := (Rep.invariantsAdjunction A G).left_adjoint_additive
-  congrArg (fun f ↦ f.hom a) ((Rep.invariantsAdjunction A G).homLinearEquiv_symm_apply A
-    (ModuleCat.of A (ULift.{w} A)) W.obj
-    (ModuleCat.ofHom ((LinearMap.toSpanSingleton A W.obj.ρ.invariants w).comp
-      (ULift.moduleEquiv (R := A) (M := A)).toLinearMap)))
+    (dsimp% only ((invariantsEquivTrivialHom W w).hom.hom a)) = a.down • w.val := by
+  have := (Rep.invariantsAdjunction A G).left_adjoint_additive
+  let f : ModuleCat.of A (ULift.{w} A) ⟶ (Rep.invariantsFunctor A G).obj W.obj :=
+    ModuleCat.ofHom ((LinearMap.toSpanSingleton A W.obj.ρ.invariants w).comp
+      (ULift.moduleEquiv (R := A) (M := A)).toLinearMap)
+  -- `InducedCategory.homLinearEquiv`, `ModuleCat.homLinearEquiv`, `LinearEquiv.arrowCongr` and
+  -- `LinearMap.ringLmapEquivSelf` unfold by definition: they only wrap and unwrap `f`. The simp
+  -- lemma `LinearEquiv.trans_apply` does not rewrite the composite, because the linear structures
+  -- on the morphisms of `SmoothRep` and of `Rep` agree only by unfolding the full subcategory.
+  have h : (invariantsEquivTrivialHom W w).hom =
+      ((Rep.invariantsAdjunction A G).homEquiv _ _).symm f :=
+    (Rep.invariantsAdjunction A G).homLinearEquiv_symm_apply A (ModuleCat.of A (ULift.{w} A))
+      W.obj f
+  refine (congrArg (fun k ↦ k.hom a) h).trans <| (LinearMap.congr_fun
+    (Rep.invariantsAdjunction_homEquiv_symm_apply_hom A G f) a).trans ?_
+  simp [f]
 
 /-- The invariant vector of a morphism `f` from the trivial representation is `f 1`. -/
 @[simp]
 theorem coe_invariantsEquivTrivialHom_symm_apply (W : SmoothRep.{max u w} A G)
     (f : SmoothRep.of (trivial A G (ULift.{w} A)) ⟶ W) :
-    ((invariantsEquivTrivialHom W).symm f).val = f.hom.hom (⟨1⟩ : ULift.{w} A) :=
-  haveI := (Rep.invariantsAdjunction A G).left_adjoint_additive
-  congrArg (fun g ↦ (g.hom (⟨1⟩ : ULift.{w} A)).val)
-    ((Rep.invariantsAdjunction A G).homLinearEquiv_apply A (ModuleCat.of A (ULift.{w} A)) W.obj
-      f.hom)
+    ((invariantsEquivTrivialHom W).symm f).val = f.hom.hom (⟨1⟩ : ULift.{w} A) := by
+  have := (Rep.invariantsAdjunction A G).left_adjoint_additive
+  -- As above, the factors of the composite other than the adjunction unfold by definition; here
+  -- `LinearMap.ringLmapEquivSelf` evaluates at `1`.
+  have h : (invariantsEquivTrivialHom W).symm f =
+      ((Rep.invariantsAdjunction A G).homEquiv (ModuleCat.of A (ULift.{w} A)) W.obj f.hom).hom
+        (⟨1⟩ : ULift.{w} A) :=
+    congrArg (fun g : ModuleCat.of A (ULift.{w} A) ⟶ (Rep.invariantsFunctor A G).obj W.obj ↦
+        g.hom (⟨1⟩ : ULift.{w} A))
+      ((Rep.invariantsAdjunction A G).homLinearEquiv_apply A (ModuleCat.of A (ULift.{w} A))
+        W.obj f.hom)
+  rw [h, Rep.invariantsAdjunction_homEquiv_apply_hom]
+  exact LinearMap.codRestrict_apply ..
 
 /-- The equivalence `W^G ≃ Hom_G(A, W)` is natural in `W`: if `f` sends the invariant vector `w` to
 `w'`, then the morphism of `w` followed by `f` is the morphism of `w'`. -/

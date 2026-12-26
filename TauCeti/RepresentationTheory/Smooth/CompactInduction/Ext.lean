@@ -8,10 +8,9 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapAdjunction
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Trivial
-public import TauCeti.RepresentationTheory.Smooth.Exact
+public import TauCeti.RepresentationTheory.Smooth.Induction.Exact
 public import TauCeti.RepresentationTheory.Smooth.Res.Exact
 import TauCeti.Algebra.Homology.Ext.Basic
-import TauCeti.RepresentationTheory.Smooth.Induction.Exact
 
 /-!
 # Frobenius reciprocity on `Ext` of smooth representations
@@ -29,9 +28,6 @@ induction from `U` and restriction to `U` are exact and adjoint, so `Extⁿ(A[G 
 
 ## Main results
 
-* `TauCeti.SmoothRep.preservesFiniteLimits_cIndFunctor_openSubgroup` and
-  `TauCeti.SmoothRep.preservesFiniteColimits_cIndFunctor_openSubgroup`: compact induction from an
-  open subgroup is exact.
 * `TauCeti.SmoothRep.extOfMulActionQuotientEquiv_apply`: its value, by the adjunction on `Ext`.
 * `TauCeti.SmoothRep.extOfMulActionQuotientEquiv_mk₀`: its value in degree zero.
 * `TauCeti.SmoothRep.extOfMulActionQuotientEquiv_comp_mk₀`: it is natural in `V`.
@@ -53,18 +49,8 @@ namespace TauCeti.SmoothRep
 variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] (U : OpenSubgroup G)
 
-/-- Compact induction from an open subgroup preserves finite limits. -/
-theorem preservesFiniteLimits_cIndFunctor_openSubgroup :
-    PreservesFiniteLimits (cIndFunctor.{u, v, max u v} A (U : Subgroup G)) :=
-  have := preservesHomology_cIndFunctor_of_isOpen.{u, v, max u v} (A := A) U.isOpen
-  Functor.preservesFiniteLimits_of_preservesHomology _
-
-/-- Compact induction from an open subgroup preserves finite colimits. -/
-theorem preservesFiniteColimits_cIndFunctor_openSubgroup :
-    PreservesFiniteColimits (cIndFunctor.{u, v, max u v} A (U : Subgroup G)) :=
-  have := preservesHomology_cIndFunctor_of_isOpen.{u, v, max u v} (A := A) U.isOpen
-  Functor.preservesFiniteColimits_of_preservesHomology _
-
+-- These two instances need the public import of `Smooth.Induction.Exact`: with a private import,
+-- instance search in this file does not find them.
 attribute [local instance] preservesFiniteLimits_cIndFunctor_openSubgroup
   preservesFiniteColimits_cIndFunctor_openSubgroup
 

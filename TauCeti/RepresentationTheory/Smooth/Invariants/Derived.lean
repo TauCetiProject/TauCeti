@@ -16,7 +16,6 @@ public import TauCeti.RepresentationTheory.Smooth.Invariants.Representable
 import TauCeti.Algebra.Homology.Ext.TopModuleResolution
 import TauCeti.RepresentationTheory.Homological.ContCohomology.DegreeZero
 import TauCeti.RepresentationTheory.Smooth.Induction.DiscreteComparison
-import TauCeti.RepresentationTheory.Smooth.Induction.Exact
 import TauCeti.RepresentationTheory.Smooth.Projective
 import TauCeti.RepresentationTheory.Smooth.Res.Exact
 
@@ -39,6 +38,9 @@ coefficients in the discrete module `V`. The identification is `A`-linear and na
 
 ## Main results
 
+* `TauCeti.SmoothRep.homogeneousCochainsEquivHom_comp_d` and
+  `TauCeti.SmoothRep.homogeneousCochainsEquivHom_comp_map`: the description of the homogeneous
+  cochains by morphisms commutes with the differentials and is natural in `V`.
 * `TauCeti.SmoothRep.extTrivialEquivContinuousCohomology_extMk`: the first isomorphism sends the
   class of a homogeneous cocycle, seen as a morphism into the homogeneous resolution, to its class
   in continuous cohomology.
@@ -155,6 +157,7 @@ theorem homogeneousCochainsEquivHom_hom_hom_apply (V : SmoothRep.{max u v} A G) 
 theorem coe_homogeneousCochainsEquivHom_symm_apply (V : SmoothRep.{max u v} A G) (n : ℕ)
     (f : of (trivial A G (ULift.{v} A)) ⟶ (homogeneousResolution.{u, v, u} V).X n) :
     ((homogeneousCochainsEquivHom V n).symm f).val = f.hom.hom (⟨1⟩ : ULift.{v} A) :=
+  -- `cochainsEquivInvariants` is the identity
   coe_invariantsEquivTrivialHom_symm_apply _ f
 
 /-- The equivalence `homogeneousCochainsEquivHom` commutes with the differentials. -/
@@ -174,9 +177,10 @@ theorem homogeneousCochainsEquivHom_comp_d_eq_zero (V : SmoothRep.{max u v} A G)
     homogeneousCochainsEquivHom V n x ≫ (homogeneousResolution.{u, v, u} V).d n (n + 1) = 0 := by
   rw [homogeneousCochainsEquivHom_comp_d, hx, map_zero]
 
-private theorem homogeneousCochainsEquivHom_comp_map {V W : SmoothRep.{max u v} A G}
-    (f : V ⟶ W) (n : ℕ)
-    (x : (TopRep.homogeneousCochains (disc V).obj).X n) :
+/-- The equivalence `homogeneousCochainsEquivHom` is natural in `V`: composition with
+`homogeneousResolutionMap f` corresponds to the map of homogeneous cochains induced by `f`. -/
+theorem homogeneousCochainsEquivHom_comp_map {V W : SmoothRep.{max u v} A G} (f : V ⟶ W) (n : ℕ)
+    (x : (TopRep.homogeneousCochains ((equivSmoothDiscreteTopRep A G).functor.obj V).obj).X n) :
     homogeneousCochainsEquivHom V n x ≫ (homogeneousResolutionMap.{u, v, u} f).f n =
       homogeneousCochainsEquivHom W n ((((ContinuousCohomology.homogeneousCochainsFunctor A G).map
         ((equivSmoothDiscreteTopRep A G).functor.map f).hom).f n).hom x) :=
@@ -234,6 +238,7 @@ theorem extTrivialEquivContinuousCohomology_comp_mk₀ (f : V ⟶ W)
       ((continuousCohomologyFunctor A G n).map
         ((equivSmoothDiscreteTopRep A G).functor.map f).hom).hom
           (extTrivialEquivContinuousCohomology V n x) :=
+  -- `continuousCohomologyFunctor` is by definition the homology of `homogeneousCochainsFunctor`
   CochainComplex.extLinearEquivHomologyOfResolution_comp_mk₀ (homogeneousResolutionι.{u, v, u} V)
     (homogeneousResolutionι_d V)
     (homogeneousResolution_exact_zero V) (homogeneousResolution_exactAt_succ V)
