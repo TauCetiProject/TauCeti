@@ -6,24 +6,34 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.SmallObject.LocallyPresentable
+public import TauCeti.CategoryTheory.Comma.Arrow.Basic
+public import TauCeti.CategoryTheory.Limits.Shapes.Products
+public import TauCeti.CategoryTheory.Presentable.AccessibleColimits
+public import TauCeti.CategoryTheory.Presentable.ShrinkYoneda
 public import Mathlib.CategoryTheory.Presentable.Comma
-public import Mathlib.CategoryTheory.Comma.LocallySmall
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Products
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Pullbacks
-public import TauCeti.CategoryTheory.Presentable.AccessibleColimits
 public import Mathlib.CategoryTheory.Presentable.Finite
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.Preserves.SigmaConst
-public import Mathlib.CategoryTheory.Limits.Preserves.Ulift
 
 /-!
 # Accessibility of the small-object middle-object functor
 
-For a small morphism class `I` in a locally presentable category, the named small-object
-factorization of `(I.rlp.llp, I.rlp)` has an accessible middle-object functor. If both endpoints
-of every generator are presentable at a regular cardinal `κ`, that functor is `κ`-accessible; at
-`κ = ℵ₀` it preserves filtered colimits. A uniform regular cardinal, large enough for the
-category and all generator endpoints, supplies the general accessibility result.
+For a small morphism class `I` in a locally presentable category, `llpRlpFactorizationData I`
+has an accessible middle-object functor (`isAccessible_llpRlpFactorizationData_Z`). If both
+endpoints of every generator are presentable at a regular cardinal `κ`, that functor is
+`κ`-accessible (`isCardinalAccessible_llpRlpFactorizationData_Z`); at `κ = ℵ₀` it preserves
+filtered colimits (`preservesFilteredColimitsOfSize_llpRlpFactorizationData_Z`). Some regular
+cardinal makes all generator endpoints presentable, which supplies the general accessibility
+result.
+
+## References
+
+* J. Rosický, *Accessible model categories*, Appl. Categ. Structures 25 (2017), 187–196,
+  arXiv:1503.05010, Remark 4.2 (2).
+* J. Lurie, *Higher topos theory*, Annals of Mathematics Studies 170, Princeton University Press,
+  2009, Proposition A.1.2.5 and its proof.
 -/
 
 public section
@@ -41,25 +51,6 @@ open MorphismProperty
 variable {C : Type u} [Category.{v} C]
 
 
-section SquareRepresentables
-
-variable (κ : Cardinal.{w}) [Fact κ.IsRegular] [LocallySmall.{w} C]
-  [HasCardinalFilteredColimits C κ]
-
-omit [HasCardinalFilteredColimits C κ] in
-/-- Shrinking a covariant representable to universe `w` preserves its accessibility class. -/
-lemma isCardinalAccessible_shrinkCoyoneda_obj (X : C) [IsCardinalPresentable X κ] :
-    (shrinkCoyoneda.{w}.obj (op X)).IsCardinalAccessible κ := by
-  have h₁ : (coyoneda.obj (op X) ⋙ uliftFunctor.{w, v}).IsCardinalAccessible κ :=
-    inferInstance
-  have h₂ := Functor.isCardinalAccessible_of_natIso
-    (shrinkCoyonedaObjCompUliftFunctorIso.{w, v} (op X)).symm κ
-  refine ⟨fun J _ _ ↦ ?_⟩
-  have := Functor.preservesColimitsOfShape_of_isCardinalAccessible
-    (shrinkCoyoneda.{w}.obj (op X) ⋙ uliftFunctor.{v, w}) κ J
-  exact preservesColimitsOfShape_of_reflects_of_preserves _ uliftFunctor.{v, w}
-
-end SquareRepresentables
 
 section OneStep
 
@@ -68,43 +59,23 @@ universe uι
 variable {ι : Type uι} [Small.{w} ι] {A B : ι → C} (f : ∀ i, A i ⟶ B i)
   [LocallySmall.{w} C] [HasColimitsOfSize.{w, w} C]
 
-/-- Arrow categories inherit local smallness from the base category. The specialized instance is
-needed because `Arrow C` is not unfolded by instance synthesis to `Comma (𝟭 C) (𝟭 C)`. -/
-instance arrow_locallySmall : LocallySmall.{w} (Arrow C) :=
-  inferInstanceAs (LocallySmall.{w} (Comma (𝟭 C) (𝟭 C)))
-
 /-- A small-model representable for arrows from one generator to a variable arrow. -/
-noncomputable abbrev squareRepresentable (i : ι) : Arrow C ⥤ Type w :=
+private noncomputable abbrev squareRepresentable (i : ι) : Arrow C ⥤ Type w :=
   shrinkCoyoneda.{w}.obj (op (Arrow.mk (f i)))
 
-omit [Small.{w} ι] [HasColimitsOfSize.{w, w} C] in
-/-- The representable of generator squares acts by postcomposition on an unshrunken square. -/
-lemma squareRepresentable_map {π π' : Arrow C} (i : ι) (τ : π ⟶ π')
-    (g : Arrow.mk (f i) ⟶ π) :
-    (squareRepresentable f i).map τ ((equivShrink.{w} _) g) =
-      (equivShrink.{w} _) (g ≫ τ) :=
-  shrinkYoneda_map_app_shrinkYonedaObjObjEquiv_symm.{w} g τ
-
-/-- A `w`-small index type has discrete coproducts in a `w`-cocomplete category. -/
-noncomputable instance hasColimitsOfShape_discrete_index :
-    HasColimitsOfShape (Discrete ι) C :=
-  hasColimitsOfShape_of_equivalence (Discrete.equivalence (equivShrink.{w} ι)).symm
+attribute [local instance] Limits.hasColimitsOfShape_discrete_index
 
 /-- The coproduct of copies of a family of objects indexed by shrunken square types. -/
-noncomputable abbrev cellCoproduct (X : ι → C) : Arrow C ⥤ C :=
+private noncomputable abbrev cellCoproduct (X : ι → C) : Arrow C ⥤ C :=
   ∐ fun i : ι ↦ squareRepresentable f i ⋙
     sigmaConst.{w}.obj (X i)
 
-/-- Square types are `w`-small, so `w`-cocomplete categories have coproducts indexed by them. -/
-noncomputable instance hasColimitsOfShape_functorObjIndex (π : Arrow C) :
-    HasColimitsOfShape (Discrete (FunctorObjIndex f π.hom)) C := by
-  let _ : Small.{w} (FunctorObjIndex f π.hom) := inferInstance
-  exact hasColimitsOfShape_of_equivalence (Discrete.equivalence (equivShrink.{w} _)).symm
-
 /-- The pointwise coproduct instances needed by `SmallObject.functor`, packaged over every arrow. -/
-noncomputable instance hasColimitsOfShape_functorObjIndex_arrows {X S : C} (πX : X ⟶ S) :
+lemma hasColimitsOfShape_functorObjIndex {X S : C} (πX : X ⟶ S) :
     HasColimitsOfShape (Discrete (FunctorObjIndex f πX)) C :=
-  hasColimitsOfShape_functorObjIndex f (Arrow.mk πX)
+  hasCoproductsOfShape_of_small.{w} C _
+
+attribute [local instance] hasColimitsOfShape_functorObjIndex
 
 namespace FunctorObjIndex
 
@@ -138,7 +109,7 @@ lemma map_comp {π π' π'' : Arrow C} (τ : π ⟶ π') (τ' : π' ⟶ π'')
 end FunctorObjIndex
 
 /-- The coproduct underlying either vertex of `SmallObject.functorObj`, bundled as a functor. -/
-noncomputable abbrev squareCoproduct (X : ι → C) : Arrow C ⥤ C where
+private noncomputable abbrev squareCoproduct (X : ι → C) : Arrow C ⥤ C where
   obj π := ∐ fun x : FunctorObjIndex f π.hom ↦ X x.i
   map {π π'} (τ : π ⟶ π') := Sigma.map' (FunctorObjIndex.map f τ)
     (fun x : FunctorObjIndex f π.hom ↦ 𝟙 (X x.i))
@@ -158,40 +129,40 @@ noncomputable abbrev squareCoproduct (X : ι → C) : Arrow C ⥤ C where
         (fun _ ↦ 𝟙 _)).symm
     simp
 
-/-- The source coproduct is definitionally the one in Mathlib's one-step construction. -/
-lemma squareCoproduct_map_eq_functorMapSrc {π π' : Arrow C} (τ : π ⟶ π') :
+/-- On morphisms, `squareCoproduct f A` is Mathlib's `functorMapSrc`. -/
+private lemma squareCoproduct_map_eq_functorMapSrc {π π' : Arrow C} (τ : π ⟶ π') :
     (squareCoproduct f A).map τ = functorMapSrc f τ := rfl
 
-/-- The target coproduct is definitionally the one in Mathlib's one-step construction. -/
-lemma squareCoproduct_map_eq_functorMapTgt {π π' : Arrow C} (τ : π ⟶ π') :
+/-- On morphisms, `squareCoproduct f B` is Mathlib's `functorMapTgt`. -/
+private lemma squareCoproduct_map_eq_functorMapTgt {π π' : Arrow C} (τ : π ⟶ π') :
     (squareCoproduct f B).map τ = functorMapTgt f τ := rfl
 
 /-- The type of shrunken arrows from the generators to `π` is equivalent to the square-index
  type used by the small-object construction. -/
-noncomputable abbrev squaresEquiv (π : Arrow C) :
+private noncomputable abbrev squaresEquiv (π : Arrow C) :
     (Σ i : ι, (squareRepresentable f i).obj π) ≃
       FunctorObjIndex f π.hom where
   toFun z :=
-    let g := (equivShrink _).symm z.2
+    let g := shrinkCoyonedaObjObjEquiv z.2
     { i := z.1, t := g.left, b := g.right, w := g.w }
-  invFun x := ⟨x.i, equivShrink _ (Arrow.homMk x.t x.b x.w)⟩
+  invFun x := ⟨x.i, shrinkCoyonedaObjObjEquiv.symm (Arrow.homMk x.t x.b x.w)⟩
   left_inv z := by
     rcases z with ⟨i, h⟩
-    obtain ⟨h, rfl⟩ := (equivShrink _).surjective h
+    obtain ⟨h, rfl⟩ := shrinkCoyonedaObjObjEquiv.symm.surjective h
     cases h
     dsimp
     congr 1
-    apply_fun (equivShrink.{w, v} (Arrow.mk (f i) ⟶ π)).symm
-    simp only [Equiv.symm_apply_apply]
+    apply_fun shrinkCoyonedaObjObjEquiv
+    simp only [Equiv.apply_symm_apply]
     apply Arrow.hom_ext <;> simp
   right_inv x := by
     cases x
-    apply FunctorObjIndex.ext <;> simp only [Equiv.symm_apply_apply,
+    apply FunctorObjIndex.ext <;> simp only [Equiv.apply_symm_apply,
       Arrow.homMk_left, Arrow.homMk_right]
 
 /-- Evaluation of the accessibility-friendly coproduct is isomorphic to the coproduct used
 by Mathlib's one-step construction. -/
-noncomputable def cellCoproductObjIso (X : ι → C) (π : Arrow C) :
+private noncomputable def cellCoproductObjIso (X : ι → C) (π : Arrow C) :
     (cellCoproduct f X).obj π ≅ ∐ fun x : FunctorObjIndex f π.hom ↦ X x.i :=
   sigmaObjIso (fun i : ι ↦ squareRepresentable f i ⋙
       sigmaConst.{w}.obj (X i)) π ≪≫
@@ -201,7 +172,8 @@ noncomputable def cellCoproductObjIso (X : ι → C) (π : Arrow C) :
 
 /-- The comparison isomorphism sends each coproduct injection to the injection indexed by the
 corresponding generator square. -/
-lemma ι_cellCoproductObjIso_hom (X : ι → C) (π : Arrow C) (i : ι)
+@[reassoc]
+private lemma ι_cellCoproductObjIso_hom (X : ι → C) (π : Arrow C) (i : ι)
     (h : (squareRepresentable f i).obj π) :
     Sigma.ι (fun _ : (squareRepresentable f i).obj π ↦ X i) h ≫
       (Sigma.ι (fun i : ι ↦ squareRepresentable f i ⋙
@@ -211,25 +183,12 @@ lemma ι_cellCoproductObjIso_hom (X : ι → C) (π : Arrow C) (i : ι)
         (squaresEquiv f π ⟨i, h⟩) := by
   simp only [Functor.flip_obj_obj, cellCoproductObjIso, Functor.comp_obj, sigmaConst_obj_obj,
     Iso.trans_hom, sigmaSigmaIso_hom, ι_comp_sigmaObjIso_hom_assoc, colimit.ι_desc_assoc,
-    Discrete.functor_obj_eq_as, Cofan.mk_pt, Cofan.mk_ι_app, Equiv.coe_fn_mk, yoneda_obj_obj]
+    Discrete.functor_obj_eq_as, Cofan.mk_pt, Cofan.mk_ι_app, Equiv.coe_fn_mk]
   exact Sigma.ι_reindex_hom (squaresEquiv f π) (fun x : FunctorObjIndex f π.hom ↦ X x.i)
     ⟨i, h⟩
 
-/-- Reassociated form of `ι_cellCoproductObjIso_hom`. -/
-lemma ι_cellCoproductObjIso_hom_assoc (X : ι → C) (π : Arrow C) (i : ι)
-    (h : (squareRepresentable f i).obj π) {Z : C}
-    (q : (∐ fun x : FunctorObjIndex f π.hom ↦ X x.i) ⟶ Z) :
-    Sigma.ι (fun _ : (squareRepresentable f i).obj π ↦ X i) h ≫
-      (Sigma.ι (fun i : ι ↦ squareRepresentable f i ⋙
-        sigmaConst.{w}.obj (X i)) i).app π ≫
-        (cellCoproductObjIso f X π).hom ≫ q =
-      Sigma.ι (fun x : FunctorObjIndex f π.hom ↦ X x.i)
-        (squaresEquiv f π ⟨i, h⟩) ≫ q := by
-  simpa only [Category.assoc] using congrArg (fun k ↦ k ≫ q)
-    (ι_cellCoproductObjIso_hom f X π i h)
-
 /-- The accessibility-friendly and original coproducts are naturally isomorphic. -/
-noncomputable def cellCoproductIso (X : ι → C) :
+private noncomputable def cellCoproductIso (X : ι → C) :
     cellCoproduct f X ≅ squareCoproduct f X :=
   NatIso.ofComponents (cellCoproductObjIso f X) (by
     intro π π' τ
@@ -244,48 +203,55 @@ noncomputable def cellCoproductIso (X : ι → C) :
       Category.id_comp, ι_cellCoproductObjIso_hom, ι_cellCoproductObjIso_hom_assoc,
       Sigma.ι_comp_map']
     congr 1
-    obtain ⟨g, rfl⟩ := (equivShrink.{w, v} (Arrow.mk (f i) ⟶ π)).surjective h
-    rw [squareRepresentable_map]
+    obtain ⟨g, rfl⟩ := shrinkCoyonedaObjObjEquiv.symm.surjective h
+    rw [shrinkCoyoneda_obj_map_shrinkCoyonedaObjObjEquiv_symm]
     apply FunctorObjIndex.ext <;>
       simp [squaresEquiv])
 
 
 /-- The family of upper maps in the one-step pushouts is natural. -/
-noncomputable def squareCoproductTop : squareCoproduct f A ⟶ Arrow.leftFunc where
+private noncomputable def squareCoproductTop : squareCoproduct f A ⟶ Arrow.leftFunc where
   app π := functorObjTop f π.hom
   naturality _ _ τ := functorMapSrc_functorObjTop f τ
 
 /-- The coproduct of the generating morphisms is natural in the lifting square. -/
-noncomputable def squareCoproductLeft : squareCoproduct f A ⟶ squareCoproduct f B where
+private noncomputable def squareCoproductLeft : squareCoproduct f A ⟶ squareCoproduct f B where
   app π := functorObjLeft f π.hom
   naturality _ _ τ := (functorMap_comm f τ).symm
 
-/-- The lower map from the source of an arrow to its one-step middle object. -/
-noncomputable def oneStepInl : Arrow.leftFunc ⟶ functor f ⋙ Arrow.leftFunc where
+/-- The natural map from the source of an arrow to its one-step middle object, the right-hand
+map of the pushout square. -/
+private noncomputable def oneStepInl : Arrow.leftFunc ⟶ functor f ⋙ Arrow.leftFunc where
   app π := ιFunctorObj f π.hom
   naturality _ _ τ := (ιFunctorObj_naturality f τ).symm
 
+omit [Small.{w} ι] [LocallySmall.{w} C] [HasColimitsOfSize.{w, w} C] in
 /-- The target-coproduct inclusion is natural in the lifting square. -/
+@[reassoc (attr := simp)]
 lemma ρFunctorObj_naturality {S T X Y : C} {πX : X ⟶ S} {πY : Y ⟶ T}
+    [HasColimitsOfShape (Discrete (FunctorObjIndex f πX)) C]
+    [HasColimitsOfShape (Discrete (FunctorObjIndex f πY)) C]
+    [HasPushout (functorObjTop f πX) (functorObjLeft f πX)]
+    [HasPushout (functorObjTop f πY) (functorObjLeft f πY)]
     (τ : Arrow.mk πX ⟶ Arrow.mk πY) :
     ρFunctorObj f πX ≫ functorMap f τ = functorMapTgt f τ ≫ ρFunctorObj f πY := by
   simp [functorMap, pushout.map, ρFunctorObj]
 
 /-- The lower map from the target square coproduct to the one-step middle object. -/
-noncomputable def oneStepInr : squareCoproduct f B ⟶ functor f ⋙ Arrow.leftFunc where
+private noncomputable def oneStepInr : squareCoproduct f B ⟶ functor f ⋙ Arrow.leftFunc where
   app π := ρFunctorObj f π.hom
   naturality _ _ τ := (ρFunctorObj_naturality f τ).symm
 
 /-- The one-step middle-object functor is the pointwise pushout of the two square coproducts. -/
-noncomputable def oneStepPushoutCocone :
+private noncomputable def oneStepPushoutCocone :
     PushoutCocone (squareCoproductTop f) (squareCoproductLeft f) :=
   PushoutCocone.mk (oneStepInl f) (oneStepInr f) (by
     apply NatTrans.ext
     funext π
     exact functorObj_comm f π.hom)
 
-/-- The one-step pushout cocone is a colimit because it is a pushout at every arrow. -/
-noncomputable def isColimitOneStepPushoutCocone :
+/-- The one-step pushout cocone is a colimit cocone. -/
+private noncomputable def isColimitOneStepPushoutCocone :
     IsColimit (oneStepPushoutCocone f) := by
   apply evaluationJointlyReflectsColimits
   intro π
@@ -295,6 +261,14 @@ noncomputable def isColimitOneStepPushoutCocone :
 
 end OneStep
 
+private lemma isCardinalAccessible_arrowLeftFunc (κ : Cardinal.{w}) [Fact κ.IsRegular]
+    [HasCardinalFilteredColimits C κ] : (Arrow.leftFunc : Arrow C ⥤ C).IsCardinalAccessible κ :=
+  inferInstanceAs (Functor.IsCardinalAccessible.{w} (Comma.fst (𝟭 C) (𝟭 C)) κ)
+
+private lemma isCardinalAccessible_arrowRightFunc (κ : Cardinal.{w}) [Fact κ.IsRegular]
+    [HasCardinalFilteredColimits C κ] : (Arrow.rightFunc : Arrow C ⥤ C).IsCardinalAccessible κ :=
+  inferInstanceAs (Functor.IsCardinalAccessible.{w} (Comma.snd (𝟭 C) (𝟭 C)) κ)
+
 section AccessibleOneStep
 
 variable {ι : Type uι} [Small.{w} ι] {A B : ι → C} (f : ∀ i, A i ⟶ B i)
@@ -302,9 +276,12 @@ variable {ι : Type uι} [Small.{w} ι] {A B : ι → C} (f : ∀ i, A i ⟶ B i
   (κ : Cardinal.{w}) [Fact κ.IsRegular]
   [∀ i, IsCardinalPresentable (A i) κ] [∀ i, IsCardinalPresentable (B i) κ]
 
+attribute [local instance] Limits.hasColimitsOfShape_discrete_index
+attribute [local instance] hasColimitsOfShape_functorObjIndex
+
 /-- The square coproduct of copies of a fixed family is accessible when both endpoints of every
 generating morphism are presentable. -/
-lemma isCardinalAccessible_cellCoproduct (X : ι → C) :
+private lemma isCardinalAccessible_cellCoproduct (X : ι → C) :
     (cellCoproduct f X).IsCardinalAccessible κ := by
   let _ (i : ι) : IsCardinalPresentable (Arrow.mk (f i)) κ :=
     Comma.isCardinalPresentable_mk (F₁ := 𝟭 C) (F₂ := 𝟭 C) (f i)
@@ -319,7 +296,7 @@ lemma isCardinalAccessible_cellCoproduct (X : ι → C) :
     (fun i : ι ↦ squareRepresentable f i ⋙ sigmaConst.{w}.obj (X i))) κ
 
 /-- The coproduct used by the small-object one-step construction is accessible. -/
-lemma isCardinalAccessible_squareCoproduct (X : ι → C) :
+private lemma isCardinalAccessible_squareCoproduct (X : ι → C) :
     (squareCoproduct f X).IsCardinalAccessible κ := by
   have := isCardinalAccessible_cellCoproduct f κ X
   exact Functor.isCardinalAccessible_of_natIso (cellCoproductIso f X) κ
@@ -331,7 +308,7 @@ lemma isCardinalAccessible_oneStepCompLeft :
   -- Use the weaker `Comma.fst` instance: the global `Arrow` instance also assumes that `C` is
   -- `κ`-accessible, whereas filtered colimits in `C` suffice here.
   let _ : (Arrow.leftFunc : Arrow C ⥤ C).IsCardinalAccessible κ :=
-    inferInstanceAs (Functor.IsCardinalAccessible.{w} (Comma.fst (𝟭 C) (𝟭 C)) κ)
+    isCardinalAccessible_arrowLeftFunc κ
   let F := span (squareCoproductTop f) (squareCoproductLeft f)
   have (k : WalkingSpan) : (F.obj k).IsCardinalAccessible κ := by
     rcases k with (_ | ⟨(_ | _)⟩)
@@ -350,9 +327,9 @@ lemma isCardinalAccessible_oneStep : (functor f).IsCardinalAccessible κ := by
   have h := isCardinalAccessible_oneStepCompLeft f κ
   -- As above, the underlying `Comma` projections need only filtered colimits in `C`.
   let _ : (Arrow.leftFunc : Arrow C ⥤ C).IsCardinalAccessible κ :=
-    inferInstanceAs (Functor.IsCardinalAccessible.{w} (Comma.fst (𝟭 C) (𝟭 C)) κ)
+    isCardinalAccessible_arrowLeftFunc κ
   let _ : (Arrow.rightFunc : Arrow C ⥤ C).IsCardinalAccessible κ :=
-    inferInstanceAs (Functor.IsCardinalAccessible.{w} (Comma.snd (𝟭 C) (𝟭 C)) κ)
+    isCardinalAccessible_arrowRightFunc κ
   refine ⟨fun J _ _ ↦ ⟨fun {G} ↦ ?_⟩⟩
   have := Functor.preservesColimitsOfShape_of_isCardinalAccessible
     (functor f ⋙ Arrow.leftFunc) κ J
@@ -377,10 +354,8 @@ variable (I : MorphismProperty C) (κ κ' : Cardinal.{w}) [Fact κ.IsRegular]
   [∀ f : I.toSet, IsCardinalPresentable f.val.left κ']
   [∀ f : I.toSet, IsCardinalPresentable f.val.right κ']
 
-/-- Arrow categories inherit `w`-sized colimits pointwise. -/
-noncomputable instance arrow_hasColimitsOfSize :
-    HasColimitsOfSize.{w, w} (Arrow C) :=
-  ⟨fun _ _ ↦ inferInstance⟩
+attribute [local instance] Limits.hasColimitsOfShape_discrete_index
+attribute [local instance] hasColimitsOfShape_functorObjIndex
 
 /-- Every stage of the small-object iteration is accessible. -/
 lemma isCardinalAccessible_iterationFunctor_obj (j : κ.ord.ToType) :
@@ -432,7 +407,7 @@ lemma isCardinalAccessible_iterationCompLeft :
   have := isCardinalAccessible_iteration I κ κ'
   -- Use `Comma.fst` rather than the stronger global `Arrow.leftFunc` accessibility instance.
   let _ : (Arrow.leftFunc : Arrow C ⥤ C).IsCardinalAccessible κ' :=
-    inferInstanceAs (Functor.IsCardinalAccessible.{w} (Comma.fst (𝟭 C) (𝟭 C)) κ')
+    isCardinalAccessible_arrowLeftFunc κ'
   infer_instance
 
 end IterationAccessibility
@@ -446,22 +421,11 @@ open SmallObject
 
 variable {C : Type u} [Category.{v} C]
 
-/-- The small-object functorial factorization of a small family `I` of morphisms in a locally
-presentable category, using the regular cardinal chosen by Mathlib's `HasSmallObjectArgument`.
-The prefix `llpRlp` denotes the left lifting class `I.rlp.llp`. -/
-noncomputable def llpRlpFactorizationData (I : MorphismProperty C)
-    [IsLocallyPresentable.{w} C] [I.IsSmall.{w}] :
-    FunctorialFactorizationData I.rlp.llp I.rlp :=
-  let _ : HasSmallObjectArgument.{w} I := hasSmallObjectArgument_of_isLocallyPresentable I
-  let _ : Fact I.smallObjectκ.IsRegular :=
-    HasSmallObjectArgument.exists_cardinal.choose_spec.choose
-  SmallObject.functorialFactorizationData I I.smallObjectκ
-
 /-- For a small family `I` in a locally presentable category, if the source and target of every
 generator are presentable at a regular cardinal `κ`, then the middle-object functor of the named
 small-object factorization is `κ`-accessible. The transfinite iteration uses the independently
 chosen cardinal `I.smallObjectκ`, which is not identified with `κ`. -/
-lemma llp_rlpFactorizationData_Z_isCardinalAccessible (I : MorphismProperty C)
+lemma isCardinalAccessible_llpRlpFactorizationData_Z (I : MorphismProperty C)
     [IsLocallyPresentable.{w} C] [I.IsSmall.{w}]
     (κ : Cardinal.{w}) [Fact κ.IsRegular]
     [∀ f : I.toSet, IsCardinalPresentable f.val.left κ]
@@ -470,35 +434,23 @@ lemma llp_rlpFactorizationData_Z_isCardinalAccessible (I : MorphismProperty C)
   let _ : HasSmallObjectArgument.{w} I := hasSmallObjectArgument_of_isLocallyPresentable I
   let _ : Fact I.smallObjectκ.IsRegular :=
     HasSmallObjectArgument.exists_cardinal.choose_spec.choose
-  -- The named middle functor is iteration at `I.smallObjectκ` followed by the left projection.
-  change (iteration I I.smallObjectκ ⋙ Arrow.leftFunc).IsCardinalAccessible κ
+  rw [llpRlpFactorizationData_Z]
   exact isCardinalAccessible_iterationCompLeft I I.smallObjectκ κ
-
-/-- Under the same local-presentability, smallness, regularity and two endpoint-presentability
-hypotheses, the named small-object factorization gives a factorization whose middle-object
-functor is `κ`-accessible. -/
-lemma exists_llp_rlpFactorizationData_isCardinalAccessibleZ (I : MorphismProperty C)
-    [IsLocallyPresentable.{w} C] [I.IsSmall.{w}]
-    (κ : Cardinal.{w}) [Fact κ.IsRegular]
-    [∀ f : I.toSet, IsCardinalPresentable f.val.left κ]
-    [∀ f : I.toSet, IsCardinalPresentable f.val.right κ] :
-    ∃ F : FunctorialFactorizationData I.rlp.llp I.rlp, F.Z.IsCardinalAccessible κ :=
-  ⟨llpRlpFactorizationData I, llp_rlpFactorizationData_Z_isCardinalAccessible I κ⟩
 
 /-- If both endpoints of every map in a small family `I` in a locally presentable category are
 finitely (`ℵ₀`-)presentable, then the named factorization's middle-object functor preserves
 filtered colimits of size `w`. -/
-lemma llp_rlpFactorizationData_Z_preservesFilteredColimitsOfSize
+lemma preservesFilteredColimitsOfSize_llpRlpFactorizationData_Z
     (I : MorphismProperty C) [IsLocallyPresentable.{w} C] [I.IsSmall.{w}]
     [∀ f : I.toSet, IsCardinalPresentable f.val.left Cardinal.aleph0.{w}]
     [∀ f : I.toSet, IsCardinalPresentable f.val.right Cardinal.aleph0.{w}] :
     PreservesFilteredColimitsOfSize.{w, w} (llpRlpFactorizationData I).Z := by
   rw [← Functor.IsFinitelyAccessible_iff_preservesFilteredColimitsOfSize]
-  exact llp_rlpFactorizationData_Z_isCardinalAccessible I Cardinal.aleph0.{w}
+  exact isCardinalAccessible_llpRlpFactorizationData_Z I Cardinal.aleph0.{w}
 
 /-- There is a regular cardinal for which the middle-object functor of the small-object
 factorization is accessible. -/
-lemma exists_isCardinalAccessible_llp_rlpFactorizationData_Z (I : MorphismProperty C)
+lemma exists_isCardinalAccessible_llpRlpFactorizationData_Z (I : MorphismProperty C)
     [IsLocallyPresentable.{w} C] [I.IsSmall.{w}] :
     ∃ (κ : Cardinal.{w}) (_ : Fact κ.IsRegular),
       (llpRlpFactorizationData I).Z.IsCardinalAccessible κ := by
@@ -511,23 +463,16 @@ lemma exists_isCardinalAccessible_llp_rlpFactorizationData_Z (I : MorphismProper
     (ObjectProperty.ofObj_le_iff _ _).1 hP (Sum.inl f)
   let _ (f : I.toSet) : IsCardinalPresentable f.val.right κ' :=
     (ObjectProperty.ofObj_le_iff _ _).1 hP (Sum.inr f)
-  exact ⟨κ', hκ', llp_rlpFactorizationData_Z_isCardinalAccessible I κ'⟩
+  exact ⟨κ', hκ', isCardinalAccessible_llpRlpFactorizationData_Z I κ'⟩
 
 /-- For a small family `I` of morphisms in a locally presentable category, the middle-object
 functor of its small-object factorization is accessible. -/
-lemma llp_rlpFactorizationData_Z_isAccessible (I : MorphismProperty C)
+lemma isAccessible_llpRlpFactorizationData_Z (I : MorphismProperty C)
     [IsLocallyPresentable.{w} C] [I.IsSmall.{w}] :
     (llpRlpFactorizationData I).Z.IsAccessible.{w} := by
-  obtain ⟨κ, hκ, hZ⟩ := exists_isCardinalAccessible_llp_rlpFactorizationData_Z I
+  obtain ⟨κ, hκ, hZ⟩ := exists_isCardinalAccessible_llpRlpFactorizationData_Z I
   let _ : Fact κ.IsRegular := hκ
   exact Functor.isAccessible_of_isCardinalAccessible (llpRlpFactorizationData I).Z κ
-
-/-- A small family of morphisms in a locally presentable category has a functorial factorization
-whose middle-object functor is accessible. -/
-lemma exists_llp_rlpFactorizationData_isAccessibleZ (I : MorphismProperty C)
-    [IsLocallyPresentable.{w} C] [I.IsSmall.{w}] :
-    ∃ F : FunctorialFactorizationData I.rlp.llp I.rlp, F.Z.IsAccessible.{w} :=
-  ⟨llpRlpFactorizationData I, llp_rlpFactorizationData_Z_isAccessible I⟩
 
 end MorphismProperty
 

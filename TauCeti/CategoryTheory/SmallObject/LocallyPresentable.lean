@@ -24,6 +24,8 @@ construction. This file shows that the condition is automatic once the sources a
   argument.
 * `MorphismProperty.hasSmallObjectArgument_of_isLocallyPresentable`: in a locally presentable
   category, every small class of morphisms permits the small object argument.
+* `MorphismProperty.llpRlpFactorizationData`: the named functorial small-object factorization,
+  with characterizations of its middle-object functor and its two factors.
 
 Combined with the instance `MorphismProperty.isWeakFactorizationSystem_llp_rlp` (in
 `TauCeti.CategoryTheory.MorphismProperty.WeakFactorizationSystem`), every small class `I` in a
@@ -98,6 +100,41 @@ argument. -/
 instance hasSmallObjectArgument_of_isLocallyPresentable [IsLocallyPresentable.{w} C]
     [IsSmall.{w} I] : HasSmallObjectArgument.{w} I :=
   hasSmallObjectArgument_of_isPresentable I fun _ _ _ _ ↦ inferInstance
+
+section LlpRlpFactorizationData
+
+variable [IsLocallyPresentable.{w} C] [I.IsSmall.{w}]
+
+local instance llpRlpFactorizationData_smallObjectκ_isRegular : Fact I.smallObjectκ.IsRegular :=
+  HasSmallObjectArgument.exists_cardinal.choose_spec.choose
+
+/-- The small-object functorial factorization of a small family `I` of morphisms in a locally
+presentable category, using the regular cardinal chosen by Mathlib's `HasSmallObjectArgument`.
+The prefix `llpRlp` denotes the left lifting class `I.rlp.llp`. -/
+@[expose]
+noncomputable def llpRlpFactorizationData : FunctorialFactorizationData I.rlp.llp I.rlp :=
+  SmallObject.functorialFactorizationData I I.smallObjectκ
+
+/-- The middle-object functor of the small-object factorization is the left projection of its
+transfinite iteration. -/
+@[simp]
+lemma llpRlpFactorizationData_Z : (llpRlpFactorizationData I).Z =
+    SmallObject.iteration I I.smallObjectκ ⋙ Arrow.leftFunc :=
+  rfl
+
+/-- The first factor of the small-object factorization is the iteration's natural inclusion. -/
+@[simp]
+lemma llpRlpFactorizationData_i_app (f : Arrow C) : (llpRlpFactorizationData I).i.app f =
+    SmallObject.ιObj I I.smallObjectκ f.hom :=
+  rfl
+
+/-- The second factor of the small-object factorization is the iteration's projection. -/
+@[simp]
+lemma llpRlpFactorizationData_p_app (f : Arrow C) : (llpRlpFactorizationData I).p.app f =
+    SmallObject.πObj I I.smallObjectκ f.hom :=
+  rfl
+
+end LlpRlpFactorizationData
 
 end MorphismProperty
 
