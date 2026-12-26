@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LevyProcesses.SmallTime
-import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.Probability.Independence.Integration
 import Mathlib.Probability.Moments.Variance
+import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.MeasureTheory.Function.DeLaValleePoussin
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.UniformIntegrable
+import TauCeti.Probability.Process.Jump.Window
 import TauCeti.Topology.Order.Cadlag.GridSum
 
 /-!
@@ -36,9 +37,9 @@ over the uniform grid `t_i = a + i (b - a) / n`, which converge to it on every c
 so `E S_n = n E f(X ((b - a) / n))`, which tends to `(b - a) ∫ f dν` by the small-time behaviour of
 the law of `X t` (`TauCeti.IsLevyProcessInLaw.tendsto_integral_div`). The same computation for
 `f²` and independence bound `E S_n²`, so the sums are uniformly integrable and their expectations
-converge to the expectation of the limit. As an almost sure limit of functions of the increments
-after time `a`, the sum over the jumps is independent of every `Z` independent of these
-increments, which gives the weighted identity.
+converge to the expectation of the limit. As a measurable function of the increments after time `a`
+(`TauCeti.exists_stronglyMeasurable_finsum_mem_jump_eq`), the sum over the jumps is independent of
+every `Z` independent of these increments, which gives the weighted identity.
 
 ## Main results
 
@@ -136,10 +137,8 @@ private lemma tendsto_mul_integral_div (hX : IsLevyProcessInLaw X P)
     Tendsto (fun n : ℕ ↦ n * ∫ ω, g (X ((b - a) / n) ω) ∂P) atTop
       (𝓝 (((b - a : ℝ≥0) : ℝ) * ∫ x, g x ∂T.levyMeasure)) := by
   have hpos : (0 : ℝ≥0) < b - a := tsub_pos_of_lt hab
-  have hc : Tendsto (fun n : ℕ ↦ (b - a) / (n : ℝ≥0)) atTop (𝓝[>] 0) :=
-    tendsto_nhdsWithin_iff.2 ⟨tendsto_const_div_atTop_nhds_zero_nat _,
-      (eventually_ge_atTop 1).mono fun n hn ↦ div_pos hpos (by exact_mod_cast hn)⟩
-  refine (((hX.tendsto_integral_div hT g hg).comp hc).const_mul ((b - a : ℝ≥0) : ℝ)).congr' ?_
+  refine (((hX.tendsto_integral_div hT g hg).comp
+    (tendsto_const_div_atTop_nhdsGT_zero_nat hpos)).const_mul ((b - a : ℝ≥0) : ℝ)).congr' ?_
   filter_upwards [eventually_ge_atTop 1] with n hn
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast (by omega : n ≠ 0)
   have hba : ((b - a : ℝ≥0) : ℝ) ≠ 0 := by exact_mod_cast hpos.ne'
@@ -228,8 +227,8 @@ theorem integral_finsum_mem_jump (hX : IsLevyProcess X P) (hT : HasLevyTriplet (
   (hX.integrable_and_integral_finsum_mem_jump hT f hf a b).2
 
 /-- A random variable `Z` independent of the increments of `X` after time `a` is independent of
-the sum of `f` over the jumps in `(a, b]`: that sum is almost surely the limit of the grid sums,
-which are functions of these increments. -/
+the sum of `f` over the jumps in `(a, b]`: that sum is almost surely a measurable function of
+these increments. -/
 private lemma indepFun_finsum_mem_jump (hX : IsLevyProcess X P) (f : ℝ →ᵇ ℝ)
     (hf : ∃ ε > 0, ∀ x, |x| < ε → f x = 0) (a b : ℝ≥0) {Z : Ω → ℝ}
     (hZ : IndepFun Z (fun ω (u : Ici a) ↦ X u ω - X a ω) P) :
@@ -237,17 +236,14 @@ private lemma indepFun_finsum_mem_jump (hX : IsLevyProcess X P) (f : ℝ →ᵇ 
   have := hX.isProbabilityMeasure
   rcases le_or_gt b a with hba | hab
   · simpa [Ioc_eq_empty (not_lt.2 hba)] using indepFun_const_right Z (0 : ℝ)
-  -- The grid sums are functions `Φ n` of the increments after time `a`, and so is their limit.
-  let Φ : ℕ → (Ici a → ℝ) → ℝ := fun n y ↦ ∑ i ∈ range n,
-    f (y ⟨a + ((i + 1 : ℕ) : ℝ≥0) * ((b - a) / n), mem_Ici.2 le_self_add⟩ -
-      y ⟨a + i * ((b - a) / n), mem_Ici.2 le_self_add⟩)
-  have hΦ (n : ℕ) : Measurable (Φ n) := Finset.measurable_sum _ fun i _ ↦
-    f.continuous.measurable.comp ((measurable_pi_apply _).sub (measurable_pi_apply _))
-  have hΨ : Measurable fun y ↦ limUnder atTop fun n ↦ Φ n y :=
-    (StronglyMeasurable.limUnder fun n ↦ (hΦ n).stronglyMeasurable).measurable
-  refine (hZ.comp measurable_id hΨ).congr EventuallyEq.rfl ?_
-  filter_upwards [hX.ae_tendsto_sum_grid f hf hab.le] with ω hω
-  simpa only [comp_apply, Φ, sub_sub_sub_cancel_right] using hω.limUnder_eq
+  obtain ⟨ε, hε, hf0⟩ := hf
+  obtain ⟨Φ, hΦ, hΦeq⟩ := exists_stronglyMeasurable_finsum_mem_jump_eq
+    f.continuous.stronglyMeasurable hε hf0 hab.le
+  have hres : Measurable fun (y : Ici a → ℝ) (s : Icc a b) ↦ y ⟨s, mem_Ici.2 s.property.1⟩ := by
+    fun_prop
+  refine (hZ.comp measurable_id (hΦ.measurable.comp hres)).congr EventuallyEq.rfl ?_
+  filter_upwards [hX.ae_isCadlag] with ω hω
+  exact (hΦeq _ hω).symm
 
 /-- **The compensation formula for the jumps in one window.** Let `X` be a Lévy process whose law
 at time `1` has the triplet `T`, and `f` bounded, continuous and zero near `0`. For an almost
