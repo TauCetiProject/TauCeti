@@ -160,9 +160,8 @@ theorem map_ι_semilinearMap_of_span_range_eq_top (hD : d.IsExtDeriv D) (hD' : d
   · intro x y _ _ hx hy
     simp only [map_add, hx, hy]
   · intro a x _ hx
-    rw [map_smulₛₗ, LinearMap.map_smul, LinearMap.map_smul, hD'.leibniz_smul, hD.leibniz_smul,
-      map_add, map_mul, ExteriorAlgebra.semilinearMap_ι, ExteriorAlgebra.semilinearMap_ι, hφ,
-      Algebra.smul_def, Algebra.smul_def, map_mul, ExteriorAlgebra.semilinearMap_algebraMap, hx]
+    simp only [map_smulₛₗ, RingHom.id_apply, hD'.leibniz_smul, hD.leibniz_smul, map_add,
+      map_mul, ExteriorAlgebra.semilinearMap_smul, ExteriorAlgebra.semilinearMap_ι, hφ, hx]
 
 end Semilinear
 
