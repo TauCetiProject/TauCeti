@@ -42,7 +42,7 @@ the class of a lift gives an exact lift, which is again a vector bundle.
 * `AlgebraicGeometry.Scheme.Modules.BundleLift.isoClassesEquivExt` and
   `AlgebraicGeometry.Scheme.Modules.BundleLift.isoClassesEquivCohomology`: isomorphism classes of
   lifts, in terms of `Ext¹` and of first cohomology.
-* `AlgebraicGeometry.Scheme.Modules.BundleLift.autEquiv` and
+* `AlgebraicGeometry.Scheme.Modules.BundleLift.homEquivAut` and
   `AlgebraicGeometry.Scheme.Modules.BundleLift.cohomologyEquivAut`: automorphisms of a lift, in
   terms of morphisms `E ⟶ E ⊗ i^* J` and of global sections.
 
@@ -377,10 +377,10 @@ private theorem pushHom_apply (E : X.Modules) (a : E ⟶ i.conormalTwist E) :
 /-- **Automorphisms of a lift.** The automorphisms of a lift `F` of `E` that restrict to the
 identity of `E` form a group isomorphic to `Hom(E, E ⊗ i^* J)`. A morphism `a` corresponds to the
 automorphism `𝟙 + (F ⟶ i_* E ⟶ i_* (E ⊗ i^* J) ≅ i_* E ⊗ J ≅ F ⊗ J ⟶ F)`, see
-`autEquiv_ofAdd_asIso_hom_hom_left`. -/
-def autEquiv (A : BundleLift i E) : Multiplicative (E ⟶ i.conormalTwist E) ≃* Aut A :=
+`homEquivAut_ofAdd_asIso_hom_hom_left`. -/
+def homEquivAut (A : BundleLift i E) : Multiplicative (E ⟶ i.conormalTwist E) ≃* Aut A :=
   ((pushHom E).toMultiplicative.trans
-    (A.isExactLift.autEquiv (IdealSheafData.isSquareZero_tensorSheafιNatTrans hi))).trans
+    (A.isExactLift.homEquivAut (IdealSheafData.isSquareZero_tensorSheafιNatTrans hi))).trans
       (fullyFaithfulToOver.autMulEquivOfFullyFaithful A).symm
 
 include hi in
@@ -389,40 +389,40 @@ theorem isIso_toPushforward_whiskerRight (A : BundleLift i E) :
     IsIso (A.toPushforward ▷ i.ker.sheaf) :=
   A.isExactLift.isIso_map (IdealSheafData.isSquareZero_tensorSheafιNatTrans hi)
 
-/-- The automorphism of `F` over `i_* E` underlying `autEquiv`. -/
-private theorem mapAut_toOver_autEquiv (A : BundleLift i E)
+/-- The automorphism of `F` over `i_* E` underlying `homEquivAut`. -/
+private theorem mapAut_toOver_homEquivAut (A : BundleLift i E)
     (a : E ⟶ i.conormalTwist E) :
-    fullyFaithfulToOver.autMulEquivOfFullyFaithful A (autEquiv hi A (.ofAdd a)) =
-      A.isExactLift.autEquiv (IdealSheafData.isSquareZero_tensorSheafιNatTrans hi)
+    fullyFaithfulToOver.autMulEquivOfFullyFaithful A (homEquivAut hi A (.ofAdd a)) =
+      A.isExactLift.homEquivAut (IdealSheafData.isSquareZero_tensorSheafιNatTrans hi)
         (.ofAdd (pushHom E a)) :=
   (fullyFaithfulToOver.autMulEquivOfFullyFaithful A).apply_symm_apply _
 
 /-- The formula for the automorphism of a lift defined by `a : E ⟶ E ⊗ i^* J`. -/
-theorem autEquiv_ofAdd_asIso_hom_hom_left (A : BundleLift i E)
+theorem homEquivAut_ofAdd_asIso_hom_hom_left (A : BundleLift i E)
     [IsIso (A.toPushforward ▷ i.ker.sheaf)]
     (a : E ⟶ i.conormalTwist E) :
-    (autEquiv hi A (.ofAdd a)).asIso.hom.hom.left = 𝟙 A.obj.left +
+    (homEquivAut hi A (.ofAdd a)).asIso.hom.hom.left = 𝟙 A.obj.left +
       A.toPushforward ≫ (pushforward i).map a ≫ (i.pushforwardConormalTwistIso E).hom ≫
         inv (A.toPushforward ▷ i.ker.sheaf) ≫ i.ker.tensorSheafι A.obj.left := by
   have : IsIso ((tensorRight i.ker.sheaf).map A.toPushforward) :=
     isIso_toPushforward_whiskerRight hi A
-  have h := A.isExactLift.autEquiv_apply_asIso_hom_left
+  have h := A.isExactLift.homEquivAut_apply_asIso_hom_left
     (IdealSheafData.isSquareZero_tensorSheafιNatTrans hi) (.ofAdd (pushHom E a))
-  rw [← mapAut_toOver_autEquiv, toAdd_ofAdd, pushHom_apply] at h
+  rw [← mapAut_toOver_homEquivAut, toAdd_ofAdd, pushHom_apply] at h
   simpa using h
 
 /-- **Automorphisms of a lift and global sections.** The automorphisms of a lift of `E` that
 restrict to the identity of `E` form a group isomorphic to `H⁰(X, 𝓗om(E, E ⊗ i^* J))`. -/
 def cohomologyEquivAut (A : BundleLift i E) :
     Multiplicative (Cohomology ((ihom E).obj (i.conormalTwist E)) 0) ≃* Aut A :=
-  (homAddEquivCohomologyZeroIhom E _).symm.toMultiplicative.trans (autEquiv hi A)
+  (homAddEquivCohomologyZeroIhom E _).symm.toMultiplicative.trans (homEquivAut hi A)
 
-/-- `cohomologyEquivAut` is `autEquiv` after identifying global sections with morphisms. -/
+/-- `cohomologyEquivAut` is `homEquivAut` after identifying global sections with morphisms. -/
 @[simp]
 theorem cohomologyEquivAut_apply (A : BundleLift i E)
     (c : Multiplicative (Cohomology ((ihom E).obj (i.conormalTwist E)) 0)) :
     cohomologyEquivAut hi A c =
-      autEquiv hi A (.ofAdd ((homAddEquivCohomologyZeroIhom E _).symm c.toAdd)) :=
+      homEquivAut hi A (.ofAdd ((homAddEquivCohomologyZeroIhom E _).symm c.toAdd)) :=
   (rfl)
 
 /-- **Lifts of a vector bundle and first cohomology.** If `E` has a lift `A` along

@@ -37,7 +37,7 @@ by an extension killed by `μ`, and any such extension moves an exact lift to an
 * `CategoryTheory.NatTrans.IsSquareZero`: `μ` is square-zero.
 * `CategoryTheory.NatTrans.IsExactLift`: `u : M ⟶ Z` exhibits `M` as an exact lift of `Z`.
 * `CategoryTheory.NatTrans.IsExactLift.extClass`: the class of an exact lift in `Ext¹(Z, T Z)`.
-* `CategoryTheory.NatTrans.IsExactLift.autEquiv`: the automorphisms of an exact lift over `Z` are
+* `CategoryTheory.NatTrans.IsExactLift.homEquivAut`: the automorphisms of an exact lift over `Z` are
   the morphisms `Z ⟶ T Z`.
 
 ## Main results
@@ -370,17 +370,17 @@ variable [PreservesFiniteColimits T]
 /-- **Automorphisms of exact lifts.** The automorphisms over `Z` of an exact lift `u : M ⟶ Z` along
 a square-zero `μ` form a group isomorphic to `Hom(Z, T Z)`: a morphism `a : Z ⟶ T Z` corresponds to
 `𝟙 + (M ⟶ Z ⟶ T Z ⟶ M)`. -/
-noncomputable def autEquiv (h : μ.IsExactLift u) (hμ : μ.IsSquareZero) :
+noncomputable def homEquivAut (h : μ.IsExactLift u) (hμ : μ.IsSquareZero) :
     Multiplicative (Z ⟶ T.obj Z) ≃* Aut (Over.mk u) :=
   have := h.isIso_map hμ
   .ofBijective _ ⟨have := h.epi; have := h.shortExact_inv_map_comp.mono_f
     Over.unipotentAut_injective _, h.unipotentAut_surjective⟩
 
-/-- The endomorphism of `M` underlying `h.autEquiv hμ a` is `𝟙 + (M ⟶ Z ⟶ T Z ⟶ M)`. -/
+/-- The endomorphism of `M` underlying `h.homEquivAut hμ a` is `𝟙 + (M ⟶ Z ⟶ T Z ⟶ M)`. -/
 @[simp]
-theorem autEquiv_apply_asIso_hom_left (h : μ.IsExactLift u) (hμ : μ.IsSquareZero)
+theorem homEquivAut_apply_asIso_hom_left (h : μ.IsExactLift u) (hμ : μ.IsSquareZero)
     [IsIso (T.map u)] (a : Multiplicative (Z ⟶ T.obj Z)) :
-    (h.autEquiv hμ a).asIso.hom.left =
+    (h.homEquivAut hμ a).asIso.hom.left =
       𝟙 M + (u ≫ a.toAdd ≫ inv (T.map u) ≫ μ.app M : M ⟶ M) :=
   Over.unipotentAut_apply_asIso_hom_left _ a
 
