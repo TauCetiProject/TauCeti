@@ -47,6 +47,8 @@ complement of its index set is a star set.
 * `SimpleGraph.exists_isStarSet`: every real number has a star set.
 * `SimpleGraph.isStarSet_empty_iff`: the empty set is a star set for `θ` exactly when `θ` is not
   an adjacency eigenvalue.
+* `SimpleGraph.IsStarSet.card_compl_eq_rank`: the star complement of a star set for `θ` has as
+  many vertices as the rank of `θ I - A`.
 
 ## References
 
@@ -262,5 +264,12 @@ theorem isStarSet_empty_iff {θ : ℝ} : G.IsStarSet θ ∅ ↔ θ ∉ G.adjSpec
 theorem IsStarSet.eq_empty_iff {θ : ℝ} {X : Finset V} (hX : G.IsStarSet θ X) :
     X = ∅ ↔ θ ∉ G.adjSpectrum := by
   rw [← card_eq_zero, hX.1, Multiset.count_eq_zero]
+
+/-- The star complement of a star set for `θ` has as many vertices as the rank of `θ I - A`. -/
+theorem IsStarSet.card_compl_eq_rank {θ : ℝ} {X : Finset V} (hX : G.IsStarSet θ X) :
+    #Xᶜ = (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).rank := by
+  have := (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).rank_le_card_width
+  rw [card_compl, hX.1, count_adjSpectrum_eq_card_sub_rank]
+  omega
 
 end SimpleGraph
