@@ -46,6 +46,12 @@ nested family are weakly decreasing.
   opens given by a nested family of quotients of `E` itself.
 * `AlgebraicGeometry.Scheme.Modules.flagBundleClassifyingHom`: the morphism `T ⟶ E.flagBundle q`
   classifying a nested family of quotients of `g^* E`.
+* `AlgebraicGeometry.Scheme.Modules.flagQuotient`, `AlgebraicGeometry.Scheme.Modules.flagQuotientπ`:
+  the tautological quotients on the flag bundle, and the projections of the pullback of `E` onto
+  them.
+* `AlgebraicGeometry.Scheme.Modules.flagQuotientPullbackIso`: the tautological quotient of step
+  `e l` is the pullback, along the forgetful morphism, of the `l`th tautological quotient of the
+  flags with steps `e`.
 
 ## Main results
 
@@ -299,5 +305,53 @@ theorem Modules.flagBundleClassifyingHom_grassmannianClassifiedQuotientπ (g : T
       (fun _ ↦ g.rank_grassmannianClassifiedQuotient _ _)
       (fun _ _ ↦ g.exists_grassmannianClassifiedQuotientπ_comp_eq F hF) = F :=
   ((eq_flagBundleClassifyingHom_iff _ _ _ F hF).mpr (by simp)).symm
+
+namespace Modules
+
+variable (E) (q)
+
+/-- The `i`th tautological quotient on the flag bundle of `E`, of rank `q i`. For a morphism `F` to
+the flag bundle, the quotient classified by `F ≫ E.flagBundleπ q i` is the pullback of this one
+along `F`, by `AlgebraicGeometry.Scheme.Hom.grassmannianClassifiedQuotientPullbackIso`. -/
+abbrev flagQuotient (i : Fin n) : FiniteLocallyFreeSheaf (E.flagBundle q) :=
+  (E.flagBundleToBase q).grassmannianClassifiedQuotient (E.flagBundleπ q i)
+    (E.flagBundleπ_toBase q i)
+
+/-- The projection of the pullback of `E` onto the `i`th tautological quotient. -/
+abbrev flagQuotientπ (i : Fin n) :
+    (pullback (E.flagBundleToBase q)).obj E ⟶ (E.flagQuotient q i).obj :=
+  (E.flagBundleToBase q).grassmannianClassifiedQuotientπ (E.flagBundleπ q i)
+    (E.flagBundleπ_toBase q i)
+
+/-- The tautological quotients on a flag bundle are nested. -/
+theorem exists_flagQuotientπ_comp_eq {i j : Fin n} (h : i ≤ j) :
+    ∃ s, E.flagQuotientπ q i ≫ s = E.flagQuotientπ q j :=
+  exists_comp_eq_of_comp_flagBundleπ_eq (F := 𝟙 (E.flagBundle q))
+    (p := E.flagQuotientπ q)
+    (hq := fun _ ↦ Hom.rank_grassmannianClassifiedQuotient _ _ _) (by simp) h
+
+/-- The tautological quotient of step `e l` is the pullback, along the forgetful morphism, of the
+`l`th tautological quotient of the flags with steps `e`. The monotone map `e` may leave out steps
+and may repeat them. -/
+def flagQuotientPullbackIso {m : ℕ} {e : Fin m → Fin n} (he : Monotone e) (l : Fin m) :
+    (E.flagQuotient q (e l)).obj ≅
+      (pullback (E.flagBundleForget q he)).obj (E.flagQuotient (q ∘ e) l).obj :=
+  Hom.grassmannianClassifiedQuotientPullbackIso (E.flagBundleForget q he)
+    (E.flagBundleForget_toBase q he) (E.flagBundleπ (q ∘ e) l) (E.flagBundleπ_toBase _ l)
+    (E.flagBundleπ_toBase q (e l)) (E.flagBundleForget_flagBundleπ q he l)
+
+/-- The projection onto a tautological quotient, followed by `flagQuotientPullbackIso`, is the
+pullback along the forgetful morphism of the corresponding projection. -/
+@[reassoc (attr := simp)]
+theorem flagQuotientπ_flagQuotientPullbackIso_hom {m : ℕ} {e : Fin m → Fin n} (he : Monotone e)
+    (l : Fin m) :
+    E.flagQuotientπ q (e l) ≫ (E.flagQuotientPullbackIso q he l).hom =
+      (pullbackCongr (E.flagBundleForget_toBase q he).symm).hom.app E ≫
+        (pullbackComp (E.flagBundleForget q he) (E.flagBundleToBase (q ∘ e))).inv.app E ≫
+        (pullback (E.flagBundleForget q he)).map (E.flagQuotientπ (q ∘ e) l) := by
+  rw [flagQuotientPullbackIso,
+    Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientPullbackIso_hom]
+
+end Modules
 
 end AlgebraicGeometry.Scheme
