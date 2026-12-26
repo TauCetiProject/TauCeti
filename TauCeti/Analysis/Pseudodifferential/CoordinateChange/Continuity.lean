@@ -260,8 +260,8 @@ theorem coefficient_coordinateChangeCLM_of_eq_zero (a : Symbol n V W m) {x : Coo
     ψ.tsupport_subset u
   rw [quantizeSchwartzValue_coordinateChangeCLM hκ hκ' φ ψ a hv hv0, hx, zero_smul]
 
-/-- The change of coordinates of a symbol has compact spatial support, in the support of the output
-cutoff `φ`. -/
+/-- The change of coordinates of a symbol has compact spatial support. For the vanishing wherever
+the output cutoff `φ` does, see `coefficient_coordinateChangeCLM_of_eq_zero`. -/
 theorem hasCompactSpatialSupport_coordinateChangeCLM (a : Symbol n V W m) :
     (coordinateChangeCLM hκ hκ' φ ψ a).HasCompactSpatialSupport :=
   hasCompactSpatialSupport_iff.2 ⟨tsupport φ, φ.hasCompactSupport.isCompact, fun _ hx ξ ↦
