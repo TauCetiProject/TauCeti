@@ -138,18 +138,21 @@ theorem IsSobolevMap.memLpLocM_orientedJacobianAlong (hf : IsSobolevMap I J p f)
       (oM := oM) (oN := oN) hf.continuous
   have hnorm := hf.memLpLocM_mfderivNorm hDf (isContinuousTangentNorm_norm I M)
     (isContinuousTangentNorm_norm J N)
-  refine memLpLocM_iff.2 fun x₀ ↦ MemLpLoc.of_le (?_ : MemLpLoc q _
-      (fun y ↦ ‖(mfderivNorm _ _ f Df ∘ (extChartAt I x₀).symm) y‖ ^ n) _)
-    (isChartAEMeasurableMap_iff.1 hmeas x₀).aestronglyMeasurable (Eventually.of_forall fun y ↦ ?_)
-  · rcases eq_or_ne n 0 with rfl | hn
+  refine memLpLocM_iff.2 fun x₀ ↦ ?_
+  have hpow : MemLpLoc q (extChartAt I x₀).target (fun y ↦ ‖(mfderivNorm
+      (fun x ↦ normSeminorm ℝ (TangentSpace I x)) (fun y ↦ normSeminorm ℝ (TangentSpace J y))
+      f Df ∘ (extChartAt I x₀).symm) y‖ ^ n) volume := by
+    rcases eq_or_ne n 0 with rfl | hn
     · simpa only [pow_zero] using continuousOn_const.memLpLoc
     · exact ((memLpLocM_iff.1 hnorm x₀).norm_pow_div n).mono_exponent <|
         (ENNReal.le_div_iff_mul_le (.inl (Nat.cast_ne_zero.2 hn))
           (.inl (ENNReal.natCast_ne_top n))).2 hq
-  · -- Hadamard's inequality at the point `φ⁻¹ y`.
-    rw [norm_pow, norm_norm, Function.comp_apply, Function.comp_apply, Real.norm_eq_abs,
-      Real.norm_of_nonneg (mfderivNorm_nonneg _), mfderivNorm_normSeminorm]
-    exact abs_orientedJacobianAlong_le _
+  refine hpow.of_le (isChartAEMeasurableMap_iff.1 hmeas x₀).aestronglyMeasurable
+    (Eventually.of_forall fun y ↦ ?_)
+  -- Hadamard's inequality at the point `φ⁻¹ y`.
+  rw [norm_pow, norm_norm, Function.comp_apply, Function.comp_apply, Real.norm_eq_abs,
+    Real.norm_of_nonneg (mfderivNorm_nonneg _), mfderivNorm_normSeminorm]
+  exact abs_orientedJacobianAlong_le _
 
 /-- **Integrability of the Jacobian on compact sets.** For `f` in `W^{1,p}_loc(M, N)` with `n ≤ p`,
 the Jacobian of a weak differential is integrable on compact sets for the Riemannian volume. -/
