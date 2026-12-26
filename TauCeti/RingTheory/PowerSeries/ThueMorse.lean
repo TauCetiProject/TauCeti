@@ -12,6 +12,8 @@ public import TauCeti.RingTheory.PowerSeries.Cartier
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Polynomial.Degree.SmallDegree
 import Mathlib.RingTheory.PowerSeries.WellKnown
+import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
+import TauCeti.RingTheory.Valuation.Discrete.PowerSubSelf
 
 /-!
 # The Thue–Morse generating series
@@ -90,26 +92,20 @@ theorem thueMorseSeries_notMem_range :
   rintro ⟨r, hr⟩
   let y := (1 + RatFunc.X) * r
   -- A rational solution would express a function with a simple pole as `y² + y`.
-  have hy : (1 + RatFunc.X) * (y ^ 2 + y) + RatFunc.X = 0 := by
+  have hy : RatFunc.X / (RatFunc.X - 1) = y ^ 2 - y := by
+    rw [div_eq_iff RatFunc.X_sub_one_ne_zero, eq_comm, ← CharTwo.add_eq_zero]
     apply (algebraMap (RatFunc (ZMod 2)) (LaurentSeries (ZMod 2))).injective
-    simp only [y, map_add, map_mul, map_pow, map_one, map_zero, hr]
+    simp only [y, CharTwo.sub_eq_add, map_add, map_mul, map_pow, map_one, map_zero, hr]
     linear_combination thueMorseSeries_quadratic_laurent
-  have hpoly : (1 + Polynomial.X) * (y.num ^ 2 + y.num * y.denom) +
-      Polynomial.X * y.denom ^ 2 = 0 := by
-    apply RatFunc.algebraMap_injective (ZMod 2)
-    simp only [map_add, map_mul, map_pow, map_one, map_zero, RatFunc.algebraMap_X]
-    have hd := RatFunc.algebraMap_ne_zero y.denom_ne_zero
-    rw [← y.num_div_denom] at hy
-    field_simp at hy
-    linear_combination hy
-  -- At one, the equation forces the denominator to vanish. Its derivative then forces
-  -- the numerator to vanish too, contradicting coprimality.
-  have hd : y.denom.eval 1 = 0 := by
-    simpa [CharTwo.add_self_eq_zero] using congrArg (aeval (1 : ZMod 2)) hpoly
-  have hn := congrArg (aeval (1 : ZMod 2)) (congrArg Polynomial.derivative hpoly)
-  simp [Polynomial.derivative_mul, Polynomial.derivative_sq,
-    CharTwo.add_self_eq_zero, hd] at hn
-  simpa [hd, hn] using aeval_ne_zero_of_isCoprime y.isCoprime_num_denom (1 : ZMod 2)
+  let P := Place.adicOfIrreducible (irreducible_X_sub_C (1 : ZMod 2))
+  have hord : P.valuation.ord (RatFunc.X / (RatFunc.X - 1)) = -1 := by
+    rw [Place.ord_valuation]
+    simpa only [map_one (algebraMap (ZMod 2) (RatFunc (ZMod 2))), zpow_one, one_mul,
+      zpow_neg_one, div_eq_mul_inv] using
+      Place.ord_adicOfIrreducible_X_sub_one_algebraMap_mul_X_zpow_mul_X_sub_one_zpow
+        (one_ne_zero (α := ZMod 2)) 1 (-1)
+  refine P.valuation.ne_pow_sub_self_of_ord_neg_of_not_dvd one_lt_two ?_ ?_ y hy
+  all_goals rw [hord]; decide
 
 open Polynomial in
 /-- The degree of the Thue–Morse generating series over `𝔽₂(X)` is exactly two. -/
@@ -120,7 +116,7 @@ theorem natDegree_minpoly_thueMorseSeries :
   let P := Polynomial.C ((1 + x) ^ 3) * Polynomial.X ^ 2 +
     Polynomial.C ((1 + x) ^ 2) * Polynomial.X + Polynomial.C x
   have hx : 1 + x ≠ 0 := by
-    simpa [x, add_comm] using RatFunc.algebraMap_ne_zero (X_add_C_ne_zero (1 : ZMod 2))
+    simpa only [x, add_comm] using RatFunc.X_add_one_ne_zero (K := ZMod 2)
   have hdeg : P.natDegree = 2 := natDegree_quadratic (pow_ne_zero _ hx)
   have hP : P ≠ 0 := ne_zero_of_natDegree_gt (two_pos.trans_eq hdeg.symm)
   have ht : aeval t P = 0 := by
