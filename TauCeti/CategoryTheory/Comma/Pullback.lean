@@ -18,8 +18,9 @@ For a functor `G : B' ⥤ B`, the comma category `Comma L (G ⋙ R)` is the stri
 along the projection `Comma L R ⥤ B`. As the objects of these categories lie in different universes
 in general, this is stated as the universal property for functors from a category in any universes:
 a functor to `Comma L (G ⋙ R)` is determined by its composites with `Comma.preRight L G R` and
-`Comma.snd L (G ⋙ R)`, and every compatible pair of functors comes from one. The pullback square in `Cat` for structured arrows,
-`CategoryTheory.StructuredArrow.isPullback_proj_pre`, is a special case.
+`Comma.snd L (G ⋙ R)`, and every compatible pair of functors comes from one. The pullback square in
+`Cat` for structured arrows, `CategoryTheory.StructuredArrow.isPullback_proj_pre`, is a special
+case.
 
 ## Main declarations
 
@@ -54,9 +55,14 @@ lemma lift_comp_fst (F : J ⥤ A) (K : J ⥤ B) (α : F ⋙ L ⟶ K ⋙ R) :
 lemma lift_comp_snd (F : J ⥤ A) (K : J ⥤ B) (α : F ⋙ L ⟶ K ⋙ R) :
     lift F K α ⋙ snd L R = K := (rfl)
 
+/-- Every functor `H` to a comma category is the lift of its components. -/
+@[simp]
+lemma lift_fst_snd_natTrans (H : J ⥤ Comma L R) :
+    lift (H ⋙ fst L R) (H ⋙ snd L R) (Functor.whiskerLeft H (natTrans L R)) = H := (rfl)
+
 /-- Every functor to a comma category is given by its components. -/
 lemma exists_lift_eq (H : J ⥤ Comma L R) : ∃ F K α, lift F K α = H :=
-  ⟨H ⋙ fst L R, H ⋙ snd L R, Functor.whiskerLeft H (natTrans L R), rfl⟩
+  ⟨_, _, _, lift_fst_snd_natTrans H⟩
 
 /-- A functor to `Comma L (G ⋙ R)` is determined by its composites with the functors to `Comma L R`
 and to `B'`. -/

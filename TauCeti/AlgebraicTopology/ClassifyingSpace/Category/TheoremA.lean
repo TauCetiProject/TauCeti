@@ -51,12 +51,10 @@ the objects of `C` and `D` in `Type (max u v)`, for morphisms in `Type v`.
   `CategoryTheory.Functor.classifyingSpaceHomotopyEquivOfCostructuredArrow`: Quillen's Theorem A.
 * `CategoryTheory.Functor.weakEquivalence_nerveMap_of_contractibleSpace_structuredArrow`,
   `CategoryTheory.Functor.classifyingSpaceHomotopyEquivOfStructuredArrow`: the dual statement.
-* `CategoryTheory.Functor.weakEquivalence_nerveMap_of_contractibleSpace_fiber`,
-  `CategoryTheory.Functor.classifyingSpaceHomotopyEquivOfFiber`: the statement for the strict fibres
-  of a prefibred functor.
-* `CategoryTheory.Functor.weakEquivalence_nerveMap_of_contractibleSpace_fiber_of_op`,
-  `CategoryTheory.Functor.classifyingSpaceHomotopyEquivOfFiberOfOp`: the statement for the strict
-  fibres of a precofibred functor.
+* `CategoryTheory.Functor.weakEquivalence_nerveMap_of_contractibleSpace_fiber`: the statement for
+  the strict fibres of a prefibred functor.
+* `CategoryTheory.Functor.weakEquivalence_nerveMap_of_contractibleSpace_fiber_of_isPreFibered_op`:
+  the statement for the strict fibres of a precofibred functor.
 
 ## References
 
@@ -155,7 +153,7 @@ theorem weakEquivalence_nerveMap_of_contractibleSpace_fiber [F.IsPreFibered]
 /-- **Quillen's Theorem A for precofibred functors**: if every arrow `F c ⟶ d` of `D` has a
 cocartesian lift, and the classifying spaces of the strict fibres of `F` are contractible, then `F`
 induces a weak equivalence of nerves. -/
-theorem weakEquivalence_nerveMap_of_contractibleSpace_fiber_of_op [F.op.IsPreFibered]
+theorem weakEquivalence_nerveMap_of_contractibleSpace_fiber_of_isPreFibered_op [F.op.IsPreFibered]
     (hF : ∀ d : D, ContractibleSpace (classifyingSpace (Fiber F d))) :
     WeakEquivalence (nerveMap F) :=
   -- The inclusion of the fibre over `d` in `CostructuredArrow F d` has a left adjoint.
@@ -201,42 +199,6 @@ lemma classifyingSpaceHomotopyEquivOfStructuredArrow_toFun
     (hF : ∀ d : D, ContractibleSpace (classifyingSpace (StructuredArrow d F))) :
     (F.classifyingSpaceHomotopyEquivOfStructuredArrow hF).toFun = F.classifyingSpaceMap.hom :=
   have := weakEquivalence_nerveMap_of_contractibleSpace_structuredArrow hF
-  toTopHomotopyEquivOfWeakEquivalence_toFun (nerveMap F)
-
-/-- **Quillen's Theorem A for prefibred functors**: if every arrow `d ⟶ F c` of `D` has a cartesian
-lift, and the classifying spaces of the strict fibres of `F` are contractible, then `BF : BC ⟶ BD`
-is a homotopy equivalence. -/
-noncomputable def classifyingSpaceHomotopyEquivOfFiber [F.IsPreFibered]
-    (hF : ∀ d : D, ContractibleSpace (classifyingSpace (Fiber F d))) :
-    ContinuousMap.HomotopyEquiv (classifyingSpace C) (classifyingSpace D) :=
-  have := weakEquivalence_nerveMap_of_contractibleSpace_fiber hF
-  toTopHomotopyEquivOfWeakEquivalence (nerveMap F)
-
-/-- The homotopy equivalence of Quillen's Theorem A for prefibred functors has underlying map
-`BF`. -/
-@[simp]
-lemma classifyingSpaceHomotopyEquivOfFiber_toFun [F.IsPreFibered]
-    (hF : ∀ d : D, ContractibleSpace (classifyingSpace (Fiber F d))) :
-    (F.classifyingSpaceHomotopyEquivOfFiber hF).toFun = F.classifyingSpaceMap.hom :=
-  have := weakEquivalence_nerveMap_of_contractibleSpace_fiber hF
-  toTopHomotopyEquivOfWeakEquivalence_toFun (nerveMap F)
-
-/-- **Quillen's Theorem A for precofibred functors**: if every arrow `F c ⟶ d` of `D` has a
-cocartesian lift, and the classifying spaces of the strict fibres of `F` are contractible, then
-`BF : BC ⟶ BD` is a homotopy equivalence. -/
-noncomputable def classifyingSpaceHomotopyEquivOfFiberOfOp [F.op.IsPreFibered]
-    (hF : ∀ d : D, ContractibleSpace (classifyingSpace (Fiber F d))) :
-    ContinuousMap.HomotopyEquiv (classifyingSpace C) (classifyingSpace D) :=
-  have := weakEquivalence_nerveMap_of_contractibleSpace_fiber_of_op hF
-  toTopHomotopyEquivOfWeakEquivalence (nerveMap F)
-
-/-- The homotopy equivalence of Quillen's Theorem A for precofibred functors has underlying map
-`BF`. -/
-@[simp]
-lemma classifyingSpaceHomotopyEquivOfFiberOfOp_toFun [F.op.IsPreFibered]
-    (hF : ∀ d : D, ContractibleSpace (classifyingSpace (Fiber F d))) :
-    (F.classifyingSpaceHomotopyEquivOfFiberOfOp hF).toFun = F.classifyingSpaceMap.hom :=
-  have := weakEquivalence_nerveMap_of_contractibleSpace_fiber_of_op hF
   toTopHomotopyEquivOfWeakEquivalence_toFun (nerveMap F)
 
 end HomotopyEquiv
