@@ -201,8 +201,10 @@ theorem arrow_eq_zero_of_even [DecidableEq ι] {Cg : ∀ S, ZMod 2 → Submodule
     have hcard : (#T : ℤ) - #S - 1 = 2 * (m - 1) + 1 := by
       have := card_sdiff_add_card_eq_card hST
       omega
-    rw [hcard, zero_add, add_smul, mul_smul, one_smul, two_smul, CharTwo.add_self_eq_zero,
-      zero_add, hT]
+    have hdeg : ((#T : ℤ) - #S - 1) • (1 : ZMod 2) = 1 := by
+      rw [hcard]
+      simp [add_smul, CharTwo.two_eq_zero]
+    rwa [zero_add, hdeg]
   · exact H.arrow_eq_zero hST
 
 /-- The direct sum of the vertex differentials of a graded hypercube has degree `-e` for the total

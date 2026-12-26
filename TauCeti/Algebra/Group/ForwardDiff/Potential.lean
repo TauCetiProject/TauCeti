@@ -91,7 +91,7 @@ theorem exists_forall_apply_add_single_eq_mul_iff [Finite ι] {c : ι → (ι �
   · rintro ⟨f, hf⟩ i j x
     have h (i j : ι) : c i x * c j (x + Pi.single i 1) =
         f (x + Pi.single i 1 + Pi.single j 1) / f x := by
-      rw [hf j, hf i, eq_div_iff_mul_eq', mul_left_comm, mul_comm (c i x), mul_comm (c i x)]
+      rw [hf j, hf i, eq_div_iff_mul_eq']
       ac_rfl
     rw [h i j, h j i, add_right_comm]
   intro hc

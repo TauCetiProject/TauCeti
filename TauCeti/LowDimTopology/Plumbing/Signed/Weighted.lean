@@ -499,13 +499,12 @@ theorem signedWeightedBoundaryOnGenerator_apply_eq_sum (w : PlumbingCube V → �
       {a b : R[X]} (h : p ∧ q ↔ r ∧ t) (hab : q → a = b) :
       (if p then (if q then a else 0) else 0) = if r then (if t then b else 0) else 0 := by
     grind
-  have h₁ := key (mem_directions_and_eq_mk_erase_iff (C := C) (D := D) (v := v)) fun h ↦ by rw [h]
-    (a := X ^ (w C - w ⟨C.base, C.directions.erase v⟩).toNat)
+  have h₁ := key (a := X ^ (w C - w ⟨C.base, C.directions.erase v⟩).toNat)
     (b := X ^ (w C - w D).toNat)
-  have h₂ := key (mem_directions_and_eq_mk_add_erase_iff (C := C) (D := D) (v := v))
-    fun h ↦ by rw [h]
-    (a := X ^ (w C - w ⟨C.base + Pi.single v 1, C.directions.erase v⟩).toNat)
+    (mem_directions_and_eq_mk_erase_iff (C := C) (D := D) (v := v)) fun h ↦ by rw [h]
+  have h₂ := key (a := X ^ (w C - w ⟨C.base + Pi.single v 1, C.directions.erase v⟩).toNat)
     (b := X ^ (w C - w D).toNat)
+    (mem_directions_and_eq_mk_add_erase_iff (C := C) (D := D) (v := v)) fun h ↦ by rw [h]
   have key' {p r : Prop} [Decidable p] [Decidable r] {a b a' b' s : R[X]}
       (h₁ : (if p then a else 0) = if r then a' else 0)
       (h₂ : (if p then b else 0) = if r then b' else 0) :

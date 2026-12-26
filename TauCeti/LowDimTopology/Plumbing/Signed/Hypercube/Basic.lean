@@ -53,8 +53,8 @@ is a lift of the one over `𝔽₂[[U]]`.
 * `TauCeti.PlumbingCube.arrow_completedSignedWeightedHypercube_eq_zero_of_not_covBy`: only the edges
   carry arrows.
 * `TauCeti.PlumbingCube.arrow_completedSignedWeightedHypercube_insert_apply`: the edge maps.
-* `TauCeti.PlumbingCube.arrow_completedSignedWeightedHypercube_comp_arrow_add`: the edge maps
-  anticommute.
+* `TauCeti.PlumbingCube.arrow_completedSignedWeightedHypercube_comp_arrow_add_arrow_comp_arrow`:
+  the edge maps anticommute.
 * `TauCeti.PlumbingCube.arrow_completedSignedWeightedHypercube_completedChainMap`: naturality in the
   coefficient ring.
 
@@ -249,8 +249,8 @@ theorem arrow_completedSignedWeightedHypercube_insert_apply {S : Finset V} {v : 
 
 /-- **The edge maps anticommute**: around the square face of the cube of directions from `S` to
 `S ∪ {a, b}`, for distinct `a, b ∉ S`, the two composites of edge maps add up to zero. -/
-theorem arrow_completedSignedWeightedHypercube_comp_arrow_add {S : Finset V} {a b : V}
-    (ha : a ∉ S) (hb : b ∉ S) (hab : a ≠ b) :
+theorem arrow_completedSignedWeightedHypercube_comp_arrow_add_arrow_comp_arrow {S : Finset V}
+    {a b : V} (ha : a ∉ S) (hb : b ∉ S) (hab : a ≠ b) :
     (completedSignedWeightedHypercube R w hw).arrow (insert a S) (insert a (insert b S)) ∘ₗ
           (completedSignedWeightedHypercube R w hw).arrow S (insert a S) +
         (completedSignedWeightedHypercube R w hw).arrow (insert b S) (insert a (insert b S)) ∘ₗ
