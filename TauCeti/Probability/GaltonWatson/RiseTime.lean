@@ -52,9 +52,7 @@ theorem isStoppingTime_forestRiseTime (m j : ℕ) :
         exact ⟨i, by omega, hi, t, by omega, ht⟩
       · rintro ⟨i, hin, hi, t, htn, ht⟩
         exact ⟨i, t, hi, by omega, ht⟩
-    -- The stopping-time condition is stated with the `WithTop.some` coercion; `hset` uses the
-    -- definitionally equal cast `ℕ → WithTop ℕ`.
-    refine (congrArg (MeasurableSet[forestWalkFiltration n]) hset).mpr ?_
+    rw [← Nat.cast_withTop, hset]
     refine Finset.measurableSet_biUnion _ fun i hi ↦ ?_
     refine MeasurableSet.inter (forestWalkFiltration.mono (by simp at hi; omega) _
       (ih.measurableSet_eq_of_countable i)) (Finset.measurableSet_biUnion _ fun t ht ↦ ?_)
@@ -92,7 +90,7 @@ theorem measure_inter_forestRiseTime_succ_lt_add {m j : ℕ} {A : Set (ℕ → �
     obtain ⟨i, hi⟩ := WithTop.exists_eq_natCast h
     rw [hi, forestRiseTime_succ_lt_add_iff hi]
     simp only [ne_eq, WithTop.natCast_ne_top, not_false_eq_true, and_true]
-    -- `(i : WithTop ℕ).untopA` reduces to `i`.
+    rw [Nat.cast_withTop, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe]
     exact and_comm
   have hA' : MeasurableSet A' :=
     (hτ.measurableSpace_le _ hA).inter hτ.measurableSet_eq_top.compl
@@ -112,10 +110,9 @@ theorem measure_forestRiseTime_lt_and_succ_lt_add (m j T d : ℕ) :
         {x | forestRiseTime m x j < T ∧ forestRiseTime m x (j + 1) < forestRiseTime m x j + d} =
       Measure.infinitePi (fun _ ↦ ν) {x | forestRiseTime m x j < T} *
         Measure.infinitePi (fun _ ↦ ν) {x | forestRiseTime m x 1 < d} := by
-  -- `measurableSet_lt'` states the event with the `WithTop.some` coercion of `T`.
   have hT : MeasurableSet[(isStoppingTime_forestRiseTime m j).measurableSpace]
-      {x | forestRiseTime m x j < (T : WithTop ℕ)} :=
-    (isStoppingTime_forestRiseTime m j).measurableSet_lt' T
+      {x | forestRiseTime m x j < (T : WithTop ℕ)} := by
+    simpa only [Nat.cast_withTop] using (isStoppingTime_forestRiseTime m j).measurableSet_lt' T
   have hfin : {x | forestRiseTime m x j < (T : WithTop ℕ)} ∩ {x | forestRiseTime m x j ≠ ⊤} =
       {x | forestRiseTime m x j < (T : WithTop ℕ)} :=
     inter_eq_left.mpr fun _ hx ↦ ne_top_of_lt hx

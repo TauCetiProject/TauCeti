@@ -60,9 +60,8 @@ theorem forestRiseTime_succ (m : ℕ) (x : ℕ → ℕ) (j : ℕ) :
 exceeds `m`. -/
 theorem forestRiseTime_succ_of_eq_natCast (h : forestRiseTime m x j = i) :
     forestRiseTime m x (j + 1) = i + hittingAfter (restartedForestHeight x i) (Set.Ioi m) 0 := by
-  rw [forestRiseTime_succ, h]
-  -- `(i : WithTop ℕ).untopA` reduces to `i`.
-  rfl
+  rw [forestRiseTime_succ, h, Nat.cast_withTop, WithTop.untopA_eq_untop WithTop.coe_ne_top,
+    WithTop.untop_coe]
 
 theorem forestRiseTime_succ_of_eq_top (h : forestRiseTime m x j = ⊤) :
     forestRiseTime m x (j + 1) = ⊤ := by
@@ -125,14 +124,13 @@ theorem forestRiseTime_succ_le_iff {n : ℕ} :
       WithTop.exists_eq_natCast (ne_top_of_le_ne_top (WithTop.natCast_ne_top n) hj)
     have hin : i ≤ n := WithTop.coe_le_coe.mp (hi.ge.trans hj)
     rw [forestRiseTime_succ_of_eq_natCast hi, ← Nat.add_sub_cancel' hin, Nat.cast_add,
-      WithTop.add_le_add_iff_left (WithTop.natCast_ne_top i)] at h
-    -- The cast `ℕ → WithTop ℕ` is `WithTop.some` by definition.
-    obtain ⟨t, ht, hmem⟩ := (hittingAfter_le_iff (t := n - i)).mp h
+      WithTop.add_le_add_iff_left (WithTop.natCast_ne_top i), Nat.cast_withTop] at h
+    obtain ⟨t, ht, hmem⟩ := hittingAfter_le_iff.mp h
     exact ⟨i, t, hi, by simp only [Set.mem_Icc] at ht; omega, hmem⟩
   · rintro ⟨i, t, hi, hn, ht⟩
     rw [forestRiseTime_succ_of_eq_natCast hi, ← Nat.add_sub_cancel' (Nat.le_of_add_right_le hn),
-      Nat.cast_add, WithTop.add_le_add_iff_left (WithTop.natCast_ne_top i)]
-    exact (hittingAfter_le_iff (t := n - i)).mpr ⟨t, by simp only [Set.mem_Icc]; omega, ht⟩
+      Nat.cast_add, WithTop.add_le_add_iff_left (WithTop.natCast_ne_top i), Nat.cast_withTop]
+    exact hittingAfter_le_iff.mpr ⟨t, by simp only [Set.mem_Icc]; omega, ht⟩
 
 /-- Before the next rise time, the height restarted at a finite rise time stays at most `m`. -/
 theorem restartedForestHeight_le_of_lt_forestRiseTime_succ (h : forestRiseTime m x j = i)
