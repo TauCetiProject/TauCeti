@@ -37,13 +37,18 @@ The group functor depends on the fibre functor only up to monoidal equivalence: 
 equivalence `e : C ≌ D` whose functor is strong monoidal, a lax monoidal
 `ω' : D ⥤ ModuleCat K` and a monoidal natural isomorphism `ι : e.functor ⋙ ω' ≅ ω`, the two
 tensor-automorphism functors are isomorphic
-(`CategoryTheory.Functor.tensorAutFunctorIsoOfIso`).
+(`CategoryTheory.Functor.tensorAutFunctorIsoOfIso`). For a lax monoidal functor `F : C ⥤ D` that
+is not an equivalence, such as the inclusion of a monoidal full subcategory, restriction along `F`
+is still a homomorphism from the tensor automorphisms of `ω'` to those of `ω`
+(`CategoryTheory.Functor.tensorAutMapOfIso`).
 
 ## Main declarations
 
 * `CategoryTheory.Functor.tensorAutMapValue`: base change of monoidal natural automorphisms of
   scalar extension, with its identity and composition laws.
 * `CategoryTheory.Functor.tensorAutFunctor`: the tensor-automorphism group functor.
+* `CategoryTheory.Functor.tensorAutMapOfIso`: restriction along a lax monoidal functor, compatible
+  with base change.
 * `CategoryTheory.Functor.tensorAutEquivOfIso` and
   `CategoryTheory.Functor.tensorAutFunctorIsoOfIso`: transport along a monoidal equivalence and a
   monoidal isomorphism of fibre functors.
@@ -144,6 +149,55 @@ theorem tensorAutFunctor_map {R S : CommAlgCat.{u} K} (φ : R ⟶ S) :
     ω.tensorAutFunctor.map φ = GrpCat.ofHom (ω.tensorAutMapValue φ.hom) :=
   (rfl)
 
+section Restriction
+
+variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
+variable (F : C ⥤ D) [F.LaxMonoidal]
+variable {ω} {ω' : D ⥤ ModuleCat.{u} K} [ω'.LaxMonoidal] (ι : F ⋙ ω' ≅ ω)
+  [NatTrans.IsMonoidal ι.hom]
+
+/-- Restriction of monoidal automorphisms of scalar extension along a lax monoidal functor `F`,
+through a monoidal isomorphism `ι : F ⋙ ω' ≅ ω`. -/
+noncomputable def tensorAutMapOfIso (R : Type u) [CommRing R] [Algebra K R] :
+    Aut (LaxMonoidalFunctor.of (ω'.scalarExtension R)) →*
+      Aut (LaxMonoidalFunctor.of (ω.scalarExtension R)) :=
+  (Aut.autMulEquivOfIso (@LaxMonoidalFunctor.isoMk _ _ _ _ _ _
+    (.of (F ⋙ ω'.scalarExtension R)) (.of (ω.scalarExtension R))
+    (scalarExtensionIsoOfIso F ι R)
+    (inferInstanceAs (NatTrans.IsMonoidal (scalarExtensionIsoOfIso F ι R).hom)))).toMonoidHom.comp
+      (LaxMonoidalFunctor.whiskerLeftAut F _)
+
+/-- The components of a restricted monoidal automorphism are the components at the image under
+`F`, conjugated by the scalar extension of `ι`. -/
+@[simp]
+theorem tensorAutMapOfIso_apply_asIso_hom_hom_app (R : Type u) [CommRing R] [Algebra K R]
+    (η : Aut (LaxMonoidalFunctor.of (ω'.scalarExtension R))) (X : C) :
+    (tensorAutMapOfIso F ι R η).asIso.hom.hom.app X =
+      (ModuleCat.extendScalars (algebraMap K R)).map (ι.inv.app X) ≫
+        η.asIso.hom.hom.app (F.obj X) ≫
+          (ModuleCat.extendScalars (algebraMap K R)).map (ι.hom.app X) := by
+  simp only [tensorAutMapOfIso, MonoidHom.coe_comp, Function.comp_apply,
+    MulEquiv.coe_toMonoidHom, Aut.autMulEquivOfIso_apply_asIso,
+    Iso.trans_hom, Iso.symm_hom, LaxMonoidalFunctor.comp_hom, NatTrans.comp_app]
+  rw [LaxMonoidalFunctor.whiskerLeftAut_apply_asIso_hom_hom_app]
+  -- Normalize the bundling constructors before applying the scalar-extension component API.
+  dsimp only [LaxMonoidalFunctor.isoMk, LaxMonoidalFunctor.homMk, LaxMonoidalFunctor.of]
+  simp only [scalarExtensionIsoOfIso_inv_app, scalarExtensionIsoOfIso_hom_app]
+
+/-- Restriction along a lax monoidal functor commutes with base change of the value algebra. -/
+theorem tensorAutMapOfIso_tensorAutMapValue (f : R →ₐ[K] S)
+    (η : Aut (LaxMonoidalFunctor.of (ω'.scalarExtension R))) :
+    tensorAutMapOfIso F ι S (ω'.tensorAutMapValue f η) =
+      ω.tensorAutMapValue f (tensorAutMapOfIso F ι R η) := by
+  ext X : 5
+  simp only [tensorAutMapOfIso_apply_asIso_hom_hom_app,
+    tensorAutMapValue_apply_asIso_hom_hom_app]
+  -- The lemma matches the goal by unfolding `scalarExtension` to extension of scalars after the
+  -- fibre functor.
+  exact ModuleCat.extendScalarsComp'_conj_naturality f _ _ _
+
+end Restriction
+
 section Transport
 
 variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
@@ -162,6 +216,14 @@ noncomputable def tensorAutEquivOfIso (R : Type u) [CommRing R] [Algebra K R] :
       (scalarExtensionIsoOfIso e.functor ι R)
       (inferInstanceAs (NatTrans.IsMonoidal (scalarExtensionIsoOfIso e.functor ι R).hom))))
 
+/-- Transport along a monoidal equivalence is restriction along its functor. -/
+-- Not `simp`: the component formula below is the simp normal form.
+theorem tensorAutEquivOfIso_apply (R : Type u) [CommRing R] [Algebra K R]
+    (η : Aut (LaxMonoidalFunctor.of (ω'.scalarExtension R))) :
+    tensorAutEquivOfIso e ι R η = tensorAutMapOfIso e.functor ι R η := by
+  rw [tensorAutEquivOfIso, tensorAutMapOfIso, MulEquiv.trans_apply, MonoidHom.comp_apply,
+    LaxMonoidalFunctor.whiskerLeftAutEquiv_apply, MulEquiv.coe_toMonoidHom]
+
 /-- The components of a transported monoidal automorphism are the components at the image under
 `e.functor`, conjugated by the scalar extension of `ι`. -/
 @[simp]
@@ -171,23 +233,14 @@ theorem tensorAutEquivOfIso_apply_asIso_hom_hom_app (R : Type u) [CommRing R] [A
       (ModuleCat.extendScalars (algebraMap K R)).map (ι.inv.app X) ≫
         η.asIso.hom.hom.app (e.functor.obj X) ≫
           (ModuleCat.extendScalars (algebraMap K R)).map (ι.hom.app X) := by
-  simp only [tensorAutEquivOfIso, MulEquiv.trans_apply, Aut.autMulEquivOfIso_apply_asIso,
-    Iso.trans_hom, Iso.symm_hom, LaxMonoidalFunctor.comp_hom, NatTrans.comp_app,
-    LaxMonoidalFunctor.whiskerLeftAutEquiv_apply]
-  rw [LaxMonoidalFunctor.whiskerLeftAut_apply_asIso_hom_hom_app]
-  -- Normalize the bundling constructors before applying the scalar-extension component API.
-  dsimp only [LaxMonoidalFunctor.isoMk, LaxMonoidalFunctor.homMk, LaxMonoidalFunctor.of]
-  simp only [scalarExtensionIsoOfIso_inv_app, scalarExtensionIsoOfIso_hom_app]
+  rw [tensorAutEquivOfIso_apply, tensorAutMapOfIso_apply_asIso_hom_hom_app]
 
 /-- Transport along a monoidal equivalence commutes with base change of the value algebra. -/
 theorem tensorAutEquivOfIso_tensorAutMapValue (f : R →ₐ[K] S)
     (η : Aut (LaxMonoidalFunctor.of (ω'.scalarExtension R))) :
     tensorAutEquivOfIso e ι S (ω'.tensorAutMapValue f η) =
       ω.tensorAutMapValue f (tensorAutEquivOfIso e ι R η) := by
-  ext X : 5
-  simp only [tensorAutEquivOfIso_apply_asIso_hom_hom_app,
-    tensorAutMapValue_apply_asIso_hom_hom_app]
-  exact ModuleCat.extendScalarsComp'_conj_naturality f _ _ _
+  rw [tensorAutEquivOfIso_apply, tensorAutEquivOfIso_apply, tensorAutMapOfIso_tensorAutMapValue]
 
 end Transport
 
