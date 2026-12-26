@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Analysis.Convex.DirectionalDerivative
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
@@ -42,8 +44,8 @@ namespace TauCeti.Examples.DirectionalDerivative
 theorem dirDeriv_abs_zero (d : ℝ) : dirDeriv (fun x : ℝ ↦ ((|x| : ℝ) : EReal)) 0 d = (|d| : ℝ) := by
   have hq (t : ℝ) (ht : 0 < t) :
       ((t⁻¹ : ℝ) : EReal) * (((|0 + t • d| : ℝ) : EReal) - ((|0| : ℝ) : EReal)) = (|d| : ℝ) := by
-    rw [← EReal.coe_sub, ← EReal.coe_mul, zero_add, abs_zero, sub_zero, smul_eq_mul, abs_mul,
-      abs_of_pos ht, inv_mul_cancel_left₀ ht.ne']
+    norm_cast
+    simp [abs_mul, abs_of_pos ht, ht.ne']
   exact le_antisymm ((dirDeriv_le one_pos).trans_eq (hq 1 one_pos))
     (le_dirDeriv_iff.2 fun t ht ↦ (hq t ht).ge)
 
@@ -53,22 +55,17 @@ theorem dirDeriv_sq_one (d : ℝ) :
   have hconv : ConvexOn ℝ univ fun x : ℝ ↦ x ^ 2 := Even.convexOn_pow even_two
   refine tendsto_nhds_unique (hconv.tendsto_slope_dirDeriv 1 d)
     ((continuous_coe_real_ereal.tendsto _).comp ?_)
-  -- The difference quotient at `t` is `2 d + t d²`.
-  have hlim : Tendsto (fun t : ℝ ↦ 2 * d + t * d ^ 2) (𝓝[>] 0) (𝓝 (2 * d)) :=
-    tendsto_nhdsWithin_of_tendsto_nhds <| Continuous.tendsto' (by fun_prop) _ _ (by simp)
-  refine hlim.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-  rw [smul_eq_mul]
-  field_simp
-  ring
+  simpa [smul_eq_mul, div_eq_inv_mul, mul_comm] using
+    ((hasDerivAt_pow 2 (1 : ℝ)).hasFDerivAt.hasLineDerivAt d).tendsto_slope_zero_right
 
 /-- The difference quotient of `√|·|` at `0` in the direction `d` is `√|d| / √t`. -/
 private theorem slope_sqrt_abs_zero (d : ℝ) {t : ℝ} (ht : 0 < t) :
     ((t⁻¹ : ℝ) : EReal) * (((√|0 + t • d| : ℝ) : EReal) - ((√|0| : ℝ) : EReal)) =
       ((√|d| / √t : ℝ) : EReal) := by
-  rw [← EReal.coe_sub, ← EReal.coe_mul, EReal.coe_eq_coe_iff, zero_add, abs_zero, Real.sqrt_zero,
-    sub_zero, smul_eq_mul, abs_mul, abs_of_pos ht, Real.sqrt_mul ht.le, ← mul_assoc,
-    inv_mul_eq_div, Real.sqrt_div_self, inv_mul_eq_div]
+  norm_cast
+  simp only [zero_add, Real.sqrt_zero, sub_zero, smul_eq_mul, abs_mul, abs_of_pos ht,
+    Real.sqrt_mul ht.le]
+  rw [← mul_assoc, inv_mul_eq_div, Real.sqrt_div_self, inv_mul_eq_div]
 
 /-- The directional derivative of the nonconvex function `√|·|` at `0` is `0` in every
 direction. -/
@@ -101,15 +98,17 @@ theorem tendsto_slope_sqrt_abs_zero {d : ℝ} (hd : d ≠ 0) :
 noncomputable def negSqrt (x : ℝ) : EReal :=
   if x ∈ Ici (0 : ℝ) then ((-√x : ℝ) : EReal) else ⊤
 
+/-- The defining formula of `negSqrt`. -/
+theorem negSqrt_def (x : ℝ) :
+    negSqrt x = if x ∈ Ici (0 : ℝ) then ((-√x : ℝ) : EReal) else ⊤ := (rfl)
+
+@[simp]
 theorem negSqrt_of_nonneg {x : ℝ} (hx : 0 ≤ x) : negSqrt x = ((-√x : ℝ) : EReal) :=
   ite_eq_left hx
 
+@[simp]
 theorem negSqrt_of_neg {x : ℝ} (hx : x < 0) : negSqrt x = ⊤ :=
   ite_eq_right (notMem_Ici.2 hx)
-
-@[simp]
-theorem negSqrt_zero : negSqrt 0 = 0 := by
-  simp [negSqrt_of_nonneg le_rfl]
 
 /-- The function `negSqrt` is convex. -/
 theorem convex_epigraph_negSqrt : Convex ℝ {p : ℝ × ℝ | negSqrt p.1 ≤ p.2} :=
@@ -117,17 +116,11 @@ theorem convex_epigraph_negSqrt : Convex ℝ {p : ℝ × ℝ | negSqrt p.1 ≤ p
 
 /-- The directional derivative of `negSqrt` at `0` in the direction `1` is `⊥`. -/
 theorem dirDeriv_negSqrt_one : dirDeriv negSqrt 0 1 = ⊥ := by
-  refine (EReal.eq_bot_iff_forall_lt _).2 fun y ↦ ?_
-  -- At `t = s⁻²` the difference quotient is `-s`.
-  set s : ℝ := |y| + 1
-  have hs : 0 < s := by positivity
-  have ht : 0 < (s⁻¹) ^ 2 := by positivity
-  refine (dirDeriv_le ht).trans_lt ?_
-  rw [zero_add, smul_eq_mul, mul_one, negSqrt_zero, sub_zero, negSqrt_of_nonneg ht.le,
-    Real.sqrt_sq (inv_pos.2 hs).le, ← EReal.coe_mul, EReal.coe_lt_coe_iff]
-  have h : ((s⁻¹) ^ 2)⁻¹ * -s⁻¹ = -s := by field_simp
-  rw [h]
-  linarith [neg_abs_le y, show s = |y| + 1 from rfl]
+  -- For `t > 0` the difference quotients are the negatives of those of `√|·|`.
+  refine tendsto_nhds_unique_of_eventuallyEq (convex_epigraph_negSqrt.tendsto_dirDeriv 0 1)
+    (tendsto_slope_sqrt_abs_zero one_ne_zero).neg ?_
+  filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+  simp [ht.le, abs_of_pos ht]
 
 /-- The directional derivative of `negSqrt` at `0` in the direction `-1` is `⊤`: the ray misses the
 effective domain. -/

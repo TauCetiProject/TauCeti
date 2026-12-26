@@ -48,7 +48,7 @@ For a function `f : E → EReal` with convex real epigraph, the effective domain
   — a real function extended by `⊤` off `Ω` has effective domain `Ω`, never takes the value `⊥`,
   and has convex real epigraph exactly when it is convex on `Ω`;
 * `ConvexOn.convex_epigraph_coe` — a real function convex on all of `E` has convex real epigraph;
-* `TauCeti.convex_epigraph_const` and `TauCeti.convex_epigraph_zero` — a constant function,
+* `EReal.convex_epigraph_const` and `TauCeti.convex_epigraph_zero` — a constant function,
   finite or not, has convex real epigraph; in particular the zero function does.
 
 ## References
@@ -249,7 +249,7 @@ theorem _root_.ConvexOn.convex_epigraph_coe {u : E → ℝ} (hu : ConvexOn ℝ u
   simpa only [mem_univ, ite_true] using convexOn_iff_convex_epigraph_ite.1 hu
 
 /-- A constant function `E → EReal`, possibly infinite, has convex real epigraph. -/
-theorem convex_epigraph_const (c : EReal) : Convex ℝ {p : E × ℝ | c ≤ p.2} := by
+theorem _root_.EReal.convex_epigraph_const (c : EReal) : Convex ℝ {p : E × ℝ | c ≤ p.2} := by
   induction c with
   | bot => simpa using convex_univ
   | coe c => exact (convexOn_const c convex_univ).convex_epigraph_coe
@@ -257,7 +257,7 @@ theorem convex_epigraph_const (c : EReal) : Convex ℝ {p : E × ℝ | c ≤ p.2
 
 /-- The zero function `E → EReal` has convex real epigraph. -/
 theorem convex_epigraph_zero : Convex ℝ {p : E × ℝ | (0 : E → EReal) p.1 ≤ p.2} :=
-  convex_epigraph_const 0
+  EReal.convex_epigraph_const 0
 
 /-- Scaling an extended-real potential by a positive real number `c` does not change convexity of
 its real epigraph: the two epigraphs differ by scaling the height coordinate. -/

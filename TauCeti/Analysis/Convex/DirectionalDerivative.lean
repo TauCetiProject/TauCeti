@@ -275,7 +275,7 @@ theorem _root_.Convex.convex_epigraph_dirDeriv (hf : Convex ℝ {p : E × ℝ | 
     simpa [add_comm] using
       convex_epigraph_comp_affineMap hf (t • AffineMap.id ℝ E + AffineMap.const ℝ E x)
   exact (convex_epigraph_coe_mul_iff (inv_pos.2 ht) fun d ↦ f (x + t • d) - f x).2
-    (convex_epigraph_add_const (f := fun d ↦ f (x + t • d)) hcomp (-f x))
+    (hcomp.convex_epigraph_add_const (f := fun d ↦ f (x + t • d)) (-f x))
 
 /-- The directional derivative of a convex function is subadditive in the direction, unless the
 two values on the right are `⊥` and `⊤`. In that case their sum is `⊥` in `EReal` and the

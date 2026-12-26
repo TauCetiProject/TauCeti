@@ -14,8 +14,9 @@ public import Mathlib.Topology.Order.Basic
 In a topological module `E` over a topological semiring `R` (more generally, whenever
 `0 • w = 0`, scalar multiplication is continuous and addition is continuous in each argument), the
 point `b + t • w` tends to `b` as `t` tends to `0`, also within any set of times such as
-`Set.Ioi 0`. In particular, a ray from an interior point of a set meets the set at some positive
-time (`TauCeti.exists_pos_add_smul_mem_of_mem_interior`). This is also the limit used to approach a
+`Set.Ioi 0`. In particular, if every neighbourhood of `0` in `R` contains a positive scalar, then a
+ray from an interior point of a set meets the set at some positive time
+(`TauCeti.exists_pos_add_smul_mem_of_mem_interior`). This is also the limit used to approach a
 point along a ray: a function continuous at `c` which takes a constant value at the points
 `c + t • d`, `t > 0`, takes it at `c` too (`TauCeti.eq_of_continuousAt_of_add_smul`). In a
 torsion-free module, the points `b + t • w` with `t > 0` and `w ≠ 0` approach `b` without reaching
@@ -46,8 +47,8 @@ theorem tendsto_add_smul_nhdsWithin_zero {R E : Type*} [Zero R] [TopologicalSpac
     simpa [Function.comp_def] using
       ((SeparatelyContinuousAdd.continuous_const_add (a := b)).tendsto 0).comp h
 
-/-- The ray from an interior point `x` of a set `s`, in any direction, meets `s` at some positive
-time. -/
+/-- If every neighbourhood of `0` in `R` contains a positive scalar, the ray from an interior point
+`x` of a set `s`, in any direction, meets `s` at some positive time. -/
 theorem exists_pos_add_smul_mem_of_mem_interior {R E : Type*} [Zero R] [Preorder R]
     [TopologicalSpace R] [(𝓝[>] (0 : R)).NeBot] [AddZeroClass E] [TopologicalSpace E]
     [SeparatelyContinuousAdd E] [SMulWithZero R E] [ContinuousSMul R E] {s : Set E} {x : E}

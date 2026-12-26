@@ -21,7 +21,7 @@ precomposition with an affine or linear map, and partial minimization `y ↦ ⨅
 * `TauCeti.convex_epigraph_of_tendsto` preserves convexity of the epigraph under pointwise limits.
 * `TauCeti.convex_epigraph_add`: the sum of two convex functions, one of which is never `⊥`, is
   convex.
-* `TauCeti.convex_epigraph_add_const`: adding a constant, finite or not, preserves convexity.
+* `Convex.convex_epigraph_add_const`: adding a constant, finite or not, preserves convexity.
 * `TauCeti.convex_epigraph_comp_linearMap`: precomposition with a linear map preserves
   convexity.
 * `TauCeti.convex_epigraph_comp_affineMap`: precomposition with an affine map preserves
@@ -115,7 +115,7 @@ theorem convex_epigraph_add [AddCommGroup E] [Module ℝ E] {f g : E → EReal}
 
 /-- Adding a constant, possibly infinite, to a function with convex real epigraph gives a function
 with convex real epigraph. -/
-theorem convex_epigraph_add_const [AddCommMonoid E] [SMul ℝ E] {f : E → EReal}
+theorem _root_.Convex.convex_epigraph_add_const [AddCommMonoid E] [SMul ℝ E] {f : E → EReal}
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (c : EReal) :
     Convex ℝ {p : E × ℝ | f p.1 + c ≤ p.2} := by
   refine (convex_epigraph_iff (f := fun x ↦ f x + c)).2 fun x y r s hx hy a b ha hb hab ↦ ?_
