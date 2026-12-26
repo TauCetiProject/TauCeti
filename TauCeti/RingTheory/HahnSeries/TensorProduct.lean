@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
+public import Mathlib.RingTheory.Artinian.Module
+public import Mathlib.RingTheory.HahnSeries.Summable
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.HahnSeries.Map
 
@@ -43,7 +45,9 @@ For a finitely presented coefficient module the comparison is again an isomorphi
 (`HahnModule.tensorProductToHahnModule_bijective`). When the coefficient module is a commutative
 `R`-algebra `S`, it is a homomorphism of `S`-algebras `S ⊗[R] R⟦Γ⟧ → S⟦Γ⟧`
 (`HahnSeries.baseChangeAlgHom`), so Hahn series commute with finitely presented extension of the
-coefficient ring (`HahnSeries.baseChangeAlgEquiv`).
+coefficient ring (`HahnSeries.baseChangeAlgEquiv`). If `S` is a finite `R`-algebra, then `S⟦Γ⟧` is
+finite over `R⟦Γ⟧` (`HahnSeries.finite_mapRingHom_algebraMap`), so it is Artinian when `R` is a
+field and `Γ` is a linearly ordered group (`HahnSeries.isArtinianRing_of_finite`).
 
 ## References
 
@@ -424,5 +428,36 @@ theorem baseChangeAlgEquiv_symm_mapRingHom [Module.FinitePresentation R S] (f : 
   rw [AlgEquiv.symm_apply_eq, baseChangeAlgEquiv_apply, baseChangeAlgHom_tmul, one_smul]
 
 end BaseChangeEquiv
+
+section Finite
+
+variable {Γ S : Type*} [CommRing S]
+
+/-- If `S` is a finite `R`-algebra, then `S⟦Γ⟧` is finite over `R⟦Γ⟧`. -/
+theorem finite_mapRingHom_algebraMap [AddCommMonoid Γ] [PartialOrder Γ]
+    [IsOrderedCancelAddMonoid Γ] {R : Type*} [CommRing R] [Algebra R S] [Module.Finite R S] :
+    (mapRingHom (algebraMap R S) : HahnSeries Γ R →+* HahnSeries Γ S).Finite := by
+  have h : ((baseChangeAlgHom Γ R S).toRingHom.comp
+      (Algebra.TensorProduct.comm R (HahnSeries Γ R) S).toRingEquiv.toRingHom).comp
+        (algebraMap (HahnSeries Γ R) (HahnSeries Γ R ⊗[R] S)) = mapRingHom (algebraMap R S) := by
+    ext f : 1
+    simp
+  rw [← h]
+  exact (RingHom.Finite.of_surjective _ (baseChangeAlgHom_surjective.comp
+    (Algebra.TensorProduct.comm R _ S).surjective)).comp
+      (RingHom.finite_algebraMap.2 inferInstance)
+
+variable (Γ S) in
+/-- Hahn series with coefficients in a finite-dimensional commutative algebra over a field form an
+Artinian ring. The field `K` is explicit because it does not occur in the conclusion. -/
+theorem isArtinianRing_of_finite [AddCommGroup Γ] [LinearOrder Γ] [IsOrderedAddMonoid Γ]
+    (K : Type*) [Field K] [Algebra K S] [Module.Finite K S] :
+    IsArtinianRing (HahnSeries Γ S) := by
+  algebraize [(mapRingHom (algebraMap K S) : HahnSeries Γ K →+* HahnSeries Γ S)]
+  have : Module.Finite (HahnSeries Γ K) (HahnSeries Γ S) :=
+    RingHom.finite_algebraMap.1 finite_mapRingHom_algebraMap
+  exact IsArtinianRing.of_finite (HahnSeries Γ K) _
+
+end Finite
 
 end HahnSeries
