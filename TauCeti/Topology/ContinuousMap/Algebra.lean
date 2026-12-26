@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.RingTheory.LocalRing.Pullback
 public import Mathlib.Topology.ContinuousMap.Algebra
@@ -17,6 +18,8 @@ import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 When a bundled continuous map `f : C(X, M₀)` into a topological monoid with zero is a unit,
 evaluating `f⁻¹ʳ` at `x : X` agrees with `(f x)⁻¹ʳ` (`ContinuousMap.ringInverse_apply`). Without
 `IsUnit f`, `f⁻¹ʳ` vanishes globally even at points where `f x` is individually invertible.
+The constant function with value a non-zero-divisor of `M₀` is a non-zero-divisor of `C(X, M₀)`
+(`ContinuousMap.const_mem_nonZeroDivisors`).
 
 Postcomposition `ContinuousLinearMap.compLeftContinuous` with a continuous linear map `L` sends `u`
 to `x ↦ L (u x)` (`ContinuousLinearMap.compLeftContinuous_apply_apply`), and postcomposition
@@ -42,7 +45,7 @@ Mathlib's `ContinuousMap.C` is the algebra map from a commutative semiring of sc
 public section
 
 open Set TopologicalSpace
-open scoped Ring
+open scoped Ring nonZeroDivisors
 
 namespace ContinuousMap
 
@@ -66,6 +69,14 @@ theorem ringInverse_apply {X M₀ : Type*} [TopologicalSpace X] [MonoidWithZero 
     f⁻¹ʳ x = (f x)⁻¹ʳ :=
   hf.map_ringInverse
     ((Pi.evalMonoidHom (fun _ ↦ M₀) x).comp (FunLike.coeMonoidHom C(X, M₀)))
+
+/-- A constant function whose value is a non-zero-divisor is a non-zero-divisor. -/
+theorem const_mem_nonZeroDivisors {X M₀ : Type*} [TopologicalSpace X] [MonoidWithZero M₀]
+    [TopologicalSpace M₀] [ContinuousMul M₀] {r : M₀} (hr : r ∈ M₀⁰) :
+    const X r ∈ C(X, M₀)⁰ := by
+  rw [mem_nonZeroDivisors_iff] at hr ⊢
+  exact ⟨fun f hf ↦ ext fun x ↦ hr.1 _ (by simpa using DFunLike.congr_fun hf x),
+    fun f hf ↦ ext fun x ↦ hr.2 _ (by simpa using DFunLike.congr_fun hf x)⟩
 
 section Displacement
 
