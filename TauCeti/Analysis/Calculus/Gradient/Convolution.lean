@@ -22,7 +22,9 @@ Let `p` and `q` be real functions on a real Hilbert space `F`. If `p` is integra
 isometry `InnerProductSpace.toDual`, which commutes with the integral. Neither factor needs
 compact support. For a measure invariant under translations and negation, the same holds with
 the roles of the factors exchanged: `∇(p ⋆ q)(z) = ∫ q(z - y) ∇p(y) dy` when `q` is integrable
-and `p` is `C¹`, bounded, with bounded gradient.
+and `p` is `C¹`, bounded, with bounded gradient. When both factors are integrable, `C¹`, bounded,
+with bounded gradients, the `θ`-weighted mean of the two formulas gives, for every real `θ`,
+`∇(p ⋆ q)(z) = ∫ (θ q(z - y) ∇p(y) + (1 - θ) p(y) ∇q(z - y)) dy`.
 
 ## Main statements
 
@@ -30,6 +32,8 @@ and `p` is `C¹`, bounded, with bounded gradient.
   second factor.
 * `MeasureTheory.Integrable.gradient_convolution_mul_eq_integral_left`: the derivative on the first
   factor.
+* `MeasureTheory.Integrable.gradient_convolution_mul_eq_integral_smul_add_smul`: the `θ`-weighted
+  mean of the two.
 -/
 
 public section
@@ -69,12 +73,32 @@ theorem Integrable.gradient_convolution_mul_eq_integral_left [μ.IsAddLeftInvari
     [μ.IsNegInvariant] (hq : Integrable q μ) (hp : ContDiff ℝ 1 p) (hpM : ∀ x, |p x| ≤ M)
     (hp'M : ∀ x, ‖∇ p x‖ ≤ M') (z : F) :
     ∇ (p ⋆[mul ℝ ℝ, μ] q) z = ∫ y, q (z - y) • ∇ p y ∂μ := by
-  have hpq : p ⋆[mul ℝ ℝ, μ] q = q ⋆[mul ℝ ℝ, μ] p := by
-    ext x
-    rw [convolution_mul_swap, convolution_def]
-    simp only [mul_apply', mul_comm]
-  rw [hpq, hq.gradient_convolution_mul_eq_integral_right hp hpM hp'M,
-    ← integral_sub_left_eq_self _ μ z]
+  rw [convolution_symm (mul ℝ ℝ) flip_mul,
+    hq.gradient_convolution_mul_eq_integral_right hp hpM hp'M, ← integral_sub_left_eq_self _ μ z]
   simp only [sub_sub_cancel]
+
+/-- **The gradient of a convolution as a mixture.** For a measure invariant under translations
+and negation, if `p` and `q` are integrable and `C¹`, bounded, with bounded gradients, then for
+every real `θ`, `∇(p ⋆ q)(z) = ∫ (θ q(z - y) ∇p(y) + (1 - θ) p(y) ∇q(z - y)) dy`. This is the
+`θ`-weighted mean of `Integrable.gradient_convolution_mul_eq_integral_left` and
+`Integrable.gradient_convolution_mul_eq_integral_right`. -/
+theorem Integrable.gradient_convolution_mul_eq_integral_smul_add_smul [μ.IsAddLeftInvariant]
+    [μ.IsNegInvariant] {Mq Mq' : ℝ} (hp : Integrable p μ) (hq : Integrable q μ)
+    (hpd : ContDiff ℝ 1 p) (hqd : ContDiff ℝ 1 q) (hpM : ∀ x, |p x| ≤ M)
+    (hp'M : ∀ x, ‖∇ p x‖ ≤ M') (hqM : ∀ x, |q x| ≤ Mq) (hq'M : ∀ x, ‖∇ q x‖ ≤ Mq') (θ : ℝ)
+    (z : F) :
+    ∇ (p ⋆[mul ℝ ℝ, μ] q) z =
+      ∫ y, θ • (q (z - y) • ∇ p y) + (1 - θ) • (p y • ∇ q (z - y)) ∂μ := by
+  have hi1 : Integrable (fun y ↦ θ • (q (z - y) • ∇ p y)) μ :=
+    ((hq.comp_sub_left z).smul_bdd M' (TauCeti.measurable_gradient p).aestronglyMeasurable
+      (.of_forall hp'M)).smul θ
+  have hi2 : Integrable (fun y ↦ (1 - θ) • (p y • ∇ q (z - y))) μ :=
+    (hp.smul_bdd Mq' ((TauCeti.measurable_gradient q).comp
+      (measurable_const.sub measurable_id)).aestronglyMeasurable
+        (.of_forall fun y ↦ hq'M _)).smul (1 - θ)
+  rw [integral_add hi1 hi2, MeasureTheory.integral_smul, MeasureTheory.integral_smul,
+    ← hq.gradient_convolution_mul_eq_integral_left hpd hpM hp'M,
+    ← hp.gradient_convolution_mul_eq_integral_right hqd hqM hq'M, ← add_smul, add_sub_cancel,
+    one_smul]
 
 end MeasureTheory

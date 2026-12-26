@@ -9,21 +9,24 @@ public import TauCeti.InformationTheory.FisherInformation.SmoothedDensity
 
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Gradient.Convolution
+import TauCeti.Analysis.Calculus.Gradient.LocalExtr
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # Stam's inequality for the Fisher information of a sum
 
-Let `X` and `Y` be independent with positive `C¹` densities `p` and `q` on a finite-dimensional
-real inner product space, both bounded with bounded gradients. Their sum has the density
+Let `X` and `Y` be independent with `C¹` densities `p` and `q` on a finite-dimensional real inner
+product space, both bounded with bounded gradients. Their sum has the density
 `r = p ⋆ q`. This file proves **Stam's weighted Fisher information inequality**
 
 `J(r) ≤ θ² J(p) + (1 - θ)² J(q)`
 
 for every real `θ`, with `J` the location Fisher information `∫⁻ ‖∇f‖² / f`. No moment of `p` or
 `q` is needed. Taking `θ = 0` shows that adding an independent variable does not increase the
-Fisher information.
+Fisher information. Optimizing over `θ` (`θ = J(q) / (J(p) + J(q))` when both are positive and
+finite, `θ = 0` or `θ = 1` otherwise) gives **Stam's inequality** `1 / J(p) + 1 / J(q) ≤ 1 / J(r)`
+in `[0, ∞]`.
 
 The main application is to Gaussian smoothing. Let `X` and `Y` have laws `μ` and `ν` on
 `EuclideanSpace ℝ ι`, let `c` be a signal level and `s, u > 0`. Then `c • X + √s • Z₁` and
@@ -31,10 +34,10 @@ The main application is to Gaussian smoothing. Let `X` and `Y` have laws `μ` an
 `p = smoothedDensity μ c √s` and `q = smoothedDensity ν c √u`, and their sum, which has the law of
 `c • (X + Y) + √(s + u) • Z`, has the density `r = smoothedDensity (μ ∗ ν) c √(s + u) = p ⋆ q`
 (`TauCeti.Probability.smoothedDensity_conv_eq_convolution`). These densities satisfy the
-hypotheses above for any laws `μ` and `ν`. In positive dimension `J(p)` and `J(q)` are positive
-and finite, and the choice `θ = J(q) / (J(p) + J(q))` gives Stam's inequality
-`1 / J(p) + 1 / J(q) ≤ 1 / J(r)`, the step from which the entropy power inequality is obtained by
-integrating along the heat flow.
+hypotheses above for any laws `μ` and `ν`, so both inequalities hold for them at every signal
+level. In positive dimension `J(p)` and `J(q)` are positive and finite, and Stam's inequality
+`1 / J(p) + 1 / J(q) ≤ 1 / J(r)` is the step from which the entropy power inequality is obtained
+by integrating along the heat flow.
 
 The proof is Blachman's. Differentiating `r = p ⋆ q` on either factor gives
 `∇r(z) = ∫ q(z - y) ∇p(y) dy = ∫ p(y) ∇q(z - y) dy`, so for each `z`
@@ -53,12 +56,14 @@ for independent `X`, `Y`. Its cross term vanishes because a score has mean zero
 ## Main results
 
 * `TauCeti.locationFisherInformation_convolution_le`: Stam's weighted inequality
-  `J(p ⋆ q) ≤ θ² J(p) + (1 - θ)² J(q)` for positive bounded `C¹` probability densities with
-  bounded gradients.
-* `TauCeti.locationFisherInformation_smoothedDensity_conv_le`: its form for Gaussian-smoothed
-  laws, `J(r) ≤ θ² J(p) + (1 - θ)² J(q)`.
+  `J(p ⋆ q) ≤ θ² J(p) + (1 - θ)² J(q)` for bounded `C¹` probability densities with bounded
+  gradients.
+* `TauCeti.inv_locationFisherInformation_add_inv_le_inv_convolution`: Stam's inequality
+  `1 / J(p) + 1 / J(q) ≤ 1 / J(p ⋆ q)` in `[0, ∞]` for the same densities.
+* `TauCeti.locationFisherInformation_smoothedDensity_conv_le`: the weighted inequality for
+  Gaussian-smoothed laws at every signal level, `J(r) ≤ θ² J(p) + (1 - θ)² J(q)`.
 * `TauCeti.inv_locationFisherInformation_smoothedDensity_add_le`: Stam's inequality
-  `1 / J(p) + 1 / J(q) ≤ 1 / J(r)` in `[0, ∞]`.
+  `1 / J(p) + 1 / J(q) ≤ 1 / J(r)` in `[0, ∞]` for Gaussian-smoothed laws at every signal level.
 
 ## References
 
@@ -90,74 +95,71 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 `∇ log r(z)` is the mean of `θ ∇ log p(y) + (1 - θ) ∇ log q(z - y)` against the weight
 `p(y) q(z - y)` of mass `r(z)`, so this is the Cauchy–Schwarz inequality. -/
 private theorem ofReal_norm_gradient_convolution_sq_div_le {p q : F → ℝ} {Mp Mp' Mq Mq' : ℝ}
-    (hp0 : ∀ y, 0 < p y) (hq0 : ∀ y, 0 < q y) (hpi : Integrable p) (hqi : Integrable q)
+    (hp0 : ∀ y, 0 ≤ p y) (hq0 : ∀ y, 0 ≤ q y) (hpi : Integrable p) (hqi : Integrable q)
     (hpd : ContDiff ℝ 1 p) (hqd : ContDiff ℝ 1 q) (hpM : ∀ y, |p y| ≤ Mp)
     (hp'M : ∀ y, ‖∇ p y‖ ≤ Mp') (hqM : ∀ y, |q y| ≤ Mq) (hq'M : ∀ y, ‖∇ q y‖ ≤ Mq') (θ : ℝ)
     (z : F) :
     ENNReal.ofReal (‖∇ (p ⋆[mul ℝ ℝ] q) z‖ ^ 2 / (p ⋆[mul ℝ ℝ] q) z) ≤
       ∫⁻ y, ENNReal.ofReal (p y * q (z - y) *
         ‖θ • (p y)⁻¹ • ∇ p y + (1 - θ) • (q (z - y))⁻¹ • ∇ q (z - y)‖ ^ 2) := by
-  have hi1 : Integrable fun y ↦ θ • q (z - y) • ∇ p y :=
-    ((hqi.comp_sub_left z).smul_bdd Mp' (measurable_gradient p).aestronglyMeasurable
-      (.of_forall hp'M)).smul θ
-  have hi2 : Integrable fun y ↦ (1 - θ) • p y • ∇ q (z - y) :=
-    (hpi.smul_bdd Mq' ((measurable_gradient q).comp
-      (measurable_const.sub measurable_id)).aestronglyMeasurable
-        (.of_forall fun y ↦ hq'M _)).smul (1 - θ)
+  -- At a zero of `p` or `q` the gradient vanishes, since a zero of a nonnegative function is a
+  -- minimum.
   have hkw (y : F) :
       (p y * q (z - y)) • (θ • (p y)⁻¹ • ∇ p y + (1 - θ) • (q (z - y))⁻¹ • ∇ q (z - y)) =
         θ • q (z - y) • ∇ p y + (1 - θ) • p y • ∇ q (z - y) := by
-    have := (hp0 y).ne'
-    have := (hq0 (z - y)).ne'
+    rcases (hp0 y).eq_or_lt with hp | hp
+    · simp [← hp, IsLocalMin.gradient_eq_zero (.of_forall fun x ↦ hp ▸ hp0 x)]
+    rcases (hq0 (z - y)).eq_or_lt with hq | hq
+    · simp [← hq, IsLocalMin.gradient_eq_zero (.of_forall fun x ↦ hq ▸ hq0 x)]
+    have := hp.ne'
+    have := hq.ne'
     simp only [smul_add, smul_smul]
     match_scalars <;> field_simp
   have h := ofReal_norm_integral_smul_sq_div_le_lintegral (μ := volume)
     (k := fun y ↦ p y * q (z - y))
     (w := fun y ↦ θ • (p y)⁻¹ • ∇ p y + (1 - θ) • (q (z - y))⁻¹ • ∇ q (z - y))
-    (.of_forall fun y ↦ (mul_pos (hp0 y) (hq0 _)).le)
+    (.of_forall fun y ↦ mul_nonneg (hp0 y) (hq0 _))
   simp only [hkw] at h
-  rw [integral_add hi1 hi2, integral_smul, integral_smul,
-    ← hqi.gradient_convolution_mul_eq_integral_left hpd hpM hp'M,
-    ← hpi.gradient_convolution_mul_eq_integral_right hqd hqM hq'M, ← add_smul, add_sub_cancel,
-    one_smul, ← convolution_mul] at h
-  exact h
+  rwa [← hpi.gradient_convolution_mul_eq_integral_smul_add_smul hqi hpd hqd hpM hp'M hqM hq'M,
+    ← convolution_mul] at h
 
 /-- **Second moment of a mixture of independent scores.** For independent `X ∼ p` and `Y ∼ q`
-with positive densities, `q` differentiable,
+with nonnegative densities, `q` differentiable,
 `𝔼‖θ ∇ log p(X) + (1 - θ) ∇ log q(Y)‖² = θ² J(p) + (1 - θ)² J(q)`, written with the inner
 integral in the Fisher form of
 `Differentiable.lintegral_norm_smul_add_smul_gradient_sq_div`. -/
 private theorem lintegral_lintegral_norm_smul_add_smul_gradient_sq_div {p q : F → ℝ}
-    (hpm : Measurable p) (hp0 : ∀ y, 0 < p y) (hp1 : ∫⁻ y, ENNReal.ofReal (p y) = 1)
-    (hqd : Differentiable ℝ q) (hq0 : ∀ y, 0 < q y) (hq1 : ∫⁻ y, ENNReal.ofReal (q y) = 1)
+    (hpm : Measurable p) (hp0 : ∀ y, 0 ≤ p y) (hp1 : ∫⁻ y, ENNReal.ofReal (p y) = 1)
+    (hqd : Differentiable ℝ q) (hq0 : ∀ y, 0 ≤ q y) (hq1 : ∫⁻ y, ENNReal.ofReal (q y) = 1)
     (θ : ℝ) :
     ∫⁻ y, ∫⁻ y', ENNReal.ofReal (p y) *
       ENNReal.ofReal (‖q y' • θ • (p y)⁻¹ • ∇ p y + (1 - θ) • ∇ q y'‖ ^ 2 / q y') =
         ENNReal.ofReal (θ ^ 2) * locationFisherInformation p +
           ENNReal.ofReal ((1 - θ) ^ 2) * locationFisherInformation q := by
   have hqi : Integrable q := (lintegral_ofReal_ne_top_iff_integrable
-    hqd.continuous.aestronglyMeasurable (.of_forall fun y ↦ (hq0 y).le)).1
-    (hq1 ▸ ENNReal.one_ne_top)
+    hqd.continuous.aestronglyMeasurable (.of_forall hq0)).1 (hq1 ▸ ENNReal.one_ne_top)
   simp_rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    hqd.lintegral_norm_smul_add_smul_gradient_sq_div (fun y ↦ (hq0 y).le) hqi, hq1, mul_one,
+    hqd.lintegral_norm_smul_add_smul_gradient_sq_div hq0 hqi, hq1, mul_one,
     mul_add]
   rw [lintegral_add_right _ (hpm.ennreal_ofReal.mul_const _),
     lintegral_mul_const _ hpm.ennreal_ofReal, hp1, one_mul, locationFisherInformation_def p,
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   congr 1
   refine lintegral_congr fun y ↦ ?_
-  have := (hp0 y).ne'
-  rw [← ENNReal.ofReal_mul (hp0 y).le, ← ENNReal.ofReal_mul (sq_nonneg θ)]
+  rw [← ENNReal.ofReal_mul (hp0 y), ← ENNReal.ofReal_mul (sq_nonneg θ)]
   congr 1
-  simp only [norm_smul, norm_inv, Real.norm_eq_abs, abs_of_pos (hp0 y), mul_pow, sq_abs]
+  rcases (hp0 y).eq_or_lt with hp | hp
+  · simp [← hp, IsLocalMin.gradient_eq_zero (.of_forall fun x ↦ hp ▸ hp0 x)]
+  have := hp.ne'
+  simp only [norm_smul, norm_inv, Real.norm_eq_abs, abs_of_pos hp, mul_pow, sq_abs]
   field_simp
 
-/-- **Stam's weighted Fisher information inequality.** Let `p` and `q` be positive `C¹`
+/-- **Stam's weighted Fisher information inequality.** Let `p` and `q` be `C¹`
 probability densities on a finite-dimensional real inner product space, bounded and with bounded
 gradients. Then the density `p ⋆ q` of the sum of independent `X ∼ p` and `Y ∼ q` satisfies
 `J(p ⋆ q) ≤ θ² J(p) + (1 - θ)² J(q)` for every real `θ`. -/
 theorem locationFisherInformation_convolution_le {p q : F → ℝ} {Mp Mp' Mq Mq' : ℝ}
-    (hp0 : ∀ y, 0 < p y) (hq0 : ∀ y, 0 < q y) (hp1 : ∫⁻ y, ENNReal.ofReal (p y) = 1)
+    (hp0 : ∀ y, 0 ≤ p y) (hq0 : ∀ y, 0 ≤ q y) (hp1 : ∫⁻ y, ENNReal.ofReal (p y) = 1)
     (hq1 : ∫⁻ y, ENNReal.ofReal (q y) = 1) (hpd : ContDiff ℝ 1 p) (hqd : ContDiff ℝ 1 q)
     (hpM : ∀ y, |p y| ≤ Mp) (hp'M : ∀ y, ‖∇ p y‖ ≤ Mp') (hqM : ∀ y, |q y| ≤ Mq)
     (hq'M : ∀ y, ‖∇ q y‖ ≤ Mq') (θ : ℝ) :
@@ -165,11 +167,9 @@ theorem locationFisherInformation_convolution_le {p q : F → ℝ} {Mp Mp' Mq Mq
       ENNReal.ofReal (θ ^ 2) * locationFisherInformation p +
         ENNReal.ofReal ((1 - θ) ^ 2) * locationFisherInformation q := by
   have hpi : Integrable p := (lintegral_ofReal_ne_top_iff_integrable
-    hpd.continuous.aestronglyMeasurable (.of_forall fun y ↦ (hp0 y).le)).1
-    (hp1 ▸ ENNReal.one_ne_top)
+    hpd.continuous.aestronglyMeasurable (.of_forall hp0)).1 (hp1 ▸ ENNReal.one_ne_top)
   have hqi : Integrable q := (lintegral_ofReal_ne_top_iff_integrable
-    hqd.continuous.aestronglyMeasurable (.of_forall fun y ↦ (hq0 y).le)).1
-    (hq1 ▸ ENNReal.one_ne_top)
+    hqd.continuous.aestronglyMeasurable (.of_forall hq0)).1 (hq1 ▸ ENNReal.one_ne_top)
   -- `G y y' = p(y) q(y') ‖θ ∇ log p(y) + (1 - θ) ∇ log q(y')‖²`, written in Fisher form in `y'`.
   set G : F → F → ℝ≥0∞ := fun y y' ↦ ENNReal.ofReal (p y) *
     ENNReal.ofReal (‖q y' • θ • (p y)⁻¹ • ∇ p y + (1 - θ) • ∇ q y'‖ ^ 2 / q y') with hG_def
@@ -184,13 +184,14 @@ theorem locationFisherInformation_convolution_le {p q : F → ℝ} {Mp Mp' Mq Mq
       ENNReal.ofReal (‖∇ (p ⋆[mul ℝ ℝ] q) z‖ ^ 2 / (p ⋆[mul ℝ ℝ] q) z) ≤ ∫⁻ y, G y (z - y) := by
     refine (ofReal_norm_gradient_convolution_sq_div_le hp0 hq0 hpi hqi hpd hqd hpM hp'M hqM hq'M
       θ z).trans_eq (lintegral_congr fun y ↦ ?_)
-    have hq' := (hq0 (z - y)).ne'
     have hv : q (z - y) • (θ • (p y)⁻¹ • ∇ p y + (1 - θ) • (q (z - y))⁻¹ • ∇ q (z - y)) =
         q (z - y) • θ • (p y)⁻¹ • ∇ p y + (1 - θ) • ∇ q (z - y) := by
+      rcases (hq0 (z - y)).eq_or_lt with hq | hq
+      · simp [← hq, IsLocalMin.gradient_eq_zero (.of_forall fun x ↦ hq ▸ hq0 x)]
       rw [smul_add, smul_comm (q (z - y)) (1 - θ), smul_smul (q (z - y)) (q (z - y))⁻¹,
-        mul_inv_cancel₀ hq', one_smul]
+        mul_inv_cancel₀ hq.ne', one_smul]
     simp only [hG_def]
-    rw [← hv, norm_smul_sq_div, ← ENNReal.ofReal_mul (hp0 y).le, mul_assoc]
+    rw [← hv, norm_smul_sq_div, ← ENNReal.ofReal_mul (hp0 y), mul_assoc]
   calc locationFisherInformation (p ⋆[mul ℝ ℝ] q)
       = ∫⁻ z, ENNReal.ofReal (‖∇ (p ⋆[mul ℝ ℝ] q) z‖ ^ 2 / (p ⋆[mul ℝ ℝ] q) z) :=
         locationFisherInformation_def _
@@ -203,6 +204,57 @@ theorem locationFisherInformation_convolution_le {p q : F → ℝ} {Mp Mp' Mq Mq
           ENNReal.ofReal ((1 - θ) ^ 2) * locationFisherInformation q :=
         lintegral_lintegral_norm_smul_add_smul_gradient_sq_div hpd.continuous.measurable hp0 hp1
           (hqd.differentiable (by simp)) hq0 hq1 θ
+
+/-- Optimizing a weighted bound over the weight: if `R ≤ θ² A + (1 - θ)² B` in `[0, ∞]` for every
+real `θ`, then `1 / A + 1 / B ≤ 1 / R`. The weights `θ = 0` and `θ = 1` handle a zero or infinite
+`A` or `B`; otherwise `θ = B / (A + B)` gives `R ≤ A B / (A + B)`. -/
+private theorem inv_add_inv_le_inv_of_forall_le {A B R : ℝ≥0∞}
+    (h : ∀ θ : ℝ, R ≤ ENNReal.ofReal (θ ^ 2) * A + ENNReal.ofReal ((1 - θ) ^ 2) * B) :
+    A⁻¹ + B⁻¹ ≤ R⁻¹ := by
+  have h0 : R ≤ B := by simpa using h 0
+  have h1 : R ≤ A := by simpa using h 1
+  rcases eq_or_ne A 0 with rfl | hA0
+  · simp [nonpos_iff_eq_zero.1 h1]
+  rcases eq_or_ne B 0 with rfl | hB0
+  · simp [nonpos_iff_eq_zero.1 h0]
+  rcases eq_or_ne A ⊤ with rfl | hAt
+  · simpa using ENNReal.inv_le_inv.2 h0
+  rcases eq_or_ne B ⊤ with rfl | hBt
+  · simpa using ENNReal.inv_le_inv.2 h1
+  obtain ⟨a, ha, rfl⟩ : ∃ a : ℝ, 0 < a ∧ A = ENNReal.ofReal a :=
+    ⟨_, ENNReal.toReal_pos hA0 hAt, (ENNReal.ofReal_toReal hAt).symm⟩
+  obtain ⟨b, hb, rfl⟩ : ∃ b : ℝ, 0 < b ∧ B = ENNReal.ofReal b :=
+    ⟨_, ENNReal.toReal_pos hB0 hBt, (ENNReal.ofReal_toReal hBt).symm⟩
+  have hθ := h (b / (a + b))
+  have hval : ENNReal.ofReal ((b / (a + b)) ^ 2) * ENNReal.ofReal a +
+      ENNReal.ofReal ((1 - b / (a + b)) ^ 2) * ENNReal.ofReal b =
+        ENNReal.ofReal (a * b / (a + b)) := by
+    rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
+      ← ENNReal.ofReal_add (by positivity) (by positivity)]
+    congr 1
+    field_simp
+    ring
+  rw [hval] at hθ
+  rw [← ENNReal.ofReal_inv_of_pos ha, ← ENNReal.ofReal_inv_of_pos hb,
+    ← ENNReal.ofReal_add (by positivity) (by positivity)]
+  refine le_of_eq_of_le ?_ (ENNReal.inv_le_inv.2 hθ)
+  rw [← ENNReal.ofReal_inv_of_pos (by positivity)]
+  congr 1
+  field_simp
+  ring
+
+/-- **Stam's inequality.** Under the hypotheses of
+`TauCeti.locationFisherInformation_convolution_le`, the Fisher informations of `p`, `q` and of
+the density `p ⋆ q` of the sum satisfy `1 / J(p) + 1 / J(q) ≤ 1 / J(p ⋆ q)` in `[0, ∞]`. -/
+theorem inv_locationFisherInformation_add_inv_le_inv_convolution {p q : F → ℝ}
+    {Mp Mp' Mq Mq' : ℝ} (hp0 : ∀ y, 0 ≤ p y) (hq0 : ∀ y, 0 ≤ q y)
+    (hp1 : ∫⁻ y, ENNReal.ofReal (p y) = 1) (hq1 : ∫⁻ y, ENNReal.ofReal (q y) = 1)
+    (hpd : ContDiff ℝ 1 p) (hqd : ContDiff ℝ 1 q) (hpM : ∀ y, |p y| ≤ Mp)
+    (hp'M : ∀ y, ‖∇ p y‖ ≤ Mp') (hqM : ∀ y, |q y| ≤ Mq) (hq'M : ∀ y, ‖∇ q y‖ ≤ Mq') :
+    (locationFisherInformation p)⁻¹ + (locationFisherInformation q)⁻¹ ≤
+      (locationFisherInformation (p ⋆[mul ℝ ℝ] q))⁻¹ :=
+  inv_add_inv_le_inv_of_forall_le
+    (locationFisherInformation_convolution_le hp0 hq0 hp1 hq1 hpd hqd hpM hp'M hqM hq'M)
 
 end General
 
@@ -232,8 +284,8 @@ theorem locationFisherInformation_smoothedDensity_conv_le {c : ℝ} (hs : 0 < s)
   obtain ⟨Mp, Cp, hMp, hCp⟩ := exists_bound_smoothedDensity μ c √s
   obtain ⟨Mq, Cq, hMq, hCq⟩ := exists_bound_smoothedDensity ν c √u
   rw [smoothedDensity_conv_eq_convolution hs hu]
-  exact locationFisherInformation_convolution_le (smoothedDensity_pos hs')
-    (smoothedDensity_pos hu') (by rw [lintegral_ofReal_smoothedDensity hs', measure_univ])
+  exact locationFisherInformation_convolution_le (smoothedDensity_nonneg _ _ _)
+    (smoothedDensity_nonneg _ _ _) (by rw [lintegral_ofReal_smoothedDensity hs', measure_univ])
     (by rw [lintegral_ofReal_smoothedDensity hu', measure_univ])
     ((contDiff_smoothedDensity hs').of_le (by simp))
     ((contDiff_smoothedDensity hu').of_le (by simp))
@@ -242,53 +294,19 @@ theorem locationFisherInformation_smoothedDensity_conv_le {c : ℝ} (hs : 0 < s)
     (fun y ↦ (Real.norm_eq_abs _).symm.trans_le (hMq y))
     (fun y ↦ (norm_gradient_eq_norm_fderiv _ _).trans_le (hCq y)) θ
 
-/-- **Stam's inequality.** Let `μ`, `ν` be probability measures and `s, u > 0`, and let `p`, `q`,
-`r` be the densities of `X + √s Z₁`, `Y + √u Z₂` and their sum `(X + Y) + √(s + u) Z`. Then
+/-- **Stam's inequality for smoothed laws.** Let `μ`, `ν` be probability measures, `c` a signal
+level and `s, u > 0`, and let `p`, `q`, `r` be the densities of `c • X + √s • Z₁`,
+`c • Y + √u • Z₂` and their sum `c • (X + Y) + √(s + u) • Z`. Then
 
 `1 / J(p) + 1 / J(q) ≤ 1 / J(r)`
 
 in `[0, ∞]`. In positive dimension the three Fisher informations are positive and finite; in
 dimension `0` they vanish and both sides are `∞`. -/
-theorem inv_locationFisherInformation_smoothedDensity_add_le (hs : 0 < s) (hu : 0 < u) :
-    (locationFisherInformation (smoothedDensity μ 1 √s))⁻¹ +
-        (locationFisherInformation (smoothedDensity ν 1 √u))⁻¹ ≤
-      (locationFisherInformation (smoothedDensity (μ ∗ ν) 1 √(s + u)))⁻¹ := by
-  have hs' : √s ≠ 0 := Real.sqrt_ne_zero'.2 hs
-  have hu' : √u ≠ 0 := Real.sqrt_ne_zero'.2 hu
-  cases isEmpty_or_nonempty ι with
-  | inl _ =>
-    have h0 (f : EuclideanSpace ℝ ι → ℝ) : locationFisherInformation f = 0 := by
-      have hf (y : EuclideanSpace ℝ ι) : ∇ f y = 0 := Subsingleton.elim _ _
-      simp [locationFisherInformation_def, hf]
-    simp [h0]
-  | inr _ =>
-    -- In positive dimension each Fisher information is a positive real number.
-    have hJ (μ₀ : Measure (EuclideanSpace ℝ ι)) [IsProbabilityMeasure μ₀] {a : ℝ} (ha : a ≠ 0) :
-        ∃ A : ℝ, 0 < A ∧ locationFisherInformation (smoothedDensity μ₀ 1 a) = ENNReal.ofReal A :=
-      ⟨_, ENNReal.toReal_pos (locationFisherInformation_smoothedDensity_pos ha).ne'
-        (locationFisherInformation_smoothedDensity_ne_top ha),
-        (ENNReal.ofReal_toReal (locationFisherInformation_smoothedDensity_ne_top ha)).symm⟩
-    obtain ⟨A, hA, ha⟩ := hJ μ hs'
-    obtain ⟨B, hB, hb⟩ := hJ ν hu'
-    -- The weighted inequality with the optimal weight `θ = B / (A + B)`.
-    have h := locationFisherInformation_smoothedDensity_conv_le (μ := μ) (ν := ν) (c := 1) hs hu
-      (B / (A + B))
-    have hval : ENNReal.ofReal ((B / (A + B)) ^ 2) * ENNReal.ofReal A +
-        ENNReal.ofReal ((1 - B / (A + B)) ^ 2) * ENNReal.ofReal B =
-          ENNReal.ofReal (A * B / (A + B)) := by
-      rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-        ← ENNReal.ofReal_add (by positivity) (by positivity)]
-      congr 1
-      field_simp
-      ring
-    rw [ha, hb, hval] at h
-    rw [ha, hb, ← ENNReal.ofReal_inv_of_pos hA, ← ENNReal.ofReal_inv_of_pos hB,
-      ← ENNReal.ofReal_add (by positivity) (by positivity)]
-    refine le_of_eq_of_le ?_ (ENNReal.inv_le_inv.2 h)
-    rw [← ENNReal.ofReal_inv_of_pos (by positivity)]
-    congr 1
-    field_simp
-    ring
+theorem inv_locationFisherInformation_smoothedDensity_add_le {c : ℝ} (hs : 0 < s) (hu : 0 < u) :
+    (locationFisherInformation (smoothedDensity μ c √s))⁻¹ +
+        (locationFisherInformation (smoothedDensity ν c √u))⁻¹ ≤
+      (locationFisherInformation (smoothedDensity (μ ∗ ν) c √(s + u)))⁻¹ :=
+  inv_add_inv_le_inv_of_forall_le (locationFisherInformation_smoothedDensity_conv_le hs hu)
 
 end Smoothed
 
