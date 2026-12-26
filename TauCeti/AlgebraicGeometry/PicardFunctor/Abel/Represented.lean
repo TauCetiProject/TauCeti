@@ -151,10 +151,11 @@ private def basePointClass (T : (Over S)ᵒᵖ) :
     ⟨_, graphDivisor_basePoint_pow_mem_relativeEffectiveCartierDegreeSubfunctor_obj f hx₀ d T⟩)
 
 private theorem map_basePointClass_val {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T') :
-    (relativePicardFppfSheaf f).obj.map φ (basePointClass f hx₀ d T).val =
+    ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map φ (basePointClass f hx₀ d T).val =
       (basePointClass f hx₀ d T').val := by
-  rw [basePointClass, relativePicardFppfSheaf_map_abelMapOfDegreeToPicardDegreeFppf_app,
-    relativeEffectiveCartierDegreeSubfunctor_map_pow_basePoint, basePointClass]
+  rw [basePointClass, basePointClass,
+    ← relativeEffectiveCartierDegreeSubfunctor_map_pow_basePoint f hx₀ d φ]
+  exact relativePicardFppfSheaf_map_abelMapOfDegreeToPicardDegreeFppf_app f φ _
 
 /-- A section `x₀` of `f` turns a representing object `J` of the degree-zero part of the Picard
 functor into a representing object of the degree-`d` part, in such a way that the normalized

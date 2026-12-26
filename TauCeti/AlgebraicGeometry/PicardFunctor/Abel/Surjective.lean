@@ -113,13 +113,13 @@ theorem mem_range_abelMapOfDegreeToPicardDegreeFppf_app_iff {d : ℕ}
     have hE := ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp
       E.val.property).isEffectiveCartier
     rw [abelMapOfDegreeToPicardDegreeFppf_app_val, abelMap_app_apply,
-      relativePicardToFppfSheafOfMul_app_mk] at hL
+      relativePicardToFppfSheafOfMul_app_mk, divisorBundleClass_def] at hL
     -- Line bundles on `Spec K` are trivial, so the quotient by `Pic(Spec K)` is injective.
     obtain ⟨c, hc⟩ := QuotientGroup.eq.mp ((relativePicardAddPresheafMk_eq_iff f _ _ _).mp
       (relativePicardToFppfSheaf_app_injective f g hL))
     rw [Subsingleton.elim (α := LineBundleClass (Spec (.of K))) c 1, map_one] at hc
     obtain ⟨s, hs, -⟩ := (L.exists_ne_zero_zeroIdealSheaf_eq_iff _).mpr
-      ⟨hE, by rw [← inv_mul_eq_one.mp hc.symm, divisorBundleClass_def, inv_inv]⟩
+      ⟨hE, by rw [inv_mul_eq_one.mp hc.symm, inv_inv]⟩
     exact ⟨s, hs⟩
   · rintro ⟨s, hs⟩
     have hdeg : L.eulerDegree K = d := by
