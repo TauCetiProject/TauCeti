@@ -34,18 +34,22 @@ derivative of the inclusion `ι : Circle → ℂ`, read as a real number by
 adjoint action (`ContinuousMonoidHom.groupLieAlgebraWeight_adjointContinuousLinearMap`). These are
 the hypotheses under which a connection on a principal `G`-bundle `P` induces a Hermitian
 connection on the line bundle `P ×_G ℂ_χ`, whose curvature is the image of the curvature of the
-connection under `L`.
+connection under `L`. The formula holds on every complex normed space on which `G` acts through `χ`
+(`ContinuousMonoidHom.fundamentalLinearMap_apply_eq_groupLieAlgebraWeight_smul`).
 
 ## Main results
 
 * `TauCeti.CharacterLine.instContMDiffSMul`: the action of a Lie group on the line of a continuous
   character is smooth.
-* `TauCeti.fundamentalLinearMap_characterLine_apply`: the infinitesimal action is
-  `ξ ↦ Im (ι_* (dχ ξ)) • i`.
+* `ContinuousMonoidHom.fundamentalLinearMap_apply_eq_groupLieAlgebraWeight_smul`: if `G` acts on a
+  complex normed space through `χ`, the infinitesimal action is `ξ ↦ Im (ι_* (dχ ξ)) • i`.
+* `TauCeti.fundamentalLinearMap_characterLine_apply`: the case of the line of `χ`.
 * `ContinuousMonoidHom.groupLieAlgebraWeight_leftInvariantDerivationEquivGroupLieAlgebra`,
   `ContinuousMonoidHom.groupLieAlgebraWeight_apply_eq_lieWeight`: on a Lie group, the real weight
   `ξ ↦ Im (ι_* (dχ ξ))` of a character `χ` is its weight `ContinuousMonoidHom.lieWeight χ`, read on
   `T₁G`.
+* `ContinuousMonoidHom.groupLieAlgebraWeight_id_apply`: the weight of the identity character of the
+  circle is `ξ ↦ Im (ι_* ξ)`.
 * `ContinuousMonoidHom.groupLieAlgebraWeight_id_circleExpGenerator`: the weight of the identity
   character of the circle is one at the generator of `Circle.exp`.
 * `ContinuousMonoidHom.groupLieAlgebraWeight_adjointContinuousLinearMap`: the real weight
@@ -68,6 +72,31 @@ attribute [local instance] finrank_real_complex_fact'
 namespace ContinuousMonoidHom
 
 open TauCeti
+
+section Action
+
+variable {EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
+  [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} {G : Type*} [TopologicalSpace G]
+  [ChartedSpace HG G] [Group G] [LieGroup IG ∞ G]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace ℂ V] [IsScalarTower ℝ ℂ V]
+  [DistribMulAction G V] [SMulCommClass G ℝ V] [ContMDiffSMul IG 𝓘(ℝ, V) 1 G V]
+
+/-- **The infinitesimal action through a character.** Let `G` act on a complex normed space `V`
+through a continuous character `χ : G → U(1)`, `g • v = χ(g) v`. The element `ξ` of the Lie algebra
+of `G` acts by `v ↦ Im (ι_* (dχ ξ)) • i v`, where `dχ ξ` is its image under the differential of `χ`
+at the identity and `ι_*` reads the Lie algebra of the circle in `ℂ`. -/
+theorem fundamentalLinearMap_apply_eq_groupLieAlgebraWeight_smul (χ : G →ₜ* Circle)
+    (hsmul : ∀ (g : G) (v : V), g • v = χ g • v) (ξ : GroupLieAlgebra IG G) (v : V) :
+    fundamentalLinearMap IG G V ξ v = χ.groupLieAlgebraWeight IG ξ • (Complex.I • v) := by
+  -- `G` acts through `χ` and the circle acts on `V` by complex multiplication, so `ξ` acts as
+  -- `dχ ξ` does, by multiplication by `ι_* (dχ ξ) = Im (ι_* (dχ ξ)) i`.
+  have hχ : MDifferentiableAt IG (𝓡 1) χ 1 :=
+    (Lie.contMDiff_of_continuous_monoidHom χ (map_continuous χ)).mdifferentiableAt (by simp)
+  rw [← MonoidHom.fundamentalLinearMap_groupLieAlgebraMap (χ : G →* Circle) hχ hsmul,
+    fundamentalLinearMap_circle_apply, mvfderiv_coe_circle_eq_smul_I, smul_assoc,
+    groupLieAlgebraWeight_apply]
+
+end Action
 
 variable {EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
   [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} {G : Type*} [TopologicalSpace G]
@@ -110,6 +139,13 @@ theorem groupLieAlgebraWeight_apply_eq_lieWeight (χ : G →ₜ* Circle)
   rw [← groupLieAlgebraWeight_leftInvariantDerivationEquivGroupLieAlgebra,
     LinearEquiv.apply_symm_apply]
 
+/-- The real weight of the identity character of the circle is `ξ ↦ Im (ι_* ξ)`. -/
+@[simp]
+theorem groupLieAlgebraWeight_id_apply (ξ : GroupLieAlgebra (𝓡 1) Circle) :
+    (ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1) ξ = imCircleLieAlgebra ξ :=
+  (groupLieAlgebraWeight_apply _ ξ).trans (congrArg imCircleLieAlgebra
+    (DFunLike.congr_fun (MonoidHom.groupLieAlgebraMap_id (I := 𝓡 1) (G := Circle)) ξ))
+
 /-- **The weight of the identity character of the circle is one at the generator**: the real
 weight of `ContinuousMonoidHom.id Circle` takes the value `1` at the generator `circleExpGenerator`
 of `t ↦ Circle.exp t`, read in `T₁S¹`. -/
@@ -151,15 +187,8 @@ differential of `χ` at the identity and `ι_*` reads the Lie algebra of the cir
 theorem fundamentalLinearMap_characterLine_apply [FiniteDimensional ℝ EG] [LieGroup IG ∞ G]
     (ξ : GroupLieAlgebra IG G) (w : CharacterLine χ) :
     fundamentalLinearMap IG G (CharacterLine χ) ξ w =
-      χ.groupLieAlgebraWeight IG ξ • (Complex.I • w) := by
-  -- `G` acts through `χ` and the circle acts on the complex line by multiplication, so `ξ` acts as
-  -- `dχ ξ` does, by multiplication by `ι_* (dχ ξ) = Im (ι_* (dχ ξ)) i`.
-  have hχ : MDifferentiableAt IG (𝓡 1) χ 1 :=
-    (Lie.contMDiff_of_continuous_monoidHom χ (map_continuous χ)).mdifferentiableAt (by simp)
-  rw [← MonoidHom.fundamentalLinearMap_groupLieAlgebraMap (χ : G →* Circle) hχ
-      (fun g w ↦ by rw [CharacterLine.smul_eq_circle_smul, MonoidHom.coe_ofClass]),
-    fundamentalLinearMap_circle_apply, mvfderiv_coe_circle_eq_smul_I, smul_assoc,
-    ContinuousMonoidHom.groupLieAlgebraWeight_apply]
+      χ.groupLieAlgebraWeight IG ξ • (Complex.I • w) :=
+  χ.fundamentalLinearMap_apply_eq_groupLieAlgebraWeight_smul CharacterLine.smul_eq_circle_smul ξ w
 
 end TauCeti
 

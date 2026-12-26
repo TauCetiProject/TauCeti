@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.Predictable
-public import Mathlib.Probability.Process.Stopping
-public import Mathlib.Topology.Order.Cadlag
+public import TauCeti.Probability.Process.SingleJump.Basic
 import Mathlib.MeasureTheory.Function.Holder
+import TauCeti.Analysis.Normed.Group.Indicator
 import TauCeti.Data.Finsupp.Single
+import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Probability.Process.Predictable.Basic
-import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.LeftRightLim
 
 /-!
@@ -48,6 +48,7 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.integral B V X`: the elementary integral `V ●[B] X`.
 * `TauCeti.SimpleProcess.integralEval V X`: the elementary integral `V ●L X` of an
   operator-valued simple process, paired with `X` by evaluation.
+* `TauCeti.SimpleProcess.ofFamily I a b c`: the simple process `∑ i ∈ I, c i 1_{(a i, b i]}`.
 * `TauCeti.SimpleProcess.ofNat`: on `ℕ`, the simple process of a sequence of heights on the
   intervals `(k, k + 1]`.
 
@@ -57,16 +58,23 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.integral_add_left`, `integral_add_right`, …: the elementary integral is
   bilinear in the simple process and in the integrator.
 * `TauCeti.SimpleProcess.integral_ite_le_apply`: the elementary integral against a process with one
-  jump `ξ` at a time `s > ⊥` is `1_{s ≤ t} B (V s) ξ`.
+  jump `ξ` at a time `s > ⊥` is `1_{s ≤ t} B (V s) ξ`;
+  `TauCeti.SimpleProcess.integral_singleJump` is the version for `MeasureTheory.singleJump`.
 * `TauCeti.SimpleProcess.integral_apply_congr`: `(V ●[B] X) t ω` depends only on the path of `X`
   at `ω` up to time `t`.
+* `TauCeti.SimpleProcess.integral_apply_eq_of_sub_bot`: it depends only on the increments of that
+  path from `⊥`.
 * `TauCeti.SimpleProcess.integral_apply_sub_integral_apply_eq_sum`: the increments of the elementary
   integral over `(s, t]` only involve the increments of `X` inside `(s, t]`.
-* `TauCeti.SimpleProcess.stoppedProcess_integral`: the elementary integral commutes with
-  stopping at any random time.
+* `TauCeti.SimpleProcess.stoppedProcess_integral`, `TauCeti.SimpleProcess.stopIndicator_integral`:
+  the elementary integral commutes with stopping at any random time `τ`, with or without the
+  indicator of `{⊥ < τ}`.
 * `TauCeti.SimpleProcess.stronglyAdapted_integral`,
   `TauCeti.SimpleProcess.isRightContinuous_integral`: the elementary integral of an adapted
   (resp. right-continuous) process is adapted (resp. right-continuous).
+* `TauCeti.SimpleProcess.aemeasurable_iSup_lt_eNorm_integral_sq`: against a right-continuous
+  process, the supremum of the squared norm of the elementary integral strictly before a stopping
+  time is almost everywhere measurable.
 * `TauCeti.SimpleProcess.tendsto_nhdsLT_integral`: if the path of `X` tends to `l` from the left of
   `t`, the path of `V ●[B] X` tends to `(V ●[B] X) t ω - B (V t ω) (X t ω - l)`.
 * `TauCeti.SimpleProcess.isCadlag_integral`, `TauCeti.SimpleProcess.continuous_integral`: the
@@ -76,6 +84,8 @@ semimartingales extend.
   `(V ●[B] X) t`; `TauCeti.SimpleProcess.integrable_integral_apply` is the case `p = 1`, and
   `TauCeti.SimpleProcess.memLp_integral_apply_sub` is the version for increments.
 * `TauCeti.SimpleProcess.isStronglyPredictable`: simple processes are strongly predictable.
+* `TauCeti.SimpleProcess.integral_ofFamily_apply`: the elementary integral of `ofFamily I a b c` is
+  `∑ i ∈ I, B (c i) (X (b i ∧ t) - X (a i ∧ t))`.
 * `TauCeti.SimpleProcess.integral_apply_eq_sum_range`: on `ℕ`, the elementary integral at time `t`
   is `∑_{k < t} B (V (k + 1)) (X (k + 1) - X k)`.
 * `TauCeti.SimpleProcess.integral_ofNat_apply`: on `ℕ`, the elementary integral is the discrete
@@ -83,6 +93,8 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.integral_real_ofNat`, `integral_real_ofNat_apply`,
   `integral_real_ofNat_apply_self`: for real heights and a real integrator, this is the transform
   `∑_{k < min n t} W (k + 1) (X (k + 1) - X k)` of `MeasureTheory.Submartingale.sum_mul_sub'`.
+* `TauCeti.SimpleProcess.exists_eq_sum_indicator_and_norm_le_of_disjoint`: heights held up to a
+  common time, with pairwise disjoint supports, form a simple process with the same bound.
 
 ## References
 
@@ -96,7 +108,9 @@ The definitions of `SimpleProcess`, of its vector space structure, of `toFun`, `
 `BrownianMotion/StochasticIntegral/SimpleProcess.lean`, by Rémy Degenne and Thomas Zhu. Here the
 integral is written with `min` rather than with a process stopped at a constant time, and the
 heights of `ofNat` are a finite sum of single intervals. The statements and proofs about them
-were written for this file from the mathematics.
+were written for this file from the mathematics. The definition `ofFamily` and the lemmas about it
+are adapted from the file `BrownianMotion/BichtelerDellacherie/Grid.lean` of the same commit, by
+Rémy Degenne.
 
 The same repository has prior formalizations, by Rémy Degenne, of properties of the elementary
 integral: `BrownianMotion/StochasticIntegral/ElementaryIntegralJump.lean` proves the existence of
@@ -351,6 +365,70 @@ theorem exists_norm_coe_le (V : SimpleProcess E 𝓕) : ∃ C, ∀ t ω, ‖V t 
     exact Finset.sum_le_card_nsmul _ _ _ fun p _ ↦
       (norm_indicator_le_norm_self _ _).trans (h p ω)
 
+/-! ### The simple process of a finite family of intervals -/
+
+section OfFamily
+
+variable {κ : Type*}
+
+/-- The simple process `∑ i ∈ I, c i 1_{(a i, b i]}` of a finite family of intervals, with value `0`
+at `⊥`, for uniformly bounded heights `c i` known at time `a i`. The heights of overlapping
+intervals add up. -/
+def ofFamily (I : Finset κ) (a b : κ → ι) (c : κ → Ω → E) (hab : ∀ i ∈ I, a i ≤ b i)
+    (hc : ∀ i ∈ I, StronglyMeasurable[𝓕 (a i)] (c i)) (hC : ∃ C, ∀ i ∈ I, ∀ ω, ‖c i ω‖ ≤ C) :
+    SimpleProcess E 𝓕 where
+  valueBot := 0
+  value := ∑ i ∈ I, Finsupp.single (a i, b i) (c i)
+  le_of_mem_support_value p hp := by
+    classical
+    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 (Finsupp.support_finsetSum_single_subset _ _ _ hp)
+    exact hab i hi
+  stronglyMeasurable_valueBot := stronglyMeasurable_zero
+  stronglyMeasurable_value' p _ := by
+    classical
+    rw [_root_.sum_apply]
+    refine Finset.stronglyMeasurable_sum _ fun i hi ↦ ?_
+    rw [Finsupp.single_apply]
+    split_ifs with h
+    · exact h ▸ hc i hi
+    · exact stronglyMeasurable_zero
+  bounded_valueBot := ⟨0, by simp⟩
+  bounded_value := by
+    classical
+    obtain ⟨C, hC⟩ := hC
+    refine ⟨∑ _i ∈ I, max 0 C, fun p _ ω ↦ ?_⟩
+    rw [_root_.sum_apply, Finset.sum_apply]
+    refine norm_sum_le_of_le _ fun i hi ↦ ?_
+    rw [Finsupp.single_apply]
+    split_ifs
+    · exact (hC i hi ω).trans (le_max_right _ _)
+    · simp
+
+variable {I : Finset κ} {a b : κ → ι} {c : κ → Ω → E} (hab : ∀ i ∈ I, a i ≤ b i)
+  (hc : ∀ i ∈ I, StronglyMeasurable[𝓕 (a i)] (c i)) (hC : ∃ C, ∀ i ∈ I, ∀ ω, ‖c i ω‖ ≤ C)
+
+@[simp] theorem valueBot_ofFamily : (ofFamily I a b c hab hc hC).valueBot = 0 := (rfl)
+
+@[simp] theorem value_ofFamily :
+    (ofFamily I a b c hab hc hC).value = ∑ i ∈ I, Finsupp.single (a i, b i) (c i) := (rfl)
+
+/-- The intervals of `ofFamily I a b c` are among the intervals `(a i, b i]`. -/
+theorem exists_eq_of_mem_support_ofFamily {p : ι × ι}
+    (hp : p ∈ (ofFamily I a b c hab hc hC).value.support) : ∃ i ∈ I, (a i, b i) = p := by
+  classical
+  exact Finset.mem_image.1 (Finsupp.support_finsetSum_single_subset _ _ _ hp)
+
+/-- The process of `ofFamily I a b c` is `∑ i ∈ I, c i 1_{(a i, b i]}`. -/
+theorem ofFamily_apply (t : ι) (ω : Ω) :
+    ofFamily I a b c hab hc hC t ω =
+      ∑ i ∈ I, (Set.Ioc (a i) (b i)).indicator (fun _ ↦ c i ω) t := by
+  simp only [coe_apply, valueBot_ofFamily, Pi.zero_apply, Set.indicator_zero, zero_add]
+  exact Finsupp.sum_finsetSum_single_index (a := fun i ↦ (a i, b i)) (m := c)
+    (g := fun p v ↦ (Set.Ioc p.1 p.2).indicator (fun _ ↦ v ω) t) (fun _ ↦ by simp)
+    fun _ _ _ ↦ congrFun (Set.indicator_add _ _ _) _
+
+end OfFamily
+
 /-! ### Pasting along an event -/
 
 section Piecewise
@@ -565,12 +643,30 @@ theorem integral_ite_le_apply (V : SimpleProcess E 𝓕) {s : ι} (hs : ⊥ < s)
     · simp [h1, hst, not_lt.1 h1, (not_lt.1 h1).trans hle]
   · simp [hst]
 
+/-- The elementary integral against a process with a single jump `ξ` at a deterministic time `s > ⊥`
+is the process with the single jump `B (V s) ξ` at `s`. -/
+theorem integral_singleJump (V : SimpleProcess E 𝓕) {s : ι} (hs : ⊥ < s) (ξ : Ω → F) :
+    (V ●[B] singleJump (fun _ ↦ (s : WithTop ι)) ξ) =
+      singleJump (fun _ ↦ (s : WithTop ι)) fun ω ↦ B (V s ω) (ξ ω) := by
+  have h : singleJump (fun _ ↦ (s : WithTop ι)) ξ = fun t ω ↦ if s ≤ t then ξ ω else 0 := by
+    ext t ω
+    simp [singleJump_apply]
+  ext t ω
+  simp [h, V.integral_ite_le_apply hs, singleJump_apply]
+
 /-! #### Pathwise dependence -/
 
 /-- `(V ●[B] X) t ω` depends only on the path of `X` at `ω` on `[⊥, t]`. -/
 theorem integral_apply_congr (V : SimpleProcess E 𝓕) {X Y : ι → Ω → F} {t : ι} {ω : Ω}
     (h : ∀ s ≤ t, X s ω = Y s ω) : (V ●[B] X) t ω = (V ●[B] Y) t ω := by
   simp only [integral_apply, h _ (min_le_right _ t)]
+
+/-- `(V ●[B] X) t ω` depends only on the increments from `⊥` of the path of `X` at `ω` on
+`[⊥, t]`. -/
+theorem integral_apply_eq_of_sub_bot (V : SimpleProcess E 𝓕) {X Y : ι → Ω → F} {t : ι} {ω : Ω}
+    (h : ∀ s ≤ t, X s ω - X ⊥ ω = Y s ω - Y ⊥ ω) : (V ●[B] X) t ω = (V ●[B] Y) t ω := by
+  rw [← integral_sub_const_right V X (X ⊥), ← integral_sub_const_right V Y (Y ⊥)]
+  exact V.integral_apply_congr h
 
 /-- The increment of the elementary integral over `(s, t]` is the sum, over the intervals
 `(a, b]` of `V`, of the heights paired with the increments of `X` between `s ⊔ (a ⊓ t)` and
@@ -609,6 +705,19 @@ theorem stoppedProcess_integral (V : SimpleProcess E 𝓕) (X : ι → Ω → F)
   | top => simp only [WithTop.untopD_coe, min_top_right]
   | coe s => simp only [← WithTop.coe_min, WithTop.untopD_coe, min_assoc]
 
+/-- The elementary integral commutes with `stopIndicator τ`, for any random time `τ`:
+`1_{τ > ⊥} (V ●[B] X)^τ = V ●[B] (1_{τ > ⊥} X^τ)`. -/
+theorem stopIndicator_integral (V : SimpleProcess E 𝓕) (X : ι → Ω → F) (τ : Ω → WithTop ι) :
+    stopIndicator τ (V ●[B] X) = (V ●[B] stopIndicator τ X) := by
+  ext t ω
+  simp only [stopIndicator_eq_indicator', stoppedProcess_integral]
+  by_cases hω : ω ∈ {ω | ⊥ < τ ω}
+  · rw [Set.indicator_of_mem hω]
+    exact V.integral_apply_congr fun s _ ↦ (Set.indicator_of_mem hω _).symm
+  · rw [Set.indicator_of_notMem hω]
+    simp only [integral_apply, Set.indicator_of_notMem hω, sub_self, map_zero,
+      Finset.sum_const_zero]
+
 /-! #### Measurability and path regularity -/
 
 /-- The elementary integral at time `t`, as a finite sum of random variables. -/
@@ -624,6 +733,14 @@ theorem stronglyMeasurable_integral (V : SimpleProcess E 𝓕) {X : ι → Ω �
   rw [integral_eq_sum]
   exact Finset.stronglyMeasurable_sum _ fun p _ ↦ B.continuous₂.comp_stronglyMeasurable
     (((V.stronglyMeasurable_value p).mono (𝓕.le _)).prodMk ((hX _).sub (hX _)))
+
+/-- If every `X t` is almost everywhere strongly measurable, so is every `(V ●[B] X) t`. -/
+theorem aestronglyMeasurable_integral (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {P : Measure Ω}
+    (hX : ∀ t, AEStronglyMeasurable (X t) P) (t : ι) :
+    AEStronglyMeasurable ((V ●[B] X) t) P := by
+  rw [integral_eq_sum]
+  exact Finset.aestronglyMeasurable_sum _ fun p _ ↦ B.aestronglyMeasurable_comp₂
+    ((V.stronglyMeasurable_value p).mono (𝓕.le _)).aestronglyMeasurable ((hX _).sub (hX _))
 
 /-- The elementary integral of a strongly adapted process is strongly adapted. -/
 theorem stronglyAdapted_integral (V : SimpleProcess E 𝓕) {X : ι → Ω → F}
@@ -651,6 +768,20 @@ theorem isRightContinuous_integral [TopologicalSpace ι] [OrderClosedTopology ι
   simp only [integral_apply]
   exact tendsto_finsetSum _ fun p _ ↦
     ((hmin p.2).sub (hmin p.1)).continuous_comp (B (V.value p ω)).continuous t
+
+/-- Let `X` have almost surely right-continuous paths and almost everywhere strongly measurable
+values. The supremum, strictly before a stopping time, of the squared norm of an elementary integral
+against `X` is almost everywhere measurable. -/
+theorem aemeasurable_iSup_lt_eNorm_integral_sq [TopologicalSpace ι] [OrderTopology ι]
+    [SecondCountableTopology ι] (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {P : Measure Ω}
+    (hX : ∀ t, AEStronglyMeasurable (X t) P) (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω))
+    {τ : Ω → WithTop ι} (hτ : IsStoppingTime 𝓕 τ) :
+    AEMeasurable (fun ω ↦ ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), ‖(V ●[B] X) t ω‖ₑ ^ 2) P := by
+  refine aemeasurable_iSup_lt (fun t ↦ (V.aestronglyMeasurable_integral hX t).eNorm.pow_const 2) ?_
+    fun t ↦ (𝓕.le t _ (hτ.measurableSet_gt t)).nullMeasurableSet
+  filter_upwards [hX_rc] with ω hω t _
+  exact (V.isRightContinuous_integral hω).continuous_comp
+    ((ENNReal.continuous_pow 2).comp continuous_eNorm) t
 
 /-- **Left limits of the elementary integral.** If the path of `X` at `ω` tends to `l` from the
 left of `t`, then the path of `V ●[B] X` at `ω` tends to `(V ●[B] X) t ω - B (V t ω) (X t ω - l)`
@@ -760,6 +891,75 @@ theorem isStronglyPredictable (V : SimpleProcess E 𝓕) : IsStronglyPredictable
       fun _ hA ↦ measurableSet_predictable_singleton_bot_prod hA).add
     (Finset.stronglyMeasurable_sum _ fun q _ ↦
       𝓕.stronglyMeasurable_indicator_Ioc_predictable q.1 q.2 (V.stronglyMeasurable_value q))
+
+/-! ### Heights held up to a common time -/
+
+/-- **The simple process of disjoint heights.** Hold finitely many heights `v d`, each known at time
+`d`, over the intervals `(d, T]`. If their supports are pairwise disjoint, a common bound `K` of the
+heights also bounds the simple process they form, although its intervals overlap. Its
+elementary integrals are the sums of the heights paired with the increments of the integrator. -/
+theorem exists_eq_sum_indicator_and_norm_le_of_disjoint {D : Finset ι} {T : ι}
+    (hDT : ∀ d ∈ D, d ≤ T) {v : ι → Ω → E} (hv : ∀ d ∈ D, StronglyMeasurable[𝓕 d] (v d))
+    {K : ℝ} (hK : 0 ≤ K) (hvK : ∀ d ∈ D, ∀ ω, ‖v d ω‖ ≤ K)
+    (hdisj : (D : Set ι).PairwiseDisjoint fun d ↦ Function.support (v d)) :
+    ∃ V : SimpleProcess E 𝓕,
+      (∀ t ω, V t ω = ∑ d ∈ D, (Set.Ioc d T).indicator (fun _ ↦ v d ω) t) ∧
+      (∀ t ω, ‖V t ω‖ ≤ K) ∧
+      ∀ (B : E →L[ℝ] F →L[ℝ] G) (X : ι → Ω → F) (t : ι) (ω : Ω),
+        (V ●[B] X) t ω = ∑ d ∈ D, B (v d ω) (X (min T t) ω - X (min d t) ω) := by
+  classical
+  let e : ι ↪ ι × ι := ⟨fun d ↦ (d, T), Prod.mk_left_injective T⟩
+  let f : ι × ι →₀ Ω → E := (Finsupp.indicator D fun d _ ↦ v d).embDomain e
+  have hf (p : ι × ι) (hp : p ∈ f.support) : ∃ d ∈ D, (d, T) = p ∧ f p = v d := by
+    rw [Finsupp.support_embDomain, Finset.mem_map] at hp
+    obtain ⟨d, hd, rfl⟩ := hp
+    have hdD : d ∈ D := Finsupp.support_indicator_subset _ _ hd
+    exact ⟨d, hdD, rfl, (Finsupp.embDomain_apply_self _ _ _).trans (Finsupp.indicator_of_mem hdD _)⟩
+  let V : SimpleProcess E 𝓕 :=
+    { valueBot := 0
+      value := f
+      le_of_mem_support_value p hp := by
+        obtain ⟨d, hd, rfl, -⟩ := hf p hp
+        exact hDT d hd
+      stronglyMeasurable_valueBot := stronglyMeasurable_zero
+      stronglyMeasurable_value' p hp := by
+        obtain ⟨d, hd, rfl, h⟩ := hf p hp
+        exact h ▸ hv d hd
+      bounded_valueBot := ⟨0, by simp⟩
+      bounded_value := ⟨K, fun p hp ω ↦ by
+        obtain ⟨d, hd, -, h⟩ := hf p hp
+        exact h ▸ hvK d hd ω⟩ }
+  have hVbot : V.valueBot = 0 := rfl
+  have hVval : V.value = f := rfl
+  have he (d : ι) : e d = (d, T) := rfl
+  have hV (t : ι) (ω : Ω) : V t ω = ∑ d ∈ D, (Set.Ioc d T).indicator (fun _ ↦ v d ω) t := by
+    rw [toFun, hVbot, hVval, Pi.zero_apply, Set.indicator_zero, zero_add, Finsupp.sum_embDomain,
+      Finsupp.sum_indicator_index _ (by simp)]
+    simp only [he]
+  refine ⟨V, hV, fun t ω ↦ ?_, fun B X t ω ↦ ?_⟩
+  · have h (d : ι) : (Set.Ioc d T).indicator (fun _ ↦ v d ω) t =
+        (Function.support (v d)).indicator
+          (fun ω ↦ (Set.Ioc d T).indicator (fun _ ↦ v d ω) t) ω := by
+      by_cases hd : v d ω = 0 <;> simp [hd]
+    rw [hV, Finset.sum_congr rfl fun d _ ↦ h d]
+    exact hdisj.norm_sum_indicator_le hK fun d hd _ ↦
+      (norm_indicator_le_norm_self _ _).trans (hvK d hd ω)
+  · rw [integral, hVval, Finsupp.sum_embDomain, Finsupp.sum_indicator_index _ (by simp)]
+    simp only [he]
+
+/-! ### The integral of the simple process of a finite family of intervals -/
+
+/-- The elementary integral of `ofFamily I a b c` is the sum of the heights `c i` paired with the
+increments of the integrator over `(a i ∧ t, b i ∧ t]`. -/
+theorem integral_ofFamily_apply {κ : Type*} {I : Finset κ} {a b : κ → ι} {c : κ → Ω → E}
+    (hab : ∀ i ∈ I, a i ≤ b i) (hc : ∀ i ∈ I, StronglyMeasurable[𝓕 (a i)] (c i))
+    (hC : ∃ C, ∀ i ∈ I, ∀ ω, ‖c i ω‖ ≤ C) (X : ι → Ω → F) (t : ι) (ω : Ω) :
+    (ofFamily I a b c hab hc hC ●[B] X) t ω =
+      ∑ i ∈ I, B (c i ω) (X (min (b i) t) ω - X (min (a i) t) ω) := by
+  rw [integral_apply]
+  exact Finsupp.sum_finsetSum_single_index (a := fun i ↦ (a i, b i)) (m := c)
+    (g := fun p v ↦ B (v ω) (X (min p.2 t) ω - X (min p.1 t) ω)) (fun _ ↦ by simp)
+    fun _ _ _ ↦ by simp
 
 /-! ### Simple processes on `ℕ` -/
 

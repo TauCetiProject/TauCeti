@@ -142,14 +142,13 @@ lemma resolutionExtClass_comp_mk₀ (n : ℕ) :
         comm₁₂ := hψ.symm
         comm₂₃ := by simp [← cancel_mono (K'.iCycles 1)] }
   | succ n ih =>
-    rw [resolutionExtClass_succ, resolutionExtClass_succ, Ext.comp_assoc_of_third_deg_zero, ih,
-      ← Ext.comp_assoc_of_second_deg_zero, (K.shortExact_resolution_succ hK n).extClass_naturality
+    have h := (K.shortExact_resolution_succ hK n).extClass_naturality
       (K'.shortExact_resolution_succ hK' n)
-      { τ₁ := HomologicalComplex.cyclesMap ψ (n + 1)
-        τ₂ := ψ.f (n + 1)
-        τ₃ := HomologicalComplex.cyclesMap ψ (n + 2)
-        comm₁₂ := by simp
-        comm₂₃ := by simp [← cancel_mono (K'.iCycles (n + 2))] }]
+      (HomologicalComplex.cyclesShortComplexMap ψ (n + 1) (n + 2))
+    simp only [HomologicalComplex.cyclesShortComplexMap_τ₁,
+      HomologicalComplex.cyclesShortComplexMap_τ₃] at h
+    rw [resolutionExtClass_succ, resolutionExtClass_succ, Ext.comp_assoc_of_third_deg_zero, ih,
+      ← Ext.comp_assoc_of_second_deg_zero, h]
     exact Ext.comp_assoc _ _ _ _ _ (by omega)
 
 variable (P : C) (hP : ∀ j k, Subsingleton (Ext.{w} P (K.X j) (k + 1)))

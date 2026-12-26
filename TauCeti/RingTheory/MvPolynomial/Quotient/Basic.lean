@@ -20,7 +20,8 @@ coefficient extension of a quotient with the quotient by the extended ideal.
 `MvPolynomial.isBaseChange_quotientMap_mapAlgHom` expresses this as a base-change property.
 We also give
 simplification lemmas for both directions of the equivalence between polynomials over a
-quotient ring and the polynomial ring modulo the extended coefficient ideal.
+quotient ring and the polynomial ring modulo the extended coefficient ideal, and the variant
+`MvPolynomial.quotientMapCEquiv` for a ring that is only isomorphic to the quotient.
 -/
 
 public section
@@ -105,5 +106,35 @@ variable {σ R : Type*} [CommRing R] {I : Ideal R}
         (Ideal.Quotient.mk (Ideal.map C I : Ideal (MvPolynomial σ R)) p) =
       p.map (Ideal.Quotient.mk I) := by
   rw [AlgEquiv.symm_apply_eq, quotientEquivQuotientMvPolynomial_map_mk]
+
+variable {S B : Type*} [CommRing S] [CommRing B] [Algebra S R] [Algebra S B]
+
+variable (σ) in
+/-- An isomorphism `R ⧸ I ≃ B` identifies the quotient of a polynomial ring over `R` by the
+extension of `I` with the polynomial ring over `B`. -/
+noncomputable def quotientMapCEquiv (I : Ideal R) (e : (R ⧸ I) ≃ₐ[S] B) :
+    (MvPolynomial σ R ⧸ I.map C) ≃ₐ[S] MvPolynomial σ B :=
+  ((quotientEquivQuotientMvPolynomial I).symm.restrictScalars S).trans (mapAlgEquiv σ e)
+
+/-- `quotientMapCEquiv σ I e` applies `e` to the classes of the coefficients. -/
+@[simp]
+theorem quotientMapCEquiv_mk (I : Ideal R) (e : (R ⧸ I) ≃ₐ[S] B) (p : MvPolynomial σ R) :
+    quotientMapCEquiv σ I e (Ideal.Quotient.mk _ p) =
+      map ((e : R ⧸ I →+* B).comp (Ideal.Quotient.mk I)) p := by
+  simp [quotientMapCEquiv, map_map]
+
+/-- The inverse of `quotientMapCEquiv σ I e` sends a variable to its class. -/
+@[simp]
+theorem quotientMapCEquiv_symm_X (I : Ideal R) (e : (R ⧸ I) ≃ₐ[S] B) (i : σ) :
+    (quotientMapCEquiv σ I e).symm (X i) = Ideal.Quotient.mk _ (X i) := by
+  rw [AlgEquiv.symm_apply_eq, quotientMapCEquiv_mk, map_X]
+
+/-- The inverse of `quotientMapCEquiv σ I e` sends the constant given by the class of `r` to the
+class of the constant `r`. -/
+@[simp]
+theorem quotientMapCEquiv_symm_C (I : Ideal R) (e : (R ⧸ I) ≃ₐ[S] B) (r : R) :
+    (quotientMapCEquiv σ I e).symm (C (e (Ideal.Quotient.mk I r))) =
+      Ideal.Quotient.mk _ (C r) := by
+  simp [AlgEquiv.symm_apply_eq]
 
 end MvPolynomial

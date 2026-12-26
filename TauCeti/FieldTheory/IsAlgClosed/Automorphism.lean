@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.Infinite
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.FieldTheory.IsAlgClosed.Classification
+public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import Mathlib.FieldTheory.IsSepClosed
 
@@ -47,6 +48,8 @@ unique `p`-th root of `a` in `Ω` is fixed by every automorphism of `Ω` over `K
   extends to an automorphism of `Ω`.
 * `AlgEquiv.exists_algEquiv_apply_algebraMap`: every automorphism of a subring over a base ring
   extends to an automorphism of `Ω` over that base.
+* `TauCeti.exists_algEquiv_of_productMap_injective`: automorphisms of two subrings over a base ring
+  have a common extension to `Ω` if the subrings are linearly disjoint.
 * `Transcendental.exists_algEquiv_apply_eq_add_one`: an element transcendental over the
   base is sent to itself plus one by some automorphism of `Ω` over the base.
 * `TauCeti.IsAlgClosed.mem_range_algebraMap_iff_fixed`,
@@ -144,6 +147,34 @@ theorem restrictNormalHom_surjective_of_isAlgClosed {F K Ω : Type*} [Field F] [
     ((restrictNormal_commutes τ K x).trans (hτ x))⟩
 
 end AlgEquiv
+
+namespace TauCeti
+
+open TensorProduct
+
+/-- **Gluing automorphisms.** Let `A` and `B` be algebras over `k` in an algebraically closed field
+`Ω` such that the multiplication `A ⊗[k] B → Ω` is injective, for instance linearly disjoint
+extensions of a field `k`. Then any two automorphisms of `A` and of `B` over `k` are the
+restrictions of one automorphism of `Ω`. -/
+theorem exists_algEquiv_of_productMap_injective {k A B : Type*} [CommRing k] [CommRing A]
+    [CommRing B] [Algebra k A] [Algebra k B] [Algebra k Ω] [Algebra A Ω] [Algebra B Ω]
+    [IsScalarTower k A Ω] [IsScalarTower k B Ω]
+    (h : Function.Injective (Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom k A Ω)
+      (IsScalarTower.toAlgHom k B Ω)))
+    (f : A ≃ₐ[k] A) (g : B ≃ₐ[k] B) :
+    ∃ σ : Ω ≃ₐ[k] Ω, (∀ a : A, σ (algebraMap A Ω a) = algebraMap A Ω (f a)) ∧
+      ∀ b : B, σ (algebraMap B Ω b) = algebraMap B Ω (g b) := by
+  set μ := Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom k A Ω)
+      (IsScalarTower.toAlgHom k B Ω)
+  let : Algebra (A ⊗[k] B) Ω := μ.toRingHom.toAlgebra
+  have : IsScalarTower k (A ⊗[k] B) Ω := .of_algebraMap_eq fun c ↦ (μ.commutes c).symm
+  have : FaithfulSMul (A ⊗[k] B) Ω := (faithfulSMul_iff_algebraMap_injective _ _).2 h
+  obtain ⟨σ, hσ⟩ := (Algebra.TensorProduct.congr f g).exists_algEquiv_apply_algebraMap (Ω := Ω)
+  refine ⟨σ, fun a ↦ ?_, fun b ↦ ?_⟩
+  · simpa [RingHom.algebraMap_toAlgebra, μ] using hσ (a ⊗ₜ 1)
+  · simpa [RingHom.algebraMap_toAlgebra, μ] using hσ (1 ⊗ₜ b)
+
+end TauCeti
 
 namespace Transcendental
 

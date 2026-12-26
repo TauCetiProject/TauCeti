@@ -56,7 +56,9 @@ deeper digits of the factors do not enter.
 ## Main results
 
 * `TauCeti.factorialPoly_succ`: `P_{N + 1} = P_N (1 - X ^ (N + 1))`.
-* `TauCeti.X_mul_sum_X_pow_mul_factorialPoly`: the telescoping identity
+* `TauCeti.X_mul_sum_sum_mul_X_pow_mul_factorialPoly`: summation by parts, a formula for `X` times
+  the sum of the terms `(b_0 + ⋯ + b_n) X ^ n P_n`, and its special case
+  `TauCeti.X_mul_sum_X_pow_mul_factorialPoly`: the telescoping identity
   `X ∑_{n < N} X ^ n P_n = 1 - P_N`.
 * `TauCeti.map_factorialPoly`: coefficient change.
 * `TauCeti.factorialPoly_dvd_factorialPoly`: `P_M ∣ P_N` for `M ≤ N`, and
@@ -165,14 +167,23 @@ theorem factorialPoly_succ (N : ℕ) :
     factorialPoly R (N + 1) = factorialPoly R N * (1 - X ^ (N + 1)) := by
   simp [factorialPoly_def, prod_range_succ]
 
-/-- The telescoping identity `X ∑_{n < N} X ^ n P_n = 1 - P_N`. In a ring where `P_N` becomes
-negligible it exhibits `∑_{n ≥ 0} X ^ n P_n` as an inverse of `X`. -/
+/-- The telescoping identity `X ∑_{n < N} X ^ n P_n = 1 - P_N`, the case `x = q = X` of
+`TauCeti.sum_range_mul_pow_mul_qPochhammer`. In a ring where `P_N` becomes negligible it exhibits
+`∑_{n ≥ 0} X ^ n P_n` as an inverse of `X`. -/
 theorem X_mul_sum_X_pow_mul_factorialPoly (N : ℕ) :
     X * ∑ n ∈ range N, X ^ n * factorialPoly R n = 1 - factorialPoly R N := by
   simpa only [mul_sum, mul_assoc, factorialPoly_eq_qPochhammer] using
     sum_range_mul_pow_mul_qPochhammer (X : R[X]) X N
 
 variable {R}
+
+/-- **Summation by parts for factorial sums.** With the partial sums `s_n = ∑_{m ≤ n} b_m` of the
+coefficients, `X ∑_{n < N} s_n X ^ n P_n = ∑_{n < N} b_n P_n - (∑_{n < N} b_n) P_N`. In a ring where
+`P_N` becomes negligible, dividing `∑ b_n P_n` by `X` thus replaces `b_n` by `s_n X ^ n`. -/
+theorem X_mul_sum_sum_mul_X_pow_mul_factorialPoly (b : ℕ → R[X]) (N : ℕ) :
+    X * ∑ n ∈ range N, (∑ m ∈ range (n + 1), b m) * X ^ n * factorialPoly R n =
+      ∑ n ∈ range N, b n * factorialPoly R n - (∑ n ∈ range N, b n) * factorialPoly R N := by
+  simpa only [factorialPoly_eq_qPochhammer] using mul_sum_sum_mul_pow_mul_qPochhammer X X b N
 
 /-- The factorial polynomial commutes with coefficient change. -/
 @[simp]
@@ -359,6 +370,18 @@ theorem coe_factorialIndex_three :
     show Finset.Ioc 0 3 = {1, 2, 3} by decide,
     Finset.prod_insert (by decide : (1 : ℕ) ∉ ({2, 3} : Finset ℕ)),
     Finset.prod_pair (by norm_num : (2 : ℕ) ≠ 3)]
+  norm_num
+
+/-- `(-1) ^ 4 P_4 = Φ₁⁴ Φ₂² Φ₃ Φ₄`: the index `factorialIndex R 4` factors into the cyclotomic
+polynomials of its orders. -/
+theorem coe_factorialIndex_four :
+    (factorialIndex R 4 : R[X]) =
+      cyclotomic 1 R ^ 4 * (cyclotomic 2 R ^ 2 * (cyclotomic 3 R * cyclotomic 4 R)) := by
+  rw [coe_factorialIndex, neg_one_pow_mul_factorialPoly_eq_prod_cyclotomic,
+    show Finset.Ioc 0 4 = {1, 2, 3, 4} by decide,
+    Finset.prod_insert (by decide : (1 : ℕ) ∉ ({2, 3, 4} : Finset ℕ)),
+    Finset.prod_insert (by decide : (2 : ℕ) ∉ ({3, 4} : Finset ℕ)),
+    Finset.prod_pair (by norm_num : (3 : ℕ) ≠ 4)]
   norm_num
 
 /-- The index `(-1) ^ N P_N` is associated to `P_N`. -/

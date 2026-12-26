@@ -46,6 +46,8 @@ linear-equivalence invariants, so the same bound holds for every divisor.
   whenever `L(E - A)` is nonzero.
 * `TauCeti.Divisor.degree_add_one_sub_genus_le_dim`: **Riemann's theorem** (Theorem 1.4.17),
   `ℓ(D) ≥ deg D + 1 - g`, over an arbitrary constant field.
+* `TauCeti.Divisor.riemannRochSpace_ne_bot_of_genus_le_degree`: a divisor of degree at least `g`
+  has a nonzero section.
 * `TauCeti.genus_eq_zero_of_finiteDimensional`: the genus of a finite extension of `k`, which is
   not a function field, evaluates to zero.
 * `TauCeti.exists_degree_add_one_sub_dim_eq_genus`: the genus is attained (Corollary 1.4.16);
@@ -256,6 +258,13 @@ theorem Divisor.degree_add_one_sub_genus_le_dim (hF : IsFunctionField k F) (D : 
     Divisor.degree D + 1 - (genus k F : ℤ) ≤ Divisor.dim D := by
   have h := Divisor.degree_add_one_sub_dim_le_genus hF D
   linarith
+
+/-- A divisor of degree at least the genus has a nonzero Riemann–Roch space, by Riemann's
+theorem. -/
+theorem Divisor.riemannRochSpace_ne_bot_of_genus_le_degree (hF : IsFunctionField k F)
+    {D : Divisor k F} (h : (genus k F : ℤ) ≤ Divisor.degree D) : riemannRochSpace D ≠ ⊥ :=
+  (Divisor.one_le_dim_iff_riemannRochSpace_ne_bot hF D).mp
+    (by have := Divisor.degree_add_one_sub_genus_le_dim hF D; omega)
 
 /-- For a transcendental function `u`, adding a sufficiently large multiple of its pole
 divisor to `C - A` gives a nonzero Riemann–Roch space. This allows comparison of the

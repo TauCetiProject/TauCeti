@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.CStarAlgebra.BoundedProduct
+public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap
+import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 import TauCeti.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.Normed.Lp.C0Ideal.NotComplemented
 
@@ -14,13 +16,17 @@ import TauCeti.Analysis.Normed.Lp.C0Ideal.NotComplemented
 # The identity of `ℓ^∞/c₀` does not lift to `ℓ^∞`
 
 The quotient map `ℓ^∞ → ℓ^∞/c₀` of C⋆-algebras has no bounded linear right inverse, since `c₀` is
-not complemented in `ℓ^∞`. This is the Banach space ingredient of the example showing that
-separability of the domain is needed in the Choi–Effros lifting theorem. That the identity of
-`ℓ^∞/c₀` has no completely positive lifting, and that `ℓ^∞/c₀` is nuclear, are not proved here.
+not complemented in `ℓ^∞`. Completely positive maps are bounded, so the identity of `ℓ^∞/c₀` has no
+completely positive lifting to `ℓ^∞`. But `ℓ^∞/c₀` is commutative, hence nuclear by
+`TauCeti.CStarAlgebra.isNuclear_of_commCStarAlgebra`, so its identity is a nuclear contraction. Thus
+separability of the domain cannot be dropped in the Choi–Effros lifting theorem,
+`CompletelyPositiveMap.IsNuclearContraction.exists_lift`.
 
-## Main statement
+## Main statements
 
 * `lp.QuotientC0.not_exists_rightInverse_mk`: the quotient map has no bounded linear right inverse.
+* `lp.QuotientC0.not_exists_completelyPositiveMap_rightInverse_mk`: the quotient map has no
+  completely positive right inverse.
 
 ## References
 
@@ -30,7 +36,7 @@ separability of the domain is needed in the Choi–Effros lifting theorem. That 
 
 public section
 
-open scoped ENNReal
+open scoped CStarAlgebra ENNReal
 
 namespace lp
 
@@ -48,5 +54,19 @@ theorem QuotientC0.not_exists_rightInverse_mk :
   refine not_exists_projection_c0Ideal ℂ ⟨P, fun a => ?_, fun a ha => ?_⟩
   · rw [hP, ← QuotientC0.mk_eq_zero_iff, map_sub, hψ, sub_self]
   · rw [hP, QuotientC0.mk_eq_zero_iff.mpr ha, map_zero, sub_zero]
+
+/-- The quotient map `ℓ^∞ → ℓ^∞/c₀` has no completely positive right inverse, contractive or not:
+the identity of `ℓ^∞/c₀` has no completely positive lifting to `ℓ^∞`. This holds for all partial
+orders that make the two C⋆-algebras star-ordered rings. -/
+-- The orders are implicit arguments, found by unification with the type of `ψ`: Mathlib's
+-- `concreteInstances` linter rejects instance arguments whose types have no free variables.
+theorem QuotientC0.not_exists_completelyPositiveMap_rightInverse_mk
+    {_ : PartialOrder (lp (fun _ : ℕ => ℂ) ∞)} {_ : StarOrderedRing (lp (fun _ : ℕ => ℂ) ∞)}
+    {_ : PartialOrder (QuotientC0 fun _ : ℕ => ℂ)}
+    {_ : StarOrderedRing (QuotientC0 fun _ : ℕ => ℂ)} :
+    ¬ ∃ ψ : QuotientC0 (fun _ : ℕ => ℂ) →CP lp (fun _ : ℕ => ℂ) ∞,
+      Function.RightInverse ψ (QuotientC0.mk fun _ : ℕ => ℂ) := by
+  rintro ⟨ψ, hψ⟩
+  exact not_exists_rightInverse_mk ⟨ψ.toContinuousLinearMap, fun x => by simpa using hψ x⟩
 
 end lp

@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Squarefree.Basic
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.FieldTheory.Separable
+import Mathlib.FieldTheory.KummerPolynomial
 import TauCeti.Algebra.Squarefree
 
 /-! # Simple roots of squarefree polynomials
@@ -67,3 +68,23 @@ theorem squarefree_neg_X_sq_add_one {k : Type*} [Field k] (h2 : (2 : k) ≠ 0) :
     (neg_ne_zero.mpr one_ne_zero)).squarefree.neg
 
 end TauCeti.Polynomial
+
+namespace Polynomial
+
+/-- If `a` is nonzero and not a `p`-th power for a prime `p`, then `1 - a X ^ p` is squarefree. -/
+theorem squarefree_one_sub_C_mul_X_pow_of_prime {k : Type*} [Field k] {p : ℕ}
+    (hp : p.Prime) {a : k} (ha : ∀ b : k, b ^ p ≠ a) :
+    Squarefree (1 - C a * X ^ p : k[X]) := by
+  have ha0 : a ≠ 0 := fun h0 ↦ ha 0 (by rw [h0, zero_pow hp.ne_zero])
+  -- `1 - a X ^ p` is associated to `X ^ p - a⁻¹`, which is irreducible.
+  have hirr : Irreducible (X ^ p - C a⁻¹ : k[X]) := by
+    refine irreducible_X_pow_sub_C_of_prime hp fun b hb ↦ ha b⁻¹ ?_
+    rw [inv_pow, hb, inv_inv]
+  have hu : IsUnit (C (-a)) := isUnit_C.mpr (IsUnit.mk0 _ (neg_ne_zero.mpr ha0))
+  have he : (1 - C a * X ^ p : k[X]) = C (-a) * (X ^ p - C a⁻¹) := by
+    rw [mul_sub, ← C_mul, neg_mul, mul_inv_cancel₀ ha0, C_neg, C_neg, C_1]
+    ring
+  rw [he]
+  exact ((irreducible_isUnit_mul hu).mpr hirr).squarefree
+
+end Polynomial

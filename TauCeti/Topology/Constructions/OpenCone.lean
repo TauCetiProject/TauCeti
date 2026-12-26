@@ -289,6 +289,28 @@ theorem _root_.Continuous.openConeMk {Y : Type*} [TopologicalSpace Y] {f : Y →
     Continuous (fun y ↦ mk (f y) (g y)) :=
   continuous_mk.comp (hf.prodMk hg)
 
+/-- **Neighbourhoods of the apex.** Over a compact base, the sets of points of height less than
+`δ`, for `δ > 0`, form a basis of neighbourhoods of the apex. -/
+theorem hasBasis_nhds_apex (X : Type u) [TopologicalSpace X] [CompactSpace X] :
+    (𝓝 (apex X)).HasBasis (fun δ : NNReal ↦ 0 < δ) fun δ ↦ {x | x.height < δ} := by
+  refine ⟨fun s ↦ ⟨fun hs ↦ ?_, fun ⟨δ, hδ, hs⟩ ↦ Filter.mem_of_superset
+    ((isOpen_Iio.preimage continuous_height).mem_nhds (by simpa using hδ)) hs⟩⟩
+  obtain ⟨t, hts, ht, hat⟩ := mem_nhds_iff.1 hs
+  -- The preimage of `t` contains `X × {0}`, hence `X × [0, δ)` by compactness of `X`.
+  obtain ⟨u, v, -, hv, hu, h0v, huv⟩ := generalized_tube_lemma isCompact_univ
+    (isCompact_singleton (x := (0 : NNReal))) (isOpen_iff.1 ht) fun ⟨q, r⟩ ⟨_, hr⟩ ↦ by
+      obtain rfl : r = 0 := hr
+      simpa using hat
+  obtain ⟨δ, hδ, hδv⟩ := NNReal.nhds_zero_basis.mem_iff.1
+    (hv.mem_nhds (Set.singleton_subset_iff.1 h0v))
+  refine ⟨δ, hδ, fun x hx ↦ hts ?_⟩
+  induction x with
+  | ha => exact hat
+  | hm q r =>
+    have hr : r ∈ Set.Iio δ := by simpa using hx
+    have hqr : (q, r) ∈ u ×ˢ v := ⟨hu (Set.mem_univ q), hδv hr⟩
+    exact huv hqr
+
 instance : ContinuousSMul NNReal (OpenCone X) where
   continuous_smul := by
     apply (isQuotientMap_sumElim_apex_mk X).continuous_lift_prod_right

@@ -123,12 +123,6 @@ theorem linearIndepOn_E₄_pow_mul_discriminant_pow (k : ℤ) :
 
 variable {K : Type*} [Field K]
 
-/-- The `q`-expansion of `f - a • m` for level-one forms `f` and `m` of the same weight. -/
-private theorem qExpansion_sub_smul {k : ℤ} (f m : ModularForm 𝒮ℒ k) (a : ℂ) :
-    qExpansion 1 (⇑f - a • ⇑m) = qExpansion 1 f - PowerSeries.C a * qExpansion 1 m := by
-  simpa [PowerSeries.smul_eq_C_mul, ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL]
-    using ModularForm.qExpansion_sub one_pos one_mem_strictPeriods_SL f (a • m)
-
 /-- Every level-one modular form of weight `k` with `4 ∣ k` whose `q`-expansion is the image of a
 power series over `K` under `φ : K →+* ℂ` is a combination of the `E₄ ^ a * Δ ^ b` with
 `4 a + 12 b = k`, with coefficients in `K`. -/
@@ -156,7 +150,8 @@ private theorem exists_finsupp_E₄_discriminant (φ : K →+* ℂ) {k : ℤ} (f
     obtain ⟨g, hg⟩ := sub_smul_isCuspForm f m hm
     have hgf : ⇑g = ⇑f - (qExpansion 1 f).coeff 0 • ⇑m := congr(⇑$hg)
     have hgq : qExpansion 1 g ∈ (PowerSeries.map φ).range := by
-      rw [hgf, qExpansion_sub_smul, hmq, ← ha₀, ← PowerSeries.map_C]
+      rw [hgf, ModularForm.qExpansion_sub_smul one_pos one_mem_strictPeriods_SL, hmq,
+        ← ha₀, ← PowerSeries.map_C]
       exact sub_mem ⟨F, hF⟩ (mul_mem (RingHom.mem_range_self _ _)
         (pow_mem (TauCeti.ModularForm.qExpansion_E_mem_range_map φ _) n))
     obtain ⟨c, hc, hgc⟩ := ih (4 * n - 12) (by omega) (CuspForm.discriminantEquiv g)

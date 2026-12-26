@@ -35,6 +35,7 @@ to the ring `W(R)` and the Frobenius endomorphisms `F_p`, which lift the `p`-th 
 
 * `TauCeti.BigWittVector.ghostComponent_comul`: `w_n(Δ(x)) = F_n(x)`.
 * `TauCeti.BigWittVector.comul_map`: naturality of `Δ`.
+* `TauCeti.BigWittVector.comul_teichmuller`: `Δ([r]) = [[r]]`.
 * `TauCeti.BigWittVector.coeff_one_comul`: the counit law `w_1 ∘ Δ = id`.
 * `TauCeti.BigWittVector.map_ghostComponent_comul`: `W(w_n)(Δ(x)) = F_n(x)`; for `n = 1` this is
   the counit law `W(w_1) ∘ Δ = id`.
@@ -122,6 +123,14 @@ theorem ghostComponent_comul (n : ℕ+) (x : BigWittVector ⊤ R) :
 theorem comul_map (f : R →+* R') (x : BigWittVector ⊤ R) :
     comul (map f x) = map (map f) (comul x) :=
   (map_comulFun f x).symm
+
+/-- The comultiplication sends the Teichmüller representative `[r]` to `[[r]]`. -/
+@[simp]
+theorem comul_teichmuller (r : R) :
+    comul (teichmuller ⊤ r) = teichmuller ⊤ (teichmuller ⊤ r) := by
+  obtain ⟨r, rfl⟩ := counit_surjective R r
+  rw [← map_teichmuller, comul_map, ← map_teichmuller]
+  exact congrArg _ (eq_of_ghostComponent_eq fun n ↦ by simp)
 
 /-- **The first counit law**, `w_1 ∘ Δ = id`: the first Witt coordinate of `Δ(x)` is `x`. -/
 @[simp]

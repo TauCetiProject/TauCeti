@@ -16,7 +16,7 @@ import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Reverse.Truncation
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Inversion
-import TauCeti.Order.Grade
+import TauCeti.Order.Grade.Height
 
 /-!
 # The toric h-polynomial of an Eulerian poset
@@ -277,18 +277,12 @@ theorem toricG_add_X_sub_one_mul_toricH {t : P} (ht : t ≠ ⊥) :
 private theorem reflect_toricH_eq_sum {t : P} (ht : t ≠ ⊥) :
     (toricH t).reflect (grade ℕ t - 1) = ∑ s ∈ Ico ⊥ t,
       (toricG s).reflect (grade ℕ s) * (-(X - 1)) ^ (grade ℕ t - 1 - grade ℕ s) := by
-  calc _ = ∑ s ∈ Ico ⊥ t,
-        (toricG s * (X - 1) ^ (grade ℕ t - 1 - grade ℕ s)).reflect (grade ℕ t - 1) := by
-        rw [toricH_of_ne_bot ht]
-        ext i
-        simp only [coeff_reflect, finsetSum_coeff]
-    _ = _ := by
-        refine sum_congr rfl fun s hs => ?_
-        have hst : grade ℕ s < grade ℕ t := grade_strictMono (mem_Ico.1 hs).2
-        have hdeg := two_mul_natDegree_toricG_le s
-        rw [neg_sub, ← reflect_X_sub_one_pow,
-          ← reflect_mul _ _ (by omega) (by compute_degree),
-          show grade ℕ s + (grade ℕ t - 1 - grade ℕ s) = grade ℕ t - 1 by omega]
+  rw [toricH_of_ne_bot ht, reflect_sum]
+  refine sum_congr rfl fun s hs => ?_
+  have hst : grade ℕ s < grade ℕ t := grade_strictMono (mem_Ico.1 hs).2
+  have hdeg := two_mul_natDegree_toricG_le s
+  rw [neg_sub, ← reflect_X_sub_one_pow, ← reflect_mul _ _ (by omega) (by compute_degree),
+    show grade ℕ s + (grade ℕ t - 1 - grade ℕ s) = grade ℕ t - 1 by omega]
 
 /-- For `t ≠ ⊥`, if the coefficients of `toricH t` are symmetric, then adding `(X - 1) * toricH t`
 to `toricG t` reverses its coefficients: `g(t) + (x - 1) h(t) = x ^ ρ(t) g(t)(1 / x)`. -/

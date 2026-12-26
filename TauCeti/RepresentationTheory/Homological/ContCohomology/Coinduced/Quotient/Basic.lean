@@ -40,6 +40,8 @@ open subgroup `U` it feeds the reduction of finiteness of cohomology to an open 
   index, homomorphisms out of `Coind_U^G M ⧸ M` are determined by the classes of singles.
 * `TauCeti.ContCohomology.CoindQuotient.smul_eq_self_of_forall_smul_eq_self`: a normal subgroup
   `U` acting trivially on `M` acts trivially on `Coind_U^G M ⧸ M`.
+* `TauCeti.ContCohomology.CoindQuotient.smul_eq_self_of_natCard_eq_two`: a group of order two
+  acting on `M` by the sign acts trivially on `Coind_U^G M ⧸ M`.
 * `TauCeti.ContCohomology.precomp_coindShortExact_inclDistribMulActionHom_surjective`: every
   homomorphism out of `M` extends along the unit, so `coindShortExact` has a dual sequence.
 
@@ -183,6 +185,25 @@ theorem smul_eq_self_of_forall_smul_eq_self [U.Normal] (htriv : ∀ (u : U) (m :
     {g : G} (hg : g ∈ U) (q : CoindQuotient G U M) : g • q = q := by
   induction q using induction_on with
   | h f => rw [← mk_smul, DiscreteCoind.smul_eq_self_of_forall_smul_eq_self htriv hg f]
+
+/-- **A group of order two acting on `M` by the sign acts trivially on `Coind_U^G M ⧸ M`**: if `g`
+is the nontrivial element, then `g • f - f` is the image of `f g - f 1` under the unit. -/
+theorem smul_eq_self_of_natCard_eq_two (hG : Nat.card G = 2)
+    (hneg : ∀ g : G, g ≠ 1 → ∀ m : M, g • m = -m) (g : G) (q : CoindQuotient G U M) :
+    g • q = q := by
+  by_cases hg : g = 1
+  · rw [hg, one_smul]
+  have hG' (h : G) : h = 1 ∨ h = g := by
+    obtain ⟨x, -, huniq⟩ := (Nat.card_eq_two_iff' 1).1 hG
+    exact or_iff_not_imp_left.2 fun h1 => (huniq h h1).trans (huniq g hg).symm
+  have hgg : g * g = 1 := (hG' (g * g)).resolve_right fun h => hg (mul_eq_left.1 h)
+  obtain ⟨f, rfl⟩ := mk_surjective q
+  rw [← mk_smul, ← sub_eq_zero, ← map_sub, mk_eq_zero_iff]
+  refine ⟨f g - f 1, DiscreteCoind.ext fun h => (DiscreteCoind.unit_apply _ h).trans ?_⟩
+  rw [DiscreteCoind.coe_sub, Pi.sub_apply, DiscreteCoind.coe_smul]
+  obtain rfl | rfl := hG' h
+  · rw [one_smul, one_mul]
+  · rw [hneg _ hg, neg_sub, hgg]
 
 end CoindQuotient
 

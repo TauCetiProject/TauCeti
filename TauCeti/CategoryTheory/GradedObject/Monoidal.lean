@@ -78,6 +78,10 @@ facts about these coproducts which are used to compare homology of tensor produc
   `CategoryTheory.GradedObject.Monoidal.ιTensorObj_rightUnitor_hom`). The identifications of the
   units of two gradings in degree `0` with `𝟙_ C` agree
   (`CategoryTheory.GradedObject.Monoidal.eqToHom_comp_tensorUnit₀_hom`).
+* The tensor product of morphisms and the unitors of the monoidal category of graded objects are
+  those of the namespace `CategoryTheory.GradedObject.Monoidal`
+  (`CategoryTheory.GradedObject.tensorHom_eq`, `CategoryTheory.GradedObject.leftUnitor_eq`,
+  `CategoryTheory.GradedObject.rightUnitor_eq`).
 -/
 
 public section
@@ -746,6 +750,35 @@ lemma ιTensorObj_rightUnitor_hom
 end Unitor
 
 end Monoidal
+
+section MonoidalCategory
+
+variable [AddMonoid I] [MonoidalCategory C]
+  [∀ X₁ X₂ : GradedObject I C, HasTensor X₁ X₂]
+  [∀ X₁ X₂ X₃ : GradedObject I C, HasGoodTensor₁₂Tensor X₁ X₂ X₃]
+  [∀ X₁ X₂ X₃ : GradedObject I C, HasGoodTensorTensor₂₃ X₁ X₂ X₃]
+  [DecidableEq I] [HasInitial C]
+  [∀ X₁, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).obj X₁)]
+  [∀ X₂, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).flip.obj X₂)]
+  [∀ X₁ X₂ X₃ X₄ : GradedObject I C, HasTensor₄ObjExt X₁ X₂ X₃ X₄]
+
+/-- The tensor product of morphisms in the monoidal category of graded objects is
+`GradedObject.Monoidal.tensorHom`, for which the formulas on summands are stated. -/
+lemma tensorHom_eq {X₁ X₂ Y₁ Y₂ : GradedObject I C} (f : X₁ ⟶ X₂) (g : Y₁ ⟶ Y₂) :
+    f ⊗ₘ g = Monoidal.tensorHom f g :=
+  rfl
+
+/-- The left unitor of the monoidal category of graded objects is
+`GradedObject.Monoidal.leftUnitor`, for which the formulas on summands are stated. -/
+lemma leftUnitor_eq (X : GradedObject I C) : λ_ X = Monoidal.leftUnitor X :=
+  rfl
+
+/-- The right unitor of the monoidal category of graded objects is
+`GradedObject.Monoidal.rightUnitor`, for which the formulas on summands are stated. -/
+lemma rightUnitor_eq (X : GradedObject I C) : ρ_ X = Monoidal.rightUnitor X :=
+  rfl
+
+end MonoidalCategory
 
 variable [MonoidalCategory C]
 

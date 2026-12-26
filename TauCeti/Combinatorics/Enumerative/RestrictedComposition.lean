@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.Composition
 public import Mathlib.Order.Interval.Finset.Nat
 public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.Combinatorics.Enumerative.Composition
 
 /-!
 # Restricted composition counts
@@ -53,11 +54,7 @@ theorem restrictedCompositionCount_natCast_eq_card_filter (q n : ℕ) :
   rw [restrictedCompositionCount, Nat.card_eq_one_iff_exists]
   refine ⟨⟨Composition.ones 0, le_rfl, ?_⟩, ?_⟩
   · simp
-  · intro c
-    apply Subtype.ext
-    apply Composition.ext
-    exact (c.val.blocks_eq_nil.mpr rfl).trans
-      ((Composition.ones 0).blocks_eq_nil.mpr rfl).symm
+  · exact fun c => Subtype.ext (Subsingleton.elim (α := Composition 0) _ _)
 
 /-- There are no compositions of a negative weight `w`. -/
 @[simp] theorem restrictedCompositionCount_of_neg (q : ℕ) {w : ℤ} (hw : w < 0) :

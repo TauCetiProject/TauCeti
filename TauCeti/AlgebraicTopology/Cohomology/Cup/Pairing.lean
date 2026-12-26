@@ -113,15 +113,8 @@ theorem evalFundamentalClass_eq_singularKronecker_integralCohomologyEquiv (f : C
       ((TopCat.of X).singularKronecker ℤ n ((TopCat.of X).integralCohomologyEquiv n c)).hom
         ((((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (𝟙_ (ModuleCat.{0} ℤ))).map
           (TopCat.ofHom f)).hom (o.intFundamentalClass hn)) := by
-  -- The two changes of chain coefficients `ULift ℤ ≅ ℤ` are mutually inverse.
-  have hid : uliftIntIso.hom ≫ integralCoeffIso.inv = 𝟙 (ModuleCat.of ℤ (ULift.{0} ℤ)) := by
-    ext x
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_id, LinearMap.id_apply]
-    rw [uliftIntIso_hom_apply, integralCoeffIso_inv_apply]
-  have h := congrArg (fun φ ↦ (φ.app (TopCat.of X)).hom (o.mapFundamentalClass hn f))
-    ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).map_comp uliftIntIso.hom integralCoeffIso.inv)
-  simp only [hid, CategoryTheory.Functor.map_id, NatTrans.id_app, ModuleCat.hom_id,
-    LinearMap.id_apply, NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply] at h
+  have h := (singularHomologyFunctor_map_integralCoeffIso_inv_uliftIntIso_hom_apply (TopCat.of X) n
+    (o.mapFundamentalClass hn f)).symm
   rw [TopCat.singularKronecker_integralCohomologyEquiv, ModuleCat.hom_comp, LinearMap.comp_apply,
     evalFundamentalClass_apply]
   exact congrArg _ (h.trans (congrArg _ (o.map_uliftIntIso_mapFundamentalClass hn f)))
