@@ -135,28 +135,29 @@ noncomputable def rotationCoord (u : Circle) (b : ℂ) : Fin 3 → ℝ :=
 
 /-- The first coordinate of a rotation is the real part of its fixed point. -/
 @[simp]
-theorem rotationCoord_zero (u : Circle) (b : ℂ) : u.rotationCoord b 0 = (b / (1 - u)).re := by
+theorem rotationCoord_apply_zero (u : Circle) (b : ℂ) : u.rotationCoord b 0 = (b / (1 - u)).re := by
   simp [rotationCoord]
 
 /-- The second coordinate of a rotation is the imaginary part of its fixed point. -/
 @[simp]
-theorem rotationCoord_one (u : Circle) (b : ℂ) : u.rotationCoord b 1 = (b / (1 - u)).im := by
+theorem rotationCoord_apply_one (u : Circle) (b : ℂ) : u.rotationCoord b 1 = (b / (1 - u)).im := by
   simp [rotationCoord]
 
 /-- The last coordinate of a rotation is the negative of its inverse Cayley coordinate. -/
 @[simp]
-theorem rotationCoord_two (u : Circle) (b : ℂ) : u.rotationCoord b 2 = -inverseCayleyCoord u := by
+theorem rotationCoord_apply_two (u : Circle) (b : ℂ) :
+    u.rotationCoord b 2 = -inverseCayleyCoord u := by
   simp [rotationCoord]
 
 /-- The first two coordinates of a rotation are its fixed point. -/
-theorem rotationCoord_zero_add_one_mul_I (u : Circle) (b : ℂ) :
+theorem rotationCoord_apply_zero_add_apply_one_mul_I (u : Circle) (b : ℂ) :
     (u.rotationCoord b 0 + u.rotationCoord b 1 * I : ℂ) = b / (1 - u) := by
-  rw [rotationCoord_zero, rotationCoord_one, re_add_im]
+  rw [rotationCoord_apply_zero, rotationCoord_apply_one, re_add_im]
 
 /-- The last coordinate of a rotation, as a complex number. -/
-theorem ofReal_rotationCoord_two (u : Circle) (b : ℂ) :
+theorem ofReal_rotationCoord_apply_two (u : Circle) (b : ℂ) :
     (u.rotationCoord b 2 : ℂ) = I * (u + 1) / (u - 1) := by
-  rw [rotationCoord_two, ofReal_neg, ofReal_inverseCayleyCoord u.norm_coe, ← div_neg, neg_sub,
+  rw [rotationCoord_apply_two, ofReal_neg, ofReal_inverseCayleyCoord u.norm_coe, ← div_neg, neg_sub,
     add_comm]
 
 /-- **Guth–Katz, Proposition 2.7**. The coordinates of a rotation lie on the line `esLine p q` if
@@ -166,7 +167,7 @@ theorem rotationCoord_mem_esLine_iff {u : Circle} (hu : u ≠ 1) (b p q : ℂ) :
   have hu' : (u : ℂ) ≠ 1 := fun h ↦ hu (Circle.ext h)
   have h1 : (u : ℂ) - 1 ≠ 0 := sub_ne_zero.2 hu'
   have h2 : 1 - (u : ℂ) ≠ 0 := sub_ne_zero.2 hu'.symm
-  rw [mem_esLine_iff, rotationCoord_zero_add_one_mul_I, ofReal_rotationCoord_two,
+  rw [mem_esLine_iff, rotationCoord_apply_zero_add_apply_one_mul_I, ofReal_rotationCoord_apply_two,
     rigidMotion_apply]
   -- With `i² = -1` the point of the line at the height of `u` is `(q - u p) / (1 - u)`.
   have key : (p + q) / 2 + I * (u + 1) / (u - 1) * (I * (q - p) / 2) = (q - u * p) / (1 - u) := by
@@ -192,13 +193,16 @@ theorem bijOn_rotationCoord :
     have hu1 : u ≠ 1 := TauCeti.boundaryCayley_ne_one _
     have hne : 1 - (u : ℂ) ≠ 0 := sub_ne_zero.2 fun h ↦ hu1 (Circle.ext h.symm)
     refine ⟨(u, (x 0 + x 1 * I) * (1 - u)), hu1, ?_⟩
-    have h01 := u.rotationCoord_zero_add_one_mul_I ((x 0 + x 1 * I) * (1 - u))
+    have h01 := u.rotationCoord_apply_zero_add_apply_one_mul_I ((x 0 + x 1 * I) * (1 - u))
     rw [mul_div_cancel_right₀ _ hne] at h01
+    have h2 : u.rotationCoord ((x 0 + x 1 * I) * (1 - u)) 2 = x 2 := by
+      rw [rotationCoord_apply_two, hu, TauCeti.coe_boundaryCayley, inverseCayleyCoord_cayley,
+        ofReal_re, neg_neg]
     funext i
     fin_cases i
     · simpa using congrArg re h01
     · simpa using congrArg im h01
-    · simp [hu, TauCeti.coe_boundaryCayley, -ofReal_neg]
+    · exact h2
 
 end Circle
 
