@@ -17,7 +17,7 @@ Let `(A, I)` be a transversal prism, `I_r = I · φ(I) A ⋯ φ^(r - 1)(I) A`, a
 limit along the divided transition maps `c_r`. This file shows that an element `e ∈ A{1}` whose
 projections `π_r(e)` generate every conormal module `I_r / I_r ^ 2` is a basis of `A{1}`: the map
 `A → A{1}, a ↦ a e` is an isomorphism. The inputs are that `I_r / I_r ^ 2` is then free of rank
-one over `A / I_r`, as `I_r` is a faithful ideal in the Jacobson radical, and that `A` is complete
+one over `A / I_r`, as `I_r` is a finitely generated faithful ideal, and that `A` is complete
 and separated for the filtration by the `I_r`.
 
 Such generators exist exactly when `I` is principal (compare Bhatt and Lurie, Proposition 2.2.12).
@@ -68,16 +68,12 @@ variable {p : ℕ} [Fact p.Prime] {B : Type u} [CommRing B] [DeltaRing p B] {P :
 include hP
 
 /-- If `y` generates `I_r / I_r ^ 2`, then only the elements of `I_r` kill `y`, as `I_r` is
-finitely generated, faithful and in the Jacobson radical
-(`Ideal.annihilator_cotangent_eq_of_span_eq_top`). -/
+finitely generated and faithful (`Ideal.annihilator_cotangent_eq_of_span_eq_top`). -/
 private theorem mem_Ir_of_smul_eq_zero {r : ℕ} {y : (Ir (frobenius p B) P.ideal r).Cotangent}
     (hy : span B {y} = ⊤) {a : B} (ha : a • y = 0) : a ∈ Ir (frobenius p B) P.ideal r := by
-  rcases Nat.eq_zero_or_pos r with rfl | hr
-  · rw [Ir_zero]
-    exact Submodule.mem_top
   have := hP.faithfulSMul_Ir r
-  rw [← annihilator_cotangent_eq_of_span_eq_top _ (fg_Ir _ P.fg_ideal r)
-    ((Ir_le _ _ hr).trans P.ideal_le_jacobson) hy, ← annihilator_top, ← hy]
+  rw [← annihilator_cotangent_eq_of_span_eq_top _ (fg_Ir _ P.fg_ideal r) hy, ← annihilator_top,
+    ← hy]
   exact (mem_annihilator_span_singleton _ a).mpr ha
 
 omit hP in
@@ -239,6 +235,11 @@ theorem twistQuotEquiv_mk (hO : P.IsOrientable) (r : ℕ) (x : hP.twist) :
     hP.twistQuotEquiv hO r (Submodule.Quotient.mk x) = hP.twistProj r x := by
   rw [twistQuotEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
     LinearMap.quotKerEquivOfSurjective_apply_mk]
+
+@[simp]
+theorem twistQuotEquiv_symm_twistProj (hO : P.IsOrientable) (r : ℕ) (x : hP.twist) :
+    (hP.twistQuotEquiv hO r).symm (hP.twistProj r x) = Submodule.Quotient.mk x := by
+  rw [LinearEquiv.symm_apply_eq, twistQuotEquiv_mk]
 
 end Orientable
 
