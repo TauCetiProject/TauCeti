@@ -366,9 +366,8 @@ theorem oneEquiv_kummerTensorContraction
         (by rw [← hr, hζ.coe_toMul_kummerCoeffTrivialization_intCast]) _
     have hτ : (hζ.tateTwistTrivialization (2 : ℕ)).symm (tensorPowerToTateTwist K n 2 (tprod x)) =
         i • hζ.kummerCoeffTrivialization.symm (x 1) := by
-      rw [hζ.tateTwistTrivialization_def, tensorZPow.trivialization_symm_apply,
-        val_tensorPowerToTateTwist_tprod, Fin.prod_univ_two, ← hr, LinearEquiv.symm_apply_apply,
-        zsmul_eq_mul]
+      rw [hζ.tateTwistTrivialization_symm_apply, val_tensorPowerToTateTwist_tprod,
+        Fin.prod_univ_two, ← hr, LinearEquiv.symm_apply_apply, zsmul_eq_mul]
     calc tensorZPow.oneEquiv (ZMod n) (KummerCoeff K n) (kummerTensorContraction ζ hζ (tprod x))
         = tensorZPow.oneEquiv (ZMod n) (KummerCoeff K n) (i • x 1) := by
           rw [kummerTensorContraction_tprod, hx]

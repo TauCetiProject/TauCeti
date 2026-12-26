@@ -330,11 +330,13 @@ theorem unitsCoeffPow_surjective (hn : IsUnit (n : K)) :
   simpa using hz
 
 variable {K} in
-/-- The group `μ₀` of all units of the separable closure is not infinite cyclic, as each of its
-elements is a square or each of its elements is a cube. -/
+/-- The group `μ₀` of all units of the separable closure is not free of rank one over
+`ZMod 0 = ℤ`. Hence there is no trivialization of `μ₀`, and the finite Tate twists `ℤ/0(j)` are
+zero. -/
 instance isEmpty_zmodLinearEquiv_kummerCoeff_zero :
     IsEmpty (ZMod 0 ≃ₗ[ZMod 0] KummerCoeff K 0) := by
   refine ⟨fun e ↦ ?_⟩
+  -- every unit is a square or every unit is a cube, but a generator of `ℤ` is no proper multiple
   obtain ⟨m, hm, hm0⟩ : ∃ m : ℕ, 2 ≤ m ∧ (m : K) ≠ 0 := by
     by_cases h2 : ((2 : ℕ) : K) = 0
     · refine ⟨3, by norm_num, fun h3 ↦ one_ne_zero (α := K) ?_⟩

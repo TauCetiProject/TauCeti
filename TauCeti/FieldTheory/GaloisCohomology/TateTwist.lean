@@ -115,6 +115,7 @@ theorem smul_def (g : AbsoluteGaloisGroup K) (x : FiniteTateTwist K n j) :
 
 /-- The coordinate of `g • x` in the trivialization `e` of `μₙ` is the coordinate of `x` in the
 trivialization `g⁻¹ ∘ e`. -/
+@[simp]
 theorem val_smul_apply (g : AbsoluteGaloisGroup K) (x : FiniteTateTwist K n j)
     (e : ZMod n ≃ₗ[ZMod n] KummerCoeff K n) :
     (g • x).val e = x.val (e.trans (DistribMulAction.toLinearEquiv _ _ g).symm) := by
@@ -127,8 +128,8 @@ theorem smul_eq_zpow_smul {g : AbsoluteGaloisGroup K} {u : (ZMod n)ˣ}
     g • x = u ^ j • x :=
   (smul_def g x).trans (map_eq_zpow_smul h x)
 
-/-- **`ℤ/n(j)` is a discrete Galois module**: an automorphism fixing a generator of `μₙ` acts
-trivially on `ℤ/n(j)`. -/
+/-- **`ℤ/n(j)` is a discrete Galois module**: the action of `G_K` is continuous for the discrete
+topology, for every `n` and `j`. -/
 instance : ContinuousSMul (AbsoluteGaloisGroup K) (FiniteTateTwist K n j) :=
   continuousSMul_iff_stabilizer_isOpen.2 fun x ↦ by
     cases isEmpty_or_nonempty (ZMod n ≃ₗ[ZMod n] KummerCoeff K n) with
@@ -139,6 +140,7 @@ instance : ContinuousSMul (AbsoluteGaloisGroup K) (FiniteTateTwist K n j) :=
       exact isOpen_univ
     | inr h =>
       obtain ⟨e⟩ := h
+      -- an automorphism fixing the generator `e 1` of `μₙ` acts trivially on `ℤ/n(j)`
       refine Subgroup.isOpen_mono (fun g hg ↦ ?_)
         (stabilizer_isOpen (AbsoluteGaloisGroup K) (e 1))
       have h1 (y : KummerCoeff K n) : g • y = (1 : (ZMod n)ˣ) • y := by
@@ -216,6 +218,20 @@ def _root_.IsPrimitiveRoot.tateTwistTrivialization (j : ℤ) :
 theorem _root_.IsPrimitiveRoot.tateTwistTrivialization_def (j : ℤ) :
     hζ.tateTwistTrivialization j = trivialization hζ.kummerCoeffTrivialization j :=
   (rfl)
+
+/-- The coordinate `τ_{ζ,j}⁻¹(x)` of `x ∈ ℤ/n(j)` with respect to `ζ` is its coordinate in the
+trivialization of `μₙ` by `ζ`. -/
+-- Not `@[simp]`: `LinearEquiv.symm_apply_apply` and `LinearEquiv.apply_symm_apply` should apply to
+-- `(hζ.tateTwistTrivialization j).symm`.
+theorem _root_.IsPrimitiveRoot.tateTwistTrivialization_symm_apply (x : FiniteTateTwist K n j) :
+    (hζ.tateTwistTrivialization j).symm x = x.val hζ.kummerCoeffTrivialization :=
+  trivialization_symm_apply _ x
+
+/-- The coordinate of `τ_{ζ,j}(r)` in the trivialization of `μₙ` by `ζ` is `r`. -/
+@[simp]
+theorem _root_.IsPrimitiveRoot.val_tateTwistTrivialization_apply_self (r : ZMod n) :
+    (hζ.tateTwistTrivialization j r).val hζ.kummerCoeffTrivialization = r :=
+  trivialization_apply_self _ r
 
 /-- **The weight-zero formula**: `τ_{ζ,0}` is the canonical identification `ℤ/n = ℤ/n(0)`, for
 every primitive root `ζ`. -/
@@ -433,6 +449,18 @@ theorem tensorPowerTateTwistEquiv_apply (hh : h ≠ 0)
     tensorPowerTateTwistEquiv K n hh t = tensorPowerToTateTwist K n h t := by
   simp [tensorPowerTateTwistEquiv, tensorPowerToTateTwist]
 
+@[simp]
+theorem tensorPowerTateTwistEquiv_symm_tensorPowerToTateTwist (hh : h ≠ 0)
+    (t : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h) :
+    (tensorPowerTateTwistEquiv K n hh).symm (tensorPowerToTateTwist K n h t) = t := by
+  rw [← tensorPowerTateTwistEquiv_apply hh, AddEquiv.symm_apply_apply]
+
+@[simp]
+theorem tensorPowerToTateTwist_tensorPowerTateTwistEquiv_symm (hh : h ≠ 0)
+    (x : FiniteTateTwist K n h) :
+    tensorPowerToTateTwist K n h ((tensorPowerTateTwistEquiv K n hh).symm x) = x := by
+  rw [← tensorPowerTateTwistEquiv_apply hh, AddEquiv.apply_symm_apply]
+
 /-- The inverse of `μₙ^{⊗h} = ℤ/n(h)` sends a pure tensor over `ℤ/n` to the same pure tensor over
 `ℤ`. -/
 @[simp]
@@ -450,7 +478,7 @@ theorem tensorPowerTateTwistEquiv_symm_smul (hh : h ≠ 0) (g : AbsoluteGaloisGr
     (tensorPowerTateTwistEquiv K n hh).symm (g • x) =
       g • (tensorPowerTateTwistEquiv K n hh).symm x := by
   rw [AddEquiv.symm_apply_eq, tensorPowerTateTwistEquiv_apply, tensorPowerToTateTwist_smul,
-    ← tensorPowerTateTwistEquiv_apply hh, AddEquiv.apply_symm_apply]
+    tensorPowerToTateTwist_tensorPowerTateTwistEquiv_symm]
 
 /-- For `h ≠ 0`, the map `μₙ^{⊗h} → ℤ/n(h)` is bijective. -/
 theorem tensorPowerToTateTwist_bijective (hh : h ≠ 0) :

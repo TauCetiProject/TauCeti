@@ -68,14 +68,14 @@ theorem kummerCoeffTrivialization_two [Invertible (2 : K)] {ζ : K} (hζ : IsPri
   · have h (a : ZMod 2) (ha : a ≠ 0) : a = 1 := by decide +revert
     exact h _ (by simp)
 
-/-- `G_K` acts trivially on `ℤ/3(2)`, for every field `K`: the squares of the units of `ℤ/3` are
-trivial. -/
+/-- `G_K` acts trivially on `ℤ/3(2)`, for every field `K`. -/
 theorem smul_three_weight_two_eq_self (g : AbsoluteGaloisGroup K)
     (x : FiniteTateTwist K 3 2) : g • x = x := by
+  -- the squares of the units of `ℤ/3` are trivial
   have h (u : (ZMod 3)ˣ) : u ^ (2 : ℤ) = 1 := by decide +revert
   rw [FiniteTateTwist.smul_def, map_eq_det_zpow_smul, h, one_smul]
 
-/-- `G_ℚ` does not act trivially on `ℤ/3(1) = μ₃`: a root of unity of order `3` is not rational. -/
+/-- `G_ℚ` does not act trivially on `ℤ/3(1) = μ₃`. -/
 theorem exists_smul_three_weight_one_ne :
     ∃ (g : AbsoluteGaloisGroup ℚ) (x : FiniteTateTwist ℚ 3 1), g • x ≠ x := by
   by_contra! H
@@ -84,7 +84,7 @@ theorem exists_smul_three_weight_one_ne :
   let y : KummerCoeff ℚ 3 := Additive.ofMul hz.toRootsOfUnity
   have hy (g : AbsoluteGaloisGroup ℚ) : g • y = y :=
     (oneEquiv (ZMod 3) (KummerCoeff ℚ 3)).injective <| by rw [FiniteTateTwist.oneEquiv_smul, H]
-  -- so `z` is fixed by `G_ℚ`, hence rational
+  -- so `z` is fixed by `G_ℚ`, hence rational; but a root of unity of order `3` is not
   obtain ⟨q, rfl⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed z).2 fun g ↦ by
     simpa [y] using congrArg (fun x : KummerCoeff ℚ 3 ↦
       ((x.toMul : (SeparableClosure ℚ)ˣ) : SeparableClosure ℚ)) (hy g)

@@ -185,12 +185,12 @@ noncomputable def mu2EquivZMod2 : KummerCoeff K 2 ≃+ ZMod 2 :=
   (IsPrimitiveRoot.neg_one_iff.2 (Invertible.ne_zero (2 : K))).kummerCoeffTrivialization
     |>.symm.toAddEquiv
 
-/-- The value dictionary sends the nontrivial element of `μ₂` to `1`, read at the exponent
-`1` from the inverse rule `IsPrimitiveRoot.kummerCoeffTrivialization_symm_apply_of_eq_zpow`. -/
+/-- The value dictionary sends the nontrivial element `-1` of `μ₂` to `1`. -/
 @[simp]
 theorem mu2EquivZMod2_apply_mu2NegOne : mu2EquivZMod2 K mu2NegOne = 1 := by
   -- `mu2NegOne` is `-1` read as a `2`nd root of unity, so it is the element `ζ ^ 1` that the
-  -- inverse rule is specialized at, for `ζ = -1` and `k = 1`.
+  -- inverse rule `IsPrimitiveRoot.kummerCoeffTrivialization_symm_apply_of_eq_zpow` is specialized
+  -- at, for `ζ = -1` and `k = 1`.
   have h := IsPrimitiveRoot.kummerCoeffTrivialization_symm_apply_of_eq_zpow
     (IsPrimitiveRoot.neg_one_iff.2 (Invertible.ne_zero (2 : K))) (x := mu2NegOne) (k := 1)
     (by simp [toMul_mu2NegOne])

@@ -110,6 +110,7 @@ variable {i j : ℤ}
 
 /-- Multiplying the trivialization by a unit `u` multiplies the coordinate of an element of
 `L^{⊗j}` by `u ^ (-j)`. -/
+@[simp]
 theorem val_apply_smul (f : tensorZPow R L j) (u : Rˣ) (e : R ≃ₗ[R] L) :
     f.val (u • e) = ((u ^ (-j) : Rˣ) : R) * f.val e :=
   f.property u e
@@ -131,12 +132,13 @@ instance [IsEmpty (R ≃ₗ[R] L)] : Subsingleton (tensorZPow R L j) :=
   ⟨fun _ _ ↦ tensorZPow.ext isEmptyElim⟩
 
 /-- **`L^{⊗j}` is discrete** when the base ring is, in the topology of pointwise convergence of the
-coordinates: the coordinate in one trivialization is continuous and injective. -/
+coordinates. -/
 instance [TopologicalSpace R] [DiscreteTopology R] : DiscreteTopology (tensorZPow R L j) := by
   cases isEmpty_or_nonempty (R ≃ₗ[R] L) with
   | inl h => exact inferInstance
   | inr h =>
     obtain ⟨e⟩ := h
+    -- the coordinate in one trivialization is continuous and injective
     exact .of_continuous_injective (f := fun x : tensorZPow R L j ↦ x.val e)
       ((continuous_apply e).comp continuous_subtypeVal) fun _ _ ↦ ext_of_apply_eq e
 
@@ -161,6 +163,12 @@ def trivialization (e : R ≃ₗ[R] L) (j : ℤ) : R ≃ₗ[R] tensorZPow R L j 
 theorem trivialization_symm_apply (e : R ≃ₗ[R] L) (f : tensorZPow R L j) :
     (trivialization e j).symm f = f.val e :=
   (rfl)
+
+/-- An element `f` of `L^{⊗j}` is its coordinate `f e` times the basis vector `(e 1)^{⊗j}`. -/
+@[simp]
+theorem trivialization_val (e : R ≃ₗ[R] L) (f : tensorZPow R L j) :
+    trivialization e j (f.val e) = f :=
+  (trivialization e j).apply_symm_apply f
 
 /-- The coordinate of `r • (e 1)^{⊗j}` with respect to a trivialization `e'` is `u ^ (-j) * r`,
 where `u` is the unit with `e' = u • e` (`LinearEquiv.det_trans_symm_smul`). -/
@@ -292,7 +300,7 @@ def mul : tensorZPow R L i →ₗ[R] tensorZPow R L j →ₗ[R] tensorZPow R L (
     (fun _ _ _ ↦ Subtype.ext (mul_add _ _ _)) (fun _ _ _ ↦ Subtype.ext (mul_smul_comm _ _ _))
 
 @[simp]
-theorem mul_apply (f : tensorZPow R L i) (g : tensorZPow R L j) (e : R ≃ₗ[R] L) :
+protected theorem mul_apply (f : tensorZPow R L i) (g : tensorZPow R L j) (e : R ≃ₗ[R] L) :
     (mul R L i j f g).val e = f.val e * g.val e :=
   (rfl)
 
@@ -415,7 +423,7 @@ theorem map_trivialization (φ : L ≃ₗ[R] L') (e : R ≃ₗ[R] L) (r : R) :
     rw [map_apply, LinearEquiv.trans_symm_cancel_right, trivialization_apply_self]
 
 /-- Functoriality is compatible with the multiplication. -/
-theorem map_mul (φ : L ≃ₗ[R] L') (f : tensorZPow R L i) (g : tensorZPow R L j) :
+protected theorem map_mul (φ : L ≃ₗ[R] L') (f : tensorZPow R L i) (g : tensorZPow R L j) :
     map (i + j) φ (mul R L i j f g) = mul R L' i j (map i φ f) (map j φ g) :=
   (rfl)
 

@@ -143,6 +143,16 @@ theorem changeScalarsEquiv_apply (t : ⨂[R] i, M i) :
   (rfl)
 
 @[simp]
+theorem changeScalarsEquiv_symm_changeScalars (t : ⨂[R] i, M i) :
+    (changeScalarsEquiv R A M).symm (changeScalars R A M t) = t :=
+  (changeScalarsEquiv R A M).symm_apply_apply t
+
+@[simp]
+theorem changeScalars_changeScalarsEquiv_symm (t : ⨂[A] i, M i) :
+    changeScalars R A M ((changeScalarsEquiv R A M).symm t) = t :=
+  (changeScalarsEquiv R A M).apply_symm_apply t
+
+@[simp]
 theorem changeScalarsEquiv_symm_tprod (m : ∀ i, M i) :
     (changeScalarsEquiv R A M).symm (tprod A m) = tprod R m := by
   rw [LinearEquiv.symm_apply_eq, changeScalarsEquiv_apply, changeScalars_tprod]
