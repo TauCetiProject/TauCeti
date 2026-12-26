@@ -618,34 +618,23 @@ variable {G : Type*} [Group G]
   (hρ : ∀ g (n : ℕ), ∃ m : ℕ, ∀ u ∈ orderSubmodule R L m,
     ρ g (envelopingι (twoCocycleOfBilinear R L Φ hΦ hΦs) a u) ∈ orderLeftIdeal Φ hΦ hΦs a n)
 
-include hρ in
-/-- The continuity condition for the action of `g⁻¹`, for the inverse of the action of `g`. -/
-private theorem exists_forall_symm_envelopingι_mem (g : G) (n : ℕ) :
-    ∃ m : ℕ, ∀ u ∈ orderSubmodule R L m,
-      (ρ g).symm (envelopingι cΦ a u) ∈ orderLeftIdeal Φ hΦ hΦs a n := by
-  rw [← AlgEquiv.aut_inv, ← map_inv]
-  exact hρ g⁻¹ n
-
 /-- **Group actions on the completed enveloping algebra.** If a group `G` acts on
 `U = U(ĝ) / (ι K - a)` by algebra automorphisms, each continuous for the topology of the left ideals
 `I_N`, then it acts on the completion `lim_N U / I_N` by the extensions
 `TauCeti.CurrentAlgebra.completedEnvelopingEquiv` of these automorphisms. -/
 def completedEnvelopingAutHom :
-    G →* (CompletedEnveloping Φ hΦ hΦs a ≃ₐ[R] CompletedEnveloping Φ hΦ hΦs a) where
-  toFun g := completedEnvelopingEquiv (ρ g) (hρ g) (exists_forall_symm_envelopingι_mem ρ hρ g)
-  map_one' := AlgEquiv.coe_toAlgHom_injective <| by
-    simp only [completedEnvelopingEquiv_toAlgHom, map_one]
-    exact completedEnvelopingMap_id _
-  map_mul' g h := AlgEquiv.coe_toAlgHom_injective <| by
-    simp only [completedEnvelopingEquiv_toAlgHom, map_mul]
-    exact completedEnvelopingMap_comp (ρ h : UΦ →ₐ[R] UΦ) (hρ h) (ρ g : UΦ →ₐ[R] UΦ) (hρ g) _
+    G →* (CompletedEnveloping Φ hΦ hΦs a ≃ₐ[R] CompletedEnveloping Φ hΦ hΦs a) :=
+  ModuleTower.limQuotientsAutHom (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) ρ
+    fun g ↦ exists_orderLeftIdeal_le_comap (g := (ρ g : UΦ →ₐ[R] UΦ)) (by simpa using hρ g)
 
 /-- An element `g` acts on the completion by the extension of its action on `U`. -/
 theorem completedEnvelopingAutHom_apply (g : G)
     (hg : ∀ n : ℕ, ∃ m : ℕ, ∀ u ∈ orderSubmodule R L m,
       (ρ g).symm (envelopingι cΦ a u) ∈ orderLeftIdeal Φ hΦ hΦs a n) :
     completedEnvelopingAutHom ρ hρ g = completedEnvelopingEquiv (ρ g) (hρ g) hg :=
-  (rfl)
+  AlgEquiv.coe_toAlgHom_injective <| by
+    rw [completedEnvelopingEquiv_toAlgHom]
+    exact ModuleTower.limQuotientsAutHom_toAlgHom _ _ _ g
 
 /-- The algebra morphism underlying the action of `g` on the completion is the extension of its
 action on `U`. -/
@@ -654,8 +643,7 @@ theorem completedEnvelopingAutHom_toAlgHom (g : G)
       (ρ g : UΦ →ₐ[R] UΦ) (envelopingι cΦ a u) ∈ orderLeftIdeal Φ hΦ hΦs a n) :
     (completedEnvelopingAutHom ρ hρ g : CompletedEnveloping Φ hΦ hΦs a →ₐ[R]
       CompletedEnveloping Φ hΦ hΦs a) = completedEnvelopingMap (ρ g : UΦ →ₐ[R] UΦ) hg :=
-  completedEnvelopingEquiv_toAlgHom (ρ g) (hρ g)
-    (exists_forall_symm_envelopingι_mem ρ hρ g)
+  ModuleTower.limQuotientsAutHom_toAlgHom _ _ _ g
 
 /-- The action on the completion extends the action on `U`. -/
 @[simp]
@@ -663,8 +651,7 @@ theorem completedEnvelopingAutHom_toLimQuotients (g : G) (x : UΦ) :
     completedEnvelopingAutHom ρ hρ g
         (ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) x) =
       ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) (ρ g x) :=
-  completedEnvelopingEquiv_toLimQuotients (ρ g) (hρ g)
-    (exists_forall_symm_envelopingι_mem ρ hρ g) x
+  ModuleTower.limQuotientsAutHom_toLimQuotients _ _ _ g x
 
 /-- The coordinates of the action of `g` on the completion: if `g` carries the currents of order `m`
 into `I_n`, the `n`-th coordinate of `g · x` is the class of `g · y` for any representative `y` of
@@ -696,14 +683,12 @@ theorem eq_completedEnvelopingAutHom {g : G}
 /-- Each group element acts continuously on the completion. -/
 theorem continuous_completedEnvelopingAutHom (g : G) :
     Continuous (completedEnvelopingAutHom ρ hρ g) :=
-  continuous_completedEnvelopingEquiv (ρ g) (hρ g)
-    (exists_forall_symm_envelopingι_mem ρ hρ g)
+  ModuleTower.continuous_limQuotientsAutHom _ _ _ g
 
 /-- The inverse of the action of each group element on the completion is continuous. -/
 theorem continuous_completedEnvelopingAutHom_symm (g : G) :
     Continuous (completedEnvelopingAutHom ρ hρ g).symm :=
-  continuous_completedEnvelopingEquiv_symm (ρ g) (hρ g)
-    (exists_forall_symm_envelopingι_mem ρ hρ g)
+  ModuleTower.continuous_limQuotientsAutHom_symm _ _ _ g
 
 end AutHom
 

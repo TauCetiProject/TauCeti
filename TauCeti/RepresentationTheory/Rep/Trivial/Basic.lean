@@ -15,9 +15,10 @@ import Mathlib.CategoryTheory.Abelian.ShortExact
 # Trivial representations: short exact sequences, elements and algebras
 
 Equipping a module with the trivial action of a monoid `G` is a functor
-`Rep.trivialFunctor k G : ModuleCat k ⥤ Rep k G`. It is additive, and it carries a short exact
-sequence of `k`-modules to a short exact sequence of trivial representations, because exactness,
-injectivity and surjectivity in `Rep k G` are tested on underlying modules.
+`Rep.trivialFunctor k G : ModuleCat k ⥤ Rep k G`. It is additive, and linear when `k` is
+commutative. It carries a short exact sequence of `k`-modules to a short exact sequence of trivial
+representations, because exactness, injectivity and surjectivity in `Rep k G` are tested on
+underlying modules.
 
 Two cases are recorded. The first is the sequence `0 → ℤ → ℚ → ℚ/ℤ → 0` with `ℚ/ℤ` realized as the
 rational circle `AddCircle (1 : ℚ)`. With trivial action of a group `G`, its connecting maps in
@@ -80,6 +81,9 @@ variable {k : Type u} [Ring k] {G : Type v} [Monoid G]
 
 /-- The trivial-action functor is additive. -/
 instance : (trivialFunctor.{w} k G).Additive where
+
+/-- The trivial-action functor over a commutative ring is linear. -/
+instance {k : Type u} [CommRing k] : (trivialFunctor.{w} k G).Linear k where
 
 /-- The trivial-action functor carries a short exact sequence of modules to a short exact sequence
 of trivial representations. -/

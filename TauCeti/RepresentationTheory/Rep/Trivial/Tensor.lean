@@ -9,7 +9,8 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.RepresentationTheory.Rep.Basic
 public import TauCeti.RepresentationTheory.Rep.TensorInvariant
-import TauCeti.LinearAlgebra.Dual.FiniteProjective
+import TauCeti.Algebra.Category.ModuleCat.LinearFunctor
+import TauCeti.RepresentationTheory.Rep.Trivial.Basic
 
 /-!
 # Linear functors and tensor products with a trivial representation
@@ -90,38 +91,17 @@ theorem trivialTensorMk_comp_whiskerLeft {B : Rep.{u} k G} (φ : A ⟶ B) (m : M
   rw [trivialTensorMk_apply, trivialTensorMk_apply, Category.assoc,
     hom_comp_tensorInvariant_braiding]
 
-/-- The contraction `M ⊗ A ⟶ A` of a linear form on `M`. -/
-private noncomputable def trivialTensorContract (f : M →ₗ[k] k) : trivial k G M ⊗ A ⟶ A :=
-  (trivialFunctor k G).map (ModuleCat.ofHom f) ▷ A ≫ (λ_ A).hom
-
-private theorem trivialTensorContract_hom_tmul (f : M →ₗ[k] k) (m : M) (a : A) :
-    (trivialTensorContract (A := A) f).hom (m ⊗ₜ[k] a) = f m • a := by
-  simp [trivialTensorContract]
-
-private theorem trivialTensorMk_comp_contract (f : M →ₗ[k] k) (m : M) :
-    trivialTensorMk M A m ≫ trivialTensorContract f = f m • 𝟙 A := by
+/-- For `M = k` the morphism `a ↦ 1 ⊗ a` is the inverse of the left unitor. -/
+private theorem trivialTensorMk_one : trivialTensorMk k A 1 = (λ_ A).inv := by
   ext a
-  trans (trivialTensorContract f).hom (m ⊗ₜ[k] a)
-  · simp
-  · rw [trivialTensorContract_hom_tmul]
-    simp [Rep.smul_hom]
+  simp
 
-private theorem sum_contract_comp_mk {ι : Type*} [Fintype ι] {x : ι → M} {f : ι → M →ₗ[k] k}
-    (h : ∀ m, ∑ i, f i m • x i = m) :
-    ∑ i, trivialTensorContract (A := A) (f i) ≫ trivialTensorMk M A (x i) =
-      𝟙 (trivial k G M ⊗ A) := by
-  ext1
-  refine Representation.IntertwiningMap.ext (TensorProduct.ext' fun m a ↦ ?_)
-  have hs : (∑ i, trivialTensorContract (A := A) (f i) ≫ trivialTensorMk M A (x i)).hom
-      (m ⊗ₜ[k] a) = ∑ i, x i ⊗ₜ[k] (f i m • a) := by
-    rw [Rep.sum_hom, Representation.IntertwiningMap.sum_apply]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, trivialTensorContract_hom_tmul]
-    exact trivialTensorMk_hom_apply _ _
-  refine hs.trans ?_
-  simp_rw [← TensorProduct.smul_tmul]
-  rw [← TensorProduct.sum_tmul, h, Rep.hom_id]
-  exact (Representation.IntertwiningMap.id_apply _ _).symm
+/-- The morphism `a ↦ m ⊗ a` is the inverse unitor followed by the map of `r ↦ r • m`. -/
+private theorem leftUnitor_inv_comp_toSpanSingleton (m : M) :
+    (λ_ A).inv ≫ (trivialFunctor k G).map (ModuleCat.ofHom (LinearMap.toSpanSingleton k M m)) ▷ A =
+      trivialTensorMk M A m := by
+  rw [← trivialTensorMk_one]
+  exact (trivialTensorMk_comp_whiskerRight _ _).trans (by simp)
 
 section Comparison
 
@@ -139,17 +119,36 @@ theorem trivialTensorComparison_tmul (m : M) (c : F.obj A) :
     trivialTensorComparison M A F (m ⊗ₜ c) = F.map (trivialTensorMk M A m) c :=
   (rfl)
 
+variable (M A) in
+/-- The isomorphism `M ⊗ F(A) ≃ F(k ⊗ A) ⊗ M` given by the symmetry and the left unitor. -/
+private noncomputable def tensorUnitEquiv :
+    M ⊗[k] F.obj A ≃ₗ[k] (trivialFunctor k G ⋙ tensorRight A ⋙ F).obj (ModuleCat.of k k) ⊗[k] M :=
+  TensorProduct.comm k M (F.obj A) ≪≫ₗ (F.mapIso (λ_ A).symm).toLinearEquiv.rTensor M
+
+/-- The comparison map is the tensor map of the linear functor `N ↦ F(N ⊗ A)` on modules. -/
+private theorem trivialTensorComparison_eq_tensorMap (x : M ⊗[k] F.obj A) :
+    trivialTensorComparison M A F x =
+      (trivialFunctor k G ⋙ tensorRight A ⋙ F).tensorMap (ModuleCat.of k M)
+        (tensorUnitEquiv M A F x) := by
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul m c =>
+    rw [trivialTensorComparison_tmul, ← leftUnitor_inv_comp_toSpanSingleton, F.map_comp,
+      ModuleCat.comp_apply]
+    exact (Functor.tensorMap_tmul _ _ _ _).symm
+
 /-- The comparison map is natural in the trivial factor. -/
 theorem trivialTensorComparison_naturality_left {N : Type u} [AddCommGroup N] [Module k N]
     (f : M →ₗ[k] N) (x : M ⊗[k] F.obj A) :
     trivialTensorComparison N A F (f.rTensor (F.obj A) x) =
       F.map ((trivialFunctor k G).map (ModuleCat.ofHom f) ▷ A)
         (trivialTensorComparison M A F x) := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul m c =>
-    rw [LinearMap.rTensor_tmul, trivialTensorComparison_tmul, trivialTensorComparison_tmul,
-      ← trivialTensorMk_comp_whiskerRight f m, F.map_comp, ModuleCat.comp_apply]
+  rw [trivialTensorComparison_eq_tensorMap, trivialTensorComparison_eq_tensorMap]
+  refine .trans (congrArg _ ?_) (Functor.tensorMap_naturality _ (ModuleCat.ofHom f) _)
+  have h : (tensorUnitEquiv N A F).toLinearMap ∘ₗ f.rTensor (F.obj A) =
+      f.lTensor _ ∘ₗ (tensorUnitEquiv M A F).toLinearMap :=
+    TensorProduct.ext' fun m c ↦ by simp [tensorUnitEquiv]
+  exact LinearMap.congr_fun h x
 
 /-- The comparison map is natural in the representation. -/
 theorem trivialTensorComparison_naturality_right {B : Rep.{u} k G} (φ : A ⟶ B)
@@ -169,36 +168,8 @@ variable (M A) [Module.Finite k M] [Module.Projective k M]
 `M ⊗ F(A) → F(M ⊗ A)` is bijective. -/
 theorem trivialTensorComparison_bijective :
     Function.Bijective (trivialTensorComparison M A F) := by
-  obtain ⟨n, x, f, h⟩ := TauCeti.exists_sum_dual_smul_eq (R := k) (M := M)
-  let q : F.obj (trivial k G M ⊗ A) →ₗ[k] M ⊗[k] F.obj A :=
-    ∑ i, TensorProduct.mk k M (F.obj A) (x i) ∘ₗ (F.map (trivialTensorContract (f i))).hom
-  refine Function.bijective_iff_has_inverse.2 ⟨q, fun t ↦ ?_, fun c ↦ ?_⟩
-  · induction t using TensorProduct.inductionOn with
-    | add t u ht hu => simp only [map_add, ht, hu]
-    | tmul m c =>
-      have hc (i : Fin n) : F.map (trivialTensorContract (f i))
-          (F.map (trivialTensorMk M A m) c) = f i m • c := by
-        rw [← ModuleCat.comp_apply, ← F.map_comp, trivialTensorMk_comp_contract, F.map_smul,
-          F.map_id]
-        simp
-      calc q (trivialTensorComparison M A F (m ⊗ₜ c))
-          = ∑ i, x i ⊗ₜ[k] (f i m • c) := by
-            rw [trivialTensorComparison_tmul, LinearMap.sum_apply]
-            exact Finset.sum_congr rfl fun i _ ↦ congrArg (x i ⊗ₜ[k] ·) (hc i)
-        _ = m ⊗ₜ c := by
-            simp_rw [← TensorProduct.smul_tmul]
-            rw [← TensorProduct.sum_tmul, h]
-  · have hc := congr($(sum_contract_comp_mk (A := A) h))
-    rw [LinearMap.sum_apply, map_sum]
-    calc ∑ i, trivialTensorComparison M A F (x i ⊗ₜ F.map (trivialTensorContract (f i)) c)
-        = ∑ i, F.map (trivialTensorContract (f i) ≫ trivialTensorMk M A (x i)) c :=
-          Finset.sum_congr rfl fun i _ ↦ by
-            rw [trivialTensorComparison_tmul, F.map_comp, ModuleCat.comp_apply]
-      _ = F.map (∑ i, trivialTensorContract (f i) ≫ trivialTensorMk M A (x i)) c := by
-          rw [F.map_sum]
-          exact ((LinearMap.congr_fun (ModuleCat.hom_sum _ _) c).trans
-            (LinearMap.sum_apply _ _ _)).symm
-      _ = c := by rw [hc, F.map_id, ModuleCat.id_apply]
+  rw [funext (trivialTensorComparison_eq_tensorMap F)]
+  exact (Functor.tensorMap_bijective _ (ModuleCat.of k M)).comp (tensorUnitEquiv M A F).bijective
 
 /-- **A linear functor commutes with the tensor product by a finite projective module with trivial
 action**: `M ⊗ F(A) ≃ F(M ⊗ A)`. -/
