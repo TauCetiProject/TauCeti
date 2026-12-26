@@ -699,14 +699,11 @@ variable (hθ : θ ∈ Ioo (0 : ℝ) 1)
 theorem norm_lpToBochnerComplexMethod (f : Lp (C.ComplexMethodSpace θ) p μ) :
     ‖C.lpToBochnerComplexMethod (p₀ := p₀) (p₁ := p₁) (Ioo_subset_Icc_self hθ) hp hp_top f‖ =
       ‖f‖ := by
-  set T := C.lpToBochnerComplexMethod (μ := μ) (p₀ := p₀) (p₁ := p₁) (Ioo_subset_Icc_self hθ) hp
-    hp_top
-  refine (C.norm_lpToBochnerComplexMethod_le _ hp hp_top f).antisymm ?_
-  refine (Lp.simpleFunc.denseRange hp_top).induction_on f
-    (isClosed_le continuous_norm (continuous_norm.comp T.continuous)) fun g => ?_
-  exact norm_le_of_sumSpaceEmbed_toSum_eq hθ hp hp_top (Lp.simpleFunc.toSimpleFunc g)
-    (Lp.simpleFunc.toSimpleFunc_eq_toFun g).symm
-    (C.sumSpaceEmbed_toSum_lpToBochnerComplexMethod _ hp hp_top _)
+  refine ContinuousLinearMap.norm_liftOfSimpleFunc _ hp_top (fun g => ?_) f
+  have hg := C.sumSpaceEmbed_toSum_lpToBochnerComplexMethod (p₀ := p₀) (p₁ := p₁)
+    (Ioo_subset_Icc_self hθ) hp hp_top (g : Lp (C.ComplexMethodSpace θ) p μ)
+  exact ⟨_, hg, norm_le_of_sumSpaceEmbed_toSum_eq hθ hp hp_top (Lp.simpleFunc.toSimpleFunc g)
+    (Lp.simpleFunc.toSimpleFunc_eq_toFun g).symm hg⟩
 
 /-- **The reverse inclusion `[L^{p₀}(X₀), L^{p₁}(X₁)]_θ ⊆ Lᵖ([X₀, X₁]_θ)`.** For `0 < θ < 1`,
 `1 / p = (1 - θ) / p₀ + θ / p₁` and `p < ∞`, the inclusion
