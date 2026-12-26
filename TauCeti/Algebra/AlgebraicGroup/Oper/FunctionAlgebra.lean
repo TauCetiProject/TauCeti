@@ -30,7 +30,8 @@ An oper over `S⸨t⸩` is **regular** when an element of the gauge group of ope
 base change of an oper on the disc `Spec S⟦t⟧`. The regular opers are those with coordinates in
 `S⟦t⟧`, and in terms of characters they are those that factor through the first stage
 `k[q_(j,n) : n ≥ 0]` of the limit
-(`IsSl2Triple.exists_pointGauge_eq_mapValue_ofPowerSeriesAlg_iff_operCharacterEquiv`).
+(`exists_mem_operGaugeGroup_pointGauge_eq_mapValue_ofPowerSeriesAlg_iff_operCharacterEquiv`
+in the namespace `IsSl2Triple`).
 
 Everything here is relative to the choice of the coordinate `t` and of the basis, and concerns the
 trivial torsor.
@@ -45,9 +46,10 @@ trivial torsor.
 * `IsSl2Triple.operCharacterEquiv_mk_apply_coord`: the character of an oper sends `q_(j,n)` to the
   `n`-th coefficient of the `j`-th coordinate of the oper.
 * `IsSl2Triple.operCharacterEquiv_map`: naturality in `S`.
-* `IsSl2Triple.exists_pointGauge_eq_mapValue_ofPowerSeriesAlg_iff` and
-  `IsSl2Triple.exists_pointGauge_eq_mapValue_ofPowerSeriesAlg_iff_operCharacterEquiv`: the regular
-  opers in terms of coordinates and of characters.
+* `IsSl2Triple.exists_mem_operGaugeGroup_pointGauge_eq_mapValue_ofPowerSeriesAlg_iff`: the regular
+  opers in terms of coordinates.
+* `exists_mem_operGaugeGroup_pointGauge_eq_mapValue_ofPowerSeriesAlg_iff_operCharacterEquiv`, in the
+  namespace `IsSl2Triple`: the regular opers in terms of characters.
 
 ## References
 
@@ -137,15 +139,11 @@ theorem operCharacterEquiv_map {S' : Type*} [CommRing S'] [Algebra k S'] [Topolo
     (t.operCharacterEquiv hspan p S' (Quotient.mk _ ((OperGroupoid.map (mapAlgHom f)
       (relativeLaurentSeriesDerivation_mapAlgHom f)).obj a))).val =
         f.comp (t.operCharacterEquiv hspan p S (Quotient.mk _ a)).val := by
-  obtain ⟨A, rfl⟩ := (OperGroupoid.objEquiv _ e).surjective a
-  refine LaurentCoordinateAlgebra.algHom_ext_of_continuous
-    (t.operCharacterEquiv hspan p S' _).property
-    ((continuous_of_discreteTopology (f := f)).comp
-      (t.operCharacterEquiv hspan p S _).property) fun j n ↦ ?_
-  rw [OperGroupoid.map_obj_objEquiv, operCharacterEquiv_mk_apply_coord, AlgHom.comp_apply,
-    operCharacterEquiv_mk_apply_coord, t.operCoords_mapValue hspan _ p (mapAlgHom f) _
-      (relativeLaurentSeriesDerivation_mapAlgHom f) A.property]
-  simp
+  rw [operCharacterEquiv_apply, operCharacterEquiv_apply, operClassEquiv_map,
+    LaurentCoordinateAlgebra.continuousCharacterEquiv_apply_coe,
+    LaurentCoordinateAlgebra.continuousCharacterEquiv_apply_coe,
+    ← LaurentCoordinateAlgebra.eval_map]
+  simp only [Function.comp_def, mapAlgHom_apply]
 
 end Character
 
@@ -156,19 +154,20 @@ variable {S} {A : Derivation k H (Bialgebra.CounitAlgebra k H S⸨X⸩)}
 /-- **The regular opers have regular coordinates**: an oper over `S⸨t⸩` is carried by an element of
 the gauge group of opers to the base change of an oper over `S⟦t⟧` exactly when its Drinfeld–Sokolov
 coordinates lie in `S⟦t⟧`. -/
-theorem exists_pointGauge_eq_mapValue_ofPowerSeriesAlg_iff (hA : IsOper e A) :
+theorem exists_mem_operGaugeGroup_pointGauge_eq_mapValue_ofPowerSeriesAlg_iff (hA : IsOper e A) :
     (∃ g ∈ π.operGaugeGroup b S⸨X⸩, ∃ A₀ : Derivation k H (Bialgebra.CounitAlgebra k H S⟦X⟧),
         IsOper e A₀ ∧ (relativeLaurentSeriesDerivation k S).pointGauge g A =
           Derivation.mapValue (ofPowerSeriesAlg ℤ k) A₀) ↔
       ∀ j, t.operCoords hspan (relativeLaurentSeriesDerivation k S) p hA j ∈
         Set.range (ofPowerSeries ℤ S) :=
-  t.exists_pointGauge_eq_mapValue_iff hspan (PowerSeries.derivative.restrictScalars k) p
-    (ofPowerSeriesAlg ℤ k) _ (relativeLaurentSeriesDerivation_ofPowerSeriesAlg k S) hA
+  t.exists_mem_operGaugeGroup_pointGauge_eq_mapValue_iff hspan
+    (PowerSeries.derivative.restrictScalars k) p (ofPowerSeriesAlg ℤ k) _
+    (relativeLaurentSeriesDerivation_ofPowerSeriesAlg k S) hA
 
 /-- **The regular opers are the characters of the first stage**: an oper over `S⸨t⸩` is carried by
 an element of the gauge group of opers to the base change of an oper over `S⟦t⟧` exactly when its
 character factors through the projection to `k[q_(j,n) : n ≥ 0]`. -/
-theorem exists_pointGauge_eq_mapValue_ofPowerSeriesAlg_iff_operCharacterEquiv
+theorem exists_mem_operGaugeGroup_pointGauge_eq_mapValue_ofPowerSeriesAlg_iff_operCharacterEquiv
     [TopologicalSpace S] [DiscreteTopology S] (hA : IsOper e A) :
     (∃ g ∈ π.operGaugeGroup b S⸨X⸩, ∃ A₀ : Derivation k H (Bialgebra.CounitAlgebra k H S⟦X⟧),
         IsOper e A₀ ∧ (relativeLaurentSeriesDerivation k S).pointGauge g A =
@@ -176,8 +175,9 @@ theorem exists_pointGauge_eq_mapValue_ofPowerSeriesAlg_iff_operCharacterEquiv
       ∀ x, LaurentCoordinateAlgebra.proj 0 x = 0 →
         (t.operCharacterEquiv hspan p S (Quotient.mk _
           (OperGroupoid.objEquiv (relativeLaurentSeriesDerivation k S) e ⟨A, hA⟩))).val x = 0 := by
-  rw [t.exists_pointGauge_eq_mapValue_ofPowerSeriesAlg_iff hspan p hA, operCharacterEquiv_apply,
-    operClassEquiv_mk, LaurentCoordinateAlgebra.continuousCharacterEquiv_apply_coe,
+  rw [t.exists_mem_operGaugeGroup_pointGauge_eq_mapValue_ofPowerSeriesAlg_iff hspan p hA,
+    operCharacterEquiv_apply, operClassEquiv_mk,
+    LaurentCoordinateAlgebra.continuousCharacterEquiv_apply_coe,
     ← LaurentCoordinateAlgebra.isPoleBound_iff_eval_eq_zero,
     LaurentCoordinateAlgebra.isPoleBound_iff]
   exact forall_congr' fun j ↦ TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff.trans (by simp)

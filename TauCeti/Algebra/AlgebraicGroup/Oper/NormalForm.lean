@@ -57,10 +57,11 @@ may have nilpotent elements.
 * `IsSl2Triple.exists_mem_operGaugeGroup_pointGauge_eq_iff_operCoords_eq`: the classification of
   opers by their coordinates.
 * `IsSl2Triple.operCoords_mapValue`: the coordinates are natural in the differential algebra.
-* `IsSl2Triple.exists_pointGauge_eq_mapValue_iff`: the opers over `C` which come from a differential
-  algebra `B` mapping to `C` are those with coordinates in the image of `B`.
-* `IsSl2Triple.exists_pointGauge_mapValue_eq_mapValue_iff`: for `B` contained in `C`, opers over `B`
-  which are gauge equivalent over `C` are gauge equivalent over `B`.
+* `IsSl2Triple.exists_mem_operGaugeGroup_pointGauge_eq_mapValue_iff`: the opers over `C` which
+  come from a differential algebra `B` mapping to `C` are those with coordinates in the image of
+  `B`.
+* `IsSl2Triple.exists_mem_operGaugeGroup_pointGauge_mapValue_eq_mapValue_iff`: for `B` contained in
+  `C`, opers over `B` which are related by `T(C) N(C)` are related by `T(B) N(B)`.
 
 ## References
 
@@ -284,7 +285,7 @@ theorem _root_.IsSl2Triple.exists_mem_operGaugeGroup_pointGauge_eq_operOfCoords_
 
 /-- **The characterization of the coordinates**: if an element of `T(B) N(B)` carries an oper to the
 connection with coordinates `q`, then `q` are the coordinates of the oper. -/
-theorem _root_.IsSl2Triple.operCoords_eq_of_pointGauge_eq (hA : IsOper e A)
+theorem _root_.IsSl2Triple.operCoords_eq_of_mem_operGaugeGroup_of_pointGauge_eq (hA : IsOper e A)
     {g : WithConv (H →ₐ[k] B)} (hg : g ∈ π.operGaugeGroup b B) {q : κ → B}
     (h : D.pointGauge g A = operOfCoords e (fun j ↦ (p j : 𝔤)) q) :
     t.operCoords hspan D p hA = q :=
@@ -297,7 +298,8 @@ theorem _root_.IsSl2Triple.operCoords_eq_of_pointGauge_eq (hA : IsOper e A)
 theorem _root_.IsSl2Triple.operCoords_operOfCoords (q : κ → B)
     (hq : IsOper e (operOfCoords e (fun j ↦ (p j : 𝔤)) q)) :
     t.operCoords hspan D p hq = q :=
-  t.operCoords_eq_of_pointGauge_eq hspan D p hq (one_mem _) (D.pointGauge_one _)
+  t.operCoords_eq_of_mem_operGaugeGroup_of_pointGauge_eq hspan D p hq (one_mem _)
+    (D.pointGauge_one _)
 
 /-- **Opers are classified by their Drinfeld–Sokolov coordinates**: two opers are related by an
 element of `T(B) N(B)` exactly when their coordinates agree. -/
@@ -309,7 +311,7 @@ theorem _root_.IsSl2Triple.exists_mem_operGaugeGroup_pointGauge_eq_iff_operCoord
     t.exists_mem_operGaugeGroup_pointGauge_eq_operOfCoords_operCoords hspan D p hA'
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨g, hg, rfl⟩
-    exact t.operCoords_eq_of_pointGauge_eq hspan D p hA (mul_mem hg' hg)
+    exact t.operCoords_eq_of_mem_operGaugeGroup_of_pointGauge_eq hspan D p hA (mul_mem hg' hg)
       (by rw [D.pointGauge_mul, h'])
   · obtain ⟨g, hg, hgA⟩ :=
       t.exists_mem_operGaugeGroup_pointGauge_eq_operOfCoords_operCoords hspan D p hA
@@ -344,15 +346,17 @@ theorem _root_.IsSl2Triple.operCoords_mapValue {C : Type*} [CommRing C] [Algebra
     t.operCoords hspan D' p hφA = φ ∘ t.operCoords hspan D p hA := by
   obtain ⟨g, hg, h⟩ :=
     t.exists_mem_operGaugeGroup_pointGauge_eq_operOfCoords_operCoords hspan D p hA
-  refine t.operCoords_eq_of_pointGauge_eq hspan D' p hφA (BialgHom.operGaugeGroup_le_comap φ hg) ?_
+  refine t.operCoords_eq_of_mem_operGaugeGroup_of_pointGauge_eq hspan D' p hφA
+    (BialgHom.operGaugeGroup_le_comap φ hg) ?_
   rw [← mapValue_pointGauge D φ D' hφ, h, mapValue_operOfCoords]
 
 /-- **Descent of opers along an algebra map** `φ : B → C` which intertwines the derivations: an oper
 over `C` is carried by an element of `T(C) N(C)` to the base change of an oper over `B` exactly when
 its coordinates lie in the image of `φ`. -/
-theorem _root_.IsSl2Triple.exists_pointGauge_eq_mapValue_iff {C : Type*} [CommRing C] [Algebra k C]
-    (φ : B →ₐ[k] C) (D' : Derivation k C C) (hφ : ∀ x, D' (φ x) = φ (D x))
-    {A : Derivation k H (Bialgebra.CounitAlgebra k H C)} (hA : IsOper e A) :
+theorem _root_.IsSl2Triple.exists_mem_operGaugeGroup_pointGauge_eq_mapValue_iff {C : Type*}
+    [CommRing C] [Algebra k C] (φ : B →ₐ[k] C) (D' : Derivation k C C)
+    (hφ : ∀ x, D' (φ x) = φ (D x)) {A : Derivation k H (Bialgebra.CounitAlgebra k H C)}
+    (hA : IsOper e A) :
     (∃ g ∈ π.operGaugeGroup b C, ∃ A₀ : Derivation k H (Bialgebra.CounitAlgebra k H B),
         IsOper e A₀ ∧ D'.pointGauge g A = Derivation.mapValue φ A₀) ↔
       ∀ j, t.operCoords hspan D' p hA j ∈ Set.range φ := by
@@ -372,8 +376,8 @@ include t hspan in
 /-- Along an injective algebra map `φ : B → C` which intertwines the derivations, two opers over `B`
 are related by an element of `T(C) N(C)` exactly when they are related by an element of
 `T(B) N(B)`. -/
-theorem _root_.IsSl2Triple.exists_pointGauge_mapValue_eq_mapValue_iff {C : Type*} [CommRing C]
-    [Algebra k C] {φ : B →ₐ[k] C} (hinj : Function.Injective φ) (D' : Derivation k C C)
+theorem _root_.IsSl2Triple.exists_mem_operGaugeGroup_pointGauge_mapValue_eq_mapValue_iff {C : Type*}
+    [CommRing C] [Algebra k C] {φ : B →ₐ[k] C} (hinj : Function.Injective φ) (D' : Derivation k C C)
     (hφ : ∀ x, D' (φ x) = φ (D x)) (hA : IsOper e A) (hA' : IsOper e A') :
     (∃ g ∈ π.operGaugeGroup b C,
         D'.pointGauge g (Derivation.mapValue φ A) = Derivation.mapValue φ A') ↔

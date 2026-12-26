@@ -48,8 +48,8 @@ isomorphism classes are the tuples of coordinates (`IsSl2Triple.operClassEquiv`)
 ## Main results
 
 * `IsSl2Triple.subsingleton_operGroupoid_hom`: there is at most one arrow between two opers.
-* `IsSl2Triple.operOfCoordsFunctor_comp_map`: the equivalence is natural in the differential
-  algebra.
+* `IsSl2Triple.operClassEquiv_map` and `IsSl2Triple.operOfCoordsFunctor_comp_map`: the bijection on
+  isomorphism classes and the equivalence are natural in the differential algebra.
 
 ## References
 
@@ -377,6 +377,17 @@ theorem operClassEquiv_mk
   rw [← Equiv.eq_symm_apply, operClassEquiv_symm_apply]
   exact Quotient.sound <| (t.isIsomorphic_operGroupoid_iff hspan D p).mpr
     (t.operCoords_operOfCoords hspan D p _ _).symm
+
+/-- **The coordinates of a class of opers are natural in the differential algebra**: the class of
+the base change of an oper along an algebra map `φ` intertwining the derivations corresponds to the
+image under `φ` of the coordinates of the class of the oper. -/
+theorem operClassEquiv_map {C : Type*} [CommRing C] [Algebra k C] (φ : B →ₐ[k] C)
+    {D' : Derivation k C C} (hφ : ∀ x, D' (φ x) = φ (D x)) (a : D.OperGroupoid e) :
+    t.operClassEquiv hspan D' p (Quotient.mk _ ((OperGroupoid.map φ hφ).obj a)) =
+      φ ∘ t.operClassEquiv hspan D p (Quotient.mk _ a) := by
+  obtain ⟨A, rfl⟩ := (OperGroupoid.objEquiv D e).surjective a
+  rw [OperGroupoid.map_obj_objEquiv, operClassEquiv_mk, operClassEquiv_mk,
+    t.operCoords_mapValue hspan D p φ D' hφ A.property]
 
 /-- The functor sending the coordinates `q` to the oper `∑ᵢ fᵢ + ∑ⱼ qⱼ pⱼ`. -/
 noncomputable def operOfCoordsFunctor : Discrete (κ → B) ⥤ D.OperGroupoid e :=
