@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Basic
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Integral.NormRpow
@@ -843,15 +844,13 @@ private theorem exists_memLp_rieszPotential_restrict_eq_top_of_ne_zero_of_ne_top
       (by rw [isOpen_ball.interior_eq]; exact mem_ball_self hr)
   rw [← hdiv, rieszPotential_def]
   refine (lintegral_mono_ae ?_).trans (lintegral_mono_set hball)
-  filter_upwards [ae_restrict_mem measurableSet_ball,
-    ae_restrict_of_ae (compl_mem_ae_iff.2 (measure_singleton (μ := μ) x))] with y hy hyx
-  have hpos : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 (Ne.symm hyx))
-  have hpos_e : 0 < ‖x - y‖ₑ := by rw [← ofReal_norm]; exact ENNReal.ofReal_pos.2 hpos
-  have htop_e : ‖x - y‖ₑ ≠ ∞ := eNorm_ne_top
+  filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae (μ.ae_ne x)] with y hy hyx
+  have hxy : x - y ≠ 0 := sub_ne_zero.2 (Ne.symm hyx)
+  have hk : ‖‖x - y‖ ^ (-α)‖ₑ = ‖x - y‖ₑ ^ (-α) := by
+    simpa only [abs_norm, eNorm_norm] using
+      Real.eNorm_abs_rpow_of_ne_zero (norm_ne_zero_iff.2 hxy) (-α)
   simp only [f, indicator_of_mem hy]
-  rw [← ofReal_norm (‖x - y‖ ^ (-α)), Real.norm_of_nonneg (Real.rpow_nonneg hpos.le _),
-    ← ENNReal.ofReal_rpow_of_pos hpos, ofReal_norm,
-    ← ENNReal.rpow_add _ _ hpos_e.ne' htop_e]
+  rw [hk, ← ENNReal.rpow_add _ _ (eNorm_ne_zero.2 hxy) eNorm_ne_top]
   ring_nf
   exact le_rfl
 
