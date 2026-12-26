@@ -93,6 +93,23 @@ theorem continuous_of_forall_continuous_quantizeSchwartzValue [CompleteSpace V]
       congrFun h ⟨u, hu⟩)
     fun _ ↦ rfl
 
+/-- The coefficients of the symbols of order `m`, as a linear map. -/
+private def coefficientLinearMap :
+    Symbol n V W m →ₗ[ℂ] CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W where
+  toFun := coefficient
+  map_add' := coefficient_add
+  map_smul' := coefficient_smul
+
+omit [CompleteSpace W] in
+private theorem coefficientLinearMap_apply (b : Symbol n V W m) :
+    coefficientLinearMap b = b.coefficient :=
+  rfl
+
+omit [CompleteSpace W] in
+private theorem coefficientLinearMap_injective :
+    Function.Injective (coefficientLinearMap : Symbol n V W m → _) :=
+  coefficient_injective
+
 /-- **Linear maps into symbols from their coefficients.** Let `F` be a linear map from a Fréchet
 space, or more generally a complete metrizable topological vector space, to the functions on
 `ℝⁿ × ℝⁿ` such that every `F t` is the coefficient of a symbol of order `m` and every value
@@ -102,20 +119,18 @@ noncomputable def clmOfCoefficient
     (F : A →ₗ[ℂ] CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W)
     (hF : ∀ t, ∃ b : Symbol n V W m, b.coefficient = F t) (hc : ∀ p, Continuous fun t ↦ F t p) :
     A →L[ℂ] Symbol n V W m :=
-  let i : Symbol n V W m →ₗ[ℂ] CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W :=
-    { toFun := coefficient, map_add' := coefficient_add, map_smul' := coefficient_smul }
-  { F.codRestrictOfInjective i coefficient_injective hF with
-    cont := continuous_of_forall_continuous_coefficient _ fun p ↦ (hc p).congr fun t ↦
-      (congrFun (F.codRestrictOfInjective_comp_apply i coefficient_injective hF t) p).symm }
+  { F.codRestrictOfInjective coefficientLinearMap coefficientLinearMap_injective
+      fun t ↦ LinearMap.mem_range.mpr (hF t) with
+    cont := continuous_of_forall_continuous_coefficient _ fun p ↦ (hc p).congr fun t ↦ by
+      rw [← coefficientLinearMap_apply, LinearMap.codRestrictOfInjective_comp_apply] }
 
 @[simp]
 theorem coefficient_clmOfCoefficient
     (F : A →ₗ[ℂ] CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W)
     (hF : ∀ t, ∃ b : Symbol n V W m, b.coefficient = F t) (hc : ∀ p, Continuous fun t ↦ F t p)
-    (t : A) : (clmOfCoefficient F hF hc t).coefficient = F t :=
-  F.codRestrictOfInjective_comp_apply
-    { toFun := coefficient, map_add' := coefficient_add, map_smul' := coefficient_smul }
-    coefficient_injective hF t
+    (t : A) : (clmOfCoefficient F hF hc t).coefficient = F t := by
+  rw [← coefficientLinearMap_apply, clmOfCoefficient, ContinuousLinearMap.coe_mk',
+    LinearMap.codRestrictOfInjective_comp_apply]
 
 end Symbol
 
