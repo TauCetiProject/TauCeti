@@ -9,6 +9,7 @@ public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ExtremallyDisconnected
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Analysis.Normed.Module.Predual.Basic
+import Mathlib.Analysis.RCLike.ContinuousMap
 import Mathlib.Topology.ContinuousMap.Ordered
 import Mathlib.Topology.UrysohnsLemma
 
@@ -58,29 +59,22 @@ private theorem exists_forall_mem_le {U : Set K} (s : Finset (bumps U)) :
   · simp [f.property.2 x hx, g.property.2 x hx]
 
 variable (𝕜) in
-/-- A real function as a function with values in `𝕜`. -/
-private def toField (f : C(K, ℝ)) : C(K, 𝕜) := ⟨fun x ↦ (f x : 𝕜), by fun_prop⟩
-
-private theorem toField_apply (f : C(K, ℝ)) (x : K) : toField 𝕜 f x = (f x : 𝕜) := rfl
-
-variable (𝕜) in
 /-- The centres of the balls: `f + 1` for `f` supported in `U`, and `-h` for `h` supported in
 `V`. -/
 private def centre (U V : Set K) : bumps U ⊕ bumps V → C(K, 𝕜) :=
-  Sum.elim (fun f ↦ toField 𝕜 (f.val + 1)) fun h ↦ toField 𝕜 (-h.val)
+  Sum.elim (fun f ↦ (f.val + 1).realToRCLike 𝕜) fun h ↦ (-h.val).realToRCLike 𝕜
 
-private theorem toField_mem_closedBall [CompactSpace K] {f g : C(K, ℝ)} :
-    toField 𝕜 f ∈ closedBall (toField 𝕜 g) 1 ↔ ∀ x, |f x - g x| ≤ 1 := by
-  rw [mem_closedBall, ContinuousMap.dist_le zero_le_one]
-  refine forall_congr' fun x ↦ ?_
-  rw [dist_eq_norm, toField_apply, toField_apply, ← RCLike.ofReal_sub,
-    RCLike.norm_ofReal]
+private theorem realToRCLike_mem_closedBall [CompactSpace K] {f g : C(K, ℝ)} :
+    f.realToRCLike 𝕜 ∈ closedBall (g.realToRCLike 𝕜) 1 ↔ ∀ x, |f x - g x| ≤ 1 := by
+  rw [mem_closedBall, (ContinuousMap.isometry_realToRCLike K 𝕜).dist_eq,
+    ContinuousMap.dist_le zero_le_one]
+  simp only [Real.dist_eq]
 
 private theorem abs_re_sub_le [CompactSpace K] {f : C(K, 𝕜)} {g : C(K, ℝ)}
-    (h : f ∈ closedBall (toField 𝕜 g) 1) (x : K) : |RCLike.re (f x) - g x| ≤ 1 := by
+    (h : f ∈ closedBall (g.realToRCLike 𝕜) 1) (x : K) : |RCLike.re (f x) - g x| ≤ 1 := by
   have h₁ := (ContinuousMap.dist_le zero_le_one).1 (mem_closedBall.1 h) x
   rw [dist_eq_norm] at h₁
-  simpa [toField_apply] using (RCLike.abs_re_le_norm _).trans h₁
+  simpa [ContinuousMap.realToRCLike_apply] using (RCLike.abs_re_le_norm _).trans h₁
 
 /-- Finitely many of the balls have a common point: a function supported in `U` that lies above the
 finitely many given ones. -/
@@ -88,15 +82,15 @@ private theorem nonempty_iInter_closedBall_centre [CompactSpace K] {U V : Set K}
     (hUV : Disjoint U V) (s : Finset (bumps U ⊕ bumps V)) :
     (⋂ i ∈ s, closedBall (centre 𝕜 U V i) 1).Nonempty := by
   obtain ⟨g, hg⟩ := exists_forall_mem_le s.toLeft
-  refine ⟨toField 𝕜 g.val, mem_iInter₂.2 ?_⟩
+  refine ⟨g.val.realToRCLike 𝕜, mem_iInter₂.2 ?_⟩
   rintro (f | h) hi
-  · refine toField_mem_closedBall.2 fun x ↦ ?_
+  · refine realToRCLike_mem_closedBall.2 fun x ↦ ?_
     have h₁ : f.val x ≤ g.val x := hg f (Finset.mem_toLeft.2 hi) x
     have h₂ := (g.property.1 x).2
     have h₃ := (f.property.1 x).1
     rw [add_apply, one_apply, abs_le]
     constructor <;> linarith
-  · refine toField_mem_closedBall.2 fun x ↦ ?_
+  · refine realToRCLike_mem_closedBall.2 fun x ↦ ?_
     have h₁ := g.property.1 x
     have h₂ := h.property.1 x
     rw [neg_apply, abs_le]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
+import TauCeti.Analysis.Normed.Module.Dual.ClusterPt
 import TauCeti.Analysis.Normed.Module.WeakDual.Basic
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Restrict
@@ -106,52 +107,6 @@ section Net
 
 variable {α : Type*} {l : Filter α} {v : α → V} {r : ℝ}
 
-/-- The weak-* topology of a predual seen on `V`: `v` in the weak dual of `P`. -/
-private def toWeak (P : Submodule 𝕜 (StrongDual 𝕜 V)) (v : V) : WeakDual 𝕜 P :=
-  StrongDual.toWeakDual (evalOn P v)
-
-/-- The closed ball in the weak dual of `X`. It is a separate definition because instance search
-does not find the norm on the dual of `P` when a subspace `P` is substituted for `X`. -/
-private def weakBall (𝕜 : Type*) [NontriviallyNormedField 𝕜] (X : Type*) [NormedAddCommGroup X]
-    [NormedSpace 𝕜 X] (r : ℝ) : Set (WeakDual 𝕜 X) := {Φ | ‖WeakDual.toStrongDual Φ‖ ≤ r}
-
-omit [ProperSpace 𝕜] in
-private theorem toWeak_apply (v : V) (φ : P) : toWeak P v φ = (φ : StrongDual 𝕜 V) v := rfl
-
-omit [ProperSpace 𝕜] in
-private theorem mem_weakBall {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-    {Φ : WeakDual 𝕜 X} : Φ ∈ weakBall 𝕜 X r ↔ ‖WeakDual.toStrongDual Φ‖ ≤ r := Iff.rfl
-
-omit [ProperSpace 𝕜] in
-private theorem toWeak_mem_weakBall (hP : IsPredual P) {v : V} :
-    toWeak P v ∈ weakBall 𝕜 P r ↔ ‖v‖ ≤ r := by
-  have h : WeakDual.toStrongDual (toWeak P v) = evalOn P v :=
-    LinearEquiv.symm_apply_apply StrongDual.toWeakDual _
-  rw [mem_weakBall, h, hP.norm_evalOn]
-
-private theorem isCompact_weakBall (X : Type*) [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-    (r : ℝ) : IsCompact (weakBall 𝕜 X r) := by
-  convert WeakDual.isCompact_closedBall (𝕜 := 𝕜) (E := X) 0 r using 1
-  ext; simp [mem_weakBall]
-
-omit [ProperSpace 𝕜] in
-private theorem exists_eq_toWeak (hP : IsPredual P) {Φ : WeakDual 𝕜 P}
-    (hΦ : Φ ∈ weakBall 𝕜 P r) : ∃ w, ‖w‖ ≤ r ∧ toWeak P w = Φ := by
-  obtain ⟨w, hw⟩ := hP.evalOn_surjective (WeakDual.toStrongDual Φ)
-  obtain rfl : toWeak P w = Φ := by
-    rw [toWeak, hw]
-    exact LinearEquiv.apply_symm_apply _ _
-  exact ⟨w, hP.toWeak_mem_weakBall.1 hΦ, rfl⟩
-
-omit [ProperSpace 𝕜] in
-private theorem mapClusterPt_pi {w : V}
-    (h : MapClusterPt (toWeak P w) l fun a => toWeak P (v a)) :
-    MapClusterPt (fun φ : P => (φ : StrongDual 𝕜 V) w) l
-      fun a (φ : P) => (φ : StrongDual 𝕜 V) (v a) := by
-  have := h.continuousAt_comp (f := fun (Φ : WeakDual 𝕜 P) φ => Φ φ)
-    WeakDual.coeFn_continuous.continuousAt
-  simpa only [Function.comp_def, toWeak_apply] using this
-
 /-- Weak-* compactness of balls: an eventually bounded net in a normed space with a predual has
 a weak-* cluster point, which satisfies the same bound. The weak-* topology is the topology of
 pointwise convergence on `P`, so clustering is stated in the product space `P → 𝕜`, for all
@@ -159,11 +114,13 @@ functionals of `P` along the same subnet. -/
 theorem exists_mapClusterPt (hP : IsPredual P) [l.NeBot] (hv : ∀ᶠ a in l, ‖v a‖ ≤ r) :
     ∃ w, ‖w‖ ≤ r ∧ MapClusterPt (fun φ : P => (φ : StrongDual 𝕜 V) w) l
       fun a (φ : P) => (φ : StrongDual 𝕜 V) (v a) := by
-  have ht : Filter.map (fun a => toWeak P (v a)) l ≤ .principal (weakBall 𝕜 P r) :=
-    Filter.tendsto_principal.2 (hv.mono fun a ha => hP.toWeak_mem_weakBall.2 ha)
-  obtain ⟨Φ, hΦ, h⟩ := isCompact_weakBall (𝕜 := 𝕜) P r ht
-  obtain ⟨w, hw, rfl⟩ := exists_eq_toWeak hP hΦ
-  exact ⟨w, hw, mapClusterPt_pi h⟩
+  obtain ⟨Φ, hΦ, h⟩ := (hv.mono fun a ha =>
+    (hP.norm_evalOn (v a)).trans_le ha).exists_mapClusterPt_toWeakDual
+  obtain ⟨w, rfl⟩ := hP.evalOn_surjective Φ
+  refine ⟨w, (hP.norm_evalOn w).symm.trans_le hΦ, ?_⟩
+  have := h.continuousAt_comp (f := fun (Φ : WeakDual 𝕜 P) φ => Φ φ)
+    WeakDual.coeFn_continuous.continuousAt
+  simpa only [Function.comp_def, StrongDual.toWeakDual_apply, evalOn_apply] using this
 
 /-- An eventually bounded net with only one possible weak-* cluster point `w` converges to `w`
 weak-*, that is, on every functional of `P`. As in `exists_mapClusterPt`, clustering is joint in
@@ -172,12 +129,11 @@ theorem tendsto_of_unique_mapClusterPt (hP : IsPredual P) (hv : ∀ᶠ a in l, �
     (h : ∀ w', MapClusterPt (fun φ : P => (φ : StrongDual 𝕜 V) w') l
       (fun a (φ : P) => (φ : StrongDual 𝕜 V) (v a)) → w' = w) {φ : StrongDual 𝕜 V} (hφ : φ ∈ P) :
     Filter.Tendsto (fun a => φ (v a)) l (𝓝 (φ w)) := by
-  have key := (isCompact_weakBall (𝕜 := 𝕜) P r).tendsto_nhds_of_unique_mapClusterPt (l := l)
-    (f := fun a => toWeak P (v a)) (y := toWeak P w)
-    (hv.mono fun a ha => hP.toWeak_mem_weakBall.2 ha) fun Φ hΦ hc => by
-      obtain ⟨w', -, rfl⟩ := exists_eq_toWeak hP hΦ
-      exact congrArg _ (h w' (mapClusterPt_pi hc))
-  exact ((WeakDual.continuous_eval continuous_id (⟨φ, hφ⟩ : P)).tendsto _).comp key
+  refine Filter.tendsto_iff_ultrafilter _ _ _ |>.2 fun U hU => ?_
+  obtain ⟨w', -, hw'⟩ := hP.exists_mapClusterPt (hv.filter_mono hU)
+  obtain rfl := h w' (hw'.mono hU)
+  rw [mapClusterPt_def, ← Ultrafilter.coe_map, Ultrafilter.clusterPt_iff] at hw'
+  exact tendsto_pi_nhds.1 hw' ⟨φ, hφ⟩
 
 end Net
 
