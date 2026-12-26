@@ -79,6 +79,19 @@ variable {E E' M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDi
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Fin 3 → ℝ → M → ℝ} {Hout G G' : ℝ → M → ℝ}
   {L : ℝ} {e : M → F}
 
+/-- If the integrals of `Fₙ` over the parts in `Sₙ` of the small discs about a point `z` converge,
+and an open neighbourhood `U` of `z` lies in `Sₙ` for `n ≥ N`, then so do, for the shifted sequence
+`F_{n + N}`, the integrals over the small discs themselves. -/
+private theorem eventually_tendsto_setIntegral_ball_add {S : ℕ → Set (ℝ × ℝ)} {U : Set (ℝ × ℝ)}
+    {F : ℕ → ℝ × ℝ → ℝ} {a : ℝ → ℝ} {z : ℝ × ℝ} {N : ℕ} (hU : IsOpen U) (hz : z ∈ U)
+    (hUS : ∀ n, U ⊆ S (n + N))
+    (h : ∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z r ∩ S n, F n y) atTop (𝓝 (a r))) :
+    ∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z r, F (n + N) y) atTop (𝓝 (a r)) := by
+  obtain ⟨ρ, hρ, hρU⟩ := Metric.isOpen_iff.1 hU z hz
+  filter_upwards [h, Ioo_mem_nhdsGT hρ] with r hr hrρ
+  refine (hr.comp (tendsto_add_atTop_nat N)).congr fun n ↦ ?_
+  rw [comp_apply, inter_eq_left.2 ((ball_subset_ball hrρ.2.le).trans (hρU.trans (hUS n)))]
+
 /-- **Bubble trees at the bubbling points of the associativity family.** Let `ω` be a
 nondegenerate two-form on a closed manifold `M`, let `H i`, `Hout`, `G` and `G'` be period-one
 `C³` Hamiltonians, and let `L > 4`. Let `J_τ(z, x)` be structures on the tangent spaces of `M` for
@@ -152,8 +165,7 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_associativityPerturbati
         (fun n z x ↦ associativityPerturbation H Hout G G' L (τ (φ n)) (equivRealProdCLM.symm z) x
           Complex.I) J₀ e η (u ∘ φ) (fun _ ↦ 0) (fun _ ↦ 1) z (m z) := by
   set c := Real.exp (-(2 * π * L)) / 4
-  -- The pairs `(τ, z)` with `z` off the punctures of `τ`, an open set on which the family is
-  -- smooth.
+  -- The pairs `(τ, z)` with `z` off the punctures of `τ`: the family is smooth on this open set.
   set S := {q : ℝ × (ℝ × ℝ) | ∀ i, equivRealProdCLM.symm q.2 ≠ associativityCenter c q.1 i}
   have hSo : IsOpen S := isOpen_setOf_forall_ne_associativityCenter _
   have hK (v : ℂ) (q : ℝ × (ℝ × ℝ)) (hq : q ∈ S) (x : M) :=
@@ -162,8 +174,7 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_associativityPerturbati
   -- A closed ball `C` about `τ₀` and an open neighbourhood `U` of `Z` with `C × U ⊆ W ∩ S`.
   obtain ⟨V, U, hVo, hUo, hτ₀V, hZU, hVU⟩ := generalized_tube_lemma (isCompact_singleton (x := τ₀))
     Z.finite_toSet.isCompact (hW.inter hSo) fun ⟨p, z⟩ ⟨hp, hz⟩ ↦ by
-      obtain rfl : p = τ₀ := hp
-      exact ⟨hZW z hz, hZ hz⟩
+      exact (show p = τ₀ from hp) ▸ ⟨hZW z hz, hZ hz⟩
   obtain ⟨r, hr, hrV⟩ := nhds_basis_closedBall.mem_iff.1 (hVo.mem_nhds (hτ₀V rfl))
   have hCU : closedBall τ₀ r ×ˢ U ⊆ W ∩ S := (prod_mono hrV subset_rfl).trans hVU
   -- From the index `N` on, the parameters lie in `C`, so the domains of the solutions contain `U`.
@@ -173,7 +184,7 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_associativityPerturbati
     (hCU (mk_mem_prod (mem_closedBall.2 (hN _ (Nat.le_add_left N n)).le) hy)).2
   have hCD {D : Set (ℝ × ℝ)} (hDU : D ⊆ U) : closedBall τ₀ r ×ˢ D ⊆ W ∩ S :=
     (prod_mono subset_rfl hDU).trans hCU
-  refine (hω.exists_strictMono_forall_mem_exists_isBubbleTree_parametric
+  exact (hω.exists_strictMono_forall_mem_exists_isBubbleTree_parametric
     (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj (J := J)
     (Ks := fun τ z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x 1)
     (Kt := fun τ z x ↦
@@ -197,15 +208,12 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_associativityPerturbati
     (p := fun n ↦ τ (n + N)) (hτ.comp (tendsto_add_atTop_nat N)) (u := fun n ↦ u (n + N))
     (fun n ↦ (hu _).mono (hUS n)) (fun n y hy ↦ hfl _ y (hUS n hy))
     (fun n ↦ (hint _).mono_set (hUS n)) hZU hJ₀ (hf.mono_set (sdiff_subset_sdiff_left
-      fun y hy ↦ (hCU (mk_mem_prod (mem_closedBall_self hr.le) hy)).2)) ?_ hm₀).elim
-        fun φ hφ ↦ ⟨fun n ↦ φ n + N, fun a b hab ↦ Nat.add_lt_add_right (hφ.1 hab) N, hφ.2⟩
-  -- On a disc inside `U` about a point of `Z`, the energies of the tail are those of the disc.
-  intro z hz
-  obtain ⟨ρ, hρ, hρU⟩ := Metric.isOpen_iff.1 hUo z (hZU hz)
-  filter_upwards [hm z hz, Ioo_mem_nhdsGT hρ] with r' hr' hr'ρ
-  refine (hr'.comp (tendsto_add_atTop_nat N)).congr fun n ↦ ?_
-  simp only [comp_apply]
-  rw [inter_eq_left.2 ((ball_subset_ball hr'ρ.2.le).trans (hρU.trans (hUS n)))]
+      fun y hy ↦ (hCU (mk_mem_prod (mem_closedBall_self hr.le) hy)).2))
+        (fun z hz ↦ eventually_tendsto_setIntegral_ball_add hUo (hZU hz) hUS (hm z hz)) hm₀
+        (θ := fun _ ↦ 1) fun _ _ ↦ one_pos).elim fun φ hφ ↦
+          ⟨fun n ↦ φ n + N, fun a b hab ↦ Nat.add_lt_add_right (hφ.1 hab) N, fun z hz ↦
+            let ⟨J₀, hJ₀z, η, hη, _, hT⟩ := hφ.2 z hz
+            ⟨J₀, hJ₀z, η, hη, hT⟩⟩
 
 section
 
