@@ -58,6 +58,13 @@ theorem mem_linearTangent_iff :
   Subgroup.mem_linearLieSubalgebra_iff.trans
     Subgroup.mem_linearLieAlgebra_iff
 
+/-- For an injective representation, a vector belongs to the tangent space if and only
+if the entire path that represents its exponential line belongs to the subgroup. -/
+theorem mem_linearTangent_iff_forall_mem {u : ℝ → G} (hρ : Function.Injective ρ)
+    (hu : ∀ t : ℝ, ρ (u t) = TauCeti.expUnit (t • z)) :
+    z ∈ linearTangent ρ H ↔ ∀ t, u t ∈ H := by
+  simp only [mem_linearTangent_iff, ← hu, Subgroup.mem_map_iff_mem hρ]
+
 end Subgroup
 
 open Filter NormedSpace
@@ -158,5 +165,15 @@ of the vector. -/
 theorem map_linearExp (hv : v ∈ linearTangent ρ H) :
     ρ (linearExp ρ v) = TauCeti.expUnit v :=
   (linearExp_mem_and_map hρ hv).2
+
+/-- The lifted exponential is continuous on any continuous family of tangent vectors
+of a subgroup. -/
+theorem continuous_linearExp [TopologicalSpace G] (he : IsEmbedding ρ)
+    {Z : Type*} [TopologicalSpace Z]
+    {f : Z → R} (hf : Continuous f) (hm : ∀ z, f z ∈ linearTangent ρ H) :
+    Continuous (fun z ↦ linearExp ρ (f z)) := by
+  rw [he.continuous_iff]
+  simp only [Function.comp_def, fun z ↦ map_linearExp he.injective (hm z)]
+  exact TauCeti.continuous_expUnit.comp hf
 
 end TauCeti

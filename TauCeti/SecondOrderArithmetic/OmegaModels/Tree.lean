@@ -41,14 +41,19 @@ the Turing jump `X'`, so `leftmostPath T` is computable in `X'`.
   `encodeNatTree`: specializations to `Bool` and `ℕ`.
 * `TauCeti.SecondOrderArithmetic.pathSet`: the subset `{n | f n = true}` coding a binary sequence
   `f : ℕ → Bool`.
+* `TauCeti.SecondOrderArithmetic.encodeNatPath`: the graph `{⟨n, f n⟩ | n : ℕ}` coding a sequence
+  `f : ℕ → ℕ`.
 * `TauCeti.SecondOrderArithmetic.IsExtendable`, `leftmostPrefix`, `leftmostPath`: extendable nodes
   of a tree, and the greedy binary sequence and its finite prefixes (giving the leftmost infinite
   path when the binary tree is infinite).
 
 ## Main results
 
-* `TauCeti.SecondOrderArithmetic.turingReducible_pathSet_iff_computableIn`: `pathSet f` is Turing
-  reducible to `P` iff `f` is computable in `P`.
+* `TauCeti.SecondOrderArithmetic.turingReducible_pathSet_iff_computableIn`,
+  `TauCeti.SecondOrderArithmetic.turingReducible_encodeNatPath_iff_computableIn`: `pathSet f`
+  (respectively `encodeNatPath f`) is Turing reducible to `P` iff `f` is computable in `P`.
+* `TauCeti.SecondOrderArithmetic.turingReducible_encodeTree_iff`: the encoding of a tree is
+  computable in `X` iff membership in the tree is decidable relative to `X`.
 * `TauCeti.SecondOrderArithmetic.IsInfiniteTree.exists_isPath_of_isFinitelyBranching`: König's
   lemma for finitely branching trees, with equivalence and finite-alphabet corollaries.
 * `TauCeti.SecondOrderArithmetic.IsInfiniteTree.isPath_leftmostPath`: the leftmost sequence of an
@@ -223,6 +228,15 @@ theorem encode_mem_encodeTree_iff [Encodable α] {σ : List α} :
     Encodable.encode σ ∈ encodeTree T ↔ σ ∈ T :=
   Encodable.encode_injective.mem_set_image
 
+/-- A tree is determined by its encoding. -/
+theorem encodeTree_injective [Encodable α] :
+    Function.Injective (encodeTree : Set (List α) → Set ℕ) :=
+  Set.image_injective.2 Encodable.encode_injective
+
+@[simp]
+theorem encodeTree_inj [Encodable α] {S : Set (List α)} : encodeTree S = encodeTree T ↔ S = T :=
+  encodeTree_injective.eq_iff
+
 /-- A **binary tree** represented via `List Bool`: downward closed under prefix. -/
 abbrev IsBinaryTree : Set (List Bool) → Prop :=
   IsTree
@@ -262,6 +276,88 @@ theorem turingReducible_pathSet_iff_computableIn (f : ℕ → Bool) (P : Set ℕ
     exact heq ▸ hb
   · intro hf
     exact ⟨f, hf, fun _ => Iff.rfl⟩
+
+/-- A binary sequence is determined by its coded set. -/
+theorem pathSet_injective : Function.Injective pathSet := fun _ _ h =>
+  funext fun n => Bool.eq_iff_iff.2 (mem_pathSet_iff.symm.trans ((Set.ext_iff.1 h n).trans
+    mem_pathSet_iff))
+
+@[simp]
+theorem pathSet_inj {f g : ℕ → Bool} : pathSet f = pathSet g ↔ f = g :=
+  pathSet_injective.eq_iff
+
+/-- The encoding of a tree is Turing reducible to `X` exactly when membership in the tree is
+decidable relative to `X`. -/
+theorem turingReducible_encodeTree_iff [Primcodable α] {X : Set ℕ} :
+    TuringReducible (encodeTree T).oracle X.oracle ↔
+      TauCeti.ArithmeticalHierarchy.IsSigma X 0 (· ∈ T) := by
+  rw [← TauCeti.ArithmeticalHierarchy.isSigma_zero_mem_iff_turingReducible]
+  constructor
+  · intro h
+    exact (h.preimage Primrec.encode.computableIn).of_eq fun _ => encode_mem_encodeTree_iff
+  · intro h
+    obtain ⟨c, hc, hceq⟩ := TauCeti.ArithmeticalHierarchy.isSigma_zero_iff.1 h
+    have hc₂ : ComputableIn₂ {X.oracle} fun (_ : ℕ) σ => c σ := hc.comp ComputableIn.snd
+    refine TauCeti.ArithmeticalHierarchy.isSigma_zero_iff.2
+      ⟨fun n => ((Encodable.decode₂ (List α) n).map c).getD false,
+        Primrec.option_getD.computableIn.comp
+          ((ComputableIn.option_map Primrec.decode₂.computableIn hc₂).pair
+            (ComputableIn.const false)), fun n => ?_⟩
+    beta_reduce
+    rw [mem_encodeTree_iff]
+    cases h : Encodable.decode₂ (List α) n with
+    | none =>
+      simp only [Option.map_none, Option.getD_none, Bool.false_eq_true, false_iff, not_exists,
+        not_and]
+      intro σ _ hσ
+      have hmem := Encodable.mem_decode₂.2 hσ
+      rw [h] at hmem
+      exact Option.not_mem_none σ hmem
+    | some σ =>
+      rw [Option.map_some, Option.getD_some, hceq]
+      refine ⟨fun hσ => ⟨σ, hσ, Encodable.mem_decode₂.1 h⟩, fun ⟨τ, hτ, hτn⟩ => ?_⟩
+      rw [Encodable.mem_decode₂.2 hτn, Option.some_inj] at h
+      rwa [← h]
+
+/-- Code a sequence `f : ℕ → ℕ` by its graph `{⟨n, f n⟩ | n : ℕ}`. -/
+def encodeNatPath (f : ℕ → ℕ) : Set ℕ :=
+  Set.range fun n => Nat.pair n (f n)
+
+theorem encodeNatPath_def (f : ℕ → ℕ) : encodeNatPath f = Set.range fun n => Nat.pair n (f n) :=
+  (rfl)
+
+theorem mem_encodeNatPath_iff {f : ℕ → ℕ} {p : ℕ} :
+    p ∈ encodeNatPath f ↔ f p.unpair.1 = p.unpair.2 := by
+  refine ⟨?_, fun h => ⟨p.unpair.1, by simp [h]⟩⟩
+  rintro ⟨n, rfl⟩
+  simp
+
+@[simp]
+theorem pair_mem_encodeNatPath_iff {f : ℕ → ℕ} {n m : ℕ} :
+    Nat.pair n m ∈ encodeNatPath f ↔ f n = m := by
+  simp [mem_encodeNatPath_iff]
+
+/-- A sequence of naturals is determined by its graph. -/
+theorem encodeNatPath_injective : Function.Injective encodeNatPath := fun _ _ h =>
+  funext fun _ => (pair_mem_encodeNatPath_iff.1 (h ▸ pair_mem_encodeNatPath_iff.2 rfl)).symm
+
+@[simp]
+theorem encodeNatPath_inj {f g : ℕ → ℕ} : encodeNatPath f = encodeNatPath g ↔ f = g :=
+  encodeNatPath_injective.eq_iff
+
+/-- The graph coding `encodeNatPath f` is the preimage of the graph of `f` under `Nat.unpair`. -/
+theorem encodeNatPath_eq_preimage_unpair_graph (f : ℕ → ℕ) :
+    encodeNatPath f = Nat.unpair ⁻¹' f.graph := by
+  ext p
+  exact mem_encodeNatPath_iff.trans (Set.mem_preimage.trans Function.mem_graph).symm
+
+/-- A sequence `f : ℕ → ℕ` is computable in `P` iff its graph `encodeNatPath f` is Turing
+reducible to `P`. -/
+theorem turingReducible_encodeNatPath_iff_computableIn (f : ℕ → ℕ) (P : Set ℕ) :
+    TuringReducible (encodeNatPath f).oracle P.oracle ↔ ComputableIn {P.oracle} f := by
+  rw [encodeNatPath_eq_preimage_unpair_graph]
+  exact ⟨(f.turingEquivalent_oracle_preimage_unpair_graph).1.trans,
+    (f.turingEquivalent_oracle_preimage_unpair_graph).2.trans⟩
 
 end Trees
 
@@ -443,8 +539,7 @@ theorem isPi_one_isExtendable {X : Set ℕ} {T : Set (List Bool)}
     (hTc : TuringReducible (encodeTree T).oracle X.oracle) :
     TauCeti.ArithmeticalHierarchy.IsPi X 1 (IsExtendable T) := by
   have hmem : TauCeti.ArithmeticalHierarchy.IsSigma X 0 (· ∈ T) :=
-    ((TauCeti.ArithmeticalHierarchy.isSigma_zero_mem_iff_turingReducible.mpr hTc).preimage
-      Primrec.encode.computableIn).of_eq fun _ => encode_mem_encodeTree_iff
+    turingReducible_encodeTree_iff.1 hTc
   have hidx : Primrec fun q : (List Bool × ℕ) × ℕ =>
       q.1.1 ++ (List.allBoolLists q.1.2).getD q.2 [] :=
     Primrec.list_append.comp (Primrec.fst.comp Primrec.fst)

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.Topology.Baire.Lemmas
 
 -- Proof-only: `HasFiniteFPowerSeriesOnBall.changeOrigin`, the identity principle
 -- `AnalyticOnNhd.eqOn_zero_of_preconnected_of_eventuallyEq_zero`, and its analytic inputs.
@@ -66,6 +67,9 @@ normed field) lives in `TauCeti.Analysis.Analytic.SingularDirection`.
   `AnalyticAt.eventuallyEq_of_frequently_eventuallyEq`: over any nontrivially normed field, a
   function analytic at `x` that vanishes near points arbitrarily close to `x` vanishes near `x`,
   and likewise for two functions that agree near such points.
+* `Continuous.eventuallyEq_zero_of_analyticContinuation`,
+  `Continuous.eventuallyEq_of_analyticContinuation`: vanishing and equality of germs persist
+  under analytic continuation along a continuous map from a preconnected space.
 * `AnalyticAt.eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul`: an analytic function
   vanishes near `p` exactly when all its restrictions to lines through `p` vanish near `0`.
 * `AnalyticAt.eventuallyEq_zero_iff_forall_iteratedFDeriv_eq_zero`,
@@ -81,6 +85,9 @@ normed field) lives in `TauCeti.Analysis.Analytic.SingularDirection`.
 * `AnalyticOnNhd.subset_closure_setOf_ne_zero`: on a preconnected set, an analytic function not
   vanishing at some point does not vanish on a dense subset.
 * `AnalyticOnNhd.dense_setOf_ne_zero`: the same for a function analytic on the whole space.
+* `IsOpen.exists_mem_forall_ne_zero_of_analyticOnNhd`: in a Baire normed space, for countably
+  many functions analytic on a preconnected open set `N` and an open set `V` meeting `N`, some
+  point of `N ∩ V` is a zero only of those functions that vanish identically on `N`.
 * `AnalyticOnNhd.eqOn_zero_or_eqOn_zero_of_mul_eq_zero`: on a preconnected open set, if a product
   of analytic functions vanishes, one factor does.
 * `TauCeti.mem_interior_or_exists_eventually_frequently_ne_zero`: over an `RCLike` field, a point
@@ -171,6 +178,44 @@ theorem AnalyticAt.eventuallyEq_of_frequently_eventuallyEq {f g : E → F} {x : 
     f =ᶠ[𝓝 x] g :=
   eventuallyEq_iff_sub.2 <| (hf.sub hg).eventuallyEq_zero_of_frequently_eventuallyEq <|
     h.mono fun _ hy ↦ eventuallyEq_iff_sub.1 hy
+
+/-- Suppose analytic germs along a continuous map from a preconnected space agree locally in
+the parameter. If one germ is zero, then every germ is zero. -/
+theorem Continuous.eventuallyEq_zero_of_analyticContinuation {X : Type*}
+    [TopologicalSpace X] [PreconnectedSpace X] {c : X → E} {f : X → E → F} {a : X}
+    (hc : Continuous c) (ha : ∀ u, AnalyticAt 𝕜 (f u) (c u))
+    (hl : ∀ u, ∀ᶠ v in 𝓝 u, f v =ᶠ[𝓝 (c v)] f u)
+    (h₀ : f a =ᶠ[𝓝 (c a)] 0) (t : X) : f t =ᶠ[𝓝 (c t)] 0 := by
+  let S := {u | f u =ᶠ[𝓝 (c u)] 0}
+  have hclosed : IsClosed S := by
+    apply isClosed_of_closure_subset
+    intro u hu
+    apply (ha u).eventuallyEq_zero_of_frequently_eventuallyEq
+    apply (hc.tendsto u).frequently
+    refine ((mem_closure_iff_frequently.mp hu).and_eventually (hl u)).mono ?_
+    rintro v ⟨hv, he⟩
+    exact he.symm.trans hv
+  have hopen : IsOpen S := by
+    apply isOpen_iff_mem_nhds.mpr
+    intro u hu
+    have he : f u =ᶠ[𝓝 (c u)] 0 := hu
+    filter_upwards [hl u, (hc.tendsto u).eventually he.eventuallyEq_nhds] with v hv h
+    exact hv.trans h
+  exact Set.eq_univ_iff_forall.mp (IsClopen.eq_univ ⟨hclosed, hopen⟩ ⟨a, h₀⟩) t
+
+/-- If two families of analytic germs along a continuous map from a preconnected space each
+agree locally in the parameter, then agreement at one parameter implies agreement everywhere. -/
+theorem Continuous.eventuallyEq_of_analyticContinuation {X : Type*}
+    [TopologicalSpace X] [PreconnectedSpace X] {c : X → E} {f g : X → E → F} {a : X}
+    (hc : Continuous c) (hf : ∀ u, AnalyticAt 𝕜 (f u) (c u))
+    (hg : ∀ u, AnalyticAt 𝕜 (g u) (c u))
+    (hfl : ∀ u, ∀ᶠ v in 𝓝 u, f v =ᶠ[𝓝 (c v)] f u)
+    (hgl : ∀ u, ∀ᶠ v in 𝓝 u, g v =ᶠ[𝓝 (c v)] g u)
+    (h₀ : f a =ᶠ[𝓝 (c a)] g a) (t : X) : f t =ᶠ[𝓝 (c t)] g t :=
+  eventuallyEq_iff_sub.2 <| hc.eventuallyEq_zero_of_analyticContinuation (f := f - g)
+    (fun u ↦ (hf u).sub (hg u))
+    (fun u ↦ ((hfl u).and (hgl u)).mono fun _ h ↦ h.1.sub h.2)
+    (eventuallyEq_iff_sub.1 h₀) t
 
 end NontriviallyNormedField
 
@@ -351,6 +396,30 @@ function of a ball is analytic, and the statement fails. -/
 theorem AnalyticOnNhd.dense_setOf_ne_zero [PreconnectedSpace E] {f : E → F}
     (hf : AnalyticOnNhd 𝕜 f Set.univ) {z₀ : E} (hz₀ : f z₀ ≠ 0) : Dense {x | f x ≠ 0} := fun x ↦
   hf.subset_closure_setOf_ne_zero isPreconnected_univ (Set.mem_univ z₀) hz₀ (Set.mem_univ x)
+
+/-- For countably many functions analytic on a preconnected open set `N` in a Baire normed space
+and an open set `V` meeting `N`, some point `b ∈ N ∩ V` is a zero only of those functions that
+vanish identically on `N`.
+
+Adapted from `New.Variety.exists_mem_forall_ne_zero_of_analyticOnNhd` in
+`grh/src/Lib/General/Geometry/GaloisCovers.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem IsOpen.exists_mem_forall_ne_zero_of_analyticOnNhd [BaireSpace E] {ι : Type*}
+    [Countable ι] {g : ι → E → F} {N V : Set E} (hN_open : IsOpen N) (hN_conn : IsPreconnected N)
+    (hg : ∀ i : ι, AnalyticOnNhd 𝕜 (g i) N) (hV : IsOpen V) (hne : (N ∩ V).Nonempty) :
+    ∃ b ∈ N, b ∈ V ∧ ∀ i : ι, ∀ e ∈ N, g i e ≠ 0 → g i b ≠ 0 := by
+  have : BaireSpace N := hN_open.baireSpace
+  have hdense : Dense (⋂ i ∈ {i | ∃ e ∈ N, g i e ≠ 0}, {x : N | g i x ≠ 0}) := by
+    refine dense_biInter_of_isOpen
+      (fun i _ ↦ isOpen_ne.preimage (hg i).continuousOn.domRestrict) (Set.to_countable _) ?_
+    rintro i ⟨e, heN, hne_e⟩ x
+    exact hN_open.isOpenMap_subtypeVal.preimage_closure_subset_closure_preimage
+      ((hg i).subset_closure_setOf_ne_zero hN_conn heN hne_e x.property)
+  obtain ⟨x, hxN, hxV⟩ := hne
+  obtain ⟨b, hb, hbV⟩ :=
+    hdense.exists_mem_open (hV.preimage continuous_subtypeVal) ⟨⟨x, hxN⟩, hxV⟩
+  exact ⟨b, b.property, hbV, fun i e heN hne_e ↦ Set.mem_iInter₂.mp hb i ⟨e, heN, hne_e⟩⟩
 
 end NonvanishingSet
 
