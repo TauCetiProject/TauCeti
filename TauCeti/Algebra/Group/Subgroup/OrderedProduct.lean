@@ -50,6 +50,9 @@ positive roots.
 * `Subgroup.mem_iSup_iff_exists_ofFn_prod`: ordered products along `Fin n` cover the join when
   each factor normalizes the join of the later ones.
 * `Subgroup.mem_iSup_iff_exists_ofFn_prod_of_commutator_le`: the same under commutator bounds.
+* `Subgroup.mul_mul_mem_iff_of_injective`: if products `u * a * v` from three subgroups have unique
+  factors and a subgroup `K` is the product of its intersections with them, then `u * a * v` lies in
+  `K` exactly when its factors do.
 * `TauCeti.exists_list_prod_mul_eq_mul_list_prod_mul`: an element whose commutators with the
   factors of a product lie in a subgroup `Z` normalized by those factors moves from the right of
   the product to its left, at the cost of a right factor in `Z`.
@@ -124,6 +127,20 @@ theorem mem_iSup_iff_exists_ofFn_prod_of_commutator_le {n : ℕ} (H : Fin n → 
   by_cases hij : i < j
   · simpa only [iSup_pos hij] using hC i j hij
   · simp [hij]
+
+/-- Let `(u, a, v) ↦ u * a * v` be injective on `U × M × V`, and let the subgroup `K` be the product
+of its intersections with `U`, `M` and `V`. Then a product `u * a * v` lies in `K` exactly when `u`,
+`a` and `v` do. -/
+theorem mul_mul_mem_iff_of_injective {U M V K : Subgroup G}
+    (hinj : Function.Injective fun p : U × M × V ↦ (p.1 * p.2.1 * p.2.2 : G))
+    (hfac : ∀ x ∈ K, ∃ u ∈ U ⊓ K, ∃ a ∈ M ⊓ K, ∃ v ∈ V ⊓ K, u * a * v = x)
+    {u a v : G} (hu : u ∈ U) (ha : a ∈ M) (hv : v ∈ V) :
+    u * a * v ∈ K ↔ u ∈ K ∧ a ∈ K ∧ v ∈ K := by
+  refine ⟨fun h ↦ ?_, fun h ↦ mul_mem (mul_mem h.1 h.2.1) h.2.2⟩
+  obtain ⟨u', hu', a', ha', v', hv', h'⟩ := hfac _ h
+  have := @hinj (⟨u', hu'.1⟩, ⟨a', ha'.1⟩, ⟨v', hv'.1⟩) (⟨u, hu⟩, ⟨a, ha⟩, ⟨v, hv⟩) h'
+  simp only [Prod.mk.injEq, Subtype.mk.injEq] at this
+  exact ⟨this.1 ▸ hu'.2, this.2.1 ▸ ha'.2, this.2.2 ▸ hv'.2⟩
 
 end Subgroup
 

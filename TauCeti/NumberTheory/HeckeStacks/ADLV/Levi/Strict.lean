@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.TwistedProduct
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.Subgroup.OrderedProduct
 
 /-!
 # Bijectivity of the twisted-product comparison for strict inclusions
@@ -57,19 +58,6 @@ open MonoidHom Subgroup
 namespace TauCeti.ADLV
 
 variable {H : Type*} [Group H] {σ : H →* H} {w : H} {F : ℕ → Subgroup H} {M U V : Subgroup H}
-
-/-- Let `(u, a, v) ↦ u * a * v` be injective on `U × M × V`, and let every `F r` be the product of
-its intersections with `U`, `M` and `V`. If `u * a * v` lies in `F r`, then so do its factors in
-`U`, `M` and `V`. -/
-private theorem mem_and_mem_and_mem_of_mul_mul_mem
-    (hinj : Function.Injective fun p : U × M × V ↦ (p.1 * p.2.1 * p.2.2 : H))
-    (hfac : ∀ r, ∀ x ∈ F r, ∃ u ∈ U ⊓ F r, ∃ a ∈ M ⊓ F r, ∃ v ∈ V ⊓ F r, u * a * v = x) {r : ℕ}
-    {u a v : H} (hu : u ∈ U) (ha : a ∈ M) (hv : v ∈ V) (h : u * a * v ∈ F r) :
-    u ∈ F r ∧ a ∈ F r ∧ v ∈ F r := by
-  obtain ⟨u', hu', a', ha', v', hv', h'⟩ := hfac r _ h
-  have := @hinj (⟨u', hu'.1⟩, ⟨a', ha'.1⟩, ⟨v', hv'.1⟩) (⟨u, hu⟩, ⟨a, ha⟩, ⟨v, hv⟩) h'
-  simp only [Prod.mk.injEq, Subtype.mk.injEq] at this
-  exact ⟨this.1 ▸ hu'.2, this.2.1 ▸ ha'.2, this.2.2 ▸ hv'.2⟩
 
 /-- The approximations in the contracting direction: with `Pₙ = p₀ ⋯ pₙ₋₁`, the factor of
 `Pₙ⁻¹ * c * φ Pₙ` in `U` is an element `pₙ` of `F n`. The assumptions on `F`, `U`, `M` and `V` are
@@ -141,8 +129,8 @@ private theorem exists_inv_mul_mul_eq_mul (hanti : Antitone F)
   have hx0 : x ∈ F 0 := by simpa using hx 0
   have hxU : x ∈ U := by
     obtain ⟨u, hu, a, ha, v, hv, rfl⟩ := hfac 0 x hx0
-    have key (r : ℕ) := mem_and_mem_and_mem_of_mul_mul_mem hinj hfac
-      (mul_mem (inv_mem (hPU r)) hu.1) ha.1 hv.1 (r := r) (by simpa [mul_assoc] using hx r)
+    have key (r : ℕ) := (mul_mul_mem_iff_of_injective hinj (hfac r)
+      (mul_mem (inv_mem (hPU r)) hu.1) ha.1 hv.1).mp (by simpa [mul_assoc] using hx r)
     simpa [hsep a fun r ↦ (key r).2.1, hsep v fun r ↦ (key r).2.2] using hu.1
   -- The factor of `x⁻¹ * c * φ x` in `U` lies in every `F n`.
   have hφx : φ x ∈ F 0 := hF0 _ (hU 0 x ⟨hxU, hx0⟩)
@@ -163,8 +151,8 @@ private theorem exists_inv_mul_mul_eq_mul (hanti : Antitone F)
     rw [this]
     exact mul_mem (mul_mem (inv_mem hr.2) hp.2)
       (hconj _ _ (mul_mem ha'.2 hv'.2) _ (hanti n.le_succ (hU n _ hr)))
-  exact (mem_and_mem_and_mem_of_mul_mul_mem hinj hfac hu.1 (mul_mem ha.1 (inv_mem ha'.1))
-    ((mem_normalizer_iff.mp (hMV ha'.1) _).mp (mul_mem hv.1 (inv_mem hv'.1))) hmem).1
+  exact ((mul_mul_mem_iff_of_injective hinj (hfac n) hu.1 (mul_mem ha.1 (inv_mem ha'.1))
+    ((mem_normalizer_iff.mp (hMV ha'.1) _).mp (mul_mem hv.1 (inv_mem hv'.1)))).mp hmem).1
 
 /-- The expanding direction. If `φ` is injective and `V ⊓ F r` is contained in the image of
 `V ⊓ F (r + 1)`, then every element `c` of `V ⊓ F 0` can be brought to `1` by an element of
@@ -200,8 +188,8 @@ private theorem exists_map_eq_inv_mul (hanti : Antitone F) (hsep : ∀ x, (∀ r
   have hx0 : x ∈ F 0 := by simpa using hx 0
   have hxV : x ∈ V := by
     obtain ⟨u, hu, a, ha, v, hv, h⟩ := hfac 0 x⁻¹ (inv_mem hx0)
-    have key (r : ℕ) := mem_and_mem_and_mem_of_mul_mul_mem hinj hfac hu.1 ha.1
-      (mul_mem hv.1 (hPV r)) (r := r) (by
+    have key (r : ℕ) := (mul_mul_mem_iff_of_injective hinj (hfac r) hu.1 ha.1
+      (mul_mem hv.1 (hPV r))).mp (by
         rw [← mul_assoc, h]
         simpa using inv_mem (hx r))
     rw [← inv_mem_iff, ← h, hsep a fun r ↦ (key r).2.1, hsep u fun r ↦ (key r).1]

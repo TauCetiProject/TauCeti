@@ -53,6 +53,7 @@ The conditions are on `φ` and not on `σ`, which need not preserve `M`: for a L
 
 ## Main results
 
+* `TauCeti.ADLV.TwistedProduct.mk_mul_inclusion`: the balancing relation.
 * `TauCeti.ADLV.TwistedProduct.mk_eq_mk_iff`: when two pairs define the same class.
 * `TauCeti.ADLV.TwistedProduct.eq_lift_iff`: the universal property of the twisted product.
 * `TauCeti.ADLV.IsIwahoriFiltration.toCell_surjective`: surjectivity of the comparison map.
@@ -81,15 +82,19 @@ def twistedCell (σ : H →* H) (J : Subgroup H) (w : H) : Set H :=
 
 variable {σ : H →* H} {I J : Subgroup H} {w : H}
 
+/-- The definition of the twisted cell, as the double coset `J w σ(J)`. -/
+theorem twistedCell_def : twistedCell σ J w = DoubleCoset.doubleCoset w J (J.map σ) :=
+  (rfl)
+
 /-- The elements of the twisted cell are the products `a * w * σ b` with `a` and `b` in `J`. -/
 theorem mem_twistedCell_iff {x : H} :
     x ∈ twistedCell σ J w ↔ ∃ a ∈ J, ∃ b ∈ J, a * w * σ b = x := by
-  simp [twistedCell, DoubleCoset.mem_doubleCoset, eq_comm]
+  simp [twistedCell_def, DoubleCoset.mem_doubleCoset, eq_comm]
 
 /-- If `σ(J) = J`, then the twisted cell of `J` is an ordinary double coset. -/
 theorem twistedCell_eq_doubleCoset (hJ : J.map σ = J) :
     twistedCell σ J w = DoubleCoset.doubleCoset w J J := by
-  rw [twistedCell, hJ]
+  rw [twistedCell_def, hJ]
 
 /-- If `J ≤ σ(J)`, then the double coset `J w J` is contained in the twisted cell of `J`. -/
 theorem doubleCoset_subset_twistedCell (hJ : J ≤ J.map σ) :
@@ -112,12 +117,12 @@ theorem twistedCell_mono (h : J ≤ I) : twistedCell σ J w ⊆ twistedCell σ I
 /-- A twisted cell of `J` is stable under left multiplication by `J`. -/
 theorem mul_mem_twistedCell_iff {a x : H} (ha : a ∈ J) :
     a * x ∈ twistedCell σ J w ↔ x ∈ twistedCell σ J w := by
-  rw [twistedCell, DoubleCoset.mul_mem_doubleCoset_iff ha]
+  rw [twistedCell_def, DoubleCoset.mul_mem_doubleCoset_iff ha]
 
 /-- A twisted cell of `J` is stable under twisted conjugation by `J`. -/
 theorem twistedConjugate_mem_twistedCell_iff {g x : H} (hg : g ∈ J) :
     σ.twistedConjugate x g ∈ twistedCell σ J w ↔ x ∈ twistedCell σ J w := by
-  simpa [twistedCell] using
+  simpa [twistedCell_def] using
     twistedConjugate_mul_mem_doubleCoset_iff hg (mem_map_of_mem σ hg) x w 1
 
 /-- A twisted cell of `J` is stable under `x ↦ g * x * (σ g)⁻¹` for `g ∈ J`. -/
@@ -238,6 +243,13 @@ theorem mk_eq_mk_iff {i i' : I} {m m' : twistedCell σ J w} :
   let := cellAction σ J w
   refine BisetProduct.mk_eq_mk_iff.trans ?_
   simp [op_smul_eq_mul_inclusion, cell_smul_eq, Subtype.ext_iff, and_left_comm]
+
+/-- **The balancing relation** `[i * j, m] = [i, j * m * (σ j)⁻¹]` for `j ∈ J`. -/
+@[simp]
+theorem mk_mul_inclusion (i : I) (j : J) (m : twistedCell σ J w) :
+    mk hJ (i * inclusion hJ j) m =
+      mk hJ i ⟨j * m * (σ j)⁻¹, mul_mul_inv_mem_twistedCell j.property m.property⟩ :=
+  mk_eq_mk_iff.mpr ⟨j, j.property, by simp, rfl⟩
 
 /-- A property of the twisted product holds everywhere once it holds for the class of every pair. -/
 @[elab_as_elim]
