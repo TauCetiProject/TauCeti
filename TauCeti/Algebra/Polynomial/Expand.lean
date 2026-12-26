@@ -81,11 +81,11 @@ theorem contractLinearMap_comp_expand {R : Type*} [CommSemiring R] {p : ℕ} (hp
     contractLinearMap hp ∘ₗ (expand R p).toLinearMap = LinearMap.id :=
   LinearMap.ext fun _ ↦ contract_expand _ hp
 
-/-- For `p ≠ 0, 1`, the variable `X` lies in the kernel of `Polynomial.contractLinearMap hp`. -/
-theorem contractLinearMap_X {R : Type*} [CommSemiring R] {p : ℕ} (hp : p ≠ 0) (hp' : p ≠ 1) :
-    contractLinearMap (R := R) hp X = 0 := by
-  ext n
-  simp [coeff_contract hp, coeff_X, hp']
+/-- Contracting the variable by any factor other than one gives zero. -/
+@[simp]
+theorem contract_X {R : Type*} [CommSemiring R] {p : ℕ} (hp : p ≠ 1) :
+    contract p (X : R[X]) = 0 := by
+  simp [contract, coeff_X, hp]
 
 variable {R : Type*} [CommSemiring R] {p : ℕ} [ExpChar R p]
 

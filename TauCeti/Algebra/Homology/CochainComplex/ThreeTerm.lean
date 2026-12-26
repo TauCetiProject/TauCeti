@@ -69,6 +69,7 @@ private theorem threeTermD_comp (S : ShortComplex C) (n : ℤ) :
     S.threeTermD n ≫ S.threeTermD (n + 1) = 0 := by
   by_cases h₀ : n = 0
   · subst h₀
+    -- Since 0 + 1 reduces to 1, the two matches give S.f ≫ S.g by definition.
     exact S.zero
   by_cases h : n = 1 ∨ n = 2
   · exact (S.isZero_threeTermX (n + 1 + 1) (by lia) (by lia) (by lia)).eq_of_tgt _ _
@@ -111,6 +112,7 @@ theorem threeTerm_d₁₂ :
 variable {S}
 
 /-- Maps out of a three-term complex are determined by their components in degrees `0`, `1`, `2`. -/
+@[ext]
 theorem from_threeTerm_hom_ext {K : CochainComplex C ℤ} {φ φ' : S.threeTerm ⟶ K}
     (h₀ : φ.f 0 = φ'.f 0) (h₁ : φ.f 1 = φ'.f 1) (h₂ : φ.f 2 = φ'.f 2) : φ = φ' := by
   ext n

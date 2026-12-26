@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.Algebra.Homology.CochainComplex.ThreeTerm
+public import TauCeti.LinearAlgebra.End.PowerRelation
+import TauCeti.LinearAlgebra.LinearMap.FixedPoints
 
 /-!
 # The Herr complex of two commuting operators
@@ -28,7 +30,7 @@ construction applied to `ψ` and `γ`.
 
 ## Main definitions
 
-* `Module.End.herrD₀` and `Module.End.herrD₁`: the two differentials.
+* `TauCeti.PowerRelation.d₀` and `Module.End.herrD₁`: the two differentials.
 * `Module.End.herrShortComplex` and `Module.End.herrComplex`: the Herr complex, as a short complex
   and as a cochain complex.
 * `Module.End.herrComplexMap`: the map of Herr complexes induced by a linear map intertwining both
@@ -36,7 +38,7 @@ construction applied to `ψ` and `γ`.
 
 ## Main results
 
-* `Module.End.herrD₁_comp_herrD₀_eq_zero_iff`: `d¹ ∘ d⁰ = 0` exactly when `φ` and `γ` commute.
+* `Module.End.herrD₁_comp_d₀_eq_zero_iff`: `d¹ ∘ d⁰ = 0` exactly when `φ` and `γ` commute.
 * `Module.End.herrComplexMap_id`, `Module.End.herrComplexMap_comp` and
   `Module.End.herrComplexMap_add`: the induced maps preserve identities, composites and sums.
 
@@ -50,7 +52,7 @@ construction applied to `ψ` and `γ`.
 
 public section
 
-open CategoryTheory
+open CategoryTheory TauCeti.PowerRelation
 
 universe u v
 
@@ -62,46 +64,42 @@ section Differentials
 
 variable (φ γ : Module.End C M)
 
-/-- The first differential `x ↦ ((φ - 1) x, (γ - 1) x)` of the Herr complex. -/
-def herrD₀ : M →ₗ[C] M × M :=
-  (φ - 1).prod (γ - 1)
-
-@[simp]
-theorem herrD₀_apply (x : M) : herrD₀ φ γ x = (φ x - x, γ x - x) := (rfl)
-
 /-- The second differential `(a, b) ↦ (γ - 1) a - (φ - 1) b` of the Herr complex. -/
 def herrD₁ : M × M →ₗ[C] M :=
-  (γ - 1) ∘ₗ LinearMap.fst C M M - (φ - 1) ∘ₗ LinearMap.snd C M M
+  d₁ 1 γ φ
 
 @[simp]
-theorem herrD₁_apply (x : M × M) : herrD₁ φ γ x = (γ x.1 - x.1) - (φ x.2 - x.2) := (rfl)
+theorem herrD₁_apply (x : M × M) : herrD₁ φ γ x = (γ x.1 - x.1) - (φ x.2 - x.2) := by
+  simp [herrD₁, sub_eq_add_neg, add_assoc]
 
 /-- The differentials of the Herr complex compose to zero exactly when `φ` and `γ` commute. -/
-theorem herrD₁_comp_herrD₀_eq_zero_iff : herrD₁ φ γ ∘ₗ herrD₀ φ γ = 0 ↔ Commute φ γ := by
-  have h (x : M) : (herrD₁ φ γ ∘ₗ herrD₀ φ γ) x = γ (φ x) - φ (γ x) := by
-    simp only [LinearMap.comp_apply, herrD₀_apply, herrD₁_apply, map_sub]
-    abel
-  simp only [LinearMap.ext_iff, h, LinearMap.zero_apply, sub_eq_zero, commute_iff_eq,
-    mul_apply_eq_comp]
-  exact forall_congr' fun _ ↦ eq_comm
+theorem herrD₁_comp_d₀_eq_zero_iff : herrD₁ φ γ ∘ₗ d₀ γ φ = 0 ↔ Commute φ γ := by
+  constructor
+  · intro hz
+    have h (x : M) : (herrD₁ φ γ ∘ₗ d₀ γ φ) x = γ (φ x) - φ (γ x) := by
+      simp only [LinearMap.comp_apply, d₀_apply, herrD₁_apply, map_sub]
+      abel
+    rw [commute_iff_eq]
+    refine LinearMap.ext fun x ↦ ?_
+    exact (sub_eq_zero.mp ((h x).symm.trans (LinearMap.congr_fun hz x))).symm
+  · intro hc
+    unfold herrD₁
+    exact d₁_comp_d₀ (by rw [pow_one, hc.eq])
 
 variable {φ γ} {N : Type v} [AddCommGroup N] [Module C N] {φ' γ' : Module.End C N}
 
 /-- A linear map intertwining both operators commutes with the first Herr differentials. -/
-private theorem herrD₀_comp_of_comp_eq_comp {f : M →ₗ[C] N} (hf : f ∘ₗ φ = φ' ∘ₗ f)
-    (hf' : f ∘ₗ γ = γ' ∘ₗ f) : herrD₀ φ' γ' ∘ₗ f = f.prodMap f ∘ₗ herrD₀ φ γ := by
-  have h (x : M) : f (φ x) = φ' (f x) := LinearMap.congr_fun hf x
-  have h' (x : M) : f (γ x) = γ' (f x) := LinearMap.congr_fun hf' x
+private theorem d₀_comp_of_comp_eq_comp {f : M →ₗ[C] N} (hf : f ∘ₗ φ = φ' ∘ₗ f)
+    (hf' : f ∘ₗ γ = γ' ∘ₗ f) : d₀ γ' φ' ∘ₗ f = f.prodMap f ∘ₗ d₀ γ φ := by
   refine LinearMap.ext fun x ↦ ?_
-  simp [h, h']
+  simpa using And.intro (sub_one_apply_of_comp_eq_comp hf x) (sub_one_apply_of_comp_eq_comp hf' x)
 
 /-- A linear map intertwining both operators commutes with the second Herr differentials. -/
 private theorem herrD₁_comp_of_comp_eq_comp {f : M →ₗ[C] N} (hf : f ∘ₗ φ = φ' ∘ₗ f)
     (hf' : f ∘ₗ γ = γ' ∘ₗ f) : herrD₁ φ' γ' ∘ₗ f.prodMap f = f ∘ₗ herrD₁ φ γ := by
-  have h (x : M) : f (φ x) = φ' (f x) := LinearMap.congr_fun hf x
-  have h' (x : M) : f (γ x) = γ' (f x) := LinearMap.congr_fun hf' x
   refine LinearMap.ext fun x ↦ ?_
-  simp [h, h']
+  simpa using congrArg₂ (· - ·) (sub_one_apply_of_comp_eq_comp hf' x.1)
+    (sub_one_apply_of_comp_eq_comp hf x.2)
 
 end Differentials
 
@@ -111,17 +109,17 @@ variable (φ γ : Module.End C M) (hφγ : Commute φ γ)
 
 /-- The Herr complex `M ⟶ M × M ⟶ M` of commuting endomorphisms, as a short complex. -/
 abbrev herrShortComplex : ShortComplex (ModuleCat.{v} C) :=
-  ModuleCat.shortComplexOfCompEqZero (herrD₀ φ γ) (herrD₁ φ γ)
-    ((herrD₁_comp_herrD₀_eq_zero_iff φ γ).mpr hφγ)
+  ModuleCat.shortComplexOfCompEqZero (d₀ γ φ) (herrD₁ φ γ)
+    ((herrD₁_comp_d₀_eq_zero_iff φ γ).mpr hφγ)
 
 /-- The Herr complex `M ⟶ M × M ⟶ M` of commuting endomorphisms `φ` and `γ`, in degrees `0`, `1`
 and `2`, with differentials `x ↦ ((φ - 1) x, (γ - 1) x)` and `(a, b) ↦ (γ - 1) a - (φ - 1) b`. -/
 noncomputable abbrev herrComplex : CochainComplex (ModuleCat.{v} C) ℤ :=
   (φ.herrShortComplex γ hφγ).threeTerm
 
-/-- The differential of the Herr complex from degree `0` to degree `1` is `herrD₀`. -/
+/-- The differential of the Herr complex from degree `0` to degree `1` is `d₀`. -/
 theorem herrComplex_d₀₁ : (φ.herrComplex γ hφγ).d 0 1 =
-    (φ.herrShortComplex γ hφγ).threeTermXIso₀.hom ≫ ModuleCat.ofHom (herrD₀ φ γ) ≫
+    (φ.herrShortComplex γ hφγ).threeTermXIso₀.hom ≫ ModuleCat.ofHom (d₀ γ φ) ≫
       (φ.herrShortComplex γ hφγ).threeTermXIso₁.inv :=
   ShortComplex.threeTerm_d₀₁ _
 
@@ -146,7 +144,7 @@ def herrShortComplexMap (f : M →ₗ[C] N) (hf : f ∘ₗ φ = φ' ∘ₗ f) (h
   τ₁ := ModuleCat.ofHom f
   τ₂ := ModuleCat.ofHom (f.prodMap f)
   τ₃ := ModuleCat.ofHom f
-  comm₁₂ := by exact ModuleCat.hom_ext (herrD₀_comp_of_comp_eq_comp hf hf')
+  comm₁₂ := by exact ModuleCat.hom_ext (d₀_comp_of_comp_eq_comp hf hf')
   comm₂₃ := by exact ModuleCat.hom_ext (herrD₁_comp_of_comp_eq_comp hf hf')
 
 /-- The first component of `herrShortComplexMap` is `f`. -/

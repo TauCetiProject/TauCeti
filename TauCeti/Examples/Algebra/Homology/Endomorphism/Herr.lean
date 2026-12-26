@@ -30,8 +30,8 @@ open Polynomial Module.End
 namespace TauCeti.ExpandContractHerr
 
 /-- For `φ = 2` and `γ = 3` on `ℚ`, the first Herr differential sends `7` to `(7, 14)`. -/
-example : herrD₀ (2 : Module.End ℚ ℚ) 3 7 = (7, 14) := by
-  rw [herrD₀_apply, ofNat_apply, ofNat_apply]
+example : PowerRelation.d₀ (3 : Module.End ℚ ℚ) 2 7 = (7, 14) := by
+  rw [PowerRelation.d₀_apply, ofNat_apply, ofNat_apply]
   norm_num
 
 /-- For `φ = 2` and `γ = 3` on `ℚ`, the second Herr differential sends `(5, 11)` to `-1`. -/
@@ -66,9 +66,7 @@ theorem herrResolvent_two :
 example : herrResolvent (Commute.ofNat_right _ 2)
     (contractLinearMap_comp_expand (R := R) three_ne_zero)
     (bijective_restrictKer_two_sub_one R) X = X := by
-  rw [herrResolvent_two, LinearMap.sub_apply, LinearMap.comp_apply,
-    contractLinearMap_X three_ne_zero (by decide)]
-  simp
+  simp [herrResolvent_two]
 
 /-- For `γ = 2`, the operator `q` kills `X ^ 3 = φ X`. -/
 example : herrResolvent (Commute.ofNat_right _ 2)
@@ -86,7 +84,7 @@ theorem not_quasiIso_herrComparison_one [Nontrivial R] :
       (contractLinearMap_comp_expand three_ne_zero)) := by
   rw [quasiIso_herrComparison_iff]
   intro h
-  have h₀ := h.injective (a₁ := ⟨X, contractLinearMap_X three_ne_zero (by decide)⟩) (a₂ := 0)
+  have h₀ := h.injective (a₁ := ⟨X, by simp⟩) (a₂ := 0)
     (Subtype.ext (by simp))
   exact X_ne_zero (congrArg Subtype.val h₀)
 

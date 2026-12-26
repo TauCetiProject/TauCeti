@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
+public import TauCeti.LinearAlgebra.End.PowerRelation
 public import TauCeti.GroupTheory.GraphOfGroups.Cyclic
 import TauCeti.Algebra.Group.Subgroup.Closure
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
@@ -45,8 +46,6 @@ each universe. The generators are indexed by `Bool`: `e (.of true)` is `F` and `
 
 ## Main declarations
 
-* `TauCeti.TameCohomology.d₀` and `TauCeti.TameCohomology.d₁`: the tame complex.
-* `TauCeti.TameCohomology.d₁_comp_d₀`: it is a complex.
 * `TauCeti.TameCohomology.finrank_ker_d₁`: the Euler characteristic of its cohomology is
   zero.
 * `TauCeti.TameCohomology.cocyclesEquiv`: one-cocycles are the kernel of `d₁`.
@@ -65,37 +64,9 @@ universe u w
 
 namespace TauCeti.TameCohomology
 
-open groupCohomology GraphOfGroups Module
+open groupCohomology GraphOfGroups Module PowerRelation
 
 section Complex
-
-variable {k M : Type*} [Semiring k] [AddCommGroup M] [Module k M]
-
-/-- The first differential `m ↦ (τ m - m, F m - m)` of the tame complex. -/
-def d₀ (F τ : End k M) : M →ₗ[k] M × M :=
-  (τ - 1).prod (F - 1)
-
-/-- The second differential `(a, b) ↦ F a - (1 + τ + ⋯ + τ ^ (q - 1)) a + b - τ ^ q b` of the tame
-complex. -/
-def d₁ (q : ℕ) (F τ : End k M) : M × M →ₗ[k] M :=
-  (F - ∑ i ∈ Finset.range q, τ ^ i).coprod (1 - τ ^ q)
-
-@[simp]
-theorem d₀_apply (F τ : End k M) (m : M) : d₀ F τ m = (τ m - m, F m - m) :=
-  (rfl)
-
-@[simp]
-theorem d₁_apply (q : ℕ) (F τ : End k M) (x : M × M) :
-    d₁ q F τ x = F x.1 - (∑ i ∈ Finset.range q, τ ^ i) x.1 + (x.2 - (τ ^ q) x.2) :=
-  (rfl)
-
-/-- The composite of the two differentials is zero when `F` and `τ` satisfy the tame relation
-`F * τ = τ ^ q * F`. -/
-theorem d₁_comp_d₀ {q : ℕ} {F τ : End k M} (h : F * τ = τ ^ q * F) : d₁ q F τ ∘ₗ d₀ F τ = 0 := by
-  have h1 : (F - ∑ i ∈ Finset.range q, τ ^ i) * (τ - 1) + (1 - τ ^ q) * (F - 1) = 0 := by
-    rw [sub_mul, geom_sum_mul, mul_sub, h]
-    noncomm_ring
-  simpa only [d₀, d₁, LinearMap.coprod_comp_prod, Module.End.mul_eq_comp] using h1
 
 /-- **The Euler characteristic of the tame complex is zero**, for two endomorphisms of a
 finite-dimensional space. The tame relation is not necessary for this formula. -/

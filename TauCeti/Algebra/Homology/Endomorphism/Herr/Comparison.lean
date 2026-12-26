@@ -149,14 +149,7 @@ theorem herrComplexMap_comp_herrComparison {N : Type v} [AddCommGroup N] [Module
     herrComplexMap hφγ hφγ' f hfφ hfγ ≫ herrComparison hφγ' hψγ' hψφ' =
       herrComparison hφγ hψγ hψφ ≫ herrComplexMap hψγ hψγ' f hfψ hfγ := by
   have h (x : M) : f (ψ x) = ψ' (f x) := LinearMap.congr_fun hfψ x
-  apply ShortComplex.from_threeTerm_hom_ext
-  · simp
-  all_goals
-    simp only [HomologicalComplex.comp_f, herrComplexMap_f₁, herrComplexMap_f₂,
-      herrComparison_f₁, herrComparison_f₂, Category.assoc, Iso.inv_hom_id_assoc,
-      ← Category.assoc (ModuleCat.ofHom _), ← ModuleCat.ofHom_comp]
-    congr 3
-    ext x <;> simp [h]
+  ext <;> simp [h]
 
 end Comparison
 
