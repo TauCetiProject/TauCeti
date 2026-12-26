@@ -10,7 +10,7 @@ public import Mathlib.Probability.Process.Filtration
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Probability.Moments.Chebyshev
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.Stopping.Basic
 
 /-!
 # Dvoretzky's inequality and the maxima of arrays

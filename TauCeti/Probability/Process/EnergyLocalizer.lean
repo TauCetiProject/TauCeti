@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Process.AccumulatedEnergy
 public import TauCeti.Probability.Process.HittingTime
-public import TauCeti.Probability.Process.Stopping
+public import TauCeti.Probability.Process.Stopping.Basic
 
 /-!
 # Closed-level raw energy localizers

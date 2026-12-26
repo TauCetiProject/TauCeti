@@ -13,7 +13,7 @@ import TauCeti.Probability.Process.SkorokhodSpace.Convergence
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.Separable
 import TauCeti.Probability.Process.StoppedValue
-import TauCeti.Probability.Process.StoppingApproximation
+import TauCeti.Probability.Process.Stopping.Approximation
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.Monotone.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Comap

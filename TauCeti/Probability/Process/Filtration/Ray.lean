@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Process.Stopping
 public import TauCeti.Probability.Process.StochasticInterval
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.Stopping.Basic
 
 /-!
 # The stopping-time ray sigma algebra

@@ -32,6 +32,9 @@ has a left limit at `t` when `g` is monotone, tends to `a` at `t` from the left 
   functions on different orders.
 * `OrderIso.leftLim_comp` and `OrderIso.rightLim_comp`: one-sided limits commute with
   precomposition by an order isomorphism.
+* `CovBy.tendsto_comp_coe_Iio_atTop` and `CovBy.tendsto_comp_coe_Ioi_atBot`: along the points
+  strictly on one side of a point with a neighbour on that side, a function tends to its value at
+  this neighbour.
 * `Homeomorph.leftLim_comp` and `Homeomorph.rightLim_comp`: one-sided limits commute with
   post-composition by a homeomorphism.
 * `TauCeti.leftLim_comp_neg` and `TauCeti.rightLim_comp_neg`: reflecting the variable exchanges
@@ -98,6 +101,15 @@ theorem leftLim_comp (e : α ≃o β) (f : β → γ) (a : α) :
   exact TauCeti.leftLim_eq_of_map_eq (by rw [← hmap, map_map]) rfl
 
 end OrderIso
+
+/-- At a point `b` with an immediate predecessor `a`, every function tends to its value at `a` along
+the points strictly before `b`: the point `a` is the greatest of them. -/
+@[to_dual /-- At a point `b` with an immediate successor `a`, every function tends to its value at
+`a` along the points strictly after `b`: the point `a` is the least of them. -/]
+theorem CovBy.tendsto_comp_coe_Iio_atTop [LinearOrder α] [TopologicalSpace γ] {a b : α}
+    (h : a ⋖ b) (f : α → γ) : Tendsto (fun x : Set.Iio b ↦ f x) atTop (𝓝 (f a)) := by
+  rw [atTop_eq_pure_of_isTop (x := (⟨a, h.lt⟩ : Set.Iio b)) fun x ↦ h.le_of_lt x.property]
+  exact tendsto_pure_nhds _ _
 
 variable [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
   [TopologicalSpace β] [TopologicalSpace γ]

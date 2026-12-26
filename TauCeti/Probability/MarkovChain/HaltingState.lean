@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.StrongStationaryTime
 import TauCeti.Probability.MarkovChain.Filtered.Path
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.Stopping.Basic
 
 /-!
 # Halting states for strong stationary times

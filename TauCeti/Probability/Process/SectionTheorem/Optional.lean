@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Process.Filtration.Optional
 public import TauCeti.Probability.Process.SectionTheorem.Basic
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.Stopping.Basic
 
 /-!
 # The optional section theorem

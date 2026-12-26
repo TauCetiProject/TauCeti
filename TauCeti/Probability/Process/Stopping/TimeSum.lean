@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import TauCeti.Probability.Process.StochasticInterval
+import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Probability.Process.StoppedValue
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.Stopping.Basic
 
 /-!
 # Sums of a process over the graphs of countably many stopping times
@@ -100,8 +101,8 @@ theorem IsStronglyProgressive.stronglyAdapted_tsum_Iic [Countable κ]
       ((hY.stronglyMeasurable_stoppedValue (hT k)).indicator hB) t using 1
     ext ω
     simp only [indicator_apply, firstIndices, mem_ofPred_eq, and_comm (b := T k ω ≤ t), ite_and]
-  refine stronglyMeasurable_of_tendsto (Filter.atTop : Filter (Finset κ))
-    (fun F ↦ Finset.stronglyMeasurable_fun_sum F fun k _ ↦ hterm k) (tendsto_pi_nhds.2 fun ω ↦ ?_)
-  exact hasSum_indicator_firstIndices (fun s h ↦ hYT s ω (by simpa [eq_comm] using h)) (hs t ω)
+  let : MeasurableSpace Ω := ℱ t
+  exact StronglyMeasurable.hasSum hterm fun ω ↦
+    hasSum_indicator_firstIndices (fun s h ↦ hYT s ω (by simpa [eq_comm] using h)) (hs t ω)
 
 end MeasureTheory

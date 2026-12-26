@@ -18,7 +18,7 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.Analysis.QuadraticSums.Jumps
 import TauCeti.Probability.Process.OscillationExit
 import TauCeti.Probability.Process.Predictable.Basic
-import TauCeti.Probability.Process.StoppingTimeSum
+import TauCeti.Probability.Process.Stopping.TimeSum
 import TauCeti.Topology.Order.Cadlag.Jumps
 import TauCeti.Topology.Order.FineGrid
 
@@ -39,8 +39,8 @@ which is almost everywhere measurable.
 When the paths are càdlàg and the process is adapted to a filtration, such sums are adapted. More
 generally, if `φ` is a continuous function with `φ (w, x, x) = 0` and `W` is a strongly progressive
 process, then the process `t ↦ ∑_{r < s ≤ t} φ (W s, X' s, X s)` is adapted as soon as the sums
-converge (`MeasureTheory.StronglyAdapted.stronglyAdapted_tsum_comp_weight`). Examples are the sums
-of the powers of the jumps (`MeasureTheory.StronglyAdapted.adapted_tsum_edist_rpow`) and of the
+converge (`MeasureTheory.StronglyAdapted.stronglyAdapted_tsum_comp_prodMk_prodMk`). Examples are the
+sums of the powers of the jumps (`MeasureTheory.StronglyAdapted.adapted_tsum_edist_rpow`) and of the
 squares of their norms (`MeasureTheory.StronglyAdapted.adapted_tsum_eNorm_sub_sq`). Neither
 completeness nor right-continuity of the filtration is needed: every jump occurs at an oscillation
 exit time of level `1 / (k + 1)` for some `k`, and these are countably many stopping times.
@@ -170,8 +170,9 @@ adapted process with càdlàg paths which have left values `X' s ω` at the time
 `W` be a strongly progressive process, and let `φ` be a continuous function with `φ (w, x, x) = 0`.
 If the values `φ (W s ω, X' s ω, X s ω)`, `r < s ≤ t`, are always summable, then the process
 `t ↦ ∑_{r < s ≤ t} φ (W s, X' s, X s)` is adapted. The filtration is arbitrary. -/
-theorem stronglyAdapted_tsum_comp_weight [MeasurableSpace ι] [BorelSpace ι] [TopologicalSpace F]
-    [AddCommMonoid G] [TopologicalSpace G] [ContinuousAdd G] [MetrizableSpace G]
+theorem stronglyAdapted_tsum_comp_prodMk_prodMk [MeasurableSpace ι] [BorelSpace ι]
+    [TopologicalSpace F] [AddCommMonoid G] [TopologicalSpace G] [ContinuousAdd G]
+    [MetrizableSpace G]
     {φ : F × E × E → G} {W : ι → Ω → F} {r : ι} (hX : StronglyAdapted ℱ X)
     (hc : ∀ ω, IsCadlag (X · ω)) (hW : IsStronglyProgressive ℱ W) (hφ : Continuous φ)
     (hφ₀ : ∀ w x, φ (w, x, x) = 0)
@@ -227,7 +228,7 @@ theorem stronglyAdapted_tsum_comp_prodMk [AddCommMonoid G] [TopologicalSpace G] 
     (hs : ∀ t ω, Summable fun s : Ioc r t ↦ φ (X' s ω, X s ω)) :
     StronglyAdapted ℱ fun t ω ↦ ∑' s : Ioc r t, φ (X' s ω, X s ω) := by
   borelize ι
-  exact hX.stronglyAdapted_tsum_comp_weight (φ := fun q : Unit × E × E ↦ φ q.2) hc
+  exact hX.stronglyAdapted_tsum_comp_prodMk_prodMk (φ := fun q : Unit × E × E ↦ φ q.2) hc
     (isStronglyProgressive_const ℱ ()) (hφ.comp continuous_snd) (fun _ ↦ hφ₀) hX' hs
 
 /-- The sum of the `p`-th powers of the jumps of an adapted càdlàg process `X` after a time `r`,

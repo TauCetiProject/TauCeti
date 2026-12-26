@@ -10,7 +10,7 @@ import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Probability.Martingale.Difference.SumSq
 import TauCeti.Probability.Martingale.Dvoretzky
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.Stopping.Basic
 
 /-!
 # The martingale central limit theorem with conditional variances

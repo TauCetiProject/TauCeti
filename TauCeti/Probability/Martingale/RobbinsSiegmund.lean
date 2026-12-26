@@ -10,7 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.Stopping.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!

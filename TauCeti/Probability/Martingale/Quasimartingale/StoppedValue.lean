@@ -10,7 +10,7 @@ public import TauCeti.Probability.Process.SimpleProcess.Basic
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.Probability.Process.StoppedValue
-import TauCeti.Probability.Process.StoppingApproximation
+import TauCeti.Probability.Process.Stopping.Approximation
 
 /-!
 # Quasimartingales at stopping times

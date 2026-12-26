@@ -16,6 +16,7 @@ import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Algebra.Notation.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
+import TauCeti.Topology.Order.LeftRightLim
 import TauCeti.Topology.Order.LeftStep
 
 /-!
@@ -46,9 +47,9 @@ are in a pseudometrizable space. The condition on covering times is void on a de
 such as `ℝ≥0`, where left-continuous strongly adapted processes, and in particular continuous ones,
 are strongly predictable. This supplies predictability of continuous asset processes and hence of
 Borel functions of time and those assets. More generally, the step processes approximate the left
-values of a strongly adapted process, the limits of its paths along the times strictly before `t`,
-which therefore form a strongly predictable process
-(`MeasureTheory.StronglyAdapted.isStronglyPredictable_of_tendsto_coe_Iio`).
+values of a strongly adapted process, the limits of its paths along the times strictly before
+`t ≠ ⊥`. Completed at `⊥` by a value known at the initial time, they therefore form a strongly
+predictable process (`MeasureTheory.StronglyAdapted.isStronglyPredictable_of_tendsto_coe_Iio`).
 
 Predictable sets are measurable in the ambient time-product sigma-algebra. A sample-space
 map measurable at each time induces a measurable map of predictable sigma-algebras.
@@ -573,14 +574,12 @@ theorem isStronglyPredictable_of_tendsto_coe_Iio [PseudoMetrizableSpace E] {v : 
   · simpa [w] using tendsto_const_nhds
   have hstep : Tendsto (fun n ↦ (⟨(s n).leftStep t, Finset.leftStep_lt ht⟩ : Iio t)) atTop
       atTop := by
-    refine tendsto_atTop.2 fun a ↦ ?_
     by_cases hcov : ∃ p, p ⋖ t
     · obtain ⟨p, hp⟩ := hcov
+      refine tendsto_atTop.2 fun a ↦ ?_
       filter_upwards [hs p t hp] with n hn
       exact Subtype.coe_le_coe.1 (hn ▸ hp.le_of_lt a.property)
-    · filter_upwards [(hs' t ht (not_exists.1 hcov)).eventually
-        (Ioo_mem_nhdsLT a.property)] with n hn
-      exact Subtype.coe_le_coe.1 hn.1.le
+    · exact (tendsto_Iio_atTop (not_exists.1 hcov)).2 (hs' t ht (not_exists.1 hcov))
   simpa [w, ht, Function.comp_def] using (huv ω t ht).comp hstep
 
 /-- A strongly adapted process whose sample paths are left-continuous and do not jump at the times
@@ -596,9 +595,7 @@ theorem isStronglyPredictable_of_isLeftContinuous_of_covBy [PseudoMetrizableSpac
   · exact (tendsto_comp_coe_Iio_atTop ht).2 (hc ω t)
   · obtain ⟨p, hp⟩ := Order.not_isSuccPrelimit_iff.1 ht
     rw [hcov ω p t hp]
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop (⟨p, hp.lt⟩ : Iio t)] with s hs
-    rw [le_antisymm (hp.le_of_lt s.property) (Subtype.coe_le_coe.2 hs)]
+    exact hp.tendsto_comp_coe_Iio_atTop (u · ω)
 
 /-- A strongly adapted process whose sample paths are almost surely left-continuous without jumps at
 the times that cover another time has a predictable indistinguishable version on the same raw
