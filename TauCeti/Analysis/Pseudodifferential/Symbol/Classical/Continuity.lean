@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Comp
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Deriv
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Map
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Topology
 
 /-!
@@ -18,6 +19,7 @@ remainders `a - ∑_{j<N} χ(ξ) a_{m-j}` in the symbol classes of order `m - N`
 classical symbol calculus are continuous for it: continuous families of classical symbols stay
 continuous, with their whole asymptotic expansions, under
 
+* continuous real-linear maps of the coefficient spaces (`TauCeti.ClassicalSymbol.continuous_map`);
 * the pointwise composition `(x, ξ) ↦ b(x, ξ) ∘ a(x, ξ)` (`Continuous.classicalSymbol_comp`);
 * the derivatives in the position and in the frequency
   (`TauCeti.ClassicalSymbol.spatialDerivCLM`, `TauCeti.ClassicalSymbol.frequencyDerivCLM`);
@@ -171,6 +173,22 @@ def frequencyDerivCLM (j : Fin n) :
 theorem frequencyDerivCLM_apply (j : Fin n) (a : ClassicalSymbol n V W m) :
     frequencyDerivCLM n V W m j a = frequencyDeriv j a :=
   (rfl)
+
+/-! ### Coefficient maps -/
+
+/-- **Coefficient maps are continuous on classical symbols.** The image `a ↦ a.map Φ` of classical
+symbols of order `m` under a continuous real-linear map `Φ` of the coefficient spaces is
+continuous: its homogeneous terms and its remainders are the images of those of `a`. -/
+theorem continuous_map {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
+    [NormedAddCommGroup W'] [NormedSpace ℂ W'] (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) :
+    Continuous fun a : ClassicalSymbol n V W m ↦ a.map Φ := by
+  refine (continuous_iff_of_cutoff default).2 ⟨fun j ↦ ?_, fun N ↦ ?_⟩
+  · -- At large frequencies the terms of `a.map Φ` are the images of the cut-off terms of `a`.
+    exact continuous_of_coefficient_eq ((Symbol.continuous_map Φ).comp
+      ((continuous_cutoffSymbol V W _ default).comp (continuous_term j))) fun a x ξ hξ ↦ by
+        simp [coefficient_cutoffSymbol_of_two_le_norm _ _ hξ.le]
+  · exact ((Symbol.continuous_map Φ).comp (continuous_remainder default N)).congr fun a ↦
+      Symbol.ext <| funext fun p ↦ by simp [coefficient_remainder, map_sum]
 
 /-! ### Pointwise composition -/
 

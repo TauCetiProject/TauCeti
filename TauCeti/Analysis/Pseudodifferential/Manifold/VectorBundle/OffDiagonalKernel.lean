@@ -104,33 +104,6 @@ variable [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] {μ : Measure 
   {χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hχ : tsupport χ ⊆ t'.baseSet)
   (hχc : HasCompactSupport χ) (hχψ : Disjoint (tsupport χ) (tsupport ψ))
 
-variable (m) in
-/-- The **off-diagonal kernel in frames** of a classical pseudodifferential operator
-`P : Γ(E) → Γ(F)` of order `m`: the smooth function on `M × M` with values in `V →L[ℂ] W` that is
-the kernel, for the measure `μ`, of `h v ↦ χ · t' (P (h ψ t⁻¹ v))`, where `ψ` and `χ` are cutoffs
-with disjoint compact supports in the base sets of trivializations `t` of `E` and `t'` of `F`. It is
-the matrix of the scalar kernels of the entries of `P`
-(`TauCeti.classicalPseudodifferentialOperators.offDiagonalKernel`), for any cutoffs equal to `1` on
-the supports of `χ` and `ψ` (`apply_offDiagonalKernel_apply`), and does not depend on the bases
-used to assemble it (`offDiagonalKernel_eq_iff`).
-
-Smooth functions with values in `V →L[ℂ] W` are a real vector space here, so this is a real-linear
-map; `offDiagonalKernel_smul_apply` says that it is complex-linear in the operator. -/
-def offDiagonalKernel :
-    sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F) m →ₗ[ℝ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n), M × M;
-        𝓘(ℝ, V →L[ℂ] W), V →L[ℂ] W⟯ :=
-  have h := (hχc.isCompact.exists_contMDiffMap_cutoffs_of_disjoint 𝓘(ℝ, CoordinateSpace n)
-    hψc.isCompact hχψ).choose_spec.choose_spec
-  ∑ i, ∑ j, ContMDiffMap.clmApplyLinearMap (.const ((ContinuousLinearMap.toSpanSingleton ℂ
-      (((finBasis ℂ V).coord i).toContinuousLinearMap.smulRight (finBasis ℂ W j))).restrictScalars
-        ℝ)) ∘ₗ
-    (classicalPseudodifferentialOperators.offDiagonalKernel m hμ
-      (ContMDiffMap.hasCompactSupport_ofReal.2 h.1) (ContMDiffMap.hasCompactSupport_ofReal.2 h.2.1)
-      (by rw [ContMDiffMap.tsupport_ofReal, ContMDiffMap.tsupport_ofReal]; exact h.2.2.1) ∘ₗ
-      entry t ψ hψ (finBasis ℂ V i) t' χ hχ
-        ((finBasis ℂ W).coord j).toContinuousLinearMap).restrictScalars ℝ
-
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
   [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] [NeZero n] in
 /-- Cutoffs equal to `1` on the supports of `χ` and `ψ` do not change the entry. -/
@@ -149,34 +122,79 @@ private theorem mul_entry_apply_mul {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n),
   · simp [hx]
   · simp [hf (subset_tsupport _ hx)]
 
-/-- The kernel in local frames is the matrix of the scalar kernels of the entries of `P`. -/
-private theorem exists_offDiagonalKernel_apply_eq_sum
-    (P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
-      m) :
-    ∃ K : Fin (finrank ℂ V) → Fin (finrank ℂ W) →
-        C^∞⟮𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n), M × M; 𝓘(ℝ, ℂ), ℂ⟯,
-      (∀ i j, HasCompactSupport (K i j)) ∧
-      (∀ i j (h : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M),
-        (entry t ψ hψ (finBasis ℂ V i) t' χ hχ
-          ((finBasis ℂ W).coord j).toContinuousLinearMap P).val h x =
-            ∫ y, K i j (x, y) * h y ∂μ) ∧
-      ∀ (z : M × M) (v : V), offDiagonalKernel m hμ t hψ hψc t' hχ hχc hχψ P z v =
-        ∑ i, ∑ j, K i j z • (finBasis ℂ V).coord i v • finBasis ℂ W j := by
+/-- The scalar off-diagonal kernel of the matrix entry `h ↦ χ ℓ(t' (P (h ψ t⁻¹ v)))` of `P`, as a
+linear function of `P`, for some cutoffs equal to `1` on the supports of `χ` and `ψ`. -/
+private def entryKernel (v : V) (ℓ : W →L[ℂ] ℂ) :
+    sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F) m →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n), M × M; 𝓘(ℝ, ℂ), ℂ⟯ :=
+  have h := (hχc.isCompact.exists_contMDiffMap_cutoffs_of_disjoint 𝓘(ℝ, CoordinateSpace n)
+    hψc.isCompact hχψ).choose_spec.choose_spec
+  classicalPseudodifferentialOperators.offDiagonalKernel m hμ
+    (ContMDiffMap.hasCompactSupport_ofReal.2 h.1) (ContMDiffMap.hasCompactSupport_ofReal.2 h.2.1)
+    (by rw [ContMDiffMap.tsupport_ofReal, ContMDiffMap.tsupport_ofReal]; exact h.2.2.1) ∘ₗ
+      entry t ψ hψ v t' χ hχ ℓ
+
+omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] in
+/-- The entry of `P` is the integral operator with kernel `entryKernel`. -/
+private theorem entry_apply_eq_integral_entryKernel (v : V) (ℓ : W →L[ℂ] ℂ)
+    (P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F) m)
+    (h : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
+    (entry t ψ hψ v t' χ hχ ℓ P).val h x =
+      ∫ y, entryKernel hμ t hψ hψc t' hχ hχc hχψ v ℓ P (x, y) * h y ∂μ := by
   have hs := (hχc.isCompact.exists_contMDiffMap_cutoffs_of_disjoint 𝓘(ℝ, CoordinateSpace n)
     hψc.isCompact hχψ).choose_spec.choose_spec
-  refine ⟨fun i j ↦ classicalPseudodifferentialOperators.offDiagonalKernel m hμ
-    (ContMDiffMap.hasCompactSupport_ofReal.2 hs.1) (ContMDiffMap.hasCompactSupport_ofReal.2 hs.2.1)
-    (by rw [ContMDiffMap.tsupport_ofReal, ContMDiffMap.tsupport_ofReal]; exact hs.2.2.1)
-    (entry t ψ hψ (finBasis ℂ V i) t' χ hχ ((finBasis ℂ W).coord j).toContinuousLinearMap P),
-    fun i j ↦ classicalPseudodifferentialOperators.hasCompactSupport_offDiagonalKernel ..,
-    fun i j h x ↦ ?_, fun z v ↦ ?_⟩
-  · rw [← classicalPseudodifferentialOperators.mul_apply_mul_eq_integral_offDiagonalKernel,
-      mul_entry_apply_mul t hψ t' hχ
-        (fun x hx ↦ (ContMDiffMap.ofReal_apply _ x).trans
-          (congrArg Complex.ofReal (hs.2.2.2.1.self_of_nhdsSet x hx)))
-        fun x hx ↦ (ContMDiffMap.ofReal_apply _ x).trans
-          (congrArg Complex.ofReal (hs.2.2.2.2.self_of_nhdsSet x hx))]
-  · simp [offDiagonalKernel, ContMDiffMap.coe_sum, smul_smul]
+  rw [entryKernel, LinearMap.comp_apply,
+    ← classicalPseudodifferentialOperators.mul_apply_mul_eq_integral_offDiagonalKernel,
+    mul_entry_apply_mul t hψ t' hχ
+      (fun x hx ↦ (ContMDiffMap.ofReal_apply _ x).trans
+        (congrArg Complex.ofReal (hs.2.2.2.1.self_of_nhdsSet x hx)))
+      fun x hx ↦ (ContMDiffMap.ofReal_apply _ x).trans
+        (congrArg Complex.ofReal (hs.2.2.2.2.self_of_nhdsSet x hx))]
+
+omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] in
+private theorem hasCompactSupport_entryKernel (v : V) (ℓ : W →L[ℂ] ℂ)
+    (P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+      m) :
+    HasCompactSupport (entryKernel hμ t hψ hψc t' hχ hχc hχψ v ℓ P) :=
+  classicalPseudodifferentialOperators.hasCompactSupport_offDiagonalKernel ..
+
+omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] in
+private theorem continuous_entryKernel (v : V) (ℓ : W →L[ℂ] ℂ) :
+    Continuous (entryKernel (m := m) (E := E) (F := F) hμ t hψ hψc t' hχ hχc hχψ v ℓ) :=
+  (classicalPseudodifferentialOperators.continuous_offDiagonalKernel hμ ..).comp
+    (continuous_entry ..)
+
+variable (m) in
+/-- The **off-diagonal kernel in frames** of a classical pseudodifferential operator
+`P : Γ(E) → Γ(F)` of order `m`: the smooth function on `M × M` with values in `V →L[ℂ] W` that is
+the kernel, for the measure `μ`, of `h v ↦ χ · t' (P (h ψ t⁻¹ v))`, where `ψ` and `χ` are cutoffs
+with disjoint compact supports in the base sets of trivializations `t` of `E` and `t'` of `F`. It is
+the matrix of the scalar kernels of the entries of `P`
+(`TauCeti.classicalPseudodifferentialOperators.offDiagonalKernel`), for any cutoffs equal to `1` on
+the supports of `χ` and `ψ` (`apply_offDiagonalKernel_apply_eq_offDiagonalKernel_entry`), and does
+not depend on the bases used to assemble it (`offDiagonalKernel_eq_iff`).
+
+Smooth functions with values in `V →L[ℂ] W` are a real vector space here, so this is a real-linear
+map; `offDiagonalKernel_smul_apply` says that it is complex-linear in the operator. -/
+def offDiagonalKernel :
+    sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F) m →ₗ[ℝ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n), M × M;
+        𝓘(ℝ, V →L[ℂ] W), V →L[ℂ] W⟯ :=
+  ∑ i, ∑ j, ContMDiffMap.clmApplyLinearMap (.const ((ContinuousLinearMap.toSpanSingleton ℂ
+      (((finBasis ℂ V).coord i).toContinuousLinearMap.smulRight (finBasis ℂ W j))).restrictScalars
+        ℝ)) ∘ₗ
+    (entryKernel hμ t hψ hψc t' hχ hχc hχψ (finBasis ℂ V i)
+      ((finBasis ℂ W).coord j).toContinuousLinearMap).restrictScalars ℝ
+
+/-- The kernel in local frames is the matrix of the scalar kernels of the entries of `P`. -/
+private theorem offDiagonalKernel_apply_eq_sum
+    (P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F) m)
+    (z : M × M) (v : V) :
+    offDiagonalKernel m hμ t hψ hψc t' hχ hχc hχψ P z v =
+      ∑ i, ∑ j, entryKernel hμ t hψ hψc t' hχ hχc hχψ (finBasis ℂ V i)
+        ((finBasis ℂ W).coord j).toContinuousLinearMap P z •
+          (finBasis ℂ V).coord i v • finBasis ℂ W j := by
+  simp [offDiagonalKernel, ContMDiffMap.coe_sum, smul_smul]
 
 /-- The off-diagonal kernel is complex-linear in the operator. -/
 @[simp]
@@ -193,11 +211,11 @@ private theorem integrable_smul_offDiagonalKernel_apply
     (P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F) m)
     (h : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (v : V) (x : M) :
     Integrable (fun y ↦ h y • offDiagonalKernel m hμ t hψ hψc t' hχ hχc hχψ P (x, y) v) μ := by
-  obtain ⟨K, hKc, -, hK⟩ := exists_offDiagonalKernel_apply_eq_sum hμ t hψ hψc t' hχ hχc hχψ P
-  simp_rw [hK, Finset.smul_sum, ← smul_assoc (h _), smul_eq_mul, mul_comm (h _)]
+  simp_rw [offDiagonalKernel_apply_eq_sum, Finset.smul_sum, ← smul_assoc (h _), smul_eq_mul,
+    mul_comm (h _)]
   exact integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦
-    ((K i j).contMDiff.continuous.integrable_kernel_mul h.contMDiff.continuous
-      (.inl (hKc i j)) x).smul_const _
+    ((ContMDiffMap.contMDiff _).continuous.integrable_kernel_mul h.contMDiff.continuous
+      (.inl (hasCompactSupport_entryKernel ..)) x).smul_const _
 
 /-- **The off-diagonal kernel represents the localized operator in frames**: for every
 complex-valued smooth function `h` and every vector `v`,
@@ -207,24 +225,26 @@ theorem smul_continuousLinearMapAt_apply_eq_integral_offDiagonalKernel
     (h : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (v : V) (x : M) :
     χ x • t'.continuousLinearMapAt ℂ x (P.val (h • t.cutoffFrameSection ψ hψ v) x) =
       ∫ y, h y • offDiagonalKernel m hμ t hψ hψc t' hχ hχc hχψ P (x, y) v ∂μ := by
-  obtain ⟨K, hKc, hKe, hK⟩ := exists_offDiagonalKernel_apply_eq_sum hμ t hψ hψc t' hχ hχc hχψ P
-  set bV := finBasis ℂ V
-  set bW := finBasis ℂ W
-  have hint i j : Integrable (fun y ↦ K i j (x, y) * h y) μ :=
-    (K i j).contMDiff.continuous.integrable_kernel_mul h.contMDiff.continuous (.inl (hKc i j)) x
+  have hint i j : Integrable (fun y ↦ entryKernel hμ t hψ hψc t' hχ hχc hχψ (finBasis ℂ V i)
+      ((finBasis ℂ W).coord j).toContinuousLinearMap P (x, y) * h y) μ :=
+    (ContMDiffMap.contMDiff _).continuous.integrable_kernel_mul h.contMDiff.continuous
+      (.inl (hasCompactSupport_entryKernel ..)) x
   -- Expand the kernel, and then `v` and the value of `P`, in the bases.
-  simp_rw [hK, Finset.smul_sum, ← smul_assoc (h _), smul_eq_mul, mul_comm (h _)]
+  simp_rw [offDiagonalKernel_apply_eq_sum, Finset.smul_sum, ← smul_assoc (h _), smul_eq_mul,
+    mul_comm (h _)]
   rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ (hint i j).smul_const _]
-  simp_rw [integral_finsetSum _ fun j _ ↦ (hint _ j).smul_const _, integral_smul_const, ← hKe]
-  rw [t.cutoffFrameSection_eq_sum_coord_smul ψ hψ bV v, Finset.smul_sum]
+  simp_rw [integral_finsetSum _ fun j _ ↦ (hint _ j).smul_const _, integral_smul_const,
+    ← entry_apply_eq_integral_entryKernel]
+  rw [t.cutoffFrameSection_eq_sum_coord_smul ψ hψ (finBasis ℂ V) v, Finset.smul_sum]
   simp_rw [smul_comm h]
   simp only [map_sum, map_smul, ContMDiffSection.coe_sum, Finset.sum_apply,
     ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply, coe_entry_apply,
     sectionEntry_apply, LinearMap.coe_toContinuousLinearMap', Finset.smul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  conv_lhs => rw [← bW.sum_repr (t'.continuousLinearMapAt ℂ x _), Finset.smul_sum, Finset.smul_sum]
+  conv_lhs => rw [← (finBasis ℂ W).sum_repr (t'.continuousLinearMapAt ℂ x _), Finset.smul_sum,
+    Finset.smul_sum]
   exact Finset.sum_congr rfl fun j _ ↦ by
-    rw [smul_assoc, smul_comm (bV.coord i v)]
+    rw [smul_assoc, smul_comm ((finBasis ℂ V).coord i v)]
     simp only [Basis.coord_apply]
 
 /-- **The entries of the off-diagonal kernel are the kernels of the entries**: the matrix entry
@@ -393,17 +413,11 @@ theorem offDiagonalKernel_apply_of_forall_apply_eq_integral
 `C^∞` topology on smooth functions on `M × M` with values in `V →L[ℂ] W`. -/
 theorem continuous_offDiagonalKernel :
     Continuous (offDiagonalKernel m hμ t hψ hψc t' hχ hχc hχψ) := by
-  have hs := (hχc.isCompact.exists_contMDiffMap_cutoffs_of_disjoint 𝓘(ℝ, CoordinateSpace n)
-    hψc.isCompact hχψ).choose_spec.choose_spec
   refine (continuous_finsetSum Finset.univ fun i _ ↦ continuous_finsetSum Finset.univ fun j _ ↦
     (ContMDiffMap.continuous_clmApplyLinearMap (.const ((ContinuousLinearMap.toSpanSingleton ℂ
       (((finBasis ℂ V).coord i).toContinuousLinearMap.smulRight (finBasis ℂ W j))).restrictScalars
-        ℝ))).comp ((classicalPseudodifferentialOperators.continuous_offDiagonalKernel hμ
-          (ContMDiffMap.hasCompactSupport_ofReal.2 hs.1)
-          (ContMDiffMap.hasCompactSupport_ofReal.2 hs.2.1)
-          (by rw [ContMDiffMap.tsupport_ofReal, ContMDiffMap.tsupport_ofReal]; exact hs.2.2.1)).comp
-          (continuous_entry t ψ hψ (finBasis ℂ V i) t' χ hχ
-            ((finBasis ℂ W).coord j).toContinuousLinearMap))).congr fun P ↦ ?_
+        ℝ))).comp (continuous_entryKernel hμ t hψ hψc t' hχ hχc hχψ (finBasis ℂ V i)
+          ((finBasis ℂ W).coord j).toContinuousLinearMap)).congr fun P ↦ ?_
   simp [offDiagonalKernel]
 
 variable {X : Type*} [TopologicalSpace X]

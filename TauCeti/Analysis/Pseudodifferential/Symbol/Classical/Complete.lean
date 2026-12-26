@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Complete
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Map
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Topology
-import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Analysis.Pseudodifferential.Symbol.Topology.Complete
-import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # The classical symbols form a Fréchet space
@@ -28,9 +25,7 @@ symbols `r N` come from a classical symbol exactly when
 `m` are first countable, and complete when the target `W` of their values `V →L[ℂ] W` is
 (`TauCeti.ClassicalSymbol.instFirstCountableTopology`,
 `TauCeti.ClassicalSymbol.instCompleteSpace`). They form a Fréchet space, to which the closed graph
-theorem applies. For instance, applying a continuous real-linear map to the values of classical
-symbols is continuous, since it is continuous on the full symbols
-(`TauCeti.ClassicalSymbol.continuous_map`).
+theorem applies.
 
 ## References
 
@@ -122,23 +117,5 @@ instance instCompleteSpace [CompleteSpace W] : CompleteSpace (ClassicalSymbol n 
   let χ : FrequencyCutoff (CoordinateSpace n) := default
   (completeSpace_iff_isComplete_range (AddMonoidHom.isUniformInducing_of_isInducing
     (isInducing_termsRemaindersCLM χ))).2 (isClosed_range_termsRemaindersCLM χ).isComplete
-
-/-- **Coefficient maps are continuous on classical symbols.** For complete `W` and `W'`, the image
-`a ↦ a.map Φ` of classical symbols of order `m` under a continuous real-linear map `Φ` of the
-coefficient spaces is continuous. This is the closed graph theorem: the full symbols of the images
-converge to the image of the limit. -/
-theorem continuous_map [CompleteSpace W] {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
-    [NormedAddCommGroup W'] [NormedSpace ℂ W'] [CompleteSpace W']
-    (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) :
-    Continuous fun a : ClassicalSymbol n V W m ↦ a.map Φ := by
-  let L : ClassicalSymbol n V W m →ₗ[ℝ] ClassicalSymbol n V' W' m :=
-    { toFun a := a.map Φ
-      map_add' a b := ClassicalSymbol.ext <| Symbol.ext <| funext fun z ↦ by simp
-      map_smul' c a := ClassicalSymbol.ext <| Symbol.ext <| funext fun z ↦ by
-        simpa [← Complex.coe_smul] using Φ.map_smul c (a.toSymbol.coefficient z) }
-  refine L.continuous_of_seq_closed_graph_of_hasZeroSequenceOfUnits fun a a₀ b ha hb ↦ ?_
-  refine ClassicalSymbol.ext (tendsto_nhds_unique ((continuous_toSymbol.tendsto b).comp hb) ?_)
-  simpa only [L, Function.comp_def, LinearMap.coe_mk, AddHom.coe_mk, toSymbol_map]
-    using (((Symbol.continuous_map Φ).comp continuous_toSymbol).tendsto a₀).comp ha
 
 end TauCeti.ClassicalSymbol
