@@ -394,7 +394,8 @@ to `0`. -/
 motion. -/
 theorem timeDependentFlowDiffeotopy_apply_of_forall_eq_zero {x : M} (hx : ∀ u, X u x = 0)
     (t : unitInterval) : timeDependentFlowDiffeotopy hn hX hcomplete (t, x) = x :=
-  timeDependentFlowOf_eq_self_of_forall_eq_zero (hX.of_le (by exact_mod_cast hn)) hx 0 t
+  timeDependentFlowOf_eq_self_of_forall_eq_zero
+    (fun _ ↦ (hX.of_le (by exact_mod_cast hn)).contMDiffAt) hx 0 t
 
 namespace Diffeotopy
 

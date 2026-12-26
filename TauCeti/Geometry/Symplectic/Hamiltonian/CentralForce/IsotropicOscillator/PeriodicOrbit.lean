@@ -129,7 +129,7 @@ theorem timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator (hm : m �
         (centralForceHamiltonian m fun r ↦ m * ν ^ 2 * r ^ 2 / 2)) s t x =
       isotropicOscillatorEvolution m ν (t - s) x := by
   simpa using timeDependentFlowOf_eq_of_forall_hasMFDerivAt
-    (contMDiff_hamiltonianVectorField_isotropicOscillator (V := V) m ν)
+    (fun _ ↦ (contMDiff_hamiltonianVectorField_isotropicOscillator (V := V) m ν).contMDiffAt)
     (hasMFDerivAt_of_eq_isotropicOscillatorEvolution (s := s) (x := x) hm hν fun _ ↦ rfl) s t
 
 /-! ### Periodic solutions -/
@@ -150,7 +150,8 @@ theorem mem_periodicSolutions_hamiltonianVectorField_isotropicOscillator_iff (hm
     -- point, and the flow is the evolution.
     have hγ' : γ = fun t ↦ isotropicOscillatorEvolution m ν t (γ 0) := funext fun t ↦ by
       rw [← timeDependentFlowOf_eq_of_forall_hasMFDerivAt
-          (contMDiff_hamiltonianVectorField_isotropicOscillator (V := V) m ν) hγ 0 t,
+          (fun _ ↦ (contMDiff_hamiltonianVectorField_isotropicOscillator (V := V) m ν).contMDiffAt)
+          hγ 0 t,
         timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator hm hν, sub_zero]
     refine ⟨hγ', or_iff_not_imp_left.2 fun h0 ↦
       (isotropicOscillatorEvolution_eq_self_iff hm hν h0 T).1 ?_⟩

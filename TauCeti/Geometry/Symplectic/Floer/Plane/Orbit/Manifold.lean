@@ -56,7 +56,7 @@ the derivative of `e ∘ u ∘ φ` in the end coordinates `(s, t)` is bounded on
 `0 ≤ t ≤ 1` of the end and the one-periodic orbits in `K` are isolated, then `ℓ_R → x` for a
 single orbit `x`
 (`exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation_of_isCompact`). On a
-compact boundaryless manifold, for a `C²` Hamiltonian all of whose one-periodic orbits are
+compact Hausdorff manifold, for a `C²` Hamiltonian all of whose one-periodic orbits are
 nondegenerate, the orbits are isolated, so the end of a finite-energy PSS plane with bounded
 derivative in end coordinates converges to one nondegenerate orbit
 (`exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation`). For structures that
@@ -764,8 +764,8 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation
   · simp only [cylindricalEndLift_negative_endSign_mul]
     exact hpt (-t)
 
-/-- **Convergence of the end of a finite-energy PSS plane in a closed manifold to a nondegenerate
-orbit.** Let `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`, and let `𝔎` be
+/-- **Convergence of the end of a finite-energy PSS plane in a compact manifold to a nondegenerate
+orbit.** Let `ω` be a nondegenerate two-form on a compact Hausdorff manifold `M`, and let `𝔎` be
 the perturbation of a PSS plane `p` given by a period-one `C²` Hamiltonian `H`, all of whose
 one-periodic orbits `x` are nondegenerate: `x 0` is a nondegenerate fixed point of the time-one
 map. Let `u` be `C¹` on a part `‖w‖ > r` of the end, solving the Floer equation
@@ -778,7 +778,7 @@ end lift `p.cylindricalEndLift` and `ε = p.endSign`. Then the loops `ℓ_R(t) =
 converge, as `R → ∞`, to a single one-periodic orbit `x` of the Hamiltonian vector field, pointwise
 in `M` and uniformly after applying `e`. -/
 theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation
-    [CompactSpace M] [T2Space M] [BoundarylessManifold I M] (hω : ω.IsNondegenerate)
+    [CompactSpace M] (hω : ω.IsNondegenerate)
     (p : PSSPlane) (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry H))
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
     (hde : ∀ q, Injective (mvfderiv I e q)) {r : ℝ}
@@ -810,6 +810,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation
         (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x t)) := by
   -- Nondegenerate orbits are isolated among the orbits.
   obtain ⟨x, hx, -, h⟩ :=
+    have : T2Space M := .of_injective_continuous he_inj he.continuous
     hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation_of_isCompact p hH
       (hHs.of_le one_le_two) he isCompact_univ he_inj.injOn (fun q _ ↦ hde q) hu
       (fun _ _ ↦ mem_univ _) J hc hJc hfloer hE hC
