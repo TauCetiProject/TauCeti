@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Prismatic.Flat
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
 import TauCeti.RingTheory.Flat.CompletelyFlat.Pi
 import TauCeti.RingTheory.Flat.FaithfullyFlat.Reduction
 

@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Sites.Sheaf
 public import TauCeti.RingTheory.Prismatic.Flat.Family
 public import TauCeti.RingTheory.Prismatic.Prod
 public import TauCeti.RingTheory.Prismatic.Reduction
+import TauCeti.RingTheory.Ideal.Prod
 
 /-!
 # The site of bounded prisms
