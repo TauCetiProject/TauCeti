@@ -149,9 +149,6 @@ local notation:65 A:65 " +ᵢ " θ:66 => A + SmoothForm.mpullback _
   (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
   (SmoothForm.mapCoeff realToCircleLieAlgebra θ)
 
--- Private on purpose: the open PR #21260 adds this statement publicly, as
--- `TauCeti.PrincipalBundle.IsConnectionForm.circleCurvature_add_mpullback_proj_mapCoeff` in
--- `Principal/Curvature/Central/Circle.lean`. This copy is to be deleted once that lands.
 /-- Translating a circle connection by `i θ` changes its real curvature form by `dθ`. -/
 private theorem circleCurvature_eq_add_mextDerivₗ {P : B → Type*}
     [TopologicalSpace (TotalSpace Circle P)] [∀ b, TopologicalSpace (P b)]
