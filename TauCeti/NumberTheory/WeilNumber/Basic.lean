@@ -21,6 +21,7 @@ import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.FieldTheory.AlgebraicClosure
 import TauCeti.RingTheory.Polynomial.Roots
 
@@ -154,8 +155,7 @@ theorem norm_apply_eq (h : IsWeilNumber q n α) (σ : K →+* ℂ) :
 theorem apply_sq_eq (h : IsWeilNumber q n α) (σ : K →+* ℝ) : σ α ^ 2 = q ^ n := by
   have hσ := h.norm_apply_eq (Complex.ofRealHom.comp σ)
   rw [RingHom.comp_apply, Complex.ofRealHom_eq_coe, Complex.norm_real, Real.norm_eq_abs] at hσ
-  rw [← sq_abs, hσ, ← Real.rpow_natCast, ← Real.rpow_mul h.pos.le, ← Real.rpow_intCast]
-  norm_num
+  rw [← sq_abs, hσ, Real.rpow_div_two_sq h.pos.le, Real.rpow_intCast]
 
 /-- In a field with an embedding into `ℝ`, a Weil `q`-number of weight `n` is a square root of
 `q ^ n`, for natural numbers `q` and `n`. -/

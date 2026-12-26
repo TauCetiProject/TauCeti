@@ -65,9 +65,8 @@ private theorem exists_br (hπ : IsWeilNumber ((p : ℝ) ^ a) 1 (π : K)) (hp : 
   classical
   have : Fact p.Prime := ⟨hp⟩
   have hp0 : span {(p : ℤ)} ≠ ⊥ := by simpa using hp.ne_zero
-  have hinj : Function.Injective (HeightOneSpectrum.asIdeal (R := 𝓞 K)) :=
-    fun _ _ ↦ HeightOneSpectrum.ext
-  let S := (primesOverFinset (span {(p : ℤ)}) (𝓞 K)).preimage HeightOneSpectrum.asIdeal hinj.injOn
+  let S := (primesOverFinset (span {(p : ℤ)}) (𝓞 K)).preimage HeightOneSpectrum.asIdeal
+    HeightOneSpectrum.asIdeal_injective.injOn
   let g (w : InfinitePlace K) : AddCircle (1 : ℚ) := if w.IsReal then (1 / 2 : ℚ) else 0
   have hS (v) (hv : v ∉ S) : ((tateInvariant a π v.asIdeal : ℚ) : AddCircle (1 : ℚ)) = 0 := by
     rw [IsWeilNumber.tateInvariant_eq_zero (n := 1) (p := p) (by exact_mod_cast hπ) fun hpv ↦ hv ?_,
