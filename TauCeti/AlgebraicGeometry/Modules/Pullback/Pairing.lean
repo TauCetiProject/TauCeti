@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Pushforward.BaseChange
 
 /-!
 # Pairings from evaluation of sections
@@ -22,6 +22,8 @@ multiplication by `μ`.
   `E`.
 * `AlgebraicGeometry.Scheme.Hom.evaluationPairing_comp_map`,
   `AlgebraicGeometry.Scheme.Hom.evaluationPairing_naturality`: morphisms of `Q`, `A` and `L`.
+* `CategoryTheory.CommSq.evaluationPairing_pullback_map_comp_pushforwardBaseChange`: pullback along
+  a commutative square of schemes.
 -/
 
 public section
@@ -68,5 +70,35 @@ theorem evaluationPairing_naturality {A' L' : X.Modules} (t : E ⟶ (pushforward
     (μ : Q ⊗ A ⟶ L) (g : A' ⟶ A) (h : L ⟶ L') :
     f.evaluationPairing t (Q ◁ g ≫ μ ≫ h) = _ ◁ g ≫ f.evaluationPairing t μ ≫ h := by
   simp only [evaluationPairing, Category.assoc, whisker_exchange_assoc]
+
+section CommSq
+
+open Functor.OplaxMonoidal
+
+variable {X' Y' : Scheme.{u}} {f : X ⟶ Y} {g : Y' ⟶ Y} {f' : X' ⟶ Y'} {g' : X' ⟶ X}
+
+/-- **Pullback of an evaluation pairing.** For a commutative square `g' ≫ f = f' ≫ g`, pull back
+`t : E ⟶ f_* Q` to `g^* E ⟶ g^* f_* Q ⟶ f'_* g'^* Q` and `μ : Q ⊗ A ⟶ L` to
+`g'^* Q ⊗ g'^* A ⟶ g'^* L`. Their evaluation pairing `f'^* g^* E ⊗ g'^* A ⟶ g'^* L` is the pullback
+along `g'` of the evaluation pairing of `t` and `μ`, through the comparison
+`f'^* g^* E ≅ g'^* f^* E`. -/
+theorem _root_.CategoryTheory.CommSq.evaluationPairing_pullback_map_comp_pushforwardBaseChange
+    (w : CommSq g' f' f g) (t : E ⟶ (pushforward f).obj Q) (μ : Q ⊗ A ⟶ L) :
+    f'.evaluationPairing ((pullback g).map t ≫ (pushforwardBaseChange w).app Q)
+        (inv (δ (pullback g') Q A) ≫ (pullback g').map μ) =
+      (pullbackCompIsoOfCommSq w).inv.app E ▷ (pullback g').obj A ≫
+        inv (δ (pullback g') ((pullback f).obj E) A) ≫
+          (pullback g').map (f.evaluationPairing t μ) := by
+  have ht : ((pullbackPushforwardAdjunction f').homEquiv _ _).symm
+      ((pullback g).map t ≫ (pushforwardBaseChange w).app Q) =
+        (pullbackCompIsoOfCommSq w).inv.app E ≫
+          (pullback g').map (((pullbackPushforwardAdjunction f).homEquiv E Q).symm t) := by
+    rw [Equiv.symm_apply_eq, pullbackCompIsoOfCommSq_inv_app_eq_flip,
+      w.flip.homEquiv_pullbackCompIsoOfCommSq_hom_app_comp_pullback_map, Equiv.apply_symm_apply]
+  rw [evaluationPairing_def, evaluationPairing_def, ht, comp_whiskerRight, Category.assoc]
+  congr 1
+  rw [IsIso.eq_inv_comp, δ_natural_left_assoc, IsIso.hom_inv_id_assoc, Functor.map_comp]
+
+end CommSq
 
 end AlgebraicGeometry.Scheme.Hom

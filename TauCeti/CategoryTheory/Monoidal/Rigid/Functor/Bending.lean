@@ -18,6 +18,10 @@ pairing (`CategoryTheory.Functor.map_tensorLeftHomEquiv`). So `F` is injective, 
 the morphisms `Y' ⊗ X ⟶ Z` exactly when it is on the morphisms `X ⟶ Y ⊗ Z`. For `X = 𝟙_ C` these
 are the morphisms `Y' ⟶ Z` and the morphisms `𝟙_ C ⟶ Y ⊗ Z`.
 
+The values of `F` can also be bent by any other pairing `ExactPairing W W'` with `W' ≅ F.obj Y'`.
+Whether a functor on `D` sends the bent morphism to an isomorphism does not depend on this choice
+(`CategoryTheory.Functor.isIso_map_map_tensorLeftAdjunction_homEquiv_iff`).
+
 If every object `Y'` of `C` has an exact pairing `ExactPairing Y Y'` with some object `Y`, this
 reduces full faithfulness of `F` to the morphisms out of the unit. For the tensor powers of a
 self-dual object `X`, bending identifies the morphisms `X^⊗n ⟶ X^⊗m` with the morphisms `𝟙_ C ⟶
@@ -50,6 +54,30 @@ theorem map_tensorLeftHomEquiv {X Y Y' Z : C} [ExactPairing Y Y'] (f : Y' ⊗ X 
   simp only [tensorLeftHomEquiv, Equiv.coe_fn_mk, Functor.map_comp, map_leftUnitor_inv,
     map_whiskerRight, map_associator, map_whiskerLeft, mapExactPairing_coevaluation,
     comp_whiskerRight, MonoidalCategory.whiskerLeft_comp, Category.assoc, μ_δ_assoc]
+
+/-- Let `(Y, Y')` and `(W, W')` be exact pairings in `C` and `D`, let `F : C ⥤ D` be strong
+monoidal, and let `e : W' ≅ F.obj Y'`. A functor `K` on `D` inverts the image under `F` of the
+bending `X ⟶ Y ⊗ Z` of `f : Y' ⊗ X ⟶ Z` if and only if it inverts the bending
+`F.obj X ⟶ W ⊗ F.obj Z` of the image of `f` along `(W, W')`. The bendings are written
+with the adjunctions `tensorLeftAdjunction Y Y'` and `tensorLeftAdjunction W W'`. -/
+theorem isIso_map_map_tensorLeftAdjunction_homEquiv_iff {B : Type*} [Category* B] (K : D ⥤ B)
+    {X Y Y' Z : C} [ExactPairing Y Y'] {W W' : D} [ExactPairing W W'] (e : W' ≅ F.obj Y')
+    (f : Y' ⊗ X ⟶ Z) :
+    IsIso (K.map (F.map ((tensorLeftAdjunction Y Y').homEquiv X Z f))) ↔
+      IsIso (K.map ((tensorLeftAdjunction W W').homEquiv (F.obj X) (F.obj Z)
+        (e.hom ▷ F.obj X ≫ μ F Y' X ≫ F.map f))) := by
+  let := F.mapExactPairing Y Y'
+  let adj := tensorLeftAdjunction (F.obj Y) (F.obj Y')
+  let c := conjugateIsoEquiv adj (tensorLeftAdjunction W W') ((curriedTensor D).mapIso e)
+  have hF : F.map ((tensorLeftAdjunction Y Y').homEquiv X Z f) =
+      adj.homEquiv (F.obj X) (F.obj Z) (μ F Y' X ≫ F.map f) ≫ μ F Y Z := by
+    simpa [adj, tensorLeftAdjunction] using F.map_tensorLeftHomEquiv f
+  have hc : adj.homEquiv (F.obj X) (F.obj Z) (μ F Y' X ≫ F.map f) ≫ c.hom.app (F.obj Z) =
+      (tensorLeftAdjunction W W').homEquiv (F.obj X) (F.obj Z)
+        (e.hom ▷ F.obj X ≫ μ F Y' X ≫ F.map f) := by
+    rw [conjugateIsoEquiv_apply_hom, Functor.mapIso_hom, adj.homEquiv_conjugateEquiv,
+      curriedTensor_map_app]
+  rw [hF, Functor.map_comp, isIso_comp_right_iff, ← hc, Functor.map_comp, isIso_comp_right_iff]
 
 /-- On morphisms `Y' ⊗ X ⟶ Z`, a strong monoidal functor is its map on morphisms `X ⟶ Y ⊗ Z`,
 composed with bijections on both sides. -/
