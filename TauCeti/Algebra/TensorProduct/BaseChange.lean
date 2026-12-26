@@ -60,6 +60,9 @@ with passing to the opposite algebra, and composes in stages:
   automorphisms of `L` along a commutative algebra `A`, acting on `A ⊗[K] L`; it is
   `MulSemiringAction.toAlgAut` of the right-factor action
   (`rightMulSemiringAction_smul_eq_baseChangeAutHom`).
+* `TauCeti.ScalarAut.smul_add_tensor`, `TauCeti.ScalarAut.mul_smul_tensor`,
+  `TauCeti.ScalarAut.smul_inv_smul_tensor`, `TauCeti.ScalarAut.inv_smul_smul_tensor`: the laws of
+  the scalar action, for the `SMul` instance of the tensor product.
 * `TauCeti.ScalarAut.semilinearMap`: the scalar action as a semilinear map over `L`.
 * `TauCeti.ScalarAut.semilinearEquiv`: the scalar action as a semilinear equivalence over `L`.
 * `TauCeti.ScalarAut.tensorProductMap_eq_smul`, `TauCeti.ScalarAut.algebraTensorProductMap_eq_smul`:
@@ -462,6 +465,23 @@ theorem smul_tmul (σ : L ≃ₐ[K] L) (a : L) (x : A) :
 `smul_add` produces through `DistribSMul`. -/
 theorem smul_add_tensor (σ : L ≃ₐ[K] L) (x y : L ⊗[K] A) : σ • (x + y) = σ • x + σ • y :=
   smul_add σ x y
+
+/-- The scalar-factor action of a product is the composite of the actions. This is `mul_smul` for
+the `SMul` instance of the tensor product, as in `smul_add_tensor`. -/
+theorem mul_smul_tensor (σ τ : L ≃ₐ[K] L) (x : L ⊗[K] A) : (σ * τ) • x = σ • τ • x :=
+  mul_smul σ τ x
+
+/-- The scalar-factor action of `σ⁻¹` is a right inverse of the action of `σ`. This is
+`smul_inv_smul` for the `SMul` instance of the tensor product, as in `smul_add_tensor`. -/
+@[simp]
+theorem smul_inv_smul_tensor (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) : σ • σ⁻¹ • x = x :=
+  smul_inv_smul σ x
+
+/-- The scalar-factor action of `σ⁻¹` is a left inverse of the action of `σ`. This is
+`inv_smul_smul` for the `SMul` instance of the tensor product, as in `smul_add_tensor`. -/
+@[simp]
+theorem inv_smul_smul_tensor (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) : σ⁻¹ • σ • x = x :=
+  inv_smul_smul σ x
 
 /-- The scalar-factor action of `σ` is `TensorProduct.map σ id`, the form in which Galois
 equivariance of maps between scalar extensions is stated. -/
