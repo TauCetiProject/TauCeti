@@ -123,12 +123,12 @@ theorem coe_eq_pinchCoordinates_symm (f : pinch q) :
       X * q * ((pinchCoordinates hq).symm f).2.comp q :=
   (pinchCoordinates_symm_eq_iff hq).mp rfl
 
-/-- The element of the pinch with coordinates `(P, 0)` is the evaluation of `P` at `q`. -/
+/-- The element of the pinch with coordinates `(P, 0)` is `P(q)`. -/
 @[simp]
 theorem pinchCoordinates_mk_zero (P : R[X]) :
-    pinchCoordinates hq (P, 0) = aeval (⟨q, self_mem_pinch⟩ : pinch q) P := by
+    pinchCoordinates hq (P, 0) = ⟨P.comp q, comp_mem_pinch P⟩ := by
   ext1
-  simp [comp_eq_aeval, aeval_subalgebra_coe]
+  simp
 
 /-- The element of the pinch with coordinates `(0, 1)` is `X q`. -/
 @[simp]
