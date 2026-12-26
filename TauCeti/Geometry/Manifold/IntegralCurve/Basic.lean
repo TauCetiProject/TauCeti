@@ -16,6 +16,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.OfCompLeft
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Integral curves in coordinates
@@ -94,16 +95,6 @@ open scoped ContDiff Manifold Pointwise Topology
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
 
--- Express the relation between velocities as an equality of derivative maps from the time line.
-private theorem comp_velocity_eq {E F : Type*}
-    [AddCommMonoid E] [TopologicalSpace E] [Module ℝ E] [ContinuousSMul ℝ E]
-    [AddCommMonoid F] [TopologicalSpace F] [Module ℝ F] [ContinuousSMul ℝ F]
-    {L : E →L[ℝ] F} {v : E} {w : F} (h : L v = w) :
-    L.comp ((1 : ℝ →L[ℝ] ℝ).smulRight v) = (1 : ℝ →L[ℝ] ℝ).smulRight w := by
-  rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-    ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-    ContinuousLinearMap.comp_toSpanSingleton, h]
-
 namespace IsMIntegralCurveOn
 
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
@@ -120,7 +111,8 @@ theorem map_of_mfderiv_eq {f : M → M'} {V : (x : M) → TangentSpace I x}
     (hγ : IsMIntegralCurveOn γ V s) : IsMIntegralCurveOn (f ∘ γ) W s := by
   intro t ht
   refine ((hf t ht).hasMFDerivAt.comp_hasMFDerivWithinAt t (hγ t ht)).congr_mfderiv ?_
-  exact comp_velocity_eq (hVW t ht)
+  simpa only [hVW t ht] using!
+    ((mfderiv I I' f (γ t)).comp_smulRight (1 : ℝ →L[ℝ] ℝ) (V (γ t)))
 
 /-- A continuous lift of an integral curve is an integral curve of the related field if the
 differential of the projection is a topological embedding along the lift. -/
@@ -132,7 +124,9 @@ theorem of_comp {f : M → M'} {V : (x : M) → TangentSpace I x} {W : (x : M') 
   intro t ht
   have hd := mdifferentiableAt_of_mfderiv_injective (hf t ht).injective
   refine HasMFDerivWithinAt.of_comp_of_isEmbedding hd.hasMFDerivAt (hc t ht) (hf t ht) ?_
-  exact (hγ t ht).congr_mfderiv (comp_velocity_eq (hVW t ht)).symm
+  refine (hγ t ht).congr_mfderiv ?_
+  simpa only [hVW t ht] using!
+    ((mfderiv I I' f (γ t)).comp_smulRight (1 : ℝ →L[ℝ] ℝ) (V (γ t))).symm
 
 /-- **Being an integral curve on a set is a property of the values on that set.** The values of a
 curve outside its parameter set are junk, so a curve agreeing with an integral curve on the set is
@@ -247,7 +241,8 @@ theorem of_comp_of_injective_mfderiv {f : M → M'} {V : (x : M) → TangentSpac
     (h : IsMIntegralCurveAt (f ∘ γ) W t₀) : IsMIntegralCurveAt γ V t₀ := by
   filter_upwards [hγ, hf, hVW, h] with t hγd hft hVWt ht
   have hγt := hγd.hasMFDerivAt
-  have hder := comp_velocity_eq hVWt
+  have hder := (mfderiv I I' f (γ t)).comp_smulRight (1 : ℝ →L[ℝ] ℝ) (V (γ t))
+  rw [hVWt] at hder
   -- The chain rule and the integral curve equation give two derivatives of `f ∘ γ` at `t`, so
   -- the differential of `f` identifies the velocity of `γ` with `V`.
   have heq := ((mdifferentiableAt_of_mfderiv_injective hft).hasMFDerivAt.comp t
