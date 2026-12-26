@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.RootOfUnity.WeylProduct
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Polynomial.Laurent.Units
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Symmetrizer
+import TauCeti.LinearAlgebra.RootSystem.Positive.Reduction
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.BaseChange
 
 /-!
@@ -25,8 +26,7 @@ vector `ρ` need not be a weight, so `⟨λ + ρ, β^∨⟩` is written `⟨λ, 
 * **`u²` a primitive `ℓ`-th root of unity.** If there is a root, the assumption on `ρ` below
   excludes `ℓ = 1`. The value `ℓ = 0` is allowed and means that `u²` is not a root of unity. The
   walls are `⟨λ + ρ, β^∨⟩ ∈ ℓ_β ℤ` with `ℓ_β = ℓ / gcd(ℓ, d_β)` (`TauCeti.rootLevel`), and the group
-  is the level-`ℓ` affine Weyl group `W_ℓ = W ⋉ M_ℓ`, with `M_ℓ` spanned by the `ℓ_β β`. For `ℓ ≥ 2`
-  this is Sawin's Lemma 9.
+  is the level-`ℓ` affine Weyl group `W_ℓ = W ⋉ M_ℓ`, with `M_ℓ` spanned by the `ℓ_β β`.
 * **`u² = 1`.** Let `p` be the characteristic of the domain, zero or a prime. The walls are
   `⟨λ + ρ, β^∨⟩ ∈ p ℤ`, and the group is `W ⋉ p ℤΦ`. If `p` is a prime that divides no `d_β`, this
   is `W_ℓ` for `ℓ = p`.
@@ -35,10 +35,18 @@ The assumption that `ρ` lies on no wall is `ℓ_β ∤ ht β^∨`, respectively
 positive root `β`. It holds under Sawin's bound `ht β^∨ < ℓ_β` for every positive root `β`, that is
 when the level-`ℓ` alcove contains `0` (`RootPairing.Base.zero_mem_rootLevelAlcove_iff`), and for a
 prime `p` when `ht β^∨ < p` for every positive root `β`, that is when `p` is at least the Coxeter
-number of every simple factor (`RootPairing.Base.IsPos.not_dvd_flip_height_of_lt`). It cannot be
+number of every simple factor (`RootPairing.Base.IsPos.not_dvd_height_flip_of_lt`). It cannot be
 dropped: `d_0(u) = 1` always, also when `ρ` lies on a wall. For `SL₃` at `ℓ = 2` the values at `0`
 and at its translate `(4, -2)` differ as well; see
 `TauCeti/Examples/QuantumGroups/QuantumWeylDimension.lean`.
+
+Sawin's Lemma 9(a) states the sign rule and the criterion for the zeros at a root of unity, for
+dominant weights. It uses the group `W†` of `W` and the translations by `(l/2) β^∨`, with `l` the
+order of `u`, which contains `W_ℓ`: the sign rule holds for `W†`, and `d_λ(u) = 0` if and only if
+`λ` has a nontrivial stabilizer in `W†`. Its proof divides by the values `[(ρ, β)]_u`, so the
+assumption on `ρ` is needed there too, although the lemma does not state it. Here the assumption is
+explicit, the weights need not be dominant, and the zeros are described by the walls of `W_ℓ`; the
+larger group `W†` is not treated.
 
 The finite Weyl group needs no assumption: `d_{w ⬝ λ}(v) = ε(w) d_λ(v)` in `ℤ[v, v⁻¹]`. The rest
 follows from the quantum Weyl dimension formula
@@ -50,9 +58,9 @@ whose values at `u` may vanish, are cancelled first.
 
 * `RootPairing.qWeylDimension_latticeDotAction`: `d_{w ⬝ λ}(v) = ε(w) d_λ(v)` for `w ∈ W`.
 * `RootPairing.IsSymmetrizer.laurentEval_qWeylDimension_of_mem_affineWeylGroup_levelPairing`:
-  `d_{f ⬝ λ}(u) = ε(w) d_λ(u)` for `f ∈ W_ℓ` with linear part `w`, and
+  `d_{f ⬝ λ}(u) = ε(w) d_λ(u)` for `ℓ ≠ 0` and `f ∈ W_ℓ` with linear part `w`, and
   `RootPairing.IsSymmetrizer.laurentEval_qWeylDimension_latticeDotAction_add` is the same statement
-  on `M`, for `w ⬝ λ + t` with `w ∈ W` and `t ∈ M_ℓ`.
+  on `M`, for `w ⬝ λ + t` with `w ∈ W` and `t ∈ M_ℓ`. It allows `ℓ = 0`, where `M_ℓ = 0`.
 * `RootPairing.IsSymmetrizer.laurentEval_qWeylDimension_eq_zero_iff`: `d_λ(u) = 0` if and only if
   `λ + ρ` lies on a wall of `W_ℓ`.
 * `RootPairing.IsSymmetrizer.laurentEval_qWeylDimension_mul_prod_of_sq_eq_one`,
@@ -66,7 +74,7 @@ whose values at `u` may vanish, are cancelled first.
 ## References
 
 * S. F. Sawin, *Quantum groups at roots of unity and modularity*, J. Knot Theory Ramifications 15
-  (2006), Lemma 9.
+  (2006), Lemma 9 (numbered as in arXiv:math/0308281v2).
 * J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*, GTM 9, §24.3, for
   Weyl's dimension formula.
 -/
@@ -81,17 +89,6 @@ variable {ι M N : Type*} [Finite ι] [AddCommGroup M] [AddCommGroup N] {P : Roo
   [P.IsReduced] (b : P.Base) {d : ι → ℕ}
 
 /-! ### The Weyl group -/
-
-variable (P d) in
-/-- **The quantum Weyl dimension is alternating for the dot action of the Weyl group**, as a Laurent
-polynomial: `d_{w ⬝ λ}(v) = ε(w) d_λ(v)`. -/
-@[simp]
-theorem qWeylDimension_latticeDotAction (w : P.weylGroup) (lam : M) :
-    P.qWeylDimension b d (latticeDotAction P b w lam) =
-      (weylSign P b w : ℤ) • P.qWeylDimension b d lam := by
-  rw [qWeylDimension_def, qWeylDimension_def, weylCharacter_latticeDotAction]
-  simpa only [AddMonoidAlgebra.mapDomainRingHom_apply, LinearMap.toAddMonoidHom_coe] using
-    map_zsmul (AddMonoidAlgebra.mapDomainRingHom ℤ (P.twoRhoPairing b d).toAddMonoidHom) _ _
 
 /-- The value at `v = 1` of the quantum Weyl dimension of `λ` is the sum of the coefficients of the
 Weyl character `χ(λ)`, so it is the dimension of every module with character `χ(λ)`. -/
@@ -111,25 +108,8 @@ theorem laurentEval_one_qWeylDimension {A : Type*} [CommRing A] (lam : M) :
 
 namespace IsSymmetrizer
 
-/-- `(2ρ, β) = 2 d_β ht β^∨` for a root `β`. In particular it is even. -/
-theorem twoRhoPairing_root (hd : P.IsSymmetrizer d) (j : ι) :
-    P.twoRhoPairing b d (P.root j) = 2 * (d j * b.flip.height j) := by
-  have h := coroot'_twoWeylVector_eq_two_mul_height_flip P b j
-  simp only [twoWeylVector_def, map_sum, root_coroot'_eq_pairing] at h
-  rw [twoRhoPairing_apply, mul_left_comm, ← Int.cast_id (n := b.flip.height j), ← h, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [root_coroot'_eq_pairing, ← P.algebraMap_pairingIn ℤ, ← P.algebraMap_pairingIn ℤ]
-  exact hd.mul_pairingIn i j
-
 variable [Module.Free ℤ N] [Module.Finite ℤ N] (hd : P.IsSymmetrizer d)
 include hd
-
-/-- **The quantum Weyl dimension formula for a symmetrizer**. This is
-`RootPairing.qWeylDimension_mul_qWeylNumerator_zero` without a form in the hypotheses. -/
-theorem qWeylDimension_mul_qWeylNumerator_zero (lam : M) :
-    P.qWeylDimension b d lam * P.qWeylNumerator b d 0 = P.qWeylNumerator b d lam := by
-  obtain ⟨B, hsymm, hB⟩ := hd.exists_bilinForm ℚ
-  exact P.qWeylDimension_mul_qWeylNumerator_zero b hsymm (by simpa using hB) lam
 
 /-- **The quantum Weyl dimension formula at `u`, with the factors `[d_β]` cancelled**:
 `d_λ(u) ∏_{β > 0} [⟨ρ, β^∨⟩]_{u_β} = ∏_{β > 0} [⟨λ + ρ, β^∨⟩]_{u_β}` with `u_β = u ^ d_β`, for every
@@ -165,60 +145,9 @@ end IsSymmetrizer
 
 /-! ### Walls -/
 
-variable {b} in
-/-- A positive root `β` whose coroot has height less than `m` satisfies `⟨ρ, β^∨⟩ ∉ m ℤ`. For
-`m = ℓ_β` this gives the hypothesis of the theorems below from Sawin's bound `0 ∈ C_ℓ`
-(`RootPairing.Base.zero_mem_rootLevelAlcove_iff`). -/
-theorem Base.IsPos.not_dvd_flip_height_of_lt {i : ι} (hi : b.IsPos i) {m : ℕ}
-    (h : b.flip.height i < m) : ¬(m : ℤ) ∣ b.flip.height i := fun hm ↦
-  have := P.flip_isReduced
-  h.not_ge (Int.le_of_dvd ((Base.isPos_flip_iff P b i).mpr hi) hm)
-
-omit [P.IsReduced] in
-/-- A family of conditions `m_β ∣ ⟨λ + ρ, β^∨⟩` with `m_{-β} = m_β` holds for some root exactly when
-it holds for some positive root. -/
-private theorem exists_pos_dvd_iff {m : ι → ℤ} (hm : ∀ i, m (P.reflectionPerm i i) = m i)
-    (lam : M) : (∃ i ∈ posRootsFinset P b, m i ∣ P.coroot' i lam + b.flip.height i) ↔
-      ∃ i, m i ∣ P.coroot' i lam + b.flip.height i := by
-  refine ⟨fun ⟨i, _, h⟩ ↦ ⟨i, h⟩, fun ⟨i, h⟩ ↦ ?_⟩
-  by_cases hi : b.IsPos i
-  · exact ⟨i, (mem_posRootsFinset P b _).mpr ((mem_posRoots P b i).mpr hi), h⟩
-  · refine ⟨P.reflectionPerm i i, (mem_posRootsFinset P b _).mpr <| (mem_posRoots P b _).mpr
-      ((isPos_reflectionPerm_self_iff_mem_negRoots P b i).mpr ((mem_negRoots P b i).mpr hi)), ?_⟩
-    have hh : b.flip.height (P.reflectionPerm i i) = -b.flip.height i :=
-      b.flip.height_reflectionPerm_self i
-    rw [hm, hh, coroot'_reflectionPerm_self, LinearMap.neg_apply, ← neg_add]
-    exact h.neg_right
-
-/-- `⟨λ + ρ, β^∨⟩ = ⟨λ, β^∨⟩ + ht β^∨`, after extending scalars to a field. -/
-private theorem coroot'_one_tmul_add_weylVector [Module.Free ℤ N] [Module.Finite ℤ N] (K : Type*)
-    [Field K] [CharZero K] (lam : M) (i : ι) : (P.baseChange K).coroot' i
-      ((1 : K) ⊗ₜ[ℤ] lam + weylVector (P.baseChange K) (b.baseChange K)) =
-        ((P.coroot' i lam + b.flip.height i : ℤ) : K) := by
-  rw [map_add, weylVector_def, map_smul, twoWeylVector_baseChange, baseChange_coroot'_tmul,
-    baseChange_coroot'_tmul, coroot'_twoWeylVector_eq_two_mul_height_flip]
-  simp
-
 section RootOfUnity
 
 variable {ℓ : ℕ} {A : Type*} [CommRing A] [IsDomain A] {u : Aˣ}
-
-omit [P.IsReduced] in
-/-- **The numerator vanishes at a root of unity exactly on the walls**: if `u²` is a primitive
-`ℓ`-th root of unity with `ℓ ≠ 1`, then `∏_{β > 0} [(λ + ρ, β)]_u = 0` if and only if
-`⟨λ + ρ, β^∨⟩ ∈ ℓ_β ℤ` for some root `β`. For `ℓ = 0`, that is when `u²` is not a root of unity,
-the condition is `⟨λ + ρ, β^∨⟩ = 0`. -/
-theorem IsSymmetrizer.laurentEval_qWeylNumerator_eq_zero_iff (hd : P.IsSymmetrizer d)
-    (hu : IsPrimitiveRoot (u ^ 2) ℓ) (hl : ℓ ≠ 1) (lam : M) :
-    laurentEval (R := ℤ) u (P.qWeylNumerator b d lam) = 0 ↔
-      ∃ i, (rootLevel d ℓ i : ℤ) ∣ P.coroot' i lam + b.flip.height i := by
-  have hu1 : u ^ 2 ≠ 1 := fun h ↦ hl (hu.eq_orderOf.trans (by rw [h, orderOf_one]))
-  rw [qWeylNumerator_def, map_prod, Finset.prod_eq_zero_iff,
-    ← exists_pos_dvd_iff b (m := fun i ↦ (rootLevel d ℓ i : ℤ)) fun i ↦ by
-      rw [rootLevel_def, rootLevel_def, hd.apply_reflectionPerm]]
-  refine exists_congr fun i ↦ and_congr_right fun _ ↦ ?_
-  rw [shiftedPairing_def, laurentEval_laurentQuantumInteger_eq_zero_iff hu1,
-    hu.zpow_eq_one_iff_dvd, natCast_rootLevel_dvd_iff_of_ne_zero (hd.pos i).ne']
 
 variable (hd : P.IsSymmetrizer d) (hu : IsPrimitiveRoot (u ^ 2) ℓ)
   (hρ : ∀ i, b.IsPos i → ¬(rootLevel d ℓ i : ℤ) ∣ b.flip.height i)
@@ -226,15 +155,15 @@ variable (hd : P.IsSymmetrizer d) (hu : IsPrimitiveRoot (u ^ 2) ℓ)
 omit [Finite ι] [P.IsReduced] in
 include hρ in
 /-- If there is a root and `ρ` lies on no wall, then `ℓ ≠ 1`: for `ℓ = 1` every `ℓ_β` is `1`. -/
-private theorem ne_one_of_not_dvd_flip_height [Nonempty ι] : ℓ ≠ 1 := by
+private theorem ne_one_of_not_dvd_height_flip [Nonempty ι] : ℓ ≠ 1 := by
   rintro rfl
   obtain ⟨i, hi⟩ := b.support_nonempty
   exact hρ i (b.isPos_of_mem_support hi) (by simp [rootLevel_def])
 
 omit [Finite ι] [P.IsReduced] [IsDomain A] in
 include hu hρ in
-private theorem sq_ne_one_of_not_dvd_flip_height [Nonempty ι] : u ^ 2 ≠ 1 := fun h ↦
-  ne_one_of_not_dvd_flip_height b hρ (hu.eq_orderOf.trans (by rw [h, orderOf_one]))
+private theorem sq_ne_one_of_not_dvd_height_flip [Nonempty ι] : u ^ 2 ≠ 1 := fun h ↦
+  ne_one_of_not_dvd_height_flip b hρ (hu.eq_orderOf.trans (by rw [h, orderOf_one]))
 
 omit [P.IsReduced] in
 include hd hu hρ in
@@ -244,9 +173,11 @@ private theorem laurentEval_qWeylNumerator_zero_ne_zero :
     laurentEval (R := ℤ) u (P.qWeylNumerator b d 0) ≠ 0 := by
   cases isEmpty_or_nonempty ι
   · simp [qWeylNumerator_def, Finset.eq_empty_of_isEmpty]
-  rw [Ne, hd.laurentEval_qWeylNumerator_eq_zero_iff b hu (ne_one_of_not_dvd_flip_height b hρ),
-    ← exists_pos_dvd_iff b (m := fun i ↦ (rootLevel d ℓ i : ℤ)) fun i ↦ by
-      rw [rootLevel_def, rootLevel_def, hd.apply_reflectionPerm]]
+  rw [Ne, b.laurentEval_qWeylNumerator_eq_zero_iff (fun i ↦ (hd.pos i).ne')
+    (fun i ↦ hd.apply_reflectionPerm i i) hu (ne_one_of_not_dvd_height_flip b hρ),
+    ← exists_mem_posRootsFinset_iff P b fun i h ↦ by
+      rw [hd.rootLevel_reflectionPerm, b.coroot'_add_height_flip_reflectionPerm_self]
+      exact h.neg_right]
   rintro ⟨i, hi, h⟩
   rw [map_zero, zero_add] at h
   exact hρ i ((mem_posRoots P b i).mp ((mem_posRootsFinset P b _).mp hi)) h
@@ -271,28 +202,33 @@ private theorem laurentEval_qWeylDimension_of_isEmpty [IsEmpty ι] (lam : M) :
     laurentEval_qWeylDimension_mul b hd (u := u) lam
 
 include hd hu hρ in
-/-- **The quantum Weyl dimension vanishes at a root of unity exactly on the walls** (Sawin,
-Lemma 9): let `u` be a unit of a domain such that `u²` is a primitive `ℓ`-th root of unity, and
-suppose that `ρ` lies on no wall, `ℓ_β ∤ ht β^∨` for every positive root `β`. Then
-`d_λ(u) = 0` if and only if `⟨λ + ρ, β^∨⟩ ∈ ℓ_β ℤ` for some root `β`. The hypothesis on `ρ` holds
-when `ht β^∨ < ℓ_β` for every positive root `β`
-(`RootPairing.Base.IsPos.not_dvd_flip_height_of_lt`). -/
+/-- **The quantum Weyl dimension vanishes at a root of unity exactly on the walls**: let `u` be a
+unit of a domain such that `u²` is a primitive `ℓ`-th root of unity, and suppose that `ρ` lies on no
+wall, `ℓ_β ∤ ht β^∨` for every positive root `β`. Then `d_λ(u) = 0` if and only if
+`⟨λ + ρ, β^∨⟩ ∈ ℓ_β ℤ` for some root `β`. The hypothesis on `ρ` holds when `ht β^∨ < ℓ_β` for every
+positive root `β` (`RootPairing.Base.IsPos.not_dvd_height_flip_of_lt`). For `ℓ = 0`, that is when
+`u²` is not a root of unity, the condition is `⟨λ + ρ, β^∨⟩ = 0`.
+
+For dominant `λ` and `ℓ ≥ 2`, compare Sawin, Lemma 9(a), which describes the zeros by the
+stabilizer of `λ` in a larger group and does not state the hypothesis on `ρ`. -/
 theorem IsSymmetrizer.laurentEval_qWeylDimension_eq_zero_iff (lam : M) :
     laurentEval (R := ℤ) u (P.qWeylDimension b d lam) = 0 ↔
       ∃ i, (rootLevel d ℓ i : ℤ) ∣ P.coroot' i lam + b.flip.height i := by
   cases isEmpty_or_nonempty ι
   · simp [laurentEval_qWeylDimension_of_isEmpty b hd]
-  rw [← hd.laurentEval_qWeylNumerator_eq_zero_iff b hu (ne_one_of_not_dvd_flip_height b hρ),
+  rw [← b.laurentEval_qWeylNumerator_eq_zero_iff (fun i ↦ (hd.pos i).ne')
+      (fun i ↦ hd.apply_reflectionPerm i i) hu (ne_one_of_not_dvd_height_flip b hρ),
     ← laurentEval_qWeylDimension_mul b hd, mul_eq_zero, or_iff_left
       (laurentEval_qWeylNumerator_zero_ne_zero b hd hu hρ)]
 
 include hu hρ in
 /-- **The quantum Weyl dimension at a root of unity is alternating for the dot action of the
-level-`ℓ` affine Weyl group** (Sawin, Lemma 9): `d_{f ⬝ λ}(u) = ε(w) d_λ(u)` for `f ∈ W_ℓ` with
-linear part `w ∈ W`, where `u²` is a primitive `ℓ`-th root of unity in a domain and `ρ`
-lies on no wall, `ℓ_β ∤ ht β^∨` for every positive root `β`. The group `W_ℓ` acts on the weights
-after extending scalars to a field `K` of characteristic zero, where `ρ` exists; it preserves the
-lattice of weights, and `μ` is the weight `f ⬝ λ`. -/
+level-`ℓ` affine Weyl group** (compare Sawin, Lemma 9(a)): `d_{f ⬝ λ}(u) = ε(w) d_λ(u)` for
+`f ∈ W_ℓ` with linear part `w ∈ W`, where `u²` is a primitive `ℓ`-th root of unity in a domain with
+`ℓ ≠ 0`, and `ρ` lies on no wall, `ℓ_β ∤ ht β^∨` for every positive root `β`. For `ℓ = 0` see
+`RootPairing.IsSymmetrizer.laurentEval_qWeylDimension_latticeDotAction_add`. The group `W_ℓ` acts on
+the weights after extending scalars to a field `K` of characteristic zero, where `ρ` exists; it
+preserves the lattice of weights, and `μ` is the weight `f ⬝ λ`. -/
 theorem IsSymmetrizer.laurentEval_qWeylDimension_of_mem_affineWeylGroup_levelPairing
     [NeZero ℓ] {K : Type*} [Field K] [CharZero K] (hdK : (P.baseChange K).IsSymmetrizer d)
     {f : (K ⊗[ℤ] M) ≃ᵃ[K] (K ⊗[ℤ] M)}
@@ -311,14 +247,15 @@ theorem IsSymmetrizer.laurentEval_qWeylDimension_of_mem_affineWeylGroup_levelPai
     b.laurentEval_qWeylNumerator_baseChange d K, b.laurentEval_qWeylNumerator_baseChange d K, ← hμ,
     AffineEquiv.dotAction_apply, sub_add_cancel]
   refine (b.baseChange K).quantumWeylProduct_apply_of_mem_affineWeylGroup_levelPairing hdK
-    hu.pow_eq_one (sq_ne_one_of_not_dvd_flip_height b hu hρ) hf hw fun i ↦
-      ⟨_, coroot'_one_tmul_add_weylVector b K lam i⟩
+    hu.pow_eq_one (sq_ne_one_of_not_dvd_height_flip b hu hρ) hf hw fun i ↦
+      ⟨_, P.coroot'_baseChange_one_tmul_add_weylVector K b i lam⟩
 
 include hd hu hρ in
 /-- **The quantum Weyl dimension at a root of unity on the weight lattice**:
 `d_{w ⬝ λ + t}(u) = ε(w) d_λ(u)` for `w ∈ W` and `t` in the lattice `M_ℓ` spanned by the `ℓ_β β`,
 where `u²` is a primitive `ℓ`-th root of unity in a domain and `ρ` lies on no wall,
-`ℓ_β ∤ ht β^∨` for every positive root `β`. -/
+`ℓ_β ∤ ht β^∨` for every positive root `β`. The case `ℓ = 0`, where `u²` is not a root of unity and
+`M_ℓ = 0`, is allowed. -/
 theorem IsSymmetrizer.laurentEval_qWeylDimension_latticeDotAction_add (w : P.weylGroup) (lam : M)
     {t : M} (ht : t ∈ Submodule.span ℤ (range fun i ↦ (rootLevel d ℓ i : ℤ) • P.root i)) :
     laurentEval (R := ℤ) u (P.qWeylDimension b d (latticeDotAction P b w lam + t)) =
@@ -335,7 +272,6 @@ theorem IsSymmetrizer.laurentEval_qWeylDimension_latticeDotAction_add (w : P.wey
   · obtain rfl : t = 0 := by simpa [rootLevel_def] using ht
     rw [add_zero]
   have : NeZero ℓ := ⟨hl⟩
-  have hn (y : M) (i : ι) := coroot'_one_tmul_add_weylVector (P := P) b ℚ y i
   have ht' : (1 : ℚ) ⊗ₜ[ℤ] t ∈ Submodule.span ℤ
       (range fun i ↦ (rootLevel d ℓ i : ℚ) • (P.baseChange ℚ).root i) := by
     have h := Submodule.mem_map_of_mem (f := TensorProduct.mk ℤ ℚ M 1) ht
@@ -349,8 +285,8 @@ theorem IsSymmetrizer.laurentEval_qWeylDimension_latticeDotAction_add (w : P.wey
     tmul_add, add_right_comm]
   exact (b.baseChange ℚ).quantumWeylProduct_add_of_mem_span
     ((isSymmetrizer_baseChange_iff P ℚ).mpr hd) hu.pow_eq_one
-    (sq_ne_one_of_not_dvd_flip_height b hu hρ)
-    (fun i ↦ ⟨_, hn x i⟩) ht'
+    (sq_ne_one_of_not_dvd_height_flip b hu hρ)
+    (fun i ↦ ⟨_, P.coroot'_baseChange_one_tmul_add_weylVector ℚ b i x⟩) ht'
 
 end RootOfUnity
 
@@ -421,7 +357,7 @@ include hu hρ
 
 omit hd hu [P.IsReduced] [Module.Free ℤ N] [Module.Finite ℤ N] in
 /-- The denominator of the dimension formula does not vanish when `ρ` lies on no wall. -/
-private theorem prod_flip_height_ne_zero :
+private theorem prod_height_flip_ne_zero :
     ∏ i ∈ posRootsFinset P b, ((b.flip.height i : ℤ) : A) ≠ 0 :=
   Finset.prod_ne_zero_iff.mpr fun i hi ↦ by
     rw [Ne, CharP.intCast_eq_zero_iff A p]
@@ -431,12 +367,14 @@ private theorem prod_flip_height_ne_zero :
 of characteristic `p`, zero or a prime, suppose that `p ∤ ht β^∨` for every positive root `β`. Then
 `d_λ(u) = 0` if and only if `⟨λ + ρ, β^∨⟩ ∈ p ℤ` for some root `β`. For a prime `p` the hypothesis
 holds when `ht β^∨ < p` for every positive root `β`
-(`RootPairing.Base.IsPos.not_dvd_flip_height_of_lt`). -/
+(`RootPairing.Base.IsPos.not_dvd_height_flip_of_lt`). -/
 theorem laurentEval_qWeylDimension_eq_zero_iff_of_sq_eq_one (lam : M) :
     laurentEval (R := ℤ) u (P.qWeylDimension b d lam) = 0 ↔
       ∃ i, (p : ℤ) ∣ P.coroot' i lam + b.flip.height i := by
-  rw [← exists_pos_dvd_iff b (m := fun _ ↦ (p : ℤ)) fun _ ↦ rfl,
-    ← mul_eq_zero_iff_right (prod_flip_height_ne_zero (A := A) b p hρ),
+  rw [← exists_mem_posRootsFinset_iff P b fun i h ↦ by
+      rw [b.coroot'_add_height_flip_reflectionPerm_self]
+      exact h.neg_right,
+    ← mul_eq_zero_iff_right (prod_height_flip_ne_zero (A := A) b p hρ),
     hd.laurentEval_qWeylDimension_mul_prod_of_sq_eq_one b hu, Units.mul_right_eq_zero,
     Finset.prod_eq_zero_iff]
   simp only [CharP.intCast_eq_zero_iff A p]
@@ -465,7 +403,7 @@ theorem laurentEval_qWeylDimension_latticeDotAction_add_of_sq_eq_one (w : P.weyl
   have hsign : u ^ P.twoRhoPairing b d (x + p • t) = u ^ P.twoRhoPairing b d x := by
     rw [map_add, map_nsmul, hk, nsmul_eq_mul, mul_left_comm, zpow_add, zpow_mul, zpow_ofNat, hu,
       one_zpow, mul_one]
-  refine mul_right_cancel₀ (prod_flip_height_ne_zero (A := A) b p hρ) ?_
+  refine mul_right_cancel₀ (prod_height_flip_ne_zero (A := A) b p hρ) ?_
   rw [hd.laurentEval_qWeylDimension_mul_prod_of_sq_eq_one b hu,
     hd.laurentEval_qWeylDimension_mul_prod_of_sq_eq_one b hu, hsign]
   simp
