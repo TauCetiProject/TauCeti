@@ -65,9 +65,10 @@ preferred charts which intertwines their coordinate changes
 expressions in the preferred trivializations are `C^n` families of continuous linear maps of the
 model fibres is `C^n` on total spaces (`TauCeti.contMDiff_bundleMap_of_contMDiffOn_coordinates`, and
 `TauCeti.contMDiff_bundleMap_of_contMDiffOn_symm` with the expressions read through the inverse
-trivializations). For a family of `𝕜`-linear fibre maps `A q : E₁ (a q) → E₂ (c q)` parametrized
-by a real manifold, `q ↦ A q (v q)` is `C^n` into the total space when its expressions in the
-preferred trivializations are `C^n` on each fixed vector of the model fibre
+trivializations). For a family of `𝕜`-linear fibre maps `A q : E₁ (a q) → E₂ (c q)` with
+finite-dimensional source model fibre, parametrized by a real manifold, and `C^n` families `c q`
+and `v q ∈ E₁ (a q)`, the map `q ↦ A q (v q)` is `C^n` into the total space when the expressions
+of `A` in the preferred trivializations are `C^n` on each fixed vector of the source model fibre
 (`TauCeti.contMDiffAt_mk_apply_of_symmL`).
 
 Fibrewise composition preserves joint `Cⁿ` regularity along any common base map
@@ -1222,9 +1223,9 @@ variable {𝕜 : Type*} [RCLike 𝕜]
 
 /-- Let `A q : E₁ (a q) → E₂ (c q)` be `𝕜`-linear maps between fibres of two vector bundles over
 real manifolds, parametrized by a real manifold `N`, whose expressions in the preferred
-trivializations at `a q₀` and `c q₀` are `C^n` at `q₀` for each fixed vector of the source model
-fibre. If `c` and the family of vectors `v q ∈ E₁ (a q)` are `C^n` at `q₀`, then so is
-`q ↦ A q (v q)`, as a map to the total space of `E₂`. -/
+trivializations at `a q₀` and `c q₀` are `C^n` at `q₀` for each fixed vector of the
+finite-dimensional source model fibre. If `c` and the family of vectors `v q ∈ E₁ (a q)` are
+`C^n` at `q₀`, then so is `q ↦ A q (v q)`, as a map to the total space of `E₂`. -/
 theorem contMDiffAt_mk_apply_of_symmL [FiniteDimensional 𝕜 F₁] {a : N → B₁} {c : N → B₂}
     {A : ∀ q, E₁ (a q) →L[𝕜] E₂ (c q)} {v : ∀ q, E₁ (a q)} {q₀ : N}
     (hA : ∀ w : F₁, ContMDiffAt J 𝓘(ℝ, F₂) n
