@@ -30,6 +30,9 @@ degrees and reflects them.
 
 ## Main results
 
+* `TauCeti.TypeDStructure.smul_mem_inducedGradedPart`,
+  `TauCeti.TypeDStructure.iSup_inducedGradedPart`: the left action of `A` on `A ⊠ N` is graded, and
+  the graded parts span `A ⊠ N` when those of `A` span `A`.
 * `TauCeti.TypeDStructure.inducedDifferential_mem_inducedGradedPart`: the differential of `A ⊠ N`
   has degree `l`.
 * `TauCeti.BalancedTensorProduct.ungradedDifferential_mem_gradedPart`: the differential of a tensor
@@ -107,6 +110,37 @@ theorem generator_mem_inducedGradedPart [DecidableEq X] (hidem : ∀ k, IsIdempo
     exact Submodule.mem_iSup_of_mem ⟨1, one_smul G _⟩ (hι _)
   · rw [Pi.single_eq_of_ne hy]
     exact zero_mem _
+
+/-- **The left action of `A` on `A ⊠ N` is graded**: an element of `A` of degree `g` carries the
+part of degree `t` to the part of degree `g • t`. -/
+theorem smul_mem_inducedGradedPart
+    (hA : ∀ {g h : G} {a b : A}, a ∈ Ag g → b ∈ Ag h → a * b ∈ Ag (g * h)) {gr : X → T} {g : G}
+    {t : T} {a : A} {ψ : N.inducedModule} (ha : a ∈ Ag g) (hψ : ψ ∈ N.inducedGradedPart Ag gr t) :
+    a • ψ ∈ N.inducedGradedPart Ag gr (g • t) := by
+  refine mem_inducedGradedPart_iff.2 fun x ↦ ?_
+  rw [Submodule.coe_smul, Pi.smul_apply, smul_eq_mul]
+  refine Submodule.iSup_induction _ (motive := fun b ↦ a * b ∈ _)
+    (mem_inducedGradedPart_iff.1 hψ x) ?_ (by rw [mul_zero]; exact zero_mem _)
+    fun b b' hb hb' ↦ by rw [mul_add]; exact add_mem hb hb'
+  rintro ⟨h, rfl⟩ b hb
+  exact Submodule.mem_iSup_of_mem ⟨g * h, mul_smul g h _⟩ (hA ha hb)
+
+/-- When the graded parts of `A` span it and the idempotents have degree `1`, the graded parts of
+`A ⊠ N` span it. -/
+theorem iSup_inducedGradedPart (hAg : ⨆ g, Ag g = ⊤)
+    (hA : ∀ {g h : G} {a b : A}, a ∈ Ag g → b ∈ Ag h → a * b ∈ Ag (g * h))
+    (hidem : ∀ k, IsIdempotentElem (ι k)) (hι : ∀ k, ι k ∈ Ag 1) (gr : X → T) :
+    ⨆ t, N.inducedGradedPart Ag gr t = ⊤ := by
+  classical
+  refine Submodule.eq_top_iff'.2 fun ψ ↦ ?_
+  rw [← sum_smul_generator hidem ψ]
+  refine sum_mem fun x _ ↦ ?_
+  have hx : (ψ : X → A) x ∈ ⨆ g, Ag g := hAg ▸ Submodule.mem_top
+  refine Submodule.iSup_induction _ (motive := fun a ↦ a • N.generator hidem x ∈ _) hx
+    (fun g a ha ↦ ?_) (by rw [zero_smul]; exact zero_mem _)
+    fun a a' ha ha' ↦ by rw [add_smul]; exact add_mem ha ha'
+  exact Submodule.mem_iSup_of_mem _
+    (smul_mem_inducedGradedPart hA ha (generator_mem_inducedGradedPart hidem hι gr x))
 
 omit [Fintype X] in
 /-- The part of degree `t` of the row vectors with values in `A`, along the action of `G` on `T`, is
