@@ -124,8 +124,9 @@ theorem IsNondegenerate.exists_eqOn_and_contMDiff_of_finite_energy_of_periodic
     have hshift : Continuous fun y : ℝ × ℝ ↦ w (y.1, y.2 + 1) := hwC.continuous.comp (by fun_prop)
     refine isOpen_univ.eqOn_of_eventuallyEq_codiscreteWithin hshift.continuousOn
       hwC.continuous.continuousOn ?_ (mem_univ (s, t))
-    filter_upwards [hN] with y hy
-    rw [hwv hy, ← hper]
+    filter_upwards [hN]
+    rintro ⟨a, b⟩ hy
+    rw [hwv hy, ← hper a b]
     exact hwv (by simpa [N] using hy)
   · rw [setIntegral_congr_set (sdiff_null_ae_eq_self (measure_singleton z))]
     exact integral_congr_ae (ae_restrict_of_ae hdens.symm)

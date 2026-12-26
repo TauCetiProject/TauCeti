@@ -15,6 +15,7 @@ import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Tree
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Topology.UniformSpace.UniformConvergence.Congr
 
 /-!
 # Floer pairs of pants converge to a broken configuration
@@ -131,18 +132,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {e : M → F} {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
-/-- Limits of loops along an end pass from a family of loops `v(s, ·)` to one which agrees with it
-for `s` far along the end: pointwise in `M`, and uniformly after applying `e`. -/
-private theorem tendstoUniformly_and_tendsto_of_eventually_eq {X Y : Type*} [TopologicalSpace X]
-    [UniformSpace Y] {f : X → Y} {l : Filter ℝ} {v w : ℝ → ℝ → X} {γ : ℝ → X}
-    (h : ∀ᶠ s in l, ∀ t, w s t = v s t)
-    (hu : TendstoUniformly (fun s t ↦ f (v s t)) (f ∘ γ) l)
-    (hp : ∀ t, Tendsto (fun s ↦ v s t) l (𝓝 (γ t))) :
-    TendstoUniformly (fun s t ↦ f (w s t)) (f ∘ γ) l ∧
-      ∀ t, Tendsto (fun s ↦ w s t) l (𝓝 (γ t)) :=
-  ⟨(tendstoUniformly_congr (h.mono fun _ hs ↦ funext fun t ↦ congrArg f (hs t))).2 hu,
-    fun t ↦ (hp t).congr' (h.mono fun _ hs ↦ (hs t).symm)⟩
-
 /-- **Floer solutions on the pair of pants converge to a chain of levels along each end, along one
 subsequence.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let every `H_q` be
 `C⁴` and of period one, with every one-periodic orbit of the end Hamiltonian `H'_q` of the positive
@@ -254,11 +243,11 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart
       (fun k ↦ hE (ψ k)) (hx q) fun k ↦ hux (ψ k) q
   -- Every level extends across its bubbling points to a Floer cylinder on the whole plane.
   have := T2Space.of_injective_continuous he_inj he.continuous
-  choose w hwv hwC hwper hwfl hwint hwE _ hwbot hwtop using fun i ↦
-    hω.exists_eqOn_and_contMDiff_of_finite_energy_cylindrical (n := 3) le_rfl
+  choose w hwv hwC hwper hwfl hwint hwE _ hwbot hwtop using fun i ↦ by
+    obtain ⟨-, -, hvC, hvper, -, hvfl, hvint, -⟩ := hlevi i
+    exact hω.exists_eqOn_and_contMDiff_of_finite_energy_cylindrical (n := 3) le_rfl
       (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) (periodic_positiveEndHamiltonian (hH q))
-      (hJq q) (hJqt q) (hlevi i).2.2.1 (hlevi i).2.2.2.1 (hlevi i).2.2.2.2.2.1
-      (hlevi i).2.2.2.2.2.2.1
+      (hJq q) (hJqt q) hvC hvper hvfl hvint
   -- Its properties hold along every further subsequence `χ`, at the heights `σ i (χ n)`.
   refine ⟨φ, hφ, fun χ hχ ↦ ⟨m, fun i n ↦ σ i (χ n),
     fun i j hij ↦ (hσ i j hij).comp hχ.tendsto_atTop, fun i ↦ (htop i).comp hχ.tendsto_atTop,
@@ -266,10 +255,10 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart
     hlight.imp fun D hD n s ↦ hD (χ n) s, γ, Z, w, hγm, hγ, fun i ↦ ?_,
     fun χ' hχ' g hg y hy hgy ↦ hbase (hχ.comp hχ') hg hy hgy⟩⟩
   obtain ⟨hZ, hcard, -, -, hconv, -, -, hlE, hbot, hbot', htop, htop'⟩ := hlevi i
-  obtain ⟨hbotw, hbotw'⟩ := tendstoUniformly_and_tendsto_of_eventually_eq (hwbot i) hbot hbot'
+  obtain ⟨hbotw, hbotw'⟩ := hbot.comp_and_tendsto_congr hbot' (hwbot i)
   exact ⟨hZ, hcard, hwC i, hwper i, (hconv.comp_tendsto hχ.tendsto_atTop).congr_right
     fun y hy ↦ congrArg e (hwv i hy).symm, hwfl i, hwint i, (hwE i).trans_le hlE, hbotw, hbotw',
-    tendstoUniformly_and_tendsto_of_eventually_eq (hwtop i) htop htop'⟩
+    htop.comp_and_tendsto_congr htop' (hwtop i)⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -497,8 +486,8 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_
   obtain ⟨hvu, hvp⟩ := tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq he.continuous q
     hpt hy hyu hyp fun g hg x hx hgx ↦ hbase strictMono_id hg hx hgx
   exact ⟨m, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw,
-    tendstoUniformly_and_tendsto_of_eventually_eq
-      ((eventually_positiveEndChart_mem_sdiff q Z).mono fun _ hs t ↦ (hvv' (hs t)).symm) hvu hvp⟩
+    hvu.comp_and_tendsto_congr hvp
+      ((eventually_positiveEndChart_mem_sdiff q Z).mono fun _ hs t ↦ (hvv' (hs t)).symm)⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -650,11 +639,11 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_posit
       (fun k ↦ (hk k).2.2.2.2) (hx q) fun k ↦ hux (ψ k) q
   -- Every level extends across its bubbling points to a Floer cylinder on the whole plane.
   have := T2Space.of_injective_continuous he_inj he.continuous
-  choose w hwv hwC hwper hwfl hwint hwE hwball hwbot hwtop using fun i ↦
-    hω.exists_eqOn_and_contMDiff_of_finite_energy_cylindrical (n := 3) le_rfl
+  choose w hwv hwC hwper hwfl hwint hwE hwball hwbot hwtop using fun i ↦ by
+    obtain ⟨-, -, hvC, hvper, -, hvfl, hvint, -⟩ := hlevi i
+    exact hω.exists_eqOn_and_contMDiff_of_finite_energy_cylindrical (n := 3) le_rfl
       (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) (periodic_positiveEndHamiltonian (hH q))
-      (hJq q) (hJqt q) (hlevi i).2.2.1 (hlevi i).2.2.2.1 (hlevi i).2.2.2.2.2.1
-      (hlevi i).2.2.2.2.2.2.1
+      (hJq q) (hJqt q) hvC hvper hvfl hvint
   -- Its properties hold along every further subsequence `χ`, at the heights `σ i (χ n)`.
   have hχt {χ : ℕ → ℕ} (hχ : StrictMono χ) := hχ.tendsto_atTop
   refine ⟨φ, hφ, fun χ hχ ↦ ⟨m, fun i n ↦ σ i (χ n),
@@ -663,12 +652,12 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_posit
     hlight.imp fun D hD n s ↦ hD (χ n) s, γ, Z, w, μ, hγm, hγ, fun i ↦ ?_,
     fun χ' hχ' g hg y hy hgy ↦ hbase (hχ.comp hχ') (g := g ∘ positiveEndChart q) hg hy hgy⟩⟩
   obtain ⟨hZ, hcard, -, -, hconv, -, -, hκμ, hμ, hμE, htree, hbot, hbot', htop, htop'⟩ := hlevi i
-  obtain ⟨hbotw, hbotw'⟩ := tendstoUniformly_and_tendsto_of_eventually_eq (hwbot i) hbot hbot'
+  obtain ⟨hbotw, hbotw'⟩ := hbot.comp_and_tendsto_congr hbot' (hwbot i)
   exact ⟨hZ, hcard, hwC i, hwper i, (hconv.comp_tendsto (hχt hχ)).congr_right
     fun y hy ↦ congrArg e (hwv i hy).symm, hwfl i, hwint i, hκμ,
     fun z hz ↦ (hμ z hz).mono fun r h ↦ hwball i z r ▸ h.comp (hχt hχ), (hwE i).symm ▸ hμE,
     fun z hz ↦ (htree z hz).imp fun _ ⟨hJz, η, hη, hT⟩ ↦ ⟨hJz, η, hη, hT.comp_strictMono hχ⟩,
-    hbotw, hbotw', tendstoUniformly_and_tendsto_of_eventually_eq (hwtop i) htop htop'⟩
+    hbotw, hbotw', htop.comp_and_tendsto_congr htop' (hwtop i)⟩
 
 omit [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ P] in
 /-- The end structures `J_q(t)` of a family of data on `S`, those of every `J_p`, `p ∈ C`, along the

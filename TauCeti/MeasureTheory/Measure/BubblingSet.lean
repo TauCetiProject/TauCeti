@@ -552,9 +552,9 @@ theorem setOf_fract_snd_notMem_mem_codiscrete (Z : Finset (ℝ × ℝ)) :
   refine hy (Finset.mem_erase.2 ⟨fun h ↦ hne ?_, hyZ⟩)
   obtain ⟨h₁, h₂⟩ := Prod.ext_iff.1 h
   obtain ⟨n, hn⟩ := Int.fract_eq_fract.1 h₂
-  have hlt : |y.2 - x.2| < 1 := (le_max_right _ _).trans_lt (mem_ball.1 hyx)
-  rw [hn, ← Int.cast_abs, ← Int.cast_one, Int.cast_lt, Int.abs_lt_one_iff] at hlt
-  exact Prod.ext h₁ (sub_eq_zero.1 (by rw [hn, hlt, Int.cast_zero]))
+  rw [mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq, hn] at hyx
+  have hn₀ : n = 0 := Int.abs_lt_one_iff.1 (by exact_mod_cast hyx.2)
+  exact Prod.ext h₁ (sub_eq_zero.1 (by rw [hn, hn₀, Int.cast_zero]))
 
 /-- The translates `Z + (0, n)` of a finite set `Z` lie in a band `|s| ≤ a` of the strip: off it,
 `y` is not a translate of a point of `Z`. -/
