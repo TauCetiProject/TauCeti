@@ -13,7 +13,7 @@ import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.Flat.Generators
-import TauCeti.RingTheory.LocalRing.Module
+import TauCeti.RingTheory.LocalRing.RingHom.Span
 
 /-!
 # The standard charts of the Grassmannian are open and cover it
@@ -54,8 +54,6 @@ vectors (`RingHom.span_range_comp_eq_top_iff_of_isLocalHom`).
 
 ## Main results
 
-* `RingHom.span_range_comp_eq_top_iff_of_isLocalHom`: for a homomorphism `R → S` to a local ring
-  that reflects units, vectors of `R^κ`, `κ` finite, span if and only if their images span `S^κ`.
 * `Module.Grassmannian.chartLocus_eq_top_iff`: the chart locus is the unit ideal exactly when `N`
   lies in the chart at `y`.
 * `Module.Grassmannian.map_mem_chart_iff_rTensor`, `Module.Grassmannian.map_mem_chart_iff`:
@@ -88,33 +86,6 @@ public section
 universe w
 
 open TensorProduct
-
-open TauCeti.IsLocalRing in
-/-- Let `f : R → S` be a homomorphism to a local ring that reflects units, not necessarily
-surjective, so that `R` is local too. Vectors `U i` of `R^κ`, for a finite type `κ`, span
-`R^κ` if and only if their images span `S^κ`. -/
-theorem RingHom.span_range_comp_eq_top_iff_of_isLocalHom {R S ι κ : Type*} [CommRing R]
-    [CommRing S] [IsLocalRing S] [_root_.Finite κ] (f : R →+* S) [IsLocalHom f] {U : ι → κ → R} :
-    Submodule.span S (Set.range fun i ↦ f ∘ U i) = ⊤ ↔ Submodule.span R (Set.range U) = ⊤ := by
-  refine ⟨fun h ↦ ?_, Submodule.span_range_comp_eq_top f⟩
-  have := f.domain_isLocalRing
-  have := Fintype.ofFinite κ
-  classical
-  rw [span_eq_top_iff_span_image_residue_eq_top, ← Set.range_comp] at h ⊢
-  -- otherwise a nonzero linear form `φ` over the residue field of `R` vanishes on the reductions
-  -- of the `U i`, and so does its extension `ψ` to the residue field of `S`
-  by_contra hne
-  obtain ⟨φ, hφ, hle⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.2 hne)
-  let F := IsLocalRing.ResidueField.map f
-  let ψ := Fintype.linearCombination (IsLocalRing.ResidueField S) fun j ↦ F (φ (Pi.single j 1))
-  have hφF (v : κ → R) : ψ (IsLocalRing.residue S ∘ f ∘ v) = F (φ (IsLocalRing.residue R ∘ v)) := by
-    rw [LinearMap.pi_apply_eq_sum_univ φ]
-    simp [ψ, F, Fintype.linearCombination_apply, ← Pi.single_apply, Pi.single_comm]
-  have hψ : ψ = 0 := LinearMap.ext_on_range h fun i ↦ by
-    simpa [hφF] using hle (Submodule.subset_span ⟨i, rfl⟩)
-  refine hφ (LinearMap.pi_ext' fun j ↦ LinearMap.ext_ring ?_)
-  have := LinearMap.congr_fun hψ (Pi.single j 1)
-  rwa [Fintype.linearCombination_apply_single, one_smul, LinearMap.zero_apply, map_eq_zero] at this
 
 namespace Module.Grassmannian
 

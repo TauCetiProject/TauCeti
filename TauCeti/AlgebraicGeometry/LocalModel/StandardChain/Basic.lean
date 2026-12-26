@@ -48,7 +48,7 @@ flatness over `O` is reduced to a statement about `r` matrices of size `q` in
 `TauCeti.AlgebraicGeometry.LocalModel.StandardChain.RankOne`
 (`TauCeti.AlgebraicGeometry.flat_standardChainScheme_one_hom`) and for `q = r = 2` in
 `TauCeti.AlgebraicGeometry.LocalModel.StandardChain.RankTwo`
-(`TauCeti.AlgebraicGeometry.flat_standardChainScheme_two_hom`). For every `q` the scheme is
+(`TauCeti.AlgebraicGeometry.flat_standardChainScheme_two_hom_fin_two`). For every `q` the scheme is
 universally generalizing over `O`, and flat over a discrete valuation ring if its special fibre is
 reduced, by `TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Generalizing`
 (`TauCeti.AlgebraicGeometry.universally_generalizingMap_standardChainScheme_hom`,

@@ -183,18 +183,18 @@ base is reduced. -/
 theorem isReduced_pullback_standardChainScheme_one_hom [_root_.IsReduced K] (ha : StrictMono a) :
     IsReduced (pullback (standardChainScheme O π 1 a).hom
       (Spec.map (CommRingCat.ofHom (algebraMap O K)))) :=
-  isReduced_pullback_standardChainScheme_hom K π ha
+  isReduced_pullback_standardChainScheme_hom_of_isReduced K π ha
 
 /-- The geometric fibres of the incidence scheme in quotient rank one are reduced. In particular,
 over a discrete valuation ring its geometric special fibre is reduced. -/
 theorem geometricallyReduced_standardChainScheme_one_hom (ha : StrictMono a) :
     GeometricallyReduced (standardChainScheme O π 1 a).hom :=
-  geometricallyReduced_standardChainScheme_hom π ha fun _ _ _ ↦ inferInstance
+  geometricallyReduced_standardChainScheme_hom_of_isReduced π ha fun _ _ _ ↦ inferInstance
 
 /-- The incidence scheme in quotient rank one over a reduced ring is reduced. -/
 theorem isReduced_standardChainScheme_one_left [_root_.IsReduced O] (ha : StrictMono a) :
     IsReduced (standardChainScheme O π 1 a).left :=
-  isReduced_standardChainScheme_left π ha
+  isReduced_standardChainScheme_left_of_isReduced π ha
 
 end Main
 

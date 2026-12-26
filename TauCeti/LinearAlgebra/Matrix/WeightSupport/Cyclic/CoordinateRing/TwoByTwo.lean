@@ -11,6 +11,7 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
 import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 import TauCeti.RingTheory.MvPolynomial.MonomialOrder
 import TauCeti.RingTheory.MvPolynomial.Segre
+import TauCeti.RingTheory.RingHom.Quotient
 
 /-!
 # Pairs of `2 × 2` matrices with both products a given scalar
@@ -130,18 +131,19 @@ private theorem map_span_rankOneRel : (Ideal.span {rankOneRel c}).map
   rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe, segreQuotientHom_rankOneRel]
 
 private theorem flat_pureSubring : Module.Flat R (PureSubring c) := by
-  have h := (isPure_segreQuotientHom R (Fin 2) (Fin 2 × Fin 2)).quotientMap
-    (Ideal.span {rankOneRel c})
+  have h := RingHom.IsPure.isStableUnderBaseChange.quotientMap _ (Ideal.span {rankOneRel c})
+    (isPure_segreQuotientHom R (Fin 2) (Fin 2 × Fin 2))
   refine RingHom.flat_algebraMap_iff.1 (.of_comp_of_isPure ?_ h)
   have hR := flat_ambient c
   rw [← map_span_rankOneRel, ← RingHom.flat_algebraMap_iff] at hR
   convert hR
-  exact (Ideal.quotientMapₐ _ (segreQuotientHom R (Fin 2) (Fin 2 × Fin 2))
-    Ideal.le_comap_map).comp_algebraMap
+  ext x
+  rw [RingHom.comp_apply, ← Ideal.Quotient.mk_algebraMap, Ideal.quotientMap_mk, RingHom.coe_coe,
+    AlgHom.commutes, Ideal.Quotient.mk_algebraMap]
 
 private theorem isReduced_pureSubring [IsReduced R] : IsReduced (PureSubring c) := by
-  have h := (isPure_segreQuotientHom R (Fin 2) (Fin 2 × Fin 2)).quotientMap
-    (Ideal.span {rankOneRel c})
+  have h := RingHom.IsPure.isStableUnderBaseChange.quotientMap _ (Ideal.span {rankOneRel c})
+    (isPure_segreQuotientHom R (Fin 2) (Fin 2 × Fin 2))
   have hR := isReduced_ambient c
   rw [← map_span_rankOneRel] at hR
   exact isReduced_of_injective _ h.injective
@@ -155,13 +157,14 @@ private noncomputable def entry (i : Fin 2) (p : Fin 2 × Fin 2) : PureSubring c
 private theorem entry_mul_comm (p p' : Fin 2 × Fin 2) :
     entry c 0 p * entry c 1 p' = entry c 0 p' * entry c 1 p := by
   simp only [entry, ← map_mul (Ideal.Quotient.mk (Ideal.span {rankOneRel c}))]
-  exact congrArg _ (mk_determinantalIdeal_X_mul_X 0 1 p p')
+  rw [mk_determinantalIdeal_X_mul_X]
 
 private theorem entry_mul_sub : entry c 0 (0, 0) * entry c 1 (1, 1) -
     entry c 0 (0, 1) * entry c 1 (1, 0) = algebraMap R (PureSubring c) c := by
   rw [← sub_eq_zero, ← Ideal.Quotient.mk_algebraMap, ← Ideal.Quotient.mk_algebraMap, algebraMap_eq]
   simp only [entry, ← map_mul, ← map_sub]
-  exact Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_span_singleton_self _)
+  rw [← rankOneRel, Ideal.Quotient.eq_zero_iff_mem]
+  exact Ideal.mem_span_singleton_self _
 
 /-- The pair `(A, adj X)` over the pure subring, where `A` and `X` have the two rows as
 entries. -/
@@ -182,13 +185,21 @@ private noncomputable def row (p : Fin 2 × (Fin 2 × Fin 2)) : CyclicCoordinate
   (![universal R 2 (Fin 2) c 0, adjugate (universal R 2 (Fin 2) c 1)] : Fin 2 → Matrix _ _ _)
     p.1 p.2.1 p.2.2
 
+private theorem row_zero (p : Fin 2 × Fin 2) :
+    row c (0, p) = universal R 2 (Fin 2) c 0 p.1 p.2 := by
+  rw [row, cons_val_zero]
+
+private theorem row_one (p : Fin 2 × Fin 2) :
+    row c (1, p) = adjugate (universal R 2 (Fin 2) c 1) p.1 p.2 := by
+  rw [row, cons_val_one, cons_val_fin_one]
+
 private theorem row_mul_comm (i i' : Fin 2) (p p' : Fin 2 × Fin 2) :
     row c (i, p) * row c (i', p') = row c (i, p') * row c (i', p) := by
   obtain ⟨h, h'⟩ := cyclicBlockMatrix_pow_two_eq_smul_one_iff.1
     (cyclicBlockMatrix_universal_pow R 2 (Fin 2) c)
   have key (p p') := det_of_apply_adjugate_apply_eq_zero h h' p p'
   simp only [det_fin_two, of_apply, cons_val', cons_val_zero, cons_val_one, cons_val_fin_one,
-    sub_eq_zero] at key
+    sub_eq_zero, ← row_zero, ← row_one] at key
   fin_cases i <;> fin_cases i'
   · exact mul_comm _ _
   · exact key p p'
@@ -208,29 +219,32 @@ private theorem aeval_row_rankOneRel : aeval (R := R) (row c)
   have h := congr_fun₂ (cyclicBlockMatrix_pow_two_eq_smul_one_iff.1
     (cyclicBlockMatrix_universal_pow R 2 (Fin 2) c)).1 0 0
   simp only [map_sub, map_mul, aeval_X, aeval_C]
-  simp [row, adjugate_fin_two, Matrix.mul_apply, Fin.sum_univ_two] at h ⊢
+  simp [row_zero, row_one, adjugate_fin_two, Matrix.mul_apply, Fin.sum_univ_two] at h ⊢
   grind
 
 /-- The homomorphism from the pure subring to the coordinate ring given by the rows `A` and
 `adj B`. -/
 private noncomputable def pureSubringHom : PureSubring c →ₐ[R] CyclicCoordinateRing R 2 (Fin 2) c :=
-  Ideal.Quotient.liftₐ _ (Ideal.Quotient.liftₐ _ (aeval (row c)) (determinantalIdeal_le_ker c))
+  Ideal.Quotient.liftₐ _ (Ideal.Quotient.liftₐ _ (aeval (row c))
+      fun _ hx ↦ RingHom.mem_ker.1 (determinantalIdeal_le_ker c hx))
     fun x hx ↦ by
       obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton'.1 hx
-      rw [map_mul, rankOneRel]
-      exact mul_eq_zero_of_right _ (aeval_row_rankOneRel c)
+      rw [map_mul, rankOneRel, ← Ideal.Quotient.mkₐ_eq_mk R,
+        ← AlgHom.comp_apply _ (Ideal.Quotient.mkₐ R _), Ideal.Quotient.liftₐ_comp,
+        aeval_row_rankOneRel, mul_zero]
 
 private theorem pureSubringHom_entry (i : Fin 2) (p : Fin 2 × Fin 2) :
-    pureSubringHom c (entry c i p) = row c (i, p) :=
-  aeval_X _ _
+    pureSubringHom c (entry c i p) = row c (i, p) := by
+  rw [pureSubringHom, entry, ← Ideal.Quotient.mkₐ_eq_mk R, ← AlgHom.comp_apply,
+    Ideal.Quotient.liftₐ_comp, ← Ideal.Quotient.mkₐ_eq_mk R, ← AlgHom.comp_apply,
+    Ideal.Quotient.liftₐ_comp, aeval_X]
 
 private theorem pureSubringHom_pair (i x y : Fin 2) :
     pureSubringHom c (pair c i x y) = universal R 2 (Fin 2) c i x y := by
-  have h (j x y) : pureSubringHom c (entry c j (x, y)) = row c (j, (x, y)) :=
-    pureSubringHom_entry c j _
   fin_cases i
-  · exact h 0 x y
-  · fin_cases x <;> fin_cases y <;> simp [pair, adjugate_fin_two, h, row]
+  · simp [pair, pureSubringHom_entry, row_zero]
+  · fin_cases x <;> fin_cases y <;>
+      simp [pair, adjugate_fin_two, pureSubringHom_entry, row_one]
 
 /-- **Flatness for pairs of `2 × 2` matrices.** The coordinate ring of the scheme of pairs `(A, B)`
 of `2 × 2` matrices with `A B = B A = c` is flat, for every commutative ring `R` and every

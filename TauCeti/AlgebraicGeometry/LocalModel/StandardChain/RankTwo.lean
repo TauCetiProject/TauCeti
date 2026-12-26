@@ -30,15 +30,16 @@ corresponding ones for pairs `(A, B)` of `2 × 2` matrices with `A B = B A = π`
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.flat_standardChainScheme_two_hom`: the incidence scheme of two lattices
-  is flat in quotient rank two.
-* `TauCeti.AlgebraicGeometry.isReduced_pullback_standardChainScheme_two_hom`,
-  `TauCeti.AlgebraicGeometry.geometricallyReduced_standardChainScheme_two_hom`,
-  `TauCeti.AlgebraicGeometry.isReduced_standardChainScheme_two_left`: its base change to a reduced
-  algebra is reduced; in particular its geometric fibres are reduced, and it is reduced when `O` is.
-* `TauCeti.AlgebraicGeometry.flat_standardChainScheme_hom_of_add_two_eq`,
-  `TauCeti.AlgebraicGeometry.geometricallyReduced_standardChainScheme_hom_of_add_two_eq`: flatness
-  and reducedness of the geometric fibres in quotient rank `h - 2`.
+* `TauCeti.AlgebraicGeometry.flat_standardChainScheme_two_hom_fin_two`: the incidence scheme of
+  two lattices is flat in quotient rank two.
+* `TauCeti.AlgebraicGeometry.isReduced_pullback_standardChainScheme_two_hom_fin_two`,
+  `TauCeti.AlgebraicGeometry.geometricallyReduced_standardChainScheme_two_hom_fin_two`,
+  `TauCeti.AlgebraicGeometry.isReduced_standardChainScheme_two_left_fin_two`: its base change to a
+  reduced algebra is reduced; in particular its geometric fibres are reduced, and it is reduced when
+  `O` is.
+* `TauCeti.AlgebraicGeometry.flat_standardChainScheme_hom_of_add_two_eq_fin_two`,
+  `TauCeti.AlgebraicGeometry.geometricallyReduced_standardChainScheme_hom_of_add_two_eq_fin_two`:
+  flatness and reducedness of the geometric fibres in quotient rank `h - 2`.
 
 ## References
 
@@ -61,41 +62,42 @@ variable {h : ℕ} {O : Type u} [CommRing O] (K : Type u) [CommRing K] [Algebra 
 /-- **Flatness in quotient rank two.** The incidence scheme of two different standard lattices in
 `O^h`, in quotient rank two, is flat over the base, for every commutative ring `O` and every
 `π`. -/
-theorem flat_standardChainScheme_two_hom (ha : StrictMono a) :
+theorem flat_standardChainScheme_two_hom_fin_two (ha : StrictMono a) :
     Flat (standardChainScheme O π 2 a).hom :=
   flat_standardChainScheme_hom_of_flat π ha
 
 /-- The base change of the incidence scheme of two standard lattices in quotient rank two to a
 reduced algebra over the base is reduced. -/
-theorem isReduced_pullback_standardChainScheme_two_hom [_root_.IsReduced K] (ha : StrictMono a) :
+theorem isReduced_pullback_standardChainScheme_two_hom_fin_two [_root_.IsReduced K]
+    (ha : StrictMono a) :
     IsReduced (pullback (standardChainScheme O π 2 a).hom
       (Spec.map (CommRingCat.ofHom (algebraMap O K)))) :=
-  isReduced_pullback_standardChainScheme_hom K π ha
+  isReduced_pullback_standardChainScheme_hom_of_isReduced K π ha
 
 /-- The geometric fibres of the incidence scheme of two standard lattices in quotient rank two are
 reduced. In particular, over a discrete valuation ring its geometric special fibre is reduced. -/
-theorem geometricallyReduced_standardChainScheme_two_hom (ha : StrictMono a) :
+theorem geometricallyReduced_standardChainScheme_two_hom_fin_two (ha : StrictMono a) :
     GeometricallyReduced (standardChainScheme O π 2 a).hom :=
-  geometricallyReduced_standardChainScheme_hom π ha fun _ _ _ ↦ inferInstance
+  geometricallyReduced_standardChainScheme_hom_of_isReduced π ha fun _ _ _ ↦ inferInstance
 
 /-- The incidence scheme of two standard lattices in quotient rank two over a reduced ring is
 reduced. -/
-theorem isReduced_standardChainScheme_two_left [_root_.IsReduced O] (ha : StrictMono a) :
+theorem isReduced_standardChainScheme_two_left_fin_two [_root_.IsReduced O] (ha : StrictMono a) :
     IsReduced (standardChainScheme O π 2 a).left :=
-  isReduced_standardChainScheme_left π ha
+  isReduced_standardChainScheme_left_of_isReduced π ha
 
 /-- **Flatness in quotient rank `h - 2`.** The incidence scheme of two different standard lattices
 in `O^h`, in quotient rank `h - 2`, that is, for weight-one subspaces of rank two, is flat over the
 base. -/
-theorem flat_standardChainScheme_hom_of_add_two_eq (ha : StrictMono a) {q : ℕ} (hq : q + 2 = h) :
-    Flat (standardChainScheme O π q a).hom :=
-  flat_standardChainScheme_hom_of_add_eq ha hq fun _ ↦ flat_standardChainScheme_two_hom π
+theorem flat_standardChainScheme_hom_of_add_two_eq_fin_two (ha : StrictMono a) {q : ℕ}
+    (hq : q + 2 = h) : Flat (standardChainScheme O π q a).hom :=
+  flat_standardChainScheme_hom_of_add_eq ha hq fun _ ↦ flat_standardChainScheme_two_hom_fin_two π
 
 /-- The geometric fibres of the incidence scheme of two standard lattices in `O^h` in quotient rank
 `h - 2` are reduced. -/
-theorem geometricallyReduced_standardChainScheme_hom_of_add_two_eq (ha : StrictMono a) {q : ℕ}
-    (hq : q + 2 = h) : GeometricallyReduced (standardChainScheme O π q a).hom :=
+theorem geometricallyReduced_standardChainScheme_hom_of_add_two_eq_fin_two (ha : StrictMono a)
+    {q : ℕ} (hq : q + 2 = h) : GeometricallyReduced (standardChainScheme O π q a).hom :=
   geometricallyReduced_standardChainScheme_hom_of_add_eq ha hq fun _ ↦
-    geometricallyReduced_standardChainScheme_two_hom π
+    geometricallyReduced_standardChainScheme_two_hom_fin_two π
 
 end TauCeti.AlgebraicGeometry

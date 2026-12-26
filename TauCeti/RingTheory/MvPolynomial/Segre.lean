@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.RingTheory.RingHom.Pure
 import Mathlib.Data.Finsupp.Multiset
+import Mathlib.Data.List.Map2
 
 /-!
 # The Segre homomorphism and generic matrices of rank at most one
@@ -86,6 +87,28 @@ theorem mk_determinantalIdeal_X_mul_X (i i' : m) (j j' : n) :
   rw [Matrix.mvPolynomialMinor_eq_det_submatrix, Matrix.det_fin_two] at this
   simpa using this
 
+/-- Let `g` take values in a commutative monoid, with `g a b * g a' b' = g a b' * g a' b`. Then the
+product of the `g a_k b_k` along two lists of the same length does not change when the second list
+is permuted. -/
+private theorem prod_zipWith_eq_of_perm {α β M : Type*} [CommMonoid M] {g : α → β → M}
+    (hg : ∀ a a' b b', g a b * g a' b' = g a b' * g a' b) {l' l'' : List β} (h : l'.Perm l'')
+    (l : List α) (hl : l.length = l'.length) :
+    (List.zipWith g l l').prod = (List.zipWith g l l'').prod := by
+  induction h generalizing l with
+  | nil => rfl
+  | cons x _ ih =>
+    obtain _ | ⟨a, l⟩ := l
+    · simp at hl
+    · rw [List.zipWith_cons_cons, List.zipWith_cons_cons, List.prod_cons, List.prod_cons,
+        ih l (by simpa using hl)]
+  | swap x y t =>
+    obtain _ | ⟨a, _ | ⟨b, l⟩⟩ := l
+    · simp at hl
+    · simp at hl
+    · simp only [List.zipWith_cons_cons, List.prod_cons, ← mul_assoc]
+      rw [hg]
+  | trans h _ ih ih' => rw [ih l hl, ih' l (hl.trans h.length_eq)]
+
 variable (R) in
 /-- The class of `X_{i_1 j_1} ⋯ X_{i_d j_d}` for lists of indices `i` and `j`. -/
 private noncomputable def zipProd (l : List m) (l' : List n) : MvPolynomial (m × n) R ⧸ I₂ :=
@@ -93,39 +116,15 @@ private noncomputable def zipProd (l : List m) (l' : List n) : MvPolynomial (m �
 
 /-- Permuting the column indices does not change the class of the product. -/
 private theorem zipProd_perm_right {l' l'' : List n} (h : l'.Perm l'') (l : List m)
-    (hl : l.length = l'.length) : zipProd R l l' = zipProd R l l'' := by
-  induction h generalizing l with
-  | nil => rfl
-  | cons x _ ih =>
-    obtain _ | ⟨a, l⟩ := l
-    · simp at hl
-    · simp only [zipProd, List.zipWith_cons_cons, List.prod_cons] at ih ⊢
-      rw [ih l (by simpa using hl)]
-  | swap x y t =>
-    obtain _ | ⟨a, _ | ⟨b, l⟩⟩ := l
-    · simp at hl
-    · simp at hl
-    · simp only [zipProd, List.zipWith_cons_cons, List.prod_cons, ← mul_assoc]
-      rw [mk_determinantalIdeal_X_mul_X]
-  | trans h _ ih ih' => rw [ih l hl, ih' l (hl.trans h.length_eq)]
+    (hl : l.length = l'.length) : zipProd R l l' = zipProd R l l'' :=
+  prod_zipWith_eq_of_perm mk_determinantalIdeal_X_mul_X h l hl
 
 /-- Permuting the row indices does not change the class of the product. -/
 private theorem zipProd_perm_left {l l₁ : List m} (h : l.Perm l₁) (l' : List n)
     (hl : l.length = l'.length) : zipProd R l l' = zipProd R l₁ l' := by
-  induction h generalizing l' with
-  | nil => rfl
-  | cons x _ ih =>
-    obtain _ | ⟨a, l'⟩ := l'
-    · simp at hl
-    · simp only [zipProd, List.zipWith_cons_cons, List.prod_cons] at ih ⊢
-      rw [ih l' (by simpa using hl)]
-  | swap x y t =>
-    obtain _ | ⟨a, _ | ⟨b, l⟩⟩ := l'
-    · simp at hl
-    · simp at hl
-    · simp only [zipProd, List.zipWith_cons_cons, List.prod_cons, ← mul_assoc]
-      rw [mk_determinantalIdeal_X_mul_X, mul_comm (Ideal.Quotient.mk I₂ (X (y, b)))]
-  | trans h _ ih ih' => rw [ih l' hl, ih' l' (h.length_eq.symm.trans hl)]
+  rw [zipProd, zipProd, ← List.zipWith_flip, ← List.zipWith_flip _ l₁]
+  refine prod_zipWith_eq_of_perm (fun j j' i i' ↦ ?_) h l' hl.symm
+  rw [flip, flip, flip, flip, mul_comm, mk_determinantalIdeal_X_mul_X]
 
 /-- The class of `X_{i_1 j_1} ⋯ X_{i_d j_d}` for multisets of row and column indices of the same
 cardinality, and zero if the cardinalities differ. -/
@@ -194,12 +193,13 @@ private theorem segreRetraction_segreHom_mul (p : MvPolynomial (m × n) R)
     rw [map_mul (segreHom R m n), mul_assoc, hp, segreHom_X, segreRetraction_X_mul_X_mul,
       map_mul, mul_assoc]
 
+private theorem segreRetraction_one : segreRetraction R m n 1 = 1 := by
+  rw [← C_1, ← monomial_zero', segreRetraction_monomial]
+  simp [tableProd, zipProd]
+
 private theorem segreRetraction_segreHom (p : MvPolynomial (m × n) R) :
     segreRetraction R m n (segreHom R m n p) = Ideal.Quotient.mk I₂ p := by
-  have h1 : segreRetraction R m n 1 = 1 := by
-    rw [← C_1, ← monomial_zero', segreRetraction_monomial]
-    simp [tableProd, zipProd]
-  simpa [h1] using segreRetraction_segreHom_mul p 1
+  simpa only [mul_one, segreRetraction_one] using segreRetraction_segreHom_mul p 1
 
 variable (R m n) in
 /-- **The kernel of the Segre homomorphism** is the ideal of the `2 × 2` minors of the generic
@@ -214,13 +214,14 @@ theorem ker_segreHom :
 variable (R m n) in
 /-- The homomorphism `R[X_ij] ⧸ (2 × 2 minors) → R[s_i, t_j]` induced by the Segre homomorphism. -/
 noncomputable def segreQuotientHom : MvPolynomial (m × n) R ⧸ I₂ →ₐ[R] MvPolynomial (m ⊕ n) R :=
-  Ideal.Quotient.liftₐ I₂ (segreHom R m n) (ker_segreHom R m n).ge
+  Ideal.Quotient.liftₐ I₂ (segreHom R m n) fun _ hp ↦ RingHom.mem_ker.1 ((ker_segreHom R m n).ge hp)
 
 /-- The induced homomorphism sends the class of `p` to its image under the Segre homomorphism. -/
 @[simp]
 theorem segreQuotientHom_mk (p : MvPolynomial (m × n) R) :
-    segreQuotientHom R m n (Ideal.Quotient.mk I₂ p) = segreHom R m n p :=
-  Ideal.Quotient.liftₐ_apply _ _ _ _
+    segreQuotientHom R m n (Ideal.Quotient.mk I₂ p) = segreHom R m n p := by
+  rw [segreQuotientHom, ← Ideal.Quotient.mkₐ_eq_mk R, ← AlgHom.comp_apply,
+    Ideal.Quotient.liftₐ_comp]
 
 variable (R m n) in
 /-- **The Segre homomorphism is pure** modulo the `2 × 2` minors: it has a retraction that is linear
@@ -233,10 +234,13 @@ theorem isPure_segreQuotientHom :
     { segreRetraction R m n with
       map_smul' x y := by
         obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
+        rw [Algebra.smul_def, RingHom.algebraMap_toAlgebra, RingHom.coe_coe, segreQuotientHom_mk,
+          RingHom.id_apply, smul_eq_mul]
         exact segreRetraction_segreHom_mul p y }
   refine RingHom.isPure_algebraMap_iff.2
     (LinearMap.isPure_of_comp_eq_id (g := ρ) (LinearMap.ext_ring ?_))
   rw [LinearMap.comp_apply, Algebra.linearMap_apply, map_one (algebraMap _ _), LinearMap.id_apply]
-  exact (congrArg _ (map_one (segreHom R m n)).symm).trans (segreRetraction_segreHom 1)
+  -- `ρ` is `segreRetraction` as a function
+  exact segreRetraction_one
 
 end MvPolynomial

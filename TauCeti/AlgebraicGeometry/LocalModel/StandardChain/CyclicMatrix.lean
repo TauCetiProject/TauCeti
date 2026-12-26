@@ -13,8 +13,8 @@ import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.RingTheory.LocalProperties.Reduced
 import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Columns
 import TauCeti.AlgebraicGeometry.Morphisms.LocalLift
-import TauCeti.RingTheory.Grassmannian.Chart.Locus
 import TauCeti.RingTheory.LocalRing.Localization
+import TauCeti.RingTheory.LocalRing.RingHom.Span
 
 /-!
 # The standard chain incidence scheme and cyclic families of matrices
@@ -50,10 +50,10 @@ them, and that is enough to descend flatness and reducedness.
 
 * `TauCeti.AlgebraicGeometry.flat_standardChainScheme_hom_of_flat`: the incidence scheme is flat if
   the coordinate ring of the cyclic families of matrices is.
-* `TauCeti.AlgebraicGeometry.isReduced_pullback_standardChainScheme_hom`,
-  `TauCeti.AlgebraicGeometry.geometricallyReduced_standardChainScheme_hom`,
-  `TauCeti.AlgebraicGeometry.isReduced_standardChainScheme_left`: the same for reducedness of its
-  base changes, of its geometric fibres and of the scheme itself.
+* `TauCeti.AlgebraicGeometry.isReduced_pullback_standardChainScheme_hom_of_isReduced`,
+  `TauCeti.AlgebraicGeometry.geometricallyReduced_standardChainScheme_hom_of_isReduced`,
+  `TauCeti.AlgebraicGeometry.isReduced_standardChainScheme_left_of_isReduced`: the same for
+  reducedness of its base changes, of its geometric fibres and of the scheme itself.
 
 ## References
 
@@ -142,7 +142,9 @@ private theorem exists_chart_columns (ha : StrictMono a) {A : Type u} [CommRing 
   let B := Localization.AtPrime 𝔭
   let f : B →ₐ[K] A := IsLocalization.liftAlgHom (M := 𝔭.primeCompl) (f := ψ) hψ
   have : IsLocalHom (f : B →+* A) := IsLocalization.AtPrime.isLocalHom_lift 𝔭 hψ le_rfl
-  have hfg (x : P) : f (algebraMap P B x) = ψ x := IsLocalization.lift_eq _ x
+  have hfg (x : P) : f (algebraMap P B x) = ψ x := by
+    rw [IsLocalization.liftAlgHom_apply, IsLocalization.lift_eq, AlgHom.toRingHom_eq_coe,
+      RingHom.coe_coe]
   let : Algebra O B := ((algebraMap K B).comp (algebraMap O K)).toAlgebra
   have : IsScalarTower O K B := .of_algebraMap_eq' rfl
   let ι : R →ₐ[K] B := (IsScalarTower.toAlgHom K P B).comp (IsScalarTower.toAlgHom K R P)
@@ -218,7 +220,7 @@ theorem flat_standardChainScheme_hom_of_flat (ha : StrictMono a)
 /-- **Reducedness of the incidence scheme from cyclic families of matrices.** The base change to `K`
 of the incidence scheme of a strictly increasing chain is reduced as soon as the coordinate ring
 over `K` of the families of `r` square matrices of size `q` with cyclic composites `π` is. -/
-theorem isReduced_pullback_standardChainScheme_hom (ha : StrictMono a)
+theorem isReduced_pullback_standardChainScheme_hom_of_isReduced (ha : StrictMono a)
     [hR : _root_.IsReduced (CyclicCoordinateRing K r (Fin q) (algebraMap O K π))] :
     IsReduced (pullback (standardChainScheme O π q a).hom
       (Spec.map (CommRingCat.ofHom (algebraMap O K)))) := by
@@ -235,21 +237,21 @@ theorem isReduced_pullback_standardChainScheme_hom (ha : StrictMono a)
 /-- The geometric fibres of the incidence scheme of a strictly increasing chain are reduced if the
 coordinate rings over fields of the families of `r` square matrices of size `q` with cyclic
 composites `π` are. -/
-theorem geometricallyReduced_standardChainScheme_hom (ha : StrictMono a)
+theorem geometricallyReduced_standardChainScheme_hom_of_isReduced (ha : StrictMono a)
     (hR : ∀ (k : Type u) [Field k] [Algebra O k],
       _root_.IsReduced (CyclicCoordinateRing k r (Fin q) (algebraMap O k π))) :
     GeometricallyReduced (standardChainScheme O π q a).hom :=
   (geometricallyReduced_iff _).2 <|
     geometrically_iff_of_commRing_of_isClosedUnderIsomorphisms.2 fun k _ _ ↦
       have := hR k
-      isReduced_pullback_standardChainScheme_hom k π ha
+      isReduced_pullback_standardChainScheme_hom_of_isReduced k π ha
 
 /-- The incidence scheme of a strictly increasing chain is reduced if the coordinate ring of the
 families of `r` square matrices of size `q` with cyclic composites `π` is. -/
-theorem isReduced_standardChainScheme_left (ha : StrictMono a)
+theorem isReduced_standardChainScheme_left_of_isReduced (ha : StrictMono a)
     [_root_.IsReduced (CyclicCoordinateRing O r (Fin q) π)] :
     IsReduced (standardChainScheme O π q a).left := by
-  have := isReduced_pullback_standardChainScheme_hom O π ha (q := q)
+  have := isReduced_pullback_standardChainScheme_hom_of_isReduced O π ha (q := q)
   exact isReduced_of_isOpenImmersion (inv (pullback.fst (standardChainScheme O π q a).hom
     (Spec.map (CommRingCat.ofHom (algebraMap O O)))))
 

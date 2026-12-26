@@ -133,8 +133,11 @@ theorem mk_X (p : Fin r × m × m) :
 /-- The universal family satisfies `T ^ r = c`. -/
 theorem cyclicBlockMatrix_universal_pow :
     cyclicBlockMatrix (universal R r m c) ^ r =
-      algebraMap R (CyclicCoordinateRing R r m c) c • 1 :=
-  cyclicCoordinateIdeal_le_ker_iff.1 (ker_mk R r m c).ge
+      algebraMap R (CyclicCoordinateRing R r m c) c • 1 := by
+  have h : universal R r m c = fun i ↦ of fun x y ↦ mk R r m c (.X (i, x, y)) :=
+    funext fun i ↦ by rw [universal]
+  rw [h]
+  exact cyclicCoordinateIdeal_le_ker_iff.1 (ker_mk R r m c).ge
 
 end Universal
 
@@ -147,10 +150,12 @@ variable {R : Type*} [CommRing R] {r : ℕ} {m : Type*} [Fintype m] [DecidableEq
 homomorphism from the coordinate ring to `A`. -/
 noncomputable def lift (C : Fin r → Matrix m m A)
     (hC : cyclicBlockMatrix C ^ r = algebraMap R A c • 1) : CyclicCoordinateRing R r m c →ₐ[R] A :=
-  Ideal.Quotient.liftₐ _ (MvPolynomial.aeval fun p ↦ C p.1 p.2.1 p.2.2) <|
-    (cyclicCoordinateIdeal_le_ker_iff (g := MvPolynomial.aeval fun p ↦ C p.1 p.2.1 p.2.2)).2 <| by
-      simp only [MvPolynomial.aeval_X]
-      exact hC
+  Ideal.Quotient.liftₐ _ (MvPolynomial.aeval fun p ↦ C p.1 p.2.1 p.2.2) fun _ hx ↦
+    RingHom.mem_ker.1 <| (cyclicCoordinateIdeal_le_ker_iff
+      (g := MvPolynomial.aeval fun p ↦ C p.1 p.2.1 p.2.2)).2 (by
+        convert hC
+        ext x y
+        rw [of_apply, MvPolynomial.aeval_X]) hx
 
 /-- The homomorphism defined by the family `C` sends the class of a polynomial to its value at the
 entries of `C`. -/
@@ -158,6 +163,7 @@ entries of `C`. -/
 theorem lift_mk (C : Fin r → Matrix m m A)
     (hC : cyclicBlockMatrix C ^ r = algebraMap R A c • 1) (p : MvPolynomial (Fin r × m × m) R) :
     lift C hC (mk R r m c p) = MvPolynomial.aeval (fun p ↦ C p.1 p.2.1 p.2.2) p :=
+  -- the coordinate ring is by definition the quotient, with `lift` the induced homomorphism
   Ideal.Quotient.liftₐ_apply _ _ _ _
 
 /-- The homomorphism defined by the family `C` sends the universal family to `C`. -/
@@ -229,8 +235,8 @@ private noncomputable def polystableHom [NeZero r] :
 
 private theorem polystableHom_mk_X [NeZero r] (i : Fin r) (x y : m) :
     polystableHom R r m c (Ideal.Quotient.mk _ (.X i)) = universal R r m c i x y := by
-  rw [Unique.eq_default x, Unique.eq_default y]
-  exact (Ideal.Quotient.liftₐ_apply _ _ _ _).trans (MvPolynomial.aeval_X _ _)
+  rw [Unique.eq_default x, Unique.eq_default y, polystableHom, ← Ideal.Quotient.mkₐ_eq_mk R,
+    ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp, MvPolynomial.aeval_X]
 
 /-- For matrices of size one, the universal family is the image of a family over a free algebra,
 which is reduced if `R` is reduced. -/
