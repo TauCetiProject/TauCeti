@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Complex.Wirtinger.Root.Branch
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import TauCeti.RingTheory.Polynomial.Resultant.Subdiscriminant
 import TauCeti.Analysis.Complex.Wirtinger.Root.Multiple
-import TauCeti.Analysis.Polynomial.Discriminant
+import TauCeti.Analysis.Polynomial.Discriminant.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 /-!
