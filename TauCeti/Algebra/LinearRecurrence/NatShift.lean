@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.AlgebraMap
-public import Mathlib.LinearAlgebra.Pi
+public import TauCeti.LinearAlgebra.Pi.Iterate
 
 /-!
 # Polynomials in the shift of sequences
@@ -34,12 +33,7 @@ namespace TauCeti
 @[simp]
 theorem funLeft_succ_pow_apply {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     (i : ℕ) (f : ℕ → M) (n : ℕ) : (LinearMap.funLeft R M Nat.succ ^ i) f n = f (n + i) := by
-  induction i generalizing n with
-  | zero => simp
-  | succ i ih =>
-    rw [pow_succ', mul_apply_eq_comp, LinearMap.funLeft_apply, ih]
-    congr 1
-    omega
+  rw [LinearMap.funLeft_pow, LinearMap.funLeft_apply, Nat.succ_iterate]
 
 end TauCeti
 
@@ -47,7 +41,7 @@ end TauCeti
 theorem Polynomial.aeval_funLeft_succ_apply {R M : Type*} [CommSemiring R] [AddCommMonoid M]
     [Module R M] (p : R[X]) (f : ℕ → M) (n : ℕ) : aeval (LinearMap.funLeft R M Nat.succ) p f n =
       ∑ i ∈ range (p.natDegree + 1), p.coeff i • f (n + i) := by
-  simp [aeval_eq_sum_range]
+  simp only [aeval_funLeft_apply, Nat.succ_iterate]
 
 namespace TauCeti
 

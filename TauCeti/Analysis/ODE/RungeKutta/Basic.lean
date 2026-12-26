@@ -47,6 +47,9 @@ is unique, with no hypothesis on `f`.
   one stage vector, for every field, point and step.
 * `TauCeti.ButcherTableau.IsExplicit.pow_eq_zero`: the matrix of an explicit tableau with `s`
   stages satisfies `A ^ s = 0`.
+* `TauCeti.ButcherTableau.isStage_autonomous_iff`: under `c i = ∑ j, A i j`, the stages of the
+  autonomous system `(t, y)' = (1, f(t, y))` are the vectors `(1, k i)` with `k` a stage vector of
+  `y' = f(t, y)`.
 * `TauCeti.ButcherTableau.isStage_iff_of_isExplicit`: for an explicit tableau the stage equations
   only involve earlier stages.
 * `TauCeti.ButcherTableau.IsExplicit.stages_eq_stageMap_iterate`: for an explicit tableau with
@@ -117,6 +120,17 @@ variable {T} {f : ℝ → E → E} {t : ℝ} {y : E} {h : ℝ} {k : Fin s → E}
 
 theorem isStage_iff :
     T.IsStage f t y h k ↔ ∀ i, k i = f (t + T.c i * h) (y + h • ∑ j, T.A i j • k j) := Iff.rfl
+
+/-- **The stages of the autonomous form.** Under the row-sum condition `c i = ∑ j, A i j`, the
+vectors `(1, k i)` solve the stage equations of the autonomous system `(t, y)' = (1, f(t, y))` from
+`(t, y)` exactly when the `k i` solve those of `y' = f(t, y)`. -/
+theorem isStage_autonomous_iff (hc : ∀ i, T.c i = ∑ j, T.A i j) {t' : ℝ} :
+    T.IsStage (fun _ z ↦ ((1 : ℝ), uncurry f z)) t' (t, y) h (fun i ↦ ((1 : ℝ), k i)) ↔
+      T.IsStage f t y h k := by
+  have hz (i : Fin s) : (t, y) + h • ∑ j, T.A i j • ((1 : ℝ), k j) =
+      (t + T.c i * h, y + h • ∑ j, T.A i j • k j) := by
+    ext <;> simp [Prod.fst_sum, Prod.snd_sum, hc i, mul_comm]
+  simp only [isStage_iff, hz, uncurry_apply_pair, Prod.mk.injEq, true_and]
 
 /-- The stage vectors are the fixed points of the stage map. -/
 theorem isStage_iff_isFixedPt : T.IsStage f t y h k ↔ IsFixedPt (T.stageMap f t y h) k := by

@@ -17,13 +17,13 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Unipotent.Exponential
 import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Dual
+import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate.Points
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Representation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.Equivariance
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 
 /-!
 # Algebraic representations of `GLₙ` on invertible matrices and on matrices
@@ -83,6 +83,7 @@ def matrixAction : Matrix.GeneralLinearGroup (Fin n) R →* Module.End R M :=
     (pointsMulEquiv (R := R) (A := R) n).symm.toMonoidHom
 
 /-- An invertible matrix acts as the point of `GLₙ` that it names. -/
+@[simp ←]
 theorem matrixAction_apply (g : Matrix.GeneralLinearGroup (Fin n) R) :
     matrixAction M g =
       basePointsRepresentation (H := coordinateHopfAlgebra R n) M (generalLinearToPoint n g) := by
@@ -95,6 +96,7 @@ def matrixDifferential : Matrix (Fin n) (Fin n) R →ₗ⁅R⁆ Module.End R M :
     (tangentLieEquivMatrix (R := R) (B := R) n).symm.toLieHom
 
 /-- A matrix acts as the tangent vector to `GLₙ` at the identity that it names. -/
+@[simp ←]
 theorem matrixDifferential_apply (X : Matrix (Fin n) (Fin n) R) :
     matrixDifferential M X = differential (R := R) (H := coordinateHopfAlgebra R n) (M := M)
       ((tangentLieEquivMatrix (R := R) (B := R) n).symm X) :=
@@ -115,16 +117,12 @@ theorem matrixAction_mul_matrixDifferential_mul (g : Matrix.GeneralLinearGroup (
       matrixDifferential M ((g : Matrix (Fin n) (Fin n) R) * X *
         ((g⁻¹ : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R)) := by
   obtain ⟨d, rfl⟩ := tangentMatrix_surjective (R := R) (B := R) n X
-  have hg : counitPointsMulEquiv n ((Bialgebra.CounitAlgebra.pointsMulEquiv R
-      (coordinateHopfAlgebra R n) R).symm (generalLinearToPoint n g)) = g := by
-    ext i j
-    rw [counitPointsMulEquiv_eq_pointsMulEquiv,
-      ← Bialgebra.CounitAlgebra.pointsMulEquiv_eq_mapValue,
-      MulEquiv.apply_symm_apply, ← pointsMulEquiv_symm_apply, MulEquiv.apply_symm_apply]
   rw [matrixAction_apply, matrixAction_apply, matrixDifferential_tangentMatrix,
     generalLinearToPoint_inv,
     basePointsRepresentation_mul_differential_mul, ← matrixDifferential_tangentMatrix,
-    tangentMatrix_adDerivation, hg]
+    tangentMatrix_adDerivation,
+    counitPointsMulEquiv_pointsMulEquiv_symm, ← pointsMulEquiv_symm_apply,
+    MulEquiv.apply_symm_apply]
 
 /-- **An intertwining relation passes to a representation**: if `g X = Y g`, then
 `ρ(g) dρ(X) = dρ(Y) ρ(g)`. -/
@@ -302,15 +300,10 @@ theorem matrixAction_corestrict (g : Matrix.GeneralLinearGroup (Fin n) R) :
         ((matrixAction M).toHomUnits g)) := by
   let _ : Comodule R (coordinateHopfAlgebra R n) M' :=
     Corestrict (coordinateBialgHom (H := coordinateHopfAlgebra R n) c).toCoalgHom
-  rw [matrixAction_apply, matrixAction_apply, basePointsRepresentation_corestrict]
-  congr 1
-  apply (pointsMulEquiv (R := R) m).injective
-  ext i j
-  rw [BialgHom.mapDomain_apply, AlgHom.pointsMulEquiv_comp_coordinateBialgHom,
-    ← pointsMulEquiv_symm_apply (R := R) m, MulEquiv.apply_symm_apply, Matrix.map_apply,
-    coefficientMatrix_apply, LinearMap.coe_unitsMap_toMatrixAlgEquiv, LinearMap.toMatrix_apply,
-    MonoidHom.coe_toHomUnits, matrixAction_apply]
-  exact apply_matrixCoefficient (generalLinearToPoint n g) (c.coord i) (c j)
+  rw [matrixAction_apply, matrixAction_apply, basePointsRepresentation_corestrict,
+    mapDomain_coordinateBialgHom]
+  refine congrArg _ (congrArg (generalLinearToPoint m) (congrArg _ (Units.ext ?_)))
+  rw [MonoidHom.coe_toHomUnits, MonoidHom.coe_toHomUnits, matrixAction_apply]
 
 /-- The composite of `ρ : GLₙ → GL(M) ≅ GLₘ`, for a basis `c` of `M`, with an algebraic
 representation of `GLₘ` has the composite of the differentials as its differential. -/

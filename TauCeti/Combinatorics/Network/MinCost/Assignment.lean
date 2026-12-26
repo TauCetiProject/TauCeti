@@ -216,6 +216,14 @@ theorem matchingWeight_def (M : ι ≃. κ) :
 
 end Weight
 
+/-- The weight of a matching is the sum of the weights against its `0`–`1` matrix. -/
+theorem matchingWeight_eq_sum_mul_toMatrix [Fintype ι] [Fintype κ] [DecidableEq κ]
+    [NonAssocSemiring K] (w : ι → κ → K) (M : ι ≃. κ) :
+    matchingWeight w M = ∑ i, ∑ j, w i j * M.toMatrix i j := by
+  rw [matchingWeight_def]
+  refine sum_congr rfl fun i _ ↦ ?_
+  cases h : M i <;> simp [h]
+
 /-- The attainable totals of weighted vertex covers. Finiteness of both sides lets us
 charge each vertex once, whether matched or unmatched. -/
 def weightCoverTotals [Fintype ι] [Fintype κ] [AddCommMonoid K] [LE K] (w : ι → κ → K) : Set K :=

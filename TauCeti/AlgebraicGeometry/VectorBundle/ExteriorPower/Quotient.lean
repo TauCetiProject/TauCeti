@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.DegreeOne
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Sections
 public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Basic
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
@@ -16,7 +17,9 @@ For a morphism `p : E ⟶ Q` from an `𝒪_X`-module to a finite locally free sh
 `⋀ᵏ p : ⋀ᵏ E ⟶ ⋀ᵏ Q` has as target the `k`-th exterior power of `Q` as a finite locally free sheaf
 (`AlgebraicGeometry.Scheme.Modules.Hom.exteriorPowerFiniteLocallyFree`). It is an epimorphism when
 `p` is one and `E` is quasi-coherent, and over an affine open its kernel is computed on sections
-(`AlgebraicGeometry.Scheme.Modules.Hom.ker_appₗ_exteriorPowerFiniteLocallyFree`).
+(`AlgebraicGeometry.Scheme.Modules.Hom.ker_appₗ_exteriorPowerFiniteLocallyFree`). For `k = 1` it
+is `p`, through `⋀¹ E ≅ E` and `⋀¹ Q ≅ Q`
+(`exteriorPowerFiniteLocallyFree_one_comp_exteriorPowerOneIso_hom`).
 -/
 
 public section
@@ -44,6 +47,23 @@ theorem exteriorPowerFiniteLocallyFree_def (k : ℕ) :
       (exteriorPower k).map p ≫
         eqToHom (FiniteLocallyFreeSheaf.exteriorPower_obj_obj k Q).symm :=
   (rfl)
+
+private theorem comp_eqToHom_comp_eqToIso_trans_hom {C : Type*} [Category* C] {A B B' D : C}
+    (f : A ⟶ B) (h : B' = B) (i : B ≅ D) :
+    (f ≫ eqToHom h.symm) ≫ (eqToIso h ≪≫ i).hom = f ≫ i.hom := by
+  subst h
+  simp
+
+/-- For a morphism `p : E ⟶ Q` to a finite locally free sheaf, `⋀¹ p` is `p`, through
+`⋀¹ E ≅ E` and `⋀¹ Q ≅ Q`. -/
+@[reassoc]
+theorem exteriorPowerFiniteLocallyFree_one_comp_exteriorPowerOneIso_hom :
+    p.exteriorPowerFiniteLocallyFree 1 ≫
+        (eqToIso (FiniteLocallyFreeSheaf.exteriorPower_obj_obj 1 Q) ≪≫
+          Q.obj.exteriorPowerOneIso).hom =
+      E.exteriorPowerOneIso.hom ≫ p := by
+  rw [exteriorPowerFiniteLocallyFree_def]
+  exact (comp_eqToHom_comp_eqToIso_trans_hom _ _ _).trans (exteriorPowerOneIso_hom_naturality p)
 
 variable [E.IsQuasicoherent]
 

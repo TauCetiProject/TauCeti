@@ -42,8 +42,8 @@ from its derivative up to a constant.
 * `TauCeti.norm_image_sub_le_of_norm_fderiv_le_rpow_ray`: the increment of `f` along a ray.
 * `TauCeti.norm_image_sub_le_of_norm_fderiv_le_rpow_radial`: for `Df = O(‖x‖ ^ (-τ - 1))`, the
   increment `‖f z - f ((r / ‖z‖) z)‖ ≤ C / τ r ^ (-τ)` from the sphere of radius `r` out to `z`.
-* `TauCeti.norm_image_sub_le_of_norm_fderiv_le_rpow_chord`: the increment of `f` along a nonacute
-  chord of the sphere of radius `r`, in an inner product space.
+* `TauCeti.norm_image_sub_le_of_norm_fderiv_le_rpow_chord`: the increment of `f` along a chord of
+  the sphere of radius `r` whose endpoints make a nonobtuse angle, in an inner product space.
 * `TauCeti.norm_image_sub_le_of_norm_fderiv_le_rpow`: the quantitative form of the first statement,
   `‖f x - f y‖ ≤ C (2 / τ + 2 ^ (3 + τ)) r ^ (-τ)` for `‖x‖, ‖y‖ ≥ r`.
 * `TauCeti.exists_isBigO_sub_rpow_of_isBigO_fderiv`: `f` converges at infinity at rate
@@ -113,11 +113,12 @@ private theorem norm_inv_norm_smul_eq_one_and_smul_eq {z : E} (hz : z ≠ 0) :
 `‖Df(z)‖ ≤ C ‖z‖ ^ (-τ - 1)` for `‖z‖ > R`, with `0 ≤ R < r`, then
 `‖f z - f ((r / ‖z‖) z)‖ ≤ C / τ r ^ (-τ)` for `‖z‖ ≥ r`. -/
 theorem norm_image_sub_le_of_norm_fderiv_le_rpow_radial {f : E → F}
-    {C R τ : ℝ} (hτ : 0 < τ) (hR : 0 ≤ R) (hC0 : 0 ≤ C)
-    (hf : ∀ z : E, R < ‖z‖ → DifferentiableAt ℝ f z)
+    {C R τ : ℝ} (hτ : 0 < τ) (hR : 0 ≤ R) (hf : ∀ z : E, R < ‖z‖ → DifferentiableAt ℝ f z)
     (hC : ∀ z : E, R < ‖z‖ → ‖fderiv ℝ f z‖ ≤ C * ‖z‖ ^ (-τ - 1)) {r : ℝ} (hRr : R < r) {z : E}
     (hz : r ≤ ‖z‖) : ‖f z - f ((r / ‖z‖) • z)‖ ≤ C / τ * r ^ (-τ) := by
   have hz0 : 0 < ‖z‖ := (hR.trans_lt hRr).trans_le hz
+  have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left
+    ((norm_nonneg _).trans (hC z (hRr.trans_le hz))) (Real.rpow_pos_of_pos hz0 _)
   obtain ⟨hθ, hzθ⟩ := norm_inv_norm_smul_eq_one_and_smul_eq (norm_pos_iff.1 hz0)
   set θ := ‖z‖⁻¹ • z
   have h :=
@@ -154,15 +155,19 @@ section InnerProductSpace
 
 variable [InnerProductSpace ℝ E]
 
-/-- The increment of `f` along a nonacute chord of the sphere of radius `r`: if
-`‖Df(z)‖ ≤ C ‖z‖ ^ β` for `‖z‖ > R` with `β ≤ 0`, and `2 R < r`, then
-`‖f w - f a‖ ≤ 2 r C (r / 2) ^ β`. -/
+/-- The increment of `f` along the chord between two points `a`, `w` of the sphere of radius `r`
+making a nonobtuse angle (`0 ≤ ⟪a, w⟫`): if `‖Df(z)‖ ≤ C ‖z‖ ^ β` for `‖z‖ > R` with `β ≤ 0`,
+and `2 R < r`, then `‖f w - f a‖ ≤ 2 r C (r / 2) ^ β`. -/
 theorem norm_image_sub_le_of_norm_fderiv_le_rpow_chord {f : E → F} {C R β : ℝ}
-    (hβ : β ≤ 0) (hC0 : 0 ≤ C) (hf : ∀ z : E, R < ‖z‖ → DifferentiableAt ℝ f z)
+    (hβ : β ≤ 0) (hf : ∀ z : E, R < ‖z‖ → DifferentiableAt ℝ f z)
     (hC : ∀ z : E, R < ‖z‖ → ‖fderiv ℝ f z‖ ≤ C * ‖z‖ ^ β) {a w : E} {r : ℝ} (hRr : 2 * R < r)
-    (hR : 0 ≤ R) (ha : ‖a‖ = r) (hw : ‖w‖ = r) (haw : 0 ≤ ⟪a, w⟫) :
+    (ha : ‖a‖ = r) (hw : ‖w‖ = r) (haw : 0 ≤ ⟪a, w⟫) :
     ‖f w - f a‖ ≤ 2 * r * (C * (r / 2) ^ β) := by
-  have hr2 : 0 < r / 2 := by linarith
+  obtain rfl | hr := (ha ▸ norm_nonneg a : 0 ≤ r).eq_or_lt
+  · simp [norm_eq_zero.1 ha, norm_eq_zero.1 hw]
+  have hr2 : 0 < r / 2 := half_pos hr
+  have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left
+    ((norm_nonneg _).trans (hC a (by linarith))) (Real.rpow_pos_of_pos (ha ▸ hr) _)
   have hseg : ∀ z ∈ segment ℝ a w, R < ‖z‖ := fun z hz ↦
     (by linarith : R < r / 2).trans_le (half_le_norm_of_mem_segment ha hw haw hz)
   have h := (convex_segment a w).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
@@ -185,20 +190,18 @@ theorem norm_image_sub_le_of_norm_fderiv_le_rpow (hE : 1 < Module.rank ℝ E) {f
     {x y : E} (hx : r ≤ ‖x‖) (hy : r ≤ ‖y‖) :
     ‖f x - f y‖ ≤ C * (2 / τ + 2 ^ (3 + τ)) * r ^ (-τ) := by
   have hr : 0 < r := by linarith
-  have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hC x (by linarith)))
-    (Real.rpow_pos_of_pos (hr.trans_le hx) _)
   have hray := fun z (hz : r ≤ ‖z‖) ↦
-    norm_image_sub_le_of_norm_fderiv_le_rpow_radial hτ hR hC0 hf hC (by linarith) hz
+    norm_image_sub_le_of_norm_fderiv_le_rpow_radial hτ hR hf hC (by linarith) hz
   have hsph : ∀ z : E, r ≤ ‖z‖ → ‖(r / ‖z‖) • z‖ = r := fun z hz ↦ by
     rw [norm_smul, Real.norm_of_nonneg (div_nonneg hr.le (norm_nonneg _)),
       div_mul_cancel₀ _ (hr.trans_le hz).ne']
   -- Move `x` and `y` radially onto the sphere of radius `r`, and join them there through a point
-  -- `w` making nonacute angles with both.
+  -- `w` making nonobtuse angles with both.
   set x' := (r / ‖x‖) • x
   set y' := (r / ‖y‖) • y
   obtain ⟨w, hw, hxw, hyw, -⟩ := exists_norm_eq_inner_nonneg hE x' y' hr.le
   have hchord := fun z (hz : r ≤ ‖z‖) (hzw : 0 ≤ ⟪(r / ‖z‖) • z, w⟫) ↦
-    norm_image_sub_le_of_norm_fderiv_le_rpow_chord (by linarith) hC0 hf hC hRr hR (hsph z hz) hw hzw
+    norm_image_sub_le_of_norm_fderiv_le_rpow_chord (by linarith) hf hC hRr (hsph z hz) hw hzw
   have hpow : 2 * r * (C * (r / 2) ^ (-τ - 1)) = C * 2 ^ (2 + τ) * r ^ (-τ) := by
     rw [Real.div_rpow hr.le zero_le_two]
     simp [Real.rpow_add, Real.rpow_sub, Real.rpow_neg, hr]

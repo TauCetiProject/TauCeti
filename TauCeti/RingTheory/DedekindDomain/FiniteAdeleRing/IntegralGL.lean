@@ -65,6 +65,8 @@ These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
   by inclusion is projection of the adelic matrix.
 * `IsDedekindDomain.FiniteAdeleRing.mem_range_integralGL_iff_forall_place`: membership in the
   image of `integralGL` is equivalent to integrality of every local component.
+* `IsDedekindDomain.FiniteAdeleRing.map_integralGL_eq_iInf`: a subgroup of `GL_n(Ô)` cut out by
+  conditions at the finite places is a product of local subgroups.
 * `IsDedekindDomain.FiniteAdeleRing.integralGLResiduePi`: reduction of integral matrices at
   a family of finite places.
 * `IsDedekindDomain.FiniteAdeleRing.eventually_map_proj_mem_range`: the component at `v` of a
@@ -77,6 +79,7 @@ These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
   local integral matrices in `∏_v GL_n(𝒪_v)` into a global matrix in the range of `integralGL`.
 * `IsDedekindDomain.FiniteAdeleRing.det_integralGL`,
   `IsDedekindDomain.FiniteAdeleRing.map_det_map_integralGL`: compatibility with determinants.
+* `IsDedekindDomain.FiniteAdeleRing.map_det_range_integralGL`: `det GL_n(Ô) = Ô^×` for `n ≥ 1`.
 * `Matrix.GeneralLinearGroup.IsSaturating.valued_det_apply_eq_one_of_forall_mem`: the determinant
   of a saturating matrix of `g` is a local unit at every place where `g` is integral.
 * `IsDedekindDomain.HeightOneSpectrum.mem_range_map_adicCompletionIntegers_iff_valued_det_eq_one`:
@@ -171,6 +174,15 @@ theorem map_det_map_integralGL (H : Subgroup (GL ι (integralAdeles R K))) :
   rw [Subgroup.map_map, Subgroup.map_map]
   congr 1
   exact MonoidHom.ext fun g ↦ det_integralGL g
+
+variable (K ι) in
+/-- **`det GL_n(Ô) = Ô^×`** for `n ≥ 1`: the determinants of the integral matrices are the
+everywhere-integral units. -/
+theorem map_det_range_integralGL [Nonempty ι] :
+    (integralGL K ι (R := R)).range.map Matrix.GeneralLinearGroup.det = integralUnits R K := by
+  rw [MonoidHom.range_eq_map, map_det_map_integralGL,
+    Subgroup.map_top_of_surjective _ Matrix.GeneralLinearGroup.det_surjective,
+    ← MonoidHom.range_eq_map, range_units_map_val_eq_integralUnits]
 
 variable (K ι) in
 /-- The inclusion `GL_n(Ô) → GL_n(𝔸_f)` is injective. -/
@@ -296,6 +308,34 @@ theorem mem_range_integralGL_iff_forall_place {g : GL ι (FiniteAdeleRing R K)} 
         ValuationSubring.mem_toSubring] using (he v).1 i j
     · simpa only [← map_inv, GeneralLinearGroup.map_apply, RingHom.coe_coe, proj_apply,
         ValuationSubring.mem_toSubring] using (he v).2 i j
+
+/-- **Subgroups of `GL_n(Ô)` given by local conditions are products.** If membership in
+`H ≤ GL_n(Ô)` means that the component at every finite place `v` lies in `H_v ≤ GL_n(𝒪_v)`, then
+the image of `H` in `GL_n(𝔸_f)` is the product `∏_v H_v` of the images of the `H_v`. -/
+theorem map_integralGL_eq_iInf {H : Subgroup (GL ι (integralAdeles R K))}
+    {H' : ∀ v : HeightOneSpectrum R, Subgroup (GL ι (v.adicCompletionIntegers K))}
+    (hH : ∀ h, h ∈ H ↔ ∀ v, GeneralLinearGroup.map (integralProj K v) h ∈ H' v) :
+    H.map (integralGL K ι) =
+      ⨅ v, ((H' v).map (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype)).comap
+        (GeneralLinearGroup.map (proj K v : 𝔸ᶠ[R, K] →+* v.adicCompletion K)) := by
+  ext g
+  simp only [Subgroup.mem_iInf, Subgroup.mem_comap]
+  -- both sides are contained in `GL_n(Ô)`, where membership is the hypothesis `hH`
+  have key (h : GL ι (integralAdeles R K)) : integralGL K ι h ∈ H.map (integralGL K ι) ↔
+      ∀ v, GeneralLinearGroup.map (proj K v : 𝔸ᶠ[R, K] →+* v.adicCompletion K)
+        (integralGL K ι h) ∈
+          (H' v).map (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype) := by
+    rw [Subgroup.mem_map_iff_mem (integralGL_injective K ι), hH]
+    refine forall_congr' fun v ↦ ?_
+    rw [← map_subtype_map_integralProj,
+      Subgroup.mem_map_iff_mem (GeneralLinearGroup.map_injective Subtype.val_injective)]
+  constructor
+  · rintro ⟨h, hh, rfl⟩
+    exact (key h).1 ⟨h, hh, rfl⟩
+  · intro h
+    obtain ⟨h', rfl⟩ := mem_range_integralGL_iff_forall_place.2 fun v ↦
+      Subgroup.map_le_range _ _ (h v)
+    exact (key h').2 h
 
 variable (K ι) in
 /-- Reduce an integral adelic matrix at each place of the given family. -/

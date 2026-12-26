@@ -375,10 +375,11 @@ theorem weaklyAdmissible_joinBasepoints_iff :
 two generators are joined by a domain of the joined system exactly when they are joined by a
 domain of `H`: adding multiples of the domains of the components of the basepoints gives a domain
 with the same multiplicity at all the basepoints, which is a pullback. -/
-theorem exists_isDomainBetween_joinBasepoints_iff [Finite Basepoint]
+theorem exists_isDomainBetween_joinBasepoints_iff
     (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
     {x y : H.Generator} :
     (∃ D, H.joinBasepoints.IsDomainBetween x y D) ↔ ∃ D, H.IsDomainBetween x y D := by
+  have := H.finite_basepoint (basepoint_injective_of_sameAlphaComponent hz)
   have := Fintype.ofFinite Basepoint
   refine ⟨fun ⟨D, hD⟩ => ⟨_, (isDomainBetween_mapRegion_iff _ _ _).1 hD⟩, fun ⟨D, hD⟩ => ?_⟩
   obtain ⟨D', hD'⟩ := H.exists_comp_joinRegion_eq_sub_sum_smul_alphaComponentDomain hz D
@@ -546,7 +547,7 @@ theorem coe_relativeGrading_joinBasepoints [Fintype Basepoint] {χ : Region → 
     (x y : H.Generator) :
     (H.joinBasepoints.relativeGrading (H.joinedEuler χ) x y : ℚ ⧸ H.periodicMaslovIndices χ x) =
       H.relativeGrading χ x y := by
-  have hinj : Injective H.basepoint := fun z z' h => hz z z' (h ▸ SameAlphaComponent.refl _)
+  have hinj : Injective H.basepoint := basepoint_injective_of_sameAlphaComponent hz
   by_cases hxy : ∃ D, H.IsDomainBetween x y D
   · obtain ⟨D', hD'⟩ := (H.exists_isDomainBetween_joinBasepoints_iff hz).2 hxy
     have h := hD'.coe_relativeGrading_eq

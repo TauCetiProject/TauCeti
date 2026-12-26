@@ -53,7 +53,9 @@ Precomposing a smooth sphere `v` with a smooth map `f` of the Riemann sphere to 
 its area by the mapping degree of `f` (`TauCeti.SmoothTwoForm.sphereIntegral_comp_eq_degree_mul`),
 by the degree formula `∫ f^* β = deg(f) ∫ β` applied to `β = v^* form`. For a holomorphic `f` the
 degree is the number of preimages of a point counted with multiplicities
-(`MDifferentiable.degree_reindex_complexManifoldOrientation_of_ne`).
+(`MDifferentiable.degree_reindex_complexManifoldOrientation_of_ne`). In particular a Möbius
+reparametrization `v ∘ (g • ·)`, `g ∈ PSL(2, ℂ)`, has the area of `v`
+(`TauCeti.SmoothTwoForm.sphereIntegral_comp_smul`).
 
 Let `a` bound from below the areas of the nonconstant pseudoholomorphic spheres, for instance
 `a = σ(A)` for a class `A` of minimal area among the classes of nonconstant `J`-spheres. Two
@@ -83,6 +85,8 @@ spheres is at most the total area (`TauCeti.mul_ncard_le_sum_sphereIntegral`).
   `f` times the area of `v`.
 * `TauCeti.SmoothTwoForm.sphereIntegral_comp_eq_degree_mul_of_mdifferentiable`: for a holomorphic
   `f`, the same with the analytic degree of `f`.
+* `TauCeti.SmoothTwoForm.sphereIntegral_comp_smul`: a Möbius reparametrization of a sphere
+  preserves its area.
 * `TauCeti.sphereIntegral_eq_sum_of_sum_sphereIntegral_lt`,
   `TauCeti.existsUnique_not_forall_eq_of_sum_sphereIntegral_lt`: in a family of pseudoholomorphic
   spheres of total area in `(0, 2 a)`, exactly one sphere is not constant, and it carries all the
@@ -102,7 +106,7 @@ public section
 noncomputable section
 
 open Module
-open scoped Manifold ContDiff TauCeti.ComplexManifold
+open scoped Manifold ContDiff MatrixGroups TauCeti.ComplexManifold
 
 namespace TauCeti
 
@@ -206,6 +210,19 @@ theorem sphereIntegral_comp_eq_degree_mul_of_mdifferentiable (hform : form.IsClo
     rw [degree_eq_zero_of_forall_eq (by simp) hc, h0, Int.cast_zero, Nat.cast_zero]
   · push Not at hc
     rw [hf.degree_reindex_complexManifoldOrientation_of_ne hc, Int.cast_natCast]
+
+/-- **A Möbius reparametrization preserves the area of a sphere.** For a closed two-form `form` and
+a smooth map `v : OnePoint ℂ → X`, the integral of `form` over the class of `v ∘ (g • ·)` is that
+over the class of `v`, for `g ∈ PSL(2, ℂ)`: the map `g • ·` has degree one. -/
+theorem sphereIntegral_comp_smul (hform : form.IsClosed) {v : OnePoint ℂ → X}
+    (hv : ContMDiff 𝓘(ℝ, ℂ) I ∞ v) (g : PSL(2, ℂ)) :
+    sphereIntegral form.val ((v ∘ (g • ·)) OnePoint.infty) (HomotopyGroup.map
+        ⟨v ∘ (g • ·), (hv.comp (contMDiff_const_smul g)).continuous⟩ rfl ⟦riemannSphereSquare⟧) =
+      sphereIntegral form.val (v OnePoint.infty)
+        (HomotopyGroup.map ⟨v, hv.continuous⟩ rfl ⟦riemannSphereSquare⟧) := by
+  rw [sphereIntegral_comp_eq_degree_mul hform hv (contMDiff_const_smul g),
+    Matrix.ProjectiveSpecialLinearGroup.degree_reindex_complexManifoldOrientation_smul,
+    Int.cast_one, one_mul]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace X] [T2Space X] in
 /-- In the affine coordinate `z` of the Riemann sphere, the pullback `u^* form` of a two-form along

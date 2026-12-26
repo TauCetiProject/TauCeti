@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Algebra.Support
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Supports inside an open interval and a strip
@@ -31,6 +33,8 @@ neighbourhood of `0`.
 
 ## Main results
 
+* `ContinuousOn.pos_of_tsupport_subset_Icc_mul_exp_of_ne_zero`: a nonzero function continuous on
+  `(0, ∞)` with closed support in `[b, b exp a]`, `b > 0`, forces `a > 0`.
 * `TauCeti.exists_lt_tsupport_subset_Ioo`: the support shrinks to `(0, R')` with `R' < R`.
 * `TauCeti.eventuallyEq_zero_of_forall_notMem_Ioo_of_fst_notMem_Icc`: a function on `ℝ × X`
   vanishing for `s ∉ (a, b)` vanishes near every point whose first coordinate is outside `[a, b]`.
@@ -59,6 +63,15 @@ open Metric Set
 open scoped Topology
 
 variable {R : ℝ} {F : Type*} [Zero F]
+
+/-- A nonzero function continuous on `(0, ∞)`, with values in a T₁ space and closed support in
+`[b, b exp a]` with `b > 0`, has `a > 0`. -/
+theorem _root_.ContinuousOn.pos_of_tsupport_subset_Icc_mul_exp_of_ne_zero [TopologicalSpace F]
+    [T1Space F] {g : ℝ → F} {a b : ℝ} (hg : ContinuousOn g (Ioi 0)) (hb : 0 < b)
+    (hs : tsupport g ⊆ Icc b (b * Real.exp a)) (hne : g ≠ 0) : 0 < a := by
+  have hcont := hg.continuous_of_tsupport_subset isOpen_Ioi (fun _ ht ↦ hb.trans_le (hs ht).1)
+  exact Real.one_lt_exp_iff.mp ((lt_mul_iff_one_lt_right hb).mp
+    (hcont.lt_of_support_subset_Icc_of_ne_zero ((subset_tsupport g).trans hs) hne))
 
 /-- A test function `ψ` supported in `(0, R)` is supported in some `(0, R')` with `R' < R`. -/
 lemma exists_lt_tsupport_subset_Ioo (hR : 0 < R) {ψ : ℝ → F}

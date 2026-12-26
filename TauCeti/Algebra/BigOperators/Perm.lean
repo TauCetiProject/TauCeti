@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Data.Fintype.Perm
+public import Mathlib.Data.Fintype.Pi
 public import Mathlib.GroupTheory.Perm.Support.Finset.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 
@@ -23,6 +24,9 @@ sum `|Perm α| • ∑ a, f a`. Finally, weighting each permutation by `x` to th
 moves, the total weight is at most `(1 + n x) ^ n` for `n = |α|` and `x ≥ 0`
 (`Equiv.Perm.sum_pow_card_supportFinset_le`).
 
+A product over all maps `α → α` whose factors are `1` at the maps that are not bijective is the
+product over the permutations of `α` (`Fintype.prod_eq_prod_perm`).
+
 ## Main results
 
 * `Equiv.Perm.prod_apply_eq_prod_apply`, `Equiv.Perm.sum_apply_eq_sum_apply`:
@@ -34,6 +38,8 @@ moves, the total weight is at most `(1 + n x) ^ n` for `n = |α|` and `x ≥ 0`
   unique roots (`HasUniqueRoots`) or unique division (`HasUniqueDiv`).
 * `Equiv.Perm.sum_pow_card_supportFinset_le`: `∑ σ, x ^ σ.supportFinset.card ≤ (1 + n x) ^ n`
   for `0 ≤ x`, where `n = |α|`.
+* `Fintype.prod_eq_prod_perm`, `Fintype.sum_eq_sum_perm`: `∏ g : α → α, F g = ∏ σ : Perm α, F σ`
+  if `F g = 1` for every `g` that is not bijective, and the additive version with `F g = 0`.
 -/
 
 public section
@@ -115,3 +121,15 @@ theorem sum_pow_card_supportFinset_le {R : Type*} [CommSemiring R] [PartialOrder
     _ = (1 + Fintype.card α * x) ^ Fintype.card α := by rw [Finset.prod_const, Finset.card_univ]
 
 end Equiv.Perm
+
+/-- If `F g = 1` for every map `g : α → α` that is not bijective, the product of `F` over all maps
+`α → α` is its product over the permutations of `α`. -/
+@[to_additive /-- If `F g = 0` for every map `g : α → α` that is not bijective, the sum of `F` over
+all maps `α → α` is its sum over the permutations of `α`. -/]
+theorem Fintype.prod_eq_prod_perm {α M : Type*} [Fintype α] [DecidableEq α] [CommMonoid M]
+    (F : (α → α) → M) (hF : ∀ g, ¬Function.Bijective g → F g = 1) :
+    ∏ g, F g = ∏ σ : Equiv.Perm α, F σ :=
+  (Fintype.prod_of_injective (fun σ : Equiv.Perm α ↦ (σ : α → α)) Equiv.coe_fn_injective
+    (fun σ ↦ F σ) F
+    (fun g hg ↦ hF g fun hb ↦ hg ⟨Equiv.ofBijective g hb, Equiv.coe_ofBijective g hb⟩)
+    fun _ ↦ rfl).symm

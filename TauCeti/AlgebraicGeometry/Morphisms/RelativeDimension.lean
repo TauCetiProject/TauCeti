@@ -426,6 +426,12 @@ theorem coheight_le_of_relativeDimensionLE_of_field {K : Type u} [Field K]
   exact_mod_cast (coheight_le_topologicalKrullDim x).trans
     ((relativeDimensionLE_iff_of_field f).mp inferInstance)
 
+/-- A bound on the coheight of every point bounds the relative dimension over a field. -/
+theorem relativeDimensionLE_of_forall_coheight_le_of_field {K : Type u} [Field K]
+    (f : X ⟶ Spec (.of K)) (h : ∀ x : X, Order.coheight x ≤ d) : RelativeDimensionLE d f :=
+  (relativeDimensionLE_iff_of_field f).mpr (by
+    exact_mod_cast TauCeti.topologicalKrullDim_le_of_forall_coheight_le h)
+
 /-- A codimension-one point of a scheme of dimension at most one over a field is closed. -/
 theorem CodimensionOnePoint.isClosed_singleton_of_relativeDimensionLE {K : Type u} [Field K]
     (x : CodimensionOnePoint X) (f : X ⟶ Spec (.of K)) [RelativeDimensionLE 1 f] :

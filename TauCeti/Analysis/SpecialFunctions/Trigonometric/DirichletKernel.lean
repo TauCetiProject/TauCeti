@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
 /-!
@@ -25,11 +27,20 @@ bound, since `sin(t/2) ≤ t/2`, and an upper bound up to the constant `π²/24`
 `1/sin x - 1/x ≤ π²/24` on `(0, π/2]`. Integrated, these comparisons give the logarithmic growth
 of the `L¹` norm of `D_n`.
 
+The Dirichlet kernel also expresses the product of the cotangent kernel with a sine:
+`cot(t/2) sin((n + 1) t) = D_n(t) + cos((n + 1) t)` wherever `sin(t/2) ≠ 0`. Since `D_n` has
+integral `π` over `[0, π]`, this gives `∫₀^π cot(t/2) sin(m t) dt = π sign m` for every integer
+`m`; the integrand is bounded, although `cot(t/2)` has a pole at `0`.
+
 ## Main results
 
 * `TauCeti.sin_half_mul_dirichletKernel`: `sin(t/2) D_n(t) = sin((n + 1/2) t)`.
 * `TauCeti.dirichletKernel_sub_add_dirichletKernel_add`:
   `D_n(θ - φ) + D_n(θ + φ) = 2 + 4 ∑_{k=1}^{n} cos kθ cos kφ`.
+* `TauCeti.integral_dirichletKernel`: `∫₀^π D_n(t) dt = π`.
+* `TauCeti.cot_half_mul_sin_eq_dirichletKernel_add_cos`:
+  `cot(t/2) sin((n + 1) t) = D_n(t) + cos((n + 1) t)` wherever `sin(t/2) ≠ 0`.
+* `TauCeti.integral_cot_half_mul_sin_intCast_mul`: `∫₀^π cot(t/2) sin(m t) dt = π sign m`.
 * `TauCeti.mul_abs_sinc_le_abs_dirichletKernel`,
   `TauCeti.abs_dirichletKernel_le_mul_abs_sinc_add`: for `t ∈ [0, π]`,
   `(2n + 1) |sinc((n + 1/2) t)| ≤ |D_n(t)| ≤ (2n + 1) |sinc((n + 1/2) t)| + π²/24`.
@@ -38,6 +49,9 @@ of the `L¹` norm of `D_n`.
 
 * R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Springer, 1993, Chapter 2, §1.
 * L. N. Trefethen, *Approximation Theory and Approximation Practice*, SIAM, 2013, Chapter 15.
+
+The integral of the kernel and the cotangent integrals are adapted from the closed Tau Ceti PR
+#62527 by bjbraams (<https://github.com/TauCetiProject/TauCeti/pull/62527>).
 -/
 
 public section
@@ -161,5 +175,74 @@ theorem abs_dirichletKernel_le_mul_abs_sinc_add (n : ℕ) {t : ℝ} (ht₀ : 0 �
       rw [mul_add]
       gcongr
       exact mul_le_of_le_one_left (by positivity) hs₁
+
+/-- The Dirichlet kernel has integral `π` over `[0, π]`: the cosine terms integrate to `0`. -/
+theorem integral_dirichletKernel (n : ℕ) : ∫ t in (0 : ℝ)..π, dirichletKernel n t = π := by
+  simp_rw [dirichletKernel_def]
+  rw [intervalIntegral.integral_add intervalIntegrable_const
+      ((by fun_prop : Continuous _).intervalIntegrable _ _),
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_finsetSum
+      fun _ _ ↦ (by fun_prop : Continuous _).intervalIntegrable _ _]
+  have h (k : ℕ) (hk : k ∈ Finset.Icc 1 n) : ∫ t in (0 : ℝ)..π, cos (k * t) = 0 := by
+    have hk0 : k ≠ 0 := by have := (Finset.mem_Icc.1 hk).1; omega
+    exact_mod_cast (integral_cos_int_mul k).trans (ite_eq_right (by omega))
+  simp [Finset.sum_eq_zero h]
+
+/-- **The cotangent kernel against a sine**: wherever `sin(t/2) ≠ 0`,
+`cot(t/2) sin((n + 1) t) = D_n(t) + cos((n + 1) t)`. -/
+theorem cot_half_mul_sin_eq_dirichletKernel_add_cos (n : ℕ) {t : ℝ} (ht : sin (t / 2) ≠ 0) :
+    cot (t / 2) * sin ((n + 1) * t) = dirichletKernel n t + cos ((n + 1) * t) := by
+  have h := sin_half_mul_dirichletKernel n t
+  have hu : (n + 1) * t = (n + 1 / 2) * t + t / 2 := by ring
+  rw [cot_eq_cos_div_sin, hu, sin_add, cos_add, div_mul_eq_mul_div, div_eq_iff ht]
+  linear_combination sin ((n + 1 / 2) * t) * sin_sq_add_cos_sq (t / 2) - h
+
+/-- On `(0, π]`, where `sin(t/2) > 0`, the function `cot(t/2) sin((n + 1) t)` agrees with the
+continuous function `D_n(t) + cos((n + 1) t)`. -/
+private theorem eqOn_cot_half_mul_sin (n : ℕ) :
+    Set.EqOn (fun t ↦ cot (t / 2) * sin ((n + 1) * t))
+      (fun t ↦ dirichletKernel n t + cos ((n + 1) * t)) (Set.uIoc 0 π) := fun t ht ↦ by
+  rw [Set.uIoc_of_le pi_pos.le] at ht
+  exact cot_half_mul_sin_eq_dirichletKernel_add_cos n
+    (sin_pos_of_pos_of_lt_pi (by linarith [ht.1]) (by linarith [ht.2, pi_pos])).ne'
+
+/-- The bounded function `cot(t/2) sin(m t)` is interval integrable on `[0, π]` for every integer
+`m`. -/
+theorem intervalIntegrable_cot_half_mul_sin_intCast_mul (m : ℤ) :
+    IntervalIntegrable (fun t ↦ cot (t / 2) * sin (m * t)) MeasureTheory.volume 0 π := by
+  have hnat (n : ℕ) :
+      IntervalIntegrable (fun t ↦ cot (t / 2) * sin (((n : ℤ) : ℝ) * t))
+        MeasureTheory.volume 0 π := by
+    rcases n with _ | n
+    · simp
+    · push_cast
+      exact ((by fun_prop : Continuous fun t ↦ dirichletKernel n t + cos ((n + 1) * t))
+        |>.intervalIntegrable 0 π).congr (eqOn_cot_half_mul_sin n).symm
+  rcases Int.eq_nat_or_neg m with ⟨n, rfl | rfl⟩
+  · exact hnat n
+  · simpa only [Int.cast_neg, neg_mul, sin_neg, mul_neg, Pi.neg_def] using (hnat n).neg
+
+/-- `∫₀^π cot(t/2) sin(m t) dt = π sign m` for every integer `m`. -/
+theorem integral_cot_half_mul_sin_intCast_mul (m : ℤ) :
+    ∫ t in (0 : ℝ)..π, cot (t / 2) * sin (m * t) = π * m.sign := by
+  have hnat (n : ℕ) :
+      ∫ t in (0 : ℝ)..π, cot (t / 2) * sin (((n : ℤ) : ℝ) * t) = π * (n : ℤ).sign := by
+    rcases n with _ | n
+    · simp
+    have hc : ∫ t in (0 : ℝ)..π, cos ((n + 1) * t) = 0 := by
+      exact_mod_cast (integral_cos_int_mul (n + 1)).trans (ite_eq_right (by omega))
+    push_cast
+    rw [intervalIntegral.integral_congr_ae (MeasureTheory.ae_of_all _ fun t ht ↦
+        eqOn_cot_half_mul_sin n ht), intervalIntegral.integral_add
+        ((continuous_dirichletKernel n).intervalIntegrable _ _)
+        ((by fun_prop : Continuous fun t ↦ cos ((n + 1) * t)).intervalIntegrable _ _),
+      integral_dirichletKernel, hc]
+    norm_cast
+    rw [Int.sign_natCast_of_ne_zero (by omega : n + 1 ≠ 0)]
+    simp
+  rcases Int.eq_nat_or_neg m with ⟨n, rfl | rfl⟩
+  · exact hnat n
+  · simp only [Int.cast_neg, neg_mul, sin_neg, mul_neg, intervalIntegral.integral_neg, hnat,
+      Int.sign_neg, Int.cast_neg]
 
 end TauCeti

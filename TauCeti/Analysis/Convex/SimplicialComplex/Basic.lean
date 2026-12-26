@@ -16,8 +16,9 @@ Points of faces are vertices, the vertex set is monotone under inclusion of comp
 finite when the face set is. If every point of a set `A` in the underlying space is a vertex, as for
 a full lattice triangulation and its lattice, a face with vertices in `A` contains no other points
 of `A` (`Geometry.SimplicialComplex.convexHull_inter_eq_of_inter_subset_vertices`). The underlying
-space is compact for a finite face set, and closed when its closed simplices form a locally finite
-family.
+space lies in the affine span of the vertices, so its `vectorSpan` is finite-dimensional when there
+are finitely many of them. It is compact for a finite face set, and closed when its closed simplices
+form a locally finite family.
 -/
 
 public section
@@ -51,6 +52,22 @@ theorem convexHull_inter_eq_of_inter_subset_vertices {A : Set E} (hK : K.space �
     (fun _ hx => (K.vertex_mem_convexHull_iff
       (hK ⟨K.convexHull_subset_space hs hx.1, hx.2⟩) hs).1 hx.1)
     fun _ hx => ⟨subset_convexHull 𝕜 _ hx, hsA hx⟩
+
+/-- The underlying space of a geometric complex lies in the affine span of its vertices. -/
+theorem space_subset_affineSpan_vertices : K.space ⊆ affineSpan 𝕜 K.vertices := fun x hx => by
+  obtain ⟨s, hs, hxs⟩ := mem_space_iff.1 hx
+  exact affineSpan_mono 𝕜 (fun _ hy => mem_vertices_of_mem_faces hs hy)
+    (convexHull_subset_affineSpan _ hxs)
+
+/-- The underlying space of a geometric complex with finitely many vertices spans a
+finite-dimensional space of directions. -/
+theorem finiteDimensional_vectorSpan_space {𝕜 E : Type*} [DivisionRing 𝕜] [PartialOrder 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] {K : SimplicialComplex 𝕜 E} (hK : K.vertices.Finite) :
+    FiniteDimensional 𝕜 (vectorSpan 𝕜 K.space) := by
+  have := finite_vectorSpan_of_finite 𝕜 hK
+  refine Submodule.finiteDimensional_of_le (S₂ := vectorSpan 𝕜 K.vertices) ?_
+  simpa only [direction_affineSpan] using
+    AffineSubspace.direction_le (affineSpan_le.2 K.space_subset_affineSpan_vertices)
 
 /-- The underlying space of a geometric complex with finitely many faces is compact. -/
 theorem isCompact_space_of_finite {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜]

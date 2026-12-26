@@ -9,7 +9,7 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.Combinatorics.Enumerative.Pentagonal.PowerSeries
 public import TauCeti.RingTheory.Polynomial.RogersRamanujan
-public import TauCeti.RingTheory.PowerSeries.Jet
+public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 import TauCeti.RingTheory.QCalculus.FormalProduct
 import TauCeti.RingTheory.QCalculus.Jet
 

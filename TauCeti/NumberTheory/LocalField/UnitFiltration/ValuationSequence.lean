@@ -46,28 +46,13 @@ open CategoryTheory Limits ValuativeRel
 
 namespace TauCeti
 
-variable (K L : Type) [Field K] [ValuativeRel K] [TopologicalSpace K]
-  [IsNonarchimedeanLocalField K] [Field L] [ValuativeRel L] [TopologicalSpace L]
-  [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L] [Module.Finite K L]
+section Valuation
 
-/-- On the valuation-zero units of a Galois extension, the representation norm of `Gal(L/K)` is
-the field norm. -/
-theorem coe_norm_unitFiltrationZero [IsGalois K L]
-    (x : Rep.ofMulDistribMulAction (L ≃ₐ[K] L) (unitFiltration L 0)) :
-    (((Rep.toAdditive
-        ((Rep.ofMulDistribMulAction (L ≃ₐ[K] L) (unitFiltration L 0)).norm.asHom.hom x)).toMul :
-          Lˣ) : L) =
-      algebraMap K L (Algebra.norm K (((Rep.toAdditive x).toMul : Lˣ) : L)) := by
-  -- Compare in `Lˣ`, where the representation norm is the field norm.
-  have hc := congr($(Rep.norm_comm (unitFiltrationZeroIncl K L)).hom x)
-  simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_apply] at hc
-  rw [unitFiltrationZeroIncl_apply K L x, unitFiltrationZeroIncl_apply K L
-    ((Rep.ofMulDistribMulAction (L ≃ₐ[K] L) (unitFiltration L 0)).norm.asHom.hom x)] at hc
-  rw [← groupCohomology.norm_ofAlgebraAutOnUnits_eq]
-  exact congr(((Additive.toMul (Rep.toAdditive $hc.symm) : Lˣ) : L))
+variable (K : Type*) (L : Type) [CommSemiring K] [Field L] [ValuativeRel L] [TopologicalSpace L]
+  [IsNonarchimedeanLocalField L] [Algebra K L]
 
-/-- Normalized valuation as a morphism from the multiplicative Galois representation to the
-trivial integral representation. -/
+/-- Normalized valuation as a morphism for the action of the group of `K`-algebra
+automorphisms on the units, with trivial action on the integers. -/
 def unitsValuationHom : Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ ⟶ Rep.trivial ℤ (L ≃ₐ[K] L) ℤ :=
   Rep.ofHom <| LinearMap.intertwiningMap_of_isIntertwiningMap _ _
     (normalizedValuation L).toAdditiveLeft.toIntLinearMap fun σ x ↦ by
@@ -89,6 +74,28 @@ theorem unitsValuationHom_eq_zero_iff (x : Rep.ofMulDistribMulAction (L ≃ₐ[K
     (unitsValuationHom K L).hom x = 0 ↔ (Rep.toAdditive x).toMul ∈ unitFiltration L 0 := by
   rw [unitsValuationHom_apply, toAdd_eq_zero, ← MonoidHom.mem_ker,
     ker_normalizedValuation]
+
+end Valuation
+
+variable (K L : Type) [Field K] [ValuativeRel K] [TopologicalSpace K]
+  [IsNonarchimedeanLocalField K] [Field L] [ValuativeRel L] [TopologicalSpace L]
+  [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L] [Module.Finite K L]
+
+/-- On the valuation-zero units of a Galois extension, the representation norm of `Gal(L/K)` is
+the field norm. -/
+theorem coe_norm_unitFiltrationZero [IsGalois K L]
+    (x : Rep.ofMulDistribMulAction (L ≃ₐ[K] L) (unitFiltration L 0)) :
+    (((Rep.toAdditive
+        ((Rep.ofMulDistribMulAction (L ≃ₐ[K] L) (unitFiltration L 0)).norm.asHom.hom x)).toMul :
+          Lˣ) : L) =
+      algebraMap K L (Algebra.norm K (((Rep.toAdditive x).toMul : Lˣ) : L)) := by
+  -- Compare in `Lˣ`, where the representation norm is the field norm.
+  have hc := congr($(Rep.norm_comm (unitFiltrationZeroIncl K L)).hom x)
+  simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_apply] at hc
+  rw [unitFiltrationZeroIncl_apply K L x, unitFiltrationZeroIncl_apply K L
+    ((Rep.ofMulDistribMulAction (L ≃ₐ[K] L) (unitFiltration L 0)).norm.asHom.hom x)] at hc
+  rw [← groupCohomology.norm_ofAlgebraAutOnUnits_eq]
+  exact congr(((Additive.toMul (Rep.toAdditive $hc.symm) : Lˣ) : L))
 
 /-- The inclusion of valuation-zero units followed by normalized valuation vanishes. -/
 @[reassoc (attr := simp)]
