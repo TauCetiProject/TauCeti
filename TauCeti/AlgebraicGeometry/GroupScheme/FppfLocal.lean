@@ -24,6 +24,9 @@ This file proves the formal properties of this construction, for an arbitrary su
 
 * `TauCeti.GroupScheme.exists_cover_of_mem`: if `G` satisfies `P`, it does so fppf-locally,
   over the trivial cover.
+* `TauCeti.GroupScheme.exists_cover_of_finite_baseChange`: over a field `k`, if `G` satisfies `P`
+  after base change to a finite extension `L` of `k`, it does so fppf-locally, over the cover
+  `Spec L ⟶ Spec k`.
 * `TauCeti.GroupScheme.prop_of_baseChange_of_comp_eq_id`: `G` satisfies `P` if it does after
   base change along a morphism with a section.
 * `TauCeti.GroupScheme.exists_cover_iff_of_isAlgClosed`: over an algebraically closed field,
@@ -57,6 +60,22 @@ theorem exists_cover_of_mem {G : Grp (Over S)} (hG : P G) :
       ∀ i, P ((Over.pullback (𝒰.f i)).mapGrp.obj G) :=
   ⟨Scheme.Hom.cover (P := (@Flat ⊓ @LocallyOfFinitePresentation : MorphismProperty Scheme.{u}))
     (𝟙 S) ⟨inferInstance, inferInstance⟩, fun _ ↦ hbc _ hG⟩
+
+/-- Let `L` be a finite extension of a field `k`. A predicate holding for the base change of a
+group scheme `G` over `Spec k` to `Spec L` holds after base change to the members of an fppf cover
+of `Spec k`, the single morphism `Spec L ⟶ Spec k`. -/
+theorem exists_cover_of_finite_baseChange {k : Type u} [Field k] (L : Type u) [Field L]
+    [Algebra k L] [FiniteDimensional k L] {G : Grp (Over (Spec (.of k)))}
+    (hG : P ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap k L)))).mapGrp.obj G)) :
+    ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage (Spec (.of k)),
+      ∀ i, P ((Over.pullback (𝒰.f i)).mapGrp.obj G) := by
+  let f : Spec (.of L) ⟶ Spec (.of k) := Spec.map (CommRingCat.ofHom (algebraMap k L))
+  have : IsFinite f := (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr inferInstance)
+  have hf : LocallyOfFinitePresentation f :=
+    LocallyOfFinitePresentation.iff_locallyOfFiniteType.mpr inferInstance
+  exact ⟨Scheme.Hom.cover
+    (P := (@Flat ⊓ @LocallyOfFinitePresentation : MorphismProperty Scheme.{u})) f
+    ⟨inferInstance, hf⟩, fun _ ↦ hG⟩
 
 include hiso hbc in
 /-- Let `P` be invariant under isomorphism and stable under base change. If `f : T ⟶ S` has a
