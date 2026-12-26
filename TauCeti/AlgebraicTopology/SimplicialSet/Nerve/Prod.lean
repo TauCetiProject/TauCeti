@@ -70,15 +70,7 @@ with the product of the nerve map and the identity of a nerve. -/
 lemma prodIso_hom_whiskerRight {A B : Type u} [Category.{u} A] [Category.{u} B]
     (F : A ⥤ B) :
     (prodIso A D).hom ≫ nerveMap F ▷ nerve D =
-      nerveMap (F.prod (𝟭 D)) ≫ (prodIso B D).hom := by
-  ext : 1
-  · rw [Category.assoc, Category.assoc, prodIso_hom_fst, whiskerRight_fst,
-      prodIso_hom_fst_assoc, ← Functor.nerveMap_comp, ← Functor.nerveMap_comp]
-    -- Both composites apply F to the first coordinate.
-    rfl
-  · rw [Category.assoc, Category.assoc, prodIso_hom_snd, whiskerRight_snd,
-      prodIso_hom_snd, ← Functor.nerveMap_comp]
-    -- Both composites project to the second coordinate.
-    rfl
+      nerveMap (F.prod (𝟭 D)) ≫ (prodIso B D).hom :=
+  (prodComparison_natural_whiskerRight nerveFunctor.{u, u} (B := Cat.of D) F.toCatHom).symm
 
 end CategoryTheory.nerve

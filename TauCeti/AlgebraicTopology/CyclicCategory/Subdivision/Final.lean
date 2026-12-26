@@ -84,7 +84,8 @@ private lemma nerveMap_lifted_succ :
       nerveMap (Functor.diag Indices.{u}) ≫
       nerveMap ((lifted r).prod (𝟭 Indices.{u})) ≫
       nerveMap SimplexCategory.liftedOrdinalSumOp := by
-  rw [← Functor.nerveMap_comp, ← Functor.nerveMap_comp, lifted, succ r]
+  rw [← Functor.nerveMap_comp, ← Functor.nerveMap_comp, lifted, succ r,
+    SimplexCategory.liftedOrdinalSumOp_def]
   -- Both functors lower the input and lift the opposite ordinal sum of its two images.
   rfl
 
@@ -151,23 +152,28 @@ noncomputable def restrictCocone
 
 variable (h : SSet.uliftFunctor.map (nerveMap (simplexSubdivision r).op) ≫ Y = Z)
 
+lemma restrictCocone_def :
+    restrictCocone r Y h =
+      coslice.map (SSet.uliftFunctor.map (nerveMap (simplexSubdivision r).op)) (𝟙 C)
+        (by rw [Category.comp_id, h]) := (rfl)
+
 /-- Restriction leaves the vertex of a cocone unchanged. -/
 @[reassoc]
 lemma restrictCocone_π :
     restrictCocone r Y h ≫ coslice.π Z = coslice.π Y := by
-  rw [restrictCocone, coslice.map_π, Category.comp_id]
+  rw [restrictCocone_def, coslice.map_π, Category.comp_id]
 
 /-- Geometric realization of any simplicial diagram is preserved and reflected by
 edgewise subdivision. -/
 theorem isColimit_restrictCocone_iff [Quasicategory C] (c : (coslice Y) _⦋0⦌) :
     coslice.IsColimit Z ((restrictCocone r Y h).app _ c) ↔ coslice.IsColimit Y c := by
-  rw [restrictCocone, coslice.isColimit_map_iff_of_isFinal
+  rw [restrictCocone_def, coslice.isColimit_map_iff_of_isFinal
     (isFinal_uliftFunctor_map_nerveMap_op r)]
 
 /-- There exists a comparison of a realizing cocone on the subdivision with the
 restriction of a realizing cocone on the original diagram. Every such comparison
 induces an equivalence on vertices. -/
-theorem comparison_of_isColimit [Quasicategory C]
+theorem nonempty_edge_and_isEquivalence_of_isColimit [Quasicategory C]
     {c : (coslice Y) _⦋0⦌} {d : (coslice Z) _⦋0⦌}
     (hc : coslice.IsColimit Y c) (hd : coslice.IsColimit Z d) :
     Nonempty ((coslice Z).Edge d ((restrictCocone r Y h).app _ c)) ∧
@@ -180,7 +186,7 @@ variable (X : SSet.uliftFunctor.obj (nerve CyclicCategoryᵒᵖ) ⟶ C)
 
 /-- The simplicial diagram underlying a subdivided cyclic diagram is the subdivision
 of its underlying simplicial diagram. -/
-lemma subdivision_underlying :
+lemma nerveMap_fromSimplex_comp_subdivision :
     SSet.uliftFunctor.map (nerveMap (simplexSubdivision r).op) ≫
         SSet.uliftFunctor.map (nerveMap CyclicCategory.fromSimplex.op) ≫ X =
       SSet.uliftFunctor.map (nerveMap (CyclicCover.fromSimplex r).op) ≫
@@ -193,14 +199,17 @@ lemma subdivision_underlying :
 /-- **Nikolaus–Scholze, Proposition B.19**, underlying comparison. For a cyclic
 diagram, comparison edges from a realizing cocone of the subdivision to the restricted
 realizing cocone exist and all induce equivalences on vertices. -/
-theorem comparison_of_isColimit_cyclic [Quasicategory C]
+theorem nonempty_edge_and_isEquivalence_of_isColimit_cyclic [Quasicategory C]
     {c : (coslice (SSet.uliftFunctor.map (nerveMap CyclicCategory.fromSimplex.op) ≫ X)) _⦋0⦌}
     {d : (coslice (SSet.uliftFunctor.map (nerveMap (CyclicCover.fromSimplex r).op) ≫
       SSet.uliftFunctor.map (nerveMap (CyclicCover.subdivision r).op) ≫ X)) _⦋0⦌}
     (hc : coslice.IsColimit _ c) (hd : coslice.IsColimit _ d) :
-    Nonempty ((coslice _).Edge d ((restrictCocone r _ (subdivision_underlying r X)).app _ c)) ∧
-      ∀ e : (coslice _).Edge d ((restrictCocone r _ (subdivision_underlying r X)).app _ c),
+    Nonempty ((coslice _).Edge d
+        ((restrictCocone r _ (nerveMap_fromSimplex_comp_subdivision r X)).app _ c)) ∧
+      ∀ e : (coslice _).Edge d
+        ((restrictCocone r _ (nerveMap_fromSimplex_comp_subdivision r X)).app _ c),
         (e.map (coslice.π _)).IsEquivalence :=
-  comparison_of_isColimit r _ (subdivision_underlying r X) hc hd
+  nonempty_edge_and_isEquivalence_of_isColimit r _
+    (nerveMap_fromSimplex_comp_subdivision r X) hc hd
 
 end TauCeti.simplexSubdivision

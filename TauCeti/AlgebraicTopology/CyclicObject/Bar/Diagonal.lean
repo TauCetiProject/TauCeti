@@ -109,6 +109,7 @@ def diagonal :
 variable {M} {N : Type u} [Monoid N]
 
 /-- In each degree the diagonal repeats the tuple of entries. -/
+@[simp↓]
 lemma diagonal_app_apply (a : (CyclicCover r)ᵒᵖ) (x : Fin (a.unop.as.len + 1) → M) :
     (diagonal r M).app a x = repeatTuple r a.unop.as x :=
   rfl

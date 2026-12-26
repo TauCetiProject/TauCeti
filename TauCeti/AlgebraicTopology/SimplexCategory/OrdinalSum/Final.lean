@@ -27,7 +27,9 @@ open CategoryTheory CategoryTheory.Prod Opposite Simplicial AugmentedSimplexCate
 
 universe u
 
-namespace SimplexCategory
+namespace TauCeti.SimplexCategory
+
+open _root_.SimplexCategory
 
 noncomputable section
 
@@ -215,15 +217,18 @@ public theorem isFinal_nerveMap_ordinalSum_op : SSet.IsFinal (nerveMap ordinalSu
     (Zigzag.of_inv_hom (ordinalSum.forgetEnds t) (ordinalSum.keepEnds t))
 
 /-- Opposite ordinal sum on a pair of lifted simplex categories. -/
-@[expose]
 public noncomputable def liftedOrdinalSumOp :
     AsSmall.{u} SimplexCategoryᵒᵖ × AsSmall.{u} SimplexCategoryᵒᵖ ⥤
       AsSmall.{u} SimplexCategoryᵒᵖ :=
   AsSmall.down.prod AsSmall.down ⋙ (prodOpEquiv SimplexCategory SimplexCategory).inverse ⋙
     ordinalSum.op ⋙ AsSmall.up
 
-/-- The opposite ordinal sum is final on nerves in every universe. The contraction of the
-small comma category transports along the equivalence induced by forgetting universe lifts. -/
+public lemma liftedOrdinalSumOp_def :
+    liftedOrdinalSumOp.{u} =
+      AsSmall.down.prod AsSmall.down ⋙ (prodOpEquiv SimplexCategory SimplexCategory).inverse ⋙
+        ordinalSum.op ⋙ AsSmall.up := (rfl)
+
+/-- The opposite ordinal sum is final on nerves in every universe. -/
 public theorem isFinal_nerveMap_liftedOrdinalSumOp :
     SSet.IsFinal (nerveMap liftedOrdinalSumOp.{u}) := by
   rw [Functor.isFinal_nerveMap_iff]
@@ -247,4 +252,4 @@ public theorem isFinal_nerveMap_liftedOrdinalSumOp :
 
 end
 
-end SimplexCategory
+end TauCeti.SimplexCategory

@@ -72,6 +72,23 @@ variable (r : ℕ) [NeZero r]
 def subdivision : ConnesCyclicObject C ⥤ ((CyclicCover r)ᵒᵖ ⥤ C) :=
   (Functor.whiskeringLeft _ _ C).obj (CyclicCover.subdivision r).op
 
+@[simp]
+lemma subdivision_obj_obj (X : ConnesCyclicObject C) (a : (CyclicCover r)ᵒᵖ) :
+    ((subdivision r).obj X).obj a =
+      X.obj ((CyclicCover.subdivision r).op.obj a) := rfl
+
+@[simp]
+lemma subdivision_obj_map (X : ConnesCyclicObject C)
+    {a b : (CyclicCover r)ᵒᵖ} (f : a ⟶ b) :
+    ((subdivision r).obj X).map f =
+      X.map ((CyclicCover.subdivision r).op.map f) := rfl
+
+@[simp]
+lemma subdivision_map_app {X Y : ConnesCyclicObject C}
+    (f : X ⟶ Y) (a : (CyclicCover r)ᵒᵖ) :
+    ((subdivision r).map f).app a =
+      f.app ((CyclicCover.subdivision r).op.obj a) := rfl
+
 /-- One block rotation on the subdivision, induced by the deck generator. -/
 @[expose]
 def rotation (X : ConnesCyclicObject C) : (subdivision r).obj X ⟶ (subdivision r).obj X :=
@@ -110,6 +127,23 @@ lemma rotation_naturality {X Y : ConnesCyclicObject C} (f : X ⟶ Y) :
 def simplicialSubdivision : ConnesCyclicObject C ⥤ SimplicialObject C :=
   subdivision r ⋙ (Functor.whiskeringLeft _ _ C).obj (CyclicCover.fromSimplex r).op
 
+@[simp]
+lemma simplicialSubdivision_obj_obj (X : ConnesCyclicObject C) (a : SimplexCategoryᵒᵖ) :
+    ((simplicialSubdivision r).obj X).obj a =
+      X.obj (((CyclicCover.fromSimplex r) ⋙ CyclicCover.subdivision r).op.obj a) := rfl
+
+@[simp]
+lemma simplicialSubdivision_obj_map (X : ConnesCyclicObject C)
+    {a b : SimplexCategoryᵒᵖ} (f : a ⟶ b) :
+    ((simplicialSubdivision r).obj X).map f =
+      X.map (((CyclicCover.fromSimplex r) ⋙ CyclicCover.subdivision r).op.map f) := rfl
+
+@[simp]
+lemma simplicialSubdivision_map_app {X Y : ConnesCyclicObject C}
+    (f : X ⟶ Y) (a : SimplexCategoryᵒᵖ) :
+    ((simplicialSubdivision r).map f).app a =
+      f.app (((CyclicCover.fromSimplex r) ⋙ CyclicCover.subdivision r).op.obj a) := rfl
+
 /-- Subdividing and then restricting agrees with the ordinary `r`-fold simplicial
 subdivision of the underlying simplicial object. -/
 lemma simplicialSubdivision_eq :
@@ -129,6 +163,13 @@ def subdivisionWithAction :
 lemma subdivisionWithAction_comp_forget :
     subdivisionWithAction (C := C) r ⋙ Action.forget _ _ = simplicialSubdivision r := rfl
 
+/-- The simplicial action of any element is restriction of its deck transformation. -/
+lemma subdivisionWithAction_ρ (X : ConnesCyclicObject C) (k : Multiplicative (ZMod r)) :
+    (((subdivisionWithAction r).obj X).ρ k).asHom =
+      whiskerLeft (CyclicCover.fromSimplex r).op
+        (whiskerRight (NatTrans.op (CyclicCover.deckZMod r k.toAdd)) ((subdivision r).obj X)) :=
+  rfl
+
 /-- The simplicial action of the generator is the restriction of the rotation. -/
 lemma subdivisionWithAction_ρ_ofAdd_one (X : ConnesCyclicObject C) :
     (((subdivisionWithAction r).obj X).ρ (.ofAdd 1)).asHom =
@@ -146,6 +187,11 @@ to the `j`-th block. -/
 @[expose]
 def blockProjection (j : Fin r) : simplicialSubdivision (C := C) r ⟶ toSimplicial C :=
   (whiskeringLeft _ _ C).map (NatTrans.op (CyclicCover.blockInclusion r j))
+
+@[simp]
+lemma blockProjection_app_app (j : Fin r) (X : ConnesCyclicObject C) (a : SimplexCategoryᵒᵖ) :
+    ((blockProjection r j).app X).app a =
+      X.map ((CyclicCover.blockInclusion r j).app a.unop).op := rfl
 
 /-- The deck action permutes the projections to the blocks by addition modulo `r`. -/
 lemma subdivisionWithAction_ρ_comp_blockProjection (X : ConnesCyclicObject C) (j k : Fin r) :
