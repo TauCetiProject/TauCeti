@@ -72,6 +72,10 @@ at most `|x - Re e| ^ s`.
   `‖x‖ ^ -r` has finite lower Haar integral outside a ball of positive radius.
 * `TauCeti.lintegral_min_rpow_div_lt_top`: for `0 < s < 1` and `q > 0`, the truncated kernel
   `min (K ‖h‖, L) ^ q / ‖h‖ ^ (d + s q)` has finite Haar integral.
+* `TauCeti.integrable_norm_rpow_mul_min_one_mul_norm` and
+  `TauCeti.integral_norm_rpow_mul_min_one_mul_norm`: for `-(d + 1) < s < -d`, the kernel
+  `‖x‖ ^ s * min 1 (r ‖x‖)` is integrable, and its integral is homogeneous of degree `-(d + s)`
+  in `r ≥ 0`.
 * `MeasureTheory.Measure.not_integrable_norm_sub_rpow`: a power of the distance to a point is
   never integrable over the whole space, for an additive Haar measure on a nontrivial space.
 * `TauCeti.integrableOn_norm_sub_rpow_ball_iff_integrableOn_norm_rpow_ball`,
@@ -319,6 +323,53 @@ theorem lintegral_min_rpow_div_lt_top {s q : ℝ} (hs0 : 0 < s) (hs1 : s < 1)
         exact ENNReal.mul_lt_top (hc ENNReal.coe_ne_top).lt_top
           (((integrableOn_norm_rpow_compl_closedBall_iff (by norm_num)).2
             (by nlinarith)).setLIntegral_lt_top)
+
+/-- For `-(d + 1) < s < -d`, where `d = dim E`, the function `‖x‖ ^ s * min 1 (r * ‖x‖)` is
+integrable: the factor `min 1 (r * ‖x‖)` gains one power of `‖x‖` at the origin and is bounded at
+infinity. -/
+theorem integrable_norm_rpow_mul_min_one_mul_norm {s r : ℝ}
+    (hs0 : -(Module.finrank ℝ E + 1 : ℝ) < s) (hs1 : s < -(Module.finrank ℝ E : ℝ))
+    (hr : 0 ≤ r) : Integrable (fun x : E => ‖x‖ ^ s * min 1 (r * ‖x‖)) mu := by
+  have hmeas : Measurable fun x : E => ‖x‖ ^ s * min 1 (r * ‖x‖) := by fun_prop
+  refine ⟨hmeas.aestronglyMeasurable, ?_⟩
+  rw [hasFiniteIntegral_iff_ofReal (.of_forall fun x => by positivity)]
+  refine (lintegral_mono fun x => le_of_eq ?_).trans_lt (lintegral_min_rpow_div_lt_top (mu := mu)
+    (s := -(Module.finrank ℝ E + s)) (by linarith) (by linarith) one_pos r.toNNReal 1)
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  rw [mul_one, ENNReal.rpow_one, neg_add, add_neg_cancel_left, ENNReal.rpow_neg, div_eq_mul_inv,
+    inv_inv, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_min, ENNReal.ofReal_mul hr,
+    ← ENNReal.ofReal_rpow_of_pos (norm_pos_iff.2 hx), ofReal_norm, ENNReal.ofNNReal_toNNReal,
+    ENNReal.ofReal_one, ENNReal.coe_one, min_comm, mul_comm]
+
+/-- The integral `∫ ‖x‖ ^ s * min 1 (r * ‖x‖)` is homogeneous of degree `-(d + s)` in `r ≥ 0`,
+where `d = dim E`. No integrability is assumed: both sides are `0`
+if `‖x‖ ^ s * min 1 ‖x‖` is not integrable. -/
+theorem integral_norm_rpow_mul_min_one_mul_norm {s r : ℝ} (hr : 0 ≤ r) :
+    ∫ x : E, ‖x‖ ^ s * min 1 (r * ‖x‖) ∂mu =
+      r ^ (-(Module.finrank ℝ E + s)) * ∫ x : E, ‖x‖ ^ s * min 1 ‖x‖ ∂mu := by
+  rcases hr.eq_or_lt with rfl | hr
+  · -- At `r = 0` the left side is `0`; so is the right side, where for `s = -d` the integral
+    -- vanishes because the integrand is not integrable at infinity.
+    rcases eq_or_ne (-(Module.finrank ℝ E + s)) 0 with h0 | h0
+    · have hJ : ∫ x : E, ‖x‖ ^ s * min 1 ‖x‖ ∂mu = 0 := by
+        rcases subsingleton_or_nontrivial E with hE | hE
+        · simp [norm_of_subsingleton]
+        refine integral_undef fun hint => ?_
+        have h1 : IntegrableOn (fun x : E => ‖x‖ ^ s) (closedBall 0 1)ᶜ mu :=
+          hint.integrableOn.congr_fun (fun x hx => by
+            rw [mem_compl_iff, mem_closedBall_zero_iff, not_le] at hx
+            simp [min_eq_left hx.le]) isClosed_closedBall.measurableSet.compl
+        linarith [(integrableOn_norm_rpow_compl_closedBall_iff one_pos).1 h1]
+      simp [hJ]
+    · rw [Real.zero_rpow h0]
+      simp
+  have h := Measure.integral_comp_smul_of_nonneg mu
+    (fun x : E => ‖x‖ ^ s * min 1 ‖x‖) r (hR := hr.le)
+  simp only [norm_smul, Real.norm_of_nonneg hr.le, Real.mul_rpow hr.le (norm_nonneg _), mul_assoc,
+    integral_const_mul, smul_eq_mul] at h
+  rw [neg_add_rev, Real.rpow_add hr, Real.rpow_neg hr.le, Real.rpow_neg hr.le, Real.rpow_natCast,
+    mul_assoc, ← h, inv_mul_cancel_left₀ (Real.rpow_pos_of_pos hr s).ne']
 
 /-- On a nontrivial space, the translated kernel `x ↦ ‖x₀ - x‖ ^ s` is integrable outside a
 positive-radius closed ball centred at `x₀` exactly when the exponent is below the negative
