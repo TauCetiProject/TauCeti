@@ -250,10 +250,11 @@ private theorem liouvilleMeasure_univ_eq_card_ker_mul_weightedIntegral [Measurab
       exact (freeLocus G Z).smul_mem _ hz)
     hker0 (fun z hz ↦ by
       -- The stabilizer in `L` of a point at which `G` acts freely is `ker φ`.
-      refine congrArg (fun S : Subgroup L ↦ Nat.card S) (Subgroup.ext fun l ↦ ?_)
-      rw [mem_stabilizer_iff, hsmul, ← mem_stabilizer_iff,
-        (ProperSMul.mem_freeLocusOpens I IZ).1 hz, Subgroup.mem_bot]
-      exact MonoidHom.mem_ker.symm)
+      rw [card_stabilizer_eq_card_ker_mul_card_stabilizer (φ : L →* G) hφs z
+        fun l ↦ (hsmul l z).symm, (ProperSMul.mem_freeLocusOpens I IZ).1 hz, Subgroup.card_bot,
+        mul_one]
+      -- `φ.ker` and `(φ : L →* G).ker` reach `MonoidHom.ker` by different coercions.
+      rfl)
     (ProperSMul.contMDiff_quotientMk (I := I) (I' := IZ)) Quotient.mk_surjective (fun p p' ↦ by
       rw [TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq, hφs.exists]
       refine exists_congr fun l ↦ ?_
