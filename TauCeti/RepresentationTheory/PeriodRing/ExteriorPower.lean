@@ -49,8 +49,9 @@ representation to the determinant of `D_B(V)`.
   `Representation.periodComparisonFilter_surjective_exteriorPower`,
   `Representation.periodComparison_surjective_exteriorPower`: admissibility along a filter passes
   along equivariant alternating maps with spanning values, in particular to exterior powers.
-* `Representation.periodComparison_comp_baseChange_periodInvariantsExteriorPower`: the comparison
-  map of `⋀[F]^n V` is the `n`-th exterior power of the comparison map of `V`.
+* `Representation.periodComparison_comp_baseChange_periodInvariantsExteriorPower`: after extension
+  of scalars, the comparison map of `⋀[F]^n V` composed with `periodInvariantsExteriorPower` is
+  `⋀^n` of the comparison map of `V`, through `exteriorPower.baseChangeEquiv`.
 * `Representation.periodInvariantsExteriorPower_injective`,
   `Representation.periodInvariantsExteriorPower_bijective`,
   `Representation.periodComparison_bijective_exteriorPower`: for a regular period ring, `D_B`
@@ -178,8 +179,7 @@ theorem coe_periodInvariantsExteriorPower_ιMulti {n : ℕ}
     (ρ.periodInvariantsExteriorPower B E n (exteriorPower.ιMulti E n x) : B ⊗[F] ⋀[F]^n V) =
       (exteriorPower.baseChangeEquiv F V B n).symm
         (exteriorPower.ιMulti B n fun i ↦ (x i : B ⊗[F] V)) := by
-  simp [periodInvariantsExteriorPower, exteriorPower.alternatingMapLinearEquiv_apply_ιMulti,
-    AlternatingMap.baseChange_ιMulti]
+  simp [periodInvariantsExteriorPower, exteriorPower.alternatingMapLinearEquiv_apply_ιMulti]
 
 /-- After extension of scalars to `B`, the comparison map of `⋀[F]^n V` composed with
 `periodInvariantsExteriorPower` is the `n`-th exterior power of the comparison map of `V`, read
@@ -190,20 +190,8 @@ theorem periodComparison_comp_baseChange_periodInvariantsExteriorPower (n : ℕ)
       (exteriorPower.baseChangeEquiv F V B n).symm.toLinearMap ∘ₗ
         exteriorPower.map n (ρ.periodComparison B E) ∘ₗ
           (exteriorPower.baseChangeEquiv E (ρ.periodInvariants B E) B n).toLinearMap := by
-  refine TensorProduct.AlgebraTensorModule.ext fun b y ↦ ?_
-  rw [← mul_one b, ← smul_eq_mul, ← smul_tmul', map_smul, map_smul]
-  congr 1
-  have hy : y ∈ Submodule.span E (Set.range (exteriorPower.ιMulti E n)) := by
-    rw [exteriorPower.ιMulti_span]
-    trivial
-  induction hy using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨x, rfl⟩ := hy
-    simp [Function.comp_def]
-  | zero => simp
-  | add y z _ _ hy hz => simp only [tmul_add, map_add, hy, hz]
-  | smul c y _ hy =>
-    simp only [tmul_smul, LinearMap.map_smul_of_tower, hy]
+  ext x
+  simp [Function.comp_def]
 
 end Comparison
 
@@ -241,17 +229,14 @@ theorem periodInvariantsExteriorPower_bijective (h : TauCeti.IsRegularPeriodRing
   refine (LinearMap.baseChange_surjective_iff (R := E) (A := B)
     (M := ⋀[E]^n (ρ.periodInvariants B E)) (N := (ρ.exteriorPower n).periodInvariants B E)
     (f := ρ.periodInvariantsExteriorPower B E n)).1 ?_
-  -- The composite with the injective comparison map of `⋀[F]^n V` is bijective.
-  have hcomp : Function.Bijective ((ρ.exteriorPower n).periodComparison B E ∘
+  -- The composite with the injective comparison map of `⋀[F]^n V` is surjective.
+  have hcomp : Function.Surjective ((ρ.exteriorPower n).periodComparison B E ∘
       (ρ.periodInvariantsExteriorPower B E n).baseChange B) := by
     rw [← LinearMap.coe_comp, periodComparison_comp_baseChange_periodInvariantsExteriorPower]
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.comp_bijective,
-      EquivLike.bijective_comp]
-    exact (LinearEquiv.ofBijective _ ⟨ρ.periodComparison_injective h, hsurj⟩).exteriorPower n
-      |>.bijective
-  intro y
-  obtain ⟨z, hz⟩ := hcomp.2 ((ρ.exteriorPower n).periodComparison B E y)
-  exact ⟨z, (ρ.exteriorPower n).periodComparison_injective h hz⟩
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.comp_surjective,
+      EquivLike.surjective_comp]
+    exact exteriorPower.map_surjective hsurj
+  exact hcomp.of_comp_left ((ρ.exteriorPower n).periodComparison_injective h)
 
 /-- For a regular period ring `B` with field of invariants `E`, exterior powers of a
 `B`-admissible representation are `B`-admissible. -/

@@ -25,8 +25,9 @@ An `A`-alternating map on `A ⊗[R] M` is determined by its values on the famili
 tensors `1 ⊗ₜ x` (`AlternatingMap.baseChange_ext_curryLeft`). Inserting `1 ⊗ₜ x` as first argument
 of `f.baseChange A` gives the extension of scalars of `f.curryLeft x`
 (`AlternatingMap.curryLeft_baseChange`).
-Extension of scalars is natural for the maps `φ ⊗ f₁` induced by an `R`-algebra map `φ` and linear
-maps `f₁` intertwining two alternating maps (`AlternatingMap.baseChange_tensorMap`), and it sends
+Extension of scalars is natural for `φ ⊗ f₁` and `φ ⊗ f₃`, where `φ` is an `R`-algebra map and the
+linear maps `f₁`, `f₃` intertwine two alternating maps `f` and `f'`
+(`AlternatingMap.baseChange_tensorMap`), and it sends
 the canonical alternating map `exteriorPower.ιMulti R n` to `exteriorPower.ιMulti A n`
 (`AlternatingMap.baseChange_ιMulti`).
 
@@ -164,6 +165,7 @@ theorem baseChange_tensorMap {A' M' N' : Type*} [CommRing A'] [Algebra R A'] [Ad
 variable {A} in
 /-- The extension of scalars of the canonical alternating map `ιMulti R n` is the canonical
 alternating map `ιMulti A n`, read through the comparison `exteriorPower.baseChangeEquiv`. -/
+@[simp]
 theorem baseChange_ιMulti (n : ℕ) (x : Fin n → A ⊗[R] M) :
     (exteriorPower.ιMulti R n).baseChange A x =
       (exteriorPower.baseChangeEquiv R M A n).symm (exteriorPower.ιMulti A n x) := by
