@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.CommAlgCat.DirectLimit
 import Mathlib.CategoryTheory.Category.ULift
 import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
+import TauCeti.Algebra.Category.CommAlgCat.IndexedTensorProduct
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.Algebra.Colimit.Ring.Basic
 import TauCeti.Algebra.Colimit.Ring.Ideal
@@ -49,13 +50,11 @@ theorem faithfullyFlat {R : Type u} [CommRing R] {J : Type v} [SmallCategory J]
     [∀ j, Module.FaithfullyFlat R (F.obj j)] : Module.FaithfullyFlat R c.pt := by
   cases isEmpty_or_nonempty J
   · have hinit : IsInitial c.pt := isColimitEquivIsInitialOfIsEmpty (CommAlgCat.{max u v w} R) c hc
-    let down : ULift.{max v w} R ≃ₐ[R] R := ULift.algEquiv
-    have hbase : IsInitial (CommAlgCat.of R (ULift.{max v w} R)) :=
-      .ofUniqueHom (fun A ↦ CommAlgCat.ofHom ((Algebra.ofId R A).comp down.toAlgHom))
-        fun A f ↦ CommAlgCat.hom_ext
-          (AlgHom.ext fun x ↦ f.hom.commutes (down x))
-    let e := CommAlgCat.algEquivOfIso (hinit.uniqueUpToIso hbase)
-    exact Module.FaithfullyFlat.of_linearEquiv R R (e.trans down).toLinearEquiv
+    have : Small.{max u v w} R := small_max.{max v w} R
+    let e := CommAlgCat.algEquivOfIso
+      (hinit.uniqueUpToIso (CommAlgCat.isInitialShrink.{max u v w} R))
+    exact Module.FaithfullyFlat.of_linearEquiv R R
+      (e.trans (Shrink.algEquiv R R)).toLinearEquiv
   have : IsFiltered J := ⟨⟩
   let e : AsSmall.{max u v w} J ≌ J := AsSmall.equiv.symm
   have : IsFiltered (AsSmall.{max u v w} J) := IsFiltered.of_equivalence e.symm
