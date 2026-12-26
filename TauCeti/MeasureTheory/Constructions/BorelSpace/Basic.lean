@@ -66,6 +66,8 @@ second-countable space, under a continuous action of a σ-compact space `G`, is 
 * `MulAction.measurableSet_orbit` and `AddAction.measurableSet_orbit` show that an orbit
   parametrized continuously by a σ-compact space is measurable in a Hausdorff space with
   measurable open sets. No action laws are required.
+* `ContinuousVAdd.measurableVAdd₂`: a jointly continuous additive action is jointly measurable if
+  the acting type or the space is second countable.
 * `IsLocalHomeomorph.exists_measurable_rightInverse`
 * `IsOpenUnits.measurable_ringInverse`
 * `MeasureTheory.Measure.isFiniteMeasureOnCompacts_map_of_isProperMap`
@@ -74,6 +76,14 @@ second-countable space, under a continuous action of a σ-compact space `G`, is 
 public section
 
 open MeasureTheory Topology
+
+/-- A jointly continuous additive action is jointly measurable if the acting type or the space is
+second countable. This is the additive form of `ContinuousSMul.measurableSMul₂`. -/
+instance (priority := 100) ContinuousVAdd.measurableVAdd₂ {M α : Type*} [TopologicalSpace M]
+    [MeasurableSpace M] [OpensMeasurableSpace M] [TopologicalSpace α]
+    [SecondCountableTopologyEither M α] [MeasurableSpace α] [BorelSpace α] [VAdd M α]
+    [ContinuousVAdd M α] : MeasurableVAdd₂ M α :=
+  ⟨continuous_vadd.measurable⟩
 
 /-- Every σ-compact set in a Hausdorff space with measurable open sets is measurable. -/
 theorem IsSigmaCompact.measurableSet {X : Type*} [TopologicalSpace X] [T2Space X]
