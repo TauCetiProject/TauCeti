@@ -46,6 +46,8 @@ The construction uses `MultilinearMap.compLinearMap` and `Matrix.entryLinearMap`
 
 ## Main results
 
+* `TauCeti.matrixCochainExtension_domDomCongr_finRotate_symm`: matrix extension commutes with
+  cyclic rotation.
 * `TauCeti.matrixCochainExtension_cyclic`: matrix extension preserves signed cyclicity.
 * `TauCeti.matrixCochainExtension_fromBlocks_zero₁₂_zero₂₁`: matrix extension is additive on
   block-diagonal matrices, the cochain-level input to additivity of the pairings on direct sums.
@@ -132,6 +134,16 @@ private theorem matrixCochainExtension_rotate (ι : Type*) [Fintype ι] (n : ℕ
       ∑ p : Fin (n + 1) → ι, φ (pathEntries a p ∘ (finRotate (n + 1)).symm) := by
   rw [matrixCochainExtension_apply_eq_sum_pathEntries, ← sum_comp_finRotate_symm]
   simp only [pathEntries_comp_finRotate_symm]
+
+/-- Matrix extension commutes with rotating the arguments of a cochain. -/
+theorem matrixCochainExtension_domDomCongr_finRotate_symm (ι : Type*) [Fintype ι] (n : ℕ)
+    (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) => A) M) :
+    matrixCochainExtension ι n (φ.domDomCongr (finRotate (n + 1)).symm) =
+      (matrixCochainExtension ι n φ).domDomCongr (finRotate (n + 1)).symm := by
+  ext a
+  rw [matrixCochainExtension_apply_eq_sum_pathEntries]
+  simpa only [MultilinearMap.domDomCongr_apply, Function.comp_def] using
+    (matrixCochainExtension_rotate ι n φ a).symm
 
 /-- Any signed cyclicity relation of a cochain is inherited by its matrix extension.
 Over a ring, degree-`n` cyclic cochains have `c = (-1 : R) ^ n`. -/
