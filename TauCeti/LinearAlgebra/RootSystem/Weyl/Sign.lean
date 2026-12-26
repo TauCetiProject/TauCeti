@@ -227,11 +227,9 @@ theorem det_coweightEquiv [Module.Free R N] [Module.Finite R N] (w : P.weylGroup
   induction l with
   | nil => simp
   | cons i l ih =>
-    rw [wordProd_cons, map_mul, weylSign_ofIdx, Subgroup.coe_mul, RootPairing.Equiv.mul_eq_comp,
-      RootPairing.Equiv.coweightEquiv_comp_toLin, LinearEquiv.coe_trans, LinearMap.det_comp, ih,
-      RootPairing.weylGroup.coe_ofIdx, RootPairing.Equiv.reflection_coweightEquiv,
-      RootPairing.coreflection, ← LinearEquiv.coe_det, Module.det_reflection]
-    simp
+    have hi : LinearMap.det (P.coreflection i : N →ₗ[R] N) = -1 := by
+      simp [RootPairing.coreflection, ← LinearEquiv.coe_det, Module.det_reflection]
+    simp [-LinearEquiv.comp_coe, wordProd_cons, LinearEquiv.coe_trans, LinearMap.det_comp, ih, hi]
 
 /-! ### The longest element -/
 

@@ -227,7 +227,9 @@ theorem natCast_iwahoriWeylLength (f : P.extendedAffineWeylGroup) :
   have hsum : ∑ j ∈ posRootsFinset P b, b.alcoveShift f j =
       P.toLinearMap (twoWeylVector P b) (f.val 0) - (inversions P b u).ncard := by
     rw [← ncard_inversions_inv, ← card_inversionsFinset, hinv, Finset.card_filter,
-      twoWeylVector_def, map_sum, LinearMap.sum_apply, Nat.cast_sum, ← Finset.sum_sub_distrib]
+      twoWeylVector_def]
+    push_cast [map_sum, LinearMap.sum_apply]
+    rw [← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
     have hj : b.IsPos j := by simpa using hj
     rw [alcoveShift_def, ← hu]
@@ -237,8 +239,9 @@ theorem natCast_iwahoriWeylLength (f : P.extendedAffineWeylGroup) :
       ∑ j ∈ posRootsFinset P b, b.alcoveShift f j + (inversions P b u).ncard := by
     rw [hsum, sub_add_cancel]
   -- A sum of absolute values has the parity of the sum, and the length of `w` occurs twice.
-  rw [iwahoriWeylLength_eq_sum_natAbs_alcoveShift, coweightParity_apply, hZ, Int.cast_add,
-    Int.cast_natCast, add_assoc, CharTwo.add_self_eq_zero, add_zero, Nat.cast_sum, Int.cast_sum]
+  rw [iwahoriWeylLength_eq_sum_natAbs_alcoveShift, coweightParity_apply, hZ]
+  push_cast
+  rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
   exact Finset.sum_congr rfl fun j _ ↦ ZMod.natAbs_mod_two _
 
 /-- The elements of length zero are those that do not shift the alcove along any root. -/

@@ -125,9 +125,8 @@ theorem defect_mul_mul_inv (g : P.extendedAffineWeylGroup) :
         (g * w * (P.conjExtendedAffineWeylGroup δ g)⁻¹) * δ : P.Aut) =
       P.extendedAffineWeylGroupToWeylGroup g * (P.extendedAffineWeylGroupToWeylGroup w * δ) *
         (P.extendedAffineWeylGroupToWeylGroup g : P.Aut)⁻¹ := by
-    rw [map_mul, map_mul, map_inv, Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv,
-      coe_extendedAffineWeylGroupToWeylGroup_conjExtendedAffineWeylGroup]
-    group
+    simp [-Equiv.mul_eq_comp, coe_extendedAffineWeylGroupToWeylGroup_conjExtendedAffineWeylGroup,
+      mul_assoc]
   rw [defect_def, defect_def, h]
   generalize (P.extendedAffineWeylGroupToWeylGroup g : P.Aut) = x
   generalize (P.extendedAffineWeylGroupToWeylGroup w * δ : P.Aut) = y
@@ -207,12 +206,11 @@ theorem negOnePow_defect [P.IsReduced] [Module.Finite ℤ N] (b : P.Base) :
   have hidx (g : P.Aut) : Equiv.indexHom P (g ^ n) = 1 := by rw [map_pow, pow_card_eq_one']
   have hpow : (u * δ : P.Aut) ^ n = δ ^ n := by
     have hmem : (u * δ : P.Aut) ^ n * (δ ^ n)⁻¹ ∈ P.weylGroup := by
-      rw [← QuotientGroup.eq_one_iff, QuotientGroup.mk_mul, QuotientGroup.mk_inv,
-        QuotientGroup.mk_pow, QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).mpr u.property,
-        one_mul, QuotientGroup.mk_pow, mul_inv_cancel]
+      simp [-Equiv.mul_eq_comp, ← QuotientGroup.eq_one_iff,
+        (QuotientGroup.eq_one_iff _).mpr u.property]
     have h1 : (⟨_, hmem⟩ : P.weylGroup) = 1 := eq_one_of_mapsTo_posRoots (b := b) fun i hi ↦ by
-      rwa [MonoidHom.domRestrict_apply, map_mul, map_inv, hidx, hidx, inv_one, mul_one,
-        Equiv.Perm.one_apply]
+      rw [MonoidHom.domRestrict_apply, map_mul, map_inv, hidx, hidx]
+      simpa using hi
     exact mul_inv_eq_one.mp congr(($h1 : P.Aut))
   have hdet := LinearMap.det_eq_neg_one_pow_of_comp_pow_eq_pow
     (f := δ.coweightMap) (u := (u : P.Aut).coweightMap) hn

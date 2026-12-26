@@ -68,13 +68,14 @@ theorem rank_fixedSubmodule_coweightMap_le_rank_mul_add_length
   subst h
   induction l with
   | nil =>
-    rw [List.map_nil, List.prod_nil, Subgroup.coe_one, one_mul, List.length_nil, Nat.cast_zero,
-      add_zero]
+    rw [List.map_nil, List.prod_nil, Subgroup.coe_one, one_mul]
+    simp
   | cons i l ih =>
     refine ih.trans ?_
     rw [List.map_cons, List.prod_cons, Subgroup.coe_mul, mul_assoc,
-      Equiv.coweightMap_mul (weylGroup.ofIdx P i : P.Aut), List.length_cons, Nat.cast_succ,
-      add_comm (l.length : Cardinal), ← add_assoc]
+      Equiv.coweightMap_mul (weylGroup.ofIdx P i : P.Aut)]
+    push_cast [List.length_cons]
+    rw [add_comm (l.length : Cardinal), ← add_assoc]
     gcongr
     refine (LinearMap.rank_fixedSubmodule_le_rank_fixedSubmodule_comp_add _
       (weylGroup.ofIdx P i : P.Aut).coweightMap).trans ?_

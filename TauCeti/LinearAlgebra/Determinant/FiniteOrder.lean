@@ -125,9 +125,8 @@ theorem det_eq_neg_one_pow_finrank_quotient_fixedSubmodule {L : Type*} [AddCommG
   have : Invertible (n : ℝ) := invertibleOfNonzero (Nat.cast_ne_zero.mpr hn)
   have hfix : finrank ℝ (f.baseChange ℝ).fixedSubmodule = finrank ℤ f.fixedSubmodule :=
     (f.fixedSubmoduleBaseChangeEquivOfInvertible ℝ hf).finrank_eq.symm.trans finrank_baseChange
-  rw [hfix, finrank_baseChange, det_baseChange, eq_intCast,
-    ← Submodule.finrank_quotient_add_finrank f.fixedSubmodule, Nat.cast_add, add_sub_cancel_right,
-    zpow_natCast] at h
+  rw [hfix, finrank_baseChange, ← Submodule.finrank_quotient_add_finrank f.fixedSubmodule] at h
+  simp only [det_baseChange, eq_intCast, Nat.cast_add, add_sub_cancel_right] at h
   exact_mod_cast h
 
 /-- **The determinant of a twist**: suppose that `f` and `f u` have the same `n`-th power for some
