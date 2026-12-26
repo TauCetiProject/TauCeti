@@ -240,13 +240,8 @@ theorem _root_.ContinuousOn.memLp_multHaar_of_hasCompactSupport {E : Type*} [Nor
     {f : ℝ → E} (hf : ContinuousOn f (Ioi 0)) (hc : HasCompactSupport f) (hs : tsupport f ⊆ Ioi 0)
     (p : ℝ≥0∞) : MemLp f p multHaar := by
   have hcont : Continuous f := hf.continuous_of_tsupport_subset isOpen_Ioi hs
-  obtain ⟨C, hC⟩ := hcont.bounded_above_of_compact_support hc
-  have : IsFiniteMeasure (multHaar.restrict (tsupport f)) :=
-    isFiniteMeasure_restrict.2 (hc.isCompact.multHaar_lt_top hs).ne
-  have h : MemLp f p (multHaar.restrict (tsupport f)) :=
-    .of_bound hcont.aestronglyMeasurable C (ae_of_all _ hC)
-  rwa [← memLp_indicator_iff_restrict (isClosed_tsupport f).measurableSet.nullMeasurableSet,
-    Set.indicator_eq_self.2 (subset_tsupport f)] at h
+  exact (hcont.memLp_top_of_hasCompactSupport hc multHaar).mono_exponent_of_measure_support_ne_top
+    (fun _ ↦ image_eq_zero_of_notMem_tsupport) (hc.isCompact.multHaar_lt_top hs).ne le_top
 
 /-- For `1 ≤ p` and an interval `[a, b]` with `0 < a`, a function `f` that is a.e. strongly
 measurable on `[a, b]` and whose power-weighted norm `t ^ c ‖f t‖` is in `L^p(dt / t)` on `[a, b]`

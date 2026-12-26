@@ -37,6 +37,8 @@ isometry `MeasureTheory.Lp.fourierTransformₗᵢ`, and rescales the frequency b
 
 * `TauCeti.mellinTransformₗᵢ`: the Mellin transform on `L²(dt / t)`, a linear isometric
   equivalence onto `L²(ℝ)`.
+* `TauCeti.mellinTransformₗᵢ_apply`, `TauCeti.mellinTransformₗᵢ_symm_apply`: the map and its
+  inverse as composites of a substitution, a Fourier transform and a dilation.
 * `MeasureTheory.Integrable.coeFn_mellinTransformₗᵢ_toLp`: on `L¹(dt / t) ∩ L²(dt / t)` it is
   `s ↦ (2π)^{-1/2} 𝓜f(is)`.
 * `TauCeti.coeFn_mellinTransformₗᵢ_of_ae_eq_comp_mul_left`: it turns the dilation `f ↦ f (a ·)`
@@ -63,7 +65,8 @@ variable (F : Type*) [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteS
 `L²((0, ∞), dt / t)` onto `L²(ℝ)`. On `L¹(dt / t) ∩ L²(dt / t)` it is
 `s ↦ (2π)^{-1/2} 𝓜f(is)` (`MeasureTheory.Integrable.coeFn_mellinTransformₗᵢ_toLp`). It is the
 composite of the substitution `t = e^{-u}`, the Fourier transform on `L²(ℝ)` and the normalized
-dilation by `2π` (`TauCeti.mellinTransformₗᵢ_apply`). -/
+dilation by `2π` (`TauCeti.mellinTransformₗᵢ_apply`); `TauCeti.mellinTransformₗᵢ_symm_apply` is
+the corresponding formula for the inverse. -/
 def mellinTransformₗᵢ : Lp F 2 multHaar ≃ₗᵢ[ℂ] Lp F 2 (volume : Measure ℝ) :=
   (Lp.compMeasurePreservingₗᵢEquiv ℂ measurePreserving_exp_neg measurePreserving_neg_log
       (show (fun u ↦ Real.exp (-u)) ∘ (fun t ↦ -Real.log t) =ᵐ[multHaar] id from
@@ -79,6 +82,17 @@ theorem mellinTransformₗᵢ_apply (f : Lp F 2 multHaar) :
       (𝓕 (Lp.compMeasurePreserving (fun u ↦ Real.exp (-u)) measurePreserving_exp_neg f)) := by
   rw [mellinTransformₗᵢ, LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.trans_apply,
     Lp.compMeasurePreservingₗᵢEquiv_apply, Lp.fourierTransformₗᵢ_apply]
+
+/-- The inverse of the Mellin transform on `L²(dt / t)` is the normalized dilation
+`g ↦ (2π)^{1/2} g (2π ·)`, followed by the inverse Fourier transform on `L²(ℝ)` and the
+substitution `u = -log t`. -/
+theorem mellinTransformₗᵢ_symm_apply (g : Lp F 2 (volume : Measure ℝ)) :
+    (mellinTransformₗᵢ F).symm g =
+      Lp.compMeasurePreserving (fun t ↦ -Real.log t) measurePreserving_neg_log
+        (𝓕⁻ (Measure.dilateLp volume ℂ 2 (2 * π)⁻¹ (inv_pos.2 Real.two_pi_pos) g)) := by
+  rw [mellinTransformₗᵢ, LinearIsometryEquiv.symm_trans, LinearIsometryEquiv.symm_trans,
+    LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.trans_apply, Measure.dilateLp_symm,
+    Lp.fourierTransformₗᵢ_symm_apply, Lp.compMeasurePreservingₗᵢEquiv_symm_apply]
 
 omit [CompleteSpace F] in
 /-- The normalized dilation by `2π` on `L²(ℝ)` carries the weight `(2π)^{-1/2}`. -/
