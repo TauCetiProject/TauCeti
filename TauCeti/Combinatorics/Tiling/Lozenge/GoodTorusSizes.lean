@@ -30,8 +30,8 @@ absolute value at most `(2n + 1) n^{-3/2} ≤ 3/√n`, which is smaller than the
 * `TauCeti.goodTorusSizes θ`: the set `W_θ`.
 * `TauCeti.eventually_mem_goodTorusSizes_or_add_one`: for `θ ∉ πℤ`, eventually `n ∈ W_θ` or
   `n + 1 ∈ W_θ`.
-* `TauCeti.exists_tendsto_goodTorusSizes`: for `θ ∉ πℤ`, a sequence of good torus sizes tends to
-  infinity.
+* `TauCeti.exists_tendsto_goodTorusSizes`: for `θ ∉ πℤ`, there is a sequence of positive
+  integers tending to infinity that are eventually good torus sizes.
 
 ## References
 
@@ -121,8 +121,8 @@ theorem eventually_mem_goodTorusSizes_or_add_one {θ : ℝ} (hθ : ∀ k : ℤ, 
           field_simp
   linarith
 
-/-- If `θ ∉ πℤ`, a sequence of positive integers that are eventually good torus sizes tends to
-infinity. -/
+/-- If `θ ∉ πℤ`, there is a sequence of positive integers tending to infinity that are eventually
+good torus sizes. -/
 theorem exists_tendsto_goodTorusSizes {θ : ℝ} (hθ : ∀ k : ℤ, θ ≠ π * k) :
     ∃ n : ℕ → ℕ, (∀ k, n k ≠ 0) ∧ Tendsto n atTop atTop ∧
       ∀ᶠ k in atTop, n k ∈ goodTorusSizes θ := by

@@ -341,13 +341,9 @@ theorem lozengeZeroAngleFst_mem_Ioo (h : IsLiquidWeights w₁ w₂ w₃) :
 
 /-- For liquid weights `θ₀ ∉ πℤ`. -/
 theorem lozengeZeroAngleFst_ne_pi_mul (h : IsLiquidWeights w₁ w₂ w₃) (k : ℤ) :
-    lozengeZeroAngleFst w₁ w₂ w₃ ≠ Real.pi * k := fun hk => by
-  obtain ⟨h₀, h₁⟩ := h.lozengeZeroAngleFst_mem_Ioo
-  rw [hk] at h₀ h₁
-  have h₀' : (0 : ℝ) < k := pos_of_mul_pos_right h₀ Real.pi_pos.le
-  have h₁' : (k : ℝ) < 1 := by rwa [mul_lt_iff_lt_one_right Real.pi_pos] at h₁
-  norm_cast at h₀' h₁'
-  omega
+    lozengeZeroAngleFst w₁ w₂ w₃ ≠ Real.pi * k := by
+  rw [mul_comm]
+  exact (Real.sin_ne_zero_iff.1 (Real.sin_pos_of_mem_Ioo h.lozengeZeroAngleFst_mem_Ioo).ne' k).symm
 
 /-- For liquid weights `φ₀ ∈ (0, π)`. -/
 theorem lozengeZeroAngleSnd_mem_Ioo (h : IsLiquidWeights w₁ w₂ w₃) :
