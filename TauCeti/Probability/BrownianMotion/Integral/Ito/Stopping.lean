@@ -278,7 +278,8 @@ private theorem tendsto_measure_compl_goodEvent [IsFiniteMeasure P]
       (fun s ↦ Hseq n s ω) =ᵐ[timeMeasure T] fun s ↦ H s ω)
     (t : ℝ≥0) :
     Tendsto (fun m ↦ P (goodEvent τ Hseq H t m)ᶜ) atTop (𝓝 0) := by
-  refine MeasureTheory.tendsto_measure_compl_of_ae_eventually_mem (fun m ↦ ?_) ?_
+  refine MeasureTheory.tendsto_measure_compl_of_ae_eventually_mem
+    (.of_forall fun m ↦ MeasurableSet.nullMeasurableSet ?_) ?_
   · have hE2 : Measurable (fun p : ℝ≥0 × Ω ↦ ‖Hseq m p.1 p.2 - H p.1 p.2‖ₑ ^ 2) :=
       (hHseq_meas m).eNorm.pow_const 2
     exact (measurableSet_lt measurable_const (hτ_meas m)).inter
