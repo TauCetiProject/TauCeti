@@ -20,7 +20,7 @@ import TauCeti.Geometry.Manifold.Sobolev.Map.Opens
 import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential.Atlas
 import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential.Calculus
 import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential.Opens
-import TauCeti.Topology.Algebra.Support.Proper
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # The colocal weak differential of a map between manifolds

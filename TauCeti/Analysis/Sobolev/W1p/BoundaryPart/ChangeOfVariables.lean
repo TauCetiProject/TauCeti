@@ -14,7 +14,7 @@ import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
-import TauCeti.Topology.Algebra.Support.Proper
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Changes of variables in the spaces `W^{1,p}_Γ(Ω)`

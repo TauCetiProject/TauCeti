@@ -14,7 +14,7 @@ import TauCeti.Analysis.Sobolev.Local.FirstOrder.ChainRule
 import TauCeti.Geometry.Manifold.Measure.AEMeasurableMap.Opens
 import TauCeti.Geometry.Manifold.Sobolev.FirstOrder.Opens
 import TauCeti.Geometry.Manifold.Sobolev.Map.ChainRule
-import TauCeti.Topology.Algebra.Support.Proper
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Colocally weakly differentiable maps between manifolds

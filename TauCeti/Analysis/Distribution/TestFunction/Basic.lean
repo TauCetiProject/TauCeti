@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Distribution.TestFunction
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
-import TauCeti.Topology.Algebra.Support.Proper
+import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.Instances.RealVectorSpace
 import TauCeti.Topology.OpenPartialHomeomorph.Support
 
