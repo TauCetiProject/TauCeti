@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Homology.AlternatingConst
 public import Mathlib.RingTheory.PiTensorProduct
 public import TauCeti.AlgebraicTopology.CyclicObject.MixedCone
 public import TauCeti.Data.Matrix.Basis
-public import TauCeti.RingTheory.CyclicCohomology.PrecyclicBar
+public import TauCeti.RingTheory.CyclicCohomology.PrecyclicBar.Matrix
 
 /-!
 # Mixed cones of cyclic bar constructions
@@ -24,6 +24,10 @@ Examples for the mixed cone of a precyclic module.
 * The corner embedding `x ↦ E_{rr} x` of an algebra `A` in a matrix algebra over `A` induces a map
   of mixed cones. If `A` is nontrivial and there is more than one index, then it does not commute
   with the degeneracy which inserts the unit in front of a tensor of degree zero.
+* For a nonempty finite index type `ι`, the generalized trace identifies the `b`-homology, cyclic,
+  negative cyclic and periodic cyclic homology of the mixed cone of `Matrix ι ι R` with those of the
+  mixed cone of `R`. In particular the `b`-homology of the mixed cone of `Matrix ι ι R` is `R` in
+  degree zero and vanishes in the other degrees.
 -/
 
 public section
@@ -138,5 +142,49 @@ theorem precyclicBarMap_corner_tprod_cons_one_ne {A : Type*} [Ring A] [Algebra R
   simp [hqr.symm] at h'
 
 end Corner
+
+section Matrix
+
+variable (R : Type*) [CommRing R] (ι : Type) [Fintype ι] [Nonempty ι]
+
+/-- The `b`-homology of the mixed cone of a matrix algebra over `R` is that of `R`. -/
+noncomputable example (i : ℤ) :
+    (precyclicBar R (Matrix ι ι R)).mixedCone.complex.homology i ≅
+      (precyclicBar R R).mixedCone.complex.homology i :=
+  isoOfQuasiIsoAt (PrecyclicObject.mixedConeMap (precyclicBarMatrixTrace R R ι)).hom i
+
+/-- The `b`-homology of the mixed cone of a matrix algebra over `R` is `R` in degree zero. -/
+noncomputable example :
+    (precyclicBar R (Matrix ι ι R)).mixedCone.complex.homology (0 : ℕ) ≅ ModuleCat.of R R :=
+  isoOfQuasiIsoAt (PrecyclicObject.mixedConeMap (precyclicBarMatrixTrace R R ι)).hom _ ≪≫
+    homologyZeroIso R
+
+/-- The `b`-homology of the mixed cone of a matrix algebra over `R` vanishes in nonzero degrees. -/
+example {i : ℤ} (hi : i ≠ 0) :
+    IsZero ((precyclicBar R (Matrix ι ι R)).mixedCone.complex.homology i) :=
+  (isZero_homology_of_ne_zero R hi).of_iso
+    (isoOfQuasiIsoAt (PrecyclicObject.mixedConeMap (precyclicBarMatrixTrace R R ι)).hom i)
+
+/-- The cyclic homology of a matrix algebra over `R` is that of `R`. -/
+noncomputable example (i : ℤ) : (precyclicBar R (Matrix ι ι R)).mixedCone.cyclic.homology i ≅
+    (precyclicBar R R).mixedCone.cyclic.homology i :=
+  isoOfQuasiIsoAt
+    (MixedComplex.cyclicMap (PrecyclicObject.mixedConeMap (precyclicBarMatrixTrace R R ι))) i
+
+/-- The negative cyclic homology of a matrix algebra over `R` is that of `R`. -/
+noncomputable example (i : ℤ) :
+    (precyclicBar R (Matrix ι ι R)).mixedCone.negativeCyclic.homology i ≅
+    (precyclicBar R R).mixedCone.negativeCyclic.homology i :=
+  isoOfQuasiIsoAt (MixedComplex.negativeCyclicMap
+    (PrecyclicObject.mixedConeMap (precyclicBarMatrixTrace R R ι))) i
+
+/-- The periodic cyclic homology of a matrix algebra over `R` is that of `R`. -/
+noncomputable example (i : ℤ) :
+    (precyclicBar R (Matrix ι ι R)).mixedCone.periodicCyclic.homology i ≅
+    (precyclicBar R R).mixedCone.periodicCyclic.homology i :=
+  isoOfQuasiIsoAt (MixedComplex.periodicCyclicMap
+    (PrecyclicObject.mixedConeMap (precyclicBarMatrixTrace R R ι))) i
+
+end Matrix
 
 end TauCeti.Examples.PrecyclicCone

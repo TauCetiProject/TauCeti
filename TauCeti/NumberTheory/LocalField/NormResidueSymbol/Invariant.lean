@@ -13,7 +13,7 @@ public import TauCeti.NumberTheory.LocalField.NormResidueSymbol.SymbolGroup
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CharacterFormula
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.CyclicClass
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Steinberg
-import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Tame
+import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Tame.Basic
 import TauCeti.RingTheory.RootsOfUnity.ZMod
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.Kummer.Cyclic

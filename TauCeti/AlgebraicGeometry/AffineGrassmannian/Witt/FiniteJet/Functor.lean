@@ -10,7 +10,6 @@ public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FiniteJet.Model
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
 public import TauCeti.AlgebraicGeometry.Sites.Perfect
-public import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Orbit
 import TauCeti.CategoryTheory.Sites.EpiMono
 import TauCeti.CategoryTheory.Subfunctor.Pullback
@@ -29,7 +28,8 @@ Two rigidifications of the same lattice differ by a unique element of `GL_n(W_h(
 locally on `Spec A`, because it is locally free over the Witt vectors. So the map which forgets the
 trivialization is locally surjective, with simply transitive actions of the groups `GL_n(W_h(A))` on
 its nonempty fibres, and the same holds over the bounded piece of the lattices of determinant
-`p ^ N`.
+`p ^ N`. The resulting torsor is the subject of
+`TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FiniteJet.Torsor`.
 
 For `N < h`, the space of rigidified lattices of determinant `p ^ N` is the perfection of an affine
 scheme of finite type over `𝔽_p`. Following Zhu, a lattice of determinant `p ^ N` with its
@@ -54,8 +54,8 @@ described by equations in their Witt coordinates
   has a rigidification locally on `Spec R`.
 * `TauCeti.AffineGrassmannian.isLocallySurjective_rigidifiedWittLatticeForget`,
   `TauCeti.AffineGrassmannian.isLocallySurjective_fromPreimage_rigidifiedWittLatticeForget`: the
-  forgetful map is locally surjective for the fpqc topology on perfect affine schemes, also over the
-  lattices of determinant `p ^ N`.
+  forgetful map is locally surjective for the fpqc topology on perfect affine schemes, also over
+  every subfunctor of the functor of lattices, for instance the lattices of determinant `p ^ N`.
 
 ## References
 
@@ -93,7 +93,7 @@ theorem RigidifiedWittLattice.exists_finset_span_eq_top_lattice_eq {R : Type*} [
   obtain ⟨g, hg⟩ := hg f hf
   exact ⟨.ofGL _ _ g, (RigidifiedLattice.lattice_ofGL g).trans hg⟩
 
-variable (p) (h n N : ℕ)
+variable (p) (h n : ℕ)
 
 /-- The functor of rigidified lattices on perfect rings with `p = 0`: it sends `A` to the type of
 finite projective `W(A)`-lattices in `W(A)[1/p]ⁿ` with a trivialization of their reduction over
@@ -128,6 +128,14 @@ theorem rigidifiedWittLatticeForget_app {A : (isPerfectFpAlgebra.{u} p).FullSubc
     dsimp% (rigidifiedWittLatticeForget p h n).app A x = x.lattice :=
   (rfl)
 
+variable {p h n} in
+/-- A rigidified lattice lies over `U` exactly when its lattice lies in `U`. -/
+theorem mem_preimage_rigidifiedWittLatticeForget
+    {U : Subfunctor (perfectWittLatticeFunctor.{u} p n)}
+    {A : (isPerfectFpAlgebra.{u} p).FullSubcategory} {x : RigidifiedWittLattice p h A.obj (Fin n)} :
+    x ∈ (U.preimage (rigidifiedWittLatticeForget p h n)).obj A ↔ x.lattice ∈ U.obj A := by
+  rw [Subfunctor.preimage_obj, Set.mem_preimage, rigidifiedWittLatticeForget_app]
+
 /-- Every Witt vector lattice has a rigidification locally for the fpqc topology. -/
 instance isLocallySurjective_rigidifiedWittLatticeForget :
     Presheaf.IsLocallySurjective (perfectFpqcTopology.{u} p)
@@ -143,128 +151,44 @@ instance isLocallySurjective_rigidifiedWittLatticeForget :
     rw [Functor.whiskerLeft_app, rigidifiedWittLatticeForget_app, hx]
     simp
 
-/-- Every lattice of determinant `p ^ N` has a rigidification locally for the fpqc topology. -/
-instance isLocallySurjective_fromPreimage_rigidifiedWittLatticeForget :
+/-- Every lattice in a subfunctor `U` of the functor of lattices, for instance in the bounded piece
+of the lattices of determinant `p ^ N`, has a rigidification locally for the fpqc topology. -/
+instance isLocallySurjective_fromPreimage_rigidifiedWittLatticeForget
+    (U : Subfunctor (perfectWittLatticeFunctor.{u} p n)) :
     Presheaf.IsLocallySurjective (perfectFpqcTopology.{u} p)
-      (Functor.whiskerLeft (unopUnop _)
-        ((determinantWittLatticeSubfunctor p n N).fromPreimage
-          (rigidifiedWittLatticeForget p h n))) := by
-  have sq := ((determinantWittLatticeSubfunctor p n N).isPullback_fromPreimage
-    (rigidifiedWittLatticeForget p h n)).map
-      ((Functor.whiskeringLeft _ _ (Type u)).obj (unopUnop (isPerfectFpAlgebra p).FullSubcategory))
+      (Functor.whiskerLeft (unopUnop _) (U.fromPreimage (rigidifiedWittLatticeForget p h n))) := by
+  have sq := (U.isPullback_fromPreimage (rigidifiedWittLatticeForget p h n)).map
+    ((Functor.whiskeringLeft _ _ (Type u)).obj (unopUnop (isPerfectFpAlgebra p).FullSubcategory))
   simp only [Functor.whiskeringLeft_obj_map] at sq
   exact Presheaf.isLocallySurjective_of_isPullback _ sq
 
 section Representable
 
-/-- Over the zero ring there is exactly one rigidified lattice of determinant `p ^ N`. -/
-private theorem subsingleton_and_nonempty_hasDeterminant (p h n N : ℕ) [Fact p.Prime]
-    (A : Type*) [CommRing A] [IsReduced A] [Subsingleton A] :
-    Subsingleton {x : RigidifiedWittLattice p h A (Fin n) //
-        x.lattice.HasDeterminant ((p : WittVector p A) ^ N)} ∧
-      Nonempty {x : RigidifiedWittLattice p h A (Fin n) //
-        x.lattice.HasDeterminant ((p : WittVector p A) ^ N)} := by
-  have hW : Subsingleton (WittVector p A) := inferInstance
-  have hT : Subsingleton (TruncatedWittVector p h A) :=
-    (WittVector.truncate_surjective p h A).subsingleton
-  refine ⟨⟨fun x y ↦ Subtype.ext <| RigidifiedLattice.ext_of_triv_single
-    (Subsingleton.elim _ _) fun j ↦ ?_⟩,
-    ⟨.ofGL _ _ 1, ProjectiveLattice.hasDeterminant_iff.mpr
-      ⟨(Subsingleton.elim _ _).le, Subsingleton.elim _ _⟩⟩⟩
-  exact (Module.subsingleton (TruncatedWittVector p h A) _).elim _ _
-
 variable {p h n N}
 
-open scoped Classical in
-/-- The ring homomorphisms from `StabilizerPerfection p (Fin n) hNh` to a perfect ring `A` with
-`p = 0`, possibly the zero ring, are the rigidified lattices of determinant `p ^ N`. -/
-private noncomputable def pointsEquiv (hNh : N < h)
-    (A : (isPerfectFpAlgebra.{u} p).FullSubcategory) :
-    (StabilizerPerfection p (Fin n) hNh →+* A.obj) ≃
-      {x : RigidifiedWittLattice p h A.obj (Fin n) //
-        x.lattice.HasDeterminant ((p : WittVector p A.obj) ^ N)} :=
-  if hA : Subsingleton A.obj then
-    have := (subsingleton_and_nonempty_hasDeterminant p h n N A.obj).1
-    have := (subsingleton_and_nonempty_hasDeterminant p h n N A.obj).2
-    .ofBijective (fun _ ↦ Classical.arbitrary _)
-      ⟨fun _ _ _ ↦ RingHom.ext fun _ ↦ Subsingleton.elim _ _,
-        fun _ ↦ ⟨RingHom.mk' 1 fun _ _ ↦ Subsingleton.elim _ _, Subsingleton.elim _ _⟩⟩
-  else
-    have : Nontrivial A.obj := not_subsingleton_iff_nontrivial.mp hA
-    have : CharP A.obj p :=
-      (CharP.charP_iff_prime_eq_zero Fact.out).mpr (isPerfectFpAlgebra_iff.mp A.property).2
-    have : PerfectRing A.obj p := (isPerfectFpAlgebra_iff.mp A.property).1
-    (stabilizerPerfectionEquiv p (Fin n) hNh A.obj).trans
-      (RigidifiedWittLattice.stabilizerEquiv p A.obj (Fin n) hNh)
-
-private theorem pointsEquiv_apply (hNh : N < h)
-    (A : (isPerfectFpAlgebra.{u} p).FullSubcategory) [CharP A.obj p] [PerfectRing A.obj p]
-    (g : StabilizerPerfection p (Fin n) hNh →+* A.obj) :
-    pointsEquiv hNh A g = RigidifiedWittLattice.stabilizerEquiv p A.obj (Fin n) hNh
-      (stabilizerPerfectionEquiv p (Fin n) hNh A.obj g) := by
-  have := CharP.nontrivial_of_char_ne_one (R := A.obj) (Fact.out : p.Prime).ne_one
-  rw [pointsEquiv, dite_eq_right (not_subsingleton _), Equiv.trans_apply]
-
-private theorem pointsEquiv_comp (hNh : N < h)
-    {A B : (isPerfectFpAlgebra.{u} p).FullSubcategory} (f : A ⟶ B)
-    (g : StabilizerPerfection p (Fin n) hNh →+* A.obj) :
-    (pointsEquiv hNh B (f.hom.hom.comp g)).val = (pointsEquiv hNh A g).val.map f.hom.hom := by
-  rcases subsingleton_or_nontrivial B.obj with hB | hB
-  · have := (subsingleton_and_nonempty_hasDeterminant p h n N B.obj).1
-    exact congrArg Subtype.val (Subsingleton.elim (pointsEquiv hNh B (f.hom.hom.comp g))
-      ⟨_, RigidifiedWittLattice.hasDeterminant_lattice_map _ (pointsEquiv hNh A g).property⟩)
-  have := f.hom.hom.domain_nontrivial
-  obtain ⟨hAp, hA0⟩ := isPerfectFpAlgebra_iff.mp A.property
-  obtain ⟨hBp, hB0⟩ := isPerfectFpAlgebra_iff.mp B.property
-  have : CharP A.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA0
-  have : CharP B.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hB0
-  rw [pointsEquiv_apply, pointsEquiv_apply, RigidifiedWittLattice.map_stabilizerEquiv]
-  congr 2
-  exact Subtype.ext (coe_stabilizerPerfectionEquiv_comp p (Fin n) hNh f.hom.hom g)
+/-- Over the zero ring there is exactly one rigidified lattice of determinant `p ^ N`. -/
+private theorem subsingleton_and_nonempty_hasDeterminant
+    (A : (isPerfectFpAlgebra.{u} p).FullSubcategory) (hA : Subsingleton A.obj) :
+    Subsingleton (((determinantWittLatticeSubfunctor p n N).preimage
+        (rigidifiedWittLatticeForget p h n)).toFunctor.obj A) ∧
+      Nonempty (((determinantWittLatticeSubfunctor p n N).preimage
+        (rigidifiedWittLatticeForget p h n)).toFunctor.obj A) := by
+  have := (isPerfectFpAlgebra_iff.mp A.property).1
+  have hW : Subsingleton (WittVector p A.obj) := inferInstance
+  refine ⟨⟨fun x y ↦ Subtype.ext <| RigidifiedLattice.ext_of_triv_single
+    (Subsingleton.elim _ _) fun j ↦ ?_⟩,
+    ⟨.ofGL _ _ 1, mem_preimage_rigidifiedWittLatticeForget.mpr <|
+      mem_determinantWittLatticeSubfunctor.mpr <| ProjectiveLattice.hasDeterminant_iff.mpr
+        ⟨(Subsingleton.elim _ _).le, Subsingleton.elim _ _⟩⟩⟩
+  exact (Module.subsingleton (TruncatedWittVector p h A.obj) _).elim _ _
 
 variable (p n) in
 /-- The perfect ring representing the rigidified lattices of determinant `p ^ N`: the perfection of
 the finitely presented `ZMod p`-algebra `StabilizerModel p (ZMod p) (Fin n) hNh`. -/
 noncomputable abbrev rigidifiedWittLatticeRing (hNh : N < h) :
     (isPerfectFpAlgebra.{u} p).FullSubcategory :=
-  ⟨.of (ULift.{u} (StabilizerPerfection p (Fin n) hNh)), isPerfectFpAlgebra_iff.mpr
-    ⟨ULift.ringEquiv.symm.toMulEquiv.perfectRing p, by
-      rw [← map_natCast (ULift.ringEquiv (R := StabilizerPerfection p (Fin n) hNh)).symm,
-        ColimitPerfection.natCast_eq_zero, map_zero]⟩⟩
-
-/-- The points of `rigidifiedWittLatticeRing p n hNh` over a perfect ring `A` with `p = 0` are the
-ring homomorphisms `StabilizerPerfection p (Fin n) hNh →+* A`. -/
-noncomputable def rigidifiedWittLatticeRingHomEquiv (hNh : N < h)
-    (A : (isPerfectFpAlgebra.{u} p).FullSubcategory) :
-    (rigidifiedWittLatticeRing p n hNh ⟶ A) ≃
-      (StabilizerPerfection p (Fin n) hNh →+* A.obj) where
-  toFun f := f.hom.hom.comp ULift.ringEquiv.symm.toRingHom
-  invFun g := ObjectProperty.homMk (CommRingCat.ofHom (g.comp ULift.ringEquiv.toRingHom))
-
-/-- `rigidifiedWittLatticeRingHomEquiv` forgets the universe lift. -/
-@[simp]
-theorem rigidifiedWittLatticeRingHomEquiv_apply (hNh : N < h)
-    {A : (isPerfectFpAlgebra.{u} p).FullSubcategory} (f : rigidifiedWittLatticeRing p n hNh ⟶ A)
-    (x : StabilizerPerfection p (Fin n) hNh) :
-    rigidifiedWittLatticeRingHomEquiv hNh A f x = f.hom.hom (ULift.up x) :=
-  (rfl)
-
-/-- The inverse of `rigidifiedWittLatticeRingHomEquiv` precomposes with the universe lift. -/
-@[simp]
-theorem rigidifiedWittLatticeRingHomEquiv_symm_apply (hNh : N < h)
-    {A : (isPerfectFpAlgebra.{u} p).FullSubcategory}
-    (g : StabilizerPerfection p (Fin n) hNh →+* A.obj)
-    (x : ULift.{u} (StabilizerPerfection p (Fin n) hNh)) :
-    ((rigidifiedWittLatticeRingHomEquiv hNh A).symm g).hom.hom x = g x.down :=
-  (rfl)
-
-/-- `rigidifiedWittLatticeRingHomEquiv` is natural in the perfect ring. -/
-theorem rigidifiedWittLatticeRingHomEquiv_comp (hNh : N < h)
-    {A B : (isPerfectFpAlgebra.{u} p).FullSubcategory} (f : rigidifiedWittLatticeRing p n hNh ⟶ A)
-    (g : A ⟶ B) : rigidifiedWittLatticeRingHomEquiv hNh B (f ≫ g) =
-      g.hom.hom.comp (rigidifiedWittLatticeRingHomEquiv hNh A f) := by
-  ext x
-  simp
+  uliftPerfectFpAlgebra.{0, u} (StabilizerPerfection p (Fin n) hNh)
+    (isPerfectFpAlgebra_iff.mpr ⟨inferInstance, ColimitPerfection.natCast_eq_zero⟩)
 
 variable (p n) in
 /-- **The rigidified lattices of determinant `p ^ N` form the perfection of an affine scheme of
@@ -274,13 +198,14 @@ with `p = 0`, is represented by the perfection of a finitely presented `ZMod p`-
 noncomputable def rigidifiedWittLatticeCorepresentableBy (hNh : N < h) :
     ((determinantWittLatticeSubfunctor.{u} p n N).preimage
       (rigidifiedWittLatticeForget p h n)).toFunctor.CorepresentableBy
-        (rigidifiedWittLatticeRing p n hNh) where
-  homEquiv {A} := (rigidifiedWittLatticeRingHomEquiv hNh A).trans <| (pointsEquiv hNh A).trans <|
-    .subtypeEquivRight fun x ↦ by
-      rw [Subfunctor.preimage_obj, Set.mem_preimage, rigidifiedWittLatticeForget_app,
-        mem_determinantWittLatticeSubfunctor]
-  homEquiv_comp f g := Subtype.ext <| by
-    simp [rigidifiedWittLatticeRingHomEquiv_comp, pointsEquiv_comp]
+        (rigidifiedWittLatticeRing p n hNh) :=
+  corepresentableByUliftPerfectFpAlgebra _ subsingleton_and_nonempty_hasDeterminant
+    (fun A _ _ ↦ (stabilizerPerfectionEquiv p (Fin n) hNh A.obj).trans <|
+      (RigidifiedWittLattice.stabilizerEquiv p A.obj (Fin n) hNh).trans <|
+        .subtypeEquivRight fun _ ↦ (mem_preimage_rigidifiedWittLatticeForget.trans
+          mem_determinantWittLatticeSubfunctor).symm)
+    fun {A B} _ _ _ _ f g ↦ Subtype.ext <| by
+      simp [RigidifiedWittLattice.map_stabilizerEquiv, ← coe_stabilizerPerfectionEquiv_comp]
 
 /-- Over a perfect ring `A` of characteristic `p`, the rigidified lattice of a point of
 `rigidifiedWittLatticeRing p n hNh` is the lattice of the corresponding pair `(A, γ)` of matrices
@@ -291,8 +216,9 @@ theorem coe_rigidifiedWittLatticeCorepresentableBy_homEquiv (hNh : N < h)
     ((rigidifiedWittLatticeCorepresentableBy p n hNh).homEquiv f).val =
       (RigidifiedWittLattice.stabilizerEquiv p A.obj (Fin n) hNh
         (stabilizerPerfectionEquiv p (Fin n) hNh A.obj
-          (rigidifiedWittLatticeRingHomEquiv hNh A f))).val := by
-  simp [rigidifiedWittLatticeCorepresentableBy, pointsEquiv_apply]
+          (uliftPerfectFpAlgebraHomEquiv _ _ A f))).val := by
+  rw [rigidifiedWittLatticeCorepresentableBy, corepresentableByUliftPerfectFpAlgebra_homEquiv]
+  simp
 
 end Representable
 

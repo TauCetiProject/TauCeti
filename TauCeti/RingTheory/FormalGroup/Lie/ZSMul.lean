@@ -26,6 +26,8 @@ inverse of `F.toFormalLieGroup` is identified with the one-variable formal inver
   `F.addInvX`.
 * `FormalGroup.toPowerSeries_natCast_toFormalLieGroup`: the coordinate of `[n]` is
   `F.nsmulSeries n`, for a natural number `n`.
+* `FormalGroup.pullback_natCast_toFormalLieGroup_toMvPowerSeries`: the pullback along `[n]` is
+  substitution of `F.nsmulSeries n`, for a natural number `n`.
 * `FormalGroup.toPowerSeries_intCast_toFormalLieGroup`: the coordinate of `[n]` is
   `F.zsmulSeries n`, for an integer `n`.
 
@@ -81,6 +83,16 @@ theorem toPowerSeries_natCast_toFormalLieGroup (n : ℕ) (i : Fin F.toFormalLieG
     rw [toFormalLieGroup_law_subst _ _ ((FormalLieGroup.Hom.hasSubst _).sumElim HasSubst.X),
       nsmulSeries_succ, toMvPowerSeries_subst_pair F _ (F.hasSubst_nsmulSeries_X n),
       Sum.elim_inl, Sum.elim_inr, ih, PowerSeries.toMvPowerSeries_X]
+
+/-- **The pullback along `[n]` in one variable.** For the formal Lie group of a one-dimensional
+commutative formal group law `F`, the pullback along multiplication by `n` sends a series `φ` in
+its single coordinate `i` to `φ([n]_F)`. -/
+theorem pullback_natCast_toFormalLieGroup_toMvPowerSeries (n : ℕ)
+    (i : Fin F.toFormalLieGroup.dimension) (φ : PowerSeries R) :
+    (n : F.toFormalLieGroup.End).pullback (φ.toMvPowerSeries i) =
+      PowerSeries.toMvPowerSeries i (φ.subst (F.nsmulSeries n) : PowerSeries R) := by
+  rw [FormalLieGroup.Hom.pullback_apply, funext (toPowerSeries_natCast_toFormalLieGroup F n),
+    PowerSeries.subst_toMvPowerSeries_toMvPowerSeries (F.constantCoeff_nsmulSeries n)]
 
 /-- **Dimension-one comparison.** The multiplication-by-`n` endomorphism of the formal Lie group
 `F.toFormalLieGroup` is the series `[n]_F = F.zsmulSeries n` in its single variable, for an

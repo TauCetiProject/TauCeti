@@ -21,7 +21,7 @@ import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Analysis.Complex.Polynomial.LowerHalfPlane
 import TauCeti.Analysis.Polynomial.RootLocation
 import TauCeti.LinearAlgebra.Matrix.MvPolynomial.RankOne
-import TauCeti.RingTheory.MvPolynomial.LineRestriction
+import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 
 /-!
 # Real stable polynomials

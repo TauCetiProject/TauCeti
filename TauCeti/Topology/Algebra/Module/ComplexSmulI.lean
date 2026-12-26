@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Norm
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.RestrictScalars
 public import TauCeti.LinearAlgebra.Complex.Module
@@ -24,6 +24,8 @@ with multiplication by `i` preserves invertibility.
 
 * `Complex.smulIEquiv`: multiplication by `i` as a real continuous linear equivalence, with
   `smulIEquiv_apply`, `smulIEquiv_symm_apply`, and `smulIEquiv_comp`.
+* `Complex.smul_eq_reCLM_comp_smul_add_imCLM_comp_smul_I_smul`: for a complex-valued function
+  `f` and a family `σ` of vectors in complex modules, `f σ = (re f) σ + (im f) (i σ)`.
 * `ContinuousLinearMap.isInvertible_I_smul_iff`: `(Complex.I • L).IsInvertible ↔ L.IsInvertible`
   for a continuous real-linear map `L : Y →L[ℝ] X`.
 * `ContinuousLinearMap.ker_I_smul`: `(Complex.I • L).ker = L.ker`.
@@ -69,6 +71,16 @@ theorem smulIEquiv_comp {Y : Type*} [AddCommGroup Y] [TopologicalSpace Y] [Modul
     (smulIEquiv X : X →L[ℝ] X).comp L = I • L := by
   ext y
   simp
+
+/-- The multiple of a family `σ` of vectors in complex modules by a complex-valued function `f` is
+the combination of `σ` and `i σ` whose coefficients are the real and imaginary parts of `f`. -/
+theorem smul_eq_reCLM_comp_smul_add_imCLM_comp_smul_I_smul {ι : Type*} {V : ι → Type*}
+    [∀ i, AddCommGroup (V i)] [∀ i, Module ℝ (V i)] [∀ i, Module ℂ (V i)]
+    [∀ i, IsScalarTower ℝ ℂ (V i)] (f : ι → ℂ) (σ : Π i, V i) :
+    f • σ = (reCLM ∘ f) • σ + (imCLM ∘ f) • (I • σ) := by
+  funext i
+  simp only [Pi.smul_apply', Pi.add_apply, Pi.smul_apply, Function.comp_apply,
+    reCLM_apply, imCLM_apply, re_smul_add_im_smul]
 
 end Complex
 

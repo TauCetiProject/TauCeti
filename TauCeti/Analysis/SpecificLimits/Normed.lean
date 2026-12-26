@@ -9,8 +9,10 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.Data.PNat.Basic
 import Mathlib.Algebra.AddConstMap.Basic
+import Mathlib.Dynamics.FixedPoints.Topology
 import Mathlib.Tactic.Ring
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Analysis.SpecificLimits.Basic
 
@@ -56,7 +58,9 @@ Finite products of geometric series converge unconditionally over all exponent v
 giving the product Cauchy kernel expansion. Over a complete normed field, the Lambert series
 `∑_{n ≥ 1} f(qⁿw)` is the power series `∑_{k ≥ 1} c(k - 1) qᵏ wᵏ / (1 - qᵏ)` in `w` for every
 power series `f(z) = ∑_{k ≥ 0} c(k) z^(k + 1)` whose coefficients grow slowly enough. This applies
-to `z / (1 - z)²`, `z² / (1 - z)³` and `z / (1 - z)³`, whose coefficients are binomial.
+to `z / (1 - z)²`, `z² / (1 - z)³` and `z / (1 - z)³`, whose coefficients are binomial. The
+underlying double series converges in every complete seminormed ring
+(`Summable.summable_lambert`).
 
 The geometric weights `(1 - q) qᵏ` sum to `1` and have mean `q / (1 - q)`, so over a normed
 field they average an affine function `c k + B` of `k` to `c q / (1 - q) + B`. For `‖d‖ > 1` the
@@ -78,11 +82,23 @@ lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 * `TauCeti.limsup_norm_le_of_refinement_bound`: the limiting error of an eventual affine
   error recursion with `0 ≤ q < 1` is at most `c / (1 - q)`.
 * `TauCeti.tendsto_sqrt_mul_pow_of_lt_one`: `√n ηⁿ → 0` for `0 ≤ η < 1`.
+* `TauCeti.not_tendsto_pow_of_one_le_norm`: `rⁿ` has no limit if `r ≠ 1` and `1 ≤ ‖r‖`.
 -/
 
 public section
 
 namespace TauCeti
+
+open Filter Topology in
+/-- A geometric sequence tends to zero if and only if its ratio has norm less than one
+or its initial value is zero. -/
+theorem tendsto_pow_mul_nhds_zero_iff {D : Type*} [NormedDivisionRing D] (a x : D) :
+    Tendsto (fun n : ℕ ↦ a ^ n * x) atTop (𝓝 0) ↔ (1 ≤ ‖a‖ → x = 0) := by
+  by_cases hx : x = 0
+  · simp [hx]
+  simpa only [zero_mul, tendsto_pow_atTop_nhds_zero_iff_norm_lt_one, hx, imp_false, not_le] using
+    (Filter.tendsto_mul_iff_of_ne_zero (f := fun n : ℕ ↦ a ^ n) (l := atTop)
+      (x := (0 : D)) tendsto_const_nhds hx)
 
 open Filter Topology in
 /-- A sequence tending to zero along the cofinite filter vanishes at the start of an arithmetic
@@ -226,6 +242,19 @@ theorem tendsto_sqrt_mul_pow_of_lt_one {η : ℝ} (hη₀ : 0 ≤ η) (hη : η 
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
   · exact Real.sqrt_le_self_iff.2 (.inr (by exact_mod_cast hn))
+
+open Filter Topology in
+/-- In a normed ring with multiplicative norm, the powers of `r` have no limit if `r ≠ 1` and
+`1 ≤ ‖r‖`: a limit `M` would satisfy `r * M = M`, so `M = 0`, which forces `‖r‖ < 1`. -/
+theorem not_tendsto_pow_of_one_le_norm {R : Type*} [NormedRing R] [NormMulClass R] {r : R}
+    (hr : r ≠ 1) (h : 1 ≤ ‖r‖) (M : R) : ¬ Tendsto (fun n : ℕ ↦ r ^ n) atTop (𝓝 M) := by
+  intro hM
+  have hfix : r * M = M := isFixedPt_of_tendsto_iterate (f := (r * ·)) (x := 1)
+    (by simpa only [mul_left_iterate_apply_one] using hM) (by fun_prop)
+  have hM0 : M = 0 := (mul_eq_zero.1 (by rw [sub_mul, hfix, one_mul, sub_self] :
+    (r - 1) * M = 0)).resolve_left (sub_ne_zero.2 hr)
+  rw [hM0, tendsto_pow_atTop_nhds_zero_iff_norm_lt_one] at hM
+  exact hM.not_ge h
 
 /-- For any shift `c` and `r` with `‖r‖ < 1` in a seminormed ring, the shifted
 polynomial-geometric sequence `(n + c) ^ k * r ^ n` tends to `0`. This is useful for absorbing
@@ -474,6 +503,28 @@ theorem hasSum_prod_geometric_div {𝕜 ι : Type*} [NormedField 𝕜] [Fintype 
     simp only [← Finset.prod_mul_distrib, div_eq_mul_inv]
   · simp only [← Finset.prod_mul_distrib, ← div_eq_mul_inv, heq]
 
+/-- If `∑ₖ ‖c(k)‖ ‖q w‖ᵏ` converges and `‖q‖ < 1`, then the double series
+`∑_{n, k ≥ 1} c(k - 1) (qⁿw)ᵏ` behind a Lambert series is summable. -/
+theorem _root_.Summable.summable_lambert {R : Type*} [SeminormedRing R] [CompleteSpace R]
+    {c : ℕ → R} {q w : R} (hc : Summable fun k ↦ ‖c k‖ * ‖q * w‖ ^ k) (hq : ‖q‖ < 1) :
+    Summable fun p : ℕ × ℕ ↦ c p.2 * (q ^ (p.1 + 1) * w) ^ (p.2 + 1) := by
+  have hz (n : ℕ) : ‖q ^ (n + 1) * w‖ ≤ ‖q‖ ^ n * ‖q * w‖ := by
+    rcases n.eq_zero_or_pos with rfl | hn
+    · simp
+    · rw [pow_succ, mul_assoc]
+      exact norm_mul_le_of_le (norm_pow_le' q hn) le_rfl
+  have hc' : Summable fun k ↦ ‖c k‖ * ‖q * w‖ ^ (k + 1) := by
+    simpa only [pow_succ, mul_assoc] using hc.mul_right ‖q * w‖
+  refine .of_norm_bounded ((summable_geometric_of_lt_one (norm_nonneg _) hq).mul_of_nonneg hc'
+    (fun _ ↦ by positivity) (fun _ ↦ by positivity)) fun p ↦ ?_
+  calc ‖c p.2 * (q ^ (p.1 + 1) * w) ^ (p.2 + 1)‖
+      ≤ ‖c p.2‖ * (‖q‖ ^ p.1 * ‖q * w‖) ^ (p.2 + 1) :=
+        norm_mul_le_of_le le_rfl ((norm_pow_le' _ p.2.succ_pos).trans (by gcongr; exact hz _))
+    _ ≤ ‖q‖ ^ p.1 * (‖c p.2‖ * ‖q * w‖ ^ (p.2 + 1)) := by
+        rw [mul_pow, mul_left_comm]
+        gcongr
+        exact pow_le_of_le_one (by positivity) (pow_le_one₀ (norm_nonneg _) hq.le) p.2.succ_ne_zero
+
 /-- **Lambert series.** If `f(z) = ∑_{k ≥ 0} c(k) z^(k + 1)` on the open unit disc and
 `∑ₖ ‖c(k)‖ ‖q w‖ᵏ` converges, then `∑_{n ≥ 1} f(qⁿw) = ∑_{k ≥ 1} c(k - 1) qᵏ wᵏ / (1 - qᵏ)`
 for `‖q‖ < 1` and `‖q w‖ < 1`. -/
@@ -484,24 +535,9 @@ theorem _root_.Summable.hasSum_lambert [CompleteSpace K] {c : ℕ → K} {f : K 
     HasSum (fun k : ℕ ↦ c k * q ^ (k + 1) / (1 - q ^ (k + 1)) * w ^ (k + 1))
       (∑' n : ℕ, f (q ^ (n + 1) * w)) := by
   set F : ℕ × ℕ → K := fun p ↦ c p.2 * (q ^ (p.1 + 1) * w) ^ (p.2 + 1) with hF
-  have hz (n : ℕ) : ‖q ^ (n + 1) * w‖ = ‖q‖ ^ n * ‖q * w‖ := by
-    rw [pow_succ, mul_assoc, norm_mul, norm_pow]
-  have hqn (n : ℕ) : ‖q‖ ^ n ≤ 1 := pow_le_one₀ (norm_nonneg _) hq.le
-  have hbound (p : ℕ × ℕ) : ‖F p‖ ≤ ‖q‖ ^ p.1 * (‖c p.2‖ * ‖q * w‖ ^ (p.2 + 1)) := by
-    rw [hF, norm_mul, norm_pow, hz, mul_pow, mul_left_comm]
-    gcongr
-    exact pow_le_of_le_one (by positivity) (hqn p.1) (Nat.succ_ne_zero _)
-  have hc' : Summable fun k ↦ ‖c k‖ * ‖q * w‖ ^ (k + 1) := by
-    simpa only [pow_succ, mul_assoc] using hc.mul_right ‖q * w‖
-  have hs : Summable F :=
-    Summable.of_norm_bounded ((summable_geometric_of_lt_one (norm_nonneg _) hq).mul_of_nonneg hc'
-      (fun _ ↦ by positivity) (fun _ ↦ by positivity)) hbound
-  have hrow (n : ℕ) : HasSum (fun k ↦ F (n, k)) (f (q ^ (n + 1) * w)) := by
-    have hlt : ‖q ^ (n + 1) * w‖ < 1 := by
-      rw [hz]
-      calc ‖q‖ ^ n * ‖q * w‖ ≤ 1 * ‖q * w‖ := by gcongr; exact hqn n
-        _ < 1 := by rwa [one_mul]
-    exact hf _ hlt
+  have hs : Summable F := hc.summable_lambert hq
+  have hrow (n : ℕ) : HasSum (fun k ↦ F (n, k)) (f (q ^ (n + 1) * w)) :=
+    hf _ ((norm_pow_mul_le_norm_pow_mul hq.le w (Nat.le_add_left 1 n)).trans_lt (by rwa [pow_one]))
   have hcol (k : ℕ) :
       HasSum (fun n ↦ F (n, k)) (c k * q ^ (k + 1) / (1 - q ^ (k + 1)) * w ^ (k + 1)) := by
     have hξ : ‖q ^ (k + 1)‖ < 1 := by

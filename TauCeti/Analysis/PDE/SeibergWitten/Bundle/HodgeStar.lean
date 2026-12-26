@@ -38,13 +38,14 @@ form `SpinCStructure.TwoFormModel.selfDual`; its associated bundle
 `SpinCStructure.selfDualTwoFormBundle` includes fibrewise into the full two-form bundle, and is a
 `C^k` vector bundle when the principal bundle of `s` is `C^k`, for `k ≤ ∞`
 (`TauCeti.SpinCStructure.contMDiffVectorBundle_selfDualTwoFormBundle`).
-The self-dual part
-`P⁺ α = (α + ⋆α) / 2` (`TauCeti.SpinCStructure.selfDualPartTwoFormBundle`) is
-`P⁺ [p, α] = [p, (α + ⋆α) / 2]` in every frame, and through `twoFormEquiv` it is the self-dual part
-of `⋀² (E x)` (`TauCeti.SpinCStructure.selfDualPartTwoFormBundle_twoFormEquiv`), with values in
-`Λ⁺_x`. It is self-dual, and it fixes exactly the self-dual vectors. Since the quadratic two-form
-is self-dual (`TauCeti.SpinCStructure.quadraticTwoForm_mem_selfDualForms`), the Hodge star of
-`Λ²_s` fixes its values read through `twoFormEquiv`.
+The model self-dual part `α ↦ (α + ⋆α) / 2` takes values in the self-dual model
+(`TauCeti.SpinCStructure.TwoFormModel.selfDualPartL`), and it fixes the self-dual vectors. The
+self-dual part `P⁺ α = (α + ⋆α) / 2` (`TauCeti.SpinCStructure.selfDualPartTwoFormBundle`) is its
+descent, `P⁺ [p, α] = [p, (α + ⋆α) / 2]` in every frame, and through `twoFormEquiv` it is the
+self-dual part of `⋀² (E x)` (`TauCeti.SpinCStructure.selfDualPartTwoFormBundle_twoFormEquiv`),
+with values in `Λ⁺_x`. It is self-dual, and it fixes exactly the self-dual vectors. Since the
+quadratic two-form is self-dual (`TauCeti.SpinCStructure.quadraticTwoForm_mem_selfDualForms`), the
+Hodge star of `Λ²_s` fixes its values read through `twoFormEquiv`.
 
 **Smoothness.** In every associated chart both maps are the constant model maps, so they are
 `C^n` sections of the Hom bundle of `Λ²_s` for every `n`
@@ -58,6 +59,8 @@ the charts of the associated bundles, which are those of the principal bundle `P
 ## Main definitions
 
 * `TauCeti.SpinCStructure.TwoFormModel.hodgeStar`: the Hodge star of `o` on the model two-vectors.
+* `TauCeti.SpinCStructure.TwoFormModel.selfDualPartL`: the self-dual part of the model
+  two-vectors, with values in the self-dual model.
 * `TauCeti.SpinCStructure.hodgeStarTwoFormBundle`: the Hodge star `Λ²_s x → Λ²_s x`.
 * `TauCeti.SpinCStructure.selfDualPartTwoFormBundle`: the self-dual part `Λ²_s x → Λ²_s x`.
 
@@ -195,6 +198,35 @@ instance : ContMDiffSMul (𝓘(ℝ, realSpinLieModel 4).prod (𝓡 1)) 𝓘(ℝ,
     (selfDual o hQ b) :=
   ContinuousSMul.contMDiffSMul _
 
+variable (o hQ b) in
+/-- **The self-dual part of the model two-vectors**, `α ↦ (α + ⋆α) / 2`, with values in the
+self-dual model `Λ⁺`. -/
+def selfDualPartL : TwoFormModel hQ b →L[ℝ] selfDual o hQ b :=
+  ((2⁻¹ : ℝ) • (ContinuousLinearMap.id ℝ (TwoFormModel hQ b) +
+    (hodgeStar o hQ b).toContinuousLinearEquiv.toContinuousLinearMap)).codRestrict _ fun α ↦ by
+      simp [add_comm]
+
+/-- The self-dual part is `(α + ⋆α) / 2`. -/
+@[simp]
+theorem coe_selfDualPartL_apply (α : TwoFormModel hQ b) :
+    (selfDualPartL o hQ b α : TwoFormModel hQ b) = (2⁻¹ : ℝ) • (α + hodgeStar o hQ b α) := by
+  simp [selfDualPartL]
+
+/-- **The self-dual part is a projection**: it fixes the self-dual two-vectors. -/
+@[simp]
+theorem selfDualPartL_coe (a : selfDual o hQ b) :
+    selfDualPartL o hQ b (a : TwoFormModel hQ b) = a :=
+  Subtype.ext <| by
+    rw [coe_selfDualPartL_apply, hodgeStar_coe_selfDual, ← two_smul ℝ (a : TwoFormModel hQ b),
+      smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+
+/-- The self-dual part is `Spinᶜ(4)`-equivariant. -/
+theorem selfDualPartL_smul (g : SpinC) (α : TwoFormModel hQ b) :
+    selfDualPartL o hQ b (g • α) = g • selfDualPartL o hQ b α :=
+  Subtype.ext <| by
+    simp only [coe_smul_selfDual, coe_selfDualPartL_apply, hodgeStar_smul, smul_add,
+      smul_comm g (2⁻¹ : ℝ)]
+
 end TauCeti.SpinCStructure.TwoFormModel
 
 /-! ### The Hodge star on the bundle of two-vectors -/
@@ -310,14 +342,24 @@ theorem hodgeStarTwoFormBundle_hodgeStarTwoFormBundle (s : SpinCStructure F E 4)
 
 variable (o hQ b) in
 /-- **The self-dual part on the bundle of two-vectors**, `P⁺ α = (α + ⋆α) / 2`
-(`TauCeti.SpinCStructure.selfDualPartTwoFormBundle_apply`): the model self-dual part descended to
+(`TauCeti.SpinCStructure.selfDualPartTwoFormBundle_apply`): the model self-dual part
+`TauCeti.SpinCStructure.TwoFormModel.selfDualPartL`, followed by the inclusion of `Λ⁺`, descended to
 the associated bundle. -/
 def selfDualPartTwoFormBundle (s : SpinCStructure F E 4) (x : X) :
     s.twoFormBundle hQ b x →L[ℝ] s.twoFormBundle hQ b x :=
-  AssociatedBundle.continuousLinearMap
-    ((2⁻¹ : ℝ) • (ContinuousLinearMap.id ℝ _ +
-      (hodgeStar o hQ b).toContinuousLinearEquiv.toContinuousLinearMap))
-    (fun g α ↦ by simp [smul_add, smul_comm g (2⁻¹ : ℝ), hodgeStar_smul]) x
+  AssociatedBundle.continuousLinearMap ((selfDual o hQ b).subtypeL ∘L selfDualPartL o hQ b)
+    (fun g α ↦ by
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, selfDualPartL_smul,
+        Submodule.subtypeL_apply, Submodule.subtypeL_apply, coe_smul_selfDual]) x
+
+/-- **The self-dual part in a frame**: `P⁺ [p, α] = [p, (α + ⋆α) / 2]`. -/
+@[simp]
+theorem selfDualPartTwoFormBundle_mk (s : SpinCStructure F E 4) {x : X} (p : s.P x)
+    (α : TwoFormModel hQ b) :
+    s.selfDualPartTwoFormBundle o hQ b x (AssociatedBundle.mk SpinC p α) =
+      AssociatedBundle.mk SpinC p ((2⁻¹ : ℝ) • (α + hodgeStar o hQ b α)) := by
+  rw [selfDualPartTwoFormBundle, AssociatedBundle.continuousLinearMap_mk,
+    ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, coe_selfDualPartL_apply]
 
 /-- **The self-dual part** is `P⁺ α = (α + ⋆α) / 2`. -/
 theorem selfDualPartTwoFormBundle_apply (s : SpinCStructure F E 4) {x : X}
@@ -325,19 +367,8 @@ theorem selfDualPartTwoFormBundle_apply (s : SpinCStructure F E 4) {x : X}
     s.selfDualPartTwoFormBundle o hQ b x α =
       (2⁻¹ : ℝ) • (α + s.hodgeStarTwoFormBundle o hQ b x α) := by
   obtain ⟨p, α, rfl⟩ := AssociatedBundle.exists_mk α
-  simp only [selfDualPartTwoFormBundle, AssociatedBundle.continuousLinearMap_mk,
-    hodgeStarTwoFormBundle_mk, FunLike.coe_smul, FunLike.coe_add, Pi.smul_apply, Pi.add_apply,
-    ContinuousLinearMap.id_apply, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv]
-  rw [AssociatedBundle.mk_smul_scalar, AssociatedBundle.mk_add]
-
-/-- **The self-dual part in a frame**: `P⁺ [p, α] = [p, (α + ⋆α) / 2]`. -/
-@[simp]
-theorem selfDualPartTwoFormBundle_mk (s : SpinCStructure F E 4) {x : X} (p : s.P x)
-    (α : TwoFormModel hQ b) :
-    s.selfDualPartTwoFormBundle o hQ b x (AssociatedBundle.mk SpinC p α) =
-      AssociatedBundle.mk SpinC p ((2⁻¹ : ℝ) • (α + hodgeStar o hQ b α)) :=
-  AssociatedBundle.continuousLinearMap_mk _ _ p α
+  rw [selfDualPartTwoFormBundle_mk, hodgeStarTwoFormBundle_mk, AssociatedBundle.mk_smul_scalar,
+    AssociatedBundle.mk_add]
 
 /-- **The self-dual part is self-dual**: `⋆ P⁺ α = P⁺ α`. -/
 @[simp]

@@ -63,6 +63,8 @@ families; every statement assumes the relevant boundedness. The disc norm `S_h` 
 
 * `TauCeti.inv_lt_amiceRadius_zero_iff`: `p⁻¹ < r_0` exactly when `p ≠ 2`, and
   `TauCeti.zpow_neg_lt_amiceRadius_zero`: `p ^ (-i) < r_0` whenever `1 < (p - 1) i`.
+* `TauCeti.eventually_norm_sub_one_lt_amiceRadius_zero`: near `1` the values of a continuous
+  multiplicative map from a topological monoid to a normed ring are within `r_0` of `1`.
 * `TauCeti.amiceRadius_zero_pow_sub_one_le_norm_factorial`: the sharp bound `r_0 ^ (n - 1) ≤ ‖n!‖`
   for `n ≠ 0`, in every normed algebra over `ℚ_[p]`, and its consequence
   `TauCeti.amiceRadius_zero_pow_sub_one_le_norm_natCast`: `r_0 ^ (n - 1) ≤ ‖n‖`.
@@ -84,6 +86,7 @@ families; every statement assumes the relevant boundedness. The disc norm `S_h` 
 * `TauCeti.bddAbove_norm_coeff_mul_norm_factorial_zero_exp` and
   `TauCeti.not_bddAbove_norm_coeff_mul_norm_factorial_one_exp`: the exponential series has finite
   dual stage norm at level zero but not at level one.
+* `TauCeti.pow_mul_amiceRadius_zero_le_gaussNorm_log`: `pʰ r_0 ≤ S_h(log (1 + T))`.
 * `TauCeti.not_bddAbove_norm_coeff_log` and `TauCeti.log_notMem_range_amiceTransform`: the
   coefficients of `log (1 + T)` are unbounded in `ℚ_p`, so it is not the Amice transform of a
   measure.
@@ -203,6 +206,13 @@ theorem strictMono_amiceRadius : StrictMono (amiceRadius p) := by
   rw [neg_lt_neg_iff, pow_succ]
   gcongr
   exact lt_mul_of_one_lt_right (by positivity) one_lt_natCast_p
+
+/-- Near `1` the values of a continuous character are within `r_0` of `1`. -/
+theorem eventually_norm_sub_one_lt_amiceRadius_zero {A : Type*} [Monoid A] [TopologicalSpace A]
+    {R : Type*} [NormedRing R] {χ : A →* R} (hχ : Continuous χ) :
+    ∀ᶠ a in 𝓝 (1 : A), ‖χ a - 1‖ < amiceRadius p 0 :=
+  (continuous_norm.comp (hχ.sub continuous_const)).continuousAt.eventually_lt continuousAt_const
+    (by simpa using amiceRadius_pos 0)
 
 omit hp in
 /-- The radii `r_h` tend to `1`. -/
@@ -528,6 +538,23 @@ level one is infinite. -/
 theorem not_onOpenDisc_exp : ¬ (PowerSeries.exp ℚ_[p]).OnOpenDisc 1 := fun h ↦
   not_bddAbove_norm_coeff_mul_norm_factorial_one_exp
     ((onOpenDisc_iff_forall_bddAbove_norm_coeff_mul_norm_factorial (p := p)).mp h 1)
+
+/-- The Gauss norm of `log (1 + T)` at the radius `r_h` is at least `pʰ r_0`, the contribution of
+the term of degree `pʰ`: its coefficient has norm `pʰ`, and `r_h ^ pʰ = r_0`. -/
+theorem pow_mul_amiceRadius_zero_le_gaussNorm_log (K : Type*) [NormedField K] [CharZero K]
+    [NormedAlgebra ℚ_[p] K] (h : ℕ) :
+    (p : ℝ) ^ h * amiceRadius p 0 ≤ (PowerSeries.log K).gaussNorm norm (amiceRadius p h) := by
+  have hcoeff : ‖(PowerSeries.log K).coeff (p ^ h)‖ = (p : ℝ) ^ h := by
+    simp [PowerSeries.coeff_log, hp.out.ne_zero, norm_natCast_p (p := p)]
+  have hpow : amiceRadius p h ^ p ^ h = amiceRadius p 0 := by
+    have := natCast_p_pos (p := p)
+    rw [amiceRadius_pow, amiceRadius_def]
+    congr 2
+    push_cast
+    field_simp
+  rw [← hcoeff, ← hpow]
+  exact PowerSeries.le_gaussNorm _ _ _
+    (onOpenDisc_iff_forall_hasGaussNorm_amiceRadius.mp PowerSeries.onOpenDisc_log h) _
 
 /-- The coefficients of `log (1 + T)` are unbounded in `ℚ_p`: the coefficient of `T ^ (p ^ k)`
 has norm `pᵏ`. By contrast, `log (1 + T)` lies on the open unit disc
