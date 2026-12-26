@@ -46,8 +46,10 @@ invariants of `ℂ_p` are the span of `M` over the completion of `ℚ_p^{ur}`, a
   `w`, for every field `L` mapping onto the `G_M`-invariants of `B_dR⁺`.
 * `TauCeti.PadicComplexInt.algebraFixedPointsBDeRhamPlus`: the completion of `M`, as the field of
   `G_M`-invariants of `ℂ_p`, embeds in `B_dR⁺`.
+* `TauCeti.PadicComplexInt.algebraFixedPointsBDeRham`: the resulting embedding of the completion of
+  `M` in `B_dR = BDeRham 𝓞_ℂ_[p] p`.
 * `TauCeti.PadicComplexInt.bDeRhamLatticeOfTypeEquivFixedPoints`: the bijection for `L` the
-  completion of `M` with this embedding.
+  completion of `M` with these embeddings.
 
 ## Main results
 
@@ -254,6 +256,29 @@ theorem mem_range_algebraMap_fixedPoints_bDeRhamPlus_iff {b : BDeRhamPlus 𝓞_�
     exact FixedPoints.mem_subring.mp ((fixedPointsBDeRhamPlusEquiv M).symm y).property
   · rw [algebraMap_fixedPoints_bDeRhamPlus_apply, RingEquiv.symm_apply_apply]
 
+/-- **The completion of `M` in `B_dR`.** The completion of `M` embeds in `B_dR` through its
+embedding `algebraFixedPointsBDeRhamPlus` in `B_dR⁺`. -/
+noncomputable instance algebraFixedPointsBDeRham :
+    Algebra (FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p]) (BDeRham 𝓞_ℂ_[p] p) :=
+  ((algebraMap (BDeRhamPlus O p) (BDeRham O p)).comp
+    (algebraMap (FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p])
+      (BDeRhamPlus O p))).toAlgebra
+
+/-- The embeddings of the completion of `M` in `B_dR⁺` and `B_dR` are compatible. -/
+instance isScalarTower_fixedPoints_bDeRhamPlus_bDeRham :
+    IsScalarTower (FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p])
+      (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p) :=
+  .of_algebraMap_eq' (RingHom.algebraMap_toAlgebra _)
+
+/-- The completion of `M` maps to `B_dR` by the inverse of `fixedPointsBDeRhamPlusEquiv`, followed
+by `B_dR⁺ → B_dR`. -/
+theorem algebraMap_fixedPoints_bDeRham_apply
+    (y : FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p]) :
+    algebraMap _ (BDeRham 𝓞_ℂ_[p] p) y = algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p)
+      ((fixedPointsBDeRhamPlusEquiv M).symm y).val := by
+  rw [IsScalarTower.algebraMap_apply _ (BDeRhamPlus O p) (BDeRham O p),
+    algebraMap_fixedPoints_bDeRhamPlus_apply]
+
 /-- `G_M` acts on `B_dR⁺` linearly over the completion of `M`. -/
 instance smulCommClass_fixedPoints_bDeRhamPlus :
     SMulCommClass (PadicAlgCl p ≃ₐ[M] PadicAlgCl p)
@@ -343,7 +368,9 @@ local notation "L" => FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p)
 open TensorProduct in
 /-- **Galois-stable `B_dR⁺`-lattices over the completion of `M`.** This is
 `bDeRhamLatticeOfTypeEquiv` for `L` the field of `G_M`-invariants of `ℂ_p`, the completion of `M`,
-embedded in `B_dR⁺` by `algebraFixedPointsBDeRhamPlus`. -/
+embedded in `B_dR⁺` by `algebraFixedPointsBDeRhamPlus`. It applies to `B = BDeRham 𝓞_ℂ_[p] p`, with
+the embedding `algebraFixedPointsBDeRham`: this is a field by `bDeRham_isField` and the fraction
+field of `B_dR⁺` by `bDeRham_isFractionRing`. -/
 noncomputable def bDeRhamLatticeOfTypeEquivFixedPoints {ι : Type*} [Fintype ι] (w : ι → ℤ) :
     {Λ : Submodule (BDeRhamPlus 𝓞_ℂ_[p] p) (B ⊗[L] D) //
       (∀ σ : PadicAlgCl p ≃ₐ[M] PadicAlgCl p, ∀ v ∈ Λ, σ • v ∈ Λ) ∧ ∃ _ : Λ.IsFullLattice B,
