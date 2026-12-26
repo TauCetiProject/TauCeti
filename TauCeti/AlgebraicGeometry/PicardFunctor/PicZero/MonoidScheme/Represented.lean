@@ -181,10 +181,10 @@ theorem eq_iff_nonempty_rigidifiedIso_pullback_rigidifiedPicardZeroUniversalBund
     {T : Over S} {L : RigidifiedLineBundle (baseChangeSection G.hom η[G].left
       (η[G].w.trans Over.tensorUnit_hom) T)} {a : T ⟶ P}
     (ha : Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map G.hom η[G].left _ a)
+      (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ a)
       hP.rigidifiedPicardZeroUniversalBundle) L)) (d : T ⟶ P) :
     d = a ↔ Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map G.hom η[G].left _ d)
+      (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ d)
       hP.rigidifiedPicardZeroUniversalBundle) L) :=
   hP.eq_iff_nonempty_rigidifiedIso_pullback_universalRigidifiedLineBundle
     (Functor.whiskerRight (rigidifiedPicardZeroFunctorι G) (forget CommGrpCat))

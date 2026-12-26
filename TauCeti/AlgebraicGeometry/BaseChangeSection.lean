@@ -154,8 +154,8 @@ lemma graphSection_comp_baseChangeMap_eq_lift {T T' : Over S}
 followed by change of parameter along the second point. -/
 lemma lift_left_comp_pullbackSymmetry_hom {T A B : Over S} (x : T ⟶ A) (a : T ⟶ B) :
     (CartesianMonoidalCategory.lift x a).left ≫ (pullbackSymmetry A.hom B.hom).hom =
-      graphSection (show T ⟶ Over.mk A.hom from x) ≫ ((Over.pullback A.hom).map a).left := by
-  rw [graphSection_comp_pullback_map_eq_lift]
+      graphSection (show T ⟶ Over.mk A.hom from x) ≫ baseChangeMap A.hom a := by
+  rw [graphSection_comp_baseChangeMap_eq_lift]
   simpa only [Over.comp_left, Over.braiding_hom_left] using
     congrArg Over.Hom.left (CartesianMonoidalCategory.lift_braiding_hom x a)
 

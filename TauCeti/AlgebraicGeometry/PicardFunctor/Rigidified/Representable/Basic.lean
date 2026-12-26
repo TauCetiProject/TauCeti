@@ -97,10 +97,10 @@ theorem eq_iff_nonempty_rigidifiedIso_pullback_universalRigidifiedLineBundle
     {T : Over S} (hι : Function.Injective (incl.app (op T)))
     {L : RigidifiedLineBundle (baseChangeSection f x₀ hx₀ T)} {a : T ⟶ P}
     (ha : Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map f x₀ hx₀ a) (hP.universalRigidifiedLineBundle incl)) L))
+      (baseChangeSection_comp_baseChangeMap f x₀ hx₀ a) (hP.universalRigidifiedLineBundle incl)) L))
     (d : T ⟶ P) :
     d = a ↔ Nonempty (RigidifiedIso
-      (RigidifiedLineBundle.pullback (baseChangeSection_comp_pullback_map f x₀ hx₀ d)
+      (RigidifiedLineBundle.pullback (baseChangeSection_comp_baseChangeMap f x₀ hx₀ d)
         (hP.universalRigidifiedLineBundle incl)) L) :=
   (hP.eq_iff_nonempty_rigidifiedIso_pullback incl hι
     (hP.mk_pullback_universalRigidifiedLineBundle incl)
