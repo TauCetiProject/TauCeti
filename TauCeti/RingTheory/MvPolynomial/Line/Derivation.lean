@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Derivation.Flow
 public import TauCeti.RingTheory.MvPolynomial.OrderAt
+public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.Derivation.LocallyNilpotent
@@ -35,6 +36,8 @@ polynomial flow at `t` is the Taylor shift `p ↦ p(X + t u)` along the line thr
   `MvPolynomial.IsHomogeneous.eval_lineDerivation_self`: directional derivatives lower
   homogeneous components by one degree, and Euler's identity `(∂_u p)(u) = n p(u)` for `p`
   homogeneous of degree `n`.
+* `MvPolynomial.lineDerivation_mem_totalDegreeLE`, `MvPolynomial.totalDegree_lineDerivation_le`:
+  directional derivatives lower the bound on the total degree by one.
 * `MvPolynomial.exists_iterate_lineDerivation_eq_zero`: directional derivatives are locally
   nilpotent.
 * `MvPolynomial.taylorExpAt_lineDerivation`: the polynomial flow of `∂_u` at `t` is the Taylor
@@ -154,6 +157,22 @@ theorem IsHomogeneous.lineDerivation {n : ℕ} {p : MvPolynomial σ R} (hp : p.I
     (u : σ → R) : (MvPolynomial.lineDerivation u p).IsHomogeneous n := by
   rw [← homogeneousComponent_eq_self hp, ← homogeneousComponent_lineDerivation]
   exact homogeneousComponent_isHomogeneous _ _
+
+/-- A directional derivative lowers the bound on the total degree by one. -/
+theorem lineDerivation_mem_totalDegreeLE {j : ℤ} {p : MvPolynomial σ R}
+    (hp : p ∈ totalDegreeLE R j) (u : σ → R) : lineDerivation u p ∈ totalDegreeLE R (j - 1) := by
+  rw [lineDerivation_apply_of_vars_subset u subset_rfl]
+  exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (pderiv_mem_totalDegreeLE hp i)
+
+/-- A directional derivative lowers the total degree by at least one. -/
+theorem totalDegree_lineDerivation_le (u : σ → R) (p : MvPolynomial σ R) :
+    (lineDerivation u p).totalDegree ≤ p.totalDegree - 1 := by
+  have h := lineDerivation_mem_totalDegreeLE (mem_totalDegreeLE_natCast.2 (le_refl p.totalDegree)) u
+  rw [mem_totalDegreeLE] at h
+  refine Finset.sup_le fun d hd ↦ ?_
+  have := h d hd
+  change d.degree ≤ _
+  omega
 
 /-- **Euler's identity** for the directional derivative: if `p` is homogeneous of degree `n`, then
 `(∂_u p)(u) = n p(u)`. -/

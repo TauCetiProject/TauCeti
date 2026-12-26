@@ -9,8 +9,8 @@ public import TauCeti.Algebra.Group.ForwardDiff.List
 public import TauCeti.RingTheory.MvPolynomial.Line.IteratedDerivation
 public import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous.Basic
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
-import TauCeti.RingTheory.MvPolynomial.HasseDeriv.Taylor
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Line.TaylorDifference
 
 /-!
 # Polar forms of a polynomial and its finite differences
@@ -309,31 +309,6 @@ section Ring
 
 variable [CommRing R]
 
-/-- The polynomial `Δ_{y¹} ⋯ Δ_{yᵏ} f`, built from Taylor shifts, represents the iterated
-forward difference of the polynomial function of `f`. -/
-theorem eval_foldr_taylor_sub (ys : List (σ → R)) (p : MvPolynomial σ R) (a : σ → R) :
-    eval a (ys.foldr (fun h q ↦ taylor h q - q) p) = fwdDiffList ys (fun a ↦ eval a p) a := by
-  induction ys generalizing a with
-  | nil => simp
-  | cons h ys ih =>
-    simp only [List.foldr_cons, map_sub, eval_taylor, ih, fwdDiffList_cons, fwdDiff, add_comm]
-
-/-- Each forward difference lowers the degree by one and replaces the top component by its
-directional derivative. -/
-private theorem foldr_taylor_sub_aux (ys : List (σ → R)) {m : ℕ} {p : MvPolynomial σ R}
-    (hp : p.totalDegree ≤ m + ys.length) :
-    (ys.foldr (fun h q ↦ taylor h q - q) p).totalDegree ≤ m ∧
-      homogeneousComponent m (ys.foldr (fun h q ↦ taylor h q - q) p) =
-        iteratedLineDerivation ys (homogeneousComponent (m + ys.length) p) := by
-  induction ys generalizing m with
-  | nil => exact ⟨hp, by simp⟩
-  | cons h ys ih =>
-    have hp' : p.totalDegree ≤ m + 1 + ys.length := by rw [List.length_cons] at hp; omega
-    obtain ⟨ih₁, ih₂⟩ := ih hp'
-    refine ⟨totalDegree_taylor_sub_le ih₁ h, ?_⟩
-    rw [List.foldr_cons, homogeneousComponent_taylor_sub ih₁, ih₂,
-      iteratedLineDerivation_cons_apply, List.length_cons, Nat.add_right_comm, Nat.add_assoc]
-
 /-- The iterated forward difference of the polynomial function of `f` along a list `ys` of
 increments, where `f` has total degree at most one more than the length of `ys`, is affine in the
 base point `a`: it is its value at `0` plus the constant term of the derivative of `f` in the
@@ -343,7 +318,8 @@ theorem fwdDiffList_eval_eq_add_constantCoeff (ys : List (σ → R)) {f : MvPoly
     fwdDiffList ys (fun a ↦ eval a f) a =
       fwdDiffList ys (fun a ↦ eval a f) 0 +
         constantCoeff (iteratedLineDerivation (a :: ys) f) := by
-  obtain ⟨hQ₁, hQ₂⟩ := foldr_taylor_sub_aux ys (m := 1) (p := f) (by omega)
+  have hQ₁ := totalDegree_foldr_taylor_sub_le ys (m := 1) (p := f) (by omega)
+  have hQ₂ := homogeneousComponent_foldr_taylor_sub ys (m := 1) (p := f) (by omega)
   rw [← eval_foldr_taylor_sub, ← eval_foldr_taylor_sub]
   set Q := ys.foldr (fun h q ↦ taylor h q - q) f
   -- By Euler's identity the linear part of `Q` is `a ↦ (∂_a Q₁)(0)`.
