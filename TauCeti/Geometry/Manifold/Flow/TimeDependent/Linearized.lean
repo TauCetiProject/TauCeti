@@ -58,6 +58,8 @@ orbit negates its Conley–Zehnder index.
 * `TauCeti.continuous_linearizedFlowAlong`: it is continuous as a family of tangent vectors.
 * `TauCeti.isNondegenerateFixedPt_iff_linearizedFlowAlong`: nondegeneracy of a solution returning
   to its starting point, in terms of its linearized flow up to the return time.
+* `TauCeti.timeDependentFlowOf_contractiblePeriodicSolutions_apply`: the flow through a point of a
+  contractible periodic solution is that solution.
 * `TauCeti.continuous_orbitLinearizedFlow`,
   `TauCeti.isNondegenerateFixedPt_iff_orbitLinearizedFlow`: the same along the loop of an orbit.
 * `TauCeti.linearizedFlowAlong_comp_const_sub_apply`,
@@ -175,6 +177,16 @@ theorem linearizedFlowAlong_comp_const_sub_apply
 omit hγ
 
 /-! ### The linearized flow along the loop of a contractible orbit -/
+
+omit [CompleteSpace E] in
+include hX in
+/-- **The flow along a contractible periodic solution.** The flow of `X` from time `s` to time `t`
+carries the point `x s` of a contractible `T`-periodic solution `x` to `x t`. -/
+theorem timeDependentFlowOf_contractiblePeriodicSolutions_apply {T : ℝ}
+    (x : contractiblePeriodicSolutions X T) (s t : ℝ) :
+    timeDependentFlowOf X s t (x.val s) = x.val t :=
+  timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX
+    (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).1 s t
 
 /-- The **linearized flow along the loop of a contractible `1`-periodic solution** `x`: the
 linearized flow `Φ(t) : T_(x 0) M ≃ T_(x t) M` along `x` (`TauCeti.linearizedFlowAlong`), for the

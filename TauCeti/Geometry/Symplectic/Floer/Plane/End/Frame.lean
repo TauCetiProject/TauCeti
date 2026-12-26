@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.RealChart
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.FrameCoeff
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Basic
+import TauCeti.Analysis.Normed.Operator.ComplexSmulI
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.Pullback
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Frame
@@ -196,13 +197,6 @@ private theorem conj_smul_floerFrameCoeff_cylindricalEndLift (hω : ω.IsNondege
       fun w : ℝ × ℝ ↦ p.endSign * w.1)).mem_nhds hζ] with w hw
     exact ContinuousLinearMap.ext (hΦe w hw.le)
 
-/-- Multiplication by `i` is an isometry, which carries `-i S` to `S`. -/
-private theorem dist_I_mul_smul {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] (c : ℂ)
-    (S C : G) : dist S ((Complex.I * c) • C) = dist (-(Complex.I • S)) (c • C) := by
-  have h := dist_smul₀ Complex.I (-(Complex.I • S)) (c • C)
-  rwa [Complex.norm_I, one_mul, smul_neg, smul_smul, smul_smul, Complex.I_mul_I, neg_one_smul,
-    neg_neg] at h
-
 variable [T2Space M] [BoundarylessManifold I M] {x : M} {Ψ : ℝ → F →L[ℝ] E}
 
 /-- **The linearized Floer operator at the end of a PSS plane.** Let `ω` be nondegenerate and let
@@ -304,7 +298,7 @@ theorem tendstoUniformlyOn_floerFrameCoeff_cylindricalEndLift (hω : ω.IsNondeg
   have hC := p.conj_smul_floerFrameCoeff_cylindricalEndLift hω cov hKH hH hJe hJ hK hfl hΦ hΦJ hΦe
     (ζ := (p.endSign * s, t)) hsT
   refine lt_of_eq_of_lt ?_ (lt_of_eq_of_lt (congrArg (dist _) hC) (hs t ht))
-  rw [Complex.equivRealProdCLM_symm_apply]
-  exact dist_I_mul_smul (G := F →L[ℝ] F) _ _ _
+  rw [Complex.equivRealProdCLM_symm_apply, mul_smul]
+  exact Complex.dist_I_smul_right (G := F →L[ℝ] F) _ _
 
 end TauCeti.Floer.PSSPlane

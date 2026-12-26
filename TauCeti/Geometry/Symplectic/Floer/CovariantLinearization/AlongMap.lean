@@ -35,7 +35,9 @@ zeroth-order coefficient of `D_u` in a `C¹` frame along `u` is continuous
 (`TauCeti.SmoothTwoForm.continuousAt_floerFrameCoeff`). The hypothesis on the Hamiltonian vector
 fields holds when `K_s` and `K_t` are the components of a perturbation which is `C²` in the domain
 and target points
-(`TauCeti.SmoothTwoForm.IsNondegenerate.contMDiffAt_hamiltonianVectorField_perturbation`).
+(`TauCeti.SmoothTwoForm.IsNondegenerate.contMDiffAt_hamiltonianVectorField_perturbation`), and then
+the coefficient is continuous on the whole plane
+(`TauCeti.SmoothTwoForm.continuous_floerFrameCoeff`).
 
 ## References
 
@@ -196,5 +198,27 @@ theorem continuousAt_floerFrameCoeff {F : Type*} [NormedAddCommGroup F] [NormedS
   rw [ω.apply_floerFrameCoeff_of_mdifferentiableAt cov hΦi
     (fun v ↦ (hΦ v).mdifferentiableAt one_ne_zero)]
   exact (ω.continuousAt_floerLinearization cov hJ hXs hXt (hΦ v)).tendsto
+
+variable {ω} in
+/-- **The zeroth-order coefficient for a `C²` perturbation is continuous.** Let `ω` be
+nondegenerate, let the structures `J(z, ·)` be jointly `C¹` and the components of the perturbation
+`K` jointly `C²` along the graph of `u`, and let `Φ` be an invertible `C¹` frame along `u`. Then the
+zeroth-order coefficient of `D_u` in the frame `Φ` is continuous. -/
+theorem continuous_floerFrameCoeff (hω : ω.IsNondegenerate) {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [FiniteDimensional ℝ F] {K : ℂ → M → ℂ →L[ℝ] ℝ}
+    {Φ : ∀ w, F →L[ℝ] TangentSpace I (u w)}
+    (hJ : ∀ z, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 1
+      (fun p : (ℝ × ℝ) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) p.2 (J p.1 p.2)) (z, u z))
+    (hK : ∀ v : ℂ, ∀ z, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2
+      (fun p : (ℝ × ℝ) × M ↦ K (Complex.equivRealProdCLM.symm p.1) p.2 v) (z, u z))
+    (hΦi : ∀ z, (Φ z).IsInvertible)
+    (hΦ : ∀ v, ContMDiff 𝓘(ℝ, ℝ × ℝ) I.tangent 1 fun w ↦ (⟨u w, Φ w v⟩ : TangentBundle I M)) :
+    Continuous (ω.floerFrameCoeff cov J (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u Φ) :=
+  continuous_iff_continuousAt.2 fun z ↦ ω.continuousAt_floerFrameCoeff cov (hJ z)
+    (hω.contMDiffAt_hamiltonianVectorField_perturbation (hK 1 z))
+    (hω.contMDiffAt_hamiltonianVectorField_perturbation (hK Complex.I z))
+    (hΦi z) fun v ↦ (hΦ v).contMDiffAt
 
 end TauCeti.SmoothTwoForm

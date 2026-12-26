@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
+import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.ConleyZehnder
 import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.AsymptoticLoop
 import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.Cap
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Frame
@@ -125,82 +126,6 @@ variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
     (fun q : ℝ × M ↦ (⟨q.2, σ.hamiltonianVectorField (H q.1) q.2⟩ : TangentBundle I M)))
 
-omit [FiniteDimensional ℝ E] in
-include hX in
-/-- The trajectory of the Hamiltonian flow through the starting point of an orbit is the orbit. -/
-private theorem timeDependentFlowOf_orbit (t : ℝ) :
-    timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 t (x.val 0) = x.val t :=
-  timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX
-    (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).1 0 t
-
-omit [FiniteDimensional ℂ F] in
-/-- A unitary frame near an orbit restricts to a symplectic frame along its loop, given by the
-linearized flow applied to the family `Ψ`. -/
-private theorem exists_isSymplecticFrame_orbitLoop
-    (hΘ : σ.IsUnitaryOrbitFrame J H (x.val 0) Θ Ψ)
-    (hσx : ∀ t v w, σ.eval₂ (orbitLoop x t) (orbitLinearizedFlow hX x t v)
-      (orbitLinearizedFlow hX x t w) = σ.eval₂ (orbitLoop x 0) v w) :
-    ∃ ρ : ∀ t, F ≃L[ℝ] TangentSpace I (orbitLoop x t),
-      IsSymplecticFrame σ (imInnerSymplecticForm F) (orbitLoop x) ρ ∧
-        ∀ (t : 𝕀) v, ρ t v = orbitLinearizedFlow hX x t (Ψ t v) := by
-  choose e he using hΘ.isInvertible
-  have heΨ (t : ℝ) (v : F) : e t v = Ψ t v := DFunLike.congr_fun (he t) v
-  refine ⟨fun t ↦ (e t).trans (orbitLinearizedFlow hX x t), ⟨?_, fun t v w ↦ ?_⟩, fun t v ↦
-    congrArg (orbitLinearizedFlow hX x t) (heΨ t v)⟩
-  · have hΨ : Continuous fun q : 𝕀 × F ↦ Ψ q.1 q.2 :=
-      (hΘ.contDiff.continuous.comp (continuous_subtypeVal.comp continuous_fst)).clm_apply
-        continuous_snd
-    exact ((continuous_orbitLinearizedFlow hX x).comp (continuous_fst.prodMk hΨ)).congr
-      fun q ↦ congrArg (fun w ↦ (⟨orbitLoop x q.1, orbitLinearizedFlow hX x q.1 w⟩ :
-        TangentBundle I M)) (heΨ q.1 q.2).symm
-  · have h := hΘ.eval₂_apply t v w
-    rw [← heΨ, ← heΨ] at h
-    exact (hσx t _ _).trans ((σ.eval₂_congr_basePoint (orbitLoop_apply x 0) _ _).trans
-      (h.trans (imInnerSymplecticForm_apply v w).symm))
-
-/-- The propagator of the coefficient of an orbit in a unitary frame is the linearized flow read in
-the frame along the loop of the orbit. -/
-private theorem framePath_orbitLoop_eq_dysonSeriesLeft
-    (hΘ : σ.IsUnitaryOrbitFrame J H (x.val 0) Θ Ψ)
-    {ρ : ∀ t, F ≃L[ℝ] TangentSpace I (orbitLoop x t)}
-    (hρ : IsSymplecticFrame σ (imInnerSymplecticForm F) (orbitLoop x) ρ)
-    (hρΨ : ∀ (t : 𝕀) v, ρ t v = orbitLinearizedFlow hX x t (Ψ t v)) (t : 𝕀) :
-    framePath hρ.continuous (continuous_orbitLinearizedFlow hX x) t =
-      dysonSeriesLeft (trivializedCoeff Ψ fun _ ↦ 0) t :=
-  have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-  ContinuousLinearMap.ext fun v ↦ framePath_apply_eq_dysonSeriesLeft_trivializedCoeff_apply
-    hρ.continuous (continuous_orbitLinearizedFlow hX x) (orbitLinearizedFlow_zero hX x)
-    (hΘ.contDiff.of_le (by norm_num)) hΘ.isInvertible hρΨ t v
-
-/-- The return map of the coefficient of a nondegenerate orbit in a unitary frame does not have the
-eigenvalue `1`. -/
-private theorem not_hasEigenvalue_dysonSeriesLeft_trivializedCoeff
-    (hΘ : σ.IsUnitaryOrbitFrame J H (x.val 0) Θ Ψ)
-    (hx : IsNondegenerateFixedPt I
-      (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 1) (x.val 0))
-    {ρ : ∀ t, F ≃L[ℝ] TangentSpace I (orbitLoop x t)}
-    (hρ : IsSymplecticFrame σ (imInnerSymplecticForm F) (orbitLoop x) ρ)
-    (hρΨ : ∀ (t : 𝕀) v, ρ t v = orbitLinearizedFlow hX x t (Ψ t v)) :
-    ¬ Module.End.HasEigenvalue
-      ((dysonSeriesLeft (trivializedCoeff Ψ fun _ ↦ 0) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 := by
-  intro h
-  obtain ⟨v, hv⟩ := h.exists_hasEigenvector
-  have hv₁ : framePath hρ.continuous (continuous_orbitLinearizedFlow hX x) 1 v = v := by
-    rw [framePath_orbitLoop_eq_dysonSeriesLeft hX hΘ hρ hρΨ]
-    simpa using hv.apply_eq_smul
-  rw [framePath_apply, ContinuousLinearEquiv.symm_apply_eq] at hv₁
-  -- The frame is one-periodic, so the linearized flow over the period fixes `ρ_0 v`.
-  have hper : (ρ 1 v : E) = ρ 0 v := by
-    have h₀ := (hρΨ 0 v).trans (orbitLinearizedFlow_apply hX x 0 _)
-    have h₁ := (hρΨ 1 v).trans (orbitLinearizedFlow_apply hX x 1 _)
-    have h₂ := hΘ.mfderiv_add_one 0 v
-    rw [zero_add] at h₂
-    rw [Set.Icc.coe_zero] at h₀
-    rw [Set.Icc.coe_one] at h₁
-    exact h₁.trans (h₂.trans h₀.symm)
-  exact hv.2 ((ρ 0).map_eq_zero_iff.1
-    ((isNondegenerateFixedPt_iff_orbitLinearizedFlow hX x).1 hx _ (hv₁.trans hper)))
-
 omit [FiniteDimensional ℂ F] in
 /-- A frame along a plane which far out on the end is a unitary frame near an orbit converges to
 the frame along the loop of the orbit. -/
@@ -214,7 +139,7 @@ private theorem tendsto_endLoopMap_frame (p : PSSPlane)
     (hρΨ : ∀ (t : 𝕀) v, ρ t v = orbitLinearizedFlow hX x t (Ψ t v)) (t : 𝕀) (v : F) :
     Tendsto (p.endLoopMap fun z ↦ (⟨u z, χ z v⟩ : TangentBundle I M)) (atTop ×ˢ 𝓝 (t : ℝ))
       (𝓝 ⟨orbitLoop x t, ρ t v⟩) := by
-  have hflow := timeDependentFlowOf_orbit hX (x := x) t
+  have hflow := timeDependentFlowOf_contractiblePeriodicSolutions_apply hX x 0 t
   have h := (hΘ.contMDiffAt v t).continuousAt.tendsto.comp
     ((tendsto_snd (f := (atTop : Filter ℝ))).prodMk_nhds (hflow.symm ▸ hux t))
   refine (h.congr' ?_).trans_eq (congrArg 𝓝 ?_)
@@ -243,29 +168,6 @@ variable {E H' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
   {J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)}
   {Jₑ : ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)} {u : ℝ × ℝ → M}
   {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
-
-omit [I.Boundaryless] [CompactSpace M] in
-/-- The zeroth-order coefficient of the linearized operator along a plane is continuous when the
-structures `J` and the frame are `C¹` and the perturbation `K` is `C²` near the graph of `u`. -/
-private theorem continuous_floerFrameCoeff (hω : σ.IsNondegenerate)
-    (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
-    [ContMDiffCovariantDerivative cov (⊤ : ℕ∞)]
-    (hJ : ∀ z, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 1
-      (fun q : (ℝ × ℝ) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) q.2
-          (J q.1 q.2).toLinearMap.toContinuousLinearMap) (z, u z))
-    (hK : ∀ v : ℂ, ∀ z, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2
-      (fun q : (ℝ × ℝ) × M ↦ K (Complex.equivRealProdCLM.symm q.1) q.2 v) (z, u z))
-    {χ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)}
-    (hχs : ∀ v, ContMDiff 𝓘(ℝ, ℝ × ℝ) I.tangent 1 fun z ↦ (⟨u z, χ z v⟩ : TangentBundle I M)) :
-    Continuous (σ.floerFrameCoeff cov (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
-      (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
-      fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) :=
-  continuous_iff_continuousAt.2 fun z ↦ σ.continuousAt_floerFrameCoeff cov (hJ z)
-    (hω.contMDiffAt_hamiltonianVectorField_perturbation (hK 1 z))
-    (hω.contMDiffAt_hamiltonianVectorField_perturbation (hK Complex.I z))
-    ContinuousLinearMap.isInvertible_equiv fun v ↦ (hχs v).contMDiffAt
 
 /-- The linearized operator along a plane is Fredholm, with its index expressed through the index of
 the linearized flow along the limit orbit read in the frame `ρ = dφ ∘ Ψ` along the orbit. -/
@@ -328,7 +230,7 @@ private theorem isFredholm_and_index_eq_frameConleyZehnderIndex (p : PSSPlane)
       timeDependentFlowDomain fun t ↦ σ.hamiltonianVectorField (H t) :=
     mem_timeDependentFlowDomain.2 <| IsCompleteVectorField.mem_flowDomain
       (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX) _ _
-  have hflow := timeDependentFlowOf_orbit hX (x := x)
+  have hflow := timeDependentFlowOf_contractiblePeriodicSolutions_apply hX x 0
   have hS : Periodic (trivializedCoeff Ψ fun _ ↦ 0) 1 :=
     hΘ.periodic_trivializedCoeff hX hH (hdom _) (by
       rw [IsFixedPt, hflow, zero_add]
@@ -336,11 +238,12 @@ private theorem isFredholm_and_index_eq_frameConleyZehnderIndex (p : PSSPlane)
   have hend := p.tendstoUniformlyOn_floerFrameCoeff_cylindricalEndLift hω cov htor hKH hH
     hHs hJe hJₑ hJ hK hfl hχs hχJ hχe hΘ hdom
     (fun t ht ↦ by rw [hflow]; exact hus t ht)
-  have hind := p.isFredholm_and_index_eq_of_path (continuous_floerFrameCoeff hω cov hJ hK hχs)
+  have hind := p.isFredholm_and_index_eq_of_path
+    (continuous_floerFrameCoeff cov hω hJ hK (fun _ ↦ ContinuousLinearMap.isInvertible_equiv) hχs)
     hΘ.contDiff_trivializedCoeff.continuous hS (hΘ.im_inner_trivializedCoeff_add_eq_zero hω)
-    (not_hasEigenvalue_dysonSeriesLeft_trivializedCoeff hX hΘ hx hρ hρΨ) hend (framePath _ _)
+    (hΘ.not_hasEigenvalue_dysonSeriesLeft_trivializedCoeff hx) hend (framePath _ _)
     (apply_framePath_apply hρ (continuous_orbitLinearizedFlow hX x) hΦσ)
-    (framePath_orbitLoop_eq_dysonSeriesLeft hX hΘ hρ hρΨ)
+    (hΘ.framePath_orbitLoop_eq_dysonSeriesLeft hX hρ.continuous hρΨ)
   dsimp only
   rw [frameConleyZehnderIndex_def, funext (σ.floerFrameConformalJetCoeff_def cov cylindricalWeight
     (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
@@ -425,7 +328,7 @@ theorem isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq (p : PSS
     (hHs.comp (contMDiff_const (c := t) |>.prodMk contMDiff_id)).of_le (by simp)
   have hHX (t : ℝ) := hω.isHamiltonianVectorField_hamiltonianVectorField (H t)
   have hΦσ := eval₂_orbitLinearizedFlow hσ.isClosed hHX hHam (hX.of_le (by simp)) x
-  obtain ⟨ρ, hρ, hρΨ⟩ := exists_isSymplecticFrame_orbitLoop hX₁ hΘ hΦσ
+  obtain ⟨ρ, hρ, hρΨ⟩ := hΘ.exists_isSymplecticFrame_orbitLoop hX₁ hΦσ
   intro D μ
   obtain ⟨hF, hind⟩ := p.isFredholm_and_index_eq_frameConleyZehnderIndex hω cov htor hH
     (hHs.of_le (by simp)) hKH hJe hJₑ hJ hK hfl hx hus hχs hχJ hΘ hχe hρ hX₁ hρΨ hΦσ
