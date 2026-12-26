@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Trace.Defs
 import Mathlib.FieldTheory.Finite.Trace
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
-import TauCeti.GroupTheory.Coset.Fiber
+import TauCeti.LinearAlgebra.FiniteDimensional.Fiber
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -34,9 +34,9 @@ absolute trace from `F` to its prime field: it is additive, `T x` lies in the pr
 
 ## Implementation notes
 
-The trace of `L / K` is surjective, so its fibres are cosets of its kernel. The map `T` is
-identified with Mathlib's trace `Algebra.trace (ZMod p) F`, and its fibres are counted by the case
-`K = ZMod p`.
+The trace of `L / K` is linear and surjective, so its fibres are counted by
+`LinearMap.natCard_fiber_of_surjective`. The map `T` is identified with Mathlib's trace
+`Algebra.trace (ZMod p) F`, and its fibres are counted by the case `K = ZMod p`.
 
 ## References
 
@@ -58,13 +58,9 @@ namespace TauCeti.FiniteField
 trace of exactly `Nat.card L / Nat.card K` elements of `L`. -/
 theorem ncard_trace_eq_mul (K L : Type*) [Field K] [Field L] [Finite L] [Algebra K L] (t : K) :
     {x : L | Algebra.trace K L x = t}.ncard * Nat.card K = Nat.card L := by
-  have : Finite K := .of_injective _ (algebraMap K L).injective
-  let tr : L →+ K := (Algebra.trace K L).toAddMonoidHom
-  have htr : Function.Surjective tr := Algebra.trace_surjective K L
-  obtain ⟨a, ha⟩ := htr t
-  rw [← AddSubgroup.card_ker_mul_card_of_surjective htr, ← tr.card_fiber_eq_card_ker ha,
-    ← Nat.card_coe_set_eq, Set.coe_ofPred]
-  simp only [tr, LinearMap.toAddMonoidHom_coe]
+  rw [← Nat.card_coe_set_eq, Set.coe_ofPred,
+    LinearMap.natCard_fiber_of_surjective _ (Algebra.trace_surjective K L), Module.finrank_self,
+    pow_sub_one_mul Module.finrank_pos.ne', ← Module.natCard_eq_pow_finrank]
 
 variable {F : Type*} [Field F] {p m : ℕ} [hp : Fact p.Prime]
 
@@ -73,9 +69,8 @@ trace to `ZMod p` is `∑_{i < m} x ^ (p ^ i)`. -/
 theorem algebraMap_trace_eq_sum_pow_pow [Algebra (ZMod p) F] (hF : Nat.card F = p ^ m) (x : F) :
     algebraMap (ZMod p) F (Algebra.trace (ZMod p) F x) = ∑ i ∈ range m, x ^ p ^ i := by
   have := TauCeti.finite_of_natCard_eq_pow hp.out.ne_zero hF
-  have hm : Module.finrank (ZMod p) F = m := by
-    rw [Module.natCard_eq_pow_finrank (K := ZMod p), Nat.card_zmod] at hF
-    exact Nat.pow_right_injective hp.out.two_le hF
+  have hm : Module.finrank (ZMod p) F = m := Nat.pow_right_injective hp.out.two_le
+    ((_root_.FiniteField.pow_finrank_eq_natCard p F).trans hF)
   rw [_root_.FiniteField.algebraMap_trace_eq_sum_pow, hm, Nat.card_zmod]
 
 /-- In a field with `p ^ m` elements, `p` prime, `T x = ∑_{i < m} x ^ (p ^ i)` satisfies
@@ -103,9 +98,7 @@ theorem ncard_sum_pow_pow_eq_mul (hF : Nat.card F = p ^ m) {c : F} (hc : c ^ p =
 omit hp in
 /-- In a field with `2 ^ m` elements, `T x = ∑_{i < m} x ^ (2 ^ i)` is `0` or `1`. -/
 theorem sum_pow_two_pow_eq_zero_or_eq_one (hF : Nat.card F = 2 ^ m) (x : F) :
-    ∑ i ∈ range m, x ^ 2 ^ i = 0 ∨ ∑ i ∈ range m, x ^ 2 ^ i = 1 := by
-  have h := sum_pow_pow_pow_eq hF x
-  rw [sq, ← isIdempotentElem_iff] at h
-  exact IsIdempotentElem.iff_eq_zero_or_one.mp h
+    ∑ i ∈ range m, x ^ 2 ^ i = 0 ∨ ∑ i ∈ range m, x ^ 2 ^ i = 1 :=
+  eq_zero_or_one_of_sq_eq_self (sum_pow_pow_pow_eq hF x)
 
 end TauCeti.FiniteField

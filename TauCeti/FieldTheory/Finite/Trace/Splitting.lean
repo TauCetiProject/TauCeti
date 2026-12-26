@@ -39,9 +39,10 @@ the trace in each.
 ## Hypotheses
 
 In the equidistribution `f` need not be monic; the condition `q ^ deg g = 2 ^ m` for every
-irreducible factor `g` says that all factors have one degree `d` with `q ^ d = 2 ^ m`. Neither
-statement assumes `K` finite or of characteristic two: an irreducible `g` has positive degree, so
-`q ^ deg g = 2 ^ m` forces `K` to be finite of characteristic two.
+irreducible factor `g` holds trivially when `f` is a unit, and otherwise says that all factors have
+one degree `d` with `q ^ d = 2 ^ m`. Neither statement assumes `K` finite or of characteristic two:
+an irreducible `g` has positive degree, so if there is one, `q ^ deg g = 2 ^ m` forces `K` to be
+finite of characteristic two.
 
 ## References
 
@@ -104,10 +105,8 @@ theorem ncard_trace_pattern_mul_two_pow {f : K[X]} (hsq : Squarefree f)
       (g ∣ ∑ i ∈ range m, a ^ 2 ^ i ↔ g ∈ S)} =
       {a : K[X] | a.degree < f.natDegree ∧ ∀ p : f.Factors, AdjoinRoot.mk (p : K[X]) a ∈ s p} := by
     ext a
-    simp only [Set.mem_ofPred_eq]
-    refine and_congr_right fun _ ↦ ⟨fun h p ↦ (key p a).mp (h p ?_), fun h g hg ↦ ?_⟩
-    · exact (Polynomial.mem_normalizedFactors_iff hf).mpr p.property
-    · exact (key ⟨g, (Polynomial.mem_normalizedFactors_iff hf).mp hg⟩ a).mpr (h _)
+    simp only [Set.mem_ofPred_eq, Factors.normalizedFactors_eq_map_univ_val hsq,
+      Multiset.forall_mem_map_iff, Finset.mem_val, Finset.mem_univ, true_implies, key]
   have hcard : (normalizedFactors f).card = Fintype.card f.Factors := by
     rw [Factors.normalizedFactors_eq_map_univ_val hsq, Multiset.card_map, Finset.card_val,
       Finset.card_univ]
@@ -141,7 +140,7 @@ example (S : Set (ZMod 2)[X]) :
       normalizedFactors_irreducible hX1, monic_X.normalize_eq_self,
       (by monicity! : (X + 1 : (ZMod 2)[X]).Monic).normalize_eq_self]
   have hsq : Squarefree (X * (X + 1) : (ZMod 2)[X]) :=
-    squarefree_mul_iff.mpr ⟨IsCoprime.isRelPrime ⟨-1, 1, by ring⟩, irreducible_X.squarefree,
+    squarefree_mul_iff.mpr ⟨.add_one_right_of_dvd dvd_rfl, irreducible_X.squarefree,
       hX1.squarefree⟩
   have h := ncard_trace_pattern_mul_two_pow (m := 1) hsq (fun g hg ↦ by
     simp only [hnf, Multiset.mem_add, Multiset.mem_singleton] at hg
@@ -167,7 +166,7 @@ example : ¬ (X ^ 3 + X + 1 : (ZMod 2)[X]) ∣ X + X ^ 2 ∧
   have h2 : (X + X ^ 2 + 1 : (ZMod 2)[X]).degree = 2 := by compute_degree!
   have h3 : (X ^ 3 + X + 1 : (ZMod 2)[X]).degree = 3 := by compute_degree!
   constructor
-  · exact not_dvd_of_degree_lt (by rintro h; simp [h] at h1) (by rw [h1, h3]; decide)
-  · exact not_dvd_of_degree_lt (by rintro h; simp [h] at h2) (by rw [h2, h3]; decide)
+  · exact not_dvd_of_degree_lt (ne_zero_of_coe_le_degree (n := 2) h1.ge) (by rw [h1, h3]; decide)
+  · exact not_dvd_of_degree_lt (ne_zero_of_coe_le_degree (n := 2) h2.ge) (by rw [h2, h3]; decide)
 
 end Polynomial

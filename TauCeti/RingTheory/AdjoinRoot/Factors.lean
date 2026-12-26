@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 public import TauCeti.RingTheory.Polynomial.Factors
 
+import Mathlib.Data.ENat.BigOperators
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.FieldTheory.SeparableDegree
@@ -184,9 +185,8 @@ theorem ncard_degree_lt_forall_mk_mem [Fintype f.Factors] (hsq : Squarefree f)
         (fun (a : K[X]) (p : f.Factors) ↦ mk (p : K[X]) a) ⁻¹' Set.univ.pi s := by
     ext a
     simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_preimage, Set.mem_univ_pi]
-  rw [hset, (hbij.subset_right (Set.subset_univ _)).ncard_eq, ← Nat.card_coe_set_eq,
-    Nat.card_congr (Equiv.Set.univPi s), Nat.card_pi]
-  exact Finset.prod_congr rfl fun p _ ↦ Nat.card_coe_set_eq (s p)
+  rw [hset, (hbij.subset_right (Set.subset_univ _)).ncard_eq]
+  simp only [Set.ncard_def, Set.encard_pi_eq_prod_encard, ENat.toNat_prod]
 
 /-- The projection of `K[X] ⧸ (f)` onto the field factor `K[X] ⧸ (p)`, as a `K`-algebra map. -/
 noncomputable def projFactor (hf : f ≠ 0) (hsq : Squarefree f) (p : f.Factors) :
