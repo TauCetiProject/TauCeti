@@ -77,8 +77,7 @@ private theorem not_isLocalMax_inner_add_mul_norm_sq {U : TopologicalSpace.Opens
   have hφ : IsMinimalImmersion I (leviCivitaConnection 𝓘(ℝ, F) F) φ := by
     refine ⟨isLeviCivitaConnection_leviCivitaConnection 𝓘(ℝ, F),
       fun y ↦ (hf y y.property).comp y contMDiff_subtypeVal.contMDiffAt, fun y v w ↦ ?_,
-      fun y ↦ (immersionMeanCurvatureVector_comp_subtypeVal U (hf y y.property)).trans
-        (hmin y y.property)⟩
+      fun y ↦ (immersionMeanCurvatureVector_comp_subtypeVal U y).trans (hmin y y.property)⟩
     have hfd : MDifferentiableAt I 𝓘(ℝ, F) f y := (hf y y.property).mdifferentiableAt two_ne_zero
     have hι : MDifferentiableAt I I (Subtype.val : U → M) y :=
       (contMDiff_subtypeVal (n := 1)).contMDiffAt.mdifferentiableAt one_ne_zero
