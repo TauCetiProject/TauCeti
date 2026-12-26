@@ -36,7 +36,7 @@ theorem isFinitelyPresentable_of_finite {C : Type u} [SmallCategory C] [FinCateg
     IsFinitelyPresentable.{max w u} P := by
   have : Finite Cᵒᵖ := .of_equiv C Opposite.equivToOpposite
   have : Finite P.Elements :=
-    Finite.of_injective (β := Σ X, P.obj X) (fun x ↦ ⟨x.1, x.2⟩) <| by
+    Finite.of_injective (β := Σ X, P.obj X) (fun x ↦ ⟨x.obj, x.val⟩) <| by
       rintro ⟨⟩ ⟨⟩ h
       cases h
       rfl
