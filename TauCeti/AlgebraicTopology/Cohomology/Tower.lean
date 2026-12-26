@@ -93,33 +93,24 @@ def singularCochainComplexCone (c : Cocone F) : Cone (singularCochainComplexTowe
 
 variable {c : Cocone F}
 
-/-- If the maps `F n ⟶ F (n + 1)` are injective, the transitions of the tower of singular cochain
-complexes are surjective in every degree: a cochain on a stage extends to the next one. -/
-lemma singularCochainComplexTower_transition_surjective
-    (hF : ∀ n, Function.Injective (F.map (homOfLE (Nat.le_succ n)))) (i n : ℕ) :
+/-- If the map from stage `n` to stage `n + 1` is injective, cochains at stage `n` extend to
+stage `n + 1` in every degree. -/
+lemma singularCochainComplexTower_transition_surjective (i n : ℕ)
+    (hF : Function.Injective (F.map (homOfLE (Nat.le_succ n)))) :
     Function.Surjective (((singularCochainComplexTower R k M F).term i).transition n) := by
-  have : Mono (F.map (homOfLE (Nat.le_succ n))) := (TopCat.mono_iff_injective _).2 (hF n)
-  -- The tower transition reduces to singularCochainComplexMap on the successor inclusion.
-  -- In the simplicial pair below, the first chain map is induced by this same inclusion.
-  -- Taking the opposite reverses that map and linear Yoneda precomposes with it, so the
-  -- degree-i component of g is definitionally the restriction in the tower. Thus h.epi_g
-  -- supplies the epi instance whose degree-i component we use after unfolding transition.
-  have h := ChainComplex.shortExact_map_linearYonedaFunctor k M
-    ((SSetPair.of (TopCat.toSSet.map (F.map (homOfLE (Nat.le_succ n))))
-      ).shortExact_chainComplexShortComplex R)
-  have := h.epi_g
+  have : Mono (F.map (homOfLE (Nat.le_succ n))) := (TopCat.mono_iff_injective _).2 hF
   rw [ModuleTower.transition_def]
-  exact (ModuleCat.epi_iff_surjective _).1 (inferInstanceAs (Epi ((((
-    (SSetPair.of (TopCat.toSSet.map (F.map (homOfLE (Nat.le_succ n))))
-      ).chainComplexShortComplex R).op.map (ChainComplex.linearYonedaFunctor k M)).g).f i)))
+  exact TopCat.singularCochainComplexMap_f_surjective (R := R) (k := k) (M := M)
+    (F.map (homOfLE (Nat.le_succ n))) i
 
 /-- If the legs of the cocone are injective, the tower of singular cochain complexes has surjective
 shift maps in every degree: the maps `F n ⟶ F (n + 1)` are then injective. -/
 lemma singularCochainComplexTower_shift_surjective_of_injective
     (hc : ∀ n, Function.Injective (c.ι.app n)) (i : ℕ) :
     Function.Surjective ((singularCochainComplexTower R k M F).term i).shift :=
-  ModuleTower.shift_surjective _ (singularCochainComplexTower_transition_surjective R k M
-    (fun _ ↦ TopCat.injective_map_of_injective_ι_app hc _) i)
+  ModuleTower.shift_surjective _ fun n ↦
+    singularCochainComplexTower_transition_surjective R k M i n
+      (TopCat.injective_map_of_injective_ι_app hc _)
 
 /-- The transitions of the tower of singular cohomology modules `Hⁱ(F n)` are the maps induced by
 the maps `F n ⟶ F (n + 1)`. -/
