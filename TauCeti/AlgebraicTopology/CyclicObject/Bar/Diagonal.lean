@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.CyclicCategory.Cover
+public import TauCeti.AlgebraicTopology.CyclicCategory.Cover.Basic
 public import TauCeti.AlgebraicTopology.CyclicObject.Bar.Monoid
 import Mathlib.Data.List.OfFn
 

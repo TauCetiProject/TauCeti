@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.CyclicObject.Bar.Diagonal
-public import TauCeti.AlgebraicTopology.CyclicObject.Subdivision
+public import TauCeti.AlgebraicTopology.CyclicObject.Subdivision.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Equalizers
 public import Mathlib.Logic.Equiv.Fin.Rotate
 import TauCeti.Logic.Equiv.Fin.Rotate
@@ -38,15 +38,22 @@ open ParacyclicCategory
 
 variable (r : ℕ) [NeZero r] {M : Type*} [Monoid M] (a : ParacyclicCategory)
 
+/-- The rotation of a cyclic bar tuple is the bar map of translation by one period. -/
+lemma rotation_app_toCover_obj (y : Fin (((subdivision r).obj a).len + 1) → M) :
+    (ConnesCyclicObject.rotation r (cyclicBar M)).app (op ((toCover r).obj a)) y =
+      barMap ((subdivision r).map (τZPow a.len (-((a.len : ℤ) + 1)))) y := by
+  rw [ConnesCyclicObject.rotation_app, CyclicCover.deck_app]
+  -- The quotient functor computes subdivision and the cyclic bar on representatives.
+  rfl
+
 /-- On periodically extended tuples the deck generator acts by a single block shift. -/
 lemma periodicExtension_rotation (y : Fin (((subdivision r).obj a).len + 1) → M) (i : ℤ) :
     periodicExtension (d := ((subdivision r).obj a).len + 1)
       ((ConnesCyclicObject.rotation r (cyclicBar M)).app (op ((toCover r).obj a)) y) i =
       periodicExtension y (i + ((a.len + 1 : ℕ) : ℤ)) := by
-  change periodicExtension
-    (barMap ((subdivision r).map (τZPow a.len (-((a.len : ℤ) + 1)))) y) i = _
-  rw [periodicExtension_barMap, subdivision_map_apply, subdivision_map_apply,
-    τZPow_apply, τZPow_apply, sub_neg_eq_add, sub_neg_eq_add, add_right_comm,
+  rw [rotation_app_toCover_obj, periodicExtension_barMap,
+    subdivision_map_apply, subdivision_map_apply, τZPow_apply, τZPow_apply,
+    sub_neg_eq_add, sub_neg_eq_add, add_right_comm,
     sub_add_cancel, Int.range_succ_singleton, List.map_singleton, List.prod_singleton,
     Nat.cast_succ]
 
@@ -106,17 +113,21 @@ def fixedPointsEquiv : (Fin (a.len + 1) → M) ≃
   toFun x := ⟨repeatTuple r a x, rotation_repeatTuple r a x⟩
   invFun y j := periodicExtension y.val (j : ℕ)
   left_inv x := funext fun j ↦ by
+    -- Evaluate the first block of the repeated tuple.
     change periodicExtension (repeatTuple r a x) (j : ℕ) = x j
     rw [periodicExtension_repeatTuple, periodicExtension_natCast]
   right_inv y := Subtype.ext <| funext fun j ↦ by
     have h := (rotation_eq_self_iff r a y.val).mp y.property
+    -- Repeat the first block by extending it periodically.
     change periodicExtension (fun i : Fin (a.len + 1) ↦ periodicExtension y.val (i : ℕ))
       (j : ℕ) = y.val j
     rw [h.periodicExtension_eq, periodicExtension_natCast]
 
+@[simp↓]
 lemma fixedPointsEquiv_apply (x : Fin (a.len + 1) → M) :
     (fixedPointsEquiv r M a x).val = repeatTuple r a x := rfl
 
+@[simp↓]
 lemma fixedPointsEquiv_symm_apply
     (y : {y : Fin (((subdivision r).obj a).len + 1) → M //
       (ConnesCyclicObject.rotation r (cyclicBar M)).app (op ((toCover r).obj a)) y = y})

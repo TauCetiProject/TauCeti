@@ -230,21 +230,95 @@ lemma dualEquiv_functor : dualEquiv.functor = leftAdjointFunctor :=
 lemma dualEquiv_inverse : dualEquiv.inverse = rightAdjointFunctor.leftOp :=
   rfl
 
-/-- Translating the target of `f` by `k (n + 1)` translates the target of `leftAdjoint f` by
-`-k (m + 1)`. -/
+/-- A translation by `k` periods changes the left adjoint by minus `k` periods. -/
+lemma leftAdjoint_of_add_period {f g : a ⟶ b} {k : ℤ}
+    (h : ∀ x, g x = f x + k * ((b.len : ℤ) + 1)) (y : ℤ) :
+    leftAdjoint g y = leftAdjoint f y + -k * ((a.len : ℤ) + 1) := by
+  refine eq_of_forall_ge_iff fun x ↦ ?_
+  rw [gc_leftAdjoint, h, ← map_add_mul_len, ← gc_leftAdjoint, neg_mul, add_neg_le_iff_le_add]
+
+/-- A translation by `k` periods changes the right adjoint by minus `k` periods. -/
+lemma rightAdjoint_of_add_period {f g : a ⟶ b} {k : ℤ}
+    (h : ∀ x, g x = f x + k * ((b.len : ℤ) + 1)) (y : ℤ) :
+    rightAdjoint g y = rightAdjoint f y + -k * ((a.len : ℤ) + 1) := by
+  refine eq_of_forall_le_iff fun x ↦ ?_
+  rw [← gc_rightAdjoint, h, ← map_add_mul_len, gc_rightAdjoint, neg_mul, le_add_neg_iff_add_le]
+
+namespace QuotientDuality
+
+variable (R : HomRel ParacyclicCategory)
+  (hl : ∀ {a b : ParacyclicCategory} {f g : a ⟶ b}, R f g → R (leftAdjoint f) (leftAdjoint g))
+  (hr : ∀ {a b : ParacyclicCategory} {f g : a ⟶ b}, R f g → R (rightAdjoint f) (rightAdjoint g))
+
+/-- The left adjoint functor descends along any relation preserved by left adjoints. -/
+@[expose]
+def left : CategoryTheory.Quotient R ⥤ (CategoryTheory.Quotient R)ᵒᵖ :=
+  CategoryTheory.Quotient.lift R (leftAdjointFunctor ⋙ (CategoryTheory.Quotient.functor R).op)
+    fun _ _ _ _ h ↦ congrArg Quiver.Hom.op (CategoryTheory.Quotient.sound _ (hl h))
+
+/-- The right adjoint functor descends along any relation preserved by right adjoints. -/
+@[expose]
+def right : CategoryTheory.Quotient R ⥤ (CategoryTheory.Quotient R)ᵒᵖ :=
+  CategoryTheory.Quotient.lift R (rightAdjointFunctor ⋙ (CategoryTheory.Quotient.functor R).op)
+    fun _ _ _ _ h ↦ congrArg Quiver.Hom.op (CategoryTheory.Quotient.sound _ (hr h))
+
+@[simp]
+lemma left_obj (X : CategoryTheory.Quotient R) : (left R hl).obj X = op X := rfl
+
+@[simp]
+lemma right_obj (X : CategoryTheory.Quotient R) : (right R hr).obj X = op X := rfl
+
+@[simp]
+lemma left_map_functor_map (f : a ⟶ b) :
+    (left R hl).map ((CategoryTheory.Quotient.functor R).map f) =
+      ((CategoryTheory.Quotient.functor R).map (leftAdjoint f)).op := rfl
+
+@[simp]
+lemma right_map_functor_map (f : a ⟶ b) :
+    (right R hr).map ((CategoryTheory.Quotient.functor R).map f) =
+      ((CategoryTheory.Quotient.functor R).map (rightAdjoint f)).op := rfl
+
+variable {X Y : CategoryTheory.Quotient R}
+
+lemma right_map_left_map (f : X ⟶ Y) :
+    ((right R hr).map ((left R hl).map f).unop).unop = f := by
+  induction f using CategoryTheory.Quotient.induction with
+  | h f => exact congrArg (CategoryTheory.Quotient.functor R).map (rightAdjoint_leftAdjoint f)
+
+lemma left_map_right_map (f : X ⟶ Y) :
+    ((left R hl).map ((right R hr).map f).unop).unop = f := by
+  induction f using CategoryTheory.Quotient.induction with
+  | h f => exact congrArg (CategoryTheory.Quotient.functor R).map (leftAdjoint_rightAdjoint f)
+
+/-- Paracyclic duality on a quotient by a relation stable under both adjoints. -/
+@[expose]
+def equiv : CategoryTheory.Quotient R ≌ (CategoryTheory.Quotient R)ᵒᵖ :=
+  .mk (left R hl) (right R hr).leftOp
+    (NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦ (Category.comp_id _).trans
+      ((right_map_left_map R hl hr f).symm.trans (Category.id_comp _).symm))
+    (NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦ (Category.comp_id _).trans
+      ((congrArg Quiver.Hom.op (left_map_right_map R hl hr f.unop)).trans
+        (Category.id_comp _).symm))
+
+@[simp]
+lemma equiv_functor : (equiv R hl hr).functor = left R hl := rfl
+
+@[simp]
+lemma equiv_inverse : (equiv R hl hr).inverse = (right R hr).leftOp := rfl
+
+end QuotientDuality
+
+/-- Left adjoints preserve cyclic equivalence. -/
 lemma homRel_leftAdjoint {f g : a ⟶ b} (h : homRel f g) :
     homRel (leftAdjoint f) (leftAdjoint g) := by
   obtain ⟨k, hk⟩ := (homRel_iff f g).1 h
-  refine (homRel_iff _ _).2 ⟨-k, fun y ↦ eq_of_forall_ge_iff fun x ↦ ?_⟩
-  rw [gc_leftAdjoint, hk, ← map_add_mul_len, ← gc_leftAdjoint, neg_mul, add_neg_le_iff_le_add]
+  exact (homRel_iff _ _).2 ⟨-k, leftAdjoint_of_add_period hk⟩
 
-/-- Translating the target of `f` by `k (n + 1)` translates the target of `rightAdjoint f` by
-`-k (m + 1)`. -/
+/-- Right adjoints preserve cyclic equivalence. -/
 lemma homRel_rightAdjoint {f g : a ⟶ b} (h : homRel f g) :
     homRel (rightAdjoint f) (rightAdjoint g) := by
   obtain ⟨k, hk⟩ := (homRel_iff f g).1 h
-  refine (homRel_iff _ _).2 ⟨-k, fun y ↦ eq_of_forall_le_iff fun x ↦ ?_⟩
-  rw [← gc_rightAdjoint, hk, ← map_add_mul_len, gc_rightAdjoint, neg_mul, le_add_neg_iff_add_le]
+  exact (homRel_iff _ _).2 ⟨-k, rightAdjoint_of_add_period hk⟩
 
 end ParacyclicCategory
 
@@ -255,17 +329,15 @@ open ParacyclicCategory (leftAdjoint rightAdjoint toCyclic)
 /-- Taking left adjoints, the functor `Λ ⥤ Λᵒᵖ` underlying Connes' self-duality. -/
 @[expose]
 def leftAdjointFunctor : CyclicCategory ⥤ CyclicCategoryᵒᵖ :=
-  CategoryTheory.Quotient.lift _ (ParacyclicCategory.leftAdjointFunctor ⋙ toCyclic.op)
-    fun _ _ _ _ h ↦ congrArg Quiver.Hom.op
-      (CategoryTheory.Quotient.sound _ (ParacyclicCategory.homRel_leftAdjoint h))
+  ParacyclicCategory.QuotientDuality.left ParacyclicCategory.homRel
+    ParacyclicCategory.homRel_leftAdjoint
 
 /-- Taking right adjoints, a functor `Λ ⥤ Λᵒᵖ`; its `leftOp` is the inverse of
 `leftAdjointFunctor`. -/
 @[expose]
 def rightAdjointFunctor : CyclicCategory ⥤ CyclicCategoryᵒᵖ :=
-  CategoryTheory.Quotient.lift _ (ParacyclicCategory.rightAdjointFunctor ⋙ toCyclic.op)
-    fun _ _ _ _ h ↦ congrArg Quiver.Hom.op
-      (CategoryTheory.Quotient.sound _ (ParacyclicCategory.homRel_rightAdjoint h))
+  ParacyclicCategory.QuotientDuality.right ParacyclicCategory.homRel
+    ParacyclicCategory.homRel_rightAdjoint
 
 @[simp]
 lemma leftAdjointFunctor_obj (X : CyclicCategory) : leftAdjointFunctor.obj X = op X :=
@@ -306,25 +378,21 @@ lemma rightAdjointFunctor_map_τ (n : ℕ) : rightAdjointFunctor.map (τ n) = (i
 /-- Right adjoints undo left adjoints in `Λ`. -/
 lemma rightAdjointFunctor_map_leftAdjointFunctor_map {X Y : CyclicCategory} (f : X ⟶ Y) :
     (rightAdjointFunctor.map (leftAdjointFunctor.map f).unop).unop = f := by
-  induction f using CategoryTheory.Quotient.induction with
-  | h f => exact congrArg toCyclic.map (ParacyclicCategory.rightAdjoint_leftAdjoint f)
+  exact ParacyclicCategory.QuotientDuality.right_map_left_map ParacyclicCategory.homRel
+    ParacyclicCategory.homRel_leftAdjoint ParacyclicCategory.homRel_rightAdjoint f
 
 /-- Left adjoints undo right adjoints in `Λ`. -/
 lemma leftAdjointFunctor_map_rightAdjointFunctor_map {X Y : CyclicCategory} (f : X ⟶ Y) :
     (leftAdjointFunctor.map (rightAdjointFunctor.map f).unop).unop = f := by
-  induction f using CategoryTheory.Quotient.induction with
-  | h f => exact congrArg toCyclic.map (ParacyclicCategory.leftAdjoint_rightAdjoint f)
+  exact ParacyclicCategory.QuotientDuality.left_map_right_map ParacyclicCategory.homRel
+    ParacyclicCategory.homRel_leftAdjoint ParacyclicCategory.homRel_rightAdjoint f
 
 /-- **Connes' self-duality `Λ ≌ Λᵒᵖ` of the cyclic category**, sending a morphism to its left
 adjoint, with inverse sending a morphism to its right adjoint. -/
 @[expose]
 def dualEquiv : CyclicCategory ≌ CyclicCategoryᵒᵖ :=
-  .mk leftAdjointFunctor rightAdjointFunctor.leftOp
-    (NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦ (Category.comp_id _).trans
-      ((rightAdjointFunctor_map_leftAdjointFunctor_map f).symm.trans (Category.id_comp _).symm))
-    (NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦ (Category.comp_id _).trans
-      ((congrArg Quiver.Hom.op (leftAdjointFunctor_map_rightAdjointFunctor_map f.unop)).trans
-        (Category.id_comp _).symm))
+  ParacyclicCategory.QuotientDuality.equiv ParacyclicCategory.homRel
+    ParacyclicCategory.homRel_leftAdjoint ParacyclicCategory.homRel_rightAdjoint
 
 @[simp]
 lemma dualEquiv_functor : dualEquiv.functor = leftAdjointFunctor :=

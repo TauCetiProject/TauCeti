@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.Interpolation
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Calculus.MeanValue.SecondDerivative
-import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum
+import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum.Basic
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 

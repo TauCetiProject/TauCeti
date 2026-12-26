@@ -337,7 +337,7 @@ private theorem tendstoUniformlyOn_sliceDefect_preglueEnd_one_positiveEndChart_i
       (by rwa [fst_positiveEndCoord_positiveEndChart])) hδ
 
 /-- **The map pre-glued at the input end of the capped family solves the Floer equation far out on
-its ends.** Let `H` be period-one Hamiltonians differentiable in the target point, `L ≥ 0` and
+its ends.** Let `H_1` be of period one and differentiable in the target point, `L ≥ 0` and
 `0 ≤ c ≤ 1`, let `J` be the structures `J_e(t)` beyond the height `R₁` of the input end at `1`, let
 `x` be a `C¹` loop and `v` a `C¹` Floer cylinder for `J_e(t)` and `H'_1(t) dt`, both of period one
 in `t`, and let `u` be `C¹` on `S = ℂ ∖ {0, 1}` and solve the Floer equation of the capped
@@ -346,8 +346,8 @@ of the output end recentred at `c`. Then for `R > 1` the map `w_R = preglueEnd 1
 the Floer equation of the capped datum beyond the height `max R₁ (R + 2)` of the input end, where
 it is the translate of `v`, and of the recentred output end, where it is `u`. -/
 theorem isComplexLinearMap_perturbedFDeriv_cappedExchangePerturbation_preglueEnd
-    (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
-    (hHd : ∀ q t, Differentiable ℝ (H q t)) {L c : ℝ} (hL : 0 ≤ L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : Periodic (H one) 1)
+    (hHd : ∀ t, Differentiable ℝ (H one t)) {L c : ℝ} (hL : 0 ≤ L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
     (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart one ζ) = Je ζ.2)
     {x : ℝ → V} (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
@@ -453,8 +453,9 @@ theorem memLp_floerConformalJetCoeff_cappedExchangePerturbation_preglueEnd
   have hHd (q : Puncture) (t : ℝ) : Differentiable ℝ (H q t) :=
     ((hHs q).comp (contDiff_const.prodMk contDiff_id)).differentiable (by norm_num)
   obtain ⟨hFw, hFw_inf⟩ :=
-    ω.isComplexLinearMap_perturbedFDeriv_cappedExchangePerturbation_preglueEnd hH hHd
-      (by linarith) hc₀ hc₁ hJeq hx hxp (hu.mono thricePuncturedSphereReal_subset_cappedDomain)
+    ω.isComplexLinearMap_perturbedFDeriv_cappedExchangePerturbation_preglueEnd (hH one)
+      (hHd one) (by linarith) hc₀ hc₁ hJeq hx hxp
+      (hu.mono thricePuncturedSphereReal_subset_cappedDomain)
       hF_inf hv hvp hvF hR
   have hw := contDiffOn_preglueEnd_one_cappedDomain hx hxp hv hvp hR.le hu
   have hR₁ {r : ℝ} (hr : max R₁ (R + 2) ≤ r) : R₁ ≤ r := (le_max_left _ _).trans hr
@@ -541,8 +542,8 @@ theorem isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation_
     (contDiff_uncurry_positiveEndHamiltonian ((hHs one).of_le (by norm_num)))
     (hx one (by decide))
   obtain ⟨hFw, hFw_inf⟩ :=
-    ω.isComplexLinearMap_perturbedFDeriv_cappedExchangePerturbation_preglueEnd hH hHd
-      (by linarith) hc₀ hc₁ hJeq hx₁ hxp
+    ω.isComplexLinearMap_perturbedFDeriv_cappedExchangePerturbation_preglueEnd (hH one)
+      (hHd one) (by linarith) hc₀ hc₁ hJeq hx₁ hxp
       (hu.mono thricePuncturedSphereReal_subset_cappedDomain) hF_inf hv hvp hvF hR
   have hw := contDiffOn_preglueEnd_one_cappedDomain hx₁ hxp hv hvp hR.le hu
   have hR₁ {r : ℝ} (hr : max R₁ (R + 2) ≤ r) : R₁ ≤ r := (le_max_left _ _).trans hr

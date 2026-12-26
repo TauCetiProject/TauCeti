@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplexCategory.Basic
-public import TauCeti.AlgebraicTopology.SimplexCategory.OrdinalSum
+public import TauCeti.AlgebraicTopology.SimplexCategory.OrdinalSum.Basic
 public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
 
 /-!

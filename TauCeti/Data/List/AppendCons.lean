@@ -13,11 +13,15 @@ public import Mathlib.Data.List.Basic
 The lists `u ++ a :: v` and `u ++ a' :: v` differ at most in the position `u.length`, and the lists
 `u ++ a :: b :: c :: v` and `u ++ a' :: b' :: c' :: v` differ at most in the three positions
 `u.length`, `u.length + 1` and `u.length + 2`. They agree at every other position.
+The entries of `u ++ a :: v` after `a` are those of `v` (`List.getElem_append_cons_add_succ`).
 
 The first occurrence of `a` splits a list uniquely as `x ++ a :: z` with `a ∉ x`
 (`List.append_cons_inj_of_notMem_of_notMem`). So the lists `g x` can be read off from their
 concatenation when each of them is followed by an entry `a` that none of them contains
 (`List.eq_of_flatMap_append_singleton_eq`).
+
+A list with entries `a` and `b` only that starts with `a` and contains `b` later has an `a` followed
+immediately by a `b` (`List.exists_cons_eq_append_cons_cons_of_mem`).
 -/
 
 public section
@@ -25,6 +29,15 @@ public section
 namespace List
 
 variable {α : Type*}
+
+/-- The entry `j + 1` places after the entry `a` of `u ++ a :: v` is the entry `j` of `v`. The
+position is a variable `i` with a hypothesis, so that the lemma also rewrites at positions which are
+not written as `u.length + j + 1`. -/
+theorem getElem_append_cons_add_succ (u v : List α) (a : α) {i j : ℕ}
+    (hi : i = u.length + j + 1) (hj : j < v.length) :
+    (u ++ a :: v)[i]'(by simp; omega) = v[j] := by
+  subst hi
+  simp [getElem_append_right, Nat.add_assoc]
 
 /-- Two lists which differ only in the entry following `u` have the same entry at every other
 position. -/
@@ -75,5 +88,15 @@ theorem eq_of_flatMap_append_singleton_eq {β : Type*} {g : β → List α} {a :
         (append_cons_inj_of_notMem_of_notMem (ha x (by simp)) (ha y (by simp))).1 h
       rw [hg x mem_cons_self y mem_cons_self h₁, ih (fun z hz ↦ ha z (by grind))
         (fun z hz w hw ↦ hg z (mem_cons_of_mem _ hz) w (mem_cons_of_mem _ hw)) h₂]
+
+/-- If all entries of `l` are `a` or `b`, and `b` is one of them, then `a :: l` has an entry `a`
+followed immediately by an entry `b`. -/
+theorem exists_cons_eq_append_cons_cons_of_mem {a b : α} {l : List α}
+    (hl : ∀ x ∈ l, x = a ∨ x = b) (hb : b ∈ l) : ∃ u v, a :: l = u ++ a :: b :: v := by
+  obtain ⟨u, v, rfl, hu⟩ := eq_append_cons_of_mem hb
+  have h : u = replicate u.length a := eq_replicate_of_mem fun x hx ↦
+    (hl x (mem_append_left _ hx)).resolve_right fun h ↦ hu (h ▸ hx)
+  refine ⟨u, v, ?_⟩
+  rw [h, ← cons_append, ← replicate_succ, replicate_succ', append_assoc, singleton_append]
 
 end List
