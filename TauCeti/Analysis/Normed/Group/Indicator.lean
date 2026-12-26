@@ -26,6 +26,9 @@ When `f` is replaced by `0` outside a set `s` and compared with `g`, the error a
 `|G x| + ‖g x‖` when `‖f‖ ≤ G` on `s` (`TauCeti.norm_indicator_sub_le`). Enlarging `s` to `t`
 increases it by at most `|e|`, and only on `t`, if `‖f‖ ≤ e` on `t \ s`
 (`TauCeti.norm_indicator_sub_le_add_indicator`).
+
+Replacing the members `f i` of a family of functions by `0` for indices `i ∉ s` keeps a bound on
+their norms over `s`, made nonnegative (`TauCeti.norm_indicator_apply_le`).
 -/
 
 public section
@@ -81,6 +84,16 @@ theorem norm_indicator_sub_le_add_indicator {e : ℝ} {y : E} (hst : x ∈ s →
   · simp [ht, mt hst ht]
 
 end Sub
+
+/-- Replacing the members `f i` of a family of functions by `0` for indices `i ∉ s` keeps a bound
+`C` on the value `‖f i y‖` when `i ∈ s`, made nonnegative. -/
+theorem norm_indicator_apply_le {ι α E : Type*} [SeminormedAddCommGroup E] {s : Set ι}
+    {f : ι → α → E} {C : ℝ} {i : ι} {y : α} (hf : i ∈ s → ‖f i y‖ ≤ C) :
+    ‖s.indicator f i y‖ ≤ max C 0 := by
+  by_cases hi : i ∈ s
+  · rw [indicator_of_mem hi]
+    exact (hf hi).trans (le_max_left _ _)
+  · simp [indicator_of_notMem hi]
 
 end TauCeti
 

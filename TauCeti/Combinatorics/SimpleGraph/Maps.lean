@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Action.Hom
 public import Mathlib.Algebra.Order.Group.End
+public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.Combinatorics.SimpleGraph.Operations
 import Mathlib.Algebra.Group.Action.Basic
@@ -56,6 +57,10 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
 * `SimpleGraph.comap_compl`: pulling back along an injective map commutes with complements;
 * `SimpleGraph.compl_comap_compl_adj`: adjacency in `(Gᶜ.comap f)ᶜ`, the graph that replaces
   each vertex of `G` by a clique on its fibre;
+* `SimpleGraph.isIsolated_comap_iff`: along a surjective map, a vertex of the pullback is isolated
+  exactly when its image is;
+* `SimpleGraph.deleteIncidenceSet_comap`: erasing the edges at a vertex commutes with pulling back
+  along an injective map;
 * `SimpleGraph.restrictFin_adj` — two labels are joined in a window exactly when they are joined
   in the graph;
 * `SimpleGraph.comap_restrictFin_castLE` — a window of a longer window is the shorter window;
@@ -151,6 +156,20 @@ form. -/
 theorem compl_comap_compl_adj (G : SimpleGraph W) {f : V → W} {a b : V} :
     (Gᶜ.comap f)ᶜ.Adj a b ↔ a ≠ b ∧ (f a = f b ∨ G.Adj (f a) (f b)) := by
   simp only [compl_adj, comap_adj, not_and_not_right, imp_iff_not_or, not_not]
+
+/-- A vertex of the pullback of `G` along a surjective map `f` is isolated exactly when its image
+is isolated in `G`. -/
+@[simp]
+theorem isIsolated_comap_iff (G : SimpleGraph W) {f : V → W} (hf : f.Surjective) {v : V} :
+    (G.comap f).IsIsolated v ↔ G.IsIsolated (f v) := by
+  simp only [IsIsolated, comap_adj, hf.forall]
+
+/-- Erasing the edges at `v` commutes with pulling back along an injective map `f`, which carries
+`v` to `f v`. -/
+theorem deleteIncidenceSet_comap (G : SimpleGraph W) {f : V → W} (hf : f.Injective) (v : V) :
+    (G.comap f).deleteIncidenceSet v = (G.deleteIncidenceSet (f v)).comap f := by
+  ext a b
+  simp [deleteIncidenceSet_adj, hf.ne_iff]
 
 /-- The window of a graph on `ℕ` spanned by the first `n` labels. -/
 def restrictFin (G : SimpleGraph ℕ) (n : ℕ) : SimpleGraph (Fin n) :=
@@ -522,8 +541,10 @@ variable {G H : SimpleGraph V}
 
 /-- A graph whose only edge is `s(a, b)` is isomorphic to a graph on the same vertex type whose
 only edge is `s(c, d)`: some permutation of the vertices carries `a, b` to `c, d`. -/
-theorem nonempty_iso_of_edgeSet_eq_singleton {a b c d : V} (hab : a ≠ b) (hcd : c ≠ d)
-    (hG : G.edgeSet = {s(a, b)}) (hH : H.edgeSet = {s(c, d)}) : Nonempty (G ≃g H) := by
+theorem nonempty_iso_of_edgeSet_eq_singleton {a b c d : V} (hG : G.edgeSet = {s(a, b)})
+    (hH : H.edgeSet = {s(c, d)}) : Nonempty (G ≃g H) := by
+  have hab : a ≠ b := (G.mem_edgeSet.1 (by simp [hG])).ne
+  have hcd : c ≠ d := (H.mem_edgeSet.1 (by simp [hH])).ne
   -- The symmetric group acts `2`-transitively, so some `σ` carries `a, b` to `c, d`.
   obtain ⟨σ, rfl, rfl⟩ : ∃ σ : Equiv.Perm V, σ a = c ∧ σ b = d := by
     simpa only [Equiv.Perm.smul_def] using
@@ -539,9 +560,7 @@ theorem nonempty_iso_of_ncard_edgeSet_eq_one (hG : G.edgeSet.ncard = 1)
   obtain ⟨e', he'⟩ := Set.ncard_eq_one.1 hH
   induction e with | _ a b => ?_
   induction e' with | _ c d => ?_
-  have hab : G.Adj a b := by rw [← mem_edgeSet, he]; exact Set.mem_singleton _
-  have hcd : H.Adj c d := by rw [← mem_edgeSet, he']; exact Set.mem_singleton _
-  exact nonempty_iso_of_edgeSet_eq_singleton hab.ne hcd.ne he he'
+  exact nonempty_iso_of_edgeSet_eq_singleton he he'
 
 /-- A graph whose only edges are `s(a, b)` and `s(a, c)`, two distinct edges at the vertex `a`, is
 isomorphic to a graph on the same vertex type whose only edges are `s(a', b')` and `s(a', c')`,

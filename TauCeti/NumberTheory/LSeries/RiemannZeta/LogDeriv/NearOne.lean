@@ -36,6 +36,8 @@ Its negative logarithmic derivative is continuous wherever `ζ` does not vanish,
 * `TauCeti.tendsto_logDeriv_riemannZeta_add_inv`: `ζ′/ζ(s) + (s - 1)⁻¹ → γ` as `s → 1`.
 * `DirichletCharacter.LFunctionTrivChar₁_one_eq_riemannZeta₁`: `(s - 1) ζ(s)` is Mathlib's
   `riemannZeta₁`.
+* `TauCeti.riemannZeta₁_ne_zero_of_one_le_re`: the entire function `riemannZeta₁ = (s - 1) ζ(s)`
+  has no zero on `Re s ≥ 1`.
 * `DirichletCharacter.logDeriv_LFunctionTrivChar₁_one_zero` and
   `DirichletCharacter.logDeriv_LFunctionTrivChar₁_one_one`: the logarithmic derivative of
   `(s - 1) ζ(s)` at `0` and `1`.
@@ -108,6 +110,13 @@ theorem logDeriv_LFunctionTrivChar₁_one_one :
     deriv_riemannZeta₁_one, div_one]
 
 end DirichletCharacter
+
+/-- The entire function `riemannZeta₁`, equal to `(s - 1) ζ(s)` for `s ≠ 1` and to `1` at `1`, does
+not vanish on the closed half-plane `Re s ≥ 1`. -/
+theorem TauCeti.riemannZeta₁_ne_zero_of_one_le_re {s : ℂ} (hs : 1 ≤ s.re) :
+    riemannZeta₁ s ≠ 0 :=
+  LFunctionTrivChar₁_one_eq_riemannZeta₁ ▸ LFunctionTrivChar₁_one_ne_zero
+    (riemannZeta_ne_zero_of_one_le_re hs)
 
 /-- On a compact subset of the closed half-plane `1 ≤ re s`, the function `ζ′/ζ(s) + (s - 1)⁻¹`
 is bounded away from `s = 1`. -/

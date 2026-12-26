@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.ExtendedSemiModule
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Algebra.Order.Floor.Div
-import TauCeti.NumberTheory.HeckeStacks.ADLV.MonomialLattice
+import TauCeti.NumberTheory.HeckeStacks.ADLV.StratumNonempty
 
 /-!
 # Points of the superbasic affine Deligne–Lusztig locus and extended semi-modules
@@ -29,9 +29,9 @@ has an extended semi-module `(A(M), φ_M)` for `μ`
 (`TauCeti.ADLV.existsUnique_extendedSemiModule_of_mem`), and by
 `TauCeti.finite_extendedSemiModule` only finitely many occur for `m` coprime to `h`.
 
-Conversely, for `m` coprime to `h` every cyclic extended semi-module occurs: some point of the locus
-has the prescribed leading indices and function `φ`. The proof takes the monomial lattice
-(`TauCeti.ADLV.monomialLattice`) of its semi-module. As the type of a semi-module can be any `μ` of
+Conversely, for `m` coprime to `h` every extended semi-module for `μ` occurs: some point of the
+locus has the prescribed leading indices and function `φ`
+(`TauCeti.ExtendedSemiModule.exists_hasHodgeType`). As the type of a semi-module can be any `μ` of
 sum `m` up to order, the locus of `ϖ^μ` meets the determinant-zero component exactly when
 `∑ μ_i = m`.
 
@@ -44,13 +44,17 @@ sum `m` up to order, the locus of `ϖ^μ` meets the determinant-zero component e
 * `TauCeti.ADLV.superbasicElement_mulVec`: `b σ(x)` is the superbasic Frobenius of `x`; as an
   equality of maps, `TauCeti.ADLV.mulVecSemilinear_superbasicElement`.
 * `TauCeti.ADLV.valuation_det_superbasicElement`: `v(det b) = m v(ϖ)`.
+* `TauCeti.ADLV.superbasicElement_add`: the superbasic elements form a commuting family,
+  `b_{m+n} = b_m b_n`; and `TauCeti.ADLV.superbasicElement_mul_eq_scalar`: `b_{n h}` is the
+  scalar `ϖ ^ n`.
+* `TauCeti.ADLV.map_superbasicElement`: `σ(b_n) = b_n` when `σ` fixes `ϖ`.
 * `TauCeti.ADLV.existsUnique_extendedSemiModule_of_mem`: the extended semi-module of a point of
   the determinant-zero component.
 * `TauCeti.ADLV.sum_eq_of_mem_affineDeligneLusztigPoints`: for any `m` and `h`, a point of the
   locus of `ϖ^μ` forces `∑ μ_i = m`.
-* `TauCeti.ADLV.exists_mem_affineDeligneLusztigPoints_of_isCyclic`: for `m` coprime to `h` and
-  `v(ϖ) = 1`, every cyclic extended semi-module is the extended semi-module of a point of the
-  determinant-zero component.
+* `TauCeti.ADLV.exists_mem_affineDeligneLusztigPoints_of_extendedSemiModule`: for `m` coprime to
+  `h` and `v(ϖ) = 1`, every extended semi-module for `μ` is the extended semi-module of a point of
+  the determinant-zero component.
 * `TauCeti.ADLV.exists_mem_affineDeligneLusztigPoints_iff_sum_eq`: for `m` coprime to `h` and
   `v(ϖ) = 1`, the locus of `ϖ^μ` meets the determinant-zero component exactly when `∑ μ_i = m`.
 
@@ -120,6 +124,69 @@ theorem valuation_det_superbasicElement [NeZero h] {Γ : Type*}
   simpa only [det_permute, det_diagonal, v.map_mul, AddValuation.map_units_intCast, zero_add,
     AddValuation.map_prod, v.map_pow, ← Finset.sum_smul, hsum] using hdet
 
+/-- The superbasic element `b_n` acts on column vectors as the linear superbasic map of slope
+`n / h`. -/
+@[simp]
+theorem mulVecLin_superbasicElement [NeZero h] (n : ℕ) (ϖ : Kˣ) :
+    (superbasicElement (h := h) n ϖ : GL (Fin h) K).val.mulVecLin =
+      superbasicFrobenius n (RingHom.id K) (ϖ : K) :=
+  LinearMap.ext fun x => by simpa using superbasicElement_mulVec n (RingHom.id K) ϖ x
+
+/-- The superbasic elements form a commuting family: `b_{m+n} = b_m b_n`. -/
+theorem superbasicElement_add [NeZero h] (m n : ℕ) (ϖ : Kˣ) :
+    superbasicElement (h := h) (m + n) ϖ = superbasicElement m ϖ * superbasicElement n ϖ := by
+  refine Units.ext (Matrix.ext_iff_mulVec.mpr fun x => ?_)
+  rw [Units.val_mul, ← Matrix.mulVec_mulVec, ← Matrix.mulVecLin_apply, ← Matrix.mulVecLin_apply,
+    ← Matrix.mulVecLin_apply, mulVecLin_superbasicElement, mulVecLin_superbasicElement,
+    mulVecLin_superbasicElement, superbasicFrobenius_id_superbasicFrobenius]
+
+/-- The superbasic elements commute. -/
+theorem superbasicElement_mul_comm [NeZero h] (m n : ℕ) (ϖ : Kˣ) :
+    superbasicElement (h := h) m ϖ * superbasicElement n ϖ =
+      superbasicElement n ϖ * superbasicElement m ϖ := by
+  rw [← superbasicElement_add, ← superbasicElement_add, add_comm]
+
+/-- A ring endomorphism `σ` fixing `ϖ` fixes the superbasic element `b_n`. -/
+@[simp]
+theorem map_superbasicElement [NeZero h] {σ : K →+* K} {ϖ : Kˣ} (hfix : σ ϖ = ϖ) (n : ℕ) :
+    GeneralLinearGroup.map σ (superbasicElement (h := h) n ϖ) = superbasicElement n ϖ := by
+  refine Units.ext (Matrix.ext fun i j => ?_)
+  -- The entry `(i, j)` of `b_n` is the coordinate `i` of `b_n e_j`.
+  have he (k : Fin h) : (superbasicElement n ϖ : GL (Fin h) K).val k j =
+      superbasicFrobenius n (RingHom.id K) (ϖ : K) (Pi.single j 1) k := by
+    rw [← mulVecLin_superbasicElement, Matrix.mulVecLin_apply, Matrix.mulVec_single_one,
+      Matrix.col_apply]
+  have hσ : σ ((superbasicElement n ϖ : GL (Fin h) K).val i j) =
+      (superbasicElement n ϖ : GL (Fin h) K).val i j := by
+    rw [he]
+    simp [hfix, Pi.single_apply, apply_ite σ]
+  exact (GeneralLinearGroup.map_apply σ i j _).trans hσ
+
+/-- The superbasic element of slope `0` is the identity. -/
+@[simp]
+theorem superbasicElement_zero [NeZero h] (ϖ : Kˣ) : superbasicElement (h := h) 0 ϖ = 1 := by
+  refine Units.ext (Matrix.ext_iff_mulVec.mpr fun x => ?_)
+  rw [Units.val_one, Matrix.one_mulVec, ← Matrix.mulVecLin_apply, mulVecLin_superbasicElement,
+    superbasicFrobenius_zero, RingHom.coe_id, Function.id_comp]
+
+/-- The powers of a superbasic element are superbasic: `b_n ^ k = b_{n k}`. -/
+@[simp]
+theorem superbasicElement_pow [NeZero h] (n k : ℕ) (ϖ : Kˣ) :
+    superbasicElement (h := h) n ϖ ^ k = superbasicElement (n * k) ϖ := by
+  induction k with
+  | zero => rw [pow_zero, mul_zero, superbasicElement_zero]
+  | succ k ih => rw [pow_succ, ih, ← superbasicElement_add, mul_add_one]
+
+/-- The superbasic element of slope `n h / h` is the scalar `ϖ ^ n`. In particular
+`b_n ^ h = ϖ ^ n`. -/
+theorem superbasicElement_mul_eq_scalar [NeZero h] (n : ℕ) (ϖ : Kˣ) :
+    superbasicElement (h := h) (n * h) ϖ = GeneralLinearGroup.scalar (Fin h) (ϖ ^ n) := by
+  refine Units.ext (Matrix.ext_iff_mulVec.mpr fun x => ?_)
+  rw [← Matrix.mulVecLin_apply, mulVecLin_superbasicElement, ← zero_add (n * h),
+    superbasicFrobenius_add_mul, superbasicFrobenius_zero, RingHom.coe_id, Function.id_comp]
+  ext k
+  simp [Matrix.scalar_apply, Matrix.diagonal_pow, Matrix.mulVec_diagonal]
+
 /-! ### Points of the locus -/
 
 variable [NeZero h] {v : AddValuation K (WithTop ℤ)} {m : ℕ} {σ : K →+* K} {ϖ : Kˣ}
@@ -155,12 +222,12 @@ theorem existsUnique_extendedSemiModule_of_mem (hσ : ∀ c, v (σ c) = v c)
     hM.extendedSemiModule_φ hσ hσs hϖ hA⟩, fun E hE => ExtendedSemiModule.ext
       (hE.2.trans (hM.extendedSemiModule_φ hσ hσs hϖ hA).symm)⟩
 
-/-- **Every cyclic stratum has a point** ([Vie06, §4]). Let `σ` preserve `v`, let `v(ϖ) = 1` and
-let `m` be coprime to `h`. For a cyclic extended semi-module `E` for `μ`, the locus of the
-superbasic element `b` and `ϖ^μ` has a point `g` in the determinant-zero component such that the
-lattice `g O^h` has set of leading indices `E.A` and function `φ` equal to `E.φ`. -/
-theorem exists_mem_affineDeligneLusztigPoints_of_isCyclic (hσ : ∀ c, v (σ c) = v c)
-    (hϖ : v ϖ = 1) (hmh : m.Coprime h) {E : ExtendedSemiModule m h μ} (hE : E.IsCyclic) :
+/-- **Every stratum has a point** ([Vie06, Theorem 4.3]). Let `σ` preserve `v`, let `v(ϖ) = 1` and
+let `m` be coprime to `h`. For every extended semi-module `E` for `μ`, the locus of the superbasic
+element `b` and `ϖ^μ` has a point `g` in the determinant-zero component such that the lattice
+`g O^h` has set of leading indices `E.A` and function `φ` equal to `E.φ`. -/
+theorem exists_mem_affineDeligneLusztigPoints_of_extendedSemiModule (hσ : ∀ c, v (σ c) = v c)
+    (hϖ : v ϖ = 1) (hmh : m.Coprime h) (E : ExtendedSemiModule m h μ) :
     ∃ g : GL (Fin h) K, v (g : Matrix (Fin h) (Fin h) K).det = 0 ∧
       (g : GL (Fin h) K ⧸ (GeneralLinearGroup.map (n := Fin h)
         (algebraMap (AddValuation.toValuation v).integer K)).range) ∈
@@ -169,36 +236,23 @@ theorem exists_mem_affineDeligneLusztigPoints_of_isCyclic (hσ : ∀ c, v (σ c)
       leadingIndices v ((GeneralLinearGroup.coefficientLattice g : Submodule
         (AddValuation.toValuation v).integer (Fin h → K)) : Set (Fin h → K)) = E.A ∧
       frobeniusDivisibility v m σ (ϖ : K) (GeneralLinearGroup.coefficientLattice g) = E.φ := by
-  have hA := E.isNormalizedSemiModule
-  have hL := leadingIndices_monomialLattice (v := v) (h := h) hϖ hA.add_h_mem
-  -- The monomial lattice of `E.A` has Hodge type `μ`.
-  obtain ⟨e, he⟩ := hE.exists_perm_comp_eq_semiModuleType hmh
-  have hM₀ := hasHodgeType_monomialLattice hσ (AddValuation.ne_zero_of_map_eq_one hϖ)
-    (zero_le_one.trans_eq hϖ.symm) hA.nonempty hA.bddBelow hA.add_m_mem hmh
-  have hM := hM₀.comp_perm e.symm
-  rw [← he, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id] at hM
+  obtain ⟨M, hM, hL, hφ⟩ := E.exists_hasHodgeType hσ hϖ hmh
   obtain ⟨u, -, hu, -⟩ := hasHodgeType_iff.mp hM
   obtain ⟨P, rfl⟩ := GeneralLinearGroup.smul_basisFun_surjective u
-  have hP : GeneralLinearGroup.coefficientLattice P = monomialLattice v h (ϖ : K) E.A :=
+  obtain rfl : GeneralLinearGroup.coefficientLattice P = M :=
     (GeneralLinearGroup.span_range_smul_basisFun_eq_coefficientLattice P).symm.trans hu
-  refine ⟨P, ?_, ?_, by rw [hP, hL], funext fun a => ?_⟩
-  · -- The leading indices form a normalized semi-module, so `v(det P) = 0`.
-    have hof := GeneralLinearGroup.det_of_smul_basisFun P
-    rw [← hof]
-    refine (isNormalizedSemiModule_leadingIndices_span_iff (m := m) hσ hϖ ?_ fun x hx => ?_).mp ?_
-    · rw [hof]
-      exact isUnit_iff_ne_zero.mp (Matrix.isUnits_det_units P)
-    · rw [hu] at hx ⊢
-      exact hM₀.apply_mem hσ (zero_le_one.trans_eq hϖ.symm) hx
-    · rw [hu, hL]
-      exact hA
-  · rw [← hP] at hM
-    exact HasHodgeType.mk_mem_affineDeligneLusztigPoints
-      (by rwa [mulVecSemilinear_superbasicElement])
-  · rw [hP]
-    by_cases ha : a ∈ E.A
-    · rw [frobeniusDivisibility_monomialLattice hσ hϖ ha, E.isCyclic_iff.mp hE a ha]
-    · rw [frobeniusDivisibility_of_notMem (by rwa [hL]), (E.φ_eq_bot_iff a).mpr ha]
+  refine ⟨P, ?_, HasHodgeType.mk_mem_affineDeligneLusztigPoints
+    (by rwa [mulVecSemilinear_superbasicElement]), hL, hφ⟩
+  -- The leading indices form a normalized semi-module, so `v(det P) = 0`.
+  have hof := GeneralLinearGroup.det_of_smul_basisFun P
+  rw [← hof]
+  refine (isNormalizedSemiModule_leadingIndices_span_iff (m := m) hσ hϖ ?_ fun x hx => ?_).mp ?_
+  · rw [hof]
+    exact isUnit_iff_ne_zero.mp (Matrix.isUnits_det_units P)
+  · rw [hu] at hx ⊢
+    exact hM.apply_mem hσ (zero_le_one.trans_eq hϖ.symm) hx
+  · rw [hu, hL]
+    exact E.isNormalizedSemiModule
 
 /-- Let `σ` preserve `v` and let `v(ϖ) ≠ 0`. If the locus of the superbasic element of slope `m / h`
 and `ϖ^μ` has a point, then `∑ μ_i = m`. -/
@@ -232,8 +286,8 @@ theorem exists_mem_affineDeligneLusztigPoints_iff_sum_eq (hσ : ∀ c, v (σ c) 
   -- Realize a semi-module of type `μ` sorted.
   obtain ⟨A, hA, hAμ⟩ := exists_isNormalizedSemiModule_semiModuleType_eq_of_monotone hmh
     (Tuple.monotone_sort μ) ((Equiv.sum_comp (Tuple.sort μ) μ).trans hsum)
-  obtain ⟨g, hdet, hg, -⟩ := exists_mem_affineDeligneLusztigPoints_of_isCyclic hσ hϖ hmh
-    (ExtendedSemiModule.isCyclic_cyclic hA hh hmh ⟨Tuple.sort μ, hAμ.symm⟩)
+  obtain ⟨g, hdet, hg, -⟩ := exists_mem_affineDeligneLusztigPoints_of_extendedSemiModule hσ hϖ hmh
+    (ExtendedSemiModule.cyclic hA hh hmh ⟨Tuple.sort μ, hAμ.symm⟩)
   exact ⟨g, hdet, hg⟩
 
 end TauCeti.ADLV

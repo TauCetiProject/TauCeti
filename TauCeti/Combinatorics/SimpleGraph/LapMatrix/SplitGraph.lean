@@ -267,20 +267,10 @@ private theorem card_lt_splitEig_one {v₀ : V} (hv₀ : v₀ ∉ K) {i : Fin (F
   push_cast at this
   linarith
 
-/-- The vectors of a spectral subspace of `splitPath H K s` avoiding `0` sum to `0`. -/
-private theorem sum_eq_zero_of_mem_pointSpectralSubspace_splitPath {s : ℝ} {Ω : Set ℝ}
-    (hΩ : 0 ∉ Ω) {x : EuclideanSpace ℝ V}
-    (hx : x ∈ pointSpectralSubspace (splitPath H K s).toLinearMap Ω) : ∑ u, x u = 0 := by
-  -- The all-ones vector lies in the kernel, hence is orthogonal to `x`.
-  have h1 : (WithLp.toLp 2 (fun _ ↦ (1 : ℝ)) : EuclideanSpace ℝ V) ∈
-      pointSpectralSubspace (splitPath H K s).toLinearMap {0} := by
-    rw [pointSpectralSubspace_singleton, mem_eigenspace_iff]
-    ext u
-    simp [splitPath_apply]
-  have := ((isSymmetric_splitPath H K s).isOrtho_pointSpectralSubspace
-    (Set.disjoint_singleton_right.2 hΩ)).inner_eq hx h1
-  rw [← ofLp_dotProduct_ofLp] at this
-  simpa [dotProduct] using this
+/-- The all-ones vector lies in the kernel of `splitPath H K s`. -/
+private theorem splitPath_toLp_one (s : ℝ) : splitPath H K s (WithLp.toLp 2 1) = 0 := by
+  ext u
+  simp [splitPath_apply]
 
 /-- **The eigenvalue at index `#K - 1` stays above the threshold.** If the vertices outside `K`
 have degrees at most `δ`, where `δ < ν_{#K}` (index `i`, `i + 1 = #K`), and some vertex lies
@@ -322,7 +312,8 @@ private theorem lt_splitEig {δ : ℝ}
     (isSymmetric_splitPath H K s).exists_unit_vector_re_inner_le_eigenvalue_of_le_finrank
       finrank_euclideanSpace i W₁ hdim
   have hJ := card_mul_le_inner_splitTop (K := K)
-    (sum_eq_zero_of_mem_pointSpectralSubspace_splitPath (by simpa using hν.not_ge) hxW)
+    (hL.sum_eq_zero_of_mem_pointSpectralSubspace (splitPath_toLp_one _)
+      (by simpa using hν.not_ge) hxW)
   have hH := hform x hxW
   rw [hx1] at hJ hH
   have hdecomp : ⟪splitPath H K s x, x⟫_ℝ =
@@ -445,7 +436,8 @@ private theorem sum_eq_zero_of_mem_splitSpace {x : EuclideanSpace ℝ V}
     have := (Nat.cast_nonneg _).trans (hout v₀ hv₀)
     have := hs.1; have := hs.2
     positivity
-  exact sum_eq_zero_of_mem_pointSpectralSubspace_splitPath (by simpa using hθ) hx
+  exact (isSymmetric_splitPath H K s).sum_eq_zero_of_mem_pointSpectralSubspace
+    (splitPath_toLp_one _) (by simpa using hθ) hx
 
 end Space
 

@@ -79,8 +79,9 @@ case.
   normal subgroup (`Representation.exists_openNormalSubgroup_mem_invariants`).
 * `Representation.IsSmooth.mem_periodicPts`: an element of a compact group acts on a smooth
   representation with finite orbits.
-* `Representation.IsSmooth.exists_isOpen_forall_le_stabilizer`: a smooth representation on a
-  finitely generated module has an open subgroup fixing every vector.
+* `Representation.IsSmooth.isOpen_ker`,
+  `Representation.IsSmooth.exists_isOpen_forall_le_stabilizer`: a smooth representation on a
+  finitely generated module has open kernel, so it has an open subgroup fixing every vector.
 * `Representation.IsSmooth.comp`, `Representation.isSmooth_ofQuotient_iff`: smoothness passes
   to the restriction along a continuous homomorphism (in particular to subgroups), and descends
   iff it holds on `G ⧸ S` for a trivially acting normal subgroup `S`.
@@ -219,16 +220,22 @@ theorem IsSmooth.mem_periodicPts [SeparatelyContinuousMul G] [CompactSpace G] [I
   rw [Function.IsPeriodicPt, Function.IsFixedPt, ← pow_apply_eq_iterate, ← map_pow]
   exact mem_stabilizer.mp h
 
-/-- A smooth representation on a finitely generated module has an open subgroup fixing every
-vector: the stabilizers of finitely many generators meet in one. -/
-theorem IsSmooth.exists_isOpen_forall_le_stabilizer [IsSmooth ρ] [Module.Finite A V] :
-    ∃ U : Subgroup G, IsOpen (U : Set G) ∧ ∀ v, U ≤ ρ.stabilizer v := by
+/-- A smooth representation on a finitely generated module has open kernel. -/
+theorem IsSmooth.isOpen_ker [IsSmooth ρ] [Module.Finite A V] : IsOpen (ρ.ker : Set G) := by
+  -- The kernel is the intersection of the stabilizers of finitely many generators.
   obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A) (M := V)
-  refine ⟨⨅ v ∈ (s : Set V), ρ.stabilizer v, ?_, fun v ↦ ?_⟩
-  · simp only [Subgroup.coe_iInf]
-    exact s.finite_toSet.isOpen_biInter fun v _ ↦ IsSmooth.isOpen_stabilizer v
-  · rw [← biInf_stabilizer_span (R := A)]
-    exact iInf₂_le v (hs ▸ Submodule.mem_top)
+  have h : ρ.ker = ⨅ v ∈ (s : Set V), ρ.stabilizer v := by
+    rw [← biInf_stabilizer_span (R := A), hs]
+    ext g
+    simp [MonoidHom.mem_ker, LinearMap.ext_iff]
+  simp only [h, Subgroup.coe_iInf]
+  exact s.finite_toSet.isOpen_biInter fun v _ ↦ IsSmooth.isOpen_stabilizer v
+
+/-- A smooth representation on a finitely generated module has an open subgroup fixing every
+vector, namely its kernel. -/
+theorem IsSmooth.exists_isOpen_forall_le_stabilizer [IsSmooth ρ] [Module.Finite A V] :
+    ∃ U : Subgroup G, IsOpen (U : Set G) ∧ ∀ v, U ≤ ρ.stabilizer v :=
+  ⟨ρ.ker, IsSmooth.isOpen_ker, fun v g hg ↦ by simp [MonoidHom.mem_ker.1 hg]⟩
 
 /-- A representation trivial on a normal subgroup `S` is smooth on `G ⧸ S` (in the quotient
 topology) if and only if it is smooth on `G`. -/

@@ -256,7 +256,8 @@ theorem wordCylinder_subset_wordCylinder_iff [Nontrivial α] :
     have := mem_wordCylinder_iff.1 (h (prependWord_mem_wordCylinder w fun _ => a)) w.length hwv
     simp [ha] at this
 
-/-- Two word cylinders are disjoint iff neither word is a prefix of the other. -/
+/-- Over a nonempty alphabet, two word cylinders are disjoint iff neither word is a prefix of the
+other. -/
 theorem disjoint_wordCylinder_iff [Nonempty α] :
     Disjoint (wordCylinder v) (wordCylinder w) ↔ ¬ (v <+: w ∨ w <+: v) := by
   refine ⟨fun hd h => ?_, fun h => disjoint_left.2 fun y hv hw =>
@@ -333,6 +334,14 @@ theorem res_prependWord_length_add (w : List α) (x : ℕ → α) (n : ℕ) :
     exact List.ext_getElem (by simp) fun i _ hi => by simp [prependWord_apply_of_lt hi]
   | succ n ih => rw [← Nat.add_assoc, res_succ, ih, prependWord_apply_length_add, res_succ,
       List.cons_append]
+
+/-- The first `w.length + m` coordinates of `prependWord w x`, read left to right, are the letters
+of `w` followed by the first `m` coordinates of `x`. -/
+theorem ofFn_prependWord (w : List α) (x : ℕ → α) {m n : ℕ} (hn : n = w.length + m) :
+    (List.ofFn fun i : Fin n => prependWord w x i) = w ++ List.ofFn fun i : Fin m => x i := by
+  subst hn
+  rw [← reverse_res, res_prependWord_length_add, List.reverse_append, List.reverse_reverse,
+    reverse_res]
 
 /-- Every list over a nonempty alphabet is the list `res x L.length` of the first coordinates,
 newest first, of some point `x`. -/

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Reindex
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Projective
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Exact
 
 /-!
 # Representations of the powers of an affine group along maps of finite sets
@@ -26,7 +28,7 @@ the restriction to the diagonal.
 ## Main definitions
 
 * `CommHopfAlgCat.repPullback R H f`: the pullback of finite comodules along `f : ι → κ`.
-  It is monoidal.
+  It is monoidal, additive and `R`-linear.
 * `CommHopfAlgCat.repPullbackId`, `CommHopfAlgCat.repPullbackComp`: the pullback
   along the identity is the identity, and pullbacks compose. Both are monoidal.
 * `CommHopfAlgCat.repPullbackProjective`, `CommHopfAlgCat.repPullbackProjectiveId`,
@@ -81,6 +83,16 @@ variable {ι κ μ ν : Type*} [Finite ι] [Finite κ] [Finite μ] [Finite ν]
 noncomputable instance (f : ι → κ) : (repPullback R H f).Monoidal :=
   inferInstanceAs (FGComoduleCat.corestrict.{u, u, u, u}
     (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom.toCoalgHom).Monoidal
+
+/-- The pullback along a map of finite types is additive. -/
+instance repPullback_additive (f : ι → κ) : (repPullback R H f).Additive :=
+  inferInstanceAs (TauCeti.FGComoduleCat.corestrict.{u, u, u, u}
+    (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom.toCoalgHom).Additive
+
+/-- The pullback along a map of finite types is `R`-linear. -/
+instance repPullback_linear (f : ι → κ) : (repPullback R H f).Linear R :=
+  inferInstanceAs ((TauCeti.FGComoduleCat.corestrict.{u, u, u, u}
+    (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom.toCoalgHom).Linear R)
 
 /-- The pullback does not change the underlying module. -/
 @[simp]
@@ -299,6 +311,16 @@ open FGComoduleCat CoalgHom
 noncomputable instance (f : ι → κ) : (repPullbackProjective R H f).Monoidal :=
   inferInstanceAs (corestrictProjective.{u, u, u, u}
     (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom.toCoalgHom).Monoidal
+
+/-- The pullback of representations on finite projective modules is additive. -/
+instance repPullbackProjective_additive (f : ι → κ) : (repPullbackProjective R H f).Additive :=
+  inferInstanceAs (corestrictProjective.{u, u, u, u}
+    (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom.toCoalgHom).Additive
+
+/-- The pullback of representations on finite projective modules is `R`-linear. -/
+instance repPullbackProjective_linear (f : ι → κ) : (repPullbackProjective R H f).Linear R :=
+  inferInstanceAs ((corestrictProjective.{u, u, u, u}
+    (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom.toCoalgHom).Linear R)
 
 /-- The underlying representation of the pullback is the pullback `repPullback`. -/
 @[simp]

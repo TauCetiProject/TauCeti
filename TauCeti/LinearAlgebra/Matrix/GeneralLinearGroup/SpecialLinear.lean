@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.NoncommCoprod
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
@@ -49,6 +51,41 @@ public section
 namespace Matrix.GeneralLinearGroup
 
 variable {ι K : Type*} [Fintype ι] [DecidableEq ι]
+
+section ScalarCover
+
+variable (ι K) [CommRing K]
+
+/-- Multiplication `(g, z) ↦ g · z` from the special linear group times the units to the
+general linear group. Over the complex numbers in positive rank this is the covering
+of dual groups associated to the quotient of GLₙ by μₙ. -/
+def scalarCover : SpecialLinearGroup ι K × Kˣ →* GL ι K :=
+  SpecialLinearGroup.toGL.noncommCoprod (scalar ι) fun _ z ↦ (scalar_commute z _).symm
+
+@[simp]
+theorem scalarCover_apply (x : SpecialLinearGroup ι K × Kˣ) :
+    scalarCover ι K x = SpecialLinearGroup.toGL x.1 * scalar ι x.2 := by rfl
+
+/-- Pulling back a subgroup containing the centre separates off the scalar factor. -/
+theorem comap_scalarCover {H : Subgroup (GL ι K)} (hH : Subgroup.center _ ≤ H) :
+    H.comap (scalarCover ι K) = (H.comap SpecialLinearGroup.toGL).prod ⊤ := by
+  ext x
+  rw [Subgroup.mem_comap, scalarCover_apply,
+    H.mul_mem_cancel_right (hH (TauCeti.scalar_mem_center x.2)), Subgroup.mem_prod,
+    Subgroup.mem_comap]
+  simp
+
+/-- The inverse image of the centre consists of central determinant-one matrices
+paired with arbitrary units. -/
+theorem comap_center_scalarCover :
+    (Subgroup.center _).comap (scalarCover ι K) =
+      (Subgroup.center (SpecialLinearGroup ι K)).prod (⊤ : Subgroup Kˣ) := by
+  rw [comap_scalarCover ι K le_rfl]
+  congr 1
+  ext g
+  exact SpecialLinearGroup.toGL_mem_center_iff g
+
+end ScalarCover
 
 /-- If every unit has a root of degree equal to the matrix size, an invertible matrix
 is a determinant-one matrix times a scalar matrix. -/
