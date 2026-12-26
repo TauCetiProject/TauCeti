@@ -13,6 +13,7 @@ public import Mathlib.Topology.ExtendFrom
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
 import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 
 /-!
@@ -493,14 +494,11 @@ theorem exists_holderOnWith_of_lipschitzOnWith {X Y : Type*} [PseudoMetricSpace 
     [SeminormedAddCommGroup Y] {α : ℝ≥0} (hα1 : α < 1) (L : ℝ≥0) {ε : ℝ≥0} (hε : 0 < ε) :
     ∃ δ : ℝ≥0, 0 < δ ∧ ∀ ⦃g : X → Y⦄ ⦃s : Set X⦄, LipschitzOnWith L g s →
       (∀ x ∈ s, ‖g x‖ ≤ δ) → HolderOnWith ε α g s := by
-  have h1 : Tendsto (fun r : ℝ≥0 ↦ L * r ^ (1 - α : ℝ)) (𝓝[>] 0) (𝓝 0) := by
-    have hpos : (0 : ℝ) < 1 - α := sub_pos.2 (by exact_mod_cast hα1)
-    have h := ((NNReal.continuous_rpow_const hpos.le).const_mul L).tendsto 0
-    rw [NNReal.zero_rpow hpos.ne', mul_zero] at h
-    exact h.mono_left nhdsWithin_le_nhds
-  obtain ⟨r, hr, hr0⟩ := ((h1.eventually (gt_mem_nhds (half_pos hε))).and
-    self_mem_nhdsWithin).exists
-  have hr0 : 0 < r := hr0
+  obtain ⟨r, hr, hr0⟩ := ((Real.eventually_mul_rpow_lt (sub_pos.2 (by exact_mod_cast hα1)) L
+    (half_pos (NNReal.coe_pos.2 hε))).and self_mem_nhdsWithin).exists
+  lift r to ℝ≥0 using (show (0 : ℝ) < r from hr0).le
+  replace hr : L * r ^ (1 - α : ℝ) < ε / 2 := by exact_mod_cast hr
+  have hr0 : 0 < r := by exact_mod_cast hr0
   refine ⟨ε / 4 * r ^ (α : ℝ), by positivity, fun g s hg hb ↦ ?_⟩
   refine (hg.holderOnWith.of_le_of_norm_le hb hα1.le hr0).mono_const ?_
   have h2 : 2 * (ε / 4 * r ^ (α : ℝ)) * r ^ (-(α : ℝ)) = ε / 2 := by

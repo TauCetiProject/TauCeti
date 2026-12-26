@@ -16,6 +16,7 @@ import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.Complex.UnitDisc.TotallyRealBoundary.LocalEstimate
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.Normed.Operator.Holder
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Straightening
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.MetricSpace.Lipschitz.Compact
@@ -455,15 +456,10 @@ private theorem HasLocalEstimate.exists_hasEnergyBound {R A : Set E} (h : HasLoc
   -- A radius at which the Hölder bound costs at most half of the derivative.
   obtain ⟨r, hr, hr2⟩ : ∃ r ∈ Ioc (0 : ℝ) (1 / 2),
       ((C * (16 * κ) : ℝ≥0) : ℝ) * r ^ (α : ℝ) ≤ (κ / 16 : ℝ≥0) := by
-    have hlim : Tendsto (fun r : ℝ ↦ ((C * (16 * κ) : ℝ≥0) : ℝ) * r ^ (α : ℝ)) (𝓝[>] 0)
-        (𝓝 0) := by
-      have := ((Real.continuous_rpow_const (q := α) α.coe_nonneg).const_mul
-        ((C * (16 * κ) : ℝ≥0) : ℝ)).tendsto 0
-      rw [Real.zero_rpow (by exact_mod_cast hα0.ne'), mul_zero] at this
-      exact this.mono_left nhdsWithin_le_nhds
-    have h1 := hlim.eventually_le_const (show (0 : ℝ) < (κ / 16 : ℝ≥0) by positivity)
+    have h1 := Real.eventually_mul_rpow_lt (by exact_mod_cast hα0) ((C * (16 * κ) : ℝ≥0) : ℝ)
+      (show (0 : ℝ) < (κ / 16 : ℝ≥0) by positivity)
     have h2 : ∀ᶠ r : ℝ in 𝓝[>] 0, r ∈ Ioc (0 : ℝ) (1 / 2) := Ioc_mem_nhdsGT (by norm_num)
-    exact (h2.and h1).exists
+    exact (h2.and (h1.mono fun _ h ↦ h.le)).exists
   obtain ⟨δ, hδ0, hδ⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1
     (show (0 : ℝ≥0∞) < ((κ / 16 : ℝ≥0) : ℝ≥0∞) ^ 2 * volume (ball (0 : ℂ) (r / 4)) from
       ENNReal.mul_pos (by positivity) (measure_ball_pos _ _ (by linarith [hr.1])).ne')
@@ -516,6 +512,12 @@ private theorem isRescaling_affine {z₀ : ℂ} {d : ℝ≥0} (hd : 0 < d) (hz�
 from `-1` towards `1`: the Blaschke factor with zero `-τ`. -/
 private def moveToOne (τ : ℝ) (z : ℂ) : ℂ := (z + τ) / (1 + τ * z)
 
+/-- `moveToOne τ` is the unit-disc Möbius formula `z ↦ (z - a) / (1 - conj a * z)` at `a = -τ`. -/
+private theorem moveToOne_eq (τ : ℝ) :
+    moveToOne τ = fun z : ℂ ↦ (z - -(τ : ℂ)) / (1 - (starRingEnd ℂ) (-(τ : ℂ)) * z) := by
+  funext z
+  rw [moveToOne, map_neg, conj_ofReal, sub_neg_eq_add, neg_mul, sub_neg_eq_add]
+
 /-- The part of the plane in which the rescaling `moveToOne` is controlled. -/
 private def rightPart : Set ℂ := {z | -(1 / 2) < z.re}
 
@@ -539,15 +541,16 @@ private theorem one_add_ne_zero (hτ0 : 0 ≤ τ) (hτ1 : τ ≤ 1) (hz : z ∈ 
 
 private theorem moveToOne_eq_blaschkeFactor (hτ0 : 0 ≤ τ) (hτ1 : τ < 1) :
     moveToOne τ z = blaschkeFactor (-τ) z := by
-  rw [blaschkeFactor_of_norm_lt_one (by simpa [abs_of_nonneg hτ0] using hτ1)]
-  simp [moveToOne]
+  rw [blaschkeFactor_of_norm_lt_one (by simpa [abs_of_nonneg hτ0] using hτ1), moveToOne_eq]
 
 private theorem hasDerivAt_moveToOne (hτ0 : 0 ≤ τ) (hτ1 : τ ≤ 1) (hz : z ∈ rightPart) :
     HasDerivAt (moveToOne τ) ((1 - τ ^ 2) / (1 + τ * z) ^ 2) z := by
-  have h := hasDerivAt_unitDiscMoebiusFormula (-τ) z (by simpa using one_add_ne_zero hτ0 hτ1 hz)
-  have hf : moveToOne τ = fun z : ℂ ↦ (z + τ) / (1 + τ * z) := funext fun _ ↦ rfl
-  rw [hf]
-  simpa [sq] using h
+  have h0 := one_add_ne_zero hτ0 hτ1 hz
+  rw [moveToOne_eq]
+  refine (hasDerivAt_unitDiscMoebiusFormula (-τ) z ?_).congr_deriv ?_ <;>
+    simp only [map_neg, conj_ofReal]
+  · rwa [neg_mul, sub_neg_eq_add]
+  · ring
 
 private theorem norm_deriv_moveToOne (hτ0 : 0 ≤ τ) (hτ1 : τ ≤ 1) :
     ‖((1 - τ ^ 2) / (1 + τ * z) ^ 2 : ℂ)‖ = (1 - τ ^ 2) / ‖1 + τ * z‖ ^ 2 := by
@@ -607,9 +610,7 @@ private theorem isRescaling_moveToOne {e : ℂ} (he : ‖e‖ = 1) {d : ℝ≥0}
     exact norm_blaschkeFactor_lt_one (by simpa [abs_of_nonneg hτ0] using hτ1)
       (mem_ball_zero_iff.1 hz.2)
   · have hinj : InjOn (moveToOne τ) (rightPart ∩ ball 0 1) := by
-      have hf : moveToOne τ = fun z : ℂ ↦ (z - -(τ : ℂ)) / (1 - (starRingEnd ℂ) (-(τ : ℂ)) * z) :=
-        funext fun z ↦ by simp [moveToOne]
-      rw [hf]
+      rw [moveToOne_eq]
       exact (leftInvOn_unitDiscMoebiusFormula_of_norm_lt_one
         (by simpa [abs_of_nonneg hτ0] using hτ1)).injOn.mono inter_subset_right
     exact fun z hz w hw h ↦ hinj hz hw (mul_left_cancel₀ he0 h)
@@ -675,7 +676,11 @@ private theorem exists_moveToOne_eq {s : ℝ} (hτ0 : 0 ≤ τ) (hτ1 : τ < 1) 
   have hnorm : 1 - (starRingEnd ℂ) (τ : ℂ) * τ ≠ 0 := by
     rw [conj_ofReal]
     exact_mod_cast (by nlinarith : (1 - τ * τ : ℝ) ≠ 0)
-  simpa [moveToOne] using unitDiscMoebiusFormula_neg_apply_unitDiscMoebiusFormula hden hnorm
+  conv_rhs => rw [← unitDiscMoebiusFormula_neg_apply_unitDiscMoebiusFormula hden hnorm]
+  rw [moveToOne_eq]
+  push_cast
+  simp only [map_neg, conj_ofReal]
+  ring
 
 /-- Near a point of `[0, 1)`, the right half of the disc contains balls of comparable size. -/
 private theorem exists_ball_subset_right {t r : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) (hr0 : 0 < r)
@@ -909,15 +914,11 @@ private theorem IsDiscSolution.isLocalSolution {R : Set E} {L η : ℝ≥0} {δ 
 `TauCeti.IsTotallyRealEmbedding.exists_norm_sub_const_closureExtend_lt`. -/
 private theorem exists_pos_two_mul_le_and_lt {ρ : ℝ≥0} (hρ : 0 < ρ) (C : ℝ≥0) {ε : ℝ}
     (hε : 0 < ε) : ∃ η : ℝ≥0, 0 < η ∧ 2 * η ≤ ρ ∧ 3 * ((1 + C) * (2 * η)) < ε := by
-  have h1 : Tendsto (fun η : ℝ≥0 ↦ 2 * η) (𝓝[>] 0) (𝓝 0) :=
-    ((by fun_prop : Continuous fun η : ℝ≥0 ↦ 2 * η).tendsto' 0 0 (mul_zero _)).mono_left
-      nhdsWithin_le_nhds
-  have h2 : Tendsto (fun η : ℝ≥0 ↦ 3 * ((1 + C) * (2 * (η : ℝ)))) (𝓝[>] 0) (𝓝 0) :=
-    ((by fun_prop : Continuous fun η : ℝ≥0 ↦ 3 * ((1 + C) * (2 * (η : ℝ)))).tendsto' 0 0
-      (by simp)).mono_left nhdsWithin_le_nhds
-  obtain ⟨η, h3, h4, h5⟩ := ((h1.eventually_le_const hρ).and
-    ((h2.eventually (gt_mem_nhds hε)).and self_mem_nhdsWithin)).exists
-  exact ⟨η, h5, h3, h4⟩
+  obtain ⟨η, h1, h2, h3⟩ := ((Real.eventually_mul_rpow_lt one_pos 2 (NNReal.coe_pos.2 hρ)).and
+    ((Real.eventually_mul_rpow_lt one_pos (6 * (1 + C)) hε).and self_mem_nhdsWithin)).exists
+  lift η to ℝ≥0 using (show (0 : ℝ) < η from h3).le
+  rw [Real.rpow_one] at h1 h2
+  exact ⟨η, by exact_mod_cast h3, by exact_mod_cast h1.le, by linarith⟩
 
 variable [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [TopologicalSpace H] {I' : ModelWithCorners ℝ F H} [I'.Boundaryless] [TopologicalSpace N]
