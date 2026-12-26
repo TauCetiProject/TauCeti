@@ -93,7 +93,7 @@ private theorem integrable_spectrum {G : ℝ → ℂ} (hG : MemLp G 2)
   refine (Lp.integrable_of_ae_bandlimited (t := 2 * π * B) (hG.toLp G) ?_).congr hG.coeFn_toLp
   filter_upwards [hG.coeFn_toLp] with x hx hlt
   rw [hx]
-  exact hs x (lt_of_mul_lt_mul_left hlt Real.two_pi_pos.le)
+  exact hs x (Real.norm_eq_abs x ▸ lt_of_mul_lt_mul_left hlt Real.two_pi_pos.le)
 
 /-- A band-limited signal is continuous at every point, not just almost everywhere. -/
 theorem continuous (hf : IsBandLimited B f) : Continuous f := by
