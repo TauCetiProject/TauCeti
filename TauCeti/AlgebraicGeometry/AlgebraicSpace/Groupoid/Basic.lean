@@ -103,6 +103,7 @@ noncomputable def ofAction {S : Scheme.{u}} (G : GroupSpace S) (X : Over (yoneda
     [ModObj G.obj X] (hX : IsAlgebraicSpace X.left) : Groupoid (yoneda.obj S) where
   toGroupoidObject := .ofModObj G.obj X
   isSpace_X := hX
+  -- `(G.obj ⊗ X).left` is `pullback G.obj.hom X.hom`, by definition (`Over.tensorObj_left`)
   isSpace_R := isAlgebraicSpace_pullback G.isSpace hX (IsAlgebraicSpace.yoneda_obj S).isSheaf
     (IsAlgebraicSpace.yoneda_obj S).representableDiagonal G.obj.hom X.hom
   toBase := X.hom

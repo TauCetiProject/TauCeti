@@ -9,6 +9,8 @@ public import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.FreeAction
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.Stabilizer
 
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.FunctorToTypes
+
 /-!
 # The groupoid object of an action of a relative group object
 
@@ -24,7 +26,9 @@ over `A`, for instance a group algebraic space over a scheme.
 
 ## Main declarations
 
-* `TauCeti.CategoryTheory.GroupoidObject.ofModObj G X`: the action groupoid.
+* `TauCeti.CategoryTheory.GroupoidObject.ofModObj G X`: the action groupoid. Its composition is
+  computed by `TauCeti.CategoryTheory.GroupoidObject.ofModObj_c_app` and
+  `TauCeti.CategoryTheory.GroupoidObject.exists_composable_points`.
 * `TauCeti.CategoryTheory.GroupoidObject.isIso_stabilizer_ofModObj_hom_iff`: the action is free if
   and only if the stabilizer of the action groupoid is trivial.
 * `TauCeti.CategoryTheory.GroupoidObject.isIso_stabilizerι_ofModObj_iff`: the action is trivial if
@@ -55,19 +59,6 @@ section ModObj
 
 variable {G X : Over A} {U : Cᵒᵖ}
 
-/-- A morphism over `A` preserves the image of a section in `A`. -/
-private lemma hom_app_left_app {Z W : Over A} (k : Z ⟶ W) (z : Z.left.obj U) :
-    W.hom.app U (k.left.app U z) = Z.hom.app U z :=
-  congr($(Over.w k).app U z)
-
-/-- Two sections of a presheaf over `A` with the same image in `A` are the values of two points at
-one section. -/
-private lemma exists_points {Z W : Over A} (z : Z.left.obj U) (w : W.left.obj U)
-    (h : Z.hom.app U z = W.hom.app U w) : ∃ y : (Z ⊗ W).left.obj U,
-      (fst Z W).left.app U y = z ∧ (snd Z W).left.app U y = w :=
-  ⟨FunctorToTypes.pullbackMk z w h, FunctorToTypes.fst_app_pullbackMk z w h,
-    FunctorToTypes.snd_app_pullbackMk z w h⟩
-
 section Comp
 
 variable [MonObj G]
@@ -80,11 +71,13 @@ private lemma actionComp_left_app_pullbackMk {T : Over A} {f f' k : T ⟶ G ⊗ 
     (h : (G ⊗ X).hom.app U (f.left.app U y) = (G ⊗ X).hom.app U (f'.left.app U y)) :
     (TauCeti.ModObj.actionComp (fst (G ⊗ X) (G ⊗ X)) (snd (G ⊗ X) (G ⊗ X))).left.app U
       (FunctorToTypes.pullbackMk (f.left.app U y) (f'.left.app U y) h) = k.left.app U y := by
+  -- the underlying presheaf of a product over `A` is the pullback, and the underlying morphisms of
+  -- its projections are those of the pullback, by definition (`Over.tensorObj_left`,
+  -- `Over.fst_left` and `Over.snd_left`)
   have hy : (lift f f').left.app U y =
       FunctorToTypes.pullbackMk (f.left.app U y) (f'.left.app U y) h :=
-    FunctorToTypes.pullback_app_ext
-      (congr($(lift_fst f f').left.app U y).trans (FunctorToTypes.fst_app_pullbackMk _ _ h).symm)
-      (congr($(lift_snd f f').left.app U y).trans (FunctorToTypes.snd_app_pullbackMk _ _ h).symm)
+    (congr($(Over.lift_left f f').app U y)).trans
+      (FunctorToTypes.lift_app_eq_pullbackMk f.left f'.left _ y)
   have e' : lift f f' ≫ TauCeti.ModObj.actionComp (fst (G ⊗ X) (G ⊗ X)) (snd (G ⊗ X) (G ⊗ X)) =
       k := by
     rw [TauCeti.ModObj.comp_actionComp, lift_fst, lift_snd, e]
@@ -96,12 +89,12 @@ variable [ModObj G X]
 private lemma hom_eq {r r' : (G ⊗ X).left.obj U}
     (h : γ[G,X].left.app U r = (snd G X).left.app U r') :
     (G ⊗ X).hom.app U r = (G ⊗ X).hom.app U r' :=
-  (hom_app_left_app γ[G,X] r).symm.trans
-    ((congrArg (X.hom.app U) h).trans (hom_app_left_app (snd G X) r'))
+  (Over.hom_app_left_app γ[G,X] r).symm.trans
+    ((congrArg (X.hom.app U) h).trans (Over.hom_app_left_app (snd G X) r'))
 
 /-- Two composable arrows of the action groupoid are the values of two composable points at one
-section. -/
-private lemma exists_composable_points (r r' : (G ⊗ X).left.obj U)
+section. Together with `ofModObj_c_app` this computes the composite of any two composable arrows. -/
+lemma exists_composable_points (r r' : (G ⊗ X).left.obj U)
     (h : γ[G,X].left.app U r = (snd G X).left.app U r') :
     ∃ (T : Over A) (f f' : T ⟶ G ⊗ X) (y : T.left.obj U),
       f ≫ γ[G,X] = f' ≫ snd G X ∧ f.left.app U y = r ∧ f'.left.app U y = r' := by
@@ -131,6 +124,7 @@ noncomputable def ofModObj : GroupoidObject.{w} C where
   t := γ[G,X].left
   e := (lift 1 (𝟙 X) : X ⟶ G ⊗ X).left
   i := (lift (fst G X)⁻¹ γ[G,X] : G ⊗ X ⟶ G ⊗ X).left
+  -- `((G ⊗ X) ⊗ (G ⊗ X)).left` is the pullback, by definition (`Over.tensorObj_left`)
   c U r r' h :=
     (TauCeti.ModObj.actionComp (fst (G ⊗ X) (G ⊗ X)) (snd (G ⊗ X) (G ⊗ X))).left.app U
       (FunctorToTypes.pullbackMk r r' (by exact hom_eq h))
@@ -143,7 +137,7 @@ noncomputable def ofModObj : GroupoidObject.{w} C where
   s_e U x := by exact congr($(lift_snd (1 : X ⟶ G) (𝟙 X)).left.app U x)
   t_e U x := by exact congr($(TauCeti.ModObj.actionUnit_smul (G := G) (X := X)).left.app U x)
   s_c U r r' h := by
-    obtain ⟨y, rfl, rfl⟩ := exists_points r r' (hom_eq h)
+    obtain ⟨y, rfl, rfl⟩ := Over.exists_fst_left_app_eq_and_snd_left_app_eq r r' (hom_eq h)
     exact (congrArg _ (actionComp_left_app_pullbackMk rfl y _)).trans
       congr($(lift_snd _ (fst (G ⊗ X) (G ⊗ X) ≫ snd G X)).left.app U y)
   t_c U r r' h := by
@@ -155,9 +149,9 @@ noncomputable def ofModObj : GroupoidObject.{w} C where
   c_e U r := by
     exact actionComp_left_app_pullbackMk (TauCeti.ModObj.actionComp_actionUnit (𝟙 (G ⊗ X))) r _
   c_assoc U r r' r'' h h' := by
-    obtain ⟨z, rfl, rfl⟩ := exists_points r' r'' (hom_eq h')
-    obtain ⟨y, rfl, rfl⟩ := exists_points r z
-      ((hom_eq h).trans (hom_app_left_app (fst (G ⊗ X) (G ⊗ X)) z))
+    obtain ⟨z, rfl, rfl⟩ := Over.exists_fst_left_app_eq_and_snd_left_app_eq r' r'' (hom_eq h')
+    obtain ⟨y, rfl, rfl⟩ := Over.exists_fst_left_app_eq_and_snd_left_app_eq r z
+      ((hom_eq h).trans (Over.hom_app_left_app (fst (G ⊗ X) (G ⊗ X)) z))
     let f := fst (G ⊗ X) ((G ⊗ X) ⊗ (G ⊗ X))
     let f' := snd (G ⊗ X) ((G ⊗ X) ⊗ (G ⊗ X)) ≫ fst (G ⊗ X) (G ⊗ X)
     let f'' := snd (G ⊗ X) ((G ⊗ X) ⊗ (G ⊗ X)) ≫ snd (G ⊗ X) (G ⊗ X)
@@ -179,21 +173,13 @@ variable {G X}
 
 /-- **Composition in the action groupoid**: the composite of `(g, x)` followed by `(h, g • x)` is
 `(h * g, x)`. It is stated for the arrows defined by two points `f` and `f'` of `G ×_A X` and a
-section `y` of their source. -/
+section `y` of their source; by `exists_composable_points`, any two composable arrows are of this
+form. -/
 lemma ofModObj_c_app {T : Over A} (f f' : T ⟶ G ⊗ X) (y : T.left.obj U)
     (h : (ofModObj G X).t.app U (f.left.app U y) = (ofModObj G X).s.app U (f'.left.app U y)) :
     (ofModObj G X).c (f.left.app U y) (f'.left.app U y) h =
       (lift ((f' ≫ fst G X) * (f ≫ fst G X)) (f ≫ snd G X)).left.app U y :=
   actionComp_left_app_pullbackMk rfl y _
-
-variable (X) in
-omit [ModObj G X] in
-/-- The morphism `X ×_A X ⟶ X × X`, `(x, y) ↦ (y, x)`, is a monomorphism. -/
-private lemma mono_lift_snd_fst_left :
-    Mono (lift (snd X X).left (fst X X).left : (X ⊗ X).left ⟶ X.left ⊗ X.left) :=
-  have : JointlyMono₂ (snd X X).left (fst X X).left :=
-    ⟨fun _ _ _ h₁ h₂ ↦ pullback.hom_ext h₂ h₁⟩
-  JointlyMono₂.mono_lift _ _
 
 /-- **An action is free if and only if the stabilizer of its action groupoid is trivial**, that is,
 equal to `X`. -/
@@ -202,7 +188,8 @@ theorem isIso_stabilizer_ofModObj_hom_iff :
   -- `(g, x) ↦ (x, g • x)` is `(g, x) ↦ (g • x, x)` followed by the monomorphism
   -- `X ×_A X ⟶ X × X`, `(x, y) ↦ (y, x)`
   let m : (X ⊗ X).left ⟶ X.left ⊗ X.left := lift (snd X X).left (fst X X).left
-  have hm : Mono m := mono_lift_snd_fst_left X
+  have : JointlyMono₂ (snd X X).left (fst X X).left := .swap (fst X X).left (snd X X).left
+  have hm : Mono m := JointlyMono₂.mono_lift _ _
   have e : (ModObj.leftSMul G X).left ≫ m = lift (snd G X).left γ[G,X].left := by
     rw [comp_lift, ← Over.comp_left, ← Over.comp_left, ModObj.leftSMul, lift_fst, lift_snd]
   have h : Mono (lift (snd G X).left γ[G,X].left) ↔ Mono (ModObj.leftSMul G X) := by

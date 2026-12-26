@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.EquivalenceRelation
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Basic
+public import TauCeti.CategoryTheory.Limits.FunctorCategory.Shapes.Pullbacks
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import TauCeti.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 
@@ -29,7 +30,10 @@ is an equivalence relation (Stacks, Definition 39.3.1 (022P), for schemes).
   then `p₁, p₂` is an internal equivalence relation if and only if it is jointly monic and
   `Rel.ofPairHom p₁ p₂ T` is an equivalence for every `T`.
 * `CategoryTheory.IsEquivalenceRelation.refl`, `.symm`, `.trans`: chosen reflexivity, symmetry
-  and transitivity morphisms of an internal equivalence relation, with their laws.
+  and transitivity morphisms of an internal equivalence relation, with their laws. For functors to
+  types the laws are also stated on elements, for instance
+  `CategoryTheory.IsEquivalenceRelation.transitivity₁_app` and
+  `CategoryTheory.IsEquivalenceRelation.trans_app_self_symm`.
 * `CategoryTheory.JointlyMono₂.mono_lift`: a jointly monic pair `R ⟶ X₁`, `R ⟶ X₂`, for instance an
   internal equivalence relation, makes `R` a subobject of `X₁ × X₂`, and
   `CategoryTheory.JointlyMono₂.app_ext`: for functors to types, the elements of `R` are determined
@@ -144,6 +148,11 @@ open Limits TauCeti.CategoryTheory
 variable {C : Type*} [Category* C] {R X : C} {p₁ p₂ : R ⟶ X}
 
 namespace JointlyMono₂
+
+/-- Exchanging the two morphisms of a jointly monic pair gives a jointly monic pair. -/
+theorem swap {X₁ X₂ : C} (p₁ : R ⟶ X₁) (p₂ : R ⟶ X₂) [JointlyMono₂ p₁ p₂] :
+    JointlyMono₂ p₂ p₁ :=
+  ⟨fun _ f g h₂ h₁ ↦ right_cancellation f g h₁ h₂⟩
 
 section
 
@@ -356,6 +365,80 @@ theorem id_refl {X : C} (h : IsEquivalenceRelation (𝟙 X) (𝟙 X)) : h.refl =
 @[simp]
 theorem id_symm {X : C} (h : IsEquivalenceRelation (𝟙 X) (𝟙 X)) : h.symm = 𝟙 X := by
   simpa using h.symmetry₁
+
+/-! For functors to types, the morphisms and their laws are evaluated on elements. The composite of
+`r` and `r'` is the value of `h.trans` at the element `FunctorToTypes.pullbackMk r r' w` of the
+fibre product. -/
+
+section FunctorToTypes
+
+open FunctorToTypes
+
+variable {R X : C ⥤ Type w} {p₁ p₂ : R ⟶ X} {U : C}
+
+@[simp]
+theorem reflexivity₁_app (h : IsEquivalenceRelation p₁ p₂) (x : X.obj U) :
+    p₁.app U (h.refl.app U x) = x :=
+  congr($(h.reflexivity₁).app U x)
+
+@[simp]
+theorem reflexivity₂_app (h : IsEquivalenceRelation p₁ p₂) (x : X.obj U) :
+    p₂.app U (h.refl.app U x) = x :=
+  congr($(h.reflexivity₂).app U x)
+
+@[simp]
+theorem symmetry₁_app (h : IsEquivalenceRelation p₁ p₂) (r : R.obj U) :
+    p₁.app U (h.symm.app U r) = p₂.app U r :=
+  congr($(h.symmetry₁).app U r)
+
+@[simp]
+theorem symmetry₂_app (h : IsEquivalenceRelation p₁ p₂) (r : R.obj U) :
+    p₂.app U (h.symm.app U r) = p₁.app U r :=
+  congr($(h.symmetry₂).app U r)
+
+/-- The first projection of the composite of `r` and `r'` is that of `r`. -/
+@[simp]
+theorem transitivity₁_app (h : IsEquivalenceRelation p₁ p₂) (r r' : R.obj U)
+    (w : p₂.app U r = p₁.app U r') :
+    p₁.app U (h.trans.app U (pullbackMk r r' w)) = p₁.app U r :=
+  congr($(h.transitivity₁).app U _).trans (congrArg (p₁.app U) (fst_app_pullbackMk r r' w))
+
+/-- The second projection of the composite of `r` and `r'` is that of `r'`. -/
+@[simp]
+theorem transitivity₂_app (h : IsEquivalenceRelation p₁ p₂) (r r' : R.obj U)
+    (w : p₂.app U r = p₁.app U r') :
+    p₂.app U (h.trans.app U (pullbackMk r r' w)) = p₂.app U r' :=
+  congr($(h.transitivity₂).app U _).trans (congrArg (p₂.app U) (snd_app_pullbackMk r r' w))
+
+/-- Composing an element with the reflexivity at its second projection gives the element. -/
+@[simp]
+theorem trans_app_self_refl (h : IsEquivalenceRelation p₁ p₂) (r : R.obj U) :
+    h.trans.app U (pullbackMk r (h.refl.app U (p₂.app U r)) (h.reflexivity₁_app _).symm) = r :=
+  JointlyMono₂.app_ext p₁ p₂ (by simp) (by simp)
+
+/-- Composing the reflexivity at the first projection of an element with the element gives the
+element. -/
+@[simp]
+theorem trans_app_refl_self (h : IsEquivalenceRelation p₁ p₂) (r : R.obj U) :
+    h.trans.app U (pullbackMk (h.refl.app U (p₁.app U r)) r (h.reflexivity₂_app _)) = r :=
+  JointlyMono₂.app_ext p₁ p₂ (by simp) (by simp)
+
+/-- Composing an element with its inverse gives the reflexivity at its first projection. -/
+@[simp]
+theorem trans_app_self_symm (h : IsEquivalenceRelation p₁ p₂) (r : R.obj U) :
+    h.trans.app U (pullbackMk r (h.symm.app U r) (h.symmetry₁_app r).symm) =
+      h.refl.app U (p₁.app U r) :=
+  JointlyMono₂.app_ext p₁ p₂ (by simp) (by simp)
+
+/-- Composing the inverse of an element with the element gives the reflexivity at its second
+projection. -/
+@[simp]
+theorem trans_app_symm_self (h : IsEquivalenceRelation p₁ p₂) (r : R.obj U) :
+    h.trans.app U (pullbackMk (h.symm.app U r) r (h.symmetry₂_app r)) =
+      h.refl.app U (p₂.app U r) :=
+  JointlyMono₂.app_ext p₁ p₂ (by simp) (by simp)
+
+end FunctorToTypes
 
 end IsEquivalenceRelation
 

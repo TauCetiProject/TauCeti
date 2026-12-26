@@ -147,8 +147,10 @@ def stabilizerHomEquiv {T : Cᵒᵖ ⥤ Type w} (a : T ⟶ G.X) :
   toFun φ := ⟨φ.left ≫ G.stabilizerι, (Category.assoc _ _ _).trans (Over.w φ),
     (Category.assoc _ _ _).trans
       ((congrArg (φ.left ≫ ·) G.stabilizerι_s_eq_t.symm).trans (Over.w φ))⟩
+  -- `G.stabilizer.hom` is `G.stabilizerι ≫ G.s`, by definition (`stabilizer_hom`)
   invFun r := Over.homMk (G.stabilizerLift r.val (r.property.1.trans r.property.2.symm))
-    r.property.1
+    ((Subfunctor.lift_ι_assoc r.val
+      (range_le_equalizer (r.property.1.trans r.property.2.symm)) G.s).trans r.property.1)
   left_inv φ := Over.OverMorphism.ext ((cancel_mono G.stabilizerι).1
     (Subfunctor.lift_ι _ (range_le_equalizer
       ((G.exists_comp_stabilizerι_iff (φ.left ≫ G.stabilizerι)).1 ⟨φ.left, rfl⟩))))
@@ -390,6 +392,10 @@ lemma coe_stabilizer_inv_app (a : A ⟶ G.stabilizer) (y : A.left.obj U) :
     ((mul_eq_homMul _ _).trans ((homInv_homMul a).trans homOne_eq_one))
   exact (congrArg Subtype.val congr($(h.symm).left.app U y)).trans (coe_homInv_app a y)
 
+/-! The next three lemmas restate the preceding ones for `stabilizerHomEquiv`. The value of
+`a.left ≫ G.stabilizerι` at a section `y` is the underlying arrow of `a.left.app U y`, by
+definition. -/
+
 /-- The product of two points of the stabilizer, as a morphism to the presheaf of arrows, evaluated
 on sections: the arrow of `b` followed by the arrow of `a`. -/
 lemma stabilizerHomEquiv_mul_app {T : Cᵒᵖ ⥤ Type w} (x : T ⟶ G.X) (a b : Over.mk x ⟶ G.stabilizer)
@@ -502,7 +508,9 @@ lemma coe_stabilizerMap_app {U : Cᵒᵖ} (r : G.stabilizerPresheaf.obj U) :
 lemma stabilizerMap_comp_stabilizer_hom :
     F.stabilizerMap ≫ G'.stabilizer.hom = G.stabilizer.hom ≫ F.homX := by
   ext U r
-  exact F.s_homR r.val
+  exact (stabilizer_hom_app_apply _).trans
+    ((congrArg (G'.s.app U) (F.coe_stabilizerMap_app r)).trans
+      ((F.s_homR r.val).trans (congrArg (F.homX.app U) (stabilizer_hom_app_apply r)).symm))
 
 /-- The identity induces the identity on stabilizers. -/
 @[simp]
