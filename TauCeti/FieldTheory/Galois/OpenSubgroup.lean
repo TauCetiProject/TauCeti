@@ -144,13 +144,21 @@ noncomputable def quotientOpenNormalSubgroupEquiv (U : OpenNormalSubgroup Gal(M/
     Gal(M/K) ⧸ U.toSubgroup ≃* Gal(IntermediateField.fixedField U.toSubgroup/K) :=
   normalAutEquivQuotient ⟨U.toSubgroup, U.toOpenSubgroup.isClosed⟩
 
+/-- The class of `σ` in `Gal(M/K) ⧸ U` is sent to the restriction of `σ` to the fixed field
+of `U`. -/
+theorem quotientOpenNormalSubgroupEquiv_apply (U : OpenNormalSubgroup Gal(M/K))
+    (σ : Gal(M/K)) :
+    quotientOpenNormalSubgroupEquiv U σ =
+      AlgEquiv.restrictNormalHom (IntermediateField.fixedField U.toSubgroup) σ :=
+  normalAutEquivQuotient_apply _ σ
+
 /-- The class of `σ` in `Gal(M/K) ⧸ U` acts on the fixed field of `U` as `σ` does. -/
 @[simp]
 theorem coe_quotientOpenNormalSubgroupEquiv_apply (U : OpenNormalSubgroup Gal(M/K))
     (σ : Gal(M/K)) (x : IntermediateField.fixedField U.toSubgroup) :
     ((quotientOpenNormalSubgroupEquiv U σ x : IntermediateField.fixedField U.toSubgroup) : M) =
       σ x := by
-  rw [quotientOpenNormalSubgroupEquiv, normalAutEquivQuotient_apply]
+  rw [quotientOpenNormalSubgroupEquiv_apply]
   exact AlgEquiv.restrictNormal_commutes σ _ x
 
 end InfiniteGalois

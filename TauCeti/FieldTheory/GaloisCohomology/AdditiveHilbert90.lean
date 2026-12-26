@@ -27,9 +27,10 @@ For a Galois extension `L/K`, finite or infinite, the first and second continuou
 H¹(Gal(L/K), L) = 0,   H²(Gal(L/K), L) = 0.
 ```
 
-For a separable closure this is `H¹(G_K, Kˢ) = 0`. It is the additive companion of Hilbert 90,
-`H¹(G_K, (Kˢ)ˣ) = 0` (`TauCeti/FieldTheory/GaloisCohomology/Hilbert90.lean`). The two vanishing
-theorems, in their form for explicit locally constant cocycles, are the inputs to the vanishing of
+For a separable closure these are `H¹(G_K, Kˢ) = 0` and `H²(G_K, Kˢ) = 0`. The first is the
+additive companion of Hilbert 90, `H¹(G_K, (Kˢ)ˣ) = 0`
+(`TauCeti/FieldTheory/GaloisCohomology/Hilbert90.lean`). Hilbert 90 and its additive companion, in
+their form for explicit locally constant cocycles, are the inputs to the vanishing of
 the first Galois cohomology of the admissible changes of variables `(u, r, s, t)` of Weierstrass
 equations: the scaling `u` is a unit, and the changes with `u = 1` are built from three copies of
 the additive group, one for each of `r`, `s` and `t`. That vanishing, which lets a Galois cocycle of
