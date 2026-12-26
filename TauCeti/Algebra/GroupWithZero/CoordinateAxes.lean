@@ -59,12 +59,12 @@ instance : Zero (CoordinateAxesMonoid ι) := ⟨zero⟩
 
 instance : One (CoordinateAxesMonoid ι) := ⟨one⟩
 
+-- The next two lemmas are not simp lemmas: they would rewrite the left-hand sides of the generated
+-- simp lemmas on `sizeOf` of the constructors.
 /-- The constructor `zero` is the zero element. -/
-@[simp]
 theorem zero_eq : (zero : CoordinateAxesMonoid ι) = 0 := (rfl)
 
 /-- The constructor `one` is the unit. -/
-@[simp]
 theorem one_eq : (one : CoordinateAxesMonoid ι) = 1 := (rfl)
 
 private theorem powSucc_ne_zero (i : ι) (n : ℕ) : powSucc i n ≠ 0 := nofun
