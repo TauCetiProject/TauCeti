@@ -1,0 +1,50 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
+
+/-!
+# Irreducible quotients of a representation
+
+The quotient of a representation by a subrepresentation `σ` is irreducible exactly when `σ` is
+maximal, that is, a coatom of the lattice of subrepresentations. This is the counterpart for
+quotients of `Representation.isIrreducible_toRepresentation_of_isAtom`, and the analogue for
+representations of Mathlib's `isSimpleModule_iff_isCoatom`.
+
+## Main results
+
+* `Subrepresentation.isIrreducible_quotient_iff_isCoatom`: `σ.quotient` is irreducible exactly when
+  `σ` is a coatom.
+-/
+
+public section
+
+namespace Subrepresentation
+
+open Representation
+
+variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
+  {ρ : Representation k G V}
+
+/-- **The quotient by a subrepresentation is irreducible exactly when the subrepresentation is
+maximal**, that is, a coatom of the lattice of subrepresentations. -/
+theorem isIrreducible_quotient_iff_isCoatom {σ : Subrepresentation ρ} :
+    σ.quotient.IsIrreducible ↔ IsCoatom σ := by
+  let f := IntertwiningMap.equivLinearMapAsModule _ _ σ.mkQ
+  have hker : LinearMap.ker f = σ.asSubmodule := by
+    ext v
+    -- `f` and `σ.mkQ` are the same function
+    have hf : f v = σ.toSubmodule.mkQ v := congrFun σ.coe_mkQ v
+    rw [LinearMap.mem_ker, hf]
+    exact Submodule.Quotient.mk_eq_zero σ.toSubmodule
+  rw [irreducible_iff_isSimpleModule_asModule,
+    ← (f.quotKerEquivOfSurjective σ.mkQ_surjective).isSimpleModule_iff, isSimpleModule_iff_isCoatom,
+    hker]
+  exact subrepresentationSubmoduleOrderIso.isCoatom_iff σ
+
+end Subrepresentation

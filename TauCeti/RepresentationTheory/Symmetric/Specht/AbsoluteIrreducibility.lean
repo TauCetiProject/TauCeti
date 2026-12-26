@@ -119,7 +119,8 @@ theorem algebraMap_intertwiningMap_spechtSubrepresentation_bijective (mu : Young
           (columnAntisymmetrizer (R := ℚ) t) (f v') :=
       (Representation.IntertwiningMap.equivLinearMapAsModule _ _ f).map_smul'
         (columnAntisymmetrizer (R := ℚ) t) v'
-    obtain ⟨kappa, hkappa⟩ := exists_eq_smul_polytabloid t (f v' : _)
+    let kappa : ℚ := tabloidForm (shapePartition mu) (f v').val (polytabloid (R := ℚ) t)
+    have hkappa := asAlgebraHom_columnAntisymmetrizer_eq_tabloidForm_smul t (f v').val
     have hpoly : f ⟨polytabloid (R := ℚ) t, polytabloid_mem_spechtSubrepresentation t⟩ =
         kappa • ⟨polytabloid (R := ℚ) t, polytabloid_mem_spechtSubrepresentation t⟩ := by
       apply Subtype.ext
