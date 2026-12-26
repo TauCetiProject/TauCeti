@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Compactification
 public import TauCeti.CategoryTheory.MorphismProperty.ChainFactorization
 import Mathlib.CategoryTheory.MorphismProperty.FunctorCategory
+import TauCeti.CategoryTheory.MorphismProperty.DiscreteFactorization
 
 /-!
 # Compactifications of maps between finite chains
@@ -40,9 +41,8 @@ public theorem isCofiltered_composableArrows :
       (E₁.functorCategory (Fin (n + 1))) η) := by
   have : (E₁.functorCategory (Fin (n + 1))).ContainsIdentities :=
     ⟨fun X j ↦ E₁.id_mem (X.obj j)⟩
-  refine isCofiltered ?_ (fun _ _ f ↦ exists_factorization_composableArrows h₁ hfac f) η
-  intro X Y Z q p hp
-  exact forall_congr' fun j ↦ h₁ (q.app j) (p.app j) (hp j)
+  exact isCofiltered (fun _ _ _ ↦ functorCategory_cancel _ h₁)
+    (fun _ _ f ↦ exists_factorization_composableArrows h₁ hfac f) η
 
 /-- The nerve of the category of simultaneous compactifications of a map between
 finite chains is weakly contractible. -/
