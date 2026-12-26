@@ -32,7 +32,16 @@ At the times zero, the derivative of `s ↦ orderedFlowOf v s x` sends `τ` to `
 (`TauCeti.mfderiv_orderedFlowOf_zero_apply`): each flow moves `x` along its own field, and the
 others are the identity there. So, for complete `C¹` fields, the ordered flows move `x` in every
 direction when the values `v i x` span the tangent space at `x`
-(`TauCeti.surjective_mfderiv_orderedFlowOf_zero`).
+(`TauCeti.surjective_mfderiv_orderedFlowOf_zero`), and the derivative is injective when these
+values are linearly independent (`TauCeti.injective_mfderiv_orderedFlowOf_zero`).
+
+At all times, ordered flows of complete `C¹` fields are tangent to every distribution `D`, of
+possibly varying rank, that contains the fields and is carried into itself by the differentials of
+their flows: the derivative of `t ↦ orderedFlowOf v t x` takes values in `D`
+(`TauCeti.mfderiv_orderedFlowOf_apply_mem`). More generally, ordered flows of a map tangent to `D`,
+for times depending differentiably on the point, are tangent to `D`
+(`TauCeti.mfderiv_orderedFlowOf_comp_apply_mem`). This is how Sussmann's orbit charts are shown
+to be tangent to the distribution.
 
 ## Main definitions
 
@@ -52,6 +61,10 @@ direction when the values `v i x` span the tangent space at `x`
   integrals of the fields.
 * `TauCeti.mfderiv_orderedFlowOf_zero_apply`: the derivative in the times at the times zero.
 * `TauCeti.surjective_mfderiv_orderedFlowOf_zero`: it is onto where the fields span.
+* `TauCeti.injective_mfderiv_orderedFlowOf_zero`: it is injective where the fields are linearly
+  independent.
+* `TauCeti.mfderiv_orderedFlowOf_apply_mem`, `TauCeti.mfderiv_orderedFlowOf_comp_apply_mem`:
+  ordered flows are tangent to distributions invariant under the flows of the fields.
 
 ## References
 
@@ -59,6 +72,8 @@ direction when the values `v i x` span the tangent space at `x`
   University Press, 2017, Section 10.2 (the proof of Theorem 10.2.5).
 * Augustin Banyaga, *The Structure of Classical Diffeomorphism Groups*, Kluwer, 1997,
   Section 3.1.
+* H. J. Sussmann, *Orbits of families of vector fields and integrability of distributions*,
+  Trans. Amer. Math. Soc. 180 (1973), 171–188 (tangency of orbit charts).
 -/
 
 public section
@@ -328,6 +343,98 @@ theorem surjective_mfderiv_orderedFlowOf_zero
   obtain ⟨c, hcw⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1 hw
   exact ⟨c, (mfderiv_orderedFlowOf_zero_apply hv hc x c).trans hcw⟩
 
+/-- **The ordered flow moves a point in independent directions.** For complete `C¹` fields whose
+values at `x` are linearly independent, the derivative of `t ↦ orderedFlowOf v t x` at the times
+zero is injective. -/
+theorem injective_mfderiv_orderedFlowOf_zero
+    (hv : ∀ i, CMDiff 1 (fun y ↦ (⟨y, v i y⟩ : TangentBundle I M)))
+    (hc : ∀ i, IsCompleteVectorField (v i)) {x : M} (hli : LinearIndependent ℝ fun i ↦ v i x) :
+    Function.Injective (mfderiv 𝓘(ℝ, Fin k → ℝ) I (fun t ↦ orderedFlowOf v t x) 0) := by
+  refine (injective_iff_map_eq_zero _).2 fun τ hτ ↦ funext fun i ↦ ?_
+  -- The tangent spaces at `orderedFlowOf v 0 x` and at `x` are both the model space `E`.
+  have h0 : (∑ i, τ i • v i x : E) = 0 := (mfderiv_orderedFlowOf_zero_apply hv hc x τ).symm.trans hτ
+  exact Fintype.linearIndependent_iff.1 hli τ h0 i
+
+/-- `TauCeti.mfderiv_orderedFlowOf_comp_apply_mem` for a map `f` differentiable at `z`. -/
+private theorem mfderiv_orderedFlowOf_comp_apply_mem_of_mdifferentiableAt
+    (hv : ∀ i, CMDiff 1 (fun y ↦ (⟨y, v i y⟩ : TangentBundle I M)))
+    (hc : ∀ i, IsCompleteVectorField (v i)) {D : ∀ y : M, Submodule ℝ (TangentSpace I y)}
+    (hvD : ∀ i y, v i y ∈ D y)
+    (hD : ∀ i s y, ∀ w ∈ D y, mfderiv I I (flowOf (v i) s) y w ∈ D (flowOf (v i) s y))
+    {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+    {g : N → Fin k → ℝ} {f : N → M} {z : N} (hg : MDifferentiableAt J 𝓘(ℝ, Fin k → ℝ) g z)
+    (hf : MDifferentiableAt J I f z) (hfD : ∀ w, mfderiv J I f z w ∈ D (f z))
+    (w : TangentSpace J z) :
+    mfderiv J I (fun n ↦ orderedFlowOf v (g n) (f n)) z w ∈ D (orderedFlowOf v (g z) (f z)) := by
+  induction k with
+  | zero =>
+    have hfun : (fun n ↦ orderedFlowOf v (g n) (f n)) = f :=
+      funext fun n ↦ by rw [orderedFlowOf_of_fin_zero, id_eq]
+    rw [hfun, orderedFlowOf_of_fin_zero, id_eq]
+    exact hfD w
+  | succ k ih =>
+    -- Split off the first flow: `n ↦ φ^(v 0)_(g n 0) (f' n)`, with `f'` the ordered flow of the
+    -- remaining fields.
+    let f' : N → M := fun n ↦ orderedFlowOf (fun i ↦ v i.succ) (fun i ↦ g n i.succ) (f n)
+    have hg' : MDifferentiableAt J 𝓘(ℝ, Fin k → ℝ) (fun n (i : Fin k) ↦ g n i.succ) z :=
+      mdifferentiableAt_pi_space.2 fun i ↦ mdifferentiableAt_pi_space.1 hg i.succ
+    have hg₀ : MDifferentiableAt J 𝓘(ℝ) (fun n ↦ g n 0) z := mdifferentiableAt_pi_space.1 hg 0
+    have hf' : MDifferentiableAt J I f' z :=
+      ((contMDiff_orderedFlowOf_uncurry le_rfl (fun i ↦ hv i.succ) fun i ↦ hc i.succ)
+        (_, f z)).mdifferentiableAt one_ne_zero |>.comp z (hg'.prodMk hf)
+    have hfun : (fun n ↦ orderedFlowOf v (g n) (f n)) = fun n ↦ flowOf (v 0) (g n 0) (f' n) :=
+      funext fun n ↦ by rw [orderedFlowOf_succ, Function.comp_apply]
+    rw [hfun, orderedFlowOf_succ, Function.comp_apply,
+      mfderiv_flowOf_comp_prodMk_apply (hv 0) hg₀ hf' ((hc 0).mem_flowDomain _ _)]
+    exact add_mem (Submodule.smul_mem _ _ (hvD 0 _)) (hD 0 _ _ _
+      (ih (fun i ↦ hv i.succ) (fun i ↦ hc i.succ) (fun i ↦ hvD i.succ) (fun i ↦ hD i.succ) hg'))
+
+/-- **Ordered flows of maps tangent to an invariant distribution stay tangent to it.** Let `D`
+assign a subspace `D y` of the tangent space to every point, containing the values of complete
+`C¹` fields `v i` and carried into itself by the differentials of their flows. If the derivative of
+`f : N → M` at `z` takes values in `D`, then so does that of `n ↦ orderedFlowOf v (g n) (f n)`, for
+any times `g n` depending differentiably on `n`. The rank of `D` may vary from point to point. -/
+theorem mfderiv_orderedFlowOf_comp_apply_mem
+    (hv : ∀ i, CMDiff 1 (fun y ↦ (⟨y, v i y⟩ : TangentBundle I M)))
+    (hc : ∀ i, IsCompleteVectorField (v i)) {D : ∀ y : M, Submodule ℝ (TangentSpace I y)}
+    (hvD : ∀ i y, v i y ∈ D y)
+    (hD : ∀ i s y, ∀ w ∈ D y, mfderiv I I (flowOf (v i) s) y w ∈ D (flowOf (v i) s y))
+    {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+    {g : N → Fin k → ℝ} {f : N → M} {z : N} (hg : MDifferentiableAt J 𝓘(ℝ, Fin k → ℝ) g z)
+    (hfD : ∀ w, mfderiv J I f z w ∈ D (f z)) (w : TangentSpace J z) :
+    mfderiv J I (fun n ↦ orderedFlowOf v (g n) (f n)) z w ∈ D (orderedFlowOf v (g z) (f z)) := by
+  by_cases hf : MDifferentiableAt J I f z
+  · exact mfderiv_orderedFlowOf_comp_apply_mem_of_mdifferentiableAt hv hc hvD hD hg hf hfD w
+  -- The reversed ordered flow recovers `f` from the composite, which is therefore not
+  -- differentiable at `z` either.
+  rw [mfderiv_zero_of_not_mdifferentiableAt fun hF ↦ hf ?_]
+  · exact zero_mem _
+  have hg' : MDifferentiableAt J 𝓘(ℝ, Fin k → ℝ) (fun n (i : Fin k) ↦ -g n i.rev) z :=
+    mdifferentiableAt_pi_space.2 fun i ↦ (mdifferentiableAt_pi_space.1 hg i.rev).neg
+  have hΨ : MDifferentiableAt (𝓘(ℝ, Fin k → ℝ).prod I) I
+      (fun p : (Fin k → ℝ) × M ↦ orderedFlowOf (fun i ↦ v i.rev) p.1 p.2)
+      (fun i ↦ -g z i.rev, orderedFlowOf v (g z) (f z)) :=
+    (contMDiff_orderedFlowOf_uncurry le_rfl (fun i ↦ hv i.rev) fun i ↦ hc i.rev).mdifferentiableAt
+      one_ne_zero
+  have hcomp := hΨ.comp z (hg'.prodMk hF)
+  exact hcomp.congr_of_eventuallyEq (Filter.Eventually.of_forall fun n ↦
+    (orderedFlowOf_rev_neg_orderedFlowOf hv hc (g n) (f n)).symm)
+
+/-- **Ordered flows are tangent to invariant distributions.** Let `D` assign a subspace `D y` of
+the tangent space to every point, containing the values of complete `C¹` fields `v i` and carried
+into itself by the differentials of their flows. At all times `t`, the derivative of
+`s ↦ orderedFlowOf v s x` at `t` takes values in `D` at `orderedFlowOf v t x`. -/
+theorem mfderiv_orderedFlowOf_apply_mem
+    (hv : ∀ i, CMDiff 1 (fun y ↦ (⟨y, v i y⟩ : TangentBundle I M)))
+    (hc : ∀ i, IsCompleteVectorField (v i)) {D : ∀ y : M, Submodule ℝ (TangentSpace I y)}
+    (hvD : ∀ i y, v i y ∈ D y)
+    (hD : ∀ i s y, ∀ w ∈ D y, mfderiv I I (flowOf (v i) s) y w ∈ D (flowOf (v i) s y))
+    (x : M) (t τ : Fin k → ℝ) :
+    mfderiv 𝓘(ℝ, Fin k → ℝ) I (fun s ↦ orderedFlowOf v s x) t τ ∈ D (orderedFlowOf v t x) :=
+  mfderiv_orderedFlowOf_comp_apply_mem hv hc hvD hD (f := fun _ ↦ x) mdifferentiableAt_id
+    (fun w ↦ by rw [mfderiv_const]; exact zero_mem _) τ
 
 end Derivative
 
