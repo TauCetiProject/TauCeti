@@ -15,7 +15,7 @@ import Mathlib.GroupTheory.Perm.Basic
 How many rooted maps have a root face of a given degree? A face of degree `b` supplies
 `b` possible roots, even if its boundary visits a vertex several times.
 
-* `TauCeti.CombinatorialMap.natCard_rootedClass_of_card_darts` counts rooted classes
+* `TauCeti.CombinatorialMap.natCard_rootedClass_and_of_forall_card_eq` counts rooted classes
   satisfying a relabelling-invariant condition on the root when the number of eligible darts
   is constant across the family.
 * `TauCeti.CombinatorialMap.natCard_rootedClass_rootFaceDegree` applies this to families
@@ -39,7 +39,7 @@ variable {D : Type*} {P : CombinatorialMap D → Prop}
 /-- If each map has `k` eligible darts, the fraction of rooted classes with eligible root
 is `k / |D|`, stated without division to include the empty family. Eligibility need only be
 preserved by simultaneous relabelling of a map in the family and its dart. -/
-theorem natCard_rootedClass_of_card_darts [Finite D] (r : D)
+theorem natCard_rootedClass_and_of_forall_card_eq [Finite D] (r : D)
     (hconn : ∀ M, P M → M.IsConnected) (hP : ∀ M (τ : Perm D), P M → P (τ • M))
     (Q : CombinatorialMap D → D → Prop)
     (hQ : ∀ M (τ : Perm D) d, P M → Q M d → Q (τ • M) (τ d))
@@ -70,17 +70,18 @@ theorem natCard_rootedClass_of_card_darts [Finite D] (r : D)
     _ = _ := by rw [natCard_rootedClass_mul hconn (fun M τ _ ↦ hP M τ)]
 
 /-- Rerooting by face degree. In a relabelling-invariant family of connected maps with
-`c` faces of degree `b` each, exactly `b * c` darts per map select such a face. -/
+`c` faces of degree `b` each, the number of rooted classes whose root face has degree
+`b`, multiplied by the number of darts, equals `b * c` times the total number of rooted classes. -/
 theorem natCard_rootedClass_rootFaceDegree [Finite D] (r : D)
     (hconn : ∀ M, P M → M.IsConnected) (hP : ∀ M (τ : Perm D), P M → P (τ • M))
     {b c : ℕ} (hcount : ∀ M, P M → Nat.card {f : M.Face // M.faceDegree f.out = b} = c) :
     Nat.card D * Nat.card (RootedClass (fun M ↦ P M ∧ M.faceDegree r = b) r) =
       b * c * Nat.card (RootedClass P r) := by
-  refine natCard_rootedClass_of_card_darts r hconn hP (fun M d ↦ M.faceDegree d = b)
+  refine natCard_rootedClass_and_of_forall_card_eq r hconn hP (fun M d ↦ M.faceDegree d = b)
     (fun M τ d _ hd ↦ by simpa using hd) ?_
   intro M hM
   have hdeg (d : D) : M.faceDegree d = b ↔ M.faceDegree (M.faceOf d).out = b := by
-    rw [M.faceDegree_eq_of_faceOf_eq (M.faceOf_out (M.faceOf d))]
+    rw [faceDegree_out_faceOf]
   rw [← hcount M hM, ← Nat.card_congr (sigmaSubtypeFiberEquivSubtype M.faceOf
     (q := fun f ↦ M.faceDegree f.out = b) hdeg)]
   apply Nat.card_sigma_of_forall_card_eq
@@ -90,26 +91,11 @@ theorem natCard_rootedClass_rootFaceDegree [Finite D] (r : D)
   -- The preimage of a singleton has membership predicate `M.faceOf d = f.val`.
   exact hf
 
-/-- Splitting off the root face from the number of faces of degree `j`. -/
-theorem natCard_faceDegree_eq_inner_add [Finite D] (M : CombinatorialMap D) (r : D) (j : ℕ) :
-    Nat.card {f : M.Face // M.faceDegree f.out = j} =
-      Nat.card {f : M.Face // M.faceDegree f.out = j ∧ f ≠ M.faceOf r} +
-        if M.faceDegree r = j then 1 else 0 := by
-  let s := {f : M.Face | M.faceDegree f.out = j}
-  have hm : M.faceOf r ∈ s ↔ M.faceDegree r = j := by
-    simp only [s, Set.mem_ofPred_eq, M.faceDegree_eq_of_faceOf_eq (M.faceOf_out (M.faceOf r))]
-  have hi : (s ∩ {M.faceOf r}).ncard = if M.faceDegree r = j then 1 else 0 := by
-    split
-    next h => rw [Set.inter_singleton_of_mem (hm.mpr h), Set.ncard_singleton]
-    next h => rw [Set.inter_singleton_eq_empty.mpr (mt hm.mp h), Set.ncard_empty]
-  -- Membership in the set difference is precisely the conjunction in the inner subtype.
-  rw [← hi, add_comm]
-  exact (Set.ncard_inter_add_ncard_sdiff_eq_ncard s {M.faceOf r}).symm
-
-/-- Count disks of perimeter `b` with `n j` inner faces of each degree `j` in a family
-of connected maps invariant under relabelling. Add one face of degree `b` to the census
-and weight by the `b * (n b + 1)` darts that can select the outer face. For planar disks
-take `P` to be `IsPlanar`. The boundary need not be simple. -/
+/-- In a relabelling-invariant family of connected maps, the number of rooted classes
+with root face of degree `b` and `n j` other faces of each degree `j`, multiplied by the number
+of darts, equals `b * (n b + 1)` times the number of rooted classes with `n j` faces of each
+degree `j` plus one extra face of degree `b`. For planar disks take `P` to be `IsPlanar`.
+The boundary need not be simple. -/
 theorem natCard_rootedClass_innerFaceDegrees [Finite D] (r : D)
     (hconn : ∀ M, P M → M.IsConnected) (hP : ∀ M (τ : Perm D), P M → P (τ • M))
     (b : ℕ) (n : ℕ → ℕ) :
@@ -130,13 +116,6 @@ theorem natCard_rootedClass_innerFaceDegrees [Finite D] (r : D)
     (fun M h ↦ by simpa using h.2 b)
   intro M τ h
   refine ⟨hP _ _ h.1, fun j ↦ ?_⟩
-  rw [← h.2 j, smul_eq_transport]
-  symm
-  apply Nat.card_congr
-  refine (M.transportFaceEquiv τ).subtypeEquiv fun f ↦ ?_
-  obtain ⟨d, rfl⟩ := M.faceOf_surjective f
-  rw [M.transportFaceEquiv_faceOf, M.faceDegree_eq_of_faceOf_eq (M.faceOf_out _),
-    (M.transport τ).faceDegree_eq_of_faceOf_eq ((M.transport τ).faceOf_out _)]
-  simp
+  rw [smul_eq_transport, natCard_faceDegree_transport, h.2 j]
 
 end TauCeti.CombinatorialMap

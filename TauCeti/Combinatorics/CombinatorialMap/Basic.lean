@@ -54,6 +54,8 @@ A numbering `e : D ≃ Fin n` of the darts turns a map into a permutation triple
 
 * `TauCeti.CombinatorialMap.ext_facePerm`: a map is determined by `φ` and `α`.
 * `TauCeti.CombinatorialMap.two_mul_edgeCount`: every edge has two darts.
+* `TauCeti.CombinatorialMap.natCard_faceDegree_eq_inner_add` separates the root face from
+  the count of faces of a given degree.
 * `TauCeti.CombinatorialMap.sum_vertexDegree`, `TauCeti.CombinatorialMap.sum_faceDegree`: the
   vertex degrees and the face degrees both sum to the number of darts.
 * `TauCeti.CombinatorialMap.mul_faceCount_eq_two_mul_edgeCount`: if every face has degree `k`, then
@@ -402,6 +404,11 @@ theorem faceDegree_eq_of_faceOf_eq {d d' : D} (h : M.faceOf d = M.faceOf d') :
     M.faceDegree d = M.faceDegree d' :=
   (M.faceOf_eq_faceOf_iff.1 h).minimalPeriod_eq
 
+/-- The chosen representative of a dart's face has the same face degree as the dart. -/
+@[simp]
+theorem faceDegree_out_faceOf (d : D) : M.faceDegree (M.faceOf d).out = M.faceDegree d :=
+  M.faceDegree_eq_of_faceOf_eq (M.faceOf_out _)
+
 /-- The number of darts of the face of `d` is the degree of this face. If the face is infinite, then
 both sides are `0`. -/
 theorem ncard_preimage_faceOf (d : D) :
@@ -452,6 +459,26 @@ theorem faceDegree_add_mul_faceCount [Finite D] {k : ℕ} {r : D}
   rw [two_mul_edgeCount, faceCount_def, faceDegree_def]
   exact Perm.minimalPeriod_add_mul_orbitCount fun d hd ↦
     (M.faceDegree_def d).symm.trans (h d (mt M.faceOf_eq_faceOf_iff.1 hd))
+
+/-- Splitting off the root face from the number of faces of degree `j`. -/
+theorem natCard_faceDegree_eq_inner_add [Finite D] (r : D) (j : ℕ) :
+    Nat.card {f : M.Face // M.faceDegree f.out = j} =
+      Nat.card {f : M.Face // M.faceDegree f.out = j ∧ f ≠ M.faceOf r} +
+        if M.faceDegree r = j then 1 else 0 := by
+  let s := {f : M.Face | M.faceDegree f.out = j}
+  have hm : M.faceOf r ∈ s ↔ M.faceDegree r = j := by
+    simp only [s, Set.mem_ofPred_eq, faceDegree_out_faceOf]
+  have hi : (s ∩ {M.faceOf r}).ncard = if M.faceDegree r = j then 1 else 0 := by
+    split
+    next h => rw [Set.inter_singleton_of_mem (hm.mpr h), Set.ncard_singleton]
+    next h => rw [Set.inter_singleton_eq_empty.mpr (mt hm.mp h), Set.ncard_empty]
+  -- Membership in the set difference is precisely the conjunction in the inner subtype.
+  have hall : Nat.card {f : M.Face // M.faceDegree f.out = j} = s.ncard :=
+    Nat.card_coe_set_eq s
+  have hinner : Nat.card {f : M.Face // M.faceDegree f.out = j ∧ f ≠ M.faceOf r} =
+      (s \ {M.faceOf r}).ncard := Nat.card_coe_set_eq (s \ {M.faceOf r})
+  rw [hall, hinner, ← hi, add_comm]
+  exact (Set.ncard_inter_add_ncard_sdiff_eq_ncard s {M.faceOf r}).symm
 
 /-! ### The underlying multigraph -/
 

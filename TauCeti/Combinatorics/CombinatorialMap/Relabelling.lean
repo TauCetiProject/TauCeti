@@ -43,6 +43,8 @@ symmetry**. The type of darts can be infinite in this statement.
 
 ## Main statements
 
+* `TauCeti.CombinatorialMap.natCard_faceDegree_transport`: transport preserves the number
+  of faces of each degree.
 * `TauCeti.CombinatorialMap.isConnected_transport_iff`,
   `TauCeti.CombinatorialMap.eulerChar_transport`, `TauCeti.CombinatorialMap.genus_transport`,
   `TauCeti.CombinatorialMap.isPlanar_transport_iff`: transport preserves the global invariants.
@@ -219,6 +221,18 @@ theorem faceDegree_transport (d : D') :
   rw [faceDegree_def, faceDegree_def, facePerm_transport]
   exact Perm.minimalPeriod_eq_of_forall_sameCycle_iff e.symm fun _ ↦
     Perm.sameCycle_permCongr_iff _ e
+
+/-- Relabelling preserves the number of faces of each degree. -/
+@[simp↓]
+theorem natCard_faceDegree_transport (j : ℕ) :
+    Nat.card {f : (M.transport e).Face // (M.transport e).faceDegree f.out = j} =
+      Nat.card {f : M.Face // M.faceDegree f.out = j} := by
+  symm
+  apply Nat.card_congr
+  refine (M.transportFaceEquiv e).subtypeEquiv fun f ↦ ?_
+  obtain ⟨d, rfl⟩ := M.faceOf_surjective f
+  simp only [transportFaceEquiv_faceOf, faceDegree_out_faceOf, faceDegree_transport,
+    Equiv.symm_apply_apply]
 
 /-! ### The global invariants of the transported map -/
 
