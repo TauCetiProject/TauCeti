@@ -21,8 +21,9 @@ sequence of the direct sum: the anchor becomes the first projection
 (`TauCeti.AtiyahBundle.trivialEquiv_apply_fst`), and the inclusion of the adjoint bundle takes
 values in the second summand (`TauCeti.AtiyahBundle.trivialEquiv_adjointInclusion_mk`).
 
-The splitting `u ↦ (u, 0)` is the one given by the unit section `b ↦ (b, 1)`: it sends `u` to the
-class of the derivative of the unit section along `u`
+The inclusion `u ↦ (u, 0)` of the first summand splits the anchor
+(`TauCeti.AtiyahBundle.anchor_trivialEquiv_symm`). This splitting is the one given by the unit
+section `b ↦ (b, 1)`: it sends `u` to the class of the derivative of the unit section along `u`
 (`TauCeti.AtiyahBundle.quotientMk_mfderiv_unitSection`).
 
 ## Main definitions
@@ -89,6 +90,14 @@ theorem trivialEquiv_apply_fst (b : B) (w : AtiyahBundle IB IG G (Bundle.Trivial
   exact (congrArg Prod.fst (trivialEquiv_def _ _)).trans
     (Trivialization.symmL_continuousLinearMapAt _
       (mem_baseSet_trivializationAt EB (TangentSpace IB) (proj G (Bundle.Trivial B G) x)) _)
+
+/-- The anchor of the vector corresponding to `(u, X)` under `TauCeti.AtiyahBundle.trivialEquiv` is
+`u`. In particular `u ↦ (u, 0)` splits the anchor. -/
+@[simp]
+theorem anchor_trivialEquiv_symm (b : B)
+    (p : TangentSpace IB b × Bundle.Trivial B (AdjointModule IG G) b) :
+    anchor b ((trivialEquiv IB IG G b).symm p) = p.1 := by
+  rw [← trivialEquiv_apply_fst, ContinuousLinearEquiv.apply_symm_apply]
 
 /-- **The Atiyah bundle of a trivial bundle.** The class of a tangent vector `v` corresponds to its
 component along `B`, and to its component along `G` moved to the identity by a right

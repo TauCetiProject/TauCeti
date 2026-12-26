@@ -79,6 +79,7 @@ def invariantVectorFields :
 omit [PrincipalBundle G P] [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] in
 /-- A vector field is invariant when the derivative of the action of every `g` carries its value at
 `x` to its value at `x · g`. -/
+@[simp]
 theorem mem_invariantVectorFields
     {X : Cₛ^∞⟮IB.prod IG; EB × EG,
       (TangentSpace (IB.prod IG) : ManifoldTotalSpace G P → Type _)⟯} :

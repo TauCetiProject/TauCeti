@@ -186,8 +186,9 @@ theorem atiyahBundleCore_coordChange (b b' : B) :
 
 /-- The chart of `TauCeti.atiyahBundleCore` at `b` lives over the common domain of the preferred
 charts at `b` of `P` and of the base. -/
-theorem atiyahBundleCore_baseSet (b : B) :
-    (atiyahBundleCore IB IG G P).baseSet b =
+@[simp]
+theorem atiyahBundleCore_localTriv_baseSet (b : B) :
+    ((atiyahBundleCore IB IG G P).localTriv b).baseSet =
       (trivializationAt G P b).baseSet ∩ (chartAt HB b).source :=
   (rfl)
 
@@ -217,7 +218,7 @@ preferred charts at `b` of `P` and of the base. -/
 theorem baseSet_trivializationAt (b : B) :
     (trivializationAt (EB × AdjointModule IG G) (AtiyahBundle IB IG G P) b).baseSet =
       (trivializationAt G P b).baseSet ∩ (chartAt HB b).source :=
-  atiyahBundleCore_baseSet (IB := IB) (IG := IG) b
+  atiyahBundleCore_localTriv_baseSet (IB := IB) (IG := IG) b
 
 variable (IB IG) in
 /-- The class in the Atiyah bundle of a tangent vector at `x`. For every point `x` this is an
@@ -462,6 +463,7 @@ theorem quotientHomeomorph_symm_mk (x : ManifoldTotalSpace G P) (v : TangentSpac
 
 /-- **Smooth descent.** A map out of the Atiyah bundle is smooth exactly when its composite with
 the quotient map from the tangent bundle is. -/
+@[simp]
 theorem contMDiff_comp_quotientMk_iff {EN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN]
     {HN : Type*} [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN}
     {N : Type*} [TopologicalSpace N] [ChartedSpace HN N] {n : ℕ∞}

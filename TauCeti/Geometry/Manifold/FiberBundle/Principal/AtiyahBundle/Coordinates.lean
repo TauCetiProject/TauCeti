@@ -179,6 +179,7 @@ theorem invariantLift_apply (b y : B) (c : EB × AdjointModule IG G) :
   rfl
 
 /-- `invariantLift` has the prescribed invariant coordinates. -/
+@[simp]
 theorem invariantCoord_invariantLift {b y : B} (hy : y ∈ (trivializationAt G P b).baseSet)
     (hy' : y ∈ (chartAt HB b).source) (c : EB × AdjointModule IG G) :
     invariantCoord IB IG b (preferredSection G P b y) (invariantLift IB IG G P b y c) = c := by
@@ -193,6 +194,7 @@ theorem invariantCoord_invariantLift {b y : B} (hy : y ∈ (trivializationAt G P
   simp
 
 /-- `invariantLift` inverts the invariant coordinates along the preferred section. -/
+@[simp]
 theorem invariantLift_invariantCoord {b y : B} (hy : y ∈ (trivializationAt G P b).baseSet)
     (hy' : y ∈ (chartAt HB b).source)
     (v : TangentSpace (IB.prod IG) (preferredSection G P b y)) :
