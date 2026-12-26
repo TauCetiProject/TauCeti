@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.NonUnitalSubalgebra
-public import Mathlib.Algebra.QuadraticDiscriminant
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
-public import Mathlib.Topology.Algebra.Order.Archimedean
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Prod
+import TauCeti.Topology.Algebra.Order.QuadraticDiscriminant
 
 /-!
 # Diffusion triples
@@ -51,6 +50,9 @@ The proofs never use the density of `A₀`: an element `F` of `A₀` with `∫ h
 ## Main statements
 
 * `TauCeti.DiffusionTriple.Γ_mul_left`: the Leibniz rule for `Γ`.
+* `TauCeti.DiffusionTriple.comp_mem_of_contDiff`, `TauCeti.DiffusionTriple.Γ_comp_left`,
+  `TauCeti.DiffusionTriple.Γ_comp_self`: for a smooth `ψ` of one variable with `ψ 0 = 0`,
+  `ψ(f) ∈ A₀`, `Γ(ψ(f), g) = ψ'(f) Γ(f, g)` and `Γ(ψ(f), ψ(f)) = ψ'(f)² Γ(f, f)`.
 * `TauCeti.DiffusionTriple.comp_mul_mem`, `TauCeti.DiffusionTriple.Γ_comp_mul`:
   `φ(f₁, …, f_k) h ∈ A₀` for smooth `φ`, also when `φ 0 ≠ 0`, and its diffusion property.
 * `TauCeti.DiffusionTriple.L_comp`: the chain rule for `L`.
@@ -346,6 +348,39 @@ private theorem sum_fn_mem {ι : Type*} [Fintype ι] {a : ι → E → ℝ} (ha 
   rw [← Finset.sum_fn]
   exact sum_mem fun i _ ↦ ha i
 
+/-- `A₀` is stable under composition with a smooth `ψ : ℝ → ℝ` vanishing at the origin. -/
+theorem comp_mem_of_contDiff {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hψ0 : ψ 0 = 0)
+    (hf : f ∈ T.A₀) : ψ ∘ f ∈ T.A₀ :=
+  T.comp_mem (fun z : Fin 1 → ℝ ↦ ψ (z 0)) (hψ.comp (contDiff_apply ℝ _ 0)) hψ0 (fun _ ↦ f)
+    fun _ ↦ hf
+
+/-- The chain rule `Γ(ψ(f), g) = ψ'(f) Γ(f, g)`, the diffusion property for a function `ψ` of one
+variable. -/
+theorem Γ_comp_left {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hψ0 : ψ 0 = 0) (hf : f ∈ T.A₀)
+    (hg : g ∈ T.A₀) : T.Γ (ψ ∘ f) g =ᵐ[T.μ] fun x ↦ deriv ψ (f x) * T.Γ f g x := by
+  have hd (z : Fin 1 → ℝ) :
+      fderiv ℝ (fun z : Fin 1 → ℝ ↦ ψ (z 0)) z (Pi.single 0 1) = deriv ψ (z 0) := by
+    have h := (hψ.differentiable (by simp) (z 0)).hasFDerivAt.comp z (hasFDerivAt_apply 0 z)
+    simpa [Function.comp_def] using congrArg (· (Pi.single 0 1)) h.fderiv
+  simpa only [Fin.sum_univ_one, hd, Function.comp_def] using
+    T.Γ_comp (fun z : Fin 1 → ℝ ↦ ψ (z 0)) (hψ.comp (contDiff_apply ℝ _ 0)) hψ0 (fun _ ↦ f)
+      (fun _ ↦ hf) g hg
+
+/-- The chain rule in the second argument, `Γ(g, ψ(f)) = ψ'(f) Γ(g, f)`. -/
+theorem Γ_comp_right {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hψ0 : ψ 0 = 0) (hg : g ∈ T.A₀)
+    (hf : f ∈ T.A₀) : T.Γ g (ψ ∘ f) =ᵐ[T.μ] fun x ↦ deriv ψ (f x) * T.Γ g f x := by
+  filter_upwards [T.Γ_comm g hg _ (comp_mem_of_contDiff hψ hψ0 hf), Γ_comp_left hψ hψ0 hf hg,
+    T.Γ_comm f hf g hg] with x h₁ h₂ h₃
+  rw [h₁, h₂, h₃]
+
+/-- The chain rule on the diagonal, `Γ(ψ(f), ψ(f)) = ψ'(f)² Γ(f, f)`. -/
+theorem Γ_comp_self {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hψ0 : ψ 0 = 0) (hf : f ∈ T.A₀) :
+    T.Γ (ψ ∘ f) (ψ ∘ f) =ᵐ[T.μ] fun x ↦ deriv ψ (f x) ^ 2 * T.Γ f f x := by
+  filter_upwards [Γ_comp_left hψ hψ0 hf (comp_mem_of_contDiff hψ hψ0 hf),
+    Γ_comp_right hψ hψ0 hf hf] with x h₁ h₂
+  rw [h₁, h₂]
+  ring
+
 /-! `comp_mul_mem` and `Γ_comp_mul` write `φ(f) h` as `ψ(h, f₁, …, f_k)` for
 `ψ z = φ(z₁, …, z_k) z₀`, which is smooth and vanishes at the origin even when `φ 0 ≠ 0`. -/
 
@@ -535,23 +570,15 @@ private theorem Γ_add_smul_self (c : ℝ) (hf : f ∈ T.A₀) (hg : g ∈ T.A�
 /-- The Cauchy–Schwarz inequality `Γ(f, g)² ≤ Γ(f, f) Γ(g, g)`. -/
 theorem Γ_sq_le (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) :
     T.Γ f g ^ 2 ≤ᵐ[T.μ] T.Γ f f * T.Γ g g := by
-  -- nonnegativity of `Γ(f + q g)` for all rational `q` at once, then for all real `q`
+  -- nonnegativity of `Γ(f + q g)` for all rational `q` at once
   have hq : ∀ᵐ x ∂T.μ, ∀ q : ℚ,
-      0 ≤ T.Γ g g x * ((q : ℝ) * q) + 2 * T.Γ f g x * q + T.Γ f f x := by
+      0 ≤ T.Γ f f x + 2 * q * T.Γ f g x + q ^ 2 * T.Γ g g x := by
     rw [ae_all_iff]
     intro q
     filter_upwards [T.Γ_self_nonneg _ (add_mem hf (SMulMemClass.smul_mem (q : ℝ) hg)),
       Γ_add_smul_self q hf hg] with x h₁ h₂
-    rw [Pi.zero_apply, h₂] at h₁
-    linarith
-  filter_upwards [hq] with x hx
-  have hclosed : IsClosed {t : ℝ | 0 ≤ T.Γ g g x * (t * t) + 2 * T.Γ f g x * t + T.Γ f f x} :=
-    isClosed_le continuous_const (by fun_prop)
-  have hall : ∀ t : ℝ, 0 ≤ T.Γ g g x * (t * t) + 2 * T.Γ f g x * t + T.Γ f f x := fun t ↦
-    hclosed.closure_subset_iff.2 (Set.range_subset_iff.2 hx) (Rat.denseRange_cast t)
-  have := discrim_le_zero hall
-  simp only [discrim, Pi.pow_apply, Pi.mul_apply] at this ⊢
-  nlinarith
+    rwa [Pi.zero_apply, h₂] at h₁
+  filter_upwards [hq] with x hx using sq_le_mul_of_forall_rat_nonneg hx
 
 /-! ### The Dirichlet form -/
 

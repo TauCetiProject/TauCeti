@@ -18,6 +18,7 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.CompactOpen
 
@@ -789,9 +790,7 @@ theorem baseChange_apply (ρ : ContinuousRep Γ A M) (g : Γ) :
 theorem baseChange_apply_of_forall_apply_eq_smul (ρ : ContinuousRep Γ A M) {g : Γ} {c : A}
     (h : ∀ x, ρ g x = c • x) (y : B ⊗[A] M) : ρ.baseChange B g y = algebraMap A B c • y := by
   rw [baseChange_apply]
-  induction y using TensorProduct.inductionOn with
-  | add y z hy hz => rw [map_add, hy, hz, smul_add]
-  | tmul b x => rw [LinearMap.baseChange_tmul, h, TensorProduct.tmul_smul, algebraMap_smul]
+  exact Submodule.baseChange_apply_eq_smul (P := ⊤) c (fun x _ => h x) (by simp)
 
 section Iso
 
@@ -938,6 +937,24 @@ omit [IsTopologicalSemiring B] in
 theorem coe_unitsMapCharacter_apply (χ : Γ →ₜ* Aˣ) (g : Γ) :
     (unitsMapCharacter B χ g : B) = algebraMap A B (χ g) :=
   ContinuousMonoidHom.coe_unitsMap_apply _ _
+
+omit [IsTopologicalSemiring B] in
+/-- As a homomorphism, the extended character is the character followed by the map of unit groups
+induced by `A → B`. -/
+theorem toMonoidHom_unitsMapCharacter (χ : Γ →ₜ* Aˣ) :
+    (unitsMapCharacter B χ : Γ →* Bˣ) =
+      (Units.map (algebraMap A B : A →* B)).comp (χ : Γ →* Aˣ) :=
+  MonoidHom.ext fun g ↦ Units.ext <| by simp
+
+omit [IsTopologicalSemiring B] in
+/-- Extending the coefficients of a character of a group along an injective map `A → B` preserves
+its kernel. Injectivity is needed: along `ℤ → ZMod 2` every character becomes trivial, also the
+identity of `ℤˣ`. -/
+theorem ker_unitsMapCharacter {G : Type*} [Group G] [TopologicalSpace G]
+    (h : Function.Injective (algebraMap A B)) (χ : G →ₜ* Aˣ) :
+    (unitsMapCharacter B χ : G →* Bˣ).ker = (χ : G →* Aˣ).ker := by
+  rw [toMonoidHom_unitsMapCharacter]
+  exact MonoidHom.ker_comp_of_injective _ _ (Units.map_injective h)
 
 omit [IsTopologicalSemiring B] in
 /-- Extending the coefficients of a character commutes with precomposition. -/

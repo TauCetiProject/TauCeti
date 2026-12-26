@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestric
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.InnerConjugation
 
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Shapiro.Conjugation
 
 /-!
 # Restriction to a normal subgroup of finite index
@@ -40,11 +41,11 @@ invariants of the cohomology of a normal subgroup `Γ¹` with `Γ ⧸ Γ¹` a fi
 ## The argument
 
 Corestriction is the map induced by the trace `Coind_N^G Res_N A ⟶ A` under Shapiro's
-isomorphism, and restriction is the map induced by the unit `A ⟶ Coind_N^G Res_N A`. Their
-composite on `Coind_N^G Res_N A` is the sum of the maps `F ↦ (x ↦ t⁻¹ • F (t * x))` over
-representatives `t` of the cosets (`coindConj`), and Shapiro's isomorphism carries each of them
-to the conjugation `(t⁻¹)_*`, because inner automorphisms of `G` act trivially on the cohomology
-of `G` (`TauCeti.groupCohomology.map_eq_id_of_inner`).
+isomorphism. Restricted to `N`, the trace is the sum of the coefficient maps `Ψ ↦ t⁻¹ • Ψ(t)`
+over representatives `t` of the cosets, and Shapiro's isomorphism carries the map each of them
+induces to the conjugation `(t⁻¹)_*` (`TauCeti.groupCohomology.coindIso_hom_comp_conjRes`),
+because inner automorphisms of `G` act trivially on the cohomology of `G`
+(`TauCeti.groupCohomology.map_eq_id_of_inner`).
 
 ## Main results
 
@@ -62,8 +63,8 @@ of `G` (`TauCeti.groupCohomology.map_eq_id_of_inner`).
 * J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Grundlehren
   der mathematischen Wissenschaften 323, Springer (2008), (1.5.6).
 * The profinite analogue of the double coset formula is
-  `TauCeti.ContinuousCohomology.corestriction_comp_res_eq_sum_conjNormalMap`, whose proof through
-  a conjugation of the coinduced module this file follows.
+  `TauCeti.ContinuousCohomology.corestriction_comp_res_eq_sum_conjNormalMap`, proved there through
+  a conjugation of the coinduced module.
 -/
 
 public section
@@ -78,57 +79,6 @@ universe u
 
 variable {k G : Type u} [CommRing k] [Group G] (N : Subgroup G) [N.Normal] (A : Rep.{u} k G)
 
-/-- The conjugation `F ↦ (x ↦ t⁻¹ • F (t * x))` of `Coind_N^G Res_N A`, for a normal subgroup
-`N`. Shapiro's isomorphism carries the map it induces on cohomology to `(t⁻¹)_*`
-(`map_coindConj_comp_coindIso_hom`). -/
-private def coindConj (t : G) :
-    coind N.subtype (res N.subtype A) ⟶ coind N.subtype (res N.subtype A) :=
-  Rep.ofHom
-    { toFun F := ⟨fun x ↦ A.ρ t⁻¹ (F.val (t * x)), fun s x ↦ by
-        have hs : t * s * t⁻¹ ∈ N := ‹N.Normal›.conj_mem _ s.property t
-        have hF := F.property ⟨t * s * t⁻¹, hs⟩ (t * x)
-        simp only [Subgroup.coe_subtype, res_obj_ρ, MonoidHom.coe_comp, Function.comp_apply]
-          at hF ⊢
-        rw [show t * (s * x) = t * s * t⁻¹ * (t * x) by group, hF, ← mul_apply_eq_comp,
-          ← mul_apply_eq_comp, ← map_mul, ← map_mul]
-        congr 2
-        group⟩
-      map_add' F F' := by
-        ext x
-        simp
-      map_smul' c F := by
-        ext x
-        simp
-      isIntertwining' g := by
-        ext F x
-        simp [mul_assoc] }
-
-private theorem coindConj_hom_apply (t : G) (F : coind N.subtype (res N.subtype A)) (x : G) :
-    ((coindConj N A t).hom F).val x = A.ρ t⁻¹ (F.val (t * x)) :=
-  (rfl)
-
-/-- **Shapiro's isomorphism carries `coindConj t` to the conjugation by `t⁻¹`.** -/
-private theorem map_coindConj_comp_coindIso_hom (t : G) (n : ℕ) :
-    map (MonoidHom.id G) (coindConj N A t) n ≫ (coindIso (res N.subtype A) n).hom =
-      (coindIso (res N.subtype A) n).hom ≫ conjNormalMap N A t⁻¹ n := by
-  rw [coindIso_hom, ← map_comp, conjNormalMap_def, ← map_comp]
-  -- Insert the trivial action of the inner automorphism `x ↦ t * x * t⁻¹` of `G` on
-  -- `Hⁿ(G, Coind_N^G Res_N A)`; it turns the evaluation at `t` into the evaluation at `1`.
-  let C := coind N.subtype (res N.subtype A)
-  have hinner := map_eq_id_of_inner t⁻¹ (MulAut.conj t).toMonoidHom (fun x ↦ by simp) C
-    (innerConjCoeff t⁻¹ (MulAut.conj t).toMonoidHom (fun x ↦ by simp) C)
-    (innerConjCoeff_hom_apply _ _ _ C) n
-  rw [← Category.id_comp (map ((MonoidHom.id G).comp N.subtype) _ n), ← hinner, ← map_comp]
-  refine groupCohomology.map_congr (MonoidHom.ext fun m ↦ by simp) ?_ n
-  ext F
-  simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_toLinearMap, LinearMap.coe_comp,
-    Representation.IntertwiningMap.coe_toLinearMap, Function.comp_apply, resMap_hom_toLinearMap]
-  -- `erw`: `F` lives in the pullback `res _ C`, whose carrier is that of `C` only up to unfolding.
-  erw [innerConjCoeff_hom_apply]
-  rw [conjNormalCoeff_hom_apply, Rep.resCoindAdjunction_counit_app_hom_apply,
-    Rep.resCoindAdjunction_counit_app_hom_apply, coindConj_hom_apply]
-  exact congrArg (A.ρ t⁻¹) (congrArg F.val (by group))
-
 attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
 
 section FiniteIndex
@@ -136,47 +86,18 @@ section FiniteIndex
 variable [N.FiniteIndex]
 
 open Classical in
-/-- On `Coind_N^G Res_N A`, the trace followed by the unit is the sum of the conjugations
-`coindConj q.out` over the right cosets `q = N g`. -/
-private theorem counit_comp_unit_eq_sum :
-    (coindResAdjunction.{u, u, u} k N).counit.app A ≫
-        (resCoindAdjunction k N.subtype).unit.app A =
-      ∑ q : Quotient (QuotientGroup.rightRel N), coindConj N A q.out := by
-  refine Rep.hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext fun F ↦
-    Subtype.ext (funext fun x ↦ ?_)))
-  -- The summand `y ↦ (x * y⁻¹) • F y` of the left side depends only on the right coset `N y`.
-  have hT (y y' : G) (h : QuotientGroup.rightRel N y y') :
-      A.ρ (x * y⁻¹) (F.val y) = A.ρ (x * y'⁻¹) (F.val y') := by
-    rw [map_mul, mul_apply_eq_comp, map_mul, mul_apply_eq_comp,
-      Subgroup.ρ_inv_coind_val_eq_of_rightRel N F h]
-  -- Right translation by `x` permutes the right cosets.
-  let e : Quotient (QuotientGroup.rightRel N) ≃ Quotient (QuotientGroup.rightRel N) :=
-    Quotient.congr (Equiv.mulRight x) fun a b ↦ by
-      simp [QuotientGroup.rightRel_apply, mul_assoc]
-  have he (q : Quotient (QuotientGroup.rightRel N)) :
-      QuotientGroup.rightRel N (e q).out (q.out * x) := by
-    refine Quotient.exact ((Quotient.out_eq (e q)).trans ?_)
-    conv_lhs => rw [← Quotient.out_eq q]
-    exact Quotient.congr_mk _ _ _
-  -- The unit sends `a` to `y ↦ y • a`, by definition of `resCoindAdjunction`.
-  calc _ = A.ρ x (∑ q : Quotient (QuotientGroup.rightRel N), A.ρ (q.out)⁻¹ (F.val q.out)) := by
-          rw [← Subgroup.coindResAdjunction_counit_app_hom_apply]
-          rfl
-    _ = ∑ q : Quotient (QuotientGroup.rightRel N), A.ρ (x * (q.out)⁻¹) (F.val q.out) := by
-          simp [map_sum, map_mul]
-    _ = ∑ q, A.ρ (x * ((e q).out)⁻¹) (F.val (e q).out) :=
-          (e.sum_comp fun q ↦ A.ρ (x * (q.out)⁻¹) (F.val q.out)).symm
-    _ = ∑ q, A.ρ (x * (q.out * x)⁻¹) (F.val (q.out * x)) :=
-          Finset.sum_congr rfl fun q _ ↦ hT _ _ (he q)
-    _ = ∑ q : Quotient (QuotientGroup.rightRel N), A.ρ (q.out)⁻¹ (F.val (q.out * x)) := by
-          simp [mul_inv_rev]
-    _ = _ := by
-          simp only [Rep.sum_hom, Representation.IntertwiningMap.toLinearMap_sum,
-            LinearMap.sum_apply, Representation.IntertwiningMap.toLinearMap_apply]
-          -- `erw`: the sum lives in the carrier of `coind`, a submodule only up to unfolding.
-          erw [Submodule.coe_sum]
-          rw [Finset.sum_apply]
-          exact Finset.sum_congr rfl fun q _ ↦ (coindConj_hom_apply N A q.out F x).symm
+/-- Restricted to `N`, the trace `Coind_N^G Res_N A ⟶ A` is the sum of the coefficient maps
+`Ψ ↦ t⁻¹ • Ψ(t)` over the representatives `t` of the right cosets of `N`. -/
+private theorem resMap_counit_eq_sum_coindConjResCoeff :
+    (resFunctor N.subtype).map ((coindResAdjunction.{u, u, u} k N).counit.app A) =
+      ∑ q : Quotient (QuotientGroup.rightRel N), coindConjResCoeff N A N.subtype (q.out)⁻¹
+        fun y ↦ ‹N.Normal›.conj_mem' (N.subtype y) y.property (q.out)⁻¹ := by
+  refine Rep.hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext fun Ψ ↦ ?_))
+  simp only [Rep.sum_hom, Representation.IntertwiningMap.toLinearMap_sum, LinearMap.sum_apply,
+    Representation.IntertwiningMap.toLinearMap_apply, Rep.resMap_hom_apply,
+    Subgroup.coindResAdjunction_counit_app_hom_apply]
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  rw [coindConjResCoeff_hom_apply, inv_inv]
 
 open Classical in
 /-- Restriction after corestriction is the sum of the conjugations by the inverses of the
@@ -184,14 +105,20 @@ representatives of the right cosets of `N`. -/
 private theorem corestriction_comp_map_subtype_eq_sum_rightRel (n : ℕ) :
     corestriction N A n ≫ map N.subtype (𝟙 (res N.subtype A)) n =
       ∑ q : Quotient (QuotientGroup.rightRel N), conjNormalMap N A (q.out)⁻¹ n := by
-  have hcor : corestriction N A n = (coindIso (res N.subtype A) n).inv ≫
-      map (MonoidHom.id G) ((coindResAdjunction.{u, u, u} k N).counit.app A) n := by
-    rw [Iso.eq_inv_comp, coindIso_hom_comp_corestriction]
-  rw [hcor, ← map_unit_comp_coindIso_hom, Category.assoc, ← Category.assoc (map _ _ n),
-    ← map_id_comp, counit_comp_unit_eq_sum, map_id_sum, Preadditive.sum_comp,
-    Preadditive.comp_sum]
-  refine Finset.sum_congr rfl fun q _ ↦ ?_
-  rw [map_coindConj_comp_coindIso_hom, Iso.inv_hom_id_assoc]
+  -- Read through Shapiro's isomorphism, corestriction is the map induced by the trace, and the
+  -- conjugation by `t` is restriction to `N` followed by the map induced by `Ψ ↦ t • Ψ(t⁻¹)`.
+  rw [← cancel_epi (coindIso (res N.subtype A) n).hom,
+    reassoc_of% (coindIso_hom_comp_corestriction N A n), Preadditive.comp_sum]
+  have hterm (t : G) : (coindIso (res N.subtype A) n).hom ≫ conjNormalMap N A t n =
+      map N.subtype (𝟙 (res N.subtype (coind N.subtype (res N.subtype A)))) n ≫
+        map (MonoidHom.id N) (coindConjResCoeff N A N.subtype t
+          fun y ↦ ‹N.Normal›.conj_mem' (N.subtype y) y.property t) n := by
+    rw [conjNormalMap_eq_conjRes, coindIso_hom_comp_conjRes, ← map_comp]
+    exact map_congr rfl (by ext; simp) n
+  simp_rw [hterm]
+  rw [← Preadditive.comp_sum, ← map_id_sum, ← resMap_counit_eq_sum_coindConjResCoeff,
+    ← map_comp, ← map_comp]
+  exact map_congr rfl (by ext; simp) n
 
 /-- **Restriction after corestriction from a normal subgroup is the norm of conjugation.** For a
 normal subgroup `N` of finite index and any transversal `t` of `G ⧸ N`, the composite

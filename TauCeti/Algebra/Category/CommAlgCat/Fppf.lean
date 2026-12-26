@@ -65,6 +65,7 @@ surjective morphism locally of finite presentation has this property.
   morphism locally of finite presentation induces a locally surjective map of sheaves of points.
 * `TauCeti.CommAlgCat.generate_singleton_op_mem_fppfTopology`: a faithfully flat, finitely
   presented algebra map is an affine fppf cover.
+* `TauCeti.CommAlgCat.bot_mem_fppfTopology`: the empty sieve covers the zero algebra.
 * `AlgebraicGeometry.algSpec_obj_left`,
   `AlgebraicGeometry.eqToHom_algSpec_obj_left_comp_Spec_map`: the underlying scheme of
   `(algSpec R).obj X` is `Spec X.unop`, compatibly with the structure morphism to `Spec R`.
@@ -265,6 +266,19 @@ theorem generate_singleton_op_mem_fppfTopology {R : Type u} [CommRing R]
         Spec.map (CommRingCat.ofHom (algebraMap R A)) =
       ((algSpec R).obj (Opposite.op A)).hom :=
   (congrArg (· ≫ _) (eqToHom_refl (Spec (CommRingCat.of A)) _)).trans (Category.id_comp _)
+
+/-- **The empty sieve covers the spectrum of the zero algebra** in the affine fppf topology, since
+the empty family covers the empty scheme. -/
+theorem bot_mem_fppfTopology {R : Type u} [CommRing R] (A : CommAlgCat.{u} R) [Subsingleton A] :
+    ⊥ ∈ fppfTopology R (op A) := by
+  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).full
+  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
+  have : IsEmpty ((algSpec (CommRingCat.of R)).obj (op A)).left := by
+    rw [algSpec_obj_left]
+    exact inferInstanceAs (IsEmpty (PrimeSpectrum A))
+  rw [fppfTopology_def, Functor.mem_inducedTopology_iff_of_isCoverDense,
+    Sieve.functorPushforward_bot, GrothendieckTopology.mem_over_iff, map_bot]
+  exact Scheme.bot_mem_grothendieckTopology _
 
 /-- **Scheme points lift along affine fppf covering sieves.** Given `S ∈ fppfTopology R (op A)` and
 a point `z₀ : Spec A`, there exist an `R`-scheme `(Z, hZ)`, a point `z : Z`, a morphism

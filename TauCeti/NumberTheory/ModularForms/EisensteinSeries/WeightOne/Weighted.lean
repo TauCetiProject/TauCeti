@@ -103,6 +103,8 @@ quasi-periods have no nonconstant terms. Summing over `a`, `E₁^W` minus its va
 
 ## Main results
 
+* `TauCeti.EisensteinSeries.weightedE1_single_eq_of_val_eq`: the single-residue series of `g e`
+  modulo `g M` is `g⁻¹` times that of `e` modulo `M`.
 * `TauCeti.EisensteinSeries.weightedE1_slash_apply`: the slash action of `SL(2, ℤ)`.
 * `TauCeti.EisensteinSeries.weightedE1_mdifferentiable`: holomorphy on `ℍ`.
 * `TauCeti.EisensteinSeries.weightedE1_comp_neg`,
@@ -184,6 +186,23 @@ lemma weightedE1_smul (c : ℂ) (W : (Fin 2 → ZMod N) → ℂ) :
   ext z
   simp only [weightedE1, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
   exact Finset.sum_congr rfl fun a _ ↦ by ring
+
+/-- **Change of level for a single residue.** If `N = g M` and the least nonnegative
+representatives of `c` modulo `N` are `g` times those of `e` modulo `M`, then the division points
+`(c₀ z + c₁) / N` and `(e₀ z + e₁) / M` agree, and so do the corrected division values of `ζ`:
+the single-residue series of `c` is `g⁻¹` times that of `e`. -/
+theorem weightedE1_single_eq_of_val_eq {M g : ℕ} [NeZero M] (hg : N = g * M)
+    {c : Fin 2 → ZMod N} {e : Fin 2 → ZMod M} (hce : ∀ i, (c i).val = g * (e i).val) :
+    weightedE1 (Pi.single c (1 : ℂ)) = (g : ℂ)⁻¹ • weightedE1 (Pi.single e (1 : ℂ)) := by
+  ext z
+  have hg0 : (g : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr fun h0 ↦ NeZero.ne N (by simp [hg, h0])
+  have hM0 : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne M)
+  simp only [weightedE1_def, Pi.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq',
+    Finset.mem_univ, ite_true, Pi.smul_apply, smul_eq_mul, hce, hg]
+  push_cast
+  rw [show ((g : ℂ) * (e 0).val * z + g * (e 1).val) / (g * M) = ((e 0).val * z + (e 1).val) / M by
+    field_simp]
+  field_simp
 
 end Definition
 

@@ -29,6 +29,9 @@ complex structure off any complex module structure compatible with the real scal
 lemmas say that `ofComplexModule` applied to `complexModule J` returns `J`, and that the module
 structure induced from `ofComplexModule` recovers the original complex module structure.
 
+The correspondence also takes the form of inverse constructions `toComplexAlgHom` and
+`ofComplexAlgHom` between almost complex structures and complex algebra actions.
+
 ## Main declarations
 
 * `TauCeti.AlmostComplexStructure.complexModule`: the `Module ℂ V` with
@@ -68,17 +71,55 @@ section ToComplex
 
 variable [AddCommGroup V] [Module ℝ V]
 
+/-- The complex algebra action determined by an almost complex structure. -/
+def toComplexAlgHom (J : AlmostComplexStructure V) : ℂ →ₐ[ℝ] Module.End ℝ V :=
+  Complex.lift ⟨J.toLinearMap, J.toLinearMap_mul_self⟩
+
+/-- A complex scalar acts through its real part and the almost complex structure. -/
+@[simp]
+lemma toComplexAlgHom_apply (J : AlmostComplexStructure V) (z : ℂ) (v : V) :
+    J.toComplexAlgHom z v = z.re • v + z.im • J v := by
+  simp [toComplexAlgHom, Complex.lift_apply, Complex.liftAux_apply, Algebra.algebraMap_eq_smul_one]
+
+/-- The complex algebra action sends `i` to the underlying almost complex endomorphism. -/
+@[simp]
+lemma toComplexAlgHom_I (J : AlmostComplexStructure V) :
+    J.toComplexAlgHom Complex.I = J.toLinearMap :=
+  Complex.liftAux_apply_I J.toLinearMap J.toLinearMap_mul_self
+
+/-- Recover an almost complex structure from a complex algebra action. -/
+def ofComplexAlgHom (f : ℂ →ₐ[ℝ] Module.End ℝ V) : AlmostComplexStructure V where
+  toLinearMap := f Complex.I
+  square_neg := by
+    simpa only [Module.End.mul_eq_comp, Module.End.one_eq_id, Complex.lift_symm_apply_coe] using
+      (Complex.lift.symm f).prop
+
+@[simp]
+lemma ofComplexAlgHom_toLinearMap (f : ℂ →ₐ[ℝ] Module.End ℝ V) :
+    (ofComplexAlgHom f).toLinearMap = f Complex.I := (rfl)
+
+/-- The almost complex structure recovered from a complex algebra action induces that action. -/
+@[simp]
+lemma toComplexAlgHom_ofComplexAlgHom (f : ℂ →ₐ[ℝ] Module.End ℝ V) :
+    (ofComplexAlgHom f).toComplexAlgHom = f :=
+  Complex.lift.apply_symm_apply f
+
+/-- Recovering the almost complex structure from its induced complex algebra action returns it. -/
+@[simp]
+lemma ofComplexAlgHom_toComplexAlgHom (J : AlmostComplexStructure V) :
+    ofComplexAlgHom J.toComplexAlgHom = J :=
+  toLinearMap_injective (by simp only [ofComplexAlgHom_toLinearMap, toComplexAlgHom_I])
+
 /-- The complex vector space structure on a real module `V` induced by an almost complex
 structure `J`: the scalar `a + b·i` acts as `a • v + b • J v`.
 
 This is a `def` rather than an instance because the complex structure is not canonical: it depends
-on the chosen `J`. It uses `Complex.liftAux` to extend the real scalars through the endomorphism
+on the chosen `J`. It uses `toComplexAlgHom` to extend the real scalars through the endomorphism
 algebra. Restricted to the real scalars it is the original `Module ℝ V`
 (`complexModule_isScalarTower`, `complexModule_ofReal_smul`). -/
 @[implicit_reducible]
 def complexModule (J : AlmostComplexStructure V) : Module ℂ V :=
-  Module.compHom V (Complex.liftAux J.toLinearMap (by
-    simpa only [Module.End.mul_eq_comp, Module.End.one_eq_id] using J.square_neg)).toRingHom
+  Module.compHom V J.toComplexAlgHom.toRingHom
 
 /-- The defining formula for the complex action induced by an almost complex structure. -/
 @[simp]
@@ -87,7 +128,7 @@ lemma complexModule_smul_def (J : AlmostComplexStructure V) (z : ℂ) (v : V) :
     z • v = z.re • v + z.im • J v := by
   let := J.complexModule
   rw [MulAction.compHom_smul_def, Module.End.smul_def]
-  exact congrArg (fun f : Module.End ℝ V => f v) (Complex.liftAux_apply J.toLinearMap _ z)
+  exact J.toComplexAlgHom_apply z v
 
 /-- In the induced complex structure, multiplication by `i` is `J`. -/
 lemma complexModule_I_smul (J : AlmostComplexStructure V) (v : V) :

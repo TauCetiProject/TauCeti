@@ -139,7 +139,7 @@ lemma coe_supportedHZeroEquiv_supportedModuleHForgetAddEquiv (S : Closeds X) (W 
         W (F.supportedModuleHForgetAddEquiv S W 0 x)).val : F.obj.obj (op W)) =
       (F.supportedModuleHZeroEquiv S W x).val := by
   rw [coe_supportedHZeroEquiv_apply, coe_supportedModuleHZeroEquiv_apply]
-  exact coe_relativeH'_zeroEquiv_relativeExtToForget _ R (S.complInclusion W) F x
+  exact coe_relativeExtZeroEquiv_relativeExtToForget _ R (S.complInclusion W) F x
 
 /-- The equivalence `supportedModuleHForgetAddEquiv` commutes with restriction to smaller opens. -/
 lemma supportedModuleHForgetAddEquiv_supportedModuleHPresheaf_map (S : Closeds X) {n : ℕ}
@@ -147,8 +147,8 @@ lemma supportedModuleHForgetAddEquiv_supportedModuleHPresheaf_map (S : Closeds X
     F.supportedModuleHForgetAddEquiv S W'.unop n ((F.supportedModuleHPresheaf S n).map h x) =
       ((sheafCompose _ (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).obj F).supportedHRestrict S
         (leOfHom h.unop) n (F.supportedModuleHForgetAddEquiv S W.unop n x) := by
-  rw [supportedHRestrict_apply, relativeH'.map_apply]
-  exact relativeExtToForget_mk₀_relativeFreeModuleYonedaSheafMap_comp _ R
+  rw [supportedHRestrict_apply, TauCeti.RelativeExt.map_apply]
+  exact relativeExtToForget_mk₀_relativeCokernelMap_comp _ R
     (S.complInclusion W'.unop) (S.complInclusion W.unop) _ h.unop rfl F x
 
 /-- The equivalence `supportedModuleHForgetAddEquiv` is natural in the coefficients: it carries the

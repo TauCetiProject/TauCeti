@@ -1,0 +1,88 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Dimension.Free
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+public import Mathlib.RingTheory.Valuation.Extension
+
+/-!
+# Towers of valued fields
+
+Restricting one valuation `w` on `Ω` along a scalar tower `A → B → Ω` gives an extension
+`w|_A ⊆ w|_B` (`Valuation.HasExtension.comap_algebraMap`), so subfields of a common valued field
+form towers of valued fields.
+
+Let `vM` on `M` extend `vL` on `L`, which extends `vK` on `K`, in a tower of fields `M / L / K`
+on which `vM` also extends `vK`. The valuation rings `K₀ ⊆ L₀ ⊆ M₀` form a scalar tower, and hence
+so do the residue fields. The residue degree `f = [k_L : k_K]` is therefore multiplicative:
+`[k_M : k_K] = [k_L : k_K] · [k_M : k_L]`, the companion of the tower law
+`Valuation.ramificationIdx_tower` for the value-group ramification index `e`. Both sides are `0`
+when the residue extension `k_M / k_K` is infinite.
+
+## Main results
+
+* `Valuation.HasExtension.comap_algebraMap`: restrictions of a valuation along a scalar tower are
+  extensions of each other.
+* `Valuation.HasExtension.isScalarTower_integer`: the valuation integers of a tower of valued
+  rings form a scalar tower.
+* `Valuation.HasExtension.isScalarTower_valuationSubring`: the valuation rings of a tower of
+  valued fields form a scalar tower.
+* `Valuation.HasExtension.finrank_residueField_tower`: the residue degree is multiplicative in
+  towers.
+
+## References
+
+* F.-V. Kuhlmann, *A classification of Artin–Schreier defect extensions and characterizations of
+  defectless fields*, Illinois J. Math. 54 (2010), 397–448, (1.2).
+-/
+
+public section
+
+open IsLocalRing Module
+
+namespace Valuation.HasExtension
+
+/-- **Restrictions of one valuation along a scalar tower are extensions**: for `A → B → Ω` and a
+valuation `w` on `Ω`, the restriction of `w` to `B` extends its restriction to `A`. -/
+instance comap_algebraMap {A B Ω Γ : Type*} [CommRing A] [CommRing B] [Ring Ω] [Algebra A B]
+    [Algebra A Ω] [Algebra B Ω] [IsScalarTower A B Ω] [LinearOrderedCommMonoidWithZero Γ]
+    (w : Valuation Ω Γ) :
+    (w.comap (algebraMap A Ω)).HasExtension (w.comap (algebraMap B Ω)) :=
+  ⟨by rw [← comap_comp, ← IsScalarTower.algebraMap_eq]⟩
+
+/-- **The valuation integers of a tower of valued rings form a scalar tower** `R₀ → A₀ → B₀`. -/
+instance isScalarTower_integer {R A B Γ₀ Γ₁ Γ₂ : Type*} [CommRing R] [CommRing A] [Ring B]
+    [Algebra R A] [Algebra A B] [Algebra R B] [IsScalarTower R A B]
+    [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Γ₁]
+    [LinearOrderedCommGroupWithZero Γ₂]
+    (vR : Valuation R Γ₀) (vA : Valuation A Γ₁) (vB : Valuation B Γ₂)
+    [vR.HasExtension vA] [vA.HasExtension vB] [vR.HasExtension vB] :
+    IsScalarTower vR.integer vA.integer vB.integer :=
+  .of_algebraMap_eq fun x ↦ Subtype.ext <| by
+    simp only [val_algebraMap, ← IsScalarTower.algebraMap_apply]
+
+variable {K L M Γ₀ Γ₁ Γ₂ : Type*} [Field K] [Field L] [Field M]
+  [Algebra K L] [Algebra L M] [Algebra K M] [IsScalarTower K L M]
+  [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Γ₁]
+  [LinearOrderedCommGroupWithZero Γ₂]
+  (vK : Valuation K Γ₀) (vL : Valuation L Γ₁) (vM : Valuation M Γ₂)
+  [vK.HasExtension vL] [vL.HasExtension vM] [vK.HasExtension vM]
+
+/-- **The valuation rings of a tower of valued fields form a scalar tower** `K₀ → L₀ → M₀`. -/
+instance isScalarTower_valuationSubring :
+    IsScalarTower vK.valuationSubring vL.valuationSubring vM.valuationSubring :=
+  inferInstanceAs (IsScalarTower vK.integer vL.integer vM.integer)
+
+/-- **The residue degree is multiplicative in towers**:
+`[k_M : k_K] = [k_L : k_K] · [k_M : k_L]`, with both sides `0` when `k_M / k_K` is infinite. -/
+theorem finrank_residueField_tower :
+    finrank (ResidueField vK.valuationSubring) (ResidueField vM.valuationSubring) =
+      finrank (ResidueField vK.valuationSubring) (ResidueField vL.valuationSubring) *
+        finrank (ResidueField vL.valuationSubring) (ResidueField vM.valuationSubring) :=
+  (finrank_mul_finrank _ _ _).symm
+
+end Valuation.HasExtension

@@ -88,21 +88,12 @@ theorem dataWeilRep_ofFinite_localDatum_eq_self_of_mem_integralAdelicUnitaryGrou
     rw [Subgroup.smul_def, comp_smul_eq_map_smul, hπ, one_smul]
   have hact' (x : n → 𝔸ᶠ[E]) : π ∘ (g⁻¹ • x) = π ∘ x := by
     rw [← hact (g⁻¹ • x), smul_inv_smul]
-  have hbox : (fun x : n → 𝔸ᶠ[E] ↦ (integralBox (K := E) (ι := n) A : Set (n → 𝔸ᶠ[E])).indicator
-      (fun _ ↦ (1 : ℂ)) (g • x)) = (integralBox (K := E) (ι := n) A : Set _).indicator
-        fun _ ↦ 1 := by
-    classical
-    funext x
-    have hx (i : n) : π ((g • x) i) = π (x i) := congrFun (hact x) i
-    simp only [Set.indicator_apply, SetLike.mem_coe, h.mem_integralBox_iff_forall_map_mem, hx]
   have hΨ : IsSchwartzBruhatAbove A fun x : n → 𝔸ᶠ[E] ↦ Ψ.val (π ∘ x) :=
     h.isSchwartzBruhatAbove_comp Ψ.val.isLocallyConstant
       (LocallyConstant.mem_compactlySupported.1 Ψ.property)
   rw [localDatum_def, dataWeilRep_ofFinite_realIntegrated,
-    W.dataWeilRep_schrodingerOp h₄ h₇ hc hΨ]
-  simp only [adelicUnitaryGroup.finitePart_ofFinite, hact', hbox]
-  rw [schrodingerOp_indicator, projOn_dataVacuum,
-    W.dataWeilRep_ofFinite_dataVacuum_eq_self_of_mem_integralAdelicUnitaryGroup h₄ h₇ hg]
+    W.dataWeilRep_ofFinite_schrodingerOp_dataVacuum h₄ h₇ hc hΨ hg]
+  simp only [hact']
 
 /-- The case of `dataWeilRep_ofFinite_localDatum` for points supported on `A ∪ conj A`. -/
 private theorem dataWeilRep_ofFinite_localDatum_of_mem_supportedOn

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Basic
+public import Mathlib.AlgebraicTopology.SimplicialSet.Finite
 public import Mathlib.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 
 import Mathlib.AlgebraicTopology.SimplicialSet.Presentable
@@ -93,11 +94,23 @@ instance isWeakFactorizationSystem_monomorphisms :
   rlp := rlp_monomorphisms
   llp := llp_rlp_I
 
+/-- The sources of the generating trivial cofibrations `J`, which are horns, are finite simplicial
+sets. -/
+lemma finite_source_of_J {A B : SSet.{u}} {j : A ⟶ B} (hj : J.{u} j) : A.Finite := by
+  simp only [J, iSup_iff] at hj
+  obtain ⟨n, ⟨k⟩⟩ := hj
+  infer_instance
+
 /-- Every simplicial map factors functorially as an anodyne extension followed by
 a Kan fibration, using Mathlib's horn small object construction. -/
 instance hasFunctorialFactorization_anodyneExtensions :
     HasFunctorialFactorization anodyneExtensions.{u} (fibrations SSet.{u}) := by
   rw [anodyneExtensions_eq_llp_rlp, fibrations_eq]
+  infer_instance
+
+/-- Kan fibrations are stable under base change, being defined by a right lifting property. -/
+instance : (fibrations SSet.{u}).IsStableUnderBaseChange := by
+  rw [fibrations_eq]
   infer_instance
 
 /-- Anodyne extensions and Kan fibrations form a weak factorization system. -/

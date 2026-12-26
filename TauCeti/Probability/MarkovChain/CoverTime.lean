@@ -19,6 +19,12 @@ under `TauCeti.Probability.markovChainLaw`. In particular,
 `ProbabilityTheory.Kernel.meanHittingTime_le_meanCoverTime` bounds the mean time to
 hit a target state by the mean time to cover the target set.
 
+One plus the cover time of a nonempty target counts the positions of the path that are needed to
+visit the target: `Finset.natCast_lt_coverTime_add_one_iff` shows that it exceeds `t` exactly when
+the first `t` positions miss a target state. If the positions are independent, a union bound over
+the missed states gives `Finset.measureReal_lt_coverTime_add_one_le`, the tail bound of the coupon
+collector's problem with unequal probabilities.
+
 Along a path, `Finset.isStoppingTime_coverTime` shows that the cover time is a stopping time, and
 `Finset.exists_mem_coverTime_eq` that the cover time of a nonempty set is the first hitting time of
 one of its states.
@@ -33,6 +39,17 @@ of `A` as `n` plus the cover time of `A` by the path seen from time `n`. These a
 steps of Matthews' bounds.
 From a fixed state `x`, `ProbabilityTheory.Kernel.meanCoverTime_dirac_insert_self` shows that
 adding `x` to the target does not change the mean cover time.
+
+The mean cover time `E_ν τ_cov^A` of a finite set `A` from an initial probability law `ν` satisfies
+a triangle inequality (`ProbabilityTheory.Kernel.meanCoverTime_le_meanHittingTime_add`): for every
+state `y` it is at most the mean time to hit `y` plus the mean cover time of `A` from `y`,
+
+`E_ν τ_cov^A ≤ E_ν τ_y + E_y τ_cov^A`.
+
+Indeed, for every path and every `n`, the cover time of `A` is at most `n` plus the cover time of
+`A` by the path seen from time `n` (`Finset.coverTime_le_coverTime_shift_iterate_add`). When `n` is
+the time of the first visit to `y`, the path seen from then on has, by the strong Markov property,
+the law of the chain started at `y`.
 
 * D. A. Levin and Y. Peres, *Markov Chains and Mixing Times*, 2nd ed., §11.1.
 -/
@@ -96,6 +113,47 @@ first hitting time of the inserted state. -/
   rw [lt_top_iff_ne_top, ne_eq, coverTime_eq_top_iff]
   push Not
   rfl
+
+/-- Counting visited times instead of the last of them: `t` is smaller than one plus the cover time
+of a nonempty target exactly when the first `t` positions of the path miss some target state. -/
+theorem natCast_lt_coverTime_add_one_iff {A : Finset S} (hA : A.Nonempty) {ω : ℕ → S} {t : ℕ} :
+    (t : WithTop ℕ) < coverTime A ω + 1 ↔ ∃ y ∈ A, ∀ s < t, ω s ≠ y := by
+  cases t with
+  | zero => simpa using hA.exists_mem
+  | succ t =>
+    rw [Nat.cast_succ, WithTop.add_lt_add_iff_right WithTop.one_ne_top, ← not_le, coverTime_le_iff]
+    push Not
+    refine exists_congr fun y ↦ and_congr_right fun _ ↦ ?_
+    rw [← not_le, Nat.cast_withTop, Function.hittingAfter_le_iff]
+    simp
+
+/-- **The union bound for the cover time by independent draws.** Let `J 0, J 1, …` be independent,
+and suppose that each of them is equal to `y` with probability at least `p y`, for every state `y`
+of a nonempty target `A`. Then one plus the cover time of `A` exceeds `t`, that is, the first `t`
+draws miss some state of `A`, with probability at most `∑ y ∈ A, (1 - p y) ^ t`. -/
+theorem measureReal_lt_coverTime_add_one_le [MeasurableSpace S] {A : Finset S} (hA : A.Nonempty)
+    (hmeas : ∀ y ∈ A, MeasurableSet ({y} : Set S)) {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} {J : ℕ → Ω → S} (hJ : ∀ n, AEMeasurable (J n) P) (hindep : iIndepFun J P)
+    {p : S → ℝ} (hp : ∀ n, ∀ y ∈ A, p y ≤ P.real (J n ⁻¹' {y})) (t : ℕ) :
+    P.real {ω | (t : WithTop ℕ) < coverTime A (fun n ↦ J n ω) + 1} ≤ ∑ y ∈ A, (1 - p y) ^ t := by
+  have := hindep.isProbabilityMeasure
+  have hset : {ω | (t : WithTop ℕ) < coverTime A (fun n ↦ J n ω) + 1} =
+      ⋃ y ∈ A, ⋂ s ∈ range t, J s ⁻¹' {y}ᶜ := by
+    ext ω
+    simp [natCast_lt_coverTime_add_one_iff hA]
+  rw [hset]
+  refine (measureReal_biUnion_finset_le _ _).trans (sum_le_sum fun y hy ↦ ?_)
+  -- The draws miss `y` independently, each with probability at most `1 - p y`.
+  have hmiss (s : ℕ) : P.real (J s ⁻¹' {y}ᶜ) ≤ 1 - p y := by
+    rw [Set.preimage_compl,
+      probReal_compl_eq_one_sub₀ ((hJ s).nullMeasurableSet_preimage (hmeas y hy))]
+    exact sub_le_sub_left (hp s y hy) 1
+  calc P.real (⋂ s ∈ range t, J s ⁻¹' {y}ᶜ) = ∏ s ∈ range t, P.real (J s ⁻¹' {y}ᶜ) := by
+        simp only [measureReal_def]
+        rw [hindep.meas_biInter fun s _ ↦ ⟨_, (hmeas y hy).compl, rfl⟩, ENNReal.toReal_prod]
+    _ ≤ ∏ _s ∈ range t, (1 - p y) :=
+        prod_le_prod₀ (fun _ _ ↦ measureReal_nonneg) fun s _ ↦ hmiss s
+    _ = (1 - p y) ^ t := by rw [prod_const, card_range]
 
 /-- The cover time is measurable if each singleton in the target is measurable. -/
 theorem measurable_coverTime [MeasurableSpace S] {A : Finset S}
@@ -168,22 +226,29 @@ theorem exists_coverTime_erase_lt_hittingAfter [DecidableEq S] {B : Finset S} (h
   rw [coverTime_eq_sup, Finset.sup_lt_iff (bot_le.trans_lt (hlt z hz))]
   exact hlt
 
+/-- A path covers `A` at the latest when the path seen from time `n` does: the cover time of `A` is
+at most `n` plus the cover time of `A` by the path seen from time `n`. -/
+theorem coverTime_le_coverTime_shift_iterate_add (A : Finset S) (ω : ℕ → S) (n : ℕ) :
+    coverTime A ω ≤ coverTime A ((shift S)^[n] ω) + n := by
+  refine coverTime_le_iff.mpr fun z hz => ?_
+  calc Function.hittingAfter ω {z} 0 ≤ Function.hittingAfter ω {z} n :=
+        Function.hittingAfter_start_monotone ω {z} n.zero_le
+    _ = Function.hittingAfter ((shift S)^[n] ω) {z} 0 + n := by
+        rw [← hittingAfter_coord_add, zero_add]
+    _ ≤ coverTime A ((shift S)^[n] ω) + n := by
+        gcongr
+        exact hittingAfter_le_coverTime hz _
+
 /-- If a path does not visit a nonempty finite set `A` before time `n`, then its cover time of `A`
 is the cover time of `A` by the path seen from time `n`, plus `n`. -/
 theorem coverTime_eq_coverTime_shift_iterate_add {A : Finset S} (hA : A.Nonempty) {ω : ℕ → S}
     {n : ℕ} (hn : (n : WithTop ℕ) ≤ Function.hittingAfter ω (A : Set S) 0) :
     coverTime A ω = coverTime A ((shift S)^[n] ω) + n := by
-  have key : ∀ z ∈ A, Function.hittingAfter ω {z} 0 =
-      Function.hittingAfter ((shift S)^[n] ω) {z} 0 + n := fun z hz =>
-    hittingAfter_eq_hittingAfter_shift_iterate_add
-      (hn.trans (Function.hittingAfter_set_antitone ω 0 (Set.singleton_subset_iff.mpr hz)))
-  refine le_antisymm (coverTime_le_iff.mpr fun z hz => ?_) ?_
-  · rw [key z hz]
-    gcongr
-    exact hittingAfter_le_coverTime hz _
-  · obtain ⟨z, hz, hzeq⟩ := exists_mem_coverTime_eq hA ((shift S)^[n] ω)
-    rw [hzeq, ← key z hz]
-    exact hittingAfter_le_coverTime hz ω
+  refine le_antisymm (coverTime_le_coverTime_shift_iterate_add A ω n) ?_
+  obtain ⟨z, hz, hzeq⟩ := exists_mem_coverTime_eq hA ((shift S)^[n] ω)
+  rw [hzeq, ← hittingAfter_eq_hittingAfter_shift_iterate_add
+    (hn.trans (Function.hittingAfter_set_antitone ω 0 (Set.singleton_subset_iff.mpr hz)))]
+  exact hittingAfter_le_coverTime hz ω
 
 /-- On each path, at most one state `y ∈ B` is still unvisited when the other states of `B`
 have all been visited: the events `{coverTime (B.erase y) < τ_y}`, `y ∈ B`, are pairwise
@@ -280,5 +345,47 @@ as covering `A`. -/
     (Function.hittingAfter_le_of_mem le_rfl (Set.mem_singleton_iff.mpr hω)).trans
       (by exact_mod_cast zero_le)
   simp only [coverTime_insert, max_eq_right hx]
+
+/-- **The triangle inequality for mean cover times.** From any initial probability law, the mean
+time to cover a finite set `A` is at most the mean time to hit a state `y` plus the mean time to
+cover `A` from `y`. For `A = {z}` this is the triangle inequality `E_ν τ_z ≤ E_ν τ_y + E_y τ_z` for
+mean hitting times. -/
+theorem meanCoverTime_le_meanHittingTime_add [IsProbabilityMeasure ν] {A : Finset S}
+    (hA : ∀ z ∈ A, MeasurableSet ({z} : Set S)) {y : S} (hy : MeasurableSet ({y} : Set S)) :
+    κ.meanCoverTime ν A ≤ κ.meanHittingTime ν {y} + κ.meanCoverTime (Measure.dirac y) A := by
+  set τ : (ℕ → S) → WithTop ℕ := fun ω => Function.hittingAfter ω {y} 0
+  set θ := stoppedValue (fun n => (shift S)^[n]) τ
+  have hτ : Measurable τ := measurable_hittingAfter_coord hy 0
+  have hθ : Measurable θ :=
+    measurable_stoppedValue_of_countable (fun n => measurable_shift_iterate n) hτ
+  have hτm : Measurable fun ω => ENat.toENNReal (τ ω) :=
+    (measurable_of_countable fun t : WithTop ℕ => ENat.toENNReal t).comp hτ
+  have hg : Measurable fun ω : ℕ → S => ENat.toENNReal (coverTime A ω) :=
+    (measurable_of_countable fun t : WithTop ℕ => ENat.toENNReal t).comp (measurable_coverTime hA)
+  -- At time `τ` the chain is at `y`, so its path from then on is that of the chain from `y`.
+  have hfuture : ∫⁻ ω in {ω | τ ω ≠ ⊤}, ENat.toENNReal (coverTime A (θ ω)) ∂markovChainLaw ν κ ≤
+      κ.meanCoverTime (Measure.dirac y) A := by
+    have hlaw := Measure.markovChainLaw_restrict_map_successiveVisit_eq_smul ν κ hy 0
+    simp only [successiveVisit_zero] at hlaw
+    rw [← MeasureTheory.lintegral_map hg hθ, hlaw, lintegral_smul_measure, smul_eq_mul,
+      meanCoverTime_def]
+    exact mul_le_of_le_one_left' prob_le_one
+  calc κ.meanCoverTime ν A
+      ≤ ∫⁻ ω, ENat.toENNReal (τ ω) + {ω | τ ω ≠ ⊤}.indicator
+          (fun ω => ENat.toENNReal (coverTime A (θ ω))) ω ∂markovChainLaw ν κ := by
+        rw [meanCoverTime_def]
+        refine lintegral_mono fun ω => ?_
+        rcases eq_or_ne (τ ω) ⊤ with h | h
+        · rw [ENat.toENNReal_eq_top.2 h, top_add]
+          exact le_top
+        obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp h
+        have hθω : θ ω = (shift S)^[n] ω := stoppedValue_of_eq hn.symm
+        rw [Set.indicator_of_mem h, hθω, ← hn, add_comm]
+        exact (ENat.toENNReal_mono (coverTime_le_coverTime_shift_iterate_add A ω n)).trans_eq
+          (ENat.toENNReal_add _ _)
+    _ ≤ κ.meanHittingTime ν {y} + κ.meanCoverTime (Measure.dirac y) A := by
+        rw [lintegral_add_left hτm,
+          lintegral_indicator (measurableSet_hittingAfter_coord_ne_top hy 0), ← meanHittingTime_def]
+        gcongr
 
 end ProbabilityTheory.Kernel

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Multilinear.Basic
+public import TauCeti.Data.Nat.SeqBlock
 
 /-!
 # Families of multilinear maps indexed by the number of arguments
@@ -16,7 +17,9 @@ bimodule, is applied to tuples whose length is often only propositionally equal 
 one. This file records that two such applications agree when the lengths are equal and the entries
 agree along `Fin.cast` (`TauCeti.multilinearFamily_congr`), and likewise for a family indexed by
 two lengths of maps multilinear in two tuples, such as the operations of an `A∞` bimodule
-(`TauCeti.multilinearFamily_congr₂`).
+(`TauCeti.multilinearFamily_congr₂`). For tuples which are blocks of sequences
+(`TauCeti.seqBlock`), the entries are compared along the sequences
+(`TauCeti.multilinearFamily_congr_seqBlock`).
 -/
 
 public section
@@ -33,6 +36,14 @@ theorem multilinearFamily_congr (act : (n : ℕ) → MultilinearMap σ (fun _ : 
     act m b = act n a := by
   subst h
   exact congrArg _ (funext hab)
+
+/-- A family of multilinear maps takes the same value on two blocks of equal lengths with equal
+entries. The two lengths need not be syntactically equal. -/
+theorem multilinearFamily_congr_seqBlock
+    (act : (n : ℕ) → MultilinearMap σ (fun _ : Fin n => A) V) {b b' : ℕ → A}
+    {i i' p q : ℕ} (h : p = q) (hb : ∀ l < p, b (i + l) = b' (i' + l)) :
+    act p (seqBlock b i p) = act q (seqBlock b' i' q) :=
+  multilinearFamily_congr act h fun l => by simpa using hb l l.isLt
 
 /-- A family of maps multilinear in two tuples, indexed by their two lengths, takes the same value
 on two pairs of tuples of equal lengths with equal entries. -/

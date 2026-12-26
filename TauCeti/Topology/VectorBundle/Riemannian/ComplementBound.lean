@@ -63,7 +63,7 @@ private theorem exists_eventually_norm_projection_le (x₀ : Λ) :
     hc.eventually (e.open_baseSet.mem_nhds hx₀)] with x hx₁ hx₂ hxP hxe u
   calc ‖(V x).projection (W x) (hcompl x) u‖
       = ‖e.symmL ℝ x (projectionInCoordinates V W hcompl e x (e.continuousLinearMapAt ℝ x u))‖ := by
-        rw [symmL_projectionInCoordinates_apply V W hcompl e hxe, projection_apply,
+        rw [symmL_projectionInCoordinates_apply, projection_apply,
           e.symmL_continuousLinearMapAt hxe]
     _ ≤ C₂ * (R * (C₁ * ‖u‖)) := by
         refine ((e.symmL ℝ x).le_opNorm _).trans (mul_le_mul hx₂.le ?_ (norm_nonneg _) hC₂.le)

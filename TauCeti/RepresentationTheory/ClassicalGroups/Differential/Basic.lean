@@ -57,6 +57,8 @@ to rational representations of the group, and conversely.
 
 * `TauCeti.IsRationalRep.basePointsRepresentation_comodule`: each invertible matrix `g` acts on
   the comodule by `ρ g`; `TauCeti.IsRationalRep.eq_comodule`: no other comodule structure does.
+* `TauCeti.IsRationalRep.apply_differential_apply`: the differential is covariant for conjugation,
+  `ρ(g) dρ(X) w = dρ(g X g⁻¹) ρ(g) w`.
 * `TauCeti.IsRationalRep.differential_stdRep`: the standard representation differentiates to
   matrix multiplication.
 * `TauCeti.IsRationalRep.mem_invtSubmodule_iff_forall_mem_invtSubmodule_differential`: the
@@ -178,7 +180,6 @@ private theorem apply_coefficientMatrix_comodule [Module.Finite ℂ W] (hρ : Is
 
 /-- **The comodule of a rational representation integrates it**: the complex point of `GLₙ`
 attached to `g` acts on `TauCeti.IsRationalRep.comodule` by `ρ g`. -/
-@[simp]
 theorem basePointsRepresentation_comodule (hρ : IsRationalRep ρ) (g : GL (Fin n) ℂ) :
     letI := hρ.comodule
     Comodule.basePointsRepresentation (H := coordinateHopfAlgebra ℂ n) W
@@ -190,6 +191,15 @@ theorem basePointsRepresentation_comodule (hρ : IsRationalRep ρ) (g : GL (Fin 
   rw [LinearMap.toMatrix_apply, ← apply_coefficientMatrix_comodule hρ g i j,
     Comodule.coefficientMatrix_apply, Comodule.apply_matrixCoefficient,
     Module.Basis.coord_apply]
+
+/-- An invertible matrix `g` acts on `TauCeti.IsRationalRep.comodule` by `ρ g`. This is the simp
+form of `TauCeti.IsRationalRep.basePointsRepresentation_comodule`. -/
+@[simp]
+theorem matrixAction_comodule (hρ : IsRationalRep ρ) (g : GL (Fin n) ℂ) :
+    letI := hρ.comodule
+    matrixAction W g = ρ g := by
+  let _ := hρ.comodule
+  rw [matrixAction_apply, hρ.basePointsRepresentation_comodule]
 
 /-- Every complex point `p` of `GLₙ` acts on `TauCeti.IsRationalRep.comodule` by `ρ` of the
 invertible matrix `p` names. -/
@@ -267,6 +277,17 @@ theorem differential_apply (hρ : IsRationalRep ρ) (X : Matrix (Fin n) (Fin n) 
       ((tangentLieEquivMatrix (R := ℂ) (B := ℂ) n).symm X) := by
   let _ := hρ.comodule
   rw [differential_eq_matrixDifferential, matrixDifferential_apply]
+
+/-- **The differential is covariant for conjugation**: `ρ(g) dρ(X) w = dρ(g X g⁻¹) ρ(g) w`. -/
+theorem apply_differential_apply (hρ : IsRationalRep ρ) (g : GL (Fin n) ℂ)
+    (X : Matrix (Fin n) (Fin n) ℂ) (w : W) :
+    ρ g (hρ.differential X w) =
+      hρ.differential ((g : Matrix (Fin n) (Fin n) ℂ) * X * (g⁻¹ : GL (Fin n) ℂ)) (ρ g w) := by
+  let _ := hρ.comodule
+  have h := matrixAction_mul_matrixDifferential_of_mul_eq W
+    (Units.inv_mul_cancel_right ((g : Matrix (Fin n) (Fin n) ℂ) * X) g).symm
+  rw [hρ.matrixAction_comodule, ← hρ.differential_eq_matrixDifferential] at h
+  exact LinearMap.congr_fun h w
 
 /-- **The standard representation differentiates to matrix multiplication**: a matrix `X` acts
 on `ℂⁿ` through the differential of `TauCeti.stdRep` by `v ↦ X *ᵥ v`. -/

@@ -34,6 +34,9 @@ at `q` and `v ≠ 0`, this Hessian is negative, so `ρ ∘ γ < 0` just after `0
   strictly between `a` and `b`: at such a time where it met `∂M` its velocity would be nonzero
   (a geodesic has constant speed) and tangent to `∂M`, and the geodesic would leave `M` just after
   that time.
+* `TauCeti.mem_interior_of_isGeodesicCurveOnFrom`: in particular a geodesic of `M` on `[0, T]` with
+  nonzero initial velocity, for instance one starting at a boundary point in an inward direction,
+  lies in the interior of `M` except possibly at its endpoints.
 
 No Hausdorff or countability hypothesis on `M` is needed.
 
@@ -135,5 +138,18 @@ theorem mem_interior_of_isGeodesicCurveOn (hconv : IsStrictlyConvexBoundary n M)
     (curveVelocity_mem_boundaryTangentSpace γ hb) hv0
     (mem_nhdsWithin_of_mem_nhds (Ioo_mem_nhds (sub_neg.2 ht.1) (sub_pos.2 ht.2)))
     ⟨_, hγo.isGeodesicCurveOnFrom_comp_add_const ht⟩
+
+/-- If the boundary of `M` is strictly convex, a geodesic of `M` on `[0, T]` with nonzero initial
+velocity lies in the interior of `M` at every time strictly between `0` and `T`. This applies to a
+geodesic which starts at a boundary point in an inward direction. -/
+theorem mem_interior_of_isGeodesicCurveOnFrom (hconv : IsStrictlyConvexBoundary n M) {γ : ℝ → M}
+    {T : ℝ} {p : M} {v : TangentSpace (𝓡∂ (n + 1)) p}
+    (hγ : Manifold.IsGeodesicCurveOnFrom (𝓡∂ (n + 1)) γ (Icc 0 T) p v) (hv : v ≠ 0) {t : ℝ}
+    (ht : t ∈ Ioo 0 T) : γ t ∈ (𝓡∂ (n + 1)).interior M := by
+  refine mem_interior_of_isGeodesicCurveOn hconv hγ.isGeodesicCurveOn ?_ ht
+  by_contra! hconst
+  -- On `[0, T]` the curve `γ` agrees with the constant curve at `p`, which has zero velocity.
+  have h := hγ.congr (γ' := fun _ ↦ p) fun s hs ↦ ((hconst s hs).trans hγ.base_eq).symm
+  exact hv ((eq_of_heq h.velocity_heq).symm.trans (Manifold.curveVelocityWithin_const p))
 
 end TauCeti

@@ -11,8 +11,8 @@ public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MatchedPoly
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Level.Basic
 public import
   TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Determinant
--- Non-public: `Matrix.kronecker_mulVec_uncurry` reads the Kronecker action on matrices.
-import TauCeti.LinearAlgebra.Matrix.Vec
+-- Non-public: `Matrix.of_curry_kronecker_one_mulVec` reads the Kronecker action on matrices.
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 -- Non-public: `χ ∘ det` is a sum of point indicators.
 import TauCeti.Algebra.BigOperators.Pi
 
@@ -154,14 +154,8 @@ theorem detKernel_mul_right
   have hkron (A : Matrix n n (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart))
       (r : n × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) :
       (Matrix.of fun i j ↦ ((A ⊗ₖ (1 : Matrix n n _)) *ᵥ r) (i, j)) =
-        A * Matrix.of fun i j ↦ r (i, j) := by
-    have h := kronecker_mulVec_uncurry A (Function.curry r) (1 : Matrix n n _)
-    rw [Function.uncurry_curry, transpose_one, Matrix.mul_one] at h
-    ext i j
-    rw [Matrix.of_apply, h]
-    -- `Function.uncurry M (i, j)` is `M i j`, and `Function.curry r` is the matrix
-    -- `Matrix.of fun i j ↦ r (i, j)`.
-    rfl
+        A * Matrix.of fun i j ↦ r (i, j) :=
+    of_curry_kronecker_one_mulVec A r
   rw [detKernel_apply, hp, W.modKernel_mul_ofFinite_right α α h₄ h₇ h𝔪 θ k.property,
     modKernel_smul_left, detKernel_apply]
   simp only [hkron]

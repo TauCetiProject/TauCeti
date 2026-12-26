@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Geometry.Manifold.PiecewisePath
+public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.ChangeOfParameter
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Order.Monotone.Union
+import TauCeti.Geometry.Manifold.Lipschitz.Curve
 import TauCeti.Order.Interval.Set.Image
 
 /-!
@@ -38,6 +40,9 @@ dropped: `s ↦ s ^ 3` is an increasing `C¹` bijection of `[-1, 1]` whose deriv
 * `TauCeti.Manifold.IsPiecewiseC1Reparam.bijOn`, `TauCeti.Manifold.IsPiecewiseC1Reparam.comp` and
   `TauCeti.Manifold.IsPiecewiseC1Reparam.of_leftInvOn`: a change of parameter is a bijection of the
   parameter intervals, and changes of parameter are closed under composition and inverses.
+* `TauCeti.Manifold.IsPiecewiseC1Reparam.isOrientedChangeOfParameter`: a change of parameter is an
+  oriented change of parameter in the measure-theoretic sense,
+  `TauCeti.IsOrientedChangeOfParameter`.
 -/
 
 public section
@@ -204,6 +209,26 @@ theorem apply_lt_apply (h : IsPiecewiseC1Reparam φ c d) : φ c < φ d :=
 theorem bijOn (h : IsPiecewiseC1Reparam φ c d) : BijOn φ (Icc c d) (Icc (φ c) (φ d)) :=
   ⟨h.strictMonoOn.monotoneOn.mapsTo_Icc, h.strictMonoOn.injOn,
     intermediate_value_Icc h.lt.le h.continuousOn⟩
+
+open MeasureTheory in
+/-- An increasing piecewise `C¹` change of parameter of `[c, d]` with positive one-sided derivatives
+is an oriented change of parameter from `[c, d]` onto `[φ c, φ d]`. -/
+theorem isOrientedChangeOfParameter (h : IsPiecewiseC1Reparam φ c d) :
+    IsOrientedChangeOfParameter φ (Icc c d) (Icc (φ c) (φ d)) where
+  ordConnected := ordConnected_Icc
+  strictMonoOn := h.strictMonoOn
+  image_eq := h.bijOn.image_eq
+  locallyAbsolutelyContinuousOn := (isLocallyLipschitzCurveOn_modelSpace_iff.1
+    h.isPiecewiseContMDiffOn.isLocallyLipschitzCurveOn).locallyAbsolutelyContinuousOn
+  ae_deriv_pos := by
+    filter_upwards [(ae_restrict_iff' measurableSet_Icc).1
+      (h.isPiecewiseContMDiffOn.ae_mdifferentiableAt one_ne_zero)] with t hd ht
+    replace hd := (hd ht).differentiableAt
+    rcases ht.2.lt_or_eq with htd | rfl
+    · rw [← hd.derivWithin (uniqueDiffWithinAt_Ici t)]
+      exact h.derivWithin_Ici_pos t ⟨ht.1, htd⟩
+    · rw [← hd.derivWithin (uniqueDiffWithinAt_Iic t)]
+      exact h.derivWithin_Iic_pos t ⟨h.lt, le_rfl⟩
 
 /-- **Changes of parameter compose.** -/
 theorem comp (hψ : IsPiecewiseC1Reparam ψ (φ c) (φ d)) (hφ : IsPiecewiseC1Reparam φ c d) :

@@ -12,6 +12,8 @@ public import Mathlib.Topology.IsLocalHomeomorph
 public import Mathlib.Topology.Maps.Proper.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Algebra.GroupWithZero.Units.Basic
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.Topology.Algebra.IsOpenUnits
 
 /-!
@@ -19,9 +21,11 @@ import TauCeti.Topology.Algebra.IsOpenUnits
 
 For an inducing map `f : α → β` between Borel spaces, the Borel σ-algebra of `α` is the
 pullback of the Borel σ-algebra of `β` along `f`. Hence a map `g` into `α` is measurable exactly
-when `f ∘ g` is. Unlike `MeasurableEmbedding.measurable_comp_iff`, this needs no measurability
-of the range of `f`: a topological embedding with non-measurable range still detects
-measurability of maps into its domain.
+when `f ∘ g` is, and likewise for almost everywhere measurability. Unlike
+`MeasurableEmbedding.measurable_comp_iff`, this needs no measurability of the range of `f`: a
+topological embedding with non-measurable range still detects measurability of maps into its
+domain. If only the open sets of `β` are measurable, a measurable inducing map `f` makes the open
+sets of `α` measurable.
 
 The units of a topological group with zero with continuous inversion embed into it, so the
 measurable structure that Mathlib puts on them, pulled back along `Units.val`, is their Borel
@@ -31,8 +35,9 @@ structure. For any measurable structure with measurable singletons on a group wi
 Pushforward along a proper map preserves finiteness on compact sets. In particular,
 proper embeddings and translations can transport locally finite measures.
 
-A local homeomorphism out of a Lindelöf space maps measurable sets to measurable sets: the image
-is a countable union of images under open embeddings of chart domains. If it is surjective, a map
+An open partial homeomorphism maps measurable subsets of its source to measurable sets. Hence a
+local homeomorphism out of a Lindelöf space maps measurable sets to measurable sets: the image is a
+countable union of images under open partial homeomorphisms. If it is surjective, a map
 out of its codomain is therefore measurable exactly when its composite with it is, and it has
 a measurable section, given over the target of each of countably many charts by the inverse chart.
 
@@ -50,9 +55,12 @@ second-countable space, under a continuous action of a σ-compact space `G`, is 
 * `ContinuousOn.measurableSet_setOf_mem_and_comp_mem`
 * `IsOpen.measurableSet_setOf_smul`
 * `Topology.IsInducing.comap_borel`
+* `Topology.IsInducing.opensMeasurableSpace`
 * `Topology.IsInducing.measurable_comp_iff`
+* `Topology.IsInducing.aemeasurable_comp_iff`
 * `Units.borelSpace₀`
 * `Units.measurableEmbedding_val₀`
+* `OpenPartialHomeomorph.measurableSet_image_of_subset_source`
 * `IsLocalHomeomorph.measurableSet_image`
 * `IsLocalHomeomorph.measurable_comp_iff`
 * `MulAction.measurableSet_orbit` and `AddAction.measurableSet_orbit` show that an orbit
@@ -121,6 +129,13 @@ theorem Topology.IsInducing.comap_borel {α β : Type*} [TopologicalSpace α] [T
     {f : α → β} (hf : IsInducing f) : (borel β).comap f = borel α := by
   rw [← borel_comap, hf.eq_induced]
 
+/-- If the open sets of `β` are measurable and `f : α → β` is a measurable inducing map, then the
+open sets of `α` are measurable: they are the preimages under `f` of the open sets of `β`. -/
+theorem Topology.IsInducing.opensMeasurableSpace {α β : Type*} [TopologicalSpace α]
+    [MeasurableSpace α] [TopologicalSpace β] [MeasurableSpace β] [OpensMeasurableSpace β]
+    {f : α → β} (hf : IsInducing f) (hfm : Measurable f) : OpensMeasurableSpace α :=
+  ⟨hf.comap_borel ▸ (MeasurableSpace.comap_mono OpensMeasurableSpace.borel_le).trans hfm.comap_le⟩
+
 /-- For an inducing map `f` between Borel spaces, a map `g` into the domain of `f` is measurable
 exactly when `f ∘ g` is. -/
 theorem Topology.IsInducing.measurable_comp_iff {α β γ : Type*} [TopologicalSpace α]
@@ -129,6 +144,15 @@ theorem Topology.IsInducing.measurable_comp_iff {α β γ : Type*} [TopologicalS
     Measurable (f ∘ g) ↔ Measurable g := by
   rw [measurable_iff_comap_le, measurable_iff_comap_le, ← MeasurableSpace.comap_comp,
     BorelSpace.measurable_eq (X := α), BorelSpace.measurable_eq (X := β), hf.comap_borel]
+
+/-- For an inducing map `f` between Borel spaces, a map `g` into the domain of `f` is almost
+everywhere measurable exactly when `f ∘ g` is. The range of `f` need not be measurable. -/
+theorem Topology.IsInducing.aemeasurable_comp_iff {α β γ : Type*} [TopologicalSpace α]
+    [MeasurableSpace α] [BorelSpace α] [TopologicalSpace β] [MeasurableSpace β] [BorelSpace β]
+    [MeasurableSpace γ] {μ : Measure γ} {f : α → β} (hf : IsInducing f) {g : γ → α} :
+    AEMeasurable (f ∘ g) μ ↔ AEMeasurable g μ := by
+  refine TauCeti.aemeasurable_comp_iff_of_eq_comap ?_
+  rw [BorelSpace.measurable_eq (X := α), BorelSpace.measurable_eq (X := β), hf.comap_borel]
 
 /-- The measurable structure on the units of a topological group with zero with continuous
 inversion, pulled back along `Units.val`, is the Borel structure: `Units.val` is a topological
@@ -149,6 +173,13 @@ theorem Units.measurableEmbedding_val₀ {G₀ : Type*} [GroupWithZero G₀] [Me
     rw [Set.image_preimage_eq_inter_range, Units.range_val_eq_compl_zero]
     exact ht.inter (measurableSet_singleton 0).compl
 
+/-- An open partial homeomorphism maps measurable subsets of its source to measurable sets. -/
+theorem OpenPartialHomeomorph.measurableSet_image_of_subset_source {α β : Type*}
+    [TopologicalSpace α] [MeasurableSpace α] [BorelSpace α] [TopologicalSpace β]
+    [MeasurableSpace β] [BorelSpace β] (e : OpenPartialHomeomorph α β) {s : Set α}
+    (hs : MeasurableSet s) (hse : s ⊆ e.source) : MeasurableSet (e '' s) :=
+  e.isOpenEmbedding_restrict.measurableEmbedding.measurableSet_image_of_domRestrict hs hse
+
 /-- A local homeomorphism out of a Lindelöf space maps measurable sets to measurable sets. -/
 theorem IsLocalHomeomorph.measurableSet_image {α β : Type*} [TopologicalSpace α]
     [MeasurableSpace α] [BorelSpace α] [LindelofSpace α] [TopologicalSpace β]
@@ -159,10 +190,9 @@ theorem IsLocalHomeomorph.measurableSet_image {α β : Type*} [TopologicalSpace 
     fun x ↦ (e x).open_source.mem_nhds (he x)
   rw [← Set.inter_univ s, ← hcover, Set.inter_iUnion₂, Set.image_iUnion₂]
   refine .biUnion ht fun x _ ↦ ?_
-  -- On the source of `e x`, the map `f` is the open embedding `(e x).source.domRestrict (e x)`.
-  rw [hfe x, ← Set.image_domRestrict]
-  exact (e x).isOpenEmbedding_restrict.measurableEmbedding.measurableSet_image'
-    (measurable_subtypeVal hs)
+  rw [hfe x]
+  exact (e x).measurableSet_image_of_subset_source (hs.inter (e x).open_source.measurableSet)
+    Set.inter_subset_right
 
 /-- For a surjective local homeomorphism `f` out of a Lindelöf space, a map `g` out of the
 codomain of `f` is measurable exactly when `g ∘ f` is. -/

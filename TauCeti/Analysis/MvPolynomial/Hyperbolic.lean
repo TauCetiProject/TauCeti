@@ -14,7 +14,7 @@ public import Mathlib.Topology.Algebra.MvPolynomial
 public import Mathlib.Topology.Order.IntermediateValue
 public import TauCeti.FieldTheory.RealClosure.AbstractRolle
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
-public import TauCeti.RingTheory.MvPolynomial.LineRestriction
+public import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 
 /-!
 # Hyperbolic polynomials and their Gårding cones

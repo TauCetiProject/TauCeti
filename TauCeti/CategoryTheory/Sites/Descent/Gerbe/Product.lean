@@ -28,6 +28,8 @@ gerbes.
 ## Main declarations
 
 * `TauCeti.Stack.pi.isGerbe`: the product of a finite family of gerbes is a gerbe.
+* `TauCeti.Stack.pairFunction.isGerbe`: both members of a pair of gerbes are gerbes, so that
+  `TauCeti.Stack.pi.isGerbe` applies to the product of two gerbes.
 * `TauCeti.Stack.terminal.isGerbe`: the terminal pseudofunctor is a gerbe.
 
 ## References
@@ -59,6 +61,13 @@ instance pi.isGerbe {I : Type w} [Finite I]
     choose R hR h using fun i ↦ IsGerbe.exists_covering_iso (F := F i) (J := J) (x i) (y i)
     exact ⟨⨅ i, R i, J.iInf_mem hR, fun _ f hf ↦
       ⟨Pi.isoMk fun i ↦ (h i f (iInf_le R i _ hf)).some⟩⟩
+
+/-- Both members of a pair of gerbes are gerbes. With `pi.isGerbe`, the product of two gerbes is a
+gerbe. -/
+instance pairFunction.isGerbe {F G : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', u'}}
+    [F.IsGerbe J] [G.IsGerbe J] : ∀ j, (Limits.pairFunction F G j).IsGerbe J
+  | .left => ‹F.IsGerbe J›
+  | .right => ‹G.IsGerbe J›
 
 /-- The terminal pseudofunctor is a gerbe. -/
 instance terminal.isGerbe : (terminal.{u', v'} (C := C)).IsGerbe J :=

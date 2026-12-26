@@ -113,8 +113,7 @@ theorem not_discreteTopology_range_finiteAdelicSpinDiagonal
     (hiso : ∃ u : V, u ≠ 0 ∧ Q u = 0) :
     ¬ DiscreteTopology U.finiteAdelicSpinDiagonal.range := by
   obtain ⟨u, hu₀, hu⟩ := hiso
-  obtain ⟨w, huw, hw⟩ :=
-    Q.exists_polar_eq_zero_not_mem_span_of_finrank_ge_three (hQ.polarBilin_ne_zero hu₀) hdim
+  obtain ⟨w, huw, hw⟩ := Q.exists_polar_eq_zero_not_mem_span_of_finrank_ge_three u hdim
   exact U.not_discreteTopology_range_finiteAdelicSpinDiagonal_of_transvection hQ hu huw hu₀ hw
 
 end

@@ -101,28 +101,6 @@ theorem frobeniusCharacteristic_spechtCharacter (h : n ≤ Fintype.card σ) (μ 
   simpa only [partitionEquivSchurIndex_apply] using
     coe_schurPolyBasis (partitionEquivSchurIndex σ n h μ)
 
-/-- The Schur coordinate of a Frobenius characteristic is the pairing with the corresponding
-Specht character. -/
-@[simp]
-theorem schurPolyBasis_repr_frobeniusCharacteristic (h : n ≤ Fintype.card σ)
-    (f : ClassFunction ℂ (Equiv.Perm (Fin n)))
-    (μ : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ}) :
-    (schurPolyBasis σ ℂ n).repr (frobeniusCharacteristic σ n h f) μ =
-      ClassFunction.characterPairing (ClassFunction.ofCharacter (spechtModuleℂ μ.val).ρ) f := by
-  let e := partitionEquivSchurIndex σ n h
-  have hμ : e μ.val = μ := by
-    apply Subtype.ext
-    exact partitionEquivSchurIndex_apply σ n h μ.val
-  conv_lhs => rw [← hμ]
-  rw [frobeniusCharacteristic]
-  have hrepr := Module.Basis.repr_reindex_apply (schurPolyBasis σ ℂ n)
-    ((spechtCharacterBasis n).equiv (schurPolyBasis σ ℂ n) e f) e.symm μ.val
-  simp only [Equiv.symm_symm] at hrepr
-  rw [← hrepr]
-  rw [← Module.Basis.map_equiv (spechtCharacterBasis n) (schurPolyBasis σ ℂ n) e]
-  simp only [Module.Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
-  exact spechtCharacterBasis_repr f μ.val
-
 /-- The Schur coefficient of a class function under the Frobenius characteristic is its
 character pairing with the corresponding Specht character. This gives an explicit formula for
 the map on arbitrary class functions. -/
@@ -135,6 +113,16 @@ theorem frobeniusCharacteristic_apply (h : n ≤ Fintype.card σ)
           schurPoly σ ℂ μ := by
   conv_lhs => rw [← (spechtCharacterBasis n).sum_repr f]
   simp [spechtCharacterBasis_repr, frobeniusCharacteristic_spechtCharacter]
+
+/-- The Schur coordinate of a Frobenius characteristic is the pairing with the corresponding
+Specht character. -/
+@[simp]
+theorem schurPolyBasis_repr_frobeniusCharacteristic (h : n ≤ Fintype.card σ)
+    (f : ClassFunction ℂ (Equiv.Perm (Fin n)))
+    (μ : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ}) :
+    (schurPolyBasis σ ℂ n).repr (frobeniusCharacteristic σ n h f) μ =
+      ClassFunction.characterPairing (ClassFunction.ofCharacter (spechtModuleℂ μ.val).ρ) f :=
+  schurPolyBasis_repr_of_coe_eq_sum (frobeniusCharacteristic_apply σ h f) μ
 
 end Characteristic
 

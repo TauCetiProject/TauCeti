@@ -11,7 +11,6 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelC
 import TauCeti.NumberTheory.MulChar.ThetaChar.MulEquiv
 import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent.Annihilator
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Hyperplane
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Irreducible
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Orthogonality
 
 /-!
@@ -91,13 +90,8 @@ theorem subgroupCharSum_hyperplaneFixingSubgroup_mul_labelIdempotent_eq_zero [Is
     · rw [labelIdempotent_eq_zero_of_natDegree_ne T hc, mul_zero]
   obtain ⟨hlab, hn⟩ := hc
   have hlab' := SecondMoment.isLabel_iff.mp hlab
-  obtain ⟨d, ρ, hρ, hchar⟩ := mem_irreducibleCharacters_iff.mp
-    (toClassFunction_labelChar_mem_irreducibleCharacters T
-      (fun P hP hPc ↦ hT P hP (hn ▸ natDegree_le_of_dvd hPc hlab.monic.ne_zero))
-      hlab'.2.1 hlab'.2.2 hn.symm)
-  have he : labelIdempotent T n c = Representation.primitiveCentralIdempotent ρ := by
-    rw [labelIdempotent_of_isLabel T hlab hn, ← ρ.classFunctionIdempotent_ofCharacter]
-    exact congrArg _ (Subtype.ext (funext fun g ↦ by rw [ClassFunction.ofCharacter_apply, hchar]))
+  obtain ⟨d, ρ, hρ, hchar, he⟩ := exists_labelIdempotent_eq_primitiveCentralIdempotent T hlab hn
+    fun P hP hPc ↦ hT P hP (hn ▸ natDegree_le_of_dvd hPc hlab.monic.ne_zero)
   rw [he, Representation.subgroupCharSum_mul_primitiveCentralIdempotent_eq_zero_iff, hchar]
   -- Transport the sum to the pointwise fixer of `ker (l ⬝ᵥ ·)` in `(Module.End k (n → k))ˣ`.
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hl

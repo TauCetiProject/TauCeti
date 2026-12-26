@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
+public import TauCeti.RingTheory.TensorProduct.AlgEquiv
 
 /-!
 # Base change of Hopf–Galois extensions
@@ -54,6 +55,8 @@ bijective Galois map (`TauCeti.ComoduleAlgebra.galoisMap_baseChange_self_bijecti
 * `TauCeti.ComoduleAlgebra.galoisMap_baseChange_bijective_iff`: for faithfully flat `B'`, the
   Galois map is bijective if and only if that of the base change is; likewise
   `galoisMap_baseChange_injective_iff` and `galoisMap_baseChange_surjective_iff`.
+* `TauCeti.ComoduleAlgebra.galoisMap_bijective_iff_of_isBaseChange`: the same for every comodule
+  algebra that is a base change of `A` along `B → B'`.
 * `TauCeti.ComoduleAlgebra.galoisMap_baseChange_self_bijective`: for a commutative Hopf algebra
   `H`, the trivial torsor `B' ⊗[R] H` over any `R`-algebra `B'` has bijective Galois map.
 
@@ -72,7 +75,7 @@ open scoped TensorProduct
 
 namespace TauCeti.ComoduleAlgebra
 
-universe u v w x y
+universe u v w x y z
 
 section Semiring
 
@@ -324,6 +327,32 @@ theorem galoisMap_baseChange_self_bijective {R : Type u} {H : Type v} [CommSemir
       fun r ↦ (coinvariants R H H).algebraMap_mem r)) :=
   galoisMap_baseChange_bijective B' _ galoisMap_self_bijective
 
+variable {B'} in
+/-- If a homomorphism `φ : A → A'` of comodule algebras exhibits `A'` as the base change of `A`
+along `B → B'`, then the equivalence `B' ⊗[B] A ≃ A'` intertwines the coactions. -/
+theorem coact_algEquiv_of_isBaseChange {A' : Type z} [CommSemiring A'] [Algebra R A']
+    [ComoduleAlgebra R H A'] [Algebra B A'] [IsScalarTower R B A'] [Algebra B' A']
+    [IsScalarTower B B' A'] [IsScalarTower R B' A']
+    (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A)
+    (hB' : ∀ b : B', algebraMap B' A' b ∈ coinvariants R H A') (φ : A →ₐ[B] A')
+    (hφ : ∀ a, Comodule.coact (R := R) (C := H) (φ a) =
+      Algebra.TensorProduct.map (φ.restrictScalars R) (AlgHom.id R H)
+        (Comodule.coact (R := R) (C := H) a)) (h : IsBaseChange B' φ.toLinearMap) (x : B' ⊗[B] A) :
+    letI := baseChange B' hB
+    Comodule.coact (R := R) (C := H) (h.algEquiv x) =
+      Algebra.TensorProduct.map ((h.algEquiv : B' ⊗[B] A →ₐ[B'] A').restrictScalars R)
+        (AlgHom.id R H) (Comodule.coact (R := R) (C := H) x) := by
+  let := baseChange B' hB
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul b a =>
+    rw [IsBaseChange.algEquiv_tmul, Algebra.smul_def, ComoduleAlgebra.coact_mul,
+      mem_coinvariants.mp (hB' b)]
+    simp only [hφ, coact_baseChange, baseChangeCoact_tmul]
+    induction Comodule.coact (R := R) (C := H) a with
+    | add x y hx hy => simp only [map_add, mul_add, TensorProduct.tmul_add, hx, hy]
+    | tmul x y => simp [Algebra.smul_def]
+
 end Semiring
 
 section Ring
@@ -374,6 +403,30 @@ theorem galoisMap_baseChange_bijective_iff
   rw [Function.Bijective, Function.Bijective, galoisMap_baseChange_injective_iff,
     galoisMap_baseChange_surjective_iff]
 
+variable {B'} in
+/-- **Descent of the Galois property along an arbitrary base change.** Let `B'` be faithfully flat
+over `B` and let `φ : A → A'` be a homomorphism of comodule algebras that exhibits `A'` as the base
+change of `A` along `B → B'`. The Galois map of `A'` over `B'` is bijective if and only if that of
+`A` over `B` is. -/
+theorem galoisMap_bijective_iff_of_isBaseChange {A' : Type z} [CommRing A'] [Algebra R A']
+    [ComoduleAlgebra R H A'] [Algebra B A'] [IsScalarTower R B A'] [Algebra B' A']
+    [IsScalarTower B B' A'] [IsScalarTower R B' A']
+    (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A)
+    (hB' : ∀ b : B', algebraMap B' A' b ∈ coinvariants R H A') (φ : A →ₐ[B] A')
+    (hφ : ∀ a, Comodule.coact (R := R) (C := H) (φ a) =
+      Algebra.TensorProduct.map (φ.restrictScalars R) (AlgHom.id R H)
+        (Comodule.coact (R := R) (C := H) a)) (h : IsBaseChange B' φ.toLinearMap) :
+    Function.Bijective (galoisMap B' hB') ↔ Function.Bijective (galoisMap B hB) := by
+  let := baseChange B' hB
+  let e : B' ⊗[B] A ≃ₐ[B'] A' := h.algEquiv
+  rw [← galoisMap_baseChange_bijective_iff B' hB]
+  have hc : Algebra.TensorProduct.congr (e.restrictScalars R) (AlgEquiv.refl : H ≃ₐ[R] H) ∘
+      galoisMap B' (algebraMap_mem_coinvariants_baseChange hB) =
+      galoisMap B' hB' ∘ Algebra.TensorProduct.congr e e :=
+    funext fun t ↦ map_galoisMap _ hB' (e : B' ⊗[B] A →ₐ[B'] A')
+      (coact_algEquiv_of_isBaseChange hB hB' φ hφ h) t
+  rw [← EquivLike.bijective_comp (Algebra.TensorProduct.congr e e), ← hc,
+    EquivLike.comp_bijective]
 end Ring
 
 end TauCeti.ComoduleAlgebra

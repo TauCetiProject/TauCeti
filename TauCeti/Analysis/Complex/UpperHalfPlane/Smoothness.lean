@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Topology
+import TauCeti.Analysis.Calculus.ContDiff.Indicator
 
 /-!
 # Smooth functions on the upper half-plane
@@ -23,6 +24,11 @@ A function on `ℂ` that is `Cⁿ` on the open half-plane is `Cⁿ` at every poi
 is `Cⁿ` there is continuous (`TauCeti.UpperHalfPlane.continuous_of_contDiffOn_comp_ofComplex`).
 Functions on `ℍ` that agree near a point agree near it when read through `ofComplex`
 (`Filter.EventuallyEq.comp_ofComplex`).
+
+A function `f(y)` of the height is `Cⁿ` at a point of `ℍ` when `f` is `Cⁿ` at its height
+(`TauCeti.UpperHalfPlane.contDiffAt_comp_im`). A compactly supported function on `ℍ` whose
+coordinate expression is `Cⁿ` extends by zero to a compactly supported `Cⁿ` function on `ℂ`
+(`TauCeti.UpperHalfPlane.exists_contDiff_hasCompactSupport_eventuallyEq_comp_ofComplex`).
 -/
 
 public section
@@ -109,3 +115,43 @@ theorem Filter.EventuallyEq.comp_ofComplex {α : Type*} {f g : ℍ → α} {z : 
   rw [← isOpenEmbedding_coe.map_nhds_eq, Filter.eventuallyEq_map]
   filter_upwards [h] with w hw
   simp [ofComplex_apply, hw]
+
+namespace TauCeti.UpperHalfPlane
+
+/-- On `ℍ`, the function `τ ↦ f (Im τ)`, read through `ofComplex`, is `w ↦ f (Im w)` near every
+point of `ℍ`. -/
+theorem comp_im_comp_ofComplex_eventuallyEq {α : Type*} (f : ℝ → α) (z : ℍ) :
+    (fun τ : ℍ ↦ f τ.im) ∘ ofComplex =ᶠ[𝓝 (z : ℂ)] fun w ↦ f w.im := by
+  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds z.im_pos] with w hw
+  simp [ofComplex_apply_of_im_pos (show 0 < w.im from hw)]
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : WithTop ℕ∞}
+
+/-- A function `f(y)` of the height is of class `Cⁿ` at a point of `ℍ` if `f` is of class `Cⁿ` at
+the height of the point. -/
+theorem contDiffAt_comp_im {f : ℝ → E} {z : ℍ} (hf : ContDiffAt ℝ n f z.im) :
+    ContDiffAt ℝ n ((fun τ : ℍ ↦ f τ.im) ∘ ofComplex) z :=
+  (hf.comp (z : ℂ) Complex.imCLM.contDiff.contDiffAt).congr_of_eventuallyEq
+    (comp_im_comp_ofComplex_eventuallyEq f z)
+
+/-- **Extension by zero.** A function on `ℍ` with compact support that is `Cⁿ` in the coordinates of
+`ℂ` extends by zero to a compactly supported `Cⁿ` function on `ℂ`, whose support lies in the image
+of that of `g`. -/
+theorem exists_contDiff_hasCompactSupport_eventuallyEq_comp_ofComplex {g : ℍ → E}
+    (hg : ContDiffOn ℝ n (g ∘ ofComplex) upperHalfPlaneSet) (hgc : HasCompactSupport g) :
+    ∃ G : ℂ → E, ContDiff ℝ n G ∧ HasCompactSupport G ∧ tsupport G ⊆ (↑) '' tsupport g ∧
+      ∀ w ∈ upperHalfPlaneSet, G =ᶠ[𝓝 w] g ∘ ofComplex := by
+  set K : Set ℂ := (↑) '' tsupport g
+  have hK : IsCompact K := hgc.isCompact.image continuous_coe
+  have hKU : K ⊆ upperHalfPlaneSet := by
+    rintro _ ⟨z, -, rfl⟩
+    exact z.im_pos
+  have hgK : upperHalfPlaneSet ∩ Function.support (g ∘ ofComplex) ⊆ K := fun w ⟨hw, hgw⟩ ↦
+    ⟨_, subset_tsupport _ hgw, by rw [ofComplex_apply_of_im_pos hw, coe_mk]⟩
+  have hGK : tsupport (upperHalfPlaneSet.indicator (g ∘ ofComplex)) ⊆ K :=
+    closure_minimal (Set.support_indicator.trans_subset hgK) hK.isClosed
+  refine ⟨_, hg.contDiff_indicator_of_isClosed isOpen_upperHalfPlaneSet hK.isClosed hKU hgK,
+    hK.of_isClosed_subset isClosed_closure hGK, hGK, fun w hw ↦ ?_⟩
+  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds hw] with x hx using Set.indicator_of_mem hx _
+
+end TauCeti.UpperHalfPlane

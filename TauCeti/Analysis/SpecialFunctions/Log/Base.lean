@@ -19,18 +19,22 @@ integer floor `⌊logb b x⌋` is the largest integer `n` with `x ≤ b ^ n`.
 For a base `b > 0`, `b ≠ 1` and `0 < A`, raising `b` to a sum plus `logb b A` splits off the
 factor `A` and turns the sum into a product of powers of `b`.
 
-For a base greater than one, the natural floor of the logarithm locates a real number at least
-one between two consecutive powers. These intervals support dyadic decompositions and
-convergence estimates.
+For a base greater than one, the integer floor of the logarithm locates any positive real
+number between consecutive integer powers. The natural floor does the same for real numbers
+at least one. These intervals support dyadic decompositions and convergence estimates.
 
 ## Main results
 
 * `Real.pow_le_pow_iff_div_le_logb_of_base_lt_one`: `x ^ n ≤ b ^ m ↔ m / n ≤ logb b x`.
 * `Real.pow_le_pow_iff_logb_le_div_of_base_lt_one`: `b ^ m ≤ x ^ n ↔ logb b x ≤ m / n`.
 * `Real.le_floor_logb_iff_zpow_le_of_base_lt_one`: `n ≤ ⌊logb b x⌋ ↔ x ≤ b ^ n` for `n : ℤ`.
+* `Real.mem_Ico_zpow_floor_logb`: `x ∈ [b ^ ⌊logb b x⌋, b ^ (⌊logb b x⌋ + 1))` for
+  `1 < b` and `0 < x`.
 * `Real.logb_zpow_self`: `logb b (b ^ n) = n` for `n : ℤ` and a base `b > 0`, `b ≠ 1`.
 * `Real.rpow_sum_add_logb`: `b ^ (∑ t ∈ s, a t + logb b A) = A * ∏ t ∈ s, b ^ a t`.
 * `Real.rpow_logb_comm`: `a ^ logb b c = c ^ logb b a` for `0 < a` and `0 < c`.
+* `Real.exists_rpow_div_pow_btwn`: for `1 < b` and a natural number `p > 1`, the values
+  `b ^ (m / p ^ n)` with `m : ℤ` and `n : ℕ` are dense in the nonnegative real numbers.
 * `Real.pow_natFloor_logb_le_self`: `b ^ ⌊logb b x⌋₊ ≤ x` for `1 < b` and `1 ≤ x`.
 * `Real.lt_pow_natFloor_logb_add_one`: `x < b ^ (⌊logb b x⌋₊ + 1)` for `1 < b` and `0 < x`.
 * `Real.le_natFloor_logb_iff_pow_le`, `Real.natFloor_logb_lt_iff_lt_pow`: threshold comparisons
@@ -45,6 +49,8 @@ convergence estimates.
   bounded by a power.
 * `Real.natLog_natFloor_exp`: `Nat.log b ⌊exp t⌋₊ = ⌊t / log b⌋₊` for `b : ℕ` and `t : ℝ`.
 * `Real.natLog_le_log_div_log`: `Nat.log b n ≤ log n / log c` for `1 < c ≤ b`.
+* `Real.exists_prod_natLog_add_one_mul_add_le_mul_log_pow`: a logarithmic bound for a
+  product of affine functions of the base-`b` digit count.
 * `Real.sum_le_card_mul_ceil_logb_two_mul`: the dyadic profile-sum estimate for a family
   of real lengths trapped dyadically from below.
 -/
@@ -80,6 +86,16 @@ theorem le_floor_logb_iff_zpow_le_of_base_lt_one (b_pos : 0 < b) (b_lt_one : b <
     (hx : 0 < x) (n : ℤ) : n ≤ ⌊logb b x⌋ ↔ x ≤ b ^ n := by
   rw [Int.le_floor, le_logb_iff_rpow_le_of_base_lt_one b_pos b_lt_one hx, rpow_intCast]
 
+/-- For `b > 1` and `x > 0`, the integer floor of the logarithm locates `x` between
+consecutive integer powers of `b`, including when `x < 1`. -/
+theorem mem_Ico_zpow_floor_logb (hb : 1 < b) (hx : 0 < x) :
+    x ∈ Set.Ico (b ^ ⌊logb b x⌋) (b ^ (⌊logb b x⌋ + 1)) := by
+  constructor
+  · simpa only [rpow_intCast] using
+      (le_logb_iff_rpow_le hb hx).mp (Int.floor_le (logb b x))
+  · rw [← rpow_intCast]
+    exact (logb_lt_iff_lt_rpow hb hx).mp (by exact_mod_cast Int.lt_floor_add_one (logb b x))
+
 /-- For a base `b > 0`, `b ≠ 1` and `0 < A`, `b` raised to `∑ t ∈ s, a t + logb b A` is `A` times
 the product of the `b ^ a t` over `t ∈ s`. -/
 theorem rpow_sum_add_logb {α : Type*} {A : ℝ} (b_pos : 0 < b) (b_ne_one : b ≠ 1) (hA : 0 < A)
@@ -94,6 +110,21 @@ theorem rpow_logb_comm {a c : ℝ} (ha : 0 < a) (hc : 0 < c) :
   rw [rpow_def_of_pos ha, rpow_def_of_pos hc, logb, logb]
   congr 1
   ring
+
+/-- For `b > 1` and a natural number `p > 1`, every interval `(x, y)` with `0 ≤ x` contains a
+value `b ^ (m / p ^ n)` with `m : ℤ` and `n : ℕ`. -/
+theorem exists_rpow_div_pow_btwn {p : ℕ} {y : ℝ} (hb : 1 < b) (hp : 1 < p) (hx : 0 ≤ x)
+    (hxy : x < y) : ∃ (m : ℤ) (n : ℕ), x < b ^ ((m : ℝ) / p ^ n) ∧ b ^ ((m : ℝ) / p ^ n) < y := by
+  -- shrink `(x, y)` to `(z, y)` with `z > 0`, and take logarithms
+  obtain ⟨z, hxz, hzy⟩ := exists_between hxy
+  have hz : 0 < z := hx.trans_lt hxz
+  have hlog : logb b z < logb b y := logb_lt_logb hb hz hzy
+  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (logb b y - logb b z)⁻¹
+    (by exact_mod_cast hp : (1 : ℝ) < p)
+  obtain ⟨m, hlt, hgt⟩ := exists_div_btwn hlog (n := p ^ n) (by exact_mod_cast hn)
+  push_cast at hlt hgt
+  exact ⟨m, n, hxz.trans ((logb_lt_iff_lt_rpow hb hz).mp hlt),
+    (lt_logb_iff_rpow_lt hb (hz.trans hzy)).mp hgt⟩
 
 /-- For `b > 1` and `x ≥ 1`, the power of `b` at the natural floor of `logb b x` is at most
 `x`. -/
@@ -184,6 +215,24 @@ theorem natLog_le_log_div_log {b : ℕ} {c : ℝ} (hc : 1 < c) (hcb : c ≤ b) (
   rw [← log_div_log]
   exact div_le_div_of_nonneg_left (log_natCast_nonneg n) (log_pos hc)
     (log_le_log (zero_lt_one.trans hc) hcb)
+
+/-- A finite product of affine functions of the base-`b` digit count with nonnegative
+coefficients is bounded for `n ≥ b` by a constant times one factor of `log n` per index. -/
+theorem exists_prod_natLog_add_one_mul_add_le_mul_log_pow {ι : Type*} [Fintype ι] {b : ℕ}
+    (hb : 1 < b) (a c : ι → ℝ) (ha : ∀ i, 0 ≤ a i) (hc : ∀ i, 0 ≤ c i) :
+    ∃ C : ℝ, ∀ n : ℕ, b ≤ n →
+      (∏ i, (((Nat.log b n : ℝ) + 1) * a i + c i)) ≤ C * log n ^ Fintype.card ι := by
+  refine ⟨∏ i, (2 * a i + c i) / log b, fun n hn ↦ ?_⟩
+  have hb' : (1 : ℝ) < b := by exact_mod_cast hb
+  have hlog : 1 ≤ log n / log b :=
+    (one_le_div (log_pos hb')).mpr (log_le_log (by positivity) (by exact_mod_cast hn))
+  have hm := natLog_le_log_div_log hb' le_rfl n
+  rw [← Finset.card_univ, ← Finset.prod_const, ← Finset.prod_mul_distrib]
+  refine Finset.prod_le_prod₀ (fun i _ ↦ add_nonneg (mul_nonneg (by positivity) (ha i))
+    (hc i)) fun i _ ↦ ?_
+  rw [div_mul_eq_mul_div, mul_div_assoc]
+  nlinarith [mul_le_mul_of_nonneg_right (add_le_add hm hlog) (ha i),
+    mul_le_mul_of_nonneg_right hlog (hc i)]
 
 /-- The dyadic profile-sum estimate for a family of real lengths: if every length
 `ℓ i` is trapped dyadically from below by the profile `x` and bounded above by

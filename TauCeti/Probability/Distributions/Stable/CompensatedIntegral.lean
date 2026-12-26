@@ -6,8 +6,8 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.Stable.SmallJump.Basic
+import TauCeti.Data.Real.Truncation
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # Integrability of the compensated stable characteristic kernel
@@ -55,9 +55,8 @@ private theorem integrableOn_ball_cexp_sub_one_sub_sin_stableLevyMeasure
     simpa [Finset.sum_range_succ, sub_add_eq_sub_sub, norm_mul, abs_mul, mul_right_comm] using
       Complex.norm_exp_sub_sum_le_norm_mul_exp ((t * x : ℝ) * u) 2
   have hsin : |x - sin x| ≤ x ^ 2 := by
-    have := abs_sub_sin_le x
-    have := mul_le_mul_of_nonneg_left hx1 (sq_nonneg |x|)
-    nlinarith [sq_abs x]
+    simpa only [truncate_of_abs_le hx1] using
+      (abs_truncate_one_sub_sin_le x).trans (min_le_right _ _)
   have he : exp (|t| * ‖u‖ * |x|) ≤ exp (|t| * ‖u‖) :=
     exp_le_exp.mpr (by nlinarith [mul_nonneg (abs_nonneg t) (norm_nonneg u)])
   have hsplit : Complex.exp ((t * x : ℝ) * u) - 1 - (t * sin x : ℝ) * u =

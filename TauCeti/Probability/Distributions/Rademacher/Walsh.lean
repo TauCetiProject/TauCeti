@@ -22,7 +22,7 @@ exponent, including `∞` and exponents below one
 Fourier analysis on the Boolean cube be applied to random sums with real Rademacher coefficients.
 
 The proof passes through the uniform cube of integer signs
-(`TauCeti.eLpNorm_sum_smul_pi_rademacherMeasure_eq_eLpNorm_units`) and the measure-preserving
+(`TauCeti.eLpNorm_sum_units_smul_eq_lawNorm_rademacherMeasure`) and the measure-preserving
 identification `TauCeti.signCubeEquiv` of integer signs with `ZMod 2`.
 
 ## References
@@ -48,9 +48,10 @@ theorem lawNorm_rademacherMeasure_eq_eLpNorm_sum_walsh_smul
     (.of_discrete : AEStronglyMeasurable
       (fun b : ι → ZMod 2 ↦ ∑ i, TauCeti.walsh {i} b • x i) (uniformOn Set.univ))
     ((TauCeti.signCubeEquiv ι).measurePreserving_uniformOn_univ .of_discrete)
-  rw [lawNorm_def, TauCeti.eLpNorm_sum_smul_pi_rademacherMeasure_eq_eLpNorm_units, ← hcube]
+  rw [← TauCeti.eLpNorm_sum_units_smul_eq_lawNorm_rademacherMeasure, ← hcube]
   congr 1
   ext ε
-  simp only [Function.comp_apply, TauCeti.walsh_singleton_signCubeEquiv]
+  simp only [Function.comp_apply, TauCeti.walsh_singleton_signCubeEquiv, Int.cast_smul_eq_zsmul,
+    Units.smul_def]
 
 end MeasureTheory.Measure

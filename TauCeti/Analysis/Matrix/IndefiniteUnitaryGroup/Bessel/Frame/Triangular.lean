@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Matrix.Block
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SharedVectors
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SharedVectors.Basic
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.BlockTriangular
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Volume
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -310,7 +310,11 @@ theorem IsBesselTriangularFrame.isBesselNegativeFrame {hi : i ≤ r} {γ y : G}
   refine ⟨h.splitGram_mul, fun x x' hx hshare ↦ ?_, ?_⟩
   · -- `Zᴴ x` is the product of `γ f` with `f x = γ f x'`, that is `(fᴴ J f) x' = 0`.
     rw [← Matrix.mul_one γ.val.val, ← mul_submatrix_id_left] at hshare
-    have hx' := apply_last_eq_zero_of_besselFrame_mulVec_eq hx hshare
+    have hJ : γ.val.valᴴ * J * γ.val.val = J := by
+      rw [Matrix.mul_assoc, unitaryGroupOf.conjTranspose_mul_mul_cancel]
+    have hx' : x' (Fin.last r) = 0 := by
+      rw [← mulVec_mulVec] at hshare
+      exact (apply_last_eq_zero_iff_of_besselFrame_mulVec_eq isRegular_one.left hJ hshare).1 hx
     have hshare' : F *ᵥ x = (γ.val.val * F) *ᵥ x' := by
       simpa only [Equiv.coe_refl] using hshare
     have hZx : Zᴴ *ᵥ x = 0 := by
