@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Bilinear
-public import TauCeti.Algebra.Homology.TotalComplex.UpNat
+public import TauCeti.Algebra.Homology.TotalComplex.UpNat.ModuleCat
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 
@@ -32,19 +32,12 @@ degree `t` of the first factor past the horizontal degree `s'` of the second one
 `a * b = (-1)^{t s'} μ(a, b)`   for `a` of bidegree `(s, t)` and `b` of bidegree `(s', t')`
 
 (`HomologicalComplex₂.Pairing.total`) obeys the Leibniz rule
-`d (a * b) = d a * b + (-1)^{s + t} a * d b` (`HomologicalComplex₂.Pairing.d_total`). This is the
-origin of the sign `(-1)^{q p'}` in the product on the second page of the cohomological Serre
-spectral sequence.
-
-The statements about elements of the total complex rest on two descriptions of it: an element of
-degree `n` is a sum of elements of bidegree `(s, t)` with `s + t = n`
-(`HomologicalComplex₂.total_induction`), and it is determined by its components
-(`HomologicalComplex₂.sum_ιTotal_totalProj_apply`).
+`d (a * b) = d a * b + (-1)^{s + t} a * d b` (`HomologicalComplex₂.Pairing.d_total`). This sign is
+motivated by Hatcher's account of the cohomological Serre spectral sequence, whose product on the
+second page carries the sign `(-1)^{q p'}` of the same shape. That product is not computed here.
 
 ## Main definitions and results
 
-* `HomologicalComplex₂.totalProj`: the component of bidegree `(s, t)` of an element of the total
-  complex.
 * `HomologicalComplex₂.Pairing`: products of bicomplexes.
 * `HomologicalComplex₂.Pairing.total`: the induced product of total complexes.
 * `HomologicalComplex₂.Pairing.d_total`: its Leibniz rule.
@@ -58,6 +51,8 @@ degree `n` is a sum of elements of bidegree `(s, t)` with `s + t = n`
   Chapter II, for the products and their signs.
 * C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge University Press, 1994,
   Sections 1.2 and 5.4.
+* A. Hatcher, *Spectral Sequences in Algebraic Topology*, Chapter 1, for the sign `(-1)^{q p'}` of
+  the product on the second page.
 -/
 
 public section
@@ -69,90 +64,6 @@ open CategoryTheory Limits ComplexShape
 universe v u
 
 namespace HomologicalComplex₂
-
-section Elements
-
-variable {R : Type u} [Ring R] (K : HomologicalComplex₂ (ModuleCat.{v} R) (up ℕ) (up ℕ))
-
-/-- The differential of the total complex on an element `x` of bidegree `(s, t)` is
-`d_h x + (-1)ˢ d_v x`. -/
-theorem total_d_ιTotal_apply (s t n : ℕ) (h : s + t = n) (x : (K.X s).X t) :
-    ((K.total (up ℕ)).d n (n + 1)).hom ((K.ιTotal (up ℕ) s t n h).hom x) =
-      (K.ιTotal (up ℕ) (s + 1) t (n + 1) (by simp; omega)).hom (((K.d s (s + 1)).f t).hom x) +
-        (-1 : ℤ) ^ s • (K.ιTotal (up ℕ) s (t + 1) (n + 1) (by simp; omega)).hom
-          (((K.X s).d t (t + 1)).hom x) := by
-  have e : K.ιTotal (up ℕ) s t n h ≫ (K.total (up ℕ)).d n (n + 1) =
-      (K.d s (s + 1)).f t ≫ K.ιTotal (up ℕ) (s + 1) t (n + 1) (by simp; omega) +
-        (-1 : ℤ) ^ s • ((K.X s).d t (t + 1) ≫
-          K.ιTotal (up ℕ) s (t + 1) (n + 1) (by simp; omega)) := by
-    rw [total_d, Preadditive.comp_add, ι_D₁, ι_D₂,
-      d₁_eq K _ (up_mk s (s + 1) rfl) t (n + 1) (by simp; omega),
-      d₂_eq K _ s (up_mk t (t + 1) rfl) (n + 1) (by simp; omega)]
-    simp [Units.smul_def]
-  exact congrArg (fun f ↦ f.hom x) e
-
-/-- A property of the elements of degree `n` of the total complex which is additive holds for all of
-them as soon as it holds for the elements of each bidegree `(s, t)` with `s + t = n`. -/
-@[elab_as_elim]
-theorem total_induction {n : ℕ} {motive : (K.total (up ℕ)).X n → Prop}
-    (zero : motive 0) (add : ∀ x y, motive x → motive y → motive (x + y))
-    (ι : ∀ (s t : ℕ) (h : s + t = n) (x : (K.X s).X t),
-      motive ((K.ιTotal (up ℕ) s t n h).hom x)) (x : (K.total (up ℕ)).X n) : motive x := by
-  let S : Submodule R ((K.total (up ℕ)).X n) :=
-    ⨆ i : {i : ℕ × ℕ // i.1 + i.2 = n},
-      LinearMap.range (K.ιTotal (up ℕ) i.val.1 i.val.2 n i.property).hom
-  have hS : S = ⊤ := by
-    rw [← S.ker_mkQ, LinearMap.ker_eq_top]
-    have : ModuleCat.ofHom S.mkQ = 0 := by
-      refine total.hom_ext _ fun s t h ↦ ?_
-      ext x
-      exact (Submodule.Quotient.mk_eq_zero _).2
-        (Submodule.mem_iSup_of_mem ⟨(s, t), h⟩ ⟨x, rfl⟩)
-    exact congrArg ModuleCat.Hom.hom this
-  have hx : x ∈ S := hS ▸ Submodule.mem_top
-  refine Submodule.iSup_induction _ (motive := motive) hx ?_ zero add
-  rintro ⟨⟨s, t⟩, h⟩ _ ⟨y, rfl⟩
-  exact ι s t h y
-
-/-- The projection of the total complex in degree `n` onto its summand of bidegree `(s, t)`. -/
-def totalProj (s t n : ℕ) (h : s + t = n) : (K.total (up ℕ)).X n ⟶ (K.X s).X t :=
-  K.totalDesc fun s' t' h' ↦
-    if hs : s' = s then (K.XXIsoOfEq _ _ _ hs (by simp at h'; omega)).hom else 0
-
-/-- The component of bidegree `(s, t)` of an element of that bidegree is the element itself. -/
-@[simp]
-theorem totalProj_ιTotal_apply (s t n : ℕ) (h : s + t = n) (x : (K.X s).X t) :
-    (K.totalProj s t n h).hom ((K.ιTotal (up ℕ) s t n h).hom x) = x := by
-  have e : K.ιTotal (up ℕ) s t n h ≫ K.totalProj s t n h = 𝟙 _ := by simp [totalProj]
-  exact congrArg (fun f ↦ f.hom x) e
-
-/-- The component of bidegree `(s, t)` of an element of another bidegree is zero. -/
-theorem totalProj_ιTotal_apply_of_ne {s t s' t' n : ℕ} (h : s + t = n) (h' : s' + t' = n)
-    (hs : s' ≠ s) (x : (K.X s').X t') :
-    (K.totalProj s t n h).hom ((K.ιTotal (up ℕ) s' t' n h').hom x) = 0 := by
-  have e : K.ιTotal (up ℕ) s' t' n h' ≫ K.totalProj s t n h = 0 := by simp [totalProj, hs]
-  exact congrArg (fun f ↦ f.hom x) e
-
-/-- An element of the total complex is the sum of its components. -/
-theorem sum_ιTotal_totalProj_apply (n : ℕ) (x : (K.total (up ℕ)).X n) :
-    ∑ i : Finset.antidiagonal n,
-      (K.ιTotal (up ℕ) i.val.1 i.val.2 n (Finset.mem_antidiagonal.1 i.property)).hom
-        ((K.totalProj i.val.1 i.val.2 n (Finset.mem_antidiagonal.1 i.property)).hom x) = x := by
-  induction x using K.total_induction with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, Finset.sum_add_distrib, hx, hy]
-  | ι s t h x =>
-    rw [Finset.sum_eq_single ⟨(s, t), Finset.mem_antidiagonal.2 h⟩]
-    · rw [totalProj_ιTotal_apply]
-    · rintro ⟨⟨s', t'⟩, h'⟩ - hne
-      rw [K.totalProj_ιTotal_apply_of_ne _ _ (fun hs ↦ hne ?_), map_zero]
-      simp only [Finset.mem_antidiagonal] at h'
-      subst hs
-      obtain rfl : t = t' := by omega
-      rfl
-    · simp
-
-end Elements
 
 variable {R : Type u} [CommRing R]
 
