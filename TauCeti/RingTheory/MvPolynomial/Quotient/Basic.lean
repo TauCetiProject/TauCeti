@@ -123,4 +123,18 @@ theorem quotientMapCEquiv_mk (I : Ideal R) (e : (R ⧸ I) ≃ₐ[S] B) (p : MvPo
       map ((e : R ⧸ I →+* B).comp (Ideal.Quotient.mk I)) p := by
   simp [quotientMapCEquiv, map_map]
 
+/-- The inverse of `quotientMapCEquiv σ I e` sends a variable to its class. -/
+@[simp]
+theorem quotientMapCEquiv_symm_X (I : Ideal R) (e : (R ⧸ I) ≃ₐ[S] B) (i : σ) :
+    (quotientMapCEquiv σ I e).symm (X i) = Ideal.Quotient.mk _ (X i) := by
+  rw [AlgEquiv.symm_apply_eq, quotientMapCEquiv_mk, map_X]
+
+/-- The inverse of `quotientMapCEquiv σ I e` sends the constant given by the class of `r` to the
+class of the constant `r`. -/
+@[simp]
+theorem quotientMapCEquiv_symm_C (I : Ideal R) (e : (R ⧸ I) ≃ₐ[S] B) (r : R) :
+    (quotientMapCEquiv σ I e).symm (C (e (Ideal.Quotient.mk I r))) =
+      Ideal.Quotient.mk _ (C r) := by
+  simp [AlgEquiv.symm_apply_eq]
+
 end MvPolynomial

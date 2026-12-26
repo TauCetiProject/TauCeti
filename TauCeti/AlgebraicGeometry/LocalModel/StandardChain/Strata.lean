@@ -126,13 +126,21 @@ noncomputable def standardChainChartQuotientEquiv (hS₀ : S.Nonempty) (hS : ∀
 
 /-- A coordinate `c_i` that is not divided out is a variable of the quotient. -/
 @[simp]
-theorem standardChainChartQuotientEquiv_mk_coeff (hS₀ : S.Nonempty) (hS : ∀ i ∈ S, s (κ i) = i)
-    {i : Fin r} (hi : s (κ i) = i) (hiS : i ∉ S) :
+theorem standardChainChartQuotientEquiv_mk_coeff_of_notMem (hS₀ : S.Nonempty)
+    (hS : ∀ i ∈ S, s (κ i) = i) {i : Fin r} (hi : s (κ i) = i) (hiS : i ∉ S) :
     standardChainChartQuotientEquiv π hS₀ hS
       (Ideal.Quotient.mk _ (standardChainChartCoeff π s κ i)) = C (X ⟨⟨i, hi⟩, hiS⟩) := by
   have h : (⟨i, hi⟩ : {i // s (κ i) = i}) ∉ (Subtype.val ⁻¹' S : Set {i // s (κ i) = i}) := hiS
   simpa [standardChainChartQuotientEquiv, standardChainChartCoeff_of_eq π hi] using
     PolystableBlock.quotientSpanXImageEquiv_mk_mk_X_of_notMem _ h
+
+/-- A coordinate `c_i` that is divided out is zero in the quotient. -/
+@[simp]
+theorem standardChainChartQuotientEquiv_mk_coeff_of_mem (hS₀ : S.Nonempty)
+    (hS : ∀ i ∈ S, s (κ i) = i) {i : Fin r} (hiS : i ∈ S) :
+    standardChainChartQuotientEquiv π hS₀ hS
+      (Ideal.Quotient.mk _ (standardChainChartCoeff π s κ i)) = 0 := by
+  rw [Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span (Set.mem_image_of_mem _ hiS)), map_zero]
 
 /-- The coordinates `y_k` are variables of the quotient. -/
 @[simp]
@@ -141,6 +149,25 @@ theorem standardChainChartQuotientEquiv_mk_entry (hS₀ : S.Nonempty) (hS : ∀ 
     standardChainChartQuotientEquiv π hS₀ hS
       (Ideal.Quotient.mk _ (standardChainChartEntry π s κ k)) = X ⟨k, hk⟩ := by
   simp [standardChainChartQuotientEquiv, standardChainChartEntry_of_notMem π s hk]
+
+/-- The inverse sends a variable of the inner polynomial ring to the class of its coordinate
+`c_i`. -/
+@[simp]
+theorem standardChainChartQuotientEquiv_symm_C_X (hS₀ : S.Nonempty) (hS : ∀ i ∈ S, s (κ i) = i)
+    (i : {i : {i : Fin r // s (κ i) = i} // i ∉ Subtype.val ⁻¹' S}) :
+    (standardChainChartQuotientEquiv π hS₀ hS).symm (C (X i)) =
+      Ideal.Quotient.mk _ (standardChainChartCoeff π s κ i.val.val) := by
+  rw [AlgEquiv.symm_apply_eq,
+    standardChainChartQuotientEquiv_mk_coeff_of_notMem hS₀ hS i.val.property i.property]
+
+/-- The inverse sends a variable of the outer polynomial ring to the class of its coordinate
+`y_k`. -/
+@[simp]
+theorem standardChainChartQuotientEquiv_symm_X (hS₀ : S.Nonempty) (hS : ∀ i ∈ S, s (κ i) = i)
+    (k : {k : Fin h // k ∉ Set.range κ}) :
+    (standardChainChartQuotientEquiv π hS₀ hS).symm (X k) =
+      Ideal.Quotient.mk _ (standardChainChartEntry π s κ k.val) := by
+  rw [AlgEquiv.symm_apply_eq, standardChainChartQuotientEquiv_mk_entry hS₀ hS k.property]
 
 variable (π) in
 /-- If `O ⧸ (π)` is a domain, then a nonempty set of the coordinates `c_i` generates a prime ideal
