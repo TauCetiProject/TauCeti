@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.ResidueDegree
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Rational points of a scheme over a base
@@ -45,6 +46,8 @@ fields and global functions over a field.
 * `left_apply_eq_iff_comp_eq`: two sections, as morphisms from the unit of `Over S`, meet at a point
   of `S` exactly when they agree over its residue field; over a field, sections which meet are equal
   (`left_apply_eq_iff_eq`).
+* `left_apply_eq_iff_of_isPullback`: a section of a base change meets the base change of a section
+  `y` at a point exactly when its image in the original scheme lies on `y`.
 * `disjoint_range_left_iff`: two sections have disjoint images exactly when they meet nowhere.
 * `isClosed_singleton_of_section`: over `Spec K`, the section gives a closed point of `X`.
 * `appTop_bijective_of_section`: if moreover `X` is integral and universally closed over `Spec K`,
@@ -308,6 +311,32 @@ theorem left_apply_eq_iff_comp_eq (x y : 𝟙_ (Over S) ⟶ G) (s : S) :
     -- `x.left` starts at `(𝟙_ (Over S)).left`, which is `S` by definition of the slice category
     exact h.trans (iff_of_eq (congrArg₂ (· = ·) (congrArg x.left hp) (congrArg y.left hp)))
   exact h.symm.trans ⟨fun h ↦ Over.OverMorphism.ext h, fun h ↦ congrArg (·.left) h⟩
+
+/-- **A section of a base change meets a base-changed section where its image does.** Let `G'` be
+the base change of `G` along `f : S' ⟶ S`, with projection `g`, and let the section `y'` of `G'` lie
+over the section `y` of `G`. Then a section `x` of `G'` meets `y'` at a point `s'` of `S'` exactly
+when `g` sends `x s'` to `y (f s')`. -/
+theorem left_apply_eq_iff_of_isPullback {S' : Scheme.{u}} {G' : Over S'} {f : S' ⟶ S}
+    {g : G'.left ⟶ G.left} (hg : IsPullback g G'.hom G.hom f) (x : 𝟙_ (Over S') ⟶ G')
+    {y' : 𝟙_ (Over S') ⟶ G'} {y : 𝟙_ (Over S) ⟶ G} (hy : y'.left ≫ g = f ≫ y.left) (s' : S') :
+    x.left s' = y'.left s' ↔ g (x.left s') = y.left (f s') := by
+  have hy' : g (y'.left s') = y.left (f s') := by
+    -- `y'.left` starts at `(𝟙_ (Over S')).left`, which is `S'` by definition of the slice category
+    exact congrArg (fun k : S' ⟶ G.left ↦ k s') hy
+  refine ⟨fun h ↦ by rw [h, hy'], fun h ↦ ?_⟩
+  -- the restriction `a` of `x` to `Spec κ(s')`, mapped to `G`, is the restriction of `y`
+  let a := S'.fromSpecResidueField s' ≫ x.left ≫ g
+  obtain ⟨p⟩ : Nonempty (Spec (S'.residueField s')) := inferInstance
+  have hp : a p = g (x.left s') := by
+    simp only [a, Scheme.Hom.comp_apply, Scheme.fromSpecResidueField_apply]
+  have ha : a ≫ G.hom = S'.fromSpecResidueField s' ≫ f := by simp [a, hg.w]
+  have hGh : G.hom (a p) = f s' := by
+    rw [hp, h, section_apply (Over.w y)]
+  have key : a = (S'.fromSpecResidueField s' ≫ f) ≫ y.left :=
+    ((eq_comp_comp_iff_of_section (Over.w y) a p).mpr
+      (hp.trans (h.trans (congrArg y.left hGh.symm)))).trans (congrArg (· ≫ y.left) ha)
+  rw [left_apply_eq_iff_comp_eq]
+  exact Over.hom_ext_of_isPullback hg (by simpa [a, hy] using key)
 
 /-- Two sections meet at `s` exactly when their images under a monomorphism over `S` do. -/
 theorem comp_left_apply_eq_iff_of_mono (f : G ⟶ H) [Mono f] (x y : 𝟙_ (Over S) ⟶ G) (s : S) :

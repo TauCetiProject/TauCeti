@@ -639,6 +639,12 @@ theorem restrict_comp_restrict (hUT : U ≤ T) (hTS : T ≤ S) :
   · simp [hn, hUT hn]
   · simp [coeff_eq_zero_of_notMem _ n hn]
 
+/-- Restricting in two steps is restricting once. -/
+@[simp]
+theorem restrict_restrict (hUT : U ≤ T) (hTS : T ≤ S) (x : BigWittVector S R) :
+    restrict hUT (restrict hTS x) = restrict (hUT.trans hTS) x :=
+  DFunLike.congr_fun (restrict_comp_restrict hUT hTS) x
+
 /-- Restriction is natural in the coefficient ring. -/
 theorem map_comp_restrict (h : T ≤ S) (f : R →+* R') :
     (map f).comp (restrict h) = (restrict h).comp (map f) := by

@@ -24,7 +24,7 @@ reducedness or connectedness assumptions on either scheme are needed for these r
 These elementary properties provide the cancellation and locality needed when descending maps
 along contractions. Descent of a map constant on fibres can use
 `AlgebraicGeometry.Scheme.Hom.existsUnique_comp_eq_of_universallyClosed` from
-`TauCeti.AlgebraicGeometry.Descent.Contraction`, with `IsContraction.isIso_app`.
+`TauCeti.AlgebraicGeometry.Descent.Contraction.Basic`, with `IsContraction.isIso_app`.
 
 ## References
 

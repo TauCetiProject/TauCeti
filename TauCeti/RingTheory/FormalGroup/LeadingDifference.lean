@@ -67,11 +67,8 @@ theorem exists_homogeneousComponent_sub_eq_smul_lazardCocycle {n : ℕ}
     (hn : n ≤ (F.toPowerSeries - G.toPowerSeries).order) :
     ∃ c : R, homogeneousComponent n (F.toPowerSeries - G.toPowerSeries) =
       ((c • TauCeti.lazardCocycle n R : MvPolynomial (Fin 2) R) : MvPowerSeries (Fin 2) R) := by
-  obtain rfl | hn₀ := eq_or_ne n 0
-  · exact ⟨0, by simp [homogeneousComponent_zero, F.zero_constantCoeff, G.zero_constantCoeff]⟩
   rw [← homDefect_X] at hn ⊢
-  exact exists_homogeneousComponent_homDefect_eq_smul_lazardCocycle PowerSeries.constantCoeff_X
-    hn₀ hn
+  exact exists_homogeneousComponent_homDefect_eq_smul_lazardCocycle PowerSeries.constantCoeff_X hn
 
 /-- **The `p`-series detect the leading difference in degree `pᵏ`.** Let `p` be a prime with
 `p = 0` in `R`, and let commutative formal group laws `F` and `G` agree below degree `n = pᵏ`.

@@ -12,12 +12,13 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 /-!
 # The arcs of a circle near one of its points
 
-For the circle `S = sphere c ρ` of radius `ρ > 0` in `ℂ = ℝ²` and a point `x = circleMap c ρ φ` on
-it, the arc of `S` within distance `r` of `x` is the image of the angles `θ` with
+For the circle `S = sphere c ρ` of radius `ρ > 0` in `ℂ = ℝ²`, a point `x = circleMap c ρ φ` on
+it and `r ≤ 2ρ`, the arc of `S` within distance `r` of `x` is the image of the angles `θ` with
 `|θ - φ| < 2 arcsin (r / (2ρ))`, since the chord from `x` to `circleMap c ρ θ` has length
-`2ρ |sin ((θ - φ) / 2)|` (`TauCeti.preimage_circleMap_ball_inter_Icc`). For `0 < r ≤ 2ρ` its
-length is therefore `H¹(S ∩ B(x, r)) = 4ρ arcsin (r / (2ρ))`
-(`Complex.euclideanHausdorffMeasure_sphere_inter_ball`), and
+`2ρ |sin ((θ - φ) / 2)|` (`TauCeti.preimage_circleMap_ball_inter_Icc`); for `r ≤ 0` there are no
+such points. Its length is `H¹(S ∩ B(x, r)) = 4ρ arcsin (r / (2ρ))` for `r ≥ 0`
+(`Complex.euclideanHausdorffMeasure_sphere_inter_ball`, which also covers `r > 2ρ`, where the ball
+contains the whole circle), and
 `4ρ arcsin (r / (2ρ)) / (2r) → 1` as `r → 0⁺`
 (`TauCeti.Examples.CircleArc.tendsto_arcLength_div`): `H¹⌞S` has one-dimensional density `1` at
 every point of `S` (`TauCeti.Examples.CircleArc.hasDensity_one_sphere`), the normalisation being
@@ -66,11 +67,11 @@ theorem hasDensity_one_sphere (c : ℂ) {ρ : ℝ} (hρ : 0 < ρ) {x : ℂ} (hx 
   have h := ENNReal.tendsto_ofReal (tendsto_arcLength_div hρ)
   rw [ENNReal.ofReal_one] at h
   refine h.congr' ?_
-  filter_upwards [Ioo_mem_nhdsGT (by linarith : (0 : ℝ) < 2 * ρ)] with r hr
+  filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
   rw [Measure.densityRatio_def, Metric.eball_ofReal,
     Measure.restrict_apply measurableSet_ball, inter_comm,
-    Complex.euclideanHausdorffMeasure_sphere_inter_ball c hρ hr.1 hr.2.le hx, unitBallVolume_one,
+    Complex.euclideanHausdorffMeasure_sphere_inter_ball c r hx, unitBallVolume_one,
     pow_one, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by norm_num),
-    ← ENNReal.ofReal_div_of_pos (by linarith [hr.1])]
+    ← ENNReal.ofReal_div_of_pos (by linarith)]
 
 end TauCeti.Examples.CircleArc

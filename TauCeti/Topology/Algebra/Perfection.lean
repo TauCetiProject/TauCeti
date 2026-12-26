@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Perfection
 public import TauCeti.RingTheory.Teichmuller
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
 # The inverse-limit topology on perfection
@@ -17,7 +19,12 @@ multiplicative perfection homeomorphically with the perfection of the discrete q
 that quotient has characteristic `p`. The inverse is continuous because its zeroth coordinate,
 the Teichmüller map, is determined modulo `I ^ (n + 1)` by the `n`-th coordinate.
 
-This is the topological comparison used to identify integral tilts with inverse limits of
+For positive `f`, resampling identifies the perfection for `p` homeomorphically with the perfection
+for `p ^ f` (`Perfection.powIndexHomeomorph`). Topological nilpotence in the perfection of a ring of
+characteristic `p` is detected by the zeroth coordinate
+(`Perfection.isTopologicallyNilpotent_iff_coeff_zero`).
+
+The comparison with the residue ring is used to identify integral tilts with inverse limits of
 residue rings. The algebraic equivalence and its approximation estimate are Mathlib's
 `Perfection.quotientMulEquiv` and `Perfection.teichmuller₀_sModEq`.
 
@@ -69,6 +76,30 @@ theorem continuous_coeffMonoidHom (n : ℕ) : Continuous (coeffMonoidHom M p n) 
 theorem continuous_pthRootMonoidHom : Continuous (pthRootMonoidHom M p) :=
   continuous_iff.mpr fun n ↦ continuous_coeffMonoidHom (n + 1)
 
+/-- Resampling a compatible system of `p`-power roots at the multiples of a positive index `f` is
+a homeomorphism from the perfection for `p` to the perfection for `p ^ f`. -/
+def powIndexHomeomorph [ContinuousMul M] {f : ℕ} (hf : f ≠ 0) :
+    Perfection M p ≃ₜ Perfection M (p ^ f) where
+  toEquiv := (powIndexEquiv hf).toEquiv
+  continuous_toFun := continuous_iff.mpr fun n ↦
+    (continuous_coeffMonoidHom (n * f)).congr fun x ↦ (coeffMonoidHom_powIndexEquiv hf x n).symm
+  continuous_invFun := continuous_iff.mpr fun n ↦
+    ((continuous_coeffMonoidHom (p := p ^ f) n).pow (p ^ (n * (f - 1)))).congr fun x ↦
+      (coeffMonoidHom_powIndexEquiv_symm hf x n).symm
+
+@[simp]
+theorem powIndexHomeomorph_apply [ContinuousMul M] {f : ℕ} (hf : f ≠ 0) (x : Perfection M p) :
+    powIndexHomeomorph hf x = powIndexEquiv hf x := by
+  -- The underlying equivalence of `powIndexHomeomorph` is by definition `powIndexEquiv`.
+  rw [powIndexHomeomorph]
+  rfl
+
+@[simp]
+theorem powIndexHomeomorph_symm_apply [ContinuousMul M] {f : ℕ} (hf : f ≠ 0)
+    (x : Perfection M (p ^ f)) : (powIndexHomeomorph hf).symm x = (powIndexEquiv hf).symm x :=
+  (powIndexHomeomorph hf).symm_apply_eq.2 <| by
+    rw [powIndexHomeomorph_apply, MulEquiv.apply_symm_apply]
+
 end CommMonoid
 
 section CommSemiring
@@ -84,6 +115,19 @@ theorem continuous_coeff (n : ℕ) : Continuous (coeff R p n) :=
 @[continuity, fun_prop]
 theorem continuous_pthRoot : Continuous (pthRoot R p) :=
   continuous_pthRootMonoidHom
+
+/-- An element of the perfection is topologically nilpotent for the inverse-limit topology exactly
+when its zeroth coordinate is topologically nilpotent. -/
+theorem isTopologicallyNilpotent_iff_coeff_zero [SeparatelyContinuousMul R]
+    {x : Perfection R p} :
+    IsTopologicallyNilpotent x ↔ IsTopologicallyNilpotent (coeff R p 0 x) := by
+  refine ⟨fun hx ↦ hx.map (continuous_coeff 0), fun hx ↦ ?_⟩
+  refine isEmbedding_val.tendsto_nhds_iff.2 (tendsto_pi_nhds.2 fun n ↦ ?_)
+  have hn : IsTopologicallyNilpotent (coeff R p n x) := by
+    rwa [← isTopologicallyNilpotent_pow_iff (pow_ne_zero n (Fact.out : p.Prime).ne_zero),
+      ← coeffMonoidHom_eq_coeff, coeffMonoidHom_pow_p_pow_self]
+  -- The `n`-th entry of the sequence underlying `x ^ k` is by definition `coeff R p n (x ^ k)`.
+  exact Tendsto.congr (fun k ↦ (map_pow (coeff R p n) x k).symm) hn
 
 end CommSemiring
 
