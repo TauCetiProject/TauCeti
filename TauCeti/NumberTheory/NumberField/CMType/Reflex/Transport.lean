@@ -11,8 +11,8 @@ import TauCeti.FieldTheory.IsAlgClosed.AlgebraicEmbedding
 /-!
 # Transport of reflexive closures
 
-The intersection of the reflex fields of all CM types shrinks on extending a number field,
-so isomorphic fields have the same intersection in ℂ. For CM fields this intersection is
+For commutative rings with finitely many maps to ℂ, a ring homomorphism gives a reverse
+inclusion of intersections of reflex fields. For CM fields this intersection is
 stable under every automorphism of ℂ. Thus an isomorphism of CM fields lifts to their
 reflexive closures for *any* pair of complex embeddings. The lift need not be unique.
 
@@ -26,23 +26,23 @@ public section
 
 open NumberField TauCeti.NumberField TauCeti.CMType
 
-variable {F F' : Type*} [Field F] [NumberField F] [Field F'] [NumberField F']
+variable {E E' : Type*} [CommRing E] [CommRing E']
+  [_root_.Finite (E →+* ℂ)] [_root_.Finite (E' →+* ℂ)]
 
-/-- Every reflex field of the smaller number field also occurs among those of the larger
-field, so the intersection for the larger field is contained in that for the smaller. -/
-theorem RingHom.reflexIntersection_le (f : F →+* F') :
-    reflexIntersection F' ≤ reflexIntersection F := by
-  let := f.toAlgebra
-  refine le_reflexIntersection_iff.mpr fun Φ ↦ ?_
-  simpa only [reflexField_induced] using
-    reflexIntersection_le_reflexField (Φ.induced (algebraMap F F'))
+/-- Inducing each CM type along a ring homomorphism gives the reverse inclusion
+of intersections of reflex fields. -/
+theorem RingHom.reflexIntersection_le (f : E →+* E') :
+    reflexIntersection E' ≤ reflexIntersection E :=
+  le_reflexIntersection_iff.mpr fun Φ ↦
+    (reflexIntersection_le_reflexField (Φ.induced f)).trans (Φ.reflexField_induced_le f)
 
-/-- Isomorphic number fields have the same intersection of reflex fields in ℂ. -/
-theorem RingEquiv.reflexIntersection_eq (e : F ≃+* F') :
-    reflexIntersection F = reflexIntersection F' :=
+/-- Isomorphic rings have the same intersection of reflex fields in ℂ. -/
+theorem RingEquiv.reflexIntersection_eq (e : E ≃+* E') :
+    reflexIntersection E = reflexIntersection E' :=
   le_antisymm e.symm.toRingHom.reflexIntersection_le e.toRingHom.reflexIntersection_le
 
-variable [StarCompCommute F] {τ : F →+* ℂ} {τ' : F' →+* ℂ}
+variable {F F' : Type*} [Field F] [NumberField F] [Field F'] [NumberField F']
+  [StarCompCommute F] {τ : F →+* ℂ} {τ' : F' →+* ℂ}
 
 /-- An automorphism of ℂ inducing an isomorphism of embedded fields carries one
 reflexive closure onto the other. -/

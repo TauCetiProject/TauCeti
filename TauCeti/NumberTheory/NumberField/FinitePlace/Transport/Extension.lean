@@ -41,7 +41,7 @@ theorem liesOver_equivOfRingEquiv_iff :
       (equivOfRingEquiv (RingOfIntegers.mapRingEquiv i) v).asIdeal ↔
         w.asIdeal.LiesOver v.asIdeal := by
   rw [asIdeal_equivOfRingEquiv, asIdeal_equivOfRingEquiv]
-  exact Ideal.liesOver_map_ringEquiv_iff _ _ (algebraMap_comp_mapRingEquiv i j h)
+  exact w.asIdeal.liesOver_map_ringEquiv_iff v.asIdeal _ _ (algebraMap_comp_mapRingEquiv i j h)
 
 variable [NumberField K] [NumberField L] [NumberField K'] [NumberField L']
 
@@ -60,7 +60,7 @@ theorem adicCompletionCongr_algebraMap_of_liesOver [w.asIdeal.LiesOver v.asIdeal
         (adicCompletionCongr v v' i (i.valuation_equivOfRingEquiv v) a) := by
   extract_lets
   rw [algebraMap_adicCompletionExtensionAlgebra, algebraMap_adicCompletionExtensionAlgebra]
-  exact adicCompletionCongr_adicCompletionExtension i j h
+  exact v.adicCompletionCongr_adicCompletionExtension i j h
     (i.valuation_equivOfRingEquiv v) (j.valuation_equivOfRingEquiv w) a
 
 end RingEquiv

@@ -31,7 +31,7 @@ open NumberField TauCeti.NumberField TauCeti.CMType
 namespace Ideal
 
 variable {F F' : Type*} [Field F] [NumberField F] [StarCompCommute F]
-  [Field F'] [NumberField F'] {v : Ideal (𝓞 (maximalRealSubfield F))}
+  [Field F'] [NumberField F'] (v : Ideal (𝓞 (maximalRealSubfield F)))
 
 /-- An isomorphism of CM fields transports very special inert primes, for arbitrary
 complex embeddings of the two fields. -/
@@ -41,7 +41,7 @@ theorem isVerySpecialInert_map_ringEquiv_iff (e : F ≃+* F') (τ : F →+* ℂ)
       v.IsVerySpecialInert τ := by
   obtain ⟨f, hf⟩ := e.exists_maximalRealSubfield_reflexiveClosure_equiv τ τ'
   have h := RingEquiv.algebraMap_comp_mapRingEquiv e.maximalRealSubfieldCongr f hf
-  have hcard := ncard_primesOver_map_ringEquiv _ _ h v
+  have hcard := v.ncard_primesOver_map_ringEquiv _ _ h
   have hdeg := Algebra.finrank_eq_of_equiv_equiv (RingOfIntegers.mapRingEquiv
     e.maximalRealSubfieldCongr) (RingOfIntegers.mapRingEquiv f) h
   have hs := isSpecialInert_map_ringEquiv_iff (v := v) e.maximalRealSubfieldCongr e
@@ -57,6 +57,6 @@ theorem isVerySpecialInert_congr (τ τ' : F →+* ℂ) :
     v.IsVerySpecialInert τ ↔ v.IsVerySpecialInert τ' := by
   simpa only [RingEquiv.maximalRealSubfieldCongr_refl, RingOfIntegers.mapRingEquiv_refl,
     RingEquiv.toRingHom_refl, map_id] using
-      isVerySpecialInert_map_ringEquiv_iff (v := v) (RingEquiv.refl F) τ' τ
+      v.isVerySpecialInert_map_ringEquiv_iff (RingEquiv.refl F) τ' τ
 
 end Ideal

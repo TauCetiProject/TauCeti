@@ -31,7 +31,7 @@ variable {R B R' B' : Type*}
   [Field L'] [Algebra B' L'] [IsFractionRing B' L']
   [Algebra K L] [Algebra R L] [IsScalarTower R K L] [IsScalarTower R B L]
   [Algebra K' L'] [Algebra R' L'] [IsScalarTower R' K' L'] [IsScalarTower R' B' L']
-  {v : HeightOneSpectrum R} {w : HeightOneSpectrum B} [w.asIdeal.LiesOver v.asIdeal]
+  (v : HeightOneSpectrum R) {w : HeightOneSpectrum B} [w.asIdeal.LiesOver v.asIdeal]
   {v' : HeightOneSpectrum R'} {w' : HeightOneSpectrum B'} [w'.asIdeal.LiesOver v'.asIdeal]
 
 /-- The square of embeddings `K → L`, `K' → L'` and compatible field isomorphisms

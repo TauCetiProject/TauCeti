@@ -82,7 +82,7 @@ theorem under_comap_mapRingEquiv_symm (eK : K ≃+* K') (eL : L ≃+* L')
     (Q.comap ((NumberField.RingOfIntegers.mapRingEquiv eL).symm : 𝓞 L' →+* 𝓞 L)).under (𝓞 K') =
       (Q.under (𝓞 K)).map (NumberField.RingOfIntegers.mapRingEquiv eK : 𝓞 K →+* 𝓞 K') := by
   rw [Ideal.comap_symm]
-  exact ((Ideal.liesOver_map_ringEquiv_iff _ _ (algebraMap_comp_mapRingEquiv eK eL he)).mpr
+  exact ((Q.liesOver_map_ringEquiv_iff _ _ _ (algebraMap_comp_mapRingEquiv eK eL he)).mpr
     (Ideal.over_under Q)).over.symm
 
 end RingEquiv
