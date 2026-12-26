@@ -8,8 +8,8 @@ module
 public import TauCeti.RingTheory.Huber.StandardEtale.Basic
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Pair
 import TauCeti.RingTheory.Huber.LocalizationTopology.FiniteType
+import TauCeti.RingTheory.Huber.LocalizationTopology.Quotient
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.GaussValuation
-import TauCeti.Topology.Algebra.IsUniformGroup.Quotient
 
 /-!
 # Rational localisations have standard étale presentations
@@ -104,119 +104,20 @@ private theorem rationalEval_X (i : Fin n) :
   have _ := isHuberRing_completion_locTopology P T t S hden
   simp [rationalEval, tateSeriesPair.toRingHom_evalHom, tateSeries.X_eq_weightedX, coe_weightedX]
 
+open scoped Pointwise in
 omit [IsUniformAddGroup A] [CompleteSpace A] [T2Space A] in
-private theorem toCompletionLoc_mul_rationalEval_X (i : Fin n) :
-    letI := locUniformSpace P T t S hden
-    letI := isUniformAddGroup_locUniformSpace P T t S hden
-    letI := isTopologicalRing_locUniformSpace P T t S hden
-    letI := isHuberRing_completion_locTopology P T t S hden
-    toCompletionLoc P T t S hden t *
-        (rationalEval P U hP T t S hden s hs).toRingHom (tateSeries.X n A i) =
-      toCompletionLoc P T t S hden (s i) := by
-  let _ := locUniformSpace P T t S hden
-  have _ := isUniformAddGroup_locUniformSpace P T t S hden
-  have _ := isTopologicalRing_locUniformSpace P T t S hden
-  have _ := isHuberRing_completion_locTopology P T t S hden
-  rw [rationalEval_X, toCompletionLoc_apply, toCompletionLoc_apply, ← Completion.coe_mul,
-    algebraMap_mul_divBy]
-
-omit [IsUniformAddGroup A] [CompleteSpace A] [T2Space A] in
-private theorem rationalIdeal_le_ker :
-    letI := locUniformSpace P T t S hden
-    letI := isUniformAddGroup_locUniformSpace P T t S hden
-    letI := isTopologicalRing_locUniformSpace P T t S hden
-    letI := isHuberRing_completion_locTopology P T t S hden
-    rationalIdeal t s ≤ RingHom.ker (rationalEval P U hP T t S hden s hs).toRingHom := by
-  let _ := locUniformSpace P T t S hden
-  have _ := isUniformAddGroup_locUniformSpace P T t S hden
-  have _ := isTopologicalRing_locUniformSpace P T t S hden
-  have _ := isHuberRing_completion_locTopology P T t S hden
-  refine Ideal.closure_le_ker_of_continuous
-    (rationalEval P U hP T t S hden s hs).continuous_toRingHom
-    (Ideal.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ RingHom.mem_ker.mpr ?_))
-  rw [map_sub, map_mul, rationalEval_algebraMap, rationalEval_algebraMap,
-    toCompletionLoc_mul_rationalEval_X, sub_self]
-
-omit [IsUniformAddGroup A] [CompleteSpace A] [T2Space A] in
-include U hT hϖ hc in
-/-- In `A⟨T⟩ / I` the denominator `t` is a unit and the fractions `a / t`, `a ∈ T`, are power
-bounded. -/
-private theorem exists_unit_quotient_rationalIdeal :
-    letI m := (Ideal.Quotient.mk (rationalIdeal t s)).comp (algebraMap A (tateSeries n A))
-    ∃ u : (tateSeries n A ⧸ rationalIdeal t s)ˣ,
-      (u : tateSeries n A ⧸ rationalIdeal t s) = m t ∧ ∀ a ∈ T, IsPowerBounded (m a * ↑u⁻¹) := by
-  have : IsClosed (rationalIdeal t s : Set (tateSeries n A)) := isClosed_closure
-  let W := (tateSeriesPair n A U).quotient (rationalIdeal t s)
-  let m := Ideal.Quotient.mk (rationalIdeal t s)
-  let mC : A →+* tateSeries n A ⧸ rationalIdeal t s := m.comp (algebraMap A (tateSeries n A))
-  have hmF : ∀ i, mC t * m (tateSeries.X n A i) = mC (s i) := fun i ↦ by
-    have h : m (rationalEquation t s i) = 0 :=
-      Ideal.Quotient.eq_zero_iff_mem.mpr (subset_closure (Ideal.subset_span ⟨i, rfl⟩))
-    simpa [mC, map_sub, map_mul, sub_eq_zero] using h
-  have hunit : IsUnit (mC t) := by
-    have hu : IsUnit (mC (ϖ ^ c)) := (hϖ.isUnit.pow c).map mC
-    rw [← hc, ← hmF i₀] at hu
-    exact isUnit_of_mul_isUnit_left hu
-  refine ⟨hunit.unit, hunit.unit_spec, fun a ha ↦ ?_⟩
-  obtain ⟨i, rfl⟩ := hT a ha
-  have h : mC (s i) * ↑hunit.unit⁻¹ = m (tateSeries.X n A i) := by
-    rw [← hmF i, mul_comm (mC t), mul_assoc, hunit.mul_val_inv, mul_one]
-  have hX : m (tateSeries.X n A i) ∈ W.plus := by
-    have hXi := Pair.Hom.map_mem_plus ((tateSeriesPair n A U).quotientHom (rationalIdeal t s))
-      (tateSeries.X n A i) (by
-        simpa only [Pair.weighted_plus_one_weight] using tateSeries.X_mem_tateSeriesPlus U.plus i)
-    simpa only [Pair.Hom.toRingHom_quotientHom] using hXi
-  exact h.symm ▸ W.isRingOfIntegralElements.isPowerBounded_of_mem hX
-
-omit [T2Space A] in
-include hT hϖ hc in
-/-- The inverse `A⟨s/t⟩ → A⟨T⟩ / I` of the evaluation morphism. -/
-private theorem exists_rationalEval_inverse :
-    letI := locUniformSpace P T t S hden
-    letI := isUniformAddGroup_locUniformSpace P T t S hden
-    letI := isTopologicalRing_locUniformSpace P T t S hden
-    letI := isHuberRing_completion_locTopology P T t S hden
-    ∃ ψ : Completion S →+* tateSeries n A ⧸ rationalIdeal t s, Continuous ψ ∧
-      (∀ a, ψ (toCompletionLoc P T t S hden a) =
-        Ideal.Quotient.mk (rationalIdeal t s) (algebraMap A (tateSeries n A) a)) ∧
-      ψ.comp (rationalEval P U hP T t S hden s hs).toRingHom =
-        Ideal.Quotient.mk (rationalIdeal t s) := by
-  let _ := locUniformSpace P T t S hden
-  have _ := isUniformAddGroup_locUniformSpace P T t S hden
-  have _ := isTopologicalRing_locUniformSpace P T t S hden
-  have _ := isHuberRing_completion_locTopology P T t S hden
-  have : IsClosed (rationalIdeal t s : Set (tateSeries n A)) := isClosed_closure
-  let _ : UniformSpace (tateSeries n A ⧸ rationalIdeal t s) :=
-    IsTopologicalAddGroup.rightUniformSpace _
-  have _ : IsUniformAddGroup (tateSeries n A ⧸ rationalIdeal t s) :=
-    isUniformAddGroup_of_addCommGroup
-  have _ : CompleteSpace (tateSeries n A ⧸ rationalIdeal t s) :=
-    (QuotientRing.isOpenQuotientMap_mk (rationalIdeal t s)).completeSpace
-  let m := Ideal.Quotient.mk (rationalIdeal t s)
-  have hm : Continuous m := continuous_quotient_mk'
-  have hmC : Continuous (m.comp (algebraMap A (tateSeries n A))) := by
-    refine hm.comp ?_
-    rw [algebraMap_weightedRestrictedSubring]
-    exact continuous_weightedC isWeightFamily_one_weight
-  obtain ⟨u, hu, hpow⟩ := exists_unit_quotient_rationalIdeal U T t s hT hϖ hc
-  obtain ⟨ψ, ⟨hψ, hψφ⟩, -⟩ := existsUnique_continuous_ringHom_completion_locTopology
-    P T t S hden hmC.continuousAt (hu ▸ u.isUnit) (by
-      intro a ha
-      convert hpow a ha
-      exact Units.ext hu.symm)
-  have hψC : ∀ a, ψ (toCompletionLoc P T t S hden a) = m (algebraMap A (tateSeries n A) a) :=
-    fun a ↦ RingHom.congr_fun hψφ a
-  refine ⟨ψ, hψ, hψC, weightedRestrictedSubring_ringHom_ext_of_continuous
-    isWeightFamily_one_weight
-    (hψ.comp (rationalEval P U hP T t S hden s hs).continuous_toRingHom) hm
-    (fun a ↦ ?_) fun i ↦ ?_⟩
-  · rw [← algebraMap_weightedRestrictedSubring, RingHom.comp_apply, rationalEval_algebraMap, hψC]
-  · rw [← tateSeries.X_eq_weightedX, RingHom.comp_apply]
-    apply (hu ▸ u.isUnit : IsUnit (m (algebraMap A (tateSeries n A) t))).mul_left_cancel
-    rw [RingHom.comp_apply, ← hψC t, ← map_mul, toCompletionLoc_mul_rationalEval_X,
-      hψC, hψC, ← map_mul, eq_comm,
-      Ideal.Quotient.mk_eq_mk_iff_sub_mem]
-    exact subset_closure (Ideal.subset_span ⟨i, rfl⟩)
+/-- `rationalIdeal` is the closure of the relation ideal of `A⟨s/t⟩`, whose generators are
+`sᵢ - t Tᵢ`. -/
+private theorem closure_rationalRelationIdeal :
+    (rationalRelationIdeal s t).closure = rationalIdeal t s := by
+  have h : (Set.range fun i ↦ weightedC _ isWeightFamily_one_weight (s i) -
+      weightedC _ isWeightFamily_one_weight t * weightedX _ isWeightFamily_one_weight i) =
+      -Set.range (rationalEquation t s) := by
+    refine (congrArg Set.range (funext fun i ↦ ?_)).trans Set.neg_range.symm
+    simp only [rationalEquation, neg_sub, algebraMap_weightedRestrictedSubring,
+      tateSeries.X_eq_weightedX]
+  rw [rationalIdeal, rationalRelationIdeal_def, h]
+  exact congrArg Ideal.closure (Submodule.span_neg _)
 
 omit [T2Space A] in
 include hT hϖ hc in
@@ -232,29 +133,19 @@ private theorem isOpenQuotientMap_rationalEval_and_ker :
   have _ := isUniformAddGroup_locUniformSpace P T t S hden
   have _ := isTopologicalRing_locUniformSpace P T t S hden
   have _ := isHuberRing_completion_locTopology P T t S hden
-  obtain ⟨ψ, hψ, hψC, hψπ⟩ := exists_rationalEval_inverse P U hP T t S hden s hs hT hϖ hc
-  let π := (rationalEval P U hP T t S hden s hs).toRingHom
-  have hπ : Continuous π := (rationalEval P U hP T t S hden s hs).continuous_toRingHom
-  have hIπ : ∀ x ∈ rationalIdeal t s, π x = 0 := fun x hx ↦
-    RingHom.mem_ker.mp (rationalIdeal_le_ker P U hP T t S hden s hs hx)
-  let π' := Ideal.Quotient.lift (rationalIdeal t s) π hIπ
-  have hπ' : Continuous π' := Ideal.Quotient.continuous_lift (rationalIdeal t s) hπ hIπ
-  have hπ'ψ : π'.comp ψ = RingHom.id _ := by
-    refine eq_id_of_comp_toCompletionLoc_eq_self P T t S hden _ (hπ'.comp hψ)
-      (RingHom.ext fun a ↦ ?_)
-    simp only [RingHom.comp_apply, hψC, π', Ideal.Quotient.lift_mk, π, rationalEval_algebraMap]
-  have hψπ' : ψ.comp π' = RingHom.id _ := Ideal.Quotient.ringHom_ext hψπ
-  let e : (tateSeries n A ⧸ rationalIdeal t s) ≃ₜ Completion S :=
-    { toFun := π'
-      invFun := ψ
-      left_inv := RingHom.congr_fun hψπ'
-      right_inv := RingHom.congr_fun hπ'ψ
-      continuous_toFun := hπ'
-      continuous_invFun := hψ }
-  refine ⟨AddMonoidHom.isOpenQuotientMap_of_isQuotientMap (φ := π)
-    (e.isQuotientMap.comp (QuotientRing.isOpenQuotientMap_mk _).isQuotientMap),
-    le_antisymm (fun x hx ↦ ?_) (rationalIdeal_le_ker P U hP T t S hden s hs)⟩
-  rw [← Ideal.Quotient.eq_zero_iff_mem, ← hψπ, RingHom.comp_apply, RingHom.mem_ker.mp hx, map_zero]
+  have hspan : Ideal.span (insert t (T : Set A)) = ⊤ :=
+    Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Set.mem_insert_of_mem t (hs i₀)))
+      (hc ▸ hϖ.isUnit.pow c)
+  have hφ := (rationalEval P U hP T t S hden s hs).continuous_toRingHom
+  have hC (a : A) := (congrArg (rationalEval P U hP T t S hden s hs).toRingHom
+    (RingHom.congr_fun (algebraMap_weightedRestrictedSubring _ _) a).symm).trans
+      (rationalEval_algebraMap P U hP T t S hden s hs a)
+  have hX (i : Fin n) := (congrArg (rationalEval P U hP T t S hden s hs).toRingHom
+    (tateSeries.X_eq_weightedX i).symm).trans (rationalEval_X P U hP T t S hden s hs i)
+  have hsplit : ∀ a ∈ (T : Set A), a = t ∨ a ∈ Set.range s := fun a ha ↦ Or.inr (hT a ha)
+  exact ⟨isOpenQuotientMap_of_rationalRelationIdeal P T t S hden s hs hsplit hspan _ hφ hC hX,
+    (ker_eq_closure_rationalRelationIdeal P T t S hden s hs hsplit hspan _ hφ hC hX).trans
+      (closure_rationalRelationIdeal t s)⟩
 
 omit [T2Space A] in
 include hT hϖ hc in
