@@ -39,6 +39,8 @@ Bessel group** `R(𝔸) ⊆ G(s)`: the `g` whose rational coordinates `x g x⁻�
   depends continuously on them.
 * `TauCeti.FramedHermitianSpace.continuous_infiniteGradedCoords`, `continuous_finiteGradedCoords`:
   the coordinates are continuous; `isClosed_besselGroup`: `R(𝔸)` is closed in `G(s)`.
+* `TauCeti.FramedHermitianSpace.besselGroup_eq_top_of_eq_zero`: for a grading with an empty string,
+  `R(𝔸)` is all of `G(s)`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_mem_besselGroup_iff`,
   `TauCeti.FramedHermitianSpace.mem_besselRationalPoints_iff`: `x⁻¹ γ x ∈ R(𝔸)` exactly when
   `γ`, read in `Y`, lies in the Bessel group over `E`; so `R(E)` is the image of that group.
@@ -209,6 +211,13 @@ Gram matrix over the infinite and over the finite adeles. -/
       V.finiteGradedCoords Y g ∈ gradedBesselGroup X m _ :=
   -- `besselGroup` is by definition the intersection of the two preimages.
   Iff.rfl
+
+/-- For a grading with an empty string (`m = 0`) the adelic Bessel group `R(𝔸)` is all of
+`G(s)`. -/
+theorem besselGroup_eq_top_of_eq_zero (hm : m = 0) : V.besselGroup Y = ⊤ :=
+  (Subgroup.eq_top_iff' _).mpr fun _ ↦ by
+    simp only [mem_besselGroup_iff, gradedBesselGroup_eq_top_of_eq_zero hm, Subgroup.mem_top,
+      and_self]
 
 /-- The rational points of `R(𝔸)` are rational points of `G(s)`. -/
 theorem besselRationalPoints_le_rationalPoints : V.besselRationalPoints Y ≤ V.rationalPoints :=

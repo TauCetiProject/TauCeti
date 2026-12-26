@@ -8,11 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Isogeny.Fiber
 public import TauCeti.AlgebraicGeometry.AbelianScheme.MulBy
-public import TauCeti.AlgebraicGeometry.LineBundle.Ample
-public import TauCeti.AlgebraicGeometry.LineBundle.ParallelogramLaw
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
-import TauCeti.AlgebraicGeometry.LineBundle.ParallelogramLaw.Finite
 
 /-!
 # Finite endomorphisms of abelian schemes are isogenies
@@ -26,12 +23,11 @@ Since `A` is proper over `S`, so is `f`, and `f` is finite as soon as some compo
 a morphism of schemes `g` is locally quasi-finite (Zariski's main theorem,
 `AlgebraicGeometry.IsFinite.of_isProper_of_locallyQuasiFinite`).
 
-When `A` carries an ample class with the parallelogram law, multiplication by every nonzero
-integer is finite
-(`TauCeti.AlgebraicGeometry.LineBundleClass.ParallelogramLaw.isFinite_zpow_id_left_of_isAmple`), in
-every characteristic. So every endomorphism `f` that divides a nonzero integer `n`, in the sense
-that `f ≫ g = [n]` for some `g`, is an isogeny. This applies to multiplication by a nonzero
-element `a` of the ring of integers of a number field acting on `A`, since `a` divides its norm.
+Multiplication by every nonzero integer is finite, in every residue characteristic
+(`TauCeti.AlgebraicGeometry.AbelianScheme.isFinite_mulBy_left`). So every endomorphism `f` that
+divides a nonzero integer `n`, in the sense that `f ≫ g = [n]` for some `g`, is an isogeny. This
+applies to multiplication by a nonzero element `a` of the ring of integers of a number field
+acting on `A`, since `a` divides its norm.
 
 ## Main results
 
@@ -39,9 +35,8 @@ element `a` of the ring of integers of a number field acting on `A`, since `a` d
   abelian scheme is an isogeny.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.isIsogeny_of_locallyQuasiFinite_comp`: an endomorphism
   `f` with `f ≫ g` locally quasi-finite for some morphism of schemes `g` is an isogeny.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.isIsogeny_of_comp_eq_mulBy`: on an abelian scheme with an
-  ample class with the parallelogram law, an endomorphism dividing a nonzero integer is an
-  isogeny.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.isIsogeny_of_comp_eq_mulBy`: an endomorphism dividing
+  a nonzero integer is an isogeny.
 
 ## References
 
@@ -91,15 +86,13 @@ theorem isIsogeny_of_locallyQuasiFinite_comp (f : A ⟶ A) {X : Scheme.{u}} (g :
   have : IsFinite (toOverHom f).left := IsFinite.of_isProper_of_locallyQuasiFinite _
   exact isIsogeny_of_isFinite f
 
-/-- On an abelian scheme carrying an ample class with the parallelogram law, an endomorphism `f`
-with `f ≫ g = [n]` for some morphism `g` over the base and some integer `n ≠ 0` is an isogeny. -/
-theorem isIsogeny_of_comp_eq_mulBy {c : LineBundleClass A.toScheme}
-    (hc : LineBundleClass.ParallelogramLaw c) (hample : c.IsAmple) (f : A ⟶ A)
-    (g : A.toOver ⟶ A.toOver) {n : ℤ} (hn : n ≠ 0) (h : toOverHom f ≫ g = A.mulBy n) :
-    IsIsogeny f := by
+/-- An endomorphism `f` of an abelian scheme with `f ≫ g = [n]` for some morphism `g` over the
+base and some integer `n ≠ 0` is an isogeny, in every residue characteristic. -/
+theorem isIsogeny_of_comp_eq_mulBy (f : A ⟶ A) (g : A.toOver ⟶ A.toOver) {n : ℤ} (hn : n ≠ 0)
+    (h : toOverHom f ≫ g = A.mulBy n) : IsIsogeny f := by
   have : IsFinite ((toOverHom f).left ≫ g.left) := by
-    rw [← Over.comp_left, h, mulBy_eq_zpow]
-    exact hc.isFinite_zpow_id_left_of_isAmple hample hn
+    rw [← Over.comp_left, h]
+    exact isFinite_mulBy_left (.inl hn)
   exact isIsogeny_of_locallyQuasiFinite_comp f g.left
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

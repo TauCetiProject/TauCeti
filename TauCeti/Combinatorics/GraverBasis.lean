@@ -7,16 +7,25 @@ module
 
 public import Mathlib.Algebra.Group.Support
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.LinearIndependent.Defs
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.WellQuasiOrder
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Data.Int.GCD
+import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.GCDMonoid.Finset
+import TauCeti.Algebra.Order.Ring.Basic
+import TauCeti.Algebra.Order.BigOperators.Group.Multiset
 import TauCeti.Data.Int.ToNat
+import TauCeti.LinearAlgebra.LinearIndependent.Basic
+import TauCeti.LinearAlgebra.Submodule.Pi.SupportReduction
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
-# The conformal order, Graver bases and circuits
+# The conformal order, Graver bases, circuits and test sets
 
 For an integer matrix `A` with columns indexed by a finite type `ι`, a *move* of `A` is a vector
 `m : ι → ℤ` with `A *ᵥ m = 0`. A vector `h` is *conformal* to `g`, written `h ⊑ g` in the
@@ -34,6 +43,13 @@ positive and negative parts embeds the Graver basis as an antichain of the well-
 `ℕ^ι × ℕ^ι`. It also proves that every circuit is a Graver element, by showing first that the
 moves supported inside the support of a circuit are its integer multiples.
 
+A *test set* of `A` is a set of vectors that contains an improving move for every feasible point
+`u ≤ a` that is not optimal in an integer program: minimise a real linear cost over the points
+`v ∈ ℕ^ι` with `A v = A u` and `v ≤ a`. The Graver basis is the least test set. It is one because
+the move from `u` to a better point is a conformal sum of Graver elements, one of which must lower
+the cost. It is the least because, for a Graver element `g`, the program with cost `g`, bound `|g|`
+and starting point `g⁺` has no other feasible point than `g⁺` and `g⁻`.
+
 ## Main definitions
 
 * `TauCeti.IsConformal h g`: `h` is conformal to `g`, that is `0 ≤ h j * g j` and
@@ -42,6 +58,8 @@ moves supported inside the support of a circuit are its integer multiples.
   the nonzero moves of `A`.
 * `Matrix.circuits A`: the nonzero moves of `A` of minimal support whose entries have no common
   divisor other than a unit.
+* `Matrix.IsTestSet A T`: the set `T` contains an improving move for every feasible point that is
+  not optimal in a bounded integer program with constraint matrix `A`.
 
 ## Main statements
 
@@ -54,8 +72,19 @@ moves supported inside the support of a circuit are its integer multiples.
   elements, each conformal to it.
 * `Matrix.exists_eq_smul_of_mem_circuits`: a move whose support lies in the support of a circuit
   `c` is an integer multiple of `c`.
+* `Matrix.linearIndepOn_col_of_mem_circuits`: the columns indexed by a proper subset of the support
+  of a circuit are linearly independent.
+* `Matrix.exists_mem_circuits_support_subset`: for every nonzero move `g` there is a circuit `c`
+  with support in the support of `g` and `0 ≤ c j * g j` for every `j`.
 * `Matrix.circuits_subset_graverBasis`: every circuit is a Graver element.
+* `Matrix.graverBasis_eq_circuits_of_forall_abs_le_one`: if the entries of all circuits are at most
+  `1` in absolute value, then every Graver element is a circuit.
 * `Matrix.circuits_finite`: an integer matrix has finitely many circuits.
+* `Matrix.IsTestSet.forall_dotProduct_le_iff`: a feasible point `u ≤ a` is optimal exactly when no
+  move of a given test set improves it.
+* `Matrix.isTestSet_iff_graverBasis_subset`: a set is a test set exactly when it contains the
+  Graver basis.
+* `Matrix.isLeast_graverBasis`: the Graver basis is the least test set.
 
 ## References
 
@@ -63,6 +92,10 @@ moves supported inside the support of a circuit are its integer multiples.
   **9** (1975), 207–226.
 * B. Sturmfels, *Gröbner Bases and Convex Polytopes*, University Lecture Series **8**, American
   Mathematical Society, 1996, Chapter 4.
+* B. Sturmfels, *Algebraic recipes for integer programming*, Trends in Optimization, Proc. Sympos.
+  Appl. Math. 61, Amer. Math. Soc., 2004, Theorem 3.4. The theorem is stated there for integer
+  costs; `Matrix.IsTestSet` allows real costs. As printed, its criterion for a point that is not
+  optimal omits the condition that the move has positive cost; `Matrix.IsTestSet` includes it.
 * M. Drton, B. Sturmfels and S. Sullivant, *Lectures on Algebraic Statistics*, Oberwolfach
   Seminars **39**, Birkhäuser, 2009, Section 1.3.
 -/
@@ -350,6 +383,45 @@ theorem mul_eq_mul_of_mem_circuits (hc : c ∈ A.circuits) (hA : A *ᵥ h = 0)
   simp only [Pi.smul_apply, smul_eq_mul]
   ring
 
+/-- The columns of `A` indexed by a proper subset of the support of a circuit of `A` are linearly
+independent over `ℤ`. -/
+theorem linearIndepOn_col_of_mem_circuits (hc : c ∈ A.circuits) {s : Set ι}
+    (hs : s ⊂ support c) : LinearIndepOn ℤ A.col s := by
+  refine Fintype.linearIndepOn_iff.2 fun l hl hl0 => congrFun <| by_contra fun hne => ?_
+  have hls : support l ⊆ s := support_subset_iff'.2 hl
+  have hA : A *ᵥ l = 0 := by simpa only [mulVec_eq_sum, op_smul_eq_smul, col_def] using hl0
+  exact hs.not_subset (support_eq_of_mem_circuits hc hne hA (hls.trans hs.subset) ▸ hls)
+
+/-- Every nonzero move `g` of `A` has a circuit `c` of `A` with support in the support of `g` and
+with the signs of `g`, in the weak sense `0 ≤ c j * g j` for every `j`. -/
+theorem exists_mem_circuits_support_subset (h0 : g ≠ 0) (hg : A *ᵥ g = 0) :
+    ∃ c ∈ A.circuits, support c ⊆ support g ∧ ∀ j, 0 ≤ c j * g j := by
+  -- Take such a move `y` of minimal support, and divide it by the gcd of its entries.
+  obtain ⟨y, ⟨hy0, hyA, hyg, hsgn⟩, hmin⟩ := exists_minimalFor_of_wellFoundedLT
+    (fun u : ι → ℤ => u ≠ 0 ∧ A *ᵥ u = 0 ∧ support u ⊆ support g ∧ ∀ j, 0 ≤ u j * g j) support
+    ⟨g, h0, hg, subset_rfl, fun j => mul_self_nonneg (g j)⟩
+  have hysupp : ∀ z, z ≠ 0 → A *ᵥ z = 0 → support z ⊆ support y → support z = support y := by
+    refine fun z hz0 hz hzy => by_contra fun hne => ?_
+    obtain ⟨w, hwA, hw0, hwy, hyw⟩ := Submodule.exists_mem_support_ssubset_mul_nonneg
+      (S := LinearMap.ker A.mulVecLin) (support y).toFinite (by simpa using hyA) hz0
+      (by simpa using hz) (hzy.ssubset_of_ne hne)
+    rw [LinearMap.mem_ker, mulVecLin_apply] at hwA
+    refine hwy.not_subset (hmin ⟨hw0, hwA, hwy.subset.trans hyg, fun j => ?_⟩ hwy.subset)
+    by_cases hyj : y j = 0
+    · simp [support_subset_iff'.1 hwy.subset j (notMem_support.2 hyj)]
+    · exact mul_nonneg_of_mul_nonneg_of_mul_nonneg ((hyw j).trans_eq (mul_comm _ _)) (hsgn j) hyj
+  obtain ⟨c, hyc, hc⟩ := Finset.univ.extract_gcd y
+    ((Function.ne_iff.1 hy0).imp fun i _ => Finset.mem_univ i)
+  have hd := Finset.Int.finsetGcd_nonneg.lt_of_ne' (Finset.gcd_univ_eq_zero_iff.not.2 hy0)
+  generalize Finset.univ.gcd y = d at hyc hd
+  obtain rfl : y = d • c := funext fun j => by
+    simpa only [Pi.smul_apply, smul_eq_mul] using hyc j (Finset.mem_univ j)
+  rw [support_const_smul_of_ne_zero d c hd.ne'] at hysupp hyg
+  rw [mulVec_smul, smul_eq_zero_iff_right hd.ne'] at hyA
+  exact ⟨c, mem_circuits.2 ⟨right_ne_zero_of_smul hy0, hyA, hysupp, fun e he =>
+    isUnit_of_dvd_one (hc ▸ Finset.dvd_gcd fun j _ => he j)⟩, hyg, fun j =>
+    nonneg_of_mul_nonneg_right (a := d) (by simpa [mul_assoc] using hsgn j) hd⟩
+
 /-- **Circuits are Graver elements.** Every circuit of an integer matrix lies in its Graver
 basis. -/
 theorem circuits_subset_graverBasis (A : Matrix κ ι ℤ) : A.circuits ⊆ A.graverBasis := by
@@ -372,8 +444,163 @@ theorem circuits_subset_graverBasis (A : Matrix κ ι ℤ) : A.circuits ⊆ A.gr
     omega
   rw [ht1, one_smul]
 
+/-- If the entries of every circuit of `A` are at most `1` in absolute value, then the Graver basis
+of `A` is its set of circuits. -/
+theorem graverBasis_eq_circuits_of_forall_abs_le_one (h : ∀ c ∈ A.circuits, ∀ j, |c j| ≤ 1) :
+    A.graverBasis = A.circuits := by
+  refine Set.Subset.antisymm (fun g hg => ?_) A.circuits_subset_graverBasis
+  obtain ⟨c, hc, hsupp, hsgn⟩ := exists_mem_circuits_support_subset
+    (ne_zero_of_mem_graverBasis hg) (mulVec_eq_zero_of_mem_graverBasis hg)
+  have hcg : IsConformal c g := isConformal_iff.2 fun j => ⟨hsgn j, by
+    by_cases hcj : c j = 0
+    · simp [hcj]
+    · exact (h c hc j).trans (Int.one_le_abs (mem_support.1 (hsupp (mem_support.2 hcj))))⟩
+  exact eq_of_isConformal_of_mem_graverBasis hg (ne_zero_of_mem_circuits hc)
+    (mulVec_eq_zero_of_mem_circuits hc) hcg ▸ hc
+
 /-- An integer matrix has finitely many circuits. -/
 theorem circuits_finite (A : Matrix κ ι ℤ) : A.circuits.Finite :=
   A.graverBasis_finite.subset A.circuits_subset_graverBasis
+
+/-! ### Test sets for integer programming -/
+
+/-- A set `T` of vectors is a *test set* of an integer matrix `A` if it improves every feasible
+point of a bounded integer program that is not optimal. Let `a : ι → ℕ` be a bound, `c : ι → ℝ` a
+cost, and let `u, v ≤ a` be points of `ℕ^ι` with `A v = A u` and `c ⬝ v < c ⬝ u`. Then some move
+`t ∈ T` of `A` satisfies `0 ≤ u - t ≤ a` and `c ⬝ t > 0`: the point `u - t` satisfies the
+constraints and has a smaller cost than `u`. -/
+def IsTestSet (A : Matrix κ ι ℤ) (T : Set (ι → ℤ)) : Prop :=
+  ∀ (a u v : ι → ℕ) (c : ι → ℝ), u ≤ a → v ≤ a →
+    A *ᵥ (fun j => (v j : ℤ)) = A *ᵥ (fun j => (u j : ℤ)) →
+    c ⬝ᵥ (fun j => (v j : ℝ)) < c ⬝ᵥ (fun j => (u j : ℝ)) →
+    ∃ t ∈ T, A *ᵥ t = 0 ∧ (∀ j, t j ≤ u j ∧ (u j : ℤ) - t j ≤ a j) ∧
+      0 < c ⬝ᵥ (fun j => (t j : ℝ))
+
+variable {T T' : Set (ι → ℤ)}
+
+/-- Unfolding of `Matrix.IsTestSet`. -/
+theorem isTestSet_iff : A.IsTestSet T ↔ ∀ (a u v : ι → ℕ) (c : ι → ℝ), u ≤ a → v ≤ a →
+    A *ᵥ (fun j => (v j : ℤ)) = A *ᵥ (fun j => (u j : ℤ)) →
+    c ⬝ᵥ (fun j => (v j : ℝ)) < c ⬝ᵥ (fun j => (u j : ℝ)) →
+    ∃ t ∈ T, A *ᵥ t = 0 ∧ (∀ j, t j ≤ u j ∧ (u j : ℤ) - t j ≤ a j) ∧
+      0 < c ⬝ᵥ (fun j => (t j : ℝ)) :=
+  Iff.rfl
+
+/-- A set that contains a test set is a test set. -/
+theorem IsTestSet.mono (hT : A.IsTestSet T) (h : T ⊆ T') : A.IsTestSet T' :=
+  fun a u v c hu hv hA hc =>
+    let ⟨t, ht, ht'⟩ := hT a u v c hu hv hA hc
+    ⟨t, h ht, ht'⟩
+
+/-- **The optimality criterion of a test set.** Let `T` be a test set of `A`. A point `u ≤ a` of
+`ℕ^ι` has the least cost among the points `v ≤ a` with `A v = A u` if and only if no move `t ∈ T`
+with `0 ≤ u - t ≤ a` has a positive cost. -/
+theorem IsTestSet.forall_dotProduct_le_iff (hT : A.IsTestSet T) {a u : ι → ℕ} (hu : u ≤ a)
+    (c : ι → ℝ) :
+    (∀ v ≤ a, A *ᵥ (fun j => (v j : ℤ)) = A *ᵥ (fun j => (u j : ℤ)) →
+        c ⬝ᵥ (fun j => (u j : ℝ)) ≤ c ⬝ᵥ (fun j => (v j : ℝ))) ↔
+      ∀ t ∈ T, A *ᵥ t = 0 → (∀ j, t j ≤ u j ∧ (u j : ℤ) - t j ≤ a j) →
+        c ⬝ᵥ (fun j => (t j : ℝ)) ≤ 0 := by
+  refine ⟨fun h t _ htA ht => ?_, fun h v hv hA => not_lt.1 fun hlt => ?_⟩
+  · have hw : (fun j => (((u j : ℤ) - t j).toNat : ℤ)) = (fun j => (u j : ℤ)) - t :=
+      funext fun j => by rw [Pi.sub_apply, Int.toNat_of_nonneg (sub_nonneg.2 (ht j).1)]
+    have := h (fun j => ((u j : ℤ) - t j).toNat) (fun j => Int.toNat_le.2 (ht j).2)
+      (by rw [hw, mulVec_sub, htA, sub_zero])
+    have hw' : (fun j => (((u j : ℤ) - t j).toNat : ℝ)) =
+        (fun j => (u j : ℝ)) - fun j => (t j : ℝ) :=
+      funext fun j => by
+        rw [Pi.sub_apply]
+        exact_mod_cast Int.toNat_of_nonneg (sub_nonneg.2 (ht j).1)
+    rw [hw', dotProduct_sub] at this
+    exact (le_sub_self_iff _).1 this
+  · obtain ⟨t, htT, htA, ht, hct⟩ := hT a u v c hu hv hA hlt
+    exact (h t htT htA ht).not_gt hct
+
+/-- The Graver basis is a test set. -/
+@[simp]
+theorem isTestSet_graverBasis (A : Matrix κ ι ℤ) : A.IsTestSet A.graverBasis := by
+  intro a u v c hu hv hA hc
+  -- Write the move `v - u` as a conformal sum of Graver elements; one of them lowers the cost.
+  obtain ⟨s, hs, hsum⟩ := exists_graverBasis_multiset_sum_eq (A := A)
+    (x := (fun j => (v j : ℤ)) - fun j => (u j : ℤ)) (by rw [mulVec_sub, hA, sub_self])
+  let φ : (ι → ℤ) →+ ℝ :=
+    (dotProductBilin ℝ ℝ c).toAddMonoidHom.comp ((Int.castAddHom ℝ).compLeft ι)
+  have hφ_apply (x : ι → ℤ) : φ x = c ⬝ᵥ fun j => (x j : ℝ) := by
+    simp only [φ, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
+      dotProductBilin_apply_apply]
+    exact congrArg _ (funext fun j => by simp)
+  have hφ : φ s.sum < 0 := by
+    rw [hsum, map_sub, hφ_apply, hφ_apply]
+    simpa only [Int.cast_natCast, sub_neg] using hc
+  rw [map_multiset_sum] at hφ
+  obtain ⟨_, hy, hgc⟩ := Multiset.exists_neg_of_sum_neg hφ
+  obtain ⟨g, hg, rfl⟩ := Multiset.mem_map.1 hy
+  have hneg := neg_mem_graverBasis_iff.2 (hs g hg).1
+  refine ⟨-g, hneg, mulVec_eq_zero_of_mem_graverBasis hneg, fun j => ?_, ?_⟩
+  · have := isConformal_iff_toNat_le.1 (hs g hg).2 j
+    have := hu j
+    have := hv j
+    simp only [Pi.sub_apply, Pi.neg_apply] at *
+    omega
+  · rw [← hφ_apply, map_neg]
+    exact neg_pos.2 hgc
+
+/-- Every test set contains the Graver basis. -/
+theorem IsTestSet.graverBasis_subset (hT : A.IsTestSet T) : A.graverBasis ⊆ T := by
+  intro g hg
+  -- With the cost `g` and the bound `|g|`, the point `g⁺` can only be improved to `g⁻`.
+  have hparts : (fun j => ((g j).toNat : ℤ)) - (fun j => ((-g j).toNat : ℤ)) = g :=
+    funext fun j => by rw [Pi.sub_apply, Int.toNat_sub_toNat_neg]
+  have hA : A *ᵥ (fun j => ((-g j).toNat : ℤ)) = A *ᵥ (fun j => ((g j).toNat : ℤ)) := by
+    rw [eq_comm, ← sub_eq_zero, ← mulVec_sub, hparts, mulVec_eq_zero_of_mem_graverBasis hg]
+  have hc : (fun j => (g j : ℝ)) ⬝ᵥ (fun j => ((-g j).toNat : ℝ)) <
+      (fun j => (g j : ℝ)) ⬝ᵥ (fun j => ((g j).toNat : ℝ)) := by
+    rw [← sub_pos, ← dotProduct_sub]
+    have : (fun j => ((g j).toNat : ℝ)) - (fun j => ((-g j).toNat : ℝ)) = fun j => (g j : ℝ) :=
+      funext fun j => by
+        rw [Pi.sub_apply]
+        exact_mod_cast Int.toNat_sub_toNat_neg (g j)
+    rw [this, dotProduct_self_pos_iff]
+    simpa only [ne_eq, funext_iff, Pi.zero_apply, Int.cast_eq_zero] using
+      ne_zero_of_mem_graverBasis hg
+  obtain ⟨t, htT, htA, ht, hct⟩ := hT (fun j => (g j).natAbs) (fun j => (g j).toNat)
+    (fun j => (-g j).toNat) (fun j => (g j : ℝ)) (fun j => Int.toNat_le.2 Int.le_natAbs)
+    (fun j => Int.toNat_le.2 (by simpa only [Int.natAbs_neg] using Int.le_natAbs (a := -g j)))
+    hA hc
+  have ht0 : t ≠ 0 := by
+    rintro rfl
+    simp at hct
+  rwa [← eq_of_isConformal_of_mem_graverBasis hg ht0 htA
+    (isConformal_iff_toNat_le.2 fun j => by have := ht j; omega)]
+
+/-- A set of vectors is a test set exactly when it contains the Graver basis. -/
+theorem isTestSet_iff_graverBasis_subset : A.IsTestSet T ↔ A.graverBasis ⊆ T :=
+  ⟨IsTestSet.graverBasis_subset, A.isTestSet_graverBasis.mono⟩
+
+/-- **The Graver basis is the least test set** (Graver, Sturmfels). The Graver basis of an integer
+matrix is a test set, and it is contained in every test set. -/
+theorem isLeast_graverBasis (A : Matrix κ ι ℤ) : IsLeast {T | A.IsTestSet T} A.graverBasis :=
+  ⟨A.isTestSet_graverBasis, fun _ hT => IsTestSet.graverBasis_subset hT⟩
+
+/-- The circuits are not a test set in general. For the matrix with rows `(1, 1, 1, 1)` and
+`(0, 1, 2, 3)`, the bound `(1, 1, 1, 1)` and the cost `(1, 0, 0, 0)`, the only move that improves
+`(1, 0, 0, 1)` is `(1, -1, -1, 1)`. It is not a circuit, because `(1, -2, 1, 0)` is a move of
+smaller support. -/
+example : ¬ (!![1, 1, 1, 1; 0, 1, 2, 3] : Matrix (Fin 2) (Fin 4) ℤ).IsTestSet
+    (circuits !![1, 1, 1, 1; 0, 1, 2, 3]) := by
+  intro h
+  obtain ⟨t, ht, hA, hb, hc⟩ := h ![1, 1, 1, 1] ![1, 0, 0, 1] ![0, 1, 1, 0] ![1, 0, 0, 0]
+    (by decide) (by decide) (by decide) (by simp [dotProduct, Fin.sum_univ_four])
+  have h0 : t 0 + t 1 + t 2 + t 3 = 0 := by
+    simpa [mulVec, dotProduct, Fin.sum_univ_four] using congrFun hA 0
+  have h1 : t 1 + 2 * t 2 + 3 * t 3 = 0 := by
+    simpa [mulVec, dotProduct, Fin.sum_univ_four] using congrFun hA 1
+  have hc0 : 0 < t 0 := by simpa [dotProduct, Fin.sum_univ_four] using hc
+  have b1 : t 1 ≤ 0 ∧ 0 - t 1 ≤ 1 := by simpa using hb 1
+  have b2 : t 2 ≤ 0 ∧ 0 - t 2 ≤ 1 := by simpa using hb 2
+  have h3 : t 3 = 0 := by
+    simpa using mul_eq_mul_of_mem_circuits ht (h := ![1, -2, 1, 0]) (by decide)
+      (fun j _ => by fin_cases j <;> simp <;> omega) 3 0
+  omega
 
 end Matrix

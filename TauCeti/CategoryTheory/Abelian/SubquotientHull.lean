@@ -44,6 +44,8 @@ results need only preadditive categories with finite biproducts, without abelian
   preserving finite biproducts, monomorphisms and epimorphisms.
 * `CategoryTheory.Equivalence.subquotientHull_obj_iff`: preservation and reflection of hull
   membership under equivalences.
+* `CategoryTheory.Equivalence.exists_forall_subquotientHull_iff`: equivalent categories both
+  have, or both lack, an object whose hull contains every object.
 * `CategoryTheory.Equivalence.subquotientHull_inverseImage`: the corresponding equality of
   object properties, for restricting an equivalence to full hull subcategories.
 
@@ -207,6 +209,18 @@ theorem Equivalence.subquotientHull_inverseImage (E : C ≌ D) (X : C) :
     (subquotientHull (E.functor.obj X)).inverseImage E.functor = subquotientHull X := by
   funext Y
   exact propext (E.subquotientHull_obj_iff X Y)
+
+/-- Having an object whose finite-sum and subquotient hull contains every object is invariant
+under equivalences. -/
+theorem Equivalence.exists_forall_subquotientHull_iff (E : C ≌ D) :
+    (∃ X : C, ∀ Y, subquotientHull X Y) ↔ ∃ X : D, ∀ Y, subquotientHull X Y := by
+  constructor
+  · rintro ⟨X, hX⟩
+    exact ⟨E.functor.obj X, fun Y ↦ ObjectProperty.prop_of_iso _ (E.counitIso.app Y)
+      ((E.subquotientHull_obj_iff X (E.inverse.obj Y)).2 (hX _))⟩
+  · rintro ⟨X, hX⟩
+    exact ⟨E.inverse.obj X, fun Y ↦ ObjectProperty.prop_of_iso _ (E.unitIso.app Y).symm
+      ((E.symm.subquotientHull_obj_iff X (E.functor.obj Y)).2 (hX _))⟩
 
 end
 

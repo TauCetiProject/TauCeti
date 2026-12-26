@@ -28,8 +28,10 @@ topology. Its determinant normalization is the signed-permutation sum divided by
 factorials. It provides bilinearity and pullback compatibility for general topological coefficient
 spaces, including the flip law and its consequence that a form of odd degree wedges to zero with
 itself along a symmetric pairing (`ContinuousAlternatingMap.pairedWedge_self_eq_zero_of_odd`), and
-transports a degree equality in the first factor through the wedge
-(`ContinuousAlternatingMap.pairedWedge_apply_of_left_eq_smul_cast`). A pairing that turns
+transports a degree equality in either factor through the wedge
+(`ContinuousAlternatingMap.pairedWedge_apply_of_left_eq_smul_cast` and
+`ContinuousAlternatingMap.pairedWedge_apply_of_right_eq_smul_cast`) or in both
+(`ContinuousAlternatingMap.pairedWedge_apply_of_eq_cast`). A pairing that turns
 multiplication by one scalar into multiplication by another, such as a complex-bilinear pairing,
 makes the paired wedge semilinear in the same way, and the paired wedge is natural for coefficient
 maps intertwining two pairings.
@@ -339,6 +341,34 @@ theorem pairedWedge_apply_of_left_eq_smul_cast {a b l : ℕ}
   simp only [pairedWedge_apply, hAB, map_smul, _root_.smul_apply, smul_comm _ c,
     Finset.smul_sum]
   -- After `subst`, the transport `Fin.cast` is the identity on values, so both tuples agree.
+  rfl
+
+/-- Degree transport in the second factor of a paired wedge: if `A`, of degree `b`, agrees with
+`c • B` after reindexing its arguments along `Fin.cast h : Fin a → Fin b`, then the wedge of `φ`
+and `A` is `c •` the wedge of `φ` and `B`, evaluated on the correspondingly transported tuple. -/
+theorem pairedWedge_apply_of_right_eq_smul_cast {a b k : ℕ}
+    (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (hμ : Continuous (Function.uncurry fun x y ↦ μ x y)) (h : a = b)
+    {A : E [⋀^Fin b]→L[ℝ] F₂} {B : E [⋀^Fin a]→L[ℝ] F₂} (c : ℝ)
+    (hAB : ∀ w, A w = c • B (w ∘ Fin.cast h)) (φ : E [⋀^Fin k]→L[ℝ] F₁) (x : Fin (k + b) → E) :
+    pairedWedge μ hμ φ A x = c • pairedWedge μ hμ φ B (x ∘ Fin.cast (by omega)) := by
+  subst h
+  simp only [pairedWedge_apply, hAB, map_smul, smul_comm _ c, Finset.smul_sum]
+  -- After `subst`, the transport `Fin.cast` is the identity on values, so both tuples agree.
+  rfl
+
+/-- The paired wedge does not change when both forms are read in equal degrees: if `φ'` and `ψ'`
+are `φ` and `ψ` up to the identifications of the degrees `a = a'` and `b = b'`, then their paired
+wedge is that of `φ` and `ψ` up to the identification of `a + b` with `a' + b'`. -/
+theorem pairedWedge_apply_of_eq_cast {a a' b b' : ℕ} (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
+    (hμ : Continuous (Function.uncurry fun x y ↦ μ x y)) (ha : a = a') (hb : b = b')
+    {φ : E [⋀^Fin a]→L[ℝ] F₁} {φ' : E [⋀^Fin a']→L[ℝ] F₁} {ψ : E [⋀^Fin b]→L[ℝ] F₂}
+    {ψ' : E [⋀^Fin b']→L[ℝ] F₂} (hφ : ∀ w, φ' w = φ (w ∘ Fin.cast ha))
+    (hψ : ∀ w, ψ' w = ψ (w ∘ Fin.cast hb)) (v : Fin (a' + b') → E) :
+    pairedWedge μ hμ φ' ψ' v =
+      pairedWedge μ hμ φ ψ (v ∘ Fin.cast (congrArg₂ (· + ·) ha hb)) := by
+  subst ha hb
+  obtain rfl : φ' = φ := ContinuousAlternatingMap.ext hφ
+  obtain rfl : ψ' = ψ := ContinuousAlternatingMap.ext hψ
   rfl
 
 /-- The paired wedge is natural in the coefficients: if continuous linear maps `L₁`, `L₂`, `L`
