@@ -75,9 +75,8 @@ variable {σ : Type*} [Finite σ]
 
 /-- Given finitely many lines in `Kⁿ` and `N`, there are a polynomial `Φ` of total degree at most
 `1`, a set `H` of `N` values, and on each line `ℓ`, for each value `h`, a point `pt ℓ h` at which
-`Φ` takes the value `h`, such that for `h ∈ H` the points `pt ℓ h` on distinct lines are distinct.
-Take for `Φ` a linear form that does not vanish on the direction of any of the lines, and for `H`
-values avoiding those of `Φ` at the points where two of the lines meet. -/
+`Φ` takes the value `h`, such that for `h ∈ H` the points `pt ℓ h` on distinct lines are
+distinct. -/
 private theorem exists_levels_on_lines [Infinite K]
     {S : Finset (AffineSubspace K (σ → K))} (hS : ∀ ℓ ∈ S, finrank K ℓ.direction = 1) (N : ℕ) :
     ∃ (Φ : MvPolynomial σ K) (H : Finset K) (pt : S → K → σ → K),
@@ -90,9 +89,11 @@ private theorem exists_levels_on_lines [Infinite K]
     obtain ⟨⟨v, hvmem⟩, hv0, -⟩ := finrank_eq_one_iff'.mp (hS ℓ ℓ.property)
     exact ⟨v, hvmem, by simpa using hv0⟩
   choose v hvmem hv0 using hv
+  -- `Φ` is a linear form that does not vanish on the direction of any of the lines.
   obtain ⟨φ, hφ⟩ := Module.exists_dual_forall_apply_ne_zero (K := K) v hv0
   choose pt hptmem hptval using fun (ℓ : S) h ↦
     AffineSubspace.exists_mem_apply_eq_of_mem_direction (hvmem ℓ) φ (hφ ℓ) h
+  -- `H` avoids the values of `Φ` at the points where two of the lines meet.
   have hbad : (⋃ ℓ : S, ⋃ ℓ' : S, ⋃ (_ : ℓ ≠ ℓ'),
       φ '' ((ℓ : Set (σ → K)) ∩ (ℓ' : AffineSubspace K (σ → K)))).Finite :=
     Set.finite_iUnion fun ℓ ↦ Set.finite_iUnion fun ℓ' ↦ Set.finite_iUnion fun hne ↦
@@ -108,9 +109,7 @@ private theorem exists_levels_on_lines [Infinite K]
     pt ℓ h, ⟨hptmem ℓ h, he ▸ hptmem ℓ' h⟩, hptval ℓ h⟩⟩⟩)
 
 /-- Given `L` lines in `Kⁿ` and `N`, there are `L N` points on the lines, each of them separated
-from the others by a polynomial of total degree at most `L + N`. With the points `pt ℓ h` of
-`exists_levels_on_lines`, the point `pt ℓ h` is separated by the product of `Φ - h'` over
-`h' ∈ H`, `h' ≠ h`, and of affine forms vanishing at the points `pt ℓ' h`, `ℓ' ≠ ℓ`. -/
+from the others by a polynomial of total degree at most `L + N`. -/
 private theorem exists_finset_separated [Infinite K]
     {S : Finset (AffineSubspace K (σ → K))} (hS : ∀ ℓ ∈ S, finrank K ℓ.direction = 1) (N : ℕ) :
     ∃ X : Finset (σ → K), #X = #S * N ∧ (∀ x ∈ X, ∃ ℓ ∈ S, x ∈ ℓ) ∧
@@ -118,15 +117,6 @@ private theorem exists_finset_separated [Infinite K]
         ∀ y ∈ X, y ≠ x → eval y F = 0 := by
   classical
   obtain ⟨Φ, H, pt, hΦdeg, hHcard, hptmem, hΦ, hpt⟩ := exists_levels_on_lines hS N
-  -- Affine forms separating two points.
-  have hsep (y x : σ → K) : ∃ F : MvPolynomial σ K, F.totalDegree ≤ 1 ∧
-      eval x F ≠ 0 ∧ (y ≠ x → eval y F = 0) := by
-    by_cases hyx : y = x
-    · exact ⟨1, by simp, by simp, fun h ↦ (h hyx).elim⟩
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp hyx
-    exact ⟨X i - C (y i), (totalDegree_sub_C_le _ _).trans (totalDegree_X i).le,
-      by simpa [sub_eq_zero] using hi.symm, fun _ ↦ by simp⟩
-  choose sep hsepdeg hsepx hsepy using hsep
   have hΦCdeg (h : K) : (Φ - C h).totalDegree ≤ 1 :=
     (mem_restrictTotalDegree _ _ _).mp (sub_mem hΦdeg ((mem_restrictTotalDegree _ _ _).mpr
       (by simp)))
@@ -141,26 +131,27 @@ private theorem exists_finset_separated [Infinite K]
     exact ⟨ℓ, ℓ.property, hptmem ℓ h⟩
   simp only [mem_image, mem_product, forall_exists_index, and_imp, Prod.forall]
   rintro _ ℓ h - hh rfl
-  refine ⟨(∏ ℓ' ∈ S.attach.erase ℓ, sep (pt ℓ' h) (pt ℓ h)) * ∏ h' ∈ H.erase h, (Φ - C h'),
+  -- The point `pt ℓ h` is separated by the product of the `Φ - h'` with `h' ∈ H`, `h' ≠ h`, and of
+  -- a polynomial `G` that vanishes at the points `pt ℓ' h` of the other lines at the same level.
+  obtain ⟨G, hGdeg, hGx, hGy⟩ :=
+    exists_totalDegree_le_card_eval_ne_zero_and_forall_eval_eq_zero
+      (S.attach.image fun ℓ' ↦ pt ℓ' h) (pt ℓ h)
+  refine ⟨G * ∏ h' ∈ H.erase h, (Φ - C h'),
     (mem_restrictTotalDegree _ _ _).mpr ((totalDegree_mul _ _).trans ?_), ?_, ?_⟩
-  · have h₁ := (totalDegree_finsetProd (S.attach.erase ℓ) _).trans (by
-      simpa using sum_le_card_nsmul _ _ 1 fun ℓ' _ ↦ hsepdeg (pt ℓ' h) (pt ℓ h))
+  · have h₁ := hGdeg.trans card_image_le
     have h₂ := (totalDegree_finsetProd (H.erase h) _).trans (by
       simpa using sum_le_card_nsmul _ _ 1 fun h' _ ↦ hΦCdeg h')
-    have h₃ := card_erase_le (s := S.attach) (a := ℓ)
-    have h₄ := card_erase_le (s := H) (a := h)
-    rw [card_attach] at h₃
+    have h₃ := card_erase_le (s := H) (a := h)
+    rw [card_attach] at h₁
     omega
-  · rw [eval_mul, eval_prod, eval_prod]
-    refine mul_ne_zero (prod_ne_zero_iff.mpr fun ℓ' _ ↦ hsepx _ _)
-      (prod_ne_zero_iff.mpr fun h' hh' ↦ ?_)
+  · rw [eval_mul, eval_prod]
+    refine mul_ne_zero hGx (prod_ne_zero_iff.mpr fun h' hh' ↦ ?_)
     rw [eval_sub, hΦ, eval_C, sub_ne_zero]
     exact (ne_of_mem_erase hh').symm
   rintro _ ℓ' h' - hh' rfl hyx
-  rw [eval_mul, eval_prod, eval_prod]
+  rw [eval_mul, eval_prod]
   rcases eq_or_ne h' h with rfl | hhh
-  · exact mul_eq_zero_of_left (prod_eq_zero (mem_erase.mpr ⟨fun hℓ ↦ hyx (by rw [hℓ]),
-      mem_attach _ _⟩) (hsepy _ _ hyx)) _
+  · exact mul_eq_zero_of_left (hGy _ (mem_image_of_mem _ (mem_attach _ _)) hyx) _
   · refine mul_eq_zero_of_right _ (prod_eq_zero (mem_erase.mpr ⟨hhh, hh'⟩) ?_)
     rw [eval_sub, hΦ, eval_C, sub_self]
 
