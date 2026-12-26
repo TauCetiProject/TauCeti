@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.MetricSpace.Bounded
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Topology.MetricSpace.Isometry
 public import Mathlib.Analysis.Complex.Trigonometric
 
@@ -81,6 +81,14 @@ theorem coarselyClose_const_iff (y : Y) :
     CoarselyClose f (fun _ => y) ↔ Bornology.IsBounded (Set.range f) := by
   simp only [CoarselyClose, CloseWith, isBounded_iff_subset_closedBall y,
     Set.range_subset_iff, mem_closedBall]
+
+/-- The images of two maps within distance `C` of one another are at Hausdorff distance at most
+`C`. -/
+theorem CloseWith.hausdorffEDist_range_le (hfg : CloseWith C f g) :
+    hausdorffEDist (Set.range f) (Set.range g) ≤ ENNReal.ofReal C := by
+  refine hausdorffEDist_le_of_mem_edist ?_ ?_ <;> rintro _ ⟨x, rfl⟩
+  · exact ⟨g x, ⟨x, rfl⟩, (edist_dist _ _).trans_le (ENNReal.ofReal_le_ofReal (hfg x))⟩
+  · exact ⟨f x, ⟨x, rfl⟩, (edist_dist _ _).trans_le (ENNReal.ofReal_le_ofReal (hfg.symm x))⟩
 
 /-! ### Coarse inverses -/
 

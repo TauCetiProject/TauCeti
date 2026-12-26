@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.MetricSpace.Coarse.Close
 public import TauCeti.Topology.MetricSpace.Hyperbolic.Basic
 
 /-!
@@ -109,6 +110,16 @@ theorem equivalentAtInfinity_comm : EquivalentAtInfinity x y ↔ EquivalentAtInf
 theorem ConvergesAtInfinity.tendsto_dist (hx : ConvergesAtInfinity x) (p : X) :
     Tendsto (fun n ↦ dist p (x n)) atTop atTop := by
   simpa only [gromovProduct_self] using hx.equivalentAtInfinity_self.tendsto p
+
+/-- A sequence that is close to a sequence converging at infinity is equivalent to it at
+infinity. -/
+theorem ConvergesAtInfinity.equivalentAtInfinity_of_coarselyClose (hx : ConvergesAtInfinity x)
+    (hxy : CoarselyClose x y) : EquivalentAtInfinity x y := by
+  obtain ⟨C, hC⟩ := coarselyClose_iff.1 hxy
+  refine fun p ↦ tendsto_atTop_mono (fun n ↦ ?_)
+    (tendsto_atTop_add_const_right _ (-C) (hx.equivalentAtInfinity_self.tendsto p))
+  grind [abs_gromovProduct_sub_gromovProduct_le_dist_right p (x n) (x n) (y n),
+    closeWith_iff.1 hC n]
 
 /-- In a bounded space no sequence converges at infinity. -/
 theorem not_convergesAtInfinity [BoundedSpace X] : ¬ ConvergesAtInfinity x := fun hx ↦ by
