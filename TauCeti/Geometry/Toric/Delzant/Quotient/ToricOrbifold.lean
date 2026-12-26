@@ -111,8 +111,11 @@ theorem isToricOrbifoldPresentation_delzantLevel (hi : IsIntegralLattice i)
   have := hi.discreteTopology_range_smul (2 * π)
   have hT := hamiltonianTorusData_mpullback_coe_delzantLevel hΔ hβ
   have hdπ := groupLieAlgebraMap_toMultiplicative_facetTorusHom (i := i) (u := u) (p := 2 * π)
+  -- The homomorphism is `facetTorusHom` read through the type synonym `Multiplicative`, whose
+  -- charted space (`Multiplicative.chartedSpace`) is that of the underlying type; so its
+  -- smoothness is, by definition, that of `facetTorusHom`.
   refine
-    { contMDiff_hom := contMDiff_toMultiplicative_facetTorusHom
+    { contMDiff_hom := contMDiff_facetTorusHom
       surjective_hom := fun q ↦ ?_
       surjective_groupLieAlgebraMap := by rw [hdπ]; exact hβ
       isClosed := (SymplecticForm.isClosed_constSmooth _).mpullback _ _

@@ -129,14 +129,6 @@ theorem contMDiff_facetTorusHom [DiscreteTopology (p • i).range] :
   exact (AddSubgroup.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, V)) (n := ∞)
     (p • i).range).contMDiff.comp (LinearMap.toContinuousLinearMap _).contMDiff
 
-/-- The homomorphism `(ℝ / pℤ)^ι → V / p i(N)` is smooth on the multiplicative copies of the tori,
-for a discrete rescaled lattice `p i(N)`. -/
-theorem contMDiff_toMultiplicative_facetTorusHom [DiscreteTopology (p • i).range] :
-    ContMDiff (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) 𝓘(ℝ, V) ∞
-      (AddMonoidHom.toMultiplicative (facetTorusHom i u p)) :=
-  -- The multiplicative copy of a torus carries the charts of the torus, by definition.
-  contMDiff_facetTorusHom (i := i) (u := u) (p := p)
-
 /-- **The derivative of the torus homomorphism.** For a discrete rescaled lattice `p i(N)`, the
 homomorphism `(ℝ / pℤ)^ι → V / p i(N)` has derivative `β_ℝ : ℝ^ι → V`, `t ↦ Σ_j t_j i(u_j)`, at
 every point. -/
@@ -362,8 +354,11 @@ theorem hamiltonianTorusData_residualTorus
   -- with derivative `β_ℝ`, and its moment map is `β_ℝ^* μ_Δ`.
   have hT := hΔ.hamiltonianTorusData_delzantQuotientSymplecticForm hi hβ
   set φ := AddMonoidHom.toMultiplicative (facetTorusHom i u (2 * π))
+  -- `φ` is `facetTorusHom` read through the type synonym `Multiplicative`, whose charted space
+  -- (`Multiplicative.chartedSpace`) is that of the underlying type; so its smoothness is, by
+  -- definition, that of `facetTorusHom`.
   have hφ : ContMDiff (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) 𝓘(ℝ, V) ∞ φ :=
-    contMDiff_toMultiplicative_facetTorusHom
+    contMDiff_facetTorusHom
   have hdφ := groupLieAlgebraMap_toMultiplicative_facetTorusHom (i := i) (u := u) (p := 2 * π)
   have hsmul (g : Multiplicative (ι → AddCircle (2 * π))) (x : DelzantQuotient i u c) :
       g • x = φ g • x := by

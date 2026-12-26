@@ -221,6 +221,10 @@ theorem hamiltonianTorusData_mpullback_coe_delzantLevel :
     exact mpullback_vadd_mpullback_coe_delzantLevel hΔ hβ g.toAdd
   · exact (hμ ξ).symm ▸ (hsm ξ).comp (contMDiff_coe_delzantLevel hΔ hβ)
   · -- The moment map equation is that of `ℂ^ι`, pulled back along the inclusion of the level.
+    -- Here `ξ` lies in `GroupLieAlgebra` of the torus, a type synonym of `ℝ^ι`, so the goal's
+    -- function `(μ ∘ₗ β_ℝ) ξ` is typed over the Lie algebra and `hμ ξ` cannot be rewritten into
+    -- it; the `change` unfolds `LinearMap.comp` and the `toLinearMap` coercion and reads `ξ` in
+    -- `ℝ^ι`, both by definition.
     change SmoothTwoForm.IsHamiltonianVectorField _ (fun z : delzantLevel i u c ↦
       DelzantQuotient.reducedMomentMap hβ (DelzantQuotient.mk z)
         (Fintype.linearCombination ℝ (fun j ↦ i (u j)) ξ)) _

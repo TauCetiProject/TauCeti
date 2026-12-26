@@ -535,26 +535,6 @@ theorem ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype [N.Normal]
     ContinuousLinearEquiv.coe_coe] at hab
   exact (Ψ.mfderivToContinuousLinearEquiv (by simp) 1).injective hab
 
-omit [I.Boundaryless] in
-/-- **A smooth homomorphism with surjective differential at the identity has surjective Lie map**,
-so the results above apply to it. The Lie map is that differential, read on left-invariant
-derivations. -/
-theorem _root_.ContMDiffMonoidMorphism.surjective_lieMap_of_surjective_groupLieAlgebraMap
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ F H'}
-    {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' ∞ G']
-    (φ : ContMDiffMonoidMorphism I I' ∞ G G')
-    (hφ : Surjective (φ.toMonoidHom.groupLieAlgebraMap I I')) : Surjective (lieMap φ) := by
-  intro D
-  let e := leftInvariantDerivationLieEquivGroupLieAlgebra
-    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
-  let e' := leftInvariantDerivationLieEquivGroupLieAlgebra
-    (ContMDiffMul.isInteriorPoint (I := I') (n := ∞) (by simp) (1 : G'))
-  obtain ⟨ξ, hξ⟩ := hφ (e' D)
-  refine ⟨e.symm ξ, ?_⟩
-  rw [← leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap, e.apply_symm_apply,
-    hξ, e'.symm_apply_apply]
-
 /-- **Dimensions of the kernel of a submersive homomorphism.** If `N` is the kernel of a surjective
 smooth homomorphism `φ : G → G'` of finite-dimensional Lie groups with surjective differential
 `dφ : 𝔤 → Lie(G')` at the identity, then `dim G' + dim N = dim G`, where `G'` and `N` have models
