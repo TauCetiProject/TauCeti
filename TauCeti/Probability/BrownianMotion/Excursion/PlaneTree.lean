@@ -72,6 +72,16 @@ private theorem tendsto_two_mul_div_add_one (hn : Tendsto n l atTop) :
 private theorem tendsto_sqrt_two_mul_atTop : Tendsto (fun n : ℕ ↦ √(2 * n)) atTop atTop :=
   Real.tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop.const_mul_atTop two_pos)
 
+/-- Times `k i r` at the proportions `t r < 1` of `2 n i` are eventually at most `2 n i`. -/
+private theorem eventually_forall_le_two_mul (hn : Tendsto n l atTop) {k : ι → Fin (p + 1) → ℕ}
+    {t : Fin (p + 1) → ℝ} (ht : StrictMono t) (ht1 : t (Fin.last p) < 1)
+    (hk : ∀ r, Tendsto (fun i ↦ (k i r : ℝ) / (2 * n i)) l (𝓝 (t r))) :
+    ∀ᶠ i in l, ∀ r, k i r ≤ 2 * n i := by
+  refine eventually_all.2 fun r ↦ ?_
+  filter_upwards [(hk r).eventually_lt_const ((ht.monotone (Fin.le_last r)).trans_lt ht1),
+    hn.eventually_gt_atTop 0] with i hi hi0
+  exact_mod_cast ((div_lt_one (by positivity)).1 hi).le
+
 /-- **Local limits of the contour of a uniform plane tree.** Let `C` be the contour of a uniform
 plane tree with `n i + 1` vertices, where `n i → ∞`. Let `k i r / (2 n i) → t r` for times
 `0 < t 0 < ⋯ < t p < 1` and `y i r / √(2 n i) → x r`, where eventually `k i r` and `y i r` have the
@@ -102,15 +112,10 @@ theorem tendsto_pow_mul_uniformOn_real_contour_getD_eq (hn : Tendsto n l atTop)
   have hwalk := h.tendsto_pow_mul_cond_real_forall_partialSum_eq (n := fun i ↦ 2 * n i + 1)
     (tendsto_atTop_mono (fun i ↦ by omega) hn) (.of_forall fun i ↦ ⟨n i, rfl⟩) ht ht0 ht1 hk' hy'
     hpar
-  have hle : ∀ᶠ i in l, ∀ r, k i r ≤ 2 * n i := by
-    refine eventually_all.2 fun r ↦ ?_
-    filter_upwards [(hk r).eventually_lt_const ((ht.monotone (Fin.le_last r)).trans_lt ht1), hn0]
-      with i hi hi0
-    exact_mod_cast ((div_lt_one (by positivity)).1 hi).le
   have hlim := (hsqrt.pow (p + 1)).mul hwalk
   rw [one_pow, one_mul] at hlim
   refine hlim.congr' ?_
-  filter_upwards [hle] with i hi
+  filter_upwards [eventually_forall_le_two_mul hn ht ht1 hk] with i hi
   have hlaw := (h.hasLaw_partialSum_cond_firstPassage (n i)).measureReal_eq
     (p := fun f ↦ ∀ r, f ⟨k i r, Nat.lt_succ_of_le (hi r)⟩ = y i r) .of_discrete
   rw [map_measureReal_apply .of_discrete .of_discrete] at hlaw
@@ -128,8 +133,7 @@ private theorem tendsto_mod_two_div_sqrt (k : ℕ → ℕ) :
 /-- The local limits of the halves of the heights, at the lattice points next to a point `x` with
 positive coordinates. -/
 private theorem tendsto_inv_prod_mul_uniformOn_real_contour_getD_of_pos {k : ℕ → Fin (p + 1) → ℕ}
-    (hkn : ∀ n r, k n r ≤ 2 * n) {t : Fin (p + 1) → ℝ} (ht : StrictMono t) (ht0 : 0 < t 0)
-    (ht1 : t (Fin.last p) < 1)
+    {t : Fin (p + 1) → ℝ} (ht : StrictMono t) (ht0 : 0 < t 0) (ht1 : t (Fin.last p) < 1)
     (hk : ∀ r, Tendsto (fun n : ℕ ↦ (k n r : ℝ) / (2 * n)) atTop (𝓝 (t r))) {x : Fin (p + 1) → ℝ}
     (hx : ∀ r, 0 < x r) :
     Tendsto (fun n : ℕ ↦ (∏ _r : Fin (p + 1), 2 / √(2 * n))⁻¹ *
@@ -156,31 +160,31 @@ private theorem tendsto_inv_prod_mul_uniformOn_real_contour_getD_of_pos {k : ℕ
     ring
   refine (tendsto_pow_mul_uniformOn_real_contour_getD_eq tendsto_id ht ht0 ht1 hk hy
     (.of_forall fun n r ↦ Nat.even_iff.2 (by simp only [y]; omega))).congr' ?_
-  filter_upwards [hL] with n hn
+  filter_upwards [hL, eventually_forall_le_two_mul tendsto_id ht ht1 hk] with n hn hkn
   rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← inv_pow, inv_div]
   refine congrArg _ (measureReal_congr ?_)
   filter_upwards [ae_size_eq_uniformOn (n + 1)] with T hT
   refine Iff.trans (forall_congr' fun r ↦ ?_) (funext_iff (g := L n)).symm
-  have := T.contour_getD_mod_two (i := k n r) (by simpa [hT] using hkn n r)
+  have := T.contour_getD_mod_two (i := k n r) (by simpa [hT] using hkn r)
   have := hn r
   simp only [y]
   omega
 
-/-- The local limits of the halves of the heights, at the lattice points next to `x`. If a
-coordinate of `x` is negative, so is this coordinate of the lattice points, and the limit is `0`. -/
-private theorem tendsto_inv_prod_mul_uniformOn_real_contour_getD {k : ℕ → Fin (p + 1) → ℕ}
-    (hkn : ∀ n r, k n r ≤ 2 * n) {t : Fin (p + 1) → ℝ} (ht : StrictMono t) (ht0 : 0 < t 0)
-    (ht1 : t (Fin.last p) < 1)
-    (hk : ∀ r, Tendsto (fun n : ℕ ↦ (k n r : ℝ) / (2 * n)) atTop (𝓝 (t r))) {x : Fin (p + 1) → ℝ}
-    (hx : ∀ r, x r ≠ 0) :
-    Tendsto (fun n : ℕ ↦ (∏ _r : Fin (p + 1), 2 / √(2 * n))⁻¹ *
+/-- The local limits of the halves of the heights, at the lattice points next to almost every `x`.
+If a coordinate of `x` is negative, so is this coordinate of the lattice points, and the limit is
+`0`. -/
+private theorem ae_tendsto_inv_prod_mul_uniformOn_real_contour_getD {k : ℕ → Fin (p + 1) → ℕ}
+    {t : Fin (p + 1) → ℝ} (ht : StrictMono t) (ht0 : 0 < t 0) (ht1 : t (Fin.last p) < 1)
+    (hk : ∀ r, Tendsto (fun n : ℕ ↦ (k n r : ℝ) / (2 * n)) atTop (𝓝 (t r))) :
+    ∀ᵐ x : Fin (p + 1) → ℝ, Tendsto (fun n : ℕ ↦ (∏ _r : Fin (p + 1), 2 / √(2 * n))⁻¹ *
       (uniformOn {T : PlaneTree Unit | T.size = n + 1}).real
         {T | (fun r ↦ ((T.contour.getD (k n r) 0 / 2 : ℕ) : ℤ)) =
           fun r ↦ ⌊(x r - (k n r % 2 : ℕ) / √(2 * n)) / (2 / √(2 * n))⌋}) atTop
       (𝓝 ((univ.pi fun _ ↦ Ioi (0 : ℝ)).indicator (excursionDensity t) x)) := by
+  filter_upwards [ae_all_iff.2 fun r ↦ Measure.ae_eval_ne _ r (0 : ℝ)] with x hx
   by_cases hpos : ∀ r, 0 < x r
   · rw [indicator_of_mem (mem_univ_pi.2 hpos)]
-    exact tendsto_inv_prod_mul_uniformOn_real_contour_getD_of_pos hkn ht ht0 ht1 hk hpos
+    exact tendsto_inv_prod_mul_uniformOn_real_contour_getD_of_pos ht ht0 ht1 hk hpos
   obtain ⟨r, hr⟩ := not_forall.1 hpos
   rw [indicator_of_notMem fun h ↦ hr (mem_univ_pi.1 h r)]
   refine tendsto_const_nhds.congr' ?_
@@ -198,8 +202,7 @@ variable {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityM
 
 /-- The heights of the contour at integer times `k n r`, with `k n r / (2n) → t r`. -/
 private theorem tendstoInDistribution_contour_getD {k : ℕ → Fin (p + 1) → ℕ}
-    (hkn : ∀ n r, k n r ≤ 2 * n) {t : Fin (p + 1) → ℝ} (ht : StrictMono t) (ht0 : 0 < t 0)
-    (ht1 : t (Fin.last p) < 1)
+    {t : Fin (p + 1) → ℝ}
     (hk : ∀ r, Tendsto (fun n : ℕ ↦ (k n r : ℝ) / (2 * n)) atTop (𝓝 (t r)))
     {Z : Ω' → Fin (p + 1) → ℝ}
     (hZ : HasLaw Z ((volume.restrict (univ.pi fun _ ↦ Ioi (0 : ℝ))).withDensity
@@ -207,23 +210,27 @@ private theorem tendstoInDistribution_contour_getD {k : ℕ → Fin (p + 1) → 
     TendstoInDistribution
       (fun (n : ℕ) (T : PlaneTree Unit) r ↦ (√(2 * n))⁻¹ * (T.contour.getD (k n r) 0 : ℝ)) atTop Z
       (fun n ↦ uniformOn {T | T.size = n + 1}) μ' := by
+  -- The density has mass one, so it does not vanish identically, and the times are ordered.
+  obtain ⟨x, hx⟩ : ∃ x, excursionDensity t x ≠ 0 := by
+    by_contra! h
+    exact (hZ.isProbabilityMeasure_iff.1 inferInstance).ne_zero _ (by simp [h])
+  obtain ⟨ht, ht0, ht1⟩ := strictMono_and_pos_and_lt_one_of_excursionDensity_ne_zero hx
   -- As a law on `ℝ^(p + 1)`, the law of `Z` has a density that vanishes outside `(0, ∞)^(p + 1)`.
   rw [← withDensity_indicator (.univ_pi fun _ ↦ measurableSet_Ioi)] at hZ
   simp only [← Function.comp_def ENNReal.ofReal, indicator_comp_of_zero ENNReal.ofReal_zero] at hZ
-  have hx : ∀ᵐ x : Fin (p + 1) → ℝ, ∀ r, x r ≠ 0 := ae_all_iff.2 fun r ↦ Measure.ae_eval_ne _ r 0
   have h := Probability.tendstoInDistribution_of_localLimit_lattice
     (a := fun n r ↦ (k n r % 2 : ℕ) / √(2 * n)) (h := fun n _ ↦ 2 / √(2 * n))
     (Y := fun n (T : PlaneTree Unit) r ↦ (T.contour.getD (k n r) 0 / 2 : ℕ))
     (fun n ↦ Measurable.of_discrete.aemeasurable)
     (fun _ ↦ tendsto_sqrt_two_mul_atTop.const_div_atTop 2)
-    (hx.mono fun x hx ↦ tendsto_inv_prod_mul_uniformOn_real_contour_getD hkn ht ht0 ht1 hk hx)
-    hZ
-  refine h.congr (fun n ↦ ?_) .rfl
+    (ae_tendsto_inv_prod_mul_uniformOn_real_contour_getD ht ht0 ht1 hk) hZ
+  refine h.congr' (fun n ↦ Measurable.of_discrete.aemeasurable) ?_ .rfl
+  filter_upwards [eventually_forall_le_two_mul tendsto_id ht ht1 hk] with n hkn
   filter_upwards [ae_size_eq_uniformOn (n + 1)] with T hT
   refine funext fun r ↦ ?_
   have hpar : (T.contour.getD (k n r) 0 : ℝ) =
       2 * (T.contour.getD (k n r) 0 / 2 : ℕ) + (k n r % 2 : ℕ) := by
-    have := T.contour_getD_mod_two (i := k n r) (by simpa [hT] using hkn n r)
+    have := T.contour_getD_mod_two (i := k n r) (by simpa [hT] using hkn r)
     exact_mod_cast show T.contour.getD (k n r) 0 = _ by omega
   simp only [Int.cast_natCast]
   rw [hpar]
@@ -231,7 +238,7 @@ private theorem tendstoInDistribution_contour_getD {k : ℕ → Fin (p + 1) → 
 
 /-- The marginals of the contour function under the uniform laws. -/
 private theorem tendstoInDistribution_uniformOn_contourFunction_apply {s : Fin (p + 1) → I}
-    (hs : StrictMono s) (hs0 : 0 < s 0) (hs1 : s (Fin.last p) < 1) {Z : Ω' → Fin (p + 1) → ℝ}
+    {Z : Ω' → Fin (p + 1) → ℝ}
     (hZ : HasLaw Z ((volume.restrict (univ.pi fun _ ↦ Ioi (0 : ℝ))).withDensity
       fun x ↦ ENNReal.ofReal (excursionDensity (fun r ↦ (s r : ℝ)) x)) μ') :
     TendstoInDistribution
@@ -241,13 +248,9 @@ private theorem tendstoInDistribution_uniformOn_contourFunction_apply {s : Fin (
     tendsto_natCast_atTop_atTop.const_mul_atTop two_pos
   -- Compare the contour function with the contour at the times `⌊2 n s⌋`.
   refine (tendstoInDistribution_contour_getD (k := fun n r ↦ ⌊(2 * n : ℝ) * s r⌋₊)
-    (fun n r ↦ ?_) ((Subtype.val_strictMono _).comp hs) (unitInterval.coe_pos.2 hs0)
-    (unitInterval.coe_lt_one.2 hs1) (fun r ↦ ?_) hZ).of_dist_le (c := fun n ↦ (√(2 * n))⁻¹)
+    (fun r ↦ ?_) hZ).of_dist_le (c := fun n ↦ (√(2 * n))⁻¹)
     (fun n ↦ Measurable.of_discrete.aemeasurable) (.of_forall fun n ↦ ?_)
     (tendsto_inv_atTop_zero.comp tendsto_sqrt_two_mul_atTop)
-  · refine Nat.floor_le_of_le ?_
-    push_cast
-    exact mul_le_of_le_one_right (by positivity) (s r).property.2
   · simpa only [mul_comm, Function.comp_def] using
       (tendsto_nat_floor_mul_div_atTop (s r).property.1).comp hn
   · filter_upwards [ae_size_eq_uniformOn (n + 1)] with T hT
@@ -264,20 +267,20 @@ variable {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measur
   [∀ i, IsProbabilityMeasure (μ i)] {T : ∀ i, Ω i → PlaneTree Unit}
 
 /-- **The marginals of the contour of a uniform plane tree.** Let `T i` be a uniform plane tree with
-`n i + 1` vertices, where `n i → ∞`. At times `0 < s 0 < ⋯ < s p < 1`, the values of its contour
-function, divided by `√(2 n i)`, converge jointly in distribution to a random vector with the
-marginal density of the normalized excursion at the times `s`. -/
+`n i + 1` vertices, where `n i → ∞`, and let `Z` be a random vector with the marginal density of the
+normalized excursion at the times `s`. Then the values of the contour function of `T i` at the times
+`s`, divided by `√(2 n i)`, converge jointly in distribution to `Z`. Such a `Z` exists only if
+`0 < s 0 < ⋯ < s p < 1`, because the density vanishes at all other times. -/
 theorem tendstoInDistribution_contourFunction_apply
     (hT : ∀ i, HasLaw (T i) (uniformOn {T | T.size = n i + 1}) (μ i)) (hn : Tendsto n l atTop)
-    {s : Fin (p + 1) → I} (hs : StrictMono s) (hs0 : 0 < s 0) (hs1 : s (Fin.last p) < 1)
-    {Z : Ω' → Fin (p + 1) → ℝ}
+    {s : Fin (p + 1) → I} {Z : Ω' → Fin (p + 1) → ℝ}
     (hZ : HasLaw Z ((volume.restrict (univ.pi fun _ ↦ Ioi (0 : ℝ))).withDensity
       fun x ↦ ENNReal.ofReal (excursionDensity (fun r ↦ (s r : ℝ)) x)) μ') :
     TendstoInDistribution (fun i ω r ↦ (√(2 * n i))⁻¹ * (T i ω).contourFunction (s r)) l Z μ μ' :=
   have hX (i : ι) := (hasLaw_map (P := uniformOn {T : PlaneTree Unit | T.size = n i + 1})
     (X := fun T r ↦ (√(2 * n i))⁻¹ * T.contourFunction (s r))
       Measurable.of_discrete.aemeasurable).comp (hT i)
-  ((tendstoInDistribution_uniformOn_contourFunction_apply hs hs0 hs1 hZ).comp_tendsto hn).congr_map
+  ((tendstoInDistribution_uniformOn_contourFunction_apply hZ).comp_tendsto hn).congr_map
     (fun i ↦ (hX i).aemeasurable) hZ.aemeasurable (.of_forall fun i ↦ (hX i).map_eq.symm) rfl
 
 /-- **Limits in law of contours of uniform plane trees are normalized excursions.** Let `T i` be a
@@ -298,8 +301,7 @@ theorem isNormalizedExcursion_of_tendstoInDistribution_contourFunction [l.NeBot]
       exact lintegral_excursionDensity ((Subtype.val_strictMono _).comp hs) hs0 hs1⟩
   have heval := he.continuous_comp (g := fun (f : C(I, ℝ)) r ↦ f (s r)) (by fun_prop)
   exact (tendstoInDistribution_unique _ heval
-    (tendstoInDistribution_contourFunction_apply hT hn hs (unitInterval.coe_pos.1 hs0)
-      (unitInterval.coe_lt_one.1 hs1) .id)).trans Measure.map_id
+    (tendstoInDistribution_contourFunction_apply hT hn .id)).trans Measure.map_id
 
 end PlaneTree
 
