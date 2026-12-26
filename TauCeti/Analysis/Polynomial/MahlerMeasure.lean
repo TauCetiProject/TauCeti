@@ -54,6 +54,12 @@ namespace Polynomial
 theorem mahlerMeasure_pow (p : ℂ[X]) (n : ℕ) : (p ^ n).mahlerMeasure = p.mahlerMeasure ^ n := by
   simpa using prod_mahlerMeasure_eq_mahlerMeasure_prod (Multiset.replicate n p)
 
+/-- The Mahler measure of a finite product is the product of the Mahler measures. -/
+theorem mahlerMeasure_finset_prod {ι : Type*} (s : Finset ι) (f : ι → ℂ[X]) :
+    (∏ i ∈ s, f i).mahlerMeasure = ∏ i ∈ s, (f i).mahlerMeasure := by
+  simpa only [Finset.prod, Multiset.map_map, Function.comp_def] using
+    prod_mahlerMeasure_eq_mahlerMeasure_prod (s.val.map f)
+
 /-- The Mahler measure of `X` is `1`. -/
 @[simp]
 theorem mahlerMeasure_X : (X : ℂ[X]).mahlerMeasure = 1 := by
