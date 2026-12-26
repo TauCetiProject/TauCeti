@@ -189,40 +189,52 @@ theorem isIdentityOn.obj {X : C} (hX : p.isIdentityOn X) (hG : G.map (p.app X) =
 
 variable [IsIdempotentComplete D] (hq : IsIdempotentElem q)
 
+/-- The strong epi-mono factorisation of the component `p.app X` through the image of `p`. -/
+private noncomputable def imageFactorisation (X : C) : StrongEpiMonoFactorisation (p.app X) where
+  I := image hp X
+  m := imageι hp X
+  e := imageπ hp X
+  fac := imageπ_imageι hp X
+
+/-- The factorisation of `q.app (G.obj X)` obtained by applying `G` to the image of `p` on `X`. -/
+private noncomputable def mapImageFactorisation {X : C} (hG : G.map (p.app X) = q.app (G.obj X)) :
+    StrongEpiMonoFactorisation (q.app (G.obj X)) where
+  I := G.obj (image hp X)
+  m := G.map (imageι hp X)
+  e := G.map (imageπ hp X)
+  fac := by rw [← G.map_comp, imageπ_imageι, hG]
+
 /-- A functor that intertwines central idempotents commutes with the formation of their images. -/
 noncomputable def imageObjIso {X : C} (hG : G.map (p.app X) = q.app (G.obj X)) :
-    image hq (G.obj X) ≅ G.obj (image hp X) where
-  hom := imageι hq (G.obj X) ≫ G.map (imageπ hp X)
-  inv := G.map (imageι hp X) ≫ imageπ hq (G.obj X)
-  hom_inv_id := by
-    rw [Category.assoc, ← G.map_comp_assoc, imageπ_imageι, hG, app_imageπ, imageι_imageπ]
-  inv_hom_id := by
-    rw [Category.assoc, imageπ_imageι_assoc, ← hG, ← G.map_comp, app_imageπ, ← G.map_comp,
-      imageι_imageπ, G.map_id]
+    image hq (G.obj X) ≅ G.obj (image hp X) :=
+  (imageFactorisation hq (G.obj X)).toMonoIsImage.isoExt
+    (mapImageFactorisation hp hG).toMonoIsImage
 
 /-- `imageObjIso` respects the inclusions of the images. -/
 @[reassoc (attr := simp)]
 theorem imageObjIso_hom_map_imageι {X : C} (hG : G.map (p.app X) = q.app (G.obj X)) :
-    (imageObjIso hp hq hG).hom ≫ G.map (imageι hp X) = imageι hq (G.obj X) := by
-  simp only [imageObjIso, Category.assoc, ← G.map_comp, imageπ_imageι, hG, imageι_app]
+    (imageObjIso hp hq hG).hom ≫ G.map (imageι hp X) = imageι hq (G.obj X) :=
+  IsImage.isoExt_hom_m _ _
 
 /-- The inverse of `imageObjIso` respects the inclusions of the images. -/
 @[reassoc (attr := simp)]
 theorem imageObjIso_inv_imageι {X : C} (hG : G.map (p.app X) = q.app (G.obj X)) :
-    (imageObjIso hp hq hG).inv ≫ imageι hq (G.obj X) = G.map (imageι hp X) := by
-  simp only [imageObjIso, Category.assoc, imageπ_imageι, ← hG, ← G.map_comp, imageι_app]
+    (imageObjIso hp hq hG).inv ≫ imageι hq (G.obj X) = G.map (imageι hp X) :=
+  IsImage.isoExt_inv_m _ _
 
 /-- `imageObjIso` respects the projections to the images. -/
 @[reassoc (attr := simp)]
 theorem imageπ_imageObjIso_hom {X : C} (hG : G.map (p.app X) = q.app (G.obj X)) :
-    imageπ hq (G.obj X) ≫ (imageObjIso hp hq hG).hom = G.map (imageπ hp X) := by
-  simp only [imageObjIso, imageπ_imageι_assoc, ← hG, ← G.map_comp, app_imageπ]
+    imageπ hq (G.obj X) ≫ (imageObjIso hp hq hG).hom = G.map (imageπ hp X) :=
+  IsImage.e_isoExt_hom (imageFactorisation hq (G.obj X)).toMonoIsImage
+    (mapImageFactorisation hp hG).toMonoIsImage
 
 /-- The inverse of `imageObjIso` respects the projections to the images. -/
 @[reassoc (attr := simp)]
 theorem map_imageπ_imageObjIso_inv {X : C} (hG : G.map (p.app X) = q.app (G.obj X)) :
-    G.map (imageπ hp X) ≫ (imageObjIso hp hq hG).inv = imageπ hq (G.obj X) := by
-  simp only [imageObjIso, ← G.map_comp_assoc, imageπ_imageι, hG, app_imageπ]
+    G.map (imageπ hp X) ≫ (imageObjIso hp hq hG).inv = imageπ hq (G.obj X) :=
+  IsImage.e_isoExt_inv (imageFactorisation hq (G.obj X)).toMonoIsImage
+    (mapImageFactorisation hp hG).toMonoIsImage
 
 variable (hG : ∀ X, G.map (p.app X) = q.app (G.obj X))
 
