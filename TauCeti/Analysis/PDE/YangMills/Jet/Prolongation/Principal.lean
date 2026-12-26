@@ -96,7 +96,7 @@ def correction (R : (Slot σ α β (m + 2) → 𝕜) → Row σ α β m → 𝕜
   (diagonal D.time D.evolution).symm (equations K R (fill p y z)) - z
 
 theorem triangular (hr : IsLowerOrder R) :
-    IsStrictlyTriangular (rank p) (D.correction y R) := by
+    DependsOnLowerRanks (rank p) (D.correction y R) := by
   intro i z w h
   have he := mix_eq_of_eq_on_rank D.time.symm D.evolution.symm p i
     (x := equations K R (fill p y z) - equations K R (fill p y w))

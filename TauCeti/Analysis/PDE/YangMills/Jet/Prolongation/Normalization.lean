@@ -22,7 +22,7 @@ noncomputable section
 
 namespace TauCeti.YangMillsJet.Prolongation
 
-open Matrix IsStrictlyTriangular
+open Matrix DependsOnLowerRanks
 
 variable {σ α β 𝕜 : Type*} {m : ℕ} {p : σ} {K : Symbol σ α β 𝕜}
 

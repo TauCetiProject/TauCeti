@@ -29,7 +29,7 @@ open scoped ContDiff
 variable {ι β : Type*} {E : ι → Type*}
 
 /-- A correction in row `i` can only depend on rows strictly earlier in the ranking. -/
-@[expose] def IsStrictlyTriangular [LT β] (rank : ι → β) (f : (∀ i, E i) → (∀ i, E i)) : Prop :=
+@[expose] def DependsOnLowerRanks [LT β] (rank : ι → β) (f : (∀ i, E i) → (∀ i, E i)) : Prop :=
   ∀ i x y, (∀ j, rank j < rank i → x j = y j) → f x i = f y i
 
 /-- Subtract successive corrections, using the entries already recovered. -/
@@ -38,12 +38,12 @@ variable {ι β : Type*} {E : ι → Type*}
   | [], y => y
   | i :: l, y => forwardSubstitute f l (update y i (y i - f y i))
 
-namespace IsStrictlyTriangular
+namespace DependsOnLowerRanks
 
 section Inversion
 
 variable [DecidableEq ι] [∀ i, AddGroup (E i)] [Preorder β]
-  {rank : ι → β} {f : (∀ i, E i) → (∀ i, E i)} (hf : IsStrictlyTriangular rank f)
+  {rank : ι → β} {f : (∀ i, E i) → (∀ i, E i)} (hf : DependsOnLowerRanks rank f)
 include hf
 
 theorem injective_forwardSubstitute (l : List ι) : Injective (forwardSubstitute f l) := by
@@ -123,7 +123,7 @@ theorem order_pairwise : (order rank).Pairwise fun i j ↦ rank i ≤ rank j := 
   simp [order]
 
 variable {rank} [DecidableEq ι] [∀ i, AddGroup (E i)] {f : (∀ i, E i) → (∀ i, E i)}
-  (hf : IsStrictlyTriangular rank f)
+  (hf : DependsOnLowerRanks rank f)
 
 /-- Addition of a strictly triangular map on a finite product is an equivalence. -/
 def addEquiv : (∀ i, E i) ≃ (∀ i, E i) :=
@@ -137,7 +137,7 @@ theorem addEquiv_symm_apply (y : ∀ i, E i) :
 
 end Finite
 
-end IsStrictlyTriangular
+end DependsOnLowerRanks
 
 /-- Forward substitution preserves smooth dependence on a parameter. The correction
 may depend on that parameter and the intermediate vector of coordinates. -/

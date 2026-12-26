@@ -23,7 +23,7 @@ noncomputable section
 
 namespace TauCeti.YangMillsJet.Prolongation
 
-open Matrix IsStrictlyTriangular
+open Matrix DependsOnLowerRanks
 
 variable {σ α τ 𝕜 X : Type*} {m : ℕ} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] {n : WithTop ℕ∞} {s : Set X}

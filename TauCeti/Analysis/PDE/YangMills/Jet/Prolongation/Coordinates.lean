@@ -22,7 +22,7 @@ noncomputable section
 
 namespace TauCeti.YangMillsJet.Prolongation
 
-open IsStrictlyTriangular
+open DependsOnLowerRanks
 
 namespace Blocks
 
