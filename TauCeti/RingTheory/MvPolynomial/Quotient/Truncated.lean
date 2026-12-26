@@ -9,8 +9,10 @@ public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
-import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Data.Finsupp.Interval
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.QuotientSpan
+import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.RingTheory.MvPolynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
@@ -204,44 +206,17 @@ variable (σ R : Type*) [CommRing R] [Fintype σ] (q : ℕ)
 
 variable {σ R}
 
-/-- The classes of the monomials whose exponents are all below `q` are linearly independent
-modulo `(X_i ^ q)`. -/
-private theorem linearIndependent_mk_prod_X_pow :
-    LinearIndependent R fun e : σ → Fin q ↦
-      Ideal.Quotient.mk (Ideal.span (Set.range fun i : σ ↦ (X i ^ q : MvPolynomial σ R)))
-        (∏ i, X i ^ (e i : ℕ)) := by
-  rw [linearIndependent_iff']
-  intro s g hg e he
-  -- The combination is the class of a polynomial `f` whose coefficient at the exponent of `e`
-  -- is `g e`; it is zero because `f` is in the ideal `(X_i ^ q)`.
-  set f : MvPolynomial σ R := ∑ e ∈ s, monomial (truncatedExponent σ q e) (g e)
-  have hf : f ∈ Ideal.span (Set.range fun i : σ ↦ (X i ^ q : MvPolynomial σ R)) := by
-    rw [← Ideal.Quotient.eq_zero_iff_mem, ← hg, map_sum]
-    refine Finset.sum_congr rfl fun e _ ↦ ?_
-    rw [prod_X_pow_eq_monomial_truncatedExponent, ← Ideal.Quotient.mkₐ_eq_mk R, ← map_smul,
-      smul_monomial_one]
-  have hcoeff : f.coeff (truncatedExponent σ q e) = g e :=
-    coeff_sum_monomial_of_injOn (w := g) (truncatedExponent σ q).injective.injOn he
-  exact hcoeff.symm.trans (mem_ideal_span_range_X_pow_iff_coeff_eq_zero.mp hf _
-    ((exists_truncatedExponent_eq_iff q).mp ⟨e, rfl⟩))
-
-/-- The classes of the monomials whose exponents are all below `q` span the truncated
-polynomial algebra. -/
-private theorem top_le_span_mk_prod_X_pow :
-    ⊤ ≤ Submodule.span R (Set.range fun e : σ → Fin q ↦
-      Ideal.Quotient.mk (Ideal.span (Set.range fun i : σ ↦ (X i ^ q : MvPolynomial σ R)))
-        (∏ i, X i ^ (e i : ℕ))) := by
-  rw [← Ideal.span_range_mk_monomial_eq_top, Submodule.span_le]
-  rintro _ ⟨d, rfl⟩
-  by_cases h : ∀ i, d i < q
-  · obtain ⟨e, rfl⟩ := (exists_truncatedExponent_eq_iff q).mpr h
-    exact Submodule.subset_span ⟨e, congrArg _ (prod_X_pow_eq_monomial_truncatedExponent e)⟩
-  · push Not at h
-    obtain ⟨i, hi⟩ := h
-    beta_reduce
-    rw [SetLike.mem_coe, Ideal.Quotient.eq_zero_iff_mem.mpr (
-      monomial_mem_ideal_span_range_X_pow (n := fun _ ↦ q) hi 1)]
-    exact zero_mem _
+omit [Fintype σ] in
+/-- The ideal `(X_i ^ q)` is spanned over `R` by the monomials with some exponent at least `q`. -/
+private theorem span_basisMonomials_image_eq [Finite σ] :
+    Submodule.span R (basisMonomials σ R '' (Set.range (truncatedExponent σ q))ᶜ) =
+      (Ideal.span (Set.range fun i : σ ↦ (X i ^ q : MvPolynomial σ R))).restrictScalars R := by
+  ext P
+  rw [Module.Basis.mem_span_image_iff_repr_eq_zero, Submodule.restrictScalars_mem,
+    mem_ideal_span_range_X_pow_iff_coeff_eq_zero]
+  refine forall_congr' fun d ↦ ?_
+  rw [Set.notMem_compl_iff, Set.mem_range, exists_truncatedExponent_eq_iff]
+  rfl
 
 variable (σ R)
 
@@ -251,7 +226,10 @@ variable (σ R)
 noncomputable def truncatedBasis :
     Module.Basis (σ → Fin q) R
       (MvPolynomial σ R ⧸ Ideal.span (Set.range fun i : σ ↦ (X i ^ q : MvPolynomial σ R))) :=
-  .mk (linearIndependent_mk_prod_X_pow q) (top_le_span_mk_prod_X_pow q)
+  (((basisMonomials σ R).quotientSpanImage (Set.range (truncatedExponent σ q))ᶜ).map
+    (Submodule.quotEquivOfEqRestrictScalars _ _ (span_basisMonomials_image_eq q))).reindex
+      ((Set.equivOfEq (compl_compl _)).trans
+        (Equiv.ofInjective _ (truncatedExponent σ q).injective).symm)
 
 /-- The basis vector of `TauCeti.MvPolynomial.truncatedBasis` at the exponent `e` is the class of
 the monomial `∏ i, X i ^ e i`. -/
@@ -259,8 +237,11 @@ the monomial `∏ i, X i ^ e i`. -/
 theorem truncatedBasis_apply (e : σ → Fin q) :
     truncatedBasis σ R q e =
       Ideal.Quotient.mk (Ideal.span (Set.range fun i : σ ↦ (X i ^ q : MvPolynomial σ R)))
-        (∏ i, X i ^ (e i : ℕ)) :=
-  Module.Basis.mk_apply _ _ _
+        (∏ i, X i ^ (e i : ℕ)) := by
+  rw [prod_X_pow_eq_monomial_truncatedExponent, truncatedBasis, Module.Basis.reindex_apply,
+    Module.Basis.map_apply, Module.Basis.quotientSpanImage_apply,
+    Submodule.quotEquivOfEqRestrictScalars_mk, Ideal.Quotient.mk_eq_mk, coe_basisMonomials]
+  rfl
 
 variable {σ R} in
 /-- The coordinates of the class of a polynomial in the basis `TauCeti.MvPolynomial.truncatedBasis`
@@ -268,18 +249,10 @@ are its coefficients at the monomials with all exponents less than `q`. -/
 @[simp]
 theorem _root_.MvPolynomial.truncatedBasis_repr_mk (P : MvPolynomial σ R) (e : σ → Fin q) :
     (truncatedBasis σ R q).repr (Ideal.Quotient.mk _ P) e = P.coeff (truncatedExponent σ q e) := by
-  classical
-  let f : MvPolynomial σ R →ₗ[R] R :=
-    (truncatedBasis σ R q).coord e ∘ₗ (Ideal.Quotient.mkₐ R _).toLinearMap
-  have hf (P) : f P = (truncatedBasis σ R q).repr (Ideal.Quotient.mk _ P) e :=
-    Module.Basis.coord_apply ..
-  have hb (b) : f (monomial (truncatedExponent σ q b) 1) = if e = b then 1 else 0 := by
-    rw [hf, ← prod_X_pow_eq_monomial_truncatedExponent, ← truncatedBasis_apply,
-      Module.Basis.repr_self, Finsupp.single_apply]
-  rw [← hf, ← sum_coeff_smul_map_monomial_truncatedExponent (q := q) (f := f) fun P hP ↦ by
-    rw [hf, Ideal.Quotient.eq_zero_iff_mem.mpr hP, map_zero, zero_apply]]
-  simp only [hb, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
-    ↓reduceIte]
+  rw [← Ideal.Quotient.mk_eq_mk, truncatedBasis, Module.Basis.repr_reindex_apply,
+    Module.Basis.map_repr, LinearEquiv.trans_apply, Submodule.quotEquivOfEqRestrictScalars_symm_mk,
+    Module.Basis.quotientSpanImage_repr_mk]
+  rfl
 
 variable {σ R q} in
 /-- If a linear map `L` between polynomial algebras induces the linear map `T` between the truncated

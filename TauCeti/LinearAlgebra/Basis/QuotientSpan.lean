@@ -31,7 +31,8 @@ based submodule: there `R = ℚ(v)`, `A` is `ℤ[v, v⁻¹]`, and `L` is the int
 Special cases are `AddMonoidAlgebra.quotientSpanOf'ImageBasis`, for the monomials of an additive
 monoid algebra, `TauCeti.pathQuotientBasis`, for the paths of a path algebra,
 `TauCeti.TruncatedMagnusAlgebra.basisWords`, for the words of a free algebra,
-`TauCeti.PointedMonoidAlgebra.basis`, for the elements of a monoid with zero, and
+`TauCeti.PointedMonoidAlgebra.basis`, for the elements of a monoid with zero,
+`TauCeti.MvPolynomial.truncatedBasis`, for the monomials of a truncated polynomial algebra, and
 `Module.Basis.weightedPBWQuotientBasis`, for the ordered monomials of an enveloping algebra.
 
 ## Main definitions
