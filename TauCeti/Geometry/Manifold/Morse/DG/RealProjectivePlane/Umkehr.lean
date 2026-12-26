@@ -29,9 +29,9 @@ The chain systems remain hypotheses. The chain system of the moment function is 
 trajectory between consecutive indices its sign, and the continuation chain system to represent
 classes of the continuation spaces, fundamental at the pair `(x_max, z_max)`, where `x_max` is the
 only critical point of the function on the source and is mapped into the basin of `z_max`. Under
-these assumptions the shriek map is bijective from degree `-2`, which plays the part of
-`H₂(ℝℙ²; V ⊗ o)`, for every module `V` over any commutative ring. For `V = ℤ` a generator is then
-sent to a generator.
+these assumptions the shriek map is bijective from degree `-2`, for every module `V` over any
+commutative ring. When the collapse map `θ` of `ℝℙ²` is homotopic to the identity, this degree is
+`H₂(ℝℙ²; V ⊗ o)`, and for `V = ℤ` a generator is sent to a generator.
 
 For comparison, `TauCeti.Geometry.Manifold.Morse.DG.RealProjectivePlane` computes the DG Morse
 homology of degree `-2` as `0` with trivial integral coefficients, and as the ring itself with
@@ -141,8 +141,9 @@ single critical point `x_max`, as when `M` is a point, let the chain system `S�
 function `f₁` on `ℝℙ²` give each trajectory between consecutive indices its sign, and let `T`
 represent classes `μ` of the continuation spaces, fundamental from `x_max` to the maximum `z_max` of
 `-f₁`, whose basin contains `φ x_max`. Then the shriek map `i_!` twisted by the orientation local
-systems is bijective from degree `-2`, on `H₂(ℝℙ²; V ⊗ o)`. For `V = ℤ` it sends a generator
-`[ℝℙ²]_or` to a generator, while `H₂(ℝℙ²; ℤ) = 0`. -/
+systems is bijective from degree `-2` with coefficients in `V ⊗ o`. When `θ` is homotopic to the
+identity, its source is `H₂(ℝℙ²; V ⊗ o)`, and for `V = ℤ` it sends a generator `[ℝℙ²]_or` to a
+generator, while `H₂(ℝℙ²; ℤ) = 0`. -/
 theorem bijective_shiftMap_dgMorseComplexOrientationUmkehrHom_projectiveMomentFunction_real
     (hall : ∀ x : criticalPoints 𝓘(ℝ, E) (-f₀), x = xmax)
     (hT : T.IsRepresenting

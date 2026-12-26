@@ -23,19 +23,24 @@ of `-f` is built on the backward chain system of `S`
 `L` of rank one (`TauCeti.IsAdaptedPseudoGradient.negMorseRankOneTwist`). In the grading
 `C^{-n} = C_n` its top degree is `-n`.
 
-The backward system keeps the signs of the trajectories of `f`, so the entries of its cocycle out
-of `z_max` augment to the coefficients of the Morse boundary of `f` into its minimum. These vanish,
-because the two ends of an unstable curve of index one carry opposite signs. So with constant
-coefficients `V` the differential out of the top degree is zero, and the component at `z_max`
-identifies the homology of degree `-n` with `V`. No orientability is assumed: on a nonorientable
-manifold the backward system is not the one of `-f` with the signs of its own trajectories.
+The backward system counts the trajectories of `f` with minus their signs
+(`TauCeti.IsAdaptedPseudoGradient.zeroEquiv_negMorseTwistingChainSystem_chain`), so the entries of
+its cocycle out of `z_max` augment, up to sign, to the coefficients of the Morse boundary of `f`
+into its minimum. These vanish, because the two ends of an unstable curve of index one carry
+opposite signs. So with constant coefficients `V` the differential out of the top degree is zero,
+and the component at `z_max` identifies the homology of degree `-n` with `V`. No orientability is
+assumed: on a nonorientable manifold the backward system is not the one of `-f` with the signs of
+its own trajectories.
 
 If `K * L = 1`, the same holds for the backward system twisted by `L` with coefficients in
-`V ⊗ K`. For `L = K` the orientation local system `o_B`, which is its own inverse
-(`TauCeti.RankOneLocalSystem.orientation_mul_self`), the twisted backward system carries the signs
-of the trajectories of `-f`
-(`TauCeti.Geometry.Manifold.Morse.DG.Opposite.OrientationTwist`), and the statement is the
-identification `H_n(B; V ⊗ o_B) ≅ V` which defines the twisted fundamental class `[B]_or`.
+`V ⊗ K`. This applies to `L = K` the orientation local system `o_B`, which is its own inverse
+(`TauCeti.RankOneLocalSystem.orientation_mul_self`). Suppose in addition that the collapse map
+`θ : B → B` is homotopic to the identity. Then, for suitable orientations of the unstable manifolds
+of `-f`, the twisted backward system carries the signs of the trajectories of `-f` up to a gauge
+transformation by signs depending only on the index
+(`TauCeti.IsAdaptedPseudoGradient.zeroEquiv_gauge_negMorseRankOneTwist_orientation_chain`), and the
+statement is the identification `H_n(B; V ⊗ o_B) ≅ V` which defines the twisted fundamental class
+`[B]_or`.
 
 ## Main results
 
@@ -176,8 +181,8 @@ include h hS huniq in
 /-- **The top homology with coefficients in the inverse twist.** Let `K * L = 1`. For the backward
 system of a signed chain system for `f`, twisted by `L`, the component at the only maximum of `-f`
 is a bijection from the DG Morse homology of top degree with coefficients in `V ⊗ K` onto the
-cohomology of `V ⊗ K` in degree zero. For `L = K` the orientation local system, this is
-`H_n(B; V ⊗ o_B) ≅ V`. -/
+cohomology of `V ⊗ K` in degree zero. For `L = K` the orientation local system and `θ` homotopic to
+the identity, this is `H_n(B; V ⊗ o_B) ≅ V`. -/
 theorem bijective_dgMorseMaxComponent_negMorseRankOneTwist {L K : RankOneLocalSystem Y y₀ R}
     (hKL : K * L = 1) {k : ℤ} (hk : k + finrank ℝ E = 0) :
     Function.Bijective ((hX.neg hf).dgMorseMaxComponent hf.neg
