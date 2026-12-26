@@ -8,9 +8,14 @@ module
 public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.LinearAlgebra.AffineSpace.Midpoint
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+import Mathlib.Algebra.Order.Group.Indicator
+import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.Convex.Slope
 import Mathlib.LinearAlgebra.AffineSpace.Slope
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.BigOperators.Finset.ProductWeight
+import TauCeti.Algebra.BigOperators.Finset.Superset
 import TauCeti.Algebra.Order.Interval.Set.Group
 
 /-!
@@ -40,7 +45,12 @@ A convex function lies below its chords at the midpoint (`ConvexOn.map_midpoint_
 values at two complementary points `lineMap p q t` and `lineMap q p t` of a segment add up to at
 most `f p + f q` (`ConvexOn.map_lineMap_add_map_lineMap_le`). On an interval `[a, b]` of an
 ordered field these give `2 φ ((a + b) / 2) ≤ φ x + φ (a + b - x) ≤ φ a + φ b`
-(`ConvexOn.two_mul_map_add_div_two_le`, `ConvexOn.map_add_map_add_sub_le`).
+(`ConvexOn.two_mul_map_add_div_two_le`, `ConvexOn.map_add_map_add_sub_le`). On the unit cube a
+convex function is at most the multilinear interpolation of its values at the vertices
+(`ConvexOn.map_le_sum_indicator_one`).
+
+If a convex function `f` maps its domain into a set on which `g` is convex and monotone, then
+`g ∘ f` is convex (`ConvexOn.comp_of_mapsTo`).
 
 A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`), and the
 positive part `x ↦ max (x - t) 0` of `x - t` is convex on a linearly ordered ring
@@ -261,6 +271,43 @@ theorem ConvexOn.map_add_map_add_sub_le {𝕜 : Type*} [Field 𝕜] [LinearOrder
   simp only [AffineMap.lineMap_apply_module, smul_eq_mul] at h
   convert h using 3
   ring
+
+/-- If `g` is convex and monotone on `t` and `f` is convex on `s` and maps `s` into `t`, then
+`g ∘ f` is convex on `s`. In contrast to `ConvexOn.comp`, the image `f '' s` need not be convex. -/
+theorem ConvexOn.comp_of_mapsTo {𝕜 E α β : Type*} [Semiring 𝕜] [PartialOrder 𝕜]
+    [AddCommMonoid E] [SMul 𝕜 E] [AddCommMonoid α] [PartialOrder α] [SMul 𝕜 α] [AddCommMonoid β]
+    [PartialOrder β] [SMul 𝕜 β] {s : Set E} {t : Set α} {f : E → α} {g : α → β}
+    (hg : ConvexOn 𝕜 t g) (hf : ConvexOn 𝕜 s f) (hmono : MonotoneOn g t) (hmaps : MapsTo f s t) :
+    ConvexOn 𝕜 s (g ∘ f) :=
+  ⟨hf.1, fun _ hx _ hy _ _ ha hb hab ↦
+    (hmono (hmaps (hf.1 hx hy ha hb hab)) (hg.1 (hmaps hx) (hmaps hy) ha hb hab)
+      (hf.2 hx hy ha hb hab)).trans (hg.2 (hmaps hx) (hmaps hy) ha hb hab)⟩
+
+/-- **A convex function on the unit cube is at most its multilinear interpolation.** For `φ` convex
+on `[0, 1]^ι` and `x` in the cube, `φ x` is at most the sum over the vertices `1_s`, `s ⊆ ι`, of
+the values `φ 1_s` with the product weights `∏_{i ∈ s} x i · ∏_{i ∉ s} (1 - x i)`. -/
+theorem ConvexOn.map_le_sum_indicator_one {ι 𝕜 β : Type*} [Fintype ι] [DecidableEq ι]
+    [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup β] [PartialOrder β]
+    [IsOrderedAddMonoid β] [Module 𝕜 β] [PosSMulMono 𝕜 β] {φ : (ι → 𝕜) → β}
+    (hφ : ConvexOn 𝕜 (Icc 0 1) φ) {x : ι → 𝕜} (hx : x ∈ Icc 0 1) :
+    φ x ≤ ∑ s : Finset ι, ((∏ i ∈ s, x i) * ∏ i ∈ sᶜ, (1 - x i)) •
+      φ ((s : Set ι).indicator 1) := by
+  have hbary : ∑ s : Finset ι, ((∏ i ∈ s, x i) * ∏ i ∈ sᶜ, (1 - x i)) •
+      (s : Set ι).indicator (1 : ι → 𝕜) = x := by
+    ext j
+    -- The weights of the sets containing `j` sum to `x j`.
+    simpa [Finset.prod_mul_prod_compl_eq_prod_ite, indicator_apply, Finset.sum_filter,
+      sub_eq_add_neg] using Fintype.sum_superset_prod_ite_neg_add (fun _ ↦ 1) (fun i ↦ -x i) {j}
+  have : PosSMulStrictMono 𝕜 β := PosSMulMono.toPosSMulStrictMono
+  have : IsStrictOrderedModule 𝕜 β := {}
+  have h := hφ.map_sum_le (t := Finset.univ)
+    (w := fun s : Finset ι ↦ (∏ i ∈ s, x i) * ∏ i ∈ sᶜ, (1 - x i))
+    (p := fun s : Finset ι ↦ (s : Set ι).indicator 1)
+    (fun s _ ↦ mul_nonneg (Finset.prod_nonneg fun i _ ↦ hx.1 i)
+      (Finset.prod_nonneg fun i _ ↦ sub_nonneg.2 (hx.2 i)))
+    (by simp [← Fintype.prod_add]) fun s _ ↦
+      ⟨indicator_nonneg fun _ _ ↦ zero_le_one, indicator_le_self' fun _ _ ↦ zero_le_one⟩
+  rwa [hbary] at h
 
 namespace TauCeti
 

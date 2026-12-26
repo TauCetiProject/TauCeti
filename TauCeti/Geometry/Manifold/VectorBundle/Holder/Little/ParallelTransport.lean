@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.ParallelTransport
-import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Atlas
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Characterization
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.CovariantDerivative

@@ -33,6 +33,9 @@ is at most the integrated norm at the bound.
 value of a process at a bounded stopping time depends only on the conditional expectations of its
 values given the filtration at the same time, so a reward that is not adapted can be replaced by
 an adapted one with the same expected value at every bounded stopping time.
+`MeasureTheory.IsStoppingTime.integral_stoppedValue_eq_of_ae_eq_condExp` shows that a process has
+the same expected value at two bounded stopping times `σ ≤ τ` if it satisfies the one-step
+martingale equation from `σ` until `τ`; it need not be a martingale outside this range.
 -/
 
 public section
@@ -184,5 +187,37 @@ theorem IsStoppingTime.integral_stoppedValue_eq_of_condExp_ae_eq {E : Type*}
   rw [integral_indicator (hmeas i), integral_indicator (hmeas i),
     ← setIntegral_condExp (ℱ.le i) (hZ i hiN) (hmeasℱ i)]
   exact setIntegral_congr_ae (hmeas i) ((hY i hiN).mono fun ω hω _ ↦ hω)
+
+/-- **Optional sampling between two stopping times.** Let `σ ≤ τ` be stopping times bounded by `N`.
+If a process `U`, integrable up to time `N`, satisfies the one-step martingale equation
+`U k = μ[U (k + 1) | ℱ k]` almost everywhere on `{σ ≤ k < τ}` for every `k < N`, then `U` has the
+same expected value at `σ` and at `τ`. -/
+theorem IsStoppingTime.integral_stoppedValue_eq_of_ae_eq_condExp {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [SigmaFiniteFiltration μ ℱ]
+    {U : ℕ → Ω → E} {σ : Ω → WithTop ℕ} (hσ : IsStoppingTime ℱ σ) (hτ : IsStoppingTime ℱ τ)
+    (hle : σ ≤ τ) (hτN : ∀ ω, τ ω ≤ N) (hU : ∀ k ≤ N, Integrable (U k) μ)
+    (hstep : ∀ k < N, ∀ᵐ ω ∂μ, σ ω ≤ k → k < τ ω → U k ω = μ[U (k + 1) | ℱ k] ω) :
+    ∫ ω, stoppedValue U σ ω ∂μ = ∫ ω, stoppedValue U τ ω ∂μ := by
+  have hUσ := hσ.integrable_stoppedValue_of_ae_le hU (ae_of_all μ fun ω ↦ (hle ω).trans (hτN ω))
+  have hUτ := hτ.integrable_stoppedValue_of_ae_le hU (ae_of_all μ hτN)
+  have hmeas (k : ℕ) : MeasurableSet[ℱ k] {ω | σ ω ≤ k ∧ k < τ ω} :=
+    (hσ.measurableSet_le k).inter (hτ.measurableSet_gt k)
+  have hempty (k : ℕ) (hk : N ≤ k) : {ω | σ ω ≤ k ∧ k < τ ω} = ∅ :=
+    Set.eq_empty_of_forall_notMem fun ω hω ↦
+      absurd (hω.2.trans_le (hτN ω)) (not_lt.2 (mod_cast hk))
+  rw [eq_comm, ← sub_eq_zero, ← integral_sub hUτ hUσ]
+  refine (integral_congr_ae (ae_of_all _ (congrFun (stoppedValue_sub_eq_sum' hle hτN)))).trans ?_
+  simp only [Finset.sum_apply]
+  have hzero (k : ℕ) : Integrable ({ω | σ ω ≤ k ∧ k < τ ω}.indicator (U (k + 1) - U k)) μ ∧
+      ∫ ω, {ω | σ ω ≤ k ∧ k < τ ω}.indicator (U (k + 1) - U k) ω ∂μ = 0 := by
+    rcases lt_or_ge k N with hk | hk
+    · refine ⟨((hU _ hk).sub (hU k hk.le)).indicator (ℱ.le k _ (hmeas k)), ?_⟩
+      rw [integral_indicator (ℱ.le k _ (hmeas k)), integral_sub' (hU _ hk).integrableOn
+        (hU k hk.le).integrableOn, sub_eq_zero, ← setIntegral_condExp (ℱ.le k) (hU _ hk) (hmeas k)]
+      exact setIntegral_congr_ae (ℱ.le k _ (hmeas k))
+        ((hstep k hk).mono fun ω hω hωk ↦ (hω hωk.1 hωk.2).symm)
+    · simp [hempty k hk]
+  rw [integral_finsetSum _ fun k _ ↦ (hzero k).1]
+  exact Finset.sum_eq_zero fun k _ ↦ (hzero k).2
 
 end MeasureTheory

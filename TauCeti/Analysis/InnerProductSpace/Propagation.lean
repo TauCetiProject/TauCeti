@@ -1,0 +1,75 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.Analysis.InnerProductSpace.l2Space
+public import TauCeti.Analysis.Normed.Lp.Propagation
+
+/-!
+# Finite propagation on Hilbert sums
+
+For Hilbert spaces the adjoint interchanges the two indices of each block and preserves
+propagation. Thus finite propagation defines a star-subalgebra.
+
+## References
+
+* J. Špakula and R. Willett, *On rigidity of Roe algebras*, Definitions 1.3 and 2.1.
+-/
+
+public section
+
+open scoped ENNReal
+
+namespace ContinuousLinearMap
+
+variable {X 𝕜 : Type*} {E : X → Type*} [∀ x, NormedAddCommGroup (E x)]
+
+variable [PseudoEMetricSpace X] [RCLike 𝕜] [∀ x, InnerProductSpace 𝕜 (E x)]
+  [∀ x, CompleteSpace (E x)]
+
+private theorem propagation_adjoint_le (T : lp E 2 →L[𝕜] lp E 2) :
+    (adjoint T).propagation ≤ T.propagation := by
+  classical
+  refine propagation_le_iff.mpr fun x y v h => ?_
+  apply ext_inner_left 𝕜
+  intro w
+  rw [← lp.inner_single_left (𝕜 := 𝕜) (G := E) y w,
+    adjoint_inner_right, lp.inner_single_right (𝕜 := 𝕜),
+    T.apply_lp_single_eq_zero_of_propagation_lt w (by rwa [edist_comm]),
+    inner_zero_right, inner_zero_left]
+
+/-- Taking the Hilbert space adjoint preserves propagation. -/
+@[simp]
+theorem propagation_adjoint (T : lp E 2 →L[𝕜] lp E 2) :
+    (adjoint T).propagation = T.propagation := by
+  refine le_antisymm (propagation_adjoint_le T) ?_
+  simpa using propagation_adjoint_le (adjoint T)
+
+/-- The star operation on Hilbert sum endomorphisms preserves propagation. -/
+@[simp]
+theorem propagation_star (T : lp E 2 →L[𝕜] lp E 2) : (star T).propagation = T.propagation := by
+  rw [star_eq_adjoint, propagation_adjoint]
+
+variable (𝕜 E) in
+/-- The star-subalgebra of operators of finite propagation on a Hilbert sum. -/
+def finitePropagationStarSubalgebra : StarSubalgebra 𝕜 (lp E 2 →L[𝕜] lp E 2) where
+  carrier := {T | T.propagation < ⊤}
+  add_mem' {T S} hT hS := (propagation_add_le T S).trans_lt (max_lt hT hS)
+  mul_mem' {T S} hT hS :=
+    (propagation_mul_le (by norm_num) T S).trans_lt (ENNReal.add_lt_top.mpr ⟨hT, hS⟩)
+  algebraMap_mem' c := by
+    rw [Algebra.algebraMap_eq_smul_one]
+    exact (propagation_smul_le c _).trans_lt (by simp)
+  star_mem' {T} hT := by
+    simpa only [Set.mem_ofPred_eq, propagation_star] using hT
+
+@[simp]
+theorem mem_finitePropagationStarSubalgebra (T : lp E 2 →L[𝕜] lp E 2) :
+    T ∈ finitePropagationStarSubalgebra 𝕜 E ↔ T.propagation < ⊤ :=
+  Iff.rfl
+
+end ContinuousLinearMap

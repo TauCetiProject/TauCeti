@@ -59,7 +59,8 @@ For every pair the vector `E(1) = ∑ᵢⱼ F_ji eᵢ ⊗ eⱼ` is invariant und
 
 * `TauCeti.FreeOrthogonalAlgebra.isGeneratorPair`: `u` and `ū` satisfy the defining relations.
 * `TauCeti.FreeOrthogonalAlgebra.hom_ext`: algebra maps out of `FreeOrthogonalAlgebra F` agreeing
-  on `u` and `ū` are equal.
+  on `u` and `ū` are equal; `TauCeti.FreeOrthogonalAlgebra.hom_ext_map` is the same statement for
+  the matrices `u` and `ū` as a whole.
 * `TauCeti.FreeOrthogonalAlgebra.IsGeneratorPair.eq_invOf_mul_mul`: for invertible `F`,
   `w = F⁻¹ v F`.
 * `TauCeti.FreeOrthogonalAlgebra.IsGeneratorPair.mul_transpose_mul_transpose`: the invariance
@@ -410,6 +411,13 @@ theorem hom_ext {f g : FreeOrthogonalAlgebra F →ₐ[ℂ] A}
   cases x with
   | entry i j => exact h i j
   | conjEntry i j => exact h' i j
+
+/-- Two algebra maps out of `FreeOrthogonalAlgebra F` that send the matrices `u` and `ū` to the
+same matrices are equal: the matrix form of `TauCeti.FreeOrthogonalAlgebra.hom_ext`. -/
+theorem hom_ext_map {f g : FreeOrthogonalAlgebra F →ₐ[ℂ] A}
+    (h : (fundamentalMatrix F).map f = (fundamentalMatrix F).map g)
+    (h' : (conjFundamentalMatrix F).map f = (conjFundamentalMatrix F).map g) : f = g :=
+  hom_ext (fun i j ↦ congrFun (congrFun h i) j) fun i j ↦ congrFun (congrFun h' i) j
 
 /-- Algebra maps out of `FreeOrthogonalAlgebra F` are equivalent to pairs of matrices satisfying
 the defining relations, through the images of `u` and `ū`. -/

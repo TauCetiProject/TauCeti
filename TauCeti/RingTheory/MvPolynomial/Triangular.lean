@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Supported
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import TauCeti.RingTheory.MvPolynomial.Ideal
 public import TauCeti.RingTheory.MvPolynomial.RegularSequence
@@ -12,6 +13,7 @@ public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import Mathlib.RingTheory.Regular.Flat
+import TauCeti.Algebra.MvPolynomial.Units
 
 /-!
 # Triangular polynomial substitutions and variable elimination
@@ -103,6 +105,14 @@ theorem isTriangular_def {prec : σ → σ → Prop} {f : σ → MvPolynomial σ
         (∀ j ∈ g.vars, prec j i) ∧ f i = C (u : R) * X i + g :=
   Iff.rfl
 
+/-- A family is triangular for `prec` exactly when each `f i` is a unit multiple of `X i` plus a
+polynomial supported on the variables that precede `i`. -/
+theorem isTriangular_iff_supported {prec : σ → σ → Prop} {f : σ → MvPolynomial σ R} :
+    IsTriangular prec f ↔ ∀ i, ∃ (u : Rˣ) (g : MvPolynomial σ R),
+      g ∈ supported R {j | prec j i} ∧ f i = C (u : R) * X i + g :=
+  isTriangular_def.trans <| forall_congr' fun i ↦ exists₂_congr fun _ _ ↦
+    and_congr_left' (mem_supported (s := {j | prec j i})).symm
+
 /-- The variables themselves form a triangular family for every relation on `σ`. -/
 theorem isTriangular_X (prec : σ → σ → Prop) :
     IsTriangular prec (X : σ → MvPolynomial σ R) :=
@@ -154,7 +164,7 @@ private theorem aeval_invFamily_apply (hprec : WellFounded prec) (hf : IsTriangu
     (i : σ) : aeval (hf.invFamily hprec) (f i) = X i := by
   have hfi := (hf i).choose_spec.choose_spec.2
   rw [hfi, map_add, map_mul, aeval_C, algebraMap_eq, aeval_X, hf.invFamily_eq hprec i,
-    ← mul_assoc, ← C_mul, Units.mul_inv, C_1, one_mul, sub_add_cancel]
+    ← mul_assoc, C_mul_C_inv, one_mul, sub_add_cancel]
 
 private theorem aeval_self_invFamily (hprec : WellFounded prec) (hf : IsTriangular prec f)
     (i : σ) : aeval f (hf.invFamily hprec i) = X i := by
@@ -170,7 +180,7 @@ private theorem aeval_self_invFamily (hprec : WellFounded prec) (hf : IsTriangul
       (eval₂_eta g)
     exact ih j (hg j ((mem_vars_iff_mem_support j).mpr ⟨d, mem_support_iff.mpr hcd, hjd⟩))
   rw [hf.invFamily_eq hprec i, map_mul, aeval_C, algebraMap_eq, map_sub, aeval_X, hg_eval, hsub,
-    ← mul_assoc, ← C_mul, Units.inv_mul, C_1, one_mul]
+    ← mul_assoc, C_inv_mul_C, one_mul]
 
 /-- **Triangular polynomial substitutions are automorphisms.** When `prec` is well-founded,
 `aeval f` is an `R`-algebra automorphism of `MvPolynomial σ R`. -/
@@ -236,14 +246,10 @@ reflects weighted homogeneity. -/
 theorem isWeightedHomogeneous_algEquiv_iff {M : Type*} [AddCommMonoid M] {w : σ → M}
     (hprec : WellFounded prec) (hf : IsTriangular prec f)
     (hw : ∀ i, (f i).IsWeightedHomogeneous w (w i)) {p : MvPolynomial σ R} {m : M} :
-    (hf.algEquiv hprec p).IsWeightedHomogeneous w m ↔ p.IsWeightedHomogeneous w m := by
-  classical
-  refine ⟨fun hp ↦ ?_, fun hp ↦ hp.aeval hw⟩
-  have hcomp : aeval f p = aeval f (weightedHomogeneousComponent w m p) :=
-    (weightedHomogeneousComponent_eq_self hp).symm.trans
-      (weightedHomogeneousComponent_aeval hw p m)
-  rw [(hf.algEquiv hprec).injective hcomp]
-  exact weightedHomogeneousComponent_isWeightedHomogeneous m p
+    (hf.algEquiv hprec p).IsWeightedHomogeneous w m ↔ p.IsWeightedHomogeneous w m :=
+  isWeightedHomogeneous_algHom_apply_iff
+    (hf.algEquiv hprec : MvPolynomial σ R →ₐ[R] MvPolynomial σ R) (hf.algEquiv hprec).injective
+    fun i ↦ by simpa using hw i
 
 /-- Under `hf.algEquiv hprec`, the monomial ideal spanned by `X '' s` maps to
 `Ideal.span (f '' s)`. -/

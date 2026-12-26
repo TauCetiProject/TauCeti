@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.OuterMeasure.AE
 public import Mathlib.Topology.Order.OrderClosed
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
+import Mathlib.Topology.Sequences
 
 /-!
 # Almost everywhere inequalities and limits
@@ -18,7 +19,8 @@ Almost everywhere inequalities pass to almost everywhere limits along countably 
 filters in spaces with a closed order relation. The inequalities need only hold frequently,
 so the result also applies to subsequences used in integral limit arguments. In particular, an
 almost everywhere bound `g ≤ C (f + δ)` for every `δ = 1/(k + 1)` gives `g ≤ C f` almost
-everywhere.
+everywhere, and the constants `K` with `g ≤ K f` almost everywhere form a closed set
+(`TauCeti.isClosed_setOf_ae_le_mul`).
 
 A property holding almost everywhere holds at every point of positive mass
 (`Filter.Eventually.self_of_ae_of_measure_singleton_ne_zero`), and almost every point lies in
@@ -68,5 +70,11 @@ theorem ae_le_mul_of_forall_ae_le_mul_add_one_div {f g : α → ℝ} {C : ℝ}
     (h : ∀ k : ℕ, ∀ᵐ x ∂μ, g x ≤ C * (f x + 1 / ((k : ℝ) + 1))) : ∀ᵐ x ∂μ, g x ≤ C * f x := by
   filter_upwards [ae_all_iff.2 h] with x hx
   simpa using ge_of_tendsto' ((tendsto_one_div_add_atTop_nhds_zero_nat.const_add _).const_mul C) hx
+
+/-- The constants `K` with `b ≤ K c` almost everywhere form a closed set. -/
+theorem isClosed_setOf_ae_le_mul (b c : α → ℝ) : IsClosed {K : ℝ | ∀ᵐ x ∂μ, b x ≤ K * c x} := by
+  refine IsSeqClosed.isClosed fun u K hu hK ↦ ?_
+  filter_upwards [ae_all_iff.2 hu] with x hx
+  exact ge_of_tendsto' (hK.mul_const (c x)) hx
 
 end TauCeti
