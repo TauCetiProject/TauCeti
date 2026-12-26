@@ -289,6 +289,10 @@ the ray dual to the `i`-th unit edge of side `s` is the difference of the hive a
     (h₁ + h₂).toHoneycomb = h₁.toHoneycomb + h₂.toHoneycomb :=
   Honeycomb.ext fun T i => by simp
 
+@[simp] theorem toHoneycomb_nsmul (k : ℕ) (h : Hive n R) :
+    (k • h).toHoneycomb = k • h.toHoneycomb :=
+  Honeycomb.ext fun T i => by simp
+
 end Hive
 
 /-! #### Integrating a honeycomb -/
@@ -508,6 +512,9 @@ theorem toHive_injective : Function.Injective (toHive (n := n) (R := R)) :=
 @[simp] theorem toHive_add (c₁ c₂ : Honeycomb n R) :
     (c₁ + c₂).toHive = c₁.toHive + c₂.toHive :=
   map_add (Hive.honeycombAddEquiv n R).symm c₁ c₂
+
+@[simp] theorem toHive_nsmul (k : ℕ) (c : Honeycomb n R) : (k • c).toHive = k • c.toHive :=
+  map_nsmul (Hive.honeycombAddEquiv n R).symm k c
 
 /-- The triangle gradient of the hive of a honeycomb is the honeycomb. -/
 @[simp] theorem triangleGradient_toHive (c : Honeycomb n R) :
