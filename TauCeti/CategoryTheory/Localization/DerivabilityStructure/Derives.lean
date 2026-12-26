@@ -11,6 +11,10 @@ public import Mathlib.CategoryTheory.Functor.Derived.LeftDerivedTwo
 /-!
 # Postcomposition absoluteness and one-variable specialization for derived functors
 
+Let `Φ : LocalizerMorphism W₁ W₂`. If a functor on the localization at `W₂` is computed by `F` on
+the objects `Φ.functor.obj X₁`, then `Φ.Derives F` holds, that is, `Φ.functor ⋙ F` inverts `W₁`
+(`CategoryTheory.LocalizerMorphism.Derives.of_isIso_app`).
+
 When a localizer morphism `Φ : LocalizerMorphism W₁ W₂` is a left derivability structure and
 `h : Φ.Derives F` holds (meaning `Φ.functor ⋙ F` inverts `W₁`), any left derived functor `(LF, α)`
 of `F` is computed pointwise on `Φ.functor.obj X₁`, so it remains a left derived functor of
@@ -45,6 +49,16 @@ variable {C₁ C₂ D₂ H E : Type*} [Category* C₁] [Category* C₂] [Categor
   [Category* H] [Category* E]
   {W₁ : MorphismProperty C₁} {W₂ : MorphismProperty C₂}
   {Φ : LocalizerMorphism W₁ W₂} {F : C₂ ⥤ H}
+
+/-- If a functor `F` receives a natural transformation `α : L₂ ⋙ LF ⟶ F` which is invertible on the
+objects `Φ.functor.obj X₁`, where `L₂` inverts `W₂`, then `Φ` derives `F`. This is the case for a
+functor computed by `F` on these objects, before it is known to be a derived functor. -/
+lemma of_isIso_app {L₂ : C₂ ⥤ D₂} (hL₂ : W₂.IsInvertedBy L₂) {LF : D₂ ⥤ H} (α : L₂ ⋙ LF ⟶ F)
+    (hα : ∀ X₁, IsIso (α.app (Φ.functor.obj X₁))) : Φ.Derives F := by
+  intro X₁ Y₁ f hf
+  have := hL₂ _ (Φ.map _ hf)
+  have : IsIso ((L₂ ⋙ LF).map (Φ.functor.map f)) := by dsimp; infer_instance
+  exact IsIso.of_isIso_fac_left (α.naturality (Φ.functor.map f)).symm
 
 /-- If `Φ` derives `F : C₂ ⥤ H`, then `Φ` also derives `F ⋙ G` for every functor `G : H ⥤ E`. -/
 lemma comp (h : Φ.Derives F) (G : H ⥤ E) : Φ.Derives (F ⋙ G) :=
