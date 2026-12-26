@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.GroupAction.Invariants
 public import TauCeti.AlgebraicGeometry.GroupAction.Linearization
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
@@ -13,16 +14,15 @@ import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 /-!
 # Endomorphisms and automorphisms of a linearised invertible sheaf
 
-Let `G` be a monoid scheme over `S` acting on an `S`-scheme `X` by `a : G × X ⟶ X`. A global
-function `r` on `X` is invariant if `a^♯ r = pr₂^♯ r` on `G × X`. Multiplication by an invariant
-function is an endomorphism of every `G`-linearised sheaf of modules. If the underlying sheaf is
-invertible, there are no other endomorphisms, so the automorphisms are the invariant units. This
-applies in particular to the structure sheaf with its trivial linearisation: its automorphisms in
-the category of `G`-linearised invertible sheaves are the invariant units of `X`.
+Let `G` be a monoid scheme over `S` acting on an `S`-scheme `X`. Multiplication by an invariant
+global function on `X`, that is an element of `TauCeti.SchemeAction.invariants G X`, is an
+endomorphism of every `G`-linearised sheaf of modules. If the underlying sheaf is invertible, there
+are no other endomorphisms, so the automorphisms are the invariant units. This applies
+in particular to the structure sheaf with its trivial linearisation: its automorphisms in the
+category of `G`-linearised invertible sheaves are the invariant units of `X`.
 
 ## Main declarations
 
-* `TauCeti.SchemeAction.invariants G X`: the ring of invariant global functions on `X`.
 * `TauCeti.SchemeAction.LinearizedModules.invariantsAction`: the action of the invariant functions
   on a linearised sheaf of modules.
 * `TauCeti.SchemeAction.LinearizedModules.invariantsMulEquivEnd` and
@@ -38,8 +38,7 @@ the category of `G`-linearised invertible sheaves are the invariant units of `X`
 * R. Hartshorne, *Algebraic Geometry*, Chapter II, Exercise II.5.1(d), for the sheaves without a
   linearisation.
 
-The form of the statements follows `TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms`, and the
-invariant functions follow `TauCeti.DescentDatum.invariants`.
+The form of the statements follows `TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms`.
 -/
 
 public noncomputable section
@@ -51,20 +50,7 @@ namespace TauCeti.SchemeAction
 
 universe u
 
-variable {S : Scheme.{u}} (G : Over S) [MonObj G] (X : Over S) [ModObj G X]
-
-/-- The invariant global functions on `X`: those whose pullbacks along the action `G × X ⟶ X` and
-along the projection `G × X ⟶ X` agree. -/
-def invariants : Subring Γ(X.left, ⊤) :=
-  RingHom.eqLocus γ[G,X].left.appTop.hom (snd G X).left.appTop.hom
-
-variable {G X}
-
-/-- A global function is invariant if and only if its two pullbacks to `G × X` agree. -/
-@[simp]
-theorem mem_invariants_iff {r : Γ(X.left, ⊤)} :
-    r ∈ invariants G X ↔ γ[G,X].left.appTop r = (snd G X).left.appTop r :=
-  Iff.rfl
+variable {S : Scheme.{u}} {G : Over S} [MonObj G] {X : Over S} [ModObj G X]
 
 namespace LinearizedModules
 
@@ -117,6 +103,12 @@ theorem invariantsMulEquivEnd_apply (r : invariants G X) :
     invariantsMulEquivEnd A r = invariantsAction A r :=
   (rfl)
 
+/-- The invariant function that corresponds to the action of an invariant function `r` is `r`. -/
+@[simp]
+theorem invariantsMulEquivEnd_symm_invariantsAction (r : invariants G X) :
+    (invariantsMulEquivEnd A).symm (invariantsAction A r) = r := by
+  rw [← invariantsMulEquivEnd_apply, MulEquiv.symm_apply_apply]
+
 /-- An endomorphism is multiplication by the invariant function that corresponds to it. -/
 @[simp]
 theorem globalSectionsSmul_invariantsMulEquivEnd_symm (f : End A) :
@@ -154,11 +146,6 @@ end Invertible
 end LinearizedModules
 
 namespace LinearizedInvertibleSheaf
-
-/-- The sheaf of modules underlying a linearised invertible sheaf is invertible. -/
-instance (L : LinearizedInvertibleSheaf G X) :
-    AlgebraicGeometry.SheafOfModules.isInvertible X.left L.obj.obj :=
-  L.property
 
 variable (L : LinearizedInvertibleSheaf G X)
 
