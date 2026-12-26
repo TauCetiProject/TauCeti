@@ -70,7 +70,7 @@ property hold for the same lift.
 
 * The Stacks Project, [Tag 01ZM](https://stacks.math.columbia.edu/tag/01ZM).
 * The Stacks Project, [Tag 081E](https://stacks.math.columbia.edu/tag/081E).
-* The Stacks Project, [Tag 01ZP](https://stacks.math.columbia.edu/tag/01ZP).
+* The Stacks Project, [Tag 07RQ](https://stacks.math.columbia.edu/tag/07RQ).
 * The Stacks Project, [Tag 01ZC](https://stacks.math.columbia.edu/tag/01ZC).
 -/
 
@@ -533,7 +533,7 @@ private theorem exists_mono_pullback_snd {i : I}
 include hc in
 /-- For a cofiltered diagram with affine transition maps, a quasi-compact locally finite type
 stage morphism with quasi-compact quasi-separated source becomes a monomorphism at a finite stage
-if it is one over the limit. Stacks, Tag 01ZP. -/
+if it is one over the limit. Stacks, Lemma 32.8.14 (07RQ). -/
 theorem exists_mono_pullbackMap
     {i : I} {X Y : Scheme.{u}} {p : X ⟶ D.obj i} {q : Y ⟶ D.obj i}
     [CompactSpace X] [QuasiSeparatedSpace X]
