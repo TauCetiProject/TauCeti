@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.LocalizedModule.Submodule
+public import TauCeti.Algebra.Module.Submodule.Saturation
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.RingTheory.Localization.Annihilator
 import Mathlib.RingTheory.Localization.Ideal
@@ -17,7 +18,12 @@ The subquotient of two submodules `P` and `Q` is `P / (P ⊓ Q)`, with no contai
 hypothesis. Localizing this subquotient gives the subquotient of the localizations.
 In particular its vanishing after localization detects the local inclusion of `P` in `Q`.
 The same comparison works for scalar spans inside a larger module, for instance a generic
-fiber containing the localized module. It suffices that localization kills the kernel.
+fiber containing the localized module. The comparison holds exactly when every element
+of `P` mapping into the image of `Q` belongs to the saturation of `Q`. This holds when
+localization kills the kernel.
+
+If the subquotient is finite, the colon ideal commutes with localization, and a single
+denominator witnesses local containment even if neither submodule is finitely generated.
 -/
 
 public section
@@ -48,18 +54,18 @@ theorem localized'_comap_of_commutes (u : M →ₗ[R] N) (v : M' →ₗ[A] N')
   rw [Function.uncurry_apply_pair, mem_comap, ← he, mk'_mem_localized'_iff, mk'_mem_localized'_iff]
   simp only [mem_comap, map_smul]
 
+/-- Localization of the intersection, regarded as a submodule of the first factor. -/
+theorem localized'_comap_subtype (P Q : Submodule R M) :
+    (Q.comap P.subtype).localized' A S (P.toLocalized' A S f) =
+      (Q.localized' A S f).comap (P.localized' A S f).subtype :=
+  localized'_comap_of_commutes A S _ f _ _ (fun _ ↦ rfl) Q
+
 end Comap
 
 variable {R : Type*} (A : Type*) [CommRing R] [CommRing A] [Algebra R A]
   {M N : Type*} [AddCommGroup M] [AddCommGroup N] [Module R M] [Module R N]
   [Module A N] [IsScalarTower R A N] (S : Submonoid R) [IsLocalization S A]
   (f : M →ₗ[R] N) [IsLocalizedModule S f] (P Q : Submodule R M)
-
-/-- Localization of the intersection, regarded as a submodule of the first factor. -/
-theorem localized'_comap_subtype :
-    (Q.comap P.subtype).localized' A S (P.toLocalized' A S f) =
-      (Q.localized' A S f).comap (P.localized' A S f).subtype :=
-  localized'_comap_of_commutes A S _ f _ _ (fun _ ↦ rfl) Q
 
 /-- Send a class in the subquotient to its class in the subquotient of localizations. -/
 noncomputable def toLocalizedSubquotient :
@@ -147,33 +153,56 @@ private theorem exists_smul_eq_of_mem_span_image {y : N} (hy : y ∈ span A (f '
   obtain ⟨x, hx, he⟩ := hs
   exact ⟨s, ⟨x, hx⟩, he.symm⟩
 
-/-- Comparing scalar spans computes the localized subquotient if the kernel of `f` becomes
-zero after localization. The image of `f` need not span the ambient module. -/
-theorem isLocalizedModule_toSpanSubquotient
-    (hf : ∀ x, f x = 0 → ∃ s : S, s • x = 0) :
-    IsLocalizedModule S (toSpanSubquotient A f P Q) where
-  map_units := (isLocalizedModule_id S _ A).map_units
-  surj y := by
+/-- The subquotient of scalar spans is the localization exactly when every element of
+`P` mapping into `f(Q)` has some denominator multiple in `Q`. -/
+theorem isLocalizedModule_toSpanSubquotient_iff :
+    IsLocalizedModule S (toSpanSubquotient A f P Q) ↔
+      P ⊓ (Q ⊔ LinearMap.ker f) ≤ saturation S Q := by
+  rw [← comap_map_eq]
+  constructor
+  · intro h x hx
+    have he : toSpanSubquotient A f P Q (Quotient.mk ⟨x, hx.1⟩) =
+        toSpanSubquotient A f P Q 0 := by
+      rw [map_zero, toSpanSubquotient_mk, Subquotient.mk_eq_zero_iff]
+      exact subset_span hx.2
+    obtain ⟨s, hs⟩ := h.exists_of_eq he
+    rw [smul_zero, Submonoid.smul_def, ← Quotient.mk_smul, Subquotient.mk_eq_zero_iff] at hs
+    exact mem_saturation_iff.mpr ⟨s, s.property, hs⟩
+  intro hf
+  refine ⟨(isLocalizedModule_id S _ A).map_units, ?_, ?_⟩
+  · intro y
     obtain ⟨z, rfl⟩ := Quotient.mk_surjective _ y
     obtain ⟨s, x, he⟩ := exists_smul_eq_of_mem_span_image A f P S z.property
     refine ⟨(Quotient.mk x, s), ?_⟩
     rw [toSpanSubquotient_mk, Submonoid.smul_def, ← Quotient.mk_smul]
     exact congrArg Quotient.mk (Subtype.ext he)
-  exists_of_eq {x y} h := by
+  · intro x y h
     obtain ⟨u, rfl⟩ := Quotient.mk_surjective _ x
     obtain ⟨v, rfl⟩ := Quotient.mk_surjective _ y
     rw [toSpanSubquotient_mk, toSpanSubquotient_mk, Subquotient.mk_eq_mk_iff] at h
     obtain ⟨s, w, he⟩ := exists_smul_eq_of_mem_span_image A f Q S h
-    have hw : f ((s : R) • ((u : M) - v) - w) = 0 := by
-      rw [map_sub, map_smul, map_sub, sub_eq_zero]
-      exact he
-    obtain ⟨t, ht⟩ := hf _ hw
-    rw [smul_sub, sub_eq_zero, smul_sub, smul_sub] at ht
-    refine ⟨t * s, ?_⟩
+    have hm : (s : R) • ((u : M) - v) ∈ (saturation S Q : Submodule R M) := by
+      refine hf ⟨P.smul_mem _ (P.sub_mem u.property v.property), w, w.property, ?_⟩
+      rw [map_smul, map_sub]
+      exact he.symm
+    obtain ⟨t, ht, hmem⟩ := mem_saturation_iff.mp hm
+    refine ⟨⟨t, ht⟩ * s, ?_⟩
     rw [Submonoid.smul_def, Submonoid.smul_def, ← Quotient.mk_smul, ← Quotient.mk_smul,
-      Subquotient.mk_eq_mk_iff, Submodule.coe_smul, Submodule.coe_smul, Submonoid.coe_mul,
-      mul_smul, mul_smul]
-    exact ht.symm ▸ Q.smul_mem (t : R) w.property
+      Subquotient.mk_eq_mk_iff, Submodule.coe_smul, Submodule.coe_smul, ← smul_sub,
+      Submonoid.coe_mul, mul_smul]
+    exact hmem
+
+/-- It suffices that localization kills the kernel of `f`. The image of `f` need not
+span the ambient module. -/
+theorem isLocalizedModule_toSpanSubquotient
+    (hf : ∀ x, f x = 0 → ∃ s : S, s • x = 0) :
+    IsLocalizedModule S (toSpanSubquotient A f P Q) := by
+  rw [isLocalizedModule_toSpanSubquotient_iff]
+  apply inf_le_of_right_le
+  refine sup_le ((saturation S).le_closure Q) ?_
+  intro x hx
+  obtain ⟨s, hs⟩ := hf x hx
+  exact mem_saturation_iff.mpr ⟨s, s.property, hs.symm ▸ Q.zero_mem⟩
 
 /-- An embedding into any module over the localized ring suffices for the comparison. -/
 theorem isLocalizedModule_toSpanSubquotient_of_injective (hf : Function.Injective f) :
