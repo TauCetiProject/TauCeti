@@ -249,7 +249,7 @@ theorem bochnerUpperEndpoint.continuousLinearMap_ext_of_memLp {G : Type*} [AddCo
       (ContinuousLinearMap.id 𝕜 _).codRestrict _ fun f ↦
         mem_bochnerUpperEndpoint_iff.2 fun hp' ↦ absurd hp' hp
     have key : S.comp e = S'.comp e :=
-      Lp.continuousLinearMap_ext_of_memLp hp fun f hf ↦ h (e f) hf
+      Lp.continuousLinearMap_ext_of_memLp (absurd · hp) fun f hf ↦ h (e f) hf
     exact ContinuousLinearMap.ext fun f ↦ congr($key f)
 
 end Cutoff

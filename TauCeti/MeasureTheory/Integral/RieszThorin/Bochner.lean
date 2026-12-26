@@ -35,8 +35,8 @@ measures `μ` and `ν`. The restriction of `T` to `Lᵖ` is therefore a bounded 
 `ContinuousLinearMap.rieszThorin : Lᵖ(μ; X) → L^q(ν; Y)` of norm at most
 `‖T₀‖ ^ (1 - θ) ‖T₁‖ ^ θ` (`ContinuousLinearMap.opNorm_rieszThorin_le`), characterized by
 `ContinuousLinearMap.coeFn_rieszThorin_of_ae_eq_add`. The operators at two parameters agree where
-both are defined (`ContinuousLinearMap.coeFn_rieszThorin_ae_eq_rieszThorin`), and for `p < ∞` the
-operator is the only bounded one that agrees with `T₀` on `Lᵖ ∩ L^{p₀}`
+both are defined (`ContinuousLinearMap.coeFn_rieszThorin_ae_eq_rieszThorin`), and the operator is
+the only bounded one that agrees with `T₀` on `Lᵖ ∩ L^{p₀}`
 (`ContinuousLinearMap.eq_rieszThorin_of_fst`), or with `T₁` on `Lᵖ ∩ L^{p₁}`.
 
 ## The proof
@@ -425,21 +425,21 @@ theorem coeFn_rieszThorin_ae_eq_rieszThorin {p' q' : ℝ≥0∞} [Fact (1 ≤ p'
   exact (coeFn_rieszThorin_of_ae_eq_add T₀ T₁ h hθ hp hq hf).trans
     (coeFn_rieszThorin_of_ae_eq_add T₀ T₁ h hθ' hp' hq' (hfg.symm.trans hf)).symm
 
-/-- **Uniqueness of the Riesz–Thorin operator.** For `p < ∞`, a bounded operator `S : Lᵖ → L^q`
-that agrees with `T₀` on `Lᵖ ∩ L^{p₀}` is the Riesz–Thorin operator. -/
-theorem eq_rieszThorin_of_fst (hp_top : p ≠ ∞) {S : Lp X p μ →L[ℂ] Lp Y q ν}
+/-- **Uniqueness of the Riesz–Thorin operator.** A bounded operator `S : Lᵖ → L^q` that agrees with
+`T₀` on `Lᵖ ∩ L^{p₀}` is the Riesz–Thorin operator. -/
+theorem eq_rieszThorin_of_fst {S : Lp X p μ →L[ℂ] Lp Y q ν}
     (hS : ∀ (f : Lp X p μ) (f₀ : Lp X p₀ μ), ⇑f =ᵐ[μ] ⇑f₀ → ⇑(S f) =ᵐ[ν] ⇑(T₀ f₀)) :
     S = rieszThorin T₀ T₁ h hθ hp hq :=
-  Lp.continuousLinearMap_ext_of_memLp hp_top fun _ hf =>
+  Lp.continuousLinearMap_ext_of_memLp (fun h ↦ ((eq_top_iff_of_inv_eq hθ hp).1 h).1) fun _ hf =>
     Lp.ext ((hS _ _ hf.coeFn_toLp.symm).trans
       (coeFn_rieszThorin_of_ae_eq_fst T₀ T₁ h hθ hp hq hf.coeFn_toLp.symm).symm)
 
-/-- **Uniqueness of the Riesz–Thorin operator.** For `p < ∞`, a bounded operator `S : Lᵖ → L^q`
-that agrees with `T₁` on `Lᵖ ∩ L^{p₁}` is the Riesz–Thorin operator. -/
-theorem eq_rieszThorin_of_snd (hp_top : p ≠ ∞) {S : Lp X p μ →L[ℂ] Lp Y q ν}
+/-- **Uniqueness of the Riesz–Thorin operator.** A bounded operator `S : Lᵖ → L^q` that agrees with
+`T₁` on `Lᵖ ∩ L^{p₁}` is the Riesz–Thorin operator. -/
+theorem eq_rieszThorin_of_snd {S : Lp X p μ →L[ℂ] Lp Y q ν}
     (hS : ∀ (f : Lp X p μ) (f₁ : Lp X p₁ μ), ⇑f =ᵐ[μ] ⇑f₁ → ⇑(S f) =ᵐ[ν] ⇑(T₁ f₁)) :
     S = rieszThorin T₀ T₁ h hθ hp hq :=
-  Lp.continuousLinearMap_ext_of_memLp hp_top fun _ hf =>
+  Lp.continuousLinearMap_ext_of_memLp (fun h ↦ ((eq_top_iff_of_inv_eq hθ hp).1 h).2) fun _ hf =>
     Lp.ext ((hS _ _ hf.coeFn_toLp.symm).trans
       (coeFn_rieszThorin_of_ae_eq_snd T₀ T₁ h hθ hp hq hf.coeFn_toLp.symm).symm)
 

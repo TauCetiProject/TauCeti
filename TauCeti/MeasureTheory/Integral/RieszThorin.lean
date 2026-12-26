@@ -548,11 +548,8 @@ that it sends into `L^∞`, with a linear map into the normed space `L^∞(ν; Y
 private theorem exists_linearMap_coe_eq (T : SimpleFunc α X →ₗ[ℂ] (β →ₘ[ν] Y)) :
     ∃ U : SimpleFunc α X →ₗ[ℂ] Lp Y ∞ ν,
       ∀ f, MemLp (T f) ∞ ν → (U f : β →ₘ[ν] Y) = T f := by
-  let S : Submodule ℂ (SimpleFunc α X) := (Lp.LpSubmodule ℂ Y ∞ ν).comap T
-  let U₀ : S →ₗ[ℂ] Lp Y ∞ ν :=
-    { toFun := fun f ↦ ⟨T f, f.property⟩
-      map_add' := fun f g ↦ Subtype.ext (map_add T (f : SimpleFunc α X) g)
-      map_smul' := fun c f ↦ Subtype.ext (map_smul T c (f : SimpleFunc α X)) }
+  let U₀ : (Lp.LpSubmodule ℂ Y ∞ ν).comap T →ₗ[ℂ] Lp Y ∞ ν :=
+    T.submoduleComap (Lp.LpSubmodule ℂ Y ∞ ν)
   obtain ⟨U, hU⟩ := LinearMap.exists_extend U₀
   exact ⟨U, fun f hf ↦
     congrArg Subtype.val (LinearMap.congr_fun hU ⟨f, Lp.mem_Lp_iff_memLp.2 hf⟩)⟩
@@ -591,12 +588,10 @@ private theorem eLpNorm_top_le {T : SimpleFunc α X →ₗ[ℂ] (β →ₘ[ν] Y
         rintro rfl <;> simp [eLpNorm_exponent_zero f.aestronglyMeasurable] at h
     obtain ⟨hM₀, hp₀, hf₀⟩ := hend (h₀ f)
     obtain ⟨hM₁, hp₁, -⟩ := hend (h₁ f)
-    have hp_top : p ≠ ∞ := fun h ↦
-      hf₀ (((eq_top_iff_of_inv_eq hθ hp).1 h).1 ▸ f.memLp_top μ)
+    have hp_top : p ≠ ∞ := ne_top_of_inv_eq (s₀ := p₀) hθ (fun h ↦ hf₀ (h ▸ f.memLp_top μ)) hp
     have hp_zero : p ≠ 0 := by
-      rw [← ENNReal.inv_ne_top, hp]
-      exact ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top ENNReal.ofReal_ne_top (by simpa using hp₀),
-        ENNReal.mul_ne_top ENNReal.ofReal_ne_top (by simpa using hp₁)⟩
+      rw [← ENNReal.inv_ne_top, inv_eq_ofReal_of_inv_eq hp₀ hp₁ (Set.Ioo_subset_Icc_self hθ) hp]
+      exact ENNReal.ofReal_ne_top
     rw [SimpleFunc.eLpNorm_eq_top_of_not_memLp hp_zero hp_top hf₀, ENNReal.mul_top]
     · exact le_top
     · simp [NNReal.rpow_eq_zero_iff, hM₀, hM₁]
