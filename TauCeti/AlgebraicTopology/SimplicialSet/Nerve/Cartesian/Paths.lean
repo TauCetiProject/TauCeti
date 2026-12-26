@@ -77,7 +77,7 @@ public lemma ofGridEdge_edge : (ofGridEdge F).edge = F := (rfl)
 
 /-- Repeating the top row and the right column exhibits the grid edge as the composite of
 the horizontal edge of its top side and the vertical edge of its right side. -/
-public def compStruct_horiz_vert :
+public def compStructHorizVert :
     Edge.CompStruct (horizEdge E₁ (square F).f₁₂ (square_spec F).1)
       (vertEdge E₂ (square F).f₂₄ (square_spec F).2.2.1) (ofGridEdge F) := by
   refine Edge.CompStruct.mk (repeatIndices F 0 1) (Subtype.ext ?_) (Subtype.ext ?_) ?_
@@ -91,7 +91,7 @@ public def compStruct_horiz_vert :
 
 /-- Repeating the bottom row and the left column exhibits the grid edge as the composite of
 the vertical edge of its left side and the horizontal edge of its bottom side. -/
-public def compStruct_vert_horiz :
+public def compStructVertHoriz :
     Edge.CompStruct (vertEdge E₂ (square F).f₁₃ (square_spec F).2.1)
       (horizEdge E₁ (square F).f₃₄ (square_spec F).2.2.2.1) (ofGridEdge F) := by
   refine Edge.CompStruct.mk (repeatIndices F 1 0) (Subtype.ext ?_) (Subtype.ext ?_) ?_
@@ -109,7 +109,7 @@ public lemma homMk_ofGridEdge_eq_horiz_comp_vert :
     HomotopyCategory.homMk (ofGridEdge F) =
       horiz E₁ (square F).f₁₂ (square_spec F).1 ≫
         vert E₂ (square F).f₂₄ (square_spec F).2.2.1 :=
-  (HomotopyCategory.homMk_comp_homMk (compStruct_horiz_vert F)).symm
+  (HomotopyCategory.homMk_comp_homMk (compStructHorizVert F)).symm
 
 /-- The class of a grid edge factors through the bottom left vertex. -/
 @[reassoc]
@@ -117,7 +117,7 @@ public lemma homMk_ofGridEdge_eq_vert_comp_horiz :
     HomotopyCategory.homMk (ofGridEdge F) =
       vert E₂ (square F).f₁₃ (square_spec F).2.1 ≫
         horiz E₁ (square F).f₃₄ (square_spec F).2.2.2.1 :=
-  (HomotopyCategory.homMk_comp_homMk (compStruct_vert_horiz F)).symm
+  (HomotopyCategory.homMk_comp_homMk (compStructVertHoriz F)).symm
 
 /-- The two paths around a pullback square with horizontal sides in `E₂` and vertical sides
 in `E₁` agree in the homotopy category of the cartesian nerve. -/
