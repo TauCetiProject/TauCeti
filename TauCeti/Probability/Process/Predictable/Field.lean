@@ -26,6 +26,8 @@ values in `[0, ∞]`.
 The energy is a predictable process in the horizon `T`, so a field may be switched off as soon as
 its energy exceeds a level `c`, without looking into the future. The field so obtained has energy at
 most `c`, and it is the original field on the event where the energy up to `T` is at most `c`.
+For processes without a space variable, `TauCeti.Probability.Process.AccumulatedEnergy` has the
+corresponding energy, and a cutoff once it is infinite.
 
 ## Main definitions
 
@@ -52,6 +54,14 @@ most `c`, and it is the original field on the event where the energy up to `T` i
   implies convergence in energy, in probability.
 * `TauCeti.IsPredictableField.tendstoInFieldEnergy_fieldEnergyCutoff`: a predictable field of almost
   surely finite energy is the limit in energy of its cutoffs.
+
+## References
+
+* J. B. Walsh, *An introduction to stochastic partial differential equations*, École d'Été de
+  Probabilités de Saint-Flour XIV, Lecture Notes in Mathematics 1180, Springer, 1986, Chapter 2,
+  for predictable random fields as integrands.
+* I. Karatzas, S. E. Shreve, *Brownian Motion and Stochastic Calculus*, 2nd ed., Springer, 1991,
+  §3.2.D, for the cutoff of an integrand by its energy.
 -/
 
 public section

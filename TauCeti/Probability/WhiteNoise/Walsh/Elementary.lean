@@ -28,7 +28,9 @@ The two estimates are the isometry `E[R_T²] = E ∫_(0,T] ∫_E g(s, y)² ν(dy
 integral to square integrable integrands, and the energy estimate
 `P(ε ≤ |R_T|) ≤ δ / ε² + P(δ < ∫_(0,T] ∫_E g(s, y)² ν(dy) ds)`, which extends it to integrands whose
 energy is only almost surely finite. The second follows from the first by switching the integrand
-off, on a fine time grid, when its energy exceeds `δ`.
+off, on a fine time grid, when its energy exceeds `δ`. This is the method of
+`TauCeti.Probability.BrownianMotion.Integral.Energy.Bound`, which proves the estimate for elementary
+integrals against Brownian motion.
 
 ## Main definitions
 
@@ -49,6 +51,8 @@ off, on a fine time grid, when its energy exceeds `δ`.
   Probabilités de Saint-Flour XIV, Lecture Notes in Mathematics 1180, Springer, 1986, Chapter 2.
 * R. C. Dalang, L. Quer-Sardanyons, *Stochastic integrals for spde's: a comparison*,
   Expositiones Mathematicae 29 (2011), 67–109, §2.
+* I. Karatzas, S. E. Shreve, *Brownian Motion and Stochastic Calculus*, 2nd ed., Springer, 1991,
+  §3.2.D, for the energy estimate in the case of Brownian motion.
 -/
 
 public section

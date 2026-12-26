@@ -25,6 +25,10 @@ any moment condition: see `TauCeti.exists_isWalshIntegral` in
 The integral is a relation between the integrand and a random variable, which is determined up to a
 null event. Times are counted from the initial time `t₀` of the noise.
 
+The definition is the space-time analogue of `TauCeti.Probability.IsItoIntegral`, the Itô integral
+against Brownian motion, at a fixed time instead of as a continuous process. As in
+`TauCeti.Probability.isItoIntegral_unique`, uniqueness follows from the energy estimate.
+
 ## Main definitions
 
 * `TauCeti.IsWalshIntegral ℱ t₀ W P T g I`: the variable `I` is the Walsh integral of `g` up to `T`.

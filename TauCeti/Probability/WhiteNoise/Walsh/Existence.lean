@@ -28,6 +28,11 @@ rectangles `(r, r'] × B × A`, with `B ∈ ℱ r` and `A` of finite measure, ge
 σ-algebra on `(0, T] × Ω × E`. A field whose energy is only almost surely finite is first switched
 off when its energy exceeds `n`.
 
+The two steps are those of the Itô integral against Brownian motion, in
+`TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry` for finite mean energy and in
+`TauCeti.Probability.BrownianMotion.Integral.Ito.Local` for almost surely finite energy. The density
+of the elementary integrands corresponds to `TauCeti.SimpleProcess.exists_eLpNorm_sub_lt`.
+
 ## Main results
 
 * `TauCeti.exists_mem_lintegral_fieldEnergy_sub_lt`: density of the elementary integrands.
@@ -48,7 +53,7 @@ off when its energy exceeds `n`.
 * R. C. Dalang, L. Quer-Sardanyons, *Stochastic integrals for spde's: a comparison*,
   Expositiones Mathematicae 29 (2011), 67–109, §2.
 * I. Karatzas, S. E. Shreve, *Brownian Motion and Stochastic Calculus*, 2nd ed., Springer, 1991,
-  §3.2.
+  §3.2, for the same two steps in the case of Brownian motion.
 -/
 
 public section
