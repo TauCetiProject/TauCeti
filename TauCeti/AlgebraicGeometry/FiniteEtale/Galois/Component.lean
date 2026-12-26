@@ -41,7 +41,7 @@ this characterises the geometric points joined to `x` by an étale path.
 ## References
 
 * A. Grothendieck, *SGA 1*, Exposé V, §§5–7.
-* The Stacks Project, Section 58.5 (tag 0BL8), *Finite étale covers of schemes*.
+* The Stacks Project, Section 58.5 (tag 0BL6), *Finite étale morphisms*.
 -/
 
 public section
