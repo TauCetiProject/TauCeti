@@ -7,17 +7,15 @@ module
 
 public import Mathlib.GroupTheory.PGroup
 public import TauCeti.Algebra.Module.Torsion.Subgroup
-import Mathlib.GroupTheory.SpecificGroups.Cyclic
-import TauCeti.Algebra.Group.Exponent
 import TauCeti.GroupTheory.PGroup.Basic
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.PrimeTorsion
 
 /-!
 # Torsion subgroups of abelian `p`-groups
 
 In an abelian `p`-group `G`, the subgroup `G[p]` detects triviality: a subgroup of `G` meeting
-`G[p]` only in zero is zero. For a finite `p`-group, the order of `G` is at most
-`#G[p] ^ k` where `p ^ k` is the exponent, so a finite `p`-group with at most `p` elements
-killed by `p` is cyclic.
+`G[p]` only in zero is zero. A finite `p`-group with at most `p` elements killed by `p` is
+cyclic; this is the additive form of `IsPGroup.isCyclic_of_card_ker_powMonoidHom_le`.
 
 ## Main results
 
@@ -47,18 +45,16 @@ theorem eq_bot_of_disjoint_torsionBy (hG : IsAddPGroup p G) {H : AddSubgroup G}
   refine eq_bot_iff.2 fun x hx ↦ mem_bot.2 ?_
   simpa using congrArg Subtype.val (hinj (a₁ := ⟨x, hx⟩) (a₂ := 0) (by simp))
 
-/-- A finite `p`-group with at most `p` elements killed by `p` is cyclic. -/
+/-- A finite `p`-group with at most `p` elements killed by `p` is cyclic. This is the additive
+form of `IsPGroup.isCyclic_of_card_ker_powMonoidHom_le`. -/
 theorem isAddCyclic_of_natCard_torsionBy_le [Fact p.Prime] [Finite G] (hG : IsAddPGroup p G)
     (h : Nat.card G[p] ≤ p) : IsAddCyclic G := by
-  -- The order is at most `#G[p] ^ k ≤ p ^ k`, where `p ^ k` is the exponent.
-  obtain ⟨k, hk⟩ := hG.exists_exponent_eq_pow
-  have htop : G[(p ^ k : ℕ)] = ⊤ := TauCeti.torsionBy_eq_top_of_forall_nsmul_eq_zero
-    fun x ↦ hk ▸ AddMonoid.exponent_nsmul_eq_zero x
-  have hcard : Nat.card G ≤ AddMonoid.exponent G := by
-    calc Nat.card G = Nat.card G[(p ^ k : ℕ)] := by rw [htop, AddSubgroup.card_top]
-      _ ≤ Nat.card G[p] ^ k := natCard_torsionBy_pow_le p k
-      _ ≤ AddMonoid.exponent G := hk ▸ Nat.pow_le_pow_left h k
-  exact IsAddCyclic.of_exponent_eq_card
-    (le_antisymm (Nat.le_of_dvd Nat.card_pos AddGroup.exponent_dvd_nat_card) hcard)
+  -- `IsAddPGroup p G` is by definition `IsPGroup p (Multiplicative G)`, and there `G[p]` is the
+  -- kernel of the `p`-th power map.
+  have hG' : IsPGroup p (Multiplicative G) := hG
+  refine isCyclic_multiplicative_iff.1 (hG'.isCyclic_of_card_ker_powMonoidHom_le ?_)
+  refine (Nat.card_congr (Multiplicative.toAdd.subtypeEquiv fun x ↦ ?_)).trans_le h
+  rw [MonoidHom.mem_ker, powMonoidHom_apply, torsionBy.nsmul_iff, ← toAdd_pow, ← toAdd_one,
+    Multiplicative.toAdd.apply_eq_iff_eq]
 
 end IsAddPGroup
