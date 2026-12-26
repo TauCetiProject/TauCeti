@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.Algebra.AlgebraicGroup.FaithfullyFlatDescent
+import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
 
 /-!
 # Homomorphisms of affine groups given locally for the faithfully flat topology
@@ -65,20 +66,12 @@ private theorem exists_descends
     (hk : r B (toConv (IsScalarTower.toAlgHom R H B)) k) :
     ∃ f : K →ₐ[R] H, (IsScalarTower.toAlgHom R H B).comp f = k.ofConv := by
   have hmem : k ∈ AlgHom.descentSubgroup (R := R) (H := K) H B := by
-    rw [AlgHom.mem_descentSubgroup_iff_apply]
-    let l : B →ₐ[R] B ⊗[H] B :=
-      (Algebra.TensorProduct.includeLeft : B →ₐ[H] B ⊗[H] B).restrictScalars R
-    let l' : B →ₐ[R] B ⊗[H] B :=
-      (Algebra.TensorProduct.includeRight : B →ₐ[H] B ⊗[H] B).restrictScalars R
-    have hl : AlgHom.mapValue (H := H) l (toConv (IsScalarTower.toAlgHom R H B)) =
-        AlgHom.mapValue (H := H) l' (toConv (IsScalarTower.toAlgHom R H B)) := by
-      rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply]
-      refine congrArg toConv (AlgHom.ext fun x ↦ ?_)
-      exact ((Algebra.TensorProduct.includeLeft : B →ₐ[H] B ⊗[H] B).commutes x).trans
-        ((Algebra.TensorProduct.includeRight : B →ₐ[H] B ⊗[H] B).commutes x).symm
-    have h := unique (map l hk) (hl ▸ map l' hk)
-    rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply] at h
-    exact fun x ↦ DFunLike.congr_fun (toConv_injective h) x
+    rw [AlgHom.mem_descentSubgroup_iff_mapValue_eq]
+    have h (φ : B →ₐ[R] B ⊗[H] B) := map φ hk
+    simp only [AlgHom.mapValue_apply (H := H)] at h
+    refine unique (h _) ?_
+    rw [AlgHom.includeLeft_comp_toAlgHom_eq_includeRight_comp_toAlgHom]
+    exact h _
   refine ⟨((AlgHom.faithfullyFlatDescentMulEquiv (R := R) (H := K) H B).symm ⟨k, hmem⟩).ofConv, ?_⟩
   exact congrArg ofConv
     (AlgHom.mapValue_faithfullyFlatDescentMulEquiv_symm_apply (R := R) (H := K) H B ⟨k, hmem⟩)
@@ -97,16 +90,9 @@ private theorem exists_injective_map
     ∃ (C : Type u) (_ : CommRing C) (_ : Algebra R C) (φ : A →ₐ[R] C), Function.Injective φ ∧
       r C (AlgHom.mapValue (H := H) φ p)
         (AlgHom.mapValue (H := K) φ (toConv (p.ofConv.comp f))) := by
-  let _ : Algebra H A := p.ofConv.toRingHom.toAlgebra
-  have : IsScalarTower R H A := .of_algebraMap_eq fun x ↦ (p.ofConv.commutes x).symm
-  let φ : A →ₐ[R] A ⊗[H] B := IsScalarTower.toAlgHom R A (A ⊗[H] B)
-  let ψ : B →ₐ[R] A ⊗[H] B :=
-    (Algebra.TensorProduct.includeRight : B →ₐ[H] A ⊗[H] B).restrictScalars R
-  have hφψ : ψ.comp (IsScalarTower.toAlgHom R H B) = φ.comp p.ofConv := AlgHom.ext fun x ↦
-    ((Algebra.TensorProduct.includeRight : B →ₐ[H] A ⊗[H] B).commutes x).trans
-      (IsScalarTower.algebraMap_apply H A (A ⊗[H] B) x)
-  refine ⟨A ⊗[H] B, inferInstance, inferInstance, φ,
-    FaithfulSMul.algebraMap_injective A (A ⊗[H] B), ?_⟩
+  obtain ⟨C, _, _, φ, ψ, hφ, hφψ⟩ :=
+    Module.FaithfullyFlat.exists_injective_comp_toAlgHom_eq_comp (B := B) p.ofConv
+  refine ⟨C, inferInstance, inferInstance, φ, hφ, ?_⟩
   have h := map ψ hf
   rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply, ofConv_toConv, ofConv_toConv, hφψ,
     ← AlgHom.comp_assoc, hφψ, AlgHom.comp_assoc] at h

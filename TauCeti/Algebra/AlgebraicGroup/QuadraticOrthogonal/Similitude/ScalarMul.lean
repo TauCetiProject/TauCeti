@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Similitude
 public import Mathlib.GroupTheory.NoncommCoprod
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
-import TauCeti.RingTheory.Flat.FaithfullyFlat.PowRoot
+import TauCeti.RingTheory.AdjoinRoot.FaithfullyFlat
 
 /-!
 # Similitudes of a quadratic form as scalar multiples of isometries
@@ -148,15 +148,17 @@ theorem exists_faithfullyFlat_eq_scalarMulPoints :
       pointsMulEquiv R n q (A := B) (AlgHom.mapValue (H := coordinateHopfAlgebra R n q)
           (IsScalarTower.toAlgHom R A B) p) =
         scalarMulPoints R n q B (s, QuadraticOrthogonal.pointsMulEquiv R n q B h) := by
-  obtain ⟨B, _, _, _, _, s, hs⟩ := exists_faithfullyFlat_units_map_eq_pow
-    (pointsMulEquiv R n q (A := A) p : GL (Fin n) A × Aˣ).2 two_ne_zero
+  obtain ⟨B, _, _, _, _, r, hr⟩ := exists_faithfullyFlat_finitePresentation_pow_eq
+    ((pointsMulEquiv R n q (A := A) p : GL (Fin n) A × Aˣ).2 : A) two_ne_zero
+  obtain ⟨s, rfl⟩ := (isUnit_pow_iff two_ne_zero).mp (hr ▸ (Units.isUnit _).map (algebraMap A B))
   let _ : Algebra R B := .compHom B (algebraMap R A)
   have : IsScalarTower R A B := .of_algebraMap_eq fun _ ↦ rfl
   obtain ⟨h, hh⟩ := exists_eq_scalarMulPoints (s := s)
     (p := pointsMulEquiv R n q (A := B) (AlgHom.mapValue (H := coordinateHopfAlgebra R n q)
       (IsScalarTower.toAlgHom R A B) p)) (by
         rw [pointsMulEquiv_mapValue, coe_pointsSubgroupMap, Prod.map_snd,
-          ← AlgHom.toRingHom_toMonoidHom, IsScalarTower.coe_toAlgHom, hs])
+          ← AlgHom.toRingHom_toMonoidHom, IsScalarTower.coe_toAlgHom]
+        exact Units.ext hr.symm)
   exact ⟨B, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, s,
     (QuadraticOrthogonal.pointsMulEquiv R n q B).symm h, by rw [MulEquiv.apply_symm_apply, hh]⟩
 

@@ -160,23 +160,10 @@ private noncomputable def coverDickson :
 private theorem coverDickson_mem (p : WithConv (coordinateHopfAlgebra R (2 * n) q →ₐ[R] A)) :
     coverDickson A hq p ∈
       AlgHom.descentSubgroup (R := R) (H := ℤ₂) A (A ⊗[R] Cover hq) := by
-  rw [AlgHom.mem_descentSubgroup_iff_apply]
-  set B := A ⊗[R] Cover hq
-  let l : B →ₐ[R] B ⊗[A] B :=
-    (Algebra.TensorProduct.includeLeft : B →ₐ[A] B ⊗[A] B).restrictScalars R
-  let r : B →ₐ[R] B ⊗[A] B :=
-    (Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B).restrictScalars R
-  have hlr : l.comp (IsScalarTower.toAlgHom R A B) = r.comp (IsScalarTower.toAlgHom R A B) := by
-    ext a
-    exact ((Algebra.TensorProduct.includeLeft : B →ₐ[A] B ⊗[A] B).commutes a).trans
-      ((Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B).commutes a).symm
-  have h : AlgHom.mapValue (H := ℤ₂) l (coverDickson A hq p) =
-      AlgHom.mapValue (H := ℤ₂) r (coverDickson A hq p) := by
-    rw [coverDickson, MonoidHom.comp_apply, mapValue_localDickson, mapValue_localDickson,
-      AlgHom.mapValue_mapValue, AlgHom.mapValue_mapValue, hlr]
-    exact localDickson_congr _ _ _
-  rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply] at h
-  exact fun x ↦ DFunLike.congr_fun (WithConv.toConv_injective h) x
+  rw [AlgHom.mem_descentSubgroup_iff_mapValue_eq, coverDickson, MonoidHom.comp_apply,
+    mapValue_localDickson, mapValue_localDickson, AlgHom.mapValue_mapValue,
+    AlgHom.mapValue_mapValue, AlgHom.includeLeft_comp_toAlgHom_eq_includeRight_comp_toAlgHom]
+  exact localDickson_congr _ _ _
 
 variable (A) in
 /-- The Dickson invariant on the points of `O(q)` with values in `A`. -/

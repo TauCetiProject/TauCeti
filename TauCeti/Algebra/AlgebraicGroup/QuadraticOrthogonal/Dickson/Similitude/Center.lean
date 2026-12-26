@@ -45,14 +45,6 @@ local notation "τ" => (Multiplicative.ofAdd 1 : Multiplicative (ZMod 2))
 variable {R : Type u} [CommRing R] {n : ℕ} [NeZero n] {q : QuadraticForm R (Fin (2 * n) → R)}
   (hq : IsFlatLocallySplit q) {A : Type w} [CommRing A] [Algebra R A]
 
-/-- Conjugation by `P` carries the action of `s H` to `s` times the action of `P H P⁻¹`. -/
-private theorem mulVec_scalar_mul_mulVec {m B : Type*} [Fintype m] [DecidableEq m] [CommRing B]
-    (P H : GL m B) (s : Bˣ) (y : m → B) :
-    (P : Matrix m m B) *ᵥ (((GeneralLinearGroup.scalar m s * H : GL m B) : Matrix m m B) *ᵥ y) =
-      (s : B) • (((P * H * P⁻¹ : GL m B) : Matrix m m B) *ᵥ ((P : Matrix m m B) *ᵥ y)) := by
-  rw [GeneralLinearGroup.coe_scalar_mul, smul_mulVec, mulVec_smul, mulVec_mulVec, mulVec_mulVec,
-    ← Units.val_mul, ← Units.val_mul, inv_mul_cancel_right]
-
 omit [NeZero n] in
 /-- If the similitude `p` becomes `(s h, s²)` over `B`, its action on the split even space over `B`
 is `s` times that of `h`. -/
@@ -84,7 +76,7 @@ private theorem splitEvenSpaceBaseChange_similitude {B : Type*} [CommRing B] [Al
       (splitFormIsometryEquiv A n).symm v, by
         rw [mulVec_mulVec, Units.mul_inv, one_mulVec, QuadraticMap.IsometryEquiv.apply_symm_apply]⟩
   simp only [hG, splitEvenSpaceBaseChange_splitFormIsometryEquiv, hmap, hk,
-    mulVec_scalar_mul_mulVec, map_smul]
+    GeneralLinearGroup.mulVec_scalar_mul_mulVec, map_smul]
   rw [QuadraticOrthogonal.splitPointsMulEquiv_apply,
     QuadraticOrthogonal.coe_pointsMulEquiv_splitConj, QuadraticMap.IsometryEquiv.symm_apply_apply]
 

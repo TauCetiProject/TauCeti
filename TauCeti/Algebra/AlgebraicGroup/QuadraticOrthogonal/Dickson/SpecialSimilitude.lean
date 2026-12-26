@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Similitude.Basic
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.SpecialOrthogonal
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
 
 /-!
 # The special similitude group scheme `GSO(q)`
@@ -186,8 +187,10 @@ invariant `0`. -/
 noncomputable def dicksonKernelPointsMulEquiv :
     HopfAlgebra.points (R := R) (H := dicksonKernelCoordinateHopfAlgebra hq) (CommAlgCat.of R A) ≃*
       dicksonKernelPointsSubgroup hq A :=
-  CommHopfAlgCat.quotientPointsMulEquivOfMapEq _ (dicksonKernelHopfIdeal hq) (CommAlgCat.of R A)
-    (pointsMulEquiv R (2 * n) q (A := A)) (Subgroup.map_equiv_eq_comap_symm _ _)
+  CommHopfAlgCat.quotientPointsMulEquivOfMemIff _ (dicksonKernelHopfIdeal hq)
+    (pointsMulEquiv R (2 * n) q (A := A)) (dicksonKernelPointsSubgroup hq A) fun p ↦ by
+      rw [mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff,
+        mem_dicksonKernelPointsSubgroup_iff, MulEquiv.symm_apply_apply]
 
 /-- Under the points identifications, the inclusion of `GSO(q)` into `GO(q)` is the inclusion of the
 similitudes with Dickson invariant `0`. -/
@@ -198,6 +201,6 @@ theorem coe_dicksonKernelPointsMulEquiv
     (dicksonKernelPointsMulEquiv hq A p : pointsSubgroup R (2 * n) q A) =
       pointsMulEquiv R (2 * n) q (A := A)
         (CommHopfAlgCat.quotientPointsHom _ (dicksonKernelHopfIdeal hq) (CommAlgCat.of R A) p) :=
-  CommHopfAlgCat.coe_quotientPointsMulEquivOfMapEq_apply ..
+  CommHopfAlgCat.coe_quotientPointsMulEquivOfMemIff ..
 
 end TauCeti.QuadraticSimilitude
