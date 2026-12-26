@@ -71,14 +71,6 @@ theorem isFinal_nerveMap_iff (F : C ⥤ D) :
     have := h x
     exact IsWeaklyContractible.of_iso (F.nerveCommaIso x)
 
-/-- The opposite of a map of nerves is final exactly when the nerve of the opposite functor is. -/
-theorem isFinal_opFunctor_map_nerveMap_iff (F : C ⥤ D) :
-    SSet.IsFinal (opFunctor.map (nerveMap F)) ↔ SSet.IsFinal (nerveMap F.op) := by
-  rw [← isFinal_precomp_iff_of_rlp_monomorphisms
-      (MorphismProperty.rlp_of_isIso _ (nerve.opIso C).hom),
-    ← nerve.opIso_hom_naturality,
-    isFinal_postcomp_iff_of_rlp_monomorphisms (MorphismProperty.rlp_of_isIso _ _)]
-
 /-- The nerve of a right adjoint is final. Its structured arrow categories admit initial
 objects, given by components of the unit. -/
 theorem isFinal_nerveMap_of_isRightAdjoint (F : C ⥤ D) [F.IsRightAdjoint] :
@@ -88,9 +80,17 @@ theorem isFinal_nerveMap_of_isRightAdjoint (F : C ⥤ D) [F.IsRightAdjoint] :
   exact IsWeaklyContractible.of_homotopy
     (mkInitialOfLeftAdjoint F (.ofIsRightAdjoint F) d).nerveContraction
 
-section ULift
+section LocallySmall
 
 variable {C D : Type u} [Category.{v} C] [Category.{v} D]
+
+/-- The opposite of a map of nerves is final exactly when the nerve of the opposite functor is. -/
+theorem isFinal_opFunctor_map_nerveMap_iff (F : C ⥤ D) :
+    SSet.IsFinal (opFunctor.map (nerveMap F)) ↔ SSet.IsFinal (nerveMap F.op) := by
+  rw [← isFinal_precomp_iff_of_rlp_monomorphisms
+      (MorphismProperty.rlp_of_isIso _ (nerve.opIso C).hom),
+    ← nerve.opIso_hom_naturality,
+    isFinal_postcomp_iff_of_rlp_monomorphisms (MorphismProperty.rlp_of_isIso _ _)]
 
 /-- The nerve of a right adjoint, lifted to any universe, is final. -/
 theorem isFinal_uliftFunctor_map_nerveMap_of_isRightAdjoint (F : C ⥤ D) [F.IsRightAdjoint] :
@@ -123,7 +123,7 @@ theorem isFinal_opFunctor_map_uliftFunctor_map_nerveMap_of_isLeftAdjoint (F : C 
     isFinal_postcomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ (e D).hom)]
   exact F.op.isFinal_uliftFunctor_map_nerveMap_of_isRightAdjoint
 
-end ULift
+end LocallySmall
 
 /-- A functor whose nerve map is final is final in the ordinary sense. -/
 theorem final_of_isFinal_nerveMap (F : C ⥤ D)
