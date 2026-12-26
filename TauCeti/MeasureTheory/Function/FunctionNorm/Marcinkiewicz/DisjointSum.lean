@@ -23,8 +23,8 @@ at the same level adds these two bounds, by disjointness, and the truncation for
 Under a dilation bound `c ψ(r) ≤ ψ(2 r)` this gives
 `‖f + g‖_{M_ψ} ≤ (2 / c) max(‖f‖_{M_ψ}, ‖g‖_{M_ψ})` for disjoint `f` and `g`. When `ψ` has a
 uniform lower dilation gap, some `c > 1` works, so the factor `2 / c` is below `2`. Hence every
-norm-bounded disjoint sequence in the Marcinkiewicz space `M_ψ(μ)` is weakly null, for every
-measure `μ`.
+norm-bounded disjoint sequence in the Marcinkiewicz space `M_ψ(μ)` is weakly null and the dual
+norm of `M_ψ(μ)` is order continuous, for every measure `μ`.
 
 ## Main results
 
@@ -36,11 +36,14 @@ measure `μ`.
   elements of the Banach lattice `M_ψ(μ)`.
 * `TauCeti.FunctionNorm.marcinkiewicz_tendsto_toWeakSpace_zero_of_disjoint`: under a uniform
   lower dilation gap, norm-bounded disjoint sequences in `M_ψ(μ)` are weakly null.
+* `TauCeti.FunctionNorm.hasOrderContinuousDualNorm_marcinkiewicz`: under a uniform lower
+  dilation gap, the dual norm of `M_ψ(μ)` is order continuous.
 
 ## References
 
 * P. van den Bosch, *The Grothendieck property of Weak Lp spaces and Marcinkiewicz spaces*,
   master's thesis, TU Delft, 2019, Lemmas 2.8 and 3.27 and Theorem 5.1.
+  <https://resolver.tudelft.nl/uuid:fbb37593-56dd-46ce-af07-92689af74d77>
 * B. de Pagter and F. A. Sukochev, *The Grothendieck property in Marcinkiewicz spaces*,
   arXiv:1912.01162, §5.
 -/
@@ -92,6 +95,8 @@ end MeasureTheory.Measure
 namespace TauCeti.FunctionNorm
 
 open MeasureTheory
+
+universe v
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {ψ : ℝ → ℝ} {c : ℝ}
 
@@ -152,6 +157,16 @@ theorem marcinkiewicz_norm_add_le_of_disjoint (hψ : ConcaveOn ℝ (Ioi 0) ψ)
         marcinkiewicz_add_le_of_ae_disjoint hψ hψ₀ hc hgap hdis
     _ = _ := by rw [eNormOf_def, eNormOf_def]
 
+private theorem exists_lt_two_marcinkiewicz_norm_add_le (hψ : ConcaveOn ℝ (Ioi 0) ψ)
+    (hψ₀ : ∀ r, 0 < r → 0 ≤ ψ r) (hgap : HasLowerDilationGap ψ (𝓟 (Ioi 0))) :
+    ∃ β < (2 : ℝ), ∀ u v : (marcinkiewicz μ ψ).space, |u| ⊓ |v| = 0 →
+      ‖u + v‖ ≤ β * max ‖u‖ ‖v‖ := by
+  obtain ⟨c, hc, h⟩ := hgap.exists_mul_le hψ hψ₀ (eventually_principal.2 fun _ ht ↦ ht)
+    one_lt_two
+  rw [eventually_principal] at h
+  exact ⟨2 / c, (div_lt_iff₀ (zero_lt_one.trans hc)).2 (by linarith), fun _ _ ↦
+    marcinkiewicz_norm_add_le_of_disjoint hψ hψ₀ (zero_lt_one.trans hc) h⟩
+
 /-- If `ψ` is concave and nonnegative on `(0, ∞)` with a uniform lower dilation gap, then every
 norm-bounded disjoint sequence in the Marcinkiewicz space `M_ψ(μ)` converges weakly to zero. -/
 theorem marcinkiewicz_tendsto_toWeakSpace_zero_of_disjoint (hψ : ConcaveOn ℝ (Ioi 0) ψ)
@@ -159,11 +174,15 @@ theorem marcinkiewicz_tendsto_toWeakSpace_zero_of_disjoint (hψ : ConcaveOn ℝ 
     (u : ℕ → (marcinkiewicz μ ψ).space) (hu : Bornology.IsBounded (range u))
     (hdis : Pairwise fun i j ↦ |u i| ⊓ |u j| = 0) :
     Tendsto (fun n ↦ toWeakSpace ℝ (marcinkiewicz μ ψ).space (u n)) atTop (𝓝 0) := by
-  obtain ⟨c, hc, h⟩ := hgap.exists_mul_le hψ hψ₀ (eventually_principal.2 fun _ ht ↦ ht)
-    one_lt_two
-  rw [eventually_principal] at h
-  refine tendsto_toWeakSpace_zero_of_disjoint_sum_bound (β := 2 / c)
-    ((div_lt_iff₀ (zero_lt_one.trans hc)).2 (by linarith)) (fun v w hvw ↦ ?_) u hu hdis
-  exact marcinkiewicz_norm_add_le_of_disjoint hψ hψ₀ (zero_lt_one.trans hc) h hvw
+  obtain ⟨β, hβ, h⟩ := exists_lt_two_marcinkiewicz_norm_add_le (μ := μ) hψ hψ₀ hgap
+  exact tendsto_toWeakSpace_zero_of_disjoint_sum_bound hβ h u hu hdis
+
+/-- If `ψ` is concave and nonnegative on `(0, ∞)` with a uniform lower dilation gap, then the dual
+norm of the Marcinkiewicz space `M_ψ(μ)` is order continuous, for every measure `μ`. -/
+theorem hasOrderContinuousDualNorm_marcinkiewicz (hψ : ConcaveOn ℝ (Ioi 0) ψ)
+    (hψ₀ : ∀ r, 0 < r → 0 ≤ ψ r) (hgap : HasLowerDilationGap ψ (𝓟 (Ioi 0))) :
+    HasOrderContinuousDualNorm.{v} (marcinkiewicz μ ψ).space := by
+  obtain ⟨β, hβ, h⟩ := exists_lt_two_marcinkiewicz_norm_add_le (μ := μ) hψ hψ₀ hgap
+  exact hasOrderContinuousDualNorm_of_disjoint_sum_bound hβ h
 
 end TauCeti.FunctionNorm

@@ -47,6 +47,8 @@ from which Conway builds the centralizer `2 ^ {1 + 24} . Co₁` of an involution
   `TauCeti.BinaryGolay.isExtraspecial_diagonalExtension_codeLoop`: the diagonal extension of a
   code loop of the Golay code, in particular Conway's group `Q_x`, is extraspecial of order
   `2 ^ 25`.
+* `TauCeti.BinaryGolay.natCard_centralizer_singleton_diagonalExtension_codeLoop`: the
+  centralizer of a noncentral element of `Q_x` has order `2 ^ 24`.
 
 ## References
 
@@ -124,5 +126,14 @@ theorem isExtraspecial_diagonalExtension_codeLoop (θ : LoopFactorSet code) :
     have hrank := finrank_code
     rw [h, finrank_bot] at hrank
     exact absurd hrank (by decide)
+
+/-- **The centralizer of a noncentral element of Conway's group `Q_x` has order `2 ^ 24`**, half
+the order of `Q_x`. -/
+theorem natCard_centralizer_singleton_diagonalExtension_codeLoop {θ : LoopFactorSet code}
+    {x : CodeLoop.DiagonalExtension θ}
+    (hx : x ∉ Subgroup.center (CodeLoop.DiagonalExtension θ)) :
+    Nat.card (Subgroup.centralizer {x}) = 16777216 := by
+  rw [CodeLoop.DiagonalExtension.natCard_centralizer_singleton hx, natCard_code]
+  norm_num
 
 end TauCeti.BinaryGolay

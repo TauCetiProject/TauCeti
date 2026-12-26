@@ -8,8 +8,10 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Prod
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Basic
 public import TauCeti.Topology.Category.CompactlyGenerated.CartesianClosed
+public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.CWComplex
 import TauCeti.Topology.Category.CompactlyGenerated.CWComplex
+import TauCeti.Topology.Homotopy.HomotopyGroup.GeneratedBy
 
 /-!
 # Products of simplicial realizations in compactly generated spaces
@@ -25,6 +27,10 @@ locally compact factors. Each projection of a compact Hausdorff test map into th
 lands in the realization of a finite simplicial subcomplex by
 `SSet.exists_finite_subcomplex_of_isCompact`. The comparison on these finite subcomplexes then
 computes the inverse on that test map.
+
+The ordinary product has the same homotopy groups as the Kelley product. So the comparison map
+`|X ⊗ Y| → |X| × |Y|` into the ordinary product, which need not be a homeomorphism, is always a
+weak homotopy equivalence (`SSet.isWeakHomotopyEquivalence_prodComparison_toTop`).
 
 The comparison commutes with projections and is natural by
 `CartesianMonoidalCategory.prodComparison_fst`, `CartesianMonoidalCategory.prodComparison_snd`
@@ -133,5 +139,21 @@ instance preservesFiniteProducts_toCompactlyGenerated :
     ((isLimitMapConeEmptyConeEquiv F _).symm hZ)
   have := preservesLimitsOfShape_pempty_of_preservesTerminal F
   exact PreservesFiniteProducts.of_preserves_binary_and_terminal F
+
+/-- **The realization of a product is weakly equivalent to the ordinary product.** The comparison
+map `|X ⊗ Y| → |X| × |Y|` is a weak homotopy equivalence, although it need not be a homeomorphism:
+it is the homeomorphism onto the Kelley product, followed by the counit of compact generation. -/
+theorem isWeakHomotopyEquivalence_prodComparison_toTop (X Y : SSet.{u}) :
+    (prodComparison toTop X Y).hom.IsWeakHomotopyEquivalence := by
+  let F := toCompactlyGenerated.{u, u}
+  let e : F.obj (X ⊗ Y) ≃ₜ ↑(F.obj X ⊗ F.obj Y) := homeoOfIso (prodComparisonIso F X Y)
+  let c := (adjCounit.{u}.app (|X| ⊗ |Y|)).hom
+  have hc : c.IsWeakHomotopyEquivalence :=
+    TopCat.isWeakHomotopyEquivalence_compactlyGeneratedAdjCounit.{u} _
+  have h : (prodComparison toTop X Y).hom = c.comp e.toContinuousMap :=
+    ContinuousMap.ext fun z ↦ (prodComparison_toCompactlyGenerated_apply.{u} X Y z).symm.trans
+      (adjCounit_app_apply.{u} (|X| ⊗ |Y|) _).symm
+  rw [h]
+  exact hc.comp e.isWeakHomotopyEquivalence
 
 end SSet

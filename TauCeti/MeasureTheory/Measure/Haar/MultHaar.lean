@@ -103,7 +103,10 @@ union at most `(|μ| log b) ^ (1 / q)` times the `ℓ^q` norm of the sequence
 (`TauCeti.eLpNorm_multHaar_restrict_iUnion_le_ofReal_rpow_mul_eLpNorm_count`).
 The intervals with `j ∈ ℤ` give the same comparison for two-sided sequences
 (`TauCeti.ofReal_mul_tsum_int_le_lintegral_multHaar`). This is how dyadic sums are bounded by
-integrals against `dt / t`. The intervals `[e ^ n, e ^ (n + 1))` have mass one, so `t ↦ ⌊log t⌋`
+integrals against `dt / t`. Conversely, a bound `K` of the sums `∑ j, f (b ^ j s)`, uniform in
+`s ∈ [1, b)`, bounds the integral of `f` by `K log b`
+(`TauCeti.lintegral_multHaar_le_of_forall_tsum_zpow_mul_le`).
+The intervals `[e ^ n, e ^ (n + 1))` have mass one, so `t ↦ ⌊log t⌋`
 sends `dt / t` to the counting measure on `ℤ` (`TauCeti.measurePreserving_floor_log`), and a
 function of `⌊log t⌋` is strongly measurable (`TauCeti.stronglyMeasurable_comp_floor_log`). In the
 other direction, these intervals partition `(0, ∞)`, so a function dominated on the `n`-th of them
@@ -760,6 +763,45 @@ theorem eLpNorm_multHaar_le_eLpNorm_count_of_le_floor_log {ε : Type*} [Topologi
 theorem stronglyMeasurable_comp_floor_log {β : Type*} [TopologicalSpace β] (v : ℤ → β) :
     StronglyMeasurable fun t : ℝ ↦ v ⌊Real.log t⌋ :=
   StronglyMeasurable.of_discrete.comp_measurable Real.measurable_log.floor
+
+/-- For `1 < b`, the intervals `b ^ j [1, b)`, `j ∈ ℤ`, cover `(0, ∞)` and `dt / t` is invariant
+under `t ↦ b ^ j t`. So if `∑ j, f (b ^ j s) ≤ K` for every `s ∈ [1, b)`, then
+`∫ f dt / t ≤ K log b`. No measurability of `f` is needed. -/
+theorem lintegral_multHaar_le_of_forall_tsum_zpow_mul_le {b : ℝ} (hb : 1 < b) {f : ℝ → ℝ≥0∞}
+    {K : ℝ≥0∞} (hf : ∀ s ∈ Ico 1 b, ∑' j : ℤ, f (b ^ j * s) ≤ K) :
+    ∫⁻ t, f t ∂multHaar ≤ K * ENNReal.ofReal (Real.log b) := by
+  have hb0 : 0 < b := one_pos.trans hb
+  have hcov : ∀ᵐ t ∂multHaar, t ∈ ⋃ j : ℤ, Ico (b ^ j) (b ^ (j + 1)) :=
+    ae_pos_multHaar.mono fun t ht ↦ mem_iUnion.2 (exists_mem_Ico_zpow ht hb)
+  have hscale (j : ℤ) : ∫⁻ t in Ico (b ^ j) (b ^ (j + 1)), f t ∂multHaar =
+      ∫⁻ s in Ico 1 b, f (b ^ j * s) ∂multHaar := by
+    have hj : 0 < b ^ j := zpow_pos hb0 j
+    have hpre : (b ^ j * ·) ⁻¹' Ico (b ^ j) (b ^ (j + 1)) = Ico 1 b := by
+      ext s
+      rw [mem_preimage, mem_Ico, mem_Ico, zpow_add_one₀ hb0.ne', le_mul_iff_one_le_right hj,
+        mul_lt_mul_iff_right₀ hj]
+    rw [← hpre]
+    exact (MeasurePreserving.setLIntegral_comp_preimage_emb
+      ⟨measurable_const_mul _, map_multHaar_mul_left hj⟩
+      (measurableEmbedding_mulLeft₀ hj.ne') f _).symm
+  -- The lower integral is superadditive, whether or not the functions are measurable.
+  have hsum (S : Finset ℤ) : ∑ j ∈ S, ∫⁻ s in Ico 1 b, f (b ^ j * s) ∂multHaar ≤
+      ∫⁻ s in Ico 1 b, ∑ j ∈ S, f (b ^ j * s) ∂multHaar := by
+    induction S using Finset.induction_on with
+    | empty => simp
+    | insert j S hj ih =>
+      simp only [Finset.sum_insert hj]
+      exact (add_le_add le_rfl ih).trans (le_lintegral_add _ _)
+  calc ∫⁻ t, f t ∂multHaar
+      = ∫⁻ t in ⋃ j : ℤ, Ico (b ^ j) (b ^ (j + 1)), f t ∂multHaar := by
+        rw [Measure.restrict_eq_self_of_ae_mem hcov]
+    _ ≤ ∑' j : ℤ, ∫⁻ t in Ico (b ^ j) (b ^ (j + 1)), f t ∂multHaar := lintegral_iUnion_le _ _
+    _ = ∑' j : ℤ, ∫⁻ s in Ico 1 b, f (b ^ j * s) ∂multHaar := tsum_congr hscale
+    _ ≤ ∫⁻ _ in Ico 1 b, K ∂multHaar :=
+        CompleteLattice.summable.tsum_le_of_sum_le fun S ↦ (hsum S).trans <|
+          setLIntegral_mono' measurableSet_Ico fun s hs ↦ (sum_le_tsum S).trans (hf s hs)
+    _ = K * ENNReal.ofReal (Real.log b) := by
+        rw [setLIntegral_const, multHaar_Ico one_pos hb.le, Real.log_one, sub_zero]
 
 end GeometricIntervals
 

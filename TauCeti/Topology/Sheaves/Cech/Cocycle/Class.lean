@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Sheaves.Cech.Cocycle.Basic
 public import TauCeti.Topology.Sheaves.Cech.Cofinal
+public import Mathlib.Topology.DiscreteSubset
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.WithAlgebraicStructures
 import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 import TauCeti.Topology.Sets.OpenCover
@@ -56,6 +57,9 @@ have the same class in `H¹(X, P)`
 * `TauCeti.Topology.CechOne.toCechCohomology_toHomology_eq_of_toHomology_inf_eq`: cocycles on two
   covers whose restrictions to the pairwise intersections have the same class there have the same
   class in the Čech cohomology of `X`.
+* `TauCeti.Topology.CechOne.map_cechCohomology_one_surjective_of_mem_codiscrete`: a morphism of
+  presheaves which is bijective on the sections over every open subset of a codiscrete set is onto
+  on `H¹(X, -)`.
 
 ## References
 
@@ -186,5 +190,34 @@ theorem toCechCohomology_toHomology_eq_of_toHomology_inf_eq
       ⟨Prod.snd, fun _ ↦ homOfLE inf_le_right⟩ hV (hU.inf hV),
     ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, ← toHomology_cocyclesMap₁,
     ← toHomology_cocyclesMap₁, h]
+
+/-- **A morphism bijective off isolated points is onto on degree one cohomology.** Let `α : P ⟶ Q`
+be a morphism of presheaves of modules which is bijective on the sections over every open subset
+of a codiscrete set `s`. Then the induced map `H¹(X, P) → H¹(X, Q)` is surjective: in a cover by
+neighbourhoods `V x ⊆ s ∪ {x}` the intersection of two distinct members lies in `s`. -/
+theorem map_cechCohomology_one_surjective_of_mem_codiscrete
+    {P Q : (Opens X)ᵒᵖ ⥤ ModuleCat.{max u v} R} (α : P ⟶ Q) {s : Set X}
+    (hs : s ∈ Filter.codiscrete X)
+    (hα : ∀ W : Opens X, (W : Set X) ⊆ s → Function.Bijective (α.app (op W))) :
+    Function.Surjective ((cechCohomology X (ModuleCat.{max u v} R) 1).map α) := by
+  intro x
+  obtain ⟨V, c, rfl⟩ := exists_toCechCohomology_toHomology_eq x
+  let W : PointOpenCover X :=
+    { opens x := V.opens x ⊓ ⟨interior (insert x s), isOpen_interior⟩
+      mem_opens x := ⟨V.mem_opens x, mem_interior_iff_mem_nhds.2
+        (insert_mem_nhds_iff.2 (mem_codiscrete_iff_forall_mem_nhdsNE.1 hs x))⟩ }
+  let φ : FormalCoproduct.mk X W.opens ⟶ FormalCoproduct.mk X V.opens :=
+    ⟨id, fun x ↦ homOfLE inf_le_left⟩
+  have hW (x y : X) (hxy : x ≠ y) : ((W.opens x ⊓ W.opens y : Opens X) : Set X) ⊆ s := by
+    rintro z ⟨⟨-, hx⟩, -, hy⟩
+    rcases interior_subset hx with rfl | hz
+    · exact (interior_subset hy).resolve_left hxy
+    · exact hz
+  obtain ⟨b, hb⟩ := exists_cocyclesMap₁OfHom_eq α (U := W.opens)
+    (fun x y hxy O hO ↦ hα O (subset_trans hO (hW x y hxy))) (cocyclesMap₁ φ c)
+  refine ⟨(toCechCohomology _ 1 W.opens W.isOpenCover).app P (toHomology P W.opens b), ?_⟩
+  rw [← homologyMap_cechComplexMap_comp_toCechCohomology_app _ _ φ V.isOpenCover W.isOpenCover,
+    ConcreteCategory.comp_apply, ← toHomology_cocyclesMap₁, ← hb, toHomology_cocyclesMap₁OfHom]
+  exact (NatTrans.naturality_apply (toCechCohomology _ 1 W.opens W.isOpenCover) α _).symm
 
 end TauCeti.Topology.CechOne

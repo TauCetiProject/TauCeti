@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.ODE.Basic
 public import TauCeti.Analysis.ODE.PeriodicAveraging.BoundedCorrector
 public import TauCeti.Analysis.ODE.PeriodicAveraging.Corrector
-import Mathlib.Analysis.ODE.Transform
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.ODE.Gronwall.Discrete
 import TauCeti.Topology.Algebra.Monoid
@@ -28,7 +27,7 @@ the initial value. An initial mismatch `‖x 0 - z 0‖ ≤ δ` adds at most `δ
 The averaged solution is first moved to the corrected trajectory
 `t ↦ z t + ε • U (t / ε) (z t)`, where `U` is `PeriodicAveraging.corrector` of the phase-shifted
 field. The corrected trajectory solves the fast equation up to a residual `4 * ε * P * L * M`, and
-Grönwall's inequality does the rest.
+Grönwall's inequality in both time directions does the rest.
 
 ## Main results
 
@@ -109,33 +108,6 @@ theorem norm_add_smul_sub_correctedTrajectory_corrector_le (hP : 0 < P)
     hε z t).trans_eq ?_
   ring
 
-/-- The forward half of the comparison theorem, at phase zero. -/
-private theorem norm_sub_le_forward [CompleteSpace E] (hP : 0 < P)
-    (hf : Continuous (Function.uncurry f)) (hp : Function.Periodic f P)
-    (hderiv : ∀ τ x, HasFDerivAt (f τ) (Df τ x) x) (hDf : Continuous (Function.uncurry Df))
-    (hM : ∀ τ x, ‖f τ x‖ ≤ M) (hL : ∀ τ x, ‖Df τ x‖ ≤ L) {ε T δ : ℝ} (hε : 0 < ε) {x z : ℝ → E}
-    (hx : IsIntegralCurveOn x (fun t => f (t / ε)) (Icc 0 T))
-    (hz : IsIntegralCurveOn z (fun _ => averagedField P f) (Icc 0 T)) (hδ : ‖x 0 - z 0‖ ≤ δ)
-    {t : ℝ} (ht : t ∈ Icc 0 T) :
-    ‖x t - z t‖ ≤ 2 * ε * P * M + gronwallBound δ L (4 * ε * P * L * M) t := by
-  have hright {y : ℝ → E} {v : ℝ → E → E} (hy : IsIntegralCurveOn y v (Icc 0 T)) :
-      ∀ t ∈ Ico 0 T, HasDerivWithinAt y (v t (y t)) (Ici t) t := fun t ht =>
-    (hy t (Ico_subset_Icc_self ht)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE_of_mem ht)
-  have hint (x : E) := (hf.uncurry_right x).intervalIntegrable (μ := MeasureTheory.volume) 0
-  have h := norm_sub_le_mul_add_gronwallBound_of_corrector hf (continuous_averagedField hf)
-    (continuous_corrector P hDf) (fun τ x => hasDerivAt_corrector P (hf.uncurry_right x) τ)
-    (hasFDerivAt_corrector P hint hderiv hDf) (corrector_zero P f)
-    (fun τ => lipschitzWith_of_norm_hasFDerivAt_le (hderiv τ) (hL τ))
-    (fun x => norm_averagedField_le (hM · x))
-    (fun τ x => norm_corrector_le hP hp (hint x P) (hM · x) τ)
-    (fun τ x => norm_corrector_le_of_hasFDerivAt hP hp hderiv
-      ((hDf.uncurry_right x).intervalIntegrable 0 P) (hL · x) τ)
-    hε hx.continuousOn (hright hx) hz.continuousOn (hright hz) hδ t ht
-  convert h using 2
-  · ring
-  · congr 1
-    ring
-
 /-- **Comparison with the averaged equation.** Let `f` be jointly continuous and `P`-periodic in
 time, with `‖f‖ ≤ M` and a jointly continuous state derivative `Df` with `‖Df‖ ≤ L`. On an interval
 `[a, b]` containing `0`, let `x` solve the fast equation `x′ = f (α + t / ε) x` and let `z` solve
@@ -152,37 +124,28 @@ theorem norm_sub_le_mul_add_gronwallBound_of_averagedField [CompleteSpace E] (hP
     {t : ℝ} (ht : t ∈ Icc a b) :
     ‖x t - z t‖ ≤ 2 * ε * P * M + gronwallBound δ L (4 * ε * P * L * M) |t| := by
   have hfα := hf.uncurry_comp_add_left α
-  have hDfα := hDf.uncurry_comp_add_left α
-  rcases le_total 0 t with ht₀ | ht₀
-  · rw [abs_of_nonneg ht₀]
-    refine norm_sub_le_forward hP hfα (hp.const_add α) (fun τ => hderiv (α + τ)) hDfα
-      (fun τ => hM (α + τ)) (fun τ => hL (α + τ)) hε (hx.mono (Icc_subset_Icc_left h₀.1)) ?_ hδ
-      ⟨ht₀, ht.2⟩
-    rw [hp.averagedField_comp_add_left α]
-    exact hz.mono (Icc_subset_Icc_left h₀.1)
-  -- Backward in time, reverse both curves: they solve the equations of the field
-  -- `τ ↦ -f (α - τ)`, which satisfies the same hypotheses and has averaged field
-  -- `-averagedField P f`.
-  have hpα : Function.Periodic (fun τ => f (α + τ)) P := hp.const_add α
-  have hneg : Continuous fun p : ℝ × E => (-p.1, p.2) := by fun_prop
-  have hsub : Icc 0 (-a) ⊆ {s | s * -1 ∈ Icc a b} := fun s hs => by
-    simp only [mem_ofPred_eq, mul_neg_one, mem_Icc]
-    exact ⟨by linarith [hs.2], by linarith [hs.1, h₀.2]⟩
-  have h := norm_sub_le_forward (f := -fun τ => f (α + -τ)) (Df := -fun τ => Df (α + -τ))
-    (x := x ∘ (· * -1)) (z := z ∘ (· * -1)) (T := -a) (t := -t) (δ := δ) hP
-    (hfα.comp hneg).neg (fun τ => by simpa [sub_eq_add_neg] using hp.const_sub α τ)
-    (fun τ x => (hderiv (α + -τ) x).neg) (hDfα.comp hneg).neg
-    (fun τ x => (norm_neg _).trans_le (hM (α + -τ) x))
-    (fun τ x => (norm_neg _).trans_le (hL (α + -τ) x)) hε ?_ ?_ (by simpa using hδ)
-    ⟨neg_nonneg.2 ht₀, neg_le_neg ht.1⟩
-  · simpa [abs_of_nonpos ht₀] using h
-  · convert (hx.comp_mul (-1)).mono hsub using 1
-    funext s y
-    simp [neg_div]
-  · rw [averagedField_neg, hpα.averagedField_comp_neg, hp.averagedField_comp_add_left α]
-    convert (hz.comp_mul (-1)).mono hsub using 1
-    funext s y
-    simp
+  set y := correctedTrajectory (corrector P fun τ => f (α + τ)) ε z with hy
+  have hinit : ‖x 0 - y 0‖ ≤ δ := by
+    rwa [hy, correctedTrajectory_zero (corrector_zero P _)]
+  -- The velocity of `x - y` is a difference of values of the fast field, up to the residual of `y`.
+  have hgrowth (s : ℝ) : ‖f (α + s / ε) (x s) - (f (α + s / ε) (z s) +
+      ε • corrector P (fun τ => Df (α + τ)) (s / ε) (z s) (averagedField P f (z s)))‖ ≤
+        L * ‖x s - y s‖ + 4 * ε * P * L * M :=
+    (norm_sub_le_norm_sub_add_norm_sub _ (f (α + s / ε) (y s)) _).trans <| add_le_add
+      ((lipschitzWith_of_norm_hasFDerivAt_le (hderiv _) (hL _)).norm_sub_le _ _)
+      ((norm_sub_rev _ _).trans_le <|
+        norm_add_smul_sub_correctedTrajectory_corrector_le hP hf hp hderiv hDf hM hL α hε.le z s)
+  have hxy := norm_le_gronwallBound_of_norm_derivWithin_le (f := fun s => x s - y s) h₀
+    (fun s hs => (hx s hs).sub
+      (hasDerivWithinAt_correctedTrajectory_corrector hf hp hderiv hDf α hε.ne' (hz s hs)))
+    hinit (fun s _ => hgrowth s) t ht
+  simp only [sub_zero] at hxy
+  have hU (τ : ℝ) (v : E) : ‖corrector P (fun τ => f (α + τ)) τ v‖ ≤ 2 * P * M :=
+    norm_corrector_le hP (hp.const_add α) ((hfα.uncurry_right v).intervalIntegrable 0 P)
+      (fun s => hM (α + s) v) τ
+  have hyz : ‖y t - z t‖ ≤ ε * (2 * P * M) := by
+    simpa only [hy, abs_of_pos hε] using norm_correctedTrajectory_sub_le hU ε z t
+  linarith [norm_sub_le_norm_sub_add_norm_sub (x t) (y t) (z t)]
 
 /-- **Explicit averaging bound with initial mismatch.** Under the hypotheses of
 `PeriodicAveraging.norm_sub_le_mul_add_gronwallBound_of_averagedField`, for `|t| ≤ H`,

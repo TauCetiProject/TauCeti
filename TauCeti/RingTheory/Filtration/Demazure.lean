@@ -131,6 +131,8 @@ itself.
   `M = 0`.
 * `Ideal.DemazureFiltration.nonempty_iff_of_forall_le_one`: a one-column filtration exists exactly
   when `I • M = 0` and `M` is finite locally free over `A ⧸ I` of the column rank.
+* `Ideal.DemazureFiltration.nonempty_iff_of_forall_eq_zero`: a filtration of type zero exists
+  exactly on the zero module.
 * `Ideal.DemazureFiltration.N_succ_eq_of_le`: two Demazure filtrations of type `μ` that agree at
   step `i`, with `G.N (i + 1) ≤ F.N (i + 1)`, agree at step `i + 1`.
 * `Ideal.DemazureFiltration.eq_of_forall_N_le`: comparable Demazure filtrations of the same type
@@ -326,6 +328,15 @@ theorem nonempty_iff_of_forall_le_one (hμ : ∀ j, μ j ≤ 1) :
         exact fun j _ ↦ ((hμ j).trans (Nat.le_add_left 1 i)).not_gt
 
 section Grassmannian
+
+/-- **Filtrations of type zero.** A Demazure filtration of type zero exists exactly on the zero
+module. -/
+theorem nonempty_iff_of_forall_eq_zero (hμ : ∀ j, μ j = 0) :
+    Nonempty (I.DemazureFiltration μ M) ↔ Subsingleton M :=
+  ⟨fun ⟨F⟩ ↦ F.subsingleton_of_forall_eq_zero hμ, fun _ ↦
+    (nonempty_iff_of_forall_le_one fun j ↦ (hμ j).trans_le zero_le_one).2
+      ⟨Subsingleton.elim _ _, inferInstance, inferInstance, fun 𝔭 ↦ by
+        simp [hμ]⟩⟩
 
 /-- Finiteness, projectivity and constant rank over `A ⧸ I` of a base change `(A ⧸ I) ⊗[A] X`,
 transported along an isomorphism. -/

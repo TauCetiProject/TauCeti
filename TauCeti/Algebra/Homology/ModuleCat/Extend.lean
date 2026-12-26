@@ -11,13 +11,14 @@ public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
-# Extended complexes of modules: homology classes and bases
+# Extended complexes of modules: terms, homology classes and bases
 
 Mathlib identifies the homology of a complex `K` in degree `j` with the homology of its extension
 `K.extend e` along an embedding `e` of complex shapes in degree `e.f j`
 (`HomologicalComplex.extendHomologyIso`). For complexes of modules, this file describes the
 inverse of that identification on classes of cycles: it sends the class of a cycle `x` of `K` to
 the class of `x`, regarded as an element of `K.extend e` through `HomologicalComplex.extendXIso`.
+If the terms of `K` are finite, projective or free modules, then so are those of `K.extend e`.
 
 A chain complex of modules indexed by `ℕ` with ordered bases `b n : Basis (Fin (k n)) R (K.X n)`
 extends by zero to a chain complex indexed by `ℤ` along `ComplexShape.embeddingDownNatDownInt`.
@@ -36,6 +37,9 @@ the form taken by based-complex constructions such as `HomologicalComplex.matrix
 
 * `HomologicalComplex.extendHomologyIso_inv_homologyπ_moduleCatCyclesMk`: the class of a cycle is
   sent to the class of the same element of the extended complex.
+* `HomologicalComplex.finite_extend_X`, `HomologicalComplex.projective_extend_X`,
+  `HomologicalComplex.free_extend_X`: the terms of the extension of a complex of finite, projective
+  or free modules are finite, projective or free.
 * `ChainComplex.extendBasis_repr_extend_d`, `ChainComplex.toMatrix_extend_d`: the differentials of
   the extension have the coordinates and matrices of those of `K`.
 -/
@@ -48,6 +52,32 @@ namespace HomologicalComplex
 
 variable {R : Type*} [Ring R] {ι ι' : Type*} {c : ComplexShape ι} {c' : ComplexShape ι'}
   (K : HomologicalComplex (ModuleCat R) c) (e : c.Embedding c')
+
+/-- Every term of the extension of a complex of modules is a term of the complex or zero. -/
+private lemma nonempty_extend_X_linearEquiv_or_subsingleton (i' : ι') :
+    (∃ i, Nonempty (K.X i ≃ₗ[R] (K.extend e).X i')) ∨ Subsingleton ((K.extend e).X i') := by
+  by_cases! h : ∃ i, e.f i = i'
+  · obtain ⟨i, hi⟩ := h
+    exact .inl ⟨i, ⟨(K.extendXIso e hi).toLinearEquiv.symm⟩⟩
+  · exact .inr (ModuleCat.subsingleton_of_isZero (K.isZero_extend_X e i' h))
+
+/-- The terms of the extension of a complex of finite modules are finite. -/
+instance finite_extend_X [∀ i, Module.Finite R (K.X i)] (i' : ι') :
+    Module.Finite R ((K.extend e).X i') := by
+  obtain ⟨_, ⟨f⟩⟩ | _ := K.nonempty_extend_X_linearEquiv_or_subsingleton e i'
+  exacts [.equiv f, inferInstance]
+
+/-- The terms of the extension of a complex of projective modules are projective. -/
+instance projective_extend_X [∀ i, Module.Projective R (K.X i)] (i' : ι') :
+    Module.Projective R ((K.extend e).X i') := by
+  obtain ⟨_, ⟨f⟩⟩ | _ := K.nonempty_extend_X_linearEquiv_or_subsingleton e i'
+  exacts [.of_equiv f, inferInstance]
+
+/-- The terms of the extension of a complex of free modules are free. -/
+instance free_extend_X [∀ i, Module.Free R (K.X i)] (i' : ι') :
+    Module.Free R ((K.extend e).X i') := by
+  obtain ⟨_, ⟨f⟩⟩ | _ := K.nonempty_extend_X_linearEquiv_or_subsingleton e i'
+  exacts [.of_equiv f, inferInstance]
 
 /-- The identification of the homology of a complex of modules with that of its extension sends
 the class of a cycle `x` to the class of `x`, regarded as an element of the extended complex. -/

@@ -8,7 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Divisor.Automorphism
 public import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 public import TauCeti.FieldTheory.FunctionField.Idele.Basic
-public import TauCeti.FieldTheory.FunctionField.Place.Cartan
+public import TauCeti.FieldTheory.FunctionField.Place.Cartan.Basic
 
 /-!
 # Smith support and determinant divisors in local frames
@@ -278,12 +278,11 @@ theorem cartanExponents_gaugeLocalFrames (G A : LocalFrames k F n) (P : Place k 
     (ht : (G (σ⁻¹ • P)).cartanExponents (σ⁻¹ • P).integers = 0) :
     (gaugeLocalFrames σ G A P).cartanExponents P.integers = (A P).cartanExponents P.integers := by
   rw [← cartanExponents_transportLocalFrames_apply σ G P] at ht
-  rw [cartanExponents_eq_zero_iff] at hs ht
   rw [gaugeLocalFrames, RestrictedProduct.mul_apply, RestrictedProduct.mul_apply,
     RestrictedProduct.inv_apply]
-  obtain ⟨x, hx⟩ := hs
-  obtain ⟨y, hy⟩ := ht
-  rw [← hx, ← hy, ← map_inv, cartanExponents_mul_map_right, cartanExponents_mul_map_left]
+  rw [cartanExponents_mul_of_cartanExponents_eq_zero_right _
+      ((cartanExponents_inv_eq_zero_iff _).mpr hs),
+    cartanExponents_mul_of_cartanExponents_eq_zero_left ht]
 
 /-- A gauge regular at both ends of a step preserves singularity at that step. -/
 theorem mem_singularSupport_gaugeLocalFrames_iff (G A : LocalFrames k F n) (P : Place k F)
