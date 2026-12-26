@@ -354,6 +354,7 @@ theorem integral_euclideanPushforward {G : Type*} [NormedAddCommGroup G] [Normed
   simp only [jacobian_restrictDeriv, trivialHomeomorph_imagePlane_restrictDeriv]
 
 /-- The push-forward is additive in the varifold. -/
+@[simp]
 theorem euclideanPushforward_add : euclideanPushforward I φ O (V₁ + V₂) =
     euclideanPushforward I φ O V₁ + euclideanPushforward I φ O V₂ := by
   rw [euclideanPushforward, restrictOpens_add _ _ hO, pushforward_add (A := restrictDeriv I φ O)
@@ -363,6 +364,7 @@ theorem euclideanPushforward_add : euclideanPushforward I φ O (V₁ + V₂) =
 
 omit [T2Space M] in
 /-- The push-forward commutes with multiplication by a constant. -/
+@[simp]
 theorem euclideanPushforward_smul (c : ℝ≥0∞) :
     euclideanPushforward I φ O (c • V) = c • euclideanPushforward I φ O V := by
   rw [euclideanPushforward, restrictOpens_smul, pushforward_smul (A := restrictDeriv I φ O)
@@ -492,20 +494,6 @@ theorem euclideanPushforward_congr (hO : IsOpen O) (hφ : ContMDiffOn I 𝓘(ℝ
 
 /-! ### Local finiteness and convergence -/
 
-omit [MeasurableSpace F] [BorelSpace F] in
-/-- For a compact set of pairs, its preimage in the Grassmann bundle of the trivial bundle has the
-same base points. -/
-private theorem image_proj_preimage_trivialHomeomorph
-    (K : Set ((⊤ : Opens F) × Euclidean.grassmannian ℝ F k)) :
-    proj '' (trivialHomeomorph (⊤ : Opens F) F k ⁻¹' K) = Prod.fst '' K := by
-  ext z
-  constructor
-  · rintro ⟨p, hp, rfl⟩
-    exact ⟨_, hp, trivialHomeomorph_apply_fst p⟩
-  · rintro ⟨q, hq, rfl⟩
-    exact ⟨(trivialHomeomorph (⊤ : Opens F) F k).symm q, by simpa using hq,
-      proj_trivialHomeomorph_symm q⟩
-
 omit [T2Space M] [MeasurableSpace F] [BorelSpace F] in
 private theorem isCompact_preimage_toTop
     {K : Set ((⊤ : Opens F) × Euclidean.grassmannian ℝ F k)}
@@ -523,7 +511,7 @@ private theorem isCompact_preimage_toTop
   · rintro ⟨hy, q, hq, hqy⟩
     exact ⟨hy, q, hq, Subtype.ext hqy⟩
 
-variable [SecondCountableTopology M]
+variable [HereditarilyLindelofSpace O]
 
 /-- The push-forward of a varifold gives finite measure to a compact set `K` of pairs, provided that
 the points `y ∈ O` for which `φ y` is a base point of `K` form a compact set. -/

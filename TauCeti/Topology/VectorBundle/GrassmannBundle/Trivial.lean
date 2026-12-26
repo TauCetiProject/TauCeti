@@ -34,15 +34,6 @@ namespace TauCeti.grassmannBundle
 variable (B F : Type*) [TopologicalSpace B] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   [CompleteSpace F] (k : ℕ)
 
-omit [CompleteSpace F] in
-/-- In the coordinates of the trivial bundle a linear map between fibres is itself. -/
-private theorem inCoordinates_trivial (b b' : B) (A : F →L[ℝ] F) :
-    ContinuousLinearMap.inCoordinates F (Trivial B F) F (Trivial B F) b b' b b' A = A := by
-  ext v
-  rw [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, Trivial.continuousLinearMapAt_trivializationAt_apply]
-  exact congrArg A (ContinuousLinearMap.ext_iff.mp (Trivial.symmL_trivialization ℝ B F b') v)
-
 /-- **The Grassmann bundle of a trivial bundle is a product**: `(b, P) ↦ (b, P)` is a homeomorphism
 from the Grassmann bundle of the trivial bundle with fibre `F` over `B` to `B × G(F, k)`. -/
 def trivialHomeomorph :
@@ -57,12 +48,12 @@ def trivialHomeomorph :
     refine ((FiberBundle.continuous_proj _ _).comp hval).prodMk
       (Continuous.subtype_mk (continuous_iff_continuousAt.2 fun p ↦ ?_) _)
     exact ((continuousAt_hom_bundle (σ := RingHom.id ℝ) _).1 hval.continuousAt).2.congr
-      (.of_forall fun q ↦ inCoordinates_trivial B F _ _ _)
+      (.of_forall fun q ↦ Trivial.inCoordinates_trivial _ _ _ _ _)
   continuous_invFun := by
     refine Continuous.subtype_mk (continuous_iff_continuousAt.2 fun q ↦ ?_) _
     refine (continuousAt_hom_bundle (σ := RingHom.id ℝ) _).2 ⟨continuous_fst.continuousAt, ?_⟩
     exact (continuous_subtypeVal.comp continuous_snd).continuousAt.congr
-      (.of_forall fun q ↦ (inCoordinates_trivial B F _ _ _).symm)
+      (.of_forall fun q ↦ (Trivial.inCoordinates_trivial _ _ _ _ _).symm)
 
 variable {B F k}
 
@@ -89,5 +80,17 @@ theorem proj_trivialHomeomorph_symm (q : B × Euclidean.grassmannian ℝ F k) :
 theorem coe_trivialHomeomorph_symm_apply (q : B × Euclidean.grassmannian ℝ F k) :
     ((trivialHomeomorph B F k).symm q).val = ⟨q.1, q.2.val⟩ :=
   (rfl)
+
+/-- A set of pairs and its preimage in the Grassmann bundle of the trivial bundle have the same base
+points. -/
+@[simp]
+theorem image_proj_preimage_trivialHomeomorph (K : Set (B × Euclidean.grassmannian ℝ F k)) :
+    proj '' (trivialHomeomorph B F k ⁻¹' K) = Prod.fst '' K := by
+  ext z
+  constructor
+  · rintro ⟨p, hp, rfl⟩
+    exact ⟨_, hp, trivialHomeomorph_apply_fst p⟩
+  · rintro ⟨q, hq, rfl⟩
+    exact ⟨(trivialHomeomorph B F k).symm q, by simpa using hq, proj_trivialHomeomorph_symm q⟩
 
 end TauCeti.grassmannBundle

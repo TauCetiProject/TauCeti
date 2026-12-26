@@ -83,6 +83,7 @@ def immersionLift (hx : Injective (mfderiv I J f x)) : P :=
 
 /-- The defining formula of the lift: the image point with the orthogonal projection onto the range
 of the differential. -/
+@[simp]
 theorem coe_immersionLift (hx : Injective (mfderiv I J f x)) :
     (immersionLift I J hx).val =
       TotalSpace.mk' _ (f x) (mfderiv I J f x).range.starProjection :=

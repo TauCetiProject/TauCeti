@@ -30,7 +30,8 @@ is the ball `B_R(x)` of `M` and `V_{x,r}` is a varifold on the ball of radius `R
   uniformly in `V` (`TauCeti.grassmannBundle.exists_forall_weight_normalBlowUp_ball_mem_Icc`,
   `TauCeti.grassmannBundle.tendsto_weight_normalBlowUp_ball_div`). It holds because the Jacobian of
   `log_x` on `k`-planes tends to `1` at `x`, uniformly in the plane.
-* `V ↦ V_{x,r}` is continuous for varifold convergence
+* `V ↦ V_{x,r}` is continuous for varifold convergence when tested against the compactly supported
+  continuous functions whose support lies over `r⁻¹ U`
   (`TauCeti.grassmannBundle.tendsto_integral_normalBlowUp`), and it commutes with sums and with the
   restriction `V⌞A` (`TauCeti.grassmannBundle.normalBlowUp_add`,
   `TauCeti.grassmannBundle.normalBlowUp_restrict`).
@@ -105,12 +106,14 @@ private theorem contMDiffOn_smul_riemannianLog (h : IsNormalDomain I M x U) (r :
     (h.contMDiffOn_riemannianLog.of_le (by simp))
 
 /-- The normal blow-up is additive in the varifold. -/
+@[simp]
 theorem normalBlowUp_add (h : IsNormalDomain I M x U) (r : ℝ) :
     normalBlowUp (V₁ + V₂) x U r = normalBlowUp V₁ x U r + normalBlowUp V₂ x U r :=
   euclideanPushforward_add h.isOpen_image (contMDiffOn_smul_riemannianLog h r)
 
 omit [T2Space M] in
 /-- The normal blow-up commutes with multiplication by a constant. -/
+@[simp]
 theorem normalBlowUp_smul (h : IsNormalDomain I M x U) (c : ℝ≥0∞) (r : ℝ) :
     normalBlowUp (c • V) x U r = c • normalBlowUp V x U r :=
   euclideanPushforward_smul h.isOpen_image (contMDiffOn_smul_riemannianLog h r) c
@@ -191,13 +194,9 @@ omit [T2Space M] [MeasurableSpace (TangentSpace I x)] [BorelSpace (TangentSpace 
 private theorem eventually_forall_smul_mem (h : IsNormalDomain I M x U)
     {K : Set (TangentSpace I x)} (hK : Bornology.IsBounded K) :
     ∀ᶠ r : ℝ in 𝓝[>] 0, ∀ w ∈ K, r • w ∈ U := by
-  obtain ⟨δ, hδ, hδU⟩ := Metric.isOpen_iff.1 h.isOpen 0 h.zero_mem
-  obtain ⟨C, hC, hKC⟩ := hK.exists_pos_norm_lt
-  filter_upwards [Ioo_mem_nhdsGT (div_pos hδ hC)] with r hr w hw
-  refine hδU (mem_ball_zero_iff.2 ?_)
-  rw [norm_smul, Real.norm_of_nonneg hr.1.le]
-  calc r * ‖w‖ ≤ r * C := by gcongr; exacts [hr.1.le, (hKC w hw).le]
-    _ < δ := (lt_div_iff₀ hC).1 hr.2
+  filter_upwards [(eventually_singleton_add_smul_subset hK
+    (h.isOpen.mem_nhds h.zero_mem)).filter_mono nhdsWithin_le_nhds] with r hr w hw
+  exact hr (by simpa using smul_mem_smul_set hw)
 
 /-- **Independence of the normal domain**: over a bounded subset `K` of `T_x M`, the normal blow-ups
 relative to two normal domains agree for all small `r > 0`. -/
@@ -220,12 +219,7 @@ theorem eventually_restrict_normalBlowUp_eq (h : IsNormalDomain I M x U)
 
 /-! ### Finiteness and continuity -/
 
-section Compact
-
-variable [SecondCountableTopology M]
-
-omit [T2Space M] [MeasurableSpace (TangentSpace I x)] [BorelSpace (TangentSpace I x)]
-  [SecondCountableTopology M] in
+omit [T2Space M] [MeasurableSpace (TangentSpace I x)] [BorelSpace (TangentSpace I x)] in
 /-- The points of the normal neighbourhood that `r⁻¹ log_x` sends into a compact subset of `r⁻¹ U`
 form a compact set. -/
 private theorem isCompact_image_inter_preimage (h : IsNormalDomain I M x U) (hr : r ≠ 0)
@@ -254,6 +248,7 @@ theorem normalBlowUp_lt_top_of_isCompact [IsFiniteMeasureOnCompacts V]
     {K : Set ((⊤ : Opens (TangentSpace I x)) × Euclidean.grassmannian ℝ (TangentSpace I x) k)}
     (hK : IsCompact K) (hKU : ∀ q ∈ K, r • (q.1 : TangentSpace I x) ∈ U) :
     normalBlowUp V x U r K < ⊤ := by
+  have := h.secondCountableTopology_image
   refine euclideanPushforward_lt_top_of_isCompact h.isOpen_image
     (contMDiffOn_smul_riemannianLog h r) hK (isCompact_image_inter_preimage h hr
       (hK.image (continuous_subtypeVal.comp continuous_fst)) ?_)
@@ -282,13 +277,12 @@ theorem tendsto_integral_normalBlowUp
     (hf : ∀ q ∈ tsupport f, r • (q.1 : TangentSpace I x) ∈ U) :
     Tendsto (fun n ↦ ∫ q, f q ∂normalBlowUp (V n) x U r) atTop
       (𝓝 (∫ q, f q ∂normalBlowUp V₀ x U r)) := by
+  have := h.secondCountableTopology_image
   refine tendsto_integral_euclideanPushforward hV h.isOpen_image
     (contMDiffOn_smul_riemannianLog h r) f (isCompact_image_inter_preimage h hr
       (f.hasCompactSupport.isCompact.image (continuous_subtypeVal.comp continuous_fst)) ?_)
   rintro _ ⟨q, hq, rfl⟩
   exact hf q hq
-
-end Compact
 
 /-! ### The asymptotic mass formula -/
 

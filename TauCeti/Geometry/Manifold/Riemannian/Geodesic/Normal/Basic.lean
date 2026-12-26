@@ -74,6 +74,8 @@ map may lose injectivity or local invertibility, so no canonical smooth global i
   logarithm of `p` at `exp_p v` is the negated arrival velocity `-d(exp_p)_v v`.
 * `TauCeti.Manifold.IsNormalDomain.contMDiffOn_riemannianLog`: the logarithm is smooth on the
   normal neighbourhood.
+* `TauCeti.Manifold.IsNormalDomain.secondCountableTopology_image`: a normal neighbourhood is second
+  countable.
 * `TauCeti.Manifold.IsNormalDomain.mfderiv_riemannianLog_comp_mfderiv_riemannianExp` and
   `TauCeti.Manifold.IsNormalDomain.mfderiv_riemannianExp_comp_mfderiv_riemannianLog`: the
   differentials of the logarithm and the exponential map are mutually inverse.
@@ -533,6 +535,15 @@ def toPartialDiffeomorph (h : IsNormalDomain I M p U) :
 @[simp] theorem toPartialDiffeomorph_symm_apply (h : IsNormalDomain I M p U) (q : M) :
     h.toPartialDiffeomorph.toPartialEquiv.symm q = riemannianLog I M p U q := by
   simp [toPartialDiffeomorph, riemannianLog_def]
+
+/-- A normal neighbourhood is second countable, being homeomorphic to an open subset of the tangent
+space; the manifold itself need not be. -/
+theorem secondCountableTopology_image (h : IsNormalDomain I M p U) :
+    SecondCountableTopology (riemannianExp I M p '' U) := by
+  have : ProperSpace (TangentSpace I p) := FiniteDimensional.proper ℝ _
+  have := h.toPartialDiffeomorph.toOpenPartialHomeomorph.toHomeomorphSourceTarget.symm
+    |>.secondCountableTopology
+  rwa [← h.toPartialDiffeomorph_target]
 
 /-- The exponential map precomposed with a linear isomorphism that maps an open set into a normal
 domain is a partial diffeomorphism with that open set as source. -/
