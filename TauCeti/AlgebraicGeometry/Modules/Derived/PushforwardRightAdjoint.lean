@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Coproduct
 import Mathlib.CategoryTheory.Adjunction.Unique
 import TauCeti.AlgebraicGeometry.Modules.Perfect.Compact
 import TauCeti.AlgebraicGeometry.Modules.Perfect.Generator
-import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 import TauCeti.CategoryTheory.Triangulated.Compact.BrownRepresentability
 
 /-!
