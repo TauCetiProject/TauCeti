@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Basi
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Frame
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Model
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
-import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Frame
+import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Limit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 
 /-!
@@ -45,8 +45,8 @@ the loops of the end models and their propagators, are verified in
 end chart, is the rotation of the chart followed by the coefficient field on jets of the linearized
 operator of the half-cylinder `u ∘ φ'_q`
 (`TauCeti.SmoothTwoForm.floerFrameConformalJetCoeff_comp_transferCoeff`). The limit of the latter is
-computed in `TauCeti.Geometry.Symplectic.Floer.EndLinearization.Frame`, and the end model is the
-same rotation of its limit.
+computed in `TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Limit`, and the end
+model is the same rotation of its limit.
 
 ## References
 
@@ -154,25 +154,18 @@ theorem floerFrameConformalJetCoeff_positiveEndChart_comp_transferCoeff (hω : �
           (ω.floerFrameCoeff cov (fun w x ↦ (Jq w.2 x).toLinearMap.toContinuousLinearMap)
             (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q)
             (fun w ↦ Θ w.2 (u (positiveEndChart q w))) ζ)) := by
-  have hslice : ContMDiffAt I (𝓘(ℝ, ℝ × ℝ).prod I) 2
-      (fun x : M ↦ (positiveEndChart q ζ, x)) (u (positiveEndChart q ζ)) :=
-    contMDiffAt_const.prodMk contMDiffAt_id
-  have hKd (v : ℂ) : ∀ᶠ y in 𝓝 (u (positiveEndChart q ζ)), MDifferentiableAt I 𝓘(ℝ)
-      (fun x ↦ K (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x v) y := by
-    have : IsManifold I 2 M := .of_le (n := ((⊤ : ℕ∞) : WithTop ℕ∞)) (by simp)
-    exact ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 ((hK v).comp _ hslice)).mono
-      fun y hy ↦ hy.mdifferentiableAt two_ne_zero
-  have hXd (v : ℂ) := (hω.contMDiffAt_hamiltonianVectorField_perturbation (hK v)).comp _
-    (hslice.of_le one_le_two)
   have h := ω.floerFrameConformalJetCoeff_comp_transferCoeff cov (positiveEndBandChart q)
     (ρ := cylindricalWeight) (J := J) (Ks := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
     (Kt := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) (u := u) (Φ := Φ) (ζ := ζ)
   rw [positiveEndBandChart_chart] at h
   rw [h (Real.sqrt_pos.1 (sqrt_cylindricalWeight_positiveEndChart_pos q ζ))
     (hΦ.isInvertible _ hz) (fun v ↦ (hΦ.contMDiffAt v _ hz).mdifferentiableAt one_ne_zero)
-    (hΦ.apply_I_smul _ hz) ((hJ.comp _ (hslice.of_le one_le_two)).mdifferentiableAt one_ne_zero)
-    (hKd 1) (hKd Complex.I) ((hXd 1).mdifferentiableAt one_ne_zero)
-    ((hXd Complex.I).mdifferentiableAt one_ne_zero)
+    (hΦ.apply_I_smul _ hz) ((hJ.comp _ (contMDiffAt_const.prodMk contMDiffAt_id)).mdifferentiableAt
+      one_ne_zero)
+    (eventually_mdifferentiableAt_perturbation (hK 1))
+    (eventually_mdifferentiableAt_perturbation (hK Complex.I))
+    (hω.mdifferentiableAt_hamiltonianVectorField_perturbation (hK 1))
+    (hω.mdifferentiableAt_hamiltonianVectorField_perturbation (hK Complex.I))
     ((ω.floerOperator_eq_zero_iff J _ _
       ((hΦ.contMDiffAt_map hz).mdifferentiableAt one_ne_zero)).2 hfl),
     endModelRotation_eq_rotation]
@@ -250,11 +243,6 @@ theorem eventually_forall_norm_floerFrameConformalJetCoeff_comp_transferCoeff_su
             ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t)) -
         endModelCoeff q (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
           (trivializedCoeff Ψ fun _ ↦ 0) (s, t)‖ < ε := by
-  have hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 2 (fun p : ℝ × M ↦
-      (⟨p.2, ω.hamiltonianVectorField (positiveEndHamiltonian H q p.1) p.2⟩ :
-        TangentBundle I M)) :=
-    hω.contMDiff_hamiltonianVectorField_uncurry (n := 2) (by simp)
-      (by rw [two_add_one_eq_three]; exact contMDiff_uncurry_positiveEndHamiltonian hHs)
   have hS {ζ : ℝ × ℝ} (hζ : max T₀ 0 < ζ.1) :
       positiveEndChart q ζ ∈ thricePuncturedSphereReal :=
     positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right _ _).trans_lt hζ)
@@ -262,26 +250,18 @@ theorem eventually_forall_norm_floerFrameConformalJetCoeff_comp_transferCoeff_su
       MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (u ∘ positiveEndChart q) ζ :=
     ((hΦ.contMDiffAt_map (hS hζ)).mdifferentiableAt one_ne_zero).comp ζ
       ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ).mdifferentiableAt
-  have hu : ∀ t ∈ Icc (0 : ℝ) 1, ∀ᶠ ζ : ℝ × ℝ in atTop ×ˢ 𝓝[Icc 0 1] t, max T₀ 0 < ζ.1 :=
-    fun t _ ↦ (eventually_gt_atTop _).prod_inl _
-  -- The end solves the Floer equation of the half-cylinder, so `∂_t (u ∘ φ'_q)` converges too.
-  have hut (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) := ω.tendsto_curveVelocity_snd_of_floer
-    (J := Jq) (G := positiveEndHamiltonian H q) (u := u ∘ positiveEndChart q)
-    hJq.contMDiffAt.continuousAt hX.contMDiffAt.continuousAt
-    (tendsto_snd.mono_right nhdsWithin_le_nhds) ((hu t ht).mono fun ζ hζ ↦ hud hζ)
-    ((hu t ht).mono fun ζ hζ ↦ by
-      have h := hfl _ (hS hζ)
-      have hT := ((le_max_left T₀ 0).trans_lt hζ).le
-      rw [hJe ζ.1 ζ.2 _ hT] at h
+  -- The end solves the Floer equation of the half-cylinder.
+  have hlim := hΘ.tendstoUniformlyOn_floerFrameCoeff hω cov htor
+    (contMDiff_uncurry_positiveEndHamiltonian hHs) isCompact_Icc (fun t _ ↦ hJq.contMDiffAt)
+    (fun t _ ↦ hx t) (u := u ∘ positiveEndChart q)
+    ((eventually_gt_atTop _).mono fun s hs t _ ↦ hud hs)
+    ((eventually_gt_atTop (max T₀ 0)).mono fun s hs t _ ↦ by
+      have h := hfl _ (hS (ζ := (s, t)) hs)
+      have hT := ((le_max_left T₀ 0).trans_lt hs).le
+      rw [hJe s t _ hT] at h
       exact isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart hKH hH
         (fun t ↦ (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable three_ne_zero) hT
-        ((hΦ.contMDiffAt_map (hS hζ)).mdifferentiableAt one_ne_zero) h) (hus t ht)
-  have hlim := ω.tendstoUniformlyOn_floerFrameCoeff_of_tendsto_timeDependentFlowOf cov htor
-    (J := fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap) (s₀ := 0) (l := atTop)
-    (G := positiveEndHamiltonian H q) (u := u ∘ positiveEndChart q)
-    isCompact_Icc (fun t _ ↦ hJq.contMDiffAt) hX (fun t _ ↦ hx t) (hΘ.contDiff.of_le (by norm_num))
-    hΘ.isInvertible (fun v t _ ↦ hΘ.contMDiffAt v t) hΘ.apply_flow (fun t _ ↦ hΘ.apply_I_smul t)
-    ((eventually_gt_atTop _).mono fun s hs t _ ↦ hud hs) hus hut
+        ((hΦ.contMDiffAt_map (hS hs)).mdifferentiableAt one_ne_zero) h) hus
   set L := (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap with hL
   have hL0 : 0 < 1 + ‖L‖ := by positivity
   filter_upwards [Metric.tendstoUniformlyOn_iff.1 hlim (ε / (1 + ‖L‖)) (div_pos hε hL0),

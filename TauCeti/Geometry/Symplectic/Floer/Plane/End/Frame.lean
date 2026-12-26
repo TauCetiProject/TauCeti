@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Basic
 import TauCeti.Analysis.Normed.Operator.ComplexSmulI
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.Pullback
-import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Frame
+import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Limit
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
@@ -106,27 +106,19 @@ private theorem conj_smul_floerFrameCoeff_cylindricalEndLift (hω : ω.IsNondege
   have hφ := p.hasDerivAt_cylindricalEndLift (Complex.equivRealProdCLM.symm ζ)
   rw [← deriv_cylindricalEndLift] at hφ
   set ψ := realChart p.cylindricalEndLift
-  have hslice : ContMDiffAt I (𝓘(ℝ, ℝ × ℝ).prod I) 2 (fun x : M ↦ (ψ ζ, x)) (u (ψ ζ)) :=
-    contMDiffAt_const.prodMk contMDiffAt_id
   have hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (ψ ζ) :=
     ((Bundle.contMDiff_proj (TangentSpace I : M → Type _)).comp (hΦ 0)).mdifferentiableAt
       one_ne_zero
-  have hKd (v : ℂ) : ∀ᶠ y in 𝓝 (u (ψ ζ)), MDifferentiableAt I 𝓘(ℝ)
-      (fun x ↦ K (Complex.equivRealProdCLM.symm (ψ ζ)) x v) y := by
-    have : IsManifold I 2 M := .of_le (n := ((⊤ : ℕ∞) : WithTop ℕ∞)) (by simp)
-    exact ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 ((hK v _).comp _ hslice)).mono
-      fun y hy ↦ hy.mdifferentiableAt two_ne_zero
-  have hXd (v : ℂ) : MDiffAt (T% (ω.hamiltonianVectorField
-      fun x ↦ K (Complex.equivRealProdCLM.symm (ψ ζ)) x v)) (u (ψ ζ)) := by
-    exact ((hω.contMDiffAt_hamiltonianVectorField_perturbation (hK v _)).comp _
-      (hslice.of_le one_le_two)).mdifferentiableAt one_ne_zero
   have h := ω.floerFrameCoeff_perturbationPullback cov (ψ := ψ) (w := ζ) (J := J)
     (Φ := fun z ↦ (Φ z : F →L[ℝ] TangentSpace I (u z)))
     (TauCeti.Complex.hasFDerivAt_realChart hφ).differentiableAt
     (isComplexLinearMap_fderiv_realChart hφ) ContinuousLinearMap.isInvertible_equiv
     (fun v ↦ (hΦ v).mdifferentiableAt one_ne_zero) (hΦJ _)
-    (((hJ _).comp _ (hslice.of_le one_le_two)).mdifferentiableAt one_ne_zero)
-    (hKd 1) (hKd Complex.I) (hXd 1) (hXd Complex.I)
+    (((hJ _).comp _ (contMDiffAt_const.prodMk contMDiffAt_id)).mdifferentiableAt one_ne_zero)
+    (eventually_mdifferentiableAt_perturbation (hK 1 _))
+    (eventually_mdifferentiableAt_perturbation (hK Complex.I _))
+    (hω.mdifferentiableAt_hamiltonianVectorField_perturbation (hK 1 _))
+    (hω.mdifferentiableAt_hamiltonianVectorField_perturbation (hK Complex.I _))
     ((ω.floerOperator_eq_zero_iff J _ _ hu).2 (hfl _))
   have hs :=
     p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal_of_le hKH hH hζ.le
@@ -201,10 +193,6 @@ theorem tendstoUniformlyOn_floerFrameCoeff_cylindricalEndLift (hω : ω.IsNondeg
           (fun z ↦ (Φ z : F →L[ℝ] TangentSpace I (u z)))
           (realChart p.cylindricalEndLift (p.endSign * s, t)))
       (trivializedCoeff Ψ fun _ ↦ 0) atTop (Icc 0 1) := by
-  have hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 2 (fun q : ℝ × M ↦
-      (⟨q.2, ω.hamiltonianVectorField (H q.1) q.2⟩ : TangentBundle I M)) :=
-    hω.contMDiff_hamiltonianVectorField_uncurry (n := 2) (by simp)
-      (by rw [two_add_one_eq_three]; exact hHs)
   -- The end is read along the filter of the heights `ε s`, `s → ∞`.
   set l : Filter ℝ := map (p.endSign * ·) atTop
   have hprod (t : ℝ) : l ×ˢ 𝓝[Icc 0 1] t =
@@ -226,22 +214,14 @@ theorem tendstoUniformlyOn_floerFrameCoeff_cylindricalEndLift (hω : ω.IsNondeg
       (l ×ˢ 𝓝[Icc 0 1] t)
       (𝓝 ⟨timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 t x, 0⟩) :=
     hprod t ▸ tendsto_map'_iff.2 (hus t ht)
-  -- The end solves the Floer equation of the cylinder, so `∂_t (u ∘ φ)` converges too.
-  have hut (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) := ω.tendsto_curveVelocity_snd_of_floer
-    (J := Jₑ) (G := H) (u := u ∘ realChart p.cylindricalEndLift)
-    hJₑ.contMDiffAt.continuousAt hX.contMDiffAt.continuousAt
-    (tendsto_snd.mono_right nhdsWithin_le_nhds) (.of_forall hud)
-    ((hle.prod_inl (𝓝[Icc 0 1] t)).mono fun ζ hζ ↦ by
+  -- The end solves the Floer equation of the cylinder.
+  have hlim := hΘ.tendstoUniformlyOn_floerFrameCoeff hω cov htor hHs isCompact_Icc
+    (fun t _ ↦ hJₑ.contMDiffAt) (fun t _ ↦ hx t) (.of_forall fun s t _ ↦ hud (s, t))
+    (hle.mono fun s hs t _ ↦ by
       have h := p.isComplexLinearMap_perturbedMFDeriv_comp_realChart_cylindricalEndLift_of_le ω
-        hKH hH hζ.le (hu _) (fun v ↦ ((hK v _).comp _
-          (contMDiffAt_const.prodMk contMDiffAt_id)).mdifferentiableAt two_ne_zero) (hfl _)
-      rwa [hJe ζ hζ.le] at h) (hus' t ht)
-  have hlim := ω.tendstoUniformlyOn_floerFrameCoeff_of_tendsto_timeDependentFlowOf cov htor
-    (J := fun t y ↦ (Jₑ t y).toLinearMap.toContinuousLinearMap) (s₀ := 0) (l := l)
-    (G := H) (u := u ∘ realChart p.cylindricalEndLift)
-    isCompact_Icc (fun t _ ↦ hJₑ.contMDiffAt) hX (fun t _ ↦ hx t) (hΘ.contDiff.of_le (by norm_num))
-    hΘ.isInvertible (fun v t _ ↦ hΘ.contMDiffAt v t) hΘ.apply_flow (fun t _ ↦ hΘ.apply_I_smul t)
-    (.of_forall fun s t _ ↦ hud _) hus' hut
+        (ζ := (s, t)) hKH hH hs.le (hu _)
+        (fun v ↦ (eventually_mdifferentiableAt_perturbation (hK v _)).self_of_nhds) (hfl _)
+      rwa [hJe (s, t) hs.le] at h) hus'
   refine Metric.tendstoUniformlyOn_iff.2 fun δ hδ ↦ ?_
   filter_upwards [eventually_map.1 (Metric.tendstoUniformlyOn_iff.1 hlim δ hδ),
     eventually_map.1 hle] with s hs hsT t ht
