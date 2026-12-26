@@ -28,6 +28,9 @@ lift to the middle term (`AlgebraicGeometry.Scheme.Modules.exists_comp_eq_of_sho
 sequences split when the quotient has projective sections
 (`AlgebraicGeometry.Scheme.Modules.nonempty_linearEquiv_prod_sections`).
 
+Over an arbitrary open, and for arbitrary modules, sections are exact if `M₁ ⟶ M₂` is a
+monomorphism (`AlgebraicGeometry.Scheme.Modules.exact_app_of_mono`).
+
 This turns resolutions of quasicoherent sheaves into resolutions of their modules of sections over
 affine opens, as used for pseudo-coherent sheaves.
 
@@ -56,6 +59,19 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}}
 
+/-- **Sections are left exact.** A complex `M₁ ⟶ M₂ ⟶ M₃` of module sheaves that is exact, with
+`M₁ ⟶ M₂` a monomorphism, gives an exact sequence of sections over every open. -/
+theorem exact_app_of_mono {S : ShortComplex X.Modules} (hS : S.Exact) [Mono S.f] (U : X.Opens) :
+    Function.Exact (S.f.app U) (S.g.app U) := by
+  let T : X.Modules ⥤ _ := SheafOfModules.evaluation X.ringCatSheaf (Opposite.op U)
+  have : PreservesFiniteLimits T :=
+    inferInstanceAs (PreservesFiniteLimits (SheafOfModules.evaluation X.ringCatSheaf _))
+  have : T.PreservesZeroMorphisms := Functor.preservesZeroMorphisms_of_preserves_terminal_object
+  -- `(S.map T).f` and `(S.map T).g` are the components of `S.f` and `S.g` at `U`, as maps of
+  -- modules.
+  exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+    (hS.map_of_mono_of_preservesKernel T ‹_› inferInstance)
+
 /-- Sections over an affine open are exact on quasicoherent modules: a complex
 `M₁ ⟶ M₂ ⟶ M₃` of quasicoherent module sheaves that is exact in the ambient category of module
 sheaves gives an exact sequence of sections over every affine open. -/
@@ -63,27 +79,16 @@ theorem exact_app_of_isAffineOpen {S : ShortComplex X.Modules} (hS : S.Exact)
     [S.X₁.IsQuasicoherent] [S.X₂.IsQuasicoherent] [S.X₃.IsQuasicoherent] (U : X.Opens)
     (hU : IsAffineOpen U) : Function.Exact (S.f.app U) (S.g.app U) := by
   -- Sections are left exact: a section killed by `S.g` comes from the kernel of `S.g`.
-  let T : X.Modules ⥤ _ := SheafOfModules.evaluation X.ringCatSheaf (Opposite.op U)
-  have : PreservesFiniteLimits T :=
-    inferInstanceAs (PreservesFiniteLimits (SheafOfModules.evaluation X.ringCatSheaf _))
-  have : T.PreservesZeroMorphisms := Functor.preservesZeroMorphisms_of_preserves_terminal_object
   let K : ShortComplex X.Modules := ShortComplex.mk (kernel.ι S.g) S.g (kernel.condition S.g)
-  have hK : (K.map T).Exact :=
-    (ShortComplex.exact_of_f_is_kernel K (kernelIsKernel S.g)).map_of_mono_of_preservesKernel T
-      (inferInstanceAs (Mono (kernel.ι S.g))) inferInstance
+  have hK : Function.Exact ((kernel.ι S.g).app U) (S.g.app U) :=
+    exact_app_of_mono (ShortComplex.exact_of_f_is_kernel K (kernelIsKernel S.g)) U
   -- The map from `S.X₁` to the quasicoherent kernel is an epimorphism, hence surjective on `U`.
   have : Epi (kernel.lift S.g S.f S.zero) := hS.epi_kernelLift
-  refine fun y ↦ ⟨fun hy ↦ ?_, ?_⟩
-  · obtain ⟨z, rfl⟩ := (ShortComplex.moduleCat_exact_iff _).mp hK y hy
-    obtain ⟨x, rfl⟩ := (kernel.lift S.g S.f S.zero).app_surjective_of_epi_of_isAffineOpen U hU z
-    have h := ConcreteCategory.congr_hom
-      (congrArg (Hom.app · U) (kernel.lift_ι S.g S.f S.zero)) x
-    rw [Hom.comp_app, ConcreteCategory.comp_apply] at h
-    -- `(K.map T).f` is the component of `kernel.ι S.g` at `U`, as a map of modules.
-    exact ⟨x, h.symm⟩
-  · rintro ⟨x, rfl⟩
-    rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, S.zero, Hom.zero_app]
-    simp
+  have hf : ⇑(S.f.app U) = (kernel.ι S.g).app U ∘ (kernel.lift S.g S.f S.zero).app U := by
+    rw [← ConcreteCategory.coe_comp, ← Hom.comp_app, kernel.lift_ι]
+  intro y
+  rw [hK y, hf,
+    ((kernel.lift S.g S.f S.zero).app_surjective_of_epi_of_isAffineOpen U hU).range_comp]
 
 /-- **Exactness is detected on an affine open cover.** A complex `M₁ ⟶ M₂ ⟶ M₃` of module sheaves
 such that the kernel of `M₂ ⟶ M₃` is quasicoherent is exact if its sections over each member `V i`

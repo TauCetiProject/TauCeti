@@ -24,13 +24,14 @@ quasi-compact quasi-separated scheme, before and after base change:
   `g^* M` over `g⁻¹ U` both over `S` and over the functions on `g⁻¹ U`;
 * when `R → S` is faithfully flat, for instance a field extension, pulling back sections over `U`
   is injective;
-* flat base change preserves linear independence of global sections.
+* flat base change preserves linear independence of sections over `U`.
 
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Hom.span_range_pullbackSections_of_isPullback`;
 * `AlgebraicGeometry.Scheme.Hom.span_range_pullbackSections_over_functions_of_isPullback`;
 * `AlgebraicGeometry.Scheme.Hom.pullbackSections_injective_of_isPullback`;
+* `AlgebraicGeometry.Scheme.Hom.linearIndependent_pullbackSections_of_isQuasiSeparated`;
 * `AlgebraicGeometry.Scheme.Hom.linearIndependent_pullbackSections_of_isPullback`.
 -/
 
@@ -125,6 +126,31 @@ theorem pullbackSections_injective_of_isPullback [Module.FaithfullyFlat R S] {U 
   exact (span_range_pullbackSections_and_injective g M H hU hU').2 inferInstance
 
 include H in
+/-- A linearly independent family of sections over a quasi-compact quasi-separated open remains
+linearly independent after flat base change. The actions of `R` and `S` are any ones compatible with
+the actions of the functions. -/
+theorem linearIndependent_pullbackSections_of_isQuasiSeparated [Module.Flat R S] {U : X.Opens}
+    (hU : IsCompact (U : Set X)) (hU' : IsQuasiSeparated (U : Set X)) :
+    letI : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U)).hom.toAlgebra
+    letI : Algebra S Γ(Y, g ⁻¹ᵁ U) :=
+      ((Y.baseRingToStructurePresheaf S).app (op (g ⁻¹ᵁ U))).hom.toAlgebra
+    ∀ [Module R Γ(M, U)] [IsScalarTower R Γ(X, U) Γ(M, U)]
+      [Module S Γ((pullback g).obj M, g ⁻¹ᵁ U)]
+      [IsScalarTower S Γ(Y, g ⁻¹ᵁ U) Γ((pullback g).obj M, g ⁻¹ᵁ U)]
+      {ι : Type*} {s : ι → Γ(M, U)}, LinearIndependent R s →
+        LinearIndependent S (g.pullbackSections M U ∘ s) := by
+  intro _ _ _ _ _ s hs
+  let : Module R Γ((pullback g).obj M, g ⁻¹ᵁ U) := Module.compHom _ (algebraMap R S)
+  have : IsScalarTower R S Γ((pullback g).obj M, g ⁻¹ᵁ U) := .of_algebraMap_smul fun _ _ ↦ rfl
+  have hc := g.isBaseChange_pullbackSections_of_isQuasiSeparated M H hU hU'
+  have hi := Module.Flat.linearIndependent_one_tmul (S := S) hs
+  have hm := hi.map' hc.equiv.toLinearMap (LinearMap.ker_eq_bot.mpr hc.equiv.injective)
+  -- The base-change equivalence sends each tensor `1 ⊗ s i` to the pullback of `s i`.
+  change LinearIndependent S (fun i ↦ hc.equiv ((1 : S) ⊗ₜ[R] s i)) at hm
+  simp only [IsBaseChange.equiv_tmul, one_smul, pullbackSectionsBaseLinear_apply] at hm
+  exact hm
+
+include H in
 /-- A linearly independent family of global sections remains linearly independent after flat
 base change. The conclusion uses the base-ring action on global sections. -/
 theorem linearIndependent_pullbackSections_of_isPullback [Module.Flat R S]
@@ -137,21 +163,13 @@ theorem linearIndependent_pullbackSections_of_isPullback [Module.Flat R S]
   let : Algebra S Γ(Y, V) := ((Y.baseRingToStructurePresheaf S).app (op V)).hom.toAlgebra
   -- The inverse image of `⊤` is `⊤`; use the standard global sections action there.
   let : Module S Γ(N, V) := globalSectionsBaseModule S Y N
-  let : Module R Γ(N, V) := Module.compHom _ (algebraMap R S)
   have : IsScalarTower R Γ(X, ⊤) Γ(M, ⊤) := .of_algebraMap_smul fun r m ↦
     (base_smul_globalSections_eq_baseRingToStructurePresheaf_smul R X M r m).symm
   have : IsScalarTower S Γ(Y, V) Γ(N, V) := .of_algebraMap_smul fun r m ↦
     (base_smul_globalSections_eq_baseRingToStructurePresheaf_smul S Y N r m).symm
-  have : IsScalarTower R S Γ(N, V) := .of_algebraMap_smul fun _ _ ↦ rfl
-  have hc := g.isBaseChange_pullbackSections_of_isQuasiSeparated M H
-    (U := ⊤) isCompact_univ isQuasiSeparated_univ
-  have hi := Module.Flat.linearIndependent_one_tmul (S := S) hs
-  have hm := hi.map' hc.equiv.toLinearMap (LinearMap.ker_eq_bot.mpr hc.equiv.injective)
-  -- The base-change equivalence sends each tensor `1 ⊗ s i` to the pullback of `s i`.
-  change LinearIndependent S (fun i ↦ hc.equiv ((1 : S) ⊗ₜ[R] s i)) at hm
-  simp only [IsBaseChange.equiv_tmul, one_smul, pullbackSectionsBaseLinear_apply] at hm
   simp only [pullbackSectionsLE_top]
-  exact hm
+  exact g.linearIndependent_pullbackSections_of_isQuasiSeparated M H (U := ⊤) isCompact_univ
+    isQuasiSeparated_univ hs
 
 end AlgebraicGeometry.Scheme.Hom
 

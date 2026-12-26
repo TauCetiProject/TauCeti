@@ -53,11 +53,12 @@ nonlinear. The proof has two steps.
   solving the Artin–Schreier equations `sᵢ ^ q - sᵢ = -cᵢ` makes `w + ∑ sᵢ vᵢ` fixed, a
   contradiction.
 
-Suppose that `k` is algebraically closed. The fixed vectors then also span when `V` has any
-dimension, if `F` is injective and *locally finite*: every vector then lies in a finite-dimensional
-`F`-stable subspace, to which Lang's lemma applies. If `K` is a finite subfield of `k` with `q`
-elements, the fixed vectors form a `K`-subspace `W` of `V`, and `V` is the base change `k ⊗[K] W`.
-In this form the result gives Drinfeld's lemma for finite étale covers of `X × Spec k`, in
+The fixed vectors also span when `V` has any dimension, if `F` maps linearly independent vectors to
+linearly independent vectors and is *locally finite*: every vector then lies in a finite-dimensional
+`F`-stable subspace, to which Lang's lemma applies. If `k` is algebraically closed, the first
+condition says that `F` is injective. If `K` is a finite subfield of `k` with `q` elements, the
+fixed vectors form a `K`-subspace `W` of `V`, and `V` is the base change `k ⊗[K] W`. In this form
+the result gives Drinfeld's lemma for finite étale covers of `X × Spec k`, in
 `TauCeti.RingTheory.Etale.PartialFrobenius.Descent`.
 
 Lang's lemma is the residue-field step of the Dieudonné–Manin classification: over `k⟦π⟧` with the
@@ -74,6 +75,13 @@ Over a separably closed field:
 * `LinearMap.span_fixedPoints_eq_top_of_span_range_eq_top_iterateFrobenius`,
   `LinearMap.exists_basis_isFixedPt_of_span_range_eq_top_iterateFrobenius`: if the range of the map
   spans the space, then the fixed vectors span it, and there is a basis of fixed vectors.
+* `LinearMap.le_span_fixedPoints_of_linearIndependent_iterateFrobenius`,
+  `LinearMap.le_span_fixedPoints_of_linearIndependent`: on a space of any dimension, if the map
+  preserves linear independence, then the span of its fixed vectors contains every
+  finite-dimensional stable subspace.
+* `LinearMap.IsLocallyFinite.isBaseChange_fixedPoints_of_linearIndependent`: over a finite field
+  with `q` elements, a space with a locally finite `q`-Frobenius-semilinear map that preserves
+  linear independence is the base change of the subspace of fixed vectors.
 * `LinearMap.exists_ne_zero_isFixedPt_of_iterate_ne_zero_iterateFrobenius`: a
   Frobenius-semilinear map, not necessarily injective, has a nonzero fixed vector if some vector is
   not killed by any of its iterates.
@@ -277,6 +285,84 @@ theorem exists_basis_isFixedPt_of_span_range_eq_top_iterateFrobenius [FiniteDime
   (finBasis k V).exists_forall_mem_of_span_eq_top
     (span_fixedPoints_eq_top_of_span_range_eq_top_iterateFrobenius hf hF)
 
+/-- **The fixed vectors span the finite-dimensional stable subspaces, over a separably closed
+field.** Let `k` be separably closed of characteristic `p`, and let `F` be a `σ`-semilinear map on a
+space of any dimension, for the Frobenius `σ x = x ^ p ^ f` with `f ≠ 0`. If `F` preserves linear
+independence, that is, if the linearization of `F` is injective, then every finite-dimensional
+`F`-stable subspace lies in the span of the fixed vectors of `F`. -/
+theorem le_span_fixedPoints_of_linearIndependent_iterateFrobenius (hf : f ≠ 0)
+    {F : V →ₛₗ[_root_.iterateFrobenius k p f] V}
+    (hF : ∀ ⦃n : ℕ⦄ (v : Fin n → V), LinearIndependent k v → LinearIndependent k (F ∘ v))
+    {W : Submodule k V} [FiniteDimensional k W] (hWF : W ≤ W.comap F) :
+    W ≤ span k (fixedPoints F) := by
+  let F' : W →ₛₗ[_root_.iterateFrobenius k p f] W := F.restrict hWF
+  have hF'_apply (x : W) : (F' x : V) = F x := coe_restrict_apply hWF x
+  -- `F` maps a basis of `W` to a basis of `W`.
+  let b := finBasis k W
+  have hli : LinearIndependent k (F' ∘ b) :=
+    .of_comp W.subtype (hF _ (b.linearIndependent.map' _ W.ker_subtype))
+  have hF' : span k (Set.range F') = ⊤ := top_le_iff.1 <|
+    (hli.span_eq_top_of_card_eq_finrank' (Fintype.card_fin _)).ge.trans
+      (span_mono (Set.range_comp_subset_range _ _))
+  have h := span_fixedPoints_eq_top_of_span_range_eq_top_iterateFrobenius hf hF'
+  rw [← map_subtype_top W, ← h, map_span]
+  refine span_mono ?_
+  rintro _ ⟨x, hx, rfl⟩
+  rw [mem_fixedPoints, IsFixedPt, subtype_apply, ← hF'_apply, hx.eq]
+
+/-- The version of `le_span_fixedPoints_of_linearIndependent_iterateFrobenius` for the Frobenius of
+a finite field `K` with `q` elements: if `F` is an endomorphism of a vector space over a separably
+closed extension `Ω` of `K` that is semilinear over `c ↦ c ^ q` and preserves linear independence,
+then every finite-dimensional `F`-stable subspace lies in the span of the fixed vectors of `F`. -/
+theorem le_span_fixedPoints_of_linearIndependent {K Ω V : Type*} [Field K] [Field Ω]
+    [IsSepClosed Ω] [Algebra K Ω] [AddCommGroup V] [Module Ω V] {σ : Ω →+* Ω}
+    (hσ : ∀ c, σ c = c ^ Nat.card K) {F : V →ₛₗ[σ] V}
+    (hF : ∀ ⦃n : ℕ⦄ (v : Fin n → V), LinearIndependent Ω v → LinearIndependent Ω (F ∘ v))
+    {W : Submodule Ω V} [FiniteDimensional Ω W] (hWF : W ≤ W.comap F) :
+    W ≤ span Ω (fixedPoints F) := by
+  -- if `K` were infinite, then `σ 0 = 0 ^ 0 = 1`
+  have : Finite K := Nat.finite_of_card_ne_zero fun h ↦ by simpa [h] using hσ 0
+  obtain ⟨p, _⟩ := CharP.exists K
+  have : Fact p.Prime := ⟨CharP.char_is_prime K p⟩
+  have : CharP Ω p := charP_of_injective_algebraMap (algebraMap K Ω).injective p
+  obtain ⟨f, hf0, hf⟩ : ∃ f : ℕ, f ≠ 0 ∧ Nat.card K = p ^ f := by
+    have := Fintype.ofFinite K
+    obtain ⟨n, _, hn⟩ := FiniteField.card K p
+    exact ⟨n, n.ne_zero, by rw [Nat.card_eq_fintype_card, hn]⟩
+  obtain rfl : σ = _root_.iterateFrobenius Ω p f := RingHom.ext fun c ↦ by
+    rw [hσ, hf, _root_.iterateFrobenius_def]
+  exact le_span_fixedPoints_of_linearIndependent_iterateFrobenius hf0 hF hWF
+
+/-- **Descent of the fixed vectors, over a separably closed field.** Let `K` be a finite field with
+`q` elements, `Ω` a separably closed extension, and `F` a locally finite endomorphism of an
+`Ω`-vector space `V` that is semilinear over `c ↦ c ^ q` and preserves linear independence. If `W`
+is the `K`-subspace of the vectors fixed by `F`, then `V` is the base change `Ω ⊗[K] W`. -/
+theorem IsLocallyFinite.isBaseChange_fixedPoints_of_linearIndependent {K Ω V : Type*} [Field K]
+    [Field Ω] [IsSepClosed Ω] [Algebra K Ω] [AddCommGroup V] [Module K V] [Module Ω V]
+    [IsScalarTower K Ω V] {σ : Ω →+* Ω} (hσ : ∀ c, σ c = c ^ Nat.card K) {F : V →ₛₗ[σ] V}
+    (hF : F.IsLocallyFinite)
+    (hFli : ∀ ⦃n : ℕ⦄ (v : Fin n → V), LinearIndependent Ω v → LinearIndependent Ω (F ∘ v))
+    {W : Submodule K V} (hW : ∀ v, v ∈ W ↔ IsFixedPt F v) :
+    IsBaseChange Ω W.subtype := by
+  -- if `K` were infinite, then `σ 0 = 0 ^ 0 = 1`
+  have : Finite K := Nat.finite_of_card_ne_zero fun h ↦ by simpa [h] using hσ 0
+  let b := Basis.ofVectorSpace K W
+  have hli : LinearIndependent Ω fun i ↦ (b i : V) := by
+    refine LinearIndependent.extend_scalars_of_semilinear_eq (F := K) (fun x hx ↦ ?_) F .id
+      injective_id (fun i ↦ (hW _).1 (b i).property)
+      b.linearIndependent_coe_basis
+    obtain ⟨a, ha⟩ := (TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap (K := K)
+      x).1 ((hσ x).symm.trans hx)
+    exact ⟨a, (Algebra.algebraMap_eq_smul_one a).symm.trans ha⟩
+  have htop : ⊤ ≤ span Ω (Set.range fun i ↦ (b i : V)) := by
+    intro v _
+    obtain ⟨U, hU, hUF, hv⟩ := isLocallyFinite_iff.1 hF v
+    have : FiniteDimensional Ω U := Module.Finite.iff_fg.2 hU
+    refine span_le.2 (fun w hw ↦ ?_) (le_span_fixedPoints_of_linearIndependent hσ hFli hUF hv)
+    exact span_le_restrictScalars K Ω _ (b.span_range_coe.ge ((hW w).2 hw))
+  have h := (Basis.mk hli htop).isBaseChange_span (A := K)
+  rwa [Basis.coe_mk, b.span_range_coe] at h
+
 end IsSepClosed
 
 variable [IsAlgClosed k]
@@ -298,15 +384,10 @@ characteristic `p`, for the Frobenius `σ x = x ^ p ^ f` with `f ≠ 0`. Then ev
 `F`-stable subspace lies in the span of the fixed vectors of `F`. -/
 theorem le_span_fixedPoints_of_injective_iterateFrobenius (hf : f ≠ 0)
     {F : V →ₛₗ[_root_.iterateFrobenius k p f] V} (hF : Injective F) {W : Submodule k V}
-    [FiniteDimensional k W] (hWF : W ≤ W.comap F) : W ≤ span k (fixedPoints F) := by
-  let F' : W →ₛₗ[_root_.iterateFrobenius k p f] W := F.restrict hWF
-  have hF'_apply (x : W) : (F' x : V) = F x := coe_restrict_apply hWF x
-  have hF' : Injective F' := (injective_restrict_iff hWF).2 (by simp [ker_eq_bot.2 hF])
-  have h := LinearMap.span_fixedPoints_eq_top_of_injective_iterateFrobenius hf hF'
-  rw [← map_subtype_top W, ← h, map_span]
-  refine span_mono ?_
-  rintro _ ⟨x, hx, rfl⟩
-  rw [mem_fixedPoints, IsFixedPt, subtype_apply, ← hF'_apply, hx.eq]
+    [FiniteDimensional k W] (hWF : W ≤ W.comap F) : W ≤ span k (fixedPoints F) :=
+  le_span_fixedPoints_of_linearIndependent_iterateFrobenius hf
+    (fun _ _ hv ↦ hv.map_of_surjective_injectiveₛ (_root_.iterateFrobenius k p f)
+      F.toAddMonoidHom (bijective_iterateFrobenius k p f).surjective hF F.map_smulₛₗ) hWF
 
 /-- **The fixed vectors of a locally finite map span.** The conclusion of
 `span_fixedPoints_eq_top_of_injective_iterateFrobenius` holds on a space of any dimension if the
@@ -330,6 +411,17 @@ theorem exists_basis_isFixedPt_of_injective_iterateFrobenius [FiniteDimensional 
   (finBasis k V).exists_forall_mem_of_span_eq_top
     (span_fixedPoints_eq_top_of_injective_iterateFrobenius hf hF)
 
+/-- An injective endomorphism that is semilinear over a power map `c ↦ c ^ q` of an algebraically
+closed field preserves linear independence. -/
+private theorem linearIndependent_comp_of_injective {Ω V ι : Type*} [Field Ω] [IsAlgClosed Ω]
+    [AddCommGroup V] [Module Ω V] {q : ℕ} {σ : Ω →+* Ω} (hσ : ∀ c, σ c = c ^ q)
+    {F : V →ₛₗ[σ] V} (hF : Injective F) {v : ι → V} (hv : LinearIndependent Ω v) :
+    LinearIndependent Ω (F ∘ v) := by
+  -- if `q = 0`, then `σ 0 = 0 ^ 0 = 1`
+  have hq : 0 < q := Nat.pos_of_ne_zero fun h ↦ by simpa [h] using hσ 0
+  exact hv.map_of_surjective_injectiveₛ σ F.toAddMonoidHom
+    (fun c ↦ (IsAlgClosed.exists_pow_nat_eq c hq).imp fun z hz ↦ (hσ z).trans hz) hF F.map_smulₛₗ
+
 /-- The version of `le_span_fixedPoints_of_injective_iterateFrobenius` for the Frobenius of a finite
 field `K` with `q` elements: if `F` is an injective endomorphism of a vector space over an
 algebraically closed extension `Ω` of `K` that is semilinear over `c ↦ c ^ q`, then every
@@ -337,19 +429,9 @@ finite-dimensional `F`-stable subspace lies in the span of the fixed vectors of 
 theorem le_span_fixedPoints_of_injective {K Ω V : Type*} [Field K] [Field Ω] [IsAlgClosed Ω]
     [Algebra K Ω] [AddCommGroup V] [Module Ω V] {σ : Ω →+* Ω} (hσ : ∀ c, σ c = c ^ Nat.card K)
     {F : V →ₛₗ[σ] V} (hF : Injective F) {W : Submodule Ω V} [FiniteDimensional Ω W]
-    (hWF : W ≤ W.comap F) : W ≤ span Ω (fixedPoints F) := by
-  -- if `K` were infinite, then `σ 0 = 0 ^ 0 = 1`
-  have : Finite K := Nat.finite_of_card_ne_zero fun h ↦ by simpa [h] using hσ 0
-  obtain ⟨p, _⟩ := CharP.exists K
-  have : Fact p.Prime := ⟨CharP.char_is_prime K p⟩
-  have : CharP Ω p := charP_of_injective_algebraMap (algebraMap K Ω).injective p
-  obtain ⟨f, hf0, hf⟩ : ∃ f : ℕ, f ≠ 0 ∧ Nat.card K = p ^ f := by
-    have := Fintype.ofFinite K
-    obtain ⟨n, _, hn⟩ := FiniteField.card K p
-    exact ⟨n, n.ne_zero, by rw [Nat.card_eq_fintype_card, hn]⟩
-  obtain rfl : σ = _root_.iterateFrobenius Ω p f := RingHom.ext fun c ↦ by
-    rw [hσ, hf, _root_.iterateFrobenius_def]
-  exact le_span_fixedPoints_of_injective_iterateFrobenius hf0 hF hWF
+    (hWF : W ≤ W.comap F) : W ≤ span Ω (fixedPoints F) :=
+  le_span_fixedPoints_of_linearIndependent hσ
+    (fun _ _ ↦ linearIndependent_comp_of_injective hσ hF) hWF
 
 /-- **Descent of the fixed vectors.** Let `K` be a finite field with `q` elements, `Ω` an
 algebraically closed extension, and `F` an injective, locally finite endomorphism of an `Ω`-vector
@@ -359,25 +441,9 @@ theorem IsLocallyFinite.isBaseChange_fixedPoints {K Ω V : Type*} [Field K] [Fie
     [IsAlgClosed Ω] [Algebra K Ω] [AddCommGroup V] [Module K V] [Module Ω V] [IsScalarTower K Ω V]
     {σ : Ω →+* Ω} (hσ : ∀ c, σ c = c ^ Nat.card K) {F : V →ₛₗ[σ] V} (hF : F.IsLocallyFinite)
     (hinj : Injective F) {W : Submodule K V} (hW : ∀ v, v ∈ W ↔ IsFixedPt F v) :
-    IsBaseChange Ω W.subtype := by
-  -- if `K` were infinite, then `σ 0 = 0 ^ 0 = 1`
-  have : Finite K := Nat.finite_of_card_ne_zero fun h ↦ by simpa [h] using hσ 0
-  let b := Basis.ofVectorSpace K W
-  have hli : LinearIndependent Ω fun i ↦ (b i : V) := by
-    refine LinearIndependent.extend_scalars_of_semilinear_eq (F := K) (fun x hx ↦ ?_) F .id
-      injective_id (fun i ↦ (hW _).1 (b i).property)
-      b.linearIndependent_coe_basis
-    obtain ⟨a, ha⟩ := (TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap (K := K)
-      x).1 ((hσ x).symm.trans hx)
-    exact ⟨a, (Algebra.algebraMap_eq_smul_one a).symm.trans ha⟩
-  have htop : ⊤ ≤ span Ω (Set.range fun i ↦ (b i : V)) := by
-    intro v _
-    obtain ⟨U, hU, hUF, hv⟩ := isLocallyFinite_iff.1 hF v
-    have : FiniteDimensional Ω U := Module.Finite.iff_fg.2 hU
-    refine span_le.2 (fun w hw ↦ ?_) (le_span_fixedPoints_of_injective hσ hinj hUF hv)
-    exact span_le_restrictScalars K Ω _ (b.span_range_coe.ge ((hW w).2 hw))
-  have h := (Basis.mk hli htop).isBaseChange_span (A := K)
-  rwa [Basis.coe_mk, b.span_range_coe] at h
+    IsBaseChange Ω W.subtype :=
+  hF.isBaseChange_fixedPoints_of_linearIndependent hσ
+    (fun _ _ ↦ linearIndependent_comp_of_injective hσ hinj) hW
 
 end LinearMap
 
