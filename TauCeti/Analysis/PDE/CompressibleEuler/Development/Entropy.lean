@@ -12,7 +12,7 @@ import TauCeti.Analysis.PDE.CompressibleEuler.Entropy
 /-!
 # Entropy on developments
 
-Let `(D, U)`, `U = (ρ, v, s)`, be a development of initial data `(ρ̄, v̄, s̄)` on `S` for the
+Let `(D, U)`, `U = (ρ, v, s)`, be a development of initial data `(ρ₀, v₀, σ)` on `S` for the
 compressible Euler equations. The material curve `x' = v (t, x)` through a point of `D` is a causal
 curve of the acoustical cone field, so by the domain-of-dependence condition it runs back in `D` to
 the initial time, where it starts in `S`. The entropy is constant along it. Hence the entropy takes

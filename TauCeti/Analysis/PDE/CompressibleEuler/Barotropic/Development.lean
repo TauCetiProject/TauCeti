@@ -13,9 +13,9 @@ import TauCeti.Analysis.PDE.CompressibleEuler.Development.Entropy
 # Developments of initial data for the barotropic Euler equations
 
 Initial data for the barotropic Euler equations with pressure law `p(ρ)` are a density and a
-velocity `Ū = (ρ̄, v̄)` on an open set `S ⊆ ℝⁿ` at a time `t₀`. As for the full system
-(`TauCeti.Analysis.PDE.CompressibleEuler.Development.Basic`), a *development* of these data is a pair
-`(D, U)` of a relatively open subset `D` of `[t₀, ∞) × ℝⁿ` with initial slice `{t₀} × S` and a
+velocity `Ū = (ρ₀, v₀)` on an open set `S ⊆ ℝⁿ` at a time `t₀`. As for the full system
+(`TauCeti.Analysis.PDE.CompressibleEuler.Development.Basic`), a *development* of these data is a
+pair `(D, U)` of a relatively open subset `D` of `[t₀, ∞) × ℝⁿ` with initial slice `{t₀} × S` and a
 classical solution `U = (ρ, v)` on `D` attaining the data, such that `D` is the domain of dependence
 of `{t₀} × S` in `D` for the acoustical cone field `(c(ρ), v)`. Data, domain and solution are
 required to be invariant under a group `Λ` of translations of `ℝⁿ`.
@@ -153,8 +153,8 @@ variable {e : BarotropicEquationOfState} {t₀ : ℝ} {Λ : AddSubgroup (Euclide
   {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n)}
 
 /-- **Barotropic data are full data of constant entropy.** For a barotropic law `p` and a constant
-`s₀`, the data `(ρ̄, v̄, s₀)` are initial data of the full system for the law `P(ρ, s) = p(ρ)`
-exactly when `(ρ̄, v̄)` are initial data of the barotropic system. -/
+`s₀`, the data `(ρ₀, v₀, s₀)` are initial data of the full system for the law `P(ρ, s) = p(ρ)`
+exactly when `(ρ₀, v₀)` are initial data of the barotropic system. -/
 theorem isInitialData_toEquationOfState_iff (s₀ : ℝ) :
     e.toEquationOfState.IsInitialData Λ S (fun x ↦ ((Ubar x).1, (Ubar x).2, s₀)) ↔
       e.IsInitialData Λ S Ubar := by
@@ -168,9 +168,9 @@ theorem isInitialData_toEquationOfState_iff (s₀ : ℝ) :
   exact Prod.ext this.1 this.2.1
 
 /-- **Barotropic developments are full developments of constant entropy.** For a barotropic law `p`
-and a constant `s₀`, the pair `(D, (ρ, v, s₀))` is a development of the data `(ρ̄, v̄, s₀)` for the
+and a constant `s₀`, the pair `(D, (ρ, v, s₀))` is a development of the data `(ρ₀, v₀, s₀)` for the
 law `P(ρ, s) = p(ρ)` of the full system exactly when `(D, (ρ, v))` is a development of the
-barotropic data `(ρ̄, v̄)`. -/
+barotropic data `(ρ₀, v₀)`. -/
 theorem isDevelopment_toEquationOfState_iff (s₀ : ℝ) :
     e.toEquationOfState.IsDevelopment t₀ Λ S (fun x ↦ ((Ubar x).1, (Ubar x).2, s₀)) D
       (fun q ↦ ((U q).1, (U q).2, s₀)) ↔ e.IsDevelopment t₀ Λ S Ubar D U := by
@@ -186,9 +186,9 @@ theorem isDevelopment_toEquationOfState_iff (s₀ : ℝ) :
       fun l hl q hq ↦ by rw [h₅ l hl q hq], fun x hx ↦ by rw [h₆ x hx], hκ.symm ▸ h₇⟩
 
 /-- **The full developments of data with constant entropy are the barotropic developments.** For the
-law `P(ρ, s) = p(ρ)`, let the data `(ρ̄, v̄, s̄)` have the constant entropy `s₀` on `S`. Then
+law `P(ρ, s) = p(ρ)`, let the data `(ρ₀, v₀, σ)` have the constant entropy `s₀` on `S`. Then
 `(D, (ρ, v, s))` is a development of them exactly when `(D, (ρ, v))` is a development of the
-barotropic data `(ρ̄, v̄)` and `s = s₀` on `D`. -/
+barotropic data `(ρ₀, v₀)` and `s = s₀` on `D`. -/
 theorem isDevelopment_toEquationOfState_iff_and {s₀ : ℝ}
     {Ubar : EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
     {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
@@ -206,8 +206,8 @@ theorem isDevelopment_toEquationOfState_iff_and {s₀ : ℝ}
   · exact (((isDevelopment_toEquationOfState_iff s₀).2 h).congr (hU hsD).symm).congr_data
       hUbar.symm
 
-/-- Forgetting the entropy of a full development of the data `(ρ̄, v̄, s₀)`, for the law
-`P(ρ, s) = p(ρ)`, gives a development of the barotropic data `(ρ̄, v̄)`. -/
+/-- Forgetting the entropy of a full development of the data `(ρ₀, v₀, s₀)`, for the law
+`P(ρ, s) = p(ρ)`, gives a development of the barotropic data `(ρ₀, v₀)`. -/
 theorem IsDevelopment.of_toEquationOfState {s₀ : ℝ}
     {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
     (h : e.toEquationOfState.IsDevelopment t₀ Λ S (fun x ↦ ((Ubar x).1, (Ubar x).2, s₀)) D U) :
@@ -399,8 +399,8 @@ theorem compatible_toDevelopment_iff {D₁ D₂ : Set (ℝ × EuclideanSpace ℝ
 
 /-- **The developments of barotropic data are the full developments with constant entropy.** For
 every constant `s₀`, sending `(D, (ρ, v))` to `(D, (ρ, v, s₀))` is an isomorphism of partially
-ordered sets from the developments of the barotropic data `(ρ̄, v̄)` for the law `p` onto the
-developments of the full data `(ρ̄, v̄, s₀)` for the law `P(ρ, s) = p(ρ)`. The inverse forgets the
+ordered sets from the developments of the barotropic data `(ρ₀, v₀)` for the law `p` onto the
+developments of the full data `(ρ₀, v₀, s₀)` for the law `P(ρ, s) = p(ρ)`. The inverse forgets the
 entropy, which is constant on every development of these data. -/
 noncomputable def orderIsoFull (s₀ : ℝ) :
     e.Development t₀ Λ S Ubar ≃o
@@ -506,9 +506,9 @@ end BarotropicEquationOfState
 
 /-- **Developments of constant entropy for a general equation of state.** Let `J` be an open
 interval such that every `(ρ, s₀)`, `ρ ∈ J`, is admissible for the equation of state `P`. Let the
-data `(ρ̄, v̄, s̄)` have the constant entropy `s₀` on `S`, and let `(ρ, v, s)` have densities in `J`
+data `(ρ₀, v₀, σ)` have the constant entropy `s₀` on `S`, and let `(ρ, v, s)` have densities in `J`
 on `D`. Then `(D, (ρ, v, s))` is a development of the data for `P` exactly when `(D, (ρ, v))` is a
-development of the barotropic data `(ρ̄, v̄)` for the law `ρ ↦ P(ρ, s₀)` on `J` and `s = s₀`
+development of the barotropic data `(ρ₀, v₀)` for the law `ρ ↦ P(ρ, s₀)` on `J` and `s = s₀`
 on `D`. -/
 theorem EquationOfState.isDevelopment_entropySlice_iff {e : EquationOfState} {t₀ : ℝ}
     {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} {S : Set (EuclideanSpace ℝ (Fin n))}

@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.ODE.Maximal
-import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.Integral
 
 /-!
 # Material curves in domains of dependence
@@ -45,42 +44,34 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {κ : ℝ × E �
 
 /-- A causal curve of the cone field `(0, v)` with `v` continuous has the velocity `v` at every
 time. -/
-theorem IsCausalCurve.hasDerivWithinAt [CompleteSpace E]
-    (hx : IsCausalCurve (fun q ↦ (0, v q)) D J x) (hv : ContinuousOn v D) {t : ℝ} (ht : t ∈ J) :
+theorem IsCausalCurve.hasDerivWithinAt (hx : IsCausalCurve (fun q ↦ (0, v q)) D J x)
+    (hv : ContinuousOn v D) {t : ℝ} (ht : t ∈ J) :
     HasDerivWithinAt x (v (t, x t)) J t := by
-  have hκ : ContinuousOn (fun q ↦ ((0 : ℝ), v q)) D := continuousOn_const.prodMk hv
-  have hcont : ContinuousOn (fun r ↦ v (r, x r)) J := (hx.continuousOn_comp hκ).snd
-  -- The increments of the curve are the integrals of the continuous function `r ↦ v (r, x r)`.
-  have hint {a b : ℝ} (ha : a ∈ J) (hb : b ∈ J) (hab : a ≤ b) :
-      x b - x a = ∫ r in a..b, v (r, x r) := by
-    have h := hx.norm_sub_sub_integral_le hκ ha hb hab
-    simp only [intervalIntegral.integral_zero] at h
-    exact sub_eq_zero.1 (norm_le_zero_iff.1 h)
-  have hint' : ∀ s ∈ J, x s = x t + ∫ r in t..s, v (r, x r) := fun s hs ↦ by
-    rcases le_total t s with h | h
-    · rw [← hint ht hs h]
-      abel
-    · rw [intervalIntegral.integral_symm, ← hint hs ht h]
-      abel
+  have hcont : ContinuousOn (fun r ↦ v (r, x r)) J :=
+    hv.comp (continuousOn_id.prodMk hx.continuousOn) hx.mem
   rw [hasDerivWithinAt_iff_isLittleO, Asymptotics.isLittleO_iff]
   intro ε hε
   obtain ⟨δ, hδ, hball⟩ := (nhdsWithin_hasBasis Metric.nhds_basis_ball J).mem_iff.1
     ((hcont t ht).eventually (Metric.closedBall_mem_nhds (v (t, x t)) hε))
+  -- Close to the time `t` the velocity differs by at most `ε` from `v (t, x t)`.
+  have hy : IsCausalCurve (fun q ↦ (0, v q)) D (Metric.ball t δ ∩ J) x :=
+    hx.restrict ((convex_ball t δ).ordConnected.inter hx.ordConnected) inter_subset_right
+      (fun r hr ↦ hx.mem r hr.2) fun _ _ ↦ rfl
+  have hM : ∀ r ∈ Metric.ball t δ ∩ J, ‖v (r, x r) - v (t, x t)‖ + 0 ≤ ε := fun r hr ↦ by
+    simpa [dist_eq_norm] using hball hr
   filter_upwards [self_mem_nhdsWithin,
     mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds t hδ)] with s hs hsδ
-  have hsub : uIcc t s ⊆ Metric.ball t δ ∩ J := subset_inter
-    ((convex_ball t δ).ordConnected.uIcc_subset (Metric.mem_ball_self hδ) hsδ)
-    (hx.ordConnected.uIcc_subset ht hs)
-  have hi : IntervalIntegrable (fun r ↦ v (r, x r)) volume t s :=
-    (hcont.mono (hsub.trans inter_subset_right)).intervalIntegrable
-  rw [hint' s hs, add_sub_cancel_left, ← intervalIntegral.integral_const,
-    ← intervalIntegral.integral_sub hi intervalIntegrable_const, Real.norm_eq_abs]
-  refine intervalIntegral.norm_integral_le_of_norm_le_const fun r hr ↦ ?_
-  simpa [dist_eq_norm] using hball (hsub (uIoc_subset_uIcc hr))
+  have ht' : t ∈ Metric.ball t δ ∩ J := ⟨Metric.mem_ball_self hδ, ht⟩
+  rw [Real.norm_eq_abs]
+  rcases le_total t s with h | h
+  · simpa [abs_of_nonneg (sub_nonneg.2 h)] using hy.norm_sub_sub_smul_le hM ht' ⟨hsδ, hs⟩ h
+  · rw [abs_of_nonpos (sub_nonpos.2 h), neg_sub, ← norm_neg]
+    convert hy.norm_sub_sub_smul_le hM ⟨hsδ, hs⟩ ht' h using 2
+    module
 
 /-- **Material curves.** For a continuous velocity field `v`, the causal curves of the cone field
 `(0, v)` are the solutions of `x' = v (t, x)`. -/
-theorem isCausalCurve_zero_iff [CompleteSpace E] (hv : ContinuousOn v D) :
+theorem isCausalCurve_zero_iff (hv : ContinuousOn v D) :
     IsCausalCurve (fun q ↦ (0, v q)) D J x ↔ J.OrdConnected ∧ (∀ t ∈ J, (t, x t) ∈ D) ∧
       ∀ t ∈ J, HasDerivWithinAt x (v (t, x t)) J t := by
   refine ⟨fun h ↦ ⟨h.ordConnected, h.mem, fun t ht ↦ h.hasDerivWithinAt hv ht⟩,
@@ -155,15 +146,17 @@ private theorem IsPastCausalCurve.exists_extension [CompleteSpace E] {a : ℝ}
 
 /-- **Inextendible material curves are inextendible causal curves.** Let `κ = (c, v)` be a cone
 field on a half-space domain `D ⊆ [t₀, ∞) × E` with `v` locally Lipschitz. A material curve in `D`
-which cannot be continued into the past as a material curve, and which does not reach the time `t₀`,
-cannot be continued as a causal curve of `κ` either. -/
+which cannot be continued into the past as a material curve cannot be continued as a causal curve
+of `κ` either. -/
 theorem IsPastInextendible.of_material_curve [CompleteSpace E] (hD : IsHalfSpaceDomain t₀ D)
     (hv : LocallyLipschitzOn D fun q ↦ (κ q).2)
     (hx : IsPastCausalCurve (fun q ↦ (0, (κ q).2)) D p J x)
-    (hinext : IsPastInextendible (fun q ↦ (0, (κ q).2)) D p J x) (ht₀ : t₀ ∉ J) :
+    (hinext : IsPastInextendible (fun q ↦ (0, (κ q).2)) D p J x) :
     IsPastInextendible κ D p J x := by
   rw [isPastInextendible_iff] at hinext ⊢
   intro J' y hy hJ hyx
+  by_cases ht₀ : t₀ ∈ J
+  · rw [hx.eq_Icc_of_left_mem hD.subset ht₀, hy.eq_Icc_of_left_mem hD.subset (hJ ht₀)]
   refine Subset.antisymm (fun t ht ↦ ?_) hJ
   by_contra htJ
   have hp : p.1 ∈ J := hx.isGreatest.1
@@ -200,12 +193,8 @@ theorem exists_material_curve_of_mem_futureDomainOfDependence [CompleteSpace E]
     (futureDomainOfDependence_subset hp)).exists_isPastInextendible
   have hxκ : IsPastCausalCurve κ D p J x :=
     hx.mono_cone fun q hq ↦ by simpa using hc q hq
-  have hinextκ : IsPastInextendible κ D p J x := by
-    by_cases ht₀ : t₀ ∈ J
-    · exact hxκ.isPastInextendible_of_mem hD.subset ht₀
-    · exact hinext.of_material_curve hD hv hx ht₀
   obtain ⟨rfl, hxS⟩ :=
-    hinextκ.eq_Icc_and_mem_of_mem_futureDomainOfDependence hxκ hD.subset hS hp
+    (hinext.of_material_curve hD hv hx).eq_Icc_and_mem_of_mem_futureDomainOfDependence hxκ hD.subset hS hp
   exact ⟨x, hx.apply_fst, hxS, hx.mem, fun t ht ↦ hx.hasDerivWithinAt hv.continuousOn ht⟩
 
 end TauCeti.CompressibleEuler
