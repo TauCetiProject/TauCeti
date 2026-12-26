@@ -25,16 +25,17 @@ property with respect to `A` as soon as `p` has it with respect to `A × K`
 (`TauCeti.HasHomotopyLiftingProperty.postcomp`). A Serre fibration has the homotopy lifting
 property with respect to the product of a cube with a simplex
 (`TauCeti.TopCat.hasHomotopyLiftingProperty_cube_prod_stdSimplex`), so if `p` is a Serre
-fibration, postcomposition with `p` is a Serre fibration on the mapping spaces out of every
-topological simplex (`TauCeti.TopCat.mem_serreFibrations_mappingSpace_map`).
+fibration, postcomposition with `p` is a Serre fibration on mapping spaces out of any space
+homeomorphic to a finite simplex
+(`TauCeti.TopCat.mem_serreFibrations_mappingSpace_map_of_homeomorph`). In particular this holds
+for each topological simplex (`TauCeti.TopCat.mem_serreFibrations_mappingSpace_map`).
 
-Evaluation at a point `v` of `K` maps the space of lifts of `g` to the fibre of `p` over `g v`
-(`TopCat.Hom.liftEval`). It is the map on fibres of a map of fibrations, evaluation
-`C(K, E) ⟶ E` over evaluation `C(K, B) ⟶ B` (`TopCat.Hom.commSq_mappingSpaceEval`). When `K` is
-contractible, both evaluations are homotopy equivalences
-(`TauCeti.mappingSpaceEvalHomotopyEquiv`). So for a singular simplex `g` of the base of
-a Serre fibration, the space of lifts of `g` is weakly equivalent, by evaluation at any point of the
-simplex, to the fibre over the image of that point
+For contractible `K`, suppose postcomposition with `p` is a Serre fibration. Evaluation at `v : K`
+is a weak homotopy equivalence from the lifts of `g : K → B` to the fibre over `g v`
+(`TauCeti.TopCat.isWeakHomotopyEquivalence_liftEval_of_mem_serreFibrations_mappingSpace_map`).
+Indeed, evaluation on the two mapping spaces gives homotopy equivalences
+(`TauCeti.mappingSpaceEvalHomotopyEquiv`), and the induced map on fibres is `TopCat.Hom.liftEval`.
+This applies to each singular simplex of the base of a Serre fibration
 (`TauCeti.TopCat.isWeakHomotopyEquivalence_liftEval`).
 
 ## References
@@ -85,20 +86,12 @@ theorem mem_serreFibrations_mappingSpace_map (hp : serreFibrations p) (n : Simpl
     (SimplexCategory.toTop₀.obj n).uliftFunctorObjHomeo.symm
   exact mem_serreFibrations_mappingSpace_map_of_homeomorph hp e
 
-/-! ### Evaluation of the lifts of a simplex -/
+/-! ### Evaluation on spaces of lifts -/
 
-private lemma const_naturality (K : _root_.TopCat.{u}) (p : E ⟶ B) :
-    TopCat.ofHom ContinuousMap.const' ≫ (_root_.TopCat.mappingSpace K).map p =
-      p ≫ TopCat.ofHom ContinuousMap.const' := by
-  apply TopCat.ext
-  intro x
-  -- The object of mappingSpace is the space of continuous maps, and const' sends x to const K x.
-  exact (_root_.TopCat.mappingSpace_map_hom_apply K p (ContinuousMap.const K x)).trans
-    (ContinuousMap.comp_const p.hom x)
-
-/-- If postcomposition by `p` on maps out of a contractible space is a Serre fibration,
-evaluation identifies the two fibres up to weak equivalence. -/
-theorem isWeakHomotopyEquivalence_liftEval_of_serreFibrations
+/-- Let `K` be contractible and suppose postcomposition with `p` is a Serre fibration
+`C(K, E) ⟶ C(K, B)`. For `g : C(K, B)` and `v : K`, evaluation at `v` is a weak homotopy
+equivalence from the space of lifts of `g` along `p` to the fibre of `p` over `g v`. -/
+theorem isWeakHomotopyEquivalence_liftEval_of_mem_serreFibrations_mappingSpace_map
     {K : _root_.TopCat.{u}} [ContractibleSpace K]
     (hmap : serreFibrations ((_root_.TopCat.mappingSpace K).map p))
     (g : C(K, B)) {v : K} {b : B} (h : g v = b) :
@@ -107,7 +100,7 @@ theorem isWeakHomotopyEquivalence_liftEval_of_serreFibrations
   have hp : serreFibrations p := by
     refine MorphismProperty.of_retract ?_ hmap
     refine ⟨Arrow.homMk (TopCat.ofHom ContinuousMap.const') (TopCat.ofHom ContinuousMap.const')
-      (const_naturality K p), Arrow.homMk _ _ (p.commSq_mappingSpaceEval v).w, ?_⟩
+      (p.commSq_mappingSpace_const' K).w, Arrow.homMk _ _ (p.commSq_mappingSpaceEval v).w, ?_⟩
     exact Arrow.hom_ext _ _ (TopCat.hom_ext (mappingSpaceEval_comp_const' (X := E) v))
       (TopCat.hom_ext (mappingSpaceEval_comp_const' (X := B) v))
   obtain rfl : mappingSpaceEval v g = b := (mappingSpaceEval_apply v g).trans h
@@ -122,7 +115,7 @@ lifts of `g` along `p` to the fibre of `p` over `g v`. -/
 theorem isWeakHomotopyEquivalence_liftEval (hp : serreFibrations p) {n : SimplexCategory}
     (g : C(SimplexCategory.toTop.{u}.obj n, B)) {v : SimplexCategory.toTop.{u}.obj n} {b : B}
     (h : g v = b) : (p.liftEval g h).hom.IsWeakHomotopyEquivalence :=
-  isWeakHomotopyEquivalence_liftEval_of_serreFibrations
+  isWeakHomotopyEquivalence_liftEval_of_mem_serreFibrations_mappingSpace_map
     (mem_serreFibrations_mappingSpace_map hp n) g h
 
 end TauCeti.TopCat
