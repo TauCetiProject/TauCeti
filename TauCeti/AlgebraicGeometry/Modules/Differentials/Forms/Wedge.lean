@@ -133,7 +133,7 @@ theorem differentialFormsWedgeApp_comm {i j : ℕ} (U : X.Opens)
       (differentialFormsWedge_comm R X i j)
 
 /-- Wedging a function on the left acts by scalar multiplication, with degree transport. -/
-theorem differentialFormsWedgeApp_one_mul {i : ℕ} (U : X.Opens)
+theorem differentialFormsWedgeApp_differentialFormsZeroIso_inv_left {i : ℕ} (U : X.Opens)
     (f : Γ(X, U)) (a : Γ(Ωᶠ i, U)) :
     differentialFormsWedgeApp R X U
       ((differentialFormsZeroIso R (X ↘ Spec (.of R))).inv.app U f) a =
@@ -153,7 +153,7 @@ theorem differentialFormsWedgeApp_one_mul {i : ℕ} (U : X.Opens)
   exact h
 
 /-- Wedging a function on the right acts by scalar multiplication. -/
-theorem differentialFormsWedgeApp_mul_one {i : ℕ} (U : X.Opens)
+theorem differentialFormsWedgeApp_differentialFormsZeroIso_inv_right {i : ℕ} (U : X.Opens)
     (f : Γ(X, U)) (a : Γ(Ωᶠ i, U)) :
     differentialFormsWedgeApp R X U a
       ((differentialFormsZeroIso R (X ↘ Spec (.of R))).inv.app U f) =
