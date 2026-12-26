@@ -27,6 +27,10 @@ their Kronecker products, into complete orthogonal idempotents.
 
 * `TauCeti.Matrix.averaging_eq_inv_card_smul_of_one`: the averaging matrix is `n⁻¹ J`.
 * `TauCeti.Matrix.isIdempotentElem_averaging`: the averaging matrix is idempotent.
+* `TauCeti.Matrix.dotProduct_eq_inv_card_mul_sum_mul_sum_of_vecMul_eq_zero_or_mulVec_eq_zero`
+  evaluates a pairing when only the averaging term in a decomposition of the identity contributes.
+* `TauCeti.Matrix.sum_eq_card_div_card_mul_sum_of_vecMul_eq_zero_or_mulVec_eq_zero`
+  specializes this identity to proportional sampling on a finite subset.
 * `TauCeti.Matrix.trace_averaging` and `TauCeti.Matrix.rank_averaging`: over a field of
   characteristic zero, on a nonempty type, the averaging matrix has trace and rank `1`.
 * `TauCeti.Matrix.rank_one_sub_averaging`: its complement has rank `n - 1`.
@@ -74,6 +78,53 @@ theorem _root_.Matrix.centeringMatrix_eq_one_sub_averaging [DecidableEq ι] :
     centeringMatrix ι = 1 - averaging ℝ ι := by
   ext i j
   simp [centeringMatrix_apply, Matrix.one_apply]
+
+section Sampling
+
+open Finset
+
+/-- If only the averaging term in a decomposition of the identity contributes to the pairing of
+two vectors, their dot product is the product of their sums divided by the number of entries. -/
+theorem dotProduct_eq_inv_card_mul_sum_mul_sum_of_vecMul_eq_zero_or_mulVec_eq_zero
+    {K X ι : Type*} [Field K] [Fintype X] [DecidableEq X]
+    [Fintype ι] {E : ι → Matrix X X K} {i₀ : ι} (hsum : ∑ i, E i = 1)
+    (havg : E i₀ = averaging K X) {f g : X → K}
+    (h : ∀ i ≠ i₀, f ᵥ* E i = 0 ∨ E i *ᵥ g = 0) :
+    f ⬝ᵥ g = (Fintype.card X : K)⁻¹ * (∑ x, f x) * ∑ x, g x := by
+  classical
+  calc
+    _ = f ⬝ᵥ ((∑ i, E i) *ᵥ g) := by rw [hsum, one_mulVec]
+    _ = f ⬝ᵥ (E i₀ *ᵥ g) := by
+      rw [sum_mulVec, dotProduct_sum, sum_eq_single i₀]
+      · intro i _ hi
+        rcases h i hi with hrow | hcol
+        · rw [dotProduct_mulVec, hrow, zero_dotProduct]
+        · rw [hcol, dotProduct_zero]
+      · simp
+    _ = _ := by
+      rw [havg, averaging_eq_inv_card_smul_of_one, smul_mulVec, of_const_mulVec,
+        dotProduct_smul]
+      simp only [dotProduct, smul_eq_mul, one_mul, ← sum_mul, mul_assoc]
+
+/-- A subset samples the sum of a function in proportion to its size if the averaging matrix
+is the only term of a decomposition of the identity that can contribute to their pairing.
+Using the indicator as a row vector avoids requiring the matrices to be symmetric.
+
+In a cometric association scheme, take a Delsarte `2e`-design `Y` and `g = f²` for a function
+of degree at most `e`. The design condition kills the indicator in degrees from `1` to `2e`,
+and the degree bound on the square kills the remaining components. -/
+theorem sum_eq_card_div_card_mul_sum_of_vecMul_eq_zero_or_mulVec_eq_zero
+    {K X ι : Type*} [Field K] [Fintype X] [DecidableEq X]
+    [Fintype ι] {E : ι → Matrix X X K} {i₀ : ι} (hsum : ∑ i, E i = 1)
+    (havg : E i₀ = averaging K X) {Y : Finset X} {g : X → K}
+    (h : ∀ i ≠ i₀, (Y : Set X).indicator 1 ᵥ* E i = 0 ∨ E i *ᵥ g = 0) :
+    ∑ x ∈ Y, g x = (#Y : K) / Fintype.card X * ∑ x, g x := by
+  classical
+  rw [← indicator_one_dotProduct,
+    dotProduct_eq_inv_card_mul_sum_mul_sum_of_vecMul_eq_zero_or_mulVec_eq_zero hsum havg h,
+    ← dotProduct_one, indicator_one_dotProduct_one, div_eq_mul_inv, mul_comm (#Y : K)]
+
+end Sampling
 
 variable [CharZero K]
 
