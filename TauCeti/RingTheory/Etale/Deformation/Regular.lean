@@ -202,10 +202,11 @@ section Complete
 
 variable [IsAdicComplete ((Ideal.span {f}).map (algebraMap B C)) C]
 
+-- Keep both lift formulas as explicit rewrites so that simp can cancel the equivalence
+-- with its inverse on elements and in compositions of algebra maps.
 -- Give the finiteness proof type `Ideal.FG` so that `tmul_completionHomEquiv_symm_apply`
 -- matches the lift under the simplifier's transparency settings.
 /-- The underlying map of the comparison is the unique lift of the inverse marking. -/
-@[simp]
 theorem toAlgHom_completionEquiv (hC : IsSMulRegular C f)
     (ε : (B ⧸ Ideal.span {f}) ⊗[B] C ≃ₐ[B ⧸ Ideal.span {f}] D) :
     (L.completionEquiv ((isDerivedComplete_map_iff (S := C)).mp
@@ -220,7 +221,6 @@ theorem toAlgHom_completionEquiv (hC : IsSMulRegular C f)
     AlgEquiv.apply_symm_apply, AlgHom.id_apply]
 
 /-- On elements the comparison acts by the lift of the inverse marking. -/
-@[simp]
 theorem completionEquiv_apply (hC : IsSMulRegular C f)
     (ε : (B ⧸ Ideal.span {f}) ⊗[B] C ≃ₐ[B ⧸ Ideal.span {f}] D) (x : L.completion) :
     L.completionEquiv ((isDerivedComplete_map_iff (S := C)).mp
