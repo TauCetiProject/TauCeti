@@ -58,16 +58,18 @@ specializes to `n!` at `v = 1`.
   `x^(a) x^(b) = [a + b choose a]_q x^(a + b)` when `[a + b]_q! ≠ 0`.
 * `TauCeti.laurentEval_laurentQuantumFactorial` and
   `TauCeti.laurentEval_one_laurentQuantumFactorial`: `[n]_v!` specializes to `[n]_q!` at `v = q`
-  when `q - q⁻¹ ≠ 0`, and to `n!` at `v = 1`; in particular `[n]_v! ≠ 0`
+  in a field when `q - q⁻¹ ≠ 0`, and to `n!` at `v = 1` in any ring; in particular `[n]_v! ≠ 0`
   (`TauCeti.laurentQuantumFactorial_ne_zero`).
 * `RingHom.map_laurentEval_laurentQuantumFactorial`: a ring homomorphism `f` to a field with
   `f u - (f u)⁻¹ ≠ 0` sends the value of `[n]_v!` at a unit `u` of a ring to `[n]_(f u)!`.
 * `TauCeti.algebraMap_laurentEval_laurentQuantumFactorial`: the image of `[n]!` in `v^d` under
   `ℤ[v, v⁻¹] → K` is `[n]!` in `q^d`, when the latter is nonzero.
 * `TauCeti.algebraMap_laurentEval_laurentQuantumFactorial_two`: the image of `[2]!` in the parameter
-  `v^d` in a commutative ring over `ℤ[v, v⁻¹]`, which is zero if `v^(2d) = -1`.
+  `v^d` in a ring `R`, not necessarily commutative, with a `ℤ[v, v⁻¹]`-algebra structure; it is
+  zero if `v^(2d) = -1` in `R`
+  (`TauCeti.algebraMap_laurentEval_laurentQuantumFactorial_two_eq_zero`).
 * `TauCeti.algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one`: the image of
-  `[n]!` in the parameter `v^d` is `n!` if `v^d = 1`.
+  `[n]!` in the parameter `v^d` in such a ring `R` is `n!` if `v^d = 1` in `R`.
 
 ## References
 
