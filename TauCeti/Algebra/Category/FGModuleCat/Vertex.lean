@@ -74,9 +74,6 @@ theorem isZero_sourceObj_right [HasZeroMorphisms A] (F : FGModuleCat.{u} D ⥤ A
   rw [sourceObj_right]
   exact isZero_zero _
 
-instance [HasZeroMorphisms A] (F : FGModuleCat.{u} D ⥤ A) : Epi (sourceObj F).hom :=
-  ⟨fun g k _ ↦ (isZero_sourceObj_right F).eq_of_src g k⟩
-
 /-- The regular source object has dimension vector `(1, 0)`. -/
 @[simp]
 theorem dimensionVector_sourceObj [StrongRankCondition D] {E : Type v} [Ring E] [Nontrivial E]
