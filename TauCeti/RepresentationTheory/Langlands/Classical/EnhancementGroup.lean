@@ -46,7 +46,7 @@ continuous (`SemidirectProduct.isTopologicalGroup_of_continuous_action`).
   centralizers in `H` of subsets of `H ⋊[α] W` are groups of fixed and inverted units up to
   components.
 * `MonoidHom.IsFixedInvertedAction.sq_mem_connectedComponentOfOne`: the square of an element of the
-  centralizer of `ψ` in `H` lies in the identity component of the centralizer.
+  centralizer in `H` of a subset of `H ⋊[α] W` lies in the identity component of the centralizer.
 * `MonoidHom.IsFixedInvertedAction.enhancementGroup_sq_eq_one`: every element of `S_ψ` has square
   one.
 * `MonoidHom.IsFixedInvertedAction.finrank_enhancement_eq_one`: irreducible enhancements are lines.
@@ -65,7 +65,7 @@ open SemidirectProduct TauCeti Topology
 
 namespace MonoidHom.IsFixedInvertedAction
 
-variable {A H W D : Type*} [Ring A] [Algebra ℂ A] [TopologicalSpace A] [IsTopologicalRing A]
+variable {A H W D : Type*} [Ring A] [Algebra ℂ A] [TopologicalSpace A] [ContinuousMul A]
   [Group H] [Group W] [Group D] {ι : H →* Aˣ} {α : W →* MulAut H}
 
 /-- Let `α` be a fixed-inverted action on `H`, embedded by `ι` in the units of `A`. For a set
@@ -114,26 +114,27 @@ theorem isFixedInvertedUnitsUpToComponent_map_comap_centralizer (hα : ι.IsFixe
     exact congrArg Units.val <| inv_injective <| Units.ext <| MulOpposite.op_injective <|
       (hcψ h).symm.trans <| hu'.2 _ fun h hh ↦ by rw [hcψ, hC' hh]
 
-variable [ContinuousSMul ℂ A] [Algebra.IsIntegral ℂ A] [TopologicalSpace H]
+variable [ContinuousAdd A] [ContinuousSMul ℂ A] [Algebra.IsIntegral ℂ A] [TopologicalSpace H]
   [TopologicalSpace (H ⋊[α] W)] [IsTopologicalGroup (H ⋊[α] W)]
 
 /-- **Squares in centralizers for classical groups.** Let `α` be a fixed-inverted action of `W`
 on `H`, where `H` is topologically embedded in the units of a complex algebra all of whose elements
-are algebraic over `ℂ`, and let `ψ` be a homomorphism to `H ⋊[α] W`. The square of every element of
-the centralizer of `ψ` in `H` lies in the identity component of the centralizer. -/
+are algebraic over `ℂ`, and let `S` be a set of elements of `H ⋊[α] W`, for instance the image of a
+homomorphism. The square of every element of the centralizer of `S` in `H` lies in the identity
+component of the centralizer. -/
 theorem sq_mem_connectedComponentOfOne (hα : ι.IsFixedInvertedAction α) (hι : IsEmbedding ι)
-    (hinl : Continuous (SemidirectProduct.inl : H →* H ⋊[α] W)) (ψ : D →* H ⋊[α] W)
-    (c : ↥(Subgroup.centralizer (Set.range ψ) ⊓ (rightHom : H ⋊[α] W →* W).ker)) :
+    (hinl : Continuous (SemidirectProduct.inl : H →* H ⋊[α] W)) (S : Set (H ⋊[α] W))
+    (c : ↥(Subgroup.centralizer S ⊓ (rightHom : H ⋊[α] W →* W).ker)) :
     c ^ 2 ∈ Subgroup.connectedComponentOfOne
-      ↥(Subgroup.centralizer (Set.range ψ) ⊓ (rightHom : H ⋊[α] W →* W).ker) := by
+      ↥(Subgroup.centralizer S ⊓ (rightHom : H ⋊[α] W →* W).ker) := by
   obtain ⟨c, hc, hc'⟩ := c
   obtain ⟨h, rfl⟩ := (range_inl_eq_ker_rightHom (φ := α)).ge hc'
-  set C := (Subgroup.centralizer (Set.range ψ)).comap (SemidirectProduct.inl : H →* H ⋊[α] W)
+  set C := (Subgroup.centralizer S).comap (SemidirectProduct.inl : H →* H ⋊[α] W)
   -- Transport the identity component of `ι '' C` along `ι⁻¹` and the inclusion of `H`.
   have hsq := (hα.isFixedInvertedUnitsUpToComponent_map_comap_centralizer hι.injective
-    (Set.range ψ)).sq_mem_ambientConnectedComponentOfOne ⟨h, hc, rfl⟩
+    S).sq_mem_ambientConnectedComponentOfOne ⟨h, hc, rfl⟩
   have hK : ((C.map ι).ambientConnectedComponentOfOne.comap ι).map SemidirectProduct.inl ≤
-      Subgroup.centralizer (Set.range ψ) ⊓ (rightHom : H ⋊[α] W →* W).ker := by
+      Subgroup.centralizer S ⊓ (rightHom : H ⋊[α] W →* W).ker := by
     rintro _ ⟨h', hh', rfl⟩
     obtain ⟨h'', hh'', e⟩ := Subgroup.ambientConnectedComponentOfOne_le _ hh'
     exact ⟨hι.injective e ▸ hh'', by simp⟩
@@ -164,7 +165,7 @@ theorem enhancementGroup_sq_eq_one (hα : ι.IsFixedInvertedAction α) (hι : Is
   | H c =>
     rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]
     exact ψ.connectedComponentOfOne_le_enhancementKernel rightHom
-      (hα.sq_mem_connectedComponentOfOne hι hinl ψ c)
+      (hα.sq_mem_connectedComponentOfOne hι hinl (Set.range ψ) c)
 
 /-- For a fixed-inverted action on a group topologically embedded in the units of a complex
 algebra all of whose elements are algebraic over `ℂ`, enhancement groups are commutative. -/

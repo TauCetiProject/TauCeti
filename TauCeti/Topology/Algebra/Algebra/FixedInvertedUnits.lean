@@ -50,14 +50,14 @@ public section
 
 namespace TauCeti
 
-variable {A : Type*} [Ring A] [Algebra ℂ A] [TopologicalSpace A] [IsTopologicalRing A]
+variable {A : Type*} [Ring A] [Algebra ℂ A] [TopologicalSpace A] [ContinuousMul A]
   {Φ : Set (A →ₐ[ℂ] A)} {Ψ : Set (A →ₐ[ℂ] Aᵐᵒᵖ)} {u : Aˣ}
 
 /-- In a complex topological algebra, let `u` be a unit that is algebraic over `ℂ`, fixed by the
 endomorphisms in `Φ` and inverted by the anti-endomorphisms in `Ψ`. Then `u ^ 2` lies in the
 identity component of the group of all such units. -/
-theorem sq_mem_ambientConnectedComponentOfOne_fixedInvertedUnits [ContinuousSMul ℂ A]
-    (hu : u ∈ fixedInvertedUnits Φ Ψ) (hi : IsIntegral ℂ (u : A)) :
+theorem sq_mem_ambientConnectedComponentOfOne_fixedInvertedUnits [ContinuousAdd A]
+    [ContinuousSMul ℂ A] (hu : u ∈ fixedInvertedUnits Φ Ψ) (hi : IsIntegral ℂ (u : A)) :
     u ^ 2 ∈ (fixedInvertedUnits Φ Ψ).ambientConnectedComponentOfOne := by
   have hb : IsIntegral ℂ ((u : A) - 1) :=
     .of_mem_of_fg (Algebra.adjoin ℂ {(u : A)}) hi.fg_adjoin_singleton _
@@ -121,7 +121,7 @@ theorem _root_.Subgroup.isFixedInvertedUnitsUpToComponent_top :
 finite-dimensional one, the square of every element of a group of fixed and inverted units up to
 components lies in the identity component of the group. -/
 theorem _root_.Subgroup.IsFixedInvertedUnitsUpToComponent.sq_mem_ambientConnectedComponentOfOne
-    [ContinuousSMul ℂ A] [Algebra.IsIntegral ℂ A] {G : Subgroup Aˣ}
+    [ContinuousAdd A] [ContinuousSMul ℂ A] [Algebra.IsIntegral ℂ A] {G : Subgroup Aˣ}
     (hG : G.IsFixedInvertedUnitsUpToComponent) (hu : u ∈ G) :
     u ^ 2 ∈ G.ambientConnectedComponentOfOne := by
   obtain ⟨Φ, Ψ, h, h'⟩ := hG

@@ -48,10 +48,10 @@ namespace TauCeti
 
 section Defs
 
-variable {A H W : Type*} [Ring A] [Algebra ℂ A] [TopologicalSpace A] [IsTopologicalRing A]
-  [Group H] [Group W]
+variable {A H W : Type*} [Ring A] [Algebra ℂ A] [TopologicalSpace A] [ContinuousMul A]
+  [Group H] [Monoid W]
 
-/-- An action `α` of a group `W` on a group `H`, mapped by `ι` to the units of a complex algebra
+/-- An action `α` of a monoid `W` on a group `H`, mapped by `ι` to the units of a complex algebra
 `A`, is a **fixed-inverted action** if
 
 * the image of `H` is a group of fixed and inverted units up to components
@@ -99,7 +99,7 @@ end Defs
 
 section Matrix
 
-variable {n W : Type*} [Fintype n] [DecidableEq n] [Group W]
+variable {n W : Type*} [Fintype n] [DecidableEq n] [Monoid W]
 
 /-- **Dual unitary actions.** An action on `GL n ℂ` in which each element acts by conjugation by an
 invertible matrix or by `g ↦ J (gᵀ)⁻¹ J⁻¹` for an invertible matrix `J` is a fixed-inverted action.
