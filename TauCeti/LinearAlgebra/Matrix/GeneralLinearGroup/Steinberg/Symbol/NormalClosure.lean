@@ -332,27 +332,24 @@ theorem exists_toGL_eq_diagGL_and_mk_eq_pivotProd (hι : 3 ≤ ENat.card ι) (k�
     {x : IndexedSteinbergGroup ι R} (hx : x ∈ diagonalSubgroup ι V) :
     ∃ d : ι → V, toGL x = Matrix.GeneralLinearGroup.diagonal (fun k ↦ (d k : Rˣ)) ∧
       (x : IndexedSteinbergGroup ι R ⧸ symbolNormalClosure ι V) = pivotProd V hι k₀ d := by
-  -- `D d = diag(d)`, as a homomorphism on families of units in `V`.
-  let D : (ι → V) →* Matrix.GeneralLinearGroup ι R :=
-    Matrix.GeneralLinearGroup.diagonal.comp (V.subtype.compLeft ι)
-  have hD (d : ι → V) : Matrix.GeneralLinearGroup.diagonal (fun k ↦ (d k : Rˣ)) = D d := rfl
-  simp only [hD]
   rw [diagonalSubgroup_def] at hx
   induction hx using Subgroup.closure_induction with
   | mem _ hg =>
     obtain ⟨i, j, hij, u, hu, rfl⟩ := hg
-    exact ⟨Pi.mulSingle i ⟨u, hu⟩ * Pi.mulSingle j ⟨u, hu⟩⁻¹,
-      (toGL_h_coe hij ⟨u, hu⟩).trans (hD _), by
-        rw [map_mul, pivotProd_mulSingle, pivotProd_mulSingle, ← mk_h_eq_pivotHom_mul hι k₀ hij]⟩
-  | one => exact ⟨1, by rw [map_one, map_one], by rw [QuotientGroup.mk_one, map_one]⟩
+    exact ⟨Pi.mulSingle i ⟨u, hu⟩ * Pi.mulSingle j ⟨u, hu⟩⁻¹, toGL_h_coe hij ⟨u, hu⟩, by
+      rw [map_mul, pivotProd_mulSingle, pivotProd_mulSingle, ← mk_h_eq_pivotHom_mul hι k₀ hij]⟩
+  | one => exact ⟨1, by simp [← Pi.one_def], by rw [QuotientGroup.mk_one, map_one]⟩
   | mul x y _ _ hx hy =>
     obtain ⟨d₁, h₁, h₁'⟩ := hx
     obtain ⟨d₂, h₂, h₂'⟩ := hy
-    exact ⟨d₁ * d₂, by rw [map_mul, map_mul, h₁, h₂],
-      by rw [QuotientGroup.mk_mul, map_mul, h₁', h₂']⟩
+    refine ⟨d₁ * d₂, ?_, by rw [QuotientGroup.mk_mul, map_mul, h₁', h₂']⟩
+    rw [map_mul, h₁, h₂, ← map_mul]
+    exact congrArg Matrix.GeneralLinearGroup.diagonal (funext fun k ↦ by simp)
   | inv x _ hx =>
     obtain ⟨d, h₁, h₂⟩ := hx
-    exact ⟨d⁻¹, by rw [map_inv, map_inv, h₁], by rw [QuotientGroup.mk_inv, map_inv, h₂]⟩
+    refine ⟨d⁻¹, ?_, by rw [QuotientGroup.mk_inv, map_inv, h₂]⟩
+    rw [map_inv, h₁, ← map_inv]
+    exact congrArg Matrix.GeneralLinearGroup.diagonal (funext fun k ↦ by simp)
 
 /-- **Diagonal elements with trivial image lie in the symbol normal closure.** Let `ι` be a finite
 index type with at least three elements, `R` a ring and `V` a subgroup of its units. A product of

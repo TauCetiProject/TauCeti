@@ -313,16 +313,12 @@ private theorem isLDU_x_mul_mul_inv (hι : 3 ≤ Fintype.card ι) (hI : I ≤ Ri
     (a : R) {g : IndexedSteinbergGroup ι R} (hg : IsLDU s I g) :
     IsLDU s I (x hij a * g * (x hij a)⁻¹) := by
   classical
-  -- The reversed order, for which `(j, i)` is a pair of neighbours.
-  have : IsStrictTotalOrder ι fun k l ↦ s l k :=
-    { irrefl := irrefl_of s
-      trans := fun _ _ _ h h' ↦ trans_of s h' h
-      trichotomous := fun k l h h' ↦ Std.Trichotomous.trichotomous (r := s) k l h' h }
   obtain ⟨l, hl, d, hd, u, hu, rfl⟩ := hg
   -- Write `l = x_{ji}(q) l'`, where `l'` involves the other lower generators only.
   obtain ⟨q, hq, l', hl', rfl⟩ := exists_x_mul_eq_of_mem_rootClosure hij.symm
     (fun q _ ↦ x_mem_normalizer_rootClosure_except hij.symm hs q) hl
-  have hn (b : R) := x_symm_mem_normalizer_rootClosure_except (I := I) (s := fun k l ↦ s l k)
+  -- In the reversed order, `(j, i)` is a pair of neighbours.
+  have hn (b : R) := x_symm_mem_normalizer_rootClosure_except (I := I) (s := Function.swap s)
     hij.symm (fun k hk hk' ↦ hcov k hk' hk) b
   -- Move the factors `x_{ij}` that arise from `x_{ji}(q)` and `d` to the right.
   obtain ⟨q', hq', e, he, c, hc, h₀⟩ := exists_x_mul_x_symm_mul_inv_eq hI hij a hq

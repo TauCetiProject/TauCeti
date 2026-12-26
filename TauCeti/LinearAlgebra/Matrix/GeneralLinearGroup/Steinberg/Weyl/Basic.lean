@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.UniversalCentralExtension
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.BlockSum
+import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Algebra.Ring.Subring.Commute
 import TauCeti.GroupTheory.Commutator.Basic
 
@@ -761,10 +762,10 @@ form the family `Pi.mulSingle i u * Pi.mulSingle j u⁻¹` in `V`. -/
 theorem toGL_h_coe {V : Subgroup Rˣ} {i j : ι} (hij : i ≠ j) (u : V) :
     toGL (h hij (u : Rˣ)) = Matrix.GeneralLinearGroup.diagonal
       (fun k ↦ ((Pi.mulSingle i u * Pi.mulSingle j u⁻¹ : ι → V) k : Rˣ)) := by
-  rw [toGL_h hij]
-  refine congrArg Matrix.GeneralLinearGroup.diagonal (funext fun k ↦ ?_)
-  simp only [Pi.mul_apply, Subgroup.coe_mul, Pi.mulSingle_apply]
-  split_ifs <;> simp
+  have hv : V.subtype.compLeft ι (Pi.mulSingle i u * Pi.mulSingle j u⁻¹) =
+      Pi.mulSingle i (u : Rˣ) * Pi.mulSingle j (u : Rˣ)⁻¹ := by simp
+  rw [toGL_h hij, ← hv]
+  exact congrArg Matrix.GeneralLinearGroup.diagonal (funext fun k ↦ by simp)
 
 /-- Elements of the diagonal subgroup of `V` map to diagonal matrices in `GL ι R` with entries in
 `V`. -/
@@ -772,12 +773,16 @@ theorem exists_toGL_eq_diagGL {V : Subgroup Rˣ} {g : IndexedSteinbergGroup ι R
     (hg : g ∈ diagonalSubgroup ι V) : ∃ v : ι → V, toGL g =
         Matrix.GeneralLinearGroup.diagonal (fun k ↦ (v k : Rˣ)) := by
   -- The map `v ↦ diag(v)`, for families `v` in `V`, as a homomorphism.
-  have hle : diagonalSubgroup ι V ≤
-      (Matrix.GeneralLinearGroup.diagonal.comp (V.subtype.compLeft ι)).range.comap toGL :=
+  let D : (ι → V) →* Matrix.GeneralLinearGroup ι R :=
+    Matrix.GeneralLinearGroup.diagonal.comp (V.subtype.compLeft ι)
+  have hD (v : ι → V) : D v = Matrix.GeneralLinearGroup.diagonal (fun k ↦ (v k : Rˣ)) := by
+    rw [MonoidHom.comp_apply]
+    exact congrArg Matrix.GeneralLinearGroup.diagonal (funext fun k ↦ by simp)
+  have hle : diagonalSubgroup ι V ≤ D.range.comap toGL :=
     diagonalSubgroup_le_iff.2 fun i j hij u hu ↦
-      ⟨Pi.mulSingle i ⟨u, hu⟩ * Pi.mulSingle j ⟨u, hu⟩⁻¹, (toGL_h_coe hij ⟨u, hu⟩).symm⟩
+      ⟨Pi.mulSingle i ⟨u, hu⟩ * Pi.mulSingle j ⟨u, hu⟩⁻¹, by rw [hD, ← toGL_h_coe hij ⟨u, hu⟩]⟩
   obtain ⟨v, hv⟩ := hle hg
-  exact ⟨v, hv.symm⟩
+  exact ⟨v, by rw [← hD, hv]⟩
 
 end FiniteIndex
 
