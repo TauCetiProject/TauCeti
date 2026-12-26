@@ -74,9 +74,9 @@ theorem isEmbedding_polarMap [TopologicalSpace Y] [OrderTopology Y] (hℓ : ℓ 
   ext1 p
   simp [polarMap, AddCircle.homeomorphCircle_apply]
 
-/-- For `ℓ ≠ 0` and `a ≤ b`, there is a continuous retraction `r` of the punctured plane to the
-closed annulus `a ≤ y ≤ b`, given by the angle and by the logarithm of the modulus clamped to
-`[j a, j b]`. It is inverse to the polar map at the points where the modulus is not changed. -/
+/-- For `ℓ ≠ 0` and `a ≤ b`, there is a map `r` to the annulus, continuous on the punctured plane,
+such that the height of `r z` is the logarithm of the modulus of `z` clamped to `[j a, j b]`. It is
+inverse to the polar map at the points where the modulus is not changed. -/
 theorem exists_retraction_polarMap [TopologicalSpace Y] [OrderTopology Y] (hℓ : ℓ ≠ 0)
     (hj : (range j).OrdConnected) {a b : Y} (hab : a ≤ b) :
     ∃ r : ℂ → AddCircle ℓ × Y, ContinuousOn r {0}ᶜ ∧

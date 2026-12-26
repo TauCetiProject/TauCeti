@@ -23,9 +23,9 @@ public section
 
 open Set
 
-/-- If an order embedding into a densely ordered linear order has order-connected range, then its
+/-- If an order embedding into a densely ordered preorder has order-connected range, then its
 domain is densely ordered. -/
-theorem OrderEmbedding.denselyOrdered_of_ordConnected {Y α : Type*} [LinearOrder Y] [LinearOrder α]
+theorem OrderEmbedding.denselyOrdered_of_ordConnected {Y α : Type*} [Preorder Y] [Preorder α]
     [DenselyOrdered α] (j : Y ↪o α) (hj : (range j).OrdConnected) : DenselyOrdered Y :=
   have := hj
   (denselyOrdered_iff_of_orderIsoClass j.orderIso).2 inferInstance

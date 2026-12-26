@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Instances.AddCircle.Annulus
+import Mathlib.Topology.Order.Separable
 import TauCeti.Topology.Order.OrderEmbedding
 
 /-!
@@ -358,22 +359,15 @@ variable [TopologicalSpace Y] [OrderTopology Y] {j : Y ↪o ℝ} {U : Set (ℝ �
   {x x' : ℝ} {p q : ℝ × Y}
 
 /-- Boxes `(x - ε, x + ε) × M` with `M` open and order-connected are a neighbourhood basis. -/
-private theorem exists_box (hj : (range j).OrdConnected) {W : Set (ℝ × Y)} (hW : W ∈ 𝓝 p) :
+private theorem exists_box {W : Set (ℝ × Y)} (hW : W ∈ 𝓝 p) :
     ∃ ε > 0, ∃ M : Set Y, IsOpen M ∧ M.OrdConnected ∧ p.2 ∈ M ∧
       Ioo (p.1 - ε) (p.1 + ε) ×ˢ M ⊆ W := by
-  rw [← Prod.mk.eta (p := p), mem_nhds_prod_iff] at hW
-  obtain ⟨A, hA, B, hB, hAB⟩ := hW
-  obtain ⟨ε, hε, hεA⟩ := Metric.mem_nhds_iff.1 hA
-  have hemb := j.isEmbedding_of_ordConnected hj
-  rw [hemb.isInducing.nhds_eq_comap, mem_comap] at hB
-  obtain ⟨B', hB', hB'B⟩ := hB
-  obtain ⟨δ, hδ, hδB⟩ := Metric.mem_nhds_iff.1 hB'
-  refine ⟨ε, hε, j ⁻¹' Metric.ball (j p.2) δ, Metric.isOpen_ball.preimage hemb.continuous, ?_,
-    mem_preimage.2 (Metric.mem_ball_self hδ), ?_⟩
-  · rw [Real.ball_eq_Ioo]
-    exact ordConnected_Ioo.preimage_mono j.monotone
-  · rw [← Real.ball_eq_Ioo]
-    exact (prod_mono hεA ((preimage_mono hδB).trans hB'B)).trans hAB
+  obtain ⟨A, B, hA, hpA, hB, hpB, hAB⟩ := mem_nhds_prod_iff'.1 hW
+  obtain ⟨ε, hε, hεA⟩ := Metric.mem_nhds_iff.1 (hA.mem_nhds hpA)
+  obtain ⟨M, hMo, hM, hpM, hMB⟩ := exists_isOpen_ordConnected_mem_subset hB hpB
+  exact ⟨ε, hε, M, hMo, hM, hpM, by
+    rw [← Real.ball_eq_Ioo]
+    exact (prod_mono hεA hMB).trans hAB⟩
 
 omit [LinearOrder Y] [OrderTopology Y] in
 private theorem box_mem_nhds {ε : ℝ} (hε : 0 < ε) {M : Set Y} (hMo : IsOpen M) (hpM : p.2 ∈ M) :
@@ -410,7 +404,7 @@ theorem isOpen_verticalPart (hj : (range j).OrdConnected) (hU : IsOpen U) :
     exact isCompact_Icc
   obtain ⟨A, B, hA, hB, hpA, hpB, hAB⟩ := generalized_tube_lemma isCompact_singleton hcomp hU
     (s := {p.1}) (by rintro ⟨x, y⟩ ⟨rfl, hy⟩; exact hp y hy)
-  obtain ⟨ε, hε, M, hMo, hM, hpM, hMB⟩ := exists_box hj
+  obtain ⟨ε, hε, M, hMo, hM, hpM, hMB⟩ := exists_box
     (prod_mem_nhds (hA.mem_nhds (hpA rfl)) (hB.mem_nhds (hpB self_mem_Iic)) : A ×ˢ B ∈ 𝓝 (p.1, p.2))
   refine mem_of_superset (box_mem_nhds hε hMo hpM) fun q hq y hy ↦ hAB ⟨(hMB hq).1, ?_⟩
   rcases le_total y p.2 with h | h
@@ -438,11 +432,11 @@ private theorem mk_mem_verticalPart_of_box {I : Set ℝ} {M : Set Y} (hM : M.Ord
   · exact hB (mk_mem_prod hq.1 (hM.out hq.2 hy ⟨h, hz⟩))
 
 omit [OrderBot Y] in
-private theorem isOpen_sdiff_verticalColumn (hj : (range j).OrdConnected) (hU : IsOpen U) (x : ℝ) :
+private theorem isOpen_sdiff_verticalColumn (hU : IsOpen U) (x : ℝ) :
     IsOpen (U \ verticalColumn U x) := by
   refine isOpen_iff_mem_nhds.2 fun p ⟨hpU, hp⟩ ↦ ?_
   by_cases hpx : p.1 = x
-  · obtain ⟨ε, hε, M, hMo, hM, hpM, hB⟩ := exists_box hj (hU.mem_nhds hpU)
+  · obtain ⟨ε, hε, M, hMo, hM, hpM, hB⟩ := exists_box (hU.mem_nhds hpU)
     refine mem_of_superset (box_mem_nhds hε hMo hpM) fun q hq ↦ ⟨hB hq, fun hqx ↦ hp ⟨?_, hpx⟩⟩
     have := mk_mem_verticalPart_of_box hM hB hq hqx.1 hpM
     rwa [hqx.2, ← hpx] at this
@@ -492,12 +486,12 @@ theorem mem_rightSide_of_mem_verticalPart (hp : p ∈ verticalPart U) (hx : x < 
 theorem mem_leftSide_or_mem_rightSide (hp : p ∈ U) (hpx : p ∉ verticalColumn U x) :
     p ∈ leftSide U x ∨ p ∈ rightSide U x := by
   -- The two sides and the vertical part form a nonempty relatively clopen subset of `U`.
-  have hD := isOpen_sdiff_verticalColumn hj hU.isOpen x
+  have hD := isOpen_sdiff_verticalColumn hU.isOpen x
   set A := leftSide U x ∪ rightSide U x ∪ verticalPart U
   have hbox : ∀ q ∈ U \ verticalColumn U x, ∃ B ∈ 𝓝 q, IsPreconnected B ∧
       B ⊆ U \ verticalColumn U x := by
     intro q hq
-    obtain ⟨ε, hε, M, hMo, hM, hqM, hB⟩ := exists_box hj (hD.mem_nhds hq)
+    obtain ⟨ε, hε, M, hMo, hM, hqM, hB⟩ := exists_box (hD.mem_nhds hq)
     exact ⟨_, box_mem_nhds hε hMo hqM,
       isPreconnected_box hj ordConnected_Ioo hM, hB⟩
   have hV : verticalPart U ⊆ leftSide U x ∪ rightSide U x ∪ verticalColumn U x := by
@@ -554,7 +548,7 @@ theorem exists_mem_leftSide (hp : p ∈ U) : ∃ x, p ∈ leftSide U x := by
   have hstep : ∀ q ∈ U, ∃ B ∈ 𝓝 q, ∀ r ∈ B, ∀ x, r ∈ leftSide U x →
       B ⊆ ⋃ x, leftSide U x := by
     intro q hq
-    obtain ⟨ε, hε, M, hMo, hM, hqM, hB⟩ := exists_box hj (hU.isOpen.mem_nhds hq)
+    obtain ⟨ε, hε, M, hMo, hM, hqM, hB⟩ := exists_box (hU.isOpen.mem_nhds hq)
     refine ⟨_, box_mem_nhds hε hMo hqM,
       fun r hr x hrx ↦ ?_⟩
     refine (subset_leftSide (x := max x (q.1 + ε)) (isPreconnected_box hj ordConnected_Ioo hM)
@@ -692,13 +686,13 @@ theorem exists_nhds_of_mem_rightPart (hp : p ∈ rightPart U) :
   by_cases hcl : p ∈ closure (verticalPart U)
   swap
   · -- Away from the closure of the vertical part, take a box disjoint from the vertical part.
-    obtain ⟨ε, hε, M, hMo, hM, hpM, hB⟩ := exists_box hj
+    obtain ⟨ε, hε, M, hMo, hM, hpM, hB⟩ := exists_box
       (inter_mem (isClosed_closure.isOpen_compl.mem_nhds hcl) (hU.isOpen.mem_nhds hp.1))
     have hBn := box_mem_nhds hε hMo hpM
     exact ⟨_, hBn, .inl (subset_rightPart (isPreconnected_box hj ordConnected_Ioo hM)
       (hB.trans inter_subset_right)
       (disjoint_left.2 fun q hq hqV ↦ (hB hq).1 (subset_closure hqV)) (mem_of_mem_nhds hBn) hp)⟩
-  obtain ⟨ε, hε, M, hMo, hM, hpM, hB⟩ := exists_box hj (hU.isOpen.mem_nhds hp.1)
+  obtain ⟨ε, hε, M, hMo, hM, hpM, hB⟩ := exists_box (hU.isOpen.mem_nhds hp.1)
   obtain ⟨r, hr, hrV⟩ := mem_closure_iff_nhds.1 hcl _ (box_mem_nhds hε hMo hpM)
   have hrp := hU.fst_lt_of_mem_box hj hε hMo hM hB hpM hp hcl hr hrV
   refine ⟨_, box_mem_nhds (sub_pos.2 hrp) hMo hpM, .inr ⟨fun q hq hqp ↦ ?_, fun q hq hpq ↦ ?_⟩⟩
