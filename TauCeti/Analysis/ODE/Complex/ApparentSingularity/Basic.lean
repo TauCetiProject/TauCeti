@@ -500,7 +500,8 @@ theorem eventually_derivWronskian_ne_zero {s : ℕ} (B : AdaptedBasis s) :
   apply hright
   rw [← hfactor, hzero, mul_zero]
 
-/-- A concrete positive radius on which the only possible Wronskian zero is the centre. -/
+/-- There is a positive radius, at most `B.radius`, on which the only possible Wronskian zero is
+the centre. -/
 theorem exists_puncturedDisc_derivWronskian_ne_zero {s : ℕ} (B : AdaptedBasis s) :
     ∃ r : ℝ, 0 < r ∧ r ≤ B.radius ∧
       ∀ z ∈ Metric.ball B.center r, z ≠ B.center →

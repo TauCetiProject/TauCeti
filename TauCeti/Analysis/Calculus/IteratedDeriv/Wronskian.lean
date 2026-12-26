@@ -63,8 +63,10 @@ of analytic functions to a family with one member fewer; see
 * `TauCeti.hasDerivAt_derivWronskian`: the derivative of the Wronskian.
 * `TauCeti.hasDerivAt_derivWronskian_of_iteratedDeriv_add_sum_eq_zero`: Abel's identity
   `W' = -c_n W` at a point where every member satisfies a linear equation of order `n + 1`.
-* `TauCeti.basis_satisfies_monicEquation_of_derivWronskian_ne_zero`: every member satisfies the
-  monic equation obtained from the Cramer coefficients at a nonsingular point.
+* `TauCeti.iteratedDeriv_add_sum_wronskianMonicCoefficient_mul_eq_zero`: every member satisfies
+  the monic equation obtained from the Cramer coefficients at a nonsingular point.
+* `TauCeti.wronskianMonicCoefficient_eq_of_iteratedDeriv_add_sum_eq_zero`: those coefficients are
+  the unique coefficients of a monic equation satisfied by the family at a nonsingular point.
 * `TauCeti.analyticAt_wronskianMatrix`, `TauCeti.analyticAt_derivWronskian`,
   `TauCeti.analyticAt_wronskianCramerNumerator`, and
   `TauCeti.analyticAt_wronskianMonicCoefficient`: the matrix, determinant, numerator, and quotient
@@ -135,7 +137,7 @@ theorem wronskianMonicCoefficient_apply (f : Fin n → 𝕜 → 𝕜) (j : Fin n
 
 /-- At a point where the Wronskian is nonzero, every member of an arbitrary family satisfies the
 monic scalar equation determined by Cramer's rule. -/
-theorem basis_satisfies_monicEquation_of_derivWronskian_ne_zero
+theorem iteratedDeriv_add_sum_wronskianMonicCoefficient_mul_eq_zero
     (f : Fin n → 𝕜 → 𝕜) (x : 𝕜) (hx : derivWronskian f x ≠ 0) (i : Fin n) :
     iteratedDeriv n (f i) x +
       ∑ j, wronskianMonicCoefficient f j x * iteratedDeriv (j : ℕ) (f i) x = 0 := by
@@ -155,7 +157,8 @@ theorem basis_satisfies_monicEquation_of_derivWronskian_ne_zero
 
 /-- Uniqueness of the coefficients of a monic scalar equation satisfied by a family with nonzero
 Wronskian. -/
-theorem wronskianMonicCoefficient_eq_of_common_solution_family (f : Fin n → 𝕜 → 𝕜) (x : 𝕜)
+theorem wronskianMonicCoefficient_eq_of_iteratedDeriv_add_sum_eq_zero
+    (f : Fin n → 𝕜 → 𝕜) (x : 𝕜)
     (hx : derivWronskian f x ≠ 0) (a : Fin n → 𝕜)
     (ha : ∀ i, iteratedDeriv n (f i) x +
       ∑ j, a j * iteratedDeriv (j : ℕ) (f i) x = 0) (j : Fin n) :
@@ -165,7 +168,7 @@ theorem wronskianMonicCoefficient_eq_of_common_solution_family (f : Fin n → �
   let b : Fin n → 𝕜 := fun i ↦ -iteratedDeriv n (f i) x
   have hc : W.mulVec c = b := by
     funext i
-    have hi := basis_satisfies_monicEquation_of_derivWronskian_ne_zero f x hx i
+    have hi := iteratedDeriv_add_sum_wronskianMonicCoefficient_mul_eq_zero f x hx i
     have hi' := eq_neg_of_add_eq_zero_right hi
     simpa [W, c, b, Matrix.mulVec, dotProduct, mul_comm] using hi'
   have ha' : W.mulVec a = b := by

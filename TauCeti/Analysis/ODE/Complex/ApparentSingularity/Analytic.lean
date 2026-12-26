@@ -17,11 +17,18 @@ import TauCeti.RingTheory.Polynomial.Pochhammer
 /-!
 # Solution space and removability at an apparent singularity
 
-This module proves that the analytic solutions on a sufficiently small punctured disc are exactly
-the constant combinations of an adapted basis.  It identifies the indicial polynomial from the
-regularized coefficients, characterizes removability by consecutive leading orders and by a
-nonzero Wronskian at the centre, proves a genuine negative-order pole for nonconsecutive orders,
-and computes the exact analytic order of the Wronskian.
+For an arbitrary analytic family whose Wronskian is nonzero off the centre of a punctured ball,
+this module proves that its constant combinations solve the associated monic equation and that
+every analytic solution is such a combination. It also proves that all Wronskian coefficients are
+removable exactly when the centre Wronskian is nonzero. The adapted-basis results specialize these
+theorems, identify the indicial polynomial, characterize removability by consecutive leading
+orders, produce a genuine negative-order pole for nonconsecutive orders, and compute the exact
+analytic order of the Wronskian.
+
+The main general results are
+`iteratedDeriv_sum_smul_add_sum_wronskianMonicCoefficient_mul_eq_zero_on_puncturedBall`,
+`exists_eqOn_sum_smul_of_derivWronskian_ne_zero`, and
+`forall_wronskianMonicCoefficient_removable_iff_derivWronskian_ne_zero`.
 -/
 
 open scoped BigOperators
@@ -33,15 +40,16 @@ public noncomputable section
 
 open TauCeti (derivWronskian)
 
-/-- Every adapted basis vector satisfies the constructed equation throughout the same punctured
-neighbourhood. -/
-theorem eventually_basis_satisfies_monicEquation {s : ℕ} (B : AdaptedBasis s) :
+/-- On a sufficiently small punctured neighbourhood of the centre, every adapted basis vector
+satisfies the monic equation with coefficients `wronskianMonicCoefficient B.basis`. -/
+theorem eventually_iteratedDeriv_add_sum_wronskianMonicCoefficient_mul_eq_zero
+    {s : ℕ} (B : AdaptedBasis s) :
     ∀ᶠ z in nhdsWithin B.center {B.center}ᶜ, ∀ i,
       iteratedDeriv s (B.basis i) z +
         ∑ j, wronskianMonicCoefficient B.basis j z * iteratedDeriv (j : ℕ) (B.basis i) z = 0 := by
   filter_upwards [eventually_derivWronskian_ne_zero B] with z hz
   exact fun i ↦
-    TauCeti.basis_satisfies_monicEquation_of_derivWronskian_ne_zero B.basis z hz i
+    TauCeti.iteratedDeriv_add_sum_wronskianMonicCoefficient_mul_eq_zero B.basis z hz i
 
 /-- A constant linear combination of a pointwise analytic finite family is analytic. -/
 theorem analyticOnNhd_sum_smul {s : ℕ} {f : Fin s → ℂ → ℂ} {U : Set ℂ}
@@ -52,9 +60,8 @@ theorem analyticOnNhd_sum_smul {s : ℕ} {f : Fin s → ℂ → ℂ} {U : Set �
   intro i _
   exact (hf i z hz).const_smul (c := c i)
 
-/-- On a punctured ball where the Wronskian of an analytic family is nonzero, the full analytic
-solution space of its Cramer equation is exactly its constant span. -/
-theorem full_solution_space_on_puncturedBall {s : ℕ} (f : Fin s → ℂ → ℂ)
+private theorem sum_smul_satisfies_and_exists_eqOn_sum_smul_of_derivWronskian_ne_zero
+    {s : ℕ} (f : Fin s → ℂ → ℂ)
     (center : ℂ) (r : ℝ) (V : Set ℂ)
     (hball : Metric.ball center r ⊆ V) (hf : ∀ i, AnalyticOnNhd ℂ (f i) V)
     (hregular : ∀ z ∈ Metric.ball center r, z ≠ center → derivWronskian f z ≠ 0) :
@@ -97,7 +104,7 @@ theorem full_solution_space_on_puncturedBall {s : ℕ} (f : Fin s → ℂ → �
     simp only [E, TauCeti.HolomorphicFunctions.extend_of (ha _) hz]
   have hB (i : Fin (n + 1)) : E.IsSolution (f i) := (hsol _).2
     ⟨fun z hz ↦ hf i z (hball hz.1),
-      fun z hz ↦ TauCeti.basis_satisfies_monicEquation_of_derivWronskian_ne_zero
+      fun z hz ↦ TauCeti.iteratedDeriv_add_sum_wronskianMonicCoefficient_mul_eq_zero
         f z (hdet z hz) i⟩
   have hcomb (c : Fin (n + 1) → ℂ) : E.IsSolution ((∑ i, c i • f i)) := by
     exact Finset.sum_induction _ E.IsSolution (fun _ _ hf hg ↦ hf.add hg)
@@ -108,13 +115,54 @@ theorem full_solution_space_on_puncturedBall {s : ℕ} (f : Fin s → ℂ → �
     hconn.isPreconnected hB hz₁ (hdet z₁ hz₁) ((hsol y).2 ⟨hy, hyeq⟩)
   exact ⟨c, hc, analyticOnNhd_sum_smul hf c⟩
 
-/-- An adapted family has such a full solution space on a sufficiently small punctured ball. -/
-theorem exists_puncturedDisc_full_solution_space {s : ℕ} (B : AdaptedBasis s) :
+/-- Every constant combination of an analytic family satisfies its Wronskian equation on a
+punctured ball where the Wronskian is nonzero. -/
+theorem iteratedDeriv_sum_smul_add_sum_wronskianMonicCoefficient_mul_eq_zero_on_puncturedBall
+    {s : ℕ} (f : Fin s → ℂ → ℂ) (center : ℂ) (r : ℝ) (V : Set ℂ)
+    (hball : Metric.ball center r ⊆ V) (hf : ∀ i, AnalyticOnNhd ℂ (f i) V)
+    (hregular : ∀ z ∈ Metric.ball center r, z ≠ center → derivWronskian f z ≠ 0) :
+    ∀ c : Fin s → ℂ, ∀ z ∈ Metric.ball center r \ {center},
+      iteratedDeriv s ((∑ i, c i • f i)) z +
+        ∑ j, wronskianMonicCoefficient f j z *
+          iteratedDeriv (j : ℕ) ((∑ i, c i • f i)) z = 0 :=
+  (sum_smul_satisfies_and_exists_eqOn_sum_smul_of_derivWronskian_ne_zero
+    f center r V hball hf hregular).1
+
+/-- Every analytic solution of a family's Wronskian equation on a punctured ball agrees there
+with a constant combination of the family. -/
+theorem exists_eqOn_sum_smul_of_derivWronskian_ne_zero
+    {s : ℕ} (f : Fin s → ℂ → ℂ) (center : ℂ) (r : ℝ) (V : Set ℂ)
+    (hball : Metric.ball center r ⊆ V) (hf : ∀ i, AnalyticOnNhd ℂ (f i) V)
+    (hregular : ∀ z ∈ Metric.ball center r, z ≠ center → derivWronskian f z ≠ 0) :
+    ∀ y : ℂ → ℂ, AnalyticOnNhd ℂ y (Metric.ball center r \ {center}) →
+      (∀ z ∈ Metric.ball center r \ {center}, iteratedDeriv s y z +
+        ∑ j, wronskianMonicCoefficient f j z * iteratedDeriv (j : ℕ) y z = 0) →
+      ∃ c : Fin s → ℂ, Set.EqOn y ((∑ i, c i • f i))
+        (Metric.ball center r \ {center}) ∧ AnalyticOnNhd ℂ ((∑ i, c i • f i)) V :=
+  (sum_smul_satisfies_and_exists_eqOn_sum_smul_of_derivWronskian_ne_zero
+    f center r V hball hf hregular).2
+
+/-- On some positive ball within an adapted basis's disc, all constant basis combinations satisfy
+the associated Wronskian equation off the centre. -/
+theorem AdaptedBasis.exists_ball_iteratedDeriv_sum_smul_add_sum_wronskianMonicCoefficient_mul_eq_zero
+    {s : ℕ} (B : AdaptedBasis s) :
     ∃ r : ℝ, 0 < r ∧ r ≤ B.radius ∧
-      (∀ c : Fin s → ℂ, ∀ z ∈ Metric.ball B.center r \ {B.center},
+      ∀ c : Fin s → ℂ, ∀ z ∈ Metric.ball B.center r \ {B.center},
         iteratedDeriv s ((∑ i, c i • B.basis i)) z +
           ∑ j, wronskianMonicCoefficient B.basis j z *
-            iteratedDeriv (j : ℕ) ((∑ i, c i • B.basis i)) z = 0) ∧
+            iteratedDeriv (j : ℕ) ((∑ i, c i • B.basis i)) z = 0 := by
+  obtain ⟨r, hr, hrB, hregular⟩ := exists_puncturedDisc_derivWronskian_ne_zero B
+  refine ⟨r, hr, hrB, ?_⟩
+  exact iteratedDeriv_sum_smul_add_sum_wronskianMonicCoefficient_mul_eq_zero_on_puncturedBall
+    B.basis B.center r
+    (Metric.ball B.center B.radius) (Metric.ball_subset_ball hrB)
+    (fun i ↦ B.analyticOnNhd_ball i) hregular
+
+/-- On some positive ball within an adapted basis's disc, every analytic solution of its
+Wronskian equation agrees off the centre with a constant basis combination. -/
+theorem AdaptedBasis.exists_ball_forall_exists_eqOn_sum_smul_of_iteratedDeriv_add_sum_eq_zero
+    {s : ℕ} (B : AdaptedBasis s) :
+    ∃ r : ℝ, 0 < r ∧ r ≤ B.radius ∧
       ∀ f : ℂ → ℂ, AnalyticOnNhd ℂ f (Metric.ball B.center r \ {B.center}) →
         (∀ z ∈ Metric.ball B.center r \ {B.center}, iteratedDeriv s f z +
           ∑ j, wronskianMonicCoefficient B.basis j z * iteratedDeriv (j : ℕ) f z = 0) →
@@ -123,7 +171,7 @@ theorem exists_puncturedDisc_full_solution_space {s : ℕ} (B : AdaptedBasis s) 
           AnalyticOnNhd ℂ ((∑ i, c i • B.basis i)) (Metric.ball B.center B.radius) := by
   obtain ⟨r, hr, hrB, hregular⟩ := exists_puncturedDisc_derivWronskian_ne_zero B
   refine ⟨r, hr, hrB, ?_⟩
-  exact full_solution_space_on_puncturedBall B.basis B.center r
+  exact exists_eqOn_sum_smul_of_derivWronskian_ne_zero B.basis B.center r
     (Metric.ball B.center B.radius) (Metric.ball_subset_ball hrB)
     (fun i ↦ B.analyticOnNhd_ball i) hregular
 
@@ -463,7 +511,7 @@ private theorem derivWronskian_ne_zero_of_forall_wronskianMonicCoefficient_remov
       -logDeriv (derivWronskian f) := by
     filter_upwards [hpunct, hf_eventually.filter_mono nhdsWithin_le_nhds] with z hWz hfz
     have heq := fun i ↦
-      TauCeti.basis_satisfies_monicEquation_of_derivWronskian_ne_zero f z hWz i
+      TauCeti.iteratedDeriv_add_sum_wronskianMonicCoefficient_mul_eq_zero f z hWz i
     have hderiv := TauCeti.hasDerivAt_derivWronskian_of_iteratedDeriv_add_sum_eq_zero
       (f := f) (x := z) (c := fun j ↦ wronskianMonicCoefficient f j z)
       (fun i k _ ↦ by simpa only [iteratedDeriv_eq_iterate] using
