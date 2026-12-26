@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.LinearAlgebra.Semisimple
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
+import TauCeti.LinearAlgebra.Eigenspace.Split.Complex
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.InjOn
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
@@ -38,6 +41,10 @@ exponential-growth hypothesis used here to obtain finite lower support is an add
 ## Main declarations
 
 * `TauCeti.SemisimpleCuspData`: diagonal monodromy in product coordinates with normalized shifts.
+* `TauCeti.SemisimpleCuspData.ofBasis`: constructs finite cusp data from an eigenvector basis.
+* `TauCeti.SemisimpleCuspData.exists_of_isSemisimple`: prescribed positive width and monodromy
+  admit cusp data for a finite-dimensional semisimple complex automorphism.
+* `TauCeti.SemisimpleCuspData.monodromy_eigenbasis_symm_single`: coordinate eigenvectors.
 * `TauCeti.SemisimpleCuspData.shift_eq_iff`: the normalized shift is determined by its eigenvalue.
 * `TauCeti.SemisimpleCuspData.periodic_exponentGauge_component`: the actual monodromy cancellation.
 * `TauCeti.SemisimpleCuspData.meromorphicAt_cuspFunction_exponentGauge_component`:
@@ -84,6 +91,61 @@ structure SemisimpleCuspData (ι V : Type*) [AddCommGroup V] [Module ℂ V] wher
 namespace SemisimpleCuspData
 
 variable {ι V : Type*} [AddCommGroup V] [Module ℂ V] (D : SemisimpleCuspData ι V)
+
+/-- Construct cusp data from a finite eigenvector basis and normalized shifts. -/
+def ofBasis [Finite ι] (w : ℝ) (hw : 0 < w) (M : V ≃ₗ[ℂ] V)
+    (b : Module.Basis ι ℂ V) (r : ι → ℂ)
+    (hr : ∀ j, (r j).re ∈ Ico 0 1)
+    (hb : ∀ j, M (b j) = Complex.exp (2 * Real.pi * Complex.I * r j) • b j) :
+    SemisimpleCuspData ι V where
+  width := w
+  width_pos := hw
+  monodromy := M
+  eigenbasis := b.equivFun
+  shift := r
+  shift_re_nonneg j := (hr j).1
+  shift_re_lt_one j := (hr j).2
+  eigenbasis_monodromy v j := by
+    classical
+    let := Fintype.ofFinite ι
+    rw [← b.sum_equivFun v]
+    simp only [map_sum, map_smul, hb, smul_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+    simp [Module.Basis.equivFun_self, mul_comm]
+
+/-- The basis constructor preserves the prescribed cusp width. -/
+@[simp] theorem ofBasis_width [Finite ι] (w : ℝ) (hw : 0 < w) (M : V ≃ₗ[ℂ] V)
+    (b : Module.Basis ι ℂ V) (r : ι → ℂ) (hr : ∀ j, (r j).re ∈ Ico 0 1)
+    (hb : ∀ j, M (b j) = Complex.exp (2 * Real.pi * Complex.I * r j) • b j) :
+    (ofBasis w hw M b r hr hb).width = w := rfl
+
+/-- The basis constructor preserves the prescribed monodromy. -/
+@[simp] theorem ofBasis_monodromy [Finite ι] (w : ℝ) (hw : 0 < w) (M : V ≃ₗ[ℂ] V)
+    (b : Module.Basis ι ℂ V) (r : ι → ℂ) (hr : ∀ j, (r j).re ∈ Ico 0 1)
+    (hb : ∀ j, M (b j) = Complex.exp (2 * Real.pi * Complex.I * r j) • b j) :
+    (ofBasis w hw M b r hr hb).monodromy = M := rfl
+
+/-- The basis constructor uses the supplied coordinates. -/
+@[simp] theorem ofBasis_eigenbasis [Finite ι] (w : ℝ) (hw : 0 < w) (M : V ≃ₗ[ℂ] V)
+    (b : Module.Basis ι ℂ V) (r : ι → ℂ) (hr : ∀ j, (r j).re ∈ Ico 0 1)
+    (hb : ∀ j, M (b j) = Complex.exp (2 * Real.pi * Complex.I * r j) • b j) :
+    (ofBasis w hw M b r hr hb).eigenbasis = b.equivFun := rfl
+
+/-- The basis constructor preserves the supplied normalized shifts. -/
+@[simp] theorem ofBasis_shift [Finite ι] (w : ℝ) (hw : 0 < w) (M : V ≃ₗ[ℂ] V)
+    (b : Module.Basis ι ℂ V) (r : ι → ℂ) (hr : ∀ j, (r j).re ∈ Ico 0 1)
+    (hb : ∀ j, M (b j) = Complex.exp (2 * Real.pi * Complex.I * r j) • b j) :
+    (ofBasis w hw M b r hr hb).shift = r := rfl
+
+/-- Every finite-dimensional semisimple complex automorphism admits cusp data at a prescribed
+positive width. This packages the normalized eigenbasis supplied by
+`Module.End.exists_basis_apply_eq_exp_smul_iff`. -/
+theorem exists_of_isSemisimple [FiniteDimensional ℂ V] (w : ℝ) (hw : 0 < w)
+    (M : V ≃ₗ[ℂ] V) (hM : Module.End.IsSemisimple M.toLinearMap) :
+    ∃ D : SemisimpleCuspData (Fin (Module.finrank ℂ V)) V,
+      D.width = w ∧ D.monodromy = M := by
+  obtain ⟨b, r, hr, hb⟩ := Module.End.exists_basis_apply_eq_exp_smul_iff.mpr
+    ⟨(Module.End.isUnit_iff _).2 M.bijective, hM⟩
+  exact ⟨ofBasis w hw M b r hr hb, rfl, rfl⟩
 
 /-- A normalized candidate equals the stored shift exactly when it gives the same eigenvalue. -/
 theorem shift_eq_iff (j : ι) {s : ℂ} (h₀ : 0 ≤ s.re) (h₁ : s.re < 1) :
