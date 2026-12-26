@@ -31,6 +31,8 @@ tower over level `K₀`.
 
 * The action of `TauCeti.ContinuousAut G` on `TauCeti.CompactOpenSubgroup G` by images, with
   `TauCeti.ContinuousAut.smul_compactOpenSubgroup_toSubgroup` computing the underlying subgroup.
+* `TauCeti.CompactOpenSubgroup.conjEquivalence`: the automorphism `U ↦ g⁻¹ U g` of the refinement
+  index, regarded as a category with an arrow `U ⟶ V` for each inclusion `U ≤ V`.
 
 ## Main results
 
@@ -38,6 +40,9 @@ tower over level `K₀`.
   subgroup is Mathlib's pointwise conjugation `ConjAct.toConjAct g • U` of the underlying subgroup.
 * `TauCeti.ContinuousAut.conj_smul_compactOpenSubgroup_eq_self_iff_mem_normalizer`: conjugation
   by `g` fixes a compact open subgroup exactly when `g` normalizes it.
+* `TauCeti.CompactOpenSubgroup.conjEquivalence_functor_one`,
+  `TauCeti.CompactOpenSubgroup.conjEquivalence_functor_comp`: conjugation by `1` is the identity
+  functor, and conjugation by `g` followed by conjugation by `h` is conjugation by `g * h`.
 * `TauCeti.CompactOpenSubgroup.conj_smul_mapOpenSubgroup_eq_self`: the image in `G` of an open
   normal subgroup of a compact open `K₀` is normalized by `K₀`.
 * `TauCeti.CompactOpenSubgroup.exists_le_conj_smul_eq`: every open subgroup contains a compact
@@ -56,7 +61,7 @@ tower over level `K₀`.
 
 public section
 
-open Filter Topology
+open CategoryTheory Filter Topology
 open scoped Pointwise
 
 namespace TauCeti
@@ -158,6 +163,61 @@ end Conj
 end ContinuousAut
 
 namespace CompactOpenSubgroup
+
+/-! ### Conjugation as an automorphism of the index category -/
+
+section ConjEquivalence
+
+variable [SeparatelyContinuousMul G]
+
+/-- **Conjugation of levels.** The automorphism `U ↦ g⁻¹ U g` of the category of compact open
+subgroups of `G`, in which there is an arrow `U ⟶ V` exactly when `U ≤ V`. -/
+def conjEquivalence (g : G) : CompactOpenSubgroup G ≌ CompactOpenSubgroup G :=
+  (ContinuousAut.conj g⁻¹).compactOpenSubgroupOrderIso.equivalence
+
+/-- Conjugation by `g` sends the level `U` to `g⁻¹ U g`, the image of `U` under the inner
+automorphism `x ↦ g⁻¹ x g`. -/
+theorem conjEquivalence_functor_obj (g : G) (U : CompactOpenSubgroup G) :
+    (conjEquivalence g).functor.obj U = ContinuousAut.conj g⁻¹ • U :=
+  (ContinuousAut.smul_compactOpenSubgroup_def _ U).symm
+
+/-- An element `x` lies in the level `g⁻¹ U g` exactly when `g x g⁻¹` lies in `U`. -/
+@[simp]
+theorem mem_conjEquivalence_functor_obj {g x : G} {U : CompactOpenSubgroup G} :
+    x ∈ (conjEquivalence g).functor.obj U ↔ g * x * g⁻¹ ∈ U := by
+  rw [conjEquivalence_functor_obj, ContinuousAut.mem_conj_smul_compactOpenSubgroup_iff, inv_inv]
+
+/-- The conjugate `g⁻¹ x g` lies in the level `g⁻¹ U g` exactly when `x` lies in `U`. -/
+theorem inv_mul_mul_mem_conjEquivalence_functor_obj {g x : G} {U : CompactOpenSubgroup G} :
+    g⁻¹ * x * g ∈ (conjEquivalence g).functor.obj U ↔ x ∈ U := by
+  simp [mul_assoc]
+
+/-- The inverse of conjugation by `g` is conjugation by `g⁻¹`. -/
+@[simp]
+theorem conjEquivalence_inverse (g : G) :
+    (conjEquivalence g).inverse = (conjEquivalence g⁻¹).functor := by
+  refine CategoryTheory.Functor.ext (fun U ↦ CompactOpenSubgroup.ext fun x ↦ ?_) fun _ _ _ ↦
+    Subsingleton.elim _ _
+  rw [mem_conjEquivalence_functor_obj, conjEquivalence, OrderIso.equivalence_inverse,
+    Monotone.functor_obj, ContinuousMulEquiv.mem_compactOpenSubgroupOrderIso_symm,
+    ContinuousAut.conj_apply]
+
+/-- Conjugation by `1` is the identity on levels and on inclusions. -/
+@[simp]
+theorem conjEquivalence_functor_one :
+    (conjEquivalence (1 : G)).functor = 𝟭 (CompactOpenSubgroup G) :=
+  CategoryTheory.Functor.ext (fun U ↦ by simp [conjEquivalence_functor_obj]) fun _ _ _ ↦
+    Subsingleton.elim _ _
+
+/-- Conjugation by `g` followed by conjugation by `h` is conjugation by `g * h`, on levels and on
+inclusions. -/
+@[simp]
+theorem conjEquivalence_functor_comp (g h : G) :
+    (conjEquivalence g).functor ⋙ (conjEquivalence h).functor = (conjEquivalence (g * h)).functor :=
+  CategoryTheory.Functor.ext (fun U ↦ by simp [conjEquivalence_functor_obj, smul_smul])
+    fun _ _ _ ↦ Subsingleton.elim _ _
+
+end ConjEquivalence
 
 /-! ### Normal bases below a level -/
 
