@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Instability
 public import TauCeti.AlgebraicGeometry.VectorBundle.Iwahori.Twist
 import TauCeti.AlgebraicGeometry.VectorBundle.Iwahori.Degree
 import TauCeti.Data.Finset.Basic
-import TauCeti.Data.Finsupp.Single
 import TauCeti.LinearAlgebra.Projectivization.Basic
 import TauCeti.Order.Lattice.Submodular
 
@@ -108,8 +107,8 @@ end Line
 
 section Step
 
-variable (k : Type u) [Field k] [X.Over (Spec (.of k))] [X.IsCurveOver k] [IsNormalScheme X] (E :
-IwahoriBundle D 2)
+variable (k : Type u) [Field k] [X.Over (Spec (.of k))] [X.IsCurveOver k] [IsNormalScheme X]
+  (E : IwahoriBundle D 2)
 
 /-- A step at a rational point changes `deg M - deg (E(d) / M)`, for the line subbundle `M` given by
 a line of the generic fiber, by one. -/
@@ -174,8 +173,8 @@ theorem halfTwist_empty (E : IwahoriBundle D 2) :
 
 section HalfTwist
 
-variable (k : Type u) [Field k] [X.Over (Spec (.of k))] [X.IsCurveOver k] [IsNormalScheme X] (E :
-IwahoriBundle D 2)
+variable (k : Type u) [Field k] [X.Over (Spec (.of k))] [X.IsCurveOver k] [IsNormalScheme X]
+  (E : IwahoriBundle D 2)
 
 /-- The inequality `0 ≤ ∑ i ∈ S, single i 1`, as a morphism. -/
 private def zeroHom (S : Finset σ) : (0 : σ →₀ ℤ) ⟶ ∑ i ∈ S, Finsupp.single i 1 :=
@@ -184,7 +183,7 @@ private def zeroHom (S : Finset σ) : (0 : σ →₀ ℤ) ⟶ ∑ i ∈ S, Finsu
 /-- The inequality `∑ i ∈ S, single i 1 ≤ ∑ i ∈ T, single i 1` for `S ⊆ T`, as a morphism. -/
 private def homOfSubset {S T : Finset σ} (h : S ⊆ T) :
     ∑ i ∈ S, Finsupp.single i (1 : ℤ) ⟶ ∑ i ∈ T, Finsupp.single i 1 :=
-  homOfLE (Finsupp.monotone_sum_single_one h)
+  homOfLE (Finset.sum_mono_set_of_nonneg (fun _ ↦ Finsupp.single_nonneg.mpr zero_le_one) h)
 
 /-- For a line `L` of the generic fiber of `E(0)`, the value of `deg M - deg (E(D_S / 2) / M)` for
 the line subbundle `M` of `E(D_S / 2)` corresponding to `L`, as a function of `S`. -/
@@ -428,8 +427,8 @@ end InstabilityIndex
 
 section Index
 
-variable {k : Type u} [Field k] [X.Over (Spec (.of k))] [X.IsCurveOver k] [IsNormalScheme X] {E :
-IwahoriBundle D 2} [Fintype σ]
+variable {k : Type u} [Field k] [X.Over (Spec (.of k))] [X.IsCurveOver k] [IsNormalScheme X]
+  {E : IwahoriBundle D 2} [Fintype σ]
 
 /-- The instability index `κ(E) = (D, N)` of a *purely unstable* Iwahori bundle `E` of rank two,
 that is, one whose parabolic instability `N` is positive: `D` is the set of level points with `inst
