@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ParabolicFundamentalModes.Core
 public import TauCeti.Analysis.Matrix.Exponential.Nilpotent
+import TauCeti.Analysis.Matrix.Exponential.Diagonal
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 
 /-!
@@ -52,7 +53,13 @@ theorem modeExp_exponentBlock_eq (β : ℂ) (N : Block ι) (ell : ℕ) (c y : �
     ext i j
     simp only [Matrix.smul_apply, Complex.real_smul, smul_eq_mul]
   rw [modeExp_def, hsmul, exponentBlock]
-  exact Matrix.exp_smul_scalar_add_of_pow_eq_zero β N ell _ hN
+  let z : ℂ := ((c * y : ℝ) : ℂ)
+  have hscalar : z • Matrix.scalar ι β = Matrix.scalar ι (z * β) := by
+    simp only [Matrix.scalar_apply, ← Matrix.diagonal_smul, Pi.smul_def, smul_eq_mul]
+  rw [smul_add, Matrix.exp_add_of_commute _ _
+      (((Matrix.scalar_commute β (fun r ↦ Commute.all _ r) N).smul_left z).smul_right z),
+    hscalar, Matrix.exp_scalar, ← Complex.exp_eq_exp_ℂ,
+    ← Matrix.expSeries_eq_exp N ell z hN, smul_mul_assoc, Matrix.one_mul, mul_comm]
 
 /-- At positive height, each kernel entry is a finite sum of powers times the same exponential. -/
 theorem reductionKernel_exponentBlock_apply_eq_sum (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ) {t : ℝ}
