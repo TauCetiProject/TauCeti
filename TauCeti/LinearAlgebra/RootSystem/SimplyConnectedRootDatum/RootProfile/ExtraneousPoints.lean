@@ -59,15 +59,6 @@ public section
 
 namespace TauCeti.DynkinType
 
-/-- The highest-root coefficients `(2, 3, 4, 2)` of F₄ bound the support of a profile. -/
-private theorem adjointRootProfile_F4_eq_zero_of_bound_lt_abs (ht : F4.Valid)
-    (a : Fin 4 → ℤ) {m : ℤ} (hm : (∑ i, |a i| * ![2, 3, 4, 2] i) < |m|) :
-    F4.adjointRootProfile ht a m = 0 := by
-  have hb (k : Fin 48) (i : Fin 4) : F4.simpleRootCoefficients ht k i ≤ ![2, 3, 4, 2] i := by
-    rw [simpleRootCoefficients_F4]
-    decide +revert
-  exact F4.adjointRootProfile_eq_zero_of_bound_lt_abs ht hb a hm
-
 /-- **F₄, orbit B₃.** The profile of the labels `[2, 0, 1, 1]` of `2x` and that of the labels `[2,
 2, 2, -6]` of `h` agree above degree `8`, where they are `2` and `1`. -/
 theorem adjointRootProfile_F4_B3 (ht : F4.Valid) :
@@ -83,7 +74,7 @@ theorem adjointRootProfile_F4_B3 (ht : F4.Valid) :
 
 /-- **F₄, orbit Ã₁ + A₁.** The profile of the labels `[1, 0, 0, 1]` of `2x` and that of the labels
 `[2, -1, -1, 2]` of `h` agree above degree `4`, where they are `1` and `0`. -/
-theorem adjointRootProfile_F4_A1_A1 (ht : F4.Valid) :
+theorem adjointRootProfile_F4_A1tilde_A1 (ht : F4.Valid) :
     (∀ m : ℤ, 4 < m → F4.adjointRootProfile ht ![1, 0, 0, 1] m =
       F4.adjointRootProfile ht ![2, -1, -1, 2] m) ∧
     F4.adjointRootProfile ht ![1, 0, 0, 1] 4 = 1 ∧

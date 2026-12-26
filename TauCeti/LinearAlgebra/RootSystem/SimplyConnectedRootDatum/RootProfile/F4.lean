@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootProfile.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.Coefficient
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootProfile.Bounds
 
 /-!
 # Adjoint root profiles in type F₄
@@ -18,6 +19,9 @@ without imposing the necessary inequalities on the graded multiplicities of a tr
 
 The profile formula and separation proof follow the G₂ formalizations
 `adjointRootProfile_G2_apply` and `adjointRootProfile_G2_injective`.
+
+The highest-root coefficients `(2, 3, 4, 2)` bound the support of the profile of any integral
+labels, including negative ones.
 
 ## References
 
@@ -38,6 +42,17 @@ theorem adjointRootProfile_F4_apply (ht : F4.Valid) (a : Fin 4 → ℤ) (m : ℤ
         ∑ i, f4SignedCoefficients f4RootCoefficients k i * a i = m).card := by
   simpa +instances only [rank, numRoots, simpleRootCoefficients_F4] using
     F4.adjointRootProfile_apply ht a m
+
+/-- The absolute-value weighting of the highest-root coefficients `(2, 3, 4, 2)` bounds the
+support, including for negative integral labels. -/
+theorem adjointRootProfile_F4_eq_zero_of_bound_lt_abs (ht : F4.Valid)
+    (a : Fin 4 → ℤ) {m : ℤ} (hm : (∑ i, |a i| * ![2, 3, 4, 2] i) < |m|) :
+    F4.adjointRootProfile ht a m = 0 := by
+  have hb (k : Fin 48) (i : Fin 4) : F4.simpleRootCoefficients ht k i ≤ ![2, 3, 4, 2] i := by
+    rw [simpleRootCoefficients_F4, f4SignedCoefficients_apply]
+    simp only [f4RootCoefficients_apply]
+    decide +revert
+  exact F4.adjointRootProfile_eq_zero_of_bound_lt_abs ht hb a hm
 
 /-- In F₄ the adjoint root profile separates all diagrams with labels `0`, `1`, `2`, without
 needing the extra inequalities satisfied by characteristics of triples. -/

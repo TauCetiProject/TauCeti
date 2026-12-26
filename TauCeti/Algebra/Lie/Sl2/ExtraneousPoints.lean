@@ -10,8 +10,7 @@ public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
 public import TauCeti.Algebra.Lie.Presentation.Serre
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootProfile.Basic
 import TauCeti.Algebra.Lie.Presentation.Serre.Killing
-import TauCeti.Algebra.Lie.Sl2.JacobsonMorozov
-import TauCeti.Algebra.Lie.Sl2.Principal
+import TauCeti.Algebra.Lie.Sl2.RootProfile
 import TauCeti.Algebra.Lie.Weights.Eigenspace
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootProfile.ExtraneousPoints
 
@@ -30,7 +29,7 @@ largest `i₀` with `n_x(i₀) ≠ n_{h/2}(i₀)`, and that `n_x(i₀) > n_{h/2}
 | type | orbit | `i₀` | `n_x(i₀)` | `n_{h/2}(i₀)` | theorem |
 |---|---|---|---|---|---|
 | F₄ | B₃ | 8 | 2 | 1 | `TauCeti.finrank_eigenspace_ad_F4_B3` |
-| F₄ | Ã₁ + A₁ | 4 | 1 | 0 | `TauCeti.finrank_eigenspace_ad_F4_A1_A1` |
+| F₄ | Ã₁ + A₁ | 4 | 1 | 0 | `TauCeti.finrank_eigenspace_ad_F4_A1tilde_A1` |
 | E₇ | D₅(a₁) + A₁ | 9 | 1 | 0 | `TauCeti.finrank_eigenspace_ad_E7_D5a1_A1` |
 | E₈ | D₆ | 16 | 2 | 1 | `TauCeti.finrank_eigenspace_ad_E8_D6` |
 | E₈ | A₆ | 13 | 1 | 0 | `TauCeti.finrank_eigenspace_ad_E8_A6` |
@@ -60,8 +59,8 @@ conjugate too.
 **The computation.** The neutral element built from the representative is an integral combination of
 simple coroots, so the values of the simple roots at it are read off the Cartan matrix. The
 multiplicities are then an adjoint root profile
-(`RootPairing.Base.finrank_ad_eigenspace_eq_adjointRootProfile`), and the comparison is the root
-count of
+(`TauCeti.finrank_eigenspace_ad_eq_adjointRootProfile_of_e_mem_orbit`), and the comparison is the
+root count of
 `TauCeti/LinearAlgebra/RootSystem/SimplyConnectedRootDatum/RootProfile/ExtraneousPoints.lean`.
 
 The extraneous point enters through the values of the simple roots at `2x`, taken from the source,
@@ -72,8 +71,6 @@ of the orbit is not used and not proved here.
 
 ## Main results
 
-* `TauCeti.finrank_eigenspace_ad_eq_adjointRootProfile_of_e_mem_orbit_sum`: the adjoint weight
-  multiplicities of a triple whose nilpositive element is regular in a standard Levi subalgebra.
 * `TauCeti.IsSerreSystem.isSl2TripleOrZero_D5a1_A1`: the triple of type D₅(a₁) + A₁ in E₇.
 * The seven comparisons of the table.
 
@@ -129,85 +126,21 @@ theorem IsSerreSystem.isSl2TripleOrZero_D5a1_A1 {R L : Type*} [CommRing R] [LieR
   · simp [hHFF, hs.lie_H_F, CartanMatrix.E]
     module
 
-/-! ### Neutral elements of named orbits and their adjoint profiles -/
+/-! ### From root profiles to eigenspaces -/
 
 variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L] [LieAlgebra ℚ L]
   [FiniteDimensional K L] [IsKilling K L]
   {H : LieSubalgebra K L} [H.IsCartanSubalgebra] [IsTriangularizable K H L]
   {b : (rootSystem H).Base}
 
-section Orbit
-
-variable {t : DynkinType} (ht : t.Valid) (σ : b.support ≃ Fin t.rank)
-  (hσ : ∀ i j, b.cartanMatrix i j = t.cartanMatrix (σ i) (σ j))
-  {ι : Type*} [Fintype ι] {ν : ι → Fin t.rank} {c : ι → ℤ} {a : Fin t.rank → ℤ}
-  (ha : ∀ i, ∑ k, c k * t.cartanMatrix i (ν k) = a i)
-
-include hσ ha in
-omit [LieAlgebra ℚ L] in
-/-- The values of the simple roots at an integral combination of simple coroots are read off the
-Cartan matrix. -/
-theorem root_apply_sum_smul_coroot (i : b.support) :
-    ((i : H.root) : Weight K H L) (∑ k, (c k : K) • (rootSystem H).coroot (σ.symm (ν k))) =
-      (a (σ i) : K) := by
-  have h (k : ι) : ((i : H.root) : Weight K H L) (coroot ((σ.symm (ν k) : H.root) :
-      Weight K H L)) = (t.cartanMatrix (σ i) (ν k) : K) := by
-    rw [← cartanMatrix_eq_apply_coroot b, hσ, Equiv.apply_symm_apply]
-  rw [← ha, ← Weight.toLinear_apply]
-  simp [h]
-
-include ht hσ ha in
-/-- **The adjoint multiplicities of an orbit with a known triple.** Suppose that `e₀` is the raising
-element of a triple whose neutral element is the combination of simple coroots with coefficients
-`c`, on which the simple roots take the values `a`. Then for every `sl₂` triple `(h, e, f)` with `e`
-in the `Int(L)`-orbit of `e₀`, the multiplicities of `ad h` are the adjoint root profile of `a`. -/
-theorem finrank_eigenspace_ad_eq_adjointRootProfile_of_e_mem_orbit {e₀ f₀ h e f : L}
-    (T₀ : IsSl2TripleOrZero
-      ((∑ k, (c k : K) • (rootSystem H).coroot (σ.symm (ν k)) : H) : L) e₀ f₀)
-    (T : IsSl2Triple h e f) (he : e ∈ MulAction.orbit (intLieAlgebra K L) e₀) (m : ℤ) :
-    finrank K ((ad K L h).eigenspace (m : K)) = t.adjointRootProfile ht a m := by
-  -- `h₀ = 0` would give `e₀ = 0`, hence `e = 0`
-  have h0 : ((∑ k, (c k : K) • (rootSystem H).coroot (σ.symm (ν k)) : H) : L) ≠ 0 := fun h0 ↦ by
-    have := HasUniqueDiv.of_isTorsionFree K L
-    obtain ⟨g, rfl⟩ := he
-    exact T.e_ne_zero (by simp [T₀.e_eq_zero_iff.mpr h0])
-  rw [(T₀.isSl2Triple h0).finrank_eigenspace_ad_eq_of_e_mem_orbit T he]
-  exact b.finrank_ad_eigenspace_eq_adjointRootProfile ht σ hσ _ a
-    (root_apply_sum_smul_coroot σ hσ ha) m
-
-include ht hσ ha in
-/-- **The adjoint multiplicities of the regular nilpotent orbit of a standard Levi subalgebra.** Let
-`ν` list distinct simple roots, let `c` be the coefficients of a combination of their coroots at
-which each of them takes the value `2`, and let `a` be the values of all simple roots at it. If the
-nilpositive element of an `sl₂` triple `(h, e, f)` is conjugate to a sum of nonzero root vectors for
-the simple roots listed by `ν`, then the multiplicities of `ad h` are the adjoint root profile of
-`a`. -/
-theorem finrank_eigenspace_ad_eq_adjointRootProfile_of_e_mem_orbit_sum
-    (hν : Function.Injective ν) (h2 : ∀ k, a (ν k) = 2) {x : ι → L}
-    (hx : ∀ k, x k ∈ rootSpace H ((σ.symm (ν k) : H.root) : Weight K H L)) (hx0 : ∀ k, x k ≠ 0)
-    {h e f : L} (T : IsSl2Triple h e f)
-    (he : e ∈ MulAction.orbit (intLieAlgebra K L) (∑ k, x k)) (m : ℤ) :
-    finrank K ((ad K L h).eigenspace (m : K)) = t.adjointRootProfile ht a m := by
-  -- the empty sum is not conjugate to a nilpositive element
-  have : Nonempty ι := by
-    by_contra hι
-    rw [not_nonempty_iff] at hι
-    obtain ⟨g, rfl⟩ := he
-    exact T.e_ne_zero (by simp)
-  have h2' (k : ι) : ((σ.symm (ν k) : H.root) : Weight K H L)
-      (∑ k, (c k : K) • (rootSystem H).coroot (σ.symm (ν k))) = 2 := by
-    rw [root_apply_sum_smul_coroot σ hσ ha, Equiv.apply_symm_apply, h2, Int.cast_ofNat]
-  obtain ⟨f₀, -, T₀⟩ := exists_mem_negativeNilradical_isSl2Triple_sum
-    (σ.symm.injective.comp hν) h2' rfl hx hx0
-  exact finrank_eigenspace_ad_eq_adjointRootProfile_of_e_mem_orbit ht σ hσ ha T₀.isSl2TripleOrZero
-    T he m
-
-include ht hσ in
 omit [LieAlgebra ℚ L] in
 /-- A comparison of two adjoint root profiles, read as a comparison of the eigenspaces of `ad z` for
 a Cartan element `z` with the first labels and of `ad h` for an element `h` whose multiplicities are
 the second profile. -/
-private theorem comparison_of_adjointRootProfile {h : L} {z : H} {a a' : Fin t.rank → ℤ}
+private theorem comparison_of_adjointRootProfile {t : DynkinType} (ht : t.Valid)
+    (σ : b.support ≃ Fin t.rank)
+    (hσ : ∀ i j, b.cartanMatrix i j = t.cartanMatrix (σ i) (σ j)) {h : L} {z : H}
+    {a a' : Fin t.rank → ℤ}
     (hz : ∀ i : b.support, ((i : H.root) : Weight K H L) z = (a' (σ i) : K))
     (hh : ∀ m : ℤ, finrank K ((ad K L h).eigenspace (m : K)) = t.adjointRootProfile ht a m)
     {i₀ : ℤ} {μ : K} (hμ : (i₀ : K) = μ) {r s : ℕ}
@@ -219,8 +152,6 @@ private theorem comparison_of_adjointRootProfile {h : L} {z : H} {a a' : Fin t.r
     finrank K ((ad K L h).eigenspace μ) = s := by
   subst hμ
   simpa only [b.finrank_ad_eigenspace_eq_adjointRootProfile ht σ hσ z a' hz, hh] using hP
-
-end Orbit
 
 /-! ### The comparisons
 
@@ -262,7 +193,7 @@ is conjugate to a sum of nonzero root vectors for the simple roots `α₁, α₄
 regular nilpotent element of the standard Levi subalgebra of type Ã₁ + A₁. If the simple roots
 take the values `1, 0, 0, 1` at `z = 2x`, then `ad z` and `ad h` have the same multiplicities
 above `4`, and at `4` the multiplicities `1` and `0`. -/
-theorem finrank_eigenspace_ad_F4_A1_A1 (T : IsSl2Triple h e f)
+theorem finrank_eigenspace_ad_F4_A1tilde_A1 (T : IsSl2Triple h e f)
     (he : e ∈ MulAction.orbit (intLieAlgebra K L) (x 0 + x 3))
     (hz : ∀ i : b.support, (i : Weight K H L) z = (![1, 0, 0, 1] (σ i) : ℤ)) :
     (∀ m : ℤ, 4 < m → finrank K ((ad K L (z : L)).eigenspace (m : K)) =
@@ -277,7 +208,7 @@ theorem finrank_eigenspace_ad_F4_A1_A1 (T : IsSl2Triple h e f)
     (fun _ ↦ hx _) (fun _ ↦ hx0 _) T
     (by simpa [Fin.sum_univ_succ, add_assoc] using he)
   exact comparison_of_adjointRootProfile _ σ hσ hz hh (Int.cast_ofNat _)
-    (DynkinType.adjointRootProfile_F4_A1_A1 _)
+    (DynkinType.adjointRootProfile_F4_A1tilde_A1 _)
 
 end F4
 
