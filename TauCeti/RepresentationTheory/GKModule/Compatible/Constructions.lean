@@ -7,8 +7,10 @@ module
 
 public import TauCeti.RepresentationTheory.GKModule.Compatible
 public import TauCeti.RepresentationTheory.GKModule.Hom
+public import TauCeti.RepresentationTheory.GKModule.Tensor
 public import TauCeti.RepresentationTheory.GKModule.Twist
 import TauCeti.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
 # Constructions on compatible `(𝔤, K)`-modules
@@ -30,6 +32,7 @@ the differential of `χ` has to vanish.
   one.
 * `TauCeti.GKModule.IsCompatible.submodule`, `TauCeti.GKModule.IsCompatible.quotient`,
   `TauCeti.GKModule.IsCompatible.directSum`: submodules, quotients and direct sums.
+* `TauCeti.GKModule.IsCompatible.tensor`: tensor products with the diagonal action.
 * `TauCeti.GKModule.IsCompatible.charTwist`,
   `TauCeti.GKModule.IsCompatible.charTwist_of_isLocallyConstant`: twists by characters of `K`.
 
@@ -225,5 +228,38 @@ theorem IsCompatible.charTwist_of_isLocallyConstant (hM : M.IsCompatible ι) {χ
     (hχ.eventually_eq g).mono fun _ hg ↦ congrArg Units.val hg
   exact hM.charTwist (fun g ↦ contMDiffAt_const.congr_of_eventuallyEq (h g))
     ((h 1).mfderiv_eq.trans mfderiv_const)
+
+open scoped TensorProduct in
+/-- The diagonal tensor product of compatible modules is compatible. Products of
+linear forms separate tensors and the derivative of each resulting coefficient
+on a pure tensor is given by the product rule. -/
+theorem IsCompatible.tensor (hM : M.IsCompatible ι) (hN : N.IsCompatible ι) :
+    (M.tensor N).IsCompatible ι := by
+  let F (f : Module.Dual k V) (g : Module.Dual k W) : Module.Dual k (V ⊗[k] W) :=
+    (TensorProduct.lid k k).toLinearMap ∘ₗ TensorProduct.map f g
+  have h (f : Module.Dual k V) (g : Module.Dual k W) (x : V ⊗[k] W) :
+      HasDifferential (I := I) (fun a ↦ F f g ((M.tensor N).ρ a x))
+        fun X ↦ F f g ⁅ι X, x⁆ := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simpa only [map_add, lie_add] using hx.add hy
+    | tmul v w =>
+      have hp := (isCompatible_iff_hasDifferential.mp hM f v).mul
+        (isCompatible_iff_hasDifferential.mp hN g w)
+      simpa only [F, tensor_ρ_apply_tmul, TensorProduct.LieModule.lie_tmul_right,
+        map_add, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.map_tmul,
+        TensorProduct.lid_tmul, smul_eq_mul, map_one, one_apply_eq_self, mul_comm, add_comm]
+        using hp
+  apply IsCompatible.of_separating (S := Set.range (Function.uncurry F))
+  · intro x hx
+    by_contra! hn
+    apply hx
+    refine tensor_eq_zero_of_forall_lid_map_eq_zero (fun f : Module.Dual k V ↦ f)
+      (fun g : Module.Dual k W ↦ g) (fun v ↦ (Module.forall_dual_apply_eq_zero_iff k v).mp)
+      (fun w ↦ (Module.forall_dual_apply_eq_zero_iff k w).mp) x fun f g ↦ ?_
+    exact hn (F f g) ⟨(f, g), rfl⟩
+  · rintro _ ⟨⟨f, g⟩, rfl⟩ x
+    exact (h f g x).1
+  · rintro _ ⟨⟨f, g⟩, rfl⟩ x
+    exact (h f g x).2
 
 end TauCeti.GKModule
