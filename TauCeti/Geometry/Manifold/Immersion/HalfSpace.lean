@@ -21,12 +21,13 @@ Let `g : M → P` be an immersion of a manifold with boundary, modelled on the h
 diffeomorphism into a manifold with another model `J` on `E'`, for instance one with boundary. Then
 `j ∘ g` is an immersion as soon as `m ≠ 0`.
 
-The two composition lemmas for local diffeomorphisms do not apply, because `j` changes the model of
-the target. An immersion normal form reads the map as `u ↦ L (u, 0)` in charts of the models, so the
-target chart of `j ∘ g` must take its values in the interior of the range of `J`. An affine change
-of the target chart arranges this, and it keeps the normal form linear provided that the source
-chart does not send the point to `0`. For a half-space of dimension at least two, a translation
-along the boundary moves the point away from `0`.
+The lemma `TauCeti.isImmersionAt_isLocalDiffeomorphAt_comp` does not apply, because it requires `P`
+and `Q` to have the same model, and `j` changes the model of the target. An immersion normal form
+reads the map as `u ↦ L (u, 0)` in charts of the models, so the target chart of `j ∘ g` must take
+its values in the interior of the range of `J`. An affine change of the target chart arranges this,
+and it keeps the normal form linear provided that the source chart does not send the point to `0`.
+For a half-space of dimension at least two, a translation along the boundary moves the point away
+from `0`.
 
 The hypothesis `m ≠ 0` cannot be dropped. The inclusion of `[0, 1)` into `(-1, 1)` is an immersion,
 but it is not an immersion at `0` once `(-1, 1)` carries charts in the half-line `[0, ∞)`: a chart

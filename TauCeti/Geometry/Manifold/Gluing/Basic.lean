@@ -139,8 +139,8 @@ theorem exists_contMDiffAt_transition_of_isLocalDiffeomorph {c : ChartedSpace H 
 
 /-- **Transitions through a common piece.** If `f₁ : C → X` is a `C^n` local diffeomorphism at `z`,
 `f₂ : C → Y` is `C^n` at `z`, and maps `φ` of `X` and `ψ` of `Y` into a common space satisfy
-`φ ∘ f₁ = ψ ∘ f₂` near `z`, then `f₂` after a local inverse of `f₁` is a `C^n` transition from `X`
-to `Y` at `f₁ z`. The three manifolds may have different models. -/
+`φ ∘ f₁ = ψ ∘ f₂` near `z`, then there is a map `T : X → Y`, `C^n` at `f₁ z`, with `ψ ∘ T = φ` near
+`f₁ z`. The three manifolds may have different models. -/
 theorem exists_contMDiffAt_transition_of_comp_eventuallyEq
     {E₁ H₁ E₂ H₂ C X Y P : Type*} [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] [TopologicalSpace H₁]
     {I₁ : ModelWithCorners 𝕜 E₁ H₁} [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂]
@@ -160,8 +160,8 @@ theorem exists_contMDiffAt_transition_of_comp_eventuallyEq
   rw [← hw, hw']
 
 /-- **Inverting a transition.** If a map `T` from a piece `Y` to a piece `X` is a `C^n` local
-diffeomorphism at `y` and intertwines their maps `g` and `f` into a common space near `y`, then a
-local inverse of `T` is a `C^n` transition from `X` to `Y` at `T y`. -/
+diffeomorphism at `y` and `f ∘ T = g` near `y`, for maps `f` of `X` and `g` of `Y` into a common
+space, then there is a map `S : X → Y`, `C^n` at `T y`, with `g ∘ S = f` near `T y`. -/
 theorem exists_contMDiffAt_transition_of_isLocalDiffeomorphAt {X Y P : Type*} [TopologicalSpace X]
     [ChartedSpace H X] [TopologicalSpace Y] [ChartedSpace H Y] {f : X → P} {g : Y → P}
     {T : Y → X} {y : Y} (hT : IsLocalDiffeomorphAt I I n T y) (h : f ∘ T =ᶠ[𝓝 y] g) :

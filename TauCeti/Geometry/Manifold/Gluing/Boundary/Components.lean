@@ -137,9 +137,9 @@ private def seamMap :
   (IsPushout.of_hasPushout (seamInl (retainBoundary A.toOpens))
       (seamInr (retainedDiffeomorph e).toHomeomorph)).continuousMapDesc
     ⟨inl e.toHomeomorph ∘ Subtype.val,
-      (isClosedEmbedding_inl _).continuous.comp continuous_subtypeVal⟩
+      (continuous_inl _).comp continuous_subtypeVal⟩
     ⟨inr e.toHomeomorph ∘ Subtype.val,
-      (isClosedEmbedding_inr _).continuous.comp continuous_subtypeVal⟩
+      (continuous_inr _).comp continuous_subtypeVal⟩
     fun x ↦ by
       rw [BoundaryPushout.seamInl_apply, BoundaryPushout.seamInr_apply]
       exact inl_eq_inr_retainedDiffeomorph e x

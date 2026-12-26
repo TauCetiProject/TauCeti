@@ -40,9 +40,10 @@ sends the image point to `L (0, 0) = 0`, a boundary point of the half-space.
 
 ## Main results
 
-* `Manifold.IsImmersionAtOfComplement.exists_codChart_of_translate_domChart`: a normal form of a map
-  into a manifold modelled on a vector space can be recentred, by a translation of the source chart
-  and an affine change of the target chart, to take its values in a given open set.
+* `Manifold.IsImmersionAtOfComplement.exists_codChart_of_translate_domChart`: for a map with a
+  normal form into a manifold modelled on a vector space, and a translate of its source chart which
+  does not send the point to `0`, some target chart of the maximal atlas gives a linear normal form
+  with values in a given nonempty open set.
 * `Manifold.IsImmersionAtOfComplement.of_writtenInExtChartAt_of_isInteriorPoint`: a normal form
   of `f` read in the preferred extended charts is a normal form of `f`, with the same complement,
   at an interior point mapped to an interior point.
@@ -80,8 +81,7 @@ variable {𝕜 : Type*} [RCLike 𝕜]
 where `P` is modelled on a vector space, and let `σ` be a translate of its source chart which does
 not send `x` to `0`. Then for every nonempty open set `V` of the model space of `P` there is a chart
 `ρ` of the maximal atlas of `P` such that near `x`, in the charts `σ` and `ρ`, the map `g` reads as
-`u ↦ L (u, 0)` for a continuous linear equivalence `L`, with values in `V`. The chart `ρ` is the
-target chart of the normal form followed by an affine change of coordinates. -/
+`u ↦ L (u, 0)` for a continuous linear equivalence `L`, with values in `V`. -/
 theorem exists_codChart_of_translate_domChart {H M P : Type*} [TopologicalSpace H]
     {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace P]
     [ChartedSpace E' P] {g : M → P} {x : M}

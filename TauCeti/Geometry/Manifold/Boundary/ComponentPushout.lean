@@ -29,11 +29,15 @@ The case `A = ∂M`, `B = ∂N` is the space `TauCeti.BoundaryPushout`. The smoo
 
 * `TauCeti.ComponentPushout`: the space `M ∪_e N`.
 * `TauCeti.ComponentPushout.inl`, `TauCeti.ComponentPushout.inr`: the inclusions of the pieces.
+* `TauCeti.ComponentPushout.attachInl`, `TauCeti.ComponentPushout.attachInr`: the attaching maps
+  `A → M` and `A → N`.
 * `TauCeti.ComponentPushout.desc`: the continuous map out of `M ∪_e N` given by compatible maps of
   the pieces.
 
 ## Main results
 
+* `TauCeti.ComponentPushout.isPushout`: the inclusions of the pieces and the attaching maps form a
+  pushout square in `TopCat`.
 * `TauCeti.ComponentPushout.isClosedEmbedding_inl`,
   `TauCeti.ComponentPushout.isClosedEmbedding_inr`: the pieces are closed subspaces.
 * `TauCeti.ComponentPushout.inl_eq_inr_iff`: the pieces meet exactly in the seam `A ≅ B`.
@@ -42,7 +46,8 @@ The case `A = ∂M`, `B = ∂N` is the space `TauCeti.BoundaryPushout`. The smoo
   and of `B` in `N` are open subspaces.
 * `TauCeti.ComponentPushout.hom_ext`: a continuous map out of `M ∪_e N` is determined by its
   restrictions to the pieces.
-* `TauCeti.ComponentPushout.isOpen_iff`: a set is open when its preimages in the pieces are open.
+* `TauCeti.ComponentPushout.isOpen_iff`: a set is open exactly when its preimages in the
+  pieces are open.
 * `M ∪_e N` is Hausdorff, compact or second countable when both pieces are, and connected when both
   pieces are connected and `A` is nonempty.
 -/
@@ -136,9 +141,20 @@ def inl : M → ComponentPushout e :=
 def inr : N → ComponentPushout e :=
   pushout.inr (attachInl A) (attachInr e)
 
-private theorem isPushout :
-    IsPushout (attachInl A) (attachInr e) (pushout.inl (attachInl A) (attachInr e))
-      (pushout.inr (attachInl A) (attachInr e)) :=
+/-- The inclusion of `M` into `M ∪_e N` is continuous. -/
+theorem continuous_inl : Continuous (inl e) :=
+  (pushout.inl (attachInl A) (attachInr e)).hom.continuous
+
+/-- The inclusion of `N` into `M ∪_e N` is continuous. -/
+theorem continuous_inr : Continuous (inr e) :=
+  (pushout.inr (attachInl A) (attachInr e)).hom.continuous
+
+/-- **The gluing square.** The space `M ∪_e N` is the pushout in `TopCat` of the attaching maps
+`A → M` and `A → N`, with the inclusions of `M` and `N`. -/
+theorem isPushout :
+    IsPushout (attachInl A) (attachInr e)
+      (TopCat.ofHom ⟨inl e, continuous_inl e⟩ : TopCat.of M ⟶ TopCat.of (ComponentPushout e))
+      (TopCat.ofHom ⟨inr e, continuous_inr e⟩ : TopCat.of N ⟶ TopCat.of (ComponentPushout e)) :=
   .of_hasPushout _ _
 
 /-- `M` is a closed subspace of `M ∪_e N`. -/
