@@ -215,8 +215,8 @@ private theorem span_basisMonomials_image_eq [Finite σ] :
   rw [Module.Basis.mem_span_image_iff_repr_eq_zero, Submodule.restrictScalars_mem,
     mem_ideal_span_range_X_pow_iff_coeff_eq_zero]
   refine forall_congr' fun d ↦ ?_
-  rw [Set.notMem_compl_iff, Set.mem_range, exists_truncatedExponent_eq_iff]
-  rfl
+  rw [Set.notMem_compl_iff, Set.mem_range, exists_truncatedExponent_eq_iff,
+    basisMonomials_repr_apply]
 
 variable (σ R)
 
@@ -241,7 +241,7 @@ theorem truncatedBasis_apply (e : σ → Fin q) :
   rw [prod_X_pow_eq_monomial_truncatedExponent, truncatedBasis, Module.Basis.reindex_apply,
     Module.Basis.map_apply, Module.Basis.quotientSpanImage_apply,
     Submodule.quotEquivOfEqRestrictScalars_mk, Ideal.Quotient.mk_eq_mk, coe_basisMonomials]
-  rfl
+  simp
 
 variable {σ R} in
 /-- The coordinates of the class of a polynomial in the basis `TauCeti.MvPolynomial.truncatedBasis`
@@ -251,8 +251,8 @@ theorem _root_.MvPolynomial.truncatedBasis_repr_mk (P : MvPolynomial σ R) (e : 
     (truncatedBasis σ R q).repr (Ideal.Quotient.mk _ P) e = P.coeff (truncatedExponent σ q e) := by
   rw [← Ideal.Quotient.mk_eq_mk, truncatedBasis, Module.Basis.repr_reindex_apply,
     Module.Basis.map_repr, LinearEquiv.trans_apply, Submodule.quotEquivOfEqRestrictScalars_symm_mk,
-    Module.Basis.quotientSpanImage_repr_mk]
-  rfl
+    Module.Basis.quotientSpanImage_repr_mk, basisMonomials_repr_apply]
+  simp
 
 variable {σ R q} in
 /-- If a linear map `L` between polynomial algebras induces the linear map `T` between the truncated

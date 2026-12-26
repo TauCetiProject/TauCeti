@@ -47,8 +47,9 @@ theorem pathCoords_apply (x : pathAlgebra k Q) :
 
 /-- The coefficients at the paths in `s` can be prescribed: the restriction of path coordinates to
 `s` is surjective. -/
-theorem pathCoords_surjective : Function.Surjective (pathCoords k s) :=
-  (pathAlgebraBasis k Q).lsubtypeDomain_comp_repr_surjective s
+theorem pathCoords_surjective : Function.Surjective (pathCoords k s) := by
+  rw [pathCoords]
+  exact (pathAlgebraBasis k Q).lsubtypeDomain_comp_repr_surjective s
 
 /-- An element is in the kernel exactly when its support avoids the selected paths. -/
 theorem mem_ker_pathCoords_iff {x : pathAlgebra k Q} :
@@ -64,8 +65,8 @@ variable {k : Type w} [Ring k] [Finite Q] {I : Ideal (pathAlgebra k Q)}
 
 include h in
 private theorem span_image_compl_eq :
-    Submodule.span k (pathAlgebraBasis k Q '' sᶜ) = I.restrictScalars k :=
-  ((pathAlgebraBasis k Q).ker_lsubtypeDomain_comp_repr s).symm.trans h
+    Submodule.span k (pathAlgebraBasis k Q '' sᶜ) = I.restrictScalars k := by
+  rw [← h, pathCoords, (pathAlgebraBasis k Q).ker_lsubtypeDomain_comp_repr]
 
 /-- The selected paths give a basis of the quotient by the kernel of coordinate restriction. -/
 noncomputable def pathQuotientBasis : Module.Basis s k (pathAlgebra k Q ⧸ I) :=

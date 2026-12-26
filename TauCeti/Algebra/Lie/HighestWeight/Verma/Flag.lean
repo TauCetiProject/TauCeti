@@ -192,13 +192,15 @@ theorem _root_.Module.Basis.hasVermaFlag_balancedExtension [Fintype ι] (e : Bas
       ext x
       rw [Set.image_singleton, Submodule.mem_span_singleton, Submodule.restrictScalars_mem,
         LinearMap.mem_range, hφ]
-      rfl
+      simp only [LinearMap.toSpanSingleton_apply]
     -- The other basis vectors give a basis of weight vectors of the quotient.
     let e' : Basis {j // j ≠ i} K (E ⧸ LinearMap.range φ) :=
-      (e.quotientSpanImage {i}).map (Submodule.quotEquivOfEqRestrictScalars _ _ hspan)
-    have he' (j : {j // j ≠ i}) : e' j = (LinearMap.range φ).mkQ (e j) :=
-      (Basis.map_apply ..).trans <| (congrArg _ (e.quotientSpanImage_apply {i} j)).trans
-        (Submodule.quotEquivOfEqRestrictScalars_mk ..)
+      ((e.quotientSpanImage {i}).map (Submodule.quotEquivOfEqRestrictScalars _ _ hspan)).reindex
+        (Equiv.subtypeEquivRight fun _ ↦ Set.mem_compl_singleton_iff)
+    have he' (j : {j // j ≠ i}) : e' j = (LinearMap.range φ).mkQ (e j) := by
+      rw [Basis.reindex_apply, Basis.map_apply, Basis.quotientSpanImage_apply,
+        Submodule.quotEquivOfEqRestrictScalars_mk, Equiv.subtypeEquivRight_symm_apply_coe,
+        Submodule.mkQ_apply]
     have hflag := ih e' (μ := fun j ↦ μ j) (fun j x hx ↦ by
       rw [he', ← map_smul, he j x hx]
       exact map_smul ((LinearMap.range φ).mkQ.restrictScalars K) _ _)

@@ -219,7 +219,7 @@ theorem f4ShortRootQuotientBasis_apply (a : Fin 26) :
       Submodule.Quotient.mk (f4ModularChevalleyBasis (f4LongRootBasisCoordinate a)) := by
   rw [f4ShortRootQuotientBasis, Basis.reindex_apply, Basis.map_apply,
     Basis.quotientSpanImage_apply, Submodule.quotEquivOfEq_mk]
-  rfl
+  simp
 
 /-- A nonzero-weight quotient coordinate is the corresponding special-map long-root class. -/
 theorem f4ShortRootQuotientBasis_symm_inl (i : F4ShortRootIndex) :

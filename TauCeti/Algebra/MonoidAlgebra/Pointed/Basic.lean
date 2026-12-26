@@ -182,8 +182,8 @@ private theorem quotientBasis_repr_mk (a : k[P]) (x : {x : P // x ≠ 0}) :
     (quotientBasis k P).repr (Submodule.Quotient.mk a) x = a.coeff x := by
   rw [quotientBasis, Module.Basis.repr_reindex_apply, Module.Basis.map_repr,
     LinearEquiv.trans_apply, Submodule.quotEquivOfEqRestrictScalars_symm_mk,
-    Module.Basis.quotientSpanImage_repr_mk, MonoidAlgebra.basis_repr]
-  rfl
+    Module.Basis.quotientSpanImage_repr_mk, MonoidAlgebra.basis_repr,
+    Equiv.subtypeEquivRight_symm_apply_coe]
 
 variable (k P) in
 /-- The nonzero elements of `P` form a basis of the pointed monoid algebra `k(P)`. -/
@@ -194,6 +194,7 @@ def basis : Module.Basis {x : P // x ≠ 0} k (PointedMonoidAlgebra k P) :=
 @[simp]
 theorem basis_repr_mk (a : k[P]) (x : {x : P // x ≠ 0}) :
     (basis k P).repr (mk k P a) x = a.coeff x :=
+  -- `basis` is `quotientBasis`, and `mk` is the quotient map, on the type synonym
   quotientBasis_repr_mk a x
 
 /-- The coordinates of the class of `x ∈ P`: it is a basis vector if `x ≠ 0`, and zero if

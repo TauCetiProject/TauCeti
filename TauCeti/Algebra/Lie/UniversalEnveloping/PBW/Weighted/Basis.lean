@@ -51,8 +51,8 @@ theorem weightedPBWQuotientBasis_apply (n : {n : ι →₀ ℕ // Finsupp.weight
     b.weightedPBWQuotientBasis w hbracket N n =
       Ideal.Quotient.mk (b.weightedPBWIdeal w hbracket N) (b.pbwBasis n) := by
   rw [weightedPBWQuotientBasis, reindex_apply, map_apply, quotientSpanImage_apply,
-    Submodule.quotEquivOfEqRestrictScalars_mk, Ideal.Quotient.mk_eq_mk]
-  rfl
+    Submodule.quotEquivOfEqRestrictScalars_mk, Ideal.Quotient.mk_eq_mk,
+    Equiv.subtypeEquivRight_symm_apply_coe]
 
 /-- Passing to the weighted quotient keeps precisely the PBW coefficients below the cutoff. -/
 @[simp]
@@ -62,7 +62,6 @@ theorem weightedPBWQuotientBasis_repr_mk (a : U)
       (Ideal.Quotient.mk (b.weightedPBWIdeal w hbracket N) a) n = b.pbwBasis.repr a n := by
   rw [← Ideal.Quotient.mk_eq_mk, weightedPBWQuotientBasis, repr_reindex_apply, map_repr,
     LinearEquiv.trans_apply, Submodule.quotEquivOfEqRestrictScalars_symm_mk,
-    quotientSpanImage_repr_mk]
-  rfl
+    quotientSpanImage_repr_mk, Equiv.subtypeEquivRight_symm_apply_coe]
 
 end Module.Basis

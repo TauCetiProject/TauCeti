@@ -355,7 +355,8 @@ private noncomputable def quotientBasis :
       (FreeAlgebra R X ⧸ wordLengthIdeal R X (d + 1)) :=
   (((FreeAlgebra.basisFreeMonoid R X).quotientSpanImage {w | d + 1 ≤ w.toList.length}).map
     (Submodule.quotEquivOfEqRestrictScalars _ (wordLengthIdeal R X (d + 1))
-      (Submodule.ext fun _ ↦ FreeAlgebra.mem_wordLengthIdeal_iff_mem_span.symm))).reindex
+      (Submodule.ext fun _ ↦ by
+        rw [Submodule.restrictScalars_mem, FreeAlgebra.mem_wordLengthIdeal_iff_mem_span]))).reindex
     (Equiv.subtypeEquivRight fun _ ↦ Nat.not_lt)
 
 private theorem quotientBasis_repr_mk (x : FreeAlgebra R X)
@@ -363,8 +364,8 @@ private theorem quotientBasis_repr_mk (x : FreeAlgebra R X)
     (quotientBasis R X d).repr (Submodule.Quotient.mk x) w =
       (FreeAlgebra.basisFreeMonoid R X).repr x w := by
   rw [quotientBasis, Basis.repr_reindex_apply, Basis.map_repr, LinearEquiv.trans_apply,
-    Submodule.quotEquivOfEqRestrictScalars_symm_mk, Basis.quotientSpanImage_repr_mk]
-  rfl
+    Submodule.quotEquivOfEqRestrictScalars_symm_mk, Basis.quotientSpanImage_repr_mk,
+    Equiv.subtypeEquivRight_symm_apply_coe]
 
 /-- The basis of the truncated Magnus algebra given by the words of length at most `d`: the basis
 vector at a word `X i₁ ⋯ X iₖ` is the product `ι i₁ * ⋯ * ι iₖ`. -/
@@ -379,6 +380,7 @@ is the coefficient of any lift to the free algebra. -/
 @[simp]
 theorem basisWords_repr_mk (x : FreeAlgebra R X) (w : {w : FreeMonoid X // w.toList.length ≤ d}) :
     (basisWords R X d).repr (mk R X d x) w = (FreeAlgebra.basisFreeMonoid R X).repr x w :=
+  -- `basisWords` is `quotientBasis`, and `mk` is the quotient map, on the type synonym
   quotientBasis_repr_mk R X d x w
 
 /-- The basis vector at a word `X i₁ ⋯ X iₖ` is the product `ι i₁ * ⋯ * ι iₖ`. -/
