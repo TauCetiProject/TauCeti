@@ -47,7 +47,8 @@ has rank `q` when the coefficient ring is nontrivial.
 
 ## Main results
 
-* `TauCeti.nonempty_weierstrassForm`: a regular pencil has a Weierstrass form.
+* `TauCeti.nonempty_weierstrassForm`: over a field `K`, a pencil with `det (λ B + A) ≠ 0` for some
+  `λ` in `K` has a Weierstrass form.
 * `TauCeti.WeierstrassForm.wongSequence_eq`: the Wong sequence of the pencil in the coordinates
   of a Weierstrass form.
 * `TauCeti.WeierstrassForm.nilpotencyClass_N`, `TauCeti.WeierstrassForm.q_eq_finrank`: the
