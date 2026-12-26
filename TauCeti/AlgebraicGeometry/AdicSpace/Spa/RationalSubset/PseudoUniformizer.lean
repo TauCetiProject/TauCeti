@@ -18,11 +18,10 @@ containing a pseudouniformiser `ϖ`, and let `A⁺` be an open subring of `A`. E
 R(T₀/s₀) = R((T ∪ {ϖ ^ N}) / s)   with T ⊆ A⁺, ϖ ^ N ∈ A⁺, s ∈ A⁺.
 ```
 
-This presentation is `Subring.exists_rationalSubset_eq_insert_pseudoUniformizer_pow`, restated
-below as `exists_rationalSubset_eq_insert_pow_of_isPseudoUniformizer`. That theorem does the whole
-normalisation: it replaces `(T₀, s₀)` by a scaled pair `(T, s)` in `A⁺` and inserts a power `ϖ ^ N`
-that lies in `A⁺` among the numerators. It needs neither quasi-compactness nor a Huber-ring
-structure (Scholze, *Perfectoid spaces*, Remark 2.8 and proof of Theorem 6.3).
+This presentation is `Subring.exists_rationalSubset_eq_insert_pseudoUniformizer_pow`. That theorem
+does the whole normalisation: it replaces `(T₀, s₀)` by a scaled pair `(T, s)` in `A⁺` and inserts
+a power `ϖ ^ N` that lies in `A⁺` among the numerators. It needs neither quasi-compactness nor a
+Huber-ring structure (Scholze, *Perfectoid spaces*, Remark 2.8 and proof of Theorem 6.3).
 
 A separate statement, `exists_subset_rationalSubset_eq_of_isPseudoUniformizer`, is the scaling
 alone. It does not assume that the numerator ideal is open, and it also preserves that ideal:
@@ -45,9 +44,8 @@ powers of `ϖ` inside `A⁺`.
 * `TauCeti.ValuationSpectrum.exists_subset_rationalSubset_eq_of_isPseudoUniformizer` : scaling any
   pair `(T₀, s₀)` into an open subring `A⁺` by a power of `ϖ` without changing `R(T₀/s₀)` or the
   numerator ideal.
-* `TauCeti.ValuationSpectrum.exists_rationalSubset_eq_insert_pow_of_isPseudoUniformizer` and
-  `exists_eq_val_preimage_rationalSubset_insert_pow_of_isPseudoUniformizer` : every rational subset
-  with open numerator ideal has a presentation `R((T ∪ {ϖ ^ N}) / s)` with `T ⊆ A⁺`, `ϖ ^ N ∈ A⁺`,
+* `exists_eq_val_preimage_rationalSubset_insert_pow_of_isPseudoUniformizer` : every member of
+  `spaRationalFamily A⁺` has a presentation `R((T ∪ {ϖ ^ N}) / s)` with `T ⊆ A⁺`, `ϖ ^ N ∈ A⁺`,
   and `s ∈ A⁺`.
 * `TauCeti.ValuationSpectrum.spaRationalFamily_eq_of_isPseudoUniformizer` and
   `TauCeti.ValuationSpectrum.isTopologicalBasis_insert_pow_of_isPseudoUniformizer` : exact
@@ -100,22 +98,6 @@ theorem exists_subset_rationalSubset_eq_of_isPseudoUniformizer {Aplus : Subring 
       Submodule.span_smul_eq_of_isUnit (T₀ : Set A) (ϖ ^ M) hu
 
 open scoped Classical in
-/-- **Normalised presentation of a rational subset with a pseudouniformiser.** Over a commutative
-ring with separately continuous multiplication, a pseudouniformiser `ϖ`, and an open subring `A⁺`,
-every rational subset `R(T₀/s₀)` with open numerator ideal equals `R((T ∪ {ϖ ^ N}) / s)` for some
-finite `T ⊆ A⁺`, `s ∈ A⁺`, and `N : ℕ` with `ϖ ^ N ∈ A⁺`. -/
-theorem exists_rationalSubset_eq_insert_pow_of_isPseudoUniformizer {Aplus : Subring A}
-    (hAplus : IsOpen (Aplus : Set A)) {ϖ : A} (hϖ : IsPseudoUniformizer ϖ)
-    {T₀ : Finset A} {s₀ : A} (hT₀ : IsOpen (Ideal.span (T₀ : Set A) : Set A)) :
-    ∃ (T : Finset A) (s : A) (N : ℕ),
-      (T : Set A) ⊆ Aplus ∧ ϖ ^ N ∈ Aplus ∧ s ∈ Aplus ∧
-      rationalSubset Aplus T₀ s₀ = rationalSubset Aplus (insert (ϖ ^ N) T) s := by
-  obtain ⟨N, T, s, hT, hs, heq⟩ :=
-    Aplus.exists_rationalSubset_eq_insert_pseudoUniformizer_pow hAplus hϖ T₀ s₀ hT₀
-  exact ⟨T, s, N, fun t ht ↦ hT t (Finset.mem_insert_of_mem ht),
-    hT _ (Finset.mem_insert_self _ _), hs, heq⟩
-
-open scoped Classical in
 /-- **Every member of `spaRationalFamily` has a normalised presentation `R((T ∪ {ϖ ^ N}) / s)`**
 with `T ⊆ A⁺`, `ϖ ^ N ∈ A⁺`, and `s ∈ A⁺`. -/
 theorem exists_eq_val_preimage_rationalSubset_insert_pow_of_isPseudoUniformizer {Aplus : Subring A}
@@ -125,9 +107,10 @@ theorem exists_eq_val_preimage_rationalSubset_insert_pow_of_isPseudoUniformizer 
       (T : Set A) ⊆ Aplus ∧ ϖ ^ N ∈ Aplus ∧ s ∈ Aplus ∧
       U = Subtype.val ⁻¹' rationalSubset Aplus (insert (ϖ ^ N) T) s := by
   obtain ⟨T₀, s₀, hT₀, rfl⟩ := mem_spaRationalFamily_iff.mp hU
-  obtain ⟨T, s, N, hT, hϖN, hs, heq⟩ :=
-    exists_rationalSubset_eq_insert_pow_of_isPseudoUniformizer hAplus hϖ hT₀
-  exact ⟨T, s, N, hT, hϖN, hs, congrArg (Subtype.val ⁻¹' ·) heq⟩
+  obtain ⟨N, T, s, hT, hs, heq⟩ :=
+    Aplus.exists_rationalSubset_eq_insert_pseudoUniformizer_pow hAplus hϖ T₀ s₀ hT₀
+  exact ⟨T, s, N, fun t ht ↦ hT t (Finset.mem_insert_of_mem ht),
+    hT _ (Finset.mem_insert_self _ _), hs, congrArg (Subtype.val ⁻¹' ·) heq⟩
 
 open scoped Classical in
 /-- **Exact characterisation of `spaRationalFamily` via normalised presentations.** When `A` has a
