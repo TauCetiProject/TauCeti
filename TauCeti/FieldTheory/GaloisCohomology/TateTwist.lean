@@ -381,7 +381,7 @@ def tensorPowerToTateTwist :
 
 /-- The map `μₙ^{⊗h} → ℤ/n(h)` is the change of scalars `PiTensorProduct.changeScalars` from `ℤ` to
 `ℤ/n` on the underlying tensor powers. -/
-theorem tensorPowerToTateTwist_equiv (t : ⨂[ℤ]^h (KummerCoeff K n)) :
+theorem tensorPowerToTateTwist_diagonalTensorPowerEquiv (t : ⨂[ℤ]^h (KummerCoeff K n)) :
     tensorPowerToTateTwist K n h (DiagonalTensorPower.equiv _ _ h t) =
       tensorPowerEquiv (ZMod n) (KummerCoeff K n) h
         (PiTensorProduct.changeScalars ℤ (ZMod n) (fun _ ↦ KummerCoeff K n) t) := by
@@ -421,8 +421,10 @@ theorem val_tensorPowerToTateTwist_mulPairing {k : ℕ}
       (tensorPowerToTateTwist K n h s).val e * (tensorPowerToTateTwist K n k t).val e := by
   obtain ⟨s, rfl⟩ := (DiagonalTensorPower.equiv _ _ h).surjective s
   obtain ⟨t, rfl⟩ := (DiagonalTensorPower.equiv _ _ k).surjective t
-  rw [mulPairing_equiv, tensorPowerToTateTwist_equiv, tensorPowerToTateTwist_equiv,
-    tensorPowerToTateTwist_equiv, TensorPower.changeScalars_mulEquiv, val_tensorPowerEquiv_mulEquiv]
+  rw [mulPairing_equiv, tensorPowerToTateTwist_diagonalTensorPowerEquiv,
+    tensorPowerToTateTwist_diagonalTensorPowerEquiv,
+    tensorPowerToTateTwist_diagonalTensorPowerEquiv, TensorPower.changeScalars_mulEquiv,
+    val_tensorPowerEquiv_mulEquiv]
 
 variable (K n) in
 /-- **`μₙ^{⊗h} = ℤ/n(h)` for `h ≥ 1`** and `n` invertible in `K`: the coefficient module of the
