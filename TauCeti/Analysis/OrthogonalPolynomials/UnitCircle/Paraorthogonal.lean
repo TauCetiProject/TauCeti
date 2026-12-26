@@ -75,6 +75,18 @@ theorem paraOP_def (μ : Measure Circle) (β : ℂ) (n : ℕ) :
     paraOP μ β n = X * monicOP μ n - C (conj β) * reversedPoly n (monicOP μ n) := (rfl)
 
 @[simp]
+theorem eval_paraOP (μ : Measure Circle) (β : ℂ) (n : ℕ) (z : ℂ) :
+    (paraOP μ β n).eval z =
+      z * (monicOP μ n).eval z - conj β * (reversedPoly n (monicOP μ n)).eval z := by
+  simp [paraOP_def]
+
+/-- The zeros of `paraOP μ β n` are the solutions of `z Φₙ(z) = conj β Φₙ*(z)`. -/
+theorem isRoot_paraOP_iff {z : ℂ} :
+    (paraOP μ β n).IsRoot z ↔
+      z * (monicOP μ n).eval z = conj β * (reversedPoly n (monicOP μ n)).eval z := by
+  rw [IsRoot.def, eval_paraOP, sub_eq_zero]
+
+@[simp]
 theorem paraOP_zero (μ : Measure Circle) (β : ℂ) : paraOP μ β 0 = X - C (conj β) := by
   simp [paraOP_def]
 
@@ -139,13 +151,11 @@ private theorem exists_mul_kernelPoly_eq (hμ : IsNontrivial μ) (hβ : ‖β‖
   have hββ : β * conj β = 1 := by simp [Complex.mul_conj', hβ]
   have hζ' : conj ζ * conj ((monicOP μ n).eval ζ) =
       β * conj ((reversedPoly n (monicOP μ n)).eval ζ) := by
-    have h : ζ * (monicOP μ n).eval ζ = conj β * (reversedPoly n (monicOP μ n)).eval ζ := by
-      simpa [paraOP_def, sub_eq_zero] using hζ
-    simpa using congrArg conj h
+    simpa using congrArg conj (isRoot_paraOP_iff.1 hζ)
   refine ⟨-β * conj ((reversedPoly n (monicOP μ n)).eval ζ) / verblunskyProd μ n,
     Polynomial.funext fun z ↦ ?_⟩
   have h := μ.christoffelDarboux' hμ n z ζ
-  simp only [paraOP_def, eval_mul, eval_sub, eval_one, eval_C, eval_X, eval_kernelPoly]
+  simp only [eval_paraOP, eval_mul, eval_sub, eval_one, eval_C, eval_X, eval_kernelPoly]
   rw [h, div_mul_eq_mul_div]
   congr 1
   linear_combination -(z * (monicOP μ n).eval z) * hζ' -
