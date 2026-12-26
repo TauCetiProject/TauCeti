@@ -381,17 +381,18 @@ private theorem pow_geometricReflection_mul_apply_single_right (hs : sin (π / M
     (M.geometricReflection_mul_mul_geometricReflection_mul i i')) (Finsupp.single i' 1)
   rwa [mul_apply_eq_comp, hswap, one_apply_eq_self] at hinv
 
-/-- **The simple reflections of the geometric representation satisfy the Coxeter relations**: the
-composite of two simple reflections has order dividing `M i i'`. For `i = i'` a reflection is an
-involution, and for `M i i' = 0` there is nothing to prove. Otherwise `2 ≤ M i i'` and the plane
-spanned by the two simple roots is Euclidean, so it splits off its orthogonal complement, on which
-the rotation through `2 π / M i i'` is the identity. -/
+/-- **The simple reflections of the geometric representation satisfy the Coxeter relations**:
+`(σᵢ σᵢ') ^ M i i' = 1` for all `i`, `i'`, the relation being vacuous when `M i i' = 0`, read as
+`∞`. Hence they lift along `CoxeterSystem.lift`. -/
 theorem isLiftable_geometricReflection : M.IsLiftable M.geometricReflection := by
   intro i i'
+  -- For `i = i'` a reflection is an involution.
   rcases eq_or_ne i i' with rfl | hne
   · rw [M.diagonal i, pow_one, M.geometricReflection_mul_self]
   rcases eq_or_ne (M i i') 0 with h0 | h0
   · rw [h0, pow_zero]
+  -- Now `2 ≤ M i i'` and the plane of the two simple roots is Euclidean, so it splits off its
+  -- orthogonal complement.
   have hm : 2 ≤ M i i' := by have := M.off_diagonal i i' hne; omega
   have hs : sin (π / M i i') ≠ 0 :=
     (TauCeti.sin_pi_div_pos (by exact_mod_cast hm : (1 : ℝ) < M i i')).ne'
