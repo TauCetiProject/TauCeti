@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Polynomial.Degree.Lemmas
+import TauCeti.Algebra.Order.Interval.Set.Ring
 import TauCeti.Data.Fin.Basic
 import TauCeti.FieldTheory.RealClosure.AbstractRolle
 import TauCeti.FieldTheory.RealClosure.Basic
@@ -95,19 +96,6 @@ private theorem exists_interpolant [CharZero R] {n : ℕ} {x : Fin (n + 1) → R
   · have hk : 1 < m i := by simp [m, hi]
     simpa [ordinaryHermiteJet_apply, jet] using congrFun (congrFun hp i) ⟨1, hk⟩
 
-omit [IsRealClosed R] in
-/-- For `t` in the gap of `i` and `c` in the gap of `k ≠ i`, `(t - x k) (t - c) > 0`. -/
-private theorem pair_pos_of_other_gap {n : ℕ} {x : Fin (n + 1) → R} (hx : Monotone x)
-    {i k : Fin n} {t c : R} (ht : t ∈ Ioo (x i.castSucc) (x i.succ))
-    (hc : c ∈ Ioo (x k.castSucc) (x k.succ)) (hki : k ≠ i) :
-    0 < (t - x k.castSucc) * (t - c) := by
-  rcases lt_or_gt_of_ne hki with hk | hk
-  · have hct := hx.lt_of_lt_succ_of_castSucc_lt hk hc.2 ht.1
-    exact mul_pos (sub_pos.mpr (hc.1.trans hct)) (sub_pos.mpr hct)
-  · have htx : t < x k.castSucc :=
-      ht.2.trans_le (hx (Fin.succ_le_castSucc_iff.mpr hk))
-    exact mul_pos_of_neg_of_neg (sub_neg.mpr htx) (sub_neg.mpr (htx.trans hc.1))
-
 /-- By the mean value theorem, `p'` is negative somewhere in the gap of `j`, where the values
 drop from `1` to `0`. -/
 private theorem exists_derivative_neg {n : ℕ} {x : Fin (n + 1) → R} {j : Fin n}
@@ -190,7 +178,7 @@ private theorem leadingCoeff_derivative_pos {n : ℕ} {x : Fin (n + 1) → R} (h
   obtain ⟨z, hz, hneg⟩ := exists_derivative_neg (hx Fin.castSucc_lt_succ) hv
   rw [hfactor] at hneg
   have hprod : 0 < ∏ i ∈ Finset.univ.erase j, (z - x i.castSucc) * (z - c i) :=
-    Finset.prod_pos fun i hi => pair_pos_of_other_gap hx.monotone hz
+    Finset.prod_pos fun i hi => hx.monotone.sub_mul_sub_pos_of_mem_Ioo_of_ne hz
       (hc i (Finset.mem_erase.mp hi).1) (Finset.mem_erase.mp hi).1
   have hright : z - x (Fin.last n) < 0 :=
     sub_neg.mpr (hz.2.trans_le (hx.monotone (Fin.le_last _)))
@@ -231,7 +219,7 @@ private theorem eval_ge_of_mem_gap {n : ℕ} {x : Fin (n + 1) → R} (hx : Monot
       have hp : 0 ≤ ∏ k ∈ (Finset.univ.erase j).erase i, (z - x k.castSucc) * (z - c k) := by
         refine Finset.prod_nonneg fun k hk => ?_
         obtain ⟨hki, hkj⟩ := Finset.mem_erase.mp hk
-        exact (pair_pos_of_other_gap hx ⟨hz.1, hz.2.trans hi.2⟩
+        exact (hx.sub_mul_sub_pos_of_mem_Ioo_of_ne ⟨hz.1, hz.2.trans hi.2⟩
           (hc k (Finset.mem_erase.mp hkj).1) hki).le
       exact mul_nonneg_of_nonpos_of_nonpos (mul_nonpos_of_nonneg_of_nonpos hlead.le
         (sub_nonpos.mpr (hz.2.le.trans (hi.2.le.trans hiright))))
@@ -244,7 +232,7 @@ private theorem eval_ge_of_mem_gap {n : ℕ} {x : Fin (n + 1) → R} (hx : Monot
       refine derivative_eval_nonpos hfactor hlead (hz.2.le.trans hiright) fun k hkj => ?_
       rcases eq_or_ne k i with rfl | hki
       · exact mul_nonneg (sub_nonneg.mpr (hi.1.trans hz.1).le) (sub_nonneg.mpr hz.1.le)
-      · exact (pair_pos_of_other_gap hx ⟨hi.1.trans hz.1, hz.2⟩ (hc k hkj) hki).le
+      · exact (hx.sub_mul_sub_pos_of_mem_Ioo_of_ne ⟨hi.1.trans hz.1, hz.2⟩ (hc k hkj) hki).le
     -- the value at the left end of the gap equals the value at the right end
     have hval : (if i.castSucc ≤ j.castSucc then (1 : R) else 0) = p.eval (x i.succ) := by
       rw [hv]
@@ -312,7 +300,7 @@ private theorem indicator_le_eval_of_mem_gap {n : ℕ} {x : Fin (n + 1) → R} (
     have hm : AntitoneOn (fun z => p.eval z) (Icc (x i.castSucc) (x i.succ)) := by
       refine p.antitoneOn_of_derivative_nonpos fun z hz => ?_
       exact derivative_eval_nonpos hfactor hlead (hz.2.le.trans (hx.monotone (Fin.le_last _)))
-        fun k hkj => (pair_pos_of_other_gap hx.monotone hz (hc k hkj) hkj).le
+        fun k hkj => (hx.monotone.sub_mul_sub_pos_of_mem_Ioo_of_ne hz (hc k hkj) hkj).le
     have hs : p.eval (x i.succ) = 0 := by rw [hv, ite_eq_right Fin.castSucc_lt_succ.not_ge]
     rw [← hs]
     exact hm ht ⟨(hx Fin.castSucc_lt_succ).le, le_rfl⟩ ht.2

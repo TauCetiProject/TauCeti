@@ -18,9 +18,6 @@ polynomial `p_n` and Christoffel numbers `w_i`. For every node `x_j`, the inequa
 
 ## Main results
 
-* `TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.integral_eq_sum_filter_christoffelNumber`:
-  Gauss quadrature of a polynomial of degree less than `2n` whose values at the nodes are the
-  indicator of a set of indices.
 * `TauCeti.OrthogonalPolynomials.markov_stieltjes`: the Markov–Stieltjes inequalities.
 
 ## Implementation notes
@@ -46,16 +43,6 @@ open MeasureTheory Polynomial Finset
 namespace TauCeti.OrthogonalPolynomials
 
 variable {μ : Measure ℝ}
-
-/-- Gauss quadrature of a polynomial `q` of degree less than `2n` whose values at the zeros of
-`monic μ n` are `1` on the indices in `S` and `0` elsewhere: `∫ q dμ = Σ_{i ∈ S} w_i`. -/
-theorem IsOrthogonalityMeasure.integral_eq_sum_filter_christoffelNumber
-    (hμ : IsOrthogonalityMeasure μ) {n : ℕ} {q : ℝ[X]} (hq : q.natDegree < 2 * n)
-    (S : Fin n → Prop) [DecidablePred S]
-    (hv : ∀ i, q.eval (zeros μ n i) = if S i then 1 else 0) :
-    ∫ x, q.eval x ∂μ = ∑ i ∈ univ.filter S, christoffelNumber μ n i := by
-  rw [hμ.integral_eq_sum_christoffelNumber hq, sum_filter]
-  exact sum_congr rfl fun i _ => by rw [hv, mul_ite, mul_one, mul_zero]
 
 /-- **The Markov–Stieltjes inequalities** (Andrews–Askey–Roy, Theorem 5.4.4). For an
 orthogonality measure `μ`, the zeros `x_i` of `monic μ n` and the Christoffel numbers `w_i`,
