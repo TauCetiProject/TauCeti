@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Harmonic
 public import TauCeti.Data.ENNReal.Weights
-public import TauCeti.MeasureTheory.MeasurableSpace.Discrete
+public import TauCeti.MeasureTheory.MeasurableSpace.Subtype
 public import TauCeti.Probability.Kernel.ClosedClass.Basic
 public import TauCeti.Probability.Kernel.Invariance
 
