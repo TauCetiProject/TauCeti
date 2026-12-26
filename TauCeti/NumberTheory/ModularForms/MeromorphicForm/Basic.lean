@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField
+public import TauCeti.NumberTheory.ModularForms.LevelOne.FunctionField.UpperHalfPlane
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
-import TauCeti.NumberTheory.ModularForms.LevelOne.FunctionField.UpperHalfPlane
+import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
 
 /-!
 # Meromorphic modular forms
@@ -32,7 +33,11 @@ no poles, `F` satisfies the transformation law exactly when its finite part does
 
 ## Main results
 
-* `TauCeti.finitePart_smul_of_mem_meromorphicForms`: the transformation law at every point.
+* `TauCeti.precompSL_eq_of_mem_meromorphicForms`: the transformation law as an identity of
+  meromorphic functions on `ℍ`.
+* `TauCeti.finitePart_smul_of_mem_meromorphicForms`: the transformation law of the finite part at
+  every point.
+* `TauCeti.smul_eq_infty_iff_of_mem_meromorphicForms`: the set of poles is invariant under `Γ`.
 * `TauCeti.mul_mem_meromorphicForms`: the product of forms of weights `k` and `l` has weight
   `k + l`.
 * `TauCeti.eventually_smul_ne_infty_of_mem_meromorphicForms`: a meromorphic modular form has no
@@ -56,7 +61,7 @@ variable {Γ Γ' : Subgroup SL(2, ℤ)} {k l : ℤ} {F G : MeromorphicFunction �
 /-! ### The transformation law as an identity of meromorphic functions -/
 
 /-- The factor `c z + d` of `γ ∈ SL₂(ℤ)` as a meromorphic function on `ℍ`. -/
-private def denomFunction (γ : SL(2, ℤ)) : MeromorphicFunction ℍ :=
+private abbrev denomFunction (γ : SL(2, ℤ)) : MeromorphicFunction ℍ :=
   ofMDifferentiable (h := fun z ↦ denom γ z) (mdifferentiable_denom _)
 
 private theorem denomFunction_apply (γ : SL(2, ℤ)) (z : ℍ) :
@@ -78,6 +83,15 @@ private theorem finitePart_slash_eq_iff_apply {γ : SL(2, ℤ)} :
   rw [ModularGroup.denom_apply]
   exact ModularForm.slash_action_eq'_iff k F.finitePart γ z
 
+/-- If `F(γ z) = (c z + d)ᵏ F(z)` as meromorphic functions of `z`, then `F` has a pole at `γ z`
+exactly when it has one at `z`, because `c z + d` has order `0` everywhere. -/
+private theorem smul_eq_infty_iff_of_precompSL_eq {γ : SL(2, ℤ)}
+    (h : precompSL γ F = denomFunction γ ^ k * F) (z : ℍ) : F (γ • z) = ∞ ↔ F z = ∞ := by
+  have h₀ : order z (denomFunction γ ^ k) = 0 := by
+    rw [order_eq_zero_iff, denomFunction_zpow_apply]
+    exact ⟨OnePoint.coe_injective.ne (zpow_ne_zero k (denom_ne_zero _ z)), OnePoint.coe_ne_infty _⟩
+  rw [← precompSL_apply, h, ← order_neg_iff, AddValuation.map_mul, h₀, zero_add, order_neg_iff]
+
 /-- The finite part of `F` is invariant under the weight-`k` slash action of `γ` exactly when
 `F(γ z) = (c z + d)ᵏ F(z)` as meromorphic functions of `z`. -/
 private theorem finitePart_slash_eq_iff {γ : SL(2, ℤ)} :
@@ -93,16 +107,8 @@ private theorem finitePart_slash_eq_iff {γ : SL(2, ℤ)} :
     rw [precompSL_apply] at hγz ⊢
     rw [hmul hz, ← h, coe_finitePart hγz]
   · by_cases hz : F z = ∞
-    · -- `F = (c z + d)⁻ᵏ F(γ z)`, so a pole at `z` is a pole at `γ z`
-      have hF : F = denomFunction γ ^ (-k) * precompSL γ F := by
-        rw [h, ← mul_assoc, zpow_neg, inv_mul_cancel₀ (zpow_ne_zero k (denomFunction_ne_zero γ)),
-          one_mul]
-      have hγz : F (γ • z) = ∞ := by
-        by_contra hγz
-        rw [hF, mul_apply_of_eq_coe (denomFunction_zpow_apply γ _ z)
-          ((precompSL_apply γ F z).trans (coe_finitePart hγz).symm)] at hz
-        exact OnePoint.coe_ne_infty _ hz
-      rw [finitePart_of_eq_infty hz, finitePart_of_eq_infty hγz, mul_zero]
+    · rw [finitePart_of_eq_infty hz,
+        finitePart_of_eq_infty ((smul_eq_infty_iff_of_precompSL_eq h z).2 hz), mul_zero]
     · exact finitePart_of_eq_coe (by rw [← precompSL_apply, h, hmul hz])
 
 /-! ### Growth at the cusps -/
@@ -183,11 +189,24 @@ theorem mem_meromorphicForms_iff :
         (F.finitePart ∣[k] g) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) :=
   .rfl
 
+/-- **The transformation law.** A meromorphic modular form `F` of weight `k` for `Γ` satisfies
+`F (γ z) = (c z + d) ^ k F z` for `γ ∈ Γ`, as an identity of meromorphic functions of `z`. -/
+theorem precompSL_eq_of_mem_meromorphicForms (hF : F ∈ meromorphicForms Γ k) {γ : SL(2, ℤ)}
+    (hγ : γ ∈ Γ) :
+    precompSL γ F = ofMDifferentiable (mdifferentiable_denom (γ : GL (Fin 2) ℝ)) ^ k * F :=
+  finitePart_slash_eq_iff.1 (hF.1 γ hγ)
+
 /-- The finite part of a meromorphic modular form of weight `k` for `Γ` satisfies
 `F (γ z) = (c z + d) ^ k F z` for `γ ∈ Γ`, also at the poles of `F`, where both sides are `0`. -/
 theorem finitePart_smul_of_mem_meromorphicForms (hF : F ∈ meromorphicForms Γ k) {γ : SL(2, ℤ)}
     (hγ : γ ∈ Γ) (z : ℍ) : F.finitePart (γ • z) = denom γ z ^ k * F.finitePart z :=
   finitePart_slash_eq_iff_apply.1 (hF.1 γ hγ) z
+
+/-- A meromorphic modular form for `Γ` has a pole at `γ z`, for `γ ∈ Γ`, exactly when it has one at
+`z`. -/
+theorem smul_eq_infty_iff_of_mem_meromorphicForms (hF : F ∈ meromorphicForms Γ k) {γ : SL(2, ℤ)}
+    (hγ : γ ∈ Γ) (z : ℍ) : F (γ • z) = ∞ ↔ F z = ∞ :=
+  smul_eq_infty_iff_of_precompSL_eq (precompSL_eq_of_mem_meromorphicForms hF hγ) z
 
 /-- A meromorphic modular form for `Γ` is one for every subgroup of `Γ`. -/
 theorem meromorphicForms_anti (h : Γ' ≤ Γ) : meromorphicForms Γ k ≤ meromorphicForms Γ' k :=

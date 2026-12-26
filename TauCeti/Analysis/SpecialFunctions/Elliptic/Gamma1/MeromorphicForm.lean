@@ -102,6 +102,7 @@ theorem complexYOneFunctionFieldEquiv_complexYOneMeromorphicFormsEquiv_symm (hN 
 
 /-- The finite part at `z` of the form attached to a rational function `φ` is the finite part at the
 image of `z` of the meromorphic function on `X₁(N)` corresponding to `φ`, times `u(z) ^ k`. -/
+@[simp]
 theorem finitePart_complexYOneMeromorphicFormsEquiv (hN : 4 ≤ N) (k : ℤ) (z : ℍ) :
     haveI := isIntegral_complexYOne hN
     ∀ φ : (complexYOne N).functionField,
@@ -129,6 +130,7 @@ theorem finitePart_complexYOneMeromorphicFormsEquiv_germToFunctionField (hN : 4 
 
 /-- The form attached to `φ` has a pole at `z` exactly when the meromorphic function on `X₁(N)`
 corresponding to `φ` has one at the image of `z`. -/
+@[simp]
 theorem complexYOneMeromorphicFormsEquiv_apply_eq_infty_iff (hN : 4 ≤ N) (k : ℤ) (z : ℍ) :
     haveI := isIntegral_complexYOne hN
     ∀ {φ : (complexYOne N).functionField},
@@ -168,6 +170,6 @@ theorem isWeakForm_finitePart_complexYOneMeromorphicFormsEquiv_iff (hN : 4 ≤ N
   intro φ
   rw [isWeakForm_finitePart_iff_of_mem_meromorphicForms (Subtype.property _),
     exists_germToFunctionField_complexYOne_eq_iff_forall_ne_infty hN]
-  simp [complexYOneMeromorphicFormsEquiv_apply_eq_infty_iff]
+  simp
 
 end TauCeti
