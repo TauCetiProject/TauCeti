@@ -50,9 +50,8 @@ theory of the heat and Fokker–Planck equations rests.
   identity on `P_p(X)`.
 * `TauCeti.WassersteinSpace.boltzmannEntropy_ne_bot`: the entropy of a law with finite `p`-moment
   is not `⊥`. For an additive Haar measure on a finite-dimensional real normed space and
-  `1 ≤ p < ∞` the integrability condition always holds
-  (`TauCeti.WassersteinSpace.integrable_exp_neg_one_mul_dist_rpow_volume` and
-  `TauCeti.WassersteinSpace.boltzmannEntropy_volume_ne_bot`).
+  `0 < p < ∞` the integrability condition always holds (`TauCeti.integrable_exp_neg_norm_rpow`
+  and `TauCeti.WassersteinSpace.boltzmannEntropy_volume_ne_bot`).
 * `TauCeti.WassersteinSpace.neg_mul_integral_sub_log_le_boltzmannEntropy`: the lower bound
   `Ent_m(μ) ≥ -a ∫ d(x, x₀)^p dμ - log Z` by the `p`-moment.
 * `TauCeti.WassersteinSpace.lowerSemicontinuous_boltzmannEntropy`: the Boltzmann entropy is lower
@@ -244,28 +243,15 @@ section Volume
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
 
-/-- On a finite-dimensional real normed space with an additive Haar measure `volume`, such as
-Lebesgue measure on `ℝⁿ`, the confining weight `exp (-‖x‖^q)` with `1 ≤ q` is integrable, being
-at most `e exp (-‖x‖)`: this is the integrability condition of this file with `a = 1` and
-`x₀ = 0`. -/
-theorem integrable_exp_neg_one_mul_dist_rpow_volume {q : ℝ} (hq : 1 ≤ q) :
-    Integrable (fun x : E ↦ Real.exp (-(1 * dist x 0 ^ q))) volume := by
-  refine ((integrable_exp_neg_mul_norm volume one_pos).const_mul (Real.exp 1)).mono'
-    (by fun_prop) (ae_of_all _ fun x ↦ ?_)
-  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add, Real.exp_le_exp,
-    dist_zero_right, one_mul, one_mul]
-  -- `‖x‖ - 1 ≤ ‖x‖ ^ q`, trivially for `‖x‖ ≤ 1` and since `‖x‖ ≤ ‖x‖ ^ q` otherwise.
-  rcases le_total ‖x‖ 1 with hx | hx
-  · linarith [Real.rpow_nonneg (norm_nonneg x) q]
-  · linarith [Real.rpow_one ‖x‖ ▸ Real.rpow_le_rpow_of_exponent_le hx hq]
-
 omit [Fact (1 ≤ p)] in
 /-- On a finite-dimensional real normed space with an additive Haar measure `volume`, such as
-Lebesgue measure on `ℝⁿ`, every law of finite `p`-moment with `1 ≤ p < ∞` has Boltzmann entropy
-relative to `volume` different from `⊥`. -/
-theorem boltzmannEntropy_volume_ne_bot (hp : 1 ≤ p.toReal) (μ : WassersteinSpace p E) :
+Lebesgue measure on `ℝⁿ`, every law of finite `p`-moment with `0 < p < ∞` has Boltzmann entropy
+relative to `volume` different from `⊥`: the weight `exp (-‖x‖ᵖ)` is integrable
+(`TauCeti.integrable_exp_neg_norm_rpow`). -/
+theorem boltzmannEntropy_volume_ne_bot (hp : 0 < p.toReal) (μ : WassersteinSpace p E) :
     boltzmannEntropy volume ((μ : ProbabilityMeasure E) : Measure E) ≠ ⊥ :=
-  boltzmannEntropy_ne_bot (integrable_exp_neg_one_mul_dist_rpow_volume hp) μ
+  boltzmannEntropy_ne_bot (a := 1) (x₀ := 0)
+    (by simpa using integrable_exp_neg_norm_rpow volume hp) μ
 
 end Volume
 

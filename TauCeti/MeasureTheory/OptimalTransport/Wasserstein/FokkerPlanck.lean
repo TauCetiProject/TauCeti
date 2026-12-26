@@ -6,18 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.InternalEnergy.FirstVariation
-import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
-import Mathlib.MeasureTheory.Function.Floor
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.Optimization.LipschitzSmooth
+import TauCeti.MeasureTheory.Function.IntervalStep.CellAverage
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.OptimalTransport.Existence.Basic
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.BoltzmannEntropy
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.WeakConvergence
 
 /-!
-# The Jordan–Kinderlehrer–Otto scheme converges to a weak solution of the Fokker–Planck equation
+# Limits of the Jordan–Kinderlehrer–Otto scheme are weak solutions of the Fokker–Planck equation
 
 Let `E` be a finite-dimensional real inner product space with an additive Haar measure `volume`,
 such as Lebesgue measure on `ℝⁿ`, and let `V : E → ℝ` be a potential. The *Fokker–Planck energy*
@@ -26,9 +26,10 @@ relative to `volume`. A step of the Jordan–Kinderlehrer–Otto scheme (JKO sch
 `τ > 0` from a law `μ` is a minimizer `ν` of `ρ ↦ Φ ρ + W₂ (μ, ρ) ^ 2 / (2τ)`, that is, a point of
 `TauCeti.moreauYosidaResolvent Φ τ μ`. Jordan, Kinderlehrer and Otto showed that, as `τ → 0`, the
 piecewise constant interpolants of the scheme converge to the solution of the Fokker–Planck
-equation `∂ₜρ = Δρ + div (ρ ∇V)`. This file proves the identification half of their theorem: every
-limit of the interpolants is a weak solution, in the sense that for every compactly supported `C²`
-test function `ψ`,
+equation `∂ₜρ = Δρ + div (ρ ∇V)`. This file proves the identification half of their theorem: for a
+`C¹` potential `V` whose gradient grows at most linearly, every limit of the interpolants of JKO
+schemes started at a law `μ₀` of finite energy `Φ μ₀ < ∞`, with time steps `τ → 0`, is a weak
+solution, in the sense that for every compactly supported `C²` test function `ψ`,
 
 `∫ ψ dμₜ - ∫ ψ dμ₀ = ∫₀ᵗ ∫ (Δψ - ⟪∇V, ∇ψ⟫) dμₛ ds`.
 
@@ -51,7 +52,7 @@ so does the potential energy of a potential whose gradient grows at most linearl
 moments stay bounded along a `W₂`-convergent family. The sum `τ ∑ₖ ∫ (Δψ - ⟪∇V, ∇ψ⟫) dμₖ₊₁` is
 the time integral of the piecewise constant interpolant, and since `ρ ↦ ∫ f dρ` is continuous on
 `P₂(E)` for a bounded continuous `f`, dominated convergence passes it to the limit
-(`TauCeti.integral_sub_integral_eq_intervalIntegral_of_tendsto_moreauYosidaResolvent`).
+(`TauCeti.integral_sub_integral_eq_intervalIntegral_of_forall_mem_moreauYosidaResolvent_of_tendsto`).
 
 The convergence of the interpolants is a hypothesis of the identification theorem. For an energy
 that is lower semicontinuous and convex along generalized geodesics it is supplied by
@@ -65,9 +66,10 @@ the `EVI_λ` gradient flow of the energy.
   the squared length of the step.
 * `TauCeti.abs_integral_sub_integral_sub_mul_sum_le_of_forall_mem_moreauYosidaResolvent`: the same
   along a JKO sequence, up to the sum of the squared lengths of the steps.
-* `TauCeti.integral_sub_integral_eq_intervalIntegral_of_tendsto_moreauYosidaResolvent`: a limit of
-  the interpolants of JKO schemes with time steps `τ → 0` is a weak solution of the Fokker–Planck
-  equation.
+* The identification theorem
+  `TauCeti.integral_sub_integral_eq_intervalIntegral_of_forall_mem_moreauYosidaResolvent_of_tendsto`
+  : a limit of the interpolants of JKO schemes with time steps `τ → 0` is a weak solution of the
+  Fokker–Planck equation.
 
 ## References
 
@@ -86,21 +88,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
   {ψ V : E → ℝ} {C : ℝ} {τ : ℝ≥0}
-
-omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
-  [(volume : Measure E).IsAddHaarMeasure] in
-/-- The first-order Taylor remainder of a function with `L`-Lipschitz derivative, written with the
-gradient at the first point: `|ψ x - ψ y - ⟪x - y, ∇ψ x⟫| ≤ L ‖x - y‖²`. -/
-private theorem abs_sub_sub_inner_gradient_le [CompleteSpace E] (hψ : Differentiable ℝ ψ)
-    {L : ℝ≥0} (hL : LipschitzWith L (fderiv ℝ ψ)) (x y : E) :
-    |ψ x - ψ y - ⟪x - y, ∇ ψ x⟫| ≤ L * ‖x - y‖ ^ 2 := by
-  have h := hL.norm_add_sub_sub_fderiv_le hψ x (y - x)
-  rw [add_sub_cancel, Real.norm_eq_abs] at h
-  have hinner : ⟪x - y, ∇ ψ x⟫ = -fderiv ℝ ψ x (y - x) := by
-    rw [real_inner_comm, inner_gradient_left, ← neg_sub y x, map_neg]
-  rw [hinner, ← abs_neg, norm_sub_rev x y, sq, ← mul_assoc]
-  convert h using 2
-  ring
 
 /-- **A JKO step for the Fokker–Planck energy solves the Fokker–Planck equation weakly, up to the
 squared length of the step.** Let `V` be a differentiable potential whose gradient grows at most
@@ -133,6 +120,19 @@ theorem abs_integral_sub_integral_sub_mul_le_of_mem_moreauYosidaResolvent
     integrable_norm_sub_sq_of_hasFiniteMoment (hc.fst_eq ▸ ν.hasFiniteMoment)
       (hc.snd_eq ▸ μ.hasFiniteMoment)
   have hψd : Differentiable ℝ ψ := hψ.differentiable two_ne_zero
+  -- The first-order Taylor bound for `ψ`, whose derivative is `L`-Lipschitz, with the gradient
+  -- taken at the first point.
+  have htaylor (x y : E) : |ψ x - ψ y - ⟪x - y, ∇ ψ x⟫| ≤ L * ‖x - y‖ ^ 2 := calc
+    |ψ x - ψ y - ⟪x - y, ∇ ψ x⟫| = |ψ y - ψ x - ⟪∇ ψ x, y - x⟫| := by
+      rw [← abs_neg, real_inner_comm, ← neg_sub y x, inner_neg_right]
+      congr 1
+      ring
+    _ ≤ L / 2 * ‖y - x‖ ^ 2 :=
+      (LipschitzSmoothWith.of_lipschitzWith_fderiv hψd hL).abs_sub_sub_inner_gradient_le x y
+    _ ≤ L * ‖x - y‖ ^ 2 := by
+      rw [norm_sub_rev]
+      gcongr
+      exact half_le_self L.coe_nonneg
   -- `ψ` is bounded and continuous, hence integrable against every probability measure.
   obtain ⟨B, hB⟩ := hψ.continuous.bounded_above_of_compact_support hψc
   have hψi (ρ : WassersteinSpace 2 E) :
@@ -143,14 +143,18 @@ theorem abs_integral_sub_integral_sub_mul_le_of_mem_moreauYosidaResolvent
   have hinner := hc.integrable_inner_sub_comp_fst hγ₂
     ((hψ.gradient_right (m := 1) (by norm_num)).continuous.memLp_of_hasCompactSupport
       hψc.gradient)
+  -- By the Euler–Lagrange equation of the step, `τ (∫ Δψ dν - ∫ ⟪∇V, ∇ψ⟫ dν)` is
+  -- `∫ ⟪x - y, ∇ψ x⟫ dγ(x, y)`, and `W₂ (ν, μ) ^ 2` is `∫ ‖x - y‖ ^ 2 dγ(x, y)`.
   rw [← integral_inner_eq_mul_integral_laplacian_sub_of_mem_moreauYosidaResolvent hψ hψc hV hV' hτ
-      hν hγ, WassersteinSpace.dist_sq_eq_integral hγ,
-    ← hc.integral_comp_fst hψ.continuous.aestronglyMeasurable,
+      hν hγ, WassersteinSpace.dist_sq_eq_integral hγ]
+  -- Since `γ` couples `ν` and `μ`, the left side is `|∫ (ψ x - ψ y - ⟪x - y, ∇ψ x⟫) dγ(x, y)|`.
+  rw [← hc.integral_comp_fst hψ.continuous.aestronglyMeasurable,
     ← hc.integral_comp_snd hψ.continuous.aestronglyMeasurable, ← integral_sub h₁ h₂,
     ← integral_sub (f := fun z : E × E ↦ ψ z.1 - ψ z.2) (h₁.sub h₂) hinner, ← integral_const_mul,
     ← Real.norm_eq_abs]
+  -- The integrand is bounded pointwise by the Taylor bound `L ‖x - y‖ ^ 2`.
   exact norm_integral_le_of_norm_le (hγ₂.const_mul _) (ae_of_all _ fun z ↦
-    (Real.norm_eq_abs _).trans_le (abs_sub_sub_inner_gradient_le hψd hL z.1 z.2))
+    (Real.norm_eq_abs _).trans_le (htaylor z.1 z.2))
 
 /-- **A JKO sequence for the Fokker–Planck energy solves the Fokker–Planck equation weakly, up to
 the squared lengths of its steps.** Let `V` be a differentiable potential whose gradient grows at
@@ -180,57 +184,6 @@ theorem abs_integral_sub_integral_sub_mul_sum_le_of_forall_mem_moreauYosidaResol
   exact abs_integral_sub_integral_sub_mul_le_of_mem_moreauYosidaResolvent hψ hψc hL hV hV' hτ
     (hJ k)
 
-omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
-  [(volume : Measure E).IsAddHaarMeasure] in
-/-- The time integral of a piecewise constant interpolant: for `τ > 0`, the function
-`s ↦ g ⌈s / τ⌉₊` takes the value `g (k + 1)` on `(kτ, (k + 1)τ]`, so it is interval integrable on
-`[0, nτ]` with integral `τ ∑_{k < n} g (k + 1)`. -/
-private theorem intervalIntegrable_and_integral_comp_ceil_div (g : ℕ → ℝ) {τ : ℝ} (hτ : 0 < τ)
-    (n : ℕ) :
-    IntervalIntegrable (fun s ↦ g ⌈s / τ⌉₊) volume 0 (n * τ) ∧
-      ∫ s in (0 : ℝ)..n * τ, g ⌈s / τ⌉₊ = τ * ∑ k ∈ Finset.range n, g (k + 1) := by
-  -- On `(kτ, (k + 1)τ]` the interpolant is the constant `g (k + 1)`.
-  have hpiece (k : ℕ) : ∀ᵐ s ∂volume, s ∈ Ι ((k : ℝ) * τ) ((k + 1 : ℕ) * τ) →
-      g (k + 1) = g ⌈s / τ⌉₊ := ae_of_all _ fun s hs ↦ by
-    rw [uIoc_of_le (by gcongr; omega), mem_Ioc] at hs
-    rw [Nat.cast_succ, add_mul, one_mul] at hs
-    refine congrArg g ((Nat.ceil_eq_iff (a := s / τ) (Nat.succ_ne_zero k)).2 ⟨?_, ?_⟩).symm
-    · rw [Nat.succ_sub_one, lt_div_iff₀ hτ]
-      exact hs.1
-    · rw [div_le_iff₀ hτ, Nat.cast_succ, add_mul, one_mul]
-      exact hs.2
-  have hint (k : ℕ) :
-      IntervalIntegrable (fun s ↦ g ⌈s / τ⌉₊) volume ((k : ℝ) * τ) ((k + 1 : ℕ) * τ) :=
-    (intervalIntegrable_const (c := g (k + 1))).congr_ae
-      ((ae_restrict_iff' measurableSet_uIoc).2 (hpiece k))
-  have hval (k : ℕ) : ∫ s in (k : ℝ) * τ..(k + 1 : ℕ) * τ, g ⌈s / τ⌉₊ = τ * g (k + 1) := by
-    rw [← intervalIntegral.integral_congr_ae (hpiece k), intervalIntegral.integral_const,
-      smul_eq_mul, Nat.cast_succ]
-    ring
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    refine ⟨ih.1.trans (by simpa using hint n), ?_⟩
-    rw [← intervalIntegral.integral_add_adjacent_intervals ih.1 (by simpa using hint n), ih.2,
-      Finset.sum_range_succ, mul_add, hval n]
-
-/-- Dominated convergence for the time integrals of piecewise constant interpolants: if `F` is
-bounded and continuous and the interpolants `s ↦ J j ⌈s / τ j⌉₊` converge pointwise on `[0, t]` to
-`u`, then `∫₀ᵗ F (J j ⌈s / τ j⌉₊) ds → ∫₀ᵗ F (u s) ds`. -/
-private theorem tendsto_intervalIntegral_comp_ceil_div {X : Type*} [TopologicalSpace X]
-    {F : X → ℝ} (hFc : Continuous F) {B : ℝ} (hFb : ∀ x, ‖F x‖ ≤ B) {τ : ℕ → ℝ≥0}
-    {J : ℕ → ℕ → X} {t : ℝ} (ht : 0 ≤ t) {u : ℝ → X}
-    (hu : ∀ s ∈ Icc 0 t, Tendsto (fun j ↦ J j ⌈s / (τ j : ℝ)⌉₊) atTop (𝓝 (u s))) :
-    Tendsto (fun j ↦ ∫ s in (0 : ℝ)..t, F (J j ⌈s / (τ j : ℝ)⌉₊)) atTop
-      (𝓝 (∫ s in (0 : ℝ)..t, F (u s))) := by
-  refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ ↦ B)
-    (.of_forall fun j ↦ ?_) (.of_forall fun j ↦ ae_of_all _ fun s _ ↦ hFb _)
-    intervalIntegrable_const (ae_of_all _ fun s hs ↦ ?_)
-  · exact ((measurable_from_nat (f := fun k ↦ F (J j k))).comp
-      (Nat.measurable_ceil.comp (measurable_id.div_const (τ j : ℝ)))).aestronglyMeasurable
-  · rw [uIoc_of_le ht] at hs
-    exact (hFc.tendsto (u s)).comp (hu s (Ioc_subset_Icc_self hs))
-
 /-- The Fokker–Planck energy `Ent ρ + ∫ V dρ` of a law of finite second moment is bounded below by
 a constant minus a multiple of its second moment, when the gradient of `V` grows at most
 linearly: the entropy by `TauCeti.WassersteinSpace.neg_mul_integral_sub_log_le_boltzmannEntropy`
@@ -246,9 +199,8 @@ private theorem exists_le_boltzmannEntropy_add_potentialEnergy (hV : Differentia
   refine ⟨V 0 - C - Real.log (∫ x, Real.exp (-(1 * dist x (0 : E) ^ (2 : ℝ≥0∞).toReal)) ∂volume),
     1 + 2 * C, by positivity, fun ρ ↦ ?_⟩
   set M := ∫ x, dist x 0 ^ (2 : ℝ≥0∞).toReal ∂((ρ : ProbabilityMeasure E) : Measure E)
-  have hent := WassersteinSpace.neg_mul_integral_sub_log_le_boltzmannEntropy
-    (WassersteinSpace.integrable_exp_neg_one_mul_dist_rpow_volume (E := E)
-      (by simp : (1 : ℝ) ≤ (2 : ℝ≥0∞).toReal)) ρ
+  have hent := WassersteinSpace.neg_mul_integral_sub_log_le_boltzmannEntropy (a := 1) (x₀ := 0)
+    (by simpa using integrable_exp_neg_norm_rpow (volume : Measure E) (q := 2) two_pos) ρ
   have hρ : MemLp id 2 ((ρ : ProbabilityMeasure E) : Measure E) := ρ.hasFiniteMoment.memLp_id
   have hx₂ : Integrable (fun x : E ↦ ‖x‖ ^ 2) ((ρ : ProbabilityMeasure E) : Measure E) :=
     (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).1 hρ
@@ -276,7 +228,8 @@ private theorem exists_le_boltzmannEntropy_add_potentialEnergy (hV : Differentia
       = ((-(1 * M) - Real.log (∫ x, Real.exp (-(1 * dist x (0 : E) ^ (2 : ℝ≥0∞).toReal))
           ∂volume) : ℝ) : EReal) + ((V 0 - C - 2 * C * M : ℝ) : EReal) := by
         rw [← EReal.coe_add]
-        ring_nf
+        congr 1
+        ring
     _ ≤ _ := add_le_add hent hpot
 
 omit [(volume : Measure E).IsAddHaarMeasure] in
@@ -350,8 +303,12 @@ private theorem norm_integral_sub_integral_sub_intervalIntegral_le (hψ : ContDi
     ∫ x, Δ ψ x ∂((ρ : ProbabilityMeasure E) : Measure E) -
       ∫ x, ⟪∇ V x, ∇ ψ x⟫ ∂((ρ : ProbabilityMeasure E) : Measure E)
   set n := ⌈t / τ⌉₊
-  have hτ' : (0 : ℝ) < τ := hτ
-  obtain ⟨hii, hRiemann⟩ := intervalIntegrable_and_integral_comp_ceil_div (fun k ↦ F (J k)) hτ' n
+  have hτ' : (0 : ℝ) < τ := NNReal.coe_pos.2 hτ
+  -- The interpolant is the cellwise constant function of the partition of step `τ` from `0`.
+  have hii := intervalIntegrable_comp_intervalCellIndex (fun k ↦ F (J k)) 0 τ n
+  have hRiemann := intervalIntegral_comp_intervalCellIndex (fun k ↦ F (J k)) 0 τ n
+  simp only [intervalCellIndex_def, sub_zero, zero_add, smul_eq_mul, ← Finset.mul_sum]
+    at hii hRiemann
   have htn : t ≤ n * τ := (div_le_iff₀ hτ').1 (Nat.le_ceil _)
   have hnt : n * τ - t ≤ τ := by
     have := mul_lt_mul_of_pos_right (Nat.ceil_lt_add_one (div_nonneg ht hτ'.le)) hτ'
@@ -391,7 +348,7 @@ compactly supported `C²` function `ψ`,
 
 the weak form of the Fokker–Planck equation `∂ₜρ = Δρ + div (ρ ∇V)` tested against `ψ`. This is
 the identification of the limit in the proof of Jordan–Kinderlehrer–Otto, Theorem 5.1. -/
-theorem integral_sub_integral_eq_intervalIntegral_of_tendsto_moreauYosidaResolvent
+theorem integral_sub_integral_eq_intervalIntegral_of_forall_mem_moreauYosidaResolvent_of_tendsto
     (hψ : ContDiff ℝ 2 ψ) (hψc : HasCompactSupport ψ) (hV : ContDiff ℝ 1 V)
     (hV' : ∀ x, ‖∇ V x‖ ≤ C * (1 + ‖x‖)) {μ₀ : WassersteinSpace 2 E}
     (hμ₀ : boltzmannEntropy volume ((μ₀ : ProbabilityMeasure E) : Measure E) +
@@ -444,8 +401,13 @@ theorem integral_sub_integral_eq_intervalIntegral_of_tendsto_moreauYosidaResolve
     (((ProbabilityMeasure.continuous_integral_of_continuous_of_norm_le B₀ hψ.continuous
       hB₀).comp WassersteinSpace.continuous_toProbabilityMeasure |>.tendsto (u t)).comp
       (hu t ⟨ht, le_rfl⟩)).sub_const _
-  have hI : Tendsto I atTop (𝓝 (∫ s in (0 : ℝ)..t, F (u s))) :=
-    tendsto_intervalIntegral_comp_ceil_div hFc hFb ht hu
+  have hI : Tendsto I atTop (𝓝 (∫ s in (0 : ℝ)..t, F (u s))) := by
+    have h := tendsto_intervalIntegral_comp_intervalCellIndex (l := atTop) (a := 0)
+      (h := fun j ↦ (τ j : ℝ)) hFc hFb (ae_of_all _ fun s hs ↦ by
+        rw [uIoc_of_le ht] at hs
+        simpa only [intervalCellIndex_def, sub_zero] using hu s (Ioc_subset_Icc_self hs))
+    simp only [intervalCellIndex_def, sub_zero] at h
+    exact h
   have hdiff : Tendsto (fun j ↦ A j - I j) atTop (𝓝 0) :=
     squeeze_zero_norm' hest (by
       simpa using (NNReal.continuous_coe.tendsto 0 |>.comp hτ₀).const_mul (2 * L * (a - K) + B))
