@@ -253,19 +253,15 @@ theorem IsAdicComplete.of_finite_of_isLocalRing (R S : Type*) [CommRing R] [IsLo
     toIsPrecomplete := IsPrecomplete.of_finite_of_isLocalRing R S }
 
 /-- For a finite projective module, completion agrees with extension of scalars to the
-completed ring. This follows by splitting a surjection from a finite free module. -/
+completed ring over any commutative ring. -/
 theorem AdicCompletion.ofTensorProduct_bijective_of_finite_projective
     {R : Type*} [CommRing R] (I : Ideal R)
     (M : Type*) [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M] :
     Function.Bijective (ofTensorProduct I M) := by
-  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R M
-  obtain ⟨g, hg⟩ := f.exists_rightInverse_of_surjective (LinearMap.range_eq_top.mpr hf)
+  obtain ⟨n, f, g, -, -, hfg⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
   refine ⟨?_, ofTensorProduct_surjective_of_finite I M⟩
-  have hs : Function.Injective (g.baseChange (AdicCompletion I R)) := by
-    refine Function.LeftInverse.injective (g := f.baseChange (AdicCompletion I R)) ?_
-    intro z
-    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hg, LinearMap.baseChange_id,
-      LinearMap.id_apply]
+  have hs := LinearMap.injective_of_comp_eq_id (g.baseChange (AdicCompletion I R))
+    (f.baseChange _) (by rw [← LinearMap.baseChange_comp, hfg, LinearMap.baseChange_id])
   intro a b hab
   apply hs
   apply (ofTensorProduct_bijective_of_pi_of_fintype I (Fin n)).injective

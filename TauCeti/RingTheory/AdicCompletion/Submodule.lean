@@ -13,7 +13,8 @@ public import Mathlib.RingTheory.Flat.Basic
 
 When the completed ring is flat and the tensor comparison for a submodule is bijective,
 its completion embeds into the scalar extension of the ambient module. This applies to
-finite projective submodules and, over a Noetherian ring, to all finite submodules.
+finite projective submodules and, over a Noetherian ring, to all finite submodules
+by `AdicCompletion.ofTensorProduct_bijective_of_finite_of_isNoetherian`.
 The ambient module need not be finite or separated.
 -/
 
@@ -77,12 +78,5 @@ theorem coe_adicCompletionEquivBaseChange_map {q : Submodule R N}
     simp
 
 end
-
-/-- Over a Noetherian ring the comparison holds for every finite submodule. -/
-noncomputable abbrev adicCompletionEquivBaseChangeOfFiniteNoetherian
-    {P : Type u} [AddCommGroup P] [Module R P]
-    (q : Submodule R P) (J : Ideal R) [IsNoetherianRing R] [Module.Finite R q] :=
-  q.adicCompletionEquivBaseChange J
-    (AdicCompletion.ofTensorProduct_bijective_of_finite_of_isNoetherian J q)
 
 end Submodule
