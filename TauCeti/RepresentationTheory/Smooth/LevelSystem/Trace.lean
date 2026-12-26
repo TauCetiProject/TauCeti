@@ -106,6 +106,8 @@ structure Trace (F : LevelSystem.{w} A G) where
     F.pull h (tr h x) = Representation.relNorm
       ((F.normalizerRep K).comp (Subgroup.inclusion hn)) (K.toSubgroup.subgroupOf L.toSubgroup) x
 
+attribute [simp] Trace.tr_tr Trace.tr_pull
+
 namespace Trace
 
 variable {F : LevelSystem.{w} A G} (T : F.Trace) {K L : CompactOpenSubgroup G}
