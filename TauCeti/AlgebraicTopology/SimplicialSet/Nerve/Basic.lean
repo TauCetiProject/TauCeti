@@ -87,6 +87,9 @@ with a constant simplicial set.
   bound a triangle.
 * `CategoryTheory.nerve.homEquiv_map_nerveMap`, `CategoryTheory.nerve.edgeMk_map_nerveMap`: it
   sends the edge of a morphism to the edge of its image.
+* `CategoryTheory.nerve.edge_eq_edgeMk_homEquiv`,
+  `CategoryTheory.nerve.morphismProperty_homEquiv_congr`: the `1`-simplex of an edge is the one of
+  its morphism, so a property of the morphism of an edge only depends on the `1`-simplex.
 -/
 
 public section
@@ -585,6 +588,23 @@ lemma nerve.morphismProperty_edge_hom_iff {C : Type u} [Category.{v} C] (W : Mor
   -- `(edgeMk f).edge` is `ComposableArrows.mk₁ f` by `edgeMk_edge`, whose arrow is `f`.
   rw [h]
   exact Iff.rfl
+
+/-- The `1`-simplex of an edge of the nerve is the `1`-simplex of its morphism. -/
+lemma nerve.edge_eq_edgeMk_homEquiv {C : Type u} [Category.{v} C] {x y : (nerve C) _⦋0⦌}
+    (e : SSet.Edge x y) : e.edge = (edgeMk (homEquiv e)).edge := by
+  obtain ⟨x, rfl⟩ := nerveEquiv.symm.surjective x
+  obtain ⟨y, rfl⟩ := nerveEquiv.symm.surjective y
+  obtain ⟨f, rfl⟩ := edgeMk_surjective e
+  rw [homEquiv_edgeMk]
+  rfl
+
+/-- A property of the morphism of an edge of the nerve only depends on the `1`-simplex of the
+edge. -/
+lemma nerve.morphismProperty_homEquiv_congr {C : Type u} [Category.{v} C] (W : MorphismProperty C)
+    {x y x' y' : (nerve C) _⦋0⦌} {e : SSet.Edge x y} {e' : SSet.Edge x' y'}
+    (h : e.edge = e'.edge) : W (homEquiv e) ↔ W (homEquiv e') :=
+  (morphismProperty_edge_hom_iff W (edge_eq_edgeMk_homEquiv e)).symm.trans
+    (morphismProperty_edge_hom_iff W (h.trans (edge_eq_edgeMk_homEquiv e')))
 
 /-- In the nerve of a category, the long edge of a composition triangle whose short edges are the
 edges of `f` and `g` is the edge of `f ≫ g`. -/

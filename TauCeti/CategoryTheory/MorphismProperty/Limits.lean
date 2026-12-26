@@ -84,6 +84,8 @@ functors preserving the relevant pushouts or pullbacks.
 * `CategoryTheory.MorphismProperty.diagonal_hasOfPostcompProperty`: `P Δ_{f ≫ g}` implies `P Δ_f`.
 * `CategoryTheory.MorphismProperty.diagonal_iff_diag`: for `f : X ⟶ Y` with `Y` terminal, `P Δ_f`
   says that `P` holds for the diagonal `X ⟶ X ⨯ X`.
+* `CategoryTheory.MorphismProperty.mem_iff_diagonal_mem_of_isPullback`: a morphism to a pullback
+  whose two components are isomorphisms satisfies `P` exactly when the diagonal does.
 * `CategoryTheory.MorphismProperty.diagonal_mem_of_hasOfPostcompProperty`: right cancellation gives
   the condition on diagonals, for a class that contains the identities.
 * `CategoryTheory.MorphismProperty.hasOfPostcompProperty_iff_forall_diagonal`: if `P` is moreover
@@ -441,6 +443,28 @@ theorem diagonal_iff_diag [P.RespectsIso] [HasPullbacks C] [HasBinaryProduct X X
   have he : pullback.diagonal (hY.from X) ≫ h.isoPullback.inv = diag X := by
     apply prod.hom_ext <;> simp
   rw [diagonal_iff, ← he, P.cancel_right_of_respectsIso]
+
+omit [P.IsStableUnderBaseChange] in
+/-- Let `Z` be a pullback of `f : X ⟶ Y` and `g : X' ⟶ Y`. A morphism `l : W ⟶ Z` whose components
+`W ⟶ X` and `W ⟶ X'` are isomorphisms is the diagonal of `f` up to isomorphism, so it satisfies `P`
+exactly when the diagonal does. -/
+theorem mem_iff_diagonal_mem_of_isPullback [P.RespectsIso] {X' Z : C} {a : Z ⟶ X} {b : Z ⟶ X'}
+    {f : X ⟶ Y} {g : X' ⟶ Y} (sq : IsPullback a b f g) [HasPullback f f] (l : W ⟶ Z)
+    [IsIso (l ≫ a)] [IsIso (l ≫ b)] : P l ↔ P (pullback.diagonal f) := by
+  let j : X ⟶ X' := inv (l ≫ a) ≫ l ≫ b
+  have hj : j ≫ g = f := by
+    simp only [j, Category.assoc, ← sq.w]
+    rw [← Category.assoc l, IsIso.inv_hom_id_assoc]
+  have sq' : IsPullback a (b ≫ inv j) f f :=
+    sq.of_iso (Iso.refl _) (Iso.refl _) (asIso j).symm (Iso.refl _) (by simp) (by simp) (by simp)
+      (by simp [← hj])
+  have hl : l = (l ≫ a) ≫ pullback.diagonal f ≫ sq'.isoPullback.inv := by
+    have h : l ≫ b ≫ inv j = l ≫ a := by
+      rw [← Category.assoc, IsIso.comp_inv_eq]
+      simp [j]
+    refine sq'.hom_ext (by simp) ?_
+    simp only [h, Category.assoc, sq'.isoPullback_inv_snd, pullback.diagonal_snd, Category.comp_id]
+  rw [hl, P.cancel_left_of_respectsIso, P.cancel_right_of_respectsIso]
 
 omit [P.IsStableUnderBaseChange] in
 /-- If `P` contains the identities and has the of-postcomp property with respect to `Q`, and `Q` is
