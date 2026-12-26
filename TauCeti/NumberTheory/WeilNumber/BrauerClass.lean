@@ -70,15 +70,13 @@ private theorem exists_br (hπ : IsWeilNumber ((p : ℝ) ^ a) 1 (π : K)) (hp : 
     rw [IsWeilNumber.tateInvariant_eq_zero (n := 1) (p := p) (by exact_mod_cast hπ)
       fun hpv ↦ hv (NumberField.mem_heightOneSpectrumPrimesOverFinset_iff.2 hpv),
       AddCircle.coe_zero]
-  have hsumS : ∑ v ∈ S, tateInvariant a π v.asIdeal =
-      ∑ v ∈ primesOverFinset (span {(p : ℤ)}) (𝓞 K), tateInvariant a π v := by
-    rw [← NumberField.map_asIdeal_heightOneSpectrumPrimesOverFinset, Finset.sum_map]
-    rfl
   have hsum : ∑ v ∈ S, ((tateInvariant a π v.asIdeal : ℚ) : AddCircle (1 : ℚ)) + ∑ w, g w = 0 := by
     have hg : ∑ w, g w = ((InfinitePlace.nrRealPlaces K / 2 : ℚ) : AddCircle (1 : ℚ)) := by
       rw [Finset.sum_ite, Finset.sum_const, Finset.sum_const_zero, add_zero, ← AddCircle.coe_nsmul,
         InfinitePlace.nrRealPlaces, Fintype.card_subtype, nsmul_eq_mul, mul_one_div]
-    rw [hg, ← QuotientAddGroup.mk_sum, hsumS, ← AddCircle.coe_add,
+    rw [hg, ← QuotientAddGroup.mk_sum,
+      ← NumberField.sum_primesOverFinset_eq_sum_heightZeroSpectrumPrimesOverFinset
+        (tateInvariant a π), ← AddCircle.coe_add,
       hπ.sum_tateInvariant_add_nrRealPlaces_div_two hp, AddCircle.coe_eq_zero_iff]
     exact ⟨InfinitePlace.nrRealPlaces K + InfinitePlace.nrComplexPlaces K, by simp⟩
   have hg (w : InfinitePlace K) (hw : w.IsReal) : g w = (1 / 2 : ℚ) := ite_eq_left hw
