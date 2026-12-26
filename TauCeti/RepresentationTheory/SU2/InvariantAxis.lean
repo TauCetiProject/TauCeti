@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.GroupTheory.GroupAction.Orbit.TwoFixedPoints
 public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Pole
 public import TauCeti.RepresentationTheory.SU2.Adjoint
 public import TauCeti.RepresentationTheory.SU2.BinaryDihedral
@@ -307,7 +308,8 @@ theorem exists_conj_smul_eq_SU2_cyclicSubgroup_of_card_orbitRel_quotient_poles_e
   refine exists_conj_smul_eq_SU2_cyclicSubgroup_of_forall_toSO3_mulVec_eq_self H
     (poles.coe_ne_zero p) fun g hg ↦ ?_
   have hk : (⟨toSO3 g, mem_map_of_mem _ hg⟩ : H.map toSO3) ∈ stabilizer _ p := by
-    rw [stabilizer_eq_top_of_card_orbitRel_quotient_poles_eq_two h p]
+    rw [TauCeti.stabilizer_eq_top_of_natCard_orbitRel_quotient_eq_two
+      (fun _ ↦ card_fixedBy_poles) h p]
     exact mem_top _
   exact (poles.coe_smul_eq_mulVec _ p).symm.trans (congrArg Subtype.val (mem_stabilizer_iff.mp hk))
 

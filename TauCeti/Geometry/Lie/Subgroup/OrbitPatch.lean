@@ -60,6 +60,7 @@ theorem expPatch_mono [CompleteSpace R] {ι : Type*} {ρ : G →* Rˣ} {B : ι �
   exact image_mono h
 
 /-- A point of the patch has a coordinate in the specified set. -/
+@[simp, grind =]
 theorem mem_expPatch_iff [CompleteSpace R] {ι : Type*} {ρ : G →* Rˣ} {B : ι → R}
     {x y : X} {A : Set ι} :
     y ∈ ρ.expPatch B x A ↔ ∃ z ∈ A, linearExp ρ (B z) • x = y :=
@@ -81,10 +82,11 @@ theorem _root_.Subgroup.IsTangentFrame.isCompact_expPatch
 
 end
 
-/-- For any tangent frame of norm at most `N`, the orbit map at `b • x` is injective on
-the exponential image of the ball of radius `r`. If patches at `b • x` and `c • x` meet,
-`log (ρ (b * c⁻¹)).val` is tangent to the subgroup. Both representatives `b` and `c`
-must belong to a common neighborhood of the identity. -/
+/-- There is a neighborhood `U` of the identity that works for every subgroup `H`,
+every frame dimension and every tangent frame `B` of norm at most `N`.
+For `b ∈ U`, the orbit map at `b • x` is injective on the exponential image of
+the closed ball of radius `r` in frame coordinates. If the patches at `b • x` and
+`c • x` meet for `b, c ∈ U`, then `log (ρ (b * c⁻¹)).val` is tangent to `H`. -/
 def IsOrbitSeparationRadius (ρ : G →* Rˣ) (x : X) (N : ℝ≥0) (r : ℝ) : Prop :=
   ∃ U ∈ 𝓝 (1 : G), ∀ {k : ℕ} {H : Subgroup G} {B : (Fin k → ℝ) →L[ℝ] R}
       {P : R →L[ℝ] (Fin k → ℝ)}, IsTangentFrame ρ H B P → ‖B‖ ≤ N →
