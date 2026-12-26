@@ -800,9 +800,9 @@ theorem continuous_totalSpaceMk_fiberEquiv {Z : Type*} [TopologicalSpace Z] {g :
 
 /-- **Real frames as complex frames.** Let `ψ x : G ≃ V (g x)` be real linear isomorphisms along
 a map `g` which, over a set `A`, carry multiplication by `i` on `G` to `J` and are continuous into
-the total space of `V`. Over `A` they are complex frames of `J.Fiber`, continuous into its total
-space; off `A` they are completed by the trivializations of `J.Fiber`. Conversely, complex frames
-of `J.Fiber` are real frames of `V` carrying `i` to `J`
+the total space of `V`. Over `A` they are complex frames `φ x` of `J.Fiber`, continuous into its
+total space, with `J.fiberEquiv (g x) ∘ φ x = ψ x`; off `A` nothing is asserted about `φ`.
+Conversely, complex frames of `J.Fiber` are real frames of `V` carrying `i` to `J`
 (`TauCeti.Bundle.ContinuousComplexStructure.fiberEquiv_I_smul`), continuous into the total space
 of `V` when they are continuous into that of `J.Fiber`
 (`TauCeti.Bundle.ContinuousComplexStructure.continuous_totalSpaceMk_fiberEquiv`). -/

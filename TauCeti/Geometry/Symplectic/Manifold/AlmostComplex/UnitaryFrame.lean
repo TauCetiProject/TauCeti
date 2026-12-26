@@ -40,9 +40,8 @@ So `f^* TM` has a symplectic trivialization, compatible with `J`. In Hamiltonian
 is the trivialization of the tangent bundle over a cap of a contractible orbit in which the
 linearized flow along the orbit becomes a path of symplectic matrices, the path whose
 Conley–Zehnder index grades the capped orbit. Any two unitary frames of a tangent space differ by
-a unitary automorphism of `G`
-(`TauCeti.SmoothTwoForm.exists_unitary_frame_change`), and two `Cⁿ` unitary frames along a map
-from a manifold differ by a `Cⁿ` family of them
+a unitary automorphism of `G` (`TauCeti.exists_unitary_frame_change`), and two `Cⁿ` unitary frames
+along a map from a manifold differ by a `Cⁿ` family of them
 (`TauCeti.SmoothTwoForm.exists_contMDiffAt_unitary_frame_change`).
 
 More generally every frame of the complex vector bundle `(TM, J)` along a continuous map from any
@@ -133,30 +132,6 @@ private theorem unitarization_apply_congr (hJ : σ.Compatible J) {a b : M} (hab 
   subst hab
   obtain rfl : L = L' := ContinuousLinearEquiv.ext (funext hL)
   rfl
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ G] in
-/-- **Two unitary frames of a tangent space differ by a unitary automorphism.** If `φ` and `ψ` are
-real-linear isomorphisms `G ≃ T_x M`, complex linear for a complex structure `K` on `T_x M` and
-carrying `Im ⟪·, ·⟫` to `σ`, then `φ = ψ ∘ k` for a unitary automorphism `k` of `G`. -/
-theorem exists_unitary_frame_change {x : M}
-    {K : AlmostComplexStructure (TangentSpace I x)} {φ ψ : G ≃L[ℝ] TangentSpace I x}
-    (hφK : ∀ v, φ (Complex.I • v) = K (φ v)) (hψK : ∀ v, ψ (Complex.I • v) = K (ψ v))
-    (hφσ : ∀ v w, σ.eval₂ x (φ v) (φ w) = (inner ℂ v w).im)
-    (hψσ : ∀ v w, σ.eval₂ x (ψ v) (ψ w) = (inner ℂ v w).im) :
-    ∃ k : G ≃ₗᵢ[ℂ] G, ∀ v, φ v = ψ (k v) := by
-  have hcomm (v : G) : φ.trans ψ.symm (Complex.I • v) = Complex.I • φ.trans ψ.symm v :=
-    trans_symm_apply_map_of_intertwine rfl (K := fun _ ↦ K) hφK hψK v
-  let k : G ≃L[ℂ] G := (φ.trans ψ.symm).complexOfMapISmul hcomm
-  have hk (v : G) : k v = ψ.symm (φ v) := ContinuousLinearEquiv.complexOfMapISmul_apply _ hcomm v
-  -- The imaginary part of `⟪k v, k w⟫` is read through `σ`, and its real part is the imaginary
-  -- part of `⟪k v, k (i w)⟫`, as `k` is complex linear.
-  have him (v w : G) : (inner ℂ (k v) (k w)).im = (inner ℂ v w).im := by
-    rw [← hψσ, hk, hk, ψ.apply_symm_apply, ψ.apply_symm_apply, hφσ]
-  refine ⟨k.toLinearEquiv.isometryOfInner fun v w ↦ Complex.ext ?_ (him v w), fun v ↦
-    ((congrArg ψ (hk v)).trans (ψ.apply_symm_apply (φ v))).symm⟩
-  have hre (a b : G) : (inner ℂ a b).re = (inner ℂ a (Complex.I • b)).im := by
-    rw [inner_smul_right, Complex.I_mul_im]
-  rw [ContinuousLinearEquiv.coe_toLinearEquiv, hre, ← map_smul, him, hre]
 
 omit [FiniteDimensional ℝ E] in
 /-- **The unitarization of a complex frame for a family of complex structures.** Let `σ` be a
@@ -525,7 +500,8 @@ theorem exists_contMDiffAt_unitary_frame_change {n : ℕ∞}
       ∀ y ∈ V, ∀ v, ContMDiffAt IY 𝓘(ℝ, G) n (fun y ↦ k y v) y := by
   have hk (y : Y) : ∃ k : G ≃ₗᵢ[ℂ] G, y ∈ V → ∀ v, φ y v = ψ y (k v) := by
     by_cases hy : y ∈ V
-    · obtain ⟨k, hk⟩ := exists_unitary_frame_change (hφK y hy) (hψK y hy) (hφσ y hy) (hψσ y hy)
+    · obtain ⟨k, hk⟩ := exists_unitary_frame_change (φ := (φ y).toLinearEquiv)
+        (ψ := (ψ y).toLinearEquiv) (hφK y hy) (hψK y hy) (hφσ y hy) (hψσ y hy)
       exact ⟨k, fun _ ↦ hk⟩
     · exact ⟨.refl ℂ G, fun h ↦ absurd h hy⟩
   choose k hk using hk
