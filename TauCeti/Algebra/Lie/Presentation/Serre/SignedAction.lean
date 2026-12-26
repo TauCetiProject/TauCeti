@@ -31,7 +31,8 @@ public section
 
 namespace TauCeti
 
-variable {ι R Q V : Type*} [Ring R] [AddCommGroup Q] [DecidableEq Q] [AddCommGroup V] [Module R V]
+variable {ι R Q V : Type*} [Semiring R] [AddCommGroup Q] [DecidableEq Q] [AddCommGroup V]
+  [Module R V]
 
 /-- Operators `Eᵢ`, `Fᵢ` of degrees `αᵢ`, `-αᵢ` on a graded module that satisfy the relations
 between the `Eᵢ` and the `Fⱼ` in a Kac-Moody algebra up to the signs `σᵢ`: `Eᵢ` and `Fⱼ` commute for
