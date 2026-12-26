@@ -73,11 +73,6 @@ end Points
 
 /-! ### Compactly supported maps at infinity -/
 
-private theorem update_comp_inv_eventuallyEq {𝕜 G : Type*} [NormedField 𝕜] [DecidableEq 𝕜]
-    [Zero G] {u : 𝕜 → G} {s : 𝕜} (hs : s ≠ 0) :
-    update (fun y ↦ u y⁻¹) 0 0 =ᶠ[𝓝 s] fun y ↦ u y⁻¹ := by
-  filter_upwards [eventually_ne_nhds hs] with y hy using update_of_ne hy _ _
-
 /-- If a `C^n` map `u` on a normed field over `ℝ`, such as `ℝ` or `ℂ`, is compactly supported, then
 `s ↦ u (1 / s)`, extended by `0` at `s = 0`, is `C^n`: it vanishes near `s = 0`. -/
 theorem _root_.HasCompactSupport.contDiff_update_comp_inv {𝕜 G : Type*} [NormedField 𝕜]
@@ -101,7 +96,7 @@ theorem _root_.HasCompactSupport.contDiff_update_comp_inv {𝕜 G : Type*} [Norm
     rw [mem_ball, dist_zero_right] at hy
     linarith [le_max_left R 1, (lt_inv_comm₀ (norm_pos_iff.2 hy0) hR1).1 hy]
   · exact (hu.contDiffAt.comp s (contDiffAt_inv ℝ hs)).congr_of_eventuallyEq
-      (update_comp_inv_eventuallyEq hs)
+      ((update_eventuallyEq _ _ _).filter_mono (le_principal_iff.2 (compl_singleton_mem_nhds hs)))
 
 section Sets
 

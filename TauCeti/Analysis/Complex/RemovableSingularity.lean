@@ -229,8 +229,8 @@ tends to `0` there, then `s ↦ u (1 / s)`, extended by `0` at `s = 0`, is `C^n`
 theorem contDiff_update_comp_inv {n : WithTop ℕ∞} {u : ℂ → E} (hu : ContDiff ℝ n u)
     {R : ℝ} (hhol : ∀ w, R < ‖w‖ → DifferentiableAt ℂ u w) (hlim : Tendsto u (cobounded ℂ) (𝓝 0)) :
     ContDiff ℝ n (update (fun s ↦ u s⁻¹) 0 0) := by
-  have heq {s : ℂ} (hs : s ≠ 0) : update (fun y ↦ u y⁻¹) 0 0 =ᶠ[𝓝 s] fun y ↦ u y⁻¹ := by
-    filter_upwards [eventually_ne_nhds hs] with y hy using update_of_ne hy _ _
+  have heq {s : ℂ} (hs : s ≠ 0) : update (fun y ↦ u y⁻¹) 0 0 =ᶠ[𝓝 s] fun y ↦ u y⁻¹ :=
+    (update_eventuallyEq _ _ _).filter_mono (le_principal_iff.2 (compl_singleton_mem_nhds hs))
   rw [contDiff_iff_contDiffAt]
   intro s
   rcases eq_or_ne s 0 with rfl | hs
