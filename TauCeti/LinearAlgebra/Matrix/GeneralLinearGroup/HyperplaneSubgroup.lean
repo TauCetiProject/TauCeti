@@ -131,21 +131,55 @@ theorem toLin_mem_fixingSubgroup_ker_iff {R r : Type*} [CommRing R] [Fintype r] 
   rw [mem_hyperplaneFixingSubgroup_iff_forall_mulVec_eq_self hl, mem_fixingSubgroup_iff]
   simp [Units.smul_def]
 
+private theorem det_hyperplaneSectionMatrix {R r : Type*} [CommRing R] [Fintype r] [DecidableEq r]
+    {l w : r → R} (hw : l ⬝ᵥ w = 1) (τ : Rˣ) :
+    (1 + vecMulVec ((τ.val - 1) • w) l).det = τ.val := by
+  simpa [smul_dotProduct, dotProduct_comm w l, hw] using
+    det_smul_one_add_vecMulVec (1 : R) ((τ.val - 1) • w) l
+
+/-- A vector `w` with `l ⬝ᵥ w = 1` splits the determinant of the hyperplane-fixing subgroup:
+the shear `1 + (τ - 1) w l` acts by `τ` on `w` and fixes the hyperplane pointwise. -/
+noncomputable def hyperplaneFixingSubgroupDetSection {R r : Type*} [CommRing R]
+    [Fintype r] [DecidableEq r] {l w : r → R} (hw : l ⬝ᵥ w = 1) :
+    Rˣ →* hyperplaneFixingSubgroup l := by
+  let M (τ : Rˣ) := 1 + vecMulVec ((τ.val - 1) • w) l
+  refine
+    { toFun := fun τ ↦
+        ⟨GeneralLinearGroup.mk'' (M τ) ((det_hyperplaneSectionMatrix hw τ).symm ▸ τ.isUnit),
+          mem_hyperplaneFixingSubgroup_iff.mpr ⟨_, rfl⟩⟩
+      map_one' := ?_
+      map_mul' := ?_ }
+  · apply Subtype.ext
+    apply Units.ext
+    change M 1 = 1
+    simp [M]
+  · intro τ σ
+    apply Subtype.ext
+    apply Units.ext
+    change M (τ * σ) = M τ * M σ
+    have hP : vecMulVec w l * vecMulVec w l = vecMulVec w l := by
+      rw [vecMulVec_mul_vecMulVec, hw, one_smul]
+    simp only [M, smul_vecMulVec, Units.val_mul, Matrix.add_mul, Matrix.mul_add, Matrix.one_mul,
+      Matrix.mul_one, Matrix.smul_mul, Matrix.mul_smul, hP]
+    module
+
+/-- Taking the determinant of the shear selected by the section recovers the original unit. -/
+@[simp]
+theorem det_hyperplaneFixingSubgroupDetSection {R r : Type*} [CommRing R]
+    [Fintype r] [DecidableEq r] {l w : r → R} (hw : l ⬝ᵥ w = 1) (τ : Rˣ) :
+    GeneralLinearGroup.det (hyperplaneFixingSubgroupDetSection hw τ : GL r R) = τ := by
+  ext
+  change (1 + vecMulVec ((τ.val - 1) • w) l).det = τ.val
+  exact det_hyperplaneSectionMatrix hw τ
+
 /-- Over a commutative ring `R`, if `l : r → R` is unimodular (`∃ w, l ⬝ᵥ w = 1`), then the
 determinant restricts to a surjective homomorphism `hyperplaneFixingSubgroup l →* Rˣ`. -/
 theorem det_comp_subtype_hyperplaneFixingSubgroup_surjective {R r : Type*} [CommRing R] [Fintype r]
-    [DecidableEq r] {l : r → R} (hl : ∃ w : r → R, l ⬝ᵥ w = 1) :
+    [DecidableEq r] {l : r → R} (hl : ∃ w, l ⬝ᵥ w = 1) :
     Function.Surjective (GeneralLinearGroup.det.comp (hyperplaneFixingSubgroup l).subtype) := by
   obtain ⟨w, hw⟩ := hl
-  have hw' : w ⬝ᵥ l = 1 := by rwa [dotProduct_comm]
-  intro τ
-  let v : r → R := (τ.val - 1) • w
-  have hdet : (1 + vecMulVec v l).det = τ.val := by
-    simpa [v, smul_dotProduct, hw'] using det_smul_one_add_vecMulVec (1 : R) v l
-  refine ⟨⟨GeneralLinearGroup.mk'' (1 + vecMulVec v l) (hdet.symm ▸ τ.isUnit),
-    mem_hyperplaneFixingSubgroup_iff.mpr ⟨v, by simp⟩⟩, ?_⟩
-  ext
-  simp [hdet]
+  exact fun τ ↦ ⟨hyperplaneFixingSubgroupDetSection hw τ,
+    det_hyperplaneFixingSubgroupDetSection hw τ⟩
 
 /-- Over a commutative ring `R`, if `l : r → R` is unimodular (`∃ w, l ⬝ᵥ w = 1`),
 `hyperplaneFixingSubgroup l` is finite, and `ψ : Rˣ →* A` is a nontrivial homomorphism into an
