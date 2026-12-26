@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.ConleyZehnder.EndStructure
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Along
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.End.Orbit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Fredholm
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.InputEnd.Kernel
@@ -156,11 +157,11 @@ private theorem isComplexLinearMap_movingEndChart_of_orbit {H : ι → ℝ → F
   cases e with
   | none =>
     rw [movingEndChart_none] at hw hd ⊢
-    exact (imInnerSymplecticForm F).isComplexLinearMap_perturbedFDeriv_positiveEndChart_inf_of_orbit
+    exact isComplexLinearMap_perturbedFDeriv_of_movingEnds_positiveEndChart_inf_of_orbit _
       hHout hHouts hout hyout J (fun ζ hζ ↦ hKout ζ (by linarith)) hw hζ hd
   | some i =>
     rw [movingEndChart_some] at hw hd ⊢
-    exact (imInnerSymplecticForm F).isComplexLinearMap_perturbedFDeriv_realChart_of_orbit
+    exact isComplexLinearMap_perturbedFDeriv_of_movingEnds_realChart_of_orbit _
       (hH i) (hHs i) (ha i) hsep hout (hy i) J (fun ζ hζ ↦ hK i ζ (by linarith)) hw hζ hd
 
 /-- **The invariant of the closing of the ends.** The map `w` is `C¹` off the centers, `J` is

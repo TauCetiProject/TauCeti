@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder
+import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Along
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
 import TauCeti.Geometry.Symplectic.Floer.Translation.Stationary

@@ -23,8 +23,8 @@ namespace `TauCeti.SymplecticForm`:
 * **An end that is an orbit solves the Floer equation.** If one end of `u` is an orbit beyond `R`,
   then `u` solves the Floer equation of every family of structures beyond `max R 2` on that end,
   whatever its other ends are
-  (`isComplexLinearMap_perturbedFDeriv_realChart_of_orbit`,
-  `isComplexLinearMap_perturbedFDeriv_positiveEndChart_inf_of_orbit`).
+  (`isComplexLinearMap_perturbedFDeriv_of_movingEnds_realChart_of_orbit`,
+  `isComplexLinearMap_perturbedFDeriv_of_movingEnds_positiveEndChart_inf_of_orbit`).
 * **The end hypotheses.** For every family of almost complex structures `J`, the map `u` solves
   the Floer equation beyond `max R 2` on every end, and its loops converge to the orbits with
   slice defects tending to zero
@@ -38,7 +38,7 @@ namespace `TauCeti.SymplecticForm`:
   `κ = 1 / π` on the output end
   (`norm_floerConformalJetCoeff_sub_le_of_movingEnds_positiveEndChart_inf_of_orbit`).
 
-Both read the chart facts of
+The Floer equation and the comparison of structures read the chart facts of
 `TauCeti.Floer.exists_det_fderiv_eq_sq_and_perturbationPullback_realChart_of_two_le` and
 `TauCeti.Floer.exists_det_fderiv_eq_sq_and_perturbationPullback_positiveEndChart_inf` along the
 orbits, and apply the chart-free results
@@ -176,9 +176,10 @@ private theorem positiveEndChart_inf_end_of_orbit {H : ι → ℝ → V → ℝ}
 sphere with moving input ends on the part `s > R` of the input end `i`, read in the chart `ψ_i`, and
 let `u ∘ ψ_i` be an orbit `x` of `H i` beyond `R`. Then `u` solves the Floer equation of
 `(J, K_s, K_t)`, for every family of almost complex structures `J`, at every point `ψ_i ζ` with
-`s > max R 2` at which it is differentiable. Only the Hamiltonian and the scale of the end `i` are
-constrained; the other Hamiltonians and scales, and the other ends of `u`, are arbitrary. -/
-theorem isComplexLinearMap_perturbedFDeriv_realChart_of_orbit (ω : SymplecticForm V)
+`s > max R 2` at which it is differentiable. The discs `‖w - c j‖ < ‖a j‖ / 2` are asked to be
+pairwise disjoint and to lie in `‖w‖ ≤ 2 exp (2π)`, and `a i ≠ 0`; the other scales may vanish. The
+other Hamiltonians, and the other ends of `u`, are arbitrary. -/
+theorem isComplexLinearMap_perturbedFDeriv_of_movingEnds_realChart_of_orbit (ω : SymplecticForm V)
     {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ} {i : ι} (hH : Periodic (H i) 1)
     (hHs : ContDiff ℝ 2 (uncurry (H i))) (ha : a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
@@ -211,10 +212,11 @@ theorem isComplexLinearMap_perturbedFDeriv_realChart_of_orbit (ω : SymplecticFo
 a sphere with moving input ends on the part `s > R` of the output end, read in the positive end
 chart `φ'_∞`, and let `u ∘ φ'_∞` be an orbit `x` of `t ↦ -Hout(-t)` beyond `R`. Then `u` solves the
 Floer equation of `(J, K_s, K_t)`, for every family of almost complex structures `J`, at every point
-`φ'_∞ ζ` with `s > max R 2` at which it is differentiable. The input Hamiltonians and scales, and
-the input ends of `u`, are arbitrary. -/
-theorem isComplexLinearMap_perturbedFDeriv_positiveEndChart_inf_of_orbit (ω : SymplecticForm V)
-    {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ} (hHout : Periodic Hout 1)
+`φ'_∞ ζ` with `s > max R 2` at which it is differentiable. The input discs `‖w - c i‖ < ‖a i‖ / 2`
+are asked to lie in `‖w‖ ≤ 2 exp (2π)`; they may overlap, and the scales `a i` may vanish. The
+input Hamiltonians, and the input ends of `u`, are arbitrary. -/
+theorem isComplexLinearMap_perturbedFDeriv_of_movingEnds_positiveEndChart_inf_of_orbit
+    (ω : SymplecticForm V) {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ} (hHout : Periodic Hout 1)
     (hHouts : ContDiff ℝ 2 (uncurry Hout))
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {x : ℝ → V}
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y) (x t)) t)
@@ -296,12 +298,12 @@ theorem isComplexLinearMap_perturbedFDeriv_and_tendstoUniformlyOn_of_movingEnds_
   refine ⟨fun i ζ hζ ↦ ?_, fun ζ hζ ↦ ?_, fun i ↦ (hlim i).1.tendstoUniformlyOn,
     fun i ↦ (hlim i).2.tendstoUniformlyOn, hlimout.1.tendstoUniformlyOn,
     hlimout.2.tendstoUniformlyOn⟩
-  · exact ω.isComplexLinearMap_perturbedFDeriv_realChart_of_orbit (hH i) (hHs i) (ha i) hsep hout
-      (hx i) J (hK i) (hux i) hζ
+  · exact ω.isComplexLinearMap_perturbedFDeriv_of_movingEnds_realChart_of_orbit (hH i) (hHs i)
+      (ha i) hsep hout (hx i) J (hK i) (hux i) hζ
       (hu _ (equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha i)
         (by linarith [le_max_right R 2])))
-  · exact ω.isComplexLinearMap_perturbedFDeriv_positiveEndChart_inf_of_orbit hHout hHouts
-      hout hxout J hKout huxout hζ (hu _ (equivRealProdCLM_symm_positiveEndChart_inf_ne
+  · exact ω.isComplexLinearMap_perturbedFDeriv_of_movingEnds_positiveEndChart_inf_of_orbit
+      hHout hHouts hout hxout J hKout huxout hζ (hu _ (equivRealProdCLM_symm_positiveEndChart_inf_ne
         (fun i ↦ by linarith [hout i, norm_nonneg (a i)]) (by linarith [le_max_right R 2])))
 
 /-! ### Two structures on the ends -/
