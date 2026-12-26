@@ -55,6 +55,8 @@ In characteristic `0`, the case of the definition, each `d_c` is invertible in `
   (`TauCeti.Algebra.semisimpleReducedTrace_eq_trace_reducedTrace_of_ne_zero` when `deg_Z B` is
   nonzero in `F`). In particular on a central simple algebra it is
   `TauCeti.Algebra.reducedTrace F B` (`TauCeti.Algebra.semisimpleReducedTrace_eq_reducedTrace`).
+* `TauCeti.Algebra.trace_mulLeft_eq_deg_mul_trace_reducedTrace`: on such `B`, in every
+  characteristic, `tr_F(L_b) = deg_Z B * Tr_{Z/F}(Trd_{B/Z}(b))`.
 * `TauCeti.Algebra.semisimpleReducedTrace_algebraMap`: on such `B`, in every characteristic,
   `Trd_{B/F}(c) = deg_Z B • Tr_{Z/F}(c)` for `c ∈ Z`.
 * `TauCeti.Algebra.semisimpleReducedTrace_eq_inv_deg_mul_trace`: on a central simple algebra `A`,
@@ -367,6 +369,19 @@ theorem semisimpleReducedTrace_eq_trace (E : Type*) [Field E] [Algebra F E] (x :
       TauCeti.LinearMap.trace_eq_zero_of_not_finite hE, LinearMap.zero_apply, LinearMap.zero_apply,
       mul_zero]
 
+/-- **The regular trace of a simple algebra through its reduced trace.** On a simple algebra `B`
+central over an extension field `Z` of `F`, `tr_F(L_b) = deg_Z B * Tr_{Z/F}(Trd_{B/Z}(b))`, where
+`Trd_{B/Z}` is the reduced trace `TauCeti.Algebra.reducedTrace Z B`. -/
+theorem trace_mulLeft_eq_deg_mul_trace_reducedTrace (Z : Type*) [Field Z] [Algebra F Z]
+    [Algebra Z B] [IsScalarTower F Z B] [Algebra.IsCentral Z B] [IsSimpleRing B]
+    [FiniteDimensional Z B] (b : B) :
+    LinearMap.trace F B (LinearMap.mulLeft F b) =
+      deg Z B * Algebra.trace F Z (reducedTrace Z B b) := by
+  have hl : (LinearMap.mulLeft Z b).restrictScalars F = LinearMap.mulLeft F b := by
+    ext; simp
+  rw [← hl, LinearMap.trace_restrictScalars, trace_mulLeft_eq_deg_mul_reducedTrace, ← nsmul_eq_mul,
+    map_nsmul, nsmul_eq_mul]
+
 /-- **Comparison with the reduced trace of a central simple algebra.** On a simple algebra `B`
 central over a field `Z` finite over `F`, whose degree over `Z` is nonzero in `F`,
 `Trd_{B/F} = Tr_{Z/F} ∘ Trd_{B/Z}`, where `Trd_{B/Z}` is the reduced trace
@@ -375,12 +390,8 @@ theorem semisimpleReducedTrace_eq_trace_reducedTrace_of_ne_zero (Z : Type*) [Fie
     [Algebra F Z] [Algebra Z B] [IsScalarTower F Z B] [Algebra.IsCentral Z B] [IsSimpleRing B]
     [FiniteDimensional F Z] [FiniteDimensional Z B] (hdeg : (deg Z B : F) ≠ 0) (b : B) :
     semisimpleReducedTrace F B b = Algebra.trace F Z (reducedTrace Z B b) := by
-  have hl : (LinearMap.mulLeft Z b).restrictScalars F = LinearMap.mulLeft F b := by
-    ext; simp
-  rw [semisimpleReducedTrace_eq_inv_deg_mul_trace_of_isScalarTower Z, ← hl,
-    LinearMap.trace_restrictScalars, trace_mulLeft_eq_deg_mul_reducedTrace]
-  rw [← nsmul_eq_mul, map_nsmul, nsmul_eq_mul]
-  field_simp
+  rw [semisimpleReducedTrace_eq_inv_deg_mul_trace_of_isScalarTower Z,
+    trace_mulLeft_eq_deg_mul_trace_reducedTrace Z, inv_mul_cancel_left₀ hdeg]
 
 /-- **Comparison with the reduced trace of a central simple algebra**, in characteristic `0`. On
 a simple algebra `B` central over a field `Z` finite over `F`, `Trd_{B/F} = Tr_{Z/F} ∘ Trd_{B/Z}`,

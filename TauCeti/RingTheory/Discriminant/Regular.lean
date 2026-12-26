@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import Mathlib.RingTheory.Discriminant
+public import TauCeti.LinearAlgebra.BilinearMap.Gram.Determinant
 public import TauCeti.RingTheory.Semisimple.Trace.Form
 public import TauCeti.RingTheory.Trace.Regular.AlgHom
+import TauCeti.Algebra.Group.AddSubgroup.ToIntSubmodule
 
 /-!
 # The regular discriminant of a possibly noncommutative algebra
@@ -39,11 +40,14 @@ trace form has Gram matrix `diag(2, 0)`, so the discriminant vanishes. Its sign 
 ## Main results
 
 * `Algebra.regularDiscr_eq_discr`: for commutative `S` it is `Algebra.discr R b`.
+* `Algebra.discr_eq_gramDet`: the discriminant is the Gram determinant of the trace form.
 * `Algebra.regularDiscr_of_matrix_vecMul`: replacing `b` by the combinations `b ᵥ* P` multiplies
   the regular discriminant by `det P ^ 2`.
 * `Algebra.regularDiscr_smul`: scaling `b` by `t ∈ R` multiplies the regular discriminant by
   `t ^ (2 * Fintype.card ι)`.
 * `Algebra.regularDiscr_eq_regularDiscr`: two `ℤ`-bases have the same regular discriminant.
+* `Algebra.regularDiscr_comp_algHom`: an injective algebra map between finite free algebras of the
+  same rank preserves the regular discriminant of every finite family.
 * `Algebra.regularDiscr_eq_det_toMatrix_comp_sq_mul`: along an injective algebra map `f`, the
   regular discriminant of a basis `b'` is `det (b.toMatrix (f ∘ b')) ^ 2` times that of `b`.
 * `Subring.regularDiscr_eq_relIndex_sq_mul`: if `O' ≤ O` are subrings with `ℤ`-bases of the same
@@ -62,7 +66,8 @@ trace form has Gram matrix `diag(2, 0)`, so the discriminant vanishes. Its sign 
   IHÉS 81 (1995), §2, where the regular-trace discriminant of an order enters the class-index
   lemma.
 
-The basis-change results follow Mathlib's `Algebra.discr_of_matrix_vecMul` and
+The basis-change results are those of Gram determinants of bilinear forms
+(`LinearMap.BilinForm.gramDet`). They follow Mathlib's `Algebra.discr_of_matrix_vecMul` and
 `Algebra.discr_eq_discr` for commutative algebras.
 -/
 
@@ -82,61 +87,57 @@ commutative: the determinant of the matrix `tr (L_{b i * b j})` of the regular t
 `tr (L_x)` is the trace over `R` of left multiplication by `x` on `S`. For commutative `S` this is
 `Algebra.discr R b` (`Algebra.regularDiscr_eq_discr`). -/
 noncomputable def regularDiscr (b : ι → S) : R :=
-  (Matrix.of fun i j => regularTraceForm R S (b i) (b j)).det
+  (regularTraceForm R S).gramDet b
+
+/-- The regular discriminant is the Gram determinant of the regular trace form. -/
+theorem regularDiscr_eq_gramDet (b : ι → S) : regularDiscr R b = (regularTraceForm R S).gramDet b :=
+  (rfl)
 
 theorem regularDiscr_def (b : ι → S) :
     regularDiscr R b = (Matrix.of fun i j => regularTraceForm R S (b i) (b j)).det :=
-  (rfl)
+  BilinForm.gramDet_def _ b
 
 /-- The regular discriminant of a basis is the determinant of the matrix of the regular trace form
 in that basis. -/
 theorem regularDiscr_eq_det_toMatrix_regularTraceForm (b : Basis ι R S) :
-    regularDiscr R b = (BilinForm.toMatrix b (regularTraceForm R S)).det := by
-  rw [regularDiscr_def]
-  congr 1
-  exact Matrix.ext fun i j => by rw [of_apply, BilinForm.toMatrix_apply]
+    regularDiscr R b = (BilinForm.toMatrix b (regularTraceForm R S)).det :=
+  BilinForm.gramDet_eq_det_toMatrix _ b
 
 /-- For a commutative algebra the regular discriminant is Mathlib's discriminant. -/
 theorem regularDiscr_eq_discr {S : Type*} [CommRing S] [Algebra R S] (b : ι → S) :
     regularDiscr R b = discr R b := by
   rw [regularDiscr_def, discr_def, regularTraceForm_eq_traceForm, traceMatrix]
 
+/-- The discriminant of a family in a commutative algebra is its Gram determinant for the trace
+form. -/
+theorem discr_eq_gramDet {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] (b : ι → S) :
+    discr R b = (traceForm R S).gramDet b := by
+  rw [discr_def, BilinForm.gramDet_def, traceMatrix]
+
 variable {R}
 
 /-- Reindexing a family does not change its regular discriminant. -/
 @[simp]
 theorem regularDiscr_reindex {ι' : Type*} [Fintype ι'] [DecidableEq ι'] (b : ι → S)
-    (e : ι ≃ ι') : regularDiscr R (b ∘ e.symm) = regularDiscr R b := by
-  rw [regularDiscr_def, regularDiscr_def, ← det_reindex_self e]
-  exact congrArg det (Matrix.ext fun i j => by simp)
+    (e : ι ≃ ι') : regularDiscr R (b ∘ e.symm) = regularDiscr R b :=
+  BilinForm.gramDet_comp_equiv _ b e.symm
 
 /-- Replacing a family `b` by the combinations `b ᵥ* P`, with `P` a matrix over `R`, multiplies the
 regular discriminant by `det P ^ 2`. -/
 theorem regularDiscr_of_matrix_vecMul (b : ι → S) (P : Matrix ι ι R) :
     regularDiscr R (b ᵥ* P.map (algebraMap R S)) = P.det ^ 2 * regularDiscr R b := by
-  have hcol (j : ι) : (b ᵥ* P.map (algebraMap R S)) j = ∑ i, P i j • b i := by
+  have hcol : b ᵥ* P.map (algebraMap R S) = fun j => ∑ i, P i j • b i := by
+    ext j
     simp [vecMul, dotProduct, Algebra.smul_def, Algebra.commutes]
-  have hgram : (Matrix.of fun i j => regularTraceForm R S ((b ᵥ* P.map (algebraMap R S)) i)
-      ((b ᵥ* P.map (algebraMap R S)) j)) =
-      Pᵀ * (Matrix.of fun i j => regularTraceForm R S (b i) (b j)) * P := by
-    refine Matrix.ext fun i j => ?_
-    simp only [hcol, of_apply, Matrix.mul_apply, transpose_apply, map_sum, map_smul,
-      LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, Finset.sum_mul, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
-  rw [regularDiscr_def, hgram, det_mul, det_mul, det_transpose, regularDiscr_def]
-  ring
+  rw [hcol, regularDiscr_eq_gramDet, BilinForm.gramDet_sum_smul, algebraMap_self_apply,
+    regularDiscr_eq_gramDet]
 
 /-- Scaling a family `b` by `t ∈ R` multiplies its regular discriminant by
 `t ^ (2 * Fintype.card ι)`. -/
 theorem regularDiscr_smul (t : R) (b : ι → S) :
     regularDiscr R (t • b) = t ^ (2 * Fintype.card ι) * regularDiscr R b := by
-  -- `t • b` is `b ᵥ* P` for the scalar matrix `P = diagonal (fun _ ↦ t)`.
-  have h : b ᵥ* (diagonal fun _ : ι => t).map (algebraMap R S) = t • b := by
-    ext i
-    simp [diagonal_map (map_zero (algebraMap R S)), vecMul_diagonal, Algebra.smul_def,
-      Algebra.commutes]
-  rw [← h, regularDiscr_of_matrix_vecMul, det_diagonal, Finset.prod_const, Finset.card_univ,
-    pow_mul']
+  rw [regularDiscr_eq_gramDet, BilinForm.gramDet_smul, algebraMap_self_apply,
+    regularDiscr_eq_gramDet]
 
 /-- The regular discriminant of a family `v` is `det (b.toMatrix v) ^ 2` times that of a basis `b`.
 -/
@@ -147,14 +148,21 @@ theorem regularDiscr_eq_det_toMatrix_sq_mul (b : Basis ι R S) (v : ι → S) :
 /-- **Two `ℤ`-bases have the same regular discriminant.** -/
 theorem regularDiscr_eq_regularDiscr (b b' : Basis ι ℤ S) :
     regularDiscr ℤ b = regularDiscr ℤ b' := by
-  have hu : IsUnit (b'.toMatrix b).det := by
-    rw [← LinearMap.toMatrix_id_eq_basis_toMatrix b b']
-    exact LinearEquiv.isUnit_det (LinearEquiv.refl ℤ S) b b'
-  rw [regularDiscr_eq_det_toMatrix_sq_mul b', Int.isUnit_sq hu, one_mul]
+  simpa only [regularDiscr_eq_gramDet, LinearMap.id_coe, Function.id_comp] using
+    BilinForm.gramDet_comp_eq_gramDet_comp (regularTraceForm ℤ S) LinearMap.id b b'
 
 section AlgHom
 
 variable {S' : Type*} [Ring S'] [Algebra R S']
+
+/-- An injective algebra map `f : S' → S` between finite free algebras of the same rank preserves
+the regular discriminant of every finite family in `S'`. -/
+theorem regularDiscr_comp_algHom [Module.Free R S] [Module.Finite R S] [Module.Free R S']
+    [Module.Finite R S'] (f : S' →ₐ[R] S) (hf : Function.Injective f)
+    (hrank : finrank R S' = finrank R S) (v : ι → S') :
+    regularDiscr R (f ∘ v) = regularDiscr R v := by
+  rw [regularDiscr_def, regularDiscr_def]
+  simp [regularTraceForm_algHom_apply f hf hrank]
 
 /-- The regular discriminant of a basis `b'` of `S'` is `det (b.toMatrix (f ∘ b')) ^ 2` times that
 of a basis `b` of `S`, for an injective algebra map `f : S' → S`. -/
@@ -167,10 +175,8 @@ theorem regularDiscr_eq_det_toMatrix_comp_sq_mul (f : S' →ₐ[R] S) (hf : Func
   have := Free.of_basis b'
   have := Module.Finite.of_basis b
   have := Module.Finite.of_basis b'
-  have hrank : finrank R S' = finrank R S := by
-    rw [finrank_eq_card_basis b', finrank_eq_card_basis b]
-  rw [← regularDiscr_eq_det_toMatrix_sq_mul, regularDiscr_def, regularDiscr_def]
-  simp [regularTraceForm_algHom_apply f hf hrank]
+  rw [← regularDiscr_eq_det_toMatrix_sq_mul, regularDiscr_comp_algHom f hf
+    (by rw [finrank_eq_card_basis b', finrank_eq_card_basis b])]
 
 end AlgHom
 
@@ -248,12 +254,30 @@ theorem regularDiscr_eq_relIndex_sq_mul {O' O : Subring D} (h : O' ≤ O) (b' : 
     Algebra.regularDiscr ℤ b' =
       (O'.toAddSubgroup.relIndex O.toAddSubgroup : ℤ) ^ 2 * Algebra.regularDiscr ℤ b := by
   let f : O' →ₐ[ℤ] O := (Subring.inclusion h).toIntAlgHom
-  have hidx : O'.toAddSubgroup.relIndex O.toAddSubgroup = (b.toMatrix (f ∘ b')).det.natAbs := by
-    -- `b'` and `b` are passed as bases of the `ℤ`-submodules `O'.toAddSubgroup.toIntSubmodule`
-    -- and `O.toAddSubgroup.toIntSubmodule`, which are `O'` and `O` up to definitional unfolding
-    rw [AddSubgroup.relIndex_eq_natAbs_det _ _ h b' b]
-    exact congrArg Int.natAbs (b.det_apply (f ∘ b'))
-  rw [Algebra.regularDiscr_eq_det_toMatrix_comp_sq_mul f (Subring.inclusion_injective h) b' b,
-    hidx, Int.natCast_natAbs, sq_abs]
+  -- View `O'` and `O` as `ℤ`-submodules of `D`, and transport the bases to them. A subring `P` and
+  -- `P.toAddSubgroup` have the same type of elements and the same order relation by definition.
+  let e (P : Subring D) : P.toAddSubgroup.toIntSubmodule ≃ₗ[ℤ] P :=
+    P.toAddSubgroup.toIntSubmoduleEquiv
+  have he (P : Subring D) (x : P.toAddSubgroup.toIntSubmodule) : (e P x : D) = x :=
+    P.toAddSubgroup.coe_toIntSubmoduleEquiv_apply x
+  have he_symm (P : Subring D) (x : P) : ((e P).symm x : D) = x :=
+    P.toAddSubgroup.coe_toIntSubmoduleEquiv_symm_apply x
+  have hle : O'.toAddSubgroup.toIntSubmodule ≤ O.toAddSubgroup.toIntSubmodule := h
+  have hb : e O ∘ b.map (e O).symm = b := by
+    ext i
+    simp
+  have hb' : e O ∘ Submodule.inclusion hle ∘ b'.map (e O').symm = f ∘ b' := by
+    ext i
+    simp [he, he_symm, f]
+  have := Module.Free.of_basis b
+  have := Module.Free.of_basis b'
+  have := Module.Finite.of_basis b
+  have := Module.Finite.of_basis b'
+  rw [← Algebra.regularDiscr_comp_algHom f (Subring.inclusion_injective h)
+      (by rw [Module.finrank_eq_card_basis b', Module.finrank_eq_card_basis b]),
+    Algebra.regularDiscr_eq_gramDet, Algebra.regularDiscr_eq_gramDet, ← hb', ← hb]
+  simpa only [LinearEquiv.coe_toLinearMap, AddSubgroup.toIntSubmodule_toAddSubgroup] using
+    BilinForm.gramDet_comp_eq_relIndex_sq_mul (Algebra.regularTraceForm ℤ O)
+      (e O).toLinearMap hle (b'.map (e O').symm) (b.map (e O).symm)
 
 end Subring
