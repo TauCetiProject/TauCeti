@@ -235,6 +235,24 @@ private theorem laurentQExpansion_weightTwoSeed :
     TauCeti.UpperHalfPlane.laurentQExpansion_pow h4,
     TauCeti.UpperHalfPlane.laurentQExpansion_inv hΔ]
 
+private theorem orderTop_laurentQExpansion_weightTwoSeed :
+    (TauCeti.UpperHalfPlane.laurentQExpansion 1 weightTwoSeed).orderTop = -1 := by
+  rw [laurentQExpansion_weightTwoSeed, HahnSeries.orderTop_mul,
+    HahnSeries.orderTop_mul, HahnSeries.orderTop_pow,
+    laurentQExpansion_E₄_orderTop_leadingCoeff.1,
+    laurentQExpansion_E₆_orderTop_leadingCoeff.1,
+    orderTop_laurentQExpansion_discriminant_inv]
+  norm_num
+
+private theorem leadingCoeff_laurentQExpansion_weightTwoSeed :
+    (TauCeti.UpperHalfPlane.laurentQExpansion 1 weightTwoSeed).leadingCoeff = 1 := by
+  rw [laurentQExpansion_weightTwoSeed, HahnSeries.leadingCoeff_mul,
+    HahnSeries.leadingCoeff_mul, HahnSeries.leadingCoeff_pow,
+    laurentQExpansion_E₄_orderTop_leadingCoeff.2,
+    laurentQExpansion_E₆_orderTop_leadingCoeff.2,
+    leadingCoeff_laurentQExpansion_discriminant_inv]
+  norm_num
+
 private theorem laurentQExpansion_weightTwoBasis_eq_seed_mul (r : ℕ) :
     TauCeti.UpperHalfPlane.laurentQExpansion 1 (weightTwoBasis r) =
       TauCeti.UpperHalfPlane.laurentQExpansion 1 weightTwoSeed *
