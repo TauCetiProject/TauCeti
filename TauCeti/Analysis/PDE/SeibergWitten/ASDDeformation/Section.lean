@@ -499,6 +499,15 @@ theorem deformationTargetRescaleSection_apply (s : DeformationTargetSection o) (
   · simp [deformationTargetRescaleSection]
 
 omit [T2Space M] in
+/-- The inverse of the target rescaling acts on each fibre by `(g, η) ↦ (2⁻¹ g, √2 η)`. -/
+@[simp]
+theorem deformationTargetRescaleSection_symm_apply (s : DeformationTargetSection o) (x : M) :
+    (deformationTargetRescaleSection o).symm s x = ((2⁻¹ : ℝ) • (s x).1, √2 • (s x).2) := by
+  refine Prod.ext ?_ (Subtype.ext ?_)
+  · simp [deformationTargetRescaleSection]
+  · simp [deformationTargetRescaleSection]
+
+omit [T2Space M] in
 /-- The target rescaling commutes with multiplication by smooth functions: it is a differential
 operator of order zero, a bundle map. -/
 theorem deformationTargetRescaleSection_mem_differentialOperators_zero :
