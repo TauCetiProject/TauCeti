@@ -11,6 +11,7 @@ import Mathlib.GroupTheory.GroupAction.Blocks
 import TauCeti.GroupTheory.GroupAction.FixingSubgroup
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.GroupTheory.GroupAction.Regular.MultipleTransitivity
+import TauCeti.GroupTheory.GroupAction.Transitive
 
 /-!
 # Normal subgroups and stabilizers of several points
@@ -42,6 +43,9 @@ the same orbits (`Subgroup.orbit_fixingSubgroup_eq_orbit_subgroupOf`).
 * `Subgroup.exists_prime_pow_eq_one_of_regular_of_le_normalizer`: in a faithful
   `(k + 2)`-transitive group of finite degree, a subgroup of `G_s` that is normalized by `G_s` and
   regular outside `s` is elementary abelian.
+* `Subgroup.exists_prime_pow_eq_one_of_regular_of_characteristic`: if `G` is faithful of finite
+  degree and a `(k + 2)`-transitive group of permutations normalizes the image of `G`, then a
+  characteristic subgroup of `G_s` that is regular outside `s` is elementary abelian.
 * `Subgroup.isPretransitive_ofFixingSubgroup_of_normal`: in a `(k + 2)`-transitive group, if
   `T_s` moves some point then it is transitive outside `s`.
 
@@ -135,6 +139,44 @@ theorem exists_prime_pow_eq_one_of_regular_of_le_normalizer [Finite Ω] [Faithfu
       (Ω := ofFixingSubgroup G s)
   refine ⟨e.isMulCommutative.mp hc, p, hp, fun x ↦ ?_⟩
   simpa only [map_pow, map_one, MulEquiv.apply_symm_apply] using congrArg e (hpN (e.symm x))
+
+/-- **Groups normalizing `G`.** Let `G` act faithfully on a finite type `Ω`, and let `s` be a set of
+`k` points. Let `Q` be a characteristic subgroup of `fixingSubgroup G s` that is regular on the
+points outside `s`. If some `(k + 2)`-transitive group `K` of permutations of `Ω` normalizes the
+image of `G`, then `Q` is elementary abelian: it is commutative and there is a prime `p` with
+`x ^ p = 1` for all `x : Q`. The group `K` need not contain the image of `G`. -/
+theorem exists_prime_pow_eq_one_of_regular_of_characteristic [Finite Ω] [FaithfulSMul G Ω]
+    {s : Set Ω} {k : ℕ} (hk : s.ncard = k) (Q : Subgroup G) (hQ : Q ≤ fixingSubgroup G s)
+    [(Q.subgroupOf (fixingSubgroup G s)).Characteristic]
+    (hreg : ∀ a b : Ω, a ∉ s → b ∉ s → ∃! q : Q, q • a = b) {K : Subgroup (Equiv.Perm Ω)}
+    (hK : K ≤ normalizer (toPermHom G Ω).range) [IsMultiplyPretransitive K Ω (k + 2)] :
+    IsMulCommutative Q ∧ ∃ p : ℕ, p.Prime ∧ ∀ x : Q, x ^ p = 1 := by
+  set ρ := toPermHom G Ω
+  have hρ : Function.Injective ρ := toPerm_injective
+  let N := normalizer (ρ.range : Set (Equiv.Perm Ω))
+  -- By definition, `K` and `N` act on `(k + 2)`-tuples through the action of `Equiv.Perm Ω`.
+  have : IsMultiplyPretransitive N Ω (k + 2) := @IsPretransitive.of_le _ (Fin (k + 2) ↪ Ω)
+    _ _ _ _ _ _ _ hK ‹IsMultiplyPretransitive K Ω (k + 2)›
+  have hF : (fixingSubgroup G s).map ρ = ρ.range ⊓ fixingSubgroup (Equiv.Perm Ω) s := by
+    rw [← map_comap_eq]
+    exact congrArg (map ρ) (ext fun g ↦ by simp [ρ, mem_fixingSubgroup_iff])
+  -- An element of `N` fixing `s` pointwise normalizes the image of `fixingSubgroup G s`, so of `Q`.
+  have hconj : fixingSubgroup N s ≤ (normalizer (Q.map ρ : Set _)).comap N.subtype := fun n hn ↦ by
+    rw [← TauCeti.fixingSubgroup_subgroupOf, mem_subgroupOf] at hn
+    exact normalizer_map_le_normalizer_map_of_characteristic hρ.injOn hQ
+      (hF ▸ inf_normalizer_le_normalizer_inf ⟨n.property, le_normalizer hn⟩)
+  -- The group `Q`, as a subgroup of `N`. By definition `e q` acts on `Ω` as `q` does.
+  let e : Q ≃* (Q.map ρ).subgroupOf N := (Q.equivMapOfInjective ρ hρ).trans
+    (subgroupOfEquivOfLe ((map_le_range _ _).trans le_normalizer)).symm
+  have he (q : Q) (x : Ω) : (e q : N) • x = q • x := rfl
+  refine (exists_prime_pow_eq_one_of_regular_of_le_normalizer hk ((Q.map ρ).subgroupOf N)
+    ?_ (hconj.trans (le_normalizer_comap N.subtype)) fun a b ha hb ↦ ?_).imp
+    e.isMulCommutative.mpr fun ⟨p, hp, hpow⟩ ↦
+      ⟨p, hp, fun x ↦ e.injective (by rw [map_pow, hpow, map_one])⟩
+  · rw [← TauCeti.fixingSubgroup_subgroupOf]
+    exact subgroupOf_mono N ((map_mono hQ).trans (hF.le.trans inf_le_right))
+  · refine (e.toEquiv.existsUnique_congr fun u ↦ ?_).mp (hreg a b ha hb)
+    rw [← he, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, Subgroup.smul_def (e u)]
 
 /-- **Transitive stabilizers.** Let `G` be `(k + 2)`-transitive, let `T` be a normal subgroup of
 `G`, and let `s` be a finite set of `k` points. If `fixingSubgroup T s` moves some point, then it
