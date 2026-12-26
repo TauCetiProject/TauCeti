@@ -15,8 +15,8 @@ Let `A` be a commutative ring with an arithmetic `Λ`-structure and `σ` a type 
 *toric* `Λ`-structure on `A[X_i : i ∈ σ]` extends the one on `A` and sends every variable to its
 Teichmüller representative, `s(X_i) = [X_i]`. Its Adams operations apply `ψ_n` to the coefficients
 and raise every variable to its `n`-th power. The ring `A` is allowed to have torsion, so the
-coaction is constructed directly instead of from its ghost components. For `A = ℤ` this is
-`TauCeti.ArithmeticLambdaStructure.toric`.
+coaction is constructed directly instead of from its ghost components. For `A = ℤ` the Adams
+operations are the ring homomorphisms `X_i ↦ X_i ^ n`.
 
 The universal property of `A[X_i : i ∈ σ]` is that a `Λ`-map to a `Λ`-ring `B` is a `Λ`-map
 `A → B` together with a family of elements `x_i` of `B` with `s(x_i) = [x_i]`. These are the
@@ -38,8 +38,6 @@ arbitrary families of elements.
 
 * `TauCeti.ArithmeticLambdaStructure.mvPolynomial_adams`: the Adams operations of the toric
   `Λ`-structure.
-* `TauCeti.ArithmeticLambdaStructure.mvPolynomial_int`: over `ℤ` this is the toric `Λ`-structure
-  constructed from its Adams operations.
 * `TauCeti.ArithmeticLambdaStructure.coaction_mvPolynomialHom_X`: every `Λ`-map out of
   `A[X_i : i ∈ σ]` sends the variables to elements of rank one.
 
@@ -130,18 +128,6 @@ theorem mvPolynomial_adams_C (n : ℕ+) (a : A) :
 theorem mvPolynomial_adams_X (n : ℕ+) (i : σ) :
     (Λ.mvPolynomial σ).adams n (X i) = X i ^ (n : ℕ) :=
   adams_eq_pow_of_coaction_eq_teichmuller _ (Λ.mvPolynomial_coaction_X i) n
-
-/-- Over `ℤ`, the toric `Λ`-structure is the one determined by its Adams operations
-`X_i ↦ X_i ^ n`. -/
-@[simp]
-theorem mvPolynomial_int : int.mvPolynomial σ = toric σ :=
-  ext_of_adams fun p _ ↦ MvPolynomial.ringHom_ext (fun a ↦ by simp) fun i ↦ by simp
-
-/-- The coaction of the toric `Λ`-structure on `ℤ[X_i : i ∈ σ]` sends every variable to its
-Teichmüller representative. -/
-@[simp]
-theorem toric_coaction_X (i : σ) : (toric σ).coaction (X i) = teichmuller ⊤ (X i) :=
-  mvPolynomial_int (σ := σ) ▸ int.mvPolynomial_coaction_X i
 
 variable (σ) in
 /-- The inclusion `A → A[X_i : i ∈ σ]` of the constants, as a `Λ`-map. -/

@@ -28,16 +28,16 @@ open ArithmeticLambdaStructure DualNumber
 
 example : int.IsPerfectlyCovered := isPerfectlyCovered_int
 
-example : (toric Unit).IsPerfectlyCovered := isPerfectlyCovered_toric Unit
+example : (int.mvPolynomial Unit).IsPerfectlyCovered := by simp
 
 -- A toric polynomial ring over a toric polynomial ring is perfectly covered.
-example : ((toric ℕ).mvPolynomial Unit).IsPerfectlyCovered := by
+example : ((int.mvPolynomial ℕ).mvPolynomial Unit).IsPerfectlyCovered := by
   simp
 
 -- Flat algebras over `ℤ[T]` are torsion-free over `ℤ`.
 example (R : Type) [CommRing R] [Algebra (MvPolynomial Unit ℤ) R]
     [Module.Flat (MvPolynomial Unit ℤ) R] : HasUniqueDiv R :=
-  (isPerfectlyCovered_toric Unit).hasUniqueDiv_of_flat R
+  ((isPerfectlyCovered_mvPolynomial_iff Unit).2 isPerfectlyCovered_int).hasUniqueDiv_of_flat R
 
 /-- The dual numbers over `ℤ` are torsion-free. -/
 local instance : HasUniqueDiv ℤ[ε] where
