@@ -143,6 +143,7 @@ theorem comap_ofAdicCompletionGL_principalLevel (N : Ideal R) (v : HeightOneSpec
 
 /-- At a single prime power the principal level tests the reduction of the entire
 local matrix. This criterion works in every rank, including at depth zero. -/
+@[simp↓]
 theorem ofAdicCompletionGL_map_mem_principalLevel_asIdeal_pow_iff
     {v : HeightOneSpectrum R} {g : GL ι (v.adicCompletionIntegers K)} {r : ℕ} :
     ofAdicCompletionGL K v (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype g) ∈
