@@ -8,7 +8,9 @@ module
 import Mathlib.AlgebraicGeometry.Morphisms.SmoothFiber
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Descent
@@ -31,6 +33,9 @@ finitely presented or quasi-compact.
 * `AlgebraicGeometry.SmoothOfRelativeDimension.of_comp_locallyQuasiFinite_flat_surjective`:
   smoothness of prescribed relative dimension descends along a locally quasi-finite flat
   surjection when the resulting morphism is locally of finite presentation.
+* `AlgebraicGeometry.Scheme.Hom.preimage_smoothLocus_eq_smoothLocus_comp`: the smooth locus of
+  `p ≫ f` is the preimage of the smooth locus of `f`, for `p` smooth and `f` locally of finite
+  presentation.
 
 ## References
 
@@ -105,5 +110,39 @@ theorem SmoothOfRelativeDimension.of_comp_locallyQuasiFinite_flat_surjective {d 
   have hdn : d = n :=
     (p ∣_ V).relativeDimension_eq_of_comp_locallyQuasiFinite_flat_surjective (V.ι ≫ f) ⟨x, hx⟩
   exact ⟨V, hx, hdn.symm ▸ hn⟩
+
+namespace Scheme.Hom
+
+variable {Y X S : Scheme.{u}} (p : Y ⟶ X) (f : X ⟶ S)
+
+/-- For `p` flat and `f` and `p ≫ f` locally of finite presentation, the image under `p` of a smooth
+point of `p ≫ f` is a smooth point of `f`. -/
+theorem smoothLocus_comp_le_preimage_smoothLocus [Flat p] [LocallyOfFinitePresentation (p ≫ f)]
+    [LocallyOfFinitePresentation f] : (p ≫ f).smoothLocus ≤ p ⁻¹ᵁ f.smoothLocus := by
+  have := locallyOfFinitePresentation_of_comp p f
+  let W := (p ≫ f).smoothLocus
+  -- the image `V` of the smooth locus `W` is open, and `W ⟶ V` is flat and surjective
+  let V : X.Opens := ⟨p '' W, p.isOpenMap _ W.isOpen⟩
+  have hWV : W ≤ p ⁻¹ᵁ V := Set.subset_preimage_image p W
+  have : Surjective (p.resLE V W hWV) := ⟨by
+    rintro ⟨_, x, hx, rfl⟩
+    exact ⟨⟨x, hx⟩, Subtype.ext (p.coe_resLE_apply hWV ⟨x, hx⟩)⟩⟩
+  have : Smooth (p.resLE V W hWV ≫ V.ι ≫ f) := by
+    rw [resLE_comp_ι_assoc]
+    infer_instance
+  have hV := (smooth_ι_comp_iff_le_smoothLocus f V).mp
+    (Smooth.of_comp_surjective (p.resLE V W hWV) _)
+  exact fun x hx ↦ hV (hWV hx)
+
+/-- The smooth locus of `p ≫ f` is the preimage under `p` of the smooth locus of `f`, for `p` smooth
+and `f` locally of finite presentation. For an open immersion `p` this is
+`AlgebraicGeometry.Scheme.Hom.preimage_smoothLocus_eq`. -/
+theorem preimage_smoothLocus_eq_smoothLocus_comp [Smooth p] [LocallyOfFinitePresentation f] :
+    p ⁻¹ᵁ f.smoothLocus = (p ≫ f).smoothLocus := by
+  refine le_antisymm ?_ (p.smoothLocus_comp_le_preimage_smoothLocus f)
+  simpa only [p.smoothLocus_eq_top, top_inf_eq] using
+    p.smoothLocus_inf_preimage_smoothLocus_le_smoothLocus_comp f
+
+end Scheme.Hom
 
 end AlgebraicGeometry
