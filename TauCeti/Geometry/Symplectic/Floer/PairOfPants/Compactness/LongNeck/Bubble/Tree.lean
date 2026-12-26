@@ -277,8 +277,9 @@ private theorem exists_strictMono_forall_mem_exists_isBubbleTree_cap
     (fun n ↦ (hint n).mono_set hΩD) hZΩ
     (fun z _ ↦ ⟨_, (h₀.cappedAlmostComplex J hJ 1 0
       (equivRealProdCLM.symm z)).almostComplexStructureAt_apply⟩) hf hm hm₀
+      (θ := fun _ ↦ 1) fun _ _ ↦ one_pos
   refine ⟨χ, hχ, fun z hz ↦ ?_⟩
-  obtain ⟨J₀', hJ₀', η, hη, hT⟩ := htree z hz
+  obtain ⟨J₀', hJ₀', η, hη, -, hT⟩ := htree z hz
   -- The structure frozen at `z` is the capped structure with no neck at `z`.
   obtain rfl : h₀.cappedAlmostComplex J hJ 1 0 (equivRealProdCLM.symm z) = J₀' :=
     SmoothAlmostComplexStructure.ext fun x v ↦
