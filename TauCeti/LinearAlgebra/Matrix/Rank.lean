@@ -129,8 +129,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
 * `Matrix.rank_conjTranspose_of_field` and
   `Matrix.rank_mul_conjTranspose_self_sub_mul_conjTranspose_self_le`: over a field with a star ring
   structure, the conjugate transpose preserves the rank and `rank (X Xᴴ - Y Yᴴ) ≤ 2 * rank (X - Y)`.
-* `Matrix.rank_eq_zero_iff`: over a commutative domain, a matrix with finitely many columns has rank
-  zero exactly when it is zero.
+* `Matrix.rank_eq_zero_iff`: over a domain with the strong rank condition, a matrix with finitely
+  many columns has rank zero exactly when it is zero.
 * `Matrix.exists_eq_mul_fin_rank`: a rectangular matrix factors through `Fin A.rank`.
 * `Matrix.exists_eq_mul_of_rank_le` and `Matrix.rank_le_iff_exists_eq_mul`: a matrix has rank at
   most `r` exactly when it factors through `Fin r`.
@@ -870,9 +870,8 @@ end Conjugation
 with finitely many columns has rank zero exactly when it is zero. -/
 @[simp]
 theorem rank_eq_zero_iff {R m n : Type*} [Ring R] [IsDomain R] [StrongRankCondition R] [Finite n]
-    {A : Matrix m n R} : A.rank = 0 ↔ A = 0 := by
-  rw [← eRank_toNat_eq_rank, ENat.toNat_eq_zero, or_iff_left (eRank_ne_top_of_finite_width A),
-    eRank_eq_zero_iff]
+    {A : Matrix m n R} : A.rank = 0 ↔ A = 0 :=
+  rank_eq_zero_iff_of_eRank_ne_top (eRank_ne_top_of_finite_width A)
 
 variable {K : Type*} [Field K] {m n : Type*} [Finite n]
 

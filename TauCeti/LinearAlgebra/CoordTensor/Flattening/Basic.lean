@@ -19,9 +19,9 @@ semiring is `t.flatRank S`.
 `TauCeti.CoordTensor.submatrix_flattening` describes the square submatrix selected by a
 family of full index tuples. Each tuple selects a row on `S` and a column off `S`.
 
-Over a commutative domain, the flattening rank vanishes exactly at tensors with zero coordinates
-(`TauCeti.CoordTensor.flatRank_eq_zero_iff`). When every party lies in `S`, or none does, the
-flattening has a single column or a single row, so the flattening rank is at most `1`
+Over a domain with the strong rank condition, the flattening rank vanishes exactly at tensors with
+zero coordinates (`TauCeti.CoordTensor.flatRank_eq_zero_iff`). When every party lies in `S`, or none
+does, the flattening has a single column or a single row, so the flattening rank is at most `1`
 (`TauCeti.CoordTensor.flatRank_le_one_of_forall_mem`,
 `TauCeti.CoordTensor.flatRank_le_one_of_forall_notMem`).
 -/
@@ -92,9 +92,8 @@ theorem flatRank_eq_zero_iff [Ring F] [IsDomain F] [StrongRankCondition F]
     {t : CoordTensor F ι} {S : Finset ι} [DecidablePred (· ∈ S)] :
     t.flatRank S = 0 ↔ t.coeff = 0 := by
   -- The flattening has finitely many rows, as `S` is finite, so its rank in `ℕ∞` is finite.
-  rw [flatRank_def, ← Matrix.eRank_toNat_eq_rank, ENat.toNat_eq_zero,
-    or_iff_left (Matrix.eRank_ne_top_of_finite_height _), Matrix.eRank_eq_zero_iff,
-    flattening_eq_zero_iff]
+  rw [flatRank_def, Matrix.rank_eq_zero_iff_of_eRank_ne_top
+    (Matrix.eRank_ne_top_of_finite_height _), flattening_eq_zero_iff]
 
 /-- When every party lies in `S`, the flattening of `t` at `S` has a single column, so its rank is
 at most `1`. -/
@@ -102,6 +101,7 @@ theorem flatRank_le_one_of_forall_mem [Semiring F] [StrongRankCondition F]
     (t : CoordTensor F ι) {S : Finset ι} [DecidablePred (· ∈ S)] (h : ∀ p, p ∈ S) :
     t.flatRank S ≤ 1 := by
   have : IsEmpty {p // p ∉ S} := ⟨fun p => p.property (h p)⟩
+  rw [flatRank_def]
   exact (Matrix.rank_le_card_width _).trans_eq Fintype.card_unique
 
 /-- When no party lies in `S`, the flattening of `t` at `S` has a single row, so its rank is at
@@ -110,6 +110,7 @@ theorem flatRank_le_one_of_forall_notMem [Semiring F] [StrongRankCondition F]
     (t : CoordTensor F ι) {S : Finset ι} [DecidablePred (· ∈ S)] (h : ∀ p, p ∉ S) :
     t.flatRank S ≤ 1 := by
   have : IsEmpty {p // p ∈ S} := ⟨fun p => h p p.property⟩
+  rw [flatRank_def]
   exact (Matrix.rank_le_card_height _).trans_eq Fintype.card_unique
 
 end TauCeti.CoordTensor

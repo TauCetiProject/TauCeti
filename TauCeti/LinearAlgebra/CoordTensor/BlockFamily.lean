@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.CoordTensor.Flattening.Basic
-import Mathlib.Data.ENat.BigOperators
 import TauCeti.LinearAlgebra.Matrix.Rank.Block
 import TauCeti.LinearAlgebra.Matrix.Rank.ERank
 
@@ -217,13 +216,13 @@ theorem IsBlockFamily.flatRank_sum [CommRing K] [IsDomain K] (h : IsBlockFamily 
     dsimp only
     rw [Finset.sum_apply]
     exact Finset.sum_congr rfl fun i _ => (hM i x y).symm
+  simp only [flatRank_def]
+  rw [hsum]
   -- The flattenings have finitely many rows, as `S` is finite, so their ranks in `ℕ∞` are finite.
-  simp only [flatRank_def, ← Matrix.eRank_toNat_eq_rank]
-  rw [hsum, ← ENat.toNat_sum fun i _ => Matrix.eRank_ne_top_of_finite_height _]
   -- Two members sharing a row agree at the site `a ∈ S`, and two members sharing a column agree
   -- at the site `b ∉ S`.
-  refine congrArg ENat.toNat
-    (Matrix.eRank_sum_of_pairwise_disjoint (fun i j hij => ?_) (fun i j hij => ?_))
+  refine Matrix.rank_sum_of_pairwise_disjoint (fun i => Matrix.eRank_ne_top_of_finite_height _)
+    (fun i j hij => ?_) (fun i j hij => ?_)
   · refine Set.disjoint_left.2 fun x hx hx' => ?_
     obtain ⟨y, hy⟩ := Function.ne_iff.1 hx
     obtain ⟨y', hy'⟩ := Function.ne_iff.1 hx'

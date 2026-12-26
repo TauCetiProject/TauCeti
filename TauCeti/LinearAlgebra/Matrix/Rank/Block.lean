@@ -25,7 +25,7 @@ A permutation of the column blocks gives the off-diagonal formula
 A sum of finitely many matrices with pairwise disjoint sets of nonzero rows and pairwise disjoint
 sets of nonzero columns is block diagonal up to permutations of the rows and of the columns. Its
 rank in `ℕ∞` is the sum of their ranks, for index types of any size; for the ranks in `ℕ`, the
-column index type is finite.
+matrices have finite rank in `ℕ∞`.
 
 ## Main statements
 
@@ -42,8 +42,8 @@ column index type is finite.
   disjoint nonzero rows and disjoint nonzero columns.
 * `Matrix.eRank_sum_of_pairwise_disjoint`: the rank in `ℕ∞` of a sum of finitely many matrices with
   pairwise disjoint nonzero rows and pairwise disjoint nonzero columns is the sum of their ranks.
-* `Matrix.rank_sum_of_pairwise_disjoint`: the same for the ranks in `ℕ`, for a finite column index
-  type.
+* `Matrix.rank_sum_of_pairwise_disjoint`: the same for the ranks in `ℕ`, for matrices of finite rank
+  in `ℕ∞`.
 -/
 
 public section
@@ -194,16 +194,17 @@ theorem eRank_sum_of_pairwise_disjoint
       exact Finset.sum_eq_zero fun j hj => notMem_support.1 <|
         (hcol (ne_of_mem_of_not_mem hj hi).symm).notMem_of_mem_left hb
 
-/-- Over a commutative domain, if the members of a finite family of matrices with finitely many
-columns have pairwise disjoint sets of nonzero rows and pairwise disjoint sets of nonzero columns,
-the rank of their sum is the sum of their ranks. -/
-theorem rank_sum_of_pairwise_disjoint [Finite n]
+/-- Over a commutative domain, if the members of a finite family of matrices of finite rank in `ℕ∞`
+have pairwise disjoint sets of nonzero rows and pairwise disjoint sets of nonzero columns, the rank
+in `ℕ` of their sum is the sum of their ranks. The finiteness holds when there are finitely many
+columns (`Matrix.eRank_ne_top_of_finite_width`) or finitely many rows
+(`Matrix.eRank_ne_top_of_finite_height`). -/
+theorem rank_sum_of_pairwise_disjoint (hM : ∀ i, (M i).eRank ≠ ⊤)
     (hrow : Pairwise (Disjoint on fun i => Function.support (M i).row))
     (hcol : Pairwise (Disjoint on fun i => Function.support (M i).col)) :
     (∑ i, M i).rank = ∑ i, (M i).rank := by
   simp only [← eRank_toNat_eq_rank]
-  rw [eRank_sum_of_pairwise_disjoint hrow hcol,
-    ENat.toNat_sum fun i _ => eRank_ne_top_of_finite_width (M i)]
+  rw [eRank_sum_of_pairwise_disjoint hrow hcol, ENat.toNat_sum fun i _ => hM i]
 
 end DisjointSupport
 
