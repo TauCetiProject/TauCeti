@@ -448,7 +448,7 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffi
     (continuous_movingEndsInputUnitTangent (a i)) hτ hvB
   -- Read in the chart of the input end, the cylinder piece is `D_v` followed by an invertible
   -- rotation, so it has the kernel of `D_v`.
-  have hker := ω.ker_jetOperator_rotation_comp_floerJetCoeff hHv hJi hv
+  have hker := ω.ker_jetOperator_rotation_comp_floerJetCoeff 2 hHv hJi hv
     (continuous_movingEndsInputUnitTangent (a i)) hτ hvB
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff
     {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j} (movingEndsWeight c) ω
