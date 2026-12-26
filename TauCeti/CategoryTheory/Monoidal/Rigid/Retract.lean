@@ -17,6 +17,9 @@ of `Y`. If the idempotent of `Y` cutting out `W` is the mate of the idempotent o
 `Z`, then compressing the coevaluation and evaluation of `P` to `Z` and `W` gives an exact pairing
 of `Z` with `W`.
 
+An exact pairing of `X` with `Y` also exhibits `X` as a retract of `(X ⊗ Y) ⊗ X`, and `Y` as a
+retract of `Y ⊗ X ⊗ Y`, by the zigzag identities.
+
 ## Main declarations
 
 * `CategoryTheory.ExactPairing.ofRetract`: the compressed pairing;
@@ -24,7 +27,9 @@ of `Z` with `W`.
   `CategoryTheory.ExactPairing.ofRetract_evaluation`: its coevaluation and evaluation;
 * `CategoryTheory.ExactPairing.rightMate_ofRetract_i`,
   `CategoryTheory.ExactPairing.rightMate_ofRetract_r`: the mates of the inclusion of `Z` and of the
-  retraction onto `Z` are the retraction onto `W` and the inclusion of `W`.
+  retraction onto `Z` are the retraction onto `W` and the inclusion of `W`;
+* `CategoryTheory.ExactPairing.retractLeft`, `CategoryTheory.ExactPairing.retractRight`: `X` as a
+  retract of `(X ⊗ Y) ⊗ X`, and `Y` as a retract of `Y ⊗ X ⊗ Y`.
 -/
 
 public section
@@ -111,5 +116,31 @@ theorem rightMate_ofRetract_r (P : ExactPairing X Y) (h : Retract Z X) (k : Retr
   refine rightHom_ext (X := X) ?_
   rw [rightMate_comp_evaluation, ofRetract_evaluation, whiskerLeft_comp_tensorHom_assoc,
     i_tensorHom_idem_comp_evaluation P h k hk, tensorHom_id]
+
+/-- An object `X` with a right dual `Y` is a retract of `(X ⊗ Y) ⊗ X`, through the coevaluation and
+the evaluation. -/
+def retractLeft (_ : ExactPairing X Y) : Retract X ((X ⊗ Y) ⊗ X) where
+  i := (λ_ X).inv ≫ η_ X Y ▷ X
+  r := (α_ X Y X).hom ≫ X ◁ ε_ X Y ≫ (ρ_ X).hom
+
+@[simp]
+theorem retractLeft_i (P : ExactPairing X Y) : P.retractLeft.i = (λ_ X).inv ≫ η_ X Y ▷ X := (rfl)
+
+@[simp]
+theorem retractLeft_r (P : ExactPairing X Y) :
+    P.retractLeft.r = (α_ X Y X).hom ≫ X ◁ ε_ X Y ≫ (ρ_ X).hom := (rfl)
+
+/-- An object `Y` with a left dual `X` is a retract of `Y ⊗ X ⊗ Y`, through the coevaluation and
+the evaluation. -/
+def retractRight (_ : ExactPairing X Y) : Retract Y (Y ⊗ X ⊗ Y) where
+  i := (ρ_ Y).inv ≫ Y ◁ η_ X Y
+  r := (α_ Y X Y).inv ≫ ε_ X Y ▷ Y ≫ (λ_ Y).hom
+
+@[simp]
+theorem retractRight_i (P : ExactPairing X Y) : P.retractRight.i = (ρ_ Y).inv ≫ Y ◁ η_ X Y := (rfl)
+
+@[simp]
+theorem retractRight_r (P : ExactPairing X Y) :
+    P.retractRight.r = (α_ Y X Y).inv ≫ ε_ X Y ▷ Y ≫ (λ_ Y).hom := (rfl)
 
 end CategoryTheory.ExactPairing
