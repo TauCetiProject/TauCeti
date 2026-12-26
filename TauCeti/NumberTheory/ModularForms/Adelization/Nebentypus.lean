@@ -21,7 +21,8 @@ intersection of `K₀(N)` is `Γ₀(N)`, and the functions of level `K₀(N)` an
 `k` are the functions `f : ℍ → ℂ` with `f ∣[k] γ = χ(d_γ) f` for `γ ∈ Γ₀(N)`, that is, Tau Ceti's
 `TauCeti.functionCharSpace k χ`. So the modular forms of weight `k`, level `N` and nebentypus `χ`
 have adelic lifts at level `K₀(N)`. Likewise, functions invariant under `Γ₁(N)`, without a
-condition on the diamond operators, have adelic lifts at level `K₁(N)` with trivial character.
+condition on the diamond operators, have adelic lifts at level `K₁(N)` with trivial character; this
+holds for `N = 0` too.
 
 The central character of the lift with nebentypus `χ` is `v ↦ χ(v mod N)⁻¹` on `Ô^×`, and it is
 trivial on `ℝ_{>0}`.
@@ -135,9 +136,10 @@ theorem levelFunctions_level0 (k : ℤ) (χ : (ZMod N)ˣ →* ℂˣ) :
     mem_functionCharSpace_iff, Subtype.forall]
   exact forall₂_congr fun δ hδ ↦ by rw [hχ ⟨δ, hδ⟩]
 
+omit [NeZero N] in
 variable {N} in
-/-- **Level `K₁(N)`**: the functions of level `K₁(N)` and trivial character in weight `k` are those
-invariant under the slash action of `Γ₁(N)`. -/
+/-- **Level `K₁(N)`**, for every `N`: the functions of level `K₁(N)` and trivial character in weight
+`k` are those invariant under the slash action of `Γ₁(N)`. -/
 theorem mem_levelFunctions_level1_iff {k : ℤ} {f : ℍ → ℂ} :
     f ∈ levelFunctions (level1 ℚ (Ideal.span {(N : ℤ)})) 1 k ↔
       ∀ δ ∈ Gamma1 N, f ∣[k] (mapGL ℝ δ : GL (Fin 2) ℝ) = f := by
@@ -160,9 +162,10 @@ theorem isAdelicLift_of_mem_functionCharSpace {χ : (ZMod N)ˣ →* ℂˣ} {f : 
       (adelize (level0 ℚ (Ideal.span {(N : ℤ)})) (levelCharacter N χ) k f) :=
   adelize_isAdelicLift (levelFunctions_level0 N k χ ▸ hf)
 
-/-- **The adelization at level `Γ₁(N)`.** Every slash-invariant form for `Γ₁(N)`, in particular
-every modular form and every cusp form, with no condition on the diamond operators, has its
-adelization at level `K₁(N)` with trivial character as an adelic lift. -/
+omit [NeZero N] in
+/-- **The adelization at level `Γ₁(N)`**, for every `N`. Every slash-invariant form for `Γ₁(N)`, in
+particular every modular form and every cusp form, with no condition on the diamond operators, has
+its adelization at level `K₁(N)` with trivial character as an adelic lift. -/
 theorem isAdelicLift_slashInvariantForm_Gamma1 {F : Type*} [FunLike F ℍ ℂ]
     [SlashInvariantFormClass F ((Gamma1 N).map (mapGL ℝ)) k] (f : F) :
     IsAdelicLift (level1 ℚ (Ideal.span {(N : ℤ)})) 1 k f

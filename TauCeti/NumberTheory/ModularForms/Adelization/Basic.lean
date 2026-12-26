@@ -56,7 +56,8 @@ does not give a well-defined value.
 
 ## References
 
-* J. Getz, [*An introduction to automorphic representations*](https://sites.math.duke.edu/~jgetz/aut_reps.pdf),
+* J. Getz, [*An introduction to automorphic
+  representations*](https://sites.math.duke.edu/~jgetz/aut_reps.pdf),
   §6.4, Lemma 6.19 and Remark 6.20.
 -/
 

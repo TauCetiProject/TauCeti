@@ -135,7 +135,8 @@ noncomputable def integralAdelesToZMod : integralAdeles ℤ ℚ →+* ZMod N :=
 /-- The isomorphism `Ô/NÔ ≃ ℤ/N` induced by the reduction `Ô → ℤ/N`. -/
 noncomputable def quotientCompletedIdealEquivZMod :
     integralAdeles ℤ ℚ ⧸ completedIdeal ℚ (Ideal.span {(N : ℤ)}) ≃+* ZMod N :=
-  (quotientEquivQuotientCompletedIdeal ℚ (span_natCast_ne_bot N)).symm.trans
+  (quotientEquivQuotientCompletedIdeal ℚ
+      (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N))).symm.trans
     (Int.quotientSpanNatEquivZMod N)
 
 /-- The isomorphism `Ô/NÔ ≃ ℤ/N` sends the class of `x` to the reduction of `x`. -/

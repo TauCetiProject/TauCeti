@@ -79,7 +79,7 @@ theorem mul_ofFinite_of_char_eq_I {N : ℕ} [NeZero N] {k : ℤ} {χ : (ZMod N)�
 
 /-- The sum of two functions with nebentypus `χ₁` and `χ₂` has an adelic lift for the level `K₁(N)`
 and the trivial character. -/
-theorem exists_isAdelicLift_add {N : ℕ} [NeZero N] {k : ℤ} {χ₁ χ₂ : (ZMod N)ˣ →* ℂˣ}
+theorem exists_isAdelicLift_add {N : ℕ} {k : ℤ} {χ₁ χ₂ : (ZMod N)ˣ →* ℂˣ}
     {f₁ f₂ : ℍ → ℂ} (h₁ : f₁ ∈ functionCharSpace k χ₁) (h₂ : f₂ ∈ functionCharSpace k χ₂) :
     ∃ φ, IsAdelicLift (level1 ℚ (Ideal.span {(N : ℤ)})) 1 k (f₁ + f₂) φ := by
   rw [exists_isAdelicLift_iff]
