@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.ZLattice.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-import Mathlib.Geometry.Manifold.Algebra.LieGroup
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import Mathlib.Geometry.Manifold.Algebra.Monoid
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Analysis.Calculus.BumpFunction.DiscreteSubgroupPartition
 
