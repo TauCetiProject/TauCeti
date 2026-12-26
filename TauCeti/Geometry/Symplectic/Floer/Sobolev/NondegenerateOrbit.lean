@@ -18,11 +18,11 @@ Let `F` be a finite-dimensional complex inner product space, with the symplectic
 a period-one Hamiltonian `H`, and let `J_t` be a period-one family of almost complex structures
 compatible with `ω` along `y`. This file collects, in the namespace `TauCeti.SymplecticForm`, the
 three facts about the stationary cylinder `v(s, t) = y(t)` that make it the trivial piece of a
-gluing construction
-(`floerOperator_eq_zero_and_exists_norm_floerJetCoeff_le_and_isInvertible_floerSobolevOperator`):
+gluing construction, stated together as
+`floerOperator_comp_snd_eq_zero_and_exists_forall_norm_floerJetCoeff_comp_snd_le_and_isInvertible`:
 it solves the Floer equation of the cylinder datum `(J_t, 0, H_t)`, the coefficient field of its
-linearized operator is bounded, and the realization `W^{1,2} → L²` of that operator is invertible,
-hence Fredholm of index `0`.
+linearized operator is bounded, and the realization `W^{1,2} → L²` of that operator
+(`TauCeti.SymplecticForm.floerSobolevOperator 2`) is invertible, hence Fredholm of index `0`.
 
 Gluing `v` into an end of a map whose end converges to `y` therefore does not change the index of
 the linearized operator, and turns the end into the orbit `y` beyond the neck. This is how ends
@@ -56,8 +56,9 @@ Lipschitz suspended vector field,
 and a period-one family of structures `J_t`, compatible with `ω = Im ⟪·, ·⟫` and `C²` along `y`, the
 stationary cylinder `v(s, t) = y(t)` solves the Floer equation of the cylinder datum
 `(J_t, 0, H_t)`, the coefficient field of its linearized operator is bounded, and the realization
-`W^{1,2} → L²` of that operator is invertible. -/
-theorem floerOperator_eq_zero_and_exists_norm_floerJetCoeff_le_and_isInvertible_floerSobolevOperator
+`W^{1,2} → L²` of that operator (`floerSobolevOperator 2`) is invertible. -/
+theorem
+    floerOperator_comp_snd_eq_zero_and_exists_forall_norm_floerJetCoeff_comp_snd_le_and_isInvertible
     {H : ℝ → F → ℝ} (hH : Periodic H 1) (hHs : ContDiff ℝ 3 (uncurry H)) {Λ : ℝ≥0}
     (hX : LipschitzWith Λ ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension H))
     {y : ℝ → F}

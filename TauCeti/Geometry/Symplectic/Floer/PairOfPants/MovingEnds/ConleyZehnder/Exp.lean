@@ -12,7 +12,7 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.End.Orbit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Fredholm
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.InputEnd.Kernel
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.Kernel
-import TauCeti.Geometry.Symplectic.Floer.Translation.Stationary
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.NondegenerateOrbit
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
 /-!
@@ -46,8 +46,8 @@ finite-dimensional complex inner product space of complex dimension `n`, and `ω
   (`isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_of_movingEnds_of_endStructure_of_exp`).
 
 The proof closes the ends one at a time. On the end `e` it glues the stationary cylinder over the
-orbit of `e` into the map along a long neck. The operator along that cylinder is invertible
-(`floerOperator_eq_zero_and_exists_norm_floerJetCoeff_le_and_isInvertible_floerSobolevOperator`),
+orbit of `e` into the map along a long neck. The operator along that cylinder is invertible, by
+`floerOperator_comp_snd_eq_zero_and_exists_forall_norm_floerJetCoeff_comp_snd_le_and_isInvertible`,
 so by the additivity of the index under gluing
 (`eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueAffineEnd_of_movingEnds`,
 `eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd_of_movingEnds`), the
@@ -432,7 +432,7 @@ private theorem eventually_isFredholm_and_index_preglueAffineEnd_orbit {H : ι �
     (fun t ↦ realChart_add_mul_cylindricalEndLift_add_one (c i) (a i) T t)
     fun t ↦ hJeq i (T, t) (by simp; linarith)
   obtain ⟨hvF, ⟨Bv, hvB⟩, hDv⟩ :=
-    floerOperator_eq_zero_and_exists_norm_floerJetCoeff_le_and_isInvertible_floerSobolevOperator
+    floerOperator_comp_snd_eq_zero_and_exists_forall_norm_floerJetCoeff_comp_snd_le_and_isInvertible
       (hH i) (hHs i) (hX i) (hy i) (hnd i) hJep (fun t ↦ hJec i t _) (hJx i)
   obtain ⟨C, κ, hκ, hux, hdux, hvx, hdvx⟩ := hexp.exists_norm_sub_le_and_stationary (hy i)
   -- Gluing adds the indices, and the operator along the stationary cylinder has index `0`.
@@ -530,7 +530,7 @@ private theorem eventually_isFredholm_and_index_preglueEnd_inf_orbit {H : ι →
   have hJp : Periodic Jout 1 := periodic_of_forall_comp_eq
     (fun t ↦ positiveEndChart_add_one inf T t) fun t ↦ hJoutq (T, t) (by simp; linarith)
   obtain ⟨hvF, ⟨Bv, hvB⟩, hDv⟩ :=
-    floerOperator_eq_zero_and_exists_norm_floerJetCoeff_le_and_isInvertible_floerSobolevOperator
+    floerOperator_comp_snd_eq_zero_and_exists_forall_norm_floerJetCoeff_comp_snd_le_and_isInvertible
       (fun t ↦ by simp only [neg_add', hHout.sub_eq]) hHouts.uncurry_neg_comp_neg hXout hyout
       hndout hJp (fun t ↦ hJoutc t _) hJoutx
   rw [movingEndChart_none] at hexp

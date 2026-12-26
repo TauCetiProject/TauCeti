@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder
 import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Along
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
-import TauCeti.Geometry.Symplectic.Floer.Translation.Stationary
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.NondegenerateOrbit
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
 /-!
@@ -39,7 +39,7 @@ and for arbitrary end structures when the ends of `u` are exactly the orbits bey
 **Closing the ends by gluing.** The stationary cylinder `v_q(s, t) = y_q(t)` over a nondegenerate
 orbit solves the Floer equation of the end data, and its linearized operator is invertible for
 every loop of compatible structures (in the namespace `TauCeti.SymplecticForm`,
-`floerOperator_eq_zero_and_exists_norm_floerJetCoeff_le_and_isInvertible_floerSobolevOperator`),
+`floerOperator_comp_snd_eq_zero_and_exists_forall_norm_floerJetCoeff_comp_snd_le_and_isInvertible`),
 so it has index `0`.
 Gluing `v_q` into the end `q` of `u` along a long neck adds the indices
 (`TauCeti.SymplecticForm.eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd`),
@@ -193,7 +193,7 @@ private theorem eventually_index_preglueEnd_orbit_eq {H : Puncture → ℝ → F
     (hJr q (T, t + 1) le_rfl).symm.trans
       ((congrArg J (positiveEndChart_add_one q T t)).trans (hJr q (T, t) le_rfl))
   obtain ⟨hvF, ⟨Bv, hvB⟩, hDv⟩ :=
-    floerOperator_eq_zero_and_exists_norm_floerJetCoeff_le_and_isInvertible_floerSobolevOperator
+    floerOperator_comp_snd_eq_zero_and_exists_forall_norm_floerJetCoeff_comp_snd_le_and_isInvertible
       (periodic_positiveEndHamiltonian (hH q)) (contDiff_uncurry_positiveEndHamiltonian (hHs q))
       (hX q) (hy q) (hnd q) hJep (fun t ↦ hJec q t _) (hJx q)
   -- The operator along `u` is Fredholm, and `u` and the stationary cylinder converge to `y_q` at
