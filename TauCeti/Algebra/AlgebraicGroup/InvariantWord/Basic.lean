@@ -31,6 +31,9 @@ homomorphisms on invariant functions.
 ## Main results
 
 * `TauCeti.InvariantWordAlgebra.points`: the functor of points of the semidirect product.
+* `TauCeti.InvariantWordAlgebra.points_map_left` and
+  `TauCeti.InvariantWordAlgebra.points_map_right`: its maps in coordinates.
+* `TauCeti.InvariantWordAlgebra.map_one_apply`: the trivial action is natural.
 * `TauCeti.InvariantWordAlgebra.naturalInvariants`: the algebra of natural functions on a family of
   types that are invariant under given operations.
 * `TauCeti.InvariantWordAlgebra.invariants`: the algebra of natural functions on tuples that are
@@ -72,6 +75,16 @@ noncomputable section
 
 variable {k : Type u} [CommRing k] {Γ : Type w} [Group Γ] {Q : Type v} [Group Q]
 variable (N : CommAlgCat.{a} k ⥤ GrpCat.{b})
+
+namespace InvariantWordAlgebra
+
+/-- The trivial action on a group-valued functor is natural in the coefficient algebra. -/
+theorem map_one_apply ⦃R T : CommAlgCat.{a} k⦄ (f : R ⟶ T) (s : Q) (x : N.obj R) :
+    N.map f ((1 : Q →* MulAut (N.obj R)) s x) = (1 : Q →* MulAut (N.obj T)) s (N.map f x) := by
+  simp
+
+end InvariantWordAlgebra
+
 variable (φ : ∀ R, Q →* MulAut (N.obj R))
 variable (hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (a : R ⟶ T) (q : Q) (n : N.obj R),
   N.map a (φ R q n) = φ T q (N.map a n))
@@ -82,6 +95,18 @@ namespace InvariantWordAlgebra
 abbrev points : CommAlgCat.{a} k ⥤ GrpCat.{max b v} :=
   GrpCat.semidirectProductFunctor N
     ((Functor.const (CommAlgCat.{a} k)).obj (GrpCat.of Q)) φ fun _ _ a q n ↦ hφ a q n
+
+/-- A homomorphism of value algebras acts on the normal coordinate of a point through `N`. -/
+@[simp]
+theorem points_map_left {R S : CommAlgCat.{a} k} (a : R ⟶ S) (y : (points N φ hφ).obj R) :
+    ((points N φ hφ).map a y).left = N.map a y.left :=
+  congrArg SemidirectProduct.left (GrpCat.semidirectProductFunctor_map_apply ..)
+
+/-- A homomorphism of value algebras does not change the coordinate of a point in `Q`. -/
+@[simp]
+theorem points_map_right {R S : CommAlgCat.{a} k} (a : R ⟶ S) (y : (points N φ hφ).obj R) :
+    ((points N φ hφ).map a y).right = y.right :=
+  congrArg SemidirectProduct.right (GrpCat.semidirectProductFunctor_map_apply ..)
 
 /-- Let `X R` be a family of types for the commutative `k`-algebras `R`, with maps `m a` for the
 homomorphisms `a` and with operations `act R g`. This is the algebra of the functions on `X` with
