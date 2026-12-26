@@ -12,6 +12,7 @@ public import TauCeti.Probability.GaltonWatson.Tree
 import TauCeti.Probability.Distributions.YuleSimon.Moments
 import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.GaltonWatson.LocalLimit.GaussianDomain
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Example: a critical BGW tree with offspring probabilities of order `k⁻³`
@@ -81,9 +82,8 @@ theorem offspringMean_halfYuleSimon : halfYuleSimon.offspringMean = 1 := by
 /-- The variance is infinite. -/
 theorem not_memLp_two_natCast_halfYuleSimon :
     ¬ MemLp (fun k : ℕ ↦ (k : ℝ)) 2 halfYuleSimon := by
-  have hhalf : unitInterval.half ≠ 1 := fun h ↦ by simpa using congrArg Subtype.val h
   rw [memLp_two_iff_integrable_sq .of_discrete, halfYuleSimon_def,
-    integrable_atomMixture_iff _ _ hhalf,
+    integrable_atomMixture_iff _ _ unitInterval.half_ne_one,
     integrable_pow_yuleSimonMeasure_iff two_pos]
   norm_num
 

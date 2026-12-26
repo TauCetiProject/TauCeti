@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Asymptotics.RegularVariation.TruncatedMoment
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Probability.GaltonWatson.Tree
-import TauCeti.Combinatorics.Tree.Plane.FirstPassage
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.GaltonWatson.Forest
 import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
@@ -63,23 +62,6 @@ namespace MeasureTheory.Measure
 
 variable (ν : Measure ℕ) [IsProbabilityMeasure ν] {v : ℝ≥0}
 
-/-! ### The steps `x i - 1` -/
-
-variable {ν} in
-/-- If `ν` charges `0` and has nonzero mean, then the steps `x i - 1`, with `x i` independent of law
-`ν`, have maximal span `ν.offspringSpan` on `-1 + ν.offspringSpan ℤ`. -/
-private theorem hasMaximalSpan_step (h0 : ν {0} ≠ 0) (hm : ν.offspringMean ≠ 0) :
-    ((infinitePi fun _ : ℕ ↦ ν).map fun x ↦ (x 0 : ℤ) - 1).HasMaximalSpan (-1)
-      ν.offspringSpan := by
-  have h := hasMaximalSpan_map_natCast_eval_infinitePi h0
-    (offspringSpan_pos_of_offspringMean_ne_zero hm).ne' (0 : ℕ)
-  have hx : Measurable fun x : ℕ → ℕ ↦ (x 0 : ℤ) := by fun_prop
-  refine hasMaximalSpan_iff.2 ⟨h.pos, ?_, fun b h' hh ↦ ?_⟩
-  · rw [← ae_iff, ae_map_iff (hx.sub_const 1).aemeasurable .of_discrete]
-    simpa using (ae_map_iff hx.aemeasurable .of_discrete).1 h.ae_dvd_sub
-  · rw [Ne, ← ae_iff, ae_map_iff (hx.sub_const 1).aemeasurable .of_discrete]
-    simpa only [ae_map_iff hx.aemeasurable .of_discrete, sub_sub] using h.not_ae_dvd_sub (1 + b) hh
-
 /-- The law of the real number `x i - 1`, with `x i` of law `ν`. -/
 private theorem map_step :
     (infinitePi fun _ : ℕ ↦ ν).map (fun x ↦ (((x 0 : ℤ) - 1 : ℤ) : ℝ)) =
@@ -87,17 +69,6 @@ private theorem map_step :
   simpa [Function.comp_def] using
     ((ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
       (f := fun k : ℕ ↦ (k : ℝ) - 1) .of_discrete).map_eq 0
-
-variable {ν} in
-/-- For a critical law the steps `x i - 1` have mean `0`. -/
-private theorem integral_step (hcrit : ν.offspringMean = 1) :
-    ∫ x : ℕ → ℕ, (((x 0 : ℤ) - 1 : ℤ) : ℝ) ∂infinitePi (fun _ : ℕ ↦ ν) = 0 := by
-  have hlaw := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).hasLaw 0
-  simpa [integral_sub (integrable_natCast_of_offspringMean_eq_one hcrit) (integrable_const _),
-    integral_natCast_eq_one_of_offspringMean_eq_one hcrit] using
-    hlaw.integral_comp (f := fun k : ℕ ↦ (k : ℝ) - 1) .of_discrete
-
-/-! ### The number of vertices of the tree -/
 
 variable {ν} in
 /-- For any norming `a`, the limit of `n · a n · P(τ = n)`, where `τ` is the first time at which the
@@ -119,14 +90,11 @@ private theorem tendsto_bgwLaw_vertexCount_of_firstHit (hm : ν.offspringMean �
   rw [Nat.cast_one (R := ℝ), mul_one, gaussianPDFReal_self, ← div_eq_mul_inv] at hlim
   refine hlim.congr fun j ↦ ?_
   -- `P(|T| = n) = P(τ = n)`, by the depth-first exploration of the tree.
-  rw [Function.comp_apply, measureReal_def (bgwLaw ν), bgwLaw_vertexCount_eq_hittingAfter,
-    ← measureReal_def]
-  congr 3 with x
-  have h := hittingAfter_forestWalk_eq_natCast_iff_forestWalk (x := x) (r := 1)
-    (n := ν.offspringSpan * j + 1)
-  simp only [forestWalk_eq_sum, Nat.cast_one] at h
-  rw [h, Nat.cast_one]
-  exact and_congr (forall₂_congr fun _ _ ↦ by omega) (by omega)
+  have hT := bgwForestLaw_sum_vertexCount_eq_firstHit ν 1 (ν.offspringSpan * j + 1)
+  simp only [Fin.sum_univ_one] at hT
+  rw [Function.comp_apply, measureReal_def (infinitePi _), ← hT, measureReal_def,
+    ← bgwForestLaw_one_preimage]
+  simp only [Set.mem_ofPred_eq]
 
 /-- **The size of a critical BGW tree in the Gaussian domain of attraction.** Let `ν` be a critical
 offspring law of span `d`, and suppose that the truncated second moment `L₀` of the law of `ξ - 1`,
@@ -154,7 +122,11 @@ theorem tendsto_bgwLaw_vertexCount_of_truncSecondMoment (hcrit : ν.offspringMea
     (hiid.iIndepFun.tendsto_mul_measureReal_firstHit_of_truncSecondMoment
       (fun i ↦ hiid.identDistrib i 0)
       (ae_of_all _ fun x ↦ by simp only [Function.comp_apply]; omega)
-      (hasMaximalSpan_step h0 hm) (integral_step hcrit)
+      (hasMaximalSpan_map_sub_one_eval_infinitePi h0
+        (offspringSpan_pos_of_offspringMean_ne_zero hm).ne' 0)
+      (by rw [Function.comp_def, integral_sub_one_eval_infinitePi
+        (integrable_natCast_of_offspringMean_eq_one hcrit) 0,
+        integral_natCast_eq_one_of_offspringMean_eq_one hcrit, sub_self])
       (by simpa only [Function.comp_apply, map_step] using hL) hv
       (by simpa only [Function.comp_apply, map_step] using hav) 1)
 
