@@ -53,6 +53,16 @@ theorem stabilizer_le_ker_iff_isComplex_comap {N : Type*} [Monoid N] {χ : Gal(L
   rw [IsUnramified.stabilizer_eq_bot (isUnramified_iff.2 (Or.inr h))]
   exact bot_le
 
+/-- **A faithful character is odd at every ramified infinite place.** If `χ` is an injective
+character of `Gal(L/F)`, then `χ` is not trivial on the stabilizer of a complex place of `L` above a
+real place of `F`. -/
+theorem not_stabilizer_le_ker_of_injective [IsGalois F L] {N : Type*} [Monoid N]
+    {χ : Gal(L/F) →* N} (hχ : Function.Injective χ) {w : InfinitePlace L} (hwL : w.IsComplex)
+    (hw : (w.comap (algebraMap F L)).IsReal) : ¬ stabilizer Gal(L/F) w ≤ χ.ker := by
+  rw [(MonoidHom.ker_eq_bot_iff χ).2 hχ, le_bot_iff, ← isUnramified_iff_stabilizer_eq_bot,
+    not_isUnramified_iff]
+  exact ⟨hwL, hw⟩
+
 end NumberField.InfinitePlace
 
 namespace TauCeti

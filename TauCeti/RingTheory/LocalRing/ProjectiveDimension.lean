@@ -13,6 +13,7 @@ import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.Algebra.Category.ModuleCat.ProjectiveDimension
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Algebra.Category.ModuleCat.Projective.MinimalResolution.ChainComplex
 import TauCeti.Algebra.Homology.HomologicalComplex.Augmented
 import TauCeti.RingTheory.Ideal.Operations
@@ -147,8 +148,7 @@ theorem hasProjectiveDimensionLE_residueField_quotient {R : Type u} [CommRing R]
   obtain ⟨i, r, hri⟩ := exists_comp_eq_id_of_notMem_sq hxm hx2
   let e₁ : (M ⧸ I • (⊤ : Submodule R M)) ≃ₗ[R ⧸ I]
       (maximalIdeal R ⧸ I • (⊤ : Submodule R (maximalIdeal R))) :=
-    (Submodule.Quotient.equiv _ _ (Shrink.linearEquiv R (maximalIdeal R)) (by
-      rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range])).extendScalarsOfSurjective
+    ((Shrink.linearEquiv R (maximalIdeal R)).quotientSMulTopCongr I).extendScalarsOfSurjective
       (Ideal.Quotient.mk_surjective (I := I))
   let e₂ : Shrink.{v} ((R ⧸ I) ⧸ maximalIdeal (R ⧸ I)) ≃ₗ[R ⧸ I]
       (R ⧸ I) ⧸ (maximalIdeal R).map q :=

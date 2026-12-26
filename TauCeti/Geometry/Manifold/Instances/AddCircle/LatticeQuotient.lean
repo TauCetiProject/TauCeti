@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.ZLattice.Quotient
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import TauCeti.Geometry.Manifold.DifferentialForm.Torus
+import TauCeti.Topology.Instances.AddCircle.Torus
 
 /-!
 # Lattice quotients as products of circles of any period
@@ -153,7 +154,7 @@ def orbitRelQuotientLatticeDiffeomorph :
     exact circleEquiv_comp_mk b p
   contMDiff_invFun := by
     rw [← (AddCircle.isLocalDiffeomorph_coe_pi (fun _ : ι ↦ p) n).contMDiff_comp_iff
-      (Surjective.piMap fun _ ↦ QuotientAddGroup.mk_surjective) le_rfl]
+      (AddCircle.surjective_coe_pi fun _ ↦ p) le_rfl]
     convert (TauCeti.isLocalDiffeomorph_addQuotientMk (I := 𝓘(ℝ, E)) (n := n)
       (G := L)).contMDiff.comp (scaledCoordInv b p).contMDiff using 1
     exact funext (circleEquiv_symm_coe b p)

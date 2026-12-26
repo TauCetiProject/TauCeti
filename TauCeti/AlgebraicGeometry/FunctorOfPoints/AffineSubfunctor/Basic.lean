@@ -402,7 +402,7 @@ theorem comp_principalLocalizationMap_mem_openSubfunctor {B : CommAlgCat.{u} R} 
       (openSubfunctor A (Ideal.span {f})).obj (op (op (CommAlgCat.of R
         (Localization.Away (φ.hom f))))) := by
   rw [mem_openSubfunctor_span_singleton_iff, CommAlgCat.hom_comp, AlgHom.comp_apply]
-  exact isUnit_principalLocalizationMap_comp_apply (φ.hom f) (𝟙 _)
+  exact isUnit_principalLocalizationMap_apply (φ.hom f)
 
 end Open
 

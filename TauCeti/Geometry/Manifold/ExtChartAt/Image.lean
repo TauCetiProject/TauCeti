@@ -9,7 +9,9 @@ public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
+import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Geometry.Manifold.ExtChartAt
 
 /-!
 # Images of open sets in extended charts
@@ -23,10 +25,15 @@ iterated derivatives within it agree with those within the whole chart target
 (`iteratedFDerivWithin_extChartAt_target_inter_preimage`). For a map `u : M → N`, the part of the
 chart target at `x₀` that `u` sends into the chart source at `y₀`
 (`TauCeti.chartPreimageDomain`) is therefore open when `u` is continuous
-(`TauCeti.isOpen_chartPreimageDomain`). For any model, in a Hausdorff manifold
+(`TauCeti.isOpen_chartPreimageDomain`). For any model, the part of the chart target that the
+inverse chart maps into an open set is locally closed
+(`TauCeti.isLocallyClosed_extChartAt_target_inter_preimage`). For any model, in a Hausdorff manifold
 the image under the inverse chart of a compact subset of the chart target is closed
 (`IsCompact.isClosed_extChartAt_symm_image`), and so is the set of points of the chart source with
-coordinates in it (`IsCompact.isClosed_extChartAt_source_inter_preimage`). A continuous map on
+coordinates in it (`IsCompact.isClosed_extChartAt_source_inter_preimage`). For any model, the
+points of a compact subset of the chart target which the inverse chart maps into an open set have
+closed balls of a common radius, intersected with the range of the model, with the same property
+(`IsCompact.exists_pos_forall_closedBall_inter_range_subset`). A continuous map on
 `M` is uniformly continuous in the chart coordinates of the points whose coordinates lie in a
 closed ball inside the chart target
 (`Continuous.exists_pos_forall_norm_extChartAt_sub_lt_dist_lt`).
@@ -53,6 +60,15 @@ maps into an open set `U` is open. -/
 theorem isOpen_extChartAt_target_inter_preimage {U : Set M} (hU : IsOpen U) (x : M) :
     IsOpen ((extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' U) :=
   (continuousOn_extChartAt_symm x).isOpen_inter_preimage (isOpen_extChartAt_target x) hU
+
+omit [I.Boundaryless] in
+/-- For any model, the part of the extended chart target at `x` that the inverse chart maps into an
+open set `U` is locally closed. -/
+theorem TauCeti.isLocallyClosed_extChartAt_target_inter_preimage {U : Set M} (hU : IsOpen U)
+    (x : M) : IsLocallyClosed ((extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' U) := by
+  obtain ⟨O, hO, hOeq⟩ := continuousOn_iff'.1 (continuousOn_extChartAt_symm (I := I) x) U hU
+  rw [inter_comm, hOeq]
+  exact hO.isLocallyClosed.inter (isLocallyClosed_extChartAt_target x)
 
 /-- For a boundaryless model, at points of the extended chart target that the inverse chart maps
 into an open set `U`, iterated derivatives within the chart target agree with those within the
@@ -81,6 +97,28 @@ theorem IsCompact.isClosed_extChartAt_source_inter_preimage [T2Space M] {K : Set
     IsClosed ((extChartAt I x).source ∩ extChartAt I x ⁻¹' K) := by
   rw [← (extChartAt I x).symm_image_eq_source_inter_preimage hKt]
   exact hK.isClosed_extChartAt_symm_image x hKt
+
+omit [I.Boundaryless] in
+/-- **Uniform balls in a chart, relative to the range of the model.** Let `U` be open in `M` and
+`K` a compact subset of the target of the extended chart at `x` which the inverse chart maps into
+`U`. There is `R > 0` such that, for every `z ∈ K`, the part of `closedBall z R` in the range of
+the model lies in the chart target and is mapped into `U` by the inverse chart. -/
+theorem IsCompact.exists_pos_forall_closedBall_inter_range_subset {K : Set E} (hK : IsCompact K)
+    {U : Set M} (hU : IsOpen U) (x : M)
+    (hKU : K ⊆ (extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' U) :
+    ∃ R > 0, ∀ z ∈ K, Metric.closedBall z R ∩ range I ⊆
+      (extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' U := by
+  -- The set is the trace on `range I` of an open set `W`, which contains a thickening of `K`.
+  set W := I.symm ⁻¹' ((chartAt H x).target ∩ (chartAt H x).symm ⁻¹' U)
+  have hW : IsOpen W := ((chartAt H x).isOpen_inter_preimage_symm hU).preimage I.continuous_symm
+  have hWt : W ∩ range I = (extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' U := by
+    ext y
+    simp only [W, extChartAt_target, extChartAt_coe_symm, mem_inter_iff, mem_preimage,
+      Function.comp_apply]
+    tauto
+  obtain ⟨R, hR, hRW⟩ := hK.exists_cthickening_subset_open hW fun z hz => (hWt ▸ hKU hz).1
+  exact ⟨R, hR, fun z hz => hWt ▸ inter_subset_inter_left _
+    ((Metric.closedBall_subset_cthickening hz R).trans hRW)⟩
 
 omit [I.Boundaryless] in
 /-- **Uniform continuity in a chart on a closed ball.** Let `g : M → Y` be continuous into a
@@ -123,6 +161,16 @@ omit [I.Boundaryless] in
     y ∈ chartPreimageDomain I J x₀ y₀ u ↔
       y ∈ (extChartAt I x₀).target ∧ u ((extChartAt I x₀).symm y) ∈ (extChartAt J y₀).source :=
   Iff.rfl
+
+omit [I.Boundaryless] in
+/-- The inverse chart at `x₀`, and `u` after it, send a point of `TauCeti.chartPreimageDomain`
+into the sources of the preferred charts at `x₀` and `y₀`. -/
+theorem symm_mem_chartAt_source_of_mem_chartPreimageDomain {x₀ : M} {y₀ : N} {y : E}
+    (hy : y ∈ chartPreimageDomain I J x₀ y₀ u) :
+    (extChartAt I x₀).symm y ∈ (chartAt H x₀).source ∧
+      u ((extChartAt I x₀).symm y) ∈ (chartAt H' y₀).source :=
+  ⟨extChartAt_symm_mem_chart_source hy.1, by
+    simpa only [extChartAt_source] using (mem_chartPreimageDomain.1 hy).2⟩
 
 /-- For a boundaryless source model and a continuous map `u`, the part of the chart target at `x₀`
 that `u` maps into the chart source at `y₀` is open. -/

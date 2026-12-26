@@ -10,8 +10,10 @@ public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.Star.Pi
-import TauCeti.LinearAlgebra.BilinearMap.GramCongruence
+import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -27,7 +29,10 @@ These counts are unchanged by invertible source and target coordinate changes or
 both Gram matrices. When `B.mulVecLin` is injective, every representation is injective, so the
 two counts agree. Empty sources have count one.
 Over a semiring with the strong rank condition, embeddings into a smaller dimensional target
-have count zero.
+have count zero. A source of rank one is a single vector: for a singleton index type,
+`Matrix.hermitianRepresentationEquivOfUnique` identifies the representations with the vectors `v`
+such that `star v ⬝ᵥ G *ᵥ v` is the entry of `B`, and over a domain
+`Matrix.hermitianEmbeddingEquivOfUnique` identifies the embeddings with the nonzero such vectors.
 
 The definitions apply to arbitrary Gram matrices over a commutative star semiring, without a
 hermitian hypothesis. For hermitian matrices they count the form-preserving maps used in local
@@ -327,6 +332,93 @@ theorem hermitianEmbeddingCount_eq_zero_of_card_lt [StrongRankCondition R]
     refine ⟨fun X ↦ ?_⟩
     exact (not_le_of_gt h) (card_le_of_injective R X.val.mulVecLin X.property.2)
   exact Nat.card_of_isEmpty
+
+section Unique
+
+variable [Unique n]
+
+omit [Fintype n] in
+/-- For a singleton source index type, a representation `X` is determined by its column. -/
+def hermitianRepresentationEquivOfUnique (G : Matrix m m R) (B : Matrix n n R) :
+    {X : Matrix m n R // Xᴴ * G * X = B} ≃
+      {v : m → R // star v ⬝ᵥ G *ᵥ v = B default default} where
+  toFun X := ⟨X.val.col default, (conjTranspose_mul_mul_eq_iff_of_unique X.val G B).1 X.property⟩
+  invFun v := ⟨replicateCol n v.val, (conjTranspose_mul_mul_eq_iff_of_unique _ G B).2 <| by
+    rw [col_replicateCol, v.property]⟩
+  left_inv X := Subtype.ext (replicateCol_col_default X.val)
+  right_inv v := Subtype.ext (col_replicateCol v.val default)
+
+omit [Fintype n] in
+/-- The column equivalence of a rank-one source takes a representation to its column. -/
+@[simp]
+theorem hermitianRepresentationEquivOfUnique_apply_val (G : Matrix m m R) (B : Matrix n n R)
+    (X : {X : Matrix m n R // Xᴴ * G * X = B}) :
+    (hermitianRepresentationEquivOfUnique G B X).val = X.val.col default :=
+  (rfl)
+
+omit [Fintype n] in
+/-- The inverse column equivalence of a rank-one source takes a vector to the one-column matrix
+with that column. -/
+@[simp]
+theorem hermitianRepresentationEquivOfUnique_symm_apply_val (G : Matrix m m R) (B : Matrix n n R)
+    (v : {v : m → R // star v ⬝ᵥ G *ᵥ v = B default default}) :
+    ((hermitianRepresentationEquivOfUnique G B).symm v).val = replicateCol n v.val :=
+  (rfl)
+
+omit [Fintype n] in
+/-- **Representations of a rank-one source.** For a singleton source index type, the
+representation count is the number of vectors `v` with `star v ⬝ᵥ G *ᵥ v` equal to the single
+entry of `B`. -/
+theorem hermitianRepresentationCount_eq_natCard_star_dotProduct_mulVec
+    (G : Matrix m m R) (B : Matrix n n R) :
+    hermitianRepresentationCount G B =
+      Nat.card {v : m → R // star v ⬝ᵥ G *ᵥ v = B default default} :=
+  Nat.card_congr (hermitianRepresentationEquivOfUnique G B)
+
+/-- Over a domain, for a singleton source index type, an embedding `X` is determined by its
+column, which is a nonzero vector: a one-column matrix is injective exactly when its column is
+nonzero. -/
+def hermitianEmbeddingEquivOfUnique [IsDomain R] (G : Matrix m m R) (B : Matrix n n R) :
+    {X : Matrix m n R // Xᴴ * G * X = B ∧ Function.Injective X.mulVecLin} ≃
+      {v : m → R // star v ⬝ᵥ G *ᵥ v = B default default ∧ v ≠ 0} where
+  toFun X := ⟨X.val.col default,
+    (conjTranspose_mul_mul_eq_iff_of_unique X.val G B).1 X.property.1, by
+      rw [← mulVec_replicateCol_injective_iff (ι := n), replicateCol_col_default, ← coe_mulVecLin]
+      exact X.property.2⟩
+  invFun v := ⟨replicateCol n v.val, (conjTranspose_mul_mul_eq_iff_of_unique _ G B).2 <| by
+    rw [col_replicateCol, v.property.1], by
+      rw [coe_mulVecLin]
+      exact mulVec_replicateCol_injective_iff.2 v.property.2⟩
+  left_inv X := Subtype.ext (replicateCol_col_default X.val)
+  right_inv v := Subtype.ext (col_replicateCol v.val default)
+
+/-- The column equivalence of a rank-one source takes an embedding to its column. -/
+@[simp]
+theorem hermitianEmbeddingEquivOfUnique_apply_val [IsDomain R]
+    (G : Matrix m m R) (B : Matrix n n R)
+    (X : {X : Matrix m n R // Xᴴ * G * X = B ∧ Function.Injective X.mulVecLin}) :
+    (hermitianEmbeddingEquivOfUnique G B X).val = X.val.col default :=
+  (rfl)
+
+/-- The inverse column equivalence of a rank-one source takes a nonzero vector to the one-column
+matrix with that column. -/
+@[simp]
+theorem hermitianEmbeddingEquivOfUnique_symm_apply_val [IsDomain R]
+    (G : Matrix m m R) (B : Matrix n n R)
+    (v : {v : m → R // star v ⬝ᵥ G *ᵥ v = B default default ∧ v ≠ 0}) :
+    ((hermitianEmbeddingEquivOfUnique G B).symm v).val = replicateCol n v.val :=
+  (rfl)
+
+/-- **Embeddings of a rank-one source.** Over a domain, for a singleton source index type, the
+embedding count is the number of nonzero vectors `v` with `star v ⬝ᵥ G *ᵥ v` equal to the single
+entry of `B`: a one-column matrix is injective exactly when its column is nonzero. -/
+theorem hermitianEmbeddingCount_eq_natCard_star_dotProduct_mulVec [IsDomain R]
+    (G : Matrix m m R) (B : Matrix n n R) :
+    hermitianEmbeddingCount G B =
+      Nat.card {v : m → R // star v ⬝ᵥ G *ᵥ v = B default default ∧ v ≠ 0} :=
+  Nat.card_congr (hermitianEmbeddingEquivOfUnique G B)
+
+end Unique
 
 end Matrix
 

@@ -19,7 +19,8 @@ Its degree is `Complex.normSq α`. Thus the identification records the actual co
 of the endomorphism ring, rather than only its abstract ring isomorphism class.
 
 `WeierstrassCurve.periodLatticeEquivHom` extends `PeriodPair.leftOrderEquivHom` from lattice
-Weierstrass models to every Weierstrass model over `ℂ`. Its differential formula determines the
+Weierstrass models to every Weierstrass model over `ℂ`; on the curve of a lattice the two agree
+(`PeriodPair.periodLatticeEquivHom_eq_leftOrderEquivHom`). Its differential formula determines the
 equivalence uniquely, independently of the chosen period basis and change of variables.
 
 ## References
@@ -123,3 +124,10 @@ theorem mem_leftOrder_periodLattice_iff (α : ℂ) :
     (E.periodLatticeEquivHom.symm f).property
 
 end WeierstrassCurve
+
+/-- On the Weierstrass curve of a lattice `Λ`, the endomorphism of a multiplier `α` given by
+`WeierstrassCurve.periodLatticeEquivHom` is the one given by `PeriodPair.leftOrderEquivHom`. -/
+theorem PeriodPair.periodLatticeEquivHom_eq_leftOrderEquivHom (L : PeriodPair)
+    (α : L.weierstrassCurve.periodLattice.leftOrder) (hα : (α : ℂ) ∈ L.lattice.leftOrder) :
+    L.weierstrassCurve.periodLatticeEquivHom α = L.leftOrderEquivHom ⟨α, hα⟩ :=
+  L.weierstrassCurve.endomorphism_ext (by simp)

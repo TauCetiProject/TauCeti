@@ -69,6 +69,10 @@ Galois group.
   representation are right multiplications.
 * `Rep.leftRegularHom_hom_apply`: the morphism `Rep.leftRegularHom A x` out of the left regular
   representation sends `a : k[G]` to `a • x`.
+* `Rep.leftRegularHom_hom_single_one`, `Rep.leftRegularHomEquiv_leftRegularHom`: the morphism
+  `Rep.leftRegularHom A x` sends `1` to `x`.
+* `Rep.leftRegularHom_comp`: the composite of `Rep.leftRegularHom A x` with a morphism `f : A ⟶ B`
+  is `Rep.leftRegularHom B (f.hom x)`.
 * `TauCeti.mapDomain_orbitRel_mk_coeff_ofMulAction`: the orbit sums of `k[X]` are invariant
   under the permutation representation.
 * `TauCeti.mapDomain_orbitRel_mk_coeff_ofMulAction_smul`: for commuting actions of `G` and `H`,
@@ -209,6 +213,30 @@ section LeftRegular
 
 open scoped _root_.MonoidAlgebra
 
+section Ring
+
+open CategoryTheory
+
+universe u v
+
+variable {k : Type u} {G : Type v} [Ring k] [Monoid G]
+
+/-- The morphism `k[G] ⟶ A` with `1 ↦ x` sends the basis vector at `1` to `x`. -/
+theorem _root_.Rep.leftRegularHom_hom_single_one {A : Rep.{max u v} k G} (x : A) :
+    (Rep.leftRegularHom A x).hom (.single 1 1) = x := by
+  rw [Rep.leftRegularHom_hom_single, one_smul, map_one, one_apply_eq_self]
+
+/-- The composite of the morphism `k[G] ⟶ A` with `1 ↦ x` and a morphism `f : A ⟶ B` is the morphism
+with `1 ↦ f x`. This is not a simp lemma: `Rep.augmentation` unfolds to a `leftRegularHom`, so the
+rule would rewrite the left side of `Rep.augmentationι_comp_augmentation_assoc`. -/
+@[reassoc]
+theorem _root_.Rep.leftRegularHom_comp {A B : Rep.{max u v} k G} (x : A) (f : A ⟶ B) :
+    Rep.leftRegularHom A x ≫ f = Rep.leftRegularHom B (f.hom x) := by
+  ext g
+  simp [Rep.hom_comm_apply]
+
+end Ring
+
 variable {k G : Type*} [CommRing k] [Monoid G]
 
 /-- The endomorphism of the left regular representation `k[G]` corresponding to `x`
@@ -234,6 +262,11 @@ theorem _root_.Rep.leftRegularHom_hom_apply {A : Rep k G} (x : A) (a : k[G]) :
   | single g r =>
     rw [asAlgebraHom_single, LinearMap.smul_apply]
     exact Rep.leftRegularHom_hom_single g x r
+
+/-- `Rep.leftRegularHomEquiv` sends the morphism with `1 ↦ x` to `x`. -/
+theorem _root_.Rep.leftRegularHomEquiv_leftRegularHom {A : Rep k G} (x : A) :
+    Rep.leftRegularHomEquiv A (Rep.leftRegularHom A x) = x :=
+  (Rep.leftRegularHomEquiv A).apply_symm_apply x
 
 end LeftRegular
 

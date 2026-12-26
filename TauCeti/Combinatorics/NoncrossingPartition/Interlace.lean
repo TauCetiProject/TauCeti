@@ -32,7 +32,7 @@ mix the two families are exactly the pairs of a noncrossing partition `π` of th
 noncrossing partition of the `b`-letters below the Kreweras complement of `π`.
 
 For the free cumulants of these products, one also groups each position with the bar after it.
-For noncrossing `P` and `Q ≤ K(P)`, the join of `P.interlace Q` with the partition
+When `P.interlace Q` is noncrossing, the join of `P.interlace Q` with the partition
 `interlacePairs s` into the pairs `{(x, false), (x, true)}` in the lattice of noncrossing partitions
 of the interlaced positions is the partition into one part exactly when `Q = K(P)`
 (`TauCeti.NoncrossingPartition.sup_interlacePairs_eq_top_iff`). If `Q = K(P)`, an interval part of
@@ -62,9 +62,9 @@ positions gives a coarser noncrossing partition with two parts.
   and its image consists of the partitions none of whose parts meets both positions and bars.
 * `Finpartition.isNoncrossing_interlace_iff` — `P.interlace Q` is noncrossing exactly when `P` and
   `Q` are noncrossing and `Q ≤ P.kreweras`.
-* `TauCeti.NoncrossingPartition.sup_interlacePairs_eq_top_iff` — for noncrossing `P` and `Q ≤ K(P)`,
-  the join of `P.interlace Q` with the pairs `{(x, false), (x, true)}` is the partition into one
-  part exactly when `Q = K(P)`.
+* `TauCeti.NoncrossingPartition.sup_interlacePairs_eq_top_iff` — if `P.interlace Q` is
+  noncrossing, its join with the pairs `{(x, false), (x, true)}` is the partition into one part
+  exactly when `Q = K(P)`.
 
 ## References
 
@@ -184,30 +184,32 @@ theorem parts_interlace (P Q : Finpartition s) :
         Q.parts.image (image fun x => toLex (x, true)) :=
   (rfl)
 
-private theorem part_interlace {x : α} (hx : x ∈ s) (b : Bool) :
-    (P.interlace Q).part (toLex (x, b)) = ((sheet P Q b).part x).image fun y => toLex (y, b) :=
-  part_eq_of_mem _ (mem_interlaceParts.2 ⟨b, _, (sheet P Q b).part_mem.2 hx, rfl⟩)
-    (mem_image_of_mem _ ((sheet P Q b).mem_part_self.2 hx))
+private theorem part_interlace (x : α) (b : Bool) :
+    (P.interlace Q).part (toLex (x, b)) = ((sheet P Q b).part x).image fun y => toLex (y, b) := by
+  by_cases hx : x ∈ s
+  · exact part_eq_of_mem _ (mem_interlaceParts.2 ⟨b, _, (sheet P Q b).part_mem.2 hx, rfl⟩)
+      (mem_image_of_mem _ ((sheet P Q b).mem_part_self.2 hx))
+  · rw [(part_eq_empty _).2 hx, (part_eq_empty _).2 (mt toLex_mem_interlace.1 hx), image_empty]
 
 /-- The part of `P.interlace Q` through the position `x` is the part of `P` through `x`, placed on
-the positions. -/
+the positions. For `x ∉ s` both are empty. -/
 @[simp]
-theorem part_interlace_false {x : α} (hx : x ∈ s) :
+theorem part_interlace_false (x : α) :
     (P.interlace Q).part (toLex (x, false)) = (P.part x).image fun y => toLex (y, false) :=
-  part_interlace hx false
+  part_interlace x false
 
 /-- The part of `P.interlace Q` through the bar after `x` is the part of `Q` through `x`, placed on
-the bars. -/
+the bars. For `x ∉ s` both are empty. -/
 @[simp]
-theorem part_interlace_true {x : α} (hx : x ∈ s) :
+theorem part_interlace_true (x : α) :
     (P.interlace Q).part (toLex (x, true)) = (Q.part x).image fun y => toLex (y, true) :=
-  part_interlace hx true
+  part_interlace x true
 
 /-- Two interlaced positions lie in a common part of `P.interlace Q` exactly when they lie on the
 same sheet and their labels lie in a common part of the partition of that sheet. -/
-private theorem mem_part_interlace_iff {x y : α} (hx : x ∈ s) {b c : Bool} :
+private theorem mem_part_interlace_iff {x y : α} {b c : Bool} :
     toLex (y, c) ∈ (P.interlace Q).part (toLex (x, b)) ↔ c = b ∧ y ∈ (sheet P Q b).part x := by
-  rw [part_interlace hx, mem_image]
+  rw [part_interlace, mem_image]
   constructor
   · rintro ⟨z, hz, hzy⟩
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (toLex.injective hzy)
@@ -236,9 +238,9 @@ theorem prod_parts_interlace {M : Type*} [CommMonoid M] (P Q : Finpartition s)
 @[simp]
 theorem interlace_inj : P.interlace Q = P'.interlace Q' ↔ P = P' ∧ Q = Q' := by
   refine ⟨fun h => ?_, fun ⟨hP, hQ⟩ => hP ▸ hQ ▸ rfl⟩
-  have key (b : Bool) : sheet P Q b = sheet P' Q' b := ext_of_part fun x hx => by
-    have := part_interlace (P := P) (Q := Q) hx b
-    rw [h, part_interlace hx b] at this
+  have key (b : Bool) : sheet P Q b = sheet P' Q' b := ext_of_part fun x _ => by
+    have := part_interlace (P := P) (Q := Q) x b
+    rw [h, part_interlace x b] at this
     exact (image_injective (toLex_mk_injective b) this).symm
   exact ⟨key false, key true⟩
 
@@ -261,7 +263,7 @@ theorem exists_eq_interlace {σ : Finpartition s.interlace}
   have hx : x ∈ s := mem_interlace.1 hp
   ext q
   obtain ⟨⟨y, c⟩, rfl⟩ := toLex.surjective q
-  rw [mem_part_interlace_iff hx]
+  rw [mem_part_interlace_iff]
   have hRb : sheet (R false) (R true) b = R b := by cases b <;> rfl
   rw [hRb, hR hx]
   constructor
@@ -283,20 +285,20 @@ private theorem toLex_mk_strictMono (b : Bool) : StrictMono fun x : α => toLex 
 
 /-- Two positions in a common part of the partition of a sheet give the same part of
 `P.interlace Q` when placed on that sheet. -/
-private theorem part_interlace_eq_part_interlace {x y : α} (hx : x ∈ s) {b : Bool}
+private theorem part_interlace_eq_part_interlace {x y : α} {b : Bool}
     (hy : y ∈ (sheet P Q b).part x) :
     (P.interlace Q).part (toLex (x, b)) = (P.interlace Q).part (toLex (y, b)) := by
+  have hx := (sheet P Q b).part_nonempty.1 ⟨y, hy⟩
   have hys := (sheet P Q b).part_subset x hy
-  rw [part_interlace hx, part_interlace hys,
-    ((sheet P Q b).mem_part_iff_part_eq_part hys hx).1 hy]
+  rw [part_interlace, part_interlace, ((sheet P Q b).mem_part_iff_part_eq_part hys hx).1 hy]
 
 /-- A position and a bar never lie in a common part of `P.interlace Q`. -/
-private theorem part_interlace_false_ne_true {a x : α} (ha : a ∈ s) (hx : x ∈ s) :
+private theorem part_interlace_false_ne_true {x : α} (a : α) (hx : x ∈ s) :
     (P.interlace Q).part (toLex (a, false)) ≠ (P.interlace Q).part (toLex (x, true)) := by
   intro he
   have hxx : toLex (x, true) ∈ (P.interlace Q).part (toLex (x, true)) :=
     (P.interlace Q).mem_part_self.2 (toLex_mem_interlace.2 hx)
-  rw [← he, mem_part_interlace_iff ha] at hxx
+  rw [← he, mem_part_interlace_iff] at hxx
   exact Bool.noConfusion hxx.1
 
 /-- If `P.interlace Q` is noncrossing, then so is the partition of each sheet. -/
@@ -305,9 +307,9 @@ private theorem isNoncrossing_sheet_of_isNoncrossing_interlace
   refine isNoncrossing_iff_part.2 fun x hx y hy z hz w hw hxy hyz hzw => ?_
   have hlt := toLex_mk_strictMono (α := α) b
   have := h.part_eq_part (toLex_mem_interlace.2 hx) (toLex_mem_interlace.2 hy)
-    (part_interlace_eq_part_interlace hx hz) (part_interlace_eq_part_interlace hy hw)
+    (part_interlace_eq_part_interlace hz) (part_interlace_eq_part_interlace hw)
     (hlt hxy) (hlt hyz) (hlt hzw)
-  rw [part_interlace hx, part_interlace hy] at this
+  rw [part_interlace, part_interlace] at this
   exact image_injective (toLex_mk_injective b) this
 
 /-- If `P.interlace Q` is noncrossing, then `Q` refines the Kreweras complement of `P`: a part of
@@ -317,9 +319,9 @@ private theorem le_kreweras_of_isNoncrossing_interlace (h : (P.interlace Q).IsNo
   refine le_kreweras_iff.2 fun x y hy a b hb => ?_
   have hx : x ∈ s := Q.part_nonempty.1 ⟨y, hy⟩
   have ha : a ∈ s := P.part_nonempty.1 ⟨b, hb⟩
-  have hP := part_interlace_eq_part_interlace (P := P) (Q := Q) ha (b := false) hb
-  have hQ := part_interlace_eq_part_interlace (P := P) (Q := Q) hx (b := true) hy
-  have hne := part_interlace_false_ne_true (P := P) (Q := Q) ha hx
+  have hP := part_interlace_eq_part_interlace (P := P) (Q := Q) (b := false) hb
+  have hQ := part_interlace_eq_part_interlace (P := P) (Q := Q) (b := true) hy
+  have hne := part_interlace_false_ne_true (P := P) (Q := Q) a hx
   constructor
   · rintro ⟨h₁, h₂, h₃⟩
     exact hne (h.part_eq_part (toLex_mem_interlace.2 ha) (toLex_mem_interlace.2 hx) hP hQ
@@ -346,11 +348,11 @@ private theorem isNoncrossing_interlace_of_le_kreweras (hP : P.IsNoncrossing)
   obtain ⟨⟨u, c'⟩, rfl⟩ := toLex.surjective w
   have hx : x ∈ s := mem_interlace.1 hp
   have hy : y ∈ s := mem_interlace.1 hq
-  obtain ⟨hb, hz⟩ := (mem_part_interlace_iff hx).1 hr
-  obtain ⟨hc, hu⟩ := (mem_part_interlace_iff hy).1 hw
+  obtain ⟨hb, hz⟩ := mem_part_interlace_iff.1 hr
+  obtain ⟨hc, hu⟩ := mem_part_interlace_iff.1 hw
   subst b' c'
   rw [Prod.Lex.toLex_lt_toLex] at hpq hqr hrw
-  rw [part_interlace hx, part_interlace hy]
+  rw [part_interlace, part_interlace]
   have hxz := (part_eq_of_mem _ ((sheet P Q b).part_mem.2 hx) hz).symm
   have hyu := (part_eq_of_mem _ ((sheet P Q c).part_mem.2 hy) hu).symm
   rcases Bool.eq_false_or_eq_true b with rfl | rfl <;>
@@ -452,7 +454,7 @@ private theorem sup_interlacePairs_ne_top {P Q : Finpartition s}
       obtain ⟨⟨x, b⟩, rfl⟩ := toLex.surjective p
       obtain ⟨⟨y, b'⟩, rfl⟩ := toLex.surjective q
       have hx := toLex_mem_interlace.1 hp
-      obtain ⟨rfl, hy⟩ := (mem_part_interlace_iff hx).1 (hσ ▸ hq)
+      obtain ⟨rfl, hy⟩ := mem_part_interlace_iff.1 (hσ ▸ hq)
       have hc (R : Finpartition s)
           (hR : ∀ a, ∀ b ∈ R.part a, c < a → a ≤ c' → c < b ∧ b ≤ c') (hy : y ∈ R.part x) :
           toLex (y, b') ∈ ρ.val.part (toLex (x, b')) :=
@@ -516,32 +518,30 @@ private theorem exists_interval_of_interlacePairs_le {ρ : NoncrossingPartition 
   · have hxs := (mem_filter.1 hx).1
     exact (hTB hy b').2 (hBρ ((hTB hxs b).1 hx) ▸ h)
 
-/-- Let `P` and `Q` be noncrossing partitions of `s` with `Q ≤ K(P)`, so that their interlaced
-partition `σ = P.interlace Q` is a noncrossing partition of the interlaced positions. The join of
+/-- Let `P` and `Q` be partitions of `s` whose interlaced partition `σ = P.interlace Q` is a
+noncrossing partition of the interlaced positions, that is `P` and `Q` are noncrossing and
+`Q ≤ K(P)` (`Finpartition.isNoncrossing_interlace_iff`). The join of
 `σ` in `NC(s.interlace)` with the partition into the pairs `{(x, false), (x, true)}`, the fibres of
 the first coordinate, is the partition into one part exactly when `Q = K(P)`. This is the
 combinatorial input of the formula for the free cumulants of products of two free families. -/
-theorem sup_interlacePairs_eq_top_iff {P Q : NoncrossingPartition s}
-    {σ : NoncrossingPartition s.interlace} (hσ : (σ : Finpartition s.interlace) = P.val.interlace
-        Q.val)
-    (hQ : Q ≤ kreweras P) :
-    σ ⊔ interlacePairs s = ⊤ ↔ Q = kreweras P := by
+theorem sup_interlacePairs_eq_top_iff {P Q : Finpartition s}
+    {σ : NoncrossingPartition s.interlace}
+    (hσ : (σ : Finpartition s.interlace) = P.interlace Q) :
+    σ ⊔ interlacePairs s = ⊤ ↔ Q = P.kreweras := by
   refine ⟨fun htop => by_contra fun hne => ?_, fun hQK => by_contra fun hne => ?_⟩
   · -- If `Q < K(P)`, an interval `(c, c']` that is a union of parts of `P` and of `Q` separates.
-    obtain ⟨c, hc, c', hc', hcc', hPc, hQc⟩ := exists_lt_forall_mem_Ioc_of_lt_kreweras (P := P.val)
-      Q.property (coe_kreweras P ▸ Subtype.coe_le_coe.2 hQ)
-      fun h => hne (Subtype.ext (h.trans (coe_kreweras P).symm))
+    obtain ⟨-, hQ, hQK⟩ := isNoncrossing_interlace_iff.1 (hσ ▸ σ.property)
+    obtain ⟨c, hc, c', hc', hcc', hPc, hQc⟩ := exists_lt_forall_mem_Ioc_of_lt_kreweras hQ hQK hne
     exact sup_interlacePairs_ne_top hσ hc hc' hcc' hPc hQc htop
   · -- If `Q = K(P)`, an interval part of the join other than everything would give an interval of
     -- `s` that is a union of parts of both `P` and `K(P)`, which does not exist.
     obtain ⟨T, hTs, hconv, hTne, hsT, hρT⟩ := exists_interval_of_interlacePairs_le le_sup_right hne
-    have hσT {x y : α} (hx : x ∈ T) (b : Bool) (hy : y ∈ (bif b then Q.val else P.val).part x) :
-        y ∈ T :=
-      hρT x hx y ((bif b then Q.val else P.val).part_subset x hy) b b <|
+    have hσT {x y : α} (hx : x ∈ T) (b : Bool) (hy : y ∈ (bif b then Q else P).part x) : y ∈ T :=
+      hρT x hx y ((bif b then Q else P).part_subset x hy) b b <|
         part_mono (Subtype.coe_le_coe.2 (le_sup_left (b := interlacePairs s))) _
-          (hσ ▸ (mem_part_interlace_iff (hTs hx)).2 ⟨rfl, hy⟩)
+          (hσ ▸ mem_part_interlace_iff.2 ⟨rfl, hy⟩)
     obtain ⟨x, hxT, y, hy, hyT⟩ := exists_mem_part_kreweras_notMem hTs hconv hTne hsT
       fun x hx y hy => hσT hx false hy
-    exact hyT (hσT hxT true (by rw [Bool.cond_true, hQK, coe_kreweras]; exact hy))
+    exact hyT (hσT hxT true (by rw [Bool.cond_true, hQK]; exact hy))
 
 end TauCeti.NoncrossingPartition

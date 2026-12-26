@@ -10,8 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.Combinatorics.Enumerative.Pentagonal.EulerFunction
 public import TauCeti.Combinatorics.Enumerative.Partition.WeightedGenFun
-import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.NumberTheory.ZetaValues
+import TauCeti.Analysis.Complex.Taylor.FormalIdentity
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.LambertSeries
@@ -81,18 +81,14 @@ theorem partitionGenFun_def (q : ℂ) :
 function. -/
 private theorem hasSum_inv_eulerFunction {q : ℂ} (hq : ‖q‖ < 1) :
     HasSum (fun n : ℕ ↦ (Fintype.card n.Partition : ℂ) * q ^ n) (eulerFunction q)⁻¹ := by
-  have hd : DifferentiableOn ℂ (eulerFunction : ℂ → ℂ)⁻¹ (ball 0 1) :=
-    differentiableOn_eulerFunction.inv fun x hx ↦ eulerFunction_ne_zero (mem_ball_zero_iff.1 hx)
-  have htaylor : taylorSeries (eulerFunction : ℂ → ℂ)⁻¹ 0 =
-      Nat.Partition.partCountGenFun (1 : ℂ) := by
-    rw [taylorSeries_inv analyticAt_eulerFunction_zero (by simp), taylorSeries_eulerFunction,
-      eq_comm, PowerSeries.eq_inv_iff_mul_eq_one (by simp)]
+  have hF : Nat.Partition.partCountGenFun (1 : ℂ) * taylorSeries (eulerFunction : ℂ → ℂ) 0 =
+      taylorSeries (fun _ : ℂ ↦ (1 : ℂ)) 0 := by
+    rw [taylorSeries_eulerFunction, taylorSeries_const, map_one]
     exact Nat.Partition.partCountGenFun_one_mul_pentagonalSeries ℂ
-  have hana : AnalyticAt ℂ (eulerFunction : ℂ → ℂ)⁻¹ 0 :=
-    analyticAt_eulerFunction_zero.inv (by simp)
-  convert Complex.hasSum_taylorSeries_on_ball hd (mem_ball_zero_iff.2 hq) using 2 with n
-  rw [smul_comm, ← hana.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv, htaylor]
-  simp [Nat.Partition.coeff_partCountGenFun, mul_comm]
+  simpa [Nat.Partition.coeff_partCountGenFun] using
+    differentiableOn_eulerFunction.hasSum_coeff_mul_pow_of_mul_taylorSeries_eq
+      (differentiableOn_const 1) (fun w hw ↦ eulerFunction_ne_zero (mem_ball_zero_iff.1 hw)) hF
+      (mem_ball_zero_iff.2 hq)
 
 /-- On the open unit disc the series `∑ p(n) qⁿ` converges to the partition generating
 function. -/
@@ -129,6 +125,13 @@ theorem differentiableOn_partitionGenFun : DifferentiableOn ℂ partitionGenFun 
 @[simp]
 theorem partitionGenFun_zero : partitionGenFun 0 = 1 := by
   simpa using partitionGenFun_mul_eulerFunction (q := 0) (by simp)
+
+open scoped Topology in
+/-- The partition generating function tends to one as its argument tends to zero. -/
+theorem tendsto_partitionGenFun_zero : Tendsto partitionGenFun (𝓝 0) (𝓝 1) := by
+  simpa only [partitionGenFun_zero] using
+    (differentiableOn_partitionGenFun.differentiableAt
+      (ball_mem_nhds 0 one_pos)).continuousAt.tendsto
 
 /-- Outside the open unit disc the series `∑ p(n) qⁿ` diverges, and the partition generating
 function has the value `0`. -/
@@ -227,7 +230,7 @@ theorem norm_partitionGenFun_exp_neg_le (t : ℝ) :
   rw [partitionGenFun_eq_exp_tsum hq]
   refine (Complex.norm_exp_le_exp_norm _).trans
     (exp_le_exp.2 (tsum_of_norm_bounded hzeta fun k ↦ ?_))
-  refine (norm_pow_div_mul_one_sub_pow_le hq k).trans ?_
+  refine (norm_pow_div_mul_one_sub_pow_le hq k (k + 1)).trans ?_
   -- With `a = (k + 1) t`, the term is `(a / (exp a - 1)) / ((k + 1)² t)` and `a ≤ exp a - 1`.
   set a : ℝ := (k + 1) * t with ha
   have hpow : exp (-t) ^ (k + 1) = exp (-a) := by

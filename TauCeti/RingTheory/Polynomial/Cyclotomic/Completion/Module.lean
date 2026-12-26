@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Polynomial.Module.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Factorial
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Module
 import TauCeti.Algebra.Polynomial.Module.Regular
 
@@ -71,6 +72,8 @@ composites, and commute with each other.
 * `TauCeti.CycloCompletionModule.hasBasis_nhds_zero_span_smul_top`: the submodules `f M[q]^S` form a
   neighborhood basis of `0`.
 * `TauCeti.CycloCompletionModule.denseRange_of`: the image of `M[q]` is dense.
+* `TauCeti.CycloCompletionModule.summable_factorialPoly_smul`: every factorial series
+  `∑ P_n • c n` converges, for coefficients `c n` in any `R[q]`-module.
 * `TauCeti.CycloCompletionModule.subsingleton_of_subset_zero`: without positive orders the
   completion is zero.
 * `TauCeti.CycloCompletionModule.map_id`, `TauCeti.CycloCompletionModule.map_comp`,
@@ -133,6 +136,17 @@ theorem denseRange_of :
     DenseRange (of (fun f : cycloIndex R S ↦ (f : R[X])) (PolynomialModule R M)) :=
   PolyFamilyLimitModule.denseRange_of (cycloIndex.directed_dvd (R := R) (S := S))
 
+/-- The factorial terms `P_n • c n` of any sequence `c` in an `R[q]`-module `N` are summable in the
+cyclotomic completion `lim_f N/fN`: modulo each index only finitely many of them are nonzero. For
+`N = PolynomialModule R M` this completion is `M[q]^S`. -/
+theorem summable_factorialPoly_smul {N : Type*} [AddCommGroup N] [Module R[X] N] (c : ℕ → N) :
+    Summable fun n ↦ of (fun f : cycloIndex R S ↦ (f : R[X])) N (factorialPoly R n • c n) := by
+  refine summable_of_forall_eventually_dvd (fun f ↦ ?_) c
+  obtain ⟨m, hm⟩ := exists_dvd_factorialPoly f.property
+  rw [Nat.cofinite_eq_atTop]
+  filter_upwards [Filter.eventually_ge_atTop m] with n hn
+  exact hm.trans (factorialPoly_dvd_factorialPoly hn)
+
 /-- Without positive orders, `M[q]^S` is zero: it is a module over the zero ring `R[q]^S`. -/
 theorem subsingleton_of_subset_zero (hS : S ⊆ {0}) : Subsingleton (CycloCompletionModule R S M) :=
   have := CycloCompletion.subsingleton_of_subset_zero (R := R) hS
@@ -156,6 +170,12 @@ every coefficient. -/
 noncomputable def map (φ : M →ₗ[R] M') :
     CycloCompletionModule R S M →ₗ[CycloCompletion R S] CycloCompletionModule R S M' :=
   PolyFamilyLimitModule.map _ (PolynomialModule.mapLinear φ)
+
+/-- The induced map is the map of polynomial-family limits induced by applying `φ` to every
+coefficient. -/
+theorem map_def (φ : M →ₗ[R] M') :
+    map (S := S) φ = PolyFamilyLimitModule.map _ (PolynomialModule.mapLinear φ) :=
+  (rfl)
 
 /-- The coordinate at an index `f` of the induced map is the map `M[q]/f M[q] → M'[q]/f M'[q]`
 induced by `φ`. -/
@@ -263,6 +283,13 @@ variable {R S}
 noncomputable def scalarEquiv :
     CycloCompletionModule R S R ≃ₗ[CycloCompletion R S] CycloCompletion R S :=
   PolynomialModule.equivPolynomialSelf.symm.polyFamilyLimitModuleEquiv.symm
+
+/-- The scalar-module comparison is the inverse of the identification of the limit ring with the
+limit for the rank-one module `PolynomialModule R R`. -/
+theorem scalarEquiv_def :
+    scalarEquiv (R := R) (S := S) =
+      PolynomialModule.equivPolynomialSelf.symm.polyFamilyLimitModuleEquiv.symm :=
+  (rfl)
 
 /-- The comparison sends the image of a vector `v` of `R[q]` to the image of `v` as a
 polynomial. -/

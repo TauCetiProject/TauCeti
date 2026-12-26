@@ -37,6 +37,8 @@ the two valuative topologies.
 * `ValuativeExtension.trans`: compatibility of valuative relations in an algebra tower.
 * `ValuativeExtension.of_tower_top`: compatibility of the bottom step of a tower whose
   top step and composite are compatible.
+* `ValuativeExtension.of_isEquiv_comap`: compatibility from an equivalence of the pulled-back
+  canonical valuation on `B` with the canonical valuation on `A`.
 * `ValuativeExtension.valuationHasExtension`: the canonical valuation on `B` extends the
   canonical valuation on `A`.
 * `ValuativeRel.IsNontrivial.of_valuativeExtension`: a compatible extension of a nontrivial
@@ -52,6 +54,8 @@ the two valuative topologies.
 * `ValuativeExtension.valuation_algebraMap_le_one_iff` and
   `ValuativeExtension.valuation_algebraMap_lt_one_iff`: a compatible extension preserves and
   reflects `valuation · ≤ 1` and `valuation · < 1`.
+* `ValuativeExtension.comap_valuationSubring`: the valuation subring of `L` lies over that of
+  `K`.
 * `ValuativeExtension.residueField_algebraMap_residue`: the induced map on residue fields
   intertwines the residue maps.
 * `IsAlgebraic.exists_ne_zero_vle`: a nonzero algebraic element has value at least that of some
@@ -88,6 +92,13 @@ theorem of_tower_top (A B C : Type*) [CommSemiring A] [CommSemiring B]
     rw [← ValuativeExtension.vle_iff_vle (A := B) (B := C), ← IsScalarTower.algebraMap_apply,
       ← IsScalarTower.algebraMap_apply, ValuativeExtension.vle_iff_vle]
 
+/-- If the pullback to `A` of the canonical valuation on an `A`-algebra `B` is equivalent to the
+canonical valuation on `A`, then `B` is a compatible extension of `A`. -/
+theorem of_isEquiv_comap {A B : Type*} [CommRing A] [Ring B] [ValuativeRel A] [ValuativeRel B]
+    [Algebra A B] (h : ((valuation B).comap (algebraMap A B)).IsEquiv (valuation A)) :
+    ValuativeExtension A B :=
+  ⟨fun {a b} ↦ by simpa only [(valuation _).vle_iff_le, Valuation.comap_apply] using h a b⟩
+
 variable {A B : Type*} [CommRing A] [Ring B] [ValuativeRel A] [ValuativeRel B]
   [Algebra A B] [ValuativeExtension A B]
 
@@ -121,6 +132,15 @@ theorem valuation_algebraMap_lt_one_iff (x : A) :
     valuation B (algebraMap A B x) < 1 ↔ valuation A x < 1 := by
   rw [← mapValueGroupWithZero_valuation, ← map_one (mapValueGroupWithZero A B),
     (mapValueGroupWithZero_strictMono (A := A) (B := B)).lt_iff_lt]
+
+/-- In a compatible extension of fields, the valuation subring of `L` lies over that of `K`. -/
+@[simp]
+theorem comap_valuationSubring (K L : Type*) [Field K] [ValuativeRel K] [Field L]
+    [ValuativeRel L] [Algebra K L] [ValuativeExtension K L] :
+    (valuation L).valuationSubring.comap (algebraMap K L) = (valuation K).valuationSubring := by
+  ext x
+  rw [ValuationSubring.mem_comap, Valuation.mem_valuationSubring_iff,
+    Valuation.mem_valuationSubring_iff, valuation_algebraMap_le_one_iff]
 
 end ValuativeExtension
 

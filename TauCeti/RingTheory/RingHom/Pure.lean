@@ -36,6 +36,8 @@ injectivity survive base change; it is the condition in the direct summand theor
 * `RingHom.IsPure.algebraMap_tensorProduct`: purity is stable under base change.
 * `RingHom.IsPure.comap_map_eq_self`: along a pure map, every ideal is contracted from its
   extension.
+* `RingHom.IsPure.comap_le_iInf_pow_of_isIdempotentElem`: along a pure map, an idempotent ideal
+  contained in the extension of `J` contracts into every power of `J`.
 * `RingHom.IsPure.exists_isPrime_le_of_not_isUnit`: for a pure map `f` out of a domain and a
   nonzero nonunit `t`, some prime of the target not containing `f t` specializes to one containing
   it.
@@ -47,6 +49,8 @@ injectivity survive base change; it is the condition in the direct summand theor
 * `Module.Flat.of_isPure_algebraMap_of_flat`, `RingHom.Flat.of_comp_of_isPure`: if `R → T` is
   flat and factors through `R → S` with `S → T` pure, then `R → S` is flat. This is the ring
   form of `LinearMap.IsPure.flat_of_flat`.
+* `RingHom.FaithfullyFlat.of_comp_of_isPure`: if `g ∘ f` is faithfully flat and `g` is pure, then
+  `f` is faithfully flat.
 
 ## References
 
@@ -202,6 +206,19 @@ theorem comap_map_eq_self {f : R →+* S} (hf : f.IsPure) (I : Ideal R) : (I.map
   rw [map_zero, ← (quotIdealMapEquivTensorQuot S I).symm.map_eq_zero_iff]
   simp [← Algebra.algebraMap_eq_smul_one, hx]
 
+/-- Let `f : R →+* S` be a pure ring homomorphism and `K` an idempotent ideal of `S` contained in
+the extension of an ideal `J` of `R`. Then the contraction of `K` lies in every power of `J`. -/
+theorem comap_le_iInf_pow_of_isIdempotentElem {f : R →+* S} (hf : f.IsPure) {J : Ideal R}
+    {K : Ideal S} (hK : IsIdempotentElem K) (hKJ : K ≤ J.map f) :
+    K.comap f ≤ ⨅ n : ℕ, J ^ n := by
+  refine le_iInf fun n ↦ ?_
+  calc K.comap f ≤ (K ^ (n + 1)).comap f := by rw [hK.pow_succ_eq]
+    _ ≤ ((J ^ (n + 1)).map f).comap f := by
+      rw [Ideal.map_pow]
+      exact Ideal.comap_mono (Ideal.pow_right_mono hKJ _)
+    _ = J ^ (n + 1) := hf.comap_map_eq_self _
+    _ ≤ J ^ n := Ideal.pow_le_pow_right n.le_succ
+
 /-- Let `f : R →+* S` be pure, with `R` a domain, and let `t` be a nonzero nonunit of `R`. Then
 some prime of `S` not containing `f t` is contained in a prime containing `f t`. On spectra: the
 open set `D(f t)` of `Spec S` has a point specializing into the closed set `V(f t)`. -/
@@ -284,3 +301,10 @@ theorem RingHom.Flat.of_comp_of_isPure {R S T : Type*} [CommRing R] [CommRing S]
   rw [← algebraMap_toAlgebra (g.comp f), flat_algebraMap_iff] at hgf
   rw [← algebraMap_toAlgebra f, flat_algebraMap_iff]
   exact Module.Flat.of_isPure_algebraMap_of_flat R S T hg
+
+/-- **Faithful flatness descends along pure maps.** If `g ∘ f` is faithfully flat and `g` is pure,
+for instance faithfully flat, then `f` is faithfully flat. -/
+theorem RingHom.FaithfullyFlat.of_comp_of_isPure {R S T : Type*} [CommRing R] [CommRing S]
+    [CommRing T] {f : R →+* S} {g : S →+* T} (hgf : (g.comp f).FaithfullyFlat) (hg : g.IsPure) :
+    f.FaithfullyFlat :=
+  faithfullyFlat_iff_flat_and_isPure.2 ⟨hgf.flat.of_comp_of_isPure hg, hgf.isPure.of_comp⟩

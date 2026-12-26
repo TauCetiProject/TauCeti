@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 public import Mathlib.RingTheory.Ideal.Over
@@ -44,7 +45,9 @@ valuation subring whose valuation is nontrivial on `K` lies over some `v`
 (`ValuationSubring.exists_liesOver_of_ne_top`); translating a place by an automorphism fixing `K`
 keeps it over the same `v` (`ValuationSubring.LiesOver.smul_algEquiv`); the centre of a
 place over `v` on the integral closure of `𝓞 K` in `Ω` contracts to `v`
-(`ValuationSubring.LiesOver.under_centerIdeal_integralClosure`); and a place
+(`ValuationSubring.LiesOver.under_centerIdeal_integralClosure`), and the reduction map of
+`𝓞 K` at `v` extends to a reduction map at `A` with values in any algebraically closed field over
+the residue field of `v` (`ValuationSubring.LiesOver.exists_algHom_apply_eq_zero`); and a place
 over a prime of an extension field `L` lies over the prime of `K` below it
 (`ValuationSubring.LiesOver.under`).
 
@@ -68,6 +71,11 @@ and `src/Lib/ClassField/Places/GaloisDefs.lean` of grh-lean
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
 restated with Tau Ceti's centred valuation subrings (`ValuationSubring.IsCenteredAt`)
 in place of the file's own `FinPlace` type.
+`ValuationSubring.LiesOver.exists_algHom_apply_eq_zero` is adapted from
+`New.GaloisRep.exists_ringHom_centrePrime_le_ker` in
+`src/Lib/GaloisRep/LocalGlobal/LabelCompatibility.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -192,6 +200,30 @@ theorem LiesOver.under_centerIdeal_integralClosure (h : A.LiesOver v) :
     (A.valuation.centerIdeal (integralClosure (𝓞 K) Ω)
       A.valuation_algebraMap_integralClosure_le_one).under (𝓞 K) = v.asIdeal :=
   (A.isCenteredAt_centerIdeal _).under.unique h
+
+/-- **Reductions at a place exist.** Let `A` be a place of `Ω` over the finite place `v` of `K`, and
+`F` an algebraically closed field with a homomorphism `𝓞 K → F` that vanishes on `v`. It extends to
+a homomorphism from the integers of `Ω` to `F` that vanishes on the maximal ideal of `A`. -/
+theorem LiesOver.exists_algHom_apply_eq_zero (h : A.LiesOver v) {F : Type*}
+    [Field F] [IsAlgClosed F] [Algebra (𝓞 K) F]
+    (hF : v.asIdeal ≤ RingHom.ker (algebraMap (𝓞 K) F)) :
+    ∃ φ : integralClosure (𝓞 K) Ω →ₐ[𝓞 K] F,
+      ∀ u : integralClosure (𝓞 K) Ω, A.valuation (u : Ω) < 1 → φ u = 0 := by
+  set P := A.valuation.centerIdeal (integralClosure (𝓞 K) Ω)
+    A.valuation_algebraMap_integralClosure_le_one
+  have : P.IsPrime := Valuation.isPrime_centerIdeal _
+  have : P.LiesOver v.asIdeal := ⟨h.under_centerIdeal_integralClosure.symm⟩
+  have : Ring.DimensionLEOne (𝓞 K) := .of_isIntegral ℤ (𝓞 K)
+  have : v.asIdeal.IsMaximal := v.isPrime.isMaximal v.ne_bot
+  let := Ideal.Quotient.field v.asIdeal
+  let : Algebra (𝓞 K ⧸ v.asIdeal) F :=
+    (Ideal.Quotient.lift v.asIdeal (algebraMap (𝓞 K) F) fun _ hx ↦ hF hx).toAlgebra
+  have : IsScalarTower (𝓞 K) (𝓞 K ⧸ v.asIdeal) F := .of_algebraMap_eq fun _ ↦ rfl
+  let j : (integralClosure (𝓞 K) Ω ⧸ P) →ₐ[𝓞 K ⧸ v.asIdeal] F := IsAlgClosed.lift
+  refine ⟨(j.restrictScalars (𝓞 K)).comp (Ideal.Quotient.mkₐ (𝓞 K) P), fun t ht ↦ ?_⟩
+  have ht' : Ideal.Quotient.mk P t = 0 :=
+    Ideal.Quotient.eq_zero_iff_mem.mpr (Valuation.mem_centerIdeal.mpr ht)
+  simp [ht']
 
 section Tower
 

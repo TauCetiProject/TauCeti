@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Extension
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Geodesic
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Basic
 import TauCeti.Analysis.Calculus.Deriv.Slope
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
 
 /-!
 # Geodesics of a regular sublevel
@@ -40,6 +41,11 @@ The direction from `N` to `D` uses that a curve in `D` is `C²` as soon as its i
   boundary point with an inward velocity there is a geodesic of `D` on some `[0, ε)`, `ε > 0`;
 * `TauCeti.not_isGeodesicCurveOnFrom_Ico_scalarRegularSublevel_of_isOutwardPointing`: from a
   boundary point with an outward velocity there is none on any `[0, ε)`.
+
+When `N` is a real inner product space with its flat metric, whose geodesics are the affine lines,
+a curve `γ` in `D` on a preconnected parameter set `s` with unique derivatives containing `0` is a
+geodesic of `D` with initial data `(p, v)` iff `j (γ t) = p + t • dj v` for `t ∈ s`
+(`TauCeti.isGeodesicCurveOnFrom_scalarRegularSublevel_iff_eqOn_add_smul`).
 
 ## References
 
@@ -282,5 +288,34 @@ theorem not_isGeodesicCurveOnFrom_Ico_scalarRegularSublevel_of_isOutwardPointing
   have hγt : f (γ t) ≤ a := (γ t).property
   simp only [Function.comp_apply, h0, hpa] at ht
   linarith
+
+section InnerProductSpace
+
+variable {n : ℕ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  {f : E → ℝ} {a : ℝ}
+
+/-- **Geodesics of a regular sublevel of an inner product space are straight segments.** Let
+`D = {f ≤ a}` be a regular sublevel of a real inner product space, with the flat metric pulled back
+along the inclusion `j`. On a preconnected parameter set `s` with unique derivatives containing `0`,
+a curve `γ` in `D` is a geodesic with initial data `(p, v)` exactly when `j (γ t) = p + t • dj v`
+for every `t ∈ s`. -/
+theorem isGeodesicCurveOnFrom_scalarRegularSublevel_iff_eqOn_add_smul
+    (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ f) (hreg : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f a)
+    (hn : finrank ℝ E = n + 1) {γ : ℝ → {x | f x ≤ a}} {s : Set ℝ} (hs : UniqueDiffOn ℝ s)
+    (hs' : IsPreconnected s) (h0 : (0 : ℝ) ∈ s) {p : {x | f x ≤ a}}
+    {v : letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
+      TangentSpace (𝓡∂ (n + 1)) p} :
+    letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
+    haveI := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
+    letI : RiemannianBundle (fun x : {x | f x ≤ a} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
+      ⟨(scalarRegularSublevelMetric hf hreg hn).toRiemannianMetric⟩
+    Manifold.IsGeodesicCurveOnFrom (𝓡∂ (n + 1)) γ s p v ↔
+      EqOn (fun t ↦ (γ t : E))
+        (fun t ↦ (p : E) + t • NormedSpace.fromTangentSpace (𝕜 := ℝ) (p : E)
+          (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E) (Subtype.val : {x | f x ≤ a} → E) p v)) s :=
+  (isGeodesicCurveOnFrom_subtypeVal_comp_scalarRegularSublevel_iff hf hreg hn).symm.trans
+    (Manifold.isGeodesicCurveOnFrom_iff_eqOn_add_smul hs hs' h0)
+
+end InnerProductSpace
 
 end TauCeti

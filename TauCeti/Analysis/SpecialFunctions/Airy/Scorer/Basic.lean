@@ -69,6 +69,9 @@ Airy's equation, a combination of `Ai` and `Bi` (DLMF 9.12.2). On the real line 
 * `TauCeti.scorerGi_eq_scorerHi_rotations` —
   `Gi(z) = ½ e^{πi/3} Hi(z e^{−2πi/3}) + ½ e^{−πi/3} Hi(z e^{2πi/3})` (DLMF 9.12.12), and
   `TauCeti.deriv_scorerGi_eq_deriv_scorerHi_rotations` — its derivative.
+* `TauCeti.airyAi_eq_scorerHi_rotations` —
+  `Ai(z) = (i/2) (e^{−πi/3} Hi(z e^{2πi/3}) − e^{πi/3} Hi(z e^{−2πi/3}))`, and
+  `TauCeti.deriv_airyAi_eq_deriv_scorerHi_rotations` — its derivative.
 * `TauCeti.scorerGi_eq_scorerHi_mul_exp_two_pi_mul_I_div_three_add_I_mul_airyAi`,
   `TauCeti.scorerGi_eq_scorerHi_mul_exp_neg_two_pi_mul_I_div_three_sub_I_mul_airyAi` —
   `Gi(z) = e^{∓πi/3} Hi(z e^{±2πi/3}) ± i Ai(z)` (DLMF 9.12.13).
@@ -451,7 +454,7 @@ private theorem eq_scorerHi_rotations {w : ℂ → ℂ} (hw : Differentiable ℂ
 
 /-- `Ai(z) = (i/2) (e^{−πi/3} Hi(z e^{2πi/3}) − e^{πi/3} Hi(z e^{−2πi/3}))`, the difference of
 the two cases of DLMF 9.12.13. -/
-private theorem airyAi_eq_scorerHi_rotations (z : ℂ) :
+theorem airyAi_eq_scorerHi_rotations (z : ℂ) :
     airyAi z = I / 2 * (cexp (-(π * I / 3)) * scorerHi (z * cexp (2 * π * I / 3)) -
       cexp (π * I / 3) * scorerHi (z * cexp (-(2 * π * I / 3)))) := by
   have h3 := sq_ofReal_sqrt_three
@@ -469,6 +472,21 @@ private theorem airyAi_eq_scorerHi_rotations (z : ℂ) :
       deriv_airyBi_zero_eq_neg_cpow_mul_deriv_airyAi_zero, ofNat_cpow_one_half,
       exp_two_pi_mul_I_div_three, exp_neg_two_pi_mul_I_div_three]
     grind [I_sq]
+
+/-- The derivative of the rotation formula for `Ai`:
+`Ai′(z) = (i/2) (e^{−πi/3} e^{2πi/3} Hi′(z e^{2πi/3}) − e^{πi/3} e^{−2πi/3} Hi′(z e^{−2πi/3}))`. -/
+theorem deriv_airyAi_eq_deriv_scorerHi_rotations (z : ℂ) :
+    deriv airyAi z =
+      I / 2 * cexp (-(π * I / 3)) * cexp (2 * π * I / 3) *
+          deriv scorerHi (z * cexp (2 * π * I / 3)) -
+        I / 2 * cexp (π * I / 3) * cexp (-(2 * π * I / 3)) *
+          deriv scorerHi (z * cexp (-(2 * π * I / 3))) := by
+  have h : airyAi = fun w =>
+      I / 2 * cexp (-(π * I / 3)) * scorerHi (cexp (2 * π * I / 3) * w) -
+        I / 2 * cexp (π * I / 3) * scorerHi (cexp (-(2 * π * I / 3)) * w) :=
+    funext fun w => by rw [airyAi_eq_scorerHi_rotations, mul_comm w, mul_comm w]; ring
+  rw [h, ((hasDerivAt_mul_scorerHi_mul _ _ z).fun_sub (hasDerivAt_mul_scorerHi_mul _ _ z)).deriv,
+    mul_comm z, mul_comm z]
 
 /-- `Bi(z) = Hi(z) + ½ e^{−πi/3} Hi(z e^{2πi/3}) + ½ e^{πi/3} Hi(z e^{−2πi/3})`, which is
 DLMF 9.12.12 through `Gi = Bi − Hi`. -/

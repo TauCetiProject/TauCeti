@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
-import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
+import TauCeti.CategoryTheory.Equivalence.FullSubcategory
+import TauCeti.CategoryTheory.Equivalence.Trans
 import TauCeti.CategoryTheory.Triangulated.TStructure.Induced
+public import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Basic
@@ -43,6 +44,27 @@ on unbounded complexes.
   derived global sections satisfy `Hⁿ(RΓ(Spec A, K)) ≅ Γ(Spec A, Hⁿ(K))`
   (`DQCoh.homologyDerivedModuleSpecΓIso`) and are `t`-exact
   (`DQCoh.isLE_derivedModuleSpecΓFunctor_obj_iff`, `DQCoh.isGE_derivedModuleSpecΓFunctor_obj_iff`).
+
+* `DQCoh.affineEquivOfIsAffine`: for an affine scheme `X`, which need not be of the form `Spec A`,
+  the equivalence `D(Γ(X, ⊤)) ≌ D_QCoh(𝒪_X)`, composed of `DQCoh.affineEquiv` and derived
+  restriction along `X ≅ Spec Γ(X, ⊤)`, which keeps `D_QCoh` in both directions
+  (`DQCoh.inverseImage_derivedRestrict_of_isIso`). It is triangulated, and both directions are
+  `t`-exact (`DQCoh.affineEquivOfIsAffine_functor_tExact`,
+  `DQCoh.affineEquivOfIsAffine_inverse_tExact`). Its functor is induced by `M ↦ M~` followed by
+  restriction (`DQCoh.affineEquivOfIsAffineFunctorIso`), its quasi-inverse is restriction followed
+  by derived global sections (`DQCoh.affineEquivOfIsAffineInverseIso`). On objects these are
+  equalities (`DQCoh.affineEquivOfIsAffine_functor_obj_obj`,
+  `DQCoh.affineEquivOfIsAffine_inverse_obj`); the identifications describe both on morphisms
+  (`DQCoh.affineEquivOfIsAffine_functor_map_hom`, `DQCoh.affineEquivOfIsAffine_inverse_map`). The
+  component of the first is the restriction to `X` of the component for `DQCoh.affineEquiv`,
+  followed by `Functor.mapDerivedCategoryCompIso`
+  (`DQCoh.affineEquivOfIsAffineFunctorIso_hom_app`); the component of the second at `K` is the
+  component for `DQCoh.affineEquiv` at the restriction of `K` to `Spec Γ(X, ⊤)`
+  (`DQCoh.affineEquivOfIsAffineInverseIso_hom_app`). Its unit and counit are those of the derived
+  adjunction and of the restriction equivalence (`DQCoh.affineEquivOfIsAffine_unitIso_hom_app`,
+  `DQCoh.affineEquivOfIsAffine_counitIso_hom_app_hom`). It sends `Γ(X, ⊤)` in degree `n` to `𝒪_X` in
+  degree `n` (`DQCoh.affineEquivOfIsAffineFunctorObjSingleUnitIso`), through the comparison of
+  `Γ(X, ⊤)~` with the structure sheaf (`DQCoh.affineEquivOfIsAffineFunctorObjSingleUnitIso_hom`).
 
 The input is the computation of global sections of K-injective complexes with quasi-coherent
 cohomology in `TauCeti.AlgebraicGeometry.Modules.Derived.Affine.Sections`, which rests on the
@@ -94,18 +116,10 @@ instance isIso_tildeDerivedAdjunction_unit_app (M : DerivedCategory (ModuleCat.{
     infer_instance
   -- global sections of `M~` compute derived global sections
   have h₂ : IsIso ((moduleSpecΓFunctor (R := A)).rightDerivedFunctorUnith.app
-      ((tilde.functor A).mapHomotopyCategory (.up ℤ) |>.obj K)) := by
-    rw [Functor.rightDerivedFunctorUnith_app]
-    let X := ((tilde.functor A).mapHomotopyCategory (.up ℤ)).obj K
-    have : IsIso (Qh.map (((moduleSpecΓFunctor (R := A)).mapHomotopyCategory _).map
-        ((kInjectiveReplacementAdjunction _).unit.app X))) := by
-      obtain ⟨f, hf⟩ := (HomotopyCategory.quotient _ _).map_surjective
-        ((kInjectiveReplacementAdjunction _).unit.app X)
-      have := quasiIso_of_quotient_map_eq_kInjectiveReplacementAdjunction_unit_app f hf
-      rw [isIso_Qh_map_iff, ← hf, Functor.mapHomotopyCategory_map,
-        HomotopyCategory.quotient_map_mem_quasiIso_iff, HomologicalComplex.mem_quasiIso_iff]
-      exact TauCeti.AlgebraicGeometry.Scheme.Modules.quasiIso_map_moduleSpecΓFunctor_of_tilde K.as f
-    infer_instance
+      ((tilde.functor A).mapHomotopyCategory (.up ℤ) |>.obj K)) :=
+    (moduleSpecΓFunctor (R := A)).isIso_rightDerivedFunctorUnith_app_of_quasiIso_map
+      (P := ((tilde.functor A).mapHomologicalComplex _).obj K.as) fun f ↦
+        TauCeti.AlgebraicGeometry.Scheme.Modules.quasiIso_map_moduleSpecΓFunctor_of_tilde K.as f
   have : IsIso ((tildeDerivedAdjunction A).unit.app (Qh.obj K) ≫ (derivedModuleSpecΓFunctor A).map
       ((tilde.functor A).mapDerivedCategoryFactorsh.hom.app K)) := by
     rw [tildeDerivedAdjunction_unit_fac_app]
@@ -442,8 +456,316 @@ theorem DQCoh.exists_iso_Q_obj_of_isAffine [IsAffine X] {K : DerivedCategory X.M
   · exact (F.mapDerivedCategoryFactors.app P).symm ≪≫
       (Functor.mapDerivedCategoryCompIso _ _).symm.app (Q.obj P) ≪≫
       F'.mapIso (Q.objObjPreimageIso M) ≪≫ e.hom.derivedRestrict.mapIso i ≪≫
-      (e.hom.derivedRestrictComp e.inv (𝟙 X) e.hom_inv_id).app K ≪≫
-      (Scheme.derivedRestrictId X).app K
+      (Scheme.Modules.derivedRestrictEquivalence e).counitIso.app K
+
+variable (X) [IsAffine X] [HasDerivedCategory.{w'} (ModuleCat.{u} Γ(X, ⊤))]
+
+/-- **The derived category of an affine scheme.** For an affine scheme `X`, the equivalence
+`D(Γ(X, ⊤)) ≌ D_QCoh(𝒪_X)`: the equivalence `DQCoh.affineEquiv` for `Spec Γ(X, ⊤)` followed by
+derived restriction along the isomorphism `X ≅ Spec Γ(X, ⊤)`. Its functor is induced by
+`M ↦ M~` followed by restriction along that isomorphism (`DQCoh.affineEquivOfIsAffineFunctorIso`),
+its quasi-inverse is restriction followed by derived global sections
+(`DQCoh.affineEquivOfIsAffineInverseIso`), and it sends `Γ(X, ⊤)` in degree `n` to `𝒪_X`
+in degree `n` (`DQCoh.affineEquivOfIsAffineFunctorObjSingleUnitIso`). It is exposed so that the
+components of these comparisons can be stated in terms of those for `DQCoh.affineEquiv`. -/
+@[expose]
+noncomputable def DQCoh.affineEquivOfIsAffine :
+    DerivedCategory (ModuleCat.{u} Γ(X, ⊤)) ≌ (DQCoh X).FullSubcategory :=
+  (DQCoh.affineEquiv Γ(X, ⊤)).trans
+    ((Scheme.Modules.derivedRestrictEquivalence X.isoSpec).congrFullSubcategory
+      (DQCoh.inverseImage_derivedRestrict_of_isIso X.isoSpec.hom))
+
+/-- The functor of `DQCoh.affineEquivOfIsAffine` is `M ↦ M~` on derived categories, the functor of
+`DQCoh.affineEquiv`, followed by derived restriction along `X ≅ Spec Γ(X, ⊤)`. -/
+@[simp]
+lemma DQCoh.affineEquivOfIsAffine_functor_obj_obj (M : DerivedCategory (ModuleCat.{u} Γ(X, ⊤))) :
+    ((DQCoh.affineEquivOfIsAffine X).functor.obj M).obj =
+      X.isoSpec.hom.derivedRestrict.obj ((tilde.functor Γ(X, ⊤)).mapDerivedCategory.obj M) :=
+  (rfl)
+
+/-- The quasi-inverse of `DQCoh.affineEquivOfIsAffine` is derived restriction along
+`Spec Γ(X, ⊤) ≅ X` followed by derived global sections, the quasi-inverse of
+`DQCoh.affineEquiv`. -/
+@[simp]
+lemma DQCoh.affineEquivOfIsAffine_inverse_obj (K : (DQCoh X).FullSubcategory) :
+    (DQCoh.affineEquivOfIsAffine X).inverse.obj K =
+      (derivedModuleSpecΓFunctor Γ(X, ⊤)).obj (X.isoSpec.inv.derivedRestrict.obj K.obj) :=
+  (rfl)
+
+/-- The functor of `DQCoh.affineEquivOfIsAffine`, followed by the inclusion of `D_QCoh(𝒪_X)` into
+`D(𝒪_X)`, is the functor induced by `M ↦ M~` followed by restriction along the isomorphism
+`X ≅ Spec Γ(X, ⊤)`. -/
+noncomputable def DQCoh.affineEquivOfIsAffineFunctorIso :
+    (DQCoh.affineEquivOfIsAffine X).functor ⋙ (DQCoh X).ι ≅
+      (tilde.functor Γ(X, ⊤) ⋙ Scheme.Modules.restrictFunctor X.isoSpec.hom).mapDerivedCategory :=
+  Functor.associator (DQCoh.affineEquiv Γ(X, ⊤)).functor _ (DQCoh X).ι ≪≫
+    Functor.isoWhiskerLeft (DQCoh.affineEquiv Γ(X, ⊤)).functor ((DQCoh X).liftCompιIso _ _) ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (DQCoh.affineEquivFunctorIso Γ(X, ⊤)) X.isoSpec.hom.derivedRestrict ≪≫
+    Functor.mapDerivedCategoryCompIso _ _
+
+/-- The inverse of the affine equivalence is derived restriction along `X.isoSpec.inv`
+followed by derived global sections on the spectrum. -/
+noncomputable def DQCoh.affineEquivOfIsAffineInverseIso :
+    (DQCoh.affineEquivOfIsAffine X).inverse ≅
+      (DQCoh X).ι ⋙ X.isoSpec.inv.derivedRestrict ⋙ derivedModuleSpecΓFunctor Γ(X, ⊤) :=
+  Functor.isoWhiskerLeft _ (DQCoh.affineEquivInverseIso Γ(X, ⊤)) ≪≫
+    (Functor.associator _ (DQCoh (Spec Γ(X, ⊤))).ι _).symm ≪≫
+    Functor.isoWhiskerRight ((DQCoh (Spec Γ(X, ⊤))).liftCompιIso
+      ((DQCoh X).ι ⋙ X.isoSpec.inv.derivedRestrict) _) _ ≪≫
+    Functor.associator _ _ _
+
+/-- The functor of `DQCoh.affineEquivOfIsAffine` commutes with shifts: the inclusion of
+`D_QCoh(𝒪_X)` is fully faithful, so the shift structure is that of the functor induced by
+`M ↦ M~` and restriction, along `DQCoh.affineEquivOfIsAffineFunctorIso`. -/
+noncomputable instance DQCoh.commShiftAffineEquivOfIsAffineFunctor :
+    (DQCoh.affineEquivOfIsAffine X).functor.CommShift ℤ :=
+  .ofComp (DQCoh.affineEquivOfIsAffineFunctorIso X) ℤ
+
+/-- The identification with derived tilde followed by restriction is compatible with shifts. -/
+instance DQCoh.affineEquivOfIsAffineFunctorIso_hom_commShift :
+    NatTrans.CommShift (DQCoh.affineEquivOfIsAffineFunctorIso X).hom ℤ :=
+  Functor.CommShift.ofComp_compatibility _ _
+
+/-- The functor of `DQCoh.affineEquivOfIsAffine` is triangulated. -/
+instance DQCoh.affineEquivOfIsAffine_functor_isTriangulated :
+    (DQCoh.affineEquivOfIsAffine X).functor.IsTriangulated := by
+  rw [Functor.isTriangulated_iff_comp_right (DQCoh.affineEquivOfIsAffineFunctorIso X)]
+  infer_instance
+
+/-- The quasi-inverse of `DQCoh.affineEquivOfIsAffine` commutes with shifts, by the structure
+adjoint to that of the functor. -/
+noncomputable instance DQCoh.commShiftAffineEquivOfIsAffineInverse :
+    (DQCoh.affineEquivOfIsAffine X).inverse.CommShift ℤ :=
+  (DQCoh.affineEquivOfIsAffine X).commShiftInverse ℤ
+
+/-- The unit and counit of `DQCoh.affineEquivOfIsAffine` commute with shifts. -/
+instance DQCoh.affineEquivOfIsAffine_commShift : (DQCoh.affineEquivOfIsAffine X).CommShift ℤ :=
+  (DQCoh.affineEquivOfIsAffine X).commShift_of_functor ℤ
+
+/-- Both directions of `DQCoh.affineEquivOfIsAffine` preserve distinguished triangles. -/
+instance DQCoh.affineEquivOfIsAffine_isTriangulated :
+    (DQCoh.affineEquivOfIsAffine X).IsTriangulated :=
+  Equivalence.IsTriangulated.mk' _ inferInstance
+
+/-- The component of `DQCoh.affineEquivOfIsAffineFunctorIso` at `M`: the restriction to `X` of the
+identification for `DQCoh.affineEquiv`, followed by the comparison for a composite functor. -/
+@[reassoc]
+lemma DQCoh.affineEquivOfIsAffineFunctorIso_hom_app
+    (M : DerivedCategory (ModuleCat.{u} Γ(X, ⊤))) :
+    (DQCoh.affineEquivOfIsAffineFunctorIso X).hom.app M =
+      X.isoSpec.hom.derivedRestrict.map ((DQCoh.affineEquivFunctorIso Γ(X, ⊤)).hom.app M) ≫
+        (Functor.mapDerivedCategoryCompIso (tilde.functor Γ(X, ⊤))
+          (Scheme.Modules.restrictFunctor X.isoSpec.hom)).hom.app M := by
+  -- The associators and `ObjectProperty.liftCompιIso` have identity components.
+  have h : (DQCoh.affineEquivOfIsAffineFunctorIso X).hom.app M = 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ ≫
+      X.isoSpec.hom.derivedRestrict.map ((DQCoh.affineEquivFunctorIso Γ(X, ⊤)).hom.app M) ≫
+        (Functor.mapDerivedCategoryCompIso (tilde.functor Γ(X, ⊤))
+          (Scheme.Modules.restrictFunctor X.isoSpec.hom)).hom.app M := rfl
+  simpa only [Category.id_comp] using h
+
+/-- The component of `DQCoh.affineEquivOfIsAffineInverseIso` at `K`: the identification for
+`DQCoh.affineEquiv` at the restriction of `K` to `Spec Γ(X, ⊤)`. -/
+@[reassoc]
+lemma DQCoh.affineEquivOfIsAffineInverseIso_hom_app (K : (DQCoh X).FullSubcategory) :
+    (DQCoh.affineEquivOfIsAffineInverseIso X).hom.app K =
+      (DQCoh.affineEquivInverseIso Γ(X, ⊤)).hom.app
+        ⟨X.isoSpec.inv.derivedRestrict.obj K.obj, DQCoh.restrict X.isoSpec.inv K.property⟩ := by
+  let K' : (DQCoh (Spec Γ(X, ⊤))).FullSubcategory :=
+    ⟨X.isoSpec.inv.derivedRestrict.obj K.obj, DQCoh.restrict X.isoSpec.inv K.property⟩
+  let a : (DQCoh.affineEquiv Γ(X, ⊤)).inverse.obj K' ⟶
+      (derivedModuleSpecΓFunctor Γ(X, ⊤)).obj K'.obj :=
+    (DQCoh.affineEquivInverseIso Γ(X, ⊤)).hom.app K'
+  -- As above, the other factors of the comparison are identities.
+  have h : (DQCoh.affineEquivOfIsAffineInverseIso X).hom.app K =
+      a ≫ 𝟙 _ ≫ (derivedModuleSpecΓFunctor Γ(X, ⊤)).map (𝟙 K'.obj) ≫ 𝟙 _ := rfl
+  simpa only [CategoryTheory.Functor.map_id, Category.comp_id] using h
+
+variable {X} in
+/-- On morphisms, the functor of `DQCoh.affineEquivOfIsAffine` is the functor induced by `M ↦ M~`
+followed by restriction along `X ≅ Spec Γ(X, ⊤)`, under the identification
+`DQCoh.affineEquivOfIsAffineFunctorIso`. -/
+lemma DQCoh.affineEquivOfIsAffine_functor_map_hom
+    {M N : DerivedCategory (ModuleCat.{u} Γ(X, ⊤))} (f : M ⟶ N) :
+    ((DQCoh.affineEquivOfIsAffine X).functor.map f).hom =
+      (DQCoh.affineEquivOfIsAffineFunctorIso X).hom.app M ≫
+        (tilde.functor Γ(X, ⊤) ⋙
+          Scheme.Modules.restrictFunctor X.isoSpec.hom).mapDerivedCategory.map f ≫
+        (DQCoh.affineEquivOfIsAffineFunctorIso X).inv.app N :=
+  (NatIso.naturality_2 (DQCoh.affineEquivOfIsAffineFunctorIso X) f).symm
+
+variable {X} in
+/-- On morphisms, the quasi-inverse of `DQCoh.affineEquivOfIsAffine` is restriction along
+`Spec Γ(X, ⊤) ≅ X` followed by derived global sections, under the identification
+`DQCoh.affineEquivOfIsAffineInverseIso`. -/
+lemma DQCoh.affineEquivOfIsAffine_inverse_map {K L : (DQCoh X).FullSubcategory} (f : K ⟶ L) :
+    (DQCoh.affineEquivOfIsAffine X).inverse.map f =
+      (DQCoh.affineEquivOfIsAffineInverseIso X).hom.app K ≫
+        (derivedModuleSpecΓFunctor Γ(X, ⊤)).map (X.isoSpec.inv.derivedRestrict.map f.hom) ≫
+        (DQCoh.affineEquivOfIsAffineInverseIso X).inv.app L :=
+  (NatIso.naturality_2 (DQCoh.affineEquivOfIsAffineInverseIso X) f).symm
+
+/-- The unit of `DQCoh.affineEquivOfIsAffine`, under the identifications of its functor and of its
+quasi-inverse, is the unit of the derived adjunction `tildeDerivedAdjunction` followed by derived
+global sections of the comparison of `M~` with its restriction to `X` and back. -/
+@[reassoc]
+lemma DQCoh.affineEquivOfIsAffine_unitIso_hom_app (M : DerivedCategory (ModuleCat.{u} Γ(X, ⊤))) :
+    (DQCoh.affineEquivOfIsAffine X).unitIso.hom.app M ≫
+        (DQCoh.affineEquivOfIsAffineInverseIso X).hom.app
+          ((DQCoh.affineEquivOfIsAffine X).functor.obj M) ≫
+        (derivedModuleSpecΓFunctor Γ(X, ⊤)).map (X.isoSpec.inv.derivedRestrict.map
+          ((DQCoh.affineEquivOfIsAffineFunctorIso X).hom.app M)) =
+      (tildeDerivedAdjunction Γ(X, ⊤)).unit.app M ≫ (derivedModuleSpecΓFunctor Γ(X, ⊤)).map
+        ((Scheme.Modules.derivedRestrictEquivalence X.isoSpec).unitIso.hom.app
+            ((tilde.functor Γ(X, ⊤)).mapDerivedCategory.obj M) ≫
+          X.isoSpec.inv.derivedRestrict.map
+            ((Functor.mapDerivedCategoryCompIso (tilde.functor Γ(X, ⊤))
+              (Scheme.Modules.restrictFunctor X.isoSpec.hom)).hom.app M)) := by
+  let E := Scheme.Modules.derivedRestrictEquivalence X.isoSpec
+  have hE := DQCoh.inverseImage_derivedRestrict_of_isIso X.isoSpec.hom
+  let E' := E.congrFullSubcategory hE
+  let f := E'.unitIso.hom.app ((DQCoh.affineEquiv Γ(X, ⊤)).functor.obj M)
+  let φ := (DQCoh.affineEquivFunctorIso Γ(X, ⊤)).hom.app M
+  let γ := (Functor.mapDerivedCategoryCompIso (tilde.functor Γ(X, ⊤))
+    (Scheme.Modules.restrictFunctor X.isoSpec.hom)).hom.app M
+  have hf₀ : f.hom = E.unitIso.hom.app ((DQCoh.affineEquiv Γ(X, ⊤)).functor.obj M).obj :=
+    E.congrFullSubcategory_unitIso_hom_app_hom hE _
+  have hf : f.hom ≫ X.isoSpec.inv.derivedRestrict.map (X.isoSpec.hom.derivedRestrict.map φ ≫ γ) =
+      φ ≫ E.unitIso.hom.app _ ≫ X.isoSpec.inv.derivedRestrict.map γ :=
+    (congrArg₂ (· ≫ ·) hf₀ (X.isoSpec.inv.derivedRestrict.map_comp _ γ)).trans
+      (E.unitIso.hom.naturality_assoc φ (X.isoSpec.inv.derivedRestrict.map γ)).symm
+  have key : ((DQCoh.affineEquiv Γ(X, ⊤)).unitIso.hom.app M ≫
+      (DQCoh.affineEquiv Γ(X, ⊤)).inverse.map f) ≫
+        (DQCoh.affineEquivInverseIso Γ(X, ⊤)).hom.app _ ≫
+          (derivedModuleSpecΓFunctor Γ(X, ⊤)).map
+            (X.isoSpec.inv.derivedRestrict.map (X.isoSpec.hom.derivedRestrict.map φ ≫ γ)) =
+      (tildeDerivedAdjunction Γ(X, ⊤)).unit.app M ≫ (derivedModuleSpecΓFunctor Γ(X, ⊤)).map
+        (E.unitIso.hom.app _ ≫ X.isoSpec.inv.derivedRestrict.map γ) := by
+    rw [← DQCoh.affineEquiv_unitIso_hom_app, Category.assoc,
+      (DQCoh.affineEquivInverseIso Γ(X, ⊤)).hom.naturality_assoc f]
+    simp only [Category.assoc]
+    exact congrArg (fun g ↦ _ ≫ _ ≫ g)
+      (((derivedModuleSpecΓFunctor Γ(X, ⊤)).map_comp _ _).symm.trans
+        ((congrArg _ hf).trans ((derivedModuleSpecΓFunctor Γ(X, ⊤)).map_comp _ _)))
+  -- `DQCoh.affineEquivOfIsAffine X` is the composite of `DQCoh.affineEquiv` and `E'` by definition.
+  have hunit : (DQCoh.affineEquivOfIsAffine X).unitIso.hom.app M =
+      (DQCoh.affineEquiv Γ(X, ⊤)).unitIso.hom.app M ≫
+        (DQCoh.affineEquiv Γ(X, ⊤)).inverse.map f :=
+    Equivalence.trans_unit_app (DQCoh.affineEquiv Γ(X, ⊤)) E' M
+  rw [DQCoh.affineEquivOfIsAffineInverseIso_hom_app,
+    DQCoh.affineEquivOfIsAffineFunctorIso_hom_app, hunit]
+  exact key
+
+/-- The counit of `DQCoh.affineEquivOfIsAffine`, under the identifications of its functor and of its
+quasi-inverse, is the restriction to `X` of the counit of the derived adjunction
+`tildeDerivedAdjunction`, followed by the comparison of `K` with its restriction to
+`Spec Γ(X, ⊤)` and back. -/
+@[reassoc]
+lemma DQCoh.affineEquivOfIsAffine_counitIso_hom_app_hom (K : (DQCoh X).FullSubcategory) :
+    ((DQCoh.affineEquivOfIsAffine X).counitIso.hom.app K).hom =
+      (DQCoh.affineEquivOfIsAffineFunctorIso X).hom.app
+          ((DQCoh.affineEquivOfIsAffine X).inverse.obj K) ≫
+        (Functor.mapDerivedCategoryCompIso (tilde.functor Γ(X, ⊤))
+          (Scheme.Modules.restrictFunctor X.isoSpec.hom)).inv.app _ ≫
+        X.isoSpec.hom.derivedRestrict.map
+          ((tilde.functor Γ(X, ⊤)).mapDerivedCategory.map
+              ((DQCoh.affineEquivOfIsAffineInverseIso X).hom.app K) ≫
+            (tildeDerivedAdjunction Γ(X, ⊤)).counit.app (X.isoSpec.inv.derivedRestrict.obj K.obj)) ≫
+        (Scheme.Modules.derivedRestrictEquivalence X.isoSpec).counitIso.hom.app
+          K.obj := by
+  let E := Scheme.Modules.derivedRestrictEquivalence X.isoSpec
+  have hE := DQCoh.inverseImage_derivedRestrict_of_isIso X.isoSpec.hom
+  let E' := E.congrFullSubcategory hE
+  let K' : (DQCoh (Spec Γ(X, ⊤))).FullSubcategory :=
+    ⟨X.isoSpec.inv.derivedRestrict.obj K.obj, DQCoh.restrict X.isoSpec.inv K.property⟩
+  -- The terms below are restated with the objects written as derived restrictions, which are those
+  -- of `E` and `E'` by definition, so that the rewriting rules for associativity apply.
+  let ε : X.isoSpec.hom.derivedRestrict.obj K'.obj ⟶ K.obj := E.counitIso.hom.app K.obj
+  let ψ : (tilde.functor Γ(X, ⊤)).mapDerivedCategory.obj ((DQCoh.affineEquiv Γ(X, ⊤)).inverse.obj
+      K') ⟶ K'.obj :=
+    (tilde.functor Γ(X, ⊤)).mapDerivedCategory.map
+        ((DQCoh.affineEquivInverseIso Γ(X, ⊤)).hom.app K') ≫
+      (tildeDerivedAdjunction Γ(X, ⊤)).counit.app K'.obj
+  let φ := (DQCoh.affineEquivFunctorIso Γ(X, ⊤)).hom.app
+    ((DQCoh.affineEquiv Γ(X, ⊤)).inverse.obj K')
+  let γ := (Functor.mapDerivedCategoryCompIso (tilde.functor Γ(X, ⊤))
+    (Scheme.Modules.restrictFunctor X.isoSpec.hom)).app ((DQCoh.affineEquiv Γ(X, ⊤)).inverse.obj K')
+  have hcounit : ((DQCoh.affineEquivOfIsAffine X).counitIso.hom.app K).hom =
+      X.isoSpec.hom.derivedRestrict.map
+          ((DQCoh.affineEquiv Γ(X, ⊤)).counitIso.hom.app K').hom ≫ ε := by
+    dsimp only [ε]
+    rw [← E.congrFullSubcategory_counitIso_hom_app_hom hE K]
+    -- `DQCoh.affineEquivOfIsAffine X` is the composite of `DQCoh.affineEquiv` and `E'` by
+    -- definition.
+    exact congrArg (·.hom) (Equivalence.trans_counit_app (DQCoh.affineEquiv Γ(X, ⊤)) E' K)
+  have hψ : ((DQCoh.affineEquiv Γ(X, ⊤)).counitIso.hom.app K').hom = φ ≫ ψ :=
+    DQCoh.affineEquiv_counitIso_hom_app_hom K'
+  rw [hcounit, hψ, DQCoh.affineEquivOfIsAffineInverseIso_hom_app,
+    DQCoh.affineEquivOfIsAffineFunctorIso_hom_app]
+  change _ = (X.isoSpec.hom.derivedRestrict.map φ ≫ γ.hom) ≫ γ.inv ≫
+    X.isoSpec.hom.derivedRestrict.map ψ ≫ ε
+  rw [Category.assoc, Iso.hom_inv_id_assoc, Functor.map_comp, Category.assoc]
+
+/-- The functor of `DQCoh.affineEquivOfIsAffine` is `t`-exact for the standard `t`-structures. -/
+instance DQCoh.affineEquivOfIsAffine_functor_tExact :
+    (DQCoh.affineEquivOfIsAffine X).functor.TExact TStructure.t (DQCoh.tStructure X) where
+  rightTExact := .mk _ _ _ fun M _ ↦ by
+    have := (tilde.functor Γ(X, ⊤) ⋙
+      Scheme.Modules.restrictFunctor X.isoSpec.hom).mapDerivedCategory.isLE_obj
+        TStructure.t TStructure.t M 0
+    exact ((DQCoh X).tStructure_isLE_iff _ _ 0).2
+      (TStructure.t.isLE_of_iso ((DQCoh.affineEquivOfIsAffineFunctorIso X).app M).symm 0)
+  leftTExact := .mk _ _ _ fun M _ ↦ by
+    have := (tilde.functor Γ(X, ⊤) ⋙
+      Scheme.Modules.restrictFunctor X.isoSpec.hom).mapDerivedCategory.isGE_obj
+        TStructure.t TStructure.t M 0
+    exact ((DQCoh X).tStructure_isGE_iff _ _ 0).2
+      (TStructure.t.isGE_of_iso ((DQCoh.affineEquivOfIsAffineFunctorIso X).app M).symm 0)
+
+/-- The quasi-inverse of `DQCoh.affineEquivOfIsAffine` is `t`-exact for the standard
+`t`-structures: restriction along `Spec Γ(X, ⊤) ≅ X` is exact, and derived global sections are
+`t`-exact on `D_QCoh(𝒪_{Spec Γ(X, ⊤)})`. -/
+instance DQCoh.affineEquivOfIsAffine_inverse_tExact :
+    (DQCoh.affineEquivOfIsAffine X).inverse.TExact (DQCoh.tStructure X) TStructure.t where
+  rightTExact := .mk _ _ _ fun K hK ↦ by
+    have := ((DQCoh X).tStructure_isLE_iff _ K 0).1 hK
+    rw [DQCoh.affineEquivOfIsAffine_inverse_obj]
+    exact (DQCoh.isLE_derivedModuleSpecΓFunctor_obj_iff (DQCoh.restrict X.isoSpec.inv K.property)
+      0).2 (X.isoSpec.inv.derivedRestrict.isLE_obj TStructure.t TStructure.t K.obj 0)
+  leftTExact := .mk _ _ _ fun K hK ↦ by
+    have := ((DQCoh X).tStructure_isGE_iff _ K 0).1 hK
+    rw [DQCoh.affineEquivOfIsAffine_inverse_obj]
+    exact (DQCoh.isGE_derivedModuleSpecΓFunctor_obj_iff (DQCoh.restrict X.isoSpec.inv K.property)
+      0).2 (X.isoSpec.inv.derivedRestrict.isGE_obj TStructure.t TStructure.t K.obj 0)
+
+/-- `DQCoh.affineEquivOfIsAffine` sends the ring `Γ(X, ⊤)` placed in degree `n` to the structure
+sheaf `𝒪_X` placed in degree `n`. -/
+noncomputable def DQCoh.affineEquivOfIsAffineFunctorObjSingleUnitIso (n : ℤ) :
+    ((DQCoh.affineEquivOfIsAffine X).functor.obj
+      ((singleFunctor (ModuleCat.{u} Γ(X, ⊤)) n).obj (ModuleCat.of Γ(X, ⊤) Γ(X, ⊤)))).obj ≅
+      (singleFunctor X.Modules n).obj (SheafOfModules.unit X.ringCatSheaf) :=
+  (DQCoh.affineEquivOfIsAffineFunctorIso X).app _ ≪≫
+    ((tilde.functor Γ(X, ⊤) ⋙
+      Scheme.Modules.restrictFunctor X.isoSpec.hom).mapDerivedCategorySingleFunctor n).app _ ≪≫
+    (singleFunctor X.Modules n).mapIso
+      ((Scheme.Modules.restrictFunctor X.isoSpec.hom).mapIso tildeSelf ≪≫
+        Scheme.Modules.restrictUnitIso X.isoSpec.hom)
+
+/-- The isomorphism `DQCoh.affineEquivOfIsAffineFunctorObjSingleUnitIso` is the identification
+`DQCoh.affineEquivOfIsAffineFunctorIso` of the functor, followed by the commutation of `M ↦ M~` and
+restriction with modules placed in degree `n`, and by the identifications of `Γ(X, ⊤)~` with the
+structure sheaf of `Spec Γ(X, ⊤)` and of the restriction of that sheaf with `𝒪_X`. -/
+@[reassoc]
+lemma DQCoh.affineEquivOfIsAffineFunctorObjSingleUnitIso_hom (n : ℤ) :
+    (DQCoh.affineEquivOfIsAffineFunctorObjSingleUnitIso X n).hom =
+      (DQCoh.affineEquivOfIsAffineFunctorIso X).hom.app _ ≫
+        ((tilde.functor Γ(X, ⊤) ⋙
+          Scheme.Modules.restrictFunctor X.isoSpec.hom).mapDerivedCategorySingleFunctor n).hom.app
+            (ModuleCat.of Γ(X, ⊤) Γ(X, ⊤)) ≫
+        (singleFunctor X.Modules n).map
+          ((Scheme.Modules.restrictFunctor X.isoSpec.hom).map tildeSelf.hom ≫
+            (Scheme.Modules.restrictUnitIso X.isoSpec.hom).hom) :=
+  (rfl)
 
 end AffineScheme
 

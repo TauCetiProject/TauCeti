@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Category.Basic
 public import Mathlib.Topology.Category.TopCat.Basic
@@ -130,6 +130,18 @@ theorem map_comap {f : α ↪ β} (x : StandardSimplex (σ.image f)) : map (coma
   exact Finsupp.mapDomain_comapDomain f f.injective x.val fun b hb => by
     obtain ⟨a, -, rfl⟩ := Finset.mem_image.mp (support_subset x hb)
     exact mem_range_self a
+
+/-- **Reindexing along an injective vertex map.** A combination of vectors over the image simplex
+with barycentric coordinates `x` is the combination over the original simplex with the pulled back
+coordinates. -/
+theorem sum_image_smul_eq_sum_comap_smul {N : Type*} [AddCommMonoid N] [Module ℝ N] {f : α ↪ β}
+    (x : StandardSimplex (σ.image f)) (F : β → N) :
+    ∑ a : σ.image f, x.val a • F a = ∑ a : σ, (comap (f := f) x).val a • F (f a) := by
+  rw [Finset.sum_coe_sort (σ.image f) fun a => x.val a • F a,
+    Finset.sum_image fun a _ a' _ haa' => f.injective haa',
+    ← Finset.sum_coe_sort σ fun a => x.val (f a) • F (f a)]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  rw [comap_val, Finsupp.comapDomain_apply]
 
 /-- Affine pullback between coordinate simplices is continuous, including on empty simplices. -/
 theorem continuous_comap (f : α ↪ β) :

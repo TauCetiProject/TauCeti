@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SquareZero.HomotopyEquiv
-public import TauCeti.Algebra.Module.GradedModule.Basis
-public import TauCeti.Algebra.Module.GradedModule.TensorPower
+public import TauCeti.Algebra.Module.GradedModule.StableFactor
 public import TauCeti.LinearAlgebra.TensorPower.Basic
 public import TauCeti.LowDimTopology.Heegaard.AddBasepoint.Grading
 public import TauCeti.LowDimTopology.Heegaard.AddBasepoint.Iterate
@@ -114,8 +113,6 @@ does not see a shift of the grading, is unchanged by both stabilizations.
   under stable equivalence.
 * `TauCeti.HeegaardRegionSystem.hatStableComplex`, `TauCeti.HeegaardRegionSystem.hatStableObject`:
   the hat complex of a diagram with its number of basepoints, and its stable object.
-* `TauCeti.stableFactorBaseGrading`, `TauCeti.stableFactorGrading`: the gradings of `W` and of
-  `W^{⊗ k}`.
 * `TauCeti.StableHomotopyEquiv.IsGraded`: graded stable equivalences.
 * `TauCeti.GradedStableComplex`, `TauCeti.GradedStableObject`: graded complexes with a point count,
   and their classes under graded stable equivalence up to a shift of the grading.
@@ -442,11 +439,7 @@ noncomputable def homologyEquiv (E : StableHomotopyEquiv R d b e b') (hd : d ∘
     d.homology hd ⊗[R] ⨂[R]^E.sourceFactors (R × R) ≃ₗ[R]
       e.homology he ⊗[R] ⨂[R]^E.targetFactors (R × R) :=
   (d.homologyRTensorEquiv _ hd).symm.trans
-    ((LinearMap.homologyEquivOfHomotopy E.toLinearHomotopyEquiv.hom E.toLinearHomotopyEquiv.inv _ _
-      E.toLinearHomotopyEquiv.hom_comm E.toLinearHomotopyEquiv.inv_comm
-      ⟨_, E.toLinearHomotopyEquiv.homotopyHomInvId_comm⟩
-      ⟨_, E.toLinearHomotopyEquiv.homotopyInvHomId_comm⟩).trans
-      (e.homologyRTensorEquiv _ he))
+    ((E.toLinearHomotopyEquiv.homologyEquiv _ _).trans (e.homologyRTensorEquiv _ he))
 
 /-- The isomorphism of homologies sends `[z] ⊗ t` to the class of the image of the cycle `z ⊗ t`
 under the chain map of the stable equivalence. -/
@@ -458,7 +451,7 @@ theorem homologyEquiv_mk_tmul (E : StableHomotopyEquiv R d b e b') (hd : d ∘�
           LinearMap.map_mem_ker_of_comp_eq _ E.toLinearHomotopyEquiv.hom_comm
             (LinearMap.tmul_mem_ker_rTensor z.property t)⟩) := by
   simp only [homologyEquiv, LinearEquiv.trans_apply, LinearMap.homologyRTensorEquiv_symm_mk_tmul,
-    LinearMap.homologyEquivOfHomotopy_apply, LinearMap.homologyMap_mk]
+    LinearHomotopyEquiv.homologyEquiv_apply, LinearMap.homologyMap_mk]
 
 end StableHomotopyEquiv
 
@@ -486,54 +479,6 @@ section Graded
 variable {R : Type*} [CommRing R] {M N P : Type*} [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
   {ι : Type*} [DecidableEq ι] [AddCommGroupWithOne ι]
-
-variable (R ι) in
-/-- The grading of the factor `W = R × R` in which its basis vectors `(1, 0)` and `(0, 1)` have
-degrees `0` and `-1`. -/
-noncomputable def stableFactorBaseGrading : InternalGrading R (R × R) ι :=
-  InternalGrading.ofBasis (Module.Basis.finTwoProd R) fun j : Fin 2 => -(j : ι)
-
-theorem stableFactorBaseGrading_def :
-    stableFactorBaseGrading R ι =
-      InternalGrading.ofBasis (Module.Basis.finTwoProd R) fun j : Fin 2 => -(j : ι) :=
-  (rfl)
-
-/-- An element `x` of `W = R × R` has degree `p` exactly when its first coordinate vanishes unless
-`p = 0`, and its second coordinate vanishes unless `p = -1`. -/
-@[simp]
-theorem mem_stableFactorBaseGrading_piece_iff {p : ι} {x : R × R} :
-    x ∈ (stableFactorBaseGrading R ι).piece p ↔ (x.1 ≠ 0 → p = 0) ∧ (x.2 ≠ 0 → p = -1) := by
-  simp [stableFactorBaseGrading_def, Fin.forall_fin_two, eq_comm]
-
-variable (R ι) in
-/-- The basis vector `(1, 0)` of `W` has degree `0`. -/
-theorem one_zero_mem_stableFactorBaseGrading_piece :
-    ((1 : R), (0 : R)) ∈ (stableFactorBaseGrading R ι).piece 0 := by
-  simp
-
-variable (R ι) in
-/-- The basis vector `(0, 1)` of `W` has degree `-1`. -/
-theorem zero_one_mem_stableFactorBaseGrading_piece :
-    ((0 : R), (1 : R)) ∈ (stableFactorBaseGrading R ι).piece (-1) := by
-  simp
-
-variable (R ι) in
-/-- The grading of `W^{⊗ k} = ⨂[R]^k (R × R)` by total degree, with the basis vectors `(1, 0)` and
-`(0, 1)` of each factor `W` in degrees `0` and `-1` (`TauCeti.stableFactorBaseGrading`): a pure
-tensor of these basis vectors has degree minus the number of its factors `(0, 1)`. -/
-noncomputable def stableFactorGrading (k : ℕ) : InternalGrading R (⨂[R]^k (R × R)) ι :=
-  (stableFactorBaseGrading R ι).tensorPower k
-
-theorem stableFactorGrading_def (k : ℕ) :
-    stableFactorGrading R ι k = (stableFactorBaseGrading R ι).tensorPower k :=
-  (rfl)
-
-/-- The pieces of the grading of `W^{⊗ k}` are the total-degree pieces for the grading of `W`. -/
-@[simp]
-theorem stableFactorGrading_piece (k : ℕ) :
-    (stableFactorGrading R ι k).piece =
-      PiTensorProduct.totalDegreePiece (Fin k) fun _ ↦ (stableFactorBaseGrading R ι).piece :=
-  InternalGrading.tensorPower_piece _ k
 
 namespace StableHomotopyEquiv
 
@@ -588,6 +533,7 @@ theorem IsGraded.pad {E : StableHomotopyEquiv R d b e b'} (h : E.IsGraded G G' c
     (stableFactorBaseGrading R ι) G E.sourceFactors m
   have he := InternalGrading.isHomogeneous_assoc_trans_lTensor_mulEquiv
     (stableFactorBaseGrading R ι) G' E.targetFactors m
+  simp only [← stableFactorGrading_def] at hd he
   exact ((LinearHomotopyEquiv.isGraded_ofLinearEquiv _ hd hd.linearEquiv_symm).symm.trans
     (h' := (E.isGraded_iff.1 h).rTensor (stableFactorGrading R ι m))).trans
     (h' := LinearHomotopyEquiv.isGraded_ofLinearEquiv _ he he.linearEquiv_symm)
@@ -599,6 +545,7 @@ theorem IsGraded.trans {E : StableHomotopyEquiv R d b e b'} {F : StableHomotopyE
   have hcast := ((stableFactorBaseGrading R ι).isHomogeneous_cast
     (add_comm E.targetFactors F.sourceFactors)).lTensor G'
   rw [← LinearEquiv.coe_lTensor] at hcast
+  simp only [← stableFactorGrading_def] at hcast
   rw [isGraded_iff, trans_toLinearHomotopyEquiv]
   exact (((isGraded_iff _).1 (hE.pad F.sourceFactors)).trans
     (h' := LinearHomotopyEquiv.isGraded_ofLinearEquiv _ hcast hcast.linearEquiv_symm)).trans
@@ -613,6 +560,7 @@ theorem isGraded_ofLinearEquiv {k : ℕ} {f : M ≃ₗ[R] N ⊗[R] ⨂[R]^k (R �
     (ofLinearEquiv f hf h).IsGraded G G' c := by
   have hu := InternalGrading.isHomogeneous_lTensor_isEmptyEquiv_trans_rid
     (stableFactorBaseGrading R ι) G
+  rw [← stableFactorGrading_def] at hu
   have hcomp : LinearMap.IsHomogeneous
       ((((PiTensorProduct.isEmptyEquiv (Fin 0)).lTensor M).trans (TensorProduct.rid R M)).trans
         f).toLinearMap (G.tensorProduct (stableFactorGrading R ι 0)).piece

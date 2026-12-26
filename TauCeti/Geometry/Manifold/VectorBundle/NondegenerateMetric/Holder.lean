@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Operator.Bilinear.Instances
 public import TauCeti.Geometry.Manifold.ContMDiff.Holder
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.OpensModelSpace
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Trivialization
+import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Geometry.Manifold.ContMDiff.Holder.ChartRange
 import TauCeti.Geometry.Manifold.ContMDiff.Holder.Opens
 import TauCeti.Topology.MetricSpace.Holder
@@ -49,6 +51,9 @@ coefficients are locally constant there, which a nonlinear change of chart destr
 * `isLocallyCkHolderAt_iff_exists_mem_nhds_of_mem_atlas` and
   `isLocallyCkHolder_iff_forall_mem_atlas`: independence of the chart;
   `isLocallyCkHolder_of_forall_exists_mem_atlas`: one chart around each point suffices.
+* `isLocallyCkHolderAt_one_iff_exists_holderOnWith_fderivWithin_chartMetric`: for `k ≥ 1`, the
+  metric is `C^{1,α}` near `x` exactly when the derivative of its chart metric within `range I` is
+  `α`-Hölder near the chart point of `x`, in any chart around `x`.
 * `isLocallyCkHolderAt_of_contMDiffAt` and `isLocallyCkHolder_of_succ_le`: a metric of class
   `C^{n+1}` is `C^{n,α}_loc`, for `α ≤ 1`.
 * `IsLocallyCkHolderAt.contMDiffAt` and `IsLocallyCkHolder.contMDiff`: a metric of class
@@ -251,6 +256,38 @@ theorem isLocallyCkHolderAt_iff_exists_mem_nhds_of_mem_source (hn : (n : ℕ∞�
   · rintro ⟨K, hK, C, hC⟩
     exact ⟨K ∩ U, inter_mem hK hU, C, (hC.mono (inter_subset_inter_left _ inter_subset_left)).congr
       fun z hz ↦ (hUeq ⟨hz.1.2, hz.2⟩).symm⟩
+
+section FirstDerivative
+
+-- Use the cached canonical bilinear-space instances: synthesizing the metric on the operator
+-- space where the derivative of the chart metric lives fails otherwise.
+attribute [local instance] bilinearFormNormedAddCommGroup bilinearFormNormedSpace
+
+/-- **The `C^{1,α}` condition in a chart.** For a metric of class `C^k` with `k ≥ 1`, and `α ≤ 1`,
+the metric is `C^{1,α}` near `x` exactly when the derivative within `range I` of the chart metric
+at `a` is `α`-Hölder on a neighbourhood of the chart point of `x` within `range I`, for any `a`
+whose preferred chart contains `x`. This is the order-one case of
+`isLocallyCkHolderAt_iff_exists_mem_nhds_of_mem_source`. -/
+theorem isLocallyCkHolderAt_one_iff_exists_holderOnWith_fderivWithin_chartMetric (hk : 1 ≤ k)
+    (hα : α ≤ 1) {a : M} (hx : x ∈ (extChartAt I a).source) :
+    g.IsLocallyCkHolderAt 1 α x ↔ ∃ C : ℝ≥0, ∃ t ∈ 𝓝[range I] extChartAt I a x,
+      HolderOnWith C α (fderivWithin ℝ (g.chartMetric a) (range I)) t := by
+  -- Within `range I`, the first iterated derivative is the derivative, up to an isometry.
+  have key {C : ℝ≥0} {t : Set E} (ht : t ⊆ range I) :
+      HolderOnWith C α (iteratedFDerivWithin ℝ 1 (g.chartMetric a) (range I)) t ↔
+        HolderOnWith C α (fderivWithin ℝ (g.chartMetric a) (range I)) t :=
+    (holderOnWith_iteratedFDerivWithin_succ_iff (j := 0) I.uniqueDiffOn ht).trans
+      holderOnWith_iteratedFDerivWithin_zero_iff
+  rw [g.isLocallyCkHolderAt_iff_exists_mem_nhds_of_mem_source (by exact_mod_cast hk) hα hx]
+  constructor
+  · rintro ⟨K, hK, C, hC⟩
+    exact ⟨C, K ∩ range I, inter_mem (mem_nhdsWithin_of_mem_nhds hK) self_mem_nhdsWithin,
+      (key inter_subset_right).1 hC⟩
+  · rintro ⟨C, t, ht, hC⟩
+    obtain ⟨K, hK, hKt⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 ht
+    exact ⟨K, hK, C, (key inter_subset_right).2 (hC.mono hKt)⟩
+
+end FirstDerivative
 
 /-- **`C^{n,α}_loc` in every chart.** For `n ≤ k` and `α ≤ 1`, a metric of class `C^{n,α}_loc`
 satisfies the Hölder condition in every chart of the atlas, at every point of its source. -/

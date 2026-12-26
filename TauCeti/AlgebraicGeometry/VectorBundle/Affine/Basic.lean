@@ -51,6 +51,9 @@ the spectrum of a local ring is free, on as many generators as its rank.
 * `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_pullback_fromSpec_iff`: the pullback of a
   quasi-coherent module `M` along an affine chart `Spec Γ(X, U) ⟶ X` is finite locally free if
   and only if `Γ(M, U)` is finitely generated and projective over `Γ(X, U)`;
+* `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_restrict_iff_pullback_fromSpec`: the
+  restriction of `M` to an affine open `U` is finite locally free if and only if its pullback along
+  the chart `Spec Γ(X, U) ⟶ X` is;
 * `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_of_finite_projective_sections`: a
   quasi-coherent module whose sections over each member of a chosen affine open cover are finitely
   generated and projective is finite locally free;
@@ -147,6 +150,21 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_pullback_fro
   let eΓ : Γ(M, U) ≃ₗ[Γ(X, U)] moduleSpecΓFunctor.obj K := M.fromSpecSectionsEquiv hU
   exact he.trans ⟨fun ⟨_, _⟩ ↦ ⟨Module.Finite.equiv eΓ.symm, Module.Projective.of_equiv eΓ.symm⟩,
     fun ⟨_, _⟩ ↦ ⟨Module.Finite.equiv eΓ, Module.Projective.of_equiv eΓ⟩⟩
+
+/-- The restriction of `M` to an affine open `U` is finite locally free if and only if its pullback
+along the chart `Spec Γ(X, U) ⟶ X` is. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_restrict_iff_pullback_fromSpec
+    {X : Scheme.{u}} (M : X.Modules) {U : X.Opens} (hU : IsAffineOpen U) :
+    Scheme.Modules.isFiniteLocallyFree U.toScheme (M.restrict U.ι) ↔
+      Scheme.Modules.isFiniteLocallyFree (Spec Γ(X, U))
+        ((Scheme.Modules.pullback hU.fromSpec).obj M) := by
+  rw [(Scheme.Modules.isFiniteLocallyFree U.toScheme).prop_iff_of_iso
+    ((Scheme.Modules.restrictFunctorIsoPullback U.ι).app M)]
+  constructor <;> intro h
+  · have := Scheme.Modules.isFiniteLocallyFree_pullback hU.isoSpec.inv h
+    rwa [← Scheme.Modules.isFiniteLocallyFree_pullback_comp_iff] at this
+  · have := Scheme.Modules.isFiniteLocallyFree_pullback hU.isoSpec.hom h
+    rwa [← Scheme.Modules.isFiniteLocallyFree_pullback_comp_iff, hU.isoSpec_hom_fromSpec] at this
 
 /-- A quasi-coherent `𝒪_X`-module is finite locally free if its sections over each member of an
 affine open cover `U` of `X`, indexed by an arbitrary sort, form a finitely generated projective

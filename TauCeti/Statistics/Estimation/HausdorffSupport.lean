@@ -7,7 +7,12 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
+import TauCeti.Analysis.SpecialFunctions.Log.Limits
+import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Pi.MissedSet
 import TauCeti.MeasureTheory.Covering.PackingNumber
@@ -36,6 +41,11 @@ needed. Almost surely the distance is at most `2 a^{-1/b}`, since the balls of r
 about the points of `S` have mass `1`; split the expectation at `ε_n` with
 `a ε_n^b / 2^b = (1 + 1/b) log n / n` and apply the sampling bound.
 
+For an i.i.d. sequence `X₀, X₁, …` with such a law and `a > 0`, the sampling bound at the level
+`2 (2/a)^{1/b} (log (n + 1) / n)^{1/b}` tends to `0`. A lower bound `μ (ball x r) ≥ c r^d` for
+`x ∈ S` and only for `0 < r < r₀` makes `μ` `(a, d)`-standard for some `a > 0`; hence under this
+local bound `d_H({X₀, …, X_{n-1}}, S) = O_P((log (n + 1) / n)^{1/d})`.
+
 Neither compactness nor closedness of `S` is used. For `a > 0`, standardness implies that `S` is
 totally bounded. The sampling bound holds for every real `a` and `b` (for `a ≤ 0` the right side
 is at least `1`).
@@ -44,11 +54,19 @@ is at least `1`).
 
 * `TauCeti.measure_hausdorffDist_gt_le`: the sampling bound.
 * `TauCeti.lintegral_hausdorffDist_le`: the rate `C (log n / n)^{1/b}`.
+* `TauCeti.exists_pos_forall_min_one_le_measure_closedBall`: a lower bound `c r^b` for the mass of
+  the balls of radius `r < r₀` about the points of `S` makes the law standard on `S`.
+* `TauCeti.tendsto_measure_hausdorffDist_gt`: for an i.i.d. sequence, with probability tending to
+  `1` the Hausdorff distance is at most `2 (2/a)^{1/b} (log (n + 1) / n)^{1/b}`.
+* `TauCeti.isBoundedInProbabilityAlong_hausdorffDist`: under the local lower bound for the mass of
+  balls, the Hausdorff distance divided by `(log (n + 1) / n)^{1/d}` is bounded in probability.
 
 ## References
 
 * F. Chazal, M. Glisse, C. Labruère and B. Michel, *Convergence rates for persistence diagram
   estimation in topological data analysis*, J. Mach. Learn. Res. **16** (2015), 3603–3635.
+* A. Cuevas and A. Rodríguez-Casal, *On boundary estimation*, Adv. in Appl. Probab. **36** (2004),
+  340–354.
 -/
 
 public section
@@ -162,6 +180,19 @@ theorem measure_hausdorffDist_gt_le (hμS : μ Sᶜ = 0)
         rw [Finset.sum_const, nsmul_eq_mul, ENNReal.ofReal_mul (by positivity)]
         exact mul_le_mul_left (ENNReal.ofReal_natCast _ ▸ ENNReal.ofReal_le_ofReal hcard) _
 
+/-- At the level `ε = 2 (u/a)^{1/b}` the two quantities of the sampling bound are `a ε^b / 2^b = u`
+and `4^b / (a ε^b) = 2^b / u`. -/
+private theorem sampling_bound_level_eq (ha : 0 < a) (hb : b ≠ 0) {u : ℝ} (hu : 0 ≤ u) :
+    a * (2 * (u / a) ^ b⁻¹) ^ b / 2 ^ b = u ∧
+      4 ^ b / (a * (2 * (u / a) ^ b⁻¹) ^ b) = 2 ^ b / u := by
+  have hεb : a * (2 * (u / a) ^ b⁻¹) ^ b = 2 ^ b * u := by
+    rw [Real.mul_rpow zero_le_two (by positivity), Real.rpow_inv_rpow (by positivity) hb]
+    field_simp
+  rw [hεb]
+  refine ⟨mul_div_cancel_left₀ u (by positivity), ?_⟩
+  rw [show (4 : ℝ) = 2 * 2 by norm_num, Real.mul_rpow zero_le_two zero_le_two,
+    mul_div_mul_left _ _ (by positivity)]
+
 /-- The real inequality behind the rate: with `a ε^b / 2^b = c t` for `t = log n / n` and
 `c = 1 + 1/b`, the sampling bound gives `ε + D · max(1, 4^b / (a ε^b)) e^{-n c t} ≤ C t^{1/b}`. -/
 private theorem add_mul_sampling_bound_le {c L D : ℝ} (ha : 0 < a) (hb : 0 < b)
@@ -177,14 +208,7 @@ private theorem add_mul_sampling_bound_le {c L D : ℝ} (ha : 0 < a) (hb : 0 < b
   have hL2 : Real.log 2 ≤ L := hL ▸ Real.log_le_log two_pos (by exact_mod_cast hn)
   have hL0 : 0 < L := hl2.trans_le hL2
   have ht : 0 < L / n := div_pos hL0 hn0
-  -- `ε^b = 2^b c t / a`.
-  have hεb : ε ^ b = 2 ^ b * (c * (L / n) / a) := by
-    rw [hε, Real.mul_rpow zero_le_two (by positivity), Real.rpow_inv_rpow (by positivity) hb.ne']
-  have hm : a * ε ^ b / 2 ^ b = c * (L / n) := by
-    rw [hεb]; field_simp
-  have h4 : 4 ^ b / (a * ε ^ b) = 2 ^ b / (c * (L / n)) := by
-    rw [hεb, show (4 : ℝ) = 2 * 2 by norm_num, Real.mul_rpow zero_le_two zero_le_two]
-    field_simp
+  obtain ⟨hm, h4⟩ := hε ▸ sampling_bound_level_eq ha hb.ne' (by positivity : 0 ≤ c * (L / n))
   have hexp : Real.exp (-(n * (c * (L / n)))) = (n : ℝ)⁻¹ * ((n : ℝ) ^ b⁻¹)⁻¹ := by
     rw [show n * (c * (L / n)) = L + L * b⁻¹ by rw [hc]; field_simp, neg_add,
       Real.exp_add, Real.exp_neg, Real.exp_neg, hL, Real.exp_log hn0,
@@ -336,5 +360,198 @@ theorem lintegral_hausdorffDist_le (ha : 0 < a) (hb : 0 < b) :
           ENNReal.ofReal (C * (Real.log n / n) ^ (1 / b)) :=
   ⟨rateConst a b, rateConst_pos ha hb, fun _ _ _ _ _ _ _ hμS hstd _ hn ↦ by
     simpa only [one_div] using lintegral_hausdorffDist_le_rateConst hμS hstd ha hb hn⟩
+
+/-- The rate `log (n + 1) / n` is positive for `n ≠ 0`. -/
+private theorem log_add_one_div_pos {n : ℕ} (hn : n ≠ 0) : 0 < Real.log (n + 1) / n := by
+  have hn0 : (0 : ℝ) < n := by positivity
+  exact div_pos (Real.log_pos (by linarith)) hn0
+
+/-- At the level `ε = 2 (2/a)^{1/b} (log (n + 1) / n)^{1/b}` the sampling bound is at most
+`(1 + 2^b) / (n + 1)`. -/
+private theorem max_mul_exp_sampling_bound_le (ha : 0 < a) (hb : b ≠ 0) (n : ℕ) {ε : ℝ}
+    (hε : ε = 2 * (2 * (Real.log (n + 1) / n) / a) ^ b⁻¹) :
+    max 1 (4 ^ b / (a * ε ^ b)) * Real.exp (-(n * min 1 (a * ε ^ b / 2 ^ b))) ≤
+      (1 + 2 ^ b) * (1 / ((n : ℝ) + 1)) := by
+  have hL : 0 ≤ Real.log (n + 1) := Real.log_nonneg (by linarith [n.cast_nonneg (α := ℝ)])
+  set u := 2 * (Real.log (n + 1) / n) with hu
+  have hu0 : 0 ≤ u := by positivity
+  obtain ⟨hm, h4⟩ := hε ▸ sampling_bound_level_eq ha hb hu0
+  have hmax : max 1 (2 ^ b / u) ≤ 1 + 2 ^ b * u⁻¹ :=
+    max_le (le_add_of_nonneg_right (by positivity)) (le_add_of_nonneg_left zero_le_one)
+  rw [hm, h4]
+  rcases le_or_gt u 1 with hu1 | hu1
+  · -- The exponential is `(n + 1)⁻²`, and `1 / u ≤ n + 1`.
+    have hexp : Real.exp (-(n * u)) = (1 / ((n : ℝ) + 1)) ^ 2 := by
+      rcases eq_or_ne n 0 with rfl | hn
+      · simp
+      rw [show (n : ℝ) * u = (2 : ℕ) * Real.log (n + 1) by rw [hu]; push_cast; field_simp,
+        ← mul_neg, Real.exp_natCast_mul, Real.exp_neg, Real.exp_log (by positivity), one_div]
+    have hinv : u⁻¹ ≤ n + 1 := by
+      rcases eq_or_ne n 0 with rfl | hn
+      · simp [hu]
+      have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn
+      have hL2 := Real.one_half_le_log_of_two_le (by linarith : (2 : ℝ) ≤ n + 1)
+      rw [inv_le_comm₀ (by positivity) (by positivity), ← one_div, hu, ← mul_div_assoc]
+      exact div_le_div₀ (by positivity) (by linarith) (by positivity) (by linarith)
+    rw [min_eq_right hu1, hexp, pow_two, ← mul_assoc]
+    gcongr
+    rw [mul_one_div, div_le_iff₀ (by positivity)]
+    calc max 1 (2 ^ b / u) ≤ 1 + 2 ^ b * (n + 1) := hmax.trans (by gcongr)
+      _ ≤ (1 + 2 ^ b) * (n + 1) := by linarith [n.cast_nonneg (α := ℝ)]
+  · rw [min_eq_left hu1.le, mul_one, Real.exp_neg, ← one_div]
+    gcongr
+    · exact hmax.trans (add_le_add_right (mul_le_of_le_one_right (by positivity)
+        (inv_le_one_of_one_le₀ hu1.le)) 1)
+    · exact Real.add_one_le_exp _
+
+/-- If a probability measure `μ` carried by `S` gives every open ball of radius `r < r₀` about a
+point of `S` mass at least `c r^b`, where `c, r₀ > 0`, then it is `(a, b)`-standard on `S`, at every
+radius, for some `a > 0`. -/
+theorem exists_pos_forall_min_one_le_measure_closedBall (hμS : μ Sᶜ = 0) {c r₀ : ℝ}
+    (hc : 0 < c) (hr₀ : 0 < r₀)
+    (hball : ∀ x ∈ S, ∀ r ∈ Ioo 0 r₀, ENNReal.ofReal (c * r ^ b) ≤ μ (ball x r)) :
+    ∃ a > 0, ∀ x ∈ S, ∀ r > 0, ENNReal.ofReal (min 1 (a * r ^ b)) ≤ μ (closedBall x r) := by
+  have hbdd : Bornology.IsBounded S := by
+    lift r₀ to ℝ≥0 using hr₀.le
+    obtain ⟨T, -, hcov, -⟩ := exists_finset_isCover_pairwiseDisjoint_closedBall
+      (μ := μ) (A := S) (ε := r₀) (m := ENNReal.ofReal (c * (r₀ / 2 : ℝ) ^ b))
+      (fun x hx ↦ (hball x hx _ ⟨half_pos hr₀, half_lt_self hr₀⟩).trans
+        (measure_mono ball_subset_closedBall))
+      (ENNReal.ofReal_pos.2 (by positivity)).ne' (measure_ne_top _ _)
+    exact ((Bornology.isBounded_biUnion_finset T).2 fun _ _ ↦ isBounded_closedBall).subset
+      hcov.subset_iUnion_closedBall
+  set R := max r₀ (diam S)
+  have hR : 0 < R := hr₀.trans_le (le_max_left _ _)
+  refine ⟨c * (r₀ / 2 / R) ^ b, by positivity, fun x hx r hr ↦ ?_⟩
+  rcases le_or_gt r R with hrR | hRr
+  · -- The ball of radius `r r₀ / (2 R)`, at most `r` and less than `r₀`, has enough mass.
+    have hle : r₀ / 2 / R * r ≤ r := by
+      refine mul_le_of_le_one_left hr.le ((div_le_one hR).2 ?_)
+      linarith [le_max_left r₀ (diam S)]
+    have hlt : r₀ / 2 / R * r < r₀ := by
+      calc r₀ / 2 / R * r ≤ r₀ / 2 / R * R := by gcongr
+        _ = r₀ / 2 := div_mul_cancel₀ _ hR.ne'
+        _ < r₀ := half_lt_self hr₀
+    refine (ENNReal.ofReal_le_ofReal (min_le_right _ _)).trans ?_
+    rw [mul_assoc, ← Real.mul_rpow (by positivity) hr.le]
+    exact (hball x hx _ ⟨by positivity, hlt⟩).trans
+      (measure_mono (ball_subset_closedBall.trans (closedBall_subset_closedBall hle)))
+  · have hS : S ⊆ closedBall x r := fun y hy ↦
+      (dist_le_diam_of_mem hbdd hy hx).trans ((le_max_right _ _).trans hRr.le)
+    have hone : μ (closedBall x r) = 1 := (prob_compl_eq_zero_iff measurableSet_closedBall).1
+      (measure_mono_null (compl_subset_compl.2 hS) hμS)
+    rw [hone]
+    exact ENNReal.ofReal_le_one.2 (min_le_left _ _)
+
+section Sequence
+
+open Filter ProbabilityTheory
+open scoped Topology
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → E}
+
+omit [PseudoMetricSpace E] [OpensMeasurableSpace E] [IsProbabilityMeasure μ] in
+/-- The common law of a sequence of independent random variables is a probability measure. -/
+private theorem isProbabilityMeasure_of_iIndepFun (hindep : iIndepFun X P)
+    (hX : ∀ i, HasLaw (X i) μ P) : IsProbabilityMeasure μ :=
+  have := hindep.isProbabilityMeasure
+  (hX 0).isProbabilityMeasure_iff.1 this
+
+omit [IsProbabilityMeasure μ]
+
+/-- The sampling bound for the first `n` terms of an i.i.d. sequence with law `μ`. -/
+private theorem measure_hausdorffDist_range_gt_le (hindep : iIndepFun X P)
+    (hX : ∀ i, HasLaw (X i) μ P) (hμS : μ Sᶜ = 0)
+    (hstd : ∀ x ∈ S, ∀ r > 0, ENNReal.ofReal (min 1 (a * r ^ b)) ≤ μ (closedBall x r))
+    {ε : ℝ} (hε : 0 < ε) (n : ℕ) :
+    P {ω | ε < hausdorffDist (range fun i : Fin n ↦ X i ω) S} ≤
+      ENNReal.ofReal (max 1 (4 ^ b / (a * ε ^ b)) *
+        Real.exp (-(n * min 1 (a * ε ^ b / 2 ^ b)))) := by
+  have := isProbabilityMeasure_of_iIndepFun hindep hX
+  have hlaw := (hindep.precomp Fin.val_injective).hasLaw_pi fun i : Fin n ↦ hX i
+  refine le_trans ?_ (measure_hausdorffDist_gt_le hμS hstd hε n)
+  rw [← hlaw.map_eq]
+  exact Measure.le_map_apply hlaw.aemeasurable {Y | ε < hausdorffDist (range Y) S}
+
+/-- For every real exponent `b`, with probability tending to `1` the first `n` terms of an i.i.d.
+sequence whose law is `(a, b)`-standard on `S` are within Hausdorff distance `1` of `S`. -/
+private theorem tendsto_measure_hausdorffDist_gt_one (hindep : iIndepFun X P)
+    (hX : ∀ i, HasLaw (X i) μ P) (hμS : μ Sᶜ = 0)
+    (hstd : ∀ x ∈ S, ∀ r > 0, ENNReal.ofReal (min 1 (a * r ^ b)) ≤ μ (closedBall x r))
+    (ha : 0 < a) :
+    Tendsto (fun n : ℕ ↦ P {ω | 1 < hausdorffDist (range fun i : Fin n ↦ X i ω) S})
+      atTop (𝓝 0) := by
+  have hexp : Tendsto (fun n : ℕ ↦ Real.exp (-(n * min 1 (a * 1 ^ b / 2 ^ b)))) atTop (𝓝 0) :=
+    Real.tendsto_exp_neg_atTop_nhds_zero.comp
+      (tendsto_natCast_atTop_atTop.atTop_mul_const (lt_min one_pos (by positivity)))
+  have hlim := ENNReal.tendsto_ofReal (hexp.const_mul (max 1 (4 ^ b / (a * 1 ^ b))))
+  rw [mul_zero, ENNReal.ofReal_zero] at hlim
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
+    fun n ↦ measure_hausdorffDist_range_gt_le hindep hX hμS hstd one_pos n
+
+/-- **The rate of the Hausdorff estimator, in probability.** Let `X 0, X 1, …` be independent with
+common law `μ`, carried by a set `S` and `(a, b)`-standard on it, where `a > 0`. Then with
+probability tending to `1` the Hausdorff distance of `{X 0, …, X (n - 1)}` to `S` is at most
+`2 (2/a)^{1/b} (log (n + 1) / n)^{1/b}`. For `b > 0` this level tends to `0`; for `b ≤ 0` it is
+eventually at least `2`. -/
+theorem tendsto_measure_hausdorffDist_gt (hindep : iIndepFun X P)
+    (hX : ∀ i, HasLaw (X i) μ P) (hμS : μ Sᶜ = 0)
+    (hstd : ∀ x ∈ S, ∀ r > 0, ENNReal.ofReal (min 1 (a * r ^ b)) ≤ μ (closedBall x r))
+    (ha : 0 < a) :
+    Tendsto (fun n : ℕ ↦ P {ω | 2 * (2 / a) ^ (1 / b) * (Real.log (n + 1) / n) ^ (1 / b) <
+      hausdorffDist (range fun i : Fin n ↦ X i ω) S}) atTop (𝓝 0) := by
+  have hlog : Tendsto (fun n : ℕ ↦ 2 * (Real.log (n + 1) / n)) atTop (𝓝 0) := by
+    simpa using (Real.tendsto_log_add_one_div_atTop.comp tendsto_natCast_atTop_atTop).const_mul 2
+  have hlevel {n : ℕ} (hn : n ≠ 0) :
+      2 * (2 / a) ^ (1 / b) * (Real.log (n + 1) / n) ^ (1 / b) =
+        2 * (2 * (Real.log (n + 1) / n) / a) ^ b⁻¹ := by
+    rw [one_div, mul_assoc, ← Real.mul_rpow (by positivity) (log_add_one_div_pos hn).le,
+      mul_div_right_comm]
+  rcases le_or_gt b 0 with hb | hb
+  · -- For `b ≤ 0` the level is eventually at least `1`.
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+      (tendsto_measure_hausdorffDist_gt_one hindep hX hμS hstd ha) (.of_forall fun _ ↦ zero_le) ?_
+    filter_upwards [hlog.eventually_le_const ha, eventually_ne_atTop 0] with n hn hn0
+    have hone : 1 ≤ (2 * (Real.log (n + 1) / n) / a) ^ b⁻¹ :=
+      Real.one_le_rpow_of_pos_of_le_one_of_nonpos
+        (div_pos (mul_pos two_pos (log_add_one_div_pos hn0)) ha)
+        ((div_le_one ha).2 hn) (inv_nonpos.2 hb)
+    have hle : 1 ≤ 2 * (2 / a) ^ (1 / b) * (Real.log (n + 1) / n) ^ (1 / b) := by
+      rw [hlevel hn0]
+      linarith
+    exact measure_mono fun ω ↦ hle.trans_lt
+  · have hlim : Tendsto (fun n : ℕ ↦ ENNReal.ofReal
+        ((1 + 2 ^ b) * (1 / ((n : ℝ) + 1)))) atTop (𝓝 0) := by
+      simpa using ENNReal.tendsto_ofReal
+        (tendsto_one_div_add_atTop_nhds_zero_nat.const_mul (1 + (2 : ℝ) ^ b))
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+      (.of_forall fun _ ↦ zero_le) ?_
+    filter_upwards [eventually_ne_atTop 0] with n hn0
+    have := log_add_one_div_pos hn0
+    exact (measure_hausdorffDist_range_gt_le hindep hX hμS hstd (by positivity) n).trans
+      (ENNReal.ofReal_le_ofReal (max_mul_exp_sampling_bound_le ha hb.ne' n (hlevel hn0)))
+
+/-- **Hausdorff estimation of a support under a local small-ball bound.** Let `X 0, X 1, …` be
+independent with common law `μ`, carried by a set `S`, and suppose that `μ (ball x r) ≥ c r^d` for
+every `x ∈ S` and `0 < r < r₀`, where `c, r₀ > 0`. Then the Hausdorff distance of
+`{X 0, …, X (n - 1)}` to `S`, divided by `(log (n + 1) / n)^{1/d}`, is bounded in probability. -/
+theorem isBoundedInProbabilityAlong_hausdorffDist (hindep : iIndepFun X P)
+    (hX : ∀ i, HasLaw (X i) μ P) (hμS : μ Sᶜ = 0) {c d r₀ : ℝ} (hc : 0 < c) (hr₀ : 0 < r₀)
+    (hball : ∀ x ∈ S, ∀ r ∈ Ioo 0 r₀, ENNReal.ofReal (c * r ^ d) ≤ μ (ball x r)) :
+    IsBoundedInProbabilityAlong (fun _ ↦ P) (fun (n : ℕ) ω ↦
+      hausdorffDist (range fun i : Fin n ↦ X i ω) S / (Real.log (n + 1) / n) ^ (1 / d)) atTop := by
+  have := isProbabilityMeasure_of_iIndepFun hindep hX
+  obtain ⟨a, ha, hstd⟩ := exists_pos_forall_min_one_le_measure_closedBall hμS hc hr₀ hball
+  refine isBoundedInProbabilityAlong_iff.2 fun ε hε ↦
+    ⟨2 * (2 / a) ^ (1 / d), by positivity, ?_⟩
+  filter_upwards [(tendsto_measure_hausdorffDist_gt hindep hX hμS hstd ha).eventually_le_const
+    (ENNReal.ofReal_pos.2 hε), eventually_ne_atTop 0] with n hn hn0
+  have hrate : 0 < (Real.log (n + 1) / n) ^ (1 / d) :=
+    Real.rpow_pos_of_pos (log_add_one_div_pos hn0) _
+  refine ENNReal.toReal_le_of_le_ofReal hε.le ((measure_mono fun ω hω ↦ ?_).trans hn)
+  rwa [mem_ofPred_eq, Real.norm_of_nonneg (div_nonneg hausdorffDist_nonneg hrate.le),
+    lt_div_iff₀ hrate] at hω
+
+end Sequence
 
 end TauCeti

@@ -149,18 +149,8 @@ theorem sum_vecMul_mulMatrix_smul_bideterminant (hν : ν.colLen 0 ≤ n)
       (∑ p, a p • bideterminant R μ
           ((YoungDiagram.colLen_le_of_rowLen_eq_add_left h 0).trans hν) (ssytFilling p)) *
         (∑ q, b q • bideterminant R μ'
-          ((YoungDiagram.colLen_le_of_rowLen_eq_add_right h 0).trans hν) (ssytFilling q)) := by
-  rw [Finset.sum_mul_sum]
-  calc _ = ∑ p : BoundedSSYT N μ × BoundedSSYT N μ', (a p.fst * b p.snd) •
-          ∑ U, mulMatrix R N h p U • bideterminant R ν hν (ssytFilling U) := by
-        simp_rw [Finset.smul_sum, smul_smul]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun U _ ↦ ?_
-        rw [← Finset.sum_smul]
-        simp only [vecMul, dotProduct]
-    _ = _ := by
-        simp_rw [← bideterminant_mul_bideterminant_eq_sum (R := R) h hν, ← smul_mul_smul_comm]
-        exact Fintype.sum_prod_type _
+          ((YoungDiagram.colLen_le_of_rowLen_eq_add_right h 0).trans hν) (ssytFilling q)) :=
+  Matrix.sum_vecMul_smul_eq_sum_smul_mul_sum_smul (bideterminant_mul_bideterminant_eq_sum h hν) a b
 
 /-- **Uniqueness of the multiplication matrix.** For any number `n ≥ ν.colLen 0` of columns of the
 matrix of variables, the multiplication matrix is the only matrix `A` with

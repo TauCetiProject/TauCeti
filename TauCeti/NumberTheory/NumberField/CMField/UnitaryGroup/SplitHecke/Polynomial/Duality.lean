@@ -24,6 +24,9 @@ under a ring endomorphism `σ` of `A`.
   `y`, `z` spherical at `w`, `B (P_w(x) y) z = B y (P_{conj w}(σ x) z)`. In eigenvalue form, with
   `Representation.HasSplitHeckePolynomialAt`: if `y` has Hecke polynomial `P` at `w`, `z` has
   Hecke polynomial `P'` at `conj w`, and `a ↦ a • B y z` is injective, then `P' = P.map σ`.
+* Hence, if a space `Y` of vectors spherical at `w` is stable under every `P_{conj w}(x)`, the
+  vectors spherical at `w` and orthogonal to `Y` are carried by every `P_w(x)` to vectors
+  orthogonal to `Y`.
 
 The semilinear transport of `T_{w,j}` and of Hecke polynomials of eigenvectors is
 `Representation.map_splitHeckeOperator_apply_semilinear` and
@@ -36,6 +39,8 @@ The semilinear transport of `T_{w,j}` and of Hecke polynomials of eigenvectors i
 * `Representation.glnHeckePolynomialOperator_splitHeckeOperator_adjoint`,
   `Representation.HasSplitHeckePolynomialAt.conjPlace_eq_map`: adjointness of the Hecke
   polynomials at `w` and `conj w` for an invariant pairing, and its eigenvalue form.
+* `Representation.glnHeckePolynomialOperator_splitHeckeOperator_orthogonal`: the Hecke polynomials
+  at `w` preserve orthogonality to a space stable under those at `conj w`.
 
 ## Attribution
 
@@ -43,7 +48,11 @@ Adapted and generalized from `New.map_heckePolyOp` and `New.heckePolyOp_adjoint`
 `grh/src/Lib/Weil/Unramified/SplitHecke.lean` of https://github.com/lsernau/grh-lean (Apache 2.0,
 Copyright 2026 Anthropic, PBC), stated over a commutative ring with
 `TauCeti.glnHeckePolynomialOperator` and, in eigenvalue form, with
-`Representation.HasSplitHeckePolynomialAt`.
+`Representation.HasSplitHeckePolynomialAt`. The orthogonality statement is adapted from
+`New.Selmer.orthogonal_mem_invtSubmodule_heckePolyOnForms` in
+`src/New/Congruences/FirstOrder/HeckeStrings.lean` of leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+descended from grh-lean), there for the forms of a descent pair.
 -/
 
 public section
@@ -129,6 +138,24 @@ theorem glnHeckePolynomialOperator_splitHeckeOperator_adjoint {Z : Type*} [AddCo
     LinearMap.map_smulₛₗ₂, map_smul, map_mul, map_pow, map_neg, map_one, map_natCast,
     HeightOneSpectrum.natCard_quotient_asIdeal_conjPlace,
     splitHeckeOperator_adjoint hw B _ hy hz hB]
+
+/-- **Orthogonality to a Hecke-stable space.** Let `B` be a pairing, `σ`-semilinear in the first
+variable and invariant under `ρ ∘ ι_w` and `ρ' ∘ ι_w`, and let `Y` be a space of vectors spherical
+at `w` stable under every Hecke polynomial `P_{conj w}(x)`. If `y` is spherical at `w` and
+orthogonal to `Y`, then so is `P_w(x) y` for every `x`. -/
+theorem glnHeckePolynomialOperator_splitHeckeOperator_orthogonal {Z : Type*} [AddCommMonoid Z]
+    [Module A Z] (B : W →ₛₗ[σ] W' →ₗ[A] Z)
+    (hB : ∀ (g : GL (Fin n) (w.adicCompletion E)) x y,
+      B (ρ (ofSplitPlace E (Fin n) w hw g) x) (ρ' (ofSplitPlace E (Fin n) w hw g) y) = B x y)
+    {hw' : w.conjPlace.conjPlace ≠ w.conjPlace} {Y : Submodule A W'}
+    (hY : Y ≤ ρ'.splitSphericalVectors w hw)
+    (hYP : ∀ x, ∀ z ∈ Y, glnHeckePolynomialOperator (Nat.card (𝓞 E ⧸ w.conjPlace.asIdeal) : A)
+      (fun j : Fin (n + 1) ↦ ρ'.splitHeckeOperator w.conjPlace hw' j) x z ∈ Y)
+    {y : W} (hy : y ∈ ρ.splitSphericalVectors w hw) (hyY : ∀ z ∈ Y, B y z = 0) (x : A) :
+    ∀ z ∈ Y, B (glnHeckePolynomialOperator (Nat.card (𝓞 E ⧸ w.asIdeal) : A)
+      (fun j : Fin (n + 1) ↦ ρ.splitHeckeOperator w hw j) x y) z = 0 := fun z hz ↦ by
+  rw [glnHeckePolynomialOperator_splitHeckeOperator_adjoint hw B hB (hw' := hw') hy (hY hz)]
+  exact hyY _ (hYP _ _ hz)
 
 end HeckePolynomialOperator
 

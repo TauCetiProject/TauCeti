@@ -32,6 +32,8 @@ spaces of affine groups, with the pointwise quotients.
   geometric point `Spec K ⟶ S` in the fppf topology on schemes over `S`.
 * `TauCeti.CommAlgCat.eq_top_of_mem_fppfTopology_of_isAlgClosed`: the same statement on the
   affine fppf site.
+* `AlgebraicGeometry.Scheme.Cover.exists_comp_eq_id_of_isAlgClosed`: some member of every fppf
+  cover of `Spec K` has a section.
 
 ## References
 
@@ -43,7 +45,7 @@ public section
 
 open CategoryTheory AlgebraicGeometry Opposite
 
-universe u
+universe v u
 
 namespace AlgebraicGeometry.Scheme
 
@@ -72,6 +74,16 @@ theorem eq_top_of_mem_fppfTopology_over_of_isAlgClosed {S : Scheme.{u}} (g : Spe
     (R : Sieve (Over.mk g)) (hR : R ∈ (fppfTopology.over S) (Over.mk g)) : R = ⊤ :=
   (fppfTopology.forall_mem_over_eq_top_iff (Over.mk g)).2
     (eq_top_of_mem_fppfTopology_of_isAlgClosed K) R hR
+
+variable {K} in
+/-- **Fppf covers of an algebraically closed field split, cover form.** Some member of every
+fppf cover of `Spec K` has a section. -/
+theorem Cover.exists_comp_eq_id_of_isAlgClosed (𝒰 : Cover.{v} fppfPrecoverage (Spec (.of K))) :
+    ∃ (i : 𝒰.I₀) (s : Spec (.of K) ⟶ 𝒰.X i), s ≫ 𝒰.f i = 𝟙 _ := by
+  obtain ⟨_, s, _, ⟨i⟩, hs⟩ := Sieve.id_mem_iff_eq_top.mpr
+    (eq_top_of_mem_fppfTopology_of_isAlgClosed K (Sieve.generate 𝒰.presieve₀)
+      (Precoverage.generate_mem_toGrothendieck 𝒰.mem₀))
+  exact ⟨i, s, hs⟩
 
 end AlgebraicGeometry.Scheme
 

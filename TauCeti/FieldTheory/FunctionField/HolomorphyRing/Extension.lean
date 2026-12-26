@@ -28,7 +28,8 @@ function of `𝒪'_P` is regular are exactly the places over `P`, and likewise o
 
 * `TauCeti.coe_holomorphyRing_setOf_restrict_mem` and
   `TauCeti.mem_holomorphyRing_setOf_restrict_mem_iff_isIntegral`: the holomorphy ring of the
-  places lying over `S` is the integral closure of `𝒪_S` in `F'`, in set and membership form.
+  places lying over `S` is the integral closure of `𝒪_S` in `F'`, in set and membership form;
+  `TauCeti.integralClosureHolomorphyRingEquiv` is the resulting ring isomorphism.
 * `TauCeti.coe_integralClosure_integers_subset_integers_iff`: the places of `F' / k'` at which
   every function of `𝒪'_P` is regular are exactly the places over `P`, so `𝒪'_P` remembers the
   fibre; `TauCeti.coe_integralClosure_holomorphyRing_subset_integers_iff` is the version over a
@@ -108,6 +109,35 @@ theorem coe_holomorphyRing_setOf_restrict_mem (hF : IsFunctionField k F)
     (holomorphyRing {P' : Place k' F' | P'.restrict k F ∈ S} : Set F') =
       integralClosure ↥(holomorphyRing S) F' :=
   Set.ext fun _ ↦ mem_holomorphyRing_setOf_restrict_mem_iff_isIntegral hF hF'
+
+/-- **The integral closure of a holomorphy ring**, as a ring: the integral closure of `𝒪_S` in
+`F'` is isomorphic to the holomorphy ring of the places of `F' / k'` lying over `S`, as the two
+subrings of `F'` have the same elements (`TauCeti.coe_holomorphyRing_setOf_restrict_mem`). The
+isomorphism is the identity on the underlying elements of `F'`. -/
+noncomputable def integralClosureHolomorphyRingEquiv (hF : IsFunctionField k F)
+    (hF' : IsFunctionField k' F') (S : Set (Place k F)) :
+    integralClosure ↥(holomorphyRing S) F' ≃+*
+      holomorphyRing {P' : Place k' F' | P'.restrict k F ∈ S} :=
+  RingEquiv.subringCongr (s := (integralClosure ↥(holomorphyRing S) F').toSubring)
+    (t := (holomorphyRing {P' : Place k' F' | P'.restrict k F ∈ S}).toSubring)
+    (SetLike.coe_injective (coe_holomorphyRing_setOf_restrict_mem hF hF' S).symm)
+
+/-- `TauCeti.integralClosureHolomorphyRingEquiv` is the identity on elements of `F'`. -/
+@[simp]
+theorem coe_integralClosureHolomorphyRingEquiv_apply (hF : IsFunctionField k F)
+    (hF' : IsFunctionField k' F') (S : Set (Place k F))
+    (x : integralClosure ↥(holomorphyRing S) F') :
+    (integralClosureHolomorphyRingEquiv hF hF' S x : F') = x :=
+  (rfl)
+
+/-- The inverse of `TauCeti.integralClosureHolomorphyRingEquiv` is the identity on elements of
+`F'`. -/
+@[simp]
+theorem coe_integralClosureHolomorphyRingEquiv_symm_apply (hF : IsFunctionField k F)
+    (hF' : IsFunctionField k' F') (S : Set (Place k F))
+    (x : holomorphyRing {P' : Place k' F' | P'.restrict k F ∈ S}) :
+    ((integralClosureHolomorphyRingEquiv hF hF' S).symm x : F') = x :=
+  (rfl)
 
 /-! ### Recovering the fibre from the integral closure -/
 

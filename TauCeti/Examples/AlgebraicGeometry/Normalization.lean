@@ -40,7 +40,7 @@ example [IsLocallyNoetherian Y] (hdim : topologicalKrullDim Y ≤ 1)
     IsRegular (Spec.map (CommRingCat.ofHom (algebraMap Y.functionField L)) ≫
       Y.fromSpecStalk (genericPoint Y)).normalization :=
   have := isFinite_fromNormalization_of_isJapanese L hY
-  isRegular_normalization_of_field hdim _
+  isRegular_normalization hdim _
 
 -- Resolution of curves in the function field: the normalization is regular and a modification.
 example [IsLocallyNoetherian Y] (hdim : topologicalKrullDim Y ≤ 1)

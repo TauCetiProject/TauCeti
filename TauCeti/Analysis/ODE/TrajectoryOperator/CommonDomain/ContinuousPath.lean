@@ -13,7 +13,7 @@ import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.Neg
 import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.Shift
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.IndexLocalization
-import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.ShiftPath
+import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.Shift.Path
 import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.Order.Filter.AtTopBot.Prod

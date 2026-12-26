@@ -11,10 +11,10 @@ import Mathlib.Analysis.Calculus.Deriv.Shift
 /-!
 # Weak derivatives of absolutely continuous curves
 
-An interval integrable almost-everywhere derivative of an absolutely continuous curve in a real
-Banach space is its weak derivative on the open interval
+The almost-everywhere derivative of an absolutely continuous curve in a real Banach space, if it
+exists, is its weak derivative on the open interval
 (`AbsolutelyContinuousOnInterval.hasWeakLineDerivOn_of_ae_hasDerivAt`). In a finite-dimensional
-space the classical derivative always qualifies
+space the classical derivative always exists almost everywhere
 (`AbsolutelyContinuousOnInterval.hasWeakLineDerivOn`), and so it does in a space with the
 Radon–Nikodým property, see
 `AbsolutelyContinuousOnInterval.hasWeakLineDerivOn_of_hasRNP`. Together with the
@@ -50,10 +50,10 @@ section Banach
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {a b : ℝ}
   {f V : ℝ → F}
 
-/-- An interval integrable almost-everywhere derivative `V` of an absolutely continuous curve in a
-real Banach space is its weak derivative on the open interval. -/
+/-- The almost-everywhere derivative `V` of an absolutely continuous curve in a real Banach space is
+its weak derivative on the open interval. -/
 theorem hasWeakLineDerivOn_of_ae_hasDerivAt (hf : AbsolutelyContinuousOnInterval f a b)
-    (hV : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt f (V t) t) (hVi : IntervalIntegrable V volume a b) :
+    (hV : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt f (V t) t) :
     TauCeti.HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ f V 1 := by
   rcases le_or_gt b a with hba | hab
   · have h0 : volume.restrict (Ioo a b) = 0 := by simp [Ioo_eq_empty_of_le hba]
@@ -62,7 +62,8 @@ theorem hasWeakLineDerivOn_of_ae_hasDerivAt (hf : AbsolutelyContinuousOnInterval
   have h := (TauCeti.hasWeakLineDerivOn_const
     (μ := volume) (Ω := ⟨Ioo a b, isOpen_Ioo⟩) (v := 1) (f a)).add
       (TauCeti.hasWeakLineDerivOn_intervalIntegral_left
-        ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).1 hVi))
+        ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).1
+          (hf.intervalIntegrable_of_ae_hasDerivAt hV)))
   refine (h.congr_ae ?_).congr_ae_deriv (EventuallyEq.of_eq (zero_add _))
   apply (ae_restrict_iff' measurableSet_Ioo).2
   exact Eventually.of_forall fun t ht ↦ by
@@ -74,8 +75,7 @@ theorem hasWeakLineDerivOn_of_ae_hasDerivAt (hf : AbsolutelyContinuousOnInterval
     have hVt : ∀ᵐ s, s ∈ uIoc a t → HasDerivAt f (V s) s := by
       filter_upwards [hV] with s hs hmem using hs (hsub' hmem)
     simp only [Pi.add_apply]
-    rw [(hf.mono hsub).integral_eq_sub_of_ae_hasDerivAt_of_intervalIntegrable hVt
-      (hVi.mono_set hsub)]
+    rw [(hf.mono hsub).integral_eq_sub_of_ae_hasDerivAt hVt]
     exact add_sub_cancel _ _
 
 end Banach
@@ -88,7 +88,8 @@ weak derivative on the open interval. No integrability hypothesis beyond absolut
 is needed. -/
 theorem hasWeakLineDerivOn (hf : AbsolutelyContinuousOnInterval f a b) :
     TauCeti.HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ f (deriv f) 1 := by
-  refine hf.hasWeakLineDerivOn_of_ae_hasDerivAt ?_ hf.intervalIntegrable_deriv_of_finiteDimensional
+  have := FiniteDimensional.completeSpace ℝ F
+  refine hf.hasWeakLineDerivOn_of_ae_hasDerivAt ?_
   filter_upwards [hf.boundedVariationOn.ae_differentiableAt_of_mem_uIcc] with t ht hmem
   exact (ht (uIoc_subset_uIcc hmem)).hasDerivAt
 

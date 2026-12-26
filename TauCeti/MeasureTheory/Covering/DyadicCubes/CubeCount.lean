@@ -1,0 +1,115 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.Covering.DyadicCubes.Basic
+public import TauCeti.MeasureTheory.Measure.Doubling
+
+/-!
+# Cubes of a dyadic system meeting a ball
+
+Let `𝒟` be a dyadic system on a pseudometric measurable space `X`, and let `ν` be a locally
+finite measure that is positive on nonempty open sets and doubling. For a ball `B(x, r)` and a
+level `k`, the level-`k` cubes meeting `B(x, r)` are pairwise disjoint and lie in a ball about
+`x`, and each contains a ball of radius `c₀ δ ^ k`.
+
+When `r ≤ δ ^ k`, the number of level-`k` cubes meeting `B(x, r)` is bounded by a constant `N(D)`
+depending only on `D`, `c₀` and `C₀`. This is what lets a sum over the cubes meeting a ball be
+controlled by a fixed number of terms.
+
+## Main results
+
+* `TauCeti.DyadicSystem.encard_setOfPred_cube_inter_ball_nonempty_le`: their number is at most
+  `D (1 + 4 (r + C₀ δ ^ k) / (c₀ δ ^ k)) ^ (log₂ D)`.
+* `TauCeti.DyadicSystem.finite_setOfPred_cube_inter_ball_nonempty`: only finitely many level-`k`
+  cubes meet `B(x, r)`.
+* `TauCeti.DyadicSystem.encard_setOfPred_cube_inter_ball_nonempty_le_of_le`: when `r ≤ δ ^ k`,
+  their number is at most `D (1 + 4 (1 + C₀) / c₀) ^ (log₂ D)`.
+
+## References
+
+* M. Christ, *A `T(b)` theorem with remarks on analytic capacity and the Cauchy integral*,
+  Colloq. Math. 60/61 (1990), 601–628.
+-/
+
+public section
+
+open MeasureTheory Metric Set
+open scoped ENNReal NNReal
+
+namespace TauCeti.DyadicSystem
+
+variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X}
+variable (𝒟 : DyadicSystem X μ) {D : ℝ≥0}
+
+/-- **Bounded number of cubes meeting a ball.** Let `𝒟` be a dyadic system and `ν` a locally
+finite measure that is positive on nonempty open sets and doubling with constant `D`. Then the
+number of level-`k` cubes meeting the ball `B(x, r)` is at most
+`D (1 + 4 (r + C₀ δ ^ k) / (c₀ δ ^ k)) ^ (log₂ D)`. -/
+theorem encard_setOfPred_cube_inter_ball_nonempty_le
+    {ν : Measure X} [IsLocallyFiniteMeasure ν] [ν.IsOpenPosMeasure] (hD : IsDoubling ν D)
+    (x : X) (r : ℝ) (k : ℤ) :
+    {z : 𝒟.centers k | (𝒟.cube k z ∩ ball x r).Nonempty}.encard ≤
+      ENNReal.ofReal ((D : ℝ) *
+        (1 + 4 * (r + 𝒟.C₀ * 𝒟.δ ^ k) / (𝒟.c₀ * 𝒟.δ ^ k)) ^ Real.logb 2 D) := by
+  set S := {z : 𝒟.centers k | (𝒟.cube k z ∩ ball x r).Nonempty}
+  rcases S.eq_empty_or_nonempty with hS | ⟨z₀, hz₀⟩
+  · simp [hS]
+  set R := r + 𝒟.C₀ * 𝒟.δ ^ k
+  set ρ := 𝒟.c₀ * 𝒟.δ ^ k
+  have hρ : 0 < ρ := mul_pos 𝒟.c₀_pos (𝒟.δ_zpow_pos k)
+  obtain ⟨y, -, hy⟩ := hz₀
+  have hr : 0 < r := dist_nonneg.trans_lt (mem_ball.1 hy)
+  have hR : 0 ≤ R :=
+    add_nonneg hr.le (mul_pos 𝒟.C₀_pos (𝒟.δ_zpow_pos k)).le
+  -- Each cube indexed by `S` lies in the ball of radius `ρ + 3 R` about `x`.
+  have hcube : ∀ z ∈ S, 𝒟.cube k z ⊆ ball x (ρ + 3 * R) := by
+    intro z hz
+    refine (𝒟.cube_subset_ball_of_inter_ball_nonempty hz).trans (ball_subset_ball ?_)
+    have hC : 0 < 𝒟.C₀ * 𝒟.δ ^ k := mul_pos 𝒟.C₀_pos (𝒟.δ_zpow_pos k)
+    linarith
+  -- The cubes indexed by `S` are disjoint and lie in the ball of radius `ρ + 3 R` about `x`.
+  have hratio : (ρ + 3 * R + R) / ρ = 1 + 4 * R / ρ := by field_simp; ring
+  have h := hD.encard_le_of_ball_subset_of_subset_ball (f := fun z : 𝒟.centers k ↦ z.val)
+    (E := 𝒟.cube k) (S := S) (A := ρ + 3 * R) hρ (by linarith)
+    ((𝒟.pairwiseDisjoint_cube k).set_pairwise S) (fun z _ ↦ 𝒟.measurableSet_cube k z)
+    (fun z _ ↦ 𝒟.ball_subset_cube k z)
+    hcube
+    (fun _ hz ↦ 𝒟.mem_closedBall_of_cube_inter_ball_nonempty hz)
+  rwa [hratio] at h
+
+/-- **Finitely many cubes meet a ball.** Let `𝒟` be a dyadic system and `ν` a locally finite
+measure that is positive on nonempty open sets and doubling. Then only finitely many level-`k`
+cubes meet the ball `B(x, r)`. -/
+theorem finite_setOfPred_cube_inter_ball_nonempty
+    {ν : Measure X} [IsLocallyFiniteMeasure ν] [ν.IsOpenPosMeasure] (hD : IsDoubling ν D)
+    (x : X) (r : ℝ) (k : ℤ) :
+    {z : 𝒟.centers k | (𝒟.cube k z ∩ ball x r).Nonempty}.Finite :=
+  encard_lt_top_iff.1 <| ENat.toENNReal_lt_top.1 <|
+    (𝒟.encard_setOfPred_cube_inter_ball_nonempty_le hD x r k).trans_lt ENNReal.ofReal_lt_top
+
+/-- **Uniform bound on the number of cubes meeting a ball.** Let `𝒟` be a dyadic system and
+`ν` a locally finite measure that is positive on nonempty open sets and doubling with constant
+`D`. If `r ≤ δ ^ k`, then the number of level-`k` cubes meeting the ball `B(x, r)` is at most
+`D (1 + 4 (1 + C₀) / c₀) ^ (log₂ D)`. -/
+theorem encard_setOfPred_cube_inter_ball_nonempty_le_of_le
+    {ν : Measure X} [IsLocallyFiniteMeasure ν] [ν.IsOpenPosMeasure] (hD : IsDoubling ν D)
+    (x : X) (r : ℝ) (k : ℤ) (hr : r ≤ 𝒟.δ ^ k) :
+    {z : 𝒟.centers k | (𝒟.cube k z ∩ ball x r).Nonempty}.encard ≤
+      ENNReal.ofReal ((D : ℝ) * (1 + 4 * (1 + 𝒟.C₀) / 𝒟.c₀) ^ Real.logb 2 D) := by
+  have hδk : 0 < 𝒟.δ ^ k := 𝒟.δ_zpow_pos k
+  have hratio : (𝒟.δ ^ k + 𝒟.C₀ * 𝒟.δ ^ k) / (𝒟.c₀ * 𝒟.δ ^ k) = (1 + 𝒟.C₀) / 𝒟.c₀ := by
+    rw [show 𝒟.δ ^ k + 𝒟.C₀ * 𝒟.δ ^ k = (1 + 𝒟.C₀) * 𝒟.δ ^ k by ring,
+      mul_div_mul_right _ _ hδk.ne']
+  have hsub : {z : 𝒟.centers k | (𝒟.cube k z ∩ ball x r).Nonempty} ⊆
+      {z : 𝒟.centers k | (𝒟.cube k z ∩ ball x (𝒟.δ ^ k)).Nonempty} := by
+    rintro z ⟨y, hyc, hyb⟩
+    exact ⟨y, hyc, ball_subset_ball hr hyb⟩
+  have h := 𝒟.encard_setOfPred_cube_inter_ball_nonempty_le hD x (𝒟.δ ^ k) k
+  rw [mul_div_assoc, hratio, ← mul_div_assoc] at h
+  exact (ENat.toENNReal_mono (encard_le_encard hsub)).trans h
+
+end TauCeti.DyadicSystem

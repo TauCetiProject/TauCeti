@@ -8,11 +8,11 @@ module
 public import Mathlib.CategoryTheory.Sites.Subsheaf
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Prestack
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.PullHom
-public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Separated
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Fpqc
 public import TauCeti.AlgebraicGeometry.Sites.Big.GmGrp
 public import TauCeti.CategoryTheory.Sites.Descent.LocalIsomorphisms
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.Basic
@@ -27,8 +27,8 @@ site `Over S` whose sections over an `S`-scheme `h : T ⟶ S` are the isomorphis
 in Mathlib's presheaf of morphisms `Pseudofunctor.presheafHom 𝒪_S M` of the pullback
 pseudofunctor of modules (`CategoryTheory.Pseudofunctor.isomSubfunctor`). For quasi-coherent `M`
 it is a sheaf for every topology `J` coarser than the fpqc topology: the presheaf of morphisms is
-the sheaf `T ↦ Γ(T, h^* M)` (Stacks, Lemma 35.8.1), and being an isomorphism of quasi-coherent
-modules is fpqc local (`AlgebraicGeometry.Scheme.Modules.Hom.isIso_of_fpqc`).
+the sheaf `T ↦ Γ(T, h^* M)` (Stacks, Lemma 35.8.1), and being an isomorphism of modules is fpqc
+local (`AlgebraicGeometry.Scheme.Modules.Hom.isIso_of_fpqc`).
 
 The units `Γ(T, 𝒪_T)ˣ`, the sections of the sheaf of groups `𝔾_m`
 (`AlgebraicGeometry.Scheme.GmGrp`), act on the frames by `g • φ = φ ∘ g⁻¹`, where a unit acts on
@@ -113,24 +113,23 @@ variable {S : Scheme.{u}} {J : GrothendieckTopology Scheme.{u}}
 variable (M : S.Modules)
 
 variable {M} in
-/-- Being an isomorphism of quasi-coherent modules on the big site is local for every topology
+/-- Being an isomorphism of modules on the big site is local for every topology
 coarser than the fpqc topology: a morphism `h^* N ⟶ h^* M` whose restrictions along a covering
 sieve are isomorphisms is an isomorphism. -/
-lemma isIso_of_mem_sieveOfSection {N : S.Modules} [N.IsQuasicoherent] [M.IsQuasicoherent]
-    (hJ : J ≤ fpqcTopology) {T : Over S} (e : (modulesPseudofunctor.presheafHom N M).obj (op T))
+lemma isIso_of_mem_sieveOfSection {N : S.Modules} (hJ : J ≤ fpqcTopology) {T : Over S}
+    (e : (modulesPseudofunctor.presheafHom N M).obj (op T))
     (he : (modulesPseudofunctor.isomSubfunctor N M).sieveOfSection e ∈ (J.over S) T) :
     IsIso e := by
   rw [GrothendieckTopology.mem_over_iff] at he
   let R := Sieve.overEquiv T ((modulesPseudofunctor.isomSubfunctor N M).sieveOfSection e)
-  refine Hom.isIso_of_fpqc (M := (pullback T.hom).obj N)
-    (N := (pullback T.hom).obj M) e (X := fun i : Σ Y : Scheme.{u}, {g : Y ⟶ T.left // R g} ↦ i.1)
-    (fun i ↦ i.2.val) (fpqcTopology.superset_covering (fun Y g hg ↦ ?_) (hJ _ he)) fun i ↦ ?_
-  · exact Sieve.ofArrows_mk _ _ (⟨Y, ⟨g, hg⟩⟩ : Σ Y : Scheme.{u}, {g : Y ⟶ T.left // R g})
-  · have hi : IsIso (pullHom (F := modulesPseudofunctor) e i.2.val (i.2.val ≫ T.hom)
-        (i.2.val ≫ T.hom) rfl rfl) :=
-      (Pseudofunctor.mem_isomSubfunctor_obj_iff _ _).mp
-        ((Sieve.overEquiv_iff _ i.2.val).mp i.2.property)
-    exact (isIso_pullHom_iff e i.2.val _ _ rfl rfl).mp hi
+  refine Hom.isIso_of_fpqc (M := (pullback T.hom).obj N) (N := (pullback T.hom).obj M) e
+    (fun i : R.arrows.category ↦ i.obj.hom) (by rw [Sieve.ofArrows_category]; exact hJ _ he)
+    fun i ↦ ?_
+  have hi : IsIso (pullHom (F := modulesPseudofunctor) e i.obj.hom (i.obj.hom ≫ T.hom)
+      (i.obj.hom ≫ T.hom) rfl rfl) :=
+    (Pseudofunctor.mem_isomSubfunctor_obj_iff _ _).mp
+      ((Sieve.overEquiv_iff _ i.obj.hom).mp i.property)
+  exact (isIso_pullHom_iff e i.obj.hom _ _ rfl rfl).mp hi
 
 /-- **The frames of a quasi-coherent module form a sheaf.** For a quasi-coherent `𝒪_S`-module `M`,
 the presheaf of isomorphisms `h^* 𝒪_S ≅ h^* M` is a sheaf for every topology coarser than the fpqc
@@ -216,6 +215,16 @@ lemma frameSheafObjEquiv_map_hom {T T' : Over S} (f : T ⟶ T')
         (f₂ := T'.hom) (frameSheafObjEquiv M T' e).hom f.left T.hom T.hom (Over.w f) (Over.w f) :=
   modulesPseudofunctor.isomSubfunctorObjEquiv_map_hom _ _ f e
 
+/-- The identity frames of the structure sheaf are compatible with restriction. -/
+lemma frameSheaf_map_frameSheafObjEquiv_symm_refl {T T' : (Over S)ᵒᵖ} (f : T ⟶ T') :
+    (frameSheaf (𝟙_ S.Modules) hJ).obj.map f
+        ((frameSheafObjEquiv (𝟙_ S.Modules) T.unop).symm (Iso.refl _)) =
+      (frameSheafObjEquiv (𝟙_ S.Modules) T'.unop).symm (Iso.refl _) := by
+  refine (frameSheafObjEquiv (𝟙_ S.Modules) T'.unop).injective (Iso.ext ?_)
+  refine (frameSheafObjEquiv_map_hom (𝟙_ S.Modules) f.unop _).trans ?_
+  rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+  exact Pseudofunctor.pullHom_id_self _ _ _ _
+
 /-- The action of `𝔾_m` on frames commutes with restriction. -/
 lemma frameSheaf_map_smul {T T' : Over S} (f : T ⟶ T') (g : (GmGrp S J hJ).obj.obj (op T'))
     (e : (frameSheaf M hJ).obj.obj (op T')) :
@@ -278,6 +287,13 @@ lemma frameSheafObjEquiv_frameMapOfIso (ι : M ≅ N) (T : Over S)
     frameSheafObjEquiv N T (frameMapOfIso ι T e) =
       frameSheafObjEquiv M T e ≪≫ (pullback T.hom).mapIso ι :=
   Equiv.apply_symm_apply _ _
+
+/-- The identity isomorphism induces the identity map on frames. -/
+@[simp]
+lemma frameMapOfIso_refl (T : Over S) (e : (frameSheaf M hJ).obj.obj (op T)) :
+    frameMapOfIso (Iso.refl M) T e = e := by
+  refine (frameSheafObjEquiv M T).injective ?_
+  rw [frameSheafObjEquiv_frameMapOfIso, Functor.mapIso_refl, Iso.trans_refl]
 
 /-- The map of frames induced by an isomorphism commutes with restriction. -/
 lemma frameSheaf_map_frameMapOfIso (ι : M ≅ N) {T T' : Over S} (f : T ⟶ T')
@@ -442,12 +458,9 @@ global frame. -/
 @[simp]
 lemma mk_frameTorsor_tensorUnit :
     Sheaf.NonabelianH1.mk (frameTorsor (𝟙_ S.Modules) hJ hZ) = 1 := by
-  refine (Sheaf.NonabelianH1.mk_eq_one_iff _).2
-    ⟨fun T ↦ (frameSheafObjEquiv (hJ := hJ) _ T.unop).symm (Iso.refl _), fun {T T'} f ↦ ?_⟩
-  refine (frameSheafObjEquiv (hJ := hJ) _ T'.unop).injective (Iso.ext ?_)
-  refine (frameSheafObjEquiv_map_hom (hJ := hJ) _ f.unop _).trans ?_
-  rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-  exact Pseudofunctor.pullHom_id_self _ _ _ _
+  exact (Sheaf.NonabelianH1.mk_eq_one_iff _).2
+    ⟨fun T ↦ (frameSheafObjEquiv (hJ := hJ) _ T.unop).symm (Iso.refl _),
+      fun f ↦ frameSheaf_map_frameSheafObjEquiv_symm_refl f⟩
 
 variable {M} [isInvertible S M]
 
@@ -545,7 +558,7 @@ theorem exists_invertibleSheaf_nonempty_iso_frameTorsor :
   let φ (i : {T : Over S // Nonempty (P.sheaf.obj.obj (op T))}) :
       (frameSheaf N hJ).obj.obj (op i.val) :=
     (frameSheafObjEquiv N i.val).symm
-      ((CategoryTheory.ObjectProperty.ι _).mapIso (Pseudofunctor.DescentData.isoApp e i)).symm
+      (qcohPullbackIsoOfToDescentDataIso e i).symm
   refine (Sheaf.Torsor.exists_hom_app_eq_of_sdiv_eq (Q := frameTorsor N hJ hZ)
     P.coversTop (fun i ↦ i.property.some) φ fun Z i j a b ↦ ?_).elim
     fun α _ ↦ ⟨⟨N, hM⟩, ⟨asIso α⟩⟩
@@ -557,16 +570,10 @@ theorem exists_invertibleSheaf_nonempty_iso_frameTorsor :
       (Over.homMk a.left (by simp)) rfl rfl).symm
   rw [hc] at key
   have hφ (k : {T : Over S // Nonempty (P.sheaf.obj.obj (op T))}) :
-      (frameSheafObjEquiv (hJ := hJ) N k.val (φ k)).hom = (e.inv.hom k).hom := by
-    refine (congrArg Iso.hom (Equiv.apply_symm_apply _ _)).trans ?_
-    rw [Iso.symm_hom]
-    -- The goal is now `(ι.mapIso (isoApp e k)).inv = (e.inv.hom k).hom`, whose left side is
-    -- `(isoApp e k).inv.hom` by `Functor.mapIso_inv` and `ObjectProperty.ι_map` (both `rfl`).
-    -- These cannot be rewritten with `rw`: the type of `e` applies `toDescentData` to objects of
-    -- `QuasicoherentSheaf S`, which are objects of `qcohPseudofunctor.obj ⟨op S⟩` only after
-    -- unfolding, so the rewritten target is not type-correct at the transparency `rw` checks.
-    -- We therefore close it with `isoApp_inv`, up to these definitional unfoldings.
-    exact congrArg InducedCategory.Hom.hom (Pseudofunctor.DescentData.isoApp_inv e k)
+      (frameSheafObjEquiv (hJ := hJ) N k.val (φ k)).hom = (e.inv.hom k).hom :=
+    -- `φ k` comes from the inverse of the comparison, whose `hom` is its `inv` (`Iso.symm_hom`).
+    (congrArg Iso.hom (Equiv.apply_symm_apply _ _)).trans
+      (qcohPullbackIsoOfToDescentDataIso_inv e k)
   calc P.sdiv _ _ = GmGrpObjEquiv Z (torsorUnit P b a) := by
         rw [torsorUnit, MulEquiv.apply_symm_apply]
     _ = _ := by

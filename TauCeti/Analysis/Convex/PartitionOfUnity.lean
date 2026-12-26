@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Topology.MetricSpace.PartitionOfUnity
 
 /-!
 # Uniform approximation by finite partitions of unity
@@ -25,11 +26,14 @@ For scalar-valued families this gives `ContinuousMap.exists_partitionOfUnity_nor
 a uniform approximation of finitely many functions in `C(X, 𝕜)` by combinations of the
 partition functions, and `PartitionOfUnity.norm_sum_smul_le_one` bounds the uniform norm of such
 combinations with coefficients of norm at most one.
+
+On a compact metrizable space, `ContinuousMap.exists_tendsto_sum_smul_eval` gives one sequence of
+finite partitions along which every continuous map is the uniform limit of these combinations.
 -/
 
 public section
 
-open Set Metric
+open Set Metric Filter Topology
 
 namespace ContinuousMap
 
@@ -89,6 +93,37 @@ theorem exists_partitionOfUnity_norm_sum_smul_sub_le {𝕜 ι : Type*} [RCLike �
   simpa only [sub_apply, FunLike.coe_sum, FunLike.coe_smul,
     ContinuousMap.coe_mk, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, ContinuousMap.pi_eval,
     finsum_eq_sum_of_fintype, Pi.sub_apply, RCLike.real_smul_eq_coe_mul, mul_comm] using hx
+
+/-- On a compact metrizable space, a continuous map is the uniform limit of the combinations
+`∑ i : J n, ρ n i • x i` of its values on finite sets `J n`; the coefficient functions `ρ n i` are
+the same for all maps. -/
+theorem exists_tendsto_sum_smul_eval (K F : Type*) [TopologicalSpace K]
+    [CompactSpace K] [TopologicalSpace.MetrizableSpace K] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] :
+    ∃ (J : ℕ → Finset K) (ρ : ∀ n, J n → C(K, ℝ)), ∀ x : C(K, F),
+      Tendsto (fun n ↦ ∑ i : J n, ρ n i • const K (x i)) atTop (𝓝 x) := by
+  let _ : MetricSpace K := TopologicalSpace.metrizableSpaceMetric K
+  have key (n : ℕ) : ∃ (J : Finset K) (ρ : PartitionOfUnity J K), ∀ i t, ρ i t ≠ 0 →
+      dist (i : K) t < 1 / (n + 1 : ℝ) := by
+    obtain ⟨J, -, hJ⟩ := (isCompact_univ (X := K)).elim_nhds_subcover
+      (fun t ↦ ball t (1 / (n + 1 : ℝ))) fun t _ ↦ ball_mem_nhds t (by positivity)
+    obtain ⟨ρ, hρ⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ
+      (fun i : J ↦ ball (i : K) (1 / (n + 1 : ℝ))) (fun _ ↦ isOpen_ball)
+      (by simpa only [iUnion_subtype] using hJ)
+    refine ⟨J, ρ, fun i t ht ↦ ?_⟩
+    rw [dist_comm]
+    exact hρ i (subset_closure ht)
+  choose J ρ hρ using key
+  refine ⟨J, fun n i ↦ ρ n i, fun x ↦ tendsto_atTop.2 fun ε hε ↦ ?_⟩
+  obtain ⟨δ, hδ, hx⟩ := uniformContinuous_iff.1
+    (CompactSpace.uniformContinuous_of_continuous x.continuous) (ε / 2) (half_pos hε)
+  obtain ⟨N, hN⟩ := exists_nat_one_div_lt hδ
+  refine ⟨N, fun n hn ↦ (dist_le (half_pos hε).le).2 (fun t ↦ ?_) |>.trans_lt
+    (half_lt_self hε)⟩
+  have hmem := (ρ n).finsum_smul_mem_convex (g := fun i _ ↦ x i) (mem_univ t)
+    (fun i hi ↦ mem_closedBall.2 (hx ((hρ n i t hi).trans
+      ((Nat.one_div_le_one_div hn).trans_lt hN))).le) (convex_closedBall (x t) (ε / 2))
+  simpa [finsum_eq_sum_of_fintype] using hmem
 
 end ContinuousMap
 

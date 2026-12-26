@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.IntegralLattice.AntipodalPairs.ModTwo
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.Minimum
 import TauCeti.LinearAlgebra.IntegralLattice.Isometry.ModTwo
+import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.ModTwo
 
 /-!
 # The coordinate frame of the Leech lattice
@@ -120,6 +121,13 @@ theorem mk_leechFrameVector (i : Fin 24) :
 theorem leechFrameClass_mem_normClassesModTwo :
     leechFrameClass ∈ leechLattice.normClassesModTwo 8 :=
   leechLattice.mk_mem_normClassesModTwo (mem_vectorsOfNorm.mpr (norm_leechFrameVector 0))
+
+/-- **The frame class is not zero**: a vector of norm `8` of the Leech lattice is not in `2Λ`,
+because the nonzero vectors of `2Λ` have norm at least `16`. -/
+@[simp]
+theorem leechFrameClass_ne_zero : leechFrameClass ≠ 0 := fun h ↦
+  zero_notMem_normClassesModTwo_leechLattice (by norm_num) (by norm_num)
+    (h ▸ leechFrameClass_mem_normClassesModTwo)
 
 /-- **The coordinate frame.** The vectors of norm `8` of the Leech lattice that represent the
 frame class are exactly the forty-eight vectors `±4 eᵢ`. -/

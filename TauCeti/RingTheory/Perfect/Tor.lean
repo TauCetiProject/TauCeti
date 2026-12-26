@@ -160,7 +160,7 @@ end Quotient
 /-- **Tor independence of perfect rings.** For perfect algebras `B` and `C` over a perfect ring `A`
 of prime characteristic `p`, `Tor_{n+1}^A(B, C) = 0`. -/
 theorem isZero_Tor_succ_of_perfectRing (B C : Type u) [CommRing B] [CommRing C] [Algebra A B]
-    [Algebra A C] [ExpChar B p] [PerfectRing B p] [ExpChar C p] [PerfectRing C p] (n : ℕ) :
+    [Algebra A C] [ExpChar B p] [PerfectRing B p] [PerfectRing C p] (n : ℕ) :
     IsZero (((Tor (ModuleCat.{u} A) (n + 1)).obj (ModuleCat.of A B)).obj (ModuleCat.of A C)) := by
   have hp := (Fact.out : p.Prime)
   have : CharP A p := (expChar_prime_iff (R := A) hp).1 inferInstance

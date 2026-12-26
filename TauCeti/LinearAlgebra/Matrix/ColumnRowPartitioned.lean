@@ -61,6 +61,15 @@ a combination of the gradients of the equations.
   a Gram matrix of `(F | p)` with an added block has a unit determinant.
 * `Matrix.mulVec_surjective_fromRows_replicateRow_iff`: if `A` has full row rank, the matrix
   `(A; r)` has full row rank exactly when `r` is not of the form `c ᵥ* A`.
+* `Matrix.det_submatrix_fromRows_submatrix_one`: the determinant of the standard frame `(1 0)`, the
+  matrix of some rows of the identity, stacked over `Y` is a minor of `Y`.
+
+## Attribution
+
+`Matrix.det_submatrix_fromRows_submatrix_one` is adapted from `New.Rows.stackedDet_standardFrame` in
+`grh/src/New/Determinant/Exchange/ExplicitMatching.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207)
+at revision `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -232,5 +241,17 @@ theorem mulVec_surjective_fromRows_replicateRow_iff [Fintype m] {A : Matrix m n 
     fun hmem ↦ (h hmem).elim⟩⟩
 
 end Field
+
+/-- The determinant of the standard frame stacked over `Y`, with the columns ordered by `e`, is the
+minor of `Y` in the columns `e ∘ inr`. The frame consists of the rows `e ∘ inl` of the identity
+matrix, so in this order of the columns it is `(1 0)`. -/
+theorem det_submatrix_fromRows_submatrix_one {R p N L : Type*} [CommRing R] [Fintype p]
+    [DecidableEq p] [Fintype N] [DecidableEq N] [DecidableEq L] (e : p ⊕ N ↪ L) (Y : Matrix N L R) :
+    ((((1 : Matrix L L R).submatrix (e ∘ Sum.inl) id).fromRows Y).submatrix id e).det =
+      (Y.submatrix id (e ∘ Sum.inr)).det := by
+  have h : (((1 : Matrix L L R).submatrix (e ∘ Sum.inl) id).fromRows Y).submatrix id e =
+      fromBlocks 1 0 (Y.submatrix id (e ∘ Sum.inl)) (Y.submatrix id (e ∘ Sum.inr)) := by
+    ext (i | i) (k | k) <;> simp [Matrix.one_apply]
+  rw [h, det_fromBlocks_zero₁₂, det_one, one_mul]
 
 end Matrix

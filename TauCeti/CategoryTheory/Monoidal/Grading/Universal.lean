@@ -153,6 +153,7 @@ section Rigid
 variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C]
   [MonoidalPreadditive C] [RigidCategory C] [Simple (𝟙_ C)]
 
+omit [MonoidalPreadditive C] in
 /-- Dual simple objects have inverse universal degrees. -/
 @[simp]
 theorem degree_dual (S : SimpleClasses C) : degree S.dual = (degree S)⁻¹ := by
@@ -185,6 +186,7 @@ theorem degree_surjective :
       mul_mem' := by
         rintro _ _ ⟨S, rfl⟩ ⟨T, rfl⟩
         obtain ⟨W, _, f, hf⟩ := exists_simple_hom_ne_zero
+          (IsFiniteSemisimpleCategory.isSemisimpleObject _)
           (not_isZero_tensorObj (Simple.not_isZero S.repr) (Simple.not_isZero T.repr))
         let b := SimpleClasses.classOfReprIso W
         have hbf : b.hom ≫ f ≠ 0 := fun h ↦ hf (by simpa using b.inv ≫= h)

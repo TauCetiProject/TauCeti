@@ -45,6 +45,15 @@ namespace IsSimpleRandomWalk
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → ℤ}
 
+/-- Any two steps of a simple random walk have the same law. -/
+theorem identDistrib (h : IsSimpleRandomWalk P ξ) (i j : ℕ) : IdentDistrib (ξ i) (ξ j) P P :=
+  (h.hasLaw i).identDistrib (h.hasLaw j)
+
+/-- The steps of a simple random walk are almost surely at least `-1`, as the hitting-time theorem
+for left-continuous walks requires. -/
+theorem ae_neg_one_le (h : IsSimpleRandomWalk P ξ) (i : ℕ) : ∀ᵐ ω ∂P, -1 ≤ ξ i ω :=
+  (h.hasLaw i).ae_eq_one_or_eq_neg_one_of_signLaw.mono fun ω hω ↦ by omega
+
 /-- The negated steps of a simple random walk drive a simple random walk. -/
 theorem neg (h : IsSimpleRandomWalk P ξ) : IsSimpleRandomWalk P (-ξ) := by
   have hξ : -ξ = fun i ↦ (fun x : ℤ ↦ -x) ∘ ξ i := by

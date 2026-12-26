@@ -211,11 +211,8 @@ theorem natDegree_compositeFilterPoly_lt (A : ConvolutionSpec K L) (w : A.Weight
   induction L with
   | zero => simp
   | succ L ih =>
-    have h₀ : (ofFn (A.filterLength 0) (w 0)).natDegree ≤ A.filterLength 0 - 1 := by
-      rcases Nat.eq_zero_or_pos (A.filterLength 0) with hk | hk
-      · rw [ofFn_eq_sum_monomial]
-        simp [hk]
-      · exact Nat.le_sub_one_of_lt (ofFn_natDegree_lt hk _)
+    have h₀ : (ofFn (A.filterLength 0) (w 0)).natDegree ≤ A.filterLength 0 - 1 :=
+      natDegree_ofFn_le_sub_one _
     have h₁ := ih A.tail (Fin.tail w)
     have h₂ : ((A.tail.compositeFilterPoly (Fin.tail w)).comp (X ^ A.stride 0)).natDegree ≤
         (A.tail.compositeLength - 1) * A.stride 0 :=

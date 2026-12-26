@@ -22,9 +22,11 @@ import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 
 The Jacobi polynomial `Pₙ^{(0,0)}` is the Legendre polynomial `Pₙ`. Mathlib has the Legendre
 polynomials as the shifted Legendre polynomials `P*ₙ` on `[0, 1]`, with `Pₙ(x) = P*ₙ((1 - x)/2)`.
-This file proves `Pₙ^{(0,0)}(x) = P*ₙ((1 - x)/2)` as an identity of real polynomials, by comparing
-the Rodrigues formula of the Jacobi polynomials (`Polynomial.jacobi_rodrigues`) with Rodrigues'
-formula `(d/dx)ⁿ (x² - 1)ⁿ = 2ⁿ n! Pₙ(x)` (`Polynomial.iterate_derivative_X_sq_sub_one_pow`).
+This file proves `Pₙ^{(0,0)}(x) = P*ₙ((1 - x)/2)` as an identity of polynomials over every
+commutative `ℚ`-algebra. Over `ℝ` it compares the Rodrigues formula of the Jacobi polynomials
+(`Polynomial.jacobi_rodrigues`) with Rodrigues' formula `(d/dx)ⁿ (x² - 1)ⁿ = 2ⁿ n! Pₙ(x)`
+(`Polynomial.iterate_derivative_X_sq_sub_one_pow`); both sides have rational coefficients, so the
+identity descends to `ℚ` and from there maps to every `ℚ`-algebra (`Polynomial.map_jacobi`).
 
 ## Main results
 
@@ -52,10 +54,9 @@ open scoped Nat
 
 namespace Polynomial
 
-/-- **Legendre polynomials as Jacobi polynomials.** The Jacobi polynomial `Pₙ^{(0,0)}` is the
-Legendre polynomial `Pₙ(x) = P*ₙ((1 - x)/2)`, where `P*ₙ` is Mathlib's shifted Legendre polynomial
-on `[0, 1]`. -/
-theorem jacobi_zero_zero_eq_shiftedLegendre_comp (n : ℕ) :
+/-- The real case of `Polynomial.jacobi_zero_zero_eq_shiftedLegendre_comp`, by comparing two
+Rodrigues formulas on `(-1, 1)`. -/
+private lemma jacobi_zero_zero_eq_shiftedLegendre_comp_real (n : ℕ) :
     jacobi (0 : ℝ) 0 n =
       ((shiftedLegendre n).map (Int.castRingHom ℝ)).comp (C (1 / 2) * (1 - X)) := by
   -- `(1 - t)ⁿ (1 + t)ⁿ = (-1)ⁿ (t² - 1)ⁿ`, the function differentiated in the Rodrigues formula
@@ -79,16 +80,33 @@ theorem jacobi_zero_zero_eq_shiftedLegendre_comp (n : ℕ) :
   field_simp
   linear_combination P.eval x * h1
 
-/-- The shifted Legendre polynomial is the Jacobi polynomial with parameters `0, 0`,
-composed with `1 - 2X`. -/
-theorem shiftedLegendre_map_eq_jacobi_comp (n : ℕ) :
-    (shiftedLegendre n).map (Int.castRingHom ℝ) =
-      (jacobi (0 : ℝ) 0 n).comp (1 - 2 * X) := by
+/-- **Legendre polynomials as Jacobi polynomials.** Over every commutative `ℚ`-algebra the Jacobi
+polynomial `Pₙ^{(0,0)}` is the Legendre polynomial `Pₙ(x) = P*ₙ((1 - x)/2)`, where `P*ₙ` is
+Mathlib's shifted Legendre polynomial on `[0, 1]`. -/
+theorem jacobi_zero_zero_eq_shiftedLegendre_comp {R : Type*} [CommRing R] [Algebra ℚ R] (n : ℕ) :
+    jacobi (0 : R) 0 n = ((shiftedLegendre n).map (Int.castRingHom R)).comp
+      (C (algebraMap ℚ R (1 / 2)) * (1 - X)) := by
+  -- Both sides have rational coefficients: compare them over `ℚ` inside `ℝ`, then map to `R`.
+  have hℚ : jacobi (0 : ℚ) 0 n =
+      ((shiftedLegendre n).map (Int.castRingHom ℚ)).comp (C (1 / 2) * (1 - X)) := by
+    refine map_injective (algebraMap ℚ ℝ) (algebraMap ℚ ℝ).injective ?_
+    simpa [Polynomial.map_comp, Polynomial.map_map, RingHom.eq_intCast'] using
+      jacobi_zero_zero_eq_shiftedLegendre_comp_real n
+  have h := congrArg (Polynomial.map (algebraMap ℚ R)) hℚ
+  rw [map_jacobi, map_zero, Polynomial.map_comp, Polynomial.map_map,
+    RingHom.ext_int ((algebraMap ℚ R).comp (Int.castRingHom ℚ)) (Int.castRingHom R)] at h
+  simpa only [Polynomial.map_mul, map_C, Polynomial.map_sub, Polynomial.map_one, map_X] using h
+
+/-- Over every commutative `ℚ`-algebra the shifted Legendre polynomial is the Jacobi polynomial
+with parameters `0, 0`, composed with `1 - 2X`. -/
+theorem shiftedLegendre_map_eq_jacobi_comp {R : Type*} [CommRing R] [Algebra ℚ R] (n : ℕ) :
+    (shiftedLegendre n).map (Int.castRingHom R) = (jacobi (0 : R) 0 n).comp (1 - 2 * X) := by
   rw [jacobi_zero_zero_eq_shiftedLegendre_comp, comp_assoc]
-  have hcomp : (C (1 / 2 : ℝ) * (1 - X)).comp (1 - 2 * X) = X := by
+  have hcomp : (C (algebraMap ℚ R (1 / 2)) * (1 - X)).comp (1 - 2 * X) = X := by
     simp only [mul_comp, C_comp, sub_comp, one_comp, X_comp]
-    have hsub : (1 : ℝ[X]) - (1 - 2 * X) = C 2 * X := by simp only [map_ofNat]; ring
-    rw [hsub, ← mul_assoc, ← C_mul]
+    have hsub : (1 : R[X]) - (1 - 2 * X) = C (algebraMap ℚ R 2) * X := by
+      simp only [map_ofNat]; ring
+    rw [hsub, ← mul_assoc, ← C_mul, ← map_mul]
     norm_num
   rw [hcomp, comp_X]
 

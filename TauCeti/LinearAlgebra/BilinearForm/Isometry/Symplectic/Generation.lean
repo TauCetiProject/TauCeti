@@ -33,6 +33,8 @@ finite-dimensional space, in every characteristic.
   standard symplectic coordinates is the standard symplectic group.
 * `LinearMap.BilinForm.isometryGroupEquivGLSymplecticFin_symm_symplecticTransvection`: this
   isomorphism matches the symplectic transvections.
+* `LinearMap.BilinForm.nondegenerate_of_eq_dotProduct_JFin_mulVec`: a form with standard
+  symplectic coordinates is nondegenerate.
 * `LinearMap.BilinForm.IsAlt.exists_linearEquiv_eq_dotProduct_JFin_mulVec`: a nondegenerate
   alternating form on a finite-dimensional space has standard symplectic coordinates.
 * `LinearMap.BilinForm.IsAlt.eq_top_of_symplecticTransvection_mem`,
@@ -126,6 +128,23 @@ theorem isometryGroupEquivGLSymplecticFin_symm_symplecticTransvection (hω : ω.
   rw [isometryGroupEquivGLSymplecticFin_symm_apply,
     GLSymplecticFin.coe_symplecticTransvection_mulVec, IsAlt.symplecticTransvection_apply, he,
     LinearEquiv.apply_symm_apply, map_add, map_smul, LinearEquiv.symm_apply_apply]
+
+/-- A form with standard symplectic coordinates is separating on the left. -/
+theorem separatingLeft_of_eq_dotProduct_JFin_mulVec : ω.SeparatingLeft := fun x hx ↦
+  e.map_eq_zero_iff.mp <| nondegenerate_JFin.eq_zero_of_ortho fun u ↦ by
+    rw [← e.apply_symm_apply u, ← he]
+    exact hx _
+
+/-- A form with standard symplectic coordinates is separating on the right. -/
+theorem separatingRight_of_eq_dotProduct_JFin_mulVec : ω.SeparatingRight := fun y hy ↦
+  e.map_eq_zero_iff.mp <| nondegenerate_JFin.eq_zero_of_ortho' fun u ↦ by
+    rw [← e.apply_symm_apply u, ← he]
+    exact hy _
+
+/-- A form with standard symplectic coordinates is nondegenerate. -/
+theorem nondegenerate_of_eq_dotProduct_JFin_mulVec : ω.Nondegenerate :=
+  ⟨separatingLeft_of_eq_dotProduct_JFin_mulVec he,
+    separatingRight_of_eq_dotProduct_JFin_mulVec he⟩
 
 end Coordinates
 

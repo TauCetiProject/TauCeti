@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Intervals
 public import TauCeti.Algebra.Order.BigOperators.Sum.AntitonePartialSum
-public import TauCeti.Order.HarderNarasimhan.Basic
+public import TauCeti.Order.HarderNarasimhan.Threshold
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -23,10 +23,9 @@ supermodular. The slope of an interval `[a, b]` for the shifted degree is the or
 the average of the consecutive block `T_{rank a}, …, T_{rank b - 1}` of `T`.
 
 The Harder–Narasimhan series of the shifted degree is the canonical `T`-Harder–Narasimhan
-filtration, which exists and is unique by
-`TauCeti.RankDegree.DegreeMaxAttained.existsUnique_isHNSeries` applied to
-`TauCeti.RankDegree.DegreeMaxAttained.shift`. For a constant sequence `T` the shifted slopes
-differ from the ordinary ones by a constant and the filtrations agree.
+filtration, which exists and is unique by `TauCeti.RankDegree.existsUnique_isHNSeries`. For a
+constant sequence `T` the shifted slopes differ from the ordinary ones by a constant and the
+filtrations agree.
 
 ## Main declarations
 
@@ -36,6 +35,8 @@ differ from the ordinary ones by a constant and the filtrations agree.
 * `TauCeti.RankDegree.slope_shift`: shifted slopes subtract the average of a consecutive block.
 * `TauCeti.RankDegree.isHNSeries_shift_const_iff`: a constant shift does not change
   Harder–Narasimhan series.
+* `TauCeti.RankDegree.isThresholdPiece_shift_const_iff`: a constant shift by `c` turns the threshold
+  pieces at `μ + c` into those at `μ`.
 
 ## References
 
@@ -135,16 +136,18 @@ theorem isHNSeries_shift_const_iff {c : 𝕜} {p : LTSeries L} :
     simp only [hslope]
     linarith [h.strictAnti_slope hij]
 
-/-- Shifting the degree by the partial sums of an antitone sequence preserves the attainment of
-the maximal degree on each rank level. -/
-theorem DegreeMaxAttained.shift (h : D.DegreeMaxAttained) (T : ℕ → 𝕜) (hT : Antitone T) :
-    (D.shift T hT).DegreeMaxAttained := by
-  refine (degreeMaxAttained_iff _).2 fun a b e hae heb ↦ ?_
-  obtain ⟨c, hac, hcb, hrc, hmax⟩ := (degreeMaxAttained_iff _).1 h a b e hae heb
-  refine ⟨c, hac, hcb, hrc, fun e' hae' he'b hr ↦ ?_⟩
-  simp only [rank_shift, degree_shift] at hr ⊢
-  rw [hr, ← hrc]
-  linarith [hmax e' hae' he'b hr]
+/-- Shifting by a constant `c` lowers the thresholds by `c`: the threshold pieces at `μ` for the
+shifted degree are the threshold pieces at `μ + c`. -/
+@[simp]
+theorem isThresholdPiece_shift_const_iff {c μ : 𝕜} {x : L} :
+    (D.shift (fun _ ↦ c) antitone_const).IsThresholdPiece a b μ x ↔
+      D.IsThresholdPiece a b (μ + c) x := by
+  have h (y : L) : (D.shift (fun _ ↦ c) antitone_const).degree y -
+      μ * (D.shift (fun _ ↦ c) antitone_const).rank y = D.degree y - (μ + c) * D.rank y := by
+    simp only [degree_shift, rank_shift, sum_const, card_range, nsmul_eq_mul]
+    ring
+  exact ⟨fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, h₂, by simpa only [h] using h₃, by simpa only [h] using h₄⟩,
+    fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, h₂, by simpa only [h] using h₃, by simpa only [h] using h₄⟩⟩
 
 end RankDegree
 

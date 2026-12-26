@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Measure.Trim
 import TauCeti.MeasureTheory.MeasurableSpace.Comap
 
 /-!
-# Restricting a measure to the σ-algebra of a countable partition
+# Restricting a measure to a sub-σ-algebra
+
+The identity is measure preserving from `μ` to its restriction `μ.trim hm` to a sub-σ-algebra
+(`MeasureTheory.measurePreserving_id_trim`).
 
 A map `cell : α → ι` to a countable type partitions `α` into its fibres, and the σ-algebra
 `MeasurableSpace.comap cell ⊤` consists of the unions of fibres. The restriction of a measure to
@@ -29,6 +33,12 @@ open Set
 open scoped ENNReal
 
 namespace MeasureTheory
+
+/-- The identity is measure preserving from `μ` to its restriction to a sub-σ-algebra. -/
+theorem measurePreserving_id_trim {α : Type*} {m mα : MeasurableSpace α} (hm : m ≤ mα)
+    (μ : Measure α) : @MeasurePreserving α α mα m id μ (μ.trim hm) :=
+  -- Both σ-algebras live on `α` and are unnamed instance arguments, so they are given by position.
+  @MeasurePreserving.mk α α mα m id μ (μ.trim hm) (measurable_id'' hm) (trim_eq_map hm).symm
 
 variable {α ι : Type*} {m0 : MeasurableSpace α} {μ : Measure α} [Countable ι] {cell : α → ι}
 

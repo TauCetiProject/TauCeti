@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
@@ -35,6 +36,9 @@ wherever the map lies in both base sets.
 * `ContMDiffAt.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt`: the field
   `y ↦ df_y (Y y)` along `f`, for a vector field `Y` on `M` differentiable at `x`, has a
   differentiable coordinate reading at `x`.
+* `ContMDiffAt.sectionCoord_mfderiv_comp_eventuallyEq`: for `f` of class `C^1` at
+  `γ t`, near `t` the coordinate reading of the transported field is the derivative of the
+  coordinate expression of `f` applied to the coordinate reading of `V`.
 -/
 
 public section
@@ -150,5 +154,36 @@ theorem _root_.ContMDiffAt.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferenti
   mdifferentiableAt_sectionCoord f (fun y ↦ mfderiv I J f y (Y y))
     (hf.mdifferentiableAt_totalSpace_mfderiv (γ := id) (V := Y) hn hY)
     (FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x))
+
+/-- For a map `f` which is `C^1` at `γ t` and `γ` continuous at `t`, near `t` the reading in the
+chart at `f (γ t)` of the tangent field `p ↦ df_{γ p} (V p)` along `f ∘ γ` is the derivative of
+the coordinate expression of `f` in the charts at `γ t` and `f (γ t)`, applied to the reading of
+`V` in the chart at `γ t`. -/
+theorem _root_.ContMDiffAt.sectionCoord_mfderiv_comp_eventuallyEq [I.Boundaryless]
+    [IsManifold I 1 M] [IsManifold J 1 N] {t : P} (hf : ContMDiffAt I J 1 f (γ t))
+    (hγ : ContinuousAt γ t) :
+    sectionCoord 𝕜 (F := F) (f ∘ γ) (fun p ↦ mfderiv I J f (γ p) (V p)) (f (γ t)) =ᶠ[𝓝 t]
+      fun p ↦ fderiv 𝕜 (writtenInExtChartAt I J (γ t) f) (extChartAt I (γ t) (γ p))
+        (sectionCoord 𝕜 (F := E) γ V (γ t) p) := by
+  have hfγ : ContinuousAt (f ∘ γ) t := hf.continuousAt.comp hγ
+  filter_upwards [hγ.preimage_mem_nhds (extChartAt_source_mem_nhds (I := I) (γ t)),
+    hfγ.preimage_mem_nhds (extChartAt_source_mem_nhds (I := J) (f (γ t))),
+    hγ.eventually ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hf)] with p hp hfp hfp'
+  have hp₁ : γ p ∈ (trivializationAt E (TangentSpace I) (γ t)).baseSet := by
+    rwa [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
+  have hfp₀ : f (γ p) ∈ (extChartAt J (f (γ t))).source := hfp
+  have hfp₁ : f (γ p) ∈ (trivializationAt F (TangentSpace J) (f (γ t))).baseSet := by
+    rwa [TangentBundle.trivializationAt_baseSet, ← extChartAt_source J]
+  have hfd : MDifferentiableAt I J f (γ p) := hfp'.mdifferentiableAt one_ne_zero
+  have hd : DifferentiableAt 𝕜 (writtenInExtChartAt I J (γ t) f) (extChartAt I (γ t) (γ p)) := by
+    simpa only [writtenInExtChartAt, I.range_eq_univ, differentiableWithinAt_univ] using
+      ((mdifferentiableAt_iff_of_mem_source (by rwa [← extChartAt_source I])
+        (by rwa [← extChartAt_source J])).1 hfd).2
+  have h := hfd.fderiv_writtenInExtChartAt_trivializationAt_snd (x₀ := γ t) hp
+      (by rwa [← extChartAt_source J]) hd (V p)
+  refine (sectionCoord_apply (𝕜 := 𝕜) (F := F) (f ∘ γ) _ (f (γ t)) p).trans ?_
+  rw [sectionCoord_apply, Trivialization.continuousLinearMapAt_apply_of_mem _ _ hp₁, h]
+  -- The fibre over `p` of the pullback along `f ∘ γ` is `T_(f (γ p)) N` by definition.
+  exact Trivialization.continuousLinearMapAt_apply_of_mem _ _ hfp₁ _
 
 end TauCeti.Manifold

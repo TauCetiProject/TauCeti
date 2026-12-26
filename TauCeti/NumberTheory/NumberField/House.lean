@@ -77,13 +77,11 @@ namespace NumberField
 
 open Finset Module Polynomial
 
-/-- If every complex conjugate `φ x` of `x` has norm at most `C` (with `0 ≤ C`), then
-`house x ≤ C`. -/
+/-- If every complex conjugate `φ x` of `x` has norm at most `C`, then `house x ≤ C`. -/
 theorem house_le_of_forall_norm_embedding_le {F : Type*} [Field F] [NumberField F] {x : F}
-    {C : ℝ} (hC : 0 ≤ C) (h : ∀ φ : F →+* ℂ, ‖φ x‖ ≤ C) : house x ≤ C := by
-  rw [house_eq_sup', ← NNReal.coe_mk C hC, NNReal.coe_le_coe]
-  exact Finset.sup'_le Finset.univ_nonempty _ fun φ _ ↦
-    NNReal.coe_le_coe.mp (by simpa only [NNReal.coe_mk, coe_nnNorm] using h φ)
+    {C : ℝ} (h : ∀ φ : F →+* ℂ, ‖φ x‖ ≤ C) : house x ≤ C := by
+  rw [house, pi_norm_le_iff_of_nonempty]
+  exact h
 
 /-- If every conjugate `σ γ` of `γ` has absolute value `s ^ d * ‖P(σ g)‖`, where `1 ≤ s` and `P` has
 degree `d ≤ n`, and `max 1 ‖σ g‖ ≤ R` for every conjugate, then the house of `γ` is at most

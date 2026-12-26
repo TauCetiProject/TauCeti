@@ -299,6 +299,23 @@ theorem diagramSchurPoly_mul_alternant (N : ℕ) (μ : _root_.YoungDiagram) (hμ
     rw [← ih ν (YoungDiagram.mem_interlacingShapes.mp hν).2, map_mul]
     ring
 
+/-- **Jacobi's bialternant formula for the increasing staircase.**  For a Young diagram `μ` with
+at most `N` rows, the alternant of the increasing staircase `j ↦ j` times the Schur polynomial
+`s_μ` in the alphabet `Fin N` is the alternant `a_{λ+δ}` of
+`TauCeti.diagramSchurPoly_mul_alternant`, up to the sign of the reversal of `Fin N`, which turns
+the increasing staircase into `δ`. -/
+theorem alternant_fin_val_mul_diagramSchurPoly (N : ℕ) (μ : _root_.YoungDiagram)
+    (hμ : μ.colLen 0 ≤ N) :
+    alternant (Fin N) R (fun j => (j : ℕ)) * diagramSchurPoly N R μ =
+      Equiv.Perm.sign (Fin.revPerm : Equiv.Perm (Fin N)) •
+        alternant (Fin N) R fun j => μ.betaNumber N j := by
+  have hrev : (fun i : Fin N => (Fin.rev i : ℕ)) = fun j : Fin N => N - 1 - (j : ℕ) := by
+    ext i
+    rw [Fin.val_rev]
+    omega
+  rw [← diagramSchurPoly_mul_alternant N μ hμ, ← hrev, alternant_rev_fin_val_eq_sign_smul,
+    mul_smul_comm, smul_smul, Int.units_mul_self, one_smul, mul_comm]
+
 /-- **Jacobi's bialternant formula for partitions.** In a finite alphabet `σ`, ordered by
 `Fintype.equivFin σ`, the Schur polynomial of `μ` times the renamed staircase alternant equals
 the renamed alternant of the beta-numbers of its Young diagram. -/

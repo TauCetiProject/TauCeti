@@ -36,6 +36,8 @@ than selected by a typeclass.
 
 * `TauCeti.Huber.IsRingOfIntegralElements.mem_of_isTopologicallyNilpotent`: `A°° ⊆ A⁺` for
   every ring of integral elements.
+* `TauCeti.Huber.IsRingOfIntegralElements.mem_iff_of_isTopologicallyNilpotent_sub`: elements
+  congruent modulo a topologically nilpotent element lie in the same rings of integral elements.
 * `TauCeti.Huber.IsRingOfIntegralElements.mem_of_pow_mem`: `A⁺` contains every element some
   positive power of which lies in `A⁺`.
 * `TauCeti.Huber.IsRingOfIntegralElements.exists_isPseudoUniformizer`: in a Tate ring, `A⁺`
@@ -134,6 +136,14 @@ theorem IsRingOfIntegralElements.mem_of_isTopologicallyNilpotent [Nonarchimedean
     (ha : IsTopologicallyNilpotent a) : a ∈ Aplus :=
   have := h.isIntegrallyClosedIn
   mem_of_isTopologicallyNilpotent_of_isIntegrallyClosedIn h.isOpen ha
+
+/-- If `b - a` is topologically nilpotent, then `a` and `b` lie in the same rings of integral
+elements. -/
+theorem IsRingOfIntegralElements.mem_iff_of_isTopologicallyNilpotent_sub [NonarchimedeanRing A]
+    {Aplus : Subring A} (h : IsRingOfIntegralElements Aplus) {a b : A}
+    (hd : IsTopologicallyNilpotent (b - a)) : a ∈ Aplus ↔ b ∈ Aplus :=
+  ⟨fun ha ↦ by simpa using add_mem ha (h.mem_of_isTopologicallyNilpotent hd),
+    fun hb ↦ by simpa using sub_mem hb (h.mem_of_isTopologicallyNilpotent hd)⟩
 
 /-- A ring of integral elements `A⁺` contains every element some positive power of which lies in
 `A⁺`. -/

@@ -17,6 +17,7 @@ import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.OfMeasureLE
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Probability.Independence.Filtration
 
@@ -239,6 +240,20 @@ theorem covariance_wienerIntegral (hB : IsPreBrownianReal B P) (T : ℝ≥0)
   simpa only [L2.inner_def, RCLike.inner_apply, conj_trivial, Pi.mul_apply, mul_comm] using
     (hB.wienerIntegral T).inner_map_map f g
 
+/-- The Wiener integrals of two functions `k` and `l` up to the horizons `S` and `T` have covariance
+`∫₀^{S ∧ T} k l`. -/
+theorem covariance_wienerIntegral_of_ae_eq (hB : IsPreBrownianReal B P) {k l : ℝ≥0 → ℝ}
+    {S T : ℝ≥0}
+    {f : Lp ℝ 2 (TauCeti.Probability.timeMeasure S)}
+    {g : Lp ℝ 2 (TauCeti.Probability.timeMeasure T)}
+    (hf : f =ᵐ[TauCeti.Probability.timeMeasure S] k)
+    (hg : g =ᵐ[TauCeti.Probability.timeMeasure T] l) :
+    cov[hB.wienerIntegral S f, hB.wienerIntegral T g; P] =
+      ∫ r, k r * l r ∂TauCeti.Probability.timeMeasure (min S T) := by
+  rw [← hB.wienerIntegral_timeMeasureExtendLp (le_max_left S T),
+    ← hB.wienerIntegral_timeMeasureExtendLp (le_max_right S T), hB.covariance_wienerIntegral,
+    TauCeti.Probability.inner_timeMeasureExtendLp _ _ hf hg]
+
 /-- The variance of a deterministic Wiener integral is its squared time-`L²` norm. -/
 @[simp]
 theorem variance_wienerIntegral (hB : IsPreBrownianReal B P) (T : ℝ≥0)
@@ -338,12 +353,10 @@ theorem aestronglyMeasurable_wienerIntegral_sub (hB : IsPreBrownianReal B P)
     (hBm : ∀ t, s ≤ t → t ≤ T → AEStronglyMeasurable[m] (B t - B s) P)
     {f : Lp ℝ 2 (timeMeasure T)} {g : Lp ℝ 2 (timeMeasure s)} (hfg : f =ᵐ[timeMeasure s] g) :
     AEStronglyMeasurable[m] (⇑(hB.wienerIntegral T f) - ⇑(hB.wienerIntegral s g)) P := by
-  have hle : timeMeasure s ≤ (1 : ENNReal) • timeMeasure T := by
-    rw [one_smul]; exact timeMeasure_mono hsT
-  let R := Lp.LpToLpOfMeasureLeSMul (E := ℝ) (p := 2) ENNReal.one_ne_top hle
+  let R := Lp.ofMeasureLE (E := ℝ) (p := 2) (timeMeasure_mono hsT)
   have hR (h : Lp ℝ 2 (timeMeasure T)) (k : Lp ℝ 2 (timeMeasure s))
       (hk : h =ᵐ[timeMeasure s] k) : R h = k :=
-    Lp.ext ((Lp.coeFn_LpToLpOfMeasureLeSMul _ _ h).trans hk)
+    Lp.ext ((Lp.coeFn_ofMeasureLE (timeMeasure_mono hsT) h).trans hk)
   let A : Lp ℝ 2 (timeMeasure T) →L[ℝ] Lp ℝ 2 P :=
     (hB.wienerIntegral T).toContinuousLinearMap -
       (hB.wienerIntegral s).toContinuousLinearMap.comp R

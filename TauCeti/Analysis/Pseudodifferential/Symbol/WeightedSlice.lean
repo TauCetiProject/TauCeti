@@ -97,7 +97,7 @@ private lemma IsUniform.exists_norm_iteratedFDeriv_slice_le {b : Symbol n V W m}
   exact ⟨∑ r : Fin i → Fin n, C r, Finset.sum_nonneg fun r _ ↦ hC0 r, fun y ξ ↦ by
     rw [Finset.sum_mul]
     exact (norm_iteratedFDeriv_le_sum_coordinateDeriv
-      ((b.contDiff_coefficient_slice ξ).of_le (mod_cast le_top)) y).trans
+      ((b.contDiff_coefficient_slice ξ).of_le (mod_cast le_top)).contDiffAt).trans
       (Finset.sum_le_sum fun r _ ↦ by simpa [mixedDeriv_def, coordinateDeriv_nil] using hC r y ξ)⟩
 
 /-- Every `z`-derivative of `weightedSlice b x ξ` is bounded by `C ⟨ξ⟩ ^ m ⟨z⟩ ^ (-(n + 1))`,

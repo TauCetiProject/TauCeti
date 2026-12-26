@@ -246,6 +246,20 @@ lemma hopfSpecBaseChangeGrpIso_inv_hom_hom_left (H : _root_.CommHopfAlgCat.{u} R
           pullbackSpecIso' R S H).inv := by
   rfl
 
+open scoped TensorProduct in
+/-- Following the inverse of `hopfSpecBaseChangeGrpIso` by the first projection of the fibre
+product `Spec H ×_{Spec R} Spec S` is `Spec` of the inclusion `t ↦ 1 ⊗ t` of `H` into
+`S ⊗[R] H`. -/
+@[reassoc]
+lemma hopfSpecBaseChangeGrpIso_inv_hom_hom_left_fst (H : _root_.CommHopfAlgCat.{u} R) :
+    (hopfSpecBaseChangeGrpIso (S := S) H).inv.hom.hom.left ≫ Limits.pullback.fst _ _ =
+      Spec.map (CommRingCat.ofHom (RingHomClass.toRingHom
+        (Algebra.TensorProduct.includeRight : H →ₐ[R] S ⊗[R] H))) := by
+  rw [hopfSpecBaseChangeGrpIso_inv_hom_hom_left, Iso.trans_inv]
+  -- the endpoints are the fibre product and `Spec (S ⊗[R] H)` only up to unfolding `hopfSpec`
+  exact ((Category.assoc _ _ _).trans
+    (congrArg _ (Limits.pullbackSymmetry_inv_comp_fst _ _))).trans (pullbackSpecIso_inv_snd ..)
+
 /-- Base change of an affine group scheme represented by a commutative Hopf algebra is represented
 by the scalar extension of that Hopf algebra. -/
 noncomputable def hopfSpecBaseChangeIso (H : _root_.CommHopfAlgCat.{u} R) :

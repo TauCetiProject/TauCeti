@@ -38,13 +38,16 @@ agree, so `a` and `z` have the same principal minor there, and Fischer's inequal
 * `Matrix.PosDef.principalMinor_compl_of_conjTranspose_mul_diagonal_mul_eq`: complementary principal
   minors of `z` are equal.
 * `Matrix.PosDef.norm_det_compactPart_pow_le`: `|det a| ^ c ≤ |m_μ(z)| ^ 2`.
+* `Matrix.PosDef.norm_det_compactPart_pow_le_of_mem_unitaryGroup`: `|det a| ^ c ≤ |m_μ(uᴴ z u)| ^ 2`
+  for every block diagonal unitary matrix `u`.
 
 ## References
 
 * M. Flensted-Jensen, *Discrete series for semisimple symmetric spaces*, Annals of Mathematics (2)
   111 (1980), 253–311, for the integral formula.
 * Adapted from `src/Lib/DiscreteSeries/FlenstedJensen/SquareIntegrability.lean`, declarations
-  `New.norm_principalMinor_blockDiagPart_le` and `New.norm_det_blockDiagPart_pow_le`, in
+  `New.norm_principalMinor_blockDiagPart_le`, `New.norm_det_blockDiagPart_pow_le` and, for the
+  bound uniform over conjugates, `New.norm_dsCoeff_sq_mul_det_pow_le_one`, in
   <https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
   which descends from <https://github.com/lsernau/grh-lean> (Apache 2.0, Copyright 2026 Anthropic,
   PBC). There the weight is `λ + ρ` for a Harish-Chandra parameter `λ`.
@@ -171,5 +174,38 @@ theorem PosDef.norm_det_compactPart_pow_le (hz : z.PosDef)
   refine prod_ne_zero_iff.2 fun t _ ↦ div_ne_zero (hminor _).ne' ?_
   split_ifs
   exacts [ha0, one_ne_zero]
+
+/-- **The bound on principal minors is uniform over conjugates.** Let `z` be positive definite and
+preserve the Hermitian form of signs `ε`, let `μ` be an integer weight whose entries at indices of
+different signs are at least `c` apart, and let `u` be a block diagonal unitary matrix. Then
+`|det a| ^ c ≤ |m_μ(uᴴ z u)| ^ 2`, where `a` is the block diagonal part of `z`: conjugation by `u`
+preserves the hypotheses on `z` and does not change `|det a|`. -/
+theorem PosDef.norm_det_compactPart_pow_le_of_mem_unitaryGroup (hz : z.PosDef)
+    (h : zᴴ * diagonal (fun i ↦ (ε i : 𝕜)) * z = diagonal (fun i ↦ (ε i : 𝕜)))
+    {μ : ι → ℤ} {c : ℕ} (hgap : ∀ i j, ε i ≠ ε j → (c : ℤ) ≤ |μ i - μ j|)
+    {u : Matrix ι ι 𝕜} (hu : u ∈ unitaryGroup ι 𝕜) (hu_diag : compactPart ε u = u) :
+    ‖(compactPart ε z).det‖ ^ c ≤ ‖(uᴴ * z * u).principalMinorProd μ‖ ^ 2 := by
+  let J : Matrix ι ι 𝕜 := diagonal fun i ↦ (ε i : 𝕜)
+  have h_uu : uᴴ * u = 1 := mem_unitaryGroup_iff'.1 hu
+  have h_uu' : u * uᴴ = 1 := mem_unitaryGroup_iff.1 hu
+  -- a block diagonal matrix commutes with the signs
+  have h_comm : u * J = J * u :=
+    (TauCeti.commute_diagonal_of_apply_eq_zero fun i j hij ↦ by
+      rw [← hu_diag, compactPart_apply, ite_eq_right fun h ↦ hij (by rw [h])]).eq.symm
+  have h_form : (uᴴ * z * u)ᴴ * J * (uᴴ * z * u) = J := by
+    calc (uᴴ * z * u)ᴴ * J * (uᴴ * z * u)
+        = uᴴ * zᴴ * (u * J) * uᴴ * z * u := by
+          simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
+      _ = uᴴ * (zᴴ * J * (u * uᴴ) * z) * u := by rw [h_comm]; simp only [Matrix.mul_assoc]
+      _ = J := by
+          rw [h_uu', Matrix.mul_one, h, Matrix.mul_assoc, ← h_comm, ← Matrix.mul_assoc, h_uu,
+            Matrix.one_mul]
+  have h_pos : (uᴴ * z * u).PosDef :=
+    hz.conjTranspose_mul_mul_same (mulVec_injective_of_isUnit (IsUnit.of_mul_eq_one _ h_uu'))
+  have hu_diag' : compactPart ε uᴴ = uᴴ := by rw [← conjTranspose_compactPart, hu_diag]
+  have h_det : ‖(compactPart ε (uᴴ * z * u)).det‖ = ‖(compactPart ε z).det‖ := by
+    rw [compactPart_mul_of_compactPart_eq_right hu_diag,
+      compactPart_mul_of_compactPart_eq_left hu_diag', det_mul_right_comm, h_uu, Matrix.one_mul]
+  exact h_det ▸ h_pos.norm_det_compactPart_pow_le h_form hgap
 
 end Matrix

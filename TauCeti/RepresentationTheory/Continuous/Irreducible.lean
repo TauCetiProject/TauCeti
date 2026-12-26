@@ -8,10 +8,10 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import Mathlib.RepresentationTheory.Irreducible
-import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Idempotent
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.InvariantSubmodule
 
 /-!
 # Topologically irreducible representations
@@ -22,11 +22,12 @@ invariant subspace. The definition applies to monoid actions by continuous linea
 
 On a nonzero space, a representation is topologically irreducible precisely when every nonzero
 vector has dense scalar orbit span. A closed invariant subspace containing a cyclic vector is the
-whole space. On a `T₁` space, an idempotent operator commuting with a
-topologically irreducible representation is `0` or `1`, since its range is a closed invariant
-subspace. Algebraic irreducibility implies topological irreducibility.
-The converse holds for Hausdorff finite-dimensional spaces over a complete nontrivially normed
-field.
+whole space. Restriction along a surjective homomorphism preserves and reflects topological
+irreducibility (`ContRepresentation.isTopologicallyIrreducible_restrict_iff`). On a `T₁` space, an
+idempotent operator commuting with a topologically irreducible representation is `0` or `1`, since
+its range is a closed invariant subspace. Algebraic irreducibility implies topological
+irreducibility. The converse holds for Hausdorff finite-dimensional spaces over a complete
+nontrivially normed field.
 
 ## References
 
@@ -115,6 +116,14 @@ theorem Equiv.isTopologicallyIrreducible_iff (e : π.Equiv ρ) :
     π.IsTopologicallyIrreducible ↔ ρ.IsTopologicallyIrreducible :=
   ⟨e.isTopologicallyIrreducible, e.symm.isTopologicallyIrreducible⟩
 
+/-- The restriction of a representation along a surjective homomorphism has the same invariant
+subspaces, so it is topologically irreducible exactly when the representation is. -/
+theorem isTopologicallyIrreducible_restrict_iff {H : Type*} [Monoid H]
+    (π : ContRepresentation R G V) {φ : H →* G} (hφ : Function.Surjective φ) :
+    (π.restrict φ).IsTopologicallyIrreducible ↔ π.IsTopologicallyIrreducible := by
+  simp only [isTopologicallyIrreducible_iff_forall_closed_invariant, restrict_apply_apply,
+    hφ.forall]
+
 end Basic
 
 section Idempotent
@@ -126,25 +135,9 @@ variable {R G V : Type*} [Ring R] [Monoid G] [AddCommGroup V] [TopologicalSpace 
 `1`: its range is a closed invariant subspace. -/
 theorem IsTopologicallyIrreducible.eq_zero_or_eq_one_of_isIdempotentElem
     (hirr : π.IsTopologicallyIrreducible) {p : V →L[R] V} (hp : IsIdempotentElem p)
-    (hcomm : ∀ g, π g * p = p * π g) : p = 0 ∨ p = 1 := by
-  have hinv (g : G) (v : V) (hv : v ∈ p.range) : π g v ∈ p.range := by
-    obtain ⟨w, rfl⟩ := hv
-    refine ⟨π g w, ?_⟩
-    have := DFunLike.congr_fun (hcomm g) w
-    simp only [mul_apply_eq_comp] at this
-    exact this.symm
-  rcases (π.isTopologicallyIrreducible_iff_forall_closed_invariant.1 hirr).2 p.range
-      (ContinuousLinearMap.IsIdempotentElem.isClosed_range hp) hinv with h | h
-  · left
-    ext v
-    have : p v ∈ p.range := ⟨v, rfl⟩
-    rw [h, Submodule.mem_bot] at this
-    exact this
-  · right
-    ext v
-    obtain ⟨w, hw⟩ : v ∈ p.range := h ▸ Submodule.mem_top
-    rw [one_apply_eq_self, ← hw]
-    exact DFunLike.congr_fun hp.eq w
+    (hcomm : ∀ g, π g * p = p * π g) : p = 0 ∨ p = 1 :=
+  ContinuousLinearMap.IsIdempotentElem.eq_zero_or_eq_one_of_forall_commute hp
+    (π.isTopologicallyIrreducible_iff_forall_closed_invariant.1 hirr).2 hcomm
 
 end Idempotent
 

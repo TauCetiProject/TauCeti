@@ -77,9 +77,7 @@ private lemma relativePicardPresheaf_map_abelJacobiClass {T T' : (Over S)ᵒᵖ}
       (relativePicardPresheaf f).map φ ((abelMap f).app T (ULift.up ((graphDivisor f).app T y))) =
         (abelMap f).app T' (ULift.up ((graphDivisor f).app T' (φ.unop ≫ y))) := by
     rw [graphDivisor_app_comp]
-    exact (NatTrans.naturality_apply (abelMap f) φ
-      (ULift.up ((graphDivisor f).app T y) :
-        ((relativeEffectiveCartierSubfunctor f).toFunctor ⋙ uliftFunctor.{u + 1}).obj T)).symm
+    exact relativePicardPresheaf_map_abelMap_app f φ.unop _
   rw [abelJacobiClass, abelJacobiClass, map_div, ← comp_basePoint hx₀ φ.unop]
   exact congrArg₂ (· / ·) (hD x) (hD _)
 

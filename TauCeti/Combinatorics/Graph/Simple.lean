@@ -44,6 +44,8 @@ induced subgraph predicates, simplicity, and edge-set finiteness, along with can
   reconstructed from the underlying simple graph to the original simple multigraph.
 * `Graph.Iso.toSimpleGraphIso`: an arbitrary multigraph isomorphism induces an isomorphism of
   underlying simple graphs.
+* `SimpleGraph.Iso.toGraphIso`: conversely, an isomorphism of simple graphs induces an
+  isomorphism of their multigraph realizations `Graph.ofSimpleGraph`.
 * `SimpleGraph.Subgraph.toGraph` and `Graph.toSimpleGraphSubgraph`: the correspondence between
   subgraphs of `G` and graphs below `Graph.ofSimpleGraph G`.
 * `SimpleGraph.Subgraph.toSimpleGraphToGraphIso`: canonical simple-graph isomorphism
@@ -71,6 +73,16 @@ variable {V : Type u} {E : Type v} {G : Graph V E}
 theorem IsLink.toSimpleGraph_adj {x y : V} {e : E} (h : G.IsLink e x y)
     (hxy : x ≠ y) : G.toSimpleGraph.Adj ⟨x, h.left_mem⟩ ⟨y, h.right_mem⟩ :=
   ⟨fun heq ↦ hxy (Subtype.mk.inj heq), h.adj⟩
+
+/-- The neighbours of an actual vertex `x` in the underlying simple graph, viewed in `V`, are the
+vertices other than `x` adjacent to `x` in `G`. A loop at `x` contributes no neighbour. -/
+theorem image_val_neighborSet_toSimpleGraph (x : V(G)) :
+    Subtype.val '' G.toSimpleGraph.neighborSet x = {y : V | y ≠ x ∧ G.Adj x y} := by
+  rw [← Subtype.coe_image_of_subset (s := V(G)) (t := {y : V | y ≠ x ∧ G.Adj x y})
+    fun _ hy ↦ hy.2.right_mem]
+  congr 1
+  ext y
+  simp [toSimpleGraph_adj, Subtype.ext_iff, ne_comm]
 
 private theorem edgeEnds_mem_toSimpleGraph_edgeSet [G.Simple] (e : G.edgeSet) :
     G.edgeEnds e ∈ G.toSimpleGraph.edgeSet := by
@@ -725,19 +737,102 @@ theorem image_val_toOfSimpleGraphFinset (S : Finset V) :
 @[simp]
 theorem toOfSimpleGraphFinset_map_val
     (S : Finset (Graph.ofSimpleGraph G).vertexSet) :
-    G.toOfSimpleGraphFinset (S.map ⟨Subtype.val, Subtype.val_injective⟩) = S := by
+    G.toOfSimpleGraphFinset (S.map (Function.Embedding.subtype _)) = S := by
   rw [toOfSimpleGraphFinset, Finset.map_map]
   have h :
-      (⟨Subtype.val, Subtype.val_injective⟩ :
-          (Graph.ofSimpleGraph G).vertexSet ↪ V).trans
-        G.ofSimpleGraphVertexEquiv.toEmbedding =
-          Function.Embedding.refl _ := by
+      (Function.Embedding.subtype _).trans G.ofSimpleGraphVertexEquiv.toEmbedding =
+        Function.Embedding.refl _ := by
     ext x
     have hx := G.ofSimpleGraphVertexEquiv.apply_symm_apply x
     rw [G.ofSimpleGraphVertexEquiv_symm_apply] at hx
     exact congrArg Subtype.val hx
   rw [h, Finset.map_refl]
 
+/-- Including a finite vertex set in `Graph.ofSimpleGraph G` and mapping it back along the subtype
+embedding returns the original set. -/
+@[simp]
+theorem map_val_toOfSimpleGraphFinset (S : Finset V) :
+    (G.toOfSimpleGraphFinset S).map (Function.Embedding.subtype _) = S := by
+  ext x
+  simp [toOfSimpleGraphFinset_eq_map]
+
+/-- Every vertex of `G` is an actual vertex of `Graph.ofSimpleGraph G`, so quantifying over finite
+vertex sets of `Graph.ofSimpleGraph G`, read in `V` along the subtype embedding, is the same as
+quantifying over finite sets of vertices of `G`. -/
+theorem forall_finset_map_subtype_ofSimpleGraph_iff (P : Finset V → Prop) :
+    (∀ S : Finset (Graph.ofSimpleGraph G).vertexSet,
+      P (S.map (Function.Embedding.subtype _))) ↔ ∀ S, P S :=
+  ⟨fun h S ↦ G.map_val_toOfSimpleGraphFinset S ▸ h _, fun h _ ↦ h _⟩
+
 end OfSimpleGraphFinset
+
+namespace Iso
+
+variable {W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W}
+
+/-- An isomorphism of simple graphs induces an isomorphism of their multigraph realizations. It
+acts on vertices as the given isomorphism and sends an edge to the image of its unordered pair of
+ends. -/
+def toGraphIso (φ : G ≃g G') : Graph.Iso (Graph.ofSimpleGraph G) (Graph.ofSimpleGraph G') where
+  vertexEquiv := G.ofSimpleGraphVertexEquiv.symm.trans (φ.toEquiv.trans G'.ofSimpleGraphVertexEquiv)
+  edgeEquiv := (Graph.ofSimpleGraphEdgeSetEquiv G).trans
+    (φ.mapEdgeSet.trans (Graph.ofSimpleGraphEdgeSetEquiv G').symm)
+  map_isLink_iff e x y := by
+    obtain ⟨e, he⟩ := e
+    rw [Graph.edgeSet_ofSimpleGraph] at he
+    have hφe : Sym2.map φ e ∈ G'.edgeSet := (φ.mapEdgeSet ⟨e, he⟩).property
+    simp only [Graph.ofSimpleGraph_isLink, Equiv.trans_apply,
+      Graph.coe_ofSimpleGraphEdgeSetEquiv_symm_apply, Graph.coe_ofSimpleGraphEdgeSetEquiv_apply,
+      mapEdgeSet_apply, Hom.mapEdgeSet_coe, RelEmbedding.coe_toRelHom, RelIso.coe_toRelEmbedding,
+      ofSimpleGraphVertexEquiv_apply_val, ofSimpleGraphVertexEquiv_symm_apply,
+      RelIso.coe_fn_toEquiv, he, hφe, and_true]
+    exact (Sym2.map.injective φ.injective).eq_iff (b := s(x.val, y.val))
+
+/-- The induced multigraph isomorphism acts on vertices as the simple-graph isomorphism. -/
+@[simp]
+theorem coe_toGraphIso_vertexEquiv_apply (φ : G ≃g G') (x : (Graph.ofSimpleGraph G).vertexSet) :
+    (φ.toGraphIso.vertexEquiv x : W) = φ x :=
+  (rfl)
+
+/-- The induced multigraph isomorphism maps the unordered pair of ends of an edge. -/
+@[simp]
+theorem coe_toGraphIso_edgeEquiv_apply (φ : G ≃g G') (e : (Graph.ofSimpleGraph G).edgeSet) :
+    (φ.toGraphIso.edgeEquiv e : Sym2 W) = Sym2.map φ e :=
+  (rfl)
+
+/-- The inverse of the induced multigraph isomorphism acts on vertices as the inverse of the
+simple-graph isomorphism. -/
+@[simp]
+theorem coe_toGraphIso_vertexEquiv_symm_apply (φ : G ≃g G')
+    (x : (Graph.ofSimpleGraph G').vertexSet) :
+    (φ.toGraphIso.vertexEquiv.symm x : V) = φ.symm x :=
+  (rfl)
+
+/-- The inverse of the induced multigraph isomorphism maps the unordered pair of ends of an edge
+along the inverse of the simple-graph isomorphism. -/
+@[simp]
+theorem coe_toGraphIso_edgeEquiv_symm_apply (φ : G ≃g G') (e : (Graph.ofSimpleGraph G').edgeSet) :
+    (φ.toGraphIso.edgeEquiv.symm e : Sym2 V) = Sym2.map φ.symm e :=
+  (rfl)
+
+/-- The identity simple-graph isomorphism induces the identity multigraph isomorphism. -/
+@[simp]
+theorem toGraphIso_refl : (Iso.refl : G ≃g G).toGraphIso = Graph.Iso.refl _ := by
+  ext <;> simp
+
+/-- Inverting a simple-graph isomorphism inverts the induced multigraph isomorphism. -/
+@[simp]
+theorem toGraphIso_symm (φ : G ≃g G') : φ.symm.toGraphIso = φ.toGraphIso.symm := by
+  ext x : 2 <;> apply Subtype.ext <;> simp
+
+/-- Composing simple-graph isomorphisms composes the induced multigraph isomorphisms. -/
+@[simp]
+theorem toGraphIso_comp {X : Type*} {G'' : SimpleGraph X} (φ : G ≃g G') (ψ : G' ≃g G'') :
+    (ψ.comp φ).toGraphIso = φ.toGraphIso.trans ψ.toGraphIso := by
+  ext x : 2 <;> apply Subtype.ext
+  · simp
+  · simp [Sym2.map_map]
+
+end Iso
 
 end SimpleGraph

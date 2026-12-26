@@ -133,8 +133,7 @@ theorem isBorelOverAlgClosed_of_forall_exists_conjugate_le (D : HopfIdeal k H)
   obtain ⟨g, hg⟩ := hcontain B hBorel
   have hBg : IsBorelOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) (B.conjugate g⁻¹) :=
     hBorel.conjugate g⁻¹
-  have hDB : D ≤ B.conjugate g⁻¹ := by
-    simpa using conjugate_mono g⁻¹ hg
+  have hDB : D ≤ B.conjugate g⁻¹ := (conjugate_le_iff_le_conjugate_inv D B g).mp hg
   rwa [le_antisymm hDB (((isBorelOverAlgClosed_iff _ _ _).mp hBg).2.2 hD hDB)]
 
 /-- **Over an algebraically closed field, the Borel subgroups are exactly the conjugates of a

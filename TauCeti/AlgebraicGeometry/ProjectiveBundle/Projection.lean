@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicGeometry.RelativeProj.Proper
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
+import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Frame
 
 /-!
 # The projection of a projective bundle
@@ -39,6 +40,9 @@ rank-one quotients of `M`.
 
 * `ProjectiveBundles.projectiveBundle.projectionChartIso`: the preimage of an affine open `U`
   in `P(E)` is isomorphic to `Proj (Sym Γ(E, U))` over `Spec Γ(S, U)`.
+* `ProjectiveBundles.projectiveBundle.projectionChartIso_hom_sectionsProjIso_hom_chart`:
+  `projectionChartIso`, followed by `sectionsProjIso` and `chart`, is the inclusion of the preimage
+  of `U` in `P(E)`.
 * `ProjectiveBundles.projectiveBundle.projection_morphismRestrict_iff`: over an affine open `U`, a
   property of morphisms holds for the restricted projection of `P(E)` exactly when it holds for
   `Proj (Sym Γ(E, U)) ⟶ Spec Γ(S, U)`.
@@ -113,6 +117,17 @@ theorem projectionChartIso_hom_comp_projToSpec (hU : IsAffineOpen U) :
   simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
   exact (isPullback_morphismRestrict (projection S E) U).isoIsPullback_hom_fst _ _ _
 
+/-- The chart isomorphism, followed by `sectionsProjIso` and the chart `chart S E ⟨U, hU⟩` of `P(E)`
+over `U`, is the inclusion of the preimage of `U` in `P(E)`. -/
+-- Apply this equation before simplifying the sections functor, as above.
+@[reassoc (attr := simp↓)]
+theorem projectionChartIso_hom_sectionsProjIso_hom_chart (hU : IsAffineOpen U) :
+    (projectionChartIso (E := E) hU).hom ≫ (sectionsProjIso ⟨E, inferInstance⟩ hU).hom ≫
+      chart S E ⟨U, hU⟩ = (projection S E ⁻¹ᵁ U).ι := by
+  rw [projectionChartIso, Iso.trans_hom, Iso.symm_hom, Category.assoc]
+  refine (congrArg (_ ≫ ·) (Iso.inv_hom_id_assoc _ _)).trans ?_
+  exact (isPullback_morphismRestrict (projection S E) U).isoIsPullback_hom_snd _ _ _
+
 /-- **The projective bundle over an affine open.** Over an affine open `U` of `S`, a property of
 morphisms of schemes that respects isomorphisms holds for the restriction of the projection
 `P(E) ⟶ S` to `U` exactly when it holds for the coefficient projection
@@ -143,17 +158,8 @@ private theorem exists_smoothOfRelativeDimension_projection_morphismRestrict
     (E : FiniteLocallyFreeSheaf S) (x : S) :
     ∃ U : S.Opens, x ∈ U ∧
       SmoothOfRelativeDimension (E.rank x - 1) (projection S E.obj ∣_ U) := by
-  obtain ⟨ι, _, hcard, V, hxV, t, ht⟩ := E.exists_bijective_linearCombination x
-  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, hUV⟩ :=
-    S.isBasis_affineOpens.exists_subset_of_mem_open hxV V.isOpen
-  let i : U ⟶ V := homOfLE hUV
-  -- the restrictions of the local frame `t` to `U` form a basis of the sections over `U`
-  let b : Module.Basis ι Γ(S, U) Γ(E.obj, U) := .ofEquivFun
-    (LinearEquiv.ofBijective (Fintype.linearCombination Γ(S, U)
-      fun k ↦ E.obj.presheaf.map i.op (t k)) (ht U i)).symm
-  refine ⟨U, hxU, ?_⟩
-  have h := smoothOfRelativeDimension_projection_morphismRestrict hU b
-  rwa [Nat.card_eq_fintype_card, hcard] at h
+  obtain ⟨U, hU, hxU, _, ⟨b⟩⟩ := E.exists_isAffineOpen_basis_sections (W := ⊤) (x := x) trivial
+  exact ⟨U, hxU, by simpa using smoothOfRelativeDimension_projection_morphismRestrict hU b⟩
 
 /-- **The projective bundle of a vector bundle of rank `d + 1` is smooth of relative dimension
 `d`** over the base. -/

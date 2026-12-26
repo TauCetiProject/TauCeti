@@ -52,27 +52,6 @@ namespace TauCeti.Place
 
 variable {k : Type*} [Field k]
 
-/-- The quotient of two monic polynomials of the same degree is a unit at infinity, with local
-factor `1` there. -/
-private theorem ord_infty_polyUnit_div_polyUnit_eq_zero_and_normResidueOrOne_eq_one {A B : k[X]}
-    (hA : A.Monic) (hB : B.Monic) (h : A.natDegree = B.natDegree) :
-    (infty k).ord ((RatFunc.polyUnit A hA.ne_zero / RatFunc.polyUnit B hB.ne_zero : (RatFunc k)ˣ) :
-        RatFunc k) = 0 ∧
-      (infty k).normResidueOrOne (RatFunc.polyUnit A hA.ne_zero / RatFunc.polyUnit B hB.ne_zero) =
-        1 := by
-  set x := RatFunc.polyUnit A hA.ne_zero / RatFunc.polyUnit B hB.ne_zero
-  have hx : (x : RatFunc k) = algebraMap k[X] (RatFunc k) A / algebraMap k[X] (RatFunc k) B := by
-    simp [x]
-  have hdeg : (x : RatFunc k).intDegree = 0 := by
-    rw [hx, RatFunc.intDegree_div (RatFunc.algebraMap_ne_zero hA.ne_zero)
-      (RatFunc.algebraMap_ne_zero hB.ne_zero), RatFunc.intDegree_polynomial,
-      RatFunc.intDegree_polynomial, h, sub_self]
-  have hlc := congrArg leadingCoeff ((RatFunc.num_mul_eq_mul_denom_iff hB.ne_zero).2 hx)
-  rw [leadingCoeff_mul, leadingCoeff_mul, hA.leadingCoeff, hB.leadingCoeff,
-    (RatFunc.monic_denom _).leadingCoeff, mul_one, one_mul] at hlc
-  refine ⟨by rw [ord_infty, hdeg, neg_zero], Units.ext ?_⟩
-  rw [coe_normResidueOrOne_infty hdeg, hlc, Units.val_one]
-
 /-- An irreducible polynomial has order one at its own place. -/
 private theorem ord_adicOfIrreducible_polyUnit_self {s : k[X]} (hs : Irreducible s) :
     (adicOfIrreducible hs).ord ((RatFunc.polyUnit s hs.ne_zero : (RatFunc k)ˣ) : RatFunc k) =
@@ -94,18 +73,11 @@ private theorem coe_normUnits_tameValue_adicOfIrreducible {q r : k[X]} (hq : q.M
     (hqi : Irreducible q) (hri : Irreducible r) (hqr : ¬Associated q r) :
     (Algebra.normUnits k ((adicOfIrreducible hqi).tameValue (RatFunc.polyUnit q hqi.ne_zero)
       (RatFunc.polyUnit r hri.ne_zero)) : k) = (q.resultant r)⁻¹ := by
-  have hnum : ¬q ∣ ((RatFunc.polyUnit r hri.ne_zero : (RatFunc k)ˣ) : RatFunc k).num := by
-    rw [RatFunc.coe_polyUnit, RatFunc.num_algebraMap]
-    exact fun h ↦ hqr (hqi.associated_of_dvd hri h)
-  have hden : ¬q ∣ ((RatFunc.polyUnit r hri.ne_zero : (RatFunc k)ˣ) : RatFunc k).denom := by
-    rw [RatFunc.coe_polyUnit, RatFunc.denom_algebraMap]
-    exact fun h ↦ hqi.not_isUnit (isUnit_of_dvd_one h)
   have hr := ord_adicOfIrreducible_polyUnit hqi hri hqr
   rw [tameValue_of_ord_eq_one_of_ord_eq_zero _ (ord_adicOfIrreducible_polyUnit_self hqi) hr,
     map_inv, normUnits_residueUnit_eq_normResidueOrOne, Units.val_inv_eq_inv_val,
-    coe_normResidueOrOne_adicOfIrreducible hqi hq hnum hden, RatFunc.coe_polyUnit,
-    RatFunc.num_algebraMap, RatFunc.denom_algebraMap]
-  simp
+    coe_normResidueOrOne_adicOfIrreducible_polyUnit hqi hq
+      (fun h ↦ hqr (hqi.associated_of_dvd hri h))]
 
 /-- The local factor of `{q, r}` at infinity is `(-1) ^ (deg q · deg r)`, for `q` and `r` monic:
 there `q` and `r` have orders `-deg q` and `-deg r`, and `r ^ deg q / q ^ deg r` has value `1`. -/
@@ -124,8 +96,12 @@ private theorem coe_normUnits_tameValue_infty {q r : k[X]} (hq : q.Monic) (hr : 
     rw [Valuation.tameUnit_def, ord_valuation, ord_valuation, ord_inf, ord_inf]
     ext
     simp [zpow_neg, div_eq_mul_inv, mul_comm, mul_left_comm]
-  obtain ⟨hord, hone⟩ := ord_infty_polyUnit_div_polyUnit_eq_zero_and_normResidueOrOne_eq_one
-    (hr.pow q.natDegree) (hq.pow r.natDegree) (by rw [hr.natDegree_pow, hq.natDegree_pow, mul_comm])
+  have hd : (r ^ q.natDegree).natDegree = (q ^ r.natDegree).natDegree := by
+    rw [hr.natDegree_pow, hq.natDegree_pow, mul_comm]
+  have hord := (ord_infty_polyUnit_div_polyUnit_eq_zero_iff
+    (hr.pow _).ne_zero (hq.pow _).ne_zero).mpr hd
+  have hone := normResidueOrOne_infty_polyUnit_div_polyUnit_eq_one_of_monic
+    (hr.pow q.natDegree) (hq.pow r.natDegree)
   have hneg : (infty k).normResidueOrOne (-1) = -1 := by
     simpa [degree_infty] using normResidueOrOne_map_algebraMap (infty k) (-1 : kˣ)
   rw [← normResidueOrOne_tameUnit, htame,

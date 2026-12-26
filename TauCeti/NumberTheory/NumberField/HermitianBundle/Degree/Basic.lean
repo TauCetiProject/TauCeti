@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.HermitianBundle.Basic
 public import Mathlib.RingTheory.FractionalIdeal.Norm
 
 import Mathlib.RingTheory.Flat.TorsionFree
+import Mathlib.Tactic.Linarith
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.NumberTheory.NumberField.FractionalIdeal.Basic
 import TauCeti.RingTheory.FractionalIdeal.Norm
@@ -42,6 +43,8 @@ counting the embeddings inducing `v`. It is `TauCeti.sectionDegreeOfNorms` for t
   compute the same degree (the product formula).
 * `TauCeti.HermitianMetric.sectionDegree_map_eq_add_log_cardQuot_range`: the lattice index term
   `deg(L') = deg(L) + log #(L' / L)`.
+* `TauCeti.HermitianMetric.sectionDegree_le_sectionDegree_map_add`: the comparison of the section
+  degrees of `s` and `f s` for an injective map `f` with a bound of the norms.
 * `TauCeti.HermitianBundle.sectionDegree_trivial`: every nonzero section of `Ō_K` has degree `0`.
 
 ## References
@@ -175,6 +178,36 @@ theorem sectionDegree_map_eq_add_log_cardQuot_range {g : HermitianMetric K F}
     g.sectionDegree (f s) = h.sectionDegree s + Real.log (LinearMap.range f).cardQuot := by
   unfold sectionDegree
   exact sectionDegreeOfNorms_map_eq_add_log_cardQuot_range f hf hnorm s
+
+/-- Let `f : E → F` be an injective `𝓞 K`-linear map with `F / f E` finite and `E` flat, and let
+`s ≠ 0` be a section of `E` with `‖f s‖_σ ≤ C σ * ‖s‖_σ` at every `σ`. Then the section degree of
+`s` is at most the section degree of `f s` plus `Σ_σ log C σ`. For hermitian lines the section
+degrees of nonzero sections are the Arakelov degrees of the lines. -/
+theorem sectionDegree_le_sectionDegree_map_add [Module.Flat (𝓞 K) E] {g : HermitianMetric K F}
+    (f : E →ₗ[𝓞 K] F) (hf : Function.Injective f) [Finite (F ⧸ LinearMap.range f)] {s : E}
+    (hs : s ≠ 0) {C : (K →+* ℂ) → ℝ}
+    (hC : ∀ σ, g.norm σ (1 ⊗ₜ f s) ≤ C σ * h.norm σ (1 ⊗ₜ s)) :
+    h.sectionDegree s ≤ g.sectionDegree (f s) + ∑ σ, Real.log (C σ) := by
+  have hpos σ : 0 < h.norm σ (1 ⊗ₜ s) := h.norm_pos (Codomain.one_tmul_ne_zero σ hs)
+  have hpos' σ : 0 < g.norm σ (1 ⊗ₜ f s) := g.norm_pos <| by
+    simpa using (map_ne_zero_iff _ (Codomain.baseChange_injective σ hf)).2
+      (Codomain.one_tmul_ne_zero σ hs)
+  have hlog σ : Real.log (g.norm σ (1 ⊗ₜ f s)) ≤
+      Real.log (C σ) + Real.log (h.norm σ (1 ⊗ₜ s)) := by
+    rw [← Real.log_mul (pos_of_mul_pos_left ((hpos' σ).trans_le (hC σ)) (hpos σ).le).ne'
+      (hpos σ).ne']
+    exact Real.log_le_log (hpos' σ) (hC σ)
+  have hcard : Real.log (Submodule.span (𝓞 K) {s}).cardQuot ≤
+      Real.log (Submodule.span (𝓞 K) {f s}).cardQuot := by
+    rw [← Set.image_singleton, ← Submodule.map_span, Submodule.cardQuot_map_of_injective hf]
+    obtain h0 | h0 := Nat.eq_zero_or_pos (Submodule.span (𝓞 K) {s}).cardQuot
+    · simp [h0]
+    · exact Real.log_le_log (Nat.cast_pos.2 h0) (Nat.cast_le.2
+        (Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero (Submodule.cardQuot_ne_zero _))))
+  have hsum := Finset.sum_le_sum fun σ (_ : σ ∈ Finset.univ) ↦ hlog σ
+  rw [Finset.sum_add_distrib] at hsum
+  rw [sectionDegree_def, sectionDegree_def]
+  linarith
 
 end TauCeti.HermitianMetric
 

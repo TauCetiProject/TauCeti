@@ -46,8 +46,10 @@ by its value at the finite endpoint and its limit at infinity.  The endpoint at 
 when the limit is finite.
 A continuous strictly increasing function on a compact interval has a continuous inverse on
 its range, extended to the whole codomain by clamping.
-A function continuous on every closed interval `[a, b]` with `b ≥ a` is continuous on `[a, ∞)`.
-A path that starts in an open set and leaves it has a first exit time.
+A function continuous on every closed interval `[a, b]` with `b ≥ a` is continuous on `[a, ∞)`, and
+one continuous on `[a, b]` for all `a < b` in a set `s` is continuous on `s`.
+A path that starts in an open set and leaves it has a first exit time, and a path that ends in a
+closed set has a last entry time.
 A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` is so on `[a, b]`.
 
 ## Main results
@@ -76,8 +78,12 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   set `I`, a closed interval in `I` contains both and is a neighbourhood of `b` within `I`.
 * `Set.OrdConnected.mem_nhds` — an order-connected set is a neighbourhood of every point strictly
   between two of its points.
+* `Set.OrdConnected.finite_sdiff_interior` — in a linear order with closed rays, an
+  order-connected set has only finitely many points outside its interior.
 * `TauCeti.continuousOn_Ici_of_forall_Icc` — continuity on `Ici a` from continuity on `Icc a b`
   for every `b ≥ a`.
+* `TauCeti.continuousOn_of_forall_Icc` — continuity on `s` from continuity on `Icc a b` for all
+  `a < b` in `s`.
 * `TauCeti.exists_Icc_subset_uIcc_disjoint` — a point of the open interval between `a` and `b`
   outside a closed set `s` lies in an open interval `Ioo c d` disjoint from `s`, with
   `Icc c d ⊆ [[a, b]]`.
@@ -122,6 +128,8 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   `[a, b]` has a continuous inverse on its range, clamped to be constant outside it.
 * `IsOpen.exists_first_exit` — a path continuous on `[a, b]` that starts in an open set and leaves
   it has a first exit time.
+* `IsClosed.exists_last_entry` — a path continuous on `[a, b]` that ends in a closed set has a last
+  entry time.
 -/
 
 public section
@@ -356,18 +364,49 @@ theorem _root_.Set.OrdConnected.mem_nhds {α : Type*} [LinearOrder α] [Topologi
   mem_of_superset ((isOpen_Ioi.inter isOpen_Iio).mem_nhds ⟨hxy, hyz⟩) fun _ hw ↦
     hS.out hx hz ⟨hw.1.le, hw.2.le⟩
 
+/-- A function into a topological space that is continuous on `[a, b]` for all `a < b` in a set `s`
+is continuous on `s`. The set need not be an interval. -/
+theorem continuousOn_of_forall_Icc {α X : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] [TopologicalSpace X] {f : α → X} {s : Set α}
+    (h : ∀ a ∈ s, ∀ b ∈ s, a < b → ContinuousOn f (Icc a b)) : ContinuousOn f s := fun x hx ↦ by
+  have hleft : ContinuousWithinAt f (s ∩ Iic x) x := by
+    by_cases ha : ∃ a ∈ s, a < x
+    · obtain ⟨a, ha, hax⟩ := ha
+      exact ((h a ha x hx hax x (right_mem_Icc.2 hax.le)).mono_of_mem_nhdsWithin
+        (Icc_mem_nhdsLE hax)).mono inter_subset_right
+    · exact continuousWithinAt_singleton.mono fun y hy ↦
+        hy.2.antisymm (not_lt.1 fun hyx ↦ ha ⟨y, hy.1, hyx⟩)
+  have hright : ContinuousWithinAt f (s ∩ Ici x) x := by
+    by_cases hb : ∃ b ∈ s, x < b
+    · obtain ⟨b, hb, hxb⟩ := hb
+      exact ((h x hx b hb hxb x (left_mem_Icc.2 hxb.le)).mono_of_mem_nhdsWithin
+        (Icc_mem_nhdsGE hxb)).mono inter_subset_right
+    · exact continuousWithinAt_singleton.mono fun y hy ↦
+        (not_lt.1 fun hxy ↦ hb ⟨y, hy.1, hxy⟩).antisymm hy.2
+  simpa [← inter_union_distrib_left] using hleft.union hright
+
+/-- In a linear order with closed rays, an order-connected set has only finitely many
+points outside its interior. -/
+theorem _root_.Set.OrdConnected.finite_sdiff_interior {α : Type*} [LinearOrder α]
+    [TopologicalSpace α] [ClosedIicTopology α] [ClosedIciTopology α] {S : Set α}
+    (hS : S.OrdConnected) : (S \ interior S).Finite := by
+  have hl : {x | IsLeast S x}.Subsingleton := fun _ hx _ hy ↦ IsLeast.unique hx hy
+  have hu : {x | IsGreatest S x}.Subsingleton := fun _ hx _ hy ↦ IsGreatest.unique hx hy
+  refine (hl.finite.union hu.finite).subset ?_
+  rintro x ⟨hx, hn⟩
+  by_cases h : ∀ y ∈ S, x ≤ y
+  · exact Or.inl ⟨hx, fun _ hy ↦ h _ hy⟩
+  push Not at h
+  obtain ⟨l, hl, hlx⟩ := h
+  exact Or.inr ⟨hx, fun _ hy ↦ le_of_not_gt fun hxy ↦
+    hn (mem_interior_iff_mem_nhds.mpr (hS.mem_nhds hl hy hlx hxy))⟩
+
 /-- A function into a topological space that is continuous on `[a, b]` for every `b ≥ a` is
 continuous on `[a, ∞)`. -/
 theorem continuousOn_Ici_of_forall_Icc {α X : Type*} [LinearOrder α] [TopologicalSpace α]
     [OrderClosedTopology α] [TopologicalSpace X] {f : α → X} {a : α}
     (h : ∀ b ≥ a, ContinuousOn f (Icc a b)) : ContinuousOn f (Ici a) :=
-  continuousOn_of_locally_continuousOn fun t ht ↦ by
-    by_cases hb : ∃ b, t < b
-    · obtain ⟨b, htb⟩ := hb
-      exact ⟨Iio b, isOpen_Iio, htb,
-        (h b (mem_Ici.1 ht |>.trans htb.le)).mono fun _ hr ↦ ⟨hr.1, hr.2.le⟩⟩
-    · simp only [not_exists, not_lt] at hb
-      exact ⟨univ, isOpen_univ, trivial, (h t (mem_Ici.1 ht)).mono fun _ hr ↦ ⟨hr.1, hb _⟩⟩
+  continuousOn_of_forall_Icc fun _ hc d hd _ ↦ (h d hd).mono (Icc_subset_Icc_left hc)
 
 /-- Around any point `t` of the open interval between `a` and `b` outside a closed set `s` there
 are `c < t < d` with `Icc c d ⊆ [[a, b]]` and the open interval `Ioo c d` disjoint from `s`. -/
@@ -572,6 +611,44 @@ theorem _root_.IsOpen.exists_first_exit {α X : Type*} [ConditionallyCompleteLin
     ((hγ T hTA.1).mono (Ioo_subset_Icc_self.trans (Icc_subset_Icc le_rfl hTA.1.2))).tendsto
   exact ⟨T, hTA.1, hTpos, hTA.2, mem_closure_of_tendsto htend
     (eventually_nhdsWithin_of_forall fun t ht ↦ hbefore t ⟨ht.1.le, ht.2⟩), hbefore⟩
+
+/-- **Last entry into a closed set.** A path continuous on `[a, b]` that ends in a closed set `K`
+has a last entry time `σ`, the first time from which on it stays in `K`. If `σ` is not the starting
+time, then `K` is not a neighbourhood of `γ σ` within the image of the path. -/
+theorem _root_.IsClosed.exists_last_entry {α X : Type*} [ConditionallyCompleteLinearOrder α]
+    [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α] [TopologicalSpace X] {K : Set X}
+    (hK : IsClosed K) {γ : α → X} {a b : α} (hγ : ContinuousOn γ (Icc a b)) (hab : a ≤ b)
+    (hb : γ b ∈ K) :
+    ∃ σ ∈ Icc a b, (∀ r ∈ Icc σ b, γ r ∈ K) ∧
+      (∀ s ∈ Icc a b, (∀ r ∈ Icc s b, γ r ∈ K) → σ ≤ s) ∧
+        (a < σ → K ∉ 𝓝[γ '' Icc a b] (γ σ)) := by
+  set T : Set α := {s ∈ Icc a b | ∀ r ∈ Icc s b, γ r ∈ K}
+  have hbT : b ∈ T := ⟨⟨hab, le_rfl⟩, fun r hr ↦ le_antisymm hr.2 hr.1 ▸ hb⟩
+  have hbdd : BddBelow T := ⟨a, fun s hs ↦ hs.1.1⟩
+  have hσ : sInf T ∈ Icc a b := ⟨le_csInf ⟨b, hbT⟩ fun s hs ↦ hs.1.1, csInf_le hbdd hbT⟩
+  have hgt (r : α) (hr : sInf T < r) (hrb : r ≤ b) : γ r ∈ K := by
+    obtain ⟨s, hs, hsr⟩ := exists_lt_of_csInf_lt ⟨b, hbT⟩ hr
+    exact hs.2 r ⟨hsr.le, hrb⟩
+  have hmem : ∀ r ∈ Icc (sInf T) b, γ r ∈ K := by
+    rcases hσ.2.eq_or_lt with h | h
+    · rw [h]
+      exact hbT.2
+    · have hcl := hγ.preimage_isClosed_of_isClosed isClosed_Icc hK
+      have hsub : Ioc (sInf T) b ⊆ Icc a b ∩ γ ⁻¹' K := fun r hr ↦
+        ⟨⟨hσ.1.trans hr.1.le, hr.2⟩, hgt r hr.1 hr.2⟩
+      rw [← closure_Ioc h.ne]
+      exact fun r hr ↦ (closure_minimal hsub hcl hr).2
+  refine ⟨sInf T, hσ, hmem, fun s hs h ↦ csInf_le hbdd ⟨hs, h⟩, fun haσ hσK ↦ ?_⟩
+  -- Otherwise the path is in `K` for a short time before `sInf T`.
+  have hev : {r | γ r ∈ K} ∈ 𝓝[≤] (sInf T) :=
+    nhdsWithin_le_of_mem (mem_of_superset (Icc_mem_nhdsLE haσ) (Icc_subset_Icc_right hσ.2))
+      ((hγ _ hσ).tendsto_nhdsWithin_image hσK)
+  obtain ⟨l, hl, hlK⟩ := (mem_nhdsLE_iff_exists_mem_Ico_Ioc_subset haσ).1 hev
+  obtain ⟨s, hls, hsσ⟩ := exists_between hl.2
+  refine hsσ.not_ge (csInf_le hbdd ⟨⟨hl.1.trans hls.le, hsσ.le.trans hσ.2⟩, fun r hr ↦ ?_⟩)
+  rcases le_or_gt r (sInf T) with h | h
+  · exact hlK ⟨hls.trans_le hr.1, h⟩
+  · exact hgt r h hr.2
 
 /-- The curve `δ ↦ b - δ` tends to `b` within `[a, b]` as `δ → 0⁺`. -/
 theorem tendsto_sub_nhdsGT_nhdsWithin_Icc {G : Type*} [AddCommGroup G] [LinearOrder G]

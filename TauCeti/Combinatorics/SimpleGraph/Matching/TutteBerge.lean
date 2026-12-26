@@ -100,6 +100,15 @@ theorem numOddComponents_univ : G.numOddComponents univ = 0 := by
   have : IsEmpty ((⊤ : G.Subgraph).deleteVerts univ).verts := by simp
   simp [numOddComponents_def, Set.eq_empty_of_isEmpty]
 
+/-- Deleting the complement of `W` leaves the odd components of the graph induced on `W`. -/
+@[simp]
+theorem numOddComponents_compl (W : Set V) :
+    G.numOddComponents Wᶜ = (G.induce W).oddComponents.ncard := by
+  simp only [numOddComponents_def, Subgraph.deleteVerts, Subgraph.verts_top]
+  rw [← compl_eq_univ_sdiff, compl_compl, induce_eq_coe_induce_top]
+  -- The vertex type of the induced subgraph on W reduces to W itself.
+  rfl
+
 /-- The number of odd components of `G − U` has the parity of `n + |U|`. -/
 theorem even_card_add_ncard_add_numOddComponents [Finite V] (U : Set V) :
     Even (Nat.card V + U.ncard + G.numOddComponents U) := by

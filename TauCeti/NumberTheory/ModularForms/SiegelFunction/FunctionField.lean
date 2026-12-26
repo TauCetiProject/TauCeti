@@ -229,7 +229,7 @@ private theorem analyticAt_cuspFunction_tprod_and_mem [NeZero N] {S : Subring �
   have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
   have hc (_ : ℕ) : ‖cexp (2 * π * I / N) ^ m‖ ≤ 1 := by
     simp [norm_zpow, Complex.norm_exp]
-  exact ⟨UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow hN hc he,
+  exact ⟨UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow N hc he,
     TauCeti.LaurentSeries.coe_mem_coeffSubring.mpr <|
       UpperHalfPlane.qExpansion_tprod_one_sub_mul_qParam_pow_coeff_mem (K := S) hN
         (fun _ ↦ exp_zpow_mem hS m) hc he⟩
@@ -254,10 +254,10 @@ private theorem laurentQExpansion_siegelFunction_div_pow_eq [NeZero N]
   have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
   -- Each infinite product has an analytic cusp function.
   have hP₁ := UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow
-    (c := fun _ ↦ ζ ^ β) (B := 1) hN (fun _ ↦ by simp [ζ, norm_zpow, Complex.norm_exp])
+    (c := fun _ ↦ ζ ^ β) (B := 1) N (fun _ ↦ by simp [ζ, norm_zpow, Complex.norm_exp])
     (e := fun n ↦ N * n + α) (fun n ↦ by nlinarith [NeZero.pos N])
   have hP₂ := UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow
-    (c := fun _ ↦ ζ ^ (-β)) (B := 1) hN (fun _ ↦ by simp [ζ, norm_zpow, Complex.norm_exp])
+    (c := fun _ ↦ ζ ^ (-β)) (B := 1) N (fun _ ↦ by simp [ζ, norm_zpow, Complex.norm_exp])
     (e := fun n ↦ N * (n + 1) - α) (fun n ↦ Nat.le_sub_of_add_le (by nlinarith))
   set P₁ : ℍ → ℂ := fun τ ↦ ∏' n : ℕ, (1 - ζ ^ β * 𝕢 N τ ^ (N * n + α))
   set P₂ : ℍ → ℂ := fun τ ↦ ∏' n : ℕ, (1 - ζ ^ (-β) * 𝕢 N τ ^ (N * (n + 1) - α))
@@ -595,12 +595,11 @@ private theorem laurentQExpansion_siegelTail_eq [NeZero N] (a : Fin 2 → ℤ) :
             (1 - cexp (2 * π * I / N) ^ (-a 1) * 𝕢 N τ ^ (N * (n + 1) - (a 0 % N).toNat))) :
               LaurentSeries ℂ) := by
   have hlt : (a 0 % N).toNat < N := Int.natMod_lt (NeZero.ne N)
-  have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
   have hc (j : ℤ) (_ : ℕ) : ‖cexp (2 * π * I / N) ^ j‖ ≤ 1 := by
     simp [norm_zpow, Complex.norm_exp]
-  have hP₁ := UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow hN (hc (a 1))
+  have hP₁ := UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow N (hc (a 1))
     (e := fun n ↦ N * n + (a 0 % N).toNat) (fun n ↦ by nlinarith [NeZero.pos N])
-  have hP₂ := UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow hN (hc (-a 1))
+  have hP₂ := UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow N (hc (-a 1))
     (e := fun n ↦ N * (n + 1) - (a 0 % N).toNat) (fun n ↦ Nat.le_sub_of_add_le (by nlinarith))
   have hfun : siegelTail N a = (fun τ : ℍ ↦ ∏' n : ℕ,
       (1 - cexp (2 * π * I / N) ^ a 1 * 𝕢 N τ ^ (N * n + (a 0 % N).toNat))) *
@@ -737,14 +736,9 @@ of unity. When the Kubert–Lang conditions fail, the unit is `0` by definition.
 theorem siegelMeromorphicFunction_mem_coeffSubfield [NeZero N] {K : Subfield ℂ}
     (hK : ∀ ζ : ℂ, ζ ^ N = 1 → ζ ∈ K)
     (hm : ∀ i ∈ s, ((12 * N / Nat.gcd 6 N : ℕ) : ℤ) ∣ m i) :
-    siegelMeromorphicFunction N s a m ∈ coeffSubfield (cuspDatumInftyGamma N) K := by
-  -- `2N` divides `12N / gcd(6, N) = 2N (6 / gcd(6, N))`.
-  have h2N : (2 * N : ℤ) ∣ ((12 * N / Nat.gcd 6 N : ℕ) : ℤ) := by
-    have hfactor : 12 * N = 2 * N * 6 := by ring
-    rw [hfactor, Nat.mul_div_assoc _ (Nat.gcd_dvd_left 6 N)]
-    exact_mod_cast Nat.dvd_mul_right _ _
-  exact siegelMeromorphicFunction_mem_coeffSubfield_of_two_mul_dvd hK
-    (Finset.dvd_sum fun i hi ↦ (h2N.trans (hm i hi)).mul_right _)
+    siegelMeromorphicFunction N s a m ∈ coeffSubfield (cuspDatumInftyGamma N) K :=
+  siegelMeromorphicFunction_mem_coeffSubfield_of_two_mul_dvd hK
+    (two_mul_dvd_sum_mul_of_forall_dvd hm _)
 
 /-- **For odd `N`, Siegel modular units lie in `F_N`** (Shin, Proposition 2.1, for odd `N`):
 under the Kubert–Lang conditions, `∏ g_{aᵢ/N}^{mᵢ}` is a modular function of level `N` whose

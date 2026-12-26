@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Polynomial.Basic
+public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import TauCeti.Dynamics.HyperbolicSet.Uniqueness
 public import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Analysis.Normed.Module.RotationIterate
+import TauCeti.Dynamics.HyperbolicSet.ConstantDerivative
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 
@@ -30,11 +33,13 @@ mapped into itself by `A⁻¹`, a vector is unstable exactly when its backward o
 (`ContinuousLinearEquiv.mem_stable_iff_exists_bound_norm_iterate`,
 `ContinuousLinearEquiv.mem_unstable_iff_exists_bound_norm_iterate`).
 
-These are partial linear instances of the criterion that a fixed point `p` of a diffeomorphism `f`
-is hyperbolic exactly when `Df_p` has no eigenvalue of modulus `1`: the first produces a
+These are partial linear instances of the criterion that a fixed point `p` of a diffeomorphism
+`f` is hyperbolic exactly when `Df_p` has no eigenvalue of modulus `1`: the first produces a
 hyperbolic set from an invariant splitting with exponential bounds, the second rules out
-hyperbolicity for a real eigenvalue `±1`. More generally, a vector `v ≠ 0` with bounded
-two-sided orbit rules out hyperbolicity
+hyperbolicity for a real eigenvalue `±1`. The full criterion is
+`TauCeti.isHyperbolicSet_singleton_iff`, which for a linear automorphism of a finite-dimensional
+`F` is `ContinuousLinearEquiv.isHyperbolicSet_singleton_zero_iff`. More generally, a vector
+`v ≠ 0` with bounded two-sided orbit rules out hyperbolicity
 (`ContinuousLinearEquiv.not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le`), so
 a linear isometry of a nonzero space has no nonempty hyperbolic set
 (`ContinuousLinearEquiv.not_isHyperbolicSet_toContDiffDiffeomorph_of_norm_map`); this covers the
@@ -45,9 +50,8 @@ not both zero, on which `A` acts by the rotation by `θ`:
 stay in the plane they span with norm at most `‖u‖ + ‖v‖`, so no nonempty set is hyperbolic
 (`ContinuousLinearEquiv.not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_rotation`); this
 is the necessity half of the criterion for every eigenvalue of modulus `1`, real (`θ = 0` or `π`)
-or not. The converse, that a spectrum off the unit circle gives the splitting, is not covered
-here. The diagonal maps `diag(2, 1/2)` and `diag(2, 1)` of `ℝ²` are worked out in
-`TauCeti/Examples/Dynamics/HyperbolicSet/Linear/`, the rotations of the plane in
+or not, in any dimension of `F`. The diagonal maps `diag(2, 1/2)` and `diag(2, 1)` of `ℝ²` are
+worked out in `TauCeti/Examples/Dynamics/HyperbolicSet/Linear/`, the rotations of the plane in
 `TauCeti/Examples/Dynamics/HyperbolicSet/Rotation.lean`.
 
 ## References
@@ -157,6 +161,22 @@ theorem isHyperbolicSet_singleton_zero_toContDiffDiffeomorph (A : F ≃L[ℝ] F)
   A.isHyperbolicSet_singleton_zero_of_hyperbolicSplitting
     (A.hyperbolicSplittingSingletonZero hSU hS hU hC hr0 hr1 hs hu)
 
+/-- **The eigenvalue criterion for a linear map.** The fixed point `0` of a linear automorphism `A`
+of a finite-dimensional inner product space is a hyperbolic set exactly when no complex eigenvalue
+of `A` has modulus `1`. -/
+theorem isHyperbolicSet_singleton_zero_iff [FiniteDimensional ℝ F] (A : F ≃L[ℝ] F) :
+    IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) {0} ↔
+      ∀ z ∈ (A : F →ₗ[ℝ] F).charpoly.aroots ℂ, ‖z‖ ≠ 1 := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, F)) (n := ω)
+    (F := F) (V := fun x : F ↦ TangentSpace 𝓘(ℝ, F) x)
+  have h0 : A.toContDiffDiffeomorph 1 (0 : F) = 0 := by simp
+  rw [isHyperbolicSet_singleton_iff h0]
+  have hA : fixedPointDerivative 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) ⟨0, h0⟩ =
+      (A : F →ₗ[ℝ] F) := by
+    rw [← toLinearMap_mfderiv_eq_fixedPointDerivative h0, mfderiv_toContDiffDiffeomorph]
+    exact A.toLinearMap_toContinuousLinearMap
+  exact iff_of_eq (congrArg (fun L : F →ₗ[ℝ] F ↦ ∀ z ∈ L.charpoly.aroots ℂ, ‖z‖ ≠ 1) hA)
+
 /-- **A bounded two-sided orbit prevents hyperbolicity.** If some `v ≠ 0` has
 `‖Aⁿ v‖ ≤ B` and `‖A⁻ⁿ v‖ ≤ B` for every `n`, then no nonempty set is a hyperbolic set of `A`: at
 every point the derivative orbit of `v` is bounded in both directions. -/
@@ -183,12 +203,7 @@ theorem not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_rotation (A : F �
     (hu : A u = Real.cos θ • u - Real.sin θ • v) (hv : A v = Real.sin θ • u + Real.cos θ • v) :
     ¬ IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) Λ := by
   -- `A⁻¹` rotates `u`, `v` by `-θ`.
-  have hu' : A.symm u = Real.cos (-θ) • u - Real.sin (-θ) • v := by
-    rw [A.symm_apply_eq, Real.cos_neg, Real.sin_neg, map_sub, map_smul, map_smul, hu, hv]
-    linear_combination (norm := module) (Real.cos_sq_add_sin_sq θ).symm • u
-  have hv' : A.symm v = Real.sin (-θ) • u + Real.cos (-θ) • v := by
-    rw [A.symm_apply_eq, Real.cos_neg, Real.sin_neg, map_add, map_smul, map_smul, hu, hv]
-    linear_combination (norm := module) (Real.cos_sq_add_sin_sq θ).symm • v
+  obtain ⟨hu', hv'⟩ := apply_eq_rotation_neg_of_leftInverse A A.symm_apply_apply hu hv
   have hf := norm_iterate_le_of_apply_eq_rotation A hu hv
   have hb := norm_iterate_le_of_apply_eq_rotation A.symm hu' hv'
   rcases huv with h | h

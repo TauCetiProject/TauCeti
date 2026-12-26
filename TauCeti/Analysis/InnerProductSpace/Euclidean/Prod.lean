@@ -76,4 +76,10 @@ theorem finAddEquivProd_finAddLinearIsometryEquivProd_symm_toLp
     finAddEquivProd (finAddLinearIsometryEquivProd.symm (toLp 2 q)) = q := by
   rw [← ofLp_finAddLinearIsometryEquivProd, LinearIsometryEquiv.apply_symm_apply, ofLp_toLp]
 
+/-- The first `n` coordinates of the point of `𝕜ⁿ⁺ⁿ'` with blocks `(x, y)` are those of `x`. -/
+theorem finAddEquivProd_symm_apply_castAdd (x : EuclideanSpace 𝕜 (Fin n))
+    (y : EuclideanSpace 𝕜 (Fin n')) (i : Fin n) :
+    finAddEquivProd.symm (x, y) (Fin.castAdd n' i) = x i := by
+  simp [finAddEquivProd]
+
 end EuclideanSpace

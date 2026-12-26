@@ -44,6 +44,8 @@ zeros or poles, and since `F` is the exact constant field of `F(W₁)`, `a` is a
   characteristic zero it is always nonzero.
 * `TauCeti.Isogeny.Hom.existsUnique_pullbackDifferential_invariantDifferential_eq_smul`: the same
   for every morphism `W₁ → W₂`.
+* `TauCeti.Isogeny.Hom.eq_of_pullbackDifferential_invariantDifferential_eq`: in characteristic
+  zero, a morphism is determined by its pullback of the invariant differential.
 
 ## References
 
@@ -186,5 +188,24 @@ theorem Hom.existsUnique_pullbackDifferential_invariantDifferential_eq_smul (f :
   · exact ⟨0, by rw [Hom.pullbackDifferential_zero, LinearMap.zero_apply, zero_smul]⟩
   · rw [Hom.pullbackDifferential_ofIsogeny]
     exact (Isogeny.existsUnique_pullbackDifferential_invariantDifferential_eq_smul φ).exists
+
+/-- **In characteristic zero a morphism is determined by its pullback of the invariant
+differential** (Silverman III.5): if `f^*ω₂ = g^*ω₂`, then `f - g` pulls `ω₂` back to `0`, and a
+nonzero morphism, being a separable isogeny, pulls it back to a nonzero multiple of `ω₁`. Over a
+field of characteristic `p` the statement fails: the Frobenius endomorphism of a curve over `𝔽_p`
+and the zero morphism both pull `ω` back to `0`. -/
+theorem Hom.eq_of_pullbackDifferential_invariantDifferential_eq [CharZero F] {f g : Hom W₁ W₂}
+    (h : f.pullbackDifferential (invariantDifferential W₂) =
+      g.pullbackDifferential (invariantDifferential W₂)) : f = g := by
+  rw [← sub_eq_zero]
+  by_contra hne
+  obtain ⟨φ, hφ⟩ := (Hom.eq_zero_or_exists_ofIsogeny (f - g)).resolve_left hne
+  have := φ.isElliptic
+  obtain ⟨c, hc, -⟩ := Isogeny.existsUnique_pullbackDifferential_invariantDifferential_eq_smul φ
+  have h0 : (f - g).pullbackDifferential (invariantDifferential W₂) = 0 := by
+    rw [Hom.pullbackDifferential_sub_invariantDifferential, h, sub_self]
+  rw [hφ, Hom.pullbackDifferential_ofIsogeny, hc] at h0
+  exact ne_zero_of_pullbackDifferential_eq_smul φ hc
+    ((smul_eq_zero.mp h0).resolve_right (invariantDifferential_ne_zero W₁))
 
 end TauCeti.Isogeny

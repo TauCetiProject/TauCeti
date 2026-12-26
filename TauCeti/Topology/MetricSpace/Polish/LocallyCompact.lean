@@ -35,6 +35,8 @@ group.
 * `TauCeti.isCompletelyMetrizableSpace_of_weaklyLocallyCompactSpace` and
   `TauCeti.polishSpace_of_weaklyLocallyCompactSpace`: every weakly locally compact (in particular,
   locally compact), second-countable Hausdorff space is completely metrizable and Polish.
+* `TauCeti.polishSpace_of_compactIccSpace`: a linear order whose order topology is second-countable
+  and whose closed intervals are compact is Polish.
 
 ## Implementation notes
 
@@ -85,5 +87,14 @@ theorem polishSpace_of_weaklyLocallyCompactSpace (X : Type*) [TopologicalSpace X
     [WeaklyLocallyCompactSpace X] [SecondCountableTopology X] [T2Space X] :
     PolishSpace X :=
   OnePoint.isOpenEmbedding_coe.polishSpace
+
+/-- A linear order whose order topology is second-countable and whose closed intervals are compact
+is a Polish space. -/
+theorem polishSpace_of_compactIccSpace (α : Type*) [LinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] [SecondCountableTopology α] [CompactIccSpace α] : PolishSpace α :=
+  haveI : WeaklyLocallyCompactSpace α := ⟨fun _ ↦
+    let ⟨_, _, _, h, _⟩ := exists_Icc_mem_subset_of_mem_nhds Filter.univ_mem
+    ⟨_, isCompact_Icc, h⟩⟩
+  polishSpace_of_weaklyLocallyCompactSpace α
 
 end TauCeti

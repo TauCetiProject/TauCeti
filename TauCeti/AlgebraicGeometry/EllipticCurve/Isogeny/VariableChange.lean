@@ -8,11 +8,14 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.VariableChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.VariableChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Aut
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Differential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Kernel
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Neg
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.TautologicalPoint
+-- Proof-only: over a separably closed field, curves with equal `j`-invariants are isomorphic.
+import Mathlib.AlgebraicGeometry.EllipticCurve.IsomOfJ
 -- Proof-only: a degree-one isogeny has an inverse, and pullbacks give `x` a pole at infinity.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Factorisation
 -- Proof-only: integral closedness of the coordinate ring of an elliptic curve.
@@ -62,8 +65,11 @@ one of them: `W.autGroup ≃* (Hom W W)ˣ`.
 
 ## Main results
 
-* `TauCeti.Isogeny.variableChangeIsogeny_comp` and `TauCeti.Isogeny.variableChangeIsogeny_one`:
-  the isogenies of changes of variables compose as the changes of variables multiply.
+* `TauCeti.Isogeny.variableChangeIsogeny_comp`, `TauCeti.Isogeny.variableChangeIsogeny_one`,
+  `TauCeti.Isogeny.variableChangeIsogeny_inv_comp` and
+  `TauCeti.Isogeny.variableChangeIsogeny_comp_inv`: the isogenies of changes of variables compose
+  as the changes of variables multiply, with inverses given by `C⁻¹`.
+* `TauCeti.Isogeny.variableChangeIsogeny_map`: base change commutes with `variableChangeIsogeny`.
 * `TauCeti.Isogeny.degree_variableChangeIsogeny`: they have degree one.
 * `TauCeti.Isogeny.tautologicalPoint_variableChangePullback`: the tautological point of a change of
   variables is the generic point moved by `WeierstrassCurve.pointEquivVariableChange`.
@@ -82,6 +88,11 @@ one of them: `W.autGroup ≃* (Hom W W)ˣ`.
 * `TauCeti.Isogeny.existsUnique_variableChangeIsogeny_comp_eq_of_ker_eq`: two isogenies out of
   an elliptic curve with the same kernel, each kernel having as many points as the degree, differ
   by a unique change of variables.
+* `TauCeti.Isogeny.j_eq_of_degree_eq_one`, `TauCeti.Isogeny.exists_degree_eq_one_iff_j_eq`: an
+  isogeny of degree one preserves the `j`-invariant, and over a separably closed field one exists
+  exactly when the `j`-invariants agree.
+* `TauCeti.Isogeny.j_eq_of_ker_eq`: the targets of two isogenies with the same kernel, each kernel
+  having as many points as the degree, have the same `j`-invariant.
 * `TauCeti.Isogeny.Hom.autGroupToUnits_injective` and
   `TauCeti.Isogeny.Hom.autGroupToUnits_surjective`.
 
@@ -179,6 +190,35 @@ theorem variableChangeIsogeny_inv_comp (h : C • W₁ = W₂) (h' : C⁻¹ • 
   rw [variableChangeIsogeny_comp C C⁻¹ h h']
   convert variableChangeIsogeny_one (one_smul _ W₁) using 2
   exact inv_mul_cancel C
+
+/-- The isogeny of `C⁻¹` is a right inverse of that of `C`. -/
+theorem variableChangeIsogeny_comp_inv (h : C • W₁ = W₂) (h' : C⁻¹ • W₂ = W₁) :
+    (variableChangeIsogeny C h).comp (variableChangeIsogeny C⁻¹ h') = id W₂ := by
+  rw [variableChangeIsogeny_comp C⁻¹ C h' h]
+  convert variableChangeIsogeny_one (one_smul _ W₂) using 2
+  exact mul_inv_cancel C
+
+/-- **Base change commutes with `variableChangeIsogeny`**: applying a field homomorphism `f` to
+the isogeny of a change of variables `C` gives the isogeny of the mapped change of variables
+`C.map f`. -/
+@[simp]
+theorem variableChangeIsogeny_map {K : Type*} [Field K] (h : C • W₁ = W₂) (f : F →+* K) :
+    (variableChangeIsogeny C h).map f =
+      variableChangeIsogeny (C.map f) (by rw [WeierstrassCurve.map_variableChange, h]) := by
+  refine Isogeny.ext (Affine.CoordinateRing.algHom_ext ?_ ?_)
+  · simp only [map_pullback, CoordinatePullback.map_of_X, variableChangeIsogeny_pullback,
+      variableChangePullback_apply, Affine.FunctionField.map_algebraMap_coordinateRing,
+      variableChangeEquiv_symm_of_X, map_add, map_mul, map_pow,
+      Affine.CoordinateRing.map_of_X, ← IsScalarTower.algebraMap_apply,
+      Affine.FunctionField.map_algebraMap, ← VariableChange.map_inv, VariableChange.map_u,
+      VariableChange.map_r, Units.coe_map, MonoidHom.coe_ofClass]
+  · simp only [map_pullback, CoordinatePullback.map_root, variableChangeIsogeny_pullback,
+      variableChangePullback_apply, Affine.FunctionField.map_algebraMap_coordinateRing,
+      variableChangeEquiv_symm_root, map_add, map_mul, map_pow,
+      Affine.CoordinateRing.map_of_X, Affine.CoordinateRing.map_root,
+      ← IsScalarTower.algebraMap_apply, Affine.FunctionField.map_algebraMap,
+      ← VariableChange.map_inv, VariableChange.map_u, VariableChange.map_s, VariableChange.map_t,
+      Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- **The isogeny of a change of variables has degree one**: it is an isomorphism, with inverse
 the isogeny of the inverse change of variables. -/
@@ -464,6 +504,31 @@ theorem existsUnique_variableChangeIsogeny_comp_eq_of_ker_eq [DecidableEq F] [W�
   -- `φ` can be cancelled on the right, and a change of variables is determined by its isogeny
   refine ⟨C, ⟨hC, hχ⟩, fun C' ⟨hC', hC'φ⟩ ↦ ?_⟩
   exact (variableChangeIsogeny_inj C' C hC' hC).1 (φ.comp_right_injective (hC'φ.trans hχ.symm))
+
+/-- An isogeny of degree one between elliptic curves preserves the `j`-invariant. -/
+theorem j_eq_of_degree_eq_one (φ : Isogeny W₁ W₂) (hφ : φ.degree = 1) :
+    WeierstrassCurve.j W₂ = WeierstrassCurve.j W₁ := by
+  obtain ⟨C, h, -⟩ := exists_variableChangeIsogeny_eq_of_degree_eq_one φ hφ
+  subst h
+  exact variableChange_j W₁ C
+
+/-- Over a separably closed field, there is an isogeny of degree one between two elliptic curves
+exactly when they have the same `j`-invariant. -/
+theorem exists_degree_eq_one_iff_j_eq [IsSepClosed F] :
+    (∃ φ : Isogeny W₁ W₂, φ.degree = 1) ↔ WeierstrassCurve.j W₁ = WeierstrassCurve.j W₂ := by
+  refine ⟨fun ⟨φ, hφ⟩ ↦ (φ.j_eq_of_degree_eq_one hφ).symm, fun h ↦ ?_⟩
+  obtain ⟨C, hC⟩ := exists_variableChange_of_j_eq W₁ W₂ h
+  exact ⟨variableChangeIsogeny C hC, degree_variableChangeIsogeny C hC⟩
+
+/-- **The `j`-invariant of the target is determined by the kernel**: if `φ : W₁ → W₂` and
+`ψ : W₁ → W₃` have the same kernel, and each kernel has as many points as the degree of its
+isogeny, then `W₂` and `W₃` have the same `j`-invariant. -/
+theorem j_eq_of_ker_eq [DecidableEq F] [W₃.IsElliptic] {φ : Isogeny W₁ W₂}
+    {ψ : Isogeny W₁ W₃} (hφ : Nat.card φ.ker = φ.degree) (hψ : Nat.card ψ.ker = ψ.degree)
+    (h : φ.ker = ψ.ker) : WeierstrassCurve.j W₂ = WeierstrassCurve.j W₃ := by
+  obtain ⟨C, ⟨hC, -⟩, -⟩ := existsUnique_variableChangeIsogeny_comp_eq_of_ker_eq hφ hψ h
+  subst hC
+  exact (variableChange_j W₂ C).symm
 
 end Converse
 

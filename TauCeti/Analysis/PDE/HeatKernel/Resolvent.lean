@@ -158,7 +158,7 @@ theorem integral_heatResolventKernel (hlam : 0 < lam) :
   simp_rw [heatResolventKernel_apply]
   rw [← integral_integral_swap (integrable_exp_mul_heatKernel hlam)]
   rw [setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ integral_exp_mul_heatKernel ht,
-    integral_Ioi_exp_neg_mul hlam]
+    integral_Ioi_exp_neg_mul hlam.le]
 
 /-- **The Fourier transform of the heat resolvent kernel.** In Mathlib's normalization
 `𝓕 f(ξ) = ∫ e^{-2πi⟪x, ξ⟫} f(x) dx`, `𝓕 G_λ(ξ) = (λ + 4π² ‖ξ‖²)⁻¹` for `λ > 0`: the reciprocal of
@@ -188,7 +188,7 @@ theorem fourier_heatResolventKernel (hlam : 0 < lam) (ξ : E) :
   simp_rw [fourier_eq, Circle.smul_def, smul_eq_mul, heatResolventKernel_apply,
     ← integral_complex_ofReal, ← integral_const_mul]
   rw [← integral_integral_swap hint, setIntegral_congr_fun measurableSet_Ioi h,
-    integral_complex_ofReal, integral_Ioi_exp_neg_mul hsum]
+    integral_complex_ofReal, integral_Ioi_exp_neg_mul hsum.le]
 
 variable [CompleteSpace F]
 

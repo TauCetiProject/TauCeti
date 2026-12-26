@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
+import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
 # The block rule for definite signs and Harish-Chandra parameters
@@ -68,9 +69,7 @@ theorem isBlockRule_one_one_iff {ι' : Type*} [Fintype ι'] {ea eb : ℤ} {l' : 
   let entry : ℕ → ℤ := fun p ↦ doubledHCParameter (card ι') κ ea p - 2 * ea + card ι
   -- No column has height strictly between the two ranks.
   have h_sum (p : ℕ) : ∑ h ∈ Ioo p (card ι'), (κ h : ℤ) = ∑ h ∈ Ioc p (card ι), (κ h : ℤ) :=
-    (sum_subset (Ioc_subset_Ioo_right hlt) fun h hh hh' ↦ by
-      simp only [mem_Ioo, mem_Ioc, not_and, not_le] at hh hh'
-      simp [hκ h (hh' hh.1) hh.2]).symm
+    sum_Ioo_eq_sum_Ioc_of_forall_eq_zero hlt (fun h hh hh' ↦ by simp [hκ h hh hh']) p
   -- The first `card ι` of them are positive, and they are the shifted entries of `l`.
   have h_low (p : ℕ) (hp : p < card ι) :
       doubledHCParameter (card ι) κ (eb + κ (card ι)) p - 2 * eb + card ι' = entry p ∧

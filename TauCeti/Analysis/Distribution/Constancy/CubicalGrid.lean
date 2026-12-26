@@ -16,7 +16,7 @@ import TauCeti.Data.Finset.Card
 
 For a side length `ε > 0`, the **`j`-skeleton** of the cubical grid of side `ε` in `ℝⁿ` is the set
 of points at least `n - j` of whose coordinates are multiples of `ε` (`TauCeti.gridSkeleton`, in
-`TauCeti.Analysis.Distribution.TestFunction.CubicalGrid`). It contains every closed grid cube of
+`TauCeti.Geometry.Euclidean.CubicalGrid.Basic`). It contains every closed grid cube of
 dimension `j` (`TauCeti.dsupport_gridCubeCurrent_subset_gridSkeleton`).
 
 This file proves the last step of the deformation theorem of Federer and Fleming: a normal current

@@ -56,6 +56,12 @@ variable {𝕜 B G F W : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup W] [NormedSpace 𝕜 W]
   {β : F →L[𝕜] F →L[𝕜] W}
 
+/-- The module in the preferred chart, used only to read bilinear maps in that chart.
+This instance stays local because scalar multiplication need not agree in other charts
+unless the scalar action commutes with `G`. -/
+local instance preferredModule (b : B) : Module 𝕜 (AssociatedBundle G P F b) :=
+  inferInstanceAs (Module 𝕜 F)
+
 variable (G P) in
 /-- The bilinear map induced on the fibre over `b` of the associated bundle `P ×_G F` by a bilinear
 map `β` on `F`: `β` read in the preferred chart at `b`. When `β` is invariant under `G` it reads

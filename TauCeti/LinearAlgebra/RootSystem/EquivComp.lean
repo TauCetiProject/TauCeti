@@ -41,6 +41,7 @@ permutations of products and powers of automorphisms is recorded.
 
 * `RootPairing.Equiv.self_comp_symm` and `RootPairing.Equiv.symm_comp_self`: an equivalence
   composes with its inverse to the identity, in both orders.
+* `RootPairing.Equiv.symm_symm`: inverting an equivalence twice gives it back.
 * `RootPairing.Equiv.symm_comp`: the inverse of a composite is the composite of the inverses in
   the reverse order.
 * `RootPairing.Equiv.weightEquiv_comp` and `RootPairing.Equiv.coweightEquiv_comp`: the weight- and
@@ -53,6 +54,8 @@ permutations of products and powers of automorphisms is recorded.
   index permutation.
 * `RootPairing.Equiv.autCongr_smul` and `RootPairing.Equiv.autCongr_smul_index`: conjugation
   transports the actions on weight vectors and on root indices.
+* `RootPairing.Equiv.autCongr_eq_mul_mul_inv`: conjugation by an automorphism, as an equivalence, is
+  conjugation in the automorphism group.
 * `RootPairing.Equiv.autCongr_id` and `RootPairing.Equiv.autCongr_comp`: conjugation is
   functorial.
 * `RootPairing.Equiv.indexEquiv_pow` and `RootPairing.Equiv.weightMap_pow`: the index
@@ -97,6 +100,12 @@ source. -/
 theorem symm_comp_self (e : P.Equiv Q) :
     RootPairing.Equiv.comp (RootPairing.Equiv.symm P Q e) e = RootPairing.Equiv.id P := by
   ext x <;> simp
+
+/-- Inverting an equivalence of root pairings twice gives it back. -/
+@[simp]
+theorem symm_symm (e : P.Equiv Q) :
+    RootPairing.Equiv.symm Q P (RootPairing.Equiv.symm P Q e) = e := by
+  ext x <;> simp [LinearEquiv.symm_apply_eq]
 
 /-- The weight-space equivalence of a composite is the composite of the weight-space
 equivalences. -/
@@ -143,6 +152,15 @@ def autCongr (e : P.Equiv Q) : Aut P ≃* Aut Q where
 theorem autCongr_apply (e : P.Equiv Q) (g : Aut P) :
     e.autCongr g = .comp e (.comp g (.symm P Q e)) :=
   (rfl)
+
+/-- The inverse in the automorphism group is the inverse equivalence. -/
+theorem inv_eq_symm (g : Aut P) : g⁻¹ = RootPairing.Equiv.symm P P g :=
+  (rfl)
+
+/-- For an automorphism `f` of `Q`, conjugation by `f` as an equivalence is conjugation in the
+automorphism group. -/
+theorem autCongr_eq_mul_mul_inv (f g : Aut Q) : autCongr f g = f * g * f⁻¹ := by
+  rw [autCongr_apply, mul_assoc, mul_eq_comp, mul_eq_comp, inv_eq_symm]
 
 theorem autCongr_symm_apply (e : P.Equiv Q) (h : Aut Q) :
     e.autCongr.symm h = .comp (.symm P Q e) (.comp h e) :=

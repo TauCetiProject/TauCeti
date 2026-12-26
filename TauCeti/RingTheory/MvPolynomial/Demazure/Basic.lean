@@ -95,6 +95,11 @@ theorem X_sub_X_mul_demazure (h : i ≠ j) (f : MvPolynomial σ R) :
     AlgEquiv.apply_symm_apply, AlgEquiv.coe_symm_toLinearEquiv, demazure,
     LinearEquiv.conj_apply_apply, AlgEquiv.toLinearEquiv_apply, e] using key
 
+/-- Renaming along a transposition subtracts a multiple of the divided difference. -/
+theorem rename_swap_eq_sub (h : i ≠ j) (f : MvPolynomial σ R) :
+    rename (Equiv.swap i j) f = f - (X i - X j) * demazure R h f := by
+  rw [X_sub_X_mul_demazure, sub_sub_cancel]
+
 /-- A polynomial is the divided difference exactly when it satisfies the defining identity. -/
 theorem demazure_eq_iff (h : i ≠ j) {f g : MvPolynomial σ R} :
     demazure R h f = g ↔ (X i - X j) * g = f - rename (Equiv.swap i j) f := by

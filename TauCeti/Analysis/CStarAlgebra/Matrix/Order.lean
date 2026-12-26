@@ -55,7 +55,8 @@ A complex C⋆-matrix has finite real spectrum (`CStarMatrix.finite_real_spectru
   are self-adjoint is self-adjoint. This is purely algebraic, and holds over any complex
   star-algebra whose star is proper.
 * `CStarMatrix.nonneg_iff_forall_sum_nonneg`: the quadratic-form criterion for positivity, with
-  `CStarMatrix.ofMatrix_smul_nonneg` (`[pᵢⱼ b]` is positive for positive `[pᵢⱼ]` and `b`) and
+  `CStarMatrix.ofMatrix_smul_nonneg` (`[pᵢⱼ b]` is positive for positive `[pᵢⱼ]` and `b`),
+  `CStarMatrix.sum_smul_star_mul_nonneg` (`∑ pᵢⱼ vᵢ⋆ vⱼ` is positive for positive `[pᵢⱼ]`) and
   `CStarMatrix.star_left_conjugate_unitization_nonneg` (compressing a positive matrix over `A⁺¹`
   by `e ∈ A` gives a positive matrix over `A`).
 * `CStarMatrix.diag_nonneg_of_nonneg`: the diagonal entries of a positive matrix are positive.
@@ -282,6 +283,23 @@ theorem ofMatrix_smul_nonneg {P : CStarMatrix n n ℂ} (hP : 0 ≤ P) {b : A} (h
         Finset.sum_congr rfl fun _ _ => by rw [mul_comm]
   rw [h]
   exact Finset.sum_nonneg fun k _ => star_left_conjugate_nonneg hb _
+
+/-- For a positive scalar matrix `[pᵢⱼ]` and elements `vᵢ` of a C⋆-algebra, `∑ pᵢⱼ vᵢ⋆ vⱼ` is
+positive. -/
+theorem sum_smul_star_mul_nonneg {P : CStarMatrix n n ℂ} (hP : 0 ≤ P) (v : n → A) :
+    0 ≤ ∑ i, ∑ j, P i j • (star (v i) * v j) := by
+  obtain ⟨R, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hP
+  have h : ∑ i, ∑ j, (star R * R) i j • (star (v i) * v j) =
+      ∑ k, star (∑ i, R k i • v i) * ∑ j, R k j • v j := by
+    simp only [mul_apply, star_apply, Finset.sum_smul, Finset.mul_sum, Finset.sum_mul, star_sum,
+      star_smul, smul_mul_smul]
+    let T (i j : n) (k : n) : A := (star (R k i) * R k j) • (star (v i) * v j)
+    calc ∑ i, ∑ j, ∑ k, T i j k
+        = ∑ i, ∑ k, ∑ j, T i j k := Fintype.sum_congr _ _ fun i => Finset.sum_comm
+      _ = ∑ k, ∑ i, ∑ j, T i j k := Finset.sum_comm
+      _ = ∑ k, ∑ j, ∑ i, T i j k := Fintype.sum_congr _ _ fun k => Finset.sum_comm
+  rw [h]
+  exact Finset.sum_nonneg fun k _ => star_mul_self_nonneg _
 
 /-- Compressing a positive matrix `[λᵢⱼ + aᵢⱼ]` over the unitization `A⁺¹` by `e ∈ A` gives the
 positive matrix `[e⋆ aᵢⱼ e + λᵢⱼ e⋆ e]` over `A`: it is the conjugate `diag(e)⋆ M diag(e)`, whose

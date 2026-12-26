@@ -10,9 +10,10 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.BlockSum
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Diagonal
 public import TauCeti.Analysis.OperatorIdeal.Family.SymmetricGauge
+import TauCeti.Analysis.InnerProductSpace.ProdL2
 
 /-!
-# Symmetric-gauge ideals of orthogonal block sums
+# Operator-ideal gauges of orthogonal block sums
 
 For a symmetric gauge `Φ` and bounded maps `T₁ : E₁ →L[𝕜] F₁` and `T₂ : E₂ →L[𝕜] F₂`, this file
 computes the induced gauge `Φ(T₁ ⊕ T₂) = Φ∞(n ↦ aₙ(T₁ ⊕ T₂))` of the block sum
@@ -38,6 +39,10 @@ exactly when both blocks do.
   of the blocks, the bound `Φ(T₁ ⊕ T₂) ≤ Φ(T₁) + Φ(T₂)` holds for bounded maps between arbitrary
   seminormed spaces.
 
+For arbitrary operator-ideal families on Hilbert spaces, the same bounds hold for the orthogonal
+sum (`p = 2`). Each coordinate compression is a block extended by zero and has the gauge of that
+block. This argument uses no representation of the family by a symmetric gauge.
+
 ## Main results
 
 * `TauCeti.SymmetricGauge.opGauge_withLpProdMap`: `Φ(T₁ ⊕ T₂) = Φ∞(a(T₁) ⊔↓ a(T₂))`.
@@ -48,6 +53,11 @@ exactly when both blocks do.
   `Φ(0 ⊕ T₂) = Φ(T₂)`.
 * `TauCeti.SymmetricGauge.extend_decreasingMerge_le`: `Φ∞(a ⊔↓ b) ≤ Φ∞(a) + Φ∞(b)`.
 * `TauCeti.SymmetricGauge.opGauge_withLpProdMap_le_add`: `Φ(T₁ ⊕ T₂) ≤ Φ(T₁) + Φ(T₂)`.
+* `TauCeti.OperatorIdealFamily.gauge_withLpProdMap_zero_right` and
+  `TauCeti.OperatorIdealFamily.gauge_withLpProdMap_zero_left` give the zero-block identities
+  for every operator-ideal family on Hilbert spaces.
+* `TauCeti.OperatorIdealFamily.gauge_withLpProdMap_bounds` gives the lower and upper bounds
+  for every operator-ideal family on Hilbert spaces.
 
 ## References
 
@@ -195,5 +205,50 @@ theorem opGauge_withLpProdMap_le_add (T₁ : E₁ →L[𝕜] F₁) (T₂ : E₂ 
 end UpperBound
 
 end SymmetricGauge
+
+namespace OperatorIdealFamily
+
+universe u v w
+
+variable {𝕜 : Type u} [RCLike 𝕜] (Φ : OperatorIdealFamily.{u, v, w} 𝕜)
+  {E₁ E₂ : Type v} {F₁ F₂ : Type w}
+  [NormedAddCommGroup E₁] [InnerProductSpace 𝕜 E₁] [CompleteSpace E₁]
+  [NormedAddCommGroup E₂] [InnerProductSpace 𝕜 E₂] [CompleteSpace E₂]
+  [NormedAddCommGroup F₁] [InnerProductSpace 𝕜 F₁] [CompleteSpace F₁]
+  [NormedAddCommGroup F₂] [InnerProductSpace 𝕜 F₂] [CompleteSpace F₂]
+
+/-- Adjoining a zero second block preserves every operator-ideal gauge on Hilbert spaces. -/
+@[simp high]
+theorem gauge_withLpProdMap_zero_right (T₁ : E₁ →L[𝕜] F₁) :
+    Φ.gauge (T₁.withLpProdMap 2 (0 : E₂ →L[𝕜] F₂)) = Φ.gauge T₁ := by
+  refine (congrArg Φ.gauge ?_).trans (Φ.gauge_comp_comp_adjoint_of_isometry
+    (WithLp.isometry_inlL2 𝕜 F₁ F₂) T₁ (WithLp.isometry_inlL2 𝕜 E₁ E₂))
+  ext x
+  simp
+
+/-- Adjoining a zero first block preserves every operator-ideal gauge on Hilbert spaces. -/
+@[simp high]
+theorem gauge_withLpProdMap_zero_left (T₂ : E₂ →L[𝕜] F₂) :
+    Φ.gauge ((0 : E₁ →L[𝕜] F₁).withLpProdMap 2 T₂) = Φ.gauge T₂ := by
+  refine (congrArg Φ.gauge ?_).trans (Φ.gauge_comp_comp_adjoint_of_isometry
+    (WithLp.isometry_inrL2 𝕜 F₁ F₂) T₂ (WithLp.isometry_inrL2 𝕜 E₁ E₂))
+  ext x
+  simp
+
+/-- The gauge of an orthogonal block sum lies between the maximum and the sum of the block
+gauges for every operator-ideal family on Hilbert spaces. -/
+theorem gauge_withLpProdMap_bounds (T₁ : E₁ →L[𝕜] F₁) (T₂ : E₂ →L[𝕜] F₂) :
+    max (Φ.gauge T₁) (Φ.gauge T₂) ≤ Φ.gauge (T₁.withLpProdMap 2 T₂) ∧
+      Φ.gauge (T₁.withLpProdMap 2 T₂) ≤ Φ.gauge T₁ + Φ.gauge T₂ := by
+  have h := Φ.gauge_bounds_of_eq_comp_add_comp (T₁.withLpProdMap 2 T₂)
+    (P₁ := (ContinuousLinearMap.id 𝕜 E₁).withLpProdMap 2 0)
+    (P₂ := (0 : E₁ →L[𝕜] E₁).withLpProdMap 2 (ContinuousLinearMap.id 𝕜 E₂))
+    (Q₁ := (ContinuousLinearMap.id 𝕜 F₁).withLpProdMap 2 0)
+    (Q₂ := (0 : F₁ →L[𝕜] F₁).withLpProdMap 2 (ContinuousLinearMap.id 𝕜 F₂))
+    (by simp [norm_id_le]) (by simp [norm_id_le]) (by simp [norm_id_le]) (by simp [norm_id_le])
+    (by simp [← withLpProdMap_comp, ← withLpProdMap_add])
+  simpa [← withLpProdMap_comp] using h
+
+end OperatorIdealFamily
 
 end TauCeti
