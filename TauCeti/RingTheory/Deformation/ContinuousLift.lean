@@ -76,6 +76,8 @@ truncations glues to a continuous lift: the continuous lifts to `A` are the comp
   pushforward along morphisms of `\hat{C}_Λ`.
 * `TauCeti.Deformation.ContinuousLift.exists_restrict_eq_iff`: a continuous lift of `ρ₀ ∘ ι`, for a
   quotient map `ι`, is a restriction exactly when it is trivial on the kernel of `ι`.
+* `TauCeti.Deformation.ContinuousLift.le_ker_of_isProP`: a continuous lift is trivial on every
+  pro-`ℓ` subgroup on which the residual representation is trivial, when `ℓ` is nonzero in `k`.
 
 ## References
 
@@ -573,6 +575,12 @@ theorem le_ker_iff_forall_truncation {P : Subgroup Γ} {ρ : ContinuousLift ρ�
     have hx' : ρ.truncation m x = ρ.truncation m 1 := (h m hx).trans (map_one _).symm
     rw [truncation_apply_eq_map, truncation_apply_eq_map] at hx'
     simpa only [GeneralLinearGroup.val_map_apply] using congrArg Units.val hx'
+
+/-- **Continuous lifts stay trivial on pro-`ℓ` subgroups.** If `ℓ` is nonzero in `k`, a continuous
+lift of `ρ₀` is trivial on every pro-`ℓ` subgroup on which `ρ₀` is trivial. -/
+theorem le_ker_of_isProP {P : Subgroup Γ} {ℓ : ℕ} (hP : IsProP ℓ P) (hℓ : (ℓ : k) ≠ 0)
+    (hρ₀ : P ≤ ρ₀.ker) (ρ : ContinuousLift ρ₀ A) : P ≤ ρ.toMonoidHom.ker :=
+  le_ker_iff_forall_truncation.mpr fun m ↦ (ρ.truncation m).le_ker_of_isProP hP hℓ hρ₀
 
 /-- **Continuous lifts through a quotient map.** For a quotient map `ι : Δ →ₜ* Γ` of topological
 groups, a continuous lift of `ρ₀ ∘ ι` is the restriction of a continuous lift of `ρ₀` exactly when

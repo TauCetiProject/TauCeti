@@ -16,7 +16,8 @@ Let `K` be a nonarchimedean local field with residue field of order `q`, absolut
 `G_K` and wild inertia `P_K`, and let `ρ₀` be a residual representation of `G_K` over a field `k` in
 which `q` is nonzero. If `ρ₀` is trivial on `P_K`, so is every lift of `ρ₀`: the group `P_K` is
 pro-`p` for the residue characteristic `p` of `K`, and a matrix reducing to the identity has no
-torsion of order invertible in `k` (`TauCeti.Deformation.Lift.le_ker_of_isProP`). In particular,
+torsion of order invertible in `k` (`TauCeti.Deformation.Lift.le_ker_of_isProP` and
+`TauCeti.Deformation.ContinuousLift.le_ker_of_isProP`). In particular,
 every lift of a residual representation inflated from the Iwasawa group
 `⟨σ, τ | σ τ σ⁻¹ = τ ^ q⟩ ≃ₜ* G_K / P_K` is trivial on the kernel of the projection
 `TauCeti.toIwasawaGroup`.
@@ -45,6 +46,12 @@ variable {Λ : Type u} [CommRing Λ] {k : Type v} [Field k] [Algebra Λ k]
 
 section WildInertia
 
+/-- The residue characteristic of `K` is nonzero in every field in which `q` is. -/
+private theorem natCast_ringChar_ne_zero (hq : (Nat.card 𝓀[K] : k) ≠ 0) :
+    (ringChar 𝓀[K] : k) ≠ 0 :=
+  ne_zero_of_dvd_ne_zero hq <| Nat.cast_dvd_cast <|
+    ringChar.dvd (by rw [← nsmul_one, card_nsmul_eq_zero'])
+
 variable {ρ₀ : Field.absoluteGaloisGroup K →* GL n k} (hρ₀ : wildInertiaSubgroup K ≤ ρ₀.ker)
   (hq : (Nat.card 𝓀[K] : k) ≠ 0)
 include hρ₀ hq
@@ -52,18 +59,16 @@ include hρ₀ hq
 /-- **Lifts stay trivial on wild inertia.** If `q` is nonzero in `k`, every lift of a residual
 representation of `G_K` trivial on wild inertia is trivial on wild inertia. -/
 theorem Lift.wildInertiaSubgroup_le_ker {A : ArtinLocalAlg Λ k} (ρ : Lift ρ₀ A) :
-    wildInertiaSubgroup K ≤ ρ.toMonoidHom.ker := by
-  have hp : ringChar 𝓀[K] ∣ Nat.card 𝓀[K] :=
-    ringChar.dvd (by rw [← nsmul_one, card_nsmul_eq_zero'])
-  exact Lift.le_ker_of_isProP (isProP_wildInertiaSubgroup K (ringChar 𝓀[K]))
-    (ne_zero_of_dvd_ne_zero hq (Nat.cast_dvd_cast hp)) hρ₀ ρ
+    wildInertiaSubgroup K ≤ ρ.toMonoidHom.ker :=
+  ρ.le_ker_of_isProP (isProP_wildInertiaSubgroup K (ringChar 𝓀[K])) (natCast_ringChar_ne_zero hq)
+    hρ₀
 
 /-- If `q` is nonzero in `k`, every continuous lift of a residual representation of `G_K` trivial on
 wild inertia is trivial on wild inertia. -/
 theorem ContinuousLift.wildInertiaSubgroup_le_ker {A : CompleteLocalAlg Λ k}
     (ρ : ContinuousLift ρ₀ A) : wildInertiaSubgroup K ≤ ρ.toMonoidHom.ker :=
-  ContinuousLift.le_ker_iff_forall_truncation.mpr fun m ↦
-    Lift.wildInertiaSubgroup_le_ker hρ₀ hq (ρ.truncation m)
+  ρ.le_ker_of_isProP (isProP_wildInertiaSubgroup K (ringChar 𝓀[K])) (natCast_ringChar_ne_zero hq)
+    hρ₀
 
 end WildInertia
 

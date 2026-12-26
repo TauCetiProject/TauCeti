@@ -199,9 +199,8 @@ namespace Lift
 /-- Restriction along a surjective homomorphism is injective. -/
 theorem restrict_injective {ι : H →ₜ* G} (hι : Function.Surjective ι) :
     Function.Injective (restrict ι : Lift ρbar A → Lift (ρbar.comp (ι : H →* G)) A) :=
-  fun ρ ρ' h ↦ ext fun g ↦ by
-    obtain ⟨x, rfl⟩ := hι g
-    exact DFunLike.congr_fun h x
+  fun ρ ρ' h ↦ ext <| hι.forall.mpr fun x ↦ by
+    rw [← restrict_apply, h, restrict_apply]
 
 section Quotient
 
