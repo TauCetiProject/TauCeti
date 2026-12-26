@@ -12,11 +12,13 @@ import TauCeti.Topology.Instances.Matrix
 /-!
 # Enhancement groups for special orthogonal and unitary groups
 
-Let a topological group `W` act continuously on the complex special orthogonal group of an
-invertible matrix `J` by conjugations by invertible matrices, as in the L-group of an even special
-orthogonal group. For the product topology on the semidirect product, the enhancement group of every
-homomorphism to it has exponent dividing two. The same holds for a continuous action on `GL n ℂ` in
-which each element acts trivially or by `g ↦ J (gᵀ)⁻¹ J⁻¹`, as in the L-group of a unitary group.
+Let a topological group `W` act continuously, by conjugations by invertible matrices, on the group
+of complex matrices of determinant one that are isometries of an invertible matrix `J`. For
+symmetric `J` this is the special orthogonal group, and the L-group of an even special orthogonal
+group is of this kind. For the product topology on the semidirect product, the enhancement group of
+every homomorphism to it has exponent dividing two. The same holds for a continuous action on
+`GL n ℂ` in which each element acts trivially or by `g ↦ J (gᵀ)⁻¹ J⁻¹`, as in the L-group of a
+unitary group.
 -/
 
 public section
@@ -29,16 +31,18 @@ namespace TauCeti.Examples.ClassicalEnhancementGroup
 variable {n D W : Type*} [Fintype n] [DecidableEq n] [Group D] [Group W] [TopologicalSpace W]
   [IsTopologicalGroup W]
 
-/-- The complex special orthogonal group of the matrix `J`. -/
-abbrev specialOrthogonal (J : GL n ℂ) : Subgroup (GL n ℂ) :=
+/-- The group of complex matrices of determinant one that are isometries of the form `J`. It is the
+special orthogonal group of `J` when `J` is symmetric. -/
+abbrev detOneIsometryGroup (J : GL n ℂ) : Subgroup (GL n ℂ) :=
   ConstantForm.pointsSubgroup (J : Matrix n n ℂ) ⊓ (GeneralLinearGroup.det : GL n ℂ →* ℂˣ).ker
 
-/-- Enhancement groups for special orthogonal groups have exponent dividing two. -/
-theorem enhancementGroup_specialOrthogonal_sq_eq_one {J : GL n ℂ}
-    {α : W →* MulAut (specialOrthogonal J)}
-    (hα : ∀ w, ∃ x : GL n ℂ, ∀ g : specialOrthogonal J, (α w g : GL n ℂ) = x * g * x⁻¹)
-    (hcont : Continuous fun p : W × specialOrthogonal J ↦ α p.1 p.2)
-    (ψ : D →* specialOrthogonal J ⋊[α] W) :
+/-- Enhancement groups for groups of isometries of determinant one, such as special orthogonal
+groups, have exponent dividing two. -/
+theorem enhancementGroup_detOneIsometryGroup_sq_eq_one {J : GL n ℂ}
+    {α : W →* MulAut (detOneIsometryGroup J)}
+    (hα : ∀ w, ∃ x : GL n ℂ, ∀ g : detOneIsometryGroup J, (α w g : GL n ℂ) = x * g * x⁻¹)
+    (hcont : Continuous fun p : W × detOneIsometryGroup J ↦ α p.1 p.2)
+    (ψ : D →* detOneIsometryGroup J ⋊[α] W) :
     have := isTopologicalGroup_of_continuous_action hcont
     ∀ g : ψ.EnhancementGroup rightHom, g ^ 2 = 1 :=
   have := isTopologicalGroup_of_continuous_action hcont
