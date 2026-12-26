@@ -79,6 +79,8 @@ transcendence degree over both `E` and `E^{ur}`.
   isomorphism of the field fixed by `σ^n` with `E_n` carries `σ` to the arithmetic Frobenius of
   `E_n / E`. This gives the coefficient field in the cyclic presentation of the endomorphism algebra
   of a standard isocrystal over `Breve E`.
+* `TauCeti.MaxUnramifiedCompletion.frobenius_pow_apply_of_pow_natCard_pow_eq_self`: `σ^m` raises the
+  roots of `X^{q^n} − X` in `Breve E`, for `n ≠ 0`, to the `q^m`-th power.
 * `TauCeti.MaxUnramifiedCompletion.isAlgebraic_iff_mem_range_coe`,
   `TauCeti.MaxUnramifiedCompletion.exists_transcendental`,
   `TauCeti.MaxUnramifiedCompletion.not_isAlgebraic`: the elements of `Breve E` algebraic over `E`
@@ -490,6 +492,28 @@ theorem isAlgebraic_iff_mem_range_coe {x : Breve E} :
     obtain ⟨p, hp0, hpy⟩ := Algebra.IsAlgebraic.isAlgebraic (R := E) y
     refine ⟨p, hp0, ?_⟩
     rw [← coe_toAlgHom, Polynomial.aeval_algHom_apply, hpy, map_zero]
+
+/-- **The equation of the powers of Frobenius on `Breve E`.** The `m`-th power of Frobenius raises
+every root of `X^{q^n} − X` in `Breve E`, for `n ≠ 0`, to the `q^m`-th power. -/
+theorem frobenius_pow_apply_of_pow_natCard_pow_eq_self {x : Breve E} {n : ℕ} (hn : n ≠ 0)
+    (hx : x ^ Nat.card 𝓀[E] ^ n = x) (m : ℕ) :
+    (frobenius E ^ m) x = x ^ Nat.card 𝓀[E] ^ m := by
+  have halg : IsAlgebraic E x :=
+    ⟨.X ^ Nat.card 𝓀[E] ^ n - .X, Polynomial.X_pow_sub_X_ne_zero
+      (Nat.one_lt_pow hn Finite.one_lt_card), by simp [hx]⟩
+  obtain ⟨ζ, rfl⟩ := isAlgebraic_iff_mem_range_coe.mp halg
+  have hpow (k : ℕ) : ((ζ ^ k : Unramified E) : Breve E) = (ζ : Breve E) ^ k := by
+    rw [← Completion.coeRingHom_apply, map_pow, Completion.coeRingHom_apply]
+  rw [← hpow] at hx ⊢
+  rw [frobenius_pow_coe, maximalUnramifiedFrobenius_pow_apply_of_pow_natCard_pow_eq_self hn
+    (Completion.coe_injective _ hx)]
+
+/-- **The equation of Frobenius on the roots of `X^{q^n} − X` in `Breve E`.** Frobenius raises
+them to the `q`-th power, for `n ≠ 0`. These roots lie in `E^{ur}`; for elements that are given
+in `E^{ur}` this is `frobenius_coe_of_pow_natCard_pow_eq_self`. -/
+theorem frobenius_apply_of_pow_natCard_pow_eq_self {x : Breve E} {n : ℕ} (hn : n ≠ 0)
+    (hx : x ^ Nat.card 𝓀[E] ^ n = x) : frobenius E x = x ^ Nat.card 𝓀[E] := by
+  simpa using frobenius_pow_apply_of_pow_natCard_pow_eq_self hn hx 1
 
 variable (E) in
 /-- **`Breve E` contains elements transcendental over `E` in every characteristic.** -/

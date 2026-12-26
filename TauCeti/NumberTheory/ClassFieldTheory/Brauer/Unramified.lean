@@ -132,17 +132,11 @@ section Invariant
 
 variable [FiniteDimensional K L] [IsGalois K L] [IsUnramified K L]
 
-/-- Arithmetic Frobenius generates the Galois group of an unramified layer. -/
-private theorem mem_zpowers_frobeniusAlgEquiv (σ : L ≃ₐ[K] L) :
-    σ ∈ Subgroup.zpowers (frobeniusAlgEquiv (K := K) (L := L)) := by
-  rw [zpowers_frobeniusAlgEquiv]
-  exact Subgroup.mem_top σ
-
 /-- The class in `H²(Gal(L/K), Lˣ)` of an element `a ∈ Kˣ`: the image of `a`, which is fixed by
 Frobenius, under two-periodicity of the cohomology of the cyclic group `Gal(L/K)` at its
 generator, arithmetic Frobenius. -/
 def unramifiedClass : Additive Kˣ →+ H2 (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ) :=
-  cyclicClass (mem_zpowers_frobeniusAlgEquiv K L)
+  cyclicClass mem_zpowers_frobeniusAlgEquiv
 
 /-- The unramified class is the cyclic class at arithmetic Frobenius, for any proof that Frobenius
 generates `Gal(L/K)`. -/
@@ -155,15 +149,13 @@ theorem unramifiedClass_eq_cyclicClass
 theorem unramifiedClass_apply (a : Kˣ) :
     let _ : IsCyclic (L ≃ₐ[K] L) :=
       ⟨frobeniusAlgEquiv (K := K) (L := L), fun σ ↦
-        Subgroup.mem_zpowers_iff.1 (by
-          rw [zpowers_frobeniusAlgEquiv]
-          exact Subgroup.mem_top σ)⟩
+        Subgroup.mem_zpowers_iff.1 (mem_zpowers_frobeniusAlgEquiv σ)⟩
     let _ : CommGroup (L ≃ₐ[K] L) := IsCyclic.commGroup
     unramifiedClass K L (Additive.ofMul a) =
       Rep.FiniteCyclicGroup.groupCohomologyπEven
         (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ)
         (frobeniusAlgEquiv (K := K) (L := L))
-        (fun σ => by rw [zpowers_frobeniusAlgEquiv]; exact Subgroup.mem_top σ) 2 even_two
+        mem_zpowers_frobeniusAlgEquiv 2 even_two
         ⟨Rep.toAdditive.symm
           (Additive.ofMul (Units.map (algebraMap K L : K →* L) a)), by
             rw [LinearMap.mem_ker]
@@ -175,21 +167,21 @@ theorem unramifiedClass_apply (a : Kˣ) :
             exact AlgEquiv.commutes _ _⟩ := by
   let _ : IsCyclic (L ≃ₐ[K] L) :=
     ⟨frobeniusAlgEquiv (K := K) (L := L), fun σ ↦
-      Subgroup.mem_zpowers_iff.1 (mem_zpowers_frobeniusAlgEquiv K L σ)⟩
+      Subgroup.mem_zpowers_iff.1 (mem_zpowers_frobeniusAlgEquiv σ)⟩
   let _ : CommGroup (L ≃ₐ[K] L) := IsCyclic.commGroup
   rw [unramifiedClass]
-  exact cyclicClass_apply (mem_zpowers_frobeniusAlgEquiv K L) a
+  exact cyclicClass_apply mem_zpowers_frobeniusAlgEquiv a
 
 /-- Every class in `H²(Gal(L/K), Lˣ)` is the class of an element of `Kˣ`. -/
 theorem unramifiedClass_surjective : Function.Surjective (unramifiedClass K L) :=
-  cyclicClass_surjective (mem_zpowers_frobeniusAlgEquiv K L)
+  cyclicClass_surjective mem_zpowers_frobeniusAlgEquiv
 
 variable {K L} in
 /-- The class of `a ∈ Kˣ` in `H²(Gal(L/K), Lˣ)` vanishes exactly when `a` is a norm from `L`. -/
 @[simp]
 theorem unramifiedClass_eq_zero_iff {a : Kˣ} :
     unramifiedClass K L (Additive.ofMul a) = 0 ↔ a ∈ normGroup K L :=
-  cyclicClass_eq_zero_iff (mem_zpowers_frobeniusAlgEquiv K L)
+  cyclicClass_eq_zero_iff mem_zpowers_frobeniusAlgEquiv
 
 private theorem ker_unramifiedClass_eq_ker_normalizedValuationMod :
     (unramifiedClass K L).ker = (normalizedValuationMod K (Module.finrank K L)).ker := by
@@ -285,7 +277,7 @@ theorem map_unramifiedClass (a : Kˣ) :
   -- The valuative relation of `M` extends that of `K`, so it also extends that of `L`.
   have : ValuativeExtension L M := .of_isScalarTower (K := K)
   -- Restriction `Gal(M/K) → Gal(L/K)` sends arithmetic Frobenius to arithmetic Frobenius.
-  exact map_cyclicClass (mem_zpowers_frobeniusAlgEquiv K L) (mem_zpowers_frobeniusAlgEquiv K M)
+  exact map_cyclicClass mem_zpowers_frobeniusAlgEquiv mem_zpowers_frobeniusAlgEquiv
     frobeniusAlgEquiv_restrictNormal a
 
 /-- **The unramified invariant is compatible with inflation.** For unramified layers
@@ -331,8 +323,8 @@ theorem map_unramifiedClass_baseChange (a : Kˣ) :
       unramifiedClass K' L' (Additive.ofMul (Units.map (algebraMap K K' : K →* K') a ^
         (inertiaDegree K K' * Module.finrank K' L' / Module.finrank K L))) :=
   -- Arithmetic Frobenius of `L'/K'` restricts to the `f(K'/K)`-th power of that of `L/K`.
-  map_cyclicClass_baseChange (mem_zpowers_frobeniusAlgEquiv K L)
-    (mem_zpowers_frobeniusAlgEquiv K' L') _ frobeniusAlgEquiv_restrictScalars_restrictNormal a
+  map_cyclicClass_baseChange mem_zpowers_frobeniusAlgEquiv
+    mem_zpowers_frobeniusAlgEquiv _ frobeniusAlgEquiv_restrictScalars_restrictNormal a
 
 /-- **The unramified invariant under base change.** Let `K'/K` be an extension of nonarchimedean
 local fields and let `L'/K'` be an unramified layer containing `L`. Then the map
