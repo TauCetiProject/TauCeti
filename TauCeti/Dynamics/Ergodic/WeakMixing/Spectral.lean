@@ -71,12 +71,12 @@ variable [IsProbabilityMeasure μ]
 
 /-- The centered indicator `1_A - μ(A)`. -/
 private noncomputable def centeredIndicator {A : Set X} (hA : MeasurableSet A) : Lp ℂ 2 μ :=
-  indicatorConstLp 2 hA (measure_ne_top μ A) 1 - Lp.const 2 μ (μ.real A : ℂ)
+  indicatorConstLp 2 hA.nullMeasurableSet (measure_ne_top μ A) 1 - Lp.const 2 μ (μ.real A : ℂ)
 
 private theorem centeredIndicator_mem {A : Set X} (hA : MeasurableSet A) :
     centeredIndicator (μ := μ) hA ∈ μ.meanZeroL2 ℂ := by
   have h := Measure.sub_const_integral_mem_meanZeroL2 (𝕜 := ℂ)
-    (indicatorConstLp 2 hA (measure_ne_top μ A) (1 : ℂ))
+    (indicatorConstLp 2 hA.nullMeasurableSet (measure_ne_top μ A) (1 : ℂ))
   rw [integral_indicatorConstLp, Complex.real_smul, mul_one] at h
   rwa [centeredIndicator.eq_1]
 
@@ -99,25 +99,25 @@ private theorem inner_centeredIndicator (hT : MeasurePreserving T μ μ) {A B : 
     rw [hiter]
     exact Function.iterate_fixed (Lp.compMeasurePreserving_const _ _) n
   have hBint : ∫ x, (Lp.compMeasurePreserving T^[n] (hT.iterate n)
-      (indicatorConstLp 2 hB (measure_ne_top μ B) (1 : ℂ))) x ∂μ = μ.real B := by
+      (indicatorConstLp 2 hB.nullMeasurableSet (measure_ne_top μ B) (1 : ℂ))) x ∂μ = μ.real B := by
     rw [Lp.indicatorConstLp_compMeasurePreserving, integral_indicatorConstLp,
       (hT.iterate n).measureReal_preimage hB.nullMeasurableSet]
     simp
   -- The constant part of the second vector is orthogonal to the first.
   have hcB : ⟪centeredIndicator hA, (Lp.compMeasurePreservingₗᵢ ℂ T hT ^ n)
       (centeredIndicator hB)⟫_ℂ = ⟪centeredIndicator hA, (Lp.compMeasurePreservingₗᵢ ℂ T hT ^ n)
-        (indicatorConstLp 2 hB (measure_ne_top μ B) 1)⟫_ℂ := by
+        (indicatorConstLp 2 hB.nullMeasurableSet (measure_ne_top μ B) 1)⟫_ℂ := by
     rw [centeredIndicator.eq_1 hB, map_sub, hconst, inner_sub_right,
       inner_centeredIndicator_const, sub_zero]
   -- The correlation of the indicators is `μ(A ∩ T⁻ⁿ B)`.
-  have hAB : ⟪indicatorConstLp 2 hA (measure_ne_top μ A) (1 : ℂ),
-      (Lp.compMeasurePreservingₗᵢ ℂ T hT ^ n) (indicatorConstLp 2 hB (measure_ne_top μ B) 1)⟫_ℂ =
+  have hAB : ⟪indicatorConstLp 2 hA.nullMeasurableSet (measure_ne_top μ A) (1 : ℂ),
+      (Lp.compMeasurePreservingₗᵢ ℂ T hT ^ n) (indicatorConstLp 2 hB.nullMeasurableSet (measure_ne_top μ B) 1)⟫_ℂ =
         (μ.real (A ∩ T^[n] ⁻¹' B) : ℂ) := by
     rw [hiter, Lp.compMeasurePreserving_iterate]
     exact L2.inner_indicatorConstLp_compMeasurePreserving (hT.iterate n) hA hB _ _
   -- The correlation of the constant `μ(A)` with the indicator is `μ(A) μ(B)`.
   have hcA : ⟪Lp.const 2 μ (μ.real A : ℂ),
-      (Lp.compMeasurePreservingₗᵢ ℂ T hT ^ n) (indicatorConstLp 2 hB (measure_ne_top μ B) 1)⟫_ℂ =
+      (Lp.compMeasurePreservingₗᵢ ℂ T hT ^ n) (indicatorConstLp 2 hB.nullMeasurableSet (measure_ne_top μ B) 1)⟫_ℂ =
         (μ.real A * μ.real B : ℂ) := by
     rw [hiter, Lp.compMeasurePreserving_iterate, L2.inner_const_left, hBint]
     simp [mul_comm]
