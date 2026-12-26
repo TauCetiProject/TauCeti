@@ -133,17 +133,13 @@ theorem isPullback_of_comp_eq_iterateFrobenius {n : ℕ} {φ ψ : S ⟶ S}
     (hFG : F ≫ G = X.iterateFrobenius p (natCast_eq_zero_of_hom π hS) n)
     (hGF : G ≫ F = X.iterateFrobenius p (natCast_eq_zero_of_hom π hS) n) :
     IsPullback F π π φ := by
-  -- The Frobenius is universally injective and surjective, so `F` is too, and `φ` is universally
-  -- injective.
+  -- The Frobenius is universally injective, so its factor `φ` is too, and `F`, which is invertible up
+  -- to the Frobenius, is a universal homeomorphism.
   have : UniversallyInjective φ :=
     have : UniversallyInjective (φ ≫ ψ) := hφψ ▸ inferInstance
     .of_comp φ ψ
-  have : UniversallyInjective F :=
-    have : UniversallyInjective (F ≫ G) := hFG ▸ inferInstance
-    .of_comp F G
-  have : Surjective F :=
-    have : Surjective (G ≫ F) := hGF ▸ inferInstance
-    .of_comp G F
+  have : TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism F :=
+    isUniversalHomeomorphism_of_comp_eq_iterateFrobenius G (natCast_eq_zero_of_hom π hS) n hFG hGF
   exact isPullback_of_etale_of_universallyInjective_of_surjective φ π π F hF
 
 omit [Etale π]
