@@ -250,7 +250,8 @@ theorem cubicalFace_comp_cubicalCyclesDegen_self (i : Fin (n + 1)) (ε : Bool) :
     LocallyOfFiniteType.isLocallyNoetherian (𝔸(ULift.{u} (Fin (n + 1)); X) ↘ X)
   ext α y
   rw [AddMonoidHom.comp_apply, cubicalFace_apply, coe_cubicalCyclesDegen,
-    principalIntersection_pullback (cubeFace_cubeForget i _) (ker_cubeFace i _) fun x hx ↦ ?_,
+    principalIntersection_pullback_eq_map_of_section (cubeFace_cubeForget i _) (ker_cubeFace i _)
+      fun x hx ↦ ?_,
     AlgebraicCycle.map_height_apply_of_isClosedImmersion, AddMonoidHom.id_apply]
   -- The generic points of the fibres do not lie on the face.
   by_contra h

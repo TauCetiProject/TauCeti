@@ -335,10 +335,8 @@ lemma ker_cubeFace (i : Fin (n + 1)) (a : Γ(S, ⊤)) :
 lemma mem_range_cubeFace_iff {i : Fin (n + 1)} {a : Γ(S, ⊤)}
     {y : 𝔸(ULift.{u} (Fin (n + 1)); S)} :
     y ∈ Set.range (cubeFace S i a) ↔
-      y ∉ 𝔸(ULift.{u} (Fin (n + 1)); S).basicOpen (cubeFaceEquation S i a) := by
-  rw [← (cubeFace S i a).isClosedEmbedding.isClosed_range.closure_eq, ← Scheme.Hom.support_ker,
-    ker_cubeFace, Scheme.IdealSheafData.coe_support_ofIdealTop, Scheme.zeroLocus_span,
-    Scheme.zeroLocus_singleton, Set.mem_compl_iff, SetLike.mem_coe]
+      y ∉ 𝔸(ULift.{u} (Fin (n + 1)); S).basicOpen (cubeFaceEquation S i a) :=
+  (cubeFace S i a).mem_range_iff_of_ker_eq_ofIdealTop_span_singleton (ker_cubeFace i a)
 
 /-- The points of a face are not generic in their fibre under the projection forgetting the
 coordinate: the fibre is an affine line, which contains other points. -/
