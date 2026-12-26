@@ -226,7 +226,8 @@ theorem isReversible_metropolisHastingsKernel {π : ι → ℝ} {q : Matrix ι �
 
 /-- The Metropolis–Hastings kernel for the point masses of a finite measure `π` is reversible with
 respect to `π`. -/
-theorem isReversible_metropolisHastingsKernel_measureReal (π : Measure ι) [IsFiniteMeasure π]
+theorem _root_.MeasureTheory.Measure.isReversible_metropolisHastingsKernel_measureReal
+    (π : Measure ι) [IsFiniteMeasure π]
     {q : Matrix ι ι ℝ} (hq : ∀ x y, 0 ≤ q x y) :
     (metropolisHastingsKernel (fun x ↦ π.real {x}) q).IsReversible π := by
   have h := isReversible_metropolisHastingsKernel (π := fun x ↦ π.real {x}) hq

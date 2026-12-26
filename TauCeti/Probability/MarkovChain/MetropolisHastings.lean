@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.MarkovChain.AsymptoticVariance
 public import TauCeti.Statistics.Bayes.MetropolisHastings
-import TauCeti.Probability.MarkovChain.FundamentalMatrix
 
 /-!
 # Optimality of the Metropolis acceptance
@@ -70,7 +69,7 @@ theorem IsReversible.asymptoticVariance_metropolisHastingsKernel_le (hκ : κ.Is
   have := isMarkovKernel_metropolisHastingsKernel (π := fun x ↦ π.real {x})
     (fun _ ↦ measureReal_nonneg) hq' hq₁
   exact asymptoticVariance_le_of_offDiag_le
-    (isReversible_metropolisHastingsKernel_measureReal π hq').invariant hκ hA
+    (π.isReversible_metropolisHastingsKernel_measureReal hq').invariant hκ hA
     (fun x y hxy ↦ hκ.real_singleton_le_metropolisHastingsKernel hxy (h x y hxy) (h y x hxy.symm)) f
 
 /-- **Optimality of the Metropolis acceptance**, for an irreducible kernel `κ`. -/

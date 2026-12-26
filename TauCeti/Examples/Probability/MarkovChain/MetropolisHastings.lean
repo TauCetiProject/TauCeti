@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.Probability.MarkovChain.AsymptoticVariance
-public import TauCeti.Probability.MarkovChain.Examples.TwoState.AsymptoticVariance
 public import TauCeti.Probability.MarkovChain.MetropolisHastings
 import Mathlib.Tactic.NormNum
 import TauCeti.Probability.Moments.Variance
@@ -51,30 +50,6 @@ def barkerAcceptance (π : Bool → ℝ) (q : Matrix Bool Bool ℝ) (x y : Bool)
 /-- The defining formula of Barker's acceptance. -/
 theorem barkerAcceptance_def (π : Bool → ℝ) (q : Matrix Bool Bool ℝ) (x y : Bool) :
     barkerAcceptance π q x y = π y * q y x / (π x * q x y + π y * q y x) := (rfl)
-
-/-- An accept–reject kernel on two states is the two-state chain with its probabilities of
-moving. -/
-theorem acceptRejectKernel_eq_twoStateChain {q : Matrix Bool Bool ℝ} {acc : Bool → Bool → ℝ}
-    {a b : unitInterval} (ha : q false true * acc false true = a)
-    (hb : q true false * acc true false = b) :
-    acceptRejectKernel q acc = twoStateChain a b := by
-  rw [← Kernel.toMatrix_inj]
-  ext x y
-  rw [toMatrix_acceptRejectKernel_apply, Kernel.toMatrix_apply,
-    ENNReal.coe_toNNReal_eq_toReal, ← measureReal_def]
-  have ha' := unitInterval.nonneg a
-  have hb' := unitInterval.nonneg b
-  have ha₁ := unitInterval.le_one a
-  have hb₁ := unitInterval.le_one b
-  cases x <;> cases y <;>
-    simp only [acceptRejectMatrix_apply, Fintype.sum_bool, ha, hb, ite_true, Real.coe_toNNReal',
-      twoStateChain_false_real_false, twoStateChain_true_real_true]
-  · rw [max_eq_left (by linarith)]
-    ring
-  · simp [ha']
-  · simp [hb']
-  · rw [max_eq_left (by linarith)]
-    ring
 
 /-! ### Masses `1/3` and `2/3` -/
 
