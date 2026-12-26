@@ -74,6 +74,36 @@ private theorem isDevelopment_bot (hO : IsHalfSpaceDomain t₀ O) (hU : e.IsSolu
       ⟨mem_futureDomainOfDependence.2 ⟨hSO hp, fun J x hx _ ↦ ⟨p.1, hx.isGreatest.1, ?_⟩⟩, hS₀ hp⟩
   rwa [hx.apply_fst]
 
+/-- Let the data on `S` be periodic. Then the domain of dependence of `{t₀} × S` in the domain `O`
+of a solution `U` with these data is invariant under the periods, and `U` is periodic on it: the
+translate of `U` by a period is a solution on `O` with the same data. -/
+private theorem add_period_mem_futureDomainOfDependence (hO : IsHalfSpaceDomain t₀ O)
+    (hOΛ : ∀ l ∈ Λ, ∀ q ∈ O, (q.1, q.2 + l) ∈ O) (hU : e.IsSolution O U) (hS : IsOpen S)
+    (hSΛ : ∀ l ∈ Λ, ∀ x ∈ S, x + l ∈ S) (hSO : {t₀} ×ˢ S ⊆ O)
+    (hUbar : ∀ l ∈ Λ, ∀ x ∈ S, Ubar (x + l) = Ubar x) (hdata : ∀ x ∈ S, U (t₀, x) = Ubar x)
+    {l : EuclideanSpace ℝ (Fin n)} (hl : l ∈ Λ) {q : ℝ × EuclideanSpace ℝ (Fin n)}
+    (hq : q ∈ futureDomainOfDependence (e.acousticalCone U) O ({t₀} ×ˢ S)) :
+    (q.1, q.2 + l) ∈ futureDomainOfDependence (e.acousticalCone U) O ({t₀} ×ˢ S) ∧
+      U (q.1, q.2 + l) = U q := by
+  have hadd (r : ℝ × EuclideanSpace ℝ (Fin n)) : r + (0, l) = (r.1, r.2 + l) := by
+    simp [Prod.add_def]
+  have hbot := isDevelopment_bot hO hU hS hSO hdata
+  have hOl := preimage_add_period_eq hOΛ hl
+  have hSl := preimage_add_period_eq (A := {t₀} ×ˢ S)
+    (fun l hl q hq ↦ ⟨hq.1, hSΛ l hl q.2 hq.2⟩) hl
+  have hUl : e.IsSolution O fun q ↦ U (q + (0, l)) := by
+    simpa [hOl] using hU.comp_smul_add one_ne_zero ((0 : ℝ), l)
+  have hdatal (x) (hx : x ∈ S) : U ((t₀, x) + (0, l)) = Ubar x := by
+    rw [hadd, hdata _ (hSΛ l hl x hx), hUbar l hl x hx]
+  have hpre := futureDomainOfDependence_comp_smul_add (κ := e.acousticalCone U) (D := O)
+    (S := {t₀} ×ˢ S) one_pos ((0 : ℝ), l)
+  simp only [one_smul, hOl, hSl] at hpre
+  have hq' := hbot.subset_futureDomainOfDependence hUl hdatal futureDomainOfDependence_subset hq
+  rw [acousticalCone_comp, hpre, mem_preimage, hadd] at hq'
+  have hUq := hbot.eqOn_of_subset hUl futureDomainOfDependence_subset hdatal hq
+  simp only [hadd] at hUq
+  exact ⟨hq', hUq.symm⟩
+
 /-- **The largest development inside the domain of a solution.** Let the data `Ū` on the
 `Λ`-invariant open set `S` be `Λ`-periodic, and let `U` be a classical solution, on a `Λ`-invariant
 half-space domain `O` containing `{t₀} × S`, which attains the data. Then the domain of dependence
@@ -92,38 +122,9 @@ theorem isGreatest_development_of_subset (hO : IsHalfSpaceDomain t₀ O)
         D ⊆ futureDomainOfDependence (e.acousticalCone U) O ({t₀} ×ˢ S) ∧ EqOn U U' D := by
   refine ⟨?_, fun D U' h hDO ↦ ⟨h.subset_futureDomainOfDependence hU hdata hDO,
     (h.eqOn_of_subset hU hDO hdata).symm⟩⟩
-  have hbot := isDevelopment_bot hO hU hS hSO hdata
-  -- The translate of `U` by a period is a solution on `O` with the same data.
-  have key (l) (hl : l ∈ Λ) (q) (hq : q ∈
-      futureDomainOfDependence (e.acousticalCone U) O ({t₀} ×ˢ S)) :
-      (q.1, q.2 + l) ∈ futureDomainOfDependence (e.acousticalCone U) O ({t₀} ×ˢ S) ∧
-        U (q.1, q.2 + l) = U q := by
-    have hadd (r : ℝ × EuclideanSpace ℝ (Fin n)) : r + (0, l) = (r.1, r.2 + l) := by
-      simp [Prod.add_def]
-    have hOl : (· + ((0 : ℝ), l)) ⁻¹' O = O := by
-      ext r
-      rw [mem_preimage, hadd]
-      exact ⟨fun hr ↦ by simpa using hOΛ (-l) (Λ.neg_mem hl) _ hr, hOΛ l hl r⟩
-    have hSl : (· + ((0 : ℝ), l)) ⁻¹' ({t₀} ×ˢ S) = {t₀} ×ˢ S := by
-      ext r
-      simp only [mem_preimage, hadd, mem_prod]
-      exact and_congr_right fun _ ↦
-        ⟨fun hr ↦ by simpa using hSΛ (-l) (Λ.neg_mem hl) _ hr, hSΛ l hl r.2⟩
-    have hUl : e.IsSolution O fun q ↦ U (q + (0, l)) := by
-      simpa [hOl] using hU.comp_smul_add one_ne_zero ((0 : ℝ), l)
-    have hdatal (x) (hx : x ∈ S) : U ((t₀, x) + (0, l)) = Ubar x := by
-      rw [hadd, hdata _ (hSΛ l hl x hx), hUbar l hl x hx]
-    have hpre := futureDomainOfDependence_comp_smul_add (κ := e.acousticalCone U) (D := O)
-      (S := {t₀} ×ˢ S) one_pos ((0 : ℝ), l)
-    simp only [one_smul, hOl, hSl] at hpre
-    have hq' := hbot.subset_futureDomainOfDependence hUl hdatal
-      futureDomainOfDependence_subset hq
-    rw [acousticalCone_comp, hpre, mem_preimage, hadd] at hq'
-    refine ⟨hq', ?_⟩
-    have := hbot.eqOn_of_subset hUl futureDomainOfDependence_subset hdatal hq
-    simp only [hadd] at this
-    exact this.symm
-  exact { hbot with
+  have key (l) (hl : l ∈ Λ) (q) (hq) :=
+    add_period_mem_futureDomainOfDependence hO hOΛ hU hS hSΛ hSO hUbar hdata hl (q := q) hq
+  exact { isDevelopment_bot hO hU hS hSO hdata with
     add_mem := fun l hl q hq ↦ (key l hl q hq).1
     apply_add := fun l hl q hq ↦ (key l hl q hq).2 }
 

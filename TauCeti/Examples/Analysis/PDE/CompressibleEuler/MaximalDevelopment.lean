@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Development.Common
 public import TauCeti.Examples.Analysis.PDE.CompressibleEuler.Development
-import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.CausalPast
+import TauCeti.Analysis.PDE.CompressibleEuler.CausalPast
 import TauCeti.Analysis.PDE.CompressibleEuler.Development.OfSolution
 import TauCeti.Examples.Analysis.PDE.CompressibleEuler.DomainOfDependence
 
@@ -140,7 +140,7 @@ theorem isDevelopment_stream (hσ : σ = 1 ∨ σ = -1) :
     isHalfSpaceDomain_setOf_lt (by fun_prop) (by fun_prop) 0
   have hslice : tower σ ∩ {0} ×ˢ univ = {0} ×ˢ {x | 1 < σ * x 0} := by
     ext ⟨t, x⟩
-    simp only [tower, mem_inter_iff, mem_ofPred_eq, mem_prod, mem_singleton_iff, mem_univ, and_true]
+    simp only [mem_tower, mem_inter_iff, mem_prod, mem_singleton_iff, mem_univ, and_true]
     constructor
     · rintro ⟨⟨-, h⟩, rfl⟩
       simpa using h
@@ -156,9 +156,9 @@ theorem isDevelopment_stream (hσ : σ = 1 ∨ σ = -1) :
     rw [ofPred_and]
     exact (isClosed_le (by fun_prop) (by fun_prop)).inter (isClosed_le (by fun_prop) (by fun_prop))
   refine mem_futureDomainOfDependence_of_isComplete hD continuousOn_const (fun _ _ ↦ one_pos) hp
-    hclosed.isComplete (fun q hq ↦ ⟨hq.1, ?_⟩) (fun _ _ ↦ le_rfl)
-    (fun J x hx t ht ↦ ⟨(hx.mem t ht).1, ?_⟩) hslice.subset
-  · linarith [hq.2, hp.2]
+    hclosed.isComplete (fun q hq ↦ mem_tower.2 ⟨hq.1, ?_⟩) (fun _ _ ↦ le_rfl)
+    (fun J x hx t ht ↦ ⟨(mem_tower.1 (hx.mem t ht)).1, ?_⟩) hslice.subset
+  · linarith [hq.2, (mem_tower.1 hp).2]
   · have h := (PiLp.norm_apply_le _ 0).trans
       (hx.norm_sub_sub_smul_le_add (M := 1)
         (v₀ := EuclideanSpace.single 0 (-2 * σ)) (by simp) ht p.2 p.1)
@@ -169,7 +169,7 @@ theorem isDevelopment_stream (hσ : σ = 1 ∨ σ = -1) :
 /-- Before the time `1` the two regions do not meet. -/
 private theorem notMem_tower {q : ℝ × EuclideanSpace ℝ (Fin 1)} (hq : q ∈ tower (-σ))
     (hq₁ : q.1 < 1) : q ∉ tower σ := fun h ↦ by
-  linarith [h.2, hq.2]
+  linarith [(mem_tower.1 h).2, (mem_tower.1 hq).2]
 
 private theorem collisionData_eq (hσ : σ = 1 ∨ σ = -1) {x : EuclideanSpace ℝ (Fin 1)}
     (hx : 1 < σ * x 0) : collisionData x = stream σ := by
@@ -211,10 +211,10 @@ theorem isDevelopment_collision (hσ : σ = 1 ∨ σ = -1) :
 theorem not_eqOn_collision : ¬ EqOn (collisionField 1) (collisionField (-1))
     (collisionDomain 1 ∩ collisionDomain (-1)) := by
   have hmem (σ : ℝ) : ((2 : ℝ), (0 : EuclideanSpace ℝ (Fin 1))) ∈ tower σ := by
-    simp only [tower, mem_ofPred_eq, PiLp.zero_apply]
+    simp only [mem_tower, PiLp.zero_apply]
     norm_num
   intro h
-  have h₀ := h ⟨.inl (hmem 1), .inl (hmem (-1))⟩
+  have h₀ := h ⟨mem_collisionDomain.2 (.inl (hmem 1)), mem_collisionDomain.2 (.inl (hmem (-1)))⟩
   rw [collisionField_of_mem (hmem 1), collisionField_of_mem (hmem (-1))] at h₀
   have h₁ := congrArg (fun U ↦ U.2.1 0) h₀
   norm_num at h₁
@@ -244,9 +244,9 @@ theorem maximalCommonDevelopment_collision :
     obtain ⟨q, hq, hq₁⟩ := exists_mem_causalPast_fst_eq (prod_mono_right (subset_univ _))
       (h₁.mem_futureDomainOfDependence hp) ⟨zero_le_one, not_lt.1 hp₁⟩
     -- At the time `1` the first domain lies in `x > 0` and the second one in `x < 0`.
-    have hq₂ := (causalPast_subset hq).resolve_right fun h ↦ h.2.ne hq₁
-    have hq₃ := (hpast hq).resolve_right fun h ↦ h.2.ne hq₁
-    linarith [hq₂.2, hq₃.2]
+    have hq₂ := (mem_collisionDomain.1 (causalPast_subset hq)).resolve_right fun h ↦ h.2.ne hq₁
+    have hq₃ := (mem_collisionDomain.1 (hpast hq)).resolve_right fun h ↦ h.2.ne hq₁
+    linarith [(mem_tower.1 hq₂).2, (mem_tower.1 hq₃).2]
   · rintro ⟨⟨hp, -⟩, hp₁⟩
     have h := h₁.inter_fst_lt one_pos
     exact (EquationOfState.maximalCommonDevelopment h₁ h₂).2.2.2 _ _ h inter_subset_left
@@ -269,37 +269,6 @@ end Collision
 
 /-! ### Constant data on a ball -/
 
-/-- For a constant cone field `(c₀, v₀)` with `c₀ > 0` on the half-space `[t₀, ∞) × E`, the domain
-of dependence of the ball `{t₀} × B(x₀, R)` lies in the backward cone over the ball. -/
-private theorem futureDomainOfDependence_const_ball_subset {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [Nontrivial E] {c₀ : ℝ} (hc₀ : 0 < c₀) (v₀ x₀ : E)
-    (t₀ R : ℝ) :
-    futureDomainOfDependence (fun _ ↦ (c₀, v₀)) (Ici t₀ ×ˢ univ) ({t₀} ×ˢ ball x₀ R) ⊆
-      {q | t₀ ≤ q.1 ∧ ‖q.2 - x₀ - (q.1 - t₀) • v₀‖ < R - c₀ * (q.1 - t₀)} := by
-  intro p hp
-  have hp₀ : t₀ ≤ p.1 := (futureDomainOfDependence_subset hp).1
-  refine ⟨hp₀, ?_⟩
-  -- Translate the initial time to `0`, and restrict to a slab which ends after the point.
-  have hq : p - (t₀, 0) ∈ futureDomainOfDependence (fun _ ↦ (c₀, v₀))
-      (Ici 0 ×ˢ univ) ({0} ×ˢ ball x₀ R) := by
-    have h := futureDomainOfDependence_comp_smul_add (κ := fun _ : ℝ × E ↦ (c₀, v₀))
-      (D := Ici t₀ ×ˢ univ) (S := {t₀} ×ˢ ball x₀ R) one_pos (t₀, 0)
-    have hD : (fun q : ℝ × E ↦ (1 : ℝ) • q + (t₀, 0)) ⁻¹' (Ici t₀ ×ˢ univ) = Ici 0 ×ˢ univ := by
-      ext; simp
-    have hS : (fun q : ℝ × E ↦ (1 : ℝ) • q + (t₀, 0)) ⁻¹' ({t₀} ×ˢ ball x₀ R) =
-        {0} ×ˢ ball x₀ R := by
-      ext; simp
-    rw [hD, hS] at h
-    simpa [h] using hp
-  have hslab := futureDomainOfDependence_inter_subset (D' := Ico 0 (p.1 - t₀ + 1) ×ˢ univ)
-    (prod_mono_left Ico_subset_Ici_self)
-    (fun q hq r hr ↦ ⟨⟨(causalPast_subset hr).1, (fst_le_of_mem_causalPast hr).trans_lt hq.1.2⟩,
-      mem_univ _⟩) ⟨hq, ⟨sub_nonneg.2 hp₀, lt_add_one _⟩, mem_univ _⟩
-  have hS : ({0} : Set ℝ) ×ˢ ball x₀ R ⊆ Ico 0 (p.1 - t₀ + 1) ×ˢ univ :=
-    prod_mono (singleton_subset_iff.2 ⟨le_rfl, by linarith⟩) (subset_univ _)
-  rw [inter_eq_left.2 hS, futureDomainOfDependence_const_ball hc₀] at hslab
-  simpa [sub_right_comm] using hslab.2
-
 /-- **Constant data on a ball have a largest development.** In space dimension `n ≥ 1`, every
 development of the constant data `(ρ₀, v₀, s₀)`, of sound speed `c₀`, on the ball `B(x₀, R)` lies
 below the constant solution on `{t ≥ t₀, |x - x₀ - (t - t₀) v₀| < R - c₀ (t - t₀)}`. -/
@@ -314,7 +283,7 @@ theorem isTop_const_ball {n : ℕ} [NeZero n] {e : EquationOfState} {ρ s : ℝ}
   obtain ⟨hsub, -⟩ := hmax d.domain d.field d.isDevelopment
   rw [EquationOfState.Development.le_iff_domain_subset,
     EquationOfState.IsDevelopment.domain_toDevelopment]
-  rw [e.acousticalCone_const] at hsub
-  exact hsub.trans (futureDomainOfDependence_const_ball_subset (e.soundSpeed_pos hz) v₀ x₀ t₀ R)
+  rw [e.acousticalCone_const, futureDomainOfDependence_Ici_const_ball (e.soundSpeed_pos hz)] at hsub
+  exact fun q hq ↦ ⟨(hsub hq).1.1, by simpa only [sub_right_comm] using (hsub hq).2⟩
 
 end TauCeti.CompressibleEuler.Examples

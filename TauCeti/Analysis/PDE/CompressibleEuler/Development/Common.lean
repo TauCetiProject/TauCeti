@@ -82,13 +82,11 @@ private theorem isDevelopment_common (h₁ : e.IsDevelopment t₀ Λ S Ubar D₁
     exact ⟨hq, fun r hr ↦ hVD₂.superset ⟨hqV hr, hD₁.subset (causalPast_subset hr)⟩⟩
   · -- The causal past of the translate of `p` is the translate of the causal past of `p`.
     intro q hq
-    have hiff (r : ℝ × EuclideanSpace ℝ (Fin n)) : r + (0, l) ∈ D₁ ↔ r ∈ D₁ := by
-      refine ⟨fun hr ↦ ?_, fun hr ↦ by simpa [Prod.add_def] using h₁.add_mem l hl r hr⟩
-      simpa using h₁.add_mem (-l) (Λ.neg_mem hl) _ hr
     have hq' := (add_mem_causalPast_add_iff (κ := e.acousticalCone U₁) (D := D₁) (p := p)
       (q := q - (0, l)) (b := (0, l)) (fun r hr ↦ by
         have := h₁.apply_add l hl r hr
-        simp only [acousticalCone_apply, Prod.add_def, add_zero, this]) hiff).1
+        simp only [acousticalCone_apply, Prod.add_def, add_zero, this])
+      (Set.ext_iff.1 (preimage_add_period_eq h₁.add_mem hl))).1
       (by simpa [Prod.add_def] using hq)
     simpa using h₂.add_mem l hl _ (hp.2 hq')
   · ext ⟨t, x⟩
