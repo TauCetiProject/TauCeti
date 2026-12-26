@@ -40,39 +40,39 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- In the genuine parallel frame, the curvature trace is the actual radial Ricci tensor. -/
 theorem trace_radialJacobiCurvature (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
-    {l r : ℝ} (hlr : l < r) (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
+    {l r : ℝ} (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
     (h0 : 0 ∈ Icc l r) {t : ℝ} (ht : t ∈ Icc l r) :
     LinearMap.trace ℝ (TangentSpace I p)
-        (h.radialJacobiCurvature b v hlr.le hseg t).toLinearMap =
+        (h.radialJacobiCurvature b v (h0.1.trans h0.2) hseg t).toLinearMap =
       (leviCivitaConnection I M).ricciTensor (riemannianExp I M p (t • v))
         (curveVelocity I (fun s : ℝ ↦ riemannianExp I M p (s • v)) t)
         (curveVelocity I (fun s : ℝ ↦ riemannianExp I M p (s • v)) t) := by
-  let e := h.radialParallelIsometry b v hlr hseg h0 ht
+  let e := h.radialParallelIsometry b v hseg h0 ht
   rw [LinearMap.trace_eq_sum_inner _ b,
     (leviCivitaConnection I M).ricciTensor_eq_sum_inner _ (b.map e)]
   apply Finset.sum_congr rfl
   intro i _
   simp only [ContinuousLinearMap.coe_coe, radialJacobiCurvature_apply,
-    h.radialFrameCoordinates_eq_symm b v hlr hseg h0 ht,
-    ← h.radialParallelIsometry_apply b v hlr hseg h0 ht, OrthonormalBasis.map_apply]
+    h.radialFrameCoordinates_eq_symm b v hseg h0 ht,
+    ← h.radialParallelIsometry_apply b v hseg h0 ht, OrthonormalBasis.map_apply]
   exact (e.inner_map_eq_flip _ _).symm
 
 /-- Removing the radial zero eigenvalue preserves the trace of the curvature operator. -/
 theorem trace_compression_radialJacobiCurvature (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
-    {l r : ℝ} (hlr : l < r) (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
+    {l r : ℝ} (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
     (h0 : 0 ∈ Icc l r) {t : ℝ} (ht : t ∈ Icc l r) :
     LinearMap.trace ℝ (ℝ ∙ v)ᗮ
-        ((h.radialJacobiCurvature b v hlr.le hseg t).compression
+        ((h.radialJacobiCurvature b v (h0.1.trans h0.2) hseg t).compression
           (ℝ ∙ v)ᗮ.subtypeL).toLinearMap =
       (leviCivitaConnection I M).ricciTensor (riemannianExp I M p (t • v))
         (curveVelocity I (fun s : ℝ ↦ riemannianExp I M p (s • v)) t)
         (curveVelocity I (fun s : ℝ ↦ riemannianExp I M p (s • v)) t) := by
   let W := (ℝ ∙ v)ᗮ
-  let K := h.radialJacobiCurvature b v hlr.le hseg t
+  let K := h.radialJacobiCurvature b v (h0.1.trans h0.2) hseg t
   have hline (x : TangentSpace I p) (hx : x ∈ ℝ ∙ v) : K x = 0 := by
     obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hx
-    rw [map_smul, h.radialJacobiCurvature_radial b v hlr hseg h0 ht, smul_zero]
+    rw [map_smul, h.radialJacobiCurvature_radial b v hseg h0 ht, smul_zero]
   have hcomp : K.toLinearMap ∘ₗ W.subtype ∘ₗ W.orthogonalProjectionOnto.toLinearMap =
       K.toLinearMap := by
     ext x
@@ -85,7 +85,6 @@ theorem trace_compression_radialJacobiCurvature (h : IsNormalDomain I M p U)
   change LinearMap.trace ℝ W
     (W.orthogonalProjectionOnto.toLinearMap ∘ₗ (K.toLinearMap ∘ₗ W.subtype)) = _
   rw [LinearMap.trace_comp_comm', LinearMap.comp_assoc, hcomp]
-  exact h.trace_radialJacobiCurvature b v hlr hseg h0 ht
-
+  exact h.trace_radialJacobiCurvature b v hseg h0 ht
 
 end TauCeti.Manifold.IsNormalDomain

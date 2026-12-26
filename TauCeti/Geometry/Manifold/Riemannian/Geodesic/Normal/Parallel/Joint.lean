@@ -318,7 +318,7 @@ theorem inner_radialParallelEndpoint (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) {x : TangentSpace I p} (hx : x ∈ U)
     (a a' : TangentSpace I p) :
     ⟪h.radialParallelEndpoint b x a, h.radialParallelEndpoint b x a'⟫_ℝ = ⟪a, a'⟫_ℝ := by
-  have heq := h.inner_radialParallel b x zero_lt_one
+  have heq := h.inner_radialParallel b x
     (h.smul_mem_Icc hx) (left_mem_Icc.2 zero_le_one) a a'
     (t := (1 : ℝ)) (right_mem_Icc.2 zero_le_one)
   rw [one_smul] at heq

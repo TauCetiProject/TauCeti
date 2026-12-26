@@ -5,7 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.JointRegularity
+public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.ParameterJets
 public import TauCeti.Analysis.Normed.Operator.NormedSpace
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear.Basic
 import TauCeti.Analysis.InnerProductSpace.BilinearForm.Gram
@@ -85,18 +85,20 @@ theorem norm_iteratedFDeriv_riemannianExpPullbackMetric_le_of_radialExponentialC
 /-- On a valid open family of normal segments, if the ray-parameter jets of the Jacobi
 curvature coefficient at `x` through order `n` have norm at most `C` for every time in
 `[0, 1]`, then the order-`n` coframe jet has norm at most `exp (2 ^ n * max 1 C)`. -/
-theorem norm_iteratedFDeriv_radialExponentialCoframe_le {l r : ℝ} (hlr : l < r)
+theorem norm_iteratedFDeriv_radialExponentialCoframe_le {l r : ℝ}
     (n : ℕ) {W : Set (ℝ × V)} (hW : IsOpen W)
     {x : V} (hxW : ∀ s ∈ Icc (0 : ℝ) 1, (s, x) ∈ W)
     (hWtime : ∀ z ∈ W, z.1 ∈ Icc l r)
     (hWseg : ∀ z ∈ W, ∀ s ∈ Icc l r, s • z.2 ∈ U)
     {C : ℝ} (hbound : ∀ j ≤ n, ∀ s ∈ Icc (0 : ℝ) 1,
-      ‖iteratedFDeriv ℝ j (fun q ↦ h.radialJacobiCurvatureFamily b hlr.le (s, q)) x‖ ≤ C) :
+      ‖iteratedFDeriv ℝ j
+        (fun q ↦ h.radialJacobiCurvatureFamily b
+          (nonempty_Icc.mp ⟨0, hWtime _ (hxW 0 ⟨le_rfl, zero_le_one⟩)⟩) (s, q)) x‖ ≤ C) :
     ‖iteratedFDeriv ℝ n (h.radialExponentialCoframe b) x‖ ≤
       Real.exp (2 ^ n * max 1 C) := by
   have h0 := hWtime _ (hxW 0 (left_mem_Icc.mpr zero_le_one))
   have hx1 := hxW 1 (right_mem_Icc.mpr zero_le_one)
-  have hsame : (fun y ↦ h.radialJacobiPositionFamily b hlr.le (1, y)) =ᶠ[𝓝 x]
+  have hsame : (fun y ↦ h.radialJacobiPositionFamily b (h0.1.trans h0.2) (1, y)) =ᶠ[𝓝 x]
       h.radialExponentialCoframe b := by
     have hc : Continuous (fun y : V ↦ ((1 : ℝ), y)) := continuous_const.prodMk continuous_id
     filter_upwards [hc.continuousAt.preimage_mem_nhds (hW.mem_nhds hx1)] with y hy
@@ -105,22 +107,20 @@ theorem norm_iteratedFDeriv_radialExponentialCoframe_le {l r : ℝ} (hlr : l < r
     simpa only [one_smul] using
       h.radialJacobiPositionFamily_eq_smul_radialExponentialCoframe b h0 hseg (hWtime _ hyW)
   rw [← (hsame.iteratedFDeriv ℝ n).eq_of_nhds]
-  have hR := h.contDiffOn_radialJacobiCurvatureFamily b h0 hW hWtime hWseg
-  have hJ := h.contDiffOn_radialJacobiPositionFamily b h0 hWtime hWseg
-  have hV := h.contDiffOn_radialJacobiVelocityFamily b h0 hW hWtime hWseg
-  exact h.norm_iteratedFDeriv_radialJacobiPositionFamily_le b hlr n hW hxW hWtime hWseg
-    (hR.of_le (by exact_mod_cast le_top)) (hJ.of_le (by simp)) (hV.of_le (by simp)) hbound
+  exact h.norm_iteratedFDeriv_radialJacobiPositionFamily_le b n hW hxW hWtime hWseg hbound
 
 /-- A bound `C` on the ray-parameter jets of the Jacobi curvature coefficient through order
 `n` yields a bound for the order-`n` jet of the metric in exponential coordinates. The bound
 depends only on `n` and `C`, so it is uniform over normal domains satisfying the same estimates. -/
 theorem norm_iteratedFDeriv_riemannianExpPullbackMetric_le_of_radialJacobiCurvatureFamily
-    {l r : ℝ} (hlr : l < r) (n : ℕ) {W : Set (ℝ × V)} (hW : IsOpen W)
+    {l r : ℝ} (n : ℕ) {W : Set (ℝ × V)} (hW : IsOpen W)
     {x : V} (hxW : ∀ s ∈ Icc (0 : ℝ) 1, (s, x) ∈ W)
     (hWtime : ∀ z ∈ W, z.1 ∈ Icc l r)
     (hWseg : ∀ z ∈ W, ∀ s ∈ Icc l r, s • z.2 ∈ U)
     {C : ℝ} (hbound : ∀ j ≤ n, ∀ s ∈ Icc (0 : ℝ) 1,
-      ‖iteratedFDeriv ℝ j (fun q ↦ h.radialJacobiCurvatureFamily b hlr.le (s, q)) x‖ ≤ C) :
+      ‖iteratedFDeriv ℝ j
+        (fun q ↦ h.radialJacobiCurvatureFamily b
+          (nonempty_Icc.mp ⟨0, hWtime _ (hxW 0 ⟨le_rfl, zero_le_one⟩)⟩) (s, q)) x‖ ≤ C) :
     -- As in the coframe estimate, nested operator-norm inference needs the target instances first.
     letI := OperatorNorm.bilinearGroup (X := V)
     letI := OperatorNorm.bilinearSpace (X := V)
@@ -132,7 +132,7 @@ theorem norm_iteratedFDeriv_riemannianExpPullbackMetric_le_of_radialJacobiCurvat
   rw [sq]
   apply h.norm_iteratedFDeriv_riemannianExpPullbackMetric_le_of_radialExponentialCoframe b hx n
   intro j hj
-  refine (h.norm_iteratedFDeriv_radialExponentialCoframe_le b hlr j hW hxW hWtime hWseg
+  refine (h.norm_iteratedFDeriv_radialExponentialCoframe_le b j hW hxW hWtime hWseg
     (fun k hk ↦ hbound k (hk.trans hj))).trans ?_
   exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right
     (pow_le_pow_right₀ (by norm_num) hj) (le_trans zero_le_one (le_max_left _ _)))
