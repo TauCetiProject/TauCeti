@@ -50,6 +50,10 @@ the index of the simplex (Haase–Paffenholz–Piechnik–Santos, §4.3).
 * `Submodule.edgeLattice_le_directionLattice`: the edge lattice lies in the direction lattice.
 * `Submodule.edgeLattice_eq_vectorSpan_int`: the edge lattice of a set of lattice points is its
   `vectorSpan` over `ℤ`.
+* `Submodule.latticeIndex_eq_one_iff`: a set has index `1` exactly when its edge lattice contains
+  its direction lattice.
+* `Submodule.latticeIndex_ne_one_of_mem_directionLattice_of_notMem`: a criterion for an index
+  different from `1`, by a subgroup that contains the edge lattice.
 * `Submodule.latticeIndex_eq_one_of_subsingleton`: a set with at most one point has index `1`.
 * `Submodule.edgeLattice_inf_directionLattice_of_subset`: for an affinely independent set `s` of
   lattice points and `t ⊆ s`, the vectors of the edge lattice of `s` parallel to `t` form the edge
@@ -142,6 +146,18 @@ theorem directionLattice_mono {t : Finset E} (h : t ⊆ s) :
 /-- The index of `s` is the relative index of its edge lattice in its direction lattice. -/
 theorem latticeIndex_def :
     L.latticeIndex s = (L.edgeLattice s).relIndex (L.directionLattice s) := (rfl)
+
+/-- A finite set has index `1` exactly when its edge lattice contains its direction lattice. -/
+theorem latticeIndex_eq_one_iff :
+    L.latticeIndex s = 1 ↔ L.directionLattice s ≤ L.edgeLattice s := by
+  rw [latticeIndex_def, AddSubgroup.relIndex_eq_one]
+
+/-- A finite set `s` does not have index `1` if some subgroup `H` contains each vector of `L` that
+is the difference of two points of `s`, but misses a vector of the direction lattice of `s`. -/
+theorem latticeIndex_ne_one_of_mem_directionLattice_of_notMem {H : AddSubgroup E}
+    (hH : ∀ p ∈ s, ∀ q ∈ s, p - q ∈ L → p - q ∈ H) {v : E} (hv : v ∈ L.directionLattice s)
+    (hvH : v ∉ H) : L.latticeIndex s ≠ 1 :=
+  fun h ↦ hvH ((L.edgeLattice_le_iff s).2 hH ((L.latticeIndex_eq_one_iff s).1 h hv))
 
 /-- The edge lattice of `s` lies in its direction lattice. -/
 theorem edgeLattice_le_directionLattice : L.edgeLattice s ≤ L.directionLattice s :=
