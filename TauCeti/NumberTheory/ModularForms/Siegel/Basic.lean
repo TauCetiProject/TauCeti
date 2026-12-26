@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.FunLike
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
-public import Mathlib.Order.Filter.ZeroAndBoundedAtFilter
+public import TauCeti.Analysis.Complex.SiegelUpperHalfSpace.BoundedOnSiegelDomains
 public import TauCeti.NumberTheory.ModularForms.Siegel.Slash
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -21,8 +21,9 @@ of weight `ρ` on `Γ` is a function `f : H_g → V` on the Siegel upper half sp
 * holomorphic,
 * invariant under the slash action of `Γ`: `f ∣_ρ γ = f`, that is,
   `f(γ · Ω) = ρ(C Ω + D) f(Ω)` for `γ ∈ Γ` (`TauCeti.SiegelModularForm.apply_smul`), and
-* bounded on every Siegel domain `{Ω : Im Ω ≥ c · 1}`, `c > 0`, after slashing by every element
-  of `Sp_{2g}(ℚ)`.
+* bounded on every Siegel domain `{Ω : Im Ω ≥ c · 1}`, `c > 0`
+  (`TauCeti.SiegelUpperHalfSpace.IsBoundedOnSiegelDomains`), after slashing by every element of
+  `Sp_{2g}(ℚ)`.
 
 The last condition is the condition at the cusps. For `g ≥ 2` and arithmetic `Γ` it follows from
 the other two (Koecher's principle); in genus one it does not, since the `j`-function is
@@ -52,8 +53,6 @@ the constant `(1, 0)` is a nonzero form of the reducible weight `det^0 ⊕ det^1
 
 ## Main definitions
 
-* `TauCeti.SiegelUpperHalfSpace.IsBoundedOnSiegelDomains f`: `f` is bounded on every
-  `{Ω : Im Ω ≥ c · 1}`, `c > 0`.
 * `TauCeti.SiegelModularForm Γ ρ`: Siegel modular forms of weight `ρ` on `Γ`, a complex vector
   space.
 * `TauCeti.SiegelModularForm.restrict`: restriction to a subgroup, as a linear map.
@@ -84,77 +83,11 @@ the constant `(1, 0)` is a nonzero form of the reducible weight `det^0 ⊕ det^1
 
 public section
 
-open Matrix
 open scoped Manifold ModularForm
 
 namespace TauCeti
 
 variable {g : ℕ}
-
-/-! ### Boundedness on Siegel domains -/
-
-namespace SiegelUpperHalfSpace
-
-variable {V : Type*} [SeminormedAddCommGroup V]
-
-/-- A function on the Siegel upper half space is **bounded on Siegel domains** if, for every
-`c > 0`, it is bounded on `{Ω ∈ H_g : Im Ω ≥ c · 1}`, the points whose imaginary part dominates
-`c · 1` in the Loewner order (`TauCeti.SiegelUpperHalfSpace.isBoundedOnSiegelDomains_iff`). -/
-def IsBoundedOnSiegelDomains (f : SiegelUpperHalfSpace g → V) : Prop :=
-  ∀ c : ℝ, 0 < c → Filter.BoundedAtFilter (Filter.principal {Ω : SiegelUpperHalfSpace g |
-    ((Ω : Matrix (Fin g) (Fin g) ℂ).map Complex.im - c • 1).PosSemidef}) f
-
-/-- A function is bounded on Siegel domains if and only if, for every `c > 0`, its norm is
-bounded on `{Ω ∈ H_g : Im Ω ≥ c · 1}`. -/
-theorem isBoundedOnSiegelDomains_iff {f : SiegelUpperHalfSpace g → V} :
-    IsBoundedOnSiegelDomains f ↔ ∀ c : ℝ, 0 < c → ∃ C : ℝ, ∀ Ω : SiegelUpperHalfSpace g,
-      ((Ω : Matrix (Fin g) (Fin g) ℂ).map Complex.im - c • 1).PosSemidef → ‖f Ω‖ ≤ C := by
-  simp [IsBoundedOnSiegelDomains, Filter.BoundedAtFilter, Asymptotics.isBigO_principal]
-
-/-- Constant functions are bounded on Siegel domains. -/
-theorem isBoundedOnSiegelDomains_const (v : V) :
-    IsBoundedOnSiegelDomains fun _ : SiegelUpperHalfSpace g ↦ v :=
-  fun _ _ ↦ Filter.const_boundedAtFilter _ v
-
-/-- The zero function is bounded on Siegel domains. -/
-theorem isBoundedOnSiegelDomains_zero :
-    IsBoundedOnSiegelDomains (0 : SiegelUpperHalfSpace g → V) :=
-  isBoundedOnSiegelDomains_const 0
-
-variable {f h : SiegelUpperHalfSpace g → V}
-
-/-- A sum of functions bounded on Siegel domains is bounded on Siegel domains. -/
-theorem IsBoundedOnSiegelDomains.add (hf : IsBoundedOnSiegelDomains f)
-    (hh : IsBoundedOnSiegelDomains h) : IsBoundedOnSiegelDomains (f + h) :=
-  fun c hc ↦ (hf c hc).add (hh c hc)
-
-/-- The negative of a function bounded on Siegel domains is bounded on Siegel domains. -/
-theorem IsBoundedOnSiegelDomains.neg (hf : IsBoundedOnSiegelDomains f) :
-    IsBoundedOnSiegelDomains (-f) :=
-  fun c hc ↦ (hf c hc).neg
-
-/-- A difference of functions bounded on Siegel domains is bounded on Siegel domains. -/
-theorem IsBoundedOnSiegelDomains.sub (hf : IsBoundedOnSiegelDomains f)
-    (hh : IsBoundedOnSiegelDomains h) : IsBoundedOnSiegelDomains (f - h) := by
-  simpa only [sub_eq_add_neg] using hf.add hh.neg
-
-/-- A scalar multiple of a function bounded on Siegel domains is bounded on Siegel domains. -/
-theorem IsBoundedOnSiegelDomains.const_smul {𝕜 : Type*} [SeminormedRing 𝕜] [Module 𝕜 V]
-    [IsBoundedSMul 𝕜 V] (hf : IsBoundedOnSiegelDomains f) (a : 𝕜) :
-    IsBoundedOnSiegelDomains (a • f) :=
-  fun c hc ↦ (hf c hc).smul a
-
-/-- The image of functions bounded on Siegel domains under a continuous bilinear map is bounded on
-Siegel domains. -/
-theorem IsBoundedOnSiegelDomains.clm_apply₂ {𝕜 W U : Type*} [NontriviallyNormedField 𝕜]
-    [NormedSpace 𝕜 V] [SeminormedAddCommGroup W] [NormedSpace 𝕜 W] [SeminormedAddCommGroup U]
-    [NormedSpace 𝕜 U] {h : SiegelUpperHalfSpace g → W} (hf : IsBoundedOnSiegelDomains f)
-    (B : V →L[𝕜] W →L[𝕜] U) (hh : IsBoundedOnSiegelDomains h) :
-    IsBoundedOnSiegelDomains fun Ω ↦ B (f Ω) (h Ω) := fun c hc ↦
-  B.isBoundedBilinearMap.isBigO_comp.trans
-    (((hf c hc).norm_left.mul (hh c hc).norm_left).congr_right fun _ ↦ mul_one 1)
-
-end SiegelUpperHalfSpace
 
 open SiegelUpperHalfSpace SiegelModularForm
 
