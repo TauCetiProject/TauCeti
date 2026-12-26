@@ -27,7 +27,8 @@ neighbourhoods. This supports identity theorems after lifting an accumulating se
 coordinates, including one-sided approaches to the branch cut.
 
 As `z → ∞`, the real part of `log z` tends to `+∞`, and `log` carries sectors to horizontal strips.
-So a limit in the logarithmic coordinate `ζ = log z` pulls back to one in `z`.
+So a limit in the logarithmic coordinate `ζ = log z` pulls back to one in `z`. Conversely, `exp`
+carries horizontal strips to sectors as `Re ζ → +∞`, so a limit in `z` pulls back to one in `ζ`.
 
 ## Main results
 
@@ -52,6 +53,8 @@ So a limit in the logarithmic coordinate `ζ = log z` pulls back to one in `z`.
 * `Complex.tendsto_log_cobounded`: `Re (log z) → +∞` as `z → ∞`.
 * `Complex.tendsto_log_cobounded_sector`: as `z → ∞` in the sector `|arg z + θ| ≤ β`, `log z` stays
   in the strip `|Im ζ + θ| ≤ β` and `Re (log z) → +∞`.
+* `Complex.tendsto_exp_add_mul_I_cobounded_sector`: as `Re ζ → +∞` in the strip
+  `|Im ζ + θ| ≤ β`, `exp (ζ + iθ)` tends to infinity in the sector `|arg z| ≤ β`.
 -/
 
 public section
@@ -192,6 +195,20 @@ theorem tendsto_log_cobounded_sector (θ β : ℝ) :
       (comap re atTop ⊓ 𝓟 {ζ | |ζ.im + θ| ≤ β}) := by
   refine tendsto_log_cobounded.inf (tendsto_principal_principal.2 fun z hz => ?_)
   rwa [Set.mem_ofPred_eq, log_im]
+
+/-- The map `ζ ↦ exp (ζ + iθ)` carries the strip `|Im ζ + θ| ≤ β` as `Re ζ → ∞` to the sector
+`|arg z| ≤ β` at infinity. For `β ≥ π` the sector is the whole plane. -/
+theorem tendsto_exp_add_mul_I_cobounded_sector (θ β : ℝ) :
+    Tendsto (fun ζ : ℂ => exp (ζ + θ * I)) (comap re atTop ⊓ 𝓟 {ζ | |ζ.im + θ| ≤ β})
+      (cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ β}) := by
+  refine Tendsto.inf (tendsto_exp_comap_re_atTop.comp (tendsto_comap_iff.2 ?_))
+    (tendsto_principal_principal.2 fun ζ (hζ : |ζ.im + θ| ≤ β) => ?_)
+  · simpa [Function.comp_def] using tendsto_comap (f := re) (x := atTop)
+  · rcases lt_or_ge β π with hβ | hβ
+    · have him : (ζ + θ * I).im = ζ.im + θ := by simp
+      have := abs_le.1 hζ
+      rwa [Set.mem_ofPred_eq, ← log_im, log_exp (by linarith) (by linarith), him]
+    · exact (abs_arg_le_pi _).trans hβ
 
 end Complex
 

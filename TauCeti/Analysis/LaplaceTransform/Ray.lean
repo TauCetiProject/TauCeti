@@ -16,6 +16,7 @@ import TauCeti.Analysis.Contour.VerticalLineShift
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.LaplaceTransform.Watson.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
@@ -565,21 +566,6 @@ private theorem isBigO_cexp_mul_comp_ray_sub_sum {q : ℂ → ℂ} {α₁ α₂ 
   · filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
     simp only [Function.comp_apply, norm_ofReal_mul_exp_mul_I hr.le]
 
-/-- On the strip `|Im ζ + θ| ≤ π / 2 - δ`, `exp (ζ + iθ)` tends to infinity in the sector
-`|arg z| ≤ π / 2 - δ` as `Re ζ → ∞`. -/
-private theorem tendsto_cexp_add_mul_I {θ δ : ℝ} (hδ : 0 < δ) :
-    Tendsto (fun ζ : ℂ => cexp (ζ + θ * I)) (comap re atTop ⊓ 𝓟 {ζ | |ζ.im + θ| ≤ π / 2 - δ})
-      (Bornology.cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π / 2 - δ}) := by
-  refine tendsto_inf.2 ⟨?_, tendsto_principal.2 ?_⟩
-  · rw [← tendsto_norm_atTop_iff_cobounded]
-    refine (Real.tendsto_exp_atTop.comp (tendsto_comap.mono_left inf_le_left)).congr fun ζ => ?_
-    simp [norm_exp]
-  · filter_upwards [mem_inf_of_right (mem_principal_self _)] with ζ (hζ : |ζ.im + θ| ≤ π / 2 - δ)
-    have := abs_le.1 hζ
-    rw [arg_exp, (toIocMod_eq_self _).2 ⟨by simp; linarith [Real.pi_pos],
-      by simp; linarith [Real.pi_pos]⟩]
-    simpa using hζ
-
 /-- **Watson's lemma along a rotated ray, in logarithmic coordinates.** Let `q` be continuous on
 the open sector `α₁ < arg t < α₂` inside `[-π, π]`, with the expansion
 `q (t) ∼ ∑ c_s t^{α_s - 1}` at `0` (`0 < Re α_s`) and growth `O(exp (σ |t|))` at infinity on its
@@ -615,7 +601,7 @@ theorem hasAsymptoticExpansion_rayLaplace {q : ℂ → ℂ} {α₁ α₂ σ θ �
   have hstrip : ∀ᶠ ζ in comap re atTop ⊓ 𝓟 {ζ : ℂ | |ζ.im + θ| ≤ π / 2 - δ},
       |ζ.im + θ| ≤ π / 2 - δ := mem_inf_of_right (mem_principal_self _)
   -- in the logarithmic coordinate, `z ^ (-α_s) = e^{-iθ α_s} exp (-α_s ζ)`
-  have h := (hW.comp_tendsto (tendsto_cexp_add_mul_I hδ)).smul_scale
+  have h := (hW.comp_tendsto (tendsto_exp_add_mul_I_cobounded_sector θ (π / 2 - δ))).smul_scale
     (ψ := fun s ζ => cexp (-(α s * ζ))) (κ := fun s => cexp (-(α s * (θ * I)))) fun s => by
       filter_upwards [hstrip] with ζ hζ
       have := abs_le.1 hζ
