@@ -197,7 +197,32 @@ end
 
 namespace MonoidHom
 
-variable [PerfectRing K p] {G : Type*} [Group G] {ρ : G →* GL (Fin 2) K}
+variable {G : Type*} [Group G] {ρ : G →* GL (Fin 2) K}
+
+/-- A two-dimensional representation has an invariant line exactly when its projective
+image fixes a point of the projective line. -/
+theorem hasInvariantLine_iff_nonempty_fixedPoints_onePoint [DecidableEq K] :
+    ρ.HasInvariantLine ↔ (fixedPoints ρ.projectiveImage (OnePoint K)).Nonempty := by
+  rw [hasInvariantLine_iff_exists_mulVec_eq_smul]
+  constructor
+  · rintro ⟨v, hv, h⟩
+    obtain ⟨x, hx⟩ := (equivProjectivization K).surjective (Projectivization.mk K v hv)
+    refine ⟨x, fun g ↦ (equivProjectivization K).injective ?_⟩
+    obtain ⟨u, hu⟩ := ρ.mem_projectiveImage.mp g.property
+    obtain ⟨c, hc⟩ := h u
+    rw [Subgroup.smul_def, ← hu, pglMk_smul, equivProjectivization_smul, hx]
+    exact TauCeti.Projectivization.smul_mk_eq_mk_of_smul_eq_smul hv hv (c := c) hc
+  · rintro ⟨x, hx⟩
+    let L := equivProjectivization K x
+    refine ⟨L.rep, L.rep_ne_zero, fun g ↦ ?_⟩
+    have he := congrArg (equivProjectivization K) (hx ⟨_, ρ.mk_mem_projectiveImage g⟩)
+    rw [Subgroup.smul_def, Subgroup.coe_mk, pglMk_smul, equivProjectivization_smul,
+      ← (equivProjectivization K x).mk_rep, Projectivization.smul_mk,
+      Projectivization.mk_eq_mk_iff'] at he
+    obtain ⟨c, hc⟩ := he
+    exact ⟨c, hc.symm⟩
+
+variable [PerfectRing K p]
 
 /-- Over a perfect field of characteristic `p`, a representation whose projective image
 normalizes a nontrivial `p`-subgroup of `PGL(2, K)` has an invariant line. -/
@@ -205,16 +230,8 @@ theorem hasInvariantLine_of_le_normalizer {Q : Subgroup PGL(2, K)} (hQ : IsPGrou
     (hQ₁ : Q ≠ ⊥) (hρ : ρ.projectiveImage ≤ Subgroup.normalizer Q) : ρ.HasInvariantLine := by
   classical
   obtain ⟨x, hx, hu⟩ := hQ.existsUnique_mem_fixedPoints_onePoint hQ₁
-  let L := equivProjectivization K x
-  refine hasInvariantLine_iff_exists_mulVec_eq_smul.mpr ⟨L.rep, L.rep_ne_zero, fun g ↦ ?_⟩
-  have h := hu _ (TauCeti.smul_mem_fixedPoints_of_mem_normalizer
-    (hρ (ρ.mk_mem_projectiveImage g)) hx)
-  have he := congrArg (equivProjectivization K) h
-  rw [pglMk_smul, equivProjectivization_smul, ← (equivProjectivization K x).mk_rep,
-    Projectivization.smul_mk,
-    Projectivization.mk_eq_mk_iff'] at he
-  obtain ⟨c, hc⟩ := he
-  exact ⟨c, hc.symm⟩
+  refine hasInvariantLine_iff_nonempty_fixedPoints_onePoint.mpr ⟨x, fun g ↦ ?_⟩
+  exact hu _ (TauCeti.smul_mem_fixedPoints_of_mem_normalizer (hρ g.property) hx)
 
 /-- **The projective image of a two-dimensional representation without an invariant line has no
 nontrivial normal `p`-subgroup**, over a perfect field of characteristic `p`. -/

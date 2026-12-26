@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Disc
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.CharP
+import TauCeti.RingTheory.Perfect.Basic
 
 /-!
 # Lifts of projective transformations of prime power order
@@ -41,12 +42,18 @@ theorem exists_sub_scalar_pow_pow_eq_zero_of_mk_pow_pow_eq_one
   rw [sub_pow_expChar_pow_of_commute p n (scalar_commute μ (Commute.all μ) _).symm,
     ← map_pow, ← iterateFrobeniusEquiv_def, hc, Units.val_pow_eq_pow_val, sub_self]
 
-/-- Over a reduced perfect ring of exponential characteristic `p`, a two-dimensional
+/-- Over a perfect ring of exponential characteristic `p`, a two-dimensional
 lift of a projective transformation killed by `p ^ n` has discriminant zero. -/
-theorem discr_eq_zero_of_mk_pow_pow_eq_one {R : Type*} [CommRing R] [IsReduced R]
+theorem discr_eq_zero_of_mk_pow_pow_eq_one {R : Type*} [CommRing R]
     {p n : ℕ} [ExpChar R p] [PerfectRing R p] {a : GL (Fin 2) R}
     (hn : mk a ^ p ^ n = 1) : a.val.discr = 0 := by
   obtain ⟨μ, hpow⟩ := exists_sub_scalar_pow_pow_eq_zero_of_mk_pow_pow_eq_one hn
+  by_cases hp : p = 1
+  · rw [hp, one_pow, pow_one, sub_eq_zero] at hpow
+    rw [hpow]
+    simp [discr_fin_two]
+    ring
+  have : IsReduced R := TauCeti.isReduced_of_perfectRing_of_ne_one hp
   have ht := (Matrix.isNilpotent_trace_of_isNilpotent ⟨_, hpow⟩).eq_zero
   have hd := congrArg Matrix.det hpow
   rw [det_pow, det_zero, pow_eq_zero_iff (expChar_pow_pos R p n).ne'] at hd
