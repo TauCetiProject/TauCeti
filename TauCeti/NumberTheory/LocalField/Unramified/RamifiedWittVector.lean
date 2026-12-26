@@ -187,6 +187,13 @@ theorem breveEquiv_symm_coe (hρ : IsStrictLift π ρ) (y : 𝒪[Breve E]) :
     (hρ.breveEquiv F).symm (y : Breve E) = algebraMap S F (hρ.breveIntegerEquiv.symm y) := by
   rw [AlgEquiv.symm_apply_eq, breveEquiv_algebraMap, AlgEquiv.apply_symm_apply]
 
+/-- `breveEquiv` takes the image of an element of `𝒪[E]`, for instance the uniformizer `π`, to its
+image in `Breve E`. -/
+@[simp]
+theorem breveEquiv_algebraMap_integer (hρ : IsStrictLift π ρ) (a : 𝒪[E]) :
+    hρ.breveEquiv F (algebraMap 𝒪[E] F a) = algebraMap E (Breve E) a :=
+  ((hρ.breveEquiv F).commutes a).trans (IsScalarTower.algebraMap_apply 𝒪[E] E (Breve E) a)
+
 /-- If `S[1/π]` is an `E`-algebra, compatibly with its structure of an `𝒪[E]`-algebra, then
 `breveEquiv` is a map of `E`-algebras. -/
 @[simp]
@@ -196,7 +203,7 @@ theorem breveEquiv_algebraMap_base [Algebra E F] [IsScalarTower 𝒪[E] E F] (h�
     refine IsLocalization.ringHom_ext (nonZeroDivisors 𝒪[E]) (RingHom.ext fun a ↦ ?_)
     rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.comp_apply,
       ← IsScalarTower.algebraMap_apply 𝒪[E] E F]
-    exact ((hρ.breveEquiv F).commutes a).trans (IsScalarTower.algebraMap_apply 𝒪[E] E (Breve E) a)
+    exact hρ.breveEquiv_algebraMap_integer a
   exact RingHom.congr_fun h c
 
 /-- `breveEquiv` is the only `𝒪[E]`-algebra map which extends `breveIntegerEquiv`. -/

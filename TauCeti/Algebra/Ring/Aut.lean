@@ -15,9 +15,24 @@ homomorphisms into a monoid homomorphism. Its range gives a finite quotient of t
 automorphism group whenever there are finitely many ring homomorphisms. The lemmas
 `RingAut.coe_mul_comp`, `RingAut.coe_one_comp` and `RingAut.coe_inv_comp_eq_iff` describe the
 postcomposition action itself.
+
+For a ring isomorphism `e : R ≃+* S` which intertwines an automorphism of `R`, or any other self-map
+of `R`, with a self-map of `S`, `RingEquiv.symm_apply_eq_of_semiconj` says that `e⁻¹` intertwines
+them the other way around.
 -/
 
 public section
+
+namespace RingEquiv
+
+/-- If a ring isomorphism `e : R ≃+* S` intertwines a self-map `f` of `R` with a self-map `g` of
+`S`, then `e⁻¹` intertwines `g` with `f`. This is `Function.Semiconj.inverse_left` with
+`Function.Semiconj` written out, for use where the equations are the type of an argument. -/
+theorem symm_apply_eq_of_semiconj {R S : Type*} [Mul R] [Add R] [Mul S] [Add S] (e : R ≃+* S)
+    {f : R → R} {g : S → S} (h : ∀ a, e (f a) = g (e a)) (b : S) : e.symm (g b) = f (e.symm b) :=
+  Function.Semiconj.inverse_left h e.left_inv e.right_inv b
+
+end RingEquiv
 
 namespace RingAut
 

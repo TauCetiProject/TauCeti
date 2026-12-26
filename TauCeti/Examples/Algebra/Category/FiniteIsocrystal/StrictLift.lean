@@ -52,7 +52,7 @@ noncomputable example :
 noncomputable example (D : FiniteIsocrystal.{u} (frobenius E)) :
     ((hρ.isocrystalEquivalence hτ).functor.obj D).dual ≅
       (hρ.isocrystalEquivalence hτ).functor.obj D.dual :=
-  restrictRingEquivDualIso _ hτ D
+  restrictScalarsOfRingEquivDualIso _ hτ D
 
 -- The zero object goes to the zero object.
 example {D : FiniteIsocrystal.{u} (frobenius E)} (hD : IsZero D) :
@@ -63,9 +63,8 @@ example {D : FiniteIsocrystal.{u} (frobenius E)} (hD : IsZero D) :
 example (hπ : algebraMap E (Breve E) π ≠ 0) (hπF : algebraMap 𝒪[E] F π ≠ 0) :
     Nonempty ((hρ.isocrystalEquivalence hτ).functor.obj
         (standardBlockSum (frobenius E) hπ {1 / 2, 0}) ≅ standardBlockSum τ hπF {1 / 2, 0}) :=
-  (nonempty_restrictRingEquiv_iso_standardBlockSum_iff _ hτ hπF hπ
-    (((hρ.breveEquiv F).commutes π).trans (IsScalarTower.algebraMap_apply 𝒪[E] E _ π))).2
-      ⟨Iso.refl _⟩
+  (nonempty_restrictScalarsOfRingEquiv_iso_standardBlockSum_iff _ hτ hπF hπ
+    (hρ.breveEquiv_algebraMap_integer π)).2 ⟨Iso.refl _⟩
 
 end StrictLift
 
@@ -79,7 +78,7 @@ noncomputable example {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace 
     {E₀ : Type*} [CommRing E₀] [Algebra E₀ K(p, 𝓀[Breve E])]
     {τ : K(p, 𝓀[Breve E]) ≃ₐ[E₀] K(p, 𝓀[Breve E])}
     (hτ : (τ : K(p, 𝓀[Breve E]) →+* K(p, 𝓀[Breve E])) = φ(p, 𝓀[Breve E]))
-    (hp : algebraMap E (Breve E) (p : 𝒪[E]) ≠ 0) :
+    (hp : (p : Breve E) ≠ 0) :
     (wittIsocrystalEquivalence hρ (hf.trans (pow_one p).symm) (RingHom.congr_fun hτ)).functor.obj
         (standardBlock (frobenius E) hp (-2) 1) ≅
       ofWitt τ hτ (WittVector.StandardOneDimIsocrystal p 𝓀[Breve E] (-2)) :=

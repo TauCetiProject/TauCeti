@@ -339,9 +339,17 @@ noncomputable def standardBlockOneIsoOfWitt (hp : (p : K(p, k)) ≠ 0) (m : ℤ)
     (standardBlockFrobenius_one_apply_zero σ hσ m)
 
 /-- The isomorphism `standardBlockOneIsoOfWitt` takes the only coordinate. -/
+@[simp]
 theorem standardBlockOneIsoOfWitt_hom_hom (hp : (p : K(p, k)) ≠ 0) (m : ℤ) :
     (standardBlockOneIsoOfWitt σ hσ hp m).hom.hom =
       (LinearEquiv.funUnique (Fin 1) K(p, k) K(p, k)).toLinearMap :=
   isoMk_hom_hom _ _
+
+/-- The inverse of `standardBlockOneIsoOfWitt` sends `a` to the vector with only coordinate `a`. -/
+@[simp]
+theorem standardBlockOneIsoOfWitt_inv_hom (hp : (p : K(p, k)) ≠ 0) (m : ℤ) :
+    (standardBlockOneIsoOfWitt σ hσ hp m).inv.hom =
+      (LinearEquiv.funUnique (Fin 1) K(p, k) K(p, k)).symm.toLinearMap :=
+  isoMk_inv_hom _ _
 
 end TauCeti.FiniteIsocrystal

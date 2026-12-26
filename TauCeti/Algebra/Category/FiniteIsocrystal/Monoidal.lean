@@ -43,8 +43,9 @@ in `TauCeti.Algebra.Category.FiniteIsocrystal.Dual`.
 * `TauCeti.FiniteIsocrystal.hom_tensorHom`, `TauCeti.FiniteIsocrystal.hom_hom_associator` and
   their companions: the underlying linear maps of the monoidal structure maps are those of
   `ModuleCat L`.
-* `TauCeti.FiniteIsocrystal.associator_hom_hom_tmul` and its companions for the unitors and the
-  braiding: their values on pure tensors.
+* `TauCeti.FiniteIsocrystal.associator_hom_hom_tmul` and its companions for whiskering, the unitors
+  and the braiding: their values on pure tensors. By `TauCeti.FiniteIsocrystal.hom_tensorObj_ext`
+  and `TauCeti.FiniteIsocrystal.hom_tensorObj_tensorObj_ext` these values determine a morphism.
 * `TauCeti.FiniteIsocrystal.finrank_tensorObj`: the rank of `D ⊗ D'` is the product of the ranks.
 
 ## Implementation notes
@@ -195,9 +196,35 @@ theorem hom_inv_rightUnitor (D : FiniteIsocrystal.{u} σ) :
     (ρ_ D).inv.hom = (TensorProduct.rid L D).symm.toLinearMap :=
   isoMk_inv_hom _ _
 
-/-- The associator sends `(x ⊗ y) ⊗ z` to `x ⊗ (y ⊗ z)`. -/
+/-- Morphisms out of a tensor product of finite isocrystals agree once they agree on pure
+tensors. -/
+theorem hom_tensorObj_ext {f g : D₁ ⊗ D₂ ⟶ D₃}
+    (h : ∀ (x : D₁) (y : D₂), f.hom (x ⊗ₜ y) = g.hom (x ⊗ₜ y)) : f = g :=
+  hom_ext (TensorProduct.ext' h)
+
+/-- Morphisms out of a triple tensor product of finite isocrystals agree once they agree on pure
+tensors. -/
+theorem hom_tensorObj_tensorObj_ext {f g : (D₁ ⊗ D₂) ⊗ D₃ ⟶ D₄}
+    (h : ∀ (x : D₁) (y : D₂) (z : D₃), f.hom ((x ⊗ₜ y) ⊗ₜ z) = g.hom ((x ⊗ₜ y) ⊗ₜ z)) : f = g :=
+  hom_ext (TensorProduct.ext_threefold h)
+
+/-- The left whiskering `D ◁ f` sends `x ⊗ y` to `x ⊗ f y`. -/
+theorem whiskerLeft_hom_tmul (D : FiniteIsocrystal.{u} σ) (f : D₁ ⟶ D₂) (x : D) (y : D₁) :
+    (D ◁ f).hom (x ⊗ₜ y) = x ⊗ₜ f.hom y := by
+  rw [hom_whiskerLeft]
+  exact LinearMap.lTensor_tmul D f.hom x y
+
+/-- The right whiskering `f ▷ D` sends `x ⊗ y` to `f x ⊗ y`. -/
+theorem whiskerRight_hom_tmul (f : D₁ ⟶ D₂) (D : FiniteIsocrystal.{u} σ) (x : D₁) (y : D) :
+    (f ▷ D).hom (x ⊗ₜ y) = f.hom x ⊗ₜ y := by
+  rw [hom_whiskerRight]
+  exact LinearMap.rTensor_tmul D f.hom y x
+
+/-- The associator sends `(x ⊗ y) ⊗ z` to `x ⊗ (y ⊗ z)`. The element `y ⊗ z` is taken in the
+isocrystal `D₂ ⊗ D₃`, so that `whiskerLeft_hom_tmul` applies to the right-hand side. -/
 theorem associator_hom_hom_tmul (x : D₁) (y : D₂) (z : D₃) :
-    (α_ D₁ D₂ D₃).hom.hom ((x ⊗ₜ y) ⊗ₜ z) = x ⊗ₜ (y ⊗ₜ z) := by
+    (α_ D₁ D₂ D₃).hom.hom ((x ⊗ₜ y) ⊗ₜ z) =
+      TensorProduct.tmul L (N := (D₂ ⊗ D₃ : FiniteIsocrystal.{u} σ)) x (y ⊗ₜ z) := by
   rw [hom_hom_associator]
   exact TensorProduct.assoc_tmul x y z
 
