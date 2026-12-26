@@ -129,6 +129,16 @@ theorem forms_specialize (F : NormalizedLift R d) (σ : R →+* K) (h : σ F.res
     (i : Fin 2) : (F.specialize σ h).forms i = MvPolynomial.map σ (F.forms i) :=
   (rfl)
 
+/-- The specialization of a normalized constant lift is constant at the image of its value. -/
+@[simp]
+theorem specialize_ofConst [Nontrivial R] (y : Fin 2 → R) {i : Fin 2} (hi : IsUnit (y i))
+    (σ : R →+* K) (h : σ (ofConst y hi).resultant ≠ 0) :
+    (ofConst y hi).specialize σ h = HomogeneousLift.ofConst (σ ∘ y)
+      (fun hz ↦ (hi.map σ).ne_zero (congrFun hz i)) := by
+  ext j : 2
+  simp only [forms_specialize, forms_ofConst, HomogeneousLift.forms_ofConst, MvPolynomial.map_C,
+    Function.comp_apply]
+
 /-- Specialization of a normalized lift commutes with evaluation on integral vectors. -/
 @[simp]
 theorem eval_specialize (F : NormalizedLift R d) (σ : R →+* K) (h : σ F.resultant ≠ 0)
@@ -208,9 +218,8 @@ theorem forms_specialFiber (F : NormalizedLift R d) (h : IsUnit F.resultant) (i 
 theorem specialFiber_ofConst (y : Fin 2 → R) {i : Fin 2} (hi : IsUnit (y i))
     (h : IsUnit (ofConst y hi).resultant) :
     (ofConst y hi).specialFiber h = HomogeneousLift.ofConst (residue R ∘ y)
-      hi.residue_comp_ne_zero := by
-  ext j : 2
-  simp
+      hi.residue_comp_ne_zero :=
+  specialize_ofConst y hi (residue R) _
 
 /-- The special fiber evaluates on the residues of an integral vector by reducing the
 evaluation of the integral forms. -/
@@ -389,9 +398,8 @@ theorem forms_genericFiber (F : NormalizedLift R d) (i : Fin 2) :
 @[simp]
 theorem genericFiber_ofConst [Nontrivial R] (y : Fin 2 → R) {i : Fin 2} (hi : IsUnit (y i)) :
     (ofConst y hi).genericFiber K = HomogeneousLift.ofConst (algebraMap R K ∘ y)
-      hi.algebraMap_comp_ne_zero := by
-  ext j : 2
-  simp
+      hi.algebraMap_comp_ne_zero :=
+  specialize_ofConst y hi (algebraMap R K) _
 
 /-- The generic fiber evaluates on the image of an integral vector by mapping the
 evaluation of the integral forms. -/
