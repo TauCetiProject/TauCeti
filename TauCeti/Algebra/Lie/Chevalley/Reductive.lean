@@ -212,6 +212,17 @@ theorem mem_derivedSeries_one_iff [Invertible (2 : A)]
         D.smul_mem ((baseChangeEquiv c A x).2 i)
         (tmul_root_mem_derivedSeries_one c A i)
 
+/-- Over any ring with two invertible, the Cartan part and the derived ideal span the whole algebra.
+They intersect in the span of the coroots. -/
+theorem range_baseChange_cartan_sup_derivedSeries_one [Invertible (2 : A)] :
+    LinearMap.range ((cartan c).baseChange A) ⊔
+      (LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1).toSubmodule = ⊤ := by
+  refine Submodule.eq_top_iff'.mpr fun x ↦ ?_
+  have hx : x - (cartan c).baseChange A (baseChangeEquiv c A x).1 ∈
+      LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1 :=
+    (mem_derivedSeries_one_iff c A _).mpr (by simp)
+  exact Submodule.mem_sup.mpr ⟨_, ⟨_, rfl⟩, _, hx, add_sub_cancel _ _⟩
+
 @[simp] theorem baseChange_cartan_lie_cartan (y z : A ⊗[ℤ] Y) :
     ⁅(cartan c).baseChange A y, (cartan c).baseChange A z⁆ = 0 := by
   induction y using TensorProduct.inductionOn with
