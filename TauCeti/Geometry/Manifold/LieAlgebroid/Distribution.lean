@@ -15,10 +15,10 @@ import TauCeti.Geometry.Manifold.Distribution.Levi.Sections
 
 An involutive smooth rank-`k` distribution `D ⊆ TM` is a Lie subalgebroid of the tangent
 algebroid (`isSubalgebroid_tangent_of_isInvolutiveDistribution`), and so carries the inherited Lie
-algebroid structure `TauCeti.LieAlgebroid.ofDistribution`, with inclusion anchor and the Lie
-bracket of vector fields as bracket, and an injective section Lie algebra homomorphism
-`ofDistributionSectionsInclusion`. Over a Hausdorff base, a Lie algebroid on `D` with inclusion
-anchor is unique (`eq_of_anchor_eq_subtypeL`) and exists iff `D` is involutive
+algebroid structure `TauCeti.LieAlgebroid.ofDistribution` (`ofDistribution_eq_toLieAlgebroid`),
+with inclusion anchor and the Lie bracket of vector fields as bracket, and an injective section Lie
+algebra homomorphism `ofDistributionSectionsInclusion`. Over a Hausdorff base, a Lie algebroid on
+`D` with inclusion anchor is unique (`eq_of_anchor_eq_subtypeL`) and exists iff `D` is involutive
 (`exists_lieAlgebroid_anchor_eq_subtypeL_iff`; Mackenzie 2005, §3.3), ruling out
 `standardContactDistribution` (`not_exists_lieAlgebroid_standardContactDistribution`). Likewise a
 distribution is a subalgebroid of the tangent algebroid exactly when it is involutive
@@ -68,6 +68,14 @@ inherits as a subalgebroid of the tangent algebroid. -/
 def ofDistribution : letI := hD.fiberBundle; letI := hD.vectorBundle
     LieAlgebroid I (Fin k → ℝ) (fun x ↦ D x) :=
   (isSubalgebroid_tangent_of_isInvolutiveDistribution hD hinv).toLieAlgebroid
+
+/-- `ofDistribution` is the structure inherited as a subalgebroid of the tangent algebroid, so the
+`IsSubalgebroid` API, such as `IsSubalgebroid.inclusion`, applies to it. -/
+theorem ofDistribution_eq_toLieAlgebroid :
+    letI := hD.fiberBundle; letI := hD.vectorBundle
+    ofDistribution hD hinv =
+      (isSubalgebroid_tangent_of_isInvolutiveDistribution hD hinv).toLieAlgebroid :=
+  (rfl)
 
 @[simp] theorem ofDistribution_anchor_apply (x : M) (v : D x) :
     (letI := hD.fiberBundle; letI := hD.vectorBundle; (ofDistribution hD hinv).anchor x v) =
