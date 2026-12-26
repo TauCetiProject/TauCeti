@@ -200,7 +200,7 @@ def genericLinearization (E : RationalDifferenceConnection σ) :
   genericFiberPullbackIso σ.hom E.bundle ≪≫
     (finiteProjectiveModules X.functionField).ι.mapIso E.connectionIso.symm
 
-/-- The linearization is pullback to the generic point followed by the inverse connection. -/
+/-- The comparison `k(X) ⊗_{k(X), σ_K} E_η ≅ (σ^* E)_η` followed by the inverse connection. -/
 theorem genericLinearization_hom (E : RationalDifferenceConnection σ) :
     E.genericLinearization.hom = (genericFiberPullbackIso σ.hom E.bundle).hom ≫
       E.connectionIso.inv.hom := by

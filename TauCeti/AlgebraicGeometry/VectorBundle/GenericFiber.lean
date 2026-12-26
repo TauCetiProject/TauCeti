@@ -363,6 +363,22 @@ instance isMonoidal_genericFiberPullbackNatIso_hom :
   repeat' apply +allowSynthFailures NatTrans.IsMonoidal.comp
 
 open MonoidalCategory Functor.LaxMonoidal in
+/-- Pullback on generic fibers preserves the unit comparison on the underlying modules. -/
+@[reassoc]
+theorem genericFiberPullbackIso_unit :
+    ε (ModuleCat.extendScalars g.functionFieldMap.hom) ≫
+      (ModuleCat.extendScalars g.functionFieldMap.hom).map (ε (genericFiber X)).hom ≫
+        (genericFiberPullbackIso g (𝟙_ _)).hom =
+      (ε (FiniteLocallyFreeSheaf.pullback g ⋙ genericFiber Y)).hom := by
+  have h := NatTrans.IsMonoidal.unit (τ := (genericFiberPullbackNatIso g).hom)
+  simp only [comp_ε, ObjectProperty.ι_ε, ObjectProperty.ι_map,
+    Category.assoc, Functor.comp_map] at h
+  -- The inclusion has identity unit comparison on underlying modules.
+  erw [CategoryTheory.Functor.map_id, Category.id_comp, Category.id_comp] at h
+  simp only [comp_ε, ObjectProperty.FullSubcategory.comp_hom]
+  exact h
+
+open MonoidalCategory Functor.LaxMonoidal in
 /-- Pullback on generic fibers respects the tensor comparison on the underlying modules. -/
 @[reassoc]
 theorem genericFiberPullbackIso_tensor (U V : FiniteLocallyFreeSheaf X) :
