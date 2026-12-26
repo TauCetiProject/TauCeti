@@ -47,12 +47,14 @@ the standard representation, whereas on every representation of `PGL₂` its ima
 * `TauCeti.HopfAlgebra.forall_norm_eq_one_mapDomain_iff_of_isIntegral`: transfer of absolute value
   `1` at a fixed embedding.
 * `TauCeti.HopfAlgebra.forall_isPure_zero_mapDomain_iff_of_isIntegral`: transfer of purity of weight
-  `0`.
+  `0`; `TauCeti.HopfAlgebra.forall_isPure_zero_basePointsRepresentation_mapDomain_iff_of_isIntegral`
+  is the form for points with values in the base field.
 
 ## References
 
-* D. Ciubotaru, M. Harris, *Geometric local parameters and the purity of discrete series*, proof of
-  Theorem 5.4 and footnote 6, where the kernel is a finite central subgroup.
+* D. Ciubotaru, M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
+  fields*, arXiv:2311.15300, proof of Theorem 5.4 and footnote 6, where the kernel is a
+  finite central subgroup.
 -/
 
 public section
@@ -199,6 +201,20 @@ theorem forall_isPure_zero_mapDomain_iff_of_isIntegral
       Comodule.isPure_endOfPoint_comp_iff]
   · refine forall_congr' fun M ↦ forall₄_congr fun _ _ _ _ ↦ ?_
     rw [← isPure_iff_forall_hasEigenvalue, ofConv_toConv, Comodule.isPure_endOfPoint_comp_iff]
+
+/-- **Weight zero transfers along integral homomorphisms**, for points with values in the base
+field: such a point acts by endomorphisms that are pure of weight `0` on all finite-dimensional
+representations of the source if and only if its image does so on all finite-dimensional
+representations of the target. -/
+theorem forall_isPure_zero_basePointsRepresentation_mapDomain_iff_of_isIntegral
+    {H₁ : Type*} [CommRing H₁] [_root_.HopfAlgebra k H₁] {φ : H₁ →ₐc[k] H₂} [Algebra ℚ k]
+    (hφ : φ.toAlgHom.toRingHom.IsIntegral) (g : WithConv (H₂ →ₐ[k] k)) :
+    (∀ (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H₁ M] [Module.Finite k M],
+        IsPure q 0 (Comodule.basePointsRepresentation M (BialgHom.mapDomain φ g))) ↔
+      ∀ (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H₂ M] [Module.Finite k M],
+        IsPure q 0 (Comodule.basePointsRepresentation M g) := by
+  simp only [Comodule.isPure_basePointsRepresentation_iff]
+  exact forall_isPure_zero_mapDomain_iff_of_isIntegral hφ g
 
 end HopfAlgebra
 

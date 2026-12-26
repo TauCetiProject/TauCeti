@@ -199,19 +199,12 @@ theorem IsUnipotentPoint.isNilpotent_basePointsRepresentation_sub_one {k : Type*
   -- Transport `M` to a coordinate space, which lies in the universe of `k`.
   let e : M ≃ₗ[k] (Fin (Module.finrank k M) → k) := (Module.finBasis k M).equivFun
   let _ : Comodule k H (Fin (Module.finrank k M) → k) := Comodule.Transport (C := H) e
-  have h : _root_.IsNilpotent (Comodule.endOfPoint M u.ofConv - 1) :=
+  exact (Comodule.isNilpotent_endOfPoint_sub_one_iff u).1 <|
     Comodule.isNilpotent_endOfPoint_sub_one_of_injective
       (Comodule.transportToHom (R := k) (C := H) e) u.ofConv
       (by rw [Comodule.transportToHom_toLinearMap]; exact (e.lTensor k).injective)
       ((isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one u).1 hu
         (FGComoduleCat.of (R := k) (C := H) (Fin (Module.finrank k M) → k)))
-  have key : Comodule.basePointsRepresentation (H := H) M u =
-      (TensorProduct.lid k M).conjRingEquiv (Comodule.endOfPoint M u.ofConv) :=
-    LinearMap.ext fun m ↦ by
-      rw [Comodule.basePointsRepresentation_apply, LinearEquiv.conjRingEquiv_apply_apply,
-        TensorProduct.lid_symm_apply]
-  rw [key, ← map_one (TensorProduct.lid k M).conjRingEquiv, ← map_sub]
-  exact h.map (TensorProduct.lid k M).conjRingEquiv
 
 end BasePoints
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
 public import TauCeti.Algebra.Module.Filtration.Basic
 public import TauCeti.NumberTheory.WeilNumber.Mixed
 public import TauCeti.LinearAlgebra.Eigenspace.Weight.Filtration
@@ -14,6 +15,7 @@ import TauCeti.LinearAlgebra.Charpoly.Dual
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.End.Invariant
 import TauCeti.LinearAlgebra.End.MonodromyFiltration.Primitive
+import TauCeti.LinearAlgebra.End.MonodromyFiltration.Sl2
 import TauCeti.LinearAlgebra.Prod
 
 /-!
@@ -82,6 +84,10 @@ the weight parts of `φ` to be such a grading.
   summands, by filtered maps.
 * `TauCeti.isGradedPure_biSup_le`: an endomorphism pure of weight `k` on each piece `Vₖ` of a
   grading is pure of weight `w` on the graded pieces of `a ↦ ⨆_{k ≤ w + a} Vₖ`.
+* `TauCeti.isGradedPure_biSup_le_iff`: for independent pieces `Vₖ` the converse holds too.
+* `TauCeti.IsSl2TripleOrZero.isGradedPure_monodromyFiltration_iff`: for an `sl₂` triple `(h, e, f)`
+  of endomorphisms, purity of weight `w` on the monodromy filtration of `f` is purity of weight
+  `w + j` on the eigenspace of `h` for every integer `j`.
 * `TauCeti.isGradedPure_monodromyFiltration_of_iSup_eq_top`: purity on the graded pieces of the
   monodromy filtration from a decomposition by weights on which `N ^ j : V_{w + j} → V_{w - j}` is
   an isomorphism.
@@ -604,6 +610,56 @@ theorem isGradedPure_biSup_le (hφ : ∀ k, G k ≤ (G k).comap φ)
   simp only [ι, LinearMap.coe_comp, Function.comp_apply, Submodule.mkQ_apply,
     Submodule.Subquotient.map_mk, GradedPiece.map_mk, LinearMap.restrict_apply, LinearMap.id_coe,
     id_eq]
+
+/-- **Purity of the filtration of a grading, as an equivalence.** Let `φ` preserve every piece of an
+independent family `G : ℤ → Submodule K V`. Then `φ` is pure of weight `w` on the graded pieces of
+the filtration `a ↦ ⨆_{k ≤ w + a} G k` exactly when it is pure of weight `k` on `G k` for
+every `k`. -/
+theorem isGradedPure_biSup_le_iff (hG : iSupIndep G) (hφ : ∀ k, G k ≤ (G k).comap φ) :
+    IsGradedPure q w (fun a ↦ ⨆ k ≤ w + a, G k) φ ↔ ∀ k, IsPure q k (φ.restrict (hφ k)) := by
+  refine ⟨fun h k ↦ ?_, isGradedPure_biSup_le hφ⟩
+  obtain ⟨a, rfl⟩ : ∃ a, k = w + a := ⟨k - w, by ring⟩
+  -- The piece `G (w + a)` embeds into the graded piece of degree `a`, compatibly with `φ`.
+  have hmem : G (w + a) ≤ ⨆ k ≤ w + a, G k :=
+    le_iSup₂ (f := fun k (_ : k ≤ w + a) ↦ G k) (w + a) le_rfl
+  have hdisj : Disjoint (G (w + a)) (⨆ k ≤ w + (a - 1), G k) :=
+    hG.disjoint_biSup (y := Set.Iic (w + (a - 1))) (by simp)
+  refine (h.isPure a).of_injective (i := Submodule.mkQ _ ∘ₗ Submodule.inclusion hmem)
+    ((injective_iff_map_eq_zero _).2 fun x hx ↦ ?_) (LinearMap.ext fun x ↦ ?_)
+  · exact Subtype.ext (Submodule.disjoint_def.1 hdisj x x.property
+      ((Submodule.Subquotient.mk_eq_zero_iff (Submodule.inclusion hmem x)).1 hx))
+  · simp only [LinearMap.comp_apply, Submodule.mkQ_apply, GradedPiece.map_mk]
+    exact congrArg _ (Subtype.ext (by simp))
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- **Purity on the monodromy filtration of an `sl₂` triple.** Let `(h, e, f)` be an `sl₂` triple of
+endomorphisms of a finite-dimensional space, or zero, and let `φ` commute with `h`. Then `φ` is pure
+of weight `w` on the graded pieces of the monodromy filtration of `f` exactly when it is pure of
+weight `w + j` on the eigenspace of `h` for every integer `j`. -/
+theorem IsSl2TripleOrZero.isGradedPure_monodromyFiltration_iff
+    {h e f : End K V} (t : IsSl2TripleOrZero h e f) (hφ : Commute φ h) :
+    IsGradedPure q w f.monodromyFiltration φ ↔
+      ∀ j : ℤ, IsPure q (w + j) (φ.restrict (p := h.eigenspace (j : K)) (q := h.eigenspace (j : K))
+        fun _ hv ↦ Module.End.mapsTo_genEigenspace_of_comm hφ.symm _ _ hv) := by
+  have : CharZero K := algebraRat.charZero K
+  -- The monodromy filtration is that of the grading by `h`, shifted to have centre `w`.
+  have hfil : f.monodromyFiltration =
+      fun a ↦ ⨆ k ≤ w + a, h.eigenspace ((k - w : ℤ) : K) := by
+    have := t.monodromyFiltration_toEnd_f (K := K) (M := V)
+    rw [LieModule.toEnd_module_end] at this
+    funext a
+    refine (congrFun this a).trans ?_
+    rw [weightFiltration_def]
+    exact (Equiv.subRight w).symm.iSup_congr fun j ↦ by simp [add_comm]
+  let P (k j : ℤ) := IsPure q k (φ.restrict (p := h.eigenspace (j : K)) (q := h.eigenspace (j : K))
+    fun _ hv ↦ Module.End.mapsTo_genEigenspace_of_comm hφ.symm _ _ hv)
+  have hP : (∀ k, P k (k - w)) ↔ ∀ j, P (w + j) j :=
+    ⟨fun H j ↦ by simpa only [add_sub_cancel_left] using H (w + j),
+      fun H k ↦ by simpa only [add_sub_cancel] using H (k - w)⟩
+  rw [hfil]
+  exact (isGradedPure_biSup_le_iff (G := fun k ↦ h.eigenspace ((k - w : ℤ) : K))
+    (h.eigenspaces_iSupIndep.comp (Int.cast_injective.comp (sub_left_injective (b := w))))
+    fun k _ hv ↦ Module.End.mapsTo_genEigenspace_of_comm hφ.symm _ _ hv).trans hP
 
 /-- **Purity from a grading by weights.** Let `N` be an endomorphism and `(Vₖ)_{k ∈ ℤ}` subspaces
 spanning `V`, such that `N (Vₖ) ⊆ Vₖ₋₂` and, for every `j ≥ 0`, `N ^ j` maps `V_{w + j}`
