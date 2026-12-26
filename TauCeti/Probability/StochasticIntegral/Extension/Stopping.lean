@@ -9,6 +9,7 @@ public import TauCeti.Probability.StochasticIntegral.Extension.Basic
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.SimpleProcess.ElementaryPredictableSet
 import TauCeti.Probability.Process.StochasticInterval
+import TauCeti.Probability.Process.Stopping
 import TauCeti.Probability.Process.StoppingApproximation
 import TauCeti.Probability.StochasticIntegral.Extension.Associativity
 import TauCeti.Probability.StochasticIntegral.Extension.Integrator
@@ -258,11 +259,9 @@ integral. -/
 theorem stoppedProcess_indist_zero_of_forall_le (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
     (hX : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) (hV : IsStronglyPredictable 𝓕 V) (hVS : V ∈ S)
     (hτ : IsStoppingTime 𝓕 τ) (h : ∀ᵐ ω ∂P, ∀ t : ι, t ≤ τ ω → V t ω = 0) :
-    stoppedProcess (I V) τ ≡ᵐ[P] 0 := by
-  refine (hI.stoppedProcess_indist_of_forall_le hX hV hVS (isStronglyPredictable_const 𝓕 0)
-    hI.zero_mem hτ h).trans ?_
-  filter_upwards [hI.zero] with ω hω t
-  exact hω _
+    stoppedProcess (I V) τ ≡ᵐ[P] 0 :=
+  (hI.stoppedProcess_indist_of_forall_le hX hV hVS (isStronglyPredictable_const 𝓕 0)
+    hI.zero_mem hτ h).trans (hI.zero.stoppedProcess τ)
 
 /-- The integral of a predictable process which vanishes after a stopping time is constant after
 this time. -/

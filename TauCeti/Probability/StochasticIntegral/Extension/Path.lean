@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.StochasticIntegral.Extension.Basic
 import TauCeti.Topology.Order.Cadlag.UniformLimit
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Order
 
 /-!
 # Paths and jumps of the stochastic integral
@@ -73,18 +74,6 @@ variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] [(atTop : Filter �
   {B : E →L[ℝ] F →L[ℝ] G} {X : ι → Ω → F} {𝓕 : Filtration ι mΩ} {P : Measure Ω}
   {I : (ι → Ω → E) → ι → Ω → G} {S : Set (ι → Ω → E)} {V : ι → Ω → E}
 
-omit [OrderBot ι] [(atTop : Filter ι).IsCountablyGenerated] [NormedSpace ℝ G] in
-/-- Paths which converge uniformly on every interval `Iic T` converge locally uniformly, since every
-time has a neighbourhood of this form. -/
-private theorem tendstoLocallyUniformly_of_Iic [TopologicalSpace ι] [ClosedIciTopology ι]
-    {y : ℕ → ι → G} {y' : ι → G} (h : ∀ T, TendstoUniformlyOn y y' atTop (Iic T)) :
-    TendstoLocallyUniformly y y' atTop := by
-  intro s hs t
-  by_cases ht : IsMax t
-  · exact ⟨Iic t, by simp [ht.isTop.Iic_eq], h t s hs⟩
-  · obtain ⟨T, hT⟩ := not_isMax_iff.1 ht
-    exact ⟨Iic T, Iic_mem_nhds hT, h T s hs⟩
-
 /-! ### Initial value and regularity of the paths -/
 
 /-- The integral of a predictable process vanishes at the initial time. -/
@@ -108,10 +97,9 @@ theorem ae_isRightContinuous [OrderClosedTopology ι]
   hI.ae_induction (p := fun _ _ y ↦ IsRightContinuous y)
     (fun W ↦ hX.mono fun _ ↦ W.isRightContinuous_integral)
     (fun _ _ _ _ _ hy hz ↦ hy.add hz)
-    (fun _ _ _ _ _ hy _ h_lim t ↦
-      ((tendstoLocallyUniformly_iff_filter.1 (tendstoLocallyUniformly_of_Iic h_lim) t).mono_right
-        nhdsWithin_le_nhds).tendsto_of_eventually_tendsto (.of_forall fun n ↦ hy n t)
-          ((h_lim t).tendsto_at self_mem_Iic)) hV hVS
+    (fun _ _ _ _ _ hy _ h_lim ↦
+      (tendstoLocallyUniformly_of_forall_tendstoUniformlyOn_Iic h_lim).isRightContinuous
+        (.of_forall hy)) hV hVS
 
 /-- If the paths of the integrator are almost surely càdlàg and the integral takes values in a
 complete space, the paths of the integral of a predictable process are almost surely càdlàg. -/
@@ -121,7 +109,8 @@ theorem ae_isCadlag [OrderClosedTopology ι] [CompleteSpace G]
     ∀ᵐ ω ∂P, IsCadlag (I V · ω) :=
   hI.ae_induction (p := fun _ _ y ↦ IsCadlag y) (fun W ↦ hX.mono fun _ ↦ W.isCadlag_integral)
     (fun _ _ _ _ _ hy hz ↦ hy.add hz)
-    (fun _ _ _ _ _ hy _ h_lim ↦ (tendstoLocallyUniformly_of_Iic h_lim).isCadlag (.of_forall hy))
+    (fun _ _ _ _ _ hy _ h_lim ↦
+      (tendstoLocallyUniformly_of_forall_tendstoUniformlyOn_Iic h_lim).isCadlag (.of_forall hy))
     hV hVS
 
 /-- If the paths of the integrator are almost surely continuous, so are the paths of the integral of
@@ -132,7 +121,8 @@ theorem ae_continuous [ClosedIciTopology ι] [ContinuousInf ι]
     ∀ᵐ ω ∂P, Continuous (I V · ω) :=
   hI.ae_induction (p := fun _ _ y ↦ Continuous y) (fun W ↦ hX.mono fun _ ↦ W.continuous_integral)
     (fun _ _ _ _ _ hy hz ↦ hy.add hz)
-    (fun _ _ _ _ _ hy _ h_lim ↦ (tendstoLocallyUniformly_of_Iic h_lim).continuous (.of_forall hy))
+    (fun _ _ _ _ _ hy _ h_lim ↦
+      (tendstoLocallyUniformly_of_forall_tendstoUniformlyOn_Iic h_lim).continuous (.of_forall hy))
     hV hVS
 
 end Topology

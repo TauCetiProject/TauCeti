@@ -10,6 +10,7 @@ import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.SimpleProcess.Density
 import TauCeti.Probability.Process.SimpleProcess.DominatedInduction
 import TauCeti.Probability.Process.SimpleProcess.Map
+import TauCeti.Probability.Process.SimpleProcess.TendstoUcp
 
 /-!
 # Associativity of the stochastic integral
@@ -107,18 +108,6 @@ theorem bilin_mem_of_norm_mul_norm_le (hI' : IsElementaryIntegralExtension B₄ 
   refine hI'.mem_of_norm_le (hW.continuous_comp₂ hV B₃.continuous₂) (hI'.smul_mem ‖B₃‖ hΦ)
     fun t ω ↦ norm_bilin_le_norm_smul B₃ (h t ω)
 
-/-- An identity `Z n = W ●[B₁] Y n` between processes passes to the limits uniformly on compacts in
-probability. -/
-private theorem indist_integral_of_tendstoUcp (W : SimpleProcess E₁ 𝓕) {Y : ℕ → ι → Ω → H}
-    {Y' : ι → Ω → H} {Z : ℕ → ι → Ω → G} {Z' : ι → Ω → G} (hY : TendstoUcp P Y Y')
-    (hZ : TendstoUcp P Z Z') (h : ∀ n, Z n ≡ᵐ[P] (W ●[B₁] Y n)) : Z' ≡ᵐ[P] (W ●[B₁] Y') := by
-  obtain ⟨φ, hφ, hφ_lim⟩ := hY.exists_subseq_ae_tendstoUniformlyOn
-  obtain ⟨ψ, hψ, hψ_lim⟩ := (hZ.comp hφ.tendsto_atTop).exists_subseq_ae_tendstoUniformlyOn
-  filter_upwards [hφ_lim, hψ_lim, ae_all_iff.2 h] with ω hYω hZω hω t
-  refine tendsto_nhds_unique ((hZω t).tendsto_at Set.self_mem_Iic) ?_
-  simp only [hω _ t]
-  exact (W.tendsto_integral_apply fun s hs ↦ (hYω t).tendsto_at hs).comp hψ.tendsto_atTop
-
 /-- Associativity for a simple multiplier, when `E₃` is nontrivial. -/
 private theorem indist_bilin_simple_of_nontrivial [Nontrivial E₃]
     (hI : IsElementaryIntegralExtension B₂ X 𝓕 P I S)
@@ -164,9 +153,9 @@ private theorem indist_bilin_simple_of_nontrivial [Nontrivial E₃]
     have hΦ₂' := hI'.smul_mem ‖B₃‖ (hI'.smul_mem C hΦ₂)
     refine ⟨⟨hI.mem_of_tendsto (fun n ↦ (hU_eq n).1.1) hΦ₁ h_leS h_lim,
       hI'.mem_of_tendsto (fun n ↦ (hU_eq n).1.2) hΦ₂' h_leS' h_limS'⟩, ?_⟩
-    exact indist_integral_of_tendstoUcp W
-      (hI.tendstoUcp (fun n ↦ (hU_eq n).1.1) hΦ₁ h_leS h_lim)
-      (hI'.tendstoUcp (fun n ↦ (hU_eq n).1.2) hΦ₂' h_leS' h_limS') fun n ↦ (hU_eq n).2
+    exact ((hI'.tendstoUcp (fun n ↦ (hU_eq n).1.2) hΦ₂' h_leS' h_limS').congr
+      fun n ↦ (hU_eq n).2).indist
+        (W.tendstoUcp_integral B₁ (hI.tendstoUcp (fun n ↦ (hU_eq n).1.1) hΦ₁ h_leS h_lim))
 
 /-- **Associativity, for a simple multiplier.** If `B₁ w (B₂ v x) = B₄ (B₃ w v) x`, and if the
 predictable process `V` belongs to the domain of `I` and is dominated by a process `Φ` of the domain

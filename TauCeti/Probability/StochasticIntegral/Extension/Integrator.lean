@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.StochasticIntegral.Extension.Basic
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # Linearity of the stochastic integral in the integrator, and stopped integrators
@@ -120,22 +121,18 @@ domain. The random time need not be a stopping time, nor be measurable. -/
 theorem stoppedProcess_integrator (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
     (τ : Ω → WithTop ι) :
     IsElementaryIntegralExtension B (stoppedProcess X τ) 𝓕 P (fun V ↦ stoppedProcess (I V) τ)
-      S := by
-  have h_stop {Y Z : ι → Ω → G} (h : Y ≡ᵐ[P] Z) : stoppedProcess Y τ ≡ᵐ[P] stoppedProcess Z τ := by
-    filter_upwards [h] with ω hω t
-    exact hω _
-  exact {
-    mem_simple := hI.mem_simple
-    simple W := by
-      rw [← SimpleProcess.stoppedProcess_integral]
-      exact h_stop (hI.simple W)
-    add_mem := hI.add_mem
-    add hV hW := h_stop (hI.add hV hW)
-    smul_mem := hI.smul_mem
-    smul c hV := h_stop (hI.smul c hV)
-    congr hV hW h := h_stop (hI.congr hV hW h)
-    mem_of_tendsto := hI.mem_of_tendsto
-    tendstoUcp hW hΦ h_le h_lim := (hI.tendstoUcp hW hΦ h_le h_lim).stoppedProcess τ }
+      S where
+  mem_simple := hI.mem_simple
+  simple W := by
+    rw [← SimpleProcess.stoppedProcess_integral]
+    exact (hI.simple W).stoppedProcess τ
+  add_mem := hI.add_mem
+  add hV hW := (hI.add hV hW).stoppedProcess τ
+  smul_mem := hI.smul_mem
+  smul c hV := (hI.smul c hV).stoppedProcess τ
+  congr hV hW h := (hI.congr hV hW h).stoppedProcess τ
+  mem_of_tendsto := hI.mem_of_tendsto
+  tendstoUcp hW hΦ h_le h_lim := (hI.tendstoUcp hW hΦ h_le h_lim).stoppedProcess τ
 
 /-! ### Linearity and stopping, for arbitrary extensions -/
 
