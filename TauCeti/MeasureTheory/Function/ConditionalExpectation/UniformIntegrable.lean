@@ -7,10 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 public import Mathlib.MeasureTheory.Function.UnifTight
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
-import TauCeti.MeasureTheory.Function.UniformIntegrable
 
 /-!
 # Uniform Lᵖ integrability of conditional expectations
@@ -35,9 +33,7 @@ sub-σ-algebras `ℱ i`, each with σ-finite trimmed measure. The σ-algebras ne
 
 For a finite measure and an integrable `f`, Mathlib's conditional expectation is a relative one, so
 `MeasureTheory.MemLp.uniformIntegrable_condExp` is a special case. Mathlib proves it for real
-random variables at `p = 1` (`MeasureTheory.Integrable.uniformIntegrable_condExp`). More generally,
-if a family of functions is uniformly `Lᵖ` integrable, so are their conditional expectations, each
-with respect to its own σ-algebra (`MeasureTheory.UniformIntegrable.condExp`).
+random variables at `p = 1` (`MeasureTheory.Integrable.uniformIntegrable_condExp`).
 
 ## References
 
@@ -147,46 +143,5 @@ theorem MemLp.uniformIntegrable_condExp (hf : MemLp f p μ) (hp : 1 ≤ p) (hp_t
   have (i : ι) : SigmaFinite (μ.trim (hℱ i)) := inferInstance
   TauCeti.uniformIntegrable_of_isRelativeCondExp hℱ
     (fun i ↦ (hf.integrable hp).isRelativeCondExp_condExp (hm := hℱ i)) hf hp hp_top
-
-/-- For a finite measure, the conditional expectations of a uniformly `Lᵖ` integrable family,
-`1 ≤ p < ∞`, each with respect to its own sub-σ-algebra, form a uniformly `Lᵖ` integrable
-family. -/
-theorem UniformIntegrable.condExp {f : ι → Ω → E} (hf : UniformIntegrable f p μ) (hp : 1 ≤ p)
-    (hp_top : p ≠ ∞) (ℱ : ι → MeasurableSpace Ω) :
-    UniformIntegrable (fun i ↦ μ[f i | ℱ i]) p μ := by
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
-  refine ⟨unifIntegrable_iff.2 fun ε hε ↦ ?_,
-    (iSup_mono fun i ↦ eLpNorm_condExp_le_eLpNorm (f i) hp).trans_lt hf.iSup_eLpNorm_lt⟩
-  -- Truncate every `f i` at one level `R`, up to an error at most `ε / 2` in `Lᵖ`.
-  obtain ⟨R, hR⟩ := (hf.eventually_forall_eLpNorm_sub_indicator_le hp₀ hp_top
-    (ENNReal.half_pos hε.ne')).exists
-  set b : ι → Ω → E := fun i ↦ {x | ‖f i x‖ ≤ R}.indicator (f i) with hb
-  have hfi (i : ι) : Integrable (f i) μ := (hf.memLp hp₀ i).integrable hp
-  have hbi (i : ι) : Integrable (b i) μ := (hfi i).indicator₀
-    (nullMeasurableSet_le (hfi i).aestronglyMeasurable.norm.aemeasurable aemeasurable_const)
-  have hbR (i : ι) : eLpNorm (b i) ∞ μ ≤ ENNReal.ofReal |R| := by
-    rw [eLpNorm_exponent_top (hbi i).aestronglyMeasurable]
-    refine eLpNormEssSup_le_of_ae_bound (.of_forall fun x ↦ ?_)
-    by_cases hx : ‖f i x‖ ≤ R
-    · simpa [hb, hx] using hx.trans (le_abs_self R)
-    · simp [hb, hx]
-  -- The conditional expectations of the truncations are bounded, hence uniformly integrable.
-  have hUI : UniformIntegrable (fun i ↦ μ[b i | ℱ i]) p μ :=
-    uniformIntegrable_of_eLpNorm_le hp_top.lt_top ENNReal.ofReal_ne_top fun i ↦
-      (eLpNorm_condExp_le_eLpNorm (b i) le_top).trans (hbR i)
-  obtain ⟨δ, hδ, hδb⟩ := unifIntegrable_iff.1 hUI.unifIntegrable _ (ENNReal.half_pos hε.ne')
-  refine ⟨δ, hδ, fun i s hs ↦ ?_⟩
-  have hsub : μ[f i | ℱ i] =ᵐ[μ] μ[b i | ℱ i] + μ[f i - b i | ℱ i] := by
-    filter_upwards [condExp_sub (hfi i) (hbi i) (ℱ i)] with x hx
-    simp [hx]
-  calc eLpNorm (μ[f i | ℱ i]) p (μ.restrict s)
-      = eLpNorm (μ[b i | ℱ i] + μ[f i - b i | ℱ i]) p (μ.restrict s) :=
-        eLpNorm_congr_ae (ae_restrict_of_ae hsub)
-    _ ≤ eLpNorm (μ[b i | ℱ i]) p (μ.restrict s) + eLpNorm (μ[f i - b i | ℱ i]) p (μ.restrict s) :=
-        eLpNorm_add_le hp
-    _ ≤ ε / 2 + ε / 2 := add_le_add (hδb i s hs) <|
-        (eLpNorm_restrict_le _ _ _ _).trans <|
-          (eLpNorm_condExp_le_eLpNorm _ hp).trans (hR i)
-    _ = ε := ENNReal.add_halves ε
 
 end MeasureTheory

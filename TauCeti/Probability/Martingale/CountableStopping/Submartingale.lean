@@ -59,8 +59,6 @@ Real values:
   almost surely, then `X_τ` is integrable and `E|X_τ| ≤ 2 E[X_T⁺] - E[X_r]`.
 * `MeasureTheory.Submartingale.lintegral_ofReal_stoppedValue_le_of_countable_range`:
   `E[X_τ⁺] ≤ E[X_T⁺]`, with a version over the events known at `τ`.
-* `MeasureTheory.Submartingale.norm_stoppedValue_ae_le_of_countable_range`: if `X` is bounded below
-  by a function `Z`, then `|X_τ| ≤ |Z| + |E[X_T | ℱ_τ]|` for `τ ≤ T`.
 * `MeasureTheory.Submartingale.uniformIntegrable_stoppedValue_of_countable_range`: if `X` is bounded
   below by an integrable function, its values at the countable-range stopping times bounded by `T`
   are uniformly integrable.
@@ -485,28 +483,6 @@ theorem Submartingale.integral_abs_stoppedValue_le_of_countable_range (hX : Subm
   hX.integral_abs_stoppedValue_le_of_integrable hτ hc hr hb
     (hX.integrable_stoppedValue_of_countable_range hτ hc hr hb)
 
-/-- Let `X` be a real submartingale which up to time `T` is bounded below by a function `Z`. At a
-countable-range stopping time `τ` almost surely bounded by `T`, `|X_τ|` is at most
-`|Z| + |E[X_T | ℱ_τ]|` almost surely. -/
-theorem Submartingale.norm_stoppedValue_ae_le_of_countable_range (hX : Submartingale X ℱ μ)
-    (hτ : IsStoppingTime ℱ τ) (hc : (range τ).Countable) {T : ι} (hb : ∀ᵐ ω ∂μ, τ ω ≤ T)
-    {Z : Ω → ℝ} (hZX : ∀ i ≤ T, Z ≤ᵐ[μ] X i) :
-    ∀ᵐ ω ∂μ, ‖stoppedValue X τ ω‖ ≤ ‖Z ω‖ + ‖(μ[X T | hτ.measurableSpace]) ω‖ := by
-  have hlow : ∀ᵐ ω ∂μ, ∀ v ∈ range τ, v ≤ T → Z ω ≤ X v.untopA ω := by
-    refine (ae_ball_iff hc).2 fun v _ ↦ ?_
-    by_cases hv : v ≤ T
-    · exact (hZX _ (WithTop.untopA_le hv)).mono fun ω h _ ↦ h
-    · exact ae_of_all _ fun ω h ↦ absurd h hv
-  filter_upwards [hlow, hb, hX.stoppedValue_ae_le_condExp_of_le_const_of_countable_range hτ hc hb]
-    with ω h₁ h₂ h₃
-  have h₁ : Z ω ≤ stoppedValue X τ ω := by
-    simpa only [stoppedValue] using h₁ _ (mem_range_self ω) h₂
-  rw [Real.norm_eq_abs (stoppedValue X τ ω)]
-  refine abs_le.2 ⟨?_, ?_⟩
-  · linarith [neg_abs_le (Z ω), norm_nonneg ((μ[X T | hτ.measurableSpace]) ω),
-      Real.norm_eq_abs (Z ω)]
-  · linarith [Real.le_norm_self ((μ[X T | hτ.measurableSpace]) ω), norm_nonneg (Z ω)]
-
 /-- **Uniform integrability of a submartingale at stopping times.** Let `X` be a real submartingale
 which up to time `T` is bounded below by an integrable function `Z`, for instance by a constant
 if the measure is finite. Then the values of `X` at any family of countable-range stopping times
@@ -533,8 +509,21 @@ theorem Submartingale.uniformIntegrable_stoppedValue_of_countable_range {κ : Ty
     (hτ k) (hc k)
   refine hUI.ae_mono
     (fun k ↦ ((hmeas k).mono (hτ k).measurableSpace_le).aestronglyMeasurable) fun k ↦ ?_
-  filter_upwards [hX.norm_stoppedValue_ae_le_of_countable_range (hτ k) (hc k) (hb k) hZX] with ω h
-  rwa [eNorm_le_iff_norm_le, Real.norm_of_nonneg (by positivity : 0 ≤ ‖Z ω‖ + _)]
+  have hlow : ∀ᵐ ω ∂μ, ∀ v ∈ range (τ k), v ≤ T → Z ω ≤ X v.untopA ω := by
+    refine (ae_ball_iff (hc k)).2 fun v _ ↦ ?_
+    by_cases hv : v ≤ T
+    · exact (hZX _ (WithTop.untopA_le hv)).mono fun ω h _ ↦ h
+    · exact ae_of_all _ fun ω h ↦ absurd h hv
+  filter_upwards [hlow, hb k, hX.stoppedValue_ae_le_condExp_of_le_const_of_countable_range (hτ k)
+    (hc k) (hb k)] with ω h₁ h₂ h₃
+  have h₁ : Z ω ≤ stoppedValue X (τ k) ω := by
+    simpa only [stoppedValue] using h₁ _ (mem_range_self ω) h₂
+  rw [eNorm_le_iff_norm_le, Real.norm_of_nonneg (by positivity : 0 ≤ ‖Z ω‖ + _),
+    Real.norm_eq_abs (stoppedValue X (τ k) ω)]
+  refine abs_le.2 ⟨?_, ?_⟩
+  · linarith [neg_abs_le (Z ω), norm_nonneg ((μ[X T | (hτ k).measurableSpace]) ω),
+      Real.norm_eq_abs (Z ω)]
+  · linarith [Real.le_norm_self ((μ[X T | (hτ k).measurableSpace]) ω), norm_nonneg (Z ω)]
 
 section OrderBot
 
