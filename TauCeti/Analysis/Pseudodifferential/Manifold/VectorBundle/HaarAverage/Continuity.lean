@@ -227,10 +227,8 @@ theorem exists_continuousMap_sectionClassicalPseudodifferentialOperators_of_isCo
   refine ⟨Q, fun g u v hv x ↦ (hQ g v x).trans ?_⟩
   -- Moving `v = g · u` back by `g⁻¹` gives `u`.
   have huv : σ g v = u := ContMDiffSection.ext fun y ↦ by
-    have key : ∀ k : G, k = 1 → Φ k y (u (k⁻¹ • y)) = u y := by
-      rintro k rfl
-      exact Φ.map_one u y
-    rw [hσ, hv, ← Φ.map_mul g⁻¹ g u y, key _ (inv_mul_cancel g)]
+    rw [hσ, hv]
+    exact Φ.inv_apply_apply g u y
   rw [huv]
   rfl
 

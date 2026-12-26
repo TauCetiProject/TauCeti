@@ -491,23 +491,17 @@ theorem exists_norm_iteratedFDeriv_coefficient_le_seminorm
   let L : Compacts (CoordinateSpace n) := ⟨Prod.fst '' K, hK.image continuous_fst⟩
   let α (w : Fin k → Fin n ⊕ Fin n) := (List.ofFn w).filterMap Sum.getLeft?
   let β (w : Fin k → Fin n ⊕ Fin n) := (List.ofFn w).filterMap Sum.getRight?
-  -- The weight of each mixed derivative of order `k` is bounded on `K`.
+  -- The weight of each mixed derivative of order `k` is continuous.
   have hcont (w) : Continuous fun p : CoordinateSpace n × CoordinateSpace n ↦
       (1 + ‖p.2‖ ^ 2) ^ ((m - (β w).length) / 2) :=
     (continuous_const.add (continuous_snd.norm.pow 2)).rpow_const
       fun p ↦ Or.inl (add_pos_of_pos_of_nonneg one_pos (sq_nonneg ‖p.2‖)).ne'
-  choose B hB using fun w ↦ hK.exists_bound_of_continuousOn (hcont w).continuousOn
-  refine ⟨∑ w, (B w).toNNReal • Symbol.seminorm L (α w) (β w),
-    Seminorm.continuous_finsetSum fun w _ ↦
-      (withSeminorms.continuous_seminorm (L, α w, β w)).const_smul (B w).toNNReal,
-    fun a p hp ↦ ?_⟩
-  rw [sum_apply]
-  refine (norm_iteratedFDeriv_le_sum_mixedDeriv
+  obtain ⟨q, hqc, hq⟩ := Seminorm.exists_continuous_sum_mul_le (E := Symbol n V W m)
+    (fun w ↦ withSeminorms.continuous_seminorm (L, α w, β w)) hK fun w ↦ (hcont w).continuousOn
+  exact ⟨q, hqc, fun a p hp ↦ (norm_iteratedFDeriv_le_sum_mixedDeriv
     (a.contDiff_coefficient.of_le (by exact_mod_cast le_top)) p).trans
-      (Finset.sum_le_sum fun w _ ↦ (le_seminorm L (α w) (β w) a ⟨p, hp, rfl⟩ p.2).trans ?_)
-  rw [smul_apply, NNReal.smul_def, smul_eq_mul, mul_comm]
-  exact mul_le_mul_of_nonneg_right
-    ((le_abs_self _).trans ((hB w p hp).trans (Real.le_coe_toNNReal _))) (apply_nonneg _ _)
+      ((Finset.sum_le_sum fun w _ ↦ le_seminorm L (α w) (β w) a ⟨p, hp, rfl⟩ p.2).trans
+        (hq a p hp))⟩
 
 /-- **Continuity in a different order.** A family `t ↦ f t` of symbols of order `m'` is continuous
 if each `f t` has the coefficient of `g t`, for a continuous family `g` of symbols of order `m`

@@ -279,22 +279,16 @@ theorem exists_norm_iteratedFDeriv_coefficient_le_seminorm
   let L : Compacts (CoordinateSpace n) := ⟨Prod.fst '' K, hK.image continuous_fst⟩
   let α (w : Fin k → Fin n ⊕ Fin n) := (List.ofFn w).filterMap Sum.getLeft?
   let β (w : Fin k → Fin n ⊕ Fin n) := (List.ofFn w).filterMap Sum.getRight?
-  -- The weight of each mixed derivative of order `k` is bounded on `K`.
+  -- The weight of each mixed derivative of order `k` is continuous on `K`.
   have hcont (w) : ContinuousOn (fun p : CoordinateSpace n × CoordinateSpace n ↦
       ‖p.2‖ ^ (m - (β w).length)) K :=
     continuous_snd.norm.continuousOn.rpow_const fun p hp ↦ Or.inl (norm_ne_zero_iff.2 (hK0 p hp))
-  choose B hB using fun w ↦ hK.exists_bound_of_continuousOn (hcont w)
-  refine ⟨∑ w, (B w).toNNReal • HomogeneousSymbol.seminorm L (α w) (β w),
-    Seminorm.continuous_finsetSum fun w _ ↦
-      (withSeminorms.continuous_seminorm (L, α w, β w)).const_smul (B w).toNNReal,
-    fun a p hp ↦ ?_⟩
-  rw [sum_apply]
-  refine (norm_iteratedFDeriv_coefficient_le_sum a k p.1 (hK0 p hp)).trans
-    (Finset.sum_le_sum fun w _ ↦
-      (le_seminorm L (α w) (β w) a ⟨p, hp, rfl⟩ (hK0 p hp)).trans ?_)
-  rw [smul_apply, NNReal.smul_def, smul_eq_mul, mul_comm]
-  exact mul_le_mul_of_nonneg_right
-    ((le_abs_self _).trans ((hB w p hp).trans (Real.le_coe_toNNReal _))) (apply_nonneg _ _)
+  obtain ⟨q, hqc, hq⟩ := Seminorm.exists_continuous_sum_mul_le
+    (E := HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m)
+    (fun w ↦ withSeminorms.continuous_seminorm (L, α w, β w)) hK hcont
+  exact ⟨q, hqc, fun a p hp ↦ (norm_iteratedFDeriv_coefficient_le_sum a k p.1 (hK0 p hp)).trans
+    ((Finset.sum_le_sum fun w _ ↦ le_seminorm L (α w) (β w) a ⟨p, hp, rfl⟩ (hK0 p hp)).trans
+      (hq a p hp))⟩
 
 /-- Transporting a homogeneous symbol along an equality of degrees does not change its
 seminorms. -/
