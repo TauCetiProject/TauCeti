@@ -15,6 +15,7 @@ import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Injective
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Product
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Tensor.Product
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Transport
+import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.LinearlyReductive
 import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Corestrict
 
 /-!

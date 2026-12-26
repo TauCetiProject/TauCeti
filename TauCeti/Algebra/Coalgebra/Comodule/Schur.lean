@@ -24,6 +24,9 @@ between simple comodules is bijective.
 Over a flat coalgebra, a morphism out of a simple comodule is determined by its value at one
 nonzero vector (`TauCeti.Comodule.Hom.eq_of_apply_eq`).
 
+The comodule endomorphisms of a free comodule of rank one are the scalars
+(`TauCeti.Comodule.Hom.exists_eq_smul_id_of_finrank_eq_one`), over any base.
+
 Over an algebraically closed field `k`, every simple comodule is automatically finite dimensional
 by the fundamental theorem of comodules, and every comodule endomorphism of a simple comodule is a
 scalar multiple of the identity (`TauCeti.Comodule.Hom.exists_eq_smul_id`). Consequently any matrix
@@ -37,6 +40,8 @@ multiple of the identity matrix (`Module.Basis.exists_eq_smul_one_of_commute_coe
 * `TauCeti.Comodule.Hom.injective_or_eq_zero`, `TauCeti.Comodule.Hom.surjective_or_eq_zero`, and
   `TauCeti.Comodule.Hom.bijective_of_ne_zero`: structural Schur's lemma for morphisms between
   simple comodules.
+* `TauCeti.Comodule.Hom.exists_eq_smul_id_of_finrank_eq_one`: every endomorphism of a free
+  comodule of rank one is multiplication by a scalar.
 * `TauCeti.Comodule.Hom.exists_eq_smul_id`: over an algebraically closed field, every endomorphism
   of a simple comodule is multiplication by a scalar.
 * `TauCeti.Comodule.Hom.exists_eq_smul_of_ne_zero`: over an algebraically closed field, the space of
@@ -115,6 +120,21 @@ theorem bijective_or_eq_zero [IsSimpleOrder (Subcomodule R C M)]
   or_iff_not_imp_right.mpr f.bijective_of_ne_zero
 
 end Ring
+
+section FinrankOne
+
+variable {R C M : Type*} [CommSemiring R] [StrongRankCondition R]
+  [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  [AddCommMonoid M] [Module R M] [Module.Free R M] [Comodule R C M]
+
+/-- The comodule endomorphisms of a free comodule of rank one are the scalars. No hypothesis on
+the base field is needed, unlike for a general simple comodule. -/
+theorem exists_eq_smul_id_of_finrank_eq_one (h : Module.finrank R M = 1) (f : Hom R C M M) :
+    ∃ c : R, f = c • Hom.id R C M := by
+  obtain ⟨c, hc, -⟩ := LinearMap.existsUnique_eq_smul_id_of_finrank_eq_one h f.toLinearMap
+  exact ⟨c, toLinearMap_injective (by rw [hc, smul_toLinearMap, id_toLinearMap])⟩
+
+end FinrankOne
 
 section AlgClosed
 

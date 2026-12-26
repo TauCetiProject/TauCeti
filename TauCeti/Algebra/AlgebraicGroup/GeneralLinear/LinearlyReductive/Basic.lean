@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Center
 import TauCeti.Algebra.AlgebraicGroup.Representation.Normal.LinearlyReductive
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Exact
+import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.LinearlyReductive
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 
 /-!

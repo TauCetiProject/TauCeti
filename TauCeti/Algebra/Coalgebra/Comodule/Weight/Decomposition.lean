@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 import Mathlib.LinearAlgebra.TensorProduct.Basis
-import TauCeti.Algebra.Coalgebra.Basic
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 
 /-!
@@ -196,16 +195,15 @@ theorem iSup_groupLikeWeightSpace_le_comap_span_groupLike (N : Subcomodule k C C
         N.subtype.toLinearMap := by
   refine iSup_le fun g n hn ↦ ?_
   have hw := N.subtype.map_mem_groupLikeWeightSpace hn
-  rw [_root_.GroupLike.mem_weightSpace, Comodule.instSelf_coact] at hw
-  obtain ⟨r, hr⟩ : ∃ r : k, N.subtype n = r • (g : C) :=
-    ⟨_, Coalgebra.eq_counit_smul_of_comul_eq_tmul hw⟩
-  rw [Submodule.mem_comap, Comodule.Hom.coe_toLinearMap, hr]
+  rw [_root_.GroupLike.weightSpace_self_eq_span_singleton, Submodule.mem_span_singleton] at hw
+  obtain ⟨r, hr⟩ := hw
+  rw [Submodule.mem_comap, Comodule.Hom.coe_toLinearMap, ← hr]
   obtain rfl | hr0 := eq_or_ne r 0
   · rw [zero_smul]
     exact zero_mem _
   · refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨g, ?_, rfl⟩)
     have h := N.toSubmodule.smul_mem r⁻¹ n.property
-    rwa [← Subcomodule.subtype_apply, hr, inv_smul_smul₀ hr0] at h
+    rwa [← Subcomodule.subtype_apply, ← hr, inv_smul_smul₀ hr0] at h
 
 end TauCeti.Subcomodule
 

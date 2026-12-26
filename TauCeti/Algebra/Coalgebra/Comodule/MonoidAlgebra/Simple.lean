@@ -7,7 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
-import TauCeti.Algebra.Coalgebra.Subcomodule.Cyclic
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
+import TauCeti.Algebra.Coalgebra.Comodule.Weight.Simple
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finrank
 
 /-!
@@ -59,16 +60,8 @@ variable {k G L : Type*} [Field k] [AddCommGroup L] [Module k L] [Comodule k (Mo
 for some `g : G`. For a commutative group `G`, the simple representations of the diagonalizable
 group `D(G)` are its characters. -/
 theorem isSimpleOrder_subcomodule_iff_finrank_eq_one :
-    IsSimpleOrder (Subcomodule k (MonoidAlgebra k G) L) ↔ Module.finrank k L = 1 := by
-  refine ⟨fun _ ↦ ?_, Subcomodule.isSimpleOrder_of_finrank_eq_one⟩
-  have := nontrivial_of_isSimpleOrder k (MonoidAlgebra k G) L
-  obtain ⟨g, hg⟩ := exists_forall_coact_eq_tmul_single k G L
-  obtain ⟨v, hv⟩ := exists_ne (0 : L)
-  -- The subcomodule that `v` generates is everything, and it lies in the line of `v`.
-  have h := Subcomodule.map_cyclic_le_span_of_rTensor_coact_eq (e := LinearMap.id)
-    ((LinearMap.rTensor_id_apply _ _ _).trans (hg v))
-  rw [Subcomodule.cyclic_eq_top_of_ne_zero hv, Subcomodule.top_toSubmodule, Submodule.map_id,
-    top_le_iff] at h
-  exact (finrank_eq_one_iff_of_ne_zero v hv).mpr h
+    IsSimpleOrder (Subcomodule k (MonoidAlgebra k G) L) ↔ Module.finrank k L = 1 :=
+  ⟨fun _ ↦ finrank_eq_one_of_groupLikeSetSpan_eq_top (MonoidAlgebra.groupLikeSetSpan_eq_top k G),
+    Subcomodule.isSimpleOrder_of_finrank_eq_one⟩
 
 end TauCeti.Comodule
