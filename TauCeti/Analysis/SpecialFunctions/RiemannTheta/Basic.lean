@@ -9,7 +9,6 @@ public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 public import TauCeti.LinearAlgebra.Complex.IntVec
 import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
-import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Analysis.SpecialFunctions.Gaussian.LatticeSum
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
@@ -34,8 +33,8 @@ symmetric. This holds in particular on the Siegel upper half space
 `TauCeti.SiegelUpperHalfSpace.posDef_im`; `Matrix.PosDef.dotProduct_mulVec_pos` converts. The proof
 uses the uniform positivity `Matrix.exists_pos_mul_sum_sq_le_dotProduct_mulVec`. For such `Ω` the
 series converges uniformly on every slab `|Im zᵢ| ≤ S`
-(`TauCeti.hasSumUniformlyOn_riemannThetaChar`), and by Osgood's lemma the theta function is entire
-in `z` (`TauCeti.differentiable_riemannThetaChar`).
+(`TauCeti.hasSumUniformlyOn_riemannThetaChar`); its holomorphy, in `z` and in `(z, Ω)` jointly, is
+proved in `TauCeti.Analysis.SpecialFunctions.RiemannTheta.Analytic`.
 
 The theta functions are quasi-periodic under translation by `m + Ωm′`, for `m, m′ ∈ ℤ^g`, whenever
 `Ωᵀm′ = Ωm′` (`TauCeti.riemannThetaChar_add_lattice`, `TauCeti.riemannTheta_add_lattice`). This
@@ -62,16 +61,13 @@ theta function is `jacobiTheta₂ z τ = θ₃(πz|τ)`, and the four half-integ
 * `TauCeti.hasSumUniformlyOn_riemannThetaChar`: uniform convergence on the slabs `|Im zᵢ| ≤ S`.
 * `TauCeti.exists_summable_bound_riemannThetaCharTerm`: a summable majorant of the terms, uniform in
   `b`, `z` and `Ω`.
-* `TauCeti.continuous_riemannThetaChar`, `TauCeti.differentiable_riemannThetaChar`: the theta
-  function is continuous and entire in `z`.
 * `TauCeti.riemannThetaChar_add_lattice`, `TauCeti.riemannTheta_add_lattice`: quasi-periodicity.
 * `TauCeti.riemannThetaChar_unique_eq`, `TauCeti.riemannTheta_unique_eq`,
   `TauCeti.riemannThetaChar_unique_zero_half_eq`, `TauCeti.riemannThetaChar_unique_half_zero_eq`,
   `TauCeti.riemannThetaChar_unique_half_half_eq`: genus one.
 
-The convergence argument is adapted from `DLMF/RiemannTheta/Basic/Convergence.lean` and
-`DLMF/RiemannTheta/Basic/Analytic.lean` of B. Braams, `lean-DLMF`
-(<https://github.com/bjbraams/lean-DLMF>, Apache-2.0).
+The convergence argument is adapted from `DLMF/RiemannTheta/Basic/Convergence.lean` of
+B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>, Apache-2.0).
 
 ## References
 
@@ -217,38 +213,6 @@ theorem hasSumUniformlyOn_riemannThetaChar (a b : ι → ℝ) {Ω : Matrix ι ι
   simp only [riemannThetaChar_def]
   exact .of_norm_le_summable (summable_majorant hc S a)
     fun n z hz ↦ norm_riemannThetaCharTerm_le_majorant hY hz n
-
-/-! ### Holomorphy in `z` -/
-
-private theorem differentiable_riemannThetaCharTerm (a b : ι → ℝ) (Ω : Matrix ι ι ℂ)
-    (n : ι → ℤ) : Differentiable ℂ fun z : ι → ℂ ↦ riemannThetaCharTerm a b z Ω n := by
-  simp only [riemannThetaCharTerm_def, dotProduct]
-  fun_prop
-
-/-- The theta function with characteristic is **entire** in `z` when the quadratic form of
-`Im Ω` is positive (Mumford, Ch. II, Prop. 1.1). -/
-theorem differentiable_riemannThetaChar (a b : ι → ℝ) {Ω : Matrix ι ι ℂ}
-    (hΩ : ∀ x : ι → ℝ, x ≠ 0 → 0 < x ⬝ᵥ (Ω.map Complex.im *ᵥ x)) :
-    Differentiable ℂ fun z ↦ riemannThetaChar a b z Ω := by
-  obtain ⟨c, hc, hY⟩ := exists_pos_mul_sum_sq_le_dotProduct_mulVec hΩ
-  intro z₀
-  -- The series is dominated by the summable majorant on the open slab `|Im zᵢ| < S` around `z₀`.
-  set S := ‖z₀‖ + 1
-  have hU : IsOpen {z : ι → ℂ | ∀ i, |(z i).im| < S} := by
-    rw [Set.ofPred_forall]
-    exact isOpen_iInter_of_finite fun i ↦ isOpen_lt (by fun_prop) continuous_const
-  exact (analyticOnNhd_tsum_of_summable_norm (summable_majorant hc S a)
-    (fun n ↦ (differentiable_riemannThetaCharTerm a b Ω n).differentiableOn) hU
-    (fun n z hz ↦ norm_riemannThetaCharTerm_le_majorant hY (fun i ↦ (hz i).le) n) z₀
-    fun i ↦ ((abs_im_le_norm (z₀ i)).trans (norm_le_pi_norm z₀ i)).trans_lt
-      (lt_add_one _)).differentiableAt
-
-/-- The theta function with characteristic is continuous in `z` when the quadratic form of
-`Im Ω` is positive. -/
-theorem continuous_riemannThetaChar (a b : ι → ℝ) {Ω : Matrix ι ι ℂ}
-    (hΩ : ∀ x : ι → ℝ, x ≠ 0 → 0 < x ⬝ᵥ (Ω.map Complex.im *ᵥ x)) :
-    Continuous fun z ↦ riemannThetaChar a b z Ω :=
-  (differentiable_riemannThetaChar a b hΩ).continuous
 
 /-! ### Quasi-periodicity -/
 

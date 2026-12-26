@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Frobenius
 import TauCeti.NumberTheory.Padics.FractionField
 import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
 # Functoriality of completed Fontaine envelopes
@@ -112,6 +113,19 @@ theorem isDPMorphism_mapOfMem (f : A →+* B)
 /-- The map of completed envelopes induced by a map of pairs. -/
 def map (f : A →+* B) (hf : I ≤ J.comap f) : Dhat →+* Ehat :=
   mapOfMem p f fun _ hx ↦ periodPDEnvelopeOfIdeal.algebraMap_mem_pdIdeal p J (hf hx)
+
+/-- Completing a map into the target divided-power ideal gives a continuous map. -/
+@[fun_prop]
+theorem continuous_mapOfMem (f : A →+* B)
+    (h : ∀ x ∈ I, algebraMap B E (f x) ∈ periodPDEnvelopeOfIdeal.pdIdeal p J) :
+    Continuous (mapOfMem p f h) :=
+  (isAdic p I).continuous_of_map_le (isAdic p J) (by simp)
+
+/-- Maps of pairs induce continuous maps on completions. -/
+@[fun_prop]
+theorem continuous_map (f : A →+* B) (hf : I ≤ J.comap f) : Continuous (map p f hf) :=
+  continuous_mapOfMem p f (I := I)
+    (fun _ hx ↦ periodPDEnvelopeOfIdeal.algebraMap_mem_pdIdeal p J (hf hx))
 
 @[simp]
 theorem map_of (f : A →+* B) (hf : I ≤ J.comap f) (x : D) :
@@ -215,6 +229,11 @@ variable (I) (φ : A →+* A) (hφ : DeltaRing.IsFrobeniusLift p φ)
 ideal itself is not stable under the lift. -/
 def frobeniusLift : Dhat →+* Dhat :=
   mapOfMem p φ (algebraMap_frobeniusLift_mem_pdIdeal p I φ hφ)
+
+/-- The completed Frobenius lift is continuous for the `p`-adic topology. -/
+@[fun_prop]
+theorem continuous_frobeniusLift : Continuous (frobeniusLift p I φ hφ) :=
+  continuous_mapOfMem p φ (algebraMap_frobeniusLift_mem_pdIdeal p I φ hφ)
 
 /-- The completed lift agrees with the induced map on the algebraic envelope. -/
 @[simp]

@@ -38,21 +38,27 @@ ideles of a finite Galois subextension are recovered as the fixed points of its 
   `L ⊗[K] 𝔸_K ≃ 𝔸_L` and `σ ⊗ id`.
 * `TauCeti.GlobalNumberFields.adeleExtension_injective`: the extension map of adeles is
   injective.
-* `TauCeti.GlobalNumberFields.finiteAdeleExtension_injective`: the extension map of finite adeles
-  is injective.
 * `TauCeti.GlobalNumberFields.mem_range_adeleExtension_iff`: for `L/K` Galois, an adele of `L`
   is extended from `K` exactly when it is fixed by `Gal(L/K)`.
+* `TauCeti.GlobalNumberFields.mem_range_finiteAdeleExtension_iff`: the same for finite adeles.
 
 ## References
 
 * J. Neukirch, *Algebraic Number Theory*, Chapter VI, §2.
+
+## Provenance
+
+`mem_range_finiteAdeleExtension_iff` is adapted from `New.mem_range_finAdeleIncl_of_adeleMap_eq` in
+`src/Lib/Adelic/Landherr.lean` of https://github.com/leanprover-community/riemann-hypothesis (commit
+`bc0e48a9c6`, Apache 2.0, descended from https://github.com/lsernau/grh-lean, Copyright 2026
+Anthropic, PBC). The proof here reduces instead to `mem_range_adeleExtension_iff` for all adeles.
 -/
 
 public section
 
 noncomputable section
 
-open NumberField
+open IsDedekindDomain NumberField
 open scoped TensorProduct
 
 namespace TauCeti.GlobalNumberFields
@@ -71,13 +77,6 @@ theorem adeleExtension_injective : Function.Injective (adeleExtension (𝓞 K) K
   refine Algebra.TensorProduct.includeLeft_injective (S := K) (algebraMap K L).injective
     (adeleBaseChangeHom_injective K L ?_)
   simp only [Algebra.TensorProduct.includeLeft_apply, adeleBaseChangeHom_tmul, h]
-
-/-- **The extension map of finite adeles is injective**: it is the finite part of the extension
-map of adeles. -/
-theorem finiteAdeleExtension_injective :
-    Function.Injective (IsDedekindDomain.finiteAdeleExtension (𝓞 K) K (𝓞 L) L) := fun f g h ↦
-  congrArg Prod.snd (adeleExtension_injective K L (Prod.ext (by simp) (by simpa) :
-    adeleExtension (𝓞 K) K (𝓞 L) L (0, f) = adeleExtension (𝓞 K) K (𝓞 L) L (0, g)))
 
 /-- The extension map of adeles as a `K`-linear map. -/
 private def adeleExtensionLinearMap : AdeleRing (𝓞 K) K →ₗ[K] AdeleRing (𝓞 L) L where
@@ -165,5 +164,22 @@ theorem mem_range_adeleExtension_iff {a : AdeleRing (𝓞 L) L} :
   rw [RingHom.mem_range, ← Set.mem_range]
   exact (SetLike.ext_iff.1 h a).trans ((Representation.mem_invariants _ _).trans
     (forall_congr' fun σ ↦ by rw [adeleGaloisRep_apply]))
+
+/-- **Galois descent for finite adeles**: for a Galois extension `L/K`, a finite adele of `L` is
+extended from a finite adele of `K` exactly when it is fixed by every element of `Gal(L/K)`.
+
+Adapted from `New.mem_range_finAdeleIncl_of_adeleMap_eq` in `src/Lib/Adelic/Landherr.lean` of
+https://github.com/leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC); see the module
+docstring. -/
+theorem mem_range_finiteAdeleExtension_iff {a : FiniteAdeleRing (𝓞 L) L} :
+    a ∈ (finiteAdeleExtension (𝓞 K) K (𝓞 L) L).range ↔
+      ∀ σ : L ≃ₐ[K] L, finiteAdeleGaloisAction K L σ a = a := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨b, rfl⟩ σ
+    exact finiteAdeleGaloisAction_finiteAdeleExtension K L σ b
+  · obtain ⟨b, hb⟩ := (mem_range_adeleExtension_iff K L (a := (0, a))).2 fun σ ↦
+      Prod.ext (by simp) (by simpa using h σ)
+    exact ⟨b.2, by simpa using congrArg Prod.snd hb⟩
 
 end TauCeti.GlobalNumberFields

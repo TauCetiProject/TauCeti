@@ -29,6 +29,8 @@ covectors and the plumbing intersection form.
 * `TauCeti.PlumbingGraph.canonicalCharacteristic`: the canonical covector satisfying the
   adjunction coordinates `K(E_v) + E_v · E_v = -2`.
 * `TauCeti.PlumbingGraph.conjugate`: spin^c conjugation, negating a characteristic covector.
+* `TauCeti.PlumbingGraph.addTwoMulEquiv k`: every characteristic covector is `k + 2 x` for exactly
+  one integral covector `x`.
 
 ## Main results
 
@@ -309,6 +311,24 @@ theorem halfSub_addTwoMul (k : P.characteristicVectors) (x : V → ℤ) :
     P.halfSub (P.addTwoMul k x) k = x := by
   ext v
   simp [halfSub_apply]
+
+/-- The characteristic covectors are the shifts `k + 2 * x` of any one of them `k`, each for exactly
+one integral covector `x`, namely the half difference with `k`. -/
+def addTwoMulEquiv (k : P.characteristicVectors) : (V → ℤ) ≃ P.characteristicVectors where
+  toFun := P.addTwoMul k
+  invFun l := P.halfSub l k
+  left_inv := P.halfSub_addTwoMul k
+  right_inv l := P.addTwoMul_halfSub l k
+
+@[simp]
+theorem addTwoMulEquiv_apply (k : P.characteristicVectors) (x : V → ℤ) :
+    P.addTwoMulEquiv k x = P.addTwoMul k x :=
+  (rfl)
+
+@[simp]
+theorem addTwoMulEquiv_symm_apply (k l : P.characteristicVectors) :
+    (P.addTwoMulEquiv k).symm l = P.halfSub l k :=
+  (rfl)
 
 end PlumbingGraph
 

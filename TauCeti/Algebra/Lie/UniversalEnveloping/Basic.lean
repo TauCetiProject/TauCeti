@@ -118,6 +118,13 @@ theorem ι_mem_center_of_mem_center {y : L} (hy : y ∈ LieAlgebra.center R L) :
     rw [← LieHom.map_lie, ← lie_skew, (LieModule.mem_maxTrivSubmodule R L L y).mp hy x,
       neg_zero, map_zero]
 
+/-- For a central element `y` of `L` and a scalar `a`, the element `ι y - a` commutes with all of
+`U(L)`. -/
+theorem commute_ι_sub_algebraMap_of_mem_center {y : L} (hy : y ∈ LieAlgebra.center R L) (a : R)
+    (u : U) : Commute (ι R y - algebraMap R U a) u :=
+  (Subalgebra.mem_center_iff.mp ((Subalgebra.center R U).sub_mem (ι_mem_center_of_mem_center hy)
+    (Subalgebra.algebraMap_mem _ a)) u).symm
+
 /-! ## Images of Lie generators -/
 
 /-- A multiplicative map preserves commutation of the images of Lie-commuting elements. -/

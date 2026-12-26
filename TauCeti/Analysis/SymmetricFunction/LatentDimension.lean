@@ -19,8 +19,8 @@ A *sum decomposition* of a function `f` of `M` real numbers is a pair of maps `�
 *latent space*. By `TauCeti.invariant_iff_exists_continuous_comp_powerSum`, every continuous
 permutation-invariant function of `M` reals has such a decomposition with latent space `ℝ^M` and
 both maps continuous. This file shows that `M` latent dimensions are also necessary: if the
-maximum of `M` reals is `ρ (∑ i, φ (x i))` with `φ` continuous and `F` a finite-dimensional real
-normed space, then `M ≤ finrank ℝ F`, whatever the map `ρ` is.
+maximum of `M` reals is `ρ (∑ i, φ (x i))` with `φ` continuous and `F` a finite-dimensional
+Hausdorff real topological vector space, then `M ≤ finrank ℝ F`, whatever the map `ρ` is.
 
 The latent sum `x ↦ ∑ i, φ (x i)` must then be injective on nondecreasing tuples
 (`TauCeti.injOn_sum_of_iSup_eq`), for any `φ`. This holds more generally for tuples indexed by a
@@ -109,11 +109,12 @@ end Injective
 
 section Dimension
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {M : ℕ}
+variable {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+  [ContinuousSMul ℝ F] [T2Space F] [FiniteDimensional ℝ F] {M : ℕ}
 
 /-- **The latent dimension is at least the number of points.** If the maximum of a finite family
 of reals indexed by `ι` is `ρ (∑ i, φ (x i))` for every family `x`, with `φ : ℝ → F` continuous
-into a finite-dimensional real normed space and `ρ : F → ℝ` arbitrary, then
+into a finite-dimensional Hausdorff real topological vector space and `ρ : F → ℝ` arbitrary, then
 `Fintype.card ι ≤ finrank ℝ F`. -/
 theorem _root_.Continuous.le_finrank_of_iSup_eq {ι : Type*} [Fintype ι] {φ : ℝ → F}
     (hφ : Continuous φ) {ρ : F → ℝ} (h : ∀ x : ι → ℝ, ⨆ i, x i = ρ (∑ i, φ (x i))) :
@@ -123,10 +124,12 @@ theorem _root_.Continuous.le_finrank_of_iSup_eq {ι : Type*} [Fintype ι] {φ : 
   let : LinearOrder ι := LinearOrder.lift' e e.injective
   -- The strictly increasing real families are the strictly decreasing families in `ℝᵒᵈ`.
   have hU : IsOpen {x : ι → ℝ | StrictMono x} := isOpen_setOf_strictAnti (Y := ℝᵒᵈ)
+  -- Invariance of dimension is stated for normed spaces, so read the latent sum in coordinates.
+  let L := (finBasis ℝ F).equivFunL
   simpa using hU.finrank_le_of_continuousOn_of_injOn
     ⟨fun i ↦ ((e i : ℕ) : ℝ), fun _ _ hij ↦ Nat.cast_lt.2 hij⟩
-    (by fun_prop : Continuous fun x : ι → ℝ ↦ ∑ i, φ (x i)).continuousOn
-    ((injOn_sum_of_iSup_eq h).mono fun _ hx ↦ hx.monotone)
+    (by fun_prop : Continuous fun x : ι → ℝ ↦ L (∑ i, φ (x i))).continuousOn
+    (L.injective.comp_injOn <| (injOn_sum_of_iSup_eq h).mono fun _ hx ↦ hx.monotone)
 
 /-- **A strengthening of Wagstaff–Fuchs–Engelcke–Posner–Osborne, Theorem 4.1**, which assumes
 `ρ` continuous. If `N < M`, the maximum of `M` reals is not `ρ (∑ i, φ (x i))` for any continuous

@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.Matroid.Rank.ENat
 public import Mathlib.Data.Set.Finite.Lemmas
 public import TauCeti.Algebra.BigOperators.Finprod
 public import TauCeti.Combinatorics.Matroid.SymmExchange
+import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Algebra.Order.BigOperators.Sum.Indicator
 
 /-!
@@ -67,6 +68,10 @@ maximum weight depend only on the order that the weight induces on the ground se
   positive coefficients `c`, the bases of maximum weight `∑_{F ∈ 𝓕} c_F 1_F` are the bases `B`
   such that `B ∩ F` is a basis of `F` for every `F ∈ 𝓕`;
   `Matroid.isMaxWeightBase_sum_indicator_iff_isBasis'` is the form for a chain of arbitrary sets.
+* `Matroid.maxBaseWeight`: the maximum weight of a base, with `Matroid.maxBaseWeight_add_const`
+  saying that a constant shift by `c` changes it by `r • c` for the rank `r`, and
+  `Matroid.maxBaseWeight_sum_indicator` computing it for the weight `∑_{F ∈ 𝓕} c_F 1_F` of a chain
+  as `∑_{F ∈ 𝓕} r(F) c_F`.
 
 ## References
 
@@ -419,5 +424,91 @@ theorem isMaxWeightBase_sum_indicator_iff [M.RankFinite] (h𝓕 : IsChain (· �
   exact and_congr_right fun _ ↦ forall₂_congr fun F hF ↦ isBasis'_iff_isBasis (hE F hF)
 
 end ChainWeight
+
+section MaxBaseWeight
+
+variable [AddCommMonoid R] [LinearOrder R] [M.Finite]
+
+/-- The maximum weight `max_B ∑_{e ∈ B} w e` of a base of a matroid with finite ground set: the
+common weight of its bases of maximum weight (`Matroid.IsMaxWeightBase.finsum_eq_maxBaseWeight`). -/
+noncomputable def maxBaseWeight (M : Matroid α) [M.Finite] (w : α → R) : R :=
+  ∑ᶠ e ∈ (M.exists_isMaxWeightBase w).choose, w e
+
+/-- A base of maximum weight has weight `M.maxBaseWeight w`. -/
+theorem IsMaxWeightBase.finsum_eq_maxBaseWeight (hB : M.IsMaxWeightBase w B) :
+    ∑ᶠ e ∈ B, w e = M.maxBaseWeight w :=
+  hB.finsum_eq (M.exists_isMaxWeightBase w).choose_spec
+
+/-- Every base weighs at most `M.maxBaseWeight w`. -/
+theorem IsBase.finsum_le_maxBaseWeight (hB : M.IsBase B) : ∑ᶠ e ∈ B, w e ≤ M.maxBaseWeight w :=
+  (M.exists_isMaxWeightBase w).choose_spec.finsum_le hB
+
+/-- The bases of maximum weight are the bases of weight `M.maxBaseWeight w`. -/
+theorem isMaxWeightBase_iff_finsum_eq_maxBaseWeight :
+    M.IsMaxWeightBase w B ↔ M.IsBase B ∧ ∑ᶠ e ∈ B, w e = M.maxBaseWeight w :=
+  ⟨fun hB ↦ ⟨hB.isBase, hB.finsum_eq_maxBaseWeight⟩, fun ⟨hB, h⟩ ↦
+    ⟨hB, fun _ hB' ↦ h ▸ hB'.finsum_le_maxBaseWeight⟩⟩
+
+/-- The zero weight gives every base weight zero. -/
+@[simp] theorem maxBaseWeight_zero (M : Matroid α) [M.Finite] :
+    M.maxBaseWeight (0 : α → R) = 0 := by
+  simp [maxBaseWeight]
+
+/-- The maximum weight of a base depends only on the values of the weight on the ground set. -/
+theorem maxBaseWeight_congr {v : α → R} (h : EqOn w v M.E) :
+    M.maxBaseWeight w = M.maxBaseWeight v := by
+  have hsum {B : Set α} (hB : M.IsBase B) : ∑ᶠ e ∈ B, w e = ∑ᶠ e ∈ B, v e :=
+    finsum_mem_congr rfl fun _ he ↦ h (hB.subset_ground he)
+  obtain ⟨B, hB⟩ := M.exists_isMaxWeightBase w
+  have hBv : M.IsMaxWeightBase v B :=
+    ⟨hB.isBase, fun _ hB' ↦ hsum hB' ▸ hsum hB.isBase ▸ hB.finsum_le hB'⟩
+  rw [← hB.finsum_eq_maxBaseWeight, ← hBv.finsum_eq_maxBaseWeight, hsum hB.isBase]
+
+/-- Adding a constant `c` to every weight adds `r • c` to the maximum weight of a base, where
+`r` is the rank of `M`. -/
+@[simp] theorem maxBaseWeight_add_const [IsOrderedAddMonoid R] (M : Matroid α) [M.Finite]
+    (w : α → R) (c : R) :
+    M.maxBaseWeight (fun e ↦ w e + c) = M.maxBaseWeight w + M.eRank.toNat • c := by
+  -- Every base has `r` elements, so the shift adds `r • c` to the weight of every base.
+  have hsum {B : Set α} (hB : M.IsBase B) :
+      ∑ᶠ e ∈ B, (w e + c) = ∑ᶠ e ∈ B, w e + M.eRank.toNat • c := by
+    have hcard : B.ncard = M.eRank.toNat := by rw [Set.ncard_def, hB.encard_eq_eRank]
+    rw [finsum_mem_add_distrib hB.finite, finsum_mem_eq_finite_toFinset_sum (fun _ ↦ c) hB.finite,
+      Finset.sum_const, ← Set.ncard_eq_toFinset_card B hB.finite, hcard]
+  obtain ⟨B, hB⟩ := M.exists_isMaxWeightBase w
+  have hBc : M.IsMaxWeightBase (fun e ↦ w e + c) B :=
+    ⟨hB.isBase, fun _ hB' ↦ by
+      rw [hsum hB', hsum hB.isBase]
+      exact add_le_add_left (hB.finsum_le hB') _⟩
+  rw [← hB.finsum_eq_maxBaseWeight, ← hBc.finsum_eq_maxBaseWeight, hsum hB.isBase]
+
+/-- **The maximum weight of a base for a chain weight.** For a chain `𝓕` of sets and nonnegative
+coefficients `c`, the maximum of `∑_{F ∈ 𝓕} c_F 1_F` over the bases is `∑_{F ∈ 𝓕} r(F) c_F`, where
+`r` is the rank function. -/
+theorem maxBaseWeight_sum_indicator [IsOrderedAddMonoid R] {𝓕 : Finset (Set α)} {c : Set α → R}
+    (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α))) (hc : ∀ F ∈ 𝓕, 0 ≤ c F) :
+    M.maxBaseWeight (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) =
+      ∑ F ∈ 𝓕, (M.eRk F).toNat • c F := by
+  -- A base `B` has weight `∑_{F ∈ 𝓕} |B ∩ F| c_F`.
+  have hsum {B : Set α} (hB : M.IsBase B) :
+      ∑ᶠ e ∈ B, (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) e = ∑ F ∈ 𝓕, (B ∩ F).ncard • c F := by
+    rw [finsum_mem_eq_finite_toFinset_sum _ hB.finite,
+      Finset.sum_sum_indicator_apply (t := fun F ↦ F),
+      Set.Finite.coe_toFinset]
+  -- A base adapted to the chain attains the bound `|B ∩ F| ≤ r(F)` at every member.
+  obtain ⟨B, hB⟩ := M.exists_isMaxWeightBase (∑ F ∈ 𝓕, F.indicator fun _ ↦ 1 : α → ℕ)
+  obtain ⟨hBbase, hBF⟩ :=
+    (isMaxWeightBase_sum_indicator_iff_isBasis' h𝓕 fun _ _ ↦ Nat.one_pos).1 hB
+  have hmax : M.IsMaxWeightBase (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) B := by
+    refine ⟨hBbase, fun B' hB' ↦ ?_⟩
+    rw [hsum hB', hsum hBbase]
+    refine Finset.sum_le_sum fun F hF ↦ nsmul_le_nsmul_left (hc F hF) ?_
+    rw [ncard_def, ncard_def, (hBF F hF).encard_eq_eRk]
+    exact ENat.toNat_le_toNat ((hB'.indep.inter_right F).encard_le_eRk_of_subset inter_subset_right)
+      (M.isRkFinite_set F).eRk_lt_top.ne
+  rw [← hmax.finsum_eq_maxBaseWeight, hsum hBbase]
+  exact Finset.sum_congr rfl fun F hF ↦ by rw [ncard_def, (hBF F hF).encard_eq_eRk]
+
+end MaxBaseWeight
 
 end Matroid

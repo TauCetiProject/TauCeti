@@ -7,8 +7,12 @@ module
 
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
+public import Mathlib.Topology.Algebra.Module.Basic
+import Mathlib.Analysis.SpecialFunctions.Choose
+import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -19,6 +23,7 @@ import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Topology.Algebra.GroupWithZero
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # Limits and exponential bounds for binomial coefficients
@@ -51,10 +56,20 @@ uniformly in `k`, as needed for dominated-convergence arguments over inclusion�
 
 ## Main results
 
+The next two limits extract the leading coefficient of a polynomial with vector
+coefficients in the binomial basis.
+
+* `TauCeti.tendsto_choose_div_choose_of_lt` — a ratio with a smaller lower index
+  in the numerator tends to zero.
+* `TauCeti.tendsto_sum_choose_div_choose_smul` — the normalized sum tends to its
+  leading coefficient.
+
 * `TauCeti.tendsto_choose_atTop` — for a fixed positive lower index, `n.choose k` tends to
   infinity.
 * `TauCeti.tendsto_choose_div_pow_of_tendsto_div` — the normalized fixed-order binomial
   coefficient along an asymptotically proportional sequence.
+* `Finsupp.tendsto_card_degree_lt_div_pow` — the number of monomials of degree less than `n` in `d`
+  variables is asymptotic to `n ^ d / d!`.
 * `TauCeti.tendsto_sqrt_choose_div_choose` — the square root of the ratio of fixed-order
   binomial coefficients tends to `1` when their upper indices are asymptotic to the index.
 * `TauCeti.tendsto_choose_mul_div_choose_of_tendsto_div` — the resulting limit of the ratio
@@ -107,6 +122,24 @@ theorem tendsto_choose_div_pow_of_tendsto_div {α 𝕜 : Type*} [Field 𝕜] [Ch
     ← sub_mul, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
   ring
 
+/-- The number of exponent vectors of degree less than `n` in `d = card σ` variables is asymptotic
+to `n ^ d / d!`: its ratio to `n ^ d` tends to `1 / d!`. -/
+theorem _root_.Finsupp.tendsto_card_degree_lt_div_pow (σ : Type*) [Fintype σ] :
+    Tendsto (fun n : ℕ ↦ (Nat.card {e : σ →₀ ℕ // e.degree < n} : ℝ) / (n : ℝ) ^ Fintype.card σ)
+      atTop (𝓝 (1 / (Fintype.card σ).factorial)) := by
+  have h : Tendsto (fun n : ℕ ↦ ((n - 1 + Fintype.card σ : ℕ) : ℝ) / n) atTop (𝓝 1) := by
+    have := (tendsto_const_div_atTop_nhds_zero_nat ((Fintype.card σ : ℝ) - 1)).const_add 1
+    rw [add_zero] at this
+    refine this.congr' ?_
+    filter_upwards [eventually_ge_atTop 1] with n hn
+    push_cast [Nat.cast_sub hn]
+    field_simp
+    ring
+  have := tendsto_choose_div_pow_of_tendsto_div h tendsto_inv_atTop_nhds_zero_nat (Fintype.card σ)
+  rw [one_pow] at this
+  refine this.congr' ?_
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  simp only [← Finsupp.card_degree_le_eq_choose, Nat.le_sub_one_iff_lt hn]
 
 /-- The square root of the ratio of fixed-order binomial coefficients tends to `1` when
 both upper indices are asymptotic to the natural index. -/
@@ -310,5 +343,33 @@ theorem inv_factorial_pow_mul_pow_mul_choose_le {k l m : ℕ} {a : ℝ} (hka : (
     _ ≤ ((Real.exp 1 / k) ^ k) ^ l * a ^ (k * l) := by gcongr
     _ = (Real.exp 1 * a / k) ^ (k * l) := by
         rw [← pow_mul, mul_div_right_comm, mul_pow]
+
+open Asymptotics
+
+/-- The ratio of two binomial coefficients tends to zero when the upper index grows and
+the numerator has smaller fixed lower index. -/
+theorem tendsto_choose_div_choose_of_lt {j k : ℕ} (h : j < k) :
+    Tendsto (fun n : ℕ ↦ (n.choose j : ℝ) / n.choose k) atTop (𝓝 0) := by
+  have ht := (isLittleO_pow_pow_atTop_of_lt (𝕜 := ℝ) h).comp_tendsto
+    (tendsto_natCast_atTop_atTop (R := ℝ))
+  exact (((isTheta_choose j).isBigO.trans_isLittleO ht).trans_isBigO
+    (isTheta_choose k).isBigO_symm).tendsto_div_nhds_zero
+
+/-- As `n → ∞`, the sum `∑ j ≤ k, ((n.choose j : ℝ) / n.choose k) • v j` tends to `v k`. -/
+theorem tendsto_sum_choose_div_choose_smul {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E]
+    (v : ℕ → E) (k : ℕ) :
+    Tendsto (fun n : ℕ ↦ ∑ j ∈ Finset.range (k + 1),
+      ((n.choose j : ℝ) / n.choose k) • v j) atTop (𝓝 (v k)) := by
+  have ht : Tendsto (fun n : ℕ ↦ ∑ j ∈ Finset.range k,
+      ((n.choose j : ℝ) / n.choose k) • v j) atTop (𝓝 0) := by
+    have h := tendsto_finsetSum (Finset.range k) fun j hj ↦
+      (tendsto_choose_div_choose_of_lt (Finset.mem_range.mp hj)).smul_const (v j)
+    simpa using h
+  have hh := ht.add (tendsto_const_nhds (x := v k))
+  rw [zero_add] at hh
+  refine hh.congr' ((eventually_ge_atTop k).mono fun n hn ↦ ?_)
+  dsimp only
+  rw [Finset.sum_range_succ, div_self (by exact_mod_cast (Nat.choose_pos hn).ne'), one_smul]
 
 end TauCeti

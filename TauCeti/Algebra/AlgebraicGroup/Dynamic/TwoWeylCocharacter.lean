@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 
 /-!
 # Dynamic subgroups of the cocharacter `2ρ^∨`
@@ -31,7 +34,9 @@ Lie U_G(2ρ^∨) = ⊕_{α > 0} 𝔤_α,   Lie Z_G(2ρ^∨) = 𝔤_0,   Lie P_G(
 
 Here `𝔤_0` is the trivial weight space, the weight space `Derivation.adjointWeightSpace π 1` of the
 trivial character. These are statements about Lie algebras only: no comparison of `P_G(2ρ^∨)` with a
-Borel subgroup is made here. None of them needs a field, smoothness or reductivity.
+Borel subgroup is made here. None of them needs a field, smoothness or reductivity. For a smooth
+connected group `G` over a field, the second one gives an equality of groups: the centralizer of
+`2ρ^∨` is the centralizer of `T`.
 
 ## Main declarations
 
@@ -47,6 +52,12 @@ Borel subgroup is made here. None of them needs a field, smoothness or reductivi
   `Lie P_G(2ρ^∨)` is the trivial weight space plus the positive root spaces.
 * `BialgHom.lieSubalgebra_leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_toSubmodule`:
   `Lie Z_G(2ρ^∨)` is the trivial weight space.
+* `BialgHom.leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_eq_centralizerHopfIdeal`: the
+  centralizer of `2ρ^∨` in a smooth connected group over a field is the centralizer of `T`.
+* `BialgHom.adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_odd_pairing` and
+  `BialgHom.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_odd_pairing`: odd weights
+  of `2ρ^∨` do not occur when all nontrivial adjoint weights are roots, nor when the roots span the
+  character lattice. The variants ending in `of_pairing_eq_neg_one` are for the weight `-1`.
 
 ## References
 
@@ -69,7 +80,7 @@ variable {R : Type u} {H : Type u} {ι : Type v} {M : Type w} {N : Type x} [Comm
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
   (π : H →ₐc[R] MonoidAlgebra R (Multiplicative M))
-  [Finite ι] {P : RootDatum ι M N} [P.IsReduced] (b : P.Base)
+  [Finite ι] {P : RootDatum ι M N} (b : P.Base)
 
 /-- **The cocharacter `2ρ^∨` acts on a root space with weight twice the height of the root.** The
 root space `𝔤_α` lies in the weight space of `2ρ^∨` of weight `2 ht(α)`; on points, `Ad(2ρ^∨(u))`
@@ -147,13 +158,73 @@ theorem lieSubalgebra_parabolicDefiningHopfIdeal_cocharacter_twoWeylCocharacter_
 
 end Tangent
 
+/-! ### The odd weights of `2ρ^∨` -/
+
+section OddWeight
+
+variable {R : Type u} {H : Type u} {ι : Type v} {M : Type w} {N : Type x} [CommRing R]
+  [CommRing H] [HopfAlgebra R H] [AddCommGroup M] [AddCommGroup N]
+  [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)]
+  (π : H →ₐc[R] MonoidAlgebra R (Multiplicative M))
+  [Finite ι] {P : RootDatum ι M N} (b : P.Base)
+
+variable {π b} in
+/-- If every nontrivial adjoint weight is a root, then the weight space of a character whose
+pairing with `2ρ^∨` is odd vanishes: roots pair evenly with `2ρ^∨`. -/
+theorem adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_odd_pairing
+    (hroots : Derivation.nontrivialAdjointWeights π ⊆
+      Set.range fun i ↦ Multiplicative.ofAdd (P.root i)) {χ : Multiplicative M}
+    (hχ : Odd (DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b))) :
+    Derivation.adjointWeightSpace π χ = ⊥ := by
+  refine Derivation.adjointWeightSpace_eq_bot_of_notMem_nontrivialAdjointWeights ?_ fun h ↦ ?_
+  · rintro rfl
+    simp at hχ
+  · obtain ⟨i, rfl⟩ := hroots h
+    rw [P.pairing_ofAdd_root_twoWeylCocharacter] at hχ
+    exact Int.not_odd_iff_even.mpr (even_two_mul _) hχ
+
+variable {π b} in
+/-- If every nontrivial adjoint weight is a root, then no adjoint weight pairs to `-1` with
+`2ρ^∨`. -/
+theorem adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_pairing_eq_neg_one
+    (hroots : Derivation.nontrivialAdjointWeights π ⊆
+      Set.range fun i ↦ Multiplicative.ofAdd (P.root i)) (χ : Multiplicative M)
+    (hχ : DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1) :
+    Derivation.adjointWeightSpace π χ = ⊥ :=
+  adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_odd_pairing hroots
+    (hχ ▸ odd_neg_one)
+
+variable {b} in
+/-- If the roots span the character lattice, then the weight space of a character whose pairing
+with `2ρ^∨` is odd vanishes: there is no such character, because `2ρ^∨` pairs evenly with the root
+lattice. -/
+theorem adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_odd_pairing
+    (hspan : P.rootSpan ℤ = ⊤) {χ : Multiplicative M}
+    (hχ : Odd (DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b))) :
+    Derivation.adjointWeightSpace π χ = ⊥ := by
+  have h := P.even_pairing_ofAdd_twoWeylCocharacter_of_mem_rootSpan b
+    (hspan ▸ Submodule.mem_top (x := χ.toAdd))
+  rw [ofAdd_toAdd] at h
+  exact absurd h (Int.not_even_iff_odd.mpr hχ)
+
+variable {b} in
+/-- If the roots span the character lattice, then no adjoint weight pairs to `-1` with `2ρ^∨`. -/
+theorem adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_pairing_eq_neg_one
+    (hspan : P.rootSpan ℤ = ⊤) (χ : Multiplicative M)
+    (hχ : DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1) :
+    Derivation.adjointWeightSpace π χ = ⊥ :=
+  π.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_odd_pairing hspan (hχ ▸ odd_neg_one)
+
+end OddWeight
+
 section LeviTangent
 
 variable {R H M : Type u} {ι : Type v} {N : Type x} [CommRing R] [CommRing H] [HopfAlgebra R H]
   [AddCommGroup M] [AddCommGroup N] [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
   {π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)}
-  [Finite ι] {P : RootDatum ι M N} [P.IsReduced] (b : P.Base)
+  [Finite ι] {P : RootDatum ι M N} (b : P.Base)
 
 /-- **The Lie algebra of the dynamic Levi subgroup of `2ρ^∨` is the trivial weight space**, when
 every nontrivial adjoint weight is a root: no root pairs to `0` with `2ρ^∨`. -/
@@ -170,5 +241,37 @@ theorem lieSubalgebra_leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_toSub
     iSup_bot, sup_bot_eq]
 
 end LeviTangent
+
+/-! ### The centralizer of `2ρ^∨` -/
+
+section Centralizer
+
+variable {k H M : Type u} {ι : Type v} {N : Type x} [Field k] [CommRing H]
+  [HopfAlgebra k H] [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] [AddCommGroup M]
+  [AddCommGroup N] {π : H →ₐc[k] MonoidAlgebra k (Multiplicative M)}
+  [Finite ι] {P : RootDatum ι M N} (b : P.Base)
+
+/-- **The centralizer of `2ρ^∨` is the centralizer of the whole torus**, for a smooth connected
+group over a field all of whose nontrivial adjoint weights are roots: the centralizer of `T` is
+smooth, that of `2ρ^∨` is connected, and both have the trivial weight space as Lie algebra. -/
+theorem leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_eq_centralizerHopfIdeal
+    (hroots : Derivation.nontrivialAdjointWeights π ⊆
+      Set.range fun i ↦ Multiplicative.ofAdd (P.root i)) :
+    Cocharacter.leviDefiningHopfIdeal (π.cocharacter (P.twoWeylCocharacter b)) =
+      centralizerHopfIdeal π := by
+  have hZ : Algebra.Smooth k (H ⧸ (centralizerHopfIdeal π).toIdeal) :=
+    (smoothCommHopfAlgProperty_iff _).mp <|
+      smoothCommHopfAlgProperty_quotient_centralizerHopfIdeal
+        (H := FiniteTypeCommHopfAlgCat.of k H) π
+  have hLie := (lieSubalgebra_leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_toSubmodule b
+    hroots).trans (lieSubalgebra_centralizerHopfIdeal_toSubmodule π).symm
+  refine HopfIdeal.eq_of_le_of_lieSubalgebra_le_of_geometricallyConnected
+    (K := _root_.CommHopfAlgCat.of k H)
+    (geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal _) ?_
+    (LieSubalgebra.toSubmodule_le_toSubmodule _ _ |>.mp hLie.le)
+  rw [leviDefiningHopfIdeal_eq_centralizerHopfIdeal, toMultiplicativeBialgEquiv_comp_cocharacter]
+  exact centralizerHopfIdeal_comp_le _ _
+
+end Centralizer
 
 end BialgHom
