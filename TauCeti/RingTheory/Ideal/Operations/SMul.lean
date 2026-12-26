@@ -11,18 +11,17 @@ public import Mathlib.RingTheory.Localization.Submodule
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
-# Lattices and ideal multiples
+# Elements of ideal multiples of submodules
 
-Let `A` be a ring and `K` an `A`-algebra, for example a local ring and its fraction field, let `L`
-be an `A`-submodule of a `K`-module, and let `I` be an ideal of `A`. This file relates the submodule
-`I • L` to `K`-linear maps, to the action of the elements of `K` that come from `I`, and, when `L`
-is cyclic and `I` is in the Jacobson radical, to units of `A`.
+Let `L` be a submodule of a module over a ring `A` and `I` an ideal of `A`. This file relates the
+submodule `I • L` to the action of the elements that come from `I` in an `A`-algebra `K`, for
+example the fraction field of `A`, and, when `L` is cyclic and `I` is in the Jacobson radical, to
+units of `A`.
 
 ## Main results
 
-* `Submodule.map_mem_smul_of_forall_mem`: a `K`-linear map that carries `L` into `L'` carries
-  `I • L` into `I • L'`.
-* `Submodule.smul_mem_smul_of_mem_coeSubmodule`: the image of `I` in `K` carries `L` into `I • L`.
+* `Submodule.smul_mem_smul_of_mem_coeSubmodule`: if a `K`-module contains `L` as an `A`-submodule,
+  then the image of `I` in `K` carries `L` into `I • L`.
 * `Submodule.exists_units_smul_eq_of_sub_mem_smul_span_singleton`: if `I` is in the Jacobson
   radical, a vector congruent to `x` modulo `I • span {x}` is a unit multiple of `x`.
 -/
@@ -30,15 +29,6 @@ is cyclic and `I` is in the Jacobson radical, to units of `A`.
 public section
 
 namespace Submodule
-
-/-- A linear map that carries `L` into `L'` carries `I • L` into `I • L'`. The map may be linear
-over another semiring `K`, for example an algebra over `A`, as long as it is also `A`-linear. -/
-theorem map_mem_smul_of_forall_mem {A K M N : Type*} [Semiring A] [Semiring K]
-    [AddCommMonoid M] [Module K M] [Module A M] [AddCommMonoid N] [Module K N] [Module A N]
-    [LinearMap.CompatibleSMul M N A K] {I : Ideal A} {L : Submodule A M} {L' : Submodule A N}
-    (G : M →ₗ[K] N) (h : ∀ x ∈ L, G x ∈ L') {x : M} (hx : x ∈ I • L) : G x ∈ I • L' :=
-  smul_comap_le_comap_smul (G.restrictScalars A) L' I
-    (smul_mono_right I (show L ≤ L'.comap (G.restrictScalars A) from h) hx)
 
 /-- If `a` is the image in the algebra `K` of an element of `I`, then `a • x ∈ I • L` for
 `x ∈ L`. -/

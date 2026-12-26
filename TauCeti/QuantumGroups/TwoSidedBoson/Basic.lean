@@ -48,6 +48,7 @@ nonzero and not a root of unity.
 * `TauCeti.TwoSidedBoson.IsPrimitive`: primitive vectors of a given weight.
 * `TauCeti.TwoSidedBoson.adString`: the vectors `κ_s`.
 * `TauCeti.TwoSidedBoson.stringVec`: the vectors `l^(n-s) κ_s`.
+* `TauCeti.TwoSidedBoson.IsStringOperators`: Kashiwara's operators `F` and `E` for the left strings.
 
 ## Main results
 
@@ -57,6 +58,12 @@ nonzero and not a root of unity.
 
 * `TauCeti.TwoSidedBoson.removeRight_ad_iterate_succ`: `R` on the vectors `(r - l S)ˢ x`, for every
   `p`.
+
+* `TauCeti.TwoSidedBoson.IsStringOperators.F_stringVec`,
+  `TauCeti.TwoSidedBoson.IsStringOperators.E_stringVec_succ`: the operators `F` and `E` on the
+  vectors `l^(n-s) κ_s`, if `L c = 0`.
+* `TauCeti.TwoSidedBoson.IsStringOperators.E_F_eq_self_of_pow_eq_zero`: `E F x = x` if a power of
+  `E` kills `x`.
 
 The formulas for `l`, `r`, `L` and `R` below assume that the relevant quantum factorial is not zero.
 
@@ -530,6 +537,75 @@ theorem removeRight_stringVec_succ {k : ℕ} (hk : quantumFactorial p (k + 1) �
       smul_zero, smul_zero, add_zero]
 
 end primitive
+
+/-! ### Kashiwara's operators for the left strings -/
+
+/-- `F` and `E` are Kashiwara's lowering and raising operators for the left strings of `M`: they
+change by one the exponent `n` of a vector `l^(n) x` with `L x = 0`, and `E x = 0`. The last
+condition says that `1 - F E` has values in the kernel of `L`. The operators for the right strings
+are those for `M.flip`. -/
+structure IsStringOperators (M : TwoSidedBoson p V) (F E : Module.End K V) : Prop where
+  /-- `F l^(n) x = l^(n+1) x` if `L x = 0`. -/
+  F_dividedLeft (n : ℕ) (x : V) :
+    M.removeLeft x = 0 → F (M.dividedLeft n x) = M.dividedLeft (n + 1) x
+  /-- `E l^(n+1) x = l^(n) x` if `L x = 0`. -/
+  E_dividedLeft_succ (n : ℕ) (x : V) :
+    M.removeLeft x = 0 → E (M.dividedLeft (n + 1) x) = M.dividedLeft n x
+  /-- `E x = 0` if `L x = 0`. -/
+  E_eq_zero (x : V) : M.removeLeft x = 0 → E x = 0
+  /-- `L (x - F (E x)) = 0` for every `x`. -/
+  removeLeft_sub (x : V) : M.removeLeft (x - F (E x)) = 0
+
+namespace IsStringOperators
+
+variable {M} {F E : Module.End K V}
+
+/-- If `L x = 0`, then `Fⁿ x = l^(n) x`. -/
+theorem F_pow_apply (hFE : M.IsStringOperators F E) {x : V} (hL : M.removeLeft x = 0) (n : ℕ) :
+    (F ^ n) x = M.dividedLeft n x := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ', mul_apply_eq_comp, ih, hFE.F_dividedLeft n x hL]
+
+/-- `E F x = x` for every vector `x` killed by a power of `E`. -/
+theorem E_F_eq_self_of_pow_eq_zero (hFE : M.IsStringOperators F E) {j : ℕ} {x : V}
+    (hx : (E ^ j) x = 0) : E (F x) = x := by
+  -- `x` is the sum of `F (E x)` and a vector `y` in the kernel of `L`, and `Fⁱ y = l^(i) y`. For
+  -- the induction on `j` the statement is needed for all `Fⁱ x`.
+  have h (i : ℕ) : E ((F ^ (i + 1)) x) = (F ^ i) x := by
+    induction j generalizing x i with
+    | zero =>
+      rw [pow_zero, one_apply_eq_self] at hx
+      rw [hx, map_zero, map_zero, map_zero]
+    | succ j ih =>
+      have hL := hFE.removeLeft_sub x
+      have h1 : E ((F ^ (i + 1)) (F (E x))) = (F ^ i) (F (E x)) := by
+        simpa only [pow_succ, mul_apply_eq_comp] using
+          ih (x := E x) (by rwa [pow_succ, mul_apply_eq_comp] at hx) (i + 1)
+      rw [← sub_add_cancel x (F (E x)), map_add, map_add, map_add, h1, hFE.F_pow_apply hL,
+        hFE.F_pow_apply hL, hFE.E_dividedLeft_succ i _ hL]
+  simpa using h 0
+
+variable {c : V}
+
+/-- If `L c = 0` and `s ≤ n`, then `F` maps `l^(n-s) κ_s` to `l^(n+1-s) κ_s`. -/
+theorem F_stringVec (hFE : M.IsStringOperators F E) (hL : M.removeLeft c = 0) {n s : ℕ}
+    (h : s ≤ n) : F (M.stringVec c n s) = M.stringVec c (n + 1) s := by
+  rw [stringVec_of_le h, stringVec_of_le (h.trans n.le_succ), Nat.succ_sub h]
+  exact hFE.F_dividedLeft _ _ (removeLeft_adString hL s)
+
+/-- If `L c = 0`, then `E` maps `l^(n+1-s) κ_s` to `l^(n-s) κ_s`, which is `0` for `s > n`. -/
+theorem E_stringVec_succ (hFE : M.IsStringOperators F E) (hL : M.removeLeft c = 0) (n s : ℕ) :
+    E (M.stringVec c (n + 1) s) = M.stringVec c n s := by
+  rcases lt_trichotomy s (n + 1) with h | rfl | h
+  · have h' : s ≤ n := by omega
+    rw [stringVec_of_le h.le, stringVec_of_le h', Nat.sub_add_comm h']
+    exact hFE.E_dividedLeft_succ _ _ (removeLeft_adString hL s)
+  · rw [stringVec_self, stringVec_of_lt n.lt_succ_self]
+    exact hFE.E_eq_zero _ (removeLeft_adString hL _)
+  · rw [stringVec_of_lt h, stringVec_of_lt (by omega), map_zero]
+
+end IsStringOperators
 
 /-! ### Linear independence of the vectors `l^(n-s) κ_s` -/
 

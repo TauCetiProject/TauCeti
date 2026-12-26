@@ -7,7 +7,8 @@ module
 
 public import TauCeti.QuantumGroups.TwoSidedBoson.Transition
 import Mathlib.RingTheory.Nakayama
-import TauCeti.Algebra.Module.Submodule.IdealSMul
+import TauCeti.RingTheory.Ideal.Operations.LinearMap
+import TauCeti.RingTheory.Ideal.Operations.SMul
 
 /-!
 # The lattice of a primitive vector and Kashiwara's operators on its two sides
@@ -30,24 +31,26 @@ This is the combinatorics of the two crystal structures on one string, and the r
 
 ## Main definitions
 
-* `TauCeti.TwoSidedBoson.IsStringOperators`: Kashiwara's operators for the left strings.
 * `TauCeti.TwoSidedBoson.stringLattice`: the lattice `Λ_n`.
 
 ## Main results
 
-The results other than the first assume that `c` is primitive of weight `m` with `κ_(m+1) = 0` and
-that `p` is the image of an element of `𝔪`.
+* `TauCeti.TwoSidedBoson.IsStringOperators.F_mem_stringLattice`,
+  `TauCeti.TwoSidedBoson.IsStringOperators.E_mem_stringLattice`: if `L c = 0`, then `F` maps `Λ_n`
+  into `Λ_(n+1)`, and `E` maps `Λ_(n+1)` into `Λ_n`.
+* `TauCeti.TwoSidedBoson.IsStringOperators.sub_mem_span_adString`: if `L c = 0`, then `1 - F E` maps
+  `Λ_n` into the line of `κ_n`.
 
-* `TauCeti.TwoSidedBoson.IsStringOperators.raise_stringVec`,
-  `TauCeti.TwoSidedBoson.IsStringOperators.lower_stringVec`: the operators `F` and `E` on the
-  vectors `l^(n-s) κ_s`, if `L c = 0`.
+The following results assume that `c` is primitive of weight `m` with `κ_(m+1) = 0` and that `p` is
+the image of an element of `𝔪`.
+
 * `TauCeti.TwoSidedBoson.stringLattice_flip`: the left and the right strings span the same lattice.
-* `TauCeti.TwoSidedBoson.IsStringOperators.flip_raise_stringVec_sub_mem`,
-  `TauCeti.TwoSidedBoson.IsStringOperators.flip_lower_stringVec_sub_mem`: the operators `F'` and
+* `TauCeti.TwoSidedBoson.IsStringOperators.flipF_stringVec_sub_mem`,
+  `TauCeti.TwoSidedBoson.IsStringOperators.flipE_stringVec_succ_sub_mem`: the operators `F'` and
   `E'` on the vectors `l^(n-s) κ_s`, modulo `𝔪`.
 * `TauCeti.TwoSidedBoson.IsStringOperators.stringLattice_succ_le`: `Λ_(n+1) ≤ F Λ_n + F' Λ_n`.
-* `TauCeti.TwoSidedBoson.IsStringOperators.raise_flip_raise_stringVec_sub_mem_or`,
-  `TauCeti.TwoSidedBoson.IsStringOperators.lower_flip_raise_stringVec_sub_mem_or`: the relations
+* `TauCeti.TwoSidedBoson.IsStringOperators.F_flipF_stringVec_sub_mem_or`,
+  `TauCeti.TwoSidedBoson.IsStringOperators.E_flipF_stringVec_succ_sub_mem_or`: the relations
   between the operators of the two sides on the vectors `l^(n-s) κ_s`, modulo `𝔪`.
 
 ## References
@@ -73,23 +76,9 @@ open IsLocalRing
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {p : K}
 
-/-- `F` and `E` are Kashiwara's raising and lowering operators for the left strings of `M`: they
-change by one the exponent `n` of a vector `l^(n) x` with `L x = 0`, and `E x = 0`. The last
-condition says that `1 - F E` has values in the kernel of `L`. The operators for the right strings
-are those for `M.flip`. -/
-structure IsStringOperators (M : TwoSidedBoson p V) (F E : Module.End K V) : Prop where
-  /-- `F l^(n) x = l^(n+1) x` if `L x = 0`. -/
-  raise (n : ℕ) (x : V) : M.removeLeft x = 0 → F (M.dividedLeft n x) = M.dividedLeft (n + 1) x
-  /-- `E l^(n+1) x = l^(n) x` if `L x = 0`. -/
-  lower (n : ℕ) (x : V) : M.removeLeft x = 0 → E (M.dividedLeft (n + 1) x) = M.dividedLeft n x
-  /-- `E x = 0` if `L x = 0`. -/
-  lower_eq_zero (x : V) : M.removeLeft x = 0 → E x = 0
-  /-- `L (x - F (E x)) = 0` for every `x`. -/
-  removeLeft_sub (x : V) : M.removeLeft (x - F (E x)) = 0
-
 section Lattice
 
-variable (A : Type*) [CommRing A] [Module A V] (M : TwoSidedBoson p V)
+variable (A : Type*) [Semiring A] [Module A V] (M : TwoSidedBoson p V)
 
 /-- The `A`-span of the vectors `l^(n-s) κ_s` with `s ≤ m`. Those with `s > n` are zero. -/
 def stringLattice (m : ℕ) (c : V) (n : ℕ) : Submodule A V :=
@@ -105,12 +94,20 @@ variable {A M} {m : ℕ} {c : V}
 theorem stringLattice_le_iff {n : ℕ} {N : Submodule A V} :
     stringLattice A M m c n ≤ N ↔ ∀ s ≤ m, M.stringVec c n s ∈ N := by
   rw [stringLattice_def, Submodule.span_le, Set.image_subset_iff]
-  exact Iff.rfl
+  simp only [Set.subset_def, Set.mem_Iic, Set.mem_preimage, SetLike.mem_coe]
 
 /-- The vector `l^(n-s) κ_s`, `s ≤ m`, is in the lattice. -/
 theorem stringVec_mem_stringLattice {n s : ℕ} (hs : s ≤ m) :
     M.stringVec c n s ∈ stringLattice A M m c n :=
   stringLattice_le_iff.1 le_rfl s hs
+
+/-- The elements of the lattice are the combinations of the vectors `l^(n-s) κ_s`, `s ≤ m`, with
+coefficients in `A`. -/
+theorem mem_stringLattice_iff {n : ℕ} {x : V} : x ∈ stringLattice A M m c n ↔
+    ∃ a : ℕ → A, x = ∑ s ∈ Finset.range (m + 1), a s • M.stringVec c n s := by
+  rw [stringLattice_def, ← Finset.coe_Iic, ← Nat.range_succ_eq_Iic,
+    Submodule.mem_span_image_finset_iff_exists_fun']
+  simp only [eq_comm]
 
 /-- The lattice is finitely generated. -/
 theorem stringLattice_fg (n : ℕ) : (stringLattice A M m c n).FG := by
@@ -124,49 +121,52 @@ end Lattice
 namespace IsStringOperators
 
 variable {M : TwoSidedBoson p V} {F E : Module.End K V} {m : ℕ} {c : V}
-
-/-- If `L c = 0` and `s ≤ n`, then `F` maps `l^(n-s) κ_s` to `l^(n+1-s) κ_s`. -/
-theorem raise_stringVec (hFE : M.IsStringOperators F E) (hL : M.removeLeft c = 0) {n s : ℕ}
-    (h : s ≤ n) : F (M.stringVec c n s) = M.stringVec c (n + 1) s := by
-  rw [stringVec_of_le h, stringVec_of_le (h.trans n.le_succ), Nat.succ_sub h]
-  exact hFE.raise _ _ (removeLeft_adString hL s)
-
-/-- If `L c = 0`, then `E` maps `l^(n+1-s) κ_s` to `l^(n-s) κ_s`, which is `0` for `s > n`. -/
-theorem lower_stringVec (hFE : M.IsStringOperators F E) (hL : M.removeLeft c = 0) (n s : ℕ) :
-    E (M.stringVec c (n + 1) s) = M.stringVec c n s := by
-  rcases lt_trichotomy s (n + 1) with h | rfl | h
-  · have h' : s ≤ n := by omega
-    rw [stringVec_of_le h.le, stringVec_of_le h', Nat.sub_add_comm h']
-    exact hFE.lower _ _ (removeLeft_adString hL s)
-  · rw [stringVec_self, stringVec_of_lt n.lt_succ_self]
-    exact hFE.lower_eq_zero _ (removeLeft_adString hL _)
-  · rw [stringVec_of_lt h, stringVec_of_lt (by omega), map_zero]
-
-variable {A : Type*} [CommRing A] [Algebra A K] [Module A V] [IsScalarTower A K V]
+variable {A : Type*} [Semiring A] [Module A V] [LinearMap.CompatibleSMul V V A K]
 
 /-- If `L c = 0`, then `F` maps `Λ_n` into `Λ_(n+1)`. -/
-theorem raise_mem_stringLattice (hFE : M.IsStringOperators F E) (hL : M.removeLeft c = 0) {n : ℕ}
+theorem F_mem_stringLattice (hFE : M.IsStringOperators F E) (hL : M.removeLeft c = 0) {n : ℕ}
     {x : V} (hx : x ∈ stringLattice A M m c n) : F x ∈ stringLattice A M m c (n + 1) := by
   have h : stringLattice A M m c n ≤
       (stringLattice A M m c (n + 1)).comap (F.restrictScalars A) := by
     refine stringLattice_le_iff.2 fun s hs => ?_
     rw [Submodule.mem_comap, LinearMap.restrictScalars_apply]
     rcases le_or_gt s n with h | h
-    · rw [hFE.raise_stringVec hL h]
+    · rw [hFE.F_stringVec hL h]
       exact stringVec_mem_stringLattice hs
     · rw [stringVec_of_lt h, map_zero]
       exact zero_mem _
-  exact h hx
+  simpa only [Submodule.mem_comap, LinearMap.restrictScalars_apply] using h hx
 
 /-- If `L c = 0`, then `E` maps `Λ_(n+1)` into `Λ_n`. -/
-theorem lower_mem_stringLattice (hFE : M.IsStringOperators F E) (hL : M.removeLeft c = 0) {n : ℕ}
+theorem E_mem_stringLattice (hFE : M.IsStringOperators F E) (hL : M.removeLeft c = 0) {n : ℕ}
     {x : V} (hx : x ∈ stringLattice A M m c (n + 1)) : E x ∈ stringLattice A M m c n := by
   have h : stringLattice A M m c (n + 1) ≤
       (stringLattice A M m c n).comap (E.restrictScalars A) := by
     refine stringLattice_le_iff.2 fun s hs => ?_
-    rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, hFE.lower_stringVec hL]
+    rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, hFE.E_stringVec_succ hL]
     exact stringVec_mem_stringLattice hs
-  exact h hx
+  simpa only [Submodule.mem_comap, LinearMap.restrictScalars_apply] using h hx
+
+/-- If `L c = 0`, then `1 - F E` maps the lattice `Λ_n` of `c` into the line of `κ_n`. -/
+theorem sub_mem_span_adString (hFE : M.IsStringOperators F E)
+    (hL : M.removeLeft c = 0) {n : ℕ} {x : V} (hx : x ∈ stringLattice A M m c n) :
+    x - F (E x) ∈ Submodule.span A {M.adString c n} := by
+  have h : stringLattice A M m c n ≤ (Submodule.span A {M.adString c n}).comap
+      ((1 - F * E : Module.End K V).restrictScalars A) := by
+    refine stringLattice_le_iff.2 fun s _ => ?_
+    rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, LinearMap.sub_apply,
+      one_apply_eq_self, mul_apply_eq_comp]
+    rcases lt_trichotomy s n with h | rfl | h
+    · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Nat.ne_zero_of_lt h)
+      rw [hFE.E_stringVec_succ hL, hFE.F_stringVec hL (by omega), sub_self]
+      exact zero_mem _
+    · rw [stringVec_self, hFE.E_eq_zero _ (removeLeft_adString hL s), map_zero, sub_zero]
+      exact Submodule.mem_span_singleton_self _
+    · rw [stringVec_of_lt h, map_zero, map_zero, sub_zero]
+      exact zero_mem _
+  simpa only [Submodule.mem_comap, LinearMap.restrictScalars_apply, LinearMap.sub_apply,
+    one_apply_eq_self, mul_apply_eq_comp] using h hx
+
 
 end IsStringOperators
 
@@ -214,18 +214,18 @@ theorem stringLattice_flip (n : ℕ) : stringLattice A M.flip m c n = stringLatt
 namespace IsStringOperators
 
 /-- Let `c` be primitive of weight `m` with `κ_(m+1) = 0`, and let `p` be the image of an
-element of `𝔪`. Then the right raising operator `F'` maps `Λ_n` into `Λ_(n+1)`. -/
-theorem flip_raise_mem_stringLattice (hFE' : M.flip.IsStringOperators F' E') {n : ℕ} {x : V}
+element of `𝔪`. Then the right lowering operator `F'` maps `Λ_n` into `Λ_(n+1)`. -/
+theorem flipF_mem_stringLattice (hFE' : M.flip.IsStringOperators F' E') {n : ℕ} {x : V}
     (hx : x ∈ stringLattice A M m c n) : F' x ∈ stringLattice A M m c (n + 1) := by
   rw [← stringLattice_flip hpA hc hm] at hx ⊢
-  exact hFE'.raise_mem_stringLattice hc.flip.removeLeft_eq_zero hx
+  exact hFE'.F_mem_stringLattice hc.flip.removeLeft_eq_zero hx
 
 /-- Let `c` be primitive of weight `m` with `κ_(m+1) = 0`, and let `p` be the image of an
-element of `𝔪`. Then the right lowering operator `E'` maps `Λ_(n+1)` into `Λ_n`. -/
-theorem flip_lower_mem_stringLattice (hFE' : M.flip.IsStringOperators F' E') {n : ℕ} {x : V}
+element of `𝔪`. Then the right raising operator `E'` maps `Λ_(n+1)` into `Λ_n`. -/
+theorem flipE_mem_stringLattice (hFE' : M.flip.IsStringOperators F' E') {n : ℕ} {x : V}
     (hx : x ∈ stringLattice A M m c (n + 1)) : E' x ∈ stringLattice A M m c n := by
   rw [← stringLattice_flip hpA hc hm] at hx ⊢
-  exact hFE'.lower_mem_stringLattice hc.flip.removeLeft_eq_zero hx
+  exact hFE'.E_mem_stringLattice hc.flip.removeLeft_eq_zero hx
 
 omit hpA hc [IsLocalRing A] [Algebra A K] [IsScalarTower A K V] in
 /-- If `κ_(m+1) = 0`, then the vectors `l^(n-s) κ_s` with `s > n` or `s > m` are zero. -/
@@ -242,17 +242,17 @@ private theorem stringVec_sub_flip_mem {n s : ℕ} (hsn : s ≤ n) (hsm : s ≤ 
   have h := flip_stringVec_sub_mem hpA hc.flip (flip_adString_eq_zero hc hm) hsm hsn
   rwa [flip_flip, stringLattice_flip hpA hc hm] at h
 
-/-- **The right raising operator on the left strings.** Let `c` be primitive of weight `m` with
+/-- **The right lowering operator on the left strings.** Let `c` be primitive of weight `m` with
 `κ_(m+1) = 0`, and let `p` be the image of an element of `𝔪`. Modulo `𝔪 Λ_(n+1)`, the operator `F'`
-raises `s` when `n < m`, and keeps `s` when `n ≥ m`. -/
-theorem flip_raise_stringVec_sub_mem (hFE' : M.flip.IsStringOperators F' E') (n s : ℕ) :
+increases `s` by one when `n < m`, and keeps `s` when `n ≥ m`. -/
+theorem flipF_stringVec_sub_mem (hFE' : M.flip.IsStringOperators F' E') (n s : ℕ) :
     F' (M.stringVec c n s) - M.stringVec c (n + 1) (if n < m then s + 1 else s) ∈
       maximalIdeal A • stringLattice A M m c (n + 1) := by
   by_cases hs : s ≤ n ∧ s ≤ m
-  · have h1 := Submodule.map_mem_smul_of_forall_mem F'
-      (fun _ => hFE'.flip_raise_mem_stringLattice hpA hc hm)
+  · have h1 := Submodule.map_mem_smul
+      (fun _ => hFE'.flipF_mem_stringLattice hpA hc hm)
       (stringVec_sub_flip_mem hpA hc hm hs.1 hs.2)
-    rw [map_sub, hFE'.raise_stringVec hc.flip.removeLeft_eq_zero (by omega)] at h1
+    rw [map_sub, hFE'.F_stringVec hc.flip.removeLeft_eq_zero (by omega)] at h1
     have h2 := flip_stringVec_sub_mem hpA hc hm (n := n + 1) (t := min (n - s) (m - s))
       (by omega) (by omega)
     rw [show min (n + 1 - min (n - s) (m - s)) (m - min (n - s) (m - s)) =
@@ -261,18 +261,18 @@ theorem flip_raise_stringVec_sub_mem (hFE' : M.flip.IsStringOperators F' E') (n 
   · rw [stringVec_eq_zero hm hs, stringVec_eq_zero hm (by split_ifs <;> omega), map_zero, sub_zero]
     exact zero_mem _
 
-/-- **The right lowering operator on the left strings.** Let `c` be primitive of weight `m` with
+/-- **The right raising operator on the left strings.** Let `c` be primitive of weight `m` with
 `κ_(m+1) = 0`, and let `p` be the image of an element of `𝔪`. Modulo `𝔪 Λ_n`, the operator `E'`
-lowers `s` when `n < m`, with value `0` for `s = 0`, and keeps `s` when `n ≥ m`. -/
-theorem flip_lower_stringVec_sub_mem (hFE' : M.flip.IsStringOperators F' E') (n s : ℕ) :
+decreases `s` by one when `n < m`, with value `0` for `s = 0`, and keeps `s` when `n ≥ m`. -/
+theorem flipE_stringVec_succ_sub_mem (hFE' : M.flip.IsStringOperators F' E') (n s : ℕ) :
     E' (M.stringVec c (n + 1) s) -
         (if n < m then if s = 0 then 0 else M.stringVec c n (s - 1) else M.stringVec c n s) ∈
       maximalIdeal A • stringLattice A M m c n := by
   by_cases hs : s ≤ n + 1 ∧ s ≤ m
-  · have h1 := Submodule.map_mem_smul_of_forall_mem E'
-      (fun _ => hFE'.flip_lower_mem_stringLattice hpA hc hm)
+  · have h1 := Submodule.map_mem_smul
+      (fun _ => hFE'.flipE_mem_stringLattice hpA hc hm)
       (stringVec_sub_flip_mem hpA hc hm hs.1 hs.2)
-    rw [map_sub, hFE'.lower_stringVec hc.flip.removeLeft_eq_zero] at h1
+    rw [map_sub, hFE'.E_stringVec_succ hc.flip.removeLeft_eq_zero] at h1
     by_cases hz : n < m ∧ s = 0
     · obtain ⟨hn, rfl⟩ := hz
       rw [stringVec_of_lt (M := M.flip) (by omega)] at h1
@@ -298,7 +298,7 @@ theorem flip_lower_stringVec_sub_mem (hFE' : M.flip.IsStringOperators F' E') (n 
 
 /-- Let `c` be primitive of weight `m` with `κ_(m+1) = 0`, and let `p` be the image of an
 element of `𝔪`. Then `Λ_(n+1)` is contained in the sum of the images of `Λ_n` under the two
-raising operators. -/
+lowering operators. -/
 theorem stringLattice_succ_le (hFE : M.IsStringOperators F E)
     (hFE' : M.flip.IsStringOperators F' E') (n : ℕ) :
     stringLattice A M m c (n + 1) ≤ (stringLattice A M m c n).map (F.restrictScalars A) ⊔
@@ -308,10 +308,10 @@ theorem stringLattice_succ_le (hFE : M.IsStringOperators F E)
   refine Submodule.le_of_le_smul_of_le_jacobson (stringLattice_fg _)
     (ringJacobson_eq_maximalIdeal A).ge (stringLattice_le_iff.2 fun s hs => ?_)
   rcases lt_trichotomy s (n + 1) with h | rfl | h
-  · rw [← hFE.raise_stringVec hc.removeLeft_eq_zero (Nat.lt_succ_iff.1 h)]
+  · rw [← hFE.F_stringVec hc.removeLeft_eq_zero (Nat.lt_succ_iff.1 h)]
     exact Submodule.mem_sup_left (Submodule.mem_sup_left
       (Submodule.mem_map_of_mem (f := F.restrictScalars A) (stringVec_mem_stringLattice hs)))
-  · have h1 := hFE'.flip_raise_stringVec_sub_mem hpA hc hm n n
+  · have h1 := hFE'.flipF_stringVec_sub_mem hpA hc hm n n
     rw [ite_eq_left (by omega)] at h1
     have h2 := Submodule.mem_map_of_mem (f := F'.restrictScalars A)
       (stringVec_mem_stringLattice (A := A) (M := M) (c := c) (n := n) (n.le_succ.trans hs))
@@ -320,10 +320,10 @@ theorem stringLattice_succ_le (hFE : M.IsStringOperators F E)
   · rw [stringVec_of_lt h]
     exact zero_mem _
 
-/-- **Exchanging a left and a right raising operator.** Let `c` be primitive of weight `m` with
+/-- **Exchanging a left and a right lowering operator.** Let `c` be primitive of weight `m` with
 `κ_(m+1) = 0`, and let `p` be the image of an element of `𝔪`. For `y = l^(n-s) κ_s`, the vector
 `F F' y` is congruent to `F' F y` or to `F' F' y` modulo `𝔪 Λ_(n+2)`. -/
-theorem raise_flip_raise_stringVec_sub_mem_or (hFE : M.IsStringOperators F E)
+theorem F_flipF_stringVec_sub_mem_or (hFE : M.IsStringOperators F E)
     (hFE' : M.flip.IsStringOperators F' E') (n s : ℕ) :
     F (F' (M.stringVec c n s)) - F' (F (M.stringVec c n s)) ∈
         maximalIdeal A • stringLattice A M m c (n + 2) ∨
@@ -334,28 +334,28 @@ theorem raise_flip_raise_stringVec_sub_mem_or (hFE : M.IsStringOperators F E)
   · left
     simp [stringVec_eq_zero hm hs]
   have hL := hc.removeLeft_eq_zero
-  have hy := hFE'.flip_raise_stringVec_sub_mem hpA hc hm n s
-  have h1 := Submodule.map_mem_smul_of_forall_mem F (fun _ => hFE.raise_mem_stringLattice hL) hy
-  rw [map_sub, hFE.raise_stringVec hL (by split_ifs <;> omega)] at h1
+  have hy := hFE'.flipF_stringVec_sub_mem hpA hc hm n s
+  have h1 := Submodule.map_mem_smul (fun _ => hFE.F_mem_stringLattice hL) hy
+  rw [map_sub, hFE.F_stringVec hL (by split_ifs <;> omega)] at h1
   by_cases hn : n + 1 = m
   · right
-    have h2 := Submodule.map_mem_smul_of_forall_mem F'
-      (fun _ => hFE'.flip_raise_mem_stringLattice hpA hc hm) hy
-    have h3 := hFE'.flip_raise_stringVec_sub_mem hpA hc hm (n + 1) (if n < m then s + 1 else s)
+    have h2 := Submodule.map_mem_smul
+      (fun _ => hFE'.flipF_mem_stringLattice hpA hc hm) hy
+    have h3 := hFE'.flipF_stringVec_sub_mem hpA hc hm (n + 1) (if n < m then s + 1 else s)
     rw [ite_eq_right (c := n + 1 < m) (by omega)] at h3
     rw [map_sub] at h2
     simpa using sub_mem h1 (add_mem h2 h3)
   · left
-    have h2 := hFE'.flip_raise_stringVec_sub_mem hpA hc hm (n + 1) s
-    rw [← hFE.raise_stringVec hL hs.1, show (if n + 1 < m then s + 1 else s) =
+    have h2 := hFE'.flipF_stringVec_sub_mem hpA hc hm (n + 1) s
+    rw [← hFE.F_stringVec hL hs.1, show (if n + 1 < m then s + 1 else s) =
       if n < m then s + 1 else s by split_ifs <;> omega] at h2
     simpa using sub_mem h1 h2
 
-/-- **Lowering on the left after raising on the right.** Let `c` be primitive of weight `m` with
+/-- **Raising on the left after lowering on the right.** Let `c` be primitive of weight `m` with
 `κ_(m+1) = 0`, and let `p` be the image of an element of `𝔪`. Modulo `𝔪` times the lattices, for
 `y = l^(n+1-s) κ_s` either `F' y ≡ F y`, or `E F' y ≡ F' E y`; in the second case either `E y = 0`
 or `F F' E y ≡ F' y`. -/
-theorem lower_flip_raise_stringVec_sub_mem_or (hFE : M.IsStringOperators F E)
+theorem E_flipF_stringVec_succ_sub_mem_or (hFE : M.IsStringOperators F E)
     (hFE' : M.flip.IsStringOperators F' E') (n s : ℕ) :
     F' (M.stringVec c (n + 1) s) - F (M.stringVec c (n + 1) s) ∈
         maximalIdeal A • stringLattice A M m c (n + 2) ∨
@@ -369,41 +369,65 @@ theorem lower_flip_raise_stringVec_sub_mem_or (hFE : M.IsStringOperators F E)
   · left
     simp [stringVec_eq_zero hm hs]
   have hL := hc.removeLeft_eq_zero
-  have hy := hFE'.flip_raise_stringVec_sub_mem hpA hc hm (n + 1) s
+  have hy := hFE'.flipF_stringVec_sub_mem hpA hc hm (n + 1) s
   by_cases hn : n + 1 < m
   · right
     rw [ite_eq_left hn] at hy
-    have h1 := Submodule.map_mem_smul_of_forall_mem E (fun _ => hFE.lower_mem_stringLattice hL) hy
-    rw [map_sub, hFE.lower_stringVec hL] at h1
-    have h2 := hFE'.flip_raise_stringVec_sub_mem hpA hc hm n s
+    have h1 := Submodule.map_mem_smul (fun _ => hFE.E_mem_stringLattice hL) hy
+    rw [map_sub, hFE.E_stringVec_succ hL] at h1
+    have h2 := hFE'.flipF_stringVec_sub_mem hpA hc hm n s
     rw [ite_eq_left (by omega)] at h2
-    rw [hFE.lower_stringVec hL]
+    rw [hFE.E_stringVec_succ hL]
     refine ⟨by simpa using sub_mem h1 h2, ?_⟩
     rcases hs.1.eq_or_lt with rfl | hlt
     · exact Or.inl (stringVec_of_lt n.lt_succ_self)
     · right
-      have h3 := Submodule.map_mem_smul_of_forall_mem F
-        (fun _ => hFE.raise_mem_stringLattice hL) h2
-      rw [map_sub, hFE.raise_stringVec hL (by omega)] at h3
+      have h3 := Submodule.map_mem_smul
+        (fun _ => hFE.F_mem_stringLattice hL) h2
+      rw [map_sub, hFE.F_stringVec hL (by omega)] at h3
       simpa using sub_mem h3 hy
   · left
-    rwa [ite_eq_right hn, ← hFE.raise_stringVec hL hs.1] at hy
+    rwa [ite_eq_right hn, ← hFE.F_stringVec hL hs.1] at hy
 
-/-- The degree-zero case of `lower_flip_raise_stringVec_sub_mem_or`, where `y = c` and `E c = 0`,
+/-- The degree-zero case of `E_flipF_stringVec_succ_sub_mem_or`, where `y = c` and `E c = 0`,
 under the same hypotheses: either `F' c ≡ F c`, or `E F' c ≡ 0`. -/
-theorem lower_flip_raise_sub_mem_or (hFE : M.IsStringOperators F E)
+theorem E_flipF_sub_mem_or (hFE : M.IsStringOperators F E)
     (hFE' : M.flip.IsStringOperators F' E') :
     F' c - F c ∈ maximalIdeal A • stringLattice A M m c 1 ∨
       E (F' c) ∈ maximalIdeal A • stringLattice A M m c 0 := by
   have hL := hc.removeLeft_eq_zero
-  have hy := hFE'.flip_raise_stringVec_sub_mem hpA hc hm 0 0
+  have hy := hFE'.flipF_stringVec_sub_mem hpA hc hm 0 0
   by_cases hn : 0 < m
   · right
-    have h1 := Submodule.map_mem_smul_of_forall_mem E (fun _ => hFE.lower_mem_stringLattice hL) hy
-    rwa [ite_eq_left hn, map_sub, hFE.lower_stringVec hL, stringVec_of_lt Nat.one_pos, sub_zero,
+    have h1 := Submodule.map_mem_smul (fun _ => hFE.E_mem_stringLattice hL) hy
+    rwa [ite_eq_left hn, map_sub, hFE.E_stringVec_succ hL, stringVec_of_lt Nat.one_pos, sub_zero,
       stringVec_self, adString_zero] at h1
   · left
-    rwa [ite_eq_right hn, ← hFE.raise_stringVec hL le_rfl, stringVec_self, adString_zero] at hy
+    rwa [ite_eq_right hn, ← hFE.F_stringVec hL le_rfl, stringVec_self, adString_zero] at hy
+
+omit hpA hc hm in
+/-- If `L c = 0` and `x` is congruent to `κ_n` modulo `𝔪 Λ_n`, then `(1 - F E) x` is a unit multiple
+of `κ_n`. -/
+theorem exists_units_sub_eq_smul_adString (hFE : M.IsStringOperators F E)
+    (hL : M.removeLeft c = 0) {n : ℕ} {x : V}
+    (hx : x - M.adString c n ∈ maximalIdeal A • stringLattice A M m c n) :
+    ∃ u : Aˣ, x - F (E x) = u • M.adString c n := by
+  refine Submodule.exists_units_smul_eq_of_sub_mem_smul_span_singleton
+    (ringJacobson_eq_maximalIdeal A).ge ?_
+  have h := Submodule.map_mem_smul (g := (1 - F * E : Module.End K V)) (fun y hy => by
+    simpa only [LinearMap.sub_apply, one_apply_eq_self, mul_apply_eq_comp] using
+      hFE.sub_mem_span_adString hL hy) hx
+  simpa [hFE.E_eq_zero _ (removeLeft_adString hL n), sub_right_comm] using h
+
+/-- Let `c` be primitive of weight `m` with `κ_(m+1) = 0`, and let `p` be the image of an
+element of `𝔪`. For `s < m`, the vector `(1 - F E) E' κ_(s+1)` is a unit multiple of `κ_s`. -/
+theorem exists_units_flipE_adString_sub (hFE : M.IsStringOperators F E)
+    (hFE' : M.flip.IsStringOperators F' E') {s : ℕ} (hs : s < m) : ∃ u : Aˣ,
+    E' (M.adString c (s + 1)) - F (E (E' (M.adString c (s + 1)))) = u • M.adString c s := by
+  refine exists_units_sub_eq_smul_adString hFE hc.removeLeft_eq_zero (m := m) ?_
+  have h := hFE'.flipE_stringVec_succ_sub_mem hpA hc hm s (s + 1)
+  rwa [ite_eq_left hs, ite_eq_right s.succ_ne_zero, Nat.add_sub_cancel, stringVec_self,
+    stringVec_self] at h
 
 end IsStringOperators
 

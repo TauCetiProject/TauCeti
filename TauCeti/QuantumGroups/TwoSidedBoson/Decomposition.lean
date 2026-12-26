@@ -7,7 +7,8 @@ module
 
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.QuantumGroups.TwoSidedBoson.Basic
-import TauCeti.QuantumGroups.QuantumInteger.LeadingTerm
+import TauCeti.Algebra.Module.LinearMap.LoweringString
+import TauCeti.QuantumGroups.QuantumInteger.FiniteOrder
 
 /-!
 # Decomposing the kernel of the left removal operator into strings
@@ -23,17 +24,18 @@ allowed; in this case the statement says that `x` is primitive.
 
 ## Main definitions
 
-* `TauCeti.TwoSidedBoson.IsAdNilpotent`: `r - l S` is locally nilpotent on the kernel of `L`.
+* `TauCeti.TwoSidedBoson.IsAdLocallyNilpotentOnKer`: `r - l S` is locally nilpotent on the
+  kernel of `L`.
 
 ## Main results
 
-In all of them `p` is not a root of unity and `M.IsAdNilpotent` holds.
+In all of them `p` is not a root of unity and `M.IsAdLocallyNilpotentOnKer` holds.
 
-* `TauCeti.TwoSidedBoson.IsAdNilpotent.eq_zero_of_isPrimitive`: primitive vectors of negative weight
-  vanish.
-* `TauCeti.TwoSidedBoson.IsAdNilpotent.adString_eq_zero`: `κ_(m+1) = 0` for a primitive vector of
-  weight `m ≥ 0`.
-* `TauCeti.TwoSidedBoson.IsAdNilpotent.exists_eq_sum_adString`: the decomposition.
+* `TauCeti.TwoSidedBoson.IsAdLocallyNilpotentOnKer.eq_zero_of_isPrimitive`: primitive vectors of
+  negative weight vanish.
+* `TauCeti.TwoSidedBoson.IsAdLocallyNilpotentOnKer.adString_eq_zero`: `κ_(m+1) = 0` for a
+  primitive vector of weight `m ≥ 0`.
+* `TauCeti.TwoSidedBoson.IsAdLocallyNilpotentOnKer.exists_eq_sum_adString`: the decomposition.
 
 ## References
 
@@ -57,33 +59,20 @@ open Finset
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {p : K}
 
 /-- `r - l S` is locally nilpotent on the kernel of the left removal operator. -/
-def IsAdNilpotent (M : TwoSidedBoson p V) : Prop :=
+def IsAdLocallyNilpotentOnKer (M : TwoSidedBoson p V) : Prop :=
   ∀ x, M.removeLeft x = 0 → ∃ n, ((M.mulRight - M.mulLeft * M.scale) ^ n) x = 0
 
-theorem isAdNilpotent_iff {M : TwoSidedBoson p V} : M.IsAdNilpotent ↔
+theorem isAdLocallyNilpotentOnKer_iff {M : TwoSidedBoson p V} : M.IsAdLocallyNilpotentOnKer ↔
     ∀ x, M.removeLeft x = 0 → ∃ n, ((M.mulRight - M.mulLeft * M.scale) ^ n) x = 0 := Iff.rfl
 
 variable {M : TwoSidedBoson p V}
 
-/-- The coefficient in `TauCeti.TwoSidedBoson.removeRight_ad_iterate_succ` is not zero for a
-negative weight. -/
-private theorem lowering_coeff_ne_zero (hp : ¬IsOfFinOrder p) {w : ℤ} (hw : w < 0) (n : ℕ) :
-    (∑ k ∈ range (n + 1), (p ^ (-2 : ℤ)) ^ k) * (1 - (p ^ w) ^ 2 * (p ^ (-2 : ℤ)) ^ n) ≠ 0 := by
-  refine mul_ne_zero (fun h => ?_) (fun h => ?_)
-  · have h1 := geom_sum_mul (p ^ (-2 : ℤ)) (n + 1)
-    rw [h, zero_mul, eq_comm, sub_eq_zero, ← zpow_natCast, ← zpow_mul] at h1
-    exact hp (isOfFinOrder_iff_zpow_eq_one.2 ⟨_, by omega, h1⟩)
-  · rcases eq_or_ne p 0 with rfl | h0
-    · simp [zero_zpow _ hw.ne] at h
-    · rw [sub_eq_zero, ← zpow_natCast, ← zpow_natCast, ← zpow_mul, ← zpow_mul, ← zpow_add₀ h0] at h
-      exact hp (isOfFinOrder_iff_zpow_eq_one.2 ⟨_, by omega, h.symm⟩)
-
-namespace IsAdNilpotent
+namespace IsAdLocallyNilpotentOnKer
 
 /-- A vector `x` of negative weight in the kernel of `L` with `p⁻² (r - l S) (R x) = 0`
 vanishes. -/
-private theorem eq_zero_of_neg (h : M.IsAdNilpotent) (hp : ¬IsOfFinOrder p) {x : V} {w : ℤ}
-    (hw : w < 0) (hL : M.removeLeft x = 0) (hx : M.scale x = p ^ w • x)
+private theorem eq_zero_of_neg (h : M.IsAdLocallyNilpotentOnKer) (hp : ¬IsOfFinOrder p) {x : V}
+    {w : ℤ} (hw : w < 0) (hL : M.removeLeft x = 0) (hx : M.scale x = p ^ w • x)
     (hR : p ^ (-2 : ℤ) • (M.mulRight - M.mulLeft * M.scale) (M.removeRight x) = 0) : x = 0 := by
   obtain ⟨n, hn⟩ := h x hL
   rw [pow_apply_eq_iterate] at hn
@@ -92,20 +81,20 @@ private theorem eq_zero_of_neg (h : M.IsAdNilpotent) (hp : ¬IsOfFinOrder p) {x 
   | succ n ih =>
     have h1 := removeRight_ad_iterate_succ hR hx n
     rw [hn, map_zero, eq_comm, smul_eq_zero] at h1
-    exact ih (h1.resolve_left (lowering_coeff_ne_zero hp hw n))
+    exact ih (h1.resolve_left (geom_sum_zpow_mul_one_sub_ne_zero hp (by norm_num) (by omega)))
 
 /-- Primitive vectors of negative weight vanish. -/
-theorem eq_zero_of_isPrimitive (h : M.IsAdNilpotent) (hp : ¬IsOfFinOrder p) {c : V} {w : ℤ}
-    (hw : w < 0) (hc : M.IsPrimitive w c) : c = 0 :=
+theorem eq_zero_of_isPrimitive (h : M.IsAdLocallyNilpotentOnKer) (hp : ¬IsOfFinOrder p) {c : V}
+    {w : ℤ} (hw : w < 0) (hc : M.IsPrimitive w c) : c = 0 :=
   h.eq_zero_of_neg hp hw hc.removeLeft_eq_zero hc.scale_eq
     (by rw [hc.removeRight_eq_zero, map_zero, smul_zero])
 
 /-- For a primitive vector of weight `m ≥ 0`, the vector `κ_(m+1)` vanishes. -/
-theorem adString_eq_zero (h : M.IsAdNilpotent) (hp : ¬IsOfFinOrder p) {c : V} {m : ℕ}
+theorem adString_eq_zero (h : M.IsAdLocallyNilpotentOnKer) (hp : ¬IsOfFinOrder p) {c : V} {m : ℕ}
     (hc : M.IsPrimitive m c) : M.adString c (m + 1) = 0 :=
   h.eq_zero_of_isPrimitive hp (by omega) hc.adString_succ
 
-end IsAdNilpotent
+end IsAdLocallyNilpotentOnKer
 
 /-- The factor in `R κ_(s+1) = u κ_s` for a primitive vector of weight `w + 2(s + 1)`. -/
 private def removalFactor (p : K) (w : ℤ) (s : ℕ) : K :=
@@ -151,10 +140,10 @@ private theorem sub_sum_adString (hp : ∀ n, quantumFactorial p n ≠ 0) {j : �
 open Classical in
 /-- A vector `y` of weight `w` in the kernel of `L`, whose image under `R` is the sum of the
 `κ_s (d s)` with `u_s = 0`, is primitive, and it is zero if `w < 0`. -/
-private theorem IsAdNilpotent.isPrimitive_of_removeRight_eq_sum (h : M.IsAdNilpotent)
-    (h0 : p ≠ 0) (hp : ¬IsOfFinOrder p) {j : ℕ} {w : ℤ} {d : ℕ → V}
-    (hd : ∀ s : ℕ, M.IsPrimitive (w + 2 * (s + 1 : ℕ)) (d s)) {y : V} (hL : M.removeLeft y = 0)
-    (hS : M.scale y = p ^ w • y) (hR : M.removeRight y =
+private theorem IsAdLocallyNilpotentOnKer.isPrimitive_of_removeRight_eq_sum
+    (h : M.IsAdLocallyNilpotentOnKer) (h0 : p ≠ 0) (hp : ¬IsOfFinOrder p) {j : ℕ} {w : ℤ}
+    {d : ℕ → V} (hd : ∀ s : ℕ, M.IsPrimitive (w + 2 * (s + 1 : ℕ)) (d s)) {y : V}
+    (hL : M.removeLeft y = 0) (hS : M.scale y = p ^ w • y) (hR : M.removeRight y =
       ∑ s ∈ range j, if removalFactor p w s = 0 then M.adString (d s) s else 0) :
     M.IsPrimitive w y ∧ (w < 0 → y = 0) := by
   -- `r - l S` kills `R y`: it maps `κ_s (d s)` to a multiple of `κ_(s+1) (d s)`, and this is `0` if
@@ -168,7 +157,7 @@ private theorem IsAdNilpotent.isPrimitive_of_removeRight_eq_sum (h : M.IsAdNilpo
       have h1 := h.adString_eq_zero hp hm
       rw [adString_succ, smul_eq_zero] at h1
       refine h1.resolve_left (inv_ne_zero (quantumInteger_ne_zero ?_ (by omega)))
-      exact isGenericQuantumParameter_iff_not_isOfFinOrder.2 ⟨h0, hp⟩
+      exact isGenericQuantumParameter_iff_ne_zero_and_not_isOfFinOrder.2 ⟨h0, hp⟩
     · rw [map_zero]
   have hw (hw : w < 0) : y = 0 := h.eq_zero_of_neg hp hw hL hS (by rw [hA, smul_zero])
   refine ⟨⟨hL, ?_, hS⟩, hw⟩
@@ -180,8 +169,9 @@ private theorem IsAdNilpotent.isPrimitive_of_removeRight_eq_sum (h : M.IsAdNilpo
     omega
 
 /-- The case `p = 0` of the decomposition: the vector itself is primitive. -/
-private theorem IsAdNilpotent.exists_eq_sum_adString_of_eq_zero (h : M.IsAdNilpotent) (h0 : p = 0)
-    (j : ℕ) {x : V} {w : ℤ} (hL : M.removeLeft x = 0) (hx : M.scale x = p ^ w • x) :
+private theorem IsAdLocallyNilpotentOnKer.exists_eq_sum_adString_of_eq_zero
+    (h : M.IsAdLocallyNilpotentOnKer) (h0 : p = 0) (j : ℕ) {x : V} {w : ℤ}
+    (hL : M.removeLeft x = 0) (hx : M.scale x = p ^ w • x) :
     ∃ c : ℕ → V, (∀ s : ℕ, M.IsPrimitive (w + 2 * s) (c s)) ∧ (∀ s : ℕ, w + 2 * s < s → c s = 0) ∧
       x = ∑ s ∈ range (j + 1), M.adString (c s) s := by
   subst h0
@@ -211,9 +201,9 @@ private theorem IsAdNilpotent.exists_eq_sum_adString_of_eq_zero (h : M.IsAdNilpo
 `r - l S` be locally nilpotent on the kernel of `L`. A vector of weight `w` in the kernel of `L`,
 killed by `Rʲ`, is `∑ κ_s (c s)` with `c s` primitive of weight `w + 2s`, and zero if
 `w + 2s < s`. -/
-theorem IsAdNilpotent.exists_eq_sum_adString (h : M.IsAdNilpotent) (hp : ¬IsOfFinOrder p) (j : ℕ)
-    {x : V} {w : ℤ} (hL : M.removeLeft x = 0) (hx : M.scale x = p ^ w • x)
-    (hR : (M.removeRight ^ j) x = 0) :
+theorem IsAdLocallyNilpotentOnKer.exists_eq_sum_adString (h : M.IsAdLocallyNilpotentOnKer)
+    (hp : ¬IsOfFinOrder p) (j : ℕ) {x : V} {w : ℤ} (hL : M.removeLeft x = 0)
+    (hx : M.scale x = p ^ w • x) (hR : (M.removeRight ^ j) x = 0) :
     ∃ c : ℕ → V, (∀ s : ℕ, M.IsPrimitive (w + 2 * s) (c s)) ∧ (∀ s : ℕ, w + 2 * s < s → c s = 0) ∧
       x = ∑ s ∈ range j, M.adString (c s) s := by
   induction j generalizing x w with
@@ -229,7 +219,8 @@ theorem IsAdNilpotent.exists_eq_sum_adString (h : M.IsAdNilpotent) (hp : ¬IsOfF
     obtain ⟨y, hy⟩ : ∃ y, y = x - ∑ s ∈ range j,
       M.adString ((removalFactor p w s)⁻¹ • d s) (s + 1) := ⟨_, rfl⟩
     obtain ⟨hyL, hyS, hyR⟩ := sub_sum_adString
-      (quantumFactorial_ne_zero (isGenericQuantumParameter_iff_not_isOfFinOrder.2 ⟨h0, hp⟩))
+      (quantumFactorial_ne_zero
+        (isGenericQuantumParameter_iff_ne_zero_and_not_isOfFinOrder.2 ⟨h0, hp⟩))
       hL hx hd hsum hy
     obtain ⟨hyc, hyw⟩ := h.isPrimitive_of_removeRight_eq_sum h0 hp hd hyL hyS hyR
     refine ⟨fun s => Nat.casesOn s y fun s => (removalFactor p w s)⁻¹ • d s, ?_, ?_, ?_⟩
