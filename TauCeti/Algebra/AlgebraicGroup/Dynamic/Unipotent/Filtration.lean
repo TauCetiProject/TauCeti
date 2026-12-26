@@ -184,8 +184,8 @@ linear map on the cotangent space at the identity that sends the class of `h` to
 `tⁿ` in `h(l(t) g l(t)⁻¹)`. Products of points go to sums of linear maps. -/
 noncomputable def unipotentFiltrationCotangentHom :
     unipotentFiltration A l n →* Multiplicative (CotangentSpace R H →ₗ[R] A) :=
-  (AdjoinRoot.gradedCoeff R A n).compRight R |>.toAddMonoidHom.toMultiplicative.comp <|
-    (HopfAlgebra.congruenceCotangentHom R H (AdjoinRoot.span_X_pow_mul_self_le (R := A) hn)).comp <|
+  (polynomialGradedCoeff R A n).compRight R |>.toAddMonoidHom.toMultiplicative.comp <|
+    (HopfAlgebra.congruenceCotangentHom R H (polynomial_span_X_pow_mul_self_le (R := A) hn)).comp <|
       ((extend A l).comp (Subgroup.inclusion unipotentFiltration_le_parabolic)).codRestrict _
         fun g ↦ by obtain ⟨_, h⟩ := mem_unipotentFiltration_iff.mp g.property; exact h
 
@@ -195,11 +195,11 @@ at `g` of the `n`-th coefficient of universal conjugation. -/
 theorem toAdd_unipotentFiltrationCotangentHom_cotangentMap (g : unipotentFiltration A l n) (h : H) :
     (unipotentFiltrationCotangentHom l hn g).toAdd (cotangentMap R H h) =
       g.val.ofConv (conjugationCoeff l n h) := by
-  -- By the definition of `unipotentFiltrationCotangentHom`, the left side is `gradedCoeff` of the
-  -- value of `congruenceCotangentHom` at the extension of `g`.
-  refine (AdjoinRoot.gradedCoeff_apply (S := R)
+  -- By the definition of `unipotentFiltrationCotangentHom`, the left side is
+  -- `polynomialGradedCoeff` of the value of `congruenceCotangentHom` at the extension of `g`.
+  refine (polynomialGradedCoeff_apply (S := R)
     (HopfAlgebra.coe_congruenceCotangentHom_apply_cotangentMap
-      (AdjoinRoot.span_X_pow_mul_self_le (R := A) hn) _ h)).trans ?_
+      (polynomial_span_X_pow_mul_self_le (R := A) hn) _ h)).trans ?_
   rw [Polynomial.coeff_sub, Polynomial.algebraMap_apply, Polynomial.coeff_C_of_ne_zero hn.ne',
     sub_zero]
   exact coeff_extend _ h n
@@ -208,10 +208,10 @@ theorem toAdd_unipotentFiltrationCotangentHom_cotangentMap (g : unipotentFiltrat
 theorem ker_unipotentFiltrationCotangentHom :
     (unipotentFiltrationCotangentHom (A := A) l hn).ker =
       (unipotentFiltration A l (n + 1)).subgroupOf (unipotentFiltration A l n) := by
-  have hinj : Function.Injective ((AdjoinRoot.gradedCoeff R A n).compRight R
+  have hinj : Function.Injective ((polynomialGradedCoeff R A n).compRight R
       (M := CotangentSpace R H)).toAddMonoidHom.toMultiplicative :=
     fun _ _ h ↦ LinearMap.ext fun c ↦
-      AdjoinRoot.gradedCoeff_injective R A n (LinearMap.congr_fun h c)
+      polynomialGradedCoeff_injective R A n (LinearMap.congr_fun h c)
   ext g
   simp only [unipotentFiltrationCotangentHom, MonoidHom.mem_ker, MonoidHom.comp_apply,
     map_eq_one_iff _ hinj]
