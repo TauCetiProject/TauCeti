@@ -37,6 +37,27 @@ def symbol : (N).AssociatedGraded →+* (B ⧸ span {d})[X] :=
 theorem symbol_injective : Function.Injective (symbol φ hd) :=
   (gradedSymbol_injective_iff φ hd N (fun _ ↦ by rw [filtration_ideal])).mpr filtration_ideal
 
+/-- The image is graded. A polynomial lifts if and only if all its monomials lift. -/
+theorem mem_range_symbol_iff (P : (B ⧸ span {d})[X]) :
+    P ∈ (symbol φ hd).range ↔ ∀ n, monomial n (P.coeff n) ∈ (symbol φ hd).range := by
+  simp only [symbol, mem_range_gradedSymbol_iff φ hd N _ P, monomial_mem_range_gradedSymbol_iff]
+
+/-- Lifting a monomial of degree `n` amounts to a single congruence modulo `dⁿ⁺¹`.
+The congruence forces the candidate to belong to the correct Nygaard step. -/
+theorem monomial_mk_mem_range_symbol_iff (n : ℕ) (y : B) :
+    monomial n (π y) ∈ (symbol φ hd).range ↔
+      ∃ x, φ x - d ^ n * y ∈ span {d} ^ (n + 1) := by
+  rw [symbol, monomial_mem_range_gradedSymbol_iff, mk_mem_range_grDividedFrobeniusOfLE_iff,
+    filtration_ideal]
+  refine ⟨fun ⟨x, _, h⟩ ↦ ⟨x, h⟩, ?_⟩
+  rintro ⟨x, hx⟩
+  refine ⟨x, ?_, hx⟩
+  rw [mem_fil_iff, ← sub_add_cancel (φ x) (d ^ n * y)]
+  refine add_mem (Ideal.pow_le_pow_right (Nat.le_succ n) hx) ?_
+  rw [span_singleton_pow, mem_span_singleton]
+  exact dvd_mul_right _ _
+
+
 /-- No exact lift of the generator is needed for surjectivity. -/
 theorem symbol_surjective_iff :
     Function.Surjective (symbol φ hd) ↔
