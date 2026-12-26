@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Over
 import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Borel.Reduction
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Reduction
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.ProjectiveOrbit
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.BaseChange
@@ -189,15 +190,10 @@ theorem IsBorel.isBorelOver (hI : IsBorel k H I) : IsBorelOver k H I := by
     IsScalarTower.of_algebraMap_eq fun x ↦ (φ.commutes x).symm
   let H' : FiniteTypeCommHopfAlgCat.{u, u} k :=
     ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩
-  let e := FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := AlgebraicClosure k) k K H'
   have h := ((isBorel_iff_isBorelOverAlgClosed_baseChange k H I).mp hI).baseChange (K := K)
-  rw [CommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal] at h
-  convert h.comapOfIso e.symm using 1
-  -- The two tower comparisons are those of `H` and of `H'`, whose underlying Hopf algebra is `H`.
-  simp only [e, Iso.symm_hom, FiniteTypeCommHopfAlgCat.toBialgHom,
-    FiniteTypeCommHopfAlgCat.baseChangeTowerIso_inv_hom]
-  exact (CommHopfAlgCat.comapOfSurjective_inv_hom
-    (CommHopfAlgCat.baseChangeTowerIso (E := AlgebraicClosure k) k K H).symm _).symm
+  exact FiniteTypeCommHopfAlgCat.comapOfSurjective_baseChangeTowerIso_inv
+      (E := AlgebraicClosure k) k K H' I ▸
+    h.comapOfIso (FiniteTypeCommHopfAlgCat.baseChangeTowerIso k K H').symm
 
 /-- Over a field, a closed subgroup is a Borel subgroup over the base exactly when it is a Borel
 subgroup, that is, exactly when its base change to an algebraic closure is a Borel subgroup. -/
