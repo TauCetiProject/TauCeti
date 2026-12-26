@@ -17,10 +17,12 @@ import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 /-!
 # Presentations of symplectic toric orbifolds
 
-A symplectic toric orbifold is a symplectic orbifold `X` of dimension `2 dim T` with an effective
-Hamiltonian action of a torus `T`. Orbifolds are described here as quotients `X = P / K` of a
-manifold `P` by a proper action of a Lie group `K` with finite stabilizers. The torus `T` need not
-act on `P`: in Delzant's construction only an extension of `T` by `K` does. So the data are
+A symplectic toric orbifold is an effective symplectic orbifold `X` of dimension `2 dim T` with an
+effective Hamiltonian action of a torus `T`. Orbifolds are described here as quotients `X = P / K`
+of a manifold `P` by a proper action of a Lie group `K` with finite stabilizers. The orbifold is
+effective, that is, its isotropy groups act faithfully on the orbifold charts, exactly when the
+points of `P` with trivial stabilizer in `K` are dense. The torus `T` need not act on `P`: in
+Delzant's construction only an extension of `T` by `K` does. So the data are
 
 * a Lie group `G` acting on `P`, and a surjective homomorphism `π : G → T` with kernel `K`, so that
   `T = G / K` acts on `P / K`;
@@ -30,8 +32,9 @@ act on `P`: in Delzant's construction only an extension of `T` by `K` does. So t
   pullback to `P` of a moment map of the action of `T` on `P / K`.
 
 `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation` is the conjunction of these conditions with
-effectiveness of `T` on `P / K` and the dimension count `dim P = dim G + dim T`, that is,
-`dim P - dim K = 2 dim T`. Two families of examples are the reason for allowing an extension `G`:
+effectiveness of the orbifold `P / K`, effectiveness of `T` on `P / K` and the dimension count
+`dim P = dim G + dim T`, that is, `dim P - dim K = 2 dim T`. Two families of examples are the reason
+for allowing an extension `G`:
 
 * the level `Z ⊆ ℂ^ι` of Delzant's construction for a polytope with labelled facets, with
   `G = (S¹)^ι`, whose quotient is the toric orbifold of Lerman and Tolman
@@ -89,12 +92,13 @@ variable (I) in
 `P`, let `π : G → T` be a homomorphism onto a commutative Lie group, in applications a torus, with
 kernel `K`, let `σ` be a two-form on `P` and `μ : P → 𝔱*` a map. These data present the orbifold
 `P / K`, with the symplectic form induced by `σ`, the action of `T = G / K` and the moment map
-induced by `μ`, as a symplectic toric orbifold when
+induced by `μ`, as an effective symplectic toric orbifold when
 
 * `π` is a surjective smooth submersion;
 * `σ` is closed and `G`-invariant, and its null directions are orbit directions of `K`;
 * `x ↦ μ x ∘ dπ` is a coadjoint-equivariant moment map of the action of `G`;
 * `K` acts properly with finite stabilizers;
+* `P / K` is an effective orbifold: the points of `P` with trivial stabilizer in `K` are dense;
 * `T` acts effectively on `P / K`: an element of `G` preserving every orbit of `K` lies in `K`;
 * `dim P = dim G + dim T`, that is, `dim P - dim K = 2 dim T`.
 
@@ -124,6 +128,11 @@ structure IsToricOrbifoldPresentation (σ : SmoothTwoForm IP P) (π : G →* T)
   properSMul_ker : ProperSMul π.ker P
   /-- The orbifold isotropy groups are finite. -/
   finite_stabilizer_ker (x : P) : Finite (MulAction.stabilizer π.ker x)
+  /-- The orbifold is effective: its isotropy groups are generically trivial. Faithfulness of the
+  action of the kernel on `P` is weaker when the kernel is not commutative: if `F` is a finite
+  subgroup of `K` containing no nontrivial normal subgroup of `K`, then `K` acts faithfully on
+  `K / F`, with all stabilizers conjugate to `F`. -/
+  dense_setOf_stabilizer_ker_eq_bot : Dense {x : P | MulAction.stabilizer π.ker x = ⊥}
   /-- The torus acts effectively on the quotient by the kernel. -/
   mem_ker_of_forall_exists_smul_eq (g : G) (h : ∀ x : P, ∃ k ∈ π.ker, k • x = g • x) : g ∈ π.ker
   /-- The quotient by the kernel has twice the dimension of the torus. -/

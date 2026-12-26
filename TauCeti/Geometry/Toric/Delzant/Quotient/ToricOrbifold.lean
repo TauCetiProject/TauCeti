@@ -31,13 +31,14 @@ gives a level `Z ⊆ ℂ^ι` on which the torus `(ℝ / 2πℤ)^ι` acts. The ho
 is onto, its kernel `K` acts locally freely on `Z`, and the toric orbifold of the labeled polytope
 is `Z / K`. The restriction to `Z` of the standard symplectic form of `ℂ^ι`, the homomorphism `π`
 and the reduced moment map `μ : Z → V*` form a toric orbifold presentation in the sense of
-`TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation`, so `Z / K` is a symplectic orbifold of
-dimension `2 dim V` on which `T` acts effectively with moment map `μ`.
+`TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation`, so `Z / K` is an effective symplectic orbifold
+of dimension `2 dim V` on which `T` acts effectively with moment map `μ`.
 
 The proof works for every presentation with linearly independent active real normals at each point
 of `Δ` and real normals spanning `V`, such that some point of `Δ` lies on no facet
 (`TauCeti.Toric.isToricOrbifoldPresentation_delzantLevel`). The last condition gives a free orbit of
-`T` in `Z / K`, hence effectiveness.
+`T` in `Z / K`, so `T` acts effectively, and it makes the points of `Z` with no vanishing coordinate
+dense. These have trivial stabilizers, so the orbifold `Z / K` is effective.
 
 ## Main results
 
@@ -46,6 +47,8 @@ of `Δ` and real normals spanning `V`, such that some point of `Δ` lies on no f
   moment map `β_ℝ^* μ`, where `β_ℝ : ℝ^ι → V` is the derivative of `π`.
 * `TauCeti.Toric.finite_stabilizer_kernelTorus`: the stabilizers of the kernel torus on the level
   of a simple presentation are finite.
+* `TauCeti.Toric.dense_setOf_stabilizer_kernelTorus_eq_bot`: if some point of `Δ` lies on no facet,
+  the points of the level with trivial stabilizer in the kernel torus are dense.
 * `TauCeti.Toric.isToricOrbifoldPresentation_delzantLevel`: the level of a simple presentation is a
   toric orbifold presentation.
 * `TauCeti.Toric.IsRationalSimple.isToricOrbifoldPresentation_delzantLevel`: **every labeled
@@ -79,6 +82,21 @@ variable {ι N V : Type*} [Fintype ι] [AddCommGroup N] [NormedAddCommGroup V] [
   [FiniteDimensional ℝ V] {i : N →+ V} {u : ι → N} {c : ι → ℝ}
 
 /-! ### The level of a simple presentation -/
+
+omit [FiniteDimensional ℝ V] in
+/-- **The kernel torus acts freely on a dense set of points of the level**, if some point of the
+polyhedron `Δ` lies on no facet: at a point with no vanishing coordinate, the whole torus
+`(ℝ / 2πℤ)^ι` has trivial stabilizer. -/
+theorem dense_setOf_stabilizer_kernelTorus_eq_bot
+    (hne : ∃ y ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c y = ∅) :
+    Dense {z : delzantLevel i u c | MulAction.stabilizer (kernelTorus i u) z = ⊥} := by
+  refine (dense_setOf_forall_ne_zero_delzantLevel hne).mono fun z hz ↦
+    (Subgroup.eq_bot_iff_forall _).2 fun k hk ↦ Subtype.ext ?_
+  -- The kernel torus acts through `(ℝ / 2πℤ)^ι`, by rotations of the coordinates.
+  have h : torusRotation (k : Multiplicative (ι → AddCircle (2 * π))).toAdd z.val = z :=
+    congrArg Subtype.val (MulAction.mem_stabilizer_iff.1 hk)
+  exact congrArg Multiplicative.ofAdd
+    (funext fun j ↦ (torusRotation_apply_eq_self_iff _ _).1 h j (hz j))
 
 section Simple
 
@@ -161,8 +179,8 @@ presentation in an integral lattice `i : N →+ V`, with linearly independent ac
 each point of the polyhedron `Δ`, real normals spanning `V`, and a point of `Δ` on no facet. Then
 the restriction to the level `Z ⊆ ℂ^ι` of the standard symplectic form, the torus homomorphism
 `(ℝ / 2πℤ)^ι → V / 2π i(N)` and the reduced moment map `Z → V*` form a toric orbifold presentation:
-the quotient of `Z` by the kernel torus is a symplectic orbifold of dimension `2 dim V` with an
-effective Hamiltonian action of the torus `V / 2π i(N)`. -/
+the quotient of `Z` by the kernel torus is an effective symplectic orbifold of dimension `2 dim V`
+with an effective Hamiltonian action of the torus `V / 2π i(N)`. -/
 theorem isToricOrbifoldPresentation_delzantLevel (hi : IsIntegralLattice i)
     (hne : ∃ y ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c y = ∅) :
     letI := delzantLevelChartedSpace hΔ hβ
@@ -193,6 +211,7 @@ theorem isToricOrbifoldPresentation_delzantLevel (hi : IsIntegralLattice i)
       -- The kernel is the kernel torus, by definition (`AddMonoidHom.coe_toMultiplicative_ker`).
       properSMul_ker := properSMul_kernelTorus hi
       finite_stabilizer_ker := finite_stabilizer_kernelTorus hΔ hβ hi
+      dense_setOf_stabilizer_ker_eq_bot := dense_setOf_stabilizer_kernelTorus_eq_bot hne
       mem_ker_of_forall_exists_smul_eq := fun g hg ↦ ?_
       finrank_eq := by simp }
   · obtain ⟨θ, hθ⟩ := exists_facetTorusHom_eq (i := i) (u := u) (p := 2 * π)
@@ -231,9 +250,9 @@ be a rational simple presentation of a polytope `Δ` in an integral lattice `i :
 `m j ≠ 0`. The level `Z ⊆ ℂ^ι` of Delzant's construction for the labeled presentation
 `(m j • u j, m j * c j)`, with the restriction of the standard symplectic form, the homomorphism
 `π : (ℝ / 2πℤ)^ι → V / 2π i(N)`, `[t] ↦ [Σ_j t_j m_j i(u_j)]`, and the reduced moment map `Z → V*`,
-is a toric orbifold presentation. So the quotient of `Z` by `ker π` is a symplectic orbifold of
-dimension `2 dim V` with an effective Hamiltonian action of the torus `V / 2π i(N)`. It is compact
-and connected (`TauCeti.Toric.compactSpace_delzantQuotient`,
+is a toric orbifold presentation. So the quotient of `Z` by `ker π` is an effective
+symplectic orbifold of dimension `2 dim V` with an effective Hamiltonian action of the torus
+`V / 2π i(N)`. It is compact and connected (`TauCeti.Toric.compactSpace_delzantQuotient`,
 `TauCeti.Toric.DelzantQuotient.connectedSpace`); its moment image is `Δ`
 (`TauCeti.Toric.IsRationalSimple.range_reducedMomentMap_nsmul`), and its labels are the `m j`
 (`TauCeti.Toric.IsRationalSimple.natCard_stabilizer_ker_of_activeSet_eq_singleton`). -/
