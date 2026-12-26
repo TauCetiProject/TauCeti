@@ -46,22 +46,70 @@ theorem ShortExact.mul_eq_zero [Semiring R] {A : Matrix n m R} {B : Matrix p n R
   rw [← mulVec_mulVec, h.exact.apply_apply_eq_zero, zero_mulVec]
 
 section
-variable [Fintype p]
+variable [Semiring R] [Fintype p] [DecidableEq m] [DecidableEq n] [DecidableEq p]
+    {A : Matrix n m R} {B : Matrix p n R}
+
+private theorem units_mulVec_bijective (P : (Matrix n n R)ˣ) : Bijective P.val.mulVec :=
+  mulVec_bijective_iff_exists_mul_eq_one_and_mul_eq_one.mpr ⟨_, P.val_inv, P.inv_val⟩
+
+/-- Changing the three frames preserves short exactness. -/
+theorem ShortExact.changeBasis (h : A.ShortExact B) (Q : (Matrix m m R)ˣ)
+    (P : (Matrix n n R)ˣ) (T : (Matrix p p R)ˣ) :
+    (P.val * A * Q.val).ShortExact (T.val * B * P.inv) := by
+  have hP := units_mulVec_bijective P
+  have hQ := units_mulVec_bijective Q
+  have hT := units_mulVec_bijective T
+  have hi := units_mulVec_bijective P⁻¹
+  refine ⟨?_, fun y ↦ ?_, ?_⟩
+  · intro x z hx
+    simp only [← mulVec_mulVec] at hx
+    exact hQ.1 (h.injective (hP.1 hx))
+  · rw [← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_zero T.val, hT.1.eq_iff, h.exact]
+    constructor
+    · rintro ⟨x, hx⟩
+      obtain ⟨z, rfl⟩ := hQ.2 x
+      exact ⟨z, by rw [← mulVec_mulVec, ← mulVec_mulVec, hx, mulVec_mulVec, P.val_inv, one_mulVec]⟩
+    · rintro ⟨x, rfl⟩
+      exact ⟨Q.val *ᵥ x, by
+        simp only [← mulVec_mulVec]
+        rw [mulVec_mulVec _ P.inv, P.inv_val, one_mulVec]⟩
+  · intro w
+    obtain ⟨x, hx⟩ := hT.2 w
+    obtain ⟨y, hy⟩ := h.surjective x
+    obtain ⟨z, hz⟩ := hi.2 y
+    change P.inv *ᵥ z = y at hz
+    exact ⟨z, by rw [← mulVec_mulVec, ← mulVec_mulVec, hz, hy, hx]⟩
+
+/-- Short exactness is independent of the frames of all three terms. -/
+theorem shortExact_changeBasis_iff (Q : (Matrix m m R)ˣ)
+    (P : (Matrix n n R)ˣ) (T : (Matrix p p R)ˣ) :
+    (P.val * A * Q.val).ShortExact (T.val * B * P.inv) ↔ A.ShortExact B := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.changeBasis Q P T⟩
+  have hh := h.changeBasis Q⁻¹ P⁻¹ T⁻¹
+  change (P.inv * (P.val * A * Q.val) * Q.inv).ShortExact
+    (T.inv * (T.val * B * P.inv) * P.val) at hh
+  simp only [← Matrix.mul_assoc, P.inv_val, T.inv_val, Matrix.one_mul] at hh
+  simpa only [Matrix.mul_assoc, P.inv_val, Q.val_inv, Matrix.mul_one] using hh
+
+end
 
 section
-variable [Semiring R] {A : Matrix n m R} {B : Matrix p n R} {C : Matrix n p R}
+variable {q : Type*} [Fintype q]
+
+section
+variable [Semiring R] {A : Matrix n m R} {B : Matrix p n R} {C : Matrix n q R}
 
 /-- When `B` kills the first block of columns, only the second block contributes. -/
-theorem mulVec_fromCols_mulVec_of_mul_eq_zero (h : B * A = 0) (v : m ⊕ p → R) :
+theorem mulVec_fromCols_mulVec_of_mul_eq_zero (h : B * A = 0) (v : m ⊕ q → R) :
     B *ᵥ (fromCols A C *ᵥ v) = (B * C) *ᵥ (v ∘ Sum.inr) := by
   rw [fromCols_mulVec, mulVec_add, mulVec_mulVec, h, zero_mulVec, zero_add, mulVec_mulVec]
 
 /-- A basis adapted to the two arrows gives a short exact sequence over a semiring. -/
-theorem ShortExact.of_bijective_fromCols_mulVec (h : B * A = 0)
+theorem ShortExact.of_mulVec_fromCols_bijective (h : B * A = 0)
     (hC : Bijective (B * C).mulVec) (hb : Bijective (fromCols A C).mulVec) :
     A.ShortExact B := by
   refine ⟨fun x y hxy ↦ ?_, fun y ↦ ⟨fun hy ↦ ?_, ?_⟩, fun z ↦ ?_⟩
-  · have eq : Sum.elim x (0 : p → R) = Sum.elim y 0 :=
+  · have eq : Sum.elim x (0 : q → R) = Sum.elim y 0 :=
       hb.1 (by rw [fromCols_mulVec_sumElim, fromCols_mulVec_sumElim, hxy])
     exact funext fun i ↦ congrFun eq (.inl i)
   · obtain ⟨v, rfl⟩ := hb.2 y
@@ -79,10 +127,10 @@ variable [Ring R] {A : Matrix n m R} {B : Matrix p n R}
 
 /-- If `B` acts bijectively on the supplementary block `C`, short exactness means that
 the columns of `A` and `C` together give unique coordinates. -/
-theorem shortExact_iff_bijective_fromCols_mulVec (h : B * A = 0)
-    {C : Matrix n p R} (hC : Bijective (B * C).mulVec) :
+theorem shortExact_iff_mulVec_fromCols_bijective (h : B * A = 0)
+    {C : Matrix n q R} (hC : Bijective (B * C).mulVec) :
     A.ShortExact B ↔ Bijective (fromCols A C).mulVec := by
-  refine ⟨?_, ShortExact.of_bijective_fromCols_mulVec h hC⟩
+  refine ⟨?_, ShortExact.of_mulVec_fromCols_bijective h hC⟩
   have he := mulVec_fromCols_mulVec_of_mul_eq_zero (C := C) h
   rintro ⟨hi, hx, _⟩
   constructor
@@ -90,22 +138,24 @@ theorem shortExact_iff_bijective_fromCols_mulVec (h : B * A = 0)
     have hr := hC.1 ((he v).symm.trans ((congrArg B.mulVec hv).trans (he w)))
     rw [fromCols_mulVec, fromCols_mulVec, hr] at hv
     have hl := hi (add_right_cancel hv)
-    exact (Equiv.sumArrowEquivProdArrow m p R).injective (Prod.ext hl hr)
+    exact (Equiv.sumArrowEquivProdArrow m q R).injective (Prod.ext hl hr)
   · intro y
     obtain ⟨z, hz⟩ := hC.2 (B *ᵥ y)
     obtain ⟨x, hx⟩ := (hx (y - C *ᵥ z)).mp (by rw [mulVec_sub, mulVec_mulVec, hz, sub_self])
     exact ⟨Sum.elim x z, by rw [fromCols_mulVec_sumElim, hx, sub_add_cancel]⟩
 
+variable [Fintype p]
+
 /-- A short exact sequence admits supplementary columns on which the quotient map
 acts bijectively. -/
-theorem ShortExact.exists_bijective_fromCols_mulVec (h : A.ShortExact B) :
+theorem ShortExact.exists_mulVec_fromCols_bijective (h : A.ShortExact B) :
     ∃ C : Matrix n p R, Bijective (B * C).mulVec ∧ Bijective (fromCols A C).mulVec := by
   classical
   obtain ⟨C, hC⟩ := mulVec_surjective_iff_exists_right_inverse.mp h.surjective
   have hb : Bijective (B * C).mulVec := by
     rw [hC, show (1 : Matrix p p R).mulVec = id from funext one_mulVec]
     exact bijective_id
-  exact ⟨C, hb, (shortExact_iff_bijective_fromCols_mulVec h.mul_eq_zero hb).mp h⟩
+  exact ⟨C, hb, (shortExact_iff_mulVec_fromCols_bijective h.mul_eq_zero hb).mp h⟩
 
 end
 
@@ -116,10 +166,10 @@ variable [Finite p] [Ring R] {A : Matrix n m R} {B : Matrix p n R}
 theorem ShortExact.map_of_finite [Semiring S] (h : A.ShortExact B) (φ : R →+* S) :
     (A.map φ).ShortExact (B.map φ) := by
   cases nonempty_fintype p
-  obtain ⟨C, hC, hc⟩ := h.exists_bijective_fromCols_mulVec
+  obtain ⟨C, hC, hc⟩ := h.exists_mulVec_fromCols_bijective
   have hb := mulVec_map_bijective φ hC
   rw [Matrix.map_mul] at hb
-  refine ShortExact.of_bijective_fromCols_mulVec ?_ hb ?_
+  refine ShortExact.of_mulVec_fromCols_bijective ?_ hb ?_
   · rw [← Matrix.map_mul, h.mul_eq_zero, Matrix.map_zero _ φ.map_zero]
   · rw [← fromCols_map]
     exact mulVec_map_bijective φ hc
@@ -133,8 +183,8 @@ theorem ShortExact.of_subsingleton [NonUnitalNonAssocSemiring R] [Subsingleton R
     ⟨fun _ ↦ ⟨0, Subsingleton.elim _ _⟩, fun _ ↦ Subsingleton.elim _ _⟩,
     fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
 
-/-- For a commutative source ring, the last index type need not be assumed finite.
-Over a nonzero ring this follows from surjectivity of the second arrow. -/
+/-- Applying any ring homomorphism from a commutative ring to the entries preserves short
+exactness. Unlike in `ShortExact.map_of_finite`, the last index type `p` may be infinite. -/
 theorem ShortExact.map [CommRing R] [Semiring S] {A : Matrix n m R} {B : Matrix p n R}
     (h : A.ShortExact B) (φ : R →+* S) : (A.map φ).ShortExact (B.map φ) := by
   rcases subsingleton_or_nontrivial R with ht | ht

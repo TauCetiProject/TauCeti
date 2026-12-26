@@ -85,7 +85,7 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   multiplication by the matrix.
 * `Matrix.rank_eq_card_iff_mulVec_injective` characterizes full column rank by injectivity of
   matrix-vector multiplication.
-* `Matrix.finite_of_mulVec_surjective`: over a nontrivial commutative semiring, a matrix whose
+* `Matrix.finite_of_mulVec_surjective`: over a semiring with the rank condition, a matrix whose
   `mulVec` is surjective has finitely many rows.
 * `Matrix.card_le_card_of_mul_eq_one`: over a semiring with the rank condition, a matrix with a left
   inverse has at least as many rows as columns.
@@ -636,14 +636,23 @@ end LeftInverse
 
 section FiniteRows
 
-/-- Over a nontrivial commutative semiring, if `A.mulVec` is surjective, then `A` has
+/-- Over a semiring with the rank condition, if `A.mulVec` is surjective, then `A` has
 finitely many rows. -/
-theorem finite_of_mulVec_surjective {K : Type*} [CommSemiring K] [Nontrivial K]
+theorem finite_of_mulVec_surjective {K : Type*} [Semiring K] [RankCondition K]
     {m n : Type*} [Fintype n]
     (A : Matrix m n K) (h : Function.Surjective A.mulVec) : Finite m := by
-  have : Module.Finite K (m → K) := Module.Finite.of_surjective (mulVecLin A) h
   classical
-  exact (Pi.linearIndependent_single_one m K).finite
+  by_contra hn
+  let : Infinite m := not_finite_iff_infinite.mp hn
+  let f : Fin (Fintype.card n + 1) ↪ m := Fin.valEmbedding.trans (Infinite.natEmbedding m)
+  have hs : Function.Surjective (A.submatrix f id).mulVec := by
+    intro b
+    obtain ⟨v, hv⟩ := h (Function.extend f b 0)
+    refine ⟨v, funext fun i ↦ ?_⟩
+    change (A *ᵥ v) (f i) = b i
+    rw [hv, f.injective.extend_apply]
+  obtain ⟨C, hC⟩ := mulVec_surjective_iff_exists_right_inverse.mp hs
+  simpa using card_le_card_of_mul_eq_one hC
 
 /-- Over a field, `A.mulVec` is surjective exactly when the rows of `A` are linearly
 independent. -/

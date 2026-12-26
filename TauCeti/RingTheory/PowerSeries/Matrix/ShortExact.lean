@@ -40,12 +40,12 @@ theorem shortExact_iff_map_constantCoeff (h : B * A = 0) :
   · exact .of_subsingleton _ _
   have := finite_of_mulVec_surjective _ hs.surjective
   cases nonempty_fintype p
-  obtain ⟨D, hd, he⟩ := hs.exists_bijective_fromCols_mulVec
+  obtain ⟨D, hd, he⟩ := hs.exists_mulVec_fromCols_bijective
   have hc : (D.map C).map constantCoeff = D := by ext; simp
   have hb : Bijective (B * D.map C).mulVec := by
     rw [mulVec_bijective_iff_mulVec_map_constantCoeff_bijective, Matrix.map_mul, hc]
     exact hd
-  rw [shortExact_iff_bijective_fromCols_mulVec h hb,
+  rw [shortExact_iff_mulVec_fromCols_bijective h hb,
     mulVec_bijective_iff_mulVec_map_constantCoeff_bijective, fromCols_map, hc]
   exact he
 
