@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
 public import TauCeti.Algebra.Homology.DG.Module.Right.Defs
 public import TauCeti.Algebra.Module.GradedModule.Quotient
+import TauCeti.Algebra.GradedFunLike
 
 /-!
 # The cohomology of a differential graded right module
@@ -487,14 +488,11 @@ theorem bijective_cohomologyGradingAction_of_isUnit (hM : IsDGRightModule h ℳ 
   · rw [← coe_cohomologyGradingAction_apply hM hc, hxy, coe_cohomologyGradingAction_apply]
   · obtain ⟨x, hx⟩ :=
       (Module.End.isUnit_iff _ |>.1 (hu.map hM.cohomologyAction).unop).surjective (y : _)
-    -- The component of degree `p` of a preimage `x` of `y` is a preimage of `y` of degree `p`.
-    refine ⟨DirectSum.decompose hM.cohomologyGrading x p, Subtype.ext ?_⟩
-    have hd := DirectSum.map_decompose_shift hM.cohomologyGrading hM.cohomologyGrading
-      (hM.cohomologyAction c).unop.toAddMonoidHom id Function.injective_id
-      (fun q w hw ↦ by simpa using hM.cohomologyAction_apply_mem_cohomologyGrading hc hw) p x
-    rw [coe_cohomologyGradingAction_apply]
-    refine hd.trans ?_
-    rw [LinearMap.toAddMonoidHom_coe, hx, id, DirectSum.decompose_coe, DirectSum.of_eq_same]
+    -- The action is injective and preserves degrees, so it reflects them: `x` has degree `p`.
+    exact ⟨⟨x, (Graded.map_mem_iff_of_injective_of_map_mem hM.cohomologyGrading
+      hM.cohomologyGrading (hM.cohomologyAction c).unop (hM.injective_cohomologyAction_of_isUnit hu)
+      (fun q w hw ↦ by simpa using hM.cohomologyAction_apply_mem_cohomologyGrading hc hw)).1
+        (hx ▸ y.property)⟩, Subtype.ext hx⟩
 
 end CohomologyGrading
 

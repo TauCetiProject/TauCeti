@@ -250,10 +250,13 @@ theorem shiftMap_dgMorseComplexTwistedUmkehrHom {k k' : ℤ}
             (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
             (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀
             (N.tensor.obj ((DGLocalSystem.pullback R g hg).obj 𝓕))).hom k' := by
-  rw [dgMorseComplexTwistedUmkehrHom_def]
-  refine (Functor.shiftMap_comp' _ _ _ _ _ _).trans (congrArg _ ?_)
-  refine (Functor.shiftMap_comp _ _ _ _ _ _).trans (congrArg _ ?_)
-  exact homologyMap_comp _ _ _
+  rw [dgMorseComplexTwistedUmkehrHom_def, Functor.shiftMap_comp', Functor.shiftMap_comp,
+    CochainComplex.homologyFunctor_shift_map, CochainComplex.homologyFunctor_shift_map]
+  -- The density hypotheses of the DG Morse complexes of `-f₀` and `-f₁` have their stated types
+  -- only after unfolding the identification of the critical points of `-fᵢ` with those of `fᵢ`,
+  -- so the motive of a rewrite with `homologyMap_comp` is not type-correct: it is applied as a
+  -- term.
+  exact congrArg _ (congrArg _ (homologyMap_comp _ _ _))
 
 omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
 /-- The factor of the twisted Umkehr map after the untwisted one is an isomorphism on homology. -/

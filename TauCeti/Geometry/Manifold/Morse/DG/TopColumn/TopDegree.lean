@@ -8,9 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Morse.DG.Opposite.OrientationTwist
 public import TauCeti.Geometry.Manifold.Morse.DG.TopColumn.RankOneTwist
 import TauCeti.AlgebraicTopology.DGLocalSystem.Classical.Constant
-import TauCeti.Geometry.Manifold.Morse.Boundary.SignedAugmentation
+import TauCeti.Geometry.Manifold.Morse.DG.DegreeZero
 import TauCeti.Geometry.Manifold.Morse.DG.Opposite.Poincare.Duality
-import TauCeti.Geometry.Manifold.Morse.DG.SignedMorseComplex
 
 /-!
 # The top degree of the DG Morse complex of the opposite function
@@ -125,9 +124,8 @@ theorem loopChainAugmentation_barraudCorneaCocycle_negMorseTwistingChainSystem_m
   rw [hX.barraudCorneaCocycle_negMorseTwistingChainSystem_m hf hdense hθ hc S,
     barraudCorneaCochainCocycle_m, map_neg, map_zsmul_unit,
     loopChainAugmentation_unop_loopChainReversal,
-    h.loopChainAugmentation_barraudCorneaCocycle_m_eq_signedMorseBoundaryCoeff hf hdense hθ hc S 𝔬
-      (hS _ _), h.signedMorseBoundaryCoeff_eq_zero_of_unique_index_zero hf 𝔬 hmin,
-    Int.cast_zero, smul_zero, neg_zero]
+    h.loopChainAugmentation_barraudCorneaCocycle_m_eq_zero_of_unique_index_zero_of_trajectorySign hf
+      hdense hθ hc (fun _ ↦ rfl) S 𝔬 hmin (fun x hx ↦ hS x _ hx), smul_zero, neg_zero]
 
 include h hS huniq in
 /-- **The top-degree chains are cycles.** With constant coefficients, the differential of the DG
@@ -143,6 +141,13 @@ theorem dgMorseComplex_d_eq_zero_negMorseTwistingChainSystem {k : ℤ} (hk : k +
         (hX.negMorseTwistingChainSystem hf hc S)
         (classicalDGLocalSystem y₀ ((LocalCoefficientSystem.constantFunctor Y).obj V))).d
           k (k + 1) = 0 := by
+  -- The DG Morse complex is the twisted complex of the backward cocycle (`dgMorseComplex_def`),
+  -- with the carrier, grading and action of the fibre of `classicalDGLocalSystem`. The density
+  -- hypothesis passed to it and to the cocycle has its stated type only after unfolding the
+  -- identification of the critical points of `-f` with those of `f`, so the motive of a rewrite in
+  -- this goal (with `dgMorseComplex_def`, `classicalDGLocalSystem_differential`,
+  -- `op_smul_constantFunctor` or the vanishing of a value) is not type-correct, and these lemmas
+  -- are applied as terms, matched by unification.
   refine ModuleCat.hom_ext (LinearMap.ext fun g ↦
     (twistedCochainComplex_d_eq_zero_iff _ _ _ rfl g).2 (funext fun y ↦ ?_))
   -- The fibre has zero differential, so only the entries of the cocycle contribute.
