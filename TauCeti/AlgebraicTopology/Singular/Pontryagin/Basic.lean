@@ -32,7 +32,7 @@ more general product also gives the Pontryagin product of an H-space, see
   (`TopCat.singularHomologyCross_assoc`) and of the two multiplications;
 * graded commutativity, `a · b = (-1)^(p * q) b · a` for a commutative monoid object `G` and
   commutative coefficients in a braided category (`TopCat.pontryaginProduct_comm`), from the
-  graded commutativity of the cross product (`TopCat.singularHomologyCross_comp_map_braiding`).
+  graded commutativity of the cross product (`TopCat.singularHomologyCrossPairing_braiding`).
 
 As for `TopCat.singularHomologyCross`, the definition and the naturality and commutativity
 statements only assume that tensoring preserves the cokernels the cross product uses, while
@@ -310,18 +310,9 @@ commutative coefficients, `a · b = (-1)^(p * q) b · a` for `a ∈ Hₚ(G; R)` 
 lemma pontryaginProduct_comm :
     pontryaginProduct G R p q n h =
       ((-1 : ℤ) ^ (p * q)) • ((β_ _ _).hom ≫ pontryaginProduct G R q p n (by omega)) := by
-  -- both multiplications are invariant under the braiding, which then moves to the cross product
-  have hR : (singularHomologyFunctor C n).map μ[R] =
-      (singularHomologyFunctor C n).map (β_ R R).hom ≫ (singularHomologyFunctor C n).map μ[R] := by
-    rw [← Functor.map_comp, IsCommMonObj.mul_comm]
-  have hG : ((singularHomologyFunctor C n).obj R).map μ[G] =
-      ((singularHomologyFunctor C n).obj R).map (β_ G G).hom ≫
-        ((singularHomologyFunctor C n).obj R).map μ[G] := by
-    rw [← Functor.map_comp, IsCommMonObj.mul_comm]
-  rw [pontryaginProduct_def, pontryaginProduct_def]
-  conv_lhs => rw [hR, hG]
-  rw [NatTrans.comp_app, Category.assoc, ← NatTrans.naturality_assoc,
-    singularHomologyCross_comp_map_braiding_assoc, Preadditive.zsmul_comp, Category.assoc]
+  rw [pontryaginProduct_eq_singularHomologyCrossPairing,
+    pontryaginProduct_eq_singularHomologyCrossPairing, ← singularHomologyCrossPairing_braiding,
+    IsCommMonObj.mul_comm, IsCommMonObj.mul_comm]
 
 end Commutativity
 

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Basic
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.Bockstein
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.HomologyCross
 public import TauCeti.AlgebraicTopology.Singular.Pontryagin.Basic
+public import TauCeti.AlgebraicTopology.Singular.Reduced
 public import TauCeti.Topology.Homotopy.HSpace
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 import TauCeti.RingTheory.Regular.Category
@@ -31,6 +32,11 @@ quotient ring `k/r` live in the same category, and the Bockstein homomorphism
 
 ## Main results
 
+* `TauCeti.HSpace.pontryaginMul_singularHomology₀Section_e`,
+  `TauCeti.HSpace.singularHomology₀Section_e_pontryaginMul`: the class of the unit of `X` is a
+  two-sided unit for the product.
+* `TauCeti.HSpace.pontryaginMul_map_map`: the product of classes pushed forward along `f : Y → X`
+  and `g : Z → X` is the image of their cross product under `(y, z) ↦ f y ⋀ g z`.
 * `TauCeti.HSpace.singularHomologyFunctor_map_pontryaginMul`: an H-map `f` satisfies
   `f_* (a · b) = f_* a · f_* b`.
 * `TauCeti.HSpace.singularHomologyFunctor_map_app_pontryaginMul`: so does the map
@@ -92,7 +98,86 @@ theorem pontryaginMul_eq_map_singularHomologyCrossBilinear (p q n : ℕ) (h : p 
   -- coefficients `k` and the product `TopCat.of X ⊗ TopCat.of X`
   exact congrArg _ (TopCat.singularHomologyCrossBilinear_apply k _ _ p q n h a b).symm
 
+/-- `TauCeti.HSpace.pontryaginMul_singularHomology₀Section_e` for a multiplication `m` and a pairing
+of coefficients `c` that have a right unit; it is used for the multiplications of `X` and `A` and
+for their opposites. -/
+private lemma singularHomologyCrossPairing_tmul_singularHomology₀Section_e
+    {m : TopCat.of X ⊗ TopCat.of X ⟶ TopCat.of X}
+    (hm : (CartesianMonoidalCategory.lift (𝟙 (TopCat.of X)) (TopCat.ofHom (.const X HSpace.e)) ≫
+      m).hom.Homotopic (.id X))
+    {c : ModuleCat.of k A ⊗ ModuleCat.of k A ⟶ ModuleCat.of k A}
+    (hc : ∀ x : A, c (x ⊗ₜ[k] (1 : A)) = x) (p : ℕ) (a : singularHomologyModule k A X p) :
+    TopCat.singularHomologyCrossPairing m c p 0 p (add_zero p) (a ⊗ₜ[k]
+      singularHomology₀Section (ModuleCat.of k A) (X := TopCat.of X) HSpace.e (1 : A)) = a := by
+  let t : 𝟙_ (ModuleCat.{w} k) ⟶ ModuleCat.of k A := ModuleCat.ofHom (Algebra.linearMap k A)
+  have ht : t (1 : k) = (1 : A) := map_one (algebraMap k A)
+  have hc' : (ρ_ (ModuleCat.of k A)).inv ≫ ModuleCat.of k A ◁ t ≫ c = 𝟙 _ := by
+    refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
+    rw [CategoryTheory.comp_apply, CategoryTheory.comp_apply,
+      ModuleCat.MonoidalCategory.rightUnitor_inv_apply,
+      ModuleCat.MonoidalCategory.whiskerLeft_apply, ht, hc, CategoryTheory.id_apply]
+  have key := (TopCat.singularHomology₀Section_singularHomologyCrossPairing m c p
+    (HSpace.e : X) t).trans (_ ≫=
+      ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic (ModuleCat.of k A) p hm)
+  rw [hc', TopCat.ofHom_id, CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id,
+    NatTrans.id_app, Category.id_comp] at key
+  have ha := ConcreteCategory.congr_hom key a
+  rw [CategoryTheory.comp_apply, CategoryTheory.comp_apply,
+    ModuleCat.MonoidalCategory.rightUnitor_inv_apply,
+    ModuleCat.MonoidalCategory.whiskerLeft_apply, CategoryTheory.comp_apply, ht] at ha
+  exact ha
+
+/-- **The class of the unit is a right unit** for the Pontryagin product: `a · [e] = a`, where `[e]`
+is the class of the unit of `X` with coefficient `1`. -/
+@[simp]
+theorem pontryaginMul_singularHomology₀Section_e (p : ℕ) (a : singularHomologyModule k A X p) :
+    pontryaginMul k A X p 0 p (add_zero p) a
+      (singularHomology₀Section (ModuleCat.of k A) (X := TopCat.of X) HSpace.e (1 : A)) = a :=
+  singularHomologyCrossPairing_tmul_singularHomology₀Section_e (homotopic_lift_id_const_hmulHom X)
+    (fun x ↦ LinearMap.mul'_apply.trans (mul_one x)) p a
+
+/-- **The class of the unit is a left unit** for the Pontryagin product: `[e] · a = a`, where `[e]`
+is the class of the unit of `X` with coefficient `1`. -/
+@[simp]
+theorem singularHomology₀Section_e_pontryaginMul (p : ℕ) (a : singularHomologyModule k A X p) :
+    pontryaginMul k A X 0 p p (zero_add p)
+      (singularHomology₀Section (ModuleCat.of k A) (X := TopCat.of X) HSpace.e (1 : A)) a = a := by
+  -- exchange the factors, which replaces both multiplications by their opposites
+  let c : ModuleCat.of k A ⊗ ModuleCat.of k A ⟶ ModuleCat.of k A :=
+    ModuleCat.ofHom (LinearMap.mul' k A)
+  have key := TopCat.singularHomologyCrossPairing_braiding 0 p p (zero_add p)
+    ((β_ (TopCat.of X) (TopCat.of X)).hom ≫ hmulHom X) ((β_ _ _).hom ≫ c)
+  rw [SymmetricCategory.symmetry_assoc, SymmetricCategory.symmetry_assoc, zero_mul, pow_zero,
+    one_smul] at key
+  rw [pontryaginMul_apply, key, CategoryTheory.comp_apply,
+    ModuleCat.MonoidalCategory.braiding_hom_apply]
+  refine singularHomologyCrossPairing_tmul_singularHomology₀Section_e ?_ (fun x ↦ ?_) p a
+  · rw [CartesianMonoidalCategory.lift_braiding_hom_assoc]
+    exact homotopic_lift_const_id_hmulHom X
+  · rw [CategoryTheory.comp_apply, ModuleCat.MonoidalCategory.braiding_hom_apply]
+    exact LinearMap.mul'_apply.trans (one_mul x)
+
 section Naturality
+
+/-- **The Pontryagin product of pushed-forward classes**: for maps `f : Y ⟶ X` and `g : Z ⟶ X` into
+an H-space `X`, `f_* a · g_* b` is the image of the cross product `a × b` under the multiplication
+of the coefficients and the map `Y × Z ⟶ X`, `(y, z) ↦ f y ⋀ g z`. -/
+theorem pontryaginMul_map_map {Y Z : TopCat.{w}} (f : Y ⟶ TopCat.of X) (g : Z ⟶ TopCat.of X)
+    (p q n : ℕ) (h : p + q = n)
+    (a : ((singularHomologyFunctor (ModuleCat.{w} k) p).obj (ModuleCat.of k A)).obj Y)
+    (b : ((singularHomologyFunctor (ModuleCat.{w} k) q).obj (ModuleCat.of k A)).obj Z) :
+    pontryaginMul k A X p q n h
+        (((singularHomologyFunctor (ModuleCat.{w} k) p).obj (ModuleCat.of k A)).map f a)
+        (((singularHomologyFunctor (ModuleCat.{w} k) q).obj (ModuleCat.of k A)).map g b) =
+      ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k A)).map
+        ((f ⊗ₘ g) ≫ hmulHom X)
+        (((singularHomologyFunctor (ModuleCat.{w} k) n).map
+          (ModuleCat.ofHom (LinearMap.mul' k A))).app (Y ⊗ Z)
+            (TopCat.singularHomologyCross Y Z (ModuleCat.of k A) (ModuleCat.of k A) p q n h
+              (a ⊗ₜ[k] b))) := by
+  rw [pontryaginMul_apply, ← ModuleCat.MonoidalCategory.tensorHom_tmul,
+    ← CategoryTheory.comp_apply, TopCat.map_tensorHom_map_singularHomologyCrossPairing,
+    TopCat.singularHomologyCrossPairing_def, CategoryTheory.comp_apply, CategoryTheory.comp_apply]
 
 variable {Y : Type w} [TopologicalSpace Y] [HSpace Y]
 
@@ -112,14 +197,8 @@ theorem singularHomologyFunctor_map_pontryaginMul {f : C(X, Y)} (hf : f.IsHMap) 
         ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k A)).map
           ((TopCat.ofHom f ⊗ₘ TopCat.ofHom f) ≫ hmulHom Y) :=
     ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic _ n (homotopic_hmulHom hf)
-  have key := TopCat.map_tensorHom_map_singularHomologyCrossPairing (hmulHom Y)
-    (R := ModuleCat.of k A) (S := ModuleCat.of k A) (T := ModuleCat.of k A)
-    (ModuleCat.ofHom (LinearMap.mul' k A)) p q n h (TopCat.ofHom f) (TopCat.ofHom f)
-  rw [TopCat.singularHomologyCrossPairing_def ((TopCat.ofHom f ⊗ₘ TopCat.ofHom f) ≫ hmulHom Y),
-    ← hf', ← TopCat.singularHomologyCrossPairing_def,
-    ← TopCat.singularHomologyCrossPairing_comp_map] at key
-  rw [pontryaginMul_apply, pontryaginMul_apply, ← ModuleCat.MonoidalCategory.tensorHom_tmul,
-    ← CategoryTheory.comp_apply, ← CategoryTheory.comp_apply, key]
+  rw [pontryaginMul_map_map, ← hf', pontryaginMul_apply, TopCat.singularHomologyCrossPairing_def]
+  simp only [Functor.map_comp, CategoryTheory.comp_apply]
 
 end Naturality
 

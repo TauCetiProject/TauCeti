@@ -24,7 +24,9 @@ factors at the unit (`ContinuousMap.isHMap_prodMk_e`, `ContinuousMap.isHMap_e_pr
 
 For constructions on the category `TopCat`, `TauCeti.HSpace.hmulHom` is the multiplication of an
 H-space `X` as a morphism `X ⊗ X ⟶ X` of the cartesian monoidal structure, and
-`TauCeti.HSpace.homotopic_hmulHom` is the homotopy of an H-map in terms of it.
+`TauCeti.HSpace.homotopic_hmulHom` is the homotopy of an H-map in terms of it. The homotopies that
+make the unit of `X` a two-sided unit are `TauCeti.HSpace.homotopic_lift_id_const_hmulHom` and
+`TauCeti.HSpace.homotopic_lift_const_id_hmulHom`.
 
 No condition is imposed on the units: an H-map need not send the unit to the unit.
 
@@ -145,5 +147,25 @@ theorem homotopic_hmulHom {X Y : Type w} [TopologicalSpace X] [HSpace X] [Topolo
       (hmulHom_apply (f x.1, f x.2))
   rw [hX, hY]
   exact ContinuousMap.isHMap_iff.1 hf
+
+variable (X : Type w) [TopologicalSpace X] [HSpace X]
+
+/-- Multiplication by the unit on the right, `x ↦ x ⋀ e`, is homotopic to the identity. -/
+theorem homotopic_lift_id_const_hmulHom :
+    (CartesianMonoidalCategory.lift (𝟙 (TopCat.of X)) (TopCat.ofHom (.const X HSpace.e)) ≫
+      hmulHom X).hom.Homotopic (.id X) := by
+  have h : (CartesianMonoidalCategory.lift (𝟙 (TopCat.of X)) (TopCat.ofHom (.const X HSpace.e)) ≫
+      hmulHom X).hom = HSpace.hmul.comp ((ContinuousMap.id X).prodMk (.const X HSpace.e)) :=
+    ContinuousMap.ext fun x ↦ hmulHom_apply (x, HSpace.e)
+  exact h ▸ ⟨HSpace.hmulE.toHomotopy⟩
+
+/-- Multiplication by the unit on the left, `x ↦ e ⋀ x`, is homotopic to the identity. -/
+theorem homotopic_lift_const_id_hmulHom :
+    (CartesianMonoidalCategory.lift (TopCat.ofHom (.const X HSpace.e)) (𝟙 (TopCat.of X)) ≫
+      hmulHom X).hom.Homotopic (.id X) := by
+  have h : (CartesianMonoidalCategory.lift (TopCat.ofHom (.const X HSpace.e)) (𝟙 (TopCat.of X)) ≫
+      hmulHom X).hom = HSpace.hmul.comp ((ContinuousMap.const X HSpace.e).prodMk (.id X)) :=
+    ContinuousMap.ext fun x ↦ hmulHom_apply (HSpace.e, x)
+  exact h ▸ ⟨HSpace.eHmul.toHomotopy⟩
 
 end TauCeti.HSpace

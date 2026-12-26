@@ -18,8 +18,9 @@ primitive classes form a submodule `TauCeti.HSpace.primitiveCohomology` of `Hⁿ
 pull primitive classes back to primitive classes
 (`TauCeti.HSpace.singularCohomologyMap_mem_primitiveCohomology`).
 
-Primitive classes vanish on products in the homology of `X`; see
-`TauCeti.AlgebraicTopology.Singular.Pontryagin.Indecomposables`.
+Primitive classes vanish on products of two homology classes of positive degree
+(`TauCeti.HSpace.singularKronecker_pontryaginMul_eq_zero`, in
+`TauCeti.AlgebraicTopology.Singular.Pontryagin.Indecomposables`).
 
 ## References
 
