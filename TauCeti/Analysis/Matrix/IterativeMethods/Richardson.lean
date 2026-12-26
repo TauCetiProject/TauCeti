@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Order
+public import TauCeti.Analysis.Matrix.EnergyNorm
 import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Algebra.Ring.Commute
+import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Order
 
@@ -39,6 +42,8 @@ on the spectrum of `a`; matrices with the `ℓ²` operator norm are a special ca
   the `ℓ²` operator norm of `X (I - X) ^ ν` is at most `η₀(ν)`.
 * `Matrix.PosSemidef.posSemidef_inv_smul_and_one_sub`: if `‖A‖ ≤ Λ`, then `0 ≤ Λ⁻¹ A ≤ I`
   for positive semidefinite `A`.
+* `Matrix.PosDef.energyOpNorm_one_sub_inv_smul_pow_le_one`: if `‖A‖ ≤ Λ`, every power of
+  `I - Λ⁻¹ A` is nonexpansive in the energy norm of the positive definite matrix `A`.
 * `Matrix.PosSemidef.norm_mul_one_sub_inv_norm_smul_pow_le`: the smoothing estimate
   `‖A (I - ‖A‖⁻¹ A) ^ ν‖ ≤ η₀(ν) ‖A‖` for a positive semidefinite matrix `A`.
 
@@ -254,6 +259,17 @@ theorem Matrix.PosSemidef.posSemidef_inv_smul_and_one_sub {𝕜 n : Type*} [RCLi
     exact inv_mul_le_one_of_le₀ hΛ hΛ0
   exact ⟨hX, Matrix.le_iff.1 (by simpa only [one_smul] using
     hX.isHermitian.le_smul_one_of_l2_opNorm_le hnorm)⟩
+
+/-- For positive definite `A` and `‖A‖ ≤ Λ`, every power of the Richardson iteration matrix
+`I - Λ⁻¹ A` has energy operator norm at most `1` with respect to `A`. -/
+theorem Matrix.PosDef.energyOpNorm_one_sub_inv_smul_pow_le_one {𝕜 n : Type*} [RCLike 𝕜]
+    [Fintype n] [DecidableEq n] {A : Matrix n n 𝕜} (hA : A.PosDef) {Λ : ℝ} (hΛ : ‖A‖ ≤ Λ)
+    (m : ℕ) : Matrix.energyOpNorm A ((1 - Λ⁻¹ • A) ^ m) ≤ 1 := by
+  obtain ⟨hY, hS0⟩ := hA.posSemidef.posSemidef_inv_smul_and_one_sub hΛ
+  have hS1 : ‖1 - Λ⁻¹ • A‖ ≤ 1 :=
+    (hS0.l2_opNorm_le_iff zero_le_one).2 (by simpa only [one_smul, sub_sub_cancel] using hY)
+  rw [hA.energyOpNorm_eq_l2_opNorm_of_commute (((Commute.refl _).one_sub_smul_right _).pow_right m)]
+  exact (Matrix.l2_opNorm_pow_le _ m).trans (pow_le_one₀ (norm_nonneg _) hS1)
 
 /-- **Richardson smoothing for one matrix** (Hackbusch, Theorem 11.27): for a positive
 semidefinite matrix `A`, the `ℓ²` operator norm of `A (I - ‖A‖⁻¹ A) ^ ν` is at most

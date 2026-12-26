@@ -8,9 +8,6 @@ module
 public import TauCeti.Analysis.Matrix.EnergyNorm
 public import TauCeti.Analysis.Matrix.IterativeMethods.Galerkin
 public import TauCeti.Analysis.Matrix.IterativeMethods.Richardson
-import TauCeti.Algebra.Ring.Commute
-import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
-import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # Energy estimates for a Galerkin two-grid step
@@ -93,11 +90,7 @@ theorem IsGalerkinLevel.energyOpNorm_prol_mul_mul_inv_mul_restr_mul_le {ℓ : �
 theorem energyOpNorm_smoother_pow_le_one_richardson {ℓ : ℕ} {Λ : ℝ} (hA : (H.A ℓ).PosDef)
     (hΛ : ‖H.A ℓ‖ ≤ Λ) (hN : H.N ℓ = Λ⁻¹ • 1) (m : ℕ) :
     energyOpNorm (H.A ℓ) (H.smoother ℓ ^ m) ≤ 1 := by
-  obtain ⟨hY, hS0⟩ := hA.posSemidef.posSemidef_inv_smul_and_one_sub hΛ
-  have hS1 : ‖1 - Λ⁻¹ • H.A ℓ‖ ≤ 1 :=
-    (hS0.l2_opNorm_le_iff zero_le_one).2 (by simpa only [one_smul, sub_sub_cancel] using hY)
-  rw [H.smoother_eq_one_sub_smul hN,
-    hA.energyOpNorm_eq_l2_opNorm_of_commute (((Commute.refl _).one_sub_smul_right _).pow_right m)]
-  exact (l2_opNorm_pow_le _ m).trans (pow_le_one₀ (norm_nonneg _) hS1)
+  rw [H.smoother_eq_one_sub_smul hN]
+  exact hA.energyOpNorm_one_sub_inv_smul_pow_le_one hΛ m
 
 end TauCeti.LevelHierarchy
