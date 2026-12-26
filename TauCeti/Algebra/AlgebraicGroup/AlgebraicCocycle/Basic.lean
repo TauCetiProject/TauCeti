@@ -219,6 +219,7 @@ theorem map_id : (map (BialgHom.id k H) : AlgebraicCocycle S H → _) = id := by
   refine funext fun b ↦ AlgebraicCocycle.ext ?_ (CrossedCocycle.ext fun w ↦ by simp)
   rw [newtonPoint_map, TauCeti.Bialgebra.TensorProduct.map_id, BialgHom.comp_id, id_eq]
 
+@[simp]
 theorem map_comp {H'' : Type*} [CommSemiring H''] [HopfAlgebra k H''] (φ : H' →ₐc[k] H)
     (ψ : H'' →ₐc[k] H') (b : AlgebraicCocycle S H) : b.map (φ.comp ψ) = (b.map φ).map ψ := by
   refine AlgebraicCocycle.ext ?_ (CrossedCocycle.ext fun w ↦ by simp [GaloisPoints.map_comp])
@@ -297,6 +298,7 @@ theorem map_one (φ : H' →ₐc[k] H) : (1 : AlgebraicCocycle S H).map φ = 1 :
   AlgebraicCocycle.ext (by simp) (CrossedCocycle.ext fun w ↦ by simp)
 
 /-- Functoriality commutes with inflation. -/
+@[simp]
 theorem map_inflate (φ : H' →ₐc[k] H) : (inflate S c).map φ =
     inflate S (c.map (GaloisPoints.map L φ).toMonoidHom
       fun σ g ↦ GaloisPoints.map_smul φ σ g) :=

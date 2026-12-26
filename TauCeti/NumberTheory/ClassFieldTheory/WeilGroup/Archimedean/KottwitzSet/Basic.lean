@@ -135,7 +135,8 @@ noncomputable def algebraicCocycleOfJ : AlgebraicCocycle groupExtension H :=
           rw [sq]
           ext1
           · simpa using hJ
-          · exact AlgEquiv.ext Complex.conj_conj)
+          · ext z
+            simp)
         fun z ↦ by
           ext1
           · simpa using mul_conj_smul_ofCocharacter ν J hν z

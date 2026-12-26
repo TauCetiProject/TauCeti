@@ -71,9 +71,10 @@ theorem ofCocharacter_trivialCocharacter (z : Lˣ) :
 /-- **The Galois action on the values of a cocharacter**: `σ(ν(z)) = (σν)(σ z)`. -/
 theorem smul_ofCocharacter (σ : L ≃ₐ[k] L) (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) (z : Lˣ) :
     σ • ofCocharacter ν z = ofCocharacter (ν.scalarConjCocharacter σ) (σ • z) := by
+  have hz : Units.map σ.toAlgHom.toMonoidHom z = σ • z := Units.ext (by simp)
   rw [ofCocharacter_apply, baseChangeEquiv_symm_apply, smul_equiv, ofCocharacter_apply,
-    baseChangeEquiv_symm_apply, AlgEquiv.smul_units_def]
-  exact congrArg _ (BialgHom.mapValue_baseChangePointsMulEquiv_symm_pointsHom σ ν (fun _ ↦ rfl) z)
+    baseChangeEquiv_symm_apply,
+    BialgHom.mapValue_baseChangePointsMulEquiv_symm_pointsHom σ ν (fun _ ↦ by simp), hz]
 
 /-- A homomorphism `f : G → G'` over `k` carries the values of `ν` to those of `f ∘ ν`. -/
 @[simp]
@@ -172,6 +173,7 @@ theorem mapCocharacterQuotient_id :
   rw [mapCocharacterQuotient_mk, TauCeti.Bialgebra.TensorProduct.map_id, BialgHom.comp_id, id_eq]
 
 /-- The map on conjugacy classes of cocharacters respects composition of homomorphisms. -/
+@[simp]
 theorem mapCocharacterQuotient_comp {H'' : Type*} [CommSemiring H''] [HopfAlgebra k H'']
     (φ : H' →ₐc[k] H) (ψ : H'' →ₐc[k] H')
     (q : MulAction.orbitRel.Quotient (GaloisPoints k H L)

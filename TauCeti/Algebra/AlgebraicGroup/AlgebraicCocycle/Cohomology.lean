@@ -126,6 +126,7 @@ theorem map_id : (map (BialgHom.id k H) : AlgebraicH1 S H → _) = id := by
   refine mk_surjective.injective_comp_right (funext fun b ↦ ?_)
   simp
 
+@[simp]
 theorem map_comp {H'' : Type*} [CommSemiring H''] [HopfAlgebra k H''] (φ : H' →ₐc[k] H)
     (ψ : H'' →ₐc[k] H') (x : AlgebraicH1 S H) : map (φ.comp ψ) x = map ψ (map φ x) := by
   obtain ⟨b, rfl⟩ := mk_surjective x
@@ -154,6 +155,7 @@ theorem newtonPoint_one :
 
 /-- **The Newton map is natural in `G`**: a homomorphism `f : G → G'` over `k` carries the Newton
 point of a class to that of its image. -/
+@[simp]
 theorem newtonPoint_map (φ : H' →ₐc[k] H) (x : AlgebraicH1 S H) :
     newtonPoint (map φ x) = mapCocharacterQuotient φ (newtonPoint x) := by
   obtain ⟨b, rfl⟩ := mk_surjective x
@@ -308,6 +310,7 @@ theorem mem_range_ofNonabelianH1_iff [DiscreteTopology (L ≃ₐ[k] L)] {x : Alg
       Equiv.symm_apply_apply]
 
 /-- Functoriality in `G` is compatible with the map from Galois cohomology. -/
+@[simp]
 theorem map_ofNonabelianH1 (φ : H' →ₐc[k] H)
     (x : NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k H L)) :
     map φ (ofNonabelianH1 x : AlgebraicH1 S H) = ofNonabelianH1
