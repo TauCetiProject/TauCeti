@@ -7,8 +7,13 @@ module
 
 public import Mathlib.RingTheory.Etale.Finite
 
+import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+
 /-!
-# Base change of finite étale algebras
+# Projectivity and base change of finite étale algebras
+
+A finite étale algebra is a projective module (`Algebra.Etale.projective_of_finite`, and
+`CommAlgCat.FiniteEtale.projective` for the objects of `CommAlgCat.FiniteEtale`).
 
 Functoriality of `CommAlgCat.FiniteEtale.baseChange`: in a scalar tower `R → S → T`, composing base
 change from `R` to `S` with base change from `S` to `T` is naturally isomorphic to base change from
@@ -23,7 +28,18 @@ open CategoryTheory
 
 universe u v
 
+/-- A finite étale algebra is a projective module. -/
+theorem Algebra.Etale.projective_of_finite (S A : Type*) [CommRing S] [CommRing A] [Algebra S A]
+    [Module.Finite S A] [Algebra.Etale S A] : Module.Projective S A :=
+  have := Module.FinitePresentation.of_finite_of_finitePresentation S A
+  Module.Flat.projective_of_finitePresentation
+
 namespace CommAlgCat.FiniteEtale
+
+/-- Each object of the category of finite étale `S`-algebras is a projective `S`-module. -/
+instance projective {S : Type u} [CommRing S] (A : FiniteEtale.{v} S) :
+    Module.Projective S A.obj :=
+  Algebra.Etale.projective_of_finite S A.obj
 
 section Tower
 
