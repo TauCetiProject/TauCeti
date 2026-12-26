@@ -31,6 +31,8 @@ isomorphic to the limit object `E^{p+q}(⊥ ≤ q ≤ q + 1 ≤ ⊤)` as soon as
   a stage in degree `m`.
 * `CochainComplex.isZero_spectralObject_H_of_eq`: the vanishing of `H^m(a ≤ b)` when the pieces
   at `a` and `b` agree.
+* `CochainComplex.isZero_spectralSequence_page_X_of_eq`: the vanishing of the object at `(p, q)` of
+  every page when `F_{q+1} = F_q`.
 * `CochainComplex.filtrationSpectralSequencePageXIsoEInfty`: identification of the page objects
   with `EInfty` under the two vanishing conditions; it is the epimorphism
   `spectralSequencePageXToEInfty` (`CochainComplex.filtrationSpectralSequencePageXIsoEInfty_hom`).
@@ -83,6 +85,15 @@ lemma isZero_spectralObject_H_of_eq {a b : EInt} (f : a ⟶ b)
   exact IsZero.of_iso
     (HomologicalComplex.acyclic_of_isZero _ (isZero_cokernel_of_epi _) m).isZero_homology
     (spectralObjectHIsoCokernel _ f m)
+
+/-- **A constant step contributes nothing to the spectral sequence of a filtered complex.** If
+`F_{q+1} = F_q`, the object at `(p, q)` of every page vanishes. -/
+theorem isZero_spectralSequence_page_X_of_eq (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ)
+    (h : F (pq.2 + 1) = F pq.2) :
+    IsZero (((spectralSequence (filtrationFunctor F hF)).page r).X pq) :=
+  (spectralObject (filtrationFunctor F hF)).isZero_spectralSequence_page_X_of_isZero_H'
+    Abelian.SpectralObject.coreE₂Cohomological r hr pq
+    (isZero_spectralObject_H_of_eq F hF _ (by simpa using h.symm) _)
 
 /-- `H^m(⊥ ≤ a)` vanishes for the spectral object of a filtration when `H^m(F_a)` does. -/
 lemma isZero_spectralObject_H_bot (a m : ℤ)
