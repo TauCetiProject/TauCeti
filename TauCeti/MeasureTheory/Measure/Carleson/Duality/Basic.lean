@@ -36,8 +36,8 @@ and the integrals over the layers are summed.
 
 ## Main result
 
-* `TauCeti.IsDoubling.lintegral_enorm_mul_enorm_le_carlesonNorm_mul_lintegral_areaFunctional`: the
-  duality inequality.
+* `TauCeti.IsDoubling.lintegral_enorm_mul_enorm_le_carlesonNorm_rpow_mul_lintegral_areaFunctional`:
+  the duality inequality.
 
 ## References
 
@@ -108,7 +108,7 @@ doubling measure with constant `D` on a space with measurable open sets, and let
 of `‖F ·‖ₑ * ‖G ·‖ₑ` is at most `16 * D³ * ‖ν_G‖_C^(1/2)` times the integral of the area functional
 of `F` of aperture `1`, where `‖ν_G‖_C` is the Carleson norm of the measure
 `μ.squareFunctionMeasure G` with density `‖G ·‖ₑ²`. -/
-theorem lintegral_enorm_mul_enorm_le_carlesonNorm_mul_lintegral_areaFunctional
+theorem lintegral_enorm_mul_enorm_le_carlesonNorm_rpow_mul_lintegral_areaFunctional
     (hD : IsDoubling μ D) {F : X × ℝ → E} {G : X × ℝ → E'}
     (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure)
     (hG : AEMeasurable (fun p => ‖G p‖ₑ) μ.upperHalfSpaceMeasure) :
