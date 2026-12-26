@@ -95,8 +95,8 @@ theorem paradoxical_univ_of_not_amenable [TopologicalSpace G] [IsTopologicalGrou
 
 /-- **Tarski's alternative**: a discrete group is amenable exactly when it is not paradoxical for
 its left regular action. -/
-theorem amenable_iff_not_paradoxical_univ [TopologicalSpace G] [IsTopologicalGroup G]
-    [DiscreteTopology G] : Amenable G ↔ ¬Paradoxical G (univ : Set G) :=
+theorem amenable_iff_not_paradoxical_univ [TopologicalSpace G] [DiscreteTopology G] :
+    Amenable G ↔ ¬Paradoxical G (univ : Set G) :=
   amenable_iff_hasFoelnerSets.trans hasFoelnerSets_iff_not_paradoxical_univ
 
 end TauCeti
