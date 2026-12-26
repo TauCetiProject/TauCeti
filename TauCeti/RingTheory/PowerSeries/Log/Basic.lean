@@ -344,31 +344,30 @@ theorem logOf_prod {ι : Type*} {s : Finset ι} {f : ι → A⟦X⟧}
 constant coefficient one. -/
 theorem logOf_pow {f : A⟦X⟧} (hf : constantCoeff f = 1) (n : ℕ) :
     logOf (f ^ n) = n • logOf f := by
-  simpa using logOf_prod (s := Finset.range n) (f := fun _ ↦ f) fun _ _ ↦ hf
+  rw [constantCoeff_eq] at hf
+  rw [logOf_eq_mvPowerSeries_logOf, logOf_eq_mvPowerSeries_logOf, MvPowerSeries.logOf_pow hf]
 
 /-- The formal logarithm commutes with rescaling when the constant coefficient is one. -/
 theorem logOf_rescale (q : A) {f : A⟦X⟧} (hf : constantCoeff f = 1) :
     logOf (rescale q f) = rescale q (logOf f) := by
-  have hsub1 : HasSubst (f - 1) := HasSubst.sub_one hf
-  have hsub2 : HasSubst (q • X : A⟦X⟧) := HasSubst.of_constantCoeff_zero' (by simp)
-  rw [logOf_eq, logOf_eq, rescale_eq_subst, rescale_eq_subst,
-    ← (by rw [subst_sub hsub2, subst_one] :
-      subst (q • X : A⟦X⟧) (f - 1) = subst (q • X : A⟦X⟧) f - 1),
-    subst_comp_subst_apply hsub1 hsub2]
+  rw [constantCoeff_eq] at hf
+  rw [logOf_eq_mvPowerSeries_logOf, logOf_eq_mvPowerSeries_logOf, rescale_eq, rescale_eq,
+    MvPowerSeries.logOf_rescale _ hf]
 
 /-- The formal logarithm commutes with expansion when the constant coefficient is one. -/
 theorem logOf_expand (p : ℕ) (hp : p ≠ 0) {f : A⟦X⟧} (hf : constantCoeff f = 1) :
     logOf (expand p hp f) = expand p hp (logOf f) := by
-  have hsub : HasSubst (f - 1) := HasSubst.sub_one hf
-  rw [logOf_eq, logOf_eq, ← (by rw [map_sub, map_one] : expand p hp (f - 1) = expand p hp f - 1)]
-  exact (PowerSeries.expand_subst p hp hsub (log A)).symm
+  rw [constantCoeff_eq] at hf
+  rw [logOf_eq_mvPowerSeries_logOf, logOf_eq_mvPowerSeries_logOf, expand,
+    MvPowerSeries.logOf_expand p hp hf]
 
 /-- The formal logarithm commutes with substitution of a substitutable series `g` (for instance
 one without constant term): `log (f (g)) = (log f) (g)` when `f` has constant coefficient one. -/
 theorem logOf_subst {f g : A⟦X⟧} (hf : constantCoeff f = 1) (hg : HasSubst g) :
     logOf (f.subst g) = (logOf f).subst g := by
-  rw [logOf_eq, logOf_eq, subst_comp_subst_apply (HasSubst.sub_one hf) hg, subst_sub hg,
-    subst_one]
+  rw [constantCoeff_eq] at hf
+  rw [logOf_eq_mvPowerSeries_logOf, logOf_eq_mvPowerSeries_logOf, subst, subst,
+    MvPowerSeries.logOf_subst hg.const hf]
 
 /-- The formal logarithm commutes with ring homomorphisms between `ℚ`-algebras, on power series
 with constant coefficient one. -/

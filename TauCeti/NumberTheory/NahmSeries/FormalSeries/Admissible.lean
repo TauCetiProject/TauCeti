@@ -211,8 +211,8 @@ theorem geom_sum_mul_plethysticCoeff_formalNahmSeries [DecidableEq ι] (hA : A.I
   have hF := constantCoeff_formalNahmSeries A q
   -- Take plethystic logarithms in `R_{e_j} F_A = σ_j F_A`.
   have h := congrArg (fun F ↦ coeff n (plethysticLog ψ F))
-    (nahmShiftRatio_mul_formalNahmSeries hA (fun n ↦ isUnit_one_sub_pow_of_map_eq_pow ψ hψ hq
-      n.succ_pos) (Pi.single j 1))
+    (nahmShiftRatio_mul_formalNahmSeries hA (fun n ↦ by
+      simpa [hψ] using hq.map (ψ n.succPNat)) (Pi.single j 1))
   simp only [plethysticLog_mul ψ (constantCoeff_nahmShiftRatio hA q (Pi.single j 1)) hF,
     plethysticLog_torusScale ψ hψ _ hF, map_add, coeff_torusScale_single] at h
   rw [plethysticCoeff_def, ← mul_assoc, geom_sum_mul]
@@ -240,7 +240,7 @@ theorem isPlethysticAdmissible_formalNahmSeries (hA : A.IsSymm)
   refine ⟨p, ?_⟩
   have hu : IsUnit (∑ i ∈ range (n j), (q : R) ^ i) :=
     isUnit_of_dvd_unit ⟨1 - (q : R), (geom_sum_mul_neg _ _).symm⟩
-      (isUnit_one_sub_pow_of_map_eq_pow ψ hψ hq (Nat.pos_of_ne_zero hj))
+      (by simpa [hψ, PNat.toPNat'_coe (Nat.pos_of_ne_zero hj)] using hq.map (ψ (n j).toPNat'))
   refine hu.mul_left_cancel ?_
   rw [geom_sum_mul_plethysticCoeff_formalNahmSeries hA hψ hq]
   -- The plethystic logarithm of `R_{e_j}(t, q)` is the value of the generic one at `q`.

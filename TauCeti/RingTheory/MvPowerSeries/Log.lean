@@ -31,7 +31,8 @@ and the series without constant term, and it turns products into sums.
 
 * `MvPowerSeries.subst_exp_logOf`, `MvPowerSeries.logOf_subst_exp`: `exp (log f) = f` and
   `log (exp g) = g`.
-* `MvPowerSeries.logOf_mul`, `MvPowerSeries.logOf_prod`: the logarithm turns products into sums.
+* `MvPowerSeries.logOf_mul`, `MvPowerSeries.logOf_prod`, `MvPowerSeries.logOf_pow`: the logarithm
+  turns products into sums and powers into multiples.
 * `MvPowerSeries.map_logOf`, `MvPowerSeries.logOf_subst`, `MvPowerSeries.logOf_expand`,
   `MvPowerSeries.logOf_rescale`: the logarithm commutes with coefficient homomorphisms and with
   substitutions.
@@ -106,6 +107,11 @@ theorem logOf_prod {ι : Type*} {s : Finset ι} {f : ι → MvPowerSeries σ A}
     rw [Finset.prod_insert ha, Finset.sum_insert ha, logOf_mul (hf a (Finset.mem_insert_self a s))
       (by rw [map_prod]; exact Finset.prod_eq_one hs), ih hs]
 
+/-- The formal logarithm turns powers into multiples. -/
+theorem logOf_pow {f : MvPowerSeries σ A} (hf : constantCoeff f = 1) (n : ℕ) :
+    logOf (f ^ n) = n • logOf f := by
+  simpa using logOf_prod (s := Finset.range n) (f := fun _ ↦ f) fun _ _ ↦ hf
+
 /-! ### Naturality -/
 
 /-- The formal logarithm commutes with coefficient homomorphisms. -/
@@ -132,13 +138,19 @@ theorem logOf_rescale (c : σ → A) {f : MvPowerSeries σ A} (hf : constantCoef
 
 /-! ### Coefficients -/
 
+/-- For `k ≠ 0` the series `1 - c t ^ k` has constant coefficient `1`. -/
+theorem constantCoeff_one_sub_monomial {R : Type*} [Ring R] {k : σ →₀ ℕ} (hk : k ≠ 0) (c : R) :
+    constantCoeff (1 - monomial k c) = 1 := by
+  rw [map_sub, constantCoeff_one, ← coeff_zero_eq_constantCoeff_apply, coeff_monomial_ne hk.symm,
+    sub_zero]
+
 /-- The logarithm of `1 - c t ^ k` is `-∑ c ^ r t ^ (r k) / r`. The terms with `r > |n|` do not
 contribute to the coefficient of `t ^ n`. -/
 theorem coeff_logOf_one_sub_monomial {k : σ →₀ ℕ} (hk : k ≠ 0) (c : A) (n : σ →₀ ℕ) :
     coeff n (logOf (1 - monomial k c)) =
       -∑ r ∈ Finset.range (n.degree + 1), (r : ℚ)⁻¹ • coeff n (monomial (r • k) (c ^ r)) := by
   have hc : constantCoeff (-monomial k c) = 0 := by
-    rw [map_neg, ← coeff_zero_eq_constantCoeff_apply, coeff_monomial_ne hk.symm, neg_zero]
+    simpa using constantCoeff_one_sub_monomial hk c
   rw [logOf, sub_sub_cancel_left, PowerSeries.coeff_subst_eq_sum_range_degree hc,
     ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun r _ ↦ ?_

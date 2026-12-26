@@ -90,11 +90,11 @@ theorem expandMonoidHom_genericUnit (n : ℕ+) :
 @[simp]
 theorem eval₂_expandMonoidHom (f : R →+* S) (u : Sˣ) (n : ℕ+) (p : R[T;T⁻¹]) :
     eval₂ f u (expandMonoidHom R n p) = eval₂ f (u ^ (n : ℕ)) p := by
-  induction p using LaurentPolynomial.induction_on' with
-  | add p q hp hq => rw [map_add, map_add, map_add, hp, hq]
-  | C_mul_T m a =>
-    rw [map_mul, expandMonoidHom_C, expandMonoidHom_T, eval₂_C_mul_T, eval₂_C_mul_T, mul_comm m,
-      zpow_mul, zpow_natCast]
+  let := f.toAlgebra
+  have h := DFunLike.congr_fun
+    (TauCeti.laurentEval_comp_mapDomainAlgHom_mulRight (R := R) u (n : ℤ)) p
+  rwa [AlgHom.comp_apply, ← expandMonoidHom_apply, TauCeti.laurentEval_eq_eval₂,
+    TauCeti.laurentEval_eq_eval₂, zpow_natCast, RingHom.algebraMap_toAlgebra] at h
 
 end Expand
 

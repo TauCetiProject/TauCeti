@@ -33,9 +33,14 @@ of the expansion of `F` as a product of Pochhammer symbols `(q ^ i t ^ n; q)_∞
 
 * `MvPowerSeries.plethysticCoeff_eq_iff`: the characterization of the family `L_n` by the displayed
   expansion of `log F`.
-* `MvPowerSeries.plethysticCoeff_mul`, `MvPowerSeries.plethysticCoeff_torusScale`: products give
-  sums, and the `q`-shift by `a` multiplies `L_n` by `q ^ ⟨a, n⟩`.
-* `MvPowerSeries.IsPlethysticAdmissible.mul`, `MvPowerSeries.IsPlethysticAdmissible.of_mul_eq_one`,
+* `MvPowerSeries.plethysticCoeff_inj`: the family `L_n` determines `F`.
+* `MvPowerSeries.plethysticCoeff_mul`, `MvPowerSeries.plethysticCoeff_prod`,
+  `MvPowerSeries.plethysticCoeff_torusScale`: products give sums, and the `q`-shift by `a`
+  multiplies `L_n` by `q ^ ⟨a, n⟩`.
+* `MvPowerSeries.plethysticCoeff_one_sub_monomial`, `MvPowerSeries.plethysticCoeff_eq_mul_coeff`:
+  the values at `1 - c t ^ k`, and the lowest terms.
+* `MvPowerSeries.IsPlethysticAdmissible.mul`, `MvPowerSeries.IsPlethysticAdmissible.prod`,
+  `MvPowerSeries.IsPlethysticAdmissible.of_mul_eq_one`,
   `MvPowerSeries.IsPlethysticAdmissible.torusScale`: closure under products, inverses and shifts.
 * `MvPowerSeries.isPlethysticAdmissible_of_coeff_mem`: a series with constant coefficient `1` and
   coefficients in `ℤ[q, q⁻¹]` is admissible.
@@ -82,6 +87,12 @@ theorem plethysticCoeff_mul (q : R) {F G : MvPowerSeries σ R} (hF : constantCoe
   rw [plethysticCoeff, plethysticLog_mul ψ hF hG, map_add, mul_add, plethysticCoeff,
     plethysticCoeff]
 
+/-- The plethystic coefficients of a finite product are the sums of those of the factors. -/
+theorem plethysticCoeff_prod (q : R) {ι : Type*} {s : Finset ι} {F : ι → MvPowerSeries σ R}
+    (hF : ∀ i ∈ s, constantCoeff (F i) = 1) (n : σ →₀ ℕ) :
+    plethysticCoeff ψ q (∏ i ∈ s, F i) n = ∑ i ∈ s, plethysticCoeff ψ q (F i) n := by
+  simp only [plethysticCoeff, plethysticLog_prod ψ hF, map_sum, mul_sum]
+
 /-- The plethystic coefficients of the inverse are the negatives of those of the series. -/
 theorem plethysticCoeff_eq_neg_of_mul_eq_one (q : R) {F G : MvPowerSeries σ R}
     (hF : constantCoeff F = 1) (h : F * G = 1) (n : σ →₀ ℕ) :
@@ -105,6 +116,30 @@ theorem map_plethysticCoeff {ψ' : ℕ+ →* (S →+* S)} {φ : R →+* S}
     φ (plethysticCoeff ψ q F n) = plethysticCoeff ψ' (φ q) (map φ F) n := by
   rw [plethysticCoeff, plethysticCoeff, ← map_plethysticLog hφ hF, coeff_map, map_mul, map_sub,
     map_one]
+
+/-- If `ψ_r c = c ^ r` for all `r`, then the only nonzero plethystic coefficient of `1 - c t ^ k` is
+`L_k = (1 - q) c`. -/
+theorem plethysticCoeff_one_sub_monomial (q : R) {k : σ →₀ ℕ} (hk : k ≠ 0) {c : R}
+    (hc : ∀ r : ℕ+, ψ r c = c ^ (r : ℕ)) (n : σ →₀ ℕ) :
+    plethysticCoeff ψ q (1 - monomial k c) n = (1 - q) * coeff n (monomial k c) := by
+  rw [plethysticCoeff, plethysticLog_one_sub_monomial ψ hk hc, map_neg, mul_neg, ← neg_mul, neg_sub]
+
+/-- **Lowest terms.** If `q - 1` is a unit and the plethystic coefficients of `F` below `n` vanish,
+then `L_n = (q - 1) [t ^ n] F`. -/
+theorem plethysticCoeff_eq_mul_coeff {q : R} (hq : IsUnit (q - 1)) {F : MvPowerSeries σ R}
+    (hF : constantCoeff F = 1) {n : σ →₀ ℕ} (hn : n ≠ 0)
+    (h : ∀ k < n, plethysticCoeff ψ q F k = 0) :
+    plethysticCoeff ψ q F n = (q - 1) * coeff n F := by
+  rw [plethysticCoeff, coeff_plethysticLog_eq_coeff ψ hF hn fun k hk ↦
+    hq.mul_right_eq_zero.1 (h k hk)]
+
+/-- If `q - 1` is a unit, then a power series with constant coefficient `1` is determined by its
+plethystic coefficients. -/
+theorem plethysticCoeff_inj {q : R} (hq : IsUnit (q - 1)) {F G : MvPowerSeries σ R}
+    (hF : constantCoeff F = 1) (hG : constantCoeff G = 1) :
+    plethysticCoeff ψ q F = plethysticCoeff ψ q G ↔ F = G := by
+  rw [← plethysticLog_inj ψ hF hG, funext_iff, MvPowerSeries.ext_iff]
+  exact forall_congr' fun n ↦ hq.mul_right_inj
 
 /-- **Characterization of the plethystic coefficients.** If `q - 1` is a unit and `ψ_r q = q ^ r`,
 then the plethystic coefficients of `F`, collected in the power series `L = ∑ L_n t ^ n`, are the
@@ -130,8 +165,7 @@ theorem plethysticCoeff_eq_iff {q : R} (hq1 : IsUnit (q - 1))
   refine and_congr_right fun _ ↦ forall_congr' fun n ↦ ?_
   rw [eq_comm, coeff_adamsSum_zeta]
   refine Eq.congr_right (sum_congr rfl fun r hr ↦ ?_)
-  rw [map_mul, ← monomial_zero_eq_C_apply, adamsExpand_monomial, smul_zero,
-    monomial_zero_eq_C_apply, coeff_C_mul, hinv (Nat.pos_of_mem_divisors hr)]
+  rw [map_mul, adamsExpand_C, coeff_C_mul, hinv (Nat.pos_of_mem_divisors hr)]
 
 /-! ### Admissibility -/
 
@@ -162,6 +196,12 @@ theorem mul (hF : IsPlethysticAdmissible ψ q F) (hG : IsPlethysticAdmissible ψ
   plethysticCoeff_mem n := by
     rw [plethysticCoeff_mul ψ _ hF.constantCoeff_eq_one hG.constantCoeff_eq_one]
     exact add_mem (hF.plethysticCoeff_mem n) (hG.plethysticCoeff_mem n)
+
+/-- Finite products of admissible series are admissible. -/
+theorem prod {ι : Type*} {s : Finset ι} {F : ι → MvPowerSeries σ R}
+    (hF : ∀ i ∈ s, IsPlethysticAdmissible ψ q (F i)) :
+    IsPlethysticAdmissible ψ q (∏ i ∈ s, F i) :=
+  prod_induction _ _ (fun _ _ ↦ mul) one hF
 
 /-- Inverses of admissible series are admissible. -/
 theorem of_mul_eq_one (hF : IsPlethysticAdmissible ψ q F) (h : F * G = 1) :

@@ -6,18 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
+public import TauCeti.RingTheory.MvPowerSeries.AdamsExpand
 public import TauCeti.RingTheory.MvPowerSeries.Log
 public import TauCeti.RingTheory.MvPowerSeries.TorusScale
 import Mathlib.Algebra.BigOperators.Field
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Data.PNat.Basic
+import TauCeti.NumberTheory.Divisors
 
 /-!
 # The plethystic logarithm of a multivariate power series
 
 Let `R` be a commutative `ℚ`-algebra with an action `ψ : ℕ+ →* (R →+* R)` of the multiplicative
 monoid of positive integers by ring endomorphisms. Extend `ψ_r` to power series over `R` by
-`t i ↦ t i ^ r`. The *plethystic logarithm* of a series `F` with constant coefficient `1` is
+`t i ↦ t i ^ r` (`MvPowerSeries.adamsExpand`). The *plethystic logarithm* of a series `F` with
+constant coefficient `1` is
 
 `Log F = ∑ (r ≥ 1), μ(r) / r * ψ_r (log F)`,
 
@@ -31,22 +34,19 @@ compose by Dirichlet convolution of the weights. So Möbius inversion of the log
 identity `μ * ζ = 1` in the ring of arithmetic functions.
 
 The file `TauCeti.RingTheory.QCalculus.Plethystic.Basic` studies the plethystic exponential in one
-variable `t`, over formal Laurent series in `q`.
+variable `t`, over formal Laurent series in `q`. Its sum `PowerSeries.plethysticLogSum` is the case
+`w = 1` of the weighted sums here.
 `TauCeti.CompletedSymmetricFunction.plethysticLog` is the plethystic logarithm on the completion of
 a graded ring with a pre-λ structure, defined as the inverse of the plethystic exponential. Here
 only the ring endomorphisms `ψ_r` are given, and there can be infinitely many variables.
 
 ## Main definitions
 
-* `MvPowerSeries.adamsExpand ψ`: the action of `ℕ+` on power series, by `ψ_r` on the coefficients
-  and `t i ↦ t i ^ r`.
 * `MvPowerSeries.adamsSum ψ w`: the additive map `f ↦ ∑ (r ≥ 1), w(r) / r * ψ_r f`.
 * `MvPowerSeries.plethysticLog ψ F`: the plethystic logarithm.
 
 ## Main results
 
-* `TauCeti.isUnit_one_sub_pow_of_map_eq_pow`: if `ψ_r q = q ^ r` for all `r` and `1 - q` is a unit,
-  then so is `1 - q ^ n` for `n > 0`.
 * `MvPowerSeries.adamsSum_adamsSum`: composition is Dirichlet convolution of the weights.
 * `MvPowerSeries.plethysticLog_eq_iff`: the characterization by
   `log F = ∑ (r ≥ 1), ψ_r (Log F) / r`.
@@ -68,108 +68,45 @@ open Finset
 open ArithmeticFunction hiding map_zero
 open scoped ArithmeticFunction.Moebius ArithmeticFunction.zeta
 
-/-- If `ψ_r q = q ^ r` for all `r` and `1 - q` is a unit, then `1 - q ^ n` is a unit for every
-`n > 0`. -/
-theorem TauCeti.isUnit_one_sub_pow_of_map_eq_pow {R : Type*} [CommRing R] (ψ : ℕ+ →* (R →+* R))
-    {q : R} (hq : ∀ r : ℕ+, ψ r q = q ^ (r : ℕ)) (hq1 : IsUnit (1 - q)) {n : ℕ} (hn : 0 < n) :
-    IsUnit (1 - q ^ n) := by
-  simpa [hq, PNat.toPNat'_coe hn] using hq1.map (ψ n.toPNat')
-
 namespace MvPowerSeries
 
 variable {σ R S : Type*} [CommRing R] [CommRing S]
 
-section Adams
-
-variable (ψ : ℕ+ →* (R →+* R))
-
-/-- The action of the positive integers on power series: `r` acts on the coefficients by `ψ_r` and
-replaces every variable by its `r`-th power. -/
-noncomputable def adamsExpand : ℕ+ →* (MvPowerSeries σ R →+* MvPowerSeries σ R) where
-  toFun r := ((expand (r : ℕ) r.ne_zero : MvPowerSeries σ R →ₐ[R] MvPowerSeries σ R) :
-    MvPowerSeries σ R →+* MvPowerSeries σ R).comp (map (ψ r))
-  map_one' := by ext; simp
-  map_mul' r s := by
-    refine RingHom.ext fun f ↦ ?_
-    simp only [RingHom.comp_apply, RingHom.coe_coe, map_mul, RingHom.mul_def, map_expand,
-      PNat.mul_coe, map_comp]
-    exact expand_mul _ r.ne_zero _ s.ne_zero _
-
-theorem adamsExpand_apply (r : ℕ+) (f : MvPowerSeries σ R) :
-    adamsExpand ψ r f = expand (r : ℕ) r.ne_zero (map (ψ r) f) :=
-  (rfl)
-
-@[simp]
-theorem coeff_adamsExpand_nsmul (r : ℕ+) (f : MvPowerSeries σ R) (n : σ →₀ ℕ) :
-    coeff ((r : ℕ) • n) (adamsExpand ψ r f) = ψ r (coeff n f) := by
-  rw [adamsExpand_apply, coeff_expand_smul, coeff_map]
-
-/-- The coefficients of `ψ_r f` vanish away from the multiples of `r`. -/
-theorem coeff_adamsExpand_eq_zero {r : ℕ+} {n : σ →₀ ℕ} (h : ∀ k, (r : ℕ) • k ≠ n)
-    (f : MvPowerSeries σ R) : coeff n (adamsExpand ψ r f) = 0 := by
-  by_contra hne
-  obtain ⟨k, _, hk⟩ := support_expand_subset _ r.ne_zero _ hne
-  exact h k hk
-
-/-- Either `n` is a multiple `r k`, and `coeff_adamsExpand_nsmul` computes the coefficient of
-`ψ_r f` at `t ^ n`, or this coefficient vanishes for every `f`. -/
-theorem exists_nsmul_eq_or_coeff_adamsExpand_eq_zero (r : ℕ+) (n : σ →₀ ℕ) :
-    (∃ k, (r : ℕ) • k = n) ∨ ∀ f : MvPowerSeries σ R, coeff n (adamsExpand ψ r f) = 0 :=
-  or_iff_not_imp_left.2 fun h ↦ coeff_adamsExpand_eq_zero ψ (not_exists.1 h)
-
-/-- The case distinction `exists_nsmul_eq_or_coeff_adamsExpand_eq_zero` for `r > 1` and `n ≠ 0`,
-where `n = r k` implies `k < n`. -/
-theorem exists_lt_nsmul_eq_or_coeff_adamsExpand_eq_zero {r : ℕ+} (hr : 1 < (r : ℕ)) {n : σ →₀ ℕ}
-    (hn : n ≠ 0) :
-    (∃ k < n, (r : ℕ) • k = n) ∨ ∀ f : MvPowerSeries σ R, coeff n (adamsExpand ψ r f) = 0 := by
-  refine (exists_nsmul_eq_or_coeff_adamsExpand_eq_zero ψ r n).imp_left ?_
-  rintro ⟨k, rfl⟩
-  exact ⟨k, lt_smul_of_one_lt_left (pos_iff_ne_zero.2 (right_ne_zero_of_smul hn)) hr, rfl⟩
-
-@[simp]
-theorem constantCoeff_adamsExpand (r : ℕ+) (f : MvPowerSeries σ R) :
-    constantCoeff (adamsExpand ψ r f) = ψ r (constantCoeff f) := by
-  rw [adamsExpand_apply, constantCoeff_expand, constantCoeff_map]
-
-@[simp]
-theorem adamsExpand_monomial (r : ℕ+) (n : σ →₀ ℕ) (c : R) :
-    adamsExpand ψ r (monomial n c) = monomial ((r : ℕ) • n) (ψ r c) := by
-  rw [adamsExpand_apply, map_monomial, expand_monomial]
-
-variable {ψ} in
-/-- A ring homomorphism that commutes with the actions on the coefficients commutes with the
-actions on power series. -/
-theorem map_adamsExpand {ψ' : ℕ+ →* (S →+* S)} {φ : R →+* S} (hφ : ∀ r x, φ (ψ r x) = ψ' r (φ x))
-    (r : ℕ+) (f : MvPowerSeries σ R) :
-    map φ (adamsExpand ψ r f) = adamsExpand ψ' r (map φ f) := by
-  rw [adamsExpand_apply, adamsExpand_apply, map_expand, ← RingHom.comp_apply, ← RingHom.comp_apply,
-    ← map_comp, ← map_comp, RingHom.ext (hφ r) (g := (ψ' r).comp φ) (f := φ.comp (ψ r))]
-
 /-- The formal logarithm commutes with the action of the positive integers. -/
-theorem logOf_adamsExpand [Algebra ℚ R] (r : ℕ+) {f : MvPowerSeries σ R}
+theorem logOf_adamsExpand [Algebra ℚ R] (ψ : ℕ+ →* (R →+* R)) (r : ℕ+) {f : MvPowerSeries σ R}
     (hf : constantCoeff f = 1) : logOf (adamsExpand ψ r f) = adamsExpand ψ r (logOf f) := by
   rw [adamsExpand_apply, adamsExpand_apply, logOf_expand _ _ (by simp [hf]), map_logOf _ hf]
-
-end Adams
 
 section Sum
 
 variable [Algebra ℚ R] [Algebra ℚ S] (ψ : ℕ+ →* (R →+* R))
 
+/-- The power series underlying `adamsSum`. -/
+private noncomputable def adamsSumFun (w : ArithmeticFunction ℚ) (f : MvPowerSeries σ R) :
+    MvPowerSeries σ R :=
+  fun n ↦ ∑ r ∈ n.degree.divisors, (w r / r) • coeff n (adamsExpand ψ r.toPNat' f)
+
+private theorem coeff_adamsSumFun (w : ArithmeticFunction ℚ) (f : MvPowerSeries σ R)
+    (n : σ →₀ ℕ) : coeff n (adamsSumFun ψ w f) =
+      ∑ r ∈ n.degree.divisors, (w r / r) • coeff n (adamsExpand ψ r.toPNat' f) := by
+  rw [coeff_apply, adamsSumFun]
+
 /-- The weighted sum `∑ (r ≥ 1), w(r) / r * ψ_r f` of a power series `f`, without the constant term.
 Only the divisors `r` of the total degree `|n|` can contribute to the coefficient of `t ^ n`. -/
 noncomputable def adamsSum (w : ArithmeticFunction ℚ) :
     MvPowerSeries σ R →+ MvPowerSeries σ R where
-  toFun f := fun n ↦ ∑ r ∈ n.degree.divisors, (w r / r) • coeff n (adamsExpand ψ r.toPNat' f)
-  map_zero' := funext fun n ↦ sum_eq_zero fun r _ ↦ by
-    rw [map_zero, map_zero, smul_zero]
-  map_add' f g := funext fun n ↦ (sum_congr rfl fun r _ ↦ by
-    rw [map_add, map_add, smul_add]).trans sum_add_distrib
+  toFun := adamsSumFun ψ w
+  map_zero' := by
+    ext n
+    simp [coeff_adamsSumFun]
+  map_add' f g := by
+    ext n
+    simp [coeff_adamsSumFun, sum_add_distrib]
 
 theorem coeff_adamsSum (w : ArithmeticFunction ℚ) (f : MvPowerSeries σ R) (n : σ →₀ ℕ) :
     coeff n (adamsSum ψ w f) =
       ∑ r ∈ n.degree.divisors, (w r / r) • coeff n (adamsExpand ψ r.toPNat' f) :=
-  (rfl)
+  coeff_adamsSumFun ψ w f n
 
 @[simp]
 theorem constantCoeff_adamsSum (w : ArithmeticFunction ℚ) (f : MvPowerSeries σ R) :
@@ -344,9 +281,8 @@ theorem plethysticLog_one_sub_monomial {k : σ →₀ ℕ} (hk : k ≠ 0) {c : R
     (hc : ∀ r : ℕ+, ψ r c = c ^ (r : ℕ)) :
     plethysticLog ψ (1 - monomial k c) = -monomial k c := by
   classical
-  have h0 : constantCoeff (monomial k c) = 0 :=
-    (coeff_zero_eq_constantCoeff_apply _).symm.trans (coeff_monomial_ne hk.symm _)
-  refine (plethysticLog_eq_iff ψ (by simp [h0])).2 ⟨by simp [h0], ?_⟩
+  have h1 := constantCoeff_one_sub_monomial hk c
+  refine (plethysticLog_eq_iff ψ h1).2 ⟨by simpa using h1, ?_⟩
   ext n
   rw [coeff_logOf_one_sub_monomial hk, map_neg, map_neg, coeff_adamsSum_zeta]
   refine congrArg Neg.neg ?_
@@ -406,19 +342,10 @@ theorem coeff_logOf_sub_adamsExpand_logOf {F : MvPowerSeries σ R} (hF : constan
       (plethysticLog ψ F) hm
     rw [PNat.coe_toPNat'] at h
     rw [h, smul_sum]
-    have hm0 := Nat.pos_of_mem_divisors hm
-    refine (sum_nbij' ((m : ℕ) * ·) (· / (m : ℕ)) (fun s hs ↦ ?_) (fun r hr ↦ ?_)
-      (fun s _ ↦ Nat.mul_div_cancel_left s hm0)
-      (fun r hr ↦ Nat.mul_div_cancel' (mem_filter.1 hr).2) fun s hs ↦ ?_).symm
-    · rw [Nat.mem_divisors] at hm hs
-      exact mem_filter.2 ⟨Nat.mem_divisors.2 ⟨Nat.mul_dvd_of_dvd_div hm.1 hs.1, hm.2⟩,
-        dvd_mul_right _ _⟩
-    · obtain ⟨hr, hmr⟩ := mem_filter.1 hr
-      rw [Nat.mem_divisors] at hr ⊢
-      exact ⟨Nat.div_dvd_div hmr hr.1,
-        (Nat.div_pos (Nat.divisor_le hm) hm0).ne'⟩
-    · rw [natCoe_apply, zeta_apply_ne (Nat.pos_of_mem_divisors hs).ne', Nat.cast_one, one_div,
-        smul_smul, Nat.cast_mul, mul_inv]
+    rw [Nat.sum_divisors_filter_dvd (Nat.dvd_of_mem_divisors hm)]
+    refine sum_congr rfl fun s hs ↦ ?_
+    rw [natCoe_apply, zeta_apply_ne (Nat.pos_of_mem_divisors hs).ne', Nat.cast_one, one_div,
+      smul_smul, Nat.cast_mul, mul_inv]
   · rw [filter_eq_empty_iff.2 fun r hr hmr ↦ hm (Nat.mem_divisors.2
       ⟨hmr.trans (Nat.dvd_of_mem_divisors hr), Nat.ne_zero_of_mem_divisors hr⟩), sum_empty]
     by_cases hn : n = 0
@@ -454,10 +381,8 @@ private theorem exists_plethysticLog_eq_monomial {s : Set R}
     have hψ (r : ℕ+) : ψ r c = c ^ (r : ℕ) :=
       Submonoid.closure_le (S := MonoidHom.eqLocusM (ψ r : R →* R) (powMonoidHom r)).2
         (fun c hc ↦ hs c hc r) hc
-    have h0 : constantCoeff (monomial k (⟨c, hcs⟩ : Subring.closure s)) = 0 :=
-      (coeff_zero_eq_constantCoeff_apply _).symm.trans (coeff_monomial_ne hk.symm _)
     rw [← neg_neg c]
-    refine hinv _ ⟨1 - monomial k ⟨c, hcs⟩, by simp [h0], ?_⟩
+    refine hinv _ ⟨1 - monomial k ⟨c, hcs⟩, constantCoeff_one_sub_monomial hk _, ?_⟩
     rw [map_sub, map_one, map_monomial, Subring.subtype_apply,
       plethysticLog_one_sub_monomial ψ hk hψ, map_neg]
   · rintro c d _ _ ⟨E, hE, h⟩ ⟨E', hE', h'⟩
