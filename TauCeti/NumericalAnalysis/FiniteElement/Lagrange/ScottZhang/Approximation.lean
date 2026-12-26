@@ -166,8 +166,7 @@ private theorem exists_abs_sub_le_of_sharesFacet (hp : p ≠ ⊤) (k : ℕ) (σ 
       ∫ x in ((M.cell j').faceOpposite l').closedInterior,
         g x * (M.cell j').facetTrace finrank_euclideanSpace_fin hp l'
           (W1p.restrictL (M.cellOpen_le_domainOpens j') u) x ∂μHE[n] := by
-    have htr := facetTrace_restrictL_ae_eq_of_closedInterior_faceOpposite_eq hp hl hl' u
-    rw [← hl] at htr
+    have htr := M.facetTrace_restrictL_ae_eq_of_closedInterior_faceOpposite_eq hp hjj'.ne hS u
     rw [← setIntegral_congr_set (by rw [hS] : S =ᵐ[(μHE[n] : Measure _)]
       ((M.cell j').faceOpposite l').closedInterior)]
     exact integral_congr_ae (htr.mono fun x hx ↦ by simp only [hx])

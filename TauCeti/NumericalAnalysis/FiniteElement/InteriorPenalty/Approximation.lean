@@ -57,15 +57,15 @@ private theorem sipgErrorSq_eq_sum_cell_add_jumpForm
   rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
     ← (M.cell i).coe_cellOpen]
   refine integral_congr_ae ?_
-  have h := Wkp.iteratedGradient_toOrderL_restrictL_ae (M.cellOpen_le_domainOpens i)
-    (j := 0) (by omega : 1 ≤ m + 1 + 1) u
-  rw [Wkp.iteratedGradient_zero, Wkp.iteratedGradient_zero,
-    Wkp.toOrderL_one_left_apply, Wkp.toOrderL_one_left_apply] at h
-  filter_upwards [h] with x hx
+  rw [Wkp.firstOrder_restrictL]
+  filter_upwards [W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i)
+    (Wkp.firstOrder (m + 1) u)] with x hx
   simp only [hx, EuclideanSpace.real_norm_sq_eq, PiLp.sub_apply,
     gradient_apply_eq_fderiv_apply_single, fderiv_polynomialEvalₗ_single]
 
-/-- For `s = m + 1`, a broken polynomial of degree at most `s` approximates every
+/-- On meshes of dimension at least two with `h_K ≤ σ ρ_K` on every cell, the constant
+depends only on the dimension, `m` and `σ`. It is uniform in the mesh and the function `u`.
+For `s = m + 1`, a broken polynomial of degree at most `s` approximates every
 `H^{s+1} ∩ H¹₀` function to order `s` in the augmented SIPG norm. The bound includes
 the jumps and the error of the averaged normal derivatives, with the exact flux given
 by the cell traces of the weak normal derivatives. -/
@@ -82,19 +82,15 @@ theorem exists_brokenPoly_sipg_approximation (σ : ℝ) (m : ℕ) :
   refine ⟨2 * B, by positivity, fun M hM u hu ↦ ?_⟩
   choose v hv he using fun i ↦ hcell (M.cell i) (hM i) res(M, m, i, u)
   refine ⟨v, M.mem_brokenPoly.mpr hv, ?_⟩
-  have hres (i : Fin M.numCells) : Wkp.firstOrder (m + 1) res(M, m, i, u) =
-      W1p.restrictL (M.cellOpen_le_domainOpens i) (Wkp.firstOrder (m + 1) u) := by
-    have ht := Wkp.toOrderL_restrictL (M.cellOpen_le_domainOpens i) (Nat.succ_pos (m + 1)) u
-    rw [Wkp.toOrderL_one_left_apply, Wkp.restrictL_one, Wkp.toOrderL_one_left_apply] at ht
-    exact ht
   have hj := M.jumpForm_self_le_sum_trace_error
     (τ := fun i a ↦ tr₂(M, i, a) (Wkp.firstOrder (m + 1) res(M, m, i, u))) v
     (fun _ _ ↦ Lp.memLp _) (by
       intro i a hb
-      rw [hres, M.facetTrace_restrictL_eq_zero_of_isBoundaryFacet ENNReal.ofNat_ne_top hb hu]
+      rw [Wkp.firstOrder_restrictL,
+        M.facetTrace_restrictL_eq_zero_of_isBoundaryFacet ENNReal.ofNat_ne_top hb hu]
       exact Lp.coeFn_zero _ _ _) (by
       intro i a j b h
-      rw [hres, hres]
+      rw [Wkp.firstOrder_restrictL, Wkp.firstOrder_restrictL]
       exact M.facetTrace_restrictL_ae_eq_of_neighborFacet_eq_some
         ENNReal.ofNat_ne_top h (Wkp.firstOrder (m + 1) u))
   have hf := M.sum_avgNormalDeriv_error_le (τ := fun i a ↦ flux(M, m, i, a, u)) v

@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Green
 public import TauCeti.NumericalAnalysis.FiniteElement.FacetTrace
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
-import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.NumericalAnalysis.FiniteElement.Cell
 
 /-!
