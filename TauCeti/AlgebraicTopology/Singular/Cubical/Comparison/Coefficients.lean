@@ -116,7 +116,8 @@ variable {R N} {N' : ModuleCat.{u} R}
 /-- **Naturality in the module.** The comparison map `TauCeti.cubicalTensorToSingular` commutes with
 the maps of chains induced by a linear map `ψ : N ⟶ N'`. -/
 @[reassoc]
-theorem _root_.ModuleCat.Hom.cubicalTensorToSingular_naturality_coefficient (ψ : N ⟶ N') (X : TopCat.{u}) :
+theorem _root_.ModuleCat.Hom.cubicalTensorToSingular_naturality_coefficient
+    (ψ : N ⟶ N') (X : TopCat.{u}) :
     (cubicalTensorToSingular R N).app X ≫
         ((singularChainComplexFunctor (ModuleCat.{u} R)).map ψ).app X =
       (NatTrans.mapHomologicalComplex ((curriedTensor _).flip.map ψ) (.down ℕ)).app
@@ -187,7 +188,8 @@ theorem _root_.ModuleCat.Hom.cubicalTensorToSingularExtend_naturality_coefficien
       (NatTrans.mapHomologicalComplex ((curriedTensor _).flip.map ψ) (.up ℤ)).app _ ≫
         cubicalTensorToSingularExtend R N' X := by
   rw [cubicalTensorToSingularExtend_def, cubicalTensorToSingularExtend_def, Category.assoc,
-    ← HomologicalComplex.extendMap_comp, ModuleCat.Hom.cubicalTensorToSingular_naturality_coefficient,
+    ← HomologicalComplex.extendMap_comp,
+    ModuleCat.Hom.cubicalTensorToSingular_naturality_coefficient,
     HomologicalComplex.extendMap_comp,
     ← HomologicalComplex.mapExtendIso_hom_natTrans_assoc]
 
