@@ -85,22 +85,11 @@ theorem exists_forall_map_le_cadlagModulus_le_of_forall_tendstoInProbability
   have hXm (n : ℕ) : Measurable (X n) := measurable_iff_eval.2 fun t ↦ (hX n).measurable (i := t)
   have huniform := (forall_exists_eventually_measure_le_dist_le_iff_forall_tendstoInProbability
     (μ := μ) (F := F) (X := fun n t ω ↦ X n ω t)).2 h
-  obtain ⟨δ₀, hδ₀, hev⟩ := exists_eventually_measure_le_cadlagModulus_le (l := atTop) (μ := μ)
-    (fun n ↦ (hX n).stronglyAdapted) (fun n ω ↦ (X n ω).isCadlag) huniform hT hε hη
-  obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 hev
-  -- The finitely many remaining laws are handled one at a time.
-  have hfin : ∀ᶠ δ in 𝓝[>] (0 : ℝ≥0), ∀ n ∈ Finset.range n₀,
-      (μ n).map (X n) {x | ε ≤ cadlagModulus x δ T} ≤ η :=
-    (eventually_all_finset _).2 fun n _ ↦
-      (tendsto_measure_le_cadlagModulus ((μ n).map (X n)) hT hε).eventually_le_const hη
-  obtain ⟨δ, hδ, hδ0, hδδ₀⟩ := (hfin.and (Ioc_mem_nhdsGT hδ₀)).exists
-  refine ⟨δ, hδ0, fun n ↦ ?_⟩
-  rcases lt_or_ge n n₀ with hn | hn
-  · exact hδ n (Finset.mem_range.2 hn)
-  · rw [Measure.map_apply (hXm n)
-      (measurableSet_le measurable_const (measurable_cadlagModulus δ T))]
-    exact (measure_mono fun ω hω ↦ le_trans hω (monotone_cadlagModulus (X n ω) T hδδ₀)).trans
-      (hn₀ n hn)
+  rw [exists_forall_measure_le_cadlagModulus_le_iff_cofinite hT hε hη, Nat.cofinite_eq_atTop]
+  simp only [Measure.map_apply (hXm _)
+    (measurableSet_le measurable_const (measurable_cadlagModulus _ T))]
+  exact exists_eventually_measure_le_cadlagModulus_le (fun n ↦ (hX n).stronglyAdapted)
+    (fun n ω ↦ (X n ω).isCadlag) huniform hT hε hη
 
 /-- **Aldous's criterion** (Aldous, Theorem 1; Billingsley, Theorem 16.10; Ethier and Kurtz,
 Theorem 8.6). Let `E` be complete and let `X n` be random càdlàg paths under finite measures,

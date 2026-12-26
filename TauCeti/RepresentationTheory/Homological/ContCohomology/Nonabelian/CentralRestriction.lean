@@ -233,7 +233,7 @@ theorem infl_centralRestrictionBotEquiv_symm_apply [N.Normal]
   congrArg Subtype.val (centralRestrictionBotEquiv.apply_symm_apply c)
 
 @[simp]
-theorem centralRestrictionBotEquiv_symm_mk [N.Normal]
+theorem centralRestrictionBotEquiv_symm_apply_infl [N.Normal]
     (c : NonabelianH1 (W ⧸ N) (FixedPoints.subgroup N A))
     (hc : infl N c ∈ centralRestriction N (⊥ : Subgroup A)) :
     centralRestrictionBotEquiv.symm ⟨infl N c, hc⟩ = c :=

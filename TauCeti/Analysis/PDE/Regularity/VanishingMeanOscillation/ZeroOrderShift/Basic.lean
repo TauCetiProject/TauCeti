@@ -164,7 +164,6 @@ private def ballOpens (x₀ : EuclideanSpace ℝ (Fin (n + 1))) (r : ℝ) :
 theorem exists_field_forall_energyFormH1_restrictL_eq
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ}
-    (hR : 0 < R)
     (hΩ : (⟨ball x₀ (2 * R), isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) ≤ Ω)
     (ha : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (volume.restrict (ball x₀ (2 * R))))
     {u : W1p volume Ω 2} {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
@@ -185,7 +184,7 @@ theorem exists_field_forall_energyFormH1_restrictL_eq
   have : IsFiniteMeasure (volume.restrict B) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   obtain ⟨H, -, hHle, hHφ⟩ := exists_eLpNorm_restrict_ball_le_and_setIntegral_inner_gradient_eq
-    volume (by positivity : 0 ≤ 2 * R) (hf.integrable one_le_two)
+    volume (hf.integrable one_le_two)
   have hc : (finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) : ℝ) * (2 * (2 * R)) =
       4 * (n + 1) * R := by
     rw [finrank_euclideanSpace, Fintype.card_fin]
@@ -270,7 +269,7 @@ theorem exists_eLpNorm_gradient_ball_le_of_scalar_forcing_of_setAverage_le {p : 
   have hΩ : ballOpens x₀ (2 * R) ≤ Ω := hball
   have ha : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (volume.restrict (ball x₀ (2 * R))) :=
     hell.memLp_energyIntegrand_zero_zero (Omega := ballOpens x₀ (2 * R)) ham.restrict
-  obtain ⟨H, hHle, hHeq⟩ := exists_field_forall_energyFormH1_restrictL_eq hR hΩ ha hG hf hu
+  obtain ⟨H, hHle, hHeq⟩ := exists_field_forall_energyFormH1_restrictL_eq hΩ ha hG hf hu
   have hsub : ∀ {ρ : ℝ}, ρ ≤ 2 * R → ∀ {F : Type _} [NormedAddCommGroup F]
       {g g' : EuclideanSpace ℝ (Fin (n + 1)) → F},
       g =ᵐ[volume.restrict (ballOpens x₀ (2 * R) : Set (EuclideanSpace ℝ (Fin (n + 1))))] g' →
@@ -651,7 +650,7 @@ theorem exists_memLp_gradient_ball_of_scalar_forcing_of_vmoModulus_le {p : ℝ�
     (hell.mono_set (subset_univ _)).memLp_energyIntegrand_zero_zero
       (Omega := ballOpens x₀ (2 * R)) ham.restrict
   -- On `B(x₀, 2R)` the scalar datum is `-div H` for a field `H ∈ Lᵖ(B(x₀, 2R))`.
-  obtain ⟨H, hHle, hHeq⟩ := exists_field_forall_energyFormH1_restrictL_eq hR hΩ ha
+  obtain ⟨H, hHle, hHeq⟩ := exists_field_forall_energyFormH1_restrictL_eq hΩ ha
     (hG.mono_exponent hp.le) (hf.mono_exponent hp.le) hu
   have hH : MemLp H p (volume.restrict (ball x₀ (2 * R))) :=
     (memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2
