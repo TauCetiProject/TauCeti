@@ -108,8 +108,8 @@ theorem isZero_homology_of_isCompleteFiltration {a m : ℤ}
   obtain ⟨_, hy₀, hy⟩ := hc.surjOn (G := G)
     (fun z hz ↦ Subtype.ext <| hs z fun i ↦ Subobject.range_arrow_f_hom_le
       (hF (show a - ((a - i).toNat : ℕ) ≤ i by lia)) m (Submodule.mem_comap.1 (hz (a - i).toNat)))
-    f (fun k ↦ by
-      rintro _ ⟨y, hy, rfl⟩
+    f (fun _ y hy ↦ by
+      rw [Submodule.mem_comap]
       exact Submodule.mem_comap.2 (Subobject.d_mem_range_arrow_f_hom _ (m - 1) m hy))
     (fun k z hz ↦ by
       have e : a - ((k + 1 : ℕ) : ℤ) + 1 = a - k := by lia
