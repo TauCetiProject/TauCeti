@@ -123,7 +123,8 @@ theorem partialFrobenius_flip_apply_partialFrobenius_apply (x : P) :
 
 /-- The partial Frobenius is surjective, with the other partial Frobenius as inverse on points. -/
 instance surjective_partialFrobenius : Surjective (partialFrobenius h ha) :=
-  ⟨fun x ↦ ⟨partialFrobenius h.flip ha x, partialFrobenius_flip_apply_partialFrobenius_apply _ ha x⟩⟩
+  ⟨fun x ↦ ⟨partialFrobenius h.flip ha x,
+    partialFrobenius_flip_apply_partialFrobenius_apply h.flip ha x⟩⟩
 
 /-- A set of points is stable under one partial Frobenius if and only if it is stable under the
 other. -/
