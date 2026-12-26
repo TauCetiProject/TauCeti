@@ -7,7 +7,8 @@ module
 
 public import Mathlib.RingTheory.Smooth.IntegralClosure
 public import TauCeti.RingTheory.Etale.IndEtale
-import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
+import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Ind-étale base change commutes with integral closure
@@ -57,17 +58,6 @@ open TauCeti.Algebra (IndEtale)
 
 variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] {B : Type*} [CommRing B]
   [Algebra R B]
-
-/-- Base change along `ψ : P → T` carries the value of a polynomial `q` over `P` at an element of
-`P ⊗[R] B` to the value of `q.map ψ` at its image in `T ⊗[R] B`. -/
-private theorem map_aeval_tensorProduct {P T : Type*} [CommRing P] [Algebra R P] [CommRing T]
-    [Algebra R T] (ψ : P →ₐ[R] T) (q : P[X]) (z : P ⊗[R] B) :
-    Algebra.TensorProduct.map ψ (AlgHom.id R B) (aeval z q) =
-      aeval (Algebra.TensorProduct.map ψ (AlgHom.id R B) z) (q.map (ψ : P →+* T)) := by
-  refine map_aeval_eq_aeval_map (ψ := (Algebra.TensorProduct.map ψ (AlgHom.id R B)).toRingHom)
-    ?_ q z
-  ext a
-  simp [Algebra.TensorProduct.algebraMap_apply]
 
 /-- **A vanishing tensor descends to an étale stage.** Let `φ : R[X_ι] → S` specialize finitely many
 indeterminates into the ind-étale `R`-algebra `S`, and let `E ∈ R[X_ι] ⊗[R] B` map to zero in
@@ -128,19 +118,18 @@ private theorem exists_etale_map_eq_of_isIntegral [IndEtale R S] {x : S ⊗[R] B
   let z : MvPolynomial (Fin n ⊕ Fin r) R ⊗[R] B := ∑ i, MvPolynomial.X (Sum.inr i) ⊗ₜ b i
   let φ : MvPolynomial (Fin n ⊕ Fin r) R →ₐ[R] S :=
     MvPolynomial.aeval (Sum.elim (fun i ↦ p.coeff i) s)
-  have hQ : Q.map (φ : MvPolynomial (Fin n ⊕ Fin r) R →+* S) = p := by
-    conv_rhs => rw [hp.as_sum]
-    simp [Q, φ, freeMonic, Polynomial.map_sum, Finset.sum_range, n]
+  have hQ : Q.map (φ : MvPolynomial (Fin n ⊕ Fin r) R →+* S) = p :=
+    map_aeval_sumElim_map_rename_freeMonic hp rfl s
   have hφz : Algebra.TensorProduct.map φ (AlgHom.id R B) z = ∑ i, s i ⊗ₜ b i := by
     simp [z, φ]
   have hE : Algebra.TensorProduct.map φ (AlgHom.id R B) (aeval z Q) = 0 := by
-    rw [map_aeval_tensorProduct, hQ, hφz, aeval_def, hpx]
+    rw [Algebra.TensorProduct.map_aeval_eq_aeval_map, hQ, hφz, aeval_def, hpx]
   -- The vanishing of `Q(z)` descends to an étale stage, where the image of `z` is integral.
   obtain ⟨D, _, _, _, g, φD, hgφ, hφD⟩ := exists_etale_comp_eq_map_eq_zero φ hE
   refine ⟨D, inferInstance, inferInstance, inferInstance, g,
     Algebra.TensorProduct.map φD (AlgHom.id R B) z,
     ⟨Q.map φD, ((monic_freeMonic R n).map _).map _, ?_⟩, ?_⟩
-  · rw [← aeval_def, ← map_aeval_tensorProduct, hφD]
+  · rw [← aeval_def, ← Algebra.TensorProduct.map_aeval_eq_aeval_map, hφD]
   · rw [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, hgφ, AlgHom.comp_id, hφz]
 
 /-- **Ind-étale base change commutes with integral closure.** For an ind-étale `R`-algebra `S`
