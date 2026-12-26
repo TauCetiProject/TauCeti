@@ -257,6 +257,18 @@ def vertex : UnitTriangle n → Fin 3 → Vertex n
     (up b).vertex i = b.add (Vertex.edgePoint 1 i 0) := (rfl)
 @[simp] theorem vertex_down (b : Vertex m) (i : Fin 3) :
     (down b).vertex i = b.add (Vertex.edgePoint 2 (i + 1) 1) := (rfl)
+/-- In the chart `(y, z) ↦ (m - y - z, y, z)`, the `0`-th vertex of `up (y, z)` is `(y, z)`. -/
+theorem vertex_up_ofYZ_zero {y z : ℕ} (h : y + z ≤ m) :
+    (up (Vertex.ofYZ m y z h)).vertex 0 = Vertex.ofYZ (m + 1) y z (by omega) := by
+  simp [Vertex.ext_iff]; omega
+/-- In the chart `(y, z) ↦ (m - y - z, y, z)`, the `1`-st vertex of `up (y, z)` is `(y + 1, z)`. -/
+theorem vertex_up_ofYZ_one {y z : ℕ} (h : y + z ≤ m) :
+    (up (Vertex.ofYZ m y z h)).vertex 1 = Vertex.ofYZ (m + 1) (y + 1) z (by omega) := by
+  ext <;> simp
+/-- In the chart `(y, z) ↦ (m - y - z, y, z)`, the `2`-nd vertex of `up (y, z)` is `(y, z + 1)`. -/
+theorem vertex_up_ofYZ_two {y z : ℕ} (h : y + z ≤ m) :
+    (up (Vertex.ofYZ m y z h)).vertex 2 = Vertex.ofYZ (m + 1) y (z + 1) (by omega) := by
+  simp [Vertex.ext_iff]; omega
 theorem coord_vertex_up (base : Vertex m) (i j : Fin 3) :
     ((up base).vertex i).coord j = base.coord j + if i = j then 1 else 0 := by simp
 theorem coord_vertex_down (b : Vertex m) (i j : Fin 3) :

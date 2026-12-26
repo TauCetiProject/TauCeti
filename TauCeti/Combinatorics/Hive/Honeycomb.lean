@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Order.Group.PiFinThree
 public import TauCeti.Combinatorics.Hive.SimplicialInterpolation
-import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FinCases
 
@@ -20,22 +20,23 @@ the unit edges on the boundary of `Δₙ`. A **honeycomb** (`TauCeti.Honeycomb n
 in the plane `{(u, v, w) | u + v + w = 0}` so that every bounded edge has a constant coordinate and
 nonnegative length in the direction it is assigned. For the edge joining `D = down s` and
 `U = adjacentUp s i` the constant coordinate is the `(i + 1)`-th one, and `U - D` is a nonnegative
-multiple of `e_i - e_{i+2}` (`TauCeti.Honeycomb.exists_apply_eq_add_single_sub_single`). This
-edge-constant description is equivalent to the directional one
-(`TauCeti.Honeycomb.exists_eq_add_single_sub_single_iff`).
+multiple of `e_i - e_{i+2}` (`TauCeti.Honeycomb.exists_apply_eq_add_single_sub_single`), since
+this edge-constant description is equivalent to the directional one
+(`Pi.exists_eq_add_single_sub_single_iff`).
 
 The **hive dictionary** reads off a honeycomb from a hive `h` by placing the vertex dual to each
 unit triangle at the zero-sum triple of differences of `h` along its edges,
 `TauCeti.Hive.triangleGradient`. The rhombus slack of `h` on the rhombus formed by `D` and `U` is
-the length of the dual edge (`TauCeti.Hive.edgeLength_toHoneycomb`), so rhombus concavity is
-nonnegativity of all edge lengths (`TauCeti.Hive.isRhombusConcave_iff_triangleGradient_le`).
+the length of the dual edge (`TauCeti.Hive.edgeLength_toHoneycomb`), so rhombus concavity, which
+`TauCeti.Hive.isRhombusConcave_iff_triangleGradient_le` states in terms of triangle gradients, is
+nonnegativity of all edge lengths.
 Conversely every honeycomb integrates uniquely to a normalized hive, whose differences along the
 lattice edges are the constant coordinates of the dual honeycomb edges and rays. This gives an
 additive equivalence between normalized hives and honeycombs of the same rank
 (`TauCeti.Hive.honeycombAddEquiv`), under which rhombus slacks are edge lengths and the hive
 boundary lists the constant coordinates of the rays (`TauCeti.Hive.boundary_toHoneycomb`). Pushing
 forward along ordered additive maps, such as `ℤ → ℚ → ℝ`, commutes with the dictionary
-(`TauCeti.Hive.toHoneycomb_map`).
+(`TauCeti.Hive.toHoneycomb_map`, `TauCeti.Honeycomb.toHive_map`).
 
 ## Main definitions
 
@@ -49,7 +50,6 @@ forward along ordered additive maps, such as `ℤ → ℚ → ℝ`, commutes wit
 
 ## Main results
 
-* `TauCeti.Hive.isRhombusConcave_iff_triangleGradient_le`.
 * `TauCeti.Hive.edgeLength_toHoneycomb`, `TauCeti.Honeycomb.rhombusSlack_toHive`: rhombus slacks
   are edge lengths.
 * `TauCeti.Hive.boundary_toHoneycomb`, `TauCeti.Honeycomb.boundary_antitone`,
@@ -73,25 +73,6 @@ open scoped BigOperators
 namespace TauCeti
 
 open Hive
-
-/-- Rhombus concavity in honeycomb form: a lattice function is rhombus-concave if and only if, for
-every bounded edge `(D, U, i)` of the honeycomb graph, the `i`-th coordinate of its triangle
-gradient does not decrease from `D` to `U`. -/
-theorem Hive.isRhombusConcave_iff_triangleGradient_le {n : ℕ} {R : Type*} [AddCommGroup R]
-    [Preorder R] [IsOrderedAddMonoid R] (S : Type*) [Semiring S] [Module S R] (f : Vertex n → R) :
-    IsRhombusConcave f ↔ ∀ ⦃D U : UnitTriangle n⦄ ⦃i : Fin 3⦄, UnitTriangle.IsAdjacent D U i →
-      triangleGradient S f D i ≤ triangleGradient S f U i := by
-  refine ⟨fun hf D U i hadj => ?_, fun hf => ?_⟩
-  · cases hadj with
-    | down_adjacentUp s i =>
-      rw [← sub_nonneg, triangleGradient_adjacentUp_sub_down_self]
-      exact (isRhombusConcave_iff_adjacent f).mp hf s i
-  · rcases n with _ | _ | m
-    · exact (isRhombusConcave_def f).mpr fun _ _ _ _ hr => absurd hr.two_le (by decide)
-    · exact (isRhombusConcave_def f).mpr fun _ _ _ _ hr => absurd hr.two_le (by decide)
-    · refine (isRhombusConcave_iff_adjacent f).mpr fun s i => ?_
-      rw [← triangleGradient_adjacentUp_sub_down_self S, sub_nonneg]
-      exact hf (.down_adjacentUp s i)
 
 /-! ### Honeycombs -/
 
@@ -145,7 +126,7 @@ theorem apply_le_of_isAdjacent (c : Honeycomb n R) {D U : UnitTriangle n} {i : F
   c.loc_le_of_isAdjacent' h
 
 /-- The endpoints `adjacentUp s i` and `down s` share their `(i + 1)`-th coordinate. -/
-theorem apply_adjacentUp (c : Honeycomb (m + 2) R) (s : Vertex m) (i : Fin 3) :
+theorem apply_adjacentUp_add_one (c : Honeycomb (m + 2) R) (s : Vertex m) (i : Fin 3) :
     c (adjacentUp s i) (i + 1) = c (.down s) (i + 1) :=
   c.apply_eq_of_isAdjacent (.down_adjacentUp s i)
 
@@ -160,82 +141,23 @@ def boundary : {n : ℕ} → Honeycomb n R → Fin 3 → Fin n → R
 
 end Basic
 
-section Group
-
-variable {n m : ℕ} {R : Type*} [AddCommGroup R]
-
-/-- The length `U i - D i` of the bounded edge joining `D = down s` and `U = adjacentUp s i`. -/
-def edgeLength [LE R] (c : Honeycomb (m + 2) R) (s : Vertex m) (i : Fin 3) : R :=
-  c (adjacentUp s i) i - c (.down s) i
-
-theorem edgeLength_def [LE R] (c : Honeycomb (m + 2) R) (s : Vertex m) (i : Fin 3) :
-    c.edgeLength s i = c (adjacentUp s i) i - c (.down s) i := (rfl)
-
-/-- Two points `u`, `w` of the plane `u + v + w = 0` sharing their `(i + 1)`-th coordinate differ by
-`w i - u i` times `e_i - e_{i+2}`. -/
-theorem eq_add_single_sub_single {u w : Fin 3 → R} (hu : ∑ j, u j = 0) (hw : ∑ j, w j = 0)
-    {i : Fin 3} (hi : u (i + 1) = w (i + 1)) :
-    w = u + Pi.single i (w i - u i) - Pi.single (i + 2) (w i - u i) := by
-  have hrot (v : Fin 3 → R) : ∑ j, v j = v i + v (i + 1) + v (i + 2) := by
-    fin_cases i <;> simp [Fin.sum_univ_three] <;> abel
-  have h01 : i + 1 ≠ i := by fin_cases i <;> decide
-  have h02 : i + 2 ≠ i := by fin_cases i <;> decide
-  have h12 : i + 1 ≠ i + 2 := by fin_cases i <;> decide
-  rw [hrot] at hu hw
-  have key : w (i + 2) = u (i + 2) - (w i - u i) := by
-    rw [eq_neg_of_add_eq_zero_right hw, eq_neg_of_add_eq_zero_right hu, hi]; abel
-  funext j
-  obtain rfl | rfl | rfl : j = i ∨ j = i + 1 ∨ j = i + 2 := by
-    fin_cases i <;> fin_cases j <;> decide
-  · simp [h02.symm]
-  · simp [h01, h12, hi]
-  · simp [h02, key]
-
-/-- Along the bounded edge from `down s` to `adjacentUp s i`, the location moves by the edge length
-in the direction `e_i - e_{i+2}`. -/
-theorem apply_adjacentUp_eq [LE R] (c : Honeycomb (m + 2) R) (s : Vertex m) (i : Fin 3) :
-    c (adjacentUp s i) = c (.down s) + Pi.single i (c.edgeLength s i) -
-      Pi.single (i + 2) (c.edgeLength s i) :=
-  eq_add_single_sub_single (c.sum_apply _) (c.sum_apply _) (c.apply_adjacentUp s i).symm
-
-variable [Preorder R] [IsOrderedAddMonoid R]
-
-theorem edgeLength_nonneg (c : Honeycomb (m + 2) R) (s : Vertex m) (i : Fin 3) :
-    0 ≤ c.edgeLength s i :=
-  sub_nonneg.mpr (c.apply_le_of_isAdjacent (.down_adjacentUp s i))
-
-/-- **Edge-constant and directional descriptions agree**: for two points `u`, `w` of the plane
-`u + v + w = 0`, the point `w` lies on the ray from `u` in the direction `e_i - e_{i+2}` if and
-only if `u` and `w` share their `(i + 1)`-th coordinate and `u i ≤ w i`. -/
-theorem exists_eq_add_single_sub_single_iff {u w : Fin 3 → R} (hu : ∑ j, u j = 0)
-    (hw : ∑ j, w j = 0) (i : Fin 3) :
-    (∃ ℓ, 0 ≤ ℓ ∧ w = u + Pi.single i ℓ - Pi.single (i + 2) ℓ) ↔
-      u (i + 1) = w (i + 1) ∧ u i ≤ w i := by
-  have h01 : i + 1 ≠ i := by fin_cases i <;> decide
-  have h02 : i + 2 ≠ i := by fin_cases i <;> decide
-  have h12 : i + 1 ≠ i + 2 := by fin_cases i <;> decide
-  constructor
-  · rintro ⟨ℓ, hℓ, rfl⟩
-    simp [h01, h12, h02.symm, hℓ]
-  · rintro ⟨hi, hle⟩
-    exact ⟨w i - u i, sub_nonneg.mpr hle, eq_add_single_sub_single hu hw hi⟩
-
-/-- Every bounded edge of a honeycomb points in its assigned direction `e_i - e_{i+2}`, with
-nonnegative length. -/
-theorem exists_apply_eq_add_single_sub_single (c : Honeycomb n R) {D U : UnitTriangle n}
-    {i : Fin 3} (h : UnitTriangle.IsAdjacent D U i) :
-    ∃ ℓ, 0 ≤ ℓ ∧ c U = c D + Pi.single i ℓ - Pi.single (i + 2) ℓ :=
-  (exists_eq_add_single_sub_single_iff (c.sum_apply _) (c.sum_apply _) i).mpr
-    ⟨(c.apply_eq_of_isAdjacent h).symm, c.apply_le_of_isAdjacent h⟩
-
 /-! #### Honeycombs form an additive monoid -/
 
-omit [IsOrderedAddMonoid R] in
+section Monoid
+
+variable {n m : ℕ} {R : Type*} [AddCommMonoid R] [Preorder R]
+
 instance : Zero (Honeycomb n R) :=
   ⟨⟨0, fun _ => by simp, fun _ _ _ _ => rfl, fun _ _ _ _ => le_rfl⟩⟩
 
-omit [IsOrderedAddMonoid R] in
 @[simp] theorem coe_zero : ⇑(0 : Honeycomb n R) = 0 := (rfl)
+
+@[simp] theorem boundary_zero : (0 : Honeycomb n R).boundary = 0 := by
+  rcases n with _ | m
+  · funext s i; exact i.elim0
+  · rfl
+
+variable [IsOrderedAddMonoid R]
 
 instance : Add (Honeycomb n R) where
   add c₁ c₂ := ⟨⇑c₁ + ⇑c₂, fun T => by simp [Finset.sum_add_distrib],
@@ -253,6 +175,73 @@ instance : SMul ℕ (Honeycomb n R) where
 
 instance : AddCommMonoid (Honeycomb n R) :=
   DFunLike.coe_injective.addCommMonoid _ coe_zero coe_add fun _ _ => rfl
+
+@[simp] theorem boundary_add (c₁ c₂ : Honeycomb n R) :
+    (c₁ + c₂).boundary = c₁.boundary + c₂.boundary := by
+  rcases n with _ | m
+  · funext s i; exact i.elim0
+  · rfl
+
+@[simp] theorem boundary_nsmul (k : ℕ) (c : Honeycomb n R) :
+    (k • c).boundary = k • c.boundary := by
+  rcases n with _ | m
+  · funext s i; exact i.elim0
+  · rfl
+
+end Monoid
+
+section Group
+
+variable {n m : ℕ} {R : Type*} [AddCommGroup R]
+
+/-- Each coordinate of a vertex of a honeycomb is minus the sum of the other two. -/
+theorem apply_add_one_eq [LE R] (c : Honeycomb n R) (T : UnitTriangle n) (i : Fin 3) :
+    c T (i + 1) = -(c T i + c T (i + 2)) := by
+  refine eq_neg_of_add_eq_zero_left ?_
+  rw [← c.sum_apply T, Fin.sum_univ_three]
+  fin_cases i <;> simp <;> abel
+
+/-- The length `U i - D i` of the bounded edge joining `D = down s` and `U = adjacentUp s i`. -/
+def edgeLength [LE R] (c : Honeycomb (m + 2) R) (s : Vertex m) (i : Fin 3) : R :=
+  c (adjacentUp s i) i - c (.down s) i
+
+theorem edgeLength_def [LE R] (c : Honeycomb (m + 2) R) (s : Vertex m) (i : Fin 3) :
+    c.edgeLength s i = c (adjacentUp s i) i - c (.down s) i := (rfl)
+
+/-- Along the bounded edge from `down s` to `adjacentUp s i`, the location moves by the edge length
+in the direction `e_i - e_{i+2}`. -/
+theorem apply_adjacentUp_eq [LE R] (c : Honeycomb (m + 2) R) (s : Vertex m) (i : Fin 3) :
+    c (adjacentUp s i) = c (.down s) + Pi.single i (c.edgeLength s i) -
+      Pi.single (i + 2) (c.edgeLength s i) :=
+  Pi.eq_add_single_sub_single_of_sum_eq_zero (c.sum_apply _) (c.sum_apply _)
+    (c.apply_adjacentUp_add_one s i).symm
+
+variable [Preorder R]
+
+@[simp] theorem edgeLength_zero (s : Vertex m) (i : Fin 3) :
+    (0 : Honeycomb (m + 2) R).edgeLength s i = 0 := sub_self 0
+
+variable [IsOrderedAddMonoid R]
+
+theorem edgeLength_nonneg (c : Honeycomb (m + 2) R) (s : Vertex m) (i : Fin 3) :
+    0 ≤ c.edgeLength s i :=
+  sub_nonneg.mpr (c.apply_le_of_isAdjacent (.down_adjacentUp s i))
+
+@[simp] theorem edgeLength_add (c₁ c₂ : Honeycomb (m + 2) R) (s : Vertex m) (i : Fin 3) :
+    (c₁ + c₂).edgeLength s i = c₁.edgeLength s i + c₂.edgeLength s i := by
+  simp only [edgeLength_def, coe_add, Pi.add_apply]; abel
+
+@[simp] theorem edgeLength_nsmul (k : ℕ) (c : Honeycomb (m + 2) R) (s : Vertex m) (i : Fin 3) :
+    (k • c).edgeLength s i = k • c.edgeLength s i := by
+  simp only [edgeLength_def, coe_nsmul, Pi.smul_apply, smul_sub]
+
+/-- Every bounded edge of a honeycomb points in its assigned direction `e_i - e_{i+2}`, with
+nonnegative length. -/
+theorem exists_apply_eq_add_single_sub_single (c : Honeycomb n R) {D U : UnitTriangle n}
+    {i : Fin 3} (h : UnitTriangle.IsAdjacent D U i) :
+    ∃ ℓ, 0 ≤ ℓ ∧ c U = c D + Pi.single i ℓ - Pi.single (i + 2) ℓ :=
+  (Pi.exists_eq_add_single_sub_single_iff (c.sum_apply _) (c.sum_apply _) i).mpr
+    ⟨(c.apply_eq_of_isAdjacent h).symm, c.apply_le_of_isAdjacent h⟩
 
 end Group
 
@@ -325,20 +314,6 @@ private theorem integrate_cornerA (c : UnitTriangle (m + 1) → Fin 3 → R) :
     integrate c (Vertex.cornerA (m + 1)) = 0 := by
   simp [integrate]
 
-private theorem vertex_up_ofYZ_zero {y z : ℕ} (h : y + z ≤ m) :
-    (UnitTriangle.up (Vertex.ofYZ m y z h)).vertex 0 = Vertex.ofYZ (m + 1) y z (by omega) := by
-  ext <;> simp; omega
-
-private theorem vertex_up_ofYZ_one {y z : ℕ} (h : y + z ≤ m) :
-    (UnitTriangle.up (Vertex.ofYZ m y z h)).vertex 1 =
-      Vertex.ofYZ (m + 1) (y + 1) z (by omega) := by
-  ext <;> simp
-
-private theorem vertex_up_ofYZ_two {y z : ℕ} (h : y + z ≤ m) :
-    (UnitTriangle.up (Vertex.ofYZ m y z h)).vertex 2 =
-      Vertex.ofYZ (m + 1) y (z + 1) (by omega) := by
-  ext <;> simp; omega
-
 /-- Integration inverts the triangle gradient on lattice functions, up to the value at `A`. -/
 private theorem integrate_triangleGradient (f : Vertex (m + 1) → R) (p : Vertex (m + 1)) :
     integrate (triangleGradient ℤ f) p = f p - f (Vertex.cornerA (m + 1)) := by
@@ -351,7 +326,7 @@ private theorem integrate_triangleGradient (f : Vertex (m + 1) → R) (p : Verte
     refine Finset.sum_congr rfl fun k hk => ?_
     have hk : k + 0 ≤ m := by rw [Finset.mem_range] at hk; omega
     rw [upLoc_of_le _ hk, triangleGradient_up, show (0 : Fin 3) + 1 = 1 from rfl,
-      vertex_up_ofYZ_one, vertex_up_ofYZ_zero]
+      UnitTriangle.vertex_up_ofYZ_one, UnitTriangle.vertex_up_ofYZ_zero]
     simp only [g, show k + 1 ≤ m + 1 by omega, show k ≤ m + 1 by omega, ↓reduceDIte]
   have hz : ∑ l ∈ Finset.range p.z, upLoc (triangleGradient ℤ f) p.y l 2 =
       -∑ l ∈ Finset.range p.z, (g' (l + 1) - g' l) := by
@@ -359,7 +334,7 @@ private theorem integrate_triangleGradient (f : Vertex (m + 1) → R) (p : Verte
     refine Finset.sum_congr rfl fun l hl => ?_
     have hl : p.y + l ≤ m := by rw [Finset.mem_range] at hl; omega
     rw [upLoc_of_le _ hl, triangleGradient_up, show (2 : Fin 3) + 1 = 0 from rfl,
-      vertex_up_ofYZ_zero, vertex_up_ofYZ_two]
+      UnitTriangle.vertex_up_ofYZ_zero, UnitTriangle.vertex_up_ofYZ_two]
     simp only [g', show p.y + (l + 1) ≤ m + 1 by omega, show p.y + l ≤ m + 1 by omega,
       ↓reduceDIte, neg_sub]
   rw [integrate, hy, hz, Finset.sum_range_sub, Finset.sum_range_sub]
@@ -397,26 +372,21 @@ private theorem integrate_ofYZ_succ_left [LE R] (c : Honeycomb (m + 1) R) {y z :
     have hB := ih (y := y) (by omega)
     let s := Vertex.ofYZ m y z (by omega)
     have h₀ : adjacentUp s 0 = .up (Vertex.ofYZ (m + 1) y z (by omega)) := by
-      rw [adjacentUp_def, ← UnitTriangle.vertex_up, vertex_up_ofYZ_zero]
+      rw [adjacentUp_def, ← UnitTriangle.vertex_up, UnitTriangle.vertex_up_ofYZ_zero]
     have h₁ : adjacentUp s 1 = .up (Vertex.ofYZ (m + 1) (y + 1) z (by omega)) := by
-      rw [adjacentUp_def, ← UnitTriangle.vertex_up, vertex_up_ofYZ_one]
+      rw [adjacentUp_def, ← UnitTriangle.vertex_up, UnitTriangle.vertex_up_ofYZ_one]
     have h₂ : adjacentUp s 2 = .up (Vertex.ofYZ (m + 1) y (z + 1) h) := by
-      rw [adjacentUp_def, ← UnitTriangle.vertex_up, vertex_up_ofYZ_two]
-    have e₀ := c.apply_adjacentUp s 0
-    have e₁ := c.apply_adjacentUp s 1
-    have e₂ := c.apply_adjacentUp s 2
+      rw [adjacentUp_def, ← UnitTriangle.vertex_up, UnitTriangle.vertex_up_ofYZ_two]
+    have e₀ := c.apply_adjacentUp_add_one s 0
+    have e₁ := c.apply_adjacentUp_add_one s 1
+    have e₂ := c.apply_adjacentUp_add_one s 2
     rw [h₀, show (0 : Fin 3) + 1 = 1 from rfl] at e₀
     rw [h₁, show (1 : Fin 3) + 1 = 2 from rfl] at e₁
     rw [h₂, show (2 : Fin 3) + 1 = 0 from rfl] at e₂
-    have hd := c.sum_apply (.down s)
-    have hu := c.sum_apply (.up (Vertex.ofYZ (m + 1) y z (by omega)))
-    rw [Fin.sum_univ_three, add_assoc] at hd
-    rw [Fin.sum_univ_three] at hu
-    have hu' : c (.up (Vertex.ofYZ (m + 1) y z (by omega))) 1 =
-        -(c (.up (Vertex.ofYZ (m + 1) y z (by omega))) 0 +
-          c (.up (Vertex.ofYZ (m + 1) y z (by omega))) 2) :=
-      eq_neg_of_add_eq_zero_left (by rw [← hu]; abel)
-    rw [e₂, eq_neg_of_add_eq_zero_left hd, ← e₀, ← e₁, hu']
+    have hd := c.apply_add_one_eq (.down s) 2
+    have hu := c.apply_add_one_eq (.up (Vertex.ofYZ (m + 1) y z (by omega))) 0
+    simp only [Fin.reduceAdd] at hd hu
+    rw [e₂, hd, ← e₀, ← e₁, hu]
     calc _ = (integrate c (Vertex.ofYZ (m + 1 + 1) (y + 1) (z + 1) (by omega)) -
           integrate c (Vertex.ofYZ (m + 1 + 1) (y + 1) z (by omega))) +
           (integrate c (Vertex.ofYZ (m + 1 + 1) (y + 1) z (by omega)) -
@@ -432,24 +402,24 @@ private theorem triangleGradient_integrate_up [LE R] (c : Honeycomb (m + 1) R) (
     ⟨b.y, b.z, by have := b.sum_eq; omega, (Vertex.ofYZ_y_z b).symm⟩
   have hA := integrate_ofYZ_succ_right c h
   have hB := integrate_ofYZ_succ_left c h
-  have hs := c.sum_apply (.up (Vertex.ofYZ m y z h))
-  rw [Fin.sum_univ_three] at hs
+  have hs := c.apply_add_one_eq (.up (Vertex.ofYZ m y z h)) 0
+  simp only [Fin.reduceAdd] at hs
   rw [triangleGradient_up]
   match i with
-  | 0 => rw [show (0 : Fin 3) + 1 = 1 from rfl, vertex_up_ofYZ_one, vertex_up_ofYZ_zero, hB]
+  | 0 =>
+    rw [show (0 : Fin 3) + 1 = 1 from rfl, UnitTriangle.vertex_up_ofYZ_one,
+      UnitTriangle.vertex_up_ofYZ_zero, hB]
   | 1 =>
-    rw [show (1 : Fin 3) + 1 = 2 from rfl, vertex_up_ofYZ_two, vertex_up_ofYZ_one,
-      eq_neg_of_add_eq_zero_left (by rw [← hs]; abel :
-        c (.up (Vertex.ofYZ m y z h)) 1 +
-          (c (.up (Vertex.ofYZ m y z h)) 0 + c (.up (Vertex.ofYZ m y z h)) 2) = 0)]
+    rw [show (1 : Fin 3) + 1 = 2 from rfl, UnitTriangle.vertex_up_ofYZ_two,
+      UnitTriangle.vertex_up_ofYZ_one, hs]
     calc _ = (integrate c (Vertex.ofYZ (m + 1) y (z + 1) (by omega)) -
           integrate c (Vertex.ofYZ (m + 1) y z (by omega))) -
           (integrate c (Vertex.ofYZ (m + 1) (y + 1) z (by omega)) -
             integrate c (Vertex.ofYZ (m + 1) y z (by omega))) := by abel
       _ = _ := by rw [hA, hB]; abel
   | 2 =>
-    rw [show (2 : Fin 3) + 1 = 0 from rfl, vertex_up_ofYZ_zero, vertex_up_ofYZ_two, ← neg_sub, hA,
-      neg_neg]
+    rw [show (2 : Fin 3) + 1 = 0 from rfl, UnitTriangle.vertex_up_ofYZ_zero,
+      UnitTriangle.vertex_up_ofYZ_two, ← neg_sub, hA, neg_neg]
 
 /-- The triangle gradient of the integral of a honeycomb is the honeycomb. -/
 private theorem triangleGradient_integrate [LE R] (c : Honeycomb (m + 1) R) :
@@ -463,7 +433,7 @@ private theorem triangleGradient_integrate [LE R] (c : Honeycomb (m + 1) R) :
     have hi : i + 2 + 1 = i := by fin_cases i <;> rfl
     have e := triangleGradient_adjacentUp_add_one ℤ (integrate c) s (i + 2)
     rw [hi, adjacentUp_def, triangleGradient_integrate_up, ← adjacentUp_def] at e
-    have e' := c.apply_adjacentUp s (i + 2)
+    have e' := c.apply_adjacentUp_add_one s (i + 2)
     rw [hi] at e'
     rw [← e, e']
 
@@ -582,13 +552,47 @@ def map (φ : R →+o S) (c : Honeycomb n R) : Honeycomb n S where
   · funext s i; exact i.elim0
   · rfl
 
+@[simp] theorem map_zero (φ : R →+o S) : (0 : Honeycomb n R).map φ = 0 :=
+  ext fun _ _ => by simp
+
+section OrderedAdd
+
+variable [IsOrderedAddMonoid R] [IsOrderedAddMonoid S]
+
+@[simp] theorem map_add (φ : R →+o S) (c₁ c₂ : Honeycomb n R) :
+    (c₁ + c₂).map φ = c₁.map φ + c₂.map φ :=
+  ext fun _ _ => by simp
+
+@[simp] theorem map_nsmul (φ : R →+o S) (k : ℕ) (c : Honeycomb n R) :
+    (k • c).map φ = k • c.map φ :=
+  ext fun _ _ => by simp
+
+end OrderedAdd
+
 end Honeycomb
 
+section Map
+
+variable {n m : ℕ} {R S : Type*} [AddCommGroup R] [Preorder R] [AddCommGroup S] [Preorder S]
+
+/-- Pushing a honeycomb forward pushes forward the lengths of its bounded edges. -/
+@[simp] theorem Honeycomb.edgeLength_map (φ : R →+o S) (c : Honeycomb (m + 2) R) (s : Vertex m)
+    (i : Fin 3) : (c.map φ).edgeLength s i = φ (c.edgeLength s i) := by
+  simp [Honeycomb.edgeLength_def, _root_.map_sub]
+
+variable [IsOrderedAddMonoid R] [IsOrderedAddMonoid S]
+
 /-- The honeycomb of a pushforward hive is the pushforward of its honeycomb. -/
-theorem Hive.toHoneycomb_map {n : ℕ} {R S : Type*} [AddCommGroup R] [Preorder R]
-    [IsOrderedAddMonoid R] [AddCommGroup S] [Preorder S] [IsOrderedAddMonoid S] (φ : R →+o S)
-    (h : Hive n R) : (h.map φ).toHoneycomb = h.toHoneycomb.map φ :=
+@[simp] theorem Hive.toHoneycomb_map (φ : R →+o S) (h : Hive n R) :
+    (h.map φ).toHoneycomb = h.toHoneycomb.map φ :=
   Honeycomb.ext fun T i => triangleGradient_map ℤ φ h T i
+
+/-- The hive of a pushforward honeycomb is the pushforward of its hive. -/
+@[simp] theorem Honeycomb.toHive_map (φ : R →+o S) (c : Honeycomb n R) :
+    (c.map φ).toHive = c.toHive.map φ :=
+  Hive.toHoneycomb_injective (by rw [Hive.toHoneycomb_map, toHoneycomb_toHive, toHoneycomb_toHive])
+
+end Map
 
 namespace Honeycomb
 
