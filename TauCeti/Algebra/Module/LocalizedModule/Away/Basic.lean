@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.Module
 public import TauCeti.Algebra.Module.LocalizedModule.Basic
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # Localizations of modules away from an element
@@ -77,8 +78,7 @@ theorem eventually_pow_smul_eq_zero {x : N} (hx : φ x = 0) :
     ∀ᶠ n in Filter.atTop, f ^ n • x = 0 := by
   obtain ⟨n, hn⟩ := (eq_zero_iff (f := f) φ).mp hx
   filter_upwards [Filter.eventually_ge_atTop n] with m hm
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
-  rw [pow_add, mul_comm, mul_smul, hn, smul_zero]
+  exact TauCeti.pow_smul_eq_zero_of_le hm hn
 
 /-- In a localization `φ : N → N_f`, every element times a large enough power of `f` lies in the
 image of `φ`. -/

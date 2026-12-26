@@ -89,13 +89,10 @@ variable (D : FormalGlueData.{v₁, v₂} R S f) (k : ι)
 /-- On a chart, which is a module over `R[1/fₖ]`, the map `x ↦ 1 ⊗ x` to its localization away from
 `fₖ` is injective. -/
 private theorem mk_chart_injective :
-    Function.Injective (TensorProduct.mk R (Localization.Away (f k)) (D.chart k) 1) := by
+    Function.Injective (TensorProduct.mk R (Localization.Away (f k)) (D.chart k) 1) :=
   -- `fₖ` acts invertibly on the chart, so it is regular there.
-  have : IsLocalizedModule (.powers (f k)) (LinearMap.id : D.chart k →ₗ[R] D.chart k) :=
-    isLocalizedModule_id _ _ (Localization.Away (f k))
-  exact IsLocalizedModule.injective_of_isSMulRegular_powers _ ((Module.End.isUnit_iff _).1
-    (IsLocalizedModule.Away.isUnit_algebraMap (LinearMap.id : D.chart k →ₗ[R] D.chart k)
-      (f k))).injective
+  IsLocalizedModule.injective_of_isSMulRegular_powers _
+    (bijective_smul_of_localizationAwayModule (r := f k) (Localization.Away (f k))).injective
 
 /-- An element of `H⁰(D)` vanishing on the `k`-th chart is killed by a power of `fₖ`. -/
 private theorem exists_pow_smul_eq_zero_of_sectionsChart [Finite ι] (p : D.sections)
@@ -175,11 +172,10 @@ private theorem exists_pow_smul_eq_sectionsChart [Finite ι] (x : D.chart k) :
 hypothesis on `R → S` is needed. -/
 @[stacks 05EQ]
 instance isLocalizedModule_sectionsChart [Finite ι] :
-    IsLocalizedModule.Away (f k) (D.sectionsChart k) := by
-  have : IsLocalizedModule (.powers (f k)) (LinearMap.id : D.chart k →ₗ[R] D.chart k) :=
-    isLocalizedModule_id _ _ (Localization.Away (f k))
-  exact .mk_of_addCommGroup
-    (IsLocalizedModule.Away.isUnit_algebraMap (LinearMap.id : D.chart k →ₗ[R] D.chart k) (f k))
+    IsLocalizedModule.Away (f k) (D.sectionsChart k) :=
+  .mk_of_addCommGroup
+    ((Module.End.isUnit_iff _).2
+      (bijective_smul_of_localizationAwayModule (Localization.Away (f k))))
     (D.exists_pow_smul_eq_sectionsChart k) (D.exists_pow_smul_eq_zero_of_sectionsChart k)
 
 end Chart
