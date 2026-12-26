@@ -307,20 +307,20 @@ theorem forgetFiniteProjective_map_hom
     ((forgetFiniteProjective σ).map f).hom = f.hom.hom.f := (rfl)
 
 theorem forgetFiniteProjective_μ_hom (M N : (isFiniteProjective σ).FullSubcategory) :
-    (μ (forgetFiniteProjective σ) M N).hom = 𝟙 (M.obj.carrier ⊗ N.obj.carrier) := by
-  erw [ObjectProperty.lift_ι_comp_μ_hom, forget_μ]
+    (μ (forgetFiniteProjective σ) M N).hom = 𝟙 (M.obj.carrier ⊗ N.obj.carrier) :=
+  (ObjectProperty.lift_ι_comp_μ_hom _ _ (forget σ) _ M N).trans (forget_μ M.obj N.obj)
 
 theorem forgetFiniteProjective_δ_hom (M N : (isFiniteProjective σ).FullSubcategory) :
-    (δ (forgetFiniteProjective σ) M N).hom = 𝟙 (M.obj.carrier ⊗ N.obj.carrier) := by
-  erw [ObjectProperty.lift_ι_comp_δ_hom, forget_δ]
+    (δ (forgetFiniteProjective σ) M N).hom = 𝟙 (M.obj.carrier ⊗ N.obj.carrier) :=
+  (ObjectProperty.lift_ι_comp_δ_hom _ _ (forget σ) _ M N).trans (forget_δ M.obj N.obj)
 
 theorem forgetFiniteProjective_ε_hom :
-    (ε (forgetFiniteProjective σ)).hom = 𝟙 (𝟙_ (ModuleCat.{u} S)) := by
-  erw [ObjectProperty.lift_ι_comp_ε_hom, forget_ε]
+    (ε (forgetFiniteProjective σ)).hom = 𝟙 (𝟙_ (ModuleCat.{u} S)) :=
+  (ObjectProperty.lift_ι_comp_ε_hom _ _ (forget σ) _).trans forget_ε
 
 theorem forgetFiniteProjective_η_hom :
-    (η (forgetFiniteProjective σ)).hom = 𝟙 (𝟙_ (ModuleCat.{u} S)) := by
-  erw [ObjectProperty.lift_ι_comp_η_hom, forget_η]
+    (η (forgetFiniteProjective σ)).hom = 𝟙 (𝟙_ (ModuleCat.{u} S)) :=
+  (ObjectProperty.lift_ι_comp_η_hom _ _ (forget σ) _).trans forget_η
 
 instance : (forgetFG σ).ReflectsIsomorphisms := by
   have : (forgetFG σ ⋙ (ModuleCat.isFG S).ι).ReflectsIsomorphisms :=

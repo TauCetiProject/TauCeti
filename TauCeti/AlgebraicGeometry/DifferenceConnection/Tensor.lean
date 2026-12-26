@@ -339,6 +339,12 @@ instance : MonoidalCategoryStruct (WithRationalHom σ) where
       εIso (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X) :=
   RationalDifferenceConnection.tensorUnit_connectionIso
 
+end WithRationalHom
+
+section GenericFiber
+
+open WithRationalHom
+
 variable (σ) in
 /-- The tensor and unit comparisons identify the generic fibers of the rational
 coherence maps with those in finite projective Frobenius modules. -/
@@ -362,7 +368,13 @@ instance : MonoidalCategory (WithRationalHom σ) :=
 instance : (genericFiberFunctor σ).Monoidal :=
   Monoidal.fromInducedMonoidal (genericFiberFunctor σ) (genericFiberFunctorInducingFunctorData σ)
 
-variable {A B C D : WithRationalHom σ}
+/-- The generic fiber equivalence preserves tensor products in the forward direction. -/
+instance : (genericFiberEquivalence σ).functor.Monoidal :=
+  inferInstanceAs (genericFiberFunctor σ).Monoidal
+
+/-- The quasi-inverse carries the monoidal structure induced by the equivalence. -/
+instance : (genericFiberEquivalence σ).inverse.Monoidal :=
+  (genericFiberEquivalence σ).inverseMonoidal
 
 /-- Tensor comparison on generic fibers. -/
 @[simp] theorem genericFiberFunctor_μ (A B : WithRationalHom σ) :
@@ -379,6 +391,12 @@ variable {A B C D : WithRationalHom σ}
 /-- Inverse unit comparison on generic fibers. -/
 @[simp] theorem genericFiberFunctor_η :
     η (genericFiberFunctor σ) = (unitComparison σ).inv := (rfl)
+
+end GenericFiber
+
+namespace WithRationalHom
+
+variable {A B C D : WithRationalHom σ}
 
 variable (σ) in
 private abbrev underlying :=
