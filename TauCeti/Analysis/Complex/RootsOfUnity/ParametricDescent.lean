@@ -26,11 +26,11 @@ only real differentiable, so that the removable singularity theorem is not avail
 * If `G = o(‖z‖ ^ m)`, and its derivatives in `z` and in `w` are `o(‖z‖ ^ (m - 1))` and `o(1)`,
   uniformly in `w`, then `h` is `C¹` across `x = 0`, where it vanishes together with its
   derivative; moreover `h = o(‖x‖)` and `Dh = o(1)` uniformly in `w`
-  (`TauCeti.IsLittleOPowProd.contDiffOn_descendPow`,
-  `TauCeti.IsLittleOPowProd.norm_descendPow_le`,
-  `TauCeti.IsLittleOPowProd.norm_fderiv_descendPow_le`).
+  (`TauCeti.IsC1LittleOPowProd.exists_contDiffOn_descendPow`,
+  `TauCeti.IsC1LittleOPowProd.norm_descendPow_le`,
+  `TauCeti.IsC1LittleOPowProd.norm_fderiv_descendPow_le`).
 
-The hypotheses of the second statement are collected in the predicate `TauCeti.IsLittleOPowProd`,
+The hypotheses of the second statement are collected in the predicate `TauCeti.IsC1LittleOPowProd`,
 which is stable under finite sums. It is meant for corrections which make branched curves
 polynomial: a branch `z ↦ (z ^ m, f z)` is modified by a function of `(z ^ m, w)`, which has to be
 constructed on the `z`-plane.
@@ -111,8 +111,8 @@ uniformly in the parameter: near `z = 0` it is `o(‖z‖ ^ m)`, and for `z ≠ 
 derivative `o(‖z‖ ^ (m - 1))` in the direction of `z` and `o(1)` in the direction of `w`. These
 are the functions which, if invariant under the `m`-th roots of unity, descend through
 `z ↦ z ^ m` to a `C¹` function vanishing to first order at the origin
-(`TauCeti.IsLittleOPowProd.contDiffOn_descendPow`). -/
-structure IsLittleOPowProd (m : ℕ) (G : ℂ × P → E) : Prop where
+(`TauCeti.IsC1LittleOPowProd.exists_contDiffOn_descendPow`). -/
+structure IsC1LittleOPowProd (m : ℕ) (G : ℂ × P → E) : Prop where
   /-- The function is `o(‖z‖ ^ m)`, uniformly in the parameter. -/
   norm_le : ∀ ε > 0, ∀ᶠ z in 𝓝 (0 : ℂ), ∀ w, ‖G (z, w)‖ ≤ ε * ‖z‖ ^ m
   /-- The function is `C¹` for `z ≠ 0` near the origin. -/
@@ -121,10 +121,10 @@ structure IsLittleOPowProd (m : ℕ) (G : ℂ × P → E) : Prop where
   norm_fderiv_le : ∀ ε > 0, ∀ᶠ z in 𝓝[≠] (0 : ℂ), ∀ w v,
     ‖fderiv ℝ G (z, w) v‖ ≤ ε * (‖z‖ ^ (m - 1) * ‖v.1‖ + ‖v.2‖)
 
-namespace IsLittleOPowProd
+namespace IsC1LittleOPowProd
 
 /-- The zero function is `o(‖z‖ ^ m)` to first order. -/
-theorem zero (m : ℕ) : IsLittleOPowProd m (fun _ : ℂ × P ↦ (0 : E)) where
+theorem zero (m : ℕ) : IsC1LittleOPowProd m (fun _ : ℂ × P ↦ (0 : E)) where
   norm_le ε hε := .of_forall fun z _ ↦ by rw [norm_zero]; positivity
   contDiffAt := .of_forall fun _ _ ↦ contDiffAt_const
   norm_fderiv_le ε hε := .of_forall fun z _ v ↦ by
@@ -132,8 +132,8 @@ theorem zero (m : ℕ) : IsLittleOPowProd m (fun _ : ℂ × P ↦ (0 : E)) where
     positivity
 
 /-- Sums of functions that are `o(‖z‖ ^ m)` to first order are again so. -/
-theorem add {G₁ G₂ : ℂ × P → E} (h₁ : IsLittleOPowProd m G₁) (h₂ : IsLittleOPowProd m G₂) :
-    IsLittleOPowProd m (fun p ↦ G₁ p + G₂ p) where
+theorem add {G₁ G₂ : ℂ × P → E} (h₁ : IsC1LittleOPowProd m G₁) (h₂ : IsC1LittleOPowProd m G₂) :
+    IsC1LittleOPowProd m (fun p ↦ G₁ p + G₂ p) where
   norm_le ε hε := by
     filter_upwards [h₁.norm_le _ (half_pos hε), h₂.norm_le _ (half_pos hε)] with z h h' w
     linarith [norm_add_le (G₁ (z, w)) (G₂ (z, w)), h w, h' w]
@@ -148,19 +148,16 @@ theorem add {G₁ G₂ : ℂ × P → E} (h₁ : IsLittleOPowProd m G₁) (h₂ 
 
 /-- Finite sums of functions that are `o(‖z‖ ^ m)` to first order are again so. -/
 theorem sum {ι : Type*} {s : Finset ι} {G : ι → ℂ × P → E}
-    (h : ∀ i ∈ s, IsLittleOPowProd m (G i)) : IsLittleOPowProd m (fun p ↦ ∑ i ∈ s, G i p) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using zero m
-  | insert i s hi ih =>
-    simp only [Finset.sum_insert hi]
-    exact (h i (s.mem_insert_self i)).add (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
+    (h : ∀ i ∈ s, IsC1LittleOPowProd m (G i)) :
+    IsC1LittleOPowProd m (fun p ↦ ∑ i ∈ s, G i p) := by
+  rw [← Finset.sum_fn]
+  exact Finset.sum_induction G (IsC1LittleOPowProd m) (fun _ _ ↦ add) (zero m) h
 
 variable [NeZero m]
 
 /-- The descent of a function that is `o(‖z‖ ^ m)` to first order is `o(‖x‖)`, uniformly in the
 parameter. -/
-theorem norm_descendPow_le (hG : IsLittleOPowProd m G) {ε : ℝ} (hε : 0 < ε) :
+theorem norm_descendPow_le (hG : IsC1LittleOPowProd m G) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ x in 𝓝 (0 : ℂ), ∀ w, ‖descendPow m (fun u ↦ G (u, w)) x‖ ≤ ε * ‖x‖ := by
   have hroot : Tendsto (fun x : ℂ ↦ x ^ (m⁻¹ : ℂ)) (𝓝 0) (𝓝 0) := by
     have hm : ((m : ℂ)⁻¹) ≠ 0 := inv_ne_zero (Nat.cast_ne_zero.2 (NeZero.ne m))
@@ -176,7 +173,7 @@ theorem norm_descendPow_le (hG : IsLittleOPowProd m G) {ε : ℝ} (hε : 0 < ε)
 
 /-- The descent of a function that is `o(‖z‖ ^ m)` to first order has derivative `0` at the points
 `(0, w)`. -/
-theorem hasFDerivAt_descendPow_zero (hG : IsLittleOPowProd m G) (w : P) :
+theorem hasFDerivAt_descendPow_zero (hG : IsC1LittleOPowProd m G) (w : P) :
     HasFDerivAt (fun p : ℂ × P ↦ descendPow m (fun u ↦ G (u, p.2)) p.1)
       (0 : ℂ × P →L[ℝ] E) (0, w) := by
   have h0 : descendPow m (fun u ↦ G (u, w)) 0 = 0 := by
@@ -189,7 +186,7 @@ theorem hasFDerivAt_descendPow_zero (hG : IsLittleOPowProd m G) (w : P) :
     simpa only [Prod.fst_sub, sub_zero] using norm_fst_le (p - ((0 : ℂ), w))
   exact (hp p.2).trans (mul_le_mul_of_nonneg_left hle hε.le)
 
-variable (hG : IsLittleOPowProd m G)
+variable (hG : IsC1LittleOPowProd m G)
   (hinv : ∀ z w, ∀ ζ : rootsOfUnity m ℂ, G (ζ • z, w) = G (z, w))
 include hG hinv
 
@@ -224,12 +221,11 @@ theorem norm_fderiv_descendPow_le {ε : ℝ} (hε : 0 < ε) :
     calc ε / 2 * (‖z‖ ^ (m - 1) * ‖(m * z ^ (m - 1))⁻¹ * v.1‖ + ‖v.2‖)
         ≤ ε / 2 * (‖v‖ + ‖v‖) := by gcongr
       _ = ε * ‖v‖ := by ring
-  rw [← map_add_pow_nhds_zero (NeZero.ne m) 0]
-  simpa only [zero_add, eventually_map] using hev
+  exact (eventually_pow_nhds_zero_iff (NeZero.ne m)).1 hev
 
 /-- **`C¹` descent.** The descent through `z ↦ z ^ m` of an invariant function that is
 `o(‖z‖ ^ m)` to first order is `C¹` near the origin, for all values of the parameter. -/
-theorem contDiffOn_descendPow :
+theorem exists_contDiffOn_descendPow :
     ∃ ρ > 0, ContDiffOn ℝ 1 (fun p : ℂ × P ↦ descendPow m (fun u ↦ G (u, p.2)) p.1)
       (Metric.ball 0 ρ ×ˢ univ) := by
   obtain ⟨r, hr, h⟩ := Metric.eventually_nhds_iff_ball.1
@@ -263,6 +259,6 @@ theorem contDiffOn_descendPow :
       exact (hp p.2).trans_lt (half_lt_self hε)
     · exact ((hoff x hx hx0 w).continuousAt_fderiv one_ne_zero).continuousWithinAt
 
-end IsLittleOPowProd
+end IsC1LittleOPowProd
 
 end TauCeti

@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.PolynomialBranch.Correction
+public import TauCeti.Analysis.Complex.PolynomialBranch.Basic
+public import TauCeti.Analysis.Complex.RootsOfUnity.ParametricDescent
 import Mathlib.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.Asymptotics.LeadingMonomial
 import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.Complex.PolynomialBranch.Correction
 
 /-!
 # Averages of a family of branches over its orders of contact
@@ -18,7 +21,7 @@ leading monomial `z ^ n • a` with matching derivative. Assume that the family 
 the rotations by the `K`-th roots of unity: these permute the functions `f x`. This file
 constructs a single function `G (z, w)`, invariant under the same rotations, whose value along
 each of the branches `w = f x z` is `f x z` minus a polynomial
-(`TauCeti.exists_isLittleOPowProd_apply_eq_sub_sum`). It descends to a `C¹` function of
+(`TauCeti.exists_isC1LittleOPowProd_apply_eq_sub_sum`). It descends to a `C¹` function of
 `(z ^ K, w)`, by which all branches `z ↦ (z ^ K, f x z)` become polynomial at once.
 
 The construction groups the branches by their order of contact. For `m ≥ K` the relation
@@ -50,89 +53,6 @@ open Asymptotics Filter Topology
 namespace TauCeti
 
 variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
-
-/-! ### Leading monomials -/
-
-section Leading
-
-variable {g : ℂ → W} {m n : ℕ} {a : W}
-
-/-- A monomial `z ^ n • a` that is `o(‖z‖ ^ n)` vanishes. -/
-private theorem eq_zero_of_pow_smul_isLittleO
-    (h : (fun z : ℂ ↦ z ^ n • a) =o[𝓝 0] fun z ↦ ‖z‖ ^ n) : a = 0 := by
-  by_contra ha
-  have ha' := norm_pos_iff.2 ha
-  obtain ⟨z, hz, hz0⟩ := (((isLittleO_iff.1 h (half_pos ha')).filter_mono
-    nhdsWithin_le_nhds).and (self_mem_nhdsWithin : ∀ᶠ z in 𝓝[≠] (0 : ℂ), z ≠ 0)).exists
-  have hz' : 0 < ‖z‖ ^ n := pow_pos (norm_pos_iff.2 hz0) n
-  rw [norm_smul, norm_pow, norm_pow, norm_norm] at hz
-  nlinarith
-
-/-- The coefficient of `z ^ n` in an expansion to order `n` is unique. -/
-private theorem eq_of_isLittleO_sub_pow_smul {b : W}
-    (ha : (fun z ↦ g z - z ^ n • a) =o[𝓝 0] fun z ↦ ‖z‖ ^ n)
-    (hb : (fun z ↦ g z - z ^ n • b) =o[𝓝 0] fun z ↦ ‖z‖ ^ n) : a = b :=
-  sub_eq_zero.1 <| eq_zero_of_pow_smul_isLittleO (n := n) <| (hb.sub ha).congr_left fun z ↦ by
-    rw [smul_sub]
-    abel
-
-/-- If `g` has the leading monomial `z ^ n • a` and is `o(‖z‖ ^ m)`, then `m < n`. -/
-private theorem lt_of_isLittleO (ha : a ≠ 0) (hg : IsC1LittleOPow (fun z ↦ g z - z ^ n • a) n)
-    (h : g =o[𝓝 0] fun z ↦ ‖z‖ ^ m) : m < n := by
-  by_contra! hle
-  refine ha (eq_zero_of_pow_smul_isLittleO (n := n) ?_)
-  exact ((h.trans_isBigO (isBigO_norm_pow_norm_pow_nhds_zero_of_le hle)).sub
-    hg.isLittleO).congr_left fun z ↦ by abel
-
-/-- If `g` vanishes near `0` or has a leading monomial, and `g = o(‖z‖ ^ m)`, then `g` is a
-multiple of `z ^ (m + 1)` to leading order. -/
-private theorem exists_isC1LittleOPow_sub_pow_smul
-    (hg : HasLeadingMonomialOrEqZero g)
-    (h : g =o[𝓝 0] fun z ↦ ‖z‖ ^ m) :
-    ∃ c, IsC1LittleOPow (fun z ↦ g z - z ^ (m + 1) • c) (m + 1) := by
-  obtain hg | ⟨n, a, ha, hg⟩ := hg
-  · exact ⟨0, (IsC1LittleOPow.zero _).congr' (hg.mono fun z hz ↦ by simp [hz])⟩
-  obtain rfl | hlt := (Nat.succ_le_of_lt (lt_of_isLittleO ha hg h)).eq_or_lt
-  · exact ⟨a, hg⟩
-  · refine ⟨0, ((hg.mono hlt.le).add
-      (IsC1LittleOPow.pow_smul m.succ_ne_zero hlt a)).congr' (.of_forall fun z ↦ ?_)⟩
-    simp
-
-/-- If `g` vanishes near `0` or has a leading monomial, and `g` is not `o(‖z‖ ^ m)`, then `g` is
-bounded below by a multiple of `‖z‖ ^ m`. -/
-private theorem exists_pos_mul_norm_pow_le (hm : m ≠ 0)
-    (hg : HasLeadingMonomialOrEqZero g)
-    (h : ¬ g =o[𝓝 0] fun z ↦ ‖z‖ ^ m) : ∃ c > 0, ∀ᶠ z in 𝓝 0, c * ‖z‖ ^ m ≤ ‖g z‖ := by
-  obtain hg | ⟨n, a, ha, hg⟩ := hg
-  · exact absurd ((isLittleO_zero _ _).congr' (hg.mono fun z hz ↦ hz.symm) .rfl) h
-  have hnm : n ≤ m := by
-    by_contra! hlt
-    refine h (((hg.mono hlt.le).add (IsC1LittleOPow.pow_smul hm hlt a)).congr'
-      (.of_forall fun z ↦ ?_)).isLittleO
-    simp
-  have ha' := norm_pos_iff.2 ha
-  refine ⟨‖a‖ / 2, half_pos ha', ?_⟩
-  filter_upwards [isLittleO_iff.1 hg.isLittleO (half_pos ha'),
-    Metric.ball_mem_nhds (0 : ℂ) one_pos] with z hz hz1
-  rw [mem_ball_zero_iff] at hz1
-  rw [norm_pow, norm_norm] at hz
-  have h1 : ‖z‖ ^ m ≤ ‖z‖ ^ n := pow_le_pow_of_le_one (norm_nonneg z) hz1.le hnm
-  have h2 : ‖z ^ n • a‖ ≤ ‖g z‖ + ‖g z - z ^ n • a‖ := by
-    simpa using norm_sub_le (g z) (g z - z ^ n • a)
-  rw [norm_smul, norm_pow] at h2
-  nlinarith
-
-/-- If `g` vanishes near `0` or has a leading monomial, then it vanishes near `0` as soon as it is
-`o(‖z‖ ^ m)` for one large `m`. -/
-private theorem exists_forall_eventually_eq_zero
-    (hg : HasLeadingMonomialOrEqZero g) :
-    ∀ᶠ m : ℕ in atTop, (g =o[𝓝 0] fun z ↦ ‖z‖ ^ m) → ∀ᶠ z in 𝓝 0, g z = 0 := by
-  obtain hg | ⟨n, a, ha, hg⟩ := hg
-  · exact .of_forall fun _ _ ↦ hg
-  · filter_upwards [eventually_ge_atTop n] with m hm h
-    exact absurd (lt_of_isLittleO ha hg h) hm.not_gt
-
-end Leading
 
 /-! ### Contact of branches -/
 
@@ -257,7 +177,7 @@ private theorem exists_contactAverage_sub_self (hlm : l ≤ m) (x : I) :
   have h (y : I) : ∃ c, y ∈ contactClass f m x →
       IsC1LittleOPow (fun z ↦ f y z - f x z - z ^ (l + 1) • c) (l + 1) := by
     by_cases hy : y ∈ contactClass f m x
-    · obtain ⟨c, hc⟩ := exists_isC1LittleOPow_sub_pow_smul (hlead y x)
+    · obtain ⟨c, hc⟩ := (hlead y x).exists_isC1LittleOPow_sub_pow_smul
         ((mem_contactClass.1 hy).symm.mono hlm)
       exact ⟨c, fun _ ↦ hc⟩
     · exact ⟨0, fun h ↦ absurd h hy⟩
@@ -286,7 +206,8 @@ private theorem exists_contactAverage_succ_sub (l : ℕ) (x : I) :
 private theorem eventually_contactAverage_eventuallyEq :
     ∀ᶠ m : ℕ in atTop, ∀ x, ∀ᶠ z in 𝓝 0, contactAverage f m x z = f x z := by
   have h : ∀ᶠ m : ℕ in atTop, ∀ x y, Contact f m x y → ∀ᶠ z in 𝓝 0, f x z - f y z = 0 :=
-    eventually_all.2 fun x ↦ eventually_all.2 fun y ↦ exists_forall_eventually_eq_zero (hlead x y)
+    eventually_all.2 fun x ↦ eventually_all.2 fun y ↦
+      (hlead x y).eventually_atTop_eventually_eq_zero
   filter_upwards [h] with m hm x
   have hall : ∀ᶠ z in 𝓝 0, ∀ y ∈ contactClass f m x, f y z - f x z = 0 :=
     (Finset.eventually_all _).2 fun y hy ↦ hm y x (mem_contactClass.1 hy).symm
@@ -295,13 +216,13 @@ private theorem eventually_contactAverage_eventuallyEq :
 
 /-- At a scale comparable with `‖z‖ ^ m`, the other classes are far away from the average of a
 class. -/
-private theorem eventually_le_norm_sub_contactAverage (hm : m ≠ 0) (C : ℝ) :
+private theorem eventually_le_norm_sub_contactAverage (m : ℕ) (C : ℝ) :
     ∀ᶠ s : ℝ in atTop, ∀ x y, ¬ Contact f m x y →
       ∀ᶠ z in 𝓝 0, C * ‖z‖ ^ m ≤ s * ‖f x z - contactAverage f m y z‖ := by
   refine eventually_all.2 fun x ↦ eventually_all.2 fun y ↦ ?_
   by_cases hxy : Contact f m x y
   · exact .of_forall fun s h ↦ absurd hxy h
-  obtain ⟨c, hc, hcz⟩ := exists_pos_mul_norm_pow_le hm (hlead x y) hxy
+  obtain ⟨c, hc, hcz⟩ := (hlead x y).exists_pos_mul_norm_pow_le hxy
   filter_upwards [eventually_ge_atTop (2 * C / c), eventually_ge_atTop 0] with s hs hs0 _
   filter_upwards [hcz, isLittleO_iff.1 (Contact.refl f m y).sub_contactAverage_isLittleO
     (half_pos hc)] with z hz hz'
@@ -328,7 +249,7 @@ variable {I : Type*} {f : I → ℂ → W} {K m : ℕ} {δ : ℝ}
 unity, supported in the cone `‖w‖ ≤ δ ‖z‖ ^ K`, and equal to `u x z` along the branch `f x`. -/
 private structure IsConeCorrection (f : I → ℂ → W) (K : ℕ) (δ : ℝ) (u : I → ℂ → W)
     (G : ℂ × W → W) : Prop where
-  isLittleO : IsLittleOPowProd K G
+  isLittleO : IsC1LittleOPowProd K G
   smul_apply : ∀ z w, ∀ ζ : rootsOfUnity K ℂ, G (ζ • z, w) = G (z, w)
   norm_le_of_ne_zero : ∀ᶠ z in 𝓝 0, ∀ w, G (z, w) ≠ 0 → ‖w‖ ≤ δ * ‖z‖ ^ K
   apply_branch : ∀ x, ∀ᶠ z in 𝓝 0, G (z, f x z) = u x z
@@ -350,12 +271,12 @@ private theorem IsConeCorrection.add {u u' : I → ℂ → W} {G G' : ℂ × W �
 /-- The cone condition for a function which is `o(‖z‖ ^ K)` only has to be checked for
 `z ≠ 0`. -/
 private theorem norm_le_of_ne_zero_of_nhdsNE {G : ℂ × W → W} (hK : K ≠ 0)
-    (hG : IsLittleOPowProd K G)
+    (hG : IsC1LittleOPowProd K G)
     (h : ∀ᶠ z in 𝓝[≠] 0, ∀ w, G (z, w) ≠ 0 → ‖w‖ ≤ δ * ‖z‖ ^ K) :
     ∀ᶠ z in 𝓝 0, ∀ w, G (z, w) ≠ 0 → ‖w‖ ≤ δ * ‖z‖ ^ K := by
   filter_upwards [eventually_nhdsWithin_iff.1 h] with z hz w hw
   refine hz (fun h0 ↦ hw ?_) w hw
-  obtain rfl : z = 0 := h0
+  obtain rfl := Set.mem_singleton_iff.1 h0
   simpa [hK] using (hG.norm_le 1 one_pos).self_of_nhds w
 
 variable [Fintype I] [FiniteDimensional ℂ W] [NeZero K]
@@ -368,10 +289,12 @@ private theorem exists_isConeCorrection_contactAverage (hf : ∀ x, IsC1LittleOP
   · exact ⟨fun _ ↦ 0, .zero K, fun _ _ _ ↦ rfl, .of_forall fun _ _ h ↦ absurd rfl h, hI.elim⟩
   have hcontact (x y : I) : Contact f K x y := ((hf x).sub (hf y)).isLittleO
   let χ : ContDiffBump (0 : W) := ⟨1, 2, one_pos, one_lt_two⟩
+  have hχ : χ.rIn = 1 := rfl
+  have hχ' : χ.rOut = 2 := rfl
   have hs : 0 < 2 / δ := by positivity
   have hK := NeZero.ne K
-  have hG : IsLittleOPowProd K (branchCorrection χ (2 / δ) K 0 (contactAverage f K x₀)) :=
-    isLittleOPowProd_branchCorrection hs le_rfl (.zero K) (isC1LittleOPow_contactAverage hf K x₀)
+  have hG : IsC1LittleOPowProd K (branchCorrection χ (2 / δ) K 0 (contactAverage f K x₀)) :=
+    isC1LittleOPowProd_branchCorrection hs le_rfl (.zero K) (isC1LittleOPow_contactAverage hf K x₀)
   refine ⟨_, hG, fun z w ζ ↦ ?_, norm_le_of_ne_zero_of_nhdsNE hK hG ?_, fun x ↦ ?_⟩
   · obtain ⟨σ, hσ⟩ := hrot ζ
     have hζ := Complex.norm_eq_one_of_mem_rootsOfUnity ζ.property
@@ -383,8 +306,7 @@ private theorem exists_isConeCorrection_contactAverage (hf : ∀ x, IsC1LittleOP
   · filter_upwards [self_mem_nhdsWithin] with z hz w hw
     by_contra! hlt
     refine hw (branchCorrection_eq_zero_of_le_norm hs.le hz ?_)
-    rw [Pi.zero_apply, sub_zero, div_mul_eq_mul_div, le_div_iff₀ hδ]
-    change 2 * ‖z‖ ^ K * δ ≤ _
+    rw [hχ', Pi.zero_apply, sub_zero, div_mul_eq_mul_div, le_div_iff₀ hδ]
     linarith
   · have h0 := (isLittleO_iff.1 (hf x).isLittleO (inv_pos.2 hs))
     filter_upwards [h0] with z hz
@@ -393,8 +315,7 @@ private theorem exists_isConeCorrection_contactAverage (hf : ∀ x, IsC1LittleOP
     · rw [branchCorrection_apply, (isC1LittleOPow_contactAverage hf K x₀).apply_zero hK, smul_zero]
     refine branchCorrection_eq_of_norm_le hs.le hz0 ?_
     rw [norm_pow, norm_norm] at hz
-    rw [Pi.zero_apply, sub_zero]
-    change _ ≤ 1 * ‖z‖ ^ K
+    rw [hχ, Pi.zero_apply, sub_zero]
     calc _ ≤ 2 / δ * ((2 / δ)⁻¹ * ‖z‖ ^ K) := by gcongr
       _ = _ := by rw [mul_inv_cancel_left₀ hs.ne', one_mul]
 
@@ -483,16 +404,18 @@ private theorem exists_isConeCorrection_sub {l : ℕ} (hKl : K ≤ l) (hδ : 0 <
     rw [hr]
     simp only [hcc x y h, h.contactAverage_eq, (h.mono l.le_succ).contactAverage_eq]
   let χ : ContDiffBump (0 : W) := ⟨1, 2, one_pos, one_lt_two⟩
-  obtain ⟨s, hsep, hs⟩ := ((eventually_le_norm_sub_contactAverage hlead l.succ_ne_zero 2).and
+  have hχ : χ.rIn = 1 := rfl
+  have hχ' : χ.rOut = 2 := rfl
+  obtain ⟨s, hsep, hs⟩ := ((eventually_le_norm_sub_contactAverage hlead (l + 1) 2).and
     (eventually_ge_atTop (4 / δ))).exists
   have hs0 : 0 < s := lt_of_lt_of_le (by positivity) hs
-  have hG : IsLittleOPowProd K fun p ↦ ∑ x, branchCorrection χ s (l + 1)
+  have hG : IsC1LittleOPowProd K fun p ↦ ∑ x, branchCorrection χ s (l + 1)
       (contactAverage f (l + 1) x) (((contactClass f (l + 1) x).card : ℂ)⁻¹ • r x) p :=
-    .sum fun x _ ↦ isLittleOPowProd_branchCorrection hs0 (hKl.trans l.le_succ)
+    .sum fun x _ ↦ isC1LittleOPowProd_branchCorrection hs0 (hKl.trans l.le_succ)
       (isC1LittleOPow_contactAverage hf _ x) ((hc x).const_smul _)
   refine ⟨_, c, hG, fun z w ζ ↦ ?_, norm_le_of_ne_zero_of_nhdsNE (NeZero.ne K) hG
-    (sum_branchCorrection_norm_le rfl hf (hKl.trans l.le_succ) hδ hs),
-    fun x ↦ sum_branchCorrection_apply_branch rfl rfl hs0 l.succ_ne_zero hc hrc x hsep⟩
+    (sum_branchCorrection_norm_le hχ' hf (hKl.trans l.le_succ) hδ hs),
+    fun x ↦ sum_branchCorrection_apply_branch hχ hχ' hs0 l.succ_ne_zero hc hrc x hsep⟩
   obtain ⟨σ, hσ⟩ := hrot ζ
   have hζ := Complex.norm_eq_one_of_mem_rootsOfUnity ζ.property
   have hσ' (x : I) (z : ℂ) : f (σ x) z = f x (((ζ : ℂˣ) : ℂ) * z) := hσ x z
@@ -544,12 +467,12 @@ roots of unity permute the family, then there is a function `G (z, w)`, invarian
 rotations and `o(‖z‖ ^ K)` to first order, such that `f x z - G (z, f x z)` is a polynomial
 in `z` with exponents greater than `K`, for every `x`. It can be supported in an arbitrarily thin
 cone `‖w‖ ≤ δ ‖z‖ ^ K`. -/
-theorem exists_isLittleOPowProd_apply_eq_sub_sum [FiniteDimensional ℂ W] {I : Type*} [Finite I]
+theorem exists_isC1LittleOPowProd_apply_eq_sub_sum [FiniteDimensional ℂ W] {I : Type*} [Finite I]
     {K : ℕ} [NeZero K] {f : I → ℂ → W} (hf : ∀ x, IsC1LittleOPow (f x) K)
     (hlead : ∀ x y, HasLeadingMonomialOrEqZero fun z ↦ f x z - f y z)
     (hrot : ∀ ζ : rootsOfUnity K ℂ, ∃ σ : Equiv.Perm I, ∀ x z, f (σ x) z = f x (ζ • z))
     {δ : ℝ} (hδ : 0 < δ) :
-    ∃ (G : ℂ × W → W) (N : ℕ) (c : I → ℕ → W), IsLittleOPowProd K G ∧
+    ∃ (G : ℂ × W → W) (N : ℕ) (c : I → ℕ → W), IsC1LittleOPowProd K G ∧
       (∀ z w, ∀ ζ : rootsOfUnity K ℂ, G (ζ • z, w) = G (z, w)) ∧
       (∀ᶠ z in 𝓝 0, ∀ w, G (z, w) ≠ 0 → ‖w‖ ≤ δ * ‖z‖ ^ K) ∧
       ∀ x, ∀ᶠ z in 𝓝 0, G (z, f x z) = f x z - ∑ m ∈ Finset.Ioc K N, z ^ m • c x m := by

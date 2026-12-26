@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+public import TauCeti.Analysis.Complex.PolynomialBranch.Basic
 public import TauCeti.Analysis.Complex.RootsOfUnity.ParametricDescent
-import Mathlib.Analysis.Asymptotics.Lemmas
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.Calculus.FDeriv.DivNormPow
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 
 /-!
@@ -21,18 +19,15 @@ This file contains the local estimates behind the last step of the Micallef–Wh
 which a finite family of branches `z ↦ (z ^ m, f z)` is made polynomial by a `C¹` change of the
 target coordinates.
 
-* `TauCeti.IsC1LittleOPow f m`: the function `f` is `C¹` near `0`, `f = o(‖z‖ ^ m)` and
-  `Df = o(‖z‖ ^ (m - 1))`. This is what the difference of a branch and its leading polynomial of
-  degree `m` satisfies. These functions form a complex vector space, stable under rotations and
-  under substitution of a power of the variable (`TauCeti.IsC1LittleOPow.comp_pow`).
-* `TauCeti.HasLeadingMonomialOrEqZero f`: the function `f` vanishes near `0` or has a nonzero
-  leading monomial `z ^ n • a`, in this sense. This is the hypothesis on differences of branches.
 * `TauCeti.branchCorrection χ s m a r`: for a bump function `χ`, the function
   `(z, w) ↦ χ ((s / ‖z‖ ^ m) • (w - a z)) • r z`, which is equal to `r z` for
   `‖w - a z‖ ≤ ‖z‖ ^ m / s` and vanishes for `‖w - a z‖ ≥ 2 ‖z‖ ^ m / s`, if the radii of `χ` are
-  `1` and `2`. If `r` is `o(‖z‖ ^ m)` to first order, so is the correction, uniformly in `w`
-  (`TauCeti.isLittleOPowProd_branchCorrection`): the derivative of the cutoff is `O(‖z‖ ^ (-m))`
-  in the direction of `w` and `O(‖z‖ ^ (-1))` in the direction of `z`, and `r` compensates both.
+  `1` and `2`. If `r` is `o(‖z‖ ^ m)` to first order and the branch `a` is `o(‖z‖ ^ k)` to first
+  order, with `k ≤ m`, then the correction is `o(‖z‖ ^ k)` to first order, uniformly in `w`
+  (`TauCeti.isC1LittleOPowProd_branchCorrection`). The derivative of the cutoff is
+  `O(‖z‖ ^ (-m))` in the direction of `w`; in the direction of `z` it is the sum of a term
+  `O(‖z‖ ^ (-1))`, from the scale `‖z‖ ^ m`, and a term `o(‖z‖ ^ (k - 1 - m))`, from the
+  derivative of `a`. The factor `r` compensates all of these.
 
 ## References
 
@@ -49,193 +44,6 @@ open Asymptotics Filter Topology
 namespace TauCeti
 
 variable {W : Type*} [NormedAddCommGroup W]
-
-/-! ### Functions vanishing to a given order together with their derivative -/
-
-section IsC1LittleOPow
-
-section Real
-
-variable [NormedSpace ℝ W]
-
-/-- A function `f` of a complex variable is `o(‖z‖ ^ m)` **to first order** when it is `C¹` near
-`0`, `f z = o(‖z‖ ^ m)` and `Df z = o(‖z‖ ^ (m - 1))`. -/
-structure IsC1LittleOPow (f : ℂ → W) (m : ℕ) : Prop where
-  /-- The function is `C¹` near the origin. -/
-  contDiffAt : ContDiffAt ℝ 1 f 0
-  /-- The function is `o(‖z‖ ^ m)`. -/
-  isLittleO : f =o[𝓝 0] fun z ↦ ‖z‖ ^ m
-  /-- The derivative is `o(‖z‖ ^ (m - 1))`. -/
-  isLittleO_fderiv : fderiv ℝ f =o[𝓝 0] fun z ↦ ‖z‖ ^ (m - 1)
-
-namespace IsC1LittleOPow
-
-variable {f g : ℂ → W} {m n : ℕ}
-
-/-- A function that is `o(‖z‖ ^ m)` to first order is `C¹` at all points near the origin. -/
-theorem eventually_contDiffAt (hf : IsC1LittleOPow f m) :
-    ∀ᶠ z in 𝓝 0, ContDiffAt ℝ 1 f z :=
-  hf.contDiffAt.eventually (by simp)
-
-/-- A function that is `o(‖z‖ ^ m)` to first order vanishes at the origin. -/
-theorem apply_zero (hf : IsC1LittleOPow f m) (hm : m ≠ 0) : f 0 = 0 := by
-  have h := (isLittleO_iff.1 hf.isLittleO one_pos).self_of_nhds
-  simpa [hm] using h
-
-/-- Vanishing to first order depends only on the germ of the function at the origin. -/
-theorem congr' (hf : IsC1LittleOPow f m) (h : f =ᶠ[𝓝 0] g) : IsC1LittleOPow g m :=
-  ⟨hf.contDiffAt.congr_of_eventuallyEq h.symm, hf.isLittleO.congr' h .rfl,
-    hf.isLittleO_fderiv.congr' h.fderiv .rfl⟩
-
-/-- The zero function vanishes to every order. -/
-theorem zero (m : ℕ) : IsC1LittleOPow (0 : ℂ → W) m :=
-  ⟨contDiffAt_const, isLittleO_zero _ _, by rw [fderiv_zero]; exact isLittleO_zero _ _⟩
-
-/-- Sums of functions that are `o(‖z‖ ^ m)` to first order are again so. -/
-theorem add (hf : IsC1LittleOPow f m) (hg : IsC1LittleOPow g m) : IsC1LittleOPow (f + g) m := by
-  refine ⟨hf.contDiffAt.add hg.contDiffAt, hf.isLittleO.add hg.isLittleO, ?_⟩
-  refine (hf.isLittleO_fderiv.add hg.isLittleO_fderiv).congr' ?_ .rfl
-  filter_upwards [hf.eventually_contDiffAt, hg.eventually_contDiffAt] with z h h'
-  exact (fderiv_add (h.differentiableAt one_ne_zero) (h'.differentiableAt one_ne_zero)).symm
-
-/-- Differences of functions that are `o(‖z‖ ^ m)` to first order are again so. -/
-theorem sub (hf : IsC1LittleOPow f m) (hg : IsC1LittleOPow g m) : IsC1LittleOPow (f - g) m := by
-  refine ⟨hf.contDiffAt.sub hg.contDiffAt, hf.isLittleO.sub hg.isLittleO, ?_⟩
-  refine (hf.isLittleO_fderiv.sub hg.isLittleO_fderiv).congr' ?_ .rfl
-  filter_upwards [hf.eventually_contDiffAt, hg.eventually_contDiffAt] with z h h'
-  exact (fderiv_sub (h.differentiableAt one_ne_zero) (h'.differentiableAt one_ne_zero)).symm
-
-/-- Finite sums of functions that are `o(‖z‖ ^ m)` to first order are again so. -/
-theorem sum {ι : Type*} {s : Finset ι} {f : ι → ℂ → W} (h : ∀ i ∈ s, IsC1LittleOPow (f i) m) :
-    IsC1LittleOPow (∑ i ∈ s, f i) m := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using zero m
-  | insert i s hi ih =>
-    rw [Finset.sum_insert hi]
-    exact (h i (s.mem_insert_self i)).add (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
-
-/-- Vanishing to first order is monotone in the order. -/
-theorem mono (hf : IsC1LittleOPow f m) (h : n ≤ m) : IsC1LittleOPow f n := by
-  exact ⟨hf.contDiffAt, hf.isLittleO.trans_isBigO (isBigO_norm_pow_norm_pow_nhds_zero_of_le h),
-    hf.isLittleO_fderiv.trans_isBigO
-      (isBigO_norm_pow_norm_pow_nhds_zero_of_le (Nat.sub_le_sub_right h 1))⟩
-
-end IsC1LittleOPow
-
-end Real
-
-section Complex
-
-variable [NormedSpace ℂ W]
-
-namespace IsC1LittleOPow
-
-variable {f : ℂ → W} {m n : ℕ}
-
-/-- Complex multiples of functions that are `o(‖z‖ ^ m)` to first order are again so. -/
-theorem const_smul (hf : IsC1LittleOPow f m) (c : ℂ) : IsC1LittleOPow (c • f) m := by
-  refine ⟨hf.contDiffAt.const_smul c, hf.isLittleO.const_smul_left c, ?_⟩
-  refine (hf.isLittleO_fderiv.const_smul_left c).congr' ?_ .rfl
-  filter_upwards [hf.eventually_contDiffAt] with z h
-  exact (fderiv_const_smul (h.differentiableAt one_ne_zero) c).symm
-
-/-- A monomial of degree greater than `m` is `o(‖z‖ ^ m)` to first order. -/
-theorem pow_smul (hm : m ≠ 0) (h : m < n) (a : W) : IsC1LittleOPow (fun z ↦ z ^ n • a) m := by
-  have key {i j : ℕ} (hij : i < j) : (fun z : ℂ ↦ z ^ j) =o[𝓝 0] fun z ↦ ‖z‖ ^ i := by
-    simpa only [← norm_pow] using (isLittleO_pow_pow (𝕜 := ℂ) hij).norm_right
-  refine ⟨by fun_prop, ?_, ?_⟩
-  · refine (IsBigO.of_bound ‖a‖ (.of_forall fun z ↦ ?_)).trans_isLittleO (key h)
-    rw [norm_smul, mul_comm]
-  · refine (IsBigO.of_bound (n * ‖a‖) (.of_forall fun z ↦ ?_)).trans_isLittleO
-      (key (Nat.sub_lt_sub_right (Nat.one_le_iff_ne_zero.2 hm) h))
-    rw [(((hasDerivAt_pow n z).smul_const a).hasFDerivAt.restrictScalars ℝ).fderiv]
-    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ le_of_eq ?_
-    simp only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.toSpanSingleton_apply,
-      norm_smul, norm_mul, norm_pow, Complex.norm_natCast]
-    ring
-
-/-- The expansion of a function with a leading monomial, in terms of the asymptotics of the
-function and of its derivative. -/
-theorem of_isLittleO_sub_pow_smul {n : ℕ} {a : W} (hf : ContDiffAt ℝ 1 f 0)
-    (h₀ : (fun z ↦ f z - z ^ n • a) =o[𝓝 0] fun z ↦ ‖z‖ ^ n)
-    (h₁ : (fun z ↦ fderiv ℝ f z - fderiv ℝ (fun z ↦ z ^ n • a) z) =o[𝓝 0]
-      fun z ↦ ‖z‖ ^ (n - 1)) :
-    IsC1LittleOPow (fun z ↦ f z - z ^ n • a) n := by
-  have hP : ContDiff ℝ 1 fun z : ℂ ↦ z ^ n • a := by fun_prop
-  refine ⟨hf.sub hP.contDiffAt, h₀, h₁.congr' ?_ .rfl⟩
-  filter_upwards [hf.eventually (by simp)] with z hz
-  exact (fderiv_fun_sub (hz.differentiableAt one_ne_zero)
-    (hP.differentiable one_ne_zero z)).symm
-
-/-- Substituting a power `z ↦ (c z) ^ q` multiplies the order by `q`. -/
-theorem comp_pow (hf : IsC1LittleOPow f m) {q : ℕ} (hq : q ≠ 0) (c : ℂ) :
-    IsC1LittleOPow (fun z ↦ f ((c * z) ^ q)) (q * m) := by
-  have hφ : Tendsto (fun z : ℂ ↦ (c * z) ^ q) (𝓝 0) (𝓝 0) := by
-    have : Continuous fun z : ℂ ↦ (c * z) ^ q := by fun_prop
-    simpa [hq] using this.tendsto 0
-  refine ⟨?_, ?_, ?_⟩
-  · refine ContDiffAt.comp (𝕜 := ℝ) (g := f) 0 ?_ (by fun_prop)
-    simpa [hq] using hf.contDiffAt
-  · refine (hf.isLittleO.comp_tendsto hφ).trans_isBigO
-      (.of_bound (‖c‖ ^ (q * m)) (.of_forall fun z ↦ le_of_eq ?_))
-    simp only [Function.comp_apply, norm_pow, norm_mul, norm_norm]
-    rw [← pow_mul, mul_pow]
-  · have hφ' (z : ℂ) : HasFDerivAt (𝕜 := ℝ) (fun z : ℂ ↦ (c * z) ^ q)
-        ((ContinuousLinearMap.toSpanSingleton ℂ
-          (q * (c * z) ^ (q - 1) * c)).restrictScalars ℝ) z := by
-      have h := ((hasDerivAt_id' z).const_mul c).fun_pow q
-      rw [mul_one] at h
-      exact h.hasFDerivAt.restrictScalars ℝ
-    have hO : (fun z : ℂ ↦ (ContinuousLinearMap.toSpanSingleton ℂ
-        (q * (c * z) ^ (q - 1) * c)).restrictScalars ℝ) =O[𝓝 0] fun z ↦ ‖z‖ ^ (q - 1) := by
-      refine .of_bound (q * ‖c‖ ^ (q - 1) * ‖c‖) (.of_forall fun z ↦ ?_)
-      rw [ContinuousLinearMap.norm_restrictScalars, ContinuousLinearMap.norm_toSpanSingleton]
-      simp only [norm_mul, norm_pow, Complex.norm_natCast, norm_norm, mul_pow]
-      exact le_of_eq (by ring)
-    have hD := ((hf.isLittleO_fderiv.comp_tendsto hφ).norm_norm).mul_isBigO hO.norm_left
-    refine IsBigO.trans_isLittleO (g := fun z : ℂ ↦ ‖fderiv ℝ f ((c * z) ^ q)‖ *
-      ‖(ContinuousLinearMap.toSpanSingleton ℂ (q * (c * z) ^ (q - 1) * c)).restrictScalars ℝ‖)
-      (.of_bound 1 ?_) (hD.trans_isBigO ?_)
-    · filter_upwards [hφ.eventually hf.eventually_contDiffAt] with z hz
-      rw [one_mul, Real.norm_of_nonneg (by positivity)]
-      have h := HasFDerivAt.comp z (hz.differentiableAt one_ne_zero).hasFDerivAt (hφ' z)
-      rw [show fderiv ℝ (fun z ↦ f ((c * z) ^ q)) z = _ from h.fderiv]
-      exact ContinuousLinearMap.opNorm_comp_le _ _
-    · refine IsBigO.trans (.of_bound (‖c‖ ^ (q * (m - 1))) (.of_forall fun z ↦ le_of_eq ?_))
-        (isBigO_norm_pow_norm_pow_nhds_zero_of_le (show q * m - 1 ≤ q * (m - 1) + (q - 1) from ?_))
-      · simp only [Function.comp_apply, norm_pow, norm_mul, norm_norm]
-        rw [← pow_mul, mul_pow, pow_add]
-        ring
-      · rcases m with - | m
-        · simp
-        · rw [Nat.add_sub_cancel, mul_add_one]
-          omega
-
-end IsC1LittleOPow
-
-/-- The function `f` either vanishes near the origin or has a nonzero **leading monomial**
-`z ^ n • a`, up to an error which is `o(‖z‖ ^ n)` to first order. By the Hartman–Wintner theorem
-this holds for solutions of a Cauchy–Riemann inequality; see
-`TauCeti.IsC1LittleOPow.of_isLittleO_sub_pow_smul`. -/
-@[expose] def HasLeadingMonomialOrEqZero (f : ℂ → W) : Prop :=
-  (∀ᶠ z in 𝓝 0, f z = 0) ∨
-    ∃ (n : ℕ) (a : W), a ≠ 0 ∧ IsC1LittleOPow (fun z ↦ f z - z ^ n • a) n
-
-/-- Having a leading monomial is invariant under multiplication of the variable by a nonzero
-constant. -/
-theorem HasLeadingMonomialOrEqZero.comp_const_mul {f : ℂ → W} (hf : HasLeadingMonomialOrEqZero f)
-    {c : ℂ} (hc : c ≠ 0) : HasLeadingMonomialOrEqZero fun z ↦ f (c * z) := by
-  obtain hf | ⟨n, a, ha, hf⟩ := hf
-  · have ht : Tendsto (fun z : ℂ ↦ c * z) (𝓝 0) (𝓝 0) := by
-      simpa using (continuous_const_mul c).tendsto 0
-    exact .inl (ht.eventually hf)
-  · refine .inr ⟨n, c ^ n • a, smul_ne_zero (pow_ne_zero n hc) ha, ?_⟩
-    simpa [mul_pow, smul_smul, mul_comm] using hf.comp_pow one_ne_zero c
-
-end Complex
-
-end IsC1LittleOPow
 
 /-! ### The correction -/
 
@@ -287,21 +95,6 @@ section Estimate
 
 variable [NormedSpace ℝ W] {s : ℝ} {m k : ℕ} {a r : ℂ → W}
 
-private theorem hasFDerivAt_div_norm_pow (s : ℝ) (m : ℕ) {z : ℂ} (hz : z ≠ 0) :
-    HasFDerivAt (fun z : ℂ ↦ s / ‖z‖ ^ m)
-      ((-(s * m) / ‖z‖ ^ (m + 1)) • fderiv ℝ (‖·‖ : ℂ → ℝ) z) z := by
-  have hz' : ‖z‖ ≠ 0 := norm_ne_zero_iff.2 hz
-  have h : HasDerivAt (fun t : ℝ ↦ s / t ^ m) (-(s * m) / ‖z‖ ^ (m + 1)) ‖z‖ := by
-    refine ((hasDerivAt_const ‖z‖ s).fun_div (hasDerivAt_pow m ‖z‖) (pow_ne_zero m hz')).congr_deriv
-      ?_
-    rcases m with - | m
-    · simp
-    · rw [Nat.add_sub_cancel]
-      field_simp
-      ring
-  exact h.comp_hasFDerivAt z
-    ((contDiffAt_norm ℝ hz (n := 1)).differentiableAt one_ne_zero).hasFDerivAt
-
 /-- The estimate of the derivative of the cutoff: on the support of the cutoff, multiplication by
 `‖z‖ ^ m` compensates the derivative of its argument. -/
 private theorem norm_cutoff_argument_le (hs : 0 < s) {R : ℝ} {z : ℂ} (hz : z ≠ 0) {u v₂ : W}
@@ -348,8 +141,10 @@ private theorem hasFDerivAt_branchCorrection {z : ℂ} (hz : z ≠ 0) (w : W)
       T v = χ ((s / ‖z‖ ^ m) • (w - a z)) • fderiv ℝ r z v.1 +
         fderiv ℝ χ ((s / ‖z‖ ^ m) • (w - a z)) ((s / ‖z‖ ^ m) • (v.2 - fderiv ℝ a z v.1) +
           ((-(s * m) / ‖z‖ ^ (m + 1)) * fderiv ℝ (‖·‖ : ℂ → ℝ) z v.1) • (w - a z)) • r z := by
+  have hn : DifferentiableAt ℝ (‖·‖ : ℂ → ℝ) z :=
+    (contDiffAt_norm ℝ hz (n := 1)).differentiableAt one_ne_zero
   have hfst : HasFDerivAt (Prod.fst : ℂ × W → ℂ) (.fst ℝ ℂ W) (z, w) := hasFDerivAt_fst
-  have hy := (HasFDerivAt.comp (z, w) (hasFDerivAt_div_norm_pow s m hz) hfst).fun_smul
+  have hy := (HasFDerivAt.comp (z, w) (hasFDerivAt_div_norm_pow s m hz hn) hfst).fun_smul
     ((hasFDerivAt_snd (𝕜 := ℝ) (p := (z, w))).fun_sub
       (HasFDerivAt.comp (z, w) ha.hasFDerivAt hfst))
   have hχ := ((χ.contDiff (n := 1)).differentiable one_ne_zero
@@ -411,8 +206,8 @@ private theorem norm_fderiv_branchCorrection_le (hs : 0 < s) (hkm : k ≤ m) {B 
 is `o(‖z‖ ^ k)` to first order, with `k ≤ m`, then the correction equal to `r z` near the branch
 and cut off at distance comparable with `‖z‖ ^ m` is `o(‖z‖ ^ k)` to first order, uniformly in
 `w`. -/
-theorem isLittleOPowProd_branchCorrection (hs : 0 < s) (hkm : k ≤ m) (ha : IsC1LittleOPow a k)
-    (hr : IsC1LittleOPow r m) : IsLittleOPowProd k (branchCorrection χ s m a r) where
+theorem isC1LittleOPowProd_branchCorrection (hs : 0 < s) (hkm : k ≤ m) (ha : IsC1LittleOPow a k)
+    (hr : IsC1LittleOPow r m) : IsC1LittleOPowProd k (branchCorrection χ s m a r) where
   norm_le ε hε := by
     filter_upwards [isLittleO_iff.1 (hr.mono hkm).isLittleO hε] with z hz w
     simpa using (norm_branchCorrection_le z w).trans hz

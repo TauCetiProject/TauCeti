@@ -5,27 +5,32 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
-public import TauCeti.Analysis.Complex.PolynomialBranch.Correction
-import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import TauCeti.Analysis.Complex.PolynomialBranch.Basic
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Analysis.Complex.PolynomialBranch.Descent
+import TauCeti.Analysis.Normed.Module.ThinCones
 
 /-!
 # The Micallef–White theorem: polynomial normal form for finitely many branches
 
 Let `V` be a real Banach space with finitely many branched discs through the origin, each given in
 some real linear coordinates `L : ℂ × W ≃L[ℝ] V` by `z ↦ L (z ^ k, F z)` with `F = o(‖z‖ ^ k)` to
-first order. This file shows that if the pairwise differences of the branches with a common tangent
-line have leading monomials, then **one** `C¹` change of coordinates of `V`, with derivative the
-identity at the origin, makes all branches polynomial at once
+first order. For branches with a common tangent line, substitute powers of the variable which give
+them a common order `K`, and consider the differences between every rotation of one branch by a
+`K`-th root of unity and every branch, the rotations of a branch itself included. This file shows
+that if each of these differences vanishes near `0` or has a nonzero leading monomial, then **one**
+`C¹` change of coordinates of `V`, with derivative the identity at the origin, makes all branches
+polynomial at once
 (`TauCeti.exists_openPartialHomeomorph_apply_branch_eq_sum`).
 
 This is the last step of the theorem of Micallef and White on the local structure of
 pseudoholomorphic curves: near a point through which finitely many branches pass, the curve is
 `C¹`-equivalent to a union of polynomially parametrized discs, so that local intersection numbers
 and the number of double points absorbed in a singularity can be computed for polynomials. For
-`J`-holomorphic branches, the leading monomials of the differences come from the Hartman–Wintner
+`J`-holomorphic branches, the leading monomials of these differences come from the Hartman–Wintner
 theorem; here their existence is a hypothesis.
 
 The branches are grouped by their tangent line `L (ℂ × 0)`. For each line,
@@ -51,51 +56,7 @@ namespace TauCeti
 variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-! ### Thin cones around distinct lines -/
-
-/-- Thin cones around two lines which meet only in the origin meet only in the origin. -/
-private theorem eventually_cones_disjoint {T T' : (ℂ × W) ≃L[ℝ] V}
-    (h : ∀ x x', T (x, 0) = T' (x', 0) → x = 0) :
-    ∀ᶠ δ in 𝓝[>] (0 : ℝ), ∀ x w x' w', ‖w‖ ≤ δ * ‖x‖ → ‖w'‖ ≤ δ * ‖x'‖ →
-      T (x, w) = T' (x', w') → x = 0 := by
-  let A : ℂ × ℂ →ₗ[ℝ] V :=
-    (T.toLinearMap ∘ₗ .inl ℝ ℂ W).coprod (-(T'.toLinearMap ∘ₗ .inl ℝ ℂ W))
-  have hA (x x' : ℂ) : A (x, x') = T (x, 0) - T' (x', 0) := by simp [A, sub_eq_add_neg]
-  have hker : LinearMap.ker A = ⊥ := by
-    refine LinearMap.ker_eq_bot'.2 fun ⟨x, x'⟩ hx ↦ ?_
-    rw [hA, sub_eq_zero] at hx
-    obtain rfl := h x x' hx
-    have hx' : T' (x', 0) = 0 := by rw [← hx, Prod.mk_zero_zero, map_zero]
-    simpa using hx'
-  obtain ⟨C, -, hC⟩ := A.exists_antilipschitzWith hker
-  set B : ℝ := ‖(T : ℂ × W →L[ℝ] V)‖ + ‖(T' : ℂ × W →L[ℝ] V)‖
-  have hlim : Tendsto (fun δ : ℝ ↦ C * (B * δ)) (𝓝[>] 0) (𝓝 0) := by
-    have : Continuous fun δ : ℝ ↦ C * (B * δ) := by fun_prop
-    simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
-  filter_upwards [hlim.eventually (gt_mem_nhds one_pos), self_mem_nhdsWithin]
-    with δ hδ (hδ0 : 0 < δ) x w x' w' hw hw' hT
-  have hle : ‖A (x, x')‖ ≤ B * δ * ‖(x, x')‖ := by
-    have hAT : A (x, x') = T' (0, w') - T (0, w) := by
-      rw [hA, sub_eq_sub_iff_add_eq_add, ← map_add, ← map_add]
-      simpa [add_comm] using hT
-    have h1 : ‖T (0, w)‖ ≤ ‖(T : ℂ × W →L[ℝ] V)‖ * (δ * ‖(x, x')‖) := by
-      refine ((T : ℂ × W →L[ℝ] V).le_opNorm (0, w)).trans ?_
-      gcongr
-      rw [Prod.norm_mk, norm_zero, max_eq_right (norm_nonneg w)]
-      exact hw.trans (by gcongr; exact norm_fst_le (x, x'))
-    have h2 : ‖T' (0, w')‖ ≤ ‖(T' : ℂ × W →L[ℝ] V)‖ * (δ * ‖(x, x')‖) := by
-      refine ((T' : ℂ × W →L[ℝ] V).le_opNorm (0, w')).trans ?_
-      gcongr
-      rw [Prod.norm_mk, norm_zero, max_eq_right (norm_nonneg w')]
-      exact hw'.trans (by gcongr; exact norm_snd_le (x, x'))
-    calc _ ≤ ‖T' (0, w')‖ + ‖T (0, w)‖ := hAT ▸ norm_sub_le _ _
-      _ ≤ _ := by linarith
-  have hC' : ‖(x, x')‖ ≤ C * ‖A (x, x')‖ := by
-    simpa using hC.le_mul_dist (x, x') 0
-  have h0 : ‖(x, x')‖ ≤ C * (B * δ) * ‖(x, x')‖ :=
-    hC'.trans ((mul_le_mul_of_nonneg_left hle C.coe_nonneg).trans_eq (by ring))
-  have hn : ‖(x, x')‖ = 0 := by nlinarith [norm_nonneg (x, x')]
-  exact (Prod.mk_eq_zero.1 (norm_eq_zero.1 hn)).1
+/-! ### Corrections in disjoint cones -/
 
 /-- A correction supported in a thin cone around one line vanishes along a branch tangent to another
 line. -/
@@ -153,7 +114,7 @@ private theorem exists_openPartialHomeomorph_eq_sub_sum [CompleteSpace V] {D : T
   have hL0 (e : D) : L e (0, 0) = 0 := map_zero (L e)
   have hg0 : g 0 = 0 := by simp [g, ← Prod.mk_zero_zero, h0, hL0]
   obtain ⟨Ψ, hΨg, hΨ0, hΨs, hΨC⟩ := ContDiffOn.exists_openPartialHomeomorph hgC hs h0s le_rfl
-    (e := .refl ℝ V) (by rw [hgD.fderiv]; rfl)
+    (e := .refl ℝ V) (by rw [hgD.fderiv, ContinuousLinearEquiv.coe_refl])
   exact ⟨Ψ, fun v ↦ congrFun hΨg v, hΨ0, by rw [hΨg, hg0], by rwa [hΨg],
     by rw [hΨg]; exact hgC.mono hΨs, hΨC⟩
 
@@ -203,7 +164,9 @@ theorem exists_openPartialHomeomorph_apply_branch_eq_sum [CompleteSpace V] [Fini
   -- Choose cones which are pairwise disjoint away from the origin.
   obtain ⟨δ, hcones, hδ : 0 < δ⟩ := ((eventually_all.2 fun e ↦ eventually_all.2 fun e' ↦
     eventually_imp_distrib_left.2 fun hee' : e ≠ e' ↦
-      eventually_cones_disjoint (hL e e' hee')).and self_mem_nhdsWithin).exists
+      eventually_forall_eq_zero_of_apply_eq_apply (T := (L e : ℂ × W →L[ℝ] V))
+        (T' := (L e' : ℂ × W →L[ℝ] V)) fun x x' h ↦
+          ⟨hL e e' hee' x x' h, hL e' e hee'.symm x' x h.symm⟩).and self_mem_nhdsWithin).exists
   choose h hC hD h0 hcone hbr using exists_correction_of_line hK hk hF hlead hδ
   choose N c hbr using fun i ↦ hbr (d i) i rfl
   obtain ⟨Ψ, hΨg, hΨ0, hΨz, hΨD, hΨC, hΨC'⟩ :=
@@ -218,7 +181,8 @@ theorem exists_openPartialHomeomorph_apply_branch_eq_sum [CompleteSpace V] [Fini
     simpa [hki, (hF i).apply_zero hki, show L (d i) (0, 0) = 0 from map_zero _] using hΨ0
   have hother : ∀ᶠ z in 𝓝 0, ∀ e, d i ≠ e → h e ((L e).symm (L (d i) (z ^ k i, F i z))) = 0 :=
     eventually_all.2 fun e ↦ eventually_imp_distrib_left.2 fun he ↦
-      eventually_apply_symm_branch_eq_zero hδ (hcones _ e he) (h0 e) (hcone e) hki (hF i)
+      eventually_apply_symm_branch_eq_zero hδ
+        (fun x w x' w' hw hw' h ↦ (hcones _ e he x w x' w' hw hw' h).1) (h0 e) (hcone e) hki (hF i)
   filter_upwards [hsource, hother, hbr i] with z h1 h2 h3
   refine ⟨h1, ?_⟩
   have hsum : ∑ e, L e (0, h e ((L e).symm (L (d i) (z ^ k i, F i z)))) =
