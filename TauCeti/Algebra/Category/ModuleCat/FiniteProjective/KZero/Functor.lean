@@ -43,7 +43,7 @@ unfolding. -/
 def functor : RingCat.{u} ⥤ AddCommGrpCat.{u} where
   obj R := .of (KZero R)
   map f := AddCommGrpCat.ofHom (map f.hom)
-  map_id R := by rw [RingCat.hom_id, map_id]; rfl
-  map_comp f g := by rw [RingCat.hom_comp, map_comp]; rfl
+  map_id R := by rw [RingCat.hom_id, map_id, AddCommGrpCat.ofHom_id]
+  map_comp f g := by rw [RingCat.hom_comp, map_comp, AddCommGrpCat.ofHom_comp]
 
 end TauCeti.KZero

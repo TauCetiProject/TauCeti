@@ -54,11 +54,20 @@ variable {J : Type*} [Category* J] {F₁ F₂ G : J ⥤ RingCat.{w}} (α₁ : F�
 
 /-- The homomorphism `F₁ i ×_{G i} F₂ i → F₁ j ×_{G j} F₂ j` of fibre products induced by a morphism
 `i ⟶ j` of the index category. -/
-@[expose]
 def pullbackTransitionHom {i j : J} (f : i ⟶ j) :
     (α₁.app i).hom.pullback (α₂.app i).hom →+* (α₁.app j).hom.pullback (α₂.app j).hom :=
-  RingHom.pullbackMap _ _ _ _ (F₁.map f).hom (F₂.map f).hom (G.map f).hom
+  (α₁.app i).hom.pullbackMap (α₂.app i).hom (α₁.app j).hom (α₂.app j).hom
+    (F₁.map f).hom (F₂.map f).hom (G.map f).hom
     congr(($(α₁.naturality f)).hom) congr(($(α₂.naturality f)).hom)
+
+/-- The transition maps between the fibre products are the maps `RingHom.pullbackMap` induced by
+the transition maps of the three diagrams. -/
+theorem pullbackTransitionHom_eq_pullbackMap {i j : J} (f : i ⟶ j) :
+    pullbackTransitionHom α₁ α₂ f =
+      (α₁.app i).hom.pullbackMap (α₂.app i).hom (α₁.app j).hom (α₂.app j).hom
+        (F₁.map f).hom (F₂.map f).hom (G.map f).hom
+        congr(($(α₁.naturality f)).hom) congr(($(α₂.naturality f)).hom) :=
+  (rfl)
 
 /-- The transition maps between the fibre products act componentwise. -/
 @[simp]
@@ -86,15 +95,24 @@ variable {c₁ : Cocone F₁} {c₂ : Cocone F₂} {c : Cocone G} {φ₁ : c₁.
 
 /-- The homomorphism from the fibre product at the stage `j` to the fibre product of the apices of
 cocones on `F₁`, `F₂` and `G`, with compatible maps between the apices. -/
-@[expose]
 def pullbackLegHom (w₁ : ∀ j, c₁.ι.app j ≫ φ₁ = α₁.app j ≫ c.ι.app j)
     (w₂ : ∀ j, c₂.ι.app j ≫ φ₂ = α₂.app j ≫ c.ι.app j) (j : J) :
     (α₁.app j).hom.pullback (α₂.app j).hom →+* φ₁.hom.pullback φ₂.hom :=
-  RingHom.pullbackMap _ _ _ _ (c₁.ι.app j).hom (c₂.ι.app j).hom (c.ι.app j).hom
+  (α₁.app j).hom.pullbackMap (α₂.app j).hom φ₁.hom φ₂.hom
+    (c₁.ι.app j).hom (c₂.ι.app j).hom (c.ι.app j).hom
     congr(($(w₁ j)).hom) congr(($(w₂ j)).hom)
 
 variable (w₁ : ∀ j, c₁.ι.app j ≫ φ₁ = α₁.app j ≫ c.ι.app j)
   (w₂ : ∀ j, c₂.ι.app j ≫ φ₂ = α₂.app j ≫ c.ι.app j)
+
+/-- The maps from the stages to the fibre product of the apices are the maps `RingHom.pullbackMap`
+induced by the legs of the three cocones. -/
+theorem pullbackLegHom_eq_pullbackMap (j : J) :
+    pullbackLegHom w₁ w₂ j =
+      (α₁.app j).hom.pullbackMap (α₂.app j).hom φ₁.hom φ₂.hom
+        (c₁.ι.app j).hom (c₂.ι.app j).hom (c.ι.app j).hom
+        congr(($(w₁ j)).hom) congr(($(w₂ j)).hom) :=
+  (rfl)
 
 /-- The maps from the stages to the fibre product of the apices act componentwise. -/
 @[simp]

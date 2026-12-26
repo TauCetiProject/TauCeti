@@ -73,15 +73,8 @@ private theorem map_fromBlocks_zero_diagonal (φ : A →+* B) (x : Matrix ι κ 
 
 end Blocks
 
-variable {J : Type v} [SmallCategory J] {F : J ⥤ SemiRingCat.{max v u}} {c : Cocone F}
-
-/-- Applying a transition map and then a leg of the cocone to the entries of a matrix is applying
-the earlier leg. -/
-private theorem map_map_ι {i j : J} (g : i ⟶ j) {m n : Type*} (M : Matrix m n (F.obj i)) :
-    (M.map (F.map g).hom).map (c.ι.app j).hom = M.map (c.ι.app i).hom := by
-  rw [Matrix.map_map, ← RingHom.coe_comp, ← SemiRingCat.hom_comp, c.w g]
-
-variable [IsFiltered J]
+variable {J : Type v} [SmallCategory J] [IsFiltered J]
+  {F : J ⥤ SemiRingCat.{max v u}} {c : Cocone F}
 
 /-- An idempotent matrix over a filtered colimit of semirings lifts to an idempotent matrix of the
 same size at some stage. -/
@@ -92,7 +85,7 @@ theorem exists_isIdempotentElem_lift (hc : IsColimit c) {ι : Type*} [Fintype ι
   obtain ⟨j, g, hg⟩ := exists_matrix_map_family_eq hc (M := fun _ : Unit ↦ M () * M ()) (N := M)
     fun _ ↦ by rw [Matrix.map_mul, hM, he.eq]
   exact ⟨j, (M ()).map (F.map g).hom, by rw [IsIdempotentElem, ← Matrix.map_mul, hg],
-    by rw [map_map_ι, hM]⟩
+    by rw [map_map_cocone_ι, hM]⟩
 
 /-- Two square matrices over a stage of a filtered colimit of semirings, possibly of different
 sizes, whose images over the colimit are equivalent idempotents become equivalent idempotents at a
@@ -108,7 +101,7 @@ theorem exists_idempotentEquivalent_map (hc : IsColimit c) {ι κ : Type*} [Fint
   let j := IsFiltered.max i i'
   let a : i ⟶ j := IsFiltered.leftToMax i i'
   let N : Matrix (ι ⊕ κ) (ι ⊕ κ) (F.obj j) := (M ()).map (F.map (IsFiltered.rightToMax i i')).hom
-  have hN : N.map (c.ι.app j).hom = fromBlocks 0 x y 0 := by rw [map_map_ι, hM]
+  have hN : N.map (c.ι.app j).hom = fromBlocks 0 x y 0 := by rw [map_map_cocone_ι, hM]
   let z : Matrix (ι ⊕ κ) (ι ⊕ κ) (F.obj j) := fromBlocks 0 N.toBlocks₁₂ N.toBlocks₂₁ 0
   let w : Matrix (ι ⊕ κ) (ι ⊕ κ) (F.obj j) :=
     fromBlocks (e.map (F.map a).hom) 0 0 (f.map (F.map a).hom)
@@ -117,7 +110,7 @@ theorem exists_idempotentEquivalent_map (hc : IsColimit c) {ι κ : Type*} [Fint
     exact congrArg₂ (fromBlocks 0 · · 0) (congrArg toBlocks₁₂ hN) (congrArg toBlocks₂₁ hN)
   have hw : w.map (c.ι.app j).hom =
       fromBlocks (e.map (c.ι.app i).hom) 0 0 (f.map (c.ι.app i).hom) := by
-    rw [map_fromBlocks_diagonal, map_map_ι, map_map_ι]
+    rw [map_fromBlocks_diagonal, map_map_cocone_ι, map_map_cocone_ι]
   -- The equations between `z` and `w` over the colimit hold at a later stage `k`.
   obtain ⟨hzz, hwz, hzw⟩ := fromBlocks_mul_eq_iff.2 ⟨hxy, hyx, hex, hxf, hfy, hye⟩
   obtain ⟨k, b, hb⟩ := exists_matrix_map_family_eq hc (M := ![z * z, w * z, z * w])

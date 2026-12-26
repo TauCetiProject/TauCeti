@@ -58,10 +58,7 @@ theorem exists_generalLinearGroup_lift (hc : IsColimit c) {ι : Type*} [Fintype 
     rw [← map_mul, ← map_one g]
     exact hf b
   refine ⟨j, ⟨g (M true), g (M false), hprod true, hprod false⟩, Units.ext ?_⟩
-  have hcomp : (c.ι.app j).hom.mapMatrix.comp g = (c.ι.app i).hom.mapMatrix := by
-    dsimp only [g]
-    rw [RingHom.mapMatrix_comp, ← SemiRingCat.hom_comp, c.w f]
-  simpa using (DFunLike.congr_fun hcomp (M true)).trans hval
+  exact ((M true).map_map_cocone_ι f).trans hval
 
 /-- Two invertible matrices at the same stage that agree over the colimit already agree
 after mapping to a later stage. -/

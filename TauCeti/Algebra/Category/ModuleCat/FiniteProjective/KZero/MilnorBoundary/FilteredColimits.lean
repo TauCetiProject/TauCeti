@@ -8,9 +8,8 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.MilnorBoundary.Map
 public import TauCeti.Algebra.Category.Ring.Pullback.FilteredColimits
 
-import Mathlib.Algebra.Category.Ring.FilteredColimits
 import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.FilteredColimits
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FilteredColimits
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.FilteredColimits
 
 /-!
 # The Milnor boundary commutes with filtered colimits of squares
@@ -68,8 +67,21 @@ theorem map_pullbackTransitionHom_milnorBoundary {i j : J} (f : i ⟶ j) (x : Al
     map (pullbackTransitionHom α₁ α₂ f)
         (milnorBoundary (α₁.app i).hom (α₂.app i).hom (h i) (Additive.ofMul x)) =
       milnorBoundary (α₁.app j).hom (α₂.app j).hom (h j)
-        (Additive.ofMul (AlgebraicK1.map (G.map f).hom x)) :=
-  map_pullbackMap_milnorBoundary ..
+        (Additive.ofMul (AlgebraicK1.map (G.map f).hom x)) := by
+  rw [pullbackTransitionHom_eq_pullbackMap, map_pullbackMap_milnorBoundary]
+
+/-- **The Milnor boundaries of a diagram of squares are compatible with the boundary of any square
+under the diagram.** The square is given by cocones on the three diagrams, with compatible maps
+between their apices, one of which is surjective. -/
+theorem map_pullbackLegHom_milnorBoundary {c₁ : Cocone F₁} {c₂ : Cocone F₂} {c : Cocone G}
+    {φ₁ : c₁.pt ⟶ c.pt} {φ₂ : c₂.pt ⟶ c.pt}
+    (hφ : Function.Surjective φ₁ ∨ Function.Surjective φ₂)
+    (w₁ : ∀ j, c₁.ι.app j ≫ φ₁ = α₁.app j ≫ c.ι.app j)
+    (w₂ : ∀ j, c₂.ι.app j ≫ φ₂ = α₂.app j ≫ c.ι.app j) (j : J) (x : AlgebraicK1 (G.obj j)) :
+    map (pullbackLegHom w₁ w₂ j)
+        (milnorBoundary (α₁.app j).hom (α₂.app j).hom (h j) (Additive.ofMul x)) =
+      milnorBoundary φ₁.hom φ₂.hom hφ (Additive.ofMul (AlgebraicK1.map (c.ι.app j).hom x)) := by
+  rw [pullbackLegHom_eq_pullbackMap, map_pullbackMap_milnorBoundary]
 
 end Diagram
 
@@ -83,27 +95,6 @@ variable {J : Type v} [SmallCategory J] [IsFiltered J] {F₁ F₂ G : J ⥤ Ring
   (w₁ : ∀ j, c₁.ι.app j ≫ φ₁ = α₁.app j ≫ c.ι.app j)
   (w₂ : ∀ j, c₂.ι.app j ≫ φ₂ = α₂.app j ≫ c.ι.app j)
 
-/-- **The Milnor boundary of a filtered colimit of squares is compatible with the boundaries at the
-stages.** -/
-theorem map_pullbackLegHom_milnorBoundary (j : J) (x : AlgebraicK1 (G.obj j)) :
-    map (pullbackLegHom w₁ w₂ j)
-        (milnorBoundary (α₁.app j).hom (α₂.app j).hom (h j) (Additive.ofMul x)) =
-      milnorBoundary φ₁.hom φ₂.hom (surjective_or_surjective_of_isColimit hc w₁ w₂ h)
-        (Additive.ofMul (AlgebraicK1.map (c.ι.app j).hom x)) :=
-  map_pullbackMap_milnorBoundary ..
-
-include hc in
-/-- Every element of `K₁` of a filtered colimit of rings comes from a stage. -/
-private theorem exists_algebraicK1Map_eq (x : AlgebraicK1 c.pt) :
-    ∃ (j : J) (y : AlgebraicK1 (G.obj j)), AlgebraicK1.map (c.ι.app j).hom y = x := by
-  have : PreservesFilteredColimitsOfSize.{v, v} (forget₂ RingCat.{max v u} SemiRingCat) :=
-    preservesFilteredColimitsOfSize_shrink _
-  obtain ⟨n, a, rfl⟩ := AlgebraicK1.exists_mk x
-  have hc' := isColimitOfPreserves (forget₂ RingCat.{max v u} SemiRingCat) hc
-  obtain ⟨j, b, hb⟩ := hc'.exists_generalLinearGroup_lift a
-  exact ⟨j, .mk (G.obj j) n b, (AlgebraicK1.map_mk (c.ι.app j).hom n b).trans
-    congr(AlgebraicK1.mk c.pt n $hb)⟩
-
 /-- **The Milnor boundary of a filtered colimit of squares is determined by the stages**: a
 homomorphism `K₁(Q) → K₀(A₁ ×_Q A₂)` is the boundary iff it is compatible with the boundaries at all
 stages. -/
@@ -116,10 +107,10 @@ theorem eq_milnorBoundary_iff
             (milnorBoundary (α₁.app j).hom (α₂.app j).hom (h j) (Additive.ofMul x)) := by
   refine ⟨?_, fun hd ↦ AddMonoidHom.ext fun x ↦ ?_⟩
   · rintro rfl j x
-    exact (map_pullbackLegHom_milnorBoundary h hc w₁ w₂ j x).symm
-  · obtain ⟨j, y, hy⟩ := exists_algebraicK1Map_eq hc x.toMul
+    exact (map_pullbackLegHom_milnorBoundary h _ w₁ w₂ j x).symm
+  · obtain ⟨j, y, hy⟩ := hc.exists_algebraicK1_lift x.toMul
     rw [← ofMul_toMul x, ← hy, hd]
-    exact map_pullbackLegHom_milnorBoundary h hc w₁ w₂ j y
+    exact map_pullbackLegHom_milnorBoundary h _ w₁ w₂ j y
 
 /-- Every Milnor boundary over a filtered colimit of squares is the image of a Milnor boundary at a
 stage. -/
@@ -129,8 +120,8 @@ theorem exists_milnorBoundary_eq_map (x : AlgebraicK1 c.pt) :
           (Additive.ofMul x) =
         map (pullbackLegHom w₁ w₂ j)
           (milnorBoundary (α₁.app j).hom (α₂.app j).hom (h j) (Additive.ofMul y)) := by
-  obtain ⟨j, y, rfl⟩ := exists_algebraicK1Map_eq hc x
-  exact ⟨j, y, rfl, (map_pullbackLegHom_milnorBoundary h hc w₁ w₂ j y).symm⟩
+  obtain ⟨j, y, rfl⟩ := hc.exists_algebraicK1_lift x
+  exact ⟨j, y, rfl, (map_pullbackLegHom_milnorBoundary h _ w₁ w₂ j y).symm⟩
 
 include hc₁ hc₂ in
 /-- **An equation `y = δ(x)` descends to a stage.** If `x : K₁(G i)` and `y : K₀(F₁ i ×_{G i} F₂ i)`
@@ -146,7 +137,8 @@ theorem exists_map_eq_milnorBoundary {i : J} {x : AlgebraicK1 (G.obj i)}
       map (pullbackTransitionHom α₁ α₂ f) y =
         milnorBoundary (α₁.app j).hom (α₂.app j).hom (h j)
           (Additive.ofMul (AlgebraicK1.map (G.map f).hom x)) := by
-  have hx := map_pullbackLegHom_milnorBoundary h hc w₁ w₂ i x
+  have hx := map_pullbackLegHom_milnorBoundary h
+    (surjective_or_surjective_of_isColimit hc w₁ w₂ h) w₁ w₂ i x
   have hD := isColimitPullbackCocone.{v, u} hc₁ hc₂ hc w₁ w₂
   -- Without the explicit universes, unification of `max v u` makes this step very slow.
   obtain ⟨j, f, hf⟩ : ∃ (j : J) (f : i ⟶ j), map (pullbackTransitionHom α₁ α₂ f) y =

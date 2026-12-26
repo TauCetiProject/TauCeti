@@ -332,6 +332,12 @@ theorem map_comp (φ : R →ₙ+* S) (ψ : S →ₙ+* T) : map (ψ.comp φ) = (m
   ext n e he; rw [AddMonoidHom.comp_apply, map_mk, map_mk, map_mk]
   exact mk_congr_matrix _ _ (by ext; rfl)
 
+/-- Applying the maps induced by `φ` and then by `ψ` is applying the map induced by `ψ ∘ φ`. -/
+@[simp]
+theorem map_map (φ : R →ₙ+* S) (ψ : S →ₙ+* T) (x : IdempotentMonoid R) :
+    map ψ (map φ x) = map (ψ.comp φ) x := by
+  rw [map_comp, AddMonoidHom.comp_apply]
+
 section Flatten
 
 variable (R) (n : Type*) [Fintype n]
