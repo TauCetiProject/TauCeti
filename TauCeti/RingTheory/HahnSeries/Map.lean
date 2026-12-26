@@ -50,6 +50,7 @@ constructions on Laurent series are natural.
   polynomials at Hahn series.
 * `HahnSeries.exists_map_eq_iff`: a series is in the image of a coefficientwise map exactly when
   all its coefficients are in the range of the coefficient map.
+* `HahnSeries.exists_map_eq_and_support_eq`: such a series has a preimage with the same support.
 * `HahnSeries.mem_map_rangeS`: the range of a coefficientwise map consists of the series
   with all coefficients in the range of the coefficient map.
 * `HahnSeries.eqLocusS_mapRingHom`: coefficientwise maps preserve equalizers; for a faithfully
@@ -153,19 +154,27 @@ theorem order_map_of_injective [Zero Γ] (x : R⟦Γ⟧) {g : F} (hg : Function.
     (x.map g).order = x.order :=
   order_map_eq x fun _ ↦ (map_eq_zero_iff g hg).mp
 
+/-- A Hahn series whose coefficients are in the range of a coefficient map lifts along it to a
+series with the same support. -/
+theorem exists_map_eq_and_support_eq {f : F} {x : S⟦Γ⟧} (h : ∀ g, x.coeff g ∈ Set.range f) :
+    ∃ y : R⟦Γ⟧, y.map f = x ∧ y.support = x.support := by
+  classical
+  choose c hc using h
+  have hy (g : Γ) : (if x.coeff g = 0 then 0 else c g) = 0 ↔ x.coeff g = 0 :=
+    ⟨fun h ↦ by_contra fun hx ↦ hx (by rw [← hc g, (ite_eq_right hx).symm.trans h, map_zero]),
+      fun hx ↦ ite_eq_left hx⟩
+  refine ⟨⟨fun g ↦ if x.coeff g = 0 then 0 else c g,
+    x.isPWO_support.mono fun g ↦ (hy g).not.1⟩, ?_, Set.ext fun g ↦ (hy g).not⟩
+  ext g
+  by_cases hx : x.coeff g = 0 <;> simp [hx, hc]
+
 /-- A Hahn series is the image of a series under a coefficientwise map exactly when all its
 coefficients are in the range of the coefficient map. -/
 theorem exists_map_eq_iff {f : F} {x : S⟦Γ⟧} :
     (∃ y : R⟦Γ⟧, y.map f = x) ↔ ∀ g, x.coeff g ∈ Set.range f := by
-  classical
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨y, rfl⟩ g
-    exact ⟨y.coeff g, (map_coeff y f g).symm⟩
-  choose c hc using h
-  refine ⟨⟨fun g ↦ if x.coeff g = 0 then 0 else c g, x.isPWO_support.mono fun g hg hx ↦ ?_⟩, ?_⟩
-  · exact Function.mem_support.1 hg (ite_eq_left hx)
-  · ext g
-    by_cases hx : x.coeff g = 0 <;> simp [hx, hc]
+  refine ⟨?_, fun h ↦ (exists_map_eq_and_support_eq h).imp fun _ ↦ And.left⟩
+  rintro ⟨y, rfl⟩ g
+  exact ⟨y.coeff g, (map_coeff y f g).symm⟩
 
 end Zero
 
