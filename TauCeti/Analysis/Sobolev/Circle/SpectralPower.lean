@@ -223,13 +223,11 @@ private theorem rpow_smul_rpow_smul_of_add_eq_zero (n : ℤ) {r r' : ℝ} (h : r
 
 end Operator
 
-/-! ### The spectral powers -/
+/-! ### The spectral powers on Fourier monomials -/
 
-section Power
+section Monomial
 
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
-
-private local instance : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
 /-- `L^{-s}` multiplies the Fourier monomial `x e^{2πinx/T}` by `(1 + (2πn/T)²)^{-s}`. -/
 theorem negPow_oneAddLaplacian_single {hA : IsSelfAdjoint (oneAddLaplacian F T)}
@@ -237,8 +235,70 @@ theorem negPow_oneAddLaplacian_single {hA : IsSelfAdjoint (oneAddLaplacian F T)}
     (oneAddLaplacian F T).negPow hA h s (single n x) =
       (((1 + (2 * π * n / T) ^ 2) ^ (-(s : ℝ)) : ℝ) : ℂ) • single n x :=
   LinearPMap.negPow_apply_of_apply_eq_smul re_inner_oneAddLaplacian_nonneg s
-    ⟨single n x, single_mem_domain_oneAddLaplacian n x⟩ (by positivity)
-    (oneAddLaplacian_single n x)
+    ⟨single n x, single_mem_domain_oneAddLaplacian n x⟩ (oneAddLaplacian_single n x)
+
+/-- Every Fourier monomial lies in the domain of `L^s`. -/
+theorem single_mem_domain_posPow_oneAddLaplacian {hA : IsSelfAdjoint (oneAddLaplacian F T)}
+    {h : (oneAddLaplacian F T).HasCompactResolvent} (s : ℝ≥0) (n : ℤ) (x : F) :
+    single n x ∈ ((oneAddLaplacian F T).posPow hA h s).domain :=
+  (LinearPMap.posPow_apply_of_apply_eq_smul re_inner_oneAddLaplacian_nonneg ker_oneAddLaplacian s
+    ⟨single n x, single_mem_domain_oneAddLaplacian n x⟩ (oneAddLaplacian_single n x)).1
+
+/-- `L^s` multiplies the Fourier monomial `x e^{2πinx/T}` by `(1 + (2πn/T)²)^s`. -/
+theorem posPow_oneAddLaplacian_single {hA : IsSelfAdjoint (oneAddLaplacian F T)}
+    {h : (oneAddLaplacian F T).HasCompactResolvent} (s : ℝ≥0) (n : ℤ) (x : F) :
+    (oneAddLaplacian F T).posPow hA h s
+        ⟨single n x, single_mem_domain_posPow_oneAddLaplacian s n x⟩ =
+      (((1 + (2 * π * n / T) ^ 2) ^ (s : ℝ) : ℝ) : ℂ) • single n x :=
+  (LinearPMap.posPow_apply_of_apply_eq_smul re_inner_oneAddLaplacian_nonneg ker_oneAddLaplacian s
+    ⟨single n x, single_mem_domain_oneAddLaplacian n x⟩ (oneAddLaplacian_single n x)).2
+
+/-! ### The circle of length `2π` -/
+
+omit [CompleteSpace F] in
+/-- On the circle of length `2π`, `L = 1 - ∂²` multiplies the Fourier monomial `x e^{ikx}` by
+`1 + k²`. -/
+theorem oneAddLaplacian_two_pi_single (k : ℤ) (x : F) :
+    oneAddLaplacian F (2 * π) ⟨single k x, single_mem_domain_oneAddLaplacian k x⟩ =
+      ((1 + (k : ℝ) ^ 2 : ℝ) : ℂ) • single k x := by
+  rw [oneAddLaplacian_single, mul_div_cancel_left₀ _ two_pi_pos.ne']
+
+variable {hA : IsSelfAdjoint (oneAddLaplacian F (2 * π))}
+  {h : (oneAddLaplacian F (2 * π)).HasCompactResolvent}
+
+/-- On the circle of length `2π`, `L^{-s}` multiplies `x e^{ikx}` by `(1 + k²)^{-s}`. -/
+theorem negPow_oneAddLaplacian_two_pi_single (s : ℝ≥0) (k : ℤ) (x : F) :
+    (oneAddLaplacian F (2 * π)).negPow hA h s (single k x) =
+      (((1 + (k : ℝ) ^ 2) ^ (-(s : ℝ)) : ℝ) : ℂ) • single k x := by
+  rw [negPow_oneAddLaplacian_single, mul_div_cancel_left₀ _ two_pi_pos.ne']
+
+/-- On the circle of length `2π`, `L^{-1/2}` multiplies `x e^{ikx}` by `1 / √(1 + k²)`. -/
+theorem negPow_one_half_oneAddLaplacian_two_pi_single (k : ℤ) (x : F) :
+    (oneAddLaplacian F (2 * π)).negPow hA h (1 / 2) (single k x) =
+      ((√(1 + (k : ℝ) ^ 2))⁻¹ : ℂ) • single k x := by
+  rw [negPow_oneAddLaplacian_two_pi_single, Real.sqrt_eq_rpow, ← ofReal_inv,
+    ← Real.rpow_neg (by positivity)]
+  norm_num
+
+/-- On the circle of length `2π`, the eigenvalues `1, 1/√2, 1/√5` of `L^{-1/2}` at the modes
+`k = 0, 1, 2`. At the constant mode the value is `1`. -/
+theorem negPow_one_half_oneAddLaplacian_two_pi_single_zero_one_two (x : F) :
+    (oneAddLaplacian F (2 * π)).negPow hA h (1 / 2) (single 0 x) = single 0 x ∧
+      (oneAddLaplacian F (2 * π)).negPow hA h (1 / 2) (single 1 x) =
+        ((√2)⁻¹ : ℂ) • single 1 x ∧
+      (oneAddLaplacian F (2 * π)).negPow hA h (1 / 2) (single 2 x) =
+        ((√5)⁻¹ : ℂ) • single 2 x := by
+  refine ⟨?_, ?_, ?_⟩ <;> rw [negPow_one_half_oneAddLaplacian_two_pi_single] <;> norm_num
+
+end Monomial
+
+/-! ### The spectral powers -/
+
+section Power
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
+
+private local instance : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
 
 /-- **The negative powers of `1 - ∂²` are Fourier multipliers.** For `T ≠ 0` and real `s ≥ 0`,
 `L^{-s}` multiplies the `n`-th Fourier coefficient by `(1 + (2πn/T)²)^{-s}`; it maps `H⁰` into
@@ -291,61 +351,6 @@ theorem coeff_posPow_oneAddLaplacian (hT : T ≠ 0) (s : ℝ≥0)
   have hu := LinearPMap.negPow_posPow re_inner_oneAddLaplacian_nonneg ker_oneAddLaplacian s u
   conv_rhs => rw [← hu, coeff_negPow_oneAddLaplacian hT,
     rpow_smul_rpow_smul_of_add_eq_zero n (add_neg_cancel _)]
-
-/-- Every Fourier monomial lies in the domain of `L^s`. -/
-theorem single_mem_domain_posPow_oneAddLaplacian {hA : IsSelfAdjoint (oneAddLaplacian F T)}
-    {h : (oneAddLaplacian F T).HasCompactResolvent} (s : ℝ≥0) (n : ℤ) (x : F) :
-    single n x ∈ ((oneAddLaplacian F T).posPow hA h s).domain :=
-  (LinearPMap.posPow_apply_of_apply_eq_smul re_inner_oneAddLaplacian_nonneg ker_oneAddLaplacian s
-    ⟨single n x, single_mem_domain_oneAddLaplacian n x⟩ (by positivity)
-    (oneAddLaplacian_single n x)).1
-
-/-- `L^s` multiplies the Fourier monomial `x e^{2πinx/T}` by `(1 + (2πn/T)²)^s`. -/
-theorem posPow_oneAddLaplacian_single {hA : IsSelfAdjoint (oneAddLaplacian F T)}
-    {h : (oneAddLaplacian F T).HasCompactResolvent} (s : ℝ≥0) (n : ℤ) (x : F) :
-    (oneAddLaplacian F T).posPow hA h s
-        ⟨single n x, single_mem_domain_posPow_oneAddLaplacian s n x⟩ =
-      (((1 + (2 * π * n / T) ^ 2) ^ (s : ℝ) : ℝ) : ℂ) • single n x :=
-  (LinearPMap.posPow_apply_of_apply_eq_smul re_inner_oneAddLaplacian_nonneg ker_oneAddLaplacian s
-    ⟨single n x, single_mem_domain_oneAddLaplacian n x⟩ (by positivity)
-    (oneAddLaplacian_single n x)).2
-
-/-! ### The circle of length `2π` -/
-
-omit [FiniteDimensional ℂ F] in
-/-- On the circle of length `2π`, `L = 1 - ∂²` multiplies the Fourier monomial `x e^{ikx}` by
-`1 + k²`. -/
-theorem oneAddLaplacian_two_pi_single (k : ℤ) (x : F) :
-    oneAddLaplacian F (2 * π) ⟨single k x, single_mem_domain_oneAddLaplacian k x⟩ =
-      ((1 + (k : ℝ) ^ 2 : ℝ) : ℂ) • single k x := by
-  rw [oneAddLaplacian_single, mul_div_cancel_left₀ _ two_pi_pos.ne']
-
-variable {hA : IsSelfAdjoint (oneAddLaplacian F (2 * π))}
-  {h : (oneAddLaplacian F (2 * π)).HasCompactResolvent}
-
-/-- On the circle of length `2π`, `L^{-s}` multiplies `x e^{ikx}` by `(1 + k²)^{-s}`. -/
-theorem negPow_oneAddLaplacian_two_pi_single (s : ℝ≥0) (k : ℤ) (x : F) :
-    (oneAddLaplacian F (2 * π)).negPow hA h s (single k x) =
-      (((1 + (k : ℝ) ^ 2) ^ (-(s : ℝ)) : ℝ) : ℂ) • single k x := by
-  rw [negPow_oneAddLaplacian_single, mul_div_cancel_left₀ _ two_pi_pos.ne']
-
-/-- On the circle of length `2π`, `L^{-1/2}` multiplies `x e^{ikx}` by `1 / √(1 + k²)`. -/
-theorem negPow_one_half_oneAddLaplacian_two_pi_single (k : ℤ) (x : F) :
-    (oneAddLaplacian F (2 * π)).negPow hA h (1 / 2) (single k x) =
-      ((√(1 + (k : ℝ) ^ 2))⁻¹ : ℂ) • single k x := by
-  rw [negPow_oneAddLaplacian_two_pi_single, Real.sqrt_eq_rpow, ← ofReal_inv,
-    ← Real.rpow_neg (by positivity)]
-  norm_num
-
-/-- On the circle of length `2π`, the eigenvalues `1, 1/√2, 1/√5` of `L^{-1/2}` at the modes
-`k = 0, 1, 2`. At the constant mode the value is `1`. -/
-theorem negPow_one_half_oneAddLaplacian_two_pi_single_zero_one_two (x : F) :
-    (oneAddLaplacian F (2 * π)).negPow hA h (1 / 2) (single 0 x) = single 0 x ∧
-      (oneAddLaplacian F (2 * π)).negPow hA h (1 / 2) (single 1 x) =
-        ((√2)⁻¹ : ℂ) • single 1 x ∧
-      (oneAddLaplacian F (2 * π)).negPow hA h (1 / 2) (single 2 x) =
-        ((√5)⁻¹ : ℂ) • single 2 x := by
-  refine ⟨?_, ?_, ?_⟩ <;> rw [negPow_one_half_oneAddLaplacian_two_pi_single] <;> norm_num
 
 end Power
 
