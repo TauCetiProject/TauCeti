@@ -943,13 +943,13 @@ theorem isUniversalHomeomorphism_perfection_iff :
   f.perfection_mem_iff p hX hY @IsUniversalHomeomorphism @Surjective le_rfl
     fun _ _ _ _ ↦ inferInstance
 
-/-- The perfection of `f` is geometrically connected exactly when `f` is. Geometrically connected
-morphisms do not compose in general, so this is not an instance of `perfection_mem_iff`; instead, it
-follows from `geometricallyConnected_comp_iff` for the universal homeomorphism
-`X^perf ⟶ X ×_Y Y^perf` and descent along the surjective morphism `Y^perf ⟶ Y`. -/
+/-- The perfection of `f` is geometrically connected exactly when `f` is. -/
 @[simp]
 theorem geometricallyConnected_perfection_iff :
     GeometricallyConnected (f.perfection p hX hY) ↔ GeometricallyConnected f := by
+  -- Geometrically connected morphisms do not compose in general, so `perfection_mem_iff` does not
+  -- apply. Instead, cancel the universal homeomorphism `X^perf ⟶ X ×_Y Y^perf` and descend along the
+  -- surjective morphism `Y^perf ⟶ Y`.
   rw [← perfectionToPullback_snd, geometricallyConnected_comp_iff]
   exact MorphismProperty.pullback_snd_iff (P := @GeometricallyConnected) (Q := @Surjective)
     inferInstance

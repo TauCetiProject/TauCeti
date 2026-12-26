@@ -232,10 +232,9 @@ theorem GeometricallyConnected.of_comp_surjective {X Y Z : Scheme.{u}} (f : X �
   exact (pullback.snd f (pullback.fst g y)).surjective.connectedSpace
     (pullback.snd f (pullback.fst g y)).continuous
 
-/-- **Precomposition with a universally closed, geometrically connected morphism** does not affect
-geometric connectedness: every geometric fibre of `f ≫ g` is the source of a closed surjection with
-connected fibres onto the corresponding fibre of `g`. For universally open morphisms the
-implication from right to left is Mathlib's `GeometricallyConnected.comp`. -/
+/-- If `f` is universally closed and geometrically connected, then `f ≫ g` is geometrically
+connected if and only if `g` is. For universally open morphisms, the implication from right to left
+is Mathlib's `GeometricallyConnected.comp`. -/
 theorem geometricallyConnected_comp_iff {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
     [UniversallyClosed f] [GeometricallyConnected f] :
     GeometricallyConnected (f ≫ g) ↔ GeometricallyConnected g := by
@@ -243,6 +242,7 @@ theorem geometricallyConnected_comp_iff {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : 
     ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun K _ y ↦ ?_⟩⟩
   have : ConnectedSpace (pullback g y : Scheme.{u}) :=
     GeometricallyConnected.connectedSpace_of_subsingleton (pullback.snd g y)
+  -- The fibre of `f ≫ g` maps to that of `g` by a closed surjection `q` with connected fibres.
   let q := pullback.snd f (pullback.fst g y)
   have hq := (q.isClosedMap.isQuotientMap q.continuous q.surjective).isCoinducing
   rw [← (pullbackRightPullbackFstIso g y f).hom.homeomorph.connectedSpace_iff,
