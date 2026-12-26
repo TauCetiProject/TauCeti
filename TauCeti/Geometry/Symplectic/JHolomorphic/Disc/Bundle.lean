@@ -107,22 +107,6 @@ private theorem mk_symm_extChartAt_symm_zero (b₀ : B) :
 
 variable [I.Boundaryless]
 
-omit [VectorBundle ℂ F E] in
-/-- The chart and trivialization at `b₀` give smooth coordinates on the total space near the zero
-vector at `b₀`. -/
-private theorem contMDiffAt_symm_coord {m : ℕ∞ω} [IsManifold I m B] [ContMDiffVectorBundle m F E I]
-    (b₀ : B) : ContMDiffAt 𝓘(ℝ, EB × F) (I.prod 𝓘(ℝ, F)) m
-      (fun q : EB × F ↦ (⟨(extChartAt I b₀).symm q.1,
-        (trivializationAt F E b₀).symm ((extChartAt I b₀).symm q.1) q.2⟩ : TotalSpace F E))
-      (extChartAt I b₀ b₀, 0) := by
-  have hb₀ : (extChartAt I b₀).symm (extChartAt I b₀ b₀) = b₀ := extChartAt_to_inv b₀
-  exact (trivializationAt F E b₀).contMDiffAt_of_eventuallyEq_mk_symm
-    (b := fun q : EB × F ↦ (extChartAt I b₀).symm q.1)
-    (((contMDiffOn_extChartAt_symm b₀).contMDiffAt (extChartAt_target_mem_nhds b₀)).comp
-      (extChartAt I b₀ b₀, (0 : F)) contDiff_fst.contMDiff.contMDiffAt)
-    (by simpa only [hb₀] using mem_baseSet_trivializationAt F E b₀)
-    contDiff_snd.contMDiff.contMDiffAt (.of_forall fun _ ↦ rfl)
-
 /-- If the structure is of class `C^m` near the zero vector at `b₀`, it is so in coordinates. -/
 private theorem contDiffAt_coordStructure {m : ℕ∞ω} [IsManifold I m B]
     [ContMDiffVectorBundle m F E I] {J : ∀ b, E b → E b →L[ℝ] E b} {b₀ : B}
@@ -141,12 +125,15 @@ private theorem contDiffAt_coordStructure {m : ℕ∞ω} [IsManifold I m B]
         (trivializationAt F E b₀).symm ((extChartAt I b₀).symm q.1) q.2⟩ : TotalSpace F E) :=
     funext fun _ ↦ rfl
   rw [h]
-  exact (hJ.2.comp_of_eq (contMDiffAt_symm_coord b₀) (mk_symm_extChartAt_symm_zero b₀)).contDiffAt
+  exact (hJ.2.comp_of_eq ((trivializationAt F E b₀).contMDiffAt_mk_extChartAt_symm_symm
+    (extChartAt_target_mem_nhds b₀) (by
+      simpa only [extChartAt_to_inv] using mem_baseSet_trivializationAt F E b₀))
+    (mk_symm_extChartAt_symm_zero b₀)).contDiffAt
 
-/-- In coordinates, a structure which is multiplication by `i` along the zero section and squares to
-`-1` near the zero vector at `b₀` is standard at `0` and squares to `-1` near `0`. -/
+/-- In coordinates, a structure which is multiplication by `i` at the zero vectors near `b₀` and
+squares to `-1` near the zero vector at `b₀` is standard at `0` and squares to `-1` near `0`. -/
 private theorem eventually_coordStructure [IsManifold I 0 B] {J : ∀ b, E b → E b →L[ℝ] E b} {b₀ : B}
-    (hJ0 : ∀ b v, J b 0 v = Complex.I • v)
+    (hJ0 : ∀ᶠ b in 𝓝 b₀, ∀ v, J b 0 v = Complex.I • v)
     (hJJ : ∀ᶠ v : TotalSpace F E in 𝓝 ⟨b₀, 0⟩, ∀ w, J v.proj v.snd (J v.proj v.snd w) = -w) :
     (∀ᶠ p in 𝓝 (extChartAt I b₀ b₀), ∀ v : F, coordStructure I J b₀ p 0 v = Complex.I • v) ∧
       ∀ᶠ q in 𝓝 (extChartAt I b₀ b₀, (0 : F)), ∀ v,
@@ -168,10 +155,15 @@ private theorem eventually_coordStructure [IsManifold I 0 B] {J : ∀ b, E b →
     have h := apply_continuousLinearEquivAt_symm (I := I) J hp.2
       (by simpa only [extChartAt_source] using (extChartAt I b₀).map_target hp.1) x v
     rwa [(extChartAt I b₀).right_inv hp.1, eq_comm] at h
-  refine ⟨hbase.mono fun p hp v ↦
+  have hJ0' : ∀ᶠ p in 𝓝 (extChartAt I b₀ b₀), ∀ v,
+      J ((extChartAt I b₀).symm p) 0 v = Complex.I • v :=
+    (continuousAt_extChartAt_symm b₀).eventually (by rwa [hb₀])
+  refine ⟨(hbase.and hJ0').mono fun p ⟨hp, hp0⟩ v ↦
     ((trivializationAt F E b₀).continuousLinearEquivAt ℂ _ hp.2).symm.injective ?_, ?_⟩
-  · rw [hA p hp, map_zero, hJ0, map_smul]
-  · have hcont := (contMDiffAt_symm_coord (I := I) (F := F) (E := E) (m := 0) b₀).continuousAt
+  · rw [hA p hp, map_zero, hp0, map_smul]
+  · have hcont := ((trivializationAt F E b₀).contMDiffAt_mk_extChartAt_symm_symm (IB := I) (n := 0)
+      (q := (extChartAt I b₀ b₀, (0 : F))) (extChartAt_target_mem_nhds b₀)
+      (by simpa only [hb₀] using mem_baseSet_trivializationAt F E b₀)).continuousAt
     have hv : ∀ᶠ q : EB × F in 𝓝 (extChartAt I b₀ b₀, 0), ∀ w,
         J ((extChartAt I b₀).symm q.1) ((trivializationAt F E b₀).symm
           ((extChartAt I b₀).symm q.1) q.2) (J ((extChartAt I b₀).symm q.1)
@@ -247,7 +239,7 @@ private theorem exists_forall_pseudoholomorphicDisc_eq_continuousLinearEquivAt_s
     (hJ : ContMDiffAt (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F →L[ℝ] F)) (n + 2)
       (fun v : TotalSpace F E ↦
         (⟨v.proj, J v.proj v.snd⟩ : TotalSpace (F →L[ℝ] F) fun b ↦ E b →L[ℝ] E b)) ⟨b₀, 0⟩)
-    (hJ0 : ∀ b v, J b 0 v = Complex.I • v)
+    (hJ0 : ∀ᶠ b in 𝓝 b₀, ∀ v, J b 0 v = Complex.I • v)
     (hJJ : ∀ᶠ v : TotalSpace F E in 𝓝 ⟨b₀, 0⟩, ∀ w, J v.proj v.snd (J v.proj v.snd w) = -w) {η : ℝ}
     (hη : 0 < η) :
     ∃ c > 0, ∃ t₀ > (0 : ℝ), ∃ r : ℝ,
@@ -309,7 +301,7 @@ private theorem exists_pos_eventually_isDiscPoint {n : ℕ} [IsManifold I (n + 2
     (hJ : ContMDiffAt (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F →L[ℝ] F)) (n + 2)
       (fun v : TotalSpace F E ↦
         (⟨v.proj, J v.proj v.snd⟩ : TotalSpace (F →L[ℝ] F) fun b ↦ E b →L[ℝ] E b)) ⟨b₀, 0⟩)
-    (hJ0 : ∀ b v, J b 0 v = Complex.I • v)
+    (hJ0 : ∀ᶠ b in 𝓝 b₀, ∀ v, J b 0 v = Complex.I • v)
     (hJJ : ∀ᶠ v : TotalSpace F E in 𝓝 ⟨b₀, 0⟩, ∀ w, J v.proj v.snd (J v.proj v.snd w) = -w) :
     ∃ c > 0, ∃ t₀ > (0 : ℝ), ∀ᶠ b in 𝓝 b₀, ∀ t ∈ Ioc 0 t₀, IsDiscPoint (F := F) I J n c t b := by
   obtain ⟨η₁, hη₁, hprops⟩ := exists_pos_forall_pseudoholomorphicDisc_props F
@@ -378,7 +370,7 @@ private theorem exists_pos_forall_isDiscPoint {n : ℕ} [IsManifold I (n + 2) B]
     (hJ : ∀ b ∈ K, ContMDiffAt (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F →L[ℝ] F)) (n + 2)
       (fun v : TotalSpace F E ↦
         (⟨v.proj, J v.proj v.snd⟩ : TotalSpace (F →L[ℝ] F) fun b ↦ E b →L[ℝ] E b)) ⟨b, 0⟩)
-    (hJ0 : ∀ b v, J b 0 v = Complex.I • v)
+    (hJ0 : ∀ᶠ b in 𝓝ˢ K, ∀ v, J b 0 v = Complex.I • v)
     (hJJ : ∀ b ∈ K, ∀ᶠ v : TotalSpace F E in 𝓝 ⟨b, 0⟩,
       ∀ w, J v.proj v.snd (J v.proj v.snd w) = -w) :
     ∃ c > 0, ∃ t₀ > (0 : ℝ), ∀ᶠ b in 𝓝ˢ K, ∀ t ∈ Ioc 0 t₀, IsDiscPoint (F := F) I J n c t b := by
@@ -393,18 +385,19 @@ private theorem exists_pos_forall_isDiscPoint {n : ℕ} [IsManifold I (n + 2) B]
         (hb t ⟨ht.1, ht.2.trans (min_le_left _ _)⟩).mono (min_le_left _ _),
       h'.mono fun b hb t ht ↦
         (hb t ⟨ht.1, ht.2.trans (min_le_right _ _)⟩).mono (min_le_right _ _)⟩
-  · obtain ⟨c, hc, t₀, ht₀, h⟩ := exists_pos_eventually_isDiscPoint (hJ b hb) hJ0 (hJJ b hb)
+  · obtain ⟨c, hc, t₀, ht₀, h⟩ := exists_pos_eventually_isDiscPoint (hJ b hb)
+      (hJ0.filter_mono (nhds_le_nhdsSet hb)) (hJJ b hb)
     obtain ⟨U, hU, hUo, hbU⟩ := eventually_nhds_iff.1 h
     exact ⟨U, mem_nhdsWithin_of_mem_nhds (hUo.mem_nhds hbU), c, hc, t₀, ht₀,
       by rw [hUo.nhdsSet_eq]; exact hU⟩
 
 /-- **Pseudoholomorphic discs in the fibres of a complex vector bundle over a compact set.** Let
 `E → B` be a complex vector bundle of class `C^(n+2)` with finite-dimensional model fibre `F` and
-continuous fibre norm, and let `J b x`, for `x ∈ E_b`, be real endomorphisms of its fibres with
-`J b 0 = i`. Let `K` be a compact subset of `B` such that near the zero vectors over `K`, `J` is of
-class `C^(n+2)` and `J b x` has square `-1`. Then there are `c > 0` and `t₀ > 0` such that for all
-`b` near `K` and `0 < t ≤ t₀`, the discs `u_{b, ξ} = pseudoholomorphicDisc (J b) t ξ` have the
-following properties.
+continuous fibre norm, and let `J b x`, for `x ∈ E_b`, be real endomorphisms of its fibres. Let `K`
+be a compact subset of `B` such that `J b 0 = i` for `b` near `K` and, near the zero vectors over
+`K`, `J` is of class `C^(n+2)` and `J b x` has square `-1`. Then there are `c > 0` and `t₀ > 0` such
+that for all `b` near `K` and `0 < t ≤ t₀`, the discs `u_{b, ξ} = pseudoholomorphicDisc (J b) t ξ`
+have the following properties.
 
 * For `‖ξ‖ ≤ c` the disc `u_{b, ξ}` is `C¹` on the disc of radius `t / 2`, with `∂ₛu_{b, ξ}(0) = ξ`,
   and solves `∂ₛu + J b (u) ∂ₜu = 0` there; its centre is `0`
@@ -419,7 +412,7 @@ theorem exists_pos_forall_contMDiffAt_pseudoholomorphicDisc {n : ℕ} [IsManifol
     (hJ : ∀ b ∈ K, ContMDiffAt (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F →L[ℝ] F)) (n + 2)
       (fun v : TotalSpace F E ↦
         (⟨v.proj, J v.proj v.snd⟩ : TotalSpace (F →L[ℝ] F) fun b ↦ E b →L[ℝ] E b)) ⟨b, 0⟩)
-    (hJ0 : ∀ b v, J b 0 v = Complex.I • v)
+    (hJ0 : ∀ᶠ b in 𝓝ˢ K, ∀ v, J b 0 v = Complex.I • v)
     (hJJ : ∀ b ∈ K, ∀ᶠ v : TotalSpace F E in 𝓝 ⟨b, 0⟩,
       ∀ w, J v.proj v.snd (J v.proj v.snd w) = -w) :
     ∃ c > 0, ∃ t₀ > (0 : ℝ), ∀ᶠ b in 𝓝ˢ K, ∀ t ∈ Ioc 0 t₀,

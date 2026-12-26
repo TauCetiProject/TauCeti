@@ -21,7 +21,9 @@ through an atlas trivialization `e` as `x ↦ e.symm (b x) (u x)` for a base map
 coordinates `u` that are `C^n` there (`Bundle.Trivialization.contMDiffAt_of_eventuallyEq_mk_symm`).
 Conversely, the coordinates `v ↦ (φ v.proj, (e v).2)` of the total space given by an extended chart
 `φ` of the base and an atlas trivialization `e` are `C^n`
-(`Bundle.Trivialization.contMDiffAt_extChartAt_proj_prodMk_snd`).
+(`Bundle.Trivialization.contMDiffAt_extChartAt_proj_prodMk_snd`), and so are the inverse
+coordinates `(p, y) ↦ e.symm (φ.symm p) y`
+(`Bundle.Trivialization.contMDiffAt_mk_extChartAt_symm_symm`).
 -/
 
 public section
@@ -102,5 +104,19 @@ theorem contMDiffAt_extChartAt_proj_prodMk_snd [IsManifold IB n B] {b₀ : B} {v
       (fun v : TotalSpace F E ↦ (extChartAt IB b₀ v.proj, (e v).2)) v :=
   ((contMDiffAt_extChartAt' hvc).comp v (contMDiffAt_proj E)).prodMk_space
     (e.contMDiffAt (e.mem_source.2 hv)).snd
+
+/-- The inverse coordinates `(p, y) ↦ ⟨φ.symm p, e.symm (φ.symm p) y⟩` of the total space of a
+vector bundle, given by the extended chart `φ` of the base at `b₀` and an atlas trivialization `e`,
+are `C^n` at every `(p, y)` such that `φ.symm p` lies in the base set of `e` and the target of `φ`
+is a neighbourhood of `p`. On a boundaryless manifold the latter holds for every `p` in the
+target. -/
+theorem contMDiffAt_mk_extChartAt_symm_symm [IsManifold IB n B] {b₀ : B} {q : EB × F}
+    (hq : (extChartAt IB b₀).target ∈ 𝓝 q.1) (hqe : (extChartAt IB b₀).symm q.1 ∈ e.baseSet) :
+    ContMDiffAt 𝓘(𝕜, EB × F) (IB.prod 𝓘(𝕜, F)) n
+      (fun q : EB × F ↦ (⟨(extChartAt IB b₀).symm q.1,
+        e.symm ((extChartAt IB b₀).symm q.1) q.2⟩ : TotalSpace F E)) q :=
+  e.contMDiffAt_of_eventuallyEq_mk_symm
+    (((contMDiffOn_extChartAt_symm b₀).contMDiffAt hq).comp q contDiff_fst.contMDiff.contMDiffAt)
+    hqe contDiff_snd.contMDiff.contMDiffAt (.of_forall fun _ ↦ rfl)
 
 end Bundle.Trivialization

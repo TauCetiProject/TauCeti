@@ -61,27 +61,13 @@ theorem exists_eventually_norm_continuousLinearEquivAt_le (e : Trivialization F 
   refine ⟨max 1 (max C (D + 1)), le_max_left _ _, ?_⟩
   filter_upwards [hC, hsphere, e.open_baseSet.mem_nhds hx₀] with x hCx hDx hx
   refine ⟨hx, ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_,
-    ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_⟩
+    ContinuousLinearMap.opNorm_le_of_unit_norm (by positivity) fun u hu ↦ ?_⟩
   · obtain ⟨w, rfl⟩ := (e.continuousLinearEquivAt 𝕜 x hx).symm.surjective v
     rw [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply,
       continuousLinearEquivAt_symm_apply]
     exact (hCx w).trans (by gcongr; exact (le_max_left _ _).trans (le_max_right _ _))
   · rw [ContinuousLinearEquiv.coe_coe, continuousLinearEquivAt_symm_apply]
-    rcases eq_or_ne w 0 with rfl | hw
-    · simp [← e.symmL_apply (R := 𝕜) hx]
-    -- Writing `w = ‖w‖ • u` with `‖u‖ = 1`, linearity of `e.symm x` reduces the bound to `u`.
-    have hw' : ‖w‖ ≠ 0 := norm_ne_zero_iff.2 hw
-    set u : F := ((‖w‖⁻¹ : ℝ) : 𝕜) • w
-    have hu : u ∈ Metric.sphere (0 : F) 1 := by simp [u, norm_smul, hw']
-    have hnorm : ‖e.symm x u‖ = ‖w‖⁻¹ * ‖e.symm x w‖ := by
-      rw [← e.symmL_apply (R := 𝕜) hx, ← e.symmL_apply (R := 𝕜) hx, map_smul, norm_smul]
-      simp
-    calc ‖e.symm x w‖ = ‖w‖ * ‖e.symm x u‖ := by
-          rw [hnorm, ← mul_assoc, mul_inv_cancel₀ hw', one_mul]
-      _ ≤ ‖w‖ * (D + 1) := by gcongr; exact (hDx u hu).le
-      _ ≤ max 1 (max C (D + 1)) * ‖w‖ := by
-          rw [mul_comm]
-          gcongr
-          exact (le_max_right _ _).trans (le_max_right _ _)
+    exact (hDx u (mem_sphere_zero_iff_norm.2 hu)).le.trans
+      ((le_max_right _ _).trans (le_max_right _ _))
 
 end Bundle.Trivialization

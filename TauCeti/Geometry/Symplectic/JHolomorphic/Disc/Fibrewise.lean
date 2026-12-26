@@ -29,10 +29,13 @@ where `v` is the Beltrami disc with first jet `ξ` of the coefficient
 `x ↦ -cayleyCoord i (J (t x))` and `t > 0` is a small rescaling factor.
 
 The disc is defined for every space `F` by one formula that does not mention coordinates, and it is
-natural: a complex-linear isomorphism carrying `J` to `J'` carries the discs of `J` to those of
-`J'` (`TauCeti.exists_pos_forall_pseudoholomorphicDisc_apply_eq`). This is what makes the discs
-in the fibres of a complex vector bundle one globally defined family, jointly `C¹` in the base
-point, the first jet and the point; see `TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Bundle`.
+natural: a complex-linear isomorphism `A` carrying `J` to `J'` carries the discs of `J` to those of
+`J'`, for small `t`, depending on `A`, and first jets `ξ` and `A ξ` in the closed unit balls
+(`TauCeti.exists_pos_forall_pseudoholomorphicDisc_apply_eq`). The smallness of the rescaled
+structures that is needed for this depends only on `F` and a bound for `‖A‖` and `‖A⁻¹‖`, as for
+Beltrami discs (`TauCeti.exists_pos_forall_beltramiDisc_apply_eq`). This uniform version is used in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Bundle` to show that the discs in the fibres of a
+complex vector bundle form one family, jointly `C¹` in the base point, the first jet and the point.
 
 If `J` is of class `C²` near `0`, with `J(0) = i` and `J(x)² = -1` near `0`, then for small `t > 0`
 and `‖ξ‖ ≤ 1` the disc is `C¹` on the disc of radius `t / 2`, has first jet `ξ` and solves the
@@ -45,8 +48,9 @@ parameter (`TauCeti.exists_pos_forall_pseudoholomorphicDisc_cauchyRiemann`).
 * `TauCeti.pseudoholomorphicDisc_apply_zero`: its centre is `0`.
 * `TauCeti.pseudoholomorphicDisc_apply_of_forall_apply_eq_I_smul`: for the constant structure
   `J = i` it is the complex line `z ↦ z ξ`.
-* `TauCeti.exists_pos_forall_pseudoholomorphicDisc_apply_eq`: naturality under complex-linear
-  isomorphisms of bounded distortion.
+* `TauCeti.exists_pos_forall_pseudoholomorphicDisc_apply_eq`: for a fixed complex-linear isomorphism
+  `A` carrying `J` to `J'`, naturality of the discs for all sufficiently small `t`, depending on
+  `A`, and `‖ξ‖, ‖A ξ‖ ≤ 1`.
 * `TauCeti.exists_pos_forall_pseudoholomorphicDisc_cauchyRiemann`: for small rescaling factors the
   disc is a `C¹` solution of the Cauchy–Riemann equation with the given first jet.
 
@@ -201,10 +205,12 @@ private theorem RescaledSmall.map {A : F ≃L[ℂ] F'} {M : ℝ} (hA : ‖(A : F
   set T : (F →L[ℝ] F) →L[ℝ] F' →L[ℝ] F' :=
     ContinuousLinearEquiv.toContinuousLinearMap
       (A.restrictScalars' ℝ).conjContinuousAlgEquiv.toContinuousLinearEquiv
+  have hT_apply (U : F →L[ℝ] F) : T U = (A.restrictScalars' ℝ).conjContinuousAlgEquiv U := by
+    simp [T]
   have hM : 0 ≤ M := (norm_nonneg _).trans hA
   have hT : ‖T‖ ≤ M ^ 2 := by
     refine T.opNorm_le_bound (by positivity) fun U ↦ ?_
-    calc ‖T U‖ = ‖(A.restrictScalars' ℝ).conjContinuousAlgEquiv U‖ := rfl
+    calc ‖T U‖ = ‖(A.restrictScalars' ℝ).conjContinuousAlgEquiv U‖ := by rw [hT_apply]
       _ ≤ ‖(A.restrictScalars' ℝ : F →L[ℝ] F')‖ * ‖U‖ *
           ‖((A.restrictScalars' ℝ).symm : F' →L[ℝ] F)‖ :=
           (A.restrictScalars' ℝ).norm_conjContinuousAlgEquiv_apply_le U
@@ -230,8 +236,7 @@ private theorem RescaledSmall.map {A : F ≃L[ℂ] F'} {M : ℝ} (hA : ‖(A : F
   -- The coefficient of `J'` is `T ∘ Q ∘ S`.
   have hQ : (fun x ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J' ((s * t) • x))) =
       fun x ↦ T (Q (S x)) := funext fun x ↦ by
-    rw [← hAS x]
-    exact (conj_neg_cayleyCoord hJ (t • S x)).symm
+    rw [← hAS x, hT_apply, conj_neg_cayleyCoord hJ]
   obtain ⟨hd, h1, h2⟩ := comp_bounds hT hS h.differentiableAt h.norm_fderiv_le
     h.lipschitz_fderiv
   refine ⟨?_, hQ ▸ hd, hQ ▸ h1, hQ ▸ h2, fun x hx ↦ ?_⟩
