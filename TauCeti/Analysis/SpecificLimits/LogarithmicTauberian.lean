@@ -16,6 +16,7 @@ import TauCeti.Analysis.Polynomial.OneSidedApproximation
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Summable
 import TauCeti.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.Subadditive
 
 /-!
 # The logarithmic Tauberian theorem for zeta residues
@@ -419,23 +420,6 @@ private lemma geometric_weight_nonneg {ε : ℝ} (hε : 0 < ε) (k : ℕ) :
     0 ≤ (1 - exp (-ε)) * exp (-ε) ^ k :=
   mul_nonneg (sub_nonneg.2 (Real.exp_lt_one_iff.2 (by linarith)).le) (pow_nonneg (exp_pos _).le _)
 
-/-- A level-sum asymptotic with an eventual linear bound gives a global affine bound. -/
-private lemma exists_levelSum_le (hμ0 : ∀ j, 0 ≤ μ j) {L c : ℝ} (hc : 0 ≤ c) (hLc : L < c)
-    (h : Tendsto (fun k : ℕ ↦ levelSum μ k / k) atTop (𝓝 L)) :
-    ∃ B, ∀ k : ℕ, levelSum μ k ≤ c * k + B := by
-  obtain ⟨K, hK⟩ := eventually_atTop.1
-    ((h.eventually (gt_mem_nhds hLc)).and (eventually_gt_atTop 0))
-  refine ⟨∑ i ∈ range K, levelSum μ i, fun k ↦ ?_⟩
-  have hB : 0 ≤ ∑ i ∈ range K, levelSum μ i := sum_nonneg fun i _ ↦ levelSum_nonneg hμ0 i
-  rcases lt_or_ge k K with hk | hk
-  · have := Finset.single_le_sum (s := range K) (f := fun i : ℕ ↦ levelSum μ i)
-      (fun i _ ↦ levelSum_nonneg hμ0 i)
-      (mem_range.2 hk)
-    nlinarith [k.cast_nonneg (α := ℝ)]
-  · obtain ⟨h1, h2⟩ := hK k hk
-    rw [div_lt_iff₀ (by exact_mod_cast h2)] at h1
-    linarith
-
 private lemma exists_le_levelSum (hμ0 : ∀ j, 0 ≤ μ j) {L c : ℝ} (hc : 0 ≤ c) (hcL : c < L)
     (h : Tendsto (fun k : ℕ ↦ levelSum μ k / k) atTop (𝓝 L)) :
     ∃ B, ∀ k : ℕ, c * k - B ≤ levelSum μ k := by
@@ -455,8 +439,7 @@ private lemma lt_mul_tsum_rpow_of_tendsto_levelSum (hμ0 : ∀ j, 0 ≤ μ j)
     (h : Tendsto (fun k : ℕ ↦ levelSum μ k / k) atTop (𝓝 L))
     {a : ℝ} (ha : a < L) :
     ∀ᶠ ε : ℝ in 𝓝[>] 0, a < ε * ∑' j, μ j ^ (1 + ε) := by
-  have hL : 0 ≤ L := ge_of_tendsto' h fun k ↦ div_nonneg (levelSum_nonneg hμ0 k) k.cast_nonneg
-  obtain ⟨A, hA⟩ := exists_levelSum_le hμ0 (hL.trans (lt_add_one L).le) (lt_add_one L) h
+  obtain ⟨A, hA⟩ := exists_le_mul_add_of_tendsto_div h (lt_add_one L)
   rcases lt_or_ge a 0 with ha0 | ha0
   · filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
     exact ha0.trans_le (mul_nonneg hε.le (tsum_nonneg fun j ↦ rpow_nonneg (hμ0 j) _))
@@ -497,7 +480,7 @@ private lemma mul_tsum_rpow_lt_of_tendsto_levelSum (hμ0 : ∀ j, 0 ≤ μ j)
   have hL : 0 ≤ L := ge_of_tendsto' h fun k ↦ div_nonneg (levelSum_nonneg hμ0 k) k.cast_nonneg
   obtain ⟨c, hLc, hcb⟩ := exists_between hb
   have hc0 : 0 ≤ c := hL.trans hLc.le
-  obtain ⟨B, hB⟩ := exists_levelSum_le hμ0 hc0 hLc h
+  obtain ⟨B, hB⟩ := exists_le_mul_add_of_tendsto_div h hLc
   have hlim : Tendsto (fun ε : ℝ ↦ exp ε * (c + ε * B)) (𝓝[>] 0) (𝓝 (exp 0 * (c + 0 * B))) :=
     (continuous_exp.mul (continuous_const.add (continuous_id.mul continuous_const))).tendsto 0
       |>.mono_left nhdsWithin_le_nhds

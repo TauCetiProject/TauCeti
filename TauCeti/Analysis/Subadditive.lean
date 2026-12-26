@@ -48,6 +48,8 @@ with a deterministic greedy covering bound for two-index subadditive arrays:
 * `TauCeti.tendsto_div_ennreal_of_subadditive`: Fekete's lemma in `ℝ≥0∞` when `u 1 < ∞`.
 * `TauCeti.tendsto_div_ennreal_of_subadditive_of_le`: Fekete's lemma in `ℝ≥0∞` when `u 1 ≤ u n`
   for every `n > 0`, allowing `u 1 = ∞`.
+* `TauCeti.exists_le_mul_add_of_tendsto_div`: if `u n / n → L` and `L < c`, as in the conclusion of
+  Fekete's lemma, then `u n ≤ c n + C` for some `C` and every `n`.
 
 ## Implementation notes
 
@@ -564,5 +566,17 @@ theorem tendsto_div_ennreal_of_subadditive_of_le {u : ℕ → ℝ≥0∞}
     simpa only [Nat.cast_succ] using iInf_eq_top.2 fun n ↦ h (n + 1) n.succ_pos
   rw [hinf]
   exact tendsto_const_nhds.congr' (eventually_atTop.2 ⟨1, fun n hn ↦ (h n hn).symm⟩)
+
+/-- **Affine bound from a linear rate.** If `u n / n → L`, for instance by Fekete's lemma, then for
+every `c > L` the sequence is at most `c n` up to an additive constant: `u n ≤ c n + C` for some `C`
+and every `n`. -/
+theorem exists_le_mul_add_of_tendsto_div {u : ℕ → ℝ} {L c : ℝ}
+    (h : Tendsto (fun n : ℕ ↦ u n / n) atTop (𝓝 L)) (hc : L < c) :
+    ∃ C, ∀ n : ℕ, u n ≤ c * n + C := by
+  have hle : ∀ᶠ n : ℕ in atTop, u n - c * n ≤ 0 := by
+    filter_upwards [h.eventually (gt_mem_nhds hc), eventually_gt_atTop 0] with n hn hn0
+    exact sub_nonpos.2 ((div_lt_iff₀ (Nat.cast_pos.2 hn0)).1 hn).le
+  obtain ⟨C, hC⟩ := (isBoundedUnder_of_eventually_le hle).bddAbove_range
+  exact ⟨C, fun n ↦ sub_le_iff_le_add'.1 (hC ⟨n, rfl⟩)⟩
 
 end TauCeti

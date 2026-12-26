@@ -212,35 +212,11 @@ end Integral
 
 section Speed
 
-variable {μ : Measure M} [IsProbabilityMeasure μ] {ℓ : M → ℝ}
+variable {μ : Measure M} [IsZeroOrProbabilityMeasure μ] {ℓ : M → ℝ}
 
-/-- Above any rate `η > l(μ, ℓ)` the expected lengths are eventually below `η k`, so that
-`E ℓ(X_k) ≤ C + η k` for some `C` and every `k`. -/
-private theorem exists_integral_mconvolutionPower_le (hℓm : Measurable ℓ) (hℓ0 : ∀ x, 0 ≤ ℓ x)
-    (hℓ : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y) (hint : Integrable ℓ μ) {η : ℝ}
-    (hη : μ.walkSpeed ℓ < η) :
-    ∃ C : ℝ, ∀ k : ℕ, ∫ x, ℓ x ∂μ.mconvolutionPower k ≤ C + η * k := by
-  have hη0 : 0 ≤ η := (walkSpeed_nonneg hℓ0).trans hη.le
-  have h0 (k : ℕ) : 0 ≤ ∫ x, ℓ x ∂μ.mconvolutionPower k := integral_nonneg hℓ0
-  obtain ⟨J, hJ⟩ := eventually_atTop.1
-    ((tendsto_integral_div_walkSpeed hℓm hℓ0 hℓ hint).eventually (gt_mem_nhds hη))
-  refine ⟨∑ k ∈ range (J + 1), ∫ x, ℓ x ∂μ.mconvolutionPower k, fun k ↦ ?_⟩
-  rcases lt_or_ge k (J + 1) with hk | hk
-  · exact (single_le_sum (fun i _ ↦ h0 i) (mem_range.2 hk)).trans
-      (le_add_of_nonneg_right (by positivity))
-  · have hk0 : (0 : ℝ) < k := by exact_mod_cast (by omega : 0 < k)
-    exact ((div_lt_iff₀ hk0).1 (hJ k (by omega))).le.trans
-      (le_add_of_nonneg_left (sum_nonneg fun i _ ↦ h0 i))
-
-/-- The mean over `k ∼ Bin(n, 1/2)` of an affine function of `k`. -/
-private theorem integral_add_mul_binomial_half (n : ℕ) (C η : ℝ) :
-    ∫ k, (C + η * (k : ℝ)) ∂binomial n unitInterval.half = C + η / 2 * n := by
-  rw [integral_add (integrable_const _) (integrable_binomial _), integral_const_mul,
-    integral_natCast_binomial, unitInterval.coe_half, integral_const, probReal_univ, one_smul]
-  ring
-
-/-- **Lazy halving of the speed.** For a measurable, nonnegative, subadditive length `ℓ` integrable
-for the probability measure `μ`, the lazy step law `(δ₁ + μ) / 2` has half the speed of `μ`. -/
+/-- **Lazy halving of the speed.** For a probability measure `μ` (or the zero measure) and a
+measurable, nonnegative, subadditive, `μ`-integrable length `ℓ`, the lazy step law `(δ₁ + μ) / 2`
+has half the speed of `μ`. -/
 theorem walkSpeed_lazyStep (hℓm : Measurable ℓ) (hℓ0 : ∀ x, 0 ≤ ℓ x)
     (hℓ : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y) (hint : Integrable ℓ μ) :
     μ.lazyStep.walkSpeed ℓ = μ.walkSpeed ℓ / 2 := by
@@ -248,28 +224,24 @@ theorem walkSpeed_lazyStep (hℓm : Measurable ℓ) (hℓ0 : ∀ x, 0 ≤ ℓ x)
     fun k _ ↦ integrable_mconvolutionPower_of_le_add hℓm hℓ0 hℓ hint k
   refine le_antisymm (le_of_forall_gt_imp_ge_of_dense fun c hc ↦ ?_)
     ((le_walkSpeed_iff hℓ0).2 fun n hn ↦ ?_)
-  · -- For `l(μ, ℓ) < η = 2 c`, the lazy expected length at time `n` is at most `C + c n`.
-    obtain ⟨C, hC⟩ := exists_integral_mconvolutionPower_le hℓm hℓ0 hℓ hint
+  · -- For `l(μ, ℓ) < η = 2 c`, the lazy expected length at time `n` is at most `c n + C`.
+    obtain ⟨C, hC⟩ := exists_integral_mconvolutionPower_le_mul_add hℓm hℓ0 hℓ hint
       (η := 2 * c) (by linarith)
-    have hlim : Tendsto (fun n : ℕ ↦ C / n + c) atTop (𝓝 c) := by
-      simpa using (tendsto_const_div_atTop_nhds_zero_nat C).add_const c
+    have hlim : Tendsto (fun n : ℕ ↦ c + C / n) atTop (𝓝 c) := by
+      simpa using (tendsto_const_div_atTop_nhds_zero_nat C).const_add c
     refine ge_of_tendsto hlim ((eventually_ne_atTop 0).mono fun n hn ↦ ?_)
     have hn0 : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
     refine (walkSpeed_le_div hℓ0 hn).trans ?_
     rw [hmix, div_le_iff₀ hn0, add_mul, div_mul_cancel₀ _ hn0.ne']
     refine (integral_mono (integrable_binomial _) (integrable_binomial _) hC).trans_eq ?_
-    rw [integral_add_mul_binomial_half]
+    rw [integral_mul_natCast_add_const_binomial, unitInterval.coe_half]
     ring
-  · -- `E ℓ(X_k) ≥ k l(μ, ℓ)` for every `k`, as `l(μ, ℓ)` is the infimum of `E ℓ(X_k) / k`.
-    have hk (k : ℕ) : 0 + μ.walkSpeed ℓ * k ≤ ∫ x, ℓ x ∂μ.mconvolutionPower k := by
-      rcases Nat.eq_zero_or_pos k with rfl | hk
-      · simpa using integral_nonneg (μ := dirac 1) hℓ0
-      · rw [zero_add]
-        exact (le_div_iff₀ (by exact_mod_cast hk)).1 (walkSpeed_le_div hℓ0 hk.ne')
+  · -- `E ℓ(X_k) ≥ k l(μ, ℓ)` for every `k`, and the mean of `k` is `n / 2`.
     rw [hmix, le_div_iff₀ (by exact_mod_cast Nat.pos_of_ne_zero hn)]
-    refine le_trans (le_of_eq ?_)
-      (integral_mono (integrable_binomial _) (integrable_binomial _) hk)
-    rw [integral_add_mul_binomial_half, zero_add]
+    refine le_trans (le_of_eq ?_) (integral_mono (integrable_binomial _) (integrable_binomial _)
+      (walkSpeed_mul_le_integral hℓ0))
+    rw [integral_const_mul, integral_natCast_binomial, unitInterval.coe_half]
+    ring
 
 end Speed
 
