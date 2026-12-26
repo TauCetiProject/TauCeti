@@ -33,6 +33,8 @@ irreducible over `K`. That converse and Mathlib's forward direction give the equ
   `Φ_n` is irreducible over `K`.
 * `IsCyclotomicExtension.irreducible_cyclotomic_iff_finrank_eq_totient`: `Φ_n` is irreducible over
   `K` if and only if `[L : K] = φ n`.
+* `IsCyclotomicExtension.ne_zero_of_forall_not_isPrimitiveRoot`: if a `p`-th cyclotomic extension
+  has no primitive `p ^ (a + 1)`-th root of unity, then `a ≠ 0`.
 * `IsCyclotomicExtension.finrank_prime_pow_eq_pow_sub`: a `p ^ ν`-th cyclotomic extension of a
   field whose `p`-power roots of unity have maximal order `p ^ a` has degree `p ^ (ν - a)`, where
   `a ≥ 1`, and `a ≥ 2` if `p = 2`.
@@ -121,6 +123,19 @@ Source: as for the two lemmas it combines. -/
 theorem irreducible_cyclotomic_iff_finrank_eq_totient :
     Irreducible (cyclotomic n K) ↔ Module.finrank K L = n.totient :=
   ⟨IsCyclotomicExtension.finrank L, fun h ↦ irreducible_cyclotomic_of_totient_le_finrank K L h.ge⟩
+
+/-- A `p`-th cyclotomic extension `B` of `A` contains a primitive `p`-th root of unity, so if it has
+no primitive `p ^ (a + 1)`-th root of unity, then `a ≠ 0`. This is the hypothesis `a ≠ 0` of
+`finrank_prime_pow_eq_pow_sub` for the base field `B`. -/
+theorem ne_zero_of_forall_not_isPrimitiveRoot {p : ℕ} (A : Type*) {B : Type*} [CommRing A]
+    [CommRing B] [Nontrivial B] [Algebra A B] [IsCyclotomicExtension {p} A B] {a : ℕ}
+    (hmax : ∀ ξ : B, ¬ IsPrimitiveRoot ξ (p ^ (a + 1))) : a ≠ 0 := by
+  rintro rfl
+  rw [zero_add, pow_one] at hmax
+  rcases eq_or_ne p 0 with rfl | hp
+  · exact hmax 0 .zero
+  · obtain ⟨ξ, hξ⟩ := exists_isPrimitiveRoot A B (Set.mem_singleton p) hp
+    exact hmax ξ hξ
 
 /-- **Degrees in the `p`-power cyclotomic tower.** Let `p` be a prime and `K` a field with a
 primitive `p ^ a`-th but no primitive `p ^ (a + 1)`-th root of unity, where `a ≥ 1`, and `a ≥ 2` if

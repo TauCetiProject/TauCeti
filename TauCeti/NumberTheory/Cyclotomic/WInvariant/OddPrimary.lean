@@ -55,20 +55,6 @@ namespace TauCeti.WInvariant
 variable {F K : Type*} [Field F] [Field K] [Algebra F K] [Normal F K] {i : ℤ} {ℓ : ℕ}
   [Fact ℓ.Prime]
 
-omit [Fact ℓ.Prime] in
-variable (F) in
-/-- An `ℓ`-th cyclotomic extension of `F` contains a primitive `ℓ`-th root of unity, so if it has no
-primitive `ℓ ^ (a + 1)`-th root of unity, then `a ≠ 0`. -/
-private theorem ne_zero_of_forall_not_isPrimitiveRoot {E : Type*} [Field E] [Algebra F E]
-    [IsCyclotomicExtension {ℓ} F E] {a : ℕ}
-    (hmax : ∀ ξ : E, ¬ IsPrimitiveRoot ξ (ℓ ^ (a + 1))) : a ≠ 0 := by
-  rintro rfl
-  rcases eq_zero_or_neZero ℓ with rfl | _
-  · exact hmax 0 (by simpa using IsPrimitiveRoot.zero)
-  refine hmax (IsCyclotomicExtension.zeta ℓ F E) ?_
-  rw [zero_add, pow_one]
-  exact IsCyclotomicExtension.zeta_spec ℓ F E
-
 /-- Let `ℓ` be an odd prime and `E` an `ℓ`-th cyclotomic extension of `F` with a primitive
 `ℓ ^ a`-th but no primitive `ℓ ^ (a + 1)`-th root of unity. For `ν ≥ 1`, the `ℓ ^ ν`-th roots of
 unity all lie in `W_i(F)` exactly when `[E : F] * ℓ ^ (ν - a)` divides `i`. -/
@@ -94,7 +80,7 @@ theorem torsionBy_prime_pow_le_iff (hℓ : ℓ ≠ 2) (E : Type*) [Field E] [Alg
   have := IsCyclotomicExtension.isCyclic_aut (n := ℓ ^ ν) F L
   rw [torsionBy_le_iff_finrank_dvd L, ← Module.finrank_mul_finrank F E L,
     IsCyclotomicExtension.finrank_prime_pow_eq_pow_sub (ν := ν) hp hζ
-      (ne_zero_of_forall_not_isPrimitiveRoot F hmax) (absurd · hℓ) hmax L]
+      (IsCyclotomicExtension.ne_zero_of_forall_not_isPrimitiveRoot F hmax) (absurd · hℓ) hmax L]
 
 /-- **The odd primary parts of `W_i(F)`.** Let `ℓ` be an odd prime and `E` an `ℓ`-th cyclotomic
 extension of `F` with a primitive `ℓ ^ a`-th but no primitive `ℓ ^ (a + 1)`-th root of unity. For
@@ -116,7 +102,7 @@ theorem natCard_primary_of_odd [∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)] (hℓ 
         rw [Nat.totient_prime hp] at hdvd
         exact ((Nat.coprime_self_sub_left hp.one_le).2 (Nat.coprime_one_left ℓ)).coprime_dvd_left
           hdvd
-      have ha : a ≠ 0 := ne_zero_of_forall_not_isPrimitiveRoot F hmax
+      have ha : a ≠ 0 := IsCyclotomicExtension.ne_zero_of_forall_not_isPrimitiveRoot F hmax
       have hval : ((ℓ ^ m : ℕ) : ℤ) ∣ i ↔ m ≤ padicValInt ℓ i := by
         rw [Nat.cast_pow]
         exact (padicValInt_dvd_iff m i).trans (or_iff_right hi)
