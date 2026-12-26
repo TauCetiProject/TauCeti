@@ -19,13 +19,13 @@ Let `D` and `D'` be tame discs in a surface whose frontiers have at most one com
 suppose that the frontier of `D'` enters the interior of `D`; for instance, `D'` may lie in the
 interior of `D`. Then the frontier of `D'` does not cut `D` into tame discs: if `D'` lies in `D`,
 the closure of the piece between the two frontiers is an annulus, pinched if they have a common
-point. To subdivide `D` into discs one needs additional arcs. This file constructs a crosscut `σ`
-of `D`, an arc in `D` with only its endpoints on the frontier of `D`, that meets the frontier of
-`D'` in at least two points (`TauCeti.IsTameDisc.exists_crosscut`). In addition, let `G` be a closed
-set that contains the frontier of `D'`, has finite intersection with the frontier of `D`, and can be
-crossed finitely often in the sense of `TauCeti.HasFiniteCrossings`. Then `σ` can be chosen to meet
-`G` in finitely many points. In a locally planar space `σ` can itself be crossed finitely often
-(`TauCeti.IsTameDisc.hasFiniteCrossings_of_isArcBetween`).
+point. To subdivide `D` into discs one needs additional arcs. Let `G` be a closed set that contains
+the frontier of `D'`, has finite intersection with the frontier of `D`, and can be crossed finitely
+often in the sense of `TauCeti.HasFiniteCrossings`. Given such a set, this file constructs a
+crosscut `σ` of `D`, an arc in `D` with only its endpoints on the frontier of `D`, that meets `G` in
+finitely many points and the frontier of `D'` in at least two points
+(`TauCeti.IsTameDisc.exists_crosscut`). In a locally planar space `σ` can itself be crossed finitely
+often (`TauCeti.IsTameDisc.hasFiniteCrossings_of_isArcBetween`).
 
 For the construction, note that the frontier of `D` apart from the common point is connected, so it
 lies on one side of the frontier of `D'`. Choose a point `q` in the interior of `D` on the other
@@ -72,9 +72,7 @@ private theorem exists_isArcBetween_half (h : HasFiniteCrossings G) (hG : IsClos
     refine ((convex_ball (0 : ℂ) 1).inter (?_ : Convex ℝ {z : ℂ | 0 < c * (z.re - q.re)}))
       |>.isPreconnected
     simpa only [mul_sub, sub_pos] using hhalf
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    simp at hc
+  have hc0 : c ≠ 0 := fun h ↦ by simp [h] at hc
   have ha1 : ‖a‖ = 1 := mem_sphere_zero_iff_norm.1 ha
   -- The ray from `a` towards the centre of the disc, and the ray from `q` orthogonal to the line.
   have hray : ∀ᶠ s : ℝ in 𝓝[>] 0, a + s • -a ∈ W \ G := by
@@ -95,9 +93,7 @@ private theorem exists_isArcBetween_half (h : HasFiniteCrossings G) (hG : IsClos
       ring
     rw [this]
     exact mul_pos hs0 (mul_self_pos.2 hc0)
-  have haq : a ≠ q := by
-    rintro rfl
-    simp at hc
+  have haq : a ≠ q := fun h ↦ by simp [h] at hc
   exact h.exists_isArcBetween (by simp [Complex.rank_real_complex]) hG hWo hWc haq hray hray'
 
 /-- A crosscut of the unit disc through a given point `q`: two arcs from `q` to the unit circle that
@@ -118,10 +114,9 @@ private theorem exists_isArcBetween_isArcBetween (h : HasFiniteCrossings G) (hG 
     exists_isArcBetween_half (c := -1) h hG hq hqG ha haG (by linarith)
   obtain ⟨τ, hτ, hτs, hτG⟩ :=
     exists_isArcBetween_half (c := 1) h hG hq hqG hb hbG (by linarith)
-  have hqs : q ∉ sphere (0 : ℂ) 1 := fun h ↦
-    (mem_ball_zero_iff.1 hq).ne (mem_sphere_zero_iff_norm.1 h)
   have hbs : ∀ z ∈ ball (0 : ℂ) 1, z ∉ sphere (0 : ℂ) 1 := fun z hz h ↦
     (mem_ball_zero_iff.1 hz).ne (mem_sphere_zero_iff_norm.1 h)
+  have hqs := hbs q hq
   refine ⟨a, b, σ, τ, hσ, hτ.symm, haG, hbG, ?_, ?_, ?_, ?_⟩
   · refine Subset.antisymm ?_ (singleton_subset_iff.2 ⟨hσ.right_mem, hτ.right_mem⟩)
     -- The real part distinguishes the two halves.
@@ -243,12 +238,12 @@ private theorem IsTameDisc.exists_isOpen_forall_inter_nonempty (hD : IsTameDisc 
     · exact hτ.inter_frontier_nonempty ⟨z, hzτ, interior_subset hz.2⟩ ⟨y, hyτ, hside hy⟩
 
 /-- **A crosscut of a disc through the frontier of another disc.** Let `D` and `D'` be tame discs in
-a surface whose frontiers have at most one common point, and suppose that the frontier of `D'` meets
-the interior of `D`. Then there is an arc `σ` in `D` that meets the frontier of `D` exactly in its
-endpoints, and the frontier of `D'` in at least two points. If `G` is a closed set that contains the
-frontier of `D'`, has finite intersection with the frontier of `D`, and has finitely many
-exceptional points in the sense of `TauCeti.HasFiniteCrossings`, then `σ` can be chosen to meet `G`
-in finitely many points. -/
+a Hausdorff space whose frontiers have at most one common point, and suppose that the frontier of
+`D'` meets the interior of `D`. Let `G` be a closed set that contains the frontier of `D'`, has
+finite intersection with the frontier of `D`, and has finitely many exceptional points in the sense
+of `TauCeti.HasFiniteCrossings`. Then there is an arc `σ` in `D` that meets the frontier of `D`
+exactly in its endpoints, the frontier of `D'` in at least two points, and `G` in finitely many
+points. -/
 theorem IsTameDisc.exists_crosscut (hD : IsTameDisc D) (hD' : IsTameDisc D')
     (hG : HasFiniteCrossings G) (hGc : IsClosed G) (hD'G : frontier D' ⊆ G)
     (hfin : (G ∩ frontier D).Finite) (hsub : (frontier D ∩ frontier D').Subsingleton)
@@ -268,8 +263,8 @@ theorem IsTameDisc.exists_crosscut (hD : IsTameDisc D) (hD' : IsTameDisc D')
   obtain ⟨q, hqO, hqG⟩ := (interior_eq_empty_iff_dense_compl.1 hG'.interior_eq_empty)
     |>.inter_open_nonempty _ (hOo.preimage he.continuous) ⟨y, hyO⟩
   have hq : q ∈ ball (0 : ℂ) 1 := he.injective.mem_set_image.1 (hOD hqO)
-  have hfin' : (e ⁻¹' G ∩ sphere 0 1).Finite := by
-    refine (hfin.preimage he.injective.injOn).subset fun z hz ↦ ⟨hz.1, mem_image_of_mem e hz.2⟩
+  have hfin' : (e ⁻¹' G ∩ sphere 0 1).Finite :=
+    (hfin.preimage he.injective.injOn).subset fun z hz ↦ ⟨hz.1, mem_image_of_mem e hz.2⟩
   obtain ⟨a, b, σ, τ, hσ, hτ, haG, hbG, hστ, hs, hball, hfin₂⟩ :=
     exists_isArcBetween_isArcBetween hG' hGc' hfin' hq hqG
   have hab := hσ.union hτ hστ

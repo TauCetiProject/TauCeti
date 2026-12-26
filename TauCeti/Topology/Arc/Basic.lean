@@ -159,12 +159,8 @@ theorem exists_split (h : IsArcBetween x y σ) (hz : z ∈ σ) (hzx : z ≠ x) (
     ∃ σ₁ σ₂, IsArcBetween x z σ₁ ∧ IsArcBetween z y σ₂ ∧ σ₁ ∪ σ₂ = σ ∧ σ₁ ∩ σ₂ = {z} := by
   obtain ⟨γ, hγ, rfl⟩ := h
   obtain ⟨t, rfl⟩ := hz
-  have h0 : (0 : unitInterval) ≠ t := by
-    rintro rfl
-    exact hzx γ.source
-  have h1 : t ≠ 1 := by
-    rintro rfl
-    exact hzy γ.target
+  have h0 : 0 ≠ t := fun h ↦ hzx (h ▸ γ.source)
+  have h1 : t ≠ 1 := fun h ↦ hzy (h ▸ γ.target)
   have ht0 : (0 : unitInterval) ≤ t := unitInterval.nonneg'
   have ht1 : t ≤ (1 : unitInterval) := unitInterval.le_one'
   have e₁ := isArcBetween_range (Path.injective_subpath hγ h0)

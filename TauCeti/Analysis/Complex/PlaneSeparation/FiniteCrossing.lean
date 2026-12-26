@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Topology.Arc.FiniteCrossing
 public import TauCeti.Topology.FilledHull
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Complex.ContinuousLog.Basic
 import TauCeti.Analysis.Complex.PlaneSeparation.Basic

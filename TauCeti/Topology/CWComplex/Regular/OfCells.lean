@@ -54,13 +54,9 @@ theorem isClosedCell_iff {K B : Set X} :
       Continuous f ∧ Injective f ∧ range f = K ∧ f '' {v | ‖v.val‖ = 1} = B :=
   Iff.rfl
 
-namespace IsClosedCell
-
-variable {K B : Set X}
-
 variable (E) in
 /-- A point is a closed cell with empty boundary, modelled on the zero space. -/
-theorem singleton [Subsingleton E] (x : X) : IsClosedCell E {x} ∅ := by
+theorem isClosedCell_singleton [Subsingleton E] (x : X) : IsClosedCell E {x} ∅ := by
   refine ⟨fun _ ↦ x, continuous_const, fun v w _ ↦ Subtype.ext (Subsingleton.elim _ _), ?_, ?_⟩
   · have : Nonempty (closedBall (0 : E) 1) :=
       ⟨⟨0, mem_closedBall_self zero_le_one⟩⟩
@@ -68,6 +64,10 @@ theorem singleton [Subsingleton E] (x : X) : IsClosedCell E {x} ∅ := by
   · refine image_eq_empty.2 (eq_empty_of_forall_notMem fun v (hv : ‖v.val‖ = 1) ↦ ?_)
     rw [Subsingleton.elim v.val 0, norm_zero] at hv
     exact zero_ne_one hv
+
+namespace IsClosedCell
+
+variable {K B : Set X}
 
 /-- The model space of a closed cell can be replaced by an isometric one. -/
 theorem of_linearIsometryEquiv {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ E]
@@ -122,9 +122,9 @@ theorem subset_of_sdiff_subset [NormedSpace ℝ E] (h : IsClosedCell E K B) {T :
   -- The open unit ball is dense in the closed one.
   have hd : closure {v : closedBall (0 : E) 1 | ‖v.val‖ < 1} = univ := by
     refine eq_univ_of_forall fun v ↦ closure_subtype.2 ?_
-    have himg : Subtype.val '' {v : closedBall (0 : E) 1 | ‖v.val‖ < 1} = ball 0 1 :=
-      Subset.antisymm (image_subset_iff.2 fun v hv ↦ mem_ball_zero_iff.2 hv)
-        fun w hw ↦ ⟨⟨w, ball_subset_closedBall hw⟩, mem_ball_zero_iff.1 hw, rfl⟩
+    have himg : Subtype.val '' {v : closedBall (0 : E) 1 | ‖v.val‖ < 1} = ball 0 1 := by
+      ext w
+      simpa using le_of_lt
     rw [himg, closure_ball 0 one_ne_zero]
     exact v.property
   rw [← image_univ, ← hd]

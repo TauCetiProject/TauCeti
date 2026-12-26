@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Geometry.Manifold.LocallyPlanar
 public import TauCeti.Topology.CWComplex.Regular.OfCells
-public import TauCeti.Topology.TameDisc.LocallyPlanar
 public import TauCeti.Topology.TameDisc.Subdivision
 import TauCeti.Topology.Path.Arc
 import TauCeti.Topology.TameDisc.Surface
@@ -17,7 +17,8 @@ import TauCeti.Topology.TameDisc.Surface
 
 This file proves that a compact Hausdorff surface without boundary has a finite regular cell
 decomposition into points, arcs and closed discs
-(`TauCeti.exists_regularCellDecomposition_of_chartedSpace`). It need not be connected or orientable.
+(`TauCeti.exists_regularCellDecomposition_of_finrank_eq_two_of_chartedSpace`). It need not be
+connected or orientable.
 
 By `TauCeti.IsLocallyPlanar.exists_isDiscSubdivision_univ` the surface is the union of finitely many
 tame closed discs with disjoint interiors, and there is a set `G` in which the frontier of each disc
@@ -35,8 +36,8 @@ decomposition (`TauCeti.IsDiscSubdivision.exists_regularCellDecomposition`).
 * `TauCeti.IsDiscSubdivision.exists_regularCellDecomposition`: a subdivision of the whole space into
   discs, whose frontiers are relatively open in a common set `G` apart from finitely many points, is
   refined to a finite regular cell decomposition with the same discs as two-dimensional cells.
-* `TauCeti.exists_regularCellDecomposition_of_chartedSpace`: a compact surface has a finite regular
-  cell decomposition into points, arcs and discs.
+* `TauCeti.exists_regularCellDecomposition_of_finrank_eq_two_of_chartedSpace`: a compact surface has
+  a finite regular cell decomposition into points, arcs and discs.
 -/
 
 public section
@@ -71,9 +72,9 @@ theorem IsTameDisc.isClosedCell (hD : IsTameDisc D) : IsClosedCell ℂ D (fronti
   obtain ⟨e, he, rfl⟩ := isTameDisc_iff.1 hD
   refine isClosedCell_iff.2 ⟨fun v ↦ e v, he.continuous.comp continuous_subtypeVal,
     he.injective.comp Subtype.val_injective, (image_eq_range e _).symm, ?_⟩
-  have hs : Subtype.val '' {v : closedBall (0 : ℂ) 1 | ‖v.val‖ = 1} = sphere 0 1 :=
-    Subset.antisymm (image_subset_iff.2 fun v hv ↦ mem_sphere_zero_iff_norm.2 hv)
-      fun v hv ↦ ⟨⟨v, sphere_subset_closedBall hv⟩, mem_sphere_zero_iff_norm.1 hv, rfl⟩
+  have hs : Subtype.val '' {v : closedBall (0 : ℂ) 1 | ‖v.val‖ = 1} = sphere 0 1 := by
+    ext v
+    simpa using le_of_eq
   rw [he.frontier_image_closedBall 0 one_ne_zero, ← hs, image_image]
 
 end
@@ -154,7 +155,7 @@ private def cellBoundary : V ⊕ (E ⊕ 𝓕) → Set X
 private theorem IsDiscSubdivision.isClosedCell_cell (h : IsDiscSubdivision 𝓕 D)
     (hE : ∀ τ ∈ E, ∃ a b, IsArcBetween a b τ ∧ τ ∩ V = {a, b}) :
     ∀ i : V ⊕ (E ⊕ 𝓕), IsClosedCell (EuclideanSpace ℝ (Fin (cellDim i))) (cell i) (cellBoundary i)
-  | .inl v => .singleton (EuclideanSpace ℝ (Fin 0)) v.val
+  | .inl v => isClosedCell_singleton (EuclideanSpace ℝ (Fin 0)) v.val
   | .inr (.inl τ) => by
     obtain ⟨a, b, hab, hτV⟩ := hE τ τ.property
     have h1 := hab.isClosedCell (E := EuclideanSpace ℝ (Fin 1)) (by simp)
@@ -270,8 +271,9 @@ theorem IsLocallyPlanar.exists_regularCellDecomposition [CompactSpace X] (hX : I
 /-- **Compact surfaces have finite regular cell decompositions** into points, arcs and discs. Here a
 surface is a Hausdorff space charted on a two-dimensional real normed space, for instance on `ℂ` or
 on the Euclidean plane, so it has no boundary; it need not be connected or orientable. -/
-theorem exists_regularCellDecomposition_of_chartedSpace [CompactSpace X] {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] (hE : Module.finrank ℝ E = 2) [ChartedSpace E X] :
+theorem exists_regularCellDecomposition_of_finrank_eq_two_of_chartedSpace [CompactSpace X]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (hE : Module.finrank ℝ E = 2)
+    [ChartedSpace E X] :
     ∃ (ι : Type u) (_ : Finite ι) (n : ι → ℕ) (_ : PartialOrder ι)
       (D : RegularCellDecomposition ι (fun i ↦ EuclideanSpace ℝ (Fin (n i))) X),
       StrictMono n ∧ (∀ i, n i ≤ 2) ∧ (∀ i, n i = 2 → IsTameDisc (D.closedCell i)) ∧

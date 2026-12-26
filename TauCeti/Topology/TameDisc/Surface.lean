@@ -139,7 +139,7 @@ theorem IsLocallyPlanar.exists_isDiscSubdivision_univ [CompactSpace X] (hX : IsL
     obtain ⟨𝓖, h𝓖, hG𝓖⟩ := ih h𝓢
     obtain ⟨𝓕, h𝓕, hg𝓕, hG𝓕⟩ := hsub D (hsub𝓓 (mem_insert D 𝓢))
     -- The interior of a piece of `D` does not meet the frontiers of the previous discs.
-    obtain ⟨𝓗, h𝓗, h𝓗D⟩ := h𝓕.exists_union h𝓖 fun A hA ↦ by
+    obtain ⟨𝓗, h𝓗, h𝓗D⟩ := h𝓕.exists_isDiscSubdivision_union h𝓖 fun A hA ↦ by
       rw [or_iff_not_imp_right, not_disjoint_iff]
       rintro ⟨x, hxA, D', hD', hxD'⟩
       refine subset_sUnion_of_subset 𝓢 D' ?_ hD'

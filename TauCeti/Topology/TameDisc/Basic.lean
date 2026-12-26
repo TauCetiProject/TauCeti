@@ -9,7 +9,6 @@ public import TauCeti.Topology.Arc.Basic
 public import TauCeti.Topology.FilledHull
 public import TauCeti.Topology.Maps.IsOpenEmbedding
 public import Mathlib.Analysis.Complex.Basic
-import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.Complex.Conformal.Jordan.Schoenflies
 import TauCeti.Analysis.Complex.Conformal.PrimeEnd.Crosscut.Decomposition

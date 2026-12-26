@@ -37,7 +37,8 @@ is what allows one to compare the subdivisions of two overlapping discs of a sur
 * `TauCeti.IsDiscSubdivision.exists_discGrid_eq_union`: refining a subdivision along one arc.
 * `TauCeti.IsDiscSubdivision.exists_forall_inter_subset_discGrid`: refining a subdivision along
   finitely many curves that are cut into arcs by the grid.
-* `TauCeti.IsDiscSubdivision.exists_union`: combining the subdivisions of two overlapping sets.
+* `TauCeti.IsDiscSubdivision.exists_isDiscSubdivision_union`: combining the subdivisions of two
+  overlapping sets.
 -/
 
 public section
@@ -76,9 +77,8 @@ theorem frontier_subset_discGrid (hA : A ∈ 𝓕) : frontier A ⊆ discGrid �
 
 /-- The grid of a single disc is its frontier. -/
 @[simp]
-theorem discGrid_singleton (D : Set X) : discGrid {D} = frontier D := by
-  ext
-  simp
+theorem discGrid_singleton (D : Set X) : discGrid {D} = frontier D :=
+  biUnion_singleton D _
 
 /-- The grid after adding a disc to the family. -/
 @[simp]
@@ -89,9 +89,7 @@ theorem discGrid_insert (A : Set X) (𝓕 : Set (Set X)) :
 /-- A tame disc is subdivided by the family consisting of itself. -/
 theorem IsTameDisc.isDiscSubdivision_singleton (hD : IsTameDisc D) : IsDiscSubdivision {D} D where
   finite := finite_singleton D
-  isTameDisc := by
-    rintro _ rfl
-    exact hD
+  isTameDisc _ h := h ▸ hD
   sUnion_eq := sUnion_singleton D
   pairwise_disjoint_interior := pairwise_singleton _ _
 
@@ -166,9 +164,7 @@ theorem exists_sdiff_subset_interior (h : IsDiscSubdivision 𝓕 D) (hσ : IsArc
       · exact Or.inl (hBA ▸ hxB)
       · exact Or.inr (mem_iUnion₂.2 ⟨B, ⟨hB, hBA⟩, hxB⟩)
   have hAt := h.isTameDisc A hA
-  have hσA : σ ⊆ A := by
-    rw [← hσ.closure_sdiff, ← hAt.closure_interior]
-    exact closure_mono hint
+  have hσA : σ ⊆ A := hσ.closure_sdiff ▸ hAt.closure_interior ▸ closure_mono hint
   have hend : ∀ x ∈ ({a, b} : Set X), x ∈ frontier A := by
     intro x hx
     obtain ⟨hxσ, hxg⟩ := hσg.symm.subset hx
@@ -319,7 +315,7 @@ theorem exists_forall_inter_subset_discGrid (h𝓑 : 𝓑.Finite) (h : IsDiscSub
 /-- **Combining subdivisions.** Let `D` and `T` be subdivided into tame discs, and suppose that the
 interior of every member of the subdivision of `D` lies in `T` or is disjoint from `T`. Then some of
 the discs of the two families subdivide `D ∪ T`. -/
-theorem exists_union {𝓖 : Set (Set X)} {T : Set X} (h : IsDiscSubdivision 𝓕 D)
+theorem exists_isDiscSubdivision_union {𝓖 : Set (Set X)} {T : Set X} (h : IsDiscSubdivision 𝓕 D)
     (hT : IsDiscSubdivision 𝓖 T)
     (hside : ∀ A ∈ 𝓕, interior A ⊆ T ∨ Disjoint (interior A) T) :
     ∃ 𝓗 ⊆ 𝓕 ∪ 𝓖, IsDiscSubdivision 𝓗 (D ∪ T) := by

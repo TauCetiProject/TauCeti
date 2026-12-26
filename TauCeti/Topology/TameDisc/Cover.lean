@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.LocallyPlanar
 public import TauCeti.Topology.Arc.FiniteCrossing
 public import TauCeti.Topology.TameDisc.Basic
-public import TauCeti.Topology.TameDisc.LocallyPlanar
 import TauCeti.Analysis.Complex.PlaneSeparation.FiniteCrossing
 
 /-!
@@ -113,18 +113,13 @@ theorem IsLocallyPlanar.exists_finite_isTameDisc_cover [CompactSpace X] (hX : Is
   | insert x t _ ih =>
     obtain ⟨𝓓, hfin, htame, hpw, hcov⟩ := ih
     -- The union of the frontiers chosen so far can be crossed finitely often.
+    have hcl : ∀ A ∈ frontier '' 𝓓, IsClosed A := forall_mem_image.2 fun _ _ ↦ isClosed_frontier
     have hG : HasFiniteCrossings (⋃₀ (frontier '' 𝓓)) := by
-      refine HasFiniteCrossings.sUnion (hfin.image _) hX.hasFiniteCrossings_empty ?_ ?_ ?_
-      · rintro _ ⟨D, -, rfl⟩
-        exact isClosed_frontier
-      · rintro _ ⟨D, hD, rfl⟩ _ ⟨D', hD', rfl⟩ hne
-        exact hpw hD hD' fun h ↦ hne (h ▸ rfl)
-      · rintro _ ⟨D, hD, rfl⟩
-        exact (htame D hD).hasFiniteCrossings_frontier hX
-    have hGc : IsClosed (⋃₀ (frontier '' 𝓓)) := (hfin.image _).isClosed_sUnion <| by
-      rintro _ ⟨D, -, rfl⟩
-      exact isClosed_frontier
-    obtain ⟨D, hD, hsub, hDG⟩ := hG.exists_isTameDisc hGc (he x)
+      refine .sUnion (hfin.image _) hX.hasFiniteCrossings_empty hcl ?_ <|
+        forall_mem_image.2 fun D hD ↦ (htame D hD).hasFiniteCrossings_frontier hX
+      rintro _ ⟨D, hD, rfl⟩ _ ⟨D', hD', rfl⟩ hne
+      exact hpw hD hD' fun h ↦ hne (h ▸ rfl)
+    obtain ⟨D, hD, hsub, hDG⟩ := hG.exists_isTameDisc ((hfin.image _).isClosed_sUnion hcl) (he x)
     have hDD' : ∀ D' ∈ 𝓓, (frontier D ∩ frontier D').Finite := fun D' hD' ↦
       hDG.subset (inter_subset_inter_right _ (subset_sUnion_of_mem (mem_image_of_mem _ hD')))
     refine ⟨insert D 𝓓, hfin.insert D, ?_, ?_, ?_⟩
