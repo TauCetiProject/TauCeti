@@ -666,7 +666,8 @@ theorem subcomplexπ_comp_mapQuotient (s s' : ℤ) :
 theorem mapSubcomplex_id (s : ℤ) :
     mapSubcomplex (𝓕 := 𝓕) (𝓖 := 𝓕) (𝟙 K) (fun _ _ _ hx ↦ hx) s = 𝟙 _ := by
   rw [← cancel_mono (𝓕.subcomplexι s)]
-  erw [mapSubcomplex_comp_subcomplexι]
+  refine (mapSubcomplex_comp_subcomplexι (𝓕 := 𝓕) (𝓖 := 𝓕) (𝟙 K) (fun _ _ _ hx ↦ hx) s).trans ?_
+  rw [Category.comp_id, Category.id_comp]
 
 /-- Restriction of a composite is the composite of the restrictions. -/
 @[simp, reassoc]
@@ -675,7 +676,9 @@ theorem mapSubcomplex_comp (g : L ⟶ M)
     mapSubcomplex (f ≫ g) (fun s n _ hx ↦ hg s n (hf s n hx)) s =
       mapSubcomplex f hf s ≫ mapSubcomplex g hg s := by
   rw [← cancel_mono (𝓗.subcomplexι s)]
-  erw [mapSubcomplex_comp_subcomplexι]
+  refine (mapSubcomplex_comp_subcomplexι (𝓕 := 𝓕) (𝓖 := 𝓗) (f ≫ g)
+    (fun s n _ hx ↦ hg s n (hf s n hx)) s).trans ?_
+  rw [Category.assoc, mapSubcomplex_comp_subcomplexι, mapSubcomplex_comp_subcomplexι_assoc]
 
 /-- Restricting a filtered map commutes with the inclusions of filtration stages. -/
 @[reassoc (attr := simp)]
