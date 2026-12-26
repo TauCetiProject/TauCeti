@@ -22,7 +22,7 @@ import TauCeti.RingTheory.Ideal.Quotient.Defs
 Let `A = ℤ[v, v⁻¹]`, let `U_A` be Lusztig's integral form of a quantized enveloping algebra, inside
 the algebra over the field of fractions `ℚ(v)` of `A`, and let `λ ∈ X`. This file defines the
 `U_A`-module `W_A(λ)` with one generator `v_λ` and the relations of a highest-weight vector of
-weight `λ`:
+weight `λ`, together with `Fᵢ^(n) v_λ = 0` for `n > ⟨λ, hᵢ⟩`. In full:
 
 * `K_y v_λ = v^⟨λ, y⟩ v_λ`, `[K_y; c choose n] v_λ = [⟨λ, y⟩ + c choose n] v_λ` and
   `[Kᵢ; 0 choose n] v_λ = [⟨λ, hᵢ⟩ choose n]ᵢ v_λ`;
@@ -59,15 +59,15 @@ highest vector, is not treated here.
 
 ## Main definitions
 
-* `TauCeti.QuantizedEnvelopingAlgebra.integralWeylModule D lam`: the `U_A`-module `W_A(λ)`, with
-  `TauCeti.QuantizedEnvelopingAlgebra.integralWeylModuleLift`, the map `W_A(λ) → M` given by a
-  vector of `M` which satisfies the relations.
+* `TauCeti.QuantizedEnvelopingAlgebra.integralWeylModule D lam`: the `U_A`-module `W_A(λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylRelations D K lam`: the relations of `v_λ`;
   `TauCeti.QuantizedEnvelopingAlgebra.forall_mem_presentedWeylRelations_iff` lists them.
 * `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylModule D K lam`: the relative quotient
   `W_K(λ)` by them.
 * `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylHighestVector D K lam`: the generator `v_λ`.
-* `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylModuleLift`: its universal property.
+* `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylModuleLift`: the universal property of
+  `W_K(λ)`, the map `W_K(λ) → M` given by a vector of `M` which satisfies the relations. For
+  `K = ℚ(v)` it is the universal property of `W_A(λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylKernel D K lam`: the `A`-submodule
   `Σᵢ Σ_(n > ⟨λ, hᵢ⟩) U_A⁻ Fᵢ^(n)`.
 
@@ -122,7 +122,8 @@ local notation "gE[" i ", " m ", " n "]" =>
 
 /-! ### The definition -/
 
-/-- The relations of a highest-weight vector of weight `λ` over `U_A`. -/
+/-- The defining relations of `W_K(λ)`: `K_y`, `[K_y; c choose n]` and `[Kᵢ; 0 choose n]` act by
+their values at `λ`, `Eᵢ^(r)` is zero for `r > 0`, and `Fᵢ^(n)` is zero for `n > ⟨λ, hᵢ⟩`. -/
 noncomputable def presentedWeylRelations : Set (integralForm D K) :=
   (range fun y : Y => (⟨_, k_mem_integralForm y⟩ : integralForm D K) -
       algebraMap ℤ[T;T⁻¹] _ (T (D.pairing lam y))) ∪
@@ -183,10 +184,10 @@ theorem forall_mem_presentedWeylRelations_iff {P : integralForm D K → Prop} :
   exact ⟨fun h i n hn => h _ ⟨i, n, hn, rfl⟩, fun h x ⟨i, n, hn, hx⟩ => hx ▸ h i n hn⟩
 
 /-- The module over `integralForm D K` with a generator `v_λ` and the relations
-`presentedWeylRelations D K lam` of a highest-weight vector of weight `λ`. This is the **relative
-quotient** `W_K(λ)`: for `K = ℚ(v)` it is the Weyl module `W_A(λ)`, called
-`integralWeylModule D lam`, and when the image of `v` in `K` is a root of unity it is zero
-(`subsingleton_presentedWeylModule`). -/
+`presentedWeylRelations D K lam`: those of a highest-weight vector of weight `λ`, together with
+`Fᵢ^(n) v_λ = 0` for `n > ⟨λ, hᵢ⟩`. This is the **relative quotient** `W_K(λ)`: for
+`K = ℚ(v)` it is the Weyl module `W_A(λ)`, called `integralWeylModule D lam`, and when the image of
+`v` in `K` is a root of unity it is zero (`subsingleton_presentedWeylModule`). -/
 abbrev presentedWeylModule : Type _ :=
   integralForm D K ⧸ Submodule.span (integralForm D K) (presentedWeylRelations D K lam)
 
@@ -282,8 +283,8 @@ variable {M : Type*} [AddCommGroup M] [Module ℤ[T;T⁻¹] M] [Module (integral
   [IsScalarTower ℤ[T;T⁻¹] (integralForm D K) M]
 
 /-- **The universal property of `W_K(λ)`**: a vector `m` of a `U_A`-module which satisfies the
-relations of a highest-weight vector of weight `λ` defines the `U_A`-linear map `W_K(λ) → M`,
-`x v_λ ↦ x m`. -/
+relations of a highest-weight vector of weight `λ`, together with `Fᵢ^(n) m = 0` for
+`n > ⟨λ, hᵢ⟩`, defines the `U_A`-linear map `W_K(λ) → M`, `x v_λ ↦ x m`. -/
 noncomputable def presentedWeylModuleLift (m : M)
     (hk : ∀ y, (⟨_, k_mem_integralForm y⟩ : 𝒰) • m = (T (D.pairing lam y) : ℤ[T;T⁻¹]) • m)
     (ht : ∀ y c n, (⟨_, toralBinomial_mem_integralForm y c n⟩ : 𝒰) • m =
@@ -313,26 +314,6 @@ theorem presentedWeylModuleLift_presentedWeylHighestVector (m : M)
     presentedWeylModuleLift m hk ht hs he hf vl = m := by
   rw [presentedWeylModuleLift, presentedWeylHighestVector, Submodule.liftQ_apply,
     LinearMap.toSpanSingleton_apply, one_smul]
-
-/-- **The universal property of `W_A(λ)` over `U_A = integralForm D ℚ(v)`**: the case `K = ℚ(v)` of
-`presentedWeylModuleLift`. -/
-noncomputable abbrev integralWeylModuleLift {M : Type*} [AddCommGroup M] [Module ℤ[T;T⁻¹] M]
-    [Module (integralForm D (FractionRing ℤ[T;T⁻¹])) M]
-    [IsScalarTower ℤ[T;T⁻¹] (integralForm D (FractionRing ℤ[T;T⁻¹])) M] (m : M)
-    (hk : ∀ y, (⟨_, k_mem_integralForm y⟩ : integralForm D (FractionRing ℤ[T;T⁻¹])) • m =
-      (T (D.pairing lam y) : ℤ[T;T⁻¹]) • m)
-    (ht : ∀ y c n, (⟨_, toralBinomial_mem_integralForm y c n⟩ :
-      integralForm D (FractionRing ℤ[T;T⁻¹])) • m =
-        signedLaurentQuantumBinomial (D.pairing lam y + c) n • m)
-    (hs : ∀ i n, (⟨_, simpleToralBinomial_mem_integralForm i n⟩ :
-      integralForm D (FractionRing ℤ[T;T⁻¹])) • m = gE[i, D.coweight lam i, n] • m)
-    (he : ∀ i r, (⟨_, quantumDividedPower_e_mem_integralForm i (r + 1)⟩ :
-      integralForm D (FractionRing ℤ[T;T⁻¹])) • m = 0)
-    (hf : ∀ (i : ι) (n : ℕ), D.coweight lam i < n →
-      (⟨_, quantumDividedPower_f_mem_integralForm i n⟩ :
-        integralForm D (FractionRing ℤ[T;T⁻¹])) • m = 0) :
-    integralWeylModule D lam →ₗ[integralForm D (FractionRing ℤ[T;T⁻¹])] M :=
-  presentedWeylModuleLift m hk ht hs he hf
 
 omit [Module ℤ[T;T⁻¹] M] [IsScalarTower ℤ[T;T⁻¹] (integralForm D K) M] in
 /-- Two `U_A`-linear maps out of `W_K(λ)` that agree on `v_λ` are equal. -/
