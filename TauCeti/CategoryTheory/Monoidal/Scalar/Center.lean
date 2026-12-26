@@ -154,24 +154,25 @@ variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [Monoida
   (F : C ⥤ D) [F.Monoidal]
 
 /-- The homomorphism of the endomorphisms of the unit objects that a monoidal functor induces. -/
-def mapEndUnit : End (𝟙_ C) →* End (𝟙_ D) :=
+def mapEndTensorUnit : End (𝟙_ C) →* End (𝟙_ D) :=
   (Monoidal.εIso F).symm.conj.toMonoidHom.comp (F.mapEnd (𝟙_ C))
 
-/-- The morphism underlying the image of an endomorphism of the unit under `F.mapEndUnit`. -/
+/-- The morphism underlying the image of an endomorphism of the unit under `F.mapEndTensorUnit`. -/
 @[simp]
-theorem mapEndUnit_apply_asHom (e : End (𝟙_ C)) :
-    (F.mapEndUnit e).asHom = ε F ≫ F.map e.asHom ≫ η F := by
-  simp [mapEndUnit, mapEnd]
+theorem mapEndTensorUnit_apply_asHom (e : End (𝟙_ C)) :
+    (F.mapEndTensorUnit e).asHom = ε F ≫ F.map e.asHom ≫ η F := by
+  simp [mapEndTensorUnit, mapEnd]
 
 /-- The identity functor induces the identity of the endomorphisms of the unit. -/
 @[simp]
-theorem mapEndUnit_id : (𝟭 C).mapEndUnit = MonoidHom.id (End (𝟙_ C)) := by
+theorem mapEndTensorUnit_id : (𝟭 C).mapEndTensorUnit = MonoidHom.id (End (𝟙_ C)) := by
   refine MonoidHom.ext fun e ↦ End.ext ?_
   simp
 
 /-- A composite of monoidal functors induces the composite homomorphism. -/
-theorem mapEndUnit_comp {E : Type*} [Category* E] [MonoidalCategory E] (G : D ⥤ E) [G.Monoidal] :
-    (F ⋙ G).mapEndUnit = G.mapEndUnit.comp F.mapEndUnit := by
+theorem mapEndTensorUnit_comp {E : Type*} [Category* E] [MonoidalCategory E]
+    (G : D ⥤ E) [G.Monoidal] :
+    (F ⋙ G).mapEndTensorUnit = G.mapEndTensorUnit.comp F.mapEndTensorUnit := by
   refine MonoidHom.ext fun e ↦ End.ext ?_
   simp
 
@@ -182,20 +183,20 @@ variable {C D E : Type*} [Category* C] [Category* D] [Category* E] [MonoidalCate
 
 /-- The ring homomorphism between central rings induced by an additive monoidal functor `F`: it
 applies `F` to an endomorphism of the unit and conjugates by the comparison of the units. -/
-def mapEndTensorUnit (F : C ⥤ D) [F.Monoidal] [F.Additive] : End (𝟙_ C) →+* End (𝟙_ D) :=
+def mapEndTensorUnitRingHom (F : C ⥤ D) [F.Monoidal] [F.Additive] : End (𝟙_ C) →+* End (𝟙_ D) :=
   (Monoidal.εIso F).symm.endRingEquiv.toRingHom.comp (F.mapEndRingHom (𝟙_ C))
 
-/-- The morphism underlying the image of a scalar under `F.mapEndTensorUnit`. -/
+/-- The morphism underlying the image of a scalar under `F.mapEndTensorUnitRingHom`. -/
 @[simp]
-theorem mapEndTensorUnit_apply_asHom (F : C ⥤ D) [F.Monoidal] [F.Additive] (r : End (𝟙_ C)) :
-    (F.mapEndTensorUnit r).asHom = ε F ≫ F.map r.asHom ≫ η F := by
-  simp [mapEndTensorUnit]
+theorem mapEndTensorUnitRingHom_apply_asHom (F : C ⥤ D) [F.Monoidal] [F.Additive] (r : End (𝟙_ C)) :
+    (F.mapEndTensorUnitRingHom r).asHom = ε F ≫ F.map r.asHom ≫ η F := by
+  simp [mapEndTensorUnitRingHom]
 
-/-- The ring homomorphism `F.mapEndTensorUnit` is `F.mapEndUnit` as a function. -/
-theorem coe_mapEndTensorUnit (F : C ⥤ D) [F.Monoidal] [F.Additive] :
-    ⇑F.mapEndTensorUnit = F.mapEndUnit :=
+/-- The ring homomorphism `F.mapEndTensorUnitRingHom` is `F.mapEndTensorUnit` as a function. -/
+theorem coe_mapEndTensorUnitRingHom (F : C ⥤ D) [F.Monoidal] [F.Additive] :
+    ⇑F.mapEndTensorUnitRingHom = F.mapEndTensorUnit :=
   funext fun r ↦ End.ext
-    ((F.mapEndTensorUnit_apply_asHom r).trans (F.mapEndUnit_apply_asHom r).symm)
+    ((F.mapEndTensorUnitRingHom_apply_asHom r).trans (F.mapEndTensorUnit_apply_asHom r).symm)
 
 /-- The homomorphism of algebras between central rings that a linear monoidal functor induces. -/
 def mapEndTensorUnitAlgHom (R : Type*) [CommSemiring R] [CategoryTheory.Linear R C]
@@ -203,23 +204,23 @@ def mapEndTensorUnitAlgHom (R : Type*) [CommSemiring R] [CategoryTheory.Linear R
     End (𝟙_ C) →ₐ[R] End (𝟙_ D) :=
   ((Monoidal.εIso F).symm.conjAlgEquiv R).toAlgHom.comp (F.mapEndAlgHom R (𝟙_ C))
 
-/-- The homomorphism of algebras is `F.mapEndTensorUnit` as a function. -/
+/-- The homomorphism of algebras is `F.mapEndTensorUnitRingHom` as a function. -/
 @[simp]
 theorem coe_mapEndTensorUnitAlgHom (R : Type*) [CommSemiring R] [CategoryTheory.Linear R C]
     [CategoryTheory.Linear R D] (F : C ⥤ D) [F.Monoidal] [F.Additive] [F.Linear R] :
-    ⇑(F.mapEndTensorUnitAlgHom R) = F.mapEndTensorUnit :=
+    ⇑(F.mapEndTensorUnitAlgHom R) = F.mapEndTensorUnitRingHom :=
   funext fun r ↦ End.ext <| by simp [mapEndTensorUnitAlgHom, -Iso.symm_conjAlgEquiv]
 
 /-- The identity functor induces the identity of the central ring. -/
 @[simp]
-theorem mapEndTensorUnit_id : (𝟭 C).mapEndTensorUnit = RingHom.id (End (𝟙_ C)) := by
+theorem mapEndTensorUnitRingHom_id : (𝟭 C).mapEndTensorUnitRingHom = RingHom.id (End (𝟙_ C)) := by
   ext r
   simp
 
 /-- A composite of additive monoidal functors induces the composite ring homomorphism. -/
-theorem mapEndTensorUnit_comp (F : C ⥤ D) [F.Monoidal] [F.Additive] (G : D ⥤ E) [G.Monoidal]
+theorem mapEndTensorUnitRingHom_comp (F : C ⥤ D) [F.Monoidal] [F.Additive] (G : D ⥤ E) [G.Monoidal]
     [G.Additive] :
-    (F ⋙ G).mapEndTensorUnit = G.mapEndTensorUnit.comp F.mapEndTensorUnit := by
+    (F ⋙ G).mapEndTensorUnitRingHom = G.mapEndTensorUnitRingHom.comp F.mapEndTensorUnitRingHom := by
   ext r
   simp
 

@@ -12,14 +12,16 @@ public import TauCeti.CategoryTheory.Monoidal.Scalar.Center
 # The centre of a category with a monoidal action
 
 Let `F : T ⥤ C ⥤ C` be a monoidal functor. The unit object of `C ⥤ C` is the identity functor, so
-`F.mapEndUnit e` is an element of the centre of `C` for each `e : End (𝟙_ T)`. If `e` acts in the
+`F.mapEndTensorUnit e` is an element of the
+centre of `C` for each `e : End (𝟙_ T)`. If `e` acts in the
 same way on both sides of `N : T` (always true in a braided category), then the functor `F.obj N`
 commutes with this central element.
 
 ## Main declarations
 
-* `CategoryTheory.Functor.app_mapEndUnit`: the components of the central element `F.mapEndUnit e`.
-* `CategoryTheory.Functor.map_app_mapEndUnit`: `F.obj N` commutes with `F.mapEndUnit e`.
+* `CategoryTheory.Functor.app_mapEndTensorUnit`: the components of the central element
+  `F.mapEndTensorUnit e`.
+* `CategoryTheory.Functor.map_app_mapEndTensorUnit`: `F.obj N` commutes with `F.mapEndTensorUnit e`.
 -/
 
 public section
@@ -35,22 +37,22 @@ namespace Functor
 variable {T C : Type*} [Category* T] [MonoidalCategory T] [Category* C]
   (F : T ⥤ C ⥤ C) [F.Monoidal]
 
-/-- The components of the central element `F.mapEndUnit e`. -/
+/-- The components of the central element `F.mapEndTensorUnit e`. -/
 @[simp]
-theorem app_mapEndUnit (e : End (𝟙_ T)) (X : C) :
-    CatCenter.app (F.mapEndUnit e) X = (LaxMonoidal.ε F).app X ≫ (F.map e.asHom).app X ≫
+theorem app_mapEndTensorUnit (e : End (𝟙_ T)) (X : C) :
+    CatCenter.app (F.mapEndTensorUnit e) X = (LaxMonoidal.ε F).app X ≫ (F.map e.asHom).app X ≫
       (OplaxMonoidal.η F).app X :=
-  congrArg (fun α => NatTrans.app α X) (F.mapEndUnit_apply_asHom e)
+  congrArg (fun α => NatTrans.app α X) (F.mapEndTensorUnit_apply_asHom e)
 
 /-- If `e` acts in the same way on both sides of `N`, then the functor `F.obj N` commutes with the
-central element `F.mapEndUnit e`. -/
-theorem map_app_mapEndUnit (e : End (𝟙_ T)) (N : T)
+central element `F.mapEndTensorUnit e`. -/
+theorem map_app_mapEndTensorUnit (e : End (𝟙_ T)) (N : T)
     (he : TauCeti.CirclesCommuteAt e.asHom N)
     (X : C) :
-    (F.obj N).map (CatCenter.app (F.mapEndUnit e) X) =
-      CatCenter.app (F.mapEndUnit e) ((F.obj N).obj X) := by
+    (F.obj N).map (CatCenter.app (F.mapEndTensorUnit e) X) =
+      CatCenter.app (F.mapEndTensorUnit e) ((F.obj N).obj X) := by
   have h := (TauCeti.circlesCommuteAt_iff _ _).1 (he.map F)
-  rw [← F.mapEndUnit_apply_asHom] at h
+  rw [← F.mapEndTensorUnit_apply_asHom] at h
   have hX := congrArg (fun α => NatTrans.app α X) h
   simp only [NatTrans.comp_app, endofunctorMonoidalCategory_whiskerLeft_app,
     endofunctorMonoidalCategory_whiskerRight_app, endofunctorMonoidalCategory_leftUnitor_hom_app,
