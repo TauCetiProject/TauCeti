@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsor
 public import TauCeti.CategoryTheory.EffectiveEpi.ModObj
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
+import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 
 /-!
 # Effective fpqc descent of actions and torsors
@@ -115,9 +116,6 @@ private theorem exists_isIso_leftSMul [IsAffineHom G.X.hom]
         letI : ModObj ((Over.pullback p).mapGrp.obj G).X ((Over.pullback p).obj X₀) :=
           (Over.pullback p).modObjObj G.X X₀
         IsModHom ((Over.pullback p).mapGrp.obj G).X f.hom := by
-  -- The structure morphism of `G ×_S S'` is the base change of that of `G`.
-  have : IsAffineHom ((Over.pullback p).mapGrp.obj G).X.hom :=
-    MorphismProperty.of_isPullback (IsPullback.of_hasPullback G.X.hom p) ‹_›
   have : IsAffineHom X.hom := GroupScheme.isAffineHom_of_isTorsor h
   -- `((Over.pullback p).mapGrp.obj G).X` is `(Over.pullback p).obj G.X` by definition
   -- (`Functor.mapGrp_obj_X`), so the action on `X`, `ha` and the conclusion `hmod` are used
@@ -155,11 +153,6 @@ theorem exists_isTorsor_baseChange_hom_isIso [IsAffineHom G.X.hom] [Flat G.X.hom
         IsModHom ((Over.pullback p).mapGrp.obj G).X f.hom := by
   obtain ⟨X₀, _, f, hf, hX₀, hmod⟩ := exists_isIso_leftSMul h a ha
   refine ⟨X₀, inferInstance, ?_, f, hf, hmod⟩
-  -- The structure morphism of `G ×_S S'` is the base change of that of `G`.
-  have : Flat ((Over.pullback p).mapGrp.obj G).X.hom :=
-    MorphismProperty.of_isPullback (IsPullback.of_hasPullback G.X.hom p) ‹_›
-  have : LocallyOfFinitePresentation ((Over.pullback p).mapGrp.obj G).X.hom :=
-    MorphismProperty.of_isPullback (IsPullback.of_hasPullback G.X.hom p) ‹_›
   -- The structure morphism of `X₀` is flat, surjective and locally of finite presentation, as
   -- that of `X` is. Instance search does not apply Mathlib's locality of these two properties.
   have : IsZariskiLocalAtTarget @Flat.{u} :=
