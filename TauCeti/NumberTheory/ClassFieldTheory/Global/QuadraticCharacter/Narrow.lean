@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.QuadraticCharacter
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.QuadraticCharacter.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Conductor
 
 /-!
