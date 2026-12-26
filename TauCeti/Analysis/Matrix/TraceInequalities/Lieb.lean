@@ -33,9 +33,10 @@ Ando's convexity theorem is the convex counterpart: for `α ∈ [-1, 0] ∪ [1, 
 `(A, B) ↦ A ^ α ⊗ₖ B ^ (1 - α)` is jointly convex on pairs of positive definite matrices, and so
 is `(A, B) ↦ re Tr (Kᴴ A ^ α K B ^ (1 - α))`. Together the two theorems make Hasegawa's
 divergences `(re Tr (A ^ α B ^ (1 - α)) - re Tr A) / (α (α - 1))` jointly convex for every
-`α ∈ [-1, 2]` other than `0` and `1`; at those two points the divergence is defined as a limit
-(the relative entropy), which is not treated here, and the Lean statement holds trivially since
-its denominator vanishes and `x / 0 = 0`.
+`α ∈ [-1, 2]` other than `0` and `1`. At those two points the Lean statement holds trivially,
+since its denominator vanishes and `x / 0 = 0`. Limits are not treated here: as `α → 1` the
+divergence tends to the relative entropy `D(A ‖ B)`, while as `α → 0` its numerator tends to
+`re Tr B - re Tr A`, so a limit exists only when `Tr A = Tr B`, and is then `D(B ‖ A)`.
 
 ## Main results
 
