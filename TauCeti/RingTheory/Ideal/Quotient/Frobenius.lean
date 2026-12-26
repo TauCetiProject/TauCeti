@@ -48,6 +48,7 @@ to `A ⧸ J`. This is how maps from perfect rings into `A ⧸ 𝔡`, for an idea
 * `Ideal.bijective_factor_comp_monoidHom`, `Ideal.bijective_factor_comp_ringHom`: for `J ≤ I`,
   composition with the reduction `A ⧸ J → A ⧸ I` is a bijection on monoid maps out of a perfect
   monoid, and on ring maps out of a perfect ring of characteristic `p`.
+* `Ideal.bijective_mk_comp_ringHom`: the same for ring maps and `A → A ⧸ I`, when `p = 0` in `A`.
 * `TauCeti.frobeniusModPow_surjective_iff`, `TauCeti.frobeniusModPow_injective_iff`: the same for
   `frobeniusModPow`, as divisibility conditions.
 * `TauCeti.frobeniusModPow_comp_quotientMap`: `frobeniusModPow` is natural in ring homomorphisms
@@ -183,6 +184,25 @@ theorem bijective_factor_comp_ringHom (hJI : J ≤ I) {k : Type*} [CommSemiring 
       RingHom.ext fun x ↦ ?_⟩⟩
   simp only [RingHom.comp_apply, factor_frobeniusQuot]
   rw [← map_pow]
+  simp
+
+/-- **Ring maps out of a perfect ring do not see an ideal killed by Frobenius**, for the quotient
+map `A → A ⧸ I`. Let `p = 0` in `A` and `x ^ p = 0` for every `x ∈ I`. For a perfect ring `k` of
+characteristic `p`, composition with `A → A ⧸ I` is a bijection from ring maps `k →+* A` to ring
+maps `k →+* A ⧸ I`. -/
+theorem bijective_mk_comp_ringHom (hp : (p : A) = 0) (hI : ∀ x ∈ I, x ^ p = 0) {k : Type*}
+    [CommSemiring k] [ExpChar k p] [PerfectRing k p] :
+    Function.Bijective fun φ : k →+* A ↦ (Quotient.mk I).comp φ := by
+  -- This is the case `J = ⊥` of `bijective_factor_comp_ringHom`, for `A ≃ A ⧸ ⊥`.
+  have h := bijective_factor_comp_ringHom (I := I) (J := ⊥) (p := p) (k := k)
+    (by simp [hp]) (by simpa using hI) bot_le
+  have hbot : Function.Bijective fun φ : k →+* A ↦ (Quotient.mk ⊥).comp φ := by
+    refine ⟨fun φ ψ hφ ↦ RingHom.ext fun x ↦ ?_, fun ψ ↦
+      ⟨(RingEquiv.quotientBot A).toRingHom.comp ψ, RingHom.ext fun x ↦ ?_⟩⟩
+    · simpa using congrArg (RingEquiv.quotientBot A) (DFunLike.congr_fun hφ x)
+    · exact (RingEquiv.quotientBot A).injective (by simp)
+  convert h.comp hbot using 1
+  ext φ x
   simp
 
 end Ideal

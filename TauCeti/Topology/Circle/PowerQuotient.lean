@@ -39,12 +39,16 @@ namespace Circle
 circle. -/
 abbrev powKer (n : ℕ) : Subgroup Circle := (powMonoidHom (α := Circle) n).ker
 
+/-- Membership in the subgroup of `n`-th roots of unity. -/
+theorem mem_powKer {n : ℕ} {z : Circle} : z ∈ powKer n ↔ z ^ n = 1 := by
+  rw [powKer, MonoidHom.mem_ker, powMonoidHom_apply]
+
 /-- Inclusion of the subgroups of roots of unity for a divisibility relation. -/
 theorem powKer_le_of_dvd {n k : ℕ} (h : n ∣ k) : powKer n ≤ powKer k := by
   obtain ⟨m, rfl⟩ := h
   intro z hz
-  change z ^ (n * m) = 1
-  rw [pow_mul, show z ^ n = 1 from hz, one_pow]
+  rw [mem_powKer] at hz ⊢
+  rw [pow_mul, hz, one_pow]
 
 variable (n : ℕ) [NeZero n]
 
@@ -79,8 +83,7 @@ theorem map_powKer_powQuotientEquiv :
     MonoidHom.ext (powQuotientEquiv_mk n)
   have hker : powKer (n * m) = (powKer m).comap (powMonoidHom n) := by
     ext z
-    change z ^ (n * m) = 1 ↔ (z ^ n) ^ m = 1
-    rw [pow_mul]
+    rw [Subgroup.mem_comap, mem_powKer, mem_powKer, powMonoidHom_apply, pow_mul]
   rw [Subgroup.map_map, hcomp, hker]
   exact Subgroup.map_comap_eq_self_of_surjective (f := powMonoidHom (α := Circle) n)
     (isQuotientCoveringMap_npow n).surjective _
