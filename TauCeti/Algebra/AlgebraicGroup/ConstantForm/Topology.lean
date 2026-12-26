@@ -10,7 +10,6 @@ public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.PointsSubgroup
 public import TauCeti.Topology.Algebra.Algebra.FixedInvertedUnits
 public import TauCeti.Topology.Algebra.Group.Connected
-import Mathlib.Algebra.GroupWithZero.Regular
 
 /-!
 # The topology of the matrix group preserving a constant form
@@ -51,10 +50,12 @@ theorem ambientConnectedComponentOfOne_pointsSubgroup_le_ker_det {ι R : Type*}
     (pointsSubgroup C).ambientConnectedComponentOfOne ≤
       (GeneralLinearGroup.det : GL ι R →* Rˣ).ker := by
   have hdet : Set.MapsTo (fun g : GL ι R ↦ (g : Matrix ι ι R).det)
-      (pointsSubgroup C).ambientConnectedComponentOfOne {1, -1} :=
-    fun g hg ↦ mul_self_eq_one_iff.mp <| (sq _).symm.trans <|
-      det_sq_eq_one_of_mul_mul_transpose_eq (.of_ne_zero hC)
-        ((mem_pointsSubgroup_iff g).mp (Subgroup.ambientConnectedComponentOfOne_le _ hg))
+      (pointsSubgroup C).ambientConnectedComponentOfOne {1, -1} := by
+    intro g hg
+    have h := congrArg det <|
+      (mem_pointsSubgroup_iff g).mp (Subgroup.ambientConnectedComponentOfOne_le _ hg)
+    rw [det_mul, det_mul, det_transpose, mul_right_comm] at h
+    exact mul_self_eq_one_iff.mp ((mul_eq_right₀ hC).mp h)
   intro g hg
   ext
   simpa using (Subgroup.isPreconnected_ambientConnectedComponentOfOne _).constant_of_mapsTo

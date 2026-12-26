@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Algebra.Algebra.FixedInvertedUnits
 public import TauCeti.LinearAlgebra.Matrix.SkewAdjoint
-import TauCeti.LinearAlgebra.BilinearForm.Isometry
 
 /-!
 # The matrix group preserving a constant form
@@ -33,8 +32,6 @@ anti-endomorphism `a ↦ C aᵀ C⁻¹`.
   products by `TauCeti.ConstantForm.mul_mul_mul_transpose_mul`.
 * `TauCeti.ConstantForm.map_mem_pointsSubgroup`: entrywise mapping along a ring homomorphism
   preserves membership, with `C` replaced by `C.map f`.
-* `TauCeti.ConstantForm.det_sq_eq_one_of_mul_mul_transpose_eq`: a matrix preserving a form of
-  regular determinant has determinant of square one.
 * `TauCeti.ConstantForm.fixedInvertedUnits_transposeConjAlgHom_eq_pointsSubgroup`: for invertible
   `C`, the group consists of the units inverted by the anti-endomorphism `a ↦ C aᵀ C⁻¹`.
 
@@ -90,17 +87,6 @@ theorem mem_pointsSubgroup_iff {C : Matrix ι ι A} (g : GL ι A) :
   Iff.rfl
 
 end CommSemiring
-
-/-- **A matrix preserving a form of regular determinant has determinant squaring to one**: if
-`g C gᵀ = C` and `det C` is not a zero divisor, then `(det g) ^ 2 = 1`. -/
-theorem det_sq_eq_one_of_mul_mul_transpose_eq {A : Type*} [CommRing A] {C g : Matrix ι ι A}
-    (hC : IsRegular C.det) (hg : g * C * gᵀ = C) : g.det ^ 2 = 1 := by
-  have h : BilinForm.IsIsometry (toBilin' C) gᵀ.mulVecLin :=
-    (BilinForm.isIsometry_iff_toMatrix (Pi.basisFun A ι)).mpr <| by
-      simpa [LinearMap.BilinForm.toMatrix_basisFun] using hg
-  have hdet := h.det_sq_eq_one (Pi.basisFun A ι)
-    (by simpa [LinearMap.BilinForm.toMatrix_basisFun] using hC.mem_nonZeroDivisors)
-  rwa [det_mulVecLin, det_transpose] at hdet
 
 /-- Entrywise mapping along a ring homomorphism `f` sends a matrix preserving `C` to a matrix
 preserving `C.map f`. -/

@@ -149,7 +149,7 @@ theorem map_quotient_mk_surjective_of_sq_eq_bot [Invertible (2 : S)] (I : Ideal 
   rw [hg₀_map] at hg₁_map
   -- Its determinant squares to one and is one modulo `I`, hence one.
   have hdet_sq : g₁.det ^ 2 = 1 :=
-    ConstantForm.det_sq_eq_one_of_mul_mul_transpose_eq isUnit_det_formMatrix.isRegular hg₁J
+    (sq _).trans (det_mul_self_eq_one_of_mul_formMatrix_mul_transpose_eq hg₁J)
   have hdet₁ : g₁.det = 1 := by
     refine Ideal.eq_one_of_sq_eq_one_of_sub_one_mem hI (isUnit_of_invertible 2) ?_ hdet_sq
     rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, RingHom.map_det, RingHom.mapMatrix_apply,

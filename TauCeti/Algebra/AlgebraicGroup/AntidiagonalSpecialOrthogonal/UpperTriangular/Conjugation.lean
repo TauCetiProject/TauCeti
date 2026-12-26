@@ -141,8 +141,7 @@ theorem exists_map_inv_mul_mul_map_mem_pointsSubgroup_of_mem_constantForm [Inver
       Matrix.GeneralLinearGroup.map (algebraMap k A) P⁻¹ * x *
         Matrix.GeneralLinearGroup.map (algebraMap k A) P ∈ pointsSubgroup l A := by
   have hP₀J := (ConstantForm.mem_pointsSubgroup_iff P₀).mp hP₀
-  rcases mul_self_eq_one_iff.mp <| (sq _).symm.trans <|
-      ConstantForm.det_sq_eq_one_of_mul_mul_transpose_eq isUnit_det_formMatrix.isRegular hP₀J
+  rcases mul_self_eq_one_iff.mp (det_mul_self_eq_one_of_mul_formMatrix_mul_transpose_eq hP₀J)
     with h1 | h1
   · exact ⟨P₀, (AntidiagonalSpecialOrthogonal.mem_pointsSubgroup_iff P₀).mpr ⟨h1, hP₀J⟩,
       hx⟩
