@@ -233,15 +233,6 @@ end Unipotent
 
 section Subgroup
 
-include f f' in
-/-- When two maps intertwine the isometric embeddings, scaling the ambient form by
-`c` forces the same scaling on the smaller spaces. -/
-theorem form_apply_apply_eq_mul_of_intertwine (φ : W → W') (ψ : V → V') (c : K)
-    (hψ : ∀ x y, HV'.form (ψ x) (ψ y) = c * HV.form x y)
-    (hi : ∀ w, ψ (i w) = i' (φ w)) (x y : W) :
-    HW'.form (φ x) (φ y) = c * HW.form x y := by
-  rw [← f'.map_app, ← hi, ← hi, hψ, f.map_app]
-
 variable [RingHomInvPair σ σ] (φ : W ≃ₗ[K] W') (ψ : V ≃ₗ[K] V') (c : Kˣ)
   (hψ : ∀ x y, HV'.form (ψ x) (ψ y) = c * HV.form x y)
   (φ' : W' ≃ₗ[K] W'') (ψ' : V' ≃ₗ[K] V'') (d : Kˣ)
