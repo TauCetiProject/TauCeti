@@ -33,6 +33,8 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
   invertible matrices and back recovers the action.
 * `Representation.coeHom_comp_toLin_eq_ofGL`: viewing `r : Γ →* GL_n(R)` as a representation via
   `Matrix.GeneralLinearGroup.toLin` agrees with `Representation.ofGL r`.
+* `Representation.asAlgebraHom_ofGL`: the monoid algebra acts through `Representation.ofGL ρ` by
+  the matrices of the lift of `ρ` to `A[Γ] → M_n(A)`.
 * `Representation.isIntertwiningMap_ofGL_comp_mulVecLin_iff`: a matrix `T` induces an
   intertwining map between `(ofGL ρ).comp f` and `(ofGL σ).comp k` if and only if
   `T * ρ (f g) = σ (k g) * T` for every `g`.
@@ -105,6 +107,16 @@ theorem coeHom_comp_toLin_eq_ofGL {R : Type*} [CommRing R] (r : Γ →* GL n R) 
       Representation R Γ (n → R)) = ofGL r := by
   ext g v i
   simp [Matrix.toLin'_apply']
+
+/-- The action of the monoid algebra `A[Γ]` through `ofGL ρ` is multiplication by the matrix
+obtained by lifting `ρ` to `A[Γ] → M_n(A)`. -/
+theorem asAlgebraHom_ofGL (ρ : Γ →* GL n A) (a : MonoidAlgebra A Γ) :
+    (ofGL ρ).asAlgebraHom a =
+      Matrix.toLin' (MonoidAlgebra.lift A (Matrix n n A) Γ ((Units.coeHom _).comp ρ) a) := by
+  induction a using MonoidAlgebra.induction_on with
+  | of g => simp [ofGL_apply]
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | smul r x hx => simp only [map_smul, hx]
 
 /-- A matrix `T` defines an intertwining map between `(ofGL ρ).comp f` and `(ofGL σ).comp k` if
 and only if `T * ρ (f g) = σ (k g) * T` for every `g`. -/

@@ -257,20 +257,20 @@ theorem totalExtComparison_externalProduct_comp_mk₀ {K : C ⥤ AddCommGrpCat.{
       (totalExtComparison_externalProduct φ βF βG α₁ α₂ x y))
 
 /-- **Comparison maps respect external products along right-whiskered natural transformations
-(`TotalExt`).** For `η : Θ' ⟶ φ ⋙ Θ` and `N, N' : A ⥤ AddCommGrpCat` with `N` of flat values,
-pulling back `TotalExt.externalProduct x y · mk₀ μ` along `(φ, βK)` and
+(`TotalExt`).** For `η : Θ' ⟶ φ ⋙ Θ` and `N, N' : A ⥤ AddCommGrpCat` with `Θ ⋙ N` and `Θ' ⋙ N`
+of flat values, pulling back `TotalExt.externalProduct x y · mk₀ μ` along `(φ, βK)` and
 `whiskerRight η (((objectwiseTensor A).obj N).obj N')` equals the `μ'`-product of the pull-backs
 along `whiskerRight η N` and `whiskerRight η N'`. -/
 theorem totalExtComparison_externalProduct_whiskerRight {A : Type u₃} [Category.{v₃} A]
     {K : C ⥤ AddCommGrpCat.{w}} {K' : C' ⥤ AddCommGrpCat.{w}}
-    [G.HasFlatValues] [G'.HasFlatValues] {N N' : A ⥤ AddCommGrpCat.{w}} [N.HasFlatValues]
+    [G.HasFlatValues] [G'.HasFlatValues] {N N' : A ⥤ AddCommGrpCat.{w}}
     (φ : C' ⥤ C) (βF : φ ⋙ F ⟶ F') (βG : φ ⋙ G ⟶ G') (βK : φ ⋙ K ⟶ K')
     {μ : ((objectwiseTensor C).obj F).obj G ⟶ K}
     {μ' : ((objectwiseTensor C').obj F').obj G' ⟶ K'}
     (hμ : ((objectwiseTensor C').map βF).app (φ ⋙ G) ≫ ((objectwiseTensor C').obj F').map βG ≫
       μ' = φ.whiskerLeft μ ≫ βK)
-    {Θ : C ⥤ A} {Θ' : C' ⥤ A} (η : Θ' ⟶ φ ⋙ Θ)
-    (x : TotalExt.{t} (Θ ⋙ N) F) (y : TotalExt.{t} (Θ ⋙ N') G) :
+    {Θ : C ⥤ A} {Θ' : C' ⥤ A} [(Θ ⋙ N).HasFlatValues] [(Θ' ⋙ N).HasFlatValues]
+    (η : Θ' ⟶ φ ⋙ Θ) (x : TotalExt.{t} (Θ ⋙ N) F) (y : TotalExt.{t} (Θ ⋙ N') G) :
     totalExtComparison φ βK (whiskerRight η (((objectwiseTensor A).obj N).obj N'))
         (TotalExt.comp (TotalExt.externalProduct x y) (TotalExt.mk₀ μ)) =
       TotalExt.comp (TotalExt.externalProduct (totalExtComparison φ βF (whiskerRight η N) x)

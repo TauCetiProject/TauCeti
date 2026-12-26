@@ -16,7 +16,9 @@ import Mathlib.Topology.Algebra.Module.FiniteDimension
 # Closedness and completeness of projected subspaces
 
 A subspace that admits an orthogonal projection is the range of a continuous idempotent and is
-therefore closed. In a complete ambient inner-product space, such a subspace is itself complete.
+therefore closed. `Submodule.isClosed_of_hasOrthogonalProjection` provides this closedness as
+an instance, without assuming ambient completeness. In a complete ambient inner-product space,
+such a subspace is itself complete.
 Closedness, completeness and existence of an orthogonal projection are equivalent there, so
 the intersection of two such subspaces admits an orthogonal projection
 (`Submodule.HasOrthogonalProjection.inf`). The orthogonal projection onto a projected subspace
@@ -83,7 +85,9 @@ theorem IsOrtho.topologicalClosure_sup_inf_orthogonal {U V : Submodule 𝕜 E}
   rw [@norm_sub_sq 𝕜 _ _ _ _ (x - b) a, hab]
   simp
 
-/-- A subspace admitting an orthogonal projection is closed. -/
+/-- A subspace admitting an orthogonal projection is closed, without ambient completeness.
+This theorem supplies the `IsClosed` instance for the canonical normed quotient. -/
+@[instance]
 theorem isClosed_of_hasOrthogonalProjection (U : Submodule 𝕜 E) [U.HasOrthogonalProjection] :
     IsClosed (U : Set E) := by
   rw [← U.range_starProjection]

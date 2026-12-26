@@ -10,6 +10,7 @@ public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
 
 import Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Data.ENNReal.Factorial
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Independence.InfinitePi
 
 /-!
@@ -78,25 +79,22 @@ private theorem lintegral_pi_sum_erase {ν : Measure S} [SigmaFinite ν] [NullSi
     ∫⁻ x, ∑ ξ ∈ toConfig x, g ξ ((toConfig x).erase ξ) ∂Measure.pi (fun _ : Fin (n + 1) ↦ ν) =
       (n + 1 : ℝ≥0∞) * ∫⁻ a, ∫⁻ x, g a (toConfig x) ∂Measure.pi (fun _ : Fin n ↦ ν) ∂ν := by
   have ha (i : Fin (n + 1)) : Measurable
-      (fun x : Fin (n + 1) → S ↦ g (x i) (toConfig fun j ↦ x (i.succAbove j))) :=
-    (hg n).comp (MeasurableEquiv.piFinSuccAbove (fun _ ↦ S) i).measurable
-  have hcoord (i : Fin (n + 1)) :
-      ∫⁻ x, g (x i) (toConfig fun j ↦ x (i.succAbove j)) ∂Measure.pi (fun _ ↦ ν) =
-        ∫⁻ a, ∫⁻ x, g a (toConfig x) ∂Measure.pi (fun _ : Fin n ↦ ν) ∂ν :=
-    ((measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) ↦ ν) i).lintegral_comp
-      (hg n)).trans (lintegral_prod _ (hg n).aemeasurable)
-  calc _ = ∫⁻ x : Fin (n + 1) → S, ∑ i, g (x i) (toConfig fun j ↦ x (i.succAbove j))
+      (fun x : Fin (n + 1) → S ↦ g (x i) (toConfig (i.removeNth x))) := by
+    simpa only [Function.comp_def, MeasurableEquiv.piFinSuccAbove_apply,
+      Fin.insertNthEquiv_symm_apply] using
+        (hg n).comp (MeasurableEquiv.piFinSuccAbove (fun _ ↦ S) i).measurable
+  calc _ = ∫⁻ x : Fin (n + 1) → S, ∑ i, g (x i) (toConfig (i.removeNth x))
         ∂Measure.pi (fun _ ↦ ν) := by
         refine lintegral_congr_ae ?_
         filter_upwards [Probability.ae_injective_pi fun _ : Fin (n + 1) ↦ ν] with x hx
         nth_rw 1 [toConfig_def]
         rw [Finset.sum_image fun _ _ _ _ he ↦ hx he]
-        exact Finset.sum_congr rfl fun i _ ↦ by rw [toConfig_erase_of_injective hx i]
+        exact Finset.sum_congr rfl fun i _ ↦ by
+          rw [toConfig_erase_of_injective hx i, ← funext (Fin.removeNth_apply i x)]
     _ = _ := by
-        rw [lintegral_finsetSum _ fun i _ ↦ ha i]
-        simp_rw [hcoord]
-        rw [Finset.sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_add,
-          Nat.cast_one]
+        rw [lintegral_finsetSum _ fun i _ ↦ ha i,
+          sum_lintegral_eval_removeNth ν fun z ↦ g z.1 (toConfig z.2),
+          lintegral_prod _ (hg n).aemeasurable]
 
 /-- **The Mecke equation** of the Poisson reference law on a window without atoms:
 `E ∑_{ξ ∈ X} g(ξ, X ∖ {ξ}) = ∫_W E g(ξ, X) dμ(ξ)`, for `g` measurable on every tuple space.

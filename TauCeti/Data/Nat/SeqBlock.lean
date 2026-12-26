@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Defs
 public import Mathlib.Logic.Function.Basic
 public import Mathlib.Data.Fin.Basic
+public import Mathlib.Data.Fin.Tuple.Basic
 
 /-!
 # Blocks of a sequence
@@ -38,6 +40,10 @@ product (`TauCeti.seqContract_eq_replaceBlock`).
 ## Main results
 
 * `TauCeti.exists_eq_seqBlock`: every tuple is the initial block of a sequence.
+* `TauCeti.append_seqBlock` and `TauCeti.exists_eq_seqBlock_and_eq_seqBlock`: two consecutive blocks
+  append to one block, and any two tuples are consecutive blocks of one sequence.
+* `TauCeti.seqBlock_update` and `TauCeti.seqContract_seqContract`: updating an entry inside a block,
+  and contracting twice.
 -/
 
 public section
@@ -68,6 +74,28 @@ theorem seqBlock_update_of_lt {b : ℕ → X} {p i : ℕ} (j : ℕ) (x : X) (hp 
 theorem seqBlock_update_of_le {b : ℕ → X} {p i j : ℕ} (x : X) (hp : i + j ≤ p) :
     seqBlock (Function.update b p x) i j = seqBlock b i j :=
   funext fun l => Function.update_of_ne (by have := l.isLt; omega) _ _
+
+/-- Two consecutive blocks append to one block. -/
+theorem append_seqBlock (b : ℕ → X) (i j k : ℕ) :
+    Fin.append (seqBlock b i j) (seqBlock b (i + j) k) = seqBlock b i (j + k) := by
+  funext l
+  refine Fin.addCases (fun l => ?_) (fun l => ?_) l <;> simp [Nat.add_assoc]
+
+/-- Any two tuples are adjacent blocks of one sequence. -/
+theorem exists_eq_seqBlock_and_eq_seqBlock [Nonempty X] {p q : ℕ} (a : Fin p → X) (c : Fin q → X) :
+    ∃ b : ℕ → X, a = seqBlock b 0 p ∧ c = seqBlock b p q := by
+  obtain ⟨b, hb⟩ := exists_eq_seqBlock (Fin.append a c)
+  exact ⟨b, funext fun l => by simpa using congrFun hb (Fin.castAdd q l),
+    funext fun l => by simpa using congrFun hb (Fin.natAdd p l)⟩
+
+/-- Changing an entry of a sequence inside a block changes that entry of the block. -/
+theorem seqBlock_update {b : ℕ → X} {i j : ℕ} (l : Fin j) (x : X) :
+    seqBlock (Function.update b (i + l) x) i j = Function.update (seqBlock b i j) l x := by
+  funext t
+  rcases eq_or_ne t l with rfl | h
+  · simp
+  · rw [Function.update_of_ne h, seqBlock_apply, seqBlock_apply,
+      Function.update_of_ne (by simpa [Fin.ext_iff] using h)]
 
 /-! ### Replacing a block by one entry -/
 
@@ -225,6 +253,45 @@ theorem seqBlock_seqContract_of_le {b : ℕ → X} {p i j : ℕ} (hp : i + j ≤
   funext fun l => by
     rw [seqBlock_apply, seqBlock_apply, seqContract_of_lt (by have := l.isLt; omega)]
 
+/-- Contracting a sequence at the last entry of a block replaces that entry by the product. -/
+theorem seqBlock_seqContract_of_le_succ {b : ℕ → X} {p i j : ℕ} (hp : i + j ≤ p + 1) :
+    seqBlock (seqContract b p) i j = seqBlock (Function.update b p (b p * b (p + 1))) i j :=
+  funext fun l => by
+    rw [seqBlock_apply, seqBlock_apply]
+    rcases Nat.lt_or_eq_of_le (show i + l ≤ p by omega) with h | h
+    · rw [seqContract_of_lt h, Function.update_of_ne h.ne]
+    · rw [h, seqContract_self, Function.update_self]
+
+/-- Contracting two adjacent entries commutes with changing an earlier entry. -/
+theorem seqContract_update_of_lt {b : ℕ → X} {p l : ℕ} (x : X) (h : l < p) :
+    seqContract (Function.update b l x) p = Function.update (seqContract b p) l x := by
+  funext t
+  simp only [seqContract, Function.update_apply]
+  split_ifs <;> first | rfl | omega
+
+/-- Changing the first of two adjacent entries and contracting them changes the product. -/
+theorem seqContract_update_self (b : ℕ → X) (p : ℕ) (x : X) :
+    seqContract (Function.update b p x) p =
+      Function.update (seqContract b p) p (x * b (p + 1)) := by
+  funext t
+  simp only [seqContract, Function.update_apply]
+  split_ifs <;> first | rfl | omega
+
+/-- Changing the second of two adjacent entries and contracting them changes the product. -/
+theorem seqContract_update_succ (b : ℕ → X) (p : ℕ) (x : X) :
+    seqContract (Function.update b (p + 1) x) p =
+      Function.update (seqContract b p) p (b p * x) := by
+  funext t
+  simp only [seqContract, Function.update_apply]
+  split_ifs <;> first | rfl | omega
+
+/-- Contracting two adjacent entries moves a change of a later entry down by one. -/
+theorem seqContract_update_of_gt {b : ℕ → X} {p l : ℕ} (x : X) (h : p < l) :
+    seqContract (Function.update b (l + 1) x) p = Function.update (seqContract b p) l x := by
+  funext t
+  simp only [seqContract, Function.update_apply]
+  split_ifs <;> first | rfl | omega
+
 /-- Contracting two adjacent entries of a sequence replaces the block of these entries by their
 product. -/
 theorem seqContract_eq_replaceBlock (x : ℕ → X) (p : ℕ) :
@@ -234,5 +301,14 @@ theorem seqContract_eq_replaceBlock (x : ℕ → X) (p : ℕ) :
   · rw [seqContract_of_lt h, replaceBlock_of_lt _ _ _ _ h]
   · rw [seqContract_self, replaceBlock_self]
   · rw [seqContract_of_gt h, replaceBlock_of_gt _ _ _ _ h, Nat.add_succ_sub_one]
+
+/-- **Two contractions commute**, the position of the later one moving down by one: contracting at
+`q + 1` and then at `p ≤ q` is contracting at `p` and then at `q`. For `p = q` this is
+associativity. -/
+theorem seqContract_seqContract {S : Type*} [Semigroup S] (b : ℕ → S) {p q : ℕ} (h : p ≤ q) :
+    seqContract (seqContract b (q + 1)) p = seqContract (seqContract b p) q := by
+  funext t
+  simp only [seqContract]
+  split_ifs <;> first | rfl | omega | (obtain rfl : p = q := (by omega); simp [mul_assoc])
 
 end TauCeti

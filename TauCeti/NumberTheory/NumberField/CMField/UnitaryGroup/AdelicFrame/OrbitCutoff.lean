@@ -31,6 +31,8 @@ left invariant measure on `G(t)` and a measurable `Γ_T`-invariant function `F`,
 (`TauCeti.FramedHermitianSpace.identDistrib_cutoffMeasure_mul_left_of_mapsTo`). The rational
 points are discrete, so their actions have orbit cutoffs
 (`TauCeti.FramedHermitianSpace.hasOrbitCutoff_rationalPoints`) and no cutoff needs to be supplied.
+The same holds for the image in `G(s)` of any subgroup of `U(J)(E⁺)`
+(`TauCeti.FramedHermitianSpace.hasOrbitCutoff_count_map_rationalEmbedding`).
 -/
 
 public section
@@ -48,6 +50,17 @@ instance hasOrbitCutoff_rationalPoints {E ι : Type*} [Field E] [NumberField E] 
   have : IsClosed (T.rationalPoints : Set (adelicUnitaryGroup E t)) :=
     T.rationalPoints.isClosed_of_discreteTopology
   exact Subgroup.hasOrbitCutoff_of_isClosed _
+
+/-- The counting measure on the image in `G(s)` of any subgroup of `U(J)(E⁺)` has an orbit cutoff
+on `G(s)`: this image is discrete, hence closed. -/
+instance hasOrbitCutoff_count_map_rationalEmbedding {E ι : Type*} [Field E] [NumberField E]
+    [IsCMField E] [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+    [MeasurableSpace (adelicUnitaryGroup E s)] [BorelSpace (adelicUnitaryGroup E s)]
+    (Z : Subgroup (Matrix.unitaryGroupOf V.gram)) :
+    HasOrbitCutoff (Measure.count : Measure (Z.map V.rationalEmbedding))
+      (adelicUnitaryGroup E s) :=
+  have := (Z.map V.rationalEmbedding).isClosed_of_discreteTopology
+  Subgroup.hasOrbitCutoff_of_isClosed _
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι] {t : ι → ℤˣ} (T : FramedHermitianSpace E t)

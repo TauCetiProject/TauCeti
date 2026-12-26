@@ -35,6 +35,9 @@ This applies to the Witt vectors `A = W(R)`, `B = W(S)`, `C = W(S ⊗[R] S)` of 
 * `TauCeti.ProjectiveLattice.compLeft_mem_awayNatCastBaseChange_iff_mem`,
   `TauCeti.ProjectiveLattice.awayNatCastBaseChange_injective`: a lattice is recovered from its base
   change along `f : A →+* B` if `A ⧸ (n) → B ⧸ (n)` is injective.
+* `TauCeti.ProjectiveLattice.awayNatCastBaseChange_le_awayNatCastBaseChange_iff`,
+  `TauCeti.ProjectiveLattice.isBoundedBy_awayNatCastBaseChange_iff`: under the same hypothesis, base
+  change reflects inclusions, and also bounds if `n` is a nonzerodivisor on `A`.
 * `TauCeti.ProjectiveLattice.existsUnique_awayNatCastBaseChange_eq`: effective descent.
 
 ## References
@@ -122,6 +125,33 @@ theorem awayNatCastBaseChange_injective (hf : ∀ a : A, (n : B) ∣ f a → (n 
     Function.Injective (awayNatCastBaseChange (n := n) (ι := ι) f) := fun Λ Λ' h ↦ ext fun v ↦ by
   rw [← compLeft_mem_awayNatCastBaseChange_iff_mem f hf, h,
     compLeft_mem_awayNatCastBaseChange_iff_mem f hf]
+
+/-- If `n` is a nonzerodivisor on `B` and `A ⧸ (n) → B ⧸ (n)` is injective, base change to `B`
+reflects inclusions of lattices. -/
+theorem awayNatCastBaseChange_le_awayNatCastBaseChange_iff
+    (hf : ∀ a : A, (n : B) ∣ f a → (n : A) ∣ a)
+    {Λ Λ' : ProjectiveLattice A (Localization.Away (n : A)) (ι → Localization.Away (n : A))} :
+    Λ.awayNatCastBaseChange f ≤ Λ'.awayNatCastBaseChange f ↔ Λ ≤ Λ' :=
+  ⟨fun h _ hv ↦ (compLeft_mem_awayNatCastBaseChange_iff_mem f hf).mp
+    (h (compLeft_mem_awayNatCastBaseChange f hv)), awayNatCastBaseChange_mono f⟩
+
+/-- If `n` is a nonzerodivisor on `A` and `B` and `A ⧸ (n) → B ⧸ (n)` is injective, a lattice over
+`A` is bounded by `s` exactly when its base change to `B` is bounded by the image of `s`. -/
+theorem isBoundedBy_awayNatCastBaseChange_iff [FaithfulSMul A (Localization.Away (n : A))]
+    (hf : ∀ a : A, (n : B) ∣ f a → (n : A) ∣ a) {s : A}
+    {Λ : ProjectiveLattice A (Localization.Away (n : A)) (ι → Localization.Away (n : A))} :
+    (Λ.awayNatCastBaseChange f).IsBoundedBy (f s) ↔ Λ.IsBoundedBy s := by
+  refine ⟨fun h ↦ ?_, .awayNatCastBaseChange f⟩
+  rw [isBoundedBy_iff] at h ⊢
+  refine ⟨fun v hv ↦ ?_, fun v hv ↦ ?_⟩
+  · rw [← compLeft_mem_awayNatCastBaseChange_iff_mem f hf,
+      Localization.compLeft_awayNatCastMap_smul]
+    refine h.1 _ ?_
+    rw [← awayNatCastBaseChange_standard f]
+    exact compLeft_mem_awayNatCastBaseChange f hv
+  · rw [← compLeft_mem_awayNatCastBaseChange_iff_mem f hf,
+      Localization.compLeft_awayNatCastMap_smul, awayNatCastBaseChange_standard]
+    exact h.2 _ (compLeft_mem_awayNatCastBaseChange f hv)
 
 end Separated
 

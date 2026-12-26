@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.PuncturedNeighborhoodComponents
 public import TauCeti.Combinatorics.PermutationTriple.CycleData
 
+import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.Covering.Finite.Basic
 
 /-!
@@ -22,7 +23,7 @@ These are the new points in the compactification of a finite cover. Their punctu
 determine where the extended map sends them. A homeomorphism over the thrice-punctured sphere
 transports these added points by its induced bijections on connected components, preserving
 puncture labels and respecting identities, inverses, and composition. The component bijections
-use Mathlib's `Topology.IsCoinducing.connectedComponentsHomeomorph`.
+are `Homeomorph.connectedComponentsCongr`.
 
 ## References
 
@@ -213,11 +214,7 @@ theorem coe_neighborhoodCongr_symm_apply (h : E ≃ₜ F) (hh : p' ∘ h = p) (q
 components over each puncture. -/
 def congr (h : E ≃ₜ F) (hh : p' ∘ h = p) : FilledPoint p ≃ FilledPoint p' :=
   (sigmaEquiv p).trans <| (Equiv.sigmaCongrRight fun q ↦
-    ((neighborhoodCongr h hh q).isQuotientMap.isCoinducing.connectedComponentsHomeomorph
-      fun y ↦ by
-        convert (isConnected_singleton (x := (neighborhoodCongr h hh q).symm y)) using 1
-        ext x
-        exact (neighborhoodCongr h hh q).eq_symm_apply.symm).toEquiv).trans (sigmaEquiv p').symm
+    (neighborhoodCongr h hh q).connectedComponentsCongr.toEquiv).trans (sigmaEquiv p').symm
 
 /-- The puncture and component of a transported point. -/
 @[simp]
@@ -226,7 +223,7 @@ theorem sigmaEquiv_congr (h : E ≃ₜ F) (hh : p' ∘ h = p) (i : FilledPoint p
       ⟨(sigmaEquiv p i).1,
         (neighborhoodCongr h hh (sigmaEquiv p i).1).continuous.connectedComponentsMap
           (sigmaEquiv p i).2⟩ := by
-  simp [congr, Topology.IsCoinducing.connectedComponentsHomeomorph]
+  simp [congr]
 
 /-- On a component represented by a point, transport is represented by the image point. -/
 @[simp]

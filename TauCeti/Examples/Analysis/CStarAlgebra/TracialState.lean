@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Star.Projection.Scalar
 public import TauCeti.Analysis.CStarAlgebra.Matrix.CompletelyPositive
 public import TauCeti.Analysis.CStarAlgebra.State.AmenableTrace.Basic
 
@@ -40,9 +41,10 @@ low-dimensional C⋆-algebras:
      multiplication: it contains `e01` and `e10` but not `e01 * e10`
      (`ker_normalizedTrace_fin2_not_mul_closed`).
    * Pulling `CStarMatrix.normalizedTrace (n := Fin 2)` back along the nonunital corner embedding
-     `cornerHom : ℂ →⋆ₙₐ[ℂ] CStarMatrix (Fin 2) (Fin 2) ℂ` (`z ↦ z • e00`) breaks the state
-     normalization (`not_isTracialState_comp_cornerHom`), whereas pulling it back along the unital
-     scalar inclusion `scalarHom : ℂ →⋆ₐ[ℂ] CStarMatrix (Fin 2) (Fin 2) ℂ` preserves tracial states
+     `z ↦ z • e00` of `ℂ` into `CStarMatrix (Fin 2) (Fin 2) ℂ` (`IsStarProjection.smulProjection`)
+     breaks the state normalization (`not_isTracialState_comp_smulProjection`), whereas pulling
+     it back along the unital scalar inclusion
+     `scalarHom : ℂ →⋆ₐ[ℂ] CStarMatrix (Fin 2) (Fin 2) ℂ` preserves tracial states
      (`isTracialState_comp_scalarHom`).
 -/
 
@@ -225,26 +227,20 @@ theorem ker_normalizedTrace_fin2_not_mul_closed :
       e01 * e10 ∉ LinearMap.ker (CStarMatrix.normalizedTrace (n := Fin 2)).toLinearMap := by
   simp
 
-/-- Nonunital corner `⋆`-homomorphism `z ↦ z • e₀₀` from `ℂ` into
-`CStarMatrix (Fin 2) (Fin 2) ℂ`. -/
-def cornerHom : ℂ →⋆ₙₐ[ℂ] CStarMatrix (Fin 2) (Fin 2) ℂ where
-  toFun z := z • e00
-  map_smul' c z := by simp [mul_smul]
-  map_zero' := zero_smul _ _
-  map_add' z w := add_smul z w e00
-  map_mul' z w := by simp [smul_smul, mul_comm]
-  map_star' z := by simp [star_smul]
-
 /-- Pulling `CStarMatrix.normalizedTrace (n := Fin 2)` back along the nonunital corner embedding
-`cornerHom` yields the half-norm functional `z ↦ z / 2`, which is tracial and positive but not a
+`z ↦ z • e00` yields the half-norm functional `z ↦ z / 2`, which is tracial and positive but not a
 state. -/
-theorem not_isTracialState_comp_cornerHom :
-    ¬ ((CStarMatrix.normalizedTrace (n := Fin 2)).comp (.ofClass cornerHom)).IsTracialState := by
+theorem not_isTracialState_comp_smulProjection :
+    ¬ ((CStarMatrix.normalizedTrace (n := Fin 2)).comp
+      (.ofClass ((CStarMatrix.isStarProjection_matrixUnit (0 : Fin 2)).smulProjection ℂ))
+      ).IsTracialState := by
   intro h
   have h1 := h.map_one
   have heval :
-      ((CStarMatrix.normalizedTrace (n := Fin 2)).comp (.ofClass cornerHom)) 1 = (2 : ℂ)⁻¹ := by
-    simp [cornerHom]
+      (CStarMatrix.normalizedTrace (n := Fin 2)).comp
+        (.ofClass ((CStarMatrix.isStarProjection_matrixUnit (0 : Fin 2)).smulProjection ℂ)) 1 =
+        (2 : ℂ)⁻¹ := by
+    simp
   rw [heval] at h1
   norm_num at h1
 

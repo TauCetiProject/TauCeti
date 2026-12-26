@@ -110,11 +110,8 @@ theorem continuousMap_measure_ext_of_dense
   set r : C(T, E) → D → E := fun γ d ↦ γ d
   have hr : Measurable r := Measurable.of_eval fun d ↦ ContinuousMap.measurable_eval _
   have hm : ContinuousMap.measurableSpace (X := T) (Y := E) =
-      MeasurableSpace.comap r MeasurableSpace.pi := by
-    simp_rw [BorelSpace.measurable_eq, ContinuousMap.borel_eq_iSup_comap_eval_of_dense hD,
-      ← BorelSpace.measurable_eq, ← iSup_subtype'' D]
-    simp [r, MeasurableSpace.pi, MeasurableSpace.comap_iSup, MeasurableSpace.comap_comp,
-      Function.comp_def]
+      MeasurableSpace.comap r MeasurableSpace.pi :=
+    hD.continuousMap_measurableSpace_eq_comap
   -- Both restricted laws are projective limits of the finite-dimensional laws of `ν` at
   -- the finite sets of times inside `D`.
   let P : ∀ J : Finset T, Measure (J → E) := fun J ↦

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Orthonormal
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
+import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
 
 /-!
 # Vectors equal to their expansion along an orthonormal family
@@ -58,27 +59,6 @@ theorem hasSum_inner_smul_iff_mem_topologicalClosure (hv : Orthonormal 𝕜 v) :
       x ∈ (Submodule.span 𝕜 (Set.range v)).topologicalClosure := by
   refine ⟨fun h ↦ h.mem (Submodule.isClosed_topologicalClosure _) fun i ↦
     Submodule.le_topologicalClosure _ (Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)),
-    fun h ↦ ?_⟩
-  rw [HasSum, Metric.tendsto_nhds]
-  intro ε hε
-  obtain ⟨y, hy, hxy⟩ := Metric.mem_closure_iff.1 h ε hε
-  obtain ⟨l, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hy
-  filter_upwards [eventually_ge_atTop l.support] with s hs
-  set y := l.sum fun i c ↦ c • v i
-  have hy : ∑ i ∈ s, ⟪v i, y⟫_𝕜 • v i = y := by
-    refine .trans (Finset.sum_congr rfl fun i _ ↦ ?_)
-      (l.sum_of_support_subset hs (fun i c ↦ c • v i) (by simp)).symm
-    rw [← hv.inner_right_finsupp l i, Finsupp.linearCombination_apply]
-  -- The partial sums reproduce `y`, so the remainder of `x` is that of `x - y`.
-  have hr : x - ∑ i ∈ s, ⟪v i, x⟫_𝕜 • v i =
-      (x - y) - ∑ i ∈ s, ⟪v i, x - y⟫_𝕜 • v i := by
-    simp_rw [inner_sub_right, sub_smul, Finset.sum_sub_distrib, hy]
-    abel
-  rw [dist_eq_norm] at hxy
-  rw [dist_comm, dist_eq_norm, hr]
-  refine lt_of_le_of_lt ?_ hxy
-  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_
-  rw [hv.norm_sub_sum_inner_smul_sq]
-  exact sub_le_self _ (Finset.sum_nonneg fun _ _ ↦ by positivity)
+    hv.hasSum_inner_smul_of_mem_topologicalClosure⟩
 
 end Orthonormal

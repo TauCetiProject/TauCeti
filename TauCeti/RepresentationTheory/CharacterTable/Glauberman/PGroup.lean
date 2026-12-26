@@ -123,20 +123,6 @@ private theorem glaubermanStage_exists_sub_smul_eq_nsmul_virtualCharacter
     simp only [f₀, Function.comp_apply, Pi.mul_apply, Pi.intCast_apply]
     linear_combination hx₀ + ((ε₀ : ℤ) : k) * hx₁
 
-/-- The restriction of a Glauberman lift is afforded by a finite-dimensional representation. -/
-private theorem exists_restrict_glaubermanLift_character
-    [Group.IsNilpotent S] (hcop : (Nat.card Γ).Coprime (Nat.card S))
-    {θ : FixedPoints.subgroup S Γ → k}
-    (hθ : θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ)) :
-    ∃ R : FDRep k (FixedPoints.subgroup S Γ),
-      R.character = fun x : FixedPoints.subgroup S Γ ↦ s.glaubermanLift θ x := by
-  obtain ⟨V, hV⟩ := irreducibleCharacters_subset_range
-    (s.glaubermanLift_mem_irreducibleCharacters hcop hθ)
-  refine ⟨(FixedPoints.subgroup S Γ).resFDRep V, ?_⟩
-  funext x
-  simpa only [Subgroup.resFDRep, FDRep.character_actionRes, Function.comp_apply,
-    Subgroup.subtype_apply] using congrFun hV (x : Γ)
-
 /-- **Glauberman's restriction formula for a `p`-group** (Glauberman 1968, Theorem 4 (a)).
 For any composition series of a finite `p`-group acting coprimely, the restriction of its
 Glauberman lift differs from a signed copy of the input irreducible character by `p` times
@@ -152,7 +138,8 @@ theorem glaubermanLift_exists_sub_smul_eq_nsmul_character
   obtain ⟨ε, f, hf, h⟩ :=
     s.glaubermanStage_exists_sub_smul_eq_nsmul_virtualCharacter hS hcop hθ 0
   rw [glaubermanStage_zero] at h
-  obtain ⟨R, hR⟩ := s.exists_restrict_glaubermanLift_character hcop hθ
+  obtain ⟨R, hR⟩ := comp_mem_range_character (FixedPoints.subgroup S Γ).subtype
+    (irreducibleCharacters_subset_range (s.glaubermanLift_mem_irreducibleCharacters hcop hθ))
   obtain ⟨W, hW⟩ := R.exists_character_eq_of_sub_smul_eq_nsmul hθ hf
     (Fact.out : p.Prime).two_le ε (by rw [hR]; exact h)
   exact ⟨ε, W, by rwa [hW]⟩
@@ -173,9 +160,11 @@ theorem glaubermanLift_exists_restrict_pairing_eq_sign_add_mul
         (m : ℤ) = (if μ = θ then (ε : ℤ) else 0) + p * n := by
   obtain ⟨ε, W, hW⟩ := s.glaubermanLift_exists_sub_smul_eq_nsmul_character hS hcop hθ
   have := hS.isNilpotent
-  obtain ⟨R, hR⟩ := s.exists_restrict_glaubermanLift_character hcop hθ
+  obtain ⟨R, hR⟩ := comp_mem_range_character (FixedPoints.subgroup S Γ).subtype
+    (irreducibleCharacters_subset_range (s.glaubermanLift_mem_irreducibleCharacters hcop hθ))
   refine ⟨ε, ?_⟩
-  simpa only [hR] using R.exists_pairing_eq_ite_add_mul W hθ (ε : ℤ) p (by rwa [hR])
+  simpa only [hR, Function.comp_apply, Subgroup.subtype_apply] using
+    R.exists_pairing_eq_ite_add_mul W hθ (ε : ℤ) p (by rwa [hR])
 
 /-- Among the irreducible constituents of the restriction of a `p`-group Glauberman lift,
 the input character is exactly the one with multiplicity prime to `p`. -/

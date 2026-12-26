@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Signed
-import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
@@ -67,15 +66,10 @@ private theorem smul_mem_iSup_signedWeightSpace {σ : Multiplicative Y →* ℤ�
     | mem lam m hm => exact Submodule.mem_iSup_of_mem _ (h lam m hm)
     | zero => rw [smul_zero]; exact zero_mem _
     | add a b _ _ ha hb => rw [smul_add]; exact add_mem ha hb
-  refine Submodule.smul_mem_of_mem_adjoin _ (s := Set.range (generator D q)) ?_
-    (adjoin_range_generator D q ▸ Algebra.mem_top) hm
-  rintro _ ⟨i | i | y, rfl⟩ m hm
-  · rw [generator_e]
-    exact key _ _ (fun _ _ hm => e_smul_mem_signedWeightSpace hm i) hm
-  · rw [generator_f]
-    exact key _ _ (fun _ _ hm => f_smul_mem_signedWeightSpace hm i) hm
-  · rw [generator_k]
-    exact key _ id (fun _ _ hm => k_smul_mem_signedWeightSpace hm y) hm
+  exact Submodule.smul_mem_of_quantizedEnvelopingAlgebra_generators _
+    (fun i _ => key _ _ fun _ _ hm => e_smul_mem_signedWeightSpace hm i)
+    (fun i _ => key _ _ fun _ _ hm => f_smul_mem_signedWeightSpace hm i)
+    (fun y _ => key _ id fun _ _ hm => k_smul_mem_signedWeightSpace hm y) u hm
 
 /-! ### The sign components -/
 

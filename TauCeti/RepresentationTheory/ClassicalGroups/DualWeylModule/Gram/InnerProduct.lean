@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.PosDef
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
 
 /-!
 # The Weyl module as a Hermitian inner product space
@@ -25,6 +25,7 @@ Its complexification makes the Weyl module a Hermitian inner product space.
 * `TauCeti.DualWeylModule.WeylCoord.toCoords`: the coordinates of a point of `WeylCoord N μ`, a
   linear equivalence with the function space.
 * `TauCeti.DualWeylModule.WeylCoord.innerCore`: the inner product core `xᴴ G y` in coordinates.
+* `TauCeti.DualWeylModule.WeylCoord.coordsDotProduct`: the linear form `v ↦ x ⬝ᵥ v.coords`.
 
 ## Main results
 
@@ -155,6 +156,18 @@ theorem coords_arrowCongr_toLin' {N' : Φ → ℕ} {μ' : Φ → YoungDiagram}
     ((toCoords N μ).symm.arrowCongr (toCoords N' μ').symm (toLin' M) x).coords = M *ᵥ x.coords := by
   rw [LinearEquiv.arrowCongr_apply, LinearEquiv.symm_symm, toLin'_apply', mulVecLin_apply,
     toCoords_apply, toCoords_symm_apply]
+
+/-- The linear form `v ↦ x ⬝ᵥ v.coords` on the Weyl coordinate space, for a coordinate vector
+`x`. -/
+noncomputable def coordsDotProduct (x : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :
+    WeylCoord N μ →ₗ[ℂ] ℂ :=
+  dotProductBilin ℂ ℂ x ∘ₗ (toCoords N μ).toLinearMap
+
+/-- `coordsDotProduct x v = x ⬝ᵥ v.coords`. -/
+@[simp]
+theorem coordsDotProduct_apply (x : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) (v : WeylCoord N μ) :
+    coordsDotProduct x v = x ⬝ᵥ v.coords := by
+  simp [coordsDotProduct]
 
 variable (N μ) in
 /-- The inner product core `⟪x, y⟫ = star x ⬝ᵥ (G *ᵥ y)` of `WeylCoord N μ` in coordinates, for

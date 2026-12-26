@@ -29,6 +29,8 @@ Drinfeld isomorphisms, the twist is trivial.
 
 * `TauCeti.balancedOfBraidedPivotal`: the balanced structure of a braided pivotal category;
 * `TauCeti.balancedOfBraidedPivotal_twist_hom_app`: its twist is `φ_X ≫ u_X⁻¹`;
+* `TauCeti.leftPartialTrace_braiding_inv`: contracting the inverse self-braiding gives the inverse
+  twist;
 * `TauCeti.balancedOfBraidedPivotal_twist_eq_refl`: in a symmetric rigid category with its
   canonical pivotal structure, the twist is the identity.
 
@@ -36,6 +38,8 @@ Drinfeld isomorphisms, the twist is trivial.
 
 * A. Henriques, D. Penneys, J. Tener, *Categorified trace for module tensor categories over
   braided tensor categories*, [arXiv:1509.02937](https://arxiv.org/abs/1509.02937), §2.1 and §2.3, eq. (3)
+* M. Bärenz, J. Barrett, *Dichromatic State Sum Models for Four-Manifolds from Pivotal Functors*,
+  [doi:10.1007/s00220-017-3012-9](https://doi.org/10.1007/s00220-017-3012-9), §2.1.5
 * [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], §8.10
 -/
 
@@ -92,6 +96,37 @@ inverse pivotal isomorphism. -/
 theorem balancedOfBraidedPivotal_twist_inv_app (X : C) :
     (balancedOfBraidedPivotal C).twist.inv.app X = (drinfeldIso X).hom ≫ (pivotalIsoApp X).inv :=
   (rfl)
+
+open ExactPairing in
+/-- Closing the left strand of an inverse self-braiding gives the inverse twist of the chosen
+pivotal structure. -/
+theorem leftPartialTrace_braiding_inv (X : C) :
+    leftPartialTrace (β_ X X).inv = (balancedOfBraidedPivotal C).twist.inv.app X := by
+  rw [balancedOfBraidedPivotal_twist_inv_app]
+  let t : X ⟶ X := (drinfeldIso X).hom ≫ (pivotalIsoApp X).inv
+  let b : 𝟙_ C ⟶ Xᘁ ⊗ X := η_ X Xᘁ ≫ (β_ Xᘁ X).inv
+  have hcup : @coevaluation C _ _ Xᘁ X (pivotalExactPairing X) = b ≫ Xᘁ ◁ t := by
+    rw [pivotalExactPairing_coevaluation, ← coevaluation_comp_drinfeldIso_hom]
+    simp only [b, t, Category.assoc, MonoidalCategory.whiskerLeft_comp]
+  -- With `reverseBraiding C`, the braiding on `Y, Z` is the ambient `(β_ Z Y).symm`.
+  -- Its hom is therefore the ambient inverse, giving the cup `b` and the inverse crossing.
+  have hc : b ▷ X ≫ (α_ Xᘁ X X).hom ≫ Xᘁ ◁ (β_ X X).inv ≫
+      (α_ Xᘁ X X).inv ≫ ε_ X Xᘁ ▷ X = 𝟙 (𝟙_ C ⊗ X) :=
+    @coevaluation_braiding_comp_braiding_comp_evaluation C _ _ (reverseBraiding C) X Xᘁ _
+  rw [leftPartialTrace_def, hcup]
+  calc
+    _ = (λ_ X).inv ≫ b ▷ X ≫ (α_ Xᘁ X X).hom ≫
+        Xᘁ ◁ (t ▷ X ≫ (β_ X X).inv) ≫ (α_ Xᘁ X X).inv ≫ ε_ X Xᘁ ▷ X ≫ (λ_ X).hom := by
+      monoidal
+    _ = (λ_ X).inv ≫ b ▷ X ≫ (α_ Xᘁ X X).hom ≫ Xᘁ ◁ (β_ X X).inv ≫
+        (α_ Xᘁ X X).inv ≫ ((Xᘁ ⊗ X) ◁ t ≫ ε_ X Xᘁ ▷ X) ≫ (λ_ X).hom := by
+      rw [braiding_inv_naturality_left]
+      monoidal
+    _ = ((λ_ X).inv ≫ (b ▷ X ≫ (α_ Xᘁ X X).hom ≫ Xᘁ ◁ (β_ X X).inv ≫
+        (α_ Xᘁ X X).inv ≫ ε_ X Xᘁ ▷ X) ≫ (λ_ X).hom) ≫ t := by
+      rw [whisker_exchange]
+      monoidal
+    _ = _ := by rw [hc, Category.id_comp, Iso.inv_hom_id, Category.id_comp]
 
 end Braided
 

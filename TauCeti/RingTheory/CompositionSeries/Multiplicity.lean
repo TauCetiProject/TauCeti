@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Length
 public import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 public import TauCeti.RingTheory.CompositionSeries.Basic
+import TauCeti.LinearAlgebra.Quotient.Subquotient
 
 /-!
 # Jordan-Hölder multiplicities of a simple module
@@ -351,13 +352,6 @@ theorem jordanHolderMultiplicity_eq_zero_of_subsingleton [Subsingleton M]
     jordanHolderMultiplicity R M S = 0 :=
   compositionMultiplicity_eq_zero_of_subsingleton _ S
 
-/-- The bottom-to-top subquotient of a module is the module itself. -/
-theorem nonempty_linearEquiv_subquotient_of_eq_bot_of_eq_top {A B : Submodule R M} (hA : A = ⊥)
-    (hB : B = ⊤) : Nonempty ((↥B ⧸ Submodule.comap B.subtype A) ≃ₗ[R] M) := by
-  subst hA hB
-  refine ⟨(Submodule.quotEquivOfEqBot _ ?_).trans Submodule.topEquiv⟩
-  rw [Submodule.comap_bot, Submodule.ker_subtype]
-
 /-- A composition series of a simple module from `⊥` to `⊤` has a single step. -/
 theorem compositionSeries_length_eq_one_of_isSimpleModule [IsSimpleModule R M]
     {s : CompositionSeries (Submodule R M)} (hbot : s.head = ⊥) (htop : s.last = ⊤) :
@@ -380,7 +374,7 @@ theorem isCompositionFactorAt_iff_of_isSimpleModule [IsSimpleModule R M]
   have h1 : s i.succ = ⊤ := by
     rw [← htop']
     exact congrArg s (Fin.ext (by simp only [Fin.val_succ, Fin.val_last]; omega))
-  obtain ⟨g⟩ := nonempty_linearEquiv_subquotient_of_eq_bot_of_eq_top h0 h1
+  let g := Submodule.Subquotient.equivOfEqBotOfEqTop h0 h1
   exact ⟨fun ⟨f⟩ => ⟨g.symm.trans f⟩, fun ⟨f⟩ => ⟨g.trans f⟩⟩
 
 /-- **A simple module contains exactly one copy of itself**, counted along a fixed composition

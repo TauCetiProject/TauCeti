@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Euclidean.Basic
+public import Mathlib.Analysis.InnerProductSpace.Subspace
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.UnitInterval
 
 /-!
@@ -66,6 +66,12 @@ theorem tangentCircle_def (p u q : V) (θ : ℝ) :
     tangentCircle p u q θ =
       ((1 + cos θ) / 2) • p + ((1 - cos θ) / 2) • q + (‖q - p‖ / 2 * sin θ) • u :=
   (rfl)
+
+/-- `TauCeti.tangentCircle` as `p` plus a component along `q - p` and a component along `u`. -/
+theorem tangentCircle_eq_add (p u q : V) (θ : ℝ) :
+    tangentCircle p u q θ = p + ((1 - cos θ) / 2) • (q - p) + (‖q - p‖ / 2 * sin θ) • u := by
+  rw [tangentCircle]
+  module
 
 @[simp]
 theorem tangentCircle_zero (p u q : V) : tangentCircle p u q 0 = p := by
@@ -131,8 +137,7 @@ theorem inner_tangentCircle (hu : ‖u‖ = 1) (hpu : ⟪p, u⟫ = 0) (hqu : ⟪
 theorem tangentCircle_sub_inner_smul (hu : ‖u‖ = 1) (hpu : ⟪p, u⟫ = 0) (hqu : ⟪q, u⟫ = 0)
     (θ : ℝ) :
     tangentCircle p u q θ - ⟪tangentCircle p u q θ, u⟫ • u = p + ((1 - cos θ) / 2) • (q - p) := by
-  rw [inner_tangentCircle hu hpu hqu, tangentCircle]
-  module
+  rw [inner_tangentCircle hu hpu hqu, tangentCircle_eq_add, add_sub_cancel_right]
 
 /-- The circle lies on the unit sphere. -/
 theorem norm_tangentCircle (hp : ‖p‖ = 1) (hu : ‖u‖ = 1) (hpu : ⟪p, u⟫ = 0) (hq : ‖q‖ = 1)
@@ -149,64 +154,57 @@ theorem norm_tangentCircle (hp : ‖p‖ = 1) (hu : ‖u‖ = 1) (hpu : ⟪p, u�
     linear_combination (1 / 4 * sin θ ^ 2) * hpq + (1 / 2 - ⟪p, q⟫ / 2) * sin_sq_add_cos_sq θ
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
 
-/-- The circle passes through `p` only at the angles `2πk`, unless it is the constant loop
-`q = p`. -/
-theorem tangentCircle_eq_self_iff (hu : ‖u‖ = 1) (hpu : ⟪p, u⟫ = 0) (hqu : ⟪q, u⟫ = 0)
-    (θ : ℝ) : tangentCircle p u q θ = p ↔ q = p ∨ cos θ = 1 := by
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · have h' := tangentCircle_sub_inner_smul hu hpu hqu θ
-    rw [h, hpu, zero_smul, sub_zero, left_eq_add, smul_eq_zero, div_eq_zero_iff, sub_eq_zero,
-      sub_eq_zero] at h'
-    rcases h' with (h' | h') | h'
-    · exact Or.inr h'.symm
-    · norm_num at h'
-    · exact Or.inl h'
+/-- When `q - p` is orthogonal to `u`, `tangentCircle p u q` takes the value `p` only at the angles
+`2πk`, unless it is the constant loop `q = p`. -/
+theorem tangentCircle_eq_self_iff (h : ⟪p, u⟫ = ⟪q, u⟫) (θ : ℝ) :
+    tangentCircle p u q θ = p ↔ q = p ∨ cos θ = 1 := by
+  refine ⟨fun h' ↦ ?_, ?_⟩
+  · have hu : ⟪u, q - p⟫ = 0 := by rw [real_inner_comm, inner_sub_left, h, sub_self]
+    rw [tangentCircle_eq_add, add_assoc, add_eq_left] at h'
+    -- The inner product with `q - p` kills the component along `u`.
+    have hc : cos θ = 1 ∨ q = p := by
+      simpa [inner_add_left, real_inner_smul_left, hu, sub_eq_zero, eq_comm (a := (1 : ℝ))]
+        using congrArg (⟪·, q - p⟫) h'
+    exact hc.symm
   · rintro (rfl | h)
     · exact tangentCircle_self _ _ θ
-    · have hs : sin θ = 0 := by nlinarith [sin_sq_add_cos_sq θ]
-      simp [tangentCircle, h, hs]
+    · simp [tangentCircle, h, sin_eq_zero_iff_cos_eq.2 (Or.inl h)]
 
-/-- **The circles are disjoint off `p`.** Two points of these circles that agree and differ from
-`p` lie on the same circle, at angles with the same cosine and sine. -/
-theorem eq_of_tangentCircle_eq (hp : ‖p‖ = 1) (hu : ‖u‖ = 1) (hpu : ⟪p, u⟫ = 0) (hq : ‖q‖ = 1)
-    (hqu : ⟪q, u⟫ = 0) {q' : V} (hq' : ‖q'‖ = 1) (hq'u : ⟪q', u⟫ = 0) {θ θ' : ℝ}
+/-- **The parametrized curves are disjoint off `p`.** Let `u ≠ 0`, and let `q` and `q'` have the
+same component along `u` as `p`. If `tangentCircle p u q θ` and `tangentCircle p u q' θ'` agree and
+differ from `p`, then `q = q'` and the angles have the same cosine and sine. -/
+theorem eq_of_tangentCircle_eq (hu : u ≠ 0) (hq : ⟪p, u⟫ = ⟪q, u⟫) {q' : V}
+    (hq' : ⟪p, u⟫ = ⟪q', u⟫) {θ θ' : ℝ}
     (h : tangentCircle p u q θ = tangentCircle p u q' θ') (hne : tangentCircle p u q θ ≠ p) :
     q = q' ∧ cos θ = cos θ' ∧ sin θ = sin θ' := by
-  have h₁ := tangentCircle_sub_inner_smul hu hpu hqu θ
-  have h₂ := tangentCircle_sub_inner_smul hu hpu hq'u θ'
-  rw [← h, h₁, add_right_inj] at h₂
-  set w := ((1 - cos θ) / 2) • (q - p) with hw
-  have hw0 : w ≠ 0 := by
-    intro h0
-    rw [h0, add_zero] at h₁
-    -- A unit vector whose component orthogonal to `u` is `p` has inner product `‖p‖ ^ 2` with `p`.
-    have hyp := congrArg (⟪·, p⟫) h₁
-    simp only [inner_sub_left, real_inner_smul_left, real_inner_comm p u, hpu, mul_zero,
-      sub_zero] at hyp
-    exact hne (eq_of_norm_le_re_inner_eq_norm_sq (𝕜 := ℝ)
-      (by rw [norm_tangentCircle hp hu hpu hq hqu θ, hp]) (by simpa using hyp))
-  have hb : (1 - cos θ) / 2 ≠ 0 := fun h0 ↦ hw0 (by rw [hw, h0, zero_smul])
-  have hb' : (1 - cos θ') / 2 ≠ 0 := fun h0 ↦ hw0 (by rw [h₂, h0, zero_smul])
-  have hqw : q = p + ((1 - cos θ) / 2)⁻¹ • w := by
-    rw [hw, smul_smul, inv_mul_cancel₀ hb, one_smul, add_sub_cancel]
-  have hq'w : q' = p + ((1 - cos θ') / 2)⁻¹ • w := by
-    rw [h₂, smul_smul, inv_mul_cancel₀ hb', one_smul, add_sub_cancel]
-  -- The line through `p` along `w` meets the unit sphere at one nonzero parameter.
-  have hline (c : ℝ) (hc : c ≠ 0) (hc' : ‖p + c • w‖ = 1) :=
-    ((EuclideanGeometry.dist_smul_vadd_eq_dist p 0 hw0 c).1 (by
-      rw [vadd_eq_add, dist_zero_right, dist_zero_right, add_comm, hc', hp])).resolve_left hc
-  have hab := (hline _ (inv_ne_zero hb) (hqw ▸ hq)).trans
-    (hline _ (inv_ne_zero hb') (hq'w ▸ hq')).symm
-  have hc : cos θ = cos θ' := by
-    have := inv_injective hab
+  obtain ⟨hqp, hc⟩ := not_or.1 ((tangentCircle_eq_self_iff hq θ).not.1 hne)
+  rw [tangentCircle_eq_add, tangentCircle_eq_add, add_assoc, add_assoc, add_right_inj] at h
+  -- The components along `u` agree, hence so do the components orthogonal to `u`.
+  have hs : ‖q - p‖ * sin θ = ‖q' - p‖ * sin θ' := by
+    have := congrArg (⟪·, u⟫) h
+    simp only [inner_add_left, real_inner_smul_left, inner_sub_left, ← hq, ← hq', sub_self,
+      mul_zero, zero_add, mul_eq_mul_right_iff, inner_self_eq_zero, hu, or_false] at this
     linarith
-  have hqq' : q = q' := by rw [hqw, hq'w, hab]
-  refine ⟨hqq', hc, ?_⟩
-  have hs := congrArg (⟪·, u⟫) h
-  simp only [inner_tangentCircle hu hpu hqu, ← hqq'] at hs
-  have hqp0 : q - p ≠ 0 := fun h0 ↦ hw0 (by rw [hw, h0, smul_zero])
-  have hqp : ‖q - p‖ / 2 ≠ 0 := div_ne_zero (norm_ne_zero_iff.2 hqp0) two_ne_zero
-  exact mul_left_cancel₀ hqp hs
+  rw [div_mul_eq_mul_div, div_mul_eq_mul_div, hs, add_left_inj] at h
+  have hn := congrArg norm h
+  rw [norm_smul_of_nonneg (by linarith [cos_le_one θ]),
+    norm_smul_of_nonneg (by linarith [cos_le_one θ'])] at hn
+  have hn0 : (1 - cos θ) / 2 * ‖q - p‖ ≠ 0 :=
+    mul_ne_zero (fun h0 ↦ hc (by linarith)) (norm_ne_zero_iff.2 (sub_ne_zero.2 hqp))
+  -- On a circle of diameter `r` through the origin, the squared distance to the origin is `r` times
+  -- the component along the diameter. So the two components determine `r`, and then the angle and
+  -- the point.
+  have key (r t : ℝ) :
+      ((1 - cos t) / 2 * r) ^ 2 + (r * sin t / 2) ^ 2 = (1 - cos t) / 2 * r * r := by
+    linear_combination r ^ 2 / 4 * sin_sq_add_cos_sq t
+  have hr : ‖q - p‖ = ‖q' - p‖ :=
+    mul_left_cancel₀ hn0 (by rw [← key, hs, hn, key])
+  have hr0 : ‖q' - p‖ ≠ 0 := hr ▸ right_ne_zero_of_mul hn0
+  rw [hr] at hs hn
+  have hcc := mul_right_cancel₀ hr0 hn
+  rw [← hcc] at h
+  exact ⟨sub_left_injective (smul_right_injective V (left_ne_zero_of_mul hn0) h), by linarith,
+    mul_left_cancel₀ hr0 hs⟩
 
 /-- **The circles sweep the sphere.** Every point `y` of the unit sphere lies on the circle through
 `p` tangent to `u` and through some unit vector `q` orthogonal to `u`. -/

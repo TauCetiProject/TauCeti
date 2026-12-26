@@ -72,6 +72,8 @@ free of rank `n²`, which rests on the finiteness and flatness of `[n]`.
   closed subscheme of the ideal sheaf of `E[n]` is `E[n]` over `S`, so it is locally of finite
   presentation over `S` as well
   (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.locallyOfFinitePresentation_ker_torsionι_left`).
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.ker_torsionι_le_of_subschemeι_comp_mulBy`: a closed
+  subscheme of `E` that `[n]` sends to the origin is contained in `E[n]`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isPullback_torsionMap`: the `n`-torsion commutes
   with base change.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.mul_left_torsionMap`: the morphism `E'[n] ⟶ E[n]`
@@ -283,6 +285,17 @@ instance locallyOfFinitePresentation_ker_torsionι_left :
     LocallyOfFinitePresentation ((E.torsionι n).left.ker.subschemeι ≫ E.structureMap) := by
   rw [subschemeι_ker_torsionι_left_structureMap]
   infer_instance
+
+variable {E n} in
+/-- A closed subscheme of `E` that multiplication by `n` sends to the origin is contained in `E[n]`.
+The order on ideal sheaves reverses containment of the associated closed subschemes. -/
+theorem ker_torsionι_le_of_subschemeι_comp_mulBy {I : E.carrier.IdealSheafData}
+    (h : I.subschemeι ≫ (E.mulBy n).left = I.subschemeι ≫ E.structureMap ≫ E.zero) :
+    (E.torsionι n).left.ker ≤ I := by
+  have hker := (torsionLift _ (homMk_subschemeι_comp_mulBy_eq_one_iff.mpr h)).left.le_ker_comp
+    (E.torsionι n).left
+  simpa only [← Over.comp_left, torsionLift_torsionι, Over.homMk_left,
+    Scheme.IdealSheafData.ker_subschemeι] using hker
 
 /-! ### Base change -/
 

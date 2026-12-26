@@ -16,18 +16,26 @@ public import TauCeti.Algebra.CentralSimple.Bimodule
 public import TauCeti.Algebra.Algebra.Opposite
 import TauCeti.RingTheory.Semisimple.EndAlgebra
 public import Mathlib.RingTheory.TensorProduct.Maps
+-- The quaternion algebras `ℍ[K,c₁,c₂,c₃]` occur in the statement of
+-- `TauCeti.QuaternionAlgebra.isSplittingField_iff_nonempty_algHom`.
+public import Mathlib.Algebra.Quaternion
 -- Non-public: none of these appears in the type of an exported declaration. The tower law and the
 -- dimension of an endomorphism algebra, the injective-implies-surjective criterion, the matrix
--- form of an endomorphism algebra and the faithfulness of a module over a simple ring are used
--- only inside proofs, and the complex numbers and the real quaternions only by the worked examples.
+-- form of an endomorphism algebra, the faithfulness of a module over a simple ring and the
+-- classification of modules over a simple algebra are used only inside proofs, and the complex
+-- numbers, the real quaternions and the central simplicity of quaternion symbols only by the worked
+-- examples.
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Central.Quaternion
+import TauCeti.Algebra.Quaternion.CentralSimple
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.RingTheory.Semisimple.DoubleCentralizer
+import TauCeti.RingTheory.Semisimple.SimpleArtinian
 
 /-!
 # Subfields of a central simple algebra, and the ones that split it
@@ -37,13 +45,14 @@ field `L` together with a `K`-algebra homomorphism `f : L →ₐ[K] A`; no injec
 needed, because a ring homomorphism out of a field into a nontrivial ring is automatically
 injective (`RingHom.injective`), so `f` really does exhibit `L` as a subfield of `A`.
 
-This file proves two facts about such an `L`:
+This file proves three facts about such an `L`:
 
 * its degree is bounded by the degree of the algebra,
   `Module.finrank K L ≤ TauCeti.Algebra.deg K A`;
-* when that bound is attained, **`L` splits `A`**: `L ⊗[K] A ≃ₐ[L] M_{deg K A}(L)`.
+* when that bound is attained, **`L` splits `A`**: `L ⊗[K] A ≃ₐ[L] M_{deg K A}(L)`;
+* conversely, **every field of degree `deg K A` that splits `A` is a subfield of `A`**.
 
-Together these say that a subfield of degree `deg K A` is a *maximal* subfield -- nothing bigger
+The first two say that a subfield of degree `deg K A` is a *maximal* subfield -- nothing bigger
 fits -- and that a maximal subfield of that degree is a splitting field. This is the classical
 route to a splitting field that stays inside the algebra, in contrast with the algebraically
 closed extension of `TauCeti/Algebra/CentralSimple/Splitting.lean`, which leaves it.
@@ -70,6 +79,17 @@ gives `n ^ 2 ≤ m ^ 2` and the tower law gives `d * m = n ^ 2`, whence `d ≤ n
 two dimensions agree, so the injection is onto and `L ⊗[K] A` *is* the endomorphism algebra
 `Module.End L (BaseChangeModule f)`, a matrix algebra of size `m = n`.
 
+## From a splitting back to a subfield
+
+Let `L` split `A` and let `[L : K] = n = deg K A`. Through the splitting, `A` acts `L`-linearly on
+`V = L ^ n`, and `V` has dimension `n * n` over `K`, which is the dimension of `A`. Modules over a
+simple algebra are classified by their dimension
+(`IsSimpleRing.nonempty_linearEquiv_of_finrank_eq`), so `V` is isomorphic to the left `A`-module
+`A`. The action of `L` on `V` commutes with the action of `A`, so it is a homomorphism from `L` to
+`End_A(V) ≃ End_A(A) ≃ Aᵐᵒᵖ`. Since `L` is commutative, this is a homomorphism `L →ₐ[K] A`. The
+argument has no restriction on the characteristic, and `A` can be a division algebra, a matrix
+algebra, or neither.
+
 ## Main results
 
 * `TauCeti.BaseChangeModule`: `A` as a module over the scalar extension `L ⊗[K] A`, with the action
@@ -80,6 +100,12 @@ two dimensions agree, so the injection is onto and `L ⊗[K] A` *is* the endomor
 * `TauCeti.BaseChangeModule.algEquivEnd` and `TauCeti.Algebra.isSplittingField_of_finrank_eq_deg`:
   **a subfield of degree `deg K A` splits `A`**, through the identification
   `L ⊗[K] A ≃ₐ[L] Module.End L (BaseChangeModule f)`.
+* `TauCeti.Algebra.IsSplittingField.nonempty_algHom_of_finrank_eq_deg`: **a splitting field of
+  degree `deg K A` embeds in `A`**.
+* `TauCeti.Algebra.isSplittingField_iff_nonempty_algHom`: a field of degree `deg K A` splits `A`
+  exactly when it embeds in `A`.
+* `TauCeti.QuaternionAlgebra.isSplittingField_iff_nonempty_algHom`: a quadratic extension splits a
+  quaternion algebra exactly when it embeds in it.
 * `TauCeti.Algebra.bijective_of_finrank_eq_deg`: a subfield of degree `deg K A` is **maximal**: any
   subfield of `A` receiving it does so by an isomorphism.
 
@@ -108,7 +134,8 @@ it is stated for every finite-dimensional central simple `A`. What a division al
 ## References
 
 See P. Gille, T. Szamuely, *Central Simple Algebras and Galois Cohomology*, Section 2.2, and
-R. S. Pierce, *Associative Algebras*, GTM 88, Chapter 13.
+R. S. Pierce, *Associative Algebras*, GTM 88, Chapter 13. For quadratic subfields of quaternion
+algebras, see J. Voight, *Quaternion Algebras*, GTM 288, 5.4.7.
 -/
 
 public section
@@ -317,6 +344,32 @@ end BaseChangeModule
 
 namespace Algebra
 
+/-- **A splitting field of degree `deg K A` embeds in `A`.** Central simplicity and
+finite-dimensionality of `A` need not be assumed, because they follow from the splitting. -/
+theorem IsSplittingField.nonempty_algHom_of_finrank_eq_deg [Nontrivial A]
+    (h : IsSplittingField K A L) (hL : Module.finrank K L = deg K A) :
+    Nonempty (L →ₐ[K] A) := by
+  have := h.finiteDimensional
+  have : FiniteDimensional K L :=
+    Module.finite_of_finrank_pos (by rw [hL]; exact deg_pos K A)
+  have := h.isSimpleRing
+  obtain ⟨e⟩ := h.nonempty_algEquiv_matrix_deg
+  -- `A` and `L` act on `V = Lⁿ` by commuting `K`-linear maps, where `n = deg K A = [L : K]`.
+  let V := Fin (deg K A) → L
+  let f : A →ₐ[K] Module.End L V := h.nonempty_algHom_end.some
+  let _ : Module A V := Module.compHom V f.toRingHom
+  have := f.isScalarTower_compHom (M := V)
+  have : SMulCommClass L A V := ⟨fun l a v ↦ ((f a).map_smul l v).symm⟩
+  have hdim : Module.finrank K V = Module.finrank K A := by
+    rw [← Module.finrank_mul_finrank K L V, Module.finrank_fin_fun, hL,
+      finrank_eq_sq_of_algEquiv_matrix K A L e, sq]
+  -- So `V` is the regular `A`-module, and `L` maps to `End_A(V) ≃ End_A(A) ≃ Aᵐᵒᵖ`.
+  obtain ⟨φ⟩ := IsSimpleRing.nonempty_linearEquiv_of_finrank_eq (R := A) K hdim
+  let g : L →ₐ[K] Aᵐᵒᵖ :=
+    ((φ.conjAlgEquiv K).trans (AlgEquiv.moduleEndSelf K).symm).toAlgHom.comp
+      (_root_.Algebra.lsmul K A V)
+  exact ⟨(AlgHom.opComm g).comp (AlgEquiv.toOpposite K L).toAlgHom⟩
+
 variable [Algebra.IsCentral K A] [IsSimpleRing A] [FiniteDimensional K A]
 
 /-- A subfield of a central simple algebra has degree at most the degree of the algebra. -/
@@ -339,6 +392,13 @@ theorem isSplittingField_of_finrank_eq_deg (f : L →ₐ[K] A)
     ⟨(BaseChangeModule.algEquivEnd f h).trans
       (endAlgEquivMatrix L (BaseChangeModule f) (BaseChangeModule.finrank_eq_deg f h))⟩
 
+/-- **A field of degree `deg K A` splits the central simple algebra `A` exactly when it embeds in
+`A`.** -/
+theorem isSplittingField_iff_nonempty_algHom (h : Module.finrank K L = deg K A) :
+    IsSplittingField K A L ↔ Nonempty (L →ₐ[K] A) :=
+  ⟨fun hs ↦ hs.nonempty_algHom_of_finrank_eq_deg h,
+    fun ⟨f⟩ ↦ isSplittingField_of_finrank_eq_deg f h⟩
+
 /-- If subfields `L` and `L'` of `A` satisfy `Module.finrank K L = deg K A`, then every
 `K`-algebra homomorphism `L →ₐ[K] L'` is bijective. -/
 theorem bijective_of_finrank_eq_deg {L' : Type*} [Field L'] [Algebra K L']
@@ -355,6 +415,28 @@ theorem bijective_of_finrank_eq_deg {L' : Type*} [Field L'] [Algebra K L']
 end Algebra
 
 end Field
+
+/-! ### Quadratic subfields of quaternion algebras -/
+
+section Quaternion
+
+-- `_root_.` is needed because `TauCeti.Quaternion` is also a namespace, so a bare
+-- `open scoped Quaternion` would open that one and leave the `ℍ[·]` notation out of scope.
+open scoped _root_.Quaternion
+
+variable {K : Type*} [Field K] {L : Type*} [Field L] [Algebra K L] {c₁ c₂ c₃ : K}
+  [Algebra.IsCentral K ℍ[K,c₁,c₂,c₃]] [IsSimpleRing ℍ[K,c₁,c₂,c₃]]
+
+/-- **A quadratic extension splits a quaternion algebra exactly when it embeds in it.** The
+quaternion algebra is assumed central simple, and it can be a division algebra or a matrix algebra.
+For a symbol `ℍ[K,a,b]` with `a` and `b` units and `2` invertible in `K`, instance search finds
+both assumptions in a file that also imports `TauCeti.Algebra.Quaternion.CentralSimple`. -/
+theorem QuaternionAlgebra.isSplittingField_iff_nonempty_algHom (h : Module.finrank K L = 2) :
+    Algebra.IsSplittingField K ℍ[K,c₁,c₂,c₃] L ↔ Nonempty (L →ₐ[K] ℍ[K,c₁,c₂,c₃]) :=
+  Algebra.isSplittingField_iff_nonempty_algHom <| h.trans <| Eq.symm <|
+    Algebra.deg_eq_of_finrank_eq_sq (by rw [_root_.QuaternionAlgebra.finrank_eq_four]; norm_num)
+
+end Quaternion
 
 section RightMultiplication
 
@@ -484,7 +566,7 @@ end FiniteDimensional
 
 end RightMultiplication
 
-/-! ### Worked example: the complex numbers inside the real quaternions -/
+/-! ### Worked examples -/
 
 section Examples
 
@@ -520,6 +602,19 @@ example (L : Type) [Field L] [Algebra ℝ L] (f : L →ₐ[ℝ] ℍ[ℝ]) : Modu
   have h : Algebra.deg ℝ ℍ[ℝ] = 2 :=
     Algebra.deg_eq_of_finrank_eq_sq (by rw [Quaternion.finrank_eq_four]; norm_num)
   exact h ▸ Algebra.finrank_le_deg f
+
+/-- **Quadratic subfields of a quaternion symbol.** Over a field in which `2` is invertible, a
+quadratic extension splits the symbol `ℍ[K,a,b]` exactly when it embeds in it. -/
+example {K : Type*} [Field K] [Invertible (2 : K)] (a b : Kˣ) {L : Type*} [Field L] [Algebra K L]
+    (h : Module.finrank K L = 2) :
+    Algebra.IsSplittingField K ℍ[K,(a : K),(b : K)] L ↔
+      Nonempty (L →ₐ[K] ℍ[K,(a : K),(b : K)]) :=
+  QuaternionAlgebra.isSplittingField_iff_nonempty_algHom h
+
+/-- **The split case.** Every extension splits a matrix algebra over the base field, so `ℂ` embeds
+in the algebra of real `2 × 2` matrices, which is not a division algebra. -/
+example : Nonempty (ℂ →ₐ[ℝ] Matrix (Fin 2) (Fin 2) ℝ) :=
+  (Algebra.isSplittingField_matrix ℝ ℂ 2).nonempty_algHom_of_finrank_eq_deg (by simp)
 
 end Examples
 

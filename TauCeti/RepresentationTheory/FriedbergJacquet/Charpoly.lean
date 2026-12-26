@@ -106,13 +106,10 @@ theorem bijective_of_separable_charpoly_offDiagonalBlock (h : finrank K V₁ = f
     {X : V₂ →ₗ[K] V₁} (hX : (offDiagonalBlock H₁ H₂ X).charpoly.Separable) :
     Function.Bijective X := by
   rw [charpoly_offDiagonalBlock H₁ H₂ h] at hX
-  -- the contraction `r₁(X) = -X X^τ` is invertible, so `X` is surjective
+  -- the contraction `r₁(X) = -X X^τ` is invertible, so `X` is invertible
   have hr : IsUnit (leftContraction H₁ H₂ X) :=
     LinearMap.isUnit_iff_coeff_zero_charpoly_ne_zero.mpr <|
       hX.coeff_zero_ne_zero_of_expand one_lt_two
-  have hsurj : Function.Surjective X := fun v ↦ by
-    obtain ⟨w, hw⟩ := (Module.End.isUnit_iff _).mp hr |>.2 v
-    exact ⟨-signedHermitianHomAdjoint H₂ H₁ X w, by simpa using hw⟩
-  exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank h.symm).mpr hsurj, hsurj⟩
+  exact bijective_of_surjective_leftContraction H₁ H₂ h ((Module.End.isUnit_iff _).mp hr).2
 
 end TauCeti.FriedbergJacquet
