@@ -85,7 +85,6 @@ private theorem exists_evalFiniteOn_eq_sectionValue (hN : 4 ≤ N)
     ∃ f : holomorphicSubalgebra (Set.range (ofQuotient (Γ := (Gamma1 N).map sl2zToPSL2R))),
       ∀ z, evalFiniteOn (Set.mem_range_self (Quotient.mk _ z)) f =
         (complexYOnePoint hN z).sectionValue t := by
-  have : NeZero N := ⟨by omega⟩
   obtain ⟨t, rfl⟩ := (IsClosedImmersion.isAffine_surjective_of_isAffine
     (prod.map (𝟙 (Spec (.of ℂ))) (yOneι.{0} N))).2 t
   have hprod : IsPullback (prod.fst : Spec (.of ℂ) ⨯ Spec (.of (ULift.{0} UniversalTate.Ring)) ⟶ _)
@@ -192,7 +191,7 @@ theorem complexYOneToHolomorphic_baseRingToGlobalSections (hN : 4 ≤ N) (c : �
 
 /-- The pullback to `Y₁(N)_ℂ` of `r ∈ ℤ[A, B][Δ⁻¹]` is sent to `r(a, b)`, for the Tate
 coordinates `a` and `b`. -/
-theorem complexYOneToHolomorphic_snd_yOneι [NeZero N] (hN : 4 ≤ N)
+theorem complexYOneToHolomorphic_snd_yOneι (hN : 4 ≤ N)
     (r : ULift.{0} UniversalTate.Ring) :
     complexYOneToHolomorphic hN ((prod.snd ≫ yOneι N : complexYOne N ⟶ _).appTop
       ((Scheme.ΓSpecIso _).inv r)) = tateCoordinateHom hN r.down := by
@@ -218,7 +217,6 @@ private theorem isFractionRing_complexYOneToMeromorphic (hN : 4 ≤ N) :
     letI := (complexYOneToMeromorphic hN).toAlgebra
     IsFractionRing Γ(complexYOne N, ⊤)
       (MeromorphicFunction ((Gamma1 N).map sl2zToPSL2R).CompactifiedQuotient) := by
-  have : NeZero N := ⟨by omega⟩
   let := (complexYOneToMeromorphic hN).toAlgebra
   refine (IsFractionRing.iff_injective_and_closure_range _ _).2
     ⟨Subtype.val_injective.comp (complexYOneToHolomorphic_injective hN), top_le_iff.1 ?_⟩

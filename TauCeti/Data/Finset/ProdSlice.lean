@@ -25,13 +25,18 @@ the slices add up to the size of the set.
 * `Finset.map_sectR_prodSlice`: with only one first coordinate, a finite set of pairs is recovered
   from its slice.
 * `Finset.sum_card_prodSlice`: the sizes of the slices add up to the size of the set.
+* `Finset.card_prodSlice_image`: a map that is injective on a set of pairs and preserves first
+  coordinates preserves the sizes of the slices.
 
 ## References
 
 * The definition of the slice, its membership criterion and its monotonicity follow
   `EnumerativeCombinatorics.pairSlice` of `EnumerativeCombinatorics/Definitions.lean` and
   `EnumerativeCombinatorics.mem_pairSlice` and `EnumerativeCombinatorics.pairSlice_mono` of
-  `EnumerativeCombinatorics/ExponentialFormula/RPartitionBasic.lean`, by Colin Defant, in the
+  `EnumerativeCombinatorics/ExponentialFormula/RPartitionBasic.lean`, and
+  `Finset.card_prodSlice` and `Finset.card_prodSlice_image` follow
+  `EnumerativeCombinatorics.card_pairSlice` and `EnumerativeCombinatorics.card_pairSlice_image` of
+  `EnumerativeCombinatorics/ExponentialFormula/RPartition.lean`, by Colin Defant, in the
   formalization of Stanley's book by Axiom Math (Apache-2.0),
   <https://github.com/AxiomMath/EnumerativeCombinatorics>, commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`.
@@ -135,5 +140,19 @@ end Lattice
 theorem sum_card_prodSlice [Fintype ι] (B : Finset (ι × α)) : ∑ i, #(B.prodSlice i) = #B := by
   simp only [card_eq_sum_ones]
   exact (sum_finset_product B univ B.prodSlice (by simp) (f := fun _ => 1)).symm
+
+/-- The slice at `i` has as many elements as there are pairs with first coordinate `i`. -/
+theorem card_prodSlice (B : Finset (ι × α)) (i : ι) : #(B.prodSlice i) = #{p ∈ B | p.1 = i} :=
+  card_nbij' (fun x => (i, x)) Prod.snd (by simp [Set.MapsTo]) (by grind [Set.MapsTo])
+    (by simp [Set.LeftInvOn]) (by grind [Set.LeftInvOn])
+
+/-- The image of a finite set of pairs under a map that is injective on it and preserves first
+coordinates has slices of the same sizes. -/
+theorem card_prodSlice_image {β : Type*} [DecidableEq β] {f : ι × α → ι × β}
+    (hf : Set.InjOn f B) (hfst : ∀ p ∈ B, (f p).1 = p.1) (i : ι) :
+    #((B.image f).prodSlice i) = #(B.prodSlice i) := by
+  rw [card_prodSlice, card_prodSlice, filter_image,
+    card_image_of_injOn (hf.mono (coe_subset.2 (filter_subset _ _))),
+    filter_congr fun p hp => by rw [hfst p hp]]
 
 end Finset
