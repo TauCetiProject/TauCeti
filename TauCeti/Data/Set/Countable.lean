@@ -15,6 +15,7 @@ This file collects elementary set-theoretic countability results (with no topolo
 machinery):
 
 * closure of countable-range functions under pointwise binary operations and finite folds/suprema;
+* countable closures of countable sets under maps with countable values;
 * extending a partially injective map to a left inverse into `α ⊕ ℕ` that stays injective on an
   extra countable set;
 * the uncountable pigeonhole principle for sets and countable witness selection for relations on a
@@ -32,6 +33,8 @@ machinery):
   yields a countable-range function.
 * `Finset.countable_range_fold`: the pointwise fold over a finset of countable-range functions has
   countable range; `Finset.countable_range_sup` is the case of `Finset.sup`.
+* `Set.Countable.exists_countable_superset_forall_subset`: a countable set lies in a countable set
+  closed under a map with countable values.
 * `Set.InjOn.exists_injOn_eq_inl`: a map `g : α → β` injective on `T` has a left inverse
   `β → α ⊕ ℕ` on `T`, through `Sum.inl`, that is injective on `g '' T ∪ S` for a given countable
   set `S`.
@@ -94,6 +97,23 @@ theorem Finset.countable_range_sup {κ α : Type*} {Ω : Sort*} [SemilatticeSup 
     (s : Finset κ) {f : κ → Ω → α} (hf : ∀ j ∈ s, (Set.range (f j)).Countable) :
     (Set.range fun ω ↦ s.sup (fun j ↦ f j ω)).Countable :=
   s.countable_range_fold (· ⊔ ·) ⊥ hf
+
+/-! ### Countable closures -/
+
+/-- A countable set lies in a countable set `t` closed under a map `f` with countable values:
+`f a ⊆ t` for every `a ∈ t`. -/
+theorem Set.Countable.exists_countable_superset_forall_subset {α : Type*} {s : Set α}
+    (hs : s.Countable) {f : α → Set α} (hf : ∀ a, (f a).Countable) :
+    ∃ t, s ⊆ t ∧ t.Countable ∧ ∀ a ∈ t, f a ⊆ t := by
+  let T : ℕ → Set α := fun n ↦ Nat.rec s (fun _ u ↦ u ∪ ⋃ a ∈ u, f a) n
+  have hT (n : ℕ) : T (n + 1) = T n ∪ ⋃ a ∈ T n, f a := rfl
+  refine ⟨⋃ n, T n, Set.subset_iUnion T 0, Set.countable_iUnion fun n ↦ ?_, fun a ha ↦ ?_⟩
+  · induction n with
+    | zero => exact hs
+    | succ n ih => rw [hT]; exact ih.union (ih.biUnion fun a _ ↦ hf a)
+  · obtain ⟨n, hn⟩ := Set.mem_iUnion.1 ha
+    refine (Set.subset_biUnion_of_mem hn).trans ?_
+    exact Set.subset_union_right.trans ((hT n).ge.trans (Set.subset_iUnion T (n + 1)))
 
 /-! ### Extending injective maps over a countable set -/
 
