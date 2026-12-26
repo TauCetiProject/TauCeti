@@ -110,7 +110,7 @@ variable [NormedAddCommGroup F] [NormedSpace 𝕜 F] [∀ b, TopologicalSpace (E
   [VectorBundle 𝕜 F E]
 
 /-- A continuous isomorphism from a line bundle carries a section to one with the same divisor. -/
-theorem sameDivisor_apply (hF : Module.finrank 𝕜 F = 1) {Φ : ∀ b, E b ≃ₗ[𝕜] E' b}
+theorem sameDivisor_linearEquiv_comp (hF : Module.finrank 𝕜 F = 1) {Φ : ∀ b, E b ≃ₗ[𝕜] E' b}
     (hΦ : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj (Φ v.proj v.snd))
     (s : ∀ b, E b) : SameDivisor 𝕜 F F' s fun b ↦ Φ b (s b) := fun b₀ ↦ by
   have := Module.nontrivial_of_finrank_pos (R := 𝕜) (hF ▸ one_pos)
@@ -124,7 +124,7 @@ namespace SameDivisor
 
 /-- Every section of a line bundle has the same divisor as itself. -/
 theorem refl (hF : Module.finrank 𝕜 F = 1) (s : ∀ b, E b) : SameDivisor 𝕜 F F s s :=
-  sameDivisor_apply hF (Φ := fun b ↦ .refl 𝕜 (E b)) continuous_id s
+  sameDivisor_linearEquiv_comp hF (Φ := fun b ↦ .refl 𝕜 (E b)) continuous_id s
 
 end SameDivisor
 
@@ -249,7 +249,7 @@ theorem sameDivisor_iff_exists_continuousLinearEquiv (hF : Module.finrank 𝕜 F
       (Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj (Φ v.proj v.snd)) ∧
       ∀ b, Φ b (s b) = s' b := by
   refine ⟨fun h ↦ ?_, fun ⟨Φ, hΦ, hs'⟩ ↦ funext hs' ▸
-    sameDivisor_apply hF (Φ := fun b ↦ (Φ b).toLinearEquiv) hΦ s⟩
+    sameDivisor_linearEquiv_comp hF (Φ := fun b ↦ (Φ b).toLinearEquiv) hΦ s⟩
   obtain ⟨Φ, hΦ, -, hs'⟩ := h.exists_continuousLinearEquiv hF hF' hs
   exact ⟨Φ, hΦ, hs'⟩
 
