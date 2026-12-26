@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Order.Filter.AtTopBot.Archimedean
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Normed.Lp.Basic
@@ -74,7 +76,9 @@ isometric equivalence `LinearIsometryEquiv.lpCongrLeft` between `ℓᵖ(ι, G)` 
 Reading a sequence `b ∈ ℓᵖ(ℤ)` along `k ↦ -k` and weighting it by `2^{(e - s) (-k)}` gives a
 summable series over `k : ℕ` when `s < e`, or `s = e` and `p ≤ 1`
 (`Memℓp.summable_two_rpow_mul_neg`). This is the summability of the low-frequency
-Littlewood–Paley blocks below the critical regularity.
+Littlewood–Paley blocks below the critical regularity. The weighted sequence `2^{(e - s) j} bⱼ`
+tends to `0` as `j → -∞` when `s < e`, or `s = e` and `p < ∞`
+(`Memℓp.tendsto_two_rpow_mul_atBot`).
 -/
 
 public section
@@ -692,6 +696,22 @@ theorem coe_lpCongrLeft (e : α ≃ β) :
 end LinearIsometryEquiv
 
 end Equiv
+
+open Filter Topology in
+/-- **Weighted decay towards `-∞`.** Let `bⱼ`, `j ∈ ℤ`, be a real sequence in `ℓᵖ`. If `s < e`, or
+`s = e` and `p < ∞`, then `2^{(e - s) j} bⱼ → 0` as `j → -∞`: the weights tend to `0` when `s < e`,
+and otherwise `b` itself does. -/
+theorem Memℓp.tendsto_two_rpow_mul_atBot {b : ℤ → ℝ} (hb : Memℓp b p) {s e : ℝ}
+    (hs : s < e ∨ (s = e ∧ p ≠ ∞)) :
+    Tendsto (fun j : ℤ ↦ (2 : ℝ) ^ ((e - s) * j) * b j) atBot (𝓝 0) := by
+  rcases hs with hs | ⟨rfl, hp⟩
+  · -- The weights tend to `0` and the sequence is bounded.
+    obtain ⟨M, hM⟩ := memℓp_infty_iff.1 (hb.of_exponent_ge le_top)
+    refine Tendsto.zero_mul_isBoundedUnder_le ?_ (isBoundedUnder_of ⟨M, fun j ↦ hM ⟨j, rfl⟩⟩)
+    exact (tendsto_rpow_atBot_of_base_gt_one 2 one_lt_two).comp
+      (Tendsto.const_mul_atBot (sub_pos.2 hs) (tendsto_intCast_atBot_iff.2 tendsto_id))
+  · simpa using tendsto_zero_iff_norm_tendsto_zero.2
+      ((hb.tendsto_norm_cofinite_zero hp).mono_left (Int.cofinite_eq ▸ le_sup_left))
 
 /-- **Weighted summability over the nonpositive integers.** Let `bⱼ`, `j ∈ ℤ`, be a real
 sequence in `ℓᵖ`. If `s < e`, or `s = e` and `p ≤ 1`, then `2^{(e - s) j} bⱼ` is summable over the
