@@ -53,7 +53,11 @@ the moduli is locally uniform.
 
 * `TauCeti.tendsto_abs_atTop_of_tendsto_norm_charFun_pow`,
   `TauCeti.isRegularlyVarying_abs_of_tendsto_norm_charFun_pow`: the results for a real sequence `a`
-  with convergent moduli.
+  with convergent moduli, where `ν` is not a point mass, respectively is stable with index `α`.
+* `TauCeti.tendsto_abs_atTop_of_tendsto_norm_charFun_pow_of_ne_zero`: `|a n| → ∞` for any `ν`, if
+  `μ` is not a point mass and `a n ≠ 0` for large `n`.
+* `TauCeti.not_isDegenerate_of_tendsto_norm_charFun_pow`: if `ν` is not a point mass, neither is
+  `μ`.
 * `ProbabilityTheory.iIndepFun.tendsto_norming_atTop`: `a n → ∞` when `ν` is not a point mass.
 * `ProbabilityTheory.iIndepFun.isRegularlyVarying_norming`: `x ↦ a ⌈x⌉₊` is regularly varying with
   index `1 / α`.
@@ -122,24 +126,40 @@ private theorem eventually_norm_charFun_eq_one [IsProbabilityMeasure μ] [IsProb
   rw [Measure.charFun_map_smul_sub_prod_iidSumLaw, smul_eq_mul, inv_mul_eq_div,
     mul_div_cancel_right₀ v hj]
 
+/-- If `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` for every `t`, where `μ` is a probability law
+that is not a point mass and `a n ≠ 0` for large `n`, then `|a n| → ∞`. The limit `ν` may be a point
+mass. -/
+theorem tendsto_abs_atTop_of_tendsto_norm_charFun_pow_of_ne_zero [IsProbabilityMeasure μ]
+    (hμ : ¬ IsDegenerate μ) (ha : ∀ᶠ n in atTop, a n ≠ 0)
+    (h : ∀ t, Tendsto (fun n ↦ ‖charFun μ (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖)) :
+    Tendsto (fun n ↦ |a n|) atTop atTop := by
+  have : IsProbabilityMeasure ν :=
+    ν.norm_charFun_zero_eq_one_iff.1 (tendsto_nhds_unique (h 0) (by simp))
+  by_contra hcon
+  exact hμ (isDegenerate_of_frequently_norm_charFun_eq_one μ
+    ((eventually_norm_charFun_eq_one h ha hcon).filter_mono nhdsWithin_le_nhds).frequently)
+
+/-- If `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` for every `t`, where `ν` is not a point mass,
+then `μ` is not a point mass. -/
+theorem not_isDegenerate_of_tendsto_norm_charFun_pow (hν : ¬ IsDegenerate ν)
+    (h : ∀ t, Tendsto (fun n ↦ ‖charFun μ (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖)) :
+    ¬ IsDegenerate μ := fun hdeg ↦
+  hν <| isDegenerate_of_forall_norm_charFun_eq_one ν fun t ↦
+    tendsto_nhds_unique (h t) (by simp [hdeg.norm_charFun_eq_one])
+
 /-- If `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` for every `t`, where `μ` is a probability law and
 `ν` is not a point mass, then `|a n| → ∞`. -/
 theorem tendsto_abs_atTop_of_tendsto_norm_charFun_pow [IsProbabilityMeasure μ]
     (hν : ¬ IsDegenerate ν)
     (h : ∀ t, Tendsto (fun n ↦ ‖charFun μ (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖)) :
     Tendsto (fun n ↦ |a n|) atTop atTop := by
-  have : IsProbabilityMeasure ν :=
-    ν.norm_charFun_zero_eq_one_iff.1 (tendsto_nhds_unique (h 0) (by simp))
   obtain ⟨t₁, ht₁⟩ : ∃ t, ‖charFun ν t‖ ≠ 1 := by
     by_contra! H
     exact hν (isDegenerate_of_forall_norm_charFun_eq_one ν H)
   -- `a n ≠ 0` for large `n`, as `‖φ (t₁ / a n)‖ ^ n = 1` when `a n = 0`.
-  have ha0 : ∀ᶠ n in atTop, a n ≠ 0 :=
-    ((h t₁).eventually_ne ht₁).mono fun n hn h0 ↦ hn (by simp [h0])
-  by_contra hcon
-  have hdeg := isDegenerate_of_frequently_norm_charFun_eq_one μ
-    ((eventually_norm_charFun_eq_one h ha0 hcon).filter_mono nhdsWithin_le_nhds).frequently
-  exact ht₁ (tendsto_nhds_unique (h t₁) (by simp [hdeg.norm_charFun_eq_one]))
+  exact tendsto_abs_atTop_of_tendsto_norm_charFun_pow_of_ne_zero
+    (not_isDegenerate_of_tendsto_norm_charFun_pow hν h)
+    (((h t₁).eventually_ne ht₁).mono fun n hn h0 ↦ hn (by simp [h0])) h
 
 /-- If `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` for every `t`, where `μ` is a probability law and
 `ν` is stable with index `α`, then
