@@ -10,13 +10,13 @@ public import TauCeti.GroupTheory.CrossedCocycle.Coaction
 /-!
 # Restriction of crossed cocycles on coordinate rings
 
-Let a monoid `Q` act on a group functor `N` on commutative `k`-algebras, let `Δ` and `Δ'` be
-monoids over `Q`, and let `f : Δ → Δ'` be a map. The statements on the gauge action ask that `f`
-commutes with the maps to `Q`. Suppose that `Spec A` and `Spec A'` represent the crossed cocycles
-of `Δ` and of `Δ'` with values in `N`. A homomorphism `t : A → A'` corresponds to a morphism
-`Spec A' → Spec A`. This file treats the homomorphism `t` that corresponds to the restriction of
-crossed cocycles along `f`. The hypothesis on `t` is that it classifies the restriction of the
-universal crossed cocycle of `Δ'`.
+Let `Δ` and `Δ'` be monoids that act on a group functor `N` on commutative `k`-algebras, and let
+`f : Δ → Δ'` be a map. For the statements on the gauge action, both actions come from an action of
+a monoid `Q` on `N`, and `f` commutes with the maps to `Q`. Suppose that `Spec A` and `Spec A'`
+represent the crossed cocycles of `Δ` and of `Δ'` with values in `N`. A homomorphism `t : A → A'`
+corresponds to a morphism `Spec A' → Spec A`. This file treats the homomorphism `t` that
+corresponds to the restriction of crossed cocycles along `f`. The hypothesis on `t` is that it
+classifies the restriction of the universal crossed cocycle of `Δ'`.
 
 If `f` is surjective and `N` preserves injective maps, then `t` is surjective. So the crossed
 cocycles of `Δ'` form a closed subscheme of the crossed cocycles of `Δ`. The restriction also
@@ -45,20 +45,23 @@ namespace TauCeti.crossedCocycleFunctor
 
 open ComoduleAlgebra
 
-variable {k : Type u} [CommRing k] {Q : Type v} [Monoid Q] (N : CommAlgCat.{a} k ⥤ GrpCat.{a})
-  (φ : ∀ R, Q →* MulAut (N.obj R))
-  (hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (f : R ⟶ T) (q : Q) (n : N.obj R),
-    N.map f (φ R q n) = φ T q (N.map f n))
-  {Δ : Type w} [Monoid Δ] {Δ' : Type w'} [Monoid Δ'] {η : Δ →* Q} {η' : Δ' →* Q}
-  {A A' : CommAlgCat.{a} k}
-  (e : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η)
-    fun _ _ f δ n ↦ hφ f (η δ) n).CorepresentableBy A)
-  (e' : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η')
-    fun _ _ f δ n ↦ hφ f (η' δ) n).CorepresentableBy A')
+variable {k : Type u} [CommRing k] (N : CommAlgCat.{a} k ⥤ GrpCat.{a})
+  {Δ : Type w} [Monoid Δ] {Δ' : Type w'} [Monoid Δ']
 
-variable {f : Δ → Δ'} {t : A ⟶ A'}
-  (ht : ∀ δ, DFunLike.coe (F := CrossedCocycle ((φ A').comp η)) (e.homEquiv t) δ =
-    DFunLike.coe (F := CrossedCocycle ((φ A').comp η')) (e'.homEquiv (𝟙 A')) (f δ))
+section Surjective
+
+variable (ψ : ∀ R, Δ →* MulAut (N.obj R))
+  (hψ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (f : R ⟶ T) (δ : Δ) (n : N.obj R),
+    N.map f (ψ R δ n) = ψ T δ (N.map f n))
+  (ψ' : ∀ R, Δ' →* MulAut (N.obj R))
+  (hψ' : ∀ ⦃R T : CommAlgCat.{a} k⦄ (f : R ⟶ T) (δ : Δ') (n : N.obj R),
+    N.map f (ψ' R δ n) = ψ' T δ (N.map f n))
+  {A A' : CommAlgCat.{a} k}
+  (e : (crossedCocycleFunctor N ψ hψ).CorepresentableBy A)
+  (e' : (crossedCocycleFunctor N ψ' hψ').CorepresentableBy A')
+  {f : Δ → Δ'} {t : A ⟶ A'}
+  (ht : ∀ δ, DFunLike.coe (F := CrossedCocycle (ψ A')) (e.homEquiv t) δ =
+    DFunLike.coe (F := CrossedCocycle (ψ' A')) (e'.homEquiv (𝟙 A')) (f δ))
 
 include ht
 
@@ -77,27 +80,44 @@ theorem surjective_of_homEquiv_apply_eq
   let r : A ⟶ B := CommAlgCat.ofHom t.hom.rangeRestrict
   have hri : r ≫ i = t := CommAlgCat.hom_ext (AlgHom.val_comp_rangeRestrict t.hom)
   have hi : Function.Injective (N.map i) := hN i Subtype.val_injective
-  let d : CrossedCocycle ((φ A').comp η') := e'.homEquiv (𝟙 A')
-  let b : CrossedCocycle ((φ B).comp η) := e.homEquiv r
+  let d : CrossedCocycle (ψ' A') := e'.homEquiv (𝟙 A')
+  let b : CrossedCocycle (ψ B) := e.homEquiv r
   have hb (δ : Δ) : N.map i (b δ) = d (f δ) := by
     refine (homEquiv_comp_apply _ _ _ e r i δ).symm.trans ?_
     rw [hri]
     exact ht δ
   choose s hs using hf
   have hbs (γ : Δ') : N.map i (b (s γ)) = d γ := (hb _).trans (congrArg d (hs γ))
-  let c : CrossedCocycle ((φ B).comp η') :=
+  let c : CrossedCocycle (ψ' B) :=
     { toFun γ := b (s γ)
       map_mul' γ δ := hi <| by
-        rw [hbs, d.apply_mul, map_mul, hbs, MonoidHom.comp_apply, MonoidHom.comp_apply, hφ, hbs] }
+        rw [hbs, d.apply_mul, map_mul, hbs, hψ', hbs] }
   let p : A' ⟶ B := (e'.homEquiv (Y := B)).symm c
   have hp : p ≫ i = 𝟙 A' := e'.homEquiv.injective <| CrossedCocycle.ext fun γ ↦ by
     refine (homEquiv_comp_apply _ _ _ e' p i γ).trans ?_
-    refine (congrArg (fun c : CrossedCocycle ((φ B).comp η') ↦ N.map i (c γ))
+    refine (congrArg (fun c : CrossedCocycle (ψ' B) ↦ N.map i (c γ))
       ((e'.homEquiv (Y := B)).apply_symm_apply c)).trans ?_
     exact hbs γ
   intro x
   obtain ⟨y, hy⟩ := (p.hom x).property
   exact ⟨y, hy.trans (congrArg (fun q : A' ⟶ A' ↦ q.hom x) hp)⟩
+
+end Surjective
+
+variable {Q : Type v} [Monoid Q] (φ : ∀ R, Q →* MulAut (N.obj R))
+  (hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (f : R ⟶ T) (q : Q) (n : N.obj R),
+    N.map f (φ R q n) = φ T q (N.map f n))
+  {η : Δ →* Q} {η' : Δ' →* Q} {A A' : CommAlgCat.{a} k}
+  (e : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η)
+    fun _ _ f δ n ↦ hφ f (η δ) n).CorepresentableBy A)
+  (e' : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η')
+    fun _ _ f δ n ↦ hφ f (η' δ) n).CorepresentableBy A')
+
+variable {f : Δ → Δ'} {t : A ⟶ A'}
+  (ht : ∀ δ, DFunLike.coe (F := CrossedCocycle ((φ A').comp η)) (e.homEquiv t) δ =
+    DFunLike.coe (F := CrossedCocycle ((φ A').comp η')) (e'.homEquiv (𝟙 A')) (f δ))
+
+include ht
 
 variable {H : Type a} [CommRing H] [_root_.HopfAlgebra k H]
   (ν : HopfAlgebra.pointsFunctor (R := k) (H := H) ⟶ N) (h : ∀ δ, η' (f δ) = η δ)
