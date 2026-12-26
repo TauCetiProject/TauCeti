@@ -25,6 +25,8 @@ The direction matters here. For `C • W = W'` the isogeny goes from `W` to `W'`
 Consequently an isomorphism of pointed Weierstrass curves is realised by an isogeny of degree one
 carrying one marked point to the other
 (`TauCeti.PointedWeierstrassCurve.exists_degree_eq_one_and_pointMap_eq_of_smul_eq`).
+Conversely, a single change of variables realizes a degree-one isogeny on all points
+(`TauCeti.PointedWeierstrassCurve.exists_smul_eq_of_degree_eq_one`).
 
 ## References
 
@@ -90,13 +92,14 @@ theorem exists_degree_eq_one_and_pointMap_eq_of_smul_eq {F : Type*} [Field F] [D
 to its image. -/
 theorem exists_smul_eq_of_degree_eq_one {F : Type*} [Field F] [DecidableEq F]
     {V W : WeierstrassCurve F} [V.IsElliptic] [W.IsElliptic]
-    {α : Isogeny V.toAffine W.toAffine} (hα : α.degree = 1) (Q : V.toAffine.Point) :
-    ∃ C : VariableChange F, C • (⟨V, Q⟩ : PointedWeierstrassCurve F) =
-      ⟨W, (Hom.ofIsogeny α).pointMap Q⟩ := by
+    {α : Isogeny V.toAffine W.toAffine} (hα : α.degree = 1) :
+    ∃ C : VariableChange F, ∀ Q : V.toAffine.Point,
+      C • (⟨V, Q⟩ : PointedWeierstrassCurve F) =
+        ⟨W, (Hom.ofIsogeny α).pointMap Q⟩ := by
   obtain ⟨C, (h : C • V = W), rfl⟩ := exists_variableChangeIsogeny_eq_of_degree_eq_one α hα
   clear hα
   subst h
-  refine ⟨C, ?_⟩
+  refine ⟨C, fun Q ↦ ?_⟩
   rw [smul_mk, VariableChange.pointMap_ofIsogeny_variableChangeIsogeny, AddEquiv.cast_apply,
     cast_eq, Point.coe_addEquivVariableChange_symm]
 

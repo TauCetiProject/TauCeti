@@ -67,6 +67,11 @@ theorem pointMap_ofIsogeny_quotientIsogeny (P : z.periodPair.weierstrassCurve.to
     (Hom.ofIsogeny (z.quotientIsogeny N)).pointMap P = z.quotientPointHom N P := by
   rw [← Hom.pointMapHom_apply, pointMapHom_ofIsogeny_quotientIsogeny]
 
+/-- The kernel of the quotient isogeny is cyclic, generated on complex points by `1 / N`. -/
+theorem isAddCyclic_ker_quotientIsogeny : IsAddCyclic (z.quotientIsogeny N).ker := by
+  rw [isAddCyclic_ker_iff, pointMapHom_ofIsogeny_quotientIsogeny, ker_quotientPointHom]
+  infer_instance
+
 /-- The degree of the quotient by the marked point is the level. -/
 @[simp]
 theorem degree_quotientIsogeny : (z.quotientIsogeny N).degree = N := by

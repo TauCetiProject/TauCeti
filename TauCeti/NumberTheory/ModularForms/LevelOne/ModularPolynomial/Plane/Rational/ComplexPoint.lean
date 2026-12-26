@@ -9,8 +9,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Velu.Isogeny
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Fricke.Marking
 public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Plane.Rational.AnalyticNormalization
 import Mathlib.Algebra.Algebra.Hom.Rat
+import TauCeti.Analysis.Complex.Fuchsian.Compactification.FunctionField
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma0.Moduli
-import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.CyclicIsogeny
 
 /-!
 # Complex points of the rational modular plane normalization
@@ -46,8 +46,8 @@ zero of `Φ_n` is of the form `(j(τ), j(nτ))`.
   every complex point of the plane curve is the image of the point at some `τ`.
 * `TauCeti.ModularForm.existsUnique_rationalModularPolynomialNormalizationPoint`: a complex elliptic
   curve with a cyclic subgroup of order `n` determines exactly one point of the normalization.
-* `TauCeti.ModularForm.rationalModularFunctionsEval_regularCoordinates_mk_of_ker_comp_eq`: the
-  coordinates of this point are `j(W)` and `j(W / C)`.
+* `rationalModularFunctionsEval_rationalModularPolynomialRegularCoordinates_mk_of_ker_comp_eq`:
+  the coordinates of this point are `j(W)` and `j(W / C)`.
 
 ## References
 
@@ -75,11 +75,10 @@ local notation "η" => Scheme.fromSpecStalk P (genericPoint P)
 no pole on the upper half-plane. -/
 def rationalModularFunctionsEval (τ : ℍ) :
     rationalModularFunctionsRegularOnUpperHalfPlane n →+* ℂ :=
-  (MeromorphicFunction.evalFiniteOn (Set.mem_range_self τ)).toRingHom.comp <|
+  (MeromorphicFunction.evalFiniteOn (Set.mem_range_self (Quotient.mk _ τ))).toRingHom.comp <|
     (rationalModularFunctionsRegularOnUpperHalfPlane n).subtype.codRestrict
-      (MeromorphicFunction.holomorphicSubalgebra
-        (Set.range fun τ : ℍ ↦ ofQuotient (Γ := Γ₀) (Quotient.mk _ τ))) fun f ↦
-      MeromorphicFunction.mem_holomorphicSubalgebra.mpr <| Set.forall_mem_range.mpr
+      (MeromorphicFunction.holomorphicSubalgebra (Set.range ofQuotient)) fun f ↦
+      mem_holomorphicSubalgebra_range_ofQuotient_iff.mpr
         ((mem_rationalModularFunctionsRegularOnUpperHalfPlane n f).mp f.property).2
 
 /-- The value at `τ`, as a point of the Riemann sphere, is the value at the orbit of `τ`. -/
@@ -105,7 +104,8 @@ theorem rationalModularFunctionsEval_smul {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0
 
 /-- At `τ` the two plane coordinates take the values `j(τ)` and `j(nτ)`. -/
 @[simp]
-theorem rationalModularFunctionsEval_regularCoordinates_mk (τ : ℍ) (p : ℚ[X][Y]) :
+theorem rationalModularFunctionsEval_rationalModularPolynomialRegularCoordinates_mk
+    (τ : ℍ) (p : ℚ[X][Y]) :
     rationalModularFunctionsEval n τ (rationalModularPolynomialRegularCoordinates n
         (Ideal.Quotient.mk (modularPolynomialPlaneIdeal n ℚ) p)) =
       aevalAeval (R := ℚ) (j τ) (j (TauCeti.scaleGL n • τ)) p := by
@@ -120,9 +120,25 @@ def rationalModularPolynomialNormalizationPoint (τ : ℍ) :
   Spec.map (CommRingCat.ofHom (rationalModularFunctionsEval n τ)) ≫
     (rationalModularPolynomialOverNormalizationIso n).inv.left
 
+/-- In the spectrum of regular modular functions the point at `τ` is evaluation at `τ`. -/
+@[reassoc (attr := simp)]
+theorem rationalModularPolynomialNormalizationPoint_hom_left (τ : ℍ) :
+    rationalModularPolynomialNormalizationPoint n τ ≫
+        (rationalModularPolynomialOverNormalizationIso n).hom.left =
+      Spec.map (CommRingCat.ofHom (rationalModularFunctionsEval n τ)) := by
+  rw [rationalModularPolynomialNormalizationPoint, Category.assoc, Over.inv_left_hom_left]
+  exact Category.comp_id _
+
+/-- The point of the normalization depends only on the `Γ₀(n)`-orbit of `τ`. -/
+theorem rationalModularPolynomialNormalizationPoint_smul {γ : SL(2, ℤ)}
+    (hγ : γ ∈ Gamma0 n) (τ : ℍ) :
+    rationalModularPolynomialNormalizationPoint n (γ • τ) =
+      rationalModularPolynomialNormalizationPoint n τ := by
+  simp only [rationalModularPolynomialNormalizationPoint, rationalModularFunctionsEval_smul n hγ]
+
 /-- The image in the plane curve of the point at `τ` evaluates the two plane coordinates at `τ`,
 with values `j(τ)` and `j(nτ)` by
-`TauCeti.ModularForm.rationalModularFunctionsEval_regularCoordinates_mk`. -/
+`rationalModularFunctionsEval_rationalModularPolynomialRegularCoordinates_mk`. -/
 @[reassoc (attr := simp)]
 theorem rationalModularPolynomialNormalizationPoint_fromNormalization (τ : ℍ) :
     rationalModularPolynomialNormalizationPoint n τ ≫ (η).fromNormalization =
@@ -148,16 +164,18 @@ theorem exists_rationalModularPolynomialNormalizationPoint_fromNormalization_eq
   rw [rationalModularPolynomialNormalizationPoint_fromNormalization]
   congr 1
   refine CommRingCat.hom_ext <| RingHom.ext <| Ideal.Quotient.mk_surjective.forall.mpr fun q ↦ ?_
-  rw [CommRingCat.hom_ofHom, RingHom.comp_apply, rationalModularFunctionsEval_regularCoordinates_mk,
+  rw [CommRingCat.hom_ofHom, RingHom.comp_apply,
+    rationalModularFunctionsEval_rationalModularPolynomialRegularCoordinates_mk,
     hx, hy, ← aevalAevalZeroEquiv_apply_mk, hp]
-  rfl
+  exact RingHom.toRatAlgHom_apply _ _
 
 variable {W : WeierstrassCurve ℂ} [W.IsElliptic]
 
 /-- **The coordinates of the point of a cyclic pair**: if an isogeny of degree one carries `(W, C)`
 to the curve `E_τ` with its cyclic subgroup generated by the point of `1 / n`, then the two plane
 coordinates take the values `j(W)` and `j(W / C)` at `τ`. -/
-theorem rationalModularFunctionsEval_regularCoordinates_mk_of_ker_comp_eq {τ : ℍ}
+theorem rationalModularFunctionsEval_rationalModularPolynomialRegularCoordinates_mk_of_ker_comp_eq
+    {τ : ℍ}
     {β : Isogeny W.toAffine τ.periodPair.weierstrassCurve.toAffine} (hβ : β.degree = 1)
     {C : AddSubgroup (W⁄ℂ).toAffine.Point} [Finite C]
     (hC : ((τ.quotientIsogeny n).comp β).ker = C) (p : ℚ[X][Y]) :
@@ -171,14 +189,14 @@ theorem rationalModularFunctionsEval_regularCoordinates_mk_of_ker_comp_eq {τ : 
     rw [← weierstrassCurve_j_quotientPeriodPair]
     exact j_eq_of_ker_eq (φ := veluIsogeny W.toAffine C) (ψ := (τ.quotientIsogeny n).comp β)
       (card_ker_eq_degree _) (card_ker_eq_degree _) ((ker_veluIsogeny _ _).trans hC.symm)
-  rw [rationalModularFunctionsEval_regularCoordinates_mk, h₁, h₂]
+  rw [rationalModularFunctionsEval_rationalModularPolynomialRegularCoordinates_mk, h₁, h₂]
 
 /-- **A cyclic pair determines one point of the normalization**: let `W` be a complex elliptic curve
 and `C` a cyclic subgroup of order `n`. Then `(W, C)` is isomorphic to the curve `E_τ` with its
 subgroup generated by the point of `1 / n` for some `τ`, and the complex point of the normalization
 at `τ` does not depend on the choice of `τ`. Its plane coordinates are `j(W)` and `j(W / C)`, by
 `TauCeti.ModularForm.rationalModularPolynomialNormalizationPoint_fromNormalization` and
-`TauCeti.ModularForm.rationalModularFunctionsEval_regularCoordinates_mk_of_ker_comp_eq`. -/
+`rationalModularFunctionsEval_rationalModularPolynomialRegularCoordinates_mk_of_ker_comp_eq`. -/
 theorem existsUnique_rationalModularPolynomialNormalizationPoint
     (C : AddSubgroup (W⁄ℂ).toAffine.Point) [IsAddCyclic C] (hC : Nat.card C = n) :
     ∃! g : Spec (.of ℂ) ⟶ (η).normalization,
@@ -187,9 +205,8 @@ theorem existsUnique_rationalModularPolynomialNormalizationPoint
           rationalModularPolynomialNormalizationPoint n τ = g := by
   obtain ⟨τ, β, hβ, h⟩ := exists_ker_quotientIsogeny_comp_eq C hC
   refine ⟨_, ⟨τ, β, hβ, h, rfl⟩, ?_⟩
-  rintro _ ⟨τ', β', hβ', h', rfl⟩
-  obtain ⟨γ, hγ, rfl⟩ := exists_mem_Gamma0_smul_eq_of_ker_comp_eq hβ' hβ (h'.trans h.symm)
-  rw [rationalModularPolynomialNormalizationPoint, rationalModularPolynomialNormalizationPoint,
-    rationalModularFunctionsEval_smul n hγ]
+  rintro _ ⟨τ', β', _, h', rfl⟩
+  obtain ⟨γ, hγ, rfl⟩ := exists_mem_Gamma0_smul_eq_of_ker_comp_eq hβ (h.trans h'.symm)
+  exact rationalModularPolynomialNormalizationPoint_smul n hγ τ
 
 end TauCeti.ModularForm
