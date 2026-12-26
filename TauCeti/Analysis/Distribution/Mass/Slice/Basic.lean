@@ -65,6 +65,8 @@ of a normal current by a Lipschitz function is normal.
 * `Distribution.measurable_slice_apply`: slices depend measurably on the level, and on a parameter
   on which the current depends measurably; `Distribution.measurable_slice_apply_level` is the case
   of a fixed current.
+* `Distribution.measurable_mass_slice`: the mass of the slices of a fixed current is measurable in
+  the level.
 * `Distribution.exists_norm_slice_apply_le`: a bound for `⟨T, u, t⟩(φ)` independent of `u` and `t`.
 * `Distribution.dsupport_slice_subset`: `spt ⟨T, u, t⟩ ⊆ spt T ∩ u⁻¹{t}`, and
   `Distribution.dsupport_slice_subset_dsupport`: `spt ⟨T, u, t⟩ ⊆ spt T` for arbitrary `T` and `u`.
@@ -217,6 +219,14 @@ theorem measurable_slice_apply_level [SecondCountableTopology F]
   have h : Measurable fun p : Unit × ℝ ↦ slice T u p.2 φ :=
     measurable_slice_apply (T := fun _ ↦ T) (fun _ ↦ measurable_const) u φ
   exact Measurable.of_uncurry_left (f := fun (_ : Unit) t ↦ slice T u t φ) h (x := ())
+
+/-- The mass of the slices of a fixed current is measurable in the level. -/
+theorem measurable_mass_slice [SecondCountableTopology F]
+    (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ) (u : E → ℝ) :
+    Measurable fun t ↦ mass (slice T u t) := by
+  by_cases hE : FiniteDimensional ℝ E
+  · exact measurable_mass (measurable_slice_apply_level T u)
+  · simp [slice_eq_zero_of_not_finiteDimensional _ hE]
 
 /-- **A uniform bound for the values of slices.** For fixed `T` and `φ`, the numbers
 `⟨T, u, t⟩(φ)` are bounded independently of the slicing function `u` and the level `t`. -/
