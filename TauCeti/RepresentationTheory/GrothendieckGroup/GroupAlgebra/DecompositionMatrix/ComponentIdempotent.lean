@@ -62,8 +62,9 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [IsDomain O] {K : Type*} [Fiel
   [∀ c, (Representation.baseChange K (ρ c)).IsIrreducible]
   {S : ι → Type*} [∀ i, AddCommGroup (S i)] [∀ i, Module (ResidueField O)[G] (S i)]
 
-/-- Reachable ordinary characters belong to the same blocks: each edge has a common
-indecomposable residue-field module with nonzero decomposition numbers at both endpoints. -/
+/-- If `c` and `d` are joined by a path in the Brauer graph of `ρ` and a family `S` of
+indecomposable residue-field modules, then the ordinary characters of `ρ c` and `ρ d`
+after base change to `K` belong to the same blocks of `O[G]`. -/
 theorem character_mem_blockCharacters_iff_of_brauerLinkageGraph_reachable
     (hS : ∀ i, IsIndecomposableModule (ResidueField O)[G] (S i))
     {b : Subalgebra.center O O[G]} (hb : IsBlockIdempotent b) {c d : κ}
@@ -74,6 +75,7 @@ theorem character_mem_blockCharacters_iff_of_brauerLinkageGraph_reachable
   induction h with
   | refl => rfl
   | @tail j k _ hjk hj =>
+    -- The edge has a common indecomposable residue-field module at its two endpoints.
     obtain ⟨_, i, hi, hi'⟩ := brauerLinkageGraph_adj.mp hjk
     exact hj.trans ((character_mem_blockCharacters_iff_block_eq_of_decompositionMatrix_ne_zero
       hi (hS i) hb).trans

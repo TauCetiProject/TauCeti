@@ -108,10 +108,11 @@ theorem ordProj_card_dvd_finrank (hp : ¬IsUnit (p : A)) :
   rw [← P.card_eq_multiplicity]
   exact ρ.card_dvd_finrank_of_isPGroup hp P.isPGroup
 
-/-- The group order divides the degree of a projective representation in the coefficient ring:
-its prime-to-`p` part is a unit, and its `p`-part divides the degree in `ℕ`. -/
+/-- Over a local ring `A` in which the prime `p` is not a unit, the image of `|G|` in `A`
+divides the image of the rank of a finitely generated projective representation of `G`. -/
 theorem natCard_dvd_finrank (hp : ¬ IsUnit (p : A)) :
     (Nat.card G : A) ∣ (Module.finrank A V : A) := by
+  -- The prime-to-p part is a unit in A, and the p-part divides the rank in ℕ.
   obtain ⟨a, ha⟩ := (Fact.out : p.Prime).exists_natCast_mul_eq_prime_pow hp
     (n := Nat.card G) Nat.card_pos.ne' le_rfl
   have hcard : (Nat.card G : A) ∣ (ordProj[p] (Nat.card G) : ℕ) :=
