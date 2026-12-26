@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
@@ -14,12 +15,15 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 For `z ≠ 0` the principal power of `1 − z⁻¹ = (z − 1) / z` splits as `(z − 1)^p z^{−p}`: off the
 real axis the arguments of `z − 1` and `z` have the same sign, so their difference stays in
-`(−π, π)`, and on the real axis one of `z` and `(z − 1) / z` is positive. On the slit plane, the
-derivative of `w ↦ w^s u(w⁻¹)` follows from the chain rule.
+`(−π, π)`, and on the real axis one of `z` and `(z − 1) / z` is positive. When `-z` lies in the
+slit plane, the principal powers of `-z` and `1 - z⁻¹` multiply to that of `1 - z`. On the slit
+plane, the derivative of `w ↦ w^s u(w⁻¹)` follows from the chain rule.
 
 ## Main results
 
 * `Complex.one_sub_inv_cpow`: `(1 − z⁻¹)^p = (z − 1)^p z^{−p}` for `z ≠ 0`.
+* `Complex.neg_cpow_mul_one_sub_inv_cpow`: `(-z)^p (1 - z⁻¹)^p = (1 - z)^p` for `-z` in the slit
+  plane.
 * `Complex.hasDerivAt_cpow_mul_comp_inv`: the derivative of `w ↦ w^s u(w⁻¹)` on the slit plane,
   `z^{s−1} (s u(z⁻¹) − z⁻¹ u′(z⁻¹))`.
 
@@ -71,6 +75,21 @@ theorem one_sub_inv_cpow {z : ℂ} (hz : z ≠ 0) (p : ℂ) :
     · rw [arg_ofReal_of_nonneg hpos.le]
       constructor <;> linarith [pi_pos, arg_le_pi (((x - 1) / x : ℝ) : ℂ),
         arg_nonneg_iff.mpr (le_of_eq (ofReal_im ((x - 1) / x)).symm)]
+
+/-- The principal powers of `-z`, `1 - z⁻¹` and `1 - z = -z (1 - z⁻¹)` are compatible when `-z` is
+in the slit plane. -/
+theorem neg_cpow_mul_one_sub_inv_cpow {z : ℂ} (hz : -z ∈ slitPlane) (p : ℂ) :
+    (-z) ^ p * (1 - z⁻¹) ^ p = (1 - z) ^ p := by
+  have hz₀ : z ≠ 0 := neg_ne_zero.mp (slitPlane_ne_zero hz)
+  have hne := slitPlane_ne_zero (one_sub_mem_slitPlane_of_neg_mem_slitPlane hz)
+  have hi := one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane hz
+  have h := one_sub_inv_cpow hne p
+  have harg : 1 - (1 - z)⁻¹ = (1 - z⁻¹)⁻¹ :=
+    eq_inv_of_mul_eq_one_left (TauCeti.one_sub_mul_one_sub_inv_eq_one hz₀ (inv_mul_cancel₀ hne))
+  have heq : (1 - z⁻¹) ^ p = ((-z) ^ p)⁻¹ * (1 - z) ^ p := by
+    simpa only [harg, inv_cpow _ _ (slitPlane_arg_ne_pi hi), sub_sub_cancel_left, cpow_neg,
+      mul_inv, inv_inv] using congrArg Inv.inv h
+  exact (eq_inv_mul_iff_mul_eq₀ (cpow_ne_zero_iff.mpr (.inl (slitPlane_ne_zero hz)))).mp heq
 
 /-- The derivative of `w ↦ w^s u(w⁻¹)` at a point `z` of the slit plane where `u` is
 differentiable at `z⁻¹`: it is `z^{s−1} (s u(z⁻¹) − z⁻¹ u′(z⁻¹))`. -/
