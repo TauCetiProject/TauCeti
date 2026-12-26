@@ -47,7 +47,9 @@ import TauCeti.Data.Fintype.Fiber.Basic
   new element to `s` multiplies it by `(card s + k).choose k`
   (`Multiset.countPerms_add_replicate`).
 * Multiplied by `(m!) ^ card κ`, the multinomial coefficient of `card κ` parts equal to `m` is
-  `(card κ * m)!` (`Nat.factorial_pow_mul_multinomial_const`).
+  `(card κ * m)!` (`Nat.factorial_pow_mul_multinomial_const`). In a division semiring of
+  characteristic zero it is the quotient `(card κ * m)! / (m!) ^ card κ`
+  (`Nat.cast_multinomial_const`).
 * Repeating every part `f i` once for each element of a finite type `κ` multiplies the
   multinomial coefficient of the total over `κ` by the `card κ`-th power of the original
   coefficient (`Nat.multinomial_univ_comp_fst`). For two copies this is the count
@@ -236,6 +238,16 @@ theorem multinomial_eq_sum_multinomial_sub_single {ι : Type*} [DecidableEq ι] 
 theorem factorial_pow_mul_multinomial_const {κ : Type*} [Fintype κ] (m : ℕ) :
     m ! ^ Fintype.card κ * multinomial univ (fun _ : κ ↦ m) = (Fintype.card κ * m)! := by
   simpa [prod_const] using multinomial_spec univ (fun _ : κ ↦ m)
+
+/-- **Equal parts, as a quotient.** In a division semiring of characteristic zero, the multinomial
+coefficient of `card κ` parts, all equal to `m`, is `(card κ * m)! / (m!) ^ card κ`. -/
+theorem cast_multinomial_const {K κ : Type*} [DivisionSemiring K] [CharZero K] [Fintype κ]
+    (m : ℕ) :
+    multinomial univ (fun _ : κ ↦ m) = (Fintype.card κ * m)! / (m ! : K) ^ Fintype.card κ := by
+  rw [eq_div_iff (pow_ne_zero _ (mod_cast m.factorial_ne_zero)),
+    ← factorial_pow_mul_multinomial_const (κ := κ) m]
+  push_cast
+  exact (Nat.cast_commute _ _).eq
 
 /-- **Repeating every part.** Repeating each part `f i` of a multinomial coefficient once for each
 `k : κ` gives the coefficient that first distributes the `card κ` copies of the total `∑ i, f i`,

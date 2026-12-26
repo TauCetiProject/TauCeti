@@ -11,7 +11,7 @@ public import TauCeti.Probability.Process.Filtration.Comap
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Analysis.Normed.Lp.UnitVector
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
-import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.UnitVector
 import TauCeti.MeasureTheory.Integral.Bochner.UnitVector
 import TauCeti.MeasureTheory.MeasurableSpace.Discrete

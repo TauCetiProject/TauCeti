@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
 public import TauCeti.Probability.Martingale.PaleyWalsh.Randomized
-import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm.Basic
 
 /-!
 # Optimal randomized bounds on finite sign cubes

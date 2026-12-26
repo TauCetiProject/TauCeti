@@ -29,6 +29,8 @@ of bilinear maps has a smooth alternatization. As in Mathlib's `alternatizeUncur
   half the alternatization evaluates to `B (v 0) (v 1)`.
 * `TauCeti.ContinuousAlternatingMap.norm_alternatizeBilinCLM_apply_le`: the alternatization of `B`
   has norm at most `2 ‖B‖`.
+* `TauCeti.ContinuousAlternatingMap.norm_inv_two_smul_alternatizeBilinCLM_apply_le`: half the
+  alternatization of `B` has norm at most `‖B‖`.
 * `ContinuousAlternatingMap.compContinuousLinearMap_apply_vecCons_two`: the pullback of a
   two-form along a continuous linear map, evaluated on `(u, w)`, is the form evaluated on
   `(L u, L w)`.
@@ -86,6 +88,14 @@ lemma norm_alternatizeBilinCLM_apply_le (B : E →L[𝕜] E →L[𝕜] F) :
   rw [← alternatizeUncurryFin_ofSubsingletonLIE_comp]
   refine (ContinuousAlternatingMap.norm_alternatizeUncurryFin_le _).trans_eq ?_
   norm_num
+
+/-- Half the alternatization of a continuous bilinear map `B` has norm at most `‖B‖`. -/
+lemma norm_inv_two_smul_alternatizeBilinCLM_apply_le [NormedAlgebra ℝ 𝕜]
+    (B : E →L[𝕜] E →L[𝕜] F) : ‖(2⁻¹ : 𝕜) • alternatizeBilinCLM 𝕜 E F B‖ ≤ ‖B‖ := by
+  have h2 : ‖(2 : 𝕜)‖ = 2 := by
+    rw [← map_ofNat (algebraMap ℝ 𝕜) 2, norm_algebraMap', Real.norm_ofNat]
+  rw [norm_smul, norm_inv, h2]
+  linarith [norm_alternatizeBilinCLM_apply_le B]
 
 end ContinuousAlternatingMap
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
-public import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
+public import TauCeti.MeasureTheory.Function.LpSeminorm.Norm.Basic
 
 /-!
 # Multiplication by a unimodular function on `Lᵖ`

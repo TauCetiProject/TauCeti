@@ -29,10 +29,13 @@ and those with opposite orientations give opposite numbers
 `TauCeti.CompactMatrixStructureGroup.characteristicNumber_eq_neg_of_orientation_ne`). On `ℝ^{2k}`
 the basis is the standard one.
 
-If the curvature is in `L^{d/2} = L^k`, then the integral converges absolutely
+If `k > 0` and the curvature is in `L^{d/2} = L^k`, then the integral converges absolutely
 (`TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.integrableOn_bilinearWedgePow`), and
 `|χ_f(A)| ≤ C_f ‖F‖ᵏ` for the `L^k` norm of `F`, where `C_f = (2k)! / 2ᵏ ‖f‖` for the operator norm
-of `F`. The characteristic number is invariant under translations and dilations. If `f` is
+of `F`. In degree `k = 0` the density is the constant `f 0`, which need not be integrable on `Ω`, so
+these two statements and the vanishing of `χ_f` for zero curvature need `k > 0`.
+
+The characteristic number is invariant under translations and dilations. If `f` is
 `Ad(G)`-invariant and `d ≥ 3`, the characteristic number of a rough potential (class
 `W^{1,d/2}_loc`) is also invariant under gauge transformations of class `G^{2,d/2}_loc`.
 
@@ -47,7 +50,7 @@ In Chern–Weil theory `f` is moreover symmetric. The results of this file do no
 ## Main results
 
 * `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.abs_characteristicNumber_le`: the bound
-  by the `L^{d/2}` norm of the curvature.
+  by the `L^{d/2}` norm of the curvature, for `k > 0`.
 * `TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn.characteristicNumber_eq`: gauge
   invariance for rough potentials in dimension `d ≥ 3`.
 * `TauCeti.CompactMatrixStructureGroup.characteristicNumber_dilate`,
@@ -107,8 +110,9 @@ theorem HasCurvatureOn.aestronglyMeasurable_bilinearWedgePow (h : S.HasCurvature
   exact ((ContinuousAlternatingMap.apply ℝ E ℝ (e : Fin (2 * k) → E)).continuous.comp
     f.continuous_bilinearWedgePow).comp_aestronglyMeasurable h.aestronglyMeasurable
 
-/-- **Absolute convergence of the characteristic number**: if the curvature is in `L^k = L^{d/2}`,
-then `f(F ∧ ⋯ ∧ F)` is integrable. -/
+/-- **Absolute convergence of the characteristic number**: if `k > 0` and the curvature is in
+`L^k = L^{d/2}`, then `f(F ∧ ⋯ ∧ F)` is integrable. For `k = 0` the density is the constant `f 0`,
+which is not integrable if it is nonzero and `Ω` has infinite measure. -/
 theorem HasCurvatureOn.integrableOn_bilinearWedgePow (h : S.HasCurvatureOn Ω A F μ)
     (hF : MemLp F k (μ.restrict Ω)) (hk : k ≠ 0) (e : OrthonormalBasis (Fin (2 * k)) ℝ E)
     (f : S.NormedLieAlgebra [×k]→L[ℝ] ℝ) :
@@ -137,12 +141,15 @@ theorem characteristicNumber_congr_ae (h : A =ᵐ[μ.restrict Ω] A') :
   · rw [characteristicNumber_eq_zero hF, characteristicNumber_eq_zero]
     exact fun ⟨F, hF'⟩ => hF ⟨F, hF'.congr_ae h.symm⟩
 
-/-- A potential with zero curvature has characteristic number `0`. -/
+/-- For `k > 0`, a potential with zero curvature has characteristic number `0`. For `k = 0` its
+characteristic number is the integral of the constant `f 0`. -/
 theorem HasCurvatureOn.characteristicNumber_eq_zero (h : S.HasCurvatureOn Ω A 0 μ) (hk : k ≠ 0) :
     S.characteristicNumber Ω e f A μ = 0 := by
   simp [h.characteristicNumber_eq, f.bilinearWedgePow_zero hk]
 
-/-- The zero potential has characteristic number `0`. -/
+/-- For `k > 0`, the zero potential has characteristic number `0`. For `k = 0` its characteristic
+number is the integral of the constant `f 0`. -/
+@[simp]
 theorem characteristicNumber_zero (hk : k ≠ 0) : S.characteristicNumber Ω e f 0 μ = 0 :=
   hasCurvatureOn_zero.characteristicNumber_eq_zero hk
 
@@ -154,6 +161,13 @@ theorem characteristicNumber_smul_left (c : ℝ) :
   · obtain ⟨F, hF⟩ := hF
     simp [hF.characteristicNumber_eq, integral_const_mul]
   · simp [CompactMatrixStructureGroup.characteristicNumber_eq_zero hF]
+
+/-- The characteristic number of the zero multilinear form is `0`, also in degree `k = 0`. -/
+@[simp]
+theorem characteristicNumber_zero_left :
+    S.characteristicNumber Ω e (0 : S.NormedLieAlgebra [×k]→L[ℝ] ℝ) A μ = 0 := by
+  simpa using characteristicNumber_smul_left (S := S) (Ω := Ω) (e := e) (A := A) (μ := μ)
+    (f := 0) 0
 
 /-- The characteristic number changes sign with the multilinear form. -/
 @[simp]
@@ -174,8 +188,10 @@ theorem HasCurvatureOn.characteristicNumber_add_left (h : S.HasCurvatureOn Ω A 
   exact integral_add (h.integrableOn_bilinearWedgePow hF hk e f)
     (h.integrableOn_bilinearWedgePow hF hk e f')
 
-/-- **The characteristic number is bounded by the critical norm of the curvature**:
-`|χ_f(A)| ≤ (2k)! / 2ᵏ ‖f‖ ‖F‖ᵏ`, with the `L^k = L^{d/2}` norm of the operator norm of `F`. -/
+/-- **The characteristic number is bounded by the critical norm of the curvature**: for `k > 0`,
+`|χ_f(A)| ≤ (2k)! / 2ᵏ ‖f‖ ‖F‖ᵏ`, with the `L^k = L^{d/2}` norm of the operator norm of `F`.
+For `k = 0` the number is the integral of the constant `f 0`, which grows with the measure
+of `Ω`. -/
 theorem HasCurvatureOn.abs_characteristicNumber_le (h : S.HasCurvatureOn Ω A F μ)
     (hF : MemLp F k (μ.restrict Ω)) (hk : k ≠ 0) :
     |S.characteristicNumber Ω e f A μ| ≤
@@ -187,7 +203,7 @@ theorem HasCurvatureOn.abs_characteristicNumber_le (h : S.HasCurvatureOn Ω A F 
   refine norm_integral_le_of_norm_le (hint.const_mul _) (.of_forall fun x => ?_)
   exact f.norm_bilinearWedgePow_apply_le (F x) fun i => (e.norm_eq_one i).le
 
-/-- **The bound of the characteristic number in terms of `|F|`**:
+/-- **The bound of the characteristic number in terms of `|F|`**: for `k > 0`,
 `|χ_f(A)| ≤ (2k)! / 2ᵏ ‖f‖ (√2 ‖|F|‖)ᵏ`, with the `L^k = L^{d/2}` norm of
 `|F| = (½ ∑_{i,j} |F_{ij}|²)^{1/2}`. -/
 theorem HasCurvatureOn.abs_characteristicNumber_le_sqrt_half_bilinearHilbertSchmidtEnergy

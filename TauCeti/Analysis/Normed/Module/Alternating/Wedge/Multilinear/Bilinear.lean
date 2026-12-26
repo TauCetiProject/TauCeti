@@ -124,20 +124,15 @@ theorem bilinearWedgePow_two_apply {f : V [×2]→L[ℝ] W} (hf : ∀ x y, f ![y
   rw [hf (T a d) (T b c), hf (T a c) (T b d), hf (T a b) (T c d)]
   module
 
-private theorem norm_half_alternatizeBilinCLM_le (T : E →L[ℝ] E →L[ℝ] V) :
-    ‖(2⁻¹ : ℝ) • TauCeti.ContinuousAlternatingMap.alternatizeBilinCLM ℝ E V T‖ ≤ ‖T‖ := by
-  rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-  linarith [TauCeti.ContinuousAlternatingMap.norm_alternatizeBilinCLM_apply_le T]
-
 /-- **Norm bound**: `‖f(T ∧ ⋯ ∧ T)‖ ≤ (2k)! / 2ᵏ ‖f‖ ‖T‖ᵏ`. -/
 theorem norm_bilinearWedgePow_le (f : V [×k]→L[ℝ] W) (T : E →L[ℝ] E →L[ℝ] V) :
     ‖f.bilinearWedgePow T‖ ≤ (2 * k).factorial / 2 ^ k * ‖f‖ * ‖T‖ ^ k := by
   refine (f.norm_multilinearWedgePow_le _).trans ?_
   rw [Nat.factorial_two, Nat.cast_ofNat]
   gcongr
-  exact norm_half_alternatizeBilinCLM_le T
+  exact TauCeti.ContinuousAlternatingMap.norm_inv_two_smul_alternatizeBilinCLM_apply_le T
 
-/-- **Lipschitz bound**: `‖f(T ∧ ⋯ ∧ T) - f(T' ∧ ⋯ ∧ T')‖` is at most
+/-- **Local Lipschitz bound**: `‖f(T ∧ ⋯ ∧ T) - f(T' ∧ ⋯ ∧ T')‖` is at most
 `(2k)! / 2ᵏ ‖f‖ k max(‖T‖, ‖T'‖)ᵏ⁻¹ ‖T - T'‖`. -/
 theorem norm_bilinearWedgePow_sub_le (f : V [×k]→L[ℝ] W) (T T' : E →L[ℝ] E →L[ℝ] V) :
     ‖f.bilinearWedgePow T - f.bilinearWedgePow T'‖ ≤
@@ -145,9 +140,9 @@ theorem norm_bilinearWedgePow_sub_le (f : V [×k]→L[ℝ] W) (T T' : E →L[ℝ
   refine (f.norm_multilinearWedgePow_sub_le _ _).trans ?_
   rw [Nat.factorial_two, Nat.cast_ofNat, ← smul_sub, ← map_sub]
   gcongr
-  · exact norm_half_alternatizeBilinCLM_le T
-  · exact norm_half_alternatizeBilinCLM_le T'
-  · exact norm_half_alternatizeBilinCLM_le (T - T')
+  · exact TauCeti.ContinuousAlternatingMap.norm_inv_two_smul_alternatizeBilinCLM_apply_le T
+  · exact TauCeti.ContinuousAlternatingMap.norm_inv_two_smul_alternatizeBilinCLM_apply_le T'
+  · exact TauCeti.ContinuousAlternatingMap.norm_inv_two_smul_alternatizeBilinCLM_apply_le (T - T')
 
 /-- **Pointwise bound**: `‖f(T ∧ ⋯ ∧ T)(v)‖ ≤ (2k)! / 2ᵏ ‖f‖ ‖T‖ᵏ` for vectors `vᵢ` of norm at most
 one, for example those of an orthonormal basis. -/
@@ -157,7 +152,7 @@ theorem norm_bilinearWedgePow_apply_le (f : V [×k]→L[ℝ] W) (T : E →L[ℝ]
   ((f.bilinearWedgePow T).toContinuousMultilinearMap.unit_le_opNorm
     ((pi_norm_le_iff_of_nonneg zero_le_one).2 hv)).trans (f.norm_bilinearWedgePow_le T)
 
-/-- **Pointwise Lipschitz bound**: `‖f(T ∧ ⋯ ∧ T)(v) - f(T' ∧ ⋯ ∧ T')(v)‖` is at most
+/-- **Pointwise local Lipschitz bound**: `‖f(T ∧ ⋯ ∧ T)(v) - f(T' ∧ ⋯ ∧ T')(v)‖` is at most
 `(2k)! / 2ᵏ ‖f‖ k (‖T‖ + ‖T'‖)ᵏ⁻¹ ‖T - T'‖` for vectors `vᵢ` of norm at most one. -/
 theorem norm_bilinearWedgePow_apply_sub_le (f : V [×k]→L[ℝ] W) (T T' : E →L[ℝ] E →L[ℝ] V)
     {v : Fin (2 * k) → E} (hv : ∀ i, ‖v i‖ ≤ 1) :
@@ -184,6 +179,7 @@ theorem bilinearWedgePow_smul (f : V [×k]→L[ℝ] W) (c : ℝ) (T : E →L[ℝ
   rw [bilinearWedgePow_def, map_smul, smul_comm, multilinearWedgePow_smul, bilinearWedgePow_def]
 
 /-- `f(0 ∧ ⋯ ∧ 0) = 0` for `k ≠ 0`. -/
+@[simp]
 theorem bilinearWedgePow_zero (f : V [×k]→L[ℝ] W) (hk : k ≠ 0) :
     f.bilinearWedgePow (0 : E →L[ℝ] E →L[ℝ] V) = 0 :=
   (f.bilinearWedgePow_eq_multilinearWedgePow (φ := 0) fun v w ↦ by simp).trans
@@ -200,6 +196,12 @@ theorem add_bilinearWedgePow (f f' : V [×k]→L[ℝ] W) (T : E →L[ℝ] E →L
 theorem smul_bilinearWedgePow (c : ℝ) (f : V [×k]→L[ℝ] W) (T : E →L[ℝ] E →L[ℝ] V) :
     (c • f).bilinearWedgePow T = c • f.bilinearWedgePow T :=
   smul_multilinearWedgePow c f _
+
+/-- `f(T ∧ ⋯ ∧ T)` vanishes for `f = 0`, also in degree `k = 0`. -/
+@[simp]
+theorem zero_bilinearWedgePow (T : E →L[ℝ] E →L[ℝ] V) :
+    (0 : V [×k]→L[ℝ] W).bilinearWedgePow T = 0 :=
+  zero_multilinearWedgePow _
 
 /-- A continuous linear map `L` applied to the values of `T` moves onto the arguments of `f`:
 `f(L T ∧ ⋯ ∧ L T) = (f ∘ (L, …, L))(T ∧ ⋯ ∧ T)`. -/

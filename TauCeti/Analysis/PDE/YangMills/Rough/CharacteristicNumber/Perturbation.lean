@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.CharacteristicNumber.Basic
-import TauCeti.MeasureTheory.Function.LpSeminorm.NormPow
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm.Pow
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
@@ -18,7 +18,8 @@ potentials with curvatures `F` and `F'` in `L^{d/2} = L^k`,
 
 `|χ_f(A) - χ_f(A')| ≤ C_f (‖F‖ + ‖F'‖)ᵏ⁻¹ ‖F - F'‖`
 
-with `L^k` norms, where `C_f = (2k)! / 2ᵏ ‖f‖ k`
+with `L^k` norms, so `χ_f` is Lipschitz on sets of potentials whose curvatures are bounded in
+`L^{d/2}`. Here `C_f = (2k)! / 2ᵏ ‖f‖ k`
 (`TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.abs_characteristicNumber_sub_le`). In
 particular `χ_f(A)` is the limit of `χ_f(Aᵢ)` if the curvatures converge in `L^{d/2}`
 (`TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.tendsto_characteristicNumber`); the potentials
@@ -49,8 +50,9 @@ variable {n E : Type*} [Fintype n] [DecidableEq n] {S : CompactMatrixStructureGr
 
 variable [BorelSpace E]
 
-/-- **The characteristic number is Lipschitz in the critical norm of the curvature**: for potentials
-`A` and `A'` with curvatures `F` and `F'` in `L^k = L^{d/2}`,
+/-- **The characteristic number is locally Lipschitz in the critical norm of the curvature**, with a
+Lipschitz constant that is uniform on sets of bounded critical norm: for potentials `A` and `A'`
+with curvatures `F` and `F'` in `L^k = L^{d/2}`,
 `|χ_f(A) - χ_f(A')| ≤ (2k)! / 2ᵏ ‖f‖ k (‖F‖ + ‖F'‖)ᵏ⁻¹ ‖F - F'‖`. -/
 theorem HasCurvatureOn.abs_characteristicNumber_sub_le (h : S.HasCurvatureOn Ω A F μ)
     (h' : S.HasCurvatureOn Ω A' F' μ) (hF : MemLp F k (μ.restrict Ω))
