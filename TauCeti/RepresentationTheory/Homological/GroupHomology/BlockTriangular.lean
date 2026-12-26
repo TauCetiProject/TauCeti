@@ -29,7 +29,8 @@ on which these scalar matrices act by scalars, so
   affine group `A_{n,m}(R)` of the matrices `(g 0; u 1)`. A version for algebras is
   `TauCeti.groupHomology.isIso_map_affineInclusion_of_algebra`.
 * `TauCeti.groupHomology.isIso_map_GL2Borel_torusHom`: so does the inclusion of the diagonal
-  matrices in the Borel subgroup of `GL₂`.
+  matrices in the Borel subgroup of `GL₂`. Over every commutative ring it induces monomorphisms
+  (`TauCeti.groupHomology.mono_map_GL2Borel_torusHom`).
 
 ## References
 
@@ -124,6 +125,18 @@ theorem isIso_map_affineInclusion {R : Type (max u v)} [CommRing R] [HasUnitSubs
   isIso_map_affineInclusion_of_algebra R V i
 
 end Block
+
+/-- Over every commutative ring, the inclusion of the diagonal matrices in the upper triangular
+matrices of size two induces monomorphisms on homology with trivial coefficients: it is split by the
+projection onto the diagonal. -/
+instance mono_map_GL2Borel_torusHom {R k : Type u} [CommRing R] [CommRing k]
+    (V : Type u) [AddCommGroup V] [Module k V] (i : ℕ) :
+    Mono (groupHomology.map (GL2Borel.torusHom (R := R))
+      (isIntertwiningMap_trivial (R := k) V _).toRes i) := by
+  have h := map_trivial_comp_map (k := k) V (GL2Borel.torusHom (R := R)) GL2Borel.diag i
+  rw [map_trivial_congr V (MonoidHom.ext GL2Borel.diag_torusHom :
+    GL2Borel.diag.comp (GL2Borel.torusHom (R := R)) = MonoidHom.id _), map_trivial_id] at h
+  exact mono_of_mono_fac h
 
 /-- **The Borel subgroup of `GL₂` has the homology of its torus.** Over a commutative ring with
 unit subset sums, the inclusion of the diagonal matrices in the upper triangular matrices of size

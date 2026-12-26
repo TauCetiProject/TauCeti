@@ -114,6 +114,12 @@ variable {R M}
 theorem mk_apply (a b : M) : mk R M a b = Submodule.Quotient.mk (a ⊗ₜ[R] b) :=
   (rfl)
 
+variable (R M) in
+/-- The linear map `M ⊗ M → antisymSquare R M` given by the wedge is the quotient map. -/
+theorem lift_mk_eq_mkQ : TensorProduct.lift (mk R M) =
+    (LinearMap.range (LinearMap.id + (TensorProduct.comm R M M).toLinearMap)).mkQ :=
+  TensorProduct.ext' fun a b ↦ by rw [TensorProduct.lift.tmul, mk_apply, Submodule.mkQ_apply]
+
 /-- The wedge is skew: `a ∧ b + b ∧ a = 0`. -/
 @[simp]
 theorem mk_add_mk_swap (a b : M) : mk R M a b + mk R M b a = 0 := by

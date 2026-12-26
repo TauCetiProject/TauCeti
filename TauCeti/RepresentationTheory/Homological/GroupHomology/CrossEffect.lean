@@ -38,6 +38,8 @@ of `TauCeti.RepresentationTheory.Homological.GroupHomology.ScalarAcyclicity`.
 ## Main results
 
 * `TauCeti.groupHomology.sum_powerset_map_eq_zero`: the vanishing theorem.
+* `TauCeti.groupHomology.map_trivial_eq_add_of_mul`: on `H₁` with trivial coefficients, the map
+  induced by a homomorphism `x ↦ f x * g x` is the sum of the maps induced by `f` and `g`.
 
 ## References
 
@@ -250,5 +252,28 @@ theorem sum_powerset_map_eq_zero (K : ι → Subgroup G) {n : ℕ} (S : Finset �
       exact hK i (Finset.mem_insert_of_mem hi) g hg
 
 end Sum
+
+/-- **`H₁` is additive in the homomorphism.** If a homomorphism `h` is the pointwise product of the
+homomorphisms `f` and `g`, then the map it induces on `H₁` with trivial coefficients is the sum of
+the maps induced by `f` and `g`. The target need not be commutative. -/
+theorem map_trivial_eq_add_of_mul {H : Type u} [Group H] (V : Type u) [AddCommGroup V] [Module k V]
+    {f g h : G →* H} (hfg : ∀ x, h x = f x * g x) :
+    map h (isIntertwiningMap_trivial (R := k) V h).toRes 1 =
+      map f (isIntertwiningMap_trivial (R := k) V f).toRes 1 +
+        map g (isIntertwiningMap_trivial (R := k) V g).toRes 1 := by
+  ext y
+  refine (H1AddEquivOfIsTrivial (Rep.trivial k H V)).injective ?_
+  have hab : (Group.Abelianization.map h).toAdditive.toIntLinearMap =
+      (Group.Abelianization.map f).toAdditive.toIntLinearMap +
+        (Group.Abelianization.map g).toAdditive.toIntLinearMap := by
+    ext x
+    obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective _ x
+    -- on the class of `x`, the two sides are the classes of `h x` and `f x * g x` by definition
+    exact congrArg (fun y ↦ Additive.ofMul (Group.Abelianization.of y)) (hfg x)
+  rw [ModuleCat.hom_add, LinearMap.add_apply, map_add, H1AddEquivOfIsTrivial_map,
+    H1AddEquivOfIsTrivial_map, H1AddEquivOfIsTrivial_map, hab,
+    TensorProduct.map_add_left,
+    LinearMap.add_apply]
+  simp only [Representation.IsIntertwiningMap.toRes_hom_toLinearMap]
 
 end TauCeti.groupHomology
