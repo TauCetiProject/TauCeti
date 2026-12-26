@@ -13,7 +13,6 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Unit
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
-import TauCeti.Algebra.Coalgebra.Comodule.Regular
 import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!
@@ -107,6 +106,8 @@ theorem projectiveComponent_scalarExtensionForgetEquiv
     (x : ((moduleFiberFunctor R H).scalarExtension A).obj M.obj) :
     projectiveComponent θ M (scalarExtensionForgetEquiv R H A M.obj x) =
       scalarExtensionForgetEquiv R H A M.obj ((θ.asIso.hom.hom.app M).hom x) :=
+  -- The terms agree with the goal only by unfolding `projectiveComponent` and the full subcategory
+  -- inclusion, through which `projectiveFiberFunctor` is `moduleFiberFunctor` at `M.obj`.
   (LinearEquiv.conj_apply_apply _ _ _).trans
     (congrArg (fun y ↦ scalarExtensionForgetEquiv R H A M.obj ((θ.asIso.hom.hom.app M).hom y))
       ((scalarExtensionForgetEquiv R H A M.obj).symm_apply_apply x))
@@ -117,6 +118,8 @@ theorem projectiveComponent_injective :
     Function.Injective (projectiveComponent (R := R) (H := H) (A := A)) := by
   intro θ θ' h
   ext M : 5
+  -- `congrFun h M` is an equality of `projectiveComponent`s, which are by definition the
+  -- conjugates of the two components.
   exact ModuleCat.hom_ext ((scalarExtensionForgetEquiv R H A M.obj).conj.injective (congrFun h M))
 
 /-- The component of the identity tensor automorphism is the identity. -/
@@ -151,6 +154,9 @@ theorem projectiveComponent_tensorAutMapValue {B : Type u} [CommRing B] [Algebra
   refine Module.End.eq_mapValue f _ _ (LinearMap.ext fun t ↦ ?_)
   rw [projectiveComponent, projectiveComponent,
     Functor.tensorAutMapValue_apply_asIso_hom_hom_app]
+  -- `exact`, not `rw`: the lemma speaks of `moduleFiberFunctor` at `M.obj`, the goal of
+  -- `projectiveFiberFunctor` at `M`. The two agree only by unfolding the inclusion
+  -- `(isProjective R H).ι`, and `LinearEquiv.conj` is unfolded to its application.
   exact FGComoduleCat.scalarExtensionForgetEquiv_conj_rTensor R H A f M.obj
     (θ.asIso.hom.hom.app M) t
 
@@ -293,6 +299,7 @@ private theorem componentFunctional_one (N : Subcomodule R H H) [Module.Finite R
   have h2 : (Coalgebra.counit ∘ₗ SMulMemClass.subtype N ∘ₗ q.toLinearMap) (1 : R) = (1 : R) := by
     simp only [LinearMap.comp_apply, Comodule.Hom.coe_toLinearMap, hq]
     simp
+  -- The underlying module of the tensor unit is `R` by definition, so `1 ⊗ₜ 1` is a pure tensor.
   exact (Module.Dual.baseChange_apply_tmul A _ _ _).trans (by rw [h2, one_smul])
 
 /-- The functionals are multiplicative. -/
@@ -510,6 +517,9 @@ noncomputable def pointsFunctorIsoProjectiveTensorAutFunctor
   NatIso.ofComponents
     (fun A ↦ (MulEquiv.ulift.trans (projectivePointTensorIsoEquiv A hH)).toGrpIso) fun φ ↦ by
       refine GrpCat.hom_ext (MonoidHom.ext fun x ↦ ?_)
+      -- Both sides of the square reduce definitionally to those of the lemma: this unfolds
+      -- the composite `pointsFunctor ⋙ uliftFunctor`, `MulEquiv.ulift`, `MulEquiv.toGrpIso`,
+      -- `tensorAutFunctor.map` and `projectivePointTensorIsoEquiv`.
       exact (tensorAutMapValue_projectivePointTensorIsoHom φ.hom x.down).symm
 
 /-- The natural isomorphism sends a point to its action. -/

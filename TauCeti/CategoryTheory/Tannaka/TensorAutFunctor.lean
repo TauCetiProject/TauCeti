@@ -192,6 +192,8 @@ theorem tensorAutMapOfIso_tensorAutMapValue (f : R →ₐ[K] S)
   ext X : 5
   simp only [tensorAutMapOfIso_apply_asIso_hom_hom_app,
     tensorAutMapValue_apply_asIso_hom_hom_app]
+  -- The lemma matches the goal by unfolding `scalarExtension` to extension of scalars after the
+  -- fibre functor.
   exact ModuleCat.extendScalarsComp'_conj_naturality f _ _ _
 
 end Restriction

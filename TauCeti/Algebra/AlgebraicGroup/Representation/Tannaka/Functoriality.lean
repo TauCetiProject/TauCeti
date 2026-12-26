@@ -346,6 +346,7 @@ theorem fiberFunctorTensorAutEquiv_tensorAutMapOfIso
       E₁ (f (E₂.symm y)) = (fiberLinearEquiv U e M).toLinearMap.baseChange A y := by
     have hι : (fiberLinearEquiv U e M).toLinearMap = (ι.hom.app M).hom := LinearMap.ext (h M)
     simp only [E₁, E₂, f, F, FGComoduleCat.scalarExtensionForgetEquiv_def, hι]
+    -- These terms match the goal only by unfolding the `ModuleCat` composites and the local `let`s.
     refine (ConcreteCategory.congr_hom
       (ModuleCat.extendScalarsAlgebraMapIso_hom_naturality (S := A) (ι.hom.app M)) _).trans ?_
     exact congrArg ((ι.hom.app M).hom.baseChange A) ((ModuleCat.extendScalarsAlgebraMapIso
@@ -356,6 +357,9 @@ theorem fiberFunctorTensorAutEquiv_tensorAutMapOfIso
       (E₁.symm ((fiberLinearEquiv U e M).toLinearMap.baseChange A y)) = E₂.symm y :=
     (congrArg _ ((E₁.symm_apply_eq).mpr (hE y).symm)).trans
       (ConcreteCategory.congr_hom (F.mapIso (ι.app M)).hom_inv_id (E₂.symm y))
+  -- The term matches the goal only by unfolding the `ModuleCat` composite, the compositions of
+  -- linear maps and the local `let`s `F`, `E₁`, `E₂`, `f` and `g`. The same unfolding of `F`
+  -- and of the composite is used in `hy` above.
   exact (congrArg (fun z ↦ E₁ (f (g z))) hy).trans
     ((congrArg (fun z ↦ E₁ (f z)) (E₂.symm_apply_apply (g (E₂.symm y))).symm).trans (hE _))
 

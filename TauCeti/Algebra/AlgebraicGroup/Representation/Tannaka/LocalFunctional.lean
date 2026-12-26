@@ -166,6 +166,7 @@ theorem localFunctional_eq_comp_inclusion
       TauCeti.Module.Dual.baseChangeEvaluation_one_tmul]
     exact congrArg (fun f ↦ Module.Dual.baseChange A (Coalgebra.counit ∘ₗ f) x)
       (Submodule.subtype_comp_inclusion N.val.toSubmodule Q.val.toSubmodule hNQ)
+  -- The underlying module of `finiteRegularObject k H N` is `N.val` by definition.
   exact (hcounit _).symm
 
 end LocalFunctional
