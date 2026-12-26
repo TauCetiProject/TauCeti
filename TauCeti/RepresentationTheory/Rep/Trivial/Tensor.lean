@@ -77,10 +77,11 @@ theorem trivialTensorMk_comp_whiskerRight {N : Type u} [AddCommGroup N] [Module 
     (f : M →ₗ[k] N) (m : M) :
     trivialTensorMk M A m ≫ (trivialFunctor k G).map (ModuleCat.ofHom f) ▷ A =
       trivialTensorMk N A (f m) := by
-  ext a
-  trans f m ⊗ₜ[k] a
-  · simp
-  · exact (trivialTensorMk_hom_apply (f m) a).symm
+  rw [trivialTensorMk_apply, trivialTensorMk_apply, Category.assoc,
+    ← BraidedCategory.braiding_naturality_right, ← Category.assoc,
+    tensorInvariant_comp_whiskerLeft _ _ _ ⟨f m, fun _ ↦ rfl⟩ rfl]
+  -- `trivialFunctor` sends `N` to `trivial k G N` by definition.
+  rfl
 
 /-- The morphisms `a ↦ m ⊗ a` are natural in the representation. -/
 @[reassoc (attr := simp)]

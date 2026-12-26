@@ -85,6 +85,11 @@ variable {F E : Type} [Field F] [Field E] [Algebra F E] (σ : E ≃ₐ[F] E)
 def unitsInvAddEquiv : Additive Eˣ ≃+ Additive Eˣ :=
   MulEquiv.toAdditive ((Units.mapEquiv (σ : E ≃* E)).trans (MulEquiv.inv Eˣ))
 
+/-- In additive notation `x ↦ σ(x)⁻¹` is `x ↦ -σ(x)`. -/
+theorem unitsInvAddEquiv_apply (x : Additive Eˣ) :
+    σ.unitsInvAddEquiv x = -MulEquiv.toAdditive (Units.mapEquiv (σ : E ≃* E)) x :=
+  (rfl)
+
 /-- The value of `x ↦ σ(x)⁻¹` in `E`. -/
 @[simp]
 theorem coe_toMul_unitsInvAddEquiv (x : Additive Eˣ) :
@@ -222,7 +227,8 @@ theorem unitsInvTorusRep_ρ_ofAdd_one_tmul (l : Λ) (x : Additive Eˣ) :
       (-l) ⊗ₜ[ℤ] MulEquiv.toAdditive (Units.mapEquiv (σ : E ≃* E)) x := by
   have h : σ.unitsInvRep.ρ (.ofAdd 1) x =
       -MulEquiv.toAdditive (Units.mapEquiv (σ : E ≃* E)) x :=
-    AddEquiv.cyclicRepresentation_ofAdd_one_apply σ.unitsInvAddEquiv _ x
+    (AddEquiv.cyclicRepresentation_ofAdd_one_apply σ.unitsInvAddEquiv _ x).trans
+      (σ.unitsInvAddEquiv_apply x)
   rw [TensorProduct.neg_tmul, ← TensorProduct.tmul_neg, ← h, Rep.tensor_ρ,
     Representation.tprod_apply, TensorProduct.map_tmul, Rep.trivial_ρ_apply]
 
@@ -234,10 +240,9 @@ nontrivial automorphism `σ`, a finite free abelian group `Λ` and odd `i`,
 the cocharacter `l` (`AlgEquiv.unitsInvTorusNormQuotientEquiv_tmul`). -/
 def unitsInvTorusNormQuotientEquiv (hσ : σ ≠ 1) (i : ℕ) (hi : Odd i) :
     Λ ⊗[ℤ] Additive (Fˣ ⧸ normGroup F E) ≃+ groupCohomology (σ.unitsInvTorusRep Λ) i :=
-  let e := σ.unitsInvNormQuotientEquiv hσ i hi
   -- The `ℤ`-module structure of `H^i` is not the default one of its additive group.
   let e' : Additive (Fˣ ⧸ normGroup F E) ≃ₗ[ℤ] (groupCohomology.functor ℤ _ i).obj σ.unitsInvRep :=
-    e.toLinearEquiv fun n x ↦ (map_zsmul e n x).trans (int_smul_eq_zsmul _ n (e x)).symm
+    (σ.unitsInvNormQuotientEquiv hσ i hi).toIntLinearEquiv (modM := _) (modM₂ := _)
   ((e'.lTensor Λ).trans
     (Rep.trivialTensorEquiv Λ σ.unitsInvRep (groupCohomology.functor ℤ _ i))).toAddEquiv
 
@@ -249,6 +254,8 @@ private theorem unitsInvTorusNormQuotientEquiv_tmul_eq (hσ : σ ≠ 1) (i : ℕ
       groupCohomology.map (MonoidHom.id _) (Rep.trivialTensorMk Λ σ.unitsInvRep l) i
         (σ.unitsInvNormQuotientEquiv hσ i hi y) := by
   rw [← groupCohomology.functor_map, unitsInvTorusNormQuotientEquiv]
+  -- The two `ℤ`-module structures of `H^i` agree only after unfolding, so `rw` cannot apply
+  -- `LinearEquiv.trans_apply` and `LinearEquiv.lTensor_tmul`. Both hold by definition.
   exact (Rep.trivialTensorEquiv_apply _ _).trans (Rep.trivialTensorComparison_tmul _ l _)
 
 /-- `unitsInvTorusNormQuotientEquiv` sends `l ⊗ a` to the image of the class of `a` under the map
