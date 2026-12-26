@@ -1005,10 +1005,12 @@ theorem map_disjointUnionCrossingCircleEquiv_circlesAt_castAdd
   constructor
   · rintro ⟨_, ⟨k, rfl⟩, rfl⟩
     exact ⟨⟦D.crossing j k⟧, ⟨k, rfl⟩, by
-      rw [crossing_disjointUnion_castAdd, disjointUnionCrossingCircleEquiv_mk_inl]⟩
+      rw [Equiv.toEmbedding_apply, Function.Embedding.inl_apply,
+        crossing_disjointUnion_castAdd, disjointUnionCrossingCircleEquiv_mk_inl]⟩
   · rintro ⟨_, ⟨k, rfl⟩, rfl⟩
     exact ⟨⟦(D.disjointUnion E).crossing (Fin.castAdd m j) k⟧, ⟨k, rfl⟩, by
-      rw [crossing_disjointUnion_castAdd, disjointUnionCrossingCircleEquiv_mk_inl]⟩
+      rw [Equiv.toEmbedding_apply, Function.Embedding.inl_apply,
+        crossing_disjointUnion_castAdd, disjointUnionCrossingCircleEquiv_mk_inl]⟩
 
 /-- The circles through a crossing of the second summand are transported to exactly the circles
 through that crossing in the second diagram. -/
@@ -1022,10 +1024,12 @@ theorem map_disjointUnionCrossingCircleEquiv_circlesAt_natAdd
   constructor
   · rintro ⟨_, ⟨k, rfl⟩, rfl⟩
     exact ⟨⟦E.crossing j k⟧, ⟨k, rfl⟩, by
-      rw [crossing_disjointUnion_natAdd, disjointUnionCrossingCircleEquiv_mk_inr]⟩
+      rw [Equiv.toEmbedding_apply, Function.Embedding.inr_apply,
+        crossing_disjointUnion_natAdd, disjointUnionCrossingCircleEquiv_mk_inr]⟩
   · rintro ⟨_, ⟨k, rfl⟩, rfl⟩
     exact ⟨⟦(D.disjointUnion E).crossing (Fin.natAdd n j) k⟧, ⟨k, rfl⟩, by
-      rw [crossing_disjointUnion_natAdd, disjointUnionCrossingCircleEquiv_mk_inr]⟩
+      rw [Equiv.toEmbedding_apply, Function.Embedding.inr_apply,
+        crossing_disjointUnion_natAdd, disjointUnionCrossingCircleEquiv_mk_inr]⟩
 
 /-- A crossing in the first summand meets the same number of circles before and after forming the
 disjoint union. -/
