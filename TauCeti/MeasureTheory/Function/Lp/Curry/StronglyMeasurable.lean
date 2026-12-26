@@ -14,11 +14,11 @@ import TauCeti.MeasureTheory.Function.Lp.Kernel
 # Strong measurability of the section map into `Lᵖ`
 
 For a function `f` on a product `α × β`, `MeasureTheory.curryLp p ν f` sends `x` to the class of the
-section `f (x, ·)` in `Lᵖ(ν; E)`, or to `0` if that section is not in `Lᵖ(ν; E)`. If `f` is in
-`Lᵖ(μ ⊗ ν)`, this map is almost everywhere strongly measurable for `μ`
+section `f (x, ·)` in `Lᵖ(ν; E)`, or to `0` if that section is not in `Lᵖ(ν; E)`. If `p` is finite,
+`ν` is σ-finite and `f` is in `Lᵖ(μ ⊗ ν)`, this map is almost everywhere strongly measurable for `μ`
 (`MeasureTheory.MemLp.aestronglyMeasurable_curryLp`). Here there is no measure on `α`, and nothing
-is assumed about the size of the sections: if `f` is strongly measurable and `Lᵖ(ν; E)` is
-separable, the map is strongly measurable.
+is assumed about the size of the sections: if `ν` is s-finite, `f` is strongly measurable and
+`Lᵖ(ν; E)` is separable, the map is strongly measurable.
 
 The proof tests distances: for `g ∈ Lᵖ(ν; E)`, the norm of `f (x, ·) - g` is a measurable function
 of `x`, and in a separable space the distances to the points determine the Borel sets.
