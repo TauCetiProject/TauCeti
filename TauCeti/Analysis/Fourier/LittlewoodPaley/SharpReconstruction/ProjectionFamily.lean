@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.SharpReconstruction
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Basic
+import TauCeti.Analysis.Fourier.Multiplier.ProjectionFamily
 
 /-!
 # Sharp dyadic shells as a projection family
@@ -35,8 +36,6 @@ open scoped ENNReal NNReal FourierTransform Topology
 
 namespace TauCeti
 
-open fourierInvLpDomain
-
 variable {d X : Type*} [Fintype d]
   [NormedAddCommGroup X] [NormedSpace ℂ X]
 
@@ -53,47 +52,9 @@ theorem orthogonalIdempotents_of_dyadicFrequencyShell (hp : p ≠ ∞)
       (D k (hap.toLp (𝓕⁻ a)) : EuclideanSpace ℝ d → X) =ᵐ[volume]
         𝓕⁻ (fun ξ ↦ dyadicFrequencyShellProjectionSymbol X k ξ (a ξ))) :
     OrthogonalIdempotents D := by
-  classical
-  apply OrthogonalIdempotents.iff_mul_eq.mpr
-  intro j k
-  apply DFunLike.coe_injective
-  refine (fourierInvLpDomain.denseRange_toLp (V := EuclideanSpace ℝ d) (X := X) hp).equalizer
-    (D j * D k).continuous (if j = k then D j else 0).continuous ?_
-  funext a
-  have hcube (r : ℤ) : IsFourierSymbol (volume : Measure (EuclideanSpace ℝ d))
-      (dyadicFrequencyCubeProjectionSymbol X r) :=
-    (isFourierSymbol_rectangleProjectionSymbol _ _).congr
-      (dyadicFrequencyCubeProjectionSymbol_ae_eq_rectangleProjectionSymbol r).symm
-  have hsymbol : IsFourierSymbol (volume : Measure (EuclideanSpace ℝ d))
-      (dyadicFrequencyShellProjectionSymbol X k) := by
-    rw [dyadicFrequencyShellProjectionSymbol_eq_sub]
-    exact (hcube (k + 1)).sub (hcube k)
-  have hint := hsymbol.integrable_apply (integrable a)
-  have hcomp := (D j).comp_apply_of_fourier (D k) (hD k) (hD j)
-    a (integrable a) (memLp a) hint
-  rw [← fourierInvLpDomain.toLp_def a] at hcomp
-  have heq : (fun ξ ↦ dyadicFrequencyShellProjectionSymbol X j ξ
-      (dyadicFrequencyShellProjectionSymbol X k ξ ((a : EuclideanSpace ℝ d → X) ξ))) =
-      if j = k then (fun ξ ↦ dyadicFrequencyShellProjectionSymbol X j ξ
-        ((a : EuclideanSpace ℝ d → X) ξ)) else 0 := by
-    ext ξ
-    have hid := congrArg (fun T : X →L[ℂ] X ↦ T ((a : EuclideanSpace ℝ d → X) ξ))
-      (dyadicFrequencyShellProjectionSymbol_comp (X := X) j k ξ)
-    split_ifs at * <;> simpa only [ContinuousLinearMap.comp_apply, zero_apply, Pi.zero_apply]
-      using hid
-  rw [heq] at hcomp
-  by_cases hjk : j = k
-  · apply Lp.ext
-    rw [ite_eq_left hjk] at hcomp
-    simpa only [Function.comp_apply, mul_apply_eq_comp, ite_eq_left hjk,
-      fourierInvLpDomain.toLp_def] using
-      hcomp.trans (hD j a (integrable a) (memLp a)).symm
-  · simp only [ite_eq_right hjk]
-    apply Lp.eq_zero_iff_ae_eq_zero.mpr
-    have hz : 𝓕⁻ (0 : EuclideanSpace ℝ d → X) = 0 := by
-      ext x
-      simp [Real.fourierInv_eq]
-    simpa only [Function.comp_apply, mul_apply_eq_comp, ite_eq_right hjk, hz] using hcomp
+  apply orthogonalIdempotents_of_fourier hp
+    (fun k ↦ isFourierSymbol_dyadicFrequencyShellProjectionSymbol k) _ D hD
+  exact fun j k ↦ .of_forall (dyadicFrequencyShellProjectionSymbol_comp j k)
 
 /-- A line Hilbert multiplier bound yields a sharp homogeneous shell projection family
 with dense finite sums of ranges. Each component has norm at most `2 C^d` and acts by
