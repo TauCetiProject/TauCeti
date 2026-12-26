@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.BaseChange
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Base change of the degree-zero Picard functor
@@ -21,14 +22,16 @@ of `f` restricted to schemes over `S'` along `Over.map g`
 every field-valued fibre, and hence identifies the degree-zero parts.
 
 For a point `ξ : Spec Ω ⟶ T` of a scheme `T` over `S'`, the fibres of `X'_T` and of `X_T` over
-`ξ` are `Spec Ω ×_{S'} X'` and `Spec Ω ×_S X`, which are isomorphic over `Spec Ω`. When `f` is
-quasi-compact and separated, these fibres are quasi-compact and separated over `Ω`, and the
+`ξ` are `Spec Ω ×_{S'} X'` and `Spec Ω ×_S X`, which are isomorphic over `Spec Ω`. The
 Euler-characteristic degree is invariant under this isomorphism
 (`TauCeti.AlgebraicGeometry.LineBundleClass.eulerDegree_pullback_of_isIso`). So the comparison
 preserves the fibre degree
 (`relativePicardFiberDegree_relativePicardPresheafBaseChangeIso_hom_app`), and a class has degree
 zero on every geometric fibre of `f'` exactly when its image has degree zero on every geometric
 fibre of `f` (`relativePicardPresheafBaseChangeIso_hom_app_mem_iff`).
+
+At any field-valued point of a test scheme, `relativePicardFiberDegree_mk_eq_eulerDegree_pullback`
+computes the degree using the iterated pullback of the family and of the line-bundle class.
 
 Base change along a geometric point `Spec Ω ⟶ Spec L` of a point `g : Spec L ⟶ S` with values in a
 field only extends the ground field of the fibre `X_L = Spec L ×_S X`. When `X_L` is
@@ -64,6 +67,7 @@ field extension `K` of `k`, this says that the base change to `K` of a `k`-schem
   `TauCeti.AlgebraicGeometry.forall_relativePicardFiberDegree_mk_eq_iff_eulerDegree_eq`: at a
   point of `Spec L`, the fibre degree of a class on `X_L` is its degree over `L`;
 * `TauCeti.AlgebraicGeometry.relativePicardFiberDegree_comp`,
+  `TauCeti.AlgebraicGeometry.relativePicardFiberDegree_comp_of_quasiCompact_of_quasiSeparated`,
   `TauCeti.AlgebraicGeometry.relativePicardFiberDegree_eq_fromSpecResidueField`: the fibre degree
   at a field-valued point only depends on its image point;
 * `TauCeti.AlgebraicGeometry.relativePicardFiberDegree_fromSpecResidueField_map`: the fibre degree
@@ -85,7 +89,7 @@ field extension `K` of `k`, this says that the base change to `K` of a `k`-schem
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits Opposite
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -99,10 +103,8 @@ variable {S S' X : Scheme.{u}} (f : X ⟶ S) (g : S' ⟶ S)
 
 section FiberDegree
 
-variable [QuasiCompact f] [IsSeparated f]
-
-/-- **The base change comparison preserves fibre degrees.** For `f : X ⟶ S` quasi-compact and
-separated, `g : S' ⟶ S`, a scheme `T` over `S'` and a point `ξ : Spec Ω ⟶ T`, the degree on the
+/-- **The base change comparison preserves fibre degrees.** For `f : X ⟶ S`, `g : S' ⟶ S`,
+a scheme `T` over `S'` and a point `ξ : Spec Ω ⟶ T`, the degree on the
 fibre over `ξ` of a section of `T ↦ Pic(T ×_{S'} X') / Pic(T)` is the degree on the fibre over
 `ξ` of its image in `T ↦ Pic(T ×_S X) / Pic(T)` under `relativePicardPresheafBaseChangeIso`. -/
 -- Not `@[simp]`: `simp` rewrites the object `(Over.map g).op.obj T` by `Functor.op_obj`, after
@@ -135,12 +137,6 @@ theorem relativePicardFiberDegree_relativePicardPresheafBaseChangeIso_hom_app
   let _ : (pullback (ξ ≫ ((Over.map g).obj T.unop).hom) f).Over (Spec (.of Ω)) :=
     ⟨pullback.fst _ _⟩
   let _ : (pullback (ξ ≫ T.unop.hom) (pullback.fst g f)).Over (Spec (.of Ω)) := ⟨pullback.fst _ _⟩
-  -- The fibre of `X'` is quasi-compact and separated, as a base change of `f`.
-  have : CompactSpace ↥(pullback (ξ ≫ T.unop.hom) (pullback.fst g f)) :=
-    (quasiCompact_iff_compactSpace (pullback.fst (ξ ≫ T.unop.hom) (pullback.fst g f))).mp
-      inferInstance
-  have : QuasiSeparatedSpace ↥(pullback (ξ ≫ T.unop.hom) (pullback.fst g f)) :=
-    quasiSeparatedSpace_of_quasiSeparated (pullback.fst (ξ ≫ T.unop.hom) (pullback.fst g f))
   have h := LineBundleClass.eulerDegree_pullback_of_isIso (k := Ω) e he₁
     (LineBundleClass.pullback (pullback.map (ξ ≫ T.unop.hom) (pullback.fst g f) T.unop.hom
       (pullback.fst g f) ξ (𝟙 _) (𝟙 S') (by simp) (by simp)) a)
@@ -148,8 +144,8 @@ theorem relativePicardFiberDegree_relativePicardPresheafBaseChangeIso_hom_app
   rw [LineBundleClass.pullback_comp]
   exact h
 
-/-- **The base change comparison preserves and reflects `Pic⁰`.** For `f` quasi-compact and
-separated, a section of `T ↦ Pic(T ×_{S'} X') / Pic(T)` has degree zero on every geometric fibre
+/-- **The base change comparison preserves and reflects `Pic⁰`.** A section of
+`T ↦ Pic(T ×_{S'} X') / Pic(T)` has degree zero on every geometric fibre
 exactly when its image in `T ↦ Pic(T ×_S X) / Pic(T)` under
 `relativePicardPresheafBaseChangeIso` does. -/
 theorem relativePicardPresheafBaseChangeIso_hom_app_mem_iff
@@ -188,6 +184,27 @@ theorem relativePicardFiberDegree_mk_id_eq_eulerDegree {K : Type u} [Field K]
     (fiberToBaseChange_fst f (T := Over.mk g) (𝟙 _)).trans (Category.comp_id _)
   exact LineBundleClass.eulerDegree_pullback_of_isIso (k := K) γ hγ a
 
+/-- At a field-valued point of a test scheme, the degree is the Euler degree of the line-bundle
+class pulled back to the fibre of the family `T ×[S] X ⟶ T` over the test scheme. -/
+theorem relativePicardFiberDegree_mk_eq_eulerDegree_pullback
+    {T : Over S} {K : Type u} [Field K] (ξ : Spec (.of K) ⟶ T.left)
+    (a : LineBundleClass (pullback T.hom f)) :
+    relativePicardFiberDegree f (T := op T) ξ (QuotientGroup.mk a) =
+      letI : (pullback (pullback.fst T.hom f) ξ).Over (Spec (.of K)) := ⟨pullback.snd _ _⟩
+      LineBundleClass.eulerDegree K
+        (LineBundleClass.pullback (pullback.fst (pullback.fst T.hom f) ξ) a) := by
+  rw [relativePicardFiberDegree_mk]
+  let : (pullback (ξ ≫ T.hom) f).Over (Spec (.of K)) := ⟨pullback.fst _ _⟩
+  let : (pullback (pullback.fst T.hom f) ξ).Over (Spec (.of K)) := ⟨pullback.snd _ _⟩
+  have H : IsPullback (fiberToBaseChange f ξ) (pullback.fst (ξ ≫ T.hom) f)
+      (pullback.fst T.hom f) ξ :=
+    IsPullback.pullback_map_fst (Category.comp_id (ξ ≫ T.hom)) (IsPullback.id_vert f)
+  have h := LineBundleClass.eulerDegree_pullback_of_isIso (k := K)
+    H.isoPullback.inv H.isoPullback_inv_snd
+    (LineBundleClass.pullback (fiberToBaseChange f ξ) a)
+  rw [LineBundleClass.pullback_comp, H.isoPullback_inv_fst] at h
+  exact h.symm
+
 /-- **At a field-valued point, the fibre degree is the degree on the fibre.** For a point
 `g : Spec L ⟶ S` whose fibre `X_L = Spec L ×_S X` is quasi-compact and quasi-separated, the degree
 of a line-bundle class on `X_L` on the fibre over any point `Spec Ω ⟶ Spec L` is its
@@ -200,25 +217,18 @@ theorem relativePicardFiberDegree_mk_eq_eulerDegree {L : Type u} [Field L] (g : 
       letI : (pullback g f).Over (Spec (.of L)) := ⟨pullback.fst g f⟩
       LineBundleClass.eulerDegree L a := by
   let _ : (pullback g f).Over (Spec (.of L)) := ⟨pullback.fst g f⟩
-  -- The fibre over `ξ`, written as in `relativePicardFiberDegree_mk`, is a scheme over `Ω`.
-  let _ : (pullback (ξ ≫ (Opposite.op (Over.mk g)).unop.hom) f).Over (Spec (.of Ω)) :=
-    ⟨pullback.fst _ _⟩
+  let _ : (pullback (pullback.fst (Over.mk g).hom f) ξ).Over (Spec (.of Ω)) := ⟨pullback.snd _ _⟩
   -- Make `ξ` the morphism of spectra of a field extension `L → Ω`.
   let _ : Algebra L Ω := (Spec.preimage ξ).hom.toAlgebra
   have hξ : Spec.map (CommRingCat.ofHom (algebraMap L Ω)) = ξ := by
     rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Spec.map_preimage]
-  -- The fibre over `ξ` is the base change of `X_L` along `ξ`.
-  have hsnd : pullback.map (ξ ≫ g) f g f ξ (𝟙 X) (𝟙 S) (by simp) (by simp) ≫ pullback.snd g f =
-      pullback.snd (ξ ≫ g) f := by
-    simp
-  have H : IsPullback (pullback.map (ξ ≫ g) f g f ξ (𝟙 X) (𝟙 S) (by simp) (by simp))
-      (pullback.fst (ξ ≫ g) f) (pullback.fst g f)
+  have H : IsPullback (pullback.fst (pullback.fst g f) ξ)
+      (pullback.snd (pullback.fst g f) ξ) (pullback.fst g f)
       (Spec.map (CommRingCat.ofHom (algebraMap L Ω))) := by
     rw [hξ]
-    exact IsPullback.of_right (by rw [hsnd]; exact (IsPullback.of_hasPullback (ξ ≫ g) f).flip)
-      (by simp) (IsPullback.of_hasPullback g f).flip
-  exact (relativePicardFiberDegree_mk f (T := Opposite.op (Over.mk g)) ξ a).trans
-    (LineBundleClass.eulerDegree_pullback H a)
+    exact IsPullback.of_hasPullback _ _
+  rw [relativePicardFiberDegree_mk_eq_eulerDegree_pullback f (T := Over.mk g) ξ a]
+  exact LineBundleClass.eulerDegree_pullback H a
 
 /-- **Degree `d` on every geometric fibre over a field-valued point.** For a point
 `g : Spec L ⟶ S` whose fibre `X_L = Spec L ×_S X` is quasi-compact and quasi-separated, a
@@ -238,66 +248,156 @@ theorem forall_relativePicardFiberDegree_mk_eq_iff_eulerDegree_eq {L : Type u} [
 
 variable [QuasiCompact f] [QuasiSeparated f]
 
-/-- **The fibre degree is unchanged by extending the field of a point.** For `f` quasi-compact and
-quasi-separated, a point `ξ : Spec K ⟶ T` with values in a field and any morphism
+omit [QuasiCompact f] [QuasiSeparated f] in
+/-- **The fibre degree is unchanged by extending the field of a point.** For a point
+`ξ : Spec K ⟶ T` with quasi-compact, quasi-separated fibre and any morphism
 `ψ : Spec Ω ⟶ Spec K`, the degree of a section of `T ↦ Pic(X_T) / Pic(T)` on the fibre over
 `ψ ≫ ξ` is its degree on the fibre over `ξ`. -/
 @[simp]
 theorem relativePicardFiberDegree_comp {T : (Over S)ᵒᵖ} {K Ω : Type u} [Field K] [Field Ω]
     (ψ : Spec (.of Ω) ⟶ Spec (.of K)) (ξ : Spec (.of K) ⟶ T.unop.left)
+    [hCompact : CompactSpace ↥(pullback (pullback.fst T.unop.hom f) ξ)]
+    [hSep : QuasiSeparatedSpace ↥(pullback (pullback.fst T.unop.hom f) ξ)]
     (c : (relativePicardPresheaf f).obj T) :
     relativePicardFiberDegree f (ψ ≫ ξ) c = relativePicardFiberDegree f ξ c := by
-  -- Both sides are fibre degrees of the restriction of `c` to the point `ξ`, viewed over `S`,
-  -- which are its degree over `K`.
-  let g : Over.mk (ξ ≫ T.unop.hom) ⟶ T.unop := Over.homMk ξ
-  have : CompactSpace ↥(pullback (ξ ≫ T.unop.hom) f) :=
-    (quasiCompact_iff_compactSpace (pullback.fst (ξ ≫ T.unop.hom) f)).mp inferInstance
-  have : QuasiSeparatedSpace ↥(pullback (ξ ≫ T.unop.hom) f) :=
-    quasiSeparatedSpace_of_quasiSeparated (pullback.fst (ξ ≫ T.unop.hom) f)
-  have h₁ := relativePicardFiberDegree_map f g.op ψ c
-  have h₂ := relativePicardFiberDegree_map f g.op (𝟙 _) c
-  rw [Category.id_comp] at h₂
-  generalize (relativePicardPresheaf f).map g.op c = c' at h₁ h₂
-  obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective c'
-  exact h₁.symm.trans
-    (((relativePicardFiberDegree_mk_eq_eulerDegree f (ξ ≫ T.unop.hom) ψ a).trans
-      (relativePicardFiberDegree_mk_eq_eulerDegree f (ξ ≫ T.unop.hom) (𝟙 _) a).symm).trans h₂)
+  obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective c
+  let : Algebra K Ω := (Spec.preimage ψ).hom.toAlgebra
+  have hψ : Spec.algebraMap K Ω = ψ := by
+    rw [Spec.algebraMap, RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Spec.map_preimage]
+  let π := pullback.fst T.unop.hom f
+  let : (pullback π ξ).Over (Spec (.of K)) := ⟨pullback.snd _ _⟩
+  let : (pullback π (ψ ≫ ξ)).Over (Spec (.of Ω)) := ⟨pullback.snd _ _⟩
+  let q : pullback π (ψ ≫ ξ) ⟶ pullback π ξ :=
+    pullback.mapSnd π ξ (ψ ≫ ξ) ψ rfl
+  have hq : q ≫ pullback.fst π ξ = pullback.fst π (ψ ≫ ξ) :=
+    pullback.mapSnd_fst _ _ _ _ _
+  have H : IsPullback q (pullback.snd π (ψ ≫ ξ)) (pullback.snd π ξ)
+      (Spec.algebraMap K Ω) := by
+    rw [hψ]
+    exact isPullback_mapSnd_snd ψ ξ rfl π
+  have h := LineBundleClass.eulerDegree_pullback (k := K) (K := Ω) (X := pullback π ξ)
+    (Y := pullback π (ψ ≫ ξ)) H (LineBundleClass.pullback (pullback.fst π ξ) a)
+  rw [LineBundleClass.pullback_comp, hq] at h
+  rw [relativePicardFiberDegree_mk_eq_eulerDegree_pullback f (T := T.unop) (ψ ≫ ξ) a,
+    relativePicardFiberDegree_mk_eq_eulerDegree_pullback f (T := T.unop) ξ a]
+  exact h
 
-/-- **The fibre degree only depends on the image point.** For `f` quasi-compact and
-quasi-separated, the degree of a section of `T ↦ Pic(X_T) / Pic(T)` on the fibre over a point
+/-- If `f` is quasi-compact and quasi-separated, extension of the field of a point preserves
+the relative Picard degree. These hypotheses ensure the required properties of the fibre. -/
+@[simp]
+theorem relativePicardFiberDegree_comp_of_quasiCompact_of_quasiSeparated
+    {T : (Over S)ᵒᵖ} {K Ω : Type u} [Field K] [Field Ω]
+    (ψ : Spec (.of Ω) ⟶ Spec (.of K)) (ξ : Spec (.of K) ⟶ T.unop.left)
+    (c : (relativePicardPresheaf f).obj T) :
+    relativePicardFiberDegree f (ψ ≫ ξ) c = relativePicardFiberDegree f ξ c := by
+  have : QuasiSeparatedSpace ↥(pullback (pullback.fst T.unop.hom f) ξ) :=
+    quasiSeparatedSpace_of_quasiSeparated (pullback.snd _ ξ)
+  exact relativePicardFiberDegree_comp f ψ ξ c
+
+omit [QuasiCompact f] [QuasiSeparated f] in
+/-- **The fibre degree only depends on the image point.** If the residue fibre is quasi-compact
+and quasi-separated, the degree of a section of `T ↦ Pic(X_T) / Pic(T)` on the fibre over a point
 `ξ : Spec Ω ⟶ T` with values in a field is its degree on the fibre over the residue field of the
 image of `ξ`. -/
 theorem relativePicardFiberDegree_eq_fromSpecResidueField {T : (Over S)ᵒᵖ} {Ω : Type u}
     [Field Ω] (ξ : Spec (.of Ω) ⟶ T.unop.left) (p : Spec (.of Ω))
+    (t : T.unop.left) (hξ : ξ p = t)
+    [hCompact : CompactSpace ↥(pullback (pullback.fst T.unop.hom f)
+      (T.unop.left.fromSpecResidueField t))]
+    [hSep : QuasiSeparatedSpace ↥(pullback (pullback.fst T.unop.hom f)
+      (T.unop.left.fromSpecResidueField t))]
     (c : (relativePicardPresheaf f).obj T) :
     relativePicardFiberDegree f ξ c =
-      relativePicardFiberDegree f (T.unop.left.fromSpecResidueField (ξ p)) c := by
+      relativePicardFiberDegree f (T.unop.left.fromSpecResidueField t) c := by
+  subst t
   have h := Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField Ω _ ξ
-  rw [show p = IsLocalRing.closedPoint Ω from Subsingleton.elim _ _]
+  have hp : p = IsLocalRing.closedPoint Ω := Subsingleton.elim _ _
+  subst p
   calc relativePicardFiberDegree f ξ c
       = relativePicardFiberDegree f (Spec.map (T.unop.left.descResidueField
           (Scheme.stalkClosedPointTo ξ)) ≫ T.unop.left.fromSpecResidueField
             (ξ (IsLocalRing.closedPoint Ω))) c := by rw [h]
-    _ = _ := relativePicardFiberDegree_comp f _ _ c
+    _ = _ := relativePicardFiberDegree_comp f _
+      (T.unop.left.fromSpecResidueField (ξ (IsLocalRing.closedPoint Ω))) c
+      (hCompact := hCompact) (hSep := hSep)
 
-/-- **Naturality of the fibre degree at a point.** For `f` quasi-compact and quasi-separated, a
-morphism `φ : T ⟶ T'` in `(Over S)ᵒᵖ`, that is a morphism `φ.unop : T' ⟶ T` of schemes over `S`,
-and a point `t` of `T'`, the fibre degree at the residue field of `t` of the pullback to `T'` of a
-section over `T` is the fibre degree of that section at the residue field of `φ.unop.left t`. -/
+omit [QuasiCompact f] [QuasiSeparated f] in
+/-- A residue point sent along a scheme morphism computes degree at its image residue point. -/
+@[simp]
+theorem relativePicardFiberDegree_fromSpecResidueField_comp {T : (Over S)ᵒᵖ} {Y : Scheme.{u}}
+    (g : Y ⟶ T.unop.left) (t : Y)
+    [CompactSpace ↥(pullback (pullback.fst T.unop.hom f)
+      (T.unop.left.fromSpecResidueField (g t)))]
+    [QuasiSeparatedSpace ↥(pullback (pullback.fst T.unop.hom f)
+      (T.unop.left.fromSpecResidueField (g t)))]
+    (c : (relativePicardPresheaf f).obj T) :
+    relativePicardFiberDegree f (Y.fromSpecResidueField t ≫ g) c =
+      relativePicardFiberDegree f (T.unop.left.fromSpecResidueField (g t)) c := by
+  obtain ⟨p⟩ : Nonempty (Spec (Y.residueField t)) := inferInstance
+  have hp : (Y.fromSpecResidueField t ≫ g) p = g t := by simp
+  exact relativePicardFiberDegree_eq_fromSpecResidueField f _ p _ hp c
+
+omit [QuasiCompact f] [QuasiSeparated f] in
+/-- **Naturality of the fibre degree at a point.** For `φ : T ⟶ T'` in `(Over S)ᵒᵖ` and a point
+`t` of `T'`, the degree of the pulled-back section at `t` is the degree of the original section
+at `φ.unop.left t`, provided the latter residue fibre is quasi-compact and quasi-separated. -/
 @[simp]
 theorem relativePicardFiberDegree_fromSpecResidueField_map {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T')
-    (t : T'.unop.left) (c : (relativePicardPresheaf f).obj T) :
-    relativePicardFiberDegree f (T'.unop.left.fromSpecResidueField t)
+    (t : T'.unop.left)
+    [CompactSpace ↥(pullback (pullback.fst T.unop.hom f)
+      (T.unop.left.fromSpecResidueField (φ.unop.left t)))]
+    [QuasiSeparatedSpace ↥(pullback (pullback.fst T.unop.hom f)
+      (T.unop.left.fromSpecResidueField (φ.unop.left t)))]
+    (c : (relativePicardPresheaf f).obj T) :
+    relativePicardFiberDegree f (Scheme.fromSpecResidueField (no_index T'.unop.left) t)
+        ((relativePicardPresheaf f).map φ c) =
+      relativePicardFiberDegree f (T.unop.left.fromSpecResidueField (φ.unop.left t)) c :=
+  (relativePicardFiberDegree_map f φ _ c).trans
+    (relativePicardFiberDegree_fromSpecResidueField_comp f φ.unop.left t c)
+
+/-- Naturality of the residue fibre degree for a quasi-compact, quasi-separated morphism. -/
+@[simp↓]
+theorem relativePicardFiberDegree_fromSpecResidueField_map_of_quasiCompact_of_quasiSeparated
+    {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T') (t : T'.unop.left)
+    (c : (relativePicardPresheaf f).obj T) :
+    relativePicardFiberDegree f (Scheme.fromSpecResidueField (no_index T'.unop.left) t)
         ((relativePicardPresheaf f).map φ c) =
       relativePicardFiberDegree f (T.unop.left.fromSpecResidueField (φ.unop.left t)) c := by
-  obtain ⟨p⟩ : Nonempty (Spec (T'.unop.left.residueField t)) := inferInstance
-  have hp : (T'.unop.left.fromSpecResidueField t ≫ φ.unop.left) p = φ.unop.left t := by simp
-  calc _ = relativePicardFiberDegree f (T'.unop.left.fromSpecResidueField t ≫ φ.unop.left) c :=
-        relativePicardFiberDegree_map f φ _ c
-    _ = relativePicardFiberDegree f (T.unop.left.fromSpecResidueField
-          ((T'.unop.left.fromSpecResidueField t ≫ φ.unop.left) p)) c :=
-        relativePicardFiberDegree_eq_fromSpecResidueField f _ p c
-    _ = _ := by rw [hp]
+  have : QuasiSeparatedSpace ↥(pullback (pullback.fst T.unop.hom f)
+      (T.unop.left.fromSpecResidueField (φ.unop.left t))) :=
+    quasiSeparatedSpace_of_quasiSeparated (pullback.snd _ _)
+  exact relativePicardFiberDegree_fromSpecResidueField_map f φ t c
+
+/-- Degree zero can be checked on any jointly surjective family of schemes over the base. -/
+theorem mem_relativePicardDegreeZeroSubfunctor_of_jointlySurjective {T : (Over S)ᵒᵖ}
+    {c : (relativePicardPresheaf f).obj T} {ι : Type*} (U : ι → Over S)
+    (g : ∀ i, U i ⟶ T.unop)
+    (hsurj : ∀ t : T.unop.left, ∃ (i : ι) (y : (U i).left), (g i).left y = t)
+    (hzero : ∀ i, (relativePicardPresheaf f).map (g i).op c ∈
+      (relativePicardDegreeZeroSubfunctor f).obj (Opposite.op (U i))) :
+    c ∈ (relativePicardDegreeZeroSubfunctor f).obj T := by
+  rw [mem_relativePicardDegreeZeroSubfunctor_obj_iff]
+  intro Ω _ _ ξ
+  let t := ξ (IsLocalRing.closedPoint Ω)
+  obtain ⟨i, y, hy⟩ := hsurj t
+  let Y := (U i).left
+  let b := g i
+  have hb := hzero i
+  let K : Type u := Y.residueField y
+  let j : Spec (.of (AlgebraicClosure K)) ⟶ Spec (Y.residueField y) :=
+    Spec.map (CommRingCat.ofHom (algebraMap (Y.residueField y) (AlgebraicClosure K)))
+  have hd := (mem_relativePicardDegreeZeroSubfunctor_obj_iff f).mp hb
+    (AlgebraicClosure K) (j ≫ Y.fromSpecResidueField y)
+  have hd' := (relativePicardFiberDegree_comp_of_quasiCompact_of_quasiSeparated f
+    (T := Opposite.op (U i)) (Ω := AlgebraicClosure K) (K := Y.residueField y) j
+    (Y.fromSpecResidueField y) ((relativePicardPresheaf f).map b.op c)).symm.trans hd
+  have hd'' := (relativePicardFiberDegree_fromSpecResidueField_map_of_quasiCompact_of_quasiSeparated
+    f b.op y c).symm.trans hd'
+  have : QuasiSeparatedSpace ↥(pullback (pullback.fst T.unop.hom f)
+      (T.unop.left.fromSpecResidueField (b.left y))) :=
+    quasiSeparatedSpace_of_quasiSeparated (pullback.snd _ _)
+  exact (relativePicardFiberDegree_eq_fromSpecResidueField f ξ (IsLocalRing.closedPoint Ω)
+    (b.left y) hy.symm c).trans hd''
 
 end FieldPoint
 
@@ -391,9 +491,8 @@ def relativePicardDegreeZeroFunctorBaseChangeRepresentableBy {P : Over S}
     (e : (relativePicardDegreeZeroFunctor f ⋙ forget CommGrpCat).RepresentableBy P) :
     (relativePicardDegreeZeroFunctor (pullback.fst g f) ⋙ forget CommGrpCat).RepresentableBy
       ((Over.pullback g).obj P) :=
-  ((Over.mapPullbackAdj g).representableByComp e).ofIso
-    ((Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight (relativePicardDegreeZeroFunctorBaseChangeIso f g).symm _)
+  (Over.mapPullbackAdj g).representableByCompOfIso
+    (relativePicardDegreeZeroFunctorBaseChangeIso f g) e
 
 /-- If `Pic⁰_{X/S}` of a smooth proper geometrically connected family of curves is representable,
 so is `Pic⁰` of its base change along any `g : S' ⟶ S`. -/

@@ -27,7 +27,7 @@ which are invariant under `G`. They form a subalgebra of `A`. For the action of 
 on the ambient group by right translation, the analogous constructions are the coinvariants
 `TauCeti.HopfIdeal.coinvariants` of a Hopf ideal and its canonical map
 `TauCeti.HopfIdeal.canonicalMap`. For the Galois map and Hopf–Galois descent, see
-`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois`.
+`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Basic`.
 
 ## Main definitions
 
@@ -211,6 +211,13 @@ theorem coe_coinvariants :
 theorem mem_coinvariants_iff_mem_fixedSubcomodule {a : A} :
     a ∈ coinvariants R H A ↔ a ∈ Comodule.fixedSubcomodule R H A := by
   rw [mem_coinvariants, Comodule.mem_fixedSubcomodule]
+
+/-- The submodule underlying the coinvariants is the submodule of fixed vectors. -/
+theorem toSubmodule_coinvariants :
+    Subalgebra.toSubmodule (coinvariants R H A) =
+      (Comodule.fixedSubcomodule R H A).toSubmodule := by
+  ext a
+  simp
 
 /-- Left multiplication by an invariant element of a comodule algebra, as a comodule
 endomorphism. -/

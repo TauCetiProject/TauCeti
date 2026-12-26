@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Rep.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Basic
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 
 /-!
@@ -29,6 +30,8 @@ this functor to coordinate rings of tori is the character-lattice functor used i
 * `TauCeti.CommHopfAlgCat.geometricCharacterMap_groupLikeBaseChange`: that map extends the map on
   characters defined over the ground field.
 * `TauCeti.CommHopfAlgCat.additiveCharacterMap`: its integral-linear additive form.
+* `TauCeti.CommHopfAlgCat.additiveCharacterLinearEquiv`: the integral-linear equivalence induced by
+  an isomorphism of Hopf algebras.
 * `TauCeti.CommHopfAlgCat.geometricCharacterRepresentation`: the absolute-Galois representation
   on geometric characters.
 * `TauCeti.CommHopfAlgCat.geometricCharacterFunctor`: functoriality of that representation.
@@ -54,14 +57,7 @@ variable {k : Type u} [Field k]
 groups by scalar extension and restriction to group-like elements. -/
 noncomputable def geometricCharacterMap {H K : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ K) :
     geometricCharacterGroup H →* geometricCharacterGroup K :=
-  (baseChangeMap (K := AlgebraicClosure k) f).hom.mapGroupLike
-
-/-- The geometric character map is `BialgHom.mapGroupLike` of the base-changed morphism. -/
-theorem geometricCharacterMap_eq_mapGroupLike {H K : _root_.CommHopfAlgCat.{u} k}
-    (f : H ⟶ K) :
-    geometricCharacterMap f =
-      (baseChangeMap (K := AlgebraicClosure k) f).hom.mapGroupLike :=
-  by rw [geometricCharacterMap]
+  MultiplicativeType.characterMap (AlgebraicClosure k) f.hom
 
 /-- The value underlying the image of a geometric character is obtained by applying the
 base-changed Hopf-algebra morphism. -/
@@ -70,7 +66,15 @@ theorem val_geometricCharacterMap {H K : _root_.CommHopfAlgCat.{u} k} (f : H ⟶
     (x : geometricCharacterGroup H) :
     (geometricCharacterMap f x).val =
       (baseChangeMap (K := AlgebraicClosure k) f).hom x.val := by
-  rw [geometricCharacterMap, BialgHom.val_mapGroupLike]
+  rw [geometricCharacterMap, MultiplicativeType.val_characterMap_apply, hom_baseChangeMap]
+
+/-- The geometric character map is `BialgHom.mapGroupLike` of the base-changed morphism. -/
+theorem geometricCharacterMap_eq_mapGroupLike {H K : _root_.CommHopfAlgCat.{u} k}
+    (f : H ⟶ K) :
+    geometricCharacterMap f =
+      (baseChangeMap (K := AlgebraicClosure k) f).hom.mapGroupLike := by
+  ext x
+  rw [val_geometricCharacterMap, BialgHom.val_mapGroupLike]
 
 /-- The map on geometric characters induced by a Hopf-algebra morphism extends the map on
 characters defined over the ground field. -/
@@ -89,37 +93,25 @@ theorem geometricCharacterMap_smul {H K : _root_.CommHopfAlgCat.{u} k} (f : H �
     (sigma : Field.absoluteGaloisGroup k) (x : geometricCharacterGroup H) :
     geometricCharacterMap f (sigma • x) = sigma • geometricCharacterMap f x :=
   -- Expose the algebra equivalence behind Mathlib's opaque absolute-Galois-group wrapper.
-  f.hom.mapGroupLike_baseChangeMap_smul
+  MultiplicativeType.characterMap_smul (AlgebraicClosure k) f.hom
     (show AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k from sigma) x
 
 /-- Mapping geometric characters along an identity morphism is the identity. -/
 @[simp]
 theorem geometricCharacterMap_id (H : _root_.CommHopfAlgCat.{u} k) :
     geometricCharacterMap (𝟙 H) = MonoidHom.id (geometricCharacterGroup H) := by
-  have h : (baseChangeMap (K := AlgebraicClosure k) (𝟙 H)).hom =
-      _root_.BialgHom.id (AlgebraicClosure k) (AlgebraicClosure k ⊗[k] H) := by
-    refine (congrArg (fun q ↦ q.hom)
-      ((baseChangeFunctor (K := AlgebraicClosure k)).map_id H)).trans ?_
-    apply _root_.BialgHom.ext
-    intro x
-    simpa only [_root_.BialgHom.id_apply] using
-      _root_.CommHopfAlgCat.id_apply (baseChange (K := AlgebraicClosure k) H) x
-  simp only [geometricCharacterMap]
-  rw [h, BialgHom.mapGroupLike_id]
+  have h : (𝟙 H : H ⟶ H).hom = _root_.BialgHom.id k H :=
+    _root_.BialgHom.coe_toAlgHom_injective <| by
+      rw [_root_.CommHopfAlgCat.hom_id, BialgHom.id_toAlgHom]
+  rw [geometricCharacterMap, h, MultiplicativeType.characterMap_id]
 
 /-- Mapping geometric characters respects composition of Hopf-algebra morphisms. -/
 @[simp]
 theorem geometricCharacterMap_comp {H K L : _root_.CommHopfAlgCat.{u} k}
     (f : H ⟶ K) (g : K ⟶ L) :
     geometricCharacterMap (f ≫ g) = (geometricCharacterMap g).comp (geometricCharacterMap f) := by
-  have h : (baseChangeMap (K := AlgebraicClosure k) (f ≫ g)).hom =
-      (baseChangeMap (K := AlgebraicClosure k) g).hom.comp
-        (baseChangeMap (K := AlgebraicClosure k) f).hom := by
-    exact (congrArg (fun q ↦ q.hom)
-      ((baseChangeFunctor (K := AlgebraicClosure k)).map_comp f g)).trans
-        (_root_.CommHopfAlgCat.hom_comp _ _)
-  simp only [geometricCharacterMap]
-  rw [h, BialgHom.mapGroupLike_comp]
+  rw [geometricCharacterMap, _root_.CommHopfAlgCat.hom_comp, MultiplicativeType.characterMap_comp,
+    geometricCharacterMap, geometricCharacterMap]
 
 /-- The integral-linear map on additive geometric character groups induced by a Hopf-algebra
 morphism. -/
@@ -168,24 +160,43 @@ theorem additiveCharacterMap_comp {H K L : _root_.CommHopfAlgCat.{u} k}
   rw [toMul_additiveCharacterMap, LinearMap.comp_apply, toMul_additiveCharacterMap,
     toMul_additiveCharacterMap, geometricCharacterMap_comp, MonoidHom.comp_apply]
 
+/-- An isomorphism of commutative Hopf algebras induces an integral-linear equivalence of their
+additive geometric character groups. -/
+noncomputable def additiveCharacterLinearEquiv {H K : _root_.CommHopfAlgCat.{u} k} (e : H ≅ K) :
+    additiveCharacterGroup H ≃ₗ[ℤ] additiveCharacterGroup K :=
+  LinearEquiv.ofLinearMap (additiveCharacterMap e.hom) (additiveCharacterMap e.inv)
+    (by rw [← additiveCharacterMap_comp, e.inv_hom_id, additiveCharacterMap_id])
+    (by rw [← additiveCharacterMap_comp, e.hom_inv_id, additiveCharacterMap_id])
+
+/-- The forward map of `additiveCharacterLinearEquiv e` is the additive character map of
+`e.hom`. -/
+@[simp]
+theorem additiveCharacterLinearEquiv_apply {H K : _root_.CommHopfAlgCat.{u} k} (e : H ≅ K)
+    (x : additiveCharacterGroup H) :
+    additiveCharacterLinearEquiv e x = additiveCharacterMap e.hom x := by
+  rw [additiveCharacterLinearEquiv, LinearEquiv.coe_ofLinearMap]
+
+/-- The inverse map of `additiveCharacterLinearEquiv e` is the additive character map of
+`e.inv`. -/
+@[simp]
+theorem additiveCharacterLinearEquiv_symm_apply {H K : _root_.CommHopfAlgCat.{u} k} (e : H ≅ K)
+    (x : additiveCharacterGroup K) :
+    (additiveCharacterLinearEquiv e).symm x = additiveCharacterMap e.inv x := by
+  rw [additiveCharacterLinearEquiv, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap]
+
 /-- The geometric character group as an integral representation of the absolute Galois group. -/
 noncomputable abbrev geometricCharacterRepresentation (H : _root_.CommHopfAlgCat.{u} k) :
     Rep.{u} ℤ (Field.absoluteGaloisGroup k) :=
   Rep.ofMulDistribMulAction (Field.absoluteGaloisGroup k) (geometricCharacterGroup H)
 
-private theorem ofMulDistribMulAction_apply (H : _root_.CommHopfAlgCat.{u} k)
+/-- The integral representation attached to the Galois action on geometric characters, which is the
+action map of `TauCeti.CommHopfAlgCat.geometricCharacterRepresentation`, is the scalar action on
+additive characters. -/
+theorem ofMulDistribMulAction_geometricCharacterGroup_apply_apply (H : _root_.CommHopfAlgCat.{u} k)
     (sigma : Field.absoluteGaloisGroup k) (x : additiveCharacterGroup H) :
     Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
       (geometricCharacterGroup H) sigma x = sigma • x := by
-  rw [Representation.ofMulDistribMulAction_apply_apply]
-  rfl
-
-/-- The action map of the geometric-character representation is the scalar action on additive
-characters. -/
-theorem geometricCharacterRepresentation_ρ_apply (H : _root_.CommHopfAlgCat.{u} k)
-    (sigma : Field.absoluteGaloisGroup k) (x : additiveCharacterGroup H) :
-    (geometricCharacterRepresentation H).ρ sigma x = sigma • x := by
-  exact ofMulDistribMulAction_apply H sigma x
+  rw [Representation.ofMulDistribMulAction_apply_apply, ← toMul_smul, ofMul_toMul]
 
 /-- The additive character map bundled as an intertwining map between the geometric-character
 representations. -/
@@ -199,7 +210,8 @@ private noncomputable def additiveCharacterIntertwiningMap
   isIntertwining' := fun sigma ↦ by
     apply LinearMap.ext
     intro x
-    simpa only [LinearMap.comp_apply, ofMulDistribMulAction_apply] using
+    simpa only [LinearMap.comp_apply,
+      ofMulDistribMulAction_geometricCharacterGroup_apply_apply] using
       additiveCharacterMap_smul f sigma x
 
 @[simp]

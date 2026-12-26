@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.NonDegenerateSimplices
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
+import Mathlib.AlgebraicTopology.SimplicialSet.FundamentalGroupoid.Homotopy
 
 /-!
 # Discrete simplicial sets
@@ -38,6 +39,7 @@ the number of nondegenerate simplices, such as cardinal filteredness.
   components.
 * `SSet.homConstEquiv`: maps from `X` to the discrete simplicial set on `ι` are functions
   `π₀ X → ι`; they factor uniquely through `SSet.toπ₀`.
+* `SSet.Homotopy.eq_of_const`: homotopic maps to a discrete simplicial set are equal.
 -/
 
 public section
@@ -241,6 +243,24 @@ component of a vertex to the image of that vertex. -/
 lemma homConstEquiv_apply_mk (f : X ⟶ (Functor.const SimplexCategoryᵒᵖ).obj ι) (x : X _⦋0⦌) :
     homConstEquiv ι X f (π₀.mk x) = f.app _ x :=
   (rfl)
+
+/-- The bijection `SSet.homConstEquiv` is natural in the simplicial set: precomposition with
+`f : X ⟶ Y` corresponds to precomposition with the map induced by `f` on connected components. -/
+lemma homConstEquiv_comp {Y : SSet.{u}} (f : X ⟶ Y)
+    (g : Y ⟶ (Functor.const SimplexCategoryᵒᵖ).obj ι) :
+    homConstEquiv ι X (f ≫ g) = homConstEquiv ι Y g ∘ mapπ₀ f :=
+  funext (π₀.rec fun x ↦ by simp [mapπ₀_mk])
+
+variable {ι} in
+/-- Homotopic maps to a discrete simplicial set are equal. -/
+lemma Homotopy.eq_of_const {f g : X ⟶ (Functor.const SimplexCategoryᵒᵖ).obj ι}
+    (H : Homotopy f g) : f = g := by
+  refine (homConstEquiv ι X).injective (funext (π₀.rec fun x ↦ ?_))
+  rw [homConstEquiv_apply_mk, homConstEquiv_apply_mk]
+  -- The homotopy gives an edge from `f x` to `g x`, and both faces of an edge of a discrete
+  -- simplicial set are the edge itself.
+  have e := Edge.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy x
+  exact e.src_eq.symm.trans e.tgt_eq
 
 /-- The map attached to a function on connected components is its composite with `toπ₀ X`. -/
 lemma homConstEquiv_symm_apply (g : π₀ X → ι) :

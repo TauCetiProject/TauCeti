@@ -88,7 +88,6 @@ theorem exists_isCoprime_eval_eq_zero_of_discrim_eq_sq
     linear_combination -f.a * hdisc
   obtain ⟨x, y, hxy, _, _, hscale⟩ :=
     exists_isCoprime_eval_eq_gcd_sq_mul f (d - f.b) (2 * f.a)
-      (Or.inr (mul_ne_zero (by decide) ha))
   refine ⟨x, y, hxy, ?_⟩
   have hg0 : (Int.gcd (d - f.b) (2 * f.a) : ℤ) ≠ 0 := by
     exact_mod_cast (Int.gcd_pos_of_ne_zero_right (d - f.b)

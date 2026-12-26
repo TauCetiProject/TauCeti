@@ -9,7 +9,8 @@ public import TauCeti.Algebra.Homology.ModuleCat.FlatQuotient
 public import TauCeti.RingTheory.Spectrum.Prime.Grauert
 
 import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Kernel
-import TauCeti.RingTheory.Flat.Reduced.ConstantRank
+import TauCeti.Algebra.Homology.ModuleCat.Semicontinuity
+import TauCeti.RingTheory.Flat.Reduced.Basic
 
 /-!
 # Grauert's theorem for a complex of modules
@@ -187,7 +188,7 @@ lemma isIso_kernelComparison_d_zero_one_of_isLocallyConstant
     IsIso (kernelComparison (P.d 0 1) (ModuleCat.extendScalars (algebraMap R S))) := by
   have h' := P.isLocallyConstant_finrank_fiber_homology_of_isLocallyConstant
     (i := -1) (j := 0) (k := 1) (by simp) (by simp) h
-  have := (P.d 0 1).hom.projective_quotient_range_of_isLocallyConstant
+  have := projective_of_isLocallyConstant_finrank_fiber _
     (LinearMap.isLocallyConstant_finrank_fiber_quotient_range P.hom_d_comp_hom_d h').2
   exact ModuleCat.isIso_kernelComparison_extendScalars_of_projective_quotient (S := S) _
 

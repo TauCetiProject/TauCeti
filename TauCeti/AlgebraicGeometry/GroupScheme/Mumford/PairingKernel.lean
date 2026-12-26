@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Closure
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
-public import TauCeti.AlgebraicGeometry.LineBundle.PairingKernel
+public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Kernel
 import Mathlib.AlgebraicGeometry.Morphisms.Affine
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Ample
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension

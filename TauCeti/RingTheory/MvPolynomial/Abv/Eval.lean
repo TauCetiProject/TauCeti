@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Algebra.Order.AbsoluteValue.Basic
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
+public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
@@ -60,6 +61,9 @@ These are the local estimates behind height bounds for values of polynomials.
   `IsNonarchimedean.eval_mvPolynomial_le`, using `IsNonarchimedean.apply_sum_le_sup`.
 * `IsNonarchimedean.eval_mvPolynomial_le_pow_of_coeff_le_one`: for integral coefficients the
   coefficient supremum can be replaced by one.
+* `IsNonarchimedean.apply_aeval_le_pow_of_isWeightedHomogeneous`: for a nonarchimedean ring
+  seminorm `f` and a weighted homogeneous polynomial `P` of weight `m` whose coefficients have
+  seminorm at most `1`, the bounds `f (x i) ≤ D ^ w i` give `f (P(x)) ≤ D ^ m`.
 
 ## References
 
@@ -301,3 +305,32 @@ theorem IsNonarchimedean.eval_mvPolynomial_le_pow_of_coeff_le_one {K ι : Type*}
   exact (hv.eval_mvPolynomial_le_iSup_coeff_mul_pow hP x).trans
     ((mul_le_mul_of_nonneg_right hcoeff
       (pow_nonneg (Real.iSup_nonneg_of_nonnegHomClass v x) _)).trans_eq (one_mul _))
+
+/-- Let `f` be a nonarchimedean ring seminorm on an `O`-algebra that is at most `1` on the image of
+`O`, and let `P` be a polynomial over `O` that is weighted homogeneous of weight `m`. If the `i`-th
+coordinate of a point `x` satisfies `f (x i) ≤ D ^ w i`, where `w i` is the weight of the variable
+`X i`, then `f (P(x)) ≤ D ^ m`. Only the variables of weight at most `m` matter, since the others do
+not occur in `P`. -/
+theorem IsNonarchimedean.apply_aeval_le_pow_of_isWeightedHomogeneous {O A σ F : Type*}
+    [CommRing O] [CommRing A] [Algebra O A] [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F}
+    (hf : IsNonarchimedean f) (hO : ∀ a : O, f (algebraMap O A a) ≤ 1) {P : MvPolynomial σ O}
+    {w : σ → ℕ} {m : ℕ} (hP : P.IsWeightedHomogeneous w m) {x : σ → A} {D : ℝ} (hD : 0 ≤ D)
+    (hx : ∀ i, w i ≤ m → f (x i) ≤ D ^ w i) : f (aeval x P) ≤ D ^ m := by
+  have h1 : f 1 ≤ 1 := by simpa using hO 1
+  rcases P.support.eq_empty_or_nonempty with hs | hs
+  · simpa [support_eq_empty.mp hs] using pow_nonneg hD m
+  rw [aeval_def, eval₂_eq]
+  refine (hf.apply_sum_le_sup hs).trans (sup'_le hs _ fun s hs ↦ ?_)
+  have hsm : ∑ i ∈ s.support, w i * s i = m := by
+    simpa [Finsupp.weight_apply, Finsupp.sum, mul_comm] using hP (mem_support_iff.mp hs)
+  calc f (algebraMap O A (P.coeff s) * ∏ i ∈ s.support, x i ^ s i)
+      ≤ f (algebraMap O A (P.coeff s)) * f (∏ i ∈ s.support, x i ^ s i) := map_mul_le_mul f _ _
+    _ ≤ 1 * ∏ i ∈ s.support, (D ^ w i) ^ s i := by
+        refine mul_le_mul (hO _) ?_ (apply_nonneg f _) zero_le_one
+        refine (le_prod_of_submultiplicative_of_nonneg f (apply_nonneg f) h1
+          (map_mul_le_mul f) _ _).trans (prod_le_prod₀ (fun i _ ↦ apply_nonneg f _) fun i hi ↦ ?_)
+        have hi' : w i ≤ m := calc
+          w i ≤ w i * s i := Nat.le_mul_of_pos_right _ (Finsupp.mem_support_iff.mp hi).bot_lt
+          _ ≤ m := hsm ▸ single_le_sum (f := fun i ↦ w i * s i) (fun _ _ ↦ Nat.zero_le _) hi
+        grw [map_pow_le_pow' h1, hx i hi']
+    _ = D ^ m := by simp only [one_mul, ← pow_mul, prod_pow_eq_pow_sum, hsm]

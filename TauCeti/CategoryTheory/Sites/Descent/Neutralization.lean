@@ -74,6 +74,52 @@ structure Neutralization (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}) (S : 
   /-- The object of the fibre over `S`. -/
   obj : F.obj (.mk (op S))
 
+section Terminal
+
+variable (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}) {S : C}
+  (hS : IsTerminal S) (x : F.obj (.mk (op S)))
+
+/-- The pullback of the chosen object along the arrow to the terminal object agrees with
+its iterated pullback along a site arrow. -/
+def neutralizationSourceIso {U V : C} (f : V ⟶ U) :
+    (F.map (hS.from V).op.toLoc).toFunctor.obj x ≅
+      (F.map f.op.toLoc).toFunctor.obj ((F.map (hS.from U).op.toLoc).toFunctor.obj x) :=
+  F.compIso (hS.from U).op f.op (hS.from V).op (by
+    rw [← op_comp, hS.hom_ext (f ≫ hS.from U) (hS.from V)]) x
+
+/-- The comparison of the terminal-object pullbacks is the pseudofunctor's compositor. -/
+lemma neutralizationSourceIso_eq {U V : C} (f : V ⟶ U) :
+    F.neutralizationSourceIso hS x f =
+      F.compIso (hS.from U).op f.op (hS.from V).op (by
+        rw [← op_comp, hS.hom_ext (f ≫ hS.from U) (hS.from V)]) x := (rfl)
+
+/-- Restriction of the chosen object along the identity is governed by the unit of the
+pseudofunctor. -/
+@[simp]
+lemma neutralizationSourceIso_id (U : C) :
+    F.neutralizationSourceIso hS x (𝟙 U) =
+      (F.idIso ((F.map (hS.from U).op.toLoc).toFunctor.obj x)).symm := by
+  rw [neutralizationSourceIso_eq]
+  exact F.compIso_comp_id (hS.from U).op x
+
+/-- The source comparisons along two arrows agree with the comparison along their composite. -/
+@[reassoc]
+lemma neutralizationSourceIso_comp {U V W : C}
+    (f : V ⟶ U) (g : W ⟶ V) :
+    (F.compIso f.op g.op (g ≫ f).op rfl
+        ((F.map (hS.from U).op.toLoc).toFunctor.obj x)).hom ≫
+      (F.map g.op.toLoc).toFunctor.map (F.neutralizationSourceIso hS x f).inv ≫
+        (F.neutralizationSourceIso hS x g).inv =
+      (F.neutralizationSourceIso hS x (g ≫ f)).inv := by
+  have h := F.map_compIso_inv_comp_compIso_inv (hS.from U).op f.op g.op
+    (hS.from V).op (g ≫ f).op (hS.from W).op
+    (by rw [← op_comp, hS.hom_ext (f ≫ hS.from U) (hS.from V)]) rfl
+    (by rw [← op_comp, hS.hom_ext (g ≫ hS.from V) (hS.from W)]) x
+  simp only [neutralizationSourceIso_eq]
+  rw [h, Iso.hom_inv_id_assoc]
+
+end Terminal
+
 namespace Neutralization
 
 variable {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}} {S : C}

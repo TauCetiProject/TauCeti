@@ -522,7 +522,8 @@ theorem eventually_forall_mapsTo_velocity_mem_imp {Q : N → ℝ × M → Prop} 
 
 end CompactTrajectories
 
-omit [CompleteSpace F] [T2Space N] [IsManifold J 1 N] [BoundarylessManifold J N] in
+omit [CompleteSpace F] [T2Space N] [IsManifold J 1 N] [BoundarylessManifold J N]
+    [T2Space M] [BoundarylessManifold I M] in
 /-- Let `A > 0`, and suppose that every closed orbit of `v a₀` with return time `t ∈ (0, A]`,
 contained in `K` and with velocity in `L`, has a property `R t`, which no rest point has. Then
 `v a₀` has no zero in `K` with velocity in `L`: a zero is a closed orbit of every return time,
@@ -534,8 +535,9 @@ private theorem ne_zero_of_forall_mapsTo {R : ℝ → M → Prop} {A : ℝ} (hA 
     (hR : ∀ t x, v a₀ x = 0 → ¬R t x) :
     ∀ x ∈ K, (⟨x, v a₀ x⟩ : TangentBundle I M) ∈ L → v a₀ x ≠ 0 := fun x hxK hxL hzero ↦
   hR A x hzero (h x A ⟨hA, le_rfl⟩ (mem_flowDomain_of_eq_zero hzero A)
-    (flowOf_eq_self_of_eq_zero (hv.apply_param a₀) hzero A)
-    (fun s _ ↦ by simpa only [flowOf_eq_self_of_eq_zero (hv.apply_param a₀) hzero s] using hxK)
+    ((hv.apply_param a₀).contMDiffAt.flowOf_eq_self_of_eq_zero hzero A)
+    (fun s _ ↦ by
+      simpa only [(hv.apply_param a₀).contMDiffAt.flowOf_eq_self_of_eq_zero hzero s] using hxK)
     hxL)
 
 /-- **Nondegeneracy of the closed orbits contained in a compact set is an open condition.** Let `v`

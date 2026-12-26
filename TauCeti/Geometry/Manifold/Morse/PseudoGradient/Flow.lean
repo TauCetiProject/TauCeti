@@ -30,13 +30,22 @@ critical points `x`, and also of their unstable sets `W^u(x)`.
 * `TauCeti.IsAdaptedPseudoGradient.flow`: the flow of an adapted pseudo-gradient on a compact
   manifold, which is its flow as a pseudo-gradient adapted in the Morse–Bott sense
   (`TauCeti.IsAdaptedPseudoGradient.isBottAdaptedPseudoGradient_flow`).
-* `TauCeti.IsAdaptedPseudoGradient.contMDiff_flow_uncurry` and
-  `TauCeti.IsAdaptedPseudoGradient.flowDiffeomorph`: the flow is smooth in time and space, and its
-  time-`t` map is a diffeomorphism.
+* `TauCeti.IsAdaptedPseudoGradient.contMDiff_flow_uncurry`,
+  `TauCeti.IsAdaptedPseudoGradient.contMDiff_flow_neg_fst` and
+  `TauCeti.IsAdaptedPseudoGradient.flowDiffeomorph`: the flow and the backward flow are smooth in
+  time and space, and the time-`t` map is a diffeomorphism.
 * `TauCeti.IsAdaptedPseudoGradient.neg_flow`: the flow of `-X` is the reversed flow, so the unstable
-  sets of `X` are the stable sets of `-X` and conversely.
+  sets of `X` are the stable sets of `-X` and conversely, and the two flows have the same orbits
+  (`TauCeti.IsAdaptedPseudoGradient.exists_neg_flow_eq_iff`).
 * `TauCeti.IsAdaptedPseudoGradient.hasDerivAt_comp_flow`: the derivative of `f` along an orbit is
   `df(X)`.
+* `TauCeti.IsAdaptedPseudoGradient.apply_flow_eq_sub`: where `df(X) = -1`, the flow lowers `f` at
+  unit speed.
+* `TauCeti.IsAdaptedPseudoGradient.apply_le_apply_flow_neg`: moving a point back along the flow
+  does not lower `f`.
+* `TauCeti.IsAdaptedPseudoGradient.apply_le_of_mem_stableSet` and
+  `TauCeti.IsAdaptedPseudoGradient.apply_le_of_mem_unstableSet`: a point of a stable set `W^s(z)`
+  lies at or above the level of `z`, and a point of an unstable set `W^u(z)` at or below it.
 * `TauCeti.IsAdaptedPseudoGradient.flow_apply_of_mfderiv_eq_zero`: critical points are rest points.
 * `TauCeti.IsAdaptedPseudoGradient.mfderiv_flow_ne_zero`: so the orbit of a regular point consists
   of regular points.
@@ -147,6 +156,12 @@ theorem contMDiff_flow_uncurry :
   contMDiff_globalFlow_uncurry hX.isCompleteVectorField (n := ⊤) le_top
     hX.contMDiff
 
+/-- The backward flow `(t, y) ↦ Φ^{-t}(y)` of an adapted pseudo-gradient is smooth in time and
+space. -/
+theorem contMDiff_flow_neg_fst :
+    ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ fun p : ℝ × M ↦ hX.flow (-p.1) p.2 :=
+  hX.contMDiff_flow_uncurry.comp (contMDiff_fst.neg.prodMk contMDiff_snd)
+
 /-- For a fixed time `t`, the time-`t` map of the flow is smooth. -/
 theorem contMDiff_flow_apply (t : ℝ) : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ (hX.flow t) :=
   hX.isBottAdaptedPseudoGradient_flow ▸ hX.isBottAdaptedPseudoGradient.contMDiff_flow_apply t
@@ -192,6 +207,35 @@ theorem hasDerivAt_comp_flow (y : M) (t : ℝ) :
 /-- `f` is antitone along every orbit of the flow. -/
 theorem antitone_flow (y : M) : Antitone fun t ↦ f (hX.flow t y) :=
   hX.isBottAdaptedPseudoGradient_flow ▸ hX.isBottAdaptedPseudoGradient.antitone_flow y
+
+/-- **Unit-speed descent along the flow.** Let `df(X) = -1` at the points whose value lies in an
+open interval `s`. If `f x` and `f x - t` lie in `s`, for `t` of either sign, then the flow for the
+time `t` lowers the value of `x` by `t`. -/
+theorem apply_flow_eq_sub {s : Set ℝ} (hs : IsOpen s) [hsc : s.OrdConnected]
+    (hunit : ∀ x, f x ∈ s → mvfderiv 𝓘(ℝ, E) f x (X x) = -1) {x : M} {t : ℝ} (hx : f x ∈ s)
+    (ht : f x - t ∈ s) : f (hX.flow t x) = f x - t := by
+  have hf : Continuous f := hX.mdifferentiable.continuous
+  have hsub : uIcc (f x) (f x - t) ⊆ s := hsc.uIcc_subset hx ht
+  have h := (globalFlow_mem_and_apply_eq_sub (hX.contMDiff.of_le (by simp)) hX.isCompleteVectorField
+    isOpen_univ (hs.preimage hf) (isClosed_univ.inter (isClosed_Icc.preimage hf))
+    (fun y hy ↦ hsub hy.2) hunit ⟨mem_univ x, left_mem_uIcc⟩ right_mem_uIcc t right_mem_uIcc).2
+  rwa [globalFlow_apply, ← hX.flow_apply] at h
+
+/-- For `t ≥ 0`, moving a point back along the flow for the time `t` does not lower `f`. -/
+theorem apply_le_apply_flow_neg {t : ℝ} (ht : 0 ≤ t) (y : M) : f y ≤ f (hX.flow (-t) y) := by
+  simpa only [Flow.map_zero_apply] using hX.antitone_flow y (neg_nonpos.2 ht)
+
+/-- A point of the stable set `W^s(z)` lies at or above the level of `z`, since `f` decreases along
+its orbit, which converges to `z`. -/
+theorem apply_le_of_mem_stableSet {y z : M} (hy : y ∈ hX.flow.stableSet z) : f z ≤ f y :=
+  hX.isBottAdaptedPseudoGradient.apply_le_of_mem_stableSet
+    (hX.isBottAdaptedPseudoGradient_flow.symm ▸ hy)
+
+/-- A point of the unstable set `W^u(z)` lies at or below the level of `z`, since `f` decreases
+along its orbit, which converges to `z` backward in time. -/
+theorem apply_le_of_mem_unstableSet {y z : M} (hy : y ∈ hX.flow.unstableSet z) : f y ≤ f z :=
+  hX.isBottAdaptedPseudoGradient.apply_le_of_mem_unstableSet
+    (hX.isBottAdaptedPseudoGradient_flow.symm ▸ hy)
 
 /-- Critical points of `f` are rest points of the flow. -/
 theorem flow_apply_of_mfderiv_eq_zero {x : M} (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0) (t : ℝ) :
@@ -309,6 +353,16 @@ theorem mfderiv_eq_zero_of_mem_unstableSet {a y : M} (hy : y ∈ hX.flow.unstabl
     mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f a = 0 :=
   hX.isBottAdaptedPseudoGradient.mfderiv_eq_zero_of_mem_unstableSet
     (hX.isBottAdaptedPseudoGradient_flow ▸ hy)
+
+/-- The target of an orbit is a critical point of `f`. -/
+theorem mem_criticalPoints_of_mem_stableSet {a y : M} (hy : y ∈ hX.flow.stableSet a) :
+    a ∈ criticalPoints 𝓘(ℝ, E) f :=
+  mem_criticalPoints_iff_mfderiv_eq_zero.2 (hX.mfderiv_eq_zero_of_mem_stableSet hy)
+
+/-- The source of an orbit is a critical point of `f`. -/
+theorem mem_criticalPoints_of_mem_unstableSet {a y : M} (hy : y ∈ hX.flow.unstableSet a) :
+    a ∈ criticalPoints 𝓘(ℝ, E) f :=
+  mem_criticalPoints_iff_mfderiv_eq_zero.2 (hX.mfderiv_eq_zero_of_mem_unstableSet hy)
 
 /-- **Every orbit converges forward in time to a critical point**, a special case of
 `TauCeti.IsBottAdaptedPseudoGradient.exists_tendsto_atTop`. -/
@@ -584,6 +638,13 @@ theorem neg_flow (hf : IsMorse 𝓘(ℝ, E) f) :
   -- Both flows of `-X` are `globalFlow (-X)`.
   rw [← (hX.neg hf).isBottAdaptedPseudoGradient_flow, ← hX.isBottAdaptedPseudoGradient_flow,
     ← hX.isBottAdaptedPseudoGradient.neg_flow]
+
+/-- Two points lie on a common orbit of the flow of `-X` exactly when they lie on a common orbit
+of the flow of `X`. -/
+theorem exists_neg_flow_eq_iff (hf : IsMorse 𝓘(ℝ, E) f) (u v : M) :
+    (∃ t, (hX.neg hf).flow t u = v) ↔ ∃ t, hX.flow t u = v := by
+  rw [hX.neg_flow hf]
+  exact Set.ext_iff.1 (hX.flow.orbit_reverse u) v
 
 /-- The unstable set of a critical point is its stable set for the reversed pseudo-gradient. -/
 theorem unstableSet_eq_stableSet_neg (hf : IsMorse 𝓘(ℝ, E) f) (x : M) :

@@ -31,12 +31,20 @@ extension of the degree map works.
 ## Main results
 
 * Under Poincaré duality over a field, `powMul_bijective_of_anisotropic` deduces hard
-  Lefschetz from primitive anisotropy, in particular from Hodge–Riemann.
+  Lefschetz from primitive anisotropy, in particular from Hodge–Riemann. Without Poincaré
+  duality, `powMul_injective_of_separatingLeft` deduces injectivity of the Lefschetz map from
+  left nondegeneracy of the signed form.
 * Over a ring of scalars, `isInternal_summand` decomposes each piece up to the middle
   into images of primitive spaces if hard Lefschetz holds in all strictly lower degrees.
   For commutative multiplication, `summand_le_orthogonal` gives pairwise orthogonality.
 * Over a division ring, `finrank_primitive_succ_add_finrank` computes the primitive dimension
   in a finite-dimensional piece up to the middle under hard Lefschetz in the preceding degree.
+* Suppose the scalars form a division ring and left multiplication commutes with scalars.
+  Assume the pieces from `a` to `b` have the same finite dimension and the power from
+  `a` to `b` is injective. For `a < q ≤ (a + b) / 2`, the complementary
+  power to degree `a + b - q` is bijective by `powMul_bijective_of_finrank_le` from
+  `TauCeti.RingTheory.GradedAlgebra.PowMul`, and `primitive_eq_bot_of_finrank_le`
+  gives vanishing of the primitive space in degree `q` for top degree `a + b`.
 * Under Poincaré duality over a field, `powMul_bijective_iff_nondegenerate` identifies
   hard Lefschetz with nondegeneracy of the signed form in each degree up to the middle.
 * For commutative multiplication over a linearly ordered field, in finite dimension up to
@@ -52,6 +60,8 @@ and `sigNeg` and their additivity in `TauCeti.LinearAlgebra.QuadraticForm.Signat
 
 See Adiprasito, Huh and Katz, *Hodge theory for combinatorial geometries*, §7,
 Definitions 7.1, 7.3–7.4, Propositions 7.2, 7.5–7.6 and the remark before Proposition 7.6.
+The constant-dimension argument fills in the step for `a < q ≤ (a + b) / 2` omitted
+from the sketch of Lemma 7.8 for the two-variable truncated polynomial algebra.
 -/
 
 public noncomputable section
@@ -297,6 +307,20 @@ theorem powMul_injective_of_anisotropic {K R : Type*} [CommRing K] [Semiring R] 
     mem_primitive_iff.mpr (pow_mul_eq_zero_of_le (Nat.le_succ _) hx)
   exact (Submodule.mk_eq_zero _ hp).mp (hr ⟨x, hp⟩ (by simp [← mul_assoc, hx]))
 
+/-- For `2 * q ≤ r`, if no nonzero vector of degree `q` is orthogonal to the whole piece for
+the signed form, then the Lefschetz map in degree `q` is injective, even without Poincaré
+duality. -/
+theorem powMul_injective_of_separatingLeft {K R : Type*} [CommRing K] [Semiring R] [Algebra K R]
+    {A : ℕ → Submodule K R} [SetLike.GradedMul A]
+    {ℓ : A 1} {deg : R →ₗ[K] K} {r q : ℕ} (hq : 2 * q ≤ r)
+    (hn : (form ℓ deg r q).SeparatingLeft) :
+    Injective (powMul ℓ q (r - q) (by omega)) := by
+  let : Ring R := Algebra.semiringToRing K
+  rw [injective_iff_map_eq_zero]
+  intro x hx
+  refine hn x fun y ↦ ?_
+  simp [form_eq_neg_one_pow_mul_domRestrict₁₂_powMul ℓ deg hq, hx]
+
 variable {K R : Type*} [Field K] [Semiring R] [Algebra K R]
   {A : ℕ → Submodule K R} [SetLike.GradedMul A]
   {ℓ : A 1} {deg : R →ₗ[K] K} {r q : ℕ}
@@ -325,6 +349,23 @@ theorem powMul_bijective_of_anisotropic (hq : 2 * q ≤ r)
 end Duality
 
 section Dimensions
+
+/-- Suppose multiplication by `ℓ ^ (b - a)` is injective from degree `a` to degree `b`.
+For `a < q ≤ (a + b) / 2`, the kernel of multiplication by `ℓ ^ (a + b - 2 * q + 1)`
+on `A q` vanishes if `A q` is finite-dimensional of dimension at most that of `A a`. -/
+theorem primitive_eq_bot_of_finrank_le {K R : Type*} [DivisionRing K] [Semiring R]
+    [Module K R] [SMulCommClass K R R] {A : ℕ → Submodule K R} [SetLike.GradedMul A]
+    {ℓ : A 1} {a b q : ℕ} [Module.Finite K (A q)] (ha : a < q) (hq : 2 * q ≤ a + b)
+    (hl : Injective (powMul ℓ a b (by omega))) (hd : finrank K (A q) ≤ finrank K (A a)) :
+    primitive ℓ (a + b) q = ⊥ := by
+  cases q with
+  | zero => omega
+  | succ q =>
+    rw [primitive_succ_eq_ker_powMul hq]
+    apply ker_eq_bot_of_injective
+    have hbij := powMul_bijective_of_powMul_injective_of_finrank_le ha.le (by omega) hl hd
+    rw [← Injective.of_comp_iff' _ hbij, ← LinearMap.coe_comp, powMul_comp_powMul]
+    exact powMul_injective_of_powMul_injective (by omega) (by omega) hl
 
 /-- If degree `q + 1` is finite-dimensional and `2 * (q + 1) ≤ r`, hard Lefschetz in degree `q`
 makes the primitive dimension in degree `q + 1` the difference of consecutive dimensions. -/

@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.LinearAlgebra.Matrix.Nonsingular
 
 /-!
 # Rectangular matrices acting bijectively
@@ -23,6 +25,9 @@ of a matrix is lifted from a quotient ring: there `N` is a lift of an inverse of
 `M`, and the two products are square matrices reducing to the identity. No square matrix and no
 determinant of `M` itself is involved, so the index types need not be identified.
 
+Over a field, a matrix between index types of the same size acts bijectively as soon as it acts
+injectively (`Matrix.mulVec_injective_iff_bijective_of_card_eq`).
+
 If the basis vectors carry degrees and a matrix only joins basis vectors of equal degrees, then so
 does every two-sided inverse of it
 (`Matrix.eq_of_mul_eq_one_of_mul_eq_one_of_apply_ne_zero`). Finally, a map between finitely
@@ -37,6 +42,10 @@ acts bijectively (`Matrix.bijective_iff_mulVec_bijective_of_equivFunOnFinite`).
   bijectivity.
 * `Matrix.mulVec_bijective_of_isUnit_mul_of_isUnit_mul`: a matrix `M` acts bijectively when
   `M * N` and `N * M` are invertible for some `N`.
+* `Matrix.mulVec_injective_iff_bijective_of_card_eq`: over a field, a matrix between index types
+  of the same size acts bijectively exactly when it acts injectively.
+* `Matrix.mulVec_injective_of_vecMul_injective`: over a commutative ring, a matrix with at most as
+  many columns as rows acts injectively on column vectors if it does so on row vectors.
 * `Matrix.eq_of_mul_eq_one_of_mul_eq_one_of_apply_ne_zero`: a two-sided inverse of a matrix
   joining only basis vectors of equal degrees again joins only basis vectors of equal degrees.
 * `Matrix.bijective_iff_mulVec_bijective_of_equivFunOnFinite`: a map between finitely supported
@@ -85,6 +94,33 @@ theorem mulVec_bijective_of_isUnit_mul_of_isUnit_mul [Fintype m] [Fintype n] [De
   · have h := congrArg (fun u => A *ᵥ (N *ᵥ u)) hvw
     simpa only [mulVec_mulVec, ← Matrix.mul_assoc, hA, one_mulVec] using h
   · rw [mulVec_mulVec, mulVec_mulVec, hB, one_mulVec]
+
+/-- **Over a field, a matrix between index types of the same size acts bijectively exactly when it
+acts injectively.** -/
+theorem mulVec_injective_iff_bijective_of_card_eq [Fintype m] [Fintype n] {K : Type*} [Field K]
+    {M : Matrix m n K} (hcard : Fintype.card m = Fintype.card n) :
+    Function.Injective M.mulVec ↔ Function.Bijective M.mulVec := by
+  refine ⟨fun h ↦ ⟨h, ?_⟩, fun h ↦ h.1⟩
+  -- Injective and surjective agree for a linear map between spaces of equal dimension.
+  rw [← coe_mulVecLin] at h ⊢
+  exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by simp [hcard])).1 h
+
+/-- **Injectivity on row vectors gives injectivity on column vectors.** Over a commutative ring, a
+matrix with at most as many columns as rows that acts injectively on row vectors acts injectively
+on column vectors. The hypotheses force it to be square, unless the ring is trivial. -/
+theorem mulVec_injective_of_vecMul_injective [Fintype m] [Fintype n] {R : Type*} [CommRing R]
+    {M : Matrix m n R} (hcard : Fintype.card n ≤ Fintype.card m)
+    (hM : Function.Injective fun v ↦ v ᵥ* M) : Function.Injective M.mulVec := by
+  classical
+  nontriviality R
+  let e := Fintype.equivOfCardEq (hcard.antisymm (card_le_of_injective R M.vecMulLinear hM))
+  have hN : (M.submatrix e id).Nonsingular :=
+    .of_linearIndependent_row <| vecMul_injective_iff.1 fun v w hvw ↦ by
+      simp only [submatrix_vecMul_equiv, Function.comp_id] at hvw
+      exact e.symm.surjective.injective_comp_right (hM hvw)
+  refine fun v w hvw ↦ mulVec_injective_iff.2 hN.linearIndependent_col ?_
+  rw [← Equiv.coe_refl, submatrix_mulVec_equiv, submatrix_mulVec_equiv]
+  exact congrArg (fun x ↦ (x ∘ e)) hvw
 
 /-- **A two-sided inverse of a matrix joining only equal degrees joins only equal degrees.** Give
 the indices of `m` and `n` degrees `gm` and `gn`. If every nonzero entry `A i j` has

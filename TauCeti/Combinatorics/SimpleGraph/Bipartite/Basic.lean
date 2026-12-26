@@ -48,7 +48,7 @@ the colour of every vertex; a permutation doing the latter matches the two colou
 graph has an even number of vertices (`TauCeti.two_mul_card_filter_eq_true`). A cycle graph has a
 two-colouring exactly when it has an even number of vertices or a single vertex; on a cycle, which
 of the two happens is read off the parity of the number of steps the endomorphism moves a single
-vertex.
+vertex. Deleting any vertex of a cycle graph leaves a graph with a two-colouring.
 
 Deleting one part of a bipartite graph isolates every vertex of the other part, so it leaves at
 least as many connected components as the other part has vertices; this is how an unbalanced
@@ -70,7 +70,9 @@ two shorter closed walks, one of them of odd length.
   `(⊤ : SimpleGraph V).between S Sᶜ` and in `G ∆ (⊤ : SimpleGraph V).between S Sᶜ` is given by
   `Xor`.
 * `SimpleGraph.edgeFinset_between`, `SimpleGraph.card_edgeFinset_top_between`: edge finset of
-  `G.between S T` and edge count of `(⊤ : SimpleGraph V).between S T` for disjoint `S` and `T`.
+  `G.between S T` and edge count of `(⊤ : SimpleGraph V).between S T` for disjoint `S` and `T`;
+  `SimpleGraph.edgeSet_top_between` and `SimpleGraph.ncard_edgeSet_top_between` give the edges of
+  the latter, and their number, on any vertex type.
 * `SimpleGraph.card_edgeFinset_between`: the edges between disjoint finite sets `s` and `t` are
   counted by the degrees from `s` into `t`; `SimpleGraph.card_edgeFinset_between_compl` is the
   case of the cut of `s`.
@@ -97,8 +99,15 @@ two shorter closed walks, one of them of odd length.
   additive group, a nonzero function whose values add to zero along every edge exists exactly
   when some connected component is bipartite; its sign is a proper `2`-colouring of each
   component where it does not vanish.
+* `SimpleGraph.Colorable.dist_ne_of_adj`: in a `2`-colourable graph, adjacent vertices lie at
+  different distances from every vertex of their component, and
+  `SimpleGraph.Colorable.dist_eq_dist_add_one_of_adj_of_reachable`: these distances differ by
+  exactly `1`.
 * `SimpleGraph.Coloring.eq_or_eq_recolorOfEquiv_boolNot`: on a preconnected graph, two
   `Bool`-colourings agree or differ by exchanging the colours.
+* `SimpleGraph.Coloring.agreementEquiv`: the `Bool`-colourings of a graph with a `Bool`-colouring
+  `c₀` correspond to the sets of vertices that no edge leaves, through the set where a colouring
+  agrees with `c₀`.
 * `SimpleGraph.Coloring.forall_apply_eq_or_forall_apply_eq_not`: on a preconnected graph, an
   endomorphism either keeps the colour of every vertex or changes the colour of every vertex.
 * `SimpleGraph.IsRegularOfDegree.nonempty_iso_completeBipartiteGraph`: a `k`-regular bipartite
@@ -106,6 +115,8 @@ two shorter closed walks, one of them of odd length.
   `k`-regular (`SimpleGraph.isRegularOfDegree_completeBipartiteGraph`).
 * `SimpleGraph.isBipartite_cycleGraph_iff`: a cycle graph is bipartite exactly when it has an even
   number of vertices or a single vertex.
+* `SimpleGraph.colorable_induce_compl_singleton_cycleGraph`: deleting a vertex from a cycle graph
+  leaves a bipartite graph.
 * `SimpleGraph.Coloring.cycleGraph_apply_add_eq_iff_even_val`,
   `SimpleGraph.Coloring.cycleGraph_forall_apply_eq_iff_even_val_apply_zero` and
   `SimpleGraph.Coloring.cycleGraph_forall_apply_eq_not_iff_odd_val_apply_zero`: colours alternate
@@ -158,6 +169,29 @@ theorem top_between_symmDiff (S T : Set V) :
     Set.mem_sdiff, sup_adj, sdiff_adj]
   tauto
 
+/-- For disjoint vertex sets `S` and `T`, the edges of the complete graph between `S` and `T` are
+the unordered pairs of a vertex of `S` and a vertex of `T`. -/
+theorem edgeSet_top_between {S T : Set V} (hST : Disjoint S T) :
+    ((⊤ : SimpleGraph V).between S T).edgeSet = (fun p : V × V ↦ s(p.1, p.2)) '' S ×ˢ T := by
+  ext e
+  induction e using Sym2.ind with
+  | _ u v =>
+    have huv (hu : u ∈ S) (hv : v ∈ T) : u ≠ v := hST.ne_of_mem hu hv
+    have hvu (hu : u ∈ T) (hv : v ∈ S) : u ≠ v := (hST.ne_of_mem hv hu).symm
+    simp only [mem_edgeSet, between_adj, top_adj, Set.mem_image, Set.mem_prod, Prod.exists,
+      Sym2.eq_iff]
+    grind
+
+/-- For disjoint vertex sets `S` and `T`, the complete-graph restriction between `S` and `T` has
+`S.ncard * T.ncard` edges. When one of the sets is infinite, both sides are `0`. -/
+theorem ncard_edgeSet_top_between {S T : Set V} (hST : Disjoint S T) :
+    ((⊤ : SimpleGraph V).between S T).edgeSet.ncard = S.ncard * T.ncard := by
+  rw [edgeSet_top_between hST, Set.InjOn.ncard_image, Set.ncard_prod]
+  rintro ⟨u₁, v₁⟩ hp₁ ⟨u₂, v₂⟩ hp₂ h
+  rcases Sym2.eq_iff.mp h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · rfl
+  · exact (Set.disjoint_left.mp hST hp₁.1 hp₂.2).elim
+
 section Finite
 
 variable [Fintype V] [DecidableEq V]
@@ -174,27 +208,8 @@ theorem edgeFinset_between (G : SimpleGraph V) [DecidableRel G.Adj] (S T : Set V
 theorem card_edgeFinset_top_between {S T : Set V} [DecidablePred (· ∈ S)] [DecidablePred (· ∈ T)]
     (hST : Disjoint S T) :
     ((⊤ : SimpleGraph V).between S T).edgeFinset.card = S.toFinset.card * T.toFinset.card := by
-  rw [← Finset.card_product]
-  symm
-  refine Finset.card_bij (fun (p : V × V) _ ↦ s(p.1, p.2)) ?_ ?_ ?_
-  · rintro ⟨u, v⟩ hp
-    rw [Finset.mem_product, Set.mem_toFinset, Set.mem_toFinset] at hp
-    rw [mem_edgeFinset, mem_edgeSet, between_adj, top_adj]
-    exact ⟨hST.ne_of_mem hp.1 hp.2, Or.inl hp⟩
-  · rintro ⟨u₁, v₁⟩ hp₁ ⟨u₂, v₂⟩ hp₂ h
-    rw [Finset.mem_product, Set.mem_toFinset, Set.mem_toFinset] at hp₁ hp₂
-    rcases Sym2.eq_iff.mp h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · rfl
-    · exact False.elim (Set.disjoint_left.mp hST hp₁.1 hp₂.2)
-  · intro e he
-    induction e using Sym2.ind with
-    | _ u v =>
-      rw [mem_edgeFinset, mem_edgeSet, between_adj, top_adj] at he
-      rcases he.2 with ⟨hu, hv⟩ | ⟨hu, hv⟩
-      · exact ⟨(u, v), Finset.mem_product.mpr ⟨Set.mem_toFinset.mpr hu, Set.mem_toFinset.mpr hv⟩,
-          rfl⟩
-      · exact ⟨(v, u), Finset.mem_product.mpr ⟨Set.mem_toFinset.mpr hv, Set.mem_toFinset.mpr hu⟩,
-          Sym2.eq_swap⟩
+  rw [← Set.ncard_eq_toFinset_card', ← Set.ncard_eq_toFinset_card',
+    ← ncard_edgeSet_top_between hST, ← coe_edgeFinset, Set.ncard_coe_finset]
 
 end Finite
 
@@ -305,6 +320,25 @@ theorem isBipartite_cycleGraph_iff {n : ℕ} : (cycleGraph n).IsBipartite ↔ Ev
   · rintro (h | rfl)
     · exact IsBipartite.cycleGraph_of_even h
     · exact (colorable_of_fintype _).mono (by simp)
+
+/-- Deleting a vertex `v` from a cycle graph leaves a bipartite graph: colour each remaining vertex
+`x` by the parity of the number of steps forward from `v` to `x`. -/
+theorem colorable_induce_compl_singleton_cycleGraph {n : ℕ} (v : Fin n) :
+    ((cycleGraph n).induce {v}ᶜ).Colorable 2 := by
+  let f : ({v}ᶜ : Set (Fin n)) → Bool := fun x ↦ decide
+    ((if (x : Fin n).val < v.val then (x : Fin n).val + n - v.val else (x : Fin n).val - v.val) %
+      2 = 0)
+  refine (Coloring.mk f fun {a b} hab ↦ ?_).colorable.mono (by simp)
+  have ha : (a : Fin n) ≠ v := a.property
+  have hb : (b : Fin n) ≠ v := b.property
+  rcases eq_or_ne n 1 with rfl | hn
+  · exact absurd (Subsingleton.elim _ _) ha
+  rw [induce_adj, TauCeti.cycleGraph_adj_iff_val hn] at hab
+  rw [Fin.ne_iff_vne] at ha hb
+  have := (a : Fin n).isLt
+  have := (b : Fin n).isLt
+  simp only [f, ne_eq, decide_eq_decide]
+  split_ifs <;> omega
 
 /-- A closed sequence `f 0, f 1, …, f k = f 0` of odd length `k` whose consecutive terms are
 adjacent contains a cycle graph of odd length at least three. If a vertex repeats at positions
@@ -599,6 +633,25 @@ theorem Coloring.eq_of_dist_eq_two {G : SimpleGraph V} (c : G.Coloring Bool) {p 
     (by rw [h]; decide)
   simpa using this
 
+/-- In a `2`-colourable graph, two adjacent vertices `v` and `w`, with `v` reachable from `x`, lie
+at different distances from `x`. -/
+theorem Colorable.dist_ne_of_adj {G : SimpleGraph V} (hG : G.Colorable 2) {x v w : V}
+    (h : G.Adj v w) (hr : G.Reachable x v) : G.dist x v ≠ G.dist x w := by
+  let c : G.Coloring Bool := G.recolorOfEquiv finTwoEquiv hG.some
+  intro hd
+  have hv := c.even_dist_iff hr
+  rw [hd, c.even_dist_iff (hr.trans h.reachable)] at hv
+  exact c.valid h (by rw [Bool.eq_iff_iff]; tauto)
+
+/-- In a `2`-colourable graph, the distances from `u` of two adjacent vertices `v` and `w`, with `v`
+reachable from `u`, differ by exactly `1`. -/
+theorem Colorable.dist_eq_dist_add_one_of_adj_of_reachable {G : SimpleGraph V}
+    (hG : G.Colorable 2) (u : V) {v w : V} (hadj : G.Adj v w) (hreach : G.Reachable u v) :
+    G.dist u v = G.dist u w + 1 ∨ G.dist u w = G.dist u v + 1 := by
+  have hne := hG.dist_ne_of_adj hadj hreach
+  have := hadj.diff_dist_adj (u := u)
+  omega
+
 end SimpleGraph
 
 namespace SimpleGraph.Coloring
@@ -651,6 +704,53 @@ every vertex. -/
 theorem forall_apply_eq_not_of_apply_ne (hG : G.Preconnected) (c : G.Coloring Bool) (f : G →g G)
     {v : V} (hv : c (f v) ≠ c v) (w : V) : c (f w) = !c w :=
   (c.forall_apply_eq_or_forall_apply_eq_not hG f).resolve_left (fun h ↦ hv (h v)) w
+
+/-- Given a two-colouring `c₀` of `G`, the two-colourings of `G` correspond to the sets of vertices
+that no edge of `G` leaves: to `c` corresponds the set where `c` agrees with `c₀`. -/
+noncomputable def agreementEquiv (c₀ : G.Coloring Bool) :
+    G.Coloring Bool ≃ {s : Set V // ∀ v ∈ s, ∀ w ∉ s, ¬G.Adj v w} where
+  toFun c := ⟨{v | c v = c₀ v}, fun v hv w hw h ↦ hw <| by
+    have hc := c.valid h
+    have hc₀ := c₀.valid h
+    rw [Set.mem_ofPred_eq] at hv ⊢
+    rw [← Bool.eq_not] at hc hc₀
+    exact Bool.not_inj (hc.symm.trans (hv.trans hc₀))⟩
+  invFun s := open scoped Classical in
+    Coloring.mk (fun v ↦ if v ∈ s.val then c₀ v else !c₀ v) fun {v w} h ↦ by
+      have hc := c₀.valid h
+      have hvw := s.property v
+      have hwv := s.property w
+      by_cases hv : v ∈ s.val <;> by_cases hw : w ∈ s.val
+      · simpa [hv, hw] using hc
+      · exact (hvw hv w hw h).elim
+      · exact (hwv hw v hv h.symm).elim
+      · simpa [hv, hw] using hc
+  left_inv c := DFunLike.ext _ _ fun v ↦ by
+    by_cases hv : c v = c₀ v
+    · simp [Coloring.mk, hv]
+    · simp [Coloring.mk, Bool.eq_not.2 hv]
+  right_inv s := by
+    ext v
+    simp [Coloring.mk]
+
+/-- The set corresponding to a two-colouring `c` is the set of vertices where `c` agrees with
+`c₀`. -/
+@[simp]
+theorem mem_agreementEquiv (c₀ c : G.Coloring Bool) {v : V} :
+    v ∈ (c₀.agreementEquiv c).val ↔ c v = c₀ v :=
+  Iff.rfl
+
+/-- The two-colouring corresponding to a set `s` has the colours of `c₀` on `s` and the opposite
+colours off `s`. -/
+@[simp]
+theorem agreementEquiv_symm_apply (c₀ : G.Coloring Bool)
+    (s : {s : Set V // ∀ v ∈ s, ∀ w ∉ s, ¬G.Adj v w}) (v : V) [Decidable (v ∈ s.val)] :
+    c₀.agreementEquiv.symm s v = if v ∈ s.val then c₀ v else !c₀ v := by
+  have h := c₀.mem_agreementEquiv (c₀.agreementEquiv.symm s) (v := v)
+  rw [Equiv.apply_symm_apply] at h
+  split_ifs with hv
+  · exact h.1 hv
+  · exact Bool.eq_not.2 (h.not.1 hv)
 
 variable {n : ℕ}
 

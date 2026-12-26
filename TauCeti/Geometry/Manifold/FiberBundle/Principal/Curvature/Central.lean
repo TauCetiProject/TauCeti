@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Curvature
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge
 
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
@@ -229,6 +229,22 @@ theorem curvaturePairing_eq_add_mextDerivₗ (hA : IsConnectionForm A) (hA' : Is
 theorem curvaturePairing_eq_zero_of_gaugeCurvature_eq_zero (hA : IsConnectionForm A)
     (hflat : gaugeCurvature β A = 0) : hA.curvaturePairing hβ hL = 0 := by
   rw [eq_comm, eq_curvaturePairing_iff, map_zero, hflat, map_zero]
+
+/-- **The central curvature form of a connection with constant curvature direction**: if
+`F_A = π^* φ ⊗ ξ` for a real two-form `φ` on the base and a fixed vector `ξ` of the Lie algebra,
+then `c_L(A) = φ ⊗ L ξ`. -/
+theorem curvaturePairing_eq_mapCoeff_toSpanSingleton (hA : IsConnectionForm A)
+    {φ : SmoothForm IB B ℝ 2} {ξ : EG}
+    (hF : ∀ (x : ManifoldTotalSpace G P) (v : Fin 2 → TangentSpace (IB.prod IG) x),
+      (gaugeCurvature β A).val x v =
+        φ.val (proj G P x) (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)) • ξ) :
+    hA.curvaturePairing hβ hL =
+      SmoothForm.mapCoeff (ContinuousLinearMap.toSpanSingleton ℝ (L ξ)) φ := by
+  rw [eq_comm, eq_curvaturePairing_iff]
+  refine Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
+  rw [SmoothForm.mpullback_apply, SmoothForm.coe_mapCoeff, SmoothForm.coe_mapCoeff,
+    RoughForm.mapCoeff_apply, RoughForm.mapCoeff_apply, hF,
+    ContinuousLinearMap.toSpanSingleton_apply, map_smul]
 
 /-- **The central curvature form is gauge invariant.** For every element `u` of the gauge group,
 `c_L(Φ_u^* A) = c_L(A)`: the gauge transformation changes the curvature by `Ad(u⁻¹)`, which the

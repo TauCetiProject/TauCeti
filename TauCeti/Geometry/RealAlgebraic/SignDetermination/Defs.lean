@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 
-public import TauCeti.Data.Fintype.Fiber
+public import TauCeti.Data.Fintype.Fiber.Basic
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Basic.Sign.Defs
 public import Mathlib.RingTheory.Polynomial.IntegralNormalization

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.Matrix
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 public import TauCeti.Algebra.Lie.Symplectic.QuaternionicUnitary.Cartan
+public import TauCeti.Algebra.Lie.Symplectic.QuaternionicUnitary.Split
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.Dual.Basic
@@ -657,18 +658,6 @@ private theorem eigen_inl_inr_none_inr_inr_some (j : r) :
       d * X.val (.inl (.inr none)) (.inr (.inr (some j))) := by
   simpa using eigen_apply hX (.inl (.inr none)) (.inr (.inr (some j)))
 
-/-- The `(n + 0', j)` entry of `[H, X] = dX`. -/
-private theorem eigen_inr_inr_none_inl_inr_some (j : r) :
-    -X.val (.inr (.inl ())) (.inl (.inr (some j))) =
-      d * X.val (.inr (.inr none)) (.inl (.inr (some j))) := by
-  simpa using eigen_apply hX (.inr (.inr none)) (.inl (.inr (some j)))
-
-/-- The `(n + 0', n + j)` entry of `[H, X] = dX`. -/
-private theorem eigen_inr_inr_none_inr_inr_some (j : r) :
-    -X.val (.inr (.inl ())) (.inr (.inr (some j))) =
-      d * X.val (.inr (.inr none)) (.inr (.inr (some j))) := by
-  simpa using eigen_apply hX (.inr (.inr none)) (.inr (.inr (some j)))
-
 /-- For `d ≠ 0`, the `(i, j)` entry of `[H, X] = dX` is `X_(i, j) = 0`. -/
 private theorem eigen_inl_inr_some_inl_inr_some (hd : d ≠ 0) (i j : r) :
     X.val (.inl (.inr (some i))) (.inl (.inr (some j))) = 0 := by
@@ -961,73 +950,26 @@ theorem restrictedRoots_rankOneSpCartan [Nonempty r] :
 
 /-! ### `𝔞` is maximal abelian in `𝔭` -/
 
-/-- `𝔞 ⊆ 𝔭`: `H` is Hermitian. -/
-theorem rankOneSpCartan_le_cartanP :
-    rankOneSpCartan r ≤
-      ((quaternionicUnitaryLieAlgebra Unit (Option r)).restrictNegConjTranspose
-      fun _ ↦ conjTranspose_mem_quaternionicUnitaryLieAlgebra).cartanP := by
-  refine (span_singleton_le_iff_mem _ _).mpr ?_
-  rw [LieSubalgebra.mem_cartanP_restrictNegConjTranspose_iff]
-  refine Matrix.ext fun α β ↦ ?_
-  rcases α with (⟨⟨⟩⟩ | (_ | a)) | (⟨⟨⟩⟩ | (_ | a)) <;>
-    rcases β with (⟨⟨⟩⟩ | (_ | b)) | (⟨⟨⟩⟩ | (_ | b)) <;> simp
-
-/-- A Hermitian element of `𝔰𝔭(1, r + 1)` commuting with `H` is a real multiple of `H`. -/
-private theorem mem_rankOneSpCartan_of_lie_eq_zero
-    {X : quaternionicUnitaryLieAlgebra Unit (Option r)} (hX : ⁅rankOneSpElement r, X⁆ = 0)
-    (hXp : (X : Matrix ((Unit ⊕ Option r) ⊕ (Unit ⊕ Option r))
-      ((Unit ⊕ Option r) ⊕ (Unit ⊕ Option r)) ℂ)ᴴ = X) : X ∈ rankOneSpCartan r := by
-  have herm (α β) : star (X.val β α) = X.val α β := by simpa using congrFun (congrFun hXp α) β
-  have hz := apply_eq_zero_of_mem_quaternionicUnitaryLieAlgebra_of_isHermitian X.property hXp
-  obtain ⟨hS2, -, hS3, -⟩ := mem_quaternionicUnitaryLieAlgebra_iff_forall.mp X.property
-  have s1 := apply_inl_inl_inr_inr_none_of_mem_rankOneSp X
-  have hX0 : ⁅rankOneSpElement r, X⁆ = (0 : ℝ) • X := hX.trans (zero_smul ℝ X).symm
-  have b1 := eigen_inl_inl_inl_inl hX0
-  have b5 := eigen_inl_inl_inr_inl hX0
-  rw [Complex.ofReal_zero, zero_mul] at b1 b5
-  have e1 (j : r) : X.val (.inl (.inl ())) (.inl (.inr (some j))) = 0 := by
-    simpa using eigen_inl_inr_none_inl_inr_some hX0 j
-  have e2 (j : r) : X.val (.inl (.inl ())) (.inr (.inr (some j))) = 0 := by
-    simpa using eigen_inl_inr_none_inr_inr_some hX0 j
-  have e3 (j : r) : X.val (.inr (.inl ())) (.inl (.inr (some j))) = 0 := by
-    simpa using eigen_inr_inr_none_inl_inr_some hX0 j
-  have e4 (j : r) : X.val (.inr (.inl ())) (.inr (.inr (some j))) = 0 := by
-    simpa using eigen_inr_inr_none_inr_inr_some hX0 j
-  have hm : X.val (.inl (.inl ())) (.inr (.inr none)) = 0 := by
-    linear_combination (1 / 2 : ℂ) * b5 + (1 / 2 : ℂ) * s1
-  have he : X.val (.inl (.inr none)) (.inl (.inl ())) =
-      X.val (.inl (.inl ())) (.inl (.inr none)) := by
-    linear_combination b1
-  have hre : ((X.val (.inl (.inl ())) (.inl (.inr none))).re : ℂ) =
-      X.val (.inl (.inl ())) (.inl (.inr none)) :=
-    Complex.conj_eq_iff_re.mp (by simpa [he] using herm (.inl (.inr none)) (.inl (.inl ())))
-  -- The entries not settled by `hz` and the eigenvector equation, written through the first row.
-  have hm' : X.val (.inl (.inr none)) (.inr (.inl ())) = 0 := by rw [← s1, hm]
-  have hl (a b) : X.val (.inr a) (.inl b) = star (X.val (.inl b) (.inr a)) := (herm _ _).symm
-  have hi (i : r) : X.val (.inl (.inr (some i))) (.inl (.inl ())) = 0 := by
-    rw [← herm, e1 i, star_zero]
-  have hc (i : r) : X.val (.inl (.inr (some i))) (.inr (.inl ())) = 0 := by
-    rw [hS2 (.inr (some i)) (.inl ()), e2 i]
-  refine mem_span_singleton.mpr ⟨(X.val (.inl (.inl ())) (.inl (.inr none))).re, ?_⟩
-  refine Subtype.ext (Matrix.ext fun α β ↦ ?_)
-  rw [SetLike.val_smul, Matrix.smul_apply, Complex.real_smul, coe_rankOneSpElement, hre]
-  rcases α with (⟨⟨⟩⟩ | (_ | i)) | (⟨⟨⟩⟩ | (_ | i)) <;>
-    rcases β with (⟨⟨⟩⟩ | (_ | j)) | (⟨⟨⟩⟩ | (_ | j)) <;>
-    simp [hz, e1, e2, e3, e4, hm, hm', he, hi, hc, hl, hS3]
+/-- `𝔞 = ℝH` is `splitSpCartan e` for `e : Unit → Option r` with value `none`. -/
+theorem rankOneSpCartan_eq_splitSpCartan :
+    rankOneSpCartan r = splitSpCartan fun _ : Unit ↦ (none : Option r) := by
+  have h : indefiniteUnitaryToQuaternionicUnitary Unit (Option r)
+      (LieSubalgebra.inclusion specialIndefiniteUnitaryLieAlgebra_le
+        (so'ToSpecialIndefiniteUnitary Unit (Option r) (splitCartanElement (fun _ ↦ none) ()))) =
+      rankOneSpElement r := by
+    refine Subtype.ext
+      ((coe_indefiniteUnitaryToQuaternionicUnitary_splitCartanElement ()).trans ?_)
+    rw [coe_rankOneSpElement]
+    ext (a | a) (b | b) <;> simp [single_apply, sub_eq_add_neg, add_comm]
+  simp [rankOneSpCartan_eq_span, splitSpCartan_eq_span, h]
 
 /-- **`𝔞 = ℝH` is a maximal abelian subspace of `𝔭`.** -/
 theorem isMaximalAbelianInP_rankOneSpCartan :
     ((quaternionicUnitaryLieAlgebra Unit (Option r)).restrictNegConjTranspose
       fun _ ↦ conjTranspose_mem_quaternionicUnitaryLieAlgebra).IsMaximalAbelianInP
       (rankOneSpCartan r) := by
-  refine LieEquiv.isMaximalAbelianInP_of_ker_ad_inf_cartanP_le rankOneSpCartan_le_cartanP
-    (fun x hx y hy ↦ ?_) (mem_span_singleton_self (rankOneSpElement r)) fun X ⟨hX, hXp⟩ ↦ ?_
-  · obtain ⟨a, rfl⟩ := mem_span_singleton.mp hx
-    obtain ⟨b, rfl⟩ := mem_span_singleton.mp hy
-    simp
-  · simp only [SetLike.mem_coe, LinearMap.mem_ker, LieAlgebra.ad_apply] at hX
-    rw [SetLike.mem_coe, LieSubalgebra.mem_cartanP_restrictNegConjTranspose_iff] at hXp
-    exact mem_rankOneSpCartan_of_lie_eq_zero hX hXp
+  rw [rankOneSpCartan_eq_splitSpCartan]
+  exact isMaximalAbelianInP_splitSpCartan (Function.injective_of_subsingleton _)
 
 end RankOne
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.RegularValue.Rank
+public import TauCeti.Geometry.Manifold.Submersion.Pullback
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 public import TauCeti.Geometry.Symplectic.Lagrangian.Manifold
 
@@ -23,7 +24,12 @@ space of a common level requires regularity and a compatible level-submanifold s
 parametrization satisfying the hypotheses described below:
 
 * if `df_x` vanishes on a coisotropic subspace `W` of `T_x M`, then `X_f(x) ∈ W`
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.hamiltonianVectorField_mem_of_forall_mvfderiv_eq_zero`);
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.hamiltonianVectorField_mem_of_forall_mvfderiv_eq_zero`).
+  This implication also holds in infinite dimension, where the field vanishes at points with
+  noninvertible flat map;
+* at a point where a submersion has coisotropic kernel, pullbacks of arbitrary functions
+  have vertical Hamiltonian vector fields and Poisson-commute there, also in infinite
+  dimension (`TauCeti.SmoothTwoForm.IsNondegenerate.poissonBracket_comp_eq_zero_of_isCoisotropic`);
 * the symplectic complement of `ker dF_x` is the span of the vectors `X_{F_i}(x)`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.orthogonal_ker_mfderiv`), at every point where `F` is
   differentiable;
@@ -177,22 +183,53 @@ end MomentumMap
 
 namespace IsNondegenerate
 
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M] {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate)
   {ι : Type*} [Fintype ι] {F : M → ι → ℝ} {x : M}
 
 include hσ
 
 /-- If the differential of `f` at `x` vanishes on a coisotropic subspace `W` of `T_x M`, then the
-Hamiltonian vector field of `f` at `x` lies in `W`: `σ(X_f, v) = df(v)` vanishes for `v ∈ W`, so
-`X_f ∈ W^σ ⊆ W`. -/
+Hamiltonian vector field of `f` at `x` lies in `W`. If the flat map is invertible, then
+`σ(X_f, v) = df(v)` vanishes for `v ∈ W`, so `X_f ∈ W^σ ⊆ W`. Otherwise `X_f = 0`. -/
 theorem hamiltonianVectorField_mem_of_forall_mvfderiv_eq_zero {f : M → ℝ}
     {W : Submodule ℝ (TangentSpace I x)} (hW : (hσ.symplecticFormAt x).IsCoisotropic W)
-    (hf : ∀ v ∈ W, mvfderiv I f x v = 0) : σ.hamiltonianVectorField f x ∈ W :=
-  hσ.mem_of_forall_eval₂_eq_zero_of_isCoisotropic hW fun w hw ↦ by
-    rw [hσ.eval₂_hamiltonianVectorField]
-    exact hf w hw
+    (hf : ∀ v ∈ W, mvfderiv I f x v = 0) : σ.hamiltonianVectorField f x ∈ W := by
+  by_cases h : (σ.flat x).IsInvertible
+  · exact hσ.mem_of_forall_eval₂_eq_zero_of_isCoisotropic hW fun w hw ↦
+      (eval₂_hamiltonianVectorField_of_isInvertible h f w).trans (hf w hw)
+  rw [hamiltonianVectorField_eq_zero_of_not_isInvertible_flat h]
+  exact W.zero_mem
+
+section Submersion
+
+variable {E' H' B : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+  [TopologicalSpace B] [ChartedSpace H' B] {π : M → B}
+
+/-- Where `π` is a submersion with coisotropic kernel, the Hamiltonian vector of any
+pullback through `π` is vertical. -/
+theorem hamiltonianVectorField_comp_mem_ker_mfderiv_of_isCoisotropic
+    (hπ : Manifold.IsSubmersionAt I J 1 π x)
+    (hW : (hσ.symplecticFormAt x).IsCoisotropic (mfderiv I J π x).ker) (g : B → ℝ) :
+    σ.hamiltonianVectorField (g ∘ π) x ∈ (mfderiv I J π x).ker :=
+  hσ.hamiltonianVectorField_mem_of_forall_mvfderiv_eq_zero hW fun _ hv ↦
+    hπ.mvfderiv_comp_eq_zero g (LinearMap.mem_ker.mp hv)
+
+/-- Where `π` is a submersion with coisotropic kernel, any two pullbacks through `π`
+Poisson-commute at the point, even for singular base functions. -/
+theorem poissonBracket_comp_eq_zero_of_isCoisotropic
+    (hπ : Manifold.IsSubmersionAt I J 1 π x)
+    (hW : (hσ.symplecticFormAt x).IsCoisotropic (mfderiv I J π x).ker) (g k : B → ℝ) :
+    σ.poissonBracket (g ∘ π) (k ∘ π) x = 0 := by
+  rw [σ.poissonBracket_eq_mvfderiv]
+  exact hπ.mvfderiv_comp_eq_zero g (LinearMap.mem_ker.mp
+    (hσ.hamiltonianVectorField_comp_mem_ker_mfderiv_of_isCoisotropic hπ hW k))
+
+end Submersion
+
+variable [FiniteDimensional ℝ E]
 
 /-! ### The symplectic complement of the derivative kernel -/
 

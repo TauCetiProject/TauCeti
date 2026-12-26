@@ -30,6 +30,8 @@ Mathlib's `ModuleCat.FreeMonoidal.μIso` for `ModuleCat.free`.
 * `CategoryTheory.Functor.freeProdToTensorIso`, `freeProdToTensorIso_hom`,
   `freeProdToTensorIso_inv_app_tmul`, `isIso_freeProdToTensor`: the natural isomorphism
   `ℤ[X × Y] ≅ ℤ[X] ⊗ ℤ[Y]` and its inverse on pure tensors of generators.
+* `CategoryTheory.Functor.hasFlatValues_comp_free`: a free abelian functor `ℤ[V]` has flat
+  values, since each `ℤ[V(c)]` is free.
 
 ## References
 
@@ -107,11 +109,9 @@ lemma freeProdToTensor_naturality {X X' Y Y' : C ⥤ Type w} (f : X ⟶ X') (g :
     ConcreteCategory.congr_hom (congr_app (Limits.prod.map_snd f g) c) p
   refine (free_tmul_eq h₁ h₂).trans ?_
   -- Tensoring with `f` on the left and `g` on the right acts on pure tensors.
-  exact ((ConcreteCategory.comp_apply _ _ _).trans <|
-    ((congrArg _ (objectwiseTensor.map_app_app_tmul _ _ c _ _)).trans
-      (objectwiseTensor.obj_map_app_tmul _ _ c _ _)).trans
-      (congrArg₂ (· ⊗ₜ[ℤ] ·) (AddCommGrpCat.whiskerRight_free_app_of f c _)
-        (AddCommGrpCat.whiskerRight_free_app_of g c _))).symm
+  exact ((objectwiseTensor.map_app_comp_obj_map_app_tmul _ _ c _ _).trans
+    (congrArg₂ (· ⊗ₜ[ℤ] ·) (AddCommGrpCat.whiskerRight_free_app_of f c _)
+      (AddCommGrpCat.whiskerRight_free_app_of g c _))).symm
 
 private noncomputable def freeProdToTensorObjIso (X Y : C ⥤ Type w) (c : C) :
     ((X ⨯ Y) ⋙ AddCommGrpCat.free).obj c ≅
@@ -173,6 +173,10 @@ lemma freeProdToTensorIso_inv_app_tmul (X Y : C ⥤ Type w) (c : C) (x : X.obj c
 instance isIso_freeProdToTensor (X Y : C ⥤ Type w) : IsIso (freeProdToTensor X Y) := by
   rw [← freeProdToTensorIso_hom]
   infer_instance
+
+/-- The free abelian functor `ℤ[V]` on a functor to types has flat values. -/
+instance hasFlatValues_comp_free (V : C ⥤ Type w) : (V ⋙ AddCommGrpCat.free).HasFlatValues :=
+  ⟨fun c ↦ inferInstanceAs (Module.Flat ℤ (FreeAddCommGroup (V.obj c)))⟩
 
 end Functor
 

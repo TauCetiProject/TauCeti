@@ -14,6 +14,7 @@ import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Superharmonic
 import TauCeti.Analysis.PDE.GreenFunction.Representation.PlanarL1
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
+import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
@@ -43,8 +44,10 @@ where the explicit Green kernel is `TauCeti.planarGreenKernelDisk`.
   `[0, ∞]` and dominates its averages over the balls in `B`; Fatou's lemma and Tonelli's theorem
   pass both properties to the potential. Its integral over `B` is at most `ν(B) R² / 4`, the `L¹`
   norm of the disc kernel being the torsion function (`TauCeti.norm_planarGreenKernelDiskL1`), so
-  the potential is finite almost everywhere. Off the atoms of `ν` it is then the real integral
-  `∫_B G(x, y) dν(y)` of the disc kernel
+  the potential is finite almost everywhere. At a point `x` that is not an atom of `ν`, the real
+  integral `∫_B G(x, y) dν(y)` of the disc kernel is the real part of the potential
+  (`TauCeti.setIntegral_planarGreenKernelDisk_eq_toReal_setLIntegral_greenFunction_ball_two`), so
+  almost everywhere the potential is that real integral
   (`TauCeti.ae_setLIntegral_greenFunction_ball_two_eq_ofReal_setIntegral`).
 
 Together with `TauCeti.IsSuperharmonicOn.eqOn_of_ae_eq`, the superharmonicity of Green potentials
@@ -62,10 +65,10 @@ mollification, to an identity at every point.
 
 public section
 
-namespace TauCeti
-
 open InnerProductSpace Metric Set Filter Topology MeasureTheory
 open scoped ENNReal
+
+namespace TauCeti
 
 local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 
@@ -89,7 +92,7 @@ private theorem diskCorrector_comm (x y : ℝ²) :
 private theorem harmonicOnNhd_diskCorrector (hx : x ∈ ball c R) :
     HarmonicOnNhd (diskCorrector e c R x) (ball c R) := by
   intro y hy
-  have h := (harmonicAt_planarGreenKernelDisk_sub_newtonianKernel (pos_of_mem_ball hx)
+  have h := (harmonicAt_planarGreenKernelDisk_sub_newtonianKernel
     (norm_map_sub_lt e hx) (norm_map_sub_lt e hy)).neg.sub
     (harmonicAt_const ((2 * Real.pi)⁻¹ * Real.log R))
   convert (harmonicAt_comp_linearIsometryEquiv_right_iff e).2 h using 1
@@ -115,7 +118,6 @@ private theorem fundamentalSolution_sub_eq (hR : R ≠ 0) (hxy : y ≠ x) :
 private theorem tendsto_planarGreenKernelDisk_frontier (hx : x ∈ ball c R) {ξ : ℝ²}
     (hξ : ξ ∈ frontier (ball c R)) :
     Tendsto (fun z ↦ planarGreenKernelDisk (e c) R (e x) (e z)) (𝓝 ξ) (𝓝 0) := by
-  have hR : 0 < R := pos_of_mem_ball hx
   have hξ' : ‖e ξ - e c‖ = R := by
     rw [← map_sub, e.norm_map]
     simpa [dist_eq_norm] using frontier_ball_subset_sphere hξ
@@ -123,7 +125,7 @@ private theorem tendsto_planarGreenKernelDisk_frontier (hx : x ∈ ball c R) {ξ
   have hξx : e ξ ≠ e x := fun h ↦ hx'.ne (h ▸ hξ')
   have hcont := ((differentiableAt_planarGreenKernelDisk hx'.le hξ'.le hξx).continuousAt).comp
     e.continuous.continuousAt
-  simpa [Function.comp_def, planarGreenKernelDisk_eq_zero_of_norm_sub_eq hR hξ'] using
+  simpa [Function.comp_def, planarGreenKernelDisk_eq_zero_of_norm_sub_eq hξ'] using
     hcont.tendsto
 
 private theorem greatestHarmonicMinorant_ball_two_eq (hx : x ∈ ball c R) (hy : y ∈ ball c R) :
@@ -133,7 +135,7 @@ private theorem greatestHarmonicMinorant_ball_two_eq (hx : x ∈ ball c R) (hy :
   exact greatestHarmonicMinorant_eq_of_fundamentalSolution_eq_add
     (K := fun z ↦ planarGreenKernelDisk (e c) R (e x) (e z)) isOpen_ball isBounded_ball hx hy
     (harmonicOnNhd_diskCorrector e hx) (fun z _ hzx ↦ fundamentalSolution_sub_eq e hR.ne' hzx)
-    (fun z hz hzx ↦ (planarGreenKernelDisk_pos hR (norm_map_sub_lt e hx) (norm_map_sub_lt e hz)
+    (fun z hz hzx ↦ (planarGreenKernelDisk_pos (norm_map_sub_lt e hx) (norm_map_sub_lt e hz)
       (e.injective.ne hzx)).le)
     fun ξ hξ ↦ (tendsto_planarGreenKernelDisk_frontier e hx hξ).mono_left nhdsWithin_le_nhds
 
@@ -387,6 +389,28 @@ theorem isSuperharmonicOn_greenFunction_ball_two (hy : y ∈ ball c R) :
     (measure_ne_top _ _)).congr fun x _ ↦ ?_
   simp only [setLIntegral_dirac, hy, ↓reduceIte]
 
+/-- Off the atoms of `ν`, the Bochner integral of the disc kernel against `ν` is the real part of
+the Green potential: in the plane, for `x` in the disc `B = B(c, R)` with `ν {x} = 0`,
+`∫_B G(x, y) dν(y) = (∫_B G_B(x, y) dν(y)).toReal`, with `G = TauCeti.planarGreenKernelDisk` read
+in coordinates `e` onto `ℂ`. When the potential is `⊤`, both sides are `0`. This is the
+two-dimensional counterpart of
+`TauCeti.setIntegral_rescaledBallGreenKernel_eq_toReal_setLIntegral_greenFunction_ball`. -/
+theorem setIntegral_planarGreenKernelDisk_eq_toReal_setLIntegral_greenFunction_ball_two
+    {ν : Measure ℝ²} (hx : x ∈ ball c R) (hνx : ν {x} = 0) :
+    ∫ y in ball c R, planarGreenKernelDisk (e c) R (e x) (e y) ∂ν =
+      (∫⁻ y in ball c R, greenFunction (ball c R) x y ∂ν).toReal := by
+  have hae : ∀ᵐ y ∂(ν.restrict (ball c R)), greenFunction (ball c R) x y =
+      ENNReal.ofReal (planarGreenKernelDisk (e c) R (e x) (e y)) ∧
+        0 ≤ planarGreenKernelDisk (e c) R (e x) (e y) := by
+    filter_upwards [ae_restrict_mem measurableSet_ball,
+      ae_restrict_of_ae (compl_mem_ae_iff.2 hνx)] with y hy hyx
+    exact ⟨greenFunction_ball_two e hx hy (Ne.symm hyx), planarGreenKernelDisk_nonneg
+      (norm_map_sub_lt e hx).le (norm_map_sub_lt e hy).le (e.injective.ne hyx)⟩
+  rw [lintegral_congr_ae (hae.mono fun _ h ↦ h.1)]
+  exact integral_eq_lintegral_of_nonneg_ae (hae.mono fun _ h ↦ h.2)
+    ((measurable_planarGreenKernelDisk (e c) R).comp
+      (measurable_const.prodMk e.continuous.measurable)).aestronglyMeasurable
+
 /-- **The Green potential of a disc as a real integral.** In the plane, for a measure `ν` finite on
 the disc `B = B(c, R)`, at almost every point `x` of the disc the Green potential
 `∫_B G_B(x, y) dν(y)` is finite and equals the real integral of the Green kernel
@@ -402,37 +426,15 @@ theorem ae_setLIntegral_greenFunction_ball_two_eq_ofReal_setIntegral {ν : Measu
   -- The potential is finite almost everywhere on the disc, and `ν` has countably many atoms.
   have hfin :=
     ae_lt_top hmeas.lintegral_prod_right' (setLIntegral_setLIntegral_diskGreen_ne_top e hν)
-  have hatoms : ∀ᵐ x, ν.restrict (ball c R) {x} = 0 := by
-    have hc := Measure.countable_meas_pos_of_disjoint_iUnion (μ := ν.restrict (ball c R))
-      (fun x : ℝ² ↦ measurableSet_singleton x) fun x y hxy ↦ Set.disjoint_singleton.2 hxy
-    filter_upwards [hc.ae_notMem volume] with x hx
-    simpa using hx
+  have hatoms : ∀ᵐ x, ν.restrict (ball c R) {x} = 0 :=
+    Measure.ae_measure_singleton_eq_zero _
   filter_upwards [hfin, ae_restrict_of_ae hatoms, ae_restrict_mem measurableSet_ball]
     with x hx hxa hxB
-  have hpot : ∫⁻ y in ball c R, greenFunction (ball c R) x y ∂ν =
-      ∫⁻ y in ball c R, diskGreen e c R x y ∂ν :=
-    setLIntegral_congr_fun measurableSet_ball fun y hy ↦
-      greenFunction_ball_two_eq_diskGreen e hxB hy
-  -- Off the pole `x`, which is not an atom, the kernel is `ofReal` of the nonnegative Green kernel.
-  have hne : ∀ᵐ y ∂(ν.restrict (ball c R)), y ∈ ball c R ∧ y ≠ x := by
-    filter_upwards [ae_restrict_mem measurableSet_ball,
-      measure_eq_zero_iff_ae_notMem.1 hxa] with y hy hyx
-    exact ⟨hy, hyx⟩
-  have hae : ∀ᵐ y ∂(ν.restrict (ball c R)), greenFunction (ball c R) x y =
-      ENNReal.ofReal (planarGreenKernelDisk (e c) R (e x) (e y)) :=
-    hne.mono fun y hy ↦ greenFunction_ball_two e hxB hy.1 (Ne.symm hy.2)
-  have hnn : 0 ≤ᵐ[ν.restrict (ball c R)] fun y ↦ planarGreenKernelDisk (e c) R (e x) (e y) := by
-    filter_upwards [hne] with y hy
-    refine planarGreenKernelDisk_nonneg ?_ ?_ (e.injective.ne hy.2)
-    · exact (norm_map_sub_lt e hxB).le
-    · exact (norm_map_sub_lt e hy.1).le
-  have hint : Integrable (fun y ↦ planarGreenKernelDisk (e c) R (e x) (e y))
-      (ν.restrict (ball c R)) := by
-    refine ⟨((measurable_planarGreenKernelDisk (e c) R).comp
-      (measurable_const.prodMk e.continuous.measurable)).aestronglyMeasurable,
-      (hasFiniteIntegral_iff_ofReal hnn).2 ?_⟩
-    rw [← lintegral_congr_ae hae, hpot]
-    exact hx
-  rw [lintegral_congr_ae hae, ofReal_integral_eq_lintegral_ofReal hint hnn]
+  rw [Measure.restrict_apply (measurableSet_singleton x), singleton_inter_of_mem hxB] at hxa
+  rw [setIntegral_planarGreenKernelDisk_eq_toReal_setLIntegral_greenFunction_ball_two e hxB hxa,
+    ENNReal.ofReal_toReal]
+  rw [setLIntegral_congr_fun measurableSet_ball fun y hy ↦
+    greenFunction_ball_two_eq_diskGreen e hxB hy]
+  exact hx.ne
 
 end TauCeti

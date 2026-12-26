@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Isometry
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Multiplication
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Schrodinger
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.PowSign
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Rellich
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
@@ -38,7 +39,8 @@ Yamabe quotient at `q = pₙ` and is scale invariant for every `q ≠ 0`.
 In dimension `n > 2`, the critical Sobolev embedding `SobolevH1.toLpOfLE` makes the denominator
 finite, norm-continuous, and positive away from `0`. We establish:
 * **Isometry and conformal invariance** (`energyForm_compRiemannianIsometry`,
-  `weakYamabeQuotient_compRiemannianIsometry`, `conformalMulEquiv`, `energyForm_conformalMulEquiv`,
+  `weakYamabeQuotient_compRiemannianIsometry`, `sInf_weakYamabeQuotient_eq_of_riemannianIsometry`,
+  `conformalMulEquiv`, `energyForm_conformalMulEquiv`,
   `weakYamabeQuotient_conformalMulEquiv`, `sInf_weakYamabeQuotient_eq_of_mem_conformalClass`);
 * **First variation and weak Euler–Lagrange equation**
   (`hasDerivAt_subcriticalYamabeQuotient_add_smul`, `hasDerivAt_weakYamabeQuotient_add_smul`,
@@ -62,6 +64,7 @@ finite, norm-continuous, and positive away from `0`. We establish:
 * **Lower bounds, equality of weak and smooth infima, and Aubin's bound**
   (`neg_integral_scalarCurvature_negPart_rpow_le_weakYamabeQuotient`,
   `sInf_weakYamabeQuotient_mul_le_energyForm`,
+  `sInf_weakYamabeQuotient_pos_of_scalarCurvature_pos`,
   `isLeast_image_weakYamabeQuotient_of_scalarCurvature_eq`,
   `sInf_weakYamabeQuotient_eq_sInf_yamabeQuotient`,
   `sInf_weakYamabeQuotient_eq_sInf_yamabeQuotient_pos`, `exists_yamabeQuotient_lt`,
@@ -121,6 +124,29 @@ theorem energyForm_apply (w v : SobolevH1 I M) :
     ⟨(CovariantDerivative.leviCivitaConnection I M).scalarCurvature,
       (CovariantDerivative.leviCivitaConnection I M).continuous_scalarCurvature⟩).mono
     fun x hx ↦ by dsimp only; rw [scalarCurvatureLp, hx, ContinuousMap.coe_mk]
+
+/-- The Yamabe energy equation solved for the Dirichlet form: if `E_g(w, v) = μ ∫ F dV` for an
+integrable `F`, then `D(w, v) = ∫ aₙ⁻¹ (μ F - Scal_g w v) dV`. -/
+theorem dirichletForm_eq_integral_of_energyForm_eq (hn : 2 < finrank ℝ E) {μ₀ : ℝ}
+    {w v : SobolevH1 I M} {F : M → ℝ} (hF : Integrable F (riemannianVolume I M))
+    (h : energyForm I w v = μ₀ * ∫ x, F x ∂riemannianVolume I M) :
+    SobolevH1.dirichletForm w v =
+      ∫ x, (conformalCoefficient (finrank ℝ E))⁻¹ * (μ₀ * F x -
+        (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x *
+          SobolevH1.toLp w x * SobolevH1.toLp v x) ∂riemannianVolume I M := by
+  have ha := (conformalCoefficient_pos hn).ne'
+  have hS := (CovariantDerivative.leviCivitaConnection I M).continuous_scalarCurvature
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hS.continuousOn
+  have hSwv : Integrable (fun x ↦
+      (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x *
+        SobolevH1.toLp w x * SobolevH1.toLp v x) (riemannianVolume I M) := by
+    simpa only [mul_assoc, Pi.mul_apply] using
+      ((Lp.memLp (SobolevH1.toLp w)).integrable_mul (Lp.memLp (SobolevH1.toLp v))).bdd_mul
+        hS.aestronglyMeasurable (.of_forall fun x ↦ hC x (mem_univ x))
+  rw [energyForm_apply] at h
+  rw [integral_const_mul, integral_sub (hF.const_mul _) hSwv, integral_const_mul, ← h]
+  field_simp
+  ring
 
 /-- The weak Yamabe energy form is symmetric. -/
 theorem energyForm_comm (w v : SobolevH1 I M) : energyForm I w v = energyForm I v w := by
@@ -545,6 +571,27 @@ theorem weakYamabeQuotient_compRiemannianIsometry (Φ : RiemannianIsometry I I' 
   exact integral_congr_ae <| (SobolevH1.toLp_compRiemannianIsometry Φ w ▸
     Lp.coeFn_compMeasurePreserving (SobolevH1.toLp w) hmp).mono fun x hx ↦ by
       dsimp only; rw [hx, Function.comp_apply]
+
+/-- **Isometric manifolds have the same nonzero weak Yamabe quotients.** If `Φ : M → N` is a
+Riemannian isometry, the set of values of `weakYamabeQuotient` on nonzero elements of `H¹(M)`
+equals that on `H¹(N)`. -/
+theorem image_weakYamabeQuotient_eq_of_riemannianIsometry (Φ : RiemannianIsometry I I' M N) :
+    weakYamabeQuotient I '' {w : SobolevH1 I M | w ≠ 0} =
+      weakYamabeQuotient I' '' {w : SobolevH1 I' N | w ≠ 0} := by
+  let e := SobolevH1.compRiemannianIsometry Φ
+  ext q; constructor
+  · rintro ⟨w, hw, rfl⟩
+    refine ⟨e.symm w, (map_ne_zero_iff e.symm e.symm.injective).2 hw, ?_⟩
+    rw [← weakYamabeQuotient_compRiemannianIsometry Φ, LinearIsometryEquiv.apply_symm_apply]
+  · rintro ⟨w, hw, rfl⟩
+    exact ⟨e w, (map_ne_zero_iff e e.injective).2 hw, weakYamabeQuotient_compRiemannianIsometry Φ w⟩
+
+/-- **Isometry invariance of the weak Yamabe infimum.** Riemannian isometric closed manifolds have
+the same infimum of `weakYamabeQuotient` over nonzero `H¹` elements. -/
+theorem sInf_weakYamabeQuotient_eq_of_riemannianIsometry (Φ : RiemannianIsometry I I' M N) :
+    sInf (weakYamabeQuotient I '' {w : SobolevH1 I M | w ≠ 0}) =
+      sInf (weakYamabeQuotient I' '' {w : SobolevH1 I' N | w ≠ 0}) :=
+  congrArg sInf (image_weakYamabeQuotient_eq_of_riemannianIsometry Φ)
 
 end Isometry
 
@@ -1017,7 +1064,7 @@ theorem forall_hasDerivAt_weakYamabeQuotient_add_smul_iff_exists_energyForm_eq_o
           SobolevH1.toLp v x ∂riemannianVolume I M :=
     integral_congr_ae <| hnn.mono fun x hx ↦ by
       dsimp only [Pi.zero_apply] at hx ⊢
-      rw [abs_of_nonneg hx, ← Real.rpow_add_one' hx (by linarith)]; ring_nf
+      rw [Real.abs_rpow_sub_two_mul_of_nonneg (one_lt_two.trans hp).ne' hx]
   simpa only [hae] using
     forall_hasDerivAt_weakYamabeQuotient_add_smul_iff_exists_energyForm_eq hn hw
 
@@ -1103,6 +1150,17 @@ theorem exists_pos_le_weakYamabeQuotient_of_scalarCurvature_pos (hn : 2 < finran
   obtain ⟨C, hC0, hCu⟩ := exists_pos_le_yamabeQuotient_of_scalarCurvature_pos (I := I) hn hS
   exact ⟨C, hC0, fun w hw ↦ le_weakYamabeQuotient_of_forall_ofSmooth hn
     (fun u hu0 ↦ hCu u (u.contMDiff.of_le (by simp)) hu0) hw⟩
+
+/-- **Positive scalar curvature makes the Yamabe invariant positive.** On a nonempty closed
+manifold of dimension `n > 2` with `Scal_g > 0`, the infimum of `weakYamabeQuotient` over nonzero
+`H¹` elements is positive. -/
+theorem sInf_weakYamabeQuotient_pos_of_scalarCurvature_pos [Nonempty M] (hn : 2 < finrank ℝ E)
+    (hS : ∀ x, 0 < (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x) :
+    0 < sInf (weakYamabeQuotient I '' {w : SobolevH1 I M | w ≠ 0}) := by
+  obtain ⟨C, hC0, hC⟩ := exists_pos_le_weakYamabeQuotient_of_scalarCurvature_pos hn hS
+  refine hC0.trans_le (le_csInf ⟨_, mem_image_of_mem _ SobolevH1.ofSmooth_one_ne_zero⟩ ?_)
+  rintro _ ⟨w, hw, rfl⟩
+  exact hC w hw
 
 /-- **The Yamabe invariant for constant nonpositive scalar curvature.** If the scalar curvature
 of a nonempty closed manifold of dimension `n > 2` is a constant `c ≤ 0`, then the least weak
@@ -1214,7 +1272,7 @@ theorem exists_yamabeQuotient_lt (hn : 2 < finrank ℝ E) {ε : ℝ} (hε : 0 < 
   exact exists_contMDiff_pos_yamabeQuotient_lt hn (by simp) hv
     (fun h ↦ by subst h; simp [Real.zero_rpow (criticalExponent_pos hn).ne'] at hv_pos) hvQ
 
-/-- **Aubin's bound for the smooth Yamabe invariant.** On a closed manifold of dimension `n > 2`,
+/-- **Aubin's bound over positive smooth functions.** On a closed manifold of dimension `n > 2`,
 the infimum of `yamabeQuotient` over strictly positive smooth functions is at most
 `sphereYamabeConstant n`. -/
 theorem sInf_yamabeQuotient_pos_le_sphereYamabeConstant (hn : 2 < finrank ℝ E) :

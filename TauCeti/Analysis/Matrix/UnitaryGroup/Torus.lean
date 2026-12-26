@@ -15,6 +15,9 @@ import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary.Basic
+import TauCeti.LinearAlgebra.Matrix.Permutation
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # The diagonal torus of the unitary group
@@ -62,6 +65,10 @@ the union of the conjugates of a maximal torus; for `SU(2)` the same statement i
 * `TauCeti.exists_isConj_unitaryTorusHom`: every element of `U(n)` is conjugate to
   `diag (z₁, …, zₙ)` for some points `zᵢ` of the circle.
 * `Matrix.UnitaryGroup.isSquare`: every element of `U(n)` is a square.
+* `Matrix.UnitaryGroup.isConj_iff_charpoly_eq`: two elements of `U(n)` are conjugate in `U(n)`
+  exactly when they have the same characteristic polynomial.
+* `Matrix.UnitaryGroup.exists_conj_eq_of_charpoly_eq`: two continuous homomorphisms `U(1) → U(n)`
+  with the same characteristic polynomials pointwise are conjugate by one unitary matrix.
 * `Matrix.UnitaryGroup.detCircle_unitaryTorusHom`: the determinant of `diag (z₁, …, zₙ)` is
   `∏ i, zᵢ`.
 * `Matrix.UnitaryGroup.detCircle_surjective`: for a nonempty index type the determinant of `U(n)`
@@ -234,6 +241,61 @@ theorem isSquare (g : unitaryGroup n ℂ) : IsSquare g := by
   exact (IsSquare.map (unitaryTorusHom n) ⟨y, funext hy⟩).map (MulAut.conj c)
 
 end isSquare
+
+section charpoly
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- Permuting the diagonal entries of a diagonal unitary matrix gives a conjugate matrix:
+`Matrix.permutationUnitary σ`, the permutation matrix of `σ⁻¹`, conjugates `diag (z ∘ σ)` to
+`diag z`. -/
+theorem isConj_unitaryTorusHom_comp_perm (z : n → Circle) (σ : Equiv.Perm n) :
+    IsConj (unitaryTorusHom n (z ∘ σ)) (unitaryTorusHom n z) := by
+  refine isConj_iff.2 ⟨permutationUnitary σ, mul_inv_eq_iff_eq_mul.2 (Subtype.ext ?_)⟩
+  simp only [Submonoid.coe_mul, coe_permutationUnitary, coe_unitaryTorusHom]
+  rw [diagonal_mul_permMatrix, Equiv.Perm.inv_def, Equiv.symm_symm]
+  rfl
+
+/-- **Conjugacy in `U(n)` is detected by the characteristic polynomial.** Two unitary matrices are
+conjugate by a unitary matrix exactly when they have the same characteristic polynomial.
+
+This is the `U(n)` analogue of `TauCeti.SatoTate.isConj_USp_iff_charpolyRev_eq` for `USp(2g)`. -/
+theorem isConj_iff_charpoly_eq {x y : unitaryGroup n ℂ} :
+    IsConj x y ↔ (x : Matrix n n ℂ).charpoly = (y : Matrix n n ℂ).charpoly := by
+  have hconj {a b : unitaryGroup n ℂ} (h : IsConj a b) :
+      (a : Matrix n n ℂ).charpoly = (b : Matrix n n ℂ).charpoly := by
+    obtain ⟨c, rfl⟩ := isConj_iff.1 h
+    exact (charpoly_mul_mul_inv c a).symm
+  refine ⟨hconj, fun h ↦ ?_⟩
+  -- Diagonalise both elements; the diagonal entries are then their eigenvalues, which agree up to
+  -- a permutation.
+  obtain ⟨z, hz⟩ := exists_isConj_unitaryTorusHom x
+  obtain ⟨w, hw⟩ := exists_isConj_unitaryTorusHom y
+  obtain ⟨σ, hσ⟩ := Polynomial.exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C
+    (y := fun i ↦ (w i : ℂ)) (y' := fun i ↦ (z i : ℂ)) <| by
+      simpa only [coe_unitaryTorusHom, charpoly_diagonal] using
+        (hconj hw).symm.trans (h.symm.trans (hconj hz))
+  obtain rfl : z = w ∘ σ := funext fun i ↦ Circle.ext (hσ i)
+  exact hz.trans ((isConj_unitaryTorusHom_comp_perm w σ).trans hw.symm)
+
+/-- **Circles in `U(n)` with the same characteristic polynomials are conjugate.** Two continuous
+homomorphisms `U(1) → U(n)` whose values have the same characteristic polynomial at every point
+are conjugate by a single unitary matrix. -/
+theorem exists_conj_eq_of_charpoly_eq {φ ψ : Circle →ₜ* unitaryGroup n ℂ}
+    (h : ∀ u, (φ u : Matrix n n ℂ).charpoly = (ψ u : Matrix n n ℂ).charpoly) :
+    ∃ P : unitaryGroup n ℂ, ∀ u, P * φ u * P⁻¹ = ψ u := by
+  obtain ⟨c, hc⟩ := Circle.exists_not_isOfFinOrder
+  -- The values at a point `c` of infinite order are conjugate in `U(n)`.
+  obtain ⟨P, hP⟩ := isConj_iff.1 (isConj_iff_charpoly_eq.2 (h c))
+  -- Both sides are continuous homomorphisms of `u` agreeing on the dense powers of `c`.
+  refine ⟨P, congrFun <| Continuous.ext_on (Circle.denseRange_zpow_of_not_isOfFinOrder hc)
+    (f := fun u ↦ P * φ u * P⁻¹) (g := fun u ↦ ψ u) (by fun_prop) (by fun_prop) ?_⟩
+  rintro _ ⟨k, rfl⟩
+  simp only [map_zpow]
+  rw [← hP]
+  exact conj_zpow.symm
+
+end charpoly
 
 section detCircle
 

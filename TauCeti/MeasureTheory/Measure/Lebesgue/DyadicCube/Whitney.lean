@@ -35,6 +35,16 @@ into an open Whitney cube, whose shape reverses the indices of the reflected coo
 (`TauCeti.mem_interior_dyadicCube_reflectDyadicWhitneyShape`); reflections map noncentral
 shapes to noncentral shapes (`TauCeti.reflectDyadicWhitneyShape_mem_dyadicWhitneyShapes`).
 
+A point of a noncentral Whitney cube determines its scale and its shape
+(`TauCeti.eq_and_eq_of_mem_dyadicCube_whitneyPosition`). Dividing by the side length `2 ^ k`
+places each coordinate of a Whitney cube in a unit interval depending only on its shape
+(`TauCeti.div_mem_Ico_of_mem_dyadicCube_whitneyPosition`).
+
+In finite dimension a frequency none of whose coordinates has absolute value `2 ^ k` is not on
+the frontier of the central cube of radius `2 ^ k`, and similarly for the shells
+(`TauCeti.notMem_frontier_dyadicFrequencyCube`, `TauCeti.notMem_frontier_dyadicFrequencyShell`):
+such frequencies are continuity points of the corresponding frequency projections.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
@@ -379,5 +389,90 @@ theorem infDist_zero_dyadicWhitneyCube (k : ℤ) {s : ι → Fin 4}
     obtain ⟨i, hi⟩ := exists_coordinate_separated_dyadicWhitneyCube hs
     simpa only [dist_zero_left, Real.norm_eq_abs] using
       (hi k x hx).trans (by simpa only [Real.norm_eq_abs] using norm_le_pi_norm x i)
+
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- On the Whitney cube of shape `s` at scale `2 ^ k`, the rescaled coordinate `x i / 2 ^ k`
+lies in the half-open unit interval `[s i - 2, s i - 1)`. -/
+theorem div_mem_Ico_of_mem_dyadicCube_whitneyPosition {s : ι → Fin 4} {i : ι} {k : ℤ}
+    {x : ι → ℝ} (hx : x ∈ dyadicCube k (dyadicWhitneyPosition s)) :
+    x i / 2 ^ k ∈ Ico ((s i : ℝ) - 2) ((s i : ℝ) - 1) := by
+  have h := congrFun (mem_dyadicCube.mp hx) i
+  rw [dyadicIndex_apply] at h
+  replace h := Int.floor_eq_iff.mp h
+  simp only [dyadicWhitneyPosition_apply, Int.cast_sub, Int.cast_natCast, Int.cast_ofNat] at h
+  exact ⟨h.1, by linarith [h.2]⟩
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- On the open Whitney cube of shape `s` at scale `2 ^ k`, the rescaled coordinate `x i / 2 ^ k`
+lies in the open unit interval `(s i - 2, s i - 1)`. -/
+theorem div_mem_Ioo_of_mem_interior_dyadicCube_whitneyPosition [Finite ι] {s : ι → Fin 4}
+    {i : ι} {k : ℤ} {x : ι → ℝ} (hx : x ∈ interior (dyadicCube k (dyadicWhitneyPosition s))) :
+    x i / 2 ^ k ∈ Ioo ((s i : ℝ) - 2) ((s i : ℝ) - 1) := by
+  rw [interior_dyadicCube] at hx
+  obtain ⟨hl, hr⟩ := hx i (mem_univ i)
+  have h2 : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
+  simp only [dyadicWhitneyPosition_apply, Int.cast_sub, Int.cast_natCast, Int.cast_ofNat] at hl hr
+  constructor
+  · rw [lt_div_iff₀ h2]
+    exact hl
+  · rw [div_lt_iff₀ h2]
+    linarith
+
+omit [DecidableEq ι] in
+/-- The points of a Whitney cube at scale `2 ^ k` have supremum norm at most `2 ^ (k + 1)`. -/
+theorem norm_le_of_mem_dyadicCube_whitneyPosition {s : ι → Fin 4} {k : ℤ} {x : ι → ℝ}
+    (hx : x ∈ dyadicCube k (dyadicWhitneyPosition s)) : ‖x‖ ≤ (2 : ℝ) ^ (k + 1) := by
+  have hx := mem_dyadicFrequencyCube.mp (dyadicWhitneyCube_subset_frequencyCube k s hx)
+  refine (pi_norm_le_iff_of_nonneg (by positivity)).mpr fun j ↦ ?_
+  rw [Real.norm_eq_abs, abs_le]
+  exact ⟨(hx j).1, (hx j).2.le⟩
+
+/-- A point of a noncentral Whitney cube determines its scale and its shape. -/
+theorem eq_and_eq_of_mem_dyadicCube_whitneyPosition {s s' : ι → Fin 4}
+    (hs : s ∈ dyadicWhitneyShapes) (hs' : s' ∈ dyadicWhitneyShapes) {j k : ℤ} {x : ι → ℝ}
+    (hj : x ∈ dyadicCube j (dyadicWhitneyPosition s))
+    (hk : x ∈ dyadicCube k (dyadicWhitneyPosition s')) : j = k ∧ s = s' := by
+  obtain ⟨l, hl⟩ := exists_coordinate_separated_dyadicWhitneyCube hs
+  have hx : x ≠ 0 := by
+    rintro rfl
+    have h := hl j 0 hj
+    rw [Pi.zero_apply, abs_zero] at h
+    exact (zpow_pos two_pos j).not_ge h
+  have h := (existsUnique_mem_dyadicCube_whitneyPosition_nonzero hx).unique
+    (y₁ := (j, s)) (y₂ := (k, s')) ⟨hs, hj⟩ ⟨hs', hk⟩
+  exact ⟨congrArg Prod.fst h, congrArg Prod.snd h⟩
+
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- A frequency off the faces `ξᵢ = ±2 ^ k` is not on the frontier of the central cube of
+radius `2 ^ k`: it lies either in its interior or in the interior of its complement. -/
+theorem notMem_frontier_dyadicFrequencyCube [Finite ι] {k : ℤ} {x : ι → ℝ}
+    (hx : ∀ i, |x i| ≠ (2 : ℝ) ^ k) : x ∉ frontier (dyadicFrequencyCube (ι := ι) k) := by
+  have hne : -(2 : ℝ) ^ k ≠ (2 : ℝ) ^ k := by
+    have := zpow_pos (two_pos : (0 : ℝ) < 2) k
+    linarith
+  rintro ⟨hcl, hint⟩
+  rw [dyadicFrequencyCube, closure_pi_set, closure_Ico hne] at hcl
+  apply hint
+  rw [dyadicFrequencyCube, interior_pi_set finite_univ, interior_Ico]
+  intro i _
+  obtain ⟨hlo, hhi⟩ := hcl i (mem_univ i)
+  have hi := hx i
+  rw [Ne, abs_eq (zpow_pos two_pos k).le, not_or] at hi
+  exact ⟨lt_of_le_of_ne hlo (Ne.symm hi.2), lt_of_le_of_ne hhi hi.1⟩
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- A frequency off the faces `ξᵢ = ±2 ^ k` and `ξᵢ = ±2 ^ (k + 1)` is not on the frontier
+of the cubic shell between these radii. -/
+theorem notMem_frontier_dyadicFrequencyShell [Finite ι] {k : ℤ} {x : ι → ℝ}
+    (hx : ∀ i, |x i| ≠ (2 : ℝ) ^ k ∧ |x i| ≠ (2 : ℝ) ^ (k + 1)) :
+    x ∉ frontier (dyadicFrequencyShell (ι := ι) k) := by
+  intro h
+  rw [dyadicFrequencyShell, sdiff_eq] at h
+  rcases frontier_inter_subset _ _ h with h | h
+  · exact notMem_frontier_dyadicFrequencyCube (fun i ↦ (hx i).2) h.1
+  · exact notMem_frontier_dyadicFrequencyCube (fun i ↦ (hx i).1)
+      (by simpa only [frontier_compl] using h.2)
 
 end TauCeti

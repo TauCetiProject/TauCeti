@@ -49,20 +49,6 @@ open scoped Real
 
 namespace Complex
 
-/-- The factor `2` in the kernel: `∫ e^{-t} t^α (2 + t/z)^α dt = 2^α ∫ e^{-t} t^α (1 + t/(2z))^α dt`
-over `(0, ∞)`. -/
-private theorem integral_two_add_div_cpow (α z : ℂ) :
-    ∫ t in Ioi (0 : ℝ), (Real.exp (-t) : ℂ) * (t : ℂ) ^ α * (2 + (t : ℂ) / z) ^ α =
-      2 ^ α * ∫ t in Ioi (0 : ℝ),
-        (Real.exp (-t) : ℂ) * (t : ℂ) ^ α * (1 + (t : ℂ) / (2 * z)) ^ α := by
-  rw [← integral_const_mul]
-  congr 1 with t
-  have h : 2 + (t : ℂ) / z = ((2 : ℝ) : ℂ) * (1 + (t : ℂ) / (2 * z)) := by
-    push_cast
-    rw [mul_add, mul_one, ← mul_div_assoc, mul_div_mul_left _ _ two_ne_zero]
-  rw [h, ofReal_mul_cpow zero_le_two, ofReal_ofNat]
-  ring
-
 /-- `(x/2)^{-ν} 2^{-2ν} √π x^{ν - 1/2} 2^{ν - 1/2} = (π/(2x))^{1/2}` for `x > 0`: the constants of
 the Laplace form on the positive axis. -/
 private theorem cpow_constants (ν : ℂ) {x : ℝ} (hx : 0 < x) :

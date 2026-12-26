@@ -14,8 +14,10 @@ public import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.Nakayama
 public import TauCeti.RingTheory.Ideal.Extended
+import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Jacobson.Basic
 
@@ -38,6 +40,10 @@ are the classes of the coordinates of `x`, so the coefficient matrix of a reduct
 entrywise reduction of the coefficient matrix of `φ`. At the maximal ideal of a local ring this
 basis is Mathlib's `IsLocalRing.basisQuotient`.
 
+If `B` is an algebra over `A` with a basis over `A`, and `σ : A →ₐ[R] R` is a point, the quotient
+of `B` by the extension of `ker σ` is free over `R` on the classes of the basis vectors
+(`Module.Basis.quotientMapKer`).
+
 The coordinate map `A → ι → R` is not a ring homomorphism, so none of this computes the
 determinant of an `A`-valued matrix coordinatewise.
 
@@ -47,6 +53,8 @@ determinant of an `A`-valued matrix coordinatewise.
   be noncommutative, as a linear equivalence over the original scalar ring.
 * `Module.Basis.quotient`: the basis of `A ⧸ J A` over `R ⧸ J` given by the classes of a basis of
   `A` over `R`.
+* `Module.Basis.quotientMapKer`: the basis over `R` induced by a basis of `B` over `A`
+  after quotienting by the extension of the kernel of an `R`-algebra point `σ : A →ₐ[R] R`.
 
 ## Main results
 
@@ -72,10 +80,13 @@ determinant of an `A`-valued matrix coordinatewise.
 * `Module.Free.quotientSMulTop`: hence `M ⧸ J M` is free over `R ⧸ J` when `M` is free over
   `R`.
 * `Submodule.Quotient.mk_linearCombination_eq_linearCombination_mapRange`: reducing a linear
-  combination modulo `J M` gives the combination over `R ⧸ J` of the reductions, with the
-  coefficients reduced modulo `J`.
+  combination modulo `J M`, for a two-sided ideal `J`, gives the combination over `R ⧸ J` of the
+  reductions, with the coefficients reduced modulo `J`.
 * `Module.Basis.liftOfLeJacobson`: conversely, for `J` in the Jacobson radical and `M` finite free,
   lifts to `M` of a basis of `M ⧸ J M` over `R ⧸ J` form a basis of `M`.
+* `Module.Basis.exists_basis_mk_eq_of_section`: if `R → R ⧸ J` has a ring homomorphism as a
+  section, for a two-sided ideal `J`, and `M` is free of any rank, every basis of `M ⧸ J M` over
+  `R ⧸ J` lifts to a basis of `M`.
 * `LinearMap.toMatrix_quotient`: the coefficient matrix of a reduction of `φ` is the entrywise
   reduction of the coefficient matrix of `φ`.
 
@@ -158,6 +169,7 @@ theorem quotientEquiv_symm_single_mk (b : Basis ι R A) (J : Ideal R) (i : ι) (
   classical
   apply (b.quotientEquiv J).injective
   ext j
+  rw [LinearEquiv.apply_symm_apply, quotientEquiv_mk]
   by_cases h : i = j <;> simp [h]
 
 /-- Reduction along an inclusion of scalar ideals reduces each coordinate by the scalar
@@ -260,6 +272,57 @@ theorem quotient_apply (b : Basis ι R A) (J : Ideal R) (i : ι) :
 
 end Quotient
 
+section QuotientMapKer
+
+variable {R A B ι : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra A B]
+  [Algebra R B] [IsScalarTower R A B]
+
+/-- An element `c` of `A ⧸ ker σ` and its image `σ c` in `R` act in the same way on the quotient
+of `B` by the extension of `ker σ`. -/
+private theorem quotientKerAlgEquiv_smul (σ : A →ₐ[R] R)
+    (c : A ⧸ RingHom.ker (σ : A →+* R))
+    (x : B ⧸ (RingHom.ker (σ : A →+* R)).map (algebraMap A B)) :
+    (Ideal.quotientKerAlgEquivOfRightInverse (f := σ) (g := algebraMap R A)
+      σ.commutes).toRingEquiv c • x = c • x := by
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective c
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x
+  have he : (Ideal.quotientKerAlgEquivOfRightInverse (f := σ) (g := algebraMap R A)
+      σ.commutes).toRingEquiv (Ideal.Quotient.mk _ a) = σ a := Ideal.kerLiftAlg_mk σ a
+  rw [he, Ideal.Quotient.mk_smul_mk_quotient_map_quotient, Algebra.smul_def,
+    ← Ideal.Quotient.mk_algebraMap, ← map_mul, Ideal.Quotient.eq,
+    IsScalarTower.algebraMap_apply R A B, ← sub_mul, ← map_sub]
+  -- `σ` vanishes on `algebraMap R A (σ a) - a`, because `σ` is the identity on `R`.
+  refine Ideal.mul_mem_right _ _ (Ideal.mem_map_of_mem _ ?_)
+  simp [RingHom.mem_ker]
+
+/-- Let `b` be a basis of the `A`-algebra `B`, and let `σ : A →ₐ[R] R` be a point. The classes of
+the vectors of `b` are a basis over `R` of the quotient of `B` by the extension of `ker σ`. It is
+the basis `b.quotient (ker σ)` over `A ⧸ ker σ`, with the scalars moved to `R` along the
+isomorphism `A ⧸ ker σ ≃ R` that `σ` induces. -/
+noncomputable def quotientMapKer (b : Module.Basis ι A B) (σ : A →ₐ[R] R) :
+    Module.Basis ι R (B ⧸ (RingHom.ker (σ : A →+* R)).map (algebraMap A B)) :=
+  (b.quotient (RingHom.ker (σ : A →+* R))).mapCoeffs
+    (Ideal.quotientKerAlgEquivOfRightInverse (f := σ) (g := algebraMap R A)
+      σ.commutes).toRingEquiv (quotientKerAlgEquiv_smul σ)
+
+/-- The coordinates of the class of `x` are the values of `σ` on the coordinates of `x`. -/
+@[simp]
+theorem quotientMapKer_repr_mk (b : Module.Basis ι A B) (σ : A →ₐ[R] R) (x : B)
+    (i : ι) : (b.quotientMapKer σ).repr (Ideal.Quotient.mk _ x) i = σ (b.repr x i) := by
+  simp only [quotientMapKer, Module.Basis.mapCoeffs_repr, LinearEquiv.trans_apply,
+    LinearEquiv.restrictScalars_apply, Finsupp.mapRange.linearEquiv_apply, Finsupp.mapRange_apply,
+    quotient_repr_mk]
+  -- The inverse of the scalar change along `e.symm` is `e`, and `e` is the map induced by `σ`.
+  exact Ideal.kerLiftAlg_mk σ (b.repr x i)
+
+/-- The basis vectors are the classes of the given basis vectors. -/
+@[simp]
+theorem quotientMapKer_apply (b : Module.Basis ι A B) (σ : A →ₐ[R] R) (i : ι) :
+    b.quotientMapKer σ i = Ideal.Quotient.mk _ (b i) := by
+  rw [quotientMapKer, Module.Basis.mapCoeffs_apply, quotient_apply]
+
+end QuotientMapKer
+
 section QuotientSMulTop
 
 variable {M : Type*} [Ring R] [AddCommGroup M] [Module R M]
@@ -323,8 +386,9 @@ noncomputable def liftOfLeJacobson (hJ : J ≤ Ring.jacobson R)
   have hspan : Submodule.span R (Set.range v) = ⊤ := by
     rw [← Finsupp.range_linearCombination, LinearMap.range_eq_top]
     refine LinearMap.surjective_of_surjective_comp_mkQ _ J hJ ?_
-    rw [← LinearMap.range_eq_top, LinearMap.range_comp, Finsupp.range_linearCombination,
-      Submodule.map_mkQ_span_eq_restrictScalars_span hv, b.span_eq, Submodule.restrictScalars_top]
+    rw [Submodule.surjective_mkQ_comp_linearCombination_iff]
+    simp_rw [hv]
+    exact b.span_eq
   Basis.mk (v := v) (by
     rcases subsingleton_or_nontrivial (R ⧸ J) with _ | _
     · have := Ideal.subsingleton_of_le_jacobson hJ
@@ -352,11 +416,56 @@ theorem liftOfLeJacobson_apply (hJ : J ≤ Ring.jacobson R)
 
 end LiftOfLeJacobson
 
+section LiftOfSection
+
+variable {M : Type*} [Ring R] [AddCommGroup M] [Module R M] [Module.Free R M] {J : Ideal R}
+  [J.IsTwoSided]
+
+/-- **Lifting a basis along a quotient with a section.** Let `J` be a two-sided ideal of a ring `R`,
+which may be noncommutative, and let `M` be a free `R`-module, of any rank. If `R → R ⧸ J` has a
+ring homomorphism as a section, then every basis of `M ⧸ J M` over `R ⧸ J` lifts to a basis of `M`.
+
+In infinite rank not every lift of a basis is a basis, also for `J` in the Jacobson radical: if `R`
+is a commutative domain and `a ∈ J` is nonzero and not a unit, then the elements `eₙ - a eₙ₊₁` of
+the free module on `e₀, e₁, …` lift the basis of the classes of the `eₙ`, but `e₀` is not in their
+span. -/
+theorem exists_basis_mk_eq_of_section (b : Basis ι (R ⧸ J) (M ⧸ J • (⊤ : Submodule R M)))
+    (σ : R ⧸ J →+* R) (hσ : ∀ a, Ideal.Quotient.mk J (σ a) = a) :
+    ∃ b' : Basis ι R M, ∀ i, Submodule.Quotient.mk (b' i) = b i := by
+  -- Compare `b` with the classes `e₀` of a basis `e` of `M`.
+  let e := Module.Free.chooseBasis R M
+  let e₀ : Basis _ (R ⧸ J) (M ⧸ J • (⊤ : Submodule R M)) :=
+    .mk (e.linearIndependent_mk_smul_top J) (e.span_mk_smul_top J).ge
+  have he₀ (k) : e₀ k = Submodule.Quotient.mk (e k) := Basis.mk_apply ..
+  -- `s` lifts coordinates in `e₀` through `σ`; it is a `σ`-semilinear section of `M → M ⧸ J M`.
+  let s : (M ⧸ J • (⊤ : Submodule R M)) →ₛₗ[σ] M := e₀.semilinearMap σ e
+  have hs (k) : s (e₀ k) = e k := e₀.semilinearMap_apply_self σ e k
+  have hmk (z) : Submodule.Quotient.mk (s z) = z := by
+    have : RingHomCompTriple σ (Ideal.Quotient.mk J) (RingHom.id _) := ⟨RingHom.ext hσ⟩
+    let q : M →ₛₗ[Ideal.Quotient.mk J] M ⧸ J • (⊤ : Submodule R M) :=
+      (Module.isTorsionBySet_quotient_ideal_smul M J).semilinearMap.comp (Submodule.mkQ _)
+    -- `semilinearMap` acts as the identity, so `q` is the quotient map by definition.
+    have hq (x) : q x = Submodule.Quotient.mk x := rfl
+    have hqs : q.comp s = LinearMap.id := e₀.ext fun k ↦ by simp [hq, hs, ← he₀]
+    simpa [hq] using LinearMap.congr_fun hqs z
+  -- `M` is the extension of scalars of `M ⧸ J M` along `σ`, with `1 ⊗ z` corresponding to `s z`.
+  let E : TauCeti.BalancedExtension σ (M ⧸ J • (⊤ : Submodule R M)) ≃ₗ[R] M :=
+    (TauCeti.BalancedExtension.basis σ e₀).equiv e (.refl _)
+  have hE₀ (k) : E (.tmul σ 1 (e₀ k)) = e k := by
+    simpa using (TauCeti.BalancedExtension.basis σ e₀).equiv_apply k e (.refl _)
+  have hE (z) : E (.tmul σ 1 z) = s z := by
+    have h : E.toLinearMap ∘ₛₗ TauCeti.BalancedExtension.includeRight σ _ = s :=
+      e₀.ext fun k ↦ by simp [hE₀, hs]
+    simpa using LinearMap.congr_fun h z
+  exact ⟨(TauCeti.BalancedExtension.basis σ b).map E, fun i ↦ by simp [hE, hmk]⟩
+
+end LiftOfSection
+
 end Module.Basis
 
 namespace Submodule.Quotient
 
-variable {S M ι : Type*} [CommRing S] [AddCommGroup M] [Module S M] {J : Ideal S}
+variable {S M ι : Type*} [Ring S] [AddCommGroup M] [Module S M] {J : Ideal S} [J.IsTwoSided]
 
 /-- Reducing a linear combination of `v` modulo `J M` gives the linear combination over `S ⧸ J`
 of the reductions `b` of `v`, with the coefficients reduced modulo `J`. -/
@@ -365,8 +474,9 @@ theorem mk_linearCombination_eq_linearCombination_mapRange {v : ι → M}
     (c : ι →₀ S) :
     Submodule.Quotient.mk (Finsupp.linearCombination S v c) =
       Finsupp.linearCombination (S ⧸ J) b (c.mapRange (Ideal.Quotient.mk J) (map_zero _)) := by
-  simp [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index, ← mkQ_apply, map_finsuppSum,
-    ← hv]
+  simp only [Finsupp.linearCombination_apply, zero_smul, implies_true, Finsupp.sum_mapRange_index,
+    ← mkQ_apply, map_finsuppSum]
+  simp only [mkQ_apply, ← hv, Module.Quotient.mk_smul_mk]
 
 end Submodule.Quotient
 

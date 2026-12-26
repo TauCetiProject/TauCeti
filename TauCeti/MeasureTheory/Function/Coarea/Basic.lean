@@ -14,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.MeasureTheory.Function.Coarea.Measurability
 import TauCeti.MeasureTheory.Function.LusinN.MeasurableImage
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
+import TauCeti.Order.Disjoint
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
@@ -326,12 +327,9 @@ private theorem exists_partition_le_and_le (hs : MeasurableSet s)
     exists_partition_approximatesLinearOn_of_hasFDerivWithinAt f (S j) (fderiv ℝ f)
       (fun x hx ↦ (hd x hx.1).hasFDerivAt.hasFDerivWithinAt) δ fun A ↦ (hδpos A).ne'
   refine ⟨fun p ↦ S p.1 ∩ t p.1 p.2, fun p ↦ (hSm p.1).inter (ht_meas p.1 p.2), ?_, ?_, ?_⟩
-  · rintro ⟨i, n⟩ ⟨j, n'⟩ hne
-    by_cases hij : i = j
-    · subst hij
-      exact (ht_disj i fun hn ↦ hne (Prod.ext rfl hn)).mono inter_subset_right
-        inter_subset_right
-    · exact (hSd hij).mono inter_subset_left inter_subset_left
+  · exact hSd.disjoint_uncurry
+      (fun i _ _ h ↦ (ht_disj i h).mono inter_subset_right inter_subset_right)
+      fun _ _ ↦ inter_subset_left
   · refine Subset.antisymm (iUnion_subset fun p ↦ inter_subset_left.trans inter_subset_left)
       fun x hx ↦ ?_
     obtain ⟨j, hj⟩ := exists_mem_Ico_zpow

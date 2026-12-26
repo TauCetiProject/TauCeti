@@ -28,6 +28,8 @@ conjugate, written `e_S · conj e_S = 0`, the indicator `e_{S ∪ conj S}` is `e
   for `S` disjoint from its conjugate, `e_{S ∪ conj S} = e_S + conj e_S`.
 * `IsDedekindDomain.FiniteAdeleRing.indicatorOne_mul_star_eq_zero_iff`: `e_S · conj e_S = 0`
   exactly when no place of `S` has its conjugate in `S`.
+* `IsDedekindDomain.FiniteAdeleRing.indicatorOne_preimage_conjPlace_mul_star_eq_zero`: then also
+  `e_{conj⁻¹ S} · conj e_{conj⁻¹ S} = 0`.
 * `IsDedekindDomain.FiniteAdeleRing.disjoint_union_preimage_conjPlace`: for disjoint `S`, `T` with
   `S ∪ T` disjoint from its conjugate, `S ∪ conj S` and `T ∪ conj T` are disjoint.
 * (in namespace `IsDedekindDomain.FiniteAdeleRing`)
@@ -117,12 +119,27 @@ theorem indicatorOne_mul_star_eq_zero_iff :
   · rw [Set.eq_empty_of_forall_notMem (s := S ∩ HeightOneSpectrum.conjPlace ⁻¹' S)
       fun v hv ↦ h v hv.1 hv.2, indicatorOne_empty]
 
+/-- The indicator of a single place `w` satisfies `e_w · conj e_w = 0` exactly when `w` is split,
+that is `conj w ≠ w`. -/
+theorem indicatorOne_singleton_mul_star_eq_zero_iff {w : HeightOneSpectrum (𝓞 E)} :
+    indicatorOne (K := E) {w} * star (indicatorOne (K := E) {w}) = 0 ↔ w.conjPlace ≠ w := by
+  rw [indicatorOne_mul_star_eq_zero_iff]
+  simp
+
 /-- A subset of a set of places disjoint from its conjugate is disjoint from its conjugate. -/
 theorem indicatorOne_mul_star_eq_zero_of_subset {T : Set (HeightOneSpectrum (𝓞 E))}
     (hc : indicatorOne (K := E) T * star (indicatorOne (K := E) T) = 0) (h : S ⊆ T) :
     indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0 :=
   indicatorOne_mul_star_eq_zero_iff.2 fun v hv hcv ↦
     indicatorOne_mul_star_eq_zero_iff.1 hc v (h hv) (h hcv)
+
+/-- If `S` contains no place together with its conjugate, then neither does the set
+`conj⁻¹ S` of the conjugates of its places. -/
+theorem indicatorOne_preimage_conjPlace_mul_star_eq_zero
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0) :
+    indicatorOne (K := E) (HeightOneSpectrum.conjPlace ⁻¹' S) *
+      star (indicatorOne (K := E) (HeightOneSpectrum.conjPlace ⁻¹' S)) = 0 := by
+  rw [← star_indicatorOne, star_star, mul_comm, hc]
 
 /-- If `S` and `T` are disjoint and `S ∪ T` is disjoint from its conjugate, then `S ∪ conj S` and
 `T ∪ conj T` are disjoint. -/

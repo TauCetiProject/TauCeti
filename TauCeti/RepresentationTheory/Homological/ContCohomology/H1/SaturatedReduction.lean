@@ -155,11 +155,9 @@ theorem H1.linearCombination_comp_eq_zero_of_mem_cocyclesOf {N A : Type*} [AddCo
     [Semiring A] [Module A X] [Module A N] (q : X →+ N)
     (hqA : ∀ (e : A) (x : X), q (e • x) = e • q x) {f : G →₀ A}
     (hf : ∀ c ∈ H1.cocyclesOf L, Finsupp.linearCombination A c f = 0) {c : G → X}
-    (hc : c ∈ H1.cocyclesOf L) : Finsupp.linearCombination A (⇑q ∘ c) f = 0 := by
-  -- `q` is `A`-linear, so it commutes with linear combinations
-  have h := (Finsupp.apply_linearCombination A
-    { toFun := q, map_add' := map_add q, map_smul' := hqA } c f).symm
-  rwa [hf c hc, map_zero] at h
+    (hc : c ∈ H1.cocyclesOf L) : Finsupp.linearCombination A (⇑q ∘ c) f = 0 :=
+  linearCombination_comp_eq_zero_of_mem_relationsOn (Z := (H1.cocyclesOf L : Set (G → X)))
+    (mem_relationsOn_iff.mpr hf) { toFun := q, map_add' := map_add q, map_smul' := hqA } hc
 
 /-- **Relations holding on `Z_L` vanish on the coboundaries of `N`, for a family of maps.** Let
 `q_i : X → N` be equivariant additive maps, compatible with actions of a semiring `A` on `X` and

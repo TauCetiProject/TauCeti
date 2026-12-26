@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 -- Proof-only: Minkowski's inequality for series of step functions.
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Measure.Lebesgue.IntervalEstimates
 
 /-!
 # The decreasing rearrangement of a function on a measure space
@@ -593,21 +594,7 @@ theorem decreasingRearrangement_le_add_essSup {h : α → ℝ≥0∞} (hfg : f �
 same measures as those of `f`. -/
 theorem volume_restrict_setOf_lt_decreasingRearrangement (f : α → ℝ≥0∞) (c : ℝ≥0∞) :
     volume.restrict (Ioi 0) {s | c < μ.decreasingRearrangement f s} = μ {y | c < f y} := by
-  rw [setOf_lt_decreasingRearrangement,
-    restrict_apply (measurableSet_lt ENNReal.measurable_ofReal measurable_const)]
-  rcases eq_or_ne (μ {y | c < f y}) ∞ with htop | htop
-  · rw [htop]
-    simp only [ENNReal.ofReal_lt_top, ofPred_true, univ_inter, Real.volume_Ioi]
-  · have : {s : ℝ | ENNReal.ofReal s < μ {y | c < f y}} ∩ Ioi 0 =
-        Ioo 0 (μ {y | c < f y}).toReal := by
-      ext s
-      simp only [mem_inter_iff, mem_ofPred_eq, mem_Ioi, mem_Ioo]
-      constructor
-      · rintro ⟨h, hs⟩
-        exact ⟨hs, (ENNReal.ofReal_lt_iff_lt_toReal hs.le htop).1 h⟩
-      · rintro ⟨hs, h⟩
-        exact ⟨(ENNReal.ofReal_lt_iff_lt_toReal hs.le htop).2 h, hs⟩
-    rw [this, Real.volume_Ioo, sub_zero, ENNReal.ofReal_toReal htop]
+  rw [setOf_lt_decreasingRearrangement, ENNReal.volume_restrict_Ioi_setOf_ofReal_lt]
 
 /-- A band and the corresponding band of the rearrangement have the same measure. -/
 theorem volume_restrict_setOf_decreasingRearrangement_mem_Ioc
@@ -1067,6 +1054,19 @@ theorem integratedDecreasingRearrangement_add_le_of_ae_disjoint (hf : AEMeasurab
   gcongr ?_ + _
   refine (lintegral_congr_ae (hfg.mono fun y hy ↦ ?_)).le
   rcases hy with hy | hy <;> simp [hy]
+
+/-- For a.e. disjoint functions whose integrated rearrangements admit affine upper bounds
+with a common slope, the intercepts add. -/
+theorem integratedDecreasingRearrangement_add_le_of_ae_disjoint_of_affine_bound
+    (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) (hfg : ∀ᵐ y ∂μ, f y = 0 ∨ g y = 0)
+    {a b ℓ : ℝ≥0∞}
+    (hfa : ∀ r : ℝ, 0 < r → μ.integratedDecreasingRearrangement f r ≤ a + ENNReal.ofReal r * ℓ)
+    (hgb : ∀ r : ℝ, 0 < r → μ.integratedDecreasingRearrangement g r ≤ b + ENNReal.ofReal r * ℓ)
+    (t : ℝ) : μ.integratedDecreasingRearrangement (f + g) t ≤ a + b + ENNReal.ofReal t * ℓ :=
+  (μ.integratedDecreasingRearrangement_add_le_of_ae_disjoint hf hg hfg t ℓ).trans
+    (add_le_add (add_le_add
+      (μ.lintegral_sub_le_of_integratedDecreasingRearrangement_le hf hfa)
+      (μ.lintegral_sub_le_of_integratedDecreasingRearrangement_le hg hgb)) le_rfl)
 
 private theorem lintegral_decreasingRearrangement_add_le_of_aemeasurable
     (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)

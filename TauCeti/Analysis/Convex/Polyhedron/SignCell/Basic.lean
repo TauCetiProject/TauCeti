@@ -378,7 +378,7 @@ theorem isExtreme_weakSignCell_of_specializes {g : ι → (V →ᴬ[ℝ] ℝ)}
       simp only [hs] at hxj hyj
       have hax := mul_nonneg ha.le hxj
       have hby := mul_nonneg hb.le hyj
-      exact (mul_eq_zero.mp ((add_eq_zero_iff_of_nonneg hax hby).mp he).1).resolve_left ha.ne'
+      exact (mul_eq_zero.mp ((add_eq_zero_iff_of_nonneg_left hax hby).mp he).1).resolve_left ha.ne'
   · simpa only [hj] using hx j
 
 /-- The common zero specialization keeps exactly the signs on which two assignments agree. -/

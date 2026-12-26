@@ -44,6 +44,8 @@ in the rank formula.
   `SimpleGraph.isGraphicMatroid_iff_eq_cycleMatroid`: the cycle matroids of `G` are
   `G.cycleMatroid`.
 * `Matroid.IsGraphicMatroid.loopless`: a cycle matroid has no loops.
+* `SimpleGraph.mem_cycleMatroid_closure_iff`: if every nondiagonal pair in `A` is an edge of
+  `G`, the closure consists of the edges of `G` whose ends are connected in `fromEdgeSet A`.
 * `Matroid.IsGraphicMatroid.eRk_add_numComponents`: on `n` vertices, `r(A) + c(A) = n` for every
   set `A` of edges, and `Matroid.IsGraphicMatroid.toNat_eRk_add_numComponents`, the same with the
   natural-number rank.
@@ -101,6 +103,29 @@ in the graph. -/
 theorem cycleMatroid_indep_iff {I : Set (Sym2 V)} :
     G.cycleMatroid.Indep I ↔ I ⊆ G.edgeSet ∧ (fromEdgeSet I).IsAcyclic := by
   simp [cycleMatroid]
+
+-- Test closure on a forest basis by adjoining the candidate edge.
+private theorem mem_cycleMatroid_closure_iff_of_isBasis' {I A : Set (Sym2 V)}
+    (hI : G.cycleMatroid.IsBasis' I A) {u v : V} :
+    s(u, v) ∈ G.cycleMatroid.closure A ↔ G.Adj u v ∧ (fromEdgeSet I).Reachable u v := by
+  obtain ⟨hsub, hac⟩ := G.cycleMatroid_indep_iff.mp hI.indep
+  rw [← hI.closure_eq_closure, hI.indep.mem_closure_iff', cycleMatroid_indep_iff, insert_subset_iff]
+  rw [← union_singleton, fromEdgeSet_union, ← edge, isAcyclic_sup_fromEdgeSet_iff]
+  grind [cycleMatroid_ground, mem_edgeSet, Adj.reachable, fromEdgeSet_adj]
+
+/-- Suppose every nondiagonal pair in `A` is an edge of `G`. A pair belongs to the cycle
+matroid closure of `A` exactly when it is an edge of `G` and its ends are connected in
+`fromEdgeSet A`. -/
+theorem mem_cycleMatroid_closure_iff {A : Set (Sym2 V)} (hA : fromEdgeSet A ≤ G) {u v : V} :
+    s(u, v) ∈ G.cycleMatroid.closure A ↔ G.Adj u v ∧ (fromEdgeSet A).Reachable u v := by
+  obtain ⟨I, hI⟩ := G.cycleMatroid.exists_isBasis' A
+  rw [G.mem_cycleMatroid_closure_iff_of_isBasis' hI]
+  refine and_congr_right fun _ ↦ ⟨.mono (fromEdgeSet_mono hI.subset), fun h ↦ ?_⟩
+  -- Each edge of `fromEdgeSet A` is in the closure, so its ends can be joined in the basis.
+  refine h.of_forall_adj_reachable fun a b hab ↦ ?_
+  have hcl := G.cycleMatroid.mem_closure_of_mem' ((fromEdgeSet_adj A).mp hab).1
+    (by rw [cycleMatroid_ground, mem_edgeSet]; exact hA hab)
+  exact ((G.mem_cycleMatroid_closure_iff_of_isBasis' hI).mp hcl).2
 
 /-- The cycle matroid of a graph with finitely many edges is finite. -/
 instance [Finite G.edgeSet] : G.cycleMatroid.Finite :=

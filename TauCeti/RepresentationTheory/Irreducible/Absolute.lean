@@ -11,6 +11,7 @@ public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.Irreducible
 
 /-!
@@ -28,10 +29,17 @@ finite-dimensional, its monoid algebra maps onto its endomorphisms
 `ρ.asModule` by `Representation.IsAbsolutelyIrreducible.lsmul_surjective`), and it is irreducible
 (`Representation.IsAbsolutelyIrreducible.isIrreducible`). Conversely, over an algebraically closed
 field every finite-dimensional irreducible representation is absolutely irreducible
-(`Representation.IsIrreducible.isAbsolutelyIrreducible`).
+(`Representation.IsIrreducible.isAbsolutelyIrreducible`), and over any field so is one whose
+endomorphism ring is one-dimensional
+(`Representation.IsIrreducible.isAbsolutelyIrreducible_of_finrank_end_eq_one`). Absolute
+irreducibility is invariant under equivalence (`Representation.Equiv.isAbsolutelyIrreducible_iff`),
+so it suffices to know it for representations on the coordinate spaces `Fin n → k`
+(`Representation.IsIrreducible.isAbsolutelyIrreducible_of_forall_fin`).
 `Representation.exists_smul_eq_of_commute_of_span_range_eq_top` shows that when
 `Module.End k V` is a central `k`-algebra (for example, when `V` is free), every endomorphism
-commuting with a representation whose image spans `Module.End k V` is scalar.
+commuting with a representation whose image spans `Module.End k V` is scalar. Over a domain, central
+idempotents of the monoid algebra then act as `0` or `1`
+(`Representation.asAlgebraHom_eq_zero_or_eq_one_of_span_range_eq_top`).
 
 ## References
 
@@ -121,6 +129,19 @@ theorem IsIrreducible.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surj
     ρ.IsAbsolutelyIrreducible :=
   ⟨hρ.finrank_pos, span_range_eq_top_of_algebraMap_intertwiningMap_surjective hρ h⟩
 
+open scoped MonoidAlgebra in
+/-- **An irreducible representation with one-dimensional endomorphism ring is absolutely
+irreducible.** The hypothesis is stated for the `k[G]`-linear endomorphisms of `ρ.asModule`, which
+are the self-intertwiners of `ρ` (`Representation.IntertwiningMap.equivAlgEnd`). -/
+theorem IsIrreducible.isAbsolutelyIrreducible_of_finrank_end_eq_one [FiniteDimensional k V]
+    {ρ : Representation k G V}
+    (hρ : ρ.IsIrreducible) (h : Module.finrank k (Module.End k[G] ρ.asModule) = 1) :
+    ρ.IsAbsolutelyIrreducible :=
+  hρ.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective fun f ↦
+    let ⟨c, hc⟩ := (Algebra.finrank_eq_one_iff_bijective_algebraMap.mp h).2
+      (IntertwiningMap.equivAlgEnd ρ f)
+    ⟨c, (IntertwiningMap.equivAlgEnd ρ).injective (by rw [AlgEquiv.commutes, hc])⟩
+
 /-- The image of an absolutely irreducible representation under an equivalence is absolutely
 irreducible: the operators `σ g` are the conjugates of the `ρ g` by the equivalence. -/
 private theorem IsAbsolutelyIrreducible.of_equiv {W : Type*} [AddCommGroup W] [Module k W]
@@ -138,6 +159,17 @@ theorem Equiv.isAbsolutelyIrreducible_iff {W : Type*} [AddCommGroup W] [Module k
     {ρ : Representation k G V} {σ : Representation k G W} (e : ρ.Equiv σ) :
     ρ.IsAbsolutelyIrreducible ↔ σ.IsAbsolutelyIrreducible :=
   ⟨.of_equiv e, .of_equiv e.symm⟩
+
+/-- If every irreducible representation of `G` on a coordinate space `Fin n → k` is absolutely
+irreducible, then every finite-dimensional irreducible representation of `G` over `k` is
+absolutely irreducible. -/
+theorem IsIrreducible.isAbsolutelyIrreducible_of_forall_fin {W : Type*} [AddCommGroup W]
+    [Module k W] [FiniteDimensional k W] {σ : Representation k G W} (hσ : σ.IsIrreducible)
+    (hsplit : ∀ (n : ℕ) (τ : Representation k G (Fin n → k)), τ.IsIrreducible →
+      τ.IsAbsolutelyIrreducible) :
+    σ.IsAbsolutelyIrreducible :=
+  let e := σ.transportEquiv (Module.finBasis k W).equivFun
+  e.isAbsolutelyIrreducible_iff.mpr (hsplit _ _ (e.isIrreducible hσ))
 
 end Field
 
@@ -158,5 +190,30 @@ theorem exists_smul_eq_of_commute_of_span_range_eq_top
     Subalgebra.mem_center_iff.mpr fun T => (hcomm T (hρ ▸ Submodule.mem_top)).eq
   obtain ⟨c, rfl⟩ := (Algebra.IsCentral.mem_center_iff k).mp hcenter
   exact ⟨c, (Algebra.algebraMap_eq_smul_one c).symm⟩
+
+/-- Over a domain, if the image of a representation `ρ` on a free module spans all endomorphisms,
+then every central idempotent of the monoid algebra acts as `0` or as `1`. Over a field,
+`Representation.IsIrreducible.asAlgebraHom_eq_zero_or_eq_one` has the same conclusion for every
+irreducible representation. -/
+theorem asAlgebraHom_eq_zero_or_eq_one_of_span_range_eq_top
+    {k G V : Type*} [CommRing k] [IsDomain k] [Monoid G] [AddCommGroup V] [Module k V]
+    [Module.Free k V] {ρ : Representation k G V} (hρ : Submodule.span k (Set.range ρ) = ⊤)
+    {f : MonoidAlgebra k G} (hf : IsIdempotentElem f)
+    (hfc : f ∈ Subalgebra.center k (MonoidAlgebra k G)) :
+    ρ.asAlgebraHom f = 0 ∨ ρ.asAlgebraHom f = 1 := by
+  cases subsingleton_or_nontrivial V
+  · exact .inl (Subsingleton.elim _ _)
+  have hz := Submonoid.mem_center_iff.2 (Subalgebra.mem_center_iff.1 hfc)
+  obtain ⟨c, hc⟩ := exists_smul_eq_of_commute_of_span_range_eq_top (f := ρ.asAlgebraHom f) hρ
+    fun g ↦ (commute_iff_eq _ _).2 <| LinearMap.ext fun v ↦ by
+      simpa only [mul_apply_eq_comp, IntertwiningMap.centralAlgebraMul_apply] using
+        IntertwiningMap.isIntertwining _ _ (IntertwiningMap.centralAlgebraMul ρ hz) g v
+  have hcc : IsIdempotentElem c := by
+    have := hf.map ρ.asAlgebraHom
+    rw [← hc, IsIdempotentElem, smul_mul_smul_comm, one_mul] at this
+    exact smul_left_injective k (M := Module.End k V) one_ne_zero this
+  rw [← hc]
+  exact (IsIdempotentElem.iff_eq_zero_or_one.1 hcc).imp (fun h ↦ by rw [h, zero_smul])
+    fun h ↦ by rw [h, one_smul]
 
 end Representation

@@ -7,7 +7,10 @@ module
 
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Descent
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.TwoTorsion
+public import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
+import TauCeti.Data.Nat.Cast.Basic
 
 /-!
 # An order-four point on the Legendre twist by two
@@ -15,8 +18,23 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.TwoTorsion
 Let `l = 2 * t²` and `1 - l = 2 * v²`, with `t` and `v` nonzero, and choose `i` with `i² = -1`.
 On the scaled Legendre curve `y² = x (x - 2) (x - 2 l)`, the point with coordinates
 `(2 l + 4 i t v, 8 i t v (t + i v))` doubles to the third root point `(2 l, 0)`.
-Its choice is preserved by field embeddings. The offset `x - 2 l = 4 i t v` is the representative
-used by the third root reading in split two-descent.
+Its choice is preserved by field embeddings. With `r = 2 t` and `s = 2 i v`, its three root
+differences `x`, `x - 2` and `x - 2 l` are `r (r + s)`, `s (r + s)` and `r s`, so its split
+two-descent classes are those of `4 t (t + i v)`, `4 i v (t + i v)` and `4 i t v`. By the halving
+criterion, the point is itself a double exactly when all three classes are trivial.
+
+## Main definitions
+
+* `TauCeti.scaledLegendreTwistTwoHalf`: the point `(2 l + 4 i t v, 8 i t v (t + i v))`.
+
+## Main results
+
+* `TauCeti.two_nsmul_scaledLegendreTwistTwoHalf`: twice the point is `(2 l, 0)`.
+* `TauCeti.addOrderOf_scaledLegendreTwistTwoHalf`: the point has exact order four.
+* `TauCeti.scaledLegendreSquareClassEquiv_μ₀_scaledLegendreTwistTwoHalf`: its split descent
+  classes are `([4 t (t + i v)], [4 i v (t + i v)], [4 i t v])`.
+* `TauCeti.mapAlong_scaledLegendreTwistTwoHalf`: field embeddings carry the point chosen by
+  `t, v, i` to the point chosen by their images.
 
 ## Reference
 
@@ -49,19 +67,21 @@ theorem isElliptic_scaledLegendre_twistTwo (ht : t ≠ 0) (hv : v ≠ 0)
   exact (isElliptic_scaledLegendre_iff_ne_zero _ _ h₂).mpr
     ⟨h₂, mul_ne_zero h₂ (pow_ne_zero 2 ht), twistTwo_parameter_ne_one hv htv⟩
 
+private theorem twistTwo_add_ne_zero (hi : i ^ 2 = -1) (htv : 2 * t ^ 2 + 2 * v ^ 2 = 1) :
+    t + i * v ≠ 0 := by
+  intro h
+  have : (1 : K) = 0 := by linear_combination 2 * (t - i * v) * h + 2 * v ^ 2 * hi - htv
+  exact one_ne_zero this
+
+private theorem twistTwo_four_ne_zero (htv : 2 * t ^ 2 + 2 * v ^ 2 = 1) : (4 : K) ≠ 0 :=
+  mt four_eq_zero_iff_two_eq_zero.1 (twistTwo_two_ne_zero htv)
+
 private theorem twistTwoHalf_y_ne_zero (ht : t ≠ 0) (hv : v ≠ 0) (hi : i ^ 2 = -1)
     (htv : 2 * t ^ 2 + 2 * v ^ 2 = 1) : 8 * i * t * v * (t + i * v) ≠ 0 := by
-  have hi₀ : i ≠ 0 := by
-    rintro rfl
-    simp at hi
-  have hsum : t + i * v ≠ 0 := by
-    intro h
-    have : (1 : K) = 0 := by linear_combination 2 * (t - i * v) * h + 2 * v ^ 2 * hi - htv
-    exact one_ne_zero this
   have h8 : (8 : K) ≠ 0 := by
     simpa only [show (2 : K) ^ 3 = 8 by norm_num] using
       pow_ne_zero 3 (twistTwo_two_ne_zero htv)
-  simp [h8, hi₀, ht, hv, hsum]
+  simp [h8, ne_zero_of_sq_eq_neg_one hi, ht, hv, twistTwo_add_ne_zero hi htv]
 
 private theorem twistTwoHalf_sub_two (hi : i ^ 2 = -1)
     (htv : 2 * t ^ 2 + 2 * v ^ 2 = 1) :
@@ -108,6 +128,45 @@ theorem scaledLegendreTwistTwoHalf_eq_some (ht : t ≠ 0) (hv : v ≠ 0) (hi : i
     (scaledLegendreTwistTwoHalf ht hv hi htv).xCoord - 2 * (2 * t ^ 2) = 4 * i * t * v := by
   rw [scaledLegendreTwistTwoHalf_eq_some, Point.xCoord_some]
   ring
+
+/-- The split descent classes of the chosen half, in the root order `0, 2, 2 l` with
+`l = 2 * t²`, are those of `4 * t * (t + i * v)`, `4 * i * v * (t + i * v)` and `4 * i * t * v`.
+In particular the third class is that of the offset `4 * i * t * v` from the third root. -/
+@[simp]
+theorem scaledLegendreSquareClassEquiv_μ₀_scaledLegendreTwistTwoHalf
+    [(scaledLegendre (2 : K) (2 * t ^ 2)).IsElliptic] (ht : t ≠ 0) (hv : v ≠ 0)
+    (hi : i ^ 2 = -1) (htv : 2 * t ^ 2 + 2 * v ^ 2 = 1) :
+    scaledLegendreSquareClassEquiv (by exact twistTwo_two_ne_zero htv)
+        (by exact mul_ne_zero (twistTwo_two_ne_zero htv) (pow_ne_zero 2 ht))
+        (by exact twistTwo_parameter_ne_one hv htv)
+        ((scaledLegendre (2 : K) (2 * t ^ 2)).toAffine.μ₀
+          (scaledLegendreTwistTwoHalf ht hv hi htv)) =
+      (QuotientGroup.mk (Units.mk0 (4 * t * (t + i * v)) (by
+         exact mul_ne_zero (mul_ne_zero (twistTwo_four_ne_zero htv) ht)
+           (twistTwo_add_ne_zero hi htv))),
+       QuotientGroup.mk (Units.mk0 (4 * i * v * (t + i * v)) (by
+         exact mul_ne_zero (mul_ne_zero (mul_ne_zero (twistTwo_four_ne_zero htv)
+           (ne_zero_of_sq_eq_neg_one hi)) hv) (twistTwo_add_ne_zero hi htv))),
+       QuotientGroup.mk (Units.mk0 (4 * i * t * v) (by
+         exact mul_ne_zero (mul_ne_zero (mul_ne_zero (twistTwo_four_ne_zero htv)
+           (ne_zero_of_sq_eq_neg_one hi)) ht) hv))) := by
+  have h4 := twistTwo_four_ne_zero htv
+  have hi₀ := ne_zero_of_sq_eq_neg_one hi
+  have hsum := twistTwo_add_ne_zero hi htv
+  -- The three root differences at the half, in the order `x`, `x - 2`, `x - 2 l`.
+  have hx₀ : 4 * t ^ 2 + 4 * i * t * v = 4 * t * (t + i * v) := by ring
+  have hx₁ : 4 * t ^ 2 + 4 * i * t * v - 2 = 4 * i * v * (t + i * v) := by
+    rw [twistTwoHalf_sub_two hi htv]
+    ring
+  have hx₂ : 4 * t ^ 2 + 4 * i * t * v - 2 * (2 * t ^ 2) = 4 * i * t * v := by
+    simpa only [scaledLegendreTwistTwoHalf_eq_some, Point.xCoord_some] using
+      xCoord_scaledLegendreTwistTwoHalf_sub ht hv hi htv
+  rw [scaledLegendreTwistTwoHalf_eq_some, μ₀_some, scaledLegendreSquareClassEquiv_μX_of_ne _ _ _
+    (by rw [hx₀]; simp [h4, ht, hsum])
+    (sub_ne_zero.mp (by rw [hx₁]; simp [h4, hi₀, hv, hsum]))
+    (sub_ne_zero.mp (by rw [hx₂]; simp [h4, hi₀, ht, hv]))]
+  simp only [hx₁, hx₂]
+  simp only [hx₀]
 
 /-- The chosen half doubles to the point `(2 l, 0)` at the third root, where `l = 2 * t²`. -/
 @[simp] theorem two_nsmul_scaledLegendreTwistTwoHalf [DecidableEq K] (ht : t ≠ 0) (hv : v ≠ 0)

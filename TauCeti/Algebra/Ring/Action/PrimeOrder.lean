@@ -78,7 +78,7 @@ theorem exists_prod_one_add_smul_eq_of_prime_card [Fintype G] (hG : (Nat.card G)
     rwa [← smul_finset_univ (a := g), smul_left_cancel_iff] at h
   have hBstab : ∀ S ∈ B, MulAction.stabilizer G S = ⊥ := fun S hS ↦ by
     rw [hmemB] at hS
-    exact stabilizer_finset_eq_bot_of_prime_card hG (card_pos.1 (by omega)) hS.2
+    exact stabilizer_finset_eq_bot_of_prime_card_of_isPretransitive hG (card_pos.1 (by omega)) hS.2
   obtain ⟨T, hT, hsumB⟩ := TauCeti.MulAction.exists_sum_eq_sum_smul_of_stabilizer_eq_bot hBsmul
     hBstab (f := fun S : Finset G ↦ ∏ h ∈ S, h • x) fun g S _ ↦ by
       rw [Finset.smul_finset_def, prod_image (MulAction.injective g).injOn, Finset.smul_prod']

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Augmentation.Basic
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 public import TauCeti.RepresentationTheory.OfMulAction.CharTwist
@@ -43,6 +44,8 @@ primes above `p` that split completely in the fixed field of a totally odd chara
   is the coordinate times the unit `χ(g⁻¹)`.
 * `TauCeti.finrank_charEigenspace_baseChange_ofMulAction`: for a permutation lattice `R[X]` and a
   domain `A`, the rank of `(A ⊗ R[X])^χ` is the number of orbits in `charTrivialOrbits X χ`.
+* `TauCeti.charEigenspace_ofMulAction_le_augmentationSubrepresentation`: for a nontrivial `χ`, the
+  coefficients of every vector of `k[X]^χ` sum to zero.
 
 ## References
 
@@ -57,6 +60,21 @@ public section
 namespace TauCeti
 
 open Representation MonoidAlgebra
+
+/-- **Eigenvectors for a nontrivial character have coefficient sum zero.** Over a ring without
+zero divisors, the `χ`-eigensubmodule of the permutation representation `k[X]` lies in the
+augmentation subrepresentation as soon as `χ` is nontrivial: the coefficient sum is invariant, and
+it is multiplied by `χ(g) ≠ 1`. The monoid and `X` may be infinite. -/
+theorem charEigenspace_ofMulAction_le_augmentationSubrepresentation {k M X : Type*} [CommRing k]
+    [NoZeroDivisors k] [Monoid M] [MulAction M X] (χ : M →* kˣ) (hχ : χ ≠ 1) :
+    (ofMulAction k M X).charEigenspace χ ≤ (augmentationSubrepresentation k M X).toSubmodule := by
+  intro v hv
+  obtain ⟨g, hg⟩ := DFunLike.ne_iff.mp hχ
+  have h := congrArg (MonoidAlgebra.basis X k).sumCoords ((mem_charEigenspace_iff _ χ).1 hv g)
+  rw [sumCoords_basis_ofMulAction, map_smul, smul_eq_mul, eq_comm, ← sub_eq_zero,
+    ← sub_one_mul] at h
+  exact mem_augmentationSubrepresentation_iff.2 <|
+    (mul_eq_zero.1 h).resolve_left (sub_ne_zero.2 fun h1 ↦ hg (Units.ext h1))
 
 variable {k Γ X : Type*} [CommRing k] [Group Γ] [MulAction Γ X] (χ : Γ →* kˣ)
 
@@ -101,7 +119,7 @@ theorem coeff_smul_out_eq_mul_repr (v : (ofMulAction k Γ X).charEigenspace χ)
   have hv : (v : k[X]) ∈ (charTwist χ⁻¹ (ofMulAction k Γ X)).invariants :=
     charEigenspace_eq_invariants_charTwist (ofMulAction k Γ X) χ ▸ v.property
   rw [charEigenspaceOfMulActionBasis_repr_apply,
-    (mem_invariants_charTwist_ofMulAction_iff χ⁻¹).1 hv, MonoidHom.inv_apply, map_inv]
+    (mem_invariants_charTwist_ofMulAction_iff χ⁻¹).1 hv, inv_apply, map_inv]
 
 variable (Γ X) in
 /-- **The rank of an eigensubmodule of a base-changed permutation lattice**: for a finite group

@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.InformationTheory.KullbackLeibler.KLFun
 import TauCeti.MeasureTheory.Integral.Entropy.Basic
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 
 /-!
 # Basic properties of Kullback–Leibler divergence
@@ -28,6 +29,9 @@ The quadratic bound for eventwise close measures is adapted from B. Braams, `lea
   the two real singleton masses.
 * `MeasureTheory.Measure.klDiv_map_measurableEquiv`: relative entropy between σ-finite measures
   is invariant under a measurable equivalence.
+* `MeasureTheory.Measure.klDiv_withDensity_ofReal_ne_top`: for a σ-finite measure `μ` and an
+  a.e. measurable density `h` with `h log h` integrable, `klDiv (μ.withDensity (ofReal ∘ h)) μ`
+  is finite.
 * `MeasureTheory.Measure.toReal_klDiv_withDensity_ofReal`: the relative entropy of the measure
   with an a.e. nonnegative integrable real density `h` with respect to a finite measure is the
   integral of `InformationTheory.klFun ∘ h`.
@@ -38,6 +42,8 @@ The quadratic bound for eventwise close measures is adapted from B. Braams, `lea
 * `TauCeti.ae_llr_le_log_of_le_smul`, `TauCeti.klDiv_ne_top_of_le_smul`: for `μ ≤ c • ν`, the
   log-likelihood ratio is at most `log c` `μ`-almost everywhere, and for finite measures the
   relative entropy `klDiv μ ν` is finite.
+* `TauCeti.klDiv_inv_smul_ne_top`: for finite measures `μ ≪ ν` with `llr ν μ` integrable under
+  `μ`, the relative entropy of `μ` from the scaled measure `(ν univ)⁻¹ • ν` is finite.
 * `TauCeti.klDiv_le_ofReal_log_of_le_smul`: for probability measures with `μ ≤ c • ν`, the
   relative entropy `klDiv μ ν` is at most `log c`.
 * `TauCeti.integral_klFun_comp`: under a finite measure, `∫ klFun ∘ h` is
@@ -82,6 +88,25 @@ theorem klDiv_map_measurableEquiv (μ ν : Measure α) [SigmaFinite μ] [SigmaFi
       klDiv_of_ac_of_integrable hac hi, integral_map_equiv, integral_congr_ae hllr]
     simp [measureReal_def, e.map_apply]
   · rw [klDiv_of_not_integrable hi, klDiv_of_not_integrable (mt hint.1 hi)]
+
+/-- For a σ-finite measure `μ` and an a.e. measurable real density `h` with `h log h` integrable,
+the relative entropy `klDiv (μ.withDensity (ENNReal.ofReal ∘ h)) μ` is finite. -/
+theorem klDiv_withDensity_ofReal_ne_top {μ : Measure α} [SigmaFinite μ] {h : α → ℝ}
+    (hm : AEMeasurable h μ) (hlog : Integrable (fun x ↦ h x * Real.log (h x)) μ) :
+    klDiv (μ.withDensity fun x ↦ ENNReal.ofReal (h x)) μ ≠ ∞ := by
+  have hac := withDensity_absolutelyContinuous μ fun x ↦ ENNReal.ofReal (h x)
+  refine InformationTheory.klDiv_ne_top hac ((integrable_rnDeriv_mul_log_iff hac).1 ?_)
+  have hpos : Integrable (fun x ↦ max (h x) 0 * Real.log (max (h x) 0)) μ := by
+    refine hlog.norm.mono'
+      (Real.continuous_mul_log.comp_aestronglyMeasurable
+        (hm.aestronglyMeasurable.sup aestronglyMeasurable_const))
+      (.of_forall fun x ↦ ?_)
+    rcases le_total (h x) 0 with hx | hx
+    · simp only [max_eq_right hx, zero_mul, norm_zero, norm_nonneg]
+    · simp [max_eq_left hx]
+  refine hpos.congr ?_
+  filter_upwards [rnDeriv_withDensity₀ μ hm.ennreal_ofReal] with x hx
+  rw [hx, ENNReal.toReal_ofReal']
 
 /-- The relative entropy of the measure with an a.e. nonnegative integrable real density `h` with
 respect to a finite measure `μ` is `∫ (h log h + 1 - h) dμ`, the integral of
@@ -171,6 +196,14 @@ theorem klDiv_ne_top_of_le_smul [IsFiniteMeasure μ] [IsFiniteMeasure ν] {c : �
   have hac : μ ≪ ν := Measure.absolutelyContinuous_of_le_smul (c := c) h
   klDiv_ne_top hac
     (integrable_llr_of_ae_le hac (integrable_const (log c)) (ae_llr_le_log_of_le_smul h))
+
+/-- For finite measures `μ ≪ ν` with `llr ν μ` integrable under `μ`, the relative entropy of `μ`
+from the scaled measure `(ν univ)⁻¹ • ν` is finite. When `μ ≠ 0`, this scaled measure is the
+probability measure proportional to `ν`. -/
+theorem klDiv_inv_smul_ne_top [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμν : μ ≪ ν)
+    (h : Integrable (llr ν μ) μ) : klDiv μ ((ν Set.univ)⁻¹ • ν) ≠ ∞ :=
+  klDiv_ne_top (hμν.smul_right (ENNReal.inv_ne_zero.2 (measure_ne_top ν _)))
+    ((integrable_congr (llr_inv_smul_ae_eq hμν)).2 ((integrable_const _).sub h))
 
 /-- **Relative entropy of a dominated law.** If the probability measure `μ` is at most `c • ν`
 for a probability measure `ν`, then `dμ/dν ≤ c`, so `klDiv μ ν ≤ log c`. For instance each

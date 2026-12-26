@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 import TauCeti.AlgebraicGeometry.Blowup.TwistingSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.Ample
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
-import TauCeti.AlgebraicGeometry.IdealSheaf.TensorSequence
+import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
 import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Thickening
 import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 

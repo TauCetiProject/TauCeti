@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.BilinearForm.Basic
 public import Mathlib.LinearAlgebra.CrossProduct
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
@@ -93,6 +94,8 @@ nothing more.
   `x * x = trace x • x - norm x • 1`.
 * `TauCeti.Octonion.nondegenerate_associated_normQuadraticForm`: the symmetric bilinear form of the
   norm is nondegenerate when `2` is invertible.
+* `TauCeti.Octonion.separatingLeft_polarBilin_restrict_imaginary`: so is the polar form of the norm
+  on the imaginary octonions.
 * `TauCeti.Octonion.forall_mul_mul_eq_iff_exists_eq_smul_one`: the nucleus of `𝕆` is the
   scalars.
 * `TauCeti.Octonion.eq_zero_of_forall_smul_self_eq_smul_one`: a linear functional `f` with
@@ -945,6 +948,17 @@ theorem mem_imaginary_iff_conj_eq_neg {x : Octonion R} : x ∈ imaginary R ↔ c
 theorem trace_surjective : Function.Surjective (trace : Octonion R →ₗ[R] R) :=
   fun r => ⟨⟨r, 0, 0, 0⟩, by simp⟩
 
+/-- **An imaginary octonion is orthogonal to the scalars** for the polar form of the norm, so
+subtracting a multiple of `1` from `y` does not change its pairing with an imaginary `x`. -/
+theorem polar_sub_smul_one_of_mem_imaginary {x : Octonion R} (hx : x ∈ imaginary R)
+    (y : Octonion R) (c : R) :
+    QuadraticMap.polar (normQuadraticForm R) x (y - c • 1) =
+      QuadraticMap.polar (normQuadraticForm R) x y := by
+  have h1 : QuadraticMap.polar (normQuadraticForm R) x 1 = 0 := by
+    rw [← trace_mul_conj, conj_one, mul_one]
+    exact mem_imaginary.1 hx
+  simp [QuadraticMap.polar_sub_right, QuadraticMap.polar_smul_right, h1]
+
 section Splitting
 
 variable [Invertible (2 : R)]
@@ -1006,9 +1020,10 @@ theorem linearEquivProdImaginary_symm_apply (p : R × imaginary R) :
 end Splitting
 
 /-- The imaginary octonions are free on the entries `a`, `v`, `w`: a vanishing trace forces
-`b = -a`, so `⟨a, -a, v, w⟩ ↦ (a, v, w)` is an `R`-linear isomorphism. Private: it exists only to
-transport the dimension count in `TauCeti.Octonion.finrank_imaginary`. -/
-private def imaginaryLinearEquivProd (R : Type*) [CommRing R] :
+`b = -a`, so `⟨a, -a, v, w⟩ ↦ (a, v, w)` is an `R`-linear isomorphism. It gives the dimension count
+`TauCeti.Octonion.finrank_imaginary` and the branching of the imaginary octonions under the
+long-root `SL₃`. -/
+def imaginaryLinearEquivProd (R : Type*) [CommRing R] :
     imaginary R ≃ₗ[R] R × (Fin 3 → R) × (Fin 3 → R) where
   toFun x := (x.val.a, x.val.v, x.val.w)
   map_add' _ _ := rfl
@@ -1018,6 +1033,18 @@ private def imaginaryLinearEquivProd (R : Type*) [CommRing R] :
     Subtype.ext (Octonion.ext rfl (neg_eq_iff_add_eq_zero.mpr (mem_imaginary.mp x.property)) rfl
         rfl)
   right_inv _ := rfl
+
+/-- The coordinates `(a, v, w)` of an imaginary octonion. -/
+@[simp]
+theorem imaginaryLinearEquivProd_apply (x : imaginary R) :
+    imaginaryLinearEquivProd R x = (x.val.a, x.val.v, x.val.w) :=
+  (rfl)
+
+/-- The imaginary octonion with coordinates `(a, v, w)` is `⟨a, -a, v, w⟩`. -/
+@[simp]
+theorem coe_imaginaryLinearEquivProd_symm_apply (p : R × (Fin 3 → R) × (Fin 3 → R)) :
+    ((imaginaryLinearEquivProd R).symm p : Octonion R) = ⟨p.1, -p.1, p.2.1, p.2.2⟩ :=
+  (rfl)
 
 /-- **The imaginary split octonions are `7`-dimensional**: a vanishing trace pins the second
 diagonal entry to `b = -a`, leaving the entries `a`, `v` and `w` free. -/
@@ -1048,6 +1075,20 @@ theorem nondegenerate_associated_normQuadraticForm [Invertible (2 : R)] :
     (funext fun i => ?_)
   · simpa using hv i
   · simpa using hw i
+
+/-- **The polar form of the norm is nondegenerate on the imaginary octonions** when `2` is
+invertible: an imaginary octonion orthogonal to all imaginary octonions vanishes. -/
+theorem separatingLeft_polarBilin_restrict_imaginary [Invertible (2 : R)] :
+    (LinearMap.BilinForm.restrict (QuadraticMap.polarBilin (normQuadraticForm R))
+      (imaginary R)).SeparatingLeft := by
+  intro x hx
+  refine Submodule.coe_eq_zero.1
+    (nondegenerate_associated_normQuadraticForm.1 (x : Octonion R) fun y => ?_)
+  -- The pairing with `y` is the pairing with its imaginary part.
+  have h := hx ⟨_, sub_smul_one_mem_imaginary y⟩
+  simp only [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
+    QuadraticMap.polarBilin_apply_apply, polar_sub_smul_one_of_mem_imaginary x.property] at h
+  rw [associated_normQuadraticForm_apply, trace_mul_conj, h, mul_zero]
 
 /-- **The nucleus of the split octonions is the scalars**: an octonion `c` associates with every
 pair of octonions in the middle position, `(x c) y = x (c y)`, if and only if it is a scalar

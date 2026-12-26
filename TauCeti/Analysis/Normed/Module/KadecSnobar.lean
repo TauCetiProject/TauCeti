@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
 import Mathlib.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.InnerProductSpace.Frame.Basic
-import TauCeti.Analysis.InnerProductSpace.JohnEllipsoid
+import TauCeti.Analysis.InnerProductSpace.JohnEllipsoid.Basic
 
 /-!
 # The Kadec–Snobar and Garling–Gordon projection theorems

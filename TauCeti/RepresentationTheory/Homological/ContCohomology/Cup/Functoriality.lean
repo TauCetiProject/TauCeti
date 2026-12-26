@@ -42,7 +42,8 @@ objects. The restricted pairing `TauCeti.TopPairing.res` is the canonical choice
 * `TauCeti.TopPairing.resolutionCup_resolutionMap`, `TauCeti.TopPairing.cupCochain_cochainsMap`,
   `TauCeti.TopPairing.cupCocycles_cocyclesMap`: naturality on the resolution, on homogeneous
   cochains and on cocycles.
-* `TauCeti.TopPairing.cup_map`: **naturality of the cup product in compatible pairs**.
+* `TauCeti.TopPairing.cup_map`: **naturality of the cup product in compatible pairs**, and
+  `TauCeti.TopPairing.cup_map_ofDiscreteModulePairing`: the case of pairings of discrete modules.
 * `TauCeti.TopPairing.cup_res`, `TauCeti.TopPairing.cup_infl`, `TauCeti.TopPairing.cup_coeffMap`:
   compatibility with restriction, inflation and coefficient maps;
   `TauCeti.TopPairing.cup_coeffMap_left_id` is the case of a coefficient map on the right factor
@@ -162,6 +163,46 @@ theorem cup_map (m n : ℕ) (a : continuousCohomology m X) (b : continuousCohomo
 
 end Map
 
+/-- **Naturality of the cup product for pairings of discrete modules**: let `φ : H →ₜ* G` be a
+continuous homomorphism and let additive maps `fM`, `fN`, `fP` from discrete `G`-modules to discrete
+`H`-modules be semi-equivariant along `φ` and intertwine the biadditive maps `μ` and `μ'`. Then the
+maps induced on continuous cohomology carry the cup product along `μ` to the one along `μ'`. -/
+theorem cup_map_ofDiscreteModulePairing {G H : Type v} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+    {M N P M' N' P' : Type (max v w)}
+    [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M]
+    [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction G N]
+    [AddCommGroup P] [TopologicalSpace P] [DiscreteTopology P] [DistribMulAction G P]
+    [AddCommGroup M'] [TopologicalSpace M'] [DiscreteTopology M'] [DistribMulAction H M']
+    [AddCommGroup N'] [TopologicalSpace N'] [DiscreteTopology N'] [DistribMulAction H N']
+    [AddCommGroup P'] [TopologicalSpace P'] [DiscreteTopology P'] [DistribMulAction H P']
+    {μ : M →+ N →+ P} (hμ : ∀ (g : G) (m : M) (n : N), μ (g • m) (g • n) = g • μ m n)
+    {μ' : M' →+ N' →+ P'} (hμ' : ∀ (g : H) (m : M') (n : N'), μ' (g • m) (g • n) = g • μ' m n)
+    (φ : H →ₜ* G) {fM : M →+ M'} {fN : N →+ N'} {fP : P →+ P'}
+    (hM : ∀ (y : H) (x : M), fM (φ y • x) = y • fM x)
+    (hN : ∀ (y : H) (x : N), fN (φ y • x) = y • fN x)
+    (hP : ∀ (y : H) (x : P), fP (φ y • x) = y • fP x)
+    (hpair : ∀ x y, fP (μ x y) = μ' (fM x) (fN y)) (m n : ℕ)
+    (x : continuousCohomology m (ofDiscreteModule ℤ G M))
+    (y : continuousCohomology n (ofDiscreteModule ℤ G N)) :
+    _root_.ContinuousCohomology.resMap φ
+        (ofDiscreteModulePair (φ : H →* G) fP.toIntLinearMap hP) (m + n)
+        ((ofDiscreteModulePairing μ hμ).cup m n x y) =
+      (ofDiscreteModulePairing μ' hμ').cup m n
+        (_root_.ContinuousCohomology.resMap φ
+          (ofDiscreteModulePair (φ : H →* G) fM.toIntLinearMap hM) m x)
+        (_root_.ContinuousCohomology.resMap φ
+          (ofDiscreteModulePair (φ : H →* G) fN.toIntLinearMap hN) n y) :=
+  (ofDiscreteModulePairing μ hμ).cup_map (ofDiscreteModulePairing μ' hμ') φ _ _ _
+    -- a chain of equalities rather than `rw`: the carriers of the coefficient objects only agree
+    -- with the modules up to unfolding `ofDiscreteModule`
+    (fun (x : M) (y : N) ↦ (congrArg _ (ofDiscreteModulePairing_bil_apply μ hμ x y)).trans <|
+      (ofDiscreteModulePair_hom_apply (φ : H →* G) fP.toIntLinearMap hP _).trans <|
+        (hpair x y).trans <| (ofDiscreteModulePairing_bil_apply μ' hμ' _ _).symm.trans <|
+          congr((ofDiscreteModulePairing μ' hμ').bil
+            $((ofDiscreteModulePair_hom_apply (φ : H →* G) fM.toIntLinearMap hM x).symm)
+            $((ofDiscreteModulePair_hom_apply (φ : H →* G) fN.toIntLinearMap hN y).symm))) m n x y
+
 /-! ### Restriction, inflation and coefficient maps -/
 
 section Instances
@@ -171,28 +212,29 @@ variable {R : Type u} [CommRing R] [TopologicalSpace R]
   {X Y Z : TopRep.{max v w} R G} (P : TopPairing X Y Z)
 
 /-- **Naturality of the cup product in the coefficients** (NSW (1.4.2)): coefficient morphisms
-`f`, `g`, `h` intertwining the pairings `P` and `P'` satisfy
-`coeffMap h (a ⌣ b) = coeffMap f a ⌣ coeffMap g b`. -/
+`f`, `g`, `h` intertwining the pairings `P` and `P'` satisfy `Hᵐ⁺ⁿ(h) (a ⌣ b) = Hᵐ(f) a ⌣ Hⁿ(g) b`,
+writing `Hⁿ(f)` for `(continuousCohomologyFunctor R G n).map f`. -/
 theorem cup_coeffMap {X' Y' Z' : TopRep.{max v w} R G} (P' : TopPairing X' Y' Z')
     (f : X ⟶ X') (g : Y ⟶ Y') (h : Z ⟶ Z')
     (hcompat : ∀ (x : X.V) (y : Y.V), h (P.bil x y) = P'.bil (f x) (g y)) (m n : ℕ)
     (a : continuousCohomology m X) (b : continuousCohomology n Y) :
-    ContinuousCohomology.coeffMap h (m + n) (P.cup m n a b) =
-      P'.cup m n (ContinuousCohomology.coeffMap f m a) (ContinuousCohomology.coeffMap g n b) := by
-  simp only [ContinuousCohomology.coeffMap_def]
+    (continuousCohomologyFunctor _ _ (m + n)).map h (P.cup m n a b) =
+      P'.cup m n ((continuousCohomologyFunctor _ _ m).map f a)
+        ((continuousCohomologyFunctor _ _ n).map g b) := by
+  simp only [continuousCohomologyFunctor_map]
   exact P.cup_map P' (ContinuousMonoidHom.id G) f g h hcompat m n a b
 
 /-- Naturality of the cup product in the coefficients of the right factor only: coefficient
 morphisms `g`, `h` with `h (P.bil x y) = P'.bil x (g y)` satisfy
-`coeffMap h (a ⌣ b) = a ⌣' coeffMap g b`. This is `cup_coeffMap` with `f = 𝟙 X`. -/
+`Hᵐ⁺ⁿ(h) (a ⌣ b) = a ⌣' Hⁿ(g) b`. This is `cup_coeffMap` with `f = 𝟙 X`. -/
 theorem cup_coeffMap_left_id {Y' Z' : TopRep.{max v w} R G} (P' : TopPairing X Y' Z')
     (g : Y ⟶ Y') (h : Z ⟶ Z')
     (hcompat : ∀ (x : X.V) (y : Y.V), h (P.bil x y) = P'.bil x (g y)) (m n : ℕ)
     (a : continuousCohomology m X) (b : continuousCohomology n Y) :
-    ContinuousCohomology.coeffMap h (m + n) (P.cup m n a b) =
-      P'.cup m n a (ContinuousCohomology.coeffMap g n b) := by
+    (continuousCohomologyFunctor _ _ (m + n)).map h (P.cup m n a b) =
+      P'.cup m n a ((continuousCohomologyFunctor _ _ n).map g b) := by
   have := P.cup_coeffMap P' (𝟙 X) g h (fun x y ↦ by rw [hcompat, CategoryTheory.id_apply]) m n a b
-  rwa [ContinuousCohomology.coeffMap_id] at this
+  rwa [CategoryTheory.Functor.map_id] at this
 
 /-- Naturality of the cup product of homogeneous cochains in the coefficients of the left factor
 only: coefficient morphisms `f`, `h` with `h (P.bil x y) = P'.bil (f x) y` satisfy
@@ -254,15 +296,15 @@ theorem cup_infl (N : Subgroup G) [N.Normal]
     (ContinuousCohomology.infl N Z (m + n) (Pinv.cup m n a b) :) =
       (P.cup m n (ContinuousCohomology.infl N X m a) (ContinuousCohomology.infl N Y n b) :) := by
   simp only [ContinuousCohomology.infl_def]
-  refine Pinv.cup_map P (Subgroup.quotientMkContinuousMonoidHom N)
+  refine Pinv.cup_map P (QuotientTopGroup.mk N)
     (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants X N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫
+        (QuotientTopGroup.coe_mk N)) ≫
       TopRep.quotientToInvariantsι X N)
     (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants Y N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫
+        (QuotientTopGroup.coe_mk N)) ≫
       TopRep.quotientToInvariantsι Y N)
     (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants Z N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫
+        (QuotientTopGroup.coe_mk N)) ≫
       TopRep.quotientToInvariantsι Z N) ?_ m n a b
   intro x y
   -- The public coercion equation for the opaque quotient projection changes the restriction
@@ -271,19 +313,19 @@ theorem cup_infl (N : Subgroup G) [N.Normal]
   -- those transports. It cannot rewrite the outer function-coercion syntax directly.
   change (TopRep.quotientToInvariantsι Z N).hom
       ((eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants Z N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N))).hom (Pinv.bil x y)) =
+        (QuotientTopGroup.coe_mk N))).hom (Pinv.bil x y)) =
     P.bil ((TopRep.quotientToInvariantsι X N).hom
       ((eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants X N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N))).hom x))
+        (QuotientTopGroup.coe_mk N))).hom x))
       ((TopRep.quotientToInvariantsι Y N).hom
       ((eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants Y N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N))).hom y))
+        (QuotientTopGroup.coe_mk N))).hom y))
   rw [TopRep.eqToHom_hom_apply (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants X N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N)),
+        (QuotientTopGroup.coe_mk N)),
     TopRep.eqToHom_hom_apply (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants Y N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N)),
+        (QuotientTopGroup.coe_mk N)),
     TopRep.eqToHom_hom_apply (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants Z N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N))]
+        (QuotientTopGroup.coe_mk N))]
   exact hPinv x y
 
 end Instances

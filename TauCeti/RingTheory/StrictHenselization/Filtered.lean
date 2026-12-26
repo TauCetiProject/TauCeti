@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.StrictHenselization.Neighbourhood
 public import TauCeti.RingTheory.Unramified.Diagonal
 public import Mathlib.CategoryTheory.Filtered.Basic
 
+import TauCeti.RingTheory.Etale.Basic
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -38,8 +39,6 @@ variable (R : Type u) (Ω : Type v) [CommRing R] [CommRing Ω] [Algebra R Ω]
 
 /-- The base algebra with its given point is a pointed étale neighbourhood. -/
 private noncomputable def base : Neighbourhood R Ω :=
-  haveI : Algebra.Etale R (ULift.{max u v} R) :=
-    Algebra.Etale.of_equiv (ULift.algEquiv (R := R) (A := R)).symm
   Neighbourhood.mk' (ULift.{max u v} R) ((Algebra.ofId R Ω).comp ULift.algEquiv.toAlgHom)
 
 /-- Tensor products provide common targets of pointed étale neighbourhoods. -/

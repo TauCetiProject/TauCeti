@@ -108,7 +108,7 @@ theorem det_restrict_pos [LinearOrder K] [IsStrictOrderedRing K] [FiniteDimensio
   | empty =>
     intro _ U hu hz
     have hb : U ≤ ⊥ := by
-      refine le_of_forall_mem_eigenspace h hu ?_
+      refine le_of_forall_mem_eigenspace (le_top.trans h.ge) hu ?_
       intro r x hx he
       rw [Submodule.mem_bot]
       by_contra hne

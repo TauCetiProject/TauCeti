@@ -35,6 +35,7 @@ integrates term by term against an `L¹` function.
 * `TauCeti.norm_fourier_apply`: every Fourier monomial on `AddCircle T` has pointwise modulus `1`.
 * `TauCeti.fourier_pow`, `TauCeti.fourier_one_pow`: `fourier k ^ m = fourier (m * k)` and
   `fourier 1 ^ m = fourier m` in `C(AddCircle T, ℂ)`.
+* `TauCeti.exists_fourier_one_apply_eq`: `fourier 1` takes every value of modulus `1`.
 * `TauCeti.fourier_add_eq_mul`, `TauCeti.star_fourier`: `fourier (m + n) = fourier m * fourier n`
   and `(fourier n)⋆ = fourier (-n)` in `C(AddCircle T, ℂ)`.
 * `TauCeti.fourier_apply_add`, `TauCeti.fourier_apply_sub`: `fourier n` turns sums and differences
@@ -86,6 +87,14 @@ theorem AddCircle.fourier_coe_two_pi (n : ℤ) (θ : ℝ) :
 
 namespace TauCeti
 
+/-- The opposite Fourier modes on the circle of length `2π` sum to twice a cosine. -/
+theorem fourier_add_fourier_neg_two_pi (n : ℤ) (θ : ℝ) :
+    AddCircle.fourier n (θ : AddCircle (2 * π)) + AddCircle.fourier (-n) (θ : AddCircle (2 * π)) =
+      2 * (Real.cos (n * θ) : ℂ) := by
+  rw [AddCircle.fourier_coe_two_pi, AddCircle.fourier_coe_two_pi, ofReal_cos, two_cos]
+  push_cast
+  ring_nf
+
 variable {T : ℝ}
 
 /-- Every Fourier monomial on `AddCircle T` has pointwise modulus `1`.
@@ -131,6 +140,13 @@ theorem fourier_one_pow_apply (m : ℕ) (x : AddCircle T) :
     AddCircle.fourier 1 x ^ m = AddCircle.fourier (m : ℤ) x := by
   simpa only [pow_apply] using
     congrArg (fun f : C(AddCircle T, ℂ) ↦ f x) (fourier_one_pow m)
+
+/-- For a nonzero period, every complex number of modulus `1` is a value of the fundamental Fourier
+monomial. -/
+theorem exists_fourier_one_apply_eq (hT : T ≠ 0) {z : ℂ} (hz : ‖z‖ = 1) :
+    ∃ x : AddCircle T, AddCircle.fourier 1 x = z := by
+  obtain ⟨x, hx⟩ := (AddCircle.homeomorphCircle hT).surjective ⟨z, mem_sphere_zero_iff_norm.2 hz⟩
+  exact ⟨x, by rw [AddCircle.fourier_one, ← AddCircle.homeomorphCircle_apply hT, hx]⟩
 
 /-- A Fourier monomial turns a sum of points into a product:
 `fourier n (x + y) = fourier n x * fourier n y`. -/
@@ -376,6 +392,21 @@ theorem mFourier_apply_sub (n : d → ℤ) (x y : UnitAddTorus d) :
   rw [sub_eq_add_neg, mFourier_apply_add]
   simp only [mFourier, ContinuousMap.coe_mk, Pi.neg_apply, AddCircle.fourier_apply, smul_neg,
       neg_smul]
+
+/-- A multivariate Fourier monomial on the integer line `t ↦ (m i • t)ᵢ` through the origin is
+the circle character of the pairing of the two integer vectors:
+`mFourier n (fun i ↦ m i • t) = fourier (∑ i, n i * m i) t`. -/
+theorem mFourier_apply_zsmul (n m : d → ℤ) (t : UnitAddCircle) :
+    mFourier n (fun i ↦ m i • t) = AddCircle.fourier (∑ i, n i * m i) t := by
+  classical
+  simp only [mFourier, ContinuousMap.coe_mk]
+  have he (a b : ℤ) : AddCircle.fourier a (b • t) = AddCircle.fourier (a * b) t := by
+    simp only [AddCircle.fourier_apply, mul_smul]
+  simp_rw [he]
+  induction Finset.univ (α := d) using Finset.induction_on with
+  | empty => simp
+  | @insert i s hi ih =>
+    rw [Finset.prod_insert hi, Finset.sum_insert hi, AddCircle.fourier_add, ih]
 
 /-- Multivariate Fourier monomials take values in the unit circle. -/
 @[simp]

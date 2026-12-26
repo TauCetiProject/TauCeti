@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Ring.SumsOfSquares
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Pi
 
 /-!
-# Sums of squares as finite families
+# Sums of squares: finite families and quotients
 
 Mathlib defines the sums of squares of a semiring by the inductive predicate `IsSumSq`. This file
 records the equivalent description by finite families: `s` is a sum of squares exactly when
@@ -26,6 +27,9 @@ A sum of squares may be padded with zeros, so a sum of `m` squares is a sum of `
 The squares of a linear combination of two families are summed in `TauCeti.sum_mul_add_mul_sq`. If
 `∑ i, xᵢ² = 0` and `2 * xⱼ` is a unit for some `j`, then every element of the commutative semiring
 is a sum of squares indexed by the same family (`TauCeti.exists_eq_sum_sq_of_sum_sq_eq_zero`).
+
+In a semifield, `a / b` is a sum of squares exactly when `a * b` is one
+(`TauCeti.isSumSq_div_iff_isSumSq_mul`).
 -/
 
 public section
@@ -82,4 +86,16 @@ theorem exists_eq_sum_sq_of_sum_sq_eq_zero {R ι : Type*} [CommSemiring R] [Fint
   calc a = a + (1 + m) := by rw [hm, add_zero]
     _ = 2 * x j * c * (a + m) + 1 := by rw [hc]; ring
     _ = _ := by ring
+
+/-- In a semifield, a quotient `a / b` is a sum of squares exactly when the product `a * b` is one.
+For `b = 0` both are `0`. -/
+theorem isSumSq_div_iff_isSumSq_mul {K : Type*} [Semifield K] {a b : K} :
+    IsSumSq (a / b) ↔ IsSumSq (a * b) := by
+  -- Multiplication by the square `x * x` turns `a * x⁻¹` into `a * x`. Take `x = b` and `x = b⁻¹`.
+  have key {x : K} (h : IsSumSq (a * x⁻¹)) : IsSumSq (a * x) := by
+    have hx := h.mul (.mul_self x)
+    rwa [mul_assoc, ← mul_assoc x⁻¹, inv_mul_mul_self] at hx
+  rw [div_eq_mul_inv]
+  exact ⟨key, fun h ↦ key (by rwa [inv_inv])⟩
+
 end TauCeti

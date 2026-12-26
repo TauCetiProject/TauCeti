@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Bernstein.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.Representation
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # Levy--Khintchine exponents of Bernstein functions
@@ -40,6 +41,8 @@ terms, is a Bernstein function.
   a Bernstein function.
 * `TauCeti.isBernsteinFunction_bernsteinLevyKhintchineExponent`: adding
   nonnegative killing and drift terms preserves the Bernstein property.
+* `TauCeti.tendsto_bernsteinLevyKhintchineExponent_div_atTop`: the drift coefficient is the limit
+  of the exponent divided by its parameter at infinity.
 
 Existence of the converse triplet is proved in
 `TauCeti.Analysis.CompletelyMonotone.Bernstein.LevyKhintchine.Representation`, and uniqueness in
@@ -49,6 +52,8 @@ Existence of the converse triplet is proved in
 
 * R. Schilling, R. Song, Z. Vondracek, *Bernstein Functions: Theory and Applications*
   (de Gruyter, 2nd ed. 2012), Theorem 3.2.
+* J. Bertoin, *Lévy Processes*, Cambridge University Press, 1996, §I.1, Proposition 2(ii), for the
+  drift as a limit at infinity.
 -/
 
 public section
@@ -429,6 +434,52 @@ theorem bernsteinLevyJumpExponent_dirac (x : ℝ≥0) (t : ℝ) :
 theorem bernsteinLevyKhintchineExponent_zero (a b : ℝ) (μ : Measure ℝ≥0) :
     bernsteinLevyKhintchineExponent a b μ 0 = a := by
   simp [bernsteinLevyKhintchineExponent_apply]
+
+/-- The jump exponent is `o(t)` as `t → ∞`. No hypothesis on `μ` is needed: when `min 1 x` is not
+`μ`-integrable, the integral defining the jump exponent is undefined for `t ≥ 1` and takes the
+value `0`. -/
+theorem tendsto_bernsteinLevyJumpExponent_div_atTop (μ : Measure ℝ≥0) :
+    Tendsto (fun t ↦ bernsteinLevyJumpExponent μ t / t) atTop (𝓝 0) := by
+  simp only [bernsteinLevyJumpExponent_apply, ← integral_div]
+  by_cases hμ : Integrable (fun x : ℝ≥0 ↦ min 1 (x : ℝ)) μ
+  · -- `(1 - e^{-t x}) / t` tends to `0`, and is at most `min 1 x` for `t ≥ 1`.
+    rw [← integral_zero ℝ≥0 ℝ (μ := μ)]
+    refine tendsto_integral_filter_of_dominated_convergence (fun x : ℝ≥0 ↦ min 1 (x : ℝ))
+      (.of_forall fun t ↦ by fun_prop) ?_ hμ (ae_of_all _ fun x ↦ ?_)
+    · filter_upwards [eventually_ge_atTop 1] with t ht
+      refine ae_of_all _ fun x ↦ ?_
+      have ht0 : 0 < t := one_pos.trans_le ht
+      rw [Real.norm_of_nonneg (div_nonneg (sub_nonneg.2 (exp_neg_mul_le_one ht0.le x)) ht0.le),
+        div_le_iff₀' ht0]
+      exact one_sub_exp_neg_mul_le_const_mul_min ht le_rfl x
+    · refine tendsto_bdd_div_atTop_nhds_zero (b := 0) (B := 1) ?_ ?_ tendsto_id
+      · filter_upwards [eventually_ge_atTop 0] with t ht
+        exact sub_nonneg.2 (exp_neg_mul_le_one ht x)
+      · exact .of_forall fun t ↦ by linarith [Real.exp_pos (-(t * (x : ℝ)))]
+  · -- For `t ≥ 1` the integral is undefined, since `min 1 x ≤ 2 (1 - e^{-t x})`.
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_ge_atTop 1] with t ht
+    have ht0 : 0 < t := one_pos.trans_le ht
+    refine (integral_undef fun h ↦ hμ ?_).symm
+    refine (h.const_mul (2 * t)).mono' (by fun_prop) (ae_of_all _ fun x ↦ ?_)
+    have hmin : min 1 (x : ℝ) ≤ min 1 (t * x) :=
+      min_le_min_left 1 (le_mul_of_one_le_left x.coe_nonneg ht)
+    have hhalf := min_one_div_two_le_one_sub_exp_neg (mul_nonneg ht0.le x.coe_nonneg)
+    rw [Real.norm_of_nonneg (le_min zero_le_one x.coe_nonneg), mul_assoc,
+      mul_div_cancel₀ _ ht0.ne']
+    linarith
+
+/-- **The drift as a limit at infinity.** The Levy--Khintchine function divided by its parameter
+tends to the drift coefficient `b`. This needs no hypothesis on the jump measure; see
+`TauCeti.tendsto_bernsteinLevyJumpExponent_div_atTop`. -/
+theorem tendsto_bernsteinLevyKhintchineExponent_div_atTop (a b : ℝ) (μ : Measure ℝ≥0) :
+    Tendsto (fun t ↦ bernsteinLevyKhintchineExponent a b μ t / t) atTop (𝓝 b) := by
+  have ha : Tendsto (fun t : ℝ ↦ a / t) atTop (𝓝 0) := tendsto_id.const_div_atTop a
+  have h := (ha.add_const b).add (tendsto_bernsteinLevyJumpExponent_div_atTop μ)
+  rw [zero_add, add_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with t ht
+  rw [bernsteinLevyKhintchineExponent_apply, add_div, add_div, mul_div_cancel_right₀ _ ht]
 
 end TauCeti
 

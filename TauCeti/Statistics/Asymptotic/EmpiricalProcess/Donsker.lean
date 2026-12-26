@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import TauCeti.Analysis.Normed.Lp.Basic
 public import TauCeti.Analysis.Normed.Lp.Infty
 public import TauCeti.MeasureTheory.Integral.OuterIntegral.WeakConvergence
 public import TauCeti.Statistics.Asymptotic.EmpiricalProcess.BrownianBridge
-import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Probability.CentralLimitTheorem.Multivariate
 
@@ -64,12 +64,12 @@ unbounded it is the junk value `0`; under the boundedness clause of `TauCeti.IsD
 the path itself (`TauCeti.empiricalProcess_apply`). -/
 noncomputable def empiricalProcess (P : Measure X) (f : T → X → ℝ) (n : ℕ) (x : Fin n → X) :
     BoundedFn T :=
-  BoundedFn.lift fun t ↦ √(n : ℝ) * ((n : ℝ)⁻¹ * ∑ i, f t (x i) - ∫ y, f t y ∂P)
+  lp.ofCoeffs ∞ fun t ↦ √(n : ℝ) * ((n : ℝ)⁻¹ * ∑ i, f t (x i) - ∫ y, f t y ∂P)
 
 /-- Unfolding lemma for `TauCeti.empiricalProcess`. -/
 theorem empiricalProcess_def (P : Measure X) (f : T → X → ℝ) (n : ℕ) (x : Fin n → X) :
     empiricalProcess P f n x =
-      BoundedFn.lift fun t ↦ √(n : ℝ) * ((n : ℝ)⁻¹ * ∑ i, f t (x i) - ∫ y, f t y ∂P) :=
+      lp.ofCoeffs ∞ fun t ↦ √(n : ℝ) * ((n : ℝ)⁻¹ * ∑ i, f t (x i) - ∫ y, f t y ∂P) :=
   (rfl)
 
 /-- When the centred values of the class are bounded at every point, the path of the empirical
@@ -91,7 +91,7 @@ private theorem memℓp_empiricalProcess
 theorem empiricalProcess_apply (hbdd : ∀ x, BddAbove (range fun t ↦ |f t x - ∫ y, f t y ∂P|))
     (n : ℕ) (x : Fin n → X) (t : T) :
     empiricalProcess P f n x t = √(n : ℝ) * ((n : ℝ)⁻¹ * ∑ i, f t (x i) - ∫ y, f t y ∂P) := by
-  rw [empiricalProcess_def, BoundedFn.coe_lift (memℓp_empiricalProcess hbdd n x)]
+  rw [empiricalProcess_def, lp.ofCoeffs_apply (memℓp_empiricalProcess hbdd n x)]
 
 /-- When the centred values of the class are bounded at every point, the norm of the empirical
 process is `√n sup_t |ℙₙ f_t - P f_t|`. -/
@@ -138,22 +138,10 @@ theorem tendstoInOuterDistribution_marginal_empiricalProcess [IsProbabilityMeasu
     TendstoInOuterDistribution (fun n x ↦ BoundedFn.marginal t (empiricalProcess P f n x)) atTop
       (multivariateGaussian 0 (Matrix.of fun a b ↦ cov[f (t a), f (t b); P]))
       (fun n ↦ Measure.pi fun _ : Fin n ↦ P) := by
-  -- The vector of values at `t`, a square-integrable statistic.
-  let s : X → EuclideanSpace ℝ (Fin m) := fun y ↦ WithLp.toLp 2 fun a ↦ f (t a) y
-  have hs : MemLp s 2 P := MemLp.of_eval_piLp fun a ↦ hf (t a)
-  have hmean : ∫ y, s y ∂P = WithLp.toLp 2 fun a ↦ ∫ y, f (t a) y ∂P := by
-    ext a
-    exact eval_integral_piLp (fun a ↦ (hf (t a)).integrable one_le_two) a
-  have hcov : covMatrix (P.map s) = Matrix.of fun a b ↦ cov[f (t a), f (t b); P] := by
-    ext a b
-    rw [covMatrix_apply, covariance_map_fun (by fun_prop) (by fun_prop)
-      hs.aestronglyMeasurable.aemeasurable]
-    simp [s]
-  -- The marginals are the normalized sums of the multivariate central limit theorem.
-  have hclt := (tendstoInDistribution_inv_sqrt_smul_sum_sub_pi s hs
-    (HasLaw.id (μ := multivariateGaussian 0 (covMatrix (P.map s))))).tendstoInOuterDistribution
-  rw [hmean, hcov] at hclt
-  simpa only [marginal_empiricalProcess hbdd] using hclt
+  simpa only [marginal_empiricalProcess hbdd] using
+    (tendstoInDistribution_inv_sqrt_smul_sum_toLp_sub_pi (fun a ↦ f (t a))
+      (fun a ↦ hf (t a)) (HasLaw.id (μ := multivariateGaussian 0
+        (Matrix.of fun a b ↦ cov[f (t a), f (t b); P])))).tendstoInOuterDistribution
 
 /-- **The limit of a Donsker class is its Brownian bridge.** If `f` is a Donsker class of
 square-integrable functions, then every weak limit of its empirical process is the `P`-Brownian

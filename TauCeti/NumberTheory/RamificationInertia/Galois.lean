@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 public import TauCeti.RingTheory.Ideal.PrimesOver
 import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.RingTheory.Unramified.AlgEquiv
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Ramification and inertia in Galois extensions
@@ -70,6 +71,8 @@ transitivity.
 * `Ideal.ramificationIdx_mul_inertiaDeg_eq_natCard_iff_forall_smul_eq`: a prime has `e * f = |G|`
   exactly when `G` fixes it.
 * `Ideal.card_inertia_eq_ramificationIdx`: the un-`In` form of the inertia count.
+* `Ideal.inertia_eq_top_iff_ramificationIdx_eq_card`: full inertia is equivalent to the
+  ramification index equalling the group order, with separable residue extensions.
 * `Ideal.card_quotient_inertia_eq_ncard_primesOver_mul_inertiaDeg`: with separable residue field
   extensions, the number of inertia cosets in a finite Galois group is the number of primes
   above the base prime times the residue degree.
@@ -209,9 +212,9 @@ the decomposition group of `σ • Q` is the conjugate of that of `Q` by `σ`. -
 theorem forall_stabilizer_le_normalCore_iff (p : Ideal A) (H : Subgroup G) :
     (∀ Q ∈ p.primesOver B, stabilizer G Q ≤ H.normalCore) ↔
       ∀ Q ∈ p.primesOver B, stabilizer G Q ≤ H := by
-  refine ⟨fun h Q hQ ↦ (h Q hQ).trans H.normalCore_le, fun h Q ⟨_, _⟩ g hg σ ↦ ?_⟩
-  refine h (σ • Q) ⟨inferInstance, inferInstance⟩ ?_
-  rw [mem_stabilizer_iff, mul_smul, mul_smul, inv_smul_smul, mem_stabilizer_iff.1 hg]
+  refine ⟨fun h Q hQ ↦ (h Q hQ).trans H.normalCore_le, fun h Q ⟨_, _⟩ ↦ ?_⟩
+  exact TauCeti.MulAction.stabilizer_le_normalCore_iff.2 fun σ ↦
+    h (σ • Q) ⟨inferInstance, inferInstance⟩
 
 end Conjugation
 
@@ -266,8 +269,7 @@ theorem natCard_smul_eq_eq_ramificationIdx_mul_inertiaDeg (P Q : Ideal S) [P.IsP
   have := IsGaloisGroup.finite G R S
   obtain ⟨σ, rfl⟩ := exists_smul_eq_of_isGaloisGroup (P.under R) P Q G
   have heq : Nat.card {g : G // g • P = σ • P} = Nat.card (stabilizer G P) :=
-    Nat.card_congr ((Equiv.mulLeft σ⁻¹).subtypeEquiv fun g ↦ by
-      rw [mem_stabilizer_iff, Equiv.coe_mulLeft, mul_smul, inv_smul_eq_iff])
+    Nat.card_congr (stabilizerEquivTransporter (rfl : σ • P = σ • P)).symm
   rw [heq, card_stabilizer_eq_ramificationIdx_mul_inertiaDeg (R := R) (G := G) P]
 
 /-- **`e * f = |G|` means `G` fixes the prime.** A prime `P` of `S` has
@@ -294,6 +296,16 @@ theorem card_inertia_eq_ramificationIdx (R : Type*) {S : Type*} [CommRing R] [Co
   have := IsGaloisGroup.finite G R S
   (card_inertia_eq_ramificationIdxIn (G := G) (P.under R) P).trans
     (ramificationIdxIn_eq_ramificationIdx (P.under R) P G)
+
+/-- For a finite flat Galois extension of domains with separable residue extensions at the
+contracted prime, inertia is the whole group exactly when the ramification index is its order. -/
+theorem inertia_eq_top_iff_ramificationIdx_eq_card {S : Type*} [CommRing S]
+    (P : Ideal S) (R : Type*) [CommRing R] [Algebra R S] [IsDomain R] [IsDomain S]
+    [Module.Finite R S] [Module.Flat R S] (G : Type*) [Group G] [MulSemiringAction G S]
+    [IsGaloisGroup G R S] [P.IsPrime] [Algebra.HasSeparableResidueFieldsAt R S (P.under R)] :
+    P.inertia G = ⊤ ↔ P.ramificationIdx R = Nat.card G := by
+  have := IsGaloisGroup.finite G R S
+  rw [← card_inertia_eq_ramificationIdx R G P, Subgroup.card_eq_iff_eq_top]
 
 /-- With separable residue field extensions at `p`, the number of cosets of the inertia
 subgroup at `P` in the finite Galois group equals the number of primes above `p` times the

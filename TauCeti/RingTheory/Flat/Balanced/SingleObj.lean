@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Basic
-public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
+public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
 public import TauCeti.RingTheory.Flat.Balanced.Basic
 
 import Mathlib.Algebra.Homology.ShortComplex.PreservesHomology

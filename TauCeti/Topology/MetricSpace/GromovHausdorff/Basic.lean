@@ -11,12 +11,14 @@ public import Mathlib.Topology.MetricSpace.GromovHausdorff
 # Gromov–Hausdorff approximations
 
 This file provides the basic approximation map associated with a sufficiently small
-Gromov–Hausdorff distance between compact nonempty metric spaces.
+Gromov–Hausdorff distance between compact nonempty metric spaces, and expresses convergence
+in the Gromov–Hausdorff space through the Gromov–Hausdorff distances of the spaces.
 -/
 
 public section
 
-open Set Metric
+open Filter Set Metric
+open scoped Topology
 
 namespace TauCeti
 
@@ -29,6 +31,22 @@ variable {X Y : Type*} [MetricSpace X] [MetricSpace Y]
 theorem ghDist_nonneg : 0 ≤ ghDist X Y := by
   rw [ghDist]
   exact dist_nonneg
+
+/-- The classes of `X i` converge to the class of `Y` in the Gromov–Hausdorff space exactly when the
+Gromov–Hausdorff distances of `X i` to `Y` tend to `0`. -/
+theorem tendsto_toGHSpace_iff {ι : Type*} {l : Filter ι} {X : ι → Type*}
+    [∀ i, MetricSpace (X i)] [∀ i, CompactSpace (X i)] [∀ i, Nonempty (X i)] :
+    Tendsto (fun i ↦ toGHSpace (X i)) l (𝓝 (toGHSpace Y)) ↔
+      Tendsto (fun i ↦ ghDist (X i) Y) l (𝓝 0) := by
+  simp only [ghDist, tendsto_iff_dist_tendsto_zero (a := toGHSpace Y)]
+
+/-- Classes converge in the Gromov–Hausdorff space exactly when the Gromov–Hausdorff distances of
+their representatives to that of the limit tend to `0`. -/
+theorem tendsto_nhds_iff_tendsto_ghDist_rep {ι : Type*} {l : Filter ι} {u : ι → GHSpace}
+    {p : GHSpace} :
+    Tendsto u l (𝓝 p) ↔ Tendsto (fun i ↦ ghDist (u i).Rep p.Rep) l (𝓝 0) := by
+  simpa only [GHSpace.toGHSpace_rep] using
+    tendsto_toGHSpace_iff (X := fun i ↦ (u i).Rep) (Y := p.Rep)
 
 /-- If the Gromov–Hausdorff distance is less than `ε`, there is a map with distortion less
 than `2ε` and `2ε`-dense image. -/

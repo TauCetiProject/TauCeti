@@ -205,6 +205,11 @@ def carrierEquivHom (L : IntegralLattice V) : Isometry L L →* (L ≃ₗ[ℤ] L
 @[simp]
 theorem carrierEquivHom_apply (e : Isometry L L) : carrierEquivHom L e = e.carrierEquiv := (rfl)
 
+/-- The inverse isometry restricts to the inverse linear equivalence of the carrier. -/
+@[simp]
+theorem carrierEquiv_inv (g : Isometry L L) : g⁻¹.carrierEquiv = g.carrierEquiv.symm := by
+  rw [inv_def, carrierEquiv_symm]
+
 /-- A self-isometry is determined by its restriction to the carrier. -/
 theorem carrierEquivHom_injective (L : IntegralLattice V) :
     Function.Injective (carrierEquivHom L) :=
@@ -367,6 +372,27 @@ theorem symm_unitsSMul (u : ℤˣ) (L : IntegralLattice V) :
   rw [← inv_def, inv_eq_iff_mul_eq_one, ← unitsSMul_mul, Int.units_mul_self, unitsSMul_one]
 
 end Isometry
+
+section
+
+variable (δ : L)
+
+/-- The integral isometries fixing a specified lattice vector. -/
+def vectorStabilizer : Subgroup (Isometry L L) :=
+  (MulAction.stabilizer (L ≃ₗ[ℤ] L) δ).comap (Isometry.carrierEquivHom L)
+
+/-- An isometry belongs to the stabilizer exactly when it fixes the vector. -/
+@[simp] theorem mem_vectorStabilizer_iff (g : Isometry L L) :
+    g ∈ vectorStabilizer δ ↔ g.carrierEquiv δ = δ := by
+  rw [vectorStabilizer, Subgroup.mem_comap, MulAction.mem_stabilizer_iff,
+    Isometry.carrierEquivHom_apply, LinearEquiv.smul_def]
+
+/-- Every element of the stabilizer fixes the specified vector. -/
+@[simp] theorem vectorStabilizer_carrierEquiv_self (g : vectorStabilizer δ) :
+    g.val.carrierEquiv δ = δ :=
+  (mem_vectorStabilizer_iff δ g.val).mp g.property
+
+end
 
 /-- The special isometry group `SO(L)`: the subgroup of the isometry group `O(L) = Isometry L L`
 of self-isometries of determinant one. -/

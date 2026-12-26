@@ -30,11 +30,15 @@ a Hausdorff space are determined on `U` by their values on `U \ S`
 A nonempty preperfect set is nontrivial (`Preperfect.nontrivial`), and in particular a nonempty
 space without isolated points is nontrivial (`PerfectSpace.nontrivial`). In a `T₁` space without
 isolated points every neighbourhood of a point is infinite, so the injective families indexed by a
-finite type are dense (`TauCeti.dense_setOf_injective`). A product `∀ i, π i` of topological
+finite type are dense (`TauCeti.dense_setOf_injective`). For an arbitrary index type and without
+separation axioms, the families with two given entries distinct are dense
+(`TauCeti.dense_setOf_apply_ne`). A product `∀ i, π i` of topological
 spaces is perfect if and only if either infinitely many factors are nontrivial or some
 factor is itself a perfect space (`TauCeti.perfectSpace_pi_iff`), with no separation axiom needed.
 In particular, a product of infinitely many nontrivial spaces is perfect
-(`TauCeti.perfectSpace_pi`), covering Cantor space `ℕ → Bool` and Baire space `ℕ → ℕ`.
+(`TauCeti.perfectSpace_pi`), covering Cantor space `ℕ → Bool` and Baire space `ℕ → ℕ`. A binary
+product `X × Y` is perfect if and only if one of its factors is (`TauCeti.perfectSpace_prod_iff`,
+with the instances `TauCeti.perfectSpace_prod_left` and `TauCeti.perfectSpace_prod_right`).
 
 ## Main results
 
@@ -54,8 +58,12 @@ In particular, a product of infinitely many nontrivial spaces is perfect
   spaces have at least two distinct points.
 * `TauCeti.dense_setOf_injective`: in a `T₁` perfect space, injective families over a finite
   type are dense.
+* `TauCeti.dense_setOf_apply_ne`: in a perfect space, the families with two given entries distinct
+  are dense.
 * `TauCeti.perfectSpace_pi_iff`, `TauCeti.perfectSpace_pi`: exact characterization of perfect
   product spaces, and the instance for infinite products of nontrivial spaces.
+* `TauCeti.perfectSpace_prod_iff`, `TauCeti.perfectSpace_prod_left`,
+  `TauCeti.perfectSpace_prod_right`: the same for binary products.
 
 ## References
 
@@ -202,6 +210,20 @@ theorem dense_setOf_injective {X : Type*} [TopologicalSpace X] [T1Space X] [Perf
   obtain ⟨w, hwV, hw⟩ := key Finset.univ
   exact ⟨w, hVU fun l _ ↦ hwV l, fun l l' h ↦ hw (by simp) (by simp) h⟩
 
+/-- In a product, the points with two given coordinates distinct are dense when the factor has no
+isolated points. -/
+theorem dense_setOf_apply_ne {ι X : Type*} [TopologicalSpace X] [PerfectSpace X]
+    {i j : ι} (hij : i ≠ j) : Dense {x : ι → X | x i ≠ x j} := by
+  classical
+  intro x
+  -- Move the coordinate `i` of `x` towards its old value, through values other than `x j`.
+  have hx := mem_closure_image (continuous_const.update i continuous_id).continuousAt
+    (dense_compl_singleton (x j) (x i)) (f := Function.update x i)
+  rw [Function.update_eq_self] at hx
+  refine closure_mono ?_ hx
+  rintro _ ⟨y, hy, rfl⟩
+  simpa [hij.symm] using hy
+
 /-- **Characterization of perfect product spaces.** A product `∀ i, π i` of topological spaces is
 perfect if and only if either infinitely many factors are nontrivial or some factor is itself a
 perfect space (which includes the case where some factor is empty). No separation assumption is
@@ -257,5 +279,39 @@ the factors. In particular Cantor space `ℕ → Bool` and Baire space `ℕ → 
 instance perfectSpace_pi {ι : Type*} {π : ι → Type*} [∀ i, TopologicalSpace (π i)]
     [Infinite ι] [∀ i, Nontrivial (π i)] : PerfectSpace (∀ i, π i) :=
   perfectSpace_pi_iff.2 (Or.inl (infinite_univ.mono fun _ _ ↦ inferInstance))
+
+section Prod
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- **A product with a perfect first factor is perfect**: a point `(x, y)` is approximated by the
+points `(x', y)` with `x' ≠ x`. No assumption is made on the second factor. -/
+instance perfectSpace_prod_left [PerfectSpace X] : PerfectSpace (X × Y) := by
+  refine ⟨preperfect_iff_nhds.2 fun p _ U hU ↦ ?_⟩
+  obtain ⟨A, hA, B, hB, hAB⟩ := mem_nhds_prod_iff.1 hU
+  obtain ⟨x, hxA, hx⟩ := preperfect_iff_nhds.1 PerfectSpace.univ_preperfect p.1 trivial A hA
+  exact ⟨(x, p.2), ⟨hAB ⟨hxA.1, mem_of_mem_nhds hB⟩, trivial⟩, fun h ↦ hx (congrArg Prod.fst h)⟩
+
+/-- **A product with a perfect second factor is perfect.** No assumption is made on the first
+factor. -/
+instance perfectSpace_prod_right [PerfectSpace Y] : PerfectSpace (X × Y) :=
+  (Homeomorph.prodComm Y X).perfectSpace
+
+/-- **Characterization of perfect binary products.** A product `X × Y` is perfect if and only if
+one of the factors is (which includes the case where some factor is empty): a pair of isolated
+points is an isolated point of the product. No separation assumption is needed. -/
+theorem perfectSpace_prod_iff : PerfectSpace (X × Y) ↔ PerfectSpace X ∨ PerfectSpace Y := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.elim (fun _ ↦ inferInstance) fun _ ↦ inferInstance⟩
+  by_contra! hXY
+  obtain ⟨hX, hY⟩ := hXY
+  simp only [perfectSpace_iff_forall_not_isolated, not_forall, not_neBot,
+    ← isOpen_singleton_iff_punctured_nhds] at hX hY
+  obtain ⟨x, hx⟩ := hX
+  obtain ⟨y, hy⟩ := hY
+  have hopen : IsOpen ({(x, y)} : Set (X × Y)) := singleton_prod_singleton (a := x) (b := y) ▸
+    hx.prod hy
+  exact (PerfectSpace.not_isolated (x, y)).ne ((isOpen_singleton_iff_punctured_nhds _).1 hopen)
+
+end Prod
 
 end TauCeti

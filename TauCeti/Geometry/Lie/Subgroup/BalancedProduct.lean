@@ -70,6 +70,8 @@ compared with reduction at zero of the shifted moment map on the product with th
   `(G ×_K Z) ⧸ G ≃ₘ Z ⧸ K`, `G • [g, z] ↦ [z]`.
 * `TauCeti.BalancedProduct.liftProjDiffeomorphRightTranslation`: the diffeomorphism from `G ×_K Z`
   onto a submanifold of `M × G ⧸ K` with the image of `[g, z] ↦ (g • ι z, g K)`.
+* `TauCeti.BalancedProduct.congrRightDiffeomorphRightTranslation`: the diffeomorphism
+  `G ×_K Z ≃ₘ G ×_K Z'`, `[g, z] ↦ [g, φ z]`, of a `K`-equivariant diffeomorphism `φ : Z ≃ₘ Z'`.
 
 ## Main results
 
@@ -108,6 +110,17 @@ compared with reduction at zero of the shifted moment map on the product with th
   `G ⧸ K → G ×_K Z` at a `K`-fixed point is a smooth embedding.
 * `TauCeti.BalancedProduct.contMDiff_mk_rightTranslation`: the inclusion `z ↦ [g, z]` of a fibre
   is smooth.
+* `TauCeti.BalancedProduct.contMDiff_orbitRelQuotientLift_comp_orbitProj`: a `K`-invariant smooth
+  map on `Z` extends to the smooth map `[g, z] ↦ h z` on `G ×_K Z`;
+  `TauCeti.BalancedProduct.contMDiffOn_orbitRelQuotientLift_comp_orbitProj`: the extension is
+  smooth on `G ×_K W` when `h` is smooth on the open set `W`.
+* `TauCeti.BalancedProduct.mfderiv_mfderiv_quotientMk_of_smul_invariant`,
+  `TauCeti.BalancedProduct.mvfderiv_mfderiv_quotientMk_of_smul_invariant`: the derivative of a
+  `G`-invariant map at `[1, z]` only sees the fibre direction.
+* `TauCeti.BalancedProduct.contMDiff_mapRight_rightTranslation`: a `K`-equivariant `C^m` map
+  `φ : Z → Z'`, `m ≤ ∞`, induces the `C^m` map `[g, z] ↦ [g, φ z]` of balanced products, and
+  `TauCeti.BalancedProduct.congrRightDiffeomorphRightTranslation` the `C^n` diffeomorphism
+  induced by an equivariant `C^n` diffeomorphism of fibres.
 * `TauCeti.BalancedProduct.liftDiffeomorphRightTranslationOfForallMem`: when `K` is all of `G`,
   `[g, z] ↦ g • e z` is a diffeomorphism `G ×_K Z ≃ M` for a `K`-equivariant diffeomorphism
   `e : Z ≃ M` onto a `G`-manifold, with inverse `m ↦ [1, e⁻¹ m]`.
@@ -541,6 +554,238 @@ theorem contMDiff_mk_rightTranslation (g : G) :
   let _ := rightTranslationChartedSpace K Z I IZ F
   exact (isSubmersion_quotientMk_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ)
     (F := F)).contMDiff.comp (contMDiff_const.prodMk contMDiff_id)
+
+/-- **`K`-invariant maps on `Z` extend smoothly over an open set.** For `m ≤ ∞` and an open set
+`W` of `Z`, the extension `[g, z] ↦ h z` of a `K`-invariant map `h` on `Z` that is `C^m` on `W`,
+which is the projection onto `Z ⧸ K` followed by the descent of `h`, is `C^m` on the classes
+`[g, z]` with `z ∈ W`: the projection `G × Z → G ×_K Z` is a submersion. -/
+theorem contMDiffOn_orbitRelQuotientLift_comp_orbitProj {EN HN : Type*} [NormedAddCommGroup EN]
+    [NormedSpace ℝ EN] [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN} {N : Type*}
+    [TopologicalSpace N] [ChartedSpace HN N] {m : ℕ∞ω} (hm : m ≤ ∞) {h : Z → N} {W : Set Z}
+    (hW : IsOpen W) (hh : ContMDiffOn IZ IN m h W) (hK : ∀ (k : K) (z : Z), h (k • z) = h z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    ContMDiffOn 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IN m
+      (MulAction.orbitRelQuotientLift h hK ∘ orbitProj (G := K) (E := K.RightTranslation))
+      {y | ∃ g, ∃ z ∈ W, y = mk K (K.toRightTranslation g) z} := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  -- On representatives `(g, z)`, the map is `h z`.
+  have hcomp :
+      (MulAction.orbitRelQuotientLift h hK ∘ orbitProj (G := K) (E := K.RightTranslation)) ∘
+        Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)) = h ∘ Prod.snd := by
+    funext x
+    rw [Function.comp_apply, quotientMk_eq_mk_toRightTranslation, Function.comp_apply,
+      orbitProj_mk, MulAction.orbitRelQuotientLift_mk, Function.comp_apply]
+  rintro _ ⟨g, z, hz, rfl⟩
+  refine ContMDiffAt.contMDiffWithinAt
+    ((((isSubmersion_quotientMk_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ)
+      (F := F)).isSubmersionAt (K.toRightTranslation g, z)).contMDiffAt_comp_iff hm).1 ?_)
+  rw [hcomp]
+  exact (hh.contMDiffAt (hW.mem_nhds hz)).comp _ contMDiffAt_snd
+
+/-- **`K`-invariant maps on `Z` extend smoothly to `G ×_K Z`.** For `m ≤ ∞`, the extension
+`[g, z] ↦ h z` of a `K`-invariant `C^m` map `h` on `Z`, which is the projection onto `Z ⧸ K`
+followed by the descent of `h`, is `C^m`. -/
+theorem contMDiff_orbitRelQuotientLift_comp_orbitProj {EN HN : Type*} [NormedAddCommGroup EN]
+    [NormedSpace ℝ EN] [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN} {N : Type*}
+    [TopologicalSpace N] [ChartedSpace HN N] {m : ℕ∞ω} (hm : m ≤ ∞) {h : Z → N}
+    (hh : ContMDiff IZ IN m h) (hK : ∀ (k : K) (z : Z), h (k • z) = h z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    ContMDiff 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IN m
+      (MulAction.orbitRelQuotientLift h hK ∘ orbitProj (G := K) (E := K.RightTranslation)) := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  refine contMDiffOn_univ.1 ((contMDiffOn_orbitRelQuotientLift_comp_orbitProj (I := I)
+    (F := F) hm isOpen_univ hh.contMDiffOn hK).mono fun y _ ↦ ?_)
+  induction y using induction_on_toRightTranslation with
+  | h g z => exact ⟨g, z, Set.mem_univ z, rfl⟩
+
+/-- **The derivative of a `G`-invariant map on `G ×_K Z` only sees the fibre.** For a
+`G`-invariant map `H` on `G ×_K Z`, the derivative of `H` at `[1, z]` on the image of a tangent
+vector `(ξ, c)` of `G × Z` at `(1, z)` is the derivative of `z ↦ H [1, z]` on `c`. -/
+theorem mfderiv_mfderiv_quotientMk_of_smul_invariant {EN HN : Type*} [NormedAddCommGroup EN]
+    [NormedSpace ℝ EN] [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN} {N : Type*}
+    [TopologicalSpace N] [ChartedSpace HN N] {H : BalancedProduct K K.RightTranslation Z → N}
+    (hH : ∀ (g : G) y, H (g • y) = H y) (z : Z)
+    (ξ : TangentSpace I (K.toRightTranslation 1)) (c : TangentSpace IZ z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IN H (mk K (K.toRightTranslation 1) z)
+        (mfderiv (I.prod IZ) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ))
+          (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)))
+          (K.toRightTranslation 1, z) (ξ, c)) =
+      mfderiv IZ IN (fun z ↦ H (mk K (K.toRightTranslation 1) z)) z c := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  have hq := isSubmersion_quotientMk_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ)
+    (F := F)
+  -- `H [g, z] = H [1, z]` on representatives, so `H ∘ π` factors through `pr_Z`.
+  have hfac := comp_quotientMk_of_smul_invariant hH
+  by_cases hd : MDifferentiableAt 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IN H
+    (mk K (K.toRightTranslation 1) z)
+  · have hj : MDifferentiableAt IZ IN (fun z ↦ H (mk K (K.toRightTranslation 1) z)) z :=
+      hd.comp z ((contMDiff_mk_rightTranslation (I := I) (IZ := IZ) (F := F) 1).mdifferentiableAt
+        (by simp))
+    refine (mfderiv_comp_apply (g := H)
+      (f := Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)))
+      (K.toRightTranslation 1, z) hd ((hq.contMDiff _).mdifferentiableAt (by simp))
+      ((ξ, c) : TangentSpace (I.prod IZ) (K.toRightTranslation 1, z))).symm.trans ?_
+    rw [hfac, mfderiv_comp_apply _ hj mdifferentiableAt_snd
+      ((ξ, c) : TangentSpace (I.prod IZ) (K.toRightTranslation 1, z)), mfderiv_snd]
+    -- `ContinuousLinearMap.snd` on the product of the tangent spaces of the factors is `Prod.snd`;
+    -- `ContinuousLinearMap.coe_snd'` does not match the tangent-space module instances.
+    rfl
+  -- Otherwise neither side is differentiable: near `[1, z]`, `H` is `z ↦ H [1, z]` composed with
+  -- `pr_Z ∘ s` for a smooth local section `s` of the projection through `(1, z)`.
+  have hj : ¬MDifferentiableAt IZ IN (fun z ↦ H (mk K (K.toRightTranslation 1) z)) z := by
+    intro hj
+    obtain ⟨U, hU, hxU, s, hsx, hs, hqs⟩ :=
+      hq.exists_contMDiffOn_section (K.toRightTranslation 1, z)
+    have hsd := (hs.contMDiffAt (hU.mem_nhds hxU)).mdifferentiableAt (by simp)
+    have hcomp := hj.comp_of_eq _ (mdifferentiableAt_snd.comp _ hsd)
+      (by rw [Function.comp_apply, hsx])
+    refine hd (hcomp.congr_of_eventuallyEq ?_)
+    filter_upwards [hU.mem_nhds hxU] with y hy
+    calc H y = H (Quotient.mk _ (s y)) := by rw [hqs y hy]
+      _ = _ := congrFun hfac (s y)
+  rw [mfderiv_zero_of_not_mdifferentiableAt hd, mfderiv_zero_of_not_mdifferentiableAt hj,
+    zero_apply, zero_apply]
+
+/-- **The derivative of a `G`-invariant function on `G ×_K Z` only sees the fibre**, for functions
+into a normed space: the `mvfderiv` form of
+`TauCeti.BalancedProduct.mfderiv_mfderiv_quotientMk_of_smul_invariant`. -/
+theorem mvfderiv_mfderiv_quotientMk_of_smul_invariant {EN : Type*} [NormedAddCommGroup EN]
+    [NormedSpace ℝ EN] {H : BalancedProduct K K.RightTranslation Z → EN}
+    (hH : ∀ (g : G) y, H (g • y) = H y) (z : Z)
+    (ξ : TangentSpace I (K.toRightTranslation 1)) (c : TangentSpace IZ z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    mvfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) H (mk K (K.toRightTranslation 1) z)
+        (mfderiv (I.prod IZ) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ))
+          (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)))
+          (K.toRightTranslation 1, z) (ξ, c)) =
+      mvfderiv IZ (fun z ↦ H (mk K (K.toRightTranslation 1) z)) z c := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  rw [mvfderiv, mvfderiv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    mfderiv_mfderiv_quotientMk_of_smul_invariant hH z ξ c]
+
+/-! ### Maps of fibres -/
+
+section MapRight
+
+variable {EZ' HZ' : Type*} [NormedAddCommGroup EZ'] [NormedSpace ℝ EZ'] [FiniteDimensional ℝ EZ']
+  [TopologicalSpace HZ'] {IZ' : ModelWithCorners ℝ EZ' HZ'} [IZ'.Boundaryless] {Z' : Type*}
+  [TopologicalSpace Z'] [ChartedSpace HZ' Z'] [IsManifold IZ' ∞ Z'] [T2Space Z'] [MulAction K Z']
+  [ContMDiffSMul 𝓘(ℝ, F) IZ' ∞ K Z']
+
+/-- **A smooth equivariant map of fibres induces a smooth map of balanced products**: for a
+`K`-equivariant `C^m` map `f : Z → Z'`, `m ≤ ∞`, the map `[g, z] ↦ [g, f z]` from `G ×_K Z` to
+`G ×_K Z'` is `C^m`. -/
+theorem contMDiff_mapRight_rightTranslation {m : ℕ∞ω} (hm : m ≤ ∞) {f : Z → Z'}
+    (hf : ∀ (k : K) (z : Z), f (k • z) = k • f z) (hfm : ContMDiff IZ IZ' m f) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    ContMDiff 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ))
+      𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ')) m
+      (mapRight (E := K.RightTranslation) f hf) := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  let _ := rightTranslationChartedSpace K Z' I IZ' F
+  rw [contMDiff_iff_rightTranslation (I := I) (IZ := IZ) (F := F) hm]
+  have hcomp : mapRight f hf ∘ Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)) =
+      Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z')) ∘ Prod.map id f :=
+    funext fun x ↦ mapRight_mk f hf x.1 x.2
+  rw [hcomp]
+  exact ((isSubmersion_quotientMk_rightTranslation (K := K) (Z := Z') (I := I) (IZ := IZ')
+    (F := F)).contMDiff.of_le hm).comp (contMDiff_id.prodMap hfm)
+
+variable {n : ℕ∞ω}
+
+variable (I F) in
+/-- **An equivariant diffeomorphism of fibres induces a diffeomorphism of balanced products**:
+for a `K`-equivariant `C^n` diffeomorphism `f : Z ≃ Z'`, `n ≤ ∞`, the map `[g, z] ↦ [g, f z]` is a
+`C^n` diffeomorphism `G ×_K Z ≃ G ×_K Z'`, with inverse `[g, z'] ↦ [g, f⁻¹ z']`. Its underlying
+homeomorphism is `TauCeti.BalancedProduct.congrRight`
+(`TauCeti.BalancedProduct.toHomeomorph_congrRightDiffeomorphRightTranslation`). -/
+def congrRightDiffeomorphRightTranslation (hn : n ≤ ∞) (f : Z ≃ₘ^n⟮IZ, IZ'⟯ Z')
+    (hf : ∀ (k : K) (z : Z), f (k • z) = k • f z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    BalancedProduct K K.RightTranslation Z ≃ₘ^n⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)),
+      𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ'))⟯ BalancedProduct K K.RightTranslation Z' :=
+  letI := rightTranslationChartedSpace K Z I IZ F
+  letI := rightTranslationChartedSpace K Z' I IZ' F
+  { toEquiv := (BalancedProduct.congrRight (E := K.RightTranslation) f.toHomeomorph hf).toEquiv
+    contMDiff_toFun := by
+      rw [Homeomorph.coe_toEquiv, coe_congrRight (E := K.RightTranslation) f.toHomeomorph hf]
+      exact contMDiff_mapRight_rightTranslation hn hf f.contMDiff
+    contMDiff_invFun := by
+      -- The inverse is `[g, z'] ↦ [g, f⁻¹ z']`, induced by the equivariant map `f⁻¹`.
+      have hf' (k : K) (z' : Z') : f.symm (k • z') = k • f.symm z' := by
+        rw [← f.toHomeomorph.injective.eq_iff, Diffeomorph.coe_toHomeomorph, hf,
+          f.apply_symm_apply, f.apply_symm_apply]
+      refine (contMDiff_mapRight_rightTranslation hn hf' f.symm.contMDiff).congr fun y ↦ ?_
+      induction y using BalancedProduct.ind with
+      | h g z' =>
+        rw [Homeomorph.coe_symm_toEquiv,
+          congrRight_symm_mk (E := K.RightTranslation) f.toHomeomorph hf,
+          Diffeomorph.coe_toHomeomorph_symm, mapRight_mk] }
+
+/-- The homeomorphism underlying the diffeomorphism induced by an equivariant diffeomorphism `f`
+of fibres is the homeomorphism induced by `f`. -/
+@[simp]
+theorem toHomeomorph_congrRightDiffeomorphRightTranslation (hn : n ≤ ∞) (f : Z ≃ₘ^n⟮IZ, IZ'⟯ Z')
+    (hf : ∀ (k : K) (z : Z), f (k • z) = k • f z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    (congrRightDiffeomorphRightTranslation I F hn f hf).toHomeomorph =
+      congrRight (E := K.RightTranslation) f.toHomeomorph hf :=
+  (rfl)
+
+/-- The diffeomorphism induced by an equivariant diffeomorphism of fibres is the induced map
+`[g, z] ↦ [g, f z]`. -/
+theorem coe_congrRightDiffeomorphRightTranslation (hn : n ≤ ∞) (f : Z ≃ₘ^n⟮IZ, IZ'⟯ Z')
+    (hf : ∀ (k : K) (z : Z), f (k • z) = k • f z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    ⇑(congrRightDiffeomorphRightTranslation I F hn f hf) =
+      mapRight (E := K.RightTranslation) f hf :=
+  coe_congrRight (E := K.RightTranslation) f.toHomeomorph hf
+
+/-- The induced diffeomorphism sends `[g, z]` to `[g, f z]`. -/
+@[simp]
+theorem congrRightDiffeomorphRightTranslation_mk (hn : n ≤ ∞) (f : Z ≃ₘ^n⟮IZ, IZ'⟯ Z')
+    (hf : ∀ (k : K) (z : Z), f (k • z) = k • f z) (g : K.RightTranslation) (z : Z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    congrRightDiffeomorphRightTranslation I F hn f hf (mk K g z) = mk K g (f z) :=
+  congrRight_mk (E := K.RightTranslation) f.toHomeomorph hf g z
+
+/-- The inverse of the diffeomorphism induced by `f` is the diffeomorphism induced by `f⁻¹`. -/
+@[simp]
+theorem congrRightDiffeomorphRightTranslation_symm (hn : n ≤ ∞) (f : Z ≃ₘ^n⟮IZ, IZ'⟯ Z')
+    (hf : ∀ (k : K) (z : Z), f (k • z) = k • f z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    (congrRightDiffeomorphRightTranslation I F hn f hf).symm =
+      congrRightDiffeomorphRightTranslation I F hn f.symm fun k z' ↦ by
+        rw [← f.toHomeomorph.injective.eq_iff, Diffeomorph.coe_toHomeomorph, hf,
+          f.apply_symm_apply, f.apply_symm_apply] := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  let _ := rightTranslationChartedSpace K Z' I IZ' F
+  refine Diffeomorph.ext fun y ↦ ?_
+  induction y using BalancedProduct.ind with
+  | h g z' =>
+    rw [← Diffeomorph.coe_toHomeomorph_symm, toHomeomorph_congrRightDiffeomorphRightTranslation,
+      congrRight_symm_mk (E := K.RightTranslation) f.toHomeomorph hf,
+      congrRightDiffeomorphRightTranslation_mk,
+      Diffeomorph.coe_toHomeomorph_symm]
+
+/-- The inverse of the induced diffeomorphism sends `[g, z']` to `[g, f⁻¹ z']`. (Not a simp lemma:
+`congrRightDiffeomorphRightTranslation_symm` and `congrRightDiffeomorphRightTranslation_mk`
+already simplify its left side.) -/
+theorem congrRightDiffeomorphRightTranslation_symm_mk (hn : n ≤ ∞) (f : Z ≃ₘ^n⟮IZ, IZ'⟯ Z')
+    (hf : ∀ (k : K) (z : Z), f (k • z) = k • f z) (g : K.RightTranslation) (z' : Z') :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    (congrRightDiffeomorphRightTranslation I F hn f hf).symm (mk K g z') = mk K g (f.symm z') := by
+  rw [congrRightDiffeomorphRightTranslation_symm, congrRightDiffeomorphRightTranslation_mk]
+
+end MapRight
 
 section Top
 

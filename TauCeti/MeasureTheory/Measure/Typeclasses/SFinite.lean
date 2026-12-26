@@ -41,6 +41,8 @@ construction uses a natural-number coordinate from a finite-measure exhaustion.
   pullback `μ.comap (↑)` to every measurable σ-compact set.
 * `Measure.sigmaFinite_restrict_iUnion`: the restriction to a countable union of finite-measure
   sets is sigma-finite.
+* `TauCeti.sigmaFinite_restrict_pos_of_measure_lt_ne_top`: if every superlevel set
+  `{f > 1 / (n + 1)}` has finite measure, then `μ` restricted to `{f > 0}` is σ-finite.
 * `Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite`: the restriction to a countable union of
   sets with sigma-finite restrictions is sigma-finite.
 * `sigmaFinite_iff_of_forall_apply_eq`: measures, possibly for different σ-algebras, with the same
@@ -119,6 +121,24 @@ theorem MeasureTheory.Measure.sigmaFinite_restrict_iUnion {α ι : Type*} [Measu
     exact (measure_mono inter_subset_left).trans_lt
       ((measure_toMeasurable (s (e n))).trans_lt (hfin (e n)))
   · rw [← iUnion_union, union_compl_self]
+
+/-- If no superlevel set `{f > 1 / (n + 1)}` has infinite measure, then `μ` restricted to
+`{f > 0}` is σ-finite: these superlevel sets exhaust `{f > 0}`. -/
+theorem TauCeti.sigmaFinite_restrict_pos_of_measure_lt_ne_top
+    {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ≥0∞}
+    (h : ∀ n : ℕ, μ {x | ((n : ℝ≥0∞) + 1)⁻¹ < f x} ≠ ∞) :
+    SigmaFinite (μ.restrict {x | 0 < f x}) := by
+  have hlevel : {x | 0 < f x} = ⋃ n : ℕ, {x | ((n : ℝ≥0∞) + 1)⁻¹ < f x} := by
+    ext x
+    simp only [mem_ofPred_eq, mem_iUnion]
+    constructor
+    · intro hx
+      obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt hx.ne'
+      exact ⟨n, (ENNReal.inv_le_inv' le_self_add).trans_lt hn⟩
+    · rintro ⟨n, hn⟩
+      exact (ENNReal.inv_pos.2 (by simp)).trans hn
+  rw [hlevel]
+  exact μ.sigmaFinite_restrict_iUnion _ fun n ↦ (h n).lt_top
 
 /-- Restriction to a countable union of sets, on each of which the measure is sigma-finite, is
 sigma-finite. This extends Mathlib's instance for the union of two such sets. -/

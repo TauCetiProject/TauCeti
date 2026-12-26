@@ -30,6 +30,7 @@ a unit, as used for the Eisenstein presentation of a totally ramified extension.
 
 ## Main results
 
+* `TauCeti.isUnit_of_mul_self_eq_neg_one`: a square root of `-1` is a unit.
 * `TauCeti.isUnit_one_sub_mul_comm`: `IsUnit (1 - a * b) ↔ IsUnit (1 - b * a)`.
 * `TauCeti.isUnit_one_add_mul_comm`: `IsUnit (1 + a * b) ↔ IsUnit (1 + b * a)`.
 * `TauCeti.isUnit_of_mul_eq_neg_mul`: in a commutative ring without zero divisors, `(u x) S =
@@ -43,6 +44,7 @@ a unit, as used for the Eisenstein presentation of a totally ramified extension.
 * `Units.val_inv_add_val_neg_mul_inv_eq_one`: if `r + s = 1` for units, then
   `r⁻¹ + (-(s r⁻¹)) = 1`.
 * `Units.mul_inv_eq_inv_mul_sub_inv`: if `[p, u] = u` for a unit `u`, then `[p, u⁻¹] = -u⁻¹`.
+* `Units.dvd_val_inv_sub_one_iff`: `a ∣ u⁻¹ - 1 ↔ a ∣ u - 1` for a unit `u`.
 -/
 
 public section
@@ -53,6 +55,11 @@ theorem IsUnit.of_eq_one_or_eq_neg_one {M : Type*} [Monoid M] [HasDistribNeg M] 
   h.elim (· ▸ isUnit_one) (· ▸ isUnit_neg_one)
 
 namespace TauCeti
+
+/-- A square root of `-1` is a unit. -/
+lemma isUnit_of_mul_self_eq_neg_one {M : Type*} [Monoid M] [HasDistribNeg M] {x : M}
+    (hx : x * x = -1) : IsUnit x :=
+  isUnit_mul_self_iff.mp (hx.symm ▸ isUnit_neg_one)
 
 variable {R : Type*} [Ring R]
 
@@ -111,6 +118,13 @@ theorem mul_inv_eq_inv_mul_sub_inv {p : R} {u : Rˣ} (h : p * u = u * p + u) :
   have h' := congr(↑u⁻¹ * $h * ↑u⁻¹)
   simp only [mul_add, add_mul, mul_assoc, Units.mul_inv, mul_one, Units.inv_mul_cancel_left] at h'
   rw [h', add_sub_cancel_right]
+
+/-- A unit is congruent to `1` modulo `a` exactly when its inverse is: `u⁻¹ - 1` is `u - 1` times
+the unit `-u⁻¹`. -/
+theorem dvd_val_inv_sub_one_iff {a : R} {u : Rˣ} : a ∣ (↑u⁻¹ : R) - 1 ↔ a ∣ (u : R) - 1 := by
+  have h : (↑u⁻¹ : R) - 1 = -(((u : R) - 1) * ↑u⁻¹) := by
+    rw [sub_mul, u.mul_inv, one_mul, neg_sub]
+  rw [h, dvd_neg, Units.dvd_mul_right]
 
 /-- When `2 ≠ 0` in a ring, no unit equals its negative: `u = -u` would give `2 * u = 0`. -/
 theorem ne_neg_self_of_two_ne_zero (h : (2 : R) ≠ 0) (u : Rˣ) : u ≠ -u := by

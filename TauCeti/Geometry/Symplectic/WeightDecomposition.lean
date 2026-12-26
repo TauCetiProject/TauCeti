@@ -480,13 +480,14 @@ subspace fixed by every `f h`. If `s` is a set of indices `j` with `zⱼ(h) ≠ 
 `dim W + |s| ≤ ½ dim V`. For the isotropy representation of a torus at a point of a symplectic
 toric manifold, with `W` the orbit tangent space, this bounds the number of nontrivial weights by
 the dimension of the isotropy algebra. -/
-theorem IsDarbouxBasis.finrank_add_card_le [FiniteDimensional ℝ V] (hb : ω.IsDarbouxBasis b)
+theorem IsDarbouxBasis.finrank_add_card_le (hb : ω.IsDarbouxBasis b)
     {ι : Type*} (f : ι → V →ₗ[ℝ] V) (z : Fin n → ι → ℂ)
     (hf : ∀ h k, f h (b (k, 0)) = (z k h).re • b (k, 0) + (z k h).im • b (k, 1) ∧
       f h (b (k, 1)) = -(z k h).im • b (k, 0) + (z k h).re • b (k, 1))
     {W : Submodule ℝ V} (hW : ω.IsIsotropic W) (hWf : ∀ h, ∀ w ∈ W, f h w = w)
     {s : Finset (Fin n)} (hs : ∀ k ∈ s, ∃ h, z k h ≠ 1) :
     finrank ℝ W + s.card ≤ n := by
+  have : FiniteDimensional ℝ V := .of_basis b
   -- A vector of `W` has no coordinates along the planes of `s`.
   have hcoord (w : V) (hw : w ∈ W) (k : Fin n) (hk : k ∈ s) :
       b.repr w (k, 0) = 0 ∧ b.repr w (k, 1) = 0 := by

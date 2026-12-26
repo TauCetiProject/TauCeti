@@ -8,6 +8,9 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.LongExactSequence
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Basic
+-- The component formula `Functor.rightDerivedFunctorPlusUnit_app` mentions auxiliary proofs
+-- that are private to its module.
+import all Mathlib.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlus
 
 /-!
 # Right acyclic objects and Leray's acyclicity lemma
@@ -34,8 +37,12 @@ So right acyclic objects form a class adapted to a left exact functor in the sen
 `CategoryTheory.Functor.isIso_rightDerivedFunctorPlusUnit_app`, which gives **Leray's acyclicity
 lemma** (`CategoryTheory.Functor.isIso_rightDerivedFunctorPlusUnit_app_of_isRightAcyclic`): for a
 left exact `F` and a bounded below complex `L` of right acyclic objects, the map
-`F(L) ⟶ RF(L)` is an isomorphism in the bounded below derived category of `D`. Thus such
-complexes compute the right derived functor, as injective complexes do. Conversely, for a left
+`F(L) ⟶ RF(L)` is an isomorphism in the bounded below derived category of `D`, and likewise for
+the unit `F.rightDerivedFunctorPlusUnith` on the bounded below homotopy category
+(`CategoryTheory.Functor.isIso_rightDerivedFunctorPlusUnith_app_of_isRightAcyclic`). Thus such
+complexes compute the right derived functor, as injective complexes do. Consequently, a left exact
+functor preserves quasi-isomorphisms between bounded below complexes of right acyclic objects
+(`CategoryTheory.Functor.quasiIso_mapCochainComplexPlus_of_isRightAcyclic`). Conversely, for a left
 exact `F`, an object `B` is right acyclic exactly when `F(B[0]) ⟶ RF(B[0])` is an isomorphism
 (`CategoryTheory.Functor.isRightAcyclic_iff_isIso_rightDerivedFunctorPlusUnit_app_single`).
 
@@ -141,6 +148,28 @@ theorem isIso_rightDerivedFunctorPlusUnit_app_of_isRightAcyclic [PreservesFinite
     (fun _ hS h₁ _ ↦ F.shortExact_map_of_isZero_rightDerived_one hS
       (h₁.isZero_rightDerived_obj 1 one_pos))
     (fun Y _ ↦ F.isRightAcyclic_of_injective Y) L hL
+
+/-- **Leray's acyclicity lemma** in the bounded below homotopy category: for a left exact
+functor `F` and an object `K` of the bounded below homotopy category whose terms are right acyclic
+for `F`, the map `F(K) ⟶ RF(K)` of `F.rightDerivedFunctorPlusUnith` is an isomorphism. -/
+theorem isIso_rightDerivedFunctorPlusUnith_app_of_isRightAcyclic [PreservesFiniteLimits F]
+    (K : HomotopyCategory.Plus C) (hK : ∀ n : ℤ, F.IsRightAcyclic (K.obj.as.X n)) :
+    IsIso (F.rightDerivedFunctorPlusUnith.app K) := by
+  obtain ⟨L, rfl⟩ := HomotopyCategory.Plus.quotient_obj_surjective K
+  have h := F.isIso_rightDerivedFunctorPlusUnit_app_of_isRightAcyclic L hK
+  -- the unit on complexes is the unit on the homotopy category up to isomorphisms
+  rwa [F.rightDerivedFunctorPlusUnit_app, isIso_comp_left_iff, isIso_comp_left_iff,
+    isIso_comp_right_iff] at h
+
+/-- A left exact functor sends quasi-isomorphisms between bounded below complexes of
+right acyclic objects to quasi-isomorphisms. -/
+theorem quasiIso_mapCochainComplexPlus_of_isRightAcyclic [PreservesFiniteLimits F]
+    {K L : CochainComplex.Plus C} (f : K ⟶ L) [QuasiIso f.hom]
+    (hK : ∀ n, F.IsRightAcyclic (K.obj.X n)) (hL : ∀ n, F.IsRightAcyclic (L.obj.X n)) :
+    QuasiIso (F.mapCochainComplexPlus.map f).hom := by
+  have := F.isIso_rightDerivedFunctorPlusUnit_app_of_isRightAcyclic K hK
+  have := F.isIso_rightDerivedFunctorPlusUnit_app_of_isRightAcyclic L hL
+  exact F.quasiIso_mapCochainComplexPlus_of_isIso_rightDerivedFunctorPlusUnit_app f
 
 /-- For a left exact functor `F`, an object `B` is right acyclic if and only if the map
 `F(B[0]) ⟶ RF(B[0])` is an isomorphism, that is, `RF(B[0]) ≅ F(B)[0]` through this map. Here

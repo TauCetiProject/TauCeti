@@ -71,6 +71,10 @@ the general theory of formal adjoints attaches to `∇`
   `∇` is `∇*`, and that of `∇*` is `∇`.
 * `CovariantDerivative.IsMetricCompatible.smoothRoughLaplacian_eq_formalAdjoint_comp`: the rough
   Laplacian is the composite of `∇` with its formal adjoint.
+* `IsMetricCompatible.disjoint_range_smoothCovariantDerivative_ker_smoothFormalAdjoint`,
+  `IsMetricCompatible.disjoint_range_smoothFormalAdjoint_ker_smoothCovariantDerivative`:
+  on a compact manifold, the range of `∇` meets the kernel of `∇*` trivially, and the range of `∇*`
+  meets the kernel of `∇` trivially.
 
 ## References
 
@@ -278,5 +282,57 @@ theorem smoothRoughLaplacian_eq_formalAdjoint_comp (hcov : cov.IsMetricCompatibl
 end IsMetricCompatible
 
 end FormalAdjoint
+
+/-! ### Ranges and kernels on a compact manifold -/
+
+section Disjoint
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  [IsContMDiffRiemannianBundle I ∞ F V]
+  {cov : _root_.CovariantDerivative I F V} [ContMDiffCovariantDerivative cov ∞]
+  [I.Boundaryless] [CompactSpace M]
+
+namespace IsMetricCompatible
+
+/-- **The range of `∇` meets the kernel of `∇*` trivially.** For a metric connection `∇` on a
+Riemannian vector bundle over a compact Riemannian manifold without boundary, `∇*∇σ = 0` forces
+`∇σ = 0`, for `∇*` built with the Levi-Civita connection. -/
+theorem disjoint_range_smoothCovariantDerivative_ker_smoothFormalAdjoint
+    (hcov : cov.IsMetricCompatible) :
+    Disjoint (LinearMap.range cov.smoothCovariantDerivative)
+      (LinearMap.ker (cov.smoothFormalAdjoint (leviCivitaConnection I M))) := by
+  let : MeasurableSpace M := borel M
+  have : BorelSpace M := ⟨rfl⟩
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
+    (V := V)
+  -- The one-forms are read on the copy of `Hom(TM, V)` carrying the Hilbert–Schmidt metric.
+  refine Submodule.disjoint_def.2 ?_
+  rintro _ ⟨σ, rfl⟩ hσ
+  simpa using Submodule.disjoint_def.1
+    hcov.isFormalAdjoint_smoothCovariantDerivative.disjoint_range_ker _ ⟨σ, rfl⟩ (by simpa using hσ)
+
+/-- **The range of `∇*` meets the kernel of `∇` trivially.** For a metric connection `∇` on a
+Riemannian vector bundle over a compact Riemannian manifold without boundary, `∇∇*α = 0` forces
+`∇*α = 0`, for `∇*` built with the Levi-Civita connection. -/
+theorem disjoint_range_smoothFormalAdjoint_ker_smoothCovariantDerivative
+    (hcov : cov.IsMetricCompatible) :
+    Disjoint (LinearMap.range (cov.smoothFormalAdjoint (leviCivitaConnection I M)))
+      (LinearMap.ker cov.smoothCovariantDerivative) := by
+  let : MeasurableSpace M := borel M
+  have : BorelSpace M := ⟨rfl⟩
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
+    (V := V)
+  refine Submodule.disjoint_def.2 ?_
+  rintro _ ⟨α, rfl⟩ hα
+  exact Submodule.disjoint_def.1
+    hcov.isFormalAdjoint_smoothCovariantDerivative.symm.disjoint_range_ker _
+    ⟨WithFiberMetric.contMDiffSectionEquiv _ α, by simp⟩ (by simpa using hα)
+
+end IsMetricCompatible
+
+end Disjoint
 
 end CovariantDerivative

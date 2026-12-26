@@ -25,7 +25,7 @@ The inner-product convention is `Rm(u, v, w, z) = ⟨R(u, v)w, z⟩`.
 At a point with the space-form curvature identity of curvature `κ`, the squared norm
 is `2 d (d - 1) κ²` in dimension `d`.
 
-The normalization results are adapted from the formalizations in
+The normalization results and indexed inverse Gram formula are adapted from the formalizations in
 [frenzymath/lean-eval-submissions](https://github.com/frenzymath/lean-eval-submissions) and
 [frenzymath/PoincareConjecture](https://github.com/frenzymath/PoincareConjecture).
 -/
@@ -138,6 +138,35 @@ theorem riemannCurvatureNorm_sq_eq_sum_inv_gram {ι : Type*} [Fintype ι] [Decid
   rw [hgram] at h
   simpa only [riemannCurvatureNorm, e, Module.Basis.tensorProduct_apply',
     LinearMap.coe_toContinuousLinearMap', riemannTensorLinear_tmul] using h
+
+/-- In a fixed basis, the squared full Riemann curvature norm is the contraction
+of two copies of the curvature coefficients with the four inverse metric factors. -/
+theorem riemannCurvatureNorm_sq_eq_sum_prod_inv_gram {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (x : M) (b : Module.Basis ι ℝ (TangentSpace I x)) :
+    let R (a : Fin 4 → ι) := cov.riemannCurvatureTensor x
+      (b (a 0)) (b (a 1)) (b (a 2)) (b (a 3))
+    cov.riemannCurvatureNorm x ^ 2 = ∑ a : Fin 4 → ι, ∑ a' : Fin 4 → ι,
+      R a * R a' * ∏ j, (Matrix.gram ℝ b)⁻¹ (a j) (a' j) := by
+  let e : (Fin 4 → ι) ≃ (ι × ι) × (ι × ι) :=
+    (Fin.appendEquiv 2 2).symm.trans (Equiv.prodCongr (finTwoArrowEquiv ι) (finTwoArrowEquiv ι))
+  rw [cov.riemannCurvatureNorm_sq_eq_sum_inv_gram x b]
+  rw [← e.sum_comp]
+  apply Finset.sum_congr rfl
+  intro a _
+  rw [← e.sum_comp]
+  apply Finset.sum_congr rfl
+  intro a' _
+  have he (a : Fin 4 → ι) : e a = ((a 0, a 1), (a 2, a 3)) := by
+    calc
+      e a = Equiv.prodCongr (finTwoArrowEquiv ι) (finTwoArrowEquiv ι)
+          (fun i ↦ a (Fin.castAdd 2 i), fun i ↦ a (Fin.natAdd 2 i)) :=
+        congrArg (Equiv.prodCongr (finTwoArrowEquiv ι) (finTwoArrowEquiv ι))
+          (Fin.appendEquiv_symm_apply 2 2 a)
+      _ = _ := by
+        simp only [Equiv.prodCongr_apply, finTwoArrowEquiv_apply]
+        congr
+  simp only [Matrix.kroneckerMap_apply, Fin.prod_univ_four, he]
+  ring
 
 /-- The full Riemann curvature norm controls every four-vector evaluation. -/
 theorem abs_riemannCurvatureTensor_le (x : M) (u v w z : TangentSpace I x) :

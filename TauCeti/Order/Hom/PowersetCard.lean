@@ -15,6 +15,7 @@ public import TauCeti.Data.Set.PowersetCard
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.FinCases
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Data.Fin.Sum
 import TauCeti.GroupTheory.Perm.Inversion
 import TauCeti.Order.Hom.Basic
 
@@ -75,6 +76,13 @@ theorem prod_comp_ofFinEmbEquiv_symm {n : ℕ} (s : powersetCard I n)
       rw [ofFinEmbEquiv_symm_apply]
       exact congrArg f (Finset.coe_orderIsoOfFin_apply s.val s.property a).symm)).trans
     (Finset.prod_coe_sort s.val f)
+
+/-- The image of the increasing enumeration of a fixed-cardinality subset is that subset. -/
+@[simp]
+theorem image_ofFinEmbEquiv_symm_univ [DecidableEq I] {n : ℕ} (s : powersetCard I n) :
+    Finset.univ.image (ofFinEmbEquiv.symm s) = (s : Finset I) := by
+  rw [ofFinEmbEquiv_symm_apply]
+  convert image_orderEmbOfFin_univ s.val (mem_iff.1 s.prop)
 
 /-- The increasing pairs `a < b` of a linear order enumerate its two-element sets, by
 `(a, b) ↦ {a, b}`. -/
@@ -217,20 +225,16 @@ theorem orderEmbOfFin_permOfDisjoint_singleton_erase (i : I) (s : Finset I) {n :
   | zero =>
       have hzero : finSumFinEquiv.symm ((finCongr (Nat.add_comm 1 n)).symm 0) =
           Sum.inl (0 : Fin 1) := by
-        apply finSumFinEquiv.injective
-        apply Fin.ext
-        rfl
+        simpa only [TauCeti.finOneSumEquivFinSucc_eq, Equiv.symm_trans_apply] using
+          TauCeti.finOneSumEquivFinSucc_symm_zero (n := n)
       rw [hzero, Fin.cons_zero, Sum.elim_inl]
       -- The unique increasing enumeration of a singleton is constant at its element.
       exact Finset.orderEmbOfFin_singleton i 0
   | succ q =>
       have hsucc : finSumFinEquiv.symm ((finCongr (Nat.add_comm 1 n)).symm q.succ) =
           Sum.inr q := by
-        apply finSumFinEquiv.injective
-        rw [finSumFinEquiv.apply_symm_apply]
-        apply Fin.ext
-        simp
-        omega
+        simpa only [TauCeti.finOneSumEquivFinSucc_eq, Equiv.symm_trans_apply] using
+          TauCeti.finOneSumEquivFinSucc_symm_succ q
       rw [hsucc, Fin.cons_succ, Sum.elim_inr]
 
 /-- The shuffle of the singleton `{i}` and `s.erase i`, in the presentation `Fin (n + 1)`, is the

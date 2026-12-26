@@ -21,6 +21,9 @@ the subterm property interacts with variable occurrence. It defines the
 one-step rewrite relation `Rewrites R` of a set of rules `R`, where `R l r` stands for the rule
 `l → r`, and proves that a set of rules terminates exactly when its rules decrease in a
 well-founded, monotone and stable strict order.
+In a monotone relation a term cannot lie below an accessible argument of its own.
+Without positive-arity symbols, monotonicity and the subterm property are automatic.
+Without variables, every relation is stable.
 
 ## Main definitions
 
@@ -31,6 +34,14 @@ well-founded, monotone and stable strict order.
 
 ## Main statements
 
+* `TauCeti.isMonotoneTermRel_of_isEmpty_functions_succ`,
+  `TauCeti.hasSubtermProperty_of_isEmpty_functions_succ` and
+  `TauCeti.isStableTermRel_of_isEmpty` give the cases with no arguments or no variables.
+* `TauCeti.isMonotoneTermRel_invImage_lt`: comparing terms by a weight is monotone if the weight
+  of an application is a strictly monotone function of the weights of its arguments. By
+  `TauCeti.IsMonotoneTermRel.flip`, so is the converse comparison.
+* `TauCeti.IsMonotoneTermRel.not_rel_func_of_acc` excludes descent from an accessible
+  argument to the whole application.
 * `TauCeti.hasSubtermProperty_varFinset_subset`: every variable in an argument occurs in
   the whole term.
 * `TauCeti.rel_var_of_mem_varFinset`: a variable lies below every term that properly
@@ -38,6 +49,12 @@ well-founded, monotone and stable strict order.
   arguments to their parent.
 * `TauCeti.rel_var_iff_mem_varFinset_and_ne`: this characterizes comparisons from the
   variable if they preserve its occurrence and exclude self-comparison.
+* `TauCeti.IsMonotoneTermRel.apply₁`, `TauCeti.IsMonotoneTermRel.apply₂_left` and
+  `TauCeti.IsMonotoneTermRel.apply₂_right` lift a comparison through a unary symbol
+  or either argument of a binary symbol.
+* `TauCeti.HasSubtermProperty.apply₁`, `TauCeti.HasSubtermProperty.apply₂_left` and
+  `TauCeti.HasSubtermProperty.apply₂_right` compare each argument to its unary or binary
+  application.
 * `TauCeti.IsMonotoneTermRel.func_eq_or_rel`: in a transitive monotone relation, a
   term whose arguments are equal to or below the arguments of a second term with the same head
   symbol is equal to or below the second term.
@@ -46,6 +63,7 @@ well-founded, monotone and stable strict order.
   stable relation is monotone or stable.
 * `TauCeti.isMonotoneTermRel_flip_rewrites`,
   `TauCeti.isStableTermRel_flip_rewrites`: rewriting is monotone and stable.
+* `TauCeti.Rewrites.of_rule` gives the rewrite step associated to a rule itself.
 * `TauCeti.IsStableTermRel.varFinset_subset_of_rel`: in a stable strict order with the subterm
   property, a term below another has no variable outside the other.
 * `TauCeti.Rewrites.varFinset_subset`,
@@ -114,12 +132,62 @@ theorem hasSubtermProperty_iff : HasSubtermProperty r ↔
 theorem isStableTermRel_iff : IsStableTermRel r ↔
     ∀ (s t : L.Term α) (σ : α → L.Term α), r s t → r (s.subst σ) (t.subst σ) := Iff.rfl
 
+/-- With no function symbols of positive arity, every term relation has the subterm property. -/
+theorem hasSubtermProperty_of_isEmpty_functions_succ [∀ n, IsEmpty (L.Functions (n + 1))] :
+    HasSubtermProperty r := by
+  rintro (_ | n) f ts i
+  · exact Fin.elim0 i
+  · exact isEmptyElim f
+
+/-- With no function symbols of positive arity, every term relation is monotone. -/
+theorem isMonotoneTermRel_of_isEmpty_functions_succ [∀ n, IsEmpty (L.Functions (n + 1))] :
+    IsMonotoneTermRel r := by
+  -- Even the empty relation has the subterm property, so there is no argument to replace.
+  intro n f ts i
+  exact False.elim (hasSubtermProperty_of_isEmpty_functions_succ (r := fun _ _ => False) f ts i)
+
+/-- With no variables, the identity is the only substitution, so every relation is stable. -/
+theorem isStableTermRel_of_isEmpty [IsEmpty α] : IsStableTermRel r := by
+  intro s t σ
+  rw [Subsingleton.elim σ var, subst_var, subst_var]
+  exact id
+
 /-- In a monotone relation, replacing one argument of a term by a term below the replaced one
 gives a term below. -/
 theorem IsMonotoneTermRel.func_update (h : IsMonotoneTermRel r) {n : ℕ} (f : L.Functions n)
     (ts : Fin n → L.Term α) (i : Fin n) {s t : L.Term α} (hst : r s t) :
     r (func f (Function.update ts i s)) (func f (Function.update ts i t)) := by
   simpa using h f (Function.update ts i t) i s (by simpa using hst)
+
+/-- The converse of a monotone relation is monotone. -/
+theorem IsMonotoneTermRel.flip (h : IsMonotoneTermRel r) : IsMonotoneTermRel (flip r) :=
+  fun f ts i s hs => by simpa [Function.flip_def] using h.func_update f ts i hs
+
+/-- Comparing terms by a weight is monotone if the weight of an application is a strictly monotone
+function of the weights of its arguments. Monotone functions do not suffice: for distinct unary
+symbols `f` and `g`, the weight that is `1` on applications of `g` and `0` elsewhere puts a variable
+`x` below `g(x)` but not `f(x)` below `f(g(x))`. -/
+theorem isMonotoneTermRel_invImage_lt {M : Type*} [Preorder M] {w : L.Term α → M}
+    (F : ∀ {n : ℕ}, L.Functions n → (Fin n → M) → M)
+    (hF : ∀ {n : ℕ} (f : L.Functions n), StrictMono (F f))
+    (hw : ∀ {n : ℕ} (f : L.Functions n) (ts : Fin n → L.Term α),
+      w (func f ts) = F f fun i => w (ts i)) :
+    IsMonotoneTermRel (InvImage (· < ·) w) := by
+  intro n f ts i s hs
+  simp only [InvImage] at hs ⊢
+  rw [hw, hw, funext (Function.apply_update (fun _ => w) ts i s)]
+  exact hF f (update_lt_self_iff.mpr hs)
+
+/-- In a monotone relation, a term cannot lie below an accessible argument of its own. -/
+theorem IsMonotoneTermRel.not_rel_func_of_acc (h : IsMonotoneTermRel r) {n : ℕ}
+    (f : L.Functions n) (ts : Fin n → L.Term α) (i : Fin n) (ha : Acc r (ts i)) :
+    ¬ r (func f ts) (ts i) := by
+  -- Iterating the context at position `i` would give an infinite descent.
+  suffices ∀ t, Acc r t → ¬ r (func f (Function.update ts i t)) t by
+    simpa using this _ ha
+  intro t ht
+  induction ht with
+  | intro t _ ih => exact fun hr => ih _ hr (h.func_update f ts i hr)
 
 /-- In a transitive monotone relation, a term whose arguments are equal to or below the
 corresponding arguments of a second term with the same head symbol is equal to or below the
@@ -151,6 +219,40 @@ theorem IsMonotoneTermRel.func_eq_or_rel [IsTrans (L.Term α) r] (hmono : IsMono
 theorem HasSubtermProperty.rel_func (h : HasSubtermProperty r) {n : ℕ} (f : L.Functions n)
     (ts : Fin n → L.Term α) (i : Fin n) : r (ts i) (func f ts) :=
   h f ts i
+
+/-- The argument of a unary application lies below the application. -/
+theorem HasSubtermProperty.apply₁ (h : HasSubtermProperty r) (g : L.Functions 1)
+    {t : L.Term α} : r t (g.apply₁ t) := by
+  simpa only [Functions.apply₁, Matrix.cons_val_zero] using h.rel_func g ![t] 0
+
+/-- The first argument of a binary application lies below the application. -/
+theorem HasSubtermProperty.apply₂_left (h : HasSubtermProperty r) (f : L.Functions 2)
+    {s t : L.Term α} : r s (f.apply₂ s t) := by
+  simpa only [Functions.apply₂, Matrix.cons_val_zero] using h.rel_func f ![s, t] 0
+
+/-- The second argument of a binary application lies below the application. -/
+theorem HasSubtermProperty.apply₂_right (h : HasSubtermProperty r) (f : L.Functions 2)
+    {s t : L.Term α} : r t (f.apply₂ s t) := by
+  simpa only [Functions.apply₂, Matrix.cons_val_one, Matrix.cons_val_zero] using
+    h.rel_func f ![s, t] 1
+
+/-- Unary function symbols preserve every monotone relation on terms. -/
+theorem IsMonotoneTermRel.apply₁ (h : IsMonotoneTermRel r) (g : L.Functions 1)
+    {s t : L.Term α} (hst : r s t) : r (g.apply₁ s) (g.apply₁ t) := by
+  simpa only [Functions.apply₁, Matrix.vecCons, Fin.update_cons_zero] using
+    h.func_update g ![t] 0 hst
+
+/-- A binary function symbol preserves a monotone relation in its first argument. -/
+theorem IsMonotoneTermRel.apply₂_left (h : IsMonotoneTermRel r) (f : L.Functions 2)
+    (u : L.Term α) {s t : L.Term α} (hst : r s t) : r (f.apply₂ s u) (f.apply₂ t u) := by
+  simpa only [Functions.apply₂, Matrix.vecCons, Fin.update_cons_zero] using
+    h.func_update f ![t, u] 0 hst
+
+/-- A binary function symbol preserves a monotone relation in its second argument. -/
+theorem IsMonotoneTermRel.apply₂_right (h : IsMonotoneTermRel r) (f : L.Functions 2)
+    (u : L.Term α) {s t : L.Term α} (hst : r s t) : r (f.apply₂ u s) (f.apply₂ u t) := by
+  simpa only [Functions.apply₂, Matrix.vecCons, ← Fin.cons_update, Fin.update_cons_zero] using
+    h.func_update f ![u, t] (Fin.succ 0) hst
 
 /-- Inclusion of variable sets has the subterm property. -/
 theorem hasSubtermProperty_varFinset_subset [DecidableEq α] :
@@ -222,6 +324,10 @@ theorem IsMonotoneTermRel.transGen (h : IsMonotoneTermRel r) : IsMonotoneTermRel
 /-- The transitive closure of a stable relation is stable. -/
 theorem IsStableTermRel.transGen (h : IsStableTermRel r) : IsStableTermRel (TransGen r) :=
   fun _ _ σ hst => TransGen.lift (fun u => u.subst σ) (fun a b hab => h a b σ hab) _ _ hst
+
+/-- Every rule gives a rewrite step with its variables unchanged. -/
+theorem Rewrites.of_rule {l t : L.Term α} (h : R l t) : Rewrites R l t := by
+  simpa only [subst_var] using Rewrites.root var h
 
 /-- A rewrite step stays a rewrite step after a substitution. -/
 theorem Rewrites.subst {s t : L.Term α} (h : Rewrites R s t) (τ : α → L.Term α) :
@@ -330,8 +436,8 @@ theorem wellFounded_rewrites_iff (R : L.Term α → L.Term α → Prop) :
       { toIrrefl := hwf.transGen.irrefl, toIsTrans := ⟨fun _ _ _ => TransGen.trans⟩ },
       hwf.transGen, isMonotoneTermRel_flip_rewrites.transGen,
       isStableTermRel_flip_rewrites.transGen, fun l r' h => .single ?_⟩
-    -- `flip (Rewrites R) r' l` is `Rewrites R l r'`, and a rule is its instance by `var`.
-    exact (by simpa only [subst_var] using Rewrites.root var h : Rewrites R l r')
+    -- `flip (Rewrites R) r' l` is `Rewrites R l r'`.
+    exact Rewrites.of_rule h
   · rintro ⟨r, -, hwf, hmono, hstab, hR⟩
     exact wellFounded_rewrites_of_wellFounded hwf hmono hstab hR
 

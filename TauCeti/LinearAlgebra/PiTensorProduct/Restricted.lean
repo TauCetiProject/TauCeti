@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.Colimit.Module
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Mathlib.Order.Filter.Cofinite
 public import TauCeti.Data.Finset.Update
 public import TauCeti.LinearAlgebra.PiTensorProduct.Contraction
+import TauCeti.LinearAlgebra.PiTensorProduct.Dual
 
 /-!
 # Restricted tensor products of modules with reference vectors
@@ -63,6 +65,18 @@ product (`TauCeti.RestrictedTensor.finiteEquiv`).
   finite stages embed.
 * `TauCeti.RestrictedTensor.tprod_eq_ofFinite`: a pure tensor computed at any finite stage
   containing the places where the family differs from the references.
+* `TauCeti.RestrictedTensor.hom_ext_tprod`: linear maps out of a restricted tensor product agree if
+  they agree on pure tensors.
+* `TauCeti.RestrictedTensor.exists_forall_ne_zero`: a nonzero product admits a family of nonzero
+  entries agreeing with the references off a finite set.
+* `TauCeti.RestrictedTensor.eventually_ref_ne_zero`: in a nonzero restricted tensor product, the
+  reference entries are nonzero at all but finitely many places. Infinitely many zero references
+  force the product to vanish.
+* `TauCeti.RestrictedTensor.tprod_ne_zero`, `TauCeti.RestrictedTensor.tprod_eq_zero_iff`: for
+  projective modules over an integral domain, a pure tensor vanishes exactly when one of its entries
+  does.
+* `TauCeti.RestrictedTensor.nontrivial_iff`: a restricted tensor product of nonzero projective
+  modules over an integral domain is nonzero exactly when only finitely many references vanish.
 * `TauCeti.RestrictedTensor.tprod_update_add`, `TauCeti.RestrictedTensor.tprod_update_smul`,
   `TauCeti.RestrictedTensor.tprod_coord_zero`: pure tensors are multilinear in the entries.
 * `TauCeti.RestrictedTensor.map_id`, `TauCeti.RestrictedTensor.map_comp`: the induced maps are
@@ -138,6 +152,17 @@ theorem stageMap_self (w : ∀ i, W i) (S : Finset ι) (x : ⨂[R] i : S, W i) :
     stageMap R w (subset_refl S) x = x :=
   LinearMap.congr_fun (g := LinearMap.id) (PiTensorProduct.ext <| MultilinearMap.ext fun f ↦ by
     simp [Function.restrict_updateFinset]) x
+
+/-- The transition map between two stages depends only on the references at the added places. -/
+theorem stageMap_congr {v : ∀ i, W i} {S T : Finset ι} (h : S ⊆ T)
+    (hv : ∀ i ∈ T, i ∉ S → w i = v i) : stageMap R w h = stageMap R v h :=
+  PiTensorProduct.ext <| MultilinearMap.ext fun f ↦ by
+    simp only [LinearMap.compMultilinearMap_apply, stageMap_tprod]
+    congr 1
+    funext i
+    by_cases hi : (i : ι) ∈ S
+    · simp [Finset.restrict, Function.updateFinset_apply_of_mem hi]
+    · simp [Finset.restrict, Function.updateFinset_apply_of_notMem hi, hv i i.property hi]
 
 /-- Transition maps compose. -/
 @[simp]
@@ -304,6 +329,25 @@ theorem tprod_eq_ofFinite (f : ∀ i, W i) (hf : {i | f i ≠ w i}.Finite) (S : 
     · simp [Function.updateFinset_apply_of_notMem hi, hU i hi]
   rw [tprod, ← key hf.toFinset hsub fun i hi ↦ by simpa using hi, ofFinite_stageMap]
 
+/-- A pure tensor of a finite stage is the pure tensor of the family completed by the
+references. -/
+theorem ofFinite_tprod (S : Finset ι) (f : ∀ i : S, W i) :
+    ofFinite R W w S (PiTensorProduct.tprod R f) =
+      tprod R w (Function.updateFinset w S f) (S.finite_toSet.subset fun i hi ↦ by
+        by_contra h
+        exact hi (Function.updateFinset_apply_of_notMem h)) := by
+  rw [tprod_eq_ofFinite _ _ S fun i hi ↦ Function.updateFinset_apply_of_notMem hi]
+  congr 2
+  funext i
+  exact (Function.updateFinset_apply_of_mem i.property).symm
+
+/-- Linear maps out of a restricted tensor product agree if they agree on pure tensors. -/
+theorem hom_ext_tprod {P : Type*} [AddCommMonoid P] [Module R P]
+    {g₁ g₂ : RestrictedTensor R W w →ₗ[R] P}
+    (h : ∀ f hf, g₁ (tprod R w f hf) = g₂ (tprod R w f hf)) : g₁ = g₂ :=
+  hom_ext fun S ↦ PiTensorProduct.ext <| MultilinearMap.ext fun f ↦ by
+    simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, ofFinite_tprod, h]
+
 /-- The pure tensor of the reference family is the image of the empty pure tensor at the empty
 stage. -/
 theorem tprod_ref : tprod R w w (by simp) =
@@ -348,6 +392,75 @@ theorem tprod_coord_zero (f : ∀ i, W i) (hf : {i | f i ≠ w i}.Finite) (j : �
   rw [tprod_eq_ofFinite f hf (insert j hf.toFinset) fun i hi ↦ ?_,
     MultilinearMap.map_coord_zero _ ⟨j, Finset.mem_insert_self j _⟩ hj, map_zero]
   simpa using (not_or.mp (Finset.mem_insert.not.mp hi)).2
+
+variable (R) in
+/-- If the restricted tensor product is nontrivial, there is a family of nonzero
+vectors agreeing with the references off a finite set. -/
+theorem exists_forall_ne_zero [Nontrivial (RestrictedTensor R W w)] :
+    ∃ f : ∀ i, W i, {i | f i ≠ w i}.Finite ∧ ∀ i, f i ≠ 0 := by
+  by_contra! h
+  have he : (LinearMap.id : RestrictedTensor R W w →ₗ[R] _) = 0 := by
+    refine hom_ext_tprod fun f hf ↦ ?_
+    obtain ⟨i, hi⟩ := h f hf
+    exact tprod_coord_zero f hf i hi
+  obtain ⟨x, hx⟩ := exists_ne (0 : RestrictedTensor R W w)
+  exact hx (LinearMap.congr_fun he x)
+
+variable (R) in
+/-- The references of a nonzero restricted tensor product are nonzero almost everywhere. -/
+theorem eventually_ref_ne_zero [Nontrivial (RestrictedTensor R W w)] :
+    ∀ᶠ i in Filter.cofinite, w i ≠ 0 := by
+  obtain ⟨f, hf, hn⟩ := exists_forall_ne_zero R (w := w)
+  exact hf.eventually_cofinite_notMem.mono fun i hi ↦ (not_not.mp hi) ▸ hn i
+
+section Projective
+
+variable [Nontrivial R] [NoZeroDivisors R] [∀ i, Module.Projective R (W i)]
+
+/-- **A pure tensor of nonzero vectors is nonzero** in a restricted tensor product of projective
+modules over a nontrivial commutative semiring without zero divisors, such as an integral domain.
+The references are arbitrary. -/
+theorem tprod_ne_zero {f : ∀ i, W i} (hf : {i | f i ≠ w i}.Finite) (hf0 : ∀ i, f i ≠ 0) :
+    tprod R w f hf ≠ 0 := by
+  intro h
+  -- The tensor already vanishes at a finite stage, where it is a pure tensor of nonzero vectors.
+  rw [tprod_eq_ofFinite f hf hf.toFinset (by simp), ← map_zero (ofFinite R W w hf.toFinset),
+    ofFinite_eq_ofFinite_iff] at h
+  obtain ⟨U, hSU, hTU, h⟩ := h
+  rw [map_zero, stageMap_tprod] at h
+  refine PiTensorProduct.tprod_ne_zero (fun i ↦ ?_) h
+  by_cases hi : (i : ι) ∈ hf.toFinset
+  · simpa [Finset.restrict, Function.updateFinset_apply_of_mem hi] using hf0 i
+  · have hfi : f i = w i := by simpa using hi
+    simpa [Finset.restrict, Function.updateFinset_apply_of_notMem hi, ← hfi] using hf0 i
+
+/-- A pure tensor in a restricted tensor product of projective modules over a nontrivial commutative
+semiring without zero divisors is zero exactly when one of its entries is zero. -/
+@[simp]
+theorem tprod_eq_zero_iff {f : ∀ i, W i} (hf : {i | f i ≠ w i}.Finite) :
+    tprod R w f hf = 0 ↔ ∃ i, f i = 0 := by
+  refine ⟨fun h ↦ ?_, fun ⟨i, hi⟩ ↦ tprod_coord_zero f hf i hi⟩
+  by_contra! h0
+  exact tprod_ne_zero hf h0 h
+
+/-- A restricted tensor product of nonzero projective modules over a nontrivial commutative semiring
+without zero divisors is nonzero exactly when only finitely many of the references vanish. -/
+theorem nontrivial_iff [∀ i, Nontrivial (W i)] :
+    Nontrivial (RestrictedTensor R W w) ↔ {i | w i = 0}.Finite := by
+  classical
+  refine ⟨fun _ ↦ ?_, fun h ↦ ?_⟩
+  · simpa only [Filter.eventually_cofinite, ne_eq, not_not] using
+      eventually_ref_ne_zero R (w := w)
+  choose u hu using fun i ↦ exists_ne (0 : W i)
+  -- Replace the references that vanish by nonzero vectors.
+  refine nontrivial_of_ne _ _ (tprod_ne_zero (R := R) (w := w)
+    (f := fun i ↦ if w i = 0 then u i else w i) (h.subset fun i hi ↦ ?_) fun i ↦ ?_)
+  · by_contra h0
+    simp_all
+  · split_ifs with h0
+    exacts [hu i, h0]
+
+end Projective
 
 section map
 

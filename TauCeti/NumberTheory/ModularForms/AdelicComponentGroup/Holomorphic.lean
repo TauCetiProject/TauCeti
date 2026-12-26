@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.DoubleCoset.Fiber
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Arithmetic
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Quotient
+import TauCeti.Topology.Homeomorph.Quotient
 
 /-!
 # Holomorphic maps between the quotients `Γ_{g,U}\ℍ`
@@ -25,6 +26,8 @@ its `_symm` form apply). For compact open `U' ≤ U` the map `Γ_{g,U'}\ℍ → 
 
 ## Main definitions
 
+* `TauCeti.AdelicExamples.GL2.componentQuotientPSLHomeomorphReal`: the quotients of `ℍ` by the
+  images of `Γ_{g,U}` in `PSL₂(ℝ)` and in `GL₂(ℝ)` are the same space.
 * `TauCeti.AdelicExamples.GL2.componentQuotientMap`: for `U' ≤ U`, the map
   `Γ_{g,U'}\ℍ → Γ_{g,U}\ℍ` sending the orbit of `z` to the orbit of `z`.
 
@@ -80,6 +83,37 @@ theorem properlyDiscontinuousSMul_componentGroupPSL
     exact ⟨m, Subtype.ext (by simp only [f, hm, hn])⟩
   · simp only [Subgroup.smul_def, f]
     rw [ratPosToPSL2R_smul, hφγ]
+
+/-- The images of `Γ_{g,U}` in `GL₂(ℝ)` and in `PSL₂(ℝ)` have the same orbits on `ℍ`. -/
+theorem orbitRel_componentGroupReal_iff {z w : ℍ} :
+    orbitRel (componentGroupReal U g) ℍ z w ↔ orbitRel (componentGroupPSL U g) ℍ z w := by
+  rw [orbitRel_apply, orbitRel_apply, mem_orbit_iff, mem_orbit_iff]
+  constructor
+  · rintro ⟨⟨_, hx⟩, h⟩
+    obtain ⟨γ, hγ, rfl⟩ := mem_componentGroupReal_iff.1 hx
+    refine ⟨⟨ratPosToPSL2R ⟨γ, componentGroup_le_glpos U g hγ⟩,
+      mem_componentGroupPSL_iff.2 ⟨_, hγ, rfl⟩⟩, ?_⟩
+    rw [Subgroup.smul_def] at h ⊢
+    exact (ratPosToPSL2R_smul _ w).trans h
+  · rintro ⟨⟨_, hx⟩, h⟩
+    obtain ⟨γ, hγ, rfl⟩ := mem_componentGroupPSL_iff.1 hx
+    refine ⟨⟨_, map_mem_componentGroupReal_iff.2 hγ⟩, ?_⟩
+    rw [Subgroup.smul_def] at h ⊢
+    exact (ratPosToPSL2R_smul γ w).symm.trans h
+
+variable (U g) in
+/-- The quotients of `ℍ` by the images of `Γ_{g,U}` in `PSL₂(ℝ)` and in `GL₂(ℝ)` are the same
+space. -/
+def componentQuotientPSLHomeomorphReal :
+    orbitRel.Quotient (componentGroupPSL U g) ℍ ≃ₜ orbitRel.Quotient (componentGroupReal U g) ℍ :=
+  Homeomorph.Quotient.congrRight fun _ _ ↦ orbitRel_componentGroupReal_iff.symm
+
+variable (U g) in
+/-- `componentQuotientPSLHomeomorphReal` sends the orbit of `z` to the orbit of `z`. -/
+@[simp]
+theorem componentQuotientPSLHomeomorphReal_mk (z : ℍ) :
+    componentQuotientPSLHomeomorphReal U g (Quotient.mk _ z) = Quotient.mk _ z := by
+  rw [componentQuotientPSLHomeomorphReal, Homeomorph.Quotient.congrRight_mk]
 
 /-- **The image of `Γ_{g,U'}` has finite index in that of `Γ_{g,U}` in `PSL₂(ℝ)`** whenever
 `U'` is open and `U` is compact. -/

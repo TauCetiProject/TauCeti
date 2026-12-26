@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.RamificationInertia.Inertia
 import Mathlib.Data.ZMod.QuotientRing
 import Mathlib.RingTheory.Finiteness.Quotient
 import Mathlib.RingTheory.IntegralDomain
+import TauCeti.Data.Nat.GCD
 import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
@@ -31,10 +32,14 @@ cardinalities appear in arithmetic Frobenius conditions.
   `S ⧸ q` is finite.
 * `Ideal.natCard_quotient_eq_pow_inertiaDeg`: `Nat.card (S ⧸ q) = Nat.card (R ⧸ p) ^ q.inertiaDeg R`
   for maximal `q` over maximal `p` with `S` finite over `R`.
+* `Ideal.nonempty_quotient_linearEquiv_pi_inertiaDeg`: `S ⧸ q ≃ (R ⧸ p) ^ q.inertiaDeg R` as
+  `R`-modules, for maximal `q` over `p` with `S ⧸ q` finite over `R`.
 * `Ideal.absNorm_pow_inertiaDeg_of_finite`: `p.absNorm ^ q.inertiaDeg R = q.absNorm` for nonzero
   ideals `p` and `q` when `S ⧸ q` is finite.
 * `Ideal.inertiaDeg_eq_finrank_zmod`: for a maximal ideal `P` whose residue field is a
   `ZMod p`-algebra, `P.inertiaDeg ℤ = Module.finrank (ZMod p) (R ⧸ P)`.
+* `IsDedekindDomain.HeightOneSpectrum.coprime_absNorm_pow_sub_one`: for a height-one prime `𝔭`
+  over `p` and `h ≠ 0`, `N(𝔭) ^ h - 1` is prime to `p`.
 -/
 
 public section
@@ -63,6 +68,19 @@ power `q.inertiaDeg R` elements. This is Mathlib's `Ideal.cardQuot_pow_inertiaDe
 theorem natCard_quotient_eq_pow_inertiaDeg [Module.Finite R S] [p.IsMaximal] [q.IsMaximal]
     [q.LiesOver p] : Nat.card (S ⧸ q) = Nat.card (R ⧸ p) ^ q.inertiaDeg R := by
   rw [← Submodule.cardQuot_apply, ← Submodule.cardQuot_apply, cardQuot_pow_inertiaDeg p q]
+
+/-- For a maximal ideal `q` of `S` over an ideal `p` of `R`, with `S ⧸ q` finite over `R`, the
+residue ring `S ⧸ q` is, as an `R`-module, a product of `q.inertiaDeg R` copies of `R ⧸ p`. -/
+theorem nonempty_quotient_linearEquiv_pi_inertiaDeg [Module.Finite R (S ⧸ q)] [q.IsMaximal]
+    [q.LiesOver p] :
+    Nonempty ((S ⧸ q) ≃ₗ[R] (Fin (q.inertiaDeg R) → R ⧸ p)) := by
+  have _ : Module.Finite (R ⧸ p) (S ⧸ q) := .of_restrictScalars_finite R _ _
+  have _ : p.IsMaximal := Quotient.maximal_of_isField p <|
+    isField_of_isIntegral_of_isField (FaithfulSMul.algebraMap_injective (R ⧸ p) (S ⧸ q))
+      ((Quotient.maximal_ideal_iff_isField_quotient q).mp inferInstance)
+  let _ : Field (R ⧸ p) := Quotient.field p
+  exact ⟨(Module.finBasisOfFinrankEq _ _
+    (inertiaDeg_eq_of_isMaximal p q).symm).equivFun.restrictScalars R⟩
 
 /-- **Absolute-norm formula for the inertia degree** for nonzero ideals `p` and `q` assuming only
 that `S ⧸ q` is finite, without assuming `[Module.Finite R S]`, `[Infinite R]`, or `[Infinite S]`.
@@ -93,3 +111,19 @@ theorem inertiaDeg_eq_finrank_zmod [Algebra (ZMod p) (R ⧸ P)] :
 end ZMod
 
 end Ideal
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+/-- For a height-one prime `𝔭` over `p` and `h ≠ 0`, the number `N(𝔭) ^ h - 1` is prime to `p`:
+`N(𝔭) ^ h` is a positive power of `p`. -/
+theorem coprime_absNorm_pow_sub_one {R : Type*} [CommRing R] [IsDedekindDomain R] [Infinite R]
+    [Module.Finite ℤ R] (𝔭 : HeightOneSpectrum R) {p : ℕ}
+    [𝔭.asIdeal.LiesOver (Ideal.span {(p : ℤ)})] {h : ℕ} (hh : h ≠ 0) :
+    (Ideal.absNorm 𝔭.asIdeal ^ h - 1).Coprime p := by
+  have := 𝔭.isMaximal
+  have hp : p.Prime := Ideal.prime_of_isMaximal_of_liesOver 𝔭.asIdeal
+  have hf : 𝔭.asIdeal.inertiaDeg ℤ ≠ 0 := (Ideal.inertiaDeg_pos 𝔭.asIdeal ℤ).ne'
+  rw [← Ideal.pow_inertiaDeg p 𝔭.asIdeal, ← pow_mul]
+  exact (Nat.coprime_pow_sub_one hp.ne_zero (Nat.mul_ne_zero hf hh)).symm
+
+end IsDedekindDomain.HeightOneSpectrum

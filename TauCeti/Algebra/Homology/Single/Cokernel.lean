@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.QuasiIso
+public import Mathlib.Algebra.Homology.SingleHomology
 
 /-!
 # Presentations from augmented chain complexes
@@ -18,6 +19,12 @@ in categories where the resolving objects need not be projective.
 
 Cokernel-preserving functors therefore preserve the degree-zero quasi-isomorphism of an
 augmentation, even when they do not preserve exactness in positive degrees.
+
+The presentation of `M` makes `K₁ ⟶ K₀ ⟶ M` exact and `K₀ ⟶ M` an epimorphism
+(`ChainComplex.exact_f_zero_of_quasiIsoAt`, `ChainComplex.epi_f_zero_of_quasiIsoAt`), and an
+augmentation which is a quasi-isomorphism in degree `n + 1` makes `K` exact there
+(`ChainComplex.exact_succ_of_quasiIsoAt`). These are the chain counterparts of the results of
+`TauCeti/Algebra/Homology/Single/Kernel.lean`.
 
 The argument uses Mathlib's `ShortComplex.quasiIso_iff_of_zeros'`.
 -/
@@ -43,6 +50,43 @@ noncomputable def isColimitCokernelCoforkOfQuasiIsoAt (K : ChainComplex C ℕ) {
       ((quasiIsoAt_iff' π 1 0 0 (by simp [prev]) (by simp)).mp inferInstance)
   letI := h.2
   exact h.1.gIsCokernel
+
+section
+
+variable {K : ChainComplex C ℕ} {M : C} (π : K ⟶ (single₀ C).obj M)
+
+/-- A quasi-isomorphism `π : K ⟶ M[0]` in degree `0` makes `K₁ ⟶ K₀ ⟶ M` exact. -/
+lemma exact_f_zero_of_quasiIsoAt [QuasiIsoAt π 0] :
+    (ShortComplex.mk (K.d 1 0) (π.f 0) (by rw [← π.comm 1 0, single_obj_d, comp_zero])).Exact :=
+  ShortComplex.exact_of_g_is_cokernel _ (K.isColimitCokernelCoforkOfQuasiIsoAt π)
+
+/-- A quasi-isomorphism `π : K ⟶ M[0]` in degree `0` maps `K₀` onto `M`. -/
+instance epi_f_zero_of_quasiIsoAt [QuasiIsoAt π 0] : Epi (π.f 0) :=
+  Cofork.IsColimit.epi (K.isColimitCokernelCoforkOfQuasiIsoAt π)
+
+end
+
+section
+
+variable {C : Type*} [Category* C] [HasZeroMorphisms C] [HasZeroObject C]
+  {K : ChainComplex C ℕ} {M : C} (π : K ⟶ (single₀ C).obj M) (n : ℕ) [K.HasHomology (n + 1)]
+  [QuasiIsoAt π (n + 1)]
+
+include π
+
+/-- A morphism `π : K ⟶ M[0]` which is a quasi-isomorphism in a positive degree makes `K` exact
+there. -/
+lemma exactAt_succ_of_quasiIsoAt : K.ExactAt (n + 1) := by
+  rw [← quasiIsoAt_iff_exactAt' π (n + 1) (exactAt_succ_single_obj _ _)]
+  infer_instance
+
+/-- A morphism `π : K ⟶ M[0]` which is a quasi-isomorphism in degree `n + 1` makes
+`Kₙ₊₂ ⟶ Kₙ₊₁ ⟶ Kₙ` exact. -/
+lemma exact_succ_of_quasiIsoAt :
+    (ShortComplex.mk _ _ (K.d_comp_d (n + 2) (n + 1) n)).Exact :=
+  (K.exactAt_iff' (n + 2) (n + 1) n (by simp) (by simp)).1 (exactAt_succ_of_quasiIsoAt π n)
+
+end
 
 /-- A functor preserving the cokernel of the first differential preserves the degree-zero
 quasi-isomorphism of an augmentation. The mapped augmentation may be any chain map with the

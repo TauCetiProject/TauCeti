@@ -54,8 +54,7 @@ private theorem topologicalPressure_toReal_eq_sSup_of_variational [T2Space X] [N
     (measureEntropy (η : Measure X) T).toReal + (∫ x, φ x ∂(η : Measure X))
   let p := (topologicalPressure T φ).toReal
   have hp : (p : EReal) = topologicalPressure T φ :=
-    EReal.coe_toReal (fun h ↦ hfinite.ne ((topologicalPressure_continuousMap_eq_top_iff T φ).1 h))
-      (topologicalPressure_ne_bot_of_nonempty T φ)
+    coe_toReal_topologicalPressure hfinite φ
   have hf (η : ProbabilityMeasure X) (hη : η ∈ invariantProbabilities T) :
       (f η : EReal) =
         (measureEntropy (η : Measure X) T : EReal) + (∫ x, φ x ∂(η : Measure X)) := by

@@ -13,9 +13,9 @@ import TauCeti.Topology.Homotopy.Lifting.Relative
 /-!
 # Lifting a simplex from a prescribed horn
 
-A Serre fibration lifts homotopies on any finite simplex and admits lifts
-relative to every horn. The horn is a zero-set strong deformation retract,
-so the relative lifting theorem applies to this pair.
+A Serre fibration lifts homotopies on the product of a cube with any finite simplex, which is a
+retract of a cube, hence on any finite simplex, and admits lifts relative to every horn. The horn
+is a zero-set strong deformation retract, so the relative lifting theorem applies to this pair.
 
 ## References
 
@@ -35,20 +35,31 @@ namespace TauCeti.TopCat
 
 variable {E B : _root_.TopCat.{u}} {p : E ⟶ B}
 
-/-- A Serre fibration lifts homotopies parametrized by any finite simplex. -/
-theorem hasHomotopyLiftingProperty_stdSimplex (hp : serreFibrations p) (ι : Type*) [Finite ι] :
-    HasHomotopyLiftingProperty p (StdSimplex ℝ ι) := by
+/-- A Serre fibration has the homotopy lifting property with respect to the product of a cube and a
+finite simplex, which is a retract of a cube. -/
+theorem hasHomotopyLiftingProperty_cube_prod_stdSimplex (hp : serreFibrations p) (n : ℕ)
+    (ι : Type*) [Finite ι] :
+    HasHomotopyLiftingProperty p ((Fin n → I) × StdSimplex ℝ ι) := by
   cases isEmpty_or_nonempty ι with
   | inl h =>
     intro f H _
-    exact ⟨f.comp ContinuousMap.snd, funext fun z ↦ (not_nonempty_iff.mpr h z.2.nonempty).elim,
+    exact ⟨f.comp ContinuousMap.snd, funext fun z ↦ (not_nonempty_iff.mpr h z.2.2.nonempty).elim,
       fun _ ↦ rfl⟩
   | inr h =>
     obtain ⟨a⟩ := h
     let := Fintype.ofFinite ι
-    have hc := (mem_serreFibrations_iff_cube.mp hp (Fintype.card ι)).of_homeomorph
-      (Homeomorph.piCongrLeft (Y := fun _ ↦ I) (Fintype.equivFin ι))
-    exact hc.of_retract cubeCoordinates (cubeRetraction a) (cubeRetraction_cubeCoordinates a)
+    have hc := (mem_serreFibrations_iff_cube.mp hp (Fintype.card (Fin n ⊕ ι))).of_homeomorph
+      ((Homeomorph.sumArrowHomeomorphProdArrow (ι := Fin n) (ι' := ι) (X := I)).symm.trans
+        (Homeomorph.piCongrLeft (Y := fun _ ↦ I) (Fintype.equivFin (Fin n ⊕ ι))))
+    exact hc.of_retract ((ContinuousMap.id _).prodMap cubeCoordinates)
+      ((ContinuousMap.id _).prodMap (cubeRetraction a))
+      fun x ↦ Prod.ext rfl (cubeRetraction_cubeCoordinates a x.2)
+
+/-- A Serre fibration lifts homotopies parametrized by any finite simplex. -/
+theorem hasHomotopyLiftingProperty_stdSimplex (hp : serreFibrations p) (ι : Type*) [Finite ι] :
+    HasHomotopyLiftingProperty p (StdSimplex ℝ ι) :=
+  (hasHomotopyLiftingProperty_cube_prod_stdSimplex hp 0 ι).of_homeomorph
+    (Homeomorph.uniqueProd (Fin 0 → I) _).symm
 
 /-- A Serre fibration admits lifts against the inclusion of any horn into a simplex. -/
 theorem exists_lift_horn_of_mem_serreFibrations (hp : serreFibrations p)
