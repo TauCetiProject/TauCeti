@@ -89,6 +89,8 @@ derived from this characterization. Anisotropy is not preserved in general: the 
 * `QuadraticForm.extendScalars_apply_algebraMap_comp`,
   `QuadraticForm.extendScalars_apply_smul_algebraMap_comp`: the extension agrees with `Q` on
   `K`-points and scales by `c²` along scalars.
+* `QuadraticForm.polar_extendScalars_algebraMap_comp_left`: the polar pairing of the extension
+  with a vector with coordinates in `K` is the linear form with coefficients `b_Q(a, eᵢ)`.
 * `QuadraticForm.extendScalars_apply_inl_add_inr`: over the dual numbers, the coefficient of
   `ε` is the polar pairing.
 * `QuadraticForm.toMatrix'_polarBilin_extendScalars`: the Gram matrix of the polar form of the
@@ -97,7 +99,8 @@ derived from this characterization. Anisotropy is not preserved in general: the 
   `K` is the identity, and extensions along a tower `K → L → M` compose.
 * `QuadraticForm.extendScalars_comp`: precomposition with a linear map commutes with extension;
   `QuadraticForm.extendScalars_comp_extendByZero` is the explicit form for extension by zero along
-  a map of coordinates.
+  a map of coordinates, and `QuadraticForm.extendScalars_comp_funCongrLeft` the one for a
+  relabelling of the coordinates.
 * `QuadraticForm.extendScalars_prod`: the extension of an orthogonal sum is the orthogonal sum of
   the extensions.
 * `QuadraticForm.extendScalars_binaryQuadraticForm`: the extension of `[a, b]` is `[a, b]`; in
@@ -109,6 +112,8 @@ derived from this characterization. Anisotropy is not preserved in general: the 
 * `QuadraticMap.IsometryEquiv.extendScalars_refl`, `QuadraticMap.IsometryEquiv.extendScalars_trans`,
   `QuadraticMap.IsometryEquiv.extendScalars_symm`: functoriality of the induced isometries.
 * `QuadraticMap.Equivalent.extendScalars`: isometric forms have isometric extensions.
+* `QuadraticMap.Isometry.represents_extendScalars`: along an isometry `Q₁ → Q₂`, not necessarily
+  injective, every value of the extension of `Q₁` is a value of the extension of `Q₂`.
 * `QuadraticForm.nondegenerate_polarBilin_extendScalars_iff`: along an injective map of domains,
   in particular over fields, extension preserves and reflects nonsingularity.
 * `QuadraticForm.equivalent_extendScalars_basisRepr`, `QuadraticForm.extendScalarsOfBasis_eq`:
@@ -238,6 +243,20 @@ theorem polar_extendScalars_algebraMap_comp (Q : QuadraticForm K (ι → K)) (v 
     ext i
     simp
   simp only [polar, hadd, extendScalars_apply_algebraMap_comp, map_sub]
+
+/-- The polar pairing of the extension with a vector `a` with coordinates in `K` is the linear form
+on `ι → L` with coefficients `b_Q(a, eᵢ)`. -/
+theorem polar_extendScalars_algebraMap_comp_left (Q : QuadraticForm K (ι → K)) (a : ι → K)
+    (z : ι → L) :
+    polar (extendScalars L Q) (algebraMap K L ∘ a) z =
+      (algebraMap K L ∘ fun i ↦ polar Q a (Pi.single i 1)) ⬝ᵥ z := by
+  conv_lhs => rw [← Finset.univ_sum_single z]
+  rw [← polarBilin_apply_apply, map_sum, dotProduct]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have hi : (Pi.single i (z i) : ι → L) = z i • Pi.single i 1 := by
+    rw [← Pi.single_smul', smul_eq_mul, mul_one]
+  rw [hi, map_smul, polarBilin_apply_apply, Pi.single_one_eq_algebraMap_comp K i,
+    polar_extendScalars_algebraMap_comp, smul_eq_mul, Function.comp_apply, mul_comm]
 
 /-- Over the dual numbers, the coefficient of `ε` in `Q (v + ε w)` is the polar pairing of
 `v` and `w`. -/
@@ -467,6 +486,18 @@ theorem extendScalars_comp (Q : QuadraticForm K (κ → K)) (f : (ι → K) →�
     TensorProduct.piScalarRight_one_tmul, extendScalars_apply_algebraMap_comp,
     QuadraticMap.comp_apply]
 
+/-- Relabelling the coordinates commutes with extension: for `e : κ ≃ ι`, the extension of the form
+`x ↦ Q (x ∘ e)` on `ι → K` is the form `x ↦ (extendScalars L Q) (x ∘ e)` on `ι → L`. -/
+theorem extendScalars_comp_funCongrLeft (Q : QuadraticForm K (κ → K)) (e : κ ≃ ι) :
+    extendScalars L (Q.comp (LinearEquiv.funCongrLeft K K e).toLinearMap) =
+      (extendScalars L Q).comp (LinearEquiv.funCongrLeft L L e).toLinearMap := by
+  refine ((eq_extendScalars_iff L).2 fun v ↦ ?_).symm
+  -- `funLeft e x` is `x ∘ e` by definition
+  have he : LinearMap.funLeft L L e (algebraMap K L ∘ v) =
+      algebraMap K L ∘ LinearMap.funLeft K K e v := rfl
+  simp only [QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.funCongrLeft_apply, he, extendScalars_apply_algebraMap_comp]
+
 /-- The extension of an orthogonal sum `Q₁ ⊥ Q₂`, written in the coordinates `ι ⊕ κ`, is the
 orthogonal sum of the extensions. -/
 theorem extendScalars_prod (Q₁ : QuadraticForm K (ι → K)) (Q₂ : QuadraticForm K (κ → K)) :
@@ -545,6 +576,16 @@ theorem _root_.QuadraticMap.Equivalent.extendScalars {Q₁ : QuadraticForm K (ι
     (QuadraticForm.extendScalars L Q₁).Equivalent (QuadraticForm.extendScalars L Q₂) :=
   let ⟨e⟩ := h
   ⟨e.extendScalars L⟩
+
+/-- An isometry `Q₁ → Q₂` of forms on coordinate spaces, not necessarily injective, carries values
+to values after extension: every value of the extension of `Q₁` to `L` is a value of the extension
+of `Q₂` to `L`. -/
+theorem _root_.QuadraticMap.Isometry.represents_extendScalars {Q₁ : QuadraticForm K (ι → K)}
+    {Q₂ : QuadraticForm K (κ → K)} (f : Q₁ →qᵢ Q₂) (x : ι → L) :
+    (QuadraticForm.extendScalars L Q₂).Represents (QuadraticForm.extendScalars L Q₁ x) := by
+  have h : Q₁ = Q₂.comp f.toLinearMap := QuadraticMap.ext fun y ↦ (f.map_app y).symm
+  rw [h, extendScalars_comp, represents_iff]
+  exact Set.mem_range_self _
 
 /-- The extension of a form on a space with a finite basis, computed in the coordinates of a
 basis, does not depend on the basis up to isometry. -/
