@@ -135,9 +135,8 @@ theorem curveVelocity_maximalGeodesic (ht : t ∈ cov.geodesicInterval p v) :
 /-- The differential of `exp_p` at the origin is the identity of `T_p M`. -/
 @[simp]
 theorem mfderivExp_zero (p : M) (v : TangentSpace I p) : cov.mfderivExp p 0 v = v := by
-  have h := cov.curveVelocity_maximalGeodesic (cov.zero_mem_geodesicInterval p v)
-  rw [zero_smul] at h
-  exact h.symm.trans (cov.curveVelocity_maximalGeodesic_zero p v)
+  rw [mfderivExp_apply, map_zero, (cov.hasMFDerivAt_exp_zero p).mfderiv]
+  exact (tangentSpaceCastModel I p).symm_apply_apply v
 
 /-- The differential of `exp_p` at the origin is invertible. -/
 theorem isInvertible_mfderivExp_zero (p : M) : (cov.mfderivExp p 0).IsInvertible :=
@@ -171,10 +170,8 @@ theorem isInvertible_mfderivExp_of_isLocalDiffeomorphAt {n : ℕ∞ω} (hn : n �
     (h : IsLocalDiffeomorphAt 𝓘(ℝ, E) I n
       (fun w : E ↦ cov.exp p ((tangentSpaceCastModel I p).symm w))
       (tangentSpaceCastModel I p v)) :
-    (cov.mfderivExp p v).IsInvertible := by
-  obtain ⟨e, he⟩ := h.isInvertible_mfderiv hn
-  exact ⟨(tangentSpaceCastModel I p).trans e, ContinuousLinearMap.ext fun w ↦
-    DFunLike.congr_fun he (tangentSpaceCastModel I p w)⟩
+    (cov.mfderivExp p v).IsInvertible :=
+  (h.isInvertible_mfderiv hn).comp ContinuousLinearMap.isInvertible_equiv
 
 /-! ### Radial variations -/
 

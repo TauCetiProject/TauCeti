@@ -8,6 +8,8 @@ module
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
+import TauCeti.Analysis.InnerProductSpace.Nondegenerate
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.ConstantMetric
 
 /-!
 # Geodesics and the exponential map in inner-product spaces
@@ -110,26 +112,26 @@ theorem acceleration_model_space {γ : ℝ → F} {t : ℝ} (hγ : ContDiffAt �
     derivWithin_of_isOpen hs ht, hderiv.deriv_eq]
   rfl
 
+/-- The Levi-Civita connection of an inner-product space is that of the constant nondegenerate
+metric given by the inner product. -/
+private theorem isLeviCivitaConnection_const_innerSL :
+    (ContMDiffNondegenerateMetric.const (innerSL ℝ) (toBilinForm_innerSL (E := F) ▸ isSymm_innerₗ)
+      (toBilinForm_innerSL (E := F) ▸ nondegenerate_inner) :
+        ContMDiffNondegenerateMetric (I := 𝓘(ℝ, F)) (M := F) ∞).IsLeviCivitaConnection
+      (leviCivitaConnection 𝓘(ℝ, F) F) :=
+  (ContMDiffNondegenerateMetric.isLeviCivitaConnection_iff_of_apply_eq_inner fun x v w ↦
+    (ContMDiffNondegenerateMetric.const_apply _ _ _ x v w).trans
+      ((innerSL_apply_apply ℝ v w).trans (inner_tangentSpace_vectorSpace v w).symm)).2
+    (isLeviCivitaConnection_leviCivitaConnection 𝓘(ℝ, F))
+
 /-- Every affine line in a finite-dimensional real inner-product space is a geodesic for the
 standard Riemannian metric, with its evident initial point and velocity. -/
 theorem isGeodesicCurveOnFrom_add_smul (p v : F) :
     IsGeodesicCurveOnFrom 𝓘(ℝ, F) (fun t : ℝ ↦ p + t • v) univ p v := by
-  have hline (t : ℝ) : HasDerivAt (fun s : ℝ ↦ p + s • v) v t := by
-    simpa using ((hasDerivAt_id t).smul_const v).const_add p
-  have hderiv : deriv (fun t : ℝ ↦ p + t • v) = fun _ : ℝ ↦ v :=
-    funext fun t ↦ (hline t).deriv
-  refine ⟨?_, mem_univ 0, ?_⟩
-  · rw [isGeodesicCurveOn_iff_chart (I := 𝓘(ℝ, F)) uniqueDiffOn_univ]
-    refine ⟨?_, fun r _ ↦ ?_⟩
-    · rw [contMDiffOn_univ, contMDiff_iff_contDiff]
-      fun_prop
-    · simp only [extChartAt_model_space_eq_id, PartialEquiv.refl_coe, id_comp, derivWithin_univ,
-        hderiv, deriv_const', christoffelMap_leviCivita_model_space, zero_apply, add_zero]
-  · apply TotalSpace.ext
-    · simp
-    · refine heq_of_eq ?_
-      rw [curveVelocityWithin_univ, curveVelocity_apply, mfderiv_eq_fderiv]
-      exact (hline 0).deriv
+  refine ⟨isGeodesicCurveOn_iff_isGeodesicOn.2
+    (isLeviCivitaConnection_const_innerSL.isGeodesicOn_const_add_smul p v), mem_univ 0, ?_⟩
+  rw [curveVelocityWithin_univ]
+  exact curveVelocityLift_add_smul_zero p v
 
 /-- Every affine line in a finite-dimensional real inner-product space is a geodesic for the
 standard Riemannian metric. -/
@@ -142,20 +144,9 @@ theorem isGeodesicCurve_add_smul (p v : F) :
 @[simp]
 theorem geodesicInterval_model_space (p v : F) :
     geodesicInterval 𝓘(ℝ, F) F p v = univ := by
-  apply eq_univ_of_forall
-  intro t
-  let a := -(|t| + 1)
-  let b := |t| + 1
-  have h0 : (0 : ℝ) ∈ Ioo a b := by
-    simp only [a, b, mem_Ioo]
-    constructor <;> linarith [abs_nonneg t]
-  have ht : t ∈ Ioo a b := by
-    simp only [a, b, mem_Ioo]
-    constructor <;> linarith [neg_abs_le t, le_abs_self t]
-  have hline := (isGeodesicCurveOnFrom_add_smul p v).mono
-    (uniqueDiffOn_Ioo a b) (subset_univ _) h0
-  exact (mem_geodesicInterval_iff (I := 𝓘(ℝ, F)) (M := F)).2
-    ⟨fun s : ℝ ↦ p + s • v, a, b, hline, ht⟩
+  rw [geodesicInterval_eq_geodesicInterval_leviCivitaConnection]
+  exact (isLeviCivitaConnection_const_innerSL.isGeodesicOn_const_add_smul p v)
+    |>.geodesicInterval_eq_univ (curveVelocityLift_add_smul_zero p v)
 
 /-- The chosen maximal geodesic in an inner-product space is its affine line. -/
 @[simp]

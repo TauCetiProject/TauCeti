@@ -100,22 +100,22 @@ theorem IsLeviCivitaConnection.mfderivExp_const
   exact ((cov.mfderivExp_apply p v w).trans (DFunLike.congr_fun hd.mfderiv (L w))).trans
     (rfl : L w = w)
 
+/-- The differential of the exponential map of a constant metric is invertible everywhere. -/
+theorem IsLeviCivitaConnection.isInvertible_mfderivExp_const
+    (h : (const B hsymm hnd : ContMDiffNondegenerateMetric (M := E) ∞).IsLeviCivitaConnection cov)
+    (p v : E) : (cov.mfderivExp p v).IsInvertible :=
+  -- All tangent spaces of `E` are `E`.
+  ⟨(ContinuousLinearEquiv.refl ℝ E :),
+    ContinuousLinearMap.ext fun w ↦ (h.mfderivExp_const p v w).symm⟩
+
 /-- **The whole tangent space is a normal domain** of a constant metric. -/
 theorem IsLeviCivitaConnection.isNormalDomain_univ_const
     (h : (const B hsymm hnd : ContMDiffNondegenerateMetric (M := E) ∞).IsLeviCivitaConnection cov)
-    (p : E) : cov.IsNormalDomain p univ where
-  isOpen := isOpen_univ
-  zero_mem := mem_univ _
-  starConvex := starConvex_univ _
-  subset_expDomain := (h.expDomain_const p).ge
-  isOpenEmbedding_domRestrict := by
-    have hexp : univ.domRestrict (cov.exp p) =
-        (Homeomorph.addLeft p : E ≃ₜ E) ∘ fun v : (univ : Set (TangentSpace 𝓘(ℝ, E) p)) ↦
-          (v.val : E) := funext fun v ↦
-      (domRestrict_apply _ _ v).trans <| (h.exp_const p v.val).trans
-        (congrFun (Homeomorph.coe_addLeft (p : E)) (v.val : E)).symm
-    rw [hexp]
-    exact (Homeomorph.addLeft p).isOpenEmbedding.comp isOpen_univ.isOpenEmbedding_subtypeVal
+    (p : E) : cov.IsNormalDomain p univ := by
+  have : ContMDiffCovariantDerivative cov 1 := h.contMDiffCovariantDerivative (by simp) (by simp)
+  refine isNormalDomain_of_isInvertible_mfderivExp isOpen_univ (mem_univ _) (starConvex_univ _)
+    (h.expDomain_const p).ge (fun v _ w _ hvw ↦ ?_) fun v _ ↦ h.isInvertible_mfderivExp_const p v
+  exact add_left_cancel ((h.exp_const p v).symm.trans (hvw.trans (h.exp_const p w)))
 
 /-- The logarithm of a constant metric is `log_p x = x - p`. -/
 theorem IsLeviCivitaConnection.log_const
@@ -144,14 +144,6 @@ theorem IsLeviCivitaConnection.positionField_const
   have hval := (congrArg (fun a : TangentSpace 𝓘(ℝ, E) _ ↦ (a : E)) hpos).trans
     (h.mfderivExp_const p (x - p : E) (x - p : E))
   rwa [hx] at hval
-
-/-- The differential of the exponential map of a constant metric is invertible everywhere. -/
-theorem IsLeviCivitaConnection.isInvertible_mfderivExp_const
-    (h : (const B hsymm hnd : ContMDiffNondegenerateMetric (M := E) ∞).IsLeviCivitaConnection cov)
-    (p v : E) : (cov.mfderivExp p v).IsInvertible :=
-  -- All tangent spaces of `E` are `E`.
-  ⟨(ContinuousLinearEquiv.refl ℝ E :),
-    ContinuousLinearMap.ext fun w ↦ (h.mfderivExp_const p v w).symm⟩
 
 /-- **The Gauss lemma for a constant metric**: the differential of `x ↦ B (x - p) (x - p)` at `x`
 is `2 B (x - p)`. -/

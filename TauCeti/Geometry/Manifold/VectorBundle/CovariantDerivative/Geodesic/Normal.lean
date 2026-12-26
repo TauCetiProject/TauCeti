@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Exponential.Differential
 import TauCeti.Topology.IsLocalHomeomorph.Basic
 import TauCeti.Topology.Maps.IsInducing
@@ -340,22 +339,22 @@ theorem contMDiffAt_log {n : ℕ∞} (hn : 1 ≤ n) [ContMDiffCovariantDerivativ
     ContMDiffAt I 𝓘(ℝ, E) n (fun x ↦ tangentSpaceCastModel I p (cov.log p U x)) (cov.exp p v) := by
   let L := tangentSpaceCastModel I p
   have hd := cov.isLocalDiffeomorphAt_exp hn (h.subset_expDomain hv) hinv
-  have hUL : L.symm ⁻¹' U ∈ 𝓝 (L v) :=
-    (h.isOpen.preimage L.symm.continuous).mem_nhds (by simpa [L] using hv)
-  -- Near `exp_p v` the logarithm is the inverse of `exp_p` on a small open set about `v`.
-  obtain ⟨O, hO, hOo, hvO⟩ := mem_nhds_iff.1 (Filter.inter_mem hd.eventually hUL)
-  have hlocal : IsLocalDiffeomorphOn 𝓘(ℝ, E) I n (fun w : E ↦ cov.exp p (L.symm w)) O :=
-    fun w ↦ (hO w.property).1
-  have hinj : InjOn (fun w : E ↦ cov.exp p (L.symm w)) O := fun a ha b hb hab ↦
-    L.symm.injective (h.injOn (hO ha).2 (hO hb).2 hab)
-  have himage : (fun w : E ↦ cov.exp p (L.symm w)) '' O ∈ 𝓝 (cov.exp p v) :=
-    (hlocal.isLocalHomeomorphOn.isOpen_image hOo).mem_nhds
-      ⟨L v, hvO, by simp only [L.symm_apply_apply]⟩
-  refine ((hlocal.contMDiffOn_invFunOn hOo hinj).contMDiffAt himage).congr_of_eventuallyEq
-    (Filter.eventually_of_mem himage ?_)
-  rintro _ ⟨w, hw, rfl⟩
-  dsimp only
-  rw [h.log_exp (v := L.symm w) (hO hw).2, hinj.leftInvOn_invFunOn hw, L.apply_symm_apply]
+  have hL : hd.localInverse (cov.exp p v) = L v := by
+    simpa only [L, ContinuousLinearEquiv.symm_apply_apply] using
+      hd.localInverse_left_inv hd.localInverse_mem_target
+  have hcont : ContinuousAt hd.localInverse (cov.exp p v) := by
+    simpa only [L, ContinuousLinearEquiv.symm_apply_apply] using hd.continuousAt_localInverse
+  have hright : ∀ᶠ x in 𝓝 (cov.exp p v), cov.exp p (L.symm (hd.localInverse x)) = x := by
+    simpa only [L, ContinuousLinearEquiv.symm_apply_apply] using hd.localInverse_eventuallyEq_right
+  -- Near `exp_p v` the local inverse of `exp_p` takes values in `U`, so it is the logarithm.
+  have hmem : ∀ᶠ x in 𝓝 (cov.exp p v), L.symm (hd.localInverse x) ∈ U :=
+    (L.symm.continuous.continuousAt.comp hcont).eventually_mem
+      (h.isOpen.mem_nhds (by simpa only [comp_apply, hL, L.symm_apply_apply] using hv))
+  have hsmooth : ContMDiffAt I 𝓘(ℝ, E) n hd.localInverse (cov.exp p v) := by
+    simpa only [L, ContinuousLinearEquiv.symm_apply_apply] using hd.contMDiffAt_localInverse
+  refine hsmooth.congr_of_eventuallyEq ?_
+  filter_upwards [hmem, hright] with x hxU hx
+  conv_lhs => rw [← hx, h.log_exp hxU, L.apply_symm_apply]
 
 omit [ContMDiffCovariantDerivative cov 1] in
 /-- **The logarithm of a `C^n` connection is `C^n` on the normal neighbourhood** when the

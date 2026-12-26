@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Gauss
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Gauss
 
 /-!
 # The Gauss lemma for the Riemannian exponential map
