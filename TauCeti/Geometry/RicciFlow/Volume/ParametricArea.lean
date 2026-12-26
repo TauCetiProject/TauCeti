@@ -65,7 +65,7 @@ theorem parametricAreaOn_le_exp_mul_of_ricci_bound
     congr 1
     ring
   rw [← hfactor]
-  refine (g a).parametricAreaOn_le_of_inner_le (g b) f hA (Real.exp_pos _).le ?_
+  refine (g a).parametricAreaOn_le_of_inner_le (g b) f (ae_restrict_of_forall_mem hA ?_)
   exact fun x hx v ↦ (inner_self_exp_bounds_of_ricci_bound g hS (f x) v
     (fun t ht ↦ heq t ht x hx v) K (fun t ht ↦ hRic t ht x hx v) ha hb).2
 
@@ -105,7 +105,7 @@ theorem parametricArea_le_exp_mul_of_ricci_bound
   have hle (x : M) (v : TangentSpace J (f x)) :=
     inner_self_le_exp_sq_of_ricci_bound g hS (f x) v
       (fun t ht ↦ heq t ht x v) K (fun t ht ↦ hRic t ht x v) ha hb
-  have harea := g₀.parametricArea_le_of_inner_le (g a) f (g b) (sq_nonneg _) hle
+  have harea := g₀.parametricArea_le_of_inner_le (g a) f (g b) hle
   rwa [Real.sqrt_sq (Real.exp_pos _).le, ← Real.exp_natCast_mul, ← mul_assoc] at harea
 
 end Bundle.ContMDiffRiemannianMetric

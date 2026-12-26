@@ -12,6 +12,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Algebra.BigOperators.Finset.Powerset
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.Order.Hom.Set
 
 /-!
@@ -25,7 +26,7 @@ of the zeta function.
 
 This is the Möbius function of a boolean algebra; through the invariance of the Möbius function
 under isomorphisms of intervals it evaluates `μ` on every interval isomorphic to the lattice of
-subsets of a finite set.
+subsets of a finite set (`OrderIso.mu_eq_neg_one_pow_card`).
 
 The number of `m`-step multichains from `s` to `t ⊇ s` is `m ^ #(t \ s)`
 (`Finset.numMultichains_eq_pow_card_sdiff`): each element of `t \ s` enters the multichain at one of
@@ -34,13 +35,27 @@ its `m` steps. Hence the zeta polynomial of the pair is `X ^ #(t \ s)`
 to the lattice of subsets of a finite type `α` has `m ^ #α` multichains with `m` steps from `a` to
 `b` (`OrderIso.numMultichains_eq_pow_card`).
 
+## Main results
+
+* `Finset.mu_eq_neg_one_pow_card_sdiff`: `μ(s, t) = (-1) ^ #(t \ s)` for finite sets `s ⊆ t`.
+* `OrderIso.mu_eq_neg_one_pow_card`: if `[a, b]` is isomorphic to the lattice of subsets of a set
+  with `k` elements, then `μ(a, b) = (-1) ^ k`.
+* `Finset.numMultichains_eq_pow_card_sdiff`, `Finset.zetaPoly_eq_X_pow_card_sdiff`: the number of
+  `m`-step multichains from `s` to `t` is `m ^ #(t \ s)`, and the zeta polynomial is
+  `X ^ #(t \ s)`.
+* `OrderIso.numMultichains_eq_pow_card`: the number of `m`-step multichains in an interval
+  isomorphic to the lattice of subsets of a finite type.
+
 ## References
 
-* R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Examples 3.8.3 and 3.12.2.
+* R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Examples 3.8.3 and 3.12.2,
+  and (3.18).
 * C. Defant, [*EnumerativeCombinatorics*](https://github.com/AxiomMath/EnumerativeCombinatorics),
   commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`,
   `EnumerativeCombinatorics/IncidenceAlgebra/ZetaPolynomial.lean` (`numMultichains_finset`,
-  `zetaPolynomial_finset`), for the multichain count and the zeta polynomial.
+  `zetaPolynomial_finset`), for the multichain count and the zeta polynomial; and
+  `EnumerativeCombinatorics/IncidenceAlgebra/MoebiusComputation.lean` (Apache-2.0), from whose
+  `mu_eq_neg_one_pow_of_orderIso_finset` the theorem `OrderIso.mu_eq_neg_one_pow_card` is adapted.
 -/
 
 public section
@@ -100,6 +115,17 @@ theorem zetaPoly_eq_X_pow_card_sdiff (h : s ⊆ t) : zetaPoly s t = X ^ #(t \ s)
   simp [eval_natCast_zetaPoly_eq_numMultichains, numMultichains_eq_pow_card_sdiff h]
 
 end Finset
+
+/-- *The Möbius function of a boolean interval*: if the interval `[a, b]` is isomorphic to the
+lattice of subsets of a type `β` with `k` elements, then `μ(a, b) = (-1) ^ k`. -/
+theorem OrderIso.mu_eq_neg_one_pow_card {𝕜 α β : Type*} [Ring 𝕜] [PartialOrder α]
+    [LocallyFiniteOrder α] [DecidableEq α] [Fintype β] {a b : α} (e : Set.Icc a b ≃o Finset β) :
+    mu 𝕜 a b = (-1) ^ Fintype.card β := by
+  classical
+  let e' : Finset β ≃o Set.Icc (⊥ : Finset β) ⊤ :=
+    OrderIso.Set.univ.symm.trans (Set.orderIsoOfEq _ _ Set.Icc_bot_top.symm)
+  rw [(e.trans e').mu_eq_mu_of_Icc, Finset.mu_eq_neg_one_pow_card_sdiff bot_le, bot_eq_empty,
+    sdiff_empty, top_eq_univ, card_univ]
 
 /-- If the interval `[a, b]` of a preorder is isomorphic to the lattice of subsets of a finite type
 `α`, then the number of `m`-step multichains from `a` to `b` is `m ^ #α`. -/
