@@ -180,9 +180,8 @@ variable {Q : Type*} [TopologicalSpace Q] {G : Type*} [NormedAddCommGroup G] [No
 variable (W) in
 /-- **Lifts along the complex span.** Let `ψ x : L x → E (g x)` be injective real linear maps from
 the fibres of a real vector bundle `L` over `Q`, continuous on total spaces, with values in the
-complex lines of a map `g : Q → P(E)`. Then the composite of the projection `P(L) → Q` with `g`
-factors through the complex span: a real line `ℓ` of `L x` goes to the real line `ψ ℓ`, whose span
-is `g x`. -/
+complex lines of a map `g : Q → P(E)`. Then there is a continuous map `t : P(L) → P(E_ℝ)` whose
+composite with the complex span is the projection `P(L) → Q` followed by `g`. -/
 theorem exists_spanComplex_eq_comp_proj
     (g : Q → TotalSpace (ℙ ℂ V) (ProjectiveBundle ℂ F E V))
     (ψ : ∀ x, L x →ₗ[ℝ] E (g x).proj) (hψ : ∀ x, Function.Injective (ψ x))

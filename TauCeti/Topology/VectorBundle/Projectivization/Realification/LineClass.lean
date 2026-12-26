@@ -165,11 +165,9 @@ private theorem exists_injective_trivial_fin_sum_two [CompactSpace B] [T2Space B
   let G := EuclideanSpace ℂ (Fin N ⊕ Fin 2)
   -- Extension by zero from `Fin N` to `Fin N ⊕ Fin 2`.
   let ι : (Fin N → ℂ) →ₗ[ℂ] G := (WithLp.linearEquiv 2 ℂ _).symm.toLinearMap ∘ₗ
-    (LinearEquiv.sumArrowLequivProdArrow (Fin N) (Fin 2) ℂ ℂ).symm.toLinearMap ∘ₗ
-      LinearMap.inl ℂ _ _
+    Function.ExtendByZero.linearMap ℂ ℂ Sum.inl
   have hι : Function.Injective ι := (WithLp.linearEquiv 2 ℂ _).symm.injective.comp
-    ((LinearEquiv.sumArrowLequivProdArrow (Fin N) (Fin 2) ℂ ℂ).symm.injective.comp
-      LinearMap.inl_injective)
+    (Function.extend_injective Sum.inl_injective _)
   let φ (b : B) : E b →ₗ[ℂ] Trivial B G b := ι ∘ₗ (j b).toLinearMap
   refine ⟨φ, fun b ↦ hι.comp (hinj b), (Trivial.isInducing_toProd B G).continuous_iff.2
     ((FiberBundle.continuous_proj F E).prodMk (ι.continuous_of_finiteDimensional.comp hj))⟩
