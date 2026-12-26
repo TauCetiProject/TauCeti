@@ -465,8 +465,8 @@ private theorem duistermaatHeckmanMeasure_restrict_eq_of_isogeny [ConnectedSpace
   have hDH := duistermaatHeckmanMeasure_restrict_eq_of_cover (r := r) h hσ hn' hN hEZ hφ hφs
     (hC.preimage T.continuous) (Z := fun c ↦ Z (T c)) (fun c ↦ hsmul (T c)) (fun c ↦ hi (T c))
     (fun c ↦ hiG (T c)) (fun c hc ↦ (hrange (T c) hc).trans (Set.ext fun x ↦ by
-      rw [mem_preimage, mem_singleton_iff, ← hT, T.injective.eq_iff]
-      rfl)) (fun c ↦ hs (T c)) (fun c ↦ hsurj (T c)) (fun c ↦ hα (T c)) fun c ↦ hασ (T c)
+      simp only [mem_preimage, mem_singleton_iff, ← hT, T.injective.eq_iff]))
+    (fun c ↦ hs (T c)) (fun c ↦ hsurj (T c)) (fun c ↦ hα (T c)) fun c ↦ hασ (T c)
   have key := σ.duistermaatHeckmanMeasure_restrict_image_eq_smul_withDensity_of_comp φ hφ
     h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous.measurable hm _ _ hDH
   rw [image_preimage_eq _ T.surjective] at key
@@ -555,8 +555,7 @@ theorem duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_weightedIntegral 
     (Lie.contMDiff_of_continuous_monoidHom φ φ.continuous).mdifferentiableAt (by simp)
   have hφ : Bijective ((φ : G →* G ⧸ (toPermHom G M).ker).groupLieAlgebraMap I
       𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker)) :=
-    ⟨MonoidHom.injective_groupLieAlgebraMap_of_isotropy_fundamental_eq_bot
-      (φ : G →* G ⧸ (toPermHom G M).ker) hφd hsmul hx,
+    ⟨MonoidHom.injective_groupLieAlgebraMap_of_isotropy_fundamental_eq_bot _ hφd hsmul hx,
       Subgroup.surjective_groupLieAlgebraMap_mk' hK⟩
   have hφs : Surjective φ := QuotientGroup.mk'_surjective _
   obtain ⟨ν, ⟨h', hν⟩, -⟩ :=
@@ -577,8 +576,9 @@ theorem duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_weightedIntegral 
       exact ⟨a, ⟨contMDiff_snd⟩, fun hc' ↦ (hc hc').elim⟩
   choose a ha hia using hact
   let _ := a
+  -- `ξ` lies in the model space `E`, which is `GroupLieAlgebra I G` by definition.
   exact duistermaatHeckmanMeasure_restrict_eq_of_isogeny h' hσ hn hN hEZ hφ hφs
-    (fun x ↦ by rw [← hν x]; rfl) hC
+    (fun x ↦ ContinuousLinearMap.ext fun ξ ↦ (LinearMap.congr_fun (hν x) ξ).symm) hC
     (fun c hc g z ↦ (hi c hc).isEmbedding.injective (by rw [hiG c hc, hia c hc, hsmul])) hi hia
     hrange hs hsurj hα hασ
 

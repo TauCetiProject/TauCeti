@@ -995,8 +995,7 @@ theorem _root_.MonoidHom.isotropy_fundamental_eq_bot_of_surjective_groupLieAlgeb
   · have hη := (φ.groupLieAlgebraMap_mem_isotropy_fundamental_iff hφ hsmul).1 hξ
     rw [hx, LieSubalgebra.mem_bot] at hη
     rw [hη, map_zero]
-  · rw [MonoidHom.groupLieAlgebraMap_apply, mfderiv_zero_of_not_mdifferentiableAt hφ]
-    rfl
+  · rw [φ.groupLieAlgebraMap_eq_zero_of_not_mdifferentiableAt hφ, FunLike.coe_zero, Pi.zero_apply]
 
 end Homomorphism
 
