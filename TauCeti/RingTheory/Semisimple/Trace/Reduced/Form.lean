@@ -42,8 +42,8 @@ factors: on `M₂(ℚ)` the regular trace form is twice the reduced trace form.
 
 ## Main results
 
-* `TauCeti.Algebra.semisimpleReducedTraceForm_eq_reducedTraceForm`: for a central simple algebra it
-  is the form `TauCeti.Algebra.reducedTraceForm`.
+* `TauCeti.Algebra.semisimpleReducedTraceForm_eq_reducedTraceForm`: for a central simple algebra
+  whose degree is nonzero in `F` it is the form `TauCeti.Algebra.reducedTraceForm`.
 * `TauCeti.Algebra.nondegenerate_semisimpleReducedTraceForm`: the reduced trace form of a
   finite-dimensional semisimple algebra in characteristic zero is nondegenerate.
 * `TauCeti.Algebra.semisimpleReducedTraceDiscr_ne_zero`: the reduced trace discriminant of a basis
@@ -96,13 +96,14 @@ theorem semisimpleReducedTraceForm_eq_traceForm (E : Type*) [Field E] [Algebra F
   ext x y
   simp
 
-/-- On a central simple algebra in characteristic zero, the reduced trace form of the underlying
-semisimple algebra is the reduced trace form of the central simple algebra. -/
-theorem semisimpleReducedTraceForm_eq_reducedTraceForm [CharZero F] [Algebra.IsCentral F B]
-    [IsSimpleRing B] [FiniteDimensional F B] :
+/-- On a central simple algebra whose degree is nonzero in `F`, for instance in characteristic zero,
+the reduced trace form of the underlying semisimple algebra is the reduced trace form of the central
+simple algebra. -/
+theorem semisimpleReducedTraceForm_eq_reducedTraceForm [Algebra.IsCentral F B] [IsSimpleRing B]
+    [FiniteDimensional F B] (hdeg : (deg F B : F) ≠ 0) :
     semisimpleReducedTraceForm F B = reducedTraceForm F B := by
   ext x y
-  simp [semisimpleReducedTrace_eq_reducedTrace]
+  simp [semisimpleReducedTrace_eq_reducedTrace_of_ne_zero hdeg]
 
 /-- **The reduced trace form is nondegenerate** on a finite-dimensional semisimple algebra over a
 field of characteristic zero. -/
@@ -126,8 +127,7 @@ noncomputable def semisimpleReducedTraceFormIsometryEquiv [FiniteDimensional F B
     (semisimpleReducedTraceForm F B).IsometryEquiv (semisimpleReducedTraceForm F B') :=
   { e.toLinearEquiv with
     map_app' x y := by
-      change semisimpleReducedTraceForm F B' (e x) (e y) = _
-      simp only [semisimpleReducedTraceForm_apply, ← map_mul, semisimpleReducedTrace_algEquiv] }
+      simp [← map_mul] }
 
 @[simp]
 theorem semisimpleReducedTraceFormIsometryEquiv_toLinearEquiv [FiniteDimensional F B]
@@ -172,10 +172,8 @@ theorem semisimpleReducedTraceDiscr_def (v : ι → B) :
 /-- The reduced trace discriminant of a family in a field extension is its discriminant. -/
 theorem semisimpleReducedTraceDiscr_eq_discr {E : Type*} [Field E] [Algebra F E] (v : ι → E) :
     semisimpleReducedTraceDiscr F v = Algebra.discr F v := by
-  rw [semisimpleReducedTraceDiscr_def, Algebra.discr_def]
-  congr 1
-  ext i j
-  simp [Algebra.traceMatrix_apply]
+  rw [semisimpleReducedTraceDiscr_eq_gramDet, semisimpleReducedTraceForm_eq_traceForm,
+    Algebra.discr_eq_gramDet]
 
 variable {F}
 
