@@ -113,20 +113,15 @@ theorem toSubmodule_finiteSubalgebra (n : ℕ) :
     (finiteSubalgebra n).toSubmodule =
       Submodule.span (ZMod 2)
         {a | ∃ l : List ℕ, (∀ i ∈ l, i < 2 ^ n) ∧ (l.map steenrodSq).prod = a} := by
-  refine le_antisymm (fun a ha ↦ ?_) (Submodule.span_le.2 ?_)
-  · rw [Subalgebra.mem_toSubmodule] at ha
-    induction ha using finiteSubalgebra_induction with
-    | steenrodSq i hi => exact Submodule.subset_span ⟨[i], by simpa, by simp⟩
-    | zero => exact zero_mem _
-    | add a b _ _ ha hb => exact add_mem ha hb
-    | mul a b _ _ ha hb =>
-      have h := Submodule.mul_mem_mul ha hb
-      rw [Submodule.span_mul_span] at h
-      refine Submodule.span_mono ?_ h
-      rintro _ ⟨_, ⟨l, hl, rfl⟩, _, ⟨l', hl', rfl⟩, rfl⟩
-      exact ⟨l ++ l', List.forall_mem_append.2 ⟨hl, hl'⟩, by simp⟩
-  · rintro _ ⟨l, hl, rfl⟩
-    exact Subalgebra.list_prod_mem _
-      (by simpa using fun i hi ↦ steenrodSq_mem_finiteSubalgebra (hl i hi))
+  rw [finiteSubalgebra_def, Algebra.adjoin_eq_span, Submonoid.closure_eq_image_prod]
+  congr 1
+  ext a
+  constructor
+  · rintro ⟨l, hl, rfl⟩
+    obtain ⟨l, rfl⟩ : l ∈ Set.range (List.map fun i : Set.Iio (2 ^ n) ↦ steenrodSq i) := by
+      rwa [Set.range_list_map, ← Set.image_eq_range]
+    exact ⟨l.map (↑), by simp +contextual, by simp⟩
+  · rintro ⟨l, hl, rfl⟩
+    exact ⟨l.map steenrodSq, by simpa using fun i hi ↦ ⟨i, hl i hi, rfl⟩, rfl⟩
 
 end TauCeti.ModTwoSteenrodAlgebra

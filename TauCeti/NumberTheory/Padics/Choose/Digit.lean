@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.MahlerBasis
 
+import Mathlib.Algebra.Ring.Periodic
 import TauCeti.Data.Nat.Choose.Lucas
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Binomial
@@ -146,24 +147,18 @@ theorem TauCeti.Ring.intCast_choose_pow_of_modEq {p : ℕ} [Fact p.Prime] {x : �
 coefficient `binom(x, k)` modulo `p` depends only on the integer `x` modulo `p ^ n`. -/
 theorem TauCeti.Ring.choose_modEq_of_modEq {p : ℕ} [hp : Fact p.Prime] {n k : ℕ} (hk : k < p ^ n)
     {x y : ℤ} (h : x ≡ y [ZMOD (p : ℤ) ^ n]) : Ring.choose x k ≡ Ring.choose y k [ZMOD p] := by
-  have key (r : ℤ) : Ring.choose (r + p ^ n) k ≡ Ring.choose r k [ZMOD p] := by
+  have key : Function.Periodic (fun r : ℤ ↦ ((Ring.choose r k : ℤ) : ZMod p)) (p ^ n) := by
+    intro r
     -- In the Chu–Vandermonde sum all terms but one are divisible by `p`.
-    rw [← Nat.cast_pow, Ring.add_choose_eq _ (.all _ _),
+    rw [ZMod.intCast_eq_intCast_iff, ← Nat.cast_pow, Ring.add_choose_eq _ (.all _ _),
       ← Finset.sum_erase_add _ _ (a := (k, 0)) (by simp), Ring.choose_zero_right, mul_one]
     refine Int.add_modEq_right_iff.2 (Finset.dvd_sum fun ij hij ↦ ?_)
     simp only [Finset.mem_erase, Finset.mem_antidiagonal, ne_eq, Prod.ext_iff] at hij
     rw [Ring.choose_natCast]
     exact (Int.natCast_dvd_natCast.2 (hp.out.dvd_choose_pow (by lia) (by lia))).mul_left _
   obtain ⟨m, hm⟩ := h.dvd
-  obtain rfl : y = x + p ^ n * m := by lia
-  clear h hm
-  induction m using Int.induction_on with
-  | zero => simp
-  | succ m ih =>
-    exact ih.trans (by simpa only [mul_add_one, add_assoc] using (key (x + p ^ n * m)).symm)
-  | pred m ih =>
-    exact ih.trans (by
-      simpa only [add_assoc, ← mul_add_one, sub_add_cancel] using key (x + p ^ n * (-m - 1)))
+  obtain rfl : y = x + m * p ^ n := by lia
+  exact (ZMod.intCast_eq_intCast_iff _ _ _).1 (key.int_mul m x).symm
 
 /-- For `k < p ^ n` and every integer `m`, the binomial coefficient `binom(p ^ n * m - 1, k)` is
 congruent to `binom(-1, k) = (-1) ^ k` modulo `p`. -/
