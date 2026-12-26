@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Contraction
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.TensorProduct.Hom
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -613,7 +614,15 @@ namespace IsBaseChange
 
 variable {R A V W : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
   [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W] [Module A W]
-  [IsScalarTower R A W] [FaithfulSMul R A] {j : V →ₗ[R] W}
+  [IsScalarTower R A W] {j : V →ₗ[R] W}
+
+/-- The dual map of a base change of a finite projective module is a base change.
+This is the scalar-target case of `IsBaseChange.linearMapLeftRight_of_projective`. -/
+theorem dual_of_finite_projective (h : IsBaseChange A j) [Module.Finite R V]
+    [Module.Projective R V] : IsBaseChange A h.toDual :=
+  h.linearMapLeftRight_of_projective (IsBaseChange.linearMap R A)
+
+variable [FaithfulSMul R A]
 
 /-- A nonzero dual element remains nonzero under a faithful extension of scalars. -/
 theorem toDual_ne_zero (h : IsBaseChange A j) (s : Module.Dual R V) (hs : s ≠ 0) :
