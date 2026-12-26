@@ -167,6 +167,8 @@ blocks `Δⱼ u`.
   (`TemperedDistribution.exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le`), in particular the
   truncations `S_{N+1} = ∑_{j ≤ N} Δⱼ`
   (`TemperedDistribution.exists_littlewoodPaleyLowPass_succ_eq_and_norm_le`).
+* `TemperedDistribution.fourierMultiplierCLM_fourierMultiplierCLM_inv_smul_of_support_subset`:
+  a low-pass truncation is absorbed by a multiplier supported where the truncation symbol is `1`.
 * `SchwartzMap.littlewoodPaleyBlock` and `SchwartzMap.littlewoodPaleyLowPass`: the blocks `Δⱼ` and
   truncations `Sⱼ` on Schwartz functions, which extend to the operators on tempered distributions
   (`SchwartzMap.toTemperedDistributionCLM_littlewoodPaleyLowPass`), have spectra in balls
@@ -1028,6 +1030,18 @@ theorem exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le [CompleteSpace F] {p
   rw [φ.coe_lowPassSchwartz, TauCeti.integral_norm_fourierInv_comp_smul (fun ξ ↦ (φ ξ : ℂ))
     (inv_ne_zero hR)] at hgf
   exact ⟨g, by rw [← hg, φ.coe_lowPassSchwartz], hgf⟩
+
+/-- **A low-pass truncation is absorbed by a narrower multiplier.** If the symbol `g`, of temperate
+growth, is supported in the ball of radius `R * φ.rIn`, `R > 0`, on which `φ (R⁻¹ ·)` equals `1`,
+then truncating by `φ (R⁻¹ ·)` before applying the multiplier by `g` changes nothing. -/
+theorem fourierMultiplierCLM_fourierMultiplierCLM_inv_smul_of_support_subset {R : ℝ} (hR : 0 < R)
+    {g : E → ℂ} (hg : g.HasTemperateGrowth)
+    (hsupp : Function.support g ⊆ Metric.closedBall 0 (R * φ.rIn)) (u : 𝓢'(E, F)) :
+    fourierMultiplierCLM F g (fourierMultiplierCLM F (fun ξ ↦ (φ (R⁻¹ • ξ) : ℂ)) u) =
+      fourierMultiplierCLM F g u := by
+  rw [← φ.coe_lowPassSchwartz hR.ne', fourierMultiplierCLM_fourierMultiplierCLM_apply
+      (φ.lowPassSchwartz hR.ne').hasTemperateGrowth hg,
+    mul_comm, φ.mul_lowPassSchwartz_of_support_subset hR hsupp]
 
 /-- **The low-frequency truncations are bounded on `Lᵖ` uniformly in `N`.** For every
 `1 ≤ p ≤ ∞`, every `N` and every `f ∈ Lᵖ`, the truncation `S_{N+1} f = ∑_{j ≤ N} Δⱼ f` is a
