@@ -133,16 +133,12 @@ private theorem lawNorm_le_eLpNorm_sum_val_smul_add [IsProbabilityMeasure ν] [F
 then the coefficient law is concentrated at zero, and every type constant of that length
 vanishes. -/
 private theorem typeAt_eq_zero_of_typeAt_eq_zero {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace 𝕜 X] [Nontrivial X] [IsProbabilityMeasure ν] [Fact (1 ≤ t)] (hr : r ≠ 0)
+    [NormedSpace 𝕜 X] [Nontrivial X] [IsProbabilityMeasure ν] (hr : r ≠ 0)
     (hn : 0 < n) (h : typeAt X ν r r n = 0) : typeAt Y ν t t n = 0 := by
   have hid : eLpNorm id r ν = 0 :=
     le_antisymm ((eLpNorm_le_typeAt (E := X) hr hn).trans h.le) bot_le
-  rw [eLpNorm_eq_zero_iff hr] at hid
-  have hid' : eLpNorm id t ν = 0 := (eLpNorm_eq_zero_iff (one_pos.trans_le Fact.out).ne').2 hid
-  have hle := eLpNorm_sum_comp_smul_le_add (ν := ν) (ι := Fin n) (E := Y) (s := t) (g := id)
-    (h := 0) Fact.out aestronglyMeasurable_id aestronglyMeasurable_zero
   refine le_antisymm (typeAt_le_iff.2 fun y ↦ ?_) bot_le
-  simpa [lawNorm_def, hid'] using hle y
+  simp [lawNorm_eq_zero_of_eLpNorm_eq_zero hr hid]
 
 /-- A finite type constant of positive length on a nonzero space forces a finite moment of the
 coefficient law at the type exponent. -/

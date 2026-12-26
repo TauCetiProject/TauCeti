@@ -121,6 +121,11 @@ def pullbackComplexStructure (J : SmoothAlmostComplexStructure I N) (f : K) :
     Bundle.ContinuousComplexStructure E ((f : X → N) *ᵖ (TangentSpace I)) :=
   (J.toContMDiff ⊤).toContinuousComplexStructure.pullback f
 
+/-- The pulled-back structure is the pullback of the continuous complex structure underlying `J`. -/
+theorem pullbackComplexStructure_def (J : SmoothAlmostComplexStructure I N) (f : K) :
+    J.pullbackComplexStructure f = (J.toContMDiff ⊤).toContinuousComplexStructure.pullback f :=
+  (rfl)
+
 /-- The pulled-back structure at `x` is the structure `J` at `f x`. -/
 @[simp]
 theorem pullbackComplexStructure_apply (J : SmoothAlmostComplexStructure I N) (f : K) (x : X) :

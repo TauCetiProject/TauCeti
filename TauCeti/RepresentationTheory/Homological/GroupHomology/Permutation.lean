@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Augmentation.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Conjugation
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Shapiro
 public import TauCeti.RepresentationTheory.Induction.Permutation
@@ -55,6 +56,9 @@ The maps `r ↦ r • [x]` and `m ↦ [x] ⊗ m` are `TauCeti.stabilizerSingleHo
 * `TauCeti.groupHomology.map_stabilizerSingleHom_comp_map`,
   `TauCeti.groupHomology.map_stabilizerSingleTensorHom_comp_map_whiskerRight`: naturality with
   respect to morphisms of permutation representations, through inclusions of stabilizers.
+* `TauCeti.groupHomology.map_stabilizerSingleTensorHom_comp_map_permutationAugmentationTensor`:
+  followed by the projection `k[X] ⊗ M ⟶ M`, the map of Shapiro's lemma is the map induced by the
+  inclusion of the stabilizer.
 * `TauCeti.groupHomology.map_stabilizerSingleHom_comp_map_of_smul`: the same for a morphism
   sending `[x]` to `[g • y]`, through conjugation by `g⁻¹` from `Stab x` to `Stab y`, and
   `TauCeti.groupHomology.ofMulActionStabilizerEquivIso_inv_comp_map_comp_hom`: the resulting
@@ -145,6 +149,22 @@ theorem map_stabilizerSingleTensorHom_comp_map_whiskerRight {Y : Type u} [MulAct
   simp only [Rep.hom_comp_toLinearMap, resMap_hom_toLinearMap]
   ext m
   simp [hF]
+
+/-- The map `Hₙ(Stab x, M) ⟶ Hₙ(G, k[X] ⊗ M)` of Shapiro's lemma, followed by the map induced by the
+projection `k[X] ⊗ M ⟶ M`, is the map induced by the inclusion of the stabilizer. -/
+@[reassoc]
+theorem map_stabilizerSingleTensorHom_comp_map_permutationAugmentationTensor (x : X)
+    (M : Rep.{u} k G) (n : ℕ) :
+    map (stabilizer G x).subtype (stabilizerSingleTensorHom x M) n ≫
+        map (MonoidHom.id G) (permutationAugmentationTensor X M) n =
+      map (stabilizer G x).subtype (𝟙 (res (stabilizer G x).subtype M)) n := by
+  have h : stabilizerSingleTensorHom x M ≫
+      (resFunctor (stabilizer G x).subtype).map (permutationAugmentationTensor X M) = 𝟙 _ := by
+    ext m
+    simp
+  rw [← map_comp]
+  -- restriction along the identity of `G` is the identity by definition, see `Rep.resMap_id`
+  exact map_congr rfl congr(($h).hom.toLinearMap) n
 
 /-- The unit `k ⟶ Res Ind k` of induction from the stabilizer of `x`, followed by
 `TauCeti.indTrivialIsoOfIsPretransitive`, is `r ↦ r • [x]`. -/
@@ -251,7 +271,7 @@ theorem map_stabilizerSingleHom_comp_map {Y : Type u} [MulAction G Y]
   have hi : conjCoresHom (stabilizer G y) (stabilizer G x).subtype 1 h' = Subgroup.inclusion h :=
     MonoidHom.ext fun s ↦ Subtype.ext (by simp)
   rw [map_stabilizerSingleHom_comp_map_of_smul F 1 (by rw [hF, one_smul]) h']
-  exact congrArg (· ≫ _) (map_congr hi (by ext; simp) n)
+  exact congrArg (· ≫ _) (map_trivial_congr k hi n)
 
 /-- **Naturality of Shapiro's lemma with named stabilizers.** Let `F : k[X] ⟶ k[Y]` be a morphism
 of permutation representations sending `[x]` to `[g • y]`, let `e : Stab x ≃* H` and
@@ -278,7 +298,7 @@ theorem ofMulActionStabilizerEquivIso_inv_comp_map_comp_hom [IsPretransitive G X
     ofMulActionStabilizerEquivIso_inv, Category.assoc,
     map_stabilizerSingleHom_comp_map_of_smul F g hF h, map_trivial_comp_map_assoc,
     map_trivial_comp_map_assoc]
-  exact congrArg (· ≫ _) (map_congr hc (by ext; simp) n)
+  exact congrArg (· ≫ _) (map_trivial_congr k hc n)
 
 end groupHomology
 
