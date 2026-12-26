@@ -81,21 +81,10 @@ theorem union (h₁ : IsArcSubdivision 𝒯₁ B₁ F) (h₂ : IsArcSubdivision 
     · exact (inter_subset_inter (h₁.subset hτ) (h₂.subset hτ')).trans h
     · exact (inter_comm τ' τ ▸ inter_subset_inter (h₁.subset hτ) (h₂.subset hτ')).trans h
 
-/-- A piece of a subdivision contains only points of `F` that are limits of the other pieces. -/
-theorem closure_sdiff_inter_subset [T2Space X] (h : IsArcSubdivision 𝒯 B F) (hτ : τ ∈ 𝒯) :
-    closure (B \ τ) ∩ τ ⊆ F := by
-  have hcl : IsClosed (⋃₀ (𝒯 \ {τ})) := by
-    rw [sUnion_eq_biUnion]
-    refine (h.finite.subset sdiff_subset).isClosed_biUnion fun ρ hρ ↦ ?_
-    obtain ⟨x, y, hxy, -⟩ := h.exists_isArcBetween ρ hρ.1
-    exact hxy.isClosed
-  have hsub : B \ τ ⊆ ⋃₀ (𝒯 \ {τ}) := by
-    rintro z ⟨hz, hzτ⟩
-    obtain ⟨ρ, hρ, hzρ⟩ := h.sUnion_eq.symm ▸ hz
-    exact ⟨ρ, ⟨hρ, fun hρτ ↦ hzτ (hρτ ▸ hzρ)⟩, hzρ⟩
-  rintro z ⟨hz, hzτ⟩
-  obtain ⟨ρ, hρ, hzρ⟩ := closure_minimal hsub hcl hz
-  exact h.pairwise_inter_subset hρ.1 hτ hρ.2 ⟨hzρ, hzτ⟩
+/-- A piece of a subdivision in a Hausdorff space is closed. -/
+theorem isClosed [T2Space X] (h : IsArcSubdivision 𝒯 B F) (hτ : τ ∈ 𝒯) : IsClosed τ := by
+  obtain ⟨_, _, hτ, -⟩ := h.exists_isArcBetween τ hτ
+  exact hτ.isClosed
 
 end IsArcSubdivision
 
@@ -185,10 +174,26 @@ theorem union (hS : HasFiniteBoundaryIn S G) (hT : HasFiniteBoundaryIn T G) :
 
 end HasFiniteBoundaryIn
 
+/-- In a finite family of closed sets with finite pairwise intersections, every member has finite
+boundary in the union of the family. -/
+theorem hasFiniteBoundaryIn_sUnion {𝒜 : Set (Set X)} (h𝒜 : 𝒜.Finite)
+    (hcl : ∀ A ∈ 𝒜, IsClosed A) (hpw : 𝒜.Pairwise fun A B ↦ (A ∩ B).Finite) (hS : S ∈ 𝒜) :
+    HasFiniteBoundaryIn S (⋃₀ 𝒜) := by
+  refine ⟨subset_sUnion_of_mem hS, ((h𝒜.sdiff (t := {S})).biUnion
+    (t := fun A ↦ A ∩ S) fun A hA ↦ hpw hA.1 hS hA.2).subset ?_⟩
+  have hclosed : IsClosed (⋃ A ∈ 𝒜 \ {S}, A) := h𝒜.sdiff.isClosed_biUnion fun A hA ↦ hcl A hA.1
+  have hsub : ⋃₀ 𝒜 \ S ⊆ ⋃ A ∈ 𝒜 \ {S}, A := by
+    rintro z ⟨⟨A, hA, hzA⟩, hzS⟩
+    exact mem_iUnion₂.2 ⟨A, ⟨hA, fun h ↦ hzS (h ▸ hzA)⟩, hzA⟩
+  rintro z ⟨hz, hzS⟩
+  obtain ⟨A, hA, hzA⟩ := mem_iUnion₂.1 (closure_minimal hsub hclosed hz)
+  exact mem_iUnion₂.2 ⟨A, hA, hzA, hzS⟩
+
 /-- A piece of a subdivision at a finite set of points has finite boundary in the whole set. -/
 theorem IsArcSubdivision.hasFiniteBoundaryIn [T2Space X] (h : IsArcSubdivision 𝒯 B F)
     (hF : F.Finite) (hτ : τ ∈ 𝒯) : HasFiniteBoundaryIn τ B :=
-  ⟨h.subset hτ, hF.subset (h.closure_sdiff_inter_subset hτ)⟩
+  h.sUnion_eq ▸ hasFiniteBoundaryIn_sUnion h.finite (fun _ ↦ h.isClosed)
+    (fun _ hρ _ hρ' hne ↦ hF.subset (h.pairwise_inter_subset hρ hρ' hne)) hτ
 
 /-- Let `S ∪ σ` be the union of two sets `J₁` and `J₂` that meet only in `σ ⊆ J₁`, where `S` and
 `J₂` are closed. If `S ∩ σ` is finite, then `J₁` has finite boundary in the union. -/
@@ -209,10 +214,7 @@ theorem IsArcSubdivision.subset_of_mem_of_mem [T2Space X] {τ' : Set X}
     (h : IsArcSubdivision 𝒯 B F) (hB : closure (G \ B) ∩ B ⊆ F) (hτ : IsArcBetween x y τ)
     (hτF : τ ∩ F ⊆ {x, y}) (hxy : {x, y} ⊆ F) (hτG : τ ⊆ G) (hτ' : τ' ∈ 𝒯) {z : X} (hz : z ∈ τ)
     (hz' : z ∈ τ') (hzF : z ∉ F) : τ ⊆ τ' := by
-  have hclosed : ∀ ρ ∈ 𝒯, IsClosed ρ := fun ρ hρ ↦ by
-    obtain ⟨_, _, hρ, -⟩ := h.exists_isArcBetween ρ hρ
-    exact hρ.isClosed
-  suffices hsub : τ \ {x, y} ⊆ τ' from hτ.closure_sdiff ▸ closure_minimal hsub (hclosed τ' hτ')
+  suffices hsub : τ \ {x, y} ⊆ τ' from hτ.closure_sdiff ▸ closure_minimal hsub (h.isClosed hτ')
   -- The rest of the set `G` lies in a closed set that meets `τ'` only in `F`.
   intro w hw
   by_contra hwτ'
@@ -225,27 +227,12 @@ theorem IsArcSubdivision.subset_of_mem_of_mem [T2Space X] {τ' : Set X}
       · exact Or.inr (Or.inr ⟨ρ, ⟨hρ, hρτ'⟩, hvρ⟩)
     · exact Or.inr (Or.inl (subset_closure ⟨hτG hv.1, hvB⟩))
   obtain ⟨v, hv, hvτ', hv'⟩ := isPreconnected_closed_iff.1 hτ.isConnected_sdiff.isPreconnected
-    _ _ (hclosed τ' hτ')
-    (isClosed_closure.union (h.finite.sdiff.isClosed_sUnion fun ρ hρ ↦ hclosed ρ hρ.1)) hcover
+    _ _ (h.isClosed hτ')
+    (isClosed_closure.union (h.finite.sdiff.isClosed_sUnion fun ρ hρ ↦ h.isClosed hρ.1)) hcover
     ⟨z, ⟨hz, fun h ↦ hzF (hxy h)⟩, hz'⟩ ⟨w, hw, (hcover hw).resolve_left hwτ'⟩
   refine hv.2 (hτF ⟨hv.1, ?_⟩)
   rcases hv' with hv' | ⟨ρ, hρ, hvρ⟩
   · exact hB ⟨hv', h.subset hτ' hvτ'⟩
   · exact h.pairwise_inter_subset hρ.1 hτ' hρ.2 ⟨hvρ, hvτ'⟩
-
-/-- In a finite family of closed sets with finite pairwise intersections, every member has finite
-boundary in the union of the family. -/
-theorem hasFiniteBoundaryIn_sUnion {𝒜 : Set (Set X)} (h𝒜 : 𝒜.Finite)
-    (hcl : ∀ A ∈ 𝒜, IsClosed A) (hpw : 𝒜.Pairwise fun A B ↦ (A ∩ B).Finite) (hS : S ∈ 𝒜) :
-    HasFiniteBoundaryIn S (⋃₀ 𝒜) := by
-  refine ⟨subset_sUnion_of_mem hS, ((h𝒜.sdiff (t := {S})).biUnion
-    (t := fun A ↦ A ∩ S) fun A hA ↦ hpw hA.1 hS hA.2).subset ?_⟩
-  have hclosed : IsClosed (⋃ A ∈ 𝒜 \ {S}, A) := h𝒜.sdiff.isClosed_biUnion fun A hA ↦ hcl A hA.1
-  have hsub : ⋃₀ 𝒜 \ S ⊆ ⋃ A ∈ 𝒜 \ {S}, A := by
-    rintro z ⟨⟨A, hA, hzA⟩, hzS⟩
-    exact mem_iUnion₂.2 ⟨A, ⟨hA, fun h ↦ hzS (h ▸ hzA)⟩, hzA⟩
-  rintro z ⟨hz, hzS⟩
-  obtain ⟨A, hA, hzA⟩ := mem_iUnion₂.1 (closure_minimal hsub hclosed hz)
-  exact mem_iUnion₂.2 ⟨A, hA, hzA, hzS⟩
 
 end TauCeti

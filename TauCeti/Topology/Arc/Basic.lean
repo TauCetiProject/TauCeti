@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Path
 public import TauCeti.Topology.JordanCurve.Basic
+import Mathlib.Topology.Separation.Connected
 import Mathlib.Topology.Subpath
 import TauCeti.Topology.JordanCurve.Path
 import TauCeti.Topology.Path.Arc
@@ -108,12 +109,9 @@ theorem isConnected (h : IsArcBetween x y σ) : IsConnected σ := by
   obtain ⟨γ, -, rfl⟩ := h
   exact isConnected_range γ.continuous
 
-/-- An arc in a Hausdorff space has infinitely many points. -/
-theorem infinite [T2Space X] (h : IsArcBetween x y σ) : σ.Infinite := fun hfin ↦ by
-  -- A finite arc without its endpoints would be closed, hence equal to its closure, the arc.
-  have hx := h.closure_sdiff.symm ▸ h.left_mem
-  rw [(hfin.sdiff (t := {x, y})).isClosed.closure_eq] at hx
-  exact hx.2 (Or.inl rfl)
+/-- An arc in a T1 space has infinitely many points. -/
+theorem infinite [T1Space X] (h : IsArcBetween x y σ) : σ.Infinite :=
+  h.isConnected.isPreconnected.infinite_of_nontrivial ⟨x, h.left_mem, y, h.right_mem, h.ne⟩
 
 /-- A map that is continuous and injective on an arc carries it to an arc. -/
 theorem image (h : IsArcBetween x y σ) {f : X → Y} (hf : ContinuousOn f σ) (hfi : InjOn f σ) :

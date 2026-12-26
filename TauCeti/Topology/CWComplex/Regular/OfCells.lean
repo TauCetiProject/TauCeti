@@ -89,27 +89,19 @@ theorem sdiff_nonempty (h : IsClosedCell n K B) : (K \ B).Nonempty := by
 theorem subset_of_sdiff_subset (h : IsClosedCell n K B) {T : Set X} (hT : IsClosed T)
     (hsub : K \ B ⊆ T) : K ⊆ T := by
   obtain ⟨f, hfc, hf, rfl, rfl⟩ := h
-  rintro _ ⟨v, rfl⟩
-  -- The points `s • v` with `0 ≤ s < 1` belong to the open cell and converge to `v`.
-  have hmem : ∀ s ∈ Icc (0 : ℝ) 1, s • v.val ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 := by
-    intro s hs
-    rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg hs.1]
-    exact (mul_le_of_le_one_left (norm_nonneg _) hs.2).trans (mem_closedBall_zero_iff.1 v.property)
-  let g : Icc (0 : ℝ) 1 → X := fun s ↦ f ⟨s.val • v.val, hmem s s.property⟩
-  have hg : Continuous g := hfc.comp (by fun_prop)
-  have h1 : g ⟨1, right_mem_Icc.2 zero_le_one⟩ = f v :=
-    congrArg f (Subtype.ext (one_smul ℝ v.val))
-  rw [← h1]
-  have hd : Dense {s : Icc (0 : ℝ) 1 | s < 1} := by
-    have : closure (Iio (1 : Icc (0 : ℝ) 1)) = Iic 1 :=
-      closure_Iio' ⟨0, zero_lt_one⟩
-    exact dense_iff_closure_eq.2 (this.trans (eq_univ_of_forall fun s ↦ s.property.2))
-  refine hd.induction (P := fun s ↦ g s ∈ T) (fun s (hs : s < 1) ↦ hsub ⟨mem_range_self _, ?_⟩)
-    (hT.preimage hg) _
-  rw [hf.mem_set_image]
-  refine ne_of_lt ?_
-  rw [norm_smul, Real.norm_of_nonneg s.property.1]
-  exact (mul_le_of_le_one_right s.property.1 (mem_closedBall_zero_iff.1 v.property)).trans_lt hs
+  -- The open unit ball is dense in the closed one.
+  have hd : closure {v : closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 | ‖v.val‖ < 1} = univ := by
+    refine eq_univ_of_forall fun v ↦ closure_subtype.2 ?_
+    have himg : Subtype.val '' {v : closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 | ‖v.val‖ < 1} =
+        ball 0 1 := by
+      ext w
+      simpa using le_of_lt
+    rw [himg, closure_ball 0 one_ne_zero]
+    exact v.property
+  rw [← image_univ, ← hd]
+  refine (image_closure_subset_closure_image hfc).trans (closure_minimal ?_ hT)
+  rintro _ ⟨v, hv, rfl⟩
+  exact hsub ⟨mem_range_self v, fun hv' ↦ hv.ne (hf.mem_set_image.1 hv')⟩
 
 end IsClosedCell
 

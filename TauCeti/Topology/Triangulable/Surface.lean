@@ -166,7 +166,7 @@ private theorem IsDiscSubdivision.pairwise_disjoint_cells {𝓕 E : Set (Set X)}
   intro K B
   have hint : ∀ A ∈ 𝓕, ∀ x ∈ A \ frontier A, x ∉ discGrid 𝓕 := fun A hA x hx ↦
     disjoint_left.1 (h.disjoint_interior_discGrid hA)
-      ((h.isTameDisc A hA).mem_interior_of_notMem_frontier hx.1 hx.2)
+      ((mem_interior_iff_notMem_frontier hx.1).2 hx.2)
   -- The three cases of cells of different dimensions.
   have h01 : ∀ (v : V) (τ : E), Disjoint ({v.val} \ ∅ : Set X) (τ.val \ (τ.val ∩ V)) := by
     refine fun v τ ↦ disjoint_left.2 ?_
@@ -195,8 +195,8 @@ private theorem IsDiscSubdivision.pairwise_disjoint_cells {𝓕 E : Set (Set X)}
   · refine disjoint_left.2 fun x hx hx' ↦ ?_
     have hAA' : A.val ≠ A'.val := fun h ↦ hne (congrArg (Sum.inr ∘ Sum.inr) (Subtype.ext h))
     exact disjoint_left.1 (h.pairwise_disjoint_interior A.property A'.property hAA')
-      ((h.isTameDisc A A.property).mem_interior_of_notMem_frontier hx.1 hx.2)
-      ((h.isTameDisc A' A'.property).mem_interior_of_notMem_frontier hx'.1 hx'.2)
+      ((mem_interior_iff_notMem_frontier hx.1).2 hx.2)
+      ((mem_interior_iff_notMem_frontier hx'.1).2 hx'.2)
 
 /-- **From discs to cells.** Let `X` be the union of finitely many tame discs with disjoint
 interiors, such that the frontiers of the discs have finite boundary in a set `G` in the sense of

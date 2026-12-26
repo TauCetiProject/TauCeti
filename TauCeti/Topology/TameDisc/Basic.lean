@@ -105,12 +105,6 @@ theorem isJordanCurve_frontier [T2Space X] (hD : IsTameDisc D) : IsJordanCurve (
   rw [he.frontier_image_closedBall]
   exact (isJordanCurve_sphere 0 one_pos).image he.continuous.continuousOn he.injective.injOn
 
-/-- A point of a tame disc outside its frontier is an interior point. -/
-theorem mem_interior_of_notMem_frontier [T2Space X] (hD : IsTameDisc D) {x : X} (hx : x ∈ D)
-    (hxD : x ∉ frontier D) : x ∈ interior D := by
-  by_contra h
-  exact hxD (hD.isClosed.frontier_eq ▸ ⟨hx, h⟩)
-
 end IsTameDisc
 
 /-- **A Jordan curve in a chart bounds a tame disc**, by the Schoenflies theorem: for an open

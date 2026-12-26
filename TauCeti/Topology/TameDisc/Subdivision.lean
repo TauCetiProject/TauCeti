@@ -126,11 +126,12 @@ theorem not_subset_discGrid (h : IsDiscSubdivision 𝓕 D) (hA : A ∈ 𝓕) : �
 theorem discGrid_subset (h : IsDiscSubdivision 𝓕 D) : discGrid 𝓕 ⊆ D :=
   iUnion₂_subset fun A hA ↦ (h.isTameDisc A hA).frontier_subset.trans (h.subset hA)
 
+omit [T2Space X] in
 /-- A point of `D` outside the grid lies in the interior of a member of the subdivision. -/
 theorem exists_mem_interior (h : IsDiscSubdivision 𝓕 D) (hx : x ∈ D) (hxg : x ∉ discGrid 𝓕) :
     ∃ A ∈ 𝓕, x ∈ interior A := by
   obtain ⟨A, hA, hxA⟩ := h.sUnion_eq.symm ▸ hx
-  exact ⟨A, hA, (h.isTameDisc A hA).mem_interior_of_notMem_frontier hxA
+  exact ⟨A, hA, (mem_interior_iff_notMem_frontier hxA).2
     fun hxf ↦ hxg (frontier_subset_discGrid hA hxf)⟩
 
 /-- The grid of a subdivision of `D` contains the frontier of `D`. -/
@@ -170,7 +171,7 @@ theorem exists_sdiff_subset_interior (h : IsDiscSubdivision 𝓕 D) (hσ : IsArc
     obtain ⟨hxσ, hxg⟩ := hσg.symm.subset hx
     by_contra hxA
     exact disjoint_left.1 (h.disjoint_interior_discGrid hA)
-      (hAt.mem_interior_of_notMem_frontier (hσA hxσ) hxA) hxg
+      ((mem_interior_iff_notMem_frontier (hσA hxσ)).2 hxA) hxg
   exact ⟨A, hA, hint, hend⟩
 
 /-- **Refining a subdivision along an arc.** If an arc `σ` in `D` meets the grid of a subdivision of

@@ -116,7 +116,7 @@ theorem HasFiniteCrossings.exists_isTameDisc (h : HasFiniteCrossings G) (hG : Is
   obtain ⟨hD, hDf⟩ := isTameDisc_image_filledHull he hC
   refine ⟨_, hD, ?_, ?_⟩
   · rintro _ ⟨z, hz, rfl⟩
-    refine hD.mem_interior_of_notMem_frontier (mem_image_of_mem e (hball hz).1) ?_
+    refine (mem_interior_iff_notMem_frontier (mem_image_of_mem e (hball hz).1)).2 ?_
     rw [hDf, he.injective.mem_set_image]
     exact (hball hz).2
   · rw [hDf, ← image_inter_preimage]

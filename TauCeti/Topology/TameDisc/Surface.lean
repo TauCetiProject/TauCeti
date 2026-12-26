@@ -94,7 +94,7 @@ private theorem exists_isDiscSubdivision_of_crosscuts (h𝓓 : 𝓓.Finite)
     · exact hB₂ _ ⟨D', ⟨hD', h⟩, rfl⟩
     · rintro x ⟨hx, hxD⟩
       refine h₂.frontier_subset (by_contra fun hxf ↦ h ⟨x, hx, ?_⟩)
-      exact (htame D hD).mem_interior_of_notMem_frontier hxD hxf
+      exact (mem_interior_iff_notMem_frontier hxD).2 hxf
   · rintro _ ⟨D', hD', rfl⟩
     exact hG𝓓 D' hD'.1
   · rintro _ rfl
