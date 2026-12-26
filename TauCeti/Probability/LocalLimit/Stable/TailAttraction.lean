@@ -11,9 +11,9 @@ public import TauCeti.Probability.Distributions.Stable.Tails
 public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 public import TauCeti.Data.Real.Truncation
-import TauCeti.MeasureTheory.Integral.Gamma
 import TauCeti.Probability.Distributions.Stable.Classification
 import TauCeti.Probability.Distributions.Stable.TailAttraction
+import TauCeti.Probability.LocalLimit.CharFun
 import TauCeti.Probability.LocalLimit.Norming
 import TauCeti.Probability.LocalLimit.Stable.CharFun
 import TauCeti.Topology.Algebra.Order.Field
@@ -39,15 +39,18 @@ At index one the drift is explicit. If `x P(X 0 > x) → s (1 + β) / π`,
 `β ≠ 0`, the centering cannot be linear in `n`: the truncated mean `E[X 0; |X 0| ≤ n]` is asymptotic
 to `(2 / π) β s log n`, so `b n` is asymptotic to `(2 / π) β s n log n`.
 
+For `α ≠ 1`, and for symmetric laws of any index, explicit centering constants are given in
+`TauCeti.Probability.LocalLimit.Stable.PowerTail`.
+
 ## Proof
 
 This is the general lattice theorem
 `ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendstoInDistribution` with
 `a n = n ^ (1 / α)`. The convergence in distribution is
-`ProbabilityTheory.iIndepFun.tendstoInDistribution_stableMeasure_of_tendsto_tails`. The bound
-for the characteristic functions on `|t| ≤ δ a n` is `1` for `|t| ≤ 1`, and
-`exp (-c' |t| ^ (α / 2))` beyond, by
-`ProbabilityTheory.iIndepFun.exists_norm_charFun_pow_le_exp`.
+`ProbabilityTheory.iIndepFun.tendstoInDistribution_stableMeasure_of_tendsto_tails`. The integrable
+bound for the characteristic functions on `|t| ≤ π a n / d` is given by
+`ProbabilityTheory.iIndepFun.exists_integrable_norm_charFun_pow_le`: the characteristic function of
+a law of maximal span `d` has modulus less than one at every `u` with `0 < |u| ≤ π / d`.
 
 ## Main results
 
@@ -118,28 +121,21 @@ theorem iIndepFun.localLimit_lattice_of_tendsto_tails
     (hident i).comp hcast
   have hconv := hindep'.tendstoInDistribution_stableMeasure_of_tendsto_tails hident' hα hs.ne'
     hright hleft hb
-  obtain ⟨δ, hδ, c', hc', hbound⟩ := hindep'.exists_norm_charFun_pow_le_exp hident'
-    (isStableLawWithIndex_stableMeasure hα' hβ hs m) hconv one_half_lt_one
-  have hρ : 0 < 1 / 2 * α := mul_pos one_half_pos hα.1
+  have hX0 := (hident 0).aemeasurable_fst
+  have := (Measure.isProbabilityMeasure_map_iff hX0).2 inferInstance
+  have hd : (0 : ℝ) < d := Nat.cast_pos.2 hspan.pos
+  have hφ : ∀ u ≠ 0, |u| ≤ π / d → ‖charFun (P.map fun ω ↦ (X 0 ω : ℝ)) u‖ < 1 := by
+    intro u hu0 hu
+    have h := hspan.norm_charFun_lt_one_of_abs_lt hu0
+      (hu.trans_lt (by gcongr; linarith [pi_pos]))
+    rwa [AEMeasurable.map_map_of_aemeasurable hcast.aemeasurable hX0] at h
+  obtain ⟨G, hG, hdom⟩ := hindep'.exists_integrable_norm_charFun_pow_le hident'
+    (isStableLawWithIndex_stableMeasure hα' hβ hs m).isStableLaw hconv hφ
   simp only [stablePDFReal_def]
   refine hindep.localLimit_lattice_of_tendstoInDistribution hident hspan
-    ((tendsto_rpow_atTop (inv_pos.2 hα.1)).comp tendsto_natCast_atTop_atTop) hconv hδ
-    (G := fun t ↦ (Icc (-1) 1).indicator (fun _ ↦ 1) t +
-      Real.exp (-(c' * |t| ^ (1 / 2 * α)))) ?_ ?_
-  · refine ((integrable_indicator_iff measurableSet_Icc).2
-      continuousOn_const.integrableOn_Icc).add ?_
-    have hexp := (integrable_abs_rpow_mul_exp_neg_mul_abs_rpow_iff (q := 0) hρ).2
-      ⟨by norm_num, hc'⟩
-    simpa only [rpow_zero, one_mul, neg_mul] using hexp
-  · filter_upwards [hbound] with n hn t ht
-    by_cases ht1 : t ∈ Icc (-1) 1
-    · have hφ := pow_le_one₀ (n := n) (norm_nonneg _)
-        (norm_charFun_le_one (μ := P.map fun ω ↦ (X 0 ω : ℝ)) (t / (n : ℝ) ^ α⁻¹))
-      rw [indicator_of_mem ht1]
-      exact hφ.trans (le_add_of_nonneg_right (Real.exp_nonneg _))
-    · rw [indicator_of_notMem ht1, zero_add]
-      exact hn t (not_le.1 fun h ↦ ht1 (abs_le.1 h)).le
-        (by rwa [abs_of_nonneg (by positivity : 0 ≤ (n : ℝ) ^ α⁻¹)])
+    ((tendsto_rpow_atTop (inv_pos.2 hα.1)).comp tendsto_natCast_atTop_atTop) hconv
+    (div_pos pi_pos hd) hG (hdom.mono fun n hn t ht ↦ hn t ?_)
+  rwa [abs_of_nonneg (by positivity : 0 ≤ (n : ℝ) ^ α⁻¹)]
 
 /-- **The lattice local limit theorem for power tails of index one.** Let `X 0, X 1, …` be
 independent identically distributed integer random variables whose law has maximal span `d` on
