@@ -8,8 +8,6 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Perfect.Antitwins
 public import TauCeti.Combinatorics.SimpleGraph.Perfect.StarCutset
 
-import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
-
 /-!
 # Homogeneous pairs
 
@@ -18,6 +16,9 @@ each set uniformly. Chvátal and Sbihi require enough vertices on either side of
 partition into the pair and its exterior. In the proper pairs used in the decomposition
 of Berge graphs, each vertex inside the pair has mixed adjacency to the opposite part,
 and all four outside adjacency patterns occur.
+
+`SimpleGraph.isProperHomogeneousPair_iff` spells out the four patterns in terms of
+completeness and anticompleteness. Both parts of a proper pair are nontrivial.
 
 Both notions are invariant under complementation and exchange of the parts. We show
 that a proper pair is homogeneous in the sense of Chvátal and Sbihi, and derive the
@@ -122,6 +123,10 @@ theorem symm (h : G.IsProperHomogeneousPair A B) : G.IsProperHomogeneousPair B A
     obtain ⟨v, hv, hl, hr⟩ := h.exists_vertex q p
     exact ⟨v, by rwa [Set.union_comm], hr, hl⟩
 
+/-- The first part of a proper homogeneous pair has at least two vertices. -/
+theorem nontrivial_left (h : G.IsProperHomogeneousPair A B) : A.Nontrivial :=
+  h.symm.nontrivial_right
+
 /-- The four outside adjacency patterns require four distinct vertices. -/
 theorem four_le_encard_compl_union (h : G.IsProperHomogeneousPair A B) :
     4 ≤ (A ∪ B)ᶜ.encard := by
@@ -171,6 +176,49 @@ theorem compl (h : G.IsProperHomogeneousPair A B) : Gᶜ.IsProperHomogeneousPair
 
 end IsProperHomogeneousPair
 
+/-- Characterize a proper homogeneous pair by completeness and anticompleteness
+to each part, with a separate outside witness for each of the four patterns. -/
+theorem isProperHomogeneousPair_iff :
+    G.IsProperHomogeneousPair A B ↔
+      Disjoint A B ∧ A.Nonempty ∧ B.Nonempty ∧
+      (∀ a ∈ A, ∃ b ∈ B, ∃ c ∈ B, G.Adj a b ∧ ¬G.Adj a c) ∧
+      (∀ b ∈ B, ∃ a ∈ A, ∃ c ∈ A, G.Adj b a ∧ ¬G.Adj b c) ∧
+      (∀ v ∉ A ∪ B, ((∀ a ∈ A, G.Adj v a) ∨ ∀ a ∈ A, ¬G.Adj v a) ∧
+        ((∀ b ∈ B, G.Adj v b) ∨ ∀ b ∈ B, ¬G.Adj v b)) ∧
+      (∃ v ∉ A ∪ B, (∀ a ∈ A, G.Adj v a) ∧ ∀ b ∈ B, G.Adj v b) ∧
+      (∃ v ∉ A ∪ B, (∀ a ∈ A, G.Adj v a) ∧ ∀ b ∈ B, ¬G.Adj v b) ∧
+      (∃ v ∉ A ∪ B, (∀ a ∈ A, ¬G.Adj v a) ∧ ∀ b ∈ B, G.Adj v b) ∧
+      (∃ v ∉ A ∪ B, (∀ a ∈ A, ¬G.Adj v a) ∧ ∀ b ∈ B, ¬G.Adj v b) := by
+  have uniform (v : V) (S : Set V) :
+      (∀ a ∈ S, ∀ b ∈ S, G.Adj v a ↔ G.Adj v b) ↔
+        (∀ a ∈ S, G.Adj v a) ∨ ∀ a ∈ S, ¬G.Adj v a := by
+    constructor
+    · intro h
+      by_cases ha : ∃ a ∈ S, G.Adj v a
+      · obtain ⟨a, ha, hva⟩ := ha
+        exact .inl fun b hb ↦ (h a ha b hb).mp hva
+      · exact .inr fun a ha' hva ↦ ha ⟨a, ha', hva⟩
+    · rintro (h | h) a ha b hb <;> simp [h a ha, h b hb]
+  constructor
+  · intro h
+    refine ⟨h.disjoint, h.nonempty, h.nontrivial_right.nonempty, h.mixed_left, h.mixed_right,
+      fun v hv ↦ ⟨(uniform v A).mp (h.left v hv), (uniform v B).mp (h.right v hv)⟩,
+      ?_, ?_, ?_, ?_⟩
+    · simpa using h.exists_vertex True True
+    · simpa using h.exists_vertex True False
+    · simpa using h.exists_vertex False True
+    · simpa using h.exists_vertex False False
+  · rintro ⟨hd, ha, -, hl, hr, hu, htt, htf, hft, hff⟩
+    refine ⟨hd, ha, hl, hr, fun v hv ↦ (uniform v A).mpr (hu v hv).1,
+      fun v hv ↦ (uniform v B).mpr (hu v hv).2, ?_⟩
+    intro p q
+    rcases Classical.propComplete p with rfl | rfl <;>
+      rcases Classical.propComplete q with rfl | rfl
+    · simpa using htt
+    · simpa using htf
+    · simpa using hft
+    · simpa using hff
+
 @[simp]
 theorem isProperHomogeneousPair_compl :
     Gᶜ.IsProperHomogeneousPair A B ↔ G.IsProperHomogeneousPair A B :=
@@ -208,22 +256,10 @@ private theorem adj_of_outside_imp (h : G.IsHomogeneousPair A B) (hG : G.IsMinim
     ∀ v ∉ A ∪ B, G.Adj v b := by
   intro v hv
   by_contra hvb
-  let S := insert b {x | x ∉ A ∪ B ∧ G.Adj x b}
-  have hstar : ∀ x ∈ S, x ≠ b → G.Adj b x := by
-    rintro x (rfl | ⟨-, hx⟩) hne
-    exacts [(hne rfl).elim, hx.symm]
-  refine hG.not_isStarCutset S (isStarCutset_def.mpr
-    ⟨⟨b, Set.mem_insert b _, hstar⟩, fun hp ↦ ?_⟩)
-  have haS : a ∈ Sᶜ := by
-    rintro (e | ⟨hn, -⟩)
-    exacts [h.disjoint.ne_of_mem ha hb e, hn (.inl ha)]
-  have hvS : v ∈ Sᶜ := by
-    rintro (rfl | ⟨-, he⟩)
-    exacts [hv (.inr hb), hvb he]
-  obtain ⟨x, hx, y, hy, hxy⟩ := hp.exists_adj_of_mem_of_notMem
-    (s := {x : ↥Sᶜ | x.val ∈ A ∪ B}) (a := ⟨a, haS⟩) (b := ⟨v, hvS⟩) (.inl ha) hv
-  refine y.property (.inr ⟨hy, ?_⟩)
-  have hyx := (induce_adj.mp hxy).symm
+  obtain ⟨y, hy, x, hx, hyx, hyb⟩ :=
+    hG.exists_notMem_adj_and_not_adj_of_not_adj (Q := A ∪ B) (.inr hb) (.inl ha)
+      (h.disjoint.ne_of_mem ha hb) hv hvb
+  apply hyb
   rcases hx with hx | hx
   · exact himp y hy ((h.left y hy x hx a ha).mp hyx)
   · exact (h.right y hy x hx b hb).mp hyx

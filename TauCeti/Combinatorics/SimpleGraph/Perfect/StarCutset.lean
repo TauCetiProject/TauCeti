@@ -27,6 +27,8 @@ which it is used in the homogeneous pair lemma.
   `G` and its complement are connected.
 * `SimpleGraph.IsMinimalImperfect.preconnected_induce_compl_of_isClique`: `G` has no clique
   cutset.
+* `SimpleGraph.IsMinimalImperfect.exists_notMem_adj_and_not_adj_of_not_adj`: an outside
+  nonneighbour of a prescribed vertex in a nontrivial set can be chosen to see the set.
 * `SimpleGraph.IsMinimalImperfect.exists_notMem_adj_and_not_adj`: `G` has no homogeneous set, a
   set of at least two vertices, missing some vertex, to which every other vertex is complete or
   anticomplete.
@@ -133,46 +135,49 @@ theorem preconnected_induce_compl_of_isClique {S : Set V} (hS : G.IsClique S) :
   by_contra h
   exact hG.not_isStarCutset S (isStarCutset_def.2 ⟨⟨s, hs, fun x hx hxs ↦ hS hs hx hxs.symm⟩, h⟩)
 
-/-- A step of `SimpleGraph.IsMinimalImperfect.exists_notMem_adj_and_not_adj`. Suppose that every
-vertex outside a set `Q` with at least two elements is complete or anticomplete to `Q`, and some
-vertex outside `Q` is anticomplete to it. Then a vertex `q` of `Q` together with the vertices
-complete to `Q` is a star cutset, separating the rest of `Q` from the anticomplete vertices. -/
-private theorem false_of_forall_adj_imp_adj {Q : Set V} (hQ : Q.Nontrivial) {w : V} (hw : w ∉ Q)
-    (hwQ : ∀ y ∈ Q, ¬G.Adj w y) (hhom : ∀ x ∉ Q, ∀ y ∈ Q, ∀ z ∈ Q, G.Adj x y → G.Adj x z) :
-    False := by
-  obtain ⟨q, hq, q', hq', hqq'⟩ := hQ
-  let S := insert q {x | x ∉ Q ∧ ∀ y ∈ Q, G.Adj x y}
+/-- If a vertex `q` of a nontrivial set has an outside nonneighbour, then some outside
+nonneighbour of `q` has a neighbour in the set. Otherwise deleting `q` and its outside
+neighbours would separate the rest of the set from the remaining outside vertices. -/
+theorem exists_notMem_adj_and_not_adj_of_not_adj {Q : Set V} {q q' w : V}
+    (hq : q ∈ Q) (hq' : q' ∈ Q) (hne : q' ≠ q) (hw : w ∉ Q) (hwq : ¬G.Adj w q) :
+    ∃ y ∉ Q, ∃ x ∈ Q, G.Adj y x ∧ ¬G.Adj y q := by
+  let S := insert q {x | x ∉ Q ∧ G.Adj x q}
   have hcen : ∀ x ∈ S, x ≠ q → G.Adj q x := by
     rintro x (rfl | ⟨-, hx⟩) hxq
     · exact (hxq rfl).elim
-    · exact (hx q hq).symm
-  refine hG.not_isStarCutset S (isStarCutset_def.2 ⟨⟨q, Set.mem_insert q _, hcen⟩, fun hp ↦ ?_⟩)
+    · exact hx.symm
+  have hp : (G.induce Sᶜ).Preconnected := by
+    by_contra h
+    exact hG.not_isStarCutset S (isStarCutset_def.2 ⟨⟨q, Set.mem_insert q _, hcen⟩, h⟩)
   -- an edge of `G - S` would join `Q` to a vertex outside both `Q` and `S`
   have hq'S : q' ∈ Sᶜ := by
     rintro (h | ⟨h, -⟩)
-    exacts [hqq'.symm h, h hq']
+    exacts [hne h, h hq']
   have hwS : w ∈ Sᶜ := by
     rintro (rfl | ⟨-, h⟩)
-    exacts [hw hq, hwQ q hq (h q hq)]
+    exacts [hw hq, hwq h]
   obtain ⟨x, hx, y, hy, hxy⟩ := hp.exists_adj_of_mem_of_notMem (s := {x : ↥Sᶜ | x.val ∈ Q})
     (a := ⟨q', hq'S⟩) (b := ⟨w, hwS⟩) hq' hw
-  exact y.property (.inr ⟨hy, fun z hz ↦ hhom y hy x hx z hz (induce_adj.1 hxy).symm⟩)
+  exact ⟨y, hy, x, hx, (induce_adj.mp hxy).symm, fun h ↦ y.property (.inr ⟨hy, h⟩)⟩
 
 /-- A minimal imperfect graph has no homogeneous set: if a set `Q` of vertices has at least two
 elements and misses some vertex, then some vertex outside `Q` has both a neighbour and a
 nonneighbour in `Q`. -/
 theorem exists_notMem_adj_and_not_adj {Q : Set V} (hQ : Q.Nontrivial) (hQc : Qᶜ.Nonempty) :
     ∃ v ∉ Q, ∃ x ∈ Q, ∃ y ∈ Q, G.Adj v x ∧ ¬G.Adj v y := by
-  by_contra! hhom
   obtain ⟨v, hv⟩ := hQc
-  obtain ⟨q, hq⟩ := hQ.nonempty
+  obtain ⟨q, hq, q', hq', hne⟩ := hQ
   by_cases hvq : G.Adj v q
-  · -- `v` is complete to `Q`, so it is anticomplete to `Q` in the complement
-    refine hG.compl.false_of_forall_adj_imp_adj hQ hv (fun y hy h ↦ ?_) fun x hx y hy z hz h ↦ ?_
-    · exact ((compl_adj G v y).1 h).2 (hhom v hv q hq y hy hvq)
-    · have hxz : x ≠ z := fun h ↦ hx (h ▸ hz)
-      exact (compl_adj G x z).2 ⟨hxz, fun h' ↦ ((compl_adj G x y).1 h).2 (hhom x hx z hz y hy h')⟩
-  · exact hG.false_of_forall_adj_imp_adj hQ hv (fun y hy h ↦ hvq (hhom v hv y hy q hq h)) hhom
+  · obtain ⟨y, hy, x, hx, hyx, hyq⟩ :=
+      hG.compl.exists_notMem_adj_and_not_adj_of_not_adj hq hq' hne.symm hv
+        (fun h ↦ ((compl_adj G v q).mp h).2 hvq)
+    have hyq' : G.Adj y q := by
+      by_contra h
+      exact hyq ((compl_adj G y q).mpr ⟨(ne_of_mem_of_not_mem hq hy).symm, h⟩)
+    exact ⟨y, hy, q, hq, x, hx, hyq', ((compl_adj G y x).mp hyx).2⟩
+  · obtain ⟨y, hy, x, hx, hyx, hyq⟩ :=
+      hG.exists_notMem_adj_and_not_adj_of_not_adj hq hq' hne.symm hv hvq
+    exact ⟨y, hy, x, hx, q, hq, hyx, hyq⟩
 
 end IsMinimalImperfect
 
