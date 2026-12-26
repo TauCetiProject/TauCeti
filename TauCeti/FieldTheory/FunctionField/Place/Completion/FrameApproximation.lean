@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.Approximation
 import TauCeti.FieldTheory.FunctionField.Place.Matrix
-import TauCeti.LinearAlgebra.Matrix.Range
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CoefficientLattice
 
 /-!
 # Simultaneous approximation of completed frames
@@ -73,18 +73,16 @@ theorem exists_forall_completionEmbedding_eq_mul_map (b : ι → ℤ) :
       simpa only [val_map_apply, val_mk'', RingHom.coe_coe] using hv
 
 /-- A single rational frame realizes the prescribed completed column lattices. -/
-theorem exists_forall_span_col_completionEmbedding_eq (b : ι → ℤ) :
+theorem exists_forall_coefficientLattice_completionEmbedding_eq (b : ι → ℤ) :
     ∃ A : GL n F, ∀ i,
       (∀ j l, (g i).val j l - (P i).completionEmbedding (A.val j l) ∈
         (P i).completionPlace.filtration (b i)) ∧
-      Submodule.span (P i).completionPlace.integers
-        (Set.range (A.val.map (P i).completionEmbedding).col) =
-        Submodule.span (P i).completionPlace.integers (Set.range (g i).val.col) := by
+      coefficientLattice (R := (P i).completionPlace.integers)
+        (GeneralLinearGroup.map (P i).completionEmbedding A) = coefficientLattice (g i) := by
   obtain ⟨A, hA⟩ := exists_forall_completionEmbedding_eq_mul_map hP g b
   refine ⟨A, fun i ↦ ⟨(hA i).1, ?_⟩⟩
   obtain ⟨u, hu⟩ := (hA i).2
-  have he := congrArg Units.val hu
-  simp only [Units.val_mul, val_map_apply, RingHom.coe_coe] at he
-  rw [he, Matrix.span_col_mul_map_algebraMap]
+  rw [hu]
+  exact coefficientLattice_mul _ _
 
 end TauCeti.Place
