@@ -45,6 +45,14 @@ assume `IsManifold I 1 M`, unlike Mathlib's `MDifferentiable.exists_eq_const_of_
   injective holomorphic map to a complex normed space is empty.
 * `TauCeti.holomorphicEquivOfCompactSpace`: on a compact connected complex manifold, the complex
   `C^∞` maps `M → F` are identified with `F` by evaluation.
+
+## Formal sources
+
+`ContMDiffAt.norm_eventually_eq_of_isLocalMax` adapts the statement and the proof of Mathlib's
+`Complex.norm_eventually_eq_of_mdifferentiableAt_of_isLocalMax`, by Heather Macbeth, in
+`Mathlib.Geometry.Manifold.Complex`: `C^1` regularity at the point replaces `IsManifold I 1 M`.
+`ContMDiff.exists_eq_const_of_compactSpace` is the version of
+`MDifferentiable.exists_eq_const_of_compactSpace`, from the same file, that follows from it.
 -/
 
 public section
