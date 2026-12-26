@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.NumberTheory.AbelSummation
 import Mathlib.NumberTheory.ArithmeticFunction.Misc
@@ -67,6 +68,9 @@ Exchanging a Möbius sum with an integral,
 * `TauCeti.moebiusLogSum_eq_integral_moebiusSum`: `ℓ` through `M`.
 * `TauCeti.intervalIntegrable_moebiusSum_mul`: `M(t) f(t)` is interval integrable between any two
   reals for `f` locally integrable on `[1, ∞)`.
+* `TauCeti.measurable_moebiusSum`, `TauCeti.intervalIntegrable_abs_moebiusSum`,
+  `TauCeti.intervalIntegrable_abs_moebiusSum_div`: `M` is measurable, and `|M(t)|` and
+  `|M(t)| / t` are interval integrable between any two reals.
 * `TauCeti.continuous_moebiusLogSum`, `TauCeti.hasDerivAt_moebiusLogSum`: `ℓ` is continuous, with
   derivative `m(x) / x` off the natural numbers.
 * `TauCeti.sum_moebius_mul_sum_Icc_natFloor_div`: `∑_{n ≤ x} μ(n) ∑_{m ≤ x / n} w(nm) = w(1)`.
@@ -239,6 +243,31 @@ theorem intervalIntegrable_moebiusSum_mul {f : ℝ → ℝ}
     (a b : ℝ) : IntervalIntegrable (fun t ↦ moebiusSum t * f t) volume a b := by
   simpa only [moebiusSum, mul_comm] using
     intervalIntegrable_mul_sum_Icc (fun n ↦ (μ n : ℝ)) hf a b
+
+/-- `M` is measurable: it is a function of `⌊x⌋₊`. -/
+@[fun_prop]
+theorem measurable_moebiusSum : Measurable moebiusSum := by
+  have h : moebiusSum = (fun n : ℕ ↦ ∑ k ∈ Icc 1 n, (μ k : ℝ)) ∘ Nat.floor :=
+    funext moebiusSum_def
+  rw [h]
+  exact measurable_from_nat.comp Nat.measurable_floor
+
+/-- `|M(t)|` is interval integrable between any two reals. -/
+theorem intervalIntegrable_abs_moebiusSum (a b : ℝ) :
+    IntervalIntegrable (fun t ↦ |moebiusSum t|) volume a b := by
+  simpa using (intervalIntegrable_moebiusSum_mul (f := fun _ ↦ (1 : ℝ))
+    (locallyIntegrableOn_const 1) a b).abs
+
+/-- `|M(t)| / t` is interval integrable between any two reals: it vanishes for `t < 1`. -/
+theorem intervalIntegrable_abs_moebiusSum_div (a b : ℝ) :
+    IntervalIntegrable (fun t ↦ |moebiusSum t| / t) volume a b := by
+  have hc : ContinuousOn (fun t : ℝ ↦ t⁻¹) (Set.Ici 1) :=
+    continuousOn_inv₀.mono fun t ht ↦ (zero_lt_one.trans_le ht).ne'
+  refine ((intervalIntegrable_moebiusSum_mul (hc.locallyIntegrableOn measurableSet_Ici)
+    a b).abs).congr fun t _ ↦ ?_
+  rcases lt_or_ge t 1 with ht | ht
+  · simp [moebiusSum_of_lt_one ht]
+  · simp [abs_mul, abs_inv, abs_of_pos (zero_lt_one.trans_le ht), div_eq_mul_inv]
 
 /-- Abel summation against `log (x / t) / t`:
 `ℓ(x) = ∫_1^x M(t) log (x / t) / t² dt + ∫_1^x M(t) / t² dt` for every real `x`. -/

@@ -11,12 +11,14 @@ public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Quotient
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.Algebra.Bialgebra.Hom.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
 import TauCeti.LinearAlgebra.Basis.SpanExtend
 
 /-!
@@ -51,14 +53,19 @@ specialization to the adjoint representation.
 
 ## Main results
 
+* `TauCeti.DiagonalizableGroup.lTensor_coact_eq_tmul_of_comp_eq`: a linear map that factors through
+  `π` acts on the vectors of weight `x` through its value at `x`.
 * `TauCeti.DiagonalizableGroup.isInternal_weightSpace`: **the corestricted comodule is the internal
   direct sum of its weight submodules.**
 * `TauCeti.DiagonalizableGroup.finite_setOf_weightSpace_ne_bot`: a comodule that is finitely
   generated as a module has finitely many nonzero weight submodules after corestriction.
+* `TauCeti.DiagonalizableGroup.finite_setOf_weightSpace_inf_ne_bot`: in any comodule, a finitely
+  generated submodule meets only finitely many weight submodules nontrivially.
 * `TauCeti.DiagonalizableGroup.exists_weightSpace_ne_bot`: a nontrivial comodule has a nonzero
   weight submodule after corestriction.
 * `TauCeti.DiagonalizableGroup.weightSpace_eq_bot_of_eq_top`: if one weight submodule is all of
   the comodule, then every other weight submodule is zero.
+* `TauCeti.DiagonalizableGroup.eq_of_mem_weightSpace`: a nonzero vector has at most one weight.
 * `TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp`: pushing the characters forward
   along `q : X →* Y` sums the weight submodules over the fibres of `q`; for injective `q` it
   preserves them (`TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective`).
@@ -92,6 +99,8 @@ specialization to the adjoint representation.
   of an `x`-weight vector restrict to multiples of `x`.
 * `TauCeti.DiagonalizableGroup.map_matrixCoefficient_mem_span_single`: every matrix coefficient
   restricts into the span of the occurring weights.
+* `TauCeti.DiagonalizableGroup.exists_finite_subcomodule_weightSpace_ne_bot`: every weight in the
+  image of `π` occurs in a finitely generated comodule.
 * `TauCeti.DiagonalizableGroup.map_det_coefficientMatrix_of_forall_mem_weightSpace`: the
   determinant of a finite free comodule of pure weight `x` restricts to `x ^ n`, where `n` is the
   rank.
@@ -151,6 +160,16 @@ theorem mem_weightSpace {π : C →ₗc[R] MonoidAlgebra R X} {x : X} {v : V} :
   letI : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
   Comodule.mem_weightSpace
 
+/-- **A linear map that factors through `π` acts on the vectors of weight `x` through its value at
+`x`.** If `f = δ ∘ π`, applying `f` to the coalgebra factor of the coaction of a vector `v` of
+weight `x` gives `v ⊗ δ x`. The value `δ x` depends neither on `v` nor on the comodule. -/
+theorem lTensor_coact_eq_tmul_of_comp_eq {D : Type*} [AddCommMonoid D] [Module R D]
+    {π : C →ₗc[R] MonoidAlgebra R X} {δ : MonoidAlgebra R X →ₗ[R] D} {f : C →ₗ[R] D}
+    (h : δ ∘ₗ π.toLinearMap = f) {x : X} {v : V} (hv : v ∈ weightSpace V π x) :
+    f.lTensor V (Comodule.coact v) = v ⊗ₜ[R] δ (MonoidAlgebra.single x 1) := by
+  rw [← h, LinearMap.lTensor_comp_apply, LinearMap.lTensor_def V π.toLinearMap,
+    mem_weightSpace.mp hv, LinearMap.lTensor_tmul]
+
 variable (V)
 
 /-- **A comodule corestricted along a coalgebra morphism to `R[X]` is the internal direct sum of
@@ -177,6 +196,19 @@ theorem finite_setOf_weightSpace_ne_bot [Module.Finite R V] (π : C →ₗc[R] M
     {x : X | weightSpace V π x ≠ ⊥}.Finite :=
   letI : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
   Comodule.finite_setOf_weightSpace_ne_bot R X V
+
+variable {V} in
+/-- **A finitely generated submodule meets only finitely many weight submodules nontrivially.** The
+comodule need not be finitely generated, and `P` need not be a subcomodule. -/
+theorem finite_setOf_weightSpace_inf_ne_bot (π : C →ₗc[R] MonoidAlgebra R X) {P : Submodule R V}
+    (hP : P.FG) : {x : X | weightSpace V π x ⊓ P ≠ ⊥}.Finite := by
+  have h := isInternal_weightSpace V π
+  -- `P` lies in the sum of finitely many weight submodules, and the others are independent of it.
+  obtain ⟨s, hs⟩ := ((Submodule.fg_iff_compact P).mp hP).exists_finset_of_le_iSup (weightSpace V π)
+    (le_top.trans h.submodule_iSup_eq_top.ge)
+  refine s.finite_toSet.subset fun x hx ↦ ?_
+  by_contra hxs
+  exact hx ((h.submodule_iSupIndep.disjoint_biSup hxs).mono_right hs).eq_bot
 
 /-- **A nontrivial comodule has a nonzero weight submodule after corestriction.** -/
 theorem exists_weightSpace_ne_bot [Nontrivial V] (π : C →ₗc[R] MonoidAlgebra R X) :
@@ -313,6 +345,13 @@ theorem convolutionAction_convPrecomp_monoidCoeff_of_mem_of_ne {π : C →ₗc[R
   rw [convolutionAction_convPrecomp_monoidCoeff]
   exact Comodule.weightProj_of_mem_of_ne hne hv
 
+/-- **A nonzero vector has at most one weight.** -/
+theorem eq_of_mem_weightSpace {π : C →ₗc[R] MonoidAlgebra R X} {x y : X} {v : V} (hv₀ : v ≠ 0)
+    (hx : v ∈ weightSpace V π x) (hy : v ∈ weightSpace V π y) : x = y := by
+  by_contra hxy
+  exact hv₀ ((convolutionAction_convPrecomp_monoidCoeff_of_mem hx).symm.trans
+    (convolutionAction_convPrecomp_monoidCoeff_of_mem_of_ne hxy hy))
+
 /-- **Convolution by a functional pulled back along `π` multiplies an `x`-weight vector by the
 value of the functional at `x`.** For the coefficient functionals this gives the two cases
 `convolutionAction_convPrecomp_monoidCoeff_of_mem` and
@@ -373,13 +412,10 @@ theorem endOfPoint_tmul_comp (π : C →ₐc[R] MonoidAlgebra R X)
         (LinearMap.lTensor V f.toLinearMap
           (TensorProduct.map LinearMap.id π.toCoalgHom.toLinearMap
             (Comodule.coact (R := R) (C := C) (M := V) v))) := by
-  have hπ : (π : C →ₐ[R] MonoidAlgebra R X).toLinearMap =
-      π.toCoalgHom.toLinearMap := by
-    rw [CoalgHom.toLinearMap_eq_ofClass]
-    exact BialgHom.toAlgHom_toLinearMap π
   rw [Comodule.endOfPoint_tmul]
   congr 2
-  rw [LinearMap.lTensor_map, AlgHom.comp_toLinearMap, hπ, LinearMap.lTensor_def]
+  rw [LinearMap.lTensor_map, AlgHom.comp_toLinearMap,
+    BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap, LinearMap.lTensor_def]
 
 /-- A monoid-algebra weight is detected by the universal point, even over a nonreduced
 base ring. -/
@@ -389,10 +425,7 @@ theorem mem_weightSpace_iff_endOfPoint {X' : Type*} [CommMonoid X']
       Comodule.endOfPoint V π.toAlgHom (1 ⊗ₜ[R] v) =
         MonoidAlgebra.single x 1 ⊗ₜ[R] v := by
   rw [mem_weightSpace, Comodule.endOfPoint_tmul, one_smul]
-  have hπ : π.toAlgHom.toLinearMap = π.toCoalgHom.toLinearMap := by
-    rw [CoalgHom.toLinearMap_eq_ofClass]
-    exact BialgHom.toAlgHom_toLinearMap π
-  rw [hπ, LinearMap.lTensor_def]
+  rw [← BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap, LinearMap.lTensor_def]
   constructor
   · intro h
     rw [h, TensorProduct.comm_tmul]
@@ -540,6 +573,31 @@ theorem map_matrixCoefficient_mem_span_single [CommSemiring R] [AddCommMonoid C]
       exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_image_of_mem _ hx))
   · rw [Comodule.matrixCoefficient_add, map_add]
     exact add_mem hw hw'
+
+/-- **Every weight in the image of `π` occurs in a finite comodule.** If `x` is the image under
+`π : C → R[X]` of an element of a projective coalgebra `C`, then `C` has a finitely generated
+subcomodule with a nonzero `x`-weight submodule.
+
+In particular every character of a closed diagonalizable subgroup `D(X)` of an affine group `G` over
+a field is a weight of a finite-dimensional representation of `G`. -/
+theorem exists_finite_subcomodule_weightSpace_ne_bot [CommSemiring R] [Nontrivial R]
+    [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Projective R C]
+    (π : C →ₗc[R] MonoidAlgebra R X) {x : X} {c : C} (hc : π c = MonoidAlgebra.single x 1) :
+    ∃ N : Subcomodule R C C, Module.Finite R N ∧ weightSpace N π x ≠ ⊥ := by
+  obtain ⟨N, hN, hcN⟩ := Subcomodule.exists_finite_subcomodule_mem (R := R) (C := C) c
+  refine ⟨N, hN, fun hx ↦ ?_⟩
+  -- The element `c` is a matrix coefficient of `N`, so `x` is a combination of weights of `N`.
+  have hmem := map_matrixCoefficient_mem_span_single π
+    (Coalgebra.counit (R := R) (A := C) ∘ₗ SMulMemClass.subtype N) ⟨c, hcN⟩
+  rw [Comodule.matrixCoefficient_counit_comp_subtype, hc] at hmem
+  have hker : Submodule.span R
+      ((fun y ↦ MonoidAlgebra.single y (1 : R)) '' {y | weightSpace N π y ≠ ⊥}) ≤
+        LinearMap.ker (Comodule.monoidCoeff R X x) := by
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨y, hy, rfl⟩
+    have hyx : y ≠ x := fun h ↦ hy (h ▸ hx)
+    simp [hyx]
+  simpa using hker hmem
 
 /-- If every vector of a finite free comodule has weight `x`, the determinant of its coefficient
 matrix restricts to the character `x ^ n`, where `n` is the rank. -/

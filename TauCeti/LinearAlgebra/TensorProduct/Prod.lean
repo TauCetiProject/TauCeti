@@ -42,6 +42,8 @@ the product of its base changes to `A` and to `B`.
   `M ≃ (A ⊗[R] M) × (B ⊗[R] M)` for every `R`-module `M`.
 * `TensorProduct.prodRight_rTensor`: `TensorProduct.prodRight` commutes with `f.rTensor` for a
   linear map `f` of the left factor.
+* `TensorProduct.prod_lTensor_injective_iff`: `f.lTensor N` and `g.lTensor N` are jointly injective
+  exactly when `(f.prod g).lTensor N` is injective.
 -/
 
 public section
@@ -214,5 +216,30 @@ theorem prodRight_rTensor (f : M₁ →ₗ[R] M₁') (x : M₁ ⊗[R] (M₂ × M
     ext <;> simp
 
 end RTensor
+
+section LTensor
+
+variable {R N M₁ M₂ M₃ : Type*} [CommSemiring R] [AddCommMonoid N] [AddCommMonoid M₁]
+  [AddCommMonoid M₂] [AddCommMonoid M₃] [Module R N] [Module R M₁] [Module R M₂] [Module R M₃]
+
+/-- Tensoring a map into a product and then distributing over the product tensors each of its
+two components. -/
+@[simp]
+theorem prodRight_lTensor_prod (S : Type*) [Semiring S] [Algebra R S] [Module S N]
+    [IsScalarTower R S N] (f : M₁ →ₗ[R] M₂) (g : M₁ →ₗ[R] M₃) (x : N ⊗[R] M₁) :
+    prodRight R S N M₂ M₃ ((f.prod g).lTensor N x) = (f.lTensor N x, g.lTensor N x) := by
+  induction x with
+  | tmul n m => simp
+  | add x y hx hy => simp [hx, hy]
+
+/-- `f.lTensor N` and `g.lTensor N` are jointly injective if and only if `(f.prod g).lTensor N` is
+injective. The version for finite families is `TensorProduct.pi_lTensor_injective_iff`. -/
+theorem prod_lTensor_injective_iff (f : M₁ →ₗ[R] M₂) (g : M₁ →ₗ[R] M₃) :
+    Function.Injective ((f.lTensor N).prod (g.lTensor N)) ↔
+      Function.Injective ((f.prod g).lTensor N) := by
+  rw [← (prodRight R R N M₂ M₃).injective.of_comp_iff]
+  exact iff_of_eq (congrArg _ (funext fun x ↦ (prodRight_lTensor_prod R f g x).symm))
+
+end LTensor
 
 end TensorProduct

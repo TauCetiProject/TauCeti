@@ -25,9 +25,14 @@ random times whose graphs lie in a given set.
 
 Each interval is a difference of two of the rays `[[ρ, ∞[[ = {ρ ≤ t}` and `]]ρ, ∞[[ = {ρ < t}`
 (`MeasureTheory.stochIco_eq_diff` and its siblings), which reduces measurability questions to the
-rays. The projection on `Ω` of the graph of `τ`, possibly intersected with a set `B ⊆ ι × Ω`, is
+rays. On a second-countable linear order the open ray is in turn a countable union of rectangles
+`(q, ∞) × {ρ ≤ q}` (`MeasureTheory.exists_countable_stochIoo_top_eq_biUnion`). The projection on
+`Ω` of the graph of `τ`, possibly intersected with a set `B ⊆ ι × Ω`, is
 the event that `τ` is finite (and that `(τ ω, ω) ∈ B`); the graph of the restriction of `τ` to an
-event `A` (equal to `⊤` off `A`) is the part of the graph of `τ` over `A`.
+event `A` (equal to `⊤` off `A`) is the part of the graph of `τ` over `A`. Two processes agree
+almost surely at `τ`, on the event that `τ` is finite, if and only if the set where they differ
+meets the graph of `τ` in an evanescent set
+(`MeasureTheory.measure_snd_image_stochGraph_inter_ne_eq_zero_iff`).
 
 For stopping times `σ` and `τ` on a raw filtration, the stochastic intervals `(σ,τ]`
 and `[0,τ]` are predictable. An event known at `σ` can also be imposed on `(σ,τ]`.
@@ -188,6 +193,18 @@ theorem snd_image_of_subset_stochGraph {B : Set (ι × Ω)} (hB : B ⊆ stochGra
     Prod.snd '' B = {ω | ∃ t : ι, (t : WithTop ι) = τ ω ∧ (t, ω) ∈ B} := by
   rw [← snd_image_stochGraph_inter, inter_eq_right.mpr hB]
 
+/-- The set where two processes differ meets the graph of a random time `τ` in an evanescent set if
+and only if the processes agree almost surely at `τ`, on the event that `τ` is finite. No
+measurability is assumed. -/
+theorem measure_snd_image_stochGraph_inter_ne_eq_zero_iff [Nonempty ι] {E : Type*}
+    {_ : MeasurableSpace Ω} {P : Measure Ω} {X Y : ι → Ω → E} :
+    P (Prod.snd '' (stochGraph τ ∩ {p | X p.1 p.2 ≠ Y p.1 p.2})) = 0 ↔
+      ∀ᵐ ω ∂P, τ ω ≠ ⊤ → stoppedValue X τ ω = stoppedValue Y τ ω := by
+  rw [snd_image_stochGraph_inter, ae_iff]
+  congr! 2
+  ext ω
+  cases h : τ ω <;> simp [stoppedValue, h]
+
 /-- Two graphs meet over the event that the two random times are equal and finite. -/
 theorem snd_image_stochGraph_inter_stochGraph (σ τ : Ω → WithTop ι) :
     Prod.snd '' (stochGraph σ ∩ stochGraph τ) = {ω | σ ω = τ ω ∧ τ ω ≠ ⊤} := by
@@ -253,6 +270,30 @@ theorem stochIco_inter_stochIco (σ₁ τ₁ σ₂ τ₂ : Ω → WithTop ι) :
   simp only [mem_inter_iff, mem_stochIco, Pi.sup_apply, Pi.inf_apply, sup_le_iff, lt_inf_iff]
   tauto
 
+/-- On a second-countable linear order, one countable set `S` of times writes every open ray
+`]]σ, ∞[[` as the union over `q ∈ S` of the rectangles `(q, ∞) × {σ ≤ q}`. -/
+theorem exists_countable_stochIoo_top_eq_biUnion (ι Ω : Type*) [LinearOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] :
+    ∃ S : Set ι, S.Countable ∧ ∀ σ : Ω → WithTop ι,
+      stochIoo σ (fun _ ↦ ⊤) = ⋃ q ∈ S, Ioi q ×ˢ {ω | σ ω ≤ q} := by
+  obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense ι
+  refine ⟨D ∪ {s : ι | ∃ t, s ⋖ t}, hDc.union countable_setOfPred_covBy_right, fun σ ↦ ?_⟩
+  have hS (s t : ι) (hst : s < t) : ∃ q ∈ D ∪ {s : ι | ∃ t, s ⋖ t}, s ≤ q ∧ q < t := by
+    by_cases hst' : s ⋖ t
+    · exact ⟨s, Or.inr ⟨t, hst'⟩, le_rfl, hst⟩
+    · obtain ⟨q, hqD, hsq, hqt⟩ := hDd.exists_mem_open isOpen_Ioo
+        ((not_covBy_iff_exists_mem_Ioo hst).mp hst')
+      exact ⟨q, Or.inl hqD, hsq.le, hqt⟩
+  ext p
+  simp only [stochIoo_top_eq, mem_ofPred_eq, mem_iUnion, mem_prod, mem_Ioi, exists_prop]
+  constructor
+  · intro hp
+    obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.mp (ne_top_of_lt hp)
+    obtain ⟨q, hqS, hsq, hqt⟩ := hS s p.1 (WithTop.coe_lt_coe.mp (hs ▸ hp))
+    exact ⟨q, hqS, hqt, hs ▸ WithTop.coe_le_coe.mpr hsq⟩
+  · rintro ⟨q, _, hqt, hsq⟩
+    exact hsq.trans_lt (WithTop.coe_lt_coe.mpr hqt)
+
 end LinearOrder
 
 end StochasticIntervals
@@ -271,26 +312,13 @@ variable {Ω ι : Type*} {m : MeasurableSpace Ω}
 theorem IsStoppingTime.measurableSet_predictable_lt_inter (hσ : IsStoppingTime ℱ σ)
     {A : Set Ω} (hA : MeasurableSet[hσ.measurableSpace] A) :
     MeasurableSet[ℱ.predictable] {p : ι × Ω | σ p.2 < p.1 ∧ p.2 ∈ A} := by
-  obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense ι
-  let S := D ∪ {s : ι | ∃ t, s ⋖ t}
-  have hSc : S.Countable := hDc.union countable_setOfPred_covBy_right
-  have hS (s t : ι) (hst : s < t) : ∃ q ∈ S, s ≤ q ∧ q < t := by
-    by_cases hst' : s ⋖ t
-    · exact ⟨s, Or.inr ⟨t, hst'⟩, le_rfl, hst⟩
-    · obtain ⟨q, hqD, hsq, hqt⟩ := hDd.exists_mem_open isOpen_Ioo
-        ((not_covBy_iff_exists_mem_Ioo hst).mp hst')
-      exact ⟨q, Or.inl hqD, hsq.le, hqt⟩
+  obtain ⟨S, hSc, hS⟩ := exists_countable_stochIoo_top_eq_biUnion ι Ω
   have he : {p : ι × Ω | σ p.2 < p.1 ∧ p.2 ∈ A} =
       ⋃ q ∈ S, Ioi q ×ˢ (A ∩ {ω | σ ω ≤ q}) := by
-    ext p
-    simp only [mem_ofPred_eq, mem_iUnion, mem_prod, mem_Ioi, mem_inter_iff]
-    constructor
-    · rintro ⟨hp, hA⟩
-      obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.mp (ne_top_of_lt hp)
-      obtain ⟨q, hqS, hsq, hqt⟩ := hS s p.1 (WithTop.coe_lt_coe.mp (hs ▸ hp))
-      exact ⟨q, hqS, hqt, hA, hs ▸ WithTop.coe_le_coe.mpr hsq⟩
-    · rintro ⟨q, _, hqt, hA, hsq⟩
-      exact ⟨hsq.trans_lt (WithTop.coe_lt_coe.mpr hqt), hA⟩
+    have h : {p : ι × Ω | σ p.2 < p.1 ∧ p.2 ∈ A} = stochIoo σ (fun _ ↦ ⊤) ∩ univ ×ˢ A := by
+      ext p
+      simp
+    simp only [h, hS, iUnion_inter, prod_inter_prod, inter_univ, inter_comm A]
   rw [he]
   exact MeasurableSet.biUnion hSc fun q _ ↦
     measurableSet_predictable_Ioi_prod (((hσ.measurableSet A).mp hA).2 q)
