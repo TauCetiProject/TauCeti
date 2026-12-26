@@ -7,8 +7,10 @@ module
 
 public import Mathlib.RingTheory.LaurentSeries
 public import Mathlib.Topology.Algebra.Valued.NormedValued
+public import TauCeti.RingTheory.PowerSeries.EvalAt
 public import TauCeti.RingTheory.Robba.LaurentOn
 public import TauCeti.Topology.Algebra.Valued.ResidueField
+import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Analysis.Normed.Module.InfiniteSum
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.RingTheory.Polynomial.Gauss.Valuation.ResidueField
@@ -27,7 +29,7 @@ This file defines the value `∑ₙ aₙ wⁿ` at a point `w` (`TauCeti.laurentS
 evaluation at a nonzero point `w` with `‖w‖ ∈ I` is a homomorphism of `K`-algebras
 `TauCeti.LaurentOn.eval` from `LaurentOn K I` to `L`. Evaluation is compatible with restriction to
 smaller annuli, with extension of the coefficients and with the substitution `t ↦ c t`, and on
-power series it is the usual sum `∑_{n ≥ 0} aₙ wⁿ`. A value has norm at most the Gauss norm on the
+power series it is `PowerSeries.evalAt`. A value has norm at most the Gauss norm on the
 circle through the point.
 
 When the residue field of `L` is infinite, the Gauss norm is attained. This applies to every
@@ -51,8 +53,11 @@ determined by its values on that circle.
 * `TauCeti.LaurentConvergesAt.laurentSeriesEval_add`,
   `TauCeti.LaurentConvergesAt.laurentSeriesEval_sub`, `TauCeti.laurentSeriesEval_smul`,
   `TauCeti.laurentSeriesEval_neg`: evaluation is linear on a circle of convergence.
+* `TauCeti.LaurentConvergesAt.laurentSeriesEval_addRingConvolution`: over a complete field `K`,
+  evaluation at a nonzero point sends the convolution `a ⋆ᵣ₊ b` of two families
+  converging on the circle through the point to the product of their values.
 * `TauCeti.norm_laurentSeriesEval_le`: a value has norm at most the Gauss norm.
-* `TauCeti.laurentSeriesEval_coeff_coe`: on power series, the value is `∑_{n ≥ 0} aₙ wⁿ`.
+* `TauCeti.laurentSeriesEval_coeff_coe`: on power series, the value is `PowerSeries.evalAt`.
 * `TauCeti.LaurentOn.eval_restrict`, `TauCeti.LaurentOn.eval_map`,
   `TauCeti.LaurentOn.eval_rescale`: compatibility with restriction, extension of coefficients and
   `t ↦ c t`.
@@ -75,7 +80,7 @@ determined by its values on that circle.
 public section
 
 open Filter Topology
-open scoped PowerSeries LaurentSeries
+open scoped DiscreteConvolution PowerSeries LaurentSeries
 
 namespace TauCeti
 
@@ -113,11 +118,11 @@ theorem laurentSeriesEval_single {R L : Type*} [Zero R] [DivisionRing L] [Topolo
   simp
 
 /-- **The value of a power series**: for the coefficient family of a power series, which vanishes
-in negative degrees, the value at `w` is `∑_{n ≥ 0} aₙ wⁿ`. -/
-theorem laurentSeriesEval_coeff_coe {R L : Type*} [Semiring R] [DivisionRing L]
-    [TopologicalSpace L] [SMulWithZero R L] (f : R⟦X⟧) (w : L) :
-    laurentSeriesEval (f : R⸨X⸩).coeff w = ∑' n : ℕ, PowerSeries.coeff n f • w ^ n := by
-  rw [laurentSeriesEval_def, ← Nat.cast_injective.tsum_eq]
+in negative degrees, the value at `w` is the power-series value `PowerSeries.evalAt f w`. -/
+theorem laurentSeriesEval_coeff_coe {R L : Type*} [CommSemiring R] [DivisionRing L]
+    [TopologicalSpace L] [Algebra R L] (f : R⟦X⟧) (w : L) :
+    laurentSeriesEval (f : R⸨X⸩).coeff w = f.evalAt w := by
+  rw [laurentSeriesEval_def, PowerSeries.evalAt_def, ← Nat.cast_injective.tsum_eq]
   · simp
   · intro n hn
     rcases lt_or_ge n 0 with hneg | hnn
@@ -188,6 +193,24 @@ theorem LaurentConvergesAt.laurentSeriesEval_sub {b : ℤ → K} (ha : LaurentCo
     laurentSeriesEval (a - b) w = laurentSeriesEval a w - laurentSeriesEval b w := by
   rw [sub_eq_add_neg, ha.laurentSeriesEval_add hb.neg, laurentSeriesEval_neg, sub_eq_add_neg]
 
+/-- **Evaluation is multiplicative**: over a complete field `K`, evaluation at a nonzero point `w`
+sends the convolution `a ⋆ᵣ₊ b` of two families converging on the circle through `w` to the product
+of their values. `K` is ultrametric because `L` is. -/
+theorem LaurentConvergesAt.laurentSeriesEval_addRingConvolution [CompleteSpace K] {b : ℤ → K}
+    (hw₀ : w ≠ 0) (ha : LaurentConvergesAt ‖w‖ a) (hb : LaurentConvergesAt ‖w‖ b) :
+    laurentSeriesEval (a ⋆ᵣ₊ b) w = laurentSeriesEval a w * laurentSeriesEval b w := by
+  have : IsUltrametricDist K := .of_normedAlgebra' L
+  have hρ := norm_pos_iff.2 hw₀
+  -- the Cauchy product of the two series; its `n`-th term is the `n`-th term of `(a ⋆ᵣ₊ b)(w)`
+  refine ((ha.addRingConvolution hρ hb).hasSum_laurentSeriesEval.unique
+    ((hb.hasSum_laurentSeriesEval.tsum_mul_sub ha.hasSum_laurentSeriesEval).congr_fun
+      fun n ↦ ?_)).trans (mul_comm _ _)
+  have hn : HasSum (fun m ↦ a (n - m) * b m) ((a ⋆ᵣ₊ b) n) :=
+    (ha.addConvolutionExists hρ hb n).hasSum_sub
+  rw [← (hn.smul_const (w ^ n)).tsum_eq]
+  congr 1 with m
+  rw [smul_mul_smul_comm, ← zpow_add₀ hw₀, add_sub_cancel, mul_comm (b m)]
+
 end Normed
 
 /-! ### Evaluation as an algebra homomorphism -/
@@ -214,14 +237,9 @@ noncomputable def eval (w : L) (hw : ‖w‖ ∈ I) (hw₀ : w ≠ 0) : LaurentO
   toFun f := laurentSeriesEval (f : ℤ → K) w
   map_one' := by simp
   map_mul' f g := by
-    have hf := (laurentConvergesAt f hw hw₀).hasSum_laurentSeriesEval
-    have hg := (laurentConvergesAt g hw hw₀).hasSum_laurentSeriesEval
-    -- the Cauchy product of the two series; its `n`-th term is the `n`-th term of `(f g)(w)`
-    refine (((laurentConvergesAt (f * g) hw hw₀).hasSum_laurentSeriesEval).unique
-      ((hg.tsum_mul_sub hf).congr_fun fun n ↦ ?_)).trans (mul_comm _ _)
-    rw [← ((hasSum_coeff_mul f g n).smul_const (w ^ n)).tsum_eq]
-    congr 1 with m
-    rw [smul_mul_smul_comm, ← zpow_add₀ hw₀, add_sub_cancel, mul_comm ((g : ℤ → K) m)]
+    rw [coe_mul]
+    exact (laurentConvergesAt f hw hw₀).laurentSeriesEval_addRingConvolution hw₀
+      (laurentConvergesAt g hw hw₀)
   map_zero' := by simp
   map_add' f g := (laurentConvergesAt f hw hw₀).laurentSeriesEval_add (laurentConvergesAt g hw hw₀)
   commutes' c := by
