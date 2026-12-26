@@ -5,11 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Defs
 public import Mathlib.Data.Tree.Basic
+public import Mathlib.Order.Filter.AtTopBot.Basic
 public import TauCeti.Data.List.DyadicSubdivision
+public import TauCeti.Data.Tree.Perfect
 public import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Data.Fintype.Order
+import Mathlib.Order.Filter.AtTopBot.Finset
 import Mathlib.Tactic.Choose
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
@@ -20,15 +25,44 @@ Bisection at each internal node assigns a closed interval to each leaf. Starting
 `[0, 1]`, the resulting list `BinaryTree.dyadicIntervals` identifies unlabelled binary
 trees with ordered subdivisions into standard dyadic intervals.
 
-This is the subdivision model used in tree pair diagrams for Thompson's group F
-(see S. Cleary, *Thompson's group*, in Clay and Margalit, *Office Hours with a Geometric
-Group Theorist*, §16.2). The endpoints of a single tree can accommodate any finite set
-of dyadic breakpoints in the unit interval.
+These subdivisions are how pairs of binary trees describe the elements of Thompson's group `F`:
+such an element maps the intervals of one tree affinely onto the intervals of the other. The
+endpoints of a single tree can accommodate any finite set of dyadic breakpoints in the unit
+interval: those of the perfect tree `BinaryTree.perfect n` do for every large enough height `n`.
+
+## Main definitions
+
+* `BinaryTree.leafIntervals T a b`: the intervals of the leaves of `T`, from left to right, when
+  the root has the interval `[a, b]`.
+* `BinaryTree.dyadicIntervals T`: the case of the unit interval.
+
+## Main results
+
+* `BinaryTree.isDyadicSubdivision_dyadicIntervals`: the intervals of a tree form a dyadic
+  subdivision of `[0, 1]`.
+* `BinaryTree.exists_eq_of_mem_dyadicIntervals`: every interval of a tree is
+  `[a / 2 ^ n, (a + 1) / 2 ^ n]` with `a < 2 ^ n`.
+* `BinaryTree.dyadicIntervals_injective`: a tree without labels is determined by its intervals.
+* `List.IsDyadicSubdivision.existsUnique_leafIntervals_eq`,
+  `List.IsDyadicSubdivision.existsUnique_dyadicIntervals_eq`,
+  `List.isDyadicSubdivision_zero_one_iff`: every dyadic subdivision comes from a unique tree
+  without labels.
+* `BinaryTree.dyadicIntervals_perfect`: the intervals of the perfect tree of height `n`.
+* `BinaryTree.eventually_forall_exists_mem_dyadicIntervals_perfect`,
+  `Set.Finite.exists_forall_mem_exists_mem_dyadicIntervals_eq_fst_or_eq_snd`: every finite set of
+  dyadic numbers in `[0, 1]` consists of endpoints of the intervals of a tree.
+
+## References
+
+* J. W. Cannon, W. J. Floyd and W. R. Parry, *Introductory notes on Richard Thompson's groups*,
+  Enseign. Math. 42 (1996), 215–256, §2 (standard dyadic partitions and binary trees).
+* M. Clay and D. Margalit (eds.), *Office Hours with a Geometric Group Theorist*, Princeton
+  University Press (2017), Office Hour 16 (S. Cleary, *Thompson's group*), §16.2.
 -/
 
 public section
 
-open Real Set
+open Filter Real Set
 
 namespace BinaryTree
 
@@ -56,6 +90,16 @@ theorem length_leafIntervals (T : BinaryTree α) (a b : ℝ) :
     (T.leafIntervals a b).length = T.numLeaves := by
   induction T generalizing a b <;> simp [*]
 
+/-- An affine map applied to the root interval is applied to every leaf interval. -/
+theorem map_leafIntervals (T : BinaryTree α) (a b c d : ℝ) :
+    (T.leafIntervals a b).map (Prod.map (fun x ↦ (x + c) / d) (fun x ↦ (x + c) / d)) =
+      T.leafIntervals ((a + c) / d) ((b + c) / d) := by
+  induction T generalizing a b with
+  | nil => simp
+  | node v S T ihS ihT =>
+    rw [leafIntervals_node, leafIntervals_node, List.map_append, ihS, ihT,
+      show ((a + b) / 2 + c) / d = ((a + c) / d + (b + c) / d) / 2 by ring]
+
 /-- Repeated bisection of a standard interval gives an ordered dyadic subdivision. -/
 theorem isDyadicSubdivision_leafIntervals (T : BinaryTree α) (hab : IsDyadicInterval a b) :
     (T.leafIntervals a b).IsDyadicSubdivision a b := by
@@ -64,6 +108,36 @@ theorem isDyadicSubdivision_leafIntervals (T : BinaryTree α) (hab : IsDyadicInt
   | node v S T ihS ihT =>
     rw [leafIntervals_node]
     exact (ihS hab.halves.1).append (ihT hab.halves.2)
+
+/-- A binary tree whose nodes carry no information, such as a `BinaryTree Unit`, is determined
+by its leaf intervals in a given standard dyadic interval. -/
+theorem leafIntervals_injective [Subsingleton α] (hab : IsDyadicInterval a b) :
+    Function.Injective fun T : BinaryTree α ↦ T.leafIntervals a b := by
+  intro T T' h
+  dsimp only at h
+  induction T generalizing T' a b with
+  | nil =>
+    cases T' with
+    | nil => rfl
+    | node v U V =>
+      have := congrArg List.length h
+      simp only [length_leafIntervals, numLeaves] at this
+      have := U.numLeaves_pos
+      have := V.numLeaves_pos
+      omega
+  | node v S T ihS ihT =>
+    cases T' with
+    | nil =>
+      have := congrArg List.length h
+      simp only [length_leafIntervals, numLeaves] at this
+      have := S.numLeaves_pos
+      have := T.numLeaves_pos
+      omega
+    | node w U V =>
+      rw [leafIntervals_node, leafIntervals_node] at h
+      obtain ⟨hU, hV⟩ := (S.isDyadicSubdivision_leafIntervals hab.halves.1).append_inj
+        (U.isDyadicSubdivision_leafIntervals hab.halves.1) h
+      rw [Subsingleton.elim v w, ihS hab.halves.1 hU, ihT hab.halves.2 hV]
 
 /-- The leaf intervals of a binary tree rooted at the unit interval. -/
 noncomputable def dyadicIntervals (T : BinaryTree α) : List (ℝ × ℝ) :=
@@ -81,6 +155,16 @@ theorem dyadicIntervals_node (v : α) (S T : BinaryTree α) :
     (node v S T).dyadicIntervals = S.leafIntervals 0 (1 / 2) ++ T.leafIntervals (1 / 2) 1 := by
   simp [dyadicIntervals_def]
 
+/-- The intervals of a node are the intervals of its left subtree, moved to `[0, 1 / 2]`, followed
+by those of its right subtree, moved to `[1 / 2, 1]`. -/
+theorem dyadicIntervals_node_eq_map (v : α) (S T : BinaryTree α) :
+    (node v S T).dyadicIntervals = S.dyadicIntervals.map (Prod.map (· / 2) (· / 2)) ++
+      T.dyadicIntervals.map (Prod.map (fun x ↦ (x + 1) / 2) (fun x ↦ (x + 1) / 2)) := by
+  have hS := S.map_leafIntervals 0 1 0 2
+  have hT := T.map_leafIntervals 0 1 1 2
+  norm_num at hS hT
+  rw [dyadicIntervals_node, dyadicIntervals_def, dyadicIntervals_def, hS, hT]
+
 @[simp]
 theorem length_dyadicIntervals (T : BinaryTree α) : T.dyadicIntervals.length = T.numLeaves := by
   rw [dyadicIntervals_def, length_leafIntervals]
@@ -91,6 +175,44 @@ theorem isDyadicSubdivision_dyadicIntervals (T : BinaryTree α) :
     T.dyadicIntervals.IsDyadicSubdivision 0 1 := by
   rw [dyadicIntervals_def]
   exact T.isDyadicSubdivision_leafIntervals isDyadicInterval_zero_one
+
+/-- Every interval of a binary tree is a standard dyadic interval `[a / 2 ^ n, (a + 1) / 2 ^ n]`
+in `[0, 1]`, that is, with `a < 2 ^ n`. -/
+theorem exists_eq_of_mem_dyadicIntervals {T : BinaryTree α} {I : ℝ × ℝ}
+    (hI : I ∈ T.dyadicIntervals) :
+    ∃ a n : ℕ, a < 2 ^ n ∧ I = ((a : ℝ) / 2 ^ n, ((a : ℝ) + 1) / 2 ^ n) := by
+  induction T generalizing I with
+  | nil => exact ⟨0, 0, by simp, by simpa using hI⟩
+  | node _ l r hl hr =>
+    simp only [dyadicIntervals_node_eq_map, List.mem_append, List.mem_map] at hI
+    rcases hI with ⟨J, hJ, rfl⟩ | ⟨J, hJ, rfl⟩
+    · obtain ⟨a, n, ha, rfl⟩ := hl hJ
+      refine ⟨a, n + 1, ha.trans_le (Nat.pow_le_pow_right two_pos n.le_succ), ?_⟩
+      simp only [Prod.map, Prod.mk.injEq, pow_succ]
+      constructor <;> field_simp
+    · obtain ⟨a, n, ha, rfl⟩ := hr hJ
+      refine ⟨2 ^ n + a, n + 1, by rw [pow_succ]; omega, ?_⟩
+      simp only [Prod.map, Prod.mk.injEq, pow_succ]
+      push_cast
+      constructor <;> field_simp <;> ring
+
+/-- The intervals of a binary tree have positive length. -/
+theorem fst_lt_snd_of_mem_dyadicIntervals {T : BinaryTree α} {I : ℝ × ℝ}
+    (hI : I ∈ T.dyadicIntervals) : I.1 < I.2 :=
+  T.isDyadicSubdivision_dyadicIntervals.fst_lt_snd hI
+
+/-- The intervals of a binary tree lie in `[0, 1]`. -/
+theorem mem_Icc_of_mem_dyadicIntervals {T : BinaryTree α} {I : ℝ × ℝ}
+    (hI : I ∈ T.dyadicIntervals) : I.1 ∈ Icc (0 : ℝ) 1 ∧ I.2 ∈ Icc (0 : ℝ) 1 :=
+  T.isDyadicSubdivision_dyadicIntervals.mem_Icc hI
+
+/-- A binary tree whose nodes carry no information, such as a `BinaryTree Unit`, is determined
+by its intervals. -/
+theorem dyadicIntervals_injective [Subsingleton α] :
+    Function.Injective (dyadicIntervals (α := α)) := by
+  intro S T h
+  rw [dyadicIntervals_def, dyadicIntervals_def] at h
+  exact leafIntervals_injective isDyadicInterval_zero_one h
 
 /-- For each depth there is a tree with all leaf intervals of the corresponding length. -/
 theorem exists_forall_mem_dyadicIntervals_sub_eq_one_div_two_pow (n : ℕ) :
@@ -157,11 +279,77 @@ theorem existsUnique_dyadicIntervals_eq (h : L.IsDyadicSubdivision 0 1) :
 
 end List.IsDyadicSubdivision
 
-/-- Unlabelled binary trees are determined by their dyadic subdivisions. -/
-theorem BinaryTree.dyadicIntervals_injective :
-    Function.Injective (dyadicIntervals (α := Unit)) := by
-  intro S T heq
-  exact T.isDyadicSubdivision_dyadicIntervals.existsUnique_dyadicIntervals_eq.unique heq rfl
+/-- A list of intervals is a dyadic subdivision of `[0, 1]` if and only if it is the list of
+intervals of a binary tree. -/
+theorem List.isDyadicSubdivision_zero_one_iff {L : List (ℝ × ℝ)} :
+    L.IsDyadicSubdivision 0 1 ↔ ∃ T : BinaryTree Unit, T.dyadicIntervals = L :=
+  ⟨fun h ↦ h.existsUnique_dyadicIntervals_eq.exists,
+    fun ⟨T, hT⟩ ↦ hT ▸ T.isDyadicSubdivision_dyadicIntervals⟩
+
+namespace BinaryTree
+
+/-! ### Perfect trees and the endpoints of their intervals -/
+
+/-- The intervals of the perfect tree of height `n` are the `[a / 2 ^ n, (a + 1) / 2 ^ n]`,
+`a < 2 ^ n`. -/
+theorem dyadicIntervals_perfect (n : ℕ) :
+    (perfect n).dyadicIntervals =
+      (List.range (2 ^ n)).map fun a : ℕ ↦ ((a : ℝ) / 2 ^ n, ((a : ℝ) + 1) / 2 ^ n) := by
+  induction n with
+  | zero => simp [List.range_one]
+  | succ n ih =>
+    rw [perfect_succ, dyadicIntervals_node_eq_map, ih, show 2 ^ (n + 1) = 2 ^ n + 2 ^ n by ring,
+      List.range_add, List.map_append, List.map_map, List.map_map, List.map_map]
+    congr 1 <;> refine List.map_congr_left fun a _ ↦ ?_ <;>
+      simp only [Function.comp_apply, Prod.map, Prod.mk.injEq] <;> push_cast <;>
+      constructor <;> field_simp <;> ring
+
+/-- The number `k / 2 ^ n`, for `k ≤ 2 ^ n`, is an endpoint of an interval of the perfect tree of
+height `n`. -/
+theorem exists_mem_dyadicIntervals_perfect {n k : ℕ} (hk : k ≤ 2 ^ n) :
+    ∃ I ∈ (perfect n).dyadicIntervals, I.1 = k / 2 ^ n ∨ I.2 = k / 2 ^ n := by
+  simp only [dyadicIntervals_perfect, List.mem_map, List.mem_range]
+  rcases hk.lt_or_eq with hk | rfl
+  · exact ⟨_, ⟨k, hk, rfl⟩, Or.inl rfl⟩
+  · refine ⟨_, ⟨2 ^ n - 1, by have := Nat.one_le_two_pow (n := n); omega, rfl⟩, Or.inr ?_⟩
+    rw [Nat.cast_sub Nat.one_le_two_pow]
+    simp
+
+/-- A dyadic number in `[0, 1]` is an endpoint of an interval of the perfect tree of every large
+enough height. -/
+theorem eventually_exists_mem_dyadicIntervals_perfect {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1)
+    (hd : x.IsDyadic) :
+    ∀ᶠ n in atTop, ∃ I ∈ (perfect n).dyadicIntervals, I.1 = x ∨ I.2 = x := by
+  obtain ⟨a, m, rfl⟩ := Real.isDyadic_iff.1 hd
+  have h2 : (0 : ℝ) < 2 ^ m := by positivity
+  have ha0 : 0 ≤ a := by
+    have := hx.1
+    rw [le_div_iff₀ h2, zero_mul] at this
+    exact_mod_cast this
+  have ha1 : a ≤ 2 ^ m := by
+    have := hx.2
+    rw [div_le_one h2] at this
+    exact_mod_cast this
+  lift a to ℕ using ha0
+  refine eventually_atTop.2 ⟨m, fun n hn ↦ ?_⟩
+  obtain ⟨I, hI, h⟩ := exists_mem_dyadicIntervals_perfect (n := n) (k := a * 2 ^ (n - m)) (by
+    rw [← Nat.pow_sub_mul_pow 2 hn, mul_comm]
+    exact Nat.mul_le_mul_left _ (by exact_mod_cast ha1))
+  refine ⟨I, hI, ?_⟩
+  convert h using 2 <;>
+  · rw [← pow_sub_mul_pow (2 : ℝ) hn]
+    push_cast
+    field_simp
+
+/-- Every finite set of dyadic numbers in `[0, 1]` consists of endpoints of the intervals of the
+perfect tree of every large enough height. -/
+theorem eventually_forall_exists_mem_dyadicIntervals_perfect {S : Finset ℝ}
+    (hS : ∀ x ∈ S, x ∈ Icc (0 : ℝ) 1 ∧ x.IsDyadic) :
+    ∀ᶠ n in atTop, ∀ x ∈ S, ∃ I ∈ (perfect n).dyadicIntervals, I.1 = x ∨ I.2 = x :=
+  (eventually_all_finset S).2 fun x hx ↦
+    eventually_exists_mem_dyadicIntervals_perfect (hS x hx).1 (hS x hx).2
+
+end BinaryTree
 
 /-- Any finite set of dyadic points in the unit interval occurs among the endpoints of
 one binary tree, including either boundary point if requested. -/
@@ -182,25 +370,3 @@ theorem Set.Finite.exists_forall_mem_exists_mem_dyadicIntervals_eq_fst_or_eq_snd
   have hcut := (h.isDyadicInterval hI).le_div_two_pow_or_div_two_pow_le_of_sub_le hlen (k ⟨x, hx⟩)
   rw [← hn ⟨x, hx⟩] at hcut
   exact ⟨I, hI, hcut.symm.imp (le_antisymm · hl) (le_antisymm hr ·)⟩
-
-/-! ### Examples
-
-The two three-leaf trees in the diagram of the first generator of Thompson's group F
-give distinct subdivisions. The interval from one quarter to three quarters has dyadic
-endpoints but crosses the midpoint and so cannot be a leaf of either tree or any other.
--/
-
-example : (nil △ (nil △ nil)).dyadicIntervals = [(0, 1 / 2), (1 / 2, 3 / 4), (3 / 4, 1)] := by
-  norm_num
-
-example : ((nil △ nil) △ nil).dyadicIntervals = [(0, 1 / 4), (1 / 4, 1 / 2), (1 / 2, 1)] := by
-  norm_num
-
-example (T : BinaryTree Unit) : T.dyadicIntervals ≠ [(0, 1 / 4), (1 / 4, 3 / 4), (3 / 4, 1)] := by
-  intro heq
-  have h := T.isDyadicSubdivision_dyadicIntervals
-  rw [heq] at h
-  have hI : IsDyadicInterval (1 / 4) (3 / 4) :=
-    h.isDyadicInterval (I := (1 / 4, 3 / 4)) (by simp)
-  have := isDyadicInterval_zero_one.le_add_div_two_or_add_div_two_le hI (by norm_num)
-  norm_num at this

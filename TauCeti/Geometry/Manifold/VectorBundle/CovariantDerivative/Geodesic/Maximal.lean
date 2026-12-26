@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Regularity
 public import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
+import TauCeti.Geometry.Manifold.IntegralCurve.Peano
 import TauCeti.Topology.FiberBundle.Separation
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -21,8 +22,9 @@ definition is the maximal interval of that integral curve. Both definitions make
 connection. For a `C¹` connection on a smooth Hausdorff manifold without boundary the curve is a
 geodesic on its interval, and every geodesic with the same initial data on an open interval around
 `0` is a restriction of it.
-Local existence of geodesics needs only a `C¹` spray on a manifold of class `C³` without boundary,
-and uniqueness only a `C¹` spray on a Hausdorff manifold of class `C³`.
+Local existence of geodesics needs only a continuous spray on a manifold of class `C²` without
+boundary, by Peano's theorem, and uniqueness only a `C¹` spray on a Hausdorff manifold of class
+`C³`.
 
 The geodesics assemble into a flow on `TM`. Its domain is open in `TM × ℝ`, it is `C^n` for a `C^n`
 connection with `1 ≤ n ≤ ∞`, and it satisfies the flow law on its domain. Since the geodesic
@@ -43,9 +45,9 @@ introduced locally with `have`.
 
 ## Main results
 
-* `CovariantDerivative.exists_isGeodesicOn_Ioo_of_contMDiff_geodesicSpray` and
+* `CovariantDerivative.exists_isGeodesicOn_Ioo_of_continuous_geodesicSpray` and
   `CovariantDerivative.exists_isGeodesicOn_Ioo`: **local existence of geodesics** with prescribed
-  initial data.
+  initial data, for a continuous spray or a continuous connection.
 * `CovariantDerivative.IsGeodesicOn.eqOn_of_curveVelocityLiftWithin_eq_of_contMDiff_geodesicSpray`
   and `CovariantDerivative.IsGeodesicOn.eqOn_of_curveVelocityLiftWithin_eq`: **uniqueness of
   geodesics** on a preconnected parameter set, whose endpoints may belong to it.
@@ -183,27 +185,29 @@ end Extension
 
 section Existence
 
-variable [I.Boundaryless] [IsManifold I 3 M]
+variable [I.Boundaryless] [IsManifold I 2 M]
   (cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x))
 
-/-- **Local existence of geodesics.** A connection with a `C¹` spray on a `C³` manifold without
-boundary has a geodesic with any prescribed initial point and velocity, on a symmetric open
-interval around `0`. -/
-theorem exists_isGeodesicOn_Ioo_of_contMDiff_geodesicSpray
-    (hcov : CMDiff 1 (fun z : TangentBundle I M ↦
+/-- **Local existence of geodesics.** A connection with a continuous spray on a `C²` manifold
+without boundary, for instance a connection whose Christoffel maps are continuous, has a geodesic
+with any prescribed initial point and velocity, on a symmetric open interval around `0`. Without a
+Lipschitz condition on the spray such geodesics need not be unique. -/
+theorem exists_isGeodesicOn_Ioo_of_continuous_geodesicSpray
+    (hcov : Continuous (fun z : TangentBundle I M ↦
       (⟨z, cov.geodesicSpray z⟩ : TangentBundle I.tangent (TangentBundle I M))))
     (p : M) (v : TangentSpace I p) :
     ∃ ε > (0 : ℝ), ∃ γ : ℝ → M, cov.IsGeodesicOn γ (Ioo (-ε) ε) ∧
       curveVelocityLift I γ 0 = TotalSpace.mk' E p v := by
-  obtain ⟨z, hz0, hz⟩ := exists_isMIntegralCurveAt_of_contMDiffAt_boundaryless (I := I.tangent)
-    (x₀ := TotalSpace.mk' E p v) (t₀ := 0) hcov.contMDiffAt
+  obtain ⟨z, hz0, hz⟩ := exists_isMIntegralCurveAt_of_continuousOn (I := I.tangent)
+    (x₀ := TotalSpace.mk' E p v) hcov.continuousOn Filter.univ_mem
+    BoundarylessManifold.isInteriorPoint 0
   obtain ⟨s, hs, hzs⟩ := isMIntegralCurveAt_iff.mp hz
   obtain ⟨ε, hε, hsub⟩ := Metric.mem_nhds_iff.1 hs
   rw [Real.ball_eq_Ioo, zero_sub, zero_add] at hsub
   have h0 : (0 : ℝ) ∈ Ioo (-ε) ε := ⟨neg_lt_zero.2 hε, hε⟩
   have hzε := hzs.mono hsub
-  refine ⟨ε, hε, fun t ↦ (z t).proj,
-    isGeodesicOn_proj_of_contMDiff_geodesicSpray cov hcov (uniqueDiffOn_Ioo _ _) hzε, ?_⟩
+  refine ⟨ε, hε, fun t ↦ (z t).proj, isGeodesicOn_proj_of_continuousAt_geodesicSpray cov
+    (uniqueDiffOn_Ioo _ _) hzε fun _ _ ↦ hcov.continuousAt, ?_⟩
   rw [← curveVelocityLiftWithin_of_mem_nhds (isOpen_Ioo.mem_nhds h0),
     ← cov.eq_curveVelocityLiftWithin_of_isMIntegralCurveOn (uniqueDiffOn_Ioo _ _ 0 h0) hzε h0, hz0]
 
@@ -362,13 +366,16 @@ protected theorem mem_geodesicInterval_iff :
     (cov.isGeodesicOn_maximalGeodesic p v).mono (uniqueDiffOn_Ioo a b) hsub, hab left_mem_uIcc,
     cov.curveVelocityLift_maximalGeodesic_zero p v, hab right_mem_uIcc⟩
 
-/-- **Existence of geodesics.** A `C¹` connection on a smooth Hausdorff manifold without boundary
-has a geodesic with any prescribed initial point and velocity, on a symmetric open interval around
-`0`. -/
-theorem exists_isGeodesicOn_Ioo (p : M) (v : TangentSpace I p) :
+omit [ContMDiffCovariantDerivative cov 1] in
+/-- **Existence of geodesics.** A continuous connection on a smooth Hausdorff manifold without
+boundary has a geodesic with any prescribed initial point and velocity, on a symmetric open
+interval around `0`. -/
+theorem exists_isGeodesicOn_Ioo [ContMDiffCovariantDerivative cov 0] (p : M)
+    (v : TangentSpace I p) :
     ∃ ε > (0 : ℝ), ∃ γ : ℝ → M, cov.IsGeodesicOn γ (Ioo (-ε) ε) ∧
       curveVelocityLift I γ 0 = TotalSpace.mk' E p v :=
-  cov.exists_isGeodesicOn_Ioo_of_contMDiff_geodesicSpray cov.contMDiff_geodesicSpray p v
+  cov.exists_isGeodesicOn_Ioo_of_continuous_geodesicSpray
+    (cov.contMDiff_geodesicSpray (n := 0)).continuous p v
 
 /-! ### Constant geodesics -/
 

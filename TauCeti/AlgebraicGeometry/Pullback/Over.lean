@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
@@ -37,6 +38,8 @@ relative smooth dimension, and geometric connectedness from `f`.
 
 * `TauCeti.AlgebraicGeometry.locallyOfFiniteType_over_pullback_obj_hom`: base change along any
   morphism of schemes preserves `LocallyOfFiniteType` on structure morphisms in `Over`.
+* `TauCeti.AlgebraicGeometry.geometricallyIntegral_over_pullback_obj_hom`: base change along any
+  morphism of schemes preserves `GeometricallyIntegral` on structure morphisms in `Over`.
 * `TauCeti.AlgebraicGeometry.compactSpace_over_pullback_obj_left`: base change along a
   quasi-compact morphism of schemes preserves `CompactSpace` on underlying schemes in `Over`.
 * The scoped diagram-object instances transfer compactness and quasi-separatedness to the
@@ -228,6 +231,13 @@ instance isProper_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' ⟶ S)
     IsProper ((Over.pullback f).obj Y).hom := by
   dsimp only [Over.pullback, Over.mk_hom]
   infer_instance
+
+/-- The base change in `Over` of a geometrically integral structure morphism is geometrically
+integral. -/
+instance geometricallyIntegral_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' ⟶ S)
+    (Y : Over S) [GeometricallyIntegral Y.hom] :
+    GeometricallyIntegral ((Over.pullback f).obj Y).hom :=
+  inferInstanceAs (GeometricallyIntegral (Limits.pullback.snd Y.hom f))
 
 /-- The base change of a locally finitely presented structure morphism in `Over` is
 locally finitely presented. -/

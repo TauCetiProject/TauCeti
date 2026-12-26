@@ -38,6 +38,17 @@ theorem (`TauCeti.isUnit_jacobian_of_forall_height_eq_one`).
   domain.
 * `TauCeti.isUnit_jacobian_of_forall_height_eq_one`: the Jacobian is a unit when derivations into
   the residue fields of all height-one primes are detected by the `Pᵢ (c)`.
+
+## References
+
+* For a prior formalization of the criterion along a ring map, by the same kernel vector argument,
+  see B. Braams, `lean-POLY` (Apache-2.0), <https://github.com/bjbraams/lean-POLY>, revision
+  `460a073`, `POLY/Invariants/ShephardToddJacobian.lean`,
+  `POLY.MvPolynomial.aeval_det_pderiv_notMem`. It is stated for ring maps to a field and additive
+  maps that satisfy the Leibniz rule; here the target is a domain and the maps are Mathlib's
+  `Derivation`s. The passage from height-one primes to units is there part of the proof of
+  `POLY.Representation.isUnit_det_pderiv_of_aeval_eq` (`POLY/Invariants/ShephardToddConverse.lean`),
+  through an irreducible factor of a Jacobian assumed to be nonzero.
 -/
 
 public section

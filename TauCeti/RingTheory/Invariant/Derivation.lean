@@ -52,9 +52,15 @@ coefficients in a domain act injectively on polynomials (McCoy's theorem,
 
 * D. J. Benson, *Polynomial Invariants of Finite Groups*, Cambridge University Press (1993),
   § 5.4 and the second proof of Theorem 7.2.1, where the triviality of the inertia groups at the
-  primes of height one makes the different trivial.
+  primes of height one makes the different trivial. Here derivations take the place of the
+  different.
 * [Stacks Project, Group actions and integral closure](https://stacks.math.columbia.edu/tag/0BRE)
   for the orbit polynomial.
+* For a prior formalization by the same route see B. Braams, `lean-POLY` (Apache-2.0),
+  <https://github.com/bjbraams/lean-POLY>, revision `460a073`,
+  `POLY/Invariants/ShephardToddDerivation.lean`,
+  `POLY.Leibniz.eq_zero_of_forall_exists_smul_sub_notMem`. It is stated for additive maps that
+  satisfy the Leibniz rule along a ring map; here the statement is for Mathlib's `Derivation`.
 -/
 
 public section
