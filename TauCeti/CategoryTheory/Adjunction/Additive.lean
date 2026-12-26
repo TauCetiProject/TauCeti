@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Biproducts
-public import Mathlib.Algebra.Category.Grp.ForgetCorepresentable
 public import Mathlib.CategoryTheory.Adjunction.Additive
 public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
@@ -119,16 +118,23 @@ def preadditiveCoyonedaObjULiftIntIso :
   let : Limits.PreservesBinaryBiproducts L :=
     Limits.preservesBinaryBiproducts_of_preservesBinaryCoproducts L
   let : L.Additive := L.additive_of_preservesBinaryBiproducts
-  exact NatIso.ofComponents
-    (fun F ↦ ((adj.homAddEquiv
-      (AddCommGrpCat.of (ULift.{w} ℤ)) F).trans
-        ((AddCommGrpCat.uliftZMultiplesAddEquiv _).trans AddEquiv.ulift.symm)).toAddCommGrpIso)
+  let I := adj.compPreadditiveYonedaIso
+  let e (F : D) : (L.obj (AddCommGrpCat.of (ULift.{w} ℤ)) ⟶ F) ≃+ ULift.{v} (R.obj F) :=
+    AddEquiv.ulift.symm.trans
+      ((CategoryTheory.Iso.addCommGroupIsoToAddEquiv
+        ((I.app F).symm.app (op (AddCommGrpCat.of (ULift.{w} ℤ))))).trans
+          (AddEquiv.ulift.trans
+            ((AddCommGrpCat.uliftZMultiplesAddEquiv _).trans AddEquiv.ulift.symm)))
+  exact NatIso.ofComponents (fun F ↦ (e F).toAddCommGrpIso)
     (fun f ↦ by
       apply AddCommGrpCat.hom_ext
       ext g
       apply ULift.ext
-      have hnat := adj.homEquiv_naturality_right g f
-      exact (congrArg (AddCommGrpCat.uliftZMultiplesAddEquiv _) hnat).trans
+      have hnat := congrArg (fun k ↦ k (ULift.up g))
+        (NatTrans.congr_app (I.inv.naturality f)
+          (op (AddCommGrpCat.of (ULift.{w} ℤ))))
+      exact (congrArg (AddCommGrpCat.uliftZMultiplesAddEquiv _)
+        (congrArg ULift.down hnat)).trans
         (AddCommGrpCat.uliftZMultiplesAddEquiv_comp _ _))
 
 /-- The comparison evaluates the adjoint morphism of abelian groups at the integer one. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.Grp.Ulift
 public import Mathlib.Algebra.Homology.HomotopyCategory.HomComplexSingle
 public import TauCeti.CategoryTheory.Sites.GlobalSections
+public import TauCeti.Algebra.Homology.CochainComplex.SingleFunctors
 public import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.Coyoneda
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjunction
@@ -149,6 +150,7 @@ open CategoryTheory Limits Opposite CochainComplex.HomComplex
 
 universe u
 
+
 namespace CategoryTheory.GrothendieckTopology
 
 variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
@@ -164,25 +166,7 @@ noncomputable def homComplexConstantIntegersIsoΓ
           ((constantSheaf J AddCommGrpCat.{w}).obj (AddCommGrpCat.of (ULift.{w} ℤ)))) K ≅
       (Functor.mapHomologicalComplex
         (Sheaf.Γ J AddCommGrpCat.{w} ⋙ AddCommGrpCat.uliftFunctor.{u}) (.up ℤ)).obj K :=
-  HomologicalComplex.Hom.isoOfComponents
-    (fun n ↦
-      (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n)).toAddCommGrpIso ≪≫
-        (J.constantIntegersPreadditiveCoyonedaIsoΓ).app (K.X n))
-    (fun i j _ ↦ by
-      apply AddCommGrpCat.hom_ext
-      ext z
-      obtain ⟨f, rfl⟩ := Cochain.fromSingleMk_surjective z i (zero_add i)
-      -- Expose the degreewise equivalences in the bundled component maps.
-      change ((Sheaf.Γ J AddCommGrpCat.{w} ⋙ AddCommGrpCat.uliftFunctor.{u}).map
-          (K.d i j)).hom
-          (((J.constantIntegersPreadditiveCoyonedaIsoΓ).hom.app (K.X i)).hom
-            (Cochain.fromSingleEquiv (zero_add i) (Cochain.fromSingleMk f (zero_add i)))) =
-        ((J.constantIntegersPreadditiveCoyonedaIsoΓ).hom.app (K.X j)).hom
-          (Cochain.fromSingleEquiv (zero_add j) (δ i j (Cochain.fromSingleMk f (zero_add i))))
-      rw [Cochain.δ_fromSingleMk f (zero_add i) j j (zero_add j)]
-      simp only [Cochain.fromSingleEquiv_fromSingleMk]
-      exact (NatTrans.naturality_apply
-        (J.constantIntegersPreadditiveCoyonedaIsoΓ).hom (K.d i j) f).symm)
+  (constantSheafΓAdj J AddCommGrpCat.{w}).homComplexULiftIntegersIso K
 
 /-- On cochains, the comparison takes the degree-zero source component and evaluates
 its adjoint at the integer one. -/
@@ -200,43 +184,21 @@ lemma homComplexConstantIntegersIsoΓ_hom_f_apply
       ((J.homComplexConstantIntegersIsoΓ K).hom.f n).hom z =
       ULift.up (((constantSheafΓAdj J AddCommGrpCat.{w}).homEquiv _ _
         (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z)) (ULift.up 1)) := by
-  -- The complex isomorphism is defined degreewise by the cochain equivalence
-  -- followed by the constant-sheaf comparison.
-  change ((J.constantIntegersPreadditiveCoyonedaIsoΓ).hom.app (K.X n)).hom
-    (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z) = _
-  exact J.constantIntegersPreadditiveCoyonedaIsoΓ_hom_app_apply (K.X n)
-    (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z)
+  exact (constantSheafΓAdj J AddCommGrpCat.{w}).homComplexULiftIntegersIso_hom_f_apply
+    K n z
 
 /-- The sheaf comparison commutes with postcomposition by morphisms of complexes. -/
-@[simp]
 lemma homComplexConstantIntegersIsoΓ_hom_f_naturality
     (K L : CochainComplex (Sheaf J AddCommGrpCat.{w}) ℤ) (g : K ⟶ L) (n : ℤ)
     (z : CochainComplex.HomComplex.Cochain
       ((CochainComplex.singleFunctor (Sheaf J AddCommGrpCat.{w}) 0).obj
         ((constantSheaf J AddCommGrpCat.{w}).obj (AddCommGrpCat.of (ULift.{w} ℤ)))) K n) :
-    (((Functor.mapHomologicalComplex
-      (Sheaf.Γ J AddCommGrpCat.{w} ⋙ AddCommGrpCat.uliftFunctor.{u}) (.up ℤ)).map g).f n).hom
-        (((J.homComplexConstantIntegersIsoΓ K).hom.f n).hom z) =
-      ((J.homComplexConstantIntegersIsoΓ L).hom.f n).hom
-        (z.comp (.ofHom g) (add_zero n)) := by
-  rw [Functor.mapHomologicalComplex_map_f]
-  -- Expose the degreewise composite to apply naturality of the sections comparison.
-  change ((Sheaf.Γ J AddCommGrpCat.{w} ⋙ AddCommGrpCat.uliftFunctor.{u}).map (g.f n)).hom
-      (((J.constantIntegersPreadditiveCoyonedaIsoΓ).hom.app (K.X n)).hom
-        (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z)) =
-    ((J.constantIntegersPreadditiveCoyonedaIsoΓ).hom.app (L.X n)).hom
-      (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n)
-        (z.comp (.ofHom g) (add_zero n)))
-  -- The cochain equivalence is inverse to fromSingleMk, which commutes with postcomposition.
-  have hSingle : Cochain.fromSingleEquiv (zero_add n) z ≫ g.f n =
-      Cochain.fromSingleEquiv (zero_add n) (z.comp (.ofHom g) (add_zero n)) := by
-    have h := Cochain.fromSingleMk_postcomp
-      (Cochain.fromSingleEquiv (zero_add n) z) (zero_add n) g
-    simpa using congrArg (Cochain.fromSingleEquiv (zero_add n)) h
-  have hNat := (J.constantIntegersPreadditiveCoyonedaIsoΓ).hom.naturality_apply
-    (g.f n) (Cochain.fromSingleEquiv (zero_add n) z)
-  exact hNat.symm.trans
-    (congrArg ((J.constantIntegersPreadditiveCoyonedaIsoΓ).hom.app (L.X n)).hom hSingle)
+    (((Sheaf.Γ J AddCommGrpCat.{w}).map (g.f n)).hom)
+      (((J.homComplexConstantIntegersIsoΓ K).hom.f n).hom z).down =
+      (((J.homComplexConstantIntegersIsoΓ L).hom.f n).hom
+        (z.comp (.ofHom g) (add_zero n))).down := by
+  exact (constantSheafΓAdj J AddCommGrpCat.{w}).homComplexULiftIntegersIso_hom_f_naturality
+    K L g n z
 
 /-- The inverse comparison turns a section into the cochain supported on the degree-zero
 source term, via the constant-sheaf adjunction. -/
@@ -253,11 +215,7 @@ lemma homComplexConstantIntegersIsoΓ_inv_f_apply
       CochainComplex.HomComplex.Cochain.fromSingleMk
         (((constantSheafΓAdj J AddCommGrpCat.{w}).homEquiv _ _).symm
           ((AddCommGrpCat.uliftZMultiplesAddEquiv _).symm s.down)) (zero_add n) := by
-  -- The inverse of the degreewise composite applies the inverse cochain equivalence.
-  change (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n)).symm
-    ((J.constantIntegersPreadditiveCoyonedaIsoΓ).inv.app (K.X n) s) = _
-  exact (Cochain.fromSingleEquiv_symm_apply (h := zero_add n) _).trans
-    (congrArg (fun f ↦ Cochain.fromSingleMk f (zero_add n))
-      (J.constantIntegersPreadditiveCoyonedaIsoΓ_inv_app_apply (K.X n) s))
+  exact (constantSheafΓAdj J AddCommGrpCat.{w}).homComplexULiftIntegersIso_inv_f_apply
+    K n s
 
 end CategoryTheory.GrothendieckTopology
