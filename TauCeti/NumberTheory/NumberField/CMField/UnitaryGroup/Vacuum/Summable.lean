@@ -14,7 +14,10 @@ import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 If the CM field `E` contains roots of `X² + X + 1` and `X² + 1` and `2n < M`, the moduli `[L : L ∩
 r(q)⁻¹L]^{-M/2}` of the vacuum coefficients are summable over `G_f/K_A` for every set `A` of finite
-places (`summable_vacuumCoeffNorm_cosetRep`), via `induction_on_stepWeight`. If the sums at the
+places (`summable_vacuumCoeffNorm_cosetRep`), via `induction_on_stepWeight`. For any `M`, if `E`
+contains these roots and the step weights at the places of `A ∪ conj A` add up to at most `1/3`,
+the moduli add up to at most `3/2` (`tsum_ofReal_vacuumCoeffNorm_cosetRep_le_of_roots` in `ℝ≥0∞`,
+`summable_and_tsum_vacuumCoeffNorm_cosetRep_le_of_roots` in `ℝ`). If the sums at the
 pairs `{w, conj w}` with `w ∈ A` are the products over the pairs of numbers `loc w`, equal to `1`
 for `w ∉ A`, that have the unconditional product `P`, then the sum over `G_f/K_A` is `P`
 (`cosetSum_vacuumCoeffNorm_eq_of_hasProd`).
@@ -51,9 +54,8 @@ theorem summable_vacuumCoeffNorm_cosetRep_union {A₁ A₂ : Set (HeightOneSpect
       vacuumCoeffNorm M (cosetRep q) := by
   have h_prod := h₁.mul_of_nonneg h₂ (fun _ ↦ (vacuumCoeffNorm_pos _ _).le)
     fun _ ↦ (vacuumCoeffNorm_pos _ _).le
-  have h_disj : Disjoint (A₁ ∪ conjPlace ⁻¹' A₁) (A₂ ∪ conjPlace ⁻¹' A₂) :=
-    Set.disjoint_union_right.2 ⟨h, by
-      simpa [Set.preimage_preimage, conjPlace_conjPlace, and_comm] using h.preimage conjPlace⟩
+  have h_disj :=
+    Function.Involutive.disjoint_union_preimage_union_preimage conjPlace_conjPlace h
   rw [summable_comp_cosetRep_union_iff (f := vacuumCoeffNorm M) h
     fun u _ k hk ↦ vacuumCoeffNorm_mul_right_of_mem hk.1 M u]
   exact h_prod.congr fun p ↦ (vacuumCoeffNorm_mul_of_mem_supportedOn_compl M
@@ -116,11 +118,10 @@ theorem summable_vacuumCoeffNorm_cosetRep {ω i : 𝓞 E} (hω : ω ^ 2 + ω + 1
   choose π hπ using fun w : HeightOneSpectrum (𝓞 E) ↦ w.valuation_exists_uniformizer E
   have hϖ (w) : Valued.v (π w : adicCompletion E w) = WithZero.exp (-1 : ℤ) := by
     rw [valuedAdicCompletion_eq_valuation', hπ]
-  refine induction_on_stepWeight ι A hM hϖ hω hi (fun A hA ↦ ?_)
+  exact induction_on_stepWeight ι A hM hϖ hω hi
+    (fun _ hA ↦ (summable_and_tsum_vacuumCoeffNorm_cosetRep_le_of_roots hω hi
+      (fun w _ ↦ hϖ w) hA).1)
     fun _ _ h ↦ summable_vacuumCoeffNorm_cosetRep_union h
-  have h_le := tsum_ofReal_vacuumCoeffNorm_cosetRep_le_of_roots hω hi (fun w _ ↦ hϖ w) hA
-  exact (ENNReal.summable_toReal (ne_top_of_le_ne_top (by finiteness) h_le)).congr fun q ↦
-    ENNReal.toReal_ofReal (vacuumCoeffNorm_pos _ _).le
 
 /-- **The sum of the moduli of the vacuum coefficients over the places.** Let `E` contain roots `ω`
 of `X² + X + 1` and `i` of `X² + 1`, and let `2n < M` (`n = Nat.card ι`). Let the numbers `loc w` be

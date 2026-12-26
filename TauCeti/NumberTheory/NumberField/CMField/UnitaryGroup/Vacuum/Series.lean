@@ -28,18 +28,13 @@ The moduli are summable when `E` contains roots of `X² + X + 1` and `X² + 1`, 
 `|c(r(q))| ≤ [L : L ∩ r(q)⁻¹L]^{-M/2}` on the representatives
 (`summable_norm_cosetRep_of_le_vacuumCoeffNorm`).
 
-Beyond the basic properties above, this file establishes two further properties of
-`rallisSeries`:
-* **Multiplicativity** (`rallisSeries_union`): for `A₂` disjoint from `A₁ ∪ conj A₁`,
-  `rallisSeries c (A₁ ∪ A₂) y = rallisSeries c A₁ (rallisSeries c A₂ y)`.
-* **Injectivity** (`eq_zero_of_rallisSeries_eq_zero_of_tsum_lt`, `eq_zero_of_rallisSeries_eq_zero`):
-  when `Σ_q ‖c(r(q))‖ < 2 ‖c(r(1))‖`, and hence for arbitrary `A` when `E` contains roots of
-  `X² + X + 1` and `X² + 1`, `2n < M`, `‖c‖ ≤ vacuumCoeffNorm M` on `G_f^{A ∪ conj A}`,
-  `3/4 < ‖c 1‖` and `c` is multiplicative on disjoint supports and right-invariant under
-  `K₀ ∩ G_f^{A ∪ conj A}`, `rallisSeries c A y = 0` forces `y = 0` on bounded functions
-  fixed by `K₀ ∩ G_f^{A ∪ conj A}`.
-
-`rallisSeriesAutomorphic` is defined in `AutomorphicFunction/TranslateSeries.lean`.
+On bounded functions the series of translates is injective in two cases. If
+`Σ_q |c(r(q))| < 2 |c(r(1))|`, then `rallisSeries c A y = 0` forces `y = 0`
+(`eq_zero_of_rallisSeries_eq_zero_of_tsum_lt`). For arbitrary `A`, let `E` contain roots of
+`X² + X + 1` and `X² + 1`, let `2n < M`, and on the elements supported on `A ∪ conj A` let
+`|c(u)| ≤ [L : L ∩ u⁻¹L]^{-M/2}` and let `c` be multiplicative for disjoint supports, right
+invariant under `K₀` and nonzero at `1`; then `rallisSeries c A y = 0` forces `y = 0` for `y` fixed
+by the elements of `K₀` supported on `A ∪ conj A` (`eq_zero_of_rallisSeries_eq_zero`).
 
 With `c` the vacuum coefficient `(b(det g)·Δ(g)^M)⁻¹`, whose modulus is `[L : L ∩ g⁻¹L]^{-M/2}`,
 this is the series of translates used in the unramified part of the Rallis inner product formula
@@ -193,23 +188,30 @@ theorem rallisSeries_union {A₁ A₂ : Set (HeightOneSpectrum (𝓞 E))}
   rw [hc_mul _ (cosetRep_mem_supportedOn q₁) _ (cosetRep_mem_supportedOn q₂), map_mul, mul_assoc,
     mul_assoc g]
 
+omit hc hy in
+/-- An element supported off `A ∪ conj A` that fixes `y` fixes `rallisSeries c A y`: it commutes
+with the representatives, which are supported on `A ∪ conj A`. -/
+theorem rallisSeries_mul_ofFinite_of_mem_supportedOn_compl {k : finiteAdelicUnitaryGroup E ι}
+    (hk : k ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A)ᶜ)
+    (hy : ∀ g, y (g * adelicUnitaryGroup.ofFinite E s k) = y g) (g : adelicUnitaryGroup E s) :
+    rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s k) = rallisSeries c A y g := by
+  rw [rallisSeries_def, rallisSeries_def]
+  refine tsum_congr fun q ↦ ?_
+  have h_comm := (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left hk
+    (cosetRep_mem_supportedOn q)).eq
+  rw [mul_assoc, ← map_mul, h_comm, map_mul, ← mul_assoc, hy]
+
 /-- **Small-tail injectivity of the series of translates.** If `Σ_q ‖c(r(q))‖ < 2 ‖c(r(1))‖`,
-`y` is bounded and fixed by `K₀ ∩ G_f^{A ∪ conj A}`, and `rallisSeries c A y = 0`, then
-`y = 0`. -/
+`y` is bounded and `rallisSeries c A y = 0`, then `y = 0`. -/
 theorem eq_zero_of_rallisSeries_eq_zero_of_tsum_lt
     (hc_lt : ∑' q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A, ‖c (cosetRep q)‖ <
       2 * ‖c (cosetRep ((1 : finiteAdelicUnitaryGroup E ι) :
         finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A))‖)
-    (hy_inv : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-      ∀ g, y (g * adelicUnitaryGroup.ofFinite E s k) = y g)
     (hy_zero : rallisSeries c A y = 0) :
     y = 0 := by
   classical
   -- Split off the trivial coset `q₀` and bound the tail sum `S_tail < ‖c(r(q₀))‖`.
   let q₀ : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A := (1 : finiteAdelicUnitaryGroup E ι)
-  have hq₀_mem : cosetRep q₀ ∈ integralAdelicUnitaryGroup E ι ⊓
-      supportedOn E ι (A ∪ conjPlace ⁻¹' A) :=
-    ⟨(cosetRep_mem_integralAdelicUnitaryGroup_iff q₀).2 rfl, cosetRep_mem_supportedOn q₀⟩
   let S_tail : ℝ := ∑' q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A,
     if q = q₀ then 0 else ‖c (cosetRep q)‖
   have h_split_norm : ∑' q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A, ‖c (cosetRep q)‖ =
@@ -222,17 +224,18 @@ theorem eq_zero_of_rallisSeries_eq_zero_of_tsum_lt
   have h_bdd : BddAbove (Set.range fun g ↦ ‖y g‖) := ⟨C, by rintro _ ⟨g, rfl⟩; exact hy g⟩
   let M : ℝ := ⨆ g, ‖y g‖
   have hM_nonneg : 0 ≤ M := le_trans (norm_nonneg (y 1)) (le_ciSup h_bdd 1)
-  -- For each `g`, vanishing of the series isolates the trivial-coset term: with
-  -- `M = sup ‖y‖`, the tail bound gives `‖c (cosetRep q₀)‖ * ‖y g‖ ≤ S_tail * M`.
+  -- Vanishing of the series at `g (1, r(q₀))⁻¹` isolates the trivial-coset term `c(r(q₀)) y(g)`:
+  -- with `M = sup ‖y‖`, the tail bound gives `‖c (cosetRep q₀)‖ * ‖y g‖ ≤ S_tail * M`.
   have h_le (g : adelicUnitaryGroup E s) : ‖c (cosetRep q₀)‖ * ‖y g‖ ≤ S_tail * M := by
-    have h0 := congrFun hy_zero g
+    let g' := g * (adelicUnitaryGroup.ofFinite E s (cosetRep q₀))⁻¹
+    have h0 := congrFun hy_zero g'
     rw [Pi.zero_apply, rallisSeries_def,
-      (summable_norm_rallisSeries_term hc hy g).of_norm.tsum_eq_add_tsum_ite q₀,
-      hy_inv _ hq₀_mem] at h0
+      (summable_norm_rallisSeries_term hc hy g').of_norm.tsum_eq_add_tsum_ite q₀,
+      inv_mul_cancel_right] at h0
     have h_eq : c (cosetRep q₀) * y g =
         -∑' q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A,
           if q = q₀ then 0
-          else c (cosetRep q) * y (g * adelicUnitaryGroup.ofFinite E s (cosetRep q)) :=
+          else c (cosetRep q) * y (g' * adelicUnitaryGroup.ofFinite E s (cosetRep q)) :=
       eq_neg_of_add_eq_zero_left h0
     rw [← norm_mul, h_eq, norm_neg]
     refine tsum_of_norm_bounded (hS_sum.hasSum.mul_right M) fun q ↦ ?_
@@ -253,23 +256,42 @@ theorem eq_zero_of_rallisSeries_eq_zero_of_tsum_lt
   funext g
   exact norm_le_zero_iff.1 (hM_zero ▸ le_ciSup h_bdd g)
 
+omit hc in
+/-- The base case of `eq_zero_of_rallisSeries_eq_zero`: injectivity when the moduli of the vacuum
+coefficients sum to at most `3/2` over `G_f/K_A` and bound those of `c`, and `c(r(1)) = 1`. -/
+private theorem eq_zero_of_rallisSeries_eq_zero_of_tsum_vacuumCoeffNorm_le {M : ℕ}
+    (h_sum : Summable fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦
+      vacuumCoeffNorm M (cosetRep q))
+    (h_le : ∑' q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A,
+      vacuumCoeffNorm M (cosetRep q) ≤ 3 / 2)
+    (hc_le : ∀ q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A,
+      ‖c (cosetRep q)‖ ≤ vacuumCoeffNorm M (cosetRep q))
+    (hc_one : c (cosetRep ((1 : finiteAdelicUnitaryGroup E ι) :
+      finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A)) = 1)
+    (hy_zero : rallisSeries c A y = 0) :
+    y = 0 := by
+  have hc := h_sum.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hc_le
+  refine eq_zero_of_rallisSeries_eq_zero_of_tsum_lt hc hy ?_ hy_zero
+  rw [hc_one, norm_one]
+  linarith [hc.tsum_le_tsum hc_le h_sum]
+
 omit hc hy in
 /-- **Injectivity of the series of translates.** Let `E` contain roots `ω` of `X² + X + 1` and
-`i` of `X² + 1`, and let `2n < M`. Suppose `c` satisfies `‖c u‖ ≤ vacuumCoeffNorm M u` on
-`G_f^{A ∪ conj A}`, `3/4 < ‖c 1‖`, multiplicativity on disjoint-support pairs in
-`G_f^{A ∪ conj A}`, and right invariance under `K₀ ∩ G_f^{A ∪ conj A}` on
-`G_f^{A ∪ conj A}`. If `y` is bounded and fixed by `K₀ ∩ G_f^{A ∪ conj A}` and
-`rallisSeries c A y = 0`, then `y = 0`. -/
+`i` of `X² + 1`, and let `2n < M`. On the elements supported on `A ∪ conj A`, let
+`‖c u‖ ≤ vacuumCoeffNorm M u`, let `c` be multiplicative for disjoint supports and right invariant
+under `K₀`, and let `c 1 ≠ 0`. If `y` is bounded and fixed by the elements of `K₀` supported on
+`A ∪ conj A`, and `rallisSeries c A y = 0`, then `y = 0`. -/
 theorem eq_zero_of_rallisSeries_eq_zero {ω i : 𝓞 E} (hω : ω ^ 2 + ω + 1 = 0)
     (hi : i ^ 2 + 1 = 0) {M : ℕ} (hM : 2 * Nat.card ι < M)
     (hc_le : ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), ‖c u‖ ≤ vacuumCoeffNorm M u)
-    (hc_one : (3 : ℝ) / 4 < ‖c 1‖)
+    (hc_one : c 1 ≠ 0)
     (hc_mul : ∀ {u₁ u₂ : finiteAdelicUnitaryGroup E ι},
       u₁ ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A) →
       u₂ ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A) →
       (∀ w, proj E ι w u₁ = 1 ∨ proj E ι w u₂ = 1) → c (u₁ * u₂) = c u₁ * c u₂)
-    (hc_right : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-      ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (u * k) = c u)
+    (hc_right : ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+      ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+        c (u * k) = c u)
     (hy : ∀ g, ‖y g‖ ≤ C)
     (hy_inv : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
       ∀ g, y (g * adelicUnitaryGroup.ofFinite E s k) = y g)
@@ -278,76 +300,47 @@ theorem eq_zero_of_rallisSeries_eq_zero {ω i : 𝓞 E} (hω : ω ^ 2 + ω + 1 =
   choose π hπ using fun w : HeightOneSpectrum (𝓞 E) ↦ w.valuation_exists_uniformizer E
   have hϖ (w) : Valued.v (π w : adicCompletion E w) = WithZero.exp (-1 : ℤ) := by
     rw [valuedAdicCompletion_eq_valuation', hπ]
+  have hc_one' : c 1 = 1 := by
+    have h := hc_mul (one_mem _) (one_mem _) fun _ ↦ .inl (map_one _)
+    rwa [mul_one, left_eq_mul₀ hc_one] at h
+  have h_mono {B B' : Set (HeightOneSpectrum (𝓞 E))} (h : B ⊆ B') :
+      supportedOn E ι (B ∪ conjPlace ⁻¹' B) ≤ supportedOn E ι (B' ∪ conjPlace ⁻¹' B') :=
+    supportedOn_mono (Set.union_subset_union h (Set.preimage_mono h))
   -- Induct on `B ⊆ A` via `induction_on_stepWeight`.
   let motive (B : Set (HeightOneSpectrum (𝓞 E))) : Prop := B ⊆ A →
     ∀ (f : adelicUnitaryGroup E s → ℂ), (∃ D, ∀ g, ‖f g‖ ≤ D) →
       (∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (B ∪ conjPlace ⁻¹' B),
         ∀ g, f (g * adelicUnitaryGroup.ofFinite E s k) = f g) →
       rallisSeries c B f = 0 → f = 0
-  suffices h_ind : motive A from h_ind Set.Subset.rfl y ⟨C, hy⟩ hy_inv hy_zero
+  suffices h_ind : motive A from h_ind subset_rfl y ⟨C, hy⟩ hy_inv hy_zero
   refine induction_on_stepWeight ι A hM hϖ hω hi (motive := motive)
-    (fun B hB hBA f ⟨D, hD⟩ hf_inv hf_zero ↦ ?_)
-    (fun B₁ B₂ hdisj h₁ h₂ hB₁₂ f ⟨D, hD⟩ hf_inv hf_zero ↦ ?_)
-  · -- Base case: step weight on `B ∪ conj B` is at most `1/3`, so `Σ ‖c(r(q))‖ ≤ 3/2`.
-    have hS : B ∪ conjPlace ⁻¹' B ⊆ A ∪ conjPlace ⁻¹' A :=
-      Set.union_subset_union hBA (Set.preimage_mono hBA)
-    obtain ⟨h_vac_sum, h_vac_le⟩ :=
+    (fun B hB hBA f ⟨D, hD⟩ _ hf_zero ↦ ?_)
+    (fun B₁ B₂ hdisj h₁ h₂ hB f ⟨D, hD⟩ hf_inv hf_zero ↦ ?_)
+  · -- Base case: the step weights on `B ∪ conj B` add up to at most `1/3`.
+    obtain ⟨h_sum, h_le⟩ :=
       summable_and_tsum_vacuumCoeffNorm_cosetRep_le_of_roots hω hi (fun w _ ↦ hϖ w) hB
-    have hcB : Summable fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι B ↦
-        ‖c (cosetRep q)‖ :=
-      h_vac_sum.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun q ↦
-        hc_le _ (supportedOn_mono hS (cosetRep_mem_supportedOn q))
-    have hc_tsum_le : ∑' q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι B, ‖c (cosetRep q)‖ ≤
-        3 / 2 :=
-      (hcB.tsum_le_tsum (fun q ↦ hc_le _ (supportedOn_mono hS (cosetRep_mem_supportedOn q)))
-        h_vac_sum).trans h_vac_le
-    have hq₀_mem : cosetRep ((1 : finiteAdelicUnitaryGroup E ι) :
-        finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι B) ∈
-        integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A) :=
+    refine eq_zero_of_rallisSeries_eq_zero_of_tsum_vacuumCoeffNorm_le hD h_sum h_le
+      (fun q ↦ hc_le _ (h_mono hBA (cosetRep_mem_supportedOn q))) ?_ hf_zero
+    simpa [hc_one'] using hc_right 1 (one_mem _) _
       ⟨(cosetRep_mem_integralAdelicUnitaryGroup_iff _).2 rfl,
-        supportedOn_mono hS (cosetRep_mem_supportedOn _)⟩
-    have hc_q₀ : c (cosetRep ((1 : finiteAdelicUnitaryGroup E ι) :
-        finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι B)) = c 1 := by
-      simpa using hc_right _ hq₀_mem 1 (one_mem _)
-    exact eq_zero_of_rallisSeries_eq_zero_of_tsum_lt hcB hD (by rw [hc_q₀]; linarith) hf_inv hf_zero
-  · -- Union step: factor `rallisSeries c (B₁ ∪ B₂) f = rallisSeries c B₁ (rallisSeries c B₂ f)`.
-    have hB₁A : B₁ ⊆ A := Set.subset_union_left.trans hB₁₂
-    have hB₂A : B₂ ⊆ A := Set.subset_union_right.trans hB₁₂
-    have hS₁ : B₁ ∪ conjPlace ⁻¹' B₁ ⊆ A ∪ conjPlace ⁻¹' A :=
-      Set.union_subset_union hB₁A (Set.preimage_mono hB₁A)
-    have hS₂ : B₂ ∪ conjPlace ⁻¹' B₂ ⊆ A ∪ conjPlace ⁻¹' A :=
-      Set.union_subset_union hB₂A (Set.preimage_mono hB₂A)
-    have hS₁₂ : (B₁ ∪ B₂) ∪ conjPlace ⁻¹' (B₁ ∪ B₂) ⊆ A ∪ conjPlace ⁻¹' A :=
-      Set.union_subset_union hB₁₂ (Set.preimage_mono hB₁₂)
-    have hdisj' : Disjoint (B₁ ∪ conjPlace ⁻¹' B₁) (B₂ ∪ conjPlace ⁻¹' B₂) :=
-      Set.disjoint_union_right.2 ⟨hdisj, by
-        simpa [Set.preimage_preimage, conjPlace_conjPlace, and_comm] using hdisj.preimage conjPlace⟩
-    have hc₂ := summable_norm_cosetRep_of_le_vacuumCoeffNorm hω hi hM B₂ fun q ↦
-      hc_le _ (supportedOn_mono hS₂ (cosetRep_mem_supportedOn q))
-    have h_union : rallisSeries c B₁ (rallisSeries c B₂ f) = 0 := by
-      rw [← rallisSeries_union hdisj
-        (summable_norm_cosetRep_of_le_vacuumCoeffNorm hω hi hM (B₁ ∪ B₂) fun q ↦
-          hc_le _ (supportedOn_mono hS₁₂ (cosetRep_mem_supportedOn q)))
-        (fun u hu k hk ↦ hc_right k ⟨hk.1, supportedOn_mono hS₁₂ hk.2⟩ u
-          (supportedOn_mono hS₁₂ hu))
-        (fun u₁ hu₁ u₂ hu₂ ↦ hc_mul (supportedOn_mono hS₁ hu₁) (supportedOn_mono hS₂ hu₂) fun w ↦ by
-          by_cases hw : w ∈ B₁ ∪ conjPlace ⁻¹' B₁
-          · exact Or.inr (mem_supportedOn_iff.1 hu₂ w (Set.disjoint_left.1 hdisj' hw))
-          · exact Or.inl (mem_supportedOn_iff.1 hu₁ w hw))
-        hD hf_inv, hf_zero]
-    have h₂_inv : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (B₁ ∪ conjPlace ⁻¹' B₁),
-        ∀ g, rallisSeries c B₂ f (g * adelicUnitaryGroup.ofFinite E s k) =
-          rallisSeries c B₂ f g := by
-      intro k hk g
-      rw [rallisSeries_def, rallisSeries_def]
-      refine tsum_congr fun q ↦ ?_
-      have hcomm :=
-        (commute_of_mem_supportedOn_of_disjoint hdisj' hk.2 (cosetRep_mem_supportedOn q)).eq
-      rw [mul_assoc, ← map_mul, hcomm, map_mul, ← mul_assoc,
-        hf_inv k ⟨hk.1, supportedOn_mono (by gcongr <;> simp) hk.2⟩]
-    have hf₂_zero : rallisSeries c B₂ f = 0 :=
-      h₁ hB₁A (rallisSeries c B₂ f) ⟨_, norm_rallisSeries_le hc₂ hD⟩ h₂_inv h_union
-    exact h₂ hB₂A f ⟨D, hD⟩ (fun k hk g ↦ hf_inv k ⟨hk.1, supportedOn_mono
-      (by gcongr <;> simp) hk.2⟩ g) hf₂_zero
+        h_mono hBA (cosetRep_mem_supportedOn _)⟩
+  · -- Union step: `rallisSeries c (B₁ ∪ B₂) f = rallisSeries c B₁ (rallisSeries c B₂ f)`.
+    have hB₁ : B₁ ⊆ A := Set.subset_union_left.trans hB
+    have hB₂ : B₂ ⊆ A := Set.subset_union_right.trans hB
+    have hdisj' :=
+      Function.Involutive.disjoint_union_preimage_union_preimage conjPlace_conjPlace hdisj
+    have hc_sum {B : Set (HeightOneSpectrum (𝓞 E))} (hBA : B ⊆ A) :=
+      summable_norm_cosetRep_of_le_vacuumCoeffNorm hω hi hM B fun q ↦
+        hc_le _ (h_mono hBA (cosetRep_mem_supportedOn q))
+    rw [rallisSeries_union hdisj (hc_sum hB)
+      (fun u hu k hk ↦ hc_right u (h_mono hB hu) k ⟨hk.1, h_mono hB hk.2⟩)
+      (fun u hu v hv ↦ hc_mul (h_mono hB₁ hu) (h_mono hB₂ hv) fun w ↦
+        or_iff_not_imp_left.2 fun hw ↦ mem_supportedOn_iff.1 hv w <| Set.disjoint_left.1 hdisj' <|
+          not_not.1 fun h ↦ hw (mem_supportedOn_iff.1 hu w h)) hD hf_inv] at hf_zero
+    refine h₂ hB₂ f ⟨D, hD⟩ (fun k hk ↦ hf_inv k ⟨hk.1, h_mono Set.subset_union_right hk.2⟩)
+      (h₁ hB₁ _ ⟨_, norm_rallisSeries_le (hc_sum hB₂) hD⟩ (fun k hk ↦ ?_) hf_zero)
+    exact rallisSeries_mul_ofFinite_of_mem_supportedOn_compl
+      (supportedOn_mono hdisj'.subset_compl_right hk.2)
+      (hf_inv k ⟨hk.1, h_mono Set.subset_union_left hk.2⟩)
 
 end TauCeti.finiteAdelicUnitaryGroup
