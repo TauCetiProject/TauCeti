@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl.Basic
-public import TauCeti.QuantumGroups.RootOfUnity.LevelAlcove
+public import TauCeti.QuantumGroups.RootOfUnity.ReductiveAlcove.Basic
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Alcove
 import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl.Product
 
@@ -55,6 +55,9 @@ then.
 * `RootPairing.Base.exists_eq_smul_add_weylVector_add`: an integral weight `y` that lies on no wall
   of `W_ℓ` is `w (z + ρ + t)` with `w ∈ W`, `t` in the translation lattice of `W_ℓ`, and `z`
   dominant integral with `⟨z + ρ, β^∨⟩ < ℓ_β` for every positive root `β`, without irreducibility.
+* `RootPairing.Base.eq_and_eq_of_smul_add_weylVector_add_eq`: for `x` and `y` in the alcove
+  `RootPairing.Base.rootLevelAlcove` and `t` in the translation lattice of `W_ℓ`, the equation
+  `w (x + ρ) + t = w' (y + ρ)` holds only for `w = w'` and `x = y`, without irreducibility.
 * `RootPairing.Base.existsUnique_dotAction_add_weylVector_mem_fundamentalAlcove_levelPairing`: for
   an irreducible root pairing, a regular integral dot orbit contains exactly one dominant integral
   weight `μ` with `μ + ρ` in the fundamental alcove of `P_ℓ`.
@@ -193,6 +196,33 @@ theorem exists_eq_smul_add_weylVector_add {y : M}
     rw [← hw, MonoidHom.domRestrict_apply, Equiv.weightHom_apply_eq_smul, Subgroup.smul_def]
   have hfy : f y = w • y + f 0 := by rw [AffineEquiv.apply_eq_linear_add f y, hwy]
   exact ⟨w⁻¹, z, -f 0, hz, neg_mem h0, by simp [hzf, AffineEquiv.dotAction_apply, hfy]⟩
+
+include hd in
+/-- **`W ⋉ M_ℓ` acts freely on the alcove, which meets each orbit at most once.** Let `x` and `y`
+lie in the level-`ℓ` alcove, and `t` in the lattice `M_ℓ` spanned by the `ℓ_β β`. If
+`w (x + ρ) + t = w' (y + ρ)`, then `w = w'` and `x = y`. The root pairing need not be
+irreducible. -/
+theorem eq_and_eq_of_smul_add_weylVector_add_eq {w w' : P.weylGroup} {x y t : M}
+    (hx : x ∈ b.rootLevelAlcove d ℓ) (hy : y ∈ b.rootLevelAlcove d ℓ)
+    (ht : t ∈ span ℤ (range fun i ↦ (rootLevel d ℓ i : K) • P.root i))
+    (h : w • (x + weylVector P b) + t = w' • (y + weylVector P b)) : w = w' ∧ x = y := by
+  have hpos {z : M} (hz : z ∈ b.rootLevelAlcove d ℓ) (j : ι) (hj : b.IsPos j) :
+      0 < P.coroot' j (z + weylVector P b) ∧
+        P.coroot' j (z + weylVector P b) < rootLevel d ℓ j :=
+    have hz := mem_rootLevelAlcove_iff.mp hz
+    ⟨coroot'_add_weylVector_pos (mem_dominantChamber_of_forall_exists_natCast hz.1) hj, hz.2 j hj⟩
+  -- `f = w + t` and `g = w'` are elements of `W_ℓ` with `f (x + ρ) = g (y + ρ)`.
+  obtain ⟨f, hf, hflin, hfx⟩ :=
+    P.exists_mem_affineWeylGroup_levelPairing_apply_eq_smul_add hd ℓ w ht
+  obtain ⟨g, hg, hglin, hgx⟩ :=
+    P.exists_mem_affineWeylGroup_levelPairing_apply_eq_smul_add hd ℓ w' (zero_mem _)
+  have hfg : f (x + weylVector P b) = g (y + weylVector P b) := by rw [hfx, hgx, h, add_zero]
+  have h1 : g⁻¹ * f = 1 := b.eq_one_of_mem_affineWeylGroup_levelPairing_of_forall_coroot'_lt hd
+    (mul_mem (inv_mem hg) hf) (hpos hx)
+    (by simpa [AffineEquiv.mul_def, AffineEquiv.inv_def, hfg] using hpos hy)
+  obtain rfl : g = f := inv_mul_eq_one.mp h1
+  exact ⟨Subtype.ext (Equiv.weightHom_injective P (hflin.symm.trans hglin)),
+    add_right_cancel (g.injective hfg)⟩
 
 end Reducible
 
