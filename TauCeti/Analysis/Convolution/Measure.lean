@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Normed.Group.Pointwise
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
+import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
 /-!
@@ -30,6 +31,10 @@ No symmetry or smoothness of the kernels is assumed, so the results apply to nor
 (`ContDiffBump.normed`) and to radial kernels alike. Radial kernels are the ones that mollify
 subharmonic functions from above.
 
+For a finite measure on the whole space, dilating any integrable kernel gives weak
+convergence against bounded continuous tests, with the mass of the kernel as factor.
+This applies even to kernels with full support, such as Poisson kernels.
+
 ## Main declarations
 
 * `MeasureTheory.tendstoUniformlyOn_convolution_lsmul`: `φ i ⋆ g → g` uniformly on a set `s` for
@@ -40,6 +45,8 @@ subharmonic functions from above.
 * `MeasureTheory.integral_integral_sub_smul_swap`:
   `∫ (∫ φ (x - t) dν(t)) • g x dx = ∫ ∫ φ (x - t) • g x dx dν(t)`.
 * `MeasureTheory.tendsto_integral_integral_sub_smul`: the mollified measures converge vaguely.
+* `MeasureTheory.tendsto_integral_integral_sub_smul_of_dilation`: dilations of an integrable
+  kernel recover a finite measure up to the mass of the kernel.
 -/
 
 public section
@@ -51,6 +58,68 @@ namespace MeasureTheory
 
 variable {G F : Type*} [MeasurableSpace G] {μ : Measure G} [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ι : Type*} {l : Filter ι}
+
+section FiniteMeasure
+
+variable {E : Type*} [MeasurableSpace E] {ρ : Measure E}
+
+/-- Convolving an integrable vector-valued kernel with a finite measure gives an
+integrable function for any s-finite right-invariant reference measure. -/
+theorem Integrable.integral_comp_sub [AddGroup E] [MeasurableAdd₂ E] [MeasurableNeg E]
+    [SFinite ρ] [ρ.IsAddRightInvariant] {k : E → F} (hk : Integrable k ρ)
+    (ν : Measure E) [IsFiniteMeasure ν] :
+    Integrable (fun x ↦ ∫ a, k (x - a) ∂ν) ρ :=
+  ((measurePreserving_prod_sub ν ρ).integrable_comp_of_integrable
+    (hk.comp_snd ν)).integral_prod_right
+
+variable [NormedAddCommGroup E] [BorelSpace E] [SecondCountableTopology E] [CompleteSpace F]
+
+/-- **Pairing against a finite measure.** Move the translations from the integrable
+kernel onto the bounded continuous test. Neither function needs compact support. -/
+theorem integral_integral_sub_smul_eq_integral_smul_integral_add [SFinite ρ]
+    [ρ.IsAddRightInvariant] {k : E → ℝ} (hk : Integrable k ρ)
+    (ν : Measure E) [IsFiniteMeasure ν] {g : E → F}
+    (hg : Continuous g) {B : ℝ} (hB : ∀ x, ‖g x‖ ≤ B) :
+    (∫ x, (∫ a, k (x - a) ∂ν) • g x ∂ρ) = ∫ z, k z • ∫ a, g (z + a) ∂ν ∂ρ := by
+  have hi : Integrable (uncurry fun a x ↦ k (x - a) • g x) (ν.prod ρ) :=
+    ((measurePreserving_prod_sub ν ρ).integrable_comp_of_integrable
+      (hk.comp_snd ν)).smul_bdd B (hg.comp continuous_snd).aestronglyMeasurable
+        (.of_forall fun p ↦ hB p.2)
+  have hj : Integrable (uncurry fun a z ↦ k z • g (z + a)) (ν.prod ρ) :=
+    (hk.comp_snd ν).smul_bdd B (hg.comp (continuous_snd.add continuous_fst)).aestronglyMeasurable
+      (.of_forall fun p ↦ hB _)
+  simp_rw [← integral_smul_const, ← integral_smul]
+  rw [← integral_integral_swap hi, ← integral_integral_swap hj]
+  refine integral_congr_ae (.of_forall fun a ↦ ?_)
+  dsimp only
+  rw [← integral_add_right_eq_self (μ := ρ) (fun x ↦ k (x - a) • g x) a]
+  simp only [add_sub_cancel_right]
+
+omit [SecondCountableTopology E] in
+/-- **Dilations of an integrable kernel recover a finite measure** multiplied by
+the integral of the kernel, against every bounded continuous Banach-valued test.
+The kernel can change sign and have unbounded support. -/
+theorem tendsto_integral_integral_sub_smul_of_dilation [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [ρ.IsAddHaarMeasure] {k : E → ℝ} (hk : Integrable k ρ)
+    (ν : Measure E) [IsFiniteMeasure ν] {g : E → F}
+    (hg : Continuous g) {B : ℝ} (hB : ∀ x, ‖g x‖ ≤ B) :
+    Tendsto (fun ε : ℝ ↦ ∫ x, (∫ a, (ε ^ Module.finrank ℝ E)⁻¹ • k (ε⁻¹ • (x - a)) ∂ν) •
+      g x ∂ρ) (𝓝[>] 0) (𝓝 ((∫ z, k z ∂ρ) • ∫ a, g a ∂ν)) := by
+  let f : E → F := fun z ↦ ∫ a, g (z + a) ∂ν
+  have hf : Continuous f := continuous_of_dominated
+    (fun z ↦ (hg.comp (continuous_const.add continuous_id)).aestronglyMeasurable)
+    (fun z ↦ ae_of_all _ fun a ↦ hB (z + a)) (integrable_const B)
+    (ae_of_all _ fun a ↦ hg.comp (continuous_id.add continuous_const))
+  have hfB : ∀ᵐ z ∂ρ, ‖f z‖ ≤ B * ν.real univ :=
+    ae_of_all _ fun z ↦ norm_integral_le_of_norm_le_const (ae_of_all _ fun a ↦ hB (z + a))
+  have ht := TauCeti.tendsto_integral_comp_inv_smul_smul hk hf.aestronglyMeasurable hfB
+    hf.continuousAt
+  have hf₀ : f 0 = ∫ a, g a ∂ν := by simp [f]
+  rw [hf₀] at ht
+  exact ht.congr fun ε ↦ (integral_integral_sub_smul_eq_integral_smul_integral_add
+    (hk.inv_pow_finrank_smul_comp_inv_smul ε) ν hg hB).symm
+
+end FiniteMeasure
 
 section SeminormedAddCommGroup
 
