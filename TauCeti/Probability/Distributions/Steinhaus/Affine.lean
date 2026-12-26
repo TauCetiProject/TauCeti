@@ -12,6 +12,7 @@ public import TauCeti.Probability.Distributions.Steinhaus.PhaseLaw
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.Asymptotics.SecondOrder
 import TauCeti.Analysis.Complex.OneAddOfRealMul.Rpow
+import TauCeti.Analysis.Complex.Poisson.Holomorphic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.RingTheory.Binomial
 
@@ -20,7 +21,8 @@ import TauCeti.RingTheory.Binomial
 
 For a uniform phase `z` (`TauCeti.Probability.phaseLaw`) and vectors `x`, `y` of a nonzero
 complex normed space, the dilation `x + z • y ↦ x + ρ z • y` is contractive from `Lᵖ` to `L^q`,
-`0 < p < q`, exactly when `ρ ^ 2 * q ≤ p`. This file proves that the condition is necessary.
+`0 < p < q`, exactly when `ρ ^ 2 * q ≤ p`. This file proves that the condition is necessary, and
+that at equal exponents `p = q` the dilation is contractive exactly when `|ρ| ≤ 1`.
 
 On the complex line through a unit vector the affine function `1 + t z` has moments
 `𝔼 |1 + t z| ^ p = 1 + p ^ 2 / 4 * t ^ 2 + O(t ^ 3)`
@@ -37,6 +39,14 @@ two expansions use `Asymptotics.IsLittleO.rpow_sub_one_add_mul` and
 `Asymptotics.IsLittleO.sq_mul_le_of_le`. The argument adapts the sharpness proof of Bonami's
 two-point inequality for a random sign (`TauCeti.isLittleO_twoPointNorm_one_sub` and
 `TauCeti.twoPointNorm_mul_le_iff`) to a uniform phase.
+
+At equal exponents the dilation contracts every `Lᵖ` norm, `0 < p ≤ ∞`, for `|ρ| ≤ 1`
+(`TauCeti.Probability.eLpNorm_add_mul_smul_phaseLaw_le`). Even for `p < 1` this follows from the
+domination of `‖x + w • y‖ ^ p` on the closed disc by the Poisson dilation of its boundary values
+(`TauCeti.norm_add_smul_rpow_le_poissonDilation`), because Poisson dilation contracts `L¹`
+(`TauCeti.eLpNorm_add_mul_toCircle_smul_le`). Conversely, testing `x = 0` and a unit vector
+`y` shows that `|ρ| ≤ 1` is necessary for every `p ≠ 0`
+(`TauCeti.Probability.forall_eLpNorm_add_mul_smul_phaseLaw_le_iff`).
 
 ## References
 
@@ -184,5 +194,50 @@ theorem sq_mul_le_of_eLpNorm_add_mul_smul_phaseLaw_le {E : Type*} [SeminormedAdd
   have := (isLittleO_eLpNorm_one_add_mul_phaseLaw_sub hp).sq_mul_le_of_le
     (isLittleO_eLpNorm_one_add_mul_phaseLaw_sub hq) (.of_forall hle)
   linarith
+
+/-- **Contractivity of the affine phase dilation at one exponent.** For vectors `x`, `y` of a
+complex seminormed space, `|ρ| ≤ 1` and every exponent `p`, replacing a uniform phase `z` by
+`ρ z` in `x + z • y` does not increase the `Lᵖ` norm. For `p < 1` this is the `Lᵖ` quasinorm. -/
+theorem eLpNorm_add_mul_smul_phaseLaw_le {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℂ E] (x y : E) (p : ENNReal) {ρ : ℝ} (hρ : |ρ| ≤ 1) :
+    eLpNorm (fun z : ℂ ↦ x + ((ρ : ℂ) * z) • y) p phaseLaw ≤
+      eLpNorm (fun z : ℂ ↦ x + z • y) p phaseLaw := by
+  wlog hρ0 : 0 ≤ ρ generalizing ρ
+  · -- The uniform phase law is invariant under `z ↦ -z`.
+    have hneg := phaseLaw_map_const_mul (a := -1) (by simp)
+    calc
+      _ = eLpNorm (fun z : ℂ ↦ x + (((-ρ : ℝ) : ℂ) * z) • y) p phaseLaw := by
+        conv_lhs => rw [← hneg]
+        rw [eLpNorm_map_measure (by fun_prop) (by fun_prop)]
+        congr 1
+        ext z
+        simp
+      _ ≤ _ := this (by rwa [abs_neg]) (by linarith)
+  have hρ1 : ρ ≤ 1 := (le_abs_self ρ).trans hρ
+  have he : Measurable (AddCircle.fourier 1 : UnitAddCircle → ℂ) := by fun_prop
+  rw [phaseLaw_def, eLpNorm_map_measure (by fun_prop) he.aemeasurable,
+    eLpNorm_map_measure (by fun_prop) he.aemeasurable]
+  simp only [Function.comp_def, AddCircle.fourier_one]
+  exact TauCeti.eLpNorm_add_mul_toCircle_smul_le x y p hρ0 hρ1
+
+/-- **The affine phase threshold at equal exponents.** On a complex seminormed space with a vector
+of nonzero seminorm (for instance a nonzero normed space) and for every exponent `p ≠ 0`, including
+`p = ∞`, the dilation `x + z • y ↦ x + ρ z • y` of affine functions of a uniform phase `z` does not
+increase `Lᵖ` norms exactly when `|ρ| ≤ 1`. -/
+theorem forall_eLpNorm_add_mul_smul_phaseLaw_le_iff {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℂ E] [NontrivialTopology E] {p : ENNReal} (hp : p ≠ 0) {ρ : ℝ} :
+    (∀ x y : E, eLpNorm (fun z : ℂ ↦ x + ((ρ : ℂ) * z) • y) p phaseLaw ≤
+      eLpNorm (fun z : ℂ ↦ x + z • y) p phaseLaw) ↔ |ρ| ≤ 1 := by
+  refine ⟨fun h ↦ ?_, fun h x y ↦ eLpNorm_add_mul_smul_phaseLaw_le x y p h⟩
+  -- Test `x = 0` and a unit vector `y`: on the unit circle both sides have constant norm.
+  obtain ⟨v, hv⟩ := exists_norm_eq E zero_le_one
+  have hc (c : ℂ) : eLpNorm (fun z : ℂ ↦ (c * z) • v) p phaseLaw = ENNReal.ofReal ‖c‖ := by
+    rw [eLpNorm_eq_ofReal_of_ae_norm_eq (by fun_prop)
+      (ae_norm_eq_one_phaseLaw.mono fun z hz ↦ by
+        rw [norm_smul, norm_mul, hz, hv, mul_one, mul_one])
+      hp (NeZero.ne _), measure_univ, ENNReal.one_rpow, mul_one]
+  have h1 := hc 1
+  simp only [one_mul] at h1
+  simpa [hc, h1] using h 0 v
 
 end TauCeti.Probability
