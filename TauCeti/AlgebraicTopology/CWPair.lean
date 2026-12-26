@@ -218,17 +218,25 @@ def excision (A B : CWComplex.Subcomplex (univ : Set X)) :
 lemma excision_hom_fst_apply (A B : CWComplex.Subcomplex (univ : Set X)) (x : (A : Set X)) :
     Hom.fst (excision A B).hom x = (x : X) := (rfl)
 
-lemma excision_hom_snd_apply (A B : CWComplex.Subcomplex (univ : Set X))
-    (x : ((A ⊓ B : CWComplex.Subcomplex (univ : Set X)) : Set X)) :
-    Hom.snd (excision A B).hom x = (⟨x, x.property.2⟩ : (B : Set X)) := (rfl)
+/-- On subspaces, excision is the inclusion of `A ∩ B` into `B`. This is an equation of morphisms,
+since `simp` rewrites the type of `Hom.snd (excision A B).hom x`. -/
+@[simp]
+lemma excision_hom_snd (A B : CWComplex.Subcomplex (univ : Set X)) :
+    Hom.snd (excision A B).hom = TopCat.ofHom ⟨fun x ↦ ⟨x.val, x.property.2⟩, by fun_prop⟩ := (rfl)
 
 end Subcomplex
 
-/-! ### Functors -/
+/-! ### Functors
+
+The bodies of `ambient`, `subspace` and `pointed` are exposed: the types of the maps below, and of
+the lemmas computing the functors on maps, use the values of these functors on objects. -/
 
 /-- The endofunctor `(X, A) ↦ (X, ∅)` of CW pairs. -/
 @[expose] def ambient : CWPair.{u} ⥤ CWPair.{u} :=
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ proj₁ ⋙ incl) fun X ↦ isCWPair_ofTopCat_fst X.property
+
+@[simp]
+lemma ambient_obj_obj (X : CWPair.{u}) : (ambient.obj X).obj = TopPair.ofTopCat X.obj.fst := rfl
 
 @[simp]
 lemma ambient_map_hom {X Y : CWPair.{u}} (f : X ⟶ Y) :
@@ -237,6 +245,9 @@ lemma ambient_map_hom {X Y : CWPair.{u}} (f : X ⟶ Y) :
 /-- The endofunctor `(X, A) ↦ (A, ∅)` of CW pairs. -/
 @[expose] def subspace : CWPair.{u} ⥤ CWPair.{u} :=
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ proj₂ ⋙ incl) fun X ↦ isCWPair_ofTopCat_snd X.property
+
+@[simp]
+lemma subspace_obj_obj (X : CWPair.{u}) : (subspace.obj X).obj = TopPair.ofTopCat X.obj.snd := rfl
 
 @[simp]
 lemma subspace_map_hom {X Y : CWPair.{u}} (f : X ⟶ Y) :
@@ -286,11 +297,20 @@ end Sigma
     fun X ↦ isCWPair_toTopPair X.property
 
 @[simp]
+lemma pointed_obj_obj (X : BasedTopologicalSpace.isPointedCW.{u}.FullSubcategory) :
+    (pointed.obj X).obj = BasedTopologicalSpace.toTopPair.obj X.obj := rfl
+
+@[simp]
 lemma pointed_map_hom {X Y : BasedTopologicalSpace.isPointedCW.{u}.FullSubcategory} (f : X ⟶ Y) :
     (pointed.map f).hom = BasedTopologicalSpace.toTopPair.map f.hom := rfl
 
 /-- The one-point space with empty subspace, a CW pair. -/
 abbrev point : CWPair.{u} := absolute (TopCat.of PUnit.{u + 1})
+
+/-- The subspace of the pair `(X, *)` is a point. -/
+@[simp]
+lemma subspace_obj_pointed_obj (X : BasedTopologicalSpace.isPointedCW.{u}.FullSubcategory) :
+    subspace.obj (pointed.obj X) = point := rfl
 
 /-- The map `(X, ∅) ⟶ (*, ∅)` to a point, for the ambient space `X` of a CW pair. -/
 def ambientToPoint (X : CWPair.{u}) : ambient.obj X ⟶ point :=
@@ -320,11 +340,13 @@ lemma basepointι_hom (X : BasedTopologicalSpace.isPointedCW.{u}.FullSubcategory
 /-- The inclusion of the basepoint is the inclusion of the subspace of the pair `(X, *)`. The
 pair `subspace.obj (pointed.obj X)` is `point` by definition, since the subspace of
 `BasedTopologicalSpace.toTopPair.obj X` is `PUnit`; the statement uses this. -/
+@[simp]
 lemma subspaceι_app_pointed (X : BasedTopologicalSpace.isPointedCW.{u}.FullSubcategory) :
     subspaceι.app (pointed.obj X) = basepointι X := (rfl)
 
 /-- A based map is the identity on the basepoint. As in `subspaceι_app_pointed`, the subspace of
 the pair `(X, *)` is `point` by definition. -/
+@[simp]
 lemma subspace_map_pointed_map {X Y : BasedTopologicalSpace.isPointedCW.{u}.FullSubcategory}
     (f : X ⟶ Y) : subspace.map (pointed.map f) = 𝟙 point :=
   ObjectProperty.hom_ext _ <|
