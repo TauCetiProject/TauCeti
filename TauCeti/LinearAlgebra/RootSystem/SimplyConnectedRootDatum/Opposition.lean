@@ -146,7 +146,7 @@ theorem two_smul_mem_rootSpan_of_opposition_eq_one (h : t.opposition ht = 1)
     (x : Fin t.rank → ℤ) : (2 : ℤ) • x ∈ (t.simplyConnectedRootDatum ht).rootSpan ℤ := by
   have := t.isReduced_simplyConnectedRootDatum ht
   refine two_smul_mem_rootSpan_of_forall_opposition_eq (b := t.simplyConnectedBase ht)
-    (t.span_coroot_simplyConnectedRootDatum ht) (fun k hk ↦ ?_) x
+    (t.corootKer_simplyConnectedRootDatum ht) (fun k hk ↦ ?_) x
   obtain ⟨i, rfl⟩ : ∃ i, t.simpleIndex ht i = k :=
     ⟨(t.simpleSupportEquivSimplyConnectedBase ht).symm ⟨k, hk⟩, by simp⟩
   rw [← simpleIndex_opposition, h, Equiv.Perm.one_apply]
