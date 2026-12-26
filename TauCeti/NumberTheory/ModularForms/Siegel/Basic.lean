@@ -59,17 +59,17 @@ the constant `(1, 0)` is a nonzero form of the reducible weight `det^0 ⊕ det^1
 * `TauCeti.SiegelModularForm.translateₗ δ`: the slash by `δ ∈ Sp_{2g}(ℚ)`, from `M_ρ(Γ)` to
   `M_ρ(δ⁻¹ Γ δ)`, as a linear map.
 * `TauCeti.SiegelModularForm.map₂`: the product of forms through an equivariant bilinear map.
-* `TauCeti.SiegelModularForm.mul`, `TauCeti.SiegelModularForm.one`: the product of scalar-valued
-  forms and the constant form `1`.
+* `TauCeti.SiegelModularForm.mul`: the product of scalar-valued forms.
 * `TauCeti.SiegelModularForm.vectorMul`: the product of vector-valued forms of degree two.
-* `TauCeti.SiegelModularForm.const`: the constant form with a `ρ`-fixed value.
+* `TauCeti.SiegelModularForm.const`: the constant form with a `ρ`-fixed value; the constant `1` is
+  the element `1` of `M_{det^0}(Γ)`.
 
 ## Main results
 
 * `TauCeti.SiegelModularForm.apply_smul`: the transformation law `f(γ · Ω) = ρ(C Ω + D) f(Ω)`.
 * `TauCeti.SiegelModularForm.eq_zero_of_neg_one_mem`: the parity lemma.
-* `TauCeti.SiegelModularForm.scalar_eq_zero_of_odd`,
-  `TauCeti.SiegelModularForm.vector_eq_zero_of_odd`: if `-1 ∈ Γ`, scalar forms of weight
+* `TauCeti.SiegelModularForm.eq_zero_of_detWeight_of_odd`,
+  `TauCeti.SiegelModularForm.eq_zero_of_rho_of_odd`: if `-1 ∈ Γ`, scalar forms of weight
   `det^k` vanish for `k g` odd, and forms of weight `ρ_{k,j}` vanish for `j` odd; in particular on
   the Siegel modular group `Γ_g`.
 
@@ -368,13 +368,10 @@ theorem coe_const (v : V) (hv : ∀ A, ρ.rep A v = v) :
 
 /-- The constant function `1` is a form of weight `det^0`, the unit of the product of
 scalar-valued forms. -/
-noncomputable def one : SiegelModularForm Γ (detWeight g 0) :=
-  const 1 fun A ↦ by simp
+noncomputable instance : One (SiegelModularForm Γ (detWeight g 0)) where
+  one := const 1 fun A ↦ by simp
 
-/-- The constant form `1` is the constant function `1`. -/
-@[simp]
-theorem coe_one : ⇑(one : SiegelModularForm Γ (detWeight g 0)) = 1 :=
-  (rfl)
+instance : IsOneApply (SiegelModularForm Γ (detWeight g 0)) where
 
 /-! ### The parity lemma -/
 
@@ -401,7 +398,7 @@ theorem eq_zero_of_neg_one_mem
 /-- **Scalar-valued forms of odd weight vanish.** If `-1 ∈ Γ` and `k g` is odd, every form of
 weight `det^k` on `Γ` is zero, since `det^k(-1_g) = (-1)^{k g}`. This applies to the Siegel
 modular group `Γ_g` (`TauCeti.GLSymplectic.mem_siegelModularGroup_of_coe_eq_neg_one`). -/
-theorem scalar_eq_zero_of_odd
+theorem eq_zero_of_detWeight_of_odd
     (hΓ : ∀ γ : GLSymplectic (Fin g) ℝ, (γ : GL (Fin g ⊕ Fin g) ℝ) = -1 → γ ∈ Γ) {k : ℤ}
     (hk : Odd (k * g)) (f : SiegelModularForm Γ (detWeight g k)) : f = 0 := by
   refine eq_zero_of_neg_one_mem hΓ (fun z hz ↦ ?_) f
@@ -412,7 +409,7 @@ theorem scalar_eq_zero_of_odd
 /-- **Vector-valued forms of degree two with odd `j` vanish.** If `-1 ∈ Γ` and `j` is odd, every
 form of weight `ρ_{k,j}` on `Γ ≤ Sp_4(ℝ)` is zero, since `ρ_{k,j}(-1) = (-1)^j`. This applies to the
 Siegel modular group `Γ_2` (`TauCeti.GLSymplectic.mem_siegelModularGroup_of_coe_eq_neg_one`). -/
-theorem vector_eq_zero_of_odd {Γ : Subgroup (GLSymplectic (Fin 2) ℝ)}
+theorem eq_zero_of_rho_of_odd {Γ : Subgroup (GLSymplectic (Fin 2) ℝ)}
     (hΓ : ∀ γ : GLSymplectic (Fin 2) ℝ, (γ : GL (Fin 2 ⊕ Fin 2) ℝ) = -1 → γ ∈ Γ) {k : ℤ} {j : ℕ}
     (hj : Odd j) (f : SiegelModularForm Γ (rho k j)) : f = 0 := by
   refine eq_zero_of_neg_one_mem hΓ (fun v hv ↦ ?_) f
