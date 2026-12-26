@@ -16,7 +16,8 @@ The six subgroups of `S₃` are the trivial subgroup, the three point stabilizer
 the alternating subgroup, and the whole group. This enumeration allows sums over
 subgroups, such as the integral coefficients in Artin induction, to be evaluated explicitly.
 It also identifies the complements of the alternating subgroup: they are the three point
-stabilizers, so `A₃` has exactly three complements in `S₃`, one for each point.
+stabilizers, so `A₃` has exactly three complements in `S₃`, one for each point. The subgroups of
+order two, again the point stabilizers, are their own normalizers.
 -/
 
 public section
@@ -90,6 +91,18 @@ theorem finsum_fin_three {A : Type*} [AddCommMonoid A]
 end Subgroup
 
 namespace TauCeti
+
+/-- **A subgroup of order two of `S₃` is its own normalizer**: it is a point stabilizer. -/
+theorem normalizer_eq_self_perm_fin_three_of_card_eq_two {D : Subgroup (Equiv.Perm (Fin 3))}
+    (hD : Nat.card D = 2) : Subgroup.normalizer (D : Set (Equiv.Perm (Fin 3))) = D := by
+  rcases Subgroup.fin_three_cases D with rfl | rfl | rfl | rfl | rfl | rfl
+  · simp at hD
+  · exact normalizer_stabilizer_perm_fin_three 0
+  · exact normalizer_stabilizer_perm_fin_three 1
+  · exact normalizer_stabilizer_perm_fin_three 2
+  · rw [card_alternatingGroup_fin_three] at hD
+    omega
+  · norm_num [Subgroup.card_top, Nat.card_eq_fintype_card, Fintype.card_perm, Nat.factorial] at hD
 
 /-- **The complements of `A₃` in `S₃` are the three point stabilizers**, the subgroups of order
 two. -/
