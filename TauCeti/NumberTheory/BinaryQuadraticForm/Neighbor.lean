@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.BinaryQuadraticForm.NormalizedAction.Integrality
 public import TauCeti.NumberTheory.BinaryQuadraticForm.ProjectiveZeros.Card
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.DiagonalConjIndex
-import Mathlib.LinearAlgebra.Projectivization.Cardinality
+import TauCeti.Data.Set.Card
 
 /-!
 # The determinant-`p` neighbors of an integral binary quadratic form
@@ -46,15 +46,20 @@ tame branches over each point.
 
 * `TauCeti.BinaryQuadraticForm.mk_mem_neighborCosets_iff_mul`: the coset `γ g Γ` contributes
   exactly when `(γ g δ)⁻¹ · Q` is integral, for any `δ ∈ SL(2, ℤ)`.
+* `TauCeti.BinaryQuadraticForm.smul_mem_neighborCosets_iff`: a change of variables by `δ ∈ Γ`
+  moves the contributing cosets by left multiplication by `δ`.
 * `TauCeti.BinaryQuadraticForm.normalizedOrbitRel_neighborForm`: the class of a neighbor does not
   depend on the representative of its coset.
+* `TauCeti.BinaryQuadraticForm.mk_mem_neighbors_iff`: the class of `P` is a neighbor of `Q`
+  exactly when `P = (γ g δ)⁻¹ · Q` for some `γ, δ ∈ Γ`.
 * `TauCeti.BinaryQuadraticForm.neighbors_eq_of_normalizedOrbitRel`: `Γ`-equivalent forms have the
   same neighbors.
 * `TauCeti.BinaryQuadraticForm.discrim_eq_of_mk_mem_neighbors`: neighbors have the discriminant
   of `Q`.
 * `TauCeti.BinaryQuadraticForm.card_neighbors_of_isPPrimitive`,
   `TauCeti.BinaryQuadraticForm.card_neighbors_of_not_isPPrimitive`: the number of neighbors is
-  `e (1 + (Δ(Q) / p))` for `p`-primitive `Q` and odd `p`, and `e (p + 1)` otherwise.
+  `e (1 + (Δ(Q) / p))` for `p`-primitive `Q` and odd `p`, and `e (p + 1)`, for every
+  prime `p`, when `p` divides `Q`.
 
 ## References
 
@@ -93,17 +98,6 @@ theorem mem_neighborCosets_iff {c : Γ ⧸ (diagConjSubgroup p Γ).subgroupOf Γ
       diagCosetLine p Γ c ∈ (Q.map (Int.castRingHom (ZMod p))).projectiveZeros :=
   Iff.rfl
 
-/-- The integral matrix `γ g δ`, for `g = diag(p, 1)`, viewed in `GL(2, ℚ)`. -/
-private theorem coe_mapGL_mul_diagonal_mul (γ δ : SL(2, ℤ)) :
-    ((mapGL ℚ γ * GeneralLinearGroup.diagonal
-        ![Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero), 1] * mapGL ℚ δ :
-        GL (Fin 2) ℚ) : Matrix (Fin 2) (Fin 2) ℚ) =
-      ((γ : Matrix (Fin 2) (Fin 2) ℤ) * diagonal ![(p : ℤ), 1] * δ).map (Int.castRingHom ℚ) := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, Fin.sum_univ_two, GeneralLinearGroup.coe_diagonal_apply,
-      mapGL_coe_matrix, diagonal_apply]
-
 /-- **Integrality of the transforms by a contributing coset.** The coset `γ g Γ`, for
 `g = diag(p, 1)`, contributes to the neighbors of `Q` exactly when `(γ g δ)⁻¹ · Q` is integral,
 for any `δ ∈ SL(2, ℤ)`. In particular the test does not depend on the integral representative
@@ -137,21 +131,37 @@ theorem neighborCosets_eq_univ_of_not_isPPrimitive (hQ : ¬ Q.IsPPrimitive p) :
   rw [neighborCosets, (isPPrimitive_iff_map_ne_zero Q p).not_left.mp hQ, projectiveZeros_zero,
     Set.preimage_univ]
 
+/-- Changing variables in `Q` by `δ ∈ Γ` moves the inverse transform at `δ γ g` to the inverse
+transform of `Q` at `γ g`. -/
+private theorem normalizedAction_inv_mul_normalizedAction (Q : BinaryQuadraticForm ℤ)
+    (δ γ : SL(2, ℤ)) :
+    ((Q.normalizedAction (δ : GL (Fin 2) ℤ)).map (Int.castRingHom ℚ)).normalizedAction
+        (mapGL ℚ (δ * γ) * GeneralLinearGroup.diagonal
+          ![Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero), 1])⁻¹ =
+      (Q.map (Int.castRingHom ℚ)).normalizedAction
+        (mapGL ℚ γ * GeneralLinearGroup.diagonal
+          ![Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero), 1])⁻¹ := by
+  rw [← algebraMap_int_eq ℚ, map_normalizedAction_coe_specialLinearGroup, ← normalizedAction_mul,
+    map_mul]
+  congr 1
+  group
+
+/-- **Equivariance of the contributing cosets.** Changing variables in `Q` by `δ ∈ Γ` moves its
+contributing cosets by left multiplication by `δ`: the coset `δ c` contributes to the neighbors of
+`δ · Q` exactly when `c` contributes to those of `Q`. -/
+theorem smul_mem_neighborCosets_iff {δ : SL(2, ℤ)} (hδ : δ ∈ Γ)
+    (c : Γ ⧸ (diagConjSubgroup p Γ).subgroupOf Γ) :
+    (⟨δ, hδ⟩ : Γ) • c ∈ (Q.normalizedAction (δ : GL (Fin 2) ℤ)).neighborCosets p Γ ↔
+      c ∈ Q.neighborCosets p Γ := by
+  induction c using QuotientGroup.induction_on with | H γ => ?_
+  rw [MulAction.Quotient.smul_mk, mk_mem_neighborCosets_iff, mk_mem_neighborCosets_iff,
+    smul_eq_mul, Subgroup.coe_mul, normalizedAction_inv_mul_normalizedAction]
+
 end Cosets
 
 section NeighborForm
 
 variable {Q : BinaryQuadraticForm ℤ}
-
-/-- The image in `GL(2, ℚ)` of `Q`'s normalized change of variables by `δ ∈ SL(2, ℤ)` is the
-normalized change of variables of its image by `δ`. -/
-private theorem map_normalizedAction_toGL (P : BinaryQuadraticForm ℤ) (δ : SL(2, ℤ)) :
-    (P.normalizedAction (δ : GL (Fin 2) ℤ)).map (Int.castRingHom ℚ) =
-      (P.map (Int.castRingHom ℚ)).normalizedAction (mapGL ℚ δ) := by
-  rw [map_normalizedAction]
-  congr 1
-  ext i j
-  simp [GeneralLinearGroup.map_apply, mapGL_coe_matrix]
 
 /-- The chosen representative of a contributing coset represents it. -/
 private theorem mk_out_mem_neighborCosets (c : Q.neighborCosets p Γ) :
@@ -200,11 +210,12 @@ theorem normalizedOrbitRel_neighborForm (c : Q.neighborCosets p Γ) {γ : Γ}
   refine normalizedOrbitRel_iff.mpr
     ⟨η⁻¹, Γ.inv_mem hη, map_injective (Int.castRingHom ℚ).injective_int ?_⟩
   -- over `ℚ`, `(γ g)⁻¹ · Q = η⁻¹ · ((c.out g)⁻¹ · Q)`
-  rw [map_normalizedAction_toGL, map_neighborForm, hP, hγη, ← normalizedAction_mul, map_inv]
+  rw [← algebraMap_int_eq ℚ, map_normalizedAction_coe_specialLinearGroup, algebraMap_int_eq,
+    map_neighborForm, hP, hγη, ← normalizedAction_mul, map_inv]
   group
 
 /-- Every neighbor of `Q` has the discriminant of `Q`. -/
-theorem discrim_neighborForm (c : Q.neighborCosets p Γ) :
+@[simp] theorem discrim_neighborForm (c : Q.neighborCosets p Γ) :
     (Q.neighborForm c).discrim = Q.discrim := by
   apply (Int.castRingHom ℚ).injective_int
   rw [← discrim_map, map_neighborForm, discrim_normalizedAction, discrim_map]
@@ -239,6 +250,32 @@ theorem mem_neighbors_iff {x : Quotient (normalizedOrbitRel Γ)} :
     x ∈ Q.neighbors p Γ ↔ ∃ c : Q.neighborCosets p Γ, Quotient.mk _ (Q.neighborForm c) = x := by
   simp [neighbors]
 
+/-- **Membership in the neighbors.** The class of `P` is a neighbor of `Q` exactly when, over `ℚ`,
+`P = (γ g δ)⁻¹ · Q` for some `γ, δ ∈ Γ` and `g = diag(p, 1)`, that is, when `P` is the inverse
+transform of `Q` by an element of the double coset `Γ g Γ`. -/
+theorem mk_mem_neighbors_iff {P : BinaryQuadraticForm ℤ} :
+    Quotient.mk _ P ∈ Q.neighbors p Γ ↔
+      ∃ γ ∈ Γ, ∃ δ ∈ Γ, P.map (Int.castRingHom ℚ) =
+        (Q.map (Int.castRingHom ℚ)).normalizedAction
+          (mapGL ℚ γ * GeneralLinearGroup.diagonal
+            ![Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero), 1] * mapGL ℚ δ)⁻¹ := by
+  rw [mem_neighbors_iff]
+  constructor
+  · rintro ⟨c, hc⟩
+    obtain ⟨η, hη, rfl⟩ := normalizedOrbitRel_iff.mp (Quotient.exact hc)
+    refine ⟨c.val.out, SetLike.coe_mem _, η⁻¹, Γ.inv_mem hη, ?_⟩
+    rw [← algebraMap_int_eq ℚ, map_normalizedAction_coe_specialLinearGroup, algebraMap_int_eq,
+      map_neighborForm, ← normalizedAction_mul, map_inv]
+    group
+  · rintro ⟨γ, hγ, δ, hδ, hP⟩
+    refine ⟨⟨_, (mk_mem_neighborCosets_iff_mul ⟨γ, hγ⟩ δ).mpr ⟨P, hP⟩⟩, Quotient.sound ?_⟩
+    -- `δ · P = (γ g)⁻¹ · Q` is equivalent both to the neighbor at `γ g Γ` and to `P`
+    refine (normalizedOrbitRel Γ).trans (normalizedOrbitRel_neighborForm _ (γ := ⟨γ, hγ⟩) rfl ?_)
+      ((normalizedOrbitRel Γ).symm (normalizedOrbitRel_normalizedAction hδ))
+    rw [← algebraMap_int_eq ℚ, map_normalizedAction_coe_specialLinearGroup, algebraMap_int_eq, hP,
+      ← normalizedAction_mul]
+    group
+
 /-- **Multiplicities of neighbors.** A class occurs among the neighbors of `Q` once for every
 contributing coset whose neighbor lies in it. -/
 theorem count_neighbors [DecidableEq (Quotient (normalizedOrbitRel Γ))]
@@ -262,32 +299,6 @@ theorem discrim_eq_of_mk_mem_neighbors {P : BinaryQuadraticForm ℤ}
     (hP : Quotient.mk _ P ∈ Q.neighbors p Γ) : P.discrim = Q.discrim := by
   obtain ⟨c, hc⟩ := mem_neighbors_iff.mp hP
   rw [discrim_eq_of_normalizedOrbitRel (Quotient.exact hc), discrim_neighborForm]
-
-omit [(diagConjSubgroup p Γ).IsFiniteRelIndex Γ] in
-/-- Changing variables in `Q` by `δ ∈ Γ` moves the inverse transform at `δ γ g` to the inverse
-transform of `Q` at `γ g`. -/
-private theorem normalizedAction_inv_mul_normalizedAction (Q : BinaryQuadraticForm ℤ)
-    (δ γ : SL(2, ℤ)) :
-    ((Q.normalizedAction (δ : GL (Fin 2) ℤ)).map (Int.castRingHom ℚ)).normalizedAction
-        (mapGL ℚ (δ * γ) * GeneralLinearGroup.diagonal
-          ![Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero), 1])⁻¹ =
-      (Q.map (Int.castRingHom ℚ)).normalizedAction
-        (mapGL ℚ γ * GeneralLinearGroup.diagonal
-          ![Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero), 1])⁻¹ := by
-  rw [map_normalizedAction_toGL, ← normalizedAction_mul, map_mul]
-  congr 1
-  group
-
-omit [(diagConjSubgroup p Γ).IsFiniteRelIndex Γ] in
-/-- Changing variables in `Q` by `δ ∈ Γ` moves its contributing cosets by left multiplication by
-`δ`. -/
-private theorem smul_mem_neighborCosets_iff {δ : SL(2, ℤ)} (hδ : δ ∈ Γ)
-    (c : Γ ⧸ (diagConjSubgroup p Γ).subgroupOf Γ) :
-    (⟨δ, hδ⟩ : Γ) • c ∈ (Q.normalizedAction (δ : GL (Fin 2) ℤ)).neighborCosets p Γ ↔
-      c ∈ Q.neighborCosets p Γ := by
-  induction c using QuotientGroup.induction_on with | H γ => ?_
-  rw [MulAction.Quotient.smul_mk, mk_mem_neighborCosets_iff, mk_mem_neighborCosets_iff,
-    smul_eq_mul, Subgroup.coe_mul, normalizedAction_inv_mul_normalizedAction]
 
 /-- **The neighbors only depend on the class of `Q`.** `Γ`-equivalent forms have the same
 multiset of neighbors: a change of variables by `δ ∈ Γ` permutes the left cosets of `Γ g Γ` by
@@ -326,23 +337,10 @@ theorem natCard_neighborCosets (hpN : p.Coprime N) (hΓ : Gamma N ≤ Γ) :
           (Γ.map (SpecialLinearGroup.map (Int.castRingHom (ZMod N)))).map toGL).relIndex
         ((Γ.map (SpecialLinearGroup.map (Int.castRingHom (ZMod N)))).map toGL) *
       Nat.card (Q.map (Int.castRingHom (ZMod p))).projectiveZeros := by
-  have := isFiniteRelIndex_diagConjSubgroup hpN hΓ
-  set Z := (Q.map (Int.castRingHom (ZMod p))).projectiveZeros
-  -- the contributing cosets are the disjoint union of the fibers over the projective zeros
-  let σ : Q.neighborCosets p Γ ≃
-      Σ x : Z, diagCosetLine p Γ ⁻¹' {(x : ℙ (ZMod p) (Fin 2 → ZMod p))} :=
-    { toFun c := ⟨⟨_, c.property⟩, c.val, rfl⟩
-      invFun y := ⟨y.snd.val, by
-        rw [neighborCosets, Set.mem_preimage, Set.mem_singleton_iff.mp y.snd.property]
-        exact y.fst.property⟩
-      left_inv _ := rfl
-      right_inv := fun ⟨⟨x, hx⟩, c, hc⟩ ↦ by
-        obtain rfl : diagCosetLine p Γ c = x := hc
-        rfl }
-  have : Fintype Z := Fintype.ofFinite Z
-  rw [Nat.card_congr σ, Nat.card_sigma]
-  simp_rw [natCard_diagCosetLine_preimage hpN hΓ, Finset.sum_const, Finset.card_univ,
-    smul_eq_mul, Nat.card_eq_fintype_card, mul_comm]
+  rw [neighborCosets, Nat.card_coe_set_eq, Nat.card_coe_set_eq]
+  simpa only [Set.univ_inter] using Set.ncard_inter_preimage_eq_mul_ncard (diagCosetLine p Γ)
+    Set.univ fun x _ ↦ by
+      rw [Set.univ_inter, ← Nat.card_coe_set_eq, natCard_diagCosetLine_preimage hpN hΓ]
 
 variable [(diagConjSubgroup p Γ).IsFiniteRelIndex Γ]
 
@@ -373,31 +371,20 @@ theorem card_neighbors_of_not_isPPrimitive (hpN : p.Coprime N) (hΓ : Gamma N �
   rw [card_neighbors, natCard_neighborCosets hpN hΓ,
     card_projectiveZeros_map_of_not_isPPrimitive hQ]
 
-omit hp in
-/-- At level one, `Γ(1) = SL(2, ℤ)` reduces to the trivial group, so the tame index is `1`. -/
-private theorem tameIndex_one :
-    (ConjAct.toConjAct
-          (GeneralLinearGroup.diagonal ![ZMod.unitOfCoprime p (Nat.coprime_one_right p), 1]) •
-          ((⊤ : Subgroup SL(2, ℤ)).map (SpecialLinearGroup.map (Int.castRingHom (ZMod 1)))).map
-            toGL).relIndex
-        (((⊤ : Subgroup SL(2, ℤ)).map (SpecialLinearGroup.map (Int.castRingHom (ZMod 1)))).map
-          toGL) = 1 :=
-  Subgroup.relIndex_eq_one.mpr fun x _ ↦ Subsingleton.elim x 1 ▸ Subgroup.one_mem _
-
 /-- **The number of neighbors at full level** (Calegari–Geraghty, Lemma 8.21). For an odd prime `p`
 and `Γ = SL(2, ℤ)`, a `p`-primitive integral form `Q` has `1 + (Δ(Q) / p)` neighbors, counted
 with multiplicity. -/
 theorem card_neighbors_top_of_isPPrimitive (hp2 : p ≠ 2) (hQ : Q.IsPPrimitive p) :
     (Multiset.card (Q.neighbors p ⊤) : ℤ) = legendreSym p Q.discrim + 1 := by
-  rw [card_neighbors_of_isPPrimitive hp2 (Nat.coprime_one_right p) le_top hQ, tameIndex_one,
-    Nat.cast_one, one_mul]
+  rw [card_neighbors_of_isPPrimitive hp2 (Nat.coprime_one_right p) le_top hQ,
+    relIndex_conj_diag_zmod_one, Nat.cast_one, one_mul]
 
 /-- At full level, every one of the `p + 1` left cosets of `SL(2, ℤ) g SL(2, ℤ)`, for
 `g = diag(p, 1)`, contributes a neighbor of a form divisible by `p`. -/
 theorem card_neighbors_top_of_not_isPPrimitive (hQ : ¬ Q.IsPPrimitive p) :
     Multiset.card (Q.neighbors p ⊤) = p + 1 := by
-  rw [card_neighbors_of_not_isPPrimitive (Nat.coprime_one_right p) le_top hQ, tameIndex_one,
-    one_mul]
+  rw [card_neighbors_of_not_isPPrimitive (Nat.coprime_one_right p) le_top hQ,
+    relIndex_conj_diag_zmod_one, one_mul]
 
 end Card
 

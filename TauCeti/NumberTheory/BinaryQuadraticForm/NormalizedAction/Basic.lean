@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.BinaryQuadraticForm.QuadraticMap
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 
 /-!
 # Normalized change of variables for binary quadratic forms
@@ -142,6 +143,16 @@ variables, through the entrywise map of invertible matrices. -/
   have hdet : (↑((GeneralLinearGroup.map φ M).det⁻¹) : S) = φ ↑(M.det⁻¹) := by
     simp [GeneralLinearGroup.map_det]
   ext <;> simp [hdet, GeneralLinearGroup.map_apply, map_ofNat]
+
+/-- Extending scalars commutes with normalized change of variables by a determinant-one matrix
+`δ`: over `S`, the form `δ · P` is the change of variables of `P` by the image of `δ` in
+`GL(2, S)`. -/
+theorem map_normalizedAction_coe_specialLinearGroup {S : Type*} [CommRing S] [Algebra R S]
+    (P : BinaryQuadraticForm R) (δ : SL(2, R)) :
+    (P.normalizedAction (δ : GL (Fin 2) R)).map (algebraMap R S) =
+      (P.map (algebraMap R S)).normalizedAction (SpecialLinearGroup.mapGL S δ) := by
+  rw [map_normalizedAction, ← SpecialLinearGroup.toGL_map, SpecialLinearGroup.mapGL,
+    MonoidHom.comp_apply]
 
 section OrbitRel
 
