@@ -56,13 +56,6 @@ namespace TensorAction
 attribute [instance_reducible, instance] monoidal
 attribute [instance] isMonoidal_map isMonoidal_assoc isMonoidal_unit
 
-/-- A monoidal transformation between strong monoidal functors commutes with the oplax unit
-comparisons. -/
-private theorem app_comp_η {C D : Type*} [Category* C] [MonoidalCategory C] [Category* D]
-    [MonoidalCategory D] {F G : C ⥤ D} [F.Monoidal] [G.Monoidal] (τ : F ⟶ G) [τ.IsMonoidal] :
-    τ.app (𝟙_ C) ≫ OplaxMonoidal.η G = OplaxMonoidal.η F := by
-  rw [← cancel_epi (LaxMonoidal.ε F), NatTrans.IsMonoidal.unit_assoc, Monoidal.ε_η, Monoidal.ε_η]
-
 variable {S C : Type*} [Category* S] [MonoidalCategory S] [Category* C] [MonoidalCategory C]
   [MonoidalLeftAction S C] [TensorAction S C]
 
@@ -111,10 +104,10 @@ theorem actionTensorObjIso_hom_naturality_left {s t : S} (f : s ⟶ t) (X Y : C)
   (NatTrans.IsMonoidal.δ_comp_tensorHom_app ((curriedAction S C).map f) X Y).symm
 
 /-- The unit comparison is natural in the acting object. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem actionTensorUnitIso_hom_naturality {s t : S} (f : s ⟶ t) :
     f ⊵ₗ (𝟙_ C) ≫ (actionTensorUnitIso C t).hom = (actionTensorUnitIso C s).hom :=
-  app_comp_η ((curriedAction S C).map f)
+  NatTrans.IsMonoidal.app_comp_η ((curriedAction S C).map f)
 
 /-- The tensor comparison is compatible with the associator of the action. -/
 @[reassoc]
@@ -132,22 +125,24 @@ theorem actionTensorUnitIso_hom_tensor (s t : S) :
     (actionTensorUnitIso C (s ⊗ t)).hom =
       (αₗ s t (𝟙_ C)).hom ≫ s ⊴ₗ (actionTensorUnitIso C t).hom ≫
         (actionTensorUnitIso C s).hom := by
-  have h := app_comp_η (actionLeftTensorIso C s t).hom
+  have h := NatTrans.IsMonoidal.app_comp_η (actionLeftTensorIso C s t).hom
   simp only [OplaxMonoidal.comp_η, actionLeftTensorIso_hom_app] at h
   exact h.symm
 
 /-- The tensor comparison at the unit of `S` is given by the unitor of the action. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem actionTensorObjIso_hom_unit (X Y : C) :
-    (actionTensorObjIso (𝟙_ S) X Y).hom ≫ ((λₗ X).hom ⊗ₘ (λₗ Y).hom) = (λₗ (X ⊗ Y)).hom :=
-  -- The oplax comparison of the identity functor is an identity by definition.
-  (NatTrans.IsMonoidal.δ_comp_tensorHom_app (actionUnitNatIso S C).hom X Y).trans
-    (Category.comp_id _)
+    (actionTensorObjIso (𝟙_ S) X Y).hom ≫ ((λₗ X).hom ⊗ₘ (λₗ Y).hom) = (λₗ (X ⊗ Y)).hom := by
+  have h := NatTrans.IsMonoidal.δ_comp_tensorHom_app (actionUnitNatIso S C).hom X Y
+  rw [OplaxMonoidal.id_δ, Category.comp_id] at h
+  exact h
 
 /-- The unit comparison at the unit of `S` is the unitor of the action. -/
-theorem actionTensorUnitIso_hom_unit :
-    (actionTensorUnitIso C (𝟙_ S)).hom = (λₗ (𝟙_ C)).hom :=
-  (app_comp_η (actionUnitNatIso S C).hom).symm.trans (Category.comp_id _)
+@[simp]
+theorem actionTensorUnitIso_unit : actionTensorUnitIso C (𝟙_ S) = λₗ (𝟙_ C) := by
+  have h := NatTrans.IsMonoidal.app_comp_η (actionUnitNatIso S C).hom
+  rw [OplaxMonoidal.id_η, Category.comp_id] at h
+  exact Iso.ext h.symm
 
 /-- The tensor comparison is compatible with the associator of `C`. -/
 @[reassoc]
