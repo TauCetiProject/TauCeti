@@ -31,6 +31,8 @@ finite field with `q` elements, the iterates of `expand q` are the `q ^ j`-th po
 * `PowerSeries.expand_injective`: expansion `f ↦ f (X ^ p)` is injective.
 * `PowerSeries.expand_coe`, `PowerSeries.expand_polynomial_smul`: expansion of a polynomial is its
   polynomial expansion, and expansion is semilinear for the action of polynomials.
+* `PowerSeries.X_mul_expand_pow`, `PowerSeries.X_mul_expand_mul_pow`: the `p`-th power of
+  `X f(X ^ p)` is `X f ^ p` read in `X ^ p`, and the compatibility of these series for `p ∣ p q`.
 * `PowerSeries.X_notMem_range_map_comp_expand`: for `p ≠ 0, 1`, `X` is not of the form
   `σ(f (X ^ p))` for a ring endomorphism `σ` of the coefficients.
 * `PowerSeries.rescale_expand`: rescaling `f (X ^ p)` by `a` rescales `f` by `a ^ p`.
@@ -89,6 +91,23 @@ theorem expand_injective (p : ℕ) (hp : p ≠ 0) :
     Function.Injective (expand p hp : R⟦X⟧ → R⟦X⟧) := fun f g h ↦ by
   ext m
   rw [← coeff_expand_mul p hp f, h, coeff_expand_mul]
+
+/-- The `p`-th power of `X f(X ^ p)` is the series `X f ^ p` read in `X ^ p`. -/
+theorem X_mul_expand_pow (p : ℕ) (hp : p ≠ 0) (f : R⟦X⟧) :
+    (X * expand p hp f) ^ p = expand p hp (X * f ^ p) := by
+  rw [mul_pow, map_mul, expand_X, map_pow]
+
+/-- The `q`-th power of `X f(X ^ (p q))` is `X g(X ^ p)` read in `X ^ q`, where `g = f ^ q`. -/
+theorem X_mul_expand_mul_pow (p q : ℕ) (hp : p ≠ 0) (hq : q ≠ 0) (f : R⟦X⟧) :
+    (X * expand (p * q) (mul_ne_zero hp hq) f) ^ q = expand q hq (X * expand p hp (f ^ q)) := by
+  simp only [mul_comm p q]
+  rw [expand_mul q hq p hp, X_mul_expand_pow, map_pow]
+
+/-- The coefficient of `X ^ (p + 1)` in `X f(X ^ p)` is the linear coefficient of `f`. -/
+theorem coeff_succ_X_mul_expand (p : ℕ) (hp : p ≠ 0) (f : R⟦X⟧) :
+    coeff (p + 1) (X * expand p hp f) = coeff 1 f := by
+  rw [coeff_succ_X_mul]
+  simpa using coeff_expand_mul p hp f 1
 
 /-- **`X` is not a Frobenius image**: for every ring endomorphism `σ` of a nontrivial ring `R`
 and every `p ≠ 0, 1`, the coefficient of `X` in `σ(f(X ^ p))` vanishes, so `X` is not in the

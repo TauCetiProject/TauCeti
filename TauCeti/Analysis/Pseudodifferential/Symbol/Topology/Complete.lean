@@ -48,42 +48,23 @@ variable {n : ℕ} {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [Nor
 private theorem uniformCauchySeqOn_iteratedFDeriv {u : ℕ → Symbol n V W m} (hu : CauchySeq u)
     (k : ℕ) {K : Set (CoordinateSpace n × CoordinateSpace n)} (hK : IsCompact K) :
     UniformCauchySeqOn (fun j ↦ iteratedFDeriv ℝ k (u j).coefficient) atTop K := by
-  classical
-  let L : Compacts (CoordinateSpace n) := ⟨Prod.fst '' K, hK.image continuous_fst⟩
-  let α (w : Fin k → Fin n ⊕ Fin n) := (List.ofFn w).filterMap Sum.getLeft?
-  let β (w : Fin k → Fin n ⊕ Fin n) := (List.ofFn w).filterMap Sum.getRight?
-  -- The weights of the finitely many mixed derivatives of order `k` have a common bound on `K`.
-  have hcont : Continuous fun p : CoordinateSpace n × CoordinateSpace n ↦
-      ∑ w, (1 + ‖p.2‖ ^ 2) ^ ((m - (β w).length) / 2) :=
-    continuous_finsetSum _ fun w _ ↦ (continuous_const.add (continuous_snd.norm.pow 2)).rpow_const
-      fun p ↦ Or.inl (add_pos_of_pos_of_nonneg one_pos (sq_nonneg ‖p.2‖)).ne'
-  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hcont.continuousOn
-  have hC' (p) (hp : p ∈ K) (w) : (1 + ‖p.2‖ ^ 2) ^ ((m - (β w).length) / 2) ≤ |C| :=
-    (Finset.single_le_sum (f := fun w ↦ (1 + ‖p.2‖ ^ 2) ^ ((m - (β w).length) / 2))
-      (fun _ _ ↦ by positivity) (Finset.mem_univ w)).trans
-      ((le_abs_self _).trans ((hC p hp).trans (le_abs_self C)))
-  -- The seminorms of the differences of these mixed derivatives are eventually small.
-  let q (a : Symbol n V W m) : ℝ := ∑ w, Symbol.seminorm L (α w) (β w) a * |C|
+  obtain ⟨q, hqc, hqle⟩ :=
+    exists_norm_iteratedFDeriv_coefficient_le_seminorm (V := V) (W := W) (m := m) hK k
   have hq : Tendsto (fun i : ℕ × ℕ ↦ q (u i.1 - u i.2)) atTop (𝓝 0) := by
     have h0 : Tendsto (fun i : ℕ × ℕ ↦ u i.1 - u i.2) atTop (𝓝 0) := by
       have h := cauchySeq_iff_tendsto.1 hu
       rw [uniformity_eq_comap_nhds_zero_swapped] at h
       exact tendsto_comap_iff.1 h
-    have hqc : Continuous q := continuous_finsetSum _ fun w _ ↦ by
-      simpa using (withSeminorms.continuous_seminorm (L, α w, β w)).mul_const |C|
-    simpa [q, Function.comp_def] using (hqc.tendsto 0).comp h0
+    simpa [Function.comp_def] using (hqc.tendsto 0).comp h0
   refine Metric.uniformCauchySeqOn_iff.2 fun ε hε ↦ ?_
   obtain ⟨⟨N₁, N₂⟩, hN⟩ := eventually_atTop.1 (hq.eventually (gt_mem_nhds hε))
   refine ⟨max N₁ N₂, fun i hi j hj p hp ↦ lt_of_le_of_lt ?_
     (hN (i, j) ⟨le_of_max_le_left hi, le_of_max_le_right hj⟩)⟩
-  have hsm (a : Symbol n V W m) (N : ℕ) : ContDiff ℝ N a.coefficient :=
+  have hsm (a : Symbol n V W m) : ContDiff ℝ k a.coefficient :=
     a.contDiff_coefficient.of_le (by exact_mod_cast le_top)
-  rw [dist_eq_norm, ← iteratedFDeriv_sub_apply (hsm _ _).contDiffAt (hsm _ _).contDiffAt,
+  rw [dist_eq_norm, ← iteratedFDeriv_sub_apply (hsm _).contDiffAt (hsm _).contDiffAt,
     ← coefficient_sub]
-  refine (norm_iteratedFDeriv_le_sum_mixedDeriv (hsm _ _) p).trans
-    (Finset.sum_le_sum fun w _ ↦ ?_)
-  exact (le_seminorm L (α w) (β w) (u i - u j) ⟨p, hp, rfl⟩ p.2).trans
-    (mul_le_mul_of_nonneg_left (hC' p hp w) (apply_nonneg _ _))
+  exact hqle _ p hp
 
 /-- The mixed derivatives of a Cauchy sequence of symbols converge pointwise to those of a smooth
 map. -/

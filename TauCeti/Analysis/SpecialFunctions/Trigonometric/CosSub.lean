@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import TauCeti.Analysis.Normed.Group.AddCircle.Trigonometric
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
 import Mathlib.Tactic.Linarith
 
 /-!
-# A lower bound for a difference of cosines
+# Bounds for a difference of cosines
 
 The solutions of `cos x = cos y` are `x = ±y + 2πm`, `m ∈ ℤ`, and if `sin y ≠ 0` they are simple
 zeros of `cos x − cos y`. The bound `|sin y| δ / π ≤ |cos x − cos y|`
@@ -21,6 +22,9 @@ Jordan's inequality, and as the two angles differ by `y`, the larger one is at l
 
 For every `x`, the cosine differs from `cos x` by at least `1` somewhere on `(x, x + 2 * π]`
 (`Real.exists_mem_Ioc_one_le_abs_cos_sub_cos`).
+
+In the other direction, `|cos (t - φ) - cos t| ≤ η + (1 - cos φ) / (2 η)` for every `η > 0`
+(`Real.abs_cos_sub_sub_cos_le`).
 -/
 
 public section
@@ -64,6 +68,22 @@ theorem abs_sin_mul_div_pi_le_abs_cos_sub_cos {x y δ : ℝ}
   · nlinarith [mul_le_mul_of_nonneg_right hs hδ.le,
       mul_le_mul_of_nonneg_left hb (abs_nonneg (sin ((x + y) / 2))),
       mul_le_mul_of_nonneg_right ha (abs_nonneg (sin ((x - y) / 2)))]
+
+/-- **An upper bound for a difference of cosines**, linear in `1 - cos φ`: for every `η > 0`,
+`|cos (t - φ) - cos t| ≤ η + (1 - cos φ) / (2 η)`. -/
+theorem abs_cos_sub_sub_cos_le {η : ℝ} (hη : 0 < η) (t φ : ℝ) :
+    |cos (t - φ) - cos t| ≤ η + (1 - cos φ) / (2 * η) := by
+  -- The left side is at most `2 * |sin (φ / 2)|`, and `4 * η * x ≤ 4 * η ^ 2 + x ^ 2`.
+  have hsq : (cos (t - φ) - cos t) ^ 2 ≤ 2 * (1 - cos φ) := by
+    have h := TauCeti.sin_half_sq φ
+    rw [cos_sub_cos, sub_sub_cancel_left, neg_div, sin_neg]
+    nlinarith [sin_sq_le_one ((t - φ + t) / 2), sq_nonneg (sin (φ / 2))]
+  have h4 : 4 * η * |cos (t - φ) - cos t| ≤ 4 * η * (η + (1 - cos φ) / (2 * η)) := by
+    have : 4 * η * (η + (1 - cos φ) / (2 * η)) = 4 * η ^ 2 + 2 * (1 - cos φ) := by
+      field_simp
+      ring
+    nlinarith [sq_nonneg (|cos (t - φ) - cos t| - 2 * η), sq_abs (cos (t - φ) - cos t)]
+  exact le_of_mul_le_mul_left h4 (by positivity)
 
 /-- On `(x, x + 2 * π]` the cosine takes a value that differs from `cos x` by at least `1`. -/
 theorem exists_mem_Ioc_one_le_abs_cos_sub_cos (x : ℝ) :
