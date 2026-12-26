@@ -38,9 +38,8 @@ In coordinates, `rotation θ` has automorphy factor `j(k_θ, i) = e^{-iθ}` at `
 (`denom_rotation_I`), its inverse acts by `k_θ⁻¹ • z = (cos θ z - sin θ) / (sin θ z + cos θ)`
 (`coe_rotation_inv_smul`), and `k_θ⁻¹ • z + i = e^{iθ} (z + i) / j(k_θ⁻¹, z)`
 (`coe_rotation_inv_smul_add_I`). In the Cayley coordinate `(z - i) / (z + i)` it is
-multiplication by `e^{-2iθ}` (`sub_I_div_add_I_rotation_inv_smul`), and conjugation
-by `J = diag(-1, 1)` inverts the rotations (`inv_J_mul_rotation_mul_J`). The infinitesimal
-rotation is `z ↦ -(1 + z ^ 2)` (`hasDerivAt_rotation_inv_smul_zero`).
+multiplication by `e^{-2iθ}` (`sub_I_div_add_I_rotation_inv_smul`). The infinitesimal rotation is
+`z ↦ -(1 + z ^ 2)` (`hasDerivAt_rotation_inv_smul_zero`).
 
 ## Main declarations
 
@@ -58,7 +57,6 @@ rotation is `z ↦ -(1 + z ^ 2)` (`hasDerivAt_rotation_inv_smul_zero`).
   `TauCeti.UpperHalfPlane.sub_I_div_add_I_rotation_inv_smul` and
   `TauCeti.UpperHalfPlane.hasDerivAt_rotation_inv_smul_zero` — the action of the rotations in
   coordinates.
-* `TauCeti.UpperHalfPlane.inv_J_mul_rotation_mul_J` — `J⁻¹ k_θ J = k_{-θ}`.
 -/
 
 public section
@@ -182,12 +180,6 @@ theorem sub_I_div_add_I_rotation_inv_smul (θ : ℝ) (τ : ℍ) :
   have hτ : (τ : ℂ) + Complex.I ≠ 0 := add_I_ne_zero_of_im_nonneg τ.im_pos.le
   rw [coe_rotation_inv_smul_sub_I, coe_rotation_inv_smul_add_I, div_div_div_cancel_right₀ hD, hexp]
   field_simp
-
-/-- Conjugation by `J = diag(-1, 1)` inverts the rotations: `J⁻¹ k_θ J = k_{-θ}`. -/
-theorem inv_J_mul_rotation_mul_J (θ : ℝ) :
-    J⁻¹ * mapGL ℝ (rotation θ) * J = mapGL ℝ (rotation (-θ)) := by
-  rw [inv_eq_of_mul_eq_one_left (by rw [← sq, J_sq] : J * J = 1),
-    Matrix.SpecialLinearGroup.J_mul_mapGL_mul_J, Matrix.SpecialLinearGroup.conjJ_rotation]
 
 /-- The derivative of `θ ↦ k_θ⁻¹ • z = (cos θ z - sin θ) / (sin θ z + cos θ)` at `θ = 0` is
 `-(1 + z ^ 2)`. -/

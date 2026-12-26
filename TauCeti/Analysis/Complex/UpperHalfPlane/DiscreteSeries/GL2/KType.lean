@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries.GL2.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries.KType
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Induced.IndexTwo
 public import TauCeti.RepresentationTheory.DiscreteSeries.GL2
-import TauCeti.Analysis.Complex.UpperHalfPlane.Rotation
 import TauCeti.LinearAlgebra.Dimension.Prod
 
 /-!
@@ -39,9 +38,8 @@ is a pair of a vector of weight `ℓ` and a vector of weight `-ℓ` of the holom
 public noncomputable section
 
 open Matrix ContRepresentation
-open Matrix.SpecialLinearGroup (rotation mapGL toGLPos)
+open Matrix.SpecialLinearGroup (inv_J_mul_rotation_mul_J rotation mapGL toGLPos)
 open UpperHalfPlane (J J_notMem_glPos)
-open TauCeti.UpperHalfPlane (inv_J_mul_rotation_mul_J)
 open scoped MatrixGroups
 
 namespace TauCeti

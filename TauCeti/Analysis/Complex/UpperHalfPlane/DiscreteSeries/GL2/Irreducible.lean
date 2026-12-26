@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries.GL2.Basic
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
 import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries.Irreducible
 import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries.KType
-import TauCeti.Analysis.Complex.UpperHalfPlane.Rotation
 import TauCeti.RepresentationTheory.Continuous.Unitary.Induced.Irreducible
 
 /-!
@@ -39,9 +38,8 @@ highest weight vector, and then `S = 0` because `π⁺` is irreducible.
 public section
 
 open Matrix ContRepresentation
-open Matrix.SpecialLinearGroup (rotation toGLPos)
+open Matrix.SpecialLinearGroup (inv_J_mul_rotation_mul_J rotation toGLPos)
 open UpperHalfPlane (J J_notMem_glPos)
-open TauCeti.UpperHalfPlane (inv_J_mul_rotation_mul_J)
 open scoped MatrixGroups
 
 namespace TauCeti

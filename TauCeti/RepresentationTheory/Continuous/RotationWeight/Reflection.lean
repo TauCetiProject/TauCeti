@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import TauCeti.RepresentationTheory.Continuous.RotationWeight.Basic
-import TauCeti.Analysis.Complex.UpperHalfPlane.Rotation
+import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 
 /-!
 # The reflection of the rotation weights of a representation of `GL(2, ℝ)`
@@ -35,7 +35,7 @@ theorem apply_J_mem_rotationWeightSpace_iff (π : ContRepresentation ℂ (GL (Fi
   have hinj : Function.Injective (π J) := (π.toRepresentation.apply_bijective J).injective
   have hJ (θ : ℝ) : π (mapGL ℝ (rotation θ)) (π J v) = π J (π (mapGL ℝ (rotation (-θ))) v) := by
     rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul,
-      ← TauCeti.UpperHalfPlane.inv_J_mul_rotation_mul_J]
+      ← Matrix.SpecialLinearGroup.inv_J_mul_rotation_mul_J]
     group
   simp only [mem_rotationWeightSpace, restrict_apply, hJ, ← map_smul, hinj.eq_iff]
   rw [(Equiv.neg ℝ).forall_congr_left]
