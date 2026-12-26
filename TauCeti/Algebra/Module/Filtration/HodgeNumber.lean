@@ -22,6 +22,7 @@ import TauCeti.Data.Fin.PrefixCount
 import TauCeti.Data.Fintype.Fin
 import TauCeti.LinearAlgebra.Basis.Flag
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.Order.Monotone.FiberCard
 
@@ -181,9 +182,7 @@ theorem _root_.Module.Basis.hasFiltrationType_span {ι : Type*} [Fintype ι] (b 
   antitone _ _ h := Submodule.span_mono (Set.image_mono fun _ ↦ h.trans)
   finrank_eq_card := finrank_eq_card_basis b
   finrank_eq i := by
-    rw [Set.image_eq_range]
-    exact (finrank_span_eq_card (b.linearIndependent.comp _ Subtype.val_injective)).trans
-      (Fintype.card_subtype _)
+    rw [b.linearIndependent.finrank_span_image, Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
 
 namespace HasFiltrationType
 

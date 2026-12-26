@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
 import TauCeti.Algebra.Bialgebra.BaseChange
+import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
@@ -154,20 +155,19 @@ theorem cocharacterOfBialgHom_comp_map {H' : Type*} [CommSemiring H'] [HopfAlgeb
 with the characters over `L`. -/
 theorem cocharacterOfBialgHom_injective (hsplit : SplitsOver k L H) :
     Function.Injective (cocharacterOfBialgHom (k := k) (K := K) (H := H) L) := fun l l' h ↦ by
-  let F : L ⊗[k] H →ₗ[L] K ⊗[k] H :=
-    (Algebra.TensorProduct.map (Algebra.ofId L K) (AlgHom.id k H)).toLinearMap
+  let F : L ⊗[k] H →ₐ[L] K ⊗[k] H :=
+    Algebra.TensorProduct.map (Algebra.ofId L K) (AlgHom.id k H)
   have hF (χ : CharacterGroup k L H) : F χ.val = (groupLikeScalarTowerHom χ).val := by
     rw [val_groupLikeScalarTowerHom]
     -- `Algebra.ofId L K` and `IsScalarTower.toAlgHom k L K` are both `algebraMap L K`
     rfl
-  have hext : (l : K ⊗[k] H →ₗ[K] K[T;T⁻¹]).restrictScalars L ∘ₗ F =
-      (l' : K ⊗[k] H →ₗ[K] K[T;T⁻¹]).restrictScalars L ∘ₗ F := by
-    refine LinearMap.ext_on hsplit ?_
-    rintro _ ⟨χ, rfl⟩
-    simp only [LinearMap.comp_apply, hF, LinearMap.restrictScalars_apply, BialgHom.coe_toLinearMap,
-      apply_groupLikeScalarTowerHom, h]
+  have hext : ((l : K ⊗[k] H →ₐ[K] K[T;T⁻¹]).restrictScalars L).comp F =
+      ((l' : K ⊗[k] H →ₐ[K] K[T;T⁻¹]).restrictScalars L).comp F :=
+    AlgHom.ext_of_span_groupLike hsplit fun χ ↦ by
+      simp only [AlgHom.comp_apply, hF, AlgHom.restrictScalars_apply, BialgHom.coe_toAlgHom,
+        apply_groupLikeScalarTowerHom, h]
   refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
-  simpa [F] using LinearMap.congr_fun hext (1 ⊗ₜ x)
+  simpa [F] using DFunLike.congr_fun hext (1 ⊗ₜ x)
 
 /-- If `L` has no zero divisors, `L ⊗[k] H` is torsion-free and `Spec H` splits over `L`, every
 homomorphism from the characters over `L` to `ℤ` comes from a morphism `𝔾ₘ → Spec H` over `K`. -/
