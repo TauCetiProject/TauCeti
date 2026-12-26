@@ -43,7 +43,8 @@ are the smooth approximations of the events `z k < τ k` for all `k`, and `x (u,
 * `TauCeti.exists_forall_norm_iteratedFDeriv_prod_one_sub_prod_smoothTransition_le`: the same for
   `x ↦ ∏ u, (1 - ∏ t, ψ (c (τ u t - ℓ u t x)))`.
 * `MeasureTheory.Measure.tendsto_integral_prod_one_sub_prod_smoothTransition`: for a finite
-  measure, the integrals of `∏ u, (1 - ∏ t, ψ ((n + 1) (τ u t - f u t)))` converge to the measure of
+  measure and measurable functions `f u t`, the integrals of
+  `∏ u, (1 - ∏ t, ψ ((n + 1) (τ u t - f u t)))` converge to the measure of
   `{x | ∀ u, ∃ t, τ u t ≤ f u t x}`.
 -/
 
