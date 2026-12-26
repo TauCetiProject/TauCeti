@@ -155,6 +155,7 @@ theorem ι_weightedColimitCoyonedaIso_hom (a : (coyoneda.obj c).Elementsᵒᵖ) 
     colimit.ι ((π (coyoneda.obj c)).op ⋙ P) a ≫ (weightedColimitCoyonedaIso P c).hom =
       P.map (Quiver.Hom.op (X := c.unop) (Y := a.unop.obj) a.unop.val) := by
   refine (IsColimit.comp_coconePointUniqueUpToIso_hom _ _ _).trans ?_
+  -- The terminal cocone leg applies P to the opposite of the initial arrow to a.unop.
   exact congrArg (fun f ↦ P.map (Quiver.Hom.op f)) (isInitialCoyonedaObj_to_hom c.unop a.unop)
 
 /-- The inverse includes the summand indexed by the identity. -/
@@ -164,6 +165,7 @@ theorem weightedColimitCoyonedaIso_inv :
       colimit.ι ((π (coyoneda.obj c)).op ⋙ P) (op ((coyoneda.obj c).elementsMk c.unop (𝟙 _))) := by
   rw [← cancel_mono (weightedColimitCoyonedaIso P c).hom, Iso.inv_hom_id,
     ι_weightedColimitCoyonedaIso_hom]
+  -- The opposite of the identity on c.unop is definitionally the identity on c.
   exact (P.map_id c).symm
 
 variable [∀ (W : C ⥤ Type v) (P : Cᵒᵖ ⥤ A), HasColimit ((π W).op ⋙ P)]
@@ -468,7 +470,7 @@ private def isColimitWeightedCowedge : IsColimit (weightedCowedge W P) :=
     (fun s ↦ weightedColimitDesc (fun c x ↦ Sigma.ι (fun _ : W.obj c ↦ P.obj (op c)) x ≫ s.π c)
       fun c d g x ↦ by
         have h := Sigma.ι (fun _ : W.obj c ↦ P.obj (op d)) x ≫= Cowedge.condition s g
-        simp at h
+        simp only [copowerBifunctor_obj_obj_map_app, copowerBifunctor_obj_obj_obj_map] at h
         -- The copower at (op d, c) is the coproduct of copies of P.obj (op d)
         -- indexed by W.obj c. Its two structure maps are Sigma.map and Sigma.map'.
         refine (Limits.Sigma.ι_map_assoc (fun _ : W.obj c ↦ P.map g.op) x (s.π c)).symm.trans ?_
@@ -511,6 +513,7 @@ theorem ι_weightedColimitIsoCoend_hom (a : W.Elementsᵒᵖ) :
 theorem ι_weightedColimitIsoCoend_inv (c : C) :
     coend.ι (((copowerBifunctor C A).obj W).obj P) c ≫ (weightedColimitIsoCoend W P).inv =
       Sigma.desc fun x : W.obj c ↦ colimit.ι ((π W).op ⋙ P) (op (W.elementsMk c x)) :=
+  -- The right leg at c of weightedCowedge is the coproduct descent Sigma.desc above.
   (isColimitWeightedCowedge W P).comp_coconePointUniqueUpToIso_inv
     (colimit.isColimit _) (.right c)
 
