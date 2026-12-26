@@ -7,11 +7,16 @@ module
 
 public import Mathlib.Probability.Process.Filtration
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
-import Mathlib.MeasureTheory.Integral.MeanInequalities
+import Mathlib.Probability.Process.Predictable
+import TauCeti.Algebra.Order.BigOperators.Sum.TsubByParts
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.SpecialFunctions.Pow.SumByParts
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
+import TauCeti.MeasureTheory.Measure.WithDensity.Trim
 
 /-!
 # The dual Doob inequality
@@ -31,12 +36,22 @@ conditional expectations `TauCeti.IsRelativeCondExp`, which agree with `condLExp
 inequality at the conjugate exponent; it bounds compensators of increasing adapted processes and
 conditional projections of sequences in `Lᵖ(ℓ¹)`.
 
+The same argument gives **Garsia's lemma** for an increasing process `A` with `A 0 = 0` that is
+predictable for a filtration indexed by `ℕ`. If for a horizon `n` the conditional tails are
+dominated by a fixed `ξ ≥ 0`, that is, `∫_s (A n - A j) ≤ ∫_s ξ` for every `j < n` and every
+`ℱ j`-measurable set `s`, then `‖A n‖ₚ ≤ p ‖ξ‖ₚ` for `1 ≤ p ≤ ∞`, provided the measure is
+σ-finite on the first σ-algebra of the filtration. This turns conditional `L¹` estimates, such as
+the Davis inequality applied on the events of the filtration, into `Lᵖ` estimates.
+
 ## Main results
 
 * `TauCeti.setLIntegral_min_sum_condLExp_rpow_mul_le`: Garsia's inequality tested against a weight,
   on a set measurable for every conditioning σ-algebra of the family.
 * `TauCeti.eLpNorm_sum_condLExp_le`: the dual Doob inequality for a finite family.
 * `TauCeti.eLpNorm_tsum_condLExp_le`: the dual Doob inequality for a countable family.
+* `TauCeti.lintegral_rpow_le_ofReal_mul_lintegral_rpow_sub_one_mul`,
+  `TauCeti.eLpNorm_le_mul_eLpNorm_of_forall_setLIntegral_tsub_le`: Garsia's lemma, in integrated
+  form and for `Lᵖ` seminorms.
 * `TauCeti.eLpNorm_sum_le_of_isRelativeCondExp`: the finite real form for relative conditional
   expectations.
 * `TauCeti.eLpNorm_tsum_ofReal_le_of_isRelativeCondExp`: the countable form for relative
@@ -52,6 +67,18 @@ may be replaced by `gⱼ` under the integral, and `Aⱼ ≤ A` together with Hö
 `∫ A ^ p ≤ p ‖∑ᵢ gᵢ‖ₚ ‖A‖ₚ ^ (p - 1)`. To divide by the last factor we truncate `A` at a finite
 height and integrate over a set of finite measure in the first conditioning σ-algebra, and then
 remove both truncations by monotone convergence.
+
+For Garsia's lemma the increments of `A` are not conditional expectations, but their tails are
+dominated. After telescoping the power along `A`, summation by parts with truncated subtraction
+(`ENNReal.rpow_le_ofReal_mul_add_sum_tsub_mul_tsub`) trades the increments `A (j + 1) - A j` for
+the initial term `A 0 ^ (p - 1) (A n - A 0)`, which is `A n` at `p = 1` and vanishes otherwise, and
+the tails `A n - A j`, weighted by the increments of the predictable slopes `A j ^ (p - 1)`.
+Testing the hypothesis against these weights
+(`MeasureTheory.lintegral_mul_le_lintegral_mul_of_forall_setLIntegral_le`) gives
+`∫ (A n) ^ p ≤ p ∫ (A n) ^ (p - 1) ξ`. The rest of the argument, Hölder's inequality with the
+cancellation of the finite factor (`TauCeti.lintegral_rpow_le_of_le_mul_lintegral_mul_rpow`) and the
+removal of both truncations (`TauCeti.lintegral_rpow_le_of_forall_setLIntegral_min_rpow_le`), is
+shared by the two proofs.
 
 ## References
 
@@ -125,6 +152,20 @@ theorem setLIntegral_min_sum_condLExp_rpow_mul_le {s : Finset ι}
             · exact le_iSup₂_of_le (f := fun i (_ : i ∈ s) ↦ μ⁻[w | ℱ i] ω) j hj le_rfl
           _ = _ := (mul_assoc _ _ _).symm
 
+/-- **Hölder's inequality with cancellation of a finite factor**
+(`TauCeti.lintegral_rpow_le_of_le_mul_lintegral_mul_rpow`) for a function `B` bounded by a finite
+`M` on a finite measure space, where `∫ B ^ r` is finite. -/
+private theorem lintegral_rpow_le_of_le_ofReal_mul_lintegral_mul_rpow {ν : Measure Ω}
+    [IsFiniteMeasure ν] {B G : Ω → ℝ≥0∞} (hB : AEMeasurable B ν) (hG : AEMeasurable G ν)
+    {M : ℝ≥0∞} (hM : M ≠ ∞) (hBM : ∀ ω, B ω ≤ M) {r : ℝ} (hr : 1 ≤ r)
+    (h : ∫⁻ ω, B ω ^ r ∂ν ≤ ENNReal.ofReal r * ∫⁻ ω, G ω * B ω ^ (r - 1) ∂ν) :
+    ∫⁻ ω, B ω ^ r ∂ν ≤ ENNReal.ofReal r ^ r * ∫⁻ ω, G ω ^ r ∂ν := by
+  have hr0 : 0 < r := by linarith
+  refine lintegral_rpow_le_of_le_mul_lintegral_mul_rpow hB hG hr ?_ h
+  exact ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hr0.le hM)
+    (measure_ne_top ν Set.univ))
+    ((lintegral_mono fun ω ↦ ENNReal.rpow_le_rpow (hBM ω) hr0.le).trans_eq (lintegral_const _))
+
 /-- The dual Doob inequality for the truncated sum, integrated over a set of finite measure that
 is measurable for every conditioning σ-algebra of the family. -/
 private theorem setLIntegral_min_sum_condLExp_rpow_le {s : Finset ι}
@@ -132,43 +173,17 @@ private theorem setLIntegral_min_sum_condLExp_rpow_le {s : Finset ι}
     (hSμ : μ S ≠ ∞) {M : ℝ≥0∞} (hM : M ≠ ∞) {r : ℝ} (hr : 1 ≤ r) :
     ∫⁻ ω in S, min (∑ i ∈ s, μ⁻[g i | ℱ i] ω) M ^ r ∂μ ≤
       ENNReal.ofReal r ^ r * ∫⁻ ω in S, (∑ i ∈ s, g i ω) ^ r ∂μ := by
-  have hr0 : 0 < r := by linarith
-  set B : Ω → ℝ≥0∞ := fun ω ↦ min (∑ i ∈ s, μ⁻[g i | ℱ i] ω) M
-  set G : Ω → ℝ≥0∞ := fun ω ↦ ∑ i ∈ s, g i ω
-  have hB : Measurable B :=
+  have : IsFiniteMeasure (μ.restrict S) := isFiniteMeasure_restrict.2 hSμ
+  have hB : Measurable fun ω ↦ min (∑ i ∈ s, μ⁻[g i | ℱ i] ω) M :=
     (Finset.measurable_sum _ fun i _ ↦ measurable_condLExp' (ℱ i) μ (g i)).min measurable_const
-  -- Hölder's inequality on `S`.
-  have holder : ∫⁻ ω in S, G ω * B ω ^ (r - 1) ∂μ ≤
-      (∫⁻ ω in S, G ω ^ r ∂μ) ^ (1 / r) * (∫⁻ ω in S, B ω ^ r ∂μ) ^ ((r - 1) / r) := by
-    rcases hr.eq_or_lt with rfl | hr1
-    · simp
-    rw [← one_div_div r (r - 1)]
-    exact ENNReal.lintegral_mul_rpow_le_lintegral_rpow_mul_lintegral_rpow
-      (Real.HolderConjugate.conjExponent hr1) (Finset.aemeasurable_fun_sum _ hg).restrict
-      hB.aemeasurable.restrict
-  -- The truncation makes `∫ B ^ r` finite, so its power `(r - 1) / r` can be cancelled.
-  have hI : ∫⁻ ω in S, B ω ^ r ∂μ ≠ ∞ :=
-    ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hr0.le hM) hSμ)
-      ((lintegral_mono fun ω ↦ ENNReal.rpow_le_rpow (min_le_right _ M) hr0.le).trans_eq
-        (setLIntegral_const S _))
+  refine lintegral_rpow_le_of_le_ofReal_mul_lintegral_mul_rpow hB.aemeasurable
+    (Finset.aemeasurable_fun_sum _ hg).restrict hM (fun ω ↦ min_le_right _ M) hr ?_
   -- Garsia's inequality with the unit weight, whose conditional expectations are one.
-  have hgarsia : ∫⁻ ω in S, B ω ^ r ∂μ ≤ ENNReal.ofReal r * ∫⁻ ω in S, G ω * B ω ^ (r - 1) ∂μ := by
-    have h := setLIntegral_min_sum_condLExp_rpow_mul_le hg hS M hr (w := 1) aemeasurable_const
-    simp only [Pi.one_apply, mul_one] at h
-    refine h.trans (mul_le_mul_right (lintegral_mono fun ω ↦ ?_) _)
-    exact mul_le_of_le_one_right zero_le
-      (iSup₂_le fun i _ ↦ by rw [condLExp_one (ℱ.le i) μ]; exact le_rfl)
-  have hcancel := ENNReal.rpow_one_sub_le_of_le_mul_rpow (by rw [div_lt_one hr0]; linarith) hI
-    ((hgarsia.trans (mul_le_mul_right holder _)).trans_eq (mul_assoc _ _ _).symm)
-  have hexp : 1 - (r - 1) / r = r⁻¹ := by field_simp; ring
-  rw [hexp] at hcancel
-  calc ∫⁻ ω in S, B ω ^ r ∂μ = ((∫⁻ ω in S, B ω ^ r ∂μ) ^ r⁻¹) ^ r :=
-        (ENNReal.rpow_inv_rpow hr0.ne' _).symm
-    _ ≤ (ENNReal.ofReal r * (∫⁻ ω in S, G ω ^ r ∂μ) ^ (1 / r)) ^ r :=
-        ENNReal.rpow_le_rpow hcancel hr0.le
-    _ = ENNReal.ofReal r ^ r * ∫⁻ ω in S, G ω ^ r ∂μ := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ hr0.le, ← ENNReal.rpow_mul, one_div_mul_cancel hr0.ne',
-          ENNReal.rpow_one]
+  have h := setLIntegral_min_sum_condLExp_rpow_mul_le hg hS M hr (w := 1) aemeasurable_const
+  simp only [Pi.one_apply, mul_one] at h
+  refine h.trans (mul_le_mul_right (lintegral_mono fun ω ↦ ?_) _)
+  exact mul_le_of_le_one_right zero_le
+    (iSup₂_le fun i _ ↦ by rw [condLExp_one (ℱ.le i) μ]; exact le_rfl)
 
 /-- The dual Doob inequality for a finite family in integrated form. -/
 private theorem lintegral_sum_condLExp_rpow_le (s : Finset ι) (hg : ∀ i ∈ s, AEMeasurable (g i) μ)
@@ -178,17 +193,14 @@ private theorem lintegral_sum_condLExp_rpow_le (s : Finset ι) (hg : ∀ i ∈ s
   have hr0 : 0 < r := by linarith
   rcases s.eq_empty_or_nonempty with rfl | hs
   · simp [ENNReal.zero_rpow_of_pos hr0]
+  have hc : ENNReal.ofReal r ^ r ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hr0.le ENNReal.ofReal_ne_top
   -- Truncate at finite heights, then test on the sets of finite measure of the first
-  -- conditioning σ-algebra (`MeasureTheory.lintegral_le_of_forall_fin_meas_trim_le`).
-  set A : Ω → ℝ≥0∞ := fun ω ↦ ∑ i ∈ s, μ⁻[g i | ℱ i] ω
-  have hA : Measurable A := Finset.measurable_sum _ fun i _ ↦ measurable_condLExp' (ℱ i) μ (g i)
-  rw [lintegral_congr fun ω ↦ ENNReal.rpow_eq_iSup_min_natCast_rpow (A ω) hr0,
-    lintegral_iSup (fun n ↦ (hA.min measurable_const).pow_const r)
-      fun n k hnk ω ↦ by dsimp only; gcongr]
-  refine iSup_le fun n ↦ lintegral_le_of_forall_fin_meas_trim_le (ℱ.le (s.min' hs)) _
-    fun S hS hSμ ↦ ?_
-  exact (setLIntegral_min_sum_condLExp_rpow_le hg (fun i hi ↦ ℱ.mono (s.min'_le i hi) _ hS) hSμ
-    (ENNReal.natCast_ne_top n) hr).trans (mul_le_mul_right (setLIntegral_le_lintegral _ _) _)
+  -- conditioning σ-algebra.
+  rw [← lintegral_const_mul' _ _ hc]
+  exact lintegral_rpow_le_of_forall_setLIntegral_min_rpow_le (ℱ.le (s.min' hs)) hr0
+    fun k S hS hSμ ↦ (setLIntegral_min_sum_condLExp_rpow_le hg
+      (fun i hi ↦ ℱ.mono (s.min'_le i hi) _ hS) hSμ (ENNReal.natCast_ne_top k) hr).trans_eq
+      (lintegral_const_mul' _ _ hc).symm
 
 /-- Passage from the integrated form to `Lᵖ` seminorms, including the exponent `∞`, at which the
 inequality only asserts that `F` vanishes almost everywhere when `G` does. -/
@@ -319,5 +331,132 @@ theorem eLpNorm_tsum_ofReal_le_of_isRelativeCondExp [Countable ι] {f h : ι →
         exact tsum_congr hω
     _ ≤ p * eLpNorm (fun ω ↦ ∑' i, ENNReal.ofReal (f i ω)) p μ :=
         eLpNorm_tsum_condLExp_le (fun i ↦ (hf i).aemeasurable.ennreal_ofReal) hp
+
+/-! ### Garsia's lemma for increasing predictable processes -/
+
+section Garsia
+
+variable {𝒢 : Filtration ℕ m₀} {A : ℕ → Ω → ℝ≥0∞} {ξ : Ω → ℝ≥0∞} {n : ℕ}
+
+/-- A predictable process starting at `0` is adapted. -/
+private theorem adapted_of_measurable_add_one (hA0 : A 0 = 0)
+    (hpred : ∀ j, Measurable[𝒢 j] (A (j + 1))) : Adapted 𝒢 A :=
+  (IsStronglyPredictable.of_measurable_add_one (hA0 ▸ stronglyMeasurable_const)
+    fun j ↦ (hpred j).stronglyMeasurable).stronglyAdapted.adapted
+
+/-- **Garsia's lemma in integrated form.** Let `A` be an increasing process with `A 0 = 0` that is
+predictable for a filtration `𝒢` indexed by `ℕ`: `A (j + 1)` is `𝒢 j`-measurable. If for a
+horizon `n` the conditional tails are dominated by `ξ`, that is, `∫_s (A n - A j) ≤ ∫_s ξ` for
+every `j < n` and every `𝒢 j`-measurable set `s`, then `∫ (A n) ^ r ≤ r ∫ (A n) ^ (r - 1) ξ` for
+every `1 ≤ r`. No σ-finiteness of the measure is needed. -/
+theorem lintegral_rpow_le_ofReal_mul_lintegral_rpow_sub_one_mul (hA0 : A 0 = 0)
+    (hA : ∀ ω, Monotone fun j ↦ A j ω) (hpred : ∀ j, Measurable[𝒢 j] (A (j + 1)))
+    (hξ : AEMeasurable ξ μ)
+    (h : ∀ j < n, ∀ s, MeasurableSet[𝒢 j] s → ∫⁻ ω in s, (A n ω - A j ω) ∂μ ≤ ∫⁻ ω in s, ξ ω ∂μ)
+    {r : ℝ} (hr : 1 ≤ r) :
+    ∫⁻ ω, A n ω ^ r ∂μ ≤ ENNReal.ofReal r * ∫⁻ ω, A n ω ^ (r - 1) * ξ ω ∂μ := by
+  have hr0 : 0 < r := by linarith
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp [hA0, ENNReal.zero_rpow_of_pos hr0]
+  have hmeas : Adapted 𝒢 A := adapted_of_measurable_add_one hA0 hpred
+  -- The slopes `A j ^ (r - 1)` increase, and their increments are predictable weights.
+  set v : ℕ → Ω → ℝ≥0∞ := fun j ω ↦ A j ω ^ (r - 1)
+  have hvmono (ω : Ω) : Monotone fun j ↦ v j ω := fun i j hij ↦
+    ENNReal.rpow_le_rpow (hA ω hij) (by linarith)
+  have hw (i : ℕ) : Measurable[𝒢 i] fun ω ↦ v (i + 1) ω - v i ω :=
+    ((hpred i).pow_const _).sub ((hmeas i).pow_const _)
+  have hw0 : Measurable[𝒢 0] (v 0) := (hmeas 0).pow_const _
+  have htail (i : ℕ) : Measurable fun ω ↦ A n ω - A i ω :=
+    ((hmeas n).mono (𝒢.le n) le_rfl).sub ((hmeas i).mono (𝒢.le i) le_rfl)
+  have hwm (i : ℕ) : Measurable fun ω ↦ v (i + 1) ω - v i ω := (hw i).mono (𝒢.le i) le_rfl
+  have hw0m : Measurable (v 0) := hw0.mono (𝒢.le 0) le_rfl
+  have hpt (ω : Ω) :=
+    ENNReal.rpow_le_ofReal_mul_add_sum_tsub_mul_tsub _ (hA ω) (congrFun hA0 ω) hr n
+  -- Each tail, tested against its predictable weight, is dominated by `ξ`.
+  calc ∫⁻ ω, A n ω ^ r ∂μ
+      ≤ ∫⁻ ω, ENNReal.ofReal r * (v 0 ω * (A n ω - A 0 ω) +
+          ∑ i ∈ Finset.range n, (v (i + 1) ω - v i ω) * (A n ω - A i ω)) ∂μ :=
+        lintegral_mono hpt
+    _ = ENNReal.ofReal r * (∫⁻ ω, v 0 ω * (A n ω - A 0 ω) ∂μ +
+          ∑ i ∈ Finset.range n, ∫⁻ ω, (v (i + 1) ω - v i ω) * (A n ω - A i ω) ∂μ) := by
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+          lintegral_add_left (hw0m.fun_mul (htail 0)),
+          lintegral_finsetSum _ fun i _ ↦ (hwm i).fun_mul (htail i)]
+    _ ≤ ENNReal.ofReal r * (∫⁻ ω, v 0 ω * ξ ω ∂μ +
+          ∑ i ∈ Finset.range n, ∫⁻ ω, (v (i + 1) ω - v i ω) * ξ ω ∂μ) := by
+        gcongr ENNReal.ofReal r * (?_ + ∑ i ∈ Finset.range n, ?_) with i hi
+        · exact MeasureTheory.lintegral_mul_le_lintegral_mul_of_forall_setLIntegral_le (𝒢.le 0)
+            (htail 0).aemeasurable hξ hw0 (h 0 hn)
+        · exact MeasureTheory.lintegral_mul_le_lintegral_mul_of_forall_setLIntegral_le (𝒢.le i)
+            (htail i).aemeasurable hξ (hw i) (h i (Finset.mem_range.1 hi))
+    _ = ENNReal.ofReal r * ∫⁻ ω, A n ω ^ (r - 1) * ξ ω ∂μ := by
+        rw [← lintegral_finsetSum' _ fun i _ ↦ ((hwm i).aemeasurable.fun_mul hξ),
+          ← lintegral_add_left' (hw0m.aemeasurable.fun_mul hξ)]
+        congr 1
+        refine lintegral_congr fun ω ↦ ?_
+        rw [← Finset.sum_mul, ← add_mul, (hvmono ω).add_sum_range_tsub]
+
+/-- Garsia's inequality for the truncation `min (A n) M` on a set `S` of finite measure in the
+first σ-algebra of the filtration, where the truncated power has finite integral. -/
+private theorem setLIntegral_min_rpow_le_of_forall_setLIntegral_tsub_le (hA0 : A 0 = 0)
+    (hA : ∀ ω, Monotone fun j ↦ A j ω) (hpred : ∀ j, Measurable[𝒢 j] (A (j + 1)))
+    (hξ : AEMeasurable ξ μ)
+    (h : ∀ j < n, ∀ s, MeasurableSet[𝒢 j] s → ∫⁻ ω in s, (A n ω - A j ω) ∂μ ≤ ∫⁻ ω in s, ξ ω ∂μ)
+    {S : Set Ω} (hS : MeasurableSet[𝒢 0] S) (hSμ : μ S ≠ ∞) {M : ℝ≥0∞} (hM : M ≠ ∞) {r : ℝ}
+    (hr : 1 ≤ r) :
+    ∫⁻ ω in S, min (A n ω) M ^ r ∂μ ≤ ENNReal.ofReal r ^ r * ∫⁻ ω in S, ξ ω ^ r ∂μ := by
+  have : IsFiniteMeasure (μ.restrict S) := isFiniteMeasure_restrict.2 hSμ
+  set B : ℕ → Ω → ℝ≥0∞ := fun j ω ↦ min (A j ω) M with hB
+  have hBn : Measurable (B n) :=
+    ((adapted_of_measurable_add_one hA0 hpred n).mono (𝒢.le n) le_rfl).min measurable_const
+  -- The truncation keeps the hypotheses, now for the restriction of `μ` to `S`.
+  have hgarsia := lintegral_rpow_le_ofReal_mul_lintegral_rpow_sub_one_mul (μ := μ.restrict S)
+    (𝒢 := 𝒢) (A := B) (n := n) (by ext ω; simp [hB, hA0])
+    (fun ω i j hij ↦ min_le_min_right M (hA ω hij))
+    (fun j ↦ (hpred j).min measurable_const) hξ.restrict (fun j hj s hs ↦ by
+      have hsS : MeasurableSet[𝒢 j] (s ∩ S) := hs.inter (𝒢.mono (Nat.zero_le j) _ hS)
+      rw [Measure.restrict_restrict (𝒢.le j _ hs)]
+      refine le_trans (lintegral_mono fun ω ↦ ?_) (h j hj _ hsS)
+      rw [hB, tsub_le_iff_right, ← min_add_add_left]
+      exact min_le_min le_tsub_add le_add_self) hr
+  -- Hölder's inequality and cancellation of the finite factor.
+  simp_rw [mul_comm (B n _ ^ (r - 1))] at hgarsia
+  exact lintegral_rpow_le_of_le_ofReal_mul_lintegral_mul_rpow hBn.aemeasurable hξ.restrict hM
+    (fun ω ↦ min_le_right _ M) hr hgarsia
+
+/-- **Garsia's lemma.** Let `A` be an increasing process with `A 0 = 0` that is predictable for
+a filtration `𝒢` indexed by `ℕ`, on whose first σ-algebra the measure is σ-finite:
+`A (j + 1)` is `𝒢 j`-measurable. If for a horizon `n` the conditional tails are dominated by
+`ξ`, that is, `∫_s (A n - A j) ≤ ∫_s ξ` for every `j < n` and every `𝒢 j`-measurable set `s`, then
+`‖A n‖ₚ ≤ p ‖ξ‖ₚ` for every `1 ≤ p ≤ ∞`. At `p = ∞` the factor `p` is infinite, so the bound
+only asserts that `A n` vanishes almost everywhere when `ξ` does. The measure may be infinite and
+no integrability is assumed. -/
+theorem eLpNorm_le_mul_eLpNorm_of_forall_setLIntegral_tsub_le [SigmaFinite (μ.trim (𝒢.le 0))]
+    (hA0 : A 0 = 0)
+    (hA : ∀ ω, Monotone fun j ↦ A j ω) (hpred : ∀ j, Measurable[𝒢 j] (A (j + 1)))
+    (hξ : AEMeasurable ξ μ)
+    (h : ∀ j < n, ∀ s, MeasurableSet[𝒢 j] s → ∫⁻ ω in s, (A n ω - A j ω) ∂μ ≤ ∫⁻ ω in s, ξ ω ∂μ)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm (A n) p μ ≤ p * eLpNorm ξ p μ := by
+  have hAn : Measurable (A n) := (adapted_of_measurable_add_one hA0 hpred n).mono (𝒢.le n) le_rfl
+  refine eLpNorm_le_mul_eLpNorm_of_lintegral_rpow_le hAn.aemeasurable (fun r hr ↦ ?_)
+    (fun hξ0 ↦ ?_) hp
+  · -- Truncate at finite heights, then test on the sets of finite measure of `𝒢 0`.
+    have hc : ENNReal.ofReal r ^ r ≠ ∞ :=
+      ENNReal.rpow_ne_top_of_nonneg (by linarith) ENNReal.ofReal_ne_top
+    rw [← lintegral_const_mul' _ _ hc]
+    exact lintegral_rpow_le_of_forall_setLIntegral_min_rpow_le (𝒢.le 0) (by linarith)
+      fun k S hS hSμ ↦ (setLIntegral_min_rpow_le_of_forall_setLIntegral_tsub_le hA0 hA hpred hξ h
+        hS hSμ (ENNReal.natCast_ne_top k) hr).trans_eq (lintegral_const_mul' _ _ hc).symm
+  · -- If `ξ` vanishes, the first tail inequality forces `A n` to vanish.
+    rcases n.eq_zero_or_pos with rfl | hn
+    · rw [hA0]
+    have h0 := h 0 hn Set.univ MeasurableSet.univ
+    simp only [Measure.restrict_univ, hA0, Pi.zero_apply, tsub_zero] at h0
+    rw [lintegral_congr_ae hξ0] at h0
+    simp only [Pi.zero_apply, lintegral_zero, nonpos_iff_eq_zero] at h0
+    exact (lintegral_eq_zero_iff hAn).1 h0
+
+end Garsia
 
 end TauCeti

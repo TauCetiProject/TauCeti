@@ -8,15 +8,22 @@ module
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+public import Mathlib.MeasureTheory.Measure.Trim
 -- `Mathlib.Analysis.SpecialFunctions.Pow.Continuity` and
 -- `Mathlib.MeasureTheory.Function.SpecialFunctions.Basic` are imported privately: they supply the
 -- continuity and measurability of `x ↦ x ^ q` on `ℝ≥0∞` inside the proof of
 -- `TauCeti.lintegral_rpow_le_of_forall_le`. `TauCeti.MeasureTheory.Integral.Prod.Basic` supplies
 -- the measurability of set integrals along a jointly measurable relation, and
 -- `TauCeti.MeasureTheory.Integral.Lebesgue.Indicator` the `q`-th power of an indicator.
+-- `Mathlib.MeasureTheory.Integral.Lebesgue.Countable` and
+-- `TauCeti.Analysis.SpecialFunctions.Pow.NNReal` supply the reduction to sets of finite measure
+-- and the supremum over natural heights in the proof of
+-- `TauCeti.lintegral_rpow_le_of_forall_setLIntegral_min_rpow_le`.
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 import TauCeti.MeasureTheory.Integral.Prod.Basic
@@ -37,6 +44,9 @@ Cutting the truncations off outside the sets spanning a σ-finite measure also m
 power of them integrable, so a bound on `∫⁻ φ ^ q` proved for all `φ ≤ G` with `∫⁻ φ ^ q`
 finite passes to `∫⁻ G ^ q`. This is the usual way to divide an inequality by a power of the
 quantity being estimated.
+In the same way, a comparison `∫⁻_S min (F, k) ^ r ≤ ∫⁻_S H` proved for the truncations at the
+natural heights `k` on the sets `S` of finite measure in a sub-σ-algebra, on which the measure is
+σ-finite, passes to `∫⁻ F ^ r ≤ ∫⁻ H`.
 
 A bound on `∫⁻ V_n² u` for the bounded truncations `V_n = W / (1 + W / (n + 1))` of a real weight
 `W` passes to `W` itself by Fatou's lemma, since `V_n → W` pointwise.
@@ -50,6 +60,9 @@ A bound on `∫⁻ V_n² u` for the bounded truncations `V_n = W / (1 + W / (n +
   measurable set is the truncated integral.
 * `TauCeti.lintegral_rpow_le_of_forall_le`: a bound on `∫⁻ φ ^ q` for the measurable `φ ≤ G` with
   `∫⁻ φ ^ q` finite is a bound on `∫⁻ G ^ q`.
+* `TauCeti.lintegral_rpow_le_of_forall_setLIntegral_min_rpow_le`: a comparison
+  `∫⁻_S min (F, k) ^ r ≤ ∫⁻_S H` for all heights `k : ℕ` and all sets `S` of finite measure in a
+  sub-σ-algebra on which the measure is σ-finite gives `∫⁻ F ^ r ≤ ∫⁻ H`.
 * `TauCeti.measurable_rpow_mul_setLIntegral_lt`, `TauCeti.measurable_rpow_mul_setLIntegral_le`:
   the weighted upper and lower truncated integrals of `f ^ q` are measurable in the height.
 * `TauCeti.lintegral_ofReal_sq_mul_le_of_forall_lintegral_div_one_add_mul_le`: Fatou's lemma for
@@ -174,6 +187,27 @@ theorem lintegral_rpow_le_of_forall_le [SigmaFinite μ] {G : α → ℝ≥0∞} 
   rw [hint]
   exact lintegral_rpow_le_of_forall_le_of_measurable hgm hq
     (fun φ hφ hφg => h φ hφ fun x => (hφg x).trans (hgG x))
+
+/-- **Removal of truncations.** Let `ν` be σ-finite on a sub-σ-algebra `m`, and `0 < r`. If for
+every natural height `k` and every `m`-measurable set `S` of finite measure the truncation of `F`
+satisfies `∫⁻_S min (F, k) ^ r ≤ ∫⁻_S H`, then `∫⁻ F ^ r ≤ ∫⁻ H`. Inequalities proved for bounded
+functions on sets of finite measure, where finite factors may be cancelled, thus pass to `F`, which
+need not be measurable. -/
+theorem lintegral_rpow_le_of_forall_setLIntegral_min_rpow_le {Ω : Type*}
+    {m m₀ : MeasurableSpace Ω} {ν : Measure Ω} (hm : m ≤ m₀) [SigmaFinite (ν.trim hm)]
+    {F H : Ω → ℝ≥0∞} {r : ℝ} (hr : 0 < r)
+    (h : ∀ k : ℕ, ∀ S, MeasurableSet[m] S → ν S ≠ ∞ →
+      ∫⁻ x in S, min (F x) k ^ r ∂ν ≤ ∫⁻ x in S, H x ∂ν) :
+    ∫⁻ x, F x ^ r ∂ν ≤ ∫⁻ x, H x ∂ν := by
+  -- `F` has a measurable minorant `g` with the same integral of the `r`-th power.
+  obtain ⟨g, hgm, hgF, hint⟩ := exists_measurable_le_lintegral_rpow_eq (μ := ν) F hr.le
+  rw [hint, lintegral_congr fun x ↦ ENNReal.rpow_eq_iSup_min_natCast_rpow (g x) hr,
+    lintegral_iSup (fun k ↦ (hgm.min measurable_const).pow_const r)
+      fun k l hkl x ↦ by dsimp only; gcongr]
+  refine iSup_le fun k ↦ lintegral_le_of_forall_fin_meas_trim_le hm _ fun S hS hSμ ↦
+    le_trans ?_ ((h k S hS hSμ).trans (setLIntegral_le_lintegral _ _))
+  gcongr with x
+  exact hgF x
 
 /-- The weighted upper truncated integral of `f ^ q` is measurable in the height: it is the product
 of a measurable function and a monotone or antitone one. -/

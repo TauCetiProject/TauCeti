@@ -7,12 +7,12 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
-import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.LayerCake.Threshold
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
 # `Lᵖ` bounds from superlevel set integrals
@@ -104,26 +104,9 @@ private theorem lintegral_rpow_le_of_measurable_of_ne_top {p : ℝ} (hp : 1 < p)
     (hw_le : ∀ t : ℝ, 0 < t →
       ENNReal.ofReal t * μ {x | ENNReal.ofReal t < w x} ≤
         A * (μ.withDensity v) {x | ENNReal.ofReal t < w x}) :
-    ∫⁻ x, w x ^ p ∂μ ≤ (ENNReal.ofReal (p / (p - 1)) * A) ^ p * ∫⁻ x, v x ^ p ∂μ := by
-  have hp0 : 0 < p := zero_lt_one.trans hp
-  have hconj : p.HolderConjugate (p / (p - 1)) := Real.HolderConjugate.conjExponent hp
-  have hholder : ∫⁻ x, v x * w x ^ (p - 1) ∂μ ≤
-      (∫⁻ x, v x ^ p ∂μ) ^ p⁻¹ * (∫⁻ x, w x ^ p ∂μ) ^ (1 - p⁻¹) := by
-    have hh := ENNReal.lintegral_mul_le_Lp_mul_Lq μ hconj hv.aemeasurable
-      (hw.pow_const (p - 1)).aemeasurable
-    simpa only [Pi.mul_apply, one_div, ← hconj.one_sub_inv, ← ENNReal.rpow_mul,
-      hconj.sub_one_mul_conj] using hh
-  have hcomb : ∫⁻ x, w x ^ p ∂μ ≤
-      (ENNReal.ofReal (p / (p - 1)) * A * (∫⁻ x, v x ^ p ∂μ) ^ p⁻¹) *
-        (∫⁻ x, w x ^ p ∂μ) ^ (1 - p⁻¹) :=
-    (lintegral_rpow_le_mul_lintegral_mul_rpow_sub_one hp hw hv hw_le).trans
-      ((mul_le_mul_of_nonneg_left hholder zero_le).trans_eq (mul_assoc _ _ _).symm)
-  have hcancel := ENNReal.rpow_one_sub_le_of_le_mul_rpow
-    (show 1 - p⁻¹ < 1 by linarith [inv_pos.2 hp0]) hwfin hcomb
-  rw [sub_sub_cancel] at hcancel
-  have hrpow := ENNReal.rpow_le_rpow hcancel hp0.le
-  rwa [ENNReal.rpow_inv_rpow hp0.ne', ENNReal.mul_rpow_of_nonneg _ _ hp0.le,
-    ENNReal.rpow_inv_rpow hp0.ne'] at hrpow
+    ∫⁻ x, w x ^ p ∂μ ≤ (ENNReal.ofReal (p / (p - 1)) * A) ^ p * ∫⁻ x, v x ^ p ∂μ :=
+  lintegral_rpow_le_of_le_mul_lintegral_mul_rpow hw.aemeasurable hv.aemeasurable hp.le hwfin
+    (lintegral_rpow_le_mul_lintegral_mul_rpow_sub_one hp hw hv hw_le)
 
 omit [MeasurableSpace α] in
 /-- The truncation of `u` at level `n`: `min (u x) (n + 1)` where `(n + 1)⁻¹ < u x`, and `0`

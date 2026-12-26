@@ -21,6 +21,9 @@ the same triangle inequalities (`TauCeti.iSup_eNorm_sub_le`,
 extended norms of `u i` tend to that of `v` when the suprema of the extended norms of `u i - v` tend
 to zero (`TauCeti.tendsto_iSup_eNorm_of_tendsto_iSup_eNorm_sub`). The extended norm of a limit is at
 most the supremum of the extended norms of the terms (`TauCeti.eNorm_le_iSup_eNorm_of_tendsto`).
+For a sequence, the increase of the running maximum of the extended norms after a time `j` is at
+most the running maximum of the sequence restarted at `j` from any value of no larger norm
+(`TauCeti.biSup_eNorm_tsub_biSup_eNorm_le`).
 
 For a family `g` indexed by an order, the suprema of extended norms over tails control
 convergence at the two ends. If `g j → y` as `j → -∞`, then `⨆ j ≤ a, ‖g j - y‖ₑ → 0` as
@@ -41,6 +44,22 @@ variable {E ι : Type*} [SeminormedAddCommGroup E]
 /-- The extended norm of `u` is at most that of `v` plus that of `u - v`. -/
 theorem eNorm_le_eNorm_add_eNorm_sub' (u v : E) : ‖u‖ₑ ≤ ‖v‖ₑ + ‖u - v‖ₑ := by
   simpa using eNorm_add_le v (u - v)
+
+/-- The increase of the running maximum of `‖u‖ₑ` from the indices below `j` to those below
+`n + 1` is at most the running maximum of the sequence restarted at time `j` from a value `c`
+whose extended norm does not exceed the earlier maximum. -/
+theorem biSup_eNorm_tsub_biSup_eNorm_le (u : ℕ → E) {j n : ℕ} {c : E}
+    (hc : ‖c‖ₑ ≤ ⨆ i < j, ‖u i‖ₑ) :
+    (⨆ i < n + 1, ‖u i‖ₑ) - ⨆ i < j, ‖u i‖ₑ ≤ ⨆ t ≤ n - j, ‖u (j + t) - c‖ₑ := by
+  rw [tsub_le_iff_right]
+  refine iSup₂_le fun i hi ↦ ?_
+  rcases lt_or_ge i j with hij | hji
+  · exact le_add_left (le_iSup₂_of_le i hij le_rfl)
+  · calc ‖u i‖ₑ ≤ ‖c‖ₑ + ‖u i - c‖ₑ := eNorm_le_eNorm_add_eNorm_sub' (u i) c
+      _ ≤ _ := by
+          rw [add_comm]
+          gcongr
+          exact le_iSup₂_of_le (i - j) (by omega) (by rw [Nat.add_sub_cancel' hji])
 
 /-- The supremum of the extended norms of `u - v` is at most the sum of the suprema of the extended
 norms of `u` and of `v`. -/
