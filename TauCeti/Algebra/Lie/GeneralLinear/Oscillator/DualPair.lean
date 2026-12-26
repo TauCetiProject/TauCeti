@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Prod
+public import TauCeti.Algebra.Lie.GeneralLinear.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.BlockDiagonal
 public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Basic
-public import TauCeti.Algebra.Lie.GeneralLinear.Twist
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.Algebra.MvPolynomial.Coeff
 

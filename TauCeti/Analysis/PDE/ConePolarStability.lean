@@ -170,7 +170,7 @@ most `b` times the mass. The reverse implication uses nonnegativity of the
 Dirichlet energy. -/
 theorem conePolarEnergy_strict_stability_iff (ν : Measure Γ) (q : (Γ → ℝ) → ℝ)
     (m : ℕ) (tests : Set (ℝ → Γ → ℝ))
-    (dirichlet potential : (ℝ → Γ → ℝ) → ℝ) {b c : ℝ} (hb : 0 ≤ b)
+    (dirichlet potential : (ℝ → Γ → ℝ) → ℝ) {b c : ℝ}
     (h_dirichlet : ∀ u ∈ tests, 0 ≤ dirichlet u)
     (h_potential : ∀ u ∈ tests, potential u ≤ b * conePolarMass ν m u)
     (h_energy : ∀ u ∈ tests, conePolarEnergy ν q m u = dirichlet u - potential u)
@@ -184,11 +184,12 @@ theorem conePolarEnergy_strict_stability_iff (ν : Measure Γ) (q : (Γ → ℝ)
     exact (mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (h_dirichlet u hu))
       hκ.le).trans (h_bound u hu)
   · rintro ⟨d, hd, h_bound⟩
-    have h_den : 0 < 1 + b + d := by positivity
-    refine ⟨d / (1 + b + d), div_pos hd h_den, fun u hu ↦ ?_⟩
+    have h_den : 0 < 1 + |b| + d := by positivity
+    refine ⟨d / (1 + |b| + d), div_pos hd h_den, fun u hu ↦ ?_⟩
     rw [div_mul_eq_mul_div, div_le_iff₀ h_den]
-    have h_mass := mul_le_mul_of_nonneg_left (h_bound u hu) (by positivity : 0 ≤ 1 + b)
-    have h_curvature := mul_le_mul_of_nonneg_left (h_potential u hu) hd.le
+    have h_mass := mul_le_mul_of_nonneg_left (h_bound u hu) (by positivity : 0 ≤ 1 + |b|)
+    have h_curvature := mul_le_mul_of_nonneg_left ((h_potential u hu).trans <|
+      mul_le_mul_of_nonneg_right (le_abs_self b) (conePolarMass_nonneg ν m u)) hd.le
     rw [h_energy u hu] at h_mass ⊢
     linarith only [h_mass, h_curvature]
 

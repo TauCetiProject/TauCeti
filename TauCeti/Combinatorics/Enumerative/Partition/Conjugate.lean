@@ -336,10 +336,7 @@ theorem dominates_iff_forall_sum_map_min_le {n : ℕ} {μ ν : n.Partition} :
 columns of the Young diagrams, which have one box for each part. -/
 theorem Dominates.card_parts_le {n : ℕ} {μ ν : n.Partition} (h : μ.Dominates ν) :
     Multiset.card μ.parts ≤ Multiset.card ν.parts := by
-  have hcol (ξ : n.Partition) : (ξ.parts.map (min 1)).sum = Multiset.card ξ.parts := by
-    rw [Multiset.map_congr rfl fun i hi ↦ min_eq_left (ξ.parts_pos hi), Multiset.map_const',
-      Multiset.sum_replicate, smul_eq_mul, mul_one]
-  simpa only [hcol] using dominates_iff_forall_sum_map_min_le.1 h 1
+  simpa only [sum_map_min_one] using dominates_iff_forall_sum_map_min_le.1 h 1
 
 /-- Dominance of partitions given by finite families of parts, compared column by column. For
 families `μ` and `ν` of natural numbers with the same total `n`, the partition of `n` whose parts

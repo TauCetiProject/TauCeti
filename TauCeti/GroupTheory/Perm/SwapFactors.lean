@@ -54,7 +54,9 @@ the orbit being walked round comes back to its starting point, that is, that `b`
 `σ`. Every point of a finite type is periodic (`Function.Injective.mem_periodicPts`), which is how
 the merging orbit-count steps below supply that. In particular, a transposition of two points on
 two disjoint cycles of a permutation of a finite type merges them into one cycle
-(`Equiv.Perm.IsCycleOn.swap_mul_union`).
+(`Equiv.Perm.IsCycleOn.swap_mul_union`). The cycles of the product are described in this case by
+`TauCeti.sameCycle_swap_mul_iff_of_mem_periodicPts_of_not_sameCycle`, and those that contain neither
+`a` nor `b` do not change (`TauCeti.sameCycle_swap_mul_iff_of_not_sameCycle_of_not_sameCycle`).
 
 ⚠ That periodicity is essential for merging rather than a convenience. For the shift on two
 disjoint copies of `ℤ`, with `a` and `b` the two origins, the product `Equiv.swap a b * σ` cuts
@@ -225,6 +227,33 @@ theorem sameCycle_swap_mul_of_mem_periodicPts_of_not_sameCycle
     h (SameCycle.symm (⟨(i : ℤ), by simpa using hcon⟩ : σ.SameCycle b a))
   refine SameCycle.symm (⟨(m : ℤ), ?_⟩ : (Equiv.swap a b * σ).SameCycle b a)
   simpa using pow_swap_mul_apply_eq hmpos (fun i hi him => ⟨hna i, hmin i hi him⟩) hmb
+
+/-- **The cycles of `Equiv.swap a b * σ` when `a` and `b` lie in different cycles of `σ`.** If `b`
+is a periodic point of `σ`, they are the cycles of `σ`, with those of `a` and `b` merged. -/
+theorem sameCycle_swap_mul_iff_of_mem_periodicPts_of_not_sameCycle
+    (hb : b ∈ Function.periodicPts (σ : α → α)) (h : ¬ σ.SameCycle a b) :
+    (Equiv.swap a b * σ).SameCycle x y ↔ σ.SameCycle x y ∨
+      (σ.SameCycle x a ∨ σ.SameCycle x b) ∧ (σ.SameCycle y a ∨ σ.SameCycle y b) := by
+  have hab := sameCycle_swap_mul_of_mem_periodicPts_of_not_sameCycle hb h
+  refine ⟨fun hxy ↦ hxy.sameCycle_or_of_swap_mul, ?_⟩
+  rintro (hxy | ⟨hx | hx, hy | hy⟩)
+  · exact hab.swap_mul_of_sameCycle hxy
+  · exact hab.swap_mul_of_sameCycle (hx.trans hy.symm)
+  · exact ((hab.swap_mul_of_sameCycle hx).trans hab).trans (hab.swap_mul_of_sameCycle hy.symm)
+  · exact ((hab.swap_mul_of_sameCycle hx).trans hab.symm).trans
+      (hab.swap_mul_of_sameCycle hy.symm)
+  · exact hab.swap_mul_of_sameCycle (hx.trans hy.symm)
+
+/-- Multiplying by the transposition of `a` and `b` does not change the cycle of a point `x` that
+lies neither in the cycle of `a` nor in that of `b`. -/
+theorem sameCycle_swap_mul_iff_of_not_sameCycle_of_not_sameCycle (ha : ¬ σ.SameCycle x a)
+    (hb : ¬ σ.SameCycle x b) : (Equiv.swap a b * σ).SameCycle x y ↔ σ.SameCycle x y := by
+  have hσ {z : α} (h : (Equiv.swap a b * σ).SameCycle x z) : σ.SameCycle x z :=
+    h.sameCycle_or_of_swap_mul.resolve_right fun H ↦ H.1.elim ha hb
+  refine ⟨hσ, fun h ↦ ?_⟩
+  -- Conversely, `σ` is obtained from the product by the same multiplication.
+  rw [← Equiv.swap_mul_self_mul a b σ] at h
+  exact h.sameCycle_or_of_swap_mul.resolve_right fun H ↦ H.1.elim (ha ∘ hσ) (hb ∘ hσ)
 
 /-- **Merging two cycles by a transposition.** If `σ` is one cycle on `s` and one cycle on a
 disjoint set `t` of a finite type, then for `a ∈ s` and `b ∈ t` the product `Equiv.swap a b * σ`
