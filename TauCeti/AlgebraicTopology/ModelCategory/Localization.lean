@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.ModelCategory.DerivabilityStructureFibrant
 public import Mathlib.AlgebraicTopology.ModelCategory.FundamentalLemma
-public import TauCeti.AlgebraicTopology.ModelCategory.Homotopy
+public import TauCeti.AlgebraicTopology.ModelCategory.Homotopy.Basic
 
 /-!
 # Localization and saturation of weak equivalences
@@ -20,6 +21,8 @@ with it is bijective on right homotopy classes of maps into every fibrant object
 ## Main results
 
 * `weakEquivalence_iff_isIso_map`: detection of weak equivalences by a localization.
+* `weakEquivalence_of_leftHomotopyRel_id`: a morphism with an inverse up to left homotopy is a weak
+  equivalence.
 * `weakEquivalence_iff_bijective_rightHomotopyClass_precomp`: detection of weak equivalences
   between cofibrant objects by homotopy classes.
 
@@ -45,7 +48,7 @@ private lemma weakEquivalence_of_isIso_map_of_bifibrant {H : Type u''} [Category
     [IsCofibrant X] [IsCofibrant Y] [IsFibrant X] [IsFibrant Y]
     (f : X ⟶ Y) [IsIso (L.map f)] : WeakEquivalence f := by
   obtain ⟨g, hg⟩ := map_surjective_of_isLocalization L Y X (inv (L.map f))
-  apply weakEquivalence_of_leftHomotopyRel_id f g
+  apply weakEquivalence_of_leftHomotopyRel_id_of_bifibrant f g
   · apply (LeftHomotopyRel.iff_map_eq L X X).2
     simp [hg]
   · apply (LeftHomotopyRel.iff_map_eq L Y Y).2
@@ -65,14 +68,40 @@ theorem weakEquivalence_iff_isIso_map {H : Type u''} [Category.{v''} H]
     let _ : IsIso (L.map f) := hf
     let f₀ := CofibrantObject.HoCat.resolutionMap f
     let f₁ := FibrantObject.HoCat.resolutionMap f₀
-    -- Both resolutions are natural isomorphisms after localization.
-    let _ : IsIso (L.map f₀) := (NatIso.isIso_map_iff
-      (asIso (CofibrantObject.HoCat.resolutionCompToLocalizationNatTrans L)) f).2 hf
-    let _ : IsIso (L.map f₁) := (NatIso.isIso_map_iff
-      (asIso (FibrantObject.HoCat.resolutionCompToLocalizationNatTrans L)) f₀).1 inferInstance
+    -- `L` inverts the weak equivalences that compare `f` with `f₀` and `f₀` with `f₁`.
+    have hL {A B : C} (w : A ⟶ B) [WeakEquivalence w] : IsIso (L.map w) :=
+      Localization.inverts L (weakEquivalences C) w (mem_weakEquivalences w)
+    have : IsIso (L.map f₀) := by
+      have := hL (CofibrantObject.HoCat.pResolutionObj X)
+      have := hL (CofibrantObject.HoCat.pResolutionObj Y)
+      have : IsIso (L.map f₀ ≫ L.map (CofibrantObject.HoCat.pResolutionObj Y)) := by
+        rw [← L.map_comp, CofibrantObject.HoCat.resolutionMap_fac f, L.map_comp]
+        infer_instance
+      exact IsIso.of_isIso_comp_right _ (L.map (CofibrantObject.HoCat.pResolutionObj Y))
+    have : IsIso (L.map f₁) := by
+      have := hL (FibrantObject.HoCat.iResolutionObj (CofibrantObject.HoCat.resolutionObj X))
+      have := hL (FibrantObject.HoCat.iResolutionObj (CofibrantObject.HoCat.resolutionObj Y))
+      have : IsIso (L.map (FibrantObject.HoCat.iResolutionObj
+          (CofibrantObject.HoCat.resolutionObj X)) ≫ L.map f₁) := by
+        rw [← L.map_comp, FibrantObject.HoCat.resolutionMap_fac f₀, L.map_comp]
+        infer_instance
+      exact IsIso.of_isIso_comp_left (L.map (FibrantObject.HoCat.iResolutionObj
+        (CofibrantObject.HoCat.resolutionObj X))) _
     have hf₁ : WeakEquivalence f₁ := weakEquivalence_of_isIso_map_of_bifibrant L f₁
     exact (CofibrantObject.HoCat.weakEquivalence_resolutionMap_iff f).1
       ((FibrantObject.HoCat.weakEquivalence_resolutionMap_iff f₀).1 hf₁)
+
+/-- A morphism with a two-sided inverse up to left homotopy is a weak equivalence. No cofibrancy or
+fibrancy hypothesis is required. -/
+lemma weakEquivalence_of_leftHomotopyRel_id {X Y : C} (f : X ⟶ Y) (g : Y ⟶ X)
+    (hgf : LeftHomotopyRel (f ≫ g) (𝟙 X)) (hfg : LeftHomotopyRel (g ≫ f) (𝟙 Y)) :
+    WeakEquivalence f := by
+  let L := (weakEquivalences C).Q
+  refine (weakEquivalence_iff_isIso_map L f).2 ⟨L.map g, ?_, ?_⟩
+  · rw [← L.map_comp, ← L.map_id]
+    exact (LeftHomotopyRel.factorsThroughLocalization C hgf).map_eq L
+  · rw [← L.map_comp, ← L.map_id]
+    exact (LeftHomotopyRel.factorsThroughLocalization C hfg).map_eq L
 
 /-- Precomposition by a morphism between cofibrant objects is bijective on localization homs
 into a fibrant object exactly when it is bijective on right-homotopy classes. -/
@@ -81,24 +110,16 @@ lemma bijective_localization_precomp_iff_rightHomotopyClass_precomp
     {X Y Z : C} [IsCofibrant X] [IsCofibrant Y] [IsFibrant Z] (f : X ⟶ Y) :
     Function.Bijective (fun (x : L.obj Y ⟶ L.obj Z) => L.map f ≫ x) ↔
       Function.Bijective (fun (g : RightHomotopyClass Y Z) => g.precomp f) := by
-  calc
-    Function.Bijective (fun (x : L.obj Y ⟶ L.obj Z) => L.map f ≫ x) ↔
-        Function.Bijective ((fun (x : L.obj Y ⟶ L.obj Z) => L.map f ≫ x) ∘
-          (rightHomotopyClassToHom L : RightHomotopyClass Y Z → _)) :=
-      (Function.Bijective.of_comp_iff _ (bijective_rightHomotopyClassToHom L Y Z)).symm
-    _ ↔ Function.Bijective ((rightHomotopyClassToHom L : RightHomotopyClass X Z → _) ∘
-          (fun (g : RightHomotopyClass Y Z) => g.precomp f)) := by
-      have hfun :
-          (fun (x : L.obj Y ⟶ L.obj Z) => L.map f ≫ x) ∘
-            (rightHomotopyClassToHom L : RightHomotopyClass Y Z → _) =
-          (rightHomotopyClassToHom L : RightHomotopyClass X Z → _) ∘
-            (fun (g : RightHomotopyClass Y Z) => g.precomp f) := by
-        funext g
-        obtain ⟨g, rfl⟩ := RightHomotopyClass.mk_surjective g
-        simp [Function.comp_apply]
-      rw [hfun]
-    _ ↔ Function.Bijective (fun (g : RightHomotopyClass Y Z) => g.precomp f) :=
-      Function.Bijective.of_comp_iff' (bijective_rightHomotopyClassToHom L X Z) _
+  have hfun :
+      (fun (x : L.obj Y ⟶ L.obj Z) => L.map f ≫ x) ∘
+        (rightHomotopyClassToHom L : RightHomotopyClass Y Z → _) =
+      (rightHomotopyClassToHom L : RightHomotopyClass X Z → _) ∘
+        (fun (g : RightHomotopyClass Y Z) => g.precomp f) := by
+    funext g
+    obtain ⟨g, rfl⟩ := RightHomotopyClass.mk_surjective g
+    simp [Function.comp_apply]
+  rw [← Function.Bijective.of_comp_iff _ (bijective_rightHomotopyClassToHom L Y Z), hfun,
+    Function.Bijective.of_comp_iff' (bijective_rightHomotopyClassToHom L X Z)]
 
 /-- A morphism between cofibrant objects is a weak equivalence exactly when precomposition with it
 is bijective on right homotopy classes of maps into every fibrant object. -/
@@ -112,22 +133,13 @@ lemma weakEquivalence_iff_bijective_rightHomotopyClass_precomp
   · intro hf
     let L := (weakEquivalences C).Q
     apply (weakEquivalence_iff_isIso_map L f).2
-    apply isIso_of_coyoneda_map_bijective
-    intro T
-    -- Every object of the localization is isomorphic to the image of a fibrant object.
-    let i := FibrantObject.HoCat.iResolutionObj (L.objPreimage T)
-    have : IsIso (L.map i) := (weakEquivalence_iff_isIso_map L i).1 inferInstance
-    let e := (asIso (L.map i)).symm ≪≫ L.objObjPreimageIso T
-    obtain ⟨hinj, hsurj⟩ :=
-      (bijective_localization_precomp_iff_rightHomotopyClass_precomp L f).2
-        (hf (FibrantObject.HoCat.resolutionObj (L.objPreimage T)) inferInstance)
-    refine ⟨fun x y hxy ↦ ?_, fun x ↦ ?_⟩
-    · rw [← cancel_mono e.inv]
-      apply hinj
-      simpa only [Category.assoc] using congrArg (fun k => k ≫ e.inv) hxy
-    · obtain ⟨y, hy⟩ := hsurj (x ≫ e.inv)
-      refine ⟨y ≫ e.hom, ?_⟩
-      dsimp only at hy ⊢
-      rw [← Category.assoc, hy, Category.assoc, e.inv_hom_id, Category.comp_id]
+    -- It is enough to test against the images of fibrant objects.
+    have : IsIso (coyoneda.map (L.map f).op) :=
+      ((FibrantObject.localizerMorphism C).isIso_iff_of_hasRightResolutions L _).2 fun Z ↦
+        (isIso_iff_bijective _).2
+          ((bijective_localization_precomp_iff_rightHomotopyClass_precomp L f).2
+            (hf ((FibrantObject.localizerMorphism C).functor.obj Z) inferInstance))
+    have : IsIso (L.map f).op := Coyoneda.isIso _
+    exact isIso_of_op _
 
 end HomotopicalAlgebra

@@ -12,7 +12,8 @@ public import Mathlib.AlgebraicTopology.ModelCategory.Homotopy
 
 A map between objects that are both fibrant and cofibrant is a weak equivalence as soon as it has
 an inverse up to left homotopy. Together with Mathlib's `LeftHomotopyClass.whitehead` this
-characterizes the weak equivalences between such objects.
+characterizes the weak equivalences between such objects. The hypotheses on the objects are removed
+in `weakEquivalence_of_leftHomotopyRel_id`, whose proof uses the case treated here.
 
 ## References
 
@@ -45,8 +46,9 @@ lemma LeftHomotopyRel.exists_section {Y Z : C} [IsCofibrant Y]
     _ = 𝟙 Y := h.h₁
 
 /-- A map between bifibrant objects with a two-sided inverse up to left homotopy is a weak
-equivalence. This is the converse of `LeftHomotopyClass.whitehead`. -/
-lemma weakEquivalence_of_leftHomotopyRel_id {X Y : C}
+equivalence. This is the converse of `LeftHomotopyClass.whitehead`, and a step towards
+`weakEquivalence_of_leftHomotopyRel_id`, which holds for arbitrary objects. -/
+lemma weakEquivalence_of_leftHomotopyRel_id_of_bifibrant {X Y : C}
     [IsCofibrant X] [IsCofibrant Y] [IsFibrant X] [IsFibrant Y]
     (f : X ⟶ Y) (g : Y ⟶ X)
     (hgf : LeftHomotopyRel (f ≫ g) (𝟙 X))
