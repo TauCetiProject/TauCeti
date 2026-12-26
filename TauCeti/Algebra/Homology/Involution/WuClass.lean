@@ -366,12 +366,13 @@ theorem strictSymmetricClass_def
   (rfl)
 
 /-- The underlying pairing of the class of a closed symmetric pairing `b` is the class of `b`. -/
-theorem homologyMap_homotopyFixedPointsπ_strictSymmetricClass :
-    (homologyMap ((J.pairingComplex K K).homotopyFixedPointsπ (J.pairingTranspose K K)
-      (J.pairingTranspose_comp_pairingTranspose K K)) m).hom (strictSymmetricClass b hb hd) =
+@[simp]
+theorem symmetricPairingHomologyForget_strictSymmetricClass :
+    J.symmetricPairingHomologyForget K m (strictSymmetricClass b hb hd) =
       ((J.pairingComplex K K).homologyπ m).hom
         ((J.pairingComplex K K).addCommGrpCatCyclesMk b (m - 1) (by simp) hd) := by
-  rw [strictSymmetricClass, homologyMap_homologyπ_addCommGrpCatCyclesMk]
+  rw [strictSymmetricClass, symmetricPairingHomologyForget_def,
+    homologyMap_homologyπ_addCommGrpCatCyclesMk]
   congr 2
   rw [← AddCommGrpCat.comp_apply, ChainComplex.homotopyFixedPointsι_homotopyFixedPointsπ_f,
     AddCommGrpCat.id_apply]

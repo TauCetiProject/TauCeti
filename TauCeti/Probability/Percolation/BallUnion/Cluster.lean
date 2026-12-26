@@ -358,6 +358,21 @@ theorem CrossesAnnulus.mono {r : ℝ} (hμ : μ.CrossesAnnulus r) (h : μ ≤ ν
   let ⟨x, y, hx, hy, hxy⟩ := hμ
   ⟨x, y, hx, hy, connectedComponentIn_ballUnion_mono h x hxy⟩
 
+/-- Percolation is an upper set of configurations: it persists when balls are added. -/
+theorem isUpperSet_setOf_percolates : IsUpperSet {μ : Measure (E × ℝ) | μ.Percolates} :=
+  fun _ _ h hμ ↦ hμ.mono h
+
+/-- An annulus crossing is an upper set of configurations. -/
+theorem isUpperSet_setOf_crossesAnnulus (r : ℝ) :
+    IsUpperSet {μ : Measure (E × ℝ) | μ.CrossesAnnulus r} :=
+  fun _ _ h hμ ↦ hμ.mono h
+
+/-- A lower bound on the diameter of the cluster of the origin is an upper set of
+configurations. -/
+theorem isUpperSet_setOf_le_clusterDiam (t : ℝ≥0∞) :
+    IsUpperSet {μ : Measure (E × ℝ) | t ≤ μ.clusterDiam} :=
+  fun _ _ h hμ ↦ hμ.trans (clusterDiam_mono h)
+
 /-- When the balls cover a connected space, such as a real normed space, the cluster of the origin
 is the whole space. -/
 theorem originCluster_eq_univ [PreconnectedSpace E] (h : μ.ballUnion = univ) :
