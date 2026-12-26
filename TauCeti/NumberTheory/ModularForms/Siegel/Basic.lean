@@ -33,11 +33,11 @@ holomorphic and invariant under `SL₂(ℤ)`, and it is kept as a field, as in M
 The forms of weight `ρ` on `Γ` form a complex vector space `M_ρ(Γ)`
 (`TauCeti.SiegelModularForm Γ ρ`). A form on `Γ` is a form on every subgroup of `Γ`
 (`TauCeti.SiegelModularForm.restrict`), and slashing by `δ ∈ Sp_{2g}(ℚ)` maps `M_ρ(Γ)` to
-`M_ρ(δ⁻¹ Γ δ)` (`TauCeti.SiegelModularForm.slash`); this rests on slashing preserving holomorphy
-(`TauCeti.SiegelModularForm.mdifferentiable_slash`). Scalar-valued forms of weights `det^k` and
-`det^l` multiply to a form of weight `det^{k+l}` (`TauCeti.SiegelModularForm.mul`), and in degree
-two the product of binary forms sends forms of weights `ρ_{k,j}` and `ρ_{k',j'}` to a form of
-weight `ρ_{k+k',j+j'}` (`TauCeti.SiegelModularForm.vectorMul`); both are instances of the product
+`M_ρ(δ⁻¹ Γ δ)` (`TauCeti.SiegelModularForm.translateₗ`); this rests on slashing preserving
+holomorphy (`TauCeti.SiegelModularForm.mdifferentiable_slash`). Scalar-valued forms of weights
+`det^k` and `det^l` multiply to a form of weight `det^{k+l}` (`TauCeti.SiegelModularForm.mul`), and
+in degree two the product of binary forms sends forms of weights `ρ_{k,j}` and `ρ_{k',j'}` to a form
+of weight `ρ_{k+k',j+j'}` (`TauCeti.SiegelModularForm.vectorMul`); both are instances of the product
 through an equivariant bilinear map (`TauCeti.SiegelModularForm.map₂`). A vector fixed by `ρ` is a
 constant form (`TauCeti.SiegelModularForm.const`); in particular `1` is a form of weight `det^0`.
 
@@ -56,7 +56,7 @@ the constant `(1, 0)` is a nonzero form of the reducible weight `det^0 ⊕ det^1
 * `TauCeti.SiegelModularForm Γ ρ`: Siegel modular forms of weight `ρ` on `Γ`, a complex vector
   space.
 * `TauCeti.SiegelModularForm.restrict`: restriction to a subgroup, as a linear map.
-* `TauCeti.SiegelModularForm.slash δ`: the slash by `δ ∈ Sp_{2g}(ℚ)`, from `M_ρ(Γ)` to
+* `TauCeti.SiegelModularForm.translateₗ δ`: the slash by `δ ∈ Sp_{2g}(ℚ)`, from `M_ρ(Γ)` to
   `M_ρ(δ⁻¹ Γ δ)`, as a linear map.
 * `TauCeti.SiegelModularForm.map₂`: the product of forms through an equivariant bilinear map.
 * `TauCeti.SiegelModularForm.mul`, `TauCeti.SiegelModularForm.one`: the product of scalar-valued
@@ -256,7 +256,7 @@ theorem restrict_injective (hΓ : Γ' ≤ Γ) : Function.Injective (restrict (ρ
 conjugate `δ⁻¹ Γ δ`. The slashed function is holomorphic since `ρ` is
 (`TauCeti.SiegelModularForm.mdifferentiable_slash`), and its slashes by `Sp_{2g}(ℚ)` are slashes
 of `f` by `Sp_{2g}(ℚ)`. -/
-noncomputable def slash (δ : GLSymplectic (Fin g) ℚ) :
+noncomputable def translateₗ (δ : GLSymplectic (Fin g) ℚ) :
     SiegelModularForm Γ ρ →ₗ[ℂ] SiegelModularForm
       (Γ.map (MulAut.conj (GLSymplectic.map (Fin g) (Rat.castHom ℝ) δ)⁻¹ :
         GLSymplectic (Fin g) ℝ →* GLSymplectic (Fin g) ℝ)) ρ where
@@ -277,8 +277,8 @@ noncomputable def slash (δ : GLSymplectic (Fin g) ℚ) :
 
 /-- The underlying function of the slash of a form by `δ ∈ Sp_{2g}(ℚ)` is `f ∣_ρ δ`. -/
 @[simp]
-theorem coe_slash (δ : GLSymplectic (Fin g) ℚ) (f : SiegelModularForm Γ ρ) :
-    ⇑(slash δ f) = ⇑f ∣[ρ.rep] GLSymplectic.map (Fin g) (Rat.castHom ℝ) δ :=
+theorem coe_translateₗ (δ : GLSymplectic (Fin g) ℚ) (f : SiegelModularForm Γ ρ) :
+    ⇑(translateₗ δ f) = ⇑f ∣[ρ.rep] GLSymplectic.map (Fin g) (Rat.castHom ℝ) δ :=
   (rfl)
 
 /-! ### Products -/
