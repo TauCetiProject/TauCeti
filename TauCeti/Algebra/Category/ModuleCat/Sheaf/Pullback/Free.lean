@@ -64,6 +64,12 @@ theorem pullbackObjFreeIso_hom_val_app_unit_app_ιFree {I : Type u} (U : Cᵒᵖ
   have hn := congrArg (fun g ↦ g.val.app U c) (adj.unit.naturality (ιFree (R := S) i))
   have hf := congrArg (fun g ↦ g.val.app (F.op.obj U) ((adj.unit.app (unit S)).val.app U c))
     (pullback_map_ιFree_comp_pullbackObjFreeIso_hom φ i)
+  -- The right side of `hn` evaluates `(pushforward φ).map ((pullback φ).map (ιFree i))` over `U`
+  -- after the unit; by definition of `pushforward φ` this is `(pullback φ).map (ιFree i)` over
+  -- `F.op.obj U`, so it is the first factor of the composite that `hf` evaluates. The two agree
+  -- only by unfolding `pushforward`: rewriting `hn` with `comp_app` and `pushforward_map_val`
+  -- fails, because `c : S.obj.obj U` is not a section of `(𝟭 _).obj (unit S)` up to reducible
+  -- unfolding, so the rewritten statement is not type-correct.
   refine (congrArg ((pullbackObjFreeIso φ I).hom.val.app (F.op.obj U)) hn).trans (hf.trans ?_)
   exact congrArg ((ιFree (R := R) i).val.app (F.op.obj U))
     (pullbackObjUnitToUnit_val_app_unit_app φ U c)

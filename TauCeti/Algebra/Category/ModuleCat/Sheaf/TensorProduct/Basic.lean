@@ -35,15 +35,16 @@ that structure is transported to presheaves of modules over the sheaf of rings u
   through the tensor product, as the sheafification of the sectionwise map
   (`SheafOfModules.tensorProductCongrLeft_hom` and `SheafOfModules.tensorProductCongrRight_hom`;
   on a pure tensor of sections,
-  `SheafOfModules.tensorProductCongrLeft_hom_val_app_tmul` and
-  `SheafOfModules.tensorProductCongrRight_hom_val_app_tmul`),
+  `SheafOfModules.tensorProductCongrLeft_hom_val_app_tensorProductTmul` and
+  `SheafOfModules.tensorProductCongrRight_hom_val_app_tensorProductTmul`),
   functorially, and transports through the two arguments commute
   (`SheafOfModules.tensorProductCongrLeft_trans_tensorProductCongrRight`);
 * `SheafOfModules.tensorProductUnitIsoLeft/right` identify `R ⊗ M` and `M ⊗ R` with `M`; they
   send the pure tensor `r ⊗ m`, or `m ⊗ r`, to `r • m`
-  (`SheafOfModules.tensorProductUnitIsoLeft_hom_val_app_tmul` and
-  `SheafOfModules.tensorProductUnitIsoRight_hom_val_app_tmul`);
-* `SheafOfModules.tensorProductComm` provides symmetry.
+  (`SheafOfModules.tensorProductUnitIsoLeft_hom_val_app_tensorProductTmul` and
+  `SheafOfModules.tensorProductUnitIsoRight_hom_val_app_tensorProductTmul`);
+* `SheafOfModules.tensorProductComm` provides symmetry; it sends the pure tensor `m ⊗ n` to
+  `n ⊗ m` (`SheafOfModules.tensorProductComm_hom_val_app_tensorProductTmul`).
 
 The site-level construction remains available on a scheme as
 `SheafOfModules.tensorProduct X.sheaf`; the canonical tensor notation `M ⊗ N` and symmetric
@@ -155,6 +156,20 @@ lemma tensorProductTmul_add_right (m : M.val.obj W) (n n' : N.val.obj W) :
   rw [tensorProductTmul_def, tensorProductTmul_def, tensorProductTmul_def, TensorProduct.tmul_add]
   exact (congrArg _ (map_add _ _ _)).trans (map_add _ _ _)
 
+/-- `tensorProductTmul` vanishes when its first argument does. -/
+@[simp]
+lemma tensorProductTmul_zero_left (n : N.val.obj W) :
+    tensorProductTmul R W (0 : M.val.obj W) n = 0 := by
+  rw [tensorProductTmul_def, TensorProduct.zero_tmul]
+  exact (congrArg _ (map_zero _)).trans (map_zero _)
+
+/-- `tensorProductTmul` vanishes when its second argument does. -/
+@[simp]
+lemma tensorProductTmul_zero_right (m : M.val.obj W) :
+    tensorProductTmul R W m (0 : N.val.obj W) = 0 := by
+  rw [tensorProductTmul_def, TensorProduct.tmul_zero]
+  exact (congrArg _ (map_zero _)).trans (map_zero _)
+
 /-- `tensorProductTmul` commutes with scalars in its first argument. -/
 lemma tensorProductTmul_smul_left (r : R.obj.obj W) (m : M.val.obj W) (n : N.val.obj W) :
     tensorProductTmul R W (r • m) n = r • tensorProductTmul R W m n := by
@@ -229,8 +244,9 @@ lemma tensorProductCongrRight_hom {M N N' : SheafOfModules.{u} (ringCatSheaf R)}
 
 /-- Transport through the first argument sends the pure tensor `m ⊗ n` of sections over `W` to
 `e m ⊗ n`. -/
-lemma tensorProductCongrLeft_hom_val_app_tmul {M M' N : SheafOfModules.{u} (ringCatSheaf R)}
-    (e : M ≅ M') (W : Cᵒᵖ) (m : M.val.obj W) (n : N.val.obj W) :
+lemma tensorProductCongrLeft_hom_val_app_tensorProductTmul
+    {M M' N : SheafOfModules.{u} (ringCatSheaf R)} (e : M ≅ M')
+    (W : Cᵒᵖ) (m : M.val.obj W) (n : N.val.obj W) :
     (tensorProductCongrLeft R (N := N) e).hom.val.app W (tensorProductTmul R W m n) =
       tensorProductTmul R W (e.hom.val.app W m) n := by
   rw [tensorProductCongrLeft_hom, _root_.SheafOfModules.comp_val,
@@ -245,8 +261,9 @@ lemma tensorProductCongrLeft_hom_val_app_tmul {M M' N : SheafOfModules.{u} (ring
 
 /-- Transport through the second argument sends the pure tensor `m ⊗ n` of sections over `W` to
 `m ⊗ e n`. -/
-lemma tensorProductCongrRight_hom_val_app_tmul {M N N' : SheafOfModules.{u} (ringCatSheaf R)}
-    (e : N ≅ N') (W : Cᵒᵖ) (m : M.val.obj W) (n : N.val.obj W) :
+lemma tensorProductCongrRight_hom_val_app_tensorProductTmul
+    {M N N' : SheafOfModules.{u} (ringCatSheaf R)} (e : N ≅ N')
+    (W : Cᵒᵖ) (m : M.val.obj W) (n : N.val.obj W) :
     (tensorProductCongrRight R (M := M) e).hom.val.app W (tensorProductTmul R W m n) =
       tensorProductTmul R W m (e.hom.val.app W n) := by
   rw [tensorProductCongrRight_hom, _root_.SheafOfModules.comp_val,
@@ -274,8 +291,8 @@ def tensorProductUnitIsoRight (M : SheafOfModules.{u} (ringCatSheaf R)) :
       sheafificationIso (ringCatSheaf R) M
 
 /-- The isomorphism `R ⊗ M ≅ M` sends the pure tensor `r ⊗ m` of sections over `W` to `r • m`. -/
-lemma tensorProductUnitIsoLeft_hom_val_app_tmul (M : SheafOfModules.{u} (ringCatSheaf R))
-    (W : Cᵒᵖ) (r : R.obj.obj W) (m : M.val.obj W) :
+lemma tensorProductUnitIsoLeft_hom_val_app_tensorProductTmul
+    (M : SheafOfModules.{u} (ringCatSheaf R)) (W : Cᵒᵖ) (r : R.obj.obj W) (m : M.val.obj W) :
     (tensorProductUnitIsoLeft R M).hom.val.app W
         (tensorProductTmul R (M := _root_.SheafOfModules.unit (ringCatSheaf R)) W r m) =
       r • m := by
@@ -294,8 +311,8 @@ lemma tensorProductUnitIsoLeft_hom_val_app_tmul (M : SheafOfModules.{u} (ringCat
     (h.trans (ModuleCat.MonoidalCategory.leftUnitor_hom_apply r m))
 
 /-- The isomorphism `M ⊗ R ≅ M` sends the pure tensor `m ⊗ r` of sections over `W` to `r • m`. -/
-lemma tensorProductUnitIsoRight_hom_val_app_tmul (M : SheafOfModules.{u} (ringCatSheaf R))
-    (W : Cᵒᵖ) (m : M.val.obj W) (r : R.obj.obj W) :
+lemma tensorProductUnitIsoRight_hom_val_app_tensorProductTmul
+    (M : SheafOfModules.{u} (ringCatSheaf R)) (W : Cᵒᵖ) (m : M.val.obj W) (r : R.obj.obj W) :
     (tensorProductUnitIsoRight R M).hom.val.app W
         (tensorProductTmul R (N := _root_.SheafOfModules.unit (ringCatSheaf R)) W m r) =
       r • m := by
@@ -316,9 +333,29 @@ lemma tensorProductUnitIsoRight_hom_val_app_tmul (M : SheafOfModules.{u} (ringCa
 /-- Symmetry of the tensor product of sheaves of `R`-modules. -/
 def tensorProductComm (M N : SheafOfModules.{u} (ringCatSheaf R)) :
     tensorProduct R M N ≅ tensorProduct R N M :=
-  (tensorProductIso R M N).symm ≪≫
+  tensorProductIso R M N ≪≫
     (PresheafOfModules.sheafification (𝟙 (ringCatSheaf R).obj)).mapIso (β_ M.val N.val) ≪≫
-      tensorProductIso R N M
+      (tensorProductIso R N M).symm
+
+/-- Symmetry sends the pure tensor `m ⊗ n` of sections over `W` to `n ⊗ m`. -/
+lemma tensorProductComm_hom_val_app_tensorProductTmul (M N : SheafOfModules.{u} (ringCatSheaf R))
+    (W : Cᵒᵖ) (m : M.val.obj W) (n : N.val.obj W) :
+    (tensorProductComm R M N).hom.val.app W (tensorProductTmul R W m n) =
+      tensorProductTmul R W n m := by
+  rw [tensorProductComm, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom,
+    _root_.SheafOfModules.comp_val, _root_.SheafOfModules.comp_val, PresheafOfModules.comp_app,
+    PresheafOfModules.comp_app, ModuleCat.comp_apply, ModuleCat.comp_apply,
+    tensorProductIso_hom_val_app_tensorProductTmul, tensorProductTmul_def]
+  -- The naturality square of the sheafification unit at the braiding, on `m ⊗ n`, followed by
+  -- the braiding `m ⊗ n ↦ n ⊗ m` of the modules of sections over `W`, which is the braiding of
+  -- `M.val ⊗ N.val` over `W` by definition (`PresheafOfModules.Monoidal.braiding_hom_app`).
+  exact congrArg ((tensorProductIso R N M).inv.val.app W)
+    ((congrArg (fun g ↦ g.app W (m ⊗ₜ[R.obj.obj W] n))
+      ((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.naturality
+        (β_ M.val N.val).hom)).symm.trans
+      (congrArg (((PresheafOfModules.sheafificationAdjunction
+        (𝟙 (ringCatSheaf R).obj)).unit.app (N.val ⊗ M.val)).app W)
+          (ModuleCat.MonoidalCategory.braiding_hom_apply (R := R.obj.obj W) m n)))
 
 /-- Transport through the first argument sends the identity to the identity. -/
 @[simp]
