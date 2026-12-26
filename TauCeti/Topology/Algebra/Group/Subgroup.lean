@@ -138,7 +138,9 @@ series of a profinite group.
 * `Subgroup.maximal_isCompact_iff_exists_eq_conj_smul`: if every compact subgroup is conjugate
   into a maximal compact subgroup `U`, the maximal compact subgroups are the conjugates of `U`.
 * `Subgroup.maximal_isCompact_comap`: the compact preimage of a maximal compact subgroup under a
-  continuous surjective homomorphism is a maximal compact subgroup.
+  continuous surjective homomorphism is a maximal compact subgroup;
+  `Subgroup.maximal_isCompact_comap_of_isEmbedding`: likewise for a surjective topological
+  embedding, where compactness of the preimage is automatic.
 * `Subgroup.maximal_isCompact_pi`: a product of maximal compact subgroups is a maximal compact
   subgroup of the product group.
 * `Subgroup.isClosed_normalizer`: the normalizer of a closed subset is closed.
@@ -571,6 +573,18 @@ theorem maximal_isCompact_comap {f : G →* H} (hf : Continuous f)
   refine ⟨hKc, fun L hL hle ↦ map_le_iff_le_comap.1 (hK.2 (isCompact_map hL f hf) fun k hk ↦ ?_)⟩
   obtain ⟨g, rfl⟩ := hsurj k
   exact ⟨g, hle hk, rfl⟩
+
+omit [IsTopologicalGroup G] [IsTopologicalGroup H] in
+/-- If `K` is a maximal compact subgroup of `H` and `f : G →* H` is a surjective homomorphism
+which is a topological embedding, then `f⁻¹(K)` is a maximal compact subgroup of `G`. Unlike
+`Subgroup.maximal_isCompact_comap`, compactness of `f⁻¹(K)` is automatic here. -/
+theorem maximal_isCompact_comap_of_isEmbedding {f : G →* H} (hf : Topology.IsEmbedding f)
+    (hsurj : Function.Surjective f) {K : Subgroup H}
+    (hK : Maximal (fun L : Subgroup H ↦ IsCompact (L : Set H)) K) :
+    Maximal (fun L : Subgroup G ↦ IsCompact (L : Set G)) (K.comap f) := by
+  refine maximal_isCompact_comap hf.continuous hsurj hK ?_
+  rw [hf.isCompact_iff, coe_comap, Set.image_preimage_eq _ hsurj]
+  exact hK.1
 
 /-- **A product of maximal compact subgroups is maximal compact**: if `K i` is a maximal compact
 subgroup of `G i` for every `i`, then `∏ i, K i` is a maximal compact subgroup of `∏ i, G i`. The

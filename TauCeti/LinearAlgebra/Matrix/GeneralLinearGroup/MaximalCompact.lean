@@ -85,9 +85,9 @@ groups of real and complex points used at infinite places of number fields.
   maximal compact subgroup.
 * `Matrix.GeneralLinearGroup.maximal_isCompact_iff`: the maximal compact subgroups are exactly the
   conjugates of the unitary subgroup.
-* `Matrix.GeneralLinearGroup.maximal_isCompact_comap_map_unitarySubgroup`: the inverse image of the
-  unitary subgroup along a ring isomorphism `R ≃+* 𝕜` which is a topological embedding is a maximal
-  compact subgroup of `GL ι R`.
+* `Matrix.GeneralLinearGroup.maximal_isCompact_comap_generalLinearGroupMap_unitarySubgroup`: the
+  inverse image of the unitary subgroup along a ring isomorphism `R ≃+* 𝕜` which is a topological
+  embedding is a maximal compact subgroup of `GL ι R`.
 * `Subgroup.isCompact_inf_unitarySubgroup_of_isClosed`: the unitary elements of a closed subgroup
   form a compact subgroup.
 * `Matrix.GeneralLinearGroup.eq_inf_unitarySubgroup_of_isCompact_of_le_of_polarUnitary_mem` and
@@ -245,8 +245,8 @@ theorem maximal_isCompact_unitarySubgroup :
 /-- **Transport of the maximal compact subgroup along a ring isomorphism.** If `e : R ≃+* 𝕜` is a
 ring isomorphism onto `ℝ` or `ℂ` which is a topological embedding, then the inverse image under
 `e` of the unitary subgroup of `GL ι 𝕜` is a maximal compact subgroup of `GL ι R`. -/
-theorem maximal_isCompact_comap_map_unitarySubgroup {R : Type*} [CommRing R] [TopologicalSpace R]
-    (e : R ≃+* 𝕜) (he : Topology.IsEmbedding e) :
+theorem maximal_isCompact_comap_generalLinearGroupMap_unitarySubgroup {R : Type*} [CommRing R]
+    [TopologicalSpace R] (e : R ≃+* 𝕜) (he : Topology.IsEmbedding e) :
     Maximal (fun H : Subgroup (GL ι R) ↦ IsCompact (H : Set (GL ι R)))
       ((unitarySubgroup (GL ι 𝕜)).comap (map (e : R →+* 𝕜))) := by
   have hemb : Topology.IsEmbedding (map (n := ι) (e : R →+* 𝕜)) :=
@@ -254,10 +254,8 @@ theorem maximal_isCompact_comap_map_unitarySubgroup {R : Type*} [CommRing R] [To
   have hsurj : Function.Surjective (map (n := ι) (e : R →+* 𝕜)) := by
     rw [← toMonoidHom_mapEquiv]
     exact (mapEquiv ι e).surjective
-  refine Subgroup.maximal_isCompact_comap hemb.continuous hsurj
-    maximal_isCompact_unitarySubgroup ?_
-  rw [hemb.isCompact_iff, Subgroup.coe_comap, Set.image_preimage_eq _ hsurj]
-  exact isCompact_unitarySubgroup
+  exact Subgroup.maximal_isCompact_comap_of_isEmbedding hemb hsurj
+    maximal_isCompact_unitarySubgroup
 
 /-- **The maximal compact subgroups of `GL ι 𝕜` are the conjugates of the unitary subgroup.** Over
 `ℝ` these are the conjugates of the orthogonal group `O(n)`, and over `ℂ` of the unitary group

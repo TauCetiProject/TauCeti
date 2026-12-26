@@ -118,7 +118,8 @@ theorem maximal_isCompact_maxCompact :
       ext
       rw [mem_maxCompact_iff_of_isReal hv, Subgroup.mem_comap, he]
     rw [h]
-    refine GeneralLinearGroup.maximal_isCompact_comap_map_unitarySubgroup _ ?_
+    refine
+      GeneralLinearGroup.maximal_isCompact_comap_generalLinearGroupMap_unitarySubgroup _ ?_
     rw [funext (ringEquivRealOfIsReal_apply hv)]
     exact (isometry_extensionEmbeddingOfIsReal hv).isEmbedding
   · have h : v.maxCompact ι = (unitarySubgroup (GL ι ℂ)).comap
@@ -126,7 +127,8 @@ theorem maximal_isCompact_maxCompact :
       ext
       rw [mem_maxCompact_iff_of_isComplex hv, Subgroup.mem_comap]
     rw [h]
-    refine GeneralLinearGroup.maximal_isCompact_comap_map_unitarySubgroup _ ?_
+    refine
+      GeneralLinearGroup.maximal_isCompact_comap_generalLinearGroupMap_unitarySubgroup _ ?_
     rw [funext (ringEquivComplexOfIsComplex_apply hv)]
     exact (isometry_extensionEmbedding v).isEmbedding
 

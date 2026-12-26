@@ -126,11 +126,10 @@ theorem maximal_isCompact_maxCompact :
     ext g
     simp only [mem_maxCompact_iff, Subgroup.mem_comap, Subgroup.mem_pi, Set.mem_univ,
       true_imp_iff, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, he]
+  have hemb : IsEmbedding e := Function.LeftInverse.isEmbedding e.symm_apply_apply
+    (GeneralLinearGroup.continuous_piEquiv_symm _) (GeneralLinearGroup.continuous_piEquiv _)
   rw [h]
-  refine Subgroup.maximal_isCompact_comap (GeneralLinearGroup.continuous_piEquiv _) e.surjective
-    hpi ?_
-  rw [Subgroup.comap_equiv_eq_map_symm', Subgroup.coe_map]
-  exact hpi.1.image (GeneralLinearGroup.continuous_piEquiv_symm _)
+  exact Subgroup.maximal_isCompact_comap_of_isEmbedding hemb e.surjective hpi
 
 /-- The standard maximal compact subgroup of `GL ι (K_∞)` is compact; `K` may be any field. -/
 theorem isCompact_maxCompact :
