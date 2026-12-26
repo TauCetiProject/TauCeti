@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.IsLimit
-public import Mathlib.CategoryTheory.Localization.HomEquiv
+public import TauCeti.CategoryTheory.Localization.HomEquiv
 
 /-!
 # Homotopy colimit cocones and homotopy limit cones
 
-Let `W` be a morphism property on a category `C`, let `J` be a small category, and localize the
+Let `W` be a morphism property on a category `C`, let `J` be a category, and localize the
 functor category `J ⥤ C` at the objectwise morphisms in `W`. This file defines the universal
 property of a homotopy colimit cocone and, dually, of a homotopy limit cone. The definition uses
 morphisms in the localized diagram category itself, rather than an ordinary colimit or a
@@ -31,7 +31,7 @@ open CategoryTheory Category Limits
 
 universe vJ uJ vC uC vD uD vDJ uDJ
 
-variable {J : Type uJ} [SmallCategory J]
+variable {J : Type uJ} [Category.{vJ} J]
 variable {C : Type uC} [Category.{vC} C] (W : MorphismProperty C)
 variable {D : Type uD} [Category.{vD} D] {DJ : Type uDJ} [Category.{vDJ} DJ]
 variable (L : C ⥤ D) [L.IsLocalization W]
@@ -52,7 +52,7 @@ def homotopyConstFac : L ⋙ homotopyConst W L LJ ≅ Functor.const J ⋙ LJ :=
   Localization.fac _ _ _
 
 /-- The legs in the localized diagram category of a candidate homotopy colimit cocone. -/
-@[expose] def homotopyColimitCoconeι {F : J ⥤ C} (c : Cocone F) :
+def homotopyColimitCoconeι {F : J ⥤ C} (c : Cocone F) :
     LJ.obj F ⟶ (homotopyConst W L LJ).obj (L.obj c.pt) :=
   LJ.map c.ι ≫ (homotopyConstFac W L LJ).inv.app c.pt
 
@@ -60,10 +60,10 @@ def homotopyConstFac : L ⋙ homotopyConst W L LJ ≅ Functor.const J ⋙ LJ :=
 lemma homotopyColimitCoconeι_eq {F : J ⥤ C} (c : Cocone F) :
     homotopyColimitCoconeι W L LJ c =
       LJ.map c.ι ≫ (homotopyConstFac W L LJ).inv.app c.pt :=
-  rfl
+  (rfl)
 
 /-- Postcomposition with the image of a cocone in the localized diagram category. -/
-@[expose] def homotopyColimitMap {F : J ⥤ C} (c : Cocone F) {Y : D}
+def homotopyColimitMap {F : J ⥤ C} (c : Cocone F) {Y : D}
     (f : L.obj c.pt ⟶ Y) : LJ.obj F ⟶ (homotopyConst W L LJ).obj Y :=
   homotopyColimitCoconeι W L LJ c ≫ (homotopyConst W L LJ).map f
 
@@ -72,7 +72,7 @@ lemma homotopyColimitMap_eq {F : J ⥤ C} (c : Cocone F) {Y : D}
     (f : L.obj c.pt ⟶ Y) :
     homotopyColimitMap W L LJ c f =
       homotopyColimitCoconeι W L LJ c ≫ (homotopyConst W L LJ).map f :=
-  rfl
+  (rfl)
 
 /-- A cocone exhibits a homotopy colimit when postcomposition with its localized legs induces all
 of the stated bijections on morphism types. -/
@@ -96,15 +96,40 @@ def homotopyLimitConeπ {F : J ⥤ C} (c : Cone F) :
     (homotopyConst W L LJ).obj (L.obj c.pt) ⟶ LJ.obj F :=
   (homotopyConstFac W L LJ).hom.app c.pt ≫ LJ.map c.π
 
+/-- The defining equation for the localized legs of a cone. -/
+lemma homotopyLimitConeπ_eq {F : J ⥤ C} (c : Cone F) :
+    homotopyLimitConeπ W L LJ c =
+      (homotopyConstFac W L LJ).hom.app c.pt ≫ LJ.map c.π :=
+  (rfl)
+
 /-- Precomposition with the image of a cone in the localized diagram category. -/
 def homotopyLimitMap {F : J ⥤ C} (c : Cone F) {Y : D}
     (f : Y ⟶ L.obj c.pt) : (homotopyConst W L LJ).obj Y ⟶ LJ.obj F :=
   (homotopyConst W L LJ).map f ≫ homotopyLimitConeπ W L LJ c
 
+/-- The defining equation for precomposition with a localized cone. -/
+lemma homotopyLimitMap_eq {F : J ⥤ C} (c : Cone F) {Y : D}
+    (f : Y ⟶ L.obj c.pt) :
+    homotopyLimitMap W L LJ c f =
+      (homotopyConst W L LJ).map f ≫ homotopyLimitConeπ W L LJ c :=
+  (rfl)
+
 /-- A cone exhibits a homotopy limit when precomposition with its localized legs induces all of
 the stated bijections on morphism types. -/
 def IsHomotopyLimitCone {F : J ⥤ C} (c : Cone F) : Prop :=
   ∀ Y : D, Function.Bijective (homotopyLimitMap W L LJ c (Y := Y))
+
+/-- Eliminate a homotopy-limit universal property into its Hom bijections. -/
+lemma IsHomotopyLimitCone.bijective {F : J ⥤ C} {c : Cone F}
+    (h : IsHomotopyLimitCone W L LJ c) (Y : D) :
+    Function.Bijective (homotopyLimitMap W L LJ c (Y := Y)) :=
+  h Y
+
+/-- Construct a homotopy-limit universal property from its Hom bijections. -/
+lemma IsHomotopyLimitCone.of_bijective {F : J ⥤ C} {c : Cone F}
+    (h : ∀ Y : D, Function.Bijective (homotopyLimitMap W L LJ c (Y := Y))) :
+    IsHomotopyLimitCone W L LJ c :=
+  h
 
 /-- The map induced by a diagram morphism using the homotopy-colimit universal property. -/
 def IsHomotopyColimitCocone.desc {F : J ⥤ C} {c : Cocone F}
@@ -113,6 +138,7 @@ def IsHomotopyColimitCocone.desc {F : J ⥤ C} {c : Cocone F}
   ((h Y).2 τ).choose
 
 /-- The induced homotopy-colimit map has the prescribed image in the localized diagram category. -/
+@[simp]
 lemma IsHomotopyColimitCocone.desc_spec {F : J ⥤ C} {c : Cocone F}
     (h : IsHomotopyColimitCocone W L LJ c) {Y : D}
     (τ : LJ.obj F ⟶ (homotopyConst W L LJ).obj Y) :
@@ -126,6 +152,7 @@ def IsHomotopyLimitCone.lift {F : J ⥤ C} {c : Cone F}
   ((h Y).2 τ).choose
 
 /-- The induced homotopy-limit map has the prescribed image in the localized diagram category. -/
+@[simp]
 lemma IsHomotopyLimitCone.lift_spec {F : J ⥤ C} {c : Cone F}
     (h : IsHomotopyLimitCone W L LJ c) {Y : D}
     (τ : (homotopyConst W L LJ).obj Y ⟶ LJ.obj F) :
@@ -166,22 +193,6 @@ def homotopyConstTransportIso :
   change H₁ ⋙ EJ ≅ E ⋙ H₂
   exact Localization.liftNatIso L₁ W (Functor.const J ⋙ LJ₂) (Functor.const J ⋙ LJ₂)
     (H₁ ⋙ EJ) (E ⋙ H₂) (Iso.refl _)
-
-/-- Transport morphisms out of a localized object along canonical localization equivalences. -/
-def homotopyColimitObjHomEquiv {X : C} (Y : D₂) :
-    (L₁.obj X ⟶ (Localization.uniq L₁ L₂ W).inverse.obj Y) ≃ (L₂.obj X ⟶ Y) :=
-  (Functor.FullyFaithful.ofFullyFaithful
-    (Localization.uniq L₁ L₂ W).functor).homEquiv.trans
-    (Iso.homCongr ((Localization.compUniqFunctor L₁ L₂ W).app X)
-      ((Localization.uniq L₁ L₂ W).counitIso.app Y))
-
-/-- Transport morphisms into a localized object along canonical localization equivalences. -/
-def homotopyLimitObjHomEquiv {X : C} (Y : D₂) :
-    ((Localization.uniq L₁ L₂ W).inverse.obj Y ⟶ L₁.obj X) ≃ (Y ⟶ L₂.obj X) :=
-  (Functor.FullyFaithful.ofFullyFaithful
-    (Localization.uniq L₁ L₂ W).functor).homEquiv.trans
-    (Iso.homCongr ((Localization.uniq L₁ L₂ W).counitIso.app Y)
-      ((Localization.compUniqFunctor L₁ L₂ W).app X))
 
 /-- Transport the target of a homotopy-colimit Hom bijection. -/
 def homotopyColimitDiagramHomEquiv {F : J ⥤ C} (Y : D₂) :
@@ -243,23 +254,15 @@ lemma homotopyColimitMap_transport {F : J ⥤ C} (c : Cocone F) (Y : D₂)
     homotopyColimitMap W L₂ LJ₂ c (homotopyColimitObjHomEquiv W L₁ L₂ Y f) =
       homotopyColimitDiagramHomEquiv W L₁ L₂ LJ₁ LJ₂ Y
         (homotopyColimitMap W L₁ LJ₁ c f) := by
-  simp only [homotopyColimitObjHomEquiv, homotopyColimitDiagramHomEquiv,
+  simp only [homotopyColimitObjHomEquiv_eq, homotopyColimitDiagramHomEquiv,
     Equiv.trans_apply, Functor.FullyFaithful.homEquiv_apply, Iso.homCongr_apply,
     homotopyColimitMap, homotopyColimitCoconeι, Iso.trans_hom, Functor.map_comp,
     Iso.app_hom, Functor.mapIso_hom, Category.assoc]
   have hf := (homotopyConstTransportIso W L₁ L₂ LJ₁ LJ₂).hom.naturality f
   simp only [Functor.comp_map] at hf
   rw [reassoc_of% hf, homotopyConstTransportIso_hom_app]
-  have hfac {Z : DJ₂}
-      (h : (Localization.uniq LJ₁ LJ₂ (W.functorCategory J)).functor.obj
-        (LJ₁.obj ((Functor.const J).obj c.pt)) ⟶ Z) :
-      (Localization.uniq LJ₁ LJ₂ (W.functorCategory J)).functor.map
-          ((homotopyConstFac W L₁ LJ₁).inv.app c.pt) ≫
-        (Localization.uniq LJ₁ LJ₂ (W.functorCategory J)).functor.map
-          ((homotopyConstFac W L₁ LJ₁).hom.app c.pt) ≫ h = h := by
-    rw [← Functor.map_comp_assoc, Iso.inv_hom_id_app, Functor.map_id, Category.id_comp]
   simp only [Category.assoc]
-  rw [hfac]
+  rw [Iso.inv_hom_id_app_map_assoc]
   rw [reassoc_of% (Localization.compUniqFunctor LJ₁ LJ₂
     (W.functorCategory J)).hom.naturality c.ι]
   simp
@@ -294,23 +297,15 @@ lemma homotopyLimitMap_transport {F : J ⥤ C} (c : Cone F) (Y : D₂)
     homotopyLimitMap W L₂ LJ₂ c (homotopyLimitObjHomEquiv W L₁ L₂ Y f) =
       homotopyLimitDiagramHomEquiv W L₁ L₂ LJ₁ LJ₂ Y
         (homotopyLimitMap W L₁ LJ₁ c f) := by
-  simp only [homotopyLimitObjHomEquiv, homotopyLimitDiagramHomEquiv,
+  simp only [homotopyLimitObjHomEquiv_eq, homotopyLimitDiagramHomEquiv,
     Equiv.trans_apply, Functor.FullyFaithful.homEquiv_apply, Iso.homCongr_apply,
     homotopyLimitMap, homotopyLimitConeπ, Iso.trans_inv, Functor.map_comp,
     Iso.app_hom, Iso.app_inv, Functor.mapIso_inv, Category.assoc]
   have hf := (homotopyConstTransportIso W L₁ L₂ LJ₁ LJ₂).inv.naturality f
   simp only [Functor.comp_map] at hf
   rw [← reassoc_of% hf, homotopyConstTransportIso_inv_app]
-  have hfac {Z : DJ₂}
-      (h : (Localization.uniq LJ₁ LJ₂ (W.functorCategory J)).functor.obj
-        (LJ₁.obj ((Functor.const J).obj c.pt)) ⟶ Z) :
-      (Localization.uniq LJ₁ LJ₂ (W.functorCategory J)).functor.map
-          ((homotopyConstFac W L₁ LJ₁).inv.app c.pt) ≫
-        (Localization.uniq LJ₁ LJ₂ (W.functorCategory J)).functor.map
-          ((homotopyConstFac W L₁ LJ₁).hom.app c.pt) ≫ h = h := by
-    rw [← Functor.map_comp_assoc, Iso.inv_hom_id_app, Functor.map_id, Category.id_comp]
   simp only [Category.assoc]
-  rw [hfac]
+  rw [Iso.inv_hom_id_app_map_assoc]
   have hπ := (Localization.compUniqFunctor LJ₁ LJ₂
     (W.functorCategory J)).hom.naturality c.π
   simp only [Functor.comp_map] at hπ
@@ -340,12 +335,14 @@ theorem isHomotopyLimitCone_iff {F : J ⥤ C} (c : Cone F) :
     fun h ↦ h.transport W L₂ L₁ LJ₂ LJ₁ c⟩
 
 /-- The localized legs of a cocone precomposed by a diagram morphism. -/
+@[simp]
 lemma homotopyColimitCoconeι_precompose {F G : J ⥤ C} (τ : G ⟶ F) (c : Cocone F) :
     homotopyColimitCoconeι W L LJ ((Cocone.precompose τ).obj c) =
       LJ.map τ ≫ homotopyColimitCoconeι W L LJ c := by
   simp [homotopyColimitCoconeι, Category.assoc]
 
 /-- The Hom map of a cocone precomposed by a diagram morphism. -/
+@[simp]
 lemma homotopyColimitMap_precompose {F G : J ⥤ C} (τ : G ⟶ F) (c : Cocone F)
     {Y : D} (f : L.obj c.pt ⟶ Y) :
     homotopyColimitMap W L LJ ((Cocone.precompose τ).obj c) f =
@@ -384,6 +381,7 @@ theorem isHomotopyColimitCocone_precompose_iff {F G : J ⥤ C} (τ : G ⟶ F)
     exact (Equiv.comp_bijective (homotopyColimitMap W L LJ c) E).mpr (h Y)
 
 /-- The localized legs of a cocone extended by a map out of its point. -/
+@[simp]
 lemma homotopyColimitCoconeι_extend {F : J ⥤ C} (c : Cocone F) {X : C}
     (w : c.pt ⟶ X) :
     homotopyColimitCoconeι W L LJ (c.extend w) =
@@ -398,6 +396,7 @@ lemma homotopyColimitCoconeι_extend {F : J ⥤ C} (c : Cocone F) {X : C}
   simp [homotopyColimitCoconeι, Category.assoc, h']
 
 /-- The Hom map of a cocone extended by a map out of its point. -/
+@[simp]
 lemma homotopyColimitMap_extend {F : J ⥤ C} (c : Cocone F) {X : C}
     (w : c.pt ⟶ X) {Y : D} (f : L.obj X ⟶ Y) :
     homotopyColimitMap W L LJ (c.extend w) f =
@@ -431,6 +430,7 @@ theorem isHomotopyColimitCocone_extend_iff {F : J ⥤ C} (c : Cocone F) {X : C}
     exact h Y
 
 /-- Postcomposition respects composition of maps out of a homotopy-colimit point. -/
+@[simp]
 lemma homotopyColimitMap_comp {F : J ⥤ C} (c : Cocone F) {Y Z : D}
     (f : L.obj c.pt ⟶ Y) (g : Y ⟶ Z) :
     homotopyColimitMap W L LJ c (f ≫ g) =
@@ -438,6 +438,7 @@ lemma homotopyColimitMap_comp {F : J ⥤ C} (c : Cocone F) {Y Z : D}
   simp [homotopyColimitMap, Category.assoc]
 
 /-- Postcomposition with the identity returns the localized cocone legs. -/
+@[simp]
 lemma homotopyColimitMap_id {F : J ⥤ C} (c : Cocone F) :
     homotopyColimitMap W L LJ c (𝟙 (L.obj c.pt)) = homotopyColimitCoconeι W L LJ c := by
   simp [homotopyColimitMap]
@@ -452,19 +453,22 @@ def compare (h : IsHomotopyColimitCocone W L LJ c) (d : Cocone F) :
   desc W L LJ h (homotopyColimitCoconeι W L LJ d)
 
 /-- The canonical comparison is compatible with the localized cocone legs. -/
-lemma compare_comp_coconeι (h : IsHomotopyColimitCocone W L LJ c) (d : Cocone F) :
+@[simp]
+lemma homotopyColimitCoconeι_comp_map_compare (h : IsHomotopyColimitCocone W L LJ c)
+    (d : Cocone F) :
     homotopyColimitCoconeι W L LJ c ≫
         (homotopyConst W L LJ).map (compare W L LJ h d) =
       homotopyColimitCoconeι W L LJ d :=
   desc_spec W L LJ h _
 
 /-- The canonical comparisons between two exhibited homotopy colimits compose to the identity. -/
+@[simp]
 lemma compare_comp_compare (h : IsHomotopyColimitCocone W L LJ c)
     (h' : IsHomotopyColimitCocone W L LJ c') :
     compare W L LJ h c' ≫ compare W L LJ h' c = 𝟙 (L.obj c.pt) := by
   apply (h _).injective
   rw [homotopyColimitMap_comp, homotopyColimitMap_id, homotopyColimitMap,
-    compare_comp_coconeι, compare_comp_coconeι]
+    homotopyColimitCoconeι_comp_map_compare, homotopyColimitCoconeι_comp_map_compare]
 
 /-- The canonical isomorphism between the localized points of two homotopy-colimit cocones. -/
 def comparisonIso (h : IsHomotopyColimitCocone W L LJ c)
@@ -475,29 +479,32 @@ def comparisonIso (h : IsHomotopyColimitCocone W L LJ c)
   inv_hom_id := compare_comp_compare W L LJ h' h
 
 /-- The forward comparison isomorphism is compatible with the localized cocone legs. -/
-lemma comparisonIso_hom_comp_coconeι (h : IsHomotopyColimitCocone W L LJ c)
+@[simp]
+lemma homotopyColimitCoconeι_comp_map_comparisonIso_hom (h : IsHomotopyColimitCocone W L LJ c)
     (h' : IsHomotopyColimitCocone W L LJ c') :
     homotopyColimitCoconeι W L LJ c ≫
         (homotopyConst W L LJ).map (comparisonIso W L LJ h h').hom =
       homotopyColimitCoconeι W L LJ c' :=
-  compare_comp_coconeι W L LJ h c'
+  homotopyColimitCoconeι_comp_map_compare W L LJ h c'
 
 /-- The inverse comparison isomorphism is compatible with the localized cocone legs. -/
-lemma comparisonIso_inv_comp_coconeι (h : IsHomotopyColimitCocone W L LJ c)
+@[simp]
+lemma homotopyColimitCoconeι_comp_map_comparisonIso_inv (h : IsHomotopyColimitCocone W L LJ c)
     (h' : IsHomotopyColimitCocone W L LJ c') :
     homotopyColimitCoconeι W L LJ c' ≫
         (homotopyConst W L LJ).map (comparisonIso W L LJ h h').inv =
       homotopyColimitCoconeι W L LJ c :=
-  compare_comp_coconeι W L LJ h' c
+  homotopyColimitCoconeι_comp_map_compare W L LJ h' c
 
 /-- A map compatible with both cocones is the canonical comparison. -/
-lemma eq_compare_of_comp_coconeι (h : IsHomotopyColimitCocone W L LJ c) (d : Cocone F)
+lemma eq_compare_of_homotopyColimitCoconeι_comp (h : IsHomotopyColimitCocone W L LJ c)
+    (d : Cocone F)
     (f : L.obj c.pt ⟶ L.obj d.pt)
     (hf : homotopyColimitCoconeι W L LJ c ≫ (homotopyConst W L LJ).map f =
       homotopyColimitCoconeι W L LJ d) :
     f = compare W L LJ h d := by
   apply (h _).injective
-  exact hf.trans (compare_comp_coconeι W L LJ h d).symm
+  exact hf.trans (homotopyColimitCoconeι_comp_map_compare W L LJ h d).symm
 
 /-- The comparison isomorphism is the unique isomorphism compatible with both cocones. -/
 lemma comparisonIso_unique (h : IsHomotopyColimitCocone W L LJ c)
@@ -506,7 +513,7 @@ lemma comparisonIso_unique (h : IsHomotopyColimitCocone W L LJ c)
       homotopyColimitCoconeι W L LJ c') :
     e = comparisonIso W L LJ h h' := by
   apply Iso.ext
-  exact eq_compare_of_comp_coconeι W L LJ h c' e.hom he
+  exact eq_compare_of_homotopyColimitCoconeι_comp W L LJ h c' e.hom he
 
 /-- A map compatible with two exhibited homotopy colimits under an objectwise weak
 equivalence becomes an isomorphism after localization. Here `τ` is objectwise in `W`, `c` and
@@ -520,11 +527,201 @@ lemma isIso_map_precompose {F G : J ⥤ C} (τ : G ⟶ F) (hτ : ∀ j, W (τ.ap
     (isHomotopyColimitCocone_precompose_iff W L LJ τ hτ c).2 hc
   rw [hq] at hpre
   have he : L.map q = compare W L LJ hd (d.extend q) :=
-    eq_compare_of_comp_coconeι W L LJ hd (d.extend q) (L.map q)
+    eq_compare_of_homotopyColimitCoconeι_comp W L LJ hd (d.extend q) (L.map q)
       (homotopyColimitCoconeι_extend W L LJ d q).symm
   rw [he]
   exact inferInstanceAs (IsIso (comparisonIso W L LJ hd hpre).hom)
 
 end IsHomotopyColimitCocone
+
+/-- The localized legs of a cone postcomposed by a diagram morphism. -/
+@[simp]
+lemma homotopyLimitConeπ_postcompose {F G : J ⥤ C} (τ : F ⟶ G) (c : Cone F) :
+    homotopyLimitConeπ W L LJ ((Cone.postcompose τ).obj c) =
+      homotopyLimitConeπ W L LJ c ≫ LJ.map τ := by
+  simp [homotopyLimitConeπ, Category.assoc]
+
+/-- The Hom map of a cone postcomposed by a diagram morphism. -/
+@[simp]
+lemma homotopyLimitMap_postcompose {F G : J ⥤ C} (τ : F ⟶ G) (c : Cone F)
+    {Y : D} (f : Y ⟶ L.obj c.pt) :
+    homotopyLimitMap W L LJ ((Cone.postcompose τ).obj c) f =
+      homotopyLimitMap W L LJ c f ≫ LJ.map τ := by
+  unfold homotopyLimitMap
+  rw [homotopyLimitConeπ_postcompose]
+  simp only [Category.assoc]
+
+/-- The homotopy-limit property is invariant under levelwise weak equivalences of diagrams. -/
+theorem isHomotopyLimitCone_postcompose_iff {F G : J ⥤ C} (τ : F ⟶ G)
+    (hτ : ∀ j, W (τ.app j)) (c : Cone F) :
+    IsHomotopyLimitCone W L LJ ((Cone.postcompose τ).obj c) ↔
+      IsHomotopyLimitCone W L LJ c := by
+  let e := Localization.isoOfHom LJ (W.functorCategory J) τ hτ
+  constructor
+  · intro h Y
+    let E := Iso.homCongr (Iso.refl ((homotopyConst W L LJ).obj Y)) e
+    apply (Equiv.comp_bijective (homotopyLimitMap W L LJ c) E).mp
+    have heq : E ∘ homotopyLimitMap W L LJ c =
+        homotopyLimitMap W L LJ ((Cone.postcompose τ).obj c) := by
+      funext f
+      simp only [Function.comp_apply, E, e, Iso.homCongr_apply,
+        Iso.refl_inv, Category.id_comp]
+      exact (homotopyLimitMap_postcompose W L LJ τ c f).symm
+    rw [heq]
+    exact h Y
+  · intro h Y
+    let E := Iso.homCongr (Iso.refl ((homotopyConst W L LJ).obj Y)) e
+    have heq : E ∘ homotopyLimitMap W L LJ c =
+        homotopyLimitMap W L LJ ((Cone.postcompose τ).obj c) := by
+      funext f
+      simp only [Function.comp_apply, E, e, Iso.homCongr_apply,
+        Iso.refl_inv, Category.id_comp]
+      exact (homotopyLimitMap_postcompose W L LJ τ c f).symm
+    rw [← heq]
+    exact (Equiv.comp_bijective (homotopyLimitMap W L LJ c) E).mpr (h Y)
+
+/-- The localized legs of a cone extended by a map into its point. -/
+@[simp]
+lemma homotopyLimitConeπ_extend {F : J ⥤ C} (c : Cone F) {X : C}
+    (w : X ⟶ c.pt) :
+    homotopyLimitConeπ W L LJ (c.extend w) =
+      (homotopyConst W L LJ).map (L.map w) ≫ homotopyLimitConeπ W L LJ c := by
+  have h := (homotopyConstFac W L LJ).hom.naturality w
+  simp only [Functor.comp_map] at h
+  simp only [homotopyLimitConeπ, Cone.extend, Functor.map_comp, ← Category.assoc, h]
+
+/-- The Hom map of a cone extended by a map into its point. -/
+@[simp]
+lemma homotopyLimitMap_extend {F : J ⥤ C} (c : Cone F) {X : C}
+    (w : X ⟶ c.pt) {Y : D} (f : Y ⟶ L.obj X) :
+    homotopyLimitMap W L LJ (c.extend w) f =
+      homotopyLimitMap W L LJ c (f ≫ L.map w) := by
+  unfold homotopyLimitMap
+  rw [homotopyLimitConeπ_extend]
+  simp [Functor.map_comp, Category.assoc]
+
+/-- The homotopy-limit property is invariant under weak equivalences into the cone point. -/
+theorem isHomotopyLimitCone_extend_iff {F : J ⥤ C} (c : Cone F) {X : C}
+    (w : X ⟶ c.pt) (hw : W w) :
+    IsHomotopyLimitCone W L LJ (c.extend w) ↔ IsHomotopyLimitCone W L LJ c := by
+  let e := Localization.isoOfHom L W w hw
+  constructor
+  · intro h Y
+    let E := Iso.homCongr (Iso.refl Y) e
+    apply (Equiv.bijective_comp E (homotopyLimitMap W L LJ c)).mp
+    have heq : homotopyLimitMap W L LJ c ∘ E =
+        homotopyLimitMap W L LJ (c.extend w) := by
+      funext f
+      simp [E, e, homotopyLimitMap_extend, ← Category.assoc]
+    rw [heq]
+    exact h Y
+  · intro h Y
+    let E := Iso.homCongr (Iso.refl Y) e
+    have heq : homotopyLimitMap W L LJ c ∘ E =
+        homotopyLimitMap W L LJ (c.extend w) := by
+      funext f
+      simp [E, e, homotopyLimitMap_extend, ← Category.assoc]
+    have hc := (Equiv.bijective_comp E (homotopyLimitMap W L LJ c)).mpr (h Y)
+    rw [heq] at hc
+    exact hc
+
+/-- Precomposition respects composition of maps into a homotopy-limit point. -/
+@[simp]
+lemma homotopyLimitMap_comp {F : J ⥤ C} (c : Cone F) {Y Z : D}
+    (g : Z ⟶ Y) (f : Y ⟶ L.obj c.pt) :
+    homotopyLimitMap W L LJ c (g ≫ f) =
+      (homotopyConst W L LJ).map g ≫ homotopyLimitMap W L LJ c f := by
+  simp [homotopyLimitMap, Category.assoc]
+
+/-- Precomposition with the identity returns the localized cone legs. -/
+@[simp]
+lemma homotopyLimitMap_id {F : J ⥤ C} (c : Cone F) :
+    homotopyLimitMap W L LJ c (𝟙 (L.obj c.pt)) = homotopyLimitConeπ W L LJ c := by
+  simp [homotopyLimitMap]
+
+namespace IsHomotopyLimitCone
+
+variable {F : J ⥤ C} {c c' : Cone F}
+
+/-- The canonical map from another cone, induced by a homotopy-limit universal property. -/
+def compare (h : IsHomotopyLimitCone W L LJ c) (d : Cone F) :
+    L.obj d.pt ⟶ L.obj c.pt :=
+  lift W L LJ h (homotopyLimitConeπ W L LJ d)
+
+/-- The canonical comparison is compatible with the localized cone legs. -/
+@[simp]
+lemma map_compare_comp_homotopyLimitConeπ (h : IsHomotopyLimitCone W L LJ c) (d : Cone F) :
+    (homotopyConst W L LJ).map (compare W L LJ h d) ≫
+      homotopyLimitConeπ W L LJ c = homotopyLimitConeπ W L LJ d :=
+  lift_spec W L LJ h _
+
+/-- The canonical comparisons between two exhibited homotopy limits compose to the identity. -/
+@[simp]
+lemma compare_comp_compare (h : IsHomotopyLimitCone W L LJ c)
+    (h' : IsHomotopyLimitCone W L LJ c') :
+    compare W L LJ h' c ≫ compare W L LJ h c' = 𝟙 (L.obj c.pt) := by
+  apply (h _).injective
+  rw [homotopyLimitMap_comp, homotopyLimitMap_id, homotopyLimitMap,
+    map_compare_comp_homotopyLimitConeπ, map_compare_comp_homotopyLimitConeπ]
+
+/-- The canonical isomorphism between the localized points of two homotopy-limit cones. -/
+def comparisonIso (h : IsHomotopyLimitCone W L LJ c)
+    (h' : IsHomotopyLimitCone W L LJ c') : L.obj c.pt ≅ L.obj c'.pt where
+  hom := compare W L LJ h' c
+  inv := compare W L LJ h c'
+  hom_inv_id := compare_comp_compare W L LJ h h'
+  inv_hom_id := compare_comp_compare W L LJ h' h
+
+/-- The forward comparison isomorphism is compatible with the localized cone legs. -/
+@[simp]
+lemma map_comparisonIso_hom_comp_homotopyLimitConeπ (h : IsHomotopyLimitCone W L LJ c)
+    (h' : IsHomotopyLimitCone W L LJ c') :
+    (homotopyConst W L LJ).map (comparisonIso W L LJ h h').hom ≫
+      homotopyLimitConeπ W L LJ c' = homotopyLimitConeπ W L LJ c :=
+  map_compare_comp_homotopyLimitConeπ W L LJ h' c
+
+/-- The inverse comparison isomorphism is compatible with the localized cone legs. -/
+@[simp]
+lemma map_comparisonIso_inv_comp_homotopyLimitConeπ (h : IsHomotopyLimitCone W L LJ c)
+    (h' : IsHomotopyLimitCone W L LJ c') :
+    (homotopyConst W L LJ).map (comparisonIso W L LJ h h').inv ≫
+      homotopyLimitConeπ W L LJ c = homotopyLimitConeπ W L LJ c' :=
+  map_compare_comp_homotopyLimitConeπ W L LJ h c'
+
+/-- A map compatible with both cones is the canonical comparison. -/
+lemma eq_compare_of_map_comp_homotopyLimitConeπ (h : IsHomotopyLimitCone W L LJ c) (d : Cone F)
+    (f : L.obj d.pt ⟶ L.obj c.pt)
+    (hf : (homotopyConst W L LJ).map f ≫ homotopyLimitConeπ W L LJ c =
+      homotopyLimitConeπ W L LJ d) :
+    f = compare W L LJ h d := by
+  apply (h _).injective
+  exact hf.trans (map_compare_comp_homotopyLimitConeπ W L LJ h d).symm
+
+/-- The comparison isomorphism is the unique isomorphism compatible with both cones. -/
+lemma comparisonIso_unique (h : IsHomotopyLimitCone W L LJ c)
+    (h' : IsHomotopyLimitCone W L LJ c') (e : L.obj c.pt ≅ L.obj c'.pt)
+    (he : (homotopyConst W L LJ).map e.hom ≫ homotopyLimitConeπ W L LJ c' =
+      homotopyLimitConeπ W L LJ c) :
+    e = comparisonIso W L LJ h h' := by
+  apply Iso.ext
+  exact eq_compare_of_map_comp_homotopyLimitConeπ W L LJ h' c e.hom he
+
+/-- A map compatible with two exhibited homotopy limits under an objectwise weak equivalence
+becomes an isomorphism after localization. Here `τ` is objectwise in `W`, `c` and `d` are
+exhibited homotopy limits, and `q` identifies the postcomposed cone with `d.extend q`. -/
+lemma isIso_map_postcompose {F G : J ⥤ C} (τ : F ⟶ G) (hτ : ∀ j, W (τ.app j))
+    (c : Cone F) (hc : IsHomotopyLimitCone W L LJ c)
+    (d : Cone G) (hd : IsHomotopyLimitCone W L LJ d) (q : c.pt ⟶ d.pt)
+    (hq : (Cone.postcompose τ).obj c = d.extend q) : IsIso (L.map q) := by
+  have hpost : IsHomotopyLimitCone W L LJ ((Cone.postcompose τ).obj c) :=
+    (isHomotopyLimitCone_postcompose_iff W L LJ τ hτ c).2 hc
+  rw [hq] at hpost
+  have he : L.map q = compare W L LJ hd (d.extend q) :=
+    eq_compare_of_map_comp_homotopyLimitConeπ W L LJ hd (d.extend q) (L.map q)
+      (homotopyLimitConeπ_extend W L LJ d q).symm
+  rw [he]
+  exact inferInstanceAs (IsIso (comparisonIso W L LJ hpost hd).hom)
+
+end IsHomotopyLimitCone
 
 end CategoryTheory.Localization
