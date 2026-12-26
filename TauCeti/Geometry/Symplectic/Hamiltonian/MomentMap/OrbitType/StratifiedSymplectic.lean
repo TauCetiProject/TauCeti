@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.SingularPoisson.
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Poisson.SmoothFunctions
 import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!
 # The singular reduced space is a stratified symplectic space
@@ -34,10 +35,10 @@ space `X = μ⁻¹(O) / G` is a stratified symplectic space in that weakened sen
 Every stratum of `X` is thus a symplectic manifold, with the topology induced by `X`, and
 restricting the smooth functions of `X` to it is a Poisson map. No smooth structure on the whole
 of `X` is used. Not proved here are the remaining conditions of Sjamaar–Lerman Definition 1.12,
-which `TauCeti.IsStratifiedSymplecticSpace` leaves out: that `X` is Hausdorff and paracompact, and
-that the links of the cone charts are themselves stratified symplectic spaces.
+which `TauCeti.IsStratifiedSymplecticSpace` leaves out: that `X` is paracompact, and that the
+links of the cone charts are themselves stratified symplectic spaces.
 
-**Proof.** The decomposition is cone-charted
+**Proof.** `X` is Hausdorff since `G` acts properly on `μ⁻¹(O)`, the decomposition is cone-charted
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isConeChartedDecomposition_orbitType`), and the
 reduced bracket makes `C^∞(X)` a Poisson algebra of continuous functions
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.reducedSmoothFunctionsPoissonBracket`). The
@@ -97,11 +98,12 @@ smoothly and properly on a σ-compact symplectic manifold `(M, σ)` by symplecto
 equivariant moment map `μ`, and let the coadjoint orbit `O` of `c` be locally closed in `𝔤*`.
 Then the singular reduced space `μ⁻¹(O) / G`, with its decomposition by orbit types, its smooth
 functions, those induced by smooth `G`-invariant functions on `M`, and the Poisson bracket they
-inherit from `σ`, is a stratified symplectic space: the decomposition is cone-charted, the smooth
-functions form a Poisson algebra of continuous functions, every stratum is a symplectic manifold,
-and restriction to a stratum is a Poisson map. As in `TauCeti.IsStratifiedSymplecticSpace`, the
-Hausdorff and paracompactness conditions on the reduced space and the condition that the links of
-the cone charts are stratified symplectic spaces are not part of the conclusion. -/
+inherit from `σ`, is a stratified symplectic space: it is Hausdorff, the decomposition is
+cone-charted, the smooth functions form a Poisson algebra of continuous functions, every stratum is
+a symplectic manifold, and restriction to a stratum is a Poisson map. As in
+`TauCeti.IsStratifiedSymplecticSpace`, the paracompactness of the reduced space and the condition
+that the links of the cone charts are stratified symplectic spaces are not part of the
+conclusion. -/
 theorem isStratifiedSymplecticSpace_orbitType (h : σ.IsEquivariantMomentMap μ)
     (hσ : σ.IsSymplectic)
     (hσG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -110,6 +112,10 @@ theorem isStratifiedSymplecticSpace_orbitType (h : σ.IsEquivariantMomentMap μ)
     IsStratifiedSymplecticSpace.{_, _, u}
       (orbitRel.Quotient.orbitType (G := G) (X := h.orbitPreimageSubMulAction c))
       (h.reducedSmoothFunctions c) (h.reducedPoissonBracket c) where
+  t2Space :=
+    have := IsEmbedding.subtypeVal.properSMul (X := M) (Y := h.orbitPreimageSubMulAction c)
+      fun g z ↦ SubMulAction.val_smul g z
+    inferInstance
   isConeChartedDecomposition := h.isConeChartedDecomposition_orbitType hσ hσG hO
   continuous_of_mem := h.continuous_of_mem_reducedSmoothFunctions
   exists_poissonBracket := ⟨h.reducedSmoothFunctionsPoissonBracket c hσ hσG,
