@@ -48,15 +48,8 @@ theorem laplacianResolventCLM_smul_add_smul_freeHamiltonian (hm : m ≠ 0) (hc :
     (u : (freeHamiltonian (E := E) F m).domain) :
     Lp.laplacianResolventCLM F hc
       ((c : ℂ) • (u : Lp F 2 (volume : Measure E)) + (2 * m : ℂ) • freeHamiltonian F m u) = u := by
-  apply Lp.toTemperedDistribution_injective
-  beta_reduce
-  rw [← Lp.laplacianResolvent_toTemperedDistribution_eq hc]
-  convert TemperedDistribution.laplacianResolvent_neg_laplacian_add_smul hc
-    ((u : Lp F 2 (volume : Measure E)) : 𝓢'(E, F)) using 2
-  rw [laplacian_toTemperedDistribution_eq_freeHamiltonian hm u, Lp.toTemperedDistribution_add,
-    Lp.toTemperedDistribution_smul, Lp.toTemperedDistribution_smul,
-    Lp.toTemperedDistribution_smul, Complex.coe_smul]
-  module
+  simpa only [neg_smul, sub_neg_eq_add] using
+    Lp.laplacianResolventCLM_smul_sub hc (laplacian_toTemperedDistribution_eq_freeHamiltonian hm u)
 
 /-- The resolvent `(c - Δ)⁻¹` maps `L²` into the domain of `H₀ = -Δ / (2m)`, with
 `2m H₀ (c - Δ)⁻¹ = 1 - c (c - Δ)⁻¹`. -/

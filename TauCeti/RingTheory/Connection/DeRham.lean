@@ -65,6 +65,8 @@ forms.
 * `TauCeti.ModuleConnection.extDeriv_extDeriv_tmul`: `d∇ (d∇ (m ⊗ ξ)) = K m ∧ ξ`.
 * `TauCeti.ModuleConnection.extDeriv_comp_extDeriv_eq_zero_iff`: `d∇` squares to zero if and
   only if the connection is integrable.
+* `TauCeti.ModuleConnection.isIntegrable_of_span_eq_top`: a connection whose horizontal sections
+  span the module is integrable.
 * `TauCeti.ModuleConnection.extDeriv_mem_range_lTensor_exteriorPower`: `d∇` raises the exterior
   degree by one.
 * `TauCeti.ModuleConnection.curvature_mem_range_lTensor_exteriorPower`: the curvature takes values
@@ -412,5 +414,12 @@ theorem isIntegrable_moduleConnection (hD : d.IsExtDeriv D) :
   rw [isIntegrable_iff]
   intro a
   simp [curvature_apply, hD.map_ι_d]
+
+/-- A connection whose horizontal sections span the module is integrable. -/
+theorem isIntegrable_of_span_eq_top {c : ModuleConnection d M} (hD : d.IsExtDeriv D)
+    (h : Submodule.span A {m : M | c m = 0} = ⊤) : c.IsIntegrable hD :=
+  (isIntegrable_iff c hD).mpr <| LinearMap.congr_fun
+    (show c.curvature hD = 0 from LinearMap.ext_on h fun m hm ↦ by
+      rw [c.curvature_apply, hm, map_zero, map_zero, LinearMap.zero_apply])
 
 end TauCeti.ModuleConnection
