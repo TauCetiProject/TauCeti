@@ -22,7 +22,7 @@ consequences for the orbit closures of `Res_{B/R} G` in the Grassmannians of quo
 
 * `TauCeti.Algebra.WeilRestriction.schemeStableLocus_lsmul_le_ker_grassmannianOrbitClosureι`: the
   orbit closure of a submodule stable under `b : B` consists of submodules stable under `b`.
-* `TauCeti.Algebra.WeilRestriction.isIso_grassmannianOrbitClosureToSpec_of_eq_range`: the
+* `TauCeti.Algebra.WeilRestriction.isIso_grassmannianOrbitClosureToSpec_of_eq_range_lsmul`: the
   orbit closure of `c M`, for `c : B`, is the base.
 
 ## References
@@ -59,7 +59,7 @@ theorem schemeStableLocus_lsmul_le_ker_grassmannianOrbitClosureι (W : G(k, M; R
 /-- The orbit closure of a submodule of the form `c M` with `c : B` under the Weil restriction of a
 group acting on the `B`-module `M` is the base `Spec R`, since the points of the Weil restriction
 act `B`-linearly. -/
-theorem isIso_grassmannianOrbitClosureToSpec_of_eq_range (W : G(k, M; R)) (c : B)
+theorem isIso_grassmannianOrbitClosureToSpec_of_eq_range_lsmul (W : G(k, M; R)) (c : B)
     (hW : W.toSubmodule = (Algebra.lsmul R R M c).range) :
     letI := comodule R B H M
     IsIso (Comodule.grassmannianOrbitClosureToSpec (WeilRestriction R B H) W) := by

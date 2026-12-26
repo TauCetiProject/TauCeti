@@ -306,7 +306,7 @@ theorem isIso_polynomialSchubertClosureToSpec {c : ι → ℤ} (hc : ∀ i j, ν
   let D : R[X] := ∏ i, (X - C (a i)) ^ (N + c i).toNat
   have hD (j) : splitDivisor a N ν j = D := Finset.prod_congr rfl fun i _ ↦ by rw [hc]
   let := GeneralLinear.standardComodule (SplitWindowRing a N) n
-  refine Algebra.WeilRestriction.isIso_grassmannianOrbitClosureToSpec_of_eq_range _ _
+  refine Algebra.WeilRestriction.isIso_grassmannianOrbitClosureToSpec_of_eq_range_lsmul _ _
     (AdjoinRoot.mk _ D) (Submodule.ext fun m ↦ ?_)
   -- both sides say that every coordinate of `m` is a multiple of the class of `D`
   simp only [mem_splitWindowPoint_iff, hD, LinearMap.mem_range, Algebra.lsmul_coe, funext_iff,
