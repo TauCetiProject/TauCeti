@@ -16,7 +16,7 @@ import TauCeti.Topology.Semicontinuity.Basic
 Let `Θ` be a compact metric space of parameters and `p θ` positive measurable densities with
 respect to a measure `ν` on `X`, each of total mass at most `1`, identifiable at `θ₀`
 (no other parameter has the law `ν.withDensity (p θ₀)`). The map `θ ↦ log p θ x` is upper
-semicontinuous for `ν`-almost every `x`. Suppose each `θ` admits `r₀ > 0` such that for each ball
+semicontinuous for `ν`-almost every `x`. Each `θ ≠ θ₀` admits `r₀ > 0` such that for each ball
 `U` about `θ` of radius `≤ r₀`, the supremum `sup_{θ' ∈ U} log (p θ' / p θ₀)` is measurable and has
 integrable positive part under the true law `P₀ = ν.withDensity (p θ₀)`. If the estimators
 `θhat n` of samples `x` of size `n` nearly maximize the log-likelihood,
@@ -129,10 +129,8 @@ private theorem exists_ball_integral_lt_zero [MetricSpace Θ] [CompactSpace Θ]
     exact max_le_max (ciSup_le fun t ↦
       hle x hx k t (Metric.ball_subset_ball (hr_anti hkm) t.property)) le_rfl
   have hshrink : Tendsto (fun k ↦ Metric.ball θ (r k)) atTop (𝓝 θ).smallSets :=
-    tendsto_smallSets_iff.2 fun t ht ↦ by
-      obtain ⟨δ, hδ, hδt⟩ := Metric.mem_nhds_iff.1 ht
-      filter_upwards [hr_lim.eventually (gt_mem_nhds hδ)] with k hk
-      exact (Metric.ball_subset_ball hk.le).trans hδt
+    ((tendsto_closedBall_smallSets θ).comp hr_lim).smallSets_mono
+      (.of_forall fun _ ↦ Metric.ball_subset_closedBall)
   have hlim : ∀ᵐ x ∂P₀, Tendsto (fun k ↦ Z k x) atTop
       (𝓝 (max (Real.log (p θ x) - Real.log (p θ₀ x)) (-1))) := by
     filter_upwards [husc₀] with x hx
@@ -143,7 +141,8 @@ private theorem exists_ball_integral_lt_zero [MetricSpace Θ] [CompactSpace Θ]
       (Eventually.of_forall fun k ↦ Metric.mem_ball_self (hr0 k))).max tendsto_const_nhds
   have hgi := integrable_max_log_sub_withDensity hm hm₀ hpos hpos₀
     (hnorm.trans_lt ENNReal.one_lt_top)
-  have hglt := integral_max_log_sub_lt_zero_withDensity hm hm₀ hpos hpos₀ hnorm hne
+  have hglt := integral_max_log_sub_lt_zero_withDensity hm hm₀ hpos hpos₀
+    (hnorm.trans_eq measure_univ.symm) hne
   obtain ⟨k, hk⟩ := ((integral_tendsto_of_tendsto_of_antitone hZi hgi hanti hlim).eventually
     (gt_mem_nhds hglt)).exists
   refine ⟨r k, hr0 k, Z k, hZi k, hk, ?_⟩
@@ -206,7 +205,7 @@ private theorem tendsto_measure_of_mem_ball [PseudoMetricSpace Θ] {P₀ : Measu
 /-- **Wald's consistency theorem for maximum likelihood.** Let `Θ` be a compact metric space and
 `p θ` positive measurable densities with respect to `ν`, each of total mass at most `1`, with
 `ν.withDensity (p θ) ≠ ν.withDensity (p θ₀)` for every `θ ≠ θ₀` and `θ ↦ log p θ x` upper
-semicontinuous for `ν`-almost every `x`. Suppose each `θ` admits `r₀ > 0` such that for each ball
+semicontinuous for `ν`-almost every `x`. Each `θ ≠ θ₀` admits `r₀ > 0` such that for each ball
 about `θ` of radius `r ∈ (0, r₀]` the supremum of `log (p θ' / p θ₀)` over the ball is measurable
 and its positive part, computed in `ℝ≥0∞`, has finite integral under `P₀ = ν.withDensity (p θ₀)`.
 If the estimators `θhat n` of samples of size `n` satisfy
@@ -219,7 +218,8 @@ theorem tendstoInProbability_mle_of_isCompact [MetricSpace Θ] [CompactSpace Θ]
     (hident : ∀ θ, ν.withDensity (fun x ↦ ENNReal.ofReal (p θ x)) =
       ν.withDensity (fun x ↦ ENNReal.ofReal (p θ₀ x)) → θ = θ₀)
     (husc : ∀ᵐ x ∂ν, UpperSemicontinuous fun θ ↦ Real.log (p θ x))
-    (hball : ∀ θ : Θ, ∃ r₀ > 0, ∀ r ∈ Ioc 0 r₀, Measurable (fun x ↦ ⨆ θ' : Metric.ball θ r,
+    (hball : ∀ θ : Θ, θ ≠ θ₀ → ∃ r₀ > 0, ∀ r ∈ Ioc 0 r₀,
+      Measurable (fun x ↦ ⨆ θ' : Metric.ball θ r,
         Real.log (p (θ' : Θ) x) - Real.log (p θ₀ x)) ∧
       ∫⁻ x, ⨆ θ' : Metric.ball θ r, ENNReal.ofReal (Real.log (p (θ' : Θ) x) - Real.log (p θ₀ x))
         ∂(ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x)) < ⊤)
@@ -243,7 +243,7 @@ theorem tendstoInProbability_mle_of_isCompact [MetricSpace Θ] [CompactSpace Θ]
   have hloc (θ : Θ) (hθ : θ ≠ θ₀) : ∃ r > 0, ∃ W : X → ℝ, Integrable W P₀ ∧
       ∫ x, W x ∂P₀ < 0 ∧ ∀ᵐ x ∂P₀, ∀ θ' ∈ Metric.ball θ r,
         Real.log (p θ' x) - Real.log (p θ₀ x) ≤ W x := by
-    obtain ⟨r₀, hr₀, hb⟩ := hball θ
+    obtain ⟨r₀, hr₀, hb⟩ := hball θ hθ
     exact exists_ball_integral_lt_zero (hp θ).1 (hp θ₀).1 (hp θ).2 (hp θ₀).2 (hnorm θ)
       (fun h ↦ hθ (hident θ h)) husc hr₀ hb
   choose! ρ hρ W hWi hWlt hWle using hloc

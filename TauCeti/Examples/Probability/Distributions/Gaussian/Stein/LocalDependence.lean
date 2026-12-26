@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Gaussian.Stein.LocalDependence
+public import TauCeti.Probability.Distributions.Gaussian.Stein.DependencyGraph
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
+import TauCeti.Probability.Independence.DisjointBlocks
 
 /-!
 # Checks for the `W₁` bound with dependency neighbourhoods
@@ -33,6 +34,13 @@ three cases, each `Xᵢ` being independent of the `Xⱼ` with `j ∉ N i`.
 * Two equal signs `X₁ = X₂ = ε`. With `N i = {i}` the independence fails, `E T = 2 ≠ σ² = 4`, and
   the right side `1/4` is smaller than the distance, which exceeds `1/4`: the independence
   hypothesis cannot be dropped. With `N i = {1, 2}` it holds vacuously and the bound is `1`.
+
+The moving sums are also functions of the sliding windows `εᵢ, εᵢ₊₁` of the signs, so the bound
+for `m`-dependent sequences `TauCeti.Probability.wassersteinEDist_le_of_measurable_Icc`, in terms
+of moments only, applies with `m = 1` and `n ≥ 1`
+(`wassersteinEDist_map_movingSum_le_of_one_le`). There `E|Xᵢ|³ = 4` and `E Xᵢ⁴ = 8`, and
+the bound `36 n / (4 n - 2)^{3/2} + 4 · 3^{3/2} √(8 n) / (√π (4 n - 2))` is again of order
+`1 / √n`.
 
 ## References
 
@@ -508,6 +516,71 @@ theorem wassersteinEDist_map_movingSum_le (hindep : iIndepFun ε P)
     (by rw [Real.sq_sqrt h4.le]; exact variance_sum_movingSum hindep hε (m + 1))
   rwa [sum_integral_abs_mul_sq_movingSum hindep hε m,
     variance_sum_mul_neighbour_movingSum hindep hε m, Real.sq_sqrt h4.le] at hb
+
+/-- The moving sum `Xᵢ = εᵢ + εᵢ₊₁` is measurable for the window of signs `εᵢ, εᵢ₊₁`. -/
+private theorem measurable_movingSum_window (i : ℕ) :
+    Measurable[⨆ v ∈ Finset.Icc i (i + 1), MeasurableSpace.comap (ε v) inferInstance]
+      fun ω => ε i ω + ε (i + 1) ω := by
+  have hS (v : ℕ) (hv : v ∈ Finset.Icc i (i + 1)) :=
+    measurable_blockSigma_of_mem (Z := ε) (Finset.mem_coe.2 hv)
+  have h := (hS i (by simp)).add (hS (i + 1) (by simp))
+  rwa [blockSigma_def] at h
+
+/-- `E|εᵢ + εᵢ₊₁|³ = 4`: almost surely `|εᵢ + εᵢ₊₁|³ = 4 + 4 εᵢ εᵢ₊₁`. -/
+private theorem integral_abs_movingSum_pow_three (hindep : iIndepFun ε P)
+    (hε : ∀ k, HasLaw (ε k) rademacherMeasure P) (i : ℕ) :
+    ∫ ω, |ε i ω + ε (i + 1) ω| ^ 3 ∂P = 4 := by
+  have hae : ∀ᵐ ω ∂P, |ε i ω + ε (i + 1) ω| ^ 3 =
+      4 + ∑ j : Fin 1, ![4] j * (ε (![i] j) ω * ε (![i + 1] j) ω) := by
+    filter_upwards [ae_forall_sign hε] with ω h
+    rcases h i with ha | ha <;> rcases h (i + 1) with hb | hb <;>
+      norm_num [Fin.sum_univ_one, ha, hb]
+  rw [integral_congr_ae hae]
+  exact integral_const_add_sum_mul hindep hε _ _ _ _ _ (by simp)
+
+/-- `E (εᵢ + εᵢ₊₁)⁴ = 8`: almost surely `(εᵢ + εᵢ₊₁)⁴ = 8 + 8 εᵢ εᵢ₊₁`. -/
+private theorem integral_movingSum_pow_four (hindep : iIndepFun ε P)
+    (hε : ∀ k, HasLaw (ε k) rademacherMeasure P) (i : ℕ) :
+    ∫ ω, (ε i ω + ε (i + 1) ω) ^ 4 ∂P = 8 := by
+  have hae : ∀ᵐ ω ∂P, (ε i ω + ε (i + 1) ω) ^ 4 =
+      8 + ∑ j : Fin 1, ![8] j * (ε (![i] j) ω * ε (![i + 1] j) ω) := by
+    filter_upwards [ae_forall_sign hε] with ω h
+    rcases h i with ha | ha <;> rcases h (i + 1) with hb | hb <;>
+      norm_num [Fin.sum_univ_one, ha, hb]
+  rw [integral_congr_ae hae]
+  exact integral_const_add_sum_mul hindep hε _ _ _ _ _ (by simp)
+
+/-- **Moving sums through the bound for `m`-dependent sequences.** The moving sums
+`Xᵢ = εᵢ + εᵢ₊₁`, `i < n`, of independent signs are functions of the windows `εᵢ, εᵢ₊₁`, so
+`TauCeti.Probability.wassersteinEDist_le_of_measurable_Icc` applies with `m = 1`, that is with
+`D = 3`, for every `n ≥ 1`. With `σ² = 4 n - 2`, `E|Xᵢ|³ = 4` and `E Xᵢ⁴ = 8`, the law of
+`∑ Xᵢ / √(4 n - 2)` is within `36 n / (4 n - 2)^{3/2} + 4 · 3^{3/2} √(8 n) / (√π (4 n - 2))` of
+the standard normal law in `W₁`. This is of order `1 / √n`, like the bound of
+`wassersteinEDist_map_movingSum_le`, with larger constants. -/
+theorem wassersteinEDist_map_movingSum_le_of_one_le (hindep : iIndepFun ε P)
+    (hmeas : ∀ k, Measurable (ε k)) (hε : ∀ k, HasLaw (ε k) rademacherMeasure P) {n : ℕ}
+    (hn : 1 ≤ n) :
+    wassersteinEDist 1 (P.map fun ω => (∑ i : Fin n, (ε i ω + ε ((i : ℕ) + 1) ω)) / √(4 * n - 2))
+        (gaussianReal 0 1) ≤
+      ENNReal.ofReal (36 * n / √(4 * n - 2) ^ 3 +
+        4 * (3 : ℝ) ^ (3 / 2 : ℝ) * √(8 * n) / (√π * (4 * n - 2))) := by
+  have := (hε 0).isProbabilityMeasure
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  have h4 : (0 : ℝ) < 4 * ((k + 1 : ℕ) : ℝ) - 2 := by push_cast; linarith
+  have hint (l : ℕ) : Integrable (ε l) P := ((hε l).memLp_rademacherMeasure 1).integrable le_rfl
+  have hb := wassersteinEDist_le_of_measurable_Icc (m := 1) hmeas hindep
+    (X := fun (i : Fin (k + 1)) ω => ε i ω + ε ((i : ℕ) + 1) ω)
+    (fun i => measurable_movingSum_window i)
+    (fun i => ((hε _).memLp_rademacherMeasure 4).add ((hε _).memLp_rademacherMeasure 4))
+    (fun i => by
+      rw [integral_add (hint _) (hint _), (hε _).integral_rademacherMeasure,
+        (hε _).integral_rademacherMeasure, add_zero])
+    (Real.sqrt_pos.2 h4) (by rw [Real.sq_sqrt h4.le]; exact variance_sum_movingSum hindep hε k)
+  refine hb.trans_eq (congrArg ENNReal.ofReal ?_)
+  simp only [integral_abs_movingSum_pow_three hindep hε, integral_movingSum_pow_four hindep hε,
+    Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Real.sq_sqrt h4.le]
+  norm_num
+  ring
 
 /-- The value of the moving-sum bound `(18 n - 16) / σ³ + √(2/π) √(40 n - 44) / σ²`, with
 `σ² = 4 n - 2`, lies between the values computed from bounds `s₁ < σ < s₂` and

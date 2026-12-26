@@ -311,11 +311,14 @@ theorem polynomialAction_transvection_zero_one_polynomialMonomial (t : R) (h : i
 
 /-- **The lower unitriangular matrix on binary monomials**: `!![1, 0; t, 1]` substitutes
 `x ↦ x + t y`, so it sends `e_i = x ^ (d - i) * y ^ i` to `∑ₖ (d - i choose k) tᵏ e_(i+k)`, in
-every characteristic. The terms with `i + k > d` vanish. -/
-theorem polynomialAction_transvection_one_zero_polynomialMonomial (t : R) (h : i ≤ d) :
+every characteristic. The terms with `i + k > d` vanish; for `i > d` both sides are `0`. -/
+theorem polynomialAction_transvection_one_zero_polynomialMonomial (t : R) :
     polynomialAction (transvection (1 : Fin 2) 0 t) (polynomialMonomial R d i) =
       ∑ k ∈ Finset.range (d + 1),
         (((d - i).choose k : R) * t ^ k) • polynomialMonomial R d (i + k) := by
+  obtain h | h := lt_or_ge d i
+  · have h0 (k : ℕ) : polynomialMonomial R d (i + k) = 0 := polynomialMonomial_of_lt (by omega)
+    simp [polynomialMonomial_of_lt h, h0]
   rw [polynomialMonomial_of_le h, mul_comm,
     polynomialAction_transvection_X_pow_mul_X_pow (by decide) t _ (Nat.sub_le d i)]
   refine Finset.sum_congr rfl fun k _ ↦ ?_

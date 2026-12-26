@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Algebra.Monoid
+import TauCeti.LinearAlgebra.Dual.Transfer
 
 /-!
 # Tensor contraction along a scalar trace, and the operator `ψ` of a linearization
@@ -125,19 +126,11 @@ theorem extendScalarsContraction_app_changeOfRings {R' : Type*} {S' : Type u₂'
     (hΦ : ∀ (s : S) (m : M), Φ (s ⊗ₜ[R,f] m) = g' s ⊗ₜ[R',f'] u m)
     (x : (extendScalars f).obj M) :
     (extendScalarsContraction r').app M' (Φ x) = u ((extendScalarsContraction r).app M x) := by
-  -- The pure tensors and sums produced by the induction live in `S ⊗[R] M` rather than in the
-  -- extension of scalars, where `hΦ` and `map_add` are stated: the two carry the same `R`-module
-  -- structure only up to unfolding, so these facts are chained with `trans` instead of rewritten.
+  -- The two sides are, by definition, the contractions of `LinearMap` over `R` and `R'`, where
+  -- `S` and `S'` are modules through `f` and `f'`.
   let := f.toAlgebra
-  induction x using TensorProduct.inductionOn with
-  | tmul s m =>
-    refine (congrArg _ (hΦ s m)).trans ((extendScalarsContraction_app_tmul r' M' _ _).trans ?_)
-    exact (congrArg (· • u m) (hr s)).trans ((u.map_smulₛₗ (r s) m).symm.trans
-      (congrArg u (extendScalarsContraction_app_tmul r M s m).symm))
-  | add x y hx hy =>
-    refine (congrArg _ (map_add Φ x y)).trans ((map_add _ _ _).trans ?_)
-    exact (congrArg₂ (· + ·) hx hy).trans ((map_add u _ _).symm.trans
-      (congrArg u (map_add _ x y).symm))
+  let := f'.toAlgebra
+  exact LinearMap.lift_lsmul_comp_apply_of_apply_tmul r r' hr u Φ hΦ x
 
 end Contraction
 

@@ -18,6 +18,7 @@ import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Data.Nat.Pairing.Square
+import TauCeti.MeasureTheory.Measure.ProductKernel
 
 /-!
 # Laws of large numbers
@@ -208,15 +209,16 @@ theorem ae_tendsto_sampleMean_of_iid {G : Type*} [NormedAddCommGroup G] [NormedS
 
 /-- **The weak law of large numbers**: the sample mean `n⁻¹ ∑_{i<n} s (X i)` of an integrable
 statistic `s` of an i.i.d. sequence converges in probability to `∫ s dP`. -/
-theorem tendstoInMeasure_sampleMean_of_iid (μ : Measure Ω) (P : Measure E) (X : ℕ → Ω → E)
-    (hiid : IsIndependentIdenticallyDistributed μ X P) (s : E → ℝ) (hint : Integrable s P) :
-    TendstoInMeasure μ (fun (n : ℕ) ω ↦ (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, s (X i ω)) atTop
+theorem tendstoInMeasure_sampleMean_of_iid {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [CompleteSpace G] (μ : Measure Ω) (P : Measure E) (X : ℕ → Ω → E)
+    (hiid : IsIndependentIdenticallyDistributed μ X P) (s : E → G) (hint : Integrable s P) :
+    TendstoInMeasure μ (fun (n : ℕ) ω ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, s (X i ω)) atTop
       (fun _ ↦ ∫ x, s x ∂P) := by
   have := hiid.iIndepFun.isProbabilityMeasure
   refine tendstoInMeasure_of_tendsto_ae (fun n ↦ ?_)
-    (by simpa only [smul_eq_mul] using ae_tendsto_sampleMean_of_iid hiid hint)
-  exact ((integrable_finsetSum _ fun i _ ↦
-    (hiid.hasLaw i).integrable_fun_comp hint).const_mul _).aestronglyMeasurable
+    (ae_tendsto_sampleMean_of_iid hiid hint)
+  exact (integrable_finsetSum _ fun i _ ↦
+    (hiid.hasLaw i).integrable_fun_comp hint).aestronglyMeasurable.const_smul _
 
 end IID
 
@@ -246,7 +248,7 @@ a `P`-integrable statistic `s` with values in a real Banach space, the sample me
 `n⁻¹ ∑ᵢ s (xᵢ)` of `x : Fin n → α` under `Measure.pi fun _ : Fin n ↦ P` converges in
 probability to `∫ s dP`. These laws live on different spaces as `n` grows; the first `n`
 coordinates of `P^{⊗ℕ}` have law `Measure.pi fun _ : Fin n ↦ P`, so this follows from
-`strong_law_ae_infinitePi`. -/
+`TauCeti.tendstoInMeasure_sampleMean_of_iid`. -/
 theorem tendstoInProbability_sampleMean_pi (P : Measure α) [IsProbabilityMeasure P] {s : α → E}
     (hint : Integrable s P) :
     TendstoInProbability (fun n : ℕ ↦ Measure.pi fun _ : Fin n ↦ P)
@@ -255,17 +257,17 @@ theorem tendstoInProbability_sampleMean_pi (P : Measure α) [IsProbabilityMeasur
   -- The first `n` coordinates of the countable power have the finite power as their law.
   have hmp (n : ℕ) : MeasurePreserving (fun x : ℕ → α ↦ fun i : Fin n ↦ x i) Q
       (Measure.pi fun _ : Fin n ↦ P) :=
-    ⟨by fun_prop, by
-      rw [Measure.map_infinitePi_infinitePi_of_inj Fin.val_injective, Measure.infinitePi_eq_pi]⟩
+    ⟨by fun_prop, TauCeti.MeasureTheory.map_prefixProj_infinitePi_const ⟨P, inferInstance⟩ n⟩
   have hmeas (n : ℕ) : AEStronglyMeasurable (fun x : Fin n → α ↦ (n : ℝ)⁻¹ • ∑ i, s (x i))
       (Measure.pi fun _ : Fin n ↦ P) :=
     (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ hint.1.comp_quasiMeasurePreserving
       (measurePreserving_eval (fun _ : Fin n ↦ P) i).quasiMeasurePreserving).const_smul _
   have hQ : TendstoInMeasure Q (fun (n : ℕ) (x : ℕ → α) ↦ (n : ℝ)⁻¹ • ∑ i : Fin n, s (x i))
       atTop fun _ ↦ ∫ x, s x ∂P := by
-    refine tendstoInMeasure_of_tendsto_ae (fun n ↦ (hmeas n).comp_measurePreserving (hmp n)) ?_
-    filter_upwards [strong_law_ae_infinitePi P hint] with x hx
-    simpa only [Fin.sum_univ_eq_sum_range fun i ↦ s (x i)] using hx
+    have hsum (n : ℕ) (x : ℕ → α) := Fin.sum_univ_eq_sum_range (fun i ↦ s (x i)) n
+    simp_rw [hsum]
+    exact tendstoInMeasure_sampleMean_of_iid Q P _
+      P.isIndependentIdenticallyDistributed_eval_infinitePi s hint
   refine tendstoInProbability_iff_dist.2 fun ε hε ↦
     (tendstoInMeasure_iff_dist.1 hQ ε hε).congr fun n ↦ ?_
   exact (hmp n).measure_preimage

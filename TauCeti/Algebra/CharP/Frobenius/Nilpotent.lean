@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.Nilpotent.Lemmas
 import Mathlib.RingTheory.Finiteness.Ideal
 
 /-!
-# Frobenius and split nilpotent thickenings
+# Frobenius and nilpotent thickenings
 
 Suppose `f : R →+* S` has a ring section `s` and nilpotent kernel. In positive characteristic
 `p > 1`, every sufficiently high Frobenius iterate on `R` is `s ∘ F_S ∘ f`.
@@ -22,6 +22,12 @@ over nilpotent thickenings descend to the quotient base when a section is given.
 
 Similarly, if a ring map `g : P →+* A` sends a finitely generated ideal `I` to nilpotent elements,
 then a single power of Frobenius on `A` kills `g` on all of `I`.
+
+Without a section, `RingHom.exists_comp_eq_iterateFrobenius_iff` characterizes the ring maps
+`f : R →+* S` that are invertible up to Frobenius: there is `g : S →+* R` with `g ∘ f` and
+`f ∘ g` both `p ^ N`-th power maps exactly when, for one exponent `N`, every `p ^ N`-th power of
+`S` lies in the range of `f` and every element of the kernel of `f` has vanishing `p ^ N`-th
+power.
 
 ## References
 
@@ -70,5 +76,36 @@ theorem exists_le_ker_iterateFrobenius_comp {P A : Type*} [CommRing P] [CommRing
   rw [RingHom.comp_apply, iterateFrobenius_def]
   exact pow_eq_zero_of_le (Nat.lt_pow_self hp).le
     (Ideal.mem_bot.mp (hn (Ideal.pow_mem_pow (Ideal.mem_map_of_mem g hx) n)))
+
+/-- **Frobenius quasi-inverses.** In exponential characteristic `p`, a ring map `f : R →+* S`
+has a ring map `g : S →+* R` with `g ∘ f` and `f ∘ g` both `p ^ N`-th power maps if and only if,
+for a single exponent `N`, every `p ^ N`-th power of `S` lies in the range of `f` and every
+element of the kernel of `f` has vanishing `p ^ N`-th power. The two exponents `N` may differ. -/
+theorem exists_comp_eq_iterateFrobenius_iff (f : R →+* S) :
+    (∃ (N : ℕ) (g : S →+* R), g.comp f = iterateFrobenius R p N ∧
+        f.comp g = iterateFrobenius S p N) ↔
+      ∃ N : ℕ, (∀ b : S, b ^ p ^ N ∈ f.range) ∧ ∀ a ∈ ker f, a ^ p ^ N = 0 := by
+  refine ⟨fun ⟨N, g, hgf, hfg⟩ ↦ ⟨N, fun b ↦ ⟨g b, ?_⟩, fun a ha ↦ ?_⟩, ?_⟩
+  · simpa [iterateFrobenius_def] using congr($hfg b)
+  · simpa [iterateFrobenius_def, mem_ker.1 ha] using congr($hgf a).symm
+  rintro ⟨N, hr, hk⟩
+  -- The `p ^ N`-th power map of `R` descends along `R ↠ f.range` to `φ`; precompose it with the
+  -- `p ^ N`-th power map of `S`, which lands in `f.range`.
+  let φ := f.rangeRestrict.liftOfSurjective f.rangeRestrict_surjective
+    ⟨iterateFrobenius R p N, fun a ha ↦ by
+      simpa [iterateFrobenius_def] using hk a (ker_rangeRestrict f ▸ ha)⟩
+  have hφ (a : R) : φ (f.rangeRestrict a) = a ^ p ^ N := by
+    simp only [φ, liftOfSurjective_comp_apply, iterateFrobenius_def]
+  let ψ := (iterateFrobenius S p N).codRestrict f.range fun b ↦ by
+    simpa [iterateFrobenius_def] using hr b
+  have hψ (b : S) : (ψ b : S) = b ^ p ^ N := by simp [ψ, iterateFrobenius_def]
+  refine ⟨N + N, φ.comp ψ, RingHom.ext fun a ↦ ?_, RingHom.ext fun b ↦ ?_⟩
+  · rw [comp_apply, comp_apply, show ψ (f a) = f.rangeRestrict (a ^ p ^ N) from
+      Subtype.ext (by simp [hψ]), hφ]
+    simp [iterateFrobenius_def, pow_add, pow_mul]
+  · obtain ⟨c, hc⟩ := hr b
+    rw [comp_apply, comp_apply, show ψ b = f.rangeRestrict c from Subtype.ext (by simp [hψ, hc]),
+      hφ]
+    simp [iterateFrobenius_def, hc, pow_add, pow_mul]
 
 end RingHom

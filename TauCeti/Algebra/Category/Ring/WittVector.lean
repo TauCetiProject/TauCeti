@@ -8,9 +8,11 @@ module
 public import Mathlib.Algebra.Category.Ring.Limits
 public import Mathlib.CategoryTheory.Limits.Yoneda
 public import Mathlib.CategoryTheory.Sites.Whiskering
+public import TauCeti.Algebra.Category.Ring.Perfect
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
 public import TauCeti.RingTheory.WittVector.MapEquiv
 public import TauCeti.RingTheory.WittVector.Truncated.Basic
+import TauCeti.RingTheory.WittVector.Truncated.BaseChange
 
 /-!
 # Witt vectors as functors on commutative rings, and Witt vectors of sheaves of rings
@@ -43,6 +45,8 @@ for every sheaf of rings `𝒪`, the sheaf `W(𝒪)` is the limit of the sheaves
 * `CommRingCat.truncatedWittVectorOneIso`: `W₁ ≅ 𝟭`.
 * `CommRingCat.truncatedWittVectorTower`, `CommRingCat.wittVectorCone`,
   `CommRingCat.isLimitWittVectorCone`: `W` is the limit of the tower `⋯ → W₂ → W₁ → W₀`.
+* `CommRingCat.isPushout_truncatedWittVector_map`: `Wₙ` preserves pushouts of perfect rings in
+  which `p = 0`, so its restriction to such rings preserves pushouts.
 * `CategoryTheory.Sheaf.wittVectorCone`, `CategoryTheory.Sheaf.isLimitWittVectorCone`: for a sheaf
   of commutative rings `𝒪`, the sheaf `W(𝒪)` is the limit of the sheaves `Wₙ(𝒪)`.
 
@@ -85,7 +89,7 @@ noncomputable def truncatedWittVector (n : ℕ) : CommRingCat.{u} ⥤ CommRingCa
 /-- The Witt coordinates identify the underlying set of `W(A)` naturally with `ℕ → A`. -/
 private noncomputable def wittVectorForgetIso :
     wittVector.{u} p ⋙ forget CommRingCat ≅
-      forget CommRingCat ⋙ coyoneda.obj (op (ULift.{u} ℕ)) :=
+      forget CommRingCat ⋙ CategoryTheory.coyoneda.obj (op (ULift.{u} ℕ)) :=
   NatIso.ofComponents (fun A ↦ Equiv.toIso (({
       toFun x n := x.coeff n.down
       invFun f := WittVector.mk p fun n ↦ f ⟨n⟩
@@ -100,7 +104,7 @@ private noncomputable def wittVectorForgetIso :
 /-- The Witt coordinates identify the underlying set of `Wₙ(A)` naturally with `Fin n → A`. -/
 private noncomputable def truncatedWittVectorForgetIso (n : ℕ) :
     truncatedWittVector.{u} p n ⋙ forget CommRingCat ≅
-      forget CommRingCat ⋙ coyoneda.obj (op (ULift.{u} (Fin n))) :=
+      forget CommRingCat ⋙ CategoryTheory.coyoneda.obj (op (ULift.{u} (Fin n))) :=
   NatIso.ofComponents (fun A ↦ Equiv.toIso (({
       toFun x i := x.coeff i.down
       invFun f := TruncatedWittVector.mk p fun i ↦ f ⟨i⟩
@@ -231,6 +235,74 @@ noncomputable def isLimitMapConeEvaluationWittVectorCone (A : CommRingCat.{u}) :
 /-- The functor `W` is the limit of the tower of truncated Witt vector functors `Wₙ`. -/
 noncomputable def isLimitWittVectorCone : IsLimit (wittVectorCone.{u} p) :=
   evaluationJointlyReflectsLimits _ (isLimitMapConeEvaluationWittVectorCone p)
+
+section Perfect
+
+open TauCeti TensorProduct
+
+variable {p}
+
+/-- For algebras `B` and `C` over `A`, all perfect with `p = 0`, the functor `Wₙ` preserves the
+pushout `B ⊗[A] C`. -/
+private theorem isPushout_truncatedWittVector_map_tensorProduct {A B C : Type u} [CommRing A]
+    [CommRing B] [CommRing C] [Algebra A B] [Algebra A C] (hA : isPerfectFpAlgebra p (of A))
+    (hB : isPerfectFpAlgebra p (of B)) (hC : isPerfectFpAlgebra p (of C)) (n : ℕ) :
+    IsPushout ((truncatedWittVector p n).map (ofHom (algebraMap A B)))
+      ((truncatedWittVector p n).map (ofHom (algebraMap A C)))
+      ((truncatedWittVector p n).map
+        (ofHom (Algebra.TensorProduct.includeLeftRingHom (R := A) (A := B) (B := C))))
+      ((truncatedWittVector p n).map
+        (ofHom (Algebra.TensorProduct.includeRight (R := A) (A := B) (B := C)).toRingHom)) := by
+  have : PerfectRing A p := (isPerfectFpAlgebra_iff.1 hA).1
+  have : PerfectRing B p := (isPerfectFpAlgebra_iff.1 hB).1
+  have : PerfectRing C p := (isPerfectFpAlgebra_iff.1 hC).1
+  let := (TruncatedWittVector.map (p := p) n (algebraMap A B)).toAlgebra
+  let := (TruncatedWittVector.map (p := p) n (algebraMap A C)).toAlgebra
+  let := (TruncatedWittVector.map (p := p) n (algebraMap A (B ⊗[A] C))).toAlgebra
+  let i₁ : TruncatedWittVector p n B →ₐ[TruncatedWittVector p n A]
+      TruncatedWittVector p n (B ⊗[A] C) :=
+    { TruncatedWittVector.map n (algebraMap B (B ⊗[A] C)) with
+      commutes' r := (RingHom.congr_fun (TruncatedWittVector.map_comp n _ _) r).symm }
+  let i₂ : TruncatedWittVector p n C →ₐ[TruncatedWittVector p n A]
+      TruncatedWittVector p n (B ⊗[A] C) :=
+    { TruncatedWittVector.map n
+        (Algebra.TensorProduct.includeRight (R := A) (A := B) (B := C)).toRingHom with
+      commutes' r := by
+        simp [RingHom.algebraMap_toAlgebra, ← RingHom.comp_apply, ← TruncatedWittVector.map_comp] }
+  have hθ := TruncatedWittVector.bijective_productMap (isPerfectFpAlgebra_iff.1 hA).2 rfl rfl
+    (i₁ := i₁) (i₂ := i₂) (fun _ ↦ rfl) (fun _ ↦ rfl)
+  -- The square is the pushout square of `Wₙ(B) ⊗[Wₙ(A)] Wₙ(C)`. The two `rfl`s hold because the
+  -- algebra structures were defined by the maps `Wₙ(A) → Wₙ(B)` and `Wₙ(A) → Wₙ(C)`.
+  refine (isPushout_tensorProduct (TruncatedWittVector p n A) (TruncatedWittVector p n B)
+    (TruncatedWittVector p n C)).of_iso (Iso.refl _) (Iso.refl _) (Iso.refl _)
+    (RingEquiv.ofBijective _ hθ).toCommRingCatIso (by simp; rfl) (by simp; rfl) ?_ ?_
+  · ext x
+    exact Algebra.TensorProduct.productMap_left_apply i₁ i₂ x
+  · ext x
+    exact Algebra.TensorProduct.productMap_right_apply i₁ i₂ x
+
+/-- **`Wₙ` preserves pushouts of perfect rings in which `p = 0`.** The zero ring is allowed. -/
+theorem isPushout_truncatedWittVector_map {A B C D : CommRingCat.{u}} {f : A ⟶ B} {g : A ⟶ C}
+    {inl : B ⟶ D} {inr : C ⟶ D} (h : IsPushout f g inl inr) (hA : isPerfectFpAlgebra p A)
+    (hB : isPerfectFpAlgebra p B) (hC : isPerfectFpAlgebra p C) (n : ℕ) :
+    IsPushout ((truncatedWittVector p n).map f) ((truncatedWittVector p n).map g)
+      ((truncatedWittVector p n).map inl) ((truncatedWittVector p n).map inr) := by
+  algebraize [f.hom, g.hom]
+  have hT := isPushout_tensorProduct A B C
+  have h' := isPushout_truncatedWittVector_map_tensorProduct hA hB hC n
+  have := (hT.preservesColimit_span_iff (F := truncatedWittVector p n)).2 h'
+  exact IsPushout.map (truncatedWittVector p n) h
+
+/-- The functor `Wₙ` preserves pushouts on the category of perfect rings in which `p = 0`. -/
+instance (n : ℕ) :
+    PreservesColimitsOfShape WalkingSpan
+      ((isPerfectFpAlgebra.{u} p).ι ⋙ truncatedWittVector p n) :=
+  preservesColimitsOfShape_walkingCospan_of_forall_isPushout fun _ _ _ f g _ ↦
+    ⟨_, _, _, .of_hasPushout f g, isPushout_truncatedWittVector_map
+      (IsPushout.map (isPerfectFpAlgebra p).ι (.of_hasPushout f g)) (ObjectProperty.prop_ι_obj _ _)
+      (ObjectProperty.prop_ι_obj _ _) (ObjectProperty.prop_ι_obj _ _) n⟩
+
+end Perfect
 
 end CommRingCat
 

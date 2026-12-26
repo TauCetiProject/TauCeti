@@ -8,8 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Orders.AwayConductor.Basic
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.RingTheory.FractionalIdeal.Operations
 import TauCeti.RingTheory.FractionalIdeal.Projective
-import TauCeti.RingTheory.Localization.Submodule
 import TauCeti.RingTheory.PicardGroup.CardQuot
 
 /-!
@@ -55,8 +55,7 @@ theorem relIndex_integralIdealsAwayConductorToInvertible_mul_eq_absNorm
         (quotientComapEquivOfCoprime (S := O.toRingOfIntegers.toSubring)
           O.conductor_le_toRingOfIntegers hcop))
   rw [Units.val_mul, O.coe_integralIdealsAwayConductorToInvertible_apply,
-    FractionalIdeal.coeToSubmodule_mul, FractionalIdeal.coeToSubmodule_coeIdeal,
-    IsLocalization.coeSubmodule_mul_eq_smul, Submodule.relIndex_smul_of_invertible,
+    FractionalIdeal.coeToSubmodule_coeIdeal_mul, Submodule.relIndex_smul_of_invertible,
     Ideal.absNorm_eq_natCard, ← Nat.card_congr e.toEquiv]
 
 end TauCeti.GlobalNumberFields.NumberFieldOrder

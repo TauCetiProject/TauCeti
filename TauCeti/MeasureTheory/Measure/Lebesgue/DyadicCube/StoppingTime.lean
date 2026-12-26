@@ -595,12 +595,8 @@ theorem exists_stoppingCubes_sawtooth {𝕜 E : Type*} [RCLike 𝕜] [NormedAddC
       · linarith
       · linarith [setAverage_norm_lt_inv_stoppingTimeDensity hw hF hL2 hβ havg]
     obtain ⟨q, hqT', hsubq⟩ := hmax (j, n) hjnT
-    have hj_le_q : j ≤ q.1 := by
-      by_contra hlt; push Not at hlt
-      exact not_lt_of_ge (measure_mono hsubq) (by
-        rw [volume_dyadicCube, volume_dyadicCube]
-        exact (ENNReal.ofReal_lt_ofReal_iff (pow_pos (zpow_pos two_pos j) _)).2
-          (pow_lt_pow_left₀ (zpow_lt_zpow_right₀ one_lt_two hlt) (zpow_pos two_pos q.1).le hcard))
+    have : Nonempty ι := Fintype.card_pos_iff.1 (Nat.pos_of_ne_zero hcard)
+    have hj_le_q : j ≤ q.1 := le_of_dyadicCube_subset hsubq
     exact hpNot (mem_iUnion₂.2 ⟨q, hqT', dyadicCarlesonBox_subset_dyadicCarlesonBox hj_le_q hsubq
       (mem_dyadicCarlesonBox_dyadicScale p.1 hpBox.2.1)⟩)
   have hnot_stop : (3 : ℝ) / 4 < RCLike.re (inner 𝕜 w (dyadicAverage F p.1 p.2)) ∧

@@ -49,6 +49,8 @@ the connection matrix and the Hermitian defect of its square in terms of the tra
 * `TauCeti.conjTranspose_connectionMatrix_zero_left_of_conjTranspose_eq_neg`: for skew-Hermitian
   links, the link part `A` of the connection matrix satisfies `Aᴴ = -A`.
 * `SimpleGraph.IsLinkFamily.swap_mul_self`: on an edge, `A j i * A i j = -1`.
+* `SimpleGraph.IsLinkFamily.mul_smul_one_mul_conjTranspose`: transport along an edge fixes the
+  scalar matrices.
 * `SimpleGraph.IsLinkFamily.transport_symm`: the inverse of transport along `i ~ j` is transport
   along `j ~ i`.
 * `SimpleGraph.IsLinkFamily.frobenius_norm_sub_conj_swap`,
@@ -248,6 +250,13 @@ theorem conjTranspose_mul_self (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j)
 theorem mul_conjTranspose_self (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j) :
     A i j * (A i j)ᴴ = 1 :=
   Unitary.mul_star_self_of_mem (hA.mem_unitary h)
+
+/-- Transport along an edge fixes the scalar matrices `c • 1`. -/
+theorem mul_smul_one_mul_conjTranspose {R : Type*} [Monoid R] [DistribMulAction R α]
+    [IsScalarTower R α α] [SMulCommClass R α α] (hA : G.IsLinkFamily A) {i j : V}
+    (h : G.Adj i j) (c : R) :
+    A i j * (c • 1) * (A i j)ᴴ = c • 1 := by
+  rw [mul_smul_one, smul_mul_assoc, hA.mul_conjTranspose_self h]
 
 /-- Following an edge and coming back multiplies by `-1`: `A j i * A i j = -1`. -/
 theorem swap_mul_self (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j) :

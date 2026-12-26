@@ -14,6 +14,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
+import TauCeti.RingTheory.DedekindDomain.Different.Basic
 
 /-!
 # Filling data
@@ -38,11 +39,20 @@ sizes of the source, and the integrality of `π`, are theorems.
 * `TauCeti.SecondMoment.Filling.M`: the level `M = p₀ p₁`.
 * `TauCeti.SecondMoment.Filling.kappa`: the real numbers `κ_v = M v(ϖ)/(2πi)`.
 * `TauCeti.SecondMoment.Filling.besselDegree`: the product `deg = ∏_v deg_v` of the degrees.
+* `TauCeti.SecondMoment.Filling.frameScaleSq`: for `a ≤ ϱ`, the number `κ_v^{2(ϱ - a)}/N`, the
+  square of the scale of the `a`-th frame vector at an infinite place `v`.
+* `TauCeti.SecondMoment.Filling.frameScaleProd`: the weighted product `Λ` of the frame scale
+  squares, `∏_v ∏_{a = 0}^{ϱ} (κ_v^{2(ϱ - a)}/N)^{k + 2(ϱ - a)}`.
 
 ## Main results
 
 * `TauCeti.SecondMoment.Filling.π_mem_integralAdeles`: `π` is integral.
 * `TauCeti.SecondMoment.Filling.coe_kappa`: `κ_v` is real.
+* `TauCeti.SecondMoment.Filling.kappa_ne_zero`: `κ_v ≠ 0`.
+* `TauCeti.SecondMoment.Filling.frameScaleSq_pos`, `frameScaleProd_pos`: the squares of the
+  frame scales, and the weighted product `Λ` of them, are positive.
+* `TauCeti.SecondMoment.Filling.frameScaleSq_eq_kappa`: the frame scale square is
+  `κ_v^{2(ϱ - a)}/N`.
 * `TauCeti.SecondMoment.Filling.thousand_le_b`, `two_le_b_pow_nine`, `M_mem_Icc`,
   `ten_pow_five_le`, `mul_finrank_le`, `pow_seven_le_card` and their neighbours: the other size
   conditions.
@@ -56,9 +66,10 @@ rational points `Γ` and all `g` (`TauCeti.mackeySubgroup`), and `t` vanishes mo
 
 ## References
 
-* Adapted from `New.Filling`, `New.Filling.M`, `New.Filling.realM` and `New.Filling.besselDegree`
-  in `grh-lean` (revision `72fead1`, `grh/src/New/Spanning/Unfolding/Setup.lean`, Apache 2.0,
-  Copyright 2026 Anthropic PBC).
+* Adapted from `New.Filling`, `New.Filling.M`, `New.Filling.realM`, `New.Filling.realM_ne_zero`,
+  `New.Filling.besselDegree`, `New.Filling.frameScaleSq` and `New.Filling.frameScaleProd` in
+  `grh-lean` (revision `72fead1`,
+  `grh/src/New/Spanning/Unfolding/Setup.lean`, Apache 2.0, Copyright 2026 Anthropic PBC).
 -/
 
 public section
@@ -180,6 +191,16 @@ theorem coe_kappa (Φ : CMType E) (v : InfinitePlace E) :
   rw [kappa, ← Complex.conj_eq_iff_re]
   simp [h, map_ofNat]
 
+/-- The real number `κ_v = M v(ϖ)/(2πi)` is nonzero. -/
+theorem kappa_ne_zero (Φ : CMType E) (v : InfinitePlace E) : S.kappa Φ v ≠ 0 := by
+  rw [← Complex.ofReal_ne_zero, S.coe_kappa]
+  have hϖ : (S.ϖ : E) ≠ 0 :=
+    algebraMap_ne_zero_of_differentIdeal_eq_span (K := ℚ) (L := E) S.differentIdeal_eq
+  have hM : (S.M : ℂ) ≠ 0 := by
+    simp only [Filling.M, Nat.cast_mul, ne_eq, mul_eq_zero, Nat.cast_eq_zero, not_or]
+    exact ⟨(S.prime_p 0).ne_zero, (S.prime_p 1).ne_zero⟩
+  exact div_ne_zero (mul_ne_zero hM ((map_ne_zero _).mpr hϖ)) Complex.two_pi_I_ne_zero
+
 /-- `π` is an integral finite adele. -/
 theorem π_mem_integralAdeles : (S.π : 𝔸ᶠ[E]) ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
   -- `π_w` is a unit, or `|π_w| = |N|_w` since `π_{conj w}` is a unit.
@@ -195,11 +216,15 @@ theorem π_mem_integralAdeles : (S.π : 𝔸ᶠ[E]) ∈ FiniteAdeleRing.integral
     ((FiniteAdeleRing.integralAdeles _ E).natCast_mem _) w
 
 include S in
+/-- `1000 ≤ k`. -/
+theorem thousand_le_card : 1000 ≤ Fintype.card κ :=
+  (Nat.le_mul_of_pos_right _ (by positivity)).trans S.pow_le_card
+
+include S in
 /-- The factors of `200 f k rd_E`: `1 ≤ f`, `1000 ≤ k` and `1 ≤ rd_E`. -/
 private theorem factors : (1 : ℝ) ≤ Fintype.card (InfinitePlace E) ∧
     (1000 : ℝ) ≤ Fintype.card κ ∧ 1 ≤ rootDiscr E :=
-  ⟨by exact_mod_cast Fintype.card_pos, by exact_mod_cast
-    (Nat.le_mul_of_pos_right _ (by positivity)).trans S.pow_le_card,
+  ⟨by exact_mod_cast Fintype.card_pos, by exact_mod_cast S.thousand_le_card,
     TauCeti.NumberField.one_le_rootDiscr E⟩
 
 /-- The sizes bounded by `b`, proved together. -/
@@ -303,6 +328,53 @@ theorem pow_seven_le_card : (ϱ + 1) ^ 7 ≤ Fintype.card κ :=
   ((Nat.pow_le_pow_right (by omega) (by norm_num : 7 ≤ 9)).trans
     ((Nat.pow_le_pow_left (by omega) 9).trans (Nat.le_mul_of_pos_left _ (by norm_num)))).trans
     S.pow_le_card
+
+/-- For `a ≤ ϱ`, the number `(M |ϖ|_v/2π)^{2(ϱ - a)}/N = κ_v^{2(ϱ - a)}/N`
+(`TauCeti.SecondMoment.Filling.frameScaleSq_eq_kappa`), the square of the scale of the `a`-th
+frame vector at the infinite place `v`. Here `|ϖ|_v = v ϖ` is the absolute value of `ϖ` at the
+infinite place `v`, so that `|κ_v| = M |ϖ|_v/2π`. The even exponent makes the value independent
+of the CM type used to read off `κ_v`. For `a > ϱ` the natural subtraction `ϱ - a` is `0`, so the
+value is `1/N`. -/
+noncomputable def frameScaleSq (v : InfinitePlace E) (a : ℕ) : ℝ :=
+  (S.M * v (S.ϖ : E) / (2 * Real.pi)) ^ (2 * (ϱ - a)) / S.N
+
+/-- The defining formula of `TauCeti.SecondMoment.Filling.frameScaleSq`. -/
+theorem frameScaleSq_def (v : InfinitePlace E) (a : ℕ) :
+    S.frameScaleSq v a = (S.M * v (S.ϖ : E) / (2 * Real.pi)) ^ (2 * (ϱ - a)) / S.N :=
+  (rfl)
+
+/-- The frame scale square in terms of `κ_v`: for any CM type `Φ`, it is `κ_v^{2(ϱ - a)}/N`. The
+value is independent of `Φ`, which enters `κ_v` only through its sign and so is killed by the even
+exponent. -/
+theorem frameScaleSq_eq_kappa (Φ : CMType E) (v : InfinitePlace E) (a : ℕ) :
+    S.frameScaleSq v a = S.kappa Φ v ^ (2 * (ϱ - a)) / S.N := by
+  have habs : (S.M : ℝ) * v (S.ϖ : E) / (2 * Real.pi) = |S.kappa Φ v| := by
+    rw [← Real.norm_eq_abs, ← Complex.norm_real, S.coe_kappa, norm_div, norm_mul,
+      Φ.norm_embedding_apply]
+    simp [Complex.norm_I, Real.norm_of_nonneg Real.pi_pos.le, mul_comm, mul_assoc]
+  rw [frameScaleSq, habs, (even_two_mul (ϱ - a)).pow_abs]
+
+/-- The square of a frame scale is positive. -/
+theorem frameScaleSq_pos (v : InfinitePlace E) (a : ℕ) : 0 < S.frameScaleSq v a := by
+  obtain ⟨Φ⟩ := (inferInstance : Nonempty (CMType E))
+  rw [S.frameScaleSq_eq_kappa Φ]
+  exact div_pos ((even_two_mul _).pow_pos (S.kappa_ne_zero Φ v)) (Nat.cast_pos.mpr S.prime_N.pos)
+
+/-- The weighted product `Λ = ∏_v ∏_{a = 0}^{ϱ} (κ_v^{2(ϱ - a)}/N)^{k + 2(ϱ - a)}` of the frame
+scale squares over the infinite places and the `ϱ + 1` frame vectors, where `k = #κ`. -/
+noncomputable def frameScaleProd : ℝ :=
+  ∏ v : InfinitePlace E, ∏ a : Fin (ϱ + 1),
+    S.frameScaleSq v a ^ (Fintype.card κ + 2 * (ϱ - a))
+
+/-- The defining formula of `TauCeti.SecondMoment.Filling.frameScaleProd`. -/
+theorem frameScaleProd_def :
+    S.frameScaleProd = ∏ v : InfinitePlace E, ∏ a : Fin (ϱ + 1),
+      S.frameScaleSq v a ^ (Fintype.card κ + 2 * (ϱ - a)) :=
+  (rfl)
+
+/-- The weighted product `Λ` of the frame scale squares is positive. -/
+theorem frameScaleProd_pos : 0 < S.frameScaleProd :=
+  Finset.prod_pos fun v _ ↦ Finset.prod_pos fun a _ ↦ pow_pos (S.frameScaleSq_pos v a) _
 
 end Filling
 
