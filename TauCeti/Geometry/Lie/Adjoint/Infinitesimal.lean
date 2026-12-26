@@ -8,8 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Smooth
 public import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
 import TauCeti.Analysis.Calculus.ParametricFDeriv
-import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
-import TauCeti.Geometry.Lie.InvariantVectorField.Commutation
+import TauCeti.Geometry.Lie.Exponential.Derivative.TwoParameter
 import TauCeti.Geometry.Lie.InvariantVectorField.Deriv
 import TauCeti.Geometry.Lie.Tangent.LieEquiv
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
