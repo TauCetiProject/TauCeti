@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Algebra.RegularFunctions
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Functor
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.Finite
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 
 /-!
@@ -21,6 +22,10 @@ such as algebra pullback and relative spectra.
 
 * `AlgebraicGeometry.Scheme.Hom.isQuasicoherent_pushforwardStructureAlgebra`: the function
   algebra of a quasi-compact quasi-separated (e.g. affine) morphism is quasi-coherent;
+* `AlgebraicGeometry.Scheme.Hom.isFiniteType_pushforwardStructureAlgebra` and
+  `AlgebraicGeometry.Scheme.Hom.isFinitePresentation_pushforwardStructureAlgebra`: the function
+  algebra of a finite morphism is of finite type, and of finite presentation when the morphism is
+  moreover locally of finite presentation;
 * `AlgebraicGeometry.Scheme.Hom.pushforwardAlgebra`: that algebra as a quasi-coherent algebra.
 
 ## References
@@ -46,6 +51,17 @@ variable {X S : Scheme.{u}}
 instance isQuasicoherent_pushforwardStructureAlgebra (f : X ⟶ S) [QuasiCompact f]
     [QuasiSeparated f] : f.pushforwardStructureAlgebra.X.IsQuasicoherent :=
   inferInstanceAs ((Scheme.Modules.pushforward f).obj (𝟙_ X.Modules)).IsQuasicoherent
+
+/-- The function algebra `f_* 𝒪_X` of a finite morphism `f : X ⟶ S` is of finite type. -/
+instance isFiniteType_pushforwardStructureAlgebra (f : X ⟶ S) [IsFinite f] :
+    f.pushforwardStructureAlgebra.X.IsFiniteType :=
+  inferInstanceAs ((Scheme.Modules.pushforward f).obj (𝟙_ X.Modules)).IsFiniteType
+
+/-- The function algebra `f_* 𝒪_X` of a finite morphism `f : X ⟶ S` that is locally of finite
+presentation is of finite presentation (Stacks, Lemma 29.21.4 (0562)). -/
+instance isFinitePresentation_pushforwardStructureAlgebra (f : X ⟶ S) [IsFinite f]
+    [LocallyOfFinitePresentation f] : f.pushforwardStructureAlgebra.X.IsFinitePresentation :=
+  inferInstanceAs ((Scheme.Modules.pushforward f).obj (𝟙_ X.Modules)).IsFinitePresentation
 
 /-- The quasi-coherent direct-image algebra of a quasi-compact quasi-separated morphism,
 carried by the actual direct image of its structure sheaf. -/
