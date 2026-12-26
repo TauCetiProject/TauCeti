@@ -42,7 +42,10 @@ the localization functor, for which sheafification is a braided monoidal functor
   the unitors; through it, transport of an isomorphism through one argument of
   `SheafOfModules.tensorProduct` is whiskering
   (`tensorProductCongrLeft_hom_comp_tensorProductIso_hom_comp_tensorUnderlyingIso_inv` and
-  `tensorProductCongrRight_hom_comp_tensorProductIso_hom_comp_tensorUnderlyingIso_inv`).
+  `tensorProductCongrRight_hom_comp_tensorProductIso_hom_comp_tensorUnderlyingIso_inv`), and
+  the image of a pure tensor of sections under the tensor map of `forget` is the pure-tensor
+  section `SheafOfModules.tensorProductTmul`
+  (`tensorUnderlyingIso_trans_tensorProductIso_symm_hom_val_app_μ_app_tmul`).
 * `SheafOfModules.sheafificationForgetAdjunction`, `SheafOfModules.forgetLaxMonoidal`, and
   `SheafOfModules.forgetLaxBraided`:
   sheafification is left adjoint to the inclusion of sheaves of modules into presheaves of
@@ -385,6 +388,27 @@ lemma forget_μ_comp_tensorUnderlyingIso_hom (R : Sheaf J CommRingCat.{u})
         (_root_.SheafOfModules.forget (ringCatSheaf R)).map (M.tensorUnderlyingIso N).hom =
       (sheafificationForgetAdjunction R).unit.app (M.val ⊗ N.val) := by
   rw [forget_μ_comp_map, Iso.inv_hom_id, Adjunction.homEquiv_id]
+
+/-- Read in `tensorProduct R M N` through `tensorUnderlyingIso` and `tensorProductIso`, the image
+of a pure tensor `m ⊗ n` of sections over `W` under the tensor map of `forget` is the pure-tensor
+section `tensorProductTmul R W m n`. -/
+lemma tensorUnderlyingIso_trans_tensorProductIso_symm_hom_val_app_μ_app_tmul
+    (R : Sheaf J CommRingCat.{u}) (M N : SheafOfModules.{u} (ringCatSheaf R)) (W : Cᵒᵖ)
+    (m : M.val.obj W) (n : N.val.obj W) :
+    (M.tensorUnderlyingIso N ≪≫ (tensorProductIso R M N).symm).hom.val.app W
+        ((Functor.LaxMonoidal.μ (_root_.SheafOfModules.forget (ringCatSheaf R)) M N).app W
+          (m ⊗ₜ[R.obj.obj W] n)) =
+      tensorProductTmul R W m n := by
+  have h := congrArg (fun g ↦ g.app W (m ⊗ₜ[R.obj.obj W] n))
+    (forget_μ_comp_tensorUnderlyingIso_hom R M N)
+  rw [sheafificationForgetAdjunction_unit_app] at h
+  rw [Iso.trans_hom, Iso.symm_hom, _root_.SheafOfModules.comp_val, PresheafOfModules.comp_app,
+    tensorProductTmul_def]
+  -- Both sides evaluate composites on `m ⊗ n`: the goal that of `tensorUnderlyingIso` followed by
+  -- the inverse of `tensorProductIso`, and `h` that of `μ` followed by `forget.map`. Neither is
+  -- rewritten by `ModuleCat.comp_apply` and `forget_map`, because the sections of `forget.obj M`
+  -- and of `M.val` agree only after unfolding `forget`.
+  exact congrArg ((tensorProductIso R M N).inv.val.app W) h
 
 /-- Two morphisms out of a tensor product `M ⊗ N` of sheaves of modules agree as soon as they
 agree on the sectionwise tensor product `M.val ⊗ N.val` of the underlying presheaves of modules,
