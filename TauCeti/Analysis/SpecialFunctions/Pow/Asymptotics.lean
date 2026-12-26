@@ -70,7 +70,15 @@ polynomial rates in a small scale `h` become inequalities for all small `h`. Pow
 `f = O(h ^ a)` weakens to `f = O(h ^ c)` for every `c ≤ a`; at `+∞` it weakens to
 `f = O(x ^ c)` for every `c ≥ a`. Likewise, near a point `w` of a normed group, a bound
 `f = O(‖x - w‖ ^ a)` within a set avoiding `w` weakens to `f = O(‖x - w‖ ^ c)` for
-every `c ≤ a`.
+every `c ≤ a`. On a seminormed group, a function that tends to `0` as `x → 0` is `o(‖x‖ ^ α)` for
+every `α ≤ 0` (`Filter.Tendsto.isLittleO_norm_rpow_of_nonpos`).
+
+## Power laws along the natural numbers
+
+If `u n = O(n ^ e)` as `n → ∞`, for a real exponent `e`, then `‖u n‖ ≤ C * (1 + n) ^ e` for every
+`n`, including `n = 0`, with one constant `C`
+(`Asymptotics.IsBigO.exists_norm_le_mul_one_add_rpow`). This is how a growth bound on the
+coefficients of a series becomes a bound on all of them.
 
 ## Complex powers of a positive real variable
 
@@ -228,6 +236,26 @@ namespace TauCeti
 theorem tendsto_rpow_nhdsGT_zero {θ : ℝ} (hθ : 0 < θ) :
     Tendsto (fun h : ℝ ↦ h ^ θ) (𝓝[>] 0) (𝓝 0) :=
   (tendsto_id.rpow_const_nhds_zero hθ).mono_left nhdsWithin_le_nhds
+
+/-- On a seminormed group, a function that tends to zero at the origin is `o(‖x‖ ^ α)` there for
+every `α ≤ 0`. -/
+theorem _root_.Filter.Tendsto.isLittleO_norm_rpow_of_nonpos {E F : Type*} [SeminormedAddCommGroup E]
+    [SeminormedAddCommGroup F] {f : E → F} {α : ℝ} (hf : Tendsto f (𝓝 0) (𝓝 0)) (hα : α ≤ 0) :
+    f =o[𝓝 0] fun x ↦ ‖x‖ ^ α := by
+  have hf' : Tendsto (fun x ↦ ‖f x‖) (𝓝 0) (𝓝 0) := by simpa using hf.norm
+  refine .of_bound fun ε hε ↦ ?_
+  filter_upwards [hf'.eventually_le_const hε, Metric.ball_mem_nhds (0 : E) one_pos] with x hx hx1
+  rw [mem_ball_zero_iff] at hx1
+  rcases (norm_nonneg x).eq_or_lt with h0 | h0
+  · -- A point of norm zero has the same neighbourhoods as the origin, so `f` has norm zero there.
+    have hnhds : 𝓝 x = 𝓝 0 := Metric.inseparable_iff.2 (by simpa using h0.symm)
+    have : ‖f x‖ = 0 := tendsto_nhds_unique (tendsto_pure_nhds (fun x ↦ ‖f x‖) x)
+      (hf'.mono_left (hnhds ▸ pure_le_nhds x))
+    rw [this]
+    positivity
+  · rw [Real.norm_of_nonneg (by positivity)]
+    exact hx.trans (le_mul_of_one_le_right hε.le
+      (one_le_rpow_of_pos_of_le_one_of_nonpos h0 hx1.le hα))
 
 /-- A function bounded by a positive power of `h` is eventually below every positive bound as
 `h → 0⁺`. -/
@@ -729,14 +757,66 @@ theorem IsBigO.nhdsGT_zero_rpow_of_le {R : Type*} [Norm R] {f : ℝ → R} {a c 
   rw [Real.norm_of_nonneg (Real.rpow_nonneg ht.1.le a)]
   exact Real.rpow_le_rpow_of_exponent_ge ht.1 ht.2.le h
 
-/-- Power laws weaken at `+∞`: if `f = O(x ^ a)` as `x → ∞`, then `f = O(x ^ c)` for every
-`a ≤ c`. -/
-theorem IsBigO.atTop_rpow_of_le {R : Type*} [Norm R] {f : ℝ → R} {a c : ℝ}
-    (hf : f =O[atTop] fun x ↦ x ^ a) (h : a ≤ c) : f =O[atTop] fun x ↦ x ^ c := by
-  refine hf.trans (Eventually.isBigO ?_)
-  filter_upwards [eventually_ge_atTop 1] with x hx
-  rw [Real.norm_of_nonneg (Real.rpow_nonneg (zero_le_one.trans hx) a)]
-  exact Real.rpow_le_rpow_of_exponent_le hx h
+namespace IsBigO
+
+variable {X Y V W U : Type*} {H : X → ℝ} {F : Y → ℝ}
+  {f : X → V} {g : X → W} {u : X → U} {n m : ℝ}
+
+section Norm
+
+variable [Norm V]
+
+/-- Raising the exponent preserves a power bound if the height is eventually at least one. -/
+theorem rpow_right_of_le {l : Filter X} (hf : f =O[l] fun x ↦ H x ^ n)
+    (hH : ∀ᶠ x in l, 1 ≤ H x) (hnm : n ≤ m) : f =O[l] fun x ↦ H x ^ m := by
+  refine hf.trans (.of_norm_eventuallyLE (hH.mono fun x hx ↦ ?_))
+  exact (Real.norm_of_nonneg (Real.rpow_nonneg (zero_le_one.trans hx) n)).le.trans
+    (Real.rpow_le_rpow_of_exponent_le hx hnm)
+
+/-- Pullback along a map tending to the filter of the original bound multiplies the
+exponents when the map itself satisfies a power bound on heights. -/
+theorem comp_rpow {l' : Filter X} (hf : f =O[l'] fun x ↦ H x ^ n) (hn : 0 ≤ n)
+    {φ : Y → X} {l : Filter Y} (hφl : Tendsto φ l l') (hφ : (H ∘ φ) =O[l] fun y ↦ F y ^ m)
+    (hF : ∀ᶠ y in l, 0 ≤ F y) : (f ∘ φ) =O[l] fun y ↦ F y ^ (m * n) := by
+  have hp := hφ.rpow hn (hF.mono fun y hy ↦ Real.rpow_nonneg hy m)
+  exact ((hf.comp_tendsto hφl).trans hp).congr' .rfl
+    (hF.mono fun _ hy ↦ (Real.rpow_mul hy m n).symm)
+
+end Norm
+
+/-- A norm bounded by a product of two power bounds has order the sum of their exponents.
+The exponents may be negative, even when the height can vanish. -/
+theorem rpow_of_norm_le_mul [Norm V] [SeminormedAddGroup W] [Norm U]
+    {l : Filter X} (hf : f =O[l] fun x ↦ H x ^ n) (hg : g =O[l] fun x ↦ H x ^ m)
+    (hH : ∀ᶠ x in l, 0 ≤ H x) (h : ∀ᶠ x in l, ‖u x‖ ≤ ‖f x‖ * ‖g x‖) :
+    u =O[l] fun x ↦ H x ^ (n + m) := by
+  obtain ⟨C, hC, hc⟩ := hf.exists_nonneg
+  obtain ⟨D, hD, hd⟩ := hg.exists_nonneg
+  refine isBigO_iff.mpr ⟨C * D, ?_⟩
+  filter_upwards [hc.bound, hd.bound, hH, h] with x hx hy hHx hu
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg hHx n)] at hx
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg hHx m)] at hy
+  refine hu.trans ((mul_le_mul hx hy (norm_nonneg _) (mul_nonneg hC
+    (Real.rpow_nonneg hHx n))).trans ?_)
+  rw [mul_mul_mul_comm]
+  exact mul_le_mul_of_nonneg_left ((Real.le_rpow_add hHx n m).trans (Real.le_norm_self _))
+    (mul_nonneg hC hD)
+
+end IsBigO
+
+/-- **A power law along the natural numbers holds in every degree.** If `u n = O(n ^ e)` as
+`n → ∞`, then `‖u n‖ ≤ C * (1 + n) ^ e` for every `n`, including `n = 0`, for some constant `C`. -/
+theorem IsBigO.exists_norm_le_mul_one_add_rpow {E : Type*} [Norm E] {u : ℕ → E} {e : ℝ}
+    (hu : u =O[atTop] fun n : ℕ ↦ (n : ℝ) ^ e) :
+    ∃ C, ∀ n : ℕ, ‖u n‖ ≤ C * (1 + n : ℝ) ^ e := by
+  have h : (fun n : ℕ ↦ (n : ℝ) ^ e) =O[atTop] fun n : ℕ ↦ (1 + n : ℝ) ^ e := by
+    simpa [Function.comp_def] using
+      (TauCeti.isTheta_one_add_rpow_rpow_atTop one_pos e).symm.isBigO.comp_tendsto
+        tendsto_natCast_atTop_atTop
+  obtain ⟨C, -, hC⟩ := bound_of_isBigO_nat_atTop (hu.trans h)
+  refine ⟨C, fun n ↦ ?_⟩
+  have hn : 0 < (1 + n : ℝ) ^ e := by positivity
+  simpa only [Real.norm_of_nonneg hn.le] using hC hn.ne'
 
 /-- Along a filter eventually in `(0, ∞)`, a bound `f = O(t ^ w)` by a complex power of the real
 variable is a bound `f = O(t ^ a)` by the real power with exponent `a = Re w`. -/

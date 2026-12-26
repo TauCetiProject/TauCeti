@@ -8,7 +8,6 @@ module
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.Order.Grade.FlagVector
-import Mathlib.Tactic.Ring
 import TauCeti.Order.Chain
 import TauCeti.Order.Interval.Finset.Basic
 
@@ -36,12 +35,23 @@ entry `flagH P (Ioo 0 n)` (`TauCeti.neg_one_pow_mul_mu_eq_flagH_Ioo`).
 * `TauCeti.altChains_eq_sum_Ioo`: for `a < b`, `altChains a b` is the alternating sum over the
   chains in the open interval `(a, b)`, including the empty chain.
 * `TauCeti.altChains_eq_mu`: Philip Hall's theorem, `altChains a b = mu ℤ a b`.
+* `TauCeti.flagF_eq_card_chainsBetween`: the flag f-vector counts the chains from `⊥` to `⊤` with a
+  given set of grades strictly between.
+* `TauCeti.sum_chainsBetween_bot_top_eq_sum_flagF_smul`: a sum over the chains from `⊥` to `⊤` that
+  only depends on their grade sets is a sum weighted by the flag f-vector.
+* `TauCeti.neg_one_pow_card_sdiff_image_grade`: the sign of a chain from `⊥` to `⊤` in terms of its
+  set of grades.
 * `TauCeti.neg_one_pow_mul_mu_eq_flagH_Ioo`: `(-1)^n μ(⊥, ⊤) = flagH P (Ioo 0 n)`.
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, Proposition 3.8.5 (Philip
   Hall's theorem) and §3.13 (3.54).
+* `TauCeti.sum_chainsBetween_bot_top_eq_sum_flagF_smul` is adapted from
+  `sum_flagF_smul_charMonomial_eq_sum_chainsInIoo` in
+  `EnumerativeCombinatorics/Poset/Eulerian/ABIndex.lean` of
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0, by Colin Defant).
 -/
 
 public section
@@ -286,116 +296,94 @@ end MobiusChains
 
 section FlagH
 
-variable {P : Type*} [PartialOrder P] [BoundedOrder P]
+variable {P : Type*} [PartialOrder P] [BoundedOrder P] [DecidableEq P] [LocallyFiniteOrder P]
+  [GradeMinOrder ℕ P]
 
-variable [Fintype P] [DecidableEq P]
-
-open scoped Classical in
-/-- The chains of `P` contained in the open interval `(⊥, ⊤)`. -/
-private noncomputable def openChains (P : Type*) [PartialOrder P] [Fintype P] [BoundedOrder P] :
-    Finset (Finset P) :=
-  univ.powerset.filter fun C => IsChain (· ≤ ·) (C : Set P) ∧ ∀ y ∈ C, y ≠ ⊥ ∧ y ≠ ⊤
-
-omit [DecidableEq P] in
-private theorem mem_openChains {C : Finset P} :
-    C ∈ openChains P ↔ IsChain (· ≤ ·) (C : Set P) ∧ ∀ y ∈ C, y ≠ ⊥ ∧ y ≠ ⊤ := by
+/-- For a set `V` of grades strictly between `0` and the grade of `⊤`, the flag f-vector at `V`
+counts the chains from `⊥` to `⊤` that have exactly the grades `V` strictly between. -/
+theorem flagF_eq_card_chainsBetween {V : Finset ℕ} (hV : V ⊆ Ioo 0 (grade ℕ (⊤ : P))) :
+    flagF P V = #{C ∈ chainsBetween (⊥ : P) ⊤ |
+      C.image (grade ℕ) ∩ Ioo 0 (grade ℕ (⊤ : P)) = V} := by
   classical
-  simp [openChains]
+  have hbot : ∀ {C : Finset P}, ⊥ ∈ C ↔ 0 ∈ C.image (grade ℕ) := fun {C} => by
+    simp only [mem_image, ← bot_eq_zero, grade_eq_bot_iff, exists_eq_right]
+  have htop : ∀ {C : Finset P}, ⊤ ∈ C ↔ grade ℕ (⊤ : P) ∈ C.image (grade ℕ) := fun {C} =>
+    ⟨mem_image_of_mem _, fun h => by
+      obtain ⟨y, hy, hyt⟩ := mem_image.1 h
+      exact le_top.eq_of_not_lt (fun hlt => (grade_strictMono hlt).ne hyt) ▸ hy⟩
+  have hle : ∀ {C : Finset P}, ∀ i ∈ C.image (grade ℕ), i ≤ grade ℕ (⊤ : P) := fun i hi => by
+    obtain ⟨y, -, rfl⟩ := mem_image.1 hi
+    exact grade_mono le_top
+  rw [← flagF_insert_grade (x := (⊤ : P)) (fun _ => Or.inl le_top),
+    ← flagF_insert_grade (x := (⊥ : P)) (fun _ => Or.inr bot_le), flagF_eq_natCard,
+    grade_bot, bot_eq_zero, Nat.subtype_card]
+  intro C
+  rw [mem_filter, mem_chainsBetween, hbot, htop]
+  constructor
+  · rintro ⟨⟨-, hC, h0, hn⟩, hCV⟩
+    refine ⟨hC, ?_⟩
+    ext i
+    have hi : i ∈ C.image (grade ℕ) ∧ i ∈ Ioo 0 (grade ℕ (⊤ : P)) ↔ i ∈ V := by
+      rw [← hCV, mem_inter]
+    have := hle (C := C) i
+    grind
+  · rintro ⟨hC, hCV⟩
+    refine ⟨⟨fun y _ => mem_Icc.2 ⟨bot_le, le_top⟩, hC, by simp [hCV], by simp [hCV]⟩, ?_⟩
+    rw [hCV, insert_inter_of_notMem (by simp), insert_inter_of_notMem (by simp),
+      inter_eq_left.2 hV]
 
-variable [GradeMinOrder ℕ P]
-
-omit [DecidableEq P] in
-private theorem image_grade_subset_of_mem_openChains {D : Finset P} (hD : D ∈ openChains P) :
-    D.image (grade ℕ) ⊆ Ioo 0 (grade ℕ (⊤ : P)) := by
-  intro k hk
-  obtain ⟨y, hy, rfl⟩ := mem_image.1 hk
-  obtain ⟨-, hop⟩ := mem_openChains.1 hD
-  exact mem_Ioo.2 ⟨bot_lt_iff_ne_bot.2 (mt grade_eq_bot_iff.1 (hop y hy).1),
-    grade_strictMono (lt_top_iff_ne_top.2 (hop y hy).2)⟩
-
-omit [DecidableEq P] in
-private theorem mem_openChains_of_image_grade {D : Finset P} (hch : IsChain (· ≤ ·) (D : Set P))
-    {T : Finset ℕ} (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P))) (hDT : D.image (grade ℕ) = T) :
-    D ∈ openChains P := by
-  refine mem_openChains.2 ⟨hch, fun y hy => ?_⟩
-  have : grade ℕ y ∈ T := hDT ▸ mem_image_of_mem _ hy
-  obtain ⟨h1, h2⟩ := mem_Ioo.1 (hT this)
-  exact ⟨fun h => by simp [h] at h1, fun h => by subst h; exact lt_irrefl _ h2⟩
-
-variable [LocallyFiniteOrder P]
-
-omit [Fintype P] in
-/-- For `⊥ ≠ ⊤`, `altChains ⊥ ⊤` equals `-∑_{T ⊆ (0, n)} (-1)^#T * flagF P T`. -/
-private theorem altChains_bot_top_eq_neg_sum_flagF [Finite P] (hbt : (⊥ : P) ≠ ⊤) :
-    altChains (⊥ : P) ⊤ =
-      -∑ T ∈ (Ioo 0 (grade ℕ (⊤ : P))).powerset, (-1 : ℤ) ^ T.card * (flagF P T : ℤ) := by
-  classical
-  have : Fintype P := Fintype.ofFinite P
-  have h1 : altChains (⊥ : P) ⊤ = ∑ D ∈ openChains P, (-1 : ℤ) ^ (D.card + 1) := by
-    rw [altChains_eq_sum_Ioo (bot_lt_iff_ne_bot.2 hbt.symm)]
-    refine sum_congr (Finset.ext fun D => ?_) fun _ _ => rfl
-    simp [mem_openChains, subset_iff, bot_lt_iff_ne_bot, lt_top_iff_ne_top, and_comm]
-  rw [h1]
-  have h2 : ∑ D ∈ openChains P, (-1 : ℤ) ^ (D.card + 1) =
-      -∑ D ∈ openChains P, (-1 : ℤ) ^ (D.image (grade ℕ)).card := by
-    rw [← sum_neg_distrib]
-    refine sum_congr rfl fun D hD => ?_
-    have hinj := (mem_openChains.1 hD).1.injOn_of_strictMonoOn
-      ((grade_strictMono : StrictMono (grade ℕ : P → ℕ)).strictMonoOn _)
-    rw [card_image_of_injOn hinj, pow_succ]
-    ring
-  rw [h2]
-  congr 1
-  rw [← sum_fiberwise_of_maps_to (g := fun D => D.image (grade ℕ))
-    (t := (Ioo 0 (grade ℕ (⊤ : P))).powerset)
-    (fun _ hD => mem_powerset.2 (image_grade_subset_of_mem_openChains hD))]
+/-- *Chains from `⊥` to `⊤` by grade sets*: in a finite graded bounded poset of rank `n`, a sum over
+the chains from `⊥` to `⊤` that only depends on the set `T` of grades strictly between `0` and `n`
+is a sum over the subsets `T` of `(0, n)`, weighted by the flag f-vector. -/
+theorem sum_chainsBetween_bot_top_eq_sum_flagF_smul {M : Type*} [AddCommMonoid M]
+    (f : Finset ℕ → M) :
+    ∑ C ∈ chainsBetween (⊥ : P) ⊤, f (C.image (grade ℕ) ∩ Ioo 0 (grade ℕ (⊤ : P))) =
+      ∑ T ∈ (Ioo 0 (grade ℕ (⊤ : P))).powerset, flagF P T • f T := by
+  rw [← sum_fiberwise_of_maps_to
+    (g := fun D => D.image (grade ℕ) ∩ Ioo 0 (grade ℕ (⊤ : P)))
+    fun _ _ => mem_powerset.2 inter_subset_right]
   refine sum_congr rfl fun T hT => ?_
-  have hcard : ∀ D ∈ (openChains P).filter (fun D => D.image (grade ℕ) = T),
-      (-1 : ℤ) ^ (D.image (grade ℕ)).card = (-1 : ℤ) ^ T.card := fun _ hD => by
-    rw [(mem_filter.1 hD).2]
-  rw [sum_congr rfl hcard, sum_const, nsmul_eq_mul, mul_comm]
-  congr 1
-  norm_cast
-  rw [flagF_eq_natCard, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  congr 1
-  ext D
-  simp only [mem_filter, mem_univ, true_and]
-  exact ⟨fun ⟨hDo, hDT⟩ => ⟨(mem_openChains.1 hDo).1, hDT⟩,
-    fun ⟨hch, hDT⟩ => ⟨mem_openChains_of_image_grade hch (mem_powerset.1 hT) hDT, hDT⟩⟩
+  rw [flagF_eq_card_chainsBetween (mem_powerset.1 hT), ← sum_const]
+  exact sum_congr rfl fun D hD => by rw [(mem_filter.1 hD).2]
 
-private theorem neg_one_pow_sub_one_sub {n k : ℕ} (hn : 1 ≤ n) (hk : k ≤ n - 1) :
-    (-1 : ℤ) ^ (n - 1 - k) = (-1) ^ n * (-(-1) ^ k) := by
-  have h1 : (-1 : ℤ) ^ k * (-1) ^ k = 1 := by rw [← pow_add, ← two_mul, pow_mul]; norm_num
-  have h2 : (n - 1 - k) + k + 1 = n := by omega
-  calc (-1 : ℤ) ^ (n - 1 - k) = (-1) ^ (n - 1 - k) * ((-1) ^ k * (-1) ^ k) := by rw [h1, mul_one]
-    _ = (-1) ^ (n - 1 - k + k) * (-1) ^ k := by rw [← mul_assoc, ← pow_add]
-    _ = (-1) ^ (n - 1 - k + k + 1) * (-(-1) ^ k) := by rw [pow_succ]; ring
-    _ = (-1) ^ n * (-(-1) ^ k) := by rw [h2]
+/-- The sign of a chain `D` from `⊥` to `⊤` in terms of its set of grades: if `n` is the grade of
+`⊤`, then the number of grades strictly between `0` and `n` that `D` misses has the same parity as
+`n + (#D - 1)`. -/
+theorem neg_one_pow_card_sdiff_image_grade {R : Type*} [Monoid R] [HasDistribNeg R] {D : Finset P}
+    (hD : D ∈ chainsBetween (⊥ : P) ⊤) :
+    (-1 : R) ^ #(Ioo 0 (grade ℕ (⊤ : P)) \ (D.image (grade ℕ) ∩ Ioo 0 (grade ℕ (⊤ : P)))) =
+      (-1) ^ grade ℕ (⊤ : P) * (-1) ^ (#D - 1) := by
+  obtain ⟨-, hDch, hbD, htD⟩ := mem_chainsBetween.1 hD
+  have hcard : #(D.image (grade ℕ)) = #D := card_image_of_injOn <|
+    hDch.injOn_of_strictMonoOn ((grade_strictMono : StrictMono (grade ℕ : P → ℕ)).strictMonoOn _)
+  have h0 : 0 ∈ D.image (grade ℕ) := mem_image.2 ⟨⊥, hbD, by simp⟩
+  have h1 : grade ℕ (⊤ : P) ∈ D.image (grade ℕ) := mem_image_of_mem _ htD
+  have hsub : D.image (grade ℕ) ⊆ range (grade ℕ (⊤ : P) + 1) := fun i hi => by
+    obtain ⟨y, -, rfl⟩ := mem_image.1 hi
+    exact mem_range_succ_iff.2 (grade_mono le_top)
+  -- `D` has the grades `0` and `n`, so it misses the same grades in `(0, n)` as in `[0, n]`.
+  have hI : Ioo 0 (grade ℕ (⊤ : P)) \ (D.image (grade ℕ) ∩ Ioo 0 (grade ℕ (⊤ : P))) =
+      range (grade ℕ (⊤ : P) + 1) \ D.image (grade ℕ) := by
+    ext i
+    have hi0 : i ∉ D.image (grade ℕ) → i ≠ 0 := fun hi h => hi (h ▸ h0)
+    have hin : i ∉ D.image (grade ℕ) → i ≠ grade ℕ (⊤ : P) := fun hi h => hi (h ▸ h1)
+    simp only [mem_sdiff, mem_inter, mem_Ioo, mem_range]
+    grind
+  have h2 := card_sdiff_add_card_eq_card hsub
+  have h3 : 0 < #D := card_pos.2 ⟨⊥, hbD⟩
+  rw [card_range, hcard] at h2
+  rw [hI, ← pow_add, neg_one_pow_congr]
+  grind
 
-omit [Fintype P] in
 /-- In a finite graded bounded poset of rank `n`, `(-1)^n μ(⊥, ⊤)` equals the flag h-vector
 `flagH P (Ioo 0 n)`. -/
-theorem neg_one_pow_mul_mu_eq_flagH_Ioo [Finite P] :
+theorem neg_one_pow_mul_mu_eq_flagH_Ioo :
     (-1 : ℤ) ^ grade ℕ (⊤ : P) * mu ℤ (⊥ : P) ⊤ = flagH P (Ioo 0 (grade ℕ (⊤ : P))) := by
-  classical
-  have : Fintype P := Fintype.ofFinite P
-  rw [← altChains_eq_mu]
-  by_cases hbt : (⊥ : P) = ⊤
-  · have hn : grade ℕ (⊤ : P) = 0 := grade_eq_bot_iff.2 hbt.symm
-    have hI : Ioo 0 (grade ℕ (⊤ : P)) = ∅ := by rw [hn]; simp
-    rw [hI, hn, ← hbt, altChains_self, flagH_empty]
-    simp
-  · rw [altChains_bot_top_eq_neg_sum_flagF hbt, flagH_def, mul_neg, ← neg_mul, mul_sum]
-    refine sum_congr rfl fun T hT => ?_
-    have hTS : T ⊆ Ioo 0 (grade ℕ (⊤ : P)) := mem_powerset.1 hT
-    have hn : 1 ≤ grade ℕ (⊤ : P) := by
-      have : grade ℕ (⊤ : P) ≠ 0 := mt grade_eq_bot_iff.1 (Ne.symm hbt)
-      omega
-    have hcardS : (Ioo 0 (grade ℕ (⊤ : P))).card = grade ℕ (⊤ : P) - 1 := by
-      rw [Nat.card_Ioo]; omega
-    rw [card_sdiff_of_subset hTS, hcardS,
-      neg_one_pow_sub_one_sub hn (hcardS ▸ card_le_card hTS)]
-    ring
+  rw [← altChains_eq_mu, altChains_def, flagH_def, mul_sum,
+    ← sum_congr rfl fun D hD => neg_one_pow_card_sdiff_image_grade (R := ℤ) hD,
+    sum_chainsBetween_bot_top_eq_sum_flagF_smul (P := P)
+      fun T => (-1 : ℤ) ^ #(Ioo 0 (grade ℕ (⊤ : P)) \ T)]
+  exact sum_congr rfl fun T _ => by rw [nsmul_eq_mul, mul_comm]
 
 end FlagH
 

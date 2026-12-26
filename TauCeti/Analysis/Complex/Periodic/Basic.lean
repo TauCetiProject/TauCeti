@@ -101,6 +101,12 @@ theorem qParam_add (z w : ℂ) : 𝕢 h (z + w) = 𝕢 h z * 𝕢 h w := by
   congr 1
   ring
 
+/-- The cusp coordinates of opposite arguments multiply to one. -/
+@[simp]
+theorem qParam_neg_mul_self (z : ℂ) : 𝕢 h (-z) * 𝕢 h z = 1 := by
+  rw [← qParam_add, neg_add_cancel]
+  simp [Function.Periodic.qParam]
+
 /-- The local parameter `𝕢 h` has period `h`. -/
 theorem periodic_qParam (h : ℝ) : Function.Periodic (𝕢 h) h := fun z ↦ by
   rcases eq_or_ne h 0 with rfl | hh

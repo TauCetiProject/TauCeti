@@ -38,7 +38,7 @@ an order-zero bound on the tests supported in each compact subset of `Ω`.
   `‖T φ‖ₑ ≤ localMass T U * ‖φ‖_∞` when `φ` is supported in `U`.
 * `Distribution.localMass_comp_le_of_enorm_apply_le`,
   `Distribution.HasLocallyFiniteMass.comp_of_norm_apply_le`: precomposition with a pointwise
-  bounded map of test functions (which does not enlarge supports).
+  bounded map of test functions (such a map does not enlarge supports).
 * `Distribution.mass_eq_zero_iff`: a linear map has mass zero exactly when it vanishes.
 * `Distribution.mass_eq_zero_of_not_finiteDimensional`: on an infinite-dimensional space every
   linear map has mass zero.
@@ -336,16 +336,19 @@ theorem enorm_apply_le_localMass_mul_of_forall_enorm_le (T : 𝓕) (hφU : tsupp
   rw [BoundedContinuousFunction.eNorm_eq_iSup_eNorm]
   exact iSup_le hφc
 
-/-- **Order-zero operators and local mass.** If a map `L` of test functions does not enlarge
-supports and satisfies `‖L ψ x‖ₑ ≤ b x ‖ψ x‖ₑ` with `b ≤ c` on `U ∩ Ω`, then precomposition with
-`L` multiplies the local mass on `U` by at most `c`. -/
+/-- **Order-zero operators and local mass.** If a map `L` of test functions satisfies
+`‖L ψ x‖ₑ ≤ b x ‖ψ x‖ₑ` with `b ≤ c` on `U ∩ Ω`, then precomposition with `L` multiplies the local
+mass on `U` by at most `c`. -/
 theorem localMass_comp_le_of_enorm_apply_le {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    (T : 𝓕) {L : 𝓓^{n}(Ω, G) → 𝓓^{n}(Ω, F)} (hLs : ∀ ψ, tsupport (L ψ) ⊆ tsupport ψ)
-    {b : E → ℝ≥0∞} (hL : ∀ ψ x, ‖L ψ x‖ₑ ≤ b x * ‖ψ x‖ₑ) (hbc : ∀ x ∈ U ∩ Ω, b x ≤ c) :
+    (T : 𝓕) {L : 𝓓^{n}(Ω, G) → 𝓓^{n}(Ω, F)} {b : E → ℝ≥0∞}
+    (hL : ∀ ψ x, ‖L ψ x‖ₑ ≤ b x * ‖ψ x‖ₑ) (hbc : ∀ x ∈ U ∩ Ω, b x ≤ c) :
     localMass (T ∘ L) U ≤ c * localMass T U := by
   refine localMass_le_iff.2 fun ψ hψU hψ => ?_
+  -- `L ψ` vanishes wherever `ψ` does.
+  have hLs : tsupport (L ψ) ⊆ tsupport ψ := closure_mono fun x hx hψx => hx <| by
+    simpa [hψx] using hL ψ x
   rw [mul_comm]
-  refine enorm_apply_le_localMass_mul_of_forall_enorm_le T ((hLs ψ).trans hψU) fun x => ?_
+  refine enorm_apply_le_localMass_mul_of_forall_enorm_le T (hLs.trans hψU) fun x => ?_
   refine (hL ψ x).trans ?_
   by_cases hx : x ∈ tsupport ψ
   · have hψx : ‖ψ x‖ₑ ≤ 1 := by simpa [← ofReal_norm] using hψ x

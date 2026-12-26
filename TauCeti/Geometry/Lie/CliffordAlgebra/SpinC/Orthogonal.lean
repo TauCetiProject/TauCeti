@@ -60,7 +60,11 @@ circle bundle with a unitary connection, lifts to a connection form on a princip
   the differential of the rotation part `Spinᶜ(n) → O(n)` is the first component of the
   isomorphism of tangent Lie algebras.
 * `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_det`: the differential of the
-  determinant `Spinᶜ(n) → U(1)` is its second component.
+  determinant `Spinᶜ(n) → U(1)` is its second component. The pointwise forms of these two are
+  `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_apply`
+  and `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_det_apply`, and the real weight of the
+  determinant is `Im ∘ ι_*` of the second component
+  (`CliffordAlgebra.spinCGroup.groupLieAlgebraWeight_detContinuousMonoidHom_apply`).
 * `CliffordAlgebra.spinCGroup.realToOrthogonalProdDetGroupLieAlgebraEquiv_def`: the isomorphism of
   tangent Lie algebras is the one induced by the local diffeomorphism
   (`MonoidHom.groupLieAlgebraEquivOfIsLocalDiffeomorphAt`), on which the generic `Spinᶜ`
@@ -255,6 +259,20 @@ theorem groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp :
   -- as Lie algebras of the factors, or as their model spaces, which they are by definition.
   rfl
 
+/-- **The differential of the rotation part**, pointwise: `dπ ξ = (e ξ).1` for the isomorphism
+`e : spinᶜ(n) ≃ o(n) × u(1)`. -/
+theorem groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_apply
+    (ξ : GroupLieAlgebra IC G) :
+    ((realCliffordSpecialOrthogonalToOrthogonal n).comp
+        (realToSpecialOrthogonalRange n hQ)).toMonoidHom.groupLieAlgebraMap IC
+        (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))) ξ =
+      ((realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ ξ).1 : GroupLieAlgebra
+        (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))
+        EuclideanOrthogonal(n)) :=
+  -- `ContinuousLinearMap.fst` acts on the product of the model spaces, which is the Lie algebra
+  -- of `O(n) × U(1)` by definition, so its value at `e ξ` is `(e ξ).1`.
+  DFunLike.congr_fun (groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp n hQ) ξ
+
 /-- **The determinant is the second component.** The determinant character `[s, z] ↦ z²` of
 `Spinᶜ(n)` is the second component of `[s, z] ↦ (π(s), z²) : Spinᶜ(n) → O(n) × U(1)`. -/
 theorem snd_comp_realToOrthogonalProdDetSmooth :
@@ -282,6 +300,25 @@ theorem groupLieAlgebraMap_det :
   -- As for the rotation part, the two sides differ only in how the factors of the Lie algebra of
   -- `O(n) × U(1)` are written: as Lie algebras of the factors, or as their model spaces.
   rfl
+
+/-- **The differential of the determinant**, pointwise: `d det ξ = (e ξ).2` for the isomorphism
+`e : spinᶜ(n) ≃ o(n) × u(1)`. -/
+theorem groupLieAlgebraMap_det_apply (ξ : GroupLieAlgebra IC G) :
+    (det (realCliffordForm n 0) hQ).groupLieAlgebraMap IC (𝓡 1) ξ =
+      ((realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ ξ).2 : GroupLieAlgebra (𝓡 1) Circle) :=
+  -- As for the rotation part, `ContinuousLinearMap.snd` at `e ξ` is `(e ξ).2` by definition.
+  DFunLike.congr_fun (groupLieAlgebraMap_det n hQ) ξ
+
+/-- **The real weight of the determinant**: the real weight `ξ ↦ Im (ι_* (d det ξ))` of the
+determinant character is `Im ∘ ι_*` applied to `(e ξ).2`, for the isomorphism
+`e : spinᶜ(n) ≃ o(n) × u(1)`. -/
+theorem groupLieAlgebraWeight_detContinuousMonoidHom_apply (ξ : GroupLieAlgebra IC G) :
+    (detContinuousMonoidHom (realCliffordForm n 0) hQ).groupLieAlgebraWeight IC ξ =
+      imCircleLieAlgebra (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ ξ).2 := by
+  have hdet : ((detContinuousMonoidHom (realCliffordForm n 0) hQ : G →ₜ* Circle) : G →* Circle) =
+      det (realCliffordForm n 0) hQ :=
+    MonoidHom.ext (detContinuousMonoidHom_apply _ hQ)
+  rw [ContinuousMonoidHom.groupLieAlgebraWeight_apply, hdet, groupLieAlgebraMap_det_apply]
 
 /-! ### The differential of charge conjugation -/
 

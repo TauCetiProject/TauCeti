@@ -8,11 +8,15 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Nat.Choose.Basic
+public import Mathlib.Data.Nat.NthRoot.Defs
 public import Mathlib.Order.Interval.Finset.Nat
+public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Analysis.SpecialFunctions.Pow.NthRootLemmas
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Positivity
+import TauCeti.Data.Nat.Choose.Sum
 
 /-!
 # Bounds on binomial coefficients, multichoose, and binomial-weighted power sums
@@ -36,12 +40,19 @@ polynomial of degree `m` to its Hasse derivatives, by `(1 + m A) ^ m`.
 Each term of the binomial expansion satisfies `(m+n choose m) uᵐ vⁿ ≤ (u+v)^(m+n)`
 for nonnegative `u` and `v`.
 
+An eventual partial-sum recurrence for a nonnegative real sequence yields a binomial majorant
+`a n ≤ B * C(n + m, m)` (`TauCeti.le_mul_choose_of_natCast_mul_le_sum_range`). The same constant
+`B` bounds the finite seed and additive forcing term, and the natural exponent `m` dominates
+the recurrence coefficient `D`.
+
 ## Main results
 
 * `TauCeti.choose_mul_pow_mul_pow_le_add_pow`: the single-term binomial bound
   `(m+n choose m) uᵐ vⁿ ≤ (u+v)^(m+n)` for `u, v ≥ 0`.
 * `Nat.add_two_le_add_choose`: `n + 2 ≤ C(n + d, d)` for `d ≥ 2` and `n ≥ 1`, so there are at
   least `n + 2` monomials of degree `d` in `n + 1` variables.
+* `Nat.le_add_choose_succ`: `n ≤ k + C(n, k + 1)`, so a set of `n` elements has at least `n - k`
+  subsets of `k + 1` elements.
 * `Nat.mul_succ_div_two_add_one_le_two_pow`: `n (n + 1) / 2 + 1 ≤ 2 ^ n`.
 * `Nat.sum_Icc_choose_mul_pow_le`: `∑_{j = k}^{d} choose j k · A ^ (j - k) ≤
   (d + 1) 2 ^ d max(1, A) ^ d` for `0 ≤ A` in a linearly ordered semiring.
@@ -60,6 +71,8 @@ for nonnegative `u` and `v`.
 * `Nat.sum_range_choose_mul_mul_le_two_pow_mul_sum`: such a binomial sum with `0 ≤ aᵢ ≤ B` and
   `0 ≤ bᵢ` is at most `2ᵏ B ∑_{j ≤ k} bⱼ` for `n ≤ k`.
 * `Nat.choose_succ_le_succ_mul`: `(m + 1).choose n ≤ (n + 1) * m.choose n` whenever `n ≤ m`.
+* `Nat.lt_add_nthRoot_factorial_mul_choose`: `m < C(n + D, n)` for `n ≠ 0` and `D` the integer
+  part of the `n`-th root of `n! * m`.
 -/
 
 public section
@@ -77,6 +90,19 @@ theorem Nat.add_two_le_add_choose {n d : ℕ} (hd : 2 ≤ d) (hn : 1 ≤ n) :
     _ = (n + 2).choose n := Nat.choose_symm_add.symm
     _ ≤ (n + d).choose n := Nat.choose_le_choose n (by omega)
     _ = (n + d).choose d := Nat.choose_symm_add
+
+/-- `n ≤ k + C(n, k + 1)`: a set of `n` elements has at least `n - k` subsets of `k + 1`
+elements. -/
+theorem Nat.le_add_choose_succ (n k : ℕ) : n ≤ k + n.choose (k + 1) := by
+  induction n with
+  | zero => exact Nat.zero_le _
+  | succ n ih =>
+    -- By Pascal's rule the right side grows by `C(n, k)`, which is positive for `k ≤ n`.
+    rw [Nat.choose_succ_succ']
+    rcases Nat.lt_or_ge n k with h | h
+    · omega
+    · have := Nat.choose_pos h
+      omega
 
 /-- `n (n + 1) / 2 + 1 ≤ 2 ^ n`: the triangular number `n (n + 1) / 2 = C(n + 1, 2)` plus one is
 at most `2 ^ n`. -/
@@ -282,3 +308,57 @@ theorem Nat.choose_succ_le_succ_mul {m n : ℕ} (h : n ≤ m) :
       m.choose k ≤ m.choose k * (m - k) := Nat.le_mul_of_pos_right _ (by omega)
       _ = m.choose (k + 1) * (k + 1) := (Nat.choose_succ_right_eq m k).symm
       _ = (k + 1) * m.choose (k + 1) := mul_comm _ _
+
+/-- For `n ≠ 0`, the integer part `D` of the `n`-th root of `n! * m` satisfies
+`m < (n + D choose n)`: there are more than `m` monomials of degree at most `D` in `n`
+variables. -/
+theorem Nat.lt_add_nthRoot_factorial_mul_choose {n : ℕ} (hn : n ≠ 0) (m : ℕ) :
+    m < (n + Nat.nthRoot n (n.factorial * m)).choose n := by
+  refine Nat.lt_of_mul_lt_mul_left (a := n.factorial) ?_
+  calc n.factorial * m < (Nat.nthRoot n (n.factorial * m) + 1) ^ n :=
+        Nat.lt_pow_nthRoot_add_one hn _
+    _ ≤ (Nat.nthRoot n (n.factorial * m) + 1).ascFactorial n := Nat.pow_succ_le_ascFactorial _ _
+    _ = n.factorial * (n + Nat.nthRoot n (n.factorial * m)).choose n := by
+      rw [Nat.ascFactorial_eq_factorial_mul_choose, Nat.add_comm]
+
+namespace TauCeti
+
+/-- Let `a` be a nonnegative real sequence with `a n ≤ B` for `n < N`, where `N ≥ 1`,
+and `n * a n ≤ D * ∑ k < n, a k + B` for `n ≥ N`. If `D ≤ m`, then
+`a n ≤ B * C(n + m, m)` for every `n`. Here `B` bounds both the initial terms and the forcing
+term. This gives a majorant for coefficients defined by linear recurrences. -/
+theorem le_mul_choose_of_natCast_mul_le_sum_range
+    {a : ℕ → ℝ} {D B : ℝ} {m N : ℕ}
+    (ha : ∀ n, 0 ≤ a n) (hN : 1 ≤ N) (hD : D ≤ m)
+    (hB : ∀ n < N, a n ≤ B)
+    (hrec : ∀ n, N ≤ n → (n : ℝ) * a n ≤ D * ∑ k ∈ range n, a k + B)
+    (n : ℕ) : a n ≤ B * ((n + m).choose m : ℝ) := by
+  have hB0 : 0 ≤ B := (ha 0).trans (hB 0 (by omega))
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    rcases lt_or_ge n N with hn | hn
+    · exact (hB n hn).trans
+        (le_mul_of_one_le_right hB0 (by exact_mod_cast Nat.choose_pos (by omega)))
+    obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+    have hs : ∑ k ∈ range (n + 1), a k ≤
+        B * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ) := by
+      rw [mul_sum]
+      exact sum_le_sum fun k hk ↦ ih k (mem_range.mp hk)
+    have hc : (1 : ℝ) + m * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ) ≤
+        (n + 1) * ((n + 1 + m).choose m : ℝ) := by
+      exact_mod_cast Nat.one_add_mul_sum_range_add_choose_le n m
+    have hkey : (n + 1 : ℝ) * a (n + 1) ≤
+        (n + 1) * (B * ((n + 1 + m).choose m : ℝ)) := by
+      calc
+        (n + 1 : ℝ) * a (n + 1) ≤ D * ∑ k ∈ range (n + 1), a k + B := by
+          simpa only [Nat.cast_add, Nat.cast_one] using hrec (n + 1) hn
+        _ ≤ m * ∑ k ∈ range (n + 1), a k + B := by
+          gcongr
+          exact sum_nonneg fun k _ ↦ ha k
+        _ ≤ m * (B * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ)) + B := by gcongr
+        _ = B * (1 + m * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ)) := by ring
+        _ ≤ B * ((n + 1) * ((n + 1 + m).choose m : ℝ)) := by gcongr
+        _ = _ := by ring
+    exact le_of_mul_le_mul_left hkey (by positivity)
+
+end TauCeti

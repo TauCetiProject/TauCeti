@@ -153,8 +153,7 @@ theorem coe_muInvariant [Module.Finite O⟦X⟧ M] :
 in its characteristic divisor. -/
 theorem muInvariant_eq_charDivisor (hM : Module.IsTorsion O⟦X⟧ M) :
     muInvariant O M = charDivisor O⟦X⟧ M (verticalPrime O) := by
-  rw [muInvariant_def, (LinearEquiv.ofTop _
-    (eq_top_iff.mpr fun x _ ↦ (mem_torsion_iff x).mpr (@hM x))).charDivisor_eq]
+  rw [muInvariant_def, hM.charDivisor_torsion_eq]
 
 /-- The `μ`-invariant of `M` is that of its torsion submodule. -/
 @[simp]

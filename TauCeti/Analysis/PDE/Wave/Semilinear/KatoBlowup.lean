@@ -20,25 +20,22 @@ import TauCeti.Analysis.ODE.KatoInequality
 import TauCeti.MeasureTheory.Integral.Average.Rpow.ClosedBall
 
 /-!
-# Kato's blow-up theorem for `waveOp u ≥ A |u|^q` (strict range)
+# Kato's blow-up theorem for `waveOp u ≥ A |u|^q`
 
 On a finite-dimensional real inner product space `E` of dimension `d`, let `u : ℝ → E → ℝ` be
 jointly `C²` on `U × E` for an open set `U ⊇ [0, ∞)` and satisfy `A |u|^q ≤ waveOp u` (with
 `A > 0` and `q > 1`) for all `t > 0`, vanishing outside the cone `{‖x‖ ≤ R + t}` for `t ≥ 0`. If
-`∫ timeDeriv u 0 x dx > 0` and `(d - 1)(q - 1) < 2`, no such global solution exists. In one space
-dimension the condition holds for every `q > 1`. The equality case `waveOp u = |u|^q` follows by
-taking `A = 1`.
-
-This module formalizes the strict (non-endpoint) range `(d - 1)(q - 1) < 2`; the critical
-endpoint `q = (d + 1)/(d - 1)` included in Kato's Theorem and Lemma 2 is not covered here.
+`∫ timeDeriv u 0 x dx > 0` and `(d - 1)(q - 1) ≤ 2`, no such global solution exists. For `d ≥ 2`
+the condition on `q` is `q ≤ (d + 1)/(d - 1)`, with Kato's critical endpoint included; in one space
+dimension it holds for every `q > 1`. The equality case `waveOp u = |u|^q` follows by taking
+`A = 1`.
 
 ## Main statements
 
-* `TauCeti.not_forall_mul_abs_rpow_le_waveOp`: the strict-range case `(d - 1)(q - 1) < 2` of
-  Kato's blow-up theorem for `A * |u|^q ≤ waveOp u` (`A > 0`), for any additive Haar measure on
-  `E`.
-* `TauCeti.not_forall_waveOp_eq_abs_rpow`: the equality case `waveOp u = |u|^q` in the strict
-  range `(d - 1)(q - 1) < 2`.
+* `TauCeti.not_forall_mul_abs_rpow_le_waveOp`: Kato's blow-up theorem for
+  `A * |u|^q ≤ waveOp u` (`A > 0`) when `(d - 1)(q - 1) ≤ 2`, for any additive Haar measure on `E`.
+* `TauCeti.not_forall_waveOp_eq_abs_rpow`: the equality case `waveOp u = |u|^q` when
+  `(d - 1)(q - 1) ≤ 2`.
 * `TauCeti.not_forall_mul_abs_rpow_le_waveOp_of_finrank_eq_one`: in one space dimension every
   `q > 1` is allowed for `A * |u|^q ≤ waveOp u`.
 * `TauCeti.not_forall_waveOp_eq_abs_rpow_of_finrank_eq_one`: the equality case in one space
@@ -53,7 +50,7 @@ integrating `A |u|^q ≤ waveOp u` yields `A ∫ |u|^q ≤ Q`, so `Q ≥ 0`, `P 
 at least linearly (`TauCeti.add_mul_sub_le_of_hasDerivAt_of_hasDerivAt_nonneg`). Jensen's inequality
 on the closed ball of radius `R + t` (`TauCeti.mul_norm_integral_rpow_le_integral_norm_rpow`) gives
 `Q(t) ≥ C (R + t)^(-d(q - 1)) F(t)^q` with `C = A * μ.real (ball 0 1) ^ (1 - q)`. The exponent
-`k = d(q - 1)` lies below `q + 1` exactly when `(d - 1)(q - 1) < 2`, contradicting Kato's
+`k = d(q - 1)` is at most `q + 1` exactly when `(d - 1)(q - 1) ≤ 2`, contradicting Kato's
 ordinary differential inequality (`TauCeti.not_forall_mul_rpow_le_of_linear_growth`).
 
 ## Provenance
@@ -70,9 +67,8 @@ and the radius `R` may have any sign.
 ## References
 
 * T. Kato, *Blow-up of solutions of some nonlinear hyperbolic equations*, Comm. Pure Appl. Math.
-  33 (1980), 501–505, the non-endpoint case (`(d - 1)(q - 1) < 2`, `k < q + 1`) of the Theorem,
-  p. 502, and Lemma 2, pp. 504–505; the critical endpoint `q = (d + 1)/(d - 1)` is not covered
-  here.
+  33 (1980), 501–505, the case `∫ timeDeriv u 0 x dx > 0` of the Theorem, p. 502, and Lemma 2,
+  pp. 504–505.
 * L. C. Evans, *Partial Differential Equations*, 2nd ed., Graduate Studies in Mathematics 19,
   AMS, 2010, §12.5.2, Theorem 2 and its proof.
 -/
@@ -134,11 +130,15 @@ private theorem mul_integral_abs_rpow_le {u : ℝ → E → ℝ} {U : Set ℝ} (
           simp only [timeDeriv_def]
           linarith
 
-/-- The non-endpoint case of Kato's blow-up theorem for a positive radius. -/
-private theorem not_forall_mul_abs_rpow_le_waveOp_of_pos {u : ℝ → E → ℝ} {U : Set ℝ}
-    (hU : IsOpen U) (hU0 : Ici 0 ⊆ U) (hu : ContDiffOn ℝ 2 (uncurry u) (U ×ˢ univ))
-    {A q R : ℝ} (hA : 0 < A) (hR : 0 < R) (hq : 1 < q)
-    (hcrit : ((finrank ℝ E : ℝ) - 1) * (q - 1) < 2)
+/-- **Kato's blow-up theorem (inequality form).** On a finite-dimensional real inner product space
+`E` of dimension `d`, let `A > 0` and `q > 1` with `(d - 1)(q - 1) ≤ 2`. A function
+`u : ℝ → E → ℝ` jointly `C²` on `U ×ˢ univ` for an open set `U ⊇ [0, ∞)` that vanishes outside the
+forward cone `{‖x‖ ≤ R + t}` for `t ≥ 0` and has `∫ timeDeriv u 0 x dx > 0` cannot satisfy
+`A * |u t x| ^ q ≤ waveOp u t x` at all positive times. The integral is against any additive Haar
+measure on `E`. For `d ≥ 2` the condition on `q` is `q ≤ (d + 1)/(d - 1)`. -/
+theorem not_forall_mul_abs_rpow_le_waveOp {u : ℝ → E → ℝ} {U : Set ℝ} (hU : IsOpen U)
+    (hU0 : Ici 0 ⊆ U) (hu : ContDiffOn ℝ 2 (uncurry u) (U ×ˢ univ))
+    {A q R : ℝ} (hA : 0 < A) (hq : 1 < q) (hcrit : ((finrank ℝ E : ℝ) - 1) * (q - 1) ≤ 2)
     (hs : ∀ t, 0 ≤ t → ∀ x, R + t < ‖x‖ → u t x = 0)
     (hg : 0 < ∫ x, timeDeriv u 0 x ∂μ) :
     ¬ ∀ t, 0 < t → ∀ x, A * |u t x| ^ q ≤ waveOp u t x := by
@@ -168,10 +168,12 @@ private theorem not_forall_mul_abs_rpow_le_waveOp_of_pos {u : ℝ → E → ℝ}
       (continuousOn_integral_of_cone_support (hu₁.continuousOn.mono hsub) hs₁)
       (fun s hs' ↦ hF s hs'.1) (fun s hs' ↦ hP s hs'.1) (fun s hs' ↦ hQ s hs'.1)
   have hH : 0 < P 0 := by simpa only [P, timeDeriv_def] using hg
-  let a : ℝ := max 1 (R + 2 * |F 0| / P 0)
-  have ha₀ : 0 < a := zero_lt_one.trans_le (le_max_left _ _)
+  obtain ⟨a, ha₀, haR, ha⟩ : ∃ a : ℝ, 0 < a ∧ 0 < R + a ∧ R + 2 * |F 0| / P 0 ≤ a :=
+    ⟨max (max 1 (1 - R)) (R + 2 * |F 0| / P 0), by positivity, by
+      linarith [le_max_left (max 1 (1 - R)) (R + 2 * |F 0| / P 0), le_max_right 1 (1 - R)],
+      le_max_right _ _⟩
   have hlin (t : ℝ) (ht : a ≤ t) : P 0 / 2 * (R + t) ≤ F t := by
-    have hta : R + 2 * |F 0| / P 0 ≤ t := (le_max_right _ _).trans ht
+    have hta : R + 2 * |F 0| / P 0 ≤ t := ha.trans ht
     have h2 : P 0 * (2 * |F 0| / P 0) = 2 * |F 0| := by field_simp
     nlinarith [mul_le_mul_of_nonneg_left hta hH.le, neg_abs_le (F 0), hFlin t (by linarith)]
   have hC : 0 < A * μ.real (ball (0 : E) 1) ^ (1 - q) :=
@@ -191,32 +193,15 @@ private theorem not_forall_mul_abs_rpow_le_waveOp_of_pos {u : ℝ → E → ℝ}
   rw [abs_of_pos hFt] at hj
   simpa only [mul_assoc] using (mul_le_mul_of_nonneg_left hj hA.le).trans (hQ_ge t ht₀)
 
-/-- **Kato's blow-up theorem (strict range `(d - 1)(q - 1) < 2`, inequality form).** On a
-finite-dimensional real inner product space `E` of dimension `d`, let `A > 0` and `q > 1` with
-`(d - 1)(q - 1) < 2`. A function `u : ℝ → E → ℝ` jointly `C²` on `U ×ˢ univ` for an open set
-`U ⊇ [0, ∞)` that vanishes outside the forward cone `{‖x‖ ≤ R + t}` for `t ≥ 0` and has
-`∫ timeDeriv u 0 x dx > 0` cannot satisfy `A * |u t x| ^ q ≤ waveOp u t x` at all positive times.
-The integral is against any additive Haar measure on `E`. This covers the non-endpoint case of
-Kato's Theorem; the critical endpoint `q = (d + 1)/(d - 1)` is not covered here. -/
-theorem not_forall_mul_abs_rpow_le_waveOp {u : ℝ → E → ℝ} {U : Set ℝ} (hU : IsOpen U)
-    (hU0 : Ici 0 ⊆ U) (hu : ContDiffOn ℝ 2 (uncurry u) (U ×ˢ univ))
-    {A q R : ℝ} (hA : 0 < A) (hq : 1 < q) (hcrit : ((finrank ℝ E : ℝ) - 1) * (q - 1) < 2)
-    (hs : ∀ t, 0 ≤ t → ∀ x, R + t < ‖x‖ → u t x = 0)
-    (hg : 0 < ∫ x, timeDeriv u 0 x ∂μ) :
-    ¬ ∀ t, 0 < t → ∀ x, A * |u t x| ^ q ≤ waveOp u t x :=
-  not_forall_mul_abs_rpow_le_waveOp_of_pos hU hU0 hu hA (lt_max_of_lt_right one_pos) hq hcrit
-    (fun t ht x hx ↦ hs t ht x (by linarith [le_max_left R 1])) hg
-
-/-- **Kato's blow-up theorem (strict range `(d - 1)(q - 1) < 2`).** On a finite-dimensional real
-inner product space `E` of dimension `d`, let `q > 1` with `(d - 1)(q - 1) < 2`. A function
+/-- **Kato's blow-up theorem.** On a finite-dimensional real inner product space `E` of dimension
+`d`, let `q > 1` with `(d - 1)(q - 1) ≤ 2`. A function
 `u : ℝ → E → ℝ` jointly `C²` on `U ×ˢ univ` for an open set `U ⊇ [0, ∞)` that vanishes outside the
 forward cone `{‖x‖ ≤ R + t}` for `t ≥ 0` and has `∫ timeDeriv u 0 x dx > 0` does not solve
 `waveOp u = |u|^q` at all positive times. The integral is against any additive Haar measure on `E`.
-This covers the non-endpoint case of Kato's Theorem; the critical endpoint `q = (d + 1)/(d - 1)` is
-not covered here. -/
+For `d ≥ 2` the condition on `q` is `q ≤ (d + 1)/(d - 1)`. -/
 theorem not_forall_waveOp_eq_abs_rpow {u : ℝ → E → ℝ} {U : Set ℝ} (hU : IsOpen U)
     (hU0 : Ici 0 ⊆ U) (hu : ContDiffOn ℝ 2 (uncurry u) (U ×ˢ univ)) {q R : ℝ}
-    (hq : 1 < q) (hcrit : ((finrank ℝ E : ℝ) - 1) * (q - 1) < 2)
+    (hq : 1 < q) (hcrit : ((finrank ℝ E : ℝ) - 1) * (q - 1) ≤ 2)
     (hs : ∀ t, 0 ≤ t → ∀ x, R + t < ‖x‖ → u t x = 0)
     (hg : 0 < ∫ x, timeDeriv u 0 x ∂μ) :
     ¬ ∀ t, 0 < t → ∀ x, waveOp u t x = |u t x| ^ q :=

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 public import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder.FrameSpace
 import TauCeti.Topology.FiberBundle.Separation
 
@@ -24,7 +25,10 @@ This file gives the basic consequences of the definition: the asymptotic frames 
 the map `u` is continuous on `S` and converges to the asymptotic loops. Such a frame gives a lift of
 `u` to the space of symplectic frames `TauCeti.SmoothTwoForm.SymplecticFrameSpace` whose loops along
 the ends converge to the loops of asymptotic frames
-(`TauCeti.Floer.IsPairOfPantsFrame.exists_symplecticFrameSpace_lift`).
+(`TauCeti.Floer.IsPairOfPantsFrame.exists_symplecticFrameSpace_lift`). The file also defines complex
+frames along a pair of pants (`TauCeti.Floer.IsComplexPairOfPantsFrame`), `C¹` frames carrying the
+complex structure of the model to almost complex structures on `M`, in which the linearized Floer
+operator is a real Cauchy–Riemann operator.
 
 ## Main definitions and results
 
@@ -32,8 +36,12 @@ the ends converge to the loops of asymptotic frames
   frames.
 * `TauCeti.Floer.IsPairOfPantsFrame.totalSpaceMk_apply_zero_eq_apply_one`,
   `TauCeti.Floer.IsPairOfPantsFrame.apply_zero_eq_apply_one`: the asymptotic frames are periodic.
+* `TauCeti.Floer.IsPairOfPantsFrame.tendsto_positiveEndChart`: the convergence of such a frame to
+  its asymptotic frames, read in the positive end charts.
 * `TauCeti.Floer.IsPairOfPantsFrame.exists_symplecticFrameSpace_lift`: such a frame as a lift to the
   space of symplectic frames.
+* `TauCeti.Floer.IsComplexPairOfPantsFrame`: frames along a pair of pants which are `C¹` and carry
+  the complex structure of the model to given almost complex structures.
 -/
 
 public section
@@ -140,7 +148,61 @@ theorem tendsto_map_output (hF : IsPairOfPantsFrame σ ω₀ u γ F ρ) (t : �
   ((FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).tendsto _).comp
     (hF.tendsto_output t 0)
 
+/-- **The asymptotic frames in the positive end charts.** In the positive end chart `φ'_q` of any
+end, input or output, a frame along a pair of pants converges to the asymptotic frame `ρ_q(t)` as
+`s → ∞` and the angle tends to `±t`. -/
+theorem tendsto_positiveEndChart (hF : IsPairOfPantsFrame σ ω₀ u γ F ρ)
+    (q : Puncture) (t : 𝕀) (v : W) :
+    Tendsto (fun z ↦ (⟨u (positiveEndChart q z), F (positiveEndChart q z) v⟩ : TangentBundle I M))
+      (atTop ×ˢ 𝓝 (q.endSign * t)) (𝓝 ⟨γ q t, ρ q t v⟩) := by
+  rcases eq_or_ne q .inf with rfl | hq
+  · -- The positive end chart of the output is the end chart at the reflected point.
+    have h : Tendsto (fun z : ℝ × ℝ ↦ (-z.1, -z.2)) (atTop ×ˢ 𝓝 (Puncture.inf.endSign * (t : ℝ)))
+        (atBot ×ˢ 𝓝 (t : ℝ)) :=
+      tendsto_neg_atTop_atBot.prodMap ((continuous_neg.tendsto' _ _ (by simp)))
+    refine ((hF.tendsto_output t v).comp h).congr fun z ↦ ?_
+    exact congrArg (fun w ↦ (⟨u w, F w v⟩ : TangentBundle I M))
+      (positiveEndChart_inf z.1 z.2).symm
+  · have h := Puncture.endSign_eq_one hq
+    rw [positiveEndChart_of_endSign_eq_one h, h, one_mul]
+    exact hF.tendsto_input q hq t v
+
 end IsPairOfPantsFrame
+
+/-! ### Complex frames along a pair of pants -/
+
+section Complex
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+/-- A **complex frame along a pair of pants.** For a map `u` of the pair of pants `S` into `M` and
+almost complex structures `J z` on `M` parametrized by the points `z` of `S`, a family `Φ z` of
+linear isomorphisms from a complex vector space `F` onto the tangent spaces `T_{u z} M` which is
+`C¹` on `S` as a family of maps into the tangent bundle and carries `i` to `J`. -/
+structure IsComplexPairOfPantsFrame (J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x))
+    (u : ℝ × ℝ → M) (Φ : ∀ z, F →L[ℝ] TangentSpace I (u z)) : Prop where
+  /-- The frame is `C¹` on the pair of pants. -/
+  contMDiffAt : ∀ v, ∀ z ∈ thricePuncturedSphereReal, ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I.tangent 1
+    (fun w ↦ (⟨u w, Φ w v⟩ : TangentBundle I M)) z
+  /-- The frame consists of isomorphisms. -/
+  isInvertible : ∀ z ∈ thricePuncturedSphereReal, (Φ z).IsInvertible
+  /-- The frame carries `i` to `J`. -/
+  apply_I_smul : ∀ z ∈ thricePuncturedSphereReal, ∀ v, J z (u z) (Φ z v) = Φ z (Complex.I • v)
+
+namespace IsComplexPairOfPantsFrame
+
+variable {J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)}
+  {Φ : ∀ z, F →L[ℝ] TangentSpace I (u z)}
+
+/-- A map of the pair of pants which carries a complex frame is `C¹`. -/
+theorem contMDiffAt_map (hΦ : IsComplexPairOfPantsFrame J u Φ) {z : ℝ × ℝ}
+    (hz : z ∈ thricePuncturedSphereReal) : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 u z :=
+  (Bundle.contMDiff_proj (TangentSpace I : M → Type _)).contMDiffAt.comp z
+    (hΦ.contMDiffAt 0 z hz)
+
+end IsComplexPairOfPantsFrame
+
+end Complex
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ W] [T2Space M] [SigmaCompactSpace M]
 

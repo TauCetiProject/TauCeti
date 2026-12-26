@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Tight
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Process.Stopping
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 public import TauCeti.Topology.Order.Cadlag.Modulus
+import TauCeti.MeasureTheory.Measure.Prokhorov
 import TauCeti.Probability.Process.Aldous
+import TauCeti.Probability.Process.SkorokhodSpace.AsymptoticEquicontinuity
+import TauCeti.Probability.Process.SkorokhodSpace.FiniteDimensional
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 import TauCeti.Probability.Process.SkorokhodSpace.Modulus
 import TauCeti.Probability.Process.SkorokhodSpace.Tight
@@ -29,13 +32,23 @@ by itself. If moreover `E` is complete and the laws of `X n t` are tight for eac
 of times, then the laws of the `X n` are tight: this is Aldous's criterion,
 `TauCeti.Cadlag.isTightMeasureSet_of_aldous`.
 
-The filtrations need not be complete or right-continuous, and the state space is a second-countable
-pseudometric space. Completeness is used only to deduce tightness from tightness at the times of a
-dense set.
+If the finite-dimensional laws of the `X n` at a dense set of times converge to those of a random
+càdlàg path `Z`, then Aldous's condition gives `X n → Z` in law for the J1 topology
+(`TauCeti.Cadlag.tendstoInDistribution_of_aldous`). When `Z` has almost surely continuous paths, the
+condition is also necessary, so that convergence in law is equivalent to convergence of the
+finite-dimensional laws together with Aldous's condition
+(`TauCeti.Cadlag.tendstoInDistribution_iff_aldous`). For limits with jumps it is not necessary
+in general.
+
+The filtrations need not be complete or right-continuous. For the control of the modulus the state
+space is a second-countable pseudometric space. Completeness is used to deduce tightness, and hence
+convergence in law, from the laws at the times of a dense set; for convergence in law the state
+space is moreover a metric space.
 
 ## References
 
-* D. Aldous, *Stopping times and tightness*, Ann. Probab. 6 (1978), 335–340, Theorem 1.
+* D. Aldous, *Stopping times and tightness*, Ann. Probab. 6 (1978), 335–340, Theorem 1
+  and Corollary 1, p. 336.
 * P. Billingsley, *Convergence of Probability Measures*, second edition, Wiley, 1999, Theorem 16.10
   and the sequential form (16.32).
 * S. N. Ethier and T. G. Kurtz, *Markov Processes: Characterization and Convergence*, Wiley, 1986,
@@ -112,5 +125,74 @@ theorem isTightMeasureSet_of_aldous [CompleteSpace E]
       using heval t ht
   · simpa only [forall_mem_range] using
       exists_forall_map_le_cadlagModulus_le_of_forall_tendstoInProbability hX h hT hε hη
+
+section ConvergenceInLaw
+
+variable {E : Type*} [MetricSpace E] [SecondCountableTopology E] [CompleteSpace E]
+  [MeasurableSpace E] [BorelSpace E] {Ω : ℕ → Type*} {m : ∀ n, MeasurableSpace (Ω n)}
+  {μ : ∀ n, Measure (Ω n)} [∀ n, IsProbabilityMeasure (μ n)] {F : ∀ n, Filtration ℝ≥0 (m n)}
+  {X : ∀ n, Ω n → Cadlag E} {Ω' : Type*} {m' : MeasurableSpace Ω'} {μ' : Measure Ω'}
+  [IsProbabilityMeasure μ'] {Z : Ω' → Cadlag E}
+
+/-- **Convergence in law from Aldous's condition.** Let `E` be a complete separable metric space,
+let `X n` be random càdlàg paths in `E` adapted to filtrations `F n`, and let `Z` be any random
+càdlàg path. Suppose that
+
+* the finite-dimensional laws of the `X n` at the times of a dense set `D` converge to those of `Z`;
+  and
+* for all `F n`-stopping times `τ n` with a common bound and all constants `δ n → 0`, the increments
+  of `X n` over `[τ n, τ n + δ n]` tend to `0` in probability.
+
+Then `X n → Z` in distribution for the J1 topology. The first condition contains the almost
+everywhere measurability of `Z`. -/
+theorem tendstoInDistribution_of_aldous (hX : ∀ n, Adapted (F n) fun t ω ↦ X n ω t)
+    {D : Set ℝ≥0} (hD : Dense D)
+    (hfdd : ∀ J : Finset ℝ≥0, ↑J ⊆ D →
+      TendstoInDistribution (fun n ω (t : J) ↦ X n ω t) atTop (fun ω (t : J) ↦ Z ω t) μ μ')
+    (h : ∀ (N : ℝ≥0) (τ : ∀ n, Ω n → ℝ≥0) (δ : ℕ → ℝ≥0),
+      (∀ n, IsStoppingTime (F n) (fun ω ↦ (τ n ω : WithTop ℝ≥0))) → (∀ n ω, τ n ω ≤ N) →
+        Tendsto δ atTop (𝓝 0) →
+          TendstoInProbability μ (fun n ω ↦ dist (X n ω (τ n ω + δ n)) (X n ω (τ n ω))) atTop 0) :
+    TendstoInDistribution X atTop Z μ μ' := by
+  refine tendstoInDistribution_of_isTight
+    (isTightMeasureSet_of_aldous hX hD (fun t ht ↦ ?_) h) hD hfdd
+  -- The laws of the values at a time `t ∈ D` converge, hence are tight.
+  have hlim := (hfdd {t} (by simpa using ht)).continuous_comp
+    (g := fun x : ({t} : Finset ℝ≥0) → E ↦ x ⟨t, Finset.mem_singleton_self t⟩) (continuous_apply _)
+  have htight := isTightMeasureSet_range_of_tendsto hlim.tendsto
+  simpa only [Measure.coe_toProbabilityMeasure, Function.comp_def] using htight
+
+/-- **Aldous's criterion for a continuous limit** (Aldous, Corollary 1). Let `E` be a complete
+separable metric space, let `X n` be random càdlàg paths in `E` adapted to filtrations `F n`, and
+let `Z` be a random càdlàg path with almost surely continuous paths. For any dense set `D` of times,
+`X n → Z` in distribution for the J1 topology if and only if
+
+* the finite-dimensional laws of the `X n` at the times of `D` converge to those of `Z`; and
+* for all `F n`-stopping times `τ n` with a common bound and all constants `δ n → 0`, the increments
+  of `X n` over `[τ n, τ n + δ n]` tend to `0` in probability.
+
+The two conditions are sufficient for any limit (`tendstoInDistribution_of_aldous`). Without
+continuity of the limit the second one is not necessary: a constant sequence converges, and the
+deterministic path `1_{[1/2, ∞)}` does not satisfy it. -/
+theorem tendstoInDistribution_iff_aldous (hX : ∀ n, Adapted (F n) fun t ω ↦ X n ω t)
+    (hZc : ∀ᵐ ω ∂μ', Continuous (Z ω)) {D : Set ℝ≥0} (hD : Dense D) :
+    TendstoInDistribution X atTop Z μ μ' ↔
+      (∀ J : Finset ℝ≥0, ↑J ⊆ D →
+        TendstoInDistribution (fun n ω (t : J) ↦ X n ω t) atTop (fun ω (t : J) ↦ Z ω t) μ μ') ∧
+      ∀ (N : ℝ≥0) (τ : ∀ n, Ω n → ℝ≥0) (δ : ℕ → ℝ≥0),
+        (∀ n, IsStoppingTime (F n) (fun ω ↦ (τ n ω : WithTop ℝ≥0))) → (∀ n ω, τ n ω ≤ N) →
+          Tendsto δ atTop (𝓝 0) → TendstoInProbability μ
+            (fun n ω ↦ dist (X n ω (τ n ω + δ n)) (X n ω (τ n ω))) atTop 0 := by
+  refine ⟨fun h ↦ ⟨fun J _ ↦ h.cadlag_eval fun t _ ↦ hZc.mono fun _ hω ↦ hω.continuousAt,
+    fun N τ δ _ hτ hδ ↦ ?_⟩, fun h ↦ tendstoInDistribution_of_aldous hX hD h.1 h.2⟩
+  obtain ⟨M, hM⟩ := hδ.bddAbove_range
+  refine h.tendstoInProbability_dist_cadlag_apply hZc (T := N + M)
+    (fun n ω ↦ add_le_add (hτ n ω) (hM (mem_range_self n)))
+    (fun n ω ↦ (hτ n ω).trans le_self_add) ?_
+  -- The lengths `δ n` of the time intervals are deterministic.
+  simpa [NNReal.dist_eq] using TendstoInProbability.of_tendsto_center (P := μ)
+    (X := fun n _ ↦ (δ n : ℝ)) (NNReal.tendsto_coe.2 hδ) fun ε hε ↦ by simp [not_le.2 hε]
+
+end ConvergenceInLaw
 
 end TauCeti.Cadlag

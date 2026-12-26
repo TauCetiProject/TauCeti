@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Germ
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocallyFree
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.FiniteLocallyFree
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Biprod
@@ -60,6 +62,21 @@ images along morphisms of schemes are the same functors (`Modules.pushforward_of
   `TauCeti.SheafOfModules.pullbackObjUnitIso` applied to `toRingCatSheafHom f`.
 * `AlgebraicGeometry.Scheme.toFormalSchemeModulesEquiv`,
   `AlgebraicGeometry.Scheme.toFormalSchemeCohEquiv`: the comparison with modules on schemes.
+* `TauCeti.FormalScheme.Modules.sectionsFunctor X U`,
+  `TauCeti.FormalScheme.Modules.stalkFunctor X x`: the sections over an open `U` and the stalk at a
+  point `x`, as functors to modules over the commutative rings `Γ(U, 𝒪_X)` and `𝒪_{X,x}`. The germ
+  and restriction maps between them are `SheafOfModules.germ` and `SheafOfModules.res`.
+
+## Main results
+
+* `TauCeti.FormalScheme.Modules.preservesFiniteLimits_pullback_of_flat`: inverse image along a
+  morphism with flat stalk maps preserves finite limits.
+* `TauCeti.FormalScheme.Modules.isFinitePresentation_pullback_obj_of_presentation`: the inverse
+  image of a module with a finite global presentation is coherent.
+* `TauCeti.FormalScheme.Modules.isFiniteLocallyFree_pullback`: the inverse image of a finite locally
+  free module is finite locally free.
+* `TauCeti.FormalScheme.Modules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃`: inverse image
+  preserves short exact sequences whose last term is finite locally free.
 
 ## References
 
@@ -157,6 +174,17 @@ theorem toRingCatSheafHom_hom_app (f : X ⟶ Y) (U : (Opens Y)ᵒᵖ) :
     (toRingCatSheafHom f).hom.app U = (forget₂ CommRingCat RingCat).map (f.hom.c.app U) :=
   (rfl)
 
+/-- The stalk maps of a morphism of formal schemes, viewed as a morphism of ringed spaces through
+`toRingCatSheafHom`, are the stalk maps of the underlying morphism of locally ringed spaces. -/
+@[simp]
+theorem ringStalkMap_toRingCatSheafHom (f : X ⟶ Y) (x : X.carrier) :
+    TauCeti.SheafOfModules.ringStalkMap (toRingCatSheafHom f) x = f.hom.stalkMap x := by
+  refine TopCat.Presheaf.stalk_hom_ext _ fun U hx ↦ ?_
+  ext r
+  rw [CommRingCat.comp_apply, CommRingCat.comp_apply, TauCeti.SheafOfModules.ringStalkMap_germ,
+    toRingCatSheafHom_hom_app]
+  exact (LocallyRingedSpace.stalkMap_germ_apply f.hom U x hx r).symm
+
 /-- The pushforward of presheaves of modules along `𝒪_Y → f_* 𝒪_X` has a left adjoint. This is
 Mathlib's instance for pushforwards along a morphism `S ⟶ F.op ⋙ R` of presheaves of rings, which
 instance search does not find here because the target of `toRingCatSheafHom f` only unfolds to
@@ -168,7 +196,33 @@ instance isRightAdjoint_presheafPushforward (f : X ⟶ Y) :
 
 namespace Modules
 
-variable {M N : X.Modules}
+variable (X) in
+/-- The sections over an open `U` of a formal scheme `X`, as a functor from `𝒪_X`-modules to
+`Γ(U, 𝒪_X)`-modules. This is `SheafOfModules.openSectionsFunctor` for the structure sheaf. -/
+noncomputable abbrev sectionsFunctor (U : Opens X.toTopCat) :
+    X.Modules ⥤ ModuleCat.{u} (X.presheaf.obj (op U)) :=
+  SheafOfModules.openSectionsFunctor X.sheaf U
+
+variable (X) in
+/-- The stalk at a point `x` of a formal scheme `X`, as a functor from `𝒪_X`-modules to
+`𝒪_{X,x}`-modules. This is `SheafOfModules.stalkFunctor` for the structure sheaf. -/
+noncomputable abbrev stalkFunctor (x : X.toTopCat) :
+    X.Modules ⥤ ModuleCat.{u} (X.presheaf.stalk x) :=
+  SheafOfModules.stalkFunctor X.sheaf x
+
+/-- Taking sections over an open is additive. Instance search does not find this from the general
+statement, as it does not unfold `X.sheaf` to `X.presheaf`. -/
+instance additive_sectionsFunctor (U : Opens X.toTopCat) : (sectionsFunctor X U).Additive :=
+  SheafOfModules.additive_openSectionsFunctor X.sheaf U
+
+/-- Taking sections over an open is left exact. -/
+instance preservesFiniteLimits_sectionsFunctor (U : Opens X.toTopCat) :
+    PreservesFiniteLimits (sectionsFunctor X U) :=
+  SheafOfModules.preservesFiniteLimits_openSectionsFunctor X.sheaf U
+
+/-- Taking stalks at a point is additive. -/
+instance additive_stalkFunctor (x : X.toTopCat) : (stalkFunctor X x).Additive :=
+  SheafOfModules.additive_stalkFunctor X.sheaf x
 
 section Functorial
 
@@ -302,6 +356,35 @@ noncomputable def pullbackObjUnitIso :
 theorem pullbackObjUnitIso_hom :
     (pullbackObjUnitIso f).hom = SheafOfModules.pullbackObjUnitToUnit (toRingCatSheafHom f) :=
   (rfl)
+
+/-- **Flat inverse image is exact.** If the stalk maps `𝒪_{Y,f(x)} → 𝒪_{X,x}` of a morphism of
+formal schemes `f : X ⟶ Y` are flat, then the inverse image of `𝒪_Y`-modules along `f` preserves
+finite limits. It always preserves colimits, being a left adjoint. -/
+theorem preservesFiniteLimits_pullback_of_flat (hf : ∀ x, (f.hom.stalkMap x).hom.Flat) :
+    PreservesFiniteLimits (pullback f) :=
+  TauCeti.SheafOfModules.preservesFiniteLimits_pullback_of_flat _ fun x ↦ by
+    simpa using hf x
+
+/-- The inverse image of an `𝒪_Y`-module with a finite global presentation is coherent: the
+inverse image of the presentation is a finite global presentation. -/
+theorem isFinitePresentation_pullback_obj_of_presentation {M : Y.Modules} (P : M.Presentation)
+    [P.IsFinite] : ((pullback f).obj M).IsFinitePresentation :=
+  (P.map (pullback f) (pullbackObjUnitIso f).symm).isFinitePresentation
+
+/-- The inverse image of a finite locally free module is finite locally free. -/
+theorem isFiniteLocallyFree_pullback {F : Y.Modules}
+    (hF : SheafOfModules.isFiniteLocallyFree Y.ringCatSheaf F) :
+    SheafOfModules.isFiniteLocallyFree X.ringCatSheaf ((pullback f).obj F) :=
+  TauCeti.SheafOfModules.isFiniteLocallyFree_pullback (𝒪X := Y.sheaf) (𝒪Y := X.sheaf)
+    (toRingCatSheafHom f) hF
+
+/-- The inverse image of a short exact sequence of `𝒪_Y`-modules whose last term is finite locally
+free is short exact. No flatness of `f` is needed. -/
+theorem shortExact_map_pullback_of_isFiniteLocallyFree_X₃ {S : ShortComplex Y.Modules}
+    (hS : S.ShortExact) (h : SheafOfModules.isFiniteLocallyFree Y.ringCatSheaf S.X₃) :
+    (S.map (pullback f)).ShortExact :=
+  TauCeti.SheafOfModules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃ (𝒪X := Y.sheaf)
+    (𝒪Y := X.sheaf) (toRingCatSheafHom f) hS h
 
 end Functorial
 

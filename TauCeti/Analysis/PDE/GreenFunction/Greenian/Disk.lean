@@ -92,7 +92,7 @@ private theorem diskCorrector_comm (x y : ℝ²) :
 private theorem harmonicOnNhd_diskCorrector (hx : x ∈ ball c R) :
     HarmonicOnNhd (diskCorrector e c R x) (ball c R) := by
   intro y hy
-  have h := (harmonicAt_planarGreenKernelDisk_sub_newtonianKernel (pos_of_mem_ball hx)
+  have h := (harmonicAt_planarGreenKernelDisk_sub_newtonianKernel
     (norm_map_sub_lt e hx) (norm_map_sub_lt e hy)).neg.sub
     (harmonicAt_const ((2 * Real.pi)⁻¹ * Real.log R))
   convert (harmonicAt_comp_linearIsometryEquiv_right_iff e).2 h using 1
@@ -118,7 +118,6 @@ private theorem fundamentalSolution_sub_eq (hR : R ≠ 0) (hxy : y ≠ x) :
 private theorem tendsto_planarGreenKernelDisk_frontier (hx : x ∈ ball c R) {ξ : ℝ²}
     (hξ : ξ ∈ frontier (ball c R)) :
     Tendsto (fun z ↦ planarGreenKernelDisk (e c) R (e x) (e z)) (𝓝 ξ) (𝓝 0) := by
-  have hR : 0 < R := pos_of_mem_ball hx
   have hξ' : ‖e ξ - e c‖ = R := by
     rw [← map_sub, e.norm_map]
     simpa [dist_eq_norm] using frontier_ball_subset_sphere hξ
@@ -126,7 +125,7 @@ private theorem tendsto_planarGreenKernelDisk_frontier (hx : x ∈ ball c R) {ξ
   have hξx : e ξ ≠ e x := fun h ↦ hx'.ne (h ▸ hξ')
   have hcont := ((differentiableAt_planarGreenKernelDisk hx'.le hξ'.le hξx).continuousAt).comp
     e.continuous.continuousAt
-  simpa [Function.comp_def, planarGreenKernelDisk_eq_zero_of_norm_sub_eq hR hξ'] using
+  simpa [Function.comp_def, planarGreenKernelDisk_eq_zero_of_norm_sub_eq hξ'] using
     hcont.tendsto
 
 private theorem greatestHarmonicMinorant_ball_two_eq (hx : x ∈ ball c R) (hy : y ∈ ball c R) :
@@ -136,7 +135,7 @@ private theorem greatestHarmonicMinorant_ball_two_eq (hx : x ∈ ball c R) (hy :
   exact greatestHarmonicMinorant_eq_of_fundamentalSolution_eq_add
     (K := fun z ↦ planarGreenKernelDisk (e c) R (e x) (e z)) isOpen_ball isBounded_ball hx hy
     (harmonicOnNhd_diskCorrector e hx) (fun z _ hzx ↦ fundamentalSolution_sub_eq e hR.ne' hzx)
-    (fun z hz hzx ↦ (planarGreenKernelDisk_pos hR (norm_map_sub_lt e hx) (norm_map_sub_lt e hz)
+    (fun z hz hzx ↦ (planarGreenKernelDisk_pos (norm_map_sub_lt e hx) (norm_map_sub_lt e hz)
       (e.injective.ne hzx)).le)
     fun ξ hξ ↦ (tendsto_planarGreenKernelDisk_frontier e hx hξ).mono_left nhdsWithin_le_nhds
 

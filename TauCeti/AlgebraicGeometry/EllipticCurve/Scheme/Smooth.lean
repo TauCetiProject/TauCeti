@@ -16,6 +16,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 public import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 public import TauCeti.RingTheory.Smooth.Jacobian
 
+import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.FormallySmooth
 import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.Affine
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Chart
@@ -135,11 +136,9 @@ theorem span_range_mk_pderiv_eq_top [W'.IsElliptic] :
   let π : MvPolynomial (Fin 3) R →+* m.ResidueField :=
     (algebraMap _ m.ResidueField).comp
       (Ideal.Quotient.mk (Ideal.span (Set.range (W'.chartRelation i))))
-  let P : Fin 3 → m.ResidueField := fun k ↦ π (X k)
+  let P : Fin 3 → m.ResidueField := π ∘ X
   have hπ (p : MvPolynomial (Fin 3) R) : π p = eval P (p.map (π.comp C)) := by
-    conv_lhs => rw [← eval₂_eta p, eval₂_comp_left]
-    rw [eval_map]
-    rfl
+    simp only [P, eval_map, RingHom.eval₂_comp_C_comp_X]
   have hrel (k : Fin 2) : π (W'.chartRelation i k) = 0 := by
     have hk : W'.chartRelation i k ∈ Ideal.span (Set.range (W'.chartRelation i)) :=
       Ideal.subset_span ⟨k, rfl⟩

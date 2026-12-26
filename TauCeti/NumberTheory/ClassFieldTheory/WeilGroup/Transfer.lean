@@ -45,6 +45,9 @@ transfer: `1 → W_L → W_K → Gal(L/K) → 1` is exact.
   preimage of `W_K` in `G_L`.
 * `TauCeti.ClassFieldTheory.weilDegree_weilTransfer`,
   `TauCeti.ClassFieldTheory.toAdd_weilDegree_weilTransfer`: `deg_K ∘ weilTransfer = f · deg_L`.
+* `TauCeti.ClassFieldTheory.range_weilDegree_comp_weilTransfer`,
+  `TauCeti.ClassFieldTheory.ker_weilDegree_comp_weilTransfer`: the image and the kernel of
+  `deg_K ∘ weilTransfer`.
 * `TauCeti.ClassFieldTheory.injective_weilTransfer`,
   `TauCeti.ClassFieldTheory.continuous_weilTransfer`: the Weil transfer is a continuous injection.
 * `TauCeti.ClassFieldTheory.range_weilTransfer`,
@@ -131,6 +134,22 @@ theorem weilDegree_weilTransfer (w : WeilGroup L) :
 theorem toAdd_weilDegree_weilTransfer (w : WeilGroup L) :
     (weilDegree K (weilTransfer K L ι w)).toAdd = inertiaDegree K L * (weilDegree L w).toAdd := by
   rw [weilDegree_weilTransfer, toAdd_pow, nsmul_eq_mul]
+
+/-- The degrees in `W_K` of the elements of `W_L` are the `f`-th powers of the degrees of the
+elements of `W_K`, for `f` the residue degree of `L/K`. -/
+theorem range_weilDegree_comp_weilTransfer :
+    ((weilDegree K).comp (weilTransfer K L ι)).range =
+      (weilDegree K ^ inertiaDegree K L).range := by
+  ext n
+  simp only [MonoidHom.mem_range, MonoidHom.comp_apply, weilDegree_weilTransfer, pow_apply]
+  rw [← (surjective_weilDegree L).exists (p := fun m ↦ m ^ inertiaDegree K L = n),
+    ← (surjective_weilDegree K).exists (p := fun m ↦ m ^ inertiaDegree K L = n)]
+
+/-- An element of `W_L` has degree `0` in `W_K` exactly when it has degree `0` in `W_L`. -/
+theorem ker_weilDegree_comp_weilTransfer :
+    ((weilDegree K).comp (weilTransfer K L ι)).ker = (weilDegree L).ker := by
+  ext w
+  simp [(inertiaDegree_pos (K := K) (L := L)).ne']
 
 variable [FiniteDimensional K L] in
 /-- An element of inertia of `L` maps to inertia of `K` under the Weil transfer. -/

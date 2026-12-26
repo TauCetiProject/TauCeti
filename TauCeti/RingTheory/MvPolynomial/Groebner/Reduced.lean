@@ -73,6 +73,10 @@ structure IsReducedGroebnerBasis (m : MonomialOrder σ) (G : Set (MvPolynomial �
   /-- No term of a basis element is divisible by another basis element's leading monomial. -/
   not_degree_le : ∀ g ∈ G, ∀ c ∈ g.support, ∀ h ∈ G, h ≠ g → ¬ m.degree h ≤ c
 
+/-- A commutative semiring over which a reduced monic Gröbner basis has an element is nontrivial. -/
+theorem IsReducedGroebnerBasis.nontrivial (hG : m.IsReducedGroebnerBasis G I) {g} (hg : g ∈ G) :
+    Nontrivial R := nontrivial_of_ne _ _ (m.leadingCoeff_ne_zero_iff.2 (hG.ne_zero g hg))
+
 /-- In a reduced basis, divisibility between leading monomials forces the basis elements
 to be equal. In particular the leading exponents are pairwise incomparable. -/
 theorem IsReducedGroebnerBasis.eq_of_degree_le (hG : m.IsReducedGroebnerBasis G I)

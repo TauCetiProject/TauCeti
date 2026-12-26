@@ -46,7 +46,9 @@ the finite `ℓᵖ` sum and the `Lᵖ` seminorm, including infinite values. Its 
 `MeasureTheory.eLpNorm_count_eLpNorm_mul_norm_eval_piLp` applies a scalar weight to the coordinate
 norms before taking the seminorms.
 The counting-measure seminorm of a finite family is its `PiLp` norm
-(`MeasureTheory.eLpNorm_count_eq_enorm_toLp`); for a sigma-indexed family, the `ℓᵖ` norm of
+(`MeasureTheory.eLpNorm_count_eq_enorm_toLp`). For a finite measure `μ`, it is the `PiLp` norm
+of the family rescaled by coefficients of norm `μ {i} ^ (1 / p)`, vanishing on null atoms
+(`MeasureTheory.eLpNorm_eq_enorm_toLp_smul`); for a sigma-indexed family, the `ℓᵖ` norm of
 its row norms is its `ℓᵖ` norm over all entries
 (`MeasureTheory.eLpNorm_count_enorm_toLp_sigma`). The counting-measure seminorm does not
 increase as the exponent increases, including `∞`
@@ -282,6 +284,46 @@ theorem eLpNorm_count_enorm_toLp_sigma {ι E : Type*} {κ : ι → Type*} [Finty
     _ = _ := by
       simpa only [LinearIsometryEquiv.piLpCurry_apply, WithLp.ofLp_toLp, Sigma.curry.eq_unfold]
         using (LinearIsometryEquiv.piLpCurry ℤ p (fun _ _ ↦ E)).eNorm_map (WithLp.toLp p x)
+
+/-- For a finite measure with measurable singletons on a finite type, the seminorm of a finite
+family is the finite-product norm of the family rescaled by coefficients `c i` of norm
+`μ {i} ^ (1 / p)`, and zero on null atoms. -/
+theorem eLpNorm_eq_enorm_toLp_smul {ι 𝕜 E : Type*} [Fintype ι] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure ι} [IsFiniteMeasure μ] {c : ι → 𝕜}
+    (hc : ∀ i, ‖c i‖ = if μ {i} = 0 then 0 else μ.real {i} ^ p.toReal⁻¹) (f : ι → E) :
+    eLpNorm f p μ = ‖WithLp.toLp p fun i ↦ c i • f i‖ₑ := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  have hc' (i : ι) : ‖c i‖ₑ = if μ {i} = 0 then 0 else μ {i} ^ p.toReal⁻¹ := by
+    rw [← ofReal_norm, hc i]
+    split_ifs
+    · simp
+    · rw [← ENNReal.ofReal_rpow_of_nonneg measureReal_nonneg (inv_nonneg.2 ENNReal.toReal_nonneg),
+        ofReal_measureReal]
+  rw [← eLpNorm_count_eq_enorm_toLp]
+  rcases eq_or_ne p ∞ with rfl | hp
+  · simp only [ENNReal.toReal_top, _root_.inv_zero, ENNReal.rpow_zero] at hc'
+    rw [eLpNorm_exponent_top .of_discrete, eLpNorm_exponent_top .of_discrete,
+      eLpNormEssSup_eq_iSup (fun i ↦ by simp) (fun i ↦ c i • f i)]
+    refine le_antisymm (eLpNormEssSup_le_of_ae_eNorm_bound (ae_iff_of_countable.2 fun i hi ↦ ?_))
+      (iSup_le fun i ↦ ?_)
+    · refine le_iSup_of_le i ?_
+      simp [eNorm_smul, hc', hi]
+    · rw [eNorm_smul, hc']
+      split_ifs with hi
+      · simp
+      · rw [one_mul]
+        exact ae_iff_of_countable.1 (eNorm_ae_le_eLpNormEssSup f μ) i hi
+  · have hr : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp .of_discrete,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp .of_discrete, lintegral_fintype,
+      lintegral_fintype]
+    congr 1
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [eNorm_smul, ENNReal.mul_rpow_of_nonneg _ _ hr.le, hc', Measure.count_singleton, mul_one]
+    split_ifs with hi
+    · rw [hi, mul_zero, ENNReal.zero_rpow_of_pos hr, zero_mul]
+    · rw [← ENNReal.rpow_mul, inv_mul_cancel₀ hr.ne', ENNReal.rpow_one, mul_comm]
 
 /-- On a finite index type, the counting-measure seminorm does not increase when the
 exponent increases. The comparison includes the essential-supremum endpoint. -/

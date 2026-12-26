@@ -199,6 +199,12 @@ theorem finite_setOf_nthDebut_le (hE : {s | (s, ω) ∈ E}.IsWF)
   obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 (hne hn)
   exact ⟨s, ⟨mem_of_nthDebut_eq hE hs.symm, WithTop.coe_le_coe.1 (hs.trans_le hn)⟩, hs⟩
 
+/-- If the section of `E` over `ω` has finitely many points up to any time, then only finitely many
+successive debuts of `E` occur up to any time. -/
+theorem finite_setOf_nthDebut_le_of_forall_finite_inter_Iic
+    (hE : ∀ b, ({s | (s, ω) ∈ E} ∩ Iic b).Finite) (t : ι) : {n | nthDebut E n ω ≤ t}.Finite :=
+  finite_setOf_nthDebut_le (IsPWO.of_finite_inter_Iic fun b _ ↦ hE b).isWF (hE t)
+
 /-- If the section of `E` over `ω` has finitely many points before each of its points, these points
 are exactly the finite successive debuts. -/
 theorem exists_nthDebut_eq_iff (hE : ∀ b, (b, ω) ∈ E → ({s | (s, ω) ∈ E} ∩ Iic b).Finite) :

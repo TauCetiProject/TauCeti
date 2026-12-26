@@ -31,12 +31,20 @@ to `normOneAutomorphicCharacters E`; it is the circle-valued restriction read th
 (`TauCeti.GlobalNumberFields.HeckeCharacter.circleNormOneAutomorphicCharacter_normOneRestriction`).
 If conjugation inverts `χ`, the base change of its
 restriction is `χ ^ 2`
-(`TauCeti.GlobalNumberFields.HeckeCharacter.ofNormOneHom_normOneAutomorphicRestriction`).
+(`TauCeti.GlobalNumberFields.HeckeCharacter.ofNormOneHom_normOneAutomorphicRestriction`), and
+for a splitting character the power `υ_1^k` of this restriction has weight `k`
+(`IsSplitting.coe_normOneAutomorphicRestriction_pow_apply_of_mem_integralUnits`).
 
 The restriction and pullback identities are those of `New.WeilData.upsilonU1_hasWeight` and
 `New.WeilData.baseChange_upsilonU1` in
 `grh/src/Lib/ClassField/HeckeCharacter/SplitTameCharacters.lean` of lsernau/grh-lean
 (revision `72fead1`).
+
+The weight of `υ_1^k`
+(`IsSplitting.coe_normOneAutomorphicRestriction_pow_apply_of_mem_integralUnits`) is the step
+of `New.Exchange.realSlice_realPairWeil` in `grh/src/Lib/Weil/MixedModel/TargetZeroTerm.lean` of
+grh-lean that uses the weight of `upsilonU1` (https://github.com/lsernau/grh-lean, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -174,6 +182,22 @@ theorem hasWeightTamePart_normOneRestriction (hυ : υ.IsSplitting Φ)
   simp only [Pi.one_apply, one_apply, Finset.prod_const_one, mul_one]
   refine (hυ.normOneRestriction_apply_of_mem_integralUnits x hx).trans ?_
   simp only [CMType.coe_normOneWeightCharacter_apply, Pi.one_apply, zpow_one]
+
+/-- **The weight of `υ_1^k`**: for a splitting character `υ`, the `k`-th power of its restriction
+`υ_1` to the norm-one ideles, as an automorphic character of `U(1)`, is the weight character of
+the constant weight `k` at every norm-one idele `u` with integral finite part. -/
+theorem coe_normOneAutomorphicRestriction_pow_apply_of_mem_integralUnits
+    (hυ : υ.IsSplitting Φ) (k : ℕ) (u : normOneIdeles (maximalRealSubfield E) E)
+    (hu : IdeleGroup.toFiniteIdele (𝓞 E) E u.val ∈ FiniteAdeleRing.integralUnits (𝓞 E) E) :
+    ((normOneAutomorphicRestriction υ ^ k).val u : ℂ) =
+      Φ.normOneWeightCharacter (fun _ ↦ (k : ℤ)) u := by
+  -- With no tame places, the tame part is trivial on all integral units.
+  have hw := ((hυ.hasWeightTamePart_normOneRestriction (Q := ∅)).pow
+    k).apply_of_integralUnitsReduction_eq_one u hu fun v ↦ (Finset.notMem_empty _ v.property).elim
+  have hk : (fun _ ↦ (k : ℤ)) = k • (1 : InfinitePlace E → ℤ) := funext fun _ ↦ by simp
+  rw [hk, ← hw]
+  simp only [SubgroupClass.coe_pow, _root_.pow_apply, Units.val_pow_eq_pow_val,
+    normOneAutomorphicRestriction_apply, Circle.coe_pow, coe_normOneRestriction_apply]
 
 end IsSplitting
 

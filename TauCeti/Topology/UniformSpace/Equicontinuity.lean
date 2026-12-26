@@ -49,7 +49,10 @@ continuous in `t` and `x` (`Equicontinuous.continuousOn_uncurry`).
 
 Finally, uniform equicontinuity on a totally bounded set `s` (even restricted to a filter member
 `S ∈ l`) upgrades pointwise convergence on `s` to uniform convergence on `s`
-(`TauCeti.tendstoUniformlyOn_of_uniformEquicontinuousOn`).
+(`TauCeti.tendstoUniformlyOn_of_uniformEquicontinuousOn`). Conversely, a family that converges
+uniformly on `s` to a map uniformly continuous on `s` is asymptotically uniformly equicontinuous on
+`s`: for every entourage of the target, some entourage of the source works eventually along the
+filter (`TendstoUniformlyOn.exists_eventually_forall_mem_uniformity`).
 -/
 
 public section
@@ -218,3 +221,16 @@ theorem tendstoUniformlyOn_of_uniformEquicontinuousOn {ι β α : Type*} [Unifor
   exact hVU ⟨_, ⟨_, h1, h2⟩, h3⟩
 
 end TauCeti
+
+/-- **Uniform convergence to a uniformly continuous limit gives asymptotic uniform equicontinuity.**
+If `F i → f` uniformly on `s` along `p` and `f` is uniformly continuous on `s`, then for every
+entourage `U` there is an entourage `V` such that, eventually along `p`, the map `F i` sends
+`V`-close points of `s` to `U`-close points. The maps `F i` need not be continuous. -/
+theorem TendstoUniformlyOn.exists_eventually_forall_mem_uniformity {β : Type*} [UniformSpace β]
+    {p : Filter ι} {F : ι → β → α} {f : β → α} {s : Set β} (h : TendstoUniformlyOn F f p s)
+    (hf : UniformContinuousOn f s) {U : Set (α × α)} (hU : U ∈ 𝓤 α) :
+    ∃ V ∈ 𝓤 β, ∀ᶠ i in p, ∀ x ∈ s, ∀ y ∈ s, (x, y) ∈ V → (F i x, F i y) ∈ U := by
+  obtain ⟨W, hW, hWsymm, hWU⟩ := comp_comp_symm_mem_uniformity_sets hU
+  refine ⟨_, mem_inf_principal.1 (hf hW), ?_⟩
+  filter_upwards [h W hW] with i hi x hx y hy hxy
+  exact hWU ⟨f y, ⟨f x, hWsymm.symm _ _ (hi x hx), hxy ⟨hx, hy⟩⟩, hi y hy⟩

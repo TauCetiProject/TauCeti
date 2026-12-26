@@ -56,6 +56,9 @@ elements as there are subsets (`Set.encard_inter_preimage_singleton_eq_of_cover`
 a set covered by pairwise disjoint nonempty subsets with at most one element each has as many
 elements as there are subsets (`Set.encard_eq_of_pairwiseDisjoint_subsingleton_cover`).
 
+A subset of a linear order has at least `k + 1` elements exactly when it has at least `k` elements
+above one of its own (`Set.natCast_add_one_le_encard_iff_exists_mem`).
+
 A property read off the same function on both copies of `ι` in `ι ⊕ ι` holds on twice as many
 indices as on `ι` (`Set.ncard_setOf_sumElim`). A property of the first coordinate of `α × β` holds
 on `Nat.card β` times as many pairs as elements of `α` (`Set.ncard_setOf_fst`). In preimage form,
@@ -82,8 +85,10 @@ a strictly increasing tail `z : ℕ → ι` above `a`, the rank of `z n` is `a.n
 indexed by `ℕ`, such as the zeros of an analytic function ordered by modulus.
 
 A set contained in a finset `F` is finite, with at most `#F` elements
-(`Set.finite_and_ncard_le_of_subset_finset`). A set covered by finitely many finite sets `C i` is
-finite, with at most `∑ i, |C i|` elements (`Set.finite_and_ncard_le_sum_of_subset_biUnion`).
+(`Set.finite_and_ncard_le_of_subset_finset`), and the number of its elements is the sum over `F` of
+the indicator of membership (`Set.ncard_eq_sum_ite_of_subset`). A set covered by finitely many
+finite sets `C i` is finite, with at most `∑ i, |C i|` elements
+(`Set.finite_and_ncard_le_sum_of_subset_biUnion`).
 Over a finite index type, the triples `(i, a, b)` with `a ∈ A i` and `b ∈ B i` are counted
 fibrewise by `∑ i, |A i| * |B i|`
 (`Set.ncard_setOf_and_and_mem_and_mem`); this is the count behind the coefficients of a composite
@@ -657,6 +662,30 @@ theorem encard_setOf_natCast_lt (m : ℕ∞) : {k : ℕ | (k : ℕ∞) < m}.enca
   | top => simp
   | coe n => simpa using Nat.encard_range n
 
+/-- A subset of a linear order has at least `k + 1` elements exactly when it has at least `k`
+elements above one of its own. -/
+theorem natCast_add_one_le_encard_iff_exists_mem {α : Type*} [LinearOrder α] {A : Set α} {k : ℕ} :
+    ((k + 1 : ℕ) : ℕ∞) ≤ A.encard ↔ ∃ t ∈ A, (k : ℕ∞) ≤ (A ∩ Ioi t).encard := by
+  constructor
+  · intro h
+    obtain ⟨B, hBA, hB⟩ := exists_subset_encard_eq h
+    have hfin : B.Finite := finite_of_encard_eq_coe hB
+    have hne : B.Nonempty := by
+      rw [← encard_pos, hB]
+      exact_mod_cast k.succ_pos
+    obtain ⟨t, ht, hmin⟩ := hfin.exists_minimalFor id B hne
+    refine ⟨t, hBA ht, ?_⟩
+    have hsub : B \ {t} ⊆ A ∩ Ioi t := fun s hs =>
+      ⟨hBA hs.1, lt_of_le_of_ne ((le_total t s).elim id fun h => hmin hs.1 h) (Ne.symm hs.2)⟩
+    refine le_trans ?_ (encard_le_encard hsub)
+    rw [encard_sdiff_singleton_of_mem ht, hB]
+    norm_cast
+  · rintro ⟨t, ht, h⟩
+    have hsub : insert t (A ∩ Ioi t) ⊆ A := insert_subset ht inter_subset_left
+    refine le_trans ?_ (encard_le_encard hsub)
+    rw [encard_insert_of_notMem (by simp), Nat.cast_add, Nat.cast_one]
+    gcongr
+
 /-- For finite sets, equality of `Set.encard` is equivalent to equality of `Set.ncard`. -/
 theorem encard_eq_encard_iff_ncard_eq_ncard {α β : Type*} {s : Set α} {t : Set β}
     (hs : s.Finite) (ht : t.Finite) :
@@ -778,6 +807,14 @@ theorem ncard_inter_preimage_eq_mul_ncard {α β : Type*} (f : α → β) (s : S
         fun y hy ↦ finite_of_ncard_ne_zero (hne y hy),
       Finset.sum_congr rfl fun y hy ↦ h y ((Finite.mem_toFinset ht).mp hy), Finset.sum_const,
       smul_eq_mul, ncard_eq_toFinset_card t ht, mul_comm]
+
+/-- The number of elements of a set contained in a finset `t`, as a sum over `t`. -/
+theorem ncard_eq_sum_ite_of_subset {α : Type*} {s : Set α} {t : Finset α} (hs : s ⊆ t)
+    [DecidablePred (· ∈ s)] : s.ncard = ∑ a ∈ t, if a ∈ s then 1 else 0 := by
+  rw [← Finset.card_filter, ← ncard_coe_finset]
+  congr 1
+  ext a
+  simpa using @hs a
 
 end Set
 
