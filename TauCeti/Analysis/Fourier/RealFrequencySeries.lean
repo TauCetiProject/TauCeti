@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Fourier.PeriodicSinc
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Slope
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.DirichletKernel.Integral
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.NumericalAnalysis.Spectral.Bernstein
@@ -63,23 +63,12 @@ private theorem expPartialSum_def (a : ℝ) (N : ℕ) (x : ℝ) : expPartialSum 
 private noncomputable def dirichletExpIntegral (a : ℝ) (N : ℕ) (y : ℝ) : ℂ :=
   ∫ v in y..π, (dirichletKernel N v : ℂ) • cexp (a * v * I)
 
-/-- The exponential satisfies Dini's condition at `0`. -/
-private theorem intervalIntegrable_inv_smul_cexp_sub_one (a : ℝ) :
-    IntervalIntegrable (fun v : ℝ ↦ (v : ℂ)⁻¹ • (cexp (a * v * I) - 1)) volume 0 π := by
-  refine (intervalIntegrable_const (c := |a|)).mono_fun (by fun_prop) (.of_forall fun v ↦ ?_)
-  dsimp only
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  have h := Real.norm_exp_I_mul_ofReal_sub_one_le (x := a * v)
-  rw [ofReal_mul, mul_comm I, Real.norm_eq_abs, abs_mul] at h
-  rw [norm_smul, norm_inv, norm_real, Real.norm_eq_abs, Real.norm_eq_abs, abs_abs,
-    inv_mul_le_iff₀ (abs_pos.2 hv), mul_comm |v|]
-  exact h
-
 private theorem tendsto_dirichletExpIntegral_zero (a : ℝ) :
     Tendsto (fun N ↦ dirichletExpIntegral a N 0) atTop (𝓝 π) := by
-  simpa [dirichletExpIntegral] using
-    tendsto_integral_dirichletKernel_smul (intervalIntegrable_inv_smul_cexp_sub_one a)
+  have h := tendsto_integral_dirichletKernel_smul (φ := fun v : ℝ ↦ cexp (a * v * I)) (c := 1)
+    (by simpa [mul_right_comm] using
+      intervalIntegrable_inv_smul_exp_mul_ofReal_sub_one (a * I) 0 π)
+  simpa [dirichletExpIntegral] using h
 
 private theorem tendsto_dirichletExpIntegral_of_pos (a : ℝ) {y : ℝ} (hy : 0 < y) (hyπ : y ≤ π) :
     Tendsto (fun N ↦ dirichletExpIntegral a N y) atTop (𝓝 0) :=
@@ -217,7 +206,9 @@ private theorem exists_norm_expPartialSum_le_of_nonneg (a : ℝ) :
     ∃ C, ∀ N, ∀ x ∈ Icc 0 π, ‖expPartialSum a N x‖ ≤ C := by
   obtain ⟨C₀, hC₀⟩ := (tendsto_expPartialSum_zero a).norm.bddAbove_range
   obtain ⟨C₁, hC₁⟩ := exists_norm_integral_dirichletKernel_smul_le
-    (intervalIntegrable_inv_smul_cexp_sub_one a)
+    (φ := fun v : ℝ ↦ cexp (a * v * I)) (c := 1)
+    (by simpa [mul_right_comm] using
+      intervalIntegrable_inv_smul_exp_mul_ofReal_sub_one (a * I) 0 π)
   set k : ℂ := I * Real.sin (π * a) / π * cexp (-(a * π * I))
   refine ⟨C₀ + ‖k‖ * C₁, fun N x hx ↦ ?_⟩
   rw [expPartialSum_eq, norm_mul, show (a * x * I : ℂ) = ((a * x : ℝ) : ℂ) * I by push_cast; rfl,
