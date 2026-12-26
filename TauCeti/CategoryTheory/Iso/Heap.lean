@@ -29,7 +29,8 @@ functors.
 
 ## Main declarations
 
-* the instance `Heap (X ≅ Y)`, with `CategoryTheory.Iso.heap_def`;
+* the instance `Heap (X ≅ Y)`, with `CategoryTheory.Iso.heap_def`; in terms of the action
+  of `Aut Y` it is `heap f g h = (f /ₛ g) • h` (`CategoryTheory.Iso.heap_eq_sdiv_smul`);
 * `CategoryTheory.Functor.mapIsoHeapHom`: the map of heaps induced by a functor;
 * `CategoryTheory.Iso.symmHeapHom`: the inverse, as a map out of the opposite heap; it is
   bijective (`CategoryTheory.Iso.symmHeapHom_bijective`);
@@ -68,26 +69,33 @@ instance : Heap (X ≅ Y) where
 theorem heap_def (f g h : X ≅ Y) : heap f g h = h ≪≫ g.symm ≪≫ f :=
   (rfl)
 
+/-- The morphism underlying `heap f g h` is `h`, then `g⁻¹`, then `f`. -/
 @[simp]
 theorem heap_hom (f g h : X ≅ Y) : (heap f g h).hom = h.hom ≫ g.inv ≫ f.hom :=
   (rfl)
 
+/-- The inverse of `heap f g h` is `f⁻¹`, then `g`, then `h⁻¹`. -/
 @[simp]
 theorem heap_inv (f g h : X ≅ Y) : (heap f g h).inv = f.inv ≫ g.hom ≫ h.inv := by
   simp [heap_def]
+
+/-- The heap operation is the translation of `h` by the automorphism `f /ₛ g` of `Y`. -/
+theorem heap_eq_sdiv_smul (f g h : X ≅ Y) : heap f g h = (f /ₛ g : Aut Y) • h := by
+  ext; simp
 
 /-- Inversion is a map of heaps from the opposite heap of `X ≅ Y` to `Y ≅ X`. -/
 def symmHeapHom (X Y : C) : HeapHom (X ≅ Y)ᵐᵒᵖ (Y ≅ X) where
   toFun f := (MulOpposite.unop f).symm
   map_heap' f g h := by ext; simp
 
+/-- The map `symmHeapHom` sends an isomorphism to its inverse. -/
 @[simp]
 theorem symmHeapHom_apply (f : (X ≅ Y)ᵐᵒᵖ) : symmHeapHom X Y f = (MulOpposite.unop f).symm :=
   (rfl)
 
 /-- Inversion identifies the opposite heap of `X ≅ Y` with the heap `Y ≅ X`. -/
 theorem symmHeapHom_bijective : Function.Bijective (symmHeapHom X Y) :=
-  Function.bijective_iff_has_inverse.mpr ⟨fun f ↦ op f.symm, fun _ ↦ by simp, fun _ ↦ by simp⟩
+  Iso.symm_bijective.comp MulOpposite.unop_bijective
 
 end Iso
 
@@ -96,6 +104,7 @@ def Functor.mapIsoHeapHom (F : C ⥤ D) (X Y : C) : HeapHom (X ≅ Y) (F.obj X �
   toFun := F.mapIso
   map_heap' f g h := by ext; simp
 
+/-- The map of heaps induced by `F` is `F.mapIso`. -/
 @[simp]
 theorem Functor.mapIsoHeapHom_apply (F : C ⥤ D) (f : X ≅ Y) :
     F.mapIsoHeapHom X Y f = F.mapIso f :=
@@ -110,20 +119,19 @@ variable [Nonempty (X ≅ Y)]
 /-- The left translation group of the heap of isomorphisms from `X` to `Y` is `Aut Y`: the class of
 the pair `(f, g)` corresponds to `f /ₛ g = f ∘ g⁻¹`. -/
 noncomputable def translationEquivAut : Translation (X ≅ Y) ≃* Aut Y where
-  toFun := Translation.lift (fun f g ↦ f /ₛ g) fun f g h ↦ by ext; simp
+  toFun := Translation.lift (fun f g ↦ f /ₛ g) fun f g h ↦ by
+    rw [heap_eq_sdiv_smul, Aut.smul_sdiv_iso]
   invFun α := Translation.mk (α • Classical.arbitrary (X ≅ Y)) (Classical.arbitrary _)
   left_inv t := by
     induction t using Translation.ind with
-    | mk f g =>
-      rw [Translation.lift_mk, Translation.mk_eq_mk_iff]
-      ext; simp
+    | mk f g => simp only [Translation.lift_mk, ← heap_eq_sdiv_smul, Translation.mk_heap]
   right_inv α := by rw [Translation.lift_mk, Aut.smul_sdiv_iso]
   map_mul' s t := by
     induction s using Translation.ind
     induction t using Translation.ind
-    rw [Translation.mk_mul_mk, Translation.lift_mk, Translation.lift_mk, Translation.lift_mk]
-    ext; simp
+    simp only [Translation.mk_mul_mk, Translation.lift_mk, heap_eq_sdiv_smul, smul_sdiv_assoc]
 
+/-- The class of `(f, g)` corresponds to the automorphism `f /ₛ g` of `Y`. -/
 @[simp]
 theorem translationEquivAut_mk (f g : X ≅ Y) :
     translationEquivAut (Translation.mk f g) = f /ₛ g :=
@@ -138,8 +146,7 @@ theorem translationEquivAut_symm_apply (g : X ≅ Y) (α : Aut Y) :
 isomorphism. -/
 theorem translation_smul (t : Translation (X ≅ Y)) (f : X ≅ Y) :
     t • f = translationEquivAut t • f := by
-  induction t using Translation.ind
-  ext; simp
+  rw [Translation.smul_eq_iff_eq_mk, ← translationEquivAut_symm_apply, MulEquiv.symm_apply_apply]
 
 /-- The right translation group of the heap of isomorphisms from `X` to `Y`, that is, the left
 translation group of the opposite heap, is `Aut X`: the class of the pair `(f, g)` corresponds to
@@ -158,6 +165,7 @@ noncomputable def rightTranslationEquivAut : Translation (X ≅ Y)ᵐᵒᵖ ≃*
     · induction t using Translation.ind with
       | mk f g => exact ⟨Translation.mk (op f.symm) (op g.symm), by simp⟩
 
+/-- The class of `(op f, op g)` corresponds to the automorphism `f⁻¹ ∘ g` of `X`. -/
 @[simp]
 theorem rightTranslationEquivAut_mk (f g : X ≅ Y) :
     rightTranslationEquivAut (Translation.mk (op f) (op g)) = .of (g ≪≫ f.symm) := by
@@ -169,19 +177,14 @@ theorem rightTranslationEquivAut_mk (f g : X ≅ Y) :
 theorem rightTranslationEquivAut_symm_apply (g : X ≅ Y) (α : Aut X) :
     rightTranslationEquivAut.symm α = Translation.mk (op (op α⁻¹ • g)) (op g) := by
   rw [MulEquiv.symm_apply_eq, rightTranslationEquivAut_mk]
-  ext; simp
+  simp
 
 /-- A right translation acts by composition with the inverse of the corresponding automorphism of
 `X` before an isomorphism. -/
 theorem rightTranslation_smul (t : Translation (X ≅ Y)ᵐᵒᵖ) (f : X ≅ Y) :
     t • op f = op (op (rightTranslationEquivAut t)⁻¹ • f) := by
-  induction t using Translation.ind with
-  | mk a b =>
-    induction a using MulOpposite.rec'
-    induction b using MulOpposite.rec'
-    apply unop_injective
-    rw [unop_mk_op_smul, rightTranslationEquivAut_mk]
-    ext; simp
+  rw [Translation.smul_eq_iff_eq_mk, ← rightTranslationEquivAut_symm_apply,
+    MulEquiv.symm_apply_apply]
 
 end Translation
 
@@ -190,12 +193,14 @@ noncomputable def pointedGroupEquivAut (e : X ≅ Y) : PointedGroup e ≃* Aut Y
   have : Nonempty (X ≅ Y) := ⟨e⟩
   (pointedGroupEquivTranslation e).trans translationEquivAut
 
+/-- The automorphism of `Y` that corresponds to `f` is `f /ₛ e`. -/
 @[simp]
 theorem pointedGroupEquivAut_apply (e : X ≅ Y) (f : PointedGroup e) :
     pointedGroupEquivAut e f = f.ofPointedGroup /ₛ e := by
   have : Nonempty (X ≅ Y) := ⟨e⟩
   simp [pointedGroupEquivAut]
 
+/-- The point that corresponds to an automorphism `α` of `Y` is `α • e`. -/
 @[simp]
 theorem ofPointedGroup_pointedGroupEquivAut_symm (e : X ≅ Y) (α : Aut Y) :
     ((pointedGroupEquivAut e).symm α).ofPointedGroup = α • e := by
