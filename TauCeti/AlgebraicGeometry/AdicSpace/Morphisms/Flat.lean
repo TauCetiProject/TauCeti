@@ -68,7 +68,7 @@ theorem Flat.of_isOpenImmersion (f : X ⟶ Y) [PreAdicSpace.IsOpenImmersion f.ho
 /-- Composites of flat morphisms of adic spaces are flat. -/
 theorem Flat.comp {f : X ⟶ Y} {g : Y ⟶ Z} (hf : Flat f) (hg : Flat g) : Flat (f ≫ g) := by
   intro x
-  rw [ObjectProperty.FullSubcategory.comp_hom, PreAdicSpace.stalkMap_comp, CommRingCat.hom_comp]
+  rw [ObjectProperty.FullSubcategory.comp_hom, PreAdicSpace.stalkMap_comp]
   exact .comp (hg _) (hf x)
 
 /-- Flatness is stable under composition, and identities are flat. -/
@@ -81,8 +81,10 @@ instance Flat.isMultiplicative : MorphismProperty.IsMultiplicative @Flat.{u} whe
 
 /-- Flatness is invariant under isomorphisms of the source and of the target. -/
 instance Flat.respectsIso : MorphismProperty.RespectsIso @Flat.{u} :=
-  MorphismProperty.respectsIso_of_isStableUnderComposition fun _ _ e (_ : IsIso e) ↦ by
-    have : PreAdicSpace.IsOpenImmersion e.hom := inferInstance
-    exact .of_isOpenImmersion e
+  MorphismProperty.respectsIso_of_isStableUnderComposition (P := @Flat.{u})
+    fun _ _ e (_ : IsIso e) ↦ by
+      have : IsIso e.hom := inferInstanceAs (IsIso ((ObjectProperty.ι _).map e))
+      have : PreAdicSpace.IsOpenImmersion e.hom := .of_isIso _
+      exact .of_isOpenImmersion e
 
 end TauCeti.AdicSpace
