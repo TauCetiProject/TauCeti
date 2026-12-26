@@ -15,7 +15,6 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 -- Non-public: the order of the upper-triangular group, and the trace on it and off it.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Index
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Trace
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Card
 -- Non-public: reindexing a matrix along an equivalence keeps its trace.
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
@@ -64,12 +63,10 @@ private theorem natCard_mul_natCard_GL_trace_eq_of_linearOrder {m : Type*} [Fint
     disjoint_compl_left c
   have hon := natCard_upperTriangularGroup_trace_eq (m := m) c
   have hdiag := natCard_mul_natCard_units_sum_eq (ι := m) c
-  have hcard : Nat.card B = (Nat.card K - 1) ^ Fintype.card m *
-      Nat.card K ^ (Fintype.card m).choose 2 := by
-    have h := Subgroup.relIndex_mul_card (upperUnitriangularGroup m K) B
-    rwa [inf_eq_left.mpr UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup,
-      UpperTriangularGroup.relIndex_upperUnitriangularGroup, Nat.card_units,
-      natCard_upperUnitriangularGroup, eq_comm] at h
+  have hcard : Nat.card B =
+      Nat.card K ^ (Fintype.card m).choose 2 * Nat.card Kˣ ^ Fintype.card m :=
+    natCard_upperTriangularGroup m K
+  rw [Nat.card_units] at hcard
   have hGL : Nat.card B + Nat.card ((B : Set (GL m K))ᶜ : Set (GL m K)) = Nat.card (GL m K) := by
     rw [← SetLike.coe_sort_coe, Nat.card_coe_set_eq, Nat.card_coe_set_eq, Set.ncard_add_ncard_compl]
   have htrace : Nat.card {g : B // ((g : GL m K) : Matrix m m K).trace = c} +

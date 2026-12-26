@@ -712,4 +712,15 @@ public theorem integralTopForm_reindex_finCongr {m : ℕ} (h : k = m)
   subst h
   simp only [finCongr_refl, Manifold.Orientation.reindex_refl, LinearEquiv.cast_apply, cast_eq]
 
+/-- Two top forms of degrees `k = m` that agree up to the canonical identification `Fin k ≃ Fin m`
+have the same integral, for an orientation and its reindexing. This is the pointwise form of
+`TauCeti.integralTopForm_reindex_finCongr`. -/
+public theorem integralTopForm_reindex_finCongr_eq {m : ℕ} (h : k = m)
+    (o : Manifold.Orientation I M (Fin k)) {φ : RoughForm I M ℝ m} {ψ : RoughForm I M ℝ k}
+    (H : ∀ x v, ψ x v = φ x (v ∘ Fin.cast h.symm)) :
+    integralTopForm (o.reindex (finCongr h)) φ = integralTopForm o ψ := by
+  rw [integralTopForm_reindex_finCongr]
+  subst h
+  exact congrArg _ (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ (H x v).symm)
+
 end TauCeti
