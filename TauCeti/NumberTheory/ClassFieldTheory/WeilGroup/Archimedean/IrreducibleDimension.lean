@@ -29,7 +29,8 @@ representation with an induced character.
 * `TauCeti.ClassFieldTheory.WeilGroupReal.apply_mem_span_pair`: the span of a common eigenvector
   `v` of `ℂˣ` and of `j v` is stable under `W_ℝ`.
 * `TauCeti.ClassFieldTheory.WeilGroupReal.finrank_le_two_of_isIrreducible`: an irreducible
-  finite-dimensional complex representation of `W_ℝ` has dimension at most two.
+  finite-dimensional complex representation of `W_ℝ` has dimension at most two. The statement is
+  for `Module.finrank`, which is `0` in infinite dimension.
 
 ## References
 
@@ -43,11 +44,10 @@ namespace TauCeti.ClassFieldTheory
 
 open Module
 
-variable {V : Type*} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
+variable {V : Type*} [AddCommGroup V] [Module ℂ V]
 
 namespace WeilGroupReal
 
-omit [FiniteDimensional ℂ V] in
 /-- The span of a vector `v` and of its image under `j` is stable under `W_ℝ` when `v` is an
 eigenvector of every element of `ℂˣ`. -/
 theorem apply_mem_span_pair (ρ : Representation ℂ WeilGroupReal V) {v : V}
@@ -82,7 +82,8 @@ theorem apply_mem_span_pair (ρ : Representation ℂ WeilGroupReal V) {v : V}
     exact hj _ (hz z x hx)
 
 /-- **The irreducible representations of `W_ℝ` have dimension at most two.** This is the bound
-by the index of a commutative subgroup of finite index, for `ℂˣ`, of index two in `W_ℝ`. -/
+by the index of a commutative subgroup of finite index, for `ℂˣ`, of index two in `W_ℝ`. An
+infinite-dimensional representation has `finrank ℂ V = 0`. -/
 theorem finrank_le_two_of_isIrreducible (ρ : Representation ℂ WeilGroupReal V)
     (h : ρ.IsIrreducible) : finrank ℂ V ≤ 2 := by
   have : IsMulCommutative includeComplex.range := includeComplex.range_eq_map ▸ inferInstance

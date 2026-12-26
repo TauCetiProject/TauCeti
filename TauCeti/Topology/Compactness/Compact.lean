@@ -13,6 +13,7 @@ public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.DiscreteSubset
 public import Mathlib.Topology.Separation.Hausdorff
 public import TauCeti.Topology.Sets.Opens.SubtypeVal
+import Mathlib.Topology.Compactness.NhdsKer
 import TauCeti.Topology.Maps.IsInducing
 import TauCeti.Topology.Separation.InvFunOn
 
@@ -643,6 +644,20 @@ theorem _root_.IsCompact.exists_forall_specializes {K : Set X} (hK : IsCompact K
     · exact ⟨y, subset_rfl, specializes_iff_closure_subset.1 h⟩
   obtain ⟨y, hy⟩ := hK.elim_directed_family_closed _ (fun _ ↦ isClosed_closure) H hdir
   exact disjoint_left.1 hy y.property (subset_closure rfl)
+
+/-- A set is compact if one of its points is a specialization of every point of the set.
+No comparability among the other points is required. -/
+theorem _root_.IsCompact.of_forall_specializes {K : Set X} {y : X} (hy : y ∈ K)
+    (h : ∀ z ∈ K, z ⤳ y) : IsCompact K :=
+  isCompact_singleton.nhdsKer.of_subset_of_specializes
+    (fun _ hz ↦ mem_nhdsKer_singleton.2 (h _ hz))
+    fun _ hz ↦ ⟨y, hy, mem_nhdsKer_singleton.1 hz⟩
+
+/-- A nonempty specialization chain is compact exactly when it has a last point. -/
+theorem isCompact_iff_exists_forall_specializes {K : Set X} (hne : K.Nonempty)
+    (hc : IsChain (· ⤳ ·) K) : IsCompact K ↔ ∃ y ∈ K, ∀ z ∈ K, z ⤳ y :=
+  ⟨fun h ↦ h.exists_forall_specializes hne hc,
+    fun ⟨_, hy, h⟩ ↦ IsCompact.of_forall_specializes hy h⟩
 
 /-- If maps `f i` converge to `g` continuously within a compact set `A` at every point of `A`,
 that is `f p.1 p.2 → g a` as `p → (l, a)` with the second coordinate in `A`, and `g` maps `A` into
