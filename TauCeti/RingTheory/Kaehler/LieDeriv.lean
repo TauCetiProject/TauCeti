@@ -42,13 +42,14 @@ homomorphisms (`Derivation.mapSemilinear_kaehlerLieDeriv`).
 
 A Lie–Rinehart algebra `L` over `(R, S)` acts on `S` by `R`-derivations, and hence on `Ω[S⁄R]` by
 Lie derivatives. This is a representation of the Lie algebra `L`
-(`LieRinehartAlgebra.kaehlerLieDeriv`); it is not `S`-linear in `L`.
+(`TauCeti.LieRinehartAlgebra.kaehlerLieDeriv`); it is not `S`-linear in `L`.
 
 ## Main definitions
 
 * `Derivation.kaehlerLieDeriv`: Lie derivative on `Ω[S⁄R]` along `δ : Derivation k S S` satisfying
   `∀ r : R, D R S (δ (algebraMap R S r)) = 0`.
-* `LieRinehartAlgebra.kaehlerLieDeriv`: the representation of a Lie–Rinehart algebra on `Ω[S⁄R]`.
+* `TauCeti.LieRinehartAlgebra.kaehlerLieDeriv`: the representation of a Lie–Rinehart algebra on
+  `Ω[S⁄R]`.
 
 ## Main results
 
@@ -417,7 +418,9 @@ theorem Compatible.D_apply_algebraMap_eq_zero [Algebra k R] [IsScalarTower k R S
 
 end Derivation
 
-namespace LieRinehartAlgebra
+namespace TauCeti.LieRinehartAlgebra
+
+open _root_.LieRinehartAlgebra (anchor)
 
 variable (R S L : Type*) [CommRing R] [CommRing S] [Algebra R S] [LieRing L] [Module S L]
   [LieRingModule L S] [LieRinehartRing S L] [LieAlgebra R L] [LieRinehartAlgebra R S L]
@@ -467,4 +470,4 @@ theorem kaehlerLieDeriv_smul_left (s : S) (x : L) (ω : Ω[S⁄R]) :
     (s • anchor R S L x).D_apply_algebraMap_eq_zero ((anchor R S L).map_smul_apply s x),
     Derivation.kaehlerLieDeriv_smul_derivation_apply, kaehlerLieDeriv_apply]
 
-end LieRinehartAlgebra
+end TauCeti.LieRinehartAlgebra
