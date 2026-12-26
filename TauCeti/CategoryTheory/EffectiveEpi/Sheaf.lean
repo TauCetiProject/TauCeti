@@ -9,7 +9,6 @@ public import Mathlib.CategoryTheory.Sites.LeftExact
 public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.LocallySurjective
-public import Mathlib.CategoryTheory.Topos.Sheaf
 public import TauCeti.CategoryTheory.Sites.SheafifyYoneda
 
 /-!
@@ -40,164 +39,92 @@ section Family
 variable {F : Sheaf J (Type (max u v))} {ι : Type*} {Y : ι → Sheaf J (Type (max u v))}
   {π : (i : ι) → Y i ⟶ F}
 
-/-- Morphisms out of `F` are determined by their composites with the `π i` if every section of
-`F` lifts to the family `π` on a covering sieve. -/
-private theorem jointly_epi_of_exists_sieve
-    (h : ∀ (U : C) (x : F.obj.obj (op U)), ∃ S ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), S f →
-      ∃ i, Presheaf.imageSieve (π i).hom x f)
-    {W : Sheaf J (Type (max u v))} (m m' : F ⟶ W) (hm : ∀ i, π i ≫ m = π i ≫ m') : m = m' := by
-  apply Sheaf.hom_ext
-  apply NatTrans.ext
-  funext U
-  refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
-  obtain ⟨S, hS, hx⟩ := h U.unop x
-  refine (((isSheaf_iff_isSheaf_of_type J _).1 W.property) S hS).isSeparatedFor.ext
-    fun V f hf ↦ ?_
-  obtain ⟨i, y, hy⟩ := hx f hf
-  rw [← NatTrans.naturality_apply, ← NatTrans.naturality_apply, ← hy]
-  exact ConcreteCategory.congr_hom (congrArg (fun φ : Y i ⟶ W ↦ φ.hom.app (op V)) (hm i)) y
+/-- The union of the images of the `π i` is locally all of `F` if and only if every section of `F`
+lifts to the family `π` on a covering sieve. -/
+private theorem sheafify_iSup_range_eq_top_iff :
+    (⨆ i, Subfunctor.range (π i).hom).sheafify J = ⊤ ↔
+      ∀ (U : C) (x : F.obj.obj (op U)), ∃ S ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), S f →
+        ∃ i, Presheaf.imageSieve (π i).hom x f := by
+  refine ⟨fun h U x ↦ ?_, fun h ↦ eq_top_iff.2 fun U x _ ↦ ?_⟩
+  · have hx : x ∈ ((⨆ i, Subfunctor.range (π i).hom).sheafify J).obj (op U) := by simp [h]
+    exact ⟨_, hx, fun V f hf ↦ by simpa [Presheaf.imageSieve_apply] using hf⟩
+  · obtain ⟨S, hS, hx⟩ := h U.unop x
+    exact J.superset_covering (fun V f hf ↦ by
+      simpa [Presheaf.imageSieve_apply] using hx f hf) hS
 
-/-- Local sections of `W` obtained from local lifts of `x` to the family `π` glue. -/
-private theorem exists_glue_of_exists_sieve
-    (h : ∀ (U : C) (x : F.obj.obj (op U)), ∃ S ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), S f →
-      ∃ i, Presheaf.imageSieve (π i).hom x f)
-    {W : Sheaf J (Type (max u v))} (e : (i : ι) → (Y i ⟶ W))
-    (wd : ∀ (V : C) (i j : ι) (y : (Y i).obj.obj (op V)) (y' : (Y j).obj.obj (op V)),
-      (π i).hom.app (op V) y = (π j).hom.app (op V) y' →
-        (e i).hom.app (op V) y = (e j).hom.app (op V) y')
-    (U : C) (x : F.obj.obj (op U)) :
-    ∃ t : W.obj.obj (op U), ∀ ⦃V : C⦄ (f : V ⟶ U) (i : ι) (y : (Y i).obj.obj (op V)),
-      (π i).hom.app (op V) y = F.obj.map f.op x → W.obj.map f.op t = (e i).hom.app (op V) y := by
-  have hW := (isSheaf_iff_isSheaf_of_type J _).1 W.property
-  obtain ⟨S, hS, hx⟩ := h U x
-  simp only [Presheaf.imageSieve_apply] at hx
-  choose i y hy using hx
-  let z : Presieve.FamilyOfElements W.obj S.arrows :=
-    fun V f hf ↦ (e (i f hf)).hom.app (op V) (y f hf)
-  have hz : z.Compatible := by
-    intro V₁ V₂ Z g₁ g₂ f₁ f₂ h₁ h₂ comm
-    dsimp only [z]
-    rw [← NatTrans.naturality_apply, ← NatTrans.naturality_apply]
-    apply wd
-    rw [NatTrans.naturality_apply, NatTrans.naturality_apply, hy, hy, ← comp_apply,
-      ← comp_apply, ← Functor.map_comp, ← Functor.map_comp, ← op_comp, ← op_comp, comm]
-  obtain ⟨t, ht, -⟩ := hW S hS z hz
-  refine ⟨t, fun V f j y' hy' ↦ ?_⟩
-  refine (hW _ (J.pullback_stable f hS)).isSeparatedFor.ext fun Z g hg ↦ ?_
-  have hg' : S (g ≫ f) := hg
-  rw [← comp_apply, ← Functor.map_comp, ← op_comp, ht (g ≫ f) hg', ← NatTrans.naturality_apply]
-  apply wd
-  rw [hy, NatTrans.naturality_apply, hy', ← comp_apply, ← Functor.map_comp, ← op_comp]
-
-/-- A family of morphisms compatible with `π` factors through `π` if every section of `F` lifts to
-the family `π` on a covering sieve. -/
-private theorem exists_desc_of_exists_sieve
-    (h : ∀ (U : C) (x : F.obj.obj (op U)), ∃ S ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), S f →
-      ∃ i, Presheaf.imageSieve (π i).hom x f)
-    {W : Sheaf J (Type (max u v))} (e : (i : ι) → (Y i ⟶ W))
+/-- Compatible morphisms out of the `Y i` descend to the union of the images of the `π i`. -/
+private theorem exists_desc_iSup_range {W : Sheaf J (Type (max u v))} (e : (i : ι) → (Y i ⟶ W))
     (he : ∀ {Z : Sheaf J (Type (max u v))} (i j : ι) (g : Z ⟶ Y i) (g' : Z ⟶ Y j),
-      g ≫ π i = g' ≫ π j → g ≫ e i = g' ≫ e j) : ∃ m : F ⟶ W, ∀ i, π i ≫ m = e i := by
-  have hW := (isSheaf_iff_isSheaf_of_type J _).1 W.property
-  have wd : ∀ (V : C) (i j : ι) (y : (Y i).obj.obj (op V)) (y' : (Y j).obj.obj (op V)),
-      (π i).hom.app (op V) y = (π j).hom.app (op V) y' →
-        (e i).hom.app (op V) y = (e j).hom.app (op V) y' := by
-    intro V i j y y' hy
+      g ≫ π i = g' ≫ π j → g ≫ e i = g' ≫ e j) :
+    ∃ d : (⨆ i, Subfunctor.range (π i).hom).toFunctor ⟶ W.obj,
+      ∀ i, Subfunctor.lift (π i).hom (le_iSup (fun i ↦ Subfunctor.range (π i).hom) i) ≫ d =
+        (e i).hom := by
+  have wd (V : C) (i j : ι) (y : (Y i).obj.obj (op V)) (y' : (Y j).obj.obj (op V))
+      (hy : (π i).hom.app (op V) y = (π j).hom.app (op V) y') :
+      (e i).hom.app (op V) y = (e j).hom.app (op V) y' := by
     have := he i j (sheafifyULiftYonedaEquiv.symm y) (sheafifyULiftYonedaEquiv.symm y')
       (sheafifyULiftYonedaEquiv.injective (by simpa using hy))
     simpa using congrArg sheafifyULiftYonedaEquiv this
-  choose t ht using exists_glue_of_exists_sieve h e wd
-  refine ⟨ObjectProperty.homMk
-    { app := fun U ↦ ↾fun x ↦ t U.unop x
-      naturality := fun U U' g ↦ ?_ }, fun i ↦ ?_⟩
-  · ext x
-    -- Unfold the composite and the two `↾` maps: both sides are the glued sections.
-    change t U'.unop (F.obj.map g x) = W.obj.map g (t U.unop x)
-    obtain ⟨S, hS, hx⟩ := h U'.unop (F.obj.map g x)
-    refine (hW S hS).isSeparatedFor.ext fun V f hf ↦ ?_
-    obtain ⟨i, y, hy⟩ := hx f hf
-    rw [ht _ _ f i y hy, ← comp_apply, ← Functor.map_comp]
-    refine (ht _ _ (f ≫ g.unop) i y ?_).symm
-    rw [hy, op_comp, Quiver.Hom.op_unop, Functor.map_comp, comp_apply]
-  · apply Sheaf.hom_ext
-    ext U y
-    -- Unfold the composite: the component of the glued morphism at `π i y` is the glued section.
-    change t U.unop ((π i).hom.app U y) = (e i).hom.app U y
-    simpa using ht U.unop ((π i).hom.app U y) (𝟙 _) i y (by simp)
+  have hs (V : Cᵒᵖ) (s : (⨆ i, Subfunctor.range (π i).hom).toFunctor.obj V) :
+      ∃ i y, (π i).hom.app V y = s.val := by simpa using s.property
+  choose i y hy using hs
+  refine ⟨{ app V := ↾fun s ↦ (e (i V s)).hom.app V (y V s), naturality V V' g := ?_ },
+    fun j ↦ ?_⟩
+  · ext s
+    refine (wd V'.unop _ _ _ ((Y (i V s)).obj.map g (y V s)) ?_).trans
+      (NatTrans.naturality_apply (e (i V s)).hom g (y V s))
+    rw [hy, NatTrans.naturality_apply, hy]
+    rfl
+  · ext V z
+    exact wd V.unop _ _ _ _ (hy V _)
 
-/-- If every section of `F` lifts to the family `π` on a covering sieve, then `π` is an effective
+/-- If the union of the images of the `π i` is locally all of `F`, then `π` is an effective
 epimorphic family. -/
-private theorem effectiveEpiFamily_of_exists_sieve
-    (h : ∀ (U : C) (x : F.obj.obj (op U)), ∃ S ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), S f →
-      ∃ i, Presheaf.imageSieve (π i).hom x f) :
-    EffectiveEpiFamily Y π :=
-  ⟨⟨{
-    desc := fun e he ↦ (exists_desc_of_exists_sieve h e @he).choose
-    fac := fun e he i ↦ (exists_desc_of_exists_sieve h e @he).choose_spec i
-    uniq := fun e he _ hm ↦ jointly_epi_of_exists_sieve h _ _ fun i ↦
-      (hm i).trans ((exists_desc_of_exists_sieve h e @he).choose_spec i).symm }⟩⟩
+private theorem effectiveEpiFamily_of_sheafify_eq_top
+    (h : (⨆ i, Subfunctor.range (π i).hom).sheafify J = ⊤) : EffectiveEpiFamily Y π := by
+  let G := ⨆ i, Subfunctor.range (π i).hom
+  let p (i : ι) : (Y i).obj ⟶ G.toFunctor :=
+    Subfunctor.lift (π i).hom (le_iSup (fun i ↦ Subfunctor.range (π i).hom) i)
+  let r : F.obj ⟶ (G.sheafify J).toFunctor := Subfunctor.lift (𝟙 F.obj) (h ▸ le_top)
+  have hW (W : Sheaf J (Type (max u v))) := (isSheaf_iff_isSheaf_of_type J _).1 W.property
+  have hd {W : Sheaf J (Type (max u v))} (e : (i : ι) → (Y i ⟶ W))
+      (he : ∀ {Z : Sheaf J (Type (max u v))} (i j : ι) (g : Z ⟶ Y i) (g' : Z ⟶ Y j),
+        g ≫ π i = g' ≫ π j → g ≫ e i = g' ≫ e j) : ∃ m : F ⟶ W, ∀ i, π i ≫ m = e i := by
+    obtain ⟨d, hd⟩ := exists_desc_iSup_range e he
+    refine ⟨⟨r ≫ G.sheafifyLift d (hW W)⟩, fun i ↦ Sheaf.hom_ext ?_⟩
+    calc (π i).hom ≫ r ≫ G.sheafifyLift d (hW W)
+      _ = p i ≫ Subfunctor.homOfLe (G.le_sheafify J) ≫ G.sheafifyLift d (hW W) := rfl
+      _ = (e i).hom := by rw [Subfunctor.to_sheafifyLift, hd]
+  have hu {W : Sheaf J (Type (max u v))} (m m' : F ⟶ W) (hm : ∀ i, π i ≫ m = π i ≫ m') :
+      m = m' := by
+    refine Sheaf.hom_ext (congrArg (r ≫ ·) (Subfunctor.to_sheafify_lift_unique G (hW W)
+      ((G.sheafify J).ι ≫ m.hom) ((G.sheafify J).ι ≫ m'.hom) ?_))
+    ext V ⟨x, hx⟩
+    obtain ⟨i, y, rfl⟩ : ∃ i y, (π i).hom.app V y = x := by simpa [G] using hx
+    exact ConcreteCategory.congr_hom (congrArg (fun φ : Y i ⟶ W ↦ φ.hom.app V) (hm i)) y
+  exact ⟨⟨{
+    desc := fun e he ↦ (hd e @he).choose
+    fac := fun e he i ↦ (hd e @he).choose_spec i
+    uniq := fun e he _ hm ↦ hu _ _ fun i ↦ (hm i).trans ((hd e @he).choose_spec i).symm }⟩⟩
 
-/-- The section of the sheaf of closed sieves given by the closure of `S`. -/
-private def closureSection {U : C} (S : Sieve U) : (Sheaf.Ω J).obj.obj (op U) :=
-  ⟨J.close S, J.close_isClosed _⟩
-
-/-- The section of the sheaf of closed sieves given by the maximal sieve. -/
-private def topSection (U : C) : (Sheaf.Ω J).obj.obj (op U) :=
-  ⟨(⊤ : Sieve U), fun _ _ _ ↦ trivial⟩
-
-private theorem map_closureSection {U V : C} (f : V ⟶ U) (S : Sieve U) :
-    (Sheaf.Ω J).obj.map f.op (closureSection S) = closureSection (S.pullback f) :=
-  Subtype.ext (J.pullback_close f S).symm
-
-private theorem map_topSection {U V : C} (f : V ⟶ U) :
-    (Sheaf.Ω J).obj.map f.op (topSection U) = topSection (J := J) V :=
-  Subtype.ext Sieve.pullback_top
-
-private theorem closureSection_eq_topSection_iff {U : C} (S : Sieve U) :
-    closureSection S = topSection (J := J) U ↔ S ∈ J U :=
-  Subtype.ext_iff.trans (J.close_eq_top_iff_mem S)
-
-/-- The sieve of arrows along which `x` lifts to some member of the family `π`. -/
-private def liftSieve (π : (i : ι) → Y i ⟶ F) {U : C} (x : F.obj.obj (op U)) : Sieve U where
-  arrows _ f := ∃ i, Presheaf.imageSieve (π i).hom x f
-  downward_closed := fun ⟨i, hi⟩ g ↦ ⟨i, (Presheaf.imageSieve (π i).hom x).downward_closed hi g⟩
-
-private theorem pullback_liftSieve {U V : C} (g : V ⟶ U) (x : F.obj.obj (op U)) :
-    liftSieve π (F.obj.map g.op x) = (liftSieve π x).pullback g :=
-  Sieve.ext fun _ f ↦ exists_congr fun i ↦ by
-    rw [← Presheaf.pullback_imageSieve, Sieve.pullback_apply]
-
-/-- If two morphisms out of `F` agree as soon as their composites with all `π i` agree, then every
-section of `F` lifts to the family `π` on a covering sieve. -/
-private theorem exists_sieve_of_jointly_epi
-    (h : ∀ (W : Sheaf J (Type (max u v))) (m m' : F ⟶ W), (∀ i, π i ≫ m = π i ≫ m') → m = m')
-    (U : C) (x : F.obj.obj (op U)) :
-    ∃ S ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), S f →
-      ∃ i, Presheaf.imageSieve (π i).hom x f := by
-  refine ⟨liftSieve π x, ?_, fun V f hf ↦ hf⟩
-  -- In both `naturality` fields, `↾` and composition of functions unfold by definition, so the
-  -- goal at an element is the evaluation lemma for the section.
-  let χ : F ⟶ Sheaf.Ω J := ObjectProperty.homMk
-    { app := fun V ↦ ↾fun x ↦ closureSection (liftSieve π x)
-      naturality := fun V W g ↦ ConcreteCategory.hom_ext _ _ fun x ↦
-        (congrArg closureSection (pullback_liftSieve g.unop x)).trans
-          (map_closureSection g.unop _).symm }
-  let τ : F ⟶ Sheaf.Ω J := ObjectProperty.homMk
-    { app := fun V ↦ ↾fun _ ↦ topSection V.unop
-      naturality := fun _ _ g ↦ ConcreteCategory.hom_ext _ _ fun _ ↦
-        (map_topSection g.unop).symm }
-  have key : χ = τ := by
-    refine h _ χ τ fun i ↦ ?_
-    refine Sheaf.hom_ext (NatTrans.ext (funext fun V ↦
-      ConcreteCategory.hom_ext _ _ fun y ↦ ?_))
-    -- Unfold composition of sheaf morphisms, `homMk` and `↾` in `χ` and `τ`.
-    change closureSection (liftSieve π ((π i).hom.app V y)) = topSection V.unop
-    have htop : liftSieve π ((π i).hom.app V y) = ⊤ :=
-      Sieve.id_mem_iff_eq_top.1 ⟨i, by rw [Presheaf.imageSieve_app]; trivial⟩
-    exact (closureSection_eq_topSection_iff _).2 (htop ▸ J.top_mem _)
-  have hx := congrArg (fun φ : F ⟶ Sheaf.Ω J ↦ φ.hom.app (op U) x) key
-  -- Unfold `homMk` and `↾` in the values of `χ` and `τ` at `x`.
-  change closureSection (liftSieve π x) = topSection U at hx
-  exact (closureSection_eq_topSection_iff _).1 hx
+/-- If two morphisms out of `F` agree as soon as their composites with all `π i` agree, then the
+union of the images of the `π i` is locally all of `F`. -/
+private theorem sheafify_eq_top_of_jointly_epi
+    (h : ∀ (W : Sheaf J (Type (max u v))) (m m' : F ⟶ W), (∀ i, π i ≫ m = π i ≫ m') → m = m') :
+    (⨆ i, Subfunctor.range (π i).hom).sheafify J = ⊤ := by
+  let G := (⨆ i, Subfunctor.range (π i).hom).sheafify J
+  let I : Sheaf J (Type (max u v)) := ⟨G.toFunctor, (isSheaf_iff_isSheaf_of_type J _).2
+    (Subfunctor.sheafify_isSheaf _ ((isSheaf_iff_isSheaf_of_type J _).1 F.property))⟩
+  let m : I ⟶ F := ⟨G.ι⟩
+  let p (i : ι) : Y i ⟶ I := ⟨Subfunctor.lift (π i).hom
+    ((le_iSup (fun i ↦ Subfunctor.range (π i).hom) i).trans (Subfunctor.le_sheafify J _))⟩
+  have hp (i : ι) : p i ≫ m = π i := rfl
+  have : Mono m := (sheafToPresheaf J _).mono_of_mono_map (inferInstanceAs (Mono G.ι))
+  have : Epi m := ⟨fun a b hab ↦ h _ a b fun i ↦ by
+    rw [← hp, Category.assoc, hab, Category.assoc]⟩
+  have : IsIso m := isIso_of_mono_of_epi m
+  have : IsIso G.ι := inferInstanceAs (IsIso ((sheafToPresheaf J _).map m))
+  exact (Subfunctor.range_ι G).symm.trans (Subfunctor.range_eq_top G.ι)
 
 /-- A family of morphisms of sheaves of sets is effective epimorphic if and only if it is jointly
 epimorphic. -/
@@ -205,7 +132,7 @@ theorem effectiveEpiFamily_iff_jointly_epi :
     EffectiveEpiFamily Y π ↔
       ∀ (W : Sheaf J (Type (max u v))) (m m' : F ⟶ W), (∀ i, π i ≫ m = π i ≫ m') → m = m' :=
   ⟨fun _ _ m m' hm ↦ EffectiveEpiFamily.hom_ext Y π m m' hm,
-    fun h ↦ effectiveEpiFamily_of_exists_sieve (exists_sieve_of_jointly_epi h)⟩
+    fun h ↦ effectiveEpiFamily_of_sheafify_eq_top (sheafify_eq_top_of_jointly_epi h)⟩
 
 /-- A family of morphisms of sheaves of sets is effective epimorphic if and only if every section
 of the target lifts to the family on a covering sieve. -/
@@ -213,8 +140,9 @@ theorem effectiveEpiFamily_iff_exists_sieve :
     EffectiveEpiFamily Y π ↔
       ∀ (U : C) (x : F.obj.obj (op U)), ∃ S ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), S f →
         ∃ i, Presheaf.imageSieve (π i).hom x f :=
-  ⟨fun h ↦ exists_sieve_of_jointly_epi (effectiveEpiFamily_iff_jointly_epi.1 h),
-    effectiveEpiFamily_of_exists_sieve⟩
+  ⟨fun h ↦ sheafify_iSup_range_eq_top_iff.1
+      (sheafify_eq_top_of_jointly_epi (effectiveEpiFamily_iff_jointly_epi.1 h)),
+    fun h ↦ effectiveEpiFamily_of_sheafify_eq_top (sheafify_iSup_range_eq_top_iff.2 h)⟩
 
 /-- Effective epimorphic families of sheaves of sets are stable under base change. -/
 instance effectiveEpiFamily_pullback_snd {G : Sheaf J (Type (max u v))} (f : G ⟶ F)

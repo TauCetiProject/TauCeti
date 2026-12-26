@@ -10,10 +10,11 @@ public import Mathlib.RingTheory.Bialgebra.Hom
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Inverse
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Coalgebra.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Functional
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -171,16 +172,10 @@ attaches to `φ`. -/
 theorem matrixCoefficient_mem_leftWeightSubcomodule {M : Type x} [AddCommMonoid M] [Module R M]
     [Comodule R C M] {χ : GroupLike R D} {f : C →ₗc[R] D} {φ : Module.Dual R M}
     (hφ : ∀ m, f (matrixCoefficient (C := C) φ m) = φ m • (χ : D)) (m : M) :
-    matrixCoefficient (C := C) φ m ∈ χ.leftWeightSubcomodule f := by
-  have h : (f : C →ₗ[R] D) ∘ₗ matrixCoefficientLinear (C := C) φ =
-      LinearMap.toSpanSingleton R D (χ : D) ∘ₗ φ :=
-    LinearMap.ext fun m ↦ by simpa using hφ m
-  rw [mem_leftWeightSubcomodule, comul_matrixCoefficient, LinearMap.rTensor_def,
-    ← LinearMap.comp_apply, ← TensorProduct.map_comp, h, LinearMap.comp_id,
-    matrixCoefficient_def]
-  induction coact (R := R) (C := C) m with
-  | tmul x c => simp [TensorProduct.smul_tmul]
-  | add x y hx hy => simp only [map_add, hx, hy, TensorProduct.tmul_add]
+    matrixCoefficient (C := C) φ m ∈ χ.leftWeightSubcomodule f :=
+  mem_leftWeightSubcomodule.mpr <|
+    LinearMap.rTensor_comul_matrixCoefficient
+      (LinearMap.mem_semiInvariantFunctionals.mpr fun v ↦ by simpa using hφ v) m
 
 /-- **The restriction of a function of left weight `χ`.** A function `F` with
 `F(b g) = χ(b) F(g)` restricts along `f` to `F(1) χ`: in terms of coalgebras, `f c = ε(c) • χ`. -/

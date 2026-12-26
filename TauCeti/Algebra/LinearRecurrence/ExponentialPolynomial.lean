@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Uniqueness of exponential polynomial sequences
@@ -23,6 +24,12 @@ coefficient polynomial: translation of a polynomial preserves its leading coeffi
 taking a difference lowers its degree. Mathlib's `Module.End.independent_maxGenEigenspace`
 then separates the summands; the finite-sum criterion used here is
 `iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero`.
+
+Over a field of characteristic zero, uniqueness also holds for exponential polynomials with
+values in a vector space modulo a subspace: if all values of `k ↦ ∑_θ ∑_{i < L} (kⁱ θᵏ) • v θ i`,
+with distinct nonzero bases `θ`, lie in a subspace `W`, then so do all the coefficients `v θ i`
+(`TauCeti.mem_of_forall_sum_sum_pow_mul_pow_smul_mem`), by applying linear forms vanishing on
+`W`.
 
 See R. P. Stanley, *Enumerative Combinatorics*, vol. 1, second edition, Theorem 4.1.1
 and its proof, pp. 535–536, for the closed-form interpretation and uniqueness.
@@ -132,6 +139,32 @@ theorem sum_eval_mul_pow_eq_iff {s : Finset R} {p q : R → R[X]}
     exact fun θ hθ ↦ sub_eq_zero.mp (eq_zero_of_sum_eval_mul_pow_eq_zero hs hz θ hθ)
   · intro h n
     exact Finset.sum_congr rfl fun θ hθ ↦ by rw [h θ hθ]
+
+/-- **Vector-valued exponential polynomials.** Over a field of characteristic zero, let `W` be a
+subspace of a vector space `V`. If for every `k : ℕ` the vector
+`∑ θ ∈ s, ∑ i < L, (k ^ i θ ^ k) • v θ i`, with distinct nonzero bases `θ`, lies in `W`, then so
+does every coefficient `v θ i`. For `W = 0` this is the uniqueness of the coefficients of a
+vector-valued exponential polynomial; the scalar case is
+`TauCeti.eq_zero_of_sum_eval_mul_pow_eq_zero`. -/
+theorem mem_of_forall_sum_sum_pow_mul_pow_smul_mem {K V : Type*} [Field K] [CharZero K]
+    [AddCommGroup V] [Module K V] {W : Submodule K V} {s : Finset K} (hs : ∀ θ ∈ s, θ ≠ 0)
+    {L : ℕ} {v : K → ℕ → V}
+    (h : ∀ k : ℕ, ∑ θ ∈ s, ∑ i ∈ Finset.range L, ((k : K) ^ i * θ ^ k) • v θ i ∈ W) {θ : K}
+    (hθ : θ ∈ s) {i : ℕ} (hi : i < L) : v θ i ∈ W := by
+  rw [← Submodule.Quotient.mk_eq_zero, ← Module.forall_dual_apply_eq_zero_iff K]
+  intro φ
+  -- the image of the exponential polynomial under `φ` is a scalar exponential polynomial
+  let p : K → K[X] := fun θ ↦ ∑ i ∈ Finset.range L, C (φ (W.mkQ (v θ i))) * X ^ i
+  have hp := eq_zero_of_sum_eval_mul_pow_eq_zero hs (p := p) fun k ↦ by
+    have hk : φ (W.mkQ (∑ θ ∈ s, ∑ i ∈ Finset.range L, ((k : K) ^ i * θ ^ k) • v θ i)) = 0 := by
+      rw [Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero W).mpr (h k), map_zero]
+    simp only [map_sum, map_smul, smul_eq_mul] at hk
+    rw [← hk]
+    simp only [p, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
+      Polynomial.eval_pow, Polynomial.eval_X, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun θ _ ↦ Finset.sum_congr rfl fun i _ ↦ by ring
+  simpa [p, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow, hi] using
+    congrArg (fun q : K[X] ↦ q.coeff i) (hp θ hθ)
 
 -- The bases in a repeated-root formula may coincide only after their polynomial coefficients
 -- have been combined: with the singleton base `1`, the coefficients are still unique.

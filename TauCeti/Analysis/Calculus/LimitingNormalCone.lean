@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.TangentCone.Defs
 public import Mathlib.Analysis.Normed.Operator.Basic
-public import TauCeti.Analysis.Convex.NormalCone
+public import TauCeti.Analysis.Convex.NormalCone.Basic
 public import TauCeti.Topology.Sets.OuterInnerLimit
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Topology.Sequences
