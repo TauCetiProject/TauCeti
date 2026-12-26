@@ -86,14 +86,18 @@ private theorem triangularMap_val_injective
     IsLocalization.tensorProduct_compatibleSMul ℤ[T;T⁻¹]⁰ K _ _
   have : TensorProduct.CompatibleSMul ℤ[T;T⁻¹] K U⁻ (U⁰ ⊗[K] U⁺) :=
     IsLocalization.tensorProduct_compatibleSMul ℤ[T;T⁻¹]⁰ K _ _
-  have hφ := TensorProduct.mapOfCompatibleSMul_comp_map_injective_of_isDomain (K := K) (f := iN)
-    (Subalgebra.inclusion_injective (integralFormNegative_le_adjoin_f D K))
-    (TensorProduct.mapOfCompatibleSMul_comp_map_injective_of_isDomain (K := K) (f := iT) (g := iP)
+  let j := TensorProduct.mapOfCompatibleSMul K ℤ[T;T⁻¹] ℤ[T;T⁻¹] U⁰ U⁺ ∘ₗ TensorProduct.map iT iP
+  have hj : Function.Injective j :=
+    TensorProduct.mapOfCompatibleSMul_comp_map_injective_of_isDomain
       (Subalgebra.inclusion_injective (integralFormTorus_le_adjoin_k D))
-      (Subalgebra.inclusion_injective (integralFormPositive_le_adjoin_e D K)))
+      (Subalgebra.inclusion_injective (integralFormPositive_le_adjoin_e D K))
+  let φ := TensorProduct.mapOfCompatibleSMul K ℤ[T;T⁻¹] ℤ[T;T⁻¹] U⁻ (U⁰ ⊗[K] U⁺) ∘ₗ
+    TensorProduct.map iN j
+  have hφ : Function.Injective φ :=
+    TensorProduct.mapOfCompatibleSMul_comp_map_injective_of_isDomain
+      (Subalgebra.inclusion_injective (integralFormNegative_le_adjoin_f D K)) hj
   let t := triangularPartsEquiv (D := D) (laurentParameter_ne_zero K)
-  have h : μ = (t.toLinearMap.restrictScalars ℤ[T;T⁻¹]) ∘ₗ _ ∘ₗ TensorProduct.map iN
-      (TensorProduct.mapOfCompatibleSMul K ℤ[T;T⁻¹] ℤ[T;T⁻¹] U⁰ U⁺ ∘ₗ TensorProduct.map iT iP) :=
+  have h : μ = (t.toLinearMap.restrictScalars ℤ[T;T⁻¹]) ∘ₗ φ :=
     TensorProduct.ext_threefold' fun x a y =>
       (AlgHom.triangularMap_tmul _ _ _ x a y).trans
         (triangularPartsEquiv_tmul (laurentParameter_ne_zero K) (iN x) (iT a) (iP y)).symm

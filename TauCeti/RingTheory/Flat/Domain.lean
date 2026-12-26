@@ -33,13 +33,17 @@ tensors in `V ⊗[R] W` are balanced over `K`, for instance when `K` is the frac
 (`IsLocalization.tensorProduct_compatibleSMul`). -/
 theorem TensorProduct.mapOfCompatibleSMul_comp_map_injective_of_isDomain
     {R K N T V W : Type*} [CommRing R] [IsDomain R] [CommSemiring K] [Algebra R K]
-    [AddCommGroup N] [Module R N] [AddCommGroup T] [Module R T]
-    [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V]
-    [AddCommGroup W] [Module R W] [Module K W] [IsScalarTower R K W]
+    [AddCommMonoid N] [Module R N] [AddCommMonoid T] [Module R T]
+    [AddCommMonoid V] [Module R V] [Module K V] [IsScalarTower R K V]
+    [AddCommMonoid W] [Module R W] [Module K W] [IsScalarTower R K W]
     [TensorProduct.CompatibleSMul R K V W] [Module.Flat R N] [Module.Flat R T]
     {f : N →ₗ[R] V} {g : T →ₗ[R] W} (hf : Function.Injective f) (hg : Function.Injective g) :
     Function.Injective
       (TensorProduct.mapOfCompatibleSMul K R R V W ∘ₗ TensorProduct.map f g) := by
+  let := Module.addCommMonoidToAddCommGroup R (M := N)
+  let := Module.addCommMonoidToAddCommGroup R (M := T)
+  let := Module.addCommMonoidToAddCommGroup R (M := V)
+  let := Module.addCommMonoidToAddCommGroup R (M := W)
   -- Followed by the quotient map `V ⊗[K] W → V ⊗[R] W`, it is the tensor product of `f` and `g`.
   have h : TensorProduct.mapOfCompatibleSMul R K R V W ∘ₗ
       TensorProduct.mapOfCompatibleSMul K R R V W ∘ₗ TensorProduct.map f g =
