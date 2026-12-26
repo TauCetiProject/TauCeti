@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Poisson
 public import Mathlib.Analysis.SpecificLimits.Normed
+public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.Basic
 
 /-!
 # Geometric series for the Herglotz–Riesz and Poisson kernels
@@ -23,6 +24,10 @@ with `w = r * exp (i * φ)` and `z = exp (i * θ)`, this is the classical Fourie
 `(1 - r ^ 2) / (1 + r ^ 2 - 2 * r * cos (θ - φ)) = 1 + 2 * ∑ n ≥ 1, r ^ n * cos (n * (θ - φ))`,
 
 which identifies, for instance, the Fourier coefficients of wrapped Cauchy densities.
+
+Taking imaginary parts on the unit circle gives the Fourier series `∑ m : ℤ, σ m * r ^ |m| * e_m` of
+the conjugate Poisson kernel, where `σ m = -i sign(m)` is the symbol `Int.periodicHilbertSymbol` of
+the periodic Hilbert transform (`TauCeti.hasSum_fourier_im_herglotzRieszKernel`).
 
 ## References
 
@@ -67,5 +72,44 @@ theorem hasSum_poissonKernel {c w z : ℂ} (h : ‖w - c‖ < ‖z - c‖) :
   have := reCLM.hasSum (hasSum_herglotzRieszKernel h)
   rw [poissonKernel_eq_re_herglotzRieszKernel, Function.comp_apply]
   simpa using this
+
+open scoped ComplexConjugate in
+/-- For `|r| < 1`, the imaginary part of the Herglotz–Riesz kernel on the circle has Fourier
+coefficients `-i sign(m) r^{|m|}`: they are the symbol of the periodic Hilbert transform times
+`r^{|m|}`. -/
+theorem hasSum_fourier_im_herglotzRieszKernel {r : ℝ} (hr : |r| < 1)
+    (s : AddCircle (1 : ℝ)) :
+    HasSum (fun m : ℤ ↦ AddCircle.fourier m s • (Int.periodicHilbertSymbol m * (r : ℂ) ^ m.natAbs))
+      ((herglotzRieszKernel 0 (r * AddCircle.toCircle s) 1).im : ℂ) := by
+  have h := (hasSum_herglotzRieszKernel (c := 0) (z := 1)
+    (w := r * AddCircle.toCircle s) (by simpa using hr)).mul_left (-I / 2)
+  simp only [sub_zero, div_one] at h
+  set w : ℂ := r * AddCircle.toCircle s with hw
+  set g : ℤ → ℂ := fun m ↦
+    AddCircle.fourier m s • (Int.periodicHilbertSymbol m * (r : ℂ) ^ m.natAbs) with hg
+  have hpos (n : ℕ) : g (n + 1 : ℕ) = -I / 2 * (2 * w ^ (n + 1)) := by
+    have hσ : Int.periodicHilbertSymbol (n + 1 : ℕ) = -I :=
+      Int.periodicHilbertSymbol_of_pos (by positivity)
+    simp only [hg, fourier_apply_eq_coe_toCircle_zpow, hσ, zpow_natCast, Int.natAbs_natCast,
+      hw, mul_pow, smul_eq_mul]
+    ring
+  have hneg (n : ℕ) : g (-(n + 1 : ℤ)) = conj (g (n + 1 : ℕ)) := by
+    rw [← Nat.cast_add_one]
+    simp only [hg, AddCircle.fourier_neg, Int.periodicHilbertSymbol_neg, Int.natAbs_neg,
+      smul_eq_mul, map_mul, map_pow, conj_ofReal, Int.conj_periodicHilbertSymbol]
+  have h1 : HasSum (fun n : ℕ ↦ g (n + 1 : ℕ)) (-I / 2 * (herglotzRieszKernel 0 w 1 - 1)) := by
+    simpa only [hpos] using h
+  have h0 : HasSum (fun n : ℕ ↦ g n) (-I / 2 * (herglotzRieszKernel 0 w 1 - 1)) := by
+    refine (hasSum_nat_add_iff' 1).1 ?_
+    simpa [hg] using h1
+  have h2 : HasSum (fun n : ℕ ↦ g (-(n + 1 : ℤ)))
+      (conj (-I / 2 * (herglotzRieszKernel 0 w 1 - 1))) := by
+    simpa only [hneg, Function.comp_def] using h1.map (starRingEnd ℂ) continuous_conj
+  have hre : (-I / 2 * (herglotzRieszKernel 0 w 1 - 1)).re =
+      (herglotzRieszKernel 0 w 1).im / 2 := by
+    simp
+    ring
+  convert h0.of_nat_of_neg_add_one h2 using 1
+  rw [add_conj, hre, ofReal_mul, ofReal_div, ofReal_ofNat, mul_div_cancel₀ _ two_ne_zero]
 
 end TauCeti

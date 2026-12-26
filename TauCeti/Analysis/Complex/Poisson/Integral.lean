@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.Normed.Group.Bounded
 import TauCeti.MeasureTheory.Integral.Circle.Average
 import TauCeti.MeasureTheory.Integral.Circle.Haar
+import TauCeti.Topology.Circle.AddCircle
 
 /-!
 # The planar Poisson integral: harmonicity and boundary values
@@ -34,7 +35,10 @@ The Poisson integral is the real part of Mathlib's analytic Herglotz–Riesz int
 of any center
 (`TauCeti.planarPoissonIntegral_eq_re_circleAverage_herglotzRieszKernel_smul`). Parametrizing
 the unit circle by `AddCircle.toCircle`, the Poisson kernel of a pole inside the unit disk is a
-continuous function on the additive circle with normalized Haar integral one.
+continuous function on the additive circle with normalized Haar integral one, and the integral of
+the Herglotz–Riesz kernel against an integrable function on the additive circle is holomorphic in
+the pole off the unit circle
+(`MeasureTheory.Integrable.differentiableOn_integral_herglotzRieszKernel_toCircle_smul`).
 See L. C. Evans, *Partial Differential Equations*, Section 2.2.4.
 -/
 
@@ -187,6 +191,35 @@ theorem integral_poissonKernel_toCircle {T : ℝ} [Fact (0 < T)] {w : ℂ} (hw :
   have h := AddCircle.integral_haarAddCircle_comp_toCircle (T := T) (poissonKernel 0 w) 0 1
   simp only [ofReal_one, one_mul, add_zero] at h
   rw [h, circleAverage_poissonKernel (by simpa using hw)]
+
+/-- For `|r| ≠ 1` the Herglotz–Riesz kernel `(1 + z) / (1 - z)` is continuous on `|z| = |r|`. -/
+theorem continuous_herglotzRieszKernel_mul_toCircle_one {r : ℝ} (hr : |r| ≠ 1) :
+    Continuous fun s : AddCircle (1 : ℝ) ↦
+      herglotzRieszKernel 0 (r * AddCircle.toCircle s) 1 := by
+  have hz : Continuous fun s : AddCircle (1 : ℝ) ↦ (r : ℂ) * AddCircle.toCircle s :=
+    continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle)
+  simp only [herglotzRieszKernel_def, sub_zero]
+  refine (continuous_const.add hz).div (continuous_const.sub hz) fun s ↦ sub_ne_zero.2 fun h ↦ hr ?_
+  simpa using (congrArg norm h).symm
+
+/-- **The Herglotz–Riesz integral of an integrable function is holomorphic.** For integrable `f` on
+the additive circle of positive period `T`, with values in a complex normed space, the integral of
+the Herglotz–Riesz kernel with pole `w` against `f` is a holomorphic function of `w` off the unit
+circle. -/
+theorem _root_.MeasureTheory.Integrable.differentiableOn_integral_herglotzRieszKernel_toCircle_smul
+    {T : ℝ} [Fact (0 < T)]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : AddCircle T → E}
+    (hf : Integrable f AddCircle.haarAddCircle) :
+    DifferentiableOn ℂ (fun w ↦ ∫ t : AddCircle T,
+      herglotzRieszKernel 0 w (AddCircle.toCircle t) • f t ∂AddCircle.haarAddCircle)
+      (sphere 0 1)ᶜ := by
+  have h := differentiableOn_circleAverage_herglotzRieszKernel_smul
+    hf.circleIntegrable_comp_mul_arg
+  rw [abs_one] at h
+  refine h.congr fun w _ ↦ ?_
+  rw [← AddCircle.integral_haarAddCircle_comp_toCircle (T := T)]
+  simp only [ofReal_one, one_mul, add_zero,
+    AddCircle.coe_mul_arg_toCircle (Fact.out : 0 < T).ne']
 
 /-- Inside the disk, subtracting a constant from the Poisson integral subtracts it from the
 boundary data under the kernel. -/
