@@ -33,21 +33,12 @@ public section
 namespace HahnSeries
 
 variable {Γ R S : Type*} [AddCommMonoid Γ] [PartialOrder Γ] [IsOrderedCancelAddMonoid Γ]
-
-section Semiring
-
-variable [Semiring R] [Semiring S] {f : R →+* S}
+  [Semiring R] [Semiring S] {f : R →+* S}
 
 /-- A Hahn series is killed by a change of coefficients exactly when all its coefficients are. -/
 theorem mem_ker_mapRingHom_iff {x : R⟦Γ⟧} :
     x ∈ RingHom.ker (mapRingHom f : R⟦Γ⟧ →+* S⟦Γ⟧) ↔ ∀ g, x.coeff g ∈ RingHom.ker f := by
   simp [RingHom.mem_ker, HahnSeries.ext_iff, funext_iff]
-
-end Semiring
-
-section CommSemiring
-
-variable [CommSemiring R] [Semiring S] {f : R →+* S}
 
 /-- The coefficients of an element of the `n`th power of the kernel of a change of coefficients `f`
 lie in `(ker f) ^ n`. -/
@@ -55,9 +46,9 @@ theorem coeff_mem_ker_pow {n : ℕ} {x : R⟦Γ⟧}
     (hx : x ∈ RingHom.ker (mapRingHom f : R⟦Γ⟧ →+* S⟦Γ⟧) ^ n) (g : Γ) :
     x.coeff g ∈ RingHom.ker f ^ n := by
   induction n generalizing x g with
-  | zero => simp
+  | zero => simp [Submodule.pow_zero, Ideal.one_eq_top]
   | succ n ih =>
-    rw [pow_succ] at hx ⊢
+    rw [Submodule.pow_succ] at hx ⊢
     induction hx using Submodule.mul_induction_on' generalizing g with
     | mem_mul_mem y hy z hz =>
       rw [coeff_mul]
@@ -85,7 +76,5 @@ theorem isNilpotent_ker_mapAlgHom (hφ : IsNilpotent (RingHom.ker (φ : R →+* 
     IsNilpotent (RingHom.ker ((mapAlgHom φ : R⟦Γ⟧ →ₐ[A] S⟦Γ⟧) : R⟦Γ⟧ →+* S⟦Γ⟧)) := by
   rw [coe_mapAlgHom]
   exact isNilpotent_ker_mapRingHom hφ
-
-end CommSemiring
 
 end HahnSeries

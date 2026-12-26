@@ -247,7 +247,7 @@ private theorem toConvLieHom_mul_connection (d E : Derivation R H (Bialgebra.Cou
     rw [toConvLieHom_apply, toConvLieHom_apply, toConv_algEquivSelf_comp_tangentDeriv,
       ofConv_toConv]
   have hc : toConvLieHom (c • D.tangentDeriv d) = c • toConvLieHom (D.tangentDeriv d) :=
-    (toConvLieHom.toLinearMap.restrictScalars R).map_smul c _
+    LinearMapClass.map_smul_of_tower _ c _
   simp only [Derivation.toConv_comp_convMul, hD, map_sub, hc, LieHom.map_lie,
     LieRing.of_associative_ring_bracket, mul_add, sub_mul, mul_assoc, smul_mul_assoc,
     mul_smul_comm, smul_add]
@@ -395,16 +395,11 @@ private theorem exists_pointGauge_sub_mem_congruenceTangent_mul [Algebra ℚ B] 
     A₁ + tangentScalarExtensionEquiv
       (u + (⁅y, tangentScalarExtensionEquiv.symm A₁⁆ - Lie.Derivation.ofDerivation _ D y)),
     by rwa [add_sub_cancel_left, LinearEquiv.symm_apply_apply], ?_⟩
-  have hlie : tangentScalarExtensionEquiv ⁅y, tangentScalarExtensionEquiv.symm A₁⁆ =
-      ⁅tangentScalarExtensionEquiv (R := R) (A := H) (B := B) y, A₁⁆ := by
-    rw [← tangentScalarExtensionLieEquiv_apply, LieEquiv.map_lie,
-      tangentScalarExtensionLieEquiv_apply, tangentScalarExtensionLieEquiv_apply,
-      LinearEquiv.apply_symm_apply]
   -- The error is a bracket of two tangent vectors of level `J`, up to level `J * J`.
   convert add_mem (D.expGauge_sub_mem_congruenceTangent_mul hJ hDJ hy A)
     (Bialgebra.lie_mem_congruenceTangent_mul hy hA) using 1
-  rw [pointGauge_congruenceExpEquiv, map_add, map_sub, hlie,
-    tangentScalarExtensionEquiv_ofDerivation, hu, lie_sub]
+  rw [pointGauge_congruenceExpEquiv, map_add, map_sub, tangentScalarExtensionEquiv_bracket,
+    LinearEquiv.apply_symm_apply, tangentScalarExtensionEquiv_ofDerivation, hu, lie_sub]
   abel
 
 /-- **Correcting an infinitesimal perturbation of a connection.** Let `F` be a filtration of `𝔤`

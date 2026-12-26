@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.Filtration.Basic
 public import TauCeti.Algebra.Lie.InnerAutomorphism
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 import TauCeti.Algebra.Coalgebra.Convolution.Ideal
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
 # Congruence tangent vectors
@@ -160,31 +161,15 @@ theorem tangentScalarExtensionEquiv_mem_congruenceTangent_iff
     {J : Ideal B} {u : B ⊗[k] Module.Dual k (Bialgebra.CotangentSpace k H)} :
     Derivation.tangentScalarExtensionEquiv u ∈ congruenceTangent k H J ↔
       u ∈ J • (⊤ : Submodule B (B ⊗[k] Module.Dual k (Bialgebra.CotangentSpace k H))) := by
-  refine ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩
-  · -- The image of `u` in `(B ⧸ J) ⊗ 𝔤` vanishes, so `u` comes from `J ⊗ 𝔤`.
-    have h0 : Derivation.mapValue (Ideal.Quotient.mkₐ k J)
-        (Derivation.tangentScalarExtensionEquiv u) = 0 := by
-      ext h
-      apply (CounitAlgebra.algEquivSelf k H (B ⧸ J)).injective
-      rw [Derivation.mapValue_apply, CounitAlgebra.algEquivSelf_map, zero_apply, map_zero]
-      exact Ideal.Quotient.eq_zero_iff_mem.2 (mem_congruenceTangent_iff.1 hu h)
-    rw [Derivation.mapValue_tangentScalarExtensionEquiv, LinearEquiv.map_eq_zero_iff] at h0
-    obtain ⟨v, rfl⟩ := (rTensor_exact _ (LinearMap.exact_subtype_mkQ (J.restrictScalars k))
-      (Submodule.mkQ_surjective _) u).1 h0
-    clear hu h0
-    induction v with
-    | add v w hv hw => rw [map_add]; exact add_mem hv hw
-    | tmul j x =>
-      rw [LinearMap.rTensor_tmul, Submodule.subtype_apply, ← mul_one (j : B), ← smul_eq_mul,
-        ← TensorProduct.smul_tmul']
-      exact Submodule.smul_mem_smul j.property Submodule.mem_top
-  · induction hu using Submodule.smul_induction_on' with
-    | smul j hj x _ =>
-      rw [_root_.map_smul, mem_congruenceTangent_iff]
-      exact fun h ↦ by
-        rw [algEquivSelf_derivation_smul_apply]
-        exact J.mul_mem_right _ hj
-    | add x _ y _ hx hy => rw [map_add]; exact add_mem hx hy
+  -- Both sides say that the image of `u` in `(B ⧸ J) ⊗ 𝔤` vanishes.
+  have h : Derivation.mapValue (Ideal.Quotient.mkₐ k J) (Derivation.tangentScalarExtensionEquiv u)
+      = 0 ↔ Derivation.tangentScalarExtensionEquiv u ∈ congruenceTangent k H J := by
+    simp only [mem_congruenceTangent_iff, ← Ideal.Quotient.eq_zero_iff_mem,
+      ← Ideal.Quotient.mkₐ_eq_mk k, ← CounitAlgebra.algEquivSelf_map, ← Derivation.mapValue_apply,
+      Derivation.ext_iff, zero_apply, EmbeddingLike.map_eq_zero_iff]
+  rw [← h, Derivation.mapValue_tangentScalarExtensionEquiv, LinearEquiv.map_eq_zero_iff,
+    ← Ideal.quotSMulTopBaseChangeEquiv_mk, LinearEquiv.map_eq_zero_iff,
+    Submodule.Quotient.mk_eq_zero]
 
 variable (k H) in
 /-- The filtration of the congruence tangent vectors of level `I` by the levels `I ^ n`. -/
