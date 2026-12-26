@@ -57,6 +57,8 @@ maps to `H_R` by Taylor expansion at the roots `ζ_m`
   `g : R →+* S`.
 * `TauCeti.arithmeticHabiroRing.ofCycloCompletion R`: Taylor expansion from the classical Habiro
   ring to `H_R`.
+* `TauCeti.arithmeticHabiroRing.q R`: the element `q` of `H_R`, with component `ζ_m + x` in order
+  `m`.
 
 ## Main results
 
@@ -353,6 +355,29 @@ theorem map_ofCycloCompletion {S : Type*} [CommRing S] [Algebra.FormallyEtale �
   Subtype.ext <| funext fun m ↦ by
     rw [coe_map, TaylorProduct.map_apply]
     exact CycloCompletion.map_taylorAt_root m.pos g.toIntAlgHom x
+
+variable (R) in
+/-- The element `q` of the arithmetic Habiro ring, the image of the variable of `ℤ[q]`. Its
+component of order `m` is `ζ_m + x`. -/
+noncomputable def q : arithmeticHabiroRing R :=
+  ofCycloCompletion R (CycloCompletion.fromPoly ℤ _ X)
+
+variable (R) in
+/-- The element `q` of `H_R` is the image of the variable of `ℤ[q]`. -/
+@[simp]
+theorem ofCycloCompletion_fromPoly_X :
+    ofCycloCompletion R (CycloCompletion.fromPoly ℤ _ X) = q R := (rfl)
+
+@[simp]
+theorem coe_q_apply (m : ℕ+) : (q R : TaylorProduct R) m =
+    PowerSeries.X + PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) R)) := by
+  rw [q, coe_ofCycloCompletion_apply, CycloCompletion.taylorAt_fromPoly]
+  simp
+
+@[simp]
+theorem map_q {S : Type*} [CommRing S] [Algebra.FormallyEtale ℤ S] (g : R →+* S) :
+    map g (q R) = q S :=
+  map_ofCycloCompletion g _
 
 end arithmeticHabiroRing
 

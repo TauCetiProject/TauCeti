@@ -61,6 +61,8 @@ Without a hypothesis on `R` this fails. Over `𝔽_3` and at precision `4` the m
   power of `(N - 1)!`.
 * `TauCeti.CycloCompletion.taylorSignedAdjugate_mulVec_jet_iota`: `M_N^* γ_N(ι(x))` is `δ_N` times
   the digit vector of `x`.
+* `TauCeti.CycloCompletion.exists_taylorAbsDet_mul_sub_iota_mem_weightIdeal`: `δ_N` times a Taylor
+  collection is in the image at precision `N`, over every ring `R`.
 * `TauCeti.CycloCompletion.mem_range_finiteIota_iff`,
   `TauCeti.CycloCompletion.exists_sub_iota_mem_weightIdeal_iff`: the image at finite precision.
 * `TauCeti.CycloCompletion.mem_range_iota_iff`: the image of the joint Taylor map.
@@ -216,6 +218,26 @@ theorem taylorSignedAdjugate_mulVec_jet_iota (N : ℕ) (x : CycloCompletion R {n
       (taylorAbsDet N : R) • fun c ↦ (x.factorialDigit c.1).coeff c.2 := by
   rw [← taylorMatrix_mulVec_factorialDigit, Matrix.mulVec_mulVec,
     taylorSignedAdjugate_mul_taylorMatrix, Matrix.smul_mulVec, Matrix.one_mulVec]
+
+/-- **`δ_N` kills the cokernel at precision `N`.** Over every ring `R`, the multiple `δ_N f` of a
+Taylor collection `f` agrees modulo `P_{R,N}` with the Taylor collection of an element of the
+completion. -/
+theorem exists_taylorAbsDet_mul_sub_iota_mem_weightIdeal (N : ℕ) (f : TaylorProduct R) :
+    ∃ x, taylorAbsDet N * f - iota R x ∈ weightIdeal R N := by
+  obtain ⟨x, hx⟩ := ((quotientFactorialIdealAlgEquiv R N).surjective.comp
+    Ideal.Quotient.mk_surjective) ((factorialDigitBasis R (N - 1)).equivFun.symm
+      ((taylorSignedAdjugate N).map Int.cast *ᵥ jet N f))
+  rw [Function.comp_apply] at hx
+  refine ⟨x, ?_⟩
+  have hdigit : (fun c ↦ (x.factorialDigit c.1).coeff c.2) =
+      (taylorSignedAdjugate N).map Int.cast *ᵥ jet N f := by
+    rw [← funext (factorialDigitBasis_repr_quotientFactorialIdealAlgEquiv_mk N x), hx,
+      ← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply]
+  have h : jet N (iota R x) = (taylorAbsDet N : R) • jet N f := by
+    rw [← taylorMatrix_mulVec_factorialDigit, hdigit, Matrix.mulVec_mulVec,
+      taylorMatrix_mul_taylorSignedAdjugate, Matrix.smul_mulVec, Matrix.one_mulVec]
+  rw [← Submodule.restrictScalars_mem R, ← ker_jet, LinearMap.mem_ker, map_sub, h]
+  simp [← nsmul_eq_mul, Nat.cast_smul_eq_nsmul]
 
 /-- **The image criterion in coordinates.** If `(N - 1)!` is not a zero divisor of `R`, a vector `γ`
 of jet coordinates has the form `M_N a` exactly when `δ_N` divides every coordinate of `M_N^* γ`. -/
