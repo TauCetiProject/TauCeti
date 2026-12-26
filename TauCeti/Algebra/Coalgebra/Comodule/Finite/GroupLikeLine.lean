@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Bialgebra.GroupLike
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Trivial
+public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Schur
 import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.GroupLike
@@ -108,18 +109,12 @@ theorem line_hom_ext {M : Type w} [AddCommMonoid M] [Module R M] [Comodule R C M
   obtain ⟨r, rfl⟩ := g.lineEquiv.symm.surjective x
   rw [← mul_one r, ← smul_eq_mul, map_smul, map_smul, map_smul, h]
 
-/-- A morphism out of the line of `g` takes values in the vectors `m` with coaction `m ⊗ g`. -/
-theorem coact_hom_line_apply {M : Type w} [AddCommMonoid M] [Module R M] [Comodule R C M]
-    {g : GroupLike R C} (f : Comodule.Hom R C g.line M) (x : g.line) :
-    Comodule.coact (R := R) (C := C) (f x) = f x ⊗ₜ[R] (g : C) := by
-  rw [← f.map_coact_apply, g.line_coact_apply, TensorProduct.map_tmul, LinearMap.id_apply,
-    Comodule.Hom.coe_toLinearMap]
-
 /-- Every morphism out of the line of `g` is the morphism given by the image of the generator
 `1`. -/
 theorem eq_lineHom {M : Type w} [AddCommMonoid M] [Module R M] [Comodule R C M]
     {g : GroupLike R C} (f : Comodule.Hom R C g.line M) :
-    f = g.lineHom (f (g.lineEquiv.symm 1)) (coact_hom_line_apply f _) :=
+    f = g.lineHom (f (g.lineEquiv.symm 1)) (mem_weightSpace.mp <|
+      f.map_mem_groupLikeWeightSpace <| mem_weightSpace.mpr <| g.line_coact_apply _) :=
   line_hom_ext <| by simp
 
 /-- The lines of two group-like elements are isomorphic comodules exactly when the elements
@@ -130,9 +125,10 @@ theorem exists_hom_line_bijective_iff {g h : GroupLike R C} :
   · rintro ⟨f, hf⟩
     obtain ⟨e, he⟩ := hf.surjective (h.lineEquiv.symm 1)
     -- The coaction of `f e` is `f e ⊗ g` as `f` is a morphism, and `f e ⊗ h` in the line of `h`.
-    have hfe := (coact_hom_line_apply f e).symm
+    have hfe := mem_weightSpace.mp <| f.map_mem_groupLikeWeightSpace <|
+      mem_weightSpace.mpr <| g.line_coact_apply e
     rw [h.line_coact_apply, he] at hfe
-    refine val_injective ?_
+    refine (val_injective ?_).symm
     simpa using congrArg (TensorProduct.lid R C ∘ h.lineEquiv.toLinearMap.rTensor C) hfe
   · rintro rfl
     exact ⟨Comodule.Hom.id _ _ _, Function.bijective_id⟩
