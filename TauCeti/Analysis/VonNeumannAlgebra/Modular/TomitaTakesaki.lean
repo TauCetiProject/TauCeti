@@ -28,10 +28,10 @@ the algebra are `conjOperator_modularConjugation_mem_commutant_iff` and
 `conjStarAlgEquiv_modularGroup_mem_iff`. The existence statement is
 `exists_conj_commutant_eq_of_isCyclic_of_isSeparating`.
 
-The theorem `image_modularConjugation_selfAdjointOrbitClosure` identifies the
-image of the closed self-adjoint orbit under modular conjugation with the
-closed self-adjoint orbit of the commutant. Equivalently, `standardSubspace_commutant`
-identifies the standard subspace of the commutant with the symplectic complement.
+Modular conjugation interchanges the closed self-adjoint orbits of the algebra
+and its commutant. The theorem `selfAdjointOrbitClosure_commutant` identifies
+the second orbit closure with the symplectic complement of the first.
+The bundled form is `standardSubspace_commutant`.
 
 Adapted from Bora Basa's `ModularTheory.TomitaTakesaki.Commutation`.
 
@@ -250,6 +250,25 @@ the closed self-adjoint orbit of its commutant. -/
     -- The underlying star subalgebra of the commutant is the centralizer by definition.
     exact M.selfAdjointOrbitClosure_centralizer_le_symplComp Ω
 
+/-- The closed self-adjoint orbit of the commutant is the symplectic complement of
+the closed self-adjoint orbit of the algebra. -/
+public theorem selfAdjointOrbitClosure_commutant (hc : M.IsCyclic Ω) (hs : M.IsSeparating Ω) :
+    M.commutant.selfAdjointOrbitClosure Ω = (M.selfAdjointOrbitClosure Ω).symplComp := by
+  apply SetLike.coe_injective
+  rw [← image_modularConjugation_selfAdjointOrbitClosure hc hs]
+  simpa only [toClosedSubmodule_standardSubspace] using
+    (standardSubspace hc hs).image_modularConjugation
+
+/-- Modular conjugation maps the closed self-adjoint orbit of the commutant back onto
+the closed self-adjoint orbit of the algebra. -/
+@[simp] public theorem image_modularConjugation_selfAdjointOrbitClosure_commutant
+    (hc : M.IsCyclic Ω) (hs : M.IsSeparating Ω) :
+    (standardSubspace hc hs).modularConjugation '' (M.commutant.selfAdjointOrbitClosure Ω : Set H) =
+      (M.selfAdjointOrbitClosure Ω : Set H) := by
+  rw [selfAdjointOrbitClosure_commutant hc hs]
+  simpa only [toClosedSubmodule_standardSubspace] using
+    (standardSubspace hc hs).image_modularConjugation_symplComp
+
 /-- The standard real subspace for the commutant is the symplectic complement of
 the standard real subspace for the algebra. -/
 @[simp] public theorem standardSubspace_commutant (hc : M.commutant.IsCyclic Ω)
@@ -257,13 +276,9 @@ the standard real subspace for the algebra. -/
     standardSubspace hc hs =
       (standardSubspace ((M.isCyclic_iff_isSeparating_commutant Ω).mpr hs)
         ((M.isSeparating_iff_isCyclic_commutant Ω).mpr hc)).symplComp := by
-  have hcM := (M.isCyclic_iff_isSeparating_commutant Ω).mpr hs
-  have hsM := (M.isSeparating_iff_isCyclic_commutant Ω).mpr hc
   apply StandardSubspace.toClosedSubmodule_injective
-  rw [toClosedSubmodule_standardSubspace, StandardSubspace.toClosedSubmodule_symplComp]
-  apply SetLike.coe_injective
-  rw [← image_modularConjugation_selfAdjointOrbitClosure hcM hsM]
-  simpa only [toClosedSubmodule_standardSubspace] using
-    (standardSubspace hcM hsM).image_modularConjugation
+  simp only [StandardSubspace.toClosedSubmodule_symplComp, toClosedSubmodule_standardSubspace]
+  exact selfAdjointOrbitClosure_commutant ((M.isCyclic_iff_isSeparating_commutant Ω).mpr hs)
+    ((M.isSeparating_iff_isCyclic_commutant Ω).mpr hc)
 
 end VonNeumannAlgebra
