@@ -76,6 +76,18 @@ theorem implicitMidpoint_isAlgebraicallyStable : implicitMidpoint.IsAlgebraicall
 noncomputable def radauIIA : ButcherTableau 2 :=
   ⟨!![5 / 12, -1 / 12; 3 / 4, 1 / 4], ![3 / 4, 1 / 4], ![1 / 3, 1]⟩
 
+/-- The stage matrix of the two-stage Radau IIA tableau. -/
+@[simp]
+theorem radauIIA_A : radauIIA.A = !![5 / 12, -1 / 12; 3 / 4, 1 / 4] := (rfl)
+
+/-- The weights of the two-stage Radau IIA tableau. -/
+@[simp]
+theorem radauIIA_b : radauIIA.b = ![3 / 4, 1 / 4] := (rfl)
+
+/-- The nodes of the two-stage Radau IIA tableau. -/
+@[simp]
+theorem radauIIA_c : radauIIA.c = ![1 / 3, 1] := (rfl)
+
 /-- The algebraic stability matrix of the two-stage Radau IIA tableau is
 `(1/16) (1, -1; -1, 1)`. -/
 theorem radauIIA_algStabMatrix :
