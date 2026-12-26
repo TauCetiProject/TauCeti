@@ -8,9 +8,9 @@ module
 public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
-import TauCeti.RepresentationTheory.Invariants.NormalSubgroup
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.PGroupInvariants
+import TauCeti.RepresentationTheory.Subrepresentation.GeneratedByInvariants
 
 /-!
 # Smooth representations of pro-`p` groups in characteristic `p`
@@ -66,7 +66,7 @@ theorem IsIrreducible.apply_eq_one_of_isProP [Field k] [CharP k p] [Module k V]
     {ρ : Representation k G V} [IsSmooth ρ] (hρ : ρ.IsIrreducible) (N : Subgroup G) [N.Normal]
     [CompactSpace N] (hN : IsProP p N) {g : G} (hg : g ∈ N) : ρ g = 1 := by
   have := hρ.nontrivial
-  exact DFunLike.congr_fun (hρ.comp_eq_trivial_of_invariants_ne_bot N
-    (invariants_ne_bot_of_isProP hN (ρ.comp N.subtype))) ⟨g, hg⟩
+  have := Submodule.nontrivial_iff_ne_bot.2 (invariants_ne_bot_of_isProP hN (ρ.comp N.subtype))
+  exact isGeneratedByInvariants_iff_le_ker.1 (ρ.isGeneratedByInvariants_of_isIrreducible N) hg
 
 end Representation

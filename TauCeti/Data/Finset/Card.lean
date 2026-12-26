@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.Ring.Parity
+public import Mathlib.Data.Finset.Union
 public import Mathlib.Data.Fintype.Card
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -48,6 +50,8 @@ import Mathlib.Data.Rat.Cast.Order
   elements is even.
 * `Finset.exists_mem_notMem_ne_of_card_add_one_lt_card`: a finset with at least two more elements
   than `s` has two distinct elements outside `s`.
+* `Finset.card_biUnion_eq_sum_card_iff`: the union of a finite family of finsets has as many
+  elements as the sum of their cardinalities exactly when the family is pairwise disjoint.
 * `Finset.card_sdiff_insert_add_one`: adding an element `a ∈ T \ S` to `S` lowers the number of
   elements of `T` outside `S` by one.
 * `Finset.card_insert_erase`: exchanging an element of `s` for one outside `s` keeps `#s`.
@@ -74,6 +78,8 @@ import Mathlib.Data.Rat.Cast.Order
 * `Finset.card_filter_mul_right_eq` and `Finset.card_filter_add_right_eq`: right multiplication
   (translation) by an element under which a finset is invariant preserves the number of its
   elements satisfying a predicate.
+* `Finset.eq_pair_of_card_eq_two_of_mem`: a two-element finset containing two distinct points is
+  the pair of them.
 * `Finset.even_card_of_subset_pair`: a subset of a pair `{a, b}` containing `a` exactly when it
   contains `b` has even size.
 * `Finset.even_card_filter_image_erase_eq` and `Finset.odd_card_filter_image_erase_eq_iff`:
@@ -175,6 +181,28 @@ theorem exists_mem_notMem_ne_of_card_add_one_lt_card {α : Type*} {s t : Finset 
   obtain ⟨a, ha, b, hb, hab⟩ := one_lt_card.mp hcard
   exact ⟨a, (mem_sdiff.mp ha).1, b, (mem_sdiff.mp hb).1, (mem_sdiff.mp ha).2,
     (mem_sdiff.mp hb).2, hab⟩
+
+/-- The union of a finite family of finsets has as many elements as the sum of their
+cardinalities exactly when the family is pairwise disjoint. Mathlib's `Finset.card_biUnion` is
+the reverse implication. -/
+theorem card_biUnion_eq_sum_card_iff {ι α : Type*} [DecidableEq α] {s : Finset ι}
+    {t : ι → Finset α} :
+    #(s.biUnion t) = ∑ i ∈ s, #(t i) ↔ (s : Set ι).PairwiseDisjoint t := by
+  classical
+  refine ⟨fun h i hi j hj hij ↦ ?_, card_biUnion⟩
+  rw [mem_coe] at hi hj
+  rw [Function.onFun, disjoint_left]
+  intro a hai haj
+  -- A common element `a` of `t i` and `t j` is counted twice in the sum.
+  have hunion : s.biUnion t = (s.erase j).biUnion t ∪ t j := by
+    conv_lhs => rw [← insert_erase hj]
+    rw [biUnion_insert, union_comm]
+  have hle : #((s.erase j).biUnion t) ≤ ∑ i ∈ s.erase j, #(t i) := card_biUnion_le
+  have hinter : 1 ≤ #((s.erase j).biUnion t ∩ t j) :=
+    one_le_card.2 ⟨a, mem_inter.2 ⟨mem_biUnion.2 ⟨i, mem_erase.2 ⟨hij, hi⟩, hai⟩, haj⟩⟩
+  have hcu := card_union_add_card_inter ((s.erase j).biUnion t) (t j)
+  rw [← hunion, h, ← add_sum_erase s _ hj] at hcu
+  omega
 
 variable {ι : Type*} [DecidableEq ι]
 
@@ -322,6 +350,12 @@ theorem card_filter_mul_right_eq {G : Type*} [Group G] {B : Finset G} {g : G}
   · rw [mem_coe, mem_filter] at hy ⊢
     rw [inv_mul_cancel_right]
     exact ⟨(hB _).mp (by rw [inv_mul_cancel_right]; exact hy.1), hy.2⟩
+
+/-- A two-element finset containing two distinct points is the pair of them. -/
+theorem eq_pair_of_card_eq_two_of_mem {α : Type*} [DecidableEq α] {s : Finset α} {x y : α}
+    (hs : #s = 2) (hxy : x ≠ y) (hx : x ∈ s) (hy : y ∈ s) : s = {x, y} :=
+  (eq_of_subset_of_card_le (insert_subset hx (singleton_subset_iff.mpr hy))
+    (by rw [hs, card_pair hxy])).symm
 
 /-- A subset of a pair `{a, b}` of distinct elements that contains `a` exactly when it contains `b`
 has even size: it is empty or the whole pair. -/

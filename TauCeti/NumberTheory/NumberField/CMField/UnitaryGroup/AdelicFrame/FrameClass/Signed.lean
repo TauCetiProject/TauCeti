@@ -44,6 +44,8 @@ infinite place is conjugate to the diagonal matrix of the roots.
   roots, at all infinite places, for which a rational point has the signs of the space.
 * `TauCeti.FramedHermitianSpace.exists_unitaryAt_infiniteRationalEmbedding_eq_diagonal`: a pair
   with given signs is a rational point of a space, diagonal at the infinite places.
+* `TauCeti.FramedHermitianSpace.exists_infiniteRationalEmbedding_eq_conj`: the archimedean component
+  of a rational point with given signs is conjugate to the diagonal matrix of the roots.
 
 ## Attribution
 
@@ -53,6 +55,8 @@ Adapted from `New.signedClasses` in `src/Lib/Adelic/TraceFormula/OrbitalUnfoldin
 `src/Lib/Adelic/TraceFormula/TraceComparison.lean`, of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
 descended from https://github.com/lsernau/grh-lean).
+`exists_infiniteRationalEmbedding_eq_conj` is a step of the proof of
+`New.Space.exists_classIntegral_eq` in the same file.
 -/
 
 public section
@@ -262,6 +266,31 @@ theorem exists_unitaryAt_infiniteRationalEmbedding_eq_diagonal {x : GL ι 𝔸�
   rw [CMType.coe_unitaryAt, coe_infiniteRationalEmbedding, hW]
   simp only [Units.val_mul, GeneralLinearGroup.val_map_apply, Matrix.map_mul, h_alg, hX, hX']
   rw [Matrix.mul_assoc, hk', Units.inv_mul_cancel_left]
+
+variable {Φ} in
+/-- **The archimedean component of a point with given signs.** Let the class of the rational point
+`γ` of `V` be that of `(x, y)`, where `(y, x)` has the sign `s (σ_w⁻¹ i)` at the `i`-th root at each
+infinite place `w`, for the CM type `Φ`. Let `t ∈ G_∞(s)` be the element whose component at each
+`w`, read through `Φ_w`, is the diagonal matrix of the numbered roots of the characteristic
+polynomial of `y` in the order `σ_w`. Then the archimedean component of `γ` is conjugate to `t` in
+`G_∞(s)`. -/
+theorem exists_infiniteRationalEmbedding_eq_conj {γ : unitaryGroupOf V.gram} {x : GL ι 𝔸ᶠ[E]}
+    {y : GL ι E} (h_class : V.frameClass γ = .mk x y) {σ : InfinitePlace E → Perm ι}
+    (hx : (y : Matrix ι ι E).HasSignType x Φ
+      (fun w i ↦ SignType.sign (s ((σ w).symm i) : ℤ)) 1 {1})
+    {t : infiniteAdelicUnitaryGroup E s}
+    (ht : ∀ w, ((Φ.unitaryAt w s t : GL ι ℂ) : Matrix ι ι ℂ) = diagonal fun i ↦
+      ((y : Matrix ι ι E).charpoly.map (Φ.embedding w)).rootEnumeration ℂ ι (σ w i)) :
+    ∃ g : infiniteAdelicUnitaryGroup E s, V.infiniteRationalEmbedding γ = g * t * g⁻¹ := by
+  obtain ⟨W, hy, rfl, hW⟩ := exists_unitaryAt_infiniteRationalEmbedding_eq_diagonal hx
+  have h_class' : V.frameClass γ = W.frameClass ⟨y, hy⟩ := by rw [h_class, W.frameClass_def]
+  obtain ⟨z, hz, hγ⟩ := (V.frameClass_eq_frameClass_iff W).1 h_class'
+  obtain ⟨g, hg⟩ := V.exists_rationalEmbedding_eq_conj W hz
+  have h_t : W.infiniteRationalEmbedding ⟨y, hy⟩ = t :=
+    Φ.ext_unitaryAt fun w ↦ Subtype.ext (Units.ext ((hW w).trans (ht w).symm))
+  refine ⟨adelicUnitaryGroup.infinitePart E s g, ?_⟩
+  rw [← infinitePart_rationalEmbedding, hg γ ⟨y, hy⟩ hγ, map_mul, map_mul, map_inv,
+    infinitePart_rationalEmbedding, h_t]
 
 end FramedHermitianSpace
 

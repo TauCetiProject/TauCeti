@@ -110,7 +110,7 @@ pairs to the prescribed `S`-module is injective. Only injectivity of the compari
 and of the map on the complementary principal opens is needed. -/
 theorem injective_liftBaseChange_snd_ker_coprod_of_formalGlueing
     (f : M →ₗ[R] P) (g : N →ₗ[S] P) (hf : Injective (f.liftBaseChange S)) (G : Finset R)
-    (hG : Bijective (Ideal.quotientMap ((Ideal.span (G : Set R)).map (algebraMap R S))
+    (hG : Surjective (Ideal.quotientMap ((Ideal.span (G : Set R)).map (algebraMap R S))
       (algebraMap R S) Ideal.le_comap_map))
     (hloc : ∀ r ∈ G, Injective (LocalizedModule.map (.powers (algebraMap R S r)) g)) :
     Injective (((LinearMap.snd R M N).domRestrict

@@ -12,7 +12,7 @@ public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.Algebra.Category.Grp.Adjunctions
 public import TauCeti.Algebra.Homology.Ext.Coproduct
-public import TauCeti.Algebra.Homology.Ext.EquivFor
+public import TauCeti.Algebra.Homology.Ext.EquivFor.Basic
 public import TauCeti.CategoryTheory.Subfunctor.Annihilator
 public import TauCeti.CategoryTheory.Subfunctor.RelativeFree
 public import TauCeti.CategoryTheory.Yoneda
@@ -49,7 +49,7 @@ Ext groups exist by `CategoryTheory.Functor.isGrothendieckAbelian`.
 
 This file fixes the vocabulary built on these groups and proves the basic facts about them. The
 general notion of a morphism inducing bijections on `Extⁿ(-, F)`
-(`CategoryTheory.IsExtEquivFor`) is in `TauCeti.Algebra.Homology.Ext.EquivFor`.
+(`CategoryTheory.IsExtEquivFor`) is in `TauCeti.Algebra.Homology.Ext.EquivFor.Basic`.
 
 * `CategoryTheory.Subfunctor.IsDenseFor F U`: a subfunctor `U` of `Y` is *dense for `F`* if its
   preimage under every map `y : R ⟶ Y` from a corepresentable functor gives an equivalence
@@ -320,8 +320,7 @@ lemma Functor.CorepresentableBy.freeHomAddEquiv_symm_apply_app_of {Y : C ⥤ Typ
 to `N(f)(s)`. -/
 lemma uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk (N : C ⥤ AddCommGrpCat.{max w v}) {c : C}
     (s : N.obj c) {d : C} (f : (uliftCoyoneda.{w}.obj (Opposite.op c)).obj d) :
-    (((Functor.corepresentableByUliftFunctorEquiv.{w}.symm
-        (Functor.CorepresentableBy.coyoneda (Opposite.op c))).freeHomAddEquiv N).symm s).app d
+    (((Functor.CorepresentableBy.uliftCoyoneda.{w} (Opposite.op c)).freeHomAddEquiv N).symm s).app d
         (AddCommGrpCat.freeMk f) = N.map f.down s := by
   rw [AddCommGrpCat.freeMk_eq_of, Functor.CorepresentableBy.freeHomAddEquiv_symm_apply_app_of]
   simp

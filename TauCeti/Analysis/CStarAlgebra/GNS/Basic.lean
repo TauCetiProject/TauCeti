@@ -74,6 +74,11 @@ noncomputable def toGNS (f : A →ₚ[ℂ] ℂ) : A →L[ℂ] f.GNS :=
 theorem toGNS_apply (f : A →ₚ[ℂ] ℂ) (a : A) : f.toGNS a = (f.toPreGNS a : f.GNS) :=
   (rfl)
 
+/-- The inner product of two GNS classes is the functional evaluated on `a⋆ b`. -/
+theorem inner_toGNS (f : A →ₚ[ℂ] ℂ) (a b : A) :
+    inner ℂ (f.toGNS a) (f.toGNS b) = f (star a * b) := by
+  simp [preGNS_inner_def]
+
 /-- The classes of elements of `A` are dense in the GNS Hilbert space. -/
 theorem denseRange_toGNS (f : A →ₚ[ℂ] ℂ) : DenseRange f.toGNS :=
   UniformSpace.Completion.denseRange_coe.comp f.toPreGNS.surjective.denseRange
@@ -126,16 +131,22 @@ theorem toGNS_eq_zero_iff (f : A →ₚ[ℂ] ℂ) (a : A) :
   rw [← f.norm_toGNS_sq, ← Complex.ofReal_pow, Complex.ofReal_eq_zero, sq_eq_zero_iff,
     norm_eq_zero]
 
+/-- On a finite-dimensional algebra the GNS class map is onto, even without faithfulness. -/
+theorem toGNS_surjective_of_finiteDimensional (f : A →ₚ[ℂ] ℂ) [FiniteDimensional ℂ A] :
+    Function.Surjective f.toGNS := by
+  exact fun v ↦ f.denseRange_toGNS.induction_on v
+    (LinearMap.range f.toGNS.toLinearMap).isClosed_of_finiteDimensional (fun a ↦ ⟨a, rfl⟩)
+
+/-- The GNS space of a positive functional on a finite-dimensional algebra is finite-dimensional. -/
+instance (f : A →ₚ[ℂ] ℂ) [FiniteDimensional ℂ A] : FiniteDimensional ℂ f.GNS :=
+  Module.Finite.of_surjective f.toGNS.toLinearMap f.toGNS_surjective_of_finiteDimensional
+
 /-- For a faithful positive functional on a finite-dimensional C⋆-algebra, the GNS class map
 `A → L²(A, f)` is bijective. -/
 theorem toGNS_bijective_of_finiteDimensional (f : A →ₚ[ℂ] ℂ) [FiniteDimensional ℂ A]
-    (hfaith : ∀ a, f (star a * a) = 0 → a = 0) : Function.Bijective f.toGNS := by
-  refine ⟨(injective_iff_map_eq_zero _).2 fun a ha ↦ hfaith a ((f.toGNS_eq_zero_iff a).1 ha), ?_⟩
-  -- The range is finite-dimensional, hence closed, and dense.
-  have hc : IsClosed (Set.range f.toGNS) := by
-    have h := (LinearMap.range f.toGNS.toLinearMap).isClosed_of_finiteDimensional
-    rwa [LinearMap.coe_range, ContinuousLinearMap.coe_coe] at h
-  exact Set.range_eq_univ.1 (hc.closure_eq ▸ f.denseRange_toGNS.closure_range)
+    (hfaith : ∀ a, f (star a * a) = 0 → a = 0) : Function.Bijective f.toGNS :=
+  ⟨(injective_iff_map_eq_zero _).2 fun a ha ↦ hfaith a ((f.toGNS_eq_zero_iff a).1 ha),
+    f.toGNS_surjective_of_finiteDimensional⟩
 
 /-- The GNS representation acts on classes by left multiplication: `π(a)[b] = [a * b]`. -/
 -- Not a simp lemma: `toGNS_apply` already rewrites the class map to the completion embedding.

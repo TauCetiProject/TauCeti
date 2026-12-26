@@ -66,6 +66,8 @@ travel.
   (`TauCeti.IsPerfectMatching.even_card_of_mapsTo`).
 * `TauCeti.card_perfectMatching`: a type of cardinality `2 * m` has `(2 * m - 1)‼` perfect
   matchings.
+* `TauCeti.nonempty_perfectMatching_iff`: a finite type has a perfect matching exactly when its
+  cardinality is even.
 * `TauCeti.IsPerfectMatching.sign_eq`: a perfect matching of a type of cardinality `2 * m` has
   sign `(-1) ^ m`.
 * `TauCeti.IsPerfectMatching.two_mul_orbitCount`: a perfect matching has half as many orbits as
@@ -119,6 +121,12 @@ theorem IsPerfectMatching.involutive {f : Equiv.Perm α} (hf : IsPerfectMatching
 theorem IsPerfectMatching.apply_ne {f : Equiv.Perm α} (hf : IsPerfectMatching f) (a : α) :
     f a ≠ a :=
   hf.2 a
+
+/-- Every point has minimal period `2` under a perfect matching. -/
+@[simp]
+theorem IsPerfectMatching.minimalPeriod_eq_two {f : Equiv.Perm α} (hf : IsPerfectMatching f)
+    (a : α) : Function.minimalPeriod f a = 2 :=
+  Function.minimalPeriod_eq_prime (hf.1 a) (hf.2 a)
 
 /-- If `b` is not the partner of `a` in a perfect matching, then the partner of `b` is not
 `a`. -/
@@ -760,6 +768,14 @@ exactly `(2 * m - 1)‼ = 1 · 3 · 5 ⋯ (2 * m - 1)` perfect matchings. -/
 theorem card_perfectMatching (α : Type u) [Fintype α] [DecidableEq α] {m : ℕ}
     (hcard : Fintype.card α = 2 * m) : Fintype.card (PerfectMatching α) = (2 * m - 1)‼ :=
   card_perfectMatching_aux m hcard
+
+/-- **A finite type has a perfect matching exactly when its cardinality is even.** -/
+theorem nonempty_perfectMatching_iff {α : Type u} [Fintype α] :
+    Nonempty (PerfectMatching α) ↔ Even (Fintype.card α) := by
+  classical
+  refine ⟨even_card_of_nonempty_perfectMatching α, fun ⟨m, hm⟩ ↦ ?_⟩
+  rw [← Fintype.card_pos_iff, card_perfectMatching α (hm.trans (two_mul m).symm)]
+  exact Nat.doubleFactorial_pos _
 
 section Parity
 
