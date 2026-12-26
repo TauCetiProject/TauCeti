@@ -90,7 +90,7 @@ theorem cylindricalWiener_def (W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) →
 noncomputable def martingaleMeasure
     (W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω → ℝ) (t₀ : ℝ) (r : ℝ≥0) {A : Set E}
     (hA : MeasurableSet A) (hνA : ν A ≠ ∞) : Ω → ℝ :=
-  W (indicatorConstLp 2 ((measurableSet_Ioc (a := t₀) (b := t₀ + r)).prod hA)
+  W (indicatorConstLp 2 ((measurableSet_Ioc (a := t₀) (b := t₀ + r)).prod hA).nullMeasurableSet
     (Measure.prod_prod_ne_top (by finiteness) hνA) 1)
 
 /-- The defining formula of the martingale measure. -/
@@ -98,7 +98,7 @@ theorem martingaleMeasure_def
     (W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω → ℝ) (t₀ : ℝ) (r : ℝ≥0) {A : Set E}
     (hA : MeasurableSet A) (hνA : ν A ≠ ∞) :
     martingaleMeasure W t₀ r hA hνA =
-      W (indicatorConstLp 2 ((measurableSet_Ioc (a := t₀) (b := t₀ + r)).prod hA)
+      W (indicatorConstLp 2 ((measurableSet_Ioc (a := t₀) (b := t₀ + r)).prod hA).nullMeasurableSet
         (Measure.prod_prod_ne_top (by finiteness) hνA) 1) :=
   (rfl)
 
@@ -106,7 +106,8 @@ theorem martingaleMeasure_def
 theorem martingaleMeasure_eq_cylindricalWiener
     (W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω → ℝ) (t₀ : ℝ) (r : ℝ≥0) {A : Set E}
     (hA : MeasurableSet A) (hνA : ν A ≠ ∞) :
-    martingaleMeasure W t₀ r hA hνA = cylindricalWiener W t₀ r (indicatorConstLp 2 hA hνA 1) := by
+    martingaleMeasure W t₀ r hA hνA =
+      cylindricalWiener W t₀ r (indicatorConstLp 2 hA.nullMeasurableSet hνA 1) := by
   rw [martingaleMeasure, cylindricalWiener, timeTensor_indicatorConstLp]
 
 /-- The cylindrical Wiener process of the noise restricted to `ℝ × s` is that of the noise on
