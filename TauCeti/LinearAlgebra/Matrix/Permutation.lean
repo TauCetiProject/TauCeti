@@ -53,6 +53,8 @@ of Valiant's class `VNP` that sum over permutations.
   `permMatrixHom σ` permutes columns by `σ`.
 * `Matrix.diagonal_mul_permMatrix`: moving a diagonal matrix past a permutation matrix relabels
   its diagonal entries.
+* `Matrix.isConj_diagonal_comp_perm`: over a semiring, permuting the entries of a diagonal matrix
+  gives a conjugate matrix.
 * `LinearMap.toMatrix_basisSingleOne_lmapDomain`: in `Finsupp.basisSingleOne`, the matrix of
   `Finsupp.lmapDomain R R σ` is `Matrix.permMatrixHom σ`.
 * `Matrix.commute_permMatrix_iff`: a matrix commutes with the permutation matrix of `σ` exactly
@@ -177,6 +179,14 @@ theorem diagonal_mul_permMatrix {m R : Type*} [Fintype m] [DecidableEq m] [NonAs
   · subst h
     simp
   · simp
+
+/-- Permuting the entries of a diagonal matrix over a semiring gives a conjugate matrix. -/
+theorem isConj_diagonal_comp_perm {m R : Type*} [Fintype m] [DecidableEq m] [Semiring R]
+    (d : m → R) (σ : Equiv.Perm m) : IsConj (diagonal d) (diagonal (d ∘ σ)) := by
+  refine ⟨Units.map permMatrixHom (toUnits σ⁻¹), ?_⟩
+  have h := (diagonal_mul_permMatrix σ (d ∘ σ)).symm
+  rw [Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id] at h
+  rwa [Units.coe_map, val_toUnits_apply, permMatrixHom_apply, inv_inv, SemiconjBy]
 
 section Commutant
 

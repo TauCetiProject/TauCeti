@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Gram.Basic
 import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
@@ -21,10 +22,10 @@ import TauCeti.Data.Fintype.Fiber.Basic
 
 Over an integral domain, the characteristic roots of a diagonal matrix are its diagonal entries,
 counted with multiplicity. A diagonal with distinct entries is therefore determined by its
-characteristic polynomial up to permutation, with one diagonal for each permutation. With repeated
-entries the permutation still exists, but it is not unique. This gives
+characteristic polynomial up to permutation, with one diagonal for each permutation. This gives
 the multiplicity `n!` in the spectral change of variables of Anderson, Guionnet and Zeitouni,
-*An Introduction to Random Matrices* (2010), §4.1.
+*An Introduction to Random Matrices* (2010), §4.1. With repeated entries the permutation still
+exists, but it is not unique.
 
 A matrix conjugate to a diagonal matrix has the same characteristic polynomial, so the diagonal
 entries of a diagonalisation are the characteristic roots of the matrix.
@@ -40,8 +41,6 @@ entries of a diagonalisation are the characteristic roots of the matrix.
   `M * P = P * diagonal d` are the characteristic roots of `M`, with multiplicity.
 * `Matrix.det_eq_prod_of_mul_eq_mul_diagonal` — the determinant of a diagonalisable matrix is the
   product of the diagonal entries.
-* `Matrix.isConj_diagonal_comp_perm` — permuting the entries of a diagonal matrix gives a conjugate
-  matrix, over every commutative ring.
 * `Matrix.charpoly_diagonal_eq_iff_exists_perm`, `Matrix.isConj_diagonal_iff_exists_perm` — over an
   integral domain, two diagonal matrices have the same characteristic polynomial, or are conjugate,
   if and only if their entries agree up to a permutation.
@@ -107,13 +106,6 @@ theorem charpoly_mul_transpose_self_mul_mul_transpose_self
       simp only [Matrix.mul_assoc]
     _ = _ := by rw [hd, diagonal_mul_diagonal, charpoly_diagonal]; simp only [sq]
 
-/-- Permuting the entries of a diagonal matrix gives a conjugate matrix. -/
-theorem isConj_diagonal_comp_perm (d : ι → R) (σ : Equiv.Perm ι) :
-    IsConj (diagonal d) (diagonal (d ∘ σ)) := by
-  refine ⟨Units.map permMatrixHom (toUnits σ⁻¹), Matrix.ext fun i j ↦ ?_⟩
-  simp only [Units.coe_map, val_toUnits_apply, permMatrixHom_mul_apply, mul_permMatrixHom_apply,
-    diagonal_apply, Function.comp_apply, Equiv.Perm.inv_def, Equiv.symm_symm, Equiv.eq_symm_apply]
-
 variable [IsDomain R]
 
 /-- The characteristic roots of a diagonal matrix are its diagonal entries with multiplicity. -/
@@ -147,17 +139,15 @@ theorem charpoly_diagonal_eq_iff_exists_perm {d e : ι → R} :
     obtain ⟨σ, hσ⟩ := Function.exists_perm_of_map_univ_eq hr
     exact ⟨σ, hσ.symm⟩
   · rintro ⟨σ, rfl⟩
-    simpa only [charpoly_diagonal, Function.comp_apply] using
-      Equiv.prod_comp σ fun i ↦ X - C (d i)
+    exact charpoly_eq_of_isConj (isConj_diagonal_comp_perm d σ)
 
 /-- **Conjugate diagonal matrices.** Over an integral domain, two diagonal matrices are conjugate by
 an invertible matrix if and only if their entries agree up to a permutation. -/
 theorem isConj_diagonal_iff_exists_perm {d e : ι → R} :
     IsConj (diagonal d) (diagonal e) ↔ ∃ σ : Equiv.Perm ι, e = d ∘ σ := by
-  refine ⟨fun ⟨P, hP⟩ ↦ charpoly_diagonal_eq_iff_exists_perm.1 ?_, ?_⟩
-  · rw [charpoly_eq_prod_of_mul_eq_mul_diagonal (P := P) hP.eq.symm, charpoly_diagonal]
-  · rintro ⟨σ, rfl⟩
-    exact isConj_diagonal_comp_perm d σ
+  refine ⟨fun h ↦ charpoly_diagonal_eq_iff_exists_perm.1 (charpoly_eq_of_isConj h), ?_⟩
+  rintro ⟨σ, rfl⟩
+  exact isConj_diagonal_comp_perm d σ
 
 /-- All diagonals with the same characteristic polynomial as a simple diagonal
 are its permutations, with a unique permutation for each diagonal. -/
