@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Continuous.TopRep.Subquotients
+public import TauCeti.RepresentationTheory.Continuous.TopRep.QuotSMulTop
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExactCochains.Basic
+import TauCeti.RepresentationTheory.Continuous.TopRep.KernelCokernel
 
 /-!
 # The short exact sequence of an open subrepresentation
@@ -24,15 +25,24 @@ For example, let `V` be a continuous `ℚ_p`-representation, viewed as a `ℤ_p`
 `T ⊆ V` a `G`-stable open `ℤ_p`-submodule (such as a lattice). Then `V/T` is discrete and
 `0 → T → V → V/T → 0` is topologically short exact.
 
+Over a commutative ring `R`, the submodule `rX` for `r : R` is invariant. If `X` is compact and
+Hausdorff and `X/rX` is finite, then `rX` is open. If moreover multiplication by `r` is injective on
+`X` and `G` acts jointly continuously on `X`, then `0 → X → X → X/rX → 0`, with first map
+multiplication by `r`, is topologically short exact.
+
 ## Main results
 
 * `TopRep.topShortExact_quotientShortComplex`: for `W` open and a jointly continuous action on
   `X`, `0 → W → X → X/W → 0` is topologically short exact.
+* `TopRep.topShortExact_smul_quotientπ`: `0 → X → X → X/rX → 0`, with first map multiplication by
+  `r`, is topologically short exact for compact Hausdorff `X` with `X/rX` finite, multiplication by
+  `r` injective on `X` and `G` acting jointly continuously on `X`.
 -/
 
 public section
 
 open CategoryTheory Topology
+open scoped Pointwise
 
 namespace TopRep
 
@@ -62,5 +72,29 @@ theorem topShortExact_quotientShortComplex [TopologicalSpace G] (X : TopRep.{v} 
     exact LinearMap.exact_subtype_mkQ W
   · exact ⟨Function.surjInv (quotientπ_surjective X W hW), continuous_of_discreteTopology,
       Function.surjInv_eq (quotientπ_surjective X W hW)⟩
+
+/-- **Reduction modulo `r` of a compact representation.** If `X` is compact and Hausdorff, `X/rX`
+is finite, multiplication by `r` is injective on `X` and `G` acts jointly continuously, then
+`0 → X → X → X/rX → 0`, with first map multiplication by `r`, is topologically short exact. -/
+theorem topShortExact_smul_quotientπ {R : Type u} [CommRing R] [TopologicalSpace R]
+    [TopologicalSpace G] (X : TopRep.{v} R G) {r : R} [CompactSpace X] [T2Space X]
+    [Finite (QuotSMulTop r X)] (hr : Function.Injective fun x : X ↦ r • x)
+    (hρ : Continuous fun p : G × X ↦ X.ρ p.1 p.2) :
+    (ShortComplex.mk (r • 𝟙 X) (quotientπ X (r • ⊤) (X.smul_top_stable r))
+      (X.smul_comp_quotientπ r)).TopShortExact := by
+  have hcont : Continuous fun x : X ↦ r • x := continuous_const_smul r
+  -- `rX` is closed, as a compact subset, and of finite index, so it is open
+  have hclosed : IsClosed ((r • ⊤ : Submodule R X) : Set X) := by
+    rw [Submodule.coe_pointwise_smul, Submodule.top_coe]
+    exact (isCompact_univ.smul r).isClosed
+  have : Finite (X ⧸ (r • ⊤ : Submodule R X).toAddSubgroup) := ‹Finite (QuotSMulTop r X)›
+  have := (r • ⊤ : Submodule R X).toAddSubgroup.finiteIndex_of_finite_quotient
+  have : DiscreteTopology (quotient X (r • ⊤) (X.smul_top_stable r)) :=
+    discreteTopology_quotient X _ _
+      ((r • ⊤ : Submodule R X).toAddSubgroup.isOpen_of_isClosed_of_finiteIndex hclosed)
+  refine .of_discreteTopology ?_ (X.exact_smul_quotientπ r)
+    (quotientπ_surjective X _ (X.smul_top_stable r)) hρ
+  convert (hcont.isClosedEmbedding hr).isEmbedding using 1
+  exact funext (X.smul_id_apply r)
 
 end TopRep

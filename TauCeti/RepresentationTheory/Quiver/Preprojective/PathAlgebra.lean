@@ -85,6 +85,13 @@ theorem pathAlgebraToPreprojective_ofPath (x : Quiver.TotalPath Q) :
       preprojectiveMk k Q (ofPath (Symmetrify.of.mapTotalPath x)) := by
   rw [pathAlgebraToPreprojective, AlgHom.comp_apply, mapAlgHom_ofPath]
 
+/-- The inclusion sends a vertex idempotent to its class in the doubled quiver. -/
+@[simp]
+theorem pathAlgebraToPreprojective_vertexIdempotent (i : Q) :
+    pathAlgebraToPreprojective k Q (vertexIdempotent k i) =
+      preprojectiveMk k Q (vertexIdempotent (Q := Symmetrify Q) k i) := by
+  rw [pathAlgebraToPreprojective, AlgHom.comp_apply, mapAlgHom_vertexIdempotent, symmetrify_of_obj]
+
 /-- The map `kQ →ₐ[k] Π_k(Q)` sends an arrow of `Q` to the class of the same arrow. Deliberately
 not a `simp` lemma, `TauCeti.PathAlgebra.ofArrow_eq_ofPath` already rewriting its left-hand side. -/
 theorem pathAlgebraToPreprojective_ofArrow {a b : Q} (f : a ⟶ b) :

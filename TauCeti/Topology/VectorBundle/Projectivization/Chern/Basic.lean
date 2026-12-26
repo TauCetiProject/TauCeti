@@ -57,8 +57,10 @@ it. The total Chern class is natural as well.
   `c₁(E)` is the first Chern class defined as an Euler class.
 * `TauCeti.singularCohomologyMap_chernClass`, `TauCeti.chernClass_eq_of_continuousLinearEquiv`,
   `TauCeti.chernClass_pullback`: naturality.
-* `TauCeti.evenSingularCohomologyAlgHom_totalChernClass`, `TauCeti.totalChernClass_pullback`:
+* `TauCeti.evenSingularCohomologyAlgHom_totalChernClass`,
+  `TauCeti.totalChernClass_eq_of_continuousLinearEquiv`, `TauCeti.totalChernClass_pullback`:
   naturality of the total Chern class.
+* `TauCeti.totalChernClass_eq_one_add_of_finrank_eq_one`: `c(E) = 1 + c₁(E)` for a line bundle.
 * `TauCeti.chernClass_modelSpace_eq`: independence of the model space.
 * `TauCeti.chernClass_trivial_eq_zero`, `TauCeti.chernClass_eq_zero_of_continuousLinearEquiv`: the
   positive classes of a trivial bundle, and of a bundle with a continuous frame, vanish.
@@ -225,10 +227,7 @@ theorem chernRelation_projHom_complexLineClass :
   rcases Nat.eq_zero_or_pos (finrank ℂ F) with hF | hF
   · have : IsEmpty (TopCat.of (TotalSpace (ℙ ℂ V) (ProjectiveBundle ℂ F E V))) :=
       isEmpty_totalSpace_of_finrank_eq_zero hF
-    have (i : ℕ) : Subsingleton (evenH(TopCat.of (TotalSpace (ℙ ℂ V)
-        (ProjectiveBundle ℂ F E V))) i) :=
-      ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_of_isEmpty _ _ _ _ _)
-    exact DFinsupp.ext fun i ↦ Subsingleton.elim _ _
+    exact Subsingleton.elim _ _
   obtain ⟨N, hN⟩ := Nat.exists_eq_add_one_of_ne_zero hF.ne'
   rw [chernRelation_def, hN, sum_range_eq_zero_iff _ _ _
     (by rw [chernClass_zero]; exact (TopCat.of B).one_evenSingularCohomology.symm)]
@@ -299,6 +298,12 @@ theorem totalChernClass_eq_one_of_finrank_eq_zero (h : finrank ℂ F = 0) :
     totalChernClass F E V = 1 := by
   rw [totalChernClass, h, zero_add, Finset.sum_range_one, chernClass_zero]
   exact (TopCat.of B).one_evenSingularCohomology.symm
+
+/-- The total Chern class of a line bundle is `1 + c₁`. -/
+theorem totalChernClass_eq_one_add_of_finrank_eq_one (h : finrank ℂ F = 1) :
+    totalChernClass F E V = 1 + of evenH(TopCat.of B) 1 (chernClass F E V 1) := by
+  rw [totalChernClass, h, Finset.sum_range_succ, Finset.sum_range_one, chernClass_zero,
+    ← (TopCat.of B).one_evenSingularCohomology]
 
 end Total
 
@@ -422,6 +427,19 @@ theorem chernClass_eq_of_continuousLinearEquiv {E' : B → Type}
     (singularCohomologyMap_mapOfInjective_complexLineClass hΦ) i
   rw [TopCat.singularCohomologyMap_id] at h
   exact h.symm
+
+/-- **Isomorphic bundles have the same total Chern class.** For continuous linear equivalences
+`Φ b : E' b ≃L E b` of the fibres of two bundles over the same compact base, continuous as a map of
+total spaces, `c(E') = c(E)`. -/
+theorem totalChernClass_eq_of_continuousLinearEquiv {E' : B → Type}
+    [∀ x, NormedAddCommGroup (E' x)] [∀ x, InnerProductSpace ℂ (E' x)]
+    [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E'] [VectorBundle ℂ F' E']
+    [ContinuousFiberNorm F' E'] {Φ : ∀ b, E' b ≃L[ℂ] E b}
+    (hΦ : Continuous fun x : TotalSpace F' E' ↦ TotalSpace.mk' F x.proj (Φ x.proj x.snd)) :
+    totalChernClass F' E' V' = totalChernClass F E V :=
+  DirectSum.ext fun i ↦ by
+    rw [totalChernClass_apply, totalChernClass_apply,
+      chernClass_eq_of_continuousLinearEquiv (V := V) (V' := V') hΦ]
 
 /-- **Naturality of the Chern classes.** Let `g : B' → B` be a continuous map of compact spaces and
 `Φ b : E' b ≃L E (g b)` continuous linear equivalences of the fibres, continuous as a map of total

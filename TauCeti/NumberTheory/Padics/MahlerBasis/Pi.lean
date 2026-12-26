@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.MahlerBasis
 
 import Mathlib.Topology.Algebra.InfiniteSum.Module
-import TauCeti.Algebra.Group.ForwardDiff
+import TauCeti.Algebra.Group.ForwardDiff.Basic
 
 /-!
 # Mahler's theorem in several variables
@@ -59,6 +59,8 @@ with values in `C(ℤ_[p]^ι, E)`. These tend to zero by Mahler's theorem, for e
 * `TauCeti.PadicInt.hasSum_mvMahler`: a continuous function is the sum of its Mahler series.
 * `TauCeti.PadicInt.norm_eq_iSup_norm_mvMahlerCoeff`: its norm is the supremum of the norms of
   its coefficients.
+* `TauCeti.PadicInt.norm_le_of_forall_norm_mvMahlerCoeff_le`: the bound of a function by its
+  coefficients, without completeness.
 
 ## References
 
@@ -131,6 +133,23 @@ theorem mvMahlerCoeff_smul {S : Type*} [Monoid S] [DistribMulAction S E] (c : S)
     mvMahlerCoeff (c • f) α = c • mvMahlerCoeff f α := by
   simp [mvMahlerCoeff, smul_sum, smul_comm _ c]
 
+/-- The Mahler coefficients of the zero function vanish. -/
+@[simp]
+theorem mvMahlerCoeff_zero (α : ι → ℕ) : mvMahlerCoeff (0 : (ι → ℤ_[p]) → E) α = 0 := by
+  simp [mvMahlerCoeff]
+
+/-- The Mahler coefficients of `-f` are the negatives of those of `f`. -/
+@[simp]
+theorem mvMahlerCoeff_neg (f : (ι → ℤ_[p]) → E) (α : ι → ℕ) :
+    mvMahlerCoeff (-f) α = -mvMahlerCoeff f α := by
+  simp [mvMahlerCoeff, sum_neg_distrib]
+
+/-- The Mahler coefficients of `f - g` are the differences of those of `f` and `g`. -/
+@[simp]
+theorem mvMahlerCoeff_sub (f g : (ι → ℤ_[p]) → E) (α : ι → ℕ) :
+    mvMahlerCoeff (f - g) α = mvMahlerCoeff f α - mvMahlerCoeff g α := by
+  simp [sub_eq_add_neg]
+
 /-- In the direction of a coordinate `i`, the Mahler coefficient `Δ^α f (0)` is the mixed
 difference, in the other coordinates, of the `α i`-th forward difference of `f` along `i`. -/
 theorem mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter (f : (ι → ℤ_[p]) → E) (α : ι → ℕ) (i : ι) :
@@ -175,6 +194,41 @@ theorem mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter (f : (ι → ℤ_[p]) → E)
       rcases eq_or_ne j i with rfl | hj
       · simp [hβi]
       · simp [hj]
+
+/-- For a multi-index `α'` vanishing at `i`, the Mahler coefficient at `α'` of the `a`-th forward
+difference of `f` along the coordinate `i` is the Mahler coefficient of `f` at the multi-index
+obtained from `α'` by setting its `i`-th entry to `a`. -/
+theorem mvMahlerCoeff_fwdDiff_iter_of_eq_zero (f : (ι → ℤ_[p]) → E) {α' : ι → ℕ} {i : ι}
+    (hi : α' i = 0) (a : ℕ) :
+    mvMahlerCoeff (Δ_[Pi.single i 1]^[a] f) α' = mvMahlerCoeff f (update α' i a) := by
+  rw [mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter f (update α' i a) i, update_self, update_idem,
+    update_eq_self_iff.2 hi.symm]
+
+/-- The Mahler coefficients of a constant function `c` are `c` at `0` and vanish elsewhere. -/
+@[simp]
+theorem mvMahlerCoeff_const (c : E) (α : ι → ℕ) :
+    mvMahlerCoeff (p := p) (fun _ ↦ c) α = if α = 0 then c else 0 := by
+  split_ifs with hα
+  · simp [hα]
+  obtain ⟨i, hi⟩ : ∃ i, α i ≠ 0 := by simpa [funext_iff] using hα
+  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hi
+  rw [mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter _ α i, hn, iterate_succ_apply, fwdDiff_const,
+    iterate_fixed (fwdDiff_const _ 0)]
+  simp [mvMahlerCoeff_def]
+
+/-- The Mahler coefficients of the constant function `1` are `1` at `0` and vanish elsewhere. -/
+@[simp]
+theorem mvMahlerCoeff_one [One E] (α : ι → ℕ) :
+    mvMahlerCoeff (1 : (ι → ℤ_[p]) → E) α = if α = 0 then 1 else 0 :=
+  mvMahlerCoeff_const 1 α
+
+/-- The Mahler coefficients of the constant function `algebraMap 𝕜 _ c` are `algebraMap 𝕜 A c`
+at `0` and vanish elsewhere. -/
+@[simp]
+theorem mvMahlerCoeff_algebraMap {𝕜 A : Type*} [CommSemiring 𝕜] [Ring A] [Algebra 𝕜 A] (c : 𝕜)
+    (α : ι → ℕ) :
+    mvMahlerCoeff (algebraMap 𝕜 ((ι → ℤ_[p]) → A) c) α = if α = 0 then algebraMap 𝕜 A c else 0 :=
+  mvMahlerCoeff_const _ α
 
 /-- **Gregory–Newton formula** in several variables: the value of `f` at a natural point `n` is
 `∑ α ≤ n, (∏ i, n i choose α i) • Δ^α f (0)`. -/
@@ -223,6 +277,20 @@ theorem norm_mvMahlerCoeff_le_norm (f : C(ι → ℤ_[p], E)) (α : ι → ℕ) 
     ‖mvMahlerCoeff f α‖ ≤ ‖f‖ :=
   norm_mvMahlerCoeff_le (fun _ ↦ f.norm_coe_le_norm _) α
 
+/-- A continuous function on `ℤ_[p]^ι` is bounded by any bound on its Mahler coefficients, for
+every ultrametric seminormed group `E`, complete or not. -/
+theorem norm_le_of_forall_norm_mvMahlerCoeff_le {f : C(ι → ℤ_[p], E)} {C : ℝ}
+    (hf : ∀ α, ‖mvMahlerCoeff f α‖ ≤ C) : ‖f‖ ≤ C := by
+  have hC : 0 ≤ C := (norm_nonneg _).trans (hf 0)
+  refine (f.norm_le hC).2 fun x ↦ ?_
+  -- The closed set where `‖f‖ ≤ C` contains the dense set of natural points.
+  have hnat (n : ι → ℕ) : ‖f fun i ↦ (n i : ℤ_[p])‖ ≤ C := by
+    rw [apply_natCast_eq_sum_mvMahlerCoeff (⇑f) n]
+    exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg hC fun α _ ↦
+      (IsUltrametricDist.norm_nsmul_le _ _).trans (hf α)
+  exact (DenseRange.piMap fun _ ↦ denseRange_natCast).induction_on x
+    (isClosed_le (by fun_prop) continuous_const) hnat
+
 end CoeffNorm
 
 /-! ### Mahler series -/
@@ -260,6 +328,19 @@ theorem mvMahlerCoeff_mvMahlerTerm [DecidableEq ι] (a : E) (γ α : ι → ℕ)
     (f := fun i b ↦ (-1 : ℤ) ^ (α i - b) * (α i).choose b * b.choose (γ i))]
   simp [sum_range_neg_one_pow_sub_mul_choose_mul_choose, Fintype.prod_boole, funext_iff,
     ite_smul]
+
+/-- The Mahler term with coefficient `1` is the binomial function itself. -/
+@[simp]
+theorem mvMahlerTerm_one (α : ι → ℕ) : mvMahlerTerm (1 : ℤ_[p]) α = mvMahler α := by
+  ext x
+  simp [mvMahlerTerm_apply]
+
+/-- The Mahler coefficients of the binomial function `x ↦ ∏ i, x i choose α i` form the
+coordinate vector at `α`. -/
+@[simp]
+theorem mvMahlerCoeff_mvMahler [DecidableEq ι] (α γ : ι → ℕ) :
+    mvMahlerCoeff (⇑(mvMahler (p := p) α)) γ = if γ = α then 1 else 0 := by
+  rw [← mvMahlerTerm_one, mvMahlerCoeff_mvMahlerTerm]
 
 /-- A multivariable Mahler series `∑ α, (∏ i, x i choose α i) • a α`. -/
 noncomputable def mvMahlerSeries (a : (ι → ℕ) → E) : C(ι → ℤ_[p], E) :=

@@ -36,6 +36,7 @@ localization `S_q`.
   characterization of `locallyConstantAlgHom R S x` by its prime-localization images.
 * `PrimeSpectrum.locallyConstantAlgHom_eq_sum`, `PrimeSpectrum.locallyConstantAlgHom_const`: sum
   formula over any finite set containing `Set.range x`, and evaluation on constant functions.
+* `PrimeSpectrum.locallyConstantAlgHom_injective`: injectivity over a field.
 * `PrimeSpectrum.map_locallyConstantAlgHom`, `PrimeSpectrum.algHom_locallyConstantAlgHom`,
   `PrimeSpectrum.locallyConstantAlgHom_map`: naturality in both the base ring and the algebra.
 
@@ -126,6 +127,14 @@ theorem locallyConstantAlgHom_eq_sum (x : LocallyConstant (PrimeSpectrum S) R) {
 theorem locallyConstantAlgHom_const (r : R) :
     locallyConstantAlgHom R S (LocallyConstant.const (PrimeSpectrum S) r) = algebraMap R S r :=
   (locallyConstantAlgHom R S).commutes r
+
+/-- Over a field `k`, a locally constant function `Spec S → k` is determined by the element of `S`
+that it defines. -/
+theorem locallyConstantAlgHom_injective (k S : Type*) [Field k] [CommRing S] [Algebra k S] :
+    Function.Injective (locallyConstantAlgHom k S) := fun x y h ↦ LocallyConstant.ext fun q ↦
+  (algebraMap k (Localization.AtPrime q.asIdeal)).injective <| by
+    rw [← algebraMap_atPrime_locallyConstantAlgHom x q, h,
+      algebraMap_atPrime_locallyConstantAlgHom y q]
 
 /-- Naturality of `locallyConstantAlgHom` under compatible ring homomorphisms `ψ` and `φ`. -/
 theorem map_locallyConstantAlgHom {R' S' : Type*} [CommSemiring R'] [CommRing S'] [Algebra R' S']

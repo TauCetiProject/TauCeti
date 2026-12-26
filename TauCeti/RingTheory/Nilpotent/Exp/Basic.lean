@@ -41,6 +41,7 @@ the exponentials above preserve an integral lattice. The application to the Kost
 * `IsNilpotent.exp_prodMk` computes the exponential of a nilpotent pair componentwise.
 
 * `IsNilpotent.exp_eq_zero_of_not_isNilpotent`: a non-nilpotent element has exponential `0`.
+* `IsNilpotent.isUnit_exp_iff`: the exponential is a unit exactly at the nilpotent elements.
 * `IsNilpotent.unop_exp_op`: the exponential commutes with passage to the opposite ring.
 * `IsNilpotent.exp_mulLeft_apply`, `IsNilpotent.exp_mulRight_apply`: exponentiating multiplication
   by a nilpotent element gives multiplication by its exponential.
@@ -48,6 +49,7 @@ the exponentials above preserve an integral lattice. The application to the Kost
 * `TauCeti.pow_sum_smul_pow_succ_eq_zero`: a power killing `x` kills every linear combination of
   positive powers of `x`.
 * `IsNilpotent.pow_exp_sub_one_eq_zero`: if `x ^ n = 0`, then `(exp x - 1) ^ n = 0`.
+* `IsNilpotent.exp_eq_one_add_of_sq_eq_zero`: if `x ^ 2 = 0`, then `exp x = 1 + x`.
 * `IsNilpotent.exists_commute_mul_eq_exp_sub_one`: `exp x - 1` is `x` times a commuting unit.
 * `IsNilpotent.exp_add_smul`: the addition formula `exp ((r + s) • x) = exp (r • x) * exp (s • x)`.
 * `TauCeti.exp_smul_eq_sum_smul_dividedPower`: the rescaled expansion `exp (r • x) = ∑ rⁱ • x⁽ⁱ⁾`.
@@ -87,6 +89,15 @@ variable {A : Type*} [Ring A] [Module ℚ A]
 theorem exp_eq_zero_of_not_isNilpotent {x : A} (hx : ¬ IsNilpotent x) : exp x = 0 := by
   rw [exp, Nat.eq_zero_of_not_pos (mt isNilpotent_of_pos_nilpotencyClass hx), range_zero,
     sum_empty]
+
+/-- The exponential is a unit exactly at the nilpotent elements, since its value elsewhere is the
+junk value `0`. -/
+@[simp]
+theorem isUnit_exp_iff {x : A} : IsUnit (exp x) ↔ IsNilpotent x := by
+  refine ⟨fun h ↦ by_contra fun hx ↦ hx ?_, isUnit_exp⟩
+  rw [exp_eq_zero_of_not_isNilpotent hx, isUnit_zero_iff] at h
+  have := subsingleton_of_zero_eq_one h
+  exact Subsingleton.elim x 0 ▸ .zero
 
 /-- Taking the exponential in the opposite ring and reading it back in the original ring gives the
 original exponential. Both sides take the junk value `0` at a non-nilpotent element. -/
@@ -168,6 +179,10 @@ variable {A : Type*} [Ring A] [Module ℚ A]
 theorem pow_exp_sub_one_eq_zero {a : A} {n : ℕ} (ha : a ^ n = 0) : (exp a - 1) ^ n = 0 := by
   rw [exp_eq_sum (pow_eq_zero_of_le n.le_succ ha), sum_range_succ']
   simpa using TauCeti.pow_sum_smul_pow_succ_eq_zero ha (range n) fun i => ((i + 1).factorial : ℚ)⁻¹
+
+/-- An element of square zero has exponential `1 + a`. -/
+theorem exp_eq_one_add_of_sq_eq_zero {a : A} (ha : a ^ 2 = 0) : exp a = 1 + a := by
+  simp [exp_eq_sum ha, sum_range_succ]
 
 /-- For nilpotent `a`, the difference `exp a - 1` is `a` times a commuting unit.
 Thus the exponential preserves not just vanishing powers but the kernels and images of powers

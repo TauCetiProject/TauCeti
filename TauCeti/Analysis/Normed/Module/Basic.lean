@@ -37,6 +37,8 @@ normed spaces:
   satisfy `‖u i‖ ≤ C` (or perturbations satisfy `‖u i - v i‖ ≤ δ`) on `s`, the scalar-weighted sum
   `∑ i ∈ s, a i • u i` (or difference `∑ i ∈ s, a i • u i - ∑ i ∈ s, a i • v i`) has norm at most
   `(∑ i ∈ s, ‖a i‖) * C` (respectively `(∑ i ∈ s, ‖a i‖) * δ`).
+* `TauCeti.norm_sum_smul_le_add_of_norm_sub_le`: moving each coefficient by at most `r`
+  changes the norm of the finite sum by at most `r ∑ i ∈ s, ‖x i‖`.
 * `TauCeti.norm_sum_range_smul_le_of_bounded_prefix` bounds a weighted sum by the prefix bound
   times the sum of the last weight's norm and the variation, using `Finset.sum_range_by_parts`.
   The nonnegative decreasing case gives `TauCeti.norm_sum_range_smul_le_of_antitoneOn` and
@@ -200,6 +202,21 @@ theorem norm_sum_smul_sub_smul_le {ι A E : Type*} [SeminormedAddGroup A]
     ‖∑ i ∈ s, a i • u i - ∑ i ∈ s, a i • v i‖ ≤ (∑ i ∈ s, ‖a i‖) * δ := by
   simpa only [smul_sub, Finset.sum_sub_distrib] using
     norm_sum_smul_le_sum_norm_mul (a := a) huv
+
+/-- Moving coefficients by at most `r` changes the norm of their finite sum by at most
+`r ∑ i ∈ s, ‖x i‖`. -/
+theorem norm_sum_smul_le_add_of_norm_sub_le {ι A E : Type*} [SeminormedRing A]
+    [SeminormedAddCommGroup E] [Module A E] [IsBoundedSMul A E] {s : Finset ι}
+    {u θ : ι → A} {r : ℝ}
+    (h : ∀ i ∈ s, ‖u i - θ i‖ ≤ r) (x : ι → E) :
+    ‖∑ i ∈ s, u i • x i‖ ≤ ‖∑ i ∈ s, θ i • x i‖ + r * ∑ i ∈ s, ‖x i‖ := by
+  calc ‖∑ i ∈ s, u i • x i‖ = ‖∑ i ∈ s, θ i • x i + ∑ i ∈ s, (u i - θ i) • x i‖ := by
+        simp [sub_smul, Finset.sum_sub_distrib]
+    _ ≤ ‖∑ i ∈ s, θ i • x i‖ + r * ∑ i ∈ s, ‖x i‖ := by
+        refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
+        simpa only [div_one, mul_comm] using
+          norm_sum_smul_le_sum_div_mul (r := fun _ ↦ 1) (fun _ _ ↦ one_pos)
+            (a := fun i ↦ u i - θ i) (fun i hi ↦ by simpa using h i hi)
 
 section SummationByParts
 

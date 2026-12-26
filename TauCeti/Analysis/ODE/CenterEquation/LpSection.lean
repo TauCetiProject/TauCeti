@@ -47,6 +47,10 @@ the `L_u`-limit of its truncations to `[-n, n]`
   components of a section lies in `L_u`.
 * `TauCeti.DegenerateEndWeight.exists_eq_ofMemLp`: conversely, every element of `L_u` is
   `TauCeti.DegenerateEndWeight.ofMemLp` of a section.
+* `TauCeti.DegenerateEndWeight.coeFn_weightedLp_apply_one`: the second component of an element of
+  `L_u` is `σ P σ^{-1/2}` of the first.
+* `TauCeti.DegenerateEndWeight.ext_apply_zero`: an element of `L_u` is determined by its first
+  component.
 * `TauCeti.DegenerateEndWeight.ofMemLp_congr_ae`, `TauCeti.DegenerateEndWeight.ofMemLp_zero`,
   `TauCeti.DegenerateEndWeight.ofMemLp_add`, `TauCeti.DegenerateEndWeight.ofMemLp_sub`,
   `TauCeti.DegenerateEndWeight.ofMemLp_smul`: `ofMemLp` only depends on the almost everywhere
@@ -171,6 +175,55 @@ private theorem mem_weightedLp_of_ae_eq_of_eq_zero [CompleteSpace E] (hq : q ≠
     (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin) ?_)
   · simpa only [Pi.sub_def, smul_apply, ContinuousLinearMap.id_apply] using hC₀ k
   · simpa only [Pi.sub_def, smul_apply] using hC₁ k
+
+variable {q} in
+/-- **The second component of an element of `L_u` is determined by the first.** For `x = (x₀, x₁)`
+in `L_u`, `x₁ = σ P (σ^{-1/2} x₀)` almost everywhere. Along a subsequence, both components of the
+embedded test functions converging to `x` converge almost everywhere, so `σ P` of the limit
+`σ^{-1/2} x₀` of the test functions is `x₁`. -/
+theorem coeFn_weightedLp_apply_one (x : w.weightedLp q) :
+    (x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 1 =ᵐ[volume] fun s ↦
+      w.weight s • w.proj s ((√(w.weight s))⁻¹ •
+        (x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0 s) := by
+  obtain ⟨x, hx⟩ := x
+  -- test functions `φ k` whose embeddings converge to `x`
+  obtain ⟨y, hy, hyx⟩ := mem_closure_iff_seq_limit.1 ((w.mem_weightedLp_iff q).1 hx)
+  choose φ hφ using hy
+  have hc (i : Fin 2) : Tendsto (fun k ↦ y k i) atTop (𝓝 (x i)) :=
+    ((PiLp.continuous_apply 1 _ i).tendsto x).comp hyx
+  -- a subsequence along which both components converge almost everywhere
+  obtain ⟨n₀, hn₀, hae₀⟩ := (tendstoInMeasure_of_tendsto_Lp (hc 0)).exists_seq_tendsto_ae
+  obtain ⟨n₁, hn₁, hae₁⟩ :=
+    (tendstoInMeasure_of_tendsto_Lp ((hc 1).comp hn₀.tendsto_atTop)).exists_seq_tendsto_ae
+  have hrep : ∀ᵐ s ∂volume, ∀ k, (y k 0 : ℝ → E) s = √(w.weight s) • φ k s ∧
+      (y k 1 : ℝ → E) s = w.weight s • w.proj s (φ k s) := by
+    refine ae_all_iff.2 fun k ↦ ?_
+    rw [← hφ k, weightedLpEmbedding_apply_zero, weightedLpEmbedding_apply_one]
+    filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := volume)
+        (w.sqrtWeightSMul (φ k)),
+      TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := volume)
+        (w.weightSMul (w.projApply (φ k)))] with s hs₀ hs₁
+    exact ⟨hs₀.trans (w.sqrtWeightSMul_apply _ s), by rw [hs₁, weightSMul_apply, projApply_apply]⟩
+  -- the limit of the second components is `σ P (σ^{-1/2} x₀)`
+  filter_upwards [hrep, hae₀, hae₁] with s hs hs₀ hs₁
+  have hφs : Tendsto (fun k ↦ φ (n₀ (n₁ k)) s) atTop
+      (𝓝 ((√(w.weight s))⁻¹ • (x 0 : ℝ → E) s)) := by
+    refine ((hs₀.comp hn₁.tendsto_atTop).const_smul (√(w.weight s))⁻¹).congr fun k ↦ ?_
+    simp [(hs (n₀ (n₁ k))).1, smul_smul, inv_mul_cancel₀ (w.sqrt_weight_pos s).ne']
+  refine tendsto_nhds_unique hs₁ ((((w.proj s).continuous.const_smul (w.weight s)).tendsto
+    _).comp hφs |>.congr fun k ↦ ?_)
+  exact ((hs (n₀ (n₁ k))).2).symm
+
+variable {q} in
+/-- **An element of `L_u` is determined by its first component**, the class of `σ^{1/2} η`, since
+the weight is positive. -/
+theorem ext_apply_zero {x y : w.weightedLp q}
+    (h : (x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0 =
+      (y : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0) : x = y := by
+  refine Subtype.ext (PiLp.ext (Fin.forall_fin_two.2 ⟨h, Lp.ext ?_⟩))
+  refine (w.coeFn_weightedLp_apply_one x).trans ?_
+  rw [h]
+  exact (w.coeFn_weightedLp_apply_one y).symm
 
 variable [CompleteSpace E]
 
@@ -340,43 +393,17 @@ theorem norm_ofMemLp_sub (hq : q ≠ ⊤) {η η' : ℝ → E}
 
 /-- **Every element of `L_u` is a section.** For `q < ∞` and `E` complete, every element `x` of
 `L_u` is `TauCeti.DegenerateEndWeight.ofMemLp` of a section `η`, the converse of
-`TauCeti.DegenerateEndWeight.mem_weightedLp_of_ae_eq`. Along a subsequence, both components of the
-embedded test functions converging to `x` converge almost everywhere, so `σ P` of the limit
-`η = σ^{-1/2} x₀` of the test functions is `x₁`. -/
+`TauCeti.DegenerateEndWeight.mem_weightedLp_of_ae_eq`: the section is `η = σ^{-1/2} x₀`, by
+`TauCeti.DegenerateEndWeight.coeFn_weightedLp_apply_one`. -/
 theorem exists_eq_ofMemLp (hq : q ≠ ⊤) (x : w.weightedLp q) :
     ∃ (η : ℝ → E) (h₀ : MemLp (fun s ↦ √(w.weight s) • η s) q volume)
       (h₁ : MemLp (fun s ↦ w.weight s • w.proj s (η s)) q volume), x = w.ofMemLp q hq h₀ h₁ := by
   obtain ⟨x, hx⟩ := x
   set η : ℝ → E := fun s ↦ (√(w.weight s))⁻¹ • (x 0 : ℝ → E) s
+  have hx₁ : x 1 =ᵐ[volume] fun s ↦ w.weight s • w.proj s (η s) :=
+    w.coeFn_weightedLp_apply_one ⟨x, hx⟩
   have hη₀ : (fun s ↦ √(w.weight s) • η s) = x 0 := funext fun s ↦ by
     simp [η, smul_smul, mul_inv_cancel₀ (w.sqrt_weight_pos s).ne']
-  -- test functions `φ k` whose embeddings converge to `x`
-  obtain ⟨y, hy, hyx⟩ := mem_closure_iff_seq_limit.1 ((w.mem_weightedLp_iff q).1 hx)
-  choose φ hφ using hy
-  have hc (i : Fin 2) : Tendsto (fun k ↦ y k i) atTop (𝓝 (x i)) :=
-    ((PiLp.continuous_apply 1 _ i).tendsto x).comp hyx
-  -- a subsequence along which both components converge almost everywhere
-  obtain ⟨n₀, hn₀, hae₀⟩ := (tendstoInMeasure_of_tendsto_Lp (hc 0)).exists_seq_tendsto_ae
-  obtain ⟨n₁, hn₁, hae₁⟩ :=
-    (tendstoInMeasure_of_tendsto_Lp ((hc 1).comp hn₀.tendsto_atTop)).exists_seq_tendsto_ae
-  have hrep : ∀ᵐ s ∂volume, ∀ k, (y k 0 : ℝ → E) s = √(w.weight s) • φ k s ∧
-      (y k 1 : ℝ → E) s = w.weight s • w.proj s (φ k s) := by
-    refine ae_all_iff.2 fun k ↦ ?_
-    rw [← hφ k, weightedLpEmbedding_apply_zero, weightedLpEmbedding_apply_one]
-    filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := volume)
-        (w.sqrtWeightSMul (φ k)),
-      TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := volume)
-        (w.weightSMul (w.projApply (φ k)))] with s hs₀ hs₁
-    exact ⟨hs₀.trans (w.sqrtWeightSMul_apply _ s), by rw [hs₁, weightSMul_apply, projApply_apply]⟩
-  -- the limit of the second components is `σ P η`
-  have hx₁ : (x 1 : ℝ → E) =ᵐ[volume] fun s ↦ w.weight s • w.proj s (η s) := by
-    filter_upwards [hrep, hae₀, hae₁] with s hs hs₀ hs₁
-    have hφs : Tendsto (fun k ↦ φ (n₀ (n₁ k)) s) atTop (𝓝 (η s)) := by
-      refine ((hs₀.comp hn₁.tendsto_atTop).const_smul (√(w.weight s))⁻¹).congr fun k ↦ ?_
-      simp [(hs (n₀ (n₁ k))).1, smul_smul, inv_mul_cancel₀ (w.sqrt_weight_pos s).ne']
-    refine tendsto_nhds_unique hs₁ ((((w.proj s).continuous.const_smul (w.weight s)).tendsto
-      _).comp hφs |>.congr fun k ↦ ?_)
-    exact ((hs (n₀ (n₁ k))).2).symm
   have hm₀ : MemLp (fun s ↦ √(w.weight s) • η s) q volume := by
     rw [hη₀]
     exact Lp.memLp _

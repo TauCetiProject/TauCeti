@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Congr
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Tilde.PullbackSections
+public import TauCeti.AlgebraicGeometry.Modules.Tilde.Pullback.Sections
 
 /-!
 # Grassmannians of modules pulled back from an affine base

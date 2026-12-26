@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.DualNumber
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import TauCeti.Algebra.DualNumber.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 
 /-!
 # Invertible matrices over the dual numbers
@@ -31,6 +32,8 @@ matrix `Q` over `A`. This file sets up this description of `GL n A[ε]`.
 * `TauCeti.firstOrderMatrix_upperRightHom_sub_one_sq_eq_zero_iff`: for `U = [[1, 1], [0, 1]]`,
   `((1 + εQ) U - 1) ^ 2 = 0` exactly when `Q` is upper triangular of trace zero.
 * `TauCeti.firstOrderMatrix_mul`: the multiplication rule for the matrices `(1 + εQ) P`.
+* `TauCeti.firstOrderMatrix_conj`: conjugating `P` and `Q` by a matrix `g` over `A` conjugates
+  `(1 + εQ) P` by `g`.
 * `TauCeti.eq_firstOrderMatrix`: every invertible matrix over `A[ε]` is of the form `(1 + εQ) P`.
 * `TauCeti.mem_glDualNumberKernel_iff`: the kernel of the reduction consists of the `1 + εY`.
 * `TauCeti.glDualNumberReduction_map_inlHom`: the inclusion `GL n A → GL n A[ε]` is a section of the
@@ -263,6 +266,26 @@ noncomputable def firstOrderMatrixEquiv (n A : Type*) [CommRing A] [Fintype n] [
       (firstOrderMatrix_injective 1 (congrArg Subtype.val h)),
       firstOrderMatrix_one_surjective.comp Multiplicative.toAdd.surjective⟩
 
+/-- Conjugating `R` and `Q` by `P` conjugates `(1 + εQ) R` by `P`, viewed over the dual numbers. -/
+theorem firstOrderMatrix_conj (P R : GL n A) (Q : Matrix n n A) :
+    firstOrderMatrix (MulAut.conj P R) (GeneralLinearGroup.innerAut P Q) =
+      MulAut.conj (GeneralLinearGroup.map (inlHom A A) P) (firstOrderMatrix R Q) := by
+  rw [MulAut.conj_apply, MulAut.conj_apply, eq_mul_inv_iff_mul_eq, ← firstOrderMatrix_zero_right,
+    firstOrderMatrix_mul, firstOrderMatrix_mul]
+  simp [GeneralLinearGroup.innerAut_apply]
+
+/-- The condition `((1 + εQ) R - 1) ^ 2 = 0` is invariant under conjugating `R` and `Q` by the same
+matrix. -/
+theorem firstOrderMatrix_conj_sub_one_sq_eq_zero_iff (P R : GL n A) (Q : Matrix n n A) :
+    ((firstOrderMatrix (MulAut.conj P R) (GeneralLinearGroup.innerAut P Q) :
+      Matrix n n A[ε]) - 1) ^ 2 = 0 ↔ ((firstOrderMatrix R Q : Matrix n n A[ε]) - 1) ^ 2 = 0 := by
+  let e := GeneralLinearGroup.innerAut (GeneralLinearGroup.map (inlHom A A) P)
+  have h : (firstOrderMatrix (MulAut.conj P R) (GeneralLinearGroup.innerAut P Q) :
+      Matrix n n A[ε]) = e (firstOrderMatrix R Q : Matrix n n A[ε]) := by
+    rw [firstOrderMatrix_conj, GeneralLinearGroup.innerAut_apply, MulAut.conj_apply, Units.val_mul,
+      Units.val_mul]
+  rw [h, ← map_one e, ← map_sub, ← map_pow, EmbeddingLike.map_eq_zero_iff, map_one]
+
 /-- The isomorphism `firstOrderMatrixEquiv` has the value `1 + εY` at `Y`. -/
 @[simp]
 theorem firstOrderMatrixEquiv_ofAdd (Y : Matrix n n A) :
@@ -276,9 +299,8 @@ theorem firstOrderMatrixEquiv_conj (P : GL n A) (Y : Matrix n n A) :
       MulAut.conjNormal (GeneralLinearGroup.map (inlHom A A) P)
         (firstOrderMatrixEquiv n A (.ofAdd Y)) := by
   refine Subtype.ext ?_
-  rw [MulAut.conjNormal_apply, eq_mul_inv_iff_mul_eq, firstOrderMatrixEquiv_ofAdd,
-    firstOrderMatrixEquiv_ofAdd, firstOrderMatrix_one_mul_map, ← firstOrderMatrix_zero_right,
-    firstOrderMatrix_mul, mul_one, zero_add]
+  rw [MulAut.conjNormal_apply, firstOrderMatrixEquiv_ofAdd, firstOrderMatrixEquiv_ofAdd,
+    ← MulAut.conj_apply, ← firstOrderMatrix_conj, map_one, GeneralLinearGroup.innerAut_apply]
 
 /-- The determinant of `(1 + εQ) P` is `det P + ε tr(Q) det P`. -/
 theorem det_firstOrderMatrix (P : GL n A) (Q : Matrix n n A) :

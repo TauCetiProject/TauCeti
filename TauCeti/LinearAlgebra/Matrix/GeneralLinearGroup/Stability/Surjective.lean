@@ -29,6 +29,8 @@ and unimodular rows into finite rank:
 
 ## Main results
 
+* `TauCeti.sumElim_vecMul_lowerBlockGL_mul_upperBlockGL_mul_lowerBlockGL`: the three elementary
+  column operations taking a row to `(0, 1)` once it can be shortened.
 * `TauCeti.surjective_stability`: Bass's surjective stability theorem for `GL (n ⊕ k) R`.
 * `TauCeti.elementarySubgroup_normal_of_hasStableRangeLE`: normality of `E n R` in `GL n R` for
   `s + 1 ≤ Fintype.card n`.
@@ -62,36 +64,44 @@ namespace TauCeti
 
 /-! ## Row reduction and surjective stability -/
 
+/-- **Row reduction on `ι ⊕ κ` for a one-element type `κ`.** If `u ⬝ᵥ b = 1` for the shortened row
+`u = a + d c`, then adding `d c` to `a`, then `u ⬝ᵥ (b (1 - d)) = 1 - d` to `d`, and finally
+subtracting `u` from the first part takes the row `(a, d)` to `(0, 1)`. -/
+theorem sumElim_vecMul_lowerBlockGL_mul_upperBlockGL_mul_lowerBlockGL {R ι κ : Type*} [Ring R]
+    [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Unique κ] {a b c : ι → R} {d : R}
+    (hb : (fun i ↦ a i + d * c i) ⬝ᵥ b = 1) :
+    Sum.elim a (fun _ : κ ↦ d) ᵥ* ((lowerBlockGL (replicateRow κ c) *
+        upperBlockGL (replicateCol κ fun i ↦ b i * (1 - d)) *
+        lowerBlockGL (replicateRow κ fun i ↦ -(a i + d * c i)) : GL (ι ⊕ κ) R) :
+          Matrix (ι ⊕ κ) (ι ⊕ κ) R) =
+      Sum.elim (0 : ι → R) (fun _ : κ ↦ 1) := by
+  set u : ι → R := fun i ↦ a i + d * c i
+  have hsum : ∑ i, u i * (b i * (1 - d)) = 1 - d := by
+    simp_rw [← mul_assoc, ← Finset.sum_mul]
+    rw [← dotProduct, hb, one_mul]
+  have h₁ : Sum.elim a (fun _ : κ ↦ d) ᵥ* (lowerBlockGL (replicateRow κ c) : Matrix _ _ R) =
+      Sum.elim u (fun _ : κ ↦ d) := by
+    ext (j | j) <;> simp [u, vecMul, dotProduct, Matrix.one_apply, Unique.eq_default]
+  have h₂ : Sum.elim u (fun _ : κ ↦ d) ᵥ*
+      (upperBlockGL (replicateCol κ fun i ↦ b i * (1 - d)) : Matrix _ _ R) =
+      Sum.elim u (fun _ : κ ↦ 1) := by
+    ext (j | j) <;> simp [vecMul, dotProduct, Matrix.one_apply, Unique.eq_default, hsum]
+  have h₃ : Sum.elim u (fun _ : κ ↦ (1 : R)) ᵥ*
+      (lowerBlockGL (replicateRow κ fun i ↦ -(a i + d * c i)) : Matrix _ _ R) =
+      Sum.elim (0 : ι → R) (fun _ : κ ↦ 1) := by
+    ext (j | j) <;> simp [u, vecMul, dotProduct, Matrix.one_apply, Unique.eq_default]
+  simp only [Units.val_mul, ← vecMul_vecMul, h₁, h₂, h₃]
+
 /-- Row reduction on `ι ⊕ Unit`: once `(a' + d • c) ⬝ᵥ b = 1`, an elementary matrix sends
 `(a', d)` to `(0, 1)`. -/
 private theorem exists_elementarySubgroup_vecMul_eq_inr {R ι : Type*} [Ring R] [Fintype ι]
     [DecidableEq ι] {a' c b : ι → R} {d : R} (hb : (fun i ↦ a' i + d * c i) ⬝ᵥ b = 1) :
     ∃ e ∈ elementarySubgroup (ι ⊕ Unit) R,
       Sum.elim a' (fun _ : Unit ↦ d) ᵥ* (e : Matrix (ι ⊕ Unit) (ι ⊕ Unit) R) =
-        Sum.elim (0 : ι → R) (fun _ : Unit ↦ 1) := by
-  let u : ι → R := fun i ↦ a' i + d * c i
-  let e₁ : GL (ι ⊕ Unit) R := lowerBlockGL (Matrix.of fun _ j ↦ c j)
-  let e₂ : GL (ι ⊕ Unit) R := upperBlockGL (Matrix.of fun i _ ↦ b i * (1 - d))
-  let e₃ : GL (ι ⊕ Unit) R := lowerBlockGL (Matrix.of fun _ j ↦ -u j)
-  have hv₁ : Sum.elim a' (fun _ : Unit ↦ d) ᵥ* (e₁ : Matrix _ _ R) =
-      Sum.elim u (fun _ : Unit ↦ d) := by
-    ext (j | ⟨⟩) <;> simp [e₁, u, vecMul, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
-  have hv₂ : Sum.elim u (fun _ : Unit ↦ d) ᵥ* (e₂ : Matrix _ _ R) =
-      Sum.elim u (fun _ : Unit ↦ 1) := by
-    ext (j | ⟨⟩)
-    · simp [e₂, vecMul, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
-    · simp only [e₂, coe_upperBlockGL, vecMul, dotProduct, Fintype.sum_sum_type, Sum.elim_inl,
-        fromBlocks_apply₁₂, Matrix.of_apply, Sum.elim_inr, Fintype.univ_punit,
-        Finset.sum_singleton, fromBlocks_apply₂₂, Matrix.one_apply_eq, mul_one]
-      have hsum : (∑ i : ι, u i * (b i * (1 - d))) = (u ⬝ᵥ b) * (1 - d) := by
-        simp only [dotProduct, Finset.sum_mul, mul_assoc]
-      rw [hsum, hb, one_mul, sub_add_cancel]
-  have hv₃ : Sum.elim u (fun _ : Unit ↦ (1 : R)) ᵥ* (e₃ : Matrix _ _ R) =
-      Sum.elim (0 : ι → R) (fun _ : Unit ↦ 1) := by
-    ext (j | ⟨⟩) <;> simp [e₃, vecMul, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
-  refine ⟨e₁ * e₂ * e₃, mul_mem (mul_mem (lowerBlockGL_mem_elementarySubgroup _)
-    (upperBlockGL_mem_elementarySubgroup _)) (lowerBlockGL_mem_elementarySubgroup _), ?_⟩
-  simp only [Units.val_mul, ← vecMul_vecMul, hv₁, hv₂, hv₃]
+        Sum.elim (0 : ι → R) (fun _ : Unit ↦ 1) :=
+  ⟨_, mul_mem (mul_mem (lowerBlockGL_mem_elementarySubgroup _)
+    (upperBlockGL_mem_elementarySubgroup _)) (lowerBlockGL_mem_elementarySubgroup _),
+    sumElim_vecMul_lowerBlockGL_mul_upperBlockGL_mul_lowerBlockGL hb⟩
 
 /-- Single-step surjective stability on `m ⊕ Unit`. -/
 private theorem surjective_stability_unit {R m : Type*} [Ring R] [Fintype m] [DecidableEq m]

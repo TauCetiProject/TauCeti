@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Topology.LocallyConstant.Algebra
+public import TauCeti.Algebra.Category.Grp.Adjunctions
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.FilteredColimit
 
 import TauCeti.Topology.LocallyConstant.Connected
@@ -37,6 +38,12 @@ Two properties of this functor are read off the topology of the spectra:
 
 * `CommRingCat.locallyConstantSpec Λ`: the functor `A ↦ LC_Λ(A)`, whose underlying functor to
   types is `PrimeSpectrum.locallyConstantFunctor Λ` (`CommRingCat.locallyConstantSpec_comp_forget`).
+* `CategoryTheory.Functor.oneLocallyConstant`: for `ι : C ⥤ CommRingCat`, the morphism
+  `ι.oneLocallyConstant n` from the constant functor `ℤ` to
+  `ι ⋙ CommRingCat.locallyConstantSpec (ULift (ZMod n))` sending the generator to the constant
+  function `1` (`CategoryTheory.Functor.oneLocallyConstant_app_freeMk`). The coefficients `ZMod n`
+  are lifted to an arbitrary universe, so that the values can live in a larger universe than the
+  rings.
 
 ## Main results
 
@@ -51,14 +58,16 @@ Two properties of this functor are read off the topology of the spectra:
   (declaration `New.Variety.locConstCoeff`), `src/Lib/Cohomology/Etale/DenseSubfunctors.lean`
   (`New.Variety.hasPartitions_locConstCoeff`) and `src/Lib/Cohomology/Etale/FilteredLimits.lean`
   (`New.Variety.bijective_const_of_isDomain`); Apache 2.0, Copyright 2026 Anthropic, PBC. The
-  coefficient functor and its two properties are adapted from these declarations.
+  coefficient functor and its two properties are adapted from these declarations. The morphism
+  `CategoryTheory.Functor.oneLocallyConstant` is adapted from `New.Variety.oneLocConst` in
+  `src/Lib/Cohomology/TorsionTheories.lean`, at commit `72fead102f663d5c7a407964a13dc0cf9d977207`.
 -/
 
 public section
 
 open CategoryTheory
 
-universe w u
+universe w u v' u'
 
 namespace CommRingCat
 
@@ -133,3 +142,28 @@ theorem locallyConstantSpec_map_bijective {A B : CommRingCat.{u}} (f : A ⟶ B)
   LocallyConstant.comap_bijective_of_connectedSpace _
 
 end CommRingCat
+
+namespace CategoryTheory.Functor
+
+variable {C : Type u'} [Category.{v'} C] (ι : C ⥤ CommRingCat.{u}) (n : ℕ)
+
+/-- The morphism from the constant functor `ℤ`, the free abelian group on the one-point functor, to
+the locally constant functions on the spectra of the rings `ι c` with values in `ZMod n` (lifted to
+the universe `w`), sending the generator to the constant function `1`. -/
+noncomputable def oneLocallyConstant :
+    (const C).obj PUnit.{max u w + 1} ⋙ AddCommGrpCat.free ⟶
+      ι ⋙ CommRingCat.locallyConstantSpec (ULift.{w} (ZMod n)) where
+  app c := AddCommGrpCat.freeDesc fun _ ↦ LocallyConstant.const (PrimeSpectrum (ι.obj c)) 1
+  naturality _ _ f :=
+    AddCommGrpCat.freeDesc_naturality (F := (const C).obj PUnit.{max u w + 1})
+      (H := ι ⋙ CommRingCat.locallyConstantSpec (ULift.{w} (ZMod n)))
+      (fun c _ ↦ LocallyConstant.const (PrimeSpectrum (ι.obj c)) (1 : ULift.{w} (ZMod n))) f
+      fun _ ↦ rfl
+
+/-- `ι.oneLocallyConstant n` sends the generator to the constant function `1`. -/
+theorem oneLocallyConstant_app_freeMk (c : C) :
+    (oneLocallyConstant.{w} ι n).app c (AddCommGrpCat.freeMk PUnit.unit) =
+      LocallyConstant.const (PrimeSpectrum (ι.obj c)) 1 :=
+  AddCommGrpCat.freeDesc_apply _ _
+
+end CategoryTheory.Functor

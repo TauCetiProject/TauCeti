@@ -43,6 +43,8 @@ comparing the index set `{(i, j) | i < j}` with Mathlib's index set of two-eleme
   `exteriorPower.ιMulti_two_sub_right`,
   `exteriorPower.ιMulti_two_swap`, and `exteriorPower.ιMulti_two_self`: the wedge `u ∧ w` of two
   vectors is bilinear and alternating.
+* `exteriorPower.ιMulti_two_zero_left` and `exteriorPower.ιMulti_two_zero_right`: a wedge with a
+  zero factor vanishes.
 * `exteriorPower.ιMulti_two_swap_of_lt` and `exteriorPower.ιMulti_two_comp`: wedges of two
   vectors of a family, normalized to increasing order and written as vectors of length two.
 * `exteriorPower.linearMap_ext_ιMulti_two`: linear maps out of `⋀²M` are determined on pure wedges
@@ -144,6 +146,16 @@ theorem ιMulti_two_comp {ι : Type*} (v : ι → M) (p : Fin 2 → ι) :
 /-- The wedge `u ∧ u` of a vector with itself vanishes. -/
 theorem ιMulti_two_self (u : M) : ιMulti R 2 ![u, u] = 0 :=
   (ιMulti R 2).map_vecCons_self u
+
+/-- The wedge `0 ∧ w` vanishes. -/
+@[simp]
+theorem ιMulti_two_zero_left (w : M) : ιMulti R 2 ![0, w] = 0 :=
+  (ιMulti R 2).map_coord_zero 0 rfl
+
+/-- The wedge `u ∧ 0` vanishes. -/
+@[simp]
+theorem ιMulti_two_zero_right (u : M) : ιMulti R 2 ![u, 0] = 0 :=
+  (ιMulti R 2).map_coord_zero 1 rfl
 
 /-- Two linear maps out of `⋀[R]^2 M` agree if they agree on all pure wedges `u ∧ v`. -/
 theorem linearMap_ext_ιMulti_two {N : Type*} [AddCommGroup N] [Module R N]

@@ -191,9 +191,8 @@ theorem externalProduct_comp_tensor_fst {M N : C ⥤ AddCommGrpCat.{w}} [M.HasFl
 
 /-- Projecting `externalProduct (DirectSum.of _ a x) y ≫ (D₁.tensor D₂).totalExtClass` to
 `F₁ ⊗ G₂` applies `D₂.totalExtClass` to `y` with the Koszul sign `(-1) ^ a`. -/
-theorem externalProduct_comp_tensor_snd [EnoughInjectives (C ⥤ AddCommGrpCat.{w})]
-    {M N : C ⥤ AddCommGrpCat.{w}} [M.HasFlatValues] [F₂.HasFlatValues] [G₂.HasFlatValues]
-    {a : ℕ} (x : Ext.{t} M F₁ a) (y : TotalExt.{t} N F₂) :
+theorem externalProduct_comp_tensor_snd {M N : C ⥤ AddCommGrpCat.{w}} [M.HasFlatValues]
+    [F₂.HasFlatValues] [G₂.HasFlatValues] {a : ℕ} (x : Ext.{t} M F₁ a) (y : TotalExt.{t} N F₂) :
     TotalExt.comp (TotalExt.comp (TotalExt.externalProduct (DirectSum.of _ a x) y)
         (D₁.tensor D₂).totalExtClass) (TotalExt.mk₀ biprod.snd) =
       (-1 : ℤ) ^ a •
@@ -204,7 +203,7 @@ theorem externalProduct_comp_tensor_snd [EnoughInjectives (C ⥤ AddCommGrpCat.{
         (TotalExt.map ((T).flip.obj G₂) (DirectSum.of _ a x)) := by
     rw [totalExtClass_def, TotalExt.mk₀, TotalExt.comp_of_of _ _ (add_zero 1),
       tensor_extClass_comp_snd]
-    refine (TotalExt.extClass_sign_comm_of_enoughInjectives
+    refine (TotalExt.extClass_sign_comm
       (ShortComplex.mk ((T).flip.map D₂.extensionInl) ((T).flip.map D₂.extensionSnd)
         (by rw [← Functor.map_comp, D₂.extensionInl_comp_extensionSnd, Functor.map_zero]))
       (shortExact_objectwiseTensor_extension D₂) x).trans

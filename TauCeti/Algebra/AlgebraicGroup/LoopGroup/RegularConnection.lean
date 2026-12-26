@@ -47,6 +47,11 @@ connections on the disc to the one-object groupoid of `G(R)`, so the isomorphism
 punctured disc between two regular connections correspond to the elements of `G(R)`, the
 isomorphisms of the fibres at `t = 0`, and composition corresponds to multiplication.
 
+**Connections with a pole.** A connection `d + t ^ (-s) A dt` on the punctured disc, with `A` in
+`Lie(G)(R⟦t⟧)`, is not regular in general. Positive loops still act on it through power series: they
+transform `A` by the gauge action for the derivation `t ^ s d/dt` of `R⟦t⟧`. This holds for every
+`R`.
+
 **Hypotheses.** Uniqueness and extension hold when `R` has no additive torsion, by embedding `R`
 in `R ⊗[ℤ] ℚ`. They fail over `𝔽_p`, where for `G = 𝔾ₘ` the loop `t ^ p` fixes the trivial
 connection and does not extend to the disc, and `1 + t ^ p` fixes it and has the value `1` at
@@ -68,10 +73,18 @@ the equation `g' = g` for `𝔾ₘ` has no solution with `g(0) = 1`.
   trivialisation with prescribed value at `t = 0`.
 * `TauCeti.HopfAlgebra.positiveLoopEvalZero_bijective_of_pointGauge_eq`: over a `ℚ`-algebra, the
   gauge transformations between two connections on the disc are the elements of `G(R)`.
+* `TauCeti.HopfAlgebra.exists_mem_congruenceSubgroup_pointGauge_eq`: over a `ℚ`-algebra, any two
+  connections on the disc are related by a gauge transformation in the congruence subgroup `K_1`.
 * `TauCeti.HopfAlgebra.isIsomorphic_objEquiv_powerSeries`: over a `ℚ`-algebra, any two connections
   on the disc are isomorphic.
+* `TauCeti.HopfAlgebra.relativeLaurentSeriesDerivation_pointGauge_single_smul_mapValue`: the gauge
+  action of positive loops on connections with a pole, in terms of power series.
 * `TauCeti.HopfAlgebra.existsUnique_mapValue_eq_and_pointGauge_eq`: a gauge transformation over
   the punctured disc between regular connections extends uniquely to the disc.
+* `TauCeti.HopfAlgebra.isIsomorphic_objEquiv_mapValue_ofPowerSeriesAlg` and
+  `TauCeti.HopfAlgebra.nonempty_mulEquiv_aut_mapValue_ofPowerSeriesAlg`: over a `ℚ`-algebra, any two
+  regular connections are isomorphic over the punctured disc, and the automorphism group of each is
+  isomorphic to `G(R)`.
 * `TauCeti.HopfAlgebra.full_regularToPuncturedGaugeGroupoid` and
   `TauCeti.HopfAlgebra.isEquivalence_regularGaugeGroupoidFiber`: the groupoid forms of these.
 
@@ -208,6 +221,15 @@ theorem positiveLoopEvalZero_bijective_of_pointGauge_eq [Algebra ℚ R]
   exact ⟨⟨u'⁻¹ * u, by rw [D.pointGauge_mul, hu, ← hu', D.pointGauge_inv_pointGauge]⟩,
     by simp [hu₀, hu'₀]⟩
 
+/-- Over a `ℚ`-algebra, any connection on the disc is carried to any other one by a gauge
+transformation in the congruence subgroup `K_1`. -/
+theorem exists_mem_congruenceSubgroup_pointGauge_eq [Algebra ℚ R]
+    (A A' : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
+    ∃ g ∈ congruenceSubgroup k H (Ideal.span {(X : R⟦X⟧)}),
+      (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).pointGauge g A = A' := by
+  obtain ⟨⟨g, hg⟩, hg₁⟩ := (positiveLoopEvalZero_bijective_of_pointGauge_eq A A').surjective 1
+  exact ⟨g, by rwa [← ker_positiveLoopEvalZero, MonoidHom.mem_ker], hg⟩
+
 /-- **Any two connections on the formal disc are isomorphic**, over a `ℚ`-algebra `R`. For `k = R`,
 rewriting with `Derivation.restrictScalars_self` gives the statement for `d⁄dX` itself. -/
 theorem isIsomorphic_objEquiv_powerSeries [Algebra ℚ R]
@@ -220,6 +242,30 @@ theorem isIsomorphic_objEquiv_powerSeries [Algebra ℚ R]
 end Fiber
 
 section Punctured
+
+/-- **Connections with a pole.** Let `g` be a positive loop, and let `A` be a tangent vector with
+power series coefficients. On the punctured disc, the gauge transform by `g` of
+`d/dX + X ^ (-s) A` is `d/dX + X ^ (-s) A'`, where `A'` is the gauge transform of `A` by `g` for the
+derivation `X ^ s d/dX` of `R⟦X⟧`. -/
+theorem relativeLaurentSeriesDerivation_pointGauge_single_smul_mapValue (s : ℕ)
+    (g : WithConv (H →ₐ[k] R⟦X⟧)) (A : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
+    (relativeLaurentSeriesDerivation k R).pointGauge
+        (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g)
+        (HahnSeries.single (-s : ℤ) (1 : R) •
+          Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A) =
+      HahnSeries.single (-s : ℤ) (1 : R) • Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
+        (((X : R⟦X⟧) ^ s • d⁄dX.restrictScalars k :
+          Derivation k R⟦X⟧ R⟦X⟧).pointGauge g A) := by
+  let ι : R⟦X⟧ →ₐ[k] R⸨X⸩ := HahnSeries.ofPowerSeriesAlg ℤ k
+  let D := relativeLaurentSeriesDerivation k R
+  have hu : HahnSeries.single (-s : ℤ) (1 : R) * ι ((X : R⟦X⟧) ^ s) = 1 := by
+    simp [ι, HahnSeries.ofPowerSeries_X_pow]
+  have hD : D = HahnSeries.single (-s : ℤ) (1 : R) • (ι ((X : R⟦X⟧) ^ s) • D) := by
+    rw [smul_smul, hu, one_smul]
+  rw [Derivation.mapValue_pointGauge _ ι (ι ((X : R⟦X⟧) ^ s) • D) (fun b ↦ ?_),
+    ← Derivation.pointGauge_smul_smul, ← hD]
+  rw [_root_.smul_apply, _root_.smul_apply, smul_eq_mul, smul_eq_mul, map_mul,
+    relativeLaurentSeriesDerivation_ofPowerSeriesAlg, Derivation.restrictScalars_apply]
 
 /-- The case of a `ℚ`-algebra in `exists_mapValue_eq_of_pointGauge_mapValue_eq`. -/
 private theorem exists_mapValue_eq_of_pointGauge_mapValue_eq_of_rat [Algebra ℚ R]
@@ -342,6 +388,35 @@ theorem gauge_regularToPuncturedGaugeGroupoid_map
     Derivation.GaugeGroupoid.gauge ((regularToPuncturedGaugeGroupoid k H R).map f) =
       AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) (Derivation.GaugeGroupoid.gauge f) :=
   Derivation.GaugeGroupoid.gauge_map _ _ _ f
+
+/-- **Any two regular connections are isomorphic over the punctured disc**, for a `ℚ`-algebra
+`R`. -/
+theorem isIsomorphic_objEquiv_mapValue_ofPowerSeriesAlg [Algebra ℚ R]
+    (A A' : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
+    IsIsomorphic
+      (Derivation.GaugeGroupoid.objEquiv (relativeLaurentSeriesDerivation k R)
+        (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A))
+      (Derivation.GaugeGroupoid.objEquiv (relativeLaurentSeriesDerivation k R)
+        (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A')) := by
+  obtain ⟨i⟩ := isIsomorphic_objEquiv_powerSeries A A'
+  have j := (regularToPuncturedGaugeGroupoid k H R).mapIso i
+  rw [regularToPuncturedGaugeGroupoid_obj_objEquiv,
+    regularToPuncturedGaugeGroupoid_obj_objEquiv] at j
+  exact ⟨j⟩
+
+/-- **The automorphisms of a regular connection over the punctured disc**, for a `ℚ`-algebra `R`,
+form a group isomorphic to `G(R)`: the connection is isomorphic to the trivial one, whose
+automorphisms are the constant loops. The isomorphism depends on the choice of such a
+trivialization. -/
+theorem nonempty_mulEquiv_aut_mapValue_ofPowerSeriesAlg [Algebra ℚ R]
+    (A : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
+    Nonempty (WithConv (H →ₐ[k] R) ≃*
+      Aut (Derivation.GaugeGroupoid.objEquiv (relativeLaurentSeriesDerivation k R)
+        (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A))) := by
+  have := HasUniqueDiv.of_module_rat R
+  obtain ⟨i⟩ := isIsomorphic_objEquiv_mapValue_ofPowerSeriesAlg 0 A
+  rw [map_zero] at i
+  exact ⟨(constantLoopMulEquivAutZero R).trans (Aut.autMulEquivOfIso i)⟩
 
 /-- Gauge transformations over the disc are determined by their restriction to the punctured
 disc. -/

@@ -68,8 +68,8 @@ theorem unramifiedCharacter_comp_weilToAbsolute (α : G)
     (unramifiedCharacter K α hα).comp ⟨weilToAbsolute K, continuous_weilToAbsolute K⟩ =
       weilUnramifiedCharacter K α := by
   obtain ⟨w₀, hw₀⟩ := exists_isArithFrobeniusLift_weilToAbsolute K
-  refine ContinuousMonoidHom.toMonoidHom_injective <| eq_weilUnramifiedCharacter α _
-    (fun w hw ↦ ?_) hw₀ ?_
+  refine ContinuousMonoidHom.toMonoidHom_injective <|
+    (eq_weilUnramifiedHom α _ (fun w hw ↦ ?_) hw₀ ?_).trans (coe_weilUnramifiedCharacter α).symm
   · simp only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
       ContinuousMonoidHom.comp_toFun, ContinuousMonoidHom.coe_mk]
     exact unramifiedCharacter_apply_of_mem_inertiaSubgroup α hα hw

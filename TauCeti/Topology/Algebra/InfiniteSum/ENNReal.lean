@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Algebra.Order.Antidiag.Pi
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
@@ -14,11 +15,13 @@ import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.Order.Antidiag.Pi
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
+import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
 # Sums of extended nonnegative series
@@ -38,7 +41,8 @@ and by the dyadic series `1 + ∑ₖ 2^k 1{2^k < y}`. Applied pointwise to
 a nonnegative function and integrated, this bounds its integral by a weighted sum of the measures
 of its dyadic level sets. More generally, for `N > 1` and `p > 0`, the power `tᵖ` is compared
 with the series `∑ₖ N^{kp} 1{Nᵏ < t}` from both sides:
-`tᵖ ≤ 1 + Nᵖ ∑ₖ N^{kp} 1{Nᵏ < t}` and `∑ₖ N^{kp} 1{Nᵏ < t} ≤ (1 - N⁻ᵖ)⁻¹ tᵖ`.
+`tᵖ ≤ 1 + Nᵖ ∑ₖ N^{kp} 1{Nᵏ < t}` and `∑ₖ N^{kp} 1{Nᵏ < t} ≤ (1 - N⁻ᵖ)⁻¹ tᵖ`; the
+second one also holds for the sum over all integers `k`.
 
 A finite product of infinite sums in `ℝ≥0∞` expands as the infinite sum over the dependent
 product type of the products of terms (`ENNReal.prod_tsum`), and a fiber-constant series over `A`
@@ -82,6 +86,8 @@ infinite.
 ## Main declarations
 
 * `HasSum.toReal`: a series in `ℝ≥0∞` with finite sum has the termwise `toReal` sum.
+* `ENNReal.tsum_ofReal_ne_top_iff`: a nonnegative real family is summable exactly when the
+  `ℝ≥0∞` sum of its terms is finite.
 * `ENNReal.tsum_sub_add_sub_ne_top`, `ENNReal.toReal_tsum_sub_add_sub`: the `ℓ¹` distance of two
   families written in `ℝ≥0∞` with truncated differences, and read in `ℝ`.
 * `Filter.EventuallyLE.ennreal_tsum_lt_top`: comparison with a cofinitely larger family of finite
@@ -92,6 +98,7 @@ infinite.
 * `ENNReal.le_tsum_ite_natCast_mul_lt`: `y ≤ ∑ⱼ a 1{j a < y}` for every step `a ≠ 0`.
 * `ENNReal.rpow_le_one_add_mul_tsum_indicator`: `tᵖ ≤ 1 + Nᵖ ∑ₖ N^{kp} 1{Nᵏ < t}`.
 * `ENNReal.tsum_indicator_le_mul_rpow`: `∑ₖ N^{kp} 1{Nᵏ < t} ≤ (1 - N⁻ᵖ)⁻¹ tᵖ`.
+* `ENNReal.tsum_zpow_indicator_le_mul_rpow`: the same for the sum over all `k ∈ ℤ`.
 * `ENNReal.sum_range_pow_sub_le_inv_one_sub`: `∑_{j ≤ m} a ^ (m - j) ≤ (1 - a)⁻¹`.
 * `ENNReal.one_add_pow_eq_tsum_descFactorial`: the binomial expansion of `(1 + s) ^ a` in the
   falling factorials of `a`, `(1 + s) ^ a = ∑ₖ a (a - 1) ⋯ (a - k + 1) sᵏ / k!`.
@@ -125,6 +132,10 @@ infinite.
   `1, …, n` sum to at most its sum over all integers up to `n`.
 * `ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul`: summation by parts for tails,
   `∑ₙ uₙ ∑_{k ≥ n} aₖ = ∑ₘ (∑_{n ≤ m} uₙ) aₘ`.
+* `ENNReal.tsum_mul_tsum_eq_tsum_sum_antidiagonal`: the Cauchy product formula.
+* `ENNReal.prod_tsum_eq_tsum_sum_piAntidiag`, `ENNReal.tsum_pow_eq_tsum_sum_piAntidiag`: the
+  Cauchy product of finitely many series, and the power of a single series, grouped by the total
+  degree `n = ∑ i, m i` of the multi-indices `m`.
 * `TauCeti.sum_Icc_tsum_add_mul_le`: the residue-class sums of `f : ℤ → ℝ≥0∞` modulo `M` over the
   representatives in `[a, a + M]` add up to at most `2 ∑' n, f n`.
 * `TauCeti.tsum_edist_rpow_eq_top_of_not_bddAbove`: `∑' i, edist (f i) (g i) ^ p = ∞` for `0 ≤ p`
@@ -166,6 +177,13 @@ theorem ENNReal.summable_and_tsum_le_of_tsum_ofReal_le {α : Type*} {g : α → 
     CompleteLattice.summable.hasSum.toReal (_root_.ne_top_of_le_ne_top ENNReal.ofReal_ne_top h)
   simp only [ENNReal.toReal_ofReal (hg _)] at hs
   exact ⟨hs.summable, hs.tsum_eq ▸ ENNReal.toReal_le_of_le_ofReal hB h⟩
+
+/-- A family of nonnegative reals has finite `ℝ≥0∞` sum `∑' x, ofReal (g x)` exactly when it is
+summable. -/
+theorem ENNReal.tsum_ofReal_ne_top_iff {α : Type*} {g : α → ℝ} (hg : ∀ x, 0 ≤ g x) :
+    ∑' x, ENNReal.ofReal (g x) ≠ ∞ ↔ Summable g := by
+  refine ⟨fun h ↦ ?_, Summable.tsum_ofReal_ne_top⟩
+  simpa only [ENNReal.toReal_ofReal (hg _)] using ENNReal.summable_toReal h
 
 /-- Every tail of a divergent series of finite nonnegative terms has a nonzero term. -/
 theorem ENNReal.exists_ge_ne_zero_of_tsum_eq_top (f : ℕ → ℝ≥0∞)
@@ -318,59 +336,68 @@ theorem ENNReal.rpow_le_one_add_mul_tsum_indicator {N : ℝ≥0∞} {p : ℝ} (h
         (le_tsum (fun j => {s : ℝ≥0∞ | N ^ j < s}.indicator (fun _ => (N ^ p) ^ j) t) k)
     _ ≤ _ := le_add_self
 
-/-- `∑ₖ Nᵏᵖ 1_{Nᵏ < t}` is at most `(1 - N⁻ᵖ)⁻¹ tᵖ`: the terms switched on are those below the
-last one, which is at most `tᵖ`, and they decrease geometrically from it. -/
-theorem ENNReal.tsum_indicator_le_mul_rpow {N : ℝ≥0∞} {p : ℝ} (hp : 0 < p) (hN : 1 < N)
+/-- For `N > 1` and `p > 0`, the sum of `Nᵏᵖ 1_{Nᵏ < t}` over all integers `k` is at most
+`(1 - N⁻ᵖ)⁻¹ tᵖ`. -/
+theorem ENNReal.tsum_zpow_indicator_le_mul_rpow {N : ℝ≥0∞} {p : ℝ} (hp : 0 < p) (hN : 1 < N)
     (t : ℝ≥0∞) :
-    ∑' k : ℕ, {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => (N ^ p) ^ k) t ≤
+    ∑' k : ℤ, {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => (N ^ p) ^ k) t ≤
       (1 - (N ^ p)⁻¹)⁻¹ * t ^ p := by
   rcases eq_or_ne N ⊤ with rfl | hNt
-  · -- Only the term `k = 0` can be switched on, and then `1 < t`.
-    rw [tsum_eq_single 0 fun k hk => Set.indicator_of_notMem (by simp [ENNReal.top_pow hk]) _,
-      ENNReal.top_rpow_of_pos hp]
-    simp only [pow_zero, ENNReal.inv_top, tsub_zero, inv_one, one_mul, Set.indicator_apply,
+  · -- Only `k = 0` contributes: the level is infinite for `k > 0`, the weight is `0` for `k < 0`.
+    have h0 (k : ℤ) (hk : k ≠ 0) :
+        {s : ℝ≥0∞ | ⊤ ^ k < s}.indicator (fun _ => (⊤ : ℝ≥0∞) ^ k) t = 0 := by
+      rcases lt_or_gt_of_ne hk with h | h
+      · simp [Set.indicator_apply, ENNReal.top_zpow_def, hk, not_lt.2 h.le]
+      · simp [ENNReal.top_zpow_def, hk, h]
+    rw [ENNReal.top_rpow_of_pos hp, tsum_eq_single 0 h0]
+    simp only [zpow_zero, ENNReal.inv_top, tsub_zero, inv_one, one_mul, Set.indicator_apply,
       Set.mem_ofPred_eq]
     split_ifs with ht
     · exact ENNReal.one_le_rpow ht.le hp
     · exact zero_le
+  have hpow (m : ℤ) : (N ^ p) ^ m = (N ^ m) ^ p := by
+    rw [← ENNReal.rpow_mul_intCast, mul_comm, ENNReal.rpow_intCast_mul]
   set M := N ^ p
-  have hM1 : 1 ≤ M := ENNReal.one_le_rpow hN.le hp
-  have hM0 : M ≠ 0 := (zero_lt_one.trans_le hM1).ne'
+  have hM0 : M ≠ 0 := (zero_lt_one.trans_le (ENNReal.one_le_rpow hN.le hp)).ne'
   have hMt : M ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg hp.le hNt
+  rcases eq_or_ne t 0 with rfl | ht0
+  · simp
   rcases eq_or_ne t ⊤ with rfl | htop
   · rw [ENNReal.top_rpow_of_pos hp, ENNReal.mul_top (ENNReal.inv_ne_zero.2
       (ENNReal.sub_ne_top ENNReal.one_ne_top))]
     exact le_top
-  rcases le_or_gt t 1 with ht1 | ht1
-  · -- No term is switched on, since `t ≤ 1 ≤ Nᵏ`.
-    rw [tsum_eq_zero_iff.2 fun k => Set.indicator_of_notMem
-      (not_lt.2 (ht1.trans (one_le_pow₀ hN.le))) _]
-    exact zero_le
-  obtain ⟨j, hj, hjt⟩ := ENNReal.exists_pow_lt_le_pow_succ hN ht1 htop
-  -- Only the indices up to `j` contribute, each with its full weight.
-  have hsum : ∑' k : ℕ, {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => M ^ k) t =
-      ∑ k ∈ Finset.range (j + 1), M ^ k := by
-    rw [tsum_eq_sum (s := Finset.range (j + 1)) fun k hk => Set.indicator_of_notMem
-      (not_lt.2 (hjt.trans (pow_le_pow_right₀ hN.le (not_lt.1 (Finset.mem_range.not.1 hk))))) _]
-    exact Finset.sum_congr rfl fun k hk => Set.indicator_of_mem
-      (show N ^ k < t from (pow_le_pow_right₀ hN.le
-        (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))).trans_lt hj) _
-  rw [hsum]
-  calc ∑ k ∈ Finset.range (j + 1), M ^ k
-      = ∑ k ∈ Finset.range (j + 1), M ^ j * M⁻¹ ^ (j - k) := by
-        refine Finset.sum_congr rfl fun k hk => ?_
-        have hjk : M ^ j = M ^ k * M ^ (j - k) := by
-          rw [← pow_add, Nat.add_sub_cancel' (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))]
-        rw [hjk, mul_assoc, ← mul_pow, ENNReal.mul_inv_cancel hM0 hMt, one_pow, mul_one]
-    _ = M ^ j * ∑ i ∈ Finset.range (j + 1), M⁻¹ ^ i := by
-        rw [← Finset.mul_sum, ← Finset.sum_range_reflect (fun i => M⁻¹ ^ i)]
-        exact congrArg _ (Finset.sum_congr rfl fun k _ => by rw [Nat.add_sub_cancel])
-    _ ≤ t ^ p * (1 - M⁻¹)⁻¹ := by
-        gcongr
-        · rw [← ENNReal.pow_rpow_comm]
-          exact ENNReal.rpow_le_rpow hj.le hp.le
-        · exact (sum_le_tsum _).trans (ENNReal.tsum_geometric _).le
-    _ = (1 - M⁻¹)⁻¹ * t ^ p := mul_comm _ _
+  obtain ⟨m, hm, htm⟩ := ENNReal.exists_mem_Ioc_zpow ht0 htop hN
+  -- Exactly the terms with `k ≤ m` are switched on; number them as `m - n` with `n ∈ ℕ`.
+  have hinj : Function.Injective fun n : ℕ => m - (n : ℤ) := fun a b h => by simpa using h
+  have hsupp : (Function.support fun k : ℤ =>
+      {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => M ^ k) t) ⊆
+        Set.range fun n : ℕ => m - (n : ℤ) := by
+    intro k hk
+    have hkm : k ≤ m := by
+      by_contra! h
+      exact Function.mem_support.1 hk (Set.indicator_of_notMem
+        (not_lt.2 (htm.trans (ENNReal.zpow_le_of_le hN.le (Int.add_one_le_iff.2 h)))) _)
+    exact ⟨(m - k).toNat, by dsimp only; omega⟩
+  calc ∑' k : ℤ, {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => M ^ k) t
+      = ∑' n : ℕ, {s : ℝ≥0∞ | N ^ (m - (n : ℤ)) < s}.indicator (fun _ => M ^ (m - (n : ℤ))) t :=
+        (hinj.tsum_eq hsupp).symm
+    _ = ∑' n : ℕ, M ^ m * M⁻¹ ^ n := tsum_congr fun n => by
+        rw [Set.indicator_of_mem (show t ∈ {s : ℝ≥0∞ | N ^ (m - (n : ℤ)) < s} from
+          (ENNReal.zpow_le_of_le hN.le (by omega)).trans_lt hm), ENNReal.zpow_sub hM0 hMt,
+          zpow_natCast, ENNReal.inv_pow]
+    _ = (1 - M⁻¹)⁻¹ * (N ^ m) ^ p := by
+        rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric, hpow, mul_comm]
+    _ ≤ (1 - M⁻¹)⁻¹ * t ^ p := mul_le_mul' le_rfl (ENNReal.rpow_le_rpow hm.le hp.le)
+
+/-- `∑ₖ Nᵏᵖ 1_{Nᵏ < t}`, for `k ∈ ℕ`, is at most `(1 - N⁻ᵖ)⁻¹ tᵖ`. -/
+theorem ENNReal.tsum_indicator_le_mul_rpow {N : ℝ≥0∞} {p : ℝ} (hp : 0 < p) (hN : 1 < N)
+    (t : ℝ≥0∞) :
+    ∑' k : ℕ, {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => (N ^ p) ^ k) t ≤
+      (1 - (N ^ p)⁻¹)⁻¹ * t ^ p := by
+  have h := (tsum_comp_le_tsum_of_injective (Nat.cast_injective (R := ℤ)) fun k =>
+    {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => (N ^ p) ^ k) t).trans
+      (ENNReal.tsum_zpow_indicator_le_mul_rpow hp hN t)
+  simpa only [zpow_natCast] using h
 
 /-- A reflected finite geometric sum is at most the full geometric series:
 `∑_{j ≤ m} a ^ (m - j) ≤ (1 - a)⁻¹`. -/
@@ -583,6 +610,27 @@ theorem tsum_le_tsum_card_sub_one_mul {c : I → ℝ≥0∞} {e : Finset I → �
           Finset.sum_ite_of_true fun j hj ↦ hj, Finset.sum_const, nsmul_eq_mul,
           Finset.card_erase_of_mem B.property]
 
+/-- The total weight of sets crossing the boundary of `Λ` is bounded by the sum of the
+cardinality-weighted rows over `Λ`. Each crossing set meets a row and has at least two elements.
+This is the counting step in Georgii's oscillation criterion (Proposition 8.8). -/
+theorem tsum_crossing_le_sum_tsum_card_sub_one_mul (w : Finset I → ℝ≥0∞) (Λ : Finset I) :
+    ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ ¬B ⊆ Λ}, w B ≤
+      ∑ i ∈ Λ, ∑' B : {B : Finset I // i ∈ B}, (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * w B := by
+  let v : Finset I → ℝ≥0∞ := fun B ↦ ((B.card - 1 : ℕ) : ℝ≥0∞) * w B
+  have hsub : {B : Finset I | ¬Disjoint B Λ ∧ ¬B ⊆ Λ} ⊆ ⋃ i ∈ Λ, {B : Finset I | i ∈ B} := by
+    intro B hB
+    rw [Set.mem_ofPred_eq] at hB
+    obtain ⟨i, hiB, hiΛ⟩ := Finset.not_disjoint_iff.1 hB.1
+    exact Set.mem_biUnion hiΛ (by simpa only [Set.mem_ofPred_eq] using hiB)
+  refine le_trans ?_ ((tsum_mono_subtype v hsub).trans
+    (tsum_biUnion_le v Λ fun i ↦ {B : Finset I | i ∈ B}))
+  refine tsum_le_tsum fun B ↦ ?_
+  obtain ⟨i, hiB, hiΛ⟩ := Finset.not_disjoint_iff.1 B.property.1
+  obtain ⟨j, hjB, hjΛ⟩ := Finset.not_subset.1 B.property.2
+  have : 2 ≤ B.val.card := Finset.one_lt_card.2 ⟨i, hiB, j, hjB, fun h ↦ hjΛ (h ▸ hiΛ)⟩
+  apply le_mul_of_one_le_left'
+  exact_mod_cast (show 1 ≤ B.val.card - 1 by omega)
+
 end ENNReal
 
 /-- Summing the decay `a (k + 1) ≤ q (a k + b k)` against the weights `Mᵏ`, with `q M < 1`:
@@ -697,6 +745,33 @@ theorem ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul (u a : ℕ → ℝ≥0�
     simp only [Finset.mem_range, not_lt] at hn
     exact ite_eq_right (by omega), Finset.sum_mul]
   exact Finset.sum_congr rfl fun n hn ↦ by simp [Nat.lt_succ_iff.1 (Finset.mem_range.1 hn)]
+
+/-- **The Cauchy product formula in `ℝ≥0∞`**, without summability hypotheses. Mathlib's
+`Summable.tsum_mul_tsum_eq_tsum_sum_antidiagonal` does not apply, since multiplication is not
+continuous on `ℝ≥0∞`. -/
+theorem ENNReal.tsum_mul_tsum_eq_tsum_sum_antidiagonal {A : Type*} [AddMonoid A]
+    [Finset.HasAntidiagonal A] (f g : A → ℝ≥0∞) :
+    (∑' n, f n) * ∑' n, g n = ∑' n, ∑ p ∈ Finset.antidiagonal n, f p.1 * g p.2 := by
+  simp_rw [← ENNReal.tsum_mul_right, ← ENNReal.tsum_mul_left]
+  rw [← tsum_prod (f := fun i j ↦ f i * g j)]
+  exact CompleteLattice.summable.hasSum.sum_antidiagonal.tsum_eq.symm
+
+/-- **The Cauchy product of finitely many series** in `ℝ≥0∞`:
+`∏ i, ∑' k, f i k` is the sum over `n` of the finite sums of `∏ i, f i (m i)` over the
+multi-indices `m` of total degree `n`. -/
+theorem ENNReal.prod_tsum_eq_tsum_sum_piAntidiag {ι μ : Type*} [Fintype ι] [DecidableEq ι]
+    [AddCommMonoid μ] [Finset.HasAntidiagonal μ] [DecidableEq μ] (f : ι → μ → ℝ≥0∞) :
+    ∏ i, ∑' k, f i k = ∑' n, ∑ m ∈ (Finset.univ : Finset ι).piAntidiag n, ∏ i, f i (m i) := by
+  rw [ENNReal.prod_tsum, ← (Finset.sigmaPiAntidiagUnivEquiv ι μ).tsum_eq, tsum_sigma']
+  refine tsum_congr fun n ↦ ?_
+  simp only [Finset.sigmaPiAntidiagUnivEquiv_apply]
+  exact Finset.tsum_subtype _ fun m : ι → μ ↦ ∏ i, f i (m i)
+
+/-- The `d`-th power of a series in `ℝ≥0∞`, grouped by total degree. -/
+theorem ENNReal.tsum_pow_eq_tsum_sum_piAntidiag {μ : Type*} [AddCommMonoid μ]
+    [Finset.HasAntidiagonal μ] [DecidableEq μ] (f : μ → ℝ≥0∞) (d : ℕ) :
+    (∑' k, f k) ^ d = ∑' n, ∑ m ∈ (Finset.univ : Finset (Fin d)).piAntidiag n, ∏ i, f (m i) := by
+  simpa using ENNReal.prod_tsum_eq_tsum_sum_piAntidiag fun _ : Fin d ↦ f
 
 namespace TauCeti
 
