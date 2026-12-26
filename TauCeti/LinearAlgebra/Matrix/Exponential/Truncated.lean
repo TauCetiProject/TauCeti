@@ -9,6 +9,9 @@ public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
+import Mathlib.Algebra.Algebra.Rat
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.RingTheory.Nilpotent.Exp
 
 /-!
 # Truncated matrix exponential series over coefficient algebras
@@ -18,7 +21,8 @@ It is defined over any commutative algebra of the base field, including polynomi
 dual numbers, without assuming that `A` is nilpotent. `AlgHom.map_expSeries` gives its
 naturality under change of coefficients, and `Matrix.expSeries_inr` computes its value at a
 purely infinitesimal dual number. These formulas let polynomial matrix families be evaluated
-and differentiated algebraically.
+and differentiated algebraically. For a nilpotent matrix, `Matrix.expSeries_mul` gives the
+additive parameter law.
 -/
 
 public section
@@ -77,6 +81,36 @@ theorem expSeries_inr {d : ℕ} (hd : 2 ≤ d) (A : Matrix ι ι K) (c : K) :
     ext i j : 1
     simp
 
-end ExpSeries
+/-- The truncated exponential series is `∑ m < ell, (z ^ m / m!) • N ^ m`. -/
+theorem expSeries_eq_sum_div (N : Matrix ι ι K) (ell : ℕ) (z : K) :
+    expSeries N ell z = ∑ m ∈ Finset.range ell, (z ^ m / m.factorial) • N ^ m := by
+  simp [expSeries_def, div_eq_mul_inv]
 
+/-- With a positive truncation bound, the truncated exponential series of the zero matrix is the
+identity. -/
+@[simp]
+theorem expSeries_zero_left {ell : ℕ} (hell : 0 < ell) (z : K) :
+    expSeries (0 : Matrix ι ι K) ell z = 1 := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hell.ne'
+  rw [expSeries_eq_sum_div, Finset.sum_range_succ', Finset.sum_eq_zero, zero_add]
+  · simp
+  · intro m _
+    simp
+
+variable [CharZero K]
+
+/-- Under a nilpotence bound, multiplication of two truncated exponentials adds their parameters. -/
+theorem expSeries_mul (N : Matrix ι ι K) (ell : ℕ) (z w : K) (hN : N ^ ell = 0) :
+    expSeries N ell z * expSeries N ell w = expSeries N ell (z + w) := by
+  have hpow (a : K) : (a • N) ^ ell = 0 := by rw [smul_pow, hN, smul_zero]
+  have hseries (a : K) : expSeries N ell a = IsNilpotent.exp (a • N) := by
+    rw [IsNilpotent.exp_eq_sum (hpow a), expSeries_eq_sum_div]
+    refine Finset.sum_congr rfl fun m _ ↦ ?_
+    rw [smul_pow, ← algebraMap_smul K ((m.factorial : ℚ)⁻¹), smul_smul,
+      map_inv₀, map_natCast, div_eq_inv_mul]
+  simp only [hseries, add_smul]
+  exact (IsNilpotent.exp_add_of_commute
+    (((Commute.refl N).smul_left z).smul_right w) ⟨ell, hpow z⟩ ⟨ell, hpow w⟩).symm
+
+end ExpSeries
 end Matrix

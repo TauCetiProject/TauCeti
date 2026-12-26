@@ -10,18 +10,21 @@ public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 
 /-!
-# The exponential and real diagonal matrices
+# Diagonal and scalar matrix exponentials
 
 The exponential of a real diagonal matrix is the diagonal matrix of the exponentials of its entries.
 
 A real diagonal matrix with pairwise distinct entries can be an exponential only if every
 entry is positive.
 The distinctness assumption matters: repeated negative entries can have real matrix logarithms.
+Over a Hausdorff topological ring with a rational algebra structure, the exponential of a scalar
+matrix is the scalar exponential times the identity.
 
 ## Main results
 
 * `Matrix.IsDiag.exp_eq_diagonal`: the exponential of a real diagonal matrix, entrywise.
 * `Matrix.diag_pos_of_exp_eq_diagonal`: positivity of a diagonal exponential with distinct entries.
+* `Matrix.exp_scalar`: `exp (scalar n β) = NormedSpace.exp β • 1`.
 
 ## References
 
@@ -53,5 +56,22 @@ theorem diag_pos_of_exp_eq_diagonal (A : Matrix n n ℝ) {d : n → ℝ}
   rw [(TauCeti.isDiag_of_commute_diagonal hd hc).exp_eq_diagonal] at hA
   rw [← congrFun (diagonal_injective hA) i]
   exact Real.exp_pos (A i i)
+
+/-- The exponential of a scalar matrix is the scalar exponential times the identity. -/
+theorem exp_scalar {R : Type*} [Ring R] [Algebra ℚ R] [TopologicalSpace R]
+    [IsTopologicalRing R] [T2Space R] (β : R) :
+    NormedSpace.exp (scalar n β) = NormedSpace.exp β • (1 : Matrix n n R) := by
+  rw [scalar_apply, exp_diagonal, smul_one_eq_diagonal]
+  congr 1
+  funext i
+  rw [NormedSpace.exp_eq_tsum_rat, NormedSpace.exp_eq_tsum_rat]
+  change (∑' m : ℕ, (m.factorial : ℚ)⁻¹ • (fun _ : n ↦ β) ^ m) i =
+    ∑' m : ℕ, (m.factorial : ℚ)⁻¹ • β ^ m
+  by_cases h : Summable (fun m : ℕ ↦ (m.factorial : ℚ)⁻¹ • β ^ m)
+  · exact Pi.tsum_apply (Pi.summable.mpr fun _ ↦ h)
+  · have hp : ¬Summable (fun m : ℕ ↦ (m.factorial : ℚ)⁻¹ • (fun _ : n ↦ β) ^ m) :=
+      fun hs ↦ h (Pi.summable.mp hs i)
+    rw [tsum_eq_zero_of_not_summable hp, tsum_eq_zero_of_not_summable h]
+    rfl
 
 end Matrix

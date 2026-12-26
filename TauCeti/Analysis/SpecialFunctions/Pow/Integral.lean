@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 -- `Mathlib.Analysis.SpecialFunctions.ImproperIntegrals` is imported privately: it supplies
 -- `not_integrableOn_Ioi_rpow`, used only inside the proof of
@@ -31,11 +32,15 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
-# Lower integrals of a real power, and the layer cake formula in `ℝ≥0∞`
+# Primitives and lower integrals of real powers, and the layer cake formula
 
 This file collects the two lower integrals of `t ↦ t ^ s` on a half-line that the real
 interpolation method needs, and uses them to transport Mathlib's layer cake formula from
 real-valued to `ℝ≥0∞`-valued functions.
+
+The height-one primitive `TauCeti.resonantPowerPrimitive` integrates `t ^ s` on positive
+heights. It is logarithmic at exponent `-1` and a normalized power at every other exponent.
+`TauCeti.integral_rpow_one_eq_resonantPowerPrimitive` gives the interval-integral formula.
 
 For `-1 < s` the function `t ↦ t ^ s` is integrable near `0` and not integrable near `∞`, and the
 two computations below are the two halves of that dichotomy:
@@ -85,6 +90,9 @@ leaving the Sobolev space.
 
 ## Main declarations
 
+* `TauCeti.resonantPowerPrimitive`: the power or logarithmic primitive vanishing at height one.
+* `TauCeti.integral_rpow_one_eq_resonantPowerPrimitive`: the integral from height one to a
+  positive height equals that primitive.
 * `TauCeti.lintegral_ofReal_rpow_Ioo`: `∫⁻ t in (0, a), t ^ s = a ^ (s + 1) / (s + 1)` for
   `-1 < s` and `0 ≤ a`.
 * `TauCeti.lintegral_ofReal_rpow_Ioo_eq_top`: `∫⁻ t in (0, a), t ^ s = ∞` for `s ≤ -1` and
@@ -147,6 +155,46 @@ namespace TauCeti
 
 open MeasureTheory Set
 open scoped ENNReal
+
+/-! ### Normalized primitives on positive intervals -/
+
+section
+
+open scoped Interval
+
+/-- The primitive of `y ^ a` normalized to vanish at height one. The exceptional exponent
+`a = -1` is kept as a logarithm rather than discarded by division by zero. -/
+noncomputable def resonantPowerPrimitive (a y : ℝ) : ℝ :=
+  if a = -1 then Real.log y else (y ^ (a + 1) - 1) / (a + 1)
+
+/-- The normalized primitive at exponent `-1` is the real logarithm. -/
+@[simp]
+theorem resonantPowerPrimitive_neg_one (y : ℝ) : resonantPowerPrimitive (-1) y = Real.log y := by
+  simp [resonantPowerPrimitive]
+
+/-- Away from exponent `-1`, the normalized primitive is given by the power rule. -/
+theorem resonantPowerPrimitive_of_ne {a : ℝ} (ha : a ≠ -1) (y : ℝ) :
+    resonantPowerPrimitive a y = (y ^ (a + 1) - 1) / (a + 1) := by
+  simp [resonantPowerPrimitive, ha]
+
+/-- The normalized primitive formula, including the logarithmic resonance at exponent `-1`. -/
+theorem integral_rpow_one_eq_resonantPowerPrimitive (a : ℝ) {y : ℝ} (hy : 0 < y) :
+    (∫ t in (1 : ℝ)..y, t ^ a) = resonantPowerPrimitive a y := by
+  by_cases ha : a = -1
+  · subst a
+    simp [Real.rpow_neg_one, integral_inv_of_pos zero_lt_one hy]
+  · rw [integral_rpow (Or.inr ⟨ha, notMem_uIcc_of_lt zero_lt_one hy⟩),
+      resonantPowerPrimitive_of_ne ha, Real.one_rpow]
+
+/-- Integrating a real power cast to `ℂ` against a constant multiplies its primitive by that
+constant. -/
+theorem intervalIntegral_ofReal_rpow_mul (a : ℝ) (c : ℂ) {y : ℝ} (hy : 0 < y) :
+    (∫ t in (1 : ℝ)..y, ((t ^ a : ℝ) : ℂ) * c) =
+      ((resonantPowerPrimitive a y : ℝ) : ℂ) * c := by
+  rw [intervalIntegral.integral_mul_const, intervalIntegral.integral_ofReal,
+    integral_rpow_one_eq_resonantPowerPrimitive a hy]
+
+end
 
 variable {s : ℝ}
 
