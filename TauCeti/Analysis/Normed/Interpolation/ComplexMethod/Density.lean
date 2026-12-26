@@ -471,7 +471,8 @@ variable {Y₀ Y₁ W : Type*} [NormedAddCommGroup Y₀] [NormedSpace ℂ Y₀] 
 (`CompatibleCouple.elementaryStripTraces`) is matched by a bounded-boundary strip function `Ψ` of
 `(Y₀, Y₁)` with `Ψ θ = L (C.stripEval θ G)` in `W`, whose boundary traces have norm at most `K`
 times those of `G`. Here `C.stripEval θ G` is the value `G θ` extended by zero: it vanishes for
-`θ` outside `[0, 1]`, even when the formula defining `G` does not. Then `L` restricts to a map `[X₀, X₁]_θ → [Y₀, Y₁]_θ` of norm at most `K`.
+`θ` outside `[0, 1]`, even when the formula defining `G` does not. Then `L` restricts to a map
+`[X₀, X₁]_θ → [Y₀, Y₁]_θ` of norm at most `K`.
 For `θ` outside `[0, 1]` the space `[X₀, X₁]_θ` is zero.
 
 This is the density and extension step of Stein's interpolation theorem for analytic families
