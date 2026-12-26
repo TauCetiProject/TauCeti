@@ -11,8 +11,9 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Functorial
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialGroup
 public import TauCeti.Topology.Algebra.Group.Profinite.Basic
 public import TauCeti.Topology.Separation.ZeroDimensional
-import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 import Mathlib.Topology.Separation.Connected
+import TauCeti.RepresentationTheory.Homological.ContCohomology.ContinuousMulEquiv
+import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 
 /-!
 # The cohomology of a closed subgroup as a colimit over the open subgroups containing it
@@ -358,28 +359,6 @@ theorem exists_openSubgroup_le_resLE_eq (hX : IsSmoothDiscrete k X) {H : Subgrou
   simp only [HomologicalComplex.comp_f, ConcreteCategory.comp_apply] at h₂
   exact h₂.symm
 
-omit [CompactSpace G] [DiscreteTopology X.V] [TotallyDisconnectedSpace G] in
-/-- For subgroups `T ≤ S` of `G`, a class of `Hⁿ(S, X)` vanishes on `T` exactly when it vanishes on
-`T` as a subgroup of `S`. -/
-theorem res_subgroupOf_eq_zero_iff {S T : Subgroup G} (hTS : T ≤ S)
-    {x : continuousCohomology n (TopRep.res (S.subtype : S →* G) X)} :
-    (res (T.subgroupOf S) (TopRep.res (S.subtype : S →* G) X) n).hom x = 0 ↔
-      (resLE hTS X n).hom x = 0 := by
-  -- the two groups are isomorphic over `S`, and each restriction factors through the other
-  let e := Subgroup.subgroupOfContinuousMulEquivOfLe hTS
-  let a : T →ₜ* T.subgroupOf S := ⟨e.symm.toMonoidHom, e.symm.continuous⟩
-  let b : T.subgroupOf S →ₜ* T := ⟨e.toMonoidHom, e.continuous⟩
-  have ha := _root_.ContinuousCohomology.resMap_comp (X := TopRep.res (S.subtype : S →* G) X)
-    (ContinuousMonoidHom.subgroupSubtype (T.subgroupOf S)) a (𝟙 _) (𝟙 _) n
-  have hb := _root_.ContinuousCohomology.resMap_comp (X := TopRep.res (S.subtype : S →* G) X)
-    (ContinuousMonoidHom.subgroupInclusion hTS) b (𝟙 _) (𝟙 _) n
-  rw [res_def, resLE_def]
-  constructor <;> intro hx
-  · refine (ConcreteCategory.congr_hom ((map_congr rfl (heq_of_eq rfl) n).trans ha) x).trans ?_
-    exact (congrArg (_root_.ContinuousCohomology.resMap a (𝟙 _) n).hom hx).trans (map_zero _)
-  · refine (ConcreteCategory.congr_hom ((map_congr rfl (heq_of_eq rfl) n).trans hb) x).trans ?_
-    exact (congrArg (_root_.ContinuousCohomology.resMap b (𝟙 _) n).hom hx).trans (map_zero _)
-
 omit [DiscreteTopology X.V] in
 /-- **Classes with the same restriction to a closed subgroup agree on an open one.** For a profinite
 group `G`, a smooth discrete representation `X` and a closed subgroup `H`, let `x` and `y` be
@@ -394,10 +373,10 @@ theorem exists_openSubgroup_resLE_eq_resLE (hX : IsSmoothDiscrete k X) {H : Subg
       (resLE hVU X n).hom x = (resLE hVW X n).hom y := by
   have := hX.discreteTopology
   -- the difference `d` of the two classes on `S = U ⊓ W` restricts to zero on `H`
-  let S : OpenSubgroup G := U ⊓ W
-  have hHS : H ≤ S := le_inf hHU hHW
-  have hSU : (S : Subgroup G) ≤ U := inf_le_left
-  have hSW : (S : Subgroup G) ≤ W := inf_le_right
+  let S : CompactOpenSubgroup G := ⟨U ⊓ W, (U ⊓ W).isClosed.isCompact⟩
+  have hHS : H ≤ S.toSubgroup := le_inf hHU hHW
+  have hSU : S.toSubgroup ≤ U := inf_le_left
+  have hSW : S.toSubgroup ≤ W := inf_le_right
   have comp {A B C : Subgroup G} (hAB : A ≤ B) (hBC : B ≤ C)
       (z : continuousCohomology n (TopRep.res (C.subtype : C →* G) X)) :
       (resLE hAB X n).hom ((resLE hBC X n).hom z) = (resLE (hAB.trans hBC) X n).hom z :=
@@ -406,20 +385,19 @@ theorem exists_openSubgroup_resLE_eq_resLE (hX : IsSmoothDiscrete k X) {H : Subg
   have hdH : (resLE hHS X n).hom d = 0 := by
     rw [hd, map_sub, comp, comp, hxy, sub_self]
   -- so it vanishes on an open subgroup `V` of `S` that contains `H`
-  have hS : CompactSpace S := isCompact_iff_compactSpace.1 S.isClosed.isCompact
+  have := S.compactSpace_toSubgroup
   obtain ⟨V, hHV, hV⟩ := exists_openSubgroup_le_res_eq_zero (n := n)
-    (hX.res continuous_subtypeVal) (H := H.subgroupOf S)
+    (hX.res continuous_subtypeVal) (H := H.subgroupOf S.toSubgroup)
     (hH.preimage continuous_subtypeVal) (x := d) ((res_subgroupOf_eq_zero_iff hHS).2 hdH)
-  let V' : OpenSubgroup G :=
-    ⟨(V : Subgroup S).map (S : Subgroup G).subtype,
-      S.isOpen.isOpenEmbedding_subtypeVal.isOpenMap _ V.isOpen⟩
-  have hV'S : (V' : Subgroup G) ≤ S := Subgroup.map_subtype_le _
-  have hHV' : H ≤ V' := fun h hh ↦ ⟨⟨h, hHS hh⟩, hHV hh, rfl⟩
-  have hVV' : (V : Subgroup S) = (V' : Subgroup G).subgroupOf S :=
-    (Subgroup.comap_map_eq_self_of_injective (Subgroup.subtype_injective _) _).symm
+  let V' := S.mapOpenSubgroup V
+  have hV'S : V'.toSubgroup ≤ S.toSubgroup := S.mapOpenSubgroup_le V
+  have hHV' : H ≤ V'.toSubgroup := fun h hh ↦ S.mem_mapOpenSubgroup_iff.2 ⟨hHS hh, hHV hh⟩
+  have hVV' : (V : Subgroup S.toSubgroup) = V'.toSubgroup.subgroupOf S.toSubgroup :=
+    ((congrArg (·.subgroupOf S.toSubgroup) (S.toSubgroup_mapOpenSubgroup V)).trans
+      (Subgroup.comap_map_eq_self_of_injective (Subgroup.subtype_injective _) _)).symm
   rw [hVV'] at hV
   have key := (res_subgroupOf_eq_zero_iff hV'S).1 hV
-  refine ⟨V', hHV', hV'S.trans hSU, hV'S.trans hSW, ?_⟩
+  refine ⟨V'.toOpenSubgroup, hHV', hV'S.trans hSU, hV'S.trans hSW, ?_⟩
   rwa [hd, map_sub, comp, comp, sub_eq_zero] at key
 
 /-! ### The colimit -/
