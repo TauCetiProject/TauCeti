@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Laplace.Integral
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Connection
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.LaplaceForm
 

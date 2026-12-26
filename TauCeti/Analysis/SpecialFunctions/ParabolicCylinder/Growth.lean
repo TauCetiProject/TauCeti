@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
 
-import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Laplace.Integral
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.LaplaceForm
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Recurrences
 
