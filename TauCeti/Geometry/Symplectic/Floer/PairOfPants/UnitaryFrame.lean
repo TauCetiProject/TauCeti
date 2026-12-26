@@ -13,6 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Truncation
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Polar
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.UnitaryFrame
+import TauCeti.Topology.VectorBundle.Pullback.Hom
 import TauCeti.Topology.VectorBundle.Complex.ThricePuncturedSphere
 
 /-!
@@ -38,10 +39,10 @@ linearized Floer equation on `S`.
 
 ## The construction
 
-* **Continuous frames.** A complex vector bundle along `S` has a continuous global frame
-  (`TauCeti.ThricePuncturedSphere.exists_continuous_frame`). It differs from `ψ_0` and `ψ_1` by
-  continuous families of complex automorphisms near the punctures `0` and `1`, and these extend
-  together to all of `S`, since two of the three boundary loops of `S` can be prescribed freely.
+* **Continuous frames.** The complex structures `J z` make `u^* TM` a complex vector bundle along
+  `S`, and it has a continuous frame which is `ψ_0` and `ψ_1` near the punctures `0` and `1`
+  (`TauCeti.ThricePuncturedSphere.exists_continuous_frame_eq_of_ends_up_to_loop`), since two of
+  the three boundary loops of `S` can be prescribed freely.
 * **Smoothing.** The corrected frame is smoothed relative to the input ends, where it is already
   smooth, and normalized fibrewise to a unitary frame, which does not change it where it is unitary
   (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_contMDiff_unitary_frame_eqOn_of_frame`).
@@ -85,16 +86,53 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 /-! ### Continuous complex frames with prescribed inputs -/
 
-/-- **Changing a complex frame over the discs about `0` and `1`.** Let `φ` be a continuous frame
-along a map `f` from `ℂ ∖ {0, 1}`, complex linear for the complex structures `K w`, and let `ψ_q`,
-for `q = 0, 1`, be frames with the same properties over the points at distance at most `ε < 1 / 2`
-from `q`. There is a continuous complex frame along `f` which is `ψ_0` and `ψ_1` over these discs.
--/
-private theorem exists_continuous_complex_frame_eq_on_discs {f : ThricePuncturedSphere → M}
-    {K : ∀ w, AlmostComplexStructure (TangentSpace I (f w))}
-    {φ : ∀ w, F ≃L[ℝ] TangentSpace I (f w)}
-    (hφ : Continuous fun p : ThricePuncturedSphere × F ↦ (⟨f p.1, φ p.1 p.2⟩ : TangentBundle I M))
-    (hφK : ∀ w v, φ w (Complex.I • v) = K w (φ w v)) {ε : ℝ} (hε₀ : 0 < ε) (hε : ε < 1 / 2)
+/-- **Real frames as frames of a pulled back complex structure.** Let `Kc` be a continuous complex
+structure on the pullback of `TM` along a continuous map `g`. A frame `ψ` along `g` which is
+continuous and complex linear for `Kc` over a set `A` is, over `A`, a complex frame of `Kc.Fiber`
+which is continuous over `A`; off `A` it is completed by a frame `φ₀`. -/
+private theorem exists_continuousOn_fiber_frame [Fact (finrank ℝ E = 2 * finrank ℂ F)]
+    {X : Type*} [TopologicalSpace X] {g : C(X, M)}
+    (Kc : Bundle.ContinuousComplexStructure E ((g : X → M) *ᵖ (TangentSpace I)))
+    (φ₀ : ∀ x, F ≃L[ℂ] Kc.Fiber x) {A : Set X} {ψ : ∀ x, F ≃L[ℝ] TangentSpace I (g x)}
+    (hψ : ContinuousOn (fun p : X × F ↦ (⟨g p.1, ψ p.1 p.2⟩ : TangentBundle I M)) (A ×ˢ univ))
+    (hψK : ∀ x ∈ A, ∀ v, ψ x (Complex.I • v) = Kc x (ψ x v)) :
+    ∃ φ : ∀ x, F ≃L[ℂ] Kc.Fiber x,
+      ContinuousOn (fun p : X × F ↦ TotalSpace.mk' F p.1 (φ p.1 p.2)) (A ×ˢ univ) ∧
+      ∀ x ∈ A, ∀ v, Kc.fiberEquiv x (φ x v) = ψ x v := by
+  have hφ (x : X) : ∃ φ : F ≃L[ℂ] Kc.Fiber x, x ∈ A → ∀ v, Kc.fiberEquiv x (φ v) = ψ x v := by
+    by_cases hx : x ∈ A
+    · let φ : F ≃L[ℝ] Kc.Fiber x := (ψ x).trans (Kc.fiberEquiv x).symm
+      have hφ (v : F) : Kc.fiberEquiv x (φ v) = ψ x v := (Kc.fiberEquiv x).apply_symm_apply _
+      have hcomm (v : F) : φ (Complex.I • v) = Complex.I • φ v :=
+        (Kc.fiberEquiv x).injective (by rw [hφ, Kc.fiberEquiv_I_smul, hφ, hψK x hx])
+      exact ⟨φ.complexOfMapISmul hcomm, fun _ v ↦ by
+        rw [ContinuousLinearEquiv.complexOfMapISmul_apply, hφ]⟩
+    · exact ⟨φ₀ x, fun hx' ↦ absurd hx' hx⟩
+  choose φ hφ using hφ
+  -- In the total space of the pullback, `ψ` is continuous over `A`.
+  have h : ContinuousOn (fun p : X × F ↦
+      TotalSpace.mk' E (E := (g : X → M) *ᵖ (TangentSpace I)) p.1 (ψ p.1 p.2)) (A ×ˢ univ) :=
+    (inducing_pullbackTotalSpaceEmbedding E _ _).continuousOn_iff.2
+      (continuous_fst.continuousOn.prodMk hψ)
+  refine ⟨φ, ((Kc.totalSpaceHomeomorph F).symm.continuous.comp_continuousOn h).congr
+    fun p hp ↦ ?_, hφ⟩
+  rw [Function.comp_apply, Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_symm_apply,
+    ← hφ p.1 hp.1 p.2, ContinuousLinearEquiv.symm_apply_apply]
+
+/-- **Complex frames along `ℂ ∖ {0, 1}` with prescribed values over the discs about `0` and `1`.**
+Let `K w` be complex structures on the tangent spaces along a map `f` from `ℂ ∖ {0, 1}`, forming a
+continuous map into the endomorphism bundle, and let `ψ_q`, for `q = 0, 1`, be frames along `f`
+which are continuous and complex linear for `K` over the points at distance at most `ε < 1 / 2`
+from `q`. There is a continuous frame along `f`, complex linear for `K`, which is `ψ_0` and `ψ_1`
+over these discs. This is
+`TauCeti.ThricePuncturedSphere.exists_continuous_frame_eq_of_ends_up_to_loop` for the complex
+vector bundle `(f^* TM, K)`. -/
+private theorem exists_continuous_complex_frame_eq_on_discs [Fact (finrank ℝ E = 2 * finrank ℂ F)]
+    {f : ThricePuncturedSphere → M} {K : ∀ w, AlmostComplexStructure (TangentSpace I (f w))}
+    (hK : Continuous fun w ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (f w)
+        (K w).toLinearMap.toContinuousLinearMap)
+    {ε : ℝ} (hε₀ : 0 < ε) (hε : ε < 1 / 2)
     {ψ : Puncture → ∀ w, F ≃L[ℝ] TangentSpace I (f w)}
     (hψ : ∀ q, q ≠ .inf → ContinuousOn
       (fun p : ThricePuncturedSphere × F ↦ (⟨f p.1, ψ q p.1 p.2⟩ : TangentBundle I M))
@@ -105,25 +143,49 @@ private theorem exists_continuous_complex_frame_eq_on_discs {f : ThricePunctured
       Continuous (fun p : ThricePuncturedSphere × F ↦ (⟨f p.1, χ p.1 p.2⟩ : TangentBundle I M)) ∧
       (∀ w v, χ w (Complex.I • v) = K w (χ w v)) ∧
       ∀ q, q ≠ .inf → ∀ w : ThricePuncturedSphere, ‖(w : ℂ) - q.endCenter‖ ≤ ε → χ w = ψ q w := by
-  have hg (q : Puncture) (hq : q ≠ .inf) :=
-    exists_continuousOn_complex_frame_change_of_intertwine (K := fun w ↦ K w) (hψ q hq)
-      hφ.continuousOn (hψK q hq) fun w _ v ↦ hφK w v
-  obtain ⟨g₀, hg₀, hg₀ψ⟩ := hg .zero (by simp)
-  obtain ⟨g₁, hg₁, hg₁ψ⟩ := hg .one (by simp)
-  simp only [Puncture.endCenter_zero, Puncture.endCenter_one, sub_zero] at hg₀ hg₀ψ hg₁ hg₁ψ
-  obtain ⟨G, hG, hG₀, hG₁⟩ := exists_continuous_eq_of_norm_le_of_norm_sub_one_le hε₀ hε hg₀ hg₁
-  let χ (w : ThricePuncturedSphere) : F ≃L[ℝ] TangentSpace I (f w) :=
-    ((G w).restrictScalars' ℝ).trans (φ w)
-  have hχ (w : ThricePuncturedSphere) (v : F) : χ w v = φ w (G w v) := by simp [χ]
-  refine ⟨χ, ?_, fun w v ↦ by rw [hχ, hχ, map_smul, hφK], fun q hq w hw ↦ ?_⟩
-  · simp only [hχ]
-    exact hφ.comp (continuous_fst.prodMk ((hG.comp continuous_fst).clm_apply continuous_snd))
-  · ext v
-    rw [hχ]
-    cases q with
-    | zero => rw [Puncture.endCenter_zero, sub_zero] at hw; rw [hG₀ w hw, hg₀ψ w hw]
-    | one => rw [Puncture.endCenter_one] at hw; rw [hG₁ w hw, hg₁ψ w hw]
-    | inf => exact absurd rfl hq
+  -- The complex vector bundle `(f^* TM, K)` over `ℂ ∖ {0, 1}`.
+  obtain ⟨g, rfl⟩ : ∃ g : C(ThricePuncturedSphere, M), ⇑g = f :=
+    ⟨⟨f, (FiberBundle.continuous_proj (E →L[ℝ] E)
+      (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)).comp hK⟩, ContinuousMap.coe_mk _ _⟩
+  let Kc : Bundle.ContinuousComplexStructure E
+      ((g : ThricePuncturedSphere → M) *ᵖ (TangentSpace I)) :=
+    { toFun w := (K w).toLinearMap.toContinuousLinearMap
+      comp_self w := ContinuousLinearMap.ext fun v ↦ (K w).apply_apply v
+      continuous := (Bundle.Pullback.continuous_hom_section_iff g _).2 hK }
+  -- A global frame, and the frames `ψ_q` read in `(f^* TM, K)` over the discs.
+  obtain ⟨φ₀, hφ₀⟩ := ThricePuncturedSphere.exists_continuous_frame (F := F) (E := Kc.Fiber)
+    continuous_id
+  have hψc (q : Puncture) (hq : q ≠ .inf) := exists_continuousOn_fiber_frame Kc φ₀ (hψ q hq)
+    fun w hw v ↦ hψK q hq w hw v
+  obtain ⟨ψ₀, hψ₀, hψ₀ψ⟩ := hψc .zero (by simp)
+  obtain ⟨ψ₁, hψ₁, hψ₁ψ⟩ := hψc .one (by simp)
+  simp only [Puncture.endCenter_zero, Puncture.endCenter_one, sub_zero] at hψ₀ hψ₀ψ hψ₁ hψ₁ψ
+  obtain ⟨φ, hφ, hφψ₀, hφψ₁, -⟩ :=
+    ThricePuncturedSphere.exists_continuous_frame_eq_of_ends_up_to_loop continuous_id hε₀ hε
+      (R := 2) (by linarith) hψ₀ hψ₁ hφ₀.continuousOn
+  -- Read back as real frames of `TM` along `f`.
+  let χ (w : ThricePuncturedSphere) : F ≃L[ℝ] TangentSpace I (g w) :=
+    ((φ w).restrictScalars' ℝ).trans (Kc.fiberEquiv w)
+  have hχ (w : ThricePuncturedSphere) (v : F) : χ w v = Kc.fiberEquiv w (φ w v) := by
+    refine (ContinuousLinearEquiv.trans_apply _ _ _).trans ?_
+    rw [ContinuousLinearEquiv.coe_restrictScalars']
+    rfl
+  refine ⟨χ, ((Pullback.continuous_lift E (TangentSpace I) (g : ThricePuncturedSphere → M)).comp
+    ((Kc.totalSpaceHomeomorph F).continuous.comp hφ)).congr fun p ↦ by
+      rw [Function.comp_apply, Function.comp_apply,
+        Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_apply, hχ]
+      rfl,
+    fun w v ↦ by rw [hχ, hχ, map_smul, Kc.fiberEquiv_I_smul]; rfl, fun q hq w hw ↦ ?_⟩
+  ext v
+  refine (hχ w v).trans ?_
+  cases q with
+  | zero =>
+    rw [Puncture.endCenter_zero, sub_zero] at hw
+    rw [hφψ₀ w hw, hψ₀ψ w hw]
+  | one =>
+    rw [Puncture.endCenter_one] at hw
+    rw [hφψ₁ w hw, hψ₁ψ w hw]
+  | inf => exact absurd rfl hq
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ F] in
 /-- **Frames on `ℂ ∖ {0, 1}` as frames in real coordinates.** A continuous frame of `u^* TM` over
@@ -164,14 +226,12 @@ private theorem exists_continuousOn_of_continuous_comp_equivRealProdCLM
         (continuous_snd.comp continuous_subtypeVal)
   exact (hχ.comp hs).congr fun p ↦ ((hφ p.val.1 p.property.1).2 p.val.2).symm
 
-/-- **Complex frames along a pair of pants with prescribed inputs.** Given complex frames `ψ_q`
-along the ends of a continuous map `u : S → M`, continuous beyond the height `T`, there is a
-continuous complex frame along all of `u` which agrees with `ψ_0` and `ψ_1` beyond every height
-`T' > T` of the two input ends. -/
-private theorem exists_continuousOn_complex_frame_eq_input [T2Space M] [SigmaCompactSpace M]
-    (h : σ.IsNondegenerate)
-    (hu : ContinuousOn u thricePuncturedSphereReal)
-    (hJ : ∀ z ∈ thricePuncturedSphereReal, (h.symplecticFormAt (u z)).Compatible (J z))
+/-- **Complex frames along a pair of pants with prescribed inputs.** Let `J z` be complex
+structures on the tangent spaces along `u : S → M`, forming a continuous map into the endomorphism
+bundle. Given frames `ψ_q` along the ends of `u`, complex linear for `J` and continuous beyond the
+height `T`, there is a continuous complex frame along all of `u` which agrees with `ψ_0` and `ψ_1`
+beyond every height `T' > T` of the two input ends. -/
+private theorem exists_continuousOn_complex_frame_eq_input
     (hJc : ContinuousOn (fun z ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (u z)
         (J z).toLinearMap.toContinuousLinearMap) thricePuncturedSphereReal)
@@ -193,17 +253,7 @@ private theorem exists_continuousOn_complex_frame_eq_input [T2Space M] [SigmaCom
   have he (w : ThricePuncturedSphere) : e w ∈ thricePuncturedSphereReal :=
     mem_thricePuncturedSphereReal_iff.2 (by
       simpa only [e, ContinuousLinearEquiv.symm_apply_apply] using w.property)
-  have hf : Continuous fun w ↦ u (e w) := hu.comp_continuous hec he
-  obtain ⟨J₀, hJ₀⟩ := h.exists_compatible
-  obtain ⟨L₀, hL₀⟩ := ThricePuncturedSphere.exists_continuous_frame (F := F)
-    (E := (J₀.toContMDiff 0).toContinuousComplexStructure.Fiber) hf
-  obtain ⟨L, hL, hLJ⟩ := (J₀.toContMDiff 0).exists_continuous_frame_of_fiber (G := F)
-    (f := fun w ↦ u (e w)) hL₀
-  obtain ⟨φ, hφ, hφJ, -, -⟩ := hJ₀.exists_continuous_unitary_frame_of_family hf hL
-    (fun y v ↦ (hLJ y v).trans (J₀.toContMDiff_apply 0 _ _)) (K := fun w ↦ J (e w))
-    (fun w ↦ hJ _ (he w)) fun hv ↦
-      (hJc.comp_continuous (hec.comp continuous_fst) fun p ↦ he p.1).clm_bundle_apply hv
-  -- Correct it over the discs about `0` and `1` bounded by the circles at a height `T₁ < T'`.
+  -- Prescribe it over the discs about `0` and `1` bounded by the circles at a height `T₁ < T'`.
   obtain ⟨T₁, hT₁, hT₁'⟩ := exists_between hTT'
   have hε : Real.exp (-(2 * Real.pi * T₁)) / 2 < 1 / 2 := by
     have : Real.exp (-(2 * Real.pi * T₁)) < 1 :=
@@ -217,8 +267,8 @@ private theorem exists_continuousOn_complex_frame_eq_input [T2Space M] [SigmaCom
       T < (positiveEndCoord q (e w)).1 :=
     hT₁.trans_le (le_fst_positiveEndCoord_of_norm_sub_endCenter_le hq (hne w q)
       (by simpa only [e, ContinuousLinearEquiv.symm_apply_apply] using hw))
-  obtain ⟨χ, hχ, hχJ, hχψ⟩ := exists_continuous_complex_frame_eq_on_discs hφ hφJ (by positivity) hε
-    (ψ := fun q w ↦ ψ q (e w))
+  obtain ⟨χ, hχ, hχJ, hχψ⟩ := exists_continuous_complex_frame_eq_on_discs (K := fun w ↦ J (e w))
+    (hJc.comp_continuous hec he) (by positivity) hε (ψ := fun q w ↦ ψ q (e w))
     (fun q hq ↦ (hψ q).comp (f := fun p : ThricePuncturedSphere × F ↦ (e p.1, p.2)) (by fun_prop)
       fun p hp ↦ ⟨mem_endRegion_of_lt_fst_positiveEndCoord hT (hlt hq p.1 hp.1), mem_univ _⟩)
     fun q hq w hw ↦ hψJ q _ (hlt hq w hw)
@@ -227,7 +277,7 @@ private theorem exists_continuousOn_complex_frame_eq_input [T2Space M] [SigmaCom
       ∀ q, q ≠ .inf → T' ≤ (positiveEndCoord q z).1 → φ = ψ q z) (ψ .zero) hχ
     fun w ↦ ⟨hχJ w, fun q hq hw ↦ hχψ q hq w
       (by simpa only [e, ContinuousLinearEquiv.symm_apply_apply] using
-        (norm_sub_endCenter_lt_of_lt_fst_positiveEndCoord hq (hne w q) (hT₁'.trans_le hw)).le)⟩
+        (norm_sub_endCenter_lt_of_lt_fst_positiveEndCoord hq (hT₁'.trans_le hw)).le)⟩
   exact ⟨Φ, hΦ, fun z hz ↦ (hΦP z hz).1, fun q hq z hz ↦
     (hΦP z (mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord
       ((hT.trans_lt hTT').trans_le hz))).2 q hq hz⟩
@@ -238,9 +288,8 @@ private theorem exists_continuousOn_complex_frame_eq_input [T2Space M] [SigmaCom
 frames `ψ_q` along the ends of `u : S → M` beyond the height `T`, there is a `Cⁿ` unitary frame
 along all of `u` which agrees with `ψ_0` and `ψ_1` beyond the height `T' > T` of the two input ends.
 -/
-private theorem exists_contMDiffOn_unitary_frame_eq_input [T2Space M] [SigmaCompactSpace M]
+private theorem exists_contMDiffOn_unitary_frame_eq_input
     (h : σ.IsNondegenerate)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal)
     (hJ : ∀ z ∈ thricePuncturedSphereReal, (h.symplecticFormAt (u z)).Compatible (J z))
     (hJs : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n (fun z ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (u z)
@@ -261,8 +310,8 @@ private theorem exists_contMDiffOn_unitary_frame_eq_input [T2Space M] [SigmaComp
         σ.eval₂ (u z) (χ z v) (χ z w) = (inner ℂ v w).im) ∧
       ∀ q, q ≠ .inf → ∀ z, T' ≤ (positiveEndCoord q z).1 → χ z = ψ q z := by
   obtain ⟨T₁, hT₁, hT₁'⟩ := exists_between hTT'
-  obtain ⟨φ, hφ, hφJ, hφψ⟩ := exists_continuousOn_complex_frame_eq_input h hu.continuousOn hJ
-    hJs.continuousOn hT hT₁ (fun q ↦ (hψ q).continuousOn) hψJ
+  obtain ⟨φ, hφ, hφJ, hφψ⟩ := exists_continuousOn_complex_frame_eq_input hJs.continuousOn hT hT₁
+    (fun q ↦ (hψ q).continuousOn) hψJ
   -- Smooth and unitarize on the open submanifold `S` of the plane, relative to the inputs.
   let Y : TopologicalSpace.Opens (ℝ × ℝ) :=
     ⟨thricePuncturedSphereReal, isOpen_thricePuncturedSphereReal⟩
@@ -295,7 +344,7 @@ private theorem exists_contMDiffOn_unitary_frame_eq_input [T2Space M] [SigmaComp
     simp only [Function.comp_apply, hφψ q hq _ (le_of_lt hp.1)]
   obtain ⟨χ, hχ, hχJ, hχσ, hχC⟩ := h.exists_contMDiff_unitary_frame_eqOn_of_frame
     (f := fun y : Y ↦ u y) (K := fun y ↦ J y) (φ₀ := fun y ↦ φ y) (G := F)
-    (hu.comp_contMDiff hval fun y ↦ y.property) (fun y ↦ hJ y y.property)
+    (fun y ↦ hJ y y.property)
     (hJs.comp_contMDiff hval fun y ↦ y.property)
     (hφ.comp_continuous hvalF.continuous fun p ↦ ⟨p.1.property, mem_univ _⟩)
     (fun y ↦ hφJ y y.property) hU hC hCU hφU fun y hy v w ↦ by
@@ -449,8 +498,9 @@ private theorem exists_contMDiffOn_unitary_frame_eq_comp_loop (q : Puncture)
 /-! ### Unitary frames with prescribed ends -/
 
 /-- **Unitary frames along a pair of pants with prescribed ends.** Let `σ` be a nondegenerate
-two-form on `M`, `u : S → M` a `Cⁿ` map of the pair of pants, and `J z` complex structures on
-`T_(u z) M` compatible with `σ` which depend in a `Cⁿ` way on `z ∈ S`. Let `ψ_q` be frames of
+two-form on `M`, `u : S → M` a map of the pair of pants, and `J z` complex structures on
+`T_(u z) M` compatible with `σ` which form a `Cⁿ` map of `z ∈ S` into the endomorphism bundle, so
+that `u` is `Cⁿ`. Let `ψ_q` be frames of
 `u^* TM` over the part of each end `q` beyond the height `T ≥ 0`, which are `Cⁿ`, complex linear for
 `J` and carry `Im ⟪·, ·⟫` to `σ`. Then for every `T' > T` there is a frame `χ` of `u^* TM` with the
 same properties on all of `S` such that, beyond the height `T'`,
@@ -463,8 +513,7 @@ same properties on all of `S` such that, beyond the height `T'`,
 The loop `g` cannot be dropped in general: the winding number of its determinant is determined by
 `u` and the three given frames. -/
 theorem SmoothTwoForm.IsNondegenerate.exists_contMDiffOn_unitary_frame_pairOfPants
-    [T2Space M] [SigmaCompactSpace M]
-    (h : σ.IsNondegenerate) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal)
+    (h : σ.IsNondegenerate)
     (hJ : ∀ z ∈ thricePuncturedSphereReal, (h.symplecticFormAt (u z)).Compatible (J z))
     (hJs : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n (fun z ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (u z)
@@ -488,7 +537,7 @@ theorem SmoothTwoForm.IsNondegenerate.exists_contMDiffOn_unitary_frame_pairOfPan
       ∀ z, T' ≤ (positiveEndCoord .inf z).1 → ∀ v,
         χ z v = ψ .inf z (g (positiveEndCoord .inf z).2 v) := by
   obtain ⟨χ₁, hχ₁, hχ₁J, hχ₁σ, hχ₁ψ⟩ :=
-    exists_contMDiffOn_unitary_frame_eq_input h hu hJ hJs hT hTT' hψ hψJ hψσ
+    exists_contMDiffOn_unitary_frame_eq_input h hJ hJs hT hTT' hψ hψJ hψσ
   obtain ⟨χ, g, hχ, hχJ, hχσ, hχχ₁, hg, hg1, hχg⟩ :=
     exists_contMDiffOn_unitary_frame_eq_comp_loop .inf hT hTT' hχ₁ hχ₁J hχ₁σ (hψ .inf)
       (hψJ .inf) (hψσ .inf)
@@ -511,8 +560,7 @@ at the inputs and `t ↦ ρ_∞ t ∘ g(-t)` at the output, for a `Cⁿ` loop `g
 Beyond the height `T'` the frame `χ` is `ψ_q` on the input ends and `ψ_∞ z ∘ g(t)` on the output
 end, for the angular coordinate `t` of the positive end coordinates. -/
 theorem SmoothTwoForm.IsNondegenerate.exists_isPairOfPantsFrame_unitary
-    [T2Space M] [SigmaCompactSpace M]
-    (h : σ.IsNondegenerate) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal)
+    (h : σ.IsNondegenerate)
     (hJ : ∀ z ∈ thricePuncturedSphereReal, (h.symplecticFormAt (u z)).Compatible (J z))
     (hJs : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n (fun z ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (u z)
@@ -546,7 +594,7 @@ theorem SmoothTwoForm.IsNondegenerate.exists_isPairOfPantsFrame_unitary
         χ z v = ψ .inf z (g (positiveEndCoord .inf z).2 v) := by
   classical
   obtain ⟨χ, g, hχ, hχJ, hχσ, hχψ, hg, hg1, hχg⟩ :=
-    h.exists_contMDiffOn_unitary_frame_pairOfPants hu hJ hJs hT hTT' hψ hψJ hψσ
+    h.exists_contMDiffOn_unitary_frame_pairOfPants hJ hJs hT hTT' hψ hψJ hψσ
   let G (t : ℝ) : F ≃L[ℝ] F := (g t).toContinuousLinearEquiv.restrictScalars' ℝ
   have hG (t : ℝ) (v : F) : G t v = g t v := by simp [G]
   let ρ' (q : Puncture) (t : unitInterval) : F ≃L[ℝ] TangentSpace I (γ q t) :=

@@ -88,8 +88,6 @@ to `χ` composed with the loop `h u = g(R u)⁻¹ G(R u)`; the two agree on the 
 * `TauCeti.ThricePuncturedSphere.exists_continuous_frame_eq_of_ends_up_to_loop`: such a frame can be
   chosen equal to given frames on the ends at `0` and `1`, and to a given frame twisted by a loop
   of automorphisms depending only on the angle on the end at `∞`.
-* `TauCeti.ThricePuncturedSphere.exists_continuous_eq_of_norm_le_of_norm_sub_one_le`: continuous
-  families of automorphisms of `F` on the ends at `0` and `1` extend together to `ℂ ∖ {0, 1}`.
 
 ## References
 
@@ -482,7 +480,7 @@ private theorem exists_continuous_eq_of_norm_le {g : ThricePuncturedSphere → F
 /-- **Extension from the discs about `0` and `1`.** Continuous families of automorphisms of `F` on
 the points `‖z‖ ≤ ε` and on the points `‖z - 1‖ ≤ ε` of `ℂ ∖ {0, 1}`, for `ε < 1 / 2`, are the
 restrictions of one continuous family of automorphisms on the whole of `ℂ ∖ {0, 1}`. -/
-theorem exists_continuous_eq_of_norm_le_of_norm_sub_one_le
+private theorem exists_continuous_eq_of_norm_le_of_norm_sub_one_le
     {g₀ g₁ : ThricePuncturedSphere → F ≃L[ℂ] F} {ε : ℝ} (hε₀ : 0 < ε) (hε : ε < 1 / 2)
     (hg₀ : ContinuousOn (fun z ↦ (g₀ z : F →L[ℂ] F)) {z : ThricePuncturedSphere | ‖(z : ℂ)‖ ≤ ε})
     (hg₁ : ContinuousOn (fun z ↦ (g₁ z : F →L[ℂ] F))

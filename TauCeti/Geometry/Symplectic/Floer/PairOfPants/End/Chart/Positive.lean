@@ -513,12 +513,14 @@ theorem le_fst_positiveEndCoord_of_norm_sub_endCenter_le {q : Puncture} (hq : q 
   rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul]
   exact le_re_endCoord_of_norm_sub_endCenter_le hq hz h
 
-/-- Beyond the height `r` of an input end `q`, a point off its center lies in the open disc
-`‖w - c_q‖ < exp (-2πr) / 2` about that center. -/
+/-- Beyond the height `r` of an input end `q`, a point lies in the open disc
+`‖w - c_q‖ < exp (-2πr) / 2` about its center. -/
 theorem norm_sub_endCenter_lt_of_lt_fst_positiveEndCoord {q : Puncture} (hq : q ≠ inf) {r : ℝ}
-    {z : ℝ × ℝ} (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter)
-    (h : r < (positiveEndCoord q z).1) :
+    {z : ℝ × ℝ} (h : r < (positiveEndCoord q z).1) :
     ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ < exp (-(2 * π * r)) / 2 := by
+  by_cases hz : Complex.equivRealProdCLM.symm z = q.endCenter
+  · rw [hz, sub_self, norm_zero]
+    positivity
   rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at h
   exact not_le.1 fun h' ↦ h.not_ge ((re_endCoord_le_iff hq hz).2 h')
 

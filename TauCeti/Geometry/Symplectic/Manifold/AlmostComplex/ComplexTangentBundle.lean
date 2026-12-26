@@ -32,11 +32,9 @@ underlying real bundle of this complex vector bundle is `C^n`
 Along a continuous map `f` from a contractible paracompact R₁ space, for instance a disc, this
 complex vector bundle has a frame: real-linear isomorphisms `G ≃ T_(f y) M`, continuous into the
 tangent bundle, carrying multiplication by `i` to `J`
-(`TauCeti.ContMDiffAlmostComplexStructure.exists_continuous_frame`). More generally, a continuous
-frame of this complex vector bundle along any map gives such real frames
-(`TauCeti.ContMDiffAlmostComplexStructure.exists_continuous_frame_of_fiber`). Conversely, a
-real-linear isomorphism `G ≃ T_b M` carrying multiplication by `i` to `J` is a complex-linear
-isomorphism onto the fibre of this complex vector bundle at `b`
+(`TauCeti.ContMDiffAlmostComplexStructure.exists_continuous_frame`). Conversely, a real-linear
+isomorphism `G ≃ T_b M` carrying multiplication by `i` to `J` is a complex-linear isomorphism onto
+the fibre of this complex vector bundle at `b`
 (`TauCeti.ContMDiffAlmostComplexStructure.complexFrame`); families of them along a map are
 continuous when the real frames are, also when read along a reparametrization
 (`TauCeti.ContMDiffAlmostComplexStructure.continuous_complexFrame_comp`). Two such frames along a
@@ -44,9 +42,7 @@ map differ by a
 continuous family of complex automorphisms of `G`
 (`TauCeti.SmoothAlmostComplexStructure.exists_continuous_complex_frame_change`), and so do two
 frames complex linear for the same family of complex structures, which may depend on a parameter
-and not only on the point (`TauCeti.exists_continuous_complex_frame_change_of_intertwine`), also
-for frames given only over a subset
-(`TauCeti.exists_continuousOn_complex_frame_change_of_intertwine`).
+and not only on the point (`TauCeti.exists_continuous_complex_frame_change_of_intertwine`).
 
 For a symplectic manifold with a compatible almost complex structure this is the complex vector
 bundle `(TM, J)` whose first Chern class is the first Chern class of `M`; its pairing with spheres
@@ -214,28 +210,6 @@ theorem continuous_complexFrame_comp (J : ContMDiffAlmostComplexStructure I n M)
       TotalSpace.ext (hf q.1).symm HEq.rfl)
     fun y ↦ J.apply_I_smul_of_eq (hf y) (hχJ (g y))
 
-/-- **Real frames from frames of the complex tangent bundle.** A continuous frame `ψ` of the complex
-vector bundle `(TM, J)` along a map `f`, with complex model `G`, gives real-linear isomorphisms
-`φ y : G ≃ T_(f y) M`, continuous into the tangent bundle, carrying multiplication by `i` to
-`J`. -/
-theorem exists_continuous_frame_of_fiber (J : ContMDiffAlmostComplexStructure I n M)
-    [Fact (Module.finrank ℝ E = 2 * Module.finrank ℂ G)]
-    {ψ : ∀ y, G ≃L[ℂ] J.toContinuousComplexStructure.Fiber (f y)}
-    (hψ : Continuous fun q : Y × G ↦ TotalSpace.mk' G (f q.1) (ψ q.1 q.2)) :
-    ∃ φ : ∀ y, G ≃L[ℝ] TangentSpace I (f y),
-      Continuous (fun q : Y × G ↦ (⟨f q.1, φ q.1 q.2⟩ : TangentBundle I M)) ∧
-      ∀ y v, φ y (Complex.I • v) = J (f y) (φ y v) := by
-  let Jc := J.toContinuousComplexStructure
-  let φ : ∀ y, G ≃L[ℝ] TangentSpace I (f y) := fun y ↦
-    ((ψ y).restrictScalars' ℝ).trans (Jc.fiberEquiv (f y))
-  have hφ (y : Y) (v : G) : φ y v = Jc.fiberEquiv (f y) (ψ y v) := by
-    simp only [φ, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.coe_restrictScalars']
-  refine ⟨φ, ((Jc.totalSpaceHomeomorph G).continuous.comp hψ).congr fun q ↦ ?_, fun y v ↦ ?_⟩
-  · simp only [Function.comp_apply, Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_apply,
-      hφ]
-  · rw [hφ, hφ, map_smul, Bundle.ContinuousComplexStructure.fiberEquiv_I_smul]
-    exact J.toContinuousComplexStructure_apply (f y) _
-
 open Module in
 /-- **Complex frames along maps from contractible spaces.** For an almost complex structure `J`
 on `M` and a complex normed space `G` of half the real dimension of `M`, along a continuous map
@@ -250,9 +224,17 @@ theorem exists_continuous_frame (J : ContMDiffAlmostComplexStructure I n M)
       ∀ y v, φ y (Complex.I • v) = J (f y) (φ y v) := by
   have : CompleteSpace G := FiniteDimensional.completeSpace ℂ G
   -- A frame of the complex vector bundle `(TM, J)` along `f`, read as real frames of `TM`.
-  obtain ⟨ψ, hψ⟩ := _root_.TauCeti.exists_continuous_frame (𝕜 := ℂ) (F := G)
-    (E := J.toContinuousComplexStructure.Fiber) hf
-  exact J.exists_continuous_frame_of_fiber hψ
+  set Jc := J.toContinuousComplexStructure
+  obtain ⟨ψ, hψ⟩ := _root_.TauCeti.exists_continuous_frame (𝕜 := ℂ) (F := G) (E := Jc.Fiber) hf
+  let φ : ∀ y, G ≃L[ℝ] TangentSpace I (f y) := fun y ↦
+    ((ψ y).restrictScalars' ℝ).trans (Jc.fiberEquiv (f y))
+  have hφ (y : Y) (v : G) : φ y v = Jc.fiberEquiv (f y) (ψ y v) := by
+    simp only [φ, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.coe_restrictScalars']
+  refine ⟨φ, ((Jc.totalSpaceHomeomorph G).continuous.comp hψ).congr fun q ↦ ?_, fun y v ↦ ?_⟩
+  · simp only [Function.comp_apply, Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_apply,
+      hφ]
+  · rw [hφ, hφ, map_smul, Bundle.ContinuousComplexStructure.fiberEquiv_I_smul]
+    exact J.toContinuousComplexStructure_apply (f y) _
 
 end Frame
 
@@ -287,37 +269,6 @@ theorem exists_continuous_complex_frame_change_of_intertwine
     |>.isInducing.continuous_iff.2 ((continuous_trans_symm_of_continuous_frame hφ hφ').congr
       fun y ↦ ContinuousLinearMap.ext fun v ↦ (hk_apply y v).symm), fun y v ↦ ?_⟩
   rw [hk_apply, ContinuousLinearEquiv.apply_symm_apply]
-
-/-- **The change between complex frames over a set.** Two frames of the tangent bundle along a map
-`f`, with a complex model `G`, continuous over a set `A` and complex linear there for the same maps
-`K y` of the tangent spaces, differ over `A` by a family `k` of complex automorphisms of `G` which
-is continuous on `A`, `φ y = φ' y ∘ k y`. This is
-`TauCeti.exists_continuous_complex_frame_change_of_intertwine` over the subspace `A`. -/
-theorem exists_continuousOn_complex_frame_change_of_intertwine
-    {K : ∀ y, TangentSpace I (f y) → TangentSpace I (f y)}
-    {φ φ' : ∀ y, G ≃L[ℝ] TangentSpace I (f y)} {A : Set Y}
-    (hφ : ContinuousOn (fun q : Y × G ↦ (⟨f q.1, φ q.1 q.2⟩ : TangentBundle I M))
-      (A ×ˢ Set.univ))
-    (hφ' : ContinuousOn (fun q : Y × G ↦ (⟨f q.1, φ' q.1 q.2⟩ : TangentBundle I M))
-      (A ×ˢ Set.univ))
-    (hφK : ∀ y ∈ A, ∀ v, φ y (Complex.I • v) = K y (φ y v))
-    (hφK' : ∀ y ∈ A, ∀ v, φ' y (Complex.I • v) = K y (φ' y v)) :
-    ∃ k : Y → G ≃L[ℂ] G, ContinuousOn (fun y ↦ (k y : G →L[ℂ] G)) A ∧
-      ∀ y ∈ A, ∀ v, φ y v = φ' y (k y v) := by
-  classical
-  have hA : Continuous fun q : A × G ↦ ((q.1 : Y), q.2) :=
-    continuous_subtypeVal.prodMap continuous_id
-  have hAmem (q : A × G) : ((q.1 : Y), q.2) ∈ A ×ˢ Set.univ := ⟨q.1.property, Set.mem_univ _⟩
-  obtain ⟨k, hk, hkφ⟩ := exists_continuous_complex_frame_change_of_intertwine
-    (f := fun y : A ↦ f y) (K := fun y ↦ K y) (φ := fun y ↦ φ y) (φ' := fun y ↦ φ' y)
-    (hφ.comp_continuous hA hAmem) (hφ'.comp_continuous hA hAmem) (fun y ↦ hφK y y.property)
-    fun y ↦ hφK' y y.property
-  let g (y : Y) : G ≃L[ℂ] G := if hy : y ∈ A then k ⟨y, hy⟩ else .refl ℂ G
-  have hg (y : A) : g y = k y := dite_eq_left y.property
-  refine ⟨g, ?_, fun y hy v ↦ ?_⟩
-  · rw [continuousOn_iff_continuous_domRestrict]
-    exact hk.congr fun y ↦ congrArg (fun e : G ≃L[ℂ] G ↦ (e : G →L[ℂ] G)) (hg y).symm
-  · exact (hkφ ⟨y, hy⟩ v).trans (congrArg (fun e : G ≃L[ℂ] G ↦ φ' y (e v)) (hg ⟨y, hy⟩).symm)
 
 namespace SmoothAlmostComplexStructure
 

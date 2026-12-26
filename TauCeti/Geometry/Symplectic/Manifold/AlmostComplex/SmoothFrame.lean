@@ -62,15 +62,15 @@ variable
   {n : ℕ∞} {f : Y → M}
 
 /-- **Smoothing a complex frame for a family of complex structures, relative to a closed set.** Let
-`f : Y → M` be a `Cⁿ` map from a σ-compact Hausdorff manifold with finite-dimensional model, let
-`K y` be endomorphisms of `T_(f y) M` depending in a `Cⁿ` way on `y`, which may depend on `y` and
-not only on the point `f y`, and let `G` be a finite-dimensional complex normed space. Let `φ₀` be a
-frame `φ₀ y : G ≃ T_(f y) M` along `f`, continuous into the tangent bundle, with
-`φ₀ y (i v) = K y (φ₀ y v)`, so that the `K y` are complex structures, which is `Cⁿ` over an open
-set `U` containing a closed set `S`. Then for every `ε > 0` there is a frame `φ` along `f`, again
-complex linear for `K`, which is `Cⁿ` into the tangent bundle, within `ε` of `φ₀`
+`f : Y → M` be a map from a σ-compact Hausdorff manifold with finite-dimensional model, let `K y` be
+endomorphisms of `T_(f y) M`, which may depend on `y` and not only on the point `f y`, forming a
+`Cⁿ` map into the endomorphism bundle (so that `f` is `Cⁿ`), and let `G` be a finite-dimensional
+complex normed space. Let `φ₀` be a frame `φ₀ y : G ≃ T_(f y) M` along `f`, continuous into the
+tangent bundle, with `φ₀ y (i v) = K y (φ₀ y v)`, so that the `K y` are complex structures, which is
+`Cⁿ` over an open set `U` containing a closed set `S`. Then for every `ε > 0` there is a frame `φ`
+along `f`, again complex linear for `K`, which is `Cⁿ` into the tangent bundle, within `ε` of `φ₀`
 (`‖φ₀(y)⁻¹ ∘ φ(y) - 1‖ < ε` for every `y`) and equal to `φ₀` on a neighbourhood of `S`. -/
-theorem exists_contMDiff_complex_frame_eventuallyEq_of_frame (hf : ContMDiff IY I n f)
+theorem exists_contMDiff_complex_frame_eventuallyEq_of_frame
     {K : ∀ y, TangentSpace I (f y) →L[ℝ] TangentSpace I (f y)}
     (hK : ContMDiff IY (I.prod 𝓘(ℝ, E →L[ℝ] E)) n fun y ↦
       TotalSpace.mk' (E →L[ℝ] E) (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
@@ -92,6 +92,8 @@ theorem exists_contMDiff_complex_frame_eventuallyEq_of_frame (hf : ContMDiff IY 
   have hKK (y : Y) (w : TangentSpace I (f y)) : K y (K y w) = -w := by
     obtain ⟨v, rfl⟩ := (φ₀ y).surjective w
     rw [← hφ₀K, ← hφ₀K, smul_smul, Complex.I_mul_I, neg_one_smul, map_neg]
+  -- The base map of the `Cⁿ` section `K` is `Cⁿ`.
+  have hf : ContMDiff IY I n f := fun y ↦ (contMDiffAt_totalSpace_iff.1 (hK y)).1
   set δ := min ε 1
   have hδ : 0 < δ := lt_min hε one_pos
   -- Smooth `φ₀` as a real frame.
@@ -156,7 +158,7 @@ theorem ContMDiffAlmostComplexStructure.exists_contMDiff_frame_eventuallyEq_of_f
       (∀ y v, φ y (Complex.I • v) = J (f y) (φ y v)) ∧
       (∀ y, ‖((φ y).trans (φ₀ y).symm : G →L[ℝ] G) - 1‖ < ε) ∧
       ∀ᶠ y in 𝓝ˢ S, φ y = φ₀ y :=
-  exists_contMDiff_complex_frame_eventuallyEq_of_frame hf (K := fun y ↦ J.toEndomorphism (f y))
+  exists_contMDiff_complex_frame_eventuallyEq_of_frame (K := fun y ↦ J.toEndomorphism (f y))
     (J.toEndomorphism.contMDiff.comp hf) hφ₀ hφ₀J hU hS hSU hφ₀U hε
 
 end TauCeti
