@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
-public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
-import TauCeti.Algebra.CrossedProduct.Cyclic.Generator
+public import TauCeti.Algebra.CrossedProduct.Cyclic.Generator
 
 /-!
 # Standard-block endomorphisms as a crossed product
@@ -138,6 +137,16 @@ theorem standardBlockCrossedProductEquiv_inc
         (CrossedProduct.inc (TwoCocycle.cyclic hg b) x) = standardBlockDiagonal hπ s r x := by
   rw [standardBlockCrossedProductEquiv, AlgEquiv.ofBijective_apply, comparisonAlgHom,
     CrossedProduct.cyclicLift_inc]
+
+/-- The comparison sends the generator `Π` of the cyclic algebra to the inverse shift. This holds
+for every rank `r ≠ 0`, also for `r = 1`, where `Π` is not the basis element `u_τ`. -/
+@[simp]
+theorem standardBlockCrossedProductEquiv_cyclicGenerator
+    (b : Eˣ) (hb : algebraMap E L (b : E) = π ^ (-s)) (hσπ : σ π = π) :
+    standardBlockCrossedProductEquiv τ hg ho hτ b hb hσπ (CrossedProduct.cyclicGenerator hg b) =
+      standardBlockShift (hπ := hπ) (s := s) hσπ := by
+  rw [standardBlockCrossedProductEquiv, AlgEquiv.ofBijective_apply, comparisonAlgHom,
+    CrossedProduct.cyclicLift_cyclicGenerator]
 
 /-- The comparison sends a coefficient multiple of the cyclic generator to the
 corresponding diagonal endomorphism times the inverse shift, when `1 < r`. -/

@@ -13,6 +13,7 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Algebra.Group.Pow
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.BaseChange
@@ -520,17 +521,11 @@ theorem unramifiedExtensionFrobenius_eq_frobeniusAlgEquiv {f : ℕ}
     [IsUnramified K (unramifiedExtension K Ω f)] :
     unramifiedExtensionFrobenius K Ω f = frobeniusAlgEquiv (K := K) := by
   rcases eq_or_ne f 0 with rfl | hf
-  · -- `K_0 = K`, and both automorphisms fix `K`.
-    refine AlgEquiv.ext fun x ↦ ?_
-    obtain ⟨c, hc⟩ := IntermediateField.mem_bot.1 ((unramifiedExtension_zero K Ω).le x.property)
-    have hx : algebraMap K (unramifiedExtension K Ω 0) c = x := Subtype.ext hc
-    rw [← hx, AlgEquiv.commutes, AlgEquiv.commutes]
-  -- Both sides raise the roots of `X^{q^f} − X`, which generate `K_f`, to the `q`-th power.
-  refine AlgEquiv.coe_toAlgHom_injective (algHom_ext_unramifiedExtension fun x hx ↦ ?_)
-  have hx' : x ^ Nat.card 𝓀[K] ^ f = x := Subtype.ext (by rw [SubmonoidClass.coe_pow, hx])
-  simp only [AlgEquiv.coe_toAlgHom]
-  rw [unramifiedExtensionFrobenius_apply_of_pow_natCard_pow_eq_self hf hx',
-    frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self hf hx']
+  · exact (IntermediateField.subsingleton_algEquiv_of_eq_bot
+      (unramifiedExtension_zero K Ω)).elim _ _
+  · refine Eq.symm <| (eq_unramifiedExtensionFrobenius_iff hf).2 fun x hx ↦ ?_
+    exact frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self (K := K)
+      (L := unramifiedExtension K Ω f) hf hx
 
 /-- Arithmetic Frobenius generates the Galois group of the unramified extension of degree `f`. -/
 theorem mem_zpowers_unramifiedExtensionFrobenius (f : ℕ)

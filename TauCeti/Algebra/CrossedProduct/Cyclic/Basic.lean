@@ -47,6 +47,8 @@ product of any cocycle, `u_g ^ orderOf g` commutes with `u_g` and lies in `L`, s
 
 * `TauCeti.TwoCocycle.cyclic_toFun_pow`: the cyclic cocycle of `b` has the carry values of `b` at
   `g` below `orderOf g`.
+* `TauCeti.TwoCocycle.pow_cyclicLog_mul_pow_cyclicLog`: in a `K`-algebra with a map from `L`, the
+  powers of `u` with `u ^ orderOf g = b` multiply with the values of the cyclic cocycle of `b`.
 * `TauCeti.TwoCocycle.cohomologyClass_cyclic`: its class is the cyclic class of `b` at `g`.
 * `TauCeti.CrossedProduct.basis_one_eq_one_of_carry`, `TauCeti.CrossedProduct.basis_pow_of_lt`,
   `TauCeti.CrossedProduct.basis_pow_eq_algebraMap`: for a cocycle with the carry values of `b` at
@@ -112,6 +114,24 @@ theorem cyclic_toFun_pow (b : Kˣ) {i j : ℕ} (hi : i < orderOf g) (hj : j < or
   · split_ifs <;> simp
   all_goals simp [div_eq_mul_inv]
 
+/-- **The exponents of a cyclic group carry like the cyclic cocycle.** Let `f : L → R` be a
+homomorphism of `K`-algebras, and let `u ∈ R` with `u ^ orderOf g = b`. The exponents of `σ` and `τ`
+with respect to `g` add up to that of `σ * τ`, up to one factor `u ^ orderOf g = b`. So the powers
+of `u` with these exponents multiply with the values of the cyclic cocycle of `b`. -/
+theorem pow_cyclicLog_mul_pow_cyclicLog [Finite (L ≃ₐ[K] L)] {R : Type*} [Semiring R] [Algebra K R]
+    (f : L →ₐ[K] R) {b : Kˣ} {u : R} (hu : u ^ orderOf g = algebraMap K R b) (σ τ : L ≃ₐ[K] L) :
+    u ^ cyclicLog g hg σ * u ^ cyclicLog g hg τ =
+      f ((cyclic hg b).toFun σ τ) * u ^ cyclicLog g hg (σ * τ) := by
+  have h := pow_mul_mul_pow_mul_eq hu (Nat.one_mul (orderOf g)) (cyclicLog_lt g hg σ)
+    (cyclicLog_lt g hg τ)
+  have hc := cyclic_toFun_pow hg b (cyclicLog_lt g hg σ) (cyclicLog_lt g hg τ)
+  simp only [one_mul] at h
+  rw [pow_cyclicLog, pow_cyclicLog] at hc
+  rw [h, hc, cyclicLog_mul]
+  split_ifs
+  · simpa using (Algebra.commutes (b : K) _).symm
+  · simp
+
 end TwoCocycle
 
 namespace CrossedProduct
@@ -161,27 +181,11 @@ theorem TwoCocycle.cohomologous_cyclic_of_basis_pow_eq [Finite (L ≃ₐ[K] L)] 
     (hb : CrossedProduct.basis z g ^ orderOf g = algebraMap K (CrossedProduct z) b) :
     z.Cohomologous (cyclic hg b) := by
   choose x hx using CrossedProduct.exists_basis_pow_eq_smul_basis z g
-  have hcyclic (σ τ : L ≃ₐ[K] L) : (cyclic hg b).toFun σ τ =
-      if orderOf g ≤ cyclicLog g hg σ + cyclicLog g hg τ then
-        Units.map (algebraMap K L : K →* L) b else 1 := by
-    simpa only [pow_cyclicLog] using
-      cyclic_toFun_pow hg b (cyclicLog_lt g hg σ) (cyclicLog_lt g hg τ)
-  -- the exponents of `σ` and `τ` add up to that of `σ * τ`, up to one factor `u_g ^ orderOf g = b`
-  have hadd (σ τ : L ≃ₐ[K] L) :
-      CrossedProduct.basis z g ^ (cyclicLog g hg σ + cyclicLog g hg τ) =
-        ((cyclic hg b).toFun σ τ : L) • CrossedProduct.basis z g ^ cyclicLog g hg (σ * τ) := by
-    have h := pow_mul_mul_pow_mul_eq hb (Nat.one_mul (orderOf g)) (cyclicLog_lt g hg σ)
-      (cyclicLog_lt g hg τ)
-    simp only [one_mul, ← pow_add] at h
-    rw [h, cyclicLog_mul, hcyclic, CrossedProduct.smul_def]
-    split_ifs
-    · simpa using (Algebra.commutes (b : K) _).symm
-    · simp
   refine cohomologous_iff.2 ⟨fun σ ↦ x (cyclicLog g hg σ), fun σ τ ↦ ?_⟩
-  -- compare the coefficients of `u_{σ τ}` in `hadd`
-  have h := hadd σ τ
-  rw [pow_add] at h
-  simp only [hx, pow_cyclicLog, CrossedProduct.smul_basis_mul_smul_basis, smul_smul] at h
+  -- compare the coefficients of `u_{σ τ}` in the product of the powers of `u_g`
+  have h := pow_cyclicLog_mul_pow_cyclicLog hg (CrossedProduct.inc z) hb σ τ
+  simp only [hx, pow_cyclicLog, CrossedProduct.smul_basis_mul_smul_basis,
+    ← CrossedProduct.smul_def, smul_smul] at h
   replace h := (CrossedProduct.basis z).linearIndependent.smul_left_injective (σ * τ) h
   rw [← Units.mul_inv_cancel_right ((cyclic hg b).toFun σ τ : L) (x (cyclicLog g hg (σ * τ))), ← h]
   ring

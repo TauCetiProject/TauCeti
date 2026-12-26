@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
-import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Group.Semiconj
 
 /-!
@@ -35,7 +34,7 @@ in every degree, without a separate case for `L = K`.
 * `TauCeti.CrossedProduct.cyclicGenerator_mul_inc`: `Π x = g(x) Π`.
 * `TauCeti.CrossedProduct.cyclicGenerator_pow_orderOf`: `Π ^ d = b`.
 * `TauCeti.CrossedProduct.cyclic_algHom_ext`: a homomorphism out of the cyclic algebra is
-  determined by its values on `L` and on `Π`.
+  determined by its values on `L` and on `Π`, also when `g` has infinite order.
 
 ## References
 
@@ -135,18 +134,34 @@ end Basis
 
 section Lift
 
-variable {b} {R : Type*} [Semiring R] [Algebra K R] [NeZero d] (ho : orderOf g = d)
+variable {b} {R : Type*} [Semiring R] [Algebra K R]
 
-include ho in
 /-- **Uniqueness in the universal property of the cyclic algebra**: a `K`-algebra homomorphism out
-of it is determined by its values on `L` and on `Π`. -/
+of it is determined by its values on `L` and on `Π`. The order of `g` can be infinite. -/
 theorem cyclic_algHom_ext {F G : CrossedProduct (TwoCocycle.cyclic hg b) →ₐ[K] R}
     (hinc : ∀ x, F (inc _ x) = G (inc _ x))
     (hgen : F (cyclicGenerator hg b) = G (cyclicGenerator hg b)) : F = G := by
+  have hone : ∀ σ, σ = 1 → F (basis _ σ) = G (basis _ σ) := by
+    rintro _ rfl
+    rw [basis_one, hinc]
+  have hg' : F (basis _ g) = G (basis _ g) := by
+    by_cases h : g = 1
+    · exact hone g h
+    · rwa [← cyclicGenerator_of_ne_one hg b h]
+  -- `u_g u_σ` is a unit of `L` times `u_(g σ)`, and `u_g` is a unit
+  have hstep (σ : L ≃ₐ[K] L) :
+      F (basis _ σ) = G (basis _ σ) ↔ F (basis _ (g * σ)) = G (basis _ (g * σ)) := by
+    have hF := congrArg F (basis_mul_basis (c := TwoCocycle.cyclic hg b) g σ)
+    have hG := congrArg G (basis_mul_basis (c := TwoCocycle.cyclic hg b) g σ)
+    rw [map_mul, map_mul] at hF hG
+    rw [← (((isUnit_basis _ g).map F).mul_right_inj), hF, hg', hG, hinc]
+    exact ((((TwoCocycle.cyclic hg b).toFun g σ).isUnit.map (inc _)).map G).mul_right_inj
   refine algHom_ext hinc fun σ ↦ ?_
-  obtain ⟨i, rfl⟩ := (cyclicPowEquiv g hg ho).surjective σ
-  rw [cyclicPowEquiv_apply, ← cyclicGenerator_pow_of_lt hg b (i.isLt.trans_eq ho.symm), map_pow,
-    map_pow, hgen]
+  obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.1 (hg σ)
+  exact zpow_induction_left (hone 1 rfl) (fun σ h ↦ (hstep σ).1 h)
+    (fun σ h ↦ (hstep _).2 (by rwa [mul_inv_cancel_left])) n
+
+variable [NeZero d] (ho : orderOf g = d)
 
 variable (f : L →ₐ[K] R) (u : R) (hu : ∀ x, u * f x = f (g x) * u)
   (hd : u ^ d = algebraMap K R b)
@@ -156,17 +171,7 @@ variable (f : L →ₐ[K] R) (u : R) (hu : ∀ x, u * f x = f (g x) * u)
 that is `f` on `L` and sends `Π` to `u`. Here `d` is the order of `g`. -/
 def cyclicLift : CrossedProduct (TwoCocycle.cyclic hg b) →ₐ[K] R :=
   have : Finite (L ≃ₐ[K] L) := .of_equiv _ (cyclicPowEquiv g hg ho)
-  have hcarry (σ τ : L ≃ₐ[K] L) : u ^ cyclicLog g hg σ * u ^ cyclicLog g hg τ =
-      f ((TwoCocycle.cyclic hg b).toFun σ τ) * u ^ cyclicLog g hg (σ * τ) := by
-    have h := pow_mul_mul_pow_mul_eq (ho ▸ hd) (Nat.one_mul (orderOf g)) (cyclicLog_lt g hg σ)
-      (cyclicLog_lt g hg τ)
-    have hc := TwoCocycle.cyclic_toFun_pow hg b (cyclicLog_lt g hg σ) (cyclicLog_lt g hg τ)
-    simp only [one_mul] at h
-    rw [pow_cyclicLog, pow_cyclicLog] at hc
-    rw [h, hc, cyclicLog_mul]
-    split_ifs
-    · simpa using (Algebra.commutes (b : K) _).symm
-    · simp
+  have hcarry := TwoCocycle.pow_cyclicLog_mul_pow_cyclicLog hg f (b := b) (u := u) (by rw [ho, hd])
   have hcomm (σ : L ≃ₐ[K] L) (x : L) :
       u ^ cyclicLog g hg σ * f x = f (σ x) * u ^ cyclicLog g hg σ := by
     have h := (SemiconjBy.pow_left_iterate (f := f) hu (cyclicLog g hg σ) x).eq

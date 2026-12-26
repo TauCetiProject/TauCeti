@@ -41,8 +41,9 @@ averaging operator `f ↦ (x ↦ ∫ y, f y ∂κ x)` a contraction of every `L^
 and it preserves `μ`-integrals: `∫ x, ∫ y, f y ∂κ x ∂μ = ∫ x, f x ∂μ`. A measurable map that
 sends the rows of `κ` to the rows of a kernel `η` sends `κ`-invariant measures to `η`-invariant
 measures. A kernel whose rows have a symmetric density with respect to `π` satisfies detailed
-balance, and detailed balance with respect to a finite `π` makes the averaging operator symmetric
-on `L²(π)` and carries a law `f · π` to the law with the averaged density.
+balance. Detailed balance with respect to any `π` carries a law `f · π` to the law with the averaged
+density; when `π` is finite, it also makes the averaging operator of a Markov kernel symmetric on
+`L²(π)`.
 
 On a finite space, a finite invariant measure also satisfies the balance equation in real masses,
 `∑ x, π.real {x} * (κ x).real {y} = π.real {y}`. Summed against weights `w` on the target
@@ -94,6 +95,9 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   `f · π` moves to the law whose density is `f` averaged against the kernel.
 * `ProbabilityTheory.Kernel.IsReversible.withDensity_ofReal_bind`: the same for a Markov kernel and
   an integrable, almost everywhere nonnegative real density.
+* `ProbabilityTheory.Kernel.IsReversible.setLIntegral_comp`: under detailed balance, the mass
+  moving from `A` into `B` by a step of `κ` and then a step of `η` is the integral of
+  `κ x A * η x B`.
 * `ProbabilityTheory.Kernel.IsReversible.integral_mul_integral_comm`: a Markov kernel satisfying
   detailed balance with respect to a finite measure `π` is symmetric on `L²(π)`.
 * `ProbabilityTheory.Kernel.Invariant.compProd_prod_compl_comm`: for an invariant finite measure
@@ -297,38 +301,53 @@ theorem isReversible_of_ae_eq_withDensity {κ : Kernel α α} {π : Measure α} 
   rw [hflux hB, hflux hA, lintegral_lintegral_swap hk.aemeasurable]
   exact lintegral_congr fun y ↦ lintegral_congr fun x ↦ hsymm x y
 
-/-- Under a kernel satisfying detailed balance with respect to a finite measure `π`, the law
-`f · π` moves to `(x ↦ ∫⁻ y, f y ∂κ x) · π`: the density is averaged against the kernel. -/
-theorem IsReversible.withDensity_bind {κ : Kernel α α} [IsFiniteKernel κ] {π : Measure α}
-    [IsFiniteMeasure π] (h : κ.IsReversible π) {f : α → ℝ≥0∞} (hf : Measurable f) :
+/-- Under a kernel satisfying detailed balance with respect to a measure `π`, the law `f · π` moves
+to `(x ↦ ∫⁻ y, f y ∂κ x) · π`: the density is averaged against the kernel. Neither the measure nor
+the kernel need be finite. -/
+theorem IsReversible.withDensity_bind {κ : Kernel α α} {π : Measure α} (h : κ.IsReversible π)
+    {f : α → ℝ≥0∞} (hf : Measurable f) :
     (π.withDensity f).bind κ = π.withDensity fun x ↦ ∫⁻ y, f y ∂κ x := by
   ext B hB
-  have hB1 : Measurable (B.indicator (1 : α → ℝ≥0∞)) := measurable_one.indicator hB
-  have hfB : Measurable fun p : α × α ↦ f p.1 * B.indicator 1 p.2 :=
-    (hf.comp measurable_fst).mul (hB1.comp measurable_snd)
-  have hBf : Measurable fun p : α × α ↦ B.indicator 1 p.1 * f p.2 :=
-    (hB1.comp measurable_fst).mul (hf.comp measurable_snd)
-  -- Both masses are integrals over the two-time law, which is symmetric under the swap.
-  have hleft : (π.withDensity f).bind κ B = ∫⁻ p, f p.1 * B.indicator 1 p.2 ∂(π ⊗ₘ κ) := by
-    rw [Measure.bind_apply hB κ.aemeasurable,
-      lintegral_withDensity_eq_lintegral_mul _ hf (κ.measurable_coe hB),
-      Measure.lintegral_compProd hfB]
-    refine lintegral_congr fun x ↦ ?_
-    dsimp only [Pi.mul_apply]
-    rw [lintegral_const_mul _ hB1, lintegral_indicator_one hB]
-  have hright : π.withDensity (fun x ↦ ∫⁻ y, f y ∂κ x) B =
-      ∫⁻ p, B.indicator 1 p.1 * f p.2 ∂(π ⊗ₘ κ) := by
-    rw [withDensity_apply _ hB, ← lintegral_indicator hB, Measure.lintegral_compProd hBf]
-    refine lintegral_congr fun x ↦ ?_
-    by_cases hx : x ∈ B <;> simp [hx]
-  rw [hleft, hright, ← h.measurePreserving_swap.lintegral_comp hfB]
-  simp only [Prod.fst_swap, Prod.snd_swap, mul_comm]
+  have hκB := κ.measurable_coe hB
+  rw [Measure.bind_apply hB κ.aemeasurable, withDensity_apply _ hB,
+    lintegral_withDensity_eq_lintegral_mul _ hf hκB]
+  simp only [Pi.mul_apply]
+  have hmul {g : α → ℝ≥0∞} (hg : Measurable g) : Measurable fun x ↦ g x * κ x B := hg.mul hκB
+  -- For the indicator of a set this is detailed balance; both sides are linear and continuous
+  -- along increasing sequences in `f`.
+  refine Measurable.ennreal_induction (motive := fun f ↦
+    ∫⁻ x, f x * κ x B ∂π = ∫⁻ x in B, ∫⁻ y, f y ∂κ x ∂π) (fun c A hA ↦ ?_)
+    (fun f g _ hf _ ihf ihg ↦ ?_) (fun f hf hmono ih ↦ ?_) hf
+  · simp_rw [← Set.indicator_mul_left A (fun _ ↦ c) fun x ↦ κ x B, lintegral_indicator_const hA]
+    rw [lintegral_indicator hA, lintegral_const_mul _ hκB,
+      lintegral_const_mul _ (κ.measurable_coe hA), h hA hB]
+  · simp only [Pi.add_apply, add_mul]
+    simp_rw [lintegral_add_left hf]
+    rw [lintegral_add_left (hmul hf), lintegral_add_left hf.lintegral_kernel, ihf, ihg]
+  · simp only [ENNReal.iSup_mul]
+    simp_rw [lintegral_iSup hf hmono]
+    rw [lintegral_iSup (fun n ↦ hmul (hf n)) fun _ _ hnm x ↦ mul_le_mul_left (hmono hnm x) _,
+      lintegral_iSup (fun n ↦ (hf n).lintegral_kernel) fun _ _ hnm x ↦ lintegral_mono (hmono hnm)]
+    exact iSup_congr ih
 
-/-- Under a Markov kernel satisfying detailed balance with respect to a finite measure `π`, the
-law `h · π`, for an integrable `h` that is almost everywhere nonnegative, moves to
-`(x ↦ ∫ y, h y ∂κ x) · π`: the real density is averaged against the kernel. -/
+/-- Under detailed balance of `κ` with respect to `π`, the mass moving from a measurable set `A`
+into a measurable set `B` by a step of `κ` followed by a step of any kernel `η` is the integral of
+`κ x A * η x B` over the intermediate state `x`. -/
+theorem IsReversible.setLIntegral_comp {β : Type*} [MeasurableSpace β] {κ : Kernel α α}
+    {π : Measure α} (h : κ.IsReversible π) (η : Kernel α β) {A : Set α} {B : Set β}
+    (hA : MeasurableSet A) (hB : MeasurableSet B) :
+    ∫⁻ x in A, (η ∘ₖ κ) x B ∂π = ∫⁻ x, κ x A * η x B ∂π := by
+  have hηB := η.measurable_coe hB
+  simp_rw [Kernel.comp_apply' _ _ _ hB]
+  rw [← withDensity_apply _ hA, ← h.withDensity_bind hηB, Measure.bind_apply hA κ.aemeasurable,
+    lintegral_withDensity_eq_lintegral_mul _ hηB (κ.measurable_coe hA)]
+  simp_rw [Pi.mul_apply, mul_comm]
+
+/-- Under a Markov kernel satisfying detailed balance with respect to a measure `π`, the
+law `f · π`, for an integrable `f` that is almost everywhere nonnegative, moves to
+`(x ↦ ∫ y, f y ∂κ x) · π`: the real density is averaged against the kernel. -/
 theorem IsReversible.withDensity_ofReal_bind {κ : Kernel α α} [IsMarkovKernel κ]
-    {π : Measure α} [IsFiniteMeasure π] (h : κ.IsReversible π) {f : α → ℝ}
+    {π : Measure α} (h : κ.IsReversible π) {f : α → ℝ}
     (hf : Integrable f π) (hf0 : 0 ≤ᵐ[π] f) :
     (π.withDensity fun x ↦ ENNReal.ofReal (f x)).bind κ =
       π.withDensity fun x ↦ ENNReal.ofReal (∫ y, f y ∂κ x) := by
