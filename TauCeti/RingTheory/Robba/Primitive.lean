@@ -48,6 +48,8 @@ bounded below, to coefficient families with unbounded negative support;
 ## Main results
 
 * `TauCeti.laurentDerivative_apply_neg_one`: a derivative has zero residue.
+* `TauCeti.iterate_laurentDerivative_apply`: the coefficient of `tᵐ` in the `n`-th derivative is
+  `(m + 1) ⋯ (m + n) aₘ₊ₙ`.
 * `TauCeti.laurentDerivative_eq_zero_iff_eq_single`: without additive torsion, the families with
   zero derivative are the constants.
 * `TauCeti.laurentDerivative_laurentPrimitive`, `TauCeti.laurentPrimitive_laurentDerivative`:
@@ -109,6 +111,14 @@ theorem laurentDerivative_apply_sub_one (a : ℤ → V) (n : ℤ) :
 theorem laurentDerivative_apply_neg_one (a : ℤ → V) : laurentDerivative S a (-1) = 0 := by
   simp
 
+/-- The coefficient of `tᵐ` in the `n`-th derivative is `(m + 1) ⋯ (m + n) aₘ₊ₙ`. -/
+@[simp]
+theorem iterate_laurentDerivative_apply (a : ℤ → V) (n : ℕ) (m : ℤ) :
+    (laurentDerivative S)^[n] a m = (∏ i ∈ Finset.range n, (m + 1 + i)) • a (m + n) := by
+  induction n generalizing a with
+  | zero => simp
+  | succ n ih => simp [ih, Finset.prod_range_succ, mul_smul, add_right_comm, ← add_assoc]
+
 /-- The derivative of the monomial `c tⁿ` is `n c tⁿ⁻¹`. -/
 @[simp]
 theorem laurentDerivative_single (n : ℤ) (c : V) :
@@ -119,6 +129,17 @@ theorem laurentDerivative_single (n : ℤ) (c : V) :
     simp
   · have h' : m + 1 ≠ n := by omega
     simp [h, h']
+
+/-- The `n`-th derivative of the monomial `c tᵐ` is `m (m - 1) ⋯ (m - n + 1) c tᵐ⁻ⁿ`. -/
+@[simp]
+theorem iterate_laurentDerivative_single (m : ℤ) (c : V) (n : ℕ) :
+    (laurentDerivative S)^[n] (Pi.single m c) =
+      Pi.single (m - n) ((∏ i ∈ Finset.range n, (m - i)) • c) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [Function.iterate_succ_apply', ih, laurentDerivative_single, smul_smul,
+      Finset.prod_range_succ_comm, Nat.cast_succ, sub_sub]
 
 /-- A family has zero derivative exactly when `n • aₙ = 0` for every `n`. -/
 theorem laurentDerivative_eq_zero_iff {a : ℤ → V} :

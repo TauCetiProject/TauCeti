@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -17,6 +18,9 @@ For a linear combination of differentiable functions with random coefficients of
 `S`, the value and derivative at `t` have covariance matrix `Vᵀ * S * V`, where
 `V = TauCeti.valueDerivMatrix φ t`. The Gram expression in the Edelman–Kostlan zero density
 tests whether this pair is nondegenerate, even when `S` is singular.
+
+The Edelman–Kostlan zero intensity `Matrix.zeroIntensity` is `√(zeroGram) / (π q(v,v))`, where
+`q(v,v)` is the variance of the random function at `t`.
 
 ## Main results
 
@@ -82,6 +86,16 @@ theorem zeroGram_def (S : Matrix ι ι ℝ) (φ : ι → ℝ → ℝ) (t : ℝ) 
         ((fun i ↦ deriv (φ i) t) ⬝ᵥ S *ᵥ (fun i ↦ deriv (φ i) t)) -
         ((φ · t) ⬝ᵥ S *ᵥ (fun i ↦ deriv (φ i) t)) ^ 2 := (rfl)
 
+/-- The Edelman–Kostlan zero intensity `√(zeroGram S φ t) / (π q(v, v))` of
+`t ↦ ∑ i, a i * φ i t`, for a centred Gaussian coefficient vector `a` with covariance `S`. -/
+def zeroIntensity (S : Matrix ι ι ℝ) (φ : ι → ℝ → ℝ) (t : ℝ) : ℝ :=
+  Real.sqrt (S.zeroGram φ t) / (Real.pi * ((φ · t) ⬝ᵥ S *ᵥ (φ · t)))
+
+/-- The zero intensity in terms of the Gram expression and the variance `q(v, v)`. -/
+theorem zeroIntensity_def (S : Matrix ι ι ℝ) (φ : ι → ℝ → ℝ) (t : ℝ) :
+    S.zeroIntensity φ t =
+      Real.sqrt (S.zeroGram φ t) / (Real.pi * ((φ · t) ⬝ᵥ S *ᵥ (φ · t))) := (rfl)
+
 variable {S : Matrix ι ι ℝ}
 
 /-- For symmetric `S`, the Gram expression is the determinant of the value–derivative block. -/
@@ -97,6 +111,12 @@ theorem PosSemidef.zeroGram_nonneg (hS : S.PosSemidef) (φ : ι → ℝ → ℝ)
     0 ≤ S.zeroGram φ t := by
   simpa [zeroGram_def, sub_nonneg, sq] using
     hS.normSq_star_dotProduct_mulVec_le (φ · t) (fun i ↦ deriv (φ i) t)
+
+/-- The zero intensity is nonnegative for a positive semidefinite coefficient matrix. -/
+theorem PosSemidef.zeroIntensity_nonneg (hS : S.PosSemidef) (φ : ι → ℝ → ℝ) (t : ℝ) :
+    0 ≤ S.zeroIntensity φ t :=
+  div_nonneg (Real.sqrt_nonneg _) (mul_nonneg Real.pi_pos.le (by
+    simpa using hS.dotProduct_mulVec_nonneg (φ · t)))
 
 /-- For positive semidefinite `S`, the value–derivative block is positive definite exactly
 when the Gram expression is positive. -/

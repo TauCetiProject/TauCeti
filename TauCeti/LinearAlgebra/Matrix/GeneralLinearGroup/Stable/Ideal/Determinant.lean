@@ -47,6 +47,11 @@ relative determinant is an isomorphism `K₁(R, I) ≃* U(R, I)`, and `K₁(R, I
   `u ↦ [(u)]`.
 * `TauCeti.idealAlgebraicK1.det_map`: the relative determinant is natural in morphisms of pairs.
 * `TauCeti.comap_toAlgebraicK1_specialAlgebraicK1`: `SK₁(R, I)` is the preimage of `SK₁(R)`.
+* `TauCeti.specialIdealAlgebraicK1_eq_bot_iff_toAlgebraicK1_injective`: if `SK₁(R)` is trivial,
+  then `SK₁(R, I)` is trivial exactly when `K₁(R, I) → K₁(R)` is injective.
+* `StableGeneralLinearGroup.of_mem_relativeElementarySubgroup_iff_of_specialIdealAlgebraicK1_eq_bot`
+  (in the namespace `TauCeti`): if `SK₁(R, I)` is trivial, then `E_∞(R, I)` contains the class of
+  every matrix of determinant one congruent to the identity modulo `I`.
 * `TauCeti.specialIdealAlgebraicK1_eq_bot_of_le_jacobson`: `SK₁(R, I)` is trivial when `I` lies
   in the Jacobson radical.
 * `TauCeti.idealAlgebraicK1.toAlgebraicK1_injective_of_specialIdealAlgebraicK1_eq_bot`,
@@ -238,6 +243,34 @@ theorem toAlgebraicK1_injective_of_specialIdealAlgebraicK1_eq_bot
   rw [coe_det, hx, map_one, map_one, OneMemClass.coe_one]
 
 end idealAlgebraicK1
+
+/-- When `SK₁(R)` is trivial, `SK₁(R, I)` is trivial exactly when `K₁(R, I) → K₁(R)` is
+injective. -/
+theorem specialIdealAlgebraicK1_eq_bot_iff_toAlgebraicK1_injective
+    (h : specialAlgebraicK1 R = ⊥) :
+    specialIdealAlgebraicK1 I = ⊥ ↔ Function.Injective (toAlgebraicK1 I) := by
+  rw [← comap_toAlgebraicK1_specialAlgebraicK1, h, MonoidHom.comap_bot, MonoidHom.ker_eq_bot_iff]
+
+namespace StableGeneralLinearGroup
+
+/-- When `SK₁(R, I)` is trivial, an invertible matrix has stable class in the relative elementary
+subgroup `E_∞(R, I)` exactly when it is congruent to the identity modulo `I` and has determinant
+one. -/
+theorem of_mem_relativeElementarySubgroup_iff_of_specialIdealAlgebraicK1_eq_bot
+    (h : specialIdealAlgebraicK1 I = ⊥) {n : ℕ} {u : GL (Fin n) R} :
+    of R n u ∈ relativeElementarySubgroup I ↔
+      (∀ i j, (u : Matrix (Fin n) (Fin n) R) i j - (1 : Matrix (Fin n) (Fin n) R) i j ∈ I) ∧
+        Matrix.GeneralLinearGroup.det u = 1 := by
+  rw [← of_mem_congruenceSubgroup_iff]
+  refine ⟨fun hu ↦ ?_, fun ⟨hu, hdet⟩ ↦ ?_⟩
+  · have hu' := relativeElementarySubgroup_le_congruenceSubgroup hu
+    have := (mk_eq_one_iff (g := ⟨_, hu'⟩)).2 hu
+    exact ⟨hu', by rw [← coe_det_mk_of hu', this, map_one, OneMemClass.coe_one]⟩
+  · refine (mk_eq_one_iff (g := ⟨_, hu⟩)).1 ?_
+    refine det_injective_of_specialIdealAlgebraicK1_eq_bot h (Subtype.ext ?_)
+    rw [coe_det_mk_of, hdet, map_one, OneMemClass.coe_one]
+
+end StableGeneralLinearGroup
 
 /-! ### Ideals in the Jacobson radical -/
 

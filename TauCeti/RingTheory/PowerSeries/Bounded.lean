@@ -33,6 +33,7 @@ The norm and completeness constructions follow the restricted-series instances i
 
 * `PowerSeries.HasGaussNorm.subring R R₀`: the subring of series with bounded weighted
   coefficient norms at the radius `R₀`.
+* `PowerSeries.HasGaussNorm.submodule R R₀`: the same series as an `R`-submodule of `R⟦X⟧`.
 
 ## Main results
 
@@ -89,6 +90,28 @@ theorem IsRestricted.subring_le_hasGaussNormSubring :
     IsRestricted.subring R₀ ≤ HasGaussNorm.subring R R₀ :=
   fun _ hf ↦ TauCeti.PowerSeries.hasGaussNorm_of_isRestricted hf
 
+variable (R R₀) in
+/-- The power series over an ultrametric normed ring whose weighted coefficient norms
+`‖aₙ‖ R₀ⁿ` are bounded, as an `R`-submodule of the formal power series. -/
+protected noncomputable def HasGaussNorm.submodule : Submodule R R⟦X⟧ where
+  toAddSubmonoid := (HasGaussNorm.subring R R₀).toAddSubmonoid
+  smul_mem' a f hf := by
+    rw [smul_eq_C_mul]
+    exact (HasGaussNorm.subring R R₀).mul_mem
+      (IsRestricted.subring_le_hasGaussNormSubring (isRestricted_C R₀ a)) hf
+
+/-- Membership in the submodule of bounded series is boundedness of the weighted coefficient
+norms. -/
+@[simp]
+theorem HasGaussNorm.mem_submodule :
+    f ∈ HasGaussNorm.submodule R R₀ ↔ f.HasGaussNorm norm R₀ :=
+  HasGaussNorm.mem_subring
+
+/-- At the radius `1`, the submodule of bounded series consists of the series with bounded
+coefficients. -/
+theorem HasGaussNorm.mem_submodule_one_iff :
+    f ∈ HasGaussNorm.submodule R 1 ↔ BddAbove (Set.range fun n ↦ ‖coeff n f‖) :=
+  HasGaussNorm.mem_subring_one_iff
 
 end PowerSeries
 
