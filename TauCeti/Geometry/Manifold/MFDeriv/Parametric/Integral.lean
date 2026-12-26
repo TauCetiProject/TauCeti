@@ -15,19 +15,22 @@ import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
 
 /-!
-# Differentiating integrals of time-dependent functions along maps of the plane
+# Differentiating interval integrals of time-dependent functions on a manifold
 
-Let `G : ℝ → M → F` be a time-dependent function on a manifold `M`, jointly `C¹` on `ℝ × M`, and
-`w : ℝ × ℝ → M` a `C¹` map of the plane, with coordinates `(s, t)`. This file differentiates in
-`s` the integral over `t` of `G` along `w`:
+Let `G : ℝ → M → F` be a time-dependent function on a manifold `M`, jointly `C¹` on `ℝ × M`. This
+file differentiates integrals of `G` over an interval of times under the integral sign.
+
+The differential of the function `x ↦ ∫_a^b G(t, x) dt` on `M` is `∫_a^b dG_t dt`, the integral of
+the differentials (`TauCeti.Manifold.mvfderiv_intervalIntegral`). This is proved in a chart, by
+differentiating under the integral within a convex subset of the model range, so it also holds at
+boundary points.
+
+Let moreover `w : ℝ × ℝ → M` be a `C¹` map of the plane, with coordinates `(s, t)`. The derivative
+in `s` of the integral over `t` of `G` along `w` is
 `d/ds ∫_a^b G(t, w(s, t)) dt = ∫_a^b dG_t(∂_s w(s, t)) dt`
 (`TauCeti.Manifold.hasDerivAt_intervalIntegral_apply_comp`). It is the manifold form of
 `TauCeti.hasDerivAt_intervalIntegral_of_contDiffOn`, whose partial derivative `∂_s` is identified
 with the manifold differential of `G_t` applied to the partial derivative `∂_s w`.
-
-The differential of the function `x ↦ ∫_a^b G(t, x) dt` on `M` is `∫_a^b dG_t dt`, the integral of
-the differentials. This is proved in a chart, by differentiating under the integral within a convex
-subset of the model range, so it also holds at boundary points.
 
 ## Main results
 
