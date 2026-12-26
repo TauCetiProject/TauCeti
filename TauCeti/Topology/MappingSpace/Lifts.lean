@@ -27,8 +27,10 @@ they are homotopic through the evaluations at the points of a path in `K`
 (`TopCat.Hom.liftEvalHomotopy`). Lifts can also be restricted along a map into `K`
 (`TopCat.Hom.liftPrecomp`), functorially (`TopCat.Hom.liftPrecomp_id`,
 `TopCat.Hom.liftPrecomp_comp_liftPrecomp`). A commutative square from `p` to `p'` sends lifts along
-`p` to lifts along `p'` (`CategoryTheory.CommSq.liftPostcomp`), and evaluation carries this to the
-map of fibres (`CategoryTheory.CommSq.liftPostcomp_comp_liftEval`).
+`p` to lifts along `p'` (`CategoryTheory.CommSq.liftPostcomp`), functorially
+(`CategoryTheory.CommSq.liftPostcomp_id`, `CategoryTheory.CommSq.liftPostcomp_comp_liftPostcomp`).
+This commutes with restriction (`CategoryTheory.CommSq.liftPrecomp_comp_liftPostcomp`), and
+evaluation carries it to the map of fibres (`CategoryTheory.CommSq.liftPostcomp_comp_liftEval`).
 
 ## References
 
@@ -166,7 +168,8 @@ end TopCat.Hom
 
 namespace CategoryTheory.CommSq
 
-variable {E B E' B' K : TopCat.{u}} {p : E ⟶ B} {p' : E' ⟶ B'} {f : E ⟶ E'} {g : B ⟶ B'}
+variable {E B E' B' E'' B'' K : TopCat.{u}} {p : E ⟶ B} {p' : E' ⟶ B'} {p'' : E'' ⟶ B''}
+  {f : E ⟶ E'} {g : B ⟶ B'} {f' : E' ⟶ E''} {g' : B' ⟶ B''}
 
 /-- **Composition of lifts with a map of fibrations.** For a commutative square from `p` to `p'`
 with top map `f` and bottom map `g`, the map sending a lift `w : K → E` of `h : K → B` along `p` to
@@ -183,6 +186,34 @@ def liftPostcomp (sq : CommSq f p p' g) (h : C(K, B)) {h' : C(K, B')} (hh' : g.h
 lemma coe_liftPostcomp_apply (sq : CommSq f p p' g) (h : C(K, B)) {h' : C(K, B')}
     (hh' : g.hom.comp h = h') (w : ((TopCat.mappingSpace K).map p).fiber h) :
     (sq.liftPostcomp h hh' w).val = ContinuousMap.comp f.hom (w.val : C(K, E)) :=
+  (rfl)
+
+/-- Composing lifts with the identity square is the identity. -/
+@[simp]
+lemma liftPostcomp_id (sq : CommSq (𝟙 E) p p (𝟙 B)) (h : C(K, B))
+    (hh' : (𝟙 B : B ⟶ B).hom.comp h = h) :
+    sq.liftPostcomp h hh' = 𝟙 _ :=
+  (rfl)
+
+/-- Composing lifts with two maps of fibrations in turn is composing them with the horizontal
+composite of the two squares. -/
+@[reassoc (attr := simp)]
+lemma liftPostcomp_comp_liftPostcomp (sq : CommSq f p p' g) (sq' : CommSq f' p' p'' g')
+    (h : C(K, B)) {h' : C(K, B')} {h'' : C(K, B'')} (hh' : g.hom.comp h = h')
+    (hh'' : g'.hom.comp h' = h'') :
+    sq.liftPostcomp h hh' ≫ sq'.liftPostcomp h' hh'' =
+      (sq.horiz_comp sq').liftPostcomp h
+        (by rw [TopCat.hom_comp, ContinuousMap.comp_assoc, hh', hh'']) :=
+  (rfl)
+
+/-- Restricting lifts along a map `φ` and then composing them with a map of fibrations is composing
+them with the map of fibrations and then restricting them along `φ`. -/
+@[reassoc]
+lemma liftPrecomp_comp_liftPostcomp (sq : CommSq f p p' g) {K' : TopCat.{u}} (φ : K' ⟶ K)
+    (h : C(K, B)) {h₁ : C(K', B)} {h' : C(K, B')} {h₁' : C(K', B')} (hφ : h.comp φ.hom = h₁)
+    (hh₁ : g.hom.comp h₁ = h₁') (hh' : g.hom.comp h = h') (hφ' : h'.comp φ.hom = h₁') :
+    p.liftPrecomp φ h hφ ≫ sq.liftPostcomp h₁ hh₁ =
+      sq.liftPostcomp h hh' ≫ p'.liftPrecomp φ h' hφ' :=
   (rfl)
 
 /-- Evaluating the composite of a lift with a map of fibrations at a point is applying the map of

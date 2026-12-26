@@ -173,17 +173,13 @@ def simplexLiftsMap (sq : CommSq f p p' g) : p.simplexLifts ⟶ p'.simplexLifts 
     continuous_sigma fun σ ↦
       (continuous_sigmaMk (σ := fun τ ↦ p'.liftsOfSimplex (n := n) τ)).comp
         (sq.liftPostcomp (TopCat.simplexMap σ) (TopCat.simplexMap_app g σ).symm).hom.continuous⟩
-  naturality m n α := TopCat.ext fun x ↦ TopCat.Hom.simplexLifts_ext <| by
-    -- Both composites send a lift `w` to `f ∘ w ∘ α`. The points are terms of the spaces of the
-    -- simplicial objects, which are disjoint unions of spaces of lifts by definition, so the
-    -- lemmas on the underlying maps are applied as terms.
-    refine (sq.coe_liftPostcomp_apply _ _ (p.simplexLiftsMap α x).2).trans ?_
-    refine (congrArg f.hom.comp (p.coe_simplexLiftsMap_apply α x)).trans ?_
-    refine (ContinuousMap.comp_assoc _ _ _).symm.trans ?_
-    exact ((p'.coe_simplexLiftsMap_apply α _).trans (congrArg
-      (fun w : C(SimplexCategory.toTop.{u}.obj m.unop, E') ↦
-        w.comp (SimplexCategory.toTop.map α.unop).hom)
-      (sq.coe_liftPostcomp_apply _ (TopCat.simplexMap_app g x.1).symm x.2))).symm
+  naturality _ _ α := TopCat.ext fun x ↦ TopCat.Hom.simplexLifts_ext <|
+    -- on the summand of the lifts of `x.1`, both composites are by definition the two sides of
+    -- `liftPrecomp_comp_liftPostcomp`, followed by the inclusion of a summand
+    congrArg (fun φ ↦ (φ x.2).val) <| sq.liftPrecomp_comp_liftPostcomp
+      (SimplexCategory.toTop.map α.unop) (TopCat.simplexMap x.1)
+      (TopCat.simplexMap_map α x.1).symm (TopCat.simplexMap_app g _).symm
+      (TopCat.simplexMap_app g x.1).symm (TopCat.simplexMap_map α _).symm
 
 /-- The map of simplicial spaces of lifts sends a lift of `σ` to a lift of `g ∘ σ`. -/
 @[simp]
@@ -205,17 +201,16 @@ lemma coe_simplexLiftsMap_app_apply (sq : CommSq f p p' g) {n : SimplexCategory�
 @[simp]
 lemma simplexLiftsMap_id (sq : CommSq (𝟙 E) p p (𝟙 B)) : sq.simplexLiftsMap = 𝟙 _ :=
   NatTrans.ext <| funext fun _ ↦ TopCat.ext fun x ↦ TopCat.Hom.simplexLifts_ext <|
-    (sq.coe_simplexLiftsMap_app_apply x).trans (ContinuousMap.id_comp _)
+    congrArg (fun φ ↦ (φ x.2).val) (sq.liftPostcomp_id (TopCat.simplexMap x.1) rfl)
 
 /-- The maps of simplicial spaces of lifts induced by two squares compose to the map induced by
 their horizontal composite. -/
 @[reassoc (attr := simp)]
 lemma simplexLiftsMap_comp_simplexLiftsMap (sq : CommSq f p p' g) (sq' : CommSq f' p' p'' g') :
     sq.simplexLiftsMap ≫ sq'.simplexLiftsMap = (sq.horiz_comp sq').simplexLiftsMap :=
-  NatTrans.ext <| funext fun n ↦ TopCat.ext fun x ↦ TopCat.Hom.simplexLifts_ext <|
-    (sq'.coe_simplexLiftsMap_app_apply (sq.simplexLiftsMap.app n x)).trans <|
-      (congrArg f'.hom.comp (sq.coe_simplexLiftsMap_app_apply x)).trans <|
-        ((sq.horiz_comp sq').coe_simplexLiftsMap_app_apply x).symm
+  NatTrans.ext <| funext fun _ ↦ TopCat.ext fun x ↦ TopCat.Hom.simplexLifts_ext <|
+    congrArg (fun φ ↦ (φ x.2).val) <| sq.liftPostcomp_comp_liftPostcomp sq'
+      (TopCat.simplexMap x.1) (TopCat.simplexMap_app g x.1).symm (TopCat.simplexMap_app g' _).symm
 
 /-- On the lifts of a singular simplex `σ`, the map of simplicial spaces of lifts is composition of
 lifts with the map of fibrations. -/
