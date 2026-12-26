@@ -59,7 +59,7 @@ theorem levelNetwork_zero : levelNetwork 0 = (⊤ : SimpleGraph ↥(vertices 0))
   ext ⟨x, hx⟩ ⟨y, hy⟩
   obtain ⟨k, rfl⟩ := mem_vertices_zero.1 hx
   obtain ⟨l, rfl⟩ := mem_vertices_zero.1 hy
-  fin_cases k <;> fin_cases l <;> simp [Fin.exists_fin_succ]
+  fin_cases k <;> fin_cases l <;> simp [Fin.exists_fin_succ, corner_injective.eq_iff]
 
 /-- Every level network is connected. -/
 theorem connected_levelNetwork (m : ℕ) : (levelNetwork m).graph.Connected := by

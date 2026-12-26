@@ -84,6 +84,15 @@ theorem coe_vertices_zero : (vertices 0 : Set Plane) = range corner := by
   ext x
   simp
 
+/-- There are exactly three vertices of level `0`. -/
+@[simp]
+theorem card_vertices_zero : (vertices 0).card = 3 := by
+  classical
+  have h : vertices 0 = Finset.univ.image corner := by
+    ext x
+    simp
+  rw [h, Finset.card_image_of_injective _ corner_injective, Finset.card_univ, Fintype.card_fin]
+
 theorem mem_vertices_succ {m : ℕ} {x : Plane} :
     x ∈ vertices (m + 1) ↔ ∃ i, ∃ y ∈ vertices m, cellMap i y = x := by
   constructor

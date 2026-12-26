@@ -30,6 +30,11 @@ of the expansion are an upper bound on `(-π, π)`: `x cot x ≤ 1 - x²/3`
 `[0, π]`. At a cut radius `π δ / 2`, the first gives `(2 / π) cot (π δ / 2) ≤ 4 / (π² δ)`
 (`Real.two_div_pi_mul_cot_le`). These bound the cut integrals of squared and fourth
 powers of cosecant, such as those in the weighted Hilbert inequality.
+
+For `|x| ≤ π/2` the non-strict bound holds in absolute value, `|cot x| ≤ |x|⁻¹`
+(`Real.abs_cot_le_inv_abs`), since both sides are even and `cot` is nonnegative on `[0, π/2]`.
+This bound sharpens a lemma of the closed Tau Ceti PR #62527 by bjbraams
+(<https://github.com/TauCetiProject/TauCeti/pull/62527>).
 -/
 
 public section
@@ -74,6 +79,21 @@ theorem inv_sub_div_two_le_cot {x : ℝ} (hx₀ : 0 < x) (hx : x ≤ π / 2) : x
       nlinarith
     exact (mul_nonpos_of_nonpos_of_nonneg hneg hsin.le).trans
       (cos_nonneg_of_mem_Icc ⟨by linarith [pi_pos], hx⟩)
+
+/-- For `|x| ≤ π/2`, the cotangent is at most `1/x` in absolute value. At `x = 0` both sides
+are `0`. -/
+theorem abs_cot_le_inv_abs {x : ℝ} (hx : |x| ≤ π / 2) : |cot x| ≤ |x|⁻¹ := by
+  -- Both sides are even in `x`.
+  wlog hx₀ : 0 ≤ x generalizing x
+  · simpa only [cot_neg, abs_neg] using this (x := -x) (by rwa [abs_neg]) (by linarith)
+  rw [abs_of_nonneg hx₀] at hx ⊢
+  have hxπ : x ≤ π := by linarith [pi_pos]
+  have hcot : 0 ≤ cot x := by
+    rw [cot_eq_cos_div_sin]
+    exact div_nonneg (cos_nonneg_of_mem_Icc ⟨by linarith [pi_pos], hx⟩)
+      (sin_nonneg_of_nonneg_of_le_pi hx₀ hxπ)
+  rw [abs_of_nonneg hcot]
+  exact cot_le_inv hx₀ hxπ
 
 /-- At a cut radius `π δ / 2` with `0 < δ ≤ 2`, the cotangent bound `cot y ≤ 1 / y` gives
 `(2 / π) cot (π δ / 2) ≤ 4 / (π² δ)`. -/

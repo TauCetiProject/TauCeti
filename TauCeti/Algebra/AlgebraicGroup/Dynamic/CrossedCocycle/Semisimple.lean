@@ -141,7 +141,7 @@ theorem IsCocharacterLimit.mul_inv_mem_unipotent (h : IsCocharacterLimit l a b) 
       SemidirectProduct.inl (a γ * (b γ)⁻¹) := by
     ext1 <;> simp
   rwa [hd, ← map_inv, ← map_mul, hinl, semidirectPoint_inl,
-    ← mem_unipotent_iff_of_surjective _ (coordinateInl_surjective ρ)] at hx
+    ← mem_unipotent_iff_of_surjective _ (action ρ).coordinateInl_surjective] at hx
 
 end Limit
 
