@@ -43,7 +43,9 @@ for the action `TauCeti.HopfIdeal.instMulAction`.
   cosets `G(k)/B(k)` (`CommHopfAlgCat.representedQuotientRationalPointsEquiv`).
 
 That the `T`-fixed cosets correspond bijectively to the Borel subgroups containing `T` needs
-`N_G(B) = B` (Milne, Theorem 17.48) and is not proved here.
+`N_G(B) = B` (Milne, Theorem 17.48) and is not proved here. For reductive groups, the equality
+`N_G(B) = B` on rational points is
+`TauCeti.reductiveCommHopfAlgProperty.mem_quotientPointsSubgroup_of_conjugate_eq_self`.
 
 Coordinate rings reverse arrows: a closed subgroup is cut out by a Hopf ideal, a larger subgroup
 has a smaller ideal, and `I.conjugate g` cuts out `g T g⁻¹` when `I` cuts out `T`.

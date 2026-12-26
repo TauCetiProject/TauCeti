@@ -73,6 +73,8 @@ torus.
 * `TauCeti.SplitTorus.eq_zero_of_forall_pairing_eq_zero`,
   `TauCeti.SplitTorus.eq_one_of_forall_pairing_eq_zero`: the pairing is non-degenerate in each
   slot, for arbitrary `σ`.
+* `TauCeti.SplitTorus.exists_forall_pairing_ne_zero`: a finite set of nontrivial characters
+  admits a cocharacter that is regular for it, i.e. that pairs to `0` with none of them.
 * `TauCeti.SplitTorus.dotPairing`: the pairing as a `ℤ`-bilinear map between `X*(T) = σ →₀ ℤ`
   and the coordinate model `σ → ℤ`, with `TauCeti.SplitTorus.instIsPerfPair` proving it perfect
   (`LinearMap.IsPerfPair`) for a finite-rank split torus (`Finite σ`).
@@ -295,6 +297,33 @@ theorem eq_zero_of_forall_pairing_eq_zero {m : σ →₀ ℤ}
   have hj := h (AddMonoidHom.toMultiplicative (FunLike.evalAddMonoidHom (σ →₀ ℤ) j))
   rw [DiagonalizableGroup.pairing_def] at hj
   simpa [AddMonoidHom.coe_toMultiplicative] using hj
+
+/-- **Regular cocharacters exist**: some cocharacter of a split torus pairs to a nonzero integer
+with every member of a finite set of nontrivial characters. -/
+theorem exists_forall_pairing_ne_zero {s : Set (Multiplicative (σ →₀ ℤ))}
+    (hs : s.Finite) (h₁ : 1 ∉ s) :
+    ∃ ψ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ,
+      ∀ χ ∈ s, DiagonalizableGroup.pairing χ ψ ≠ 0 := by
+  induction s, hs using Set.Finite.induction_on with
+  | empty => exact ⟨1, by simp⟩
+  | @insert a s _ hs ih =>
+    rw [Set.mem_insert_iff, not_or] at h₁
+    obtain ⟨ψ, hψ⟩ := ih h₁.2
+    by_cases ha : DiagonalizableGroup.pairing a ψ = 0
+    · obtain ⟨φ, hφ⟩ : ∃ φ, DiagonalizableGroup.pairing a φ ≠ 0 := by
+        by_contra! h
+        exact h₁.1 (Multiplicative.toAdd.injective (eq_zero_of_forall_pairing_eq_zero h)).symm
+      -- For each `χ ∈ s` at most one integer `n` makes `ψ ^ n * φ` vanish on `χ`.
+      obtain ⟨n, hn⟩ := (hs.biUnion (t := fun χ ↦ {n : ℤ |
+        n * DiagonalizableGroup.pairing χ ψ + DiagonalizableGroup.pairing χ φ = 0})
+        fun χ hχ ↦ Set.Subsingleton.finite fun m hm n hn ↦
+          mul_right_cancel₀ (hψ χ hχ) (add_right_cancel (hm.trans hn.symm))).infinite_compl.nonempty
+      simp only [Set.mem_compl_iff, Set.mem_iUnion, Set.mem_ofPred_eq, not_exists] at hn
+      refine ⟨ψ ^ n * φ, ?_⟩
+      simp only [DiagonalizableGroup.pairing_def, mul_apply, pow_apply,
+        toAdd_mul, toAdd_zpow, smul_eq_mul, Set.mem_insert_iff, forall_eq_or_imp] at ha hφ hn ⊢
+      exact ⟨by rwa [ha, mul_zero, zero_add], hn⟩
+    · exact ⟨ψ, fun χ hχ ↦ hχ.elim (· ▸ ha) (hψ χ)⟩
 
 /-- **Right non-degeneracy of the split-torus pairing.** A cocharacter `ψ` pairing to `0`
 against every character is trivial: `ψ = 1`. This holds for arbitrary `σ`; for finite `σ` the
