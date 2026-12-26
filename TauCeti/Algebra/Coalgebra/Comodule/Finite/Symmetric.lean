@@ -102,10 +102,8 @@ theorem braiding_hom_apply (m : M) (n : N) : (β_ M N).hom (m ⊗ₜ[R] n) = n �
 
 /-- The inverse braiding sends `n ⊗ m` back to `m ⊗ n`. -/
 @[simp]
-theorem braiding_inv_apply (n : N) (m : M) : (β_ M N).inv (n ⊗ₜ[R] m) = m ⊗ₜ[R] n := by
-  change (ComoduleCat.tensorLeftFunctorObjComm M.obj N.obj).symm.hom (n ⊗ₜ[R] m) = _
-  rw [ComoduleCat.tensorLeftFunctorObjComm_symm]
-  exact ComoduleCat.tensorLeftFunctorObjComm_hom_apply N.obj M.obj n m
+theorem braiding_inv_apply (n : N) (m : M) : (β_ M N).inv (n ⊗ₜ[R] m) = m ⊗ₜ[R] n :=
+  ComoduleCat.tensorLeftFunctorObjComm_inv_apply M.obj N.obj n m
 
 end FGComoduleCat
 

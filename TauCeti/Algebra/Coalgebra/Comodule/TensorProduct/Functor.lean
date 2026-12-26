@@ -91,6 +91,13 @@ theorem tensorLeftFunctorObjComm_symm (M N : ComoduleCat.{u, v, w} R C) :
   rw [tensorLeftFunctorObjComm, tensorLeftFunctorObjComm]
   rfl
 
+/-- The inverse tensor swap sends `n ⊗ m` to `m ⊗ n`. -/
+@[simp]
+theorem tensorLeftFunctorObjComm_inv_apply (M N : ComoduleCat.{u, v, w} R C) (n : N) (m : M) :
+    dsimp% (tensorLeftFunctorObjComm M N).inv (n ⊗ₜ[R] m) = m ⊗ₜ[R] n := by
+  rw [← Iso.symm_hom, tensorLeftFunctorObjComm_symm]
+  exact tensorLeftFunctorObjComm_hom_apply N M n m
+
 /-- The tensor swap carries a map on the second factor to the same map on the first factor. -/
 @[reassoc]
 theorem tensorLeftFunctorObjComm_naturality (M : ComoduleCat.{u, v, w} R C)

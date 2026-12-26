@@ -72,7 +72,8 @@ private theorem conjCocharacter_symmetricWeights (w : Fin n → α) :
       ((pointsMulEquiv (R := k) (A := k) n).symm
         (permutationGL (((Tuple.sort w).symm.trans Fin.revPerm).trans (Tuple.sort w)))) =
       (weightCocharacter (rankedSymmetricWeights w)).oppositeCocharacter := by
-  rw [conjCocharacter_weightCocharacter_permutationGL, oppositeCocharacter_weightCocharacter]
+  rw [pointsMulEquiv_symm_apply, conjCocharacter_weightCocharacter_permutationGL,
+    oppositeCocharacter_weightCocharacter]
   congr 1
   funext i
   simp only [rankedSymmetricWeights, Function.comp_apply, Equiv.Perm.inv_def, Equiv.symm_trans,

@@ -80,11 +80,13 @@ end Field
 
 /-- **Permutation matrices permute the weights of a weight cocharacter.** The conjugate of
 `t ↦ diag(t ^ w i)` by the permutation matrix of `σ` is `t ↦ diag(t ^ w (σ⁻¹ i))`. -/
+@[simp]
 theorem conjCocharacter_weightCocharacter_permutationGL {R : Type u} [CommRing R] {n : ℕ}
     (w : Fin n → ℤ) (σ : Equiv.Perm (Fin n)) :
     (weightCocharacter (R := R) w).conjCocharacter
-      ((pointsMulEquiv (R := R) (A := R) n).symm (permutationGL σ)) =
+      (generalLinearToPoint n (permutationGL σ)) =
         weightCocharacter (w ∘ ⇑σ⁻¹) := by
+  rw [← pointsMulEquiv_symm_apply]
   apply genericPoint_injective
   apply (pointsMulEquiv (R := R) (A := LaurentPolynomial R) n).injective
   rw [genericPoint_conjCocharacter]

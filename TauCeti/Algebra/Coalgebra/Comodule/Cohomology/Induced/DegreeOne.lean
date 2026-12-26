@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.LongExactSequence
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.TensorIdentity.Derived
-import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Acyclic
-import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
+import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Derived
 import TauCeti.Algebra.Coalgebra.Comodule.Induced.Fixed
 import TauCeti.Algebra.Coalgebra.Comodule.Induced.Injective
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
@@ -52,26 +51,6 @@ section Ring
 variable {R : Type u} [CommRing R] {C : Type v} [Semiring C] [Bialgebra R C] [Module.Flat R C]
   {D : Type w} [Semiring D] [Bialgebra R D] [Module.Flat R D] (f : C →ₐc[R] D)
 
-/-- If `0 → S₁ → S₂ → S₃ → 0` is a short exact sequence of representations of `B` with
-`H¹(B, S₁) = 0`, then the map `(Ind S₂)ᴳ → (Ind S₃)ᴳ` is surjective. -/
-private theorem exists_fixed_inducedMap_eq
-    {S : ShortComplex (ComoduleCat.{u, w, max u v w y} R D)} (hS : S.ShortExact)
-    (hV : IsZero (cohomology.{u, w, max u v w y} R D S.X₁ 1))
-    (q : fixedSubcomodule R C (induced f.toCoalgHom S.X₃)) :
-    ∃ t : fixedSubcomodule R C (induced f.toCoalgHom S.X₂),
-      inducedMap f.toCoalgHom S.g t = (q : induced f.toCoalgHom S.X₃) := by
-  let ind := ComoduleCat.inducedFunctor.{u, v, w, max u v w y} f.toCoalgHom
-  let e : ind ⋙ ComoduleCat.fixedFunctor R C ≅ ComoduleCat.fixedFunctor R D :=
-    f.inducedCompFixedFunctorIso.{u, v, w, max u w y}
-  let : Epi ((ComoduleCat.fixedFunctor R D).map S.g) :=
-    (shortExact_map_fixedFunctor.{u, w, max u v y} R D S hS hV).epi_g
-  have hep : Epi ((ind ⋙ ComoduleCat.fixedFunctor R C).map S.g) := by
-    rw [← NatIso.naturality_2 e S.g]
-    infer_instance
-  obtain ⟨t, ht⟩ := (ModuleCat.epi_iff_surjective _).1 hep q
-  exact ⟨t, (ComoduleCat.coe_fixedFunctor_map_hom_apply R C (ind.map S.g) t).symm.trans
-    (congrArg Subtype.val ht)⟩
-
 /-- **Induction preserves the vanishing of first cohomology.** If `H¹(B, V) = 0` for a
 representation `V` of `B`, then `H¹(G, Ind V) = 0`. No acyclicity of `V` for induction is
 assumed. -/
@@ -79,6 +58,7 @@ theorem isZero_cohomology_one_induced (V : ComoduleCat.{u, w, max u v w y} R D)
     (hV : IsZero (cohomology.{u, w, max u v w y} R D V 1)) :
     IsZero (cohomology.{u, v, max u v w y} R C
       ((ComoduleCat.inducedFunctor f.toCoalgHom).obj V) 1) := by
+  let := ComoduleCat.instEnoughInjectivesOfFlat.{u, v, max w y} R C
   let := ComoduleCat.instEnoughInjectivesOfFlat.{u, w, max v y} R D
   let := CoalgHom.preservesInjectiveObjects_inducedFunctor.{u, v, w, max u w y} f.toCoalgHom
   let ind := ComoduleCat.inducedFunctor.{u, v, w, max u v w y} f.toCoalgHom
@@ -88,6 +68,7 @@ theorem isZero_cohomology_one_induced (V : ComoduleCat.{u, w, max u v w y} R D)
   -- Embed `V` in an injective `I`, with cokernel `Q`; then `Ind I` is injective.
   let S := ShortComplex.cokernelSequence (Injective.ι V)
   have hS : S.ShortExact := cokernelSequence_shortExact (Injective.ι V)
+  have : Injective S.X₂ := inferInstanceAs (Injective (Injective.under V))
   let F := S.map ind
   have hF : F.Exact ∧ Mono F.f :=
     (Functor.preservesFiniteLimits_iff_forall_exact_map_and_mono ind).1 inferInstance S hS
@@ -97,27 +78,28 @@ theorem isZero_cohomology_one_induced (V : ComoduleCat.{u, w, max u v w y} R D)
   have : Injective T.X₂ := inferInstanceAs (Injective (ind.obj (Injective.under V)))
   -- The cokernel of `Ind V → Ind I` embeds into `Ind Q`.
   let φ : T.X₃ ⟶ F.X₃ := cokernel.desc F.f F.g F.zero
-  have hφg (a : T.X₂) : φ (T.g a) = F.g a :=
-    (ComoduleCat.comp_apply R C T.g φ a).symm.trans
-      (congrArg (fun h : F.X₂ ⟶ F.X₃ ↦ h a) (cokernel.π_desc F.f F.g F.zero))
-  have hφ : Function.Injective φ := (injective_iff_map_eq_zero φ.toLinearMap).2 fun x hx ↦ by
-    obtain ⟨a, rfl⟩ := hT.comoduleCat_surjective_g x
-    exact ((T.comoduleCat_exact_iff_function_exact).1 hT.exact a).2
-      (((F.comoduleCat_exact_iff_function_exact).1 hF.1 a).1 ((hφg a).symm.trans hx))
-  -- So a class of `H¹(G, Ind V)` comes from an invariant `y` of the cokernel, whose image in
-  -- `(Ind Q)ᴳ = Qᴮ` lifts to `Iᴮ = (Ind I)ᴳ`, because `H¹(B, V) = 0`.
-  have hδ := epi_δ_of_isZero.{u, v, max u w y} hT 0
-    (isZero_cohomology_succ_of_injective.{u, v, max u w y} R C _ 0)
-  refine ModuleCat.isZero_iff_subsingleton.2 (subsingleton_of_forall_eq 0 fun x ↦ ?_)
-  obtain ⟨x, rfl⟩ := (ModuleCat.epi_iff_surjective _).1 hδ x
-  obtain ⟨y, rfl⟩ : ∃ y, (cohomologyZeroIso.{u, v, max u w y} R C T.X₃).inv.hom y = x :=
-    ⟨_, (cohomologyZeroIso.{u, v, max u w y} R C T.X₃).hom_inv_id_apply x⟩
-  refine (δ_zero_eq_zero_iff hT y).2 ?_
-  obtain ⟨t, ht⟩ := f.exists_fixed_inducedMap_eq.{u, v, w, y} hS hV (Hom.fixedMap φ y)
-  -- The underlying comodule of `T.X₂` is `Ind I`.
-  let t : fixedSubcomodule R C T.X₂ := t
-  exact ⟨t, Subtype.ext ((Hom.fixedMap_apply T.g t).trans
-    (hφ ((hφg _).trans (ht.trans (Hom.fixedMap_apply φ y)))))⟩
+  have : Mono φ := hF.1.mono_cokernelDesc
+  let fixC := ComoduleCat.fixedFunctor.{u, v, max u v w y} R C
+  let fixD := ComoduleCat.fixedFunctor.{u, w, max u v w y} R D
+  -- Vanishing gives an epimorphism on invariants, transported across induction.
+  let e : ind ⋙ fixC ≅ fixD := f.inducedCompFixedFunctorIso.{u, v, w, max u w y}
+  have : Epi (fixD.map S.g) := (fixD.epi_map_g_iff_isZero_rightDerived_one hS).2 <|
+    hV.of_iso (rightDerivedFixedFunctorIso.{u, w, max v y} R D V 1)
+  have hFepi : Epi (fixC.map F.g) := by
+    -- Expose the composite functor's map to apply naturality.
+    change Epi ((ind ⋙ fixC).map S.g)
+    rw [← NatIso.naturality_2 e S.g]
+    infer_instance
+  have hcomp : fixC.map T.g ≫ fixC.map φ = fixC.map F.g := by
+    rw [← fixC.map_comp]
+    exact congrArg fixC.map (cokernel.π_desc F.f F.g F.zero)
+  have : Mono (fixC.map φ) := inferInstance
+  have hcompEpi : Epi (fixC.map T.g ≫ fixC.map φ) := hcomp.symm ▸ hFepi
+  have : Epi (fixC.map φ) := epi_of_epi (fixC.map T.g) (fixC.map φ)
+  have : IsIso (fixC.map φ) := isIso_of_mono_of_epi _
+  have hep : Epi (fixC.map T.g) := (epi_comp_iff_of_isIso _ _).1 hcompEpi
+  exact ((fixC.epi_map_g_iff_isZero_rightDerived_one hT).1 hep).of_iso
+    (rightDerivedFixedFunctorIso.{u, v, max w y} R C (ind.obj V) 1).symm
 
 end Ring
 
