@@ -453,19 +453,7 @@ theorem existsUnique_ratFunc_of_extendHorizontal_restrict_eq {ι κ : Type*} [Fi
       H.map meromorphicGerms.ofRatFuncAtInfty = HInfty ∧
       H.map (RatFunc.rescale q) * A = B * H := by
   intro hBp hAc hH₀' hHInfty' hglue
-  have hij : ∀ i j, ∃! r : RatFunc ℂ,
-      restrictRatFuncPlane r = extendHorizontalFromZero hq (A.map restrictRatFuncPlane)
-        (B.map restrictRatFuncPlane) hBp H₀ hH₀' i j ∧
-      restrictRatFuncComplZero r = extendHorizontalFromInfty hq (A.map restrictRatFuncComplZero)
-        hAc (B.map restrictRatFuncComplZero) HInfty hHInfty' i j :=
-    fun i j ↦ existsUnique_ratFunc_of_restrict_eq (congrArg (fun M ↦ M i j) hglue)
-  let H : Matrix κ ι (RatFunc ℂ) := Matrix.of fun i j ↦ (hij i j).exists.choose
-  have hH₀_ext : H.map restrictRatFuncPlane = extendHorizontalFromZero hq
-      (A.map restrictRatFuncPlane) (B.map restrictRatFuncPlane) hBp H₀ hH₀' :=
-    Matrix.ext fun i j ↦ (hij i j).exists.choose_spec.1
-  have hHInfty_ext : H.map restrictRatFuncComplZero = extendHorizontalFromInfty hq
-      (A.map restrictRatFuncComplZero) hAc (B.map restrictRatFuncComplZero) HInfty hHInfty' :=
-    Matrix.ext fun i j ↦ (hij i j).exists.choose_spec.2
+  obtain ⟨H, ⟨hH₀_ext, hHInfty_ext⟩, -⟩ := existsUnique_matrix_ratFunc_of_restrict_eq hglue
   have hH_germ : H.map (meromorphicGerms.ofRatFunc 0) = H₀ := by
     rw [← germAtZero_comp_restrictRatFuncPlane, AlgHom.coe_comp, ← Matrix.map_map, hH₀_ext]
     exact map_germAtZero_extendHorizontalFromZero _ _ _ _ _ _

@@ -46,7 +46,8 @@ degree of `p`: the reversal is `p` read in the reciprocal coordinate. Conversely
 
 The file also records how reversal interacts with products of monic polynomials and with the
 binomials `X ^ n - C a`, which together compute the reverse of a characteristic polynomial that
-factors into such binomials, and that reflection at a sum of degree bounds is multiplicative on
+factors into such binomials, that reflection at a fixed bound commutes with finite sums
+(`Polynomial.reflect_sum`), and that reflection at a sum of degree bounds is multiplicative on
 finite products (`Polynomial.reflect_prod`) and, over a semiring without zero divisors, so is
 reversal (`Polynomial.reverse_prod_of_domain`); these compute the reflection or reversal of a
 determinant of polynomials term by term. The reverse of a scalar multiple of a product of linear
@@ -210,6 +211,12 @@ theorem reflect_pow [Semiring R] (p : R[X]) {N : ℕ} (hN : p.natDegree ≤ N) (
   | succ k ih =>
     rw [pow_succ, Nat.succ_mul, reflect_mul _ _ (natDegree_pow_le_of_le k hN) hN,
       ih, pow_succ]
+
+/-- Reflection at a fixed bound commutes with finite sums. -/
+theorem reflect_sum [Semiring R] {ι : Type*} (s : Finset ι) (f : ι → R[X]) (N : ℕ) :
+    (∑ i ∈ s, f i).reflect N = ∑ i ∈ s, (f i).reflect N := by
+  ext k
+  simp only [coeff_reflect, finsetSum_coeff]
 
 /-- Reflection of a finite product, at the sum of degree bounds for its factors, is the product
 of the reflections of the factors at their bounds. -/

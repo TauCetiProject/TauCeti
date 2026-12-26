@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.Algebra.Lie.TraceForm
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
+public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.Algebra.Lie.Dual
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.Algebra.Lie.Solvable.Basic
@@ -51,6 +52,8 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
   invariant form gives `B(xᵏ u, v) = (-1)ᵏ B(u, xᵏ v)`.
 * `LinearMap.BilinForm.lieInvariant.isSkewAdjoint_toEnd`: every element of the Lie algebra acts by
   a skew-adjoint endomorphism for an invariant form.
+* `LinearMap.BilinForm.lieInvariant.apply_nilpotentExp_toEnd_apply_nilpotentExp_toEnd`: the
+  exponential of an element acting nilpotently preserves an invariant form.
 * `LinearMap.BilinForm.center_le_orthogonal_derivedSeries_one`: for any invariant form over a
   commutative ring, the centre is contained in the orthogonal complement of the derived ideal.
 * `LinearMap.BilinForm.orthogonal_derivedSeries_one_eq_center`: for a right-separating invariant
@@ -108,6 +111,14 @@ variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
 `LinearMap.IsSkewAdjoint.apply_eq_zero_of_mem_genEigenspace` applies to its eigenspaces. -/
 theorem lieInvariant.isSkewAdjoint_toEnd (hB : B.lieInvariant L) (x : L) :
     B.IsSkewAdjoint (toEnd R L M x) := fun u v ↦ by simpa using hB x u v
+
+/-- **Exponentials preserve invariant forms**: `B(exp(x) u, exp(x) v) = B(u, v)` for an invariant
+bilinear form `B` on a Lie module and an element `x` acting nilpotently. For the adjoint module this
+says that the inner automorphism `exp(ad x)` preserves `B`. -/
+theorem lieInvariant.apply_nilpotentExp_toEnd_apply_nilpotentExp_toEnd [Module ℚ M]
+    (hB : B.lieInvariant L) {x : L} (hx : IsNilpotent (toEnd R L M x)) (u v : M) :
+    B (IsNilpotent.exp (toEnd R L M x) u) (IsNilpotent.exp (toEnd R L M x) v) = B u v :=
+  (hB.isSkewAdjoint_toEnd x).apply_nilpotentExp_apply_nilpotentExp hx u v
 
 /-- **Moving a power across an invariant form.** For an invariant bilinear form `B` on a Lie
 module, `B(xᵏ u, v) = (-1)ᵏ B(u, xᵏ v)`. -/

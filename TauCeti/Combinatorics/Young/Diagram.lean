@@ -33,7 +33,8 @@ lengths are the lengths of the rows `i < μ.colLen 0` (`YoungDiagram.coe_rowLens
 counts over them are sums and counts over rows (`YoungDiagram.sum_map_coe_rowLens`,
 `YoungDiagram.card_filter_coe_rowLens`).  Since
 the rows exhaust the cells, the row lengths also determine the diagram
-(`YoungDiagram.rowLen_injective`).  Cutting the same count column by column,
+(`YoungDiagram.rowLen_injective`).  Read from the bottom row up, they weakly increase
+(`YoungDiagram.monotone_rowLen_rev`).  Cutting the same count column by column,
 `YoungDiagram.card_filter_fst_lt_filter_snd_eq` counts the cells of the first `k` rows
 lying in a fixed column; summing that count over the columns gives the counting core
 `YoungDiagram.card_filter_le_sum_take_rowLens`, which bounds the elements of row less than `k` in
@@ -106,6 +107,11 @@ theorem rowLen_pos_iff {μ : YoungDiagram} {i : ℕ} : 0 < μ.rowLen i ↔ i < �
 below the end of the first column. -/
 theorem rowLen_eq_zero_iff {μ : YoungDiagram} {i : ℕ} : μ.rowLen i = 0 ↔ μ.colLen 0 ≤ i := by
   rw [← Nat.not_lt, ← rowLen_pos_iff, Nat.not_lt, Nat.le_zero]
+
+/-- The lengths of the first `m` rows, read from the last of them to the first, weakly increase. -/
+theorem monotone_rowLen_rev (μ : YoungDiagram) (m : ℕ) :
+    Monotone fun i : Fin m ↦ μ.rowLen i.rev :=
+  fun _ _ hij ↦ μ.rowLen_anti _ _ (Fin.rev_le_rev.2 hij)
 
 /-- The row of a cell is one of the rows of the diagram. -/
 theorem lt_colLen_zero_of_mem {μ : YoungDiagram} {i j : ℕ} (h : (i, j) ∈ μ) :

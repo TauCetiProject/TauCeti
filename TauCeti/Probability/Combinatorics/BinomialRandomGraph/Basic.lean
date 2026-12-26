@@ -43,10 +43,13 @@ disjoint prescribed set are not.
   `setBer(Sym2.diagSetᶜ, p)`;
 * `SimpleGraph.iIndepFun_mem_edgeSet_binomialRandom` — the edge indicators are independent;
 * `SimpleGraph.binomialRandom_setOf_subset_and_disjoint_edgeSet` — the finite pattern law
-  `p ^ #A * (1 - p) ^ #B`;
+  `p ^ #A * (1 - p) ^ #B`, and `SimpleGraph.binomialRandom_setOf_edgeSet_inter_eq` — the
+  edges within a finite set `S` of pairs are those of `A ⊆ S` with probability
+  `p ^ #A * (1 - p) ^ (#S - #A)`;
 * `SimpleGraph.binomialRandom_Ici` — `G(V, p)` contains a graph with finitely many edges `e(H)`
   with probability `p ^ e(H)`;
-* `SimpleGraph.binomialRandom_map_comap` — restriction along an injection, and
+* `SimpleGraph.binomialRandom_map_comap` — restriction along an injection, with
+  `SimpleGraph.integral_comp_comap_binomialRandom` for expectations, and
   `SimpleGraph.binomialRandom_map_restrictFin` — the initial windows of `G(ℕ, p)`;
 * `SimpleGraph.binomialRandom_setOf_comap_eq` — the probability of a prescribed induced graph;
 * `SimpleGraph.iIndepFun_comap_binomialRandom` and `SimpleGraph.indepFun_comap_binomialRandom` —
@@ -199,6 +202,24 @@ theorem binomialRandom_Ici_ne_zero (hp : p ≠ 0) {H : SimpleGraph V} (hH : H.ed
   rw [binomialRandom_Ici p hH]
   exact pow_ne_zero _ (by simpa [← NNReal.coe_eq_zero] using hp)
 
+/-- **Finite edge windows.** For a finite set `S` of non-diagonal pairs and a subset `A` of `S`,
+the pairs of `S` that are edges of `G(V, p)` are exactly those of `A` with probability
+`p ^ #A * (1 - p) ^ (#S - #A)`. -/
+theorem binomialRandom_setOf_edgeSet_inter_eq {S A : Finset (Sym2 V)}
+    (hS : (S : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ) (hAS : A ⊆ S) :
+    G(V, p) {G | G.edgeSet ∩ S = A} =
+      (toNNReal p : ℝ≥0∞) ^ #A * (toNNReal (σ p) : ℝ≥0∞) ^ (#S - #A) :=
+  (binomialRandom_preimage_edgeSet p {s | s ∩ (S : Set (Sym2 V)) = A}).trans
+    (setBernoulli_setOf_inter_eq p hS hAS)
+
+/-- **Finite edge windows.** For a finite set `S` of non-diagonal pairs and a subset `A` of `S`,
+the pairs of `S` that are edges of `G(V, p)` are exactly those of `A` with probability
+`p ^ #A * (1 - p) ^ (#S - #A)`. -/
+theorem binomialRandom_real_setOf_edgeSet_inter_eq {S A : Finset (Sym2 V)}
+    (hS : (S : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ) (hAS : A ⊆ S) :
+    G(V, p).real {G | G.edgeSet ∩ S = A} = (p : ℝ) ^ #A * (1 - p : ℝ) ^ (#S - #A) := by
+  simp [measureReal_def, binomialRandom_setOf_edgeSet_inter_eq p hS hAS]
+
 /-- Two distinct vertices of `G(V, p)` are adjacent with probability `p`. -/
 @[simp]
 theorem binomialRandom_setOf_adj {u v : V} (huv : u ≠ v) :
@@ -275,6 +296,15 @@ theorem binomialRandom_map_comap [Countable W] (f : V ↪ W) :
     ← Measure.map_map measurable_fromEdgeSet_setOf (by fun_prop),
     map_infinitePi_infinitePi_of_inj (Sym2.map.injective f.injective)]
   simp only [Sym2.isDiag_map f.injective]
+
+/-- **Restriction of expectations.** Restricting `G(W, p)` along an injection `f : V ↪ W` from a
+finite type gives `G(V, p)`, so the expectation of a function of the restricted graph is its
+expectation under `G(V, p)`. -/
+theorem integral_comp_comap_binomialRandom [Finite V] [Countable W] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (f : V ↪ W) (g : SimpleGraph V → E) :
+    ∫ G, g (G.comap f) ∂G(W, p) = ∫ G, g G ∂G(V, p) := by
+  conv_rhs => rw [← binomialRandom_map_comap p f]
+  rw [integral_map (measurable_comap _).aemeasurable .of_discrete]
 
 /-- **Windows.** The window of `G(ℕ, p)` spanned by the first `n` labels is `G(Fin n, p)`. -/
 @[simp]

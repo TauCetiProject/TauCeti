@@ -207,8 +207,7 @@ theorem comp_cellMap_comp_corner (hg : FollowsRule g) (i : Fin 3) :
   ext j
   rw [ruleMatrix_mulVec_apply, Fin.sum_univ_three]
   fin_cases i <;> fin_cases j <;>
-    simp [-corner_zero, -corner_one, -corner_two, cellMap_apply,
-      midpoint_comm (corner 1) (corner 0), midpoint_comm (corner 0) (corner 2),
+    simp [cellMap_apply, midpoint_comm (corner 1) (corner 0), midpoint_comm (corner 0) (corner 2),
       midpoint_comm (corner 2) (corner 1), h0, h1, h2] <;>
     ring
 

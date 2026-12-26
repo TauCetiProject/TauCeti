@@ -54,8 +54,10 @@ of finite rank whose logarithmic height is a seminorm of its logarithms.
   covering numbers of a subset of a closed ball.
 * `TauCeti.exists_finset_isCover_of_subset_closedBall`: a subset of a closed ball of radius `r`
   has an `ε`-net consisting of at most `(1 + 2 r / ε) ^ n` of its points.
-* `TauCeti.exists_finset_subset_closedBall_forall_dist_le`: the same for a closed ball with real
-  radii, stated with distances.
+* `TauCeti.exists_finset_subset_forall_dist_le_of_subset_closedBall`: the same with real radii,
+  stated with distances; `TauCeti.exists_finset_subset_closedBall_forall_dist_le` and
+  `TauCeti.exists_finset_subset_sphere_forall_dist_le` are its cases of a closed ball and of a
+  sphere.
 * `TauCeti.exists_finset_isCover_sphere`: the unit sphere has an `η`-net consisting of at most
   `(1 + 2 / η) ^ n` of its points.
 * `Finset.card_le_mul_card_filter_norm_le_of_subset_closedBall`: the pigeonhole principle for
@@ -301,25 +303,43 @@ theorem exists_finset_isCover_of_subset_closedBall (hε : ε ≠ 0) (hA : A ⊆ 
   obtain ⟨N, hNA, hN, hsep, -⟩ := exists_finset_isCover_isSeparated_card_eq_packingNumber hA_top
   exact ⟨N, hNA, hN, card_le_of_isSeparated_of_subset_closedBall hε hsep (hNA.trans hA)⟩
 
-/-- For real radii `R ≥ 0` and `δ > 0`, the closed ball of radius `R` about `y` in a
-finite-dimensional real seminormed space contains at most `(1 + 2 R / δ) ^ dim E` points such that
-every point of the ball lies within distance `δ` of one of them. This is
-`TauCeti.exists_finset_isCover_of_subset_closedBall` for the ball itself, with real radii and
-distances. -/
-theorem exists_finset_subset_closedBall_forall_dist_le {y : E} {R δ : ℝ} (hR : 0 ≤ R)
-    (hδ : 0 < δ) :
-    ∃ N : Finset E, (N : Set E) ⊆ closedBall y R ∧
+/-- For real radii `R ≥ 0` and `δ > 0`, a subset `A` of the closed ball of radius `R` about `y` in
+a finite-dimensional real seminormed space contains at most `(1 + 2 R / δ) ^ dim E` points such that
+every point of `A` lies within distance `δ` of one of them. This is
+`TauCeti.exists_finset_isCover_of_subset_closedBall` with real radii and distances. -/
+theorem exists_finset_subset_forall_dist_le_of_subset_closedBall {y : E} {R δ : ℝ}
+    (hA : A ⊆ closedBall y R) (hR : 0 ≤ R) (hδ : 0 < δ) :
+    ∃ N : Finset E, (N : Set E) ⊆ A ∧
       (N.card : ℝ) ≤ (1 + 2 * R / δ) ^ finrank ℝ E ∧
-      ∀ z ∈ closedBall y R, ∃ w ∈ N, dist z w ≤ δ := by
+      ∀ z ∈ A, ∃ w ∈ N, dist z w ≤ δ := by
   obtain ⟨N, hNsub, hNcov, hNcard⟩ := exists_finset_isCover_of_subset_closedBall
-    (A := closedBall y R) (x := y) (r := R.toNNReal) (ε := δ.toNNReal)
-    (Real.toNNReal_pos.2 hδ).ne' (closedBall_subset_closedBall (Real.le_coe_toNNReal R))
+    (A := A) (x := y) (r := R.toNNReal) (ε := δ.toNNReal) (Real.toNNReal_pos.2 hδ).ne'
+    (hA.trans (closedBall_subset_closedBall (Real.le_coe_toNNReal R)))
   rw [Real.coe_toNNReal _ hR, Real.coe_toNNReal _ hδ.le] at hNcard
   refine ⟨N, hNsub, hNcard, fun z hz => ?_⟩
   obtain ⟨w, hw, hzw⟩ := hNcov hz
   refine ⟨w, hw, (ENNReal.ofReal_le_ofReal_iff hδ.le).1 ?_⟩
   rw [← edist_dist]
   exact hzw
+
+/-- For real radii `R ≥ 0` and `δ > 0`, the closed ball of radius `R` about `y` in a
+finite-dimensional real seminormed space contains at most `(1 + 2 R / δ) ^ dim E` points such that
+every point of the ball lies within distance `δ` of one of them. -/
+theorem exists_finset_subset_closedBall_forall_dist_le {y : E} {R δ : ℝ} (hR : 0 ≤ R)
+    (hδ : 0 < δ) :
+    ∃ N : Finset E, (N : Set E) ⊆ closedBall y R ∧
+      (N.card : ℝ) ≤ (1 + 2 * R / δ) ^ finrank ℝ E ∧
+      ∀ z ∈ closedBall y R, ∃ w ∈ N, dist z w ≤ δ :=
+  exists_finset_subset_forall_dist_le_of_subset_closedBall subset_rfl hR hδ
+
+/-- For real radii `R ≥ 0` and `δ > 0`, the sphere of radius `R` about `y` in a finite-dimensional
+real seminormed space contains at most `(1 + 2 R / δ) ^ dim E` points such that every point of the
+sphere lies within distance `δ` of one of them. -/
+theorem exists_finset_subset_sphere_forall_dist_le {y : E} {R δ : ℝ} (hR : 0 ≤ R) (hδ : 0 < δ) :
+    ∃ N : Finset E, (N : Set E) ⊆ sphere y R ∧
+      (N.card : ℝ) ≤ (1 + 2 * R / δ) ^ finrank ℝ E ∧
+      ∀ z ∈ sphere y R, ∃ w ∈ N, dist z w ≤ δ :=
+  exists_finset_subset_forall_dist_le_of_subset_closedBall sphere_subset_closedBall hR hδ
 
 /-- The unit sphere of a finite-dimensional real seminormed space `E` has an `η`-net, for `η > 0`,
 consisting of at most `(1 + 2 / η) ^ dim E` points of the sphere. -/
