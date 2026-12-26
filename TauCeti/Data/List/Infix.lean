@@ -8,11 +8,14 @@ module
 public import Mathlib.Data.List.Infix
 public import Mathlib.Data.List.Rotate
 public import Mathlib.Logic.Equiv.Defs
+public import Mathlib.Order.Interval.Finset.Nat
 
 import Mathlib.Algebra.BigOperators.Group.List.Basic
 
 /-!
 # Prefixes of repeated lists, prefix chains, and infixes of concatenations
+
+A list has as many nonempty prefixes as entries (`List.card_image_take_Icc`).
 
 Concatenating fewer copies of a list gives a prefix of concatenating more copies, and the factor of
 length `|l|` of `m` concatenated copies of `l` starting at position `d` is the rotation of `l` by
@@ -250,6 +253,16 @@ theorem getElem_flatten_replicate {ℓ : List α} {q e r : ℕ} (hr : r < ℓ.le
     replicate_succ, flatten_cons]
   rw [getElem_append_right (by simp), getElem_append_left (by simp [hr])]
   simp
+
+/-- A list has as many nonempty prefixes as entries. -/
+@[simp]
+theorem card_image_take_Icc [DecidableEq α] (l : List α) :
+    ((Finset.Icc 1 l.length).image l.take).card = l.length := by
+  rw [Finset.card_image_of_injOn, Nat.card_Icc, Nat.add_sub_cancel]
+  intro a ha b hb hab
+  have := congrArg length hab
+  simp only [Finset.coe_Icc, Set.mem_Icc, length_take] at ha hb this
+  omega
 
 end List
 

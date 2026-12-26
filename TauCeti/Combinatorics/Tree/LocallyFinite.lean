@@ -401,6 +401,16 @@ theorem IsVertex.of_prefix {u v : List ℕ} (huv : u <+: v) (hv : T.IsVertex v) 
   obtain ⟨w, rfl⟩ := huv
   exact hv.of_append
 
+/-- The nonempty prefixes of a vertex, which represent the edges of the path joining it to the
+root, are non-root vertices. -/
+theorem IsVertex.coe_image_take_subset {u : List ℕ} (hu : T.IsVertex u) :
+    ((Finset.Icc 1 u.length).image u.take : Set (List ℕ)) ⊆ {v | T.IsVertex v ∧ v ≠ []} := by
+  intro v hv
+  obtain ⟨k, hk, rfl⟩ := Finset.mem_image.1 hv
+  obtain ⟨hk1, hk2⟩ := Finset.mem_Icc.1 hk
+  exact ⟨IsVertex.of_prefix (List.take_prefix k u) hu,
+    List.length_pos_iff.1 (by simp [hk2]; omega)⟩
+
 /-- The parent `u.dropLast` of a vertex `u` is a vertex; for the root, `[].dropLast = []`. -/
 theorem IsVertex.dropLast {u : List ℕ} (hu : T.IsVertex u) : T.IsVertex u.dropLast :=
   hu.of_prefix (List.dropLast_prefix u)

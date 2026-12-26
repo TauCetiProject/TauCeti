@@ -186,7 +186,7 @@ private theorem measurable_pi_mem_and_lt (u : Set ι) (p : I) :
 
 /-- The set of indices `i ∈ u` whose coordinate lies below `p` depends measurably on the family of
 coordinates. -/
-private theorem measurable_setOf_mem_and_lt (u : Set ι) (p : I) :
+theorem measurable_setOf_mem_and_lt (u : Set ι) (p : I) :
     Measurable fun U : ι → I => {i | i ∈ u ∧ U i < p} :=
   MeasurableEquiv.setOfPred.measurable.comp (measurable_pi_mem_and_lt u p)
 
