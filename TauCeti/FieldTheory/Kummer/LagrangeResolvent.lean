@@ -7,10 +7,10 @@ module
 
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.BigOperators.Finset.Periodic
+import TauCeti.FieldTheory.Galois.Cyclic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
@@ -131,10 +131,8 @@ theorem lagrangeResolvent_pow_mem_range_and_mul_mem_range (hgen : ∀ τ, τ ∈
       σ.lagrangeResolvent n η y * σ.lagrangeResolvent n η⁻¹ y ∈ (algebraMap F E).range := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  have fixed (x : E) (hx : σ x = x) : x ∈ (algebraMap F E).range := by
-    have hx' := (mem_fixedField_zpowers_iff σ x).mpr hx
-    rw [(Subgroup.eq_top_iff' _).mpr hgen, InfiniteGalois.fixedField_bot, mem_bot] at hx'
-    exact hx'
+  have fixed (x : E) (hx : σ x = x) : x ∈ (algebraMap F E).range :=
+    (σ.apply_eq_self_iff_mem_range_algebraMap ((Subgroup.eq_top_iff' _).2 hgen) x).1 hx
   have h := lagrangeResolvent_apply_mul hσ hη y
   refine ⟨fixed _ ?_, fixed _ ?_⟩
   · simpa only [mul_pow, ← map_pow, hη, map_one, one_mul] using congrArg (· ^ n) h

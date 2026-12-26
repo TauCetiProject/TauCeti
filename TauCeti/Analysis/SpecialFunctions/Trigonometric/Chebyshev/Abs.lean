@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ValleePoussin
 import TauCeti.Analysis.SpecialFunctions.Integrals.AbsSin.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.BoundedVariation
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Convergence
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Abs
+import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
 # The Chebyshev series of `|x|` and the order `1/n` of its polynomial approximation
@@ -27,6 +30,10 @@ At `0` the de la Vallée Poussin mean averages the values `f_k(0)`, `n ≤ k < 2
 near-best estimate `|f - τ(f)| ≤ 4 Eₙ(f)` gives Rivlin's lower bound
 `Eₙ(|x|) ≥ 1/(2π(2n - 1))`. Together with the projections, `1/(4π) ≤ n Eₙ(|x|) ≤ 2/π` for
 `n ≥ 1`: the best polynomial error of `|x|` is of exact order `1/n`.
+
+The derivative of `|x|` is almost everywhere the sign function, of variation `2` on `[-1, 1]`, so
+the bounds for functions whose first derivative has bounded variation apply to `|x|`. They are
+given as an example.
 
 ## Main results
 
@@ -247,5 +254,31 @@ theorem mul_bestApproxError_abs_le_two_div_pi (n : ℕ) :
     _ ≤ 2 / π := by
       rw [mul_div_assoc', div_le_div_iff₀ (by positivity) pi_pos]
       nlinarith [pi_pos]
+
+/-- The bounds for functions whose first derivative has bounded variation, applied to `|x|`, where
+`ν = 1` and `V = 2`. For `n ≥ 2` they are `|a_n| ≤ 4/(π n (n - 1))`, and on `[-1, 1]` the errors of
+the projection and of the interpolant are at most `4/(π (n - 1))` and `8/(π (n - 1))`. -/
+example {n : ℕ} (hn : 1 < n) {x : ℝ} (hx : x ∈ Set.Icc (-1) 1) :
+    |chebyshevCoeff (fun x : ℝ ↦ |x|) n| ≤ 2 * 2 / (π * n.descFactorial 2) ∧
+      |(|x|) - chebyshevProj (fun x : ℝ ↦ |x|) n x| ≤ 2 * 2 / (π * (n - 1)) ∧
+      |(|x|) - chebyshevInterp (fun x : ℝ ↦ |x|) n x| ≤ 4 * 2 / (π * (n - 1)) := by
+  have hac (j : ℕ) (hj : j < 1) : AbsolutelyContinuousOnInterval
+      (iteratedDerivWithin j (fun x : ℝ ↦ |x|) (Set.Icc (-1) 1)) (-1) 1 := by
+    simpa [Nat.lt_one_iff.1 hj] using absolutelyContinuousOnInterval_abs (-1) 1
+  have hg : ∀ᵐ x ∂MeasureTheory.volume.restrict (Set.Icc (-1) 1),
+      iteratedDerivWithin 1 (fun x : ℝ ↦ |x|) (Set.Icc (-1) 1) x = SignType.sign x := by
+    simpa only [iteratedDerivWithin_one] using derivWithin_abs_ae (-1) 1
+  have hV : BoundedVariationOn (fun x : ℝ ↦ (SignType.sign x : ℝ)) (Set.Icc (-1) 1) := by
+    simp [BoundedVariationOn]
+  have hE : HasRNP ℝ := hasRNP_rclike ℝ
+  refine ⟨?_, ?_, ?_⟩
+  · simpa using norm_chebyshevCoeff_le_of_boundedVariation hE hac hg hV hn
+  · simpa using norm_sub_chebyshevProj_le_of_boundedVariation hE hac hg hV one_ne_zero hn hx
+  · simpa using norm_sub_chebyshevInterp_le_of_boundedVariation hE hac hg hV one_ne_zero hn hx
+
+/-- At `k = 2` the coefficient bound for `|x|` reads `4/(3π) ≤ 2/π`. -/
+example : chebyshevCoeff (fun x : ℝ ↦ |x|) 2 = 4 / (3 * π) ∧ 4 / (3 * π) ≤ 2 / π :=
+  ⟨(chebyshevCoeff_abs_two_mul one_ne_zero).trans (by norm_num [mul_comm]), by
+    field_simp; norm_num⟩
 
 end TauCeti
