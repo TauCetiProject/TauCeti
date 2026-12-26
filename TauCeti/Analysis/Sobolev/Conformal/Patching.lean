@@ -22,8 +22,10 @@ with a weight `ρᵢ`, moved by a homothety `w ↦ cᵢ + aᵢ w` of the plane. 
 Riemann surface with a long neck, such as the four-punctured sphere obtained by plumbing two pairs
 of pants. If a first-order operator `D` on `U` is close to an operator `Dᵢ` of the model domain on
 every piece, and the operators `Dᵢ` have bounded right inverses, then `D` has a bounded right
-inverse, with a bound depending only on the constants of the comparison. The domain `U` and the
-homotheties may vary with a neck length without changing the bound, as gluing needs.
+inverse. For fixed target spaces, exponent and index set of the pieces, its bound depends only on
+the constants of the comparison and on the bounds of the coefficients and of the right inverses of
+the `Dᵢ`. The domain `U` and the homotheties may vary with a neck length without changing the bound,
+as gluing needs.
 
 **Patches.** The structure `TauCeti.ConformalSobolev.IsPatch` collects what is asked of a piece
 `(U₁, ρ₁)`, moved to `U` by `w ↦ c + a w`, together with a cutoff `β` supported over it and a set
@@ -58,7 +60,8 @@ do not apply here, since no piece of a plumbed sphere is a cylinder.
 
 * `TauCeti.ConformalSobolev.exists_pos_forall_exists_rightInverse_jetOperator_of_isPatch`: right
   inverses of operators on finitely many patches give a right inverse on the patched domain, with a
-  bound that depends only on the constants.
+  bound that, for fixed target spaces, exponent and index set, depends only on the constants of the
+  patches and on the bounds of the coefficients and of the given right inverses.
 
 ## References
 
@@ -85,9 +88,9 @@ variable {U U₁ : Set (ℝ × ℝ)} {ρ ρ₁ : ℝ × ℝ → ℝ} {a : ℝ} {
 /-! ### Patches -/
 
 /-- The **ratio of scales** `κ(z) = a⁻¹ √ρ₁((z - c) / a) / √ρ(z)` of the homothety `w ↦ c + a w`
-from a domain with the weight `ρ₁` to one with the weight `ρ`: the homothety carries the derivative
-of a map in the orthonormal frame of `ρ₁` at `(z - c) / a` to `κ(z)` times the derivative of the
-transported map in the orthonormal frame of `ρ` at `z`. -/
+from a domain with the weight `ρ₁` to one with the weight `ρ`: the derivative of the transported map
+`z ↦ ξ((z - c) / a)` in the orthonormal frame of `ρ` at `z` is `κ(z)` times the derivative of `ξ` in
+the orthonormal frame of `ρ₁` at `(z - c) / a`. -/
 def patchRatio (ρ ρ₁ : ℝ × ℝ → ℝ) (a : ℝ) (c z : ℝ × ℝ) : ℝ :=
   a⁻¹ * √(ρ₁ (a⁻¹ • (z - c))) / √(ρ z)
 
@@ -126,8 +129,9 @@ structure IsPatch (U : Set (ℝ × ℝ)) (ρ : ℝ × ℝ → ℝ) (U₁ : Set (
 
 namespace IsPatch
 
-/-- The square of the ratio of scales is the ratio of the transported weight to the weight. -/
-private theorem sq_patchRatio (hρ : IsWeight U ρ) (hρ₁ : IsWeight U₁ ρ₁)
+/-- On the support of the cutoff, the square of the ratio of scales is the ratio of the transported
+weight to the weight. -/
+theorem sq_patchRatio (hρ : IsWeight U ρ) (hρ₁ : IsWeight U₁ ρ₁)
     (h : IsPatch U ρ U₁ ρ₁ a c β A C δ) {z : ℝ × ℝ} (hz : z ∈ U) (hzβ : z ∈ tsupport β) :
     patchRatio ρ ρ₁ a c z ^ 2 = (a ^ 2)⁻¹ * ρ₁ (a⁻¹ • (z - c)) / ρ z := by
   rw [patchRatio_def, div_pow, mul_pow, Real.sq_sqrt (hρ₁.pos _ (h.mem z hz hzβ)).le,
@@ -141,8 +145,8 @@ theorem abs_patchRatio_le (hρ : IsWeight U ρ) (hρ₁ : IsWeight U₁ ρ₁) (
   rw [sq_patchRatio hρ hρ₁ h hz hzβ, div_le_iff₀ (hρ.pos z hz)]
   exact (h.le_weight z hz hzβ).trans (mul_le_mul_of_nonneg_right (by nlinarith) (hρ.pos z hz).le)
 
-/-- The ratio of scales does not vanish. -/
-private theorem patchRatio_ne_zero (hρ : IsWeight U ρ) (hρ₁ : IsWeight U₁ ρ₁)
+/-- The ratio of scales does not vanish on the support of the cutoff. -/
+theorem patchRatio_ne_zero (hρ : IsWeight U ρ) (hρ₁ : IsWeight U₁ ρ₁)
     (h : IsPatch U ρ U₁ ρ₁ a c β A C δ) {z : ℝ × ℝ} (hz : z ∈ U) (hzβ : z ∈ tsupport β) :
     patchRatio ρ ρ₁ a c z ≠ 0 := by
   rw [patchRatio_def]
@@ -151,7 +155,7 @@ private theorem patchRatio_ne_zero (hρ : IsWeight U ρ) (hρ₁ : IsWeight U₁
 
 /-- The inverse of the ratio of scales is at most `C` in absolute value on the support of the
 cutoff. -/
-private theorem abs_inv_patchRatio_le (hρ : IsWeight U ρ) (hρ₁ : IsWeight U₁ ρ₁) (hC : 1 ≤ C)
+theorem abs_inv_patchRatio_le (hρ : IsWeight U ρ) (hρ₁ : IsWeight U₁ ρ₁) (hC : 1 ≤ C)
     (h : IsPatch U ρ U₁ ρ₁ a c β A C δ) {z : ℝ × ℝ} (hz : z ∈ U) (hzβ : z ∈ tsupport β) :
     |(patchRatio ρ ρ₁ a c z)⁻¹| ≤ C := by
   have hp : 0 < (a ^ 2)⁻¹ * ρ₁ (a⁻¹ • (z - c)) :=
@@ -686,14 +690,15 @@ private theorem ae_norm_le_of_forall_isPatch {ι : Type*} [Countable ι] (hρ : 
     rw [Function.mem_support, (h i).eq_one z hz hi]; exact one_ne_zero)
   exact (h i).norm_le_of_mem hρ (hρ₁ i) hC hδ₁ hz hzβ (h₂ i hzβ) (h₁ i hzβ)
 
-/-- **Patching right inverses.** For every comparison constant `C ≥ 1`, bound `B` of the
-coefficients and bound `K` of the right inverses there are a tolerance `δ > 0` and a constant `C'`,
-depending only on them and on the number of pieces, with the following property. Let `U` be a domain
-with a weight `ρ`, let finitely many domains `Uᵢ` with weights `ρᵢ`, moved by the homotheties `w ↦
-cᵢ + aᵢ w`, be patches of `U` for cutoffs `βᵢ` of slope at most `δ` and sets `Aᵢ` which partition
-`U` (`TauCeti.ConformalSobolev.IsPatch`), and let `M` and `Mᵢ` be coefficient fields on orthonormal
-jets over `U` and `Uᵢ`, with `‖Mᵢ‖ ≤ B`, which match over the support of `βᵢ` up to `δ`: for the
-ratio of scales `κᵢ` (`TauCeti.ConformalSobolev.patchRatio`),
+/-- **Patching right inverses.** Fix the spaces `V`, `W`, the exponent `p` and the finite index set
+of the pieces. For every comparison constant `C ≥ 1`, bound `B` of the coefficients and bound `K` of
+the right inverses there are a tolerance `δ > 0` and a constant `C'`, depending only on `C`, `B` and
+`K` and not on the domains, weights, homotheties, cutoffs or operators, with the following property.
+Let `U` be a domain with a weight `ρ`, let finitely many domains `Uᵢ` with weights `ρᵢ`, moved by
+the homotheties `w ↦ cᵢ + aᵢ w`, be patches of `U` for cutoffs `βᵢ` of slope at most `δ` and sets
+`Aᵢ` which partition `U` (`TauCeti.ConformalSobolev.IsPatch`), and let `M` and `Mᵢ` be coefficient
+fields on orthonormal jets over `U` and `Uᵢ`, with `‖Mᵢ‖ ≤ B`, which match over the support of `βᵢ`
+up to `δ`: for the ratio of scales `κᵢ` (`TauCeti.ConformalSobolev.patchRatio`),
 
 `‖M(z)(v, κᵢ v', κᵢ v'') - κᵢ Mᵢ((z - cᵢ) / aᵢ)(v, v', v'')‖ ≤ δ ‖(v, v', v'')‖`.
 

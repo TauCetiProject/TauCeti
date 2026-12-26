@@ -40,7 +40,8 @@ metric of the end chart.
   the end `q` it is at most `6 ρ`
   (`TauCeti.Floer.movingEndsWeight_plumbingMap_le_mul_cylindricalWeight`).
 * On the inserted pair of pants, at `z = ψ(w)`, the terms of `c_q` and `ψ(1)` are `|f|⁻²` times
-  the cylindrical weight of `S'` at `w`, so `ρ(w) ≤ |f|² ρ_R(z)`
+  the cylindrical weight of `S'` at `w`
+  (`TauCeti.Floer.cylindricalWeight_realChart_sub_endCenter_div`), so `ρ(w) ≤ |f|² ρ_R(z)`
   (`TauCeti.Floer.cylindricalWeight_realChart_sub_endCenter_div_le_mul_movingEndsWeight`), and on
   the part `s ≥ 0` of the end `q`, `ρ_R(z) ≤ 3 |f|⁻² ρ(w)`
   (`TauCeti.Floer.movingEndsWeight_le_mul_cylindricalWeight_realChart_sub_endCenter_div`).
@@ -134,19 +135,15 @@ theorem cylindricalWeight_le_movingEndsWeight_plumbingMap (hq : q ≠ inf) (hrq 
   · simp only [endCenter_zero, endCenter_one, sub_zero]
     linarith
 
-/-- **On the inserted pair of pants the weight of the plumbed sphere controls that of the pair of
-pants.** At `z = ψ(w)`, for the plumbing map `ψ(w) = c_q + f w` of neck length `L`, the terms of
-`c_q` and `ψ(1)` in the cylindrical weight `ρ_L` of the plumbed sphere are `|f|⁻²` times the
-cylindrical weight `ρ` of `ℂ ∖ {0, 1}` at `w`, so `ρ(w) ≤ |f|² ρ_L(z)`. -/
-theorem cylindricalWeight_realChart_sub_endCenter_div_le_mul_movingEndsWeight (q : Puncture)
-    (L : ℝ) (r : Puncture) (z : ℝ × ℝ) :
-    cylindricalWeight (realChart (fun w ↦ (w - q.endCenter) / q.plumbingFactor L) z) ≤
+/-- **The weight of the inserted pair of pants on the plumbed sphere.** For the plumbing map
+`ψ(w) = c_q + f w` of neck length `L`, the cylindrical weight of `ℂ ∖ {0, 1}` at `ψ⁻¹(z)` is `|f|²`
+times the sum of the terms of `c_q` and `ψ(1)` in the weight of the plumbed sphere at `z`. -/
+theorem cylindricalWeight_realChart_sub_endCenter_div (q : Puncture) (L : ℝ) (z : ℝ × ℝ) :
+    cylindricalWeight (realChart (fun w ↦ (w - q.endCenter) / q.plumbingFactor L) z) =
       ‖q.plumbingFactor L‖ ^ 2 *
-        movingEndsWeight ![q.endCenter, q.plumbingMap L 1, r.endCenter] z := by
-  rw [cylindricalWeight_apply, equivRealProdCLM_symm_realChart, movingEndsWeight_apply,
-    Fin.sum_univ_three]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
-    Matrix.tail_cons]
+        ((‖Complex.equivRealProdCLM.symm z - q.endCenter‖ ^ 2)⁻¹ +
+          (‖Complex.equivRealProdCLM.symm z - q.plumbingMap L 1‖ ^ 2)⁻¹) := by
+  rw [cylindricalWeight_apply, equivRealProdCLM_symm_realChart]
   set w := Complex.equivRealProdCLM.symm z
   set f := q.plumbingFactor L
   have hf : f ≠ 0 := q.plumbingFactor_ne_zero L
@@ -157,11 +154,24 @@ theorem cylindricalWeight_realChart_sub_endCenter_div_le_mul_movingEndsWeight (q
     ring
   rw [h1]
   simp only [Complex.normSq_eq_norm_sq, norm_div, div_pow, inv_div]
+  ring
+
+/-- **On the inserted pair of pants the weight of the plumbed sphere controls that of the pair of
+pants.** At `z = ψ(w)`, for the plumbing map `ψ(w) = c_q + f w` of neck length `L`, the terms of
+`c_q` and `ψ(1)` in the cylindrical weight `ρ_L` of the plumbed sphere are `|f|⁻²` times the
+cylindrical weight `ρ` of `ℂ ∖ {0, 1}` at `w`, so `ρ(w) ≤ |f|² ρ_L(z)`. -/
+theorem cylindricalWeight_realChart_sub_endCenter_div_le_mul_movingEndsWeight (q : Puncture)
+    (L : ℝ) (r : Puncture) (z : ℝ × ℝ) :
+    cylindricalWeight (realChart (fun w ↦ (w - q.endCenter) / q.plumbingFactor L) z) ≤
+      ‖q.plumbingFactor L‖ ^ 2 *
+        movingEndsWeight ![q.endCenter, q.plumbingMap L 1, r.endCenter] z := by
+  rw [cylindricalWeight_realChart_sub_endCenter_div, movingEndsWeight_apply, Fin.sum_univ_three]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+    Matrix.tail_cons]
+  set w := Complex.equivRealProdCLM.symm z
   have hr : 0 ≤ (‖w - r.endCenter‖ ^ 2)⁻¹ := by positivity
   have h₁ : 0 ≤ (1 + ‖w‖ ^ 2)⁻¹ := by positivity
-  calc ‖f‖ ^ 2 / ‖w - q.endCenter‖ ^ 2 + ‖f‖ ^ 2 / ‖w - q.plumbingMap L 1‖ ^ 2 =
-        ‖f‖ ^ 2 * ((‖w - q.endCenter‖ ^ 2)⁻¹ + (‖w - q.plumbingMap L 1‖ ^ 2)⁻¹) := by ring
-    _ ≤ _ := mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+  exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
 
 /-- **The weight of the plumbed sphere in the end chart of `q`, from below.** At every point
 `φ'_q(ζ)` of the end `q`, the conformal scale `λ = 2π |w - c_q|` of the end chart and the
@@ -182,36 +192,36 @@ theorem two_mul_pi_le_positiveEndChartScale_mul_sqrt_movingEndsWeight (q : Punct
   rw [positiveEndChartScale_apply, mul_assoc]
   nlinarith [Real.pi_pos]
 
-/-- The distances on the part `0 ≤ s ≤ L` of the input end `q` of the plumbed sphere of neck
-length `L`: the distance `d = |w - c_q| = e^{-2πs} / 2` is positive and at most `1 / 2`; the point
-`ψ(1)` is at distance `|f| = e^{-2πL} / 4 ≤ d / 2` from `c_q`, hence at distance at least `d / 2`
-from `w`; and `c_r`, at distance `1` from `c_q`, is at distance at least `1 / 2` from `w`. -/
-private theorem pos_and_le_and_le_norm_sub_plumbingMap_and_le_norm_sub_endCenter (hq : q ≠ inf)
-    (hrq : r ≠ q) (hr : r ≠ inf) {L : ℝ} {ζ : ℝ × ℝ} (h₀ : 0 ≤ ζ.1) (hL : ζ.1 ≤ L) :
-    0 < ‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ) - q.endCenter‖ ∧
-      ‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ) - q.endCenter‖ ≤ 1 / 2 ∧
-      ‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ) - q.endCenter‖ / 2 ≤
-        ‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ) - q.plumbingMap L 1‖ ∧
-      1 / 2 ≤ ‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ) - r.endCenter‖ := by
-  have hd : ‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ) - q.endCenter‖ =
-      Real.exp (-(2 * π * ζ.1)) / 2 := by
-    rw [norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter_of_ne_inf hq, endRadius_def,
-      norm_endScale hq]
-    ring
-  set w := Complex.equivRealProdCLM.symm (positiveEndChart q ζ)
-  have hd₂ : ‖w - q.endCenter‖ ≤ 1 / 2 := by
-    rw [hd]
-    have : Real.exp (-(2 * π * ζ.1)) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [Real.pi_pos])
+/-- At a point of height `s ≤ L` on the input end `q` of the plumbed sphere of neck length `L`, the
+point `ψ(1)` is at least half as far as `c_q`: it is at distance `|f| = e^{-2πL} / 4` from `c_q`,
+at most half the distance `e^{-2πs} / 2` of the point from `c_q`. -/
+private theorem norm_sub_endCenter_div_two_le_norm_sub_plumbingMap (hq : q ≠ inf) {L : ℝ}
+    {z : ℝ × ℝ} (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter)
+    (h : (positiveEndCoord q z).1 ≤ L) :
+    ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ / 2 ≤
+      ‖Complex.equivRealProdCLM.symm z - q.plumbingMap L 1‖ := by
+  have hf : ‖q.plumbingFactor L‖ ≤ ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ / 2 := by
+    have hL := q.endRadius_le_endRadius_iff.2 h
+    rw [endRadius_of_ne_inf hq] at hL
+    rw [norm_plumbingFactor_of_ne_inf hq, norm_equivRealProdCLM_symm_sub_endCenter_of_ne_inf hq hz]
     linarith
-  have hf : ‖q.plumbingFactor L‖ ≤ ‖w - q.endCenter‖ / 2 := by
-    rw [norm_plumbingFactor_of_ne_inf hq, hd]
-    have : Real.exp (-(2 * π * L)) ≤ Real.exp (-(2 * π * ζ.1)) :=
-      Real.exp_le_exp.2 (by nlinarith [Real.pi_pos])
-    linarith
-  refine ⟨by rw [hd]; positivity, hd₂, ?_, by linarith [one_sub_norm_sub_endCenter_le hq hr hrq w]⟩
-  have h := norm_sub_norm_le (w - q.endCenter) (q.plumbingMap L 1 - q.endCenter)
+  have h := norm_sub_norm_le (Complex.equivRealProdCLM.symm z - q.endCenter)
+    (q.plumbingMap L 1 - q.endCenter)
   rw [sub_sub_sub_cancel_right, plumbingMap_one_sub_endCenter] at h
   linarith
+
+/-- A point of nonnegative height on the input end `q` is at distance at most `1 / 2` from `c_q`,
+hence at distance at least `1 / 2` from the center `c_r` of the other input, at distance `1` from
+`c_q`. -/
+private theorem norm_sub_endCenter_le_half_and_half_le (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ inf)
+    {z : ℝ × ℝ} (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter)
+    (h : 0 ≤ (positiveEndCoord q z).1) :
+    ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ ≤ 1 / 2 ∧
+      1 / 2 ≤ ‖Complex.equivRealProdCLM.symm z - r.endCenter‖ := by
+  have hd := (norm_equivRealProdCLM_symm_sub_endCenter_of_ne_inf hq hz).trans_le
+    (endRadius_le_half hq h)
+  have h₁ := one_sub_norm_sub_endCenter_le hq hr hrq (Complex.equivRealProdCLM.symm z)
+  exact ⟨hd, by linarith⟩
 
 /-- **The weight of the plumbed sphere in the end chart of `q`, from above.** On the part
 `0 ≤ s ≤ L` of the input end `q`, the cylindrical weight `ρ_L` of the plumbed sphere of neck length
@@ -223,8 +233,12 @@ theorem movingEndsWeight_positiveEndChart_mul_sq_positiveEndChartScale_le (hq : 
     (hrq : r ≠ q) (hr : r ≠ inf) {L : ℝ} {ζ : ℝ × ℝ} (h₀ : 0 ≤ ζ.1) (hL : ζ.1 ≤ L) :
     movingEndsWeight ![q.endCenter, q.plumbingMap L 1, r.endCenter] (positiveEndChart q ζ) *
       positiveEndChartScale q ζ ^ 2 ≤ 25 * π ^ 2 := by
-  obtain ⟨hd₀, hd₂, hψ, hr'⟩ :=
-    pos_and_le_and_le_norm_sub_plumbingMap_and_le_norm_sub_endCenter hq hrq hr h₀ hL
+  have hz := equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ
+  have hd₀ := norm_pos_iff.2 (sub_ne_zero.2 hz)
+  have hψ := norm_sub_endCenter_div_two_le_norm_sub_plumbingMap (L := L) hq hz
+    (by rwa [fst_positiveEndCoord_positiveEndChart])
+  obtain ⟨hd₂, hr'⟩ := norm_sub_endCenter_le_half_and_half_le hq hrq hr hz
+    (by rwa [fst_positiveEndCoord_positiveEndChart])
   rw [movingEndsWeight_apply, Fin.sum_univ_three, positiveEndChartScale_apply]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
     Matrix.tail_cons]
@@ -250,18 +264,6 @@ theorem movingEndsWeight_positiveEndChart_mul_sq_positiveEndChartScale_le (hq : 
         mul_le_mul_of_nonneg_left (by linarith) (by positivity)
     _ = 25 * π ^ 2 := by ring
 
-/-- The distance of a point from the center of an input end `q`, in terms of its height `s` on that
-end: `e^{-2πs} / 2`. -/
-private theorem norm_equivRealProdCLM_symm_sub_endCenter_eq (hq : q ≠ inf) {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) :
-    ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ =
-      Real.exp (-(2 * π * (positiveEndCoord q z).1)) / 2 := by
-  have h := norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter_of_ne_inf hq
-    (endBandCoord q z)
-  rw [positiveEndChart_endBandCoord q hz, endBandCoord_apply, endRadius_def, norm_endScale hq] at h
-  rw [h]
-  ring
-
 /-- **On the receiving pair of pants the weight of the plumbed sphere is comparable to that of the
 pair of pants.** At a point of `ℂ ∖ {0, 1}` whose height on the input end `q` is at most the neck
 length `L`, the cylindrical weight `ρ_L` of the plumbed sphere is at most `6` times that of
@@ -274,7 +276,7 @@ theorem movingEndsWeight_plumbingMap_le_mul_cylindricalWeight (hq : q ≠ inf) (
       6 * cylindricalWeight z := by
   obtain ⟨h₀, h₁⟩ := mem_thricePuncturedSphereReal_iff.1 hz
   have hzq := ne_endCenter ⟨h₀, h₁⟩ q
-  have hd := norm_equivRealProdCLM_symm_sub_endCenter_eq hq hzq
+  have hψ' := norm_sub_endCenter_div_two_le_norm_sub_plumbingMap hq hzq h
   rw [cylindricalWeight_apply, movingEndsWeight_apply, Fin.sum_univ_three,
     Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
@@ -283,16 +285,7 @@ theorem movingEndsWeight_plumbingMap_le_mul_cylindricalWeight (hq : q ≠ inf) (
   have _ : 0 < ‖w‖ := norm_pos_iff.2 h₀
   have _ : 0 < ‖w - 1‖ := norm_pos_iff.2 (sub_ne_zero.2 h₁)
   have hwq : 0 < ‖w - q.endCenter‖ := norm_pos_iff.2 (sub_ne_zero.2 hzq)
-  -- The point `ψ(1)`, at distance `e^{-2πL} / 4` from `c_q`, is at least half as far from the point
-  -- as `c_q` is.
   have hψ : (‖w - q.plumbingMap L 1‖ ^ 2)⁻¹ ≤ 4 * (‖w - q.endCenter‖ ^ 2)⁻¹ := by
-    have hf : ‖q.plumbingFactor L‖ ≤ ‖w - q.endCenter‖ / 2 := by
-      rw [norm_plumbingFactor_of_ne_inf hq, hd]
-      have := Real.exp_le_exp.2 (by nlinarith [Real.pi_pos] :
-        -(2 * π * L) ≤ -(2 * π * (positiveEndCoord q z).1))
-      linarith
-    have h := norm_sub_norm_le (w - q.endCenter) (q.plumbingMap L 1 - q.endCenter)
-    rw [sub_sub_sub_cancel_right, plumbingMap_one_sub_endCenter] at h
     rw [← inv_inv (4 : ℝ), ← mul_inv]
     exact inv_anti₀ (by positivity) (by nlinarith)
   have h₂ : (1 + ‖w‖ ^ 2)⁻¹ ≤ (‖w‖ ^ 2)⁻¹ := inv_anti₀ (by positivity) (by linarith)
@@ -313,34 +306,15 @@ theorem movingEndsWeight_le_mul_cylindricalWeight_realChart_sub_endCenter_div (h
     movingEndsWeight ![q.endCenter, q.plumbingMap L 1, r.endCenter] z ≤
       3 * ((‖q.plumbingFactor L‖ ^ 2)⁻¹ *
         cylindricalWeight (realChart (fun w ↦ (w - q.endCenter) / q.plumbingFactor L) z)) := by
-  have hd := norm_equivRealProdCLM_symm_sub_endCenter_eq hq hz
-  rw [cylindricalWeight_apply, equivRealProdCLM_symm_realChart, movingEndsWeight_apply,
+  obtain ⟨hd₂, hr'⟩ := norm_sub_endCenter_le_half_and_half_le hq hrq hr hz h
+  rw [cylindricalWeight_realChart_sub_endCenter_div, inv_mul_cancel_left₀
+    (pow_ne_zero 2 (norm_ne_zero_iff.2 (q.plumbingFactor_ne_zero L))), movingEndsWeight_apply,
     Fin.sum_univ_three]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
     Matrix.tail_cons]
   set w := Complex.equivRealProdCLM.symm z
-  set f := q.plumbingFactor L
-  have hf : f ≠ 0 := q.plumbingFactor_ne_zero L
-  -- The terms of `c_q` and `ψ(1)` are the two terms of the cylindrical weight at `ψ⁻¹(z)`.
-  have h1 : (w - q.endCenter) / f - 1 = (w - q.plumbingMap L 1) / f := by
-    rw [plumbingMap_apply, mul_one]
-    field_simp
-    ring
-  have hf' : (‖f‖ ^ 2)⁻¹ * ‖f‖ ^ 2 = 1 := inv_mul_cancel₀ (by positivity)
-  have hcyl : (‖f‖ ^ 2)⁻¹ * ((Complex.normSq ((w - q.endCenter) / f))⁻¹ +
-      (Complex.normSq ((w - q.endCenter) / f - 1))⁻¹) =
-        (‖w - q.endCenter‖ ^ 2)⁻¹ + (‖w - q.plumbingMap L 1‖ ^ 2)⁻¹ := by
-    rw [h1]
-    simp only [Complex.normSq_eq_norm_sq, norm_div, div_pow, inv_div]
-    linear_combination ((‖w - q.endCenter‖ ^ 2)⁻¹ + (‖w - q.plumbingMap L 1‖ ^ 2)⁻¹) * hf'
-  rw [hcyl]
-  -- The two other terms are bounded, while the term of `c_q` is at least `4`.
+  -- The terms of `c_r` and `1` are bounded, while the term of `c_q` is at least `4`.
   have hwq : 0 < ‖w - q.endCenter‖ := norm_pos_iff.2 (sub_ne_zero.2 hz)
-  have hd₂ : ‖w - q.endCenter‖ ≤ 1 / 2 := by
-    rw [hd]
-    linarith [Real.exp_le_one_iff.2 (by nlinarith [Real.pi_pos] :
-      -(2 * π * (positiveEndCoord q z).1) ≤ 0)]
-  have hr' : 1 / 2 ≤ ‖w - r.endCenter‖ := by linarith [one_sub_norm_sub_endCenter_le hq hr hrq w]
   have h₁ : 4 ≤ (‖w - q.endCenter‖ ^ 2)⁻¹ := by
     rw [← inv_inv (4 : ℝ)]
     exact inv_anti₀ (by positivity) (by nlinarith)
@@ -365,8 +339,7 @@ private theorem norm_inv_sqrt_smul_fderiv_preglueComposition_apply_le_of_lt (hq 
     ‖(√(movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] z))⁻¹ •
       fderiv ℝ (preglueComposition q x u u' R) z (0, 1)‖ ≤ B := by
   have hzS : z ∈ thricePuncturedSphereReal :=
-    ((setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr (2 * R)).subset
-      (by rwa [mem_ofPred_eq, Puncture.plumbedCenters_def])).1
+    ((forall_ne_endCenter_plumbingMap_endCenter_iff hq hrq hr).1 hz).1
   rw [(preglueComposition_eventuallyEq_of_lt (by simpa using hz 0)
     (by rwa [fst_positiveEndCoord, endSign_eq_one hq, one_mul])).fderiv_eq]
   have hinv := inv_anti₀ (Real.sqrt_pos.2 (isWeight_cylindricalWeight.pos z hzS))
@@ -383,7 +356,7 @@ weight `ρ` of `ℂ ∖ {0, 1}` at `ψ⁻¹(z)`; so the derivative of the pre-gl
 metric of the plumbed sphere is at most `K` times that of `u'` in the metric of the pair of
 pants. -/
 private theorem norm_inv_sqrt_smul_fderiv_preglueComposition_apply_le_of_add_one_lt (hq : q ≠ inf)
-    (hrq : r ≠ q) (hr : r ≠ inf) {x : ℝ → V} {u u' : ℝ × ℝ → V} {B R : ℝ} (hR : 0 ≤ R)
+    {x : ℝ → V} {u u' : ℝ × ℝ → V} {B R : ℝ} (hR : 0 ≤ R)
     (hu' : DifferentiableOn ℝ u' thricePuncturedSphereReal)
     (hu'B : ∀ z ∈ thricePuncturedSphereReal, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u' z‖ ≤ B)
     {z : ℝ × ℝ} (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠
@@ -397,16 +370,12 @@ private theorem norm_inv_sqrt_smul_fderiv_preglueComposition_apply_le_of_add_one
     ‖(Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖
   set ρ := movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] z
   have hzq : Complex.equivRealProdCLM.symm z ≠ q.endCenter := by simpa using hz 0
-  have hzS : z ∈ thricePuncturedSphereReal :=
-    ((setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr (2 * R)).subset
-      (by rwa [mem_ofPred_eq, Puncture.plumbedCenters_def])).1
   set f := q.plumbingFactor (2 * R)
   set w' := realChart (fun w ↦ (w - q.endCenter) / f) z
   -- The point `w' = ψ⁻¹(z)` of the inserted pair of pants, at the height `s_q - 2R` of its end `∞`.
-  have hw'S : w' ∈ thricePuncturedSphereReal := by
-    rw [mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart]
-    exact sub_endCenter_div_plumbingFactor_ne_zero_and_ne_one q _
-      ⟨mem_thricePuncturedSphereReal_iff.1 hzS, by simpa using hz 1⟩
+  have hw'S : w' ∈ thricePuncturedSphereReal :=
+    (realChart_sub_endCenter_div_mem_thricePuncturedSphereReal_iff q _ z).2
+      ⟨hzq, by simpa using hz 1⟩
   have hws : (inf.endCoord (Complex.equivRealProdCLM.symm w')).re =
       (q.endCoord (Complex.equivRealProdCLM.symm z)).re - 2 * R := by
     rw [equivRealProdCLM_symm_realChart, re_endCoord_inf_sub_endCenter_div q _ hzq]
@@ -575,7 +544,7 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueComposition_ap
   rcases le_or_gt s (R + 1) with h₂ | h₂
   swap
   · exact le_max_of_le_right (le_max_of_le_left
-      (norm_inv_sqrt_smul_fderiv_preglueComposition_apply_le_of_add_one_lt hq hrq hr
+      (norm_inv_sqrt_smul_fderiv_preglueComposition_apply_le_of_add_one_lt hq
         (by linarith) hu' hu'B hz h₂))
   -- On the neck, read in the end chart, the pre-glued composition is the pre-glued map of the
   -- ends `u ∘ φ'_q` and `u' ∘ φ_∞`, whose derivative is bounded.

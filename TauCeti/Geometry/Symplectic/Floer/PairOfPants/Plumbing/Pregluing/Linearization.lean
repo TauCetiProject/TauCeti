@@ -138,14 +138,6 @@ private theorem fst_positiveEndCoord_mem_of_mem_tsupport {S : Set ℝ} (hS : IsC
     (hS.isOpen_compl.mem_nhds hzS)] with y hy
   exact hχ _ hy
 
-/-- A point of the plumbed sphere is a point of the receiving pair of pants other than `ψ(1)`. -/
-private theorem forall_ne_iff (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ inf) :
-    (∀ i, Complex.equivRealProdCLM.symm z ≠
-      ![q.endCenter, q.plumbingMap L 1, r.endCenter] i) ↔
-      z ∈ thricePuncturedSphereReal ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1 := by
-  rw [mem_thricePuncturedSphereReal_iff, ← plumbedCenters_def]
-  exact Set.ext_iff.1 (setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr L) z
-
 /-- A point of the plumbed sphere is not the center of the end `q`. -/
 private theorem ne_endCenter_of_forall_ne (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠
     ![q.endCenter, q.plumbingMap L 1, r.endCenter] i) :
@@ -194,13 +186,13 @@ private theorem isPatch_receiving (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ i
   · exact one_ne_zero
   · intro z hz _
     rw [hθ]
-    exact ((forall_ne_iff hq hrq hr).1 hz).1
+    exact ((forall_ne_endCenter_plumbingMap_endCenter_iff hq hrq hr).1 hz).1
   · simp only [hθ]
     exact fun z hz ↦ (hχ.contDiffAt.comp z
       (contDiffAt_fst_positiveEndCoord q (hne hz))).contDiffWithinAt
   · intro z hzβ hz
     rw [hθ] at hz
-    refine (forall_ne_iff hq hrq hr).2 ⟨hz, fun hψ ↦ ?_⟩
+    refine (forall_ne_endCenter_plumbingMap_endCenter_iff hq hrq hr).2 ⟨hz, fun hψ ↦ ?_⟩
     -- The point `ψ(1)` lies beyond the height `2R` of the end `q`.
     have h := re_endCoord_inf_sub_endCenter_div q (2 * R) (hne hz)
     rw [hψ, plumbingMap_sub_endCenter_div_plumbingFactor, ← hψ] at h
@@ -214,7 +206,7 @@ private theorem isPatch_receiving (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ i
   · exact measurableSet_lt (measurable_positiveEndCoord q).fst measurable_const
   · exact fun z _ hz ↦ slowCutoff_eq_one hR.le (by rw [mem_ofPred_eq] at hz; linarith)
   · intro z hz hzβ
-    have hzS := ((forall_ne_iff hq hrq hr).1 hz).1
+    have hzS := ((forall_ne_endCenter_plumbingMap_endCenter_iff hq hrq hr).1 hz).1
     rw [hθ, one_pow, inv_one, one_mul]
     exact movingEndsWeight_plumbingMap_le_mul_cylindricalWeight hq hrq hr hzS
       ((fst_positiveEndCoord_le_of_mem_tsupport hR (hne hzS) hzβ).trans (by linarith))
@@ -224,19 +216,9 @@ private theorem isPatch_receiving (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ i
       movingEndsWeight_pos ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] z]
   · intro z hz _
     refine abs_fderiv_comp_fst_positiveEndCoord_le (χ := fun s ↦ slowCutoff R (2 * R - s)) r
-      (hχ.of_le one_le_two) (fun s ↦ ?_) (hne ((forall_ne_iff hq hrq hr).1 hz).1)
+      (hχ.of_le one_le_two) (fun s ↦ ?_) (ne_endCenter_of_forall_ne hz)
     rw [deriv_comp_const_sub, abs_neg]
     exact hd _
-
-/-- The points of the plane over the inserted pair of pants are those other than `c_q` and `ψ(1)`.
--/
-private theorem realChart_sub_endCenter_div_mem_iff (q : Puncture) (L : ℝ) (z : ℝ × ℝ) :
-    realChart (fun w ↦ (w - q.endCenter) / q.plumbingFactor L) z ∈ thricePuncturedSphereReal ↔
-      Complex.equivRealProdCLM.symm z ≠ q.endCenter ∧
-        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1 := by
-  rw [mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart]
-  refine and_congr ?_ (not_congr (sub_endCenter_div_plumbingFactor_eq_one_iff q L))
-  simp [q.plumbingFactor_ne_zero, sub_eq_zero]
 
 /-- **The inserted pair of pants is a patch of the plumbed sphere**, through the inverse plumbing
 map, for a cutoff which is `0` below the height `R / 2` of the end `q` and `1` beyond the height
@@ -260,7 +242,7 @@ private theorem isPatch_inserted (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ in
   have hmem (z : ℝ × ℝ) : realChart (fun w ↦ (w - q.endCenter) / f) z ∈ thricePuncturedSphereReal ↔
       Complex.equivRealProdCLM.symm z ≠ q.endCenter ∧
         Complex.equivRealProdCLM.symm z ≠ q.plumbingMap (2 * R) 1 :=
-    realChart_sub_endCenter_div_mem_iff q (2 * R) z
+    realChart_sub_endCenter_div_mem_thricePuncturedSphereReal_iff q (2 * R) z
   constructor
   · exact hf
   · intro z hz _
@@ -283,7 +265,7 @@ private theorem isPatch_inserted (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ in
         rw [hzr', norm_endCenter_sub_endCenter hr hq hrq.symm]; norm_num)
     linarith
   · exact fun z _ ↦ abs_slowCutoff_le_one R _
-  · exact measurableSet_le measurable_const (measurable_positiveEndCoord q).fst
+  · exact measurableSet_le_positiveEndCoord q R
   · exact fun z _ hz ↦ slowCutoff_eq_one hR.le hz
   · intro z hz hzβ
     rw [hθ, hf2]
@@ -397,13 +379,10 @@ private theorem floerLinearizationCoeff_comp_realChart_eq (ω : SymplecticForm V
   set g := realChart fun w ↦ (w - q.endCenter) / q.plumbingFactor (2 * R) with hg
   set ψ := realChart (q.plumbingMap (2 * R))
   have hψg : ψ (g z) = z := rightInverse_realChart_plumbingMap q (2 * R) z
-  have hzS := (forall_ne_iff hq hrq hr).1 hz
+  have hzS := (forall_ne_endCenter_plumbingMap_endCenter_iff hq hrq hr).1 hz
   have hzq := ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hzS.1) q
-  have hgz : Complex.equivRealProdCLM.symm (g z) =
-      (Complex.equivRealProdCLM.symm z - q.endCenter) / q.plumbingFactor (2 * R) :=
-    equivRealProdCLM_symm_realChart _ z
   have hgS : g z ∈ thricePuncturedSphereReal :=
-    (realChart_sub_endCenter_div_mem_iff q (2 * R) z).2 ⟨hzq, hzS.2⟩
+    (realChart_sub_endCenter_div_mem_thricePuncturedSphereReal_iff q (2 * R) z).2 ⟨hzq, hzS.2⟩
   rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at h
   have hψ' := q.hasDerivAt_plumbingMap (2 * R)
   have hgd : DifferentiableAt ℝ (u' ∘ g) (ψ (g z)) := by
@@ -425,8 +404,9 @@ private theorem floerLinearizationCoeff_comp_realChart_eq (ω : SymplecticForm V
   simp only [hψg, show fderiv ℝ ψ (g z) stdComplexLineReal = ((q.plumbingFactor (2 * R)).re, 0) by
     simp [ψ, fderiv_realChart_plumbingMap, stdComplexLineReal_eq], zero_smul, sub_zero] at hpull
   -- The pulled-back data are those of the inserted pair of pants.
-  have hre := re_endCoord_inf_sub_endCenter_div q (2 * R) hzq
-  rw [← hgz] at hre
+  have hre : (inf.endCoord (Complex.equivRealProdCLM.symm (g z))).re =
+      (q.endCoord (Complex.equivRealProdCLM.symm z)).re - 2 * R := by
+    rw [hg, equivRealProdCLM_symm_realChart, re_endCoord_inf_sub_endCenter_div q _ hzq]
   have hKa (v : ℝ × ℝ) : perturbationPullback ψ
       (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -526,7 +506,7 @@ private theorem norm_floerConformalJetCoeff_receiving_sub_le (ω : SymplecticFor
               (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
               (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I)
               u ((1 : ℝ)⁻¹ • (z - 0)) y‖ ≤ (6 + 1) * ε * ‖y‖ := by
-  have hzS := ((forall_ne_iff hq hrq hr).1 hz).1
+  have hzS := ((forall_ne_endCenter_plumbingMap_endCenter_iff hq hrq hr).1 hz).1
   have hθ : (1 : ℝ)⁻¹ • (z - 0) = z := by simp
   obtain ⟨h₁, h₂⟩ := norm_sub_le_and_mul_norm_sub_le ω hq hrq hr (2 * R) hzS hN
   have hκ := (isPatch_receiving hq hrq hr hR hd).abs_patchRatio_le
@@ -639,7 +619,7 @@ private theorem norm_floerConformalJetCoeff_inserted_sub_le (ω : SymplecticForm
                 (z - Complex.equivRealProdCLM q.endCenter)) y‖ ≤ (6 + 1) * ε * ‖y‖ := by
   have hR0 : 0 < R := by linarith
   have hε : 0 ≤ ε := (norm_nonneg _).trans hN
-  have hzS := ((forall_ne_iff hq hrq hr).1 hz).1
+  have hzS := ((forall_ne_endCenter_plumbingMap_endCenter_iff hq hrq hr).1 hz).1
   have hzq := ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hzS) q
   have h := le_fst_positiveEndCoord_of_mem_tsupport hR0 hzq hzβ
   have hP := isPatch_inserted hq hrq hr hR0 hd
@@ -691,7 +671,7 @@ private theorem aestronglyMeasurable_floerConformalJetCoeff_plumbedPerturbation
   have hK (v : ℂ) (z : ℝ × ℝ) (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠
       ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i) (y : V) :=
     contDiffAt_uncurry_plumbedPerturbation hq hHa hHb hHas hHbs hab (by linarith : 4 < 2 * R)
-      (z := z) ((forall_ne_iff hq hrq hr).1 hz) y v
+      (z := z) ((forall_ne_endCenter_plumbingMap_endCenter_iff hq hrq hr).1 hz) y v
   exact ((ω.continuousOn_floerConformalJetCoeff hW hJ (fun z hz ↦ hK 1 z hz _)
     (fun z hz ↦ hK Complex.I z hz _) hw).aestronglyMeasurable hW.isOpen.measurableSet).mono_ac
       areaMeasure_absolutelyContinuous

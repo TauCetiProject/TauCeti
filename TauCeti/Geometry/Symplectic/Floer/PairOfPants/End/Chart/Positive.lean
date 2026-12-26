@@ -66,6 +66,9 @@ apply to all three ends.
   `TauCeti.Floer.norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter_of_ne_inf`: the distance
   `|φ'_q(s, t) - c_q| = |b_q| exp (∓2πs)` to the center of the end, which on a finite end is the
   radius `r_q(s)` of the circle `s_q = s`.
+* `TauCeti.Floer.norm_equivRealProdCLM_symm_sub_endCenter_of_ne_inf`: the same distance in terms of
+  the positive end coordinates: a point other than the center of a finite end, at height `s` on that
+  end, is at distance `r_q(s)` from the center.
 * `TauCeti.Floer.tendsto_equivRealProdCLM_symm_positiveEndChart_of_ne_inf`,
   `TauCeti.Floer.tendsto_norm_equivRealProdCLM_symm_positiveEndChart_inf`: far out on an end,
   uniformly in `t`, the point `φ'_q(s, t)` tends to the center of a finite end, and to infinity on
@@ -507,6 +510,14 @@ theorem positiveEndChart_positiveEndCoord (q : Puncture) {z : ℝ × ℝ}
   rw [positiveEndChart_apply, positiveEndCoord_apply, smul_smul, endSign_mul_self, one_smul,
     endChart_apply, ContinuousLinearEquiv.symm_apply_apply, q.cylindricalEndLift_endCoord hz,
     ContinuousLinearEquiv.apply_symm_apply]
+
+/-- On a finite end `q`, a point other than the center `c_q` of the end lies on the circle of its
+height `s`, the longitudinal positive end coordinate: its distance from `c_q` is `r_q(s)`. -/
+theorem norm_equivRealProdCLM_symm_sub_endCenter_of_ne_inf {q : Puncture} (hq : q ≠ inf)
+    {z : ℝ × ℝ} (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) :
+    ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ = q.endRadius (positiveEndCoord q z).1 := by
+  rw [← norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter_of_ne_inf hq,
+    positiveEndChart_positiveEndCoord q hz]
 
 /-- Beyond a positive height of an end, the positive end chart inverts the end coordinates. -/
 theorem positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord {q : Puncture} {z : ℝ × ℝ}

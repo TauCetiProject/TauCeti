@@ -211,9 +211,9 @@ private theorem floerOperator_preglueComposition_eq_zero_of_add_one_lt (ω : Sym
   -- The point `w = ψ⁻¹(z)` of the inserted pair of pants, at the height `s_q - 2R` of its end `∞`.
   set w := realChart (fun ζ ↦ (ζ - q.endCenter) / q.plumbingFactor (2 * R)) z
   have hzw : realChart (q.plumbingMap (2 * R)) w = z := rightInverse_realChart_plumbingMap q _ z
-  have hwS : w ∈ thricePuncturedSphereReal := by
-    rw [mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart]
-    exact sub_endCenter_div_plumbingFactor_ne_zero_and_ne_one q _ ⟨hzS, hz1⟩
+  have hwS : w ∈ thricePuncturedSphereReal :=
+    (realChart_sub_endCenter_div_mem_thricePuncturedSphereReal_iff q _ z).2
+      ⟨Puncture.ne_endCenter hzS q, hz1⟩
   have hws : (inf.endCoord (Complex.equivRealProdCLM.symm w)).re =
       (q.endCoord (Complex.equivRealProdCLM.symm z)).re - 2 * R := by
     rw [equivRealProdCLM_symm_realChart,
