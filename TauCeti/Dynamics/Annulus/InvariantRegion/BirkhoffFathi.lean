@@ -242,7 +242,8 @@ theorem exists_continuousMap_frontier_eq_graph (hj : (range j).OrdConnected) (h�
       (deviatesRight_of_strictMono hj hℓ hd hbot hF) hj hd hHU' hnw hne
   · -- Otherwise the inverse deviates the verticals to the right.
     refine hreg.exists_continuousMap_eq_setOfPred_snd_lt_apply_fst
-      (deviatesRight_symm_of_strictAnti hj hℓ hd hbot hF) hj (symm_apply_add_of_apply_add hd) (fun z ↦ ?_) ?_ hne
+      (deviatesRight_symm_of_strictAnti hj hℓ hd hbot hF) hj
+      (symm_apply_add_of_apply_add hd) (fun z ↦ ?_) ?_ hne
     · rw [← F.annulusHomeomorphOfLift_symm hd]
       exact (F.annulusHomeomorphOfLift hd).toEquiv.symm_apply_mem_iff_of_forall_apply_mem_iff hHU' z
     · rwa [← F.annulusHomeomorphOfLift_symm hd, Homeomorph.nonwanderingSet_symm]
