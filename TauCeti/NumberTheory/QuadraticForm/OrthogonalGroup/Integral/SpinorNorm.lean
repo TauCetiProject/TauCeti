@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.LocalField.UnitSquareClasses
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinorNorm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.CartanDieudonne.SpecialOrthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.OrthogonalBasis
-import TauCeti.NumberTheory.LocalField.Squares
+import TauCeti.NumberTheory.Padics.Squares
 import TauCeti.NumberTheory.Padics.UnitFiltration
 
 /-!
@@ -234,12 +234,8 @@ theorem _root_.LinearMap.IsOrthoᵢ.map_spinorNorm_comap_integralOrthogonalSubgr
     have huv : (u : ℚ_[p]) = Q v / (x ^ 2 * Q (b k)) := by simp [hu, ha]
     rw [huv, div_sub_one hne, norm_div, norm_mul, norm_pow, hk1, one_pow, one_mul]
     exact (div_lt_one hk0).mpr hrest
-  have husq : IsSquare u := by
-    have h : u ∈ unitFiltration ℚ_[p] 1 :=
-      (Padic.mem_unitFiltration_iff_norm_sub_one_le one_ne_zero).mpr
-        ((Padic.norm_lt_pow_iff_norm_le_pow_sub_one _ 0).mp (by simpa using hu1))
-    exact Subgroup.mem_square.mp (unitFiltration_le_square two_ne_zero
-      (by simpa [Padic.natCastValuation_two p hp] using h))
+  have husq : IsSquare u :=
+    Units.isSquare_coe_iff.mp (by simpa using Padic.isSquare_one_add_of_norm_lt_one hp hu1)
   have hone : squareClassHom (unitOfInvertible (Q v) * a k) = 1 := by
     rw [squareClassHom_eq_one_iff]
     convert husq.mul (IsSquare.sq (Units.mk0 x hx0 * a k)) using 1
