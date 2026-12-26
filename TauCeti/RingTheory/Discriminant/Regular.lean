@@ -40,6 +40,7 @@ trace form has Gram matrix `diag(2, 0)`, so the discriminant vanishes. Its sign 
 ## Main results
 
 * `Algebra.regularDiscr_eq_discr`: for commutative `S` it is `Algebra.discr R b`.
+* `Algebra.discr_eq_gramDet`: the discriminant is the Gram determinant of the trace form.
 * `Algebra.regularDiscr_of_matrix_vecMul`: replacing `b` by the combinations `b ᵥ* P` multiplies
   the regular discriminant by `det P ^ 2`.
 * `Algebra.regularDiscr_smul`: scaling `b` by `t ∈ R` multiplies the regular discriminant by
@@ -107,6 +108,12 @@ theorem regularDiscr_eq_discr {S : Type*} [CommRing S] [Algebra R S] (b : ι →
     regularDiscr R b = discr R b := by
   rw [regularDiscr_def, discr_def, regularTraceForm_eq_traceForm, traceMatrix]
 
+/-- The discriminant of a family in a commutative algebra is its Gram determinant for the trace
+form. -/
+theorem discr_eq_gramDet {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] (b : ι → S) :
+    discr R b = (traceForm R S).gramDet b := by
+  rw [discr_def, BilinForm.gramDet_def, traceMatrix]
+
 variable {R}
 
 /-- Reindexing a family does not change its regular discriminant. -/
@@ -129,13 +136,8 @@ theorem regularDiscr_of_matrix_vecMul (b : ι → S) (P : Matrix ι ι R) :
 `t ^ (2 * Fintype.card ι)`. -/
 theorem regularDiscr_smul (t : R) (b : ι → S) :
     regularDiscr R (t • b) = t ^ (2 * Fintype.card ι) * regularDiscr R b := by
-  -- `t • b` is `b ᵥ* P` for the scalar matrix `P = diagonal (fun _ ↦ t)`.
-  have h : b ᵥ* (diagonal fun _ : ι => t).map (algebraMap R S) = t • b := by
-    ext i
-    simp [diagonal_map (map_zero (algebraMap R S)), vecMul_diagonal, Algebra.smul_def,
-      Algebra.commutes]
-  rw [← h, regularDiscr_of_matrix_vecMul, det_diagonal, Finset.prod_const, Finset.card_univ,
-    pow_mul']
+  rw [regularDiscr_eq_gramDet, BilinForm.gramDet_smul, algebraMap_self_apply,
+    regularDiscr_eq_gramDet]
 
 /-- The regular discriminant of a family `v` is `det (b.toMatrix v) ^ 2` times that of a basis `b`.
 -/

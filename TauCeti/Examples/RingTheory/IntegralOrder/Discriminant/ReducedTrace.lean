@@ -9,7 +9,7 @@ public import TauCeti.Examples.RingTheory.IntegralOrder.Star
 public import TauCeti.RingTheory.IntegralOrder.Discriminant.ReducedTrace
 import Mathlib.LinearAlgebra.Matrix.Permutation
 import Mathlib.RingTheory.QuadraticAlgebra
-import TauCeti.GroupTheory.Perm.Prod.Comm
+import TauCeti.GroupTheory.Perm.ProdCongr
 
 /-!
 # Reduced trace discriminants of some orders
@@ -17,7 +17,7 @@ import TauCeti.GroupTheory.Perm.Prod.Comm
 * `ℤ[i]`: in the basis `1, i` the matrix of the trace form is `diag(2, -2)`, so the discriminant is
   `-4`.
 * `ℤ[2i]`: it has index `2` in `ℤ[i]`, so the discriminant is `2² · (-4) = -16`.
-* `M_n(ℤ)`: the discriminant is `(-1) ^ (n (n - 1) / 2)`, so it is a unit. For `n = 2` it is `-1`,
+* `M_n(ℤ)`: the discriminant is `(-1) ^ n.choose 2`, so it is a unit. For `n = 2` it is `-1`,
   whereas the trace of left multiplication on `M₂(ℚ)` is twice the reduced trace, and gives
   `2⁴ · (-1) = -16`.
 -/
@@ -117,9 +117,9 @@ theorem coe_basisMatrix (n : ℕ) (p : Fin n × Fin n) :
     (basisMatrix n p : Matrix (Fin n) (Fin n) ℚ) = single p.1 p.2 1 := by
   simp [basisMatrix]
 
-/-- **The reduced trace discriminant of `M_n(ℤ)` is `(-1) ^ (n (n - 1) / 2)`.** The matrix of the
+/-- **The reduced trace discriminant of `M_n(ℤ)` is `(-1) ^ n.choose 2`.** The matrix of the
 reduced trace form in the matrix units is the matrix of the permutation `Eᵢⱼ ↦ Eⱼᵢ`. -/
-theorem discr_matrix (n : ℕ) : (isOrder_matrix n).discr = (-1) ^ (n * (n - 1) / 2) := by
+theorem discr_matrix (n : ℕ) : (isOrder_matrix n).discr = (-1) ^ n.choose 2 := by
   apply Int.cast_injective (α := ℚ)
   rw [(isOrder_matrix n).cast_discr_eq_det (basisMatrix n)]
   have h : (Matrix.of fun p q ↦ semisimpleReducedTrace ℚ (Matrix (Fin n) (Fin n) ℚ)

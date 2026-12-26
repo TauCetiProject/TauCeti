@@ -11,7 +11,7 @@ import Mathlib.Logic.Equiv.Option
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.Perm.Cycle.Colouring
 import TauCeti.GroupTheory.Perm.Cycle.Enumeration
-import TauCeti.GroupTheory.Perm.Prod.Congr
+import TauCeti.GroupTheory.Perm.ProdCongr
 import TauCeti.Order.MinMax
 import TauCeti.SetTheory.Cardinal.Finite
 

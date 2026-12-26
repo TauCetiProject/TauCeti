@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
@@ -16,7 +17,8 @@ The **Gram determinant** of a finite family `v` for a bilinear form `B` on an `R
 `det (B (vᵢ) (vⱼ))` (`LinearMap.BilinForm.gramDet`). The discriminants of algebras are Gram
 determinants of trace forms: `Algebra.regularDiscr` for the trace of left multiplication,
 `TauCeti.Algebra.semisimpleReducedTraceDiscr` for the reduced trace of a semisimple algebra and
-`QuaternionAlgebra.discr` for the reduced trace of a quaternion algebra. This file proves the change
+`QuaternionAlgebra.discr` for the reduced trace of a quaternion algebra. The determinant of an
+integral lattice (`TauCeti.IntegralLattice.determinant`) is the Gram determinant of a basis. This file proves the change
 of family formula and its consequences for lattices once for all of them.
 
 Replacing `v` by the combinations `∑ i, P i j • v i` multiplies the Gram determinant by `det P ^ 2`.
@@ -33,6 +35,9 @@ the square of the index.
 
 * `LinearMap.BilinForm.gramDet_eq_det_toMatrix`: on a basis it is the determinant of the form.
 * `LinearMap.BilinForm.gramDet_sum_smul`: the change of family formula.
+* `LinearMap.BilinForm.gramDet_smul`: scaling a family of `n` elements by `t` multiplies its Gram
+  determinant by `t ^ (2 * n)`.
+* `LinearMap.BilinForm.gramDet_comp_isometryEquiv`: isometries preserve Gram determinants.
 * `LinearMap.BilinForm.gramDet_comp_eq_det_toMatrix_sq_mul`: the change of basis formula, for a
   basis of a module over `S` with a linear map to `M`, for instance an `S`-submodule of `M`.
 * `LinearMap.BilinForm.gramDet_comp_eq_gramDet_comp`: any two `ℤ`-bases of a lattice have the same
@@ -73,6 +78,13 @@ theorem gramDet_comp_equiv {κ : Type*} [Fintype κ] [DecidableEq κ] (B : Bilin
     (e : κ ≃ ι) : B.gramDet (v ∘ e) = B.gramDet v :=
   det_submatrix_equiv_self e (Matrix.of fun i j ↦ B (v i) (v j))
 
+/-- Isometries of bilinear forms preserve Gram determinants. -/
+@[simp]
+theorem gramDet_comp_isometryEquiv {N : Type*} [AddCommGroup N] [Module R N] {B : BilinForm R M}
+    {B' : BilinForm R N} (e : B.IsometryEquiv B') (v : ι → M) :
+    B'.gramDet (e ∘ v) = B.gramDet v := by
+  simp only [gramDet_def, Function.comp_apply, IsometryEquiv.map_app]
+
 section Tower
 
 variable {S : Type*} [CommRing S] [Algebra S R] [Module S M] [IsScalarTower S R M]
@@ -93,6 +105,15 @@ theorem gramDet_sum_smul (B : BilinForm R M) (v : ι → M) (P : Matrix ι ι S)
   rw [gramDet_def, hgram, det_mul, det_mul, det_transpose, gramDet_def, RingHom.map_det,
     RingHom.mapMatrix_apply]
   ring
+
+/-- Scaling a family by `t` multiplies its Gram determinant by `t ^ (2 * Fintype.card ι)`. -/
+theorem gramDet_smul (B : BilinForm R M) (t : S) (v : ι → M) :
+    B.gramDet (t • v) = algebraMap S R t ^ (2 * Fintype.card ι) * B.gramDet v := by
+  have h : t • v = fun j ↦ ∑ i, (diagonal fun _ : ι ↦ t) i j • v i := by
+    ext j
+    simp [diagonal_apply, ite_smul]
+  rw [h, gramDet_sum_smul, det_diagonal, Finset.prod_const, Finset.card_univ, map_pow, ← pow_mul',
+    mul_comm 2]
 
 /-- **The change of basis formula.** Let `f : L → M` be an `S`-linear map, for instance the
 inclusion of an `S`-submodule, and `b` an `S`-basis of `L`. The Gram determinant of the image of a

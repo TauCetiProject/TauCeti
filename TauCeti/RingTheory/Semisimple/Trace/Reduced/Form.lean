@@ -35,6 +35,8 @@ factors: on `M₂(ℚ)` the regular trace form is twice the reduced trace form.
 ## Main definitions
 
 * `TauCeti.Algebra.semisimpleReducedTraceForm F B`: the bilinear form `(x, y) ↦ Trd_{B/F}(x y)`.
+* `TauCeti.Algebra.semisimpleReducedTraceFormIsometryEquiv e`: an isomorphism `e` of algebras as an
+  isometry of their reduced trace forms.
 * `TauCeti.Algebra.semisimpleReducedTraceDiscr F v`: the determinant of the matrix
   `Trd_{B/F}(vᵢ vⱼ)`.
 
@@ -118,6 +120,27 @@ theorem nondegenerate_semisimpleReducedTraceForm [CharZero F] [FiniteDimensional
   rw [← semisimpleReducedTraceForm_apply, hx, mul_zero] at h
   rw [Algebra.regularTraceForm_apply, lmul_eq_lsmul, lsmul_eq_mulLeft, h]
 
+/-- An isomorphism of algebras is an isometry of the reduced trace forms. -/
+noncomputable def semisimpleReducedTraceFormIsometryEquiv [FiniteDimensional F B]
+    [IsSemisimpleRing B] {B' : Type*} [Ring B'] [Algebra F B'] (e : B ≃ₐ[F] B') :
+    (semisimpleReducedTraceForm F B).IsometryEquiv (semisimpleReducedTraceForm F B') :=
+  { e.toLinearEquiv with
+    map_app' x y := by
+      change semisimpleReducedTraceForm F B' (e x) (e y) = _
+      simp only [semisimpleReducedTraceForm_apply, ← map_mul, semisimpleReducedTrace_algEquiv] }
+
+@[simp]
+theorem semisimpleReducedTraceFormIsometryEquiv_toLinearEquiv [FiniteDimensional F B]
+    [IsSemisimpleRing B] {B' : Type*} [Ring B'] [Algebra F B'] (e : B ≃ₐ[F] B') :
+    (semisimpleReducedTraceFormIsometryEquiv e).toLinearEquiv = e.toLinearEquiv :=
+  (rfl)
+
+@[simp]
+theorem semisimpleReducedTraceFormIsometryEquiv_apply [FiniteDimensional F B]
+    [IsSemisimpleRing B] {B' : Type*} [Ring B'] [Algebra F B'] (e : B ≃ₐ[F] B') (x : B) :
+    semisimpleReducedTraceFormIsometryEquiv e x = e x :=
+  (rfl)
+
 end Form
 
 section Discr
@@ -161,8 +184,9 @@ variable {F}
 theorem semisimpleReducedTraceDiscr_algEquiv_comp [FiniteDimensional F B] [IsSemisimpleRing B]
     {B' : Type*} [Ring B'] [Algebra F B'] (e : B ≃ₐ[F] B') (v : ι → B) :
     semisimpleReducedTraceDiscr F (e ∘ v) = semisimpleReducedTraceDiscr F v := by
-  simp only [semisimpleReducedTraceDiscr_def, Function.comp_apply, ← map_mul,
-    semisimpleReducedTrace_algEquiv]
+  simpa only [semisimpleReducedTraceDiscr_eq_gramDet, Function.comp_def,
+    semisimpleReducedTraceFormIsometryEquiv_apply] using
+    LinearMap.BilinForm.gramDet_comp_isometryEquiv (semisimpleReducedTraceFormIsometryEquiv e) v
 
 /-- **Regular and reduced trace discriminants of a central simple algebra.** The discriminant of a
 family of `m` elements for the trace of left multiplication is `(deg B) ^ m` times its reduced trace

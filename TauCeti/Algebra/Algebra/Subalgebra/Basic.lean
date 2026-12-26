@@ -70,8 +70,6 @@ their right translates span the right translate of `O`.
   subalgebra equal to its range.
 * `AlgHom.comp_val_range_eq_iff`: two homomorphisms agree on the range of `f` exactly when
   they agree after composition with `f`.
-* `Subalgebra.coe_toSubmoduleEquiv_apply` and `Subalgebra.coe_toSubmoduleEquiv_symm_apply`: the
-  equivalence of a subalgebra with its underlying submodule commutes with the inclusions into `A`.
 * `Module.Basis.span_range_coe_subalgebra`: the vectors of a basis of a subalgebra span its
   underlying submodule.
 * `Module.Basis.mem_span_range_mul_iff`: for a basis `b` of a subalgebra `O`, the span of the
@@ -198,20 +196,6 @@ theorem coe_ringEquivOfSetEq_apply (S₁ : Subalgebra R₁ A) (S₂ : Subalgebra
 @[simp]
 theorem coe_ringEquivOfSetEq_symm_apply (S₁ : Subalgebra R₁ A) (S₂ : Subalgebra R₂ A)
     (h : (S₁ : Set A) = S₂) (b : S₂) : ((ringEquivOfSetEq S₁ S₂ h).symm b : A) = b :=
-  (rfl)
-
-/-- The equivalence of the underlying submodule of a subalgebra with the subalgebra does not change
-the underlying element. -/
-@[simp]
-theorem coe_toSubmoduleEquiv_apply (S : Subalgebra R₁ A) (x : Subalgebra.toSubmodule S) :
-    (S.toSubmoduleEquiv x : A) = x :=
-  (rfl)
-
-/-- The equivalence of a subalgebra with its underlying submodule does not change the underlying
-element. -/
-@[simp]
-theorem coe_toSubmoduleEquiv_symm_apply (S : Subalgebra R₁ A) (x : S) :
-    (S.toSubmoduleEquiv.symm x : A) = x :=
   (rfl)
 
 /-- A subalgebra over `K` contains `m * t` exactly when it contains `t`, provided the natural

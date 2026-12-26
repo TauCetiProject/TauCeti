@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Wentao Li
 -/
 module
 
+public import TauCeti.LinearAlgebra.BilinearMap.Gram.Determinant
 public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Basic
 import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
 
@@ -35,6 +36,8 @@ discriminant group.
 
 ## Main results
 
+* `TauCeti.IntegralLattice.intCast_gramDet_eq_form_gramDet`: the Gram determinant of a carrier basis
+  is, in `ℚ`, its Gram determinant `LinearMap.BilinForm.gramDet` for the ambient form.
 * `TauCeti.IntegralLattice.gramDet_eq_gramDet`: Gram determinants agree in any two bases.
 * `TauCeti.IntegralLattice.gramDet_ne_zero_iff`: a Gram determinant is nonzero exactly when the
   ambient form is nondegenerate.
@@ -162,6 +165,16 @@ theorem intCast_gramDet {ι : Type v} [Fintype ι] [DecidableEq ι]
       Matrix.det (LinearMap.BilinForm.toMatrix (e.extendOfIsFullLattice ℚ) L.form) := by
   rw [gramDet_def, Int.cast_det]
   exact congrArg Matrix.det (map_gramMatrix L e)
+
+/-- Casting the signed Gram determinant to `ℚ` gives the Gram determinant for the ambient rational
+form of the vectors of the carrier basis. -/
+theorem intCast_gramDet_eq_form_gramDet {ι : Type v} [Fintype ι] [DecidableEq ι]
+    (e : Basis ι ℤ L) :
+    (L.gramDet e : ℚ) = L.form.gramDet fun i ↦ (e i : V) := by
+  rw [gramDet_def, Int.cast_det, LinearMap.BilinForm.gramDet_def]
+  congr 1
+  ext i j
+  exact L.intCast_gramMatrix_apply e i j
 
 /-- Reindexing a carrier basis simultaneously reindexes the rows and columns of its Gram matrix. -/
 theorem gramMatrix_reindex {ι : Type v} {κ : Type w}

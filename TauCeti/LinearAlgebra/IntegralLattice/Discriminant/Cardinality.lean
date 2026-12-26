@@ -59,6 +59,8 @@ number is zero.
   cardinality formula.
 * `TauCeti.IntegralLattice.natCard_discriminantGroup`: the discriminant-group cardinality is the
   lattice discriminant.
+* `TauCeti.IntegralLattice.relIndex_carrier_dualCarrier`: the index of the lattice in its dual is
+  the lattice discriminant.
 * `TauCeti.IntegralLattice.natCard_discriminantGroup_ofGramMatrix`: the formula for a lattice
   constructed from an integral symmetric matrix.
 * `TauCeti.IntegralLattice.inv_smul_mem_carrier_of_forall_dvd`: for `p` prime to `det L`, a vector
@@ -128,6 +130,16 @@ theorem natCard_discriminantGroup (L : IntegralLattice V) :
   classical
   rw [L.natCard_discriminantGroup_eq_natAbs_gramDet (Module.Free.chooseBasis ℤ L),
     L.discriminant_eq_natAbs_gramDet (Module.Free.chooseBasis ℤ L)]
+
+/-- **The index of an integral lattice in its dual is the lattice discriminant.** For a degenerate
+lattice both sides are `0`. -/
+theorem relIndex_carrier_dualCarrier (L : IntegralLattice V) :
+    L.carrier.toAddSubgroup.relIndex L.dualCarrier.toAddSubgroup = L.discriminant := by
+  rw [← L.natCard_discriminantGroup, ← Submodule.natCard_quotient_submoduleOf,
+    ← carrierInDual_eq_submoduleOf]
+  -- `DiscriminantGroup` abbreviates the quotient of `dualCarrier` by `carrierInDual`; the quotient
+  -- by a submodule is the quotient by its additive subgroup.
+  rfl
 
 /-- **Vectors pairing into `pℤ` are divisible by `p`** when `p` is prime to the discriminant: if
 `p` divides the pairing of `v` with every lattice vector, then `v / p` lies in `L`. -/
