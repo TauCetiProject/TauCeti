@@ -308,8 +308,8 @@ theorem exists_eLpNorm_weakFDeriv_le_eLpNorm_sum_add_eLpNorm_sub_flip [FiniteDim
           Finset.sum_le_sum fun a _ ↦ by
             rw [eNorm_eq_nnNorm]
             gcongr
-            exact eLpNorm_apply_apply_le hp.le hC hU hu hU₂ b (ℓ a) (b.norm_eq_one l)
-              (b.norm_eq_one j)
+            simpa only [ℓ, LinearMap.coe_toContinuousLinearMap'] using
+              eLpNorm_apply_apply_le hp.le hC hU hu hU₂ b (ℓ a) (b.norm_eq_one l) (b.norm_eq_one j)
       _ = M * (C * (A + n * B)) := by
           simp only [M]
           push_cast

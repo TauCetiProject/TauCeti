@@ -74,17 +74,6 @@ variable {E ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finite
   [MeasurableSpace E] [BorelSpace E] [Fintype ι]
   {u : Lp E 2 (volume : Measure E)} {U : E → E →L[ℝ] E}
 
-/-- The divergence of a solenoidal field, in the coordinates of an orthonormal basis: the trace
-`∑ₖ ⟪bₖ, U bₖ⟫` of its weak derivative vanishes almost everywhere. -/
-private theorem IsSolenoidalOn.ae_sum_inner_weakFDeriv_eq_zero (hdiv : IsSolenoidalOn volume ⊤ u)
-    (hU : HasWeakFDerivOn volume ⊤ u U) (b : OrthonormalBasis ι ℝ E) :
-    ∀ᵐ x, ∑ k, ⟪b k, U x (b k)⟫ = 0 := by
-  have h := hU.hasWeakDivergenceOn.ae_eq (isSolenoidalOn_iff_hasWeakDivergenceOn.1 hdiv)
-  rw [TopologicalSpace.Opens.coe_top, Measure.restrict_univ] at h
-  filter_upwards [h] with x hx
-  rw [LinearMap.trace_eq_sum_inner _ b] at hx
-  simpa using hx
-
 /-- **The derivative of a solenoidal field in terms of its vorticity.** Let `u ∈ L²(E; E)` be
 solenoidal with weak derivative `U ∈ L²`. For every orthonormal basis `bₖ` and all vectors `e` and
 `v`, the entry `⟪e, U v⟫ = ∂_v ⟪e, u⟫` is `-∑ₖ R_v Rₖ ⟪e, Ω bₖ⟫`, where `Ω = U - U†` has entries
@@ -120,6 +109,8 @@ theorem IsSolenoidalOn.compLp_weakFDeriv_eq_neg_sum_rieszTransform
     simp only [comp_apply, apply_apply, coe_id', id_eq, Complex.ofRealCLM_apply]
     rw [innerSL_apply_apply, innerSL_apply_apply, real_inner_comm]
   -- The divergence term vanishes.
+  have htr : ∀ᵐ x, LinearMap.trace ℝ E (U x) = 0 := by
+    simpa using hU.ae_trace_eq_zero_of_isSolenoidalOn hdiv
   have hzero : ∑ k, ((Complex.ofRealCLM ∘L innerSL ℝ (b k)) ∘L apply ℝ E (b k)).compLp
       (hU₂.toLp U) = 0 := by
     apply Lp.ext
@@ -127,9 +118,9 @@ theorem IsSolenoidalOn.compLp_weakFDeriv_eq_neg_sum_rieszTransform
         ((Complex.ofRealCLM ∘L innerSL ℝ (b k)) ∘L apply ℝ E (b k)).compLp (hU₂.toLp U),
       ae_all_iff.2 fun k ↦ ((Complex.ofRealCLM ∘L innerSL ℝ (b k)) ∘L apply ℝ E (b k)).coeFn_compLp
         (hU₂.toLp U), hU₂.coeFn_toLp, Lp.coeFn_zero ℂ 2 (volume : Measure E),
-      hdiv.ae_sum_inner_weakFDeriv_eq_zero hU b] with x h₁ h₂ h₃ h₄ h₅
+      htr] with x h₁ h₂ h₃ h₄ h₅
     simp only [h₁, Finset.sum_apply, h₂, h₄]
-    simp [h₃, ← Complex.ofReal_sum, h₅]
+    simpa [h₃, ← Complex.ofReal_sum, LinearMap.trace_eq_sum_inner _ b] using h₅
   have h := (hU.clm_comp (innerSL ℝ)).compLp_eq_neg_rieszTransform_sub_sum_rieszTransform hu' hU'₂
     b (.id ℝ ℝ) v e
   simpa only [hentry, hzero, map_zero, neg_zero, zero_sub] using h
@@ -158,7 +149,10 @@ theorem exists_eLpNorm_weakFDeriv_le_eLpNorm_sub_adjoint {p : ℝ≥0∞} (hp : 
   have hdiv0 : eLpNorm (fun x ↦ ∑ k, ((innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ) ∘L U x) (b k) (b k)) p
       volume = 0 := by
     refine (eLpNorm_congr_ae ?_).trans (eLpNorm_zero (ε := ℝ))
-    filter_upwards [hdiv.ae_sum_inner_weakFDeriv_eq_zero hU b] with x hx
+    have htr : ∀ᵐ x, LinearMap.trace ℝ E (U x) = 0 := by
+      simpa using hU.ae_trace_eq_zero_of_isSolenoidalOn hdiv
+    filter_upwards [htr] with x hx
+    simp only [LinearMap.trace_eq_sum_inner _ b, coe_coe] at hx
     refine (Finset.sum_congr rfl fun k _ ↦ ?_).trans hx
     rw [comp_apply, innerSL_apply_apply, real_inner_comm]
   rw [hdiv0, zero_add] at h
