@@ -64,7 +64,6 @@ The denominator need not be listed even when it is a numerator: `({f, 1}, 1)` wi
 * `TauCeti.Huber.PairOfDefinition.rationalQuotientHom_eq_zero_iff_mem`: the kernel of the
   presentation map is the relation ideal, as an iff usable in both directions. Together with the
   bullet above these characterise a map out of `A⟨T/s⟩` without mentioning the quotient.
-
 * `TauCeti.Huber.PairOfDefinition.isOpenQuotientMap_of_map_weightedC_of_map_weightedX` and
   `TauCeti.Huber.PairOfDefinition.ker_eq_closure_rationalRelationIdeal`: without the closedness
   hypothesis, a continuous homomorphism with the values of the presentation map is an open
@@ -227,7 +226,8 @@ private theorem existsUnique_continuous_ringHom_rationalQuotient_toCompletion :
   simp [rationalRelationIdeal_def, Ideal.span_le, Set.range_subset_iff, -coe_weightedEvalHom,
     weightedEvalHom_weightedC, weightedEvalHom_weightedX, ← UniformSpace.Completion.coe_mul]
 
--- The map `A⟨X₁, …, Xₖ⟩ ⧸ (tᵢ - s Xᵢ) → A⟨T/s⟩` out of the quotient.
+-- The map `A⟨X₁, …, Xₖ⟩ ⧸ I → A⟨T/s⟩` out of the quotient, where `I` is the closure of
+-- `(tᵢ - s Xᵢ)`.
 private noncomputable def rationalQuotientToCompletion :
     letI := locUniformSpace P T s S hden
     letI := isUniformAddGroup_locUniformSpace P T s S hden
@@ -327,7 +327,8 @@ private theorem existsUnique_continuous_ringHom_completion_rationalQuotient :
     (isBounded_submonoidClosure (hT.image _) fun _ ⟨u, hu, h⟩ ↦
       h ▸ isPowerBounded_quotientMk_weightedC_mul_unit_inv hle _ (hsplit u hu))
 
--- The map `A⟨T/s⟩ → A⟨X₁, …, Xₖ⟩ ⧸ (tᵢ - s Xᵢ)` into the quotient.
+-- The map `A⟨T/s⟩ → A⟨X₁, …, Xₖ⟩ ⧸ I` into the quotient, where `I` is the closure of
+-- `(tᵢ - s Xᵢ)`.
 private noncomputable def completionToRationalQuotient :
     letI := locUniformSpace P T s S hden
     letI := isUniformAddGroup_locUniformSpace P T s S hden

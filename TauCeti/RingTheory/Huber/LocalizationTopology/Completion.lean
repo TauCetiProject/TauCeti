@@ -54,6 +54,8 @@ complete Hausdorff targets.
 * `map_divBy_mul_toCompletionLoc` and `map_divBy_eq_iff`: clearing and characterising the image
   of a distinguished fraction `t/s` under a multiplicative or monoid homomorphism out of `A⟨T/s⟩`.
 * `continuous_toCompletionLoc`: the structure map `A → A⟨T/s⟩` is continuous.
+* `algebraMap_completion_eq_toCompletionLoc`: the structure map is the algebra map of the
+  `A`-algebra `A⟨T/s⟩`.
 * `isOpen_map_toCompletionLoc`: the structure map carries open ideals to ideals generating open
   ideals.
 * `isHuberRing_completion_locTopology`: `A⟨T/s⟩` is a Huber ring — the completed pair above is a
@@ -563,7 +565,8 @@ theorem continuousSMul_locUniformSpace [IsTopologicalRing A] (P : PairOfDefiniti
     rw [locUniformSpace_toTopologicalSpace]
     exact continuous_algebraMap_locTopology P T s S hden)
 
-/-- The structure map of `A` to the completed localization is `toCompletionLoc`. -/
+/-- The algebra map of the `A`-algebra `A⟨T/s⟩`, the completion of `Aₛ`, is the structure map
+`toCompletionLoc`. -/
 theorem algebraMap_completion_eq_toCompletionLoc [IsTopologicalRing A] (P : PairOfDefinition A)
     (T : Set A) (s : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
     (hden : HasDenominatorPower P T s S) (a : A) :
