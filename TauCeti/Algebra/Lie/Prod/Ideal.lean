@@ -21,11 +21,11 @@ For Lie algebras `L` and `L'`, this file records some facts about the ideals of 
 
 * `LieIdeal.isAtom_comap_inf_ker`: if `f : M → L` maps `ker g` onto `L` and `ker f ⊓ ker g = ⊥`,
   then a simple ideal `I` of `L` gives the simple ideal `f⁻¹(I) ⊓ ker g` of `M`. Conversely, every
-  simple ideal of `M` contained in `ker g` has this form
+  simple ideal of `M` contained in `ker g` has this form, already if `f` is only surjective
   (`LieIdeal.exists_isAtom_comap_inf_ker_eq`).
 * `LieIdeal.map_comap_inf_ker`, `LieIdeal.comap_map_inf_ker`: under these hypotheses `I ↦ f⁻¹(I) ⊓
   ker g` and `J ↦ f(J)` are inverse to each other on the ideals `I` of `L` and the ideals `J` of `M`
-  contained in `ker g`.
+  contained in `ker g`. The second lemma needs only that `f` is surjective.
 * `LieIdeal.not_isLieAbelian_comap_inf_ker`: if `f` maps `ker g` onto `L` and `I` is not abelian,
   then neither is `f⁻¹(I) ⊓ ker g`.
 * `LieIdeal.isAtom_comap_fst_inf_ker_snd`, `LieIdeal.isAtom_comap_snd_inf_ker_fst`: a simple
@@ -59,15 +59,14 @@ theorem map_comap_inf_ker {f : M →ₗ⁅R⁆ L} {g : M →ₗ⁅R⁆ L'} (hf :
   exact LieIdeal.mem_map
     ((LieSubmodule.mem_inf ..).mpr ⟨LieIdeal.mem_comap.mpr hx, LieHom.mem_ker.mpr hp⟩)
 
-/-- If every element of `L` is `f p` for some `p ∈ ker g`, and `ker f ⊓ ker g = ⊥`, then an ideal
-`J` of `M` contained in `ker g` is recovered from its image as `f⁻¹(f(J)) ⊓ ker g`. -/
+/-- If `f` is surjective and `ker f ⊓ ker g = ⊥`, then an ideal `J` of `M` contained in `ker g` is
+recovered from its image as `f⁻¹(f(J)) ⊓ ker g`. -/
 theorem comap_map_inf_ker {f : M →ₗ⁅R⁆ L} {g : M →ₗ⁅R⁆ L'}
-    (hf : ∀ x, ∃ p, f p = x ∧ g p = 0) (hfg : ∀ p, f p = 0 → g p = 0 → p = 0)
+    (hf : Function.Surjective f) (hfg : ∀ p, f p = 0 → g p = 0 → p = 0)
     {J : LieIdeal R M} (hJ : J ≤ g.ker) : (J.map f).comap f ⊓ g.ker = J := by
   refine le_antisymm (fun p hp ↦ ?_) (le_inf (LieIdeal.map_le_iff_le_comap.mp le_rfl) hJ)
   obtain ⟨hpJ, hpg⟩ := (LieSubmodule.mem_inf ..).mp hp
-  obtain ⟨q, hqp⟩ := LieIdeal.mem_map_of_surjective (fun x ↦ (hf x).imp fun _ h ↦ h.1)
-    (LieIdeal.mem_comap.mp hpJ)
+  obtain ⟨q, hqp⟩ := LieIdeal.mem_map_of_surjective hf (LieIdeal.mem_comap.mp hpJ)
   have hpq : p = q := by
     refine sub_eq_zero.mp (hfg _ ?_ ?_)
     · rw [map_sub, hqp, sub_self]
@@ -81,26 +80,32 @@ theorem isAtom_comap_inf_ker {f : M →ₗ⁅R⁆ L} {g : M →ₗ⁅R⁆ L'}
     {I : LieIdeal R L} (hI : IsAtom I) : IsAtom (I.comap f ⊓ g.ker) := by
   refine ⟨fun h ↦ hI.1 ?_, fun J hJ ↦ ?_⟩
   · rw [← map_comap_inf_ker hf I, h, (LieIdeal.gc_map_comap f).l_bot]
-  have hJ' := comap_map_inf_ker hf hfg (hJ.le.trans inf_le_right)
+  have hf' : Function.Surjective f := fun x ↦ (hf x).imp fun _ h ↦ h.1
+  have hJ' := comap_map_inf_ker hf' hfg (hJ.le.trans inf_le_right)
   rcases hI.le_iff.mp (LieIdeal.map_le_iff_le_comap.mpr (hJ.le.trans inf_le_left)) with h | h
-  · rw [← hJ', h, ← (LieIdeal.gc_map_comap f).l_bot, comap_map_inf_ker hf hfg bot_le]
+  · rw [← hJ', h, ← (LieIdeal.gc_map_comap f).l_bot, comap_map_inf_ker hf' hfg bot_le]
   · exact absurd (h ▸ hJ').symm hJ.ne
 
-/-- If every element of `L` is `f p` for some `p ∈ ker g`, and `ker f ⊓ ker g = ⊥`, then every
-simple ideal `K` of `M` contained in `ker g` is `f⁻¹(I) ⊓ ker g` for a simple ideal `I` of `L`. This
-is the converse of `LieIdeal.isAtom_comap_inf_ker`. -/
+/-- If `f` is surjective and `ker f ⊓ ker g = ⊥`, then every simple ideal `K` of `M` contained in
+`ker g` is `f⁻¹(I) ⊓ ker g` for a simple ideal `I` of `L`. This is the converse of
+`LieIdeal.isAtom_comap_inf_ker`. -/
 theorem exists_isAtom_comap_inf_ker_eq {f : M →ₗ⁅R⁆ L} {g : M →ₗ⁅R⁆ L'}
-    (hf : ∀ x, ∃ p, f p = x ∧ g p = 0) (hfg : ∀ p, f p = 0 → g p = 0 → p = 0)
+    (hf : Function.Surjective f) (hfg : ∀ p, f p = 0 → g p = 0 → p = 0)
     {K : LieIdeal R M} (hK : IsAtom K) (hKg : K ≤ g.ker) :
     ∃ I : LieIdeal R L, IsAtom I ∧ I.comap f ⊓ g.ker = K := by
   have hK' := comap_map_inf_ker hf hfg hKg
-  refine ⟨K.map f, ⟨fun h ↦ hK.1 ?_, fun J hJ ↦ ?_⟩, hK'⟩
+  refine ⟨K.map f, ⟨fun h ↦ hK.1 ?_, fun J hJ ↦ (LieSubmodule.eq_bot_iff _).mpr fun x hx ↦ ?_⟩, hK'⟩
   · rw [← hK', h, ← (LieIdeal.gc_map_comap f).l_bot, comap_map_inf_ker hf hfg bot_le]
   -- A smaller ideal `J` gives an ideal `f⁻¹(J) ⊓ ker g` smaller than `K`, which is then zero.
   have hlt : J.comap f ⊓ g.ker < K :=
     ((inf_le_inf_right _ (LieIdeal.comap_mono hJ.le)).trans_eq hK').lt_of_ne fun h ↦
-      hJ.ne (by rw [← h, map_comap_inf_ker hf])
-  rw [← map_comap_inf_ker hf J, hK.2 _ hlt, (LieIdeal.gc_map_comap f).l_bot]
+      hJ.not_ge (LieIdeal.map_le_iff_le_comap.mpr (h.ge.trans inf_le_left))
+  -- An element of `J` is the image of an element of `K`, which lies in `f⁻¹(J) ⊓ ker g`.
+  obtain ⟨q, rfl⟩ := LieIdeal.mem_map_of_surjective hf (hJ.le hx)
+  have hq : (q : M) ∈ J.comap f ⊓ g.ker :=
+    (LieSubmodule.mem_inf ..).mpr ⟨LieIdeal.mem_comap.mpr hx, hKg q.property⟩
+  rw [hK.2 _ hlt, LieSubmodule.mem_bot] at hq
+  rw [hq, map_zero]
 
 /-- If every element of `L` is `f p` for some `p ∈ ker g`, and the ideal `I` of `L` is not abelian,
 then neither is the ideal `f⁻¹(I) ⊓ ker g` of `M`. -/
@@ -149,10 +154,10 @@ theorem isAtom_prod_iff (hcenter : LieAlgebra.center R L = ⊥ ∨ LieAlgebra.ce
         I'.comap (LieHom.snd R L L') ⊓ (LieHom.fst R L L').ker = K := by
   refine ⟨fun hK ↦ ?_, ?_⟩
   · by_cases h : K ≤ (LieHom.snd R L L').ker
-    · exact .inl <| exists_isAtom_comap_inf_ker_eq (fun x ↦ ⟨(x, 0), rfl, rfl⟩)
+    · exact .inl <| exists_isAtom_comap_inf_ker_eq LieHom.fst_surjective
         (fun _ h₁ h₂ ↦ Prod.ext h₁ h₂) hK h
     by_cases h' : K ≤ (LieHom.fst R L L').ker
-    · exact .inr <| exists_isAtom_comap_inf_ker_eq (fun x ↦ ⟨(0, x), rfl, rfl⟩)
+    · exact .inr <| exists_isAtom_comap_inf_ker_eq LieHom.snd_surjective
         (fun _ h₁ h₂ ↦ Prod.ext h₂ h₁) hK h'
     -- Otherwise `K` meets both factors in zero, so it brackets to zero with them. Then its
     -- components are central, so one of them vanishes and `K` lies in a factor after all.
