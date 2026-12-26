@@ -22,6 +22,8 @@ The least common multiple of two nonzero naturals is nonzero, also as a `NeZero`
 quotient `n / gcd (m, n)` for a nonzero `n`.
 
 For divisors `m` and `d` of `n`, `d / gcd (m, d) * (n / lcm (m, d)) = n / m`.
+For divisors `m` and `n` of `k`, the cofactors `k / m` and `k / n` have gcd `k / lcm (m, n)`, so
+they are coprime when `lcm (m, n) = k ≠ 0`.
 
 The gcd of `m` with a square `a ^ 2` is `g * gcd (g, m / g)` for `g = gcd (a, m)`; this is the
 denominator in the width `m / gcd (m, c ^ 2)` of the cusp `a / c` of `Γ₀(m)`.
@@ -55,6 +57,10 @@ coprime only to `1`.
 * `Nat.neZero_div_gcd`: `NeZero (n / m.gcd n)` for nonzero `n`.
 * `Nat.div_gcd_mul_div_lcm`: `d / gcd (m, d) * (n / lcm (m, d)) = n / m` for divisors `m` and
   `d` of `n`.
+* `Nat.gcd_div_div_eq_div_lcm`: `gcd (k / m, k / n) = k / lcm (m, n)` for divisors `m` and `n`
+  of `k`.
+* `Nat.coprime_div_div_of_lcm_eq`: the cofactors `k / m` and `k / n` are coprime when
+  `lcm (m, n) = k ≠ 0`.
 * `Nat.Coprime.pos_right_of_ne_one`: the second of two coprime naturals is positive if the first
   differs from one.
 * `Nat.Coprime.ne_zero`: a coprime pair `p : Fin 2 → ℕ` is not zero.
@@ -108,6 +114,24 @@ theorem div_gcd_mul_div_lcm {n m d : ℕ} (hm : m ∣ n) (hd : d ∣ n) :
   · simp [Nat.eq_zero_of_zero_dvd hd]
   rw [Nat.div_mul_div_comm (Nat.gcd_dvd_right m d) (Nat.lcm_dvd hm hd), Nat.gcd_mul_lcm,
     mul_comm m d, Nat.mul_div_mul_left _ _ (Nat.pos_of_ne_zero hd0)]
+
+/-- For divisors `m` and `n` of `k`, the cofactors `k / m` and `k / n` have gcd `k / lcm (m, n)`;
+in particular they are coprime when `lcm (m, n) = k ≠ 0` (`Nat.coprime_div_div_of_lcm_eq`). This
+is the gcd counterpart of Mathlib's `Nat.div_lcm_eq_div_gcd`. -/
+theorem gcd_div_div_eq_div_lcm {k m n : ℕ} (hm : m ∣ k) (hn : n ∣ k) :
+    (k / m).gcd (k / n) = k / m.lcm n := by
+  rcases k.eq_zero_or_pos with rfl | hk
+  · simp
+  have h := Nat.div_lcm_eq_div_gcd (Nat.div_dvd_of_dvd hm) (Nat.div_dvd_of_dvd hn)
+  rw [Nat.div_div_self hm hk.ne', Nat.div_div_self hn hk.ne'] at h
+  rw [h, Nat.div_div_self ((Nat.gcd_dvd_left _ _).trans (Nat.div_dvd_of_dvd hm)) hk.ne']
+
+/-- If `lcm (m, n) = k ≠ 0`, the cofactors `k / m` and `k / n` are coprime. -/
+theorem coprime_div_div_of_lcm_eq {k m n : ℕ} (h : m.lcm n = k) (hk : k ≠ 0) :
+    (k / m).Coprime (k / n) := by
+  subst h
+  rw [Nat.Coprime, gcd_div_div_eq_div_lcm (Nat.dvd_lcm_left m n) (Nat.dvd_lcm_right m n),
+    Nat.div_self (Nat.pos_of_ne_zero hk)]
 
 /-- Shifting an inner summand by `m` preserves coprimality with `m`. -/
 @[simp]
