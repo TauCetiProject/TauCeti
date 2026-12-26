@@ -286,6 +286,7 @@ def selfDualCurvatureSection (hA' : IsConnectionForm A') :
   s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection hA'.circleCurvature)
 
 /-- `F_A⁺` is the self-dual part of the real curvature two-form of `A'`. -/
+@[simp]
 theorem selfDualCurvatureSection_apply (hA' : IsConnectionForm A') (x : M) :
     s.selfDualCurvatureSection o hQ b hs hA' x =
       s.selfDualPartForm o hQ b x (hA'.circleCurvature.val x) := by

@@ -127,6 +127,7 @@ def halfCliffordOneFormSection (hε : ε' = -ε) :
 
 omit [SigmaCompactSpace B] in
 /-- The value at `α` and `ψ` of the section is `(i / 2) c(α♯) ψ`. -/
+@[simp]
 theorem halfCliffordOneFormSection_apply (hε : ε' = -ε) (x : B)
     (α : TangentSpace IB x [⋀^Fin 1]→L[ℝ] ℝ) (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
     s.halfCliffordOneFormSection o hQ b ρ hρ hs hε x α ψ =
