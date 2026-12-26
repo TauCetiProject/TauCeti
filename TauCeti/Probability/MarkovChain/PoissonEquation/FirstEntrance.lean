@@ -103,18 +103,15 @@ entrance to `x` is integrable for the chain started at any state, for every `π`
 theorem Invariant.integrable_entranceSum_sub_integral (hπ : κ.Invariant π) (hf : Integrable f π)
     (x y : α) :
     Integrable (entranceSum x fun z => f z - ∫ u, f u ∂π)
-      (markovChainLaw (Measure.dirac y) κ) := by
-  have := countable_of_isIrreducible_count (κ := κ)
-  exact integrable_entranceSum_of_reaches .of_discrete
-    (hπ.integrable_sub_integral_cycleOccupation hf x)
+      (markovChainLaw (Measure.dirac y) κ) :=
+  integrable_entranceSum_of_reaches (hπ.integrable_sub_integral_cycleOccupation hf x)
     (isIrreducible_count_iff_forall_reaches.mp inferInstance x y)
 
 /-- The first-entrance solution of the Poisson equation is integrable for every transition law
 `κ y`, so that the integral in `Invariant.poissonSolution_sub_integral` is a genuine one. -/
 theorem Invariant.integrable_poissonSolution (hπ : κ.Invariant π) (hf : Integrable f π) (x y : α) :
     Integrable (κ.poissonSolution π f x) (κ y) := by
-  have := countable_of_isIrreducible_count (κ := κ)
-  simpa only [← poissonSolution_def] using integrable_integral_entranceSum_of_reaches .of_discrete
+  simpa only [← poissonSolution_def] using integrable_integral_entranceSum_of_reaches
     (hπ.integrable_sub_integral_cycleOccupation hf x)
     (isIrreducible_count_iff_forall_reaches.mp inferInstance x y)
 
@@ -125,7 +122,6 @@ reference state `x`, the function `g = poissonSolution κ π f x` satisfies
 theorem Invariant.poissonSolution_sub_integral [CompleteSpace E] (hπ : κ.Invariant π)
     (hf : Integrable f π) (x y : α) :
     κ.poissonSolution π f x y - ∫ z, κ.poissonSolution π f x z ∂κ y = f y - ∫ u, f u ∂π := by
-  have := countable_of_isIrreducible_count (κ := κ)
   have hx : κ.IsRecurrent x := (hπ.isPositiveRecurrent x).isRecurrent
   have hint := hπ.integrable_sub_integral_cycleOccupation hf x
   -- The centred function has mean zero over a return cycle.
@@ -138,7 +134,7 @@ theorem Invariant.poissonSolution_sub_integral [CompleteSpace E] (hπ : κ.Invar
     rw [← hx.integral_cycleSum hint]
     exact (smul_eq_zero.mp hcycle.symm).resolve_left (hπ.measureReal_singleton_pos x).ne'
   simpa only [← poissonSolution_def, hzero, Set.indicator_zero, sub_zero] using
-    hx.integral_entranceSum_sub_integral .of_discrete hint
+    hx.integral_entranceSum_sub_integral hint
       (isIrreducible_count_iff_forall_reaches.mp inferInstance x y)
 
 end ProbabilityTheory.Kernel

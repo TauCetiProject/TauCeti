@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.CycleSum
-import Mathlib.Probability.Kernel.Composition.IntegralCompProd
+import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.Process.HittingTime.Basic
 
 /-!
@@ -26,9 +26,9 @@ paths that do not start at `x`, and on a path that returns to `x` the cycle sum 
 the entrance sum of the path seen from time one.
 
 Averaging the last identity over the first step gives the **first-step equation** of the expected
-entrance sum `g y = ∫ w, entranceSum x h w ∂ℙ_y`. If `x` is recurrent and `h`, strongly measurable
-with values in a Banach space, is integrable for the cycle occupation measure `λ_x` of `x`, then at
-every state `y` reachable from `x`
+entrance sum `g y = ∫ w, entranceSum x h w ∂ℙ_y`. If `x` is recurrent and `h`, with values in a
+Banach space, is integrable for the cycle occupation measure `λ_x` of `x`, then at every state `y`
+reachable from `x`
 
 ```text
 g y - ∫ z, g z ∂(κ y) = h y             for y ≠ x,
@@ -40,7 +40,9 @@ So `g` solves the Poisson equation `g - P g = h` as soon as `∫ h ∂λ_x = 0`.
 All integrability here comes from the integrability of `h` for `λ_x`. That gives a finite expected
 cycle sum of `‖h‖` from `x`. If this expectation is finite from `y`, then it is finite from
 `κ y`-almost every state, by the first-step inequality, so by induction on the number of steps it is
-finite from every state reachable from `x`.
+finite from every state reachable from `x`. Applied to the function that is `∞` on a `λ_x`-null set
+and `0` off it, this also shows that cycle sums and entrance sums from such a state depend on `h`
+only up to a `λ_x`-null set.
 
 ## Main definitions
 
@@ -51,10 +53,14 @@ finite from every state reachable from `x`.
 
 * `TauCeti.Probability.cycleSum_eq_add_entranceSum_shift`: on a path that returns to `x`, the cycle
   sum is `h (w 0)` plus the entrance sum of the shifted path.
+* `ProbabilityTheory.Kernel.cycleSum_ae_eq_of_reaches` and
+  `ProbabilityTheory.Kernel.entranceSum_ae_eq_of_reaches`: functions that agree almost everywhere
+  for the cycle occupation measure of `x` have almost surely equal cycle sums and entrance sums from
+  every state reachable from `x`.
 * `ProbabilityTheory.Kernel.integrable_cycleSum_of_reaches` and
-  `ProbabilityTheory.Kernel.integrable_entranceSum_of_reaches`: for `h` strongly measurable and
-  integrable for the cycle occupation measure of `x`, cycle sums and entrance sums are integrable
-  from every state reachable from `x`.
+  `ProbabilityTheory.Kernel.integrable_entranceSum_of_reaches`: for `h` integrable for
+  the cycle occupation measure of `x`, cycle sums and entrance sums are integrable from every state
+  reachable from `x`.
 * `ProbabilityTheory.Kernel.integrable_integral_entranceSum_of_reaches`: at such a state `y`, the
   expected entrance sum is integrable for `κ y`.
 * `ProbabilityTheory.Kernel.IsRecurrent.integral_entranceSum_sub_integral`: the first-step equation.
@@ -110,8 +116,7 @@ theorem entranceSum_of_hittingAfter_eq_top {x : α} {w : ℕ → α}
 theorem entranceSum_of_apply_zero_eq {x : α} {w : ℕ → α} (h0 : w 0 = x) (h : α → M) :
     entranceSum x h w = 0 := by
   have hT : Function.hittingAfter w {x} 0 = (0 : ℕ) :=
-    le_antisymm (Function.hittingAfter_le_iff.mpr ⟨0, by simp, h0⟩)
-      (Function.start_le_hittingAfter _ _ _)
+    (Function.hittingAfter_eq_start (A := {x}) h0).trans (Nat.cast_withTop 0).symm
   rw [entranceSum_of_hittingAfter_eq hT, range_zero, sum_empty]
 
 /-- On a path that does not start at `x`, the first entrance to `x` is the first return, and the
@@ -180,6 +185,15 @@ theorem entranceSum_shift_le_cycleSum (x : α) (h : α → ℝ≥0∞) (w : ℕ 
   · rw [cycleSum_eq_add_entranceSum_shift hw]
     exact le_add_self
 
+/-- Two functions that agree off a set `N` have equal sums along a path over any set of times at
+which the function that is `∞` on `N` and `0` off `N` has a finite sum. -/
+private theorem sum_eq_of_sum_indicator_top_lt_top {N : Set α} {h g : α → M}
+    (hN : ∀ z ∉ N, h z = g z) {s : Finset ℕ} {w : ℕ → α}
+    (hw : ∑ k ∈ s, N.indicator (fun _ => (∞ : ℝ≥0∞)) (w k) < ∞) :
+    ∑ k ∈ s, h (w k) = ∑ k ∈ s, g (w k) := by
+  refine sum_congr rfl fun k hk => hN _ fun hkN => ?_
+  simpa [hkN] using ENNReal.sum_lt_top.mp hw k hk
+
 end Algebraic
 
 /-- The entrance sum of a strongly measurable function is a strongly measurable function of the
@@ -224,9 +238,8 @@ theorem lintegral_lintegral_entranceSum_le (κ : Kernel α α) [IsMarkovKernel �
   rw [← hstep]
   exact lintegral_mono fun w => entranceSum_shift_le_cycleSum x h w
 
-/-- If a function with values in `[0, ∞]` has finite integral for the cycle occupation measure of
-`x`, its expected cycle sum is finite from every state reachable from `x`. -/
-theorem lintegral_cycleSum_lt_top_of_reaches {h : α → ℝ≥0∞} (hh : Measurable h)
+/-- The measurable case of `lintegral_cycleSum_lt_top_of_reaches`. -/
+private theorem lintegral_cycleSum_lt_top_of_measurable {h : α → ℝ≥0∞} (hh : Measurable h)
     (hfin : ∫⁻ z, h z ∂κ.cycleOccupation x ≠ ∞) (hxy : κ.Reaches x y) :
     ∫⁻ w, cycleSum x h w ∂markovChainLaw (Measure.dirac y) κ < ∞ := by
   set C : α → ℝ≥0∞ := fun z => ∫⁻ w, cycleSum x h w ∂markovChainLaw (Measure.dirac z) κ
@@ -260,66 +273,117 @@ theorem lintegral_cycleSum_lt_top_of_reaches {h : α → ℝ≥0∞} (hh : Measu
   by_contra hy
   exact hn.ne' (measure_mono_null (Set.singleton_subset_iff.mpr hy) (ae_iff.mp (hae n)))
 
+/-- A null set for the cycle occupation measure of `x` is contained in a measurable set `N` such
+that, from every state reachable from `x`, the cycle sum of the function that is `∞` on `N` and `0`
+off `N` is almost surely finite. -/
+private theorem exists_measurableSet_ae_cycleSum_indicator_top_lt_top {p : α → Prop}
+    (hp : ∀ᵐ z ∂κ.cycleOccupation x, p z) (hxy : κ.Reaches x y) :
+    ∃ N : Set α, MeasurableSet N ∧ (∀ z ∉ N, p z) ∧
+      ∀ᵐ w ∂markovChainLaw (Measure.dirac y) κ,
+        cycleSum x (N.indicator fun _ => (∞ : ℝ≥0∞)) w < ∞ := by
+  obtain ⟨N, hpN, hN, hN0⟩ := exists_measurable_superset_of_null (ae_iff.mp hp)
+  have hm : Measurable (N.indicator fun _ => (∞ : ℝ≥0∞)) := measurable_const.indicator hN
+  refine ⟨N, hN, fun z hz => not_not.mp fun hpz => hz (hpN hpz), ?_⟩
+  refine ae_lt_top (stronglyMeasurable_cycleSum x hm.stronglyMeasurable).measurable
+    (lintegral_cycleSum_lt_top_of_measurable hm ?_ hxy).ne
+  simp [lintegral_indicator hN, hN0]
+
+/-- Functions that agree almost everywhere for the cycle occupation measure of `x` have almost
+surely equal cycle sums under the chain started at any state reachable from `x`. -/
+theorem cycleSum_ae_eq_of_reaches [AddCommMonoid M] {h g : α → M}
+    (hhg : h =ᵐ[κ.cycleOccupation x] g) (hxy : κ.Reaches x y) :
+    cycleSum x h =ᵐ[markovChainLaw (Measure.dirac y) κ] cycleSum x g := by
+  obtain ⟨N, -, hN, hfin⟩ := exists_measurableSet_ae_cycleSum_indicator_top_lt_top hhg hxy
+  filter_upwards [hfin] with w hw
+  rw [cycleSum_def] at hw
+  rw [cycleSum_def, cycleSum_def]
+  exact sum_eq_of_sum_indicator_top_lt_top hN hw
+
+/-- Functions that agree almost everywhere for the cycle occupation measure of `x` have almost
+surely equal entrance sums under the chain started at any state reachable from `x`. -/
+theorem entranceSum_ae_eq_of_reaches [AddCommMonoid M] {h g : α → M}
+    (hhg : h =ᵐ[κ.cycleOccupation x] g) (hxy : κ.Reaches x y) :
+    entranceSum x h =ᵐ[markovChainLaw (Measure.dirac y) κ] entranceSum x g := by
+  filter_upwards [cycleSum_ae_eq_of_reaches hhg hxy] with w hw
+  by_cases h0 : w 0 = x
+  · simp [h0]
+  · simpa only [entranceSum_eq_cycleSum_of_apply_zero_ne h0] using hw
+
+/-- If a function with values in `[0, ∞]` has finite integral for the cycle occupation measure of
+`x`, its expected cycle sum is finite from every state reachable from `x`. -/
+theorem lintegral_cycleSum_lt_top_of_reaches {h : α → ℝ≥0∞}
+    (hh : AEMeasurable h (κ.cycleOccupation x)) (hfin : ∫⁻ z, h z ∂κ.cycleOccupation x ≠ ∞)
+    (hxy : κ.Reaches x y) :
+    ∫⁻ w, cycleSum x h w ∂markovChainLaw (Measure.dirac y) κ < ∞ := by
+  rw [lintegral_congr_ae (cycleSum_ae_eq_of_reaches hh.ae_eq_mk hxy)]
+  exact lintegral_cycleSum_lt_top_of_measurable hh.measurable_mk
+    (by rwa [← lintegral_congr_ae hh.ae_eq_mk]) hxy
+
 section Integrable
 
 variable [NormedAddCommGroup E] {h : α → E}
 
-/-- For `h` strongly measurable and integrable for the cycle occupation measure of `x`, the cycle
-sum of `h` is integrable for the chain started at any state reachable from `x`. -/
-theorem integrable_cycleSum_of_reaches (hm : StronglyMeasurable h)
-    (hh : Integrable h (κ.cycleOccupation x)) (hxy : κ.Reaches x y) :
+/-- For `h` integrable for the cycle occupation measure of `x`, the cycle sum of `h` is integrable
+for the chain started at any state reachable from `x`. -/
+theorem integrable_cycleSum_of_reaches (hh : Integrable h (κ.cycleOccupation x))
+    (hxy : κ.Reaches x y) :
     Integrable (cycleSum x h) (markovChainLaw (Measure.dirac y) κ) :=
-  ⟨(stronglyMeasurable_cycleSum x hm).aestronglyMeasurable,
+  ⟨(stronglyMeasurable_cycleSum x hh.1.stronglyMeasurable_mk).aestronglyMeasurable.congr
+      (cycleSum_ae_eq_of_reaches hh.1.ae_eq_mk hxy).symm,
     (lintegral_mono fun w => eNorm_cycleSum_le x h w).trans_lt
-      (lintegral_cycleSum_lt_top_of_reaches hm.eNorm hh.2.ne hxy)⟩
+      (lintegral_cycleSum_lt_top_of_reaches hh.1.eNorm hh.2.ne hxy)⟩
 
-/-- For `h` strongly measurable and integrable for the cycle occupation measure of `x`, the entrance
-sum of `h` is integrable for the chain started at any state reachable from `x`. -/
-theorem integrable_entranceSum_of_reaches (hm : StronglyMeasurable h)
-    (hh : Integrable h (κ.cycleOccupation x)) (hxy : κ.Reaches x y) :
+/-- For `h` integrable for the cycle occupation measure of `x`, the entrance sum of `h` is
+integrable for the chain started at any state reachable from `x`. -/
+theorem integrable_entranceSum_of_reaches (hh : Integrable h (κ.cycleOccupation x))
+    (hxy : κ.Reaches x y) :
     Integrable (entranceSum x h) (markovChainLaw (Measure.dirac y) κ) := by
   rw [entranceSum_eq_indicator_cycleSum]
-  exact (integrable_cycleSum_of_reaches hm hh hxy).indicator
+  exact (integrable_cycleSum_of_reaches hh hxy).indicator
     ((measurableSet_singleton x).compl.preimage (measurable_pi_apply 0))
 
-/-- The entrance sum along the path seen from time one is integrable from any state reachable
-from `x`. -/
-private theorem integrable_entranceSum_comp_shift (hm : StronglyMeasurable h)
-    (hh : Integrable h (κ.cycleOccupation x)) (hxy : κ.Reaches x y) :
-    Integrable (fun w => entranceSum x h (shift α w)) (markovChainLaw (Measure.dirac y) κ) :=
-  ⟨((stronglyMeasurable_entranceSum x hm).comp_measurable measurable_shift).aestronglyMeasurable,
-    (lintegral_mono fun w => (eNorm_entranceSum_le x h _).trans
-      (entranceSum_shift_le_cycleSum x _ w)).trans_lt
-        (lintegral_cycleSum_lt_top_of_reaches hm.eNorm hh.2.ne hxy)⟩
-
-omit [MeasurableSingletonClass α] in
-/-- The law of the path seen from time one is the path-law kernel composed with the first step. -/
-private theorem map_shift_eq_comp (κ : Kernel α α) [IsMarkovKernel κ] (y : α) :
-    (markovChainLaw (Measure.dirac y) κ).map (shift α) = (κ.markovChainKernel ∘ₖ κ) y := by
-  simpa [Kernel.comp_apply] using markovChainLaw_dirac_map_shift_iterate κ 1 y
-
-private theorem integrable_entranceSum_comp (hm : StronglyMeasurable h)
-    (hh : Integrable h (κ.cycleOccupation x)) (hxy : κ.Reaches x y) :
-    Integrable (entranceSum x h) ((κ.markovChainKernel ∘ₖ κ) y) := by
-  rw [← map_shift_eq_comp, integrable_map_measure
-    (stronglyMeasurable_entranceSum x hm).aestronglyMeasurable measurable_shift.aemeasurable]
-  exact integrable_entranceSum_comp_shift hm hh hxy
+/-- From any state reachable from `x`, the entrance sum is integrable for the law of the path seen
+from time one. -/
+private theorem integrable_entranceSum_comp (hh : Integrable h (κ.cycleOccupation x))
+    (hxy : κ.Reaches x y) :
+    Integrable (entranceSum x h) (κ.markovChainKernel ∘ₘ (κ ^ 1) y) := by
+  rw [← markovChainLaw_dirac_map_shift_iterate, Function.iterate_one]
+  have hmeas : AEStronglyMeasurable (entranceSum x h)
+      ((markovChainLaw (Measure.dirac y) κ).map (shift α)) := by
+    refine (stronglyMeasurable_entranceSum x hh.1.stronglyMeasurable_mk).aestronglyMeasurable.congr
+      (Filter.EventuallyEq.symm ?_)
+    obtain ⟨N, hNm, hN, hfin⟩ :=
+      exists_measurableSet_ae_cycleSum_indicator_top_lt_top hh.1.ae_eq_mk hxy
+    have hm := (stronglyMeasurable_entranceSum x
+      ((stronglyMeasurable_const (b := (∞ : ℝ≥0∞))).indicator hNm)).measurable
+    filter_upwards [(ae_map_iff measurable_shift.aemeasurable
+      (measurableSet_lt hm measurable_const)).mpr (hfin.mono fun w hw =>
+        (entranceSum_shift_le_cycleSum x _ w).trans_lt hw)] with w hw
+    rw [entranceSum_def] at hw
+    rw [entranceSum_def, entranceSum_def]
+    exact sum_eq_of_sum_indicator_top_lt_top hN hw
+  refine (integrable_map_measure hmeas measurable_shift.aemeasurable).mpr
+    ⟨hmeas.comp_aemeasurable measurable_shift.aemeasurable, ?_⟩
+  exact (lintegral_mono fun w => (eNorm_entranceSum_le x h _).trans
+    (entranceSum_shift_le_cycleSum x _ w)).trans_lt
+      (lintegral_cycleSum_lt_top_of_reaches hh.1.eNorm hh.2.ne hxy)
 
 variable [NormedSpace ℝ E]
 
-/-- For `h` strongly measurable and integrable for the cycle occupation measure of `x`, the expected
-entrance sum of `h`, as a function of the starting state, is integrable for `κ y` at any state `y`
-reachable from `x`. -/
-theorem integrable_integral_entranceSum_of_reaches (hm : StronglyMeasurable h)
-    (hh : Integrable h (κ.cycleOccupation x)) (hxy : κ.Reaches x y) :
+/-- For `h` integrable for the cycle occupation measure of `x`, the expected entrance sum of `h`, as
+a function of the starting state, is integrable for `κ y` at any state `y` reachable from `x`. -/
+theorem integrable_integral_entranceSum_of_reaches (hh : Integrable h (κ.cycleOccupation x))
+    (hxy : κ.Reaches x y) :
     Integrable (fun z => ∫ w, entranceSum x h w ∂markovChainLaw (Measure.dirac z) κ) (κ y) := by
-  simpa only [markovChainKernel_apply] using (integrable_entranceSum_comp hm hh hxy).integral_comp
+  simpa only [markovChainKernel_apply, pow_one] using
+    Measure.integrable_integral_bind κ.markovChainKernel.aemeasurable
+      (integrable_entranceSum_comp hh hxy)
 
-/-- **First-step analysis of the cycle sum.** Let `x` be recurrent and `h` strongly measurable
-and integrable for the cycle occupation measure of `x`. From a state `y` reachable from `x`, the
-expected cycle sum is `h y` plus the expected entrance sum averaged over the first step. -/
+/-- **First-step analysis of the cycle sum.** Let `x` be recurrent and `h` integrable for
+the cycle occupation measure of `x`. From a state `y` reachable from `x`, the expected cycle sum is
+`h y` plus the expected entrance sum averaged over the first step. -/
 theorem IsRecurrent.integral_cycleSum_eq_add_integral [CompleteSpace E] (hx : κ.IsRecurrent x)
-    (hm : StronglyMeasurable h) (hh : Integrable h (κ.cycleOccupation x)) (hxy : κ.Reaches x y) :
+    (hh : Integrable h (κ.cycleOccupation x)) (hxy : κ.Reaches x y) :
     ∫ w, cycleSum x h w ∂markovChainLaw (Measure.dirac y) κ =
       h y + ∫ z, ∫ w, entranceSum x h w ∂markovChainLaw (Measure.dirac z) κ ∂κ y := by
   have hret : ∀ᵐ w ∂markovChainLaw (Measure.dirac y) κ, Function.hittingAfter w {x} 1 ≠ ⊤ := by
@@ -329,30 +393,34 @@ theorem IsRecurrent.integral_cycleSum_eq_add_integral [CompleteSpace E] (hx : κ
         markovChainLaw_dirac_ae_apply_zero κ y] with w hw h0
       rwa [hittingAfter_succ_of_notMem (u := fun n (w : ℕ → α) => w n) (s := {x}) (m := 0)
         (h0.trans_ne hyx)]
+  have hcomp := integrable_entranceSum_comp hh hxy
+  have hshift : Integrable (fun w => entranceSum x h (shift α w))
+      (markovChainLaw (Measure.dirac y) κ) := by
+    rw [← markovChainLaw_dirac_map_shift_iterate, Function.iterate_one] at hcomp
+    exact hcomp.comp_measurable measurable_shift
   calc ∫ w, cycleSum x h w ∂markovChainLaw (Measure.dirac y) κ
       = ∫ w, h y + entranceSum x h (shift α w) ∂markovChainLaw (Measure.dirac y) κ := by
         refine integral_congr_ae ?_
         filter_upwards [hret, markovChainLaw_dirac_ae_apply_zero κ y] with w hw h0
         rw [cycleSum_eq_add_entranceSum_shift hw, h0]
-    _ = h y + ∫ w, entranceSum x h w ∂(κ.markovChainKernel ∘ₖ κ) y := by
-        rw [integral_add (integrable_const _) (integrable_entranceSum_comp_shift hm hh hxy),
-          ← map_shift_eq_comp, integral_map measurable_shift.aemeasurable
-            (stronglyMeasurable_entranceSum x hm).aestronglyMeasurable]
+    _ = h y + ∫ w, entranceSum x h (shift α w) ∂markovChainLaw (Measure.dirac y) κ := by
+        rw [integral_add (integrable_const _) hshift]
         simp
     _ = _ := by
-        rw [Kernel.integral_comp (integrable_entranceSum_comp hm hh hxy)]
-        simp only [markovChainKernel_apply]
+        have hstep := integral_markovChainLaw_dirac_comp_shift_iterate κ 1 hcomp
+        rw [Function.iterate_one, pow_one] at hstep
+        rw [hstep]
 
 /-- **The first-step equation of the expected entrance sum.** Let `x` be recurrent, let `h` be
-strongly measurable and integrable for the cycle occupation measure `λ_x` of `x`, and let `g y` be
-the expected entrance sum of `h` to `x` from `y`. At every state `y` reachable from `x`,
-`g y - ∫ g ∂(κ y)` is `h y`, except that at `y = x` it is `h x - ∫ h ∂λ_x`. -/
+integrable for the cycle occupation measure `λ_x` of `x`, and let `g y` be the expected entrance sum
+of `h` to `x` from `y`. At every state `y` reachable from `x`, `g y - ∫ g ∂(κ y)` is `h y`, except
+that at `y = x` it is `h x - ∫ h ∂λ_x`. -/
 theorem IsRecurrent.integral_entranceSum_sub_integral [CompleteSpace E] (hx : κ.IsRecurrent x)
-    (hm : StronglyMeasurable h) (hh : Integrable h (κ.cycleOccupation x)) (hxy : κ.Reaches x y) :
+    (hh : Integrable h (κ.cycleOccupation x)) (hxy : κ.Reaches x y) :
     ∫ w, entranceSum x h w ∂markovChainLaw (Measure.dirac y) κ -
         ∫ z, ∫ w, entranceSum x h w ∂markovChainLaw (Measure.dirac z) κ ∂κ y =
       h y - ({x} : Set α).indicator (fun _ => ∫ z, h z ∂κ.cycleOccupation x) y := by
-  have hstep := hx.integral_cycleSum_eq_add_integral hm hh hxy
+  have hstep := hx.integral_cycleSum_eq_add_integral hh hxy
   rcases eq_or_ne y x with rfl | hyx
   · rw [hx.integral_cycleSum hh] at hstep
     rw [integral_congr_ae (entranceSum_ae_eq_zero κ y h), Set.indicator_of_mem rfl, hstep]
