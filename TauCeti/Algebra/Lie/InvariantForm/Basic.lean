@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.Algebra.Lie.TraceForm
+public import Mathlib.Algebra.Lie.Weights.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.Algebra.Lie.Dual
+public import TauCeti.Algebra.Lie.Weights.Span
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.Algebra.Lie.Solvable.Basic
 
@@ -50,6 +52,8 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
 
 * `LinearMap.BilinForm.apply_toEnd_pow_apply_of_lieInvariant`: moving an action power across an
   invariant form gives `B(xᵏ u, v) = (-1)ᵏ B(u, xᵏ v)`.
+* `LinearMap.BilinForm.lieInvariant.apply_ad_pow_apply`: for an invariant form on the Lie algebra,
+  `B((ad x)ᵏ u, v) = B(u, (ad (-x))ᵏ v)`.
 * `LinearMap.BilinForm.lieInvariant.isSkewAdjoint_toEnd`: every element of the Lie algebra acts by
   a skew-adjoint endomorphism for an invariant form.
 * `LinearMap.BilinForm.lieInvariant.apply_nilpotentExp_toEnd_apply_nilpotentExp_toEnd`: the
@@ -77,6 +81,10 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
   `Φ ⁅x, y⁆ = 0`.
 * `LinearMap.BilinForm.lieInvariant.isAdjointPair_toEnd_neg`: for an invariant form the action of
   `-x` is a left adjoint of the action of `x`.
+* `LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_genWeightSpace_of_add_ne_zero`: an
+  invariant form pairs the generalized weight spaces of `χ` and `ψ` to zero unless `χ + ψ = 0`.
+  `LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_genWeightSpaceSpan_of_add_ne_zero` is the
+  version for the spans of two sets of weight spaces.
 * `TauCeti.LieModule.traceForm_mem_invariantForms`: the trace form of a Lie module, in particular
   the Killing form, is an invariant symmetric form on the Lie algebra.
 * `TauCeti.LieModule.invariantForms_le_maxTrivSubmodule`: invariant symmetric forms lie in the
@@ -234,6 +242,46 @@ theorem mem_lieAnnihilator_iff (hΦ : Φ.lieInvariant L) {x : L} {y : M} :
 theorem isAdjointPair_toEnd_neg (hΦ : Φ.lieInvariant L) (x : L) :
     LinearMap.IsAdjointPair Φ Φ (LieModule.toEnd R L M (-x)) (LieModule.toEnd R L M x) :=
   fun y z ↦ by simpa using hΦ.isSkewAdjoint_toEnd (-x) y z
+
+/-- **Moving iterated brackets across an invariant form.** For an invariant form `B` on a Lie
+algebra, `B((ad x)ᵏ u, v) = B(u, (ad (-x))ᵏ v)`. The version with a sign, for forms on Lie modules,
+is `LinearMap.BilinForm.apply_toEnd_pow_apply_of_lieInvariant`. -/
+theorem apply_ad_pow_apply {B : LinearMap.BilinForm R L} (hB : B.lieInvariant L) (x : L) (k : ℕ)
+    (u v : L) :
+    B ((LieAlgebra.ad R L x ^ k) u) v = B u ((LieAlgebra.ad R L (-x) ^ k) v) := by
+  have h := (hB.isAdjointPair_toEnd_neg (-x)).pow k u v
+  rwa [neg_neg, ← LieAlgebra.ad_eq_toEnd] at h
+
+omit [LieModule R L M] in
+/-- A form which is invariant under `L` is invariant under every Lie subalgebra of `L`. -/
+theorem lieSubalgebra (hΦ : Φ.lieInvariant L) (H : LieSubalgebra R L) : Φ.lieInvariant H :=
+  fun x y z ↦ by simpa only [LieSubalgebra.coe_bracket_of_module] using hΦ x y z
+
+/-- **An invariant form pairs the generalized weight spaces of `χ` and `ψ` to zero** unless
+`χ + ψ = 0`. -/
+theorem apply_eq_zero_of_mem_genWeightSpace_of_add_ne_zero [LieRing.IsNilpotent L]
+    [NoZeroDivisors R] (hΦ : Φ.lieInvariant L) {χ ψ : L → R} {m n : M}
+    (hm : m ∈ LieModule.genWeightSpace M χ) (hn : n ∈ LieModule.genWeightSpace M ψ)
+    (h : χ + ψ ≠ 0) : Φ m n = 0 := by
+  obtain ⟨t, ht⟩ := Function.ne_iff.1 h
+  obtain ⟨i, hi⟩ := (LieModule.mem_genWeightSpace M χ m).1 hm t
+  obtain ⟨j, hj⟩ := (LieModule.mem_genWeightSpace M ψ n).1 hn t
+  exact (hΦ.isSkewAdjoint_toEnd t).apply_eq_zero_of_mem_genEigenspace (.of_ne_zero ht)
+    ((Module.End.mem_genEigenspace_nat).2 hi) ((Module.End.mem_genEigenspace_nat).2 hj)
+
+/-- An invariant form pairs the span of the generalized weight spaces of `S` and that of `T` to zero
+if no element of `T` is the negative of an element of `S`. -/
+theorem apply_eq_zero_of_mem_genWeightSpaceSpan_of_add_ne_zero [LieRing.IsNilpotent L]
+    [NoZeroDivisors R] (hΦ : Φ.lieInvariant L) {S T : Set (L → R)} {m n : M}
+    (hm : m ∈ TauCeti.genWeightSpaceSpan L M S) (hn : n ∈ TauCeti.genWeightSpaceSpan L M T)
+    (h : ∀ χ ∈ S, ∀ ψ ∈ T, χ + ψ ≠ 0) : Φ m n = 0 := by
+  rw [TauCeti.genWeightSpaceSpan_eq_iSup] at hm hn
+  refine LieSubmodule.iSup_induction _ (motive := fun m ↦ Φ m n = 0) hm (fun χ m hm ↦ ?_)
+    (by simp) fun m m' h h' ↦ by simp [h, h']
+  refine LieSubmodule.iSup_induction _ (motive := fun n ↦ Φ m n = 0) hn (fun ψ n hn ↦ ?_)
+    (by simp) fun n n' h h' ↦ by simp [h, h']
+  exact hΦ.apply_eq_zero_of_mem_genWeightSpace_of_add_ne_zero hm hn
+    (h χ χ.property ψ ψ.property)
 
 end LinearMap.BilinForm.lieInvariant
 
