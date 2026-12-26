@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.AlgebraicCycle.PreimmersionBaseChange
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.AlgebraicGeometry.Scheme.Basic
 import TauCeti.Data.Fin.SuccAbove
 
 /-!
@@ -69,13 +70,6 @@ namespace TauCeti.AlgebraicGeometry.Chow
 
 variable {X Y : Scheme.{u}} {j : ℤ} {n : ℕ}
 
-/-- Inverse images along the two sides of a commutative square of schemes agree. -/
-private lemma preimage_preimage_eq_of_comp_eq {A B B' C : Scheme.{u}} {f : A ⟶ B} {g : B ⟶ C}
-    {f' : A ⟶ B'} {g' : B' ⟶ C} (h : f ≫ g = f' ≫ g') (Z : Set C) :
-    f ⁻¹' (g ⁻¹' Z) = f' ⁻¹' (g' ⁻¹' Z) := by
-  ext y
-  simp only [Set.mem_preimage, ← Scheme.Hom.comp_apply, h]
-
 /-- To prove that the inverse image of an admissible support under a connection map is admissible,
 it is enough to consider the faces in the coordinates other than the two combined ones. -/
 private lemma preimage_cubeConn_aux [IsLocallyNoetherian X]
@@ -95,11 +89,11 @@ private lemma preimage_cubeConn_aux [IsLocallyNoetherian X]
   · cases ε
     · refine hZ.mono fun y hy ↦ ?_
       simpa [section_apply (cubeFace_succ_zero_cubeConn i)] using hy
-    · exact preimage_preimage_eq_of_comp_eq (cubeFace_succ_one_cubeConn i) Z ▸ h1
+    · exact Scheme.Hom.preimage_preimage_eq_of_comp_eq (cubeFace_succ_one_cubeConn i) Z ▸ h1
   · cases ε
     · refine hZ.mono fun y hy ↦ ?_
       simpa [section_apply (cubeFace_castSucc_zero_cubeConn i)] using hy
-    · exact preimage_preimage_eq_of_comp_eq (cubeFace_castSucc_one_cubeConn i) Z ▸ h1
+    · exact Scheme.Hom.preimage_preimage_eq_of_comp_eq (cubeFace_castSucc_one_cubeConn i) Z ▸ h1
   · exact h k hk ε
 
 /-- The inverse image of an admissible support under a connection map of cubes is admissible, in the
@@ -115,11 +109,11 @@ lemma IsAdmissibleCubeSupport.preimage_cubeConn [IsLocallyNoetherian X]
     -- The other faces are inverse images of faces of `Z` under connection maps of smaller cubes.
     obtain hlt | hlt := lt_or_gt_of_ne hk
     · obtain ⟨i, rfl⟩ := Fin.eq_succ_of_ne_zero (Fin.ne_zero_of_lt hlt)
-      rw [Fin.succAbove_succ_of_le _ _ hlt.le, preimage_preimage_eq_of_comp_eq
+      rw [Fin.succAbove_succ_of_le _ _ hlt.le, Scheme.Hom.preimage_preimage_eq_of_comp_eq
         (cubeFace_castSucc_cubeConn_succ (Fin.le_castSucc_iff.mpr hlt) _)]
       exact ih ((isAdmissibleCubeSupport_succ_iff.mp hZ).2 k ε) i
     · obtain ⟨i, rfl⟩ := Fin.eq_castSucc_of_ne_last (Fin.ne_last_of_lt hlt)
-      rw [Fin.succAbove_succ_of_lt _ _ hlt, preimage_preimage_eq_of_comp_eq
+      rw [Fin.succAbove_succ_of_lt _ _ hlt, Scheme.Hom.preimage_preimage_eq_of_comp_eq
         (cubeFace_succ_cubeConn_castSucc hlt _)]
       exact ih ((isAdmissibleCubeSupport_succ_iff.mp hZ).2 k ε) i
 
@@ -174,8 +168,9 @@ theorem cubicalCyclesConn_comp_cubicalCyclesConn {i l : Fin (n + 1)} (h : i ≤ 
   simp only [AddMonoidHom.comp_apply, coe_cubicalCyclesConn]
   simp only [← AddMonoidHom.comp_apply, ← AlgebraicCycle.pullback_comp, cubeConn_cubeConn h]
 
-/-- The connection map combining a dummy coordinate `i` with the next one inserts two dummy
-coordinates. -/
+/-- If a cycle does not depend on its coordinate `i`, then its image under the connection map `Γ_i`,
+which substitutes `x + y - x y` for that coordinate, depends on neither of the coordinates `x` and
+`y` in positions `i` and `i + 1`: it is the image of the cycle under two degeneracies. -/
 theorem cubicalCyclesConn_comp_cubicalCyclesDegen_self (i : Fin (n + 1)) :
     (cubicalCyclesConn (X := X) j i).comp (cubicalCyclesDegen j i) =
       (cubicalCyclesDegen j i.castSucc).comp (cubicalCyclesDegen j i) := by

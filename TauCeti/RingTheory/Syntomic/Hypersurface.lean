@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.RingTheory.Syntomic.StandardSyntomic
+import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.RingTheory.Syntomic.Fiber.Dimension
 
 /-!
@@ -115,10 +116,8 @@ theorem adjoinRoot_of_monic {q : Polynomial R} (hq : q.Monic) :
       simpa [aeval_map_algebraMap, aeval_toMvPolynomial,
         ← Polynomial.aeval_map_algebraMap p.ResidueField] using
         congrArg (aeval fun _ ↦ (Polynomial.X : Polynomial p.ResidueField)) h
-  refine .of_algEquiv (Ideal.quotientEquivAlg (Ideal.span {q.toMvPolynomial (0 : Fin 1)})
-    (Ideal.span {q}) (uniqueAlgEquiv R (Fin 1)) ?_)
-  rw [Ideal.map_span, Set.image_singleton]
-  congr 2
-  simp [uniqueAlgEquiv, ← Polynomial.algebraMap_eq, ← aeval_def, aeval_toMvPolynomial]
+  have hq' : uniqueAlgEquiv R (Fin 1) (q.toMvPolynomial 0) = q := by
+    simp [← Polynomial.algebraMap_eq, ← aeval_def, aeval_toMvPolynomial]
+  exact hq' ▸ .of_algEquiv (quotientSpanAlgEquivAdjoinRoot (q.toMvPolynomial (0 : Fin 1)))
 
 end TauCeti.Algebra.IsStandardSyntomicOfRelativeDimension

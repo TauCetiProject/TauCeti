@@ -486,6 +486,14 @@ lemma cubeConn_appTop_coord_of_ne {i j : Fin (n + 1)} (h : j ≠ i) :
   rw [cubeConn_appTop_coord, Fin.contractNth_castSucc_eq_update_removeNth_succ,
     Function.update_of_ne h, Fin.removeNth_apply]
 
+/-- The coordinates other than the combined one, indexed by the embedding omitting `i`, are pulled
+back to the coordinates other than `i` and `i + 1`, in order. -/
+@[simp]
+lemma cubeConn_appTop_coord_succAbove (i : Fin (n + 1)) (k : Fin n) :
+    (cubeConn S i).appTop (coord S (ULift.up (i.succAbove k))) =
+      coord S (ULift.up (i.succ.succAbove (i.succAbove k))) :=
+  cubeConn_appTop_coord_of_ne (Fin.succAbove_ne i k)
+
 /-- Postcomposing with a connection map combines two adjacent entries of the tuple of pulled-back
 coordinates. -/
 lemma comp_cubeConn_appTop_coord (i : Fin (n + 1)) {X : Scheme.{u}}
@@ -600,7 +608,7 @@ lemma cubeConn_cubeForget_self (i : Fin (n + 1)) :
   apply hom_ext (by simp)
   rintro ⟨k⟩
   simp only [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, cubeForget_appTop_coord,
-    cubeConn_appTop_coord_of_ne (Fin.succAbove_ne i k)]
+    cubeConn_appTop_coord_succAbove]
   -- The two faces `i.succ` and `i.castSucc` differ only at `i`.
   have h := Fin.val_ne_of_ne (Fin.succAbove_ne i k)
   congr 2
