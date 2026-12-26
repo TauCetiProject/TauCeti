@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.MeasurableSpace.PavingAnalytic.Basic
 public import TauCeti.MeasureTheory.MeasurableSpace.Projection
 public import TauCeti.Probability.Process.Filtration.Progressive
 public import TauCeti.Probability.Process.StochasticInterval
 public import Mathlib.Order.WellFoundedSet
+import TauCeti.MeasureTheory.Capacity.Measure
+import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 import TauCeti.Topology.Order.WithTop
 
 /-!
-# Debuts of progressive sets
+# Debuts of analytic and progressive sets
 
 The debut of a set in time × sample space is the infimum of its time fiber,
 with infinity for an empty fiber. Time may be any conditionally complete linear order
@@ -21,6 +24,15 @@ the fiber, but it does when the fiber is well-founded and nonempty. Its strict s
 events are projections of the set restricted to an initial time interval.
 The event that a set has a point strictly before a given time is such a projection on any
 preordered time, where the infimum need not exist; its measurability is stated in that generality.
+
+If time is second countable for its order topology, with its Borel σ-algebra, the debut of a subset
+of time × sample space which is analytic for the paving of measurable sets, for instance a
+measurable set, is null-measurable for every s-finite measure on the sample space. For its strict
+sublevels, standard Borel time with measurable open sets and a closed order is enough. No filtration
+is involved.
+
+The debut is also attained when the fiber is nonempty and closed for the order topology, and when
+the debut is a time isolated from the right.
 
 For standard Borel time with measurable open sets and a closed order, a progressive set's
 strict debut sublevels at time `t` are null-measurable with respect to `P.trim (ℱ.le t)`
@@ -40,11 +52,23 @@ right-continuous with complete trims of an s-finite measure, this graph is predi
 
 * C. Dellacherie and P.-A. Meyer, *Probabilities and Potential*, Chapters I–IV,
   North-Holland, 1978, Chapter IV, Theorem 50 (the debut theorem).
+
+## Provenance
+
+The statements about analytic sets, closed fibers and times isolated from the right are adapted from
+brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2025 Lorenzo Luccioli: file
+`BrownianMotion/Choquet/Debut.lean` by Lorenzo Luccioli and Rémy Degenne, declarations
+`IsPavingAnalytic.nullMeasurableSet_debut_lt`, `IsPavingAnalytic.nullMeasurable_debut`,
+`debut_mem_of_isClosed` and `debut_eq_iff_of_nhdsGT_eq_bot`. That project considers the debut after
+a given time. The measurability proofs follow the same route, by projection of the strict sublevels,
+and the proofs for closed fibers and times isolated from the right are different.
 -/
 
 public section
 
 open Set MeasureTheory
+open scoped Topology
 
 namespace TauCeti
 
@@ -102,6 +126,11 @@ theorem debut_eq_top_iff {s : Set (ι × Ω)} {ω : Ω} :
   rw [← top_le_iff, le_debut_iff]
   simp
 
+/-- A fiber has finite debut exactly when it is nonempty. -/
+theorem debut_ne_top_iff {s : Set (ι × Ω)} {ω : Ω} :
+    debut s ω ≠ ⊤ ↔ ∃ t, (t, ω) ∈ s := by
+  simp
+
 /-- If the time fiber has a least element, the debut is that element. -/
 theorem debut_eq_of_isLeast {s : Set (ι × Ω)} {ω : Ω} {t : ι}
     (h : IsLeast {u | (u, ω) ∈ s} t) : debut s ω = t :=
@@ -112,9 +141,7 @@ fiber. This applies in particular to fibers having finitely many points before e
 by `Set.IsPWO.of_finite_inter_Iic`. -/
 theorem isLeast_of_debut_eq {s : Set (ι × Ω)} {ω : Ω} {t : ι}
     (hs : {u | (u, ω) ∈ s}.IsWF) (h : debut s ω = t) : IsLeast {u | (u, ω) ∈ s} t := by
-  have hne : {u | (u, ω) ∈ s}.Nonempty := by
-    by_contra! he
-    simp [debut_eq_top_iff.mpr (eq_empty_iff_forall_notMem.mp he)] at h
+  have hne : {u | (u, ω) ∈ s}.Nonempty := debut_ne_top_iff.1 (h ▸ WithTop.coe_ne_top)
   have hmin : IsLeast {u | (u, ω) ∈ s} (hs.min hne) :=
     ⟨hs.min_mem hne, fun _ hu ↦ hs.min_le hne hu⟩
   rwa [WithTop.coe_injective (h.symm.trans (debut_eq_of_isLeast hmin))]
@@ -124,9 +151,44 @@ theorem stochGraph_debut_subset {s : Set (ι × Ω)} (hs : ∀ ω, {u | (u, ω) 
     stochGraph (debut s) ⊆ s :=
   fun p hp ↦ (isLeast_of_debut_eq (hs p.2) (mem_stochGraph.1 hp).symm).1
 
+/-- A finite debut of a time fiber which is closed for the order topology is attained: it is the
+least element of the fiber. -/
+theorem isLeast_of_debut_eq_of_isClosed [TopologicalSpace ι] [OrderTopology ι] {s : Set (ι × Ω)}
+    {ω : Ω} {t : ι} (hs : IsClosed {u | (u, ω) ∈ s}) (h : debut s ω = t) :
+    IsLeast {u | (u, ω) ∈ s} t := by
+  have hne : {u | (u, ω) ∈ s}.Nonempty := debut_ne_top_iff.1 (h ▸ WithTop.coe_ne_top)
+  have hmin := hs.isLeast_csInf hne (OrderBot.bddBelow _)
+  rwa [WithTop.coe_injective (h.symm.trans (debut_eq_of_isLeast hmin))]
+
+/-- If the time fibers of `s` are closed for the order topology, `s` contains the graph of its
+debut. -/
+theorem stochGraph_debut_subset_of_isClosed [TopologicalSpace ι] [OrderTopology ι]
+    {s : Set (ι × Ω)} (hs : ∀ ω, IsClosed {u | (u, ω) ∈ s}) : stochGraph (debut s) ⊆ s :=
+  fun p hp ↦ (isLeast_of_debut_eq_of_isClosed (hs p.2) (mem_stochGraph.1 hp).symm).1
+
+/-- At a time `t` isolated from the right, the debut is at most `t` if and only if some point of the
+time fiber is. -/
+theorem debut_le_coe_iff_of_nhdsGT_eq_bot [TopologicalSpace ι] [OrderTopology ι] {s : Set (ι × Ω)}
+    {ω : Ω} {t : ι} (ht : 𝓝[>] t = ⊥) : debut s ω ≤ t ↔ ∃ u ≤ t, (u, ω) ∈ s := by
+  rw [debut_def]
+  refine (WithTop.biInf_le_coe_iff_of_nhdsGT_eq_bot (s := {u | (u, ω) ∈ s}) ht).trans ?_
+  simp only [WithTop.coe_le_coe, mem_ofPred_eq, and_comm]
+
+/-- The debut is equal to a time isolated from the right if and only if this time is the least
+element of the time fiber. -/
+theorem debut_eq_coe_iff_isLeast_of_nhdsGT_eq_bot [TopologicalSpace ι] [OrderTopology ι]
+    {s : Set (ι × Ω)} {ω : Ω} {t : ι} (ht : 𝓝[>] t = ⊥) :
+    debut s ω = t ↔ IsLeast {u | (u, ω) ∈ s} t := by
+  refine ⟨fun h ↦ ?_, debut_eq_of_isLeast⟩
+  have hle : t ∈ lowerBounds {u | (u, ω) ∈ s} :=
+    fun u hu ↦ WithTop.coe_le_coe.1 (h ▸ debut_le_of_mem hu)
+  obtain ⟨u, hut, hu⟩ := (debut_le_coe_iff_of_nhdsGT_eq_bot ht).1 h.le
+  exact ⟨hut.antisymm (hle hu) ▸ hu, hle⟩
+
 /-- If `s` contains the graph of its debut, that is if the debut is attained wherever it is finite,
 this graph consists of the points of `s` which are not strictly after the debut. The hypothesis
-holds for well-founded time fibers by `TauCeti.stochGraph_debut_subset`. -/
+holds for well-founded time fibers by `TauCeti.stochGraph_debut_subset`, and for closed time fibers
+by `TauCeti.stochGraph_debut_subset_of_isClosed`. -/
 theorem stochGraph_debut {s : Set (ι × Ω)} (hs : stochGraph (debut s) ⊆ s) :
     stochGraph (debut s) = s \ stochIoo (debut s) fun _ ↦ ⊤ := by
   ext ⟨t, ω⟩
@@ -174,6 +236,47 @@ theorem debut_stochIco (σ τ : Ω → WithTop ι) :
     exact le_antisymm (hs ▸ debut_le_of_mem (mem_stochIco.2 ⟨hs.ge, hs ▸ h⟩))
       (le_debut_iff.2 fun t ht ↦ (mem_stochIco.1 ht).1)
   · exact debut_eq_top_iff.2 fun t ht ↦ h ((mem_stochIco.1 ht).1.trans_lt (mem_stochIco.1 ht).2)
+
+/-! ### Debuts of analytic sets -/
+
+section Analytic
+
+variable [TopologicalSpace ι] [MeasurableSpace ι] {mΩ : MeasurableSpace Ω} {s : Set (ι × Ω)}
+
+/-- For standard Borel time with measurable open sets and a closed order, the strict sublevels of
+the debut of an analytic set, for the paving of measurable sets of `ι × Ω`, are null-measurable for
+every s-finite measure. -/
+theorem IsPavingAnalytic.nullMeasurableSet_debut_lt [OrderClosedTopology ι]
+    [OpensMeasurableSpace ι] [StandardBorelSpace ι]
+    (hs : IsPavingAnalytic {A | MeasurableSet A} s) (P : Measure Ω) [SFinite P] (a : WithTop ι) :
+    NullMeasurableSet {ω | debut s ω < a} P := by
+  have ha : MeasurableSet ((↑) ⁻¹' Iio a : Set ι) := by
+    induction a with
+    | top => simp
+    | coe t => simp
+  have heq : {ω | debut s ω < a} =
+      Prod.snd '' ((Prod.fst ⁻¹' ((↑) ⁻¹' Iio a : Set ι)) ∩ s) := by
+    ext ω
+    simp [debut_lt_iff]
+  rw [heq]
+  exact ((isPavingAnalytic_of_mem (ha.preimage measurable_fst)).inter hs).nullMeasurableSet_snd
+
+variable [OrderTopology ι] [SecondCountableTopology ι] [BorelSpace ι]
+
+/-- The debut of an analytic set, for the paving of measurable sets of `ι × Ω`, is null-measurable
+for every s-finite measure. -/
+theorem IsPavingAnalytic.nullMeasurable_debut
+    (hs : IsPavingAnalytic {A | MeasurableSet A} s) (P : Measure Ω) [SFinite P] :
+    NullMeasurable (debut s) P :=
+  have := polishSpace_of_compactIccSpace ι
+  nullMeasurable_of_Iio fun a ↦ hs.nullMeasurableSet_debut_lt P a
+
+/-- The debut of a measurable set of `ι × Ω` is null-measurable for every s-finite measure. -/
+theorem _root_.MeasurableSet.nullMeasurable_debut (hs : MeasurableSet s) (P : Measure Ω)
+    [SFinite P] : NullMeasurable (debut s) P :=
+  (isPavingAnalytic_of_mem hs).nullMeasurable_debut P
+
+end Analytic
 
 end TauCeti
 
@@ -268,15 +371,12 @@ theorem isStoppingTime_debut [OrderTopology ι] [FirstCountableTopology ι]
   have he : {ω | debut s ω ≤ t} =
       Prod.snd '' ((fun p : Iic t × Ω ↦ ((p.1 : ι), p.2)) ⁻¹' s) := by
     ext ω
-    -- `t` is isolated from the right, so the debut is at most `t` iff some time of the fiber is.
-    rw [mem_ofPred_eq, debut_def]
-    refine (WithTop.biInf_le_coe_iff_of_nhdsGT_eq_bot (s := {u | (u, ω) ∈ s}) ht).trans ?_
-    simp only [WithTop.coe_le_coe, mem_ofPred_eq]
+    rw [mem_ofPred_eq, debut_le_coe_iff_of_nhdsGT_eq_bot ht]
     constructor
-    · rintro ⟨u, hu, hut⟩
+    · rintro ⟨u, hut, hu⟩
       exact ⟨(⟨u, hut⟩, ω), hu, rfl⟩
     · rintro ⟨⟨⟨u, hut⟩, ω⟩, hu, rfl⟩
-      exact ⟨u, hu, hut⟩
+      exact ⟨u, hut, hu⟩
   have hle : MeasurableSet[ℱ t] {ω | debut s ω ≤ t} :=
     he ▸ hs'.image_snd_of_complete (P.trim (ℱ.le t))
   convert hle.diff (hs.measurableSet_debut_lt P t) using 1
