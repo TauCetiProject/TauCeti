@@ -43,13 +43,16 @@ side of slope theory and of the Euler form on these classes, independently of an
   part `2 (rk c deg c' - rk c' deg c)` detects the order of slopes.
 * A *Harder–Narasimhan type* is a list of nonzero effective classes with strictly decreasing
   slopes, the classes of the successive quotients of a Harder–Narasimhan filtration. For a fixed
-  total class only finitely many types have all slopes nonnegative.
+  total class only finitely many types have all slopes nonnegative, and an upper bound for the
+  slopes of a type implies a lower bound.
 
 ## Main declarations
 
 * `TauCeti.CurveSheafClass`: the classes `(rank, degree)`, an additive commutative monoid.
 * `TauCeti.CurveSheafClass.slope`: the slope, with values in `WithTop ℚ`.
 * `TauCeti.CurveSheafClass.slope_le_slope_iff`: comparison of slopes by cross-multiplication.
+* `TauCeti.CurveSheafClass.coe_le_slope_iff` and `TauCeti.CurveSheafClass.slope_le_coe_iff`:
+  comparison of a slope with a rational number.
 * `TauCeti.CurveSheafClass.slope_le_slope_add_iff` and
   `TauCeti.CurveSheafClass.slope_add_le_slope_iff`: the see-saw property.
 * `TauCeti.CurveSheafClass.eulerForm`: the Euler form on a curve of genus `g`.
@@ -57,6 +60,8 @@ side of slope theory and of the Euler form on these classes, independently of an
 * `TauCeti.CurveSheafClass.HNType`: numerical Harder–Narasimhan types.
 * `TauCeti.CurveSheafClass.HNType.finite_setOf_total_eq_and_slope_nonneg`: finiteness of the
   types of a fixed class with nonnegative slopes.
+* `TauCeti.CurveSheafClass.HNType.exists_coe_le_slope_of_slope_le`: for types of a fixed class, an
+  upper bound for the slopes gives a uniform lower bound.
 
 ## References
 
@@ -272,6 +277,32 @@ theorem slope_add_le_max_slope (c c' : CurveSheafClass) :
     exact ((slope_add_le_slope_iff (.of_rank_ne_zero h')).2 hle).trans
       (le_max_left _ _)
 
+/-- Every slope is bounded below by a rational number. -/
+theorem exists_coe_le_slope (c : CurveSheafClass) : ∃ μ : ℚ, (μ : WithTop ℚ) ≤ c.slope := by
+  cases c.slope with
+  | top => exact ⟨0, le_top⟩
+  | coe q => exact ⟨q, le_rfl⟩
+
+/-- A rational number `μ` is at most the slope of a class exactly when the class has rank zero or
+`μ rk c ≤ deg c`. -/
+theorem coe_le_slope_iff {μ : ℚ} :
+    (μ : WithTop ℚ) ≤ c.slope ↔ (c.rank ≠ 0 → μ * c.rank ≤ c.degree) := by
+  by_cases h : c.rank = 0
+  · simp [h]
+  · have : (0 : ℚ) < c.rank := by positivity
+    rw [slope_of_rank_ne_zero h, WithTop.coe_le_coe, le_div_iff₀ this]
+    simp [h]
+
+/-- The slope of a class is at most a rational number `μ` exactly when the class has nonzero rank
+and `deg c ≤ μ rk c`. -/
+theorem slope_le_coe_iff {μ : ℚ} :
+    c.slope ≤ (μ : WithTop ℚ) ↔ c.rank ≠ 0 ∧ c.degree ≤ μ * c.rank := by
+  by_cases h : c.rank = 0
+  · simp [h]
+  · have : (0 : ℚ) < c.rank := by positivity
+    rw [slope_of_rank_ne_zero h, WithTop.coe_le_coe, div_le_iff₀ this]
+    simp [h]
+
 /-- A nonzero effective class has nonnegative slope exactly when its degree is nonnegative. -/
 @[simp]
 theorem slope_nonneg_iff (hc : c.IsNonzeroEffective) : 0 ≤ c.slope ↔ 0 ≤ c.degree := by
@@ -452,6 +483,76 @@ theorem classes_injective : Function.Injective HNType.classes :=
 /-- The classes of a Harder–Narasimhan type are pairwise distinct. -/
 theorem nodup_classes (τ : HNType) : τ.classes.Nodup :=
   τ.pairwise_slope_lt.imp fun h heq ↦ by subst heq; exact lt_irrefl _ h
+
+/-- The slopes of a Harder–Narasimhan type are bounded below by a rational number. -/
+theorem exists_coe_le_slope (τ : HNType) :
+    ∃ μ : ℚ, ∀ a ∈ τ.classes, (μ : WithTop ℚ) ≤ a.slope := by
+  induction τ.classes with
+  | nil => simp
+  | cons a l ih =>
+    obtain ⟨μ, hμ⟩ := ih
+    obtain ⟨ν, hν⟩ := a.exists_coe_le_slope
+    refine ⟨min μ ν, List.forall_mem_cons.2 ⟨?_, fun b hb ↦ ?_⟩⟩
+    · exact (WithTop.coe_le_coe.2 (min_le_right μ ν)).trans hν
+    · exact (WithTop.coe_le_coe.2 (min_le_left μ ν)).trans (hμ b hb)
+
+/-- A lower bound for the slopes of a Harder–Narasimhan type is a lower bound for the slope of its
+total class. -/
+theorem le_slope_total {τ : HNType} {t : WithTop ℚ} (h : ∀ a ∈ τ.classes, t ≤ a.slope) :
+    t ≤ τ.total.slope := by
+  have key (l : List CurveSheafClass) (hl : ∀ a ∈ l, a.IsNonzeroEffective)
+      (h : ∀ a ∈ l, t ≤ a.slope) : t ≤ l.sum.slope ∧ (l.sum = 0 ∨ l.sum.IsNonzeroEffective) := by
+    induction l with
+    | nil => simp
+    | cons a l ih =>
+      rw [List.forall_mem_cons] at hl h
+      obtain ⟨h₁, h₂⟩ := ih hl.2 h.2
+      rw [List.sum_cons]
+      rcases h₂ with h₂ | h₂
+      · simp [h₂, h.1, hl.1]
+      · exact ⟨(le_min h.1 h₁).trans (min_slope_le_slope_add hl.1 h₂), .inr (hl.1.add h₂)⟩
+  rw [total_def]
+  exact (key _ τ.isNonzeroEffective h).1
+
+/-- For Harder–Narasimhan types of a fixed total class `c`, an upper bound `μ` for the slopes gives
+a lower bound `ν` for the slopes, depending only on `c` and `μ`. -/
+theorem exists_coe_le_slope_of_slope_le (c : CurveSheafClass) (μ : ℚ) :
+    ∃ ν : ℚ, ∀ τ : HNType, τ.total = c → (∀ a ∈ τ.classes, a.slope ≤ μ) →
+      ∀ a ∈ τ.classes, (ν : WithTop ℚ) ≤ a.slope := by
+  refine ⟨-(|(c.degree : ℚ)| + |μ| * c.rank), ?_⟩
+  rintro τ rfl h a ha
+  have key (l : List CurveSheafClass) (hl : ∀ b ∈ l, (b.degree : ℚ) ≤ |μ| * b.rank) :
+      (l.sum.degree : ℚ) ≤ |μ| * l.sum.rank := by
+    induction l with
+    | nil => simp
+    | cons b l ih =>
+      rw [List.forall_mem_cons] at hl
+      have := ih hl.2
+      simp only [List.sum_cons, degree_add, rank_add, Int.cast_add, Nat.cast_add]
+      linarith
+  have hle : ∀ b ∈ τ.classes, (b.degree : ℚ) ≤ |μ| * b.rank := fun b hb ↦
+    (slope_le_coe_iff.1 (h b hb)).2.trans
+      (mul_le_mul_of_nonneg_right (le_abs_self μ) (Nat.cast_nonneg _))
+  obtain ⟨l₁, l₂, hl⟩ := List.append_of_mem ha
+  have h₁ := key l₁ fun b hb ↦ hle b (by simp [hl, hb])
+  have h₂ := key l₂ fun b hb ↦ hle b (by simp [hl, hb])
+  have hd : (τ.total.degree : ℚ) = l₁.sum.degree + a.degree + l₂.sum.degree := by
+    rw [total_def, hl, List.sum_append, List.sum_cons]
+    push_cast [degree_add]
+    ring
+  have hr : (τ.total.rank : ℚ) = l₁.sum.rank + a.rank + l₂.sum.rank := by
+    rw [total_def, hl, List.sum_append, List.sum_cons]
+    push_cast [rank_add]
+    ring
+  rw [coe_le_slope_iff]
+  intro ha0
+  have ha1 : (1 : ℚ) ≤ a.rank := by exact_mod_cast Nat.one_le_iff_ne_zero.2 ha0
+  have h3 : 0 ≤ |μ| * a.rank := by positivity
+  have h4 : 0 ≤ |(τ.total.degree : ℚ)| + |μ| * τ.total.rank := by positivity
+  have h5 := neg_abs_le (τ.total.degree : ℚ)
+  calc -(|(τ.total.degree : ℚ)| + |μ| * τ.total.rank) * a.rank
+      ≤ -(|(τ.total.degree : ℚ)| + |μ| * τ.total.rank) * 1 := by nlinarith
+    _ ≤ a.degree := by rw [hr]; linarith
 
 /-- Each class of a Harder–Narasimhan type with nonnegative slopes has rank at most the total
 rank and degree between zero and the total degree. -/

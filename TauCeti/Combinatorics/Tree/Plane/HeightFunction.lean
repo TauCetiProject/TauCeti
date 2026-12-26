@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import Mathlib.Order.Interval.Finset.Nat
-import Mathlib.Data.List.GetD
 import Mathlib.Data.List.TakeWhile
 import TauCeti.Data.List.Map
+import TauCeti.Data.List.GetD
 
 /-!
 # The height function of plane trees and forests
@@ -25,7 +25,9 @@ This file defines
 They are the depths of the Ulam–Harris addresses `TauCeti.PlaneTree.vertices`
 (`TauCeti.PlaneTree.heights_eq_map_length_vertices`), so the height of a tree is the largest
 term of its height function (`TauCeti.PlaneTree.foldr_max_heights`) and the generation sizes
-count its terms (`TauCeti.PlaneTree.count_heights`).
+count its terms (`TauCeti.PlaneTree.count_heights`). A forest has a vertex of depth at least `h`
+exactly when one of its trees has height at least `h`
+(`TauCeti.PlaneForest.exists_mem_heights_le_iff`).
 
 The main results express the height function through the Łukasiewicz path `W` of the
 depth-first word of numbers of children (Le Gall, Proposition 1.2): for `n` below the number of
@@ -157,6 +159,16 @@ theorem count_heights (t : PlaneTree α) (h : ℕ) : t.heights.count h = t.gener
     generationSize_eq_countP]
   simp only [Function.comp_def, beq_eq_decide]
 
+/-- Every term of the height function of a tree is at most the height of the tree; past the end the
+terms are read as `0`. -/
+theorem heights_getD_le_height (t : PlaneTree α) (k : ℕ) : t.heights.getD k 0 ≤ t.height := by
+  rw [heights_eq_map_length_vertices]
+  rcases List.getD_mem_or_eq_default (t.vertices.map List.length) k 0 with h | h
+  · obtain ⟨u, hu, hk⟩ := List.mem_map.1 h
+    exact hk ▸ length_le_height hu
+  · rw [h]
+    exact Nat.zero_le _
+
 /-- The height of a tree is the largest term of its height function. -/
 theorem foldr_max_heights (t : PlaneTree α) : t.heights.foldr max 0 = t.height := by
   rw [heights_eq_map_length_vertices, ← Nat.bot_eq_zero]
@@ -165,6 +177,14 @@ theorem foldr_max_heights (t : PlaneTree α) : t.heights.foldr max 0 = t.height 
     exact fun u hu ↦ length_le_height hu
   · obtain ⟨u, hu, hlen⟩ := exists_mem_vertices_length_eq_height t
     exact List.le_max_of_le (List.mem_map_of_mem hu) hlen.ge
+
+/-- Some vertex of a tree has depth at least `h` exactly when the tree has height at least `h`. -/
+theorem exists_mem_heights_le_iff {t : PlaneTree α} {h : ℕ} :
+    (∃ k ∈ t.heights, h ≤ k) ↔ h ≤ t.height := by
+  simp only [heights_eq_map_length_vertices, List.mem_map, exists_exists_and_eq_and]
+  refine ⟨fun ⟨u, hu, hh⟩ ↦ hh.trans (length_le_height hu), fun hh ↦ ?_⟩
+  obtain ⟨u, hu, hlen⟩ := exists_mem_vertices_length_eq_height t
+  exact ⟨u, hu, hh.trans_eq hlen.symm⟩
 
 end PlaneTree
 
@@ -175,6 +195,13 @@ namespace PlaneForest
   induction f with
   | nil => simp
   | cons t f ih => simp [ih]
+
+/-- Some vertex of a forest has depth at least `h` exactly when some tree of the forest has height
+at least `h`. -/
+theorem exists_mem_heights_le_iff {f : PlaneForest α} {h : ℕ} :
+    (∃ k ∈ heights f, h ≤ k) ↔ ∃ t ∈ f, h ≤ t.height := by
+  simp only [heights_eq_flatMap, List.mem_flatMap, ← PlaneTree.exists_mem_heights_le_iff]
+  tauto
 
 /-- Removing the first root: past the root of `node a ts`, the height function of
 `node a ts :: f` is that of `ts ++ f`, raised by one inside the subtrees of the children `ts`. -/
@@ -287,6 +314,15 @@ theorem forestHeight_degrees (f : PlaneForest α) {n : ℕ} (hn : n < f.size) :
   rw [heights_getD_eq f hn, forestHeight_eq_card_filter_lukasiewiczPath
     (fun _ _ ↦ rfl) (by simpa using hn.le)]
 
+/-- The term of index `n` of the height function of a forest is at most `n`; past the end the terms
+are read as `0`. -/
+theorem heights_getD_le (f : PlaneForest α) (n : ℕ) : (heights f).getD n 0 ≤ n := by
+  rcases lt_or_ge n f.size with hn | hn
+  · rw [← forestHeight_degrees f hn]
+    exact forestHeight_le _ n
+  · rw [List.getD_eq_default _ _ (by rwa [length_heights])]
+    exact n.zero_le
+
 end PlaneForest
 
 /-- **The height function of a tree from its Łukasiewicz path** (Le Gall, Proposition 1.2): for
@@ -302,6 +338,11 @@ the terms of the height function of the tree. -/
 theorem PlaneTree.forestHeight_degrees (t : PlaneTree α) {n : ℕ} (hn : n < t.size) :
     forestHeight (fun j ↦ t.degrees.getD j 0) n = t.heights.getD n 0 := by
   simpa using PlaneForest.forestHeight_degrees [t] (by simpa using hn)
+
+/-- The term of index `n` of the height function of a tree is at most `n`; past the end the terms
+are read as `0`. -/
+theorem PlaneTree.heights_getD_le (t : PlaneTree α) (n : ℕ) : t.heights.getD n 0 ≤ n := by
+  simpa using PlaneForest.heights_getD_le [t] n
 
 /-! ### Coding by the height function -/
 

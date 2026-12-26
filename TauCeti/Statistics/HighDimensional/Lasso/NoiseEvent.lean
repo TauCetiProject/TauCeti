@@ -12,6 +12,7 @@ public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Analysis.Matrix.DesignCol
 public import TauCeti.Probability.Moments.SubGaussian.Vector
 public import TauCeti.Statistics.HighDimensional.Lasso.Rates
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Probability.Concentration.SubgaussianTail
 import TauCeti.Probability.Moments.SubGaussian.Basic
 import TauCeti.Probability.Moments.SubGaussian.Gaussian.Real
@@ -71,10 +72,7 @@ theorem measure_lassoNoiseEvent_ge_of_isSubgaussianVector [IsProbabilityMeasure 
   set lam := 2 * σ * √(2 * b * (Real.log (Fintype.card ι) + t) / n)
   set E := {ω | LassoNoiseEvent X (ε ω) lam}
   -- `1 = μ(E ∪ Eᶜ) ≤ μ E + μ Eᶜ`, so it suffices to bound the complement
-  have hcompl : 1 - μ.real Eᶜ ≤ μ.real E := by
-    have h := measureReal_union_le (μ := μ) E Eᶜ
-    rw [Set.union_compl_self, probReal_univ] at h
-    linarith
+  have hcompl : 1 - μ.real Eᶜ ≤ μ.real E := Measure.one_sub_measureReal_compl_le μ E
   refine le_trans ?_ hcompl
   -- with no columns or no observations the event is sure
   by_cases hι : IsEmpty ι ∨ n = 0
