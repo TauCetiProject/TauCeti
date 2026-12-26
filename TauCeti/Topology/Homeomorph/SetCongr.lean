@@ -12,8 +12,9 @@ public import Mathlib.Topology.Homeomorph.Lemmas
 
 This file records how Mathlib's `Homeomorph.setCongr`, the homeomorphism between the subtypes of
 two equal sets, acts on points in both directions. It also identifies a subspace `t` of `X`
-contained in `s` with the subspace `Subtype.val ⁻¹' t` of `s`, and the fibre `f ⁻¹' {y}` of a map
-with the subtype `{x // f x = y}`.
+contained in `s` with the subspace `Subtype.val ⁻¹' t` of `s`, the part of `t` in `s` as a subspace
+of `s` with the same points as a subspace of `t`, and the fibre `f ⁻¹' {y}` of a map with the
+subtype `{x // f x = y}`.
 
 ## Main results
 
@@ -21,6 +22,8 @@ with the subtype `{x // f x = y}`.
 * `Homeomorph.setCongr_symm_apply`: its inverse also retypes a point without moving it.
 * `Homeomorph.Set.preimageVal`: for `t ⊆ s`, the subspace `Subtype.val ⁻¹' t` of `s` is
   homeomorphic to `t`.
+* `Homeomorph.Set.preimageValComm`: the points of `t` in `s`, as a subspace of `s`, are homeomorphic
+  to the points of `s` in `t`, as a subspace of `t`.
 * `Homeomorph.Set.preimageSingleton`: the fibre `f ⁻¹' {y}` of a map from a topological space is
   homeomorphic to the subtype `{x // f x = y}`.
 -/
@@ -65,6 +68,30 @@ theorem Set.preimageVal_apply {s t : Set X} (h : t ⊆ s) (x : (Subtype.val ⁻�
 @[simp]
 theorem Set.preimageVal_symm_apply {s t : Set X} (h : t ⊆ s) (x : t) :
     (Set.preimageVal h).symm x = ⟨⟨x.val, h x.property⟩, x.property⟩ :=
+  (rfl)
+
+/-- The intersection of two subsets `s` and `t` of `X`, as the subspace `Subtype.val ⁻¹' t` of `s`,
+is homeomorphic to the subspace `Subtype.val ⁻¹' s` of `t`. This is a homeomorphism counterpart of
+`Equiv.subtypeSubtypeComm`. -/
+def Set.preimageValComm (s t : Set X) :
+    (Subtype.val ⁻¹' t : Set s) ≃ₜ (Subtype.val ⁻¹' s : Set t) where
+  toFun x := ⟨⟨x.val.val, x.property⟩, x.val.property⟩
+  invFun x := ⟨⟨x.val.val, x.property⟩, x.val.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
+
+/-- `Homeomorph.Set.preimageValComm` does not move points. -/
+@[simp]
+theorem Set.preimageValComm_apply (s t : Set X) (x : (Subtype.val ⁻¹' t : Set s)) :
+    Set.preimageValComm s t x = ⟨⟨x.val.val, x.property⟩, x.val.property⟩ :=
+  (rfl)
+
+/-- The inverse of `Homeomorph.Set.preimageValComm` exchanges the roles of the two subsets. -/
+@[simp]
+theorem Set.preimageValComm_symm (s t : Set X) :
+    (Set.preimageValComm s t).symm = Set.preimageValComm t s :=
   (rfl)
 
 /-- The fibre `f ⁻¹' {y}` of a map from a topological space, with its subspace topology, is

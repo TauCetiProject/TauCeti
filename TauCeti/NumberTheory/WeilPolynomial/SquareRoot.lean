@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
 import TauCeti.Algebra.BigOperators.Multiset.DivStable
 import TauCeti.Algebra.Polynomial.Map.Multiplicity
 import TauCeti.Analysis.Complex.Polynomial.Conjugation
+import TauCeti.NumberTheory.WeilPolynomial.RealWeil.Roots
 import TauCeti.NumberTheory.WeilPolynomial.Reciprocal
 import Mathlib.FieldTheory.KummerPolynomial
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
@@ -157,14 +158,12 @@ theorem IsWeilPolynomial.coeff_zero_eq (hP : IsWeilPolynomial q P) :
 `q = 0` this fails: `X ^ 4 + X` is `0`-symmetric of genus `2` with the simple root `0`.) -/
 theorem IsWeilSymmetric.even_count_aroots_sqrt (hq : 0 < q) {g : ℕ} (hP : IsWeilSymmetric q g P) :
     Even ((P.aroots ℝ).count (Real.sqrt q)) :=
-  (hP.count_aroots_eq_two_mul (by exact_mod_cast hq.ne')
-    (Real.mul_self_sqrt (Nat.cast_nonneg q))) ▸ even_two_mul _
+  ⟨_, (hP.count_aroots_sqrt hq).trans (two_mul _)⟩
 
 /-- In a `q`-symmetric polynomial with `0 < q`, the real root `-√q` has even multiplicity. -/
 theorem IsWeilSymmetric.even_count_aroots_neg_sqrt (hq : 0 < q) {g : ℕ}
     (hP : IsWeilSymmetric q g P) : Even ((P.aroots ℝ).count (-Real.sqrt q)) :=
-  (hP.count_aroots_eq_two_mul (K := ℝ) (by exact_mod_cast hq.ne')
-    (by rw [neg_mul_neg, Real.mul_self_sqrt (Nat.cast_nonneg q)])) ▸ even_two_mul _
+  ⟨_, (hP.count_aroots_neg_sqrt hq).trans (two_mul _)⟩
 
 /-- **Symmetry of a Weil polynomial is decided by its real roots.** A Weil `q`-polynomial is
 `q`-symmetric of genus `g` exactly when it has degree `2 g` and its real root `√q` has even
