@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Hom
 public import TauCeti.Combinatorics.PlanarMatching.InsertArc
-import TauCeti.Algebra.TemperleyLieb.Category.Augmentation
 import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Coefficients
+import TauCeti.QuantumGroups.QuantumInteger.ClebschGordan
 
 /-!
 # The coefficient of a generator in the Jones–Wenzl projection
@@ -45,12 +45,6 @@ open TemperleyLieb PlanarMatching
 universe u
 
 variable {R : Type u} [CommRing R] {δ : R} {n : ℕ}
-
-/-- The coefficient of the identity diagram in `f_n` is `1`. -/
-@[simp]
-theorem coeff_jonesWenzlHom_nested (n : ℕ) :
-    (jonesWenzlHom δ n).coeff (nested n) = 1 := by
-  rw [← asHom_toTLAlg_jonesWenzl, ← TLAlg.aug_apply, TLAlg.aug_toTLAlg, aug_jonesWenzl]
 
 /-- The summand of the recursion for the coefficients at a position where the diagram is built by
 inserting an arc into `x`. -/
@@ -102,7 +96,7 @@ theorem coeff_jonesWenzlHom_nested_insertArc_top
           show 2 * (n + 1) - (i : ℕ) = 2 * n - i + 2 by omega]
         rw [insertArc_insertArc (nested n) (i := n) (j := 2 * n - i) (by omega) (by omega)]
       rw [coeff_jonesWenzlHom_succ h, Finset.sum_eq_single (Fin.castSucc (Fin.last n)),
-        ite_coeff_contract _ hy, ih fun k hk => h k (Finset.Icc_subset_Icc_right (by omega) hk)]
+        ite_coeff_contract _ hy, ih (isUnit_qInt_of_le (n + 1).le_succ h)]
       · have hn := Ring.mul_inverse_cancel _ (h (n + 1) (by simp))
         simp only [Fin.val_castSucc, Fin.val_last, show n + 1 - (i : ℕ) = n - i + 1 by omega,
           pow_succ, Nat.add_sub_cancel_left, pow_zero]
@@ -115,18 +109,6 @@ theorem coeff_jonesWenzlHom_nested_insertArc_top
         have hj' : (j : ℕ) ≠ n := fun h => hj (Fin.ext h)
         split_ifs <;> omega
       · simp
-
-/-- The identity of quantum integers behind the coefficient of a generator. -/
-private theorem qInt_add_mul_eq (δ : R) (a b : ℕ) :
-    qInt R δ a + qInt R δ b * qInt R δ (a + b + 1) =
-      qInt R δ (b + 1) * qInt R δ (a + b) := by
-  induction b with
-  | zero => simp
-  | succ b ih =>
-    have h₁ : qInt R δ (a + b + 1 + 1) = _ := qInt_add_two δ (a + b)
-    have h₂ : qInt R δ (b + 1 + 1) = _ := qInt_add_two δ b
-    rw [← add_assoc, h₁, h₂]
-    linear_combination ih
 
 /-- Removing the cap of a generator leaves the nested matching with one arc inserted among the top
 points. -/
@@ -156,8 +138,7 @@ private theorem coeff_jonesWenzlHom_matching_e_last (m : ℕ)
         Ring.inverse (qInt R δ (m + 2))) := by
   rw [coeff_jonesWenzlHom_succ hm, Finset.sum_eq_single (Fin.castSucc (Fin.last m)),
     ite_coeff_contract _ (insertArc_eq_matching_e m (Fin.last m)),
-    coeff_jonesWenzlHom_nested_insertArc_top
-      fun k hk => hm k (Finset.Icc_subset_Icc_right (by omega) hk)]
+    coeff_jonesWenzlHom_nested_insertArc_top (isUnit_qInt_of_le (m + 1).le_succ hm)]
   · have h' := Ring.mul_inverse_cancel _ (hm (m + 1) (by simp))
     simp only [Fin.val_castSucc, Fin.val_last, Nat.add_sub_cancel_left, Nat.sub_self, pow_one,
       pow_zero, qInt_one]
@@ -189,8 +170,7 @@ theorem coeff_jonesWenzlHom_matching_e
         have hi' : Fin.castLE (by omega) i = i.castSucc := Fin.ext (Fin.val_castLE _ _)
         rw [TLDiagram.matching_tensor_id_one, hi'] at hs
         simpa only [PlanarMatching.cast_symm] using (Equiv.eq_symm_apply _).2 hs
-      have h' : ∀ k ∈ Finset.Icc 1 (n + 2), IsUnit (qInt R δ k) :=
-        fun k hk => h k (Finset.Icc_subset_Icc_right (by omega) hk)
+      have h' := isUnit_qInt_of_le (n + 2).le_succ h
       rw [coeff_jonesWenzlHom_succ h, Fin.sum_univ_castSucc]
       refine (congrArg (_ + ·) (ite_coeff_contract (j := Fin.last (n + 2)) _ hstrand)).trans ?_
       refine (congrArg (· + _) ((Finset.sum_eq_single i.castSucc ?_ ?_).trans
@@ -203,7 +183,7 @@ theorem coeff_jonesWenzlHom_matching_e
       · exact fun hu => absurd (Finset.mem_univ _) hu
       rw [ih h', coeff_jonesWenzlHom_nested_insertArc_top h']
       have h₂ := Ring.mul_inverse_cancel _ (h' (n + 2) (by simp))
-      have hq := qInt_add_mul_eq δ (i + 1) (n + 1 - i)
+      have hq := qInt_add_qInt_mul_qInt δ (i + 1) (n + 1 - i)
       have hs : (-1 : R) ^ (n + 1 - i : ℕ) * (-1) ^ (n + 1 - i : ℕ) = 1 := by
         rw [← mul_pow]
         simp
