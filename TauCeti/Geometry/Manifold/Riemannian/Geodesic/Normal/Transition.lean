@@ -84,7 +84,7 @@ theorem norm_normalFrameTransition_lt {a b : Frames} {r : ℝ} {v : V}
 omit [I.Boundaryless] [T2Space M] in
 /-- On the overlap, composing transitions through an intermediate frame gives the direct change
 of coordinates. -/
-theorem normalFrameTransition_comp_apply {a b c : Frames} {r s : ℝ} {v : V}
+@[simp] theorem normalFrameTransition_comp_apply {a b c : Frames} {r s : ℝ} {v : V}
     (himg : riemannianExp I M a.proj (a.frame v) ∈ riemannianExp I M b.proj '' ball 0 r) :
     normalFrameTransition b c s (normalFrameTransition a b r v) =
       normalFrameTransition a c s v := by

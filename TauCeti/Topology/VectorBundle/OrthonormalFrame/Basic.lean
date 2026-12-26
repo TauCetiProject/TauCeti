@@ -344,10 +344,20 @@ theorem coord_apply {e : Trivialization F (π F E)} [e.IsLinear 𝕜]
 omit [VectorBundle 𝕜 F E] in
 /-- Reading a frame in a linear trivialization and applying the inverse fibre map gives
 the original frame. -/
+@[simp]
+theorem symm_coord (τ : Trivialization F (π F E)) [τ.IsLinear 𝕜]
+    (e : OrthonormalFrameBundle 𝕜 F E V) (he : e.proj ∈ τ.baseSet) (v : V) :
+    τ.symm e.proj (OrthonormalFrameBundle.coord τ e v) = e.frame v := by
+  rw [OrthonormalFrameBundle.coord_apply he, τ.symm_apply_apply_mk he]
+
+omit [VectorBundle 𝕜 F E] in
+/-- Reading a frame in a linear trivialization and applying the inverse fibre map, as a continuous
+linear map, gives the original frame. For `simp` this is `Trivialization.symmL_apply` followed by
+`symm_coord`. -/
 theorem symmL_coord (τ : Trivialization F (π F E)) [τ.IsLinear 𝕜]
     (e : OrthonormalFrameBundle 𝕜 F E V) (he : e.proj ∈ τ.baseSet) (v : V) :
     τ.symmL 𝕜 e.proj (OrthonormalFrameBundle.coord τ e v) = e.frame v := by
-  rw [OrthonormalFrameBundle.coord_apply he, τ.symmL_apply he, τ.symm_apply_apply_mk he]
+  rw [τ.symmL_apply he, symm_coord τ e he]
 
 omit [VectorBundle 𝕜 F E] in
 /-- The coordinate map of a frame over a linear trivialization is invertible. -/
@@ -359,6 +369,7 @@ theorem isInvertible_coord (τ : Trivialization F (π F E)) [τ.IsLinear 𝕜]
 
 omit [VectorBundle 𝕜 F E] in
 /-- The inverse of a frame coordinate map reads a fibre vector in the frame. -/
+@[simp]
 theorem inverse_coord_apply (τ : Trivialization F (π F E)) [τ.IsLinear 𝕜]
     (e : OrthonormalFrameBundle 𝕜 F E V) (he : e.proj ∈ τ.baseSet) (w : E e.proj) :
     (OrthonormalFrameBundle.coord τ e).inverse (τ ⟨e.proj, w⟩).2 = e.frame.symm w := by
