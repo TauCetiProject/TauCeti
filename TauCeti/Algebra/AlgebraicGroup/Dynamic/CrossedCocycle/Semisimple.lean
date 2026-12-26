@@ -133,22 +133,6 @@ theorem isCocharacterLimit_iff_limit_eq :
     refine ⟨F, by simpa using hF, ?_⟩
     simpa using left_eq_of_semidirectPoint_eq ρ hd
 
-/-- Let the family `x` generate `Γ`. A crossed cocycle has a limit along a cocharacter exactly when
-the limits of its values at the members of `x` exist. -/
-theorem exists_isCocharacterLimit_iff_of_closure_range_eq_top {ι : Type*} {x : ι → Γ}
-    (hx : Subgroup.closure (Set.range x) = ⊤) :
-    (∃ b, IsCocharacterLimit l a b) ↔ ∀ i, ∃ F : WithConv (H →ₐ[k] Polynomial A),
-      ofPolyPoint A F = genericPoint A l * constPoint A (a (x i)) *
-        (pointsAction ρ (LaurentPolynomial A) (η (x i)) (genericPoint A l))⁻¹ := by
-  refine ⟨fun ⟨_, hb⟩ i ↦ (isCocharacterLimit_iff.mp hb (x i)).imp fun _ ↦ And.left,
-    fun h ↦ ?_⟩
-  apply exists_isCocharacterLimit
-  have key : (⊤ : Subgroup Γ) ≤ (parabolic A (l.comp (action ρ).coordinateInl.hom)).comap
-      ((semidirectPoint ρ A).comp a.toSemidirectHom) := by
-    rw [← hx, Subgroup.closure_le, Set.range_subset_iff]
-    exact fun i ↦ semidirectPoint_mem_parabolic_iff.mpr (by simpa using h i)
-  exact fun γ ↦ by simpa using semidirectPoint_mem_parabolic_iff.mp (key (Subgroup.mem_top γ))
-
 /-- A crossed cocycle and its limit along a cocharacter `λ` differ by values in the dynamic
 unipotent subgroup `U(λ)`. -/
 theorem IsCocharacterLimit.mul_inv_mem_unipotent (h : IsCocharacterLimit l a b) (γ : Γ) :
@@ -217,9 +201,9 @@ theorem isSemisimple_iff_of_closure_range_eq_top {ι : Type*} {x : ι → Γ}
     rw [← hd', ofPolyPoint_injective k (hF'.trans (hF i).symm)]
   · choose F hF hFd using fun i ↦ isCocharacterLimit_iff.mp hd (x i)
     obtain ⟨u, hu, hud⟩ := h F hF
-    refine ⟨u, hu, toSemidirectHom_injective <| MonoidHom.eq_of_eqOn_dense hx ?_⟩
+    refine ⟨u, hu, ext_of_closure_eq_top hx ?_⟩
     rintro _ ⟨i, rfl⟩
-    ext1 <;> simp [-smul_apply, hud, hFd]
+    exact (hud i).trans (hFd i)
 
 /-- **Limits in a parabolic subgroup stable under the action.** Let `c` be semisimple and let `λ` be
 a cocharacter that the action fixes. If a gauge transform `g • c` has values in `P(λ)`, then it is

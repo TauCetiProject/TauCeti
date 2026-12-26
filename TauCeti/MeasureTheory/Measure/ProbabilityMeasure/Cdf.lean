@@ -38,6 +38,9 @@ to pointwise convergence of cumulative distribution functions at every real poin
   convergence is equivalent to pointwise `cdf` convergence everywhere.
 * `MeasureTheory.FiniteMeasure.tendsto_of_tendsto_mass_of_tendsto_Iic_rat` — convergence of total
   masses and cumulative masses at rational points implies weak convergence of finite measures.
+* `MeasureTheory.tendsto_setIntegral_Ioi_of_tendsto_measureReal_Ioi` — convergence of the masses of
+  the half-lines `(x, ∞)`, `x ≥ r`, gives convergence of the integrals over `(r, ∞)` of bounded
+  continuous functions.
 * `MeasureTheory.tendsto_cdf_of_eventually_ae_le_iff_lt` — pointwise `cdf` convergence transferred
   across an eventual almost-everywhere sublevel equivalence `X i ω ≤ x ↔ Y i ω < α i` with
   `α i → x` at a continuity point of the limiting `cdf`.
@@ -55,7 +58,7 @@ to pointwise convergence of cumulative distribution functions at every real poin
 public section
 
 open Filter Function ProbabilityTheory Set
-open scoped NNReal Topology
+open scoped BoundedContinuousFunction ENNReal NNReal Topology
 
 namespace MeasureTheory.ProbabilityMeasure
 
@@ -159,6 +162,37 @@ theorem FiniteMeasure.tendsto_of_tendsto_mass_of_tendsto_Iic_rat {ι : Type*} {l
   refine ((hmL.inv₀ hmass).mul hq).congr' ?_
   filter_upwards [hmL.eventually_ne hmass] with ν hν
   exact (ν.normalize_eq_of_ne_zero ((mass_ne_zero_iff ν).1 hν) _).symm
+
+/-- Let measures `ν i` and `ν₀` on `ℝ` give finite mass to `(r, ∞)`. If the masses of the
+half-lines `(x, ∞)` converge for every `x ≥ r`, then so do the integrals over `(r, ∞)` of every
+bounded continuous function. -/
+theorem tendsto_setIntegral_Ioi_of_tendsto_measureReal_Ioi {ι : Type*} {l : Filter ι}
+    {ν : ι → Measure ℝ} {ν₀ : Measure ℝ} {r : ℝ} (hν : ∀ i, ν i (Ioi r) ≠ ∞) (hν₀ : ν₀ (Ioi r) ≠ ∞)
+    (h : ∀ x ≥ r, Tendsto (fun i ↦ (ν i).real (Ioi x)) l (𝓝 (ν₀.real (Ioi x))))
+    (f : ℝ →ᵇ ℝ) :
+    Tendsto (fun i ↦ ∫ x in Ioi r, f x ∂ν i) l (𝓝 (∫ x in Ioi r, f x ∂ν₀)) := by
+  have (i : ι) : IsFiniteMeasure ((ν i).restrict (Ioi r)) := isFiniteMeasure_restrict.2 (hν i)
+  have : IsFiniteMeasure (ν₀.restrict (Ioi r)) := isFiniteMeasure_restrict.2 hν₀
+  let ρ (i : ι) : FiniteMeasure ℝ := ⟨(ν i).restrict (Ioi r), inferInstance⟩
+  let ρ₀ : FiniteMeasure ℝ := ⟨ν₀.restrict (Ioi r), inferInstance⟩
+  suffices Tendsto ρ l (𝓝 ρ₀) from FiniteMeasure.tendsto_iff_forall_integral_tendsto.1 this f
+  refine FiniteMeasure.tendsto_of_tendsto_mass_of_tendsto_Iic_rat ?_ fun q ↦ ?_
+  · simp only [← NNReal.tendsto_coe, FiniteMeasure.mass,
+      ← FiniteMeasure.measureReal_eq_coe_coeFn]
+    simpa [ρ, ρ₀] using h r le_rfl
+  · -- `(r, ∞) ∩ (-∞, q]` is the difference of the half-lines `(r, ∞)` and `(max r q, ∞)`.
+    have hIic (m : Measure ℝ) (hm : m (Ioi r) ≠ ∞) :
+        (m.restrict (Ioi r)).real (Iic (q : ℝ)) = m.real (Ioi r) - m.real (Ioi (max r q)) := by
+      have hsub : Ioi (max r q) ⊆ Ioi r := Ioi_subset_Ioi (le_max_left r q)
+      rw [measureReal_restrict_apply measurableSet_Iic,
+        ← measureReal_sdiff hsub measurableSet_Ioi hm]
+      congr 1
+      ext x
+      simp only [mem_inter_iff, mem_Iic, mem_Ioi, Set.mem_sdiff, max_lt_iff, not_and, not_lt]
+      tauto
+    simp only [← NNReal.tendsto_coe, ← FiniteMeasure.measureReal_eq_coe_coeFn]
+    simpa only [ρ, ρ₀, FiniteMeasure.toMeasure_mk, hIic _ (hν _), hIic _ hν₀] using
+      (h r le_rfl).sub (h _ (le_max_left r q))
 
 variable {ι Ω' : Type*} {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)}
   {μ : (i : ι) → Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]

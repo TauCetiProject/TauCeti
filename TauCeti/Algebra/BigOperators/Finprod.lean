@@ -93,8 +93,9 @@ when the support is infinite.
   telescoping product `∏ᶠ i : ℕ, f i / f (i + 1)` is `f 0`, and likewise for sums.
   `TauCeti.finprod_div_add_one_prod` and `TauCeti.finsum_sub_add_one_prod` telescope a family
   indexed by `S × ℕ` along each ray `{i} × ℕ`.
-* `TauCeti.finprod_zpow_negOnePow_add_one`: `∏ᶠ j, f (j + 1) ^ (-1) ^ j` is the inverse of
-  `∏ᶠ j, f j ^ (-1) ^ j`.
+* `TauCeti.finprod_zpow_negOnePow_add_one` and `TauCeti.finsum_negOnePow_smul_add_one`:
+  `∏ᶠ j, f (j + 1) ^ (-1) ^ j` is the inverse of `∏ᶠ j, f j ^ (-1) ^ j`, and
+  `∑ᶠ j, (-1) ^ j • f (j + 1)` is the negative of `∑ᶠ j, (-1) ^ j • f j`.
 * `TauCeti.finprod_mul_mul_add_one_zpow_negOnePow`: multiplying each factor `f j` of
   `∏ᶠ j, f j ^ (-1) ^ j` by `δ (j + 1) * δ j`, for a finitely supported family `δ` of nonzero
   elements, does not change the product.
@@ -427,6 +428,10 @@ theorem finprod_div_add_one_prod {S G : Type*} [CommGroup G] {f : S × ℕ → G
 /-- Shifting the index of an alternating product over `ℤ` by one inverts it: the factor `f (j + 1)`
 enters `∏ᶠ j, f (j + 1) ^ (-1) ^ j` with the exponent opposite to its exponent `(-1) ^ (j + 1)` in
 `∏ᶠ j, f j ^ (-1) ^ j`. No finiteness assumption is needed. -/
+@[to_additive finsum_negOnePow_smul_add_one /-- Shifting the index of an alternating sum over `ℤ`
+by one negates it: the summand `f (j + 1)` enters `∑ᶠ j, (-1) ^ j • f (j + 1)` with the sign
+opposite to its sign `(-1) ^ (j + 1)` in `∑ᶠ j, (-1) ^ j • f j`. No finiteness assumption is
+needed. -/]
 theorem finprod_zpow_negOnePow_add_one {G : Type*} [DivisionCommMonoid G] (f : ℤ → G) :
     ∏ᶠ j : ℤ, f (j + 1) ^ (j.negOnePow : ℤ) = (∏ᶠ j : ℤ, f j ^ (j.negOnePow : ℤ))⁻¹ := by
   rw [← finprod_inv_distrib,
