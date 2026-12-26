@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.Equiv.Pi
+public import TauCeti.LinearAlgebra.Complex.Orientation
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Holomorphic
+public import TauCeti.Topology.VectorBundle.Orientation.ThomClass
 public import TauCeti.AlgebraicTopology.Cohomology.Local.OrientedProduct
 public import TauCeti.AlgebraicTopology.Cohomology.Local.ZeroClass
 public import TauCeti.Analysis.Complex.Euclidean.Finrank
@@ -69,6 +72,15 @@ application is not made here.
 * `ContinuousMap.singularCohomologyMap_piZeroClass`: naturality.
 * `ContinuousMap.span_piZeroClass_eq_top_of_isOpenEmbedding`: the zero class of an open embedding
   vanishing at `x` generates the local cohomology at `x`.
+
+For a product with a complex normal space, the rational normal coclass below is selected by
+the canonical complex orientation. Its coefficients are rational values on integral chains. It
+restricts to the positive class on each normal fibre, and a holomorphic change preserving the
+zero-normal plane preserves the class on the normal slice. The model is local and does not
+construct global supported fundamental classes. The normal-slice comparison follows
+[HodgeConjecture's normal-slice purity construction](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/NormalSlicePurity.lean)
+and the normalized dual class in
+[its local purity construction](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Definitions/AlgebraicGeometry/Cycle/Local/Purity.lean).
 
 ## References
 
@@ -382,3 +394,282 @@ theorem span_piZeroClass_eq_top_of_isOpenEmbedding (G : C(B, Fin (n + 1) → ℂ
       |>.span_singleton_apply_eq_top_iff.2 (span_complexCoordinateClass_eq_top n)
 
 end ContinuousMap
+
+/-! ### Rational normal slices
+
+The normal model for a complex codimension-`n + 1` smooth support is
+`(Fin (n + 1) → ℂ, (Fin (n + 1) → ℂ) ∖ {0})`. We keep integral
+chains and take rational values on them. The canonical complex orientation selects the local
+homology generator, and evaluation at that generator specifies the rational coclass. The product
+with a tangent space uses the Thom pair of a product bundle.
+-/
+
+namespace TauCeti
+
+open CategoryTheory.Limits
+
+attribute [local instance 1100] ModuleCat.instLinear
+
+/-- The complex orientation of the normal model, indexed by its real dimension. -/
+def normalSliceComplexOrientation (n : ℕ) :
+    Orientation ℝ (Fin (n + 1) → ℂ) (Fin (2 * n + 1 + 1)) :=
+  Orientation.reindex ℝ _ (finCongr (by simp; omega)) (complexOrientation _)
+
+/-- The positive integral local homology generator of the complex normal model. -/
+def normalSliceFiberOrientation (n : ℕ) :
+    LocalOrientation (Fin (n + 1) → ℂ) 0 (finrank ℝ (Fin (n + 1) → ℂ)) :=
+  cast (congrArg (fun d ↦ LocalOrientation (Fin (n + 1) → ℂ) 0 d)
+    (finrank_real_fin_succ_complex n).symm)
+    ((normalSliceComplexOrientation n).localOrientation (finrank_real_fin_succ_complex n))
+
+private theorem normalSliceFiber_evaluation_bijective (n : ℕ) :
+    Function.Bijective (fun α :
+      (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (Fin (n + 1) → ℂ)))).singularCohomology
+        (ModuleCat.of ℤ (ULift ℤ)) ℤ (ModuleCat.of ℤ ℚ) (finrank ℝ (Fin (n + 1) → ℂ)) =>
+      (((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (Fin (n + 1) → ℂ)))).singularKronecker ℤ
+        (finrank ℝ (Fin (n + 1) → ℂ)) α).hom (normalSliceFiberOrientation n).val)) :=
+  bijective_singularKronecker_apply_of_span_eq_top
+    (ModuleCat.of ℤ (ULift ℤ)) (ModuleCat.of ℤ ℚ)
+    (OpenPartialHomeomorph.refl _) (OpenPartialHomeomorph.mem_refl_source _)
+    ULift.moduleEquiv
+    ((isLocalOrientation_iff_span_eq_top _ _ _).1 (normalSliceFiberOrientation n).property)
+
+/-- The rational-valued local coclass normalized on the positive complex orientation. -/
+def normalSliceFiberCoclass (n : ℕ) :
+    (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (Fin (n + 1) → ℂ)))).singularCohomology
+      (ModuleCat.of ℤ (ULift ℤ)) ℤ (ModuleCat.of ℤ ℚ)
+      (finrank ℝ (Fin (n + 1) → ℂ)) :=
+  Classical.choose ((normalSliceFiber_evaluation_bijective n).2 1)
+
+/-- The rational normal coclass evaluates to one on the positive local orientation. -/
+@[simp]
+theorem normalSliceFiberCoclass_pairing (n : ℕ) :
+    (((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (Fin (n + 1) → ℂ)))).singularKronecker ℤ
+      (finrank ℝ (Fin (n + 1) → ℂ)) (normalSliceFiberCoclass n)).hom
+        (normalSliceFiberOrientation n).val) = 1 :=
+  Classical.choose_spec ((normalSliceFiber_evaluation_bijective n).2 1)
+
+/-- Evaluation on the positive orientation characterizes the rational normal coclass. -/
+theorem eq_normalSliceFiberCoclass_iff (n : ℕ)
+    (α : (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (Fin (n + 1) → ℂ)))).singularCohomology
+      (ModuleCat.of ℤ (ULift ℤ)) ℤ (ModuleCat.of ℤ ℚ) (finrank ℝ (Fin (n + 1) → ℂ))) :
+    α = normalSliceFiberCoclass n ↔
+      (((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (Fin (n + 1) → ℂ)))).singularKronecker ℤ
+        (finrank ℝ (Fin (n + 1) → ℂ)) α).hom (normalSliceFiberOrientation n).val) = 1 := by
+  constructor
+  · rintro rfl
+    exact normalSliceFiberCoclass_pairing n
+  · intro h
+    apply (normalSliceFiber_evaluation_bijective n).1
+    exact h.trans (normalSliceFiberCoclass_pairing n).symm
+
+/-- The rational normal coclass on the Thom pair of a product with a complex normal space. -/
+def normalSliceCoclass (B : Type) [TopologicalSpace B] (n : ℕ) :
+    (prodThomPair B (Fin (n + 1) → ℂ)).singularCohomology
+      (ModuleCat.of ℤ (ULift ℤ)) ℤ (ModuleCat.of ℤ ℚ) (finrank ℝ (Fin (n + 1) → ℂ)) :=
+  TopPair.singularCohomologyMap (prodThomPairSnd B (Fin (n + 1) → ℂ)) _
+    (normalSliceFiberCoclass n)
+
+/-- The product coclass restricts on every normal fibre to its canonical coclass. -/
+@[simp]
+theorem normalSliceCoclass_fiber (B : Type) [TopologicalSpace B] (n : ℕ) (b : B) :
+    TopPair.singularCohomologyMap (prodThomPairFiberMap (Fin (n + 1) → ℂ) b) _
+      (normalSliceCoclass B n) = normalSliceFiberCoclass n := by
+  rw [normalSliceCoclass, ← TopPair.singularCohomologyMap_comp_apply,
+    prodThomPairFiberMap_comp_prodThomPairSnd, TopPair.singularCohomologyMap_id,
+    ConcreteCategory.id_apply]
+
+/-- A class on the product is the normal coclass precisely when all its fibre evaluations are
+one on the positive complex orientation. -/
+theorem eq_normalSliceCoclass_iff (B : Type) [TopologicalSpace B] (n : ℕ)
+    (α : (prodThomPair B (Fin (n + 1) → ℂ)).singularCohomology
+      (ModuleCat.of ℤ (ULift ℤ)) ℤ (ModuleCat.of ℤ ℚ) (finrank ℝ (Fin (n + 1) → ℂ))) :
+    α = normalSliceCoclass B n ↔ ∀ b : B,
+      (((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (Fin (n + 1) → ℂ)))).singularKronecker ℤ
+        (finrank ℝ (Fin (n + 1) → ℂ))
+        (TopPair.singularCohomologyMap (prodThomPairFiberMap (Fin (n + 1) → ℂ) b) _ α)).hom
+          (normalSliceFiberOrientation n).val) = 1 := by
+  constructor
+  · rintro rfl b
+    rw [normalSliceCoclass_fiber]
+    exact normalSliceFiberCoclass_pairing n
+  · intro h
+    apply singularCohomology_prodThomPair_ext
+    intro b
+    rw [normalSliceCoclass_fiber]
+    exact (eq_normalSliceFiberCoclass_iff n _).2 (h b)
+
+/-- The normalized class is compatible with arbitrary continuous changes of tangent base. -/
+theorem normalSliceCoclass_map {B B' : Type} [TopologicalSpace B] [TopologicalSpace B']
+    (g : C(B, B')) (n : ℕ) :
+    TopPair.singularCohomologyMap (prodThomPairMap (Fin (n + 1) → ℂ) g) _
+      (normalSliceCoclass B' n) = normalSliceCoclass B n := by
+  apply singularCohomology_prodThomPair_ext
+  intro b
+  rw [← TopPair.singularCohomologyMap_comp_apply,
+    prodThomPairFiberMap_comp_prodThomPairMap, normalSliceCoclass_fiber,
+    normalSliceCoclass_fiber]
+
+/-- For a contractible tangent space, the cohomology of the normal pair vanishes outside the
+real dimension of the complex normal space. The projection comparison works in all degrees. -/
+theorem isZero_normalSliceCohomology_of_ne (E : Type) [TopologicalSpace E] [ContractibleSpace E]
+    (n d : ℕ) (hd : d ≠ finrank ℝ (Fin (n + 1) → ℂ)) :
+    IsZero ((prodThomPair E (Fin (n + 1) → ℂ)).singularCohomology
+      (ModuleCat.of ℤ (ULift ℤ)) ℤ (ModuleCat.of ℤ ℚ) d) := by
+  let b : E := (ContractibleSpace.hequiv_unit E).some.symm ()
+  have h := isZero_singularCohomology_complSingleton_of_ne
+    (ModuleCat.of ℤ (ULift ℤ)) (ModuleCat.of ℤ ℚ)
+    (OpenPartialHomeomorph.refl (Fin (n + 1) → ℂ)) (x := (0 : Fin (n + 1) → ℂ))
+    (OpenPartialHomeomorph.mem_refl_source _) rfl hd
+  exact h.of_iso (prodThomPairFiberSingularCohomologyIso (Fin (n + 1) → ℂ)
+    (ModuleCat.of ℤ (ULift ℤ)) ℤ (ModuleCat.of ℤ ℚ) b d)
+
+/-- A complex-linear change of normal coordinates preserves the selected orientation. -/
+private theorem normalSliceComplexOrientation_map (n : ℕ)
+    (f : (Fin (n + 1) → ℂ) ≃ₗ[ℂ] (Fin (n + 1) → ℂ)) :
+    (normalSliceComplexOrientation n).map _ (f.restrictScalars ℝ) =
+      normalSliceComplexOrientation n := by
+  rw [normalSliceComplexOrientation, Orientation.map_reindex,
+    LinearEquiv.map_complexOrientation_self]
+
+/-- Transport a local orientation through an equality of degrees. -/
+private theorem map_cast_localOrientation {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {d e : ℕ}
+    (h : d = e) (o : LocalOrientation F 0 d)
+    (f : F ≃L[ℝ] F) :
+    (cast (congrArg (fun i ↦ LocalOrientation F 0 i) h) o).map f.complZeroPairIso =
+      cast (congrArg (fun i ↦ LocalOrientation F 0 i) h) (o.map f.complZeroPairIso) := by
+  subst e
+  rfl
+
+private theorem normalSliceFiberOrientation_map (n : ℕ)
+    (f : (Fin (n + 1) → ℂ) ≃ₗ[ℂ] (Fin (n + 1) → ℂ)) :
+    (normalSliceFiberOrientation n).map
+      (f.restrictScalars ℝ).toContinuousLinearEquiv.complZeroPairIso =
+      normalSliceFiberOrientation n := by
+  let h := finrank_real_fin_succ_complex n
+  let ω := normalSliceComplexOrientation n
+  have ho : normalSliceFiberOrientation n =
+      cast (congrArg (fun d ↦ LocalOrientation (Fin (n + 1) → ℂ) 0 d) h.symm)
+        (ω.localOrientation h) := by
+    unfold normalSliceFiberOrientation
+    rfl
+  rw [ho, map_cast_localOrientation (finrank_real_fin_succ_complex n).symm]
+  have hm : (ω.localOrientation h).map
+      (f.restrictScalars ℝ).toContinuousLinearEquiv.complZeroPairIso = ω.localOrientation h := by
+    rw [← Orientation.localOrientation_map (f.restrictScalars ℝ).toContinuousLinearEquiv ω h h]
+    change ((normalSliceComplexOrientation n).map _ (f.restrictScalars ℝ)).localOrientation h =
+      (normalSliceComplexOrientation n).localOrientation h
+    rw [normalSliceComplexOrientation_map]
+  rw [hm]
+
+/-- The rational normal coclass is independent of complex-linear coordinates on the fibre. -/
+theorem normalSliceFiberCoclass_linearEquiv (n : ℕ)
+    (f : (Fin (n + 1) → ℂ) ≃ₗ[ℂ] (Fin (n + 1) → ℂ)) :
+    TopPair.singularCohomologyMap
+      (f.restrictScalars ℝ).toContinuousLinearEquiv.complZeroPairIso.hom _
+      (normalSliceFiberCoclass n) = normalSliceFiberCoclass n := by
+  apply (eq_normalSliceFiberCoclass_iff n _).2
+  rw [TopPair.singularKronecker_naturality, ModuleCat.hom_comp, LinearMap.comp_apply,
+    ← LocalOrientation.coe_map, normalSliceFiberOrientation_map]
+  exact normalSliceFiberCoclass_pairing n
+
+open Set Topology Filter
+
+/-- Local homology in a neighbourhood of the origin is projective in every degree when
+its coefficient module is projective. The neighbourhood itself need not be open. -/
+private theorem projective_singularHomology_normalNeighborhood
+    {N : Type} [NormedAddCommGroup N] [NormedSpace ℂ N] [FiniteDimensional ℂ N]
+    (R : ModuleCat ℤ) [Module.Projective ℤ R] {U : Set N} (hU : U ∈ 𝓝 0) (d : ℕ) :
+    Projective ((TopPair.ofSubset
+      ({(⟨0, mem_of_mem_nhds hU⟩ : U)}ᶜ : Set (TopCat.of U))).singularHomology R d) := by
+  let j : C(↥(interior U), U) := ⟨Set.inclusion interior_subset, continuous_inclusion _⟩
+  let i := ContinuousMap.subtypeVal U
+  let x : ↥(interior U) := ⟨0, mem_interior_iff_mem_nhds.mpr hU⟩
+  have hj : IsOpenEmbedding j :=
+    Topology.IsOpenEmbedding.inclusion interior_subset
+      (isOpen_interior.preimage continuous_subtypeVal)
+  have hij : IsOpenEmbedding (i ∘ j) := isOpen_interior.isOpenEmbedding_subtypeVal
+  have hi : i ⁻¹' {i (j x)} ⊆ {j x} := fun y hy ↦ Subtype.ext hy
+  have : IsIso (localHomologyMap R i hi d) :=
+    isIso_localHomologyMap_singleton_of_isOpenEmbedding_comp R (j := j) hj i hij x hi d
+  exact Projective.of_iso (asIso (localHomologyMap R i hi d)).symm
+    (projective_singularHomology_complSingleton R (OpenPartialHomeomorph.refl N)
+      (x := (0 : N)) (OpenPartialHomeomorph.mem_refl_source _) d)
+
+/-- Under a holomorphic change of coordinates preserving the zero-normal plane, pullback
+on the normal slice agrees with restriction to the slice for projective chain coefficients.
+The neighborhood contains no other zero of the normal component. This is the local chart
+comparison for classes of the normal model. -/
+theorem singularCohomologyMap_normalSlice_eq_subtypeVal
+    {E E' N : Type} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [NormedAddCommGroup E'] [NormedSpace ℂ E'] [NormedAddCommGroup N]
+    [NormedSpace ℂ N] [FiniteDimensional ℂ N] (R M : ModuleCat ℤ) [Module.Projective ℤ R]
+    (e : OpenPartialHomeomorph (E × N) (E' × N)) (a : E)
+    {U : Set N} (hU : U ∈ 𝓝 0) (ha : (a, 0) ∈ e.source)
+    (hplane : ∀ᶠ p in 𝓝 (a, (0 : N)), (e p).2 = 0 ↔ p.2 = 0)
+    (hslice : ∀ y ∈ U, (e (a, y)).2 = 0 → y = 0)
+    (he : DifferentiableAt ℂ e (a, 0)) (hei : DifferentiableAt ℂ e.symm (e (a, 0)))
+    (g : C(U, N)) (hg : ∀ y : U, g y = (e (a, y)).2) (d : ℕ) :
+    let u : U := ⟨0, mem_of_mem_nhds hU⟩
+    let hg' : g ⁻¹' ({0} : Set _) ⊆ {u} := fun y hy =>
+      Subtype.ext (hslice y y.property ((hg y).symm.trans hy))
+    let hi' : (ContinuousMap.subtypeVal U) ⁻¹' ({0} : Set _) ⊆ {u} := fun _ hy =>
+      Subtype.ext hy
+    TopPair.singularCohomologyMap (R := R) (k := ℤ) (M := M)
+      (TopPair.ofSubsetMap (X := TopCat.of U) (Y := TopCat.of N)
+        (B := ({u}ᶜ : Set U)) (B' := ({0}ᶜ : Set N)) (TopCat.ofHom g)
+        (fun _ hy hz => hy (hg' hz))) d =
+    TopPair.singularCohomologyMap
+      (TopPair.ofSubsetMap (X := TopCat.of U) (Y := TopCat.of N)
+        (B := ({u}ᶜ : Set U)) (B' := ({0}ᶜ : Set N))
+        (TopCat.ofHom (ContinuousMap.subtypeVal U)) (fun _ hy hz => hy (hi' hz))) d := by
+  dsimp only
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro α
+  have (j : ℕ) := projective_singularHomology_normalNeighborhood R hU j
+  apply ((TopPair.ofSubset (X := TopCat.of U)
+    ({(⟨0, mem_of_mem_nhds hU⟩ : U)}ᶜ : Set U)).singularKronecker_bijective_of_projective_homology
+      R M _).1
+  rw [TopPair.singularKronecker_naturality, TopPair.singularKronecker_naturality]
+  have h := e.localHomologyMap_normalSlice_eq_localHomologyMap_subtypeVal a
+    R hU ha hplane hslice he hei g hg d
+  rw [localHomologyMap_def, localHomologyMap_def] at h
+  exact congrArg (· ≫ (TopPair.ofSubset (X := TopCat.of N)
+    ({0}ᶜ : Set _)).singularKronecker ℤ _ α) h
+
+section ThomComparison
+
+variable (B : Type) [TopologicalSpace B] (n : ℕ)
+
+local notation "F" => Fin (n + 1) → ℂ
+local notation "T" => Bundle.Trivial B F
+
+/-- The product normal class agrees with the oriented-bundle Thom class normalized
+by the complex orientation and its rational-valued fibre coclass. -/
+theorem normalSliceCoclass_eq_thomClassOfModel :
+    TopPair.singularCohomologyMap (trivialThomPairIso B F).hom _
+        (normalSliceCoclass B n) =
+      (VectorBundleOrientation.trivial B (normalSliceComplexOrientation n)).thomClassOfModel
+        (by rw [Fintype.card_fin, finrank_real_fin_succ_complex])
+        (normalSliceComplexOrientation n) (normalSliceFiberCoclass n) := by
+  apply VectorBundleOrientation.eq_thomClassOfModel_of_forall_exists
+  intro b
+  let e := Bundle.Trivial.trivialization B F
+  have hb : b ∈ e.baseSet := by
+    simp [e]
+  refine ⟨e, inferInstance, hb, normalSliceFiberCoclass n, Or.inl ⟨?_, rfl⟩, ?_⟩
+  · simpa only [VectorBundleOrientation.trivial_apply] using
+      (Bundle.Trivial.mapOrientation_trivialization B hb (normalSliceComplexOrientation n))
+  · rw [← TopPair.singularCohomologyMap_comp_apply,
+      fiberThomPairMap_comp_trivialThomPairIso_hom, normalSliceCoclass_fiber]
+    have he : e.continuousLinearEquivAt ℝ b hb = ContinuousLinearEquiv.refl ℝ F := by
+      ext v
+      simp [e]
+    rw [he]
+    simp [ContinuousLinearEquiv.complZeroPairIso_refl]
+
+end ThomComparison
+
+end TauCeti
