@@ -49,7 +49,8 @@ lemma laurentQInteger_one_left (n : ℤ) : laurentQInteger (1 : Rˣ) n = (n : R)
 lemma sub_one_mul_laurentQInteger (n : ℤ) :
     ((q : R) - 1) * laurentQInteger q n = (↑(q ^ n) : R) - 1 := by
   obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg
-  · rw [laurentQInteger_natCast, mul_comm, qInteger_mul_sub_one, zpow_natCast, Units.val_pow_eq_pow_val]
+  · rw [laurentQInteger_natCast, mul_comm, qInteger_mul_sub_one, zpow_natCast,
+      Units.val_pow_eq_pow_val]
   · rw [laurentQInteger_neg_natCast, mul_comm, mul_assoc, qInteger_mul_sub_one, mul_sub,
       neg_mul, ← Units.val_pow_eq_pow_val, ← zpow_natCast, ← Units.val_mul, ← zpow_add,
       neg_add_cancel, zpow_zero, Units.val_one, mul_one, sub_neg_eq_add, add_comm, sub_eq_add_neg]
