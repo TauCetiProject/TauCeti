@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
+public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Spectra of split square-zero extensions
@@ -66,6 +69,45 @@ variable {K} {M N P : Type u}
   [AddCommGroup M] [Module K M] [Module Kᵐᵒᵖ M] [IsCentralScalar K M]
   [AddCommGroup N] [Module K N] [Module Kᵐᵒᵖ N] [IsCentralScalar K N]
   [AddCommGroup P] [Module K P] [Module Kᵐᵒᵖ P] [IsCentralScalar K P]
+
+/-- The pullback of a split square-zero test scheme along `f` is the corresponding
+split square-zero base change of `X`. -/
+theorem isPullback_tangentTest {X : Scheme.{u}} (f : X ⟶ Spec (.of K)) :
+    IsPullback (pullback.snd (tangentTest K M).hom f) (pullback.fst (tangentTest K M).hom f)
+      f (Spec.map (CommRingCat.ofHom (algebraMap K (TrivSqZeroExt K M)))) :=
+  (IsPullback.of_hasPullback (tangentTest K M).hom f).flip
+
+/-- Composing a map to the base with the reduction and structural maps recovers that map. -/
+theorem comp_tangentTestReduction_left_comp_hom {X : Scheme.{u}} (f : X ⟶ Spec (.of K)) :
+    (f ≫ (tangentTestReduction K M).left) ≫ (tangentTest K M).hom = f := by
+  rw [Category.assoc, Over.w]
+  exact (congrArg (f ≫ ·) (Over.mk_hom (𝟙 (Spec (.of K))))).trans (Category.comp_id f)
+
+/-- The base change of the reduction map is the zero section after identifying the base
+change of the identity test with `X`. -/
+theorem pullback_tangentTestReduction_left {X : Scheme.{u}} (f : X ⟶ Spec (.of K)) :
+    ((Over.pullback f).map (tangentTestReduction K M)).left =
+      pullback.snd (Over.mk (𝟙 (Spec (.of K)))).hom f ≫
+        pullbackSection (tangentTest K M).hom f _ (comp_tangentTestReduction_left_comp_hom f) := by
+  apply pullback.hom_ext
+  · rw [Category.assoc, pullbackSection_fst, ← Category.assoc]
+    have h := (Over.isPullback_pullback_map_left f (tangentTestReduction K M)).w
+    let d := (Over.mk (𝟙 (Spec (.of K)))).hom
+    have hd : pullback.fst d f ≫ d = pullback.fst d f :=
+      (congrArg (pullback.fst d f ≫ ·) (Over.mk_hom (𝟙 (Spec (.of K))))).trans
+        (Category.comp_id _)
+    exact h.trans (congrArg (· ≫ (tangentTestReduction K M).left)
+      (hd.symm.trans pullback.condition))
+  · rw [Category.assoc, pullbackSection_snd, Category.comp_id]
+    simpa only [Over.pullback_obj_hom, Over.mk_hom] using
+      Over.w ((Over.pullback f).map (tangentTestReduction K M))
+
+/-- The projection of the zero section to the test scheme factors through the base. -/
+theorem tangentTestSection_fst {X : Scheme.{u}} (f : X ⟶ Spec (.of K)) :
+    pullbackSection (tangentTest K M).hom f _ (comp_tangentTestReduction_left_comp_hom f) ≫
+        pullback.fst (tangentTest K M).hom f =
+      f ≫ Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom K K M).toRingHom) :=
+  (pullbackSection_fst _ _ _ _).trans (congrArg (f ≫ ·) (tangentTestReduction_left K M))
 
 /-- Contravariant map of split square-zero test schemes induced by a linear map. -/
 def tangentTestMap (f : M →ₗ[K] N) : tangentTest K N ⟶ tangentTest K M :=

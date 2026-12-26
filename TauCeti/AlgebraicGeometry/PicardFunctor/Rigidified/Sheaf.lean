@@ -171,6 +171,14 @@ theorem isIso_relativePicardToFppfSheaf_of_hasTrivialRigidifiedAutomorphisms :
   have := isIso_toSheafify (Scheme.fppfTopology.over S) h
   infer_instance
 
+include hRigid in
+/-- With trivial rigidified automorphisms, sheafification is bijective at every test scheme. -/
+theorem relativePicardToFppfSheaf_app_bijective_of_hasTrivialRigidifiedAutomorphisms
+    (T : Over S) :
+    Function.Bijective ((relativePicardToFppfSheaf f).app (op T)) := by
+  have := isIso_relativePicardToFppfSheaf_of_hasTrivialRigidifiedAutomorphisms f x₀ hx₀ hRigid
+  exact ConcreteCategory.bijective_of_isIso _
+
 /-- With trivial rigidified automorphisms, rigidified classes realize the relative Picard fppf
 sheaf. -/
 noncomputable def rigidifiedPicardFppfIso :

@@ -88,16 +88,8 @@ theorem relativePicardDegreeFppfSheaf_map_surjective_of_curve (hs : s ≫ f = �
   have := isThickening_of_isNilpotent_ker i.left h
   intro σ
   obtain ⟨τ, hτ⟩ := relativePicardFppfSheaf_map_surjective_of_curve C hs i h σ.val
-  have hdeg : τ ∈ (relativePicardDegreeFppfSubfunctor f d).obj (op T') := by
-    rw [mem_relativePicardDegreeFppfSubfunctor_obj_iff_degree_eq]
-    intro t
-    obtain ⟨x, rfl⟩ := i.left.surjective t
-    calc
-      _ = relativePicardFppfSheafDegree f ((relativePicardFppfSheaf f).obj.map i.op τ) x :=
-        (relativePicardFppfSheafDegree_map f i.op τ x).symm
-      _ = d := by
-        rw [hτ]
-        exact (mem_relativePicardDegreeFppfSubfunctor_obj_iff_degree_eq f σ.val).mp σ.property x
+  have hdeg := (relativePicardFppfSheaf_map_mem_relativePicardDegreeFppfSubfunctor_iff
+    f i d τ).mp (by rw [hτ]; exact σ.property)
   exact ⟨⟨τ, hdeg⟩, Subtype.ext hτ⟩
 
 end Curve
