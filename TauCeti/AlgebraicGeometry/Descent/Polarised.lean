@@ -45,6 +45,15 @@ identification with the descent datum `φ` is not proved here. SGA 1, Exposé VI
 graded quasicoherent algebra; when the descended polarisation is relatively ample, the descended
 scheme is an open subscheme of its relative `Proj` (all of it when the scheme is proper).
 
+Morphisms descend together with the polarisations. Let `D` and `D₁` be effective with descended
+schemes `Y` and `Y₁` and polarisations `L'` and `L₁'` descended from module data `φ` on `L` and
+`φ₁` on `L₁`. A morphism `h : D₁ ⟶ D` of descent data descends to `u : Y₁ ⟶ Y` over `S`
+(`TauCeti.DescentDatum.Hom.descendMap`), and `u^* L'` is the invertible sheaf descended from the
+pulled-back module datum `φ.comapHom h` on `h^* L`
+(`TauCeti.DescentDatum.ModuleDatum.descendMapDescentDataIso`). By fpqc descent of morphisms of
+quasi-coherent sheaves, an identification of the descent data of `h^* L` and of `L₁` therefore
+descends to `u^* L' ≅ L₁'` (`TauCeti.DescentDatum.ModuleDatum.descendMapPullbackIso`).
+
 ## Main declarations
 
 * `TauCeti.DescentDatum.ModuleDatum.pullbackIsoOfIsoDescentData` and
@@ -58,6 +67,11 @@ scheme is an open subscheme of its relative `Proj` (all of it when the scheme is
 * `isRelativelyAmple_pullback_and_nonempty_iso_descentData_pullbackAlong`, in
   `TauCeti.DescentDatum`: **base change of the descended polarisation**. Base change along any
   `T ⟶ S` of the descended scheme and polarisation is the descent of the base-changed data.
+* `TauCeti.DescentDatum.ModuleDatum.descendMapPullbackIso` and
+  `TauCeti.DescentDatum.ModuleDatum.pullback_descendMap_mk_eq_mk`: **descent of morphisms of
+  polarised schemes**. The morphism descended from a morphism of descent data pulls the descended
+  quasi-coherent sheaf, and in particular the descended polarisation, back to the descended one,
+  as soon as their descent data correspond.
 * `TauCeti.DescentDatum.ModuleDatum.pullbackSectionAlgebraIso`: **base change of the section
   algebra**. The section algebra of the polarisation is the pullback of the section algebra of the
   descended polarisation, as graded quasicoherent algebras (`pullbackSectionAlgebraIso_hom`); its
@@ -227,5 +241,87 @@ lemma ModuleDatum.pullbackSectionAlgebraIso_hom [Flat p] {D : DescentDatum p X} 
         (InvertibleSheaf.sectionAlgebra X.hom).map
           (φ.pullbackIsoOfIsoDescentData g.isPullback_act_snd e).hom :=
   (rfl)
+
+section Morphism
+
+variable [Surjective p] [Flat p] [QuasiCompact p] {X₁ : Over S'} {D : DescentDatum p X}
+  {D₁ : DescentDatum p X₁} (h : Hom D₁ D) {Y Y₁ : Over S} (g : Hom (baseChange p Y) D)
+  [IsIso g.hom] (g₁ : Hom (baseChange p Y₁) D₁) [IsIso g₁.hom]
+
+/-- **Descended sheaves along a descended morphism.** Along a surjective, flat and quasi-compact
+`p : S' ⟶ S`, let `g : Y ×_S S' ≅ X` and `g₁ : Y₁ ×_S S' ≅ X₁` make the descent data `D` and `D₁`
+effective, and let `h : D₁ ⟶ D` be a morphism of descent data, with descended morphism
+`u = h.descendMap g₁ g : Y₁ ⟶ Y`. Let `E` on `Y` and `E₁` on `Y₁` be quasi-coherent sheaves
+descended, through `e` and `e₁`, from module data `φ` on `M` and `φ₁` on `M₁` compatible with `D`
+and `D₁`. An isomorphism `ψ` between the descent data of `φ.comapHom h` on `h^* M` and of `φ₁` along
+the quotient map of `D₁` descends to an isomorphism `u^* E ≅ E₁`, characterized by
+`toDescentData_map_descendMapPullbackIso_hom`. -/
+def ModuleDatum.descendMapPullbackIso {M : X.left.Modules} [M.IsQuasicoherent]
+    (φ : D.ModuleDatum M) {M₁ : X₁.left.Modules} [M₁.IsQuasicoherent] (φ₁ : D₁.ModuleDatum M₁)
+    {E : QuasicoherentSheaf Y.left} {E₁ : QuasicoherentSheaf Y₁.left}
+    (e : (qcohPseudofunctor.toDescentData
+      (fun _ : Unit ↦ CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p)).obj E ≅
+        φ.descentData g.isPullback_act_snd)
+    (e₁ : (qcohPseudofunctor.toDescentData
+      (fun _ : Unit ↦ CategoryTheory.inv g₁.hom.left ≫ pullback.fst Y₁.hom p)).obj E₁ ≅
+        φ₁.descentData g₁.isPullback_act_snd)
+    (ψ : (φ.comapHom h).descentData g₁.isPullback_act_snd ≅ φ₁.descentData g₁.isPullback_act_snd) :
+    (qcohPseudofunctor.map (h.descendMap g₁ g).left.op.toLoc).toFunctor.obj E ≅ E₁ :=
+  (qcohPseudofunctor.fullyFaithfulToDescentData _ (Scheme.Hom.ofArrows_mem_fpqcTopology
+    (CategoryTheory.inv g₁.hom.left ≫ pullback.fst Y₁.hom p))).preimageIso
+      (ModuleDatum.descendMapDescentDataIso h g g₁ φ e ≪≫ ψ ≪≫ e₁.symm)
+
+/-- On canonical descent data along the quotient map of `D₁`, the isomorphism
+`descendMapPullbackIso` is the composite of `descendMapDescentDataIso`, `ψ` and `e₁⁻¹`. -/
+@[simp]
+lemma ModuleDatum.toDescentData_map_descendMapPullbackIso_hom {M : X.left.Modules}
+    [M.IsQuasicoherent] (φ : D.ModuleDatum M) {M₁ : X₁.left.Modules} [M₁.IsQuasicoherent]
+    (φ₁ : D₁.ModuleDatum M₁) {E : QuasicoherentSheaf Y.left} {E₁ : QuasicoherentSheaf Y₁.left}
+    (e : (qcohPseudofunctor.toDescentData
+      (fun _ : Unit ↦ CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p)).obj E ≅
+        φ.descentData g.isPullback_act_snd)
+    (e₁ : (qcohPseudofunctor.toDescentData
+      (fun _ : Unit ↦ CategoryTheory.inv g₁.hom.left ≫ pullback.fst Y₁.hom p)).obj E₁ ≅
+        φ₁.descentData g₁.isPullback_act_snd)
+    (ψ : (φ.comapHom h).descentData g₁.isPullback_act_snd ≅ φ₁.descentData g₁.isPullback_act_snd) :
+    (qcohPseudofunctor.toDescentData
+      (fun _ : Unit ↦ CategoryTheory.inv g₁.hom.left ≫ pullback.fst Y₁.hom p)).map
+        (φ.descendMapPullbackIso h g g₁ φ₁ e e₁ ψ).hom =
+      (ModuleDatum.descendMapDescentDataIso h g g₁ φ e).hom ≫ ψ.hom ≫ e₁.inv :=
+  Functor.FullyFaithful.map_preimage _ _
+
+/-- **Descent of morphisms of polarised schemes, with the polarisations.** Along a surjective, flat
+and quasi-compact `p : S' ⟶ S`, let `g : Y ×_S S' ≅ X` and `g₁ : Y₁ ×_S S' ≅ X₁` make the descent
+data `D` and `D₁` effective, and let `L'` on `Y` and `L₁'` on `Y₁` be invertible sheaves descended
+from module data `φ` on `L` and `φ₁` on `L₁`, compatible with `D` and `D₁`. This is the output of
+`exists_baseChange_hom_isIso_and_isRelativelyAmple_invertibleSheaf_of_isRelativelyAmple`. A morphism
+`h : D₁ ⟶ D` of descent data, together with an identification `ψ` of the descent data of `h^* L`
+and of `L₁` along the quotient map of `D₁`, descends to the morphism `u = h.descendMap g₁ g`, and
+`u` pulls the class of `L'` back to the class of `L₁'`. -/
+theorem ModuleDatum.pullback_descendMap_mk_eq_mk {L : InvertibleSheaf X.left}
+    (φ : D.ModuleDatum L.obj) {L₁ : InvertibleSheaf X₁.left} (φ₁ : D₁.ModuleDatum L₁.obj)
+    {L' : InvertibleSheaf Y.left} {L₁' : InvertibleSheaf Y₁.left}
+    (e : (qcohPseudofunctor.toDescentData
+      (fun _ : Unit ↦ CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p)).obj
+        ((InvertibleSheaf.toQuasicoherent Y.left).obj L') ≅ φ.descentData g.isPullback_act_snd)
+    (e₁ : (qcohPseudofunctor.toDescentData
+      (fun _ : Unit ↦ CategoryTheory.inv g₁.hom.left ≫ pullback.fst Y₁.hom p)).obj
+        ((InvertibleSheaf.toQuasicoherent Y₁.left).obj L₁') ≅
+          φ₁.descentData g₁.isPullback_act_snd)
+    (ψ : (φ.comapHom h).descentData g₁.isPullback_act_snd ≅ φ₁.descentData g₁.isPullback_act_snd) :
+    LineBundleClass.pullback (h.descendMap g₁ g).left (LineBundleClass.mk L') =
+      LineBundleClass.mk L₁' := by
+  rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff]
+  -- The underlying sheaf of the pulled-back invertible sheaf is the underlying sheaf of the
+  -- quasi-coherent pullback of `L'` (`InvertibleSheaf.pullback_obj_obj`,
+  -- `qcohPseudofunctor_map_toFunctor_obj_obj`), and `InvertibleSheaf.toQuasicoherent` only forgets
+  -- invertibility.
+  exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj _ L') ≪≫
+    eqToIso (qcohPseudofunctor_map_toFunctor_obj_obj (h.descendMap g₁ g).left.op.toLoc
+      ((InvertibleSheaf.toQuasicoherent Y.left).obj L')).symm ≪≫
+    (ObjectProperty.ι (SheafOfModules.isQuasicoherent Y₁.left.ringCatSheaf)).mapIso
+      (φ.descendMapPullbackIso h g g₁ φ₁ e e₁ ψ)⟩
+
+end Morphism
 
 end TauCeti.DescentDatum
