@@ -218,6 +218,11 @@ theorem isLocallyEssSurj_of_isLocallyEssSurj_fac {H : LocallyDiscrete Cᵒᵖ �
     exact ⟨(α.app (.mk (op V))).toFunctor.obj x,
       ⟨(Cat.Hom.toNatIso (isoApp e (.mk (op V)))).app x ≪≫ a⟩⟩
 
+/-- Local essential surjectivity is invariant under invertible modifications. -/
+theorem isLocallyEssSurj_of_iso {J : GrothendieckTopology C} {η η' : F ⟶ G} (e : η ≅ η')
+    [η.IsLocallyEssSurj J] : η'.IsLocallyEssSurj J :=
+  isLocallyEssSurj_of_isLocallyEssSurj_fac (α := 𝟙 F) (λ_ η' ≪≫ e.symm)
+
 variable {P : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
   {η : F ⟶ P} {Φ Φ' : P ⟶ G} (Γ : η ≫ Φ ⟶ η ≫ Φ')
 
