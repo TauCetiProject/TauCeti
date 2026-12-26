@@ -33,6 +33,7 @@ midpoint value of the Bernoulli polynomials, gives `Eₙ(0)` through the Bernoul
   of `n`).
 * `Polynomial.aeval_euler_eq_bernoulli`: the same identity evaluated at a point of a `ℚ`-algebra.
 * `Polynomial.euler_eval_zero`: `Eₙ(0) = -2 (2^{n+1} - 1) B_{n+1}/(n+1)` (DLMF 24.4.26).
+* `Polynomial.euler_eval_zero_of_even`: `Eₙ(0) = 0` for even `n ≠ 0`.
 
 ## References
 
@@ -109,5 +110,11 @@ theorem euler_eval_zero (n : ℕ) :
     zero_add, mul_one, TauCeti.bernoulli_eval_inv_two, bernoulli_eval_zero]
   field_simp
   ring
+
+/-- The Euler polynomials of even nonzero degree vanish at `0`. -/
+@[simp]
+theorem euler_eval_zero_of_even {n : ℕ} (hn : Even n) (h0 : n ≠ 0) :
+    (euler n).eval 0 = 0 := by
+  rw [euler_eval_zero, bernoulli_eq_zero_of_odd hn.add_one (by omega), mul_zero]
 
 end Polynomial

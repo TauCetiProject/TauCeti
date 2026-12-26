@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Tate.GenericCorestriction
+public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Tate.Nakayama
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Tate.Theorem
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Tate.TrivialCorestrictionTrans
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Tate.TrivialRestrictionTrans
@@ -42,9 +43,14 @@ law and projection formula apply to the existing finite-layer maps.
   along a tower of ground fields.
 * `TauCeti.ClassFieldTheory.ClassFormation.tateIso_cor_trans`: compatibility with corestriction
   along a tower of ground fields.
+* `TauCeti.ClassFieldTheory.ClassFormation.tateNakayamaIso_res` and
+  `TauCeti.ClassFieldTheory.ClassFormation.tateNakayamaIso_cor`: compatibility of the
+  Tate–Nakayama isomorphism with restriction and with corestriction, for coefficients in a flat
+  integral representation.
 
 ## References
 
+* J.-P. Labesse, *Cohomologie, stabilisation et changement de base*, Astérisque 257 (1999), §1.7.
 * E. Artin and J. Tate, *Class Field Theory*, Chapter XIV, §4, Theorem 1 and §5.
 * J.-P. Serre, *Local Fields*, Chapter XI, §3.
 -/
@@ -180,6 +186,83 @@ theorem tateIso_cor_trans (cf : ClassFormation F) {a b c : NormalLayer G}
       cf.tateIso c r (T'.trivialTateCor r (T.trivialTateCor r x)) := by
   simpa only [T.tateCor_trans T' F (r + 2), T.trivialTateCor_trans T' r,
     ModuleCat.comp_apply] using cf.tateIso_cor (T.trans T') r x
+
+section TateNakayama
+
+/-! ### The Tate–Nakayama isomorphism
+
+Let `M` be a representation of the Galois group of the larger layer on a flat integral module, and
+`φ : M' → M` a map that commutes with the action of the Galois group of the smaller layer. For the
+cocharacter lattice of a torus over `F` which `E` splits, this is the passage from `E/F` to `E/F'`
+for an intermediate field `F'`. -/
+
+open TauCeti.TateCohomology
+
+attribute [local instance] LayerRestriction.instFintypeRange Subgroup.fintypeOfFinite
+
+variable (cf : ClassFormation F) (T : LayerRestriction small big)
+
+/-- The Tate fundamental class of the smaller layer is the restriction of the Tate fundamental class
+of the larger layer. -/
+theorem tateRangeIso_hom_fundamentalClass :
+    (T.tateRangeIso F 2).hom ((small.tateHIsoH F 2).inv (cf.fundamentalClass small)) =
+      res (big.rep F) T.galHom.range 2 ((big.tateHIsoH F 2).inv (cf.fundamentalClass big)) := by
+  rw [← cf.fundamentalClass_restrict T, ← LayerRestriction.tateRes_tateHIsoH_inv, T.tateRes_eq_res,
+    ModuleCat.comp_apply, Iso.inv_hom_id_apply]
+
+variable {M' : Rep ℤ small.Gal} {M : Rep ℤ big.Gal} [Module.Flat ℤ M'] [Module.Flat ℤ M]
+  {φ : M'.V →ₗ[ℤ] M.V}
+  (hφ : M'.ρ.IsIntertwiningMap ((Rep.res T.galHom.range.subtype M).ρ.comp
+    (MonoidHom.ofInjective T.galHom_injective : small.Gal →* T.galHom.range)) φ)
+
+omit [Module.Flat ℤ M] in
+/-- Let `φ : M' → M` commute with the action of the Galois group of the smaller layer. The
+Tate–Nakayama isomorphism of the smaller layer, read on its image in the larger Galois group, is cup
+product with the restriction of the fundamental class of the larger layer. -/
+theorem map_tateNakayamaIso (r : ℤ) (x : tateCohomology M' r) :
+    _root_.TateCohomology.map _ (hφ.tensor (T.isIntertwiningMap_repIso_range F)).toRes (r + 2)
+        (cf.tateNakayamaIso small M' r x) =
+      cup (Rep.res T.galHom.range.subtype M) (Rep.res T.galHom.range.subtype (big.rep F))
+        r 2 (r + 2) rfl (_root_.TateCohomology.map _ hφ.toRes r x)
+        (res (big.rep F) T.galHom.range 2
+          ((big.tateHIsoH F 2).inv (cf.fundamentalClass big))) := by
+  rw [tateNakayamaIso_apply, map_cup_toRes, ← cf.tateRangeIso_hom_fundamentalClass T,
+    T.tateRangeIso_hom]
+
+/-- **The Tate–Nakayama isomorphism commutes with restriction** to an intermediate ground field. Let
+`φ : M' → M` commute with the action of the smaller Galois group. If `φ` carries `y` to the
+restriction of `x`, then the map induced by `φ` on the tensor products with the formation
+coefficients carries the Tate–Nakayama image of `y` to the restriction of the one of `x`. The
+restrictions are the ones to the image of the smaller Galois group in the larger one. -/
+theorem tateNakayamaIso_res (r : ℤ) (x : tateCohomology M r) (y : tateCohomology M' r)
+    (h : _root_.TateCohomology.map _ hφ.toRes r y = res M T.galHom.range r x) :
+    _root_.TateCohomology.map _ (hφ.tensor (T.isIntertwiningMap_repIso_range F)).toRes (r + 2)
+        (cf.tateNakayamaIso small M' r y) =
+      res (M ⊗ big.rep F) T.galHom.range (r + 2) (cf.tateNakayamaIso big M r x) :=
+  (cf.map_tateNakayamaIso T hφ r y).trans <|
+    (congrArg (fun z ↦ cup (Rep.res T.galHom.range.subtype M)
+      (Rep.res T.galHom.range.subtype (big.rep F)) r 2 (r + 2) rfl z _) h).trans <|
+      (cup_res M (big.rep F) T.galHom.range rfl x _).symm.trans <|
+        congrArg _ (cf.tateNakayamaIso_apply big M r x).symm
+
+/-- **The Tate–Nakayama isomorphism commutes with corestriction** from an intermediate ground field.
+Let `φ : M' → M` commute with the action of the smaller Galois group. Then the Tate–Nakayama
+isomorphisms commute with the map induced by `φ`, followed by the corestriction from the image of
+the smaller Galois group in the larger one. -/
+theorem tateNakayamaIso_cor (r : ℤ) (y : tateCohomology M' r) :
+    cor (M ⊗ big.rep F) T.galHom.range (r + 2)
+        (_root_.TateCohomology.map _
+          (hφ.tensor (T.isIntertwiningMap_repIso_range F)).toRes (r + 2)
+          (cf.tateNakayamaIso small M' r y)) =
+      cf.tateNakayamaIso big M r
+        (cor M T.galHom.range r (_root_.TateCohomology.map _ hφ.toRes r y)) :=
+  (congrArg (cor (M ⊗ big.rep F) T.galHom.range (r + 2))
+    (cf.map_tateNakayamaIso T hφ r y)).trans <|
+      (cup_projection M (big.rep F) T.galHom.range rfl _ _).trans
+        (cf.tateNakayamaIso_apply big M r _).symm
+
+end TateNakayama
+
 end ClassFormation
 
 end TauCeti.ClassFieldTheory

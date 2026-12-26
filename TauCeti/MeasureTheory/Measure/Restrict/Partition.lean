@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Measure.Restrict
 # Splitting a measure along a partition
 
 A measure is the sum of its restrictions to the fibers of a measurable countable-valued map.
+The restriction to the preimage of a countable set is likewise the sum of the restrictions to the
+fibers over this set, which only need to be null-measurable.
 For a finite almost-everywhere partition, scaling each restriction by a factor `s i ≤ 1`
 splits it into a scaled part and a remainder. This is the form in which mass is matched cell
 by cell in transport-plan constructions.
@@ -22,6 +24,10 @@ by cell in transport-plan constructions.
   factors `s i ≤ 1`, `μ = ∑ i, s i • μ.restrict (A i) + ∑ i, (1 - s i) • μ.restrict (A i)`.
 * `MeasureTheory.Measure.sum_restrict_preimage_singleton` — the sum of the restrictions to
   the fibers of a measurable countable-valued map recovers the measure.
+* `MeasureTheory.Measure.restrict_preimage_eq_sum` — the restriction to the preimage of a countable
+  set is the sum of the restrictions to the fibers over this set, if these are null-measurable.
+* `MeasureTheory.tsum_measure_preimage_singleton₀` — under the same hypotheses, the masses of the
+  fibers sum to the mass of the preimage.
 * `MeasureTheory.Measure.ae_restrict_preimage_singleton` — on a fiber, the index is almost
   everywhere equal to the fiber label.
 -/
@@ -66,4 +72,25 @@ theorem sum_restrict_preimage_singleton {α ι : Type*}
     exact (disjoint_singleton.2 hij).preimage iα
   · exact fun i ↦ hi (measurableSet_singleton i)
 
+/-- The restriction of a measure to the preimage of a countable set is the sum of its restrictions
+to the fibres over this set, if these are null-measurable. No measurable structure is needed on the
+codomain. -/
+theorem restrict_preimage_eq_sum {α β : Type*} [MeasurableSpace α] (μ : Measure α) {f : α → β}
+    {s : Set β} (hs : s.Countable) (hf : ∀ y ∈ s, NullMeasurableSet (f ⁻¹' {y}) μ) :
+    μ.restrict (f ⁻¹' s) = sum fun y : s ↦ μ.restrict (f ⁻¹' {↑y}) := by
+  have := hs.to_subtype
+  rw [← restrict_iUnion_ae
+    (fun y z hyz ↦ (pairwise_disjoint_fiber f (Subtype.coe_ne_coe.2 hyz)).aedisjoint)
+    fun y ↦ hf y y.property, ← preimage_iUnion, iUnion_of_singleton_coe]
+
 end MeasureTheory.Measure
+
+/-- The masses of the fibres of `f` over a countable set sum to the mass of the preimage of this
+set, if these fibres are null-measurable. This is the version of
+`MeasureTheory.tsum_measure_preimage_singleton` for null-measurable fibres. -/
+theorem MeasureTheory.tsum_measure_preimage_singleton₀ {α β : Type*} [MeasurableSpace α]
+    {μ : Measure α} {s : Set β} (hs : s.Countable) {f : α → β}
+    (hf : ∀ y ∈ s, NullMeasurableSet (f ⁻¹' {y}) μ) :
+    ∑' y : s, μ (f ⁻¹' {↑y}) = μ (f ⁻¹' s) := by
+  rw [← biUnion_preimage_singleton, measure_biUnion₀ hs
+    (fun y _ z _ hyz ↦ (pairwise_disjoint_fiber f hyz).aedisjoint) hf]

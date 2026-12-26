@@ -31,7 +31,7 @@ global functions are the constants.
 * `IsK3.isIntegral` and `not_isK3_of_isEmpty`: a K3 surface is integral, and the empty scheme is
   not a K3 surface;
 * `IsK3.isZero_differentialForms`: `Ωᵖ_{X/k} = 0` for `p > 2`;
-* `IsK3.mk_det_relativeDifferentials_eq_one`: the canonical class of a K3 surface is trivial;
+* `IsK3.mk_canonicalSheaf_eq_one`: the canonical class of a K3 surface is trivial;
 * `IsK3.finrank_cohomology_zero_unit_eq_one`: `H⁰(X, 𝒪_X)` is one-dimensional over `k`.
 
 ## References
@@ -98,12 +98,11 @@ theorem isZero_differentialForms (h : IsK3 k f) {p : ℕ} (hp : 2 < p) :
 
 /-- The canonical class `det Ω_{X/k}` of a K3 surface is trivial in the group of line-bundle
 classes. -/
-theorem mk_det_relativeDifferentials_eq_one [X.Over (Spec (.of k))]
+theorem mk_canonicalSheaf_eq_one [X.Over (Spec (.of k))]
     (h : IsK3 k (X ↘ Spec (.of k))) :
     haveI := h.smoothOfRelativeDimension
     haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
-    LineBundleClass.mk
-      (FiniteLocallyFreeSheaf.det (FiniteLocallyFreeSheaf.relativeDifferentials k X)) = 1 := by
+    LineBundleClass.mk (X.canonicalSheaf k) = 1 := by
   have := h.smoothOfRelativeDimension
   obtain ⟨e⟩ := h.nonempty_differentialFormsIso
   exact LineBundleClass.mk_eq_one_iff.2 ⟨(differentialFormsIsoDet k X 2).symm ≪≫ e⟩

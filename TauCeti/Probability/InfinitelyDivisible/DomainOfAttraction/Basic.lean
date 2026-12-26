@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Independence.CharacteristicFunction
+import TauCeti.Probability.InfinitelyDivisible.IidArray
 
 /-!
 # Stable laws as limits of normalized sums
@@ -42,6 +43,9 @@ the stability relation for `k`.
   characteristic functions.
 * `ProbabilityTheory.iIndepFun.tendstoInDistribution_sum_range_sub_div_iff`: the same criterion for
   the normalized sums of an independent identically distributed sequence on any probability space.
+* `ProbabilityTheory.iIndepFun.tendstoInDistribution_sum_range_sub_div_iff_iid`: these normalized
+  sums converge in distribution to `ν` exactly when the sums of `n` independent draws from the law
+  of `(X 0 - b n / n) / a n` do.
 * `ProbabilityTheory.iIndepFun.tendstoInDistribution_pi_sum_sub_div_iff`: the normalized sums of an
   independent sequence with law `μ` have the same limits in distribution as the normalized sums of
   draws from `μ` on the product spaces `Fin n → ℝ`.
@@ -147,6 +151,28 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendstoInDistribution_sum_range_sub_d
   rw [tendstoInDistribution_iff_tendsto_charFun (fun _ ↦ by fun_prop) aemeasurable_id,
     Measure.map_id]
   simp_rw [hindep.charFun_map_sum_range_sub_div hident]
+
+/-- **Normalized sums as the sums of the rows of an array.** Let `X 0, X 1, …` be independent
+identically distributed real random variables. The normalized sums
+`(X 0 + ⋯ + X (n - 1) - b n) / a n` converge in distribution to `ν` exactly when the sums of `n`
+independent draws from the law of `(X 0 - b n / n) / a n` do. For `n ≥ 1` the two sums have the same
+law. -/
+theorem _root_.ProbabilityTheory.iIndepFun.tendstoInDistribution_sum_range_sub_div_iff_iid
+    [IsProbabilityMeasure P] (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    [IsProbabilityMeasure ν] {a b : ℕ → ℝ} :
+    TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+        (fun _ ↦ P) ν ↔
+      TendstoInDistribution (fun n (x : Fin n → ℝ) ↦ ∑ i, x i) atTop id
+        (fun n ↦ Measure.pi fun _ ↦ (P.map (X 0)).map fun x ↦ (x - b n / n) / a n) ν := by
+  rw [hindep.tendstoInDistribution_sum_range_sub_div_iff hident,
+    tendstoInDistribution_iid_iff_tendsto_charFun_pow]
+  refine forall_congr' fun t ↦ tendsto_congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  have hn' : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hn
+  rw [Measure.charFun_map_sub_div, mul_pow, ← exp_natCast_mul]
+  congr 2
+  push_cast
+  field_simp
 
 /-- **Sums of a sequence and sums on product spaces.** Let `X 0, X 1, …` be independent random
 variables with law `μ`. The normalized sums `(X 0 + ⋯ + X (n - 1) - b n) / a n` converge in

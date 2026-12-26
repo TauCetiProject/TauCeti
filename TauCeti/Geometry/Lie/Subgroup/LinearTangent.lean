@@ -159,6 +159,14 @@ theorem map_linearExp (hv : v ∈ linearTangent ρ H) :
     ρ (linearExp ρ v) = TauCeti.expUnit v :=
   (linearExp_mem_and_map hρ hv).2
 
+include hρ in
+/-- The lifted exponential sends the negative of a tangent vector to the inverse. -/
+theorem linearExp_neg (hv : v ∈ linearTangent ρ H) :
+    linearExp ρ (-v) = (linearExp ρ v)⁻¹ := by
+  apply hρ
+  rw [map_inv, map_linearExp hρ ((linearTangent ρ H).neg_mem hv), map_linearExp hρ hv,
+    TauCeti.expUnit_neg]
+
 /-- The lifted exponential is continuous on any continuous family of tangent vectors
 of a subgroup. -/
 theorem continuous_linearExp [TopologicalSpace G] (he : IsEmbedding ρ)

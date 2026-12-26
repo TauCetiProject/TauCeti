@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
+import Mathlib.Analysis.Calculus.Deriv.Shift
 
 /-!
 # The time derivative and the wave operator
@@ -24,6 +25,8 @@ and where a derivative does not exist, Mathlib's convention gives the value `0`.
 ## Main statements
 
 * `TauCeti.timeDeriv_def`, `TauCeti.waveOp_def`: the unfolding lemmas.
+* `TauCeti.timeDeriv_comp_const_add`, `TauCeti.waveOp_comp_const_add`: both operators commute
+  with translation in time, `u ↦ (t ↦ u (a + t))`.
 -/
 
 public section
@@ -48,6 +51,12 @@ theorem timeDeriv_def (u : ℝ → E → F) (t : ℝ) (x : E) :
     timeDeriv u t x = deriv (fun s ↦ u s x) t :=
   (rfl)
 
+/-- The time derivative commutes with translation in time. -/
+@[simp]
+theorem timeDeriv_comp_const_add (u : ℝ → E → F) (a t : ℝ) (x : E) :
+    timeDeriv (fun s ↦ u (a + s)) t x = timeDeriv u (a + t) x := by
+  rw [timeDeriv_def, timeDeriv_def, deriv_comp_const_add (fun s ↦ u s x) a t]
+
 end TimeDeriv
 
 section WaveOp
@@ -64,6 +73,14 @@ def waveOp (u : ℝ → E → F) (t : ℝ) (x : E) : F :=
 theorem waveOp_def (u : ℝ → E → F) (t : ℝ) (x : E) :
     waveOp u t x = deriv (deriv fun s ↦ u s x) t - Δ (u t) x :=
   (rfl)
+
+/-- The wave operator commutes with translation in time. -/
+@[simp]
+theorem waveOp_comp_const_add (u : ℝ → E → F) (a t : ℝ) (x : E) :
+    waveOp (fun s ↦ u (a + s)) t x = waveOp u (a + t) x := by
+  have h : (deriv fun s ↦ u (a + s) x) = fun r ↦ deriv (fun s ↦ u s x) (a + r) :=
+    funext (deriv_comp_const_add (fun s ↦ u s x) a)
+  rw [waveOp_def, waveOp_def, h, deriv_comp_const_add]
 
 end WaveOp
 

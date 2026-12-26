@@ -82,10 +82,12 @@ bilinear map `H^s(W) × H^s(W') → H^s(W₂)` induced by `Q`
 sections `u` and `v` to that given by `y ↦ Q y (u y) (v y)`
 (`TauCeti.SquareChartPartition.toDistribution_sobolevBilinOfFinrankLtTwoMulL`); this determines
 it, since every element of `H^s`, `s ≥ 0`, is given by a locally integrable section
-(`TauCeti.SquareChartPartition.exists_ofSection_eq_toDistribution`).
+(`TauCeti.SquareChartPartition.exists_ofSection_eq_toDistribution`). In the same way `Q` induces,
+for `1 < p < ∞` and `s p > n`, a continuous bilinear map `H^{s,p}(W) × H^{s,p}(W') → H^{s,p}(W₂)`
+(`TauCeti.SquareChartPartition.besselPotentialBilinOfFinrankLtL`).
 
-For the fibrewise scalar multiplication `TauCeti.smulSection` this is the product of an `H^s`
-function and an `H^s` section, `H^s × H^s(V) → H^s(V)`, `(f, χ) ↦ f χ`
+For the fibrewise scalar multiplication `TauCeti.smulSection` the bilinear map on `H^s` is the
+product of an `H^s` function and an `H^s` section, `H^s × H^s(V) → H^s(V)`, `(f, χ) ↦ f χ`
 (`TauCeti.SquareChartPartition.sobolevSMulL`); for `V` the trivial line it is the multiplication of
 `H^s`. The bilinear map induced by any `Q` is `Q` pointwise on smooth sections, and hence, by
 density of the smooth sections, linear over `H^s` functions. In particular `H^s(V)` is a module
@@ -113,6 +115,11 @@ over `H^s`.
 * `TauCeti.SquareChartPartition.sobolevSMulL_sobolevSMulL`,
   `TauCeti.SquareChartPartition.sobolevSMulL_ofContMDiffSection_of_forall_eq`: `H^s(V)` is a module
   over `H^s`, on which the constant functions act by scalar multiplication.
+* `TauCeti.SquareChartPartition.besselPotentialBilinOfFinrankLtL`: the continuous bilinear map of
+  `H^{s,p}` sections induced by a smooth fibrewise bilinear map for `s p > n`, with
+  `besselPotentialToDistribution_besselPotentialBilinOfFinrankLtL`; the pointwise product is
+  locally integrable
+  (`TauCeti.SquareChartPartition.locallyIntegrableSection_bilin_of_finrank_lt_mul`).
 
 ## References
 
@@ -710,6 +717,83 @@ theorem sobolevBilinOfFinrankLtTwoMulL_comm
   apply A₂.toDistribution_injective s
   rw [A.toDistribution_sobolevBilinOfFinrankLtTwoMulL A A₂ Q hs hu hv hα.symm hβ.symm,
     A.toDistribution_sobolevBilinOfFinrankLtTwoMulL A A₂ Q hs hv hu hβ.symm hα.symm]
+  simp only [hQ _ (u _) (v _)]
+
+/-! ### Fibrewise bilinear maps on `H^{s,p}` sections -/
+
+variable {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))]
+
+variable {A A'} in
+/-- The image of locally integrable sections `u` and `v`, whose distributional sections are
+`H^{s,p}` with `1 < p` and `s p > n`, under a smooth fibrewise bilinear map `Q : W × W' → W₂` is
+locally integrable. -/
+theorem locallyIntegrableSection_bilin_of_finrank_lt_mul (hp : 1 < p)
+    (hsp : (finrank ℝ E : ℝ) < s * p) {u : ∀ x, W x} {v : ∀ x, W' x}
+    (hu : LocallyIntegrableSection 𝓘(ℝ, E) G u) (hv : LocallyIntegrableSection 𝓘(ℝ, E) G' v)
+    (huA : A.MemBesselPotential s p (ofSection 𝓘(ℝ, E) G u))
+    (hvA : A'.MemBesselPotential s p (ofSection 𝓘(ℝ, E) G' v)) :
+    LocallyIntegrableSection 𝓘(ℝ, E) G₂ fun y ↦ Q y (u y) (v y) := by
+  obtain ⟨_, ⟨P⟩⟩ := exists_squareChartPartition (I := 𝓘(ℝ, E)) (F := (G' →L[ℝ] G₂) →L[ℝ] ℝ)
+    (V := fun x ↦ (W' x →L[ℝ] W₂ x) →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)
+  refine locallyIntegrableSection_apply_of_memBesselPotential P A' hp hsp
+    (hu.clm_bundle_apply Q.contMDiff.continuous) hv ?_ hvA
+  rw [← mapCLM_ofSection Q.contMDiff hu]
+  exact huA.mapCLM P Q.contMDiff (by exact_mod_cast hp) ENNReal.coe_ne_top
+
+/-- **Smooth fibrewise bilinear maps on `H^{s,p}` sections above the critical exponent.** On a
+compact manifold of dimension `n`, let `1 < p < ∞` and let `s` be a real order with `s p > n`. A
+smooth fibrewise bilinear map `Q : W × W' → W₂` induces a continuous bilinear map
+`H^{s,p}(W) × H^{s,p}(W') → H^{s,p}(W₂)`, for any square chart partitions `A`, `A'`, `A₂` of the
+three dual-density bundles defining the Bessel-potential spaces. It is characterized by its
+distributional sections (`besselPotentialToDistribution_besselPotentialBilinOfFinrankLtL`):
+elements given by locally integrable sections `u` and `v` go to the element given by
+`y ↦ Q y (u y) (v y)`. -/
+def besselPotentialBilinOfFinrankLtL (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) < s * p) :
+    A.besselPotentialSpace s p →L[ℝ] A'.besselPotentialSpace s p →L[ℝ]
+      A₂.besselPotentialSpace s p :=
+  -- An auxiliary partition of the dual-density bundle of `Hom(W', W₂)`.
+  let P := (exists_squareChartPartition (I := 𝓘(ℝ, E)) (F := (G' →L[ℝ] G₂) →L[ℝ] ℝ)
+    (V := fun x ↦ (W' x →L[ℝ] W₂ x) →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)).choose_spec.some
+  P.besselPotentialHomMulOfFinrankLtL A' A₂ hp hsp ∘L
+    A.besselPotentialMapCLM P Q.contMDiff s (by exact_mod_cast hp) ENNReal.coe_ne_top
+
+/-- The bilinear map `TauCeti.SquareChartPartition.besselPotentialBilinOfFinrankLtL` induced by `Q`
+sends elements of `H^{s,p}(W)` and `H^{s,p}(W')` whose distributional sections are those of locally
+integrable sections `u` and `v` to the element with the distributional section of
+`y ↦ Q y (u y) (v y)`. -/
+theorem besselPotentialToDistribution_besselPotentialBilinOfFinrankLtL (hp : 1 < p)
+    (hsp : (finrank ℝ E : ℝ) < s * p) {α : A.besselPotentialSpace s p}
+    {β : A'.besselPotentialSpace s p} {u : ∀ x, W x} {v : ∀ x, W' x}
+    (hu : LocallyIntegrableSection 𝓘(ℝ, E) G u) (hv : LocallyIntegrableSection 𝓘(ℝ, E) G' v)
+    (hα : A.besselPotentialToDistribution s p α = ofSection 𝓘(ℝ, E) G u)
+    (hβ : A'.besselPotentialToDistribution s p β = ofSection 𝓘(ℝ, E) G' v) :
+    A₂.besselPotentialToDistribution s p
+        (A.besselPotentialBilinOfFinrankLtL A' A₂ Q hp hsp α β) =
+      ofSection 𝓘(ℝ, E) G₂ fun y ↦ Q y (u y) (v y) :=
+  besselPotentialToDistribution_besselPotentialHomMulOfFinrankLtL _ A' A₂ hp hsp
+    (hu.clm_bundle_apply Q.contMDiff.continuous) hv
+    ((A.besselPotentialToDistribution_besselPotentialMapCLM _ Q.contMDiff _ _ α).trans
+      (by rw [hα, mapCLM_ofSection _ hu])) hβ
+
+/-- If the fibrewise bilinear map `Q : W × W → W₂` is symmetric, so is the bilinear map it induces
+on `H^{s,p}` sections. -/
+theorem besselPotentialBilinOfFinrankLtL_comm
+    {Q : Cₛ^∞⟮𝓘(ℝ, E); G →L[ℝ] G →L[ℝ] G₂, fun x ↦ W x →L[ℝ] W x →L[ℝ] W₂ x⟯}
+    (hQ : ∀ x v w, Q x v w = Q x w v) (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) < s * p)
+    (α β : A.besselPotentialSpace s p) :
+    A.besselPotentialBilinOfFinrankLtL A A₂ Q hp hsp α β =
+      A.besselPotentialBilinOfFinrankLtL A A₂ Q hp hsp β α := by
+  have hs0 := (pos_of_finrank_lt_mul p.coe_nonneg hsp).le
+  have hp' : 1 < (p : ℝ≥0∞) := by exact_mod_cast hp
+  obtain ⟨u, hu, hα⟩ :=
+    A.exists_ofSection_eq_besselPotentialToDistribution hs0 hp' ENNReal.coe_ne_top α
+  obtain ⟨v, hv, hβ⟩ :=
+    A.exists_ofSection_eq_besselPotentialToDistribution hs0 hp' ENNReal.coe_ne_top β
+  apply A₂.besselPotentialToDistribution_injective
+  rw [A.besselPotentialToDistribution_besselPotentialBilinOfFinrankLtL A A₂ Q hp hsp hu hv
+      hα.symm hβ.symm,
+    A.besselPotentialToDistribution_besselPotentialBilinOfFinrankLtL A A₂ Q hp hsp hv hu
+      hβ.symm hα.symm]
   simp only [hQ _ (u _) (v _)]
 
 end Bilinear
