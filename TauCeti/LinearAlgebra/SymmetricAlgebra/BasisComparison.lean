@@ -23,8 +23,8 @@ becomes the constant coefficient in these coordinates. This file records that
 the equivalence sends a generator to the linear form with the same coordinates, and that it carries
 each homogeneous submodule of the symmetric algebra to the corresponding total-degree submodule of
 the polynomial ring. A linear map permuting basis vectors, such as a permutation representation,
-acts on the polynomial ring by renaming variables, and in a finite basis every endomorphism acts
-by the linear substitution given by its matrix. The generators of basis vectors behave like
+acts on the polynomial ring by renaming variables, and in finite bases every linear map acts by the
+linear substitution given by its matrix. The generators of basis vectors behave like
 variables: they are nonzerodivisors, and a power of one of them divides a product with a power of
 another only through the remaining factor. Changes between two chosen bases substitute each
 variable by its finite coordinate sum. The general two-basis comparison applies to any module;
@@ -54,8 +54,9 @@ the Finsupp specialization also retains an arbitrary unchanged index type.
   `∏ᵢ (b i) ^ d i` in the generators of the basis vectors.
 * `SymmetricAlgebra.equivMvPolynomial_map`: a linear map carrying basis vectors to basis vectors
   acts on the polynomial rings by renaming variables.
-* `SymmetricAlgebra.equivMvPolynomial_map_eq_polynomialAction_toMatrix`: in a finite basis, an
-  endomorphism acts on the polynomial ring by the substitution of standard vectors by its matrix.
+* `SymmetricAlgebra.equivMvPolynomial_map_eq_polynomialAction_toMatrix`: in finite bases with a
+  common index type, a linear map acts on the polynomial rings by the substitution of standard
+  vectors by its matrix.
 * `Module.Basis.symmetricAlgebra_reindex`: reindexing a basis reindexes the monomial basis of the
   symmetric algebra along the induced map on exponent vectors.
 * `SymmetricAlgebra.isRegular_ι_basis`: the generators of basis vectors are nonzerodivisors.
@@ -306,15 +307,17 @@ theorem _root_.SymmetricAlgebra.equivMvPolynomial_map {N : Type*} [AddCommMonoid
   exact AlgHom.congr_fun this x
 
 variable {R M} in
-/-- In the polynomial coordinates of a finite basis `b`, the algebra map of an endomorphism `f`
-is the substitution of standard vectors by the matrix of `f` in `b`: the variable `Xⱼ` goes to
-`∑ᵢ (toMatrix b b f)ᵢⱼ Xᵢ`, the coordinates of `f (b j)`. -/
-theorem _root_.SymmetricAlgebra.equivMvPolynomial_map_eq_polynomialAction_toMatrix {ι : Type w}
-    [Fintype ι] [DecidableEq ι] (b : Basis ι R M) (f : M →ₗ[R] M) (x : SymmetricAlgebra R M) :
-    SymmetricAlgebra.equivMvPolynomial b (SymmetricAlgebra.map R f x) =
-      polynomialAction (LinearMap.toMatrix b b f) (SymmetricAlgebra.equivMvPolynomial b x) := by
-  have : (SymmetricAlgebra.equivMvPolynomial b).toAlgHom.comp (SymmetricAlgebra.map R f) =
-      (polynomialAction (LinearMap.toMatrix b b f)).comp
+/-- In the polynomial coordinates of finite bases `b` of `M` and `c` of `N` with the same index
+type, the algebra map of a linear map `f : M →ₗ[R] N` is the substitution of standard vectors by
+the matrix of `f` in `b` and `c`: the variable `Xⱼ` goes to `∑ᵢ (toMatrix b c f)ᵢⱼ Xᵢ`, the
+coordinates of `f (b j)` in `c`. -/
+theorem _root_.SymmetricAlgebra.equivMvPolynomial_map_eq_polynomialAction_toMatrix
+    {N : Type*} [AddCommMonoid N] [Module R N] {ι : Type w} [Fintype ι] [DecidableEq ι]
+    (b : Basis ι R M) (c : Basis ι R N) (f : M →ₗ[R] N) (x : SymmetricAlgebra R M) :
+    SymmetricAlgebra.equivMvPolynomial c (SymmetricAlgebra.map R f x) =
+      polynomialAction (LinearMap.toMatrix b c f) (SymmetricAlgebra.equivMvPolynomial b x) := by
+  have : (SymmetricAlgebra.equivMvPolynomial c).toAlgHom.comp (SymmetricAlgebra.map R f) =
+      (polynomialAction (LinearMap.toMatrix b c f)).comp
         (SymmetricAlgebra.equivMvPolynomial b).toAlgHom :=
     SymmetricAlgebra.algHom_ext <| b.ext fun j ↦ by
       simp [polynomialAction_X, LinearMap.toMatrix_apply, Basis.constr_apply_fintype,

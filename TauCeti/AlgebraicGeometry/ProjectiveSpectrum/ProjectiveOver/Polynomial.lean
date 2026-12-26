@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basis
 
 /-!
 # Polynomial projective embeddings
