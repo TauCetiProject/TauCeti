@@ -98,7 +98,10 @@ theorem nsmulSaturated_solutionMonoid (Φ : Matrix κ ι ℤ) : Φ.solutionMonoi
 /-- **Gordan's lemma** for the solution monoid: it is finitely generated. -/
 theorem fg_solutionMonoid (Φ : Matrix κ ι ℤ) : Φ.solutionMonoid.FG := by
   let f := Φ.mulVecLin.toAddMonoidHom.comp ((Nat.castAddMonoidHom ℤ).compLeft ι)
-  have h : Φ.solutionMonoid = f.eqLocusM 0 := AddSubmonoid.ext fun _ => mem_solutionMonoid
+  have h : Φ.solutionMonoid = f.eqLocusM 0 := by
+    ext α
+    have hα : (Nat.castAddMonoidHom ℤ).compLeft ι α = fun i => (α i : ℤ) := by ext; simp
+    simp [f, AddMonoidHom.mem_eqLocusM, hα]
   exact h ▸ AddSubmonoid.fg_eqLocusM f 0
 
 /-- There is a positive solution exactly when no coordinate vanishes on all solutions. -/
