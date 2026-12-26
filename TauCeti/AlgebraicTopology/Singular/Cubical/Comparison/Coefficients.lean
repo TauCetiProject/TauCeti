@@ -114,17 +114,6 @@ instance quasiIso_cubicalTensorToSingular_app (X : TopCat.{u}) :
 
 variable {R N} {N' : ModuleCat.{u} R}
 
-/-- The singular tensor comparison commutes with linear maps of coefficient modules. -/
-@[reassoc]
-theorem _root_.ModuleCat.Hom.singularTensorIso_naturality_coefficient
-    (ψ : N ⟶ N') (X : TopCat.{u}) :
-    (singularTensorIso N).hom.app X ≫
-        ((singularChainComplexFunctor (ModuleCat.{u} R)).map ψ).app X =
-      (NatTrans.mapHomologicalComplex ((curriedTensor _).flip.map ψ) (.down ℕ)).app
-          (((singularChainComplexFunctor (ModuleCat.{u} R)).obj (𝟙_ _)).obj X) ≫
-        (singularTensorIso N').hom.app X :=
-  TauCeti.singularTensorIso_naturality_coefficient ψ X
-
 /-- **Naturality in the module.** The comparison map `TauCeti.cubicalTensorToSingular` commutes with
 the maps of chains induced by a linear map `ψ : N ⟶ N'`. -/
 @[reassoc]
@@ -136,7 +125,7 @@ theorem _root_.ModuleCat.Hom.cubicalTensorToSingular_naturality_coefficient
           ((normalizedCubicalChainComplex R).obj X) ≫
         (cubicalTensorToSingular R N').app X := by
   rw [cubicalTensorToSingular_app, cubicalTensorToSingular_app, Category.assoc,
-    ψ.singularTensorIso_naturality_coefficient]
+    TauCeti.singularTensorIso_naturality_coefficient ψ X]
   exact NatTrans.mapHomologicalComplex_naturality_assoc
     ((curriedTensor (ModuleCat.{u} R)).flip.map ψ) ((cubicalToSingular R).app X) _
 
