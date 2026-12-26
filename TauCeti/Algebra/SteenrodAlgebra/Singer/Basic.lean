@@ -132,7 +132,7 @@ theorem coeff_shift (t r : ℤ) (v : SingerModule M) : coeff r (shift t v) = coe
   exact Finsupp.equivMapDomain_apply (Equiv.addRight t) v r
 
 @[simp]
-theorem symm_shift (t : ℤ) : (shift t).symm = shift (M := M) (-t) :=
+theorem shift_symm (t : ℤ) : (shift t).symm = shift (M := M) (-t) :=
   AddEquiv.ext fun v ↦ (shift t).symm_apply_eq.2 <| ext fun r ↦ by simp
 
 @[simp]

@@ -97,14 +97,16 @@ theorem isZero_balancedTor_ker_augmentation (M : Type v) [AddCommGroup M]
     have hp : Function.Surjective p := Finsupp.linearCombination_id_surjective _ M
     have hi := (LinearMap.ker p).injective_subtype
     have hip : Function.Exact (LinearMap.ker p).subtype p := LinearMap.exact_subtype_ker_map p
-    have h := (map_exact hip).restrict_ker (N₁ := LinearMap.ker p) hi
-      (augmentation_comp_map _).symm (augmentation_comp_map p).symm
+    have hi' := (augmentation_comp_map (M := LinearMap.ker p) (LinearMap.ker p).subtype).symm
+    have hp' := (augmentation_comp_map p).symm
+    have h := (map_exact hip).restrict_ker (N₁ := LinearMap.ker p) hi hi' hp'
     have hS := ModuleCat.shortComplex_shortExact
       (ModuleCat.shortComplexOfCompEqZero _ _ h.linearMap_comp_eq_zero) h
-      (LinearMap.injective_restrict (map_injective hi) fun _ ↦ map_mem_ker_augmentation _) fun v ↦
+      (LinearMap.injective_restrict (map_injective hi)
+        fun _ ↦ LinearMap.map_mem_ker_of_comp_eq _ hi') fun v ↦
         have ⟨w, hw, hwv⟩ := exists_mem_ker_augmentation_map_eq hp v.property
         ⟨⟨w, hw⟩, Subtype.ext ((LinearMap.coe_restrict_apply
-          (hf := fun _ ↦ map_mem_ker_augmentation p) _).trans hwv)⟩
+          (hf := fun _ ↦ LinearMap.map_mem_ker_of_comp_eq _ hp') _).trans hwv)⟩
     have : Module.BalancedFlat ModTwoSteenrodAlgebra (C (M →₀ ModTwoSteenrodAlgebra)) :=
       (Module.balancedFlat_iff_of_exact (Submodule.injective_subtype _) augmentation_surjective
         (LinearMap.exact_subtype_ker_map _)).1 inferInstance
