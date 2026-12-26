@@ -35,6 +35,10 @@ on `X ⧸ N`, as the orbits of the image of `H` in `G ⧸ N`.
   action of `K ⧸ H` on the space of `H`-orbits by translating representatives
   (`TauCeti.MulAction.orbitRelQuotientSubgroupOf_smul_mk`). The identification with the orbit space
   of `H.subgroupOf K` is equivariant (`TauCeti.MulAction.orbitRelQuotientSubgroupOfEquiv_smul`).
+* `TauCeti.MulAction.map_of_le_eq_map_of_le_iff_mem_orbit`,
+  `TauCeti.MulAction.isCancelSMul_orbitRelQuotientSubgroupOf`: for `H ≤ K` with `H` normal in `K`,
+  the orbits of `K ⧸ H` on `X ⧸ H` are the fibres of `X ⧸ H → X ⧸ K`, and the action is free if
+  `K` acts freely on `X`. So each fibre is then a torsor under `K ⧸ H`.
 * `Subgroup.mk_mem_orbit_map_mk'_iff`: two `N`-orbits lie in one orbit of the image of `H` in
   `G ⧸ N` exactly when their representatives lie in one `H`-orbit.
 -/
@@ -133,6 +137,46 @@ theorem MulAction.orbitRelQuotientSubgroupOfEquiv_smul (hHK : H ≤ K) [(H.subgr
   induction q using Quotient.inductionOn with | h x => ?_
   rw [MulAction.orbitRel.Quotient.mk_smul_mk, MulAction.orbitRelQuotientSubgroupOfEquiv_mk,
     MulAction.orbitRelQuotientSubgroupOfEquiv_mk, MulAction.orbitRelQuotientSubgroupOf_smul_mk]
+
+/-- **The fibres of `X ⧸ H → X ⧸ K` are the orbits of `K ⧸ H`**, for subgroups `H ≤ K` of `G` with
+`H` normal in `K`. -/
+theorem MulAction.map_of_le_eq_map_of_le_iff_mem_orbit (hHK : H ≤ K) [(H.subgroupOf K).Normal]
+    {q q' : MulAction.orbitRel.Quotient H X} :
+    letI := MulAction.orbitRelQuotientSubgroupOfMulAction (X := X) hHK
+    Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hHK) q =
+        Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hHK) q' ↔
+      q ∈ MulAction.orbit (K ⧸ H.subgroupOf K) q' := by
+  let := MulAction.orbitRelQuotientSubgroupOfMulAction (X := X) hHK
+  induction q using Quotient.inductionOn with | h x => ?_
+  induction q' using Quotient.inductionOn with | h y => ?_
+  rw [TauCeti.Setoid.map_of_le_mk, TauCeti.Setoid.map_of_le_mk, Quotient.eq'',
+    MulAction.orbitRel_apply]
+  constructor
+  · rintro ⟨k, rfl⟩
+    exact ⟨k, MulAction.orbitRelQuotientSubgroupOf_smul_mk hHK k y⟩
+  · rintro ⟨γ, hγ⟩
+    obtain ⟨k, rfl⟩ := QuotientGroup.mk_surjective γ
+    dsimp only at hγ
+    rw [MulAction.orbitRelQuotientSubgroupOf_smul_mk, Quotient.eq'', MulAction.orbitRel_apply] at hγ
+    obtain ⟨h, hh⟩ := hγ
+    refine ⟨(Subgroup.inclusion hHK h)⁻¹ * k, ?_⟩
+    simpa [mul_smul, inv_smul_eq_iff, Subgroup.smul_def] using hh.symm
+
+/-- **The action of `K ⧸ H` on the space of `H`-orbits is free if `K` acts freely**, for subgroups
+`H ≤ K` of `G` with `H` normal in `K`. -/
+theorem MulAction.isCancelSMul_orbitRelQuotientSubgroupOf (hHK : H ≤ K) [(H.subgroupOf K).Normal]
+    [IsCancelSMul K X] :
+    letI := MulAction.orbitRelQuotientSubgroupOfMulAction (X := X) hHK
+    IsCancelSMul (K ⧸ H.subgroupOf K) (MulAction.orbitRel.Quotient H X) := by
+  let := MulAction.orbitRelQuotientSubgroupOfMulAction (X := X) hHK
+  refine isCancelSMul_iff_eq_one_of_smul_eq.mpr fun γ q hγ ↦ ?_
+  obtain ⟨k, rfl⟩ := QuotientGroup.mk_surjective γ
+  induction q using Quotient.inductionOn with | h x => ?_
+  rw [MulAction.orbitRelQuotientSubgroupOf_smul_mk, Quotient.eq'', MulAction.orbitRel_apply] at hγ
+  obtain ⟨h, hh⟩ := hγ
+  have hk : Subgroup.inclusion hHK h = k := IsCancelSMul.right_cancel _ _ x hh
+  rw [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf, ← hk]
+  exact h.property
 
 end TauCeti
 
