@@ -5,12 +5,15 @@ Authors: Claude, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.CDF
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Quantile
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Independence.Lattice
 
 /-!
@@ -52,6 +55,9 @@ of `d` i.i.d. exponentials of rate `r` is exponential of rate `d * r`.
   for a common marginal law;
 * `ProbabilityTheory.iIndepFun.measureReal_setOf_max_le_iid_le_exp` — the bound
   `exp (-(d * μ (x, ∞)))` on the probability that an iid maximum is at most `x`;
+* `ProbabilityTheory.iIndepFun.mul_one_sub_exp_neg_le_integral_sup'_iid` — the lower bound
+  `t * (1 - exp (-a))` on the expected maximum of nonnegative iid variables of which at least `a`
+  are expected to exceed `t`;
 * `TauCeti.Probability.quantile_map_max_pi`, `TauCeti.Probability.quantile_map_min_pi`,
   `TauCeti.Probability.quantile_max_iid`, `TauCeti.Probability.quantile_min_iid` — lower quantiles
   of iid sample maxima and minima at interior probability levels, atoms included.
@@ -338,5 +344,21 @@ theorem measureReal_setOf_max_le_iid_le_exp (hindep : iIndepFun X P)
     rw [cdf_eq_real, ← compl_Ioi, measureReal_compl measurableSet_Ioi, probReal_univ]
   rw [measureReal_setOf_max_le_iid hindep hlaw x, mul_comm, ← neg_mul, Real.exp_mul_natCast]
   exact pow_le_pow_left₀ (cdf_nonneg μ x) (hcdf ▸ Real.one_sub_le_exp_neg _) _
+
+/-- **Expected maximum from expected exceedances.** If `d` independent identically distributed
+nonnegative integrable variables have law `μ`, and the expected number `d * μ (t, ∞)` of them
+exceeding `t ≥ 0` is at least `a`, then their expected maximum is at least
+`t * (1 - exp (-a))`. -/
+theorem mul_one_sub_exp_neg_le_integral_sup'_iid (hindep : iIndepFun X P)
+    (hlaw : ∀ i, HasLaw (X i) μ P) (h0 : ∀ i, 0 ≤ᵐ[P] X i) (hint : ∀ i, Integrable (X i) P)
+    {t a : ℝ} (ht : 0 ≤ t) (ha : a ≤ Fintype.card ι * μ.real (Ioi t)) :
+    t * (1 - Real.exp (-a)) ≤
+      ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ X i ω) ∂P := by
+  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
+  refine TauCeti.MeasureTheory.mul_one_sub_le_integral_of_measureReal_le ?_
+    (integrable_finset_sup' _ fun i _ ↦ hint i) ht
+    ((hindep.measureReal_setOf_max_le_iid_le_exp hlaw t).trans (by gcongr))
+  filter_upwards [h0 (Classical.arbitrary ι)] with ω hω
+  exact hω.trans (Finset.le_sup' (fun i ↦ X i ω) (Finset.mem_univ _))
 
 end ProbabilityTheory.iIndepFun

@@ -7,15 +7,16 @@ module
 
 public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.RandomSums.CoefficientLaw
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Order
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.Probability.Distributions.Exponential.Basic
 import TauCeti.Probability.Distributions.Gamma.Maximum
 import TauCeti.Probability.Distributions.Gamma.StopLoss
 import TauCeti.Probability.Distributions.Gaussian.Maximum
+import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Tail
 import TauCeti.Probability.Distributions.Relations
 
 /-!
@@ -168,7 +169,6 @@ private theorem sqrt_log_card_div_two_le_integral_sup'_norm_of_im_I_eq_one
     √(Real.log (Fintype.card ι)) / 2 ≤
       ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ ‖g i ω‖) ∂P := by
   have := hν.isProbabilityMeasure
-  have := (hg (Classical.arbitrary ι)).isProbabilityMeasure
   let N : ℝ := Fintype.card ι
   let t := √(Real.log N)
   have hN : 0 < N := by simpa only [N, Nat.cast_pos] using Fintype.card_pos (α := ι)
@@ -176,36 +176,27 @@ private theorem sqrt_log_card_div_two_le_integral_sup'_norm_of_im_I_eq_one
   have ht2 : t ^ 2 = Real.log N := Real.sq_sqrt (Real.log_nonneg (by
     simpa only [N, Nat.one_le_cast] using
       (Nat.succ_le_of_lt (Fintype.card_pos (α := ι)))))
-  have hnormI : ‖(RCLike.I : 𝕜)‖ = 1 := RCLike.norm_I_of_ne_zero (by
-    intro h0; simp [h0] at hI)
-  have hsq : ν.map (fun z ↦ ‖z‖ ^ 2) = expMeasure 1 := by
-    rw [hν.map_norm_sq, hnormI, expMeasure]
-    norm_num
+  -- A standard Gaussian law over a complex field is the circular law, read through an isometry.
   have htail : (ν.map norm).real (Set.Ioi t) = N⁻¹ := by
-    have heq : norm ⁻¹' Set.Ioi t = (fun z : 𝕜 ↦ ‖z‖ ^ 2) ⁻¹' Set.Ioi (t ^ 2) := by
-      ext z
-      simp only [Set.mem_preimage, Set.mem_Ioi]
-      exact (sq_lt_sq₀ ht (norm_nonneg _)).symm
-    rw [map_measureReal_apply (by fun_prop) measurableSet_Ioi, heq,
-      ← map_measureReal_apply (by fun_prop) measurableSet_Ioi, hsq,
-      measureReal_Ioi_expMeasure (by norm_num), ite_eq_left (sq_nonneg _), one_mul,
-      ht2, Real.exp_neg, Real.exp_log hN]
-  let M := fun ω ↦ Finset.univ.sup' Finset.univ_nonempty (fun i ↦ ‖g i ω‖)
-  have hint : Integrable M P := integrable_finset_sup' _ fun i _ ↦
-    ((hg i).integrable ((hν.memLp_id (p := 1) ENNReal.one_ne_top).integrable le_rfl)).norm
-  have hprob : P.real {ω | M ω ≤ t} ≤ 1 / 2 := by
-    calc _ ≤ Real.exp (-(N * (ν.map norm).real (Set.Ioi t))) :=
-        (hi.comp (fun _ ↦ norm) fun _ ↦ measurable_norm).measureReal_setOf_max_le_iid_le_exp
-          (fun i ↦ (hasLaw_map measurable_norm.aemeasurable).comp (hg i)) t
-      _ = Real.exp (-1) := by rw [htail, mul_inv_cancel₀ hN.ne']
-      _ ≤ 1 / 2 := by
-        rw [Real.exp_neg, inv_le_comm₀ (Real.exp_pos _) (by norm_num)]
-        linarith [Real.add_one_le_exp (1 : ℝ)]
-  have h := TauCeti.MeasureTheory.mul_one_sub_le_integral_of_measureReal_le (M := M)
-    (.of_forall fun ω ↦ (norm_nonneg (g (Classical.arbitrary ι) ω)).trans
-      (Finset.le_sup' (fun i : ι ↦ ‖g i ω‖) (Finset.mem_univ _))) hint ht hprob
-  dsimp only [t, N, M] at h
-  linarith only [h]
+    let e := RCLike.complexLinearIsometryEquiv hI
+    have hmap : ν.map norm = properComplexGaussianScalar.map norm := by
+      rw [← hν.map_complexLinearIsometryEquiv hI,
+        Measure.map_map measurable_norm e.continuous.measurable]
+      exact congrArg ν.map (funext fun z ↦ (e.norm_map z).symm)
+    rw [hmap, map_measureReal_apply measurable_norm measurableSet_Ioi]
+    exact (measureReal_norm_gt_properComplexGaussianScalar ht).trans (by
+      rw [ht2, Real.exp_neg, Real.exp_log hN])
+  have hint := (hν.memLp_id (p := 1) ENNReal.one_ne_top).integrable le_rfl
+  have h := (hi.comp (fun _ ↦ norm) fun _ ↦ measurable_norm)
+    |>.mul_one_sub_exp_neg_le_integral_sup'_iid
+      (fun i ↦ (hasLaw_map measurable_norm.aemeasurable).comp (hg i))
+      (fun _ ↦ .of_forall fun _ ↦ norm_nonneg _) (fun i ↦ ((hg i).integrable hint).norm)
+      ht (a := 1) (by rw [htail, mul_inv_cancel₀ hN.ne'])
+  calc t / 2 = t * (1 / 2) := by ring
+    _ ≤ t * (1 - Real.exp (-1)) := by
+        gcongr
+        linarith [Real.exp_neg_one_lt_half]
+    _ ≤ _ := h
 
 /-- **Lower Gaussian maximum estimate.** For independent standard Gaussian coordinates
 in either scalar field, the expected largest modulus is at least `√(log N) / 2`. -/

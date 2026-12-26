@@ -33,8 +33,9 @@ applying the Rademacher convexity inequality pointwise gives the unconditional l
 `∫ ω, sup_i |g i ω| * p (v i) ∂P ≤ ∫ ω, p (∑ i, g i ω • v i) ∂P`.
 
 When the `g i` are standard Gaussian and every `p (v i) ≥ c ≥ 0`, combining this inequality with
-the expected-maximum estimate `√(log m) / 32 ≤ 𝔼 max_i |g i|` from
-`TauCeti.Probability.Distributions.Gaussian.Maximum` yields
+the expected-maximum estimate `√(log m) / 2 ≤ 𝔼 max_i |g i|` from
+`TauCeti.Probability.Distributions.Gaussian.Maximum`, used in this file only with the weaker
+constant `1 / 32`, yields
 
 `c * √(log m) / 32 ≤ ∫ ω, p (∑ i, g i ω • v i) ∂P`,
 
