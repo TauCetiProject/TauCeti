@@ -58,7 +58,7 @@ theorem presentationLimitGlobalGerm_def (x : spa Aplus) :
         (presentationLimitPresheafInCommRingCat P Aplus).germ ⊤ x (Opens.mem_top x)).hom := (rfl)
 
 /-- The structure map `A → A⟨p⟩` followed by the rational germ is the global germ. -/
-theorem presentationLimitRationalGerm_comp_toCompletionLoc
+theorem toCompletionLoc_comp_presentationLimitRationalGerm
     (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (p : Presentation P)
     (hp : IsOpen (Ideal.span (p.num : Set A) : Set A)) (x : spa Aplus)
     (hx : x ∈ spaBasicOpen Aplus p.num p.den) :
@@ -123,7 +123,7 @@ theorem comap_presentationLimitGlobalGerm (x : spa Aplus) :
   let _ := locUniformSpace P p.num p.den _ p.hasDenominatorPower
   have _ := isUniformAddGroup_locUniformSpace P p.num p.den _ p.hasDenominatorPower
   have _ := isTopologicalRing_locUniformSpace P p.num p.den _ p.hasDenominatorPower
-  rw [← presentationLimitRationalGerm_comp_toCompletionLoc P Aplus hAplus p hp x hx]
+  rw [← toCompletionLoc_comp_presentationLimitRationalGerm P Aplus hAplus p hp x hx]
   exact comap_presentationLimitStalkValuation hAplus hP p hp x hx
 
 end TauCeti.ValuationSpectrum

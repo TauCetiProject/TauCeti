@@ -140,7 +140,7 @@ private theorem rationalGerm_coe_algebraMap (p : Presentation P)
   have := isUniformAddGroup_locUniformSpace P p.num p.den _ p.hasDenominatorPower
   have := isTopologicalRing_locUniformSpace P p.num p.den _ p.hasDenominatorPower
   have h := DFunLike.congr_fun
-    (presentationLimitRationalGerm_comp_toCompletionLoc P Aplus hAplus p hp x hxp) c
+    (toCompletionLoc_comp_presentationLimitRationalGerm P Aplus hAplus p hp x hxp) c
   rw [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom,
     toCompletionLoc_apply] at h
   exact h
