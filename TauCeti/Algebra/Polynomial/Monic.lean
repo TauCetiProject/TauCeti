@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Algebra.Polynomial.Monic
 import Mathlib.Algebra.Polynomial.Degree.Domain
-import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.Prime
-import TauCeti.Algebra.Polynomial.BigOperators
+import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.RingTheory.GrothendieckRing
 
 /-!
@@ -85,13 +84,14 @@ variable {S : Type*} [CommRing S]
 /-- Let `p` and `q` be monic polynomials of the same degree `g`. Then `p ^ n - q ^ n` has
 coefficient `n · c` in degree `(n - 1) g + d`, where `c` and `d` are the leading coefficient and
 the degree of `p - q`. -/
-theorem Monic.coeff_pow_sub_pow_mul_natDegree_add_natDegree_sub {p q : S[X]} (hp : p.Monic)
+theorem Monic.coeff_pow_sub_pow_mul_natDegree_add_natDegree_sub {S : Type*} [Ring S]
+    {p q : S[X]} (hp : p.Monic)
     (hq : q.Monic) (hpq : p.natDegree = q.natDegree) (n : ℕ) :
     (p ^ n - q ^ n).coeff ((n - 1) * p.natDegree + (p - q).natDegree) =
       n * (p - q).leadingCoeff := by
-  rw [← geom_sum₂_mul, coeff_mul_add_eq_of_natDegree_le (natDegree_geom_sum₂_le hpq.ge n) le_rfl,
-    coeff_geom_sum₂_mul_natDegree hpq (hp.leadingCoeff.trans hq.leadingCoeff.symm),
-    hp.leadingCoeff, one_pow, mul_one, Polynomial.coeff_natDegree]
+  have hp' : p.IsMonicOfDegree p.natDegree := ⟨rfl, hp⟩
+  have hq' : q.IsMonicOfDegree p.natDegree := ⟨hpq.symm, hq⟩
+  rw [mul_comm (n - 1), hp'.coeff_pow_sub_pow hq' le_rfl, Polynomial.coeff_natDegree]
 
 /-- **Monic `n`-th roots are unique** when `n` is a non-zero-divisor: two monic polynomials with
 the same `n`-th power are equal. -/
