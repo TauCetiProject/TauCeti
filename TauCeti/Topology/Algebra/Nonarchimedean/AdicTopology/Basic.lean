@@ -332,6 +332,12 @@ theorem continuous_iff_forall_isTopologicallyNilpotent {S : Type*} [CommRing S]
   simp only [IsMemLE.le_iff_mem_imp_mem, Ideal.mem_comap,
       hJ.isTopologicallyNilpotent_iff_mem_radical]
 
+/-- A ring homomorphism is continuous if it sends an ideal of definition into an ideal
+of definition of the target. -/
+theorem continuous_of_map_le {S : Type*} [CommRing S] [TopologicalSpace S] {J : Ideal S}
+    (hI : IsAdic I) (hJ : IsAdic J) {f : R →+* S} (hf : I.map f ≤ J) : Continuous f :=
+  (hI.continuous_iff_exists_pos_pow_map_le hJ).mpr ⟨1, one_pos, by rwa [pow_one]⟩
+
 /-- A ring whose topology is the `I`-adic one is also `J`-adic for every finitely generated ideal
 `J` with the same radical as the finitely generated ideal `I`: each power of either ideal contains
 a power of the other. -/

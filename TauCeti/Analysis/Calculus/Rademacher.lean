@@ -17,7 +17,7 @@ Mathlib proves Rademacher's theorem for a function between finite-dimensional re
 that is Lipschitz on a set (`LipschitzOnWith.ae_differentiableWithinAt_of_mem`). This file
 localises it: a function that is only *locally* Lipschitz on a set `s` is differentiable within
 `s` at almost every point of `s`, and differentiable at almost every point of `s` when `s` is
-open.
+open or convex.
 
 A convex function on a convex set `s` of a finite-dimensional real normed space is locally
 Lipschitz on the interior of `s` (`ConvexOn.locallyLipschitzOn_interior`), and the frontier of a
@@ -28,9 +28,10 @@ domain lies in a proper affine subspace and is itself null.
 
 ## Main statements
 
-* `LocallyLipschitzOn.ae_differentiableWithinAt_of_mem` and
-  `LocallyLipschitzOn.ae_differentiableAt_of_mem` — Rademacher's theorem for locally Lipschitz
-  functions;
+* `LocallyLipschitzOn.ae_differentiableWithinAt_of_mem`,
+  `LocallyLipschitzOn.ae_differentiableAt_of_mem` and
+  `LocallyLipschitzOn.ae_differentiableAt_of_mem_of_convex` — Rademacher's theorem for locally
+  Lipschitz functions, on any set, on an open set and on a convex set;
 * `LocallyLipschitzOn.ae_hasDerivAt_Icc` — the case of curves on a compact interval;
 * `Convex.ae_mem_interior` — almost every point of a convex set is an interior point;
 * `ConvexOn.ae_differentiableAt_of_mem` — a convex function is differentiable at almost every
@@ -76,6 +77,14 @@ theorem ae_differentiableAt_of_mem (hf : LocallyLipschitzOn s f) (hs : IsOpen s)
     ∀ᵐ x ∂μ, x ∈ s → DifferentiableAt ℝ f x := by
   filter_upwards [hf.ae_differentiableWithinAt_of_mem] with x hx hxs
   exact (hx hxs).differentiableAt (hs.mem_nhds hxs)
+
+/-- **Rademacher's theorem** for locally Lipschitz functions on a convex set, which need not be
+open: a function between finite-dimensional real normed spaces which is locally Lipschitz on a
+convex set is differentiable at almost every point of it. -/
+theorem ae_differentiableAt_of_mem_of_convex (hf : LocallyLipschitzOn s f) (hs : Convex ℝ s) :
+    ∀ᵐ x ∂μ, x ∈ s → DifferentiableAt ℝ f x := by
+  filter_upwards [hf.ae_differentiableWithinAt_of_mem, hs.ae_mem_interior] with x hx hxi hxs
+  exact (hx hxs).differentiableAt (mem_interior_iff_mem_nhds.1 (hxi hxs))
 
 /-- **Rademacher's theorem on a compact interval**: a locally Lipschitz curve on `[a, b]` with
 values in a finite-dimensional real normed space has a derivative at almost every parameter, which

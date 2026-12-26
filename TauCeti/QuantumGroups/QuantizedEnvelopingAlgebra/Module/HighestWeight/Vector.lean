@@ -8,7 +8,6 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
 public import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.Algebra.Group.Action.List
-import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
 
 /-!
@@ -103,23 +102,17 @@ include hgen hm he
 /-- For generic `qᵢ`, the weight of a nonzero highest-weight vector on which every `Fᵢ` acts
 nilpotently is dominant. -/
 theorem isDominant_of_forall_e_smul_eq_zero (hm0 : m ≠ 0)
-    (hf : ∀ i, ∃ n : ℕ, f D q i ^ n • m = 0) : D.IsDominant lam := by
-  refine D.isDominant_iff.mpr fun i => ?_
-  rw [D.coweight_def]
-  by_contra! hneg
-  exact hm0 (eq_zero_of_e_smul_eq_zero_of_pairing_neg i (hgen i) hm (he i) (hf i) hneg)
+    (hf : ∀ i, ∃ n : ℕ, f D q i ^ n • m = 0) : D.IsDominant lam :=
+  D.isDominant_iff.mpr fun i =>
+    coweight_nonneg_of_e_smul_eq_zero i (hgen i) hm hm0 (he i) (hf i)
 
 /-- For generic `qᵢ`, a highest-weight vector `m` of weight `λ` on which every `Fᵢ` acts
 nilpotently is the image of `u_λ` under a unique `U`-linear map `V(λ) → M`. -/
 theorem existsUnique_irreducibleIntegrable_hom (hf : ∀ i, ∃ n : ℕ, f D q i ^ n • m = 0) :
     ∃! g : IrreducibleIntegrable D q lam →ₗ[QuantizedEnvelopingAlgebra D q] M,
-      g (highestVector D q lam) = m := by
-  have hf' (i : ι) : f D q i ^ ((D.coweight lam i).toNat + 1) • m = 0 := by
-    refine pow_smul_eq_zero_of_le ?_
-      (f_pow_smul_eq_zero_of_e_smul_eq_zero i (hgen i) hm (he i) (hf i))
-    rw [D.coweight_def]
-    omega
-  exact ⟨IrreducibleIntegrable.lift m (mem_weightSpace.mp hm) he hf',
+      g (highestVector D q lam) = m :=
+  ⟨IrreducibleIntegrable.lift m (mem_weightSpace.mp hm) he fun i =>
+      f_pow_toNat_succ_smul_eq_zero_of_e_smul_eq_zero i (hgen i) hm (he i) (hf i),
     IrreducibleIntegrable.lift_highestVector ..,
     fun g hg => IrreducibleIntegrable.hom_ext (by
       rw [hg, IrreducibleIntegrable.lift_highestVector])⟩

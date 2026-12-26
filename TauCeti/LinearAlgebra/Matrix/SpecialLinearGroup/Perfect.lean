@@ -46,7 +46,7 @@ coordinate types. Generation is reused from
   instance.
 * `Matrix.SpecialLinearGroup.commutator_eq_top_of_three_le_card`: perfectness on at least three
   coordinates over every field.
-* `Subgroup.index_specialLinearGroup_ne_two`: absence of index-two subgroups over a field of
+* `Subgroup.index_matrixSpecialLinearGroup_ne_two`: absence of index-two subgroups over a field of
   characteristic other than `2`.
 * `Matrix.SpecialLinearGroup.instSubsingletonMonoidHomUnits`: triviality of every homomorphism
   `SL(ι, F) →* Fˣ`, over every field.
@@ -169,7 +169,7 @@ namespace Subgroup
 open Matrix Matrix.SpecialLinearGroup in
 /-- Over a field of characteristic other than `2`, `SL(ι, F)` has no subgroup of index `2` (in
 every finite rank, including `SL₂(𝔽₃)` where the group is solvable rather than perfect). -/
-theorem index_specialLinearGroup_ne_two {F ι : Type*} [Field F] [Fintype ι] [DecidableEq ι]
+theorem index_matrixSpecialLinearGroup_ne_two {F ι : Type*} [Field F] [Fintype ι] [DecidableEq ι]
     [NeZero (2 : F)] (H : Subgroup (Matrix.SpecialLinearGroup ι F)) :
     H.index ≠ 2 := by
   -- Every transvection is the square of the half-parameter transvection, hence lies in `H`.

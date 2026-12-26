@@ -17,14 +17,16 @@ import TauCeti.CategoryTheory.Shift.Adjunction
 # Gluing generators of the derived category of quasi-coherent complexes
 
 An object `K` of `D(𝒪_X)` *generates* `D_QCoh(𝒪_X)` if every `E ∈ D_QCoh(𝒪_X)` with
-`Hom(K⟦n⟧, E) = 0` for all integers `n` is zero. This file glues such generators along a cover of
-`X` by two opens `U` and `V`.
+`Hom(K⟦n⟧, E) = 0` for all integers `n` is zero. This file restricts such generators to opens and
+glues them along a cover of `X` by two opens `U` and `V`.
 
 * `Scheme.Hom.isIso_derivedRestrictAdjunction_unit_app_iff_forall_shift_hom_eq_zero`: let
   `j : U ⟶ X` be a quasi-compact open immersion, and let `K` be an object that vanishes on `U` and
   detects zero among the objects of `D_QCoh(𝒪_X)` that vanish on `U`. Then `E ∈ D_QCoh(𝒪_X)` is the
   total direct image of its restriction to `U` if and only if it receives no nonzero morphism from a
   shift of `K`.
+* `Scheme.Hom.isZero_of_forall_shift_derivedRestrict_hom_eq_zero`: the restriction of a generator of
+  `D_QCoh(𝒪_X)` along a quasi-compact open immersion `U ⟶ X` generates `D_QCoh(𝒪_U)`.
 * `Scheme.isZero_of_forall_shift_totalDirectImage_hom_eq_zero`: if `K ∈ D(𝒪_V)` detects zero among
   the objects of `D_QCoh(𝒪_V)` that vanish on `V ⊓ U`, then its total direct image to `X` detects
   zero among the objects of `D_QCoh(𝒪_X)` that vanish on `U`.
@@ -81,6 +83,21 @@ theorem Hom.isIso_derivedRestrictAdjunction_unit_app_iff_forall_shift_hom_eq_zer
       (j.isIso_derivedRestrict_map_unit E)
   · exact (ObjectProperty.rightOrthogonal_shiftClosure_singleton_iff _ _).1
       (R.ext_of_isTriangulatedClosed₃ _ hT h hR)
+
+/-- **Restrictions of generators.** If `G` generates `D_QCoh(𝒪_X)`, then for a quasi-compact open
+immersion `j : U ⟶ X` its restriction `G|_U` generates `D_QCoh(𝒪_U)`: an object of `D_QCoh(𝒪_U)`
+receiving no nonzero morphism from a shift of `G|_U` is zero. -/
+theorem Hom.isZero_of_forall_shift_derivedRestrict_hom_eq_zero {U : Scheme.{u}}
+    [HasDerivedCategory.{w₂} U.Modules] (j : U ⟶ X) [IsOpenImmersion j] [QuasiCompact j]
+    {G : DerivedCategory X.Modules}
+    (hG : ∀ N, DQCoh X N → (∀ (n : ℤ) (a : G⟦n⟧ ⟶ N), a = 0) → IsZero N)
+    {N : DerivedCategory U.Modules} (hN : DQCoh U N)
+    (h : ∀ (n : ℤ) (a : (j.derivedRestrict.obj G)⟦n⟧ ⟶ N), a = 0) : IsZero N := by
+  -- `N` is the restriction of `Rj_* N`, which is zero by adjunction.
+  have hz := hG _ (j.totalDirectImage_mem_DQCoh hN) fun n ↦
+    (j.derivedRestrictAdjunction.forall_shift_hom_eq_zero_iff G N n).2 (h n)
+  exact (j.derivedRestrict.map_isZero hz).of_iso
+    (asIso (j.derivedRestrictAdjunction.counit.app N)).symm
 
 variable {U V : X.Opens} [HasDerivedCategory.{w₂} U.toScheme.Modules]
   [HasDerivedCategory.{w₂} V.toScheme.Modules] [HasDerivedCategory.{w₃} (V ⊓ U).toScheme.Modules]

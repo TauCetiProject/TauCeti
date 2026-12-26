@@ -32,7 +32,7 @@ In particular `A(Ω) → B(Ω)` is surjective, so that
 ```
 is exact, and the kernel has `d` elements. For `Ω = Kˢ` this is the Kummer sequence of `f`.
 Surjectivity on `Ω`-points holds for every surjective étale homomorphism, such as multiplication
-by `n` when it is surjective and étale.
+by `n` when it is étale (`AbelianVariety.isIsogeny_mulBy_of_etale`).
 
 ## Main results
 

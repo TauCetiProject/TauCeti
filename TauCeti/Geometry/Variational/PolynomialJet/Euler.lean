@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.Algebra.FiniteSupport.Basic
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import TauCeti.Geometry.Variational.PolynomialJet.Basic
@@ -575,6 +576,23 @@ theorem euler_apply (a : α) (f : PolynomialJet R ι α) :
       ∑ᶠ I, (-1 : R) ^ I.degree • iteratedTotalDeriv I (pderiv (Sum.inr (a, I)) f) := by
   rw [← linearizationTranspose_one, linearizationTranspose_apply]
   simp only [mul_one]
+
+/-- Only finitely many field components have a nonzero Euler expression, even if
+the set of field labels is infinite. -/
+theorem hasFiniteSupport_euler (L : PolynomialJet R ι α) :
+    Function.HasFiniteSupport fun a ↦ euler a L := by
+  have hfin := hasFiniteSupport_pderiv Sum.inr_injective L (fun _ x ↦ x) (by simp)
+  refine (hfin.image Prod.fst).subset fun a ha ↦ ?_
+  by_contra h
+  have hz (I : ι →₀ ℕ) : pderiv (Sum.inr (a, I)) L = 0 := by
+    by_contra hn
+    exact h ⟨(a, I), hn, rfl⟩
+  exact ha (by simp [euler_apply, hz])
+
+/-- The summand in the Euler pairing has finite support for every characteristic. -/
+theorem hasFiniteSupport_mul_euler (Q : α → PolynomialJet R ι α) (L : PolynomialJet R ι α) :
+    Function.HasFiniteSupport fun a ↦ Q a * euler a L :=
+  (hasFiniteSupport_euler L).mul_right Q
 
 /-- The Euler operator is the finite sum over any set of multi-indices outside which the
 partial derivatives vanish. -/

@@ -13,7 +13,7 @@ import TauCeti.RingTheory.Localization.Ideal
 /-!
 # Minimal primes and localization
 
-This file collects three facts about the localization of a commutative semiring `A` at a prime `m`
+This file collects facts about the localization of a commutative semiring `A` at a prime `m`
 and the minimal primes below `m`.
 
 If the localization `A_m` is a domain, as it is when `A_m` is a regular local ring, then the
@@ -30,7 +30,13 @@ If `p` is minimal over an ideal `I`, then every element `x ∈ p` becomes nilpot
 the localization at `p`: some `s ∉ p` carries a power of `x` into `I`. This is how a property of
 `I` preserved under such multipliers passes to the minimal primes over `I`.
 
+In a reduced commutative semiring, the elements outside every minimal prime are exactly the
+nonzerodivisors.
+
 ## Main results
+
+* `TauCeti.sInfPrimeCompl_minimalPrimes_eq_nonZeroDivisors` identifies the two submonoids.
+* `TauCeti.mem_nonZeroDivisors_iff_forall_notMem_minimalPrimes` gives the elementwise criterion.
 
 * `TauCeti.le_of_mem_minimalPrimes_of_isDomain_localization`: if `A_m` is a domain, a minimal
   prime `P ≤ m` lies below every prime `q ≤ m`.
@@ -108,6 +114,37 @@ theorem comap_mem_minimalPrimes_of_krullDimLE_zero {R : Type*} [CommRing R] {M :
     p.comap (algebraMap R S) ∈ (⊥ : Ideal R).minimalPrimes)
 
 end IsLocalization
+
+namespace TauCeti
+
+open Ideal
+
+/-- In a reduced commutative semiring, the complement of the union of the minimal primes
+is the submonoid of nonzerodivisors. This criterion appears in the reduced order
+decomposition of
+Paul-Lez/GromovWitten, `GromovWitten/Algebra/ReducedOrderSum.lean` (Apache 2.0). -/
+theorem sInfPrimeCompl_minimalPrimes_eq_nonZeroDivisors (R : Type*) [CommSemiring R] [IsReduced R] :
+    Ideal.sInfPrimeCompl (minimalPrimes R) (fun p hp ↦ hp.isPrime) = nonZeroDivisors R := by
+  ext x
+  rw [Ideal.mem_sInfPrimeCompl_iff]
+  refine ⟨fun hx ↦ ?_, fun hx p hp hxp ↦
+    notMem_nonZeroDivisors_of_mem_mem_minimalPrimes hxp hp hx⟩
+  rw [mem_nonZeroDivisors_iff_left]
+  intro y hxy
+  by_contra hy
+  have hmem : x ∈ ⋃ p ∈ minimalPrimes R, (p : Set R) := by
+    rw [minimalPrimes, iUnion_minimalPrimes, radical_bot_of_isReduced]
+    exact ⟨y, fun h ↦ hy (mem_bot.mp h), mem_bot.mpr hxy⟩
+  obtain ⟨p, hp, hxp⟩ := Set.mem_iUnion₂.mp hmem
+  exact hx p hp hxp
+
+/-- A nonzerodivisor in a reduced commutative semiring is precisely an element that
+belongs to no minimal prime. -/
+theorem mem_nonZeroDivisors_iff_forall_notMem_minimalPrimes (R : Type*) [CommSemiring R]
+    [IsReduced R] {x : R} : x ∈ nonZeroDivisors R ↔ ∀ p ∈ minimalPrimes R, x ∉ p := by
+  rw [← sInfPrimeCompl_minimalPrimes_eq_nonZeroDivisors R, Ideal.mem_sInfPrimeCompl_iff]
+
+end TauCeti
 
 namespace Ideal
 
