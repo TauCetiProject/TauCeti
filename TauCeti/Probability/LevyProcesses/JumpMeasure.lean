@@ -19,7 +19,8 @@ measure of its jumps, which the Lévy–Itô decomposition identifies as a Poiss
 
 The main result, `TauCeti.measurable_levyJumpMeasure`, says that the jump measure is a random
 measure: if every coordinate `X t` is measurable and every path is càdlàg, then
-`ω ↦ levyJumpMeasure X ω` is measurable for the Giry σ-algebra on measures on `ℝ≥0 × E`.
+`ω ↦ levyJumpMeasure X ω` is measurable for the Giry σ-algebra on measures on `ℝ≥0 × E`. Integrals
+against the jump measure are sums over the jumps (`TauCeti.lintegral_levyJumpMeasure`).
 
 ## References
 
@@ -59,6 +60,21 @@ theorem levyJumpMeasure_apply [TopologicalSpace E] [Sub E] [MeasurableSpace E]
     levyJumpMeasure X ω A = {s | Function.leftLim (fun t ↦ X t ω) s ≠ X s ω ∧
       (s, X s ω - Function.leftLim (fun t ↦ X t ω) s) ∈ A}.encard := by
   rw [levyJumpMeasure, Cadlag.jumpPointMeasure_apply _ hA, Cadlag.coe_ofFun hc]
+
+/-- **Integrals against the jump measure are sums over the jumps.** On a càdlàg path, the integral
+of a measurable `f ≥ 0` which vanishes at the points `(s, 0)` is the sum of `f (s, ΔX_s)` over all
+times `s`, where `ΔX_s = X s ω - X (s-) ω`. -/
+theorem lintegral_levyJumpMeasure [TopologicalSpace E] [AddGroup E] [MeasurableSpace E]
+    {X : ℝ≥0 → Ω → E} {ω : Ω} (hc : IsCadlag fun t ↦ X t ω) {f : ℝ≥0 × E → ℝ≥0∞}
+    (hf : Measurable f) (hf0 : ∀ s, f (s, 0) = 0) :
+    ∫⁻ p, f p ∂levyJumpMeasure X ω =
+      ∑' s, f (s, X s ω - Function.leftLim (fun t ↦ X t ω) s) := by
+  rw [levyJumpMeasure, Cadlag.jumpPointMeasure_def, lintegral_sum_measure, Cadlag.coe_ofFun hc]
+  simp only [lintegral_dirac' _ hf]
+  refine tsum_subtype_eq_of_support_subset
+    (f := fun s ↦ f (s, X s ω - Function.leftLim (fun t ↦ X t ω) s))
+    (s := {s | Function.leftLim (fun t ↦ X t ω) s ≠ X s ω}) fun s hs h ↦ hs ?_
+  simp only [h, sub_self, hf0]
 
 /-- The jump measure vanishes at an outcome whose path is not càdlàg. -/
 theorem levyJumpMeasure_of_not_isCadlag [TopologicalSpace E] [T2Space E] [Sub E]
