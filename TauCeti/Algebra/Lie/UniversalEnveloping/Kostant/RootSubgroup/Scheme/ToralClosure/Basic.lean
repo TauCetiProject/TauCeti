@@ -267,6 +267,14 @@ theorem mkQuotient_comp_kostantWeightTorusToralCoordinateMap :
       CommHopfAlgCat.mkQuotient_comp_commonKernelLift
         (ToralClosure.Internal.kostantToralGeneratorMap e h ρ M hM b wt id hnil) (.inr ())
 
+/-- A surjective weight-torus coordinate map remains surjective after factoring through the
+toral closure. -/
+theorem kostantWeightTorusToralCoordinateMap_surjective_of_surjective
+    (hwt : Function.Surjective (GeneralLinear.weightTorusCoordinateMap (R := ℤ) wt).hom) :
+    Function.Surjective (kostantWeightTorusToralCoordinateMap e h ρ M hM hnil b wt).hom := by
+  apply CommHopfAlgCat.commonKernelLift_surjective_of_surjective
+  simpa only [ToralClosure.Internal.kostantToralGeneratorMap_inr] using hwt
+
 /-- The `i`th represented Kostant root subgroup, factored through the toral closure. -/
 noncomputable def kostantRootSubgroupToToral (i : I) :
     AdditiveGroup.groupScheme ℤ ⟶ kostantToralGroupScheme e h ρ M hM hnil b wt :=
