@@ -37,7 +37,7 @@ The weight `1_A` of a Borel set `A` gives the restriction `T ⌞ A`
 * `TauCeti.Current.massMeasure_withWeight`: its mass measure is `|w| ‖T‖`.
 * `TauCeti.Current.polarDensity_withWeight_ae_eq`: its polar density is `sign w` times that of `T`.
 * `TauCeti.Current.withWeight_withWeight`: iterated weights multiply.
-* `TauCeti.Current.withWeight_contMDiffMap`: agreement with smooth multiplication.
+* `TauCeti.Current.withWeight_coe_eq_smulLeftDualCLM`: agreement with smooth multiplication.
 * `TauCeti.Current.withWeight_add`, `TauCeti.Current.add_withWeight`: additivity in the weight and
   in the current.
 * `TauCeti.Current.massMeasure_smulLeftDualCLM`: the mass measure of a smooth multiple.
@@ -228,7 +228,7 @@ theorem withWeight_neg (T : Current I M k) (w : M → ℝ) : T.withWeight (-w) =
 
 /-- **Agreement with smooth multiplication.** For a smooth function `g`, the current `g T` is the
 product of `T` and `g`, which evaluates a test form `s` as `T (g s)`. -/
-theorem withWeight_contMDiffMap (hT : T.HasLocallyFiniteMass) (g : C^∞⟮I, M; ℝ⟯) :
+theorem withWeight_coe_eq_smulLeftDualCLM (hT : T.HasLocallyFiniteMass) (g : C^∞⟮I, M; ℝ⟯) :
     T.withWeight g = BundleTest.smulLeftDualCLM g T := by
   refine DFunLike.ext _ _ fun s ↦ ?_
   rw [withWeight_apply g.contMDiff.continuous.locallyIntegrable, BundleTest.smulLeftDualCLM_apply,
@@ -240,7 +240,8 @@ theorem withWeight_contMDiffMap (hT : T.HasLocallyFiniteMass) (g : C^∞⟮I, M;
 `g` is `|g| ‖T‖`. -/
 theorem massMeasure_smulLeftDualCLM (hT : T.HasLocallyFiniteMass) (g : C^∞⟮I, M; ℝ⟯) :
     massMeasure (BundleTest.smulLeftDualCLM g T) = T.massMeasure.withDensity fun x ↦ ‖g x‖ₑ := by
-  rw [← withWeight_contMDiffMap hT, massMeasure_withWeight g.contMDiff.continuous.locallyIntegrable]
+  rw [← withWeight_coe_eq_smulLeftDualCLM hT,
+    massMeasure_withWeight g.contMDiff.continuous.locallyIntegrable]
 
 /-- The weight `1` does not change a current of locally finite mass. -/
 @[simp]
@@ -274,7 +275,8 @@ theorem withWeight_withWeight (hw : LocallyIntegrable w T.massMeasure) (w' : M �
   have hμ := massMeasure_withWeight hw
   have hiff : LocallyIntegrable w' (T.withWeight w).massMeasure ↔
       LocallyIntegrable (w * w') T.massMeasure :=
-    hμ ▸ locallyIntegrable_withDensity_enorm_iff_locallyIntegrable_smul hw.aestronglyMeasurable
+    hμ ▸ TauCeti.MeasureTheory.locallyIntegrable_withDensity_enorm_iff_locallyIntegrable_smul
+      hw.aestronglyMeasurable
   by_cases hw' : LocallyIntegrable w' (T.withWeight w).massMeasure
   swap
   · rw [withWeight_of_not_locallyIntegrable hw',
@@ -286,7 +288,7 @@ theorem withWeight_withWeight (hw : LocallyIntegrable w T.massMeasure) (w' : M �
     filter_upwards [polarDensity_withWeight_ae_eq hw] with x hx
     rw [hx, smul_apply, smul_eq_mul, smul_eq_mul, mul_left_comm]
   rw [withWeight_apply hw', withWeight_apply (hiff.1 hw'), integral_congr_ae h, hμ,
-    integral_sign_smul_withDensity_enorm hw.aestronglyMeasurable]
+    TauCeti.MeasureTheory.integral_sign_smul_withDensity_enorm hw.aestronglyMeasurable]
   simp only [smul_eq_mul, Pi.mul_apply, mul_assoc]
 
 /-! ### Weights and the linear structure of currents -/
@@ -366,8 +368,8 @@ theorem add_withWeight {S : Current I M k} (hT : T.HasLocallyFiniteMass)
     have hG (R : Current I M k) : LocallyIntegrable G R.massMeasure :=
       hg.continuous.locallyIntegrable
     have hsum : (T + S).withWeight G s = T.withWeight G s + S.withWeight G s := by
-      rw [withWeight_contMDiffMap (hT.add hS), withWeight_contMDiffMap hT,
-        withWeight_contMDiffMap hS, map_add, add_apply]
+      rw [withWeight_coe_eq_smulLeftDualCLM (hT.add hS), withWeight_coe_eq_smulLeftDualCLM hT,
+        withWeight_coe_eq_smulLeftDualCLM hS, map_add, add_apply]
     simp only [smul_eq_mul, mul_sub, mul_add]
     rw [integral_sub (h₀ G (hG _)).1 ((h G (hG _)).1.fun_add (h' G (hG _)).1),
       integral_add (h G (hG _)).1 (h' G (hG _)).1, ← (h₀ G (hG _)).2, ← (h G (hG _)).2,

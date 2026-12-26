@@ -16,11 +16,11 @@ Let `w` be a real function, almost everywhere strongly measurable for a measure 
 is locally integrable for the measure `|w| μ` exactly if `w f` is for `μ`. No measurability of `f`
 is assumed. For a locally integrable function `f` with values in any space with a continuous
 extended norm, the measure `‖f‖ μ` is locally finite. The statement for integrability is
-`MeasureTheory.integrable_withDensity_enorm_iff_integrable_smul`.
+`TauCeti.MeasureTheory.integrable_withDensity_enorm_iff_integrable_smul`.
 
 ## Main results
 
-* `MeasureTheory.locallyIntegrable_withDensity_enorm_iff_locallyIntegrable_smul`: local
+* `TauCeti.MeasureTheory.locallyIntegrable_withDensity_enorm_iff_locallyIntegrable_smul`: local
   integrability for `|w| μ`.
 * `MeasureTheory.LocallyIntegrable.isLocallyFiniteMeasure_withDensity_enorm`: the measure `‖f‖ μ` of
   a locally integrable function `f` is locally finite.
@@ -28,9 +28,9 @@ extended norm, the measure `‖f‖ μ` is locally finite. The statement for int
 
 public section
 
-open Set Topology
+open MeasureTheory Set Topology
 
-namespace MeasureTheory
+namespace TauCeti.MeasureTheory
 
 variable {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
   {μ : Measure X} {w : X → ℝ} {f : X → E}
@@ -55,9 +55,9 @@ theorem locallyIntegrable_withDensity_enorm_iff_locallyIntegrable_smul [Topologi
 
 /-- If `f` is locally integrable for `μ`, then the measure `‖f‖ μ` is locally finite. The measure
 `μ` itself need not be. -/
-theorem LocallyIntegrable.isLocallyFiniteMeasure_withDensity_enorm {ε : Type*} [TopologicalSpace ε]
-    [ContinuousENorm ε] {f : X → ε} [TopologicalSpace X] [OpensMeasurableSpace X]
-    (hf : LocallyIntegrable f μ) :
+theorem _root_.MeasureTheory.LocallyIntegrable.isLocallyFiniteMeasure_withDensity_enorm
+    {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε] [TopologicalSpace X]
+    [OpensMeasurableSpace X] {f : X → ε} (hf : LocallyIntegrable f μ) :
     IsLocallyFiniteMeasure (μ.withDensity fun x ↦ ‖f x‖ₑ) := by
   refine ⟨fun x ↦ ?_⟩
   obtain ⟨s, hs, hfs⟩ := hf x
@@ -66,4 +66,4 @@ theorem LocallyIntegrable.isLocallyFiniteMeasure_withDensity_enorm {ε : Type*} 
   rw [withDensity_apply _ hU.measurableSet]
   exact (hfs.mono_set hUs).2
 
-end MeasureTheory
+end TauCeti.MeasureTheory

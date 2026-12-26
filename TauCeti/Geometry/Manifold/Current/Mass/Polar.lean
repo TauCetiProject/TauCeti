@@ -152,7 +152,7 @@ private theorem exists_density (hT : T.HasLocallyFiniteMass) :
     filter_upwards [hτ, ae_all_iff.2 fun c ↦ ae_abs_sub_le hT (hu s) (hu (Φ c))
       (fun g _ ↦ hTu s g) fun g _ ↦ hTu (Φ c) g] with x hx hxs
     refine ContinuousLinearMap.eq_apply_of_denseRange (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)
-      (C := 1) (hΦ x) (τ x) fun c ↦ ?_
+      (C := 1) (τ x) (hΦ x) fun c ↦ ?_
     rw [one_mul, Real.norm_eq_abs, hx.2 c, ← BundleTest.sub_apply, ← TestForm.formEquiv.map_sub]
     exact hxs c
   refine ⟨(hu s).aestronglyMeasurable.congr hs, ?_⟩

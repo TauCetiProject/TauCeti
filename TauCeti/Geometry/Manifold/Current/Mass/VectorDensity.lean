@@ -200,7 +200,7 @@ theorem ae_norm_multivector_le_of_forall {b : M → ℝ} (hb : ∀ᵐ x ∂ν, 0
   filter_upwards [hb, TestForm.ae_exists_denseRange (p := fun x a ↦ ‖σ x a‖ ≤ b x * ‖a‖) h]
     with x hx ⟨e, he, hσe⟩
   exact ContinuousLinearMap.opNorm_le_of_denseRange (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)
-    he hx hσe
+    (F := ℝ) (σ₁₂ := .id ℝ) (σ x) he hx hσe
 
 end SecondCountable
 

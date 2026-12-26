@@ -57,18 +57,18 @@ variable [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F]
 
 /-- A bound for a continuous semilinear map on a dense range of vectors is a bound for its operator
 norm. -/
-theorem opNorm_le_of_denseRange (he : DenseRange e) {f : E →SL[σ₁₂] F} {C : ℝ} (hC : 0 ≤ C)
+theorem opNorm_le_of_denseRange (f : E →SL[σ₁₂] F) (he : DenseRange e) {C : ℝ} (hC : 0 ≤ C)
     (h : ∀ i, ‖f (e i)‖ ≤ C * ‖e i‖) : ‖f‖ ≤ C :=
   f.opNorm_le_bound hC fun x ↦ he.induction_on x (isClosed_le (by fun_prop) (by fun_prop)) h
 
 /-- The operator norm of a continuous semilinear map is a supremum over a dense range of vectors. -/
-theorem opENorm_eq_iSup_of_denseRange [RingHomIsometric σ₁₂] (he : DenseRange e)
-    (f : E →SL[σ₁₂] F) : ‖f‖ₑ = ⨆ i, ‖f (e i)‖ₑ / ‖e i‖ₑ := by
+theorem opENorm_eq_iSup_of_denseRange [RingHomIsometric σ₁₂] (f : E →SL[σ₁₂] F)
+    (he : DenseRange e) : ‖f‖ₑ = ⨆ i, ‖f (e i)‖ₑ / ‖e i‖ₑ := by
   refine le_antisymm ?_ (iSup_le fun i ↦ ENNReal.div_le_of_le_mul (f.le_opENorm _))
   by_cases htop : ⨆ i, ‖f (e i)‖ₑ / ‖e i‖ₑ = ⊤
   · exact htop ▸ le_top
   rw [← ENNReal.ofReal_toReal htop, ← ofReal_norm]
-  refine ENNReal.ofReal_le_ofReal (opNorm_le_of_denseRange he ENNReal.toReal_nonneg fun i ↦ ?_)
+  refine ENNReal.ofReal_le_ofReal (f.opNorm_le_of_denseRange he ENNReal.toReal_nonneg fun i ↦ ?_)
   by_cases hi : ‖e i‖ = 0
   · simpa [hi] using f.le_opNorm (e i)
   rw [← div_le_iff₀ ((norm_nonneg _).lt_of_ne' hi), ← toReal_eNorm, ← toReal_eNorm,
@@ -79,8 +79,8 @@ end Seminormed
 
 /-- A vector `v` with `‖v - f (e i)‖ ≤ C * ‖x - e i‖` for a dense range of vectors `e i` is
 `f x`. -/
-theorem eq_apply_of_denseRange [NormedAddCommGroup F] [NormedSpace 𝕜₂ F] (he : DenseRange e)
-    (f : E →SL[σ₁₂] F) {C : ℝ} {v : F} {x : E} (h : ∀ i, ‖v - f (e i)‖ ≤ C * ‖x - e i‖) :
+theorem eq_apply_of_denseRange [NormedAddCommGroup F] [NormedSpace 𝕜₂ F] (f : E →SL[σ₁₂] F)
+    (he : DenseRange e) {C : ℝ} {v : F} {x : E} (h : ∀ i, ‖v - f (e i)‖ ≤ C * ‖x - e i‖) :
     v = f x := by
   have hx : ‖v - f x‖ ≤ C * ‖x - x‖ := he.induction_on (p := fun y ↦ ‖v - f y‖ ≤ C * ‖x - y‖) x
     (isClosed_le (by fun_prop) (by fun_prop)) h
