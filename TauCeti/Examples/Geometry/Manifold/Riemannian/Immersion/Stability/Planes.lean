@@ -113,7 +113,11 @@ example (ζ : C^∞⟮𝓘(ℝ, ℝ³), ℝ³; ℝ⟯) (hζ : HasCompactSupport 
       (ambientTestDirichletSubRicci (I := 𝓘(ℝ, plane)) (leviCivitaConnection 𝓘(ℝ, ℝ³) ℝ³)
         (plane.subtypeₗᵢ ∘ (Subtype.val : openHalfSpace e₂ → plane))
         (riemannianVolume 𝓘(ℝ, plane) (openHalfSpace e₂)) ζ : EReal) := by
-  refine ambientTest_strictStability_openHalfSpace _ norm_e₂ weight_apply ζ hζ fun x hx ↦ ?_
+  have h5 : (1 / 5 : ℝ≥0) = ‖e₂‖₊ ^ 2 / (4 + ‖e₂‖₊ ^ 2) := by
+    rw [show ‖e₂‖₊ = 1 from NNReal.eq norm_e₂]
+    norm_num
+  rw [h5]
+  refine ambientTest_strictStability_openHalfSpace _ weight_apply ζ hζ fun x hx ↦ ?_
   refine h0 _ ((inner_e₂ x).symm.trans hx) ?_
   have := x.property
   rw [Submodule.mem_orthogonal_singleton_iff_inner_right] at this

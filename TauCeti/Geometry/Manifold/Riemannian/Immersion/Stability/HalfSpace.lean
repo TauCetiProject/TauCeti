@@ -28,9 +28,9 @@ Let `L : E → F` be a linear isometric embedding of Euclidean spaces, `e` a non
 satisfies `w (L x) = |⟪e, x⟫|`; for a unit vector `e` this is the distance to that set along `Σ`.
 
 * `Σ` is stable (`TauCeti.isAmbientStable_openHalfSpace`).
-* If `‖e‖ = 1`, a test vanishing on the singular set satisfies the strict stability inequality with
-  constant `1/5` (`TauCeti.ambientTest_strictStability_openHalfSpace`), by Hardy's inequality
-  `¼ ∫ ζ² / ⟪e, x⟫² ≤ ∫ |∇ζ|²`.
+* A test vanishing on the singular set satisfies the strict stability inequality with constant
+  `‖e‖² / (4 + ‖e‖²)` (`TauCeti.ambientTest_strictStability_openHalfSpace`), by Hardy's inequality
+  `¼ ‖e‖² ∫ ζ² / ⟪e, x⟫² ≤ ∫ |∇ζ|²`. For a unit vector `e` the constant is `1/5`.
 * A test that is not zero at some point of the singular set has `∫ w⁻² ζ² = ∞`
   (`TauCeti.ambientTestWeightMass_openHalfSpace_eq_top`), so `Σ` is not strictly stable
   (`TauCeti.not_isAmbientStrictlyStable_openHalfSpace`).
@@ -88,17 +88,17 @@ private theorem ambientTestWeightMass_openHalfSpace (hw : ∀ x, w (L x) = ‖�
     (measurableEmbedding_subtypeVal_openHalfSpace e).lintegral_map]
   simp only [Function.comp_apply, hw, eNorm_eq_nnNorm]
 
-/-- **Tests vanishing on the boundary.** Let `e` be a unit vector and let the weight be the
-distance to the boundary along the half-space, `w (L x) = |⟪e, x⟫|`. A smooth compactly supported
-test vanishing on the image of the hyperplane `⟪e, x⟫ = 0` satisfies the strict stability inequality
-on the half-space with constant `1/5`. -/
-theorem ambientTest_strictStability_openHalfSpace (he : ‖e‖ = 1) (hw : ∀ x, w (L x) = ‖⟪e, x⟫_ℝ‖₊)
+/-- **Tests vanishing on the boundary.** For the weight `w (L x) = |⟪e, x⟫|`, a smooth compactly
+supported test vanishing on the image of the hyperplane `⟪e, x⟫ = 0` satisfies the strict stability
+inequality on the half-space with constant `‖e‖² / (4 + ‖e‖²)`. For a unit vector `e` the weight is
+the distance to the boundary along the half-space and the constant is `1/5`. -/
+theorem ambientTest_strictStability_openHalfSpace (hw : ∀ x, w (L x) = ‖⟪e, x⟫_ℝ‖₊)
     (ζ : C^∞⟮𝓘(ℝ, F), F; ℝ⟯) (hζ : HasCompactSupport ζ)
     (h0 : ∀ x, ⟪e, x⟫_ℝ = 0 → ζ (L x) = 0) :
     ((ambientTestSecondFundamentalEnergy (I := 𝓘(ℝ, E)) ∇₀
           (L ∘ (Subtype.val : openHalfSpace e → E))
           (riemannianVolume 𝓘(ℝ, E) (openHalfSpace e)) ζ +
-        ((1 / 5 : ℝ≥0) : ℝ≥0∞) * ambientTestWeightedEnergy 𝓘(ℝ, E)
+        ((‖e‖₊ ^ 2 / (4 + ‖e‖₊ ^ 2) : ℝ≥0) : ℝ≥0∞) * ambientTestWeightedEnergy 𝓘(ℝ, E)
           (L ∘ (Subtype.val : openHalfSpace e → E))
           (riemannianVolume 𝓘(ℝ, E) (openHalfSpace e)) w ζ : ℝ≥0∞) : EReal) ≤
       (ambientTestDirichletSubRicci (I := 𝓘(ℝ, E)) ∇₀
@@ -121,11 +121,8 @@ theorem ambientTest_strictStability_openHalfSpace (he : ‖e‖ = 1) (hw : ∀ x
       ∂riemannianVolume 𝓘(ℝ, E) (openHalfSpace e) =
         ∫ x in openHalfSpace e, ‖fderiv ℝ (ζ ∘ L) x‖ ^ 2 := by
     rw [← hvol, hemb.integral_map]
-  have h5 : (1 / 5 : ℝ≥0) = 1 / 4 / (1 + 1 / 4) := by
-    apply NNReal.eq
-    push_cast
-    norm_num
-  rw [h5]
+  have hl : ‖e‖₊ ^ 2 / (4 + ‖e‖₊ ^ 2) = ‖e‖₊ ^ 2 / 4 / (1 + ‖e‖₊ ^ 2 / 4) := by field_simp
+  rw [hl]
   refine ambientTest_strictStability_of_mul_weightMass_le
     (immersionSecondFundamentalFormAt_linearIsometry_comp_subtypeVal L _) ?_ ?_
   · simp only [hgrad]
@@ -136,7 +133,7 @@ theorem ambientTest_strictStability_openHalfSpace (he : ‖e‖ = 1) (hw : ∀ x
     rw [ambientTestWeightMass_openHalfSpace L hw, hint]
     refine le_of_eq_of_le ?_ (hu.ofReal_mul_setLIntegral_inv_enorm_inner_sq_mul_sq_le
       (μ := volume) hc h0)
-    rw [← ENNReal.ofReal_coe_nnreal, he]
+    rw [← ENNReal.ofReal_coe_nnreal]
     norm_num
 
 omit [FiniteDimensional ℝ F] in

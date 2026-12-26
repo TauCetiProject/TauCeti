@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Euclidean
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Stability.Euclidean
+import TauCeti.Geometry.Manifold.Riemannian.Immersion.Stability.Reduction
 
 /-!
 # Ambient stability of totally geodesic maps into Euclidean space
@@ -25,8 +26,9 @@ any open set (`TauCeti.isAmbientStable_continuousLinearMap_comp_subtypeVal`).
 The strict stability inequality for a test `ζ` follows from a weighted Hardy inequality for the
 same test. If `l ∫ w⁻² ζ² ≤ ∫ |∇ζ|²`, then
 `κ ∫ (|∇ζ|² + w⁻² ζ²) ≤ ∫ |∇ζ|²` with `κ = l / (1 + l)`
-(`TauCeti.ambientTest_strictStability_of_mul_weightMass_le`). This is stated for one test at a time,
-since a Hardy inequality may hold only for tests vanishing on the singular set.
+(`TauCeti.ambientTest_strictStability_of_mul_weightMass_le`). This is the case without curvature of
+`CovariantDerivative.ambientTest_strictStability_of_weighted`, stated for one test at a time since a
+Hardy inequality may hold only for tests vanishing on the singular set.
 -/
 
 public section
@@ -70,22 +72,16 @@ theorem ambientTest_strictStability_of_mul_weightMass_le
         ((l / (1 + l) : ℝ≥0) : ℝ≥0∞) * ambientTestWeightedEnergy I f μ w ζ : ℝ≥0∞) : EReal) ≤
       (ambientTestDirichletSubRicci (I := I) ∇₀ f μ ζ : EReal) := by
   have hD : 0 ≤ ∫ x, ‖mgradient I (ζ ∘ f) x‖ ^ 2 ∂μ := integral_nonneg fun _ ↦ sq_nonneg _
-  rw [ambientTestSecondFundamentalEnergy_eq_zero ∇₀ hB, ambientTestDirichletSubRicci_euclidean,
-    zero_add, ambientTestWeightedEnergy_eq_ofReal_integral_add_weightMass hG]
-  beta_reduce
-  generalize ∫ x, ‖mgradient I (ζ ∘ f) x‖ ^ 2 ∂μ = d at hD h ⊢
-  have hd : ((ENNReal.ofReal d : ℝ≥0∞) : EReal) = (d : EReal) := by
-    rw [EReal.coe_ennreal_ofReal, max_eq_left hD]
-  rw [← hd, EReal.coe_ennreal_le_coe_ennreal_iff]
-  generalize ENNReal.ofReal d = D at h ⊢
-  generalize ambientTestWeightMass f μ w ζ = W at h ⊢
-  have h1 : l / (1 + l) = (1 + l)⁻¹ * l := div_eq_inv_mul _ _
-  have h2 : l / (1 + l) + (1 + l)⁻¹ = 1 := by field_simp; ring
-  calc ((l / (1 + l) : ℝ≥0) : ℝ≥0∞) * (D + W)
-      = ((l / (1 + l) : ℝ≥0) : ℝ≥0∞) * D + (((1 + l)⁻¹ : ℝ≥0) : ℝ≥0∞) * (l * W) := by
-        rw [mul_add, ← mul_assoc, ← ENNReal.coe_mul, ← h1]
-    _ ≤ ((l / (1 + l) : ℝ≥0) : ℝ≥0∞) * D + (((1 + l)⁻¹ : ℝ≥0) : ℝ≥0∞) * D := by gcongr
-    _ = D := by rw [← add_mul, ← ENNReal.coe_add, h2, ENNReal.coe_one, one_mul]
+  have hK := ambientTestSecondFundamentalEnergy_eq_zero ∇₀ hB (μ := μ) ζ
+  have hR : ∫ x, normalRicciTrace ∇₀ (I := I) f x * ζ (f x) ^ 2 ∂μ = 0 := by
+    have := ambientTestDirichletSubRicci_euclidean (I := I) (f := f) (μ := μ) (ζ := ζ)
+    rwa [ambientTestDirichletSubRicci_def, sub_eq_self] at this
+  -- The curvature terms vanish, so this is the reduction with `c₀ = 0`.
+  have := ambientTest_strictStability_of_weighted ∇₀ (c₀ := 0) (l := l) (w := w) hG
+    (by simp [hK, hR]) (by
+      rw [hK, hR, zero_add, EReal.coe_zero, add_zero, ← max_eq_left hD, ← EReal.coe_ennreal_ofReal]
+      exact EReal.coe_ennreal_le_coe_ennreal_iff.2 h)
+  rwa [add_zero] at this
 
 section Affine
 

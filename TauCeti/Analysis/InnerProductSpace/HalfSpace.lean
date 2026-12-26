@@ -250,21 +250,15 @@ theorem frontier_openHalfSpace_subset {E : Type*} [SeminormedAddCommGroup E]
   rw [coe_openHalfSpace]
   exact fun x hx ↦ (frontier_lt_subset_eq continuous_const (by fun_prop) hx).symm
 
-open Filter Topology in
 /-- For `e ≠ 0`, the closure of the open half-space `{x | 0 < ⟪e, x⟫}` is the closed half-space. -/
 theorem closure_openHalfSpace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {e : E}
     (he : e ≠ 0) : closure (openHalfSpace e : Set E) = {x | 0 ≤ ⟪e, x⟫_ℝ} := by
-  refine (closure_openHalfSpace_subset e).antisymm fun x (hx : 0 ≤ ⟪e, x⟫_ℝ) ↦ ?_
-  -- `x` is the limit of the points `x + t e`, `t > 0`, of the open half-space.
-  have hlim : Tendsto (fun t : ℝ ↦ x + t • e) (𝓝[>] 0) (𝓝 x) := by
-    simpa using ((by fun_prop : Continuous fun t : ℝ ↦ x + t • e).tendsto 0).mono_left
-      nhdsWithin_le_nhds
-  refine mem_closure_of_tendsto hlim ?_
-  filter_upwards [self_mem_nhdsWithin] with t ht
-  have ht : 0 < t := ht
-  have hn : 0 < ⟪e, e⟫_ℝ := real_inner_self_pos.2 he
-  rw [SetLike.mem_coe, mem_openHalfSpace, inner_add_right, inner_smul_right]
-  positivity
+  have ho : IsOpenMap (innerSL ℝ e) :=
+    (innerSL ℝ e).isOpenMap_of_ne_zero fun h ↦ he (by simpa using congr($h e))
+  have h := ho.preimage_closure_eq_closure_preimage (innerSL ℝ e).continuous (Set.Ioi 0)
+  rw [closure_Ioi] at h
+  rw [coe_openHalfSpace]
+  exact h.symm
 
 /-- For `e ≠ 0`, the frontier of the open half-space `{x | 0 < ⟪e, x⟫}` is its bounding
 hyperplane. -/
