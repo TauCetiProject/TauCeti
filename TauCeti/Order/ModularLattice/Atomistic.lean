@@ -36,7 +36,10 @@ element, and no semimodularity; and passing to intervals needs no finiteness.
 * `TauCeti.exists_inf_eq_and_sup_eq_of_isAtomistic`: relative complements in an atomistic upper
   modular lattice with the ascending chain condition.
 * `TauCeti.isAtomistic_of_forall_complementedLattice_Iic`: an atomic lattice whose principal ideals
-  are complemented is atomistic.
+  are complemented is atomistic. The dual is
+  `TauCeti.isCoatomistic_of_forall_complementedLattice_Ici`.
+* `TauCeti.isCoatomistic_of_isAtomistic`: a bounded atomistic upper modular lattice with the
+  ascending chain condition is coatomistic.
 * `TauCeti.relativelyComplemented_iff_isAtomistic`: the criterion.
 
 ## References
@@ -138,6 +141,8 @@ theorem exists_inf_eq_and_sup_eq_of_isAtomistic [OrderBot α] [IsUpperModularLat
   exact ⟨y, Set.Icc.isCompl_iff.1 hy⟩
 
 /-- An atomic lattice whose principal ideals are complemented is atomistic. -/
+@[to_dual
+/-- A coatomic lattice whose principal filters are complemented is coatomistic. -/]
 theorem isAtomistic_of_forall_complementedLattice_Iic [OrderBot α] [IsAtomic α]
     (h : ∀ b : α, ComplementedLattice (Set.Iic b)) : IsAtomistic α where
   isLUB_atoms x := by
@@ -148,6 +153,15 @@ theorem isAtomistic_of_forall_complementedLattice_Iic [OrderBot α] [IsAtomic α
     · rwa [sup_bot_eq, inf_eq_left] at hsup
     · have hpx := hpy.trans hyx
       exact absurd (le_bot_iff.1 (hinf ▸ le_inf (le_inf hpx (hw ⟨hp, hpx⟩)) hpy)) hp.ne_bot
+
+/-- A bounded atomistic upper modular lattice with the ascending chain condition is coatomistic. In
+particular, every geometric lattice is coatomistic. -/
+theorem isCoatomistic_of_isAtomistic [BoundedOrder α] [IsUpperModularLattice α] [IsAtomistic α]
+    [WellFoundedGT α] : IsCoatomistic α :=
+  isCoatomistic_of_forall_complementedLattice_Ici fun _ ↦
+    Set.Ici.complementedLattice_iff.2 fun x hx ↦ by
+      obtain ⟨y, rfl, hy⟩ := exists_inf_eq_and_sup_eq_of_isAtomistic hx (le_top : x ≤ ⊤)
+      exact ⟨y, inf_le_right, hy, rfl⟩
 
 /-- An upper modular lattice that is atomic and satisfies the ascending chain condition is
 relatively complemented exactly when it is atomistic. Every finite lattice with a least element is

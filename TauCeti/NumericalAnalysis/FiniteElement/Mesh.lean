@@ -113,12 +113,8 @@ theorem mem_toSimplicialComplex_faces (s : Finset (EuclideanSpace ℝ (Fin d))) 
     s ∈ M.toSimplicialComplex.faces ↔ s.Nonempty ∧ ∃ i, s ⊆ M.cellVertices i :=
   Geometry.SimplicialComplex.mem_ofSimplices_faces
 
-theorem finite_toSimplicialComplex_faces : M.toSimplicialComplex.faces.Finite := by
-  refine (Set.finite_iUnion (fun i : Fin M.numCells =>
-    (M.cellVertices i).powerset.finite_toSet)).subset ?_
-  intro s hs
-  obtain ⟨_, i, hi⟩ := (M.mem_toSimplicialComplex_faces s).mp hs
-  exact mem_iUnion.mpr ⟨i, Finset.mem_powerset.mpr hi⟩
+theorem finite_toSimplicialComplex_faces : M.toSimplicialComplex.faces.Finite :=
+  Geometry.SimplicialComplex.finite_faces_ofSimplices
 
 /-- The closed region covered by the mesh. -/
 noncomputable def domain : Set (EuclideanSpace ℝ (Fin d)) := ⋃ i, (M.cell i).closedInterior
