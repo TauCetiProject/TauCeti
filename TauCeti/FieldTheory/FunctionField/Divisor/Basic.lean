@@ -247,6 +247,24 @@ lemma exists_eq_ofPoint_of_degree_eq_one (hF : IsFunctionField k F) {D : Divisor
     (fun P _ ↦ degree_pos_of_isFunctionField hF P) (by simpa only [degree] using hdeg)
   exact ⟨P, by exact_mod_cast hP, hDP⟩
 
+/-- **An effective divisor supported on rational places contains two of them**: if every place in
+the support of an effective divisor `D` of degree at least two has degree one, then `P + Q ≤ D` for
+some places `P` and `Q` of its support, possibly equal. -/
+lemma exists_ofPoint_add_ofPoint_le {D : Divisor k F} (hD : 0 ≤ D) (hdeg : 2 ≤ degree D)
+    (hrat : ∀ P ∈ D.support, P.degree = 1) :
+    ∃ P ∈ D.support, ∃ Q ∈ D.support, WeilDivisor.ofPoint P + WeilDivisor.ofPoint Q ≤ D := by
+  obtain ⟨P, hP⟩ := WeilDivisor.exists_pos_coeff_of_ne_zero hD (by rintro rfl; simp at hdeg)
+  have hPmem : P ∈ D.support := WeilDivisor.mem_support_iff.mpr hP.ne'
+  have hsub : 0 ≤ D - WeilDivisor.ofPoint P := WeilDivisor.sub_ofPoint_nonneg hD hP
+  obtain ⟨Q, hQ⟩ := WeilDivisor.exists_pos_coeff_of_ne_zero hsub fun h ↦ by
+    have := congrArg degree h
+    rw [degree_sub, degree_ofPoint, hrat P hPmem, degree_zero] at this
+    omega
+  rw [WeilDivisor.coeff_sub, sub_pos] at hQ
+  exact ⟨P, hPmem, Q, WeilDivisor.mem_support_iff.mpr
+    ((WeilDivisor.coeff_nonneg (WeilDivisor.ofPoint_nonneg P) Q).trans_lt hQ).ne',
+    WeilDivisor.add_ofPoint_le_of_coeff_lt (sub_nonneg.mp hsub) hQ⟩
+
 /-- Degree is strictly monotone on divisors of an algebraic function field. -/
 lemma strictMono_degree (hF : IsFunctionField k F) :
     StrictMono (degree : Divisor k F → ℤ) := by
