@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Functi
 import Mathlib.Algebra.Algebra.Subalgebra.Pointwise
 import TauCeti.Algebra.Algebra.Subalgebra.Eigen
 import TauCeti.LinearAlgebra.Dual.BaseChange
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Specialization
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Triangular
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IntegralForm
 
