@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 public import TauCeti.Probability.RandomSums.Norm.Orthogonal
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.RandomSums.Norm.Map
 
 /-!
@@ -143,8 +144,7 @@ theorem familyBound_range_smul_proj (hu : IsUnitLaw ν) (c : ι → 𝕜) :
   -- The random sum of the basis vectors has supremum norm one almost surely.
   have hin : lawNorm ν 2 (fun i ↦ (Pi.single i 1 : ι → 𝕜)) ≤ 1 := by
     have hz : ∀ᵐ z ∂(Measure.pi fun _ : ι ↦ ν), ∀ i, ‖z i‖ = 1 :=
-      ae_all_iff.2 fun i ↦
-        (measurePreserving_eval (fun _ ↦ ν) i).quasiMeasurePreserving.ae hu.ae_norm_eq_one
+      Measure.ae_pi_of_ae fun _ ↦ hu.ae_norm_eq_one
     rw [lawNorm_def]
     refine (eLpNorm_le_of_ae_bound (C := 1)
       ((hu.memLp_id 2).sum_smul_pi _).aestronglyMeasurable ?_).trans (by simp)
