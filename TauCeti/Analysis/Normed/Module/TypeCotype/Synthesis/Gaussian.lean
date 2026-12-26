@@ -13,7 +13,6 @@ import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Analysis.Normed.Module.TypeCotype.Synthesis.Matrix
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.Lp.Synthesis
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.RandomSums.Norm.Sign
 import TauCeti.Topology.Instances.ENNReal
 import TauCeti.Topology.Instances.ENNReal.Approximation
@@ -30,9 +29,9 @@ without completeness of the target.
 
 The matrix estimates apply to the weighted values of a common simple approximation.
 An error `δ` in the Euclidean-valued second moment increases the upper scalar bound
-by at most `δ` and decreases the lower bound by at most `δ`. This extends the
-original real approximation argument from `GaussianSum/Synthesis.lean` to both
-estimates over an arbitrary `RCLike` field.
+by at most `δ` and decreases the lower bound by at most `δ`. Both estimates hold over
+an arbitrary `RCLike` field. The real cotype specializations are in
+`TauCeti.Analysis.Normed.Module.GaussianSum.Synthesis`.
 
 ## References
 

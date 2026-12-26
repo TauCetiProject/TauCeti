@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.ENNReal.Inv
+public import Mathlib.Basic.ENNReal.Operations
 import TauCeti.Topology.Instances.ENNReal
 
 /-!

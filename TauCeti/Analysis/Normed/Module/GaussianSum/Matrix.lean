@@ -39,7 +39,7 @@ namespace Matrix
 operator norm, for every moment exponent, including exponents below one and the essential
 supremum. At exponent zero both sides vanish by convention. Empty index types and incomplete
 normed spaces are allowed. -/
-theorem lawNorm_sum_smul_le_enorm_mul_lawNorm {𝕜 ι κ E : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜]
+theorem lawNorm_sum_smul_le_eNorm_mul_lawNorm {𝕜 ι κ E : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜]
     [BorelSpace 𝕜] [Fintype ι] [Fintype κ] [DecidableEq κ] [NormedAddCommGroup E]
     [NormedSpace 𝕜 E] {g : Measure 𝕜} (A : Matrix ι κ 𝕜) (hg : IsStandardGaussianLaw g)
     (p : ℝ≥0∞) (x : κ → E) :
