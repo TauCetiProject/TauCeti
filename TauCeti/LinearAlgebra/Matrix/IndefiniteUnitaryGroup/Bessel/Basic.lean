@@ -71,7 +71,8 @@ products of the frame with its image under `γ`.
 * `TauCeti.star_mulVec_dotProduct_splitGram_mulVec_besselFrame`: the value of that form at a
   combination `E x` of the frame is `-(star x_z * N * x_z)`.
 * `TauCeti.frameGram_eq_conjTranspose_of_splitGram_mul_eq`: if `J γ' = γᴴ J` for hermitian `T`,
-  the frame Gram matrix of `γ'` is the conjugate transpose of that of `γ`.
+  the frame Gram matrix of `γ'` is the conjugate transpose of that of `γ`;
+  `TauCeti.frameGram_inv`: this holds for the inverse of an isometry.
 * `TauCeti.mem_frameFixingSubgroup_iff_mul_frameColumns`,
   `TauCeti.frameGram_mul_of_mem_frameFixingSubgroup`: the frame stabilizer fixes the frame
   columns and preserves the frame Gram matrix under left and right multiplication;
@@ -954,6 +955,18 @@ theorem mem_besselU_iff_forall_le {g : unitaryGroupOf (splitGram ϱ T)} :
       ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i j =
         (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i j := by
   rw [mem_besselU, blockUnitriangular_iff_forall_le]
+
+variable {ϱ T} in
+/-- For the split form of a hermitian `T`, the frame Gram matrix of the inverse of an isometry `g`
+is the conjugate transpose of that of `g`. -/
+theorem frameGram_inv (hT : T.IsHermitian) (g : unitaryGroupOf (splitGram ϱ T)) :
+    frameGram T (((g⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) =
+      (frameGram T ((g : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R))ᴴ := by
+  rw [Subgroup.coe_inv]
+  exact frameGram_eq_conjTranspose_of_splitGram_mul_eq hT
+    (mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf g.property)
 
 section Map
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.OpenCell
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Block
 
 /-!
@@ -61,7 +62,9 @@ theorem norm_submatrix_besselFrame_le {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) �
       ‖frameGram T mat(g)‖ * ‖(frameGram T mat(u * g))⁻¹‖ := by
   have h : (mat(u).submatrix besselFrame besselFrame)ᴴ =
       frameGram T mat(g) * (frameGram T mat(u * g))⁻¹ := by
-    rw [← conjTranspose_submatrix_mul_frameGram_mul hu g,
+    rw [← conjTranspose_submatrix_mul_frameGram_mul
+        (besselU_le_partialUnitriangularSubgroup (ϱ + 1) hu) mat(g), ← Units.val_mul,
+      ← Subgroup.coe_mul,
       mul_nonsing_inv_cancel_right _ _ ((isUnit_iff_isUnit_det _).1 hug)]
   rw [← l2_opNorm_conjTranspose, h]
   exact l2_opNorm_mul _ _

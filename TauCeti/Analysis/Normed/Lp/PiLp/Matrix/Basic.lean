@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
@@ -17,6 +18,9 @@ scalar random-sum estimates to control sums in finite supremum-norm spaces.
 
 A scalar matrix `k : κ → ι → 𝕜` acts on finite families by `x ↦ (∑ i, k j i • x i)ⱼ`; between
 finite `ℓᵖ` sums this is the continuous linear map `PiLp.matrixCLM`.
+
+For the counting `ℓᵖ` norm of the entries, the conjugate transpose of matrices is a real linear
+isometry (`PiLp.conjTransposeLinearIsometryEquiv`).
 -/
 
 public noncomputable section
@@ -101,5 +105,27 @@ theorem matrixCLM_apply (E : Type*) [SeminormedAddCommGroup E] [Module 𝕜 E]
     [ContinuousConstSMul 𝕜 E] (k : κ → ι → 𝕜) (x : PiLp p fun _ : ι => E) :
     matrixCLM p E k x = WithLp.toLp p fun j => ∑ i, k j i • x i := by
   simp [matrixCLM]
+
+end PiLp
+
+namespace PiLp
+
+variable (p : ℝ≥0∞) [Fact (1 ≤ p)] (𝕜 m n : Type*) [RCLike 𝕜] [Fintype m] [Fintype n]
+
+/-- The conjugate transpose of matrices with rows `m` and columns `n`, as a real linear isometry
+for the counting `ℓᵖ` norm of the entries. For `p = 2` this is the Hilbert–Schmidt norm. -/
+def conjTransposeLinearIsometryEquiv :
+    PiLp p (fun _ : m × n ↦ 𝕜) ≃ₗᵢ[ℝ] PiLp p (fun _ : n × m ↦ 𝕜) :=
+  (LinearIsometryEquiv.piLpCongrLeft p ℝ 𝕜 (Equiv.prodComm m n)).trans
+    (LinearIsometryEquiv.piLpCongrRight p fun _ ↦ RCLike.conjLIE)
+
+variable {m n}
+
+/-- The entries of the conjugate transpose. -/
+@[simp]
+theorem conjTransposeLinearIsometryEquiv_apply (u : PiLp p (fun _ : m × n ↦ 𝕜)) (i : n × m) :
+    conjTransposeLinearIsometryEquiv p 𝕜 m n u i = star (u i.swap) := by
+  simp [conjTransposeLinearIsometryEquiv, LinearIsometryEquiv.piLpCongrLeft_apply,
+    Equiv.piCongrLeft']
 
 end PiLp

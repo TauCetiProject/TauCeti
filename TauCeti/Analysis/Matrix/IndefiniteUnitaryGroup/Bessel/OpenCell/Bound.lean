@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.OpenCell.KernelBound
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramFiber
 import Mathlib.LinearAlgebra.Matrix.AbsoluteValue
+import TauCeti.Data.Nat.Factorial.NatCast
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.StandardPosition
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 
@@ -25,7 +26,8 @@ measurable family of shifts `t(x)` fixing the frame, and a finite measure of mas
 
 * `TauCeti.exists_mul_eq_mul_besselGramSection_mul`: reduction to the Gram section.
 * `TauCeti.BesselSystem.IsOpenCellBound`, `TauCeti.besselPairingBoundSq`: the bound.
-* `TauCeti.BesselSystem.exists_isOpenCellBound`: SM 3.12 (b).
+* `TauCeti.BesselSystem.exists_isOpenCellBound`: existence of an open cell bound when `Z` has
+  positive discriminant and `y`, `γ⁻¹ y` lie in the frame box.
 
 ## References
 
@@ -85,10 +87,8 @@ private theorem gramDisc_le_pow {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) ℂ} {
     have h := Matrix.det_le (abv := IsAbsoluteValue.toAbsoluteValue (‖·‖ : ℂ → ℝ)) hZ
     simp only [IsAbsoluteValue.toAbsoluteValue_apply, Fintype.card_fin, nsmul_eq_mul] at h
     refine h.trans ?_
-    have hfac : ((ϱ + 1).factorial : ℝ) ≤ ρ ^ (ϱ + 1) := by
-      calc ((ϱ + 1).factorial : ℝ) ≤ ((ϱ + 1 : ℕ) : ℝ) ^ (ϱ + 1) := by
-            exact_mod_cast Nat.factorial_le_pow (ϱ + 1)
-        _ ≤ ρ ^ (ϱ + 1) := pow_le_pow_left₀ (Nat.cast_nonneg _) (by push_cast; exact hρ) _
+    have hfac : ((ϱ + 1).factorial : ℝ) ≤ ρ ^ (ϱ + 1) :=
+      Nat.cast_factorial_le_pow_of_le (by push_cast; exact hρ)
     calc ((ϱ + 1).factorial : ℝ) * (ρ ^ 2) ^ (ϱ + 1) ≤ ρ ^ (ϱ + 1) * (ρ ^ 2) ^ (ϱ + 1) := by
           gcongr
       _ = ρ ^ (3 * (ϱ + 1)) := by ring
@@ -117,16 +117,13 @@ private theorem norm_frameGram_apply_le_of_mem_besselFrameBox {ρ : ℝ} {γ y :
     (hy : y ∈ besselFrameBox ϱ κ ρ) (hγy : γ⁻¹ * y ∈ besselFrameBox ϱ κ ρ) (a c : Fin (ϱ + 1)) :
     ‖frameGram T₁ mat(γ) a c‖ ≤ ρ ^ 2 := by
   have h := norm_frameGram_mul_inv_apply_le (mem_besselFrameBox.1 hy) (mem_besselFrameBox.1 hγy) a c
-  have he : mat(y) * mat((γ⁻¹ * y)⁻¹) = mat(γ) := by
-    -- `mat(·)` is multiplicative: the coercions to `GL` and to matrices are monoid maps.
-    rw [show mat(y) * mat((γ⁻¹ * y)⁻¹) = mat(y * (γ⁻¹ * y)⁻¹) from rfl,
-      show y * (γ⁻¹ * y)⁻¹ = γ by simp only [_root_.mul_inv_rev, inv_inv, mul_inv_cancel_left]]
-  rwa [he] at h
+  rwa [_root_.mul_inv_rev, inv_inv, mul_inv_cancel_left] at h
 
 variable (ϱ κ) in
-/-- The squared mass bound of the open cell bound at `γ` and scale `ρ`, for a Bessel system of
-degree `deg` with `d` coordinates: with `g = gramDisc 1 Z` for the frame Gram matrix `Z` of `γ`,
-`n = ϱ + 1` and `k = |κ|`, it is
+/-- The bound for the mass of the measure `ν` in the open cell bound at `γ` and scale `ρ`, for a
+Bessel system of degree `deg` with `d` coordinates. It is also the local bound for the squared
+Hilbert–Schmidt norm of the pairing, whence the name. With `g = gramDisc 1 Z` for the frame Gram
+matrix `Z` of `γ`, `n = ϱ + 1` and `k = |κ|`, it is
 `(ρ ^ (9 n) / g) ^ (10⁵ n⁴) d² / (deg · besselOpenCellConstant · (g / 2) ^ (k - 1))`. -/
 noncomputable def besselPairingBoundSq (γ : G) (deg ρ d : ℝ) : ℝ :=
   (ρ ^ (9 * (ϱ + 1)) / gramDisc 1 (frameGram T₁ mat(γ))) ^ (10 ^ 5 * (ϱ + 1) ^ 4) *
@@ -165,7 +162,7 @@ structure IsOpenCellBound (γ : G) (ρ : ℝ) {T : Type*} [MeasurableSpace T] (A
   /-- Every shift fixes the frame. -/
   mem_frameFixingSubgroup (x : T) : t x ∈ frameFixingSubgroup ϱ T₁
 
-/-- **The open cell bound** (SM 3.12 (b)). Let `μ` be the Haar measure of `G` normalized by the
+/-- **The open cell bound.** Let `μ` be the Haar measure of `G` normalized by the
 Cayley measure, `μq` its quotient by `U` and `μU` a Haar probability measure on `U(κ)`. Let the
 frame Gram matrix of `γ` have positive discriminant, let `b ≤ ρ`, and let `y` and `γ⁻¹ y` lie in
 the frame box of size `ρ`. Then there are `A`, `ν`, `m` and `t` with `IsOpenCellBound`. -/
@@ -179,12 +176,8 @@ theorem exists_isOpenCellBound [μ.IsHaarMeasure] {N : ℕ} (e : BesselIndex ϱ 
     (hy : y ∈ besselFrameBox ϱ κ ρ) (hγy : γ⁻¹ * y ∈ besselFrameBox ϱ κ ρ) (hρ : b ≤ ρ) :
     ∃ (A : Set G) (ν : Measure G) (m : Measure (besselU0 ϱ T₁ × unitaryGroup κ ℂ))
       (t : besselU0 ϱ T₁ × unitaryGroup κ ℂ → G), X.IsOpenCellBound γ ρ A ν m t := by
-  have hb8 : 8 * (Fintype.card (BesselIndex ϱ κ) : ℝ) ≤ b := X.eight_mul_card_le
-  have hr : ((ϱ : ℝ) + 1) ≤ Fintype.card (BesselIndex ϱ κ) := by
-    simp only [Fintype.card_sum, Fintype.card_fin, Fintype.card_unit]
-    push_cast
-    linarith [(Nat.cast_nonneg (Fintype.card κ) : (0 : ℝ) ≤ _)]
-  have hρn : (ϱ + 1 : ℝ) ≤ ρ := by linarith
+  have hρn : (ϱ + 1 : ℝ) ≤ ρ := by
+    linarith [X.eight_mul_add_one_le hρ, (Nat.cast_nonneg ϱ : (0 : ℝ) ≤ ϱ)]
   have hρ1 : 1 ≤ ρ := by linarith [(Nat.cast_nonneg ϱ : (0 : ℝ) ≤ ϱ)]
   have hZρ := norm_frameGram_apply_le_of_mem_besselFrameBox hy hγy
   have hρM := le_pow_div_gramDisc hγ hρn hZρ

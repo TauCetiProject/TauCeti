@@ -52,15 +52,21 @@ local notation "mat(" g ")" =>
   (Units.val (Subtype.val g) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
 
 variable (ϱ κ) in
-/-- The **frame box** of size `ρ`: the `y` such that every column of `y⁻¹` at a frame vector, that
-is every vector `y⁻¹ f_a` of the moved frame, has norm at most `ρ`. -/
+/-- The **frame box** of size `ρ`: the `y` such that every vector `y⁻¹ f_a` of the moved frame
+(`TauCeti.besselFrameVector`) has norm at most `ρ`. -/
 def besselFrameBox (ρ : ℝ) : Set G :=
-  {y | ∀ a, ‖WithLp.toLp 2 (mat(y⁻¹).col (besselFrame a))‖ ≤ ρ}
+  {y | ∀ a, ‖besselFrameVector y a‖ ≤ ρ}
 
 /-- Membership in the frame box, unfolded. -/
 theorem mem_besselFrameBox {ρ : ℝ} {y : G} :
-    y ∈ besselFrameBox ϱ κ ρ ↔ ∀ a, ‖WithLp.toLp 2 (mat(y⁻¹).col (besselFrame a))‖ ≤ ρ :=
+    y ∈ besselFrameBox ϱ κ ρ ↔ ∀ a, ‖besselFrameVector y a‖ ≤ ρ :=
   Iff.rfl
+
+/-- Membership in the frame box is invariant under left translation by the frame fixer. -/
+theorem mul_mem_besselFrameBox_iff {ρ : ℝ} {t : G}
+    (ht : t ∈ frameFixingSubgroup ϱ (middleGram 1)) (z : G) :
+    t * z ∈ besselFrameBox ϱ κ ρ ↔ z ∈ besselFrameBox ϱ κ ρ := by
+  simp only [mem_besselFrameBox, besselFrameVector_mul_of_mem_frameFixingSubgroup ht]
 
 /-- For `3 ≤ M`, `M₀ = M ^ (9 n)` and `P = (M₀ ^ 5) ^ n` with `1 ≤ n`, the number
 `3 P ^ (2000 n²) (2 P ^ 40) ^ (2 n²)` is at most `M ^ (10⁵ n⁴)`. -/
@@ -142,8 +148,9 @@ variable [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (
 namespace BesselSystem
 
 include X in
-/-- The parameter `b` of a Bessel system is at least `8 n`, `n = ϱ + 1`. -/
-private theorem eight_mul_add_one_le {M : ℝ} (hbM : b ≤ M) : 8 * ((ϱ : ℝ) + 1) ≤ M := by
+/-- The parameter `b` of a Bessel system is at least `8 n`, `n = ϱ + 1`; hence so is every
+`M ≥ b`. -/
+theorem eight_mul_add_one_le {M : ℝ} (hbM : b ≤ M) : 8 * ((ϱ : ℝ) + 1) ≤ M := by
   have hb8 : 8 * (Fintype.card (BesselIndex ϱ κ) : ℝ) ≤ b := X.eight_mul_card_le
   have hr : ((ϱ : ℝ) + 1) ≤ Fintype.card (BesselIndex ϱ κ) := by
     simp only [Fintype.card_sum, Fintype.card_fin, Fintype.card_unit]

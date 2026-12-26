@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Split
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FrameDilation
 import TauCeti.Analysis.Matrix.DeterminantBound.CrossGram
 import TauCeti.Analysis.Matrix.EuclideanLin
@@ -19,7 +20,9 @@ The normalized frame columns are those indexed by `besselFrame` in `y` and `y * 
 where `D` is the frame dilation. A frame box bounds both families' Euclidean column norms by `L`.
 Right multiplication by `D` restores the original columns, multiplying each column norm by
 its scale norm `‖d i‖`. The bound `‖d i‖ ^ 2 ≤ S` controls this transfer and yields bounds for
-the entries and leading principal minors of the unnormalized cross Gram matrix.
+the entries and leading principal minors of the unnormalized cross Gram matrix. For the trivial
+dilation, bounds on the moved frame vectors of `Y` and `z` control the frame Gram matrix of
+`Y z⁻¹` (`Matrix.norm_frameGram_mul_inv_apply_le`).
 
 The application and its constants are those of `New.Filling.IsNear.norm_frameProducts_le`
 and `New.Filling.IsNear.norm_map_leadingMinor_sq_le` in `New/Spanning/Unfolding/Terms.lean`
@@ -156,6 +159,21 @@ theorem norm_frameGram_apply_le
   rw [hZ, ← inner_matrix_col_col U V i j]
   refine (norm_inner_le_norm (𝕜 := 𝕜) (toLp 2 (U.col i)) (toLp 2 (V.col j))).trans ?_
   nlinarith only [hU i, hV j, sq_nonneg (‖toLp 2 (U.col i)‖ - ‖toLp 2 (V.col j)‖)]
+
+/-- **Entries of the frame Gram matrix of `Y z⁻¹`.** If the moved frame vectors of `Y` and of `z`
+have norm at most `M`, then the entries of the frame Gram matrix of `Y z⁻¹` have norm at most
+`M ^ 2`. This is `Matrix.norm_frameGram_apply_le` for the trivial dilation. -/
+theorem norm_frameGram_mul_inv_apply_le
+    {Y z : unitaryGroupOf (splitGram r (middleGram (κ := X) (1 : 𝕜)))} {M : ℝ}
+    (hY : ∀ a, ‖besselFrameVector Y a‖ ≤ M) (hz : ∀ a, ‖besselFrameVector z a‖ ≤ M)
+    (a b : Fin (r + 1)) :
+    ‖frameGram (middleGram (1 : 𝕜)) ((Y * z⁻¹).val : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜)
+      a b‖ ≤ M ^ 2 := by
+  simp only [besselFrameVector_eq_toLp_col] at hY hz
+  have h := norm_frameGram_apply_le ((Y * z⁻¹).val : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜)
+    (fun _ ↦ 1) (fun _ ↦ by simp) (S := 1) (fun _ ↦ by simp) Y⁻¹ hY (fun i ↦ by
+      simpa [← Matrix.mul_assoc] using hz i) a b
+  simpa using h
 
 /-- With both normalized frame column families bounded by `L`, squared scale norms bounded by
 `S`, and the isotropic scales `d i.castSucc` self-adjoint, the squared norm of the leading

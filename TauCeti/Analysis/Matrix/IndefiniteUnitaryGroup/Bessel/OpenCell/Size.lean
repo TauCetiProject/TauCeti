@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Split
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSection.Isometry
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.NearTerm
@@ -13,7 +14,9 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Grading
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Length
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Block
 
 /-!
 # Sizes along the Gram section
@@ -60,24 +63,6 @@ local notation "mat(" g ")" =>
   (Units.val (Subtype.val g) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
 local notation "E" => (besselFrameMatrix : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) ℂ)
 
-/-- An element of the Bessel subgroup moves the frame by its frame block: `s E = E s_E`, where
-`s_E` is the block of `s` on the frame. -/
-private theorem mul_frame_of_mem_besselS {s : unitaryGroupOf (splitGram ϱ T₁)}
-    (hs : s ∈ besselS ϱ T₁) :
-    mat(s) * E = E * mat(s).submatrix besselFrame besselFrame := by
-  have hA : ∀ k b, (∀ a, besselFrame a = k → b ≤ a) →
-      mat(s) k (besselFrame b) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) k
-        (besselFrame b) := fun k b hk ↦ by
-    have hc : ∀ (h : ϱ + 1 ≤ ϱ + 1) (a : Fin (ϱ + 1)), Fin.castLE h a = a := fun _ _ ↦ Fin.ext rfl
-    have := apply_besselFrame_castLE_of_mem_partialUnitriangularSubgroup (le_refl (ϱ + 1))
-      (le_refl _) hs k b (by simpa only [hc] using hk)
-    convert this using 3 <;> exact Fin.ext rfl
-  have h := submatrix_mul_of_apply_eq_one_apply
-    (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) mat(s) id besselFrame_injective hA
-  rw [Matrix.one_mul] at h
-  rw [mul_besselFrameMatrix, h,
-    ← mul_besselFrameMatrix (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ), Matrix.one_mul]
-
 /-- Left multiplication by an element of the Bessel subgroup preserves the discriminant of the frame
 Gram matrix. -/
 theorem gramDisc_frameGram_mul_of_mem_besselS {s : unitaryGroupOf (splitGram ϱ T₁)}
@@ -87,43 +72,7 @@ theorem gramDisc_frameGram_mul_of_mem_besselS {s : unitaryGroupOf (splitGram ϱ 
     have := frameMinor_inv_mul_mul (s := s⁻¹) (s' := 1) (inv_mem hs) (one_mem _) γ j
       (by have := j.is_le; omega)
     simpa only [inv_inv, OneMemClass.coe_one, Units.val_one, Matrix.mul_one] using this
-  have hdet (M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :
-      (frameGram T₁ M).det = frameMinor T₁ M (Fin.last _) := by
-    rw [frameMinor_def]
-    exact (det_submatrix_equiv_self (Fin.castOrderIso rfl).toEquiv _).symm
-  have hcor (M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :
-      ((frameGram T₁ M).submatrix Fin.castSucc Fin.castSucc).det =
-        frameMinor T₁ M (Fin.last ϱ).castSucc := by
-    rw [frameMinor_def]
-    -- `frameMinor` at the last-but-one index is this corner minor, by definition.
-    rfl
-  rw [gramDisc_def, gramDisc_def, hdet, hdet, hcor, hcor, h, h]
-
-/-- A column of a matrix has Euclidean norm at most the operator norm of the matrix. -/
-private theorem norm_toLp_col_le {m : Type*} [Fintype m] [DecidableEq m]
-    (A : Matrix m m ℂ) (j : m) : ‖WithLp.toLp 2 (A.col j)‖ ≤ ‖A‖ := by
-  have h := Matrix.l2_opNorm_mulVec A (WithLp.toLp 2 (Pi.single j 1))
-  have hcol : A *ᵥ Pi.single j 1 = A.col j := by
-    ext i
-    simp [Matrix.mulVec_single]
-  have h1 : ‖WithLp.toLp 2 (Pi.single (M := fun _ : m ↦ ℂ) j 1)‖ = 1 :=
-    by rw [PiLp.toLp_single, PiLp.norm_single, norm_one]
-  rw [h1, mul_one, hcol] at h
-  exact h
-
-/-- **Entries of the frame Gram matrix of `Y z⁻¹`.** If the frame columns of `Y⁻¹` and of `z⁻¹`
-have norm at most `M`, then the entries of the frame Gram matrix of `Y z⁻¹` have norm at most
-`M ^ 2`. -/
-theorem norm_frameGram_mul_inv_apply_le {Y z : unitaryGroupOf (splitGram ϱ T₁)} {M : ℝ}
-    (hY : ∀ a, ‖WithLp.toLp 2 (mat(Y⁻¹).col (besselFrame a))‖ ≤ M)
-    (hz : ∀ a, ‖WithLp.toLp 2 (mat(z⁻¹).col (besselFrame a))‖ ≤ M) (a b : Fin (ϱ + 1)) :
-    ‖frameGram T₁ (mat(Y) * mat(z⁻¹)) a b‖ ≤ M ^ 2 := by
-  have h := norm_frameGram_apply_le (mat(Y) * mat(z⁻¹)) (fun _ ↦ 1) (fun _ ↦ by simp)
-    (S := 1) (fun _ ↦ by simp) Y⁻¹ hY (fun i ↦ by
-      have he : mat(Y⁻¹) * (mat(Y) * mat(z⁻¹)) = mat(z⁻¹) := by
-        rw [← Matrix.mul_assoc, InvMemClass.coe_inv, Units.inv_mul, Matrix.one_mul]
-      simpa [he] using hz i) a b
-  simpa using h
+  simp only [gramDisc_def, ← frameMinor_last, ← frameMinor_castSucc_last, h]
 
 omit [Fintype κ] in
 /-- The column `m < ϱ` of the normalized frame is `e*_m` minus a combination of `e₀, …, e_{ϱ-1}`:
@@ -142,21 +91,6 @@ private theorem single_eStar_eq_besselNormalizedFrame_mulVec_add (k : κ) (a : F
   · simp [besselNormalizedFrame_def, besselDualFrameOfGram_apply, Matrix.mulVec_single,
       (Fin.castSucc_lt_last m).ne]
   · simp [besselNormalizedFrame_def, Matrix.mulVec_single, Pi.single_apply, eq_comm]
-
-/-- For `s` in the Bessel subgroup, with frame block `s_E`, the frame Gram matrices `Z' = Z(s γ)`
-and `Z = Z(γ)` satisfy `Z'ᴴ s_E = Zᴴ`. -/
-private theorem conjTranspose_frameGram_mul_mul_submatrix {s : unitaryGroupOf (splitGram ϱ T₁)}
-    (hs : s ∈ besselS ϱ T₁) (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :
-    (frameGram T₁ (mat(s) * γ))ᴴ * mat(s).submatrix besselFrame besselFrame =
-      (frameGram T₁ γ)ᴴ := by
-  have hu : mat(s)ᴴ * splitGram ϱ T₁ * mat(s) = splitGram ϱ T₁ :=
-    mem_unitaryGroupOf_iff.1 s.property
-  rw [← frameColumns_gram, ← frameColumns_gram, ← besselFrameMatrix_eq_submatrix]
-  simp only [conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_splitGram_middleGram_one,
-    Matrix.mul_assoc]
-  rw [← mul_frame_of_mem_besselS hs]
-  congr 2
-  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hu]
 
 /-- **The dual columns of `z⁻¹`.** Let `Z` lie in the open cell, `γ_Z` be the Gram section, `s` lie
 in the Bessel subgroup and `Y = s γ_Z z`. With `Z' = Z(s γ_Z)` and `a` the last row of `Zᴴ⁻¹`,
@@ -182,8 +116,9 @@ theorem inv_mulVec_single_eStar_eq (k : κ) {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ 
   have hF : (frameGram T₁ (mat(s) * mat(γ)))ᴴ⁻¹ =
       mat(s).submatrix besselFrame besselFrame * (Zᴴ)⁻¹ := by
     refine Matrix.inv_eq_right_inv ?_
-    rw [← Matrix.mul_assoc, conjTranspose_frameGram_mul_mul_submatrix hs,
-      frameGram_besselGramSection k hZ, mul_nonsing_inv _ hZu]
+    have hB := congrArg conjTranspose (conjTranspose_submatrix_mul_frameGram_mul hs mat(γ))
+    rw [conjTranspose_mul, conjTranspose_conjTranspose] at hB
+    rw [← Matrix.mul_assoc, hB, frameGram_besselGramSection k hZ, mul_nonsing_inv _ hZu]
   have hγγ : mat(γ⁻¹) * mat(γ) = 1 := by rw [InvMemClass.coe_inv, Units.inv_mul]
   have hinv : mat((s * γ * z)⁻¹) * mat(s) = mat(z⁻¹) * mat(γ⁻¹) := by
     have h : (s * γ * z)⁻¹ * s = z⁻¹ * γ⁻¹ := by group
@@ -192,17 +127,27 @@ theorem inv_mulVec_single_eStar_eq (k : κ) {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ 
       (Real.sqrt (1 - ‖(Zᴴ)⁻¹ (Fin.last ϱ) (Fin.last ϱ)‖ ^ 2)) m, Matrix.mulVec_add,
     Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
   congr 2
-  rw [hF, Matrix.mul_assoc _ E, ← Matrix.mul_assoc E, ← mul_frame_of_mem_besselS hs,
-    ← Matrix.mul_assoc, ← Matrix.mul_assoc, hinv, Matrix.mul_assoc _ _ E, Matrix.mul_assoc,
-    Matrix.mul_assoc (mat(γ⁻¹)), ← hN, ← Matrix.mul_assoc (mat(γ⁻¹)), hγγ, Matrix.one_mul]
+  calc mat(z⁻¹) * besselNormalizedFrame k ((Zᴴ)⁻¹ (Fin.last ϱ))
+        (Real.sqrt (1 - ‖(Zᴴ)⁻¹ (Fin.last ϱ) (Fin.last ϱ)‖ ^ 2))
+      = mat(z⁻¹) * (mat(γ⁻¹) * mat(γ)) * besselNormalizedFrame k ((Zᴴ)⁻¹ (Fin.last ϱ))
+          (Real.sqrt (1 - ‖(Zᴴ)⁻¹ (Fin.last ϱ) (Fin.last ϱ)‖ ^ 2)) := by
+        rw [hγγ, Matrix.mul_one]
+    _ = (mat(z⁻¹) * mat(γ⁻¹)) * (E * (Zᴴ)⁻¹) := by
+        rw [← hN]
+        simp only [Matrix.mul_assoc]
+    _ = mat((s * γ * z)⁻¹) * (mat(s) * E) * (Zᴴ)⁻¹ := by
+        rw [← hinv]
+        simp only [Matrix.mul_assoc]
+    _ = mat((s * γ * z)⁻¹) * E * (frameGram T₁ (mat(s) * mat(γ)))ᴴ⁻¹ := by
+        rw [besselFrameMatrix_eq_submatrix, mul_frameColumns_of_mem_besselS hs, hF]
+        simp only [Matrix.mul_assoc]
 
-/-- A combination of frame columns of `A` has norm at most the combination of their norms. -/
-private theorem norm_toLp_mul_frame_mulVec_le (A : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
+/-- A combination of moved frame vectors of `y` has norm at most the combination of their
+norms. -/
+private theorem norm_toLp_mul_frame_mulVec_le (y : unitaryGroupOf (splitGram ϱ T₁))
     (w : Fin (ϱ + 1) → ℂ) :
-    ‖WithLp.toLp 2 ((A * E) *ᵥ w)‖ ≤
-      ∑ c, ‖w c‖ * ‖WithLp.toLp 2 (A.col (besselFrame c))‖ := by
-  have h : WithLp.toLp 2 ((A * E) *ᵥ w) =
-      ∑ c, w c • WithLp.toLp 2 (A.col (besselFrame c)) := by
+    ‖WithLp.toLp 2 ((mat(y⁻¹) * E) *ᵥ w)‖ ≤ ∑ c, ‖w c‖ * ‖besselFrameVector y c‖ := by
+  have h : WithLp.toLp 2 ((mat(y⁻¹) * E) *ᵥ w) = ∑ c, w c • besselFrameVector y c := by
     rw [mul_besselFrameMatrix]
     ext i
     simp [Matrix.mulVec, dotProduct, mul_comm]
@@ -211,14 +156,13 @@ private theorem norm_toLp_mul_frame_mulVec_le (A : Matrix (BesselIndex ϱ κ) (B
   rw [norm_smul]
 
 /-- **The dual columns of `z⁻¹` are bounded.** In the setting of `inv_mulVec_single_eStar_eq`, if
-the frame columns of `Y⁻¹` and `z⁻¹` have norm at most `M`, and `Z⁻¹` and `Z'⁻¹` have operator norm
-at most `R`, then the column of `z⁻¹` at `e*_m` has norm at most `(ϱ + 1) (R + R²) M`. -/
+the moved frame vectors of `Y` and `z` have norm at most `M`, and `Z⁻¹` and `Z'⁻¹` have operator
+norm at most `R`, then the column of `z⁻¹` at `e*_m` has norm at most `(ϱ + 1) (R + R²) M`. -/
 private theorem norm_col_inv_eStar_le (k : κ) {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) ℂ}
     (hZ : Z ∈ besselOpenCell ℂ ϱ) {s z : unitaryGroupOf (splitGram ϱ T₁)}
     (hs : s ∈ besselS ϱ T₁) {M R : ℝ}
-    (hY : ∀ a, ‖WithLp.toLp 2
-      (mat((s * besselGramSection k Z * z)⁻¹).col (besselFrame a))‖ ≤ M)
-    (hz : ∀ a, ‖WithLp.toLp 2 (mat(z⁻¹).col (besselFrame a))‖ ≤ M) (hZR : ‖Z⁻¹‖ ≤ R)
+    (hY : ∀ a, ‖besselFrameVector (s * besselGramSection k Z * z) a‖ ≤ M)
+    (hz : ∀ a, ‖besselFrameVector z a‖ ≤ M) (hZR : ‖Z⁻¹‖ ≤ R)
     (hZ'R : ‖(frameGram T₁ (mat(s) * mat(besselGramSection k Z)))⁻¹‖ ≤ R) (m : Fin ϱ) :
     ‖WithLp.toLp 2 (mat(z⁻¹).col (Sum.inr (Sum.inr m)))‖ ≤ (ϱ + 1) * (R + R ^ 2) * M := by
   have hR : 0 ≤ R := (norm_nonneg _).trans hZR
@@ -263,12 +207,14 @@ private theorem norm_col_inv_eStar_le (k : κ) {Z : Matrix (Fin (ϱ + 1)) (Fin (
         push_cast
         ring
 
-/-- **A norm bound from the columns of the inverse.** If the columns of `z⁻¹` at the frame vectors
-and at the dual vectors `e*_m` have norm at most `M ≥ 1`, then `‖z‖ + 1 ≤ (4 ϱ + 4) M`. -/
+/-- **A norm bound from the columns of the inverse.** If the moved frame vectors of
+`z` and the columns of `z⁻¹` at the dual vectors `e*_m` have norm at most `M ≥ 1`, then
+`‖z‖ + 1 ≤ (4 ϱ + 4) M`. -/
 theorem norm_add_one_le_of_norm_col_inv_le_of_frame {z : unitaryGroupOf (splitGram ϱ T₁)} {M : ℝ}
-    (hM : 1 ≤ M) (hframe : ∀ a, ‖WithLp.toLp 2 (mat(z⁻¹).col (besselFrame a))‖ ≤ M)
+    (hM : 1 ≤ M) (hframe : ∀ a, ‖besselFrameVector z a‖ ≤ M)
     (hdual : ∀ m : Fin ϱ, ‖WithLp.toLp 2 (mat(z⁻¹).col (Sum.inr (Sum.inr m)))‖ ≤ M) :
     ‖mat(z)‖ + 1 ≤ (4 * ϱ + 4) * M := by
+  simp only [besselFrameVector_eq_toLp_col] at hframe
   set g := gradedSplitEquiv κ ϱ
   let y := (splitGramGrading κ ϱ (1 : ℂ)).unitaryGroupEquiv z
   have hy (w : unitaryGroupOf (splitGram ϱ T₁)) :
@@ -286,9 +232,7 @@ theorem norm_add_one_le_of_norm_col_inv_le_of_frame {z : unitaryGroupOf (splitGr
       Matrix (κ ⊕ Fin (2 * ϱ + 1)) (κ ⊕ Fin (2 * ϱ + 1)) ℂ).col (.inr a))‖ ≤ M := by
     have hinv : ((y⁻¹ : GL (κ ⊕ Fin (2 * ϱ + 1)) ℂ) :
         Matrix (κ ⊕ Fin (2 * ϱ + 1)) (κ ⊕ Fin (2 * ϱ + 1)) ℂ) = mat(z⁻¹).submatrix g g := by
-      rw [← hy, map_inv]
-      -- What remains is the coercion of `z⁻¹` in two forms that agree by definition.
-      rfl
+      rw [← hy, map_inv, Subgroup.coe_inv]
     rw [hinv]
     -- A column of a submatrix is a composite, by definition of `Matrix.submatrix`.
     have he : (mat(z⁻¹).submatrix g g).col (.inr a) = mat(z⁻¹).col (g (.inr a)) ∘ g := rfl
@@ -306,7 +250,6 @@ theorem norm_add_one_le_of_norm_col_inv_le_of_frame {z : unitaryGroupOf (splitGr
   push_cast at h
   linarith
 
-
 /-- An element of right coset length at most `M` for the Bessel subgroup has a representative
 `s g`, `s` in the Bessel subgroup, of norm at most `M`. -/
 private theorem exists_mem_besselS_norm_mul_le {g : unitaryGroupOf (splitGram ϱ T₁)} {M : ℝ}
@@ -318,13 +261,13 @@ private theorem exists_mem_besselS_norm_mul_le {g : unitaryGroupOf (splitGram ϱ
   exact ⟨s, s.property, hs.le.trans (by linarith)⟩
 
 /-- **The size of `z` along the Gram section.** Let `8 (ϱ + 1) ≤ M`, `M ^ (9 (ϱ + 1)) ≤ R`,
-`M⁻¹ ≤ gramDisc 1 Z` and `‖Z⁻¹‖ ≤ R`. If the columns of `z⁻¹` at the frame vectors have norm at most
+`M⁻¹ ≤ gramDisc 1 Z` and `‖Z⁻¹‖ ≤ R`. If the moved frame vectors of `z` have norm at most
 `M` and the right coset length of `γ_Z z` for the Bessel subgroup is at most `M`, where
 `γ_Z = besselGramSection k Z`, then `‖z‖ ≤ R ^ 5`. -/
 theorem norm_le_of_rightCosetLength_besselGramSection_mul_le (k : κ)
     {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) ℂ} {z : unitaryGroupOf (splitGram ϱ T₁)} {M R : ℝ}
     (h_size : 8 * (ϱ + 1) ≤ M) (h_pow : M ^ (9 * (ϱ + 1)) ≤ R) (h_disc : M⁻¹ ≤ gramDisc 1 Z)
-    (hZ_inv : ‖Z⁻¹‖ ≤ R) (hz : ∀ a, ‖WithLp.toLp 2 (mat(z⁻¹).col (besselFrame a))‖ ≤ M)
+    (hZ_inv : ‖Z⁻¹‖ ≤ R) (hz : ∀ a, ‖besselFrameVector z a‖ ≤ M)
     (h_len : (besselS ϱ T₁).rightCosetLength (besselGramSection k Z * z) ≤ M) :
     ‖mat(z)‖ ≤ R ^ 5 := by
   have hϱ : (0 : ℝ) ≤ ϱ := Nat.cast_nonneg ϱ
@@ -339,15 +282,13 @@ theorem norm_le_of_rightCosetLength_besselGramSection_mul_le (k : κ)
   obtain ⟨s, hs, hYnorm⟩ := exists_mem_besselS_norm_mul_le h_len
   rw [← mul_assoc] at hYnorm
   set Y := s * γ * z
-  have hY (a : Fin (ϱ + 1)) : ‖WithLp.toLp 2 (mat(Y⁻¹).col (besselFrame a))‖ ≤ M := by
-    refine (norm_toLp_col_le _ _).trans ?_
+  have hY (a : Fin (ϱ + 1)) : ‖besselFrameVector Y a‖ ≤ M := by
+    rw [besselFrameVector_eq_toLp_col, Subgroup.coe_inv]
+    refine (norm_toLp_col_le_l2_opNorm _ _).trans ?_
     have h := norm_val_inv_of_mem_unitaryGroupOf splitGram_middleGram_one_mem_unitary Y.property
     exact h.le.trans hYnorm
-  have hYz : mat(Y) * mat(z⁻¹) = mat(s) * mat(γ) := by
-    -- `mat(·)` is multiplicative: the coercions to `GL` and to matrices are monoid maps.
-    rw [show mat(Y) * mat(z⁻¹) = mat(Y * z⁻¹) from rfl,
-      show Y * z⁻¹ = s * γ by simp only [Y, mul_inv_cancel_right]]
-    rfl
+  have hYz : mat(Y * z⁻¹) = mat(s) * mat(γ) := by
+    rw [mul_inv_cancel_right, Subgroup.coe_mul, Units.val_mul]
   have hZ'R : ‖(frameGram T₁ (mat(s) * mat(γ)))⁻¹‖ ≤ R := by
     have hentry (a b : Fin (ϱ + 1)) : ‖frameGram T₁ (mat(s) * mat(γ)) a b‖ ≤ M ^ 2 := by
       simpa only [hYz] using norm_frameGram_mul_inv_apply_le hY hz a b
@@ -363,7 +304,7 @@ theorem norm_le_of_rightCosetLength_besselGramSection_mul_le (k : κ)
           gcongr
           linarith [h8R]
       _ ≤ R ^ 4 := by nlinarith
-  have hframe (a : Fin (ϱ + 1)) : ‖WithLp.toLp 2 (mat(z⁻¹).col (besselFrame a))‖ ≤ R ^ 4 :=
+  have hframe (a : Fin (ϱ + 1)) : ‖besselFrameVector z a‖ ≤ R ^ 4 :=
     (hz a).trans (hMR.trans (le_self_pow₀ hR (by norm_num)))
   have h := norm_add_one_le_of_norm_col_inv_le_of_frame (one_le_pow₀ hR) hframe hdual
   have h4 : (4 * ϱ + 4) * R ^ 4 ≤ R * R ^ 4 := by

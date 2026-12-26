@@ -21,6 +21,9 @@ ensures that the combined frame has nonsingular Gram matrix, so Witt extension a
 map that fixes the first frame and carries one translated frame to the other
 (`TauCeti.frameGram_eq_iff_exists_mul_mul_of_mem_besselOpenCell`).
 
+Inversion of the isometry replaces the frame Gram matrix by its conjugate transpose, so it
+preserves the discriminant that defines the open cell (`TauCeti.gramDisc_frameGram_inv`).
+
 The fiber description is that of `New.RealPlace.exists_eq_mul_gramSection_mul` in
 `grh/src/New/Spanning/Bessel/GramSection.lean` of lsernau/grh-lean at `72fead1`.
 -/
@@ -64,6 +67,12 @@ private theorem frameColumns_gram_pair_det_ne_zero (g : G)
     frameColumns_gram, one_mul, one_mul]
   exact mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
     (TauCeti.Matrix.det_mul_star_sub_ne_zero_of_mem_besselOpenCell hg)
+
+/-- Inversion preserves the discriminant of the frame Gram matrix. -/
+theorem gramDisc_frameGram_inv (N : ℝ) (g : G) :
+    gramDisc N (frameGram T ((g⁻¹).val : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ)) =
+      gramDisc N (frameGram T (g.val : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ)) := by
+  rw [frameGram_inv (isHermitian_middleGram (star_one ℂ)), gramDisc_conjTranspose]
 
 /-- On the Bessel open cell, the Gram fiber of `g` is exactly the double coset of `g` by the
 pointwise frame stabilizer. -/

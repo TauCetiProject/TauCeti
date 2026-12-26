@@ -5,22 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 
 /-!
-# The frame block of an element of the unipotent Bessel group
+# The frame block of an element of the Bessel subgroup
 
-Let `J` be the split form of `T` and `E = (e_0, …, e_{ϱ-1}, z)` the Bessel frame. The unipotent
-Bessel group `U` (`TauCeti.besselU`) preserves the span of the frame: `u E = E B(u)`, where `B(u)`
-is the block of `u` on the frame. The frame Gram matrices `Z(g) = Eᴴ J g E` (`Matrix.frameGram`)
-of `g` and of `u g` are therefore related by `B(u)ᴴ Z(u g) = Z(g)`. For `u` fixing the frame,
-`B(u) = 1` and this is `TauCeti.frameGram_mul_of_mem_frameFixingSubgroup`.
+Let `J` be the split form of `T` and `E = (e_0, …, e_{ϱ-1}, z)` the Bessel frame. The Bessel
+subgroup `S` (`TauCeti.besselS`), which contains the unipotent Bessel group `U`
+(`TauCeti.besselU`), preserves the span of the frame: `s E = E B(s)`, where `B(s)` is the block of
+`s` on the frame. The frame Gram matrices `Z(γ) = Eᴴ J γ E` (`Matrix.frameGram`) of a matrix `γ`
+and of `s γ` are therefore related by `B(s)ᴴ Z(s γ) = Z(γ)`. For `s` fixing the frame, `B(s) = 1`
+and this is `TauCeti.frameGram_mul_of_mem_frameFixingSubgroup_left`.
 
 ## Main results
 
-* `TauCeti.mul_frameColumns_of_mem_besselU`: `u E = E B(u)` for `u ∈ U`.
-* `TauCeti.conjTranspose_submatrix_mul_frameGram_mul`: `B(u)ᴴ Z(u g) = Z(g)` for `u ∈ U`.
+* `TauCeti.mul_frameColumns_of_mem_besselS`: `s E = E B(s)` for `s ∈ S`.
+* `TauCeti.conjTranspose_submatrix_mul_frameGram_mul`: `B(s)ᴴ Z(s γ) = Z(γ)` for `s ∈ S`.
 -/
 
 public section
@@ -39,31 +39,29 @@ variable {R : Type*} [CommRing R] [StarRing R] {T : Matrix (κ ⊕ Unit) (κ ⊕
 local notation "E" => Matrix.submatrix (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
   (Equiv.refl _) (besselFrame (ϱ := ϱ) (κ := κ))
 
-/-- An element `u` of the unipotent Bessel group maps the frame `E` into its span: `u E = E B`, for
-`B` the block of `u` on the frame. -/
-theorem mul_frameColumns_of_mem_besselU {u : unitaryGroupOf (splitGram ϱ T)}
-    (hu : u ∈ besselU ϱ T) :
-    mat(u) * E = E * mat(u).submatrix besselFrame besselFrame := by
-  have h := submatrix_mul_of_apply_eq_one_apply (1 : Matrix (BesselIndex ϱ κ) _ R) mat(u) id
-    besselFrame_injective fun k b hk ↦
-      apply_besselFrame_of_mem_partialUnitriangularSubgroup_of_forall
-        (besselU_le_partialUnitriangularSubgroup (ϱ + 2) hu) (by have := b.isLt; omega) hk
+/-- An element `s` of the Bessel subgroup maps the frame `E` into its span: `s E = E B`, for `B` the
+block of `s` on the frame. -/
+theorem mul_frameColumns_of_mem_besselS {s : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ besselS ϱ T) :
+    mat(s) * E = E * mat(s).submatrix besselFrame besselFrame := by
+  have h := submatrix_mul_of_apply_eq_one_apply (1 : Matrix (BesselIndex ϱ κ) _ R) mat(s) id
+    besselFrame_injective fun _ b hk ↦
+      apply_besselFrame_of_mem_partialUnitriangularSubgroup_of_forall hs b.isLt hk
   rw [Matrix.one_mul] at h
   rwa [Matrix.mul_submatrix_one]
 
-/-- For `u` in the unipotent Bessel group with frame block `B`, the frame Gram matrices of `g` and
-`u g` satisfy `Bᴴ Z(u g) = Z(g)`. -/
-theorem conjTranspose_submatrix_mul_frameGram_mul {u : unitaryGroupOf (splitGram ϱ T)}
-    (hu : u ∈ besselU ϱ T) (g : unitaryGroupOf (splitGram ϱ T)) :
-    (mat(u).submatrix besselFrame besselFrame)ᴴ * frameGram T mat(u * g) = frameGram T mat(g) := by
+/-- For `s` in the Bessel subgroup with frame block `B`, the frame Gram matrices of a matrix `γ`
+and of `s γ` satisfy `Bᴴ Z(s γ) = Z(γ)`. -/
+theorem conjTranspose_submatrix_mul_frameGram_mul {s : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ besselS ϱ T) (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) :
+    (mat(s).submatrix besselFrame besselFrame)ᴴ * frameGram T (mat(s) * γ) = frameGram T γ := by
   rw [← frameColumns_gram, ← frameColumns_gram]
   calc
-    _ = (E * mat(u).submatrix besselFrame besselFrame)ᴴ * splitGram ϱ T * (mat(u * g) * E) := by
+    _ = (E * mat(s).submatrix besselFrame besselFrame)ᴴ * splitGram ϱ T * (mat(s) * γ * E) := by
       simp only [conjTranspose_mul, Matrix.mul_assoc]
-    _ = Eᴴ * (star mat(u) * splitGram ϱ T * mat(u)) * (mat(g) * E) := by
-      rw [← mul_frameColumns_of_mem_besselU hu]
-      simp only [conjTranspose_mul, star_eq_conjTranspose, Subgroup.coe_mul, Units.val_mul,
-        Matrix.mul_assoc]
-    _ = _ := by rw [mem_unitaryGroupOf_iff.1 u.property]
+    _ = Eᴴ * (star mat(s) * splitGram ϱ T * mat(s)) * (γ * E) := by
+      rw [← mul_frameColumns_of_mem_besselS hs]
+      simp only [conjTranspose_mul, star_eq_conjTranspose, Matrix.mul_assoc]
+    _ = _ := by rw [mem_unitaryGroupOf_iff.1 s.property]
 
 end TauCeti

@@ -32,6 +32,7 @@ frame-fixing subgroup.
 ## Main statements
 
 * `TauCeti.besselFrameVector_eq_toLp_frameOrbitPoint`: it is `frameOrbitPoint b y`.
+* `TauCeti.besselFrameVector_eq_toLp_col`: it is the column of `y⁻¹` at `f_b`.
 * `TauCeti.linearIndependent_besselFrameVector`, `TauCeti.continuous_besselFrameVector`.
 * `TauCeti.besselFrameVector_mul_of_mem_frameFixingSubgroup`: invariance under the isometries
   that fix the frame.
@@ -78,6 +79,13 @@ theorem besselFrameVector_eq_toLp_frameOrbitPoint (y : G) (b : Fin (ϱ + 1)) :
     besselFrameVector y b = WithLp.toLp 2 (frameOrbitPoint b y) := by
   rw [besselFrameVector, GeneralLinearGroup.invCol_eq_toLp_col, frameOrbitPoint_def,
     mulVec_single_one, Subgroup.coe_inv]
+
+/-- The moved frame vector `y⁻¹ f_b` is the column of `y⁻¹` at `f_b` in Euclidean space. -/
+theorem besselFrameVector_eq_toLp_col (y : G) (b : Fin (ϱ + 1)) :
+    besselFrameVector y b =
+      WithLp.toLp 2 ((((y⁻¹ : G) : GL (BesselIndex ϱ κ) 𝕜) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝕜).col (besselFrame b)) := by
+  rw [besselFrameVector, GeneralLinearGroup.invCol_eq_toLp_col, Subgroup.coe_inv]
 
 /-- The moved frame vectors are linearly independent: they are distinct columns of an invertible
 matrix. -/
