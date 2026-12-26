@@ -35,9 +35,10 @@ finite length over `R` that it exchanges. Besides the two dualities above, it gi
 between finitely generated modules over an Artin algebra
 (`TauCeti.IsInjectiveEnvelope.fgModuleCatMatlisDuality`).
 
-The consequences of the duality are recorded for bundled modules of finite length over `R`:
-dualizing is bijective on morphisms, reflects isomorphisms, reverses endomorphism rings, and
-preserves and reflects indecomposability.
+The consequences of the duality are recorded for bundled modules. Dualizing is bijective on
+morphisms into a module of finite length over `R`, and reflects isomorphisms when one of the two
+modules has finite length over `R`; for a module of finite length over `R`, it reverses the
+endomorphism ring and preserves and reflects indecomposability.
 
 ## Main definitions
 
@@ -55,7 +56,7 @@ preserves and reflects indecomposability.
 * `ModuleCat.bijective_matlisDualMap` and `ModuleCat.bijective_matlisDualOpMap`: dualizing is
   bijective on morphisms into a module of finite length over `R`.
 * `ModuleCat.nonempty_iso_matlisDualObj_iff` and `ModuleCat.nonempty_iso_matlisDualOpObj_iff`:
-  dualizing reflects isomorphisms.
+  dualizing reflects isomorphisms, when one of the two modules has finite length over `R`.
 * `ModuleCat.indecomposable_matlisDualObj_iff` and `ModuleCat.indecomposable_matlisDualOpObj_iff`:
   dualizing preserves and reflects indecomposability.
 
@@ -292,10 +293,12 @@ section Consequences
 
 /-! ### Consequences of the duality
 
-Each statement below is about modules of finite length over `R`, as objects of `ModuleCat`, and
-is read off from `ModuleCat.matlisDuality`: an anti-equivalence is fully faithful, so it is
-bijective on morphisms, reflects isomorphisms, and identifies endomorphism rings up to reversal of
-multiplication, which in turn transfers indecomposability. -/
+The statements below are about objects of `ModuleCat`. Bijectivity on morphisms needs only the
+target to have finite length over `R`, reflection of isomorphisms needs only one of the two modules
+to, and the statements on endomorphism rings and indecomposability are for a module of finite
+length over `R`. An anti-equivalence such as `ModuleCat.matlisDuality` is fully faithful, so
+dualizing is bijective on morphisms, reflects isomorphisms, and identifies endomorphism rings up to
+reversal of multiplication, which in turn transfers indecomposability. -/
 
 variable {M M' : ModuleCat.{max v w} A}
 
