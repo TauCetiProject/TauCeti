@@ -174,6 +174,15 @@ private noncomputable def fixedPointsAddEquiv (U : OpenNormalSubgroup Gal(L/K)) 
   right_inv _ := Subtype.ext ((ForcedDiscrete.addEquiv L).symm_apply_apply _)
   map_add' _ _ := Subtype.ext (map_add (ForcedDiscrete.addEquiv L).symm _ _)
 
+omit [IsGalois K L] in
+/-- An invariant of the discrete module `L`, viewed in the fixed field, has the same underlying
+element of `L`. -/
+private theorem coe_fixedPointsAddEquiv_apply (U : OpenNormalSubgroup Gal(L/K))
+    (m : FixedPoints.addSubgroup U.toSubgroup (ForcedDiscrete L)) :
+    ((fixedPointsAddEquiv U m : IntermediateField.fixedField U.toSubgroup) : L) =
+      (ForcedDiscrete.addEquiv L).symm m :=
+  rfl
+
 /-- The identification of the `U`-invariants with the fixed field intertwines the actions of
 `Gal(L/K) ⧸ U` and of `Gal(L^U/K)`. -/
 private theorem fixedPointsAddEquiv_smul (U : OpenNormalSubgroup Gal(L/K))
@@ -184,10 +193,11 @@ private theorem fixedPointsAddEquiv_smul (U : OpenNormalSubgroup Gal(L/K))
   | H σ =>
     refine Subtype.ext ?_
     rw [AlgEquiv.smul_def, InfiniteGalois.coe_quotientOpenNormalSubgroupEquiv_apply,
+      coe_fixedPointsAddEquiv_apply, coe_fixedPointsAddEquiv_apply,
       coe_quotient_smul_fixedPoints_addSubgroup]
     have h := map_smul (ForcedDiscrete.addEquivSymmHom (G := Gal(L/K)) L) σ (m : ForcedDiscrete L)
-    simp only [ForcedDiscrete.addEquivSymmHom_apply, AlgEquiv.smul_def] at h
-    exact h.symm
+    rwa [ForcedDiscrete.addEquivSymmHom_apply, ForcedDiscrete.addEquivSymmHom_apply,
+      AlgEquiv.smul_def] at h
 
 /-- **The additive Hilbert 90 at a finite layer of a Galois extension.** For an open normal
 subgroup `U` of `Gal(L/K)`, every `1`-cocycle of the finite group `Gal(L/K) ⧸ U` with values in the
