@@ -208,40 +208,33 @@ theorem contMDiff_hamiltonianVectorField_comp [FiniteDimensional ℝ E] {g : B �
   hσ.contMDiff_hamiltonianVectorField (by simp)
     (by rw [one_add_one_eq_two]; exact hg.comp (h.contMDiff.of_le (by simp)))
 
-/-- Along a solution of the Hamiltonian field of an arbitrary pullback, the projection
-is constant on any preconnected set of times. -/
-theorem apply_eq_of_isMIntegralCurveOn_hamiltonianVectorField_comp {g : B → ℝ}
-    {γ : ℝ → M} {s : Set ℝ} (hγ : IsMIntegralCurveOn γ (σ.hamiltonianVectorField (g ∘ π)) s)
-    (hs : IsPreconnected s) {t₀ t : ℝ} (ht₀ : t₀ ∈ s) (ht : t ∈ s) : π (γ t) = π (γ t₀) :=
-  hγ.apply_eq_of_isSubmersionAt hs
-    (fun _ _ ↦ (h.isSubmersion.isSubmersionAt _).of_le (by simp))
-    (fun _ _ ↦ LinearMap.mem_ker.mp (h.hamiltonianVectorField_comp_mem_ker_mfderiv g _)) ht₀ ht
-
 /-- A solution through `x` stays in its connected component of the fibre on any preconnected
 set of times. -/
 theorem mem_connectedComponentIn_of_isMIntegralCurveOn_hamiltonianVectorField_comp {g : B → ℝ}
     {γ : ℝ → M} {s : Set ℝ} (hγ : IsMIntegralCurveOn γ (σ.hamiltonianVectorField (g ∘ π)) s)
     (hs : IsPreconnected s) {t₀ t : ℝ} (ht₀ : t₀ ∈ s) {x : M} (hx : γ t₀ = x) (ht : t ∈ s) :
-    γ t ∈ connectedComponentIn (π ⁻¹' {π x}) x := by
-  refine (hs.image γ hγ.continuousOn).subset_connectedComponentIn ⟨t₀, ht₀, hx⟩ ?_ ⟨t, ht, rfl⟩
-  rintro _ ⟨u, hu, rfl⟩
-  exact (h.apply_eq_of_isMIntegralCurveOn_hamiltonianVectorField_comp hγ hs ht₀ hu).trans
-    (congrArg π hx)
+    γ t ∈ connectedComponentIn (π ⁻¹' {π x}) x :=
+  hγ.mem_connectedComponentIn_of_isSubmersionAt hs
+    (fun _ _ ↦ (h.isSubmersion.isSubmersionAt _).of_le (by simp))
+    (fun _ _ ↦ LinearMap.mem_ker.mp (h.hamiltonianVectorField_comp_mem_ker_mfderiv g _)) ht₀ hx ht
+
+/-- Along a solution of the Hamiltonian field of an arbitrary pullback, the projection
+is constant on any preconnected set of times. -/
+theorem apply_eq_of_isMIntegralCurveOn_hamiltonianVectorField_comp {g : B → ℝ}
+    {γ : ℝ → M} {s : Set ℝ} (hγ : IsMIntegralCurveOn γ (σ.hamiltonianVectorField (g ∘ π)) s)
+    (hs : IsPreconnected s) {t₀ t : ℝ} (ht₀ : t₀ ∈ s) (ht : t ∈ s) : π (γ t) = π (γ t₀) :=
+  connectedComponentIn_subset _ _
+    (h.mem_connectedComponentIn_of_isMIntegralCurveOn_hamiltonianVectorField_comp hγ hs ht₀ rfl ht)
 
 /-- The maximal curve for the Hamiltonian of any pullback stays in the initial connected
 component of its fibre at every time. Outside the maximal interval its value is `x`. -/
 theorem maximalIntegralCurve_hamiltonianVectorField_comp_mem_connectedComponentIn
     (g : B → ℝ) (x : M) (t : ℝ) :
     maximalIntegralCurve (σ.hamiltonianVectorField (g ∘ π)) x t ∈
-      connectedComponentIn (π ⁻¹' {π x}) x := by
-  by_cases ht : t ∈ maximalIntegralCurveInterval (σ.hamiltonianVectorField (g ∘ π)) x
-  · obtain ⟨γ, a, b, hγ, hx, h0, ht', he⟩ :=
-      exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
-    rw [he]
-    exact h.mem_connectedComponentIn_of_isMIntegralCurveOn_hamiltonianVectorField_comp hγ
-      isPreconnected_Ioo h0 hx ht'
-  · rw [maximalIntegralCurve_eq_of_not_mem ht]
-    exact mem_connectedComponentIn rfl
+      connectedComponentIn (π ⁻¹' {π x}) x :=
+  maximalIntegralCurve_mem_connectedComponentIn_of_isSubmersionAt
+    (fun y ↦ (h.isSubmersion.isSubmersionAt y).of_le (by simp))
+    (fun y ↦ LinearMap.mem_ker.mp (h.hamiltonianVectorField_comp_mem_ker_mfderiv g y)) x t
 
 /-- **Vertical Hamiltonian flows stay in their fibre.** For any base function `g` and time `t`,
 the value selected by `maximalIntegralCurve` projects to `π x`. Outside the maximal interval
@@ -258,14 +251,11 @@ theorem isCompleteVectorField_hamiltonianVectorField_comp [FiniteDimensional ℝ
     [BoundarylessManifold I M] {g : B → ℝ} (hπ : ∀ x, σ.hamiltonianVectorField (g ∘ π) x ≠ 0 →
       IsCompact (connectedComponentIn (π ⁻¹' {π x}) x))
     (hg : ContMDiff I 𝓘(ℝ) 2 (g ∘ π)) :
-    IsCompleteVectorField (σ.hamiltonianVectorField (g ∘ π)) := by
-  rw [isCompleteVectorField_iff_maximalIntegralCurveInterval]
-  intro x
-  by_cases hx : σ.hamiltonianVectorField (g ∘ π) x = 0
-  · exact (isMIntegralCurve_const hx).maximalIntegralCurveInterval_eq_univ rfl
-  exact maximalIntegralCurveInterval_eq_univ_of_isCompact_of_mapsTo
-    (hσ.contMDiff_hamiltonianVectorField (by simp) (by rwa [one_add_one_eq_two])) (hπ x hx)
-    fun t _ ↦ h.maximalIntegralCurve_hamiltonianVectorField_comp_mem_connectedComponentIn g x t
+    IsCompleteVectorField (σ.hamiltonianVectorField (g ∘ π)) :=
+  isCompleteVectorField_of_isCompact_connectedComponentIn_of_isSubmersionAt
+    (hσ.contMDiff_hamiltonianVectorField (by simp) (by rwa [one_add_one_eq_two]))
+    (fun y ↦ (h.isSubmersion.isSubmersionAt y).of_le (by simp))
+    (fun y ↦ LinearMap.mem_ker.mp (h.hamiltonianVectorField_comp_mem_ker_mfderiv g y)) hπ
 
 /-- If the source model is boundaryless and the base differential vanishes at `π x`, the
 pullback flow fixes `x` at every time. This includes the case where `g` is not differentiable
