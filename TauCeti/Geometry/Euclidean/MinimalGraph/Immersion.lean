@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Minimal
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.InnerProductSpace.ProdL2
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
@@ -67,11 +68,6 @@ local notation "P" => WithLp 2 (E × ℝ)
 local notation "I" => 𝓘(ℝ, E)
 local notation "J" => 𝓘(ℝ, P)
 
-private theorem differentiableAt_coe {F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Opens E} {f : E → F}
-    (hf : ContDiffOn ℝ (n + 1) f Ω) (x : Ω) : DifferentiableAt ℝ f x :=
-  (hf.differentiableOn (by simp)).differentiableAt (Ω.isOpen.mem_nhds x.property)
-
 variable [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- A normal vector to the graph of a map between inner product spaces is determined by its
@@ -99,7 +95,7 @@ def graphMetric (hu : ContDiffOn ℝ (n + 1) u Ω) :
     ((fun y ↦ WithLp.toLp 2 (y, u y)) ∘ Subtype.val) hu.graph.contMDiff_comp_subtypeVal
     fun x ↦ by
       rw [injective_mfderiv_comp_subtype_val_iff, mfderiv_eq_fderiv,
-        (differentiableAt_coe hu x).fderiv_graph]
+        (hu.differentiableAt_of_isOpen (by simp) Ω.isOpen x.property).fderiv_graph]
       exact (NormedSpace.fromTangentSpace (WithLp.toLp 2 ((x : E), u x))).symm.injective.comp
         ((ContinuousLinearMap.injective_graphL _).comp
           (NormedSpace.fromTangentSpace (x : E)).injective)
@@ -120,14 +116,15 @@ theorem graphMetric_inner (hu : ContDiffOn ℝ (n + 1) u Ω) (x : Ω) (v w : Tan
       ⟪mvfderiv I (Subtype.val : Ω → E) x v, mvfderiv I (Subtype.val : Ω → E) x w⟫_ℝ +
         fderiv ℝ u x (mvfderiv I (Subtype.val : Ω → E) x v) *
           fderiv ℝ u x (mvfderiv I (Subtype.val : Ω → E) x w) := by
-  have hd := differentiableAt_coe hu x
+  have hd := hu.differentiableAt_of_isOpen (by simp) Ω.isOpen x.property
   have hval : MDiffAt (Subtype.val : Ω → E) x := contMDiff_subtypeVal.mdifferentiableAt one_ne_zero
   have hgraph (v : TangentSpace I x) :
       mvfderiv I (fun y : Ω ↦ WithLp.toLp 2 ((y : E), u y)) x v =
         WithLp.toLp 2 (mvfderiv I (Subtype.val : Ω → E) x v,
           fderiv ℝ u x (mvfderiv I (Subtype.val : Ω → E) x v)) := by
     rw [← ContinuousLinearMap.graphL_apply, ← hd.fderiv_graph]
-    exact mvfderiv_comp_apply_of_differentiableAt (differentiableAt_coe hu.graph x) hval v
+    exact mvfderiv_comp_apply_of_differentiableAt
+      (hu.graph.differentiableAt_of_isOpen (by simp) Ω.isOpen x.property) hval v
   rw [graphMetric_inner_eq_inner_mfderiv, inner_mfderiv_eq_inner_mvfderiv, hgraph, hgraph,
     WithLp.prod_inner_apply, Real.inner_apply]
 
@@ -159,14 +156,14 @@ theorem mvfderiv_inclusion_apply (hu : ContDiffOn ℝ (n + 1) u Ω) (x : GraphHy
       WithLp.toLp 2 (mvfderiv I (fun y : GraphHypersurface hu ↦ (y.ofWithMetric : E)) x v,
         fderiv ℝ u x.ofWithMetric
           (mvfderiv I (fun y : GraphHypersurface hu ↦ (y.ofWithMetric : E)) x v)) := by
-  have hd := differentiableAt_coe hu x.ofWithMetric
+  have hd := hu.differentiableAt_of_isOpen (by simp) Ω.isOpen x.ofWithMetric.property
   have hval : MDifferentiableAt I I (fun y : GraphHypersurface hu ↦ (y.ofWithMetric : E)) x :=
     (contMDiff_subtypeVal.comp WithMetric.contMDiff_ofWithMetric).mdifferentiableAt one_ne_zero
   rw [← ContinuousLinearMap.graphL_apply, ← hd.fderiv_graph]
   -- `inclusion hu` is by definition the graph map applied to the horizontal coordinate.
   exact mvfderiv_comp_apply_of_differentiableAt (φ := fun y ↦ WithLp.toLp 2 (y, u y))
     (g := fun y : GraphHypersurface hu ↦ (y.ofWithMetric : E))
-    (differentiableAt_coe hu.graph _) hval v
+    (hu.graph.differentiableAt_of_isOpen (by simp) Ω.isOpen x.ofWithMetric.property) hval v
 
 /-- The inclusion of the graph of a `C^(n+1)` function is `C^(n+1)`. -/
 theorem contMDiff_inclusion (hu : ContDiffOn ℝ (n + 1) u Ω) :
@@ -246,7 +243,7 @@ theorem isMinimalImmersion_inclusion_iff (hn : 1 ≤ n) (hu : ContDiffOn ℝ (n 
       (inclusion hu) x
     rcases eq_or_ne (Module.finrank ℝ E) 0 with h0 | h0
     · exact immersionMeanCurvatureVector_eq_zero_of_finrank_eq_zero h0
-    have hd := differentiableAt_coe hu x.ofWithMetric
+    have hd := hu.differentiableAt_of_isOpen (by simp) Ω.isOpen x.ofWithMetric.property
     have horth (e : E) : ⟪fderiv ℝ (fun y ↦ WithLp.toLp 2 (y, u y)) x.ofWithMetric e,
         NormedSpace.fromTangentSpace (inclusion hu x) T⟫_ℝ = 0 := by
       obtain ⟨v, rfl⟩ := surjective_mvfderiv_coe_ofWithMetric hu x e
