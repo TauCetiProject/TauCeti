@@ -194,14 +194,17 @@ private noncomputable def restrictionPointsMap :
   naturality A B g := by
     let := Algebra.compHom A (algebraMap ℚ ℝ)
     let := Algebra.compHom B (algebraMap ℚ ℝ)
-    apply GrpCat.ext
-    intro (x : HopfAlgebra.points (R := ℝ) (H := DeligneTorus.S) A)
-    exact Φ.restrictionPoints_mapValue g.hom x
+    -- a composite of morphisms in `GrpCat` and `GrpCat.ofHom` are evaluated by definition
+    refine GrpCat.ext fun (x : HopfAlgebra.points (R := ℝ) (H := DeligneTorus.S) A) ↦ ?_
+    exact (congrArg (Φ.restrictionPoints B) (HopfAlgebra.pointsFunctor_map_eq_mapValue g x)).trans
+      ((Φ.restrictionPoints_mapValue g.hom x).trans
+        (HopfAlgebra.pointsFunctor_map_eq_mapValue g _).symm)
 
 private theorem restrictionPointsMap_app_apply (A : CommAlgCat ℝ) [Algebra ℚ A]
     (f : WithConv (DeligneTorus.S →ₐ[ℝ] A)) :
     Φ.restrictionPointsMap.app A f = Φ.restrictionPoints A f := by
   obtain rfl : ‹Algebra ℚ A› = Algebra.compHom A (algebraMap ℚ ℝ) := Subsingleton.elim _ _
+  -- the component is `GrpCat.ofHom` of `restrictionPoints`, which is evaluated by definition
   rfl
 
 /-- **The Deligne homomorphism `h_Φ : S → (Res_{E/ℚ} 𝔾ₘ)_ℝ` of a CM type `Φ` on `E`**, as a map of
