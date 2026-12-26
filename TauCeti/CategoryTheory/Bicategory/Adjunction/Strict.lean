@@ -14,6 +14,9 @@ public import Mathlib.CategoryTheory.Bicategory.Strict.Basic
 In a strict bicategory, the unitors are equality isomorphisms, so the left and right
 zigzag composites of any specified adjunction equal equality morphisms (`eqToHom`) and
 are heterogeneously equal to the identity `2`-cells on the left and right adjoints.
+Conversely, a pair of strictly inverse `1`-morphisms (`f ≫ g = 𝟙 a` and `g ≫ f = 𝟙 b`)
+determines an adjoint equivalence `CategoryTheory.Bicategory.Equivalence.ofCompEqId` with
+equality isomorphisms as unit and counit.
 -/
 
 public section
@@ -62,3 +65,43 @@ theorem rightZigzag_heq_id :
     (congr_arg_heq (fun x : b ⟶ a ↦ 𝟙 x) hg)
 
 end CategoryTheory.Bicategory.Adjunction
+
+namespace CategoryTheory.Bicategory.Equivalence
+
+open Bicategory
+
+variable {B : Type u} [Bicategory.{w, v} B] [Bicategory.Strict B] {a b : B}
+
+/-- In a strict bicategory, a pair of strictly inverse `1`-morphisms determines an adjoint
+equivalence whose unit and counit are equality isomorphisms. -/
+-- Exposed so `hom` and `inv` reduce definitionally in adjunction types.
+@[expose]
+def ofCompEqId (f : a ⟶ b) (g : b ⟶ a) (hfg : f ≫ g = 𝟙 a) (hgf : g ≫ f = 𝟙 b) :
+    Bicategory.Equivalence a b where
+  hom := f
+  inv := g
+  unit := eqToIso hfg.symm
+  counit := eqToIso hgf
+  left_triangle := by
+    ext
+    simp [Bicategory.leftZigzag, bicategoricalComp, Bicategory.Strict.leftUnitor_eqToIso,
+      Bicategory.Strict.rightUnitor_eqToIso, Bicategory.Strict.associator_eqToIso,
+      Bicategory.whiskerLeft_eqToHom, Bicategory.eqToHom_whiskerRight]
+
+@[simp]
+theorem ofCompEqId_hom (f : a ⟶ b) (g : b ⟶ a) (hfg : f ≫ g = 𝟙 a) (hgf : g ≫ f = 𝟙 b) :
+    (ofCompEqId f g hfg hgf).hom = f := (rfl)
+
+@[simp]
+theorem ofCompEqId_inv (f : a ⟶ b) (g : b ⟶ a) (hfg : f ≫ g = 𝟙 a) (hgf : g ≫ f = 𝟙 b) :
+    (ofCompEqId f g hfg hgf).inv = g := (rfl)
+
+@[simp]
+theorem ofCompEqId_unit (f : a ⟶ b) (g : b ⟶ a) (hfg : f ≫ g = 𝟙 a) (hgf : g ≫ f = 𝟙 b) :
+    (ofCompEqId f g hfg hgf).unit = eqToIso hfg.symm := (rfl)
+
+@[simp]
+theorem ofCompEqId_counit (f : a ⟶ b) (g : b ⟶ a) (hfg : f ≫ g = 𝟙 a) (hgf : g ≫ f = 𝟙 b) :
+    (ofCompEqId f g hfg hgf).counit = eqToIso hgf := (rfl)
+
+end CategoryTheory.Bicategory.Equivalence

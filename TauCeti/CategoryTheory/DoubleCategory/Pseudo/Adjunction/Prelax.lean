@@ -32,6 +32,8 @@ agree with the tight unit (resp. counit) over `src` and `tgt`.
 * `TauCeti.PrelaxAdjunction.ofLooseArrowLeft` and `TauCeti.PrelaxAdjunction.ofLooseArrowRight`:
   constructors from tight and loose-arrow adjunctions strictly commuting with `src` and `tgt`
   whose units (resp. counits) agree with the tight unit (resp. counit) over `src` and `tgt`.
+* `TauCeti.PrelaxAdjunction.ofCompEqId`: the canonical prelax adjunction induced by strictly
+  inverse prelax double functors, with equality natural transformations as unit and counit.
 * `TauCeti.PrelaxAdjunction.adjPair` and `TauCeti.PrelaxAdjunction.adjTriple`: induced adjunctions
   on composable pairs and composable triples of loose arrows.
 
@@ -691,6 +693,167 @@ theorem isIso_adjPair_counit [IsIso adj.adj₁.counit] : IsIso adj.adjPair.couni
   exact PrelaxTightTrans.isIso_toComposablePairNatTrans adj.counit
 
 end IsIso
+
+section OfCompEqId
+
+private theorem eqToHom_toNatTrans {K₁ K₂ : PrelaxDoubleFunctor D E} (h : K₁ = K₂) :
+    (eqToHom h).toNatTrans = eqToHom (congrArg PrelaxDoubleFunctor.toFunctor h) := by
+  subst h
+  simp
+
+private theorem eqToHom_toLooseArrowNatTrans {K₁ K₂ : PrelaxDoubleFunctor D E} (h : K₁ = K₂) :
+    (eqToHom h).toLooseArrowNatTrans = eqToHom (congrArg PrelaxDoubleFunctor.mapLooseArrow h) := by
+  subst h
+  simp
+
+private theorem eqToHom_toComposablePairNatTrans {K₁ K₂ : PrelaxDoubleFunctor D E} (h : K₁ = K₂) :
+    (eqToHom h).toComposablePairNatTrans =
+      eqToHom (congrArg PrelaxDoubleFunctor.mapComposablePair h) := by
+  subst h
+  simp
+
+private theorem eqToHom_adj_left_triangle {A B : Type*} [Category A] [Category B]
+    {L : A ⥤ B} {R : B ⥤ A} (hLR : L ⋙ R = 𝟭 A) (hRL : R ⋙ L = 𝟭 B) (a : A) :
+    L.map ((eqToHom hLR.symm).app a) ≫ (eqToHom hRL).app (L.obj a) = 𝟙 (L.obj a) := by
+  simp only [eqToHom_app, eqToHom_map, eqToHom_trans, eqToHom_refl, Functor.id_obj]
+
+private theorem eqToHom_adj_right_triangle {A B : Type*} [Category A] [Category B]
+    {L : A ⥤ B} {R : B ⥤ A} (hLR : L ⋙ R = 𝟭 A) (hRL : R ⋙ L = 𝟭 B) (b : B) :
+    (eqToHom hLR.symm).app (R.obj b) ≫ R.map ((eqToHom hRL).app b) = 𝟙 (R.obj b) := by
+  simp only [eqToHom_app, eqToHom_map, eqToHom_trans, eqToHom_refl, Functor.id_obj]
+
+private theorem eqToHom_app_left {K₁ K₂ : PrelaxDoubleFunctor D D} (h : K₁ = K₂)
+    (X : LooseArrow D) :
+    ((eqToHom (congrArg PrelaxDoubleFunctor.mapLooseArrow h)).app X).left =
+      (eqToHom (congrArg PrelaxDoubleFunctor.toFunctor h)).app X.src := by
+  subst h
+  simp only [eqToHom_refl, NatTrans.id_app, LooseArrow.id_left]
+  -- `(K₁.mapLooseArrow.obj X).src = K₁.obj X.src` holds definitionally.
+  rfl
+
+private theorem eqToHom_app_right {K₁ K₂ : PrelaxDoubleFunctor D D} (h : K₁ = K₂)
+    (X : LooseArrow D) :
+    ((eqToHom (congrArg PrelaxDoubleFunctor.mapLooseArrow h)).app X).right =
+      (eqToHom (congrArg PrelaxDoubleFunctor.toFunctor h)).app X.tgt := by
+  subst h
+  simp only [eqToHom_refl, NatTrans.id_app, LooseArrow.id_right]
+  -- `(K₁.mapLooseArrow.obj X).tgt = K₁.obj X.tgt` holds definitionally.
+  rfl
+
+/-- The canonical prelax adjunction induced by strictly inverse prelax double functors
+`F.comp G = id D` and `G.comp F = id E`, with equality natural transformations as unit and
+counit. -/
+def ofCompEqId (F : PrelaxDoubleFunctor D E) (G : PrelaxDoubleFunctor E D)
+    (hFG : F.comp G = PrelaxDoubleFunctor.id D)
+    (hGF : G.comp F = PrelaxDoubleFunctor.id E) : PrelaxAdjunction F G where
+  adj₀ :=
+    let hFG₀ : F.toFunctor ⋙ G.toFunctor = 𝟭 D := by
+      simpa only [PrelaxDoubleFunctor.comp_toFunctor, PrelaxDoubleFunctor.id_toFunctor] using
+        congrArg PrelaxDoubleFunctor.toFunctor hFG
+    let hGF₀ : G.toFunctor ⋙ F.toFunctor = 𝟭 E := by
+      simpa only [PrelaxDoubleFunctor.comp_toFunctor, PrelaxDoubleFunctor.id_toFunctor] using
+        congrArg PrelaxDoubleFunctor.toFunctor hGF
+    { unit := eqToHom hFG₀.symm
+      counit := eqToHom hGF₀
+      left_triangle_components := eqToHom_adj_left_triangle hFG₀ hGF₀
+      right_triangle_components := eqToHom_adj_right_triangle hFG₀ hGF₀ }
+  adj₁ :=
+    let hFG₁ : F.mapLooseArrow ⋙ G.mapLooseArrow = 𝟭 (LooseArrow D) := by
+      simpa only [PrelaxDoubleFunctor.comp_mapLooseArrow,
+        PrelaxDoubleFunctor.id_mapLooseArrow] using
+        congrArg PrelaxDoubleFunctor.mapLooseArrow hFG
+    let hGF₁ : G.mapLooseArrow ⋙ F.mapLooseArrow = 𝟭 (LooseArrow E) := by
+      simpa only [PrelaxDoubleFunctor.comp_mapLooseArrow,
+        PrelaxDoubleFunctor.id_mapLooseArrow] using
+        congrArg PrelaxDoubleFunctor.mapLooseArrow hGF
+    { unit := eqToHom hFG₁.symm
+      counit := eqToHom hGF₁
+      left_triangle_components := eqToHom_adj_left_triangle hFG₁ hGF₁
+      right_triangle_components := eqToHom_adj_right_triangle hFG₁ hGF₁ }
+  adj₁_unit_app_left X := eqToHom_app_left hFG.symm X
+  adj₁_unit_app_right X := eqToHom_app_right hFG.symm X
+  adj₁_counit_app_left Y := eqToHom_app_left hGF Y
+  adj₁_counit_app_right Y := eqToHom_app_right hGF Y
+
+section OfCompEqIdSimp
+
+variable (F : PrelaxDoubleFunctor D E) (G : PrelaxDoubleFunctor E D)
+  (hFG : F.comp G = PrelaxDoubleFunctor.id D)
+  (hGF : G.comp F = PrelaxDoubleFunctor.id E)
+
+@[simp]
+theorem ofCompEqId_adj₀_unit :
+    (ofCompEqId F G hFG hGF).adj₀.unit =
+      eqToHom (show 𝟭 D = F.toFunctor ⋙ G.toFunctor from
+        (congrArg PrelaxDoubleFunctor.toFunctor hFG).symm) := (rfl)
+
+@[simp]
+theorem ofCompEqId_adj₀_counit :
+    (ofCompEqId F G hFG hGF).adj₀.counit =
+      eqToHom (show G.toFunctor ⋙ F.toFunctor = 𝟭 E from
+        congrArg PrelaxDoubleFunctor.toFunctor hGF) := (rfl)
+
+@[simp]
+theorem ofCompEqId_adj₁_unit :
+    (ofCompEqId F G hFG hGF).adj₁.unit =
+      eqToHom (show 𝟭 (LooseArrow D) = F.mapLooseArrow ⋙ G.mapLooseArrow from
+        (congrArg PrelaxDoubleFunctor.mapLooseArrow hFG).symm) := (rfl)
+
+@[simp]
+theorem ofCompEqId_adj₁_counit :
+    (ofCompEqId F G hFG hGF).adj₁.counit =
+      eqToHom (show G.mapLooseArrow ⋙ F.mapLooseArrow = 𝟭 (LooseArrow E) from
+        congrArg PrelaxDoubleFunctor.mapLooseArrow hGF) := (rfl)
+
+@[simp]
+theorem ofCompEqId_unit :
+    (ofCompEqId F G hFG hGF).unit = eqToHom hFG.symm := by
+  have h1 : (ofCompEqId F G hFG hGF).unit.toLooseArrowNatTrans =
+      (eqToHom hFG.symm).toLooseArrowNatTrans := by
+    rw [unit_toLooseArrowNatTrans, ofCompEqId_adj₁_unit, eqToHom_toLooseArrowNatTrans]
+    exact rfl
+  refine PrelaxTightTrans.ext' (fun a => ?_) (fun {a b} m => ?_)
+  · have hnt : (ofCompEqId F G hFG hGF).unit.toNatTrans = (eqToHom hFG.symm).toNatTrans := by
+      rw [unit_toNatTrans, ofCompEqId_adj₀_unit, eqToHom_toNatTrans]
+      exact rfl
+    exact NatTrans.congr_app hnt a
+  · have hm := congr_arg_heq (fun τ => (τ.app ⟨a, b, m⟩).cell) h1
+    rw [PrelaxTightTrans.toLooseArrowNatTrans_app,
+      PrelaxTightTrans.toLooseArrowNatTrans_app] at hm
+    exact hm
+
+@[simp]
+theorem ofCompEqId_counit :
+    (ofCompEqId F G hFG hGF).counit = eqToHom hGF := by
+  have h1 : (ofCompEqId F G hFG hGF).counit.toLooseArrowNatTrans =
+      (eqToHom hGF).toLooseArrowNatTrans := by
+    rw [counit_toLooseArrowNatTrans, ofCompEqId_adj₁_counit, eqToHom_toLooseArrowNatTrans]
+    exact rfl
+  refine PrelaxTightTrans.ext' (fun a => ?_) (fun {a b} m => ?_)
+  · have hnt : (ofCompEqId F G hFG hGF).counit.toNatTrans = (eqToHom hGF).toNatTrans := by
+      rw [counit_toNatTrans, ofCompEqId_adj₀_counit, eqToHom_toNatTrans]
+      exact rfl
+    exact NatTrans.congr_app hnt a
+  · have hm := congr_arg_heq (fun τ => (τ.app ⟨a, b, m⟩).cell) h1
+    rw [PrelaxTightTrans.toLooseArrowNatTrans_app,
+      PrelaxTightTrans.toLooseArrowNatTrans_app] at hm
+    exact hm
+
+@[simp]
+theorem ofCompEqId_adjPair_unit :
+    (ofCompEqId F G hFG hGF).adjPair.unit =
+      eqToHom (congrArg PrelaxDoubleFunctor.mapComposablePair hFG).symm := by
+  rw [adjPair_unit, ofCompEqId_unit, eqToHom_toComposablePairNatTrans]
+
+@[simp]
+theorem ofCompEqId_adjPair_counit :
+    (ofCompEqId F G hFG hGF).adjPair.counit =
+      eqToHom (congrArg PrelaxDoubleFunctor.mapComposablePair hGF) := by
+  rw [adjPair_counit, ofCompEqId_counit, eqToHom_toComposablePairNatTrans]
+
+end OfCompEqIdSimp
+
+end OfCompEqId
 
 end PrelaxAdjunction
 
