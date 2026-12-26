@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.ConstantLoop
 public import TauCeti.Geometry.Manifold.Morse.DG.DirectMap.RowFinite
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.IntegralDegree
+import TauCeti.Algebra.Homology.ModuleCat.HomologyMapSMul
 import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.ModTwoDegree
 
 /-!
@@ -136,17 +137,6 @@ private theorem exists_homologyMap_dgMorseComplexRowFiniteDirectHom_eq_zero_and_
     -- The DG Morse complex is the twisted complex of `I` by definition (`dgMorseComplex_def`).
     exact h1
   · exact (e.symm.map_eq_zero_iff).1 ((e.symm.map_smul r z).trans h0)
-
-/-- If `homologyMap (u ≫ v) n = r • 𝟙 _`, then `r` kills every class that `homologyMap u n`
-kills. -/
-private theorem smul_eq_zero_of_homologyMap_comp_eq_smul_id {R : Type*} [CommRing R]
-    {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex (ModuleCat R) c}
-    (u : K ⟶ L) (v : L ⟶ K) (r : R) (n : ι) (huv : homologyMap (u ≫ v) n = r • 𝟙 _)
-    {z : K.homology n} (hz : (homologyMap u n).hom z = 0) : r • z = 0 := by
-  have h := congrArg (fun w ↦ w.hom z) huv
-  simp only [homologyMap_comp, ModuleCat.hom_comp, LinearMap.comp_apply, hz, map_zero,
-    ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.smul_apply, LinearMap.id_apply] at h
-  exact h.symm
 
 namespace IsMorseSmaleMap
 
