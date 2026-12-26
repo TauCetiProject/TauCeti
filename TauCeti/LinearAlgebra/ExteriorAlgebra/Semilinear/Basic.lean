@@ -77,16 +77,8 @@ theorem induction_of_span_eq_top {σ : Type*} {v : σ → M}
     (ι : ∀ i, motive (ExteriorAlgebra.ι R (v i)))
     (mul : ∀ x y, motive x → motive y → motive (x * y))
     (add : ∀ x y, motive x → motive y → motive (x + y)) (x : ExteriorAlgebra R M) :
-    motive x := by
-  refine ExteriorAlgebra.induction algebraMap (fun m ↦ ?_) mul add x
-  induction (hv ▸ Submodule.mem_top : m ∈ Submodule.span R (Set.range v)) using
-    Submodule.span_induction with
-  | mem m hm =>
-    obtain ⟨i, rfl⟩ := hm
-    exact ι i
-  | zero => simpa using algebraMap 0
-  | add m m' _ _ hm hm' => simpa using add _ _ hm hm'
-  | smul r m _ hm => simpa [Algebra.smul_def] using mul _ _ (algebraMap r) hm
+    motive x :=
+  CliffordAlgebra.induction_of_span_eq_top hv algebraMap ι mul add x
 
 /-- A ring homomorphism out of an exterior algebra is determined by its values on scalars and on
 the generators `ExteriorAlgebra.ι R (v i)`, for a family `v` spanning the module. -/
@@ -95,9 +87,7 @@ theorem ringHom_ext_of_span_eq_top {S : Type u₃} [Semiring S] {σ : Type*} {v 
     (h_scalar : ∀ r : R, f (algebraMap R _ r) = g (algebraMap R _ r))
     (h_gen : ∀ i, f (ExteriorAlgebra.ι R (v i)) = g (ExteriorAlgebra.ι R (v i))) :
     f = g :=
-  RingHom.ext <| induction_of_span_eq_top hv h_scalar h_gen
-    (fun _ _ hx hy ↦ by rw [map_mul, map_mul, hx, hy])
-    (fun _ _ hx hy ↦ by rw [map_add, map_add, hx, hy])
+  CliffordAlgebra.ringHom_ext_of_span_eq_top hv h_scalar h_gen
 
 end RingHomExt
 

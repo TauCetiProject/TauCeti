@@ -14,6 +14,7 @@ import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
 import TauCeti.Algebra.Homology.DG.Module.Right.Defs
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
@@ -113,20 +114,9 @@ theorem inductionOn {motive : ExteriorAlgebra S Ω[S⁄R] → Prop} (x : Exterio
     (ι_D : ∀ s : S, motive (ExteriorAlgebra.ι S (KaehlerDifferential.D R S s)))
     (mul : ∀ x y : ExteriorAlgebra S Ω[S⁄R], motive x → motive y → motive (x * y))
     (add : ∀ x y : ExteriorAlgebra S Ω[S⁄R], motive x → motive y → motive (x + y)) :
-    motive x := by
-  induction x using CliffordAlgebra.induction with
-  | algebraMap s => exact algebraMap s
-  | ι ω =>
-    induction ω using KaehlerDifferential.inductionOn with
-    | D s => exact ι_D s
-    | smul s ω ih =>
-      rw [LinearMap.map_smul, Algebra.smul_def]
-      exact mul _ _ (algebraMap s) ih
-    | add _ _ ih₁ ih₂ =>
-      rw [map_add]
-      exact add _ _ ih₁ ih₂
-  | mul x y ihx ihy => exact mul x y ihx ihy
-  | add x y ihx ihy => exact add x y ihx ihy
+    motive x :=
+  ExteriorAlgebra.induction_of_span_eq_top (KaehlerDifferential.span_range_derivation R S)
+    algebraMap ι_D mul add x
 
 /-- **Extensionality of ring homomorphisms out of the algebraic de Rham complex**: two ring
 homomorphisms out of `ExteriorAlgebra S Ω[S⁄R]` agree as soon as they agree on functions
@@ -136,13 +126,9 @@ theorem ringHom_ext {A : Type*} [Semiring A] {f g : ExteriorAlgebra S Ω[S⁄R] 
       g (algebraMap S (ExteriorAlgebra S Ω[S⁄R]) a))
     (h_ι_D : ∀ b : S, f (ExteriorAlgebra.ι S (KaehlerDifferential.D R S b)) =
       g (ExteriorAlgebra.ι S (KaehlerDifferential.D R S b))) :
-    f = g := by
-  ext x
-  induction x using inductionOn with
-  | algebraMap a => exact h_algebraMap a
-  | ι_D b => exact h_ι_D b
-  | mul x y ihx ihy => rw [map_mul, map_mul, ihx, ihy]
-  | add x y ihx ihy => rw [map_add, map_add, ihx, ihy]
+    f = g :=
+  ExteriorAlgebra.ringHom_ext_of_span_eq_top (KaehlerDifferential.span_range_derivation R S)
+    h_algebraMap h_ι_D
 
 end Induction
 
