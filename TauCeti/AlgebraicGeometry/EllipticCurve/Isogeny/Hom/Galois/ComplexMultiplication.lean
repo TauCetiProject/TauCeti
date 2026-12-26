@@ -81,13 +81,14 @@ theorem endDifferentialRingHom_galoisConj (f : Hom (W⁄K).toAffine (W⁄K).toAf
     endDifferentialRingHom (W⁄K) (f.galoisConj W W σ) = σ (endDifferentialRingHom (W⁄K) f) := by
   apply smul_left_injective K (invariantDifferential_ne_zero (W⁄K).toAffine)
   dsimp only
-  rw [← pullbackDifferential_invariantDifferential_eq_endDifferentialRingHom_smul]
+  rw [WeierstrassCurve.endDifferentialRingHom_apply,
+    ← pullbackDifferential_eq_smul_differentialScalar]
   rcases eq_zero_or_exists_ofIsogeny f with rfl | ⟨φ, rfl⟩
   · simp
   rw [galoisConj_ofIsogeny, pullbackDifferential_ofIsogeny]
   refine Isogeny.pullbackDifferential_galoisConj_invariantDifferential_eq_smul W W φ σ ?_
-  rw [← pullbackDifferential_ofIsogeny,
-    pullbackDifferential_invariantDifferential_eq_endDifferentialRingHom_smul]
+  rw [← pullbackDifferential_ofIsogeny, pullbackDifferential_eq_smul_differentialScalar,
+    WeierstrassCurve.endDifferentialRingHom_apply]
 
 section CharZero
 

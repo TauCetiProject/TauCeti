@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.QuadraticForm.Global.Localization
 import Mathlib.Algebra.Field.Shrink
 import Mathlib.RingTheory.Finiteness.Small
+import TauCeti.Algebra.QuadraticAlgebra.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FirstInequality
 import TauCeti.NumberTheory.HilbertSymbol.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Surjective
@@ -93,10 +94,8 @@ private theorem isSquare_of_isSquare_unitAtFinitePlace_of_notMem_zero
     QuadraticAlgebra.finrank_eq_two (a : K₀) 0
   have : Algebra.IsQuadraticExtension K₀ (QuadraticAlgebra K₀ (a : K₀) 0) := ⟨hfin⟩
   have hθ : (QuadraticAlgebra.omega : QuadraticAlgebra K₀ (a : K₀) 0) ∉
-      Set.range (algebraMap K₀ (QuadraticAlgebra K₀ (a : K₀) 0)) := by
-    rintro ⟨x, hx⟩
-    have := congrArg QuadraticAlgebra.im hx
-    simp at this
+      Set.range (algebraMap K₀ (QuadraticAlgebra K₀ (a : K₀) 0)) :=
+    QuadraticAlgebra.omega_notMem_range_algebraMap _ _
   have hθ2 : (QuadraticAlgebra.omega : QuadraticAlgebra K₀ (a : K₀) 0) ^ 2 =
       algebraMap K₀ (QuadraticAlgebra K₀ (a : K₀) 0) (a : K₀) := by
     simp [QuadraticAlgebra.omega_pow_two_eq_add, Algebra.algebraMap_eq_smul_one]

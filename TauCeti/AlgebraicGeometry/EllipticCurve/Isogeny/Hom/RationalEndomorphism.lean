@@ -10,8 +10,15 @@ public import Mathlib.Algebra.Ring.IsFormallyReal
 -- Proof-only: anti-self-dual endomorphisms square to minus their degree.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree
 import TauCeti.Algebra.Ring.IsFormallyReal
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.FormalSeries.Integrality
+import TauCeti.Algebra.QuadraticAlgebra.Basic
+import TauCeti.Algebra.Ring.Semireal
+import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential.Scalar
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.ComplexMultiplication
 -- Proof-only: a formally real field has characteristic zero.
 import Mathlib.Algebra.Ring.Semireal.Basic
+import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 
 /-!
 # Endomorphisms of elliptic curves over formally real fields
@@ -30,12 +37,21 @@ the differential scalar of a geometric endomorphism which is not an integer neve
 formally real field. Informally, this is why a CM field is not contained in a totally real field;
 that statement about fields is not formalised here.
 
+## Main definitions
+
+* `WeierstrassCurve.intEndRingEquiv`: for an elliptic curve over `ℚ`, the ring equivalence
+  `ℤ ≃+* Hom E E`.
+
 ## Main results
 
 * `WeierstrassCurve.mem_range_intCast_of_endDifferentialRingHom_mem_range`: an endomorphism whose
   differential scalar lies in a formally real field is an integer.
 * `WeierstrassCurve.intCastRingHom_bijective_of_isFormallyReal`: the endomorphisms of an elliptic
   curve over a formally real field are the integers.
+* `WeierstrassCurve.differentialScalar_exists_intCast`: the differential scalar of an
+  endomorphism over `ℚ` is a rational integer.
+* `WeierstrassCurve.differentialScalar_eq_intEndRingEquiv_symm`: the inverse of
+  `intEndRingEquiv` is the differential scalar, read as an integer.
 
 ## References
 
@@ -88,4 +104,121 @@ theorem intCastRingHom_bijective_of_isFormallyReal {K : Type*} [Field K] [IsForm
     simpa only [Set.mem_range, eq_intCast] using
       mem_range_intCast_of_endDifferentialRingHom_mem_range (F := K) W (f := f) ⟨_, rfl⟩⟩
 
+/-- **The differential scalar of an endomorphism over `ℚ` is a rational integer**. -/
+theorem differentialScalar_exists_intCast (E : WeierstrassCurve ℚ) [E.IsElliptic]
+    (f : Hom E.toAffine E.toAffine) :
+    ∃ n : ℤ, (n : ℚ) = f.differentialScalar := by
+  have hint : IsIntegral ℤ f.differentialScalar := by
+    rw [← endDifferentialRingHom_apply]
+    exact isIntegral_endDifferentialRingHom E f
+  obtain ⟨n, hn⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint
+  exact ⟨n, by simpa using hn⟩
+
+/-- **The endomorphism ring of an elliptic curve over `ℚ` is `ℤ`**: the canonical ring map
+`ℤ → Hom E E` is a ring equivalence. -/
+noncomputable def intEndRingEquiv (E : WeierstrassCurve ℚ) [E.IsElliptic] :
+    ℤ ≃+* Hom E.toAffine E.toAffine :=
+  RingEquiv.ofBijective (Int.castRingHom (Hom E.toAffine E.toAffine))
+    (intCastRingHom_bijective_of_isFormallyReal E)
+
+/-- The inverse of `intEndRingEquiv` is the differential scalar, read as an integer. -/
+theorem differentialScalar_eq_intEndRingEquiv_symm (E : WeierstrassCurve ℚ) [E.IsElliptic]
+    (f : Hom E.toAffine E.toAffine) :
+    f.differentialScalar = (((E.intEndRingEquiv).symm f : ℤ) : ℚ) := by
+  have h : (((E.intEndRingEquiv).symm f : ℤ) : Hom E.toAffine E.toAffine) = f := by
+    simpa using (E.intEndRingEquiv).apply_symm_apply f
+  exact (WeierstrassCurve.Affine.differentialScalar_eq_intCast_iff E.toAffine f
+    ((E.intEndRingEquiv).symm f : ℤ)).mpr h.symm
+
 end WeierstrassCurve
+
+namespace TauCeti.Isogeny.Hom
+
+/-! ### Examples and checks -/
+
+section Examples
+
+open TauCeti.CurveX3SubX
+
+variable (W : WeierstrassCurve.Affine ℚ) [W.IsElliptic]
+
+example : (0 : Hom W W).differentialScalar = 0 := by simp
+
+example : (1 : Hom W W).differentialScalar = 1 := by
+  rw [← WeierstrassCurve.endDifferentialRingHom_apply]
+  simp
+
+example : ((-2 : ℤ) : Hom W W).differentialScalar = -2 := by
+  rw [W.differentialScalar_intCast]
+  norm_num
+
+example : ((-2 : ℤ) : Hom W W).degree = 4 := by
+  rw [W.degree_intCast]
+  norm_num
+
+private abbrev QI := QuadraticAlgebra ℚ (-1) 0
+
+/-- Over `ℚ(i)`, the Gaussian endomorphism of `y² = x³ - x` has differential scalar `i`. -/
+example :
+    ((CurveX3SubX.curve QI).toAffine.gaussianIntCMAction (by simp)
+        (QuadraticAlgebra.omega : QI)
+        QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero Zsqrtd.sqrtd :
+      Hom (CurveX3SubX.curve QI).toAffine (CurveX3SubX.curve QI).toAffine).differentialScalar =
+      (QuadraticAlgebra.omega : QI) :=
+  (CurveX3SubX.curve QI).toAffine.differentialScalar_gaussianIntCMAction_sqrtd (by simp)
+    QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero
+
+/-- Over `ℚ(i)`, the Gaussian endomorphism of `y² = x³ - x` is not multiplication by an
+integer. -/
+example :
+    ((CurveX3SubX.curve QI).toAffine.gaussianIntCMAction (by simp)
+        (QuadraticAlgebra.omega : QI)
+        QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero Zsqrtd.sqrtd :
+      Hom (CurveX3SubX.curve QI).toAffine (CurveX3SubX.curve QI).toAffine) ∉
+      Set.range (Int.cast :
+        ℤ → Hom (CurveX3SubX.curve QI).toAffine (CurveX3SubX.curve QI).toAffine) := by
+  rintro ⟨n, hn⟩
+  have hscalar := congrArg (differentialScalar :
+    Hom (CurveX3SubX.curve QI).toAffine (CurveX3SubX.curve QI).toAffine → QI) hn
+  rw [(CurveX3SubX.curve QI).toAffine.differentialScalar_gaussianIntCMAction_sqrtd (by simp)
+      QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero,
+    (CurveX3SubX.curve QI).toAffine.differentialScalar_intCast] at hscalar
+  exact QuadraticAlgebra.omega_notMem_range_algebraMap (R := ℚ) (-1) 0
+    ⟨(n : ℚ), by simpa using hscalar⟩
+
+/-- The base change of `y² = x³ - x` to `ℚ(i)`. -/
+private abbrev curveQI := ((CurveX3SubX.curve ℚ).map (algebraMap ℚ QI)).toAffine
+
+/-- The Gaussian endomorphism of `y² = x³ - x` over `ℚ(i)` is not the base change of an
+endomorphism over `ℚ`. -/
+example :
+    ¬ ∃ f : Hom (CurveX3SubX.curve ℚ).toAffine (CurveX3SubX.curve ℚ).toAffine,
+      f.map (algebraMap ℚ QI) =
+        (curveQI.gaussianIntCMAction (by simp [curveQI]) (QuadraticAlgebra.omega : QI)
+          QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero Zsqrtd.sqrtd :
+            Hom curveQI curveQI) := by
+  rintro ⟨f, hf⟩
+  have hscalar := congrArg (differentialScalar : Hom curveQI curveQI → QI) hf
+  rw [differentialScalar_map,
+    curveQI.differentialScalar_gaussianIntCMAction_sqrtd (by simp [curveQI])
+      QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero] at hscalar
+  obtain ⟨m, hm⟩ := WeierstrassCurve.differentialScalar_exists_intCast (CurveX3SubX.curve ℚ) f
+  apply QuadraticAlgebra.omega_notMem_range_algebraMap (R := ℚ) (-1) 0
+  refine ⟨(m : ℚ), ?_⟩
+  simpa [← hm] using hscalar
+
+/-- `y² = x³ - x` has geometric complex multiplication, but every endomorphism defined over `ℚ`
+is an integer. -/
+example :
+    (CurveX3SubX.curve ℚ).HasGeometricCM ∧
+      Function.Bijective (Int.castRingHom (Hom (CurveX3SubX.curve ℚ).toAffine
+        (CurveX3SubX.curve ℚ).toAffine)) := by
+  constructor
+  · exact (CurveX3SubX.curve ℚ).hasGeometricCM_of_a₆_eq_zero (CurveX3SubX.curve_a₆ ℚ)
+  · exact WeierstrassCurve.intCastRingHom_bijective_of_isFormallyReal _
+
+end Examples
+
+end TauCeti.Isogeny.Hom
+
+end

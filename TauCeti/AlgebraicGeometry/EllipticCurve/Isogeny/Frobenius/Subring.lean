@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Charpoly
 -- Proof-only: ordinarity is separability of `π̂`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Supersingular
 -- Proof-only: `[n]^*ω = n • ω`.
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential.Basic
 -- Proof-only: `deg (n • f) = n² deg f`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Hom
 -- Proof-only: the image of an integrally closed ring in `End(W)` is saturated.
@@ -174,8 +174,8 @@ theorem ofIsogeny_frobeniusIsogeny_notMem_range_intCast_of_not_isSquare
     Hom.ofIsogeny (frobeniusIsogeny W) ∉ Set.range (Int.cast : ℤ → Hom W W) := by
   rintro ⟨n, hn⟩
   have hdeg := congrArg Hom.degree hn
-  rw [Hom.degree_ofIsogeny, degree_frobeniusIsogeny, ← zsmul_one, Hom.one_def, Hom.degree_zsmul,
-    Hom.degree_id, mul_one] at hdeg
+  rw [Hom.degree_ofIsogeny, degree_frobeniusIsogeny,
+    WeierstrassCurve.Affine.degree_intCast] at hdeg
   exact hq ⟨n.natAbs, by rw [← hdeg, sq]⟩
 
 /-- **Frobenius is the scalar `m` exactly when its trace is `2m`**: if `m² = q`, then `a_q = 2m`

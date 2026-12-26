@@ -35,8 +35,8 @@ In particular `φ^* ω₂ ≠ 0` exactly when `PowerSeries.coeff 1 φ.formalSeri
 separable.
 
 For endomorphisms, the differential scalar defines a ring homomorphism to the ground field.
-It is injective in characteristic zero by faithfulness of the induced formal-group homomorphism
-and the formal logarithm.
+It is injective in characteristic zero because a morphism is determined by its pullback of the
+invariant differential.
 
 ## Main results
 
@@ -48,6 +48,8 @@ and the formal logarithm.
 * `TauCeti.Isogeny.pullbackDifferential_invariantDifferential_eq_smul` and
   `TauCeti.Isogeny.Hom.pullbackDifferential_invariantDifferential_eq_smul`: for elliptic curves,
   `φ^* ω₂ = c • ω₁` with `c = PowerSeries.coeff 1 φ.formalSeries`.
+* `TauCeti.Isogeny.Hom.differentialScalar_eq_coeff_one_formalSeries`: the differential scalar of a
+  morphism of elliptic curves is the linear coefficient of its formal series.
 * `TauCeti.Isogeny.subst_formalSeries_invariantDifferential_mul_derivative` and
   `TauCeti.Isogeny.Hom.subst_formalSeries_invariantDifferential_mul_derivative`: pullback of the
   formal-group invariant differential along an isogeny or morphism of elliptic curves.
@@ -178,6 +180,15 @@ theorem Hom.pullbackDifferential_invariantDifferential_eq_smul [W₂.IsElliptic]
   · rw [Hom.pullbackDifferential_ofIsogeny, Hom.formalSeries_ofIsogeny,
       Isogeny.pullbackDifferential_invariantDifferential_eq_smul]
 
+/-- **The differential scalar of a morphism of elliptic curves is the linear coefficient of its
+formal series**: when `W₁` and `W₂` are elliptic,
+`f.differentialScalar = PowerSeries.coeff 1 f.formalSeries`. -/
+theorem Hom.differentialScalar_eq_coeff_one_formalSeries [W₁.IsElliptic] [W₂.IsElliptic]
+    (f : Hom W₁.toAffine W₂.toAffine) :
+    f.differentialScalar = PowerSeries.coeff 1 f.formalSeries :=
+  (Hom.differentialScalar_eq_of_pullbackDifferential_eq_smul
+    (Hom.pullbackDifferential_invariantDifferential_eq_smul f)).symm
+
 end Differential
 
 end TauCeti.Isogeny
@@ -189,27 +200,24 @@ open TauCeti.Isogeny WeierstrassCurve.Affine
 variable {F : Type*} [Field F] (W : WeierstrassCurve F) [W.IsElliptic]
 
 /-- The action of an elliptic-curve endomorphism on the invariant differential line, as a
-ring homomorphism to the ground field. The scalar is the linear coefficient of its formal
-series. -/
+ring homomorphism to the ground field. Its underlying function is `differentialScalar`, which
+equals the linear coefficient of the induced formal series
+(`Hom.differentialScalar_eq_coeff_one_formalSeries`). -/
 noncomputable def endDifferentialRingHom : Hom W.toAffine W.toAffine →+* F where
-  toFun f := PowerSeries.coeff 1 f.formalSeries
-  map_zero' := by simp
-  map_one' := by simp [Hom.one_def]
-  map_add' f g := by
-    apply smul_left_injective F (invariantDifferential_ne_zero W.toAffine)
-    dsimp only
-    rw [← Hom.pullbackDifferential_invariantDifferential_eq_smul, add_smul,
-      ← Hom.pullbackDifferential_invariantDifferential_eq_smul,
-      ← Hom.pullbackDifferential_invariantDifferential_eq_smul,
-      Hom.pullbackDifferential_add_invariantDifferential]
+  toFun := Hom.differentialScalar
+  map_zero' := Hom.differentialScalar_zero
+  map_one' := by
+    rw [Hom.one_def]
+    symm
+    refine Hom.differentialScalar_eq_of_pullbackDifferential_eq_smul (c := 1) ?_
+    rw [Hom.pullbackDifferential_id, LinearMap.id_apply, one_smul]
+  map_add' := Hom.differentialScalar_add
   map_mul' f g := by
-    rw [Hom.mul_def, ← Hom.formalGroupHom_toPowerSeries, Hom.formalGroupHom_comp,
-      TauCeti.FormalGroupHom.coeff_one_comp, Hom.formalGroupHom_toPowerSeries,
-      Hom.formalGroupHom_toPowerSeries]
+    rw [Hom.mul_def, Hom.differentialScalar_comp, mul_comm]
 
-/-- The differential scalar is the linear coefficient of the induced formal series. -/
+/-- The underlying function of `endDifferentialRingHom` is `differentialScalar`. -/
 theorem endDifferentialRingHom_apply (f : Hom W.toAffine W.toAffine) :
-    endDifferentialRingHom W f = PowerSeries.coeff 1 f.formalSeries := (rfl)
+    endDifferentialRingHom W f = f.differentialScalar := (rfl)
 
 /-- The identity endomorphism has differential scalar one. -/
 @[simp]
@@ -223,19 +231,9 @@ theorem endDifferentialRingHom_comp (f g : Hom W.toAffine W.toAffine) :
       endDifferentialRingHom W f * endDifferentialRingHom W g := by
   rw [← Hom.mul_def, map_mul]
 
-/-- Pullback of the invariant differential along an endomorphism is multiplication by its
-scalar under `endDifferentialRingHom`. -/
-theorem pullbackDifferential_invariantDifferential_eq_endDifferentialRingHom_smul
-    (f : Hom W.toAffine W.toAffine) :
-    f.pullbackDifferential (invariantDifferential W.toAffine) =
-      endDifferentialRingHom W f • invariantDifferential W.toAffine := by
-  rw [endDifferentialRingHom_apply]
-  exact Hom.pullbackDifferential_invariantDifferential_eq_smul f
-
 /-- In characteristic zero an endomorphism is determined by its differential scalar. -/
 theorem endDifferentialRingHom_injective [CharZero F] :
-    Function.Injective (endDifferentialRingHom W) := fun f g h ↦
-  Hom.formalGroupHom_injective (TauCeti.FormalGroupHom.coeff_one_injective (by
-    simpa only [Hom.formalGroupHom_toPowerSeries, endDifferentialRingHom_apply] using h))
+    Function.Injective (endDifferentialRingHom W) :=
+  Hom.differentialScalar_injective (W₁ := W.toAffine) (W₂ := W.toAffine)
 
 end WeierstrassCurve
