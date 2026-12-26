@@ -67,33 +67,6 @@ universe w v v' u u'
 
 namespace TauCeti.ExactStructure
 
-/-! ### The split conflation of two exact functors -/
-
-section Split
-
-variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
-  {B : Type u'} [Category.{v'} B] {E : ExactStructure C} {F₁ F₃ : B ⥤ C}
-
-variable (E F₁ F₃) in
-/-- The total object of the split conflation of two functors, which is their pointwise direct sum
-by definition, is isomorphic to their direct sum. -/
-private noncomputable def prod'CompBiprodShortComplexFunctorCompπ₂Iso :
-    (F₁.prod' F₃ ⋙ ConflationCategory.biprodShortComplexFunctor E) ⋙ π₂ E.toConflationClass ≅
-      F₁ ⊞ F₃ :=
-  biprod.uniqueUpToIso _ _ (pointwiseBinaryBicone.isBilimit F₁ F₃)
-
-variable [Preadditive B] [HasZeroObject B] [HasBinaryBiproducts B] {E' : ExactStructure B}
-
-/-- The functor to conflations given by the split conflation `F₁ ⟶ F₁ ⊞ F₃ ⟶ F₃` of two exact
-functors is exact. -/
-private theorem isConflationExact_prod'_comp_biprodShortComplexFunctor [F₁.Additive] [F₃.Additive]
-    (h₁ : E'.IsConflationExact E F₁) (h₃ : E'.IsConflationExact E F₃) :
-    E'.IsConflationExact E.conflationCategory
-      (F₁.prod' F₃ ⋙ ConflationCategory.biprodShortComplexFunctor E) :=
-  (h₁.prod' h₃).comp (ConflationCategory.isConflationExact_biprodShortComplexFunctor E)
-
-end Split
-
 /-! ### Exact categories with objects in `Type (max u v)` -/
 
 section KGroup
@@ -157,7 +130,7 @@ theorem QConstruction.homotopic_classifyingSpaceMap_map_X₂ (h₁ : E'.IsConfla
     (h₂ : E'.IsConflationExact E S.X₂) (h₃ : E'.IsConflationExact E S.X₃) :
     (map h₂).classifyingSpaceMap.hom.Homotopic (map (h₁.biprod h₃)).classifyingSpaceMap.hom := by
   have hL := ConflationCategory.isConflationExact_lift S hS h₁ h₃
-  have hT := isConflationExact_prod'_comp_biprodShortComplexFunctor h₁ h₃
+  have hT := ConflationCategory.isConflationExact_prod'_comp_biprodShortComplexFunctor E h₁ h₃
   have hπ := isConflationExact_π₂_conflationCategory E
   -- The functors to conflations given by `S` and by the split conflation have the same subobject
   -- and quotient components by definition (`lift_comp_π₁`, `lift_comp_π₃`), so they induce
@@ -181,7 +154,7 @@ theorem QConstruction.homotopic_classifyingSpaceMap_map_X₂ (h₁ : E'.IsConfla
   -- The total objects of the two functors are `F₂` and the pointwise direct sum.
   refine .trans (hcomp hL ▸ hcomp hT ▸ (ContinuousMap.Homotopic.refl _).comp key) ?_
   exact homotopic_classifyingSpaceMap_map_of_iso (hT.comp hπ) _
-    (prod'CompBiprodShortComplexFunctorCompπ₂Iso E S.X₁ S.X₃)
+    (ConflationCategory.prod'CompBiprodShortComplexFunctorCompπ₂Iso E S.X₁ S.X₃)
 
 include hS in
 /-- **Additivity for exact functors, on K-groups.** For a pointwise conflation `F₁ ⟶ F₂ ⟶ F₃` of
@@ -190,7 +163,7 @@ theorem KGroup.map_X₂_eq_mul (h₁ : E'.IsConflationExact E S.X₁)
     (h₂ : E'.IsConflationExact E S.X₂) (h₃ : E'.IsConflationExact E S.X₃) (n : ℕ)
     (x : E'.KGroup n) : KGroup.map h₂ n x = KGroup.map h₁ n x * KGroup.map h₃ n x := by
   have hL := ConflationCategory.isConflationExact_lift S hS h₁ h₃
-  have hT := isConflationExact_prod'_comp_biprodShortComplexFunctor h₁ h₃
+  have hT := ConflationCategory.isConflationExact_prod'_comp_biprodShortComplexFunctor E h₁ h₃
   have hπ := isConflationExact_π₂_conflationCategory E
   have key : KGroup.map hL n x = KGroup.map hT n x := by
     apply (KGroup.conflationCategoryEquiv E n).injective
@@ -204,7 +177,7 @@ theorem KGroup.map_X₂_eq_mul (h₁ : E'.IsConflationExact E S.X₁)
         rw [key, KGroup.map_comp hT hπ, MonoidHom.comp_apply]
     _ = KGroup.map (h₁.biprod h₃) n x :=
         DFunLike.congr_fun (KGroup.map_eq_of_iso _ _
-          (prod'CompBiprodShortComplexFunctorCompπ₂Iso E S.X₁ S.X₃) n) x
+          (ConflationCategory.prod'CompBiprodShortComplexFunctorCompπ₂Iso E S.X₁ S.X₃) n) x
     _ = _ := KGroup.map_biprod h₁ h₃ n x
 
 /-- On K-groups, the total object functor of the category of conflations is the product of the
@@ -213,8 +186,13 @@ theorem KGroup.map_π₂_conflationCategory (n : ℕ) (x : E.conflationCategory.
     KGroup.map (isConflationExact_π₂_conflationCategory E) n x =
       KGroup.map (isConflationExact_π₁_conflationCategory E) n x *
         KGroup.map (isConflationExact_π₃_conflationCategory E) n x :=
-  KGroup.map_X₂_eq_mul (.mk _ _ (π₁Toπ₂_comp_π₂Toπ₃ E.toConflationClass)) (fun X ↦ X.property)
-    _ _ _ n x
+  -- The value of the short complex `π₁ ⟶ π₂ ⟶ π₃` of functors at a conflation `X` is `X.obj` by
+  -- definition: `π₁Toπ₂` and `π₂Toπ₃` have the components `X.obj.f` and `X.obj.g`.
+  have hS (X : E.ConflationCategory) :
+      (ShortComplex.mk _ _ (π₁Toπ₂_comp_π₂Toπ₃ E.toConflationClass)).map
+        ((evaluation _ C).obj X) = X.obj := rfl
+  KGroup.map_X₂_eq_mul (.mk _ _ (π₁Toπ₂_comp_π₂Toπ₃ E.toConflationClass))
+    (fun X ↦ hS X ▸ X.property) _ _ _ n x
 
 /-- The inverse of `KGroup.conflationCategoryEquiv` is induced by the split-sequence functor
 `(X, Z) ↦ (X ⟶ X ⊞ Z ⟶ Z)`. -/
@@ -301,14 +279,21 @@ theorem map_X₂_eq_mul (S : ShortComplex (B ⥤ C))
     map.{w} h₂ n x = map h₁ n x * map h₃ n x := by
   let e := (SmallExactModel.ofEssentiallySmall.{w} E').exactEquiv
   let f := (SmallExactModel.ofEssentiallySmall.{w} E).exactEquiv
-  -- Transport `S` to the small models.
-  let T := (S.map ((Functor.whiskeringLeft _ _ _).obj e.equiv.inverse)).map
-    ((Functor.whiskeringRight _ _ _).obj f.equiv.functor)
-  have : T.X₁.Additive := inferInstanceAs (e.equiv.inverse ⋙ S.X₁ ⋙ f.equiv.functor).Additive
-  have : T.X₂.Additive := inferInstanceAs (e.equiv.inverse ⋙ S.X₂ ⋙ f.equiv.functor).Additive
-  have : T.X₃.Additive := inferInstanceAs (e.equiv.inverse ⋙ S.X₃ ⋙ f.equiv.functor).Additive
+  -- Transport `S` to the small models: the terms of `T` are the functors
+  -- `e.equiv.inverse ⋙ S.Xᵢ ⋙ f.equiv.functor` of `ExactEquiv.kGroupMap_def`.
+  let T : ShortComplex (_ ⥤ _) :=
+    .mk (X₁ := e.equiv.inverse ⋙ S.X₁ ⋙ f.equiv.functor)
+      (X₂ := e.equiv.inverse ⋙ S.X₂ ⋙ f.equiv.functor)
+      (X₃ := e.equiv.inverse ⋙ S.X₃ ⋙ f.equiv.functor)
+      (Functor.whiskerLeft _ (Functor.whiskerRight S.f _))
+      (Functor.whiskerLeft _ (Functor.whiskerRight S.g _))
+      (by rw [← Functor.whiskerLeft_comp, ← Functor.whiskerRight_comp, S.zero]; ext; simp)
+  -- Whiskering is componentwise by definition, so the value of `T` at `X` is the image under
+  -- `f.equiv.functor` of the value of `S` at `e.equiv.inverse.obj X`.
+  have hT X : T.map ((evaluation _ _).obj X) =
+      (S.map ((evaluation B C).obj (e.equiv.inverse.obj X))).map f.equiv.functor := rfl
   simp only [map_def, ExactEquiv.kGroupMap_def]
-  exact KGroup.map_X₂_eq_mul T (fun X ↦ f.isConflationExact.map_conflation (hS _)) _ _ _ n x
+  exact KGroup.map_X₂_eq_mul T (fun X ↦ hT X ▸ f.isConflationExact.map_conflation (hS _)) _ _ _ n x
 
 variable {m : ℕ}
 

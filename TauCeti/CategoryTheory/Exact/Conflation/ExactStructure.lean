@@ -86,6 +86,10 @@ zero, the category of conflations is not balanced, so it is not abelian.
   `TauCeti.ExactStructure.ConflationCategory.biprodShortComplexFunctorCompπ₂Iso`: the
   split-sequence functor is exact, is a section of `(π₁, π₃)`, and composed with `π₂` it is the
   biproduct of the two projections `C × C ⥤ C`.
+* `TauCeti.ExactStructure.ConflationCategory.isConflationExact_prod'_comp_biprodShortComplexFunctor`
+  and `TauCeti.ExactStructure.ConflationCategory.prod'CompBiprodShortComplexFunctorCompπ₂Iso`: the
+  split conflation `F₁ ⟶ F₁ ⊞ F₃ ⟶ F₃` of two exact functors is an exact functor to conflations,
+  and its total object is the biproduct of `F₁` and `F₃`.
 * `TauCeti.ExactStructure.not_balanced_conflationCategory` and
   `TauCeti.ExactStructure.isEmpty_abelian_conflationCategory`: if `C` has a nonzero object, the
   category of conflations is not balanced, and carries no abelian structure.
@@ -485,6 +489,37 @@ theorem biprodShortComplexFunctorCompπ₂Iso_inv :
       biprod.desc (pointwiseBinaryBicone (CategoryTheory.Prod.fst C C)
         (CategoryTheory.Prod.snd C C)).inl (pointwiseBinaryBicone _ _).inr :=
   (rfl)
+
+/-- The functor to conflations given by the split conflation `F₁ ⟶ F₁ ⊞ F₃ ⟶ F₃` of two exact
+functors is exact. -/
+theorem isConflationExact_prod'_comp_biprodShortComplexFunctor {F₁ F₃ : B ⥤ C} [F₁.Additive]
+    [F₃.Additive] (h₁ : E'.IsConflationExact E F₁) (h₃ : E'.IsConflationExact E F₃) :
+    E'.IsConflationExact E.conflationCategory (F₁.prod' F₃ ⋙ biprodShortComplexFunctor E) :=
+  (h₁.prod' h₃).comp (isConflationExact_biprodShortComplexFunctor E)
+
+section
+
+variable {A : Type u'} [Category.{v'} A] (F₁ F₃ : A ⥤ C)
+
+/-- The total object of the split conflation `F₁ ⟶ F₁ ⊞ F₃ ⟶ F₃` of two functors, which is their
+pointwise biproduct (`lift_comp_π₂`), is isomorphic to their biproduct in the functor category. -/
+noncomputable def prod'CompBiprodShortComplexFunctorCompπ₂Iso :
+    (F₁.prod' F₃ ⋙ biprodShortComplexFunctor E) ⋙ π₂ E.toConflationClass ≅ F₁ ⊞ F₃ :=
+  biprod.uniqueUpToIso _ _ (pointwiseBinaryBicone.isBilimit F₁ F₃)
+
+@[simp]
+theorem prod'CompBiprodShortComplexFunctorCompπ₂Iso_hom :
+    (prod'CompBiprodShortComplexFunctorCompπ₂Iso E F₁ F₃).hom =
+      biprod.lift (pointwiseBinaryBicone F₁ F₃).fst (pointwiseBinaryBicone F₁ F₃).snd :=
+  (rfl)
+
+@[simp]
+theorem prod'CompBiprodShortComplexFunctorCompπ₂Iso_inv :
+    (prod'CompBiprodShortComplexFunctorCompπ₂Iso E F₁ F₃).inv =
+      biprod.desc (pointwiseBinaryBicone F₁ F₃).inl (pointwiseBinaryBicone F₁ F₃).inr :=
+  (rfl)
+
+end
 
 end ConflationCategory
 

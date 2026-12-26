@@ -131,6 +131,18 @@ theorem outerFunctor_map_ofDeflation {S T : E.ConflationCategory} (p : S ⟶ T)
   Prod.ext (map_map_ofDeflation (isConflationExact_π₁_conflationCategory E) p hp)
     (map_map_ofDeflation (isConflationExact_π₃_conflationCategory E) p hp)
 
+/-- `outerFunctor E` acts on cospans componentwise. -/
+theorem outerFunctor_map_ofInflation_comp_ofDeflation {S T F : E.ConflationCategory} {i : S ⟶ F}
+    (hi : E.conflationCategory.IsInflation i) {p : T ⟶ F}
+    (hp : E.conflationCategory.IsDeflation p) :
+    (outerFunctor E).map (ofInflation i hi ≫ ofDeflation p hp) =
+      (ofInflation i.hom.τ₁ ((conflationCategory_isInflation_iff i).1 hi).1 ≫
+          ofDeflation p.hom.τ₁ ((conflationCategory_isDeflation_iff p).1 hp).1) ×ₘ
+        (ofInflation i.hom.τ₃ ((conflationCategory_isInflation_iff i).1 hi).2.2 ≫
+          ofDeflation p.hom.τ₃ ((conflationCategory_isDeflation_iff p).1 hp).2.2) := by
+  rw [Functor.map_comp, outerFunctor_map_ofInflation, outerFunctor_map_ofDeflation]
+  exact prod_comp _ _
+
 /-- A deflation of conflations which is an isomorphism on subobjects gives a strongly cocartesian
 morphism, in the opposite direction, for `outerFunctor E`. -/
 theorem isStronglyCocartesian_ofDeflation {S T : E.ConflationCategory} (π : S ⟶ T)
@@ -141,6 +153,7 @@ theorem isStronglyCocartesian_ofDeflation {S T : E.ConflationCategory} (π : S �
   obtain ⟨Z, rfl⟩ := mk_surjective _ Z
   obtain ⟨F, a, ha, b, hb, rfl⟩ := homMk_surjective f
   rw [outerFunctor_map_homMk, outerFunctor_map_ofDeflation] at hf
+  replace hf := hf.trans (prod_comp _ g)
   obtain ⟨c₁, hc₁, h₁, hg₁⟩ := ofDeflation_comp_eq_homMk_iff.1 (congrArg Prod.fst hf).symm
   obtain ⟨c₃, hc₃, h₃, hg₃⟩ := ofDeflation_comp_eq_homMk_iff.1 (congrArg Prod.snd hf).symm
   obtain ⟨c, ⟨rfl, rfl, hcπ⟩, huniq⟩ := existsUnique_comp_eq_of_isIso_τ₁ π a h₁ h₃
@@ -161,24 +174,17 @@ theorem isStronglyCocartesian_ofInflation {S T : E.ConflationCategory} (ι : S �
   refine Functor.isStronglyCocartesian_map_iff.2 fun Z g f hf ↦ ?_
   obtain ⟨Z, rfl⟩ := mk_surjective _ Z
   obtain ⟨F, a, ha, b, hb, rfl⟩ := exists_ofInflation_comp_ofDeflation f
-  have hmap {T : E.ConflationCategory} {a : T ⟶ F} (ha : E.conflationCategory.IsInflation a) :
-      (outerFunctor E).map (ofInflation a ha ≫ ofDeflation b hb) =
-      (ofInflation a.hom.τ₁ ((conflationCategory_isInflation_iff a).1 ha).1 ≫
-        ofDeflation b.hom.τ₁ ((conflationCategory_isDeflation_iff b).1 hb).1) ×ₘ
-      (ofInflation a.hom.τ₃ ((conflationCategory_isInflation_iff a).1 ha).2.2 ≫
-        ofDeflation b.hom.τ₃ ((conflationCategory_isDeflation_iff b).1 hb).2.2) := by
-    rw [Functor.map_comp, outerFunctor_map_ofInflation, outerFunctor_map_ofDeflation]
-    -- Composition in the product category is componentwise by definition.
-    rfl
-  rw [hmap, outerFunctor_map_ofInflation] at hf
+  rw [outerFunctor_map_ofInflation_comp_ofDeflation, outerFunctor_map_ofInflation] at hf
+  replace hf := hf.trans (prod_comp _ g)
   obtain ⟨c₁, hc₁, h₁, hg₁⟩ := ofInflation_comp_eq_iff.1 (congrArg Prod.fst hf).symm
   obtain ⟨c₃, hc₃, h₃, hg₃⟩ := ofInflation_comp_eq_iff.1 (congrArg Prod.snd hf).symm
   obtain ⟨c, ⟨rfl, rfl, hcι⟩, huniq⟩ := existsUnique_comp_eq_of_isIso_τ₃ ι a h₁ h₃
   have hc := (conflationCategory_isInflation_iff_τ₁_τ₃ c).2 ⟨hc₁, hc₃⟩
-  refine ⟨ofInflation c hc ≫ ofDeflation b hb, ⟨(hmap hc).trans (Prod.ext hg₁ hg₃),
-    ofInflation_comp_eq_iff.2 ⟨c, hc, hcι, rfl⟩⟩, fun χ ⟨hχ, hχ'⟩ ↦ ?_⟩
+  refine ⟨ofInflation c hc ≫ ofDeflation b hb,
+    ⟨(outerFunctor_map_ofInflation_comp_ofDeflation hc hb).trans (Prod.ext hg₁ hg₃),
+      ofInflation_comp_eq_iff.2 ⟨c, hc, hcι, rfl⟩⟩, fun χ ⟨hχ, hχ'⟩ ↦ ?_⟩
   obtain ⟨c', hc', h', rfl⟩ := ofInflation_comp_eq_iff.1 hχ'
-  rw [hmap] at hχ
+  rw [outerFunctor_map_ofInflation_comp_ofDeflation] at hχ
   exact ofInflation_comp_ofDeflation_left_inj.2 (huniq c'
     ⟨ofInflation_comp_ofDeflation_left_inj.1 ((congrArg Prod.fst hχ).trans hg₁.symm),
       ofInflation_comp_ofDeflation_left_inj.1 ((congrArg Prod.snd hχ).trans hg₃.symm), h'⟩)
@@ -223,7 +229,7 @@ theorem exists_isStronglyCocartesian_comp_eq (S : E.ConflationCategory) {M N : C
     (conflationCategory_isDeflation_iff_τ₁_τ₃ π).2 ⟨E.isDeflation_of_isIso _, hπ₃ ▸ hq⟩
   have h : (outerFunctor E).map (ofInflation ι hι ≫ ofDeflation π hπ) =
       ofInflation i hi ×ₘ ofDeflation q hq := by
-    rw [Functor.map_comp, outerFunctor_map_ofInflation, outerFunctor_map_ofDeflation]
+    rw [outerFunctor_map_ofInflation_comp_ofDeflation]
     simp only [hι₁, hι₃, hπ₁, hπ₃]
     exact Prod.ext ((congrArg _ (ofDeflation_id _)).trans (Category.comp_id _))
       ((congrArg (· ≫ _) (ofInflation_id _)).trans (Category.id_comp _))
@@ -235,7 +241,7 @@ theorem exists_isStronglyCocartesian_comp_eq (S : E.ConflationCategory) {M N : C
     rw [Functor.map_comp]
     infer_instance
   · rw [h]
-    exact Prod.ext h₁ ((ofDeflation_comp_ofInflation hq hj).trans h₃)
+    exact (prod_comp _ _).trans (Prod.ext h₁ ((ofDeflation_comp_ofInflation hq hj).trans h₃))
 
 /-- For a conflation `S`, a deflation `p : M ↠ X₁` onto its subobject and an inflation
 `j : X₃ ↣ N` of its quotient, there is a unique Q-morphism from the zero conflation to `S` over the
@@ -261,11 +267,12 @@ theorem existsUnique_outerFunctor_map_comp_eq (S : E.ConflationCategory) {M N : 
   · dsimp only
     rw [outerFunctor_map_homMk]
     simp only [hπ₁, hι₁, hι₃, hπ₃]
-    exact Prod.ext ((congrArg (· ≫ _) (homMk_id_right _ _ _)).trans
-      (ofDeflation_zero_comp_ofDeflation hp))
-      ((congrArg (· ≫ _) (homMk_id_left _ _ _)).trans (ofInflation_zero_comp_ofInflation hj))
+    exact (prod_comp _ _).trans (Prod.ext
+      ((congrArg (· ≫ _) (homMk_id_right _ _ _)).trans (ofDeflation_zero_comp_ofDeflation hp))
+      ((congrArg (· ≫ _) (homMk_id_left _ _ _)).trans (ofInflation_zero_comp_ofInflation hj)))
   · obtain ⟨F, a, ha, b, hb, rfl⟩ := homMk_surjective f
     rw [outerFunctor_map_homMk] at hf
+    replace hf := (prod_comp _ _).symm.trans hf
     -- The condition says that the subobject `b` of `S` has subobject component `X₁` and quotient
     -- component `0`.
     have hb₁ : IsIso b.hom.τ₁ :=
@@ -299,13 +306,17 @@ private theorem isRightAdjoint_ι_costructuredArrow_outerFunctor
   · obtain ⟨T, φ, r, h⟩ :=
       exists_isStronglyCocartesian_comp_eq (M := Z.1.obj) (N := Z.2.obj) S.obj f
     exact ⟨mk _ T, φ, r, h⟩
-  · obtain ⟨d₁, h₁, h₁'⟩ := existsUnique_lift_inflations_deflations (X := T.1.obj) (X' := U.1.obj)
+  · replace h := (prod_comp u r).symm.trans (h.trans (prod_comp l w))
+    obtain ⟨d₁, h₁, h₁'⟩ := existsUnique_lift_inflations_deflations (X := T.1.obj) (X' := U.1.obj)
       (Y := V.1.obj) hl.1 hr.1 (congrArg Prod.fst h)
     obtain ⟨d₂, h₂, h₂'⟩ := existsUnique_lift_deflations_inflations (X := T.2.obj) (X' := U.2.obj)
       (Y := V.2.obj) hl.2 hr.2 (congrArg Prod.snd h)
-    exact ⟨(d₁, d₂), ⟨Prod.ext h₁.1 h₂.1, Prod.ext h₁.2 h₂.2⟩, fun d hd ↦ Prod.ext
-      (h₁' _ ⟨congrArg Prod.fst hd.1, congrArg Prod.fst hd.2⟩)
-      (h₂' _ ⟨congrArg Prod.snd hd.1, congrArg Prod.snd hd.2⟩)⟩
+    refine ⟨d₁ ×ₘ d₂, ⟨(prod_comp l _).trans (Prod.ext h₁.1 h₂.1),
+      (prod_comp _ r).trans (Prod.ext h₁.2 h₂.2)⟩, fun d ⟨hd, hd'⟩ ↦ ?_⟩
+    replace hd := (prod_comp l d).symm.trans hd
+    replace hd' := (prod_comp d r).symm.trans hd'
+    exact Prod.ext (h₁' _ ⟨congrArg Prod.fst hd, congrArg Prod.fst hd'⟩)
+      (h₂' _ ⟨congrArg Prod.snd hd, congrArg Prod.snd hd'⟩)
 
 variable (E) in
 /-- The reflective subcategory of `isRightAdjoint_ι_costructuredArrow_outerFunctor` has an initial
