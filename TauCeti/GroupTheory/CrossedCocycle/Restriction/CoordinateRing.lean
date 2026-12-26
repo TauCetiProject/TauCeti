@@ -26,6 +26,8 @@ commutes with the gauge action.
 
 * `TauCeti.crossedCocycleFunctor.surjective_of_homEquiv_apply_eq`: the restriction along a
   surjective map is surjective on coordinate rings.
+* `TauCeti.crossedCocycleFunctor.surjective_algebraMap_of_subsingleton`: the coordinate ring of
+  the crossed cocycles of a trivial monoid is a quotient of the base ring.
 * `TauCeti.crossedCocycleFunctor.gaugeAction_coactAlgHom_comp`: the restriction is a homomorphism
   of comodule algebras for the gauge coactions.
 
@@ -103,6 +105,23 @@ theorem surjective_of_homEquiv_apply_eq
   exact ⟨y, hy.trans (congrArg (fun q : A' ⟶ A' ↦ q.hom x) hp)⟩
 
 end Surjective
+
+/-- A trivial monoid has only one crossed cocycle. So the structure map of an algebra `A` that
+represents its crossed cocycles is surjective. -/
+theorem surjective_algebraMap_of_subsingleton {k : Type u} [CommRing k]
+    (N : CommAlgCat.{u} k ⥤ GrpCat.{u}) {Γ : Type w} [Monoid Γ] [Subsingleton Γ]
+    (α : ∀ R, Γ →* MulAut (N.obj R))
+    (hα : ∀ ⦃R S : CommAlgCat.{u} k⦄ (f : R ⟶ S) (γ : Γ) (n : N.obj R),
+      N.map f (α R γ n) = α S γ (N.map f n))
+    {A : CommAlgCat.{u} k} (e : (crossedCocycleFunctor N α hα).CorepresentableBy A) :
+    Function.Surjective (algebraMap k A) := fun x ↦ by
+  -- The unit cocycle gives a retraction `ε` of the structure map.
+  let ε : A ⟶ .of k k := (e.homEquiv (Y := .of k k)).symm (1 : CrossedCocycle (α (.of k k)))
+  have hε : ε ≫ CommAlgCat.ofHom (Algebra.ofId k A) = 𝟙 A :=
+    e.homEquiv.injective <| CrossedCocycle.ext fun γ ↦ by
+      rw [Subsingleton.elim γ 1]
+      exact (CrossedCocycle.apply_one _).trans (CrossedCocycle.apply_one _).symm
+  exact ⟨ε.hom x, congrArg (fun q : A ⟶ A ↦ q.hom x) hε⟩
 
 variable {Q : Type v} [Monoid Q] (φ : ∀ R, Q →* MulAut (N.obj R))
   (hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (f : R ⟶ T) (q : Q) (n : N.obj R),

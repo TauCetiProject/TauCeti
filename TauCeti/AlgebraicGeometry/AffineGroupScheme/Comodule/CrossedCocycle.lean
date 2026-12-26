@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Coaction
 import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
+import TauCeti.CategoryTheory.Yoneda.Cofan
 import TauCeti.GroupTheory.CrossedCocycle.Restriction.CoordinateRing
 
 /-!
@@ -77,44 +78,6 @@ variable {k H : Type u} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H] {Q : 
   (hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (q : Q) (n : N.obj R),
     N.map f (φ R q n) = φ T q (N.map f n))
   (ν : HopfAlgebra.pointsFunctor.{u, u, u} (R := k) (H := H) ⟶ N)
-
-/-- If the tuples of points of `N` with a nonempty index type are representable, then `N`
-preserves injective maps. -/
-private theorem map_injective_of_corepresentableBy_pi {k : Type u} [CommRing k]
-    (N : CommAlgCat.{u} k ⥤ GrpCat.{u}) {I : Type w} {T : CommAlgCat.{u} k}
-    (E : (FunctorToTypes.pi fun _ : I ↦ N ⋙ forget _root_.GrpCat).CorepresentableBy T)
-    (i : I) ⦃S S' : CommAlgCat.{u} k⦄ (g : S ⟶ S') (hg : Function.Injective g.hom) :
-    Function.Injective (N.map g) := fun a b hab ↦ by
-  -- Compare the constant tuples.
-  have h : (E.homEquiv (Y := S)).symm (fun _ ↦ a) ≫ g =
-      (E.homEquiv (Y := S)).symm (fun _ ↦ b) ≫ g := by
-    refine E.homEquiv.injective <| (E.homEquiv_comp g _).trans <|
-      (congrArg _ (E.homEquiv.apply_symm_apply _)).trans ?_
-    refine Eq.trans ?_ ((E.homEquiv_comp g _).trans
-      (congrArg _ (E.homEquiv.apply_symm_apply _))).symm
-    exact funext fun _ ↦ hab
-  have hpq : (E.homEquiv (Y := S)).symm (fun _ ↦ a) = (E.homEquiv (Y := S)).symm fun _ ↦ b :=
-    CommAlgCat.hom_ext <| AlgHom.ext fun y ↦ hg (congrArg (fun q : T ⟶ S' ↦ q.hom y) h)
-  exact congrFun ((E.homEquiv (Y := S)).symm.injective hpq) i
-
-/-- If `Γ` is trivial and has a crossed cocycle with values in the `k`-points, then every
-homomorphism into the coordinate ring of the crossed cocycles of `Γ` is surjective. -/
-private theorem surjective_of_forall_eq_one {k : Type u} [CommRing k]
-    (N : CommAlgCat.{u} k ⥤ GrpCat.{u}) {Γ : Type w} [Monoid Γ]
-    (α : ∀ R, Γ →* MulAut (N.obj R))
-    (hα : ∀ ⦃R S : CommAlgCat.{u} k⦄ (f : R ⟶ S) (γ : Γ) (n : N.obj R),
-      N.map f (α R γ n) = α S γ (N.map f n))
-    {A T : CommAlgCat.{u} k} (e : (crossedCocycleFunctor N α hα).CorepresentableBy A)
-    (hΓ : ∀ γ : Γ, γ = 1) (c : CrossedCocycle (α (.of k k))) (t : T ⟶ A) :
-    Function.Surjective t.hom := fun x ↦ by
-  -- The structure map of `A` is surjective.
-  let ε : A ⟶ .of k k := (e.homEquiv (Y := .of k k)).symm c
-  have hε : ε ≫ CommAlgCat.ofHom (Algebra.ofId k A) = 𝟙 A :=
-    e.homEquiv.injective <| CrossedCocycle.ext fun γ ↦ by
-      rw [hΓ γ]
-      exact (CrossedCocycle.apply_one _).trans (CrossedCocycle.apply_one _).symm
-  exact ⟨algebraMap k T (ε.hom x), (t.hom.commutes _).trans
-    (congrArg (fun q : A ⟶ A ↦ q.hom x) hε)⟩
 
 /-- The comparison of closed orbits, for a homomorphism `t` of coordinate rings that classifies
 the restriction along `f` and is surjective. -/
@@ -259,13 +222,17 @@ theorem isClosed_orbit_tuple_iff {I : Type w} {Γ : Type w'} [Group Γ] {θ : Γ
   have ht' : Function.Surjective t.hom := by
     rcases isEmpty_or_nonempty I with hI | ⟨⟨i⟩⟩
     · -- `Γ` is trivial, so the structure map of `A` is surjective.
-      have hΓ (γ : Γ) : γ = 1 := by
+      have : Subsingleton Γ := subsingleton_of_forall_eq 1 fun γ ↦ by
         have hγ : γ ∈ Subgroup.closure (Set.range s) := hs ▸ Subgroup.mem_top γ
         rwa [Set.range_eq_empty, Subgroup.closure_empty, Subgroup.mem_bot] at hγ
-      exact surjective_of_forall_eq_one N _ _ e hΓ c t
+      intro a
+      obtain ⟨r, hr⟩ := surjective_algebraMap_of_subsingleton N _ _ e a
+      exact ⟨algebraMap k T r, (t.hom.commutes r).trans hr⟩
     · -- The constant tuples show that `N` preserves injective maps.
       exact surjective_of_homEquiv_apply_eq _ _ _ _ _ (E.ofIso F.symm) e ht
-        (map_injective_of_corepresentableBy_pi N E i)
+        (fun _ _ g hg ↦
+          have : Mono g := ConcreteCategory.mono_of_injective g hg
+          E.map_injective_of_pi i g)
         (FreeGroup.lift_surjective_iff_closure_range_eq_top.2 hs)
   exact isClosed_orbit_iff_of_classifies N φ hφ ν (FreeGroup.lift s) (E.ofIso F.symm) e ht ht'
     (fun δ ↦ c.comap_apply (FreeGroup.lift s) δ) hx₀ hy
