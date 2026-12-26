@@ -83,6 +83,7 @@ private theorem range_comp_val {R H B : Type*} [CommRing R] [Ring H] [Algebra R 
   rw [AlgHom.range_comp, Subalgebra.range_val, hS]
 
 variable {D K k} in
+omit [FaithfulSMul SerreCoefficientRing K] in
 /-- Let `g` be a map on `P` which sends `ψ x` to `φ (ρ x)`, where `ρ` is the specialization of the
 half algebra, and let `Q ⊆ P` be the image under `ψ` of a subalgebra `A`. Then `g` agrees on `Q`
 with the map induced by the restriction `κ` of `ρ` to `A`. -/
@@ -96,8 +97,8 @@ private theorem coe_mapOfRangeEq_eq_of_le {A : Subalgebra 𝓡 (Half (braiding D
     (hinj : Function.Injective (ψ.comp A.val)) (hQ : (ψ.comp A.val).range = Q)
     (hQ' : (φ.comp A'.val).range = Q') (hQP : Q ≤ P) (y : Q) :
     (κ.mapOfRangeEq hinj hQ hQ' y : U') = g ⟨y, hQP y.property⟩ := by
-  refine AlgHom.coe_mapOfRangeEq_eq (g := fun y => (g ⟨y, hQP y.property⟩ : U')) _ _ _
-    (fun a ha => ?_) y
+  refine AlgHom.coe_mapOfRangeEq_eq (S := k) (κ := κ) _ _ _
+    (g := fun y => (g ⟨y, hQP y.property⟩ : U')) (fun a ha => ?_) y
   simp only [AlgHom.comp_apply, Subalgebra.val_apply, hκ, hg]
 
 /-- The restriction of the specialization `U_R⁺ → U_k⁺` to a map from `U_R⁺ ∩ Tᵢ(U_R⁺)` to
