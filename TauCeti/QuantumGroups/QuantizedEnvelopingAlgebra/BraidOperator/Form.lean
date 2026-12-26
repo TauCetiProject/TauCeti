@@ -38,7 +38,7 @@ Write `x'` for the transport of `x` along `Tᵢ⁻¹`. The elements `x` with `(x
 `y` in `ker Rᵢ` contain `1`, and we show that they are stable under two operations.
 
 * The skew commutator `x ↦ θᵢ x - σᵢ(x) θᵢ` is adjoint to a multiple of `Lᵢ`, and `Tᵢ⁻¹` exchanges
-  such commutators with skew derivatives (`transport_commutator`, `transport_remove`).
+  such commutators with skew derivatives (`transport_halfAd`, `transport_remove`).
 * Left multiplication by `θⱼ` is adjoint to a multiple of `Lⱼ`. On `ker Lᵢ`, left multiplication by
   `Tᵢ⁻¹(θⱼ)` is adjoint to a multiple of `Lᵢⁿ Lⱼ`, for `n = -aᵢⱼ`, and `Tᵢ⁻¹` carries one adjoint to
   the other (`transport_remove_of_ne`).
@@ -122,9 +122,10 @@ private theorem transport_halfAd (h : 𝓡[hgen, i] x x') :
     rw [← simpleK_mul_positiveHalf_mul_simpleKInv, map_mul, map_mul,
       braidOperator_symm_simpleK_self, braidOperator_symm_simpleKInv_self, h]
   dsimp only
-  rw [halfAd_apply, map_sub, map_sub, map_mul, map_mul, map_mul, map_mul, h1, positiveHalf_generator,
-    braidOperator_symm_e_self, h, map_smul, ← simpleKInv_mul_positiveHalf_mul_simpleK,
-    mul_assoc (simpleKInv D q i) (φ (R i x')), ← mul_smul_comm, ← hc]
+  rw [halfAd_apply, map_sub, map_sub, map_mul, map_mul, map_mul, map_mul, h1,
+    positiveHalf_generator, braidOperator_symm_e_self, h, map_smul,
+    ← simpleKInv_mul_positiveHalf_mul_simpleK, mul_assoc (simpleKInv D q i) (φ (R i x')),
+    ← mul_smul_comm, ← hc]
   simp only [mul_sub, neg_mul, mul_neg, mul_assoc, simpleK_mul_simpleKInv_assoc]
   abel
 
@@ -395,8 +396,9 @@ private theorem Preserved.qCommString_mul {j : ι} (hij : i ≠ j) (r : ℕ) {a 
     rw [halfAd_qCommString (cartanBraiding_self D q i) (cartanBraiding_apply D q i j)
       (quantumFactorial_ne_zero (hgen i) _), halfScale_qCommString, smul_mul_assoc, smul_mul_assoc,
       ← sub_eq_iff_eq_add', sub_eq_add_neg, ← neg_smul] at h
-    have h' := ((ih ha).skewCommutator.add ((ih ha.skewCommutator).smul (-(χ i i ^ r * χ i j)))).smul
-      (quantumInteger (p i) ((r : ℤ) + 1))⁻¹
+    have h' := ((ih ha).skewCommutator.add
+      ((ih ha.skewCommutator).smul (-(χ i i ^ r * χ i j)))).smul
+        (quantumInteger (p i) ((r : ℤ) + 1))⁻¹
     rwa [h, inv_smul_smul₀ (quantumInteger_ne_zero (hgen i) (by omega))] at h'
 
 private theorem preserved_of_removeRight_eq_zero {a : H} (ha : R i a = 0) :

@@ -313,14 +313,6 @@ theorem lusztigHalfPairing_eq_mul_of_mem_halfGradedPiece {ν : I →₀ ℕ}
         halfPairing (cartanBraiding D q) (cartanBraiding_symm D q) x y := by
   rw [lusztigHalfPairing_def, halfPairingWithNorms_eq_mul_of_mem_halfGradedPiece _ _ _ hx]
 
-/-- The simple generators are orthogonal for Lusztig's form, with norms `(1 - qᵢ⁻²)⁻¹`. -/
-@[simp]
-theorem lusztigHalfPairing_generator_generator (i j : I) :
-    D.lusztigHalfPairing q (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i)
-      (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) j) =
-      if i = j then (1 - ((q ^ D.symmetrizer i) ^ 2)⁻¹)⁻¹ else 0 := by
-  simp only [lusztigHalfPairing_def, halfPairingWithNorms_generator_generator]
-
 section Adjunctions
 
 local notation "H" => Half (cartanBraiding D q) (cartanBraiding_symm D q)
@@ -376,6 +368,14 @@ theorem lusztigHalfPairing_halfAd_left (i : I) (x y : H) :
   halfPairingWithNorms_halfAd_left _ _ _ i x y
 
 end Adjunctions
+
+/-- The simple generators are orthogonal for Lusztig's form, with norms `(1 - qᵢ⁻²)⁻¹`. -/
+@[simp]
+theorem lusztigHalfPairing_generator_generator (i j : I) :
+    D.lusztigHalfPairing q (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i)
+      (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) j) =
+      if i = j then (1 - ((q ^ D.symmetrizer i) ^ 2)⁻¹)⁻¹ else 0 := by
+  simp only [lusztigHalfPairing_def, halfPairingWithNorms_generator_generator]
 
 variable {q} in
 /-- Lusztig's form is nondegenerate when every `qᵢ²` differs from one. -/
