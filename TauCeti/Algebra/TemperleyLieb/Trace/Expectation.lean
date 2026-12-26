@@ -335,12 +335,11 @@ section Star
 variable [StarRing K] [Fact (IsSelfAdjoint δ)]
 
 /-- At a self-adjoint loop parameter, the conditional expectations commute with the analytic
-adjoint. The star-stability instances of the two trace radicals are supplied by
-`TauCeti.TemperleyLieb.IsMarkovTrace.isStar_traceRadical`. -/
-theorem quotientExpectation_star (n : ℕ)
-    [(htr.traceRadical n).IsStar] [(htr.traceRadical (n + 1)).IsStar]
-    (a : htr.Quotient (n + 1)) :
+adjoint. -/
+theorem quotientExpectation_star (n : ℕ) (a : htr.Quotient (n + 1)) :
     htr.quotientExpectation n (star a) = star (htr.quotientExpectation n a) := by
+  have := htr.isStar_traceRadical n
+  have := htr.isStar_traceRadical (n + 1)
   refine LinearMap.traceExpectation_star _
     (LinearMap.quotientTrace_mul_comm _ (htr.map_mul_comm n))
     (htr.smul_quotientTrace_mul_comm n) (fun x ↦ ?_) (fun x ↦ ?_) (fun x ↦ ?_) a
