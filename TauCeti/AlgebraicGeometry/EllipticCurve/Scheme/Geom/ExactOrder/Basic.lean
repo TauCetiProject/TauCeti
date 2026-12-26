@@ -411,10 +411,10 @@ theorem IsOfExactOrder.zpow {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap} {N :
     E.IsOfExactOrder (P ^ m) N :=
   h.of_multiplesDivisor_eq (multiplesDivisor_zpow h.pow_eq_one hm)
 
-/-- **Points with the same multiples divisor over a field.** Let `P` be a point over a field which is
-killed by `N ≠ 0`. A point `Q` satisfies `[Q] + ⋯ + [NQ] = [P] + ⋯ + [NP]` exactly when `Q = aP` for
-a unit `a` of `ℤ/Nℤ`. If `P` has exact order `N`, these are the points generating the same subgroup
-as `P`. The characteristic of the field may divide `N`. -/
+/-- **Points with the same multiples divisor over a field.** Let `P` be a point over a field killed
+by `N ≠ 0`. A point `Q` satisfies `[Q] + ⋯ + [NQ] = [P] + ⋯ + [NP]` exactly when `Q = aP` for a unit
+`a` of `ℤ/Nℤ`. If `P` has exact order `N`, these are the points generating the same subgroup as `P`.
+The characteristic of the field may divide `N`. -/
 theorem multiplesDivisor_eq_iff {K : Type u} [Field K] {E : EllipticCurveGeom (Spec (.of K))}
     {P Q : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap} {N : ℕ} [NeZero N]
     (hP : P ^ N = 1) :
