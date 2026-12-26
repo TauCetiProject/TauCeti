@@ -115,7 +115,7 @@ theorem hasDerivAt_lagrangian (hV : DifferentiableAt ℝ (V x) (‖φ x‖ ^ 2))
       ((∑ i, gaugeEuler e d g A φ i x * b i x) + 2 * ⟪scalarEuler e d g A φ V x, h x⟫ +
         ∑ i, d i (boundaryCurrent e d g A φ b h i) x) 0 := by
   have hk := HasDerivAt.fun_sum (u := Finset.univ) (fun i _ ↦
-    (hasDerivAt_kinetic e (d i) (A i) φ (b i) h x).const_mul (g i))
+    (hasDerivAt_norm_sq_covariantDeriv e (d i) (A i) φ (b i) h x).const_mul (g i))
   have hm := hasDerivAt_maxwellDensity d g A b x
   convert (hm.add hk).sub (hasDerivAt_potential φ V h x hV) using 1
   · funext t

@@ -62,7 +62,7 @@ theorem hasDerivAt_covariantDeriv :
     ring
 
 /-- The kinetic Green formula, evaluated at a point. -/
-theorem hasDerivAt_kinetic :
+theorem hasDerivAt_norm_sq_covariantDeriv :
     HasDerivAt (fun t : ℝ ↦ ‖covariantDeriv e d (a + t • b) (φ + t • h) x‖ ^ 2)
       (source e d a φ x * b x - pairing (covariantDeriv e d a (covariantDeriv e d a φ)) h x +
         d (pairing (covariantDeriv e d a φ) h) x) 0 := by
@@ -75,7 +75,7 @@ theorem hasDerivAt_kinetic :
   ring
 
 /-- The phase variation converts the scalar boundary term to minus the gauge source. -/
-theorem pairing_generator (D : ι → Derivation ℝ C^∞⟮J, M; ℝ⟯ C^∞⟮J, M; ℝ⟯)
+theorem pairing_covariantDeriv_generator (D : ι → Derivation ℝ C^∞⟮J, M; ℝ⟯ C^∞⟮J, M; ℝ⟯)
     (ε : C^∞⟮J, M; ℝ⟯) :
     pairing (covariantDeriv e d a φ) (generator e φ D ε).2 = -(ε * source e d a φ) := by
   ext y
@@ -92,7 +92,8 @@ theorem deriv_source :
   simp only [generator_fst, D, Derivation.map_one_eq_zero, map_zero, zero_mul, smul_zero,
     add_zero] at hc
   have hp := deriv_pairing_eq_covariantDeriv e d a (covariantDeriv e d a φ) (generator e φ D 1).2
-  rw [hc, pairing_generator, one_mul, map_neg, pairing_generator_self, add_zero] at hp
+  rw [hc, pairing_covariantDeriv_generator, one_mul, map_neg,
+    pairing_generator_self, add_zero] at hp
   have hx := congrArg (fun f : C^∞⟮J, M; ℝ⟯ ↦ f x) hp
   rw [inner_neg_left, mul_neg, ← neg_eq_iff_eq_neg]
   simpa using hx

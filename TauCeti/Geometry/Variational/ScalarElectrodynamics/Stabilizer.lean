@@ -94,16 +94,16 @@ theorem generator_eq_zero_iff_exists_const [PreconnectedSpace M] :
   rw [generator_eq_zero_iff_isLocallyConstant e φ ε X hX]
   constructor
   · rintro ⟨h, hφ⟩
-    obtain ⟨c, hc⟩ := Function.isConst_iff_exists_forall_eq.mp
-      (show Function.IsConst ε from h.apply_eq_of_preconnectedSpace)
+    obtain ⟨c, heq⟩ := h.exists_eq_const
+    have hc (x : M) : ε x = c := by
+      simpa only [Function.const_apply] using congrFun heq x
     refine ⟨c, hc, hφ.imp_right fun hp ↦ or_iff_not_imp_left.mpr fun hn ↦ ?_⟩
     apply ContMDiffMap.ext
     intro x
     simpa [hc, hn] using hp x
   · rintro ⟨c, hc, hφ⟩
     refine ⟨?_, hφ.imp_right fun hp x ↦ ?_⟩
-    · rw [show ⇑ε = Function.const M c from funext hc]
-      exact IsLocallyConstant.const c
+    · exact IsLocallyConstant.iff_is_const.mpr fun x y ↦ (hc x).trans (hc y).symm
     · rcases hp with rfl | rfl <;> simp [hc]
 
 include hX in
@@ -118,13 +118,16 @@ theorem injective_generator_iff [ConnectedSpace M] :
   · intro h
     have hn : ¬(e = 0 ∨ φ = 0) := by
       intro hz
-      have h1 := h 1 ⟨1, fun _ ↦ rfl, hz.imp_right Or.inr⟩
+      have h1 := h 1 ⟨1, fun _ ↦ by simp, hz.imp_right Or.inr⟩
       obtain ⟨x⟩ := (inferInstance : Nonempty M)
-      exact one_ne_zero (α := ℝ) (congrArg (fun f : C^∞⟮J, M; ℝ⟯ ↦ f x) h1)
+      simpa using congrArg (fun f : C^∞⟮J, M; ℝ⟯ ↦ f x) h1
     exact not_or.mp hn
   · rintro ⟨he, hφ⟩ θ ⟨c, hc, hz⟩
     have : c = 0 := (hz.resolve_left he).resolve_right hφ
-    exact ContMDiffMap.ext fun x ↦ (hc x).trans this
+    apply ContMDiffMap.ext
+    intro x
+    rw [ContMDiffMap.coe_zero, Pi.zero_apply]
+    exact (hc x).trans this
 
 include hX in
 /-- On a preconnected noncompact domain a compactly supported stabilizing parameter
@@ -134,7 +137,9 @@ theorem eq_zero_of_generator_eq_zero_of_hasCompactSupport [PreconnectedSpace M]
     (hs : generator e φ (fun i ↦ vectorFieldDerivation (X i)) ε = 0) : ε = 0 := by
   obtain ⟨_, hc, _⟩ := (generator_eq_zero_iff_exists_const e φ ε X hX).mp hs
   obtain ⟨y, hy⟩ := Set.nonempty_compl.mpr (IsCompact.ne_univ hε)
-  exact ContMDiffMap.ext fun x ↦
-    ((hc x).trans (hc y).symm).trans (image_eq_zero_of_notMem_tsupport hy)
+  apply ContMDiffMap.ext
+  intro x
+  rw [ContMDiffMap.coe_zero, Pi.zero_apply]
+  exact ((hc x).trans (hc y).symm).trans (image_eq_zero_of_notMem_tsupport hy)
 
 end TauCeti.ScalarGauge

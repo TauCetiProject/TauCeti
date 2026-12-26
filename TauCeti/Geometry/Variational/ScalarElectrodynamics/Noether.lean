@@ -50,33 +50,33 @@ section Transpose
 variable (B : ι → C^∞⟮J, M; ℝ⟯) (u : M → ℂ)
 
 /-- Formal transpose of `generator` in the real pairing, with `u` the coefficient of `δ(conj φ)`. -/
-def gaugeTranspose (x : M) : ℝ :=
+def generatorTranspose (x : M) : ℝ :=
   -(∑ i, d i (B i) x) + 2 * ⟪u x, -(Complex.I * e) * φ x⟫
 
-theorem gaugeTranspose_apply (x : M) :
-    gaugeTranspose e d φ B u x = -(∑ i, d i (B i) x) + 2 * ⟪u x, -(Complex.I * e) * φ x⟫ :=
+theorem generatorTranspose_apply (x : M) :
+    generatorTranspose e d φ B u x = -(∑ i, d i (B i) x) + 2 * ⟪u x, -(Complex.I * e) * φ x⟫ :=
   (rfl)
 
 /-- The transpose Green formula for arbitrary coefficients and parameter. -/
-theorem gaugeTranspose_green (ε : C^∞⟮J, M; ℝ⟯) (x : M) :
+theorem generatorTranspose_green (ε : C^∞⟮J, M; ℝ⟯) (x : M) :
     (∑ i, B i x * (generator e φ d ε).1 i x) + 2 * ⟪u x, (generator e φ d ε).2 x⟫ =
-      ε x * gaugeTranspose e d φ B u x + ∑ i, d i (ε * B i) x := by
+      ε x * generatorTranspose e d φ B u x + ∑ i, d i (ε * B i) x := by
   have h (i : ι) : d i (ε * B i) x = ε x * d i (B i) x + B i x * d i ε x := by
     rw [Derivation.leibniz]
     simp
   have hs : (generator e φ d ε).2 x = ε x • (-(Complex.I * e) * φ x) := by
     simp [Complex.real_smul]
     ring
-  simp only [generator_fst, hs, real_inner_smul_right, gaugeTranspose, h,
+  simp only [generator_fst, hs, real_inner_smul_right, generatorTranspose, h,
     Finset.sum_add_distrib, ← Finset.mul_sum]
   ring
 
 /-- Complex form of the transpose with the two conjugate scalar slots explicit. -/
-theorem ofReal_gaugeTranspose (x : M) :
-    (gaugeTranspose e d φ B u x : ℂ) =
+theorem ofReal_generatorTranspose (x : M) :
+    (generatorTranspose e d φ B u x : ℂ) =
       -((∑ i, d i (B i) x : ℝ) : ℂ) - Complex.I * e * φ x * conj (u x) +
         Complex.I * e * conj (φ x) * u x := by
-  apply Complex.ext <;> simp [gaugeTranspose, Complex.inner, Complex.mul_re, Complex.mul_im]
+  apply Complex.ext <;> simp [generatorTranspose, Complex.inner, Complex.mul_re, Complex.mul_im]
   ring
 
 end Transpose
@@ -107,10 +107,10 @@ include hc in
 /-- The infinitesimal gauge generator transposed against the Euler expressions gives zero.
 Only commutation of directions is needed algebraically. The interpretation as a derivative
 of the given Lagrangian uses the radial differentiability in `hasDerivAt_lagrangian`. -/
-theorem gaugeTranspose_euler :
-    gaugeTranspose e d φ (gaugeEuler e d g A φ) (scalarEuler e d g A φ V) = 0 := by
+theorem generatorTranspose_euler :
+    generatorTranspose e d φ (gaugeEuler e d g A φ) (scalarEuler e d g A φ V) = 0 := by
   funext x
-  rw [gaugeTranspose, sum_deriv_gaugeEuler e g A φ V hc, neg_add_cancel, Pi.zero_apply]
+  rw [generatorTranspose, sum_deriv_gaugeEuler e g A φ V hc, neg_add_cancel, Pi.zero_apply]
 
 include hc in
 /-- **Noether identity for scalar electrodynamics** in the paired complex-field convention. -/
@@ -118,7 +118,7 @@ theorem noether_identity (x : M) :
     -((∑ i, d i (gaugeEuler e d g A φ i) x : ℝ) : ℂ) -
         Complex.I * e * φ x * conj (scalarEuler e d g A φ V x) +
         Complex.I * e * conj (φ x) * scalarEuler e d g A φ V x = 0 := by
-  rw [← ofReal_gaugeTranspose, gaugeTranspose_euler e g A φ V hc]
+  rw [← ofReal_generatorTranspose, generatorTranspose_euler e g A φ V hc]
   simp
 
 variable (d) (ε : C^∞⟮J, M; ℝ⟯)
@@ -129,7 +129,8 @@ theorem mul_gaugeEuler_add_boundaryCurrent_generator (i : ι) :
     ε * gaugeEuler e d g A φ i +
         boundaryCurrent e d g A φ (generator e φ d ε).1 (generator e φ d ε).2 i =
       ∑ j, d j (ε * raisedFieldStrength d g A j i) := by
-  rw [gaugeEuler_def, boundaryCurrent_def, pairing_generator, mul_add, mul_smul_comm, smul_neg]
+  rw [gaugeEuler_def, boundaryCurrent_def, pairing_covariantDeriv_generator, mul_add,
+    mul_smul_comm, smul_neg]
   have h (j : ι) : d j (ε * raisedFieldStrength d g A j i) =
       ε * d j (raisedFieldStrength d g A j i) - raisedFieldStrength d g A i j * d j ε := by
     rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, raisedFieldStrength_swap d g A i j, neg_mul,
@@ -149,7 +150,7 @@ theorem hasDerivAt_lagrangian_generator (x : M)
       (φ + t • (generator e φ d ε).2) V x) 0 0 := by
   have h := hasDerivAt_lagrangian e d g A φ V (generator e φ d ε).1
     (generator e φ d ε).2 x hV
-  rw [gaugeTranspose_green, gaugeTranspose_euler e g A φ V hc, Pi.zero_apply, mul_zero,
+  rw [generatorTranspose_green, generatorTranspose_euler e g A φ V hc, Pi.zero_apply, mul_zero,
     zero_add, ← Finset.sum_add_distrib] at h
   have hz (i : ι) : d i (ε * gaugeEuler e d g A φ i) x +
       d i (boundaryCurrent e d g A φ (generator e φ d ε).1 (generator e φ d ε).2 i) x =
