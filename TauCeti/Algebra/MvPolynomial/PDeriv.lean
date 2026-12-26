@@ -15,7 +15,6 @@ import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Algebra.MvPolynomial.Expand.Basic
 import TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic
 import TauCeti.Algebra.MvPolynomial.Monomial
-import TauCeti.Data.Finsupp.DivMod
 
 /-!
 # Partial derivatives of multivariate polynomials: chain rule, degree and coefficients
