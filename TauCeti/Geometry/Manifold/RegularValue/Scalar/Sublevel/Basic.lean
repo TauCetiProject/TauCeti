@@ -653,7 +653,7 @@ private theorem exists_scalarRegularSublevelChartAt_eq_halfSpaceChart {m : ℕ�
 
 /-- Every chart of the atlas of the sublevel is the half-space restriction of a chart of `M` from
 its maximal atlas, read in `ℝⁿ⁺¹` by a smooth homeomorphism with smooth inverse. -/
-private theorem forall_mem_atlas_scalarRegularSublevel {m : ℕ∞ω} [IsManifold I m M] (hm : 1 ≤ m)
+theorem forall_mem_atlas_scalarRegularSublevel {m : ℕ∞ω} [IsManifold I m M] (hm : 1 ≤ m)
     (hfm : ContMDiff I 𝓘(ℝ) m f) :
     letI := scalarRegularSublevelChartedSpace (hfm.of_le hm) hreg hn
     ∀ e ∈ atlas (EuclideanHalfSpace (n + 1)) {x | f x ≤ a},
