@@ -39,7 +39,7 @@ estimate and its consequences assume that `ν` is s-finite.
 * `TauCeti.IsWalshIntegral.ae_fieldEnergy_lt_top`: the integrand has almost surely finite energy.
 * `TauCeti.IsWalshIntegral.aestronglyMeasurable_filtration`: the integral up to `T` is known at the
   time `T`, up to a null event.
-* `TauCeti.IsWalshIntegral.measure_le_abs_le`: the energy estimate
+* `TauCeti.IsWalshIntegral.measure_abs_ge_le`: the energy estimate
   `P(ε ≤ |I|) ≤ δ / ε² + P(δ < ∫_(0,T] ∫_E g(s, y)² ν(dy) ds)`.
 * `TauCeti.IsWalshIntegral.ae_eq`: the integral is unique up to a null event.
 * `TauCeti.IsWalshIntegral.add`, `TauCeti.IsWalshIntegral.const_smul`: linearity.
@@ -200,9 +200,9 @@ protected theorem sub (hI : IsWalshIntegral ℱ t₀ W P T g I)
 
 /-! ### The energy estimate -/
 
-/-- The energy estimate `measure_le_abs_le` with thresholds shifted by `s`: the shifts absorb the
+/-- The energy estimate `measure_abs_ge_le` with thresholds shifted by `s`: the shifts absorb the
 errors of an elementary approximation. -/
-private theorem measure_le_abs_le_of_mem_Ioo [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
+private theorem measure_abs_ge_le_of_mem_Ioo [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (δ : ℝ) {ε s : ℝ} (hs : s ∈ Ioo 0 ε) :
     P {ω | ε ≤ |I ω|} ≤ ENNReal.ofReal ((√δ + s) ^ 2 / (ε - s) ^ 2) +
       P {ω | ENNReal.ofReal δ < ν.fieldEnergy g T ω} := by
@@ -235,14 +235,14 @@ private theorem measure_le_abs_le_of_mem_Ioo [SFinite ν] (hI : IsWalshIntegral 
           (P {ω | ENNReal.ofReal δ < ν.fieldEnergy g T ω} +
             P {ω | ENNReal.ofReal (s ^ 2) ≤ ν.fieldEnergy ((p n).1 - g) T ω}) +
           P {ω | s ≤ dist ((p n).2 T ω) (I ω)} := by
-        refine add_le_add_left ((elementaryWalsh.measure_le_abs_integral_le hW (hp n) T _
+        refine add_le_add_left ((elementaryWalsh.measure_abs_integral_ge_le hW (hp n) T _
           (sub_pos.2 hs.2)).trans (add_le_add_right ?_ _)) _
         exact (measure_mono hg').trans (measure_union_le _ _)
     _ = _ := by simp only [add_assoc]
 
 /-- **The energy estimate.** The probability that a Walsh integral is at least `ε` in absolute value
 is bounded by `δ / ε²` plus the probability that the energy of the integrand exceeds `δ`. -/
-theorem measure_le_abs_le [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
+theorem measure_abs_ge_le [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (δ : ℝ) {ε : ℝ} (hε : 0 < ε) :
     P {ω | ε ≤ |I ω|} ≤
       ENNReal.ofReal (δ / ε ^ 2) + P {ω | ENNReal.ofReal δ < ν.fieldEnergy g T ω} := by
@@ -251,7 +251,7 @@ theorem measure_le_abs_le [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
   have hlim := ((ENNReal.tendsto_ofReal hcont.tendsto).add_const
     (P {ω | ENNReal.ofReal δ < ν.fieldEnergy g T ω})).mono_left (nhdsWithin_le_nhds (s := Ioi 0))
   refine (ge_of_tendsto hlim (mem_of_superset (Ioo_mem_nhdsGT hε) fun s hs ↦
-    hI.measure_le_abs_le_of_mem_Ioo hW δ hs)).trans_eq ?_
+    hI.measure_abs_ge_le_of_mem_Ioo hW δ hs)).trans_eq ?_
   rcases le_total 0 δ with hδ | hδ
   · simp [Real.sq_sqrt hδ]
   · simp [Real.sqrt_eq_zero_of_nonpos hδ,
@@ -267,7 +267,7 @@ theorem tendstoInMeasure [SFinite ν] {ι : Type*} {l : Filter ι} {G : ι → �
     TendstoInMeasure P K l I := by
   refine tendstoInMeasure_iff_dist.2 fun ε hε ↦ tendsto_measure_of_le_ofReal_div_sq_add
     (B := fun δ i ↦ P {ω | ENNReal.ofReal δ < ν.fieldEnergy (G i - g) T ω}) (fun δ hδ ↦ ?_)
-    fun δ _ i ↦ ((hK i).sub hI).measure_le_abs_le hW δ hε
+    fun δ _ i ↦ ((hK i).sub hI).measure_abs_ge_le hW δ hε
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (tendstoInFieldEnergy_iff.1 hG _ (ENNReal.ofReal_pos.2 hδ)) (fun _ ↦ zero_le) fun i ↦
       measure_mono (ofPred_subset_ofPred.2 fun ω hω ↦ hω.le)

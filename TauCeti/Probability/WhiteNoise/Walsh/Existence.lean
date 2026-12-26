@@ -278,7 +278,7 @@ private theorem tendsto_eLpNorm_sub_of_mem [SFinite ν] (hI : IsWalshIntegral �
 
 /-- **The Walsh isometry**, as an equality of `L²` norms: if the mean energy of `g` is finite, the
 norm of its Walsh integral in `L²(P)` is the norm of `g` in `L²((0, T] × Ω × E)`. -/
-theorem eLpNorm_two [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
+theorem eLpNorm_eq [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hfin : ∫⁻ ω, ν.fieldEnergy g T ω ∂P ≠ ∞) :
     eLpNorm I 2 P = eLpNorm (fun z : (ℝ≥0 × Ω) × E ↦ g z.1.1 z.2 z.1.2) 2
       (((Probability.timeMeasure T).prod P).prod ν) := by
@@ -312,7 +312,7 @@ theorem tendsto_eLpNorm_sub [SigmaFinite ν] {ι : Type*} {l : Filter ι}
   refine (tendsto_eLpNorm_sub_of_tendsto_lintegral_fieldEnergy (fun i ↦
     ((hK i).isPredictableField.sub hI.isPredictableField).measurable) h).congr' ?_
   filter_upwards [h.eventually_ne ENNReal.zero_ne_top] with i hi
-  exact (((hK i).sub hI).eLpNorm_two hW hi).symm
+  exact (((hK i).sub hI).eLpNorm_eq hW hi).symm
 
 /-- **The Walsh isometry.** If the mean energy of `g` is finite, it is the second moment of the
 Walsh integral of `g`. -/
@@ -321,7 +321,7 @@ theorem lintegral_enorm_sq [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T
     ∫⁻ ω, ‖I ω‖ₑ ^ 2 ∂P = ∫⁻ ω, ν.fieldEnergy g T ω ∂P := by
   have := hW.isProbabilityMeasure
   rw [← eLpNorm_two_sq_eq_lintegral_fieldEnergy hI.isPredictableField.measurable,
-    ← hI.eLpNorm_two hW hfin,
+    ← hI.eLpNorm_eq hW hfin,
     eLpNorm_two_sq_eq_lintegral (hI.aestronglyMeasurable hW.toIsIsonormal)]
 
 /-- The Walsh integral of a field of finite mean energy is square integrable. -/
@@ -329,7 +329,7 @@ theorem memLp_two [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hfin : ∫⁻ ω, ν.fieldEnergy g T ω ∂P ≠ ∞) :
     MemLp I 2 P := by
   have := hW.isProbabilityMeasure
-  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, hI.eLpNorm_two hW hfin]
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, hI.eLpNorm_eq hW hfin]
   exact ((memLp_two_iff_lintegral_fieldEnergy_ne_top
     hI.isPredictableField.measurable P T).2 hfin).eLpNorm_lt_top
 
@@ -358,7 +358,7 @@ theorem integral_sq [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (m := ((Probability.timeMeasure T).prod P).prod ν)
     hI.isPredictableField.measurable.aestronglyMeasurable
   simp only [Real.norm_eq_abs, sq_abs] at h₁ h₂
-  rw [h₁, h₂, hI.eLpNorm_two hW hfin]
+  rw [h₁, h₂, hI.eLpNorm_eq hW hfin]
 
 /-- **The isometry in polarized form.** The covariance of the Walsh integrals of two fields of
 finite mean energy is the scalar product of the fields in `L²((0, T] × Ω × E)`. -/

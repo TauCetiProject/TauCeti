@@ -44,7 +44,7 @@ integrals against Brownian motion.
 * `TauCeti.WhiteNoise.elementaryWalsh.indicator_mul_mem`: restriction to a time interval, with a
   bounded factor known at its start.
 * `TauCeti.WhiteNoise.elementaryWalsh.integral_mul_integral`: the isometry, in polarized form.
-* `TauCeti.WhiteNoise.elementaryWalsh.measure_le_abs_integral_le`: the energy estimate.
+* `TauCeti.WhiteNoise.elementaryWalsh.measure_abs_integral_ge_le`: the energy estimate.
 
 ## References
 
@@ -482,7 +482,7 @@ private theorem exists_mem_cutoff [SFinite ν] (hp : p ∈ elementaryWalsh ℱ t
 
 /-- **The energy estimate.** The probability that an elementary integral is at least `ε` in absolute
 value is bounded by `δ / ε²` plus the probability that the energy of the integrand exceeds `δ`. -/
-theorem measure_le_abs_integral_le [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
+theorem measure_abs_integral_ge_le [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) (δ : ℝ) {ε : ℝ} (hε : 0 < ε) :
     P {ω | ε ≤ |p.2 T ω|} ≤
       ENNReal.ofReal (δ / ε ^ 2) + P {ω | ENNReal.ofReal δ < ν.fieldEnergy p.1 T ω} := by
