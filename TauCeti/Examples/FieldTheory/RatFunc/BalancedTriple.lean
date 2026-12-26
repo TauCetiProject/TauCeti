@@ -75,23 +75,9 @@ theorem not_isBalancedTriple_X_smul_one
       ((RatFunc.X : RatFunc K) • (1 : Submodule (regularSubring (0 : K)) (RatFunc K)))
       L := by
   intro h
-  have h1 : (1 : RatFunc K) ∈ (1 : Submodule (regularSubring (0 : K)) (RatFunc K)) :=
-    Submodule.one_le.1 le_rfl
-  obtain ⟨e, he, w, hw, hX⟩ :=
-    (bijective_latticeSectionsToZeroLattice_iff.1 h.bijective_latticeSectionsToZeroLattice).2
-      (RatFunc.X : RatFunc K)
-    ((Submodule.mem_smul_pointwise_iff_exists _ _ _).2 ⟨1, h1, by simp⟩)
-  rw [latticeSections_X_smul_one hL, Submodule.mem_bot] at he
-  obtain ⟨r, hr, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hw
-  obtain ⟨r, rfl⟩ := Submodule.mem_one.1 hr
-  -- Here `T = T² r` with `r` regular at zero.
-  refine inv_X_notMem_regularSubring_zero K ?_
-  have hr' : (r : RatFunc K) = RatFunc.X⁻¹ := by
-    rw [he, zero_add, smul_eq_mul, smul_eq_mul] at hX
-    refine eq_inv_of_mul_eq_one_right (mul_left_cancel₀ (RatFunc.X_ne_zero (K := K)) ?_)
-    rw [mul_one]
-    exact hX.symm
-  exact hr' ▸ r.property
+  have hQ := h.span_latticeSections_eq_form
+  rw [latticeSections_X_smul_one hL] at hQ
+  simpa using Submodule.one_le.1 hQ.ge
 
 /-- The triple `(K[T, T⁻¹], T A₀, T⁻¹ A_∞)` in `K(T)` is not balanced. -/
 theorem not_isBalancedTriple_X_smul_one_X_inv_smul_one :
@@ -102,32 +88,23 @@ theorem not_isBalancedTriple_X_smul_one_X_inv_smul_one :
   obtain ⟨w, hw, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
   exact Submodule.ratFunc_X_inv_smul_mem_of_integers_infty _ hw
 
-/-- The triple `(K[T, T⁻¹], A₀, T A_∞)` in `K(T)` is not balanced: the section `T` vanishes at
-`T = 0`. -/
+/-- The triple `(K[T, T⁻¹], A₀, T A_∞)` in `K(T)` is not balanced. -/
 theorem not_isBalancedTriple_infty_X_smul_one :
     ¬ IsBalancedTriple (1 : Submodule (laurentToRatFunc K).range (RatFunc K))
       (1 : Submodule (regularSubring (0 : K)) (RatFunc K))
       ((RatFunc.X : RatFunc K) • (1 : Submodule (Place.infty K).integers (RatFunc K))) := by
   intro h
-  have h1 (O : Type _) [CommRing O] [Algebra O (RatFunc K)] :
-      (1 : RatFunc K) ∈ (1 : Submodule O (RatFunc K)) :=
-    Submodule.one_le.1 le_rfl
-  have hQ : (RatFunc.X : RatFunc K) • (1 : RatFunc K) ∈
-      (1 : Submodule (laurentToRatFunc K).range (RatFunc K)) := by
-    simpa only [zpow_one] using
-      (1 : Submodule (laurentToRatFunc K).range
-        (RatFunc K)).ratFunc_X_zpow_smul_mem_of_range_laurentToRatFunc 1 (h1 _)
-  have h₀ : (RatFunc.X : RatFunc K) • (1 : RatFunc K) ∈
-      (1 : Submodule (regularSubring (0 : K)) (RatFunc K)) :=
-    Submodule.ratFunc_X_smul_mem_of_regularSubring_zero _ (h1 _)
-  have hX : (RatFunc.X : RatFunc K) • (1 : RatFunc K) ∈
-      latticeSections (1 : Submodule (laurentToRatFunc K).range (RatFunc K))
-        (1 : Submodule (regularSubring (0 : K)) (RatFunc K))
-        ((RatFunc.X : RatFunc K) • (1 : Submodule (Place.infty K).integers (RatFunc K))) :=
-    mem_latticeSections.2 ⟨hQ, h₀, Submodule.smul_mem_pointwise_smul _ _ _ (h1 _)⟩
-  have := (bijective_latticeSectionsToZeroLattice_iff.1
-    h.bijective_latticeSectionsToZeroLattice).1 _ hX 1
-    (h1 _) rfl
-  simp [RatFunc.X_ne_zero] at this
+  -- The balanced triple of rings is contained in this one, so the two would be equal.
+  have hle : (1 : Submodule (Place.infty K).integers (RatFunc K)) ≤ (RatFunc.X : RatFunc K) • 1 :=
+    fun x hx => (Submodule.mem_smul_pointwise_iff_exists _ _ _).2
+      ⟨_, Submodule.ratFunc_X_inv_smul_mem_of_integers_infty _ hx,
+        smul_inv_smul₀ RatFunc.X_ne_zero x⟩
+  have hX := Submodule.smul_mem_pointwise_smul 1 (RatFunc.X : RatFunc K)
+    (1 : Submodule (Place.infty K).integers (RatFunc K)) (Submodule.one_le.1 le_rfl)
+  rw [← ((isBalancedTriple_one K).eq_of_le h le_rfl le_rfl hle).2.2] at hX
+  obtain ⟨r, hr⟩ := Submodule.mem_one.1 hX
+  refine Place.X_notMem_integers_iff_eq_infty.mpr (rfl : Place.infty K = _) ?_
+  rw [ValuationSubring.algebraMap_apply, smul_eq_mul, mul_one] at hr
+  exact hr ▸ r.property
 
 end TauCeti.Examples

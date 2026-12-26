@@ -113,19 +113,38 @@ theorem isBalancedTriple_span_range (b : Module.Basis ι (RatFunc K) V) :
         (b.restrictScalars (regularSubring (0 : K))) <| by
       simp only [Module.Basis.restrictScalars_apply, latticeSections_span_range]
 
+section IsBaseChange
+
+variable {O : Type*} [CommRing O] [Algebra K O] [Module O V] {L : Submodule O V} [Module K L]
+  [IsScalarTower K O L] {f : latticeSections Q L₀ L_inf →ₗ[K] L} (hf : ∀ x, (f x : V) = x)
+
+include hf
+
+/-- If one of `Q`, `L₀` and `L_∞` is the scalar extension of `E`, then `E` generates it. -/
+private theorem span_latticeSections_eq_of_isBaseChange (h : IsBaseChange O f) :
+    Submodule.span O (latticeSections Q L₀ L_inf : Set V) = L := by
+  have h1 := congrArg (Submodule.map L.subtype) h.span_range_eq_top
+  rwa [Submodule.map_span, Submodule.map_subtype_top, ← Set.range_comp,
+    show L.subtype ∘ f = Subtype.val from funext hf, Subtype.range_coe] at h1
+
+variable [Algebra O (RatFunc K)] [IsScalarTower O (RatFunc K) V]
+
 /-- If one of `Q`, `L₀` and `L_∞` spans `V` and is the scalar extension of `E`, then `E` spans
 `V`. -/
-private theorem span_latticeSections_eq_top_of_isBaseChange {O : Type*} [CommRing O] [Algebra K O]
-    [Algebra O (RatFunc K)] [Module O V] [IsScalarTower O (RatFunc K) V] {L : Submodule O V}
-    [Module K L] [IsScalarTower K O L] {f : latticeSections Q L₀ L_inf →ₗ[K] L}
-    (hf : ∀ x, (f x : V) = x)
-    (h : IsBaseChange O f) (hL : Submodule.span (RatFunc K) (L : Set V) = ⊤) :
+private theorem span_latticeSections_eq_top_of_isBaseChange (h : IsBaseChange O f)
+    (hL : Submodule.span (RatFunc K) (L : Set V) = ⊤) :
     Submodule.span (RatFunc K) (latticeSections Q L₀ L_inf : Set V) = ⊤ := by
-  have hE : Submodule.span O (latticeSections Q L₀ L_inf : Set V) = L := by
-    have h1 := congrArg (Submodule.map L.subtype) h.span_range_eq_top
-    rwa [Submodule.map_span, Submodule.map_subtype_top, ← Set.range_comp,
-      show L.subtype ∘ f = Subtype.val from funext hf, Subtype.range_coe] at h1
-  rw [← Submodule.span_span_of_tower O, hE, hL]
+  rw [← Submodule.span_span_of_tower O, span_latticeSections_eq_of_isBaseChange hf h, hL]
+
+/-- If a basis of `V` which is a `K`-basis of `E` spans one of `Q`, `L₀` and `L_∞`, then this member
+is the scalar extension of `E`. -/
+private theorem isBaseChange_of_span_range_eq [IsDomain O] [FaithfulSMul O (RatFunc K)]
+    (b : Module.Basis ι K (latticeSections Q L₀ L_inf)) (B : Module.Basis ι (RatFunc K) V)
+    (hB : ∀ i, B i = b i) (hL : Submodule.span O (Set.range B) = L) : IsBaseChange O f :=
+  b.isBaseChange_of_map_basis ((B.restrictScalars O).map (LinearEquiv.ofEq _ _ hL)) f fun i =>
+    Subtype.ext (by simp [hf, hB])
+
+end IsBaseChange
 
 /-- If `L₀` is the scalar extension of `E` to `A₀`, then `E → L₀ / T L₀` is bijective. -/
 theorem bijective_latticeSectionsToZeroLattice_of_isBaseChange_zeroLattice
@@ -143,31 +162,12 @@ theorem bijective_latticeSectionsToInftyLattice_of_isBaseChange_inftyLattice
     simpa only [IsBaseChange.basis_apply, coe_latticeSectionsInclInftyLattice] using
       (Module.Basis.ofVectorSpace K (latticeSections Q L₀ L_inf)).span_range_coe
 
-/-! ### Injectivity at zero
-
-Suppose that no nonzero element of `E` lies in `T L₀`, that is, `E → L₀ / T L₀` is injective. Then
-elements of `E` that are linearly independent over `K` are linearly independent over `K(T)`, and a
-basis of `V` over `K(T)` consisting of elements of `E` spans `L₀` over `A₀`. This does not say that
-`E` spans `V`. The condition holds for a balanced triple, and also when `Q` is the scalar extension
-of `E`. -/
-
-section Injective
-
-variable
-  (hinj : ∀ e ∈ latticeSections Q L₀ L_inf, ∀ w ∈ L₀, e = (RatFunc.X : RatFunc K) • w → e = 0)
-
-include hinj
-
-private theorem linearIndependent_coe_of_zeroLattice {v : ι → latticeSections Q L₀ L_inf}
-    (hv : LinearIndependent K v) : LinearIndependent (RatFunc K) fun i => (v i : V) :=
-  Submodule.linearIndependent_coe_of_forall_eq_smul exists_eq_algebraMap_add_zeroUniformizer_mul
-    exists_zeroUniformizer_pow_mul_eq_algebraMap
-    (by simp [Algebra.algebraMap_ofSubring, RatFunc.X_ne_zero])
-    (fun _ he => (mem_latticeSections.1 he).2.1) (by simpa only [zeroUniformizer_smul] using hinj)
-    hv
-
-private theorem span_range_eq_zeroLattice (B : Module.Basis ι (RatFunc K) V)
-    (hB : ∀ i, B i ∈ latticeSections Q L₀ L_inf) :
+/-- Suppose that no nonzero element of `E` lies in `T L₀`, that is, `E → L₀ / T L₀` is injective.
+Then a basis of `V` over `K(T)` consisting of elements of `E` spans `L₀` over `A₀`. The condition
+holds for a balanced triple, and also when `Q` is the scalar extension of `E`. -/
+private theorem span_range_eq_zeroLattice
+    (hinj : ∀ e ∈ latticeSections Q L₀ L_inf, ∀ w ∈ L₀, e = (RatFunc.X : RatFunc K) • w → e = 0)
+    (B : Module.Basis ι (RatFunc K) V) (hB : ∀ i, B i ∈ latticeSections Q L₀ L_inf) :
     Submodule.span (regularSubring (0 : K)) (Set.range B) = L₀ :=
   Submodule.span_range_eq_of_forall_eq_smul exists_eq_algebraMap_add_zeroUniformizer_mul
     exists_zeroUniformizer_pow_mul_eq_algebraMap
@@ -175,7 +175,14 @@ private theorem span_range_eq_zeroLattice (B : Module.Basis ι (RatFunc K) V)
     (fun _ he => (mem_latticeSections.1 he).2.1) (by simpa only [zeroUniformizer_smul] using hinj)
     B hB
 
-end Injective
+/-- If `Q` is the scalar extension of `E` to the Laurent polynomials, then a `K`-basis of `E` is
+linearly independent over `K(T)`. -/
+private theorem linearIndependent_coe_of_isBaseChange_form
+    (h : IsBaseChange (laurentToRatFunc K).range (latticeSectionsInclForm Q L₀ L_inf))
+    (b : Module.Basis ι K (latticeSections Q L₀ L_inf)) :
+    LinearIndependent (RatFunc K) fun i => (b i : V) := by
+  refine (LinearIndependent.iff_fractionRing (laurentToRatFunc K).range (RatFunc K)).1 ?_
+  simpa [Function.comp_def] using (h.basis b).linearIndependent.map' Q.subtype Q.ker_subtype
 
 /-- If `Q` is the scalar extension of `E` to the Laurent polynomials, then no nonzero element of `E`
 lies in `T L₀`: it would be `T e` with `e ∈ E`. -/
@@ -189,20 +196,9 @@ private theorem eq_zero_of_isBaseChange_form
     ⟨by simpa [hwe] using Q.ratFunc_X_zpow_smul_mem_of_range_laurentToRatFunc (-1) heQ, hw,
       hwe ▸ L_inf.ratFunc_X_inv_smul_mem_of_integers_infty he_inf⟩
   let b := Module.Basis.ofVectorSpace K (latticeSections Q L₀ L_inf)
-  let t : (laurentToRatFunc K).range := ⟨RatFunc.X, LaurentPolynomial.T 1, by simp⟩
-  have ht : latticeSectionsInclForm Q L₀ L_inf ⟨e, he⟩ =
-      t • latticeSectionsInclForm Q L₀ L_inf ⟨w, hwE⟩ :=
-    Subtype.ext (by simpa [t, Subalgebra.smul_def] using hew)
-  suffices (⟨e, he⟩ : latticeSections Q L₀ L_inf) = 0 from congrArg Subtype.val this
-  refine b.repr.map_eq_zero_iff.1 (Finsupp.ext fun i => ?_)
-  -- The coordinates of `e` and `w` are constants `c` and `d` with `c = T d`.
-  have hc : algebraMap K (RatFunc K) (b.repr ⟨e, he⟩ i) =
-      RatFunc.X * algebraMap K (RatFunc K) (b.repr ⟨w, hwE⟩ i) := by
-    have := congrArg (fun x => (h.basis b).repr x i) ht
-    simp only [map_smul, smul_apply, smul_eq_mul, h.basis_repr_comp_apply] at this
-    simpa [t] using congrArg Subtype.val this
-  exact (dvd_algebraMap_iff_eq_zero (not_isUnit_zeroUniformizer K)).1
-    ⟨algebraMap K (regularSubring (0 : K)) (b.repr ⟨w, hwE⟩ i), Subtype.ext (by simpa using hc)⟩
+  exact ((linearIndependent_coe_of_isBaseChange_form h b).restrict_scalars' _)
+    |>.eq_zero_of_mem_span_range_of_eq_smul (not_isUnit_zeroUniformizer K) (b.span_range_coe.ge he)
+      (Submodule.span_le_restrictScalars K _ _ (b.span_range_coe.ge hwE)) (by simpa using hew)
 
 /-- If `Q` spans `V` and is the scalar extension of `E` to the Laurent polynomials, then
 `E → L₀ / T L₀` is bijective. -/
@@ -210,15 +206,14 @@ theorem bijective_latticeSectionsToZeroLattice_of_isBaseChange_form
     (hQ : Submodule.span (RatFunc K) (Q : Set V) = ⊤)
     (h : IsBaseChange (laurentToRatFunc K).range (latticeSectionsInclForm Q L₀ L_inf)) :
     Function.Bijective (latticeSectionsToZeroLattice Q L₀ L_inf) := by
-  have hinj := eq_zero_of_isBaseChange_form h
   let b := Module.Basis.ofVectorSpace K (latticeSections Q L₀ L_inf)
   let B : Module.Basis _ (RatFunc K) V :=
-    .mk (linearIndependent_coe_of_zeroLattice hinj b.linearIndependent)
+    .mk (linearIndependent_coe_of_isBaseChange_form h b)
       ((span_latticeSections_eq_top_of_isBaseChange
         (coe_latticeSectionsInclForm Q L₀ L_inf) h hQ).ge.trans (Submodule.span_le.2 fun _ hx =>
           Submodule.span_le_restrictScalars K (RatFunc K) _ (b.span_range_coe.ge hx)))
   refine bijective_latticeSectionsToZeroLattice_of_basis ((B.restrictScalars _).map
-    (LinearEquiv.ofEq _ _ (span_range_eq_zeroLattice hinj B (by simp [B])))) ?_
+    (LinearEquiv.ofEq _ _ (span_range_eq_zeroLattice (eq_zero_of_isBaseChange_form h) B (by simp [B])))) ?_
   simp [B]
 
 /-! ### The basis given by a balanced triple -/
@@ -237,7 +232,11 @@ private theorem eq_zero_of_eq_X_smul :
 are linearly independent over `K(T)`. -/
 theorem linearIndependent_coe {v : ι → latticeSections Q L₀ L_inf} (hv : LinearIndependent K v) :
     LinearIndependent (RatFunc K) fun i => (v i : V) :=
-  linearIndependent_coe_of_zeroLattice h.eq_zero_of_eq_X_smul hv
+  Submodule.linearIndependent_coe_of_forall_eq_smul exists_eq_algebraMap_add_zeroUniformizer_mul
+    exists_zeroUniformizer_pow_mul_eq_algebraMap
+    (by simp [Algebra.algebraMap_ofSubring, RatFunc.X_ne_zero])
+    (fun _ he => (mem_latticeSections.1 he).2.1)
+    (by simpa only [zeroUniformizer_smul] using h.eq_zero_of_eq_X_smul) hv
 
 private theorem span_range_coe_eq_form (b : Module.Basis ι K (latticeSections Q L₀ L_inf)) :
     Submodule.span (laurentToRatFunc K).range (Set.range fun i => (b i : V)) = Q := by
@@ -283,49 +282,37 @@ theorem span_range_basis_eq_inftyLattice (b : Module.Basis ι K (latticeSections
     (fun _ he => (mem_latticeSections.1 he).2.2) (by simpa only [inftyUniformizer_smul] using hinj)
     _ (by simp)
 
-/-- In a balanced triple, `L₀` is generated by `E = Q ∩ L₀ ∩ L_∞` over `A₀`. -/
-theorem span_latticeSections_eq_zeroLattice :
-    Submodule.span (regularSubring (0 : K)) (latticeSections Q L₀ L_inf : Set V) = L₀ := by
-  refine le_antisymm (Submodule.span_le.2 fun x hx => (mem_latticeSections.1 hx).2.1) ?_
-  conv_lhs => rw [← h.span_range_basis_eq_zeroLattice (.ofVectorSpace K _)]
-  refine Submodule.span_mono ?_
-  rintro _ ⟨i, rfl⟩
-  simp
-
-/-- In a balanced triple, `L_∞` is generated by `E = Q ∩ L₀ ∩ L_∞` over `A_∞`. -/
-theorem span_latticeSections_eq_inftyLattice :
-    Submodule.span (Place.infty K).integers (latticeSections Q L₀ L_inf : Set V) = L_inf := by
-  refine le_antisymm (Submodule.span_le.2 fun x hx => (mem_latticeSections.1 hx).2.2) ?_
-  conv_lhs => rw [← h.span_range_basis_eq_inftyLattice (.ofVectorSpace K _)]
-  refine Submodule.span_mono ?_
-  rintro _ ⟨i, rfl⟩
-  simp
-
 /-! ### Scalar extension -/
 
 /-- In a balanced triple, `Q` is the scalar extension of `E` to the Laurent polynomials. -/
 theorem isBaseChange_form :
-    IsBaseChange (laurentToRatFunc K).range (latticeSectionsInclForm Q L₀ L_inf) := by
-  let b := Module.Basis.ofVectorSpace K (latticeSections Q L₀ L_inf)
-  refine b.isBaseChange_of_map_basis (((h.basis b).restrictScalars _).map
-    (LinearEquiv.ofEq _ _ (h.span_range_basis_eq_form b))) _ fun i => Subtype.ext ?_
-  simp
+    IsBaseChange (laurentToRatFunc K).range (latticeSectionsInclForm Q L₀ L_inf) :=
+  isBaseChange_of_span_range_eq (coe_latticeSectionsInclForm Q L₀ L_inf) (.ofVectorSpace K _) _
+    (h.basis_apply _) (h.span_range_basis_eq_form _)
 
 /-- In a balanced triple, `L₀` is the scalar extension of `E` to `A₀`. -/
 theorem isBaseChange_zeroLattice :
-    IsBaseChange (regularSubring (0 : K)) (latticeSectionsInclZeroLattice Q L₀ L_inf) := by
-  let b := Module.Basis.ofVectorSpace K (latticeSections Q L₀ L_inf)
-  refine b.isBaseChange_of_map_basis (((h.basis b).restrictScalars _).map
-    (LinearEquiv.ofEq _ _ (h.span_range_basis_eq_zeroLattice b))) _ fun i => Subtype.ext ?_
-  simp
+    IsBaseChange (regularSubring (0 : K)) (latticeSectionsInclZeroLattice Q L₀ L_inf) :=
+  isBaseChange_of_span_range_eq (coe_latticeSectionsInclZeroLattice Q L₀ L_inf)
+    (.ofVectorSpace K _) _ (h.basis_apply _) (h.span_range_basis_eq_zeroLattice _)
 
 /-- In a balanced triple, `L_∞` is the scalar extension of `E` to `A_∞`. -/
 theorem isBaseChange_inftyLattice :
-    IsBaseChange (Place.infty K).integers (latticeSectionsInclInftyLattice Q L₀ L_inf) := by
-  let b := Module.Basis.ofVectorSpace K (latticeSections Q L₀ L_inf)
-  refine b.isBaseChange_of_map_basis (((h.basis b).restrictScalars _).map
-    (LinearEquiv.ofEq _ _ (h.span_range_basis_eq_inftyLattice b))) _ fun i => Subtype.ext ?_
-  simp
+    IsBaseChange (Place.infty K).integers (latticeSectionsInclInftyLattice Q L₀ L_inf) :=
+  isBaseChange_of_span_range_eq (coe_latticeSectionsInclInftyLattice Q L₀ L_inf)
+    (.ofVectorSpace K _) _ (h.basis_apply _) (h.span_range_basis_eq_inftyLattice _)
+
+/-- In a balanced triple, `L₀` is generated by `E = Q ∩ L₀ ∩ L_∞` over `A₀`. -/
+theorem span_latticeSections_eq_zeroLattice :
+    Submodule.span (regularSubring (0 : K)) (latticeSections Q L₀ L_inf : Set V) = L₀ :=
+  span_latticeSections_eq_of_isBaseChange (coe_latticeSectionsInclZeroLattice Q L₀ L_inf)
+    h.isBaseChange_zeroLattice
+
+/-- In a balanced triple, `L_∞` is generated by `E = Q ∩ L₀ ∩ L_∞` over `A_∞`. -/
+theorem span_latticeSections_eq_inftyLattice :
+    Submodule.span (Place.infty K).integers (latticeSections Q L₀ L_inf : Set V) = L_inf :=
+  span_latticeSections_eq_of_isBaseChange (coe_latticeSectionsInclInftyLattice Q L₀ L_inf)
+    h.isBaseChange_inftyLattice
 
 /-- **Nested balanced triples are equal** (Kashiwara). If two balanced triples in `V` satisfy
 `Q ⊆ Q'`, `L₀ ⊆ L₀'` and `L_∞ ⊆ L_∞'`, then they are equal. -/
@@ -371,16 +358,22 @@ end IsBalancedTriple
 
 /-! ### The scalar extension criteria -/
 
+/-- If `E` spans `V`, then so does every set that contains `E`. -/
+private theorem span_eq_top_of_latticeSections_subset {S : Set V}
+    (hE : Submodule.span (RatFunc K) (latticeSections Q L₀ L_inf : Set V) = ⊤)
+    (hS : ∀ x ∈ latticeSections Q L₀ L_inf, x ∈ S) : Submodule.span (RatFunc K) S = ⊤ :=
+  top_le_iff.1 (hE.ge.trans (Submodule.span_mono hS))
+
 /-- If `E` spans `V` and `E → L₀ / T L₀` is bijective, then the triple is balanced. -/
 theorem isBalancedTriple_of_span_latticeSections_eq_top
     (hE : Submodule.span (RatFunc K) (latticeSections Q L₀ L_inf : Set V) = ⊤)
     (h : Function.Bijective (latticeSectionsToZeroLattice Q L₀ L_inf)) :
     IsBalancedTriple Q L₀ L_inf where
-  span_form_eq_top := top_le_iff.1 <| hE ▸ Submodule.span_mono fun _ hx =>
+  span_form_eq_top := span_eq_top_of_latticeSections_subset hE fun _ hx =>
     (mem_latticeSections.1 hx).1
-  span_zeroLattice_eq_top := top_le_iff.1 <| hE ▸ Submodule.span_mono fun _ hx =>
+  span_zeroLattice_eq_top := span_eq_top_of_latticeSections_subset hE fun _ hx =>
     (mem_latticeSections.1 hx).2.1
-  span_inftyLattice_eq_top := top_le_iff.1 <| hE ▸ Submodule.span_mono fun _ hx =>
+  span_inftyLattice_eq_top := span_eq_top_of_latticeSections_subset hE fun _ hx =>
     (mem_latticeSections.1 hx).2.2
   bijective_latticeSectionsToZeroLattice := h
 
@@ -415,8 +408,8 @@ theorem isBalancedTriple_iff_isBaseChange_inftyLattice
   have hE := span_latticeSections_eq_top_of_isBaseChange
     (coe_latticeSectionsInclInftyLattice Q L₀ L_inf) h h_inf
   refine (isBalancedTriple_iff_bijective_latticeSectionsToInftyLattice
-    (top_le_iff.1 <| hE ▸ Submodule.span_mono fun _ hx => (mem_latticeSections.1 hx).1)
-    (top_le_iff.1 <| hE ▸ Submodule.span_mono fun _ hx => (mem_latticeSections.1 hx).2.1) h_inf).2
+    (span_eq_top_of_latticeSections_subset hE fun _ hx => (mem_latticeSections.1 hx).1)
+    (span_eq_top_of_latticeSections_subset hE fun _ hx => (mem_latticeSections.1 hx).2.1) h_inf).2
     (bijective_latticeSectionsToInftyLattice_of_isBaseChange_inftyLattice h)
 
 end TauCeti

@@ -73,21 +73,13 @@ theorem coe_inftyUniformizer : (inftyUniformizer K : RatFunc K) = RatFunc.X⁻¹
 variable (K) in
 /-- `T` is not a unit of the ring of functions regular at `T = 0`. -/
 theorem not_isUnit_zeroUniformizer : ¬ IsUnit (zeroUniformizer K) := by
-  intro h
-  obtain ⟨r, hr⟩ := h.exists_right_inv
-  refine inv_X_notMem_regularSubring_zero K ?_
-  rw [inv_eq_of_mul_eq_one_right (b := (r : RatFunc K)) (by simpa using congrArg Subtype.val hr)]
-  exact r.property
+  simp [isUnit_iff_regularEval_ne_zero]
 
 variable (K) in
 /-- `T⁻¹` is not a unit of the ring of functions regular at `T = ∞`. -/
-theorem not_isUnit_inftyUniformizer : ¬ IsUnit (inftyUniformizer K) := by
-  intro h
-  obtain ⟨r, hr⟩ := h.exists_right_inv
-  refine Place.X_notMem_integers_iff_eq_infty.mpr (rfl : Place.infty K = _) ?_
-  rw [← inv_inv (RatFunc.X : RatFunc K),
-    inv_eq_of_mul_eq_one_right (b := (r : RatFunc K)) (by simpa using congrArg Subtype.val hr)]
-  exact r.property
+theorem not_isUnit_inftyUniformizer : ¬ IsUnit (inftyUniformizer K) :=
+  ((Place.infty K).irreducible_of_isUniformizer
+    (coe_inftyUniformizer (K := K) ▸ Place.isUniformizer_infty)).not_isUnit
 
 /-- Every rational function is moved into the ring of functions regular at `T = 0` by a power of
 the uniformizer. -/
