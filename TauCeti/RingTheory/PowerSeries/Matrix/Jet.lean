@@ -23,7 +23,15 @@ operators `Aσ` and `Bσ` with `σ(X) = a X`, a map `F` from the second module t
 satisfies `A σ(F) = F B`. Here `A` and `B` are operator matrices (inverse system matrices
 when invertible).
 
+A single jet of length `N > d` detects whether a right multiple of a rectangular
+matrix is `X ^ d` times the identity. A lift keeps the coefficients in degrees below
+`N - d`, including when the base has nilpotents.
+
 ## Main results
+
+* `matrix_map_jet_eq_iff` characterizes congruence by a scalar factor of the difference.
+* `exists_mul_eq_X_pow_smul_one_of_map_jet_eq` corrects an approximate solution.
+* `exists_mul_eq_X_pow_smul_one_iff_jet` tests solvability at a single level.
 
 * `existsUnique_forall_map_jet_eq` reconstructs a matrix from its jets.
 * `mul_map_rescale_eq_mul_iff_forall_jet` detects the intertwining equation on jets.
@@ -147,5 +155,76 @@ theorem existsUnique_mul_map_rescale_eq_mul_and_forall_map_jet_eq
   rw [hF, h]
 
 end CompatibleJets
+
+section RightInverse
+
+variable {m n : Type*}
+
+/-- Two matrices have the same jet of length `N` precisely when their difference
+is `X ^ N` times a matrix of power series. -/
+theorem matrix_map_jet_eq_iff {A B : Matrix m n R⟦X⟧} {N : ℕ} :
+    A.map (jet R N) = B.map (jet R N) ↔ ∃ C, A - B = (X ^ N : R⟦X⟧) • C := by
+  have h (i : m) (j : n) :
+      jet R N (A i j) = jet R N (B i j) ↔ X ^ N ∣ (A - B) i j := by
+    rw [← jet_eq_zero_iff, Matrix.sub_apply, map_sub, sub_eq_zero]
+  constructor
+  · intro he
+    choose C hC using fun i j ↦ (h i j).mp (congrArg (fun M ↦ M i j) he)
+    exact ⟨Matrix.of C, Matrix.ext hC⟩
+  · rintro ⟨C, hC⟩
+    exact Matrix.ext fun i j ↦ (h i j).mpr ⟨C i j, congrArg (fun M ↦ M i j) hC⟩
+
+variable [DecidableEq m] [Fintype n]
+
+/-- If `A * B = X ^ d • 1` modulo `X ^ N` and `d < N`, then there is an exact solution
+agreeing with `B` modulo `X ^ (N - d)`. The normalized error is divisible by `X`,
+so the correction factor is invertible over the power series ring. -/
+theorem exists_mul_eq_X_pow_smul_one_of_map_jet_eq
+    {A : Matrix m n R⟦X⟧} {B : Matrix n m R⟦X⟧} {d N : ℕ} (hd : d < N)
+    (h : (A * B).map (jet R N) = ((X ^ d : R⟦X⟧) • (1 : Matrix m m R⟦X⟧)).map (jet R N)) :
+    ∃ D : Matrix n m R⟦X⟧, A * D = (X ^ d : R⟦X⟧) • (1 : Matrix m m R⟦X⟧) ∧
+      D.map (jet R (N - d)) = B.map (jet R (N - d)) := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · exact ⟨B, Subsingleton.elim _ _, rfl⟩
+  have hm : Finite m := finite_of_map_coeff_mul_eq_one (A := A) (B := B) (d := d) (by
+    ext i j
+    have hij := jet_eq_jet_iff.mp (congrArg (fun M ↦ M i j) h) d hd
+    rw [Matrix.map_apply, hij]
+    by_cases he : i = j <;> simp [Matrix.one_apply, he, smul_eq_mul])
+  let := Fintype.ofFinite m
+  obtain ⟨C, hC⟩ := matrix_map_jet_eq_iff.mp h
+  have hu : IsUnit (1 + (X ^ (N - d) : R⟦X⟧) • C) := by
+    rw [isUnit_matrix_iff_isUnit_map_constantCoeff, ← RingHom.mapMatrix_apply, map_add,
+      map_one, RingHom.mapMatrix_apply, Matrix.map_smul' _ _ _ (map_mul constantCoeff)]
+    simp [zero_pow (Nat.sub_pos_of_lt hd).ne']
+  obtain ⟨U, hU⟩ := hu
+  let D := B * (↑U⁻¹ : Matrix m m R⟦X⟧)
+  refine ⟨D, ?_, matrix_map_jet_eq_iff.mpr ⟨-(D * C), ?_⟩⟩
+  · have hN : (X ^ N : R⟦X⟧) = X ^ d * X ^ (N - d) := by
+      rw [← pow_add, Nat.add_sub_of_le hd.le]
+    dsimp only [D]
+    rw [← Matrix.mul_assoc, sub_eq_iff_eq_add.mp hC, hN, mul_smul,
+      add_comm, ← smul_add, ← hU, Matrix.smul_mul, Units.mul_inv]
+  · have he : D * (1 + (X ^ (N - d) : R⟦X⟧) • C) = B := by
+      dsimp only [D]
+      rw [← hU, Matrix.mul_assoc, Units.inv_mul, Matrix.mul_one]
+    rw [he.symm, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul, sub_add_cancel_left, smul_neg]
+
+/-- The equation `A * B = X ^ d • 1` has a solution if and only if it has one
+modulo `X ^ N`, for any single `N > d`. -/
+theorem exists_mul_eq_X_pow_smul_one_iff_jet (A : Matrix m n R⟦X⟧) {d N : ℕ} (hd : d < N) :
+    (∃ B : Matrix n m R⟦X⟧, A * B = (X ^ d : R⟦X⟧) • (1 : Matrix m m R⟦X⟧)) ↔
+      ∃ B, A.map (jet R N) * B = jet R N (X ^ d) • (1 : Matrix m m _) := by
+  constructor
+  · rintro ⟨B, h⟩
+    exact ⟨B.map (jet R N), by rw [← Matrix.map_mul, h, Matrix.map_smul_one]⟩
+  · rintro ⟨Y, hY⟩
+    choose b hb using fun i j ↦ jet_surjective (R := R) (N := N) (Y i j)
+    have hB : (Matrix.of b).map (jet R N) = Y := Matrix.ext hb
+    rw [← hB, ← Matrix.map_mul, ← Matrix.map_smul_one] at hY
+    obtain ⟨D, hD, -⟩ := exists_mul_eq_X_pow_smul_one_of_map_jet_eq hd hY
+    exact ⟨D, hD⟩
+
+end RightInverse
 
 end PowerSeries
