@@ -34,8 +34,8 @@ Let `G` be a closed subgroup of `U(n)`, let `E` be a real inner product space of
   (`TauCeti.HomotopyClassGroup`);
 * `[O]` does not change under perturbations of `O` that are small in `W^{1,d}` of the annulus
   (`ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq`), or only in `W^{1,p}` for some
-  `p > d - 1` (`ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq_of_lt_add_one`), nor, for `O ∈ G^{2,d/2}_loc`, under
-  perturbations that are small in `W^{2,d/2}` there
+  `p > d - 1` (`ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq_of_lt_add_one`), nor, for
+  `O ∈ G^{2,d/2}_loc`, under perturbations that are small in `W^{2,d/2}` there
   (`ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two`);
 * `[1] = 1`, `[O₁ O₂] = [O₁] [O₂]` and `[O⁻¹] = [O]⁻¹` (`ClosedSubgroup.sphereClass_one`,
   `ClosedSubgroup.MemWkpLoc.sphereClass_mul`, `ClosedSubgroup.sphereClass_inv`);
@@ -565,12 +565,12 @@ private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_lt {p : ℝ≥0}
     ← h.sphereClass_eq_of_le ha hΩ haa'.le hab' hbb'.le, (hc k).sphereClass_eq hab',
     hOc₀.sphereClass_eq hab', (hVc k).unique hk hab']
 
-/-- **The class is locally constant in the topology of `W^{1,p}` for `p > d - 1`.** In dimension `d`,
-let `O ∈ G^{1,d}_loc(Ω)`, where `Ω` contains the annulus `a < ‖x‖ < b`, and let `a ≤ a' < b' ≤ b`.
-For every field `D` of linear maps on `E` (in applications, the weak derivative of `O`) there is
-`ε > 0` such that every `O' ∈ G^{1,d}_loc(Ω)`, with weak derivative `D'`, for which `O' - O` and
-`D' - D` have `Lᵖ` norm less than `ε` on the annulus `a' < ‖x‖ < b'` has the same class as `O` on
-`a < ‖x‖ < b`. The case `p = d` is
+/-- **The class is locally constant in the topology of `W^{1,p}` for `p > d - 1`.** In dimension
+`d`, let `O ∈ G^{1,d}_loc(Ω)`, where `Ω` contains the annulus `a < ‖x‖ < b`, and let
+`a ≤ a' < b' ≤ b`. For every field `D` of linear maps on `E` (in applications, the weak derivative
+of `O`) there is `ε > 0` such that every `O' ∈ G^{1,d}_loc(Ω)`, with weak derivative `D'`, for
+which `O' - O` and `D' - D` have `Lᵖ` norm less than `ε` on the annulus `a' < ‖x‖ < b'` has the
+same class as `O` on `a < ‖x‖ < b`. The case `p = d` is
 `ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq`. -/
 theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_lt_add_one {p : ℝ≥0∞}
     (hp : (finrank ℝ E : ℝ≥0∞) < p + 1)
@@ -584,8 +584,8 @@ theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_lt_add_one {p : ℝ≥0∞
   obtain ⟨a'', haa'', hab''⟩ := exists_between hab'
   obtain ⟨b'', hab''', hbb''⟩ := exists_between hab''
   -- Shrink the annulus and lower the exponent to `q = min p d`.
-  obtain ⟨q, hq⟩ := ENNReal.ne_top_iff_exists.1
-    (min_lt_of_right_lt (a := p) (ENNReal.natCast_lt_top (finrank ℝ E))).ne
+  obtain ⟨q, hq⟩ : ∃ q : ℝ≥0, (q : ℝ≥0∞) = min p (finrank ℝ E) :=
+    ⟨_, ENNReal.coe_toNNReal (min_lt_of_right_lt (ENNReal.natCast_lt_top _)).ne⟩
   have hqd : q ≤ finrank ℝ E := by exact_mod_cast hq.trans_le (min_le_right _ _)
   have hdq : (finrank ℝ E : ℝ≥0) < q + 1 := by
     have : (finrank ℝ E : ℝ≥0∞) < q + 1 := by
