@@ -33,6 +33,8 @@ the coordinates of `x` are its entries `x i`.
   ellipsoid.
 * `HilbertBasis.neg_mem_ellipsoid_iff`, `HilbertBasis.smul_mem_ellipsoid`: ellipsoids are
   symmetric and balanced.
+* `HilbertBasis.mem_ellipsoid_of_norm_le`: a vector lies in the ellipsoid if its norm is bounded
+  by the semi-axis lengths on its support.
 * `HilbertBasis.norm_le_of_mem_ellipsoid`: a vector whose coordinates are at most `C |xᵢ / aᵢ|` for
   a point `x` of the ellipsoid has norm at most `C`.
 * `HilbertBasis.isClosed_ellipsoid`: ellipsoids are closed.
@@ -113,6 +115,27 @@ theorem smul_basis_mem_ellipsoid_iff {c : ℝ} {i : ι} :
     · simp [b.repr_self, hj]
   simp only [mem_ellipsoid_iff, h, tsum_ite_eq, and_iff_right_iff_imp]
   exact fun _ ↦ (hasSum_ite_eq i _).summable
+
+/-- A vector lies in the ellipsoid if its norm is at most the length of each semi-axis
+on which it has a nonzero coordinate. -/
+theorem mem_ellipsoid_of_norm_le {x : V} (h : ∀ i, b.repr x i ≠ 0 → ‖x‖ ≤ |a i|) :
+    x ∈ b.ellipsoid a := by
+  obtain rfl | hx := eq_or_ne x 0
+  · exact b.zero_mem_ellipsoid
+  refine b.mem_ellipsoid_iff_forall_finset_sum_le.2 fun s ↦ ?_
+  have hsum := lp.sum_rpow_le_norm_rpow (p := 2) (by simp) (b.repr x) s
+  simp only [ENNReal.toReal_ofNat, Real.rpow_two, b.repr.norm_map, Real.norm_eq_abs,
+    sq_abs] at hsum
+  calc ∑ i ∈ s, (b.repr x i / a i) ^ 2 ≤ ∑ i ∈ s, (b.repr x i) ^ 2 / ‖x‖ ^ 2 := by
+        refine Finset.sum_le_sum fun i _ ↦ ?_
+        obtain hi | hi := eq_or_ne (b.repr x i) 0
+        · simp [hi]
+        rw [div_pow, ← sq_abs (a i)]
+        exact div_le_div_of_nonneg_left (sq_nonneg _) (pow_pos (norm_pos_iff.2 hx) _)
+          (pow_le_pow_left₀ (norm_nonneg _) (h i hi) _)
+    _ ≤ 1 := by
+        rw [← Finset.sum_div]
+        exact div_le_one_of_le₀ hsum (sq_nonneg _)
 
 /-- A vector whose coordinates are at most `C |xᵢ / aᵢ|`, for a point `x` of the ellipsoid, has norm
 at most `C`. -/

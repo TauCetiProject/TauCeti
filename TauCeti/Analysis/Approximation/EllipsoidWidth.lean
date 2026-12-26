@@ -38,36 +38,10 @@ the coordinates of `x` are its entries `x i`.
 public section
 
 open Metric Set
-open scoped ENNReal lp
 
 namespace HilbertBasis
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-
-/-- If the semi-axes are nonincreasing, a vector of norm at most `aₙ` in the span of the
-first `n + 1` basis vectors lies in the ellipsoid. -/
-private theorem sum_le_one_of_mem_span (b : HilbertBasis ℕ ℝ V) {a : ℕ → ℝ}
-    (hanti : Antitone a) {n : ℕ} {x : V} (hxU : x ∈ Submodule.span ℝ (b '' Iic n))
-    (hx : ‖x‖ ≤ a n) (s : Finset ℕ) : ∑ i ∈ s, (b.repr x i / a i) ^ 2 ≤ 1 := by
-  obtain rfl | hx0 := eq_or_ne x 0
-  · simp
-  have han : 0 < a n := (norm_pos_iff.2 hx0).trans_le hx
-  have hsum := lp.sum_rpow_le_norm_rpow (p := 2) (by simp) (b.repr x) s
-  simp only [ENNReal.toReal_ofNat, Real.rpow_two, b.repr.norm_map, Real.norm_eq_abs,
-    sq_abs] at hsum
-  calc ∑ i ∈ s, (b.repr x i / a i) ^ 2 ≤ ∑ i ∈ s, (b.repr x i) ^ 2 / a n ^ 2 := by
-        refine Finset.sum_le_sum fun i _ ↦ ?_
-        by_cases hi : i ∈ Iic n
-        · rw [div_pow]
-          gcongr
-          exact hanti hi
-        · have : b.repr x i = 0 := by
-            rw [b.repr_apply_apply]
-            exact (b.mem_span_image_iff (finite_Iic n)).1 hxU i hi
-          simp [this]
-    _ ≤ 1 := by
-        rw [← Finset.sum_div]
-        exact div_le_one_of_le₀ (hsum.trans (by gcongr)) (sq_nonneg _)
 
 /-- **Kolmogorov widths of ellipsoids.** If the semi-axes `aᵢ > 0` are nonincreasing, the
 Kolmogorov `n`-width of the ellipsoid is the semi-axis `aₙ`. -/
@@ -100,7 +74,9 @@ theorem kolmogorovWidth_ellipsoid (b : HilbertBasis ℕ ℝ V) {a : ℕ → ℝ}
         fun i ↦ (abs_of_pos (ha i)).trans_le (hanti i.zero_le))) ?_ fun x hxU hx ↦ ?_
     · rw [b.rank_span_image (finite_Iic n), Set.ncard_eq_toFinset_card']
       exact_mod_cast (by simp : n < _)
-    · exact b.mem_ellipsoid_iff_forall_finset_sum_le.2 fun s ↦
-        b.sum_le_one_of_mem_span hanti hxU hx s
+    · refine b.mem_ellipsoid_of_norm_le fun i hi ↦ hx.trans ((hanti ?_).trans (le_abs_self _))
+      by_contra hin
+      rw [b.repr_apply_apply] at hi
+      exact hi ((b.mem_span_image_iff (finite_Iic n)).1 hxU i hin)
 
 end HilbertBasis
