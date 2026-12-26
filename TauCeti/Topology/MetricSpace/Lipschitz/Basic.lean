@@ -33,6 +33,9 @@ This file collects elementary `LipschitzWith` facts and bounded-gauge estimates:
 
 ## Main results
 
+* `LipschitzOnWith.dist_le_mul_of_le`: a bound on the distance between two points of the set
+  gives a bound on the distance between their images.
+
 * `Set.Nonempty.lipschitzOnWith_insert_endpoints`: increment bounds from a set meeting a real
   interval give a Lipschitz bound after adjoining both endpoints.
 
@@ -66,6 +69,14 @@ This file collects elementary `LipschitzWith` facts and bounded-gauge estimates:
 public section
 
 open scoped NNReal
+
+/-- A `K`-Lipschitz map on `s` sends two points of `s` at distance at most `r` to points at
+distance at most `K * r`. -/
+theorem LipschitzOnWith.dist_le_mul_of_le {E F : Type*} [PseudoMetricSpace E] [PseudoMetricSpace F]
+    {f : E → F} {K : ℝ≥0} {s : Set E} {x y : E} {r : ℝ}
+    (hf : LipschitzOnWith K f s) (hx : x ∈ s) (hy : y ∈ s) (hr : dist x y ≤ r) :
+    dist (f x) (f y) ≤ (K : ℝ) * r :=
+  (hf.dist_le_mul x hx y hy).trans (mul_le_mul_of_nonneg_left hr K.coe_nonneg)
 
 namespace TauCeti
 

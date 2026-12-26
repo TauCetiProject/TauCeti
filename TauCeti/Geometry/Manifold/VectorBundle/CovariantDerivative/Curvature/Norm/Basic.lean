@@ -33,7 +33,7 @@ The normalization results and indexed inverse Gram formula are adapted from the 
 public section
 
 open Bundle
-open scoped ContDiff Kronecker Manifold TensorProduct
+open scoped ContDiff InnerProductSpace Kronecker Manifold TensorProduct
 
 noncomputable section
 
@@ -176,6 +176,17 @@ theorem abs_riemannCurvatureTensor_le (x : M) (u v w z : TangentSpace I x) :
     ((u ⊗ₜ[ℝ] v) ⊗ₜ[ℝ] (w ⊗ₜ[ℝ] z))
   simpa only [LinearMap.coe_toContinuousLinearMap', riemannTensorLinear_tmul,
     Real.norm_eq_abs, TensorProduct.norm_tmul, riemannCurvatureNorm, mul_assoc] using h
+
+/-- The curvature norm bounds the inner product with any value of the curvature tensor. -/
+theorem abs_inner_curvatureTensor_le (q : M) {K : ℝ}
+    (hK : cov.riemannCurvatureNorm q ≤ K) (a u v z : TangentSpace I q) :
+    |⟪a, cov.curvatureTensor q u v z⟫_ℝ| ≤ K * ‖a‖ * ‖u‖ * ‖v‖ * ‖z‖ := by
+  rw [real_inner_comm, ← riemannCurvatureTensor_apply]
+  calc
+    _ ≤ cov.riemannCurvatureNorm q * ‖u‖ * ‖v‖ * ‖z‖ * ‖a‖ :=
+      cov.abs_riemannCurvatureTensor_le q u v z a
+    _ ≤ K * ‖u‖ * ‖v‖ * ‖z‖ * ‖a‖ := by gcongr
+    _ = _ := by ring
 
 /-- A uniform bound `C` on orthonormal coefficients bounds the full norm by `n² C`, where
 `n` is the dimension of the tangent space. -/
