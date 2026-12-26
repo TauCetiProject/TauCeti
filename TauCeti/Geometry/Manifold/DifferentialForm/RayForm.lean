@@ -74,6 +74,16 @@ theorem rayForm_apply (φ : SmoothForm I M F k) (x : M) (t : ℝ) (v : Fin k →
 theorem rayForm_zero : (0 : SmoothForm I M F k).rayForm = 0 := by
   rw [rayForm_def, map_zero, map_zero]
 
+/-- The form `t φ` is additive in `φ`. -/
+@[simp]
+theorem rayForm_add (φ ψ : SmoothForm I M F k) : (φ + ψ).rayForm = φ.rayForm + ψ.rayForm := by
+  simp only [rayForm_def, map_add]
+
+/-- The form `t φ` is homogeneous in `φ`. -/
+@[simp]
+theorem rayForm_smul (c : ℝ) (φ : SmoothForm I M F k) : (c • φ).rayForm = c • φ.rayForm := by
+  simp only [rayForm_def, map_smul]
+
 /-- On the slice `M × {t}`, the form `rayForm φ` is `t • φ`. -/
 @[simp]
 theorem mpullback_slice_rayForm (φ : SmoothForm I M F k) (t : ℝ) :
@@ -96,6 +106,9 @@ theorem mpullback_prodMap_id_rayForm [IsManifold I' 1 M'] (g : M' → M) (hg : C
   refine (mpullback_apply _ _ _ (x, t) v).trans ((congrArg (φ.rayForm.val (g x, t))
     (funext fun i ↦ DFunLike.congr_fun hd (v i))).trans ((rayForm_apply φ (g x) t _).trans
       (Eq.trans ?_ (rayForm_apply _ x t v).symm)))
+  -- The derivative of `g × id` acts on `(u, s)` as `(dg u, s)`, so its first component on `v i` is
+  -- `dg (v i).1`. The tangent space of `M' × ℝ` is a product only by definition, so this reduction
+  -- is left to `exact`, as a rewrite would not see through the two types.
   exact congrArg (t • ·) (mpullback_apply g hg φ x _).symm
 
 /-- `rayForm` is natural in the coefficients. -/

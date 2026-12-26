@@ -109,6 +109,14 @@ private theorem mpullback_pathSection_affinePathForm (a : SmoothForm IB B EG 1) 
     rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
     exact SmoothForm.mpullback_congr _ _ pullbackFstLift_comp_pathSection A
   refine SmoothBundleForm.ext fun p v ↦ ?_
+  -- The coordinate `t` of the base point of `pathSection p` is `p.2`. The projection is bundled by
+  -- an anonymous constructor, as in `affinePathForm_def`, so `ContMDiffMap.comp_apply` does not
+  -- rewrite, and the value `Prod.snd (proj G _ (pathSection p))` is reached by a term.
+  have ht : (ContMDiffMap.snd : C^∞⟮IB.prod 𝓘(ℝ), B × ℝ; 𝓘(ℝ), ℝ⟯).comp
+      ⟨proj G _, contMDiff_proj ∞ G _ (IB.prod 𝓘(ℝ)) IG⟩
+        (pathSection (IB := IB) (B := B) (G := G) p) = p.2 :=
+    (ContMDiffMap.comp_apply _ _ _).trans
+      (congrArg Prod.snd (congrFun proj_comp_pathSection p))
   have h₀ := congrArg (fun φ : SmoothForm (IB.prod 𝓘(ℝ)) (B × ℝ) EG 1 ↦ φ.val p v)
     (hlift (trivialConnectionForm B G IB IG))
   have h₁ := congrArg (fun φ : SmoothForm (IB.prod 𝓘(ℝ)) (B × ℝ) EG 1 ↦ φ.val p v)
@@ -119,10 +127,9 @@ private theorem mpullback_pathSection_affinePathForm (a : SmoothForm IB B EG 1) 
   rw [affinePathForm_def, SmoothForm.rayForm_def, SmoothForm.mpullback_apply]
   simp only [Submodule.coe_add, Submodule.coe_sub, Pi.add_apply, Pi.sub_apply, _root_.add_apply,
     _root_.sub_apply, SmoothForm.coe_funSMulₗ, _root_.smul_apply]
-  refine (congrArg₂ (· + ·) h₀ (congrArg₂ (x' := p.2) (· • ·) ?_
-    (congrArg₂ (· - ·) h₁ h₀))).trans ?_
-  · exact congrArg Prod.snd (congrFun proj_comp_pathSection p)
-  · exact (zero_add _).trans (congrArg _ (sub_zero _))
+  rw [ht]
+  refine (congrArg₂ (· + ·) h₀ (congrArg (p.2 • ·) (congrArg₂ (· - ·) h₁ h₀))).trans ?_
+  exact (zero_add _).trans (congrArg _ (sub_zero _))
 
 variable [IB.Boundaryless] [IG.Boundaryless] [FiniteDimensional ℝ EG]
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)

@@ -229,14 +229,20 @@ theorem mextDerivₗ_gaugeTransgression_of_isClosed [CompleteSpace W] (f : 𝔨 
       (SmoothForm.multilinearWedgePow f (gaugeCurvature β A.rayForm)) =
         SmoothForm.multilinearWedgePow f (gaugeCurvature β (t • A)) := by
     rw [SmoothForm.mpullback_multilinearWedgePow, mpullback_slice_gaugeCurvature_rayForm]
+  -- The ends of the cylinder `M × [0, 1]` map to the slices of `M × ℝ` at `0` and `1`.
+  have hend {s : Icc (0 : ℝ) 1} {t : ℝ} (hs : (s : ℝ) = t) :
+      (fun x : M ↦ Prod.map id ((↑) : Icc (0 : ℝ) 1 → ℝ) (x, s)) = fun x ↦ (x, t) :=
+    funext fun x ↦ by rw [Prod.map_apply, id_eq, hs]
+  have hsm (t : ℝ) : ContMDiff I (I.prod 𝓘(ℝ)) ∞ fun x : M ↦ (x, t) :=
+    contMDiff_id.prodMk contMDiff_const
   have h1 := hslice 1
   have h0 := hslice 0
   rw [one_smul] at h1
   rw [zero_smul, gaugeCurvature_zero,
     SmoothForm.multilinearWedgePow_zero_right (Nat.succ_ne_zero k)] at h0
-  rw [gaugeTransgression_def]
-  exact (mextDerivₗ_homotopyOperatorₗ_mpullback (k := 2 * k + 1) _
-    ((SmoothForm.isClosed_def _).1 h)).trans ((congrArg₂ (· - ·) h1 h0).trans (sub_zero _))
+  rw [gaugeTransgression_def, mextDerivₗ_homotopyOperatorₗ_mpullback (k := 2 * k + 1) _
+    ((SmoothForm.isClosed_def _).1 h), SmoothForm.mpullback_congr _ (hsm 1) (hend Icc.coe_one),
+    SmoothForm.mpullback_congr _ (hsm 0) (hend Icc.coe_zero), h1, h0, sub_zero]
 
 /-- **Naturality of the transgression form under pullback**: `g^* T_f(A) = T_f(g^* A)`. -/
 @[simp]
@@ -290,16 +296,11 @@ theorem gaugeTransgression_eq_of_bilinear [CompleteSpace W] {f : 𝔨 [×2]→L[
       SmoothForm.wedgeWith (.id ℝ (𝔨 →L[ℝ] W))
         (SmoothForm.multilinearWedgePow (k := 1) f.curryRight Φ) A =
           SmoothForm.wedgeWith B Φ A := by
-    have h : SmoothForm.multilinearWedgePow (k := 1) f.curryRight Φ = SmoothForm.mapCoeff B Φ := by
-      refine Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦
-        ContinuousLinearMap.ext fun a ↦ ?_)
-      refine (congrArg (· a) ((DFunLike.congr_fun
-        (SmoothForm.multilinearWedgePow_apply (k := 1) f.curryRight Φ x) v).trans
-          (ContinuousMultilinearMap.multilinearWedgePow_one_apply (E := E) f.curryRight (Φ.val x)
-            v))).trans ?_
-      refine ((ContinuousMultilinearMap.curryRight_apply f _ a).trans (hB _)).trans ?_
-      exact (DFunLike.congr_fun (DFunLike.congr_fun
-        (SmoothForm.mapCoeff_val_apply B Φ x) v) a).symm
+    have hcurry (v : Fin 1 → 𝔨) : f.curryRight v = B (v 0) :=
+      ContinuousLinearMap.ext fun a ↦ (f.curryRight_apply v a).trans (hB _)
+    -- The degree `2 * 1` reduces to `2`, so the transport of the degree is the identity.
+    have h : SmoothForm.multilinearWedgePow (k := 1) f.curryRight Φ = SmoothForm.mapCoeff B Φ :=
+      SmoothForm.multilinearWedgePow_one hcurry Φ
     rw [h]
     have h' := SmoothForm.mapCoeff_wedgeWith B (.id ℝ (𝔨 →L[ℝ] W)) B (.id ℝ 𝔨) (.id ℝ W)
       (fun _ _ ↦ rfl) Φ A
@@ -348,6 +349,8 @@ theorem gaugeTransgression_mapCoeff_adjoint {β : EG →L[ℝ] EG →L[ℝ] EG}
   have : LieGroup IG (minSmoothness ℝ 3) G :=
     have : LieGroup IG 3 G := .of_le (n := ∞) (by norm_cast)
     LieGroup.minSmoothness_of_isRCLikeNormedField
+  -- The Lie algebra `GroupLieAlgebra IG G` is the model space `EG` only by definition. So `Ad(g)`
+  -- is retyped as a map of `EG`, and the identities about it are composed as terms.
   let L : EG →L[ℝ] EG := Lie.adjointContinuousLinearMap (I := IG) g
   have hL (x y : GroupLieAlgebra IG G) : L (β x y) = β (L x) (L y) :=
     (congrArg L (hβ x y)).trans

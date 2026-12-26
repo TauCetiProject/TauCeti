@@ -72,6 +72,19 @@ theorem cartanForm_def (β : E →L[ℝ] E →L[ℝ] E) (f : invariantPolynomial
     cartanForm β f = gaugeTransgression β f.val (-rightMaurerCartanForm I G) :=
   (rfl)
 
+/-- The Cartan form is additive in `f`. -/
+@[simp]
+theorem cartanForm_add (β : E →L[ℝ] E →L[ℝ] E) (f f' : invariantPolynomials I G W (k + 1)) :
+    cartanForm β (f + f') = cartanForm β f + cartanForm β f' := by
+  simp only [cartanForm_def, Submodule.coe_add, add_gaugeTransgression]
+
+/-- The Cartan form is homogeneous in `f`. -/
+@[simp]
+theorem cartanForm_smul (β : E →L[ℝ] E →L[ℝ] E) (c : ℝ)
+    (f : invariantPolynomials I G W (k + 1)) :
+    cartanForm β (c • f) = c • cartanForm β f := by
+  simp only [cartanForm_def, Submodule.coe_smul, smul_gaugeTransgression]
+
 /-- **The transgression form of a pure gauge.** For a smooth map `u : M → G`, the transgression form
 of `(u⁻¹)^* θ`, which is `-du u⁻¹` for a matrix group, is `u^* ω_f`. -/
 theorem gaugeTransgression_mpullback_inv_leftMaurerCartanForm [CompleteSpace W]
