@@ -9,21 +9,23 @@ public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.Analysis.Multiresolution.RefinementProduct
 public import TauCeti.Analysis.Fourier.LpSpace.Translates
 public import TauCeti.MeasureTheory.Function.Lp.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Fourier.LpSpace.Conjugation
 import TauCeti.Analysis.Fourier.LpSpace.RefinementEquation
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.MeasureTheory.Function.Lp.RCLike
+import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.MeasureTheory.Group.FundamentalDomain
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Cohen's criterion for orthonormal scaling functions
 
-Let `m` be a quadrature mirror filter, that is, `|m(ξ)|² + |m(ξ + 1/2)|² = 1` and `m(0) = 1`, and
-let `θ(ξ) = ∏_{k ≥ 1} m(ξ / 2ᵏ)` (`TauCeti.refinementProduct`). The product is always square
-integrable, so it is the Fourier transform of some `φ ∈ L²(ℝ)`. If `m(ξ) = ½ ∑ₙ hₙ exp(-2πinξ)` is
-the symbol of a finite mask `h`, then `φ(x) = ∑ₙ hₙ φ(2x - n)`.
+Let `m` be a quadrature mirror filter, that is, `m` is continuous, `|m(ξ)|² + |m(ξ + 1/2)|² = 1`,
+and `m(ξ) = 1 + O(ξ)` at `0` (so `m(0) = 1`). Let `θ(ξ) = ∏_{k ≥ 1} m(ξ / 2ᵏ)`
+(`TauCeti.refinementProduct`). The product is always square integrable, so it is the Fourier
+transform of some `φ ∈ L²(ℝ)`. If `m(ξ) = ½ ∑ₙ hₙ exp(-2πinξ)` is the symbol of a finite mask `h`,
+then `φ(x) = ∑ₙ hₙ φ(2x - n)`.
 
 The integer translates of `φ` need not be orthonormal: for `m(ξ) = (1 + exp(-6πiξ)) / 2` one finds
 `φ = ⅓` on `[0, 3)`. **Cohen's criterion** is that they are orthonormal if `θ` has no zero on some
@@ -68,27 +70,6 @@ open scoped ComplexConjugate ENNReal FourierTransform Pointwise Topology
 
 namespace TauCeti
 
-/-- If `w(η) + w(η + 1/2) = 1` and `G` has period `1`, the weight `w` can be averaged out of
-`∫₀¹ w(η) G(2η) dη`. -/
-private theorem intervalIntegral_mul_comp_two_mul {w G : ℝ → ℂ} (hw : Continuous w)
-    (hG : Continuous G) (h : ∀ η, w η + w (η + 1 / 2) = 1) (hper : Function.Periodic G 1) :
-    ∫ η in (0 : ℝ)..1, w η * G (2 * η) = 1 / 2 * ∫ η in (0 : ℝ)..1, G η := by
-  have hc : Continuous fun η ↦ w η * G (2 * η) := by fun_prop
-  have hshift : ∫ η in (1 / 2 : ℝ)..1, w η * G (2 * η) =
-      ∫ η in (0 : ℝ)..1 / 2, w (η + 1 / 2) * G (2 * η) := by
-    have := intervalIntegral.integral_comp_add_right (a := 0) (b := 1 / 2)
-      (fun η ↦ w η * G (2 * η)) (1 / 2)
-    rw [zero_add, add_halves] at this
-    rw [← this]
-    refine intervalIntegral.integral_congr fun η _ ↦ ?_
-    simp only [mul_add, mul_one_div_cancel (two_ne_zero' ℝ), hper (2 * η)]
-  rw [← intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable 0 (1 / 2))
-    (hc.intervalIntegrable (1 / 2) 1), hshift, ← intervalIntegral.integral_add
-    (hc.intervalIntegrable _ _) (Continuous.intervalIntegrable (by fun_prop) _ _)]
-  simp only [← add_mul, h, one_mul]
-  rw [intervalIntegral.integral_comp_mul_left G (two_ne_zero' ℝ)]
-  simp
-
 namespace IsQuadratureMirrorFilter
 
 variable {m : ℝ → ℂ}
@@ -122,13 +103,14 @@ private theorem intervalIntegral_prod (hm : IsQuadratureMirrorFilter m) (n : ℤ
     push_cast
     ring
   | succ J ih =>
-    rw [pow_succ' (1 / 2 : ℂ), mul_assoc, ← ih, ← intervalIntegral_mul_comp_two_mul
-      (w := fun η ↦ (‖m η‖ ^ 2 : ℝ)) (by fun_prop) (by fun_prop)
-      (fun η ↦ mod_cast hm.norm_sq_add_norm_sq η)]
-    · refine intervalIntegral.integral_congr fun η _ ↦ ?_
-      simp only [Finset.prod_range_succ', pow_zero, one_mul, pow_succ, mul_assoc]
-      ring
-    · exact hm.periodic_prod n J
+    have h := (hm.periodic_prod n J).intervalIntegral_smul_comp_two_mul
+      (w := fun η ↦ ((‖m η‖ ^ 2 : ℝ) : ℂ)) (fun η ↦ mod_cast hm.norm_sq_add_norm_sq η)
+      (Continuous.intervalIntegrable (by fun_prop) _ _)
+    rw [ih, Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_ofNat, ← one_div] at h
+    rw [pow_succ' (1 / 2 : ℂ), mul_assoc, ← h]
+    refine intervalIntegral.integral_congr fun η _ ↦ ?_
+    simp only [Finset.prod_range_succ', pow_zero, one_mul, pow_succ, mul_assoc, smul_eq_mul]
+    ring
 
 /-- The truncated product: the first `J` factors, cut off to `2ᴶ K`. -/
 private noncomputable def truncation (m : ℝ → ℂ) (K : Set ℝ) (J : ℕ) : ℝ → ℂ :=
@@ -320,13 +302,8 @@ theorem exists_fourier_ofRealLI_ae_eq (hm : IsQuadratureMirrorFilter m)
     rw [h₁, Function.comp_apply, h₂, Pi.star_apply, h₄, h₃, refinementProduct_neg hconj]
     exact star_star _
   refine ⟨Lp.reCLM ℂ 2 volume ψ, ?_⟩
-  have hre : Lp.ofRealLI ℂ 2 volume (Lp.reCLM ℂ 2 volume ψ) = ψ := by
-    refine Lp.ext ?_
-    filter_upwards [Lp.coeFn_ofRealLI (𝕜 := ℂ) (Lp.reCLM ℂ 2 volume ψ), Lp.coeFn_reCLM ψ,
-      Lp.coeFn_star ψ] with x h₁ h₂ h₃
-    rw [hstar, Pi.star_apply] at h₃
-    rw [h₁, h₂]
-    exact Complex.conj_eq_iff_re.1 h₃.symm
+  have hre : Lp.ofRealLI ℂ 2 volume (Lp.reCLM ℂ 2 volume ψ) = ψ :=
+    Lp.ofRealLI_reCLM_of_mem_selfAdjoint ⟨ψ, hstar⟩
   rwa [hre, hψ]
 
 /-- **Cohen's criterion for real functions.** Let `φ ∈ L²(ℝ)` be real, with the Fourier transform

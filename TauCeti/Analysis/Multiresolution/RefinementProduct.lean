@@ -37,8 +37,8 @@ integer.
 * `TauCeti.refinementProduct_two_mul`: the equation `θ(2ξ) = m(ξ) θ(ξ)`.
 * `TauCeti.continuous_refinementProduct`: the product is continuous.
 * `TauCeti.refinementProduct_ne_zero_iff`: the product vanishes only where one of its factors does.
-* `TauCeti.isQuadratureMirrorFilter_sum`: the symbol of a finite mask is a quadrature mirror filter
-  as soon as it satisfies the quadrature identity.
+* `TauCeti.isQuadratureMirrorFilter_sum`: the symbol of a finite mask with sum `2` is a quadrature
+  mirror filter as soon as it satisfies the quadrature identity.
 * `TauCeti.IsQuadratureMirrorFilter.refinementProduct_intCast`: `θ(n) = 0` for integers `n ≠ 0`.
 
 ## References
@@ -119,6 +119,7 @@ theorem multipliable_refinementProduct (hm : (fun ξ ↦ m ξ - 1) =O[𝓝 0] fu
   simpa using multipliable_one_add_of_summable (summable_norm_sub_one hm ξ)
 
 /-- The infinite product is `1` at `0` if `m(0) = 1`. -/
+@[simp]
 theorem refinementProduct_zero (h : m 0 = 1) : refinementProduct m 0 = 1 := by
   simp [refinementProduct_def, h]
 
@@ -206,7 +207,7 @@ theorem isQuadratureMirrorFilter_sum {s : Finset ℤ} {h : ℤ → ℂ} (hsum : 
 namespace IsQuadratureMirrorFilter
 
 /-- A quadrature mirror filter is `1` at `0`. -/
-theorem map_zero (hm : IsQuadratureMirrorFilter m) : m 0 = 1 := by
+theorem map_zero_eq_one (hm : IsQuadratureMirrorFilter m) : m 0 = 1 := by
   obtain ⟨C, hC⟩ := hm.isBigO_sub_one.bound
   simpa [sub_eq_zero] using hC.self_of_nhds
 
@@ -220,12 +221,12 @@ theorem periodic_norm_sq (hm : IsQuadratureMirrorFilter m) :
   linarith
 
 /-- A quadrature mirror filter vanishes at the half-integers that are not integers. -/
-theorem eq_zero_of_odd (hm : IsQuadratureMirrorFilter m) {n : ℤ} (hn : Odd n) :
-    m (n / 2) = 0 := by
+theorem map_intCast_div_two_eq_zero_of_odd (hm : IsQuadratureMirrorFilter m) {n : ℤ}
+    (hn : Odd n) : m (n / 2) = 0 := by
   obtain ⟨k, rfl⟩ := hn
   have h₀ : ‖m (0 + 1 / 2)‖ ^ 2 = 0 := by
     have := hm.norm_sq_add_norm_sq 0
-    rw [hm.map_zero, norm_one] at this
+    rw [hm.map_zero_eq_one, norm_one] at this
     linarith
   have h := hm.periodic_norm_sq.int_mul k (0 + 1 / 2)
   simp only [h₀, mul_one] at h
@@ -240,7 +241,7 @@ theorem refinementProduct_intCast (hm : IsQuadratureMirrorFilter m) {n : ℤ} (h
   obtain ⟨j, l, hl, rfl⟩ := Int.exists_eq_two_pow_mul_odd hn
   by_contra h
   refine (refinementProduct_ne_zero_iff hm.isBigO_sub_one).1 h j ?_
-  rw [← hm.eq_zero_of_odd hl]
+  rw [← hm.map_intCast_div_two_eq_zero_of_odd hl]
   congr 1
   push_cast
   field_simp
