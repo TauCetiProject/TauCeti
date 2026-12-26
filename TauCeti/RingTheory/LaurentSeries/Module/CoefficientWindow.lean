@@ -576,13 +576,13 @@ variable {R V}
 /-- Passing to a jet commutes with coefficient maps. -/
 theorem _root_.LinearMap.latticeJet_map {W : Type*} [AddCommGroup W] [Module R W] (f : V →ₗ[R] W)
     (a : ℤ) (n : ℕ) (x : powerSeriesLattice R V a) :
-    latticeJet R W a n (latticeMap f a x) =
+    latticeJet R W a n (powerSeriesLatticeMap f a x) =
       latticeQuotientMap f a (a + n) (latticeJet R V a n x) := by
   apply (latticeQuotientEquiv R W a (a + n)).injective
   funext k
   rw [latticeQuotientEquiv_map, latticeQuotientEquiv_latticeJet,
     latticeQuotientEquiv_latticeJet]
-  simp only [latticeMap_apply, LinearMap.coeff_hahnModuleMap]
+  simp only [powerSeriesLatticeMap_apply, LinearMap.coeff_hahnModuleMap]
 
 end Jets
 

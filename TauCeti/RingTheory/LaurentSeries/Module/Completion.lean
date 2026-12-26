@@ -425,7 +425,7 @@ variable (A) {W : Type*} [AddCommGroup W] [Module R W]
 theorem jetLimitπ_toBaseChangeJetLimit_map (f : V →ₗ[R] W) (a : ℤ)
     (x : powerSeriesLattice A (A ⊗[R] V) a) (n : ℕ) :
     jetLimitπ R W A a n (toBaseChangeJetLimit R W A a
-      (latticeMap (f.baseChange A) a x)) =
+      (powerSeriesLatticeMap (f.baseChange A) a x)) =
     (latticeQuotientMap f a (a + n)).baseChange A
       (jetLimitπ R V A a n (toBaseChangeJetLimit R V A a x)) := by
   rw [jetLimitπ_toBaseChangeJetLimit_eq_iff]
@@ -534,7 +534,7 @@ theorem baseChangeJetLimitMap_eq_limMap {V W : Type v}
 theorem baseChangeJetLimitMap_comp_equiv (f : V →ₗ[R] W) (a : ℤ) :
     (baseChangeJetLimitMap A f a).comp (baseChangeJetLimitEquiv R V A a).toLinearMap =
       (baseChangeJetLimitEquiv R W A a).toLinearMap.comp
-        ((latticeMap (f.baseChange A) a).restrictScalars A) := by
+        ((powerSeriesLatticeMap (f.baseChange A) a).restrictScalars A) := by
   apply LinearMap.ext
   intro x
   apply jetLimit_ext R _ A
@@ -577,7 +577,7 @@ variable (B : Type*) [Ring B] [Algebra A B] [Algebra R B] [IsScalarTower R A B]
 theorem jetLimitπ_toBaseChangeJetLimit_trans (a : ℤ)
     (x : powerSeriesLattice B (B ⊗[A] (A ⊗[R] V)) a) (n : ℕ) :
     jetLimitπ R V B a n (toBaseChangeJetLimit R V B a
-      (latticeMap (cancelBaseChange R A B B V).toLinearMap a x)) =
+      (powerSeriesLatticeMap (cancelBaseChange R A B B V).toLinearMap a x)) =
     cancelBaseChange R A B B (latticeQuotient R V a (a + n))
       (((latticeQuotientBaseChange R V A a (a + n)).baseChange A B _ _).symm
         (jetLimitπ A (A ⊗[R] V) B a n
@@ -605,7 +605,7 @@ theorem exact_baseChangeJetLimitMap (h : Function.Exact f g) (hg : Function.Surj
     Function.Exact (baseChangeJetLimitMap A f a) (baseChangeJetLimitMap A g a) := by
   rw [Function.Exact.iff_of_ladder_linearEquiv (baseChangeJetLimitMap_comp_equiv A f a)
     (baseChangeJetLimitMap_comp_equiv A g a)]
-  apply exact_latticeMap
+  apply exact_powerSeriesLatticeMap
   exact lTensor_exact A h hg
 
 /-- A surjection on coefficients gives a surjection on compatible families of extended jets. -/
@@ -613,7 +613,7 @@ theorem baseChangeJetLimitMap_surjective (hg : Function.Surjective g) (a : ℤ) 
     Function.Surjective (baseChangeJetLimitMap A g a) := by
   intro y
   obtain ⟨z, rfl⟩ := (baseChangeJetLimitEquiv R W A a).surjective y
-  obtain ⟨x, rfl⟩ := latticeMap_surjective (f := g.baseChange A)
+  obtain ⟨x, rfl⟩ := powerSeriesLatticeMap_surjective (f := g.baseChange A)
     (LinearMap.lTensor_surjective A hg) a z
   exact ⟨_, LinearMap.congr_fun (baseChangeJetLimitMap_comp_equiv A g a) x⟩
 
@@ -636,7 +636,7 @@ on every component of the inverse limit. -/
 theorem jetLimitπ_toBaseChangeJetLimit_rescale (q : Sˣ) (a : ℤ)
     (x : powerSeriesLattice A (A ⊗[S] W) a) (n : ℕ) :
     jetLimitπ S W A a n (toBaseChangeJetLimit S W A a
-      (latticeRescale (A ⊗[S] W) (Units.map (algebraMap S A) q) a x)) =
+      (powerSeriesLatticeRescale (A ⊗[S] W) (Units.map (algebraMap S A) q) a x)) =
     (latticeQuotientRescale W q a (a + n)).toLinearMap.baseChange A
       (jetLimitπ S W A a n (toBaseChangeJetLimit S W A a x)) := by
   apply (latticeQuotientBaseChange S W A a (a + n)).injective
@@ -650,8 +650,9 @@ theorem rescale_localizedCompletionEquiv_tmul_of (q : Sˣ) (a : ℤ) (p : S⸨X�
     (x : powerSeriesLattice S W a) :
     rescale W q (localizedCompletionEquiv S W a (p ⊗ₜ[S⟦X⟧] AdicCompletion.of _ _ x)) =
       localizedCompletionEquiv S W a
-        (LaurentSeries.rescale q p ⊗ₜ[S⟦X⟧] AdicCompletion.of _ _ (latticeRescale W q a x)) := by
+        (LaurentSeries.rescale q p ⊗ₜ[S⟦X⟧]
+          AdicCompletion.of _ _ (powerSeriesLatticeRescale W q a x)) := by
   rw [localizedCompletionEquiv_tmul_of, localizedCompletionEquiv_tmul_of, rescale_smul,
-    latticeRescale_apply]
+    powerSeriesLatticeRescale_apply]
 
 end TauCeti.HahnModule

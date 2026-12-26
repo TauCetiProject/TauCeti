@@ -81,12 +81,12 @@ theorem exact_latticeQuotientMap_iff (a b : ℤ) :
   exact h (hi.trans_lt hj)
 
 /-- A series in the target lattice lifts exactly when each of its coefficients lifts. -/
-theorem mem_range_latticeMap_iff (a : ℤ) (y : powerSeriesLattice R V a) :
-    y ∈ Set.range (latticeMap f a) ↔
+theorem mem_range_powerSeriesLatticeMap_iff (a : ℤ) (y : powerSeriesLattice R V a) :
+    y ∈ Set.range (powerSeriesLatticeMap f a) ↔
       ∀ k : ℤ, ((of R).symm y.val).coeff k ∈ Set.range f := by
   constructor
   · rintro ⟨x, rfl⟩ k
-    rw [latticeMap_apply, LinearMap.coeff_hahnModuleMap]
+    rw [powerSeriesLatticeMap_apply, LinearMap.coeff_hahnModuleMap]
     exact Set.mem_range_self _
   · intro h
     obtain ⟨x, hx, he⟩ := HahnSeries.exists_map_eq_of_coeff_mem_range f ((of R).symm y.val) h
@@ -96,27 +96,27 @@ theorem mem_range_latticeMap_iff (a : ℤ) (y : powerSeriesLattice R V a) :
       by_contra hn
       exact hx hn ((mem_lattice_iff R V).mp ((mem_powerSeriesLattice R V).mp y.property) k hk)
     refine ⟨⟨of R x, (mem_powerSeriesLattice R U).mpr hm⟩, Subtype.ext ?_⟩
-    rw [latticeMap_apply, hahnModuleMap_apply]
+    rw [powerSeriesLatticeMap_apply, hahnModuleMap_apply]
     simpa using congrArg (of R) he
 
 /-- Passing to a fixed lattice preserves surjections. -/
-theorem latticeMap_surjective (hf : Function.Surjective f) (a : ℤ) :
-    Function.Surjective (latticeMap f a) :=
-  fun y ↦ (mem_range_latticeMap_iff a y).mpr fun _ ↦ hf _
+theorem powerSeriesLatticeMap_surjective (hf : Function.Surjective f) (a : ℤ) :
+    Function.Surjective (powerSeriesLatticeMap f a) :=
+  fun y ↦ (mem_range_powerSeriesLatticeMap_iff a y).mpr fun _ ↦ hf _
 
 /-- Passing to a fixed lattice preserves injections. -/
-theorem latticeMap_injective (hf : Function.Injective f) (a : ℤ) :
-    Function.Injective (latticeMap f a) := by
+theorem powerSeriesLatticeMap_injective (hf : Function.Injective f) (a : ℤ) :
+    Function.Injective (powerSeriesLatticeMap f a) := by
   intro x y he
   refine Subtype.ext (hahnModuleMap_injective hf ?_)
-  rw [← latticeMap_apply, ← latticeMap_apply, he]
+  rw [← powerSeriesLatticeMap_apply, ← powerSeriesLatticeMap_apply, he]
 
 /-- A coefficientwise exact sequence remains exact on each power series lattice. -/
-theorem exact_latticeMap (h : Function.Exact f g) (a : ℤ) :
-    Function.Exact (latticeMap f a) (latticeMap g a) := by
+theorem exact_powerSeriesLatticeMap (h : Function.Exact f g) (a : ℤ) :
+    Function.Exact (powerSeriesLatticeMap f a) (powerSeriesLatticeMap g a) := by
   intro y
-  rw [mem_range_latticeMap_iff]
-  simp only [← h _, Subtype.ext_iff, latticeMap_apply, Submodule.coe_zero]
+  rw [mem_range_powerSeriesLatticeMap_iff]
+  simp only [← h _, Subtype.ext_iff, powerSeriesLatticeMap_apply, Submodule.coe_zero]
   rw [← (of R).symm.injective.eq_iff, HahnSeries.ext_iff, funext_iff]
   simp [coeff_hahnModuleMap]
 

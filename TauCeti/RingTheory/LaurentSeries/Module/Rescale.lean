@@ -108,7 +108,7 @@ variable {R : Type*} [CommSemiring R] (V : Type*) [AddCommMonoid V] [Module R V]
 
 
 /-- Dilation by a unit q acts on the lattice with lower bound a by substituting qX for X. -/
-def latticeRescale (q : Rˣ) (a : ℤ) :
+def powerSeriesLatticeRescale (q : Rˣ) (a : ℤ) :
     powerSeriesLattice R V a ≃ₗ[R] powerSeriesLattice R V a where
   toFun x := ⟨rescale V q x.val, by
     simpa only [mem_powerSeriesLattice, rescale_mem_lattice_iff] using x.property⟩
@@ -122,41 +122,43 @@ def latticeRescale (q : Rˣ) (a : ℤ) :
   map_smul' r x := Subtype.ext (map_smul (rescale V q) r x.val)
 
 @[simp]
-theorem latticeRescale_apply (q : Rˣ) (a : ℤ) (x : powerSeriesLattice R V a) :
-    (latticeRescale V q a x).val = rescale V q x.val := (rfl)
+theorem powerSeriesLatticeRescale_apply (q : Rˣ) (a : ℤ) (x : powerSeriesLattice R V a) :
+    (powerSeriesLatticeRescale V q a x).val = rescale V q x.val := (rfl)
 
 @[simp]
-theorem latticeRescale_symm (q : Rˣ) (a : ℤ) :
-    (latticeRescale V q a).symm = latticeRescale V q⁻¹ a := by
+theorem powerSeriesLatticeRescale_symm (q : Rˣ) (a : ℤ) :
+    (powerSeriesLatticeRescale V q a).symm = powerSeriesLatticeRescale V q⁻¹ a := by
   apply LinearEquiv.ext
   intro x
   rfl
 
 @[simp]
-theorem latticeRescale_one (a : ℤ) :
-    latticeRescale V (1 : Rˣ) a = LinearEquiv.refl R _ := by
+theorem powerSeriesLatticeRescale_one (a : ℤ) :
+    powerSeriesLatticeRescale V (1 : Rˣ) a = LinearEquiv.refl R _ := by
   apply LinearEquiv.ext
   intro x
   apply Subtype.ext
-  rw [latticeRescale_apply, map_one, LinearEquiv.one_eq_refl, LinearEquiv.refl_apply,
+  rw [powerSeriesLatticeRescale_apply, map_one, LinearEquiv.one_eq_refl, LinearEquiv.refl_apply,
     LinearEquiv.refl_apply]
 
-theorem latticeRescale_mul (q r : Rˣ) (a : ℤ) :
-    latticeRescale V (q * r) a = (latticeRescale V r a).trans (latticeRescale V q a) := by
+theorem powerSeriesLatticeRescale_mul (q r : Rˣ) (a : ℤ) :
+    powerSeriesLatticeRescale V (q * r) a =
+      (powerSeriesLatticeRescale V r a).trans (powerSeriesLatticeRescale V q a) := by
   apply LinearEquiv.ext
   intro x
   apply Subtype.ext
-  rw [latticeRescale_apply, map_mul, LinearEquiv.mul_eq_trans, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply, latticeRescale_apply, latticeRescale_apply]
+  rw [powerSeriesLatticeRescale_apply, map_mul, LinearEquiv.mul_eq_trans, LinearEquiv.trans_apply,
+    LinearEquiv.trans_apply, powerSeriesLatticeRescale_apply, powerSeriesLatticeRescale_apply]
 
 /-- Dilation on a lattice is semilinear over the power series ring with respect to
 `PowerSeries.rescale q`. -/
 @[simp]
-theorem latticeRescale_smul (q : Rˣ) (a : ℤ) (p : R⟦X⟧) (x : powerSeriesLattice R V a) :
-    latticeRescale V q a (p • x) = PowerSeries.rescale (q : R) p • latticeRescale V q a x := by
+theorem powerSeriesLatticeRescale_smul (q : Rˣ) (a : ℤ) (p : R⟦X⟧) (x : powerSeriesLattice R V a) :
+    powerSeriesLatticeRescale V q a (p • x) =
+      PowerSeries.rescale (q : R) p • powerSeriesLatticeRescale V q a x := by
   apply Subtype.ext
-  rw [latticeRescale_apply, Submodule.coe_smul_of_tower, Submodule.coe_smul_of_tower,
-    latticeRescale_apply, rescale_powerSeries_smul]
+  rw [powerSeriesLatticeRescale_apply, Submodule.coe_smul_of_tower, Submodule.coe_smul_of_tower,
+    powerSeriesLatticeRescale_apply, rescale_powerSeries_smul]
 
 section Windows
 variable {S : Type*} [CommRing S] (W : Type*) [AddCommGroup W] [Module S W]
@@ -247,13 +249,13 @@ theorem latticeQuotientRescale_symm (q : Sˣ) (a b : ℤ) :
 
 /-- Passing to a finite jet intertwines the two dilations. -/
 theorem latticeJet_rescale (q : Sˣ) (a : ℤ) (n : ℕ) (x : powerSeriesLattice S W a) :
-    latticeJet S W a n (latticeRescale W q a x) =
+    latticeJet S W a n (powerSeriesLatticeRescale W q a x) =
       latticeQuotientRescale W q a (a + n) (latticeJet S W a n x) := by
   apply (latticeQuotientEquiv S W a (a + n)).injective
   funext k
   rw [latticeQuotientEquiv_rescale, latticeQuotientEquiv_latticeJet,
     latticeQuotientEquiv_latticeJet]
-  simp only [latticeRescale_apply, coeff_rescale]
+  simp only [powerSeriesLatticeRescale_apply, coeff_rescale]
 
 variable (A : Type*) [CommRing A] [Algebra S A]
 
@@ -290,11 +292,13 @@ theorem _root_.LinearMap.hahnModuleMap_rescale (f : W →ₗ[S] U) (q : Sˣ)
   simp only [LinearMap.coeff_hahnModuleMap, coeff_rescale, map_smul]
 
 /-- A coefficient map intertwines the dilations on the two lattices. -/
-theorem _root_.LinearMap.latticeMap_rescale (f : W →ₗ[S] U) (q : Sˣ) (a : ℤ)
+theorem _root_.LinearMap.powerSeriesLatticeMap_rescale (f : W →ₗ[S] U) (q : Sˣ) (a : ℤ)
     (x : powerSeriesLattice S W a) :
-    latticeMap f a (latticeRescale W q a x) = latticeRescale U q a (latticeMap f a x) := by
+    powerSeriesLatticeMap f a (powerSeriesLatticeRescale W q a x) =
+      powerSeriesLatticeRescale U q a (powerSeriesLatticeMap f a x) := by
   apply Subtype.ext
-  rw [latticeMap_apply, latticeRescale_apply, latticeRescale_apply, latticeMap_apply,
+  rw [powerSeriesLatticeMap_apply, powerSeriesLatticeRescale_apply,
+    powerSeriesLatticeRescale_apply, powerSeriesLatticeMap_apply,
     f.hahnModuleMap_rescale]
 
 /-- On any finite window, changing coefficients commutes with dilation. -/

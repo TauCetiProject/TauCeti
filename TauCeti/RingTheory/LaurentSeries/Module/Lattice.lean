@@ -20,7 +20,7 @@ In particular, multiplication by `X^n` takes `U_a(V)` onto `U_(a+n)(V)`. Thus th
 filtration is the `X`-adic filtration on every fixed lattice, and its finite-jet quotients
 inherit the power-series action. No freeness or finite-dimensionality of `V` is needed.
 
-The map `LinearMap.latticeMap` makes each lattice functorial in the coefficient module.
+The map `LinearMap.powerSeriesLatticeMap` makes each lattice functorial in the coefficient module.
 -/
 
 public section
@@ -338,7 +338,7 @@ theorem hahnModuleMap_powerSeries_smul (p : R⟦X⟧) (x : HahnModule ℤ R V) :
   rw [powerSeries_smul, powerSeries_smul, hahnModuleMap_smul]
 
 /-- Apply a coefficient map on the lattice with lower bound `a`. -/
-noncomputable def latticeMap (a : ℤ) :
+noncomputable def powerSeriesLatticeMap (a : ℤ) :
     powerSeriesLattice R V a →ₗ[R⟦X⟧] powerSeriesLattice R W a where
   toFun x := ⟨f.hahnModuleMap x.val, (mem_powerSeriesLattice R W).mpr
     (f.hahnModuleMap_mem_lattice ((mem_powerSeriesLattice R V).mp x.property))⟩
@@ -348,20 +348,21 @@ noncomputable def latticeMap (a : ℤ) :
     exact f.hahnModuleMap_powerSeries_smul r x.val
 
 @[simp]
-theorem latticeMap_apply (a : ℤ) (x : powerSeriesLattice R V a) :
-    (latticeMap f a x).val = f.hahnModuleMap x.val := (rfl)
+theorem powerSeriesLatticeMap_apply (a : ℤ) (x : powerSeriesLattice R V a) :
+    (powerSeriesLatticeMap f a x).val = f.hahnModuleMap x.val := (rfl)
 
 /-- Composition of coefficient maps on a fixed lattice. -/
-theorem latticeMap_comp {U : Type*} [AddCommGroup U] [Module R U]
+theorem powerSeriesLatticeMap_comp {U : Type*} [AddCommGroup U] [Module R U]
     (g : W →ₗ[R] U) (a : ℤ) :
-    latticeMap (g.comp f) a = (latticeMap g a).comp (latticeMap f a) := by
+    powerSeriesLatticeMap (g.comp f) a =
+      (powerSeriesLatticeMap g a).comp (powerSeriesLatticeMap f a) := by
   ext x : 1
   apply Subtype.ext
   simp [LinearMap.hahnModuleMap_comp]
 
 @[simp]
-theorem latticeMap_id (a : ℤ) :
-    latticeMap (LinearMap.id : V →ₗ[R] V) a = LinearMap.id := by
+theorem powerSeriesLatticeMap_id (a : ℤ) :
+    powerSeriesLatticeMap (LinearMap.id : V →ₗ[R] V) a = LinearMap.id := by
   ext x : 1
   apply Subtype.ext
   simp
