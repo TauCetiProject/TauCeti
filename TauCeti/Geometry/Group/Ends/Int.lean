@@ -56,7 +56,7 @@ private theorem encard_infiniteComponentCompl_Icc (n : ℕ) :
       grind
   have hne : Γ.componentComplMk hr ≠ Γ.componentComplMk hl := fun h ↦ by
     have := congrArg sign h
-    simp only [sign, ComponentCompl.lift_componentComplMk] at this
+    simp only [sign, ComponentCompl.lift_mk] at this
     grind
   rw [encard_eq_two]
   refine ⟨_, _, hne, Subset.antisymm (fun C _ ↦ ?_) (pair_subset ?_ ?_)⟩
@@ -70,12 +70,9 @@ private theorem encard_infiniteComponentCompl_Icc (n : ℕ) :
 /-- **The additive group `ℤ` with the generator `1` has two ends.** -/
 theorem numberOfEnds_ofSet_int_singleton_one (h : AddSubgroup.closure ({1} : Set ℤ) = ⊤) :
     (ofSet h).numberOfEnds = 2 := by
-  classical
-  have := Fact.mk ((TauCeti.connected_addCayley_iff _).2 h).preconnected
-  have (n : ℕ) :
-      Finite ((addCayley ({1} : Set ℤ)).ComponentCompl (Icc (-n : ℤ) n)) := by
-    rw [← Finset.coe_singleton, ← Finset.coe_Icc] at *
-    infer_instance
+  have (n : ℕ) : Finite ((addCayley ({1} : Set ℤ)).ComponentCompl (Icc (-n : ℤ) n)) :=
+    finite_componentCompl_of_finite ((TauCeti.connected_addCayley_iff _).2 h).preconnected
+      (TauCeti.finite_neighborSet_addCayley (finite_singleton 1)) (finite_Icc _ _)
   rw [numberOfEnds_ofSet, card_end_eq_iSup_of_cofinal (fun n : ℕ ↦ finite_Icc (-n : ℤ) n)
     fun K ↦ ⟨K.sup Int.natAbs, fun x hx ↦ ?_⟩]
   · simp only [encard_infiniteComponentCompl_Icc, iSup_const]

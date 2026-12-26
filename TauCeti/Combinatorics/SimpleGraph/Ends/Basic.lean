@@ -9,7 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Ends.Defs
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Data.Set.Card
 import Mathlib.Basic.Finite.Sum
-import Mathlib.Order.Filter.AtTopBot.Finite
+import TauCeti.CategoryTheory.CofilteredSystem
 import TauCeti.Combinatorics.SimpleGraph.Metric
 
 /-!
@@ -35,14 +35,17 @@ Mathlib proves that a connected locally finite infinite graph has an end, for ve
 
 ## Main results
 
-* `SimpleGraph.exists_end_apply_eq`: every infinite component outside a finite set carries an end.
-* `SimpleGraph.card_end_eq_iSup`: the number of ends is the supremum of the numbers of infinite
-  components outside finite sets.
+* `SimpleGraph.exists_end_apply_eq`: if every finite set of vertices leaves finitely many
+  components, then every infinite component outside a finite set carries an end.
+* `SimpleGraph.card_end_eq_iSup`: under the same assumption, the number of ends is the supremum of
+  the numbers of infinite components outside finite sets.
 * `SimpleGraph.card_end_eq_iSup_of_cofinal`, `SimpleGraph.card_end_eq_iSup_ball`: the supremum may
-  be taken over a cofinal family of finite sets, and over the balls about a vertex.
-* `SimpleGraph.card_end_eq_zero_iff`, `SimpleGraph.card_end_eq_one_iff`: a graph has no end if and
-  only if it is finite, and it has one end if and only if every finite set of vertices leaves
-  exactly one infinite component.
+  be taken over a cofinal family of finite sets that leave finitely many components, and, in a
+  connected locally finite graph, over the balls about a vertex.
+* `SimpleGraph.card_end_eq_zero_iff`, `SimpleGraph.card_end_eq_one_iff`: if every finite set of
+  vertices leaves finitely many components, then the graph has no end if and only if it is finite,
+  and it has one end if and only if every finite set of vertices leaves exactly one infinite
+  component.
 * `SimpleGraph.existsUnique_end_forall_eventually_mem`: a ray defines an end.
 * `SimpleGraph.exists_end_apply_eq_of_forall_infinite_neighborSet`: if every vertex has infinitely
   many neighbours, then every component outside a finite set carries an end.
@@ -66,7 +69,7 @@ variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
 /-- A function lifted to the components outside `K` takes the value `f hv` at the component of the
 vertex `v`. -/
 @[simp]
-theorem ComponentCompl.lift_componentComplMk {K : Set V} {β : Sort*} (f : ∀ ⦃v⦄ (_ : v ∉ K), β)
+theorem ComponentCompl.lift_mk {K : Set V} {β : Sort*} (f : ∀ ⦃v⦄ (_ : v ∉ K), β)
     (h : ∀ ⦃v w⦄ (hv : v ∉ K) (hw : w ∉ K), G.Adj v w → f hv = f hw) {v : V} (hv : v ∉ K) :
     ComponentCompl.lift f h (G.componentComplMk hv) = f hv :=
   rfl
@@ -78,6 +81,17 @@ theorem ComponentCompl.eq_of_eventually_mem {α : Type*} {l : Filter α} [l.NeBo
     C = D := by
   obtain ⟨a, haC, haD⟩ := (hC.and hD).exists
   exact ComponentCompl.pairwise_disjoint.eq (Set.not_disjoint_iff.2 ⟨_, haC, haD⟩)
+
+/-- A connected graph in which every vertex has finitely many neighbours has finitely many components
+outside a finite set of vertices. This is Mathlib's `SimpleGraph.componentCompl_finite` for finite
+sets instead of finsets. -/
+theorem finite_componentCompl_of_finite (hG : G.Preconnected)
+    (hfin : ∀ v, (G.neighborSet v).Finite) {K : Set V} (hK : K.Finite) :
+    Finite (G.ComponentCompl K) := by
+  have := Fact.mk hG
+  let : G.LocallyFinite := fun v ↦ (hfin v).fintype
+  rw [← hK.coe_toFinset]
+  infer_instance
 
 /-! ### Infinite components -/
 
@@ -126,17 +140,8 @@ theorem end_apply_mem_infiniteComponentCompl (e : G.end) (K : Finset V) :
 /-- Finitely many different ends choose different components outside a large enough finite set. -/
 theorem exists_finset_injective_end_apply {ι : Type*} [Finite ι] {e : ι → G.end}
     (he : Injective e) : ∃ K : Finset V, Injective fun i ↦ (e i).val (op K) := by
-  classical
-  have := Fintype.ofFinite ι
-  have hsep (p : ι × ι) : ∃ K : Finset V, p.1 ≠ p.2 → (e p.1).val (op K) ≠ (e p.2).val (op K) := by
-    by_contra! h
-    exact (h ∅).1 <| he <| Subtype.ext <| funext fun K ↦ (h K.unop).2
-  choose K hK using hsep
-  refine ⟨Finset.univ.biUnion K, fun i j hij ↦ by_contra fun hne ↦ hK (i, j) hne ?_⟩
-  have hsub : K (i, j) ⊆ Finset.univ.biUnion K :=
-    Finset.subset_biUnion_of_mem K (Finset.mem_univ _)
-  rw [← hom_end_apply _ hsub, ← hom_end_apply _ hsub]
-  exact congrArg _ hij
+  obtain ⟨K, hK⟩ := G.componentComplFunctor.eventually_injective_eval_section_of_injective he
+  exact ⟨K.unop, hK K (𝟙 K)⟩
 
 /-- The number of ends is at most the supremum of the numbers of infinite components outside finite
 sets. No finiteness assumption is needed for this inequality. -/
@@ -166,17 +171,11 @@ variable [∀ K : Finset V, Finite (G.ComponentCompl K)]
 many components, then every infinite component outside a finite set is chosen by some end. -/
 theorem exists_end_apply_eq {K : Finset V} {C : G.ComponentCompl K}
     (hC : C ∈ G.infiniteComponentCompl K) : ∃ e : G.end, e.val (op K) = C := by
-  let F := G.componentComplFunctor
-  have : Infinite V := hC.to_subtype.of_injective _ Subtype.val_injective
-  have (L : (Finset V)ᵒᵖ) : Finite (F.obj L) := inferInstanceAs (Finite (G.ComponentCompl L.unop))
-  have (L : (Finset V)ᵒᵖ) : Nonempty (F.obj L) := G.componentCompl_nonempty_of_infinite L.unop
+  have (L : (Finset V)ᵒᵖ) : Finite (G.componentComplFunctor.obj L) :=
+    inferInstanceAs (Finite (G.ComponentCompl L.unop))
   -- The infinite components are the eventual ranges of the inverse system of all components.
-  have hF : F.IsMittagLeffler :=
-    F.isMittagLeffler_of_exists_finite_range fun L ↦ ⟨L, 𝟙 L, Set.toFinite _⟩
-  have := F.toEventualRanges_nonempty hF
-  obtain ⟨s, hs⟩ := F.toEventualRanges.eval_section_surjective_of_surjective
-    (F.surjective_toEventualRanges hF) (op K) ⟨C, (G.infinite_iff_in_eventualRange C).1 hC⟩
-  exact ⟨F.toEventualRangesSectionsEquiv s, congrArg Subtype.val hs⟩
+  have h := (G.infinite_iff_in_eventualRange (K := op K) C).1 hC
+  rwa [Functor.eventualRange_eq_range_eval_section] at h
 
 /-- If `K ⊆ L` are finite sets of vertices, every infinite component outside `K` contains an
 infinite component outside `L`. -/
@@ -224,11 +223,9 @@ supremum over `n` of the number of infinite components outside the ball of radiu
 vertex `v`. -/
 theorem card_end_eq_iSup_ball [G.LocallyFinite] (hG : G.Preconnected) (v : V) :
     ENat.card G.end = ⨆ n : ℕ, (G.infiniteComponentCompl (G.ball v n)).encard := by
-  have := Fact.mk hG
   have hfin (n : ℕ) : (G.ball v n).Finite := finite_ball (fun _ ↦ Set.toFinite _) v n
-  have (n : ℕ) : Finite (G.ComponentCompl (G.ball v n)) := by
-    rw [← (hfin n).coe_toFinset]
-    infer_instance
+  have (n : ℕ) : Finite (G.ComponentCompl (G.ball v n)) :=
+    finite_componentCompl_of_finite hG (fun _ ↦ Set.toFinite _) (hfin n)
   refine card_end_eq_iSup_of_cofinal hfin fun K ↦ ⟨K.sup (G.dist · v) + 1, fun w hw ↦ ?_⟩
   rw [mem_ball, ← (hG w v).coe_dist_eq_edist, Nat.cast_lt]
   exact Nat.lt_succ_of_le (Finset.le_sup (f := (G.dist · v)) hw)
@@ -357,12 +354,17 @@ private theorem card_end_le_of_iso (e : G ≃g H) : ENat.card G.end ≤ ENat.car
   -- The image of an end chooses, outside `L`, the image of the component outside `e⁻¹(L)`.
   let f (L : Finset W) : G.ComponentCompl (K L) ≃ H.ComponentCompl L :=
     (e.induce (hK L)).connectedComponentEquiv
+  have hf (L : Finset W) {v : V} (hv : v ∉ (K L : Set V)) :
+      f L (G.componentComplMk hv) = H.componentComplMk ((hK L).mapsTo hv) := by
+    simp only [f, Iso.connectedComponentEquiv_apply, ConnectedComponent.map_mk,
+      RelEmbedding.coe_toRelHom, RelIso.coe_toRelEmbedding, Iso.coe_induce]
+    exact congrArg _ (Subtype.ext (MapsTo.val_restrict_apply (hK L).mapsTo _))
   have hcompat (s : G.end) {L L' : Finset W} (h : L ⊆ L') :
       ComponentCompl.hom (Finset.coe_subset.2 h) (f L' (s.val (op (K L')))) =
         f L (s.val (op (K L))) := by
     rw [← hom_end_apply s (Finset.map_subset_map.2 h)]
-    -- On the component of a vertex both sides compute to the component of its image.
-    exact ComponentCompl.ind (fun v hv ↦ rfl) (s.val (op (K L')))
+    refine ComponentCompl.ind (fun v hv ↦ ?_) (s.val (op (K L')))
+    rw [hf, ComponentCompl.hom_mk, ComponentCompl.hom_mk, hf]
   refine ENat.card_le_card_of_injective
     (f := fun s : G.end ↦ (⟨fun L ↦ f L.unop (s.val (op (K L.unop))),
       fun a ↦ hcompat s (leOfHom a.unop)⟩ : H.end)) fun s t hst ↦ Subtype.ext <| funext fun M ↦ ?_

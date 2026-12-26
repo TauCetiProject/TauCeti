@@ -40,6 +40,8 @@ when `S` generates the group. Every statement has its additive counterpart for `
 * `TauCeti.neighborSet_mulCayley`, `TauCeti.encard_neighborSet_mulCayley`: for every `S`,
   the neighbours of `x` are the `x * s` with `1 ≠ s ∈ S ∪ S⁻¹`, so every vertex has degree
   `|(S ∪ S⁻¹) \ {1}|` in `ℕ∞`.
+* `TauCeti.finite_neighborSet_mulCayley`: for a finite set `S`, every vertex has finitely many
+  neighbours.
 * `TauCeti.fintypeNeighborSetMulCayley`: the Cayley graph of a finset is locally finite, in
   every group.
 * `TauCeti.isRegularOfDegree_mulCayley`: for a finite `S` with `S⁻¹ = S` and `1 ∉ S`, the
@@ -117,6 +119,14 @@ set `S`, every vertex has `|(S ∪ -S) \ {0}|` neighbours, counted in `ℕ∞`. 
 theorem encard_neighborSet_mulCayley (S : Set Γ) (x : Γ) :
     ((mulCayley S).neighborSet x).encard = ((S ∪ S⁻¹) \ {1}).encard := by
   rw [neighborSet_mulCayley, Set.encard_smul_set]
+
+/-- In the Cayley graph of a finite set, every vertex has finitely many neighbours. -/
+@[to_additive /-- In the additive Cayley graph of a finite set, every vertex has finitely many
+neighbours. -/]
+theorem finite_neighborSet_mulCayley {S : Set Γ} (hS : S.Finite) (x : Γ) :
+    ((mulCayley S).neighborSet x).Finite := by
+  rw [neighborSet_mulCayley]
+  exact ((hS.union hS.inv).sdiff).smul_set
 
 /-- Every vertex of the Cayley graph of a finite set `S` has at most `|S ∪ S⁻¹|` neighbours. -/
 @[to_additive /-- Every vertex of the additive Cayley graph of a finite set `S` has at most

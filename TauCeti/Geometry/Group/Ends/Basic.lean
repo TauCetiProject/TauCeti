@@ -83,11 +83,10 @@ many components. -/
 @[to_additive /-- In the Cayley graph of a finite additive generating family, every finite set of
 vertices leaves finitely many components. -/]
 instance [Finite (Set.range P.val)] (K : Finset G) :
-    Finite ((mulCayley (Set.range P.val)).ComponentCompl K) := by
-  classical
-  have := Fact.mk ((TauCeti.connected_mulCayley_iff _).2 P.closure_eq_top).preconnected
-  rw [← (Set.toFinite (Set.range P.val)).coe_toFinset] at this ⊢
-  infer_instance
+    Finite ((mulCayley (Set.range P.val)).ComponentCompl K) :=
+  finite_componentCompl_of_finite
+    ((TauCeti.connected_mulCayley_iff _).2 P.closure_eq_top).preconnected
+    (TauCeti.finite_neighborSet_mulCayley (Set.toFinite _)) K.finite_toSet
 
 /-- In the Cayley graph of an infinite generating family, every component outside a finite set is
 chosen by some end. -/

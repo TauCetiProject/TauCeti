@@ -41,12 +41,8 @@ private theorem exists_toWord_eq_append_of_adj [DecidableEq ι] (e : FreeGroup �
       (e.symm g).toWord = (e.symm h).toWord ++ [s] := by
   have key (g : G) (i : ι) : ∃ s, (e.symm (g * P.val i)).toWord = (e.symm g).toWord ++ [s] ∨
       (e.symm g).toWord = (e.symm (g * P.val i)).toWord ++ [s] := by
-    have h := FreeGroup.toWord_mul_mk_eq i true (e.symm g)
-    rw [← FreeGroup.of, ← e.symm_apply_apply (FreeGroup.of i), he, ← map_mul] at h
-    rw [h]
-    split_ifs with hl
-    · exact ⟨_, .inr (List.dropLast_append_getLast? _ hl).symm⟩
-    · exact ⟨_, .inl List.concat_eq_append⟩
+    rw [map_mul, ← he, e.symm_apply_apply, FreeGroup.of]
+    exact FreeGroup.exists_toWord_mul_mk_eq_append i true (e.symm g)
   rw [mulCayley_adj'] at hadj
   obtain ⟨-, _, ⟨i, rfl⟩, rfl | rfl⟩ := hadj
   · exact key g i
@@ -71,7 +67,7 @@ private theorem append_prefix_toWord_iff_of_mem [DecidableEq ι] (e : FreeGroup 
         · rw [ht, List.prefix_concat_iff, or_iff_right (hword hh t)]
   obtain ⟨hg, rfl⟩ := hg
   obtain ⟨hh, h⟩ := hh
-  simpa only [f, ComponentCompl.lift_componentComplMk, eq_iff_iff] using congrArg f h.symm
+  simpa only [f, ComponentCompl.lift_mk, eq_iff_iff] using congrArg f h.symm
 
 /-- **A free basis with at least two elements gives infinitely many ends.** The basis may be
 infinite. -/
