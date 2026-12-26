@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
+import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
@@ -27,7 +28,9 @@ soon as `2 ω(x, y)² ≠ 0`, for instance over a domain with `2 ≠ 0` and `ω(
 The Gram matrix of a tensor product of two forms in a product basis is the Kronecker product of
 their Gram matrices (`LinearMap.BilinForm.toMatrix_tmul`). The tensor product of two
 nondegenerate forms is nondegenerate when the second module is projective
-(`LinearMap.BilinForm.Nondegenerate.tmul`).
+(`LinearMap.BilinForm.Nondegenerate.tmul`). If only the first form `B` is separating, on a
+projective module `M`, the left radical of `B ⊗ C` is `M ⊗ ker C`
+(`LinearMap.BilinForm.ker_tmul_of_separatingLeft`).
 -/
 
 public section
@@ -96,17 +99,21 @@ theorem _root_.LinearMap.SeparatingRight.tmul [Module.Projective R N]
     simp [smul_eq_mul, mul_comm]
   exact (DFunLike.congr_fun he t).trans (ht (m ⊗ₜ n))
 
+/-- Exchanging the arguments of a tensor product of forms exchanges them in both factors. -/
+theorem flip_tmul (B : BilinForm R M) (C : BilinForm R N) :
+    LinearMap.flip (B.tmul C) = BilinForm.tmul (LinearMap.flip B) (LinearMap.flip C) := by
+  refine TensorProduct.ext' fun m n => TensorProduct.ext' fun m' n' => ?_
+  simp only [LinearMap.flip_apply, tmul_apply_tmul]
+
 /-- The tensor product of two nondegenerate bilinear forms is nondegenerate
 when the second module is projective. -/
 theorem Nondegenerate.tmul [Module.Projective R N]
     {B : BilinForm R M} {C : BilinForm R N} (hB : B.Nondegenerate) (hC : C.Nondegenerate) :
     (B.tmul C).Nondegenerate := by
-  have hflip : (B.tmul C).flip = B.flip.tmul C.flip := by
-    refine TensorProduct.ext' fun m n => TensorProduct.ext' fun m' n' => ?_
-    simp only [LinearMap.flip_apply, LinearMap.BilinForm.flip_apply, tmul_apply_tmul]
   refine ⟨?_, hB.2.tmul hC.2⟩
-  have h : (B.flip.tmul C.flip).SeparatingRight := hB.flip.2.tmul hC.flip.2
-  rw [← hflip] at h
+  have h : (BilinForm.tmul (LinearMap.flip B) (LinearMap.flip C)).SeparatingRight :=
+    hB.flip.2.tmul hC.flip.2
+  rw [← flip_tmul] at h
   exact h
 
 /-- The tensor product of perfect bilinear forms on finite projective modules is perfect. -/
@@ -124,6 +131,29 @@ instance isPerfPair_tmul [Module.Finite R M] [Module.Finite R N]
     simp [e, mul_comm]
   rw [he]
   exact LinearMap.IsPerfPair.of_bijective _ e.bijective
+
+/-- **The left radical of a tensor product of forms.** If `B` is left-separating on a projective
+module `M`, the left radical of `B ⊗ C` on `M ⊗ N` is `M ⊗ ker C`. -/
+theorem ker_tmul_of_separatingLeft {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] [Module.Projective R M] {B : BilinForm R M}
+    (hB : B.SeparatingLeft) (C : BilinForm R N) :
+    LinearMap.ker (B.tmul C) =
+      LinearMap.range ((LinearMap.ker C).subtype.lTensor M) := by
+  rw [← LinearMap.exact_iff.mp
+    (Module.Flat.lTensor_exact M (LinearMap.exact_subtype_ker_map C))]
+  have h (n : N) (m : M) : B.flip m ∘ₗ LinearMap.tensorComponent (LinearMap.applyₗ n) ∘ₗ
+      C.lTensor M = (B.tmul C).flip (m ⊗ₜ n) :=
+    TensorProduct.ext' fun m' n' => by simp [mul_comm]
+  ext t
+  rw [LinearMap.mem_ker, LinearMap.mem_ker]
+  constructor
+  · intro ht
+    refine TauCeti.tensor_eq_zero_of_forall_tensorComponent_eq_zero
+      (fun n : N => LinearMap.applyₗ n) (fun f hf => LinearMap.ext hf) _ fun n => hB _ fun m => ?_
+    simpa [ht] using LinearMap.congr_fun (h n m) t
+  · intro ht
+    refine TensorProduct.ext' fun m n => ?_
+    simpa [ht] using (LinearMap.congr_fun (h n m) t).symm
 
 end Pure
 

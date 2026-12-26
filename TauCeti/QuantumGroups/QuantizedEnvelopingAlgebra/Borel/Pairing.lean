@@ -91,6 +91,12 @@ local notation "Bf" => halfPairingWithNorms (cartanBraiding D q) (cartanBraiding
 def borelPairingCoord : LinearMap.BilinForm K (H ⊗[K] AddMonoidAlgebra K Y) :=
   LinearMap.BilinForm.tmul Bf (AddChar.addMonoidAlgebraBilinForm β)
 
+/-- The Borel pairing in coordinates is the tensor product of Lusztig's form on `f` and the form of
+`β` on `K[Y]`. -/
+theorem borelPairingCoord_def :
+    borelPairingCoord D γ β = LinearMap.BilinForm.tmul Bf (AddChar.addMonoidAlgebraBilinForm β) :=
+  (rfl)
+
 @[simp]
 theorem borelPairingCoord_tmul (x z : H) (a b : AddMonoidAlgebra K Y) :
     borelPairingCoord D γ β (x ⊗ₜ a) (z ⊗ₜ b) =
