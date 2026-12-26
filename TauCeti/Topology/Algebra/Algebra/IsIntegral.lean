@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 public import Mathlib.Topology.Algebra.Algebra
 public import Mathlib.Topology.Algebra.GroupWithZero
+import TauCeti.RingTheory.Norm.NonZeroDivisors
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -48,13 +49,11 @@ theorem IsIntegral.continuous_unit_one_add_smul {k A : Type*} [Field k] [Topolog
   have hMe (z : k) (x : B) : M z *ᵥ e.equivFun x = e.equivFun ((1 + z • b') * x) := by
     simpa only [Module.Basis.equivFun_apply] using Algebra.leftMulMatrix_mulVec_repr e _ x
   have hM (z : {z : k // IsUnit (1 + z • b)}) : (M z).det ≠ 0 := by
-    intro h0
-    obtain ⟨v, hv, hMv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr h0
-    obtain ⟨x, rfl⟩ := e.equivFun.surjective v
-    rw [hMe, map_eq_zero_iff _ e.equivFun.injective] at hMv
-    have hx : (1 + (z : k) • b) * (x : A) = 0 := by simpa [b'] using congrArg Subtype.val hMv
-    have hx' : x = 0 := by simpa using z.property.mul_right_eq_zero.mp hx
-    exact hv (by rw [hx', map_zero])
+    have hz : 1 + (z : k) • b' ∈ nonZeroDivisors B :=
+      comap_nonZeroDivisors_le_of_injective (f := B.val) Subtype.val_injective <| by
+        simpa [b'] using z.property.mem_nonZeroDivisors
+    simpa only [M, Algebra.norm_eq_matrix_det e] using
+      nonZeroDivisors.ne_zero (Algebra.norm_mem_nonZeroDivisors_iff (R := k).mpr hz)
   let y (z : k) : B := e.equivFun.symm ((M z)⁻¹ *ᵥ e.equivFun 1)
   have hy (z : {z : k // IsUnit (1 + z • b)}) : (↑z.property.unit⁻¹ : A) = y z := by
     have h : (1 + (z : k) • b') * y z = 1 := by

@@ -116,9 +116,9 @@ theorem _root_.Subgroup.isFixedInvertedUnitsUpToComponent_top :
     (⊤ : Subgroup Aˣ).IsFixedInvertedUnitsUpToComponent :=
   ⟨∅, ∅, fun _ _ ↦ by simp, le_top⟩
 
-/-- In a complex topological algebra, the square of an element of a group of fixed and inverted units
-up to components lies in the identity component of the group if the element is algebraic over `ℂ`. In
-a finite-dimensional algebra every element is. -/
+/-- In a complex topological algebra, let `u` be an element of a group of fixed and inverted units
+up to components. If `u` is algebraic over `ℂ`, as every element of a finite-dimensional algebra is,
+then `u ^ 2` lies in the identity component of the group. -/
 theorem _root_.Subgroup.IsFixedInvertedUnitsUpToComponent.sq_mem_ambientConnectedComponentOfOne
     [ContinuousAdd A] [ContinuousSMul ℂ A] {G : Subgroup Aˣ}
     (hG : G.IsFixedInvertedUnitsUpToComponent) (hu : u ∈ G) (hi : IsIntegral ℂ (u : A)) :
