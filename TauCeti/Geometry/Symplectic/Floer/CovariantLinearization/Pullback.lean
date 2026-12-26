@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.FrameCoeff
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization
 public import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Analysis.Calculus.FDeriv.Basic
-import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Basic
+import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
 
 /-!
 # The intrinsic Floer operator under holomorphic changes of domain coordinates
@@ -35,21 +37,22 @@ to `u ∘ ψ`.
   `(-b, a)`. Multiplication by `a - b J` is invertible when `dψ_w ≠ 0`, so the two Floer equations
   have the same solutions
   (`TauCeti.SmoothTwoForm.floerOperator_perturbationPullback_eq_zero_iff`).
-* **The linearized operator at a solution.** Let `u_r` be a jointly `C²` family of maps whose
-  member `u_q` solves the Floer equation at `ψ w`, with variation field `ξ = ∂_r u_r` at `r = q`,
-  and let `∇` be any torsion-free connection on `M`. Then the covariant linearization of the
-  pulled-back data along `u_q ∘ ψ` in the direction `ξ ∘ ψ`, the variation field of the
-  reparametrized family `u_r ∘ ψ`, is `a D ξ - b J D ξ`, with `D ξ` the covariant linearization
-  of the original data along `u_q` at `ψ w`
+* **The linearized operator at a solution.** Let `u` solve the Floer equation at `ψ w`, let `ξ` be
+  a field along `u`, and let `∇` be any connection on `M`. Then the covariant linearization of the
+  pulled-back data along `u ∘ ψ` in the direction `ξ ∘ ψ` is `a D ξ - b J D ξ`, with `D ξ` the
+  covariant linearization of the original data along `u` at `ψ w`
   (`TauCeti.SmoothTwoForm.floerLinearization_perturbationPullback`).
+* **The zeroth-order coefficient at a solution.** In a complex frame `Φ` along `u` the
+  linearization is `∂ₛ + i ∂ₜ + C`, with `C` the coefficient
+  `TauCeti.SmoothTwoForm.floerFrameCoeff`. The coefficient of the pulled-back data in the frame
+  `Φ ∘ ψ` is `(a - b i) C` (`TauCeti.SmoothTwoForm.floerFrameCoeff_perturbationPullback`).
 
-The linearization is the covariant derivative in the family parameter of the Floer operator of the
-family (`TauCeti.SmoothTwoForm.alongCurve_floerOperator`), and both families pass through the same
-points `u_r (ψ w)`. So the law for the linearization is the covariant derivative of the law for the
-operator, `a F(u_r) - b J F(u_r)`. The derivative of the endomorphism `J` along the parameter curve
-multiplies `F(u_q)`, which vanishes at a solution
-(`CovariantDerivative.alongCurve_clm_apply_of_eq_zero`), so neither the derivative of `J`
-nor any compatibility of the connection with `J` enters.
+The linearization is an expression in the covariant derivative of `ξ` along `u`
+(`TauCeti.SmoothTwoForm.floerLinearization_eq_alongMap`), which obeys the chain rule, and in the
+derivatives of the Hamiltonian vector fields and of `J`. The term `(∇_ξ J)(∂ₜu - X_{K_t})` is the
+only one which is not visibly multiplied by `a - b J`. At a solution
+`∂ₛu - X_{K_s} = -J (∂ₜu - X_{K_t})`, and `∇_ξ J` anticommutes with `J` because `J² = -1`, so it is
+too. No compatibility of the connection with `J` enters.
 
 ## Main results
 
@@ -60,7 +63,9 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `floerOperator_perturbationPullback_eq_zero_iff`: for `dψ_w ≠ 0`, `u ∘ ψ` solves the
   pulled-back Floer equation at `w` exactly when `u` solves the Floer equation at `ψ w`.
 * `floerLinearization_perturbationPullback`: at a solution, the covariant linearization of the
-  pulled-back data on the reparametrized variation field is `a D ξ - b J D ξ`.
+  pulled-back data on the reparametrized field is `a D ξ - b J D ξ`.
+* `floerFrameCoeff_perturbationPullback`: at a solution, the zeroth-order coefficient of the
+  pulled-back data in the reparametrized complex frame is `(a - b i) C`.
 
 ## References
 
@@ -138,102 +143,144 @@ theorem floerOperator_perturbationPullback_eq_zero_iff (ω : SmoothTwoForm I M) 
   exact (J (ψ w) (u (ψ w))).smul_sub_smul_apply_eq_zero_iff
     (hψJ.sq_add_sq_ne_zero (ContinuousLinearMap.coe_injective.ne hψ₀))
 
-/-- Near a parameter `q`, the Floer operator of the reparametrized family `u_r ∘ ψ` at `w` is
-`a F(u_r) - b J F(u_r)` at `ψ w`, under the hypotheses of
-`floerLinearization_perturbationPullback`. -/
-private theorem eventually_floerOperator_perturbationPullback (ω : SmoothTwoForm I M)
-    {u : ℝ → ℝ × ℝ → M} {q : ℝ} (hψ : DifferentiableAt ℝ ψ w)
-    (hψJ : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (AlmostComplexStructure.product ℝ) (fderiv ℝ ψ w : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
-    (hu : ContMDiffAt 𝓘(ℝ, ℝ × (ℝ × ℝ)) I 2 (uncurry u) (q, ψ w))
-    (hKs : ∀ᶠ y in 𝓝 (u q (ψ w)), MDifferentiableAt I 𝓘(ℝ) (Ks (ψ w)) y)
-    (hKt : ∀ᶠ y in 𝓝 (u q (ψ w)), MDifferentiableAt I 𝓘(ℝ) (Kt (ψ w)) y) :
-    ∀ᶠ r in 𝓝 q, ω.floerOperator (fun w' x ↦ (J (ψ w') x).toLinearMap.toContinuousLinearMap)
-        (perturbationPullback ψ Ks Kt stdComplexLineReal)
-        (perturbationPullback ψ Ks Kt stdComplexLineImag) (u r ∘ ψ) w =
-      (fderiv ℝ ψ w stdComplexLineReal).1 •
-          ω.floerOperator (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Ks Kt (u r)
-            (ψ w) -
-        (fderiv ℝ ψ w stdComplexLineReal).2 • J (ψ w) (u r (ψ w))
-          (ω.floerOperator (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Ks Kt (u r)
-            (ψ w)) := by
-  have hγc : ContinuousAt (fun r ↦ u r (ψ w)) q :=
-    (hu.mdifferentiableAt_slice_left (by simp)).continuousAt
-  have hun : ∀ᶠ r in 𝓝 q, ContMDiffAt 𝓘(ℝ, ℝ × (ℝ × ℝ)) I 2 (uncurry u) (r, ψ w) :=
-    (continuous_id.prodMk continuous_const).continuousAt.eventually
-      ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hu)
-  filter_upwards [hun, hγc.eventually hKs, hγc.eventually hKt] with r hur hKsr hKtr
-  exact ω.floerOperator_perturbationPullback hψ hψJ (hur.mdifferentiableAt_slice_right (by simp))
-    hKsr hKtr
+omit [FiniteDimensional ℝ E] in
+/-- The covariant derivative of the Hamiltonian vector field of the pulled-back perturbation in the
+direction `v` is the combination of those of the original Hamiltonians with the coordinates of
+`dψ_w v` as coefficients. -/
+private theorem cov_hamiltonianVectorField_perturbationPullback_apply (ω : SmoothTwoForm I M)
+    (cov : CovariantDerivative I E (TangentSpace I : M → Type _)) {x : M}
+    (hKs : ∀ᶠ y in 𝓝 x, MDifferentiableAt I 𝓘(ℝ) (Ks (ψ w)) y)
+    (hKt : ∀ᶠ y in 𝓝 x, MDifferentiableAt I 𝓘(ℝ) (Kt (ψ w)) y)
+    (hXs : MDiffAt (T% (ω.hamiltonianVectorField (Ks (ψ w)))) x)
+    (hXt : MDiffAt (T% (ω.hamiltonianVectorField (Kt (ψ w)))) x) (v : ℝ × ℝ)
+    (η : TangentSpace I x) :
+    cov (ω.hamiltonianVectorField (perturbationPullback ψ Ks Kt v w)) x η =
+      (fderiv ℝ ψ w v).1 • cov (ω.hamiltonianVectorField (Ks (ψ w))) x η +
+        (fderiv ℝ ψ w v).2 • cov (ω.hamiltonianVectorField (Kt (ψ w))) x η := by
+  have hcov := cov.isCovariantDerivativeOnUniv
+  rw [hcov.congr_of_eventuallyEq_of_mem (σ' := (fderiv ℝ ψ w v).1 •
+      ω.hamiltonianVectorField (Ks (ψ w)) + (fderiv ℝ ψ w v).2 •
+        ω.hamiltonianVectorField (Kt (ψ w)))
+      (ω.mdifferentiableAt_hamiltonianVectorField_perturbationPullback hKs hKt hXs hXt v)
+      (by filter_upwards [hKs, hKt] with y hys hyt
+          exact ω.hamiltonianVectorField_perturbationPullback hys hyt v),
+    hcov.add (hXs.const_smul_section _) (hXt.const_smul_section _), hcov.smul_const _ hXs,
+    hcov.smul_const _ hXt]
+  simp only [add_apply, smul_apply]
 
 /-- **Holomorphic changes of coordinates multiply the linearized Floer operator by `a - b J`.**
-Let `dψ_w` be complex linear, with `(a, b) = dψ_w (1, 0)`, and `ψ` of class `C²` at `w`. Let
-`u_r` be a jointly `C²` family of maps whose member `u_q` solves the Floer equation for `K` and
-`J` at `ψ w`, with variation field `ξ = ∂_r u_r` at `r = q`. Then for every torsion-free
-connection the covariant linearization along `u_q ∘ ψ` of the pulled-back datum `ψ^*K` and the
-structures `J(ψ w, ·)`, in the direction `ξ ∘ ψ`, is `a D ξ - b J D ξ`, where `D ξ` is the
-covariant linearization along `u_q` of `K` and `J`, in the direction `ξ`, at `ψ w`. -/
+Let `dψ_w` be complex linear, with `(a, b) = dψ_w (1, 0)`, let `u` solve the Floer equation for `K`
+and `J` at `ψ w`, and let `ξ` be a field along `u`, differentiable at `ψ w` as a map into the
+tangent bundle. Then for every connection the covariant linearization along `u ∘ ψ` of the
+pulled-back datum `ψ^*K` and the structures `J(ψ w, ·)`, in the direction `ξ ∘ ψ`, is
+`a D ξ - b J D ξ`, where `D ξ` is the covariant linearization along `u` of `K` and `J`, in the
+direction `ξ`, at `ψ w`. -/
 theorem floerLinearization_perturbationPullback (ω : SmoothTwoForm I M)
-    (cov : CovariantDerivative I E (TangentSpace I : M → Type _)) (htor : cov.IsTorsionFree)
-    {u : ℝ → ℝ × ℝ → M} {q : ℝ} (hψ : ContDiffAt ℝ 2 ψ w)
+    (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
+    {u : ℝ × ℝ → M} {ξ : ∀ z, TangentSpace I (u z)} (hψ : DifferentiableAt ℝ ψ w)
     (hψJ : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (AlmostComplexStructure.product ℝ) (fderiv ℝ ψ w : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
-    (hu : ContMDiffAt 𝓘(ℝ, ℝ × (ℝ × ℝ)) I 2 (uncurry u) (q, ψ w))
+    (hξ : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I.tangent
+      (fun z ↦ (⟨u z, ξ z⟩ : TangentBundle I M)) (ψ w))
     (hJ : MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x
-        (J (ψ w) x).toLinearMap.toContinuousLinearMap) (u q (ψ w)))
-    (hKs : ∀ᶠ y in 𝓝 (u q (ψ w)), MDifferentiableAt I 𝓘(ℝ) (Ks (ψ w)) y)
-    (hKt : ∀ᶠ y in 𝓝 (u q (ψ w)), MDifferentiableAt I 𝓘(ℝ) (Kt (ψ w)) y)
-    (hXs : MDiffAt (T% (ω.hamiltonianVectorField (Ks (ψ w)))) (u q (ψ w)))
-    (hXt : MDiffAt (T% (ω.hamiltonianVectorField (Kt (ψ w)))) (u q (ψ w)))
-    (hF : ω.floerOperator (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Ks Kt (u q)
+        (J (ψ w) x).toLinearMap.toContinuousLinearMap) (u (ψ w)))
+    (hKs : ∀ᶠ y in 𝓝 (u (ψ w)), MDifferentiableAt I 𝓘(ℝ) (Ks (ψ w)) y)
+    (hKt : ∀ᶠ y in 𝓝 (u (ψ w)), MDifferentiableAt I 𝓘(ℝ) (Kt (ψ w)) y)
+    (hXs : MDiffAt (T% (ω.hamiltonianVectorField (Ks (ψ w)))) (u (ψ w)))
+    (hXt : MDiffAt (T% (ω.hamiltonianVectorField (Kt (ψ w)))) (u (ψ w)))
+    (hF : ω.floerOperator (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Ks Kt u
       (ψ w) = 0) :
     ω.floerLinearization cov (fun w' x ↦ (J (ψ w') x).toLinearMap.toContinuousLinearMap)
         (perturbationPullback ψ Ks Kt stdComplexLineReal)
-        (perturbationPullback ψ Ks Kt stdComplexLineImag) (u q ∘ ψ)
-        (fun w' ↦ curveVelocity I (fun r ↦ u r (ψ w')) q) w =
+        (perturbationPullback ψ Ks Kt stdComplexLineImag) (u ∘ ψ) (fun w' ↦ ξ (ψ w')) w =
       (fderiv ℝ ψ w stdComplexLineReal).1 • ω.floerLinearization cov
-          (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Ks Kt (u q)
-          (fun z ↦ curveVelocity I (fun r ↦ u r z) q) (ψ w) -
-        (fderiv ℝ ψ w stdComplexLineReal).2 • J (ψ w) (u q (ψ w)) (ω.floerLinearization cov
-          (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Ks Kt (u q)
-          (fun z ↦ curveVelocity I (fun r ↦ u r z) q) (ψ w)) := by
-  set J₀ : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x :=
-    fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap
-  set γ : ℝ → M := fun r ↦ u r (ψ w)
-  set F : ∀ r, TangentSpace I (γ r) := fun r ↦ ω.floerOperator J₀ Ks Kt (u r) (ψ w)
-  -- The reparametrized family is jointly `C²`.
-  have hψu : ContMDiffAt 𝓘(ℝ, ℝ × (ℝ × ℝ)) I 2 (uncurry fun r ↦ u r ∘ ψ) (q, w) :=
-    hu.comp (q, w) (f := fun p : ℝ × (ℝ × ℝ) ↦ (p.1, ψ p.2))
-      (contMDiffAt_iff_contDiffAt.2 (contDiffAt_fst.prodMk (hψ.comp (q, w) contDiffAt_snd)))
-  -- Both linearizations are covariant derivatives along the same curve `r ↦ u_r (ψ w)`.
-  have hpull : ω.floerLinearization cov (fun w' x ↦ J₀ (ψ w') x)
-      (perturbationPullback ψ Ks Kt stdComplexLineReal)
-      (perturbationPullback ψ Ks Kt stdComplexLineImag) (u q ∘ ψ)
-      (fun w' ↦ curveVelocity I (fun r ↦ u r (ψ w')) q) w =
-      alongCurve cov γ (fun r ↦ ω.floerOperator (fun w' x ↦ J₀ (ψ w') x)
+          (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Ks Kt u ξ (ψ w) -
+        (fderiv ℝ ψ w stdComplexLineReal).2 • J (ψ w) (u (ψ w)) (ω.floerLinearization cov
+          (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Ks Kt u ξ (ψ w)) := by
+  have hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (ψ w) :=
+    ((mdifferentiableAt_totalSpace_iff _ _).1 hξ).1
+  obtain ⟨a, b, hab⟩ : ∃ a b : ℝ, fderiv ℝ ψ w stdComplexLineReal = (a, b) := ⟨_, _, rfl⟩
+  have hLi : fderiv ℝ ψ w stdComplexLineImag = (-b, a) := by
+    simpa only [ContinuousLinearMap.coe_coe, hab] using hψJ.apply_stdComplexLineImag_eq
+  -- The covariant derivative along `u ∘ ψ` and the perturbed derivative obey the chain rule.
+  have hD (v : ℝ × ℝ) : cov.alongMap 𝓘(ℝ, ℝ × ℝ) (u ∘ ψ) (fun w' ↦ ξ (ψ w')) w v =
+      cov.alongMap 𝓘(ℝ, ℝ × ℝ) u ξ (ψ w) (fderiv ℝ ψ w v) := by
+    rw [cov.alongMap_comp u ξ hψ.mdifferentiableAt hu (mdifferentiableAt_sectionCoord u ξ hξ
+      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (u (ψ w)))), mfderiv_eq_fderiv]
+    exact ContinuousLinearMap.comp_apply _ _ _
+  -- Both derivatives are linear on the domain.
+  have hDl (c d : ℝ) : cov.alongMap 𝓘(ℝ, ℝ × ℝ) u ξ (ψ w) (c, d) =
+      c • cov.alongMap 𝓘(ℝ, ℝ × ℝ) u ξ (ψ w) stdComplexLineReal +
+        d • cov.alongMap 𝓘(ℝ, ℝ × ℝ) u ξ (ψ w) stdComplexLineImag :=
+    let D : ℝ × ℝ →L[ℝ] TangentSpace I (u (ψ w)) := cov.alongMap 𝓘(ℝ, ℝ × ℝ) u ξ (ψ w)
+    (D : ℝ × ℝ →ₗ[ℝ] TangentSpace I (u (ψ w))).apply_stdComplexLine (c, d)
+  have hPl (c d : ℝ) : ω.perturbedMFDeriv Ks Kt u (ψ w) (c, d) =
+      c • ω.perturbedMFDeriv Ks Kt u (ψ w) stdComplexLineReal +
+        d • ω.perturbedMFDeriv Ks Kt u (ψ w) stdComplexLineImag :=
+    (ω.perturbedMFDeriv Ks Kt u (ψ w) :
+      ℝ × ℝ →ₗ[ℝ] TangentSpace I (u (ψ w))).apply_stdComplexLine (c, d)
+  -- At a solution `(du - X_K) ∂_s = -J (du - X_K) ∂_t`, and `∇J` anticommutes with `J`.
+  have hP := eq_neg_of_add_eq_zero_left ((ω.floerOperator_eq _ Ks Kt hu).symm.trans hF)
+  have hanti := hom_apply_apply_anticomm (cov := cov) hJ (fun y ↦ ContinuousLinearMap.ext
+    fun v ↦ (J (ψ w) y).apply_apply v) (ξ (ψ w))
+  simp only [LinearMap.coe_toContinuousLinearMap'] at hP hanti
+  rw [ω.floerLinearization_eq_alongMap cov (u := u ∘ ψ) (ξ := fun w' ↦ ξ (ψ w'))
+      (hξ.comp w hψ.mdifferentiableAt), ω.floerLinearization_eq_alongMap cov hξ, hD, hD,
+    ω.perturbedMFDeriv_perturbationPullback hψ hu hKs.self_of_nhds hKt.self_of_nhds]
+  dsimp only [comp_apply]
+  rw [ω.cov_hamiltonianVectorField_perturbationPullback_apply cov hKs hKt hXs hXt,
+    ω.cov_hamiltonianVectorField_perturbationPullback_apply cov hKs hKt hXs hXt,
+    ContinuousLinearMap.comp_apply, hab, hLi, hDl a b, hDl (-b) a, hPl (-b) a]
+  simp only [LinearMap.coe_toContinuousLinearMap', hP, map_add, map_smul, map_neg, map_sub, hanti,
+    AlmostComplexStructure.apply_apply, neg_smul]
+  module
+
+/-- **Holomorphic changes of coordinates multiply the zeroth-order coefficient by `a - b i`.** In
+the setting of `TauCeti.SmoothTwoForm.floerLinearization_perturbationPullback`, let `Φ` be a frame
+along `u`, modelled on a complex vector space, which at `ψ w` is invertible, carries `i` to `J` and
+is differentiable as a map into the tangent bundle. Then the zeroth-order coefficient at `w` of the
+linearized operator of the pulled-back data in the frame `Φ ∘ ψ` along `u ∘ ψ` is `(a - b i) C`,
+where `C` is the zeroth-order coefficient at `ψ w` of the original operator in the frame `Φ`. -/
+theorem floerFrameCoeff_perturbationPullback {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℂ F] [FiniteDimensional ℂ F] (ω : SmoothTwoForm I M)
+    (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
+    {u : ℝ × ℝ → M} {Φ : ∀ z, F →L[ℝ] TangentSpace I (u z)} (hψ : DifferentiableAt ℝ ψ w)
+    (hψJ : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.product ℝ) (fderiv ℝ ψ w : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
+    (hΦi : (Φ (ψ w)).IsInvertible)
+    (hΦ : ∀ v, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I.tangent
+      (fun z ↦ (⟨u z, Φ z v⟩ : TangentBundle I M)) (ψ w))
+    (hJΦ : ∀ v, J (ψ w) (u (ψ w)) (Φ (ψ w) v) = Φ (ψ w) (Complex.I • v))
+    (hJ : MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x
+        (J (ψ w) x).toLinearMap.toContinuousLinearMap) (u (ψ w)))
+    (hKs : ∀ᶠ y in 𝓝 (u (ψ w)), MDifferentiableAt I 𝓘(ℝ) (Ks (ψ w)) y)
+    (hKt : ∀ᶠ y in 𝓝 (u (ψ w)), MDifferentiableAt I 𝓘(ℝ) (Kt (ψ w)) y)
+    (hXs : MDiffAt (T% (ω.hamiltonianVectorField (Ks (ψ w)))) (u (ψ w)))
+    (hXt : MDiffAt (T% (ω.hamiltonianVectorField (Kt (ψ w)))) (u (ψ w)))
+    (hF : ω.floerOperator (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Ks Kt u
+      (ψ w) = 0) :
+    ω.floerFrameCoeff cov (fun w' x ↦ (J (ψ w') x).toLinearMap.toContinuousLinearMap)
         (perturbationPullback ψ Ks Kt stdComplexLineReal)
-        (perturbationPullback ψ Ks Kt stdComplexLineImag) (u r ∘ ψ) w) q :=
-    (ω.alongCurve_floerOperator cov htor (fun w' x ↦ J₀ (ψ w') x) _ _ hψu hJ
-      (ω.mdifferentiableAt_hamiltonianVectorField_perturbationPullback hKs hKt hXs hXt _)
-      (ω.mdifferentiableAt_hamiltonianVectorField_perturbationPullback hKs hKt hXs hXt _)).symm
-  have horig : alongCurve cov γ F q = ω.floerLinearization cov J₀ Ks Kt (u q)
-      (fun z ↦ curveVelocity I (fun r ↦ u r z) q) (ψ w) :=
-    ω.alongCurve_floerOperator cov htor J₀ Ks Kt hu hJ hXs hXt
-  -- Near `q` the operator of the reparametrized family is `a F - b J F`, and `F` vanishes at `q`.
-  -- Here `J₀ (ψ w) (γ r)` is `J (ψ w) (u r (ψ w))` read as a continuous linear map.
-  have hnear : ∀ᶠ r in 𝓝 q, ω.floerOperator (fun w' x ↦ J₀ (ψ w') x)
-      (perturbationPullback ψ Ks Kt stdComplexLineReal)
-      (perturbationPullback ψ Ks Kt stdComplexLineImag) (u r ∘ ψ) w =
-        (fderiv ℝ ψ w stdComplexLineReal).1 • F r -
-          (fderiv ℝ ψ w stdComplexLineReal).2 • J₀ (ψ w) (γ r) (F r) :=
-    ω.eventually_floerOperator_perturbationPullback (hψ.differentiableAt (by norm_num)) hψJ hu
-      hKs hKt
-  have hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ q :=
-    hu.mdifferentiableAt_slice_left (by simp)
-  rw [hpull, alongCurve_congr cov γ _ hnear,
-    alongCurve_smul_sub_smul_apply_of_eq_zero cov γ F (fun r ↦ J₀ (ψ w) (γ r)) (hJ.comp q hγ)
-      (ω.mdifferentiableAt_floerOperator J₀ Ks Kt hu hJ hXs hXt) hF, horig]
-  simp only [J₀, γ, LinearMap.coe_toContinuousLinearMap']
+        (perturbationPullback ψ Ks Kt stdComplexLineImag) (u ∘ ψ) (fun w' ↦ Φ (ψ w')) w =
+      (fderiv ℝ ψ w stdComplexLineReal).1 • ω.floerFrameCoeff cov
+          (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Ks Kt u Φ (ψ w) -
+        (fderiv ℝ ψ w stdComplexLineReal).2 •
+          (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap.comp
+            (ω.floerFrameCoeff cov (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Ks Kt u Φ
+              (ψ w)) := by
+  refine ContinuousLinearMap.ext fun v ↦ hΦi.injective ?_
+  have h := ω.apply_floerFrameCoeff_of_mdifferentiableAt cov
+    (J := fun w' x ↦ (J (ψ w') x).toLinearMap.toContinuousLinearMap)
+    (Ks := perturbationPullback ψ Ks Kt stdComplexLineReal)
+    (Kt := perturbationPullback ψ Ks Kt stdComplexLineImag) (u := u ∘ ψ)
+    (Φ := fun w' ↦ Φ (ψ w')) (z := w) hΦi
+    (fun v ↦ (hΦ v).comp w hψ.mdifferentiableAt) v
+  refine h.trans ((ω.floerLinearization_perturbationPullback cov hψ hψJ (hΦ v) hJ hKs hKt hXs hXt
+    hF).trans ?_)
+  rw [← ω.apply_floerFrameCoeff_of_mdifferentiableAt cov hΦi hΦ, hJΦ]
+  simp only [sub_apply, smul_apply, ContinuousLinearMap.comp_apply, map_sub, map_smul,
+    LinearMap.coe_toContinuousLinearMap', AlmostComplexStructure.ofComplexModule_apply]
 
 end TauCeti.SmoothTwoForm

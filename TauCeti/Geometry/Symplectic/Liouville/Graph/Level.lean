@@ -49,7 +49,7 @@ one along the Liouville flow, `F(ψ_τ x) = e^τ F(x)`, so `dF(Z) = F`
 contact form (`TauCeti.IsLiouvilleCompletion.isContactForm_mpullback_liouvilleGraph`). So `j`
 carries the Reeb orbits of `f ι^* α`, run backwards, to the orbits of `X_F` on `Σ_f`, which are
 determined by their initial point since `F` is smooth near `Σ_f`
-(`TauCeti.IsLiouvilleCompletion.eq_of_isMIntegralCurve_hamiltonianVectorField_of_notMem`), and
+(`TauCeti.SmoothTwoForm.IsNondegenerate.eq_of_isMIntegralCurve_hamiltonianVectorField`), and
 when `S` is compact the periodic orbits correspond with the same periods
 (`TauCeti.IsLiouvilleCompletion.exists_periodic_hamiltonianVectorField_liouvilleGraphFunction_iff`).
 For constant `f = c` the defining function is `r / c` and this is the correspondence on the levels
@@ -361,7 +361,7 @@ point.** Let `ι` be a smooth injective immersion onto the frontier of the Liouv
 a manifold of one dimension less, and `f > 1` smooth. Two integral curves of `X_F`, for the
 defining function `F` of the Liouville graph of `f`, which agree at time `0` are equal, as soon as
 the first stays on the level `1`. That level lies outside the Liouville domain, where `F` is
-smooth (`eq_of_isMIntegralCurve_hamiltonianVectorField_of_notMem`). -/
+smooth (`TauCeti.SmoothTwoForm.IsNondegenerate.eq_of_isMIntegralCurve_hamiltonianVectorField`). -/
 theorem eq_of_isMIntegralCurve_hamiltonianVectorField_liouvilleGraphFunction [Nonempty S]
     (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
     (hι : ContMDiff J I (⊤ : ℕ∞) ι) (hιs : ∀ s, Injective (mfderiv J I ι s))
@@ -370,10 +370,11 @@ theorem eq_of_isMIntegralCurve_hamiltonianVectorField_liouvilleGraphFunction [No
     (hδ : IsMIntegralCurve δ (ω.hamiltonianVectorField (liouvilleGraphFunction Z W ι f)))
     (hδ' : IsMIntegralCurve δ' (ω.hamiltonianVectorField (liouvilleGraphFunction Z W ι f)))
     (hδc : ∀ τ, liouvilleGraphFunction Z W ι f (δ τ) = 1) (h0 : δ 0 = δ' 0) : δ = δ' :=
-  h.eq_of_isMIntegralCurve_hamiltonianVectorField_of_notMem
-    (fun _ hy ↦ (h.contMDiffAt_liouvilleGraphFunction hZ hι hιs hinj hιW hdim hf
-      (fun s ↦ (one_pos.trans (hf1 s)).ne') hy).of_le (by simp)) hδ hδ'
-    (fun τ hτ ↦ (h.liouvilleGraphFunction_lt_one_of_mem hZ hf1 hτ).ne (hδc τ)) h0
+  h.isNondegenerate.eq_of_isMIntegralCurve_hamiltonianVectorField
+    (fun τ ↦ (h.contMDiffAt_liouvilleGraphFunction hZ hι hιs hinj hιW hdim hf
+      (fun s ↦ (one_pos.trans (hf1 s)).ne')
+      fun hτ ↦ (h.liouvilleGraphFunction_lt_one_of_mem hZ hf1 hτ).ne (hδc τ)).of_le (by simp))
+    hδ hδ' h0
 
 /-- **The periods of the defining function on the Liouville graph are the Reeb periods of
 `f ι^* α`.** Let `ι : S → M` be a smooth injective immersion from a compact boundaryless manifold

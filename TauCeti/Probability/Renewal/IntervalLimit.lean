@@ -250,7 +250,7 @@ theorem tendsto_renewalConv_sub_dirac_of_tendsto_measureReal_Ioc
     fun _ _ _ _ hxy => hh (Real.toNNReal_mono hxy)
   have hhlim : Tendsto h atTop (𝓝 0) := by
     simpa only [Function.comp_def, Real.toNNReal_coe, id_eq] using
-      (hf.tendsto_zero_of_integrableOn_Ioi hint (fun x _ => h₀ x.toNNReal)).comp
+      (hf.tendsto_zero_of_integrableOn_Ioi hint).comp
         (NNReal.tendsto_coe_atTop.2 tendsto_id)
   have he (t : ℝ≥0) : renewalConv h (μ.renewalMeasure - dirac 0) t =
       renewalConv h μ.renewalMeasure t - h t := by

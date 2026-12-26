@@ -159,6 +159,10 @@ theorem apply_firstArgmin_le (f : C(I, ℝ)) (t : I) : f (firstArgmin f) ≤ f t
   exact f.continuous.isClosed_setOf_forall_apply_le.csInf_mem ⟨s, fun t ↦ hs (mem_univ t)⟩
     (OrderBot.bddBelow _) t
 
+/-- The value at the first minimum time is the infimum of the path. -/
+theorem apply_firstArgmin_eq_iInf (f : C(I, ℝ)) : f (firstArgmin f) = ⨅ t, f t :=
+  (IsLeast.csInf_eq ⟨mem_range_self _, forall_mem_range.2 f.apply_firstArgmin_le⟩).symm
+
 end ContinuousMap
 
 namespace TauCeti

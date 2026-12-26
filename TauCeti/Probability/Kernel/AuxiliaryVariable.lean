@@ -64,6 +64,14 @@ theorem auxiliaryVariable_apply' (K : Kernel (X × Y) (X × Y)) (ρ : Measure Y)
           MeasureTheory.lintegral_map ((K.map Prod.fst).measurable_coe hB) measurable_prodMk_left]
         simp [map_apply' _ measurable_fst _ hB, prod_univ]
 
+/-- If the kernel on the product stays put, so does the auxiliary-variable kernel. -/
+@[simp]
+theorem auxiliaryVariable_id (ρ : Measure Y) [IsProbabilityMeasure ρ] :
+    (Kernel.id : Kernel (X × Y) (X × Y)).auxiliaryVariable ρ = Kernel.id := by
+  ext x B hB
+  simp [auxiliaryVariable_apply' _ _ _ hB, id_apply, Measure.dirac_apply' _ hB,
+    Measure.dirac_apply' _ (hB.prod .univ), Set.indicator_prod_one]
+
 /-- An s-finite kernel on the product space gives an s-finite kernel, for every auxiliary law. -/
 instance isSFiniteKernel_auxiliaryVariable (K : Kernel (X × Y) (X × Y)) [IsSFiniteKernel K]
     (ρ : Measure Y) : IsSFiniteKernel (K.auxiliaryVariable ρ) := by
