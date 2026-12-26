@@ -36,7 +36,7 @@ exponents are determined by the two slopes.
 
 * `TauCeti.ThompsonF.logSlopeZero_eq_ofAdd_iff`, `TauCeti.ThompsonF.logSlopeOne_eq_ofAdd_iff`: the
   exponents are characterised by the values near `0` and near `1`.
-* `TauCeti.ThompsonF.hasDerivWithinAt_zero`, `TauCeti.ThompsonF.hasDerivWithinAt_one`: the
+* `TauCeti.ThompsonF.hasDerivWithinAt_Ici_zero`, `TauCeti.ThompsonF.hasDerivWithinAt_Iic_one`: the
   one-sided derivatives at the endpoints are the corresponding powers of `2`.
 * `TauCeti.IsDyadicPLWith.logSlopeZero_eq`, `TauCeti.IsDyadicPLWith.logSlopeOne_eq`: the exponents
   are the first and the last exponent of any dyadic subdivision for the element.
@@ -65,29 +65,6 @@ noncomputable section
 open Filter Set Topology Multiplicative
 
 namespace TauCeti
-
-namespace IsDyadicPLWith
-
-variable {f : ℝ → ℝ} {n : ℕ} {p : Fin (n + 2) → ℝ} {k : Fin (n + 1) → ℤ}
-
-/-- To the right of `0`, a dyadic piecewise linear map has the slope of its first interval. -/
-theorem eventually_nhdsGT_zero (h : IsDyadicPLWith f p k) :
-    ∀ᶠ t in 𝓝[>] 0, f t = f 0 + (2 : ℝ) ^ k 0 * t := by
-  have h0 : p (Fin.castSucc 0) = 0 := h.head_eq
-  have hlt : 0 < p (Fin.succ 0) := h0 ▸ h.strictMono Fin.castSucc_lt_succ
-  filter_upwards [Ioc_mem_nhdsGT hlt] with t ht
-  rw [h.apply_eq 0 t ⟨h0.trans_le ht.1.le, ht.2⟩, h0, sub_zero]
-
-/-- To the left of `1`, a dyadic piecewise linear map has the slope of its last interval. -/
-theorem eventually_nhdsLT_one (h : IsDyadicPLWith f p k) :
-    ∀ᶠ t in 𝓝[<] 1, f t = f 1 + (2 : ℝ) ^ k (Fin.last n) * (t - 1) := by
-  have h1 : p (Fin.last n).succ = 1 := h.last_eq
-  have hlt : p (Fin.last n).castSucc < 1 := h1 ▸ h.strictMono Fin.castSucc_lt_succ
-  filter_upwards [Ico_mem_nhdsLT hlt] with t ht
-  rw [h.apply_eq _ t ⟨ht.1, ht.2.le.trans_eq h1.symm⟩, h.apply_eq _ 1 ⟨hlt.le, h1.ge⟩]
-  ring
-
-end IsDyadicPLWith
 
 namespace ThompsonF
 
@@ -183,7 +160,7 @@ theorem eventually_nhdsLT_one_apply_eq (f : ThompsonF) :
 
 /-- The right derivative at `0` of an element of `F` is the power of `2` with exponent
 `logSlopeZero f`. -/
-theorem hasDerivWithinAt_zero (f : ThompsonF) :
+theorem hasDerivWithinAt_Ici_zero (f : ThompsonF) :
     HasDerivWithinAt (f : ℝ ≃o ℝ) ((2 : ℝ) ^ (logSlopeZero f).toAdd) (Ici 0) 0 := by
   rw [← hasDerivWithinAt_Ioi_iff_Ici]
   refine HasDerivWithinAt.congr_of_eventuallyEq ?_ (eventually_nhdsGT_zero_apply_eq f) (by simp)
@@ -191,7 +168,7 @@ theorem hasDerivWithinAt_zero (f : ThompsonF) :
 
 /-- The left derivative at `1` of an element of `F` is the power of `2` with exponent
 `logSlopeOne f`. -/
-theorem hasDerivWithinAt_one (f : ThompsonF) :
+theorem hasDerivWithinAt_Iic_one (f : ThompsonF) :
     HasDerivWithinAt (f : ℝ ≃o ℝ) ((2 : ℝ) ^ (logSlopeOne f).toAdd) (Iic 1) 1 := by
   rw [← hasDerivWithinAt_Iio_iff_Iic]
   refine HasDerivWithinAt.congr_of_eventuallyEq ?_ (eventually_nhdsLT_one_apply_eq f) (by simp)
@@ -267,8 +244,8 @@ theorem logSlopeOne_shift (f : ThompsonF) : logSlopeOne (shift f) = logSlopeOne 
 theorem logSlopeZero_x_zero : logSlopeZero (x 0) = ofAdd (-1) := by
   rw [logSlopeZero_eq_ofAdd_iff]
   filter_upwards [Ioc_mem_nhdsGT (one_half_pos (α := ℝ))] with t ht
-  rw [x_apply_eq_add_div_two 0 (by norm_num; exact ⟨ht.1.le, by linarith [ht.2]⟩)]
-  norm_num
+  rw [x_apply_eq_add_div_two 0 ⟨by norm_num; linarith [ht.1], by norm_num; linarith [ht.2]⟩,
+    zpow_neg_one]
   ring
 
 /-- The generators other than `x 0` are the identity near `0`. -/
@@ -284,7 +261,7 @@ theorem logSlopeOne_x (n : ℕ) : logSlopeOne (x n) = ofAdd 1 := by
   | zero =>
     rw [logSlopeOne_eq_ofAdd_iff]
     filter_upwards [Ico_mem_nhdsLT (show (3 / 4 : ℝ) < 1 by norm_num)] with t ht
-    rw [x_apply_eq_two_mul_sub_one 0 (by norm_num; exact ⟨ht.1, ht.2.le⟩)]
+    rw [x_apply_eq_two_mul_sub_one 0 ⟨by norm_num; linarith [ht.1], ht.2.le⟩]
     ring
   | succ n ih => rw [← shift_x, logSlopeOne_shift, ih]
 
