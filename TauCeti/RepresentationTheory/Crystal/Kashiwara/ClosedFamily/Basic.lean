@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Component
 
+import TauCeti.RepresentationTheory.Crystal.Kashiwara.Highest
+
 /-!
 # Closed families of crystals
 
@@ -85,7 +87,8 @@ theorem ε_eq_zero (lam : D.dominantWeights) (i : ι) : (c lam).ε i (b lam) = 0
 /-- `φᵢ b_λ = ⟨λ, hᵢ⟩`. -/
 theorem φ_eq_coweight (lam : D.dominantWeights) (i : ι) :
     (c lam).φ i (b lam) = (D.coweight (lam : X) i : WithBot ℤ) := by
-  rw [φ_eq_ε_add, hc.ε_eq_zero, hc.wt_apply, zero_add, D.coweight_def]
+  rw [(hc.isSeminormal lam).φ_eq_pairing_of_forall_exists_fWord_eq_some
+    (hc.exists_fWord_eq_some lam), hc.wt_apply, D.coweight_def]
 
 /-- Two words agree on `b_λ ⊗ b_μ` exactly when they agree on `b_(λ+μ)`. -/
 theorem fWord_tensor_eq_iff (lam mu : D.dominantWeights) (v w : List ι) :
