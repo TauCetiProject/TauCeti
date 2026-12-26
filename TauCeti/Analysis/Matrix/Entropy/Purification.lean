@@ -127,8 +127,10 @@ private theorem PosSemidef.vonNeumannEntropy_partialTraceRight_le {ρ : Matrix (
   set P := vecMulVec u (star u)
   let e := Equiv.prodAssoc ι κ (ι × κ)
   -- Regrouped as a vector on `ι × (κ × μ)`, `u` is a purification of `ρ_ι = Tr₂ ρ`.
-  have hP : reindex e e P = vecMulVec (u ∘ e.symm) (star (u ∘ e.symm)) :=
-    submatrix_vecMulVec u (star u) e.symm e.symm
+  have hP : reindex e e P = vecMulVec (u ∘ e.symm) (star (u ∘ e.symm)) := by
+    ext
+    simp only [P, reindex_apply, submatrix_apply, vecMulVec_apply, Pi.star_apply,
+      Function.comp_apply]
   -- Subadditivity for the reduction of `u uᴴ` to `κ × μ`.
   have hsub := PosSemidef.vonNeumannEntropy_le_partialTraceRight_add_partialTraceLeft
     (ρ := (reindex e e P).partialTraceLeft)
