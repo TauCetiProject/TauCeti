@@ -599,3 +599,19 @@ theorem coeff_mul_coe_eq_sum_coeffZ {n : ℕ} {q : Polynomial R} (f : PowerSerie
   · rw [coeffZ_of_neg f (by omega), zero_mul]
 
 end PowerSeries
+
+
+namespace PowerSeries
+/-- The degree-two coefficient of a product, preserving factor order. -/
+theorem coeff_two_mul {R : Type*} [Semiring R] (A B : PowerSeries R) :
+    (A * B).coeff 2 = A.coeff 0 * B.coeff 2 + A.coeff 1 * B.coeff 1 +
+      A.coeff 2 * B.coeff 0 := by
+  rw [PowerSeries.coeff_mul]
+  simp [Finset.Nat.antidiagonal_succ, add_assoc]
+/-- The degree-three coefficient of a product, preserving factor order. -/
+theorem coeff_three_mul {R : Type*} [Semiring R] (A B : PowerSeries R) :
+    (A * B).coeff 3 = A.coeff 0 * B.coeff 3 + A.coeff 1 * B.coeff 2 +
+      A.coeff 2 * B.coeff 1 + A.coeff 3 * B.coeff 0 := by
+  rw [PowerSeries.coeff_mul]
+  simp [Finset.Nat.antidiagonal_succ, add_assoc, add_comm]
+end PowerSeries

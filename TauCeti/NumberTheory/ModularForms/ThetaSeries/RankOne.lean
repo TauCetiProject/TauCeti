@@ -8,6 +8,11 @@ module
 public import TauCeti.NumberTheory.ModularForms.ThetaSeries.Functoriality
 public import TauCeti.NumberTheory.ModularForms.ThetaSeries.QExpansion
 public import Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable
+public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
+import Mathlib.NumberTheory.ModularForms.JacobiTheta.Manifold
+import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
+import TauCeti.NumberTheory.ModularForms.JacobiTheta.OneVariable
 
 /-!
 # The theta series of the integers
@@ -22,6 +27,21 @@ The comparison reindexes by `LinearEquiv.toSpanNonzeroSingleton`; the analytic s
 positive-square summation formula are Mathlib's `jacobiTheta` and `hasSum_nat_jacobiTheta`.
 For the lattice theta-series convention see Serre, *A Course in Arithmetic*, Ch. VII §6,
 and Ebeling, *Lattices and Codes*, Ch. 2.
+
+Restricted to the upper half-plane, the theta constants `θ₃(0|τ) = jacobiTheta τ` and
+`θ₄(0|τ) = θ₃(0|τ + 1)` are holomorphic, bounded at `i∞` and `2`-periodic, so they have
+convergent period-two `q`-expansions, `q = e^{π i τ}`. The coefficients of `θ₃(0|·)` are those of
+the rank-one lattice above, and translation by `1` multiplies the `n`-th coefficient by `(-1)ⁿ`.
+
+## Main results
+
+* `ZLattice.qExpansion_two_thetaSeries_span_one_coeff`: the period-two coefficients of the
+  rank-one lattice theta series.
+* `TauCeti.qExpansion_jacobiThetaThree_zero_coeff`,
+  `TauCeti.qExpansion_jacobiThetaFour_zero_coeff`: the
+  period-two `q`-coefficients of `θ₃(0|·)` and `θ₄(0|·)`.
+* `TauCeti.analyticAt_cuspFunction_jacobiThetaThree_zero`,
+  `TauCeti.analyticAt_cuspFunction_jacobiThetaFour_zero`: their cusp functions are analytic at `0`.
 -/
 
 public section
@@ -69,3 +89,100 @@ theorem hasSum_thetaSeries_span_one_qParam (τ : ℍ) :
     isUnimodular_span_one.isIntegral.hasSum_thetaSeries_qParam_two τ
 
 end ZLattice
+
+namespace TauCeti
+
+open UpperHalfPlane hiding qExpansion
+open scoped Manifold
+
+/-! ### The theta constants `θ₃(0|·)` and `θ₄(0|·)` on the upper half-plane -/
+
+/-- `θ₃(0|·)`, restricted to the upper half-plane, is `2`-periodic. -/
+theorem periodic_comp_ofComplex_jacobiThetaThree_zero :
+    Periodic ((fun z : ℍ ↦ jacobiThetaThree 0 z) ∘ ofComplex) 2 :=
+  periodic_comp_ofComplex fun z ↦ by
+    simp [coe_vadd, add_comm]
+
+/-- `θ₄(0|·)`, restricted to the upper half-plane, is `2`-periodic. -/
+theorem periodic_comp_ofComplex_jacobiThetaFour_zero :
+    Periodic ((fun z : ℍ ↦ jacobiThetaFour 0 z) ∘ ofComplex) 2 :=
+  periodic_comp_ofComplex fun z ↦ by
+    simp [coe_vadd, add_comm]
+
+/-- `θ₃(0|·)` is holomorphic on the upper half-plane. -/
+theorem mdifferentiable_jacobiThetaThree_zero :
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun z : ℍ ↦ jacobiThetaThree 0 z) := by
+  convert mdifferentiable_jacobiTheta using 1
+  funext z
+  exact jacobiThetaThree_zero z
+
+/-- `θ₃(0|·)` is bounded at `i∞`. -/
+theorem isBoundedAtImInfty_jacobiThetaThree_zero :
+    IsBoundedAtImInfty (fun z : ℍ ↦ jacobiThetaThree 0 z) := by
+  rw [show (fun z : ℍ ↦ jacobiThetaThree 0 z) = fun z : ℍ ↦ jacobiTheta z from
+    funext fun z ↦ jacobiThetaThree_zero z]
+  exact (tendsto_jacobiTheta_comap_im_atTop.comp tendsto_coe_atImInfty).isBigO_one ℝ
+
+/-- `θ₄(0|τ)` is `θ₃(0|τ + 1)`. -/
+private theorem jacobiThetaFour_zero_eq_vadd (z : ℍ) :
+    jacobiThetaFour 0 z = jacobiThetaThree 0 (((1 : ℝ) +ᵥ z : ℍ) : ℂ) := by
+  rw [coe_vadd]
+  simpa [add_comm] using (jacobiThetaThree_add_one (0 : ℂ) (z : ℂ)).symm
+
+/-- `θ₄(0|·)` is holomorphic on the upper half-plane. -/
+theorem mdifferentiable_jacobiThetaFour_zero :
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun z : ℍ ↦ jacobiThetaFour 0 z) := by
+  simp only [jacobiThetaFour_zero_eq_vadd]
+  simpa only [upperRightHom_smul, Function.comp_def] using
+    mdifferentiable_jacobiThetaThree_zero.comp
+      (mdifferentiable_smul (g := Matrix.GeneralLinearGroup.upperRightHom 1) (by simp))
+
+/-- `θ₄(0|·)` is bounded at `i∞`. -/
+theorem isBoundedAtImInfty_jacobiThetaFour_zero :
+    IsBoundedAtImInfty (fun z : ℍ ↦ jacobiThetaFour 0 z) := by
+  obtain ⟨M, A, hMA⟩ := isBoundedAtImInfty_iff.mp isBoundedAtImInfty_jacobiThetaThree_zero
+  refine isBoundedAtImInfty_iff.mpr ⟨M, A, fun z hz ↦ ?_⟩
+  rw [jacobiThetaFour_zero_eq_vadd]
+  exact hMA ((1 : ℝ) +ᵥ z) (by simpa using hz)
+
+/-- The cusp function of `θ₃(0|·)` of width `2` is analytic at `0`. -/
+theorem analyticAt_cuspFunction_jacobiThetaThree_zero :
+    AnalyticAt ℂ (cuspFunction 2 (fun z : ℍ ↦ jacobiThetaThree 0 z)) 0 :=
+  analyticAt_cuspFunction_zero two_pos periodic_comp_ofComplex_jacobiThetaThree_zero
+    mdifferentiable_jacobiThetaThree_zero isBoundedAtImInfty_jacobiThetaThree_zero
+
+/-- The cusp function of `θ₄(0|·)` of width `2` is analytic at `0`. -/
+theorem analyticAt_cuspFunction_jacobiThetaFour_zero :
+    AnalyticAt ℂ (cuspFunction 2 (fun z : ℍ ↦ jacobiThetaFour 0 z)) 0 :=
+  analyticAt_cuspFunction_zero two_pos periodic_comp_ofComplex_jacobiThetaFour_zero
+    mdifferentiable_jacobiThetaFour_zero isBoundedAtImInfty_jacobiThetaFour_zero
+
+/-- **The `q`-coefficients of `θ₃(0|·)`**: in `q = e^{π i τ}`, `θ₃(0|τ) = 1 + 2 ∑_{n ≥ 1} q^{n²}`,
+so the `n`-th coefficient is `1` at `n = 0`, `2` at a positive square and `0` otherwise. -/
+theorem qExpansion_jacobiThetaThree_zero_coeff (n : ℕ) :
+    (qExpansion 2 (fun z : ℍ ↦ jacobiThetaThree 0 z)).coeff n =
+      if n = 0 then 1 else if IsSquare n then 2 else 0 := by
+  have h : (fun z : ℍ ↦ jacobiThetaThree 0 z) =
+      ZLattice.thetaSeries (span ℤ {1} : Submodule ℤ ℝ) := by
+    funext z
+    rw [ZLattice.thetaSeries_span_one, jacobiThetaThree_zero]
+  rw [h, ZLattice.qExpansion_two_thetaSeries_span_one_coeff]
+
+/-- **The `q`-coefficients of `θ₄(0|·)`**: `θ₄(0|τ) = θ₃(0|τ + 1)`, so the `n`-th period-two
+coefficient is `(-1)ⁿ` times that of `θ₃(0|·)`. -/
+theorem qExpansion_jacobiThetaFour_zero_coeff (n : ℕ) :
+    (qExpansion 2 (fun z : ℍ ↦ jacobiThetaFour 0 z)).coeff n =
+      (-1) ^ n * if n = 0 then 1 else if IsSquare n then 2 else 0 := by
+  have hshift : (fun z : ℍ ↦ jacobiThetaFour 0 z) =
+      fun z : ℍ ↦ jacobiThetaThree 0 ((1 : ℝ) +ᵥ z) :=
+    funext jacobiThetaFour_zero_eq_vadd
+  rw [hshift, qExpansion_coeff_comp_vadd two_pos periodic_comp_ofComplex_jacobiThetaThree_zero
+    mdifferentiable_jacobiThetaThree_zero isBoundedAtImInfty_jacobiThetaThree_zero,
+    qExpansion_jacobiThetaThree_zero_coeff]
+  -- `𝕢 2 n = e^{π i n} = (-1)ⁿ`
+  have hq (x : ℂ) (hx : x = n) : Function.Periodic.qParam 2 x = (-1) ^ n := by
+    rw [hx, ← Periodic.exp_pi_mul_I_mul_eq_qParam_two, mul_comm, Complex.exp_natCast_mul,
+      Complex.exp_pi_mul_I]
+  rw [hq _ (by push_cast; ring)]
+
+end TauCeti

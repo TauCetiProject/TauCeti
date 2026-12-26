@@ -43,6 +43,8 @@ zero (`TauCeti.thetaMultiplier_ne_zero`), and its translation identities hold as
   (`TauCeti.jacobiThetaThree_pi_div_two_sub`);
   `TauCeti.jacobiThetaOne_add_pi_mul_div_two`, …: translation by `πτ/2`;
   `TauCeti.jacobiThetaOne_add_pi_div_two_add_pi_mul_div_two`, …: translation by `π/2 + πτ/2`.
+* `TauCeti.jacobiThetaThree_add_two`, `TauCeti.jacobiThetaFour_add_two`: `θ₃` and `θ₄` have
+  period `2` in `τ`.
 * `TauCeti.jacobiThetaOne_add_one`, …, `TauCeti.jacobiThetaFour_add_one`: the effect of
   `τ ↦ τ + 1`.
 
@@ -342,5 +344,15 @@ theorem jacobiThetaOne_add_one (z τ : ℂ) :
     jacobiThetaOne z (τ + 1) = cexp (π * I / 4) * jacobiThetaOne z τ := by
   simpa only [jacobiThetaTwo_add_pi_div_two, mul_neg, neg_inj] using
     jacobiThetaTwo_add_one (z + π / 2) τ
+
+/-- `θ₃(z|τ + 2) = θ₃(z|τ)`: two steps of `τ ↦ τ + 1`. -/
+@[simp] theorem jacobiThetaThree_add_two (z τ : ℂ) :
+    jacobiThetaThree z (τ + 2) = jacobiThetaThree z τ := by
+  rw [show τ + 2 = τ + 1 + 1 by ring, jacobiThetaThree_add_one, jacobiThetaFour_add_one]
+
+/-- `θ₄(z|τ + 2) = θ₄(z|τ)`: two steps of `τ ↦ τ + 1`. -/
+@[simp] theorem jacobiThetaFour_add_two (z τ : ℂ) :
+    jacobiThetaFour z (τ + 2) = jacobiThetaFour z τ := by
+  rw [show τ + 2 = τ + 1 + 1 by ring, jacobiThetaFour_add_one, jacobiThetaThree_add_one]
 
 end TauCeti

@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
-public import TauCeti.Analysis.Calculus.EulerDeriv.Basic
+public import TauCeti.Analysis.Calculus.EulerDeriv.Second
 public import Mathlib.NumberTheory.ModularForms.Derivative
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Comp
 
 /-!
 # Normalized derivatives of raw cusp functions
@@ -15,6 +16,9 @@ public import Mathlib.NumberTheory.ModularForms.Derivative
 At nonnegative cusp width, the Euler derivative agrees with the native normalized
 upper-half-plane derivative multiplied by the width. The basic cusp-function API
 remains independent of the normalized derivative and its modular-form notation.
+
+The first and iterated Euler formulas at `q = 𝕢 h τ` describe the cusp-coordinate
+chain rule. The width-two nome bridge is in `JacobiTheta/HeatEquation`.
 
 The first-order Serre cusp formulas `TauCeti.serreEuler`, `TauCeti.serreEuler_apply`,
 `TauCeti.UpperHalfPlane.cuspFunction_serreDerivative`, and
@@ -26,6 +30,96 @@ public noncomputable section
 
 open UpperHalfPlane
 open scoped Manifold Topology
+
+namespace TauCeti
+
+open Complex Filter Function Real
+
+variable {h : ℝ}
+
+
+/-- The Euler operator on the cusp function of an `h`-periodic map is
+`h / (2 π i)` times its representative's derivative: the width times the normalized derivative.
+The formula holds at every width and for totalized derivatives. -/
+theorem UpperHalfPlane.eulerDeriv_cuspFunction_qParam (f : ℍ → ℂ) {g : ℂ → ℂ}
+    (hfper : Function.Periodic (f ∘ ofComplex) h) {τ : ℂ}
+    (hfg : f ∘ ofComplex =ᶠ[𝓝 τ] g) :
+    eulerDeriv (cuspFunction h f) (Function.Periodic.qParam h τ) =
+      h / (2 * Real.pi * Complex.I) * deriv g τ := by
+  by_cases hh : h = 0
+  · subst h
+    have heq : cuspFunction 0 f =ᶠ[𝓝 (Function.Periodic.qParam 0 τ)]
+        fun _ ↦ f (ofComplex 0) := by
+      filter_upwards [eventually_ne_nhds (Function.Periodic.qParam_ne_zero τ)] with z hz
+      rw [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hz]
+      simp [Function.Periodic.invQParam]
+    rw [eulerDeriv_apply, smul_eq_mul, heq.deriv_eq, deriv_const]
+    simp
+  · have heq : cuspFunction h f ∘ Function.Periodic.qParam h = f ∘ ofComplex :=
+      funext fun z ↦ Function.Periodic.eq_cuspFunction hh hfper z
+    have hn := mul_ne_zero (Function.Periodic.qParam_ne_zero (h := h) τ)
+      (div_ne_zero Complex.two_pi_I_ne_zero (Complex.ofReal_ne_zero.mpr hh))
+    have hd := (Periodic.hasStrictDerivAt_qParam h τ).deriv_comp
+      (F := cuspFunction h f) hn
+    rw [heq, hfg.deriv_eq] at hd
+    simp only [smul_eq_mul] at hd
+    rw [eulerDeriv_apply, smul_eq_mul, hd]
+    field_simp [Complex.ofReal_ne_zero.mpr hh]
+/-- The iterated Euler operator in the local parameter. A germ identity
+`G ∘ 𝕢 h = g` gives `(q d/dq)² G = (h / (2 π i))² g′′` at `q = 𝕢 h a`.
+No regularity of `G` is required: the nonzero strict derivative of `𝕢 h` transfers
+both differentiability and the totalized zero values of undefined derivatives. -/
+theorem Periodic.eulerDeriv_eulerDeriv_of_comp_qParam_eventuallyEq
+    (hh : h ≠ 0) {G g : ℂ → ℂ} {a : ℂ}
+    (heq : G ∘ Function.Periodic.qParam h =ᶠ[𝓝 a] g) :
+    eulerDeriv (eulerDeriv G) (Function.Periodic.qParam h a) =
+      (h / (2 * Real.pi * Complex.I)) ^ 2 * deriv (deriv g) a := by
+  let Q := Function.Periodic.qParam h
+  let c : ℂ := 2 * Real.pi * Complex.I / h
+  have hc : c ≠ 0 := div_ne_zero Complex.two_pi_I_ne_zero (Complex.ofReal_ne_zero.mpr hh)
+  have hq (z : ℂ) : Q z ≠ 0 := Function.Periodic.qParam_ne_zero z
+  have hQ (z : ℂ) : HasStrictDerivAt Q (Q z * c) z := Periodic.hasStrictDerivAt_qParam h z
+  have hder : deriv (G ∘ Q) = fun z ↦ deriv G (Q z) * (Q z * c) :=
+    funext fun z ↦ by
+      simpa only [smul_eq_mul, mul_comm] using
+        (hQ z).deriv_comp (F := G) (mul_ne_zero (hq z) hc)
+  have hdg : deriv g =ᶠ[𝓝 a] fun z ↦ deriv G (Q z) * (Q z * c) := by
+    exact heq.deriv.symm.trans (hder ▸ EventuallyEq.rfl)
+  by_cases hG : DifferentiableAt ℂ (deriv G) (Q a)
+  · have hsecond : deriv (deriv g) a =
+        deriv (deriv G) (Q a) * (Q a * c) * (Q a * c) +
+          deriv G (Q a) * (Q a * c * c) := by
+      rw [hdg.deriv_eq]
+      exact ((hG.hasDerivAt.comp a (hQ a).hasDerivAt).mul
+        ((hQ a).hasDerivAt.mul_const c)).deriv
+    have hθ : deriv (eulerDeriv G) (Q a) = deriv G (Q a) + Q a * deriv (deriv G) (Q a) := by
+      exact deriv_eulerDeriv hG
+    rw [eulerDeriv_apply, smul_eq_mul]
+    -- `Q` is the local name of the q-parameter; expose that name in the goal.
+    change Q a * deriv (eulerDeriv G) (Q a) = _
+    rw [hθ, hsecond]
+    dsimp [c]
+    field_simp
+    ring
+  · have hθ := mt (differentiableAt_deriv_of_eulerDeriv (hq a)) hG
+    have hgg : ¬ DifferentiableAt ℂ (deriv g) a := by
+      intro ht
+      have hp : DifferentiableAt ℂ (fun z ↦ deriv G (Q z) * (Q z * c)) a :=
+        ht.congr_of_eventuallyEq hdg.symm
+      have hr := hp.div ((hQ a).hasDerivAt.differentiableAt.mul_const c)
+        (mul_ne_zero (hq a) hc)
+      have hcomp : DifferentiableAt ℂ (deriv G ∘ Q) a := by
+        apply hr.congr_of_eventuallyEq
+        filter_upwards [(hQ a).hasDerivAt.continuousAt.eventually_ne (hq a)] with z hz
+        simp [Function.comp_apply, hz, hc]
+      exact hG (((hQ a).differentiableAt_comp_iff (mul_ne_zero (hq a) hc)).mp hcomp)
+    rw [eulerDeriv_apply, smul_eq_mul]
+    -- `Q` is the local name of the q-parameter; expose that name in the goal.
+    change Q a * deriv (eulerDeriv G) (Q a) = _
+    rw [deriv_zero_of_not_differentiableAt hθ, deriv_zero_of_not_differentiableAt hgg,
+      mul_zero, mul_zero]
+
+end TauCeti
 
 namespace TauCeti.UpperHalfPlane
 

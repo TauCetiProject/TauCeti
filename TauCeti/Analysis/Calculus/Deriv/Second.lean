@@ -87,6 +87,8 @@ complete field they hold in particular when `p`, `φ` are analytic at `z` and `F
   `φ : 𝕜 → 𝕜'` and `F : 𝕜' → E`, which needs the second derivatives of `F` and `φ` only at the
   point and does not require continuous second derivatives.
 
+Euler-operator composition formulas are in `TauCeti.Analysis.Calculus.EulerDeriv.Second`.
+
 The derivatives of `p · (F ∘ φ)` are adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file
 `DLMF/Hypergeometric/FurtherTransformations/Quadratic.lean`.

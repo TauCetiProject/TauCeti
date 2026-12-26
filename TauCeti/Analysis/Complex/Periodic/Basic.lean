@@ -332,3 +332,18 @@ theorem analyticAt_cuspFunction_iff {h : ℝ} (hh : h ≠ 0) {g : ℂ → ℂ} {
 end TauCeti.Periodic
 
 end
+
+public section
+
+namespace TauCeti.Periodic
+
+/-- The q-parameter has its usual strict derivative at every complex point. -/
+theorem hasStrictDerivAt_qParam (h : ℝ) (z : ℂ) :
+    HasStrictDerivAt (Function.Periodic.qParam h)
+      (Function.Periodic.qParam h z * (2 * Real.pi * Complex.I / h)) z := by
+  have hQ : ContDiffAt ℂ 1 (Function.Periodic.qParam h) z := by
+    unfold Function.Periodic.qParam
+    fun_prop
+  exact hQ.hasStrictDerivAt (hasDerivAt_qParam h z) one_ne_zero
+
+end TauCeti.Periodic

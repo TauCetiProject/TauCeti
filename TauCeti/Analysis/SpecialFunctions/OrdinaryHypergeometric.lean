@@ -5,6 +5,8 @@ Authors: Tau Ceti
 -/
 module
 
+import Mathlib.Analysis.Normed.Group.InfiniteSum
+
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import Mathlib.RingTheory.PowerSeries.Derivative
@@ -676,5 +678,41 @@ theorem mk_ordinaryHypergeometricCoefficient_gaussEquation (a b c : K)
   linear_combination hθ
 
 end FormalGaussEquation
+
+end TauCeti
+
+namespace TauCeti
+
+/-- The native series totalization is zero beyond the convergence radius. -/
+theorem ordinaryHypergeometric_eq_zero_of_one_lt_norm {a b c z : ℂ}
+    (habc : ∀ n : ℕ, (n : ℂ) ≠ -a ∧ (n : ℂ) ≠ -b ∧ (n : ℂ) ≠ -c)
+    (hz : 1 < ‖z‖) : ordinaryHypergeometric a b c z = 0 := by
+  rw [ordinaryHypergeometric_eq_tsum]
+  apply tsum_eq_zero_of_not_summable
+  intro hs
+  have hn := hs.tendsto_atTop_zero.norm
+  have hrad := (ordinaryHypergeometricSeries ℂ a b c).le_radius_of_tendsto
+    (r := ‖z‖₊) (by simpa [ordinaryHypergeometricSeries,
+      FormalMultilinearSeries.ofScalars_norm, norm_smul, norm_pow] using hn)
+  rw [ordinaryHypergeometricSeries_radius_eq_one ℂ a b c habc] at hrad
+  have hle : ‖z‖ ≤ 1 := by exact_mod_cast hrad
+  exact not_le_of_gt hz hle
+
+end TauCeti
+
+namespace TauCeti
+
+/-- Casting a real Gauss coefficient into `ℂ` gives the coefficient at the cast parameters. -/
+theorem ofReal_ordinaryHypergeometricCoefficient (a b c : ℝ) (n : ℕ) :
+    ((ordinaryHypergeometricCoefficient a b c n : ℝ) : ℂ) =
+      ordinaryHypergeometricCoefficient (a : ℂ) (b : ℂ) (c : ℂ) n := by
+  induction n with
+  | zero => simp [ordinaryHypergeometricCoefficient]
+  | succ n ih =>
+    simp only [ordinaryHypergeometricCoefficient_add_one]
+    simp only [Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_add,
+      Complex.ofReal_natCast, Complex.ofReal_one]
+    rw [← ih]
+    simp only [ordinaryHypergeometricCoefficient, Complex.ofReal_mul, Complex.ofReal_inv]
 
 end TauCeti
