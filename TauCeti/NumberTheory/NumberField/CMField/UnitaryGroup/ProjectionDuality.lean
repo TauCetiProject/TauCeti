@@ -120,24 +120,36 @@ theorem star_smul_map_finiteLattice_le_of_smul_comap_le (V : FramedHermitianSpac
   rwa [V.dualSubmodule_comap_finiteLattice i p hp horth x',
     V.dualSubmodule_comap_finiteLattice i p hp horth x] at key
 
-/-- **Self-duality of a point lattice in the scaled bounds.** With `Λ_x⁻ = (V.finiteLattice x).comap
-i` and `Λ_x⁺ = (V.finiteLattice x).map p` as above, an inclusion `c • Λ_x⁺ ≤ Λ_x⁻` of the projection
-into the intersection dualizes to the conjugate inclusion `star c • Λ_x⁺ ≤ Λ_x⁻`. -/
+/-- **An inclusion of the projection in the intersection dualizes to its conjugate.** With
+`Λ_g⁻ = (V.finiteLattice g).comap i` and `Λ_g⁺ = (V.finiteLattice g).map p` as above, an inclusion
+`c • Λ_x⁺ ≤ Λ_{x'}⁻` of the projection into the intersection dualizes to the conjugate inclusion
+`star c • Λ_{x'}⁺ ≤ Λ_x⁻`. The self-dual case `x' = x` is the step that transfers a splitting of a
+point lattice from a place to its conjugate. -/
 theorem star_smul_map_finiteLattice_le_comap_of_smul_map_le_comap (V : FramedHermitianSpace E s)
     {κ : Type*} (i : (κ → 𝔸ᶠ[E]) →ₗ[𝔸ᶠ[E]] (ι → 𝔸ᶠ[E]))
-    (p : (ι → 𝔸ᶠ[E]) →ₗ[𝔸ᶠ[E]] (κ → 𝔸ᶠ[E])) (hp : Function.LeftInverse p i)
+    (p : (ι → 𝔸ᶠ[E]) →ₗ[𝔸ᶠ[E]] (κ → 𝔸ᶠ[E]))
     (horth : ∀ x y, V.finiteForm (i x) (i (p y)) = V.finiteForm (i x) y)
-    {x : finiteAdelicUnitaryGroup E ι} {c : 𝔸ᶠ[E]}
+    {x x' : finiteAdelicUnitaryGroup E ι} {c : 𝔸ᶠ[E]}
     (h : c • (V.finiteLattice x).map (p.restrictScalars Ô) ≤
-      (V.finiteLattice x).comap (i.restrictScalars Ô)) :
-    star c • (V.finiteLattice x).map (p.restrictScalars Ô) ≤
+      (V.finiteLattice x').comap (i.restrictScalars Ô)) :
+    star c • (V.finiteLattice x').map (p.restrictScalars Ô) ≤
       (V.finiteLattice x).comap (i.restrictScalars Ô) := by
+  have hB (y z : κ → 𝔸ᶠ[E]) : (V.finiteForm.comp i).compl₂ i z y =
+      (1 : ℤˣ) • starRingEnd 𝔸ᶠ[E] ((V.finiteForm.comp i).compl₂ i y z) := by
+    simpa only [LinearMap.compl₂_apply, LinearMap.comp_apply, one_smul, starRingEnd_apply] using
+      (V.star_finiteForm (i y) (i z)).symm
+  -- The projection pairs integrally with the intersection, i.e. lies in the latter's dual.
+  have hle : (V.finiteLattice x').map (p.restrictScalars Ô) ≤
+      ((V.finiteForm.comp i).compl₂ i).dualSubmodule star_algebraMap_integralAdeles_mem_one
+        ((V.finiteLattice x').comap (i.restrictScalars Ô)) := fun z hz ↦ by
+    rw [LinearMap.mem_dualSubmodule_iff_flip hB, ← V.dualSubmodule_map_finiteLattice i p horth x']
+    exact fun y hy ↦ LinearMap.mem_dualSubmodule.1 hy z hz
   have key := ((V.finiteForm.comp i).compl₂ i).smul_dualSubmodule_le_of_smul_le
     star_algebraMap_integralAdeles_mem_one (star c)
     (L := (V.finiteLattice x).map (p.restrictScalars Ô))
-    (M := (V.finiteLattice x).comap (i.restrictScalars Ô))
+    (M := (V.finiteLattice x').comap (i.restrictScalars Ô))
     (by rw [starRingEnd_apply, star_star]; exact h)
-  rwa [V.dualSubmodule_comap_finiteLattice i p hp horth x,
-    V.dualSubmodule_map_finiteLattice i p horth x] at key
+  rw [V.dualSubmodule_map_finiteLattice i p horth x] at key
+  exact (smul_mono_right _ hle).trans key
 
 end TauCeti.FramedHermitianSpace
