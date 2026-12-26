@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.LinearIndependent.FiniteSpan
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.RingTheory.Derivation.Matrix.Connection
 
 /-!
@@ -33,6 +34,9 @@ equation has as many independent solutions there as its order
 (`Derivation.exists_equation_linearForm`). The equation is the same for all the rings `B`. So a
 property such as "all solutions are meromorphic at a given point" passes from two equations to an
 equation satisfied by the sum, or by the product, of two of their solutions.
+
+For `A = R[X]`, `B = R⟦X⟧` and a single column this is the predicate `TauCeti.SolvesSystem`
+(`TauCeti.solvesSystem_iff_isSystemSolution`).
 
 When `q` is invertible, a solution is a vector killed by the connection operator
 `Derivation.matrixConnection` of `-q⁻¹ M`. For a unit upper Hessenberg matrix the last coordinate
@@ -131,12 +135,10 @@ theorem IsSystemSolution.fromBlocks {Y : Matrix ι τ B} {Z : Matrix κ σ B}
 theorem IsSystemSolution.kronecker [DecidableEq ι] [DecidableEq κ] {Y : Matrix ι τ B}
     {Z : Matrix κ σ B} (hY : IsSystemSolution D φ q M Y) (hZ : IsSystemSolution D φ q N Z) :
     IsSystemSolution D φ q (M ⊗ₖ (1 : Matrix κ κ A) + (1 : Matrix ι ι A) ⊗ₖ N) (Y ⊗ₖ Z) := by
-  have hsplit : (M ⊗ₖ (1 : Matrix κ κ A) + (1 : Matrix ι ι A) ⊗ₖ N).map φ =
-      M.map φ ⊗ₖ (1 : Matrix κ κ B) + (1 : Matrix ι ι B) ⊗ₖ N.map φ := by
-    ext ⟨i, j⟩ ⟨i', j'⟩
-    simp [Matrix.one_apply, apply_ite φ]
   rw [isSystemSolution_def] at hY hZ ⊢
-  rw [hsplit, Matrix.add_mul, ← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul, ← hY, ← hZ,
+  rw [Matrix.map_add _ (map_add φ), Matrix.map_kronecker _ _ φ, Matrix.map_kronecker _ _ φ,
+    Matrix.map_one _ (map_zero φ) (map_one φ), Matrix.map_one _ (map_zero φ) (map_one φ),
+    Matrix.add_mul, ← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul, ← hY, ← hZ,
     Matrix.one_mul, Matrix.one_mul]
   ext ⟨i, j⟩ ⟨t, s⟩
   simp only [Matrix.smul_apply, map_apply, kroneckerMap_apply, leibniz, smul_eq_mul,

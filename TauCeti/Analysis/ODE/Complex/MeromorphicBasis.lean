@@ -11,6 +11,7 @@ import TauCeti.Analysis.Analytic.Wronskian
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.ODE.Complex.OrdinaryPoint
 import TauCeti.Analysis.ODE.Complex.SolutionGerm
+import TauCeti.Topology.Algebra.Polynomial.Root.Isolated
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 

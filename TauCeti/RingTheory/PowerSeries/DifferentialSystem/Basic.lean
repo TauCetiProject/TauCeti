@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.RingTheory.PowerSeries.Exp
+public import TauCeti.RingTheory.Derivation.LinearSystem
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
@@ -43,6 +44,8 @@ Galochkin–Chudnovsky theorem. The analytic reading of the system on a disc of 
 ## Main results
 
 * `TauCeti.solvesSystem_iff_mulVec`: the system in matrix form.
+* `TauCeti.solvesSystem_iff_isSystemSolution`: the relation to `Derivation.IsSystemSolution`, which
+  treats matrices of solutions in any differential ring.
 * `TauCeti.SolvesSystem.add`, `TauCeti.SolvesSystem.smul`, `TauCeti.SolvesSystem.sum`: solutions
   of one system are closed under constant linear combinations.
 * `TauCeti.SolvesSystem.mul_left`, `TauCeti.solvesSystem_mul_left_iff`: multiplying `T` and `M`
@@ -93,6 +96,12 @@ theorem solvesSystem_iff_mulVec :
     SolvesSystem T M F ↔ (fun i ↦ (T : R⟦X⟧) * d⁄dX (F i)) = Matrix.mulVec (M.map (↑)) F := by
   simp [solvesSystem_def, funext_iff, Matrix.mulVec, dotProduct]
 
+/-- Solving a system in power series is the case of one column, the derivation `d⁄dX` and the
+inclusion of polynomials in power series of `Derivation.IsSystemSolution`. -/
+theorem solvesSystem_iff_isSystemSolution : SolvesSystem T M F ↔
+    Derivation.IsSystemSolution d⁄dX coeToPowerSeries.ringHom T M (Matrix.replicateCol Unit F) := by
+  simp [solvesSystem_def, Derivation.isSystemSolution_iff]
+
 /-- The zero vector solves every system. -/
 theorem solvesSystem_zero : SolvesSystem T M 0 := by
   simp [solvesSystem_def]
@@ -121,9 +130,8 @@ theorem SolvesSystem.sum {κ : Type*} (s : Finset κ) (c : κ → R) {F : κ →
 
 /-- Multiplying `T` and `M` by a common polynomial keeps every solution. -/
 theorem SolvesSystem.mul_left (P : R[X]) (hF : SolvesSystem T M F) :
-    SolvesSystem (P * T) (P • M) F := by
-  intro i
-  simp [mul_assoc, hF i, Finset.mul_sum]
+    SolvesSystem (P * T) (P • M) F :=
+  solvesSystem_iff_isSystemSolution.2 ((solvesSystem_iff_isSystemSolution.1 hF).smul P)
 
 end Semiring
 

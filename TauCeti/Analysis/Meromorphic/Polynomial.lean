@@ -12,8 +12,8 @@ public import Mathlib.Analysis.Meromorphic.Order
 public import TauCeti.Analysis.Meromorphic.Germ
 import Mathlib.Algebra.Polynomial.Degree.Operations
 import Mathlib.Algebra.Polynomial.Inductions
-import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Order.Filter.Germ.Polynomial
+import TauCeti.Topology.Algebra.Polynomial.Root.Isolated
 
 /-!
 # Polynomials in a meromorphic function
@@ -91,16 +91,6 @@ theorem meromorphicOrderAt_polynomial_eval {n : ℤ} (hg : meromorphicOrderAt g 
     ring
 
 /-! ### Germs of polynomial functions -/
-
-/-- If the scalars embed in `𝕜`, then a nonzero polynomial does not vanish near any point `a`,
-except possibly at `a` itself. -/
-theorem _root_.Polynomial.eventually_aeval_ne_zero {k : Type*} [CommSemiring k] [Algebra k 𝕜]
-    [FaithfulSMul k 𝕜] {P : k[X]} (hP : P ≠ 0) (a : 𝕜) : ∀ᶠ z in 𝓝[≠] a, aeval z P ≠ 0 := by
-  have hP' : P.map (algebraMap k 𝕜) ≠ 0 :=
-    (Polynomial.map_ne_zero_iff (FaithfulSMul.algebraMap_injective k 𝕜)).2 hP
-  filter_upwards [(eventually_eval_ne_zero_cofinite hP').filter_mono (nhdsNE_le_cofinite a)]
-    with z hz
-  rwa [eval_map_algebraMap] at hz
 
 namespace meromorphicGerms
 
