@@ -313,22 +313,11 @@ omit [T2Space M] [BoundarylessManifold (𝓡 (m + 1)) M] in
 theorem isBicollar_boundedRadialBicollar (hR : 1 < R)
     (e : SmoothEmbedding 𝓘(ℝ, 𝔼) (𝓡 (m + 1)) ∞ (openBall (0 : 𝔼) R) M) :
     IsBicollar (boundedRadialZeroSlice (zero_lt_one.trans hR) e)
-      (boundedRadialBicollar (zero_lt_one.trans hR) e) where
-  isOpenEmbedding := by
-    -- The open embeddings compose in the same order as the bounded radial map.
-    change IsOpenEmbedding (e ∘ (univBallToOpenBall 0 (zero_lt_one.trans hR)) ∘
-      TauCeti.sphereBicollar (_root_.id : 𝔼 → 𝔼) (unitBallParameter R))
-    exact (isOpenEmbedding_bounded e).comp
-        ((isOpenEmbedding_univBallToOpenBall 0 (zero_lt_one.trans hR)).comp
-          (Topology.IsOpenEmbedding.id.isBicollar_sphereBicollar
-            (unitBallParameter_pos hR)).isOpenEmbedding)
-  apply_zero u := by
-    -- Rewrite only the public radial formula; its module does not expose the function body.
-    change e (univBallToOpenBall 0 (zero_lt_one.trans hR)
-      (TauCeti.sphereBicollar (_root_.id : 𝔼 → 𝔼) (unitBallParameter R) (u, 0))) =
-        e (univBallToOpenBall 0 (zero_lt_one.trans hR) (unitBallParameter R • (u : 𝔼)))
-    rw [TauCeti.sphereBicollar_apply]
-    simp
+      (boundedRadialBicollar (zero_lt_one.trans hR) e) :=
+  (Topology.IsOpenEmbedding.id.isBicollar_sphereBicollar
+    (unitBallParameter_pos hR)).isOpenEmbedding_comp
+      ((isOpenEmbedding_bounded e).comp
+        (isOpenEmbedding_univBallToOpenBall 0 (zero_lt_one.trans hR)))
 
 omit [T2Space M] [IsManifold (𝓡 (m + 1)) ∞ M] [BoundarylessManifold (𝓡 (m + 1)) M] in
 /-- Evaluation exposes the original bounded-source coercions. -/
@@ -394,44 +383,14 @@ theorem preimage_boundedRadialBicollar (hR : 1 < R)
         √(1 + (unitBallParameter R * Real.exp t) ^ 2) := not_lt
     _ ↔ 0 ≤ t := (radial_time_iff_one_le_radius hR t).symm
 
-/-- The actual closed-unit-ball inclusion into the larger bounded open ball. -/
-abbrev closedUnitBallToOpenBall (hR : 1 < R) (x : closedBall (0 : 𝔼) 1) :
-    openBall (0 : 𝔼) R :=
-  ⟨x, by
-    rw [← SetLike.mem_coe, coe_openBall, mem_ball_zero_iff]
-    exact (mem_closedBall_zero_iff.1 x.property).trans_lt hR⟩
-
-@[simp] theorem coe_closedUnitBallToOpenBall (hR : 1 < R) (x : closedBall (0 : 𝔼) 1) :
-    (closedUnitBallToOpenBall (R := R) hR x : 𝔼) = x := by
-  rw [closedUnitBallToOpenBall]
-
-/-- The actual closed-unit-ball inclusion is continuous. -/
-theorem continuous_closedUnitBallToOpenBall (hR : 1 < R) :
-    Continuous (closedUnitBallToOpenBall (m := m) (R := R) hR) := by
-  unfold closedUnitBallToOpenBall
-  exact continuous_subtypeVal.subtype_mk (fun x : closedBall (0 : 𝔼) 1 => by
-    rw [← SetLike.mem_coe, coe_openBall, mem_ball_zero_iff]
-    exact (mem_closedBall_zero_iff.1 x.property).trans_lt hR)
-
 omit [T2Space M] [IsManifold (𝓡 (m + 1)) ∞ M] [BoundarylessManifold (𝓡 (m + 1)) M] in
-/-- The actual embedded closed unit ball is the range of the closed-ball composite. -/
+/-- The embedded closed unit ball is the range of `e` restricted to the closed unit ball. -/
 theorem imageClosedUnitBall_eq_range (hR : 1 < R)
     (e : SmoothEmbedding 𝓘(ℝ, 𝔼) (𝓡 (m + 1)) ∞ (openBall (0 : 𝔼) R) M) :
-    imageClosedUnitBall e = range (e ∘ closedUnitBallToOpenBall hR) := by
-  ext y
-  constructor
-  · rintro ⟨z, hz, rfl⟩
-    let x : closedBall (0 : 𝔼) 1 := ⟨z, hz⟩
-    refine ⟨x, ?_⟩
-    change e (closedUnitBallToOpenBall hR x) = e z
-    apply congrArg e
-    apply Subtype.ext
-    exact coe_closedUnitBallToOpenBall hR x
-  · rintro ⟨x, rfl⟩
-    refine ⟨closedUnitBallToOpenBall hR x, ?_, rfl⟩
-    change (closedUnitBallToOpenBall hR x : 𝔼) ∈ closedBall 0 1
-    rw [coe_closedUnitBallToOpenBall]
-    exact x.property
+    imageClosedUnitBall e = range (e ∘ Set.inclusion
+      ((closedBall_subset_ball hR).trans_eq (coe_openBall (0 : 𝔼) R).symm)) := by
+  rw [range_comp, range_inclusion]
+  rfl
 
 omit [T2Space M] [IsManifold (𝓡 (m + 1)) ∞ M] [BoundarylessManifold (𝓡 (m + 1)) M] in
 /-- The actual embedded closed unit ball is compact. -/
@@ -439,7 +398,7 @@ theorem isCompact_imageClosedUnitBall (hR : 1 < R)
     (e : SmoothEmbedding 𝓘(ℝ, 𝔼) (𝓡 (m + 1)) ∞ (openBall (0 : 𝔼) R) M) :
     IsCompact (imageClosedUnitBall e) := by
   rw [imageClosedUnitBall_eq_range hR e]
-  exact isCompact_range (e.contMDiff.continuous.comp (continuous_closedUnitBallToOpenBall hR))
+  exact isCompact_range (e.contMDiff.continuous.comp (continuous_inclusion _))
 
 omit [IsManifold (𝓡 (m + 1)) ∞ M] [BoundarylessManifold (𝓡 (m + 1)) M] in
 /-- Away from the actual embedded sphere, the bounded exterior is open. -/
@@ -612,41 +571,34 @@ end TauCeti.SmoothEmbedding
 
 namespace TauCeti
 
-/-- The Euclidean bounded-ball inclusion, a concrete nonvacuous input to the wrapper. -/
-def euclideanOpenBallEmbedding (m : ℕ) {R : ℝ} (_hR : 0 < R) :
-    SmoothEmbedding 𝓘(ℝ, EuclideanSpace ℝ (Fin (m + 1)))
-      𝓘(ℝ, EuclideanSpace ℝ (Fin (m + 1))) ∞
-      (openBall (0 : EuclideanSpace ℝ (Fin (m + 1))) R) (EuclideanSpace ℝ (Fin (m + 1))) :=
-  SmoothEmbedding.ofOpens (openBall (0 : EuclideanSpace ℝ (Fin (m + 1))) R)
-
 /-- For the Euclidean inclusion, the exterior is the complement of the open unit ball. -/
-theorem boundedBallExterior_euclideanOpenBallEmbedding (m : ℕ) {R : ℝ} (hR : 1 < R) :
+theorem boundedBallExterior_ofOpens_openBall (m : ℕ) {R : ℝ} (hR : 1 < R) :
     SmoothEmbedding.boundedBallExterior
-      (euclideanOpenBallEmbedding m (zero_lt_one.trans hR)) =
+      (SmoothEmbedding.ofOpens (openBall (0 : EuclideanSpace ℝ (Fin (m + 1))) R)) =
       (ball (0 : EuclideanSpace ℝ (Fin (m + 1))) 1)ᶜ := by
   have himage : SmoothEmbedding.imageOpenUnitBall
-      (euclideanOpenBallEmbedding m (zero_lt_one.trans hR)) =
+      (SmoothEmbedding.ofOpens (openBall (0 : EuclideanSpace ℝ (Fin (m + 1))) R)) =
       ball (0 : EuclideanSpace ℝ (Fin (m + 1))) 1 := by
     ext x
     constructor
     · rintro ⟨z, hz, rfl⟩
       change (z : EuclideanSpace ℝ (Fin (m + 1))) ∈ ball 0 1 at hz
-      simpa only [euclideanOpenBallEmbedding, SmoothEmbedding.ofOpens_apply] using hz
+      simpa only [SmoothEmbedding.ofOpens_apply] using hz
     · intro hx
       have hxR : x ∈ ball (0 : EuclideanSpace ℝ (Fin (m + 1))) R :=
         mem_ball_zero_iff.2 ((mem_ball_zero_iff.1 hx).trans hR)
       refine ⟨⟨x, ?_⟩, hx, ?_⟩
       · rw [← SetLike.mem_coe, coe_openBall]
         exact hxR
-      · simp [euclideanOpenBallEmbedding]
+      · simp
   unfold SmoothEmbedding.boundedBallExterior
   rw [himage]
 
 /-- The Euclidean witness contains a point: twice any unit vector lies in its exterior. -/
-theorem nonempty_boundedBallExterior_euclideanOpenBallEmbedding (m : ℕ) {R : ℝ} (hR : 1 < R) :
+theorem nonempty_boundedBallExterior_ofOpens_openBall (m : ℕ) {R : ℝ} (hR : 1 < R) :
     (SmoothEmbedding.boundedBallExterior
-      (euclideanOpenBallEmbedding m (zero_lt_one.trans hR))).Nonempty := by
-  rw [boundedBallExterior_euclideanOpenBallEmbedding m hR]
+      (SmoothEmbedding.ofOpens (openBall (0 : EuclideanSpace ℝ (Fin (m + 1))) R))).Nonempty := by
+  rw [boundedBallExterior_ofOpens_openBall m hR]
   let u : EuclideanSpace ℝ (Fin (m + 1)) :=
     EuclideanSpace.single (0 : Fin (m + 1)) (1 : ℝ)
   have hu : ‖u‖ = 1 := by
