@@ -211,32 +211,27 @@ theorem hom_tensorObj_tensorObj_ext {f g : (D₁ ⊗ D₂) ⊗ D₃ ⟶ D₄}
 /-- The left whiskering `D ◁ f` sends `x ⊗ y` to `x ⊗ f y`. -/
 theorem whiskerLeft_hom_tmul (D : FiniteIsocrystal.{u} σ) (f : D₁ ⟶ D₂) (x : D) (y : D₁) :
     (D ◁ f).hom (x ⊗ₜ y) = x ⊗ₜ f.hom y := by
-  rw [hom_whiskerLeft]
-  exact LinearMap.lTensor_tmul D f.hom x y
+  rw [hom_whiskerLeft, LinearMap.lTensor_tmul]
 
 /-- The right whiskering `f ▷ D` sends `x ⊗ y` to `f x ⊗ y`. -/
 theorem whiskerRight_hom_tmul (f : D₁ ⟶ D₂) (D : FiniteIsocrystal.{u} σ) (x : D₁) (y : D) :
     (f ▷ D).hom (x ⊗ₜ y) = f.hom x ⊗ₜ y := by
-  rw [hom_whiskerRight]
-  exact LinearMap.rTensor_tmul D f.hom y x
+  rw [hom_whiskerRight, LinearMap.rTensor_tmul]
 
 /-- The associator sends `(x ⊗ y) ⊗ z` to `x ⊗ (y ⊗ z)`. The element `y ⊗ z` is taken in the
 isocrystal `D₂ ⊗ D₃`, so that `whiskerLeft_hom_tmul` applies to the right-hand side. -/
 theorem associator_hom_hom_tmul (x : D₁) (y : D₂) (z : D₃) :
     (α_ D₁ D₂ D₃).hom.hom ((x ⊗ₜ y) ⊗ₜ z) =
       TensorProduct.tmul L (N := (D₂ ⊗ D₃ : FiniteIsocrystal.{u} σ)) x (y ⊗ₜ z) := by
-  rw [hom_hom_associator]
-  exact TensorProduct.assoc_tmul x y z
+  rw [hom_hom_associator, LinearEquiv.coe_toLinearMap, TensorProduct.assoc_tmul]
 
 /-- The left unitor sends `a ⊗ x` to `a • x`. -/
 theorem leftUnitor_hom_hom_tmul (a : L) (x : D₁) : (λ_ D₁).hom.hom (a ⊗ₜ x) = a • x := by
-  rw [hom_hom_leftUnitor]
-  exact TensorProduct.lid_tmul x a
+  rw [hom_hom_leftUnitor, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul]
 
 /-- The right unitor sends `x ⊗ a` to `a • x`. -/
 theorem rightUnitor_hom_hom_tmul (x : D₁) (a : L) : (ρ_ D₁).hom.hom (x ⊗ₜ a) = a • x := by
-  rw [hom_hom_rightUnitor]
-  exact TensorProduct.rid_tmul x a
+  rw [hom_hom_rightUnitor, LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul]
 
 end Hom
 
@@ -287,8 +282,7 @@ theorem hom_inv_braiding (D D' : FiniteIsocrystal.{u} σ) :
 
 /-- The braiding sends `x ⊗ y` to `y ⊗ x`. -/
 theorem braiding_hom_hom_tmul (x : D₁) (y : D₂) : (β_ D₁ D₂).hom.hom (x ⊗ₜ y) = y ⊗ₜ x := by
-  rw [hom_hom_braiding]
-  exact TensorProduct.comm_tmul L D₁ D₂ x y
+  rw [hom_hom_braiding, LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul]
 
 /-- The forgetful functor from finite isocrystals to `L`-vector spaces is braided. -/
 instance : (forget₂ (FiniteIsocrystal.{u} σ) (ModuleCat.{u} L)).Braided where

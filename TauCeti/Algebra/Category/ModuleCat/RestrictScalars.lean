@@ -280,8 +280,8 @@ theorem restrictScalarsSemilinearEquiv_map (e : R ≃+* S) {M₁ M₂ : ModuleCa
     e.restrictScalarsSemilinearEquiv M₂
         (((ModuleCat.restrictScalars (e : R →+* S)).map g).hom m) =
       g.hom (e.restrictScalarsSemilinearEquiv M₁ m) := by
-  rw [restrictScalarsSemilinearEquiv_apply, restrictScalarsSemilinearEquiv_apply]
-  exact ModuleCat.restrictScalars.map_apply _ g m
+  rw [restrictScalarsSemilinearEquiv_apply, restrictScalarsSemilinearEquiv_apply,
+    ModuleCat.restrictScalars.map_apply]
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
 /-- **Projectivity along a ring isomorphism.** Restricting scalars along a ring isomorphism

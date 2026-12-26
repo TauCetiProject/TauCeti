@@ -89,6 +89,8 @@ noncomputable abbrev isocrystalEquivalence {E₀ : Type*} [CommRing E₀] [Algeb
 instance linear_isocrystalEquivalence_functor [Algebra E F] [IsScalarTower 𝒪[E] E F]
     {τ : F ≃ₐ[E] F} (hτ : ∀ x, hρ.breveEquiv F (τ x) = frobenius E (hρ.breveEquiv F x)) :
     (hρ.isocrystalEquivalence hτ : FiniteIsocrystal.{w} _ ≌ _).functor.Linear E :=
+  -- The ring isomorphism underlying `AlgEquiv.ofCommutes e _` is `e` by definition
+  -- (`AlgEquiv.toRingEquiv_ofCommutes`), so this is linearity of the functor along `breveEquiv`.
   linear_restrictScalarsOfRingEquiv
     (.ofCommutes (hρ.breveEquiv F).toRingEquiv hρ.breveEquiv_algebraMap_base) hτ
 
@@ -133,6 +135,8 @@ theorem isocrystalEquivalenceStandardBlockIso_hom_hom_apply (hπ : algebraMap E 
       (hρ.breveEquiv F).symm
         (restrictScalarsOfRingEquivSemilinearEquiv (hρ.breveEquiv F).toRingEquiv hτ _ x i) := by
   rw [isocrystalEquivalenceStandardBlockIso, Iso.symm_hom]
+  -- By definition `(hρ.breveEquiv F).toRingEquiv` and its inverse are the maps `hρ.breveEquiv F` and
+  -- `(hρ.breveEquiv F).symm`, and the carrier of a standard block is `Fin r → _`.
   exact standardBlockIsoRestrictScalarsOfRingEquiv_inv_hom_apply _ hτ hπF hπ
     (hρ.breveEquiv_algebraMap_integer π) s r x i
 
@@ -147,6 +151,8 @@ theorem isocrystalEquivalenceStandardBlockIso_inv_hom_apply
         ((hρ.isocrystalEquivalenceStandardBlockIso hτ hπ hπF s r).inv.hom x) i =
       hρ.breveEquiv F (x i) := by
   rw [isocrystalEquivalenceStandardBlockIso, Iso.symm_inv]
+  -- By definition `(hρ.breveEquiv F).toRingEquiv` is the map `hρ.breveEquiv F`, and the carrier of a
+  -- standard block is `Fin r → _`.
   exact standardBlockIsoRestrictScalarsOfRingEquiv_hom_hom_apply _ hτ hπF hπ
     (hρ.breveEquiv_algebraMap_integer π) s r x i
 

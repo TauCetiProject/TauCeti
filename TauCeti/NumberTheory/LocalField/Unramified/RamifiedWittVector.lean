@@ -199,6 +199,7 @@ theorem breveEquiv_algebraMap_integer (hρ : IsStrictLift π ρ) (a : 𝒪[E]) :
 @[simp]
 theorem breveEquiv_algebraMap_base [Algebra E F] [IsScalarTower 𝒪[E] E F] (hρ : IsStrictLift π ρ)
     (c : E) : hρ.breveEquiv F (algebraMap E F c) = algebraMap E (Breve E) c :=
+  -- `AlgEquiv.extendScalarsOfIsLocalization` does not change the underlying map, by definition.
   ((hρ.breveEquiv F).extendScalarsOfIsLocalization E (nonZeroDivisors 𝒪[E])).commutes c
 
 /-- `breveEquiv` is the only `𝒪[E]`-algebra map which extends `breveIntegerEquiv`. -/

@@ -44,7 +44,8 @@ nonarchimedean local field, see `TauCeti.Algebra.Category.FiniteIsocrystal.Stric
   `e` is restriction of scalars along `e⁻¹`.
 * The `Monoidal` and `Braided` instances on `restrictScalarsOfRingEquiv`, with structure
   isomorphisms `TauCeti.FiniteIsocrystal.restrictScalarsOfRingEquivTensorUnitIso` and
-  `TauCeti.FiniteIsocrystal.restrictScalarsOfRingEquivTensorIso`.
+  `TauCeti.FiniteIsocrystal.restrictScalarsOfRingEquivTensorIso`, and the `IsMonoidal` instance on
+  `restrictScalarsEquivalenceOfRingEquiv`.
 * `TauCeti.FiniteIsocrystal.restrictScalarsOfRingEquivDualIso` and
   `TauCeti.FiniteIsocrystal.standardBlockIsoRestrictScalarsOfRingEquiv`: restriction of scalars
   commutes with duals and takes `D(s, r)` to `D(s, r)`.
@@ -109,8 +110,8 @@ private noncomputable def restrictFrobenius (D : FiniteIsocrystal.{w} σ') :
 private theorem restrictScalarsSemilinearEquiv_restrictFrobenius (D : FiniteIsocrystal.{w} σ')
     (x : (ModuleCat.restrictScalars (e : L →+* L')).obj D.toModuleCat) :
     e.restrictScalarsSemilinearEquiv _ (restrictFrobenius e he D x) =
-      D.frobenius (e.restrictScalarsSemilinearEquiv _ x) :=
-  LinearEquiv.apply_symm_apply _ _
+      D.frobenius (e.restrictScalarsSemilinearEquiv _ x) := by
+  rw [restrictFrobenius, LinearMap.coe_mk, AddHom.coe_mk, LinearEquiv.apply_symm_apply]
 
 private theorem map_restrictFrobenius {D₁ D₂ : FiniteIsocrystal.{w} σ'} (f : D₁ ⟶ D₂)
     (x : (ModuleCat.restrictScalars (e : L →+* L')).obj D₁.toModuleCat) :
@@ -415,6 +416,7 @@ private noncomputable def extendScalarsObjIso (D : FiniteIsocrystal.{max v w} σ
     (extendScalars hσ).obj D ≅ (restrictScalarsOfRingEquiv e.symm
       (Semiconj.inverse_left (fun a => by rw [← hal, ← hσ, hal]) e.symm_apply_apply
         e.apply_symm_apply).eq).obj D :=
+  -- The extension of scalars of `D` is `L' ⊗[L] D` with `extendScalarsFrobenius` by definition.
   isoRestrictScalarsOfRingEquiv (extendScalarsSemilinearEquiv e hal D)
     (extendScalarsSemilinearEquiv_frobenius e hal hσ D)
 
@@ -521,7 +523,7 @@ noncomputable def restrictScalarsOfRingEquivTensorUnitIso :
     𝟙_ (FiniteIsocrystal.{u} σ) ≅
       (restrictScalarsOfRingEquiv e he).obj (𝟙_ (FiniteIsocrystal.{u} σ')) :=
   isoRestrictScalarsOfRingEquiv (D := 𝟙_ (FiniteIsocrystal.{u} σ))
-    (D' := 𝟙_ (FiniteIsocrystal.{u} σ')) e.toSemilinearEquiv he
+    (D' := 𝟙_ (FiniteIsocrystal.{u} σ')) e.toSemilinearEquiv fun a => by simp [he]
 
 private theorem congr_semilinearEquiv_frobenius (D₁ D₂ : FiniteIsocrystal.{u} σ')
     (x : (restrictScalarsOfRingEquiv e he).obj D₁ ⊗[L] (restrictScalarsOfRingEquiv e he).obj D₂) :
@@ -540,6 +542,8 @@ private theorem congr_semilinearEquiv_frobenius (D₁ D₂ : FiniteIsocrystal.{u
 noncomputable def restrictScalarsOfRingEquivTensorIso (D₁ D₂ : FiniteIsocrystal.{u} σ') :
     (restrictScalarsOfRingEquiv e he).obj D₁ ⊗ (restrictScalarsOfRingEquiv e he).obj D₂ ≅
       (restrictScalarsOfRingEquiv e he).obj (D₁ ⊗ D₂) :=
+  -- The Frobenius of a tensor product is the tensor product of the Frobenii by definition
+  -- (`tensorObj_frobenius`).
   isoRestrictScalarsOfRingEquiv
     (D := (restrictScalarsOfRingEquiv e he).obj D₁ ⊗ (restrictScalarsOfRingEquiv e he).obj D₂)
     (D' := D₁ ⊗ D₂)
@@ -709,6 +713,20 @@ noncomputable instance :
       restrictScalarsOfRingEquivTensorIso_hom_hom_tmul,
       restrictScalarsOfRingEquivSemilinearEquiv_map]
 
+/-- Restriction of scalars along an isomorphism of fields is a monoidal equivalence: the unit and
+counit respect the tensor structures of the restrictions along `e` and `e⁻¹`. -/
+instance : (restrictScalarsEquivalenceOfRingEquiv e he :
+    FiniteIsocrystal.{u} σ' ≌ FiniteIsocrystal.{u} σ).IsMonoidal where
+  leftAdjoint_ε := by
+    refine hom_restrictScalarsOfRingEquiv_ext fun a => ?_
+    simp [-RingEquiv.symm_symm]
+  leftAdjoint_μ D₁ D₂ := by
+    refine hom_tensorObj_ext fun x y =>
+      (restrictScalarsOfRingEquivSemilinearEquiv e.symm _ _).injective ?_
+    -- Both sides send `x ⊗ y` to `x ⊗ y`.
+    simp [-RingEquiv.symm_symm, MonoidalCategory.tensorHom_def, whiskerLeft_hom_tmul,
+      whiskerRight_hom_tmul, -hom_whiskerLeft, -hom_whiskerRight]
+
 /-! ### Duals -/
 
 private theorem arrowCongr_semilinearEquiv_dualFrobenius (D : FiniteIsocrystal.{u} σ')
@@ -726,6 +744,7 @@ private theorem arrowCongr_semilinearEquiv_dualFrobenius (D : FiniteIsocrystal.{
 noncomputable def restrictScalarsOfRingEquivDualIso (D : FiniteIsocrystal.{u} σ') :
     ((restrictScalarsOfRingEquiv e he).obj D).dual ≅
       (restrictScalarsOfRingEquiv e he).obj D.dual :=
+  -- The Frobenius of the dual isocrystal is `dualFrobenius` by definition.
   isoRestrictScalarsOfRingEquiv (D := ((restrictScalarsOfRingEquiv e he).obj D).dual)
     (D' := D.dual)
     ((restrictScalarsOfRingEquivSemilinearEquiv e he D).arrowCongr e.toSemilinearEquiv)
@@ -775,6 +794,7 @@ private theorem piCongrRight_standardBlockFrobenius (h : e π = π') (s : ℤ) (
 `(L', σ')`, for `e π`. The isomorphism applies `e` to each coordinate. -/
 noncomputable def standardBlockIsoRestrictScalarsOfRingEquiv (h : e π = π') (s : ℤ) (r : ℕ) :
     standardBlock σ hπ s r ≅ (restrictScalarsOfRingEquiv e he).obj (standardBlock σ' hπ' s r) :=
+  -- The Frobenius of a standard block is `standardBlockFrobenius` by definition.
   isoRestrictScalarsOfRingEquiv (D := standardBlock σ hπ s r) (D' := standardBlock σ' hπ' s r)
     (LinearEquiv.piCongrRightₛₗ fun _ => e.toSemilinearEquiv)
     (piCongrRight_standardBlockFrobenius e he h s r)

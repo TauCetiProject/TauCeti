@@ -48,6 +48,10 @@ noncomputable example :
     (hρ.isocrystalEquivalence hτ : FiniteIsocrystal.{u} _ ≌ _).inverse.Braided :=
   inferInstance
 
+-- The unit and counit of the equivalence respect the tensor structures.
+example : (hρ.isocrystalEquivalence hτ : FiniteIsocrystal.{u} _ ≌ _).IsMonoidal :=
+  inferInstance
+
 -- The equivalence commutes with duals.
 noncomputable example (D : FiniteIsocrystal.{u} (frobenius E)) :
     ((hρ.isocrystalEquivalence hτ).functor.obj D).dual ≅

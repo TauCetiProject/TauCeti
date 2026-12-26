@@ -333,6 +333,8 @@ one-dimensional isocrystal `WittVector.StandardOneDimIsocrystal p k m`. The isom
 only coordinate. -/
 noncomputable def standardBlockOneIsoOfWitt (hp : (p : K(p, k)) ≠ 0) (m : ℤ) :
     standardBlock σ hp m 1 ≅ ofWitt σ hσ (WittVector.StandardOneDimIsocrystal p k m) :=
+  -- The Frobenii of the two isocrystals are the maps in `standardBlockFrobenius_one_apply_zero` by
+  -- definition.
   isoMk (D := standardBlock σ hp m 1)
     (D' := ofWitt σ hσ (WittVector.StandardOneDimIsocrystal p k m))
     (LinearEquiv.funUnique (Fin 1) K(p, k) K(p, k))
