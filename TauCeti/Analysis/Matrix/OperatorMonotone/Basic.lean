@@ -88,13 +88,16 @@ def IsOperatorMonotoneOn (f : ℝ → ℝ) (I : Set ℝ) : Prop :=
 
 /-- `f` is matrix convex of order `n` on `I`: for Hermitian `n × n` complex matrices `A` and `B`
 with spectra in `I` and `t ∈ [0, 1]`,
-`cfc f ((1 - t) • A + t • B) ≤ (1 - t) • cfc f A + t • cfc f B`. -/
+`cfc f ((1 - t) • A + t • B) ≤ (1 - t) • cfc f A + t • cfc f B`. This is the textbook notion when
+`I` is an interval; for non-convex `I` it also depends on the values of `f` on the convex hull of
+`I`. -/
 def IsMatrixConvexOn (n : ℕ) (f : ℝ → ℝ) (I : Set ℝ) : Prop :=
   ∀ ⦃A B : Matrix (Fin n) (Fin n) ℂ⦄, A.IsHermitian → B.IsHermitian → spectrum ℝ A ⊆ I →
     spectrum ℝ B ⊆ I → ∀ ⦃t : ℝ⦄, t ∈ Icc (0 : ℝ) 1 →
       cfc f ((1 - t) • A + t • B) ≤ (1 - t) • cfc f A + t • cfc f B
 
-/-- `f` is operator convex on `I`: matrix convex of every order on `I`. -/
+/-- `f` is operator convex on `I`: matrix convex of every order on `I`. As there, `I` is meant to
+be an interval. -/
 def IsOperatorConvexOn (f : ℝ → ℝ) (I : Set ℝ) : Prop :=
   ∀ n, IsMatrixConvexOn n f I
 
