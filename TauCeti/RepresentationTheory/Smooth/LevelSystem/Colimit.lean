@@ -23,6 +23,7 @@ The image of `F(K)` is fixed by `K`, so the representation `F_∞` is smooth.
 * `TauCeti.LevelSystem.toColimit F K : F(K) → F_∞`: the canonical maps.
 * `TauCeti.LevelSystem.colimitDesc`: the universal property of `F_∞`.
 * `TauCeti.LevelSystem.colimitRep F`: the action of `G` on `F_∞`.
+* `TauCeti.LevelSystem.colimitRepDesc`: the universal property of `F_∞` as a representation.
 * `TauCeti.LevelSystem.toColimitInvariants F K : F(K) → (F_∞)^K`: the canonical map to the
   invariants of `K`.
 * `TauCeti.LevelSystem.colimitFunctor`: the functor `F ↦ F_∞` to smooth representations.
@@ -186,6 +187,11 @@ theorem colimitRep_toColimit (g : G) (h : ∀ k ∈ K, g⁻¹ * k * g ∈ L) (x 
     F.colimitRep g (F.toColimit L x) = F.toColimit K (F.res g h x) := by
   simpa [colimitRep] using F.toColimit_res_eq_toColimit_res g _ h x
 
+/-- The map `F(K) → F_∞` is equivariant for the normalizer of `K`. -/
+theorem toColimit_normalizerRep (g : Subgroup.normalizer (K.toSubgroup : Set G)) (x : F.level K) :
+    F.toColimit K (F.normalizerRep K g x) = F.colimitRep (g : G) (F.toColimit K x) := by
+  rw [normalizerRep_apply, F.colimitRep_toColimit]
+
 /-- The image of `F(K)` in `F_∞` is fixed by `K`. -/
 theorem colimitRep_toColimit_of_mem {k : G} (hk : k ∈ K) (x : F.level K) :
     F.colimitRep k (F.toColimit K x) = F.toColimit K x := by
@@ -201,16 +207,44 @@ instance isSmooth_colimitRep : F.colimitRep.IsSmooth := by
     exact Subgroup.isOpen_mono (H₁ := K.toSubgroup)
       (fun _ hk ↦ (F.colimitRep.mem_stabilizer).2 (F.colimitRep_toColimit_of_mem hk x)) K.isOpen
 
-variable {F F'} in
-/-- The map `F_∞ → F'_∞` induced by a morphism `F → F'` of level systems. -/
-def colimitMap (η : F ⟶ F') : F.colimitRep.IntertwiningMap F'.colimitRep where
-  toLinearMap := F.colimitDesc (fun K ↦ F'.toColimit K ∘ₗ (η.app (op ⟨K⟩)).hom) fun K L h x ↦ by
-    simp [app_res]
+section Desc
+
+variable {V : Type*} [AddCommMonoid V] [Module A V] {σ : Representation A G V}
+
+/-- The universal property of `F_∞` as a representation: a family of linear maps `F(K) → V` that
+turns the maps `F.res g` into the action of `g` on `V` induces an intertwining map `F_∞ → V`. -/
+def colimitRepDesc (f : ∀ K : CompactOpenSubgroup G, F.level K →ₗ[A] V)
+    (hf : ∀ ⦃K L⦄ (g : G) (h : ∀ k ∈ K, g⁻¹ * k * g ∈ L) (x : F.level L),
+      f K (F.res g h x) = σ g (f L x)) : F.colimitRep.IntertwiningMap σ where
+  toLinearMap := F.colimitDesc f fun K L h x ↦ by simp [hf]
   isIntertwining' g := colimit_hom_ext fun K ↦ by
     have hK : ∀ k ∈ ContinuousAut.conj g • K, g⁻¹ * k * g ∈ K := fun _ hk ↦
       ContinuousAut.mem_conj_smul_compactOpenSubgroup_iff.1 hk
     ext x
-    simp [F.colimitRep_toColimit g hK, F'.colimitRep_toColimit g hK, app_res]
+    simp [F.colimitRep_toColimit g hK, hf]
+
+/-- The linear map underlying `colimitRepDesc` is `colimitDesc`. -/
+theorem colimitRepDesc_toLinearMap (f : ∀ K : CompactOpenSubgroup G, F.level K →ₗ[A] V)
+    (hf : ∀ ⦃K L⦄ (g : G) (h : ∀ k ∈ K, g⁻¹ * k * g ∈ L) (x : F.level L),
+      f K (F.res g h x) = σ g (f L x)) :
+    (F.colimitRepDesc f hf).toLinearMap = F.colimitDesc f fun K L h x ↦ by simp [hf] :=
+  (rfl)
+
+@[simp]
+theorem colimitRepDesc_toColimit (f : ∀ K : CompactOpenSubgroup G, F.level K →ₗ[A] V)
+    (hf : ∀ ⦃K L⦄ (g : G) (h : ∀ k ∈ K, g⁻¹ * k * g ∈ L) (x : F.level L),
+      f K (F.res g h x) = σ g (f L x)) (x : F.level K) :
+    F.colimitRepDesc f hf (F.toColimit K x) = f K x := by
+  rw [← Representation.IntertwiningMap.toLinearMap_apply, colimitRepDesc_toLinearMap,
+    colimitDesc_toColimit]
+
+end Desc
+
+variable {F F'} in
+/-- The map `F_∞ → F'_∞` induced by a morphism `F → F'` of level systems. -/
+def colimitMap (η : F ⟶ F') : F.colimitRep.IntertwiningMap F'.colimitRep :=
+  F.colimitRepDesc (fun K ↦ F'.toColimit K ∘ₗ (η.app (op ⟨K⟩)).hom) fun K L g h x ↦ by
+    simp [app_res, F'.colimitRep_toColimit g h]
 
 variable {F F'} in
 @[simp]

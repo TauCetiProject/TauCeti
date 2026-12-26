@@ -36,6 +36,8 @@ norm `∑_{γ ∈ L / K} γ` of the representation `F_∞`.
 
 * `TauCeti.LevelSystem.Trace.pull_injective`: `F(L) → F(K)` is injective when `[L : K]` is
   invertible in `A`.
+* `TauCeti.LevelSystem.Trace.average_apply_eq_smul_relNorm`: if `L` normalizes `K`, then
+  `average` is `[L : K]⁻¹ ∑_{γ ∈ L / K} γ`.
 * `TauCeti.LevelSystem.Trace.isProj_average`: when `[L : K]` is invertible, `average` is a
   projection onto the image of `F(L)`.
 * `TauCeti.LevelSystem.Trace.mem_range_pull_iff`: if moreover `L` normalizes `K`, the image of
@@ -70,20 +72,18 @@ section Ring
 
 variable {A : Type u} [Ring A] {G : Type v} [Group G] [TopologicalSpace G]
 
-/-- The map `F(K) → F_∞` commutes with relative norms: for `L` normalizing `K`, it is equivariant
-for the actions of `L` on `F(K)` and on `F_∞`. -/
+/-- The map `F(K) → F_∞` commutes with relative norms: for a subgroup `L` normalizing `K`, it is
+equivariant for the actions of `L` on `F(K)` and on `F_∞`. -/
 theorem toColimit_relNorm [SeparatelyContinuousMul G] (F : LevelSystem.{w} A G)
-    {K L : CompactOpenSubgroup G}
-    (hn : L.toSubgroup ≤ Subgroup.normalizer (K.toSubgroup : Set G)) (H : Subgroup L.toSubgroup)
-    [Fintype (L.toSubgroup ⧸ H)] (x : F.level K) :
+    {K : CompactOpenSubgroup G} {L : Subgroup G}
+    (hn : L ≤ Subgroup.normalizer (K.toSubgroup : Set G)) (H : Subgroup L) [Fintype (L ⧸ H)]
+    (x : F.level K) :
     F.toColimit K
         (Representation.relNorm ((F.normalizerRep K).comp (Subgroup.inclusion hn)) H x) =
-      Representation.relNorm (F.colimitRep.comp L.toSubgroup.subtype) H (F.toColimit K x) := by
+      Representation.relNorm (F.colimitRep.comp L.subtype) H (F.toColimit K x) := by
   let f := (F.toColimit K).intertwiningMap_of_isIntertwiningMap
-    ((F.normalizerRep K).comp (Subgroup.inclusion hn)) (F.colimitRep.comp L.toSubgroup.subtype)
-    fun l y ↦ by
-      rw [MonoidHom.comp_apply, normalizerRep_apply]
-      exact (F.colimitRep_toColimit (l : G) _ y).symm
+    ((F.normalizerRep K).comp (Subgroup.inclusion hn)) (F.colimitRep.comp L.subtype)
+    fun l y ↦ F.toColimit_normalizerRep (Subgroup.inclusion hn l) y
   -- By definition, the linear map underlying `f` is `F.toColimit K`.
   exact f.map_relNorm H x
 
@@ -232,6 +232,16 @@ theorem average_apply (h : K ≤ L) (x : F.level K) :
       F.pull h (Ring.inverse (K.toSubgroup.relIndex L.toSubgroup : A) • T.tr h x) := by
   simp [average]
 
+/-- When `L` normalizes `K`, the averaging operator is the average `[L : K]⁻¹ ∑_{γ ∈ L / K} γ x` of
+the translates of `x`. -/
+theorem average_apply_eq_smul_relNorm (h : K ≤ L)
+    (hn : L.toSubgroup ≤ Subgroup.normalizer (K.toSubgroup : Set G))
+    [Fintype (L.toSubgroup ⧸ K.toSubgroup.subgroupOf L.toSubgroup)] (x : F.level K) :
+    T.average h x = Ring.inverse (K.toSubgroup.relIndex L.toSubgroup : A) •
+      Representation.relNorm ((F.normalizerRep K).comp (Subgroup.inclusion hn))
+        (K.toSubgroup.subgroupOf L.toSubgroup) x := by
+  rw [average_apply, map_smul, T.pull_tr h hn]
+
 /-- When `[L : K]` is invertible, the averaging operator is a projection of `F(K)` onto the image of
 `F(L)`; in particular it is idempotent. -/
 theorem isProj_average (h : K ≤ L) (hu : IsUnit (K.toSubgroup.relIndex L.toSubgroup : A)) :
@@ -265,7 +275,7 @@ theorem range_toColimit (hK : HasUnitProOrder A K.toSubgroup) :
     -- There `K` already fixes it, because `F(N)` embeds in `F_∞`. So it comes from `F(K)`.
     obtain ⟨y, hy⟩ := (T.mem_range_pull_iff hNK hu hn
       (x := F.pull hN' x)).2 fun k ↦ T.toColimit_injective hN <| by
-        rw [normalizerRep_apply, ← F.colimitRep_toColimit, F.toColimit_pull]
+        rw [F.toColimit_normalizerRep, F.toColimit_pull]
         exact hz k
     exact ⟨y, by rw [← F.toColimit_pull hNK, hy, F.toColimit_pull]⟩
 

@@ -177,38 +177,26 @@ section Adjunction
 
 variable [SeparatelyContinuousMul G]
 
-/-- The linear map underlying `colimitOfRepHom`. -/
-private def colimitOfRepMap (V : Rep.{max v w} A G) : (ofRep V).Colimit →ₗ[A] V :=
-  (ofRep V).colimitDesc
-    (fun K ↦ (invariants (V.ρ.comp K.toSubgroup.subtype)).subtype ∘ₗ (ofRepEquiv V K).toLinearMap)
-    fun _ _ _ x ↦ (coe_ofRepEquiv_res V 1 _ x).trans (by simp)
-
-omit [SeparatelyContinuousMul G] in
-private theorem colimitOfRepMap_toColimit (V : Rep.{max v w} A G) {K : CompactOpenSubgroup G}
-    (x : (ofRep V).level K) :
-    colimitOfRepMap.{w} V ((ofRep V).toColimit K x) = ofRepEquiv V K x :=
-  colimitDesc_toColimit _ _ _ x
-
 /-- The canonical map `colim_K V^K → V`. -/
-def colimitOfRepHom (V : Rep.{max v w} A G) : (ofRep V).colimitRep.IntertwiningMap V.ρ where
-  toLinearMap := colimitOfRepMap.{w} V
-  isIntertwining' g := colimit_hom_ext fun K ↦ by
-    have hK : ∀ k ∈ ContinuousAut.conj g • K, g⁻¹ * k * g ∈ K := fun _ hk ↦
-      ContinuousAut.mem_conj_smul_compactOpenSubgroup_iff.1 hk
-    ext x
-    simp [colimitRep_toColimit _ g hK, colimitOfRepMap_toColimit]
+def colimitOfRepHom (V : Rep.{max v w} A G) : (ofRep V).colimitRep.IntertwiningMap V.ρ :=
+  (ofRep V).colimitRepDesc
+    (fun K ↦ (invariants (V.ρ.comp K.toSubgroup.subtype)).subtype ∘ₗ (ofRepEquiv V K).toLinearMap)
+    fun K L g h x ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply,
+        Submodule.subtype_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+        coe_ofRepEquiv_res]
 
 @[simp]
 theorem colimitOfRepHom_toColimit (V : Rep.{max v w} A G) {K : CompactOpenSubgroup G}
     (x : (ofRep V).level K) :
-    colimitOfRepHom.{w} V ((ofRep V).toColimit K x) = ofRepEquiv V K x :=
-  colimitOfRepMap_toColimit V x
+    colimitOfRepHom.{w} V ((ofRep V).toColimit K x) = ofRepEquiv V K x := by
+  simp [colimitOfRepHom]
 
 /-- The canonical map `colim_K V^K → V` is injective. -/
 theorem colimitOfRepHom_injective (V : Rep.{max v w} A G) :
-    Function.Injective (colimitOfRepHom.{w} V) :=
-  -- By definition this is the map out of the colimit given by the inclusions `V^K → V`.
-  colimitDesc_injective fun K ↦ Subtype.val_injective.comp (ofRepEquiv V K).injective
+    Function.Injective (colimitOfRepHom.{w} V) := by
+  rw [← IntertwiningMap.coe_toLinearMap, colimitOfRepHom, colimitRepDesc_toLinearMap]
+  exact colimitDesc_injective fun K ↦ Subtype.val_injective.comp (ofRepEquiv V K).injective
 
 /-- For a locally profinite group, the canonical map `colim_K V^K → V` is bijective when `V` is
 smooth. -/
