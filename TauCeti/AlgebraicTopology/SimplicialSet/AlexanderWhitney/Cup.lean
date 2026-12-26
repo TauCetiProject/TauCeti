@@ -16,8 +16,9 @@ Let `C` be a `k`-linear preadditive monoidal category with coproducts and let `K
 set. The cup product of cochains of `K` is the cup product `TauCeti.ChainComplex.cupCochain` along
 the Alexander–Whitney diagonal `K.alexanderWhitneyDiagonal u` of a coefficient morphism
 `u : T ⟶ R ⊗ S`, for a pairing `μ : M ⊗ N ⟶ P`. This file evaluates it on a simplex and proves that
-associativity under coassociativity of the coefficient maps and associativity of the pairings.
-The unit laws require compatible coefficient maps and pairings. The singular case is
+it is associative when the coefficient maps are coassociative and the pairings are associative
+(up to the associators), and unital when the coefficient maps and pairings satisfy the unit
+equations. The singular case is
 `K = Sing X` (`TauCeti.AlgebraicTopology.Cohomology.Cup.Basic`).
 
 ## Main results

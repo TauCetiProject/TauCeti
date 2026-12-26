@@ -274,10 +274,8 @@ lemma singularCup_eq_homologyMap_singularCup (X : TopCat.{w}) (k : Type*) [CommR
       homologyMap ((TauCeti.ChainComplex.linearYonedaFunctor k P).map
         (((SSet.chainComplexFunctor C).map u).app (toSSet.obj X)).op) n
         (X.singularCup k (𝟙 (R ⊗ S)) μ p q n h a b) := by
-  have hD : X.alexanderWhitneyDiagonal u =
-      ((SSet.chainComplexFunctor C).map u).app _ ≫ X.alexanderWhitneyDiagonal (𝟙 (R ⊗ S)) := by
-    simp [TauCeti.alexanderWhitneyDiagonal_eq_comp_alexanderWhitney]
-  rw [singularCup, singularCup, hD]
+  rw [singularCup, singularCup, ← Category.comp_id u, alexanderWhitneyDiagonal_precomp,
+    Category.comp_id]
   exact TauCeti.ChainComplex.cup_precomp _ _ _ p q n h a b
 
 /-- The cup product along the coefficient morphism `f ≫ u` is the cup product along `u` followed
@@ -287,12 +285,7 @@ lemma singularCup_precomp (X : TopCat.{w}) (k : Type*) [CommRing k] [Linear k C]
     (h : p + q = n) (a : X.singularCohomology R k M p) (b : X.singularCohomology S k N q) :
     X.singularCup k (f ≫ u) μ p q n h a b =
       X.singularCohomologyChainCoefficientMap k P f n (X.singularCup k u μ p q n h a b) := by
-  have hD : X.alexanderWhitneyDiagonal (f ≫ u) =
-      ((SSet.chainComplexFunctor C).map f).app (toSSet.obj X) ≫ X.alexanderWhitneyDiagonal u := by
-    simp only [TauCeti.alexanderWhitneyDiagonal_eq_comp_alexanderWhitney,
-        Functor.map_comp, NatTrans.comp_app,
-      Category.assoc]
-  rw [singularCup, singularCup, hD]
+  rw [singularCup, singularCup, alexanderWhitneyDiagonal_precomp]
   exact TauCeti.ChainComplex.cup_precomp _ _ _ _ _ _ _ _ _
 
 /-- The cup product along `u ≫ (f ⊗ g)` is the cup product along `u` of the classes pulled back

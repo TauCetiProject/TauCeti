@@ -215,6 +215,14 @@ lemma alexanderWhitneyDiagonal_naturality {X Y : TopCat.{w}} (f : X ⟶ Y)
         (SSet.chainComplexMap (toSSet.map f) R ⊗ₘ SSet.chainComplexMap (toSSet.map f) S) :=
   SSet.alexanderWhitneyDiagonal_naturality (toSSet.map f) u
 
+/-- Precomposing the coefficient morphism by `f` changes the source coefficients along `f`
+before applying the Alexander–Whitney diagonal. -/
+@[reassoc]
+lemma alexanderWhitneyDiagonal_precomp (X : TopCat.{w}) {T' : C} (f : T' ⟶ T) (u : T ⟶ R ⊗ S) :
+    X.alexanderWhitneyDiagonal (f ≫ u) =
+      ((SSet.chainComplexFunctor C).map f).app (toSSet.obj X) ≫ X.alexanderWhitneyDiagonal u :=
+  (toSSet.obj X).alexanderWhitneyDiagonal_precomp f u
+
 /-- The Alexander–Whitney diagonal is natural in the coefficients of its two factors: the diagonal
 along `u ≫ (f ⊗ g)` is the diagonal along `u` followed by the changes of coefficients along `f`
 and `g`. -/

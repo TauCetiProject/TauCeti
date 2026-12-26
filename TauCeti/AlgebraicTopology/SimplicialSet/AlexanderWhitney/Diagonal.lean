@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Cochain
-public import TauCeti.AlgebraicTopology.SimplicialSet.AlexanderWhitney
+public import TauCeti.AlgebraicTopology.SimplicialSet.AlexanderWhitney.Basic
 
 /-!
 # The Alexander–Whitney diagonal of a simplicial set
@@ -128,6 +128,14 @@ lemma alexanderWhitneyDiagonal_naturality {K L : SSet.{w}} (f : K ⟶ L) (u : T 
   rw [((chainComplexFunctor C).map u).naturality_assoc, ← CategoryTheory.Functor.map_comp_assoc,
     hdiag, CategoryTheory.Functor.map_comp_assoc, alexanderWhitney_naturality]
 
+/-- Precomposing the coefficient morphism by `f` changes the source coefficients along `f`
+before applying the Alexander–Whitney diagonal. -/
+@[reassoc]
+lemma alexanderWhitneyDiagonal_precomp (K : SSet.{w}) {T' : C} (f : T' ⟶ T) (u : T ⟶ R ⊗ S) :
+    K.alexanderWhitneyDiagonal (f ≫ u) =
+      ((chainComplexFunctor C).map f).app K ≫ K.alexanderWhitneyDiagonal u := by
+  simp only [alexanderWhitneyDiagonal, Functor.map_comp, NatTrans.comp_app, Category.assoc]
+
 /-- The Alexander–Whitney diagonal is natural in the coefficients of its two factors: the diagonal
 along `u ≫ (f ⊗ g)` is the diagonal along `u` followed by the changes of coefficients along `f`
 and `g`. -/
@@ -149,7 +157,6 @@ theorem alexanderWhitneyDiagonal_coefficient_naturality (K : SSet.{w}) {R' S' T'
     ((chainComplexFunctor C).map c).app K ≫ K.alexanderWhitneyDiagonal u =
       K.alexanderWhitneyDiagonal u' ≫
         (((chainComplexFunctor C).map a).app K ⊗ₘ ((chainComplexFunctor C).map b).app K) := by
-  rw [← alexanderWhitneyDiagonal_comp_tensorHom, ← hu]
-  simp only [alexanderWhitneyDiagonal, Functor.map_comp, NatTrans.comp_app, Category.assoc]
+  rw [← alexanderWhitneyDiagonal_comp_tensorHom, ← hu, alexanderWhitneyDiagonal_precomp]
 
 end SSet
