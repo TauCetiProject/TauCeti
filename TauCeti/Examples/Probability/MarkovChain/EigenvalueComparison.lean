@@ -173,7 +173,7 @@ example :
 /-! ### Positivity of the laws is needed -/
 
 /-- The permutation of `Fin 4` that fixes `0` and moves `1 ↦ 2 ↦ 3 ↦ 1`. -/
-def fixZeroCycle : Equiv.Perm (Fin 4) := Equiv.swap 1 2 * Equiv.swap 2 3
+private def fixZeroCycle : Equiv.Perm (Fin 4) := Equiv.swap 1 2 * Equiv.swap 2 3
 
 /-- The chain on `Fin 4` that fixes `0` and permutes `1, 2, 3` cyclically. -/
 def fixZeroCycleChain : Kernel (Fin 4) (Fin 4) :=

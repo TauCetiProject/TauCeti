@@ -113,28 +113,30 @@ theorem half_lt_one_div_log_three : 1 / 2 < 1 / Real.log 3 := by
 
 /-- The indicator of `false` has entropy `(log 2) / 2` under `(1/4, 3/4)`. -/
 theorem entropy_indicator_false_threeTenths_oneTenth :
-    (twoStateEquilibrium threeTenths oneTenth).entropy (fun x => if x then 0 else 1) =
+    (twoStateEquilibrium threeTenths oneTenth).entropy (({false} : Set Bool).indicator 1) =
       Real.log 2 / 2 := by
-  rw [Measure.entropy_bool_indicator_false, twoStateEquilibrium_threeTenths_oneTenth_real_false,
+  rw [Measure.entropy_indicator_one _ (measurableSet_singleton false),
+    twoStateEquilibrium_threeTenths_oneTenth_real_false,
     show (1 / 4 : ℝ) = (2 ^ 2)⁻¹ by norm_num, Real.log_inv, Real.log_pow]
   ring
 
 /-- The indicator of `false` has entropy `(log 2) / 2` under the uniform law. -/
 theorem entropy_indicator_false_half_half :
-    (twoStateEquilibrium half half).entropy (fun x => if x then 0 else 1) = Real.log 2 / 2 := by
-  rw [Measure.entropy_bool_indicator_false, twoStateEquilibrium_half_half_real, one_div,
-    Real.log_inv]
+    (twoStateEquilibrium half half).entropy (({false} : Set Bool).indicator 1) =
+      Real.log 2 / 2 := by
+  rw [Measure.entropy_indicator_one _ (measurableSet_singleton false),
+    twoStateEquilibrium_half_half_real, one_div, Real.log_inv]
   ring
 
 -- The comparison of entropies for the indicator of `false`: `(log 2) / 2 ≤ (3/2) (log 2) / 2`.
 example :
-    (twoStateEquilibrium threeTenths oneTenth).entropy (fun x => if x then 0 else 1) ≤
-      3 / 2 * (twoStateEquilibrium half half).entropy (fun x => if x then 0 else 1) := by
+    (twoStateEquilibrium threeTenths oneTenth).entropy (({false} : Set Bool).indicator 1) ≤
+      3 / 2 * (twoStateEquilibrium half half).entropy (({false} : Set Bool).indicator 1) := by
   have h := (twoStateEquilibrium threeTenths oneTenth).entropy_le_iSup_measureReal_div_mul_entropy
     (twoStateEquilibrium half half) (TauCeti.absolutelyContinuous_of_forall_singleton_ne_zero
       fun x => (twoStateEquilibrium_half_half_pos x).ne')
-    (g := fun x => if x then 0 else 1)
-    (Filter.Eventually.of_forall fun x => by cases x <;> norm_num)
+    (g := ({false} : Set Bool).indicator 1)
+    (Filter.Eventually.of_forall fun _ => Set.indicator_nonneg (fun _ _ => zero_le_one) _)
   rwa [iSup_measureReal_div_threeTenths_oneTenth_half_half] at h
 
 /-! ### Stationarity is needed -/
@@ -148,8 +150,8 @@ theorem not_invariant_twoStateChain_one_zero_dirac_false :
   have h' := congrArg (fun μ : Measure Bool => μ.real {true}) h
   simp at h'
 
-/-- Under the point mass at `false`, the Dirichlet form of the chain sending both states to `true`
-is `(f(false) - f(true))² / 2`, twice that of the uniform redrawing chain under the uniform law. -/
+/-- The Dirichlet form of the uniform redrawing chain under the uniform law is half that of the
+chain sending both states to `true` under the point mass at `false`. -/
 theorem dirichletForm_half_half_eq_half_mul_one_zero (f : Bool → ℝ) :
     (twoStateChain half half).dirichletForm (twoStateEquilibrium half half) f =
       1 / 2 * (twoStateChain 1 0).dirichletForm (Measure.dirac false) f := by
@@ -193,7 +195,7 @@ instance : IsProbabilityMeasure pairLaw :=
 
 /-- The law `pairLaw` charges `0` and `1` with `1/2` each, and not `2`. -/
 theorem pairLaw_real (i : Fin 3) : pairLaw.real {i} = if i = 2 then 0 else 1 / 2 := by
-  rw [pairLaw, measureReal_def, ← Finset.coe_singleton, uniformOn_apply_finset]
+  rw [pairLaw, measureReal_def, Finset.uniformOn_coe_finset_apply_singleton]
   fin_cases i <;> simp
 
 /-- The chain on `Fin 3` that redraws from `pairLaw` at `0` and at `1` and fixes `2`. -/
@@ -272,19 +274,16 @@ theorem iSup_uniformOn_univ_div_pairLaw :
   · simp [uniformOn_univ_real_singleton, Fintype.card_fin, pairLaw_real]
     norm_num
 
-/-- The indicator of `2` has positive squared entropy `(log 3) / 3` under the uniform law on
-`Fin 3`. -/
-theorem entropy_indicator_two_sq_pos :
-    0 < (uniformOn (Set.univ : Set (Fin 3))).entropy
-      (fun i => (if i = 2 then (1 : ℝ) else 0) ^ 2) := by
-  have hval : (uniformOn (Set.univ : Set (Fin 3))).entropy
+/-- The indicator of `2` has squared entropy `(log 3) / 3` under the uniform law on `Fin 3`. -/
+theorem entropy_indicator_two_sq :
+    (uniformOn (Set.univ : Set (Fin 3))).entropy
       (fun i => (if i = 2 then (1 : ℝ) else 0) ^ 2) = Real.log 3 / 3 := by
-    rw [Measure.entropy_def, integral_fintype Integrable.of_finite,
-      integral_fintype Integrable.of_finite]
-    simp [uniformOn_univ_real_singleton, Fintype.card_fin, Real.log_inv]
-    ring
-  rw [hval]
-  exact div_pos (Real.log_pos (by norm_num)) (by norm_num)
+  have hsq : (fun i : Fin 3 => (if i = 2 then (1 : ℝ) else 0) ^ 2) =
+      ({2} : Set (Fin 3)).indicator 1 :=
+    funext fun i => by by_cases hi : i = 2 <;> simp [hi]
+  rw [hsq, Measure.entropy_indicator_one _ (measurableSet_singleton 2),
+    uniformOn_univ_real_singleton, Fintype.card_fin, Nat.cast_ofNat, Real.log_inv]
+  ring
 
 /-- Under the uniform law on `Fin 3`, `pairRedrawChain` has logarithmic Sobolev constant `0`: the
 indicator of `2` has `E = 0` and positive entropy. -/
@@ -292,15 +291,16 @@ theorem logSobolevConstant_pairRedrawChain_uniformOn_univ :
     pairRedrawChain.logSobolevConstant (uniformOn (Set.univ : Set (Fin 3))) = 0 := by
   refine le_antisymm ?_ (Kernel.logSobolevConstant_nonneg _ _)
   have h := Kernel.logSobolevConstant_le_dirichletForm_div_entropy_sq pairRedrawChain
-    (uniformOn (Set.univ : Set (Fin 3))) entropy_indicator_two_sq_pos.ne'
+    (uniformOn (Set.univ : Set (Fin 3)))
+    (by rw [entropy_indicator_two_sq]; positivity)
   rwa [dirichletForm_pairRedrawChain_indicator_two, zero_div] at h
 
 /-- The embedding of `Bool` onto the two states `0` and `1` of `Fin 3`. -/
-def boolToFin : Bool → Fin 3 := fun b => if b then 1 else 0
+private def boolToFin : Bool → Fin 3 := fun b => if b then 1 else 0
 
 /-- Under `pairLaw` the entropy of a function on `Fin 3` is that of its restriction to `{0, 1}`
 under the uniform law on `Bool`. -/
-theorem entropy_pairLaw (h : Fin 3 → ℝ) :
+private theorem entropy_pairLaw (h : Fin 3 → ℝ) :
     pairLaw.entropy h = (twoStateEquilibrium half half).entropy (h ∘ boolToFin) := by
   rw [Measure.entropy_bool, Measure.entropy_def, integral_fintype Integrable.of_finite,
     integral_fintype Integrable.of_finite]
@@ -310,7 +310,7 @@ theorem entropy_pairLaw (h : Fin 3 → ℝ) :
 
 /-- Under `pairLaw` the Dirichlet form of `pairRedrawChain` at a function on `Fin 3` is that of
 the uniform redrawing chain on `Bool` at its restriction to `{0, 1}`. -/
-theorem dirichletForm_pairLaw_eq_comp_boolToFin (f : Fin 3 → ℝ) :
+private theorem dirichletForm_pairLaw_eq_comp_boolToFin (f : Fin 3 → ℝ) :
     pairRedrawChain.dirichletForm pairLaw f =
       (twoStateChain half half).dirichletForm (twoStateEquilibrium half half) (f ∘ boolToFin) := by
   rw [dirichletForm_pairRedrawChain, Kernel.dirichletForm_bool, pairLaw_real, pairLaw_real,
@@ -343,7 +343,7 @@ theorem logSobolevConstant_pairRedrawChain_pairLaw :
     refine pairRedrawChain.le_logSobolevConstant_of_mul_entropy_sq_le_dirichletForm pairLaw
       ⟨fun i => if i = 0 then 1 else 0, ?_⟩ fun f => ?_
     · have hsq : (fun i : Fin 3 => (if i = 0 then (1 : ℝ) else 0) ^ 2) ∘ boolToFin =
-          fun x => if x then 0 else 1 :=
+          ({false} : Set Bool).indicator 1 :=
         funext fun b => by cases b <;> simp [boolToFin]
       rw [entropy_pairLaw, hsq, entropy_indicator_false_half_half]
       exact div_ne_zero (Real.log_pos one_lt_two).ne' two_ne_zero
