@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Ideal.HilbertSamuel.SupportDim
 public import TauCeti.RingTheory.Ideal.Reduction
-import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.SMulTop
 import TauCeti.Topology.Algebra.Order.Polynomial
 
@@ -68,25 +67,15 @@ private theorem eventually_eval_hilbertSamuelPoly_le (h : J.IsReductionOf I) (hI
       (I.hilbertSamuelPoly M).eval ((n + c : ℕ) : ℚ) := by
   obtain ⟨c, hc⟩ := h.exists_pow_add_eq
   have hIJ (k : ℕ) : I ^ (c + k) ≤ J ^ k := hc k ▸ mul_le_left
-  have hlenI (k : ℕ) : Module.length R (M ⧸ (I ^ k • (⊤ : Submodule R M))) ≠ ⊤ :=
-    Module.length_ne_top_iff.mpr (I.isFiniteLength_quotient_pow_smul_top hI hM k)
   have hMJ : IsFiniteLength R (M ⧸ (J • (⊤ : Submodule R M))) :=
     (I.isFiniteLength_quotient_pow_smul_top hI hM (c + 1)).of_surjective
       (Submodule.factor_surjective (Submodule.smul_mono_left ((pow_one J).symm ▸ hIJ 1)))
-  have hlenJ (k : ℕ) : Module.length R (M ⧸ (J ^ k • (⊤ : Submodule R M))) ≠ ⊤ :=
-    Module.length_ne_top_iff.mpr (J.isFiniteLength_quotient_pow_smul_top hJ hMJ k)
-  refine ⟨?_, c, ?_⟩
-  · filter_upwards [I.eventually_eval_hilbertSamuelPoly hI hM,
-      J.eventually_eval_hilbertSamuelPoly hJ hMJ] with n hIn hJn
-    rw [hIn, hJn, Nat.cast_le]
-    exact ENat.toNat_le_toNat (TauCeti.length_quotient_anti
-      (Submodule.smul_mono_left (pow_right_mono h.le _))) (hlenJ _)
-  · filter_upwards [J.eventually_eval_hilbertSamuelPoly hJ hMJ,
-      (tendsto_add_atTop_nat c).eventually (I.eventually_eval_hilbertSamuelPoly hI hM)]
-      with n hJn hIn
-    rw [hJn, hIn, Nat.cast_le, show n + c + 1 = c + (n + 1) by ring]
-    exact ENat.toNat_le_toNat (TauCeti.length_quotient_anti
-      (Submodule.smul_mono_left (hIJ (n + 1)))) (hlenI _)
+  refine ⟨eventually_eval_hilbertSamuelPoly_le_of_pow_smul_le hI hJ hMJ tendsto_id
+    fun n ↦ Submodule.smul_mono_left (pow_right_mono h.le _), c,
+    eventually_eval_hilbertSamuelPoly_le_of_pow_smul_le hJ hI hM (tendsto_add_atTop_nat c)
+    fun n ↦ ?_⟩
+  rw [show n + c + 1 = c + (n + 1) by ring]
+  exact Submodule.smul_mono_left (hIJ (n + 1))
 
 /-- A reduction `J` of `I` has a Hilbert–Samuel polynomial of the same degree as that of `I`,
 when `I` and `J` are finitely generated and `M / IM` has finite length. -/

@@ -35,6 +35,9 @@ most `d`. Finally `M / IM` has finite length, hence is killed by a power `𝔪 ^
 
 ## Main results
 
+* `Ideal.eventually_eval_hilbertSamuelPoly_le_of_pow_smul_le`: if `Q ^ (φ n + 1) M ≤ I ^ (n + 1) M`
+  for every `n`, the Hilbert–Samuel polynomial of `I` at `n` is eventually at most that of `Q` at
+  `φ n`.
 * `Ideal.natDegree_hilbertSamuelPoly_le_of_pow_smul_le`: if `Q ^ c M ≤ I M`, the Hilbert–Samuel
   polynomial of `I` has degree at most that of `Q`.
 * `Ideal.natDegree_hilbertSamuelPoly_le_of_supportDim_le`: over a noetherian local ring, for `M`
@@ -56,6 +59,25 @@ namespace Ideal
 variable {R : Type*} [CommRing R] {I Q : Ideal R}
 variable {M : Type*} [AddCommGroup M] [Module R M]
 
+/-- **Comparison of Hilbert–Samuel polynomials.** Let `I` and `Q` be finitely generated, with
+`M / QM` of finite length. If `Q ^ (φ n + 1) M ≤ I ^ (n + 1) M` for every `n`, where `φ` tends to
+infinity, then the Hilbert–Samuel polynomial of `M` with respect to `I` at `n` is eventually at most
+that with respect to `Q` at `φ n`. -/
+theorem eventually_eval_hilbertSamuelPoly_le_of_pow_smul_le (hI : I.FG) (hQ : Q.FG)
+    (hM : IsFiniteLength R (M ⧸ (Q • (⊤ : Submodule R M)))) {φ : ℕ → ℕ}
+    (hφ : Tendsto φ atTop atTop)
+    (h : ∀ n, Q ^ (φ n + 1) • (⊤ : Submodule R M) ≤ I ^ (n + 1) • ⊤) :
+    ∀ᶠ n : ℕ in atTop, (I.hilbertSamuelPoly M).eval (n : ℚ) ≤
+      (Q.hilbertSamuelPoly M).eval (φ n : ℚ) := by
+  have hMI : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M))) :=
+    (Q.isFiniteLength_quotient_pow_smul_top hQ hM _).of_surjective
+      (Submodule.factor_surjective ((h 0).trans_eq (by rw [zero_add, pow_one])))
+  filter_upwards [I.eventually_eval_hilbertSamuelPoly hI hMI,
+    hφ.eventually (Q.eventually_eval_hilbertSamuelPoly hQ hM)] with n hIn hQn
+  rw [hIn, hQn, Nat.cast_le]
+  exact ENat.toNat_le_toNat (TauCeti.length_quotient_anti (h n))
+    (Module.length_ne_top_iff.mpr (Q.isFiniteLength_quotient_pow_smul_top hQ hM _))
+
 /-- **Comparison of Hilbert–Samuel degrees.** Let `I` and `Q` be finitely generated, with
 `M / QM` of finite length. If `Q ^ c M ≤ I M` for some `c`, then the Hilbert–Samuel polynomial of
 `M` with respect to `I` has degree at most that with respect to `Q`. -/
@@ -63,10 +85,6 @@ theorem natDegree_hilbertSamuelPoly_le_of_pow_smul_le (hI : I.FG) (hQ : Q.FG)
     (hM : IsFiniteLength R (M ⧸ (Q • (⊤ : Submodule R M)))) {c : ℕ}
     (hc : Q ^ c • (⊤ : Submodule R M) ≤ I • ⊤) :
     (I.hilbertSamuelPoly M).natDegree ≤ (Q.hilbertSamuelPoly M).natDegree := by
-  have hlen (k : ℕ) : Module.length R (M ⧸ (Q ^ k • (⊤ : Submodule R M))) ≠ ⊤ :=
-    Module.length_ne_top_iff.mpr (Q.isFiniteLength_quotient_pow_smul_top hQ hM k)
-  have hMI : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M))) :=
-    (Q.isFiniteLength_quotient_pow_smul_top hQ hM c).of_surjective (Submodule.factor_surjective hc)
   -- Raising `Q ^ (c + 1) M ≤ I M` to the power `n + 1` bounds the lengths for `I` at `n` by those
   -- for `Q` at `(c + 1) n + c`.
   have hc' : (Q ^ (c + 1)) • (⊤ : Submodule R M) ≤ I • ⊤ :=
@@ -81,13 +99,11 @@ theorem natDegree_hilbertSamuelPoly_le_of_pow_smul_le (hI : I.FG) (hQ : Q.FG)
       (Q.hilbertSamuelPoly M).natDegree :=
     natDegree_comp_le.trans (mul_le_of_le_one_right' natDegree_linear_le)
   refine natDegree_le_of_eventually_eval_le hf (I.eventually_nonneg_eval_hilbertSamuelPoly) ?_
-  filter_upwards [I.eventually_eval_hilbertSamuelPoly hI hMI,
-    hlin.eventually (Q.eventually_eval_hilbertSamuelPoly hQ hM)] with n hIn hQn
+  filter_upwards [eventually_eval_hilbertSamuelPoly_le_of_pow_smul_le hI hQ hM hlin hpow] with n hn
   have heval : (C ((c : ℚ) + 1) * X + C (c : ℚ)).eval (n : ℚ) = (((c + 1) * n + c : ℕ) : ℚ) := by
     push_cast
     simp
-  rw [hIn, eval_comp, heval, hQn, Nat.cast_le]
-  exact ENat.toNat_le_toNat (TauCeti.length_quotient_anti (hpow n)) (hlen _)
+  rwa [eval_comp, heval]
 
 /-- **The degree of the Hilbert–Samuel polynomial is at most the dimension of the support.** Over
 a noetherian local ring, let `M` be finite and `I` an ideal with `M / IM` of finite length. Then
