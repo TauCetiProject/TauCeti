@@ -5,6 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.NumberTheory.ModularForms.Basic
 public import Mathlib.NumberTheory.ModularForms.NormTrace
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
@@ -82,6 +83,8 @@ AINTLIB `LeanModularForms` project
 * `TauCeti.ModularForm.SL_slash_neg`, `TauCeti.ModularForm.SL_slash_zpow_eq_self_of_slash_eq`:
   for `A ∈ SL(2, ℤ)`, `f ∣[k] (-A) = (-1)^k • f ∣[k] A`, and invariance under `A` passes to
   every integer power of `A`.
+* `TauCeti.ModularForm.SL_slash_zero_aeval`: weight-zero slashing commutes with evaluating a
+  polynomial in a function.
 * `TauCeti.ModularForm.eq_neg_one_zpow_of_slash_neg_one_eq_smul`: if `-1` acts on a nonzero
   function by a scalar in weight `k`, that scalar is `(-1)^k`.
 * `TauCeti.ModularForm.eq_zero_of_slash_neg_one_eq`: in odd weight, a function invariant under the
@@ -251,6 +254,15 @@ theorem slash_eq_zpow_signIndicator_smul {Γ : Subgroup SL(2, ℤ)} (hf : ∀ γ
 theorem SL_slash_zero (f : ℍ → ℂ) (A : SL(2, ℤ)) : f ∣[(0 : ℤ)] A = fun τ ↦ f (A • τ) := by
   funext τ
   rw [_root_.ModularForm.SL_slash_apply, neg_zero, zpow_zero, mul_one]
+
+open Polynomial in
+/-- Slashing in weight `0` commutes with evaluating a polynomial in a function. -/
+theorem SL_slash_zero_aeval {R : Type*} [CommSemiring R] [Algebra R ℂ]
+    (f : ℍ → ℂ) (P : R[X]) (A : SL(2, ℤ)) :
+    (aeval f P) ∣[(0 : ℤ)] A = aeval (f ∣[(0 : ℤ)] A) P := by
+  rw [SL_slash_zero, SL_slash_zero]
+  funext τ
+  simp only [Polynomial.aeval_pi_apply]
 
 /-- **The eigenvalue of `-1`.** If `-1` acts on a nonzero function `f` in weight `k` by a scalar
 `c`, then `c = (-1)^k`: `-1` acts on every function by `(-1)^k`. -/

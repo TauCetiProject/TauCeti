@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.QExpansion
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.WeakForm
 public import TauCeti.RingTheory.LaurentSeries.CoeffSubfield
+import TauCeti.NumberTheory.ModularForms.BoundedAtCusp
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Gamma.Two
 import TauCeti.RingTheory.LaurentSeries.PolynomialPart
 
@@ -203,22 +204,6 @@ private theorem eq_zero_of_tendsto_zero {f : ℍ → ℂ} (hf : IsWeakForm (Gamm
   obtain rfl : f = Function.const ℍ c := hF.symm.trans hc
   rw [tendsto_nhds_unique tendsto_const_nhds h₀, Function.const_zero]
 
-/-- Slashing in weight `0` commutes with evaluating a polynomial. -/
-private theorem aeval_slash_zero {R : Type*} [CommSemiring R] [Algebra R ℂ]
-    (g : ℍ → ℂ) (P : R[X]) (γ : SL(2, ℤ)) :
-    (aeval g P) ∣[(0 : ℤ)] γ = aeval (g ∣[(0 : ℤ)] γ) P := by
-  rw [SL_slash_zero, SL_slash_zero]
-  funext τ
-  simp only [Polynomial.aeval_pi_apply]
-
-/-- A polynomial in a function tending to a finite limit at `i∞` is bounded there. -/
-private theorem isBoundedAtImInfty_aeval {R : Type*} [CommSemiring R] [Algebra R ℂ]
-    {g : ℍ → ℂ} {ℓ : ℂ}
-    (hg : Tendsto g atImInfty (𝓝 ℓ)) (P : R[X]) : IsBoundedAtImInfty (aeval g P) := by
-  refine Tendsto.isBigO_one ℝ (c := aeval ℓ P) (((P.continuous_aeval.tendsto ℓ).comp hg).congr
-    fun τ ↦ ?_)
-  exact (congrFun (Polynomial.aeval_pi_apply g P) τ).symm
-
 variable {R : Type*} [CommRing R] [Algebra R ℂ]
 
 /-- A weak form of weight `0` on `Γ(2)` whose only pole is at `∞`, with expansion coefficients in
@@ -250,8 +235,12 @@ private theorem exists_aeval_eq_of_isBoundedAtImInfty {f : ℍ → ℂ} (hf : Is
   · intro g hg
     obtain ⟨ℓ, -, hℓ⟩ := exists_tendsto_inv_modularLambda_div_sixteen hg
     rw [SlashAction.sub_slash]
-    rw [aeval_slash_zero]
-    exact (hbdd g hg).sub (isBoundedAtImInfty_aeval (by simpa only [SL_slash_zero] using hℓ) P)
+    rw [SL_slash_zero_aeval]
+    have hbounded' : IsBoundedAtImInfty (fun τ : ℍ ↦ (Λ₁₆)⁻¹ (g • τ)) := hℓ.isBigO_one ℝ
+    have hbounded : IsBoundedAtImInfty ((Λ₁₆)⁻¹ ∣[(0 : ℤ)] g) := by
+      rw [SL_slash_zero]
+      exact hbounded'
+    exact (hbdd g hg).sub (hbounded.aeval P)
 
 /-- **Clearing the poles.** For every weak form `f` of weight `0` on `Γ(2)` there is `m` such that
 the only pole of `f (y (y - 16)) ^ m`, with `y = 16 / λ`, is at `∞`: the function `y (y - 16)`
