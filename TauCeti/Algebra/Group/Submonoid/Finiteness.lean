@@ -15,6 +15,7 @@ import Mathlib.Algebra.Order.Monoid.Prod
 import Mathlib.Algebra.Order.Pi
 import Mathlib.Algebra.Order.Sub.Prod
 import Mathlib.Data.Int.Interval
+import Mathlib.Data.Nat.Cast.SetInterval
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.LinearAlgebra.Basis.Order
 
@@ -111,10 +112,8 @@ theorem AddSubmonoid.fg_iInf_comap_nonneg {ι M : Type*} [Finite ι] [AddCommMon
     [AddMonoid.FG M] (f : ι → M →+ ℤ) : (⨅ i, (AddSubmonoid.nonneg ℤ).comap (f i)).FG := by
   refine AddSubmonoid.fg_iInf_comap (fun _ ↦ ?_) f
   convert (AddMonoid.FG.fg_top (M := ℕ)).map (Nat.castAddMonoidHom ℤ)
-  ext n
-  have hn : 0 ≤ n ↔ ∃ k : ℕ, n = k :=
-    ⟨Int.eq_ofNat_of_zero_le, by rintro ⟨k, rfl⟩; exact Int.natCast_nonneg k⟩
-  simpa [eq_comm] using hn
+  rw [← AddMonoidHom.mrange_eq_map]
+  exact SetLike.coe_injective Nat.range_cast_int.symm
 
 namespace Submonoid
 

@@ -18,9 +18,12 @@ generated. The roots need not span: the weights that are orthogonal to all coroo
 finitely many generators account for them too. Applied to `P.flip` and `b.flip`, the results
 describe the dominant coweights.
 
-Finite generation is used to show that a group whose irreducible representations are indexed by the
-dominant weights is of finite type: the irreducible representations of finitely many generating
-weights give a tensor generator of the category of representations.
+Finite generation is used to find tensor generators. Suppose that the finite-dimensional
+representations of an affine group scheme form a semisimple category, that its simple objects are
+indexed by the dominant weights, and that the simple object of weight `μ + ν` occurs in the tensor
+product of the simple objects of weights `μ` and `ν`. Then every simple object occurs in a tensor
+product of simple objects whose weights are in a finite generating set. So the direct sum of the
+simple objects of these weights is a tensor generator, and the group scheme is of finite type.
 
 ## Main definitions
 
