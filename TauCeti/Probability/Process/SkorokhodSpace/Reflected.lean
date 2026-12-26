@@ -36,10 +36,10 @@ process without negative jumps:
   nonnegative, vanishes at time `0`, and is Borel measurable in the path
   (`TauCeti.Cadlag.measurable_reflected`).
 
-The order characterizations `TauCeti.Cadlag.firstPassageBelow_lt_iff`,
-`TauCeti.Cadlag.le_runningInf_iff`, `TauCeti.Cadlag.runningInf_le` and
-`TauCeti.Cadlag.runningInf_lt_iff` describe these functions through the values of the path. They
-are jointly Borel measurable in the path and the time or level
+The order characterizations `TauCeti.Cadlag.le_firstPassageBelow_iff`,
+`TauCeti.Cadlag.firstPassageBelow_lt_iff`, `TauCeti.Cadlag.le_runningInf_iff`,
+`TauCeti.Cadlag.runningInf_le` and `TauCeti.Cadlag.runningInf_lt_iff` describe these functions
+through the values of the path. They are jointly Borel measurable in the path and the time or level
 (`TauCeti.Cadlag.measurable_firstPassageBelow₂`, `TauCeti.Cadlag.measurable_runningInf₂`,
 `TauCeti.Cadlag.measurable_reflected₂`), as well as at each fixed level or time
 (`TauCeti.Cadlag.measurable_firstPassageBelow`, `TauCeti.Cadlag.measurable_runningInf_apply`,
@@ -130,6 +130,13 @@ theorem firstPassageBelow_eq_hittingAfter (a : ℝ) (x : Cadlag ℝ) :
   rw [firstPassageBelow_def, firstPassage_def, coe_negPath x, Function.hittingAfter_comp,
     Set.neg_preimage, Set.neg_Ioi]
 
+/-- A time is at most the first-passage time below `-a` exactly when it is at most every time at
+which the path is strictly below `-a`. -/
+theorem le_firstPassageBelow_iff :
+    τ ≤ firstPassageBelow a x ↔ ∀ t : ℝ≥0, x t < -a → τ ≤ t := by
+  rw [firstPassageBelow_def, le_firstPassage_iff]
+  simp only [negPath_apply, lt_neg]
+
 /-- The first-passage time below `-a` is before `τ` exactly when the path is strictly below `-a`
 at some time before `τ`. -/
 theorem firstPassageBelow_lt_iff :
@@ -162,6 +169,18 @@ theorem firstPassageBelow_eq_iInf (a : ℝ) (x : Cadlag ℝ) :
     firstPassageBelow a x = ⨅ (t : ℝ≥0) (_ : x t < -a), (t : ℝ≥0∞) := by
   rw [firstPassageBelow_def, firstPassage_eq_iInf]
   simp only [negPath_apply, lt_neg]
+
+/-- A path that is strictly below `-a` exactly at the times after `t` has first-passage time `t`
+below `-a`. -/
+theorem firstPassageBelow_eq_coe_of_forall_apply_lt_iff (h : ∀ s, x s < -a ↔ t < s) :
+    firstPassageBelow a x = t := by
+  rw [firstPassageBelow_def]
+  exact firstPassage_eq_coe_of_forall_lt_apply_iff fun s ↦ by rw [negPath_apply, lt_neg, h]
+
+/-- A path that starts strictly below `-a` passes below `-a` at time `0`. -/
+theorem firstPassageBelow_eq_zero_of_apply_zero_lt (h : x 0 < -a) : firstPassageBelow a x = 0 := by
+  rw [firstPassageBelow_def]
+  exact firstPassage_eq_zero_of_lt_apply_zero (by rwa [negPath_apply, lt_neg])
 
 /-- At a finite first-passage time below `-a` the path is at most `-a`, by right continuity. It
 need not be strictly below `-a` there: `t ↦ -t` passes below `-1` at time `1`, where it equals

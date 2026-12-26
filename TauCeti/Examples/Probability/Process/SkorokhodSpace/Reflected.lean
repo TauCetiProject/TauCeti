@@ -56,13 +56,11 @@ theorem reflected_descendingPath : reflected descendingPath = const 0 :=
 real `a`. -/
 theorem firstPassageBelow_descendingPath (a : ℝ) :
     firstPassageBelow a descendingPath = ENNReal.ofReal (max a 0) := by
-  rw [firstPassageBelow_def]
   rcases lt_or_ge a 0 with ha | ha
   · rw [max_eq_right ha.le, ENNReal.ofReal_zero]
-    exact firstPassage_eq_zero_of_lt_apply_zero (by simp [descendingPath_apply, negPath_apply, ha])
+    exact firstPassageBelow_eq_zero_of_apply_zero_lt (by simpa using ha)
   · rw [max_eq_left ha, ← ENNReal.ofNNReal_toNNReal]
-    refine firstPassage_eq_coe_of_forall_lt_apply_iff (a := a)
-      (x := negPath descendingPath) (t := Real.toNNReal a) fun s ↦ ?_
-    simp [negPath_apply, descendingPath_apply, Real.toNNReal_lt_iff_lt_coe ha]
+    refine firstPassageBelow_eq_coe_of_forall_apply_lt_iff fun s ↦ ?_
+    rw [descendingPath_apply, neg_lt_neg_iff, Real.toNNReal_lt_iff_lt_coe ha]
 
 end TauCeti.Examples.CadlagReflected
