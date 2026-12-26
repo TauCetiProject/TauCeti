@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Normed.Lp.ProdLp.Lipschitz
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 
@@ -60,6 +61,9 @@ reduces to the normal-graph factor `sqrt (1 + ‖Dφ‖²)` when `F = ℝ`.
   namespaces `LipschitzWith` and `LipschitzOnWith`: weighted surface integration on the graph of a
   Lipschitz function, on the whole space or on an open set. The surface factor
   `sqrt (1 + ‖Dφ‖²)` is defined almost everywhere, by Rademacher's theorem.
+* `integral_normalGraphEmbedding_image_eq_integral_sqrt_one_add_norm_fderiv_sq_smul`, in the
+  namespaces `LipschitzWith` and `LipschitzOnWith`: Bochner surface integration on the graph of a
+  Lipschitz function, on the whole space or on an open set.
 * `restrict_euclideanHausdorffMeasure_normalGraphEmbedding_image_eq_map_withDensity`, in the
   namespace `LipschitzOnWith`: the **Lipschitz-graph surface measure**. For `φ` Lipschitz on an
   open `U`, surface measure on the graph of `φ` over a measurable `s ⊆ U` is the pushforward of
@@ -320,6 +324,13 @@ theorem euclideanHausdorffMeasure_normalGraphEmbedding_id_image_Ioo :
   norm_num at h
   exact h
 
+/-- The normal-graph surface factor of a real-valued map is measurable. -/
+theorem measurable_sqrt_one_add_norm_fderiv_sq
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] (u : E → ℝ) :
+    Measurable fun x ↦ √(1 + ‖fderiv ℝ u x‖ ^ 2) :=
+  (measurable_const.add ((measurable_fderiv ℝ u).norm.pow_const 2)).sqrt
+
 end TauCeti
 
 /-! ### Lipschitz graphs -/
@@ -327,6 +338,25 @@ end TauCeti
 namespace LipschitzWith
 
 open TauCeti
+
+/-- On a finite measure space, the normal-graph surface factor times a measurable,
+almost everywhere bounded weight is integrable. -/
+theorem integrable_sqrt_one_add_norm_fderiv_sq_smul
+    {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+    [OpensMeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {u : E → ℝ} {K : ℝ≥0}
+    (hu : LipschitzWith K u) {μ : Measure E} [IsFiniteMeasure μ] {w : E → F}
+    (hw : AEStronglyMeasurable w μ) {B : ℝ} (hB : ∀ᵐ x ∂μ, ‖w x‖ ≤ B) :
+    Integrable (fun x ↦ √(1 + ‖fderiv ℝ u x‖ ^ 2) • w x) μ := by
+  refine Integrable.of_bound
+    ((measurable_sqrt_one_add_norm_fderiv_sq u).aestronglyMeasurable.smul hw)
+    ((1 + (K : ℝ) ^ 2 / 2) * B) ?_
+  filter_upwards [hB] with x hx
+  have hd : ‖fderiv ℝ u x‖ ^ 2 ≤ (K : ℝ) ^ 2 :=
+    pow_le_pow_left₀ (norm_nonneg _) (norm_fderiv_le_of_lipschitz ℝ hu) 2
+  have hj : √(1 + ‖fderiv ℝ u x‖ ^ 2) ≤ 1 + (K : ℝ) ^ 2 / 2 := by
+    linarith [Real.sqrt_one_add_sq_sub_one_le_sq_div_two (‖fderiv ℝ u x‖)]
+  rw [norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+  exact mul_le_mul hj hx (norm_nonneg _) (by positivity)
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {K : ℝ≥0} {φ : E → ℝ} {s : Set E}
@@ -374,6 +404,30 @@ theorem restrict_euclideanHausdorffMeasure_normalGraphEmbedding_image_eq_map_wit
     ← lintegral_indicator (hm ht)]
   refine lintegral_congr fun x => ?_
   by_cases hx : TauCeti.normalGraphEmbedding φ x ∈ t <;> simp [indicator, hx]
+
+/-- **Bochner surface integration on a Lipschitz normal graph.** For a Lipschitz `φ : E → ℝ` and
+any `s ⊆ E`, the integral of `g` over the graph of `φ` above `s`, against the normalized Euclidean
+Hausdorff measure, is the integral over `s` of `g` along the graph parametrization
+`x ↦ (φ x, x)` against `sqrt (1 + ‖Dφ‖²) dx`. Neither `s` nor `g` need be measurable. -/
+theorem integral_normalGraphEmbedding_image_eq_integral_sqrt_one_add_norm_fderiv_sq_smul
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (hφ : LipschitzWith K φ) (s : Set E)
+    (g : WithLp 2 (ℝ × E) → F) :
+    ∫ y in TauCeti.normalGraphEmbedding φ '' s, g y ∂μHE[finrank ℝ E] =
+      ∫ x in s, √(1 + ‖fderiv ℝ φ x‖ ^ 2) • g (TauCeti.normalGraphEmbedding φ x) := by
+  have hm : MeasurableEmbedding (TauCeti.normalGraphEmbedding φ) :=
+    hφ.normalGraphEmbedding.continuous.measurableEmbedding (injective_normalGraphEmbedding φ)
+  have hd := (measurable_sqrt_one_add_norm_fderiv_sq φ).ennreal_ofReal
+  -- Restricting the formula for the graph over `univ` avoids assuming that `s` is measurable.
+  have hμ : (μHE[finrank ℝ E]).restrict (TauCeti.normalGraphEmbedding φ '' s) =
+      ((volume.restrict s).withDensity fun x ↦ ENNReal.ofReal √(1 + ‖fderiv ℝ φ x‖ ^ 2)).map
+        (TauCeti.normalGraphEmbedding φ) := by
+    rw [← Measure.restrict_restrict_of_subset (image_mono (subset_univ s)),
+      hφ.restrict_euclideanHausdorffMeasure_normalGraphEmbedding_image_eq_map_withDensity .univ,
+      hm.restrict_map, preimage_image_eq _ hm.injective, Measure.restrict_univ,
+      restrict_withDensity']
+  rw [hμ, hm.integral_map,
+    integral_withDensity_eq_integral_toReal_smul hd (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+  simp only [ENNReal.toReal_ofReal (Real.sqrt_nonneg _)]
 
 end LipschitzWith
 
@@ -433,6 +487,24 @@ theorem restrict_euclideanHausdorffMeasure_normalGraphEmbedding_image_eq_map_wit
     hψ.restrict_euclideanHausdorffMeasure_normalGraphEmbedding_image_eq_map_withDensity hs, hdens]
   refine Measure.map_congr ((withDensity_absolutelyContinuous _ _).ae_le ?_)
   exact (ae_restrict_iff' hs).2 (Filter.Eventually.of_forall fun x hx => (heq (hsU hx)).symm)
+
+/-- **Bochner surface integration on a Lipschitz normal graph over an open set.** For `φ` Lipschitz
+on an open set `U` and any `s ⊆ U`, the integral of `g` over the graph of `φ` above `s`, against the
+normalized Euclidean Hausdorff measure, is the integral over `s` of `g` along the graph
+parametrization `x ↦ (φ x, x)` against `sqrt (1 + ‖Dφ‖²) dx`. Neither `s` nor `g` need be
+measurable. -/
+theorem integral_normalGraphEmbedding_image_eq_integral_sqrt_one_add_norm_fderiv_sq_smul
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (hφ : LipschitzOnWith K φ U)
+    (hU : IsOpen U) (hsU : s ⊆ U) (g : WithLp 2 (ℝ × E) → F) :
+    ∫ y in TauCeti.normalGraphEmbedding φ '' s, g y ∂μHE[finrank ℝ E] =
+      ∫ x in s, √(1 + ‖fderiv ℝ φ x‖ ^ 2) • g (TauCeti.normalGraphEmbedding φ x) := by
+  obtain ⟨ψ, hψ, heq, hfd⟩ := hφ.exists_lipschitzWith_eqOn_normalGraphEmbedding_and_fderiv_eq hU
+  rw [image_congr (heq.mono hsU),
+    hψ.integral_normalGraphEmbedding_image_eq_integral_sqrt_one_add_norm_fderiv_sq_smul s g]
+  -- The integrands agree on `U`, which is measurable although `s` need not be.
+  refine integral_congr_ae (ae_restrict_of_ae_restrict_of_subset hsU ?_)
+  exact (ae_restrict_iff' hU.measurableSet).2 (Filter.Eventually.of_forall fun x hx => by
+    simp only [hfd x hx, heq hx])
 
 end LipschitzOnWith
 
