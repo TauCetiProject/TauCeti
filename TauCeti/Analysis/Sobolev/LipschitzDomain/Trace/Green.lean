@@ -5,17 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Simplex
 public import TauCeti.Analysis.Sobolev.Wkp.Laplacian
 public import TauCeti.Geometry.Euclidean.Altitude
+import TauCeti.Analysis.BoundedVariation.LipschitzDomain.OuterNormal
+import TauCeti.Analysis.BoundedVariation.LipschitzDomain.Perimeter
 import TauCeti.Analysis.BoundedVariation.Simplex
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
-import TauCeti.Analysis.Sobolev.Wkp.StarConvex
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import TauCeti.NumericalAnalysis.FiniteElement.Cell
 
 /-!
@@ -27,10 +31,11 @@ is the Sobolev trace of the weak derivative in its outward normal direction. In 
 the formula applies to a Poisson solution of class `H²` tested against a different polynomial
 on each cell, as required for consistency of the symmetric interior penalty method.
 
-We first integrate by parts in a fixed direction for two first-order Sobolev functions.
-The simplex divergence theorem gives the identity for smooth restrictions, and density on
-convex domains extends it by continuity of the Hölder pairings. Summing over an orthonormal
-basis gives Green's identity.
+We first integrate by parts in a fixed direction on a bounded Lipschitz domain.
+The divergence theorem gives the identity for smooth restrictions, and density extends it
+to two first-order Sobolev functions by continuity of the Hölder pairings. On a simplex,
+the outer normal is constant almost everywhere on each facet. Splitting the boundary integral
+and summing over an orthonormal basis gives Green's identity.
 
 ## References
 
@@ -43,6 +48,113 @@ public section
 open MeasureTheory Module TauCeti TopologicalSpace InnerProductSpace Laplacian
 open scoped Distributions ENNReal Gradient RealInnerProductSpace
 
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Nontrivial E]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {Ω : Opens E} (hΩ : (Ω : Set E).IsLipschitzDomain F) (hb : Bornology.IsBounded (Ω : Set E))
+  {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+  (hp : p ≠ ⊤) (hq : q ≠ ⊤)
+
+private theorem integrationByParts_ofTestFunction (hn : 2 ≤ finrank ℝ E) [p.HolderConjugate q]
+    (e : E) (φ ψ : 𝓓((⊤ : Opens E), ℝ)) :
+    let u := W1p.restrictL (le_top : Ω ≤ ⊤) (W1p.ofTestFunctionₗ volume ⊤ p φ)
+    let v := W1p.restrictL (le_top : Ω ≤ ⊤) (W1p.ofTestFunctionₗ volume ⊤ q ψ)
+    (∫ x in Ω, W1p.value u x * ⟪W1p.gradient v x, e⟫) +
+        (∫ x in Ω, W1p.value v x * ⟪W1p.gradient u x, e⟫) =
+      ∫ x in frontier (Ω : Set E), ⟪e, outerNormal volume ⊤ Ω x⟫ *
+        (W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb u x *
+          W1p.frontierTraceOfIsLipschitzDomain hq hΩ hb v x) ∂μHE[finrank ℝ E - 1] := by
+  intro u v
+  have hφ := W1p.value_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := p)
+    (le_top : Ω ≤ ⊤) φ
+  have hψ := W1p.value_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := q)
+    (le_top : Ω ≤ ⊤) ψ
+  -- Apply the divergence theorem to the product times the constant direction.
+  have hdiv := hΩ.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal_of_isBounded hn hb
+    (φ := fun x ↦ (φ x * ψ x) • e)
+    (fun _ _ ↦ (((φ.contDiff.mul ψ.contDiff).smul contDiff_const).of_le (by simp)).contDiffAt)
+  have : q.HolderConjugate p := ENNReal.HolderConjugate.symm
+  rw [← integral_add ((Lp.memLp _).integrable_mul ((Lp.memLp _).inner_const e))
+    ((Lp.memLp _).integrable_mul ((Lp.memLp _).inner_const e))]
+  refine Eq.trans ?_ (hdiv.trans ?_)
+  · refine integral_congr_ae ?_
+    filter_upwards [hφ, hψ, W1p.gradient_restrictL_ofTestFunctionₗ_ae
+      (mu := volume) (p := p) (le_top : Ω ≤ ⊤) φ,
+      W1p.gradient_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := q)
+        (le_top : Ω ≤ ⊤) ψ] with x h₁ h₂ h₃ h₄
+    have hdφ := φ.contDiff.differentiable (by simp) x
+    have hdψ := ψ.contDiff.differentiable (by simp) x
+    rw [h₁, h₂, h₃, h₄, inner_gradient_left, inner_gradient_left]
+    rw [trace_fderiv_smul_const (hdφ.fun_mul hdψ), fderiv_fun_mul hdφ hdψ]
+    simp only [add_apply, smul_apply, smul_eq_mul]
+  · refine integral_congr_ae ?_
+    filter_upwards [W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn hp hΩ hb
+      φ.continuous.continuousOn hφ,
+      W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn hq hΩ hb
+        ψ.continuous.continuousOn hψ] with x hx hy
+    rw [hx, hy, real_inner_smul_left, mul_comm]
+
+/-- **Directional integration by parts on a bounded Lipschitz domain** in dimension at least
+two. The boundary term pairs the traces of two first-order Sobolev functions with finite
+conjugate exponents, weighted by the component of the outer normal in direction `e`. -/
+theorem W1p.setIntegral_value_mul_inner_gradient_add_swap_eq_setIntegral_frontierTrace
+    (hn : 2 ≤ finrank ℝ E) [p.HolderConjugate q] (e : E)
+    (u : W1p volume Ω p) (v : W1p volume Ω q) :
+    (∫ x in Ω, W1p.value u x * ⟪W1p.gradient v x, e⟫) +
+        (∫ x in Ω, W1p.value v x * ⟪W1p.gradient u x, e⟫) =
+      ∫ x in frontier (Ω : Set E), ⟪e, outerNormal volume ⊤ Ω x⟫ *
+        (W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb u x *
+          W1p.frontierTraceOfIsLipschitzDomain hq hΩ hb v x) ∂μHE[finrank ℝ E - 1] := by
+  -- Bundle the integrand (a, w) ↦ a * ⟪w, e⟫ for the continuous Hölder pairing.
+  let B := (ContinuousLinearMap.id ℝ ℝ).smulRight
+    ((innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).flip e)
+  have hB (a : ℝ) (w : E) : B a w = a * ⟪w, e⟫ := by
+    simp only [B, ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply,
+      smul_apply, ContinuousLinearMap.flip_apply, smul_eq_mul, innerSL_apply_apply]
+  let L := fun z : W1p volume Ω p × W1p volume Ω q ↦
+    B.lpPairing _ p q (W1p.value z.1) (W1p.gradient z.2) +
+    B.flip.lpPairing _ p q (W1p.gradient z.1) (W1p.value z.2)
+  -- The outer normal has unit norm almost everywhere for surface measure.
+  let σ := (μHE[finrank ℝ E - 1] : Measure E).restrict (frontier (Ω : Set E))
+  have hν : MemLp (outerNormal volume ⊤ (Ω : Set E)) ∞ σ := by
+    refine memLp_top_of_bound measurable_outerNormal.aestronglyMeasurable 1 ?_
+    refine (ae_restrict_iff' isClosed_frontier.measurableSet).2 ?_
+    filter_upwards [(hΩ.frontier_inter_ae_eq_reducedBoundary (μ := volume) ⊤).mem_iff]
+      with x hx hxf using (norm_outerNormal (hx.mp ⟨hxf, Set.mem_univ x⟩)).le
+  let a := (hν.const_inner (𝕜 := ℝ) e).toLp _
+  let R := fun z : W1p volume Ω p × W1p volume Ω q ↦
+    (ContinuousLinearMap.mul ℝ ℝ).lpPairing σ p q
+      (Lp.multiplicationOperator a (W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb z.1))
+      (W1p.frontierTraceOfIsLipschitzDomain hq hΩ hb z.2)
+  have hR (z : W1p volume Ω p × W1p volume Ω q) : R z =
+      ∫ x, ⟪e, outerNormal volume ⊤ Ω x⟫ *
+        (W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb z.1 x *
+          W1p.frontierTraceOfIsLipschitzDomain hq hΩ hb z.2 x) ∂σ := by
+    unfold R
+    rw [ContinuousLinearMap.lpPairing_mul_eq_integral]
+    refine integral_congr_ae ?_
+    filter_upwards [Lp.multiplicationOperator_ae a
+      (W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb z.1),
+      (hν.const_inner (𝕜 := ℝ) e).coeFn_toLp] with x hx ha
+    rw [hx, ha, smul_eq_mul, mul_assoc]
+  -- Both functions can be approximated independently by smooth restrictions.
+  have hd := W1p.denseRange_restrictL_ofTestFunctionₗ_top_of_isLipschitzDomain
+    (mu := volume) hp hΩ hb
+  have hd' := W1p.denseRange_restrictL_ofTestFunctionₗ_top_of_isLipschitzDomain
+    (mu := volume) hq hΩ hb
+  have heq : L = R := by
+    refine (hd.prodMap hd').equalizer (by unfold L; fun_prop) (by unfold R; fun_prop) ?_
+    funext ⟨φ, ψ⟩
+    simp only [Function.comp_apply, Prod.map_apply, L, hR,
+      ContinuousLinearMap.lpPairing_eq_integral, ContinuousLinearMap.flip_apply, hB]
+    exact integrationByParts_ofTestFunction hΩ hb hp hq hn e φ ψ
+  simpa only [L, hR, ContinuousLinearMap.lpPairing_eq_integral,
+    ContinuousLinearMap.flip_apply, hB] using congrFun heq (u, v)
+
+end TauCeti
+
 namespace Affine.Simplex
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -50,46 +162,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {n : ℕ} (K : Simplex ℝ E (n + 1)) (hE : finrank ℝ E = n + 1)
   {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
   (hp : p ≠ ⊤) (hq : q ≠ ⊤)
-
-private theorem integrationByParts_ofTestFunction (hn : 2 ≤ n + 1) [p.HolderConjugate q]
-    (e : E) (φ ψ : 𝓓((⊤ : Opens E), ℝ)) :
-    let u := W1p.restrictL (le_top : K.cellOpen ≤ ⊤) (W1p.ofTestFunctionₗ volume ⊤ p φ)
-    let v := W1p.restrictL (le_top : K.cellOpen ≤ ⊤) (W1p.ofTestFunctionₗ volume ⊤ q ψ)
-    (∫ x in K.cellOpen, W1p.value u x * ⟪W1p.gradient v x, e⟫) +
-        (∫ x in K.cellOpen, W1p.value v x * ⟪W1p.gradient u x, e⟫) =
-      ∑ i, ⟪e, K.facetNormal i⟫ * ∫ x in (K.faceOpposite i).closedInterior,
-        K.facetTrace hE hp i u x * K.facetTrace hE hq i v x ∂μHE[n] := by
-  intro u v
-  have hφ := W1p.value_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := p)
-    (le_top : K.cellOpen ≤ ⊤) φ
-  have hψ := W1p.value_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := q)
-    (le_top : K.cellOpen ≤ ⊤) ψ
-  -- Apply the divergence theorem to the product times the constant direction.
-  have hdiv := K.setIntegral_trace_fderiv_eq_sum_setIntegral_inner hE hn
-    (u := fun x ↦ (φ x * ψ x) • e)
-    (fun _ _ ↦ (((φ.contDiff.mul ψ.contDiff).smul contDiff_const).of_le (by simp)).contDiffAt)
-  have : q.HolderConjugate p := ENNReal.HolderConjugate.symm
-  rw [← integral_add ((Lp.memLp _).integrable_mul ((Lp.memLp _).inner_const e))
-    ((Lp.memLp _).integrable_mul ((Lp.memLp _).inner_const e))]
-  refine Eq.trans ?_ (hdiv.trans ?_)
-  · rw [← setIntegral_congr_set K.interior_ae_eq_closedInterior,
-      ← K.coe_cellOpen_eq_interior (K.affineSpan_eq_top hE)]
-    refine integral_congr_ae ?_
-    filter_upwards [hφ, hψ, W1p.gradient_restrictL_ofTestFunctionₗ_ae
-      (mu := volume) (p := p) (le_top : K.cellOpen ≤ ⊤) φ,
-      W1p.gradient_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := q)
-        (le_top : K.cellOpen ≤ ⊤) ψ] with x h₁ h₂ h₃ h₄
-    have hdφ := φ.contDiff.differentiable (by simp) x
-    have hdψ := ψ.contDiff.differentiable (by simp) x
-    rw [h₁, h₂, h₃, h₄, inner_gradient_left, inner_gradient_left]
-    rw [trace_fderiv_smul_const (hdφ.fun_mul hdψ), fderiv_fun_mul hdφ hdψ]
-    simp only [add_apply, smul_apply, smul_eq_mul]
-  · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← integral_const_mul]
-    refine integral_congr_ae ?_
-    filter_upwards [K.facetTrace_ae_eq_of_continuousOn hE hp i φ.continuous.continuousOn hφ,
-      K.facetTrace_ae_eq_of_continuousOn hE hq i ψ.continuous.continuousOn hψ] with x hx hy
-    rw [hx, hy, real_inner_smul_left, mul_comm]
 
 /-- **Directional integration by parts on a simplex** in dimension at least two. For two
 first-order Sobolev functions with finite conjugate exponents, the boundary term pairs their
@@ -101,32 +173,40 @@ theorem setIntegral_value_mul_inner_gradient_add_swap_eq_sum_facetTrace
         (∫ x in K.cellOpen, W1p.value v x * ⟪W1p.gradient u x, e⟫) =
       ∑ i, ⟪e, K.facetNormal i⟫ * ∫ x in (K.faceOpposite i).closedInterior,
         K.facetTrace hE hp i u x * K.facetTrace hE hq i v x ∂μHE[n] := by
-  -- Bundle the integrand (a, w) ↦ a * ⟪w, e⟫ for the continuous Hölder pairing.
-  let B := (ContinuousLinearMap.id ℝ ℝ).smulRight
-    ((innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).flip e)
-  have hB (a : ℝ) (w : E) : B a w = a * ⟪w, e⟫ := by
-    simp only [B, ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply,
-      smul_apply, ContinuousLinearMap.flip_apply, smul_eq_mul, innerSL_apply_apply]
-  let L := fun z : W1p volume K.cellOpen p × W1p volume K.cellOpen q ↦
-    B.lpPairing _ p q (W1p.value z.1) (W1p.gradient z.2) +
-    B.flip.lpPairing _ p q (W1p.gradient z.1) (W1p.value z.2)
-  let R := fun z : W1p volume K.cellOpen p × W1p volume K.cellOpen q ↦
-    ∑ i, ⟪e, K.facetNormal i⟫ * (ContinuousLinearMap.mul ℝ ℝ).lpPairing _ p q
-      (K.facetTrace hE hp i z.1) (K.facetTrace hE hq i z.2)
-  have hd := Wkp.denseRange_restrictL_ofTestFunctionₗ_top_of_convex
-    (mu := volume) hp 1 K.convex_cellOpen
-  have hd' := Wkp.denseRange_restrictL_ofTestFunctionₗ_top_of_convex
-    (mu := volume) hq 1 K.convex_cellOpen
-  rw [Wkp.restrictL_one, Wkp.ofTestFunctionₗ_one] at hd hd'
-  -- Both functions can be approximated independently by smooth restrictions.
-  have heq : L = R := by
-    refine (hd.prodMap hd').equalizer (by unfold L; fun_prop) (by unfold R; fun_prop) ?_
-    funext ⟨φ, ψ⟩
-    simp only [L, R, ContinuousLinearMap.lpPairing_eq_integral,
-      ContinuousLinearMap.flip_apply, hB, ContinuousLinearMap.mul_apply']
-    exact K.integrationByParts_ofTestFunction hE hp hq hn e φ ψ
-  simpa only [L, R, ContinuousLinearMap.lpPairing_eq_integral,
-    ContinuousLinearMap.flip_apply, hB, ContinuousLinearMap.mul_apply'] using congrFun heq (u, v)
+  let := nontrivial_of_finrank_eq_succ hE
+  have hΩ : (K.cellOpen : Set E).IsLipschitzDomain (EuclideanSpace ℝ (Fin n)) := by
+    rw [coe_cellOpen]
+    exact K.isLipschitzDomain_interior_closedInterior hE
+  have hb : Bornology.IsBounded (K.cellOpen : Set E) := by
+    rw [coe_cellOpen]
+    exact K.isBounded_interior_closedInterior
+  rw [W1p.setIntegral_value_mul_inner_gradient_add_swap_eq_setIntegral_frontierTrace
+    hΩ hb hp hq (hE ▸ hn)]
+  let f := fun x ↦ ⟪e, outerNormal volume ⊤ (K.cellOpen : Set E) x⟫ *
+    (W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb u x *
+      W1p.frontierTraceOfIsLipschitzDomain hq hΩ hb v x)
+  -- On a facet both traces restrict from the frontier and the normal is constant.
+  have hface (i : Fin (n + 2)) : f =ᵐ[(μHE[n] : Measure E).restrict
+      (K.faceOpposite i).closedInterior] fun x ↦ ⟪e, K.facetNormal i⟫ *
+        (K.facetTrace hE hp i u x * K.facetTrace hE hq i v x) := by
+    filter_upwards [K.coeFn_facetTrace hE hp i u, K.coeFn_facetTrace hE hq i v,
+      ae_restrict_of_ae (K.ae_outerNormal_interior_closedInterior_eq hE hn i),
+      ae_restrict_mem (K.faceOpposite i).isCompact_closedInterior.measurableSet] with x hu hv hx h
+    simp only [f, coe_cellOpen, hu, hv, hx h]
+  have hint : IntegrableOn f (frontier (interior K.closedInterior)) μHE[n] := by
+    rw [K.frontier_interior_closedInterior (K.affineSpan_eq_top hE), integrableOn_finite_iUnion]
+    exact fun i ↦ (((Lp.memLp _).integrable_mul (Lp.memLp _)).const_mul _).congr (hface i).symm
+  -- Rewrite only the measure, keeping the traces on their original Sobolev spaces.
+  have hσ : (μHE[finrank ℝ E - 1] : Measure E).restrict (frontier (K.cellOpen : Set E)) =
+      (μHE[n] : Measure E).restrict (frontier (interior K.closedInterior)) := by
+    simp only [coe_cellOpen, hE, Nat.add_sub_cancel]
+  refine (congrArg (fun μ : Measure E ↦ ∫ x, f x ∂μ) hσ).trans ?_
+  have hsum := K.setIntegral_frontier_interior_closedInterior_eq_sum hE hint
+  simp only [Nat.add_sub_cancel] at hsum
+  rw [hsum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← integral_const_mul]
+  exact integral_congr_ae (hface i)
 
 /-- **Green's first identity on a simplex** in dimension at least two. For finite conjugate
 exponents, pairing the weak Laplacian of `u` with `v` and adding the gradient pairing gives
