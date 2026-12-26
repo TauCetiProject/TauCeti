@@ -62,6 +62,10 @@ this is the case when `M'` is oriented
 coefficient ring, as in `𝔽₂`
 (`TauCeti.RankOneLocalSystem.orientation_eq_one_of_two_eq_zero`).
 
+The laws `id_! = id` and `(ψ ∘ φ)_! = φ_! ∘ ψ_!` for the twisted Umkehr maps are proved in
+`TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted.Identity` and
+`TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted.Composition`.
+
 ## Main definitions
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:

@@ -41,6 +41,8 @@ power-multiplicative.
 
 * `TauCeti.RamifiedWittVector.gaussNorm_le_rpow_mul_rpow_of_add_eq_one`: log-convexity in the
   exponent.
+* `TauCeti.RamifiedWittVector.exists_add_eq_forall_gaussTerm_le`: every vector is the sum of one
+  that is no larger at smaller exponents and one that is no larger at larger exponents.
 * `TauCeti.RamifiedWittVector.isGreatest_gaussSeminormIcc`: the seminorm for `[r, s]` is the
   largest of the Gauss norms for the exponents in `[r, s]`.
 * `TauCeti.RamifiedWittVector.gaussSeminormIcc_inclusion_le`: restriction to a smaller interval is
@@ -54,7 +56,7 @@ power-multiplicative.
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
   Astérisque 406 (2018), Chapter 1.
 * K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
-  §5.1 and §5.2.
+  §5.1 and §5.2. Lemma 5.2.9 there splits by the size of the coordinates.
 -/
 
 public section
@@ -134,6 +136,39 @@ theorem gaussNorm_le_max_of_mem_Icc (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hr :
   gaussNorm_le (gaussTerm_le_max_of_mem_Icc hf hc hr hρ hxr hxs)
 
 end Convexity
+
+/-! ### Splitting into parts for smaller and larger exponents -/
+
+/-- **Splitting a ramified Witt vector into parts for smaller and larger exponents.** Every `x` is a
+sum `u + v`, where the terms of the Gauss norm of `u` for an exponent `ρ` are at most those of `x`
+for any larger exponent, and the terms for `v` are at most those of `x` for any smaller exponent.
+
+So a vector that is small on the circle with exponent `s` is the sum of one that is small for all
+exponents at most `s` and one that is small for all exponents at least `s`. -/
+theorem exists_add_eq_forall_gaussTerm_le [Finite (ResidueField O)]
+    [Fact (maximalIdeal O = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors O)] [CommRing A]
+    [Algebra O A] {f : A → ℝ} (hf : ∀ a, 0 ≤ f a) (hf0 : f 0 = 0) (x : W A) :
+    ∃ u v : W A, u + v = x ∧ ∀ {c ρ σ : ℝ}, 0 ≤ c → 0 < ρ → ρ ≤ σ → ∀ n,
+      gaussTerm f c ρ u n ≤ gaussTerm f c σ x n ∧ gaussTerm f c σ v n ≤ gaussTerm f c ρ x n := by
+  classical
+  -- `u` has the coordinates of `x` with `f(xₙ) ≥ 1`, and `v` has the others.
+  refine ⟨mk fun n ↦ if 1 ≤ f (x.coeff n) then x.coeff n else 0,
+    mk fun n ↦ if 1 ≤ f (x.coeff n) then 0 else x.coeff n, ?_, fun {c ρ σ} hc hρ hρσ n ↦ ?_⟩
+  · ext n
+    rw [coeff_add_of_disjoint _ _ fun n ↦ by simp only; split_ifs <;> simp]
+    simp only
+    split_ifs <;> simp
+  · have hq : (0 : ℝ) < (q : ℝ) ^ n := pow_pos (Nat.cast_pos.2 Nat.card_pos) n
+    have hdiv : ρ / (q : ℝ) ^ n ≤ σ / (q : ℝ) ^ n := by gcongr
+    have hzero {τ : ℝ} (hτ : 0 < τ) : f 0 ^ (τ / (q : ℝ) ^ n) = 0 := by
+      rw [hf0, Real.zero_rpow (by positivity)]
+    have := Real.rpow_nonneg (hf (x.coeff n))
+    simp only [gaussTerm_def]
+    constructor <;> gcongr ?_ * _ <;> split_ifs with h
+    · exact Real.rpow_le_rpow_of_exponent_le h hdiv
+    · exact (hzero hρ).trans_le (this _)
+    · exact (hzero (hρ.trans_le hρσ)).trans_le (this _)
+    · exact Real.rpow_le_rpow_of_exponent_ge' (hf _) (not_le.1 h).le (by positivity) hdiv
 
 /-! ### The seminorm for a compact interval -/
 
