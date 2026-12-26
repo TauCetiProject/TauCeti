@@ -40,6 +40,11 @@ different, and applies the tower formula
 ## References
 
 * J. Neukirch, *Algebraic Number Theory*, Chapter III, §2.
+* L. Sernau, with Claude, *abc-lean*, GitHub repository `lsernau/abc-lean`, commit
+  `6b1a33c1a32933e35fb9584b09ac00f74f4eea16`, 2026: `src/Lib/NumberField/Discriminant/Bounds.lean`
+  (`NumberField.IsUnramifiedOutside.log_rootDiscr_le`), the source of the statement of the main
+  theorem, which is followed here; the proof here goes through the wild bound on the exponents of
+  the different.
 -/
 
 public section
