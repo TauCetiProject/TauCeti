@@ -62,7 +62,7 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
   `g ↦ Q f(ρ g) Q⁻¹` (`TauCeti.adZeroRepresentation_conj_map_adZeroConjMap`) and is injective when
   `f` is (`TauCeti.adZeroConjMap_injective`).
 * `TauCeti.adZeroConjEquiv ρ Q`: for `Q ∈ GL_n(A)`, the equivalence `X ↦ Q X Q⁻¹` from `ad⁰ ρ` to
-  `ad⁰` of `g ↦ Q (ρ g) Q⁻¹`.
+  `ad⁰` of `g ↦ Q (ρ g) Q⁻¹`; as a map it is `TauCeti.adZeroConjMap (RingHom.id A) Q`.
 -/
 
 public section
@@ -382,15 +382,16 @@ def adZeroConjEquiv (ρ : G →* GL n A) (Q : GL n A) :
   -- Both sides are restrictions of `ad⁰` of the identity, by `adZeroRepresentation_comp`.
   (adZeroRepresentation (.id (GL n A))).compConjEquiv ρ Q
 
+/-- The equivalence `adZeroConjEquiv ρ Q` is `adZeroConjMap` for the identity of `A`. -/
 @[simp]
-theorem coe_adZeroConjEquiv_apply (ρ : G →* GL n A) (Q : GL n A)
+theorem adZeroConjEquiv_apply (ρ : G →* GL n A) (Q : GL n A)
     (X : LinearMap.ker (traceLinearMap n A A)) :
-    (adZeroConjEquiv ρ Q X : Matrix n n A) = GeneralLinearGroup.innerAut Q (X : Matrix n n A) := by
+    adZeroConjEquiv ρ Q X = adZeroConjMap (RingHom.id A) Q X := by
   -- The two sides of `compConjEquiv` are `ad⁰` of the two homomorphisms by definition.
   have h : adZeroConjEquiv ρ Q X = adZeroRepresentation (.id (GL n A)) Q X :=
     Representation.compConjEquiv_apply _ ρ Q X
-  rw [h, coe_adZeroRepresentation_apply, adRepresentation_apply, MonoidHom.id_apply,
-    GeneralLinearGroup.innerAut_apply]
+  rw [h]
+  exact Subtype.ext (by simp)
 
 /-- Conjugation by `Q` carries the action of `g` on `ad⁰ ρ` to its action on `ad⁰` of
 `g ↦ Q (ρ g) Q⁻¹`. -/

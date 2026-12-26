@@ -115,13 +115,13 @@ theorem mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero
       ((MulAut.conj P : GL (Fin 2) k →* GL (Fin 2) k).comp ρ).ker := by
     rwa [MonoidHom.ker_comp_of_injective _ _ (MulAut.conj P).injective]
   let ψ' := ψ.trans (adZeroConjEquiv ρ P).toLinearEquiv.toAddEquiv
-  have hψ' (m : M) : ψ' m = adZeroConjEquiv ρ P (ψ m) := by simp [ψ']
+  have hψ' (m : M) : ψ' m = adZeroConjEquiv ρ P (ψ m) := by simp [ψ', -adZeroConjEquiv_apply]
   have htr (X : LinearMap.ker (traceLinearMap (Fin 2) k k)) :
       trace (X : Matrix (Fin 2) (Fin 2) k) = 0 := by
     rw [← traceLinearMap_apply (Fin 2) k k, LinearMap.mem_ker.1 X.property]
   rw [mem_unramifiedH1_iff_apply_one_zero_eq_zero (ψ := ψ')
     (fun σ m ↦ by rw [hψ', hψ', hψ, adZeroConjEquiv_adZeroRepresentation]) hw' hM h2 hτ hP, hψ',
-    coe_adZeroConjEquiv_apply]
+    adZeroConjEquiv_apply, coe_adZeroConjMap_apply, RingHom.coe_id, Matrix.map_id]
   -- The condition on the first-order lift is invariant under conjugation by `P` as well.
   rw [← firstOrderMatrix_conj_sub_one_sq_eq_zero_iff P, MulAut.conj_apply, hP,
     firstOrderMatrix_upperRightHom_sub_one_sq_eq_zero_iff, trace_innerAut]

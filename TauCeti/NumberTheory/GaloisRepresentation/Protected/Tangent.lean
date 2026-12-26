@@ -229,7 +229,7 @@ theorem natCard_H0_eq [DecidableEq k] :
   obtain ⟨P, hP⟩ := isConj_iff.1 (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
     (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)).2
   let ψ' := ψ.trans (adZeroConjEquiv ρ P).toLinearEquiv.toAddEquiv
-  have hψ' (m : M) : ψ' m = adZeroConjEquiv ρ P (ψ m) := by simp [ψ']
+  have hψ' (m : M) : ψ' m = adZeroConjEquiv ρ P (ψ m) := by simp [ψ', -adZeroConjEquiv_apply]
   have hc' : IsLocallyConstant ((MulAut.conj P : GL (Fin 2) k →* GL (Fin 2) k).comp ρ) := by
     rw [MonoidHom.coe_comp]
     exact hc.comp _
