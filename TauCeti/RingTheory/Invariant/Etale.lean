@@ -66,9 +66,9 @@ in `k`, the displacement of `x` is `-2x` and that of `y` is `-2y`, so `k[x, y]` 
 
 * `TauCeti.Algebra.IsInvariant.exists_etale_away`: the locus where an element is distinct from
   its other conjugates is étale over the ring of invariants.
-* `Ideal.isEtaleAt_under_of_smul_sub_notMem`: an intermediate algebra fixed by `H` is étale at
-  the prime below `Q` if each element outside `H` displaces some element of the algebra modulo
-  `Q`.
+* `Ideal.isEtaleAt_under_of_forall_exists_smul_algebraMap_sub_notMem`: a ring `S` between `Cᴳ` and
+  `Cᴴ` is étale over `Cᴳ` at the prime below `Q` if every `g` outside `H` displaces some element of
+  `S` modulo `Q`.
 * `Ideal.isEtaleAt_under_of_inertia_le`: if the inertia group of `Q` is contained in `H`, then
   `Cᴴ` is étale over `Cᴳ` at the prime below `Q`.
 * `Ideal.isEtaleAt_under_iff_inertia_le`, `Ideal.isUnramifiedAt_under_iff_inertia_le`: over a
@@ -325,12 +325,14 @@ private theorem smul_cosetHom (g : G) (q : G ⧸ H) (s : S) :
 
 variable [Finite G] [Algebra.IsInvariant R C G] [FaithfulSMul S C]
 
-variable {H} in
-/-- Let a finite group `G` act on `C` with invariant ring `R`, and let a subgroup `H` fix the
-intermediate algebra `S` pointwise. If each `g ∉ H` displaces an element of `S` modulo the prime
-`Q` of `C`, then `S` is étale over `R` at `Q ∩ S`. -/
-theorem isEtaleAt_under_of_smul_sub_notMem [FaithfulSMul R C] (Q : Ideal C) [Q.IsPrime]
-    (hsep : ∀ g : G, g ∉ H → ∃ s : S, g • algebraMap S C s - algebraMap S C s ∉ Q) :
+/-- **Intermediate rings are étale where the displacements are nonzero.** Let a finite group `G`
+act on a commutative ring `C` with ring of invariants `R ⊆ C`, let `R ⊆ S ⊆ C` be a ring fixed
+elementwise by a subgroup `H`, and let `Q` be a prime of `C`. If every `g : G` outside `H` displaces
+some element of `S` modulo `Q`, then `S` is étale over `R` at `Q ∩ S`. The ring `S` need not contain
+all invariants of `H`. -/
+theorem isEtaleAt_under_of_forall_exists_smul_algebraMap_sub_notMem [FaithfulSMul R C]
+    (Q : Ideal C) [Q.IsPrime]
+    (hQ : ∀ g ∉ H, ∃ s : S, g • algebraMap S C s - algebraMap S C s ∉ Q) :
     Algebra.IsEtaleAt R (Q.under S) := by
   classical
   have := Fintype.ofFinite (G ⧸ H)
@@ -343,7 +345,7 @@ theorem isEtaleAt_under_of_smul_sub_notMem [FaithfulSMul R C] (Q : Ideal C) [Q.I
       (Ideal.Quotient.mk Q).comp (cosetHom R S C H q : S →+* C)) (by
     rintro ⟨q, hq⟩ heq
     induction q using QuotientGroup.induction_on with | H g => ?_
-    obtain ⟨s, hs⟩ := hsep g fun hg ↦ hq (QuotientGroup.eq.mpr (by simpa using hg))
+    obtain ⟨s, hs⟩ := hQ g fun hg ↦ hq (QuotientGroup.eq.mpr (by simpa using hg))
     exact hs (Ideal.Quotient.eq.mp (by simpa [cosetHom_mk] using congr($heq s))))
   -- The product `d` of the differences is outside `Q`, and `S[1/d]` is étale over `R`.
   obtain ⟨d, hd, _⟩ := TauCeti.Algebra.IsInvariant.exists_etale_away (cosetHom R S C H)
@@ -364,7 +366,7 @@ subgroup `H`, and let `Q` be a prime of `C`. If the inertia group of `Q` in `G` 
 on the rings is needed. -/
 theorem isEtaleAt_under_of_inertia_le [FaithfulSMul R C] (Q : Ideal C) [Q.IsPrime]
     (hQ : Q.inertia G ≤ H) : Algebra.IsEtaleAt R (Q.under S) :=
-  Q.isEtaleAt_under_of_smul_sub_notMem (H := H) fun _ hg ↦
+  isEtaleAt_under_of_forall_exists_smul_algebraMap_sub_notMem H Q fun _ hg ↦
     exists_smul_algebraMap_sub_notMem_of_inertia_le H Q hQ hg
 
 omit [SMulCommClass G R C] in
