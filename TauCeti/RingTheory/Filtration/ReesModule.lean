@@ -49,10 +49,11 @@ module when `N` is finitely generated.
 ## Main results
 
 * `Ideal.Filtration.coeff_mem`, `Ideal.Filtration.single_mem_submodule`,
+  `Ideal.Filtration.single_mem_submodule_iff`,
   `Ideal.Filtration.submodule_induction_on` and `Ideal.Filtration.sum_single_coeff`: the
-  coefficients of a Rees polynomial lie in the filtration, monomials `m tⁿ` with `m ∈ F.N n` lie in
-  the Rees module and generate it additively, and every Rees polynomial is the sum of its
-  monomials.
+  coefficients of a Rees polynomial lie in the filtration, a monomial `m tⁿ` lies in the Rees
+  module exactly when `m ∈ F.N n`, these monomials generate it additively, and every Rees
+  polynomial is the sum of its monomials.
 * `Ideal.Filtration.toAssociatedGraded_smul`: the symbol map is semilinear over the symbol map
   `reesAlgebra.toAssociatedGraded I` of the Rees algebra.
 * `Ideal.Filtration.toAssociatedGraded_eq_zero_iff` and
@@ -120,6 +121,12 @@ variable {F} in
 /-- The monomial `m tⁿ` lies in the Rees module of `F` when `m ∈ F.N n`. -/
 theorem single_mem_submodule {n : ℕ} {m : M} (hm : m ∈ F.N n) : single R n m ∈ F.submodule :=
   (F.mem_submodule _).mpr (coeff_single_mem hm)
+
+variable {F} in
+/-- A monomial `m tⁿ` lies in the Rees module of `F` exactly when `m ∈ F.N n`. -/
+theorem single_mem_submodule_iff {n : ℕ} {m : M} : single R n m ∈ F.submodule ↔ m ∈ F.N n := by
+  refine ⟨fun h ↦ ?_, single_mem_submodule⟩
+  simpa [coeff_single] using (F.mem_submodule _).mp h n
 
 /-- The monomial `m tⁿ` of the Rees module, as a linear function of `m ∈ F.N n`. -/
 private noncomputable def singleLinear (n : ℕ) : ↥(F.N n) →ₗ[R] F.submodule.restrictScalars R where
