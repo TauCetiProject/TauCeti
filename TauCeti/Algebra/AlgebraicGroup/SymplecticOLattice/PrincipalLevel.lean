@@ -301,7 +301,9 @@ theorem finiteAdelicPointsCongr_integralSimilitudeEmbedding
 `K(N)`. -/
 @[simp]
 theorem map_finiteAdelicPointsCongr_principalLevel (N : ℕ) :
-    (L.principalLevel b N).map ((L.finiteAdelicPointsCongr b b').toMulEquiv.toMonoidHom) =
+    (L.principalLevel b N).map ((L.finiteAdelicPointsCongr b b' :
+        FiniteAdelicPoints ℤ ℚ (L.genericFiber b) ≃* FiniteAdelicPoints ℤ ℚ (L.genericFiber b')) :
+          FiniteAdelicPoints ℤ ℚ (L.genericFiber b) →* FiniteAdelicPoints ℤ ℚ (L.genericFiber b')) =
       L.principalLevel b' N := by
   rcases eq_or_ne N 0 with rfl | hN
   · rw [principalLevel_zero, principalLevel_zero, Subgroup.map_bot]

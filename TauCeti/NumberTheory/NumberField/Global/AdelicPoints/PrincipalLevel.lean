@@ -282,8 +282,8 @@ theorem isNeatLevel_principalLevel [IsDedekindDomain R] [IsFractionRing R K] (L 
     rw [Nat.cast_pow, hpR, zero_pow hm0, Ideal.span_singleton_eq_bot.mpr rfl, le_bot_iff] at hN
     rw [hN, principalLevel_bot]
     exact isNeatLevel_bot L (Ring.not_isField_iff_exists_prime.2 ⟨v.asIdeal, v.ne_bot, v.isPrime⟩)
-  refine isNeatLevel_of_forall_matrix_sub_one L (Matrix.of fun i j ↦ e (1 ⊗ₜ[R] Y i j)) (comul_entry e hcomul)
-    (fun i j ↦ ?_) (adjoin_entry e hgen) hp hpv hpK hm fun g hg i j ↦ ?_
+  refine isNeatLevel_of_forall_matrix_sub_one L (Matrix.of fun i j ↦ e (1 ⊗ₜ[R] Y i j))
+    (comul_entry e hcomul) (fun i j ↦ ?_) (adjoin_entry e hgen) hp hpv hpK hm fun g hg i j ↦ ?_
   · refine (counit_entry e (Y i j)).trans ?_
     rw [hcounit]
     split_ifs <;> simp
