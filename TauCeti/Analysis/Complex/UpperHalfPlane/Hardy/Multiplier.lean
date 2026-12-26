@@ -12,13 +12,15 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.MeasureTheory.Function.Lp.Translation
 
 /-!
 # Linear operations and bounded multipliers on Hardy spaces of the upper half-plane
 
 `H^p(ℂ₊)` (`TauCeti.MemUpperHalfPlaneHardy`) is stable under scalar multiplication, negation,
 addition and subtraction (for every `p`, by the quasi-triangle inequality with Mathlib's constant
-`ENNReal.LpAddConst p`), and under multiplication by bounded holomorphic functions.
+`ENNReal.LpAddConst p`), under real translations, and under multiplication by bounded holomorphic
+functions.
 
 ## Main results
 
@@ -32,6 +34,8 @@ addition and subtraction (for every `p`, by the quasi-triangle inequality with M
   `G` and `F` are continuous on `ℂ₊` and `|G| ≤ C` there.
 * `TauCeti.MemUpperHalfPlaneHardy.bdd_mul`: `G F ∈ H^p(ℂ₊)` for `F ∈ H^p(ℂ₊)` and `G`
   holomorphic and bounded on `ℂ₊`.
+* `TauCeti.MemUpperHalfPlaneHardy.comp_add_ofReal`: `z ↦ F (z + a)` is in `H^p(ℂ₊)` for
+  `F ∈ H^p(ℂ₊)` and `a` real.
 -/
 
 public section
@@ -39,7 +43,7 @@ public section
 noncomputable section
 
 open Complex MeasureTheory Filter Set
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Real
 open UpperHalfPlane (upperHalfPlaneSet)
 
 namespace TauCeti
@@ -136,6 +140,17 @@ theorem MemUpperHalfPlaneHardy.neg (hF : MemUpperHalfPlaneHardy p F) :
 theorem MemUpperHalfPlaneHardy.sub (hF : MemUpperHalfPlaneHardy p F)
     (hG : MemUpperHalfPlaneHardy p G) : MemUpperHalfPlaneHardy p (F - G) := by
   simpa only [sub_eq_add_neg] using hF.add hG.neg
+
+/-- `H^p(ℂ₊)` is invariant under real translations. -/
+theorem MemUpperHalfPlaneHardy.comp_add_ofReal (hF : MemUpperHalfPlaneHardy p F) (a : ℝ) :
+    MemUpperHalfPlaneHardy p fun z ↦ F (z + a) := by
+  refine .of_eLpNorm_le (hF.differentiableOn.comp (differentiable_id.add_const _).differentiableOn
+    fun z hz ↦ by simpa [upperHalfPlaneSet] using hz) hF.upperHalfPlaneHardyNorm_lt_top
+    fun y hy ↦ ?_
+  have h := eLpNorm_comp_add_right (mu := volume) (p := p) (fun x : ℝ ↦ F (x + y * I)) a
+  simp only [ofReal_add] at h
+  simp_rw [add_right_comm _ (y * I : ℂ) (a : ℂ), h]
+  exact eLpNorm_le_upperHalfPlaneHardyNorm p hy
 
 /-- **Bounded multipliers**: the product of a function in `H^p(ℂ₊)` with a function holomorphic
 and bounded on the upper half-plane is in `H^p(ℂ₊)`. -/

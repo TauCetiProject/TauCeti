@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.GaltonWatson.TiltedLaw
+public import TauCeti.Combinatorics.Tree.Plane.FirstPassage
+public import TauCeti.Probability.GaltonWatson.TiltedLaw.Basic
 public import TauCeti.Probability.GaltonWatson.VertexCount
-public import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated
+public import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated.Basic
 public import TauCeti.Combinatorics.Tree.Plane.Vervaat
 public import TauCeti.MeasureTheory.MeasurableSpace.List
 public import Mathlib.Probability.Distributions.Geometric
 public import Mathlib.Probability.UniformOn
+import TauCeti.Probability.Distributions.Geometric.Basic
+import TauCeti.Probability.GaltonWatson.Forest
 
 /-!
 # Size-conditioned Bienaymé–Galton–Watson trees
@@ -37,9 +40,13 @@ that do not see rotations into statements about independent numbers.
 ## Main results
 
 * `MeasureTheory.Measure.sizeConditionedLaw_singleton`: its mass at a tree.
+* `MeasureTheory.Measure.ae_size_eq_sizeConditionedLaw`: almost every tree has `n` vertices.
 * `MeasureTheory.Measure.map_mirror_sizeConditionedLaw`: invariance under mirroring.
 * `MeasureTheory.Measure.map_toLocallyFinite_sizeConditionedLaw`: it is the law of the BGW tree
   conditioned to have `n` vertices (Janson, (2.6)).
+* `MeasureTheory.Measure.sizeConditionedLaw_degrees_mem`: its depth-first word is a prefix of a
+  sequence of independent offspring numbers, conditioned on the walk of this sequence first
+  equalling `-1` at time `n`.
 * `MeasureTheory.Measure.map_degrees_sizeConditionedLaw`: the Vervaat representation of its
   depth-first word.
 * `MeasureTheory.Measure.map_degrees_rotate_sizeConditionedLaw_prod`: the converse, by an
@@ -47,16 +54,21 @@ that do not see rotations into statements about independent numbers.
 * `TauCeti.Probability.sizeConditionedLaw_tiltedLaw`: for `t ≠ 0` and `0 < Φ(t) < ∞`, the tilted
   law of a weight sequence `w` is a probability measure whose size-conditioned laws are the simply
   generated laws of `w`, and whose mean is `∑ k w_k t^k / Φ(t)` (Janson, Lemmas 4.1 and 4.2).
+* `TauCeti.Probability.sizeConditionedLaw_tiltedLaw_of_offspringMean_ne_zero`: the same
+  identification for every tilted law of nonzero mean, in particular for a critical one (Janson,
+  Remark 4.3).
 * `TauCeti.Probability.sizeConditionedLaw_geometric`: with geometric offspring of parameter
   `0 < p < 1`, every plane tree with `n` vertices has mass `1 / catalan (n - 1)`; for `n ≥ 1`
   these are the `catalan (n - 1)` plane trees with `n` vertices, and the law is uniform on them
   (Janson, Example 9.1).
+* `TauCeti.Probability.sizeConditionedLaw_geometric_eq_uniformOn`: the same statement as an equality
+  with the uniform law, including `n = 0`.
 
 ## References
 
 * S. Janson, *Simply generated trees, conditioned Galton–Watson trees, random allocations and
   condensation*, arXiv:1112.0510v1 (2011), (2.3)–(2.6), p. 6, Lemmas 4.1 and 4.2, p. 10, (4.9),
-  p. 11, Example 9.1, p. 26, and Corollary 14.4 and Theorem 14.5, p. 63.
+  p. 11, Remark 4.3, p. 12, Example 9.1, p. 26, and Corollary 14.4 and Theorem 14.5, p. 63.
 * J. Pitman, *Combinatorial stochastic processes*, Lecture Notes in Math. 1875, Springer (2006),
   Exercise 6.1.1, p. 125.
 * I. Kortchemski, *random-trees-lean* v1.0.1: an earlier Lean formalization of these results for
@@ -94,6 +106,12 @@ has the conditioned size, and is zero otherwise. -/
       t.weight (fun k ↦ ν {k}) / TauCeti.PlaneTree.partitionFunction (fun k ↦ ν {k}) n else 0 := by
   rw [sizeConditionedLaw_def, TauCeti.PlaneTree.simplyGeneratedLaw_singleton]
 
+/-- Under the size-conditioned law of size `n`, almost every tree has `n` vertices. -/
+theorem ae_size_eq_sizeConditionedLaw (ν : Measure ℕ) (n : ℕ) :
+    ∀ᵐ t ∂ν.sizeConditionedLaw n, t.size = n := by
+  rw [sizeConditionedLaw_def]
+  exact TauCeti.PlaneTree.ae_size_eq_simplyGeneratedLaw _ n
+
 /-- Every size-conditioned law is either the zero measure or a probability measure. -/
 instance isZeroOrProbabilityMeasure_sizeConditionedLaw (ν : Measure ℕ) (n : ℕ) :
     IsZeroOrProbabilityMeasure (ν.sizeConditionedLaw n) := by
@@ -123,6 +141,19 @@ theorem map_toLocallyFinite_sizeConditionedLaw (ν : Measure ℕ) [IsProbability
     Measure.map_sum hmeas.aemeasurable]
   · simp only [Measure.map_smul _ hmeas.aemeasurable, Measure.map_dirac' hmeas]
   · exact hmeas.aemeasurable
+
+/-- An event that contains all trees with `n` vertices has probability `1` under the
+size-conditioned law, when the BGW tree has `n` vertices with positive probability. -/
+theorem sizeConditionedLaw_eq_one_of_forall {ν : Measure ℕ} [IsProbabilityMeasure ν] {n : ℕ}
+    (hn : bgwLaw ν {T : TauCeti.LocallyFiniteTree | T.vertexCount = n} ≠ 0)
+    {s : Set (TauCeti.PlaneTree Unit)} (hs : ∀ t, t.size = n → t ∈ s) :
+    ν.sizeConditionedLaw n s = 1 := by
+  have hprob : ν.sizeConditionedLaw n Set.univ = 1 := by
+    have := cond_isProbabilityMeasure hn
+    rw [← Set.preimage_univ (f := TauCeti.PlaneTree.toLocallyFinite),
+      ← map_apply measurable_from_top .univ, map_toLocallyFinite_sizeConditionedLaw, measure_univ]
+  rw [← hprob]
+  exact measure_congr ((ae_size_eq_sizeConditionedLaw ν n).mono fun t ht ↦ by simp [hs t ht])
 
 /-- An integral against `n` independent numbers of law `ν` conditioned on adding up to `n - 1`, as
 a normalized weighted sum over the plane trees with `n` vertices and a marked index. -/
@@ -190,6 +221,50 @@ theorem map_degrees_rotate_sizeConditionedLaw_prod (ν : Measure ℕ) [SigmaFini
   rw [ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul, ENNReal.mul_inv (by simp [hn]) (by simp)]
   ac_rfl
 
+/-- **The depth-first word of the conditioned tree** is the prefix of length `n` of a sequence of
+independent offspring numbers conditioned on its walk first equalling `-1` at time `n`. Both sides
+are `0` when the BGW tree has `n` vertices with probability `0`. -/
+theorem sizeConditionedLaw_degrees_mem (ν : Measure ℕ) [IsProbabilityMeasure ν] (n : ℕ)
+    (S : Set (List ℕ)) :
+    ν.sizeConditionedLaw n {t | t.degrees ∈ S} =
+      (infinitePi fun _ : ℕ ↦ ν)[|{x | Function.hittingAfter (TauCeti.forestWalk x) {-1} 0 = n}]
+        {x | (List.range n).map x ∈ S} := by
+  let : MeasurableSpace (Option (List ℕ)) := ⊤
+  -- Both conditioned masses are quotients of masses of events on the word.
+  have hinter (S : Set (List ℕ)) :
+      bgwLaw ν ({T | T.vertexCount = n} ∩
+          {T | T.toPlaneTree?.map TauCeti.PlaneTree.degrees ∈ some '' S}) =
+        infinitePi (fun _ : ℕ ↦ ν) ({x | Function.hittingAfter (TauCeti.forestWalk x) {-1} 0 = n} ∩
+          {x | (List.range n).map x ∈ S}) := by
+    convert bgwLaw_degrees_mem ν {o | ∃ w, o = some w ∧ w.length = n ∧ w ∈ S} using 2
+    · ext T
+      rcases h : T.toPlaneTree? with _ | t
+      · simp [h]
+      · obtain rfl := TauCeti.LocallyFiniteTree.toPlaneTree?_eq_some_iff.1 h
+        simp
+    · ext x
+      simp only [Set.mem_inter_iff, Set.mem_ofPred_eq,
+        TauCeti.firstPassageWord_eq_some_iff_hittingAfter, Nat.cast_one]
+      refine ⟨fun h ↦ ⟨_, ⟨n, h.1, rfl⟩, by simp, h.2⟩, ?_⟩
+      rintro ⟨_, ⟨m, hm, rfl⟩, hlen, hS⟩
+      obtain rfl : m = n := by simpa using hlen
+      exact ⟨hm, hS⟩
+  have hsize : bgwLaw ν {T | T.vertexCount = n} =
+      infinitePi (fun _ : ℕ ↦ ν) {x | Function.hittingAfter (TauCeti.forestWalk x) {-1} 0 = n} :=
+    bgwLaw_vertexCount_eq_hittingAfter ν n
+  have hS : MeasurableSet
+      {T : TauCeti.LocallyFiniteTree | T.toPlaneTree?.map TauCeti.PlaneTree.degrees ∈ some '' S} :=
+    TauCeti.LocallyFiniteTree.measurable_map_degrees_toPlaneTree? (.of_discrete (s := some '' S))
+  have hS' : MeasurableSet {x : ℕ → ℕ | (List.range n).map x ∈ S} :=
+    TauCeti.measurable_list_map (List.range n) (.of_discrete (s := S))
+  calc ν.sizeConditionedLaw n {t | t.degrees ∈ S}
+      = (bgwLaw ν)[|{T | T.vertexCount = n}]
+          {T | T.toPlaneTree?.map TauCeti.PlaneTree.degrees ∈ some '' S} := by
+        rw [← map_toLocallyFinite_sizeConditionedLaw, map_apply measurable_from_top hS]
+        simp
+    _ = _ := by
+        rw [cond_apply' hS, cond_apply' hS', hinter, hsize]
+
 end MeasureTheory.Measure
 
 namespace TauCeti.Probability
@@ -239,6 +314,16 @@ theorem sizeConditionedLaw_tiltedLaw (w : ℕ → ℝ≥0∞) {t : ℝ≥0∞} (
     exact finite_case 1 one_ne_zero ENNReal.one_ne_top hΦ1 hΦ1'
   · exact finite_case t ht ht' hΦ hΦ'
 
+/-- A tilted law of `w` of nonzero mean, in particular a critical one, is a probability measure, and
+its size-conditioned trees are the simply generated trees of `w` (Janson, Remark 4.3). -/
+theorem sizeConditionedLaw_tiltedLaw_of_offspringMean_ne_zero {w : ℕ → ℝ≥0∞} {t : ℝ≥0∞}
+    (h : (tiltedLaw w t).offspringMean ≠ 0) (n : ℕ) :
+    IsProbabilityMeasure (tiltedLaw w t) ∧
+      (tiltedLaw w t).sizeConditionedLaw n = PlaneTree.simplyGeneratedLaw w n := by
+  obtain ⟨ht, hΦ0, hΦ⟩ := ne_zero_and_tsum_ne_of_offspringMean_tiltedLaw_ne_zero h
+  exact ⟨(sizeConditionedLaw_tiltedLaw w ht hΦ0 hΦ n).1,
+    (sizeConditionedLaw_tiltedLaw w ht hΦ0 hΦ n).2.1⟩
+
 /-- With geometric offspring of parameter `0 < p < 1`, the size-conditioned law at size `n` gives
 every plane tree with `n` vertices the mass `1 / catalan (n - 1)`. For `n ≥ 1` there are
 `catalan (n - 1)` such trees, so the law is uniform on them (Janson, Example 9.1); for `n = 0`
@@ -255,13 +340,23 @@ theorem sizeConditionedLaw_geometric {p : unitInterval} (hp : p ≠ 0) (hp' : p 
   have hb : ENNReal.ofReal (1 - (p : ℝ)) ≠ 0 := ENNReal.ofReal_ne_zero_iff.mpr hq_pos
   have hw : (fun k ↦ geometricMeasure p {k}) =
       fun k ↦ ENNReal.ofReal (p : ℝ) * ENNReal.ofReal (1 - (p : ℝ)) ^ k * 1 := by
-    funext k
-    rw [geometricMeasure_singleton hp, ENNReal.ofReal_mul (pow_nonneg hq_pos.le k),
-      ENNReal.ofReal_pow hq_pos.le]
-    simp only [mul_one]
-    ac_rfl
+    simp only [geometricMeasure_singleton_eq_ofReal_mul_pow hp, mul_one]
   rw [hw, PlaneTree.simplyGeneratedLaw_tilt (fun _ ↦ 1) ha ENNReal.ofReal_ne_top hb
     ENNReal.ofReal_ne_top n]
   exact PlaneTree.simplyGeneratedLaw_one_singleton t ht
+
+/-- With geometric offspring of parameter `0 < p < 1`, the size-conditioned law at size `n` is the
+uniform law on the plane trees with `n` vertices. For `n = 0` there is no such tree and both sides
+are the zero measure. -/
+theorem sizeConditionedLaw_geometric_eq_uniformOn {p : unitInterval} (hp : p ≠ 0) (hp' : p ≠ 1)
+    (n : ℕ) :
+    (geometricMeasure p).sizeConditionedLaw n =
+      uniformOn {t : TauCeti.PlaneTree Unit | t.size = n} := by
+  rw [← PlaneTree.simplyGeneratedLaw_one_eq_uniformOn]
+  refine Measure.ext_of_singleton fun t ↦ ?_
+  by_cases ht : t.size = n
+  · rw [sizeConditionedLaw_geometric hp hp' ht, PlaneTree.simplyGeneratedLaw_one_singleton t ht]
+  · rw [Measure.sizeConditionedLaw_singleton, PlaneTree.simplyGeneratedLaw_singleton,
+      ite_eq_right ht, ite_eq_right ht]
 
 end TauCeti.Probability

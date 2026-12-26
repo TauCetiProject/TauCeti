@@ -28,7 +28,7 @@ variable (p : ℕ) [hp : Fact p.Prime]
 
 /-- `𝔽_p` is reduced and `p = 0` in it. -/
 example : isReducedFpAlgebra p (CommRingCat.of (ZMod p)) :=
-  isReducedFpAlgebra_iff.mpr ⟨inferInstanceAs (IsReduced (ZMod p)), ZMod.natCast_self p⟩
+  isReducedFpAlgebra_of_charP
 
 /-- The zero ring is a coefficient ring, although it does not have characteristic `p`. -/
 example : isReducedFpAlgebra p (CommRingCat.of PUnit) :=

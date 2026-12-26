@@ -34,6 +34,7 @@ injection have continuous local frames (`TauCeti.hasLocalSubbundleFrames_ker_of_
 In a short exact sequence of bundles these are the same family of subspaces, the image of the first
 map and the kernel of the second. A map whose rank is only locally constant has these frames on
 each clopen set where the rank takes a fixed value, by restricting the bundles to that set.
+The identity gives local frames of the whole fibres (`TauCeti.hasLocalSubbundleFrames_top`).
 
 ## References
 
@@ -146,5 +147,13 @@ theorem hasLocalSubbundleFrames_range_of_injective
     rw [LinearMap.finrank_range_of_inj (hinj x),
       ((trivializationAt F₁ E₁ x).continuousLinearEquivAt 𝕜 x
         (FiberBundle.mem_baseSet_trivializationAt' x)).toLinearEquiv.finrank_eq]
+
+/-- The whole fibres of a finite-rank vector bundle, as a family of subspaces, have continuous
+local frames with `finrank F₂` members near every point. -/
+theorem hasLocalSubbundleFrames_top :
+    HasLocalSubbundleFrames F₂ (Fin (finrank 𝕜 F₂)) fun x ↦ (⊤ : Submodule 𝕜 (E₂ x)) := by
+  simpa using hasLocalSubbundleFrames_range_of_injective (F₁ := F₂)
+    (φ := fun x ↦ ContinuousLinearMap.id 𝕜 (E₂ x))
+    ((continuous_hom_bundle_iff _).2 continuous_id) fun _ ↦ injective_id
 
 end TauCeti

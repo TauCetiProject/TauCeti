@@ -7,20 +7,26 @@ module
 
 public import Mathlib.Probability.Process.Adapted
 public import Mathlib.Probability.Process.Stopping
+import Mathlib.Topology.Order.Basic
+import TauCeti.Data.Nat.Count
 
 /-!
 # Sampling a filtration
 
 `MeasureTheory.Filtration.comp` composes a filtration with a monotone time map, preserving
-sigma-finiteness relative to the filtration. Sampling processes along the same map preserves
-adaptedness and strong adaptedness (`MeasureTheory.Adapted.comp` and
-`MeasureTheory.StronglyAdapted.comp`).
+sigma-finiteness relative to the filtration and completeness
+(`MeasureTheory.Filtration.isComplete_comp`). Right continuity passes to the restriction to an
+order-connected set of times (`MeasureTheory.Filtration.isRightContinuous_comp_subtypeVal`).
+Sampling processes along the same map preserves adaptedness and strong adaptedness
+(`MeasureTheory.Adapted.comp` and `MeasureTheory.StronglyAdapted.comp`).
 
 This restricts filtrations and processes to deterministic grids or shifted indices, allowing
 discrete-time martingale results to be applied to the sampled processes. Conversely, a stopping
 time of the sampled filtration, read through the time map, is a stopping time of the original
 filtration (`MeasureTheory.IsStoppingTime.map`), and stopping the sampled process at it gives the
 original process stopped at the mapped time (`MeasureTheory.stoppedValue_comp_of_ne_top`).
+In the other direction, the number of times of a finite grid which are strictly before a stopping
+time is a stopping time of the sampled filtration (`MeasureTheory.IsStoppingTime.count_comp`).
 Sampling at later times preserves stopping times (`MeasureTheory.IsStoppingTime.comp_of_le`).
 A filtration `F` indexed by `ℕ` read along `Int.toNat` is the filtration `F.compToNat` indexed
 by `ℤ` (`MeasureTheory.Filtration.compToNat`); reading it back along the inclusion `ℕ → ℤ` recovers
@@ -31,9 +37,20 @@ Sampling along a time map tending to infinity keeps the supremum of the filtrati
 time, sampling at or after that time gives a sigma-finite filtration
 (`MeasureTheory.Filtration.sigmaFiniteFiltration_comp_of_le`). Scaling the measure by a finite
 constant also preserves sigma-finiteness relative to a filtration.
+
+## Provenance
+
+`MeasureTheory.Filtration.isComplete_comp` and
+`MeasureTheory.Filtration.isRightContinuous_comp_subtypeVal` are adapted from the two instances for
+`Filtration.restrictIcc` in brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne:
+file `BrownianMotion/StochasticIntegral/DoobMeyerClassDL.lean` by Rémy Degenne.
 -/
 
 public section
+
+open Filter Set
+open scoped Topology
 
 namespace MeasureTheory.Filtration
 
@@ -100,6 +117,38 @@ theorem measurable_comp_iff {E : Type*} [MeasurableSpace E] (ℱ : Filtration ι
 theorem stronglyMeasurable_comp_iff {E : Type*} [TopologicalSpace E] (ℱ : Filtration ι m)
     {τ : κ → ι} (hτ : Monotone τ) (n : κ) {f : Ω → E} :
     StronglyMeasurable[ℱ.comp hτ n] f ↔ StronglyMeasurable[ℱ (τ n)] f := (Iff.rfl)
+
+/-- Sampling a complete filtration along a monotone time map gives a complete filtration. -/
+instance isComplete_comp {μ : Measure Ω} (ℱ : Filtration ι m) [ℱ.IsComplete μ]
+    {τ : κ → ι} (hτ : Monotone τ) : (ℱ.comp hτ).IsComplete μ :=
+  ⟨fun _ hs k ↦ (measurableSet_comp_iff ℱ hτ k).2
+    (IsComplete.measurableSet_of_null (𝓕 := ℱ) hs (τ k))⟩
+
+/-- The restriction of a right-continuous filtration to an order-connected set of times is
+right-continuous. -/
+instance isRightContinuous_comp_subtypeVal {ι : Type*} [LinearOrder ι] (ℱ : Filtration ι m)
+    [ℱ.IsRightContinuous] {s : Set ι} [s.OrdConnected] (hs : Monotone (Subtype.val : s → ι)) :
+    (ℱ.comp hs).IsRightContinuous := by
+  let := Preorder.topology ι
+  have : OrderTopology ι := ⟨rfl⟩
+  refine ⟨fun t ↦ ?_⟩
+  by_cases hne : (𝓝[>] t).NeBot
+  · -- some `u ∈ s` is after `t`, and `t` is not isolated on the right in `ι` either
+    obtain ⟨u, hu⟩ : (Ioi t).Nonempty := hne.nonempty_of_mem self_mem_nhdsWithin
+    have hne' : (𝓝[>] (t : ι)).NeBot :=
+      (continuous_subtypeVal.continuousWithinAt.tendsto_nhdsWithin
+        (s := Ioi t) (t := Ioi (t : ι)) fun _ h ↦ Subtype.coe_lt_coe.2 h).neBot
+    have hrc : ℱ (t : ι) = ⨅ j > (t : ι), ℱ j :=
+      (congrArg (· (t : ι)) (IsRightContinuous.eq (𝓕 := ℱ))).symm.trans
+        (rightCont_eq_of_neBot_nhdsGT ℱ (t : ι))
+    rw [rightCont_eq_of_neBot_nhdsGT, comp_apply, hrc]
+    refine le_iInf₂ fun j hj ↦ ?_
+    -- `min j u` is in `s`, after `t`
+    have hmem : min j u ∈ s := Set.OrdConnected.out ‹_› t.property u.property
+      ⟨le_min hj.le (Subtype.coe_le_coe.2 hu.le), min_le_right _ _⟩
+    refine iInf₂_le_of_le ⟨min j u, hmem⟩ (Subtype.coe_lt_coe.1 (lt_min hj hu)) ?_
+    exact (comp_apply ..).le.trans (ℱ.mono (min_le_left _ _))
+  · rw [rightCont_eq_of_nhdsGT_eq_bot _ (not_neBot.1 hne)]
 
 /-- Sampling at the identity leaves a filtration unchanged. -/
 @[simp]
@@ -194,6 +243,24 @@ theorem IsStoppingTime.map (hτ : Monotone τ) {σ : Ω → WithTop κ}
   rw [hset]
   exact MeasurableSet.biUnion (Set.to_countable _) fun k hk ↦
     ℱ.mono hk _ (hσ.measurableSet_eq_of_countable k)
+
+/-- For a monotone grid `g`, the number of indices `k < N` such that `g k` is strictly before a
+stopping time `σ` is a stopping time of the filtration sampled along `g`. When `σ ≤ g N`, it is the
+index of the first grid time at or after `σ`. -/
+theorem IsStoppingTime.count_comp {ι : Type*} [LinearOrder ι] {ℱ : Filtration ι m} {g : ℕ → ι}
+    (hg : Monotone g) {σ : Ω → WithTop ι} (hσ : IsStoppingTime ℱ σ) (N : ℕ) :
+    IsStoppingTime (ℱ.comp hg)
+      (fun ω ↦ (Nat.count (fun k ↦ (g k : WithTop ι) < σ ω) N : WithTop ℕ)) := by
+  intro j
+  have hiff (ω : Ω) : Nat.count (fun k ↦ (g k : WithTop ι) < σ ω) N ≤ j ↔
+      (j < N → σ ω ≤ g j) := by
+    have hp : Antitone fun k ↦ (g k : WithTop ι) < σ ω := fun _ _ hkl h ↦
+      (WithTop.coe_le_coe.2 (hg hkl)).trans_lt h
+    rw [← not_lt, Nat.lt_count_iff_of_antitone hp, not_and, not_lt]
+  simp only [Nat.cast_withTop, WithTop.coe_le_coe, hiff, Filtration.measurableSet_comp_iff]
+  by_cases hj : j < N
+  · simpa [hj] using hσ (g j)
+  · simp [hj]
 
 omit [Preorder ι] [PartialOrder κ] [Countable κ] in
 /-- Stopping a sampled process at a finite time is stopping the original process at the

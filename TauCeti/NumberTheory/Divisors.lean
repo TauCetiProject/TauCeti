@@ -35,6 +35,9 @@ the divisors of `n / m`, and `Nat.divisors_two_mul_filter_odd` identifies the od
 `2 m` with those of `m`. For a prime `q ∤ m`, `Nat.prod_divisors_prime_mul` pairs each divisor
 `d` of `m` with the divisor `q * d` of `q * m`.
 
+`Nat.prod_divisors_apply_div_left` exchanges the two factors of `n = (n / d) * d` in a product of
+`f (n / d) d` over the divisors `d` of `n`.
+
 For `n ≠ 0`, `Nat.prod_divisorsAntidiagonal_ite_dvd` regroups a product over the factor pairs
 `(a, b)` of `n`, restricted to `a ∣ m`, as a product over the divisors of `gcd(m, n)`.
 
@@ -78,6 +81,9 @@ image of `Finset.antidiagonal k` under `(i, j) ↦ (p ^ i, p ^ j)`.
 
 For coprime `m` and `n`, `Nat.Coprime.divisors_filter_pow_dvd_mul` splits the divisors `d` of
 `m * n` with `d ^ k ∣ m * n` as products of the corresponding divisors of `m` and of `n`.
+Accordingly, `Nat.Coprime.sum_divisors_mul_eq_mul` splits a sum over the divisors of `m * n` into
+the product of a sum over the divisors of `m` and one over the divisors of `n`, when each summand
+`f (d * e)` factors as `g d * h e`.
 
 For `N ≠ 0`, `TauCeti.nontrivialDivisorEquiv` identifies divisors greater than one with the
 subtype of `N.divisors` omitting the unit divisor. `TauCeti.pnatDvdEquivDivisors`,
@@ -120,6 +126,15 @@ theorem prod_divisors_filter_dvd {m n : ℕ} (h : m ∣ n) (f : ℕ → M) :
     exact ⟨Nat.dvd_of_mul_dvd_mul_left hm hdk, right_ne_zero_of_mul hn⟩
   · exact Nat.mul_div_cancel_left d hm
   · exact Nat.mul_div_cancel' (Finset.mem_filter.mp hd).2
+
+/-- In a product over the divisors `d` of `n`, the complementary divisors `n / d` and `d` can be
+exchanged. -/
+@[to_additive sum_divisors_apply_div_left /-- In a sum over the divisors `d` of `n`, the
+complementary divisors `n / d` and `d` can be exchanged. For example, the two forms
+`∑ μ (n / d) * f d` and `∑ μ d * f (n / d)` of a Möbius sum are equal. -/]
+theorem prod_divisors_apply_div_left (n : ℕ) (f : ℕ → ℕ → M) :
+    ∏ d ∈ n.divisors, f (n / d) d = ∏ d ∈ n.divisors, f d (n / d) := by
+  rw [← prod_divisorsAntidiagonal' f, prod_divisorsAntidiagonal f]
 
 /-- The odd divisors of `2 m` are the odd divisors of `m`. -/
 theorem divisors_two_mul_filter_odd (m : ℕ) :
@@ -640,5 +655,16 @@ theorem Coprime.divisors_filter_pow_dvd_mul {m n : ℕ} (hmn : m.Coprime n) (k :
         (dvd_of_mul_left_dvd hdk)
   · rintro ⟨a, b, ⟨⟨⟨ha, hm⟩, hak⟩, ⟨hb, hn⟩, hbk⟩, rfl⟩
     exact ⟨⟨mul_dvd_mul ha hb, mul_ne_zero hm hn⟩, mul_pow a b k ▸ mul_dvd_mul hak hbk⟩
+
+/-- **A divisor sum splits along a coprime factorization.** For coprime `m` and `n`, if each
+summand `f (d * e)`, for `d ∣ m` and `e ∣ n`, factors as `g d * h e`, then the sum of `f` over the
+divisors of `m * n` is the product of the sums of `g` over the divisors of `m` and of `h` over the
+divisors of `n`. -/
+theorem Coprime.sum_divisors_mul_eq_mul {R : Type*} [NonUnitalNonAssocSemiring R] {m n : ℕ}
+    (hmn : m.Coprime n) {f g h : ℕ → R}
+    (hfgh : ∀ d ∈ m.divisors, ∀ e ∈ n.divisors, f (d * e) = g d * h e) :
+    ∑ d ∈ (m * n).divisors, f d = (∑ d ∈ m.divisors, g d) * ∑ e ∈ n.divisors, h e := by
+  rw [Nat.divisors_mul, Finset.mul_def, sum_image hmn.mul_injOn_divisors, sum_product, sum_mul_sum]
+  exact sum_congr rfl fun d hd ↦ sum_congr rfl fun e he ↦ hfgh d hd e he
 
 end Nat

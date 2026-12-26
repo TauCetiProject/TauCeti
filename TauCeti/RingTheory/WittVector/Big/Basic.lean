@@ -522,6 +522,11 @@ theorem map_comp (g : R' →+* R'') (f : R →+* R') :
   ext
   simp
 
+/-- Applying two coefficient maps in succession applies their composite. -/
+theorem map_map (g : R' →+* R'') (f : R →+* R') (x : BigWittVector S R) :
+    map g (map f x) = map (g.comp f) x := by
+  rw [map_comp, RingHom.comp_apply]
+
 theorem map_injective (f : R →+* R') (hf : Injective f) :
     Injective (map f : BigWittVector S R → BigWittVector S R') :=
   fun _ _ h ↦ ext fun n ↦ hf (by simpa using congrArg (coeff · n) h)
@@ -608,6 +613,17 @@ theorem restrict_mk'_coeff (h : T ≤ S) (x : BigWittVector T R) : restrict h (m
   by_cases hn : n ∈ T
   · simp [hn, h hn]
   · rw [coeff_eq_zero_of_notMem _ n hn, coeff_eq_zero_of_notMem _ n hn]
+
+theorem restrict_surjective (h : T ≤ S) :
+    Surjective (restrict h : BigWittVector S R → BigWittVector T R) :=
+  fun x ↦ ⟨mk' x.coeff, restrict_mk'_coeff h x⟩
+
+/-- A big Witt vector restricts to zero exactly when its coordinates in the smaller truncation set
+vanish. -/
+theorem restrict_eq_zero_iff (h : T ≤ S) {x : BigWittVector S R} :
+    restrict h x = 0 ↔ ∀ n ∈ T, x.coeff n = 0 := by
+  rw [BigWittVector.ext_iff]
+  simp only [coeff_restrict, coeff_zero, Set.indicator_apply_eq_zero, SetLike.mem_coe]
 
 @[simp]
 theorem restrict_self : restrict (le_refl S) = RingHom.id (BigWittVector S R) := by

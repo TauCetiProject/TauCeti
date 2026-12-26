@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Convex.Sweep.Basic
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
 public import Mathlib.Basic.Finite.Sum
 public import Mathlib.Basic.Finite.Prod
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -133,8 +134,7 @@ theorem setOf_exists_nonneg_add_smul_forall_le_eq [Finite ι]
         nonnegElimFamily g (fun i => (g i).linear n) k y ≤ 0} := by
   have he (j : ι) (y : V) (t : ℝ) :
       g j (y + t • n) = g j y + (g j).linear n * t := by
-    rw [add_comm y]
-    simpa [vadd_eq_add, mul_comm, add_comm] using (g j).toAffineMap.map_vadd y (t • n)
+    simpa [mul_comm] using (g j).toAffineMap.map_add_smul y t n
   simp_rw [he]
   exact setOf_exists_nonneg_affine_le_eq g (fun i => (g i).linear n)
 

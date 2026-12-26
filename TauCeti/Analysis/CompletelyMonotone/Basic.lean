@@ -501,6 +501,16 @@ lemma continuousOn (hf : IsContinuousCompletelyMonotoneOnIoi f) : ContinuousOn f
 lemma isCompletelyMonotoneOnIoi (hf : IsContinuousCompletelyMonotoneOnIoi f) :
     IsCompletelyMonotoneOnIoi f := hf.2
 
+/-- A function that is completely monotone on `(0, ∞)` and continuous within `[0, ∞)` at the origin
+satisfies the closed-half-line predicate. -/
+lemma _root_.TauCeti.IsCompletelyMonotoneOnIoi.isContinuousCompletelyMonotoneOnIoi
+    (hf : IsCompletelyMonotoneOnIoi f) (hcont : ContinuousWithinAt f (Ici 0) 0) :
+    IsContinuousCompletelyMonotoneOnIoi f := by
+  refine ⟨fun t ht => ?_, hf⟩
+  rcases (mem_Ici.mp ht).eq_or_lt with rfl | h
+  · exact hcont
+  · exact (hf.contDiffOn.continuousOn.continuousAt (Ioi_mem_nhds h)).continuousWithinAt
+
 /-- The stronger predicate `IsCompletelyMonotone` implies the closed-half-line predicate. -/
 lemma of_isCompletelyMonotone (hf : IsCompletelyMonotone f) :
     IsContinuousCompletelyMonotoneOnIoi f :=

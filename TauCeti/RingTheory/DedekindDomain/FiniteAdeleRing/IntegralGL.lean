@@ -13,8 +13,10 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
+import TauCeti.Algebra.Group.Submonoid.Units
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
@@ -51,6 +53,8 @@ These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
 * `IsDedekindDomain.FiniteAdeleRing.isOpenEmbedding_integralGL`: it is an open embedding.
 * `IsDedekindDomain.FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff`: a matrix of `GL_n(Ô)`
   carries a vector to an integral vector exactly when the vector is integral.
+* `IsDedekindDomain.FiniteAdeleRing.forall_mul_mem_integralAdeles_iff`: multiplying a rectangular
+  matrix on the right by a matrix of `GL_n(Ô)` keeps it integral, and only then.
 * `IsDedekindDomain.FiniteAdeleRing.comap_piIntegralAdeles_eq_of_mem_range_integralGL`: a matrix
   of `GL_n(Ô)` carries the integral vectors `Ôⁱ` onto themselves.
 * `IsDedekindDomain.FiniteAdeleRing.mem_range_mapGL_of_det_eq_one`: a matrix in `GL_n(K)` of
@@ -61,10 +65,14 @@ These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
   by inclusion is projection of the adelic matrix.
 * `IsDedekindDomain.FiniteAdeleRing.mem_range_integralGL_iff_forall_place`: membership in the
   image of `integralGL` is equivalent to integrality of every local component.
+* `IsDedekindDomain.FiniteAdeleRing.map_integralGL_eq_iInf`: a subgroup of `GL_n(Ô)` cut out by
+  conditions at the finite places is a product of local subgroups.
 * `IsDedekindDomain.FiniteAdeleRing.integralGLResiduePi`: reduction of integral matrices at
   a family of finite places.
 * `IsDedekindDomain.FiniteAdeleRing.eventually_map_proj_mem_range`: the component at `v` of a
   matrix of `GL_n(𝔸_f)` lies in `GL_n(𝒪_v)` for all but finitely many finite places `v`.
+* `IsDedekindDomain.FiniteAdeleRing.eventually_forall_mem_map_proj_mem_range`: for all but finitely
+  many `v` this holds for all matrices in a compact set at once.
 * `IsDedekindDomain.FiniteAdeleRing.ofLocalIntegralGL`,
   `IsDedekindDomain.FiniteAdeleRing.map_proj_ofLocalIntegralGL`,
   `IsDedekindDomain.FiniteAdeleRing.ofLocalIntegralGL_mem_range_integralGL`: assemble a family of
@@ -73,8 +81,17 @@ These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
   `IsDedekindDomain.FiniteAdeleRing.map_det_map_integralGL`: compatibility with determinants.
 * `Matrix.GeneralLinearGroup.IsSaturating.valued_det_apply_eq_one_of_forall_mem`: the determinant
   of a saturating matrix of `g` is a local unit at every place where `g` is integral.
+* `IsDedekindDomain.HeightOneSpectrum.mem_range_map_adicCompletionIntegers_iff_valued_det_eq_one`:
+  a matrix of size one over `K_v` lies in the image of `GL_1(𝒪_v)` exactly when its determinant has
+  valuation `1`.
 
 ## Attribution
+
+`IsDedekindDomain.FiniteAdeleRing.eventually_forall_mem_map_proj_mem_range` is adapted from
+`New.eventually_mem_spanOn_atPlace_mem_localIntGL` in
+`src/Lib/Adelic/TraceFormula/CuspidalComparison.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
+descended from https://github.com/lsernau/grh-lean).
 
 `Matrix.GeneralLinearGroup.IsSaturating.valued_det_apply_eq_one_of_forall_mem` adapts
 `New.IsSaturating.v_det_saturatingElem` and its application in
@@ -83,6 +100,12 @@ These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
 `src/New/UpperBound/Seesaw/AdmissibleCombinations.lean` of
 [grh-lean at `72fead1`](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026
 Anthropic, PBC).
+
+`IsDedekindDomain.HeightOneSpectrum.mem_range_map_adicCompletionIntegers_iff_valued_det_eq_one` is
+adapted from `New.mem_localIntGL_unit_iff` in `src/Lib/SiegelWeil/RallisInner/SharpData.lean` of
+leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0), which
+descends from grh-lean.
 -/
 
 public section
@@ -188,6 +211,15 @@ theorem forall_mulVec_mem_integralAdeles_iff {g : GL ι 𝔸ᶠ[R, K]}
       ∀ i, v i ∈ integralAdeles R K :=
   Matrix.GeneralLinearGroup.forall_mulVec_mem_iff hg
 
+/-- **Integral matrices preserve integral matrices, on the right.** For `g ∈ GL_n(Ô)` and a
+rectangular matrix `M`, the product `M g` is integral exactly when `M` is. -/
+theorem forall_mul_mem_integralAdeles_iff {g : GL ι 𝔸ᶠ[R, K]} (hg : g ∈ (integralGL K ι).range)
+    {m : Type*} {M : Matrix m ι 𝔸ᶠ[R, K]} :
+    (∀ i j, (M * (g : Matrix ι ι 𝔸ᶠ[R, K])) i j ∈ integralAdeles R K) ↔
+      ∀ i j, M i j ∈ integralAdeles R K := by
+  rw [integralGL_def] at hg
+  exact Matrix.GeneralLinearGroup.forall_mul_mem_iff hg
+
 /-- **Integral matrices preserve the lattice `Ôⁱ`.** For `g ∈ GL_n(Ô)`, the preimage of the
 integral vectors `Ôⁱ` (`piIntegralAdeles R K ι`) under `g` is `Ôⁱ` itself: a vector is integral
 exactly when its image under `g` is. -/
@@ -267,6 +299,34 @@ theorem mem_range_integralGL_iff_forall_place {g : GL ι (FiniteAdeleRing R K)} 
     · simpa only [← map_inv, GeneralLinearGroup.map_apply, RingHom.coe_coe, proj_apply,
         ValuationSubring.mem_toSubring] using (he v).2 i j
 
+/-- **Subgroups of `GL_n(Ô)` given by local conditions are products.** If membership in
+`H ≤ GL_n(Ô)` means that the component at every finite place `v` lies in `H_v ≤ GL_n(𝒪_v)`, then
+the image of `H` in `GL_n(𝔸_f)` is the product `∏_v H_v` of the images of the `H_v`. -/
+theorem map_integralGL_eq_iInf {H : Subgroup (GL ι (integralAdeles R K))}
+    {H' : ∀ v : HeightOneSpectrum R, Subgroup (GL ι (v.adicCompletionIntegers K))}
+    (hH : ∀ h, h ∈ H ↔ ∀ v, GeneralLinearGroup.map (integralProj K v) h ∈ H' v) :
+    H.map (integralGL K ι) =
+      ⨅ v, ((H' v).map (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype)).comap
+        (GeneralLinearGroup.map (proj K v : 𝔸ᶠ[R, K] →+* v.adicCompletion K)) := by
+  ext g
+  simp only [Subgroup.mem_iInf, Subgroup.mem_comap]
+  -- both sides are contained in `GL_n(Ô)`, where membership is the hypothesis `hH`
+  have key (h : GL ι (integralAdeles R K)) : integralGL K ι h ∈ H.map (integralGL K ι) ↔
+      ∀ v, GeneralLinearGroup.map (proj K v : 𝔸ᶠ[R, K] →+* v.adicCompletion K)
+        (integralGL K ι h) ∈
+          (H' v).map (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype) := by
+    rw [Subgroup.mem_map_iff_mem (integralGL_injective K ι), hH]
+    refine forall_congr' fun v ↦ ?_
+    rw [← map_subtype_map_integralProj,
+      Subgroup.mem_map_iff_mem (GeneralLinearGroup.map_injective Subtype.val_injective)]
+  constructor
+  · rintro ⟨h, hh, rfl⟩
+    exact (key h).1 ⟨h, hh, rfl⟩
+  · intro h
+    obtain ⟨h', rfl⟩ := mem_range_integralGL_iff_forall_place.2 fun v ↦
+      Subgroup.map_le_range _ _ (h v)
+    exact (key h').2 h
+
 variable (K ι) in
 /-- Reduce an integral adelic matrix at each place of the given family. -/
 def integralGLResiduePi {σ : Type*} (w : σ → HeightOneSpectrum R) :
@@ -300,6 +360,28 @@ theorem eventually_map_proj_mem_range (g : GL ι 𝔸ᶠ[R, K]) :
     (ValuationSubring.subtype_injective _), hS, ← map_inv, Matrix.GeneralLinearGroup.map_apply,
     Matrix.map_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ContinuousAlgHom.coe_coe,
     proj_apply] using And.intro h₁ h₂
+
+/-- **The matrices in a compact set are integral at almost all places**: for a compact subset `C` of
+`GL_n(𝔸_f)` and all but finitely many finite places `v`, the component at `v` of every matrix in `C`
+lies in `GL_n(𝒪_v)`. -/
+theorem eventually_forall_mem_map_proj_mem_range {C : Set (GL ι 𝔸ᶠ[R, K])} (hC : IsCompact C) :
+    ∀ᶠ v in Filter.cofinite, ∀ g ∈ C, Matrix.GeneralLinearGroup.map (proj K v).toRingHom g ∈
+      (Matrix.GeneralLinearGroup.map (n := ι) (v.adicCompletionIntegers K).subtype).range := by
+  -- Every `x` has the neighbourhood `x GL_n(Ô)`, on which the components are integral where those
+  -- of `x` are; finitely many of these cover `C`.
+  refine hC.induction_on (p := fun s ↦ ∀ᶠ v in Filter.cofinite, ∀ g ∈ s,
+      Matrix.GeneralLinearGroup.map (proj K v).toRingHom g ∈
+        (Matrix.GeneralLinearGroup.map (n := ι) (v.adicCompletionIntegers K).subtype).range)
+    (by simp) (fun s t hst ht ↦ ht.mono fun v h g hg ↦ h g (hst hg))
+    (fun s t hs ht ↦ (hs.and ht).mono fun v h g hg ↦ hg.elim (h.1 g) (h.2 g)) fun x _ ↦ ?_
+  have h_open : IsOpen ((x⁻¹ * ·) ⁻¹' (integralGL K ι (R := R)).range : Set (GL ι 𝔸ᶠ[R, K])) :=
+    (isOpenEmbedding_integralGL K ι).isOpen_range.preimage (continuous_const_mul _)
+  have hx : x ∈ ((x⁻¹ * ·) ⁻¹' (integralGL K ι (R := R)).range : Set (GL ι 𝔸ᶠ[R, K])) :=
+    ⟨1, by simp⟩
+  refine ⟨_, mem_nhdsWithin_of_mem_nhds (h_open.mem_nhds hx),
+    (eventually_map_proj_mem_range x).mono fun v hv g hg ↦ ?_⟩
+  rw [← mul_inv_cancel_left x g, map_mul]
+  exact mul_mem hv (mem_range_integralGL_iff_forall_place.1 hg v)
 
 variable (K ι) in
 /-- Assemble a family of local integral matrices `k v ∈ GL_n(𝒪_v)` into a global matrix in
@@ -363,3 +445,19 @@ theorem _root_.Matrix.GeneralLinearGroup.IsSaturating.valued_det_apply_eq_one_of
   exact HeightOneSpectrum.adicCompletionIntegers.isUnit_iff_valued_eq_one.1 (k.det.isUnit.map e)
 
 end IsDedekindDomain.FiniteAdeleRing
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+/-- A matrix `x ∈ GL_1(K_v)` lies in `GL_1(𝒪_v)` exactly when its determinant has valuation `1`. -/
+theorem mem_range_map_adicCompletionIntegers_iff_valued_det_eq_one
+    {R K ι : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
+    [Fintype ι] [DecidableEq ι] [Unique ι] {v : HeightOneSpectrum R}
+    {x : GL ι (v.adicCompletion K)} :
+    x ∈ (GeneralLinearGroup.map (n := ι) (v.adicCompletionIntegers K).subtype).range ↔
+      Valued.v (GeneralLinearGroup.det x : v.adicCompletion K) = 1 := by
+  rw [GeneralLinearGroup.mem_range_map_iff_det_mem_range]
+  exact (SetLike.ext_iff.1 (Submonoid.range_units_map_subtype
+    (v.adicCompletionIntegers K).toSubmonoid) _).trans
+      adicCompletionIntegers.mem_units_iff_valued_eq_one
+
+end IsDedekindDomain.HeightOneSpectrum

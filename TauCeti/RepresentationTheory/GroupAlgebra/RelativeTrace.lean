@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import TauCeti.GroupTheory.DoubleCoset.Finite
 public import TauCeti.GroupTheory.Index.Basic
 public import Mathlib.GroupTheory.Sylow
+public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.RepresentationTheory.RelativeNorm
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import TauCeti.Algebra.Group.Subgroup.Pointwise
@@ -77,12 +78,16 @@ are described through them.
 * `TauCeti.relTrace_relTrace`: transitivity `Tr_Q^P ∘ Tr_S^Q = Tr_S^P`.
 * `TauCeti.relTrace_mul`, `TauCeti.mul_relTrace`: the product formulas.
 * `TauCeti.augmentation_relTrace`: `ε(Tr_Q^P(a)) = |P : Q| ε(a)`.
+* `Representation.trace_asAlgebraHom_relTrace`: on a representation of `G` the element
+  `Tr_Q^P(a)` acts with trace `|P : Q|` times that of `a`.
 * `TauCeti.coeff_relTrace_of_mem_centralizer`: `Tr_Q^P(a)` has coefficient `|P : Q| a_c` at
   `c ∈ C_G(P)`.
 * `TauCeti.coeff_relTrace_single_inf_centralizer`: the relative trace of `g` from its
   stabilizer in `P` is the sum of the `P`-conjugates of `g`, each once.
 * `TauCeti.relTraceIdeal_mono`, `TauCeti.relTraceIdeal_self`: `R[G]^P_S ≤ R[G]^P_Q` for
   `S ≤ Q ≤ P`, and `R[G]^P_P = R[G]^P`.
+* `TauCeti.mem_relTraceIdeal_bot_top_iff`: for `G` finite, `x ∈ R[G]^G_1` exactly when
+  `x = ∑_{g ∈ G} g a g⁻¹` for some `a ∈ R[G]`.
 * `TauCeti.conjInvariantsEquiv_relTrace`: `g Tr_Q^P(a) g⁻¹ = Tr_{gQg⁻¹}^{gPg⁻¹}(g a g⁻¹)`.
 * `TauCeti.mem_relTraceIdeal_conj`: a central element that is a trace from `P` is a trace from
   every conjugate `gPg⁻¹`.
@@ -175,6 +180,15 @@ normalises `conjRepresentation R G (g * h)` the other way, with `map_mul`. -/
 theorem conjRepresentation_conjRepresentation (g h : G) (x : MonoidAlgebra R G) :
     conjRepresentation R G g (conjRepresentation R G h x) = conjRepresentation R G (g * h) x := by
   rw [map_mul, mul_apply_eq_comp]
+
+/-- Conjugate elements of `R[G]` act with the same trace on every representation of `G`. -/
+@[simp]
+theorem _root_.Representation.trace_asAlgebraHom_conjRepresentation {V : Type*} [AddCommMonoid V]
+    [Module R V] (ρ : Representation R G V) (g : G) (x : MonoidAlgebra R G) :
+    LinearMap.trace R V (ρ.asAlgebraHom (conjRepresentation R G g x)) =
+      LinearMap.trace R V (ρ.asAlgebraHom x) := by
+  rw [conjRepresentation_apply_eq_mul, map_mul ρ.asAlgebraHom, LinearMap.trace_mul_comm, ← map_mul,
+    ← mul_assoc, ← map_mul, inv_mul_cancel, map_one, one_mul]
 
 /-- Conjugation preserves the augmentation: `ε(g x g⁻¹) = ε(x)`. -/
 @[simp]
@@ -356,6 +370,17 @@ theorem augmentation_relTrace (a : conjInvariants R Q) :
   simp only [augmentation_conjRepresentation, Finset.sum_const, Finset.card_univ,
     Subgroup.index, Nat.card_eq_fintype_card]
 
+/-- **The trace of a relative trace.** On a representation of `G` the element `Tr_Q^P(a)` acts with
+trace `|P : Q|` times the trace of `a`. -/
+@[simp]
+theorem _root_.Representation.trace_asAlgebraHom_relTrace {V : Type*} [AddCommMonoid V]
+    [Module R V] (ρ : Representation R G V) (a : conjInvariants R Q) :
+    LinearMap.trace R V (ρ.asAlgebraHom (relTrace R Q P a)) =
+      (Q.subgroupOf P).index • LinearMap.trace R V (ρ.asAlgebraHom (a : MonoidAlgebra R G)) := by
+  rw [coe_relTrace, map_sum, map_sum]
+  simp only [Representation.trace_asAlgebraHom_conjRepresentation, Finset.sum_const,
+    Finset.card_univ, Subgroup.index, Fintype.card_eq_nat_card]
+
 /-- **The relative trace does not depend on the transversal.** For any family `s : ι → P` whose
 cosets enumerate `P/Q` bijectively, `Tr_Q^P(a) = ∑ᵢ sᵢ a sᵢ⁻¹`. -/
 theorem relTrace_apply_eq_sum_of_bijective {ι : Type*} [Fintype ι] (s : ι → P)
@@ -489,6 +514,14 @@ noncomputable def relTraceIdeal : Ideal (conjInvariants R P) where
 theorem mem_relTraceIdeal_iff {x : conjInvariants R P} :
     x ∈ relTraceIdeal R hQP ↔ ∃ a, relTrace R Q P a = x :=
   Iff.rfl
+
+/-- For a finite group `G`, the elements of `R[G]^G_1` are the sums `∑_{g ∈ G} g a g⁻¹` of all
+conjugates of an element `a` of `R[G]`. -/
+theorem mem_relTraceIdeal_bot_top_iff [Fintype G] {x : conjInvariants R (⊤ : Subgroup G)} :
+    x ∈ relTraceIdeal R (le_top : (⊥ : Subgroup G) ≤ ⊤) ↔
+      ∃ a : MonoidAlgebra R G, ∑ g : G, conjRepresentation R G g a = x := by
+  rw [mem_relTraceIdeal_iff, (conjInvariantsBotEquiv R).surjective.exists]
+  simp only [Subtype.ext_iff, coe_relTrace_bot_top, coe_conjInvariantsBotEquiv]
 
 /-- Every relative trace `Tr_Q^P(a)` lies in `R[G]^P_Q`. -/
 @[simp]

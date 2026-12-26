@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Splitting
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.RationalRadical
 
 /-!
 # The rational parabolic subgroup of a splitting in the adelic group
@@ -27,7 +29,8 @@ intersection of the Levi elements with the unipotent elements, `m(a, g₀) = n(c
 supply the discreteness, decomposition and trivial-intersection hypotheses of
 `MeasureTheory.exists_integral_cutoffMeasure_iwasawa` for the rational parabolic subgroup of `D`.
 The cocompactness of the rational unipotent elements in the unipotent radical, which that unfolding
-also needs, is not proved here.
+also needs, is
+`TauCeti.IsotropicSplitting.exists_isCompact_rationalParabolic_subgroupOf_mul_eq_univ`.
 
 ## Main results
 
@@ -38,6 +41,8 @@ also needs, is not proved here.
 * `TauCeti.IsotropicSplitting.adelicLevi_mem_rationalParabolic` and
   `TauCeti.IsotropicSplitting.adelicUnipotent_mem_rationalParabolic`: the rational Levi elements
   and the rational unipotent elements lie in `P_D(E)`.
+* `TauCeti.IsotropicSplitting.rationalPoints_inf_adelicUnipotentRadical_le_rationalParabolic`: the
+  rational points of the unipotent radical lie in `P_D(E)`.
 * `TauCeti.IsotropicSplitting.exists_mul_adelicLevi_eq_adelicUnipotent`: every element of `P_D(E)`
   is moved to a rational unipotent element by a rational Levi element.
 
@@ -113,6 +118,20 @@ theorem adelicLevi_mem_rationalParabolic (a : GL p E) {g₀ : adelicUnitaryGroup
   obtain ⟨γ, rfl⟩ := hg₀
   rw [adelicLevi_eq_rationalEmbedding]
   exact Subgroup.mem_map_of_mem _ (D.levi_mem_parabolic (a, γ))
+
+/-- **The rational points of the unipotent radical lie in `P_D(E)`**: they fix the frame
+`k` of `D`. -/
+theorem rationalPoints_inf_adelicUnipotentRadical_le_rationalParabolic :
+    V.rationalPoints ⊓ adelicUnipotentRadical s D.adelicK ≤ D.rationalParabolic := by
+  intro g hg
+  obtain ⟨hg, hgN⟩ := Subgroup.mem_inf.1 hg
+  rw [FramedHermitianSpace.rationalPoints_def, MonoidHom.mem_range] at hg
+  obtain ⟨γ, rfl⟩ := hg
+  rw [rationalEmbedding_mem_rationalParabolic_iff, mem_parabolic_iff]
+  refine ⟨1, ?_⟩
+  rw [D.adelicK_eq] at hgN
+  rw [Units.val_one, Matrix.mul_one]
+  exact V.mul_eq_of_rationalEmbedding_mem_adelicUnipotentRadical hgN
 
 variable {j : Eˣ} (hj : star (j : E) = -j)
 

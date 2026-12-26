@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Basic
+public import Mathlib.Topology.Algebra.Group.Defs
 import Mathlib.Logic.Equiv.Pairwise
 import Mathlib.Data.Fintype.EquivFin
 
@@ -20,8 +21,11 @@ The closed set is the phase space of Deng, Hani and Ma, *Long time derivation of
 Boltzmann equation from hard sphere dynamics*, (1.1). The strict version is used in
 Gallagher, Saint-Raymond and Texier, *From Newton to Boltzmann*, Chapter 4.
 
-The velocity negation `(X, V) ↦ (X, −V)` (`TauCeti.HardSphere.negVelocities`) is an involution
-that keeps both hard-core sets.
+Membership in the two sets depends only on the positions (`HardSphere.mem_hardCoreSet_congr`,
+`HardSphere.mem_openHardCoreSet_congr`). So the velocity negation `(X, V) ↦ (X, −V)`
+(`TauCeti.HardSphere.negVelocities`), an involution, and a common boost of the velocities
+(`TauCeti.HardSphere.boostVelocities`) keep both sets. In a normed group, so does a common
+translation of the positions (`TauCeti.HardSphere.translatePositions`).
 -/
 
 public section
@@ -46,11 +50,21 @@ theorem mem_hardCoreSet_iff {Z : Fin N → X × V} :
     Z ∈ hardCoreSet ε N ↔ Pairwise fun i j ↦ ε ≤ dist (Z i).1 (Z j).1 := by
   rw [hardCoreSet, mem_ofPred_eq]
 
+/-- Membership in the closed hard-core set depends only on the positions. -/
+theorem mem_hardCoreSet_congr {Z Z' : Fin N → X × V} (h : ∀ i, (Z i).1 = (Z' i).1) :
+    Z ∈ hardCoreSet ε N ↔ Z' ∈ hardCoreSet ε N := by
+  simp only [mem_hardCoreSet_iff, h]
+
 /-- Membership in the open hard-core set is strict pairwise separation. -/
 @[simp]
 theorem mem_openHardCoreSet_iff {Z : Fin N → X × V} :
     Z ∈ openHardCoreSet ε N ↔ Pairwise fun i j ↦ ε < dist (Z i).1 (Z j).1 := by
   rw [openHardCoreSet, mem_ofPred_eq]
+
+/-- Membership in the open hard-core set depends only on the positions. -/
+theorem mem_openHardCoreSet_congr {Z Z' : Fin N → X × V} (h : ∀ i, (Z i).1 = (Z' i).1) :
+    Z ∈ openHardCoreSet ε N ↔ Z' ∈ openHardCoreSet ε N := by
+  simp only [mem_openHardCoreSet_iff, h]
 
 /-- Strictly separated configurations are weakly separated. -/
 theorem openHardCoreSet_subset_hardCoreSet :
@@ -160,16 +174,6 @@ theorem mem_openHardCoreSet_iff_norm {Z : Fin N → Y × V} :
     Z ∈ openHardCoreSet ε N ↔ Pairwise fun i j ↦ ε < ‖(Z i).1 - (Z j).1‖ := by
   simp only [mem_openHardCoreSet_iff, dist_eq_norm]
 
-/-- Translating every position by the same vector preserves and reflects weak separation. -/
-theorem translate_mem_hardCoreSet_iff (a : Y) (Z : Fin N → Y × V) :
-    (fun i ↦ (a + (Z i).1, (Z i).2)) ∈ hardCoreSet ε N ↔ Z ∈ hardCoreSet ε N := by
-  simp only [mem_hardCoreSet_iff, dist_eq_norm, add_sub_add_left_eq_sub]
-
-/-- Common translation preserves and reflects strict separation. -/
-theorem translate_mem_openHardCoreSet_iff (a : Y) (Z : Fin N → Y × V) :
-    (fun i ↦ (a + (Z i).1, (Z i).2)) ∈ openHardCoreSet ε N ↔ Z ∈ openHardCoreSet ε N := by
-  simp only [mem_openHardCoreSet_iff, dist_eq_norm, add_sub_add_left_eq_sub]
-
 end Normed
 end HardSphere
 
@@ -199,16 +203,89 @@ theorem negVelocities_involutive [InvolutiveNeg V] :
     Function.Involutive (negVelocities (N := N) (Y := Y) (V := V)) :=
   negVelocities_negVelocities
 
+/-- Changing the sign of the velocities is continuous. -/
+@[fun_prop]
+theorem continuous_negVelocities [TopologicalSpace Y] [TopologicalSpace V] [Neg V]
+    [ContinuousNeg V] : Continuous (negVelocities : (Fin N → Y × V) → Fin N → Y × V) :=
+  continuous_pi fun i ↦ (continuous_apply i).fst.prodMk (continuous_apply i).snd.neg
+
+/-- Negating the velocities preserves and reflects weak separation. -/
+theorem negVelocities_mem_hardCoreSet_iff [PseudoMetricSpace Y] [Neg V] {ε : ℝ}
+    (Z : Fin N → Y × V) : negVelocities Z ∈ hardCoreSet ε N ↔ Z ∈ hardCoreSet ε N :=
+  mem_hardCoreSet_congr fun i ↦ by rw [negVelocities_apply]
+
+/-- Negating the velocities preserves and reflects strict separation. -/
+theorem negVelocities_mem_openHardCoreSet_iff [PseudoMetricSpace Y] [Neg V] {ε : ℝ}
+    (Z : Fin N → Y × V) : negVelocities Z ∈ openHardCoreSet ε N ↔ Z ∈ openHardCoreSet ε N :=
+  mem_openHardCoreSet_congr fun i ↦ by rw [negVelocities_apply]
+
 /-- Negating velocities keeps the closed hard-core set, which depends on positions only. -/
 theorem preimage_negVelocities_hardCoreSet [PseudoMetricSpace Y] [Neg V] (ε : ℝ) :
-    negVelocities ⁻¹' hardCoreSet ε N = (hardCoreSet ε N : Set (Fin N → Y × V)) := by
-  ext Z
-  simp only [Set.mem_preimage, mem_hardCoreSet_iff, negVelocities_apply]
+    negVelocities ⁻¹' hardCoreSet ε N = (hardCoreSet ε N : Set (Fin N → Y × V)) :=
+  Set.ext negVelocities_mem_hardCoreSet_iff
 
 /-- Negating velocities keeps the open hard-core set, which depends on positions only. -/
 theorem preimage_negVelocities_openHardCoreSet [PseudoMetricSpace Y] [Neg V] (ε : ℝ) :
-    negVelocities ⁻¹' openHardCoreSet ε N = (openHardCoreSet ε N : Set (Fin N → Y × V)) := by
-  ext Z
-  simp only [Set.mem_preimage, mem_openHardCoreSet_iff, negVelocities_apply]
+    negVelocities ⁻¹' openHardCoreSet ε N = (openHardCoreSet ε N : Set (Fin N → Y × V)) :=
+  Set.ext negVelocities_mem_openHardCoreSet_iff
+
+/-- Translate the positions of all particles by the same displacement. -/
+def translatePositions [Add Y] (a : Y) (Z : Fin N → Y × V) : Fin N → Y × V :=
+  fun i ↦ ((Z i).1 + a, (Z i).2)
+
+/-- Common translation adds the same displacement at each label. -/
+@[simp]
+theorem translatePositions_apply [Add Y] (a : Y) (Z : Fin N → Y × V) (i : Fin N) :
+    translatePositions a Z i = ((Z i).1 + a, (Z i).2) :=
+  (rfl)
+
+/-- A common translation of the positions is continuous. -/
+@[fun_prop]
+theorem continuous_translatePositions [TopologicalSpace Y] [TopologicalSpace V] [Add Y]
+    [ContinuousAdd Y] (a : Y) :
+    Continuous (translatePositions a : (Fin N → Y × V) → Fin N → Y × V) :=
+  continuous_pi fun i ↦ ((continuous_apply i).fst.add continuous_const).prodMk
+    (continuous_apply i).snd
+
+/-- Add the same boost to every velocity, keeping positions fixed. -/
+def boostVelocities [Add V] (c : V) (Z : Fin N → Y × V) : Fin N → Y × V :=
+  fun i ↦ ((Z i).1, (Z i).2 + c)
+
+/-- A common boost adds the same velocity at each label. -/
+@[simp]
+theorem boostVelocities_apply [Add V] (c : V) (Z : Fin N → Y × V) (i : Fin N) :
+    boostVelocities c Z i = ((Z i).1, (Z i).2 + c) :=
+  (rfl)
+
+/-- A common boost of the velocities is continuous. -/
+@[fun_prop]
+theorem continuous_boostVelocities [TopologicalSpace Y] [TopologicalSpace V] [Add V]
+    [ContinuousAdd V] (c : V) :
+    Continuous (boostVelocities c : (Fin N → Y × V) → Fin N → Y × V) :=
+  continuous_pi fun i ↦ (continuous_apply i).fst.prodMk
+    ((continuous_apply i).snd.add continuous_const)
+
+/-- A common boost of the velocities preserves and reflects weak separation. -/
+theorem boostVelocities_mem_hardCoreSet_iff [PseudoMetricSpace Y] [Add V] {ε : ℝ} (c : V)
+    (Z : Fin N → Y × V) : boostVelocities c Z ∈ hardCoreSet ε N ↔ Z ∈ hardCoreSet ε N :=
+  mem_hardCoreSet_congr fun i ↦ by rw [boostVelocities_apply]
+
+/-- A common boost of the velocities preserves and reflects strict separation. -/
+theorem boostVelocities_mem_openHardCoreSet_iff [PseudoMetricSpace Y] [Add V] {ε : ℝ} (c : V)
+    (Z : Fin N → Y × V) : boostVelocities c Z ∈ openHardCoreSet ε N ↔ Z ∈ openHardCoreSet ε N :=
+  mem_openHardCoreSet_congr fun i ↦ by rw [boostVelocities_apply]
+
+/-- A common translation of the positions preserves and reflects weak separation. -/
+theorem translatePositions_mem_hardCoreSet_iff [SeminormedAddCommGroup Y] {ε : ℝ} (a : Y)
+    (Z : Fin N → Y × V) : translatePositions a Z ∈ hardCoreSet ε N ↔ Z ∈ hardCoreSet ε N := by
+  simp only [mem_hardCoreSet_iff, translatePositions_apply, dist_eq_norm,
+    add_sub_add_right_eq_sub]
+
+/-- A common translation of the positions preserves and reflects strict separation. -/
+theorem translatePositions_mem_openHardCoreSet_iff [SeminormedAddCommGroup Y] {ε : ℝ} (a : Y)
+    (Z : Fin N → Y × V) :
+    translatePositions a Z ∈ openHardCoreSet ε N ↔ Z ∈ openHardCoreSet ε N := by
+  simp only [mem_openHardCoreSet_iff, translatePositions_apply, dist_eq_norm,
+    add_sub_add_right_eq_sub]
 
 end TauCeti.HardSphere

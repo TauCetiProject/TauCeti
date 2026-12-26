@@ -78,9 +78,8 @@ theorem hermitianLieSubmodule_hopfIdealPointsSubgroup :
         ((I.lieSubalgebra (B := ℝ)).map
           (tangentLieEquivMatrix (R := ℝ) n).toLieHom).toSubmodule := by
   ext X
-  have hH := isClosed_hopfIdealPointsSubgroup n I (R := ℝ)
-  rw [Subgroup.mem_hermitianLieSubmodule_iff hH, Submodule.mem_inf, LieSubalgebra.mem_toSubmodule,
-    ← linearLieSubalgebra_hopfIdealPointsSubgroup, Subgroup.mem_linearLieSubalgebra_iff hH,
+  rw [Subgroup.mem_hermitianLieSubmodule_iff, Submodule.mem_inf, LieSubalgebra.mem_toSubmodule,
+    ← linearLieSubalgebra_hopfIdealPointsSubgroup, Subgroup.mem_linearLieSubalgebra_iff,
     Subgroup.mem_linearLieAlgebra_iff_forall_exp, Matrix.isHermitian_iff_isSelfAdjoint]
   -- membership in `selfAdjoint.submodule` is `IsSelfAdjoint` by definition, and Mathlib has no
   -- lemma stating it

@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Sheaves.Functors
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Quotient
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Comap
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Transport
 
-import Mathlib.Topology.Sheaves.Functors
 import Mathlib.Topology.Sheaves.Limits
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Units
 
 /-!
 # The structure presheaf of the Frobenius orbit space
@@ -59,6 +60,11 @@ valuation on a field.
 * `TauCeti.FarguesFontaine.spaXPresheaf` : the structure presheaf `𝒪_𝒳` of the orbit space, with
   its inclusion `TauCeti.FarguesFontaine.spaXPresheafι` into `q_* 𝒪_𝒴`.
 
+* `TauCeti.FarguesFontaine.spaXRingSheaf` and `TauCeti.FarguesFontaine.pushforwardSpaYRingSheaf` :
+  `𝒪_𝒳` and `q_* 𝒪_𝒴` as sheaves of commutative rings on `𝒳`, when `𝒪_𝒴` is a sheaf, with the
+  inclusion `TauCeti.FarguesFontaine.spaXRingSheafι` and the Frobenius endomorphism
+  `TauCeti.FarguesFontaine.pushforwardSpaYRingSheafFrobenius`.
+
 ## Main results
 
 * `TauCeti.FarguesFontaine.isIso_spaYPresheafFrobenius_app` : each component
@@ -70,6 +76,11 @@ valuation on a field.
   `TauCeti.FarguesFontaine.range_spaXPresheafι_app` : on each open `U ⊆ 𝒳`, the inclusion
   `𝒪_𝒳(U) → 𝒪_𝒴(q⁻¹U)` is a closed embedding onto the Frobenius-invariant sections, and
   `TauCeti.FarguesFontaine.mono_spaXPresheafι_app` records that it is a monomorphism.
+* `TauCeti.FarguesFontaine.isUnit_spaXPresheafι_app_iff` : a section of `𝒪_𝒳` is a unit exactly
+  when it is one as a section of `𝒪_𝒴`.
+* `TauCeti.FarguesFontaine.isUnit_natCast_p_spaY` and
+  `TauCeti.FarguesFontaine.isUnit_natCast_p_spaX` : `p` is a unit in the sections of `𝒪_𝒴` and
+  `𝒪_𝒳` over every open.
 * `TauCeti.FarguesFontaine.isSheaf_spaXPresheaf` : `𝒪_𝒳` is a sheaf when `𝒪_𝒴` is.
 
 ## References
@@ -138,6 +149,20 @@ theorem spaYPresheaf_obj (P : PairOfDefinition (WittVector p R)) (ϖ : R)
     (spaYPresheaf P ϖ).obj V = (presentationLimitPresheaf P ⊤).obj
       (op ((isOpenEmbedding_spaYInclusion p ϖ).functor.obj V.unop)) :=
   (rfl)
+
+/-- **`p` is invertible on `𝒴`**: it is a unit in the ring `𝒪_𝒴(V)` for every open `V ⊆ 𝒴`, since no
+point of `𝒴 = D(p) ∩ D([ϖ])` vanishes on `p`. -/
+theorem isUnit_natCast_p_spaY {P : PairOfDefinition (WittVector p R)} {ϖ : R}
+    (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (V : Opens (spaY p ϖ)) :
+    IsUnit (p : ((spaYPresheaf P ϖ).obj (op V)).obj) := by
+  have := hI.isLinearTopology
+  have hb ⦃a : WittVector p R⦄ (_ : a ∈ (⊤ : Subring (WittVector p R))) : IsPowerBounded a :=
+    isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _)
+  rw [spaYPresheaf_obj, presentationLimitPresheaf_obj]
+  refine (isUnit_natCast_presentationLimit_iff le_top hb p).mpr ?_
+  rintro _ ⟨y, -, rfl⟩
+  rw [spaYInclusion_apply_val]
+  exact ((mem_spaY_iff p ϖ _).mp y.property).right.left
 
 end SpaY
 
@@ -378,11 +403,119 @@ theorem range_spaXPresheafι_app (U : (Opens (spaX hI))ᵒᵖ) :
   ext s
   exact eq_comm
 
+/-- **Units of `𝒪_𝒳` are detected in `𝒪_𝒴`**: a section of `𝒪_𝒳` over `U` is a unit exactly when its
+image in `𝒪_𝒴(q⁻¹U)` is, as the inverse of a Frobenius-invariant unit is Frobenius-invariant. -/
+-- Not `@[simp]`: `simp` rewrites the sections of the direct image `q_* 𝒪_𝒴` over `U` to those of
+-- `𝒪_𝒴` over `q⁻¹U`, so the `simpNF` linter rejects the left-hand side.
+theorem isUnit_spaXPresheafι_app_iff (U : (Opens (spaX hI))ᵒᵖ)
+    (x : ((spaXPresheaf P hI).obj U).obj) :
+    IsUnit (((spaXPresheafι P hI).app U).hom.val x) ↔ IsUnit x := by
+  let ι := ((spaXPresheafι P hI).app U).hom.val
+  let φ := ((pushforwardSpaYPresheafFrobenius P hI).app U).hom.val
+  have hι (y) : φ (ι y) = ι y := (range_spaXPresheafι_app P hI U).le ⟨y, rfl⟩
+  -- `ι` is an isomorphism onto the subring of sections on which `φ` agrees with the identity
+  have he : Function.Bijective (ι.codRestrict (φ.eqLocus (RingHom.id _)) hι) :=
+    ⟨fun y z h ↦ (isClosedEmbedding_spaXPresheafι_app P hI U).injective (congrArg Subtype.val h),
+      fun s ↦ ((range_spaXPresheafι_app P hI U).ge s.property).imp fun _ ↦ Subtype.ext⟩
+  -- by definition this isomorphism sends `x` to `ι x`, as an element of the subring
+  exact (φ.isUnit_eqLocus_mk_iff (RingHom.id _) (hι x)).symm.trans
+    (isUnit_map_iff (RingEquiv.ofBijective _ he) x)
+
+variable {P} in
+/-- **`p` is invertible on `𝒳`**: it is a unit in the ring `𝒪_𝒳(U)` for every open `U ⊆ 𝒳`. -/
+theorem isUnit_natCast_p_spaX (U : Opens (spaX hI)) :
+    IsUnit (p : ((spaXPresheaf P hI).obj (op U)).obj) := by
+  rw [← isUnit_spaXPresheafι_app_iff, map_natCast]
+  -- by definition the sections of `q_* 𝒪_𝒴` over `U` are the ring `𝒪_𝒴(q⁻¹U)`
+  exact isUnit_natCast_p_spaY hI _
+
 /-- **`𝒪_𝒳` is a sheaf when `𝒪_𝒴` is**: pushforwards and equalizers of sheaves are sheaves. -/
 theorem isSheaf_spaXPresheaf (h : (spaYPresheaf P ϖ).IsSheaf) : (spaXPresheaf P hI).IsSheaf :=
   TopCat.limit_isSheaf _ fun j ↦ by
     cases j <;> exact TopCat.Sheaf.pushforward_sheaf_of_sheaf _ h
 
 end SpaX
+
+/-! ### The structure sheaves as sheaves of rings -/
+
+section RingSheaf
+
+variable [IsTopologicalRing (WittVector p R)] [CharP R p] [PerfectRing R p] {ϖ : R}
+  (P : PairOfDefinition (WittVector p R))
+  (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
+  (h : (spaYPresheaf P ϖ).IsSheaf)
+
+/-- The structure sheaf `𝒪_𝒳` of the adic Fargues–Fontaine curve, as a sheaf of commutative
+rings. It is the one that `TauCeti.SheafyPreAdicSpace.forgetToRingSheafedSpace` gives for the
+pre-adic space `TauCeti.FarguesFontaine.spaXPreAdicSpace`, which is built on this file: see
+`TauCeti.FarguesFontaine.spaXRingSheaf_eq_sheaf`. -/
+@[expose] def spaXRingSheaf : TopCat.Sheaf CommRingCat.{v} (TopCat.of (spaX hI)) :=
+  ⟨spaXPresheaf P hI ⋙ TopCommRingCat.isCompleteSeparated.ι ⋙
+      forget₂ _root_.TopCommRingCat CommRingCat,
+    Presheaf.isSheaf_comp_of_isSheaf _ _ _ (isSheaf_spaXPresheaf P hI h)⟩
+
+/-- The restriction maps of `spaXRingSheaf` are those of `spaXPresheaf`. -/
+theorem spaXRingSheaf_map_apply {U V : (Opens (spaX hI))ᵒᵖ} (f : U ⟶ V)
+    (r : (spaXRingSheaf P hI h).obj.obj U) :
+    (spaXRingSheaf P hI h).obj.map f r = ((spaXPresheaf P hI).map f).hom.val r :=
+  -- the forgetful functors to commutative rings do not change the underlying function
+  (rfl)
+
+/-- The direct image `q_* 𝒪_𝒴` of the structure sheaf of `𝒴`, as a sheaf of commutative rings on
+`𝒳`. For `𝒴` as a pre-adic space, see
+`TauCeti.FarguesFontaine.pushforwardSpaYRingSheaf_eq_pushforward_sheaf`. -/
+@[expose] def pushforwardSpaYRingSheaf : TopCat.Sheaf CommRingCat.{v} (TopCat.of (spaX hI)) :=
+  ⟨(TopCat.Presheaf.pushforward _ (quotientTopHom hI)).obj (spaYPresheaf P ϖ) ⋙
+      TopCommRingCat.isCompleteSeparated.ι ⋙ forget₂ _root_.TopCommRingCat CommRingCat,
+    Presheaf.isSheaf_comp_of_isSheaf _ _ _ (TopCat.Sheaf.pushforward_sheaf_of_sheaf _ h)⟩
+
+/-- The restriction maps of `pushforwardSpaYRingSheaf` are those of `𝒪_𝒴` between the preimages
+under `q : 𝒴 → 𝒳`. -/
+theorem pushforwardSpaYRingSheaf_map_apply {U V : (Opens (spaX hI))ᵒᵖ} (f : U ⟶ V)
+    (s : (pushforwardSpaYRingSheaf P hI h).obj.obj U) :
+    (pushforwardSpaYRingSheaf P hI h).obj.map f s =
+      ((spaYPresheaf P ϖ).map ((Opens.map (quotientTopHom hI)).map f.unop).op).hom.val s :=
+  -- the forgetful functors to commutative rings do not change the underlying function
+  (rfl)
+
+/-- The inclusion of `𝒪_𝒳` into `q_* 𝒪_𝒴`. -/
+def spaXRingSheafι : spaXRingSheaf P hI h ⟶ pushforwardSpaYRingSheaf P hI h :=
+  ⟨Functor.whiskerRight (spaXPresheafι P hI) _⟩
+
+/-- On sections, `spaXRingSheafι` is the inclusion `spaXPresheafι` of the structure presheaves. -/
+theorem spaXRingSheafι_hom_app_apply {U : (Opens (spaX hI))ᵒᵖ}
+    (r : (spaXRingSheaf P hI h).obj.obj U) :
+    (spaXRingSheafι P hI h).hom.app U r = ((spaXPresheafι P hI).app U).hom.val r :=
+  -- the forgetful functors to commutative rings do not change the underlying function
+  (rfl)
+
+/-- Witt Frobenius on `q_* 𝒪_𝒴`. -/
+def pushforwardSpaYRingSheafFrobenius :
+    pushforwardSpaYRingSheaf P hI h ⟶ pushforwardSpaYRingSheaf P hI h :=
+  ⟨Functor.whiskerRight (pushforwardSpaYPresheafFrobenius P hI) _⟩
+
+/-- On sections, `pushforwardSpaYRingSheafFrobenius` is `pushforwardSpaYPresheafFrobenius`. -/
+theorem pushforwardSpaYRingSheafFrobenius_hom_app_apply {U : (Opens (spaX hI))ᵒᵖ}
+    (s : (pushforwardSpaYRingSheaf P hI h).obj.obj U) :
+    (pushforwardSpaYRingSheafFrobenius P hI h).hom.app U s =
+      ((pushforwardSpaYPresheafFrobenius P hI).app U).hom.val s :=
+  -- the forgetful functors to commutative rings do not change the underlying function
+  (rfl)
+
+variable {P hI h} in
+/-- `p` is a unit in the sections of `𝒪_𝒳`. -/
+theorem isUnit_natCast_p_spaXRingSheaf (U : (Opens (spaX hI))ᵒᵖ) :
+    IsUnit (p : (spaXRingSheaf P hI h).obj.obj U) :=
+  -- by definition the sections of `spaXRingSheaf` are those of `spaXPresheaf`
+  isUnit_natCast_p_spaX hI U.unop
+
+variable {P hI h} in
+/-- `p` is a unit in the sections of `q_* 𝒪_𝒴`. -/
+theorem isUnit_natCast_p_pushforwardSpaYRingSheaf (U : (Opens (spaX hI))ᵒᵖ) :
+    IsUnit (p : (pushforwardSpaYRingSheaf P hI h).obj.obj U) :=
+  -- by definition the sections of `q_* 𝒪_𝒴` over `U` are the ring `𝒪_𝒴(q⁻¹U)`
+  isUnit_natCast_p_spaY hI ((Opens.map (quotientTopHom hI)).obj U.unop)
+
+end RingSheaf
 
 end TauCeti.FarguesFontaine

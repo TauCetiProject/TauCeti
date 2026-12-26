@@ -5,11 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Enumerative.Bell
+public import Mathlib.Combinatorics.Enumerative.Stirling
+public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import TauCeti.Algebra.Module.LinearMap.Equivariant
 public import TauCeti.Data.Fin.Tuple.Setoid
 public import TauCeti.RepresentationTheory.FunLeft
+import TauCeti.Combinatorics.Enumerative.Stirling.Bell
+import TauCeti.Combinatorics.Enumerative.Stirling.Setoid
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.LinearAlgebra.Matrix.Permutation
 
 /-!
 # Permutation-equivariant linear layers on tensors
@@ -25,6 +31,9 @@ between tensors of orders `k` and `l` that intertwine these operators
 `LinearMap.mem_equivariantMaps_iff_forall_toMatrix'_apply_comp`, a matrix
 represents such a map exactly when its entries are constant on each orbit of pairs
 of output and input tuples. Thus one coefficient per orbit specifies the layer.
+For order-one tensors, that is vectors indexed by `Fin n`, there are at most two orbits: the
+equivariant layers are those whose matrix has one entry on the diagonal and one off it
+(`LinearMap.mem_equivariantMaps_one_one_iff`), the layers of Deep Sets.
 
 The orbits are classified by equality patterns. The pattern of an input tuple `a` and an output
 tuple `b` is the set partition `Setoid.ker (Fin.append a b)` of `Fin (k + l)`, and two pairs lie in
@@ -38,6 +47,15 @@ pairs with pattern `γ` and `0` elsewhere. It is equivariant, and it vanishes wh
 (`TauCeti.patternMap_eq_zero_iff`). The pattern maps of the partitions with at most `n` blocks
 form the basis `TauCeti.patternBasis` of the equivariant maps (`TauCeti.coe_patternBasis`), and
 the coordinates of a layer in it are its matrix entries (`TauCeti.patternBasis_repr_apply`).
+In particular all the pattern maps together span the equivariant maps
+(`TauCeti.span_range_patternMap`).
+
+Counting the basis gives the dimension. Over any commutative semiring with the strong rank
+condition (every field, every nontrivial commutative ring), the equivariant maps are free of rank
+`∑_{j ≤ n} S(k + l, j)`, a truncated row sum of Stirling numbers of the second kind
+(`TauCeti.finrank_equivariantMaps`). This is the Bell number `B(k + l)` exactly when `k + l ≤ n`
+(`TauCeti.finrank_equivariantMaps_eq_bell_iff`). For `n < k + l` the partitions with more than `n`
+blocks give zero pattern maps, and the rank is smaller (`TauCeti.finrank_equivariantMaps_lt_bell`).
 
 ## References
 
@@ -46,7 +64,10 @@ the coordinates of a layer in it are its matrix entries (`TauCeti.patternBasis_r
   for arbitrary input and output orders over a commutative semiring.
 * The same paper, Proposition 2 and Theorem 1 (p. 5), for the basis of equality-pattern maps.
   They index it by all partitions of `Fin (k + l)`, which is correct only for `k + l ≤ n`; here
-  the index set is the partitions with at most `n` blocks, for every `n`.
+  the index set is the partitions with at most `n` blocks, for every `n`. Accordingly, their
+  dimension `B(k + l)` (p. 2 and Theorem 1) holds only for `k + l ≤ n`.
+* M. Zaheer, S. Kottur, S. Ravanbakhsh, B. Póczos, R. Salakhutdinov, A. Smola, *Deep sets*,
+  NIPS 2017, arXiv:1703.06114v3, Lemma 3 (p. 2).
 -/
 
 public section
@@ -135,6 +156,30 @@ theorem mem_equivariantMaps_iff_forall_toMatrix'_apply_eq_of_ker_eq :
   rw [Fin.comp_append] at hσ
   obtain ⟨rfl, rfl⟩ := Fin.append_inj.mp hσ
   exact (hT σ b a).symm
+
+/-- **Equivariant layers on vectors** (Zaheer et al., Lemma 3). A linear map between order-one
+tensors over `Fin n` commutes with every relabelling of `Fin n` exactly when its matrix has a
+single entry `c` on the diagonal and a single entry `d` off it, that is, when it is
+`x ↦ (b ↦ c x b + d Σ_(a ≠ b) x a)`. -/
+theorem mem_equivariantMaps_one_one_iff
+    (T : ((Fin 1 → Fin n) → K) →ₗ[K] ((Fin 1 → Fin n) → K)) :
+    T ∈ equivariantMaps K n 1 1 ↔
+      ∃ c d : K, toMatrix' T = Matrix.of fun b a ↦ if b = a then c else d := by
+  -- Read the matrix on `Fin n` through the bijection `Fin 1 → Fin n ≃ Fin n`.
+  let e := Equiv.funUnique (Fin 1) (Fin n)
+  have he (σ : Equiv.Perm (Fin n)) (i : Fin n) : σ ∘ e.symm i = e.symm (σ i) := by
+    ext; simp [e]
+  rw [mem_equivariantMaps_iff_forall_toMatrix'_apply_comp]
+  trans ∀ σ : Equiv.Perm (Fin n), Commute (Matrix.reindex e e (toMatrix' T)) (σ.permMatrix K)
+  · refine forall_congr' fun σ ↦ ?_
+    simp only [Matrix.commute_permMatrix_iff, Matrix.reindex_apply, Matrix.submatrix_apply,
+      e.symm.surjective.forall, he]
+  rw [Matrix.forall_commute_permMatrix_iff]
+  refine exists₂_congr fun c d ↦ ?_
+  rw [← Equiv.eq_symm_apply]
+  congr!
+  ext b a
+  simp [e.injective.eq_iff]
 
 end LinearMap
 
@@ -318,6 +363,60 @@ theorem patternBasis_repr_apply (T : equivariantMaps K n k l) (a : Fin k → Fin
   rw [patternBasis, Module.Basis.ofEquivFun_repr_apply]
   exact toMatrix'_patternRep_pairPattern T a b
 
+/-- The pattern maps span the equivariant tensor layers. The pattern maps of partitions with more
+than `n` blocks are zero (`TauCeti.patternMap_eq_zero_of_lt`), so the others, which form the
+pattern basis, already span. -/
+theorem span_range_patternMap :
+    Submodule.span K (Set.range (patternMap K n k l)) = equivariantMaps K n k l := by
+  refine le_antisymm (Submodule.span_le.mpr ?_) fun T hT ↦ ?_
+  · rintro _ ⟨γ, rfl⟩
+    exact Setoid.patternMap_mem_equivariantMaps γ
+  · have h := (Submodule.apply_mem_span_image_iff_mem_span
+      (equivariantMaps K n k l).injective_subtype).mpr ((patternBasis K n k l).mem_span ⟨T, hT⟩)
+    rw [← Set.range_comp] at h
+    refine Submodule.span_mono ?_ h
+    rintro _ ⟨γ, rfl⟩
+    exact ⟨γ, (coe_patternBasis K n k l γ).symm⟩
+
 end PatternBasis
+
+section Dimension
+
+variable (K n k l)
+
+/-- The equivariant tensor layers form a free module: the pattern basis is a basis. -/
+instance : Module.Free K (equivariantMaps K n k l) :=
+  .of_basis (patternBasis K n k l)
+
+/-- The equivariant tensor layers form a finitely generated module: the pattern basis is
+finite. -/
+instance : Module.Finite K (equivariantMaps K n k l) :=
+  .of_basis (patternBasis K n k l)
+
+/-- **The dimension of the equivariant tensor layers** (Maron, Ben-Hamu, Shamir and Lipman,
+p. 2 and Theorem 1, corrected): the permutation-equivariant linear maps from order-`k` to
+order-`l` tensors over `Fin n` have dimension `∑_{j ≤ n} S(k + l, j)`, the number of set
+partitions of `Fin (k + l)` with at most `n` blocks. -/
+theorem finrank_equivariantMaps [StrongRankCondition K] :
+    Module.finrank K (equivariantMaps K n k l) =
+      ∑ j ∈ Finset.range (n + 1), Nat.stirlingSecond (k + l) j := by
+  rw [Module.finrank_eq_nat_card_basis (patternBasis K n k l),
+    Setoid.card_subtype_card_quotient_le_eq_sum_stirlingSecond, Nat.card_fin]
+
+/-- For `n < k + l` the rank of the permutation-equivariant layers from order-`k` to order-`l`
+tensors over `Fin n` is less than the Bell number `B(k + l)`: the partitions of `Fin (k + l)` into
+more than `n` blocks are not equality patterns of tuples with values in `Fin n`. -/
+theorem finrank_equivariantMaps_lt_bell [StrongRankCondition K] (h : n < k + l) :
+    Module.finrank K (equivariantMaps K n k l) < Nat.bell (k + l) := by
+  rw [finrank_equivariantMaps]
+  exact Nat.sum_range_stirlingSecond_lt_bell h
+
+/-- The dimension of the equivariant tensor layers is the Bell number `B(k + l)`, the value
+claimed by Maron, Ben-Hamu, Shamir and Lipman for every `n`, exactly when `k + l ≤ n`. -/
+theorem finrank_equivariantMaps_eq_bell_iff [StrongRankCondition K] :
+    Module.finrank K (equivariantMaps K n k l) = Nat.bell (k + l) ↔ k + l ≤ n := by
+  rw [finrank_equivariantMaps, Nat.sum_range_stirlingSecond_eq_bell_iff]
+
+end Dimension
 
 end TauCeti

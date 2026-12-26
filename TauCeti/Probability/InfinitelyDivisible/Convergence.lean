@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.InfinitelyDivisible.Representation
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Analysis.Bochner.CharFun.Basic
@@ -14,6 +15,7 @@ import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.MeasureTheory.Measure.LevyConvergence
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Probability.InfinitelyDivisible.Affine
 
 /-!
 # Convergence of infinitely divisible laws through their triplets
@@ -43,6 +45,11 @@ level `1`: the truncated second moment `truncVar` needs convergence of the Lévy
 `{x > 1}` and `{x < -1}`. These follow from the portmanteau theorem away from the origin
 (`TauCeti.TendstoAwayFromZero.tendsto_measureReal_of_null_frontier`).
 
+Convergence of the Lévy measures away from the origin follows from weak convergence of the laws
+with no hypothesis on `{|x| = 1}`: after a dilation `x ↦ x / r`, with `r > 0` a radius whose
+sphere the limit Lévy measure does not charge, the criterion above applies, and dilations
+preserve convergence away from the origin.
+
 ## Main definitions
 
 * `TauCeti.TendstoAwayFromZero ν ν₀`: the measures `ν n` converge to `ν₀` away from the origin.
@@ -53,11 +60,18 @@ level `1`: the truncated second moment `truncVar` needs convergence of the Lévy
 * `TauCeti.TendstoAwayFromZero.tendsto_measureReal_of_null_frontier`: convergence away from the
   origin gives convergence of the masses of the continuity sets of the limit that stay away from
   the origin.
+* `TauCeti.TendstoAwayFromZero.measure_sdiff_singleton_eq_zero_of_isOpen`: if the limit is
+  finite on `{x | r ≤ |x|}` for every `r > 0`, an open set which is null for infinitely many of
+  the measures is null for the limit, up to the origin.
+* `TauCeti.tendstoAwayFromZero_map_mul_iff`: for `a ≠ 0`, convergence away from the origin is
+  unchanged by the dilation `x ↦ a x`.
 * `TauCeti.LevyTriplet.tendsto_sincFiniteMeasure_iff`: when `ν₀ {|x| = 1} = 0`, weak convergence
   of the sinc measures is convergence of the Lévy measures away from the origin together with
   convergence of the truncated second moments.
 * `TauCeti.tendsto_iff_levyTriplet`: weak convergence of infinitely divisible laws through their
   triplets.
+* `TauCeti.tendstoAwayFromZero_levyMeasure_of_tendsto`: weak convergence of laws with triplets
+  gives convergence of their Lévy measures away from the origin.
 
 ## References
 
@@ -150,7 +164,80 @@ theorem tendsto_measureReal_of_null_frontier (h : TendstoAwayFromZero ν ν₀) 
   simp only [m, m₀, FiniteMeasure.toMeasure_mk, heq] at hlim
   exact (ENNReal.tendsto_toReal (ne_top_of_le_ne_top hν₀ (measure_mono hsub))).comp hlim
 
+/-- **Open null sets away from the origin.** Let `ν n → ν₀` away from the origin, where `ν₀` is
+finite on `{x | r ≤ |x|}` for every `r > 0`, as Lévy measures are. If the open set `G` is
+`ν n`-null for infinitely many `n`, then `G ∖ {0}` is `ν₀`-null. -/
+theorem measure_sdiff_singleton_eq_zero_of_isOpen (h : TendstoAwayFromZero ν ν₀)
+    (hν₀ : ∀ r > 0, ν₀ {x | r ≤ |x|} ≠ ∞) {G : Set ℝ} (hG : IsOpen G)
+    (hνG : ∃ᶠ n in atTop, ν n G = 0) : ν₀ (G \ {0}) = 0 := by
+  -- For each `r > 0`, test against a function whose support is `G ∩ {x | r < |x|}`.
+  have key (r : ℝ) (hr : 0 < r) : ν₀ (G ∩ {x | r < |x|}) = 0 := by
+    obtain ⟨f, hfs, hf, hf01⟩ :=
+      (hG.inter (isOpen_lt continuous_const continuous_abs)).exists_contDiff_support_eq (n := 0)
+    have hf0 (x : ℝ) : 0 ≤ f x := (hf01 (mem_range_self x)).1
+    have hf1 (x : ℝ) : |f x| ≤ 1 := by
+      rw [abs_of_nonneg (hf0 x)]
+      exact (hf01 (mem_range_self x)).2
+    have hint : Integrable f ν₀ := by
+      refine (integrableOn_iff_integrable_of_support_subset (s := {x | r ≤ |x|}) ?_).1
+        (Measure.integrableOn_of_bounded (hν₀ r hr) hf.continuous.aestronglyMeasurable
+          (ae_of_all _ hf1))
+      rw [hfs]
+      exact inter_subset_right.trans (ofPred_subset_ofPred.2 fun _ ↦ le_of_lt)
+    have hzero : ∃ᶠ n in atTop, ∫ x, f x ∂ν n = 0 := hνG.mono fun n hn ↦ by
+      refine integral_eq_zero_of_ae ((measure_eq_zero_iff_ae_notMem.1 hn).mono fun x hx ↦ ?_)
+      exact Function.notMem_support.1 fun h ↦ hx (hfs ▸ h).1
+    have hlim : Tendsto (fun n ↦ ∫ x, f x ∂ν n) atTop (𝓝 (∫ x, f x ∂ν₀)) :=
+      h.tendsto_integral hf.continuous hf1 hr fun x hx ↦
+        Function.notMem_support.1 fun h ↦ lt_asymm hx (hfs ▸ h).2
+    have h0 : ∫ x, f x ∂ν₀ = 0 := isClosed_singleton.mem_of_frequently_of_tendsto hzero hlim
+    rw [← hfs, ← nonpos_iff_eq_zero, ← not_lt, ← integral_pos_iff_support_of_nonneg hf0 hint, h0]
+    exact lt_irrefl 0
+  refine measure_mono_null (fun x hx ↦ ?_)
+    (measure_iUnion_null fun n : ℕ ↦ key (1 / (n + 1)) Nat.one_div_pos_of_nat)
+  obtain ⟨n, hn⟩ := exists_nat_one_div_lt (abs_pos.2 hx.2)
+  exact mem_iUnion.2 ⟨n, hx.1, hn⟩
+
+/-- Convergence away from the origin is preserved by the dilation `x ↦ a x`. -/
+theorem map_mul (h : TendstoAwayFromZero ν ν₀) (a : ℝ) :
+    TendstoAwayFromZero (fun n ↦ (ν n).map (a * ·)) (ν₀.map (a * ·)) := by
+  rintro f ⟨ε, hε, hf0⟩
+  have hint (m : Measure ℝ) : ∫ y, f y ∂m.map (a * ·) = ∫ x, f (a * x) ∂m :=
+    integral_map (by fun_prop) f.continuous.aestronglyMeasurable
+  simp only [hint]
+  -- `x ↦ f (a x)` vanishes on `|x| < ε / (|a| + 1)`.
+  refine h.tendsto_integral (C := ‖f‖) (f.continuous.comp (continuous_const_mul a))
+    (fun x ↦ ?_) (div_pos hε (by positivity : (0 : ℝ) < |a| + 1)) fun x hx ↦ hf0 _ ?_
+  · rw [← Real.norm_eq_abs]
+    exact f.norm_coe_le_norm _
+  · rw [lt_div_iff₀ (by positivity)] at hx
+    rw [abs_mul]
+    nlinarith [abs_nonneg a, abs_nonneg x]
+
 end TendstoAwayFromZero
+
+/-- For `a ≠ 0`, measures on `ℝ` converge away from the origin if and only if their images under
+`x ↦ a x` do. -/
+theorem tendstoAwayFromZero_map_mul_iff {ν : ℕ → Measure ℝ} {ν₀ : Measure ℝ} {a : ℝ}
+    (ha : a ≠ 0) :
+    TendstoAwayFromZero (fun n ↦ (ν n).map (a * ·)) (ν₀.map (a * ·)) ↔
+      TendstoAwayFromZero ν ν₀ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.map_mul a⟩
+  have hid (m : Measure ℝ) : (m.map (a * ·)).map (a⁻¹ * ·) = m := by
+    rw [Measure.map_map (by fun_prop) (by fun_prop)]
+    simp [Function.comp_def, inv_mul_cancel_left₀ ha]
+  simpa only [hid] using h.map_mul a⁻¹
+
+/-- Convergence away from the origin does not see the mass at the origin: measures `ν n` on `ℝ`
+converge to `ν₀` away from the origin if and only if their restrictions to `ℝ ∖ {0}` do. -/
+@[simp]
+theorem tendstoAwayFromZero_restrict_compl_zero_iff {ν : ℕ → Measure ℝ} {ν₀ : Measure ℝ} :
+    TendstoAwayFromZero (fun n ↦ (ν n).restrict {0}ᶜ) ν₀ ↔ TendstoAwayFromZero ν ν₀ := by
+  refine forall_congr' fun f ↦ imp_congr_right fun ⟨ε, hε, hf0⟩ ↦ ?_
+  have heq (m : Measure ℝ) : ∫ x in {0}ᶜ, f x ∂m = ∫ x, f x ∂m :=
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ hf0 x (by
+      simp [Set.mem_singleton_iff.1 (Set.notMem_compl_iff.1 hx), hε])
+  simp only [heq]
 
 namespace LevyTriplet
 
@@ -632,5 +719,32 @@ theorem tendsto_iff_levyTriplet {μ : ℕ → ProbabilityMeasure ℝ} {μ₀ : P
       LevyTriplet.exponent_eq_integral_sincLevyKernel] using
       LevyTriplet.tendsto_exponent_of_tendsto_sincFiniteMeasure hκ
         (hb.add (LevyTriplet.tendsto_integral_max_neg_min_sub_truncate_one hν h1)) t
+
+/-- **Convergence of Lévy measures.** Let the laws `μ n` and `μ₀` on `ℝ` have triplets `T n` and
+`T₀`. If `μ n → μ₀` weakly, then the Lévy measures of `T n` converge to that of `T₀` away from the
+origin. Unlike `TauCeti.tendsto_iff_levyTriplet`, this needs no hypothesis on the Lévy mass of
+`{|x| = 1}`. -/
+theorem tendstoAwayFromZero_levyMeasure_of_tendsto {μ : ℕ → ProbabilityMeasure ℝ}
+    {μ₀ : ProbabilityMeasure ℝ} {T : ℕ → LevyTriplet} {T₀ : LevyTriplet}
+    (hT : ∀ n, HasLevyTriplet (μ n) (T n)) (hT₀ : HasLevyTriplet μ₀ T₀)
+    (h : Tendsto μ atTop (𝓝 μ₀)) :
+    TendstoAwayFromZero (fun n ↦ (T n).levyMeasure) T₀.levyMeasure := by
+  -- Dilate by `r⁻¹`, for a radius `r > 0` whose sphere `T₀.levyMeasure` does not charge, so that
+  -- the image of `T₀.levyMeasure` does not charge `{|x| = 1}`.
+  obtain ⟨r, hr, hr0⟩ := exists_null_frontier_thickening T₀.levyMeasure {0} zero_lt_one
+  rw [Metric.thickening_singleton, frontier_ball _ hr.1.ne'] at hr0
+  have ha : r⁻¹ ≠ 0 := inv_ne_zero hr.1.ne'
+  have hmap (m : ProbabilityMeasure ℝ) (S : LevyTriplet) (hS : HasLevyTriplet m S) :
+      HasLevyTriplet (m.map (r⁻¹ * ·)) (S.mapAffine ha 0) := by
+    simpa only [ProbabilityMeasure.toMeasure_map, add_zero] using hS.map_mul_add ha 0
+  have h1 : (T₀.mapAffine ha 0).levyMeasure {x | |x| = 1} = 0 := by
+    rw [LevyTriplet.mapAffine_levyMeasure, Measure.map_apply (by fun_prop)
+      (measurableSet_eq_fun (by fun_prop) measurable_const)]
+    convert hr0 using 2
+    ext x
+    simp [abs_mul, abs_of_pos hr.1, inv_mul_eq_one₀ hr.1.ne', eq_comm]
+  have hlim := ((tendsto_iff_levyTriplet (fun n ↦ hmap _ _ (hT n)) (hmap _ _ hT₀) h1).1
+    (((ProbabilityMeasure.continuous_map (continuous_const_mul r⁻¹)).tendsto μ₀).comp h)).1
+  simpa only [LevyTriplet.mapAffine_levyMeasure, tendstoAwayFromZero_map_mul_iff ha] using hlim
 
 end TauCeti

@@ -35,6 +35,12 @@ field. The common definition and facts in this file are independent of either th
   generization of a codimension-one point is equal to it.
 * `TauCeti.AlgebraicGeometry.CodimensionOnePoint.coe_ne_of_ringKrullDim_stalk_ne_one`: a
   codimension-one point differs from every point whose local ring does not have dimension one.
+* `TauCeti.AlgebraicGeometry.CodimensionOnePoint.two_le_coheight_of_specializes`: a proper
+  specialization of a codimension-one point has codimension at least two.
+* `TauCeti.AlgebraicGeometry.CodimensionOnePoint.two_le_coheight_of_mem_closure_of_ne` and
+  `CodimensionOnePoint.isClosed_singleton_of_mem_closure_of_ne`: a point of a prime divisor other
+  than its generic point has codimension at least two, and on a scheme of dimension at most two it
+  is closed.
 * `TauCeti.AlgebraicGeometry.CodimensionOnePoint.two_le_coheight_of_mem_closure_inter_closure`,
   `CodimensionOnePoint.ringKrullDim_stalk_eq_two_of_mem_closure_inter_closure` and
   `CodimensionOnePoint.isClosed_singleton_of_mem_closure_inter_closure`:
@@ -96,17 +102,28 @@ theorem coe_ne_of_ringKrullDim_stalk_ne_one {X : Scheme.{u}} (x : CodimensionOne
   rintro rfl
   exact hp (by rw [ringKrullDim_stalk_eq_coheight, x.property, WithBot.coe_one])
 
+/-- **Proper specializations of a codimension-one point have codimension at least two.** -/
+theorem two_le_coheight_of_specializes {X : Scheme.{u}} (i : CodimensionOnePoint X) {x : X}
+    (h : (i : X) ⤳ x) (hne : ¬x ⤳ (i : X)) : 2 ≤ coheight x := by
+  have h2 := coheight_add_one_le (lt_of_le_not_ge (Scheme.le_iff_specializes.mpr h)
+    (mt Scheme.le_iff_specializes.mp hne))
+  rwa [i.property, one_add_one_eq_two] at h2
+
+/-- **Points of a prime divisor other than its generic point have codimension at least two.** A
+point of the closure of a codimension-one point `i`, other than `i` itself, is a proper
+specialization of `i`. -/
+theorem two_le_coheight_of_mem_closure_of_ne {X : Scheme.{u}} {i : CodimensionOnePoint X} {x : X}
+    (hx : x ∈ closure {(i : X)}) (hne : x ≠ i) : 2 ≤ coheight x := by
+  have hix : (i : X) ⤳ x := specializes_iff_mem_closure.mpr hx
+  exact i.two_le_coheight_of_specializes hix fun h ↦ hne (h.antisymm hix).eq
+
 /-- **Common points of two prime divisors have codimension at least two.** A point lying on the
 closures of two distinct codimension-one points is a proper specialization of each of them. -/
 theorem two_le_coheight_of_mem_closure_inter_closure {X : Scheme.{u}}
     {i j : CodimensionOnePoint X} {x : X} (hij : i ≠ j)
-    (hx : x ∈ closure {(i : X)} ∩ closure {(j : X)}) : 2 ≤ coheight x := by
-  have hix : (i : X) ⤳ x := specializes_iff_mem_closure.mpr hx.1
-  have hjx : (j : X) ⤳ x := specializes_iff_mem_closure.mpr hx.2
-  have hxi : ¬x ⤳ (i : X) := fun h ↦ hij (eq_of_specializes ((h.antisymm hix).eq ▸ hjx)).symm
-  have h2 := coheight_add_one_le (lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hix)
-    (mt Scheme.le_iff_specializes.mp hxi))
-  rwa [i.property, one_add_one_eq_two] at h2
+    (hx : x ∈ closure {(i : X)} ∩ closure {(j : X)}) : 2 ≤ coheight x :=
+  two_le_coheight_of_mem_closure_of_ne hx.1 fun h ↦
+    hij (eq_of_specializes (h ▸ specializes_iff_mem_closure.mpr hx.2)).symm
 
 /-- **Common points of two prime divisors of codimension at most two.** A point of codimension
 at most two lying on the closures of two distinct codimension-one points, such as a common point of
@@ -120,14 +137,23 @@ theorem ringKrullDim_stalk_eq_two_of_mem_closure_inter_closure {X : Scheme.{u}}
     le_antisymm hx2 (two_le_coheight_of_mem_closure_inter_closure hij hx)]
   norm_cast
 
+/-- **Points of a prime divisor on a surface are closed, except its generic point.** On a scheme
+all of whose points have codimension at most two, a point of the closure of a codimension-one point
+`i`, other than `i` itself, has codimension two, so it has no proper specialization. -/
+theorem isClosed_singleton_of_mem_closure_of_ne {X : Scheme.{u}} {i : CodimensionOnePoint X}
+    {x : X} (hX : ∀ y : X, coheight y ≤ 2) (hx : x ∈ closure {(i : X)}) (hne : x ≠ i) :
+    IsClosed ({x} : Set X) :=
+  TauCeti.isClosed_singleton_of_forall_coheight_le_of_coheight_eq (n := 2) hX
+    (le_antisymm (hX x) (two_le_coheight_of_mem_closure_of_ne hx hne))
+
 /-- **Common points of two prime divisors on a surface are closed.** On a scheme all of whose
 points have codimension at most two, a point lying on the closures of two distinct codimension-one
 points has codimension two, the largest possible, so it has no proper specialization. -/
 theorem isClosed_singleton_of_mem_closure_inter_closure {X : Scheme.{u}}
     {i j : CodimensionOnePoint X} {x : X} (hX : ∀ y : X, coheight y ≤ 2) (hij : i ≠ j)
     (hx : x ∈ closure {(i : X)} ∩ closure {(j : X)}) : IsClosed ({x} : Set X) :=
-  TauCeti.isClosed_singleton_of_forall_coheight_le_of_coheight_eq (n := 2) hX
-    (le_antisymm (hX x) (two_le_coheight_of_mem_closure_inter_closure hij hx))
+  isClosed_singleton_of_mem_closure_of_ne hX hx.1 fun h ↦
+    hij (eq_of_specializes (h ▸ specializes_iff_mem_closure.mpr hx.2)).symm
 
 /-- A codimension-one point lies outside an open subset `U` exactly when it is the generic point
 of one of the prime divisors `closure {Dᵢ}` whose union is the complement of `U`. -/
@@ -157,6 +183,16 @@ lemma finite_setOfPred_notMem {X : Scheme.{u}} [IrreducibleSpace X]
     Subtype.val_injective.injOn).subset fun x hx ↦ ⟨hx, x.property⟩
   rw [hU.closure_eq]
   exact fun h ↦ (Set.nonempty_coe_sort.mp ‹Nonempty U›).ne_empty (compl_eq_top.mp h)
+
+/-- An open condition true at the generic point fails in only finitely many
+codimension-one points. -/
+theorem finite_setOfPred_not_of_isOpen {X : Scheme.{u}} [IrreducibleSpace X]
+    [NoetherianSpace X] {p : X → Prop} (ho : IsOpen {x | p x})
+    (hp : p (genericPoint X)) :
+    {x : CodimensionOnePoint X | ¬ p x}.Finite := by
+  let U : X.Opens := ⟨_, ho⟩
+  have : Nonempty U := ⟨⟨_, hp⟩⟩
+  exact CodimensionOnePoint.finite_setOfPred_notMem U
 
 /-- Pushforward of a codimension-one point along an open immersion. -/
 def mapOfIsOpenImmersion {U X : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j]

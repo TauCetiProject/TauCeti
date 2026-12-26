@@ -88,10 +88,9 @@ private theorem ghostComponent_toWittVectorFun (h : powers p ≤ S) (x : BigWitt
     (n : ℕ) :
     _root_.WittVector.ghostComponent n (toWittVectorFun (p := p) x) =
       ghostMap x ⟨p ^ n, h (pow_mem_powers p n)⟩ := by
-  rw [_root_.WittVector.ghostComponent_apply, aeval_wittPolynomial, ghostMap_apply,
-    ghostPolynomial_eq_sum, Nat.divisors_prime_pow hp.out, Finset.sum_map]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  simp [Nat.pow_div (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)) hp.out.pos, toWittVectorFun]
+  rw [_root_.WittVector.ghostComponent_apply, ghostMap_apply,
+    ghostPolynomial_pow_eq_aeval_wittPolynomial]
+  simp [toWittVectorFun]
 
 -- Two constructions of `p`-typical Witt vectors that are natural in the coefficient ring agree
 -- once their ghost components agree over an integral polynomial ring, where the `p`-typical ghost

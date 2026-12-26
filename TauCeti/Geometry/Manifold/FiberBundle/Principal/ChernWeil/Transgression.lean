@@ -1,0 +1,196 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.DeRham.Basic
+public import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.ChernWeil.Basic
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Path
+
+/-!
+# The Chern–Weil class does not depend on the connection
+
+Let `P → B` be a smooth principal `G`-bundle with connection forms `A` and `A'`, and let `f` be an
+invariant polynomial of degree `k` on the Lie algebra of `G`. This file proves that the Chern–Weil
+forms `f(A)` and `f(A')` (`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilForm`) differ by the
+exterior derivative of an explicit form.
+
+Join the connections by the affine path `A_t = (1 - t) A + t A' = A + t (A' - A)`
+(`TauCeti.PrincipalBundle.IsConnectionForm.smul_add_smul`). It defines one connection form
+`A + t (A' - A)` on the pullback of `P` to `B × ℝ`, where `t` is the coordinate of `ℝ`
+(`TauCeti.PrincipalBundle.affinePathForm`). Its Chern–Weil form
+(`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilPathForm`) is a closed form on
+`B × ℝ` which restricts to `f(A_t)` on the slice `B × {t}`
+(`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_slice_chernWeilPathForm`). The
+**transgression form** is the integral `T(A, A') = ∫₀¹ ι_(∂ₜ) f(A + t (A' - A)) dt` of this form
+over the unit interval, a form of degree `2k - 1` on `B`, and the homotopy formula gives
+`d T(A, A') = f(A') - f(A)`
+(`TauCeti.PrincipalBundle.IsConnectionForm.mextDerivₗ_chernWeilTransgression`).
+
+For real-valued `f` the class of `f(A)` in de Rham cohomology
+(`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilClass`) is therefore the same for all
+connections (`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilClass_eq`).
+
+## Main definitions
+
+* `TauCeti.PrincipalBundle.IsConnectionForm.chernWeilPathForm`: the Chern–Weil form of the affine
+  path, a closed form on `B × ℝ`.
+* `TauCeti.PrincipalBundle.IsConnectionForm.chernWeilTransgression`: the transgression form.
+* `TauCeti.PrincipalBundle.IsConnectionForm.chernWeilClass`: the de Rham class of a Chern–Weil form.
+
+## References
+
+* Johan L. Dupont, *Fibre Bundles and Chern–Weil Theory*, Lecture Notes Series 69, Aarhus
+  University, 2003, Chapter 9, Theorem 9.5 and Lemma 9.6.
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Function Manifold MulOpposite Set
+open scoped ContDiff Manifold
+open TauCeti.ManifoldTotalSpace (proj)
+
+namespace TauCeti.PrincipalBundle
+
+variable {B G : Type*}
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  [TopologicalSpace B] [ChartedSpace HB B]
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
+  {P : B → Type*} [TopologicalSpace (TotalSpace G P)]
+
+variable [TopologicalSpace G] [ChartedSpace HG G] [Group G]
+  [∀ b, TopologicalSpace (P b)] [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
+  [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
+
+/-! ### The transgression form -/
+
+namespace IsConnectionForm
+
+variable [PrincipalBundle G P] [IB.Boundaryless] [IG.Boundaryless] [FiniteDimensional ℝ EG]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] {k : ℕ}
+  {A A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {β : EG →L[ℝ] EG →L[ℝ] EG}
+
+/-- The **Chern–Weil form of the affine path** from `A` to `A'`: the form on `B × ℝ` which is the
+Chern–Weil form of the connection `A + t (A' - A)` on the pullback of the bundle to `B × ℝ`, where
+`t` is the coordinate of `ℝ`. -/
+def chernWeilPathForm (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    (hA : IsConnectionForm A) (hA' : IsConnectionForm A') (f : Lie.invariantPolynomials IG G W k) :
+    SmoothForm (IB.prod 𝓘(ℝ)) (B × ℝ) W (2 * k) :=
+  have (b : B) := nonempty_fiber_of_nonempty G P b
+  (hA.affinePathForm hA').chernWeilForm hβ f
+
+variable {hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆}
+
+/-- The Chern–Weil form of the affine path from `A` to `A'` pulls back to `f(F ∧ ⋯ ∧ F)` on the
+total space of the pullback of the bundle to `B × ℝ`, where `F` is the curvature of the connection
+`A + t (A' - A)` (`TauCeti.PrincipalBundle.affinePathForm`). -/
+@[simp]
+theorem mpullback_proj_chernWeilPathForm [∀ b, Nonempty (P b)] (hA : IsConnectionForm A)
+    (hA' : IsConnectionForm A') (f : Lie.invariantPolynomials IG G W k) :
+    SmoothForm.mpullback (proj G ((ContMDiffMap.fst : C^∞⟮IB.prod 𝓘(ℝ), B × ℝ; IB, B⟯) *ᵖ P))
+        (ManifoldTotalSpace.contMDiff_proj ∞ G _ (IB.prod 𝓘(ℝ)) IG)
+        (chernWeilPathForm hβ hA hA' f) =
+      SmoothForm.multilinearWedgePow f.val
+        (gaugeCurvature β (PrincipalBundle.affinePathForm A A')) :=
+  (hA.affinePathForm hA').mpullback_proj_chernWeilForm f
+
+/-- The Chern–Weil form of the affine path from `A` to `A'` is closed on `B × ℝ`. -/
+theorem isClosed_chernWeilPathForm (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
+    (f : Lie.invariantPolynomials IG G W k) : (chernWeilPathForm hβ hA hA' f).IsClosed :=
+  have (b : B) := nonempty_fiber_of_nonempty G P b
+  (hA.affinePathForm hA').isClosed_chernWeilForm f
+
+/-- On the slice `B × {t}`, the Chern–Weil form of the affine path from `A` to `A'` is the
+Chern–Weil form of `(1 - t) A + t A'`. -/
+theorem mpullback_slice_chernWeilPathForm (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
+    (f : Lie.invariantPolynomials IG G W k) (t : ℝ) :
+    SmoothForm.mpullback (fun b : B ↦ (b, t)) (contMDiff_id.prodMk contMDiff_const)
+        (chernWeilPathForm hβ hA hA' f) =
+      (hA.smul_add_smul hA' (sub_add_cancel 1 t)).chernWeilForm hβ f := by
+  have (b : B) := nonempty_fiber_of_nonempty G P b
+  have h := mpullback_pullbackFstSlice_affinePathForm A A' t
+  have hc := hA.smul_add_smul hA' (sub_add_cancel 1 t)
+  simp only [← h] at hc ⊢
+  exact (hA.affinePathForm hA').mpullback_chernWeilForm
+    (ManifoldTotalSpace.contMDiff_pullbackFstSlice t) _
+    (ManifoldTotalSpace.proj_pullbackFstSlice t) hc f
+
+/-- The **transgression form** `T(A, A') = ∫₀¹ ι_(∂ₜ) f(A + t (A' - A)) dt` between the Chern–Weil
+forms of two connections, for an invariant polynomial `f` of positive degree `k + 1`: the integral
+over `t ∈ [0, 1]` of the contraction with `∂ₜ` of the Chern–Weil form of the affine path
+(`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilPathForm`). It is a `(2k + 1)`-form on the
+base. -/
+def chernWeilTransgression (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
+    (f : Lie.invariantPolynomials IG G W (k + 1)) : SmoothForm IB B W (2 * k + 1) :=
+  homotopyOperatorₗ (SmoothForm.mpullback (Prod.map id ((↑) : Icc (0 : ℝ) 1 → ℝ))
+    (contMDiff_id.prodMap contMDiff_subtypeVal_Icc) (chernWeilPathForm hβ hA hA' f))
+
+theorem chernWeilTransgression_def (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
+    (f : Lie.invariantPolynomials IG G W (k + 1)) :
+    chernWeilTransgression hβ hA hA' f =
+      homotopyOperatorₗ (SmoothForm.mpullback (Prod.map id ((↑) : Icc (0 : ℝ) 1 → ℝ))
+        (contMDiff_id.prodMap contMDiff_subtypeVal_Icc) (chernWeilPathForm hβ hA hA' f)) :=
+  (rfl)
+
+/-- **Connection independence of Chern–Weil forms** (Dupont, Theorem 9.5): the Chern–Weil forms of
+two connections differ by the exterior derivative of the transgression form,
+`d T(A, A') = f(A') - f(A)`. -/
+theorem mextDerivₗ_chernWeilTransgression [CompleteSpace W] (hA : IsConnectionForm A)
+    (hA' : IsConnectionForm A') (f : Lie.invariantPolynomials IG G W (k + 1)) :
+    mextDerivₗ IB (2 * k + 1) (chernWeilTransgression hβ hA hA' f) =
+      hA'.chernWeilForm hβ f - hA.chernWeilForm hβ f := by
+  have h0 := mpullback_slice_chernWeilPathForm (hβ := hβ) hA hA' f 0
+  have h1 := mpullback_slice_chernWeilPathForm (hβ := hβ) hA hA' f 1
+  simp only [sub_zero, one_smul, zero_smul, add_zero] at h0
+  simp only [sub_self, zero_smul, one_smul, zero_add] at h1
+  rw [← h0, ← h1]
+  refine Subtype.ext ?_
+  rw [mextDerivₗ_apply, chernWeilTransgression, homotopyOperatorₗ_apply, SmoothForm.coe_mpullback,
+    Submodule.coe_sub, SmoothForm.coe_mpullback, SmoothForm.coe_mpullback]
+  exact mextDeriv_homotopyOperator_mpullback (k := 2 * k + 1)
+    ((contMDiff_id.prodMap contMDiff_subtypeVal_Icc).of_le (mod_cast le_top))
+    ((chernWeilPathForm hβ hA hA' f).isSmoothForm.of_le (by simp))
+    ((SmoothForm.isClosed_def _).1 (isClosed_chernWeilPathForm hA hA' f))
+
+/-! ### The Chern–Weil class -/
+
+/-- The **Chern–Weil class** of a connection form `A` and a real invariant polynomial `f` of degree
+`k`: the class of the closed form `f(A)` in de Rham cohomology of degree `2k`. It does not depend
+on `A` (`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilClass_eq`). -/
+def chernWeilClass (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A) :
+    Lie.invariantPolynomials IG G ℝ k →ₗ[ℝ] deRhamCohomology IB B (2 * k) :=
+  deRhamCohomology.mk IB (2 * k) ∘ₗ
+    (hA.chernWeilForm hβ).codRestrict (closedForms IB B (2 * k))
+      fun f ↦ (hA.isClosed_chernWeilForm f).mem_closedForms
+
+theorem chernWeilClass_apply (hA : IsConnectionForm A) (f : Lie.invariantPolynomials IG G ℝ k) :
+    hA.chernWeilClass hβ f =
+      deRhamCohomology.mk IB (2 * k)
+        ⟨hA.chernWeilForm hβ f, (hA.isClosed_chernWeilForm f).mem_closedForms⟩ := (rfl)
+
+/-- **The Chern–Weil class does not depend on the connection** (Dupont, Theorem 9.5). -/
+theorem chernWeilClass_eq (hA : IsConnectionForm A) (hA' : IsConnectionForm A') :
+    hA.chernWeilClass (k := k) hβ = hA'.chernWeilClass hβ := by
+  refine LinearMap.ext fun f ↦ ?_
+  rw [chernWeilClass_apply, chernWeilClass_apply, ← sub_eq_zero, ← map_sub,
+    deRhamCohomology.mk_eq_zero_iff]
+  cases k with
+  | zero =>
+    rw [exactForms_zero, Submodule.mem_bot]
+    refine sub_eq_zero.2 (Subtype.ext ?_)
+    exact (hA.chernWeilForm_zero_val f).trans (hA'.chernWeilForm_zero_val f).symm
+  | succ k =>
+    exact (exactForms_succ IB (M := B) (2 * k + 1)).ge
+      ⟨_, mextDerivₗ_chernWeilTransgression (hβ := hβ) hA' hA f⟩
+
+end IsConnectionForm
+
+end TauCeti.PrincipalBundle

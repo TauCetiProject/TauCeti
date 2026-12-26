@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Regular.Basic
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.Noetherian.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Basic
-import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
 
 /-!
 # Noetherian homogeneous pieces over the degree-zero semiring
@@ -70,26 +70,13 @@ intersecting that piece with the ideal it generates in the ambient semiring. -/
 theorem coe_mem_ideal_span_image_iff (i : ι) (hi : IsAddRightRegular i)
     (P : Submodule (𝒜 0) (gradeSubmodule 𝒜 i)) (x : gradeSubmodule 𝒜 i) :
     (x : A) ∈ Ideal.span ((↑) '' (P : Set (gradeSubmodule 𝒜 i))) ↔ x ∈ P := by
-  constructor
-  · intro hx
-    obtain ⟨s, hs, c, hc⟩ := (Submodule.mem_span_image_iff_exists_fun A).mp hx
-    have hproj (a : A) (b : gradeSubmodule 𝒜 i) :
-        GradedRing.proj 𝒜 i (a * b) = (decompose 𝒜 a 0 : A) * b := by
-      rw [GradedRing.proj_apply, decompose_mul,
-        decompose_of_mem 𝒜 ((mem_gradeSubmodule 𝒜).mp b.property)]
-      exact coe_mul_of_apply_aux _ _ _ fun j ↦
-        ⟨fun h ↦ hi (h.trans (zero_add i).symm), fun h ↦ h ▸ zero_add i⟩
-    -- In degree `i`, only the degree-zero components of the coefficients contribute.
-    have hsum : (∑ j : s, (decompose 𝒜 (c j) 0) • j.val : gradeSubmodule 𝒜 i) = x := by
-      apply Subtype.ext
-      have h := congrArg (GradedRing.proj 𝒜 i) hc
-      simpa only [map_sum, hproj, GradedRing.proj_apply,
-        decompose_of_mem_same 𝒜 ((mem_gradeSubmodule 𝒜).mp x.property),
-        Submodule.coe_sum, coe_smul_gradeSubmodule, smul_eq_mul] using h
-    rw [← hsum]
-    exact P.sum_mem fun j _ ↦ P.smul_mem _ (hs j.property)
-  · intro hx
-    exact Ideal.subset_span ⟨x, hx, rfl⟩
+  simpa using Ideal.mem_span_iff_of_isAddRightRegular 𝒜 hi
+    (P := P.toAddSubmonoid.map (gradeSubmodule 𝒜 i).subtype.toAddMonoidHom)
+    (by rintro _ ⟨y, -, rfl⟩; exact (mem_gradeSubmodule 𝒜).1 y.property)
+    (by
+      rintro a ha _ ⟨y, hy, rfl⟩
+      exact ⟨(⟨a, ha⟩ : 𝒜 0) • y, P.smul_mem _ hy, coe_smul_gradeSubmodule 𝒜 _ y⟩)
+    ((mem_gradeSubmodule 𝒜).1 x.property)
 
 /-- Extension to the ambient semiring embeds the submodules of a piece with add-right-regular
 degree into the homogeneous ideals, with their inclusion orders. -/

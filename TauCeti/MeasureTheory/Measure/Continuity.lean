@@ -35,7 +35,12 @@ whose union has finite measure, the measure of the symmetric difference of each 
 tends to zero. By continuity from below, if almost every point lies in `G n` for all large `n`,
 then most of any set `Y`, in measure, lies in `G n` for all `n` beyond some `N`. Similarly, if
 almost every path of a family `f t` is bounded above, the set where the whole path lies below `n`
-has measure tending to the total mass.
+has measure tending to the total mass. Finally, a bound on the measure of an event which increases
+with a countable set of indices, and which is the union of its values on the finite subsets, follows
+from the same bound for these finite subsets.
+
+In a densely ordered target, a uniform bound on the distribution function over a set of levels
+also holds at its greatest lower bound, by `exists_lt_lt_measure_setOf_lt`.
 
 ## Main statements
 
@@ -43,6 +48,8 @@ has measure tending to the total mass.
   `s ↦ μ {y | s < f y}`.
 * `MeasureTheory.Measure.exists_lt_lt_measure_setOf_lt`: if `c < μ {y | t < f y}`, then
   `c < μ {y | s < f y}` for some `s > t`, when the order is dense.
+* `MeasureTheory.Measure.measure_setOf_lt_le_of_isGLB`: a bound on `μ {y | s < f y}` for all
+  `s ∈ S` holds at the greatest lower bound of `S` when the order is dense.
 * `MeasureTheory.Measure.tendsto_measure_inter_setOf_lt_nhdsGT`: if `t < f` on a set `s` of
   finite measure, the measure of `s ∩ {y | f y < r}` tends to `0` as `r` decreases to `t`, when
   these sets are null measurable.
@@ -50,6 +57,8 @@ has measure tending to the total mass.
   union has finite measure converge in measure to the union.
 * `TauCeti.exists_lt_measure_inter_setOf_forall_ge`: if almost every point is eventually in `G n`,
   then the points of `Y` lying in `G n` for all `n ≥ N` have measure close to `μ Y` for large `N`.
+* `TauCeti.mul_measure_le_of_forall_finset`: a bound on the measure of an event depending
+  monotonically on a countable set of indices follows from the same bound for its finite subsets.
 * `TauCeti.tendsto_measure_setOf_forall_le_natCast`: if almost every path `t ↦ f t x` is bounded
   above, the measure of `{x | ∀ t, f t x ≤ n}` tends to `μ univ` as `n → ∞`.
 -/
@@ -97,6 +106,16 @@ theorem exists_lt_lt_measure_setOf_lt [DenselyOrdered β] {c : ℝ≥0∞} (h : 
   have hc := (continuousWithinAt_Ioi_iff_Ici.2 (continuousWithinAt_Ici_measure_setOf_lt μ (f := f)
     (t := t))).tendsto.eventually_const_lt h
   exact (hc.and self_mem_nhdsWithin).exists.imp fun s hs ↦ ⟨hs.2, hs.1⟩
+
+/-- In a densely ordered target, if the strict superlevel sets at all levels in `S` have outer
+measure at most `δ`, so does the strict superlevel set at the greatest lower bound of `S`. -/
+theorem measure_setOf_lt_le_of_isGLB [DenselyOrdered β] {S : Set β} {δ : ℝ≥0∞}
+    (hS : ∀ s ∈ S, μ {y | s < f y} ≤ δ) (ht : IsGLB S t) :
+    μ {y | t < f y} ≤ δ := by
+  by_contra! h
+  obtain ⟨u, htu, hu⟩ := μ.exists_lt_lt_measure_setOf_lt h
+  obtain ⟨s, hs, -, hsu⟩ := ht.exists_between htu
+  exact hu.not_ge ((measure_mono fun y hy ↦ hsu.trans hy).trans (hS s hs))
 
 /-- **Continuity from above at a strict lower bound.** If `t < f` on a set `s` of finite measure
 and the sets `s ∩ {y | f y < r}`, `r > t`, are null measurable, then their measure tends to `0` as
@@ -189,6 +208,23 @@ theorem exists_lt_measure_inter_setOf_forall_ge {G : ℕ → Set X}
     obtain ⟨N, hN⟩ := eventually_atTop.1 hx
     exact mem_iUnion.2 ⟨N, hxY, hN⟩
   exact ((tendsto_order.1 (tendsto_measure_iUnion_atTop hmono)).1 _ (hr.trans_le hYF)).exists
+
+/-- Let `G` be a monotone family of events indexed by sets of indices, and `S` a countable set of
+indices such that `G S` is the union of the events `G F` over the finite subsets `F` of `S`. Then a
+bound on `c * μ (G F)` which holds for every finite `F ⊆ S` also holds for `S`, by continuity from
+below along the directed family of the `G F`. -/
+theorem mul_measure_le_of_forall_finset {ι : Type*} {G : Set ι → Set X} (hG : Monotone G)
+    {S : Set ι} (hS : S.Countable) (hGS : G S = ⋃ F : {F : Finset ι // ↑F ⊆ S}, G F.val)
+    {c K : ℝ≥0∞} (h : ∀ F : Finset ι, ↑F ⊆ S → c * μ (G F) ≤ K) : c * μ (G S) ≤ K := by
+  classical
+  have hcount : {F : Finset ι | ↑F ⊆ S}.Countable := by
+    simpa using (Set.countable_ofPred_finite_subset hS).preimage (Finset.coe_injective (α := ι))
+  have : Countable {F : Finset ι // ↑F ⊆ S} := hcount.to_subtype
+  have hdir : Directed (· ⊆ ·) fun F : {F : Finset ι // ↑F ⊆ S} ↦ G F.val :=
+    fun F F' ↦ ⟨⟨F.val ∪ F'.val, by simpa using ⟨F.property, F'.property⟩⟩,
+      hG (by simp), hG (by simp)⟩
+  rw [hGS, hdir.measure_iUnion, ENNReal.mul_iSup]
+  exact iSup_le fun F ↦ h F.val F.property
 
 /-- If almost every path `t ↦ f t x` of a family of functions into an archimedean ordered semiring
 is bounded above, then the measure of the set of points whose whole path lies below `n` tends to

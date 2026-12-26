@@ -12,7 +12,8 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 
 Multiplying (resp. summing) along the fibers of an injective map extends a function by one
 (resp. zero) off the image. This identifies fiber products and sums with `Function.extend`,
-allowing its measurability API to be used.
+allowing its measurability API to be used. The same holds for the fibers, within a set `s`, of a map
+injective on `s`.
 -/
 
 public section
@@ -33,6 +34,22 @@ theorem Function.Injective.tprod_fiber_eq_extend {α β M : Type*}
   · rw [extend_apply' _ _ _ hy]
     have : IsEmpty (f ⁻¹' {y}) := ⟨fun x ↦ hy ⟨x, x.property⟩⟩
     exact tprod_empty
+
+/-- A fiber product, over a set `s`, of a map injective on `s` is the extension by one of the
+factor on `s`. -/
+@[to_additive /-- A fiber sum, over a set `s`, of a map injective on `s` is the extension by zero
+of the summand on `s`. -/]
+theorem Set.InjOn.tprod_fiber_eq_extend {α β M : Type*} [CommMonoid M] [TopologicalSpace M]
+    {f : α → β} {s : Set α} (hf : InjOn f s) (g : α → M) (y : β) :
+    (∏' x : ↥(s ∩ f ⁻¹' {y}), g x) = extend (s.domRestrict f) (fun x ↦ g x) 1 y := by
+  -- The points of `s` over `y` are the fiber over `y` of the restriction of `f` to `s`.
+  let e : ↥(s ∩ f ⁻¹' {y}) ≃ s.domRestrict f ⁻¹' {y} :=
+    { toFun x := ⟨⟨x, x.property.1⟩, x.property.2⟩
+      invFun x := ⟨x.val, x.val.property, x.property⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  exact (e.tprod_eq fun x ↦ g x.val).trans
+    (hf.injective.tprod_fiber_eq_extend (fun x : s ↦ g x) y)
 
 /-- Reindexing a fiber product over `f '' B` along a map `f` injective on `B`. -/
 @[to_additive /-- Reindexing a fiber sum over `f '' B` along a map `f` injective on `B`. -/]

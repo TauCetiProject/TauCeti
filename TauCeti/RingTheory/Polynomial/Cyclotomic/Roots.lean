@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
+import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Roots of cyclotomic and related polynomials at primitive roots of unity
@@ -25,7 +27,9 @@ domain, the `n`-th roots of unity are `1` together with the roots of `∑ k ∈ 
 
 * `IsPrimitiveRoot.eval₂_cyclotomic`: for `e > 0`, a primitive `e`-th root of unity in a domain is
   a root of `cyclotomic e S` along any ring homomorphism `S →+* R`;
-  `IsPrimitiveRoot.aeval_cyclotomic` is the case of an algebra map.
+  `IsPrimitiveRoot.aeval_cyclotomic` is the case of an algebra map, and
+  `IsPrimitiveRoot.aeval_sub_one_cyclotomic_comp_X_add_one` says that `ζ - 1` is a root of
+  `Φ_e(X + 1)` for such a root `ζ`.
 * `Polynomial.nthRoots_one_eq_cons_roots_sum_range_X_pow`: the `n`-th roots of unity are `1`
   together with the roots of `∑ k < n, X ^ k`, over any integral domain.
 * `Polynomial.roots_sum_range_X_pow`, `Polynomial.roots_X_pow_add_one`, and
@@ -34,6 +38,10 @@ domain, the `n`-th roots of unity are `1` together with the roots of `∑ k ∈ 
   unity.
 * `Polynomial.isRoot_prod_cyclotomic_pow_iff`: a primitive `p ^ k`-th root of unity is a root of
   `∏_{j ∈ s} Φ_{p ^ j}` exactly when `k ∈ s`.
+* `Polynomial.pow_eq_one_of_isRoot_cyclotomic`: in any commutative ring, a root of `Φ_n` is an
+  `n`-th root of unity, for every `n`.
+* `Polynomial.pow_choose_two_eq_neg_one_pow_of_isRoot_cyclotomic`: in any commutative ring, a root
+  `ζ` of `Φ_n` satisfies `ζ ^ n.choose 2 = (-1) ^ (n + 1)`.
 * `Polynomial.natCast_eq_zero_of_isRoot_cyclotomic_mul`: if `ζ ^ d = 1` and `c ≠ 1`, a root `ζ` of
   `Φ_{d * c}` makes `c` vanish.
 * `Polynomial.exists_isPrimitiveRoot_of_isRoot_cyclotomic`: in any commutative ring, a root of
@@ -64,6 +72,23 @@ theorem aeval_cyclotomic {e : ℕ} {S R : Type*} [CommRing S] [CommRing R] [IsDo
     [Algebra S R] {r : R} (hr : IsPrimitiveRoot r e) : aeval r (cyclotomic e S) = 0 := by
   rw [aeval_def]
   exact hr.eval₂_cyclotomic (algebraMap S R)
+
+/-- For `e > 0` and a primitive `e`-th root of unity `r` in a domain `R` that is an `S`-algebra,
+`r - 1` is a root of the shifted cyclotomic polynomial `Φ_e(X + 1)` over `S`. -/
+theorem aeval_sub_one_cyclotomic_comp_X_add_one {e : ℕ} {S R : Type*} [CommRing S] [CommRing R]
+    [IsDomain R] [NeZero e] [Algebra S R] {r : R} (hr : IsPrimitiveRoot r e) :
+    aeval (r - 1) ((cyclotomic e S).comp (X + 1)) = 0 := by
+  simpa [aeval_comp] using hr.aeval_cyclotomic (S := S)
+
+/-- An integer polynomial vanishing at a primitive root of positive order in characteristic
+zero vanishes at every primitive root of the same order in any integral domain. -/
+theorem aeval_eq_zero_of_aeval_eq_zero {n : ℕ} [NeZero n] {R S : Type*}
+    [CommRing R] [IsDomain R] [CommRing S] [IsDomain S] [CharZero S]
+    {ζ : R} {μ : S} (hζ : IsPrimitiveRoot ζ n) (hμ : IsPrimitiveRoot μ n)
+    {g : ℤ[X]} (hg : aeval μ g = 0) : aeval ζ g = 0 := by
+  refine aeval_eq_zero_of_dvd_aeval_eq_zero ?_ (hζ.aeval_cyclotomic (S := ℤ))
+  rw [cyclotomic_eq_minpoly hμ (NeZero.pos n)]
+  exact minpoly.isIntegrallyClosed_dvd (hμ.isIntegral (NeZero.pos n)) hg
 
 end IsPrimitiveRoot
 
@@ -143,6 +168,29 @@ theorem isRoot_prod_cyclotomic_pow_iff {R : Type*} [CommRing R] [IsDomain R] (p 
   refine ⟨fun ⟨j, hj, hζj⟩ ↦ ?_, fun hk ↦ ⟨k, hk, hζ⟩⟩
   rwa [Nat.pow_right_injective hp₂ (hζ.unique hζj)]
 
+/-- In any commutative ring, a root `ζ` of `Φ_n` satisfies `ζ ^ n = 1`. This is the case `i = n` of
+Mathlib's `Polynomial.isRoot_of_unity_of_root_cyclotomic`, and includes `n = 0`. -/
+theorem pow_eq_one_of_isRoot_cyclotomic {R : Type*} [CommRing R] {n : ℕ} {ζ : R}
+    (hζ : (cyclotomic n R).IsRoot ζ) : ζ ^ n = 1 := by
+  simpa [sub_eq_zero] using hζ.dvd (cyclotomic.dvd_X_pow_sub_one n R)
+
+/-- In any commutative ring, a root `ζ` of `Φ_n` satisfies `ζ ^ n.choose 2 = (-1) ^ (n + 1)`. The
+exponent is `0 + 1 + ⋯ + (n - 1)`, so this extends the product formula
+`IsPrimitiveRoot.prod_range_pow_eq_neg_one_pow` from primitive roots of unity in a domain. -/
+theorem pow_choose_two_eq_neg_one_pow_of_isRoot_cyclotomic {R : Type*} [CommRing R] {n : ℕ} {ζ : R}
+    (hζ : (cyclotomic n R).IsRoot ζ) : ζ ^ n.choose 2 = (-1) ^ (n + 1) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- `Φ_0 = 1` has a root only in the zero ring.
+    exact (subsingleton_of_zero_eq_one (by simpa using hζ.symm)).elim _ _
+  have : NeZero n := ⟨hn⟩
+  -- Specialize the product formula for the root of `Φ_n` in the domain `ℤ[X]/(Φ_n)`.
+  have h := isPrimitiveRoot_root_adjoinRoot_cyclotomic_int.prod_range_pow_eq_neg_one_pow
+    (NeZero.pos n)
+  rw [Finset.prod_pow_eq_pow_sum, Finset.sum_range_id, ← Nat.choose_two_right] at h
+  have hζ' : (cyclotomic n ℤ).eval₂ (Int.castRingHom R) ζ = 0 := by
+    rw [eval₂_eq_eval_map, map_cyclotomic, hζ.eq_zero]
+  simpa using congrArg (AdjoinRoot.lift (Int.castRingHom R) ζ hζ') h
+
 /-- If `ζ ^ d = 1` and `c ≠ 1`, a root `ζ` of `Φ_{d * c}` makes `c` vanish. -/
 theorem natCast_eq_zero_of_isRoot_cyclotomic_mul {R : Type*} [CommRing R] {d c : ℕ} {ζ : R}
     (hζ : (cyclotomic (d * c) R).IsRoot ζ) (hc : c ≠ 1) (hζd : ζ ^ d = 1) : (c : R) = 0 := by
@@ -177,7 +225,7 @@ theorem exists_isPrimitiveRoot_of_isRoot_cyclotomic {R : Type*} [CommRing R] {n 
   have hn : n ≠ 0 := by
     rintro rfl
     simp at hζ
-  have hζn : ζ ^ n = 1 := isRoot_of_unity_of_root_cyclotomic (Nat.mem_divisors_self n hn) hζ
+  have hζn : ζ ^ n = 1 := pow_eq_one_of_isRoot_cyclotomic hζ
   obtain ⟨c, hc⟩ := orderOf_dvd_of_pow_eq_one hζn
   refine ⟨_, Nat.pos_of_ne_zero fun h ↦ hn (by rw [hc, h, zero_mul]), ⟨c, hc⟩, .orderOf ζ, ?_⟩
   rcases eq_or_ne c 1 with rfl | hc1
@@ -227,7 +275,7 @@ divides `(z - 1) ^ p ^ (k + 1)`: since `z ^ p ^ (k + 1) = 1`, the binomial expan
 theorem natCast_dvd_sub_one_pow_of_isRoot_cyclotomic {k : ℕ}
     (hz : (cyclotomic (p ^ (k + 1)) R).IsRoot z) : (p : R) ∣ (z - 1) ^ p ^ (k + 1) := by
   have hzp : z ^ p ^ (k + 1) = 1 :=
-    isRoot_of_unity_of_root_cyclotomic (Nat.mem_divisors_self _ (pow_ne_zero _ hp.out.ne_zero)) hz
+    pow_eq_one_of_isRoot_cyclotomic hz
   obtain ⟨r, hr⟩ := exists_add_pow_prime_pow_eq hp.out (z - 1) 1 (k + 1)
   rw [sub_add_cancel, one_pow, hzp] at hr
   exact ⟨-((z - 1) * r), by linear_combination -hr⟩

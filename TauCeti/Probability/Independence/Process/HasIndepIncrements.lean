@@ -12,10 +12,12 @@ public import TauCeti.MeasureTheory.Group.Arithmetic
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.Probability.Independence.Process.Basic
 import Mathlib.Probability.IdentDistribIndep
-import Mathlib.Probability.Process.FiniteDimensionalLaws
 import Mathlib.Data.Finset.Sort
 import TauCeti.Data.Finset.Sort
+import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Probability.Independence.Process.AppendIncrement
 import TauCeti.Probability.Independence.Sup
+import TauCeti.Probability.Process.FiniteDimensionalLaws
 
 /-!
 # Independent increments and the entire history
@@ -29,8 +31,11 @@ increment is independent of the natural filtration at its starting time
 (`HasIndepIncrements.indep_comap_sub_natural`).
 
 The extension from finite vectors uses Mathlib's `IndepFun.process_indepFun`; equality of
-path laws uses `HasIndepIncrements.identDistrib_finset`, `isProjectiveLimit_map` and uniqueness
-of projective limits. `HasIndepIncrements.shift` preserves independent increments, and so do
+path laws uses `HasIndepIncrements.identDistrib_finset` and
+`identDistrib_iff_forall_finset_map_restrict_eq`. When subtraction on the state space is jointly
+measurable, having independent increments is a property of the path law
+(`HasIndepIncrements.of_identDistrib`). `HasIndepIncrements.shift` preserves
+independent increments, and so do
 monotone and antitone changes of time (`HasIndepIncrements.comp_monotone`,
 `HasIndepIncrements.comp_antitone`; the latter reverses time, as in the duality of a Lévy process
 with its reversal). Also
@@ -60,6 +65,17 @@ theorem HasIndepIncrements.isProbabilityMeasure {T Ω E : Type*} [Preorder T] [N
     [MeasurableSpace Ω] [MeasurableSpace E] [Sub E] {P : Measure Ω} {X : T → Ω → E}
     (hX : HasIndepIncrements X P) : IsProbabilityMeasure P :=
   (hX 0 (fun _ ↦ Classical.arbitrary T) monotone_const).isProbabilityMeasure
+
+/-- **Independent increments are a property of the path law**, when subtraction on the state space
+is jointly measurable: a process with the path law of a process with independent increments then has
+independent increments. -/
+theorem HasIndepIncrements.of_identDistrib {T Ω Ω' E : Type*} [Preorder T] [MeasurableSpace Ω]
+    [MeasurableSpace Ω'] [MeasurableSpace E] [Sub E] [MeasurableSub₂ E] {P : Measure Ω}
+    {Q : Measure Ω'} {X : T → Ω → E} {Y : T → Ω' → E} (hX : HasIndepIncrements X P)
+    (h : IdentDistrib (fun ω t ↦ X t ω) (fun ω t ↦ Y t ω) P Q) : HasIndepIncrements Y Q := by
+  intro n t ht
+  have hu : Measurable fun (x : T → E) (i : Fin n) ↦ x (t i.succ) - x (t i.castSucc) := by fun_prop
+  exact (hX n t ht).of_identDistrib (h.comp hu)
 
 /-- Shifting time and subtracting the value at the shift preserves independent increments. -/
 theorem HasIndepIncrements.shift {T Ω E : Type*} [Preorder T] [Add T] [AddLeftMono T]
@@ -311,32 +327,6 @@ theorem HasIndepIncrements.indepFun_future_past (hX : HasIndepIncrements X P)
         simp [hi]
     exact hX.indepFun_future_past_insert hm h0 s J hJ a haJ ih
 
-/-- Two processes starting at zero with equal increment laws have the same law at one time. -/
-private theorem identDistrib_singleton {Ω' : Type*} [MeasurableSpace Ω']
-    {Q : Measure Ω'} {Y : T → Ω' → E} (a : T) (hmX : ∀ t, Measurable (X t))
-    (hmY : ∀ t, Measurable (Y t)) (h0X : ∀ᵐ ω ∂P, X ⊥ ω = 0) (h0Y : ∀ᵐ ω ∂Q, Y ⊥ ω = 0)
-    (hlaw : ∀ s t, s ≤ t → IdentDistrib (fun ω ↦ X t ω - X s ω)
-      (fun ω ↦ Y t ω - Y s ω) P Q) :
-    IdentDistrib (fun ω (i : ↥(insert a (∅ : Finset T))) ↦ X i ω)
-      (fun ω (i : ↥(insert a (∅ : Finset T))) ↦ Y i ω) P Q := by
-  have hx : (fun ω ↦ X a ω - X ⊥ ω) =ᵐ[P] X a := by
-    filter_upwards [h0X] with ω hω using by simp [hω]
-  have hy : (fun ω ↦ Y a ω - Y ⊥ ω) =ᵐ[Q] Y a := by
-    filter_upwards [h0Y] with ω hω using by simp [hω]
-  have hsingle : IdentDistrib (X a) (Y a) P Q :=
-    (IdentDistrib.of_ae_eq ((hmX a).sub (hmX ⊥)).aemeasurable hx).symm.trans
-      ((hlaw ⊥ a bot_le).trans
-        (IdentDistrib.of_ae_eq ((hmY a).sub (hmY ⊥)).aemeasurable hy))
-  have hrec (z : T → E) : (fun (i : ↥(insert a (∅ : Finset T))) ↦ z i) =
-      fun _ ↦ z a := by
-    funext i
-    have hi : i.val = a := by simpa using i.property
-    exact congrArg z hi
-  convert hsingle.comp (Measurable.of_eval fun (_ : ↥(insert a (∅ : Finset T))) ↦
-    measurable_id) using 1
-  · exact funext fun ω ↦ hrec (X · ω)
-  · exact funext fun ω ↦ hrec (Y · ω)
-
 /-- Corresponding finite vectors of two processes starting at zero have the same law if
 both processes have independent increments and corresponding increment laws agree.
 The sample spaces may differ. -/
@@ -364,35 +354,15 @@ theorem HasIndepIncrements.identDistrib_finset {Ω' : Type*} [MeasurableSpace Ω
       funext fun ω ↦ hempty (Y · ω)
     simp [hx, hy]
   | insert a I haI ih =>
-    obtain rfl | hI := I.eq_empty_or_nonempty
-    · exact identDistrib_singleton a hmX hmY h0X h0Y hlaw
-    let u := I.max' hI
-    have huI : u ∈ I := I.max'_mem hI
-    have hua : u ≤ a := (haI u huI).le
-    have hindX := hX.indepFun_finset_sub hmX h0X I
-      (fun i hi ↦ I.le_max' i hi) hua
-    have hindY := hY.indepFun_finset_sub hmY h0Y I
-      (fun i hi ↦ I.le_max' i hi) hua
-    let f : (I → E) × E → ↥(insert a I) → E := fun z i ↦
-      if h : i.val = a then z.1 ⟨u, huI⟩ + z.2 else
-        z.1 ⟨i.val, (mem_insert.mp i.property).resolve_left h⟩
-    have hf : Measurable f := by
-      apply Measurable.of_eval
-      intro i
-      dsimp only [f]
-      split_ifs <;> fun_prop
     -- Adjoin the last value by pairing the previous observations with a fresh increment.
-    have hpair := (ih.prodMk (hlaw u a hua) hindX hindY).comp hf
-    have hrec (z : T → E) : (fun (i : ↥(insert a I)) ↦ z i) =
-        f ((fun i : I ↦ z i), z a - z u) := by
-      funext i
-      dsimp only [f]
-      split_ifs with hi
-      · simp [hi]
-      · rfl
-    convert hpair using 1
-    · exact funext fun ω ↦ hrec (X · ω)
-    · exact funext fun ω ↦ hrec (Y · ω)
+    have hu (i) (hi : i ∈ I) : i ≤ I.sup id := le_sup (f := id) hi
+    have hua : I.sup id ≤ a := Finset.sup_le fun i hi ↦ (haI i hi).le
+    have hpair := (ih.prodMk (hlaw _ a hua) (hX.indepFun_finset_sub hmX h0X I hu hua)
+      (hY.indepFun_finset_sub hmY h0Y I hu hua)).comp (I.measurable_appendIncrement a)
+    refine (IdentDistrib.of_ae_eq hpair.aemeasurable_fst ?_).symm.trans
+      (hpair.trans (IdentDistrib.of_ae_eq hpair.aemeasurable_snd ?_))
+    · filter_upwards [h0X] with ω hω using I.appendIncrement_sub a (z := (X · ω)) hω
+    · filter_upwards [h0Y] with ω hω using I.appendIncrement_sub a (z := (Y · ω)) hω
 
 /-- Measurable processes starting at zero with independent increments have the same full path law
 if corresponding increments have the same laws. The sample spaces may differ. -/
@@ -404,19 +374,10 @@ theorem HasIndepIncrements.identDistrib {Ω' : Type*} [MeasurableSpace Ω']
     (hlaw : ∀ s t, s ≤ t → IdentDistrib (fun ω ↦ X t ω - X s ω)
       (fun ω ↦ Y t ω - Y s ω) P Q) :
     IdentDistrib (fun ω t ↦ X t ω) (fun ω t ↦ Y t ω) P Q := by
-  classical
   have : IsProbabilityMeasure P := hX.isProbabilityMeasure
-  have : IsProbabilityMeasure Q := hY.isProbabilityMeasure
-  refine ⟨(Measurable.of_eval hmX).aemeasurable, (Measurable.of_eval hmY).aemeasurable, ?_⟩
-  -- Finite-dimensional distributions determine the measure on the product sigma-algebra.
-  have hfin (I : Finset T) : P.map (fun ω (i : I) ↦ X i ω) =
-      Q.map (fun ω (i : I) ↦ Y i ω) :=
-    (hX.identDistrib_finset hY hmX hmY h0X h0Y hlaw I).map_eq
-  have hproj := isProjectiveLimit_map (P := P) (Measurable.of_eval hmX).aemeasurable
-  have hfamily : (fun I : Finset T ↦ P.map (fun ω ↦ I.restrict (X · ω))) =
-      (fun I : Finset T ↦ Q.map (fun ω ↦ I.restrict (Y · ω))) := funext hfin
-  rw [hfamily] at hproj
-  exact hproj.unique (isProjectiveLimit_map (P := Q) (Measurable.of_eval hmY).aemeasurable)
+  exact (identDistrib_iff_forall_finset_map_restrict_eq (Measurable.of_eval hmX).aemeasurable
+    (Measurable.of_eval hmY).aemeasurable).2 fun I ↦
+      (hX.identDistrib_finset hY hmX hmY h0X h0Y hlaw I).map_eq
 
 end ProbabilityTheory
 

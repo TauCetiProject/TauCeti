@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 public import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
+public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.Basic
 public import TauCeti.AlgebraicGeometry.Sites.FppfAlgClosed
 import TauCeti.AlgebraicGeometry.PicardFunctor.BaseChange
 import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf
@@ -159,6 +160,16 @@ theorem relativePicardToFppfSheaf_app_injective {k : Type u} [Field k] (g : Spec
   have ha : a = 1 := LineBundleClass.pullback_injective (X := pullback g f)
     (fX := pullback.fst g f) (T := Spec (.of K)) H (by rw [hψ, LineBundleClass.pullback_one])
   rw [ha, relativePicardAddPresheafMk_one]
+
+/-- The comparison from the degree-zero relative Picard presheaf to its fppf sheaf
+is injective at field-valued points of a smooth proper geometrically connected curve family. -/
+theorem relativePicardDegreeZeroToFppfSheaf_app_injective [IsProper f]
+    [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
+    {k : Type u} [Field k] (g : Spec (.of k) ⟶ S) :
+    Function.Injective ((relativePicardDegreeZeroToFppfSheaf f).app (op (Over.mk g))) := by
+  have : Smooth f := SmoothOfRelativeDimension.smooth 1 f
+  exact relativePicardDegreeZeroToFppfSheaf_app_injective_of_injective f
+    (relativePicardToFppfSheaf_app_injective f g)
 
 section RationalPoint
 

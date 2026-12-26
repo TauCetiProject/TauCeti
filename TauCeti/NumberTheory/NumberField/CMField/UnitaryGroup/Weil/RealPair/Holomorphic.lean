@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.Holomorphic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.RealPair
+public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Staircase
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MatchedPoly
 
 /-!
 # Fock vectors with holomorphic coefficients under the real Weil action
@@ -34,6 +36,9 @@ products over the places of highest polynomials lie in it.
   of the second group takes values in it if the image of one cyclic vector lies in it.
 * `TauCeti.polyVector_prod_mem_holomorphicVectors`: products of highest polynomials, for a definite
   second space.
+* `TauCeti.polyVector_prod_variableMinor_pow_mem_holomorphicVectors`,
+  `TauCeti.polyVector_prod_staircaseProd_mem_holomorphicVectors`: two such products, of powers of
+  one minor in the columns of sign `1`, with an exponent for each place, and of staircase products.
 
 ## References
 
@@ -49,6 +54,13 @@ Adapted from `New.Rows.holomorphicData`, `New.Rows.prod_mem_holomorphicData` and
 descends from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). There the
 vectors form a set, and the intertwining map starts from a Weyl module and its highest vector; here
 they form a subspace, and the map starts from any module with a cyclic vector.
+`TauCeti.polyVector_prod_variableMinor_pow_mem_holomorphicVectors` and
+`TauCeti.polyVector_prod_staircaseProd_mem_holomorphicVectors` are adapted from
+`New.Rows.prod_variableMinor_mem_holomorphicData` and
+`New.Rows.letterPoly_highestVector_mem_holomorphicData` in `src/Lib/SiegelWeil/Reproduction.lean`
+of the same repository and commit. There the signs are `1 ⊕ -1` on `p ⊕ q`, respectively the
+staircase has minors of one sign only; here the signs are any, and the staircase product
+`TauCeti.staircaseProd` has minors of both signs.
 -/
 
 public section
@@ -144,11 +156,88 @@ theorem polyVector_prod_mem_holomorphicVectors (ho : IsPosFirstOrder s o)
         (∏ w, MvPolynomial.rename (fun i ↦ (w, i)) (P w)) ∈
       holomorphicVectors Φ s 1 γ' o u := by
   refine (mem_holomorphicVectors_iff 0).2 fun ℓ ↦ ?_
-  have h (x : InfinitePlace E → unitaryGroup s) (w : InfinitePlace E) :
-      fockUnitaryAt Φ w s ((fockUnitaryEquiv Φ s).symm x) = x w := by
-    rw [← fockUnitaryEquiv_apply, ContinuousMulEquiv.apply_symm_apply]
-  simp only [realPairWeil_apply, h, map_one]
+  have h (x : InfinitePlace E → unitaryGroup s) :
+      realPairWeil Φ s (1 : n' → ℤˣ) 0 γ' ((fockUnitaryEquiv Φ s).symm x, 1) =
+        piPairWeil (1 : n' → ℤˣ) s (InfinitePlace E) 0 (-γ') (1, x) := by
+    rw [← map_one (fockUnitaryEquiv Φ (1 : n' → ℤˣ)).symm, realPairWeil_fockUnitaryEquiv_symm]
+  simp only [h]
   exact isHolOfWeight_piPairWeil_right ho hm
     (fun w c ↦ by rw [hu, Pi.neg_apply]; push_cast; ring) hP hlow ℓ
+
+open MvPolynomial in
+/-- **Powers of a minor in the positive columns are holomorphic.** For a definite second space,
+a positive-first order `o` and a minor of the matrix of variables on rows `i` and on columns `c`
+running over the coordinates of sign `1`, the vector of the product over the places `w` of its
+`d w`-th powers has holomorphic coefficients of weight `-d w - γ′ w` at `w` on the coordinates of
+sign `1` and `|n′| - γ′ w` on the others. -/
+theorem polyVector_prod_variableMinor_pow_mem_holomorphicVectors {l : Type*} [Fintype l]
+    [DecidableEq l] (ho : IsPosFirstOrder s o) (i : l → n') {c : l → n}
+    (hc : Set.range c = {k | s k = 1})
+    (d : InfinitePlace E → ℕ) :
+    polyVector (blockSign (InfinitePlace E) (pairSigns (1 : n' → ℤˣ) s))
+        (∏ w, variableMinor w i c ^ d w) ∈
+      holomorphicVectors Φ s 1 γ' o
+        fun w k ↦ (if s k = 1 then -(d w : ℤ) else Fintype.card n') - γ' w := by
+  have hcs (a : l) : s (c a) = 1 := by
+    have : c a ∈ Set.range c := ⟨a, rfl⟩
+    rwa [hc] at this
+  have h_eq : (∏ w, variableMinor w i c ^ d w : MvPolynomial (InfinitePlace E × n' × n) ℂ) =
+      ∏ w, rename (fun x ↦ (w, x)) (mvPolynomialMinor ℂ i c ^ d w) := by
+    simp only [variableMinor_def, map_pow]
+  rw [h_eq]
+  refine polyVector_prod_mem_holomorphicVectors ho (m := fun _ ↦ o) (fun _ _ _ _ h ↦ h)
+    (ν := fun w k ↦ if s k = 1 then (Fintype.card n' : ℂ) / 2 + d w else -(Fintype.card n' / 2))
+    (fun w k ↦ ?_) (fun w ↦ ?_) fun w a b ha hb ↦ ?_
+  · split_ifs <;> push_cast <;> ring
+  · rw [isKHighest_fockColHom_iff, map_pow, rename_swap_mvPolynomialMinor]
+    have h₁ := isKHighest_fockRowHom_one (K := ℂ) (fun k : n ↦ decide (s k = 1))
+      (fun _ : n' ↦ true) o
+    have hmin := isKHighest_fockRowHom_mvPolynomialMinor_of_isEvenPair h₁ (r := c) (c := i)
+      (fun a b ↦ by simp [isEvenPair_iff, hcs a])
+      (fun a b hab _ hb ↦ by
+        obtain ⟨b, rfl⟩ := hb
+        rw [hc]
+        simpa [hcs b] using hab.symm)
+    convert isKHighest_fockRowHom_pow h₁ hmin (d w) using 1
+    funext k
+    by_cases hk : s k = 1
+    · have : k ∈ Set.range c := hc ▸ hk
+      simp [hk, this]
+    · have : k ∉ Set.range c := hc ▸ hk
+      simp [hk, this, neg_div]
+  · refine IsColTermwiseHarmonic.fockColLower_eq_zero _
+      (isColTermwiseHarmonic_of_mem_supported (V := Set.range i ×ˢ Set.range c) ?_
+        (Subalgebra.pow_mem _ (mvPolynomialMinor_mem_supported i c) (d w))) (by simp [ha, hb])
+    rintro x _ _ ⟨-, ⟨a, rfl⟩⟩ ⟨-, ⟨b, rfl⟩⟩
+    simp [hcs a, hcs b]
+
+open MvPolynomial Finset in
+/-- **Products of staircase products are holomorphic.** For a definite second space and a
+positive-first order `o`, let the column keys `l w` increase along `o` within each sign, the row
+keys `l' w` be injective, and the exponents `k w` satisfy the harmonicity condition of
+`TauCeti.isColTermwiseHarmonic_staircaseProd`. Then the vector of the product over the places of
+the staircase products has holomorphic coefficients of weight
+`-γ′ - ∑_{o₊(c) < j < |n′|} k true j` on a column `c` of sign `1` and
+`|n′| - γ′ + ∑_{o₋(c) < j < |n′|} k false j` on the others, where `o₊(c)` and `o₋(c)` count the
+columns of the sign of `c` above and below `c` for `l w`. -/
+theorem polyVector_prod_staircaseProd_mem_holomorphicVectors (ho : IsPosFirstOrder s o)
+    {l' : InfinitePlace E → n' → ℤ} {l : InfinitePlace E → n → ℤ}
+    (hl : ∀ w c d, s c = s d → o c < o d → l w c < l w d) (hl' : ∀ w, Function.Injective (l' w))
+    {k : InfinitePlace E → Bool → ℕ → ℕ}
+    (hk : ∀ w, ∀ i < Fintype.card n', ∀ j < Fintype.card n',
+      Fintype.card n' < i + j → k w true i = 0 ∨ k w false j = 0) :
+    polyVector (blockSign (InfinitePlace E) (pairSigns (1 : n' → ℤˣ) s))
+        (∏ w, rename (fun x ↦ (w, x))
+          (staircaseProd (fun c ↦ decide (s c = 1)) (l' w) (l w) ℂ (k w))) ∈
+      holomorphicVectors Φ s 1 γ' o fun w c ↦ if s c = 1 then
+          -γ' w - ∑ j ∈ Finset.Ioo #{d | s d = 1 ∧ l w c < l w d} (Fintype.card n'),
+            (k w true j : ℤ)
+        else Fintype.card n' - γ' w + ∑ j ∈ Finset.Ioo #{d | s d ≠ 1 ∧ l w d < l w c}
+            (Fintype.card n'), (k w false j : ℤ) := by
+  refine polyVector_prod_mem_holomorphicVectors ho hl (fun w c ↦ ?_)
+    (fun w ↦ isKHighest_fockColHom_staircaseProd (hl' w) (k w)) fun w c d hc hd ↦ ?_
+  · by_cases hc : s c = 1 <;> simp [hc] <;> ring
+  · exact (isColTermwiseHarmonic_staircaseProd (hl' w) (hk w)).fockColLower_eq_zero _
+      (by simp [hc, hd])
 
 end TauCeti

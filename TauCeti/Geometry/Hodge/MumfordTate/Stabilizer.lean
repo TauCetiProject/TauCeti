@@ -124,13 +124,7 @@ private theorem map_tensorPiEquiv_baseChange_map_piScalarRight (W : Submodule �
     Submodule.map_coe, Set.image_image, Set.image_image, Set.image_image, Set.image_image]
   congr 2
   funext w
-  simp only [TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap, Module.Basis.equivFun_symm_apply,
-    TensorProduct.tmul_sum, map_sum]
-  rw [TensorProduct.piScalarRight_one_tmul, Module.Basis.tensorPiEquiv_tmul, one_smul]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [rationalBasis_apply, ← rationalToComplexLinearEquiv_one_tmul hℚ hℂ,
-    TensorProduct.tmul_smul, ← algebraMap_smul ℂ (w i), map_smul, Function.comp_apply,
-    ← IsScalarTower.algebraMap_apply ℚ ℝ ℂ]
+  exact tensorPiEquiv_rationalBasis_one_tmul_piScalarRight hℚ b w
 
 /-- Reindexing the Hodge components of weight `n` by the pairs `(p, q)` with `p + q = n`. -/
 private theorem iSup_inf_ite_piece (A : Submodule ℂ Vℂ) :

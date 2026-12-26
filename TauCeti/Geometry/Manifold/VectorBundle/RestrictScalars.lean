@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 public import TauCeti.Topology.VectorBundle.RestrictScalars
 import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
+import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 
 /-!
 # Restricting scalars of smooth vector bundles
@@ -29,9 +30,10 @@ The coordinate changes are identified by
 the scalar-restricted operator-valued transition function with the continuous linear
 map `ContinuousLinearMap.restrictScalarsL`. Correspondingly, `ContMDiffSection.restrictScalars`
 regards a `C^n` section over `𝕜'` as a `C^n` section over `𝕜`; for instance, a holomorphic
-section is smooth. That a section of a holomorphic bundle which is merely holomorphic, rather than
-`C^n` over `ℂ`, is still `C^n` for every `n` as a section of the underlying real bundle is
-`MDifferentiable.contMDiff_section_real`, in `TauCeti.Geometry.Manifold.Complex.Analytic`.
+section is smooth, and `TauCeti.mdifferentiableAt_section_restrictScalars` does the same for
+differentiability at a point. That a section of a holomorphic bundle which is merely holomorphic,
+rather than `C^n` over `ℂ`, is still `C^n` for every `n` as a section of the underlying real bundle
+is `MDifferentiable.contMDiff_section_real`, in `TauCeti.Geometry.Manifold.Complex.Analytic`.
 For a vector-bundle core whose transitions are `C^n` over the smaller field, the scalar-restricted
 bundle `VectorBundleCore.vectorBundleRestrictScalars` is a `C^n` vector bundle
 (`VectorBundleCore.contMDiffVectorBundle_restrictScalars_of_contMDiffOn_coordChange`).
@@ -176,6 +178,26 @@ theorem coe_restrictScalars (s : ContMDiffSection IB F n E') : ⇑(s.restrictSca
   (rfl)
 
 end ContMDiffSection
+
+namespace TauCeti
+
+variable {HB B' : Type*} [TopologicalSpace HB] [TopologicalSpace B'] [ChartedSpace HB B']
+  {IB : ModelWithCorners 𝕜' EB HB} [IB.Boundaryless]
+
+variable (𝕜) in
+/-- A section which is differentiable over the larger field `𝕜'`, for a boundaryless base model
+`IB`, is differentiable over the smaller field `𝕜`, for the scalar restriction
+`IB.restrictScalars 𝕜`. -/
+theorem mdifferentiableAt_section_restrictScalars {E : B' → Type*}
+    [∀ b, TopologicalSpace (E b)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
+    {s : ∀ b, E b} {b : B'}
+    (hs : MDifferentiableAt IB (IB.prod 𝓘(𝕜', F)) (fun y ↦ TotalSpace.mk' F y (s y)) b) :
+    MDifferentiableAt (IB.restrictScalars 𝕜) ((IB.restrictScalars 𝕜).prod 𝓘(𝕜, F))
+      (fun y ↦ TotalSpace.mk' F y (s y)) b := by
+  simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
+    hs.restrictScalars 𝕜
+
+end TauCeti
 
 section ComplexOverReal
 

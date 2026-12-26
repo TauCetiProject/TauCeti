@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
 
 import TauCeti.Data.ZMod.Pow
+import TauCeti.NumberTheory.Cyclotomic.TightFrame.Basic
 
 /-!
 # Cyclotomic labels of the places of the prime-sum host
@@ -23,7 +24,9 @@ inclusion on `P.baseRoot`, and `-1` otherwise), which determines both its value 
 and whether it equals `P.hostEmbedding s u` or its complex conjugate.
 The embeddings of CM sign `1` form the CM type `hostCMType`, whose member above each place is
 the embedding of the place label (`embedding_hostCMType`), so its members are indexed by the
-labels (`hostCMTypeEquiv`).
+labels (`hostCMTypeEquiv`). For every primitive `q₁`-th root of unity `z` of the host, the powers
+`z ^ k`, `k < q₁`, form a tight frame of bound `q₁` for the embeddings of this CM type
+(`sum_embedding_pow_mul_conj_of_isPrimitiveRoot`).
 
 The normalization follows `New.Parameters.placeMulEquiv` in
 `New/Reduction/Data/FieldsAndPlaces.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean)
@@ -31,7 +34,10 @@ at `72fead1`, including the composition convention for the representative embedd
 `NumberField.InfinitePlace.equivUnitsZMod` to label the places relative to the inclusion.
 The identification of the chosen embeddings of `hostCMType` and the equivalence
 `hostCMTypeEquiv` with the labels follow the approach of TauCetiProject/TauCeti#48932 by
-sqrt-of-2.
+sqrt-of-2. The tight frame of the powers of a primitive root is adapted from
+`New.Parameters.isTightFrame_zeta_pow` in `src/New/Derivatives/Vacuum/TightFrames.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0,
+descended from lsernau/grh-lean).
 -/
 
 public noncomputable section
@@ -290,6 +296,24 @@ theorem mem_hostCMType_iff_comp_algebraMap {σ : P.hostField s →+* ℂ} :
 @[simp] theorem embedding_hostCMType (w : InfinitePlace (P.hostField s)) :
     (P.hostCMType s).embedding w = P.hostEmbedding s (P.hostPlaceEquiv s w) :=
   (P.hostCMType s).embedding_eq_iff.mpr ⟨by simp, by simp⟩
+
+open Classical ComplexConjugate in
+/-- The powers `z ^ k`, `k < q₁`, of any primitive `q₁`-th root of unity `z` of the host form a
+tight frame for the embeddings of the host CM type: their Gram sums are `q₁` on the diagonal and
+`0` off it. -/
+theorem sum_embedding_pow_mul_conj_of_isPrimitiveRoot
+    {z : P.hostField s} (hz : IsPrimitiveRoot z (P.q₁ s)) (w₁ w₂ : InfinitePlace (P.hostField s)) :
+    ∑ k : Fin (P.q₁ s), (P.hostCMType s).embedding w₁ (z ^ (k : ℕ)) *
+        conj ((P.hostCMType s).embedding w₂ (z ^ (k : ℕ))) =
+      if w₁ = w₂ then (P.q₁ s : ℂ) else 0 := by
+  have h := (hz.powerBasis P.baseField).sum_conj_mul_apply_gen_pow
+    (by rw [IsPrimitiveRoot.powerBasis_gen]; exact hz.pow_eq_one)
+    (P.hostEmbedding s (P.hostPlaceEquiv s w₂)) (P.hostEmbedding s (P.hostPlaceEquiv s w₁))
+  simp only [IsPrimitiveRoot.powerBasis_gen, (P.hostEmbedding_bijective s).injective.eq_iff,
+    (P.hostPlaceEquiv s).injective.eq_iff] at h
+  simp only [embedding_hostCMType, RingHom.coe_coe]
+  rw [eq_comm (a := w₁), ← h]
+  exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
 
 /-- The members of the host CM type, indexed by the labels of the places they induce. -/
 def hostCMTypeEquiv : P.hostCMType s ≃ (ZMod (P.q₁ s))ˣ :=

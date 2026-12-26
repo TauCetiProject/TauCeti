@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Control.Reachable
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.LinearAlgebra.Pi
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Charpoly.CayleyHamilton
 import TauCeti.LinearAlgebra.Matrix.Rank
 
@@ -50,6 +51,8 @@ is controllable.
   if the first `Fintype.card n` free outputs determine the initial state.
 * `Matrix.isObservable_iff_isControllable_transpose`: over a field, `(A, C)` is observable if and
   only if `(Aᵀ, Cᵀ)` is controllable.
+* `RingHom.isControllable_map_iff`: extending scalars from a field to a nontrivial commutative
+  algebra preserves and reflects controllability.
 * `Matrix.isControllable_iff_forall_vecMul_pow_mul_eq_zero`: over a field, `(A, B)` is
   controllable if and only if no nonzero row vector annihilates every `A ^ k * B`.
 * `Matrix.IsControllable.isObservable_transpose`: controllability implies observability of the
@@ -302,6 +305,25 @@ theorem isObservable_iff_isControllable_transpose :
     LinearMap.ker_eq_bot, isControllable_iff_rank_ctrbMatrix, ← rank_transpose (ctrbMatrix Aᵀ Cᵀ),
     rank_eq_card_iff_mulVec_injective]
   rfl
+
+/-- Extending scalars from a field to a nontrivial commutative algebra preserves and reflects
+controllability. Reflection is `RingHom.isObservable_map_iff` for the dual pair; preservation
+maps a right inverse of the controllability matrix. -/
+@[simp]
+theorem _root_.RingHom.isControllable_map_iff {L : Type*} [CommSemiring L] [Nontrivial L]
+    (f : K →+* L) {m : Type*} [Fintype m] {A : Matrix n n K} {B : Matrix n m K} :
+    IsControllable (A.map f) (B.map f) ↔ IsControllable A B := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · have ho := h.isObservable_transpose
+    rwa [← transpose_map, ← transpose_map, f.isObservable_map_iff,
+      isObservable_iff_isControllable_transpose, transpose_transpose, transpose_transpose] at ho
+  · rw [isControllable_iff_rank_ctrbMatrix, ← mulVec_surjective_iff_rank_eq_card] at h
+    obtain ⟨X, hX⟩ := mulVec_surjective_iff_exists_right_inverse.mp h
+    refine (isControllable_iff _ _).mpr (eq_top_iff.mpr fun y _ =>
+      range_mulVecLin_extendedCtrbMatrix_le_reachableSubspace (Fintype.card n)
+        ⟨X.map f *ᵥ y, ?_⟩)
+    rw [mulVecLin_apply, extendedCtrbMatrix_card, mulVec_mulVec, ← ctrbMatrix_map,
+      (ctrbMatrix A B).map_mul_map_eq_one f hX, one_mulVec]
 
 /-- `(A, B)` is controllable if and only if the only row vector annihilating every `A ^ k * B` is
 zero; this is observability of the dual pair `(Aᵀ, Bᵀ)`. -/

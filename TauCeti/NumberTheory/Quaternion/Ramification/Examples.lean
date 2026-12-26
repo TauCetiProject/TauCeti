@@ -11,7 +11,9 @@ import Mathlib.Tactic.NormNum.LegendreSymbol
 import Mathlib.Tactic.Simproc.Factors
 import TauCeti.NumberTheory.LocalField.Quaternion.Examples
 import TauCeti.NumberTheory.Quaternion.Definite
+import TauCeti.NumberTheory.Quaternion.Ramification.Invariant
 import TauCeti.NumberTheory.Quaternion.Ramification.Prime
+import TauCeti.NumberTheory.Quaternion.Ramification.Subfield
 
 /-!
 # Worked examples: the ramified places of a quaternion algebra
@@ -28,7 +30,8 @@ place, since `-1` is negative there. Over `ℚ` it is ramified at the prime `p` 
 So `ℍ[ℚ,-1,-1]` is ramified at exactly one finite and one real place, and `1 + 1 = 2` is even, as
 the parity theorem `even_card_ramifiedFinitePlaces_add_card_ramifiedRealPlaces` demands. Its
 discriminant is `D = 2`, which here equals the ramification bound `2`. It is definite, and `D`
-has one prime factor, an odd number, as definiteness requires.
+has one prime factor, an odd number, as definiteness requires. The fields `ℚ(√2)` and `ℚ(√-7)` do
+not embed in it: `2` is positive, and `-7` is a square in `ℚ_2`.
 
 **Split symbols.** `ℍ[F,1,b]` is isomorphic to `M₂(F)`, so it is ramified nowhere and its
 discriminant is the unit ideal. For `ℍ[ℚ,1,7]` the ramification bound is `14` while `D = 1`: the
@@ -43,6 +46,8 @@ at `p = 2` (`TauCeti.NumberTheory.Quaternion.Ramification.Prime`), and
 
 * `ℍ[ℚ,-1,-3]`, `ℍ[ℚ,-2,-5]`, `ℍ[ℚ,-1,-7]` and `ℍ[ℚ,-1,-11]` have `D = 3, 5, 7, 11`;
 * `ℍ[ℚ,-1,-13]` has `D = 2`, not `13`: `-1` is a square modulo `13`, and `(-1, -13)_2 = -1`;
+* `ℍ[ℚ,-3,-2]` has `D = 2`, and its local invariants in `ℚ/ℤ` are `1/2` at `2` and at the real
+  place, and `0` at every odd prime;
 * `ℍ[ℚ,3,-1]`, `ℍ[ℚ,-2,5]` and `ℍ[ℚ,-3,5]` are indefinite, with `D = 6, 10, 15`, each with an even
   number of prime factors;
 * `ℍ[ℚ,5,5]` has `D = 1`, although its ramification bound is `50`.
@@ -64,8 +69,10 @@ at `p = 2` (`TauCeti.NumberTheory.Quaternion.Ramification.Prime`), and
   `TauCeti.QuaternionAlgebra.discNat_neg_two_neg_five`,
   `TauCeti.QuaternionAlgebra.discNat_neg_one_neg_seven`,
   `TauCeti.QuaternionAlgebra.discNat_neg_one_neg_eleven`,
-  `TauCeti.QuaternionAlgebra.discNat_neg_one_neg_thirteen`: the definite algebras `ℍ[ℚ,-1,-3]`,
-  `ℍ[ℚ,-2,-5]`, `ℍ[ℚ,-1,-7]`, `ℍ[ℚ,-1,-11]` and `ℍ[ℚ,-1,-13]` have `D = 3, 5, 7, 11, 2`.
+  `TauCeti.QuaternionAlgebra.discNat_neg_one_neg_thirteen`,
+  `TauCeti.QuaternionAlgebra.discNat_neg_three_neg_two`: the definite algebras `ℍ[ℚ,-1,-3]`,
+  `ℍ[ℚ,-2,-5]`, `ℍ[ℚ,-1,-7]`, `ℍ[ℚ,-1,-11]`, `ℍ[ℚ,-1,-13]` and `ℍ[ℚ,-3,-2]` have
+  `D = 3, 5, 7, 11, 2, 2`.
 * `TauCeti.QuaternionAlgebra.discNat_three_neg_one`,
   `TauCeti.QuaternionAlgebra.discNat_neg_two_five`,
   `TauCeti.QuaternionAlgebra.discNat_neg_three_five`: the indefinite algebras `ℍ[ℚ,3,-1]`,
@@ -82,6 +89,8 @@ at `p = 2` (`TauCeti.NumberTheory.Quaternion.Ramification.Prime`), and
 public section
 
 open IsDedekindDomain NumberField NumberField.InfinitePlace
+
+open scoped Quaternion
 
 namespace TauCeti.QuaternionAlgebra
 
@@ -158,6 +167,47 @@ local macro "reduce_discNat_to_primes" : tactic => `(tactic| (
   norm_num [ramificationBound_def, ← Nat.toFinset_factors, Nat.primeFactorsList_ofNat] at hp
   revert hp))
 
+/-! ### Quadratic fields that do not embed in Hamilton's quaternions -/
+
+/-- `ℚ(√2)` does not embed in Hamilton's quaternions over `ℚ`: they are ramified at the real
+place, and `2` is positive. -/
+example {K : Type*} [Field K] [Algebra ℚ K] (x : K) (hx : x * x = 2) :
+    IsEmpty (K →ₐ[ℚ] ℍ[ℚ,((-1 : ℚˣ) : ℚ),((-1 : ℚˣ) : ℚ)]) := by
+  refine ⟨fun f ↦ ?_⟩
+  have hx2 : x ∉ Set.range (algebraMap ℚ K) := by
+    rintro ⟨q, rfl⟩
+    refine Nat.prime_two.not_isSquare (Rat.isSquare_natCast_iff.1 ⟨q, ?_⟩)
+    exact (algebraMap ℚ K).injective (by rw [map_mul, hx, map_natCast, Nat.cast_ofNat])
+  have hw : IsRamifiedAtReal (-1 : ℚˣ) (-1) ⟨Rat.infinitePlace, Rat.isReal_infinitePlace⟩ := by
+    simp [isRamifiedAtReal_iff]
+  have h := neg_of_isRamifiedAtReal f hw hx2 (d := 2) (by rw [hx, map_ofNat])
+  rw [map_ofNat] at h
+  exact absurd h (by norm_num)
+
+/-- `ℚ(√-7)` does not embed in Hamilton's quaternions over `ℚ`: they are ramified at `2`, and
+`-7` is a square in `ℚ_2`. -/
+example {K : Type*} [Field K] [Algebra ℚ K] (x : K) (hx : x * x = -7) :
+    IsEmpty (K →ₐ[ℚ] ℍ[ℚ,((-1 : ℚˣ) : ℚ),((-1 : ℚˣ) : ℚ)]) := by
+  refine ⟨fun f ↦ ?_⟩
+  have hx7 : x ∉ Set.range (algebraMap ℚ K) := by
+    rintro ⟨q, rfl⟩
+    have hq : q * q = -7 :=
+      (algebraMap ℚ K).injective (by rw [map_mul, hx, map_neg, map_ofNat])
+    linarith [mul_self_nonneg q]
+  refine not_isSquare_of_isRamifiedAtPrime f
+    ((isRamifiedAtPrime_neg_one_neg_one_iff 2).2 rfl) hx7 (d := -7)
+    (by rw [hx, map_neg, map_ofNat]) ?_
+  -- `-7 = 1 + 4 * (-2)` is a square in `ℤ_2` by Hensel's lemma.
+  have h2 : (-2 : ℤ_[2]) ∈ IsLocalRing.maximalIdeal ℤ_[2] := by
+    rw [PadicInt.maximalIdeal_eq_span_p, Ideal.mem_span_singleton, Nat.cast_ofNat]
+    exact dvd_neg.2 dvd_rfl
+  have h7 := (HenselianRing.isSquare_one_add_four_mul_of_mem h2).map
+    (PadicInt.Coe.ringHom (p := 2))
+  have e : PadicInt.Coe.ringHom (1 + 4 * (-2 : ℤ_[2])) = algebraMap ℚ ℚ_[2] (-7) := by
+    simp only [map_add, map_mul, map_neg, map_one, map_ofNat]
+    norm_num
+  rwa [e] at h7
+
 /-! ### Definite algebras of prime discriminant -/
 
 /-- The definite algebra `ℍ[ℚ,-1,-3]` has discriminant `D = 3`. -/
@@ -216,6 +266,34 @@ theorem discNat_neg_one_neg_thirteen : discNat (-1) (Units.mk0 (-13 : ℚ) (by n
   · rw [isRamifiedAtPrime_iff_of_ne_two (by decide) (α := 0) (β := 1) (m := -1) (n := -1)
       (by decide) (by decide) (by norm_num) (by norm_num)]
     norm_num
+
+/-- The definite algebra `ℍ[ℚ,-3,-2]` has discriminant `D = 2`: `-2` is a square modulo `3`, so the
+algebra is split at `3`. -/
+theorem discNat_neg_three_neg_two :
+    discNat (Units.mk0 (-3 : ℚ) (by norm_num)) (Units.mk0 (-2 : ℚ) (by norm_num)) = 2 := by
+  reduce_discNat_to_primes
+  rintro (rfl | rfl)
+  · rw [isRamifiedAtPrime_two_iff (α := 0) (β := 1) (m := -3) (n := -1) (by decide)
+      (by decide) (by norm_num) (by norm_num)]
+    decide
+  · rw [isRamifiedAtPrime_iff_of_ne_two (by decide) (α := 1) (β := 0) (m := -1) (n := -2)
+      (by decide) (by decide) (by norm_num) (by norm_num)]
+    norm_num
+
+open ClassFieldTheory in
+/-- The Brauer class of `ℍ[ℚ,-3,-2]` has local invariant `1/2` at the finite place above `2` and at
+the real place, and at no other finite place. -/
+example [Invertible (2 : ℚ)] :
+    let x := brauerGroupEquivBr ℚ (.ofMul (BrauerGroup.quaternionClass
+      (Units.mk0 (-3 : ℚ) (by norm_num)) (Units.mk0 (-2 : ℚ) (by norm_num))))
+    (∀ v : HeightOneSpectrum (𝓞 ℚ), finiteInvAt ℚ v x = ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) ↔
+      Rat.HeightOneSpectrum.natGenerator v = 2) ∧
+    infiniteInvAt ℚ Rat.infinitePlace x = ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) := by
+  refine ⟨fun v ↦ ?_, (isRamifiedAtReal_iff_infiniteInvAt_eq_half
+    (w := ⟨Rat.infinitePlace, Rat.isReal_infinitePlace⟩)).1 (isRamifiedAtReal_iff.2 (by simp))⟩
+  rw [← isRamifiedAt_iff_finiteInvAt_eq_half, ← isRamifiedAtPrime_natGenerator_iff,
+    ← prime_dvd_discNat_iff, discNat_neg_three_neg_two,
+    Nat.prime_dvd_prime_iff_eq (Rat.HeightOneSpectrum.prime_natGenerator v) Nat.prime_two]
 
 /-! ### Indefinite division algebras -/
 

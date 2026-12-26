@@ -151,7 +151,7 @@ private noncomputable def endpointLaw (π : Measure S) (κ : Kernel S S) [IsMark
     (fun ω ↦ ω n)
 
 omit [MeasurableSpace T] in
-private theorem endpointLaw_succ (π : Measure S) [SFinite π]
+private theorem endpointLaw_succ (π : Measure S)
     (κ : Kernel S S) [IsMarkovKernel κ] (f : S → T) {n : ℕ} (w : Fin (n + 2) → T) :
     endpointLaw π κ f w = (κ ∘ₘ endpointLaw π κ f (fun i ↦ w i.castSucc)).restrict
       (f ⁻¹' {w (Fin.last (n + 1))}) := by

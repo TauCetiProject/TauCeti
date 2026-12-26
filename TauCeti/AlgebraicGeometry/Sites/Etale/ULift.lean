@@ -22,6 +22,11 @@ from the small-site case
 Mathlib's `CategoryTheory.GrothendieckTopology.PreservesSheafification.transport`. The same holds
 for modules over a ring `Λ : Type u` with `ModuleCat.uliftFunctor Λ`
 (`Scheme.preservesSheafification_smallEtaleTopology_moduleCat_uliftFunctor`).
+
+The same transport for an arbitrary functor, between categories whose sheaves on the small étale
+site are determined by their restrictions to the small affine étale site, is
+`AlgebraicGeometry.Scheme.preservesSheafification_smallEtaleTopology` in
+`TauCeti.AlgebraicGeometry.Sites.Etale.PreservesSheafification`.
 -/
 
 public section

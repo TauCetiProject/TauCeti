@@ -273,13 +273,17 @@ theorem sum_toRatAddCircle_localTateKerWeilPairing_add_sum_infiniteTateKerWeilPa
     (τ' : ∀ w : InfinitePlace K, SeparableClosure K →ₐ[K] SeparableClosure w.Completion)
     (S : Finset (GlobalNumberFields.Place K))
     (ha : ∀ v, .inl v ∉ S → W₁.pointRes (τ v)
-      (explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology a) = 0)
+      (explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology a) = 0)
     (hb : ∀ v, .inl v ∉ S → W₂.pointRes (τ v)
-      (explicitCoeff1 _ _ (ofIsogeny φ.dual).kerCoeffIncl continuous_of_discreteTopology b) = 0)
+      (explicitCoeff1 _ _ (ofIsogeny φ.dual).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology b) = 0)
     (ha' : ∀ w, .inr w ∉ S → W₁.pointRes (τ' w)
-      (explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology a) = 0)
+      (explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology a) = 0)
     (hb' : ∀ w, .inr w ∉ S → W₂.pointRes (τ' w)
-      (explicitCoeff1 _ _ (ofIsogeny φ.dual).kerCoeffIncl continuous_of_discreteTopology b) = 0) :
+      (explicitCoeff1 _ _ (ofIsogeny φ.dual).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology b) = 0) :
     ∑ v ∈ S.toLeft, ZMod.toRatAddCircle (φ.baseChange (v.adicCompletion K)).degree
       ((φ.baseChange (v.adicCompletion K)).localTateKerWeilPairing
         (isUnit_natCast_of_ne_zero ℚ (φ.baseChange (v.adicCompletion K)).degree_ne_zero)
@@ -312,13 +316,17 @@ theorem sum_ringEquivCongr_localTateKerWeilPairing_add_sum_infiniteTateKerWeilPa
     (τ' : ∀ w : InfinitePlace K, SeparableClosure K →ₐ[K] SeparableClosure w.Completion)
     (S : Finset (GlobalNumberFields.Place K))
     (ha : ∀ v, .inl v ∉ S → W₁.pointRes (τ v)
-      (explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology a) = 0)
+      (explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology a) = 0)
     (hb : ∀ v, .inl v ∉ S → W₂.pointRes (τ v)
-      (explicitCoeff1 _ _ (ofIsogeny φ.dual).kerCoeffIncl continuous_of_discreteTopology b) = 0)
+      (explicitCoeff1 _ _ (ofIsogeny φ.dual).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology b) = 0)
     (ha' : ∀ w, .inr w ∉ S → W₁.pointRes (τ' w)
-      (explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology a) = 0)
+      (explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology a) = 0)
     (hb' : ∀ w, .inr w ∉ S → W₂.pointRes (τ' w)
-      (explicitCoeff1 _ _ (ofIsogeny φ.dual).kerCoeffIncl continuous_of_discreteTopology b) = 0) :
+      (explicitCoeff1 _ _ (ofIsogeny φ.dual).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology b) = 0) :
     ∑ v ∈ S.toLeft,
         ZMod.ringEquivCongr (φ.degree_baseChange (K := v.adicCompletion K))
           ((φ.baseChange (v.adicCompletion K)).localTateKerWeilPairing
@@ -344,13 +352,17 @@ theorem sum_toRatAddCircle_localTateKerWeilPairing_eq_zero
     (τ' : ∀ w : InfinitePlace K, SeparableClosure K →ₐ[K] SeparableClosure w.Completion)
     (S : Finset (HeightOneSpectrum (𝓞 K)))
     (ha : ∀ v ∉ S, W₁.pointRes (τ v)
-      (explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology a) = 0)
+      (explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology a) = 0)
     (hb : ∀ v ∉ S, W₂.pointRes (τ v)
-      (explicitCoeff1 _ _ (ofIsogeny φ.dual).kerCoeffIncl continuous_of_discreteTopology b) = 0)
+      (explicitCoeff1 _ _ (ofIsogeny φ.dual).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology b) = 0)
     (ha' : ∀ w, W₁.pointRes (τ' w)
-      (explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology a) = 0)
+      (explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology a) = 0)
     (hb' : ∀ w, W₂.pointRes (τ' w)
-      (explicitCoeff1 _ _ (ofIsogeny φ.dual).kerCoeffIncl continuous_of_discreteTopology b) = 0) :
+      (explicitCoeff1 _ _ (ofIsogeny φ.dual).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology b) = 0) :
     ∑ v ∈ S,
       ZMod.toRatAddCircle (φ.baseChange (v.adicCompletion K)).degree
         ((φ.baseChange (v.adicCompletion K)).localTateKerWeilPairing
@@ -374,13 +386,17 @@ theorem sum_ringEquivCongr_localTateKerWeilPairing_eq_zero
     (τ' : ∀ w : InfinitePlace K, SeparableClosure K →ₐ[K] SeparableClosure w.Completion)
     (S : Finset (HeightOneSpectrum (𝓞 K)))
     (ha : ∀ v ∉ S, W₁.pointRes (τ v)
-      (explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology a) = 0)
+      (explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology a) = 0)
     (hb : ∀ v ∉ S, W₂.pointRes (τ v)
-      (explicitCoeff1 _ _ (ofIsogeny φ.dual).kerCoeffIncl continuous_of_discreteTopology b) = 0)
+      (explicitCoeff1 _ _ (ofIsogeny φ.dual).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology b) = 0)
     (ha' : ∀ w, W₁.pointRes (τ' w)
-      (explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology a) = 0)
+      (explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology a) = 0)
     (hb' : ∀ w, W₂.pointRes (τ' w)
-      (explicitCoeff1 _ _ (ofIsogeny φ.dual).kerCoeffIncl continuous_of_discreteTopology b) = 0) :
+      (explicitCoeff1 _ _ (ofIsogeny φ.dual).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology b) = 0) :
     ∑ v ∈ S,
       ZMod.ringEquivCongr (φ.degree_baseChange (K := v.adicCompletion K))
         ((φ.baseChange (v.adicCompletion K)).localTateKerWeilPairing

@@ -58,6 +58,10 @@ continuous `2`-positive map is the limit of `‖φ e‖` along any increasing ap
 * `CompletelyPositiveMap.unitizationCompression`: for `e ∈ A`, the completely positive compression
   `x ↦ e⋆ x e` of `A⁺¹` into the ideal `A`, a contraction when `e` is
   (`CompletelyPositiveMap.norm_unitizationCompression_apply_le`).
+* `CompletelyPositiveMap.unitizationConjStar`: for `u ∈ B⁺¹`, the completely positive conjugation
+  `b ↦ u b u⋆` of the ideal `B`. If `v v⋆ + w w⋆ = 1`, then `a ↦ v ψ(a) v⋆ + w φ(a) w⋆` is a
+  contraction when `ψ` and `φ` are
+  (`CompletelyPositiveMap.norm_unitizationConjStar_comp_add_apply_le`).
 
 ## References
 
@@ -339,5 +343,50 @@ theorem norm_unitizationCompression_apply_le {e : A} (he : ‖e‖ ≤ 1) (x : A
     _ = ‖x‖ := by ring
 
 end Compression
+
+section Conjugation
+
+variable {A B : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+  [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+
+/-- For `u` in the unitization `B⁺¹`, the conjugation `b ↦ u b u⋆` of the ideal `B`, as a completely
+positive map `B →CP B`. -/
+noncomputable def unitizationConjStar (u : B⁺¹) : B →CP B :=
+  ofIsNPositive
+    { toFun := u.conjStar
+      map_add' := u.conjStar_add
+      map_smul' := u.conjStar_smul } fun n => by
+    refine IsNPositive.of_comp (Φ := Unitization.inrNonUnitalStarAlgHom ℂ B)
+      Unitization.inr_injective ?_
+    convert ((conj (star u)).comp (.ofClass (Unitization.inrNonUnitalStarAlgHom ℂ B))).isNPositive n
+      using 1
+    ext x <;> simp
+
+@[simp] theorem unitizationConjStar_apply (u : B⁺¹) (b : B) :
+    unitizationConjStar u b = u.conjStar b := by
+  simp [unitizationConjStar]
+
+/-- If `v v⋆ + w w⋆ ≤ 1` in `B⁺¹`, then `a ↦ v ψ(a) v⋆ + w φ(a) w⋆` is a contraction for all
+completely positive contractions `ψ` and `φ`. -/
+theorem norm_unitizationConjStar_comp_add_apply_le {v w : B⁺¹} (h : v * star v + w * star w ≤ 1)
+    {ψ φ : A →CP B} (hψ : ∀ a, ‖ψ a‖ ≤ ‖a‖) (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖) (a : A) :
+    ‖((unitizationConjStar v).comp ψ + (unitizationConjStar w).comp φ) a‖ ≤ ‖a‖ := by
+  set θ := (unitizationConjStar v).comp ψ + (unitizationConjStar w).comp φ
+  have := (θ.isNPositive 2).norm_apply_le_of_forall_nonneg (t := 1) (fun p hp hp1 => ?_) a
+  · simpa using this
+  have key (χ : A →CP B) (hχ : ∀ a, ‖χ a‖ ≤ ‖a‖) (u : B⁺¹) :
+      ((u.conjStar (χ p) : B) : B⁺¹) ≤ u * star u := by
+    have h0 : 0 ≤ (χ p : B⁺¹) := Unitization.inr_nonneg_iff ℂ |>.mpr (map_nonneg χ hp)
+    have h1 : (χ p : B⁺¹) ≤ 1 := by
+      rw [← CStarAlgebra.norm_le_one_iff_of_nonneg _ h0, Unitization.norm_inr]
+      exact (hχ p).trans hp1
+    simpa using star_right_conjugate_le_conjugate h1 u
+  have hp0 : 0 ≤ θ p := map_nonneg θ hp
+  rw [coe_toLinearMap, ← Unitization.norm_inr (𝕜 := ℂ),
+    CStarAlgebra.norm_le_one_iff_of_nonneg _ (Unitization.inr_nonneg_iff ℂ |>.mpr hp0)]
+  refine le_trans ?_ h
+  simpa [θ, Unitization.inr_add] using add_le_add (key ψ hψ v) (key φ hφ w)
+
+end Conjugation
 
 end CompletelyPositiveMap

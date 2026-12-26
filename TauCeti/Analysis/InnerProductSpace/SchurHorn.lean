@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Trace
+public import TauCeti.Algebra.Order.BigOperators.Majorization.RobinHood
 public import TauCeti.Analysis.Convex.DoublyStochasticMatrix
-public import TauCeti.Analysis.Convex.Majorization
 public import TauCeti.Analysis.Convex.PermutationOrbit
 public import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 
@@ -47,7 +47,7 @@ Conversely (Horn), every point of that convex hull is the diagonal of `T` in som
 basis. Rotating two basis vectors `eᵢ, eⱼ` in the plane they span moves the diagonal entry at `i`
 continuously from `dᵢ` to `dⱼ` while keeping `dᵢ + dⱼ` and the other entries fixed, so the
 diagonals of `T` are closed under Robin Hood transfers. Since they contain the spectrum, the
-transfer closure theorem of `TauCeti.Analysis.Convex.Majorization` and Rado's description of the
+transfer closure theorem `TauCeti.mem_of_prefixSum_le_of_sum_eq` and Rado's description of the
 permutohedron by majorization show that they fill the convex hull. Thus the diagonals of `T` are
 exactly the tuples majorized by its spectrum.
 

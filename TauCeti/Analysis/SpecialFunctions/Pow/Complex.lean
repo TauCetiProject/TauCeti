@@ -745,6 +745,14 @@ end TauCeti
 
 namespace Complex
 
+/-- For a positive real scale `r`, multiplying `(rz)^s` by `r^{-2s}` gives `(z/r)^s`
+with principal powers, even on the branch cut. -/
+theorem ofReal_mul_cpow_mul_ofReal_cpow_neg_two_mul (z s : ℂ) {r : ℝ} (hr : 0 < r) :
+    (r * z) ^ s * (r : ℂ) ^ (-(2 * s)) = (z / r) ^ s := by
+  rw [ofReal_mul_cpow hr.le, TauCeti.div_ofReal_cpow hr.le, div_eq_mul_inv, ← cpow_neg,
+    mul_right_comm, ← cpow_add _ _ (ofReal_ne_zero.2 hr.ne')]
+  ring_nf
+
 /-- Taking a principal natural root divides the argument by the index, including on the
 negative real axis. For index zero both sides are zero. -/
 @[simp] theorem arg_cpow_nat_inv (z : ℂ) (n : ℕ) :
@@ -784,6 +792,26 @@ theorem normSq_rpow (z : ℂ) (σ : ℝ) : normSq z ^ σ = ‖z‖ ^ (2 * σ) :=
 `x * x ^ (s - 1) = x ^ s`. -/
 theorem mul_cpow_sub_one {x : ℂ} (hx : x ≠ 0) (s : ℂ) : x * x ^ (s - 1) = x ^ s := by
   rw [cpow_sub _ _ hx, cpow_one, mul_div_cancel₀ _ hx]
+
+/-- The weight of the substitution `x = a y^{1/p}`: the Jacobian factor `a p⁻¹ y^{1/p − 1}` times
+the power `x^{α − 1}` is `(a^α / p) y^{α/p − 1}`.
+
+Adapted from B. Braams, `lean-DLMF`, `DLMF/Gamma/Multidimensional/Liouville.lean`. -/
+theorem ofReal_mul_cpow_mul_rpow_inv_sub_one {a p y : ℝ} (ha : a ≠ 0) (hy : 0 < y) (α : ℂ) :
+    ((a * p⁻¹ * y ^ (p⁻¹ - 1) : ℝ) : ℂ) * ((a * y ^ p⁻¹ : ℝ) : ℂ) ^ (α - 1) =
+      (a : ℂ) ^ α / p * (y : ℂ) ^ (α / p - 1) := by
+  have ha₀ : (a : ℂ) ≠ 0 := ofReal_ne_zero.2 ha
+  have hy₀ : (y : ℂ) ≠ 0 := ofReal_ne_zero.2 hy.ne'
+  simp only [ofReal_mul, mul_ofReal_cpow _ (Real.rpow_nonneg hy.le _),
+    ← cpow_mul_ofReal_nonneg hy.le]
+  rw [ofReal_cpow hy.le]
+  push_cast
+  have hY : (y : ℂ) ^ ((p : ℂ)⁻¹ - 1 : ℂ) * (y : ℂ) ^ ((p : ℂ)⁻¹ * (α - 1)) =
+      (y : ℂ) ^ (α / p - 1) := by
+    rw [← cpow_add _ _ hy₀]
+    ring_nf
+  rw [← mul_cpow_sub_one ha₀ α, ← hY]
+  ring
 
 /-- For `t > 0` and every complex `w`, `t (t²)^w = t^{2w+1}`. -/
 theorem ofReal_mul_ofReal_sq_cpow {t : ℝ} (ht : 0 < t) (w : ℂ) :

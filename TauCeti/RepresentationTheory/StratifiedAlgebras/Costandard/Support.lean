@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Injective.Envelope.Support
 public import TauCeti.Algebra.Module.ProjectiveCover.Support
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Basic
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Envelope
 import TauCeti.CategoryTheory.Abelian.SimpleDetection
 
 /-!
@@ -42,6 +42,13 @@ section ProjectiveSupport
 
 variable {R : Type u} [Ring R] {I : Type w} {D : LabelledCovers.{u, v} R I}
   {E : I → ModuleCat.{v} R} {ι : ∀ i, D.L i ⟶ E i} (hι : ∀ i, IsEssentialMono (ι i))
+
+include hι in
+/-- Each labelled socle lies in the costandard submodule of its envelope. -/
+theorem socle_comp_eq_zero_of_not_le [r : LE I] [Std.Refl r.le] (i j : I)
+    (hj : ¬ j ≤ i) (f : E i ⟶ E j) :
+    ι i ≫ f = 0 :=
+  socle_comp_eq_zero_of_not_le_of_distinct D.distinct hι i (Std.Refl.refl i) j hj f
 
 include hι in
 /-- The projective support of a costandard is contained in the lower set of its label. -/

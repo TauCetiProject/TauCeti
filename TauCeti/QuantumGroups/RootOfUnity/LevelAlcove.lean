@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Alcove
-public import TauCeti.QuantumGroups.RootOfUnity.Alcove
-public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
+public import TauCeti.LinearAlgebra.RootSystem.Component.SimpleFactor
+public import TauCeti.QuantumGroups.RootOfUnity.Alcove.Basic
+public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing.Basic
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.Chamber
 
 /-!
@@ -27,9 +29,9 @@ When every `d_β` is prime to `ℓ`, so that `ℓ_β = ℓ`, the largest of the 
 with the highest coroot `θ_s^∨`, and the alcove is cut out by the simple coroots and
 `⟨y, θ_s^∨⟩ < ℓ` (`RootPairing.mem_fundamentalAlcove_levelPairing_iff_of_coprime`). When every `d_β`
 divides `ℓ`, so that `ℓ_β d_β = ℓ`, the largest of the `d_β ⟨y, β^∨⟩` is `d_θ ⟨y, θ^∨⟩`, since
-`d_β β^∨` is the image of `β` under a linear map (`RootPairing.IsSymmetrizer.exists_linearMap`),
-and the alcove is cut out by the simple coroots and `d_θ ⟨y, θ^∨⟩ < ℓ`
-(`RootPairing.mem_fundamentalAlcove_levelPairing_iff_of_dvd`).
+`d_β β^∨` is the image of `β` under a linear isomorphism
+(`RootPairing.IsSymmetrizer.exists_linearEquiv`), and the alcove is cut out by the simple coroots
+and `d_θ ⟨y, θ^∨⟩ < ℓ` (`RootPairing.mem_fundamentalAlcove_levelPairing_iff_of_dvd`).
 
 For a symmetrizer normalized so that `d_θ` is the lacing number `m`, `m` divides `ℓ` exactly in the
 second case, and these are the two conditions defining `RootPairing.Base.levelAlcove`. So
@@ -43,6 +45,10 @@ second case, and these are the two conditions defining `RootPairing.Base.levelAl
   of weights `y` with `0 < ⟨y, β^∨⟩ < ℓ_β` for every positive root `β`.
 * `RootPairing.mem_fundamentalAlcove_levelPairing_iff_of_coprime`,
   `RootPairing.mem_fundamentalAlcove_levelPairing_iff_of_dvd`: its walls in the two cases.
+* `RootPairing.Base.simpleFactorProj_mem_fundamentalAlcove_levelPairing_iff`: for a root pairing
+  that need not be irreducible, the projection of `y` to a simple factor lies in the fundamental
+  alcove of the level-`ℓ` pairing of that factor exactly when `0 < ⟨y, β^∨⟩ < ℓ_β` for its positive
+  roots `β`.
 * `RootPairing.Base.mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_coprime`,
   `RootPairing.Base.mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_dvd`:
   **`C_ℓ` is the set of dominant integral weights `λ` with `λ + ρ` in the fundamental alcove of
@@ -102,27 +108,34 @@ theorem mem_fundamentalAlcove_levelPairing_iff_of_dvd (h : ∀ i, d i ∣ ℓ) {
     (H _ b.isPos_highestRoot).2⟩, fun ⟨hy, hθ⟩ j hj ↦ ⟨?_, ?_⟩⟩
   · exact coroot'_pos_of_mem_posRoots P b ((mem_openDominantChamber P b y).mpr hy)
       ((mem_posRoots P b j).mpr hj)
-  · obtain ⟨ψ, hψ⟩ := hd.exists_linearMap b
-    exact (b.mul_coroot'_le_mul_coroot'_highestRoot (d := fun i ↦ (d i : K)) hψ
+  · obtain ⟨ψ, hψ, -⟩ := hd.exists_linearEquiv
+    exact (b.mul_coroot'_le_mul_coroot'_highestRoot (ψ := ψ.toLinearMap)
+      (d := fun i ↦ (d i : K)) hψ
       (fun i _ ↦ Nat.cast_nonneg _) (fun i hi ↦ (hy i hi).le) j).trans_lt hθ
 
 end RootPairing
 
 namespace RootPairing.Base
 
+/-- The projection of `y` to a simple factor `C` lies in the fundamental alcove of the level-`ℓ`
+pairing of `C` exactly when `0 < ⟨y, β^∨⟩ < ℓ_β` for the positive roots `β` of `C`. The root pairing
+need not be irreducible. -/
+theorem simpleFactorProj_mem_fundamentalAlcove_levelPairing_iff {ι K M N : Type*} [Field K]
+    [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup M] [Module K M] [AddCommGroup N]
+    [Module K N] [Finite ι] {P : RootPairing ι K M N} [P.IsCrystallographic] [P.IsReduced]
+    {d : ι → ℕ} (hd : P.IsSymmetrizer d) {ℓ : ℕ} [NeZero ℓ] (b : P.Base) (C : P.SimpleFactor)
+    (y : M) :
+    P.simpleFactorProj C y ∈
+        fundamentalAlcove ((P.simpleFactorPairing C).levelPairing (hd.simpleFactorPairing C) ℓ)
+          ((b.simpleFactorBase C).levelPairing (hd.simpleFactorPairing C) ℓ) ↔
+      ∀ i : C.supp, b.IsPos i → 0 < P.coroot' i y ∧ P.coroot' i y < rootLevel d ℓ i := by
+  rw [mem_fundamentalAlcove_levelPairing_iff]
+  simp only [isPos_simpleFactorBase_iff, coroot'_simpleFactorProj, rootLevel_def]
+
 variable {ι K M N : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup M]
   [Module K M] [AddCommGroup N] [Module K N] [Fintype ι] [Nonempty ι] {P : RootPairing ι K M N}
   [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible] [Invertible (2 : K)] {d : ι → ℕ}
   (hd : P.IsSymmetrizer d) {ℓ : ℕ} [NeZero ℓ] {b : P.Base}
-
-omit [Fintype ι] [Nonempty ι] [P.IsIrreducible] in
-/-- At a dominant integral weight `x`, every simple coroot is positive on `x + ρ`: a case of
-`TauCeti.add_weylVector_mem_openDominantChamber`. -/
-private theorem coroot'_add_weylVector_pos_of_integral [Finite ι] {x : M}
-    (hx : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = n) :
-    ∀ i ∈ b.support, 0 < P.coroot' i (x + weylVector P b) :=
-  (mem_openDominantChamber P b _).mp <| add_weylVector_mem_openDominantChamber P b <|
-    (mem_dominantChamber P b x).mpr fun i hi ↦ by obtain ⟨n, hn⟩ := hx i hi; rw [hn]; positivity
 
 /-- **`C_ℓ` is `{λ ∈ X⁺ : λ + ρ ∈ fundamentalAlcove P_ℓ}` when the lacing number does not divide
 `ℓ`**: if every `d_β` is prime to `ℓ`, a weight lies in `C_ℓ` exactly when it is dominant
@@ -133,7 +146,8 @@ theorem mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_coprime
       x + weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) := by
   rw [mem_levelAlcove_iff_of_not_dvd hm,
     P.mem_fundamentalAlcove_levelPairing_iff_of_coprime hd ℓ b h]
-  exact ⟨fun ⟨hx, hθ⟩ ↦ ⟨hx, coroot'_add_weylVector_pos_of_integral hx, hθ⟩,
+  exact ⟨fun ⟨hx, hθ⟩ ↦ ⟨hx, fun i hi ↦ coroot'_add_weylVector_pos
+      (mem_dominantChamber_of_forall_exists_natCast hx) (b.isPos_of_mem_support hi), hθ⟩,
     fun ⟨hx, _, hθ⟩ ↦ ⟨hx, hθ⟩⟩
 
 /-- **`C_ℓ` is `{λ ∈ X⁺ : λ + ρ ∈ fundamentalAlcove P_ℓ}` when the lacing number divides `ℓ`**:
@@ -147,7 +161,8 @@ theorem mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_dvd (h : ∀
   have hθ' : (d b.highestRoot : K) = (b.lacingNumber : K) := by exact_mod_cast hθ
   rw [mem_levelAlcove_iff_of_dvd hm, P.mem_fundamentalAlcove_levelPairing_iff_of_dvd hd ℓ b h,
     hθ']
-  exact ⟨fun ⟨hx, hθ⟩ ↦ ⟨hx, coroot'_add_weylVector_pos_of_integral hx, hθ⟩,
+  exact ⟨fun ⟨hx, hθ⟩ ↦ ⟨hx, fun i hi ↦ coroot'_add_weylVector_pos
+      (mem_dominantChamber_of_forall_exists_natCast hx) (b.isPos_of_mem_support hi), hθ⟩,
     fun ⟨hx, _, hθ⟩ ↦ ⟨hx, hθ⟩⟩
 
 end RootPairing.Base

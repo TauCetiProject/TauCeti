@@ -83,12 +83,14 @@ theorem mem_selmerGroup_relaxedAt_iff
     a ∈ ((φ.selmerStructure τ).relaxedAt
       (Sum.inl '' (S : Set (HeightOneSpectrum (𝓞 K))))).selmerGroup ↔
       (∀ v ∉ S, W₁.pointRes (τ (.inl v))
-        (explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology a) = 0) ∧
+        (explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype
+          continuous_of_discreteTopology a) = 0) ∧
       (∀ w : InfinitePlace K, W₁.pointRes (τ (.inr w))
-        (explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology a) = 0) := by
+        (explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype
+          continuous_of_discreteTopology a) = 0) := by
   rw [SelmerStructure.mem_selmerGroup_relaxedAt_iff]
   simp only [selmerStructure_localization, selmerStructure_localCondition,
-    mem_localKummerCondition_iff, pointRes_kerCoeffIncl]
+    mem_localKummerCondition_iff, pointRes_kerSubtype]
   refine ⟨fun h ↦ ⟨fun v hv ↦ h (.inl v) (by simpa using hv), fun w ↦ h (.inr w) (by simp)⟩, ?_⟩
   rintro ⟨hv, hw⟩ (v | w) hp
   · exact hv v (by simpa using hp)

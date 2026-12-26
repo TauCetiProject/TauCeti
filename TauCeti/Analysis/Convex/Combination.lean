@@ -16,6 +16,7 @@ import Mathlib.Tactic.Module
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Instances.Sign
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 /-!
 # Convex combinations: weighted-mean bounds, sub-convex combinations, centroids, and simplices
@@ -372,7 +373,7 @@ theorem eq_zero_of_injOn_convexHull (f : E →ᵃ[𝕜] F) {s : Set E}
     module
   rw [hpt] at hmem
   have heq : ε • v + c = c := hf hmem (t.centroid_mem_convexHull ht) <| by
-    rw [← vadd_eq_add, map_vadd, map_smul, hfv, smul_zero, zero_vadd]
+    rw [add_comm, f.map_add_smul, hfv, smul_zero, add_zero]
   simpa [hε.ne'] using heq
 
 /-- An affine map is injective on the affine span of a set as soon as it is injective on its convex
@@ -425,6 +426,13 @@ theorem AffineIndependent.image_of_injOn {F : Type*} [AddCommGroup F] [Module �
   rwa [Set.range_comp, Subtype.range_coe] at this
 
 namespace Affine.Simplex
+
+/-- A one-dimensional simplex with vertices `v₀, v₁` is the image of `[0, 1]` under
+the parametrization `t ↦ v₀ + t • (v₁ - v₀)`. -/
+theorem closedInterior_eq_image_add_smul_sub {R F : Type*} [Ring R] [PartialOrder R]
+    [IsOrderedRing R] [AddCommGroup F] [Module R F] (K : Simplex R F 1) :
+    K.closedInterior = (fun t : R ↦ K.points 0 + t • (K.points 1 - K.points 0)) '' Set.Icc 0 1 := by
+  rw [K.closedInterior_eq_affineSegment, affineSegment_eq_segment, segment_eq_image']
 
 /-- The closed interior of a simplex whose vertices are the images of points `x i` of a vector space
 under an affine map `f` is the image under `f` of the convex hull of the `x i`. -/

@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Card
 public import TauCeti.Data.Option.Iterate
 public import TauCeti.RepresentationTheory.LSPath.RootOperator
+
+import TauCeti.RepresentationTheory.LSPath.PartialInverse
 
 /-!
 # String lengths of the root operators on piecewise-linear paths
@@ -41,6 +44,10 @@ height is at most `c` and at most every later height lowers the minimal height b
 * `TauCeti.PLPath.isSome_lowerIter_iff_of_eq_natCast`,
   `TauCeti.PLPath.isSome_raiseIter_iff_of_eq_natCast`: the string-length identities
   `φ_α = H(1) - h` and `ε_α = -h` when these are natural numbers.
+* `TauCeti.PLPath.ncard_setOf_lowerIter`: if `H(1) - h` is the natural number `n`, the lowering
+  string of the path has `n + 1` elements.
+* `TauCeti.PLPath.reflTransGen_iff_exists_lowerIter`: the paths connected to a path that cannot be
+  raised are those in its lowering string.
 
 ## References
 
@@ -229,6 +236,58 @@ theorem isSome_raiseIter_iff_of_eq_natCast (hx : f x = 2) {ε : ℕ}
     (hε : -p.minHeight f = ε) (n : ℕ) :
     (raiseIter f x n p).isSome ↔ n ≤ ε := by
   rw [isSome_raiseIter_iff hx, hε, Nat.cast_le]
+
+/-- If `f x = 2` and `f p.endpoint - p.minHeight f` is the natural number `n`, then the lowering
+string of `p` has `n + 1` elements. -/
+theorem ncard_setOf_lowerIter (hx : f x = 2) (hn : f p.endpoint - p.minHeight f = n) :
+    {q | ∃ m, lowerIter f x m p = some q}.ncard = n + 1 := by
+  have hs (m : ℕ) (hm : m < n + 1) : (lowerIter f x m p).isSome :=
+    (isSome_lowerIter_iff_of_eq_natCast hx hn m).2 (Nat.le_of_lt_succ hm)
+  have hget (m : ℕ) (hm : m < n + 1) :
+      lowerIter f x m p = some ((lowerIter f x m p).get (hs m hm)) :=
+    (Option.some_get _).symm
+  refine Set.ncard_eq_of_bijective (fun m hm => (lowerIter f x m p).get (hs m hm)) ?_
+    (fun m hm => ⟨m, hget m hm⟩) fun a b ha hb hab => ?_
+  · rintro q ⟨m, hm⟩
+    have hle := (isSome_lowerIter_iff_of_eq_natCast hx hn m).1 (Option.isSome_of_eq_some hm)
+    exact ⟨m, Nat.lt_succ_of_le hle, Option.get_of_eq_some _ hm⟩
+  · -- The minimal heights tell the elements of the string apart.
+    have h : p.minHeight f - a = p.minHeight f - b := by
+      rw [← minHeight_of_lowerIter_eq_some hx (hget a ha), hab,
+        minHeight_of_lowerIter_eq_some hx (hget b hb)]
+    exact_mod_cast sub_right_injective h
+
+/-- Suppose `f x = 2` and `p` cannot be raised. Then the paths connected to `p` by raising and
+lowering along `x` are those in the lowering string of `p`. -/
+theorem reflTransGen_iff_exists_lowerIter (hx : f x = 2) (hp : raise f x p = none) :
+    Relation.ReflTransGen (fun r s => raise f x r = some s ∨ lower f x r = some s) p q ↔
+      ∃ m, lowerIter f x m p = some q := by
+  constructor
+  · intro h
+    induction h with
+    | refl => exact ⟨0, by simp⟩
+    | tail _ hst ih =>
+      obtain ⟨m, hm⟩ := ih
+      rcases hst with hst | hst
+      · cases m with
+        | zero =>
+          obtain rfl : p = _ := by simpa using hm
+          simp [hp] at hst
+        | succ m =>
+          rw [lowerIter_succ', Option.bind_eq_some_iff] at hm
+          obtain ⟨r, hr, hrs⟩ := hm
+          rw [(lower_eq_some_iff hx).1 hrs, Option.some_inj] at hst
+          exact ⟨m, hst ▸ hr⟩
+      · exact ⟨m + 1, by rw [lowerIter_succ', hm, Option.bind_some, hst]⟩
+  · rintro ⟨m, hm⟩
+    induction m generalizing q with
+    | zero =>
+      obtain rfl : p = q := by simpa using hm
+      exact .refl
+    | succ m ih =>
+      rw [lowerIter_succ', Option.bind_eq_some_iff] at hm
+      obtain ⟨r, hr, hrq⟩ := hm
+      exact (ih hr).tail (.inr hrq)
 
 end PLPath
 

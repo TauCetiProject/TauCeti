@@ -46,6 +46,9 @@ elements with linearly independent residues automatically have value `1`.
   `Valuation.valuationIndependent_smul_iff`: scaling the members by elements of `K`.
 * `Valuation.ValuationIndependent.mul_left`: multiplying the members on the left by an element of
   `L`.
+* `Valuation.ValuationIndependent.extendScalars`: in a tower `K → F → L`, if every `c ∈ F` of
+  nonzero value has an approximation `a ∈ K` with `v (c - a) < v c`, then a family valuation
+  independent over `K` is valuation independent over `F`.
 * `Valuation.HasExtension.valuationIndependent_iff_linearIndependent_residue`: elements of value
   `1` are valuation independent over `K` exactly when their residues are linearly independent over
   the residue field of `K`.
@@ -155,6 +158,66 @@ theorem ValuationIndependent.mul_left (h : v.ValuationIndependent K b) (z : L) :
     (fun _ _ h ↦ mul_le_mul_right h (v z)) (by simp [bot_eq_zero])
 
 end Algebra
+
+section ExtendScalars
+
+variable {K F Ω Γ : Type*} [CommRing K] [CommRing F] [Ring Ω] [Algebra K F] [Algebra F Ω]
+  [Algebra K Ω] [IsScalarTower K F Ω] [LinearOrderedCommMonoidWithZero Γ] {w : Valuation Ω Γ}
+  {ι : Type*} {b : ι → Ω}
+
+/-- **Valuation independence persists under approximation.** Let `K → F → Ω` be a tower of
+algebras and `w` a valuation on `Ω`. If every `c ∈ F` of nonzero value is approximated by some
+`a ∈ K` better than to its own size, `w (c - a) < w c`, then every family valuation independent
+over `K` is valuation independent over `F`. For fields this approximation property says that
+`F / K` is immediate: it changes neither the value group nor the residue field. -/
+theorem ValuationIndependent.extendScalars (h : w.ValuationIndependent K b)
+    (happrox : ∀ c : F, w (algebraMap F Ω c) ≠ 0 →
+      ∃ a : K, w (algebraMap F Ω c - algebraMap K Ω a) < w (algebraMap F Ω c)) :
+    w.ValuationIndependent F b := by
+  rw [valuationIndependent_iff]
+  intro s c
+  set M := s.sup fun i ↦ w (c i • b i) with hM
+  refine le_antisymm (w.map_sum_le fun i hi ↦ Finset.le_sup (f := fun i ↦ w (c i • b i)) hi) ?_
+  rcases eq_or_ne M 0 with hM0 | hM0
+  · exact hM0 ▸ zero_le
+  -- Approximate the coefficient of each maximal term by an element of `K`; drop the others.
+  have key : ∀ i, ∃ a : K, (i ∈ s → w ((c i - algebraMap K F a) • b i) < M) ∧
+      w (a • b i) ≤ M ∧ (w (c i • b i) = M → w (a • b i) = M) := by
+    intro i
+    by_cases hi : w (c i • b i) = M
+    · have hcb : w (algebraMap F Ω (c i)) * w (b i) = M := by
+        rw [← map_mul, ← Algebra.smul_def, hi]
+      have hc0 : w (algebraMap F Ω (c i)) ≠ 0 := left_ne_zero_of_mul (hcb ▸ hM0)
+      have hb0 : w (b i) ≠ 0 := right_ne_zero_of_mul (hcb ▸ hM0)
+      obtain ⟨a, ha⟩ := happrox (c i) hc0
+      have hwa : w (algebraMap K Ω a) = w (algebraMap F Ω (c i)) :=
+        w.map_eq_of_sub_lt (by rwa [w.map_sub_swap])
+      have hab : w (a • b i) = M := by rw [Algebra.smul_def, map_mul, hwa, hcb]
+      refine ⟨a, fun _ ↦ ?_, hab.le, fun _ ↦ hab⟩
+      rw [Algebra.smul_def, _root_.map_sub, ← IsScalarTower.algebraMap_apply, map_mul, ← hcb]
+      exact mul_lt_mul_of_pos_right ha (pos_iff_ne_zero.2 hb0)
+    · refine ⟨0, fun his ↦ ?_, by simp, fun h ↦ absurd h hi⟩
+      rw [map_zero, sub_zero]
+      exact lt_of_le_of_ne (Finset.le_sup (f := fun i ↦ w (c i • b i)) his) hi
+  choose a hlt hle heq using key
+  -- The approximating combination over `K` has value `M`, and the error has smaller value.
+  obtain ⟨i₀, hi₀, hMi₀⟩ := s.exists_mem_eq_sup
+    (Finset.ne_empty_iff_nonempty.1 fun hs ↦ hM0 (by simp [hM, hs, bot_eq_zero]))
+    fun i ↦ w (c i • b i)
+  have hA : w (∑ i ∈ s, a i • b i) = M := by
+    rw [h.map_sum]
+    exact le_antisymm (Finset.sup_le fun i _ ↦ hle i)
+      ((heq i₀ hMi₀.symm).symm.le.trans (Finset.le_sup (f := fun i ↦ w (a i • b i)) hi₀))
+  have hE : w (∑ i ∈ s, (c i - algebraMap K F (a i)) • b i) < M :=
+    w.map_sum_lt hM0 fun i hi ↦ hlt i hi
+  have hsplit : ∑ i ∈ s, c i • b i =
+      ∑ i ∈ s, a i • b i + ∑ i ∈ s, (c i - algebraMap K F (a i)) • b i := by
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [sub_smul, algebraMap_smul, add_sub_cancel]
+  rw [hsplit, w.map_add_eq_of_lt_left (hA ▸ hE), hA]
+
+end ExtendScalars
 
 section Field
 

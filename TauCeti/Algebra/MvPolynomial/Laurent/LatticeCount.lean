@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MvPolynomial.Laurent.NewtonPolytope
+public import TauCeti.Algebra.MvPolynomial.Laurent.Newton.Polytope
 public import Mathlib.Analysis.BoxIntegral.UnitPartition
 public import Mathlib.LinearAlgebra.Dimension.Free
 import TauCeti.Analysis.Convex.Measure

@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
+public import TauCeti.Algebra.Polynomial.Laurent.Coeff
+import Mathlib.Order.Int.LeastGreatest
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
@@ -19,14 +22,19 @@ A cocharacter with coordinate map `l : H →ₐc[R] LaurentPolynomial R` grades 
 `TauCeti.DiagonalizableGroup.weightSpace` to the corestriction along `l`.
 A vector `v` has weight `n` precisely when its coaction restricts to `v ⊗ Tⁿ`
 (`BialgHom.mem_cocharacterWeightSpace`), so a point of the multiplicative group acts on
-`v` by its `n`-th power (`BialgHom.endOfPoint_tmul_of_mem_cocharacterWeightSpace`).
+`v` by its `n`-th power (`BialgHom.endOfPoint_tmul_of_mem_cocharacterWeightSpace`). For the
+universal point this characterizes the weight
+(`BialgHom.mem_cocharacterWeightSpace_iff_endOfPoint`).
 The projection `pₙ` (`BialgHom.cocharacterWeightProj`) extracts the coefficient of `Tⁿ` from
 the restricted coaction (`BialgHom.cocharacterWeightProj_apply`). The projections are
-orthogonal idempotents.
+orthogonal idempotents, and `V` is the internal direct sum of the `Vₙ`
+(`BialgHom.isInternal_cocharacterWeightSpace`).
 
 The decreasing filtration `Fᵃ V` (`BialgHom.weightFiltration`) is the sum of the `Vₙ` for
 `n ≥ a`. It consists of the vectors whose lower components vanish
-(`BialgHom.mem_weightFiltration_iff`). On `Fᵃ V` the kernel of `pₐ` is `F^(a+1) V`
+(`BialgHom.mem_weightFiltration_iff`). A nonzero vector lies in `Fⁿ V` for its lowest weight `n`
+(`BialgHom.exists_cocharacterWeightProj_ne_zero_and_mem_weightFiltration`). On `Fᵃ V` the kernel
+of `pₐ` is `F^(a+1) V`
 (`BialgHom.cocharacterWeightProj_eq_zero_iff_of_mem_weightFiltration`).
 
 To test stability under a subgroup one needs to decompose coaction tensors as well as
@@ -39,6 +47,10 @@ A morphism of comodules `f : V → W` commutes with the projections
 (`BialgHom.map_cocharacterWeightProj`), so it induces linear maps `Fᵃ V → Fᵃ W`
 (`BialgHom.weightFiltrationMap`), functorial in `f`. Their exactness is proved in
 `TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact`.
+
+For a homomorphism of groups `K → G` and a cocharacter of `K`, the weight projections and
+filtration of a representation of `G` restricted to `K` are those of the composite cocharacter
+(`BialgHom.cocharacterWeightProj_corestrict` and `BialgHom.weightFiltration_corestrict`).
 
 ## References
 
@@ -120,6 +132,15 @@ theorem endOfPoint_tmul_of_mem_cocharacterWeightSpace {A : Type*} [CommSemiring 
     AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single, toAdd_ofAdd,
     LaurentPolynomial.T] using h
 
+variable {V} in
+/-- A vector has weight `n` exactly when the point `l` of `G` acts on it by `Tⁿ`. -/
+theorem mem_cocharacterWeightSpace_iff_endOfPoint {n : ℤ} {v : V} :
+    v ∈ l.cocharacterWeightSpace V n ↔
+      Comodule.endOfPoint V l.toAlgHom (1 ⊗ₜ[R] v) = LaurentPolynomial.T n ⊗ₜ[R] v := by
+  have hl : l.toAlgHom.toLinearMap = l.toLinearMap := BialgHom.toAlgHom_toLinearMap l
+  rw [mem_cocharacterWeightSpace, Comodule.endOfPoint_tmul, one_smul, LinearMap.lTensor_def,
+    hl, ← (TensorProduct.comm R V (LaurentPolynomial R)).injective.eq_iff, TensorProduct.comm_tmul]
+
 /-- The projection onto the weight `n` summand, by extraction of the Laurent coefficient. -/
 noncomputable def cocharacterWeightProj (n : ℤ) : Module.End R V :=
   Comodule.convolutionAction
@@ -155,13 +176,18 @@ theorem weightFiltration_antitone : Antitone (l.weightFiltration V) := by
   rw [weightFiltration_def l V b]
   exact iSup₂_le fun _ h ↦ l.cocharacterWeightSpace_le_weightFiltration V (hab.trans h)
 
+/-- A comodule is the internal direct sum of its cocharacter weight spaces. -/
+theorem isInternal_cocharacterWeightSpace :
+    DirectSum.IsInternal (l.cocharacterWeightSpace V) := by
+  refine DirectSum.IsInternal.comp_equiv ?_ Multiplicative.ofAdd
+  -- The weight decomposition is stated with classical decidable equality on the characters.
+  convert isInternal_weightSpace V
+    ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l).toCoalgHom
+
 /-- The cocharacter weight spaces span the whole comodule. -/
 @[simp]
-theorem iSup_cocharacterWeightSpace_eq_top : ⨆ n, l.cocharacterWeightSpace V n = ⊤ := by
-  -- Match the equality decision used by the internal direct sum of the weight spaces.
-  let : DecidableEq (Multiplicative ℤ) := Classical.decEq _
-  simp only [cocharacterWeightSpace_def]
-  rw [Multiplicative.ofAdd.iSup_comp, (isInternal_weightSpace V _).submodule_iSup_eq_top]
+theorem iSup_cocharacterWeightSpace_eq_top : ⨆ n, l.cocharacterWeightSpace V n = ⊤ :=
+  (l.isInternal_cocharacterWeightSpace V).submodule_iSup_eq_top
 
 /-- The image of the weight-`a` projection is the whole weight-`a` space. -/
 @[simp]
@@ -187,9 +213,8 @@ variable {V}
 This is a rewrite rule for computing a projection from the coaction. -/
 theorem cocharacterWeightProj_apply (n : ℤ) (v : V) :
     l.cocharacterWeightProj V n v =
-      LinearMap.tensorComponent (FunLike.evalLinearMap R (ℤ →₀ R) n ∘ₗ
-        (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap)
-          (TensorProduct.map LinearMap.id l.toLinearMap (Comodule.coact v)) := by
+      LinearMap.tensorComponent (LaurentPolynomial.lcoeff R n)
+        (TensorProduct.map LinearMap.id l.toLinearMap (Comodule.coact v)) := by
   rw [cocharacterWeightProj_def, Comodule.convolutionAction_apply,
     LinearMap.tensorComponent_map, LinearMap.id_apply]
   -- Compare the two coefficient functionals on H after relabelling the exponents.
@@ -197,6 +222,17 @@ theorem cocharacterWeightProj_apply (n : ℤ) (v : V) :
   ext h
   simp [AddMonoidAlgebra.coeff_toMultiplicativeBialgEquiv_apply,
     Finsupp.mapDomain_apply_of_injective Multiplicative.ofAdd.injective]
+
+omit [Comodule R H V] in
+/-- The counit of the weight-`n` component of a function `h` is the coefficient of `Tⁿ` in the
+restriction of `h` to the cocharacter. -/
+theorem counit_comp_cocharacterWeightProj_self (n : ℤ) :
+    Coalgebra.counit ∘ₗ l.cocharacterWeightProj H n =
+      LaurentPolynomial.lcoeff R n ∘ₗ l.toLinearMap := by
+  ext h
+  rw [LinearMap.comp_apply, cocharacterWeightProj_apply, LinearMap.tensorComponent_map,
+    LinearMap.id_apply, ← Comodule.coactComponent_apply, ← LinearMap.apply_matrixCoefficient,
+    Comodule.matrixCoefficient_counit_self]
 
 /-- The weight-`a` projection takes values in the weight-`a` space. -/
 theorem cocharacterWeightProj_mem (a : ℤ) (v : V) :
@@ -228,6 +264,19 @@ theorem cocharacterWeightProj_of_mem_of_ne {a b : ℤ} (h : a ≠ b) {v : V}
   rw [cocharacterWeightProj_def]
   exact convolutionAction_convPrecomp_monoidCoeff_of_mem_of_ne
     (Multiplicative.ofAdd.injective.ne h) (l.mem_cocharacterWeightSpace_iff_mem_weightSpace.mp hv)
+
+/-- If the cocharacter acts on all of `V` through `t ↦ tᵃ`, then no other weight occurs. -/
+theorem cocharacterWeightSpace_eq_bot_of_eq_top {a b : ℤ} (h : l.cocharacterWeightSpace V a = ⊤)
+    (hb : b ≠ a) : l.cocharacterWeightSpace V b = ⊥ := by
+  rw [cocharacterWeightSpace_def] at h ⊢
+  exact weightSpace_eq_bot_of_eq_top h (Multiplicative.ofAdd.injective.ne hb)
+
+/-- If the cocharacter acts on a nontrivial `V` through `t ↦ tᵃ`, then `a` is the only weight
+through which it acts on all of `V`. -/
+theorem cocharacterWeightSpace_eq_top_iff_of_eq_top [Nontrivial V] {a b : ℤ}
+    (h : l.cocharacterWeightSpace V a = ⊤) : l.cocharacterWeightSpace V b = ⊤ ↔ b = a := by
+  rw [cocharacterWeightSpace_def] at h ⊢
+  rw [weightSpace_eq_top_iff_of_eq_top h, Multiplicative.ofAdd.injective.eq_iff]
 
 /-- Projecting twice to the same weight has the same effect as projecting once. -/
 @[simp]
@@ -311,6 +360,25 @@ theorem mem_weightFiltration_iff {a : ℤ} {v : V} :
     · exact l.cocharacterWeightSpace_le_weightFiltration V hi (l.cocharacterWeightProj_mem i v)
     · rw [h i hi]
       exact Submodule.zero_mem _
+
+/-- **A nonzero vector has a lowest weight**: a weight `n` at which its component is nonzero, such
+that it lies in the filtration step at `n`. -/
+theorem exists_cocharacterWeightProj_ne_zero_and_mem_weightFiltration {v : V} (hv : v ≠ 0) :
+    ∃ n, l.cocharacterWeightProj V n v ≠ 0 ∧ v ∈ l.weightFiltration V n := by
+  obtain ⟨s, hs⟩ := (l.eventually_sum_cocharacterWeightProj v).exists
+  have hsupp (m : ℤ) (hm : l.cocharacterWeightProj V m v ≠ 0) : m ∈ s := by
+    by_contra hms
+    refine hm ?_
+    rw [← hs, map_sum]
+    exact Finset.sum_eq_zero fun a ha ↦
+      l.cocharacterWeightProj_cocharacterWeightProj_of_ne (ne_of_mem_of_not_mem ha hms).symm v
+  obtain ⟨m, hm⟩ : ∃ m, l.cocharacterWeightProj V m v ≠ 0 := by
+    by_contra! h
+    exact hv (by rw [← hs]; exact Finset.sum_eq_zero fun a _ ↦ h a)
+  obtain ⟨b, hb⟩ := s.bddBelow
+  obtain ⟨n, hn, hmin⟩ := Int.exists_least_of_bdd
+    (P := fun m ↦ l.cocharacterWeightProj V m v ≠ 0) ⟨b, fun m hm ↦ hb (hsupp m hm)⟩ ⟨m, hm⟩
+  exact ⟨n, hn, l.mem_weightFiltration_iff.mpr fun m hm ↦ by_contra fun h ↦ (hmin m h).not_gt hm⟩
 
 /-- Every element of a filtration step is the sum of its weight `a` component and a vector
 in the next step. -/
@@ -402,5 +470,37 @@ theorem weightFiltrationMap_injective {f : Comodule.Hom R H V W} (hf : Function.
   exact LinearMap.injective_restrict hf _
 
 end Map
+
+section Corestrict
+
+variable {K M : Type*} [Semiring K] [Bialgebra R K] [AddCommMonoid M] [Module R M]
+  [Comodule R H M]
+
+/-- The projections onto the weight spaces of a corestricted comodule are those of the composite
+cocharacter. -/
+@[simp]
+theorem cocharacterWeightProj_corestrict (l : K →ₐc[R] LaurentPolynomial R) (φ : H →ₐc[R] K)
+    (n : ℤ) :
+    (letI : Comodule R K M := Comodule.Corestrict φ.toCoalgHom
+     l.cocharacterWeightProj M n) = (l.comp φ).cocharacterWeightProj M n := by
+  let : Comodule R K M := Comodule.Corestrict φ.toCoalgHom
+  ext v
+  rw [cocharacterWeightProj_apply, cocharacterWeightProj_apply, Comodule.corestrict_coact_apply,
+    TensorProduct.map_map, LinearMap.id_comp]
+  have h : (l.comp φ).toLinearMap = l.toLinearMap ∘ₗ φ.toCoalgHom.toLinearMap := by
+    ext x
+    simp
+  rw [h]
+
+/-- The weight filtration of a corestricted comodule is that of the composite cocharacter. -/
+@[simp]
+theorem weightFiltration_corestrict (l : K →ₐc[R] LaurentPolynomial R) (φ : H →ₐc[R] K) (a : ℤ) :
+    (letI : Comodule R K M := Comodule.Corestrict φ.toCoalgHom
+     l.weightFiltration M a) = (l.comp φ).weightFiltration M a := by
+  let : Comodule R K M := Comodule.Corestrict φ.toCoalgHom
+  ext v
+  simp only [mem_weightFiltration_iff, cocharacterWeightProj_corestrict]
+
+end Corestrict
 
 end BialgHom

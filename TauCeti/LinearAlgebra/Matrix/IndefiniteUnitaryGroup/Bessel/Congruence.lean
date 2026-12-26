@@ -16,7 +16,8 @@ For a subring `𝒪` and a unit `g`, the principal congruence subgroup
 the isometries of `TauCeti.splitGram ϱ T`. At level one, both the isometry and its inverse have
 entries in `𝒪` (`TauCeti.mem_besselCongruenceSubgroup_one`). The Weyl element lies in this subgroup
 when the parameters on the exchanged pairs, their inverses and the stars of both lie in `𝒪`
-(`TauCeti.splitWeylElement_mem_besselCongruenceSubgroup_one`).
+(`TauCeti.splitWeylElement_mem_besselCongruenceSubgroup_one`). Every `K_𝒪(g)` lies in `K_𝒪(1)`
+(`TauCeti.besselCongruenceSubgroup_le_besselCongruenceSubgroup_one`).
 
 At level `g` the quotient of the simple-root sum by `g` is integral
 (`TauCeti.inv_mul_besselSimpleRootSum_mem_of_mem_besselCongruenceSubgroup`), and so is the
@@ -27,13 +28,19 @@ The theorem `TauCeti.setOf_exists_mul_mem_besselCongruenceSubgroup_eq` describes
 with the Bessel subgroups `U` and `H`: if some `h₀ ∈ H` satisfies `h₀ y ∈ U K_𝒪(g)`, the set of
 all such `h` is the right coset `(H ∩ K_𝒪(g)) h₀`.
 
+For a star-stable subring and an invertible Gram matrix, an isometry with entries in the subring
+lies in `K_𝒪(1)` (`TauCeti.mem_besselCongruenceSubgroup_one_of_mem_matrix`).
+
 ## References
 
 The entry and coset arguments follow the Lean project grh-lean (https://github.com/lsernau/grh-lean,
 Apache 2.0, Copyright 2026 Anthropic, PBC), `src/Lib/DiscreteSeries/Bruhat/FloorGroups.lean`
 (`New.besselH_apply_eq_or`, `New.mem_unitaryLevel_of_besselU_mul`,
-`New.div_mem_unitaryLevel_of_besselU_mul`). Weyl integrality follows
-`New.Filling.weylOn_mem_intGL` in `src/Lib/DiscreteSeries/Bruhat/BigCell.lean`.
+`New.div_mem_unitaryLevel_of_besselU_mul`). The inclusion `K_𝒪(g) ≤ K_𝒪(1)` follows
+`New.Floors.IntegralPlace.unitaryLevel_le_unitaryLevel_one` in
+`src/New/Spanning/Frames/BesselVector.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`. Weyl integrality
+follows `New.Filling.weylOn_mem_intGL` in `src/Lib/DiscreteSeries/Bruhat/BigCell.lean`.
 
 The integrality of the simple-root sum under a conjugated congruence follows
 `New.Filling.unipotentChar_eq_of_mem_principalLevel` in grh-lean at commit
@@ -78,6 +85,14 @@ theorem mem_besselCongruenceSubgroup_one {𝒪 : Subring R} {γ : unitaryGroupOf
   rw [mem_besselCongruenceSubgroup, mem_subringCongruenceSubgroup, Subgroup.coe_inv, inv_one,
     Units.val_one, one_smul]
   exact ⟨fun h ↦ ⟨h.1, h.2.1⟩, fun h ↦ ⟨h.1, h.2, sub_mem h.1 (one_mem _)⟩⟩
+
+/-- Every congruence subgroup lies in the congruence subgroup of level one, the group of integral
+isometries. -/
+theorem besselCongruenceSubgroup_le_besselCongruenceSubgroup_one {𝒪 : Subring R} {g : Rˣ} :
+    besselCongruenceSubgroup ϱ T 𝒪 g ≤ besselCongruenceSubgroup ϱ T 𝒪 1 := fun γ hγ ↦ by
+  rw [mem_besselCongruenceSubgroup_one]
+  have h := mem_subringCongruenceSubgroup.1 (mem_besselCongruenceSubgroup.1 hγ)
+  exact ⟨h.1, h.2.1⟩
 
 /-- For an element of the principal congruence subgroup of level `g` over `𝒪`, dividing its
 simple-root sum by `g` gives an element of `𝒪`. -/
@@ -181,6 +196,15 @@ theorem mem_besselCongruenceSubgroup_of_besselU_mul {𝒪 : Subring R} {g : Rˣ}
     rcases apply_eq_or_of_mem_besselH hu hh i j with e | e <;> rw [e]
     · simpa [Matrix.sub_apply] using h₃ i j
     · simp
+
+/-- An isometry with entries in `𝒪` lies in `K_𝒪(1)` when `𝒪` is stable under the involution and the
+Gram matrix is invertible: its inverse is integral too
+(`Matrix.inv_mem_matrix_of_mem_unitaryGroupOf`). -/
+theorem mem_besselCongruenceSubgroup_one_of_mem_matrix {𝒪 : Subring R}
+    (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) (hJ : IsUnit (splitGram ϱ T)) {γ : unitaryGroupOf (splitGram ϱ T)}
+    (hγ : ((γ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) ∈
+      𝒪.matrix) : γ ∈ besselCongruenceSubgroup ϱ T 𝒪 1 :=
+  mem_besselCongruenceSubgroup_one.2 ⟨hγ, inv_mem_matrix_of_mem_unitaryGroupOf hJ h𝒪 γ.property hγ⟩
 
 /-- **The `H`-part of an element of `U K_𝒪(g)` is determined up to `H ∩ K_𝒪(g)`.** If `h, h' ∈ H`,
 `u, u' ∈ U` and `y ∈ G_T` satisfy `u h y ∈ K_𝒪(g)` and `u' h' y ∈ K_𝒪(g)`, then

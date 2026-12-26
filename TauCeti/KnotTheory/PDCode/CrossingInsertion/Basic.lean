@@ -91,14 +91,7 @@ variable {α : Type*} [DecidableEq α] {p q : α}
 
 /-- The old arcs together with the two local strands `0`-`2` and `1`-`3` of the new crossing. -/
 private def strandMatching (E : PerfectMatching α) : PerfectMatching (α ⊕ Fin 4) :=
-  PerfectMatching.mk (Perm.sumCongr E.val oppositeCrossingSlot)
-    (fun x => by
-      rcases x with x | t <;> simp only [Perm.sumCongr_apply, Sum.map_inl, Sum.map_inr,
-        E.apply_apply, oppositeCrossingSlot_apply_oppositeCrossingSlot])
-    (fun x hx => by
-      rcases x with x | t
-      · exact E.apply_ne x (Sum.inl_injective hx)
-      · exact Fin.oppositeCrossingSlot_ne t (Sum.inr_injective hx))
+  E.sumCongr (.mk _ oppositeCrossingSlot_apply_oppositeCrossingSlot Fin.oppositeCrossingSlot_ne)
 
 /-- The arcs of the code with a crossing inserted at the arcs ending at `p` and `q`: `p`, `q`,
 `E.val p` and `E.val q` are joined to slots `0`, `1`, `2` and `3`, and every other half-edge to its
@@ -128,7 +121,7 @@ private theorem crossingMatching_val_apply (y : α ⊕ Fin 4) :
       swap (.inl (E.val p)) (.inr 0) (swap (.inl (E.val q)) (.inr 1)
         (Perm.sumCongr E.val oppositeCrossingSlot
           (swap (.inl (E.val q)) (.inr 1) (swap (.inl (E.val p)) (.inr 0) y)))) := by
-  simp [crossingMatching, strandMatching, PerfectMatching.val_mk, Perm.mul_apply]
+  simp [crossingMatching, strandMatching, Perm.mul_apply]
 
 omit [DecidableEq α] in
 /-- Two permutations of the half-edges of an inserted crossing agree once they agree at the four

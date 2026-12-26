@@ -39,6 +39,8 @@ No inner product instance on the algebraic dual is installed.
 * `InnerProductSpace.inner_toDual_symm_right`: `⟪x, (toDual 𝕜 E).symm q⟫ = conj (q x)`.
 * `InnerProductSpace.inner_toDual_symm_comp_inr`: for a functional `φ` on `F × E`,
   `⟪(toDual 𝕜 E).symm (φ ∘ inr), w⟫ = φ (0, w)`.
+* `InnerProductSpace.apply_eq_apply_zero_add_inner_toDual_symm_comp_inr`: for a functional `φ`
+  on `F × E`, `φ (a, w) = φ (a, 0) + ⟪(toDual 𝕜 E).symm (φ ∘ inr), w⟫`.
 * `InnerProductSpace.toDual_self_symm_apply`: on the scalar field,
   `(toDual 𝕜 𝕜).symm q = conj (q 1)`.
 * `InnerProductSpace.reRiesz`, `InnerProductSpace.re_inner_reRiesz`: for a complex isomorphism
@@ -60,6 +62,8 @@ No inner product instance on the algebraic dual is installed.
   of the form.
 * `InnerProductSpace.continuousLinearMapOfBilin_neg`: the Riesz operator of `-B` is the negative
   of that of `B`.
+* `InnerProductSpace.continuousLinearMapOfBilin_smul`: the Riesz operator of `w • B` is
+  `conj w` times that of `B`.
 * `InnerProductSpace.adjoint_continuousLinearMapOfBilin`: over `ℝ`, the adjoint of the Riesz
   operator represents the transposed form.
 * `InnerProductSpace.isSelfAdjoint_continuousLinearMapOfBilin` and
@@ -77,6 +81,8 @@ No inner product instance on the algebraic dual is installed.
 * `ContinuousLinearMap.reGradient P`, `ContinuousLinearMap.imGradient P`: the vectors
   representing the real and imaginary parts of a complex-valued covector `P`, with
   `⟪P.reGradient, v⟫ = Re (P v)`, `⟪P.imGradient, v⟫ = Im (P v)` and norms at most `‖P‖`.
+* `ContinuousLinearMap.exists_spatial_representative`: the spatial part of a covector on `ℝ × ℝⁿ`
+  is represented by a vector with the same norm.
 * `OrthonormalBasis.exists_inner_eq_re_and_inner_eq_im`: in a space with a finite orthonormal
   basis, the real and imaginary parts of a complex-valued covector are represented by vectors.
 * `OrthonormalBasis.sum_smul_apply_eq_add`: if `g₁` and `p` represent the real and imaginary parts
@@ -150,6 +156,16 @@ theorem inner_toDual_symm_comp_inr {F : Type*} [NormedAddCommGroup F] [NormedSpa
     inner 𝕜 ((toDual 𝕜 E).symm (φ.comp (ContinuousLinearMap.inr 𝕜 F E))) w = φ (0, w) := by
   rw [toDual_symm_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply]
 
+/-- A functional `φ` on `F × E` splits at `(a, w)` into its value at `(a, 0)` and the inner
+product with `w` of the vector representing its restriction `φ ∘ inr` to the second factor:
+`φ (a, w) = φ (a, 0) + ⟪(toDual 𝕜 E).symm (φ ∘ inr), w⟫`. -/
+theorem apply_eq_apply_zero_add_inner_toDual_symm_comp_inr {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] (φ : StrongDual 𝕜 (F × E)) (a : F) (w : E) :
+    φ (a, w) =
+      φ (a, 0) + inner 𝕜 ((toDual 𝕜 E).symm (φ.comp (ContinuousLinearMap.inr 𝕜 F E))) w := by
+  rw [inner_toDual_symm_comp_inr, ← map_add]
+  simp
+
 /-- On the scalar field itself, the vector `(toDual 𝕜 𝕜).symm q` representing a functional `q` is
 the conjugate `conj (q 1)` of its value at `1`. -/
 @[simp]
@@ -177,6 +193,13 @@ theorem ker_continuousLinearMapOfBilin (B : E →L⋆[𝕜] E →L[𝕜] 𝕜) :
 theorem continuousLinearMapOfBilin_neg (B : E →L⋆[𝕜] E →L[𝕜] 𝕜) :
     continuousLinearMapOfBilin (-B) = -continuousLinearMapOfBilin B :=
   ContinuousLinearMap.comp_neg _ _
+
+/-- The Fréchet–Riesz operator of a scalar multiple `w • B` is `conj w` times the Riesz operator
+of `B`: both sides pair with `v` to `w * B u v`. -/
+@[simp]
+theorem continuousLinearMapOfBilin_smul (w : 𝕜) (B : E →L⋆[𝕜] E →L[𝕜] 𝕜) :
+    continuousLinearMapOfBilin (w • B) = starRingEnd 𝕜 w • continuousLinearMapOfBilin B :=
+  ContinuousLinearMap.comp_smulₛₗ _ _ _
 
 /-- Evaluating functionals at each other's Riesz representatives is conjugate-symmetric:
 `β(α♯) = conj (α(β♯))`. Over `ℝ` this says `β(α♯) = α(β♯)`. -/
@@ -545,6 +568,17 @@ theorem norm_reGradient_le (P : E →L[ℝ] ℂ) : ‖P.reGradient‖ ≤ ‖P�
 theorem norm_imGradient_le (P : E →L[ℝ] ℂ) : ‖P.imGradient‖ ≤ ‖P‖ := by
   rw [imGradient, LinearIsometryEquiv.norm_map]
   exact (Complex.imCLM.opNorm_comp_le P).trans (by rw [Complex.imCLM_norm, one_mul])
+
+/-- The spatial part of a covector `ζ` on spacetime `ℝ × ℝⁿ` is represented by a vector `k` with the
+same norm. -/
+theorem exists_spatial_representative {n : ℕ} (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
+    ∃ k : EuclideanSpace ℝ (Fin n), ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ = ‖k‖ ∧
+      (∀ i, ζ (0, EuclideanSpace.single i 1) = k i) ∧
+        ∀ w, ζ (1, w) = ζ (1, 0) + inner ℝ k w := by
+  refine ⟨_, ((InnerProductSpace.toDual ℝ _).symm.norm_map _).symm, fun i ↦ ?_, fun w ↦ ?_⟩
+  · rw [← InnerProductSpace.inner_toDual_symm_comp_inr, EuclideanSpace.inner_single_right]
+    simp
+  · exact InnerProductSpace.apply_eq_apply_zero_add_inner_toDual_symm_comp_inr ζ 1 w
 
 end ContinuousLinearMap
 

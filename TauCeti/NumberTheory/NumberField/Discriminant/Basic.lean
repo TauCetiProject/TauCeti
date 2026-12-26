@@ -28,9 +28,15 @@ number field (`1 < Module.finrank ℚ K`) has `|discr K| > 2` by Hermite–Minko
 * `NumberField.instNeZeroNatAbsDiscr`: `(discr K).natAbs ≠ 0`, as a `NeZero` instance.
 * `NumberField.abs_discr_pos` and `NumberField.abs_cast_discr_pos`: `0 < |discr K|` in `ℤ` and in
   any strict ordered ring.
+* `TauCeti.NumberField.discr_pow_finrank_dvd_discr` and
+  `TauCeti.NumberField.natAbs_discr_pow_finrank_le`:
+  discriminant divisibility and the resulting bound in a field extension.
+* `TauCeti.NumberField.abs_cast_discr_le_rpow_finrank_div_of_le`: the corresponding real-power bound
+  for the discriminant of a subfield.
 * `RingEquiv.rootDiscr_eq` and `TauCeti.NumberField.rootDiscr_le_natAbs_discr`: invariance of the
   root discriminant under isomorphism and an upper bound by the absolute discriminant.
 * `TauCeti.NumberField.rootDiscr_le_of_extension`: root discriminants do not decrease in extensions.
+* `NumberField.one_le_abs_cast_discr`: `1 ≤ |(discr K : R)|` in any strict ordered ring.
 * `NumberField.sqrt_abs_cast_discr_pos`: `0 < √|(discr K : ℝ)|`.
 * `NumberField.discr_ne_one`: `discr K ≠ 1` whenever `1 < Module.finrank ℚ K`.
 -/
@@ -61,6 +67,13 @@ theorem abs_cast_discr_pos (K : Type*) [Field K] [NumberField K]
     0 < |(discr K : R)| :=
   abs_pos.mpr (Int.cast_ne_zero.mpr (discr_ne_zero K))
 
+/-- The absolute value of the cast of a number field discriminant into any strict ordered ring is
+at least one, so its logarithm is nonnegative. -/
+theorem one_le_abs_cast_discr (K : Type*) [Field K] [NumberField K]
+    {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R] :
+    1 ≤ |(discr K : R)| := by
+  exact_mod_cast Int.one_le_abs (discr_ne_zero K)
+
 /-- The square root of the absolute value of a number field discriminant is strictly positive. -/
 theorem sqrt_abs_cast_discr_pos (K : Type*) [Field K] [NumberField K] :
     0 < √|(discr K : ℝ)| :=
@@ -85,6 +98,26 @@ namespace TauCeti.NumberField
 
 open _root_.NumberField (discr rootDiscr rootDiscr_def)
 
+open scoped _root_.NumberField in
+/-- In an extension of number fields, the base field discriminant raised to the relative
+degree divides the extension field discriminant, by
+`NumberField.natAbs_discr_eq_absNorm_differentIdeal_mul_natAbs_discr_pow`. -/
+theorem discr_pow_finrank_dvd_discr (F K : Type*) [Field F] [NumberField F]
+    [Field K] [NumberField K] [Algebra F K] : discr F ^ Module.finrank F K ∣ discr K := by
+  rw [← Int.natAbs_dvd_natAbs, Int.natAbs_pow,
+    _root_.NumberField.natAbs_discr_eq_absNorm_differentIdeal_mul_natAbs_discr_pow
+      F (𝓞 F) K (𝓞 K)]
+  exact dvd_mul_left _ _
+
+/-- The absolute discriminant of the base raised to the relative degree is bounded by the
+absolute discriminant of the extension. -/
+theorem natAbs_discr_pow_finrank_le (F K : Type*) [Field F] [NumberField F]
+    [Field K] [NumberField K] [Algebra F K] :
+    (discr F).natAbs ^ Module.finrank F K ≤ (discr K).natAbs := by
+  simpa only [Int.natAbs_pow] using
+    Int.natAbs_le_of_dvd_ne_zero (discr_pow_finrank_dvd_discr F K)
+      (_root_.NumberField.discr_ne_zero K)
+
 /-- Taking the degree-normalized root does not increase the absolute discriminant. -/
 theorem rootDiscr_le_natAbs_discr (K : Type*) [Field K] [NumberField K] :
     rootDiscr K ≤ (discr K).natAbs := by
@@ -95,15 +128,10 @@ theorem rootDiscr_le_natAbs_discr (K : Type*) [Field K] [NumberField K] :
   simp only [rootDiscr_def, ← Int.natCast_natAbs, Int.cast_natCast]
   simpa only [Real.rpow_one] using Real.rpow_le_rpow_of_exponent_le hd (inv_le_one_of_one_le₀ hdeg)
 
-open scoped _root_.NumberField in
 /-- The root discriminant cannot decrease in a number field extension. -/
 theorem rootDiscr_le_of_extension (F K : Type*) [Field F] [NumberField F]
     [Field K] [NumberField K] [Algebra F K] : rootDiscr F ≤ rootDiscr K := by
-  have hdvd : (discr F).natAbs ^ Module.finrank F K ∣ (discr K).natAbs := by
-    rw [_root_.NumberField.natAbs_discr_eq_absNorm_differentIdeal_mul_natAbs_discr_pow
-      F (𝓞 F) K (𝓞 K)]
-    exact dvd_mul_left _ _
-  have hdiscr := Nat.le_of_dvd (Int.natAbs_pos.mpr (NeZero.ne (discr K))) hdvd
+  have hdiscr := natAbs_discr_pow_finrank_le F K
   have hd : (Module.finrank F K : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Module.finrank_pos.ne'
   simp only [rootDiscr_def, ← Int.natCast_natAbs, Int.cast_natCast]
   calc
@@ -113,5 +141,21 @@ theorem rootDiscr_le_of_extension (F K : Type*) [Field F] [NumberField F]
       congr 1
       field_simp
     _ ≤ _ := Real.rpow_le_rpow (by positivity) (by exact_mod_cast hdiscr) (by positivity)
+
+/-- If the discriminant of an extension of number fields has absolute value at most `D`,
+the absolute discriminant of the base is at most `D ^ ([F : ℚ] / [K : ℚ])`. -/
+theorem abs_cast_discr_le_rpow_finrank_div_of_le (F K : Type*) [Field F] [NumberField F]
+    [Field K] [NumberField K] [Algebra F K] {D : ℝ} (hD : |(discr K : ℝ)| ≤ D) :
+    |(discr F : ℝ)| ≤ D ^ ((Module.finrank ℚ F : ℝ) / Module.finrank ℚ K) := by
+  have hD₀ : 0 ≤ D := (abs_nonneg _).trans hD
+  rw [div_eq_inv_mul, Real.rpow_mul hD₀]
+  apply (Real.rpow_inv_le_iff_of_pos (abs_nonneg _) (Real.rpow_nonneg hD₀ _)
+    (by exact_mod_cast Module.finrank_pos (R := ℚ) (M := F))).mp
+  calc
+    _ = rootDiscr F := by rw [rootDiscr_def, Int.cast_abs]
+    _ ≤ rootDiscr K := rootDiscr_le_of_extension F K
+    _ ≤ _ := by
+      rw [rootDiscr_def, Int.cast_abs]
+      exact Real.rpow_le_rpow (abs_nonneg _) hD (by positivity)
 
 end TauCeti.NumberField

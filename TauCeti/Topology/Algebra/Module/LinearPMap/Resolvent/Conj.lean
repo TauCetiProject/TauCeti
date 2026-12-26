@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Conj
-public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Basic
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectrumParts
 
 /-!
 # Resolvents of a partial linear map conjugated by a continuous linear equivalence
@@ -22,6 +22,7 @@ For a continuous linear equivalence `e : E ≃L[R] F`, conjugation `A ↦ e A e�
   `z • I - A`.
 * `LinearPMap.continuousResolventSet_conj` and `LinearPMap.spectrum_conj`: resolvent sets and
   spectra.
+* `LinearPMap.pointSpectrum_conj`: point spectra.
 * `LinearPMap.resolvent_conj`: `R(z, e A e⁻¹) = e R(z, A) e⁻¹`.
 
 ## References
@@ -73,5 +74,14 @@ theorem resolvent_conj {z : R} (hz : z ∈ A.continuousResolventSet) :
     (A.conj (e : E ≃ₗ[R] F)).resolvent z =
       (e : E →L[R] F) ∘L A.resolvent z ∘L (e.symm : F →L[R] E) :=
   resolvent_eq_of_isResolventAt ((isResolventAt_resolvent hz).conj e)
+
+/-- Conjugation by a linear equivalence preserves the point spectrum. -/
+@[simp]
+theorem pointSpectrum_conj {R E F : Type*} [CommRing R] [AddCommGroup E] [Module R E]
+    [AddCommGroup F] [Module R F] (A : E →ₗ.[R] E) (e : E ≃ₗ[R] F) :
+    (A.conj e).pointSpectrum = A.pointSpectrum := by
+  ext z
+  simp only [mem_pointSpectrum_iff_ker_smulSub_ne_bot, ne_eq, ker_smulSub_eq_bot_iff,
+    subScalar_conj, ker_conj_eq_bot_iff]
 
 end LinearPMap

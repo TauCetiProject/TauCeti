@@ -41,8 +41,13 @@ its separate one-time marginals.
 
 * `MeasureTheory.Measure.multiplicativeWalk`, `MeasureTheory.Measure.additiveWalk`: the walks.
 * `MeasureTheory.Measure.multiplicativeWalk_pow_apply`: the `n`-step law from `a` is
-  `(μ.mconvolutionPower n).map (a * ·)`.
+  `(μ.mconvolutionPower n).map (a * ·)`; on a group with measurable singletons the transition
+  mass from `x` to `y` is the mass of `x⁻¹ * y` under `μ.mconvolutionPower n`
+  (`MeasureTheory.Measure.multiplicativeWalk_pow_apply_singleton`, additive form
+  `MeasureTheory.Measure.additiveWalk_pow_apply_singleton`).
 * `MeasureTheory.Measure.bind_multiplicativeWalk`: one step from the law `π` gives `π ∗ₘ μ`.
+* `MeasureTheory.Measure.multiplicativeWalk_map_mul_left`: left translation by `x` carries the
+  transition measure from `a` to the transition measure from `x * a`.
 * `MeasureTheory.Measure.invariant_multiplicativeWalk_of_isMulRightInvariant`: right-invariant
   measures are stationary.
 * `MeasureTheory.Measure.tvDist_multiplicativeWalk_pow_apply` and
@@ -135,6 +140,18 @@ theorem lintegral_multiplicativeWalk (μ : Measure α) [SFinite μ] (a : α)
 
 end Mul
 
+/-- Left translation commutes with the walk: translating the transition measure from `a` on the
+left by `x` gives the transition measure from `x * a`. -/
+@[to_additive additiveWalk_map_add_left
+  /-- Translation commutes with the walk: translating the transition measure from `a` by `x`
+  gives the transition measure from `x + a`. -/]
+theorem multiplicativeWalk_map_mul_left {α : Type*} [MeasurableSpace α] [Semigroup α]
+    [MeasurableMul₂ α] (μ : Measure α) [SFinite μ] (x a : α) :
+    (multiplicativeWalk μ a).map (x * ·) = multiplicativeWalk μ (x * a) := by
+  rw [multiplicativeWalk_apply, multiplicativeWalk_apply,
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  simp only [Function.comp_def, mul_assoc]
+
 /-- The unit increment gives the identity transition. -/
 @[to_additive (attr := simp) additiveWalk_dirac_zero
   /-- The zero increment gives the identity transition. -/]
@@ -199,6 +216,14 @@ section Group
 
 variable {G : Type*} [MeasurableSpace G] [Group G] [MeasurableMul₂ G]
 
+/-- The `n`-step transition mass of the walk from `x` to `y` is the mass of `x⁻¹ * y` under the
+`n`-th convolution power of the increment law. -/
+theorem multiplicativeWalk_pow_apply_singleton [MeasurableSingletonClass G] (μ : Measure G)
+    [SFinite μ] (n : ℕ) (x y : G) :
+    (multiplicativeWalk μ ^ n) x {y} = μ.mconvolutionPower n {x⁻¹ * y} := by
+  rw [multiplicativeWalk_pow_apply, map_apply (by fun_prop) (measurableSet_singleton y),
+    Set.preimage_mul_left_singleton]
+
 /-- Against a left-invariant measure `π`, the distance of the `n`-step law of the walk to `π`
 does not depend on the starting point: it is the distance of the `n`-th convolution power of the
 increment law to `π`. -/
@@ -247,6 +272,15 @@ end AddMonoid
 section AddGroup
 
 variable {G : Type*} [MeasurableSpace G] [AddGroup G] [MeasurableAdd₂ G]
+
+/-- The `n`-step transition mass of the additive walk from `x` to `y` is the mass of `-x + y` under
+the `n`-th convolution power of the increment law. This is the additive form of
+`multiplicativeWalk_pow_apply_singleton`. -/
+theorem additiveWalk_pow_apply_singleton [MeasurableSingletonClass G] (μ : Measure G)
+    [SFinite μ] (n : ℕ) (x y : G) :
+    (additiveWalk μ ^ n) x {y} = μ.convolutionPower n {-x + y} := by
+  rw [additiveWalk_pow_apply, map_apply (by fun_prop) (measurableSet_singleton y),
+    Set.preimage_add_left_singleton]
 
 /-- Against a left-invariant measure `π`, the distance of the `n`-step law of the additive walk to
 `π` does not depend on the starting point: it is the distance of the `n`-th convolution power of
