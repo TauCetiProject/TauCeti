@@ -109,7 +109,9 @@ inherit Lᵖ integrability for `p ≥ 1` from the containing increment
 Nonnegative submartingale values inherit Lᵖ
 integrability from later values for `p ≥ 1` (`MeasureTheory.Submartingale.memLp_of_le`), and
 their norms have nondecreasing set integrals over earlier events
-(`MeasureTheory.Submartingale.setLIntegral_eNorm_le`).
+(`MeasureTheory.Submartingale.setLIntegral_eNorm_le`). The `L¹` norm of a real submartingale at a
+time where its expectation is nonnegative is at most twice its `L¹` norm at any later time
+(`MeasureTheory.Submartingale.integral_norm_le_two_mul`).
 
 If `V / N` is a martingale under `Q` for a real process `N`, then `V` is recovered from its value
 at a later date `j` as `V i = N i * Q[V j / N j | ℱ i]` wherever `N i` does not vanish
@@ -766,6 +768,19 @@ theorem Submartingale.memLp_of_le (hY : Submartingale Y ℱ μ) {i j : ι} (hij 
     ((hY.stronglyAdapted i).mono (ℱ.le i)).aestronglyMeasurable
   filter_upwards [hpos, hY.ae_le_condExp hij] with ω hposω hω
   simpa only [Real.norm_eq_abs, abs_of_nonneg hposω] using hω
+
+/-- If the expectation of a real submartingale is nonnegative at time `i`, then its `L¹` norm at
+time `i` is at most twice its `L¹` norm at any later time. -/
+theorem Submartingale.integral_norm_le_two_mul [SigmaFiniteFiltration μ ℱ]
+    (hY : Submartingale Y ℱ μ) {i j : ι} (hij : i ≤ j) (h0 : 0 ≤ ∫ ω, Y i ω ∂μ) :
+    ∫ ω, ‖Y i ω‖ ∂μ ≤ 2 * ∫ ω, ‖Y j ω‖ ∂μ := by
+  have hpos : ∫ ω, (Y⁺) i ω ∂μ ≤ ∫ ω, (Y⁺) j ω ∂μ := by
+    simpa using hY.pos.setIntegral_le hij MeasurableSet.univ
+  have hi := integral_abs_eq_two_mul_integral_posPart_sub_integral (hY.integrable i)
+  have hj := integral_abs_eq_two_mul_integral_posPart_sub_integral (hY.integrable j)
+  have hle := (le_abs_self _).trans (abs_integral_le_integral_abs (f := Y j) (μ := μ))
+  simp only [Pi.posPart_apply, Real.norm_eq_abs] at hpos ⊢
+  linarith
 
 end NormAndMultipliers
 
