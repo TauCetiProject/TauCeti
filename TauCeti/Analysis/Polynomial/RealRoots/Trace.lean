@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Polynomial.Degree.NextCoeff
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Analysis.MeanInequalities.OneLeProd
@@ -57,8 +58,7 @@ itself a root. -/
 private theorem one_le_prod_abs_sub (hm : h.Monic) (hs : (h.map (algebraMap ℤ ℝ)).Splits) (k : ℤ)
     (hk : (k : ℝ) ∉ h.aroots ℝ) : 1 ≤ ((h.aroots ℝ).map fun x : ℝ ↦ |(k : ℝ) - x|).prod := by
   have hprod : ((h.eval k : ℤ) : ℝ) = ((h.aroots ℝ).map fun x ↦ (k : ℝ) - x).prod := by
-    rw [← hs.aeval_eq_prod_aroots_of_monic hm, aeval_def, eval₂_eq_eval_map, algebraMap_int_eq,
-      eval_intCast_map, eq_intCast, Int.cast_id]
+    rw [← hs.aeval_eq_prod_aroots_of_monic hm, aeval_intCast_eq_intCast_eval]
   have h0 : h.eval k ≠ 0 := fun h0 ↦ hk <| mem_aroots.2 ⟨hm.ne_zero, by
     rw [hs.aeval_eq_prod_aroots_of_monic hm, ← hprod, h0, Int.cast_zero]⟩
   have habs := map_multiset_prod (absHom : ℝ →*₀ ℝ) ((h.aroots ℝ).map fun x ↦ (k : ℝ) - x)

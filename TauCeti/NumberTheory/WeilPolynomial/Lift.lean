@@ -154,9 +154,9 @@ theorem weilLift_multiset_prod_X_sub_C (q : A) (s : Multiset A) :
   induction s using Multiset.induction_on with
   | empty => simp
   | cons x s ih =>
-    rw [Multiset.map_cons, Multiset.prod_cons, Multiset.map_cons, Multiset.prod_cons,
-      Multiset.card_cons, add_comm, weilLift_mul (natDegree_X_sub_C_le x)
-        (natDegree_multiset_prod_X_sub_C_eq_card s).le, ih, weilLift_one_X_sub_C]
+    have hs := (natDegree_multiset_prod_X_sub_C_eq_card s).le
+    simp only [Multiset.map_cons, Multiset.prod_cons, Multiset.card_cons]
+    rw [Nat.add_comm s.card 1, weilLift_mul (natDegree_X_sub_C_le x) hs, ih, weilLift_one_X_sub_C]
 
 end CommRing
 

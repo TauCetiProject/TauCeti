@@ -208,19 +208,25 @@ theorem nextCoeff_realWeilPolynomial (hP : P.natDegree = 2 * g) :
     rw [← hP, coeff_natDegree, leadingCoeff_ne_zero]
     exact ne_zero_of_natDegree_gt (n := 0) (by omega)
   have hdeg := natDegree_realWeilPolynomial (q := q) hlc
-  rw [nextCoeff_of_natDegree_pos (by omega), nextCoeff_of_natDegree_pos (by omega), hdeg, hP,
-    Nat.add_sub_cancel, show 2 * (g + 1) - 1 = g + 1 + g by omega, realWeilPolynomial_def,
-    sum_Icc_succ_top (by omega), coeff_add, coeff_add, coeff_C_mul, coeff_dickson_succ_self,
-    mul_zero, add_zero]
-  -- only the term of index `g` contributes to the coefficient of `X ^ g` in what remains
+  -- both next-to-leading coefficients, as coefficients of `X ^ g` and `X ^ (2 g + 1)`
+  have hl : (realWeilPolynomial q (g + 1) P).nextCoeff =
+      (realWeilPolynomial q (g + 1) P).coeff g := by
+    simp [nextCoeff_of_natDegree_pos, hdeg]
+  have hr : P.nextCoeff = P.coeff (g + 1 + g) := by
+    rw [nextCoeff_of_natDegree_pos (by omega), show P.natDegree - 1 = g + 1 + g by omega]
+  -- neither the top Dickson term nor those of index `i < g` contribute to that coefficient
+  have htop : (C (P.coeff (g + 1 + (g + 1))) * dickson 1 (q : ℤ) (g + 1)).coeff g = 0 := by simp
+  have hlow (i : ℕ) (hi : i ∈ Icc 1 g) (hne : i ≠ g) :
+      (C (P.coeff (g + 1 + i)) * dickson 1 (q : ℤ) i).coeff g = 0 := by
+    have hlt : (dickson 1 (q : ℤ) i).natDegree < g :=
+      (natDegree_dickson_le 1 _ i).trans_lt (lt_of_le_of_ne (mem_Icc.1 hi).2 hne)
+    simp [coeff_eq_zero_of_natDegree_lt hlt]
+  rw [hl, hr, realWeilPolynomial_def, sum_Icc_succ_top (by omega)]
+  simp only [coeff_add, finsetSum_coeff, htop, add_zero]
   rcases g.eq_zero_or_pos with rfl | hg
   · simp
-  rw [coeff_C_of_ne_zero hg.ne', zero_add, finsetSum_coeff,
-    sum_eq_single_of_mem g (mem_Icc.2 ⟨hg, le_rfl⟩)]
-  · rw [coeff_C_mul, coeff_dickson_self 1 _ hg.ne', mul_one]
-  · intro i hi hne
-    rw [coeff_C_mul, coeff_eq_zero_of_natDegree_lt ((natDegree_dickson_le 1 _ i).trans_lt
-      (lt_of_le_of_ne (mem_Icc.1 hi).2 hne)), mul_zero]
+  · rw [sum_eq_single_of_mem g (mem_Icc.2 ⟨hg, le_rfl⟩) hlow, coeff_C_of_ne_zero hg.ne']
+    simp [coeff_dickson_self 1 _ hg.ne']
 
 /-- The real Weil polynomial of `X ^ (2 g)` at `q = 0` is `X ^ g`. -/
 @[simp]

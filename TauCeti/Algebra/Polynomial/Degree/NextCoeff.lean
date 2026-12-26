@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Polynomial.EraseLead
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Algebra.Polynomial.Monic
+import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Polynomial.Coeff.Basic
 
 /-!
 # The subleading coefficient of products, powers and composites
@@ -30,6 +32,8 @@ while the formula below gives `2`. The formula is the computation behind centred
 * `Polynomial.nextCoeff_mul`: `nextCoeff (p * q) = lc p · nextCoeff q + nextCoeff p · lc q`.
 * `Polynomial.nextCoeff_pow`: `nextCoeff (p ^ n) = n · lc p ^ (n - 1) · nextCoeff p`.
 * `Polynomial.nextCoeff_X_sub_C_pow`: `nextCoeff ((X - C a) ^ n) = -(n * a)`, over any ring.
+* `Polynomial.nextCoeff_X_sq_sub_C_mul_X_add_C_pow`:
+  `nextCoeff ((X ^ 2 - C b * X + C c) ^ n) = -(n * b)`, over any ring.
 * `Polynomial.nextCoeff_comp`: for `2 ≤ natDegree B`,
   `nextCoeff (A.comp B) = lc A · deg A · lc B ^ (deg A - 1) · nextCoeff B`.
 
@@ -113,5 +117,14 @@ end CommSemiring
 theorem nextCoeff_X_sub_C_pow [CommRing R] (a : R) (n : ℕ) :
     ((X - C a) ^ n).nextCoeff = -(n * a) := by
   rw [(monic_X_sub_C a).nextCoeff_pow, nextCoeff_X_sub_C, nsmul_eq_mul, mul_neg]
+
+/-- The subleading coefficient of `(X ^ 2 - b X + c) ^ n` is `-(n * b)`. -/
+theorem nextCoeff_X_sq_sub_C_mul_X_add_C_pow [CommRing R] (b c : R) (n : ℕ) :
+    ((X ^ 2 - C b * X + C c) ^ n).nextCoeff = -(n * b) := by
+  nontriviality R
+  have hdeg : (X ^ 2 - C b * X + C c).natDegree = 2 := by compute_degree!
+  have h : (X ^ 2 - C b * X + C c).nextCoeff = -b := by
+    simp [nextCoeff_of_natDegree_pos, hdeg]
+  rw [(monic_X_sq_sub_C_mul_X_add_C b c).nextCoeff_pow, h, nsmul_eq_mul, mul_neg]
 
 end Polynomial

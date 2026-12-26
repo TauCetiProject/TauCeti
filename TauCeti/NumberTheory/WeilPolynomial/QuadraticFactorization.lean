@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Polynomial.Coeff.Basic
 public import TauCeti.NumberTheory.WeilPolynomial.Power
 public import Mathlib.Basic.Real.Basic
+import TauCeti.Algebra.Polynomial.Degree.NextCoeff
 import TauCeti.NumberTheory.WeilPolynomial.RealWeil
 
 /-!
@@ -46,10 +48,6 @@ section Quadratic
 
 variable {R : Type*} [CommRing R]
 
-/-- The polynomial `X ^ 2 - x X + q` is monic. -/
-theorem monic_X_sq_sub_C_mul_X_add_C (x q : R) : (X ^ 2 - C x * X + C q : R[X]).Monic := by
-  monicity!
-
 /-- **The power sums of a quadratic polynomial are Dickson values**: the `r`-th power sum of the
 roots of `X ^ 2 - x X + q` is `(dickson 1 q r).eval x`. -/
 @[simp]
@@ -60,8 +58,9 @@ theorem weilPowerSum_X_sq_sub_C_mul_X_add_C (x q : R) (r : ℕ) :
   induction r using Nat.twoStepInduction with
   | zero => rw [weilPowerSum_zero, hdeg]; norm_num
   | one =>
-    rw [weilPowerSum_one, nextCoeff_of_natDegree_pos (by omega), hdeg]
-    simp [coeff_C]
+    have h := nextCoeff_X_sq_sub_C_mul_X_add_C_pow x q 1
+    rw [pow_one, Nat.cast_one, one_mul] at h
+    rw [weilPowerSum_one, h, neg_neg, dickson_one, eval_X]
   | more r ih₀ ih₁ =>
     have hrec : AdjoinRoot.root (X ^ 2 - C x * X + C q) ^ (r + 2) =
         x • AdjoinRoot.root (X ^ 2 - C x * X + C q) ^ (r + 1) -
@@ -72,14 +71,6 @@ theorem weilPowerSum_X_sq_sub_C_mul_X_add_C (x q : R) (r : ℕ) :
       linear_combination AdjoinRoot.root (X ^ 2 - C x * X + C q) ^ r * h
     rw [weilPowerSum_eq_trace] at ih₀ ih₁ ⊢
     simp [hrec, ih₀, ih₁]
-
-/-- The next-to-leading coefficient of `(X ^ 2 - x X + q) ^ n` is `-(n * x)`. -/
-theorem nextCoeff_X_sq_sub_C_mul_X_add_C_pow (x q : R) (n : ℕ) :
-    ((X ^ 2 - C x * X + C q) ^ n).nextCoeff = -(n * x) := by
-  have h := weilPowerSum_X_sq_sub_C_mul_X_add_C x q 1
-  rw [weilPowerSum_one, dickson_one, eval_X] at h
-  rw [(monic_X_sq_sub_C_mul_X_add_C x q).nextCoeff_pow, neg_eq_iff_eq_neg.1 h, nsmul_eq_mul,
-    mul_neg]
 
 end Quadratic
 
