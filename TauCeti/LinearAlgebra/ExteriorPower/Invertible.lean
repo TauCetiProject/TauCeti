@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.RingTheory.PicardGroup.RankOne
+import TauCeti.RingTheory.LocalProperties.Fiber
 
 /-!
 # The top exterior power of a finite projective module is invertible
@@ -32,11 +33,17 @@ of invertible modules along finite projective algebras.
 * `exteriorPower.subsingleton_of_rankAtStalk_lt`: the exterior powers of a finite projective
   module above its rank at every prime vanish; `exteriorPower.subsingleton_of_finrank_lt` is the
   case of a domain.
+* `exteriorPower.subsingleton_of_invertible_of_one_lt`: the exterior powers above the first of an
+  invertible module vanish. For the exterior square this is an instance,
+  `exteriorPower.subsingleton_two_of_invertible`.
 * `exteriorPower.invertible_of_rankAtStalk_eq`: the top exterior power of a finite projective
   module of constant rank is invertible; `exteriorPower.invertible_of_finrank_eq` is the case of a
   domain.
 * `exteriorPower.invertible_of_invertible_of_rankAtStalk_eq`: the same holds for an invertible
   module over a finite projective algebra of constant rank.
+* `exteriorPower.span_image_ιMulti_eq_top_iff_of_rankAtStalk_eq`: the wedges of `d` vectors from a
+  set span the top exterior power of a finite projective module of constant rank `d` exactly when
+  the set spans the module.
 
 ## References
 
@@ -92,6 +99,15 @@ theorem subsingleton_of_finrank_lt [IsDomain R] [Module.Finite R M] [Module.Proj
   subsingleton_of_rankAtStalk_lt fun p ↦ by
     rwa [rankAtStalk_eq, p.asIdeal.finrank_fiber_eq_finrank]
 
+/-- The exterior powers of an invertible module vanish in degrees above one. -/
+theorem subsingleton_of_invertible_of_one_lt [Module.Invertible R M] {n : ℕ} (hn : 1 < n) :
+    Subsingleton (⋀[R]^n M) :=
+  subsingleton_of_rankAtStalk_lt fun p ↦ by simpa [Module.Invertible.rankAtStalk_eq_one] using hn
+
+/-- The exterior square of an invertible module vanishes. -/
+instance subsingleton_two_of_invertible [Module.Invertible R M] : Subsingleton (⋀[R]^2 M) :=
+  subsingleton_of_invertible_of_one_lt one_lt_two
+
 /-- The top exterior power `⋀[R]^d M` of a finite projective module `M` of constant rank `d` is an
 invertible module. -/
 theorem invertible_of_rankAtStalk_eq [Module.Finite R M] [Module.Projective R M] {d : ℕ}
@@ -104,6 +120,39 @@ theorem invertible_of_finrank_eq [IsDomain R] [Module.Finite R M] [Module.Projec
     (hd : finrank R M = d) : Module.Invertible R (⋀[R]^d M) :=
   invertible_of_rankAtStalk_eq fun p ↦ by
     rw [rankAtStalk_eq, p.asIdeal.finrank_fiber_eq_finrank, hd]
+
+/-- **Wedges that generate the top exterior power.** Let `M` be a finite projective module of
+constant rank `d`. The wedges `v₁ ∧ ⋯ ∧ v_d` of vectors from a set `s` span `⋀ᵈ M` exactly when `s`
+spans `M`. -/
+theorem span_image_ιMulti_eq_top_iff_of_rankAtStalk_eq [Module.Finite R M]
+    [Module.Projective R M] {d : ℕ} (hd : ∀ p, rankAtStalk (R := R) M p = d) {s : Set M} :
+    Submodule.span R (ιMulti R d '' {v | Set.range v ⊆ s}) = ⊤ ↔ Submodule.span R s = ⊤ := by
+  refine ⟨fun h ↦ ?_, ιMulti_span_of_span R d M⟩
+  rw [← (Submodule.span R s).range_subtype, LinearMap.range_eq_top,
+    LinearMap.surjective_iff_forall_surjective_lTensor_residueField]
+  intro p
+  let K := p.asIdeal.ResidueField
+  have hK : finrank K (K ⊗[R] M) = d := by rw [← hd p, rankAtStalk_eq]
+  rw [← LinearMap.baseChange_eq_lTensor, ← LinearMap.range_eq_top,
+    LinearMap.range_baseChange, Submodule.range_subtype, Submodule.baseChange_span]
+  by_contra hW
+  -- Otherwise the wedges of vectors from `s` vanish in `⋀ᵈ (K ⊗ M)`, a line spanned by them.
+  have hwedge (v : Fin d → M) (hv : Set.range v ⊆ s) : (1 : K) ⊗ₜ[R] ιMulti R d v = 0 := by
+    rw [← baseChangeEquiv_symm_ιMulti_one_tmul, LinearEquiv.map_eq_zero_iff]
+    by_contra hne
+    refine hW (top_le_iff.1 ?_)
+    rw [← ((ιMulti_ne_zero_iff _).1 hne).span_eq_top_of_card_eq_finrank' (by simp [hK])]
+    refine Submodule.span_mono ?_
+    rintro _ ⟨k, rfl⟩
+    exact ⟨v k, hv ⟨k, rfl⟩, rfl⟩
+  have h0 : (⊤ : Submodule K (K ⊗[R] ⋀[R]^d M)) = ⊥ := by
+    rw [← Submodule.baseChange_top, ← h, Submodule.baseChange_span, Submodule.span_eq_bot]
+    rintro _ ⟨_, ⟨v, hv, rfl⟩, rfl⟩
+    exact hwedge v hv
+  have h1 : finrank K (K ⊗[R] ⋀[R]^d M) = 1 := by
+    rw [← rankAtStalk_eq, rankAtStalk_eq_choose, hd, Nat.choose_self]
+  rw [← finrank_top, h0, finrank_bot] at h1
+  exact zero_ne_one h1
 
 /-- Let `S` be a finite projective `R`-algebra of constant rank `d`. The top exterior power
 `⋀[R]^d M` of an invertible `S`-module `M`, viewed as an `R`-module, is an invertible `R`-module. -/

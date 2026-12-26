@@ -29,6 +29,9 @@ integral over `G(s′)` for the pair `(S, T)` with characters `(γ, α)` and the
   the characters `a`, `b μ` is `μ(det g)⁻¹` times the one for `a`, `b`.
 * `TauCeti.WeilData.thetaIntegral_swap_pairThetaKernel_twist_left`: the theta integral over `G(s)`
   for the characters `a μ`, `b` is `μ(det h)` times the one for `a`, `b`.
+* `TauCeti.WeilData.mul_thetaIntegral_pairThetaKernel_eq_mul_iff_of_mul_eq`: an identity
+  `c I(g) = c′ I′(g)` between theta integrals over two spaces, at one point `g`, is the same for
+  all characters with the same product.
 * `TauCeti.WeilData.thetaIntegral_pairThetaKernel_eq_smul_iff_of_mul_eq`: an identity between
   theta integrals over two spaces is the same for all characters with the same product.
 
@@ -87,12 +90,36 @@ variable {m : Type*} [Fintype m] [DecidableEq m] {t : m → ℤˣ} {V : FramedHe
   {θ' : W.spaceOfData (pairSigns s t) →L[ℂ] ℂ}
   (hθ' : IsLatticeInvariant (V.hom S).rationalVectors θ')
 
+/-- **An identity of theta integrals at a point depends only on the product of the characters.**
+Let `T` and `V` be hermitian spaces that both form a pair with `S`, and let `α α′ = β β′`. At a
+point `g` of the group of `S`, `c` times the theta integral over `T` for the pair `(S, T)` with
+characters `γ`, `α` equals `c′` times the theta integral over `V` for the pair `(V, S)` with
+characters `α′`, `γ′` exactly when the same holds with `β`, `β′` in place of `α`, `α′`: both sides
+change by the same factor `(α β⁻¹)(det g)⁻¹`. -/
+theorem mul_thetaIntegral_pairThetaKernel_eq_mul_iff_of_mul_eq
+    [MeasurableSpace (adelicUnitaryGroup E s')] (ν : Measure (adelicUnitaryGroup E s'))
+    [MeasurableSpace (adelicUnitaryGroup E t)] (ν' : Measure (adelicUnitaryGroup E t))
+    {γ γ' α α' β β' : normOneAutomorphicCharacters E} (hαβ : α * α' = β * β')
+    (f : W.spaceOfData (pairSigns s' s)) (f' : W.spaceOfData (pairSigns s t)) (c c' : ℂ)
+    (g : adelicUnitaryGroup E s) :
+    c * (W.pairThetaKernel γ α h₄ h₇ hθ).thetaIntegral ν f g =
+        c' * (W.pairThetaKernel α' γ' h₄ h₇ hθ').swap.thetaIntegral ν' f' g ↔
+      c * (W.pairThetaKernel γ β h₄ h₇ hθ).thetaIntegral ν f g =
+        c' * (W.pairThetaKernel β' γ' h₄ h₇ hθ').swap.thetaIntegral ν' f' g := by
+  obtain ⟨δ, rfl⟩ : ∃ δ, α = β * δ := ⟨β⁻¹ * α, (mul_inv_cancel_left β α).symm⟩
+  obtain rfl : α' = β' * δ⁻¹ := by
+    rw [mul_assoc, mul_right_inj] at hαβ
+    rw [← hαβ, mul_inv_cancel_comm]
+  rw [thetaIntegral_pairThetaKernel_twist_right, thetaIntegral_swap_pairThetaKernel_twist_left]
+  -- both sides have the factor `δ(det g)⁻¹`
+  rw [Subgroup.coe_inv, inv_apply, mul_left_comm c, mul_left_comm c',
+    mul_right_inj' (Units.ne_zero _)]
+
 /-- **An identity of theta integrals depends only on the product of the characters.** Let `T` and
 `V` be hermitian spaces that both form a pair with `S`, and let `α α′ = β β′`. The theta integral
 over `T` for the pair `(S, T)` with characters `γ`, `α` is `c` times the theta integral over `V`
 for the pair `(V, S)` with characters `α′`, `γ′`, as functions on the group of `S`, exactly when
-the same holds with `β`, `β′` in place of `α`, `α′`: both sides change by the same factor
-`(α β⁻¹)(det g)⁻¹`. -/
+the same holds with `β`, `β′` in place of `α`, `α′`. -/
 theorem thetaIntegral_pairThetaKernel_eq_smul_iff_of_mul_eq
     [MeasurableSpace (adelicUnitaryGroup E s')] (ν : Measure (adelicUnitaryGroup E s'))
     [MeasurableSpace (adelicUnitaryGroup E t)] (ν' : Measure (adelicUnitaryGroup E t))
@@ -102,14 +129,9 @@ theorem thetaIntegral_pairThetaKernel_eq_smul_iff_of_mul_eq
         c • (W.pairThetaKernel α' γ' h₄ h₇ hθ').swap.thetaIntegral ν' f' ↔
       (W.pairThetaKernel γ β h₄ h₇ hθ).thetaIntegral ν f =
         c • (W.pairThetaKernel β' γ' h₄ h₇ hθ').swap.thetaIntegral ν' f' := by
-  obtain ⟨δ, rfl⟩ : ∃ δ, α = β * δ := ⟨β⁻¹ * α, (mul_inv_cancel_left β α).symm⟩
-  obtain rfl : α' = β' * δ⁻¹ := by
-    rw [mul_assoc, mul_right_inj] at hαβ
-    rw [← hαβ, mul_inv_cancel_comm]
-  simp only [funext_iff, Pi.smul_apply, smul_eq_mul, thetaIntegral_pairThetaKernel_twist_right,
-    thetaIntegral_swap_pairThetaKernel_twist_left]
-  refine forall_congr' fun g ↦ ?_
-  -- both sides have the factor `δ(det g)⁻¹`
-  rw [Subgroup.coe_inv, inv_apply, mul_left_comm c, mul_right_inj' (Units.ne_zero _)]
+  simp only [funext_iff, Pi.smul_apply, smul_eq_mul]
+  exact forall_congr' fun g ↦ by
+    simpa only [one_mul] using
+      W.mul_thetaIntegral_pairThetaKernel_eq_mul_iff_of_mul_eq h₄ h₇ hθ hθ' ν ν' hαβ f f' 1 c g
 
 end TauCeti.WeilData

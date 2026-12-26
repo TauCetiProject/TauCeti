@@ -74,7 +74,7 @@ private def field (a : E) (p : sphere (0 : E) 1) : TangentSpace (𝓡 n) p :=
 private theorem contMDiff_field (a : E) :
     ContMDiff (𝓡 n) (𝓡 n).tangent ∞
       (fun p ↦ (⟨p, field n a p⟩ : TangentBundle (𝓡 n) (sphere (0 : E) 1))) :=
-  Manifold.contMDiff_mgradient ((contMDiff_inner_coe_sphere (n := n) a).of_le le_top)
+  (contMDiff_mgradient_inner_coe_sphere a).of_le le_top
 
 private theorem mdifferentiableAt_field (a : E) (p : sphere (0 : E) 1) :
     MDifferentiableAt (𝓡 n) (𝓡 n).tangent

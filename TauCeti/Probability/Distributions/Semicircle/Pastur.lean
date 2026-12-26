@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Semicircle.ResolventTransform
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.IterateContraction
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Ward
+import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
 
 /-!
 # The Pastur equation
@@ -60,6 +61,9 @@ arguments follow those for Silverstein's equation of sample covariance matrices 
   exactly one solution.
 * `TauCeti.Probability.IsPasturSolution.tendsto_iterate`: the iterates of `m ↦ m_ν(z + t m)`
   converge to the solution from any point of the closed upper half-plane.
+* `TauCeti.Probability.IsPasturSolution.tendsto_of_tendsto_sub`: points of the closed upper
+  half-plane that solve the equations of weakly convergent probability measures up to a vanishing
+  error converge to the solution of the limiting equation.
 * `TauCeti.Probability.isPasturSolution_zero_variance_iff`: for `t = 0` the solution is `m_ν(z)`.
 * `TauCeti.Probability.isPasturSolution_dirac_iff`: for `ν = δ_a` the equation is
   `t m² + (z - a) m + 1 = 0`.
@@ -105,7 +109,18 @@ private lemma im_add_mul_pos (hz : 0 < z.im) (hm : 0 ≤ m.im) : 0 < (z + t * m)
   rw [im_add_mul]
   positivity
 
+/-- For `Im m ≥ 0`, the point `z + t m` lies at least as high as `z`. In the Pastur equation this
+bounds the point at which `m_ν` is evaluated away from the real axis. -/
+theorem im_le_im_add_mul_of_nonneg (hm : 0 ≤ m.im) : z.im ≤ (z + t * m).im := by
+  rw [im_add_mul]
+  exact le_add_of_nonneg_right (mul_nonneg t.coe_nonneg hm)
+
 namespace IsPasturSolution
+
+/-- At a solution `m` of the Pastur equation, the point `z + t m` at which `m_ν` is evaluated lies
+at least as high as `z`. -/
+theorem im_le_im_add_mul (h : IsPasturSolution ν t z m) : z.im ≤ (z + t * m).im :=
+  im_le_im_add_mul_of_nonneg h.im_pos.le
 
 /-- The Pastur equation in integral form: `m = ∫ (x - z - t m)⁻¹ dν(x)`. -/
 theorem eq_integral_inv_sub (h : IsPasturSolution ν t z m) :
@@ -140,10 +155,7 @@ theorem norm_le (h : IsPasturSolution ν t z m) (hz : 0 < z.im) :
   have hw := im_add_mul_pos (t := t) hz h.im_pos.le
   have hle := norm_resolventTransform_le (μ := ν) hw.ne'
   rw [← h.eq_resolventTransform, abs_of_pos hw, inv_mul_eq_div] at hle
-  refine hle.trans (div_le_div_of_nonneg_left measureReal_nonneg hz ?_)
-  rw [im_add_mul]
-  have := h.im_pos
-  nlinarith [t.coe_nonneg]
+  exact hle.trans (div_le_div_of_nonneg_left measureReal_nonneg hz h.im_le_im_add_mul)
 
 /-- *Uniqueness of the solution of the Pastur equation*: for a finite measure `ν`, `t ≥ 0` and `z`
 in the upper half-plane, the equation `m = ∫ (x - z - t m)⁻¹ dν(x)` has at most one solution `m`
@@ -311,6 +323,55 @@ theorem IsPasturSolution.tendsto_iterate (h : IsPasturSolution ν t z m) (hz : 0
   rwa [hm'.unique h hz] at hlim
 
 end Existence
+
+/-! ### Stability -/
+
+/-- *Stability of the Pastur equation*: let the probability measures `νs i` tend weakly to `ν`, and
+let `w i` be points of the closed upper half-plane that solve the Pastur equation of `νs i` up to
+an error tending to `0`. Then `w i` tends to the solution of the Pastur equation of `ν`. -/
+theorem IsPasturSolution.tendsto_of_tendsto_sub {ι : Type*} {l : Filter ι}
+    {νs : ι → ProbabilityMeasure ℝ} {ν : ProbabilityMeasure ℝ}
+    (h : IsPasturSolution (ν : Measure ℝ) t z m) (hz : 0 < z.im) (hν : Tendsto νs l (𝓝 ν))
+    {w : ι → ℂ} (hw : ∀ᶠ i in l, 0 ≤ (w i).im)
+    (hsub : Tendsto (fun i ↦ w i - resolventTransform (νs i : Measure ℝ) (z + t * w i)) l (𝓝 0)) :
+    Tendsto w l (𝓝 m) := by
+  -- The points `w i` eventually stay in a compact part of the closed upper half-plane.
+  have hK : IsCompact (Metric.closedBall (0 : ℂ) (1 + z.im⁻¹) ∩ {w | 0 ≤ w.im}) :=
+    (isCompact_closedBall _ _).inter_right (isClosed_le continuous_const continuous_im)
+  refine hK.tendsto_nhds_of_unique_mapClusterPt ?_ fun c hc hcl ↦ ?_
+  · filter_upwards [hw, hsub.eventually (Metric.closedBall_mem_nhds 0 one_pos)] with i hi hsi
+    refine ⟨mem_closedBall_zero_iff.2 ?_, hi⟩
+    have him := im_add_mul_pos (t := t) hz hi
+    have hb := norm_resolventTransform_le (μ := (νs i : Measure ℝ)) him.ne'
+    rw [probReal_univ, mul_one, abs_of_pos him] at hb
+    calc ‖w i‖ = ‖(w i - resolventTransform (νs i : Measure ℝ) (z + t * w i)) +
+          resolventTransform (νs i : Measure ℝ) (z + t * w i)‖ := by rw [sub_add_cancel]
+      _ ≤ 1 + z.im⁻¹ := norm_add_le_of_le (mem_closedBall_zero_iff.1 hsi)
+          (hb.trans (inv_anti₀ hz (im_le_im_add_mul_of_nonneg hi)))
+  -- A cluster point `c` solves the limiting equation, by continuity along an ultrafilter.
+  obtain ⟨U, hU, hUc⟩ := mapClusterPt_iff_ultrafilter.1 hcl
+  have hc₀ := im_add_mul_pos (t := t) hz hc.2
+  have h₁ : Tendsto (fun i ↦ resolventTransform (νs i : Measure ℝ) (z + t * w i) -
+      resolventTransform (νs i : Measure ℝ) (z + t * c)) U (𝓝 0) := by
+    have hbound : Tendsto (fun i ↦ ‖(z + t * w i) - (z + t * c)‖ / (z.im * (z + t * c).im)) U
+        (𝓝 0) := by
+      have : Tendsto (fun i ↦ (z + t * w i) - (z + t * c)) U (𝓝 0) := by
+        simpa using ((hUc.const_mul (t : ℂ)).const_add z).sub_const (z + t * c)
+      simpa using this.norm.div_const (z.im * (z + t * c).im)
+    refine squeeze_zero_norm' ?_ hbound
+    filter_upwards [hU hw] with i hi
+    have him := im_add_mul_pos (t := t) hz hi
+    refine (norm_resolventTransform_sub_le him.ne' hc₀.ne').trans ?_
+    rw [probReal_univ, mul_one, abs_of_pos him, abs_of_pos hc₀]
+    gcongr
+    exact im_le_im_add_mul_of_nonneg hi
+  have h₂ := ProbabilityMeasure.tendsto_resolventTransform_of_tendsto (hν.mono_left hU) hc₀.ne'
+  have hlim : Tendsto w U (𝓝 (resolventTransform (ν : Measure ℝ) (z + t * c))) := by
+    simpa using ((hsub.mono_left hU).add h₁).add h₂
+  have hceq := tendsto_nhds_unique hUc hlim
+  refine IsPasturSolution.unique ⟨?_, hceq⟩ h hz
+  rw [hceq]
+  exact im_resolventTransform_pos (IsProbabilityMeasure.ne_zero _) hc₀
 
 /-! ### Special cases -/
 

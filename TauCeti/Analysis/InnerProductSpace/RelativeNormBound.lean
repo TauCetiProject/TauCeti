@@ -6,14 +6,32 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import TauCeti.Analysis.Normed.Group.RelativeApproximation
 
 /-!
 # Cauchy–Schwarz with a relative norm bound
 
 A linear bound on the norm of a residual gives a quadratic bound on its pairing with the step.
+
+In particular, if `y` is within `δ ‖s‖` of `s`, then `⟪y, s⟫ ≥ (1 - δ) ‖s‖²` and
+`‖y‖ ≤ (1 + δ) ‖s‖`. If moreover `s ≠ 0` and `δ < 1`, then `⟪y, s⟫ > 0`, the ratios
+`m = ⟪y, s⟫ / ‖s‖²` and `M = ‖y‖² / ⟪y, s⟫` are close to `1` when `δ` is small, and
+`M - log m - 1 ≤ δ (4 + δ) / (1 - δ)`
+(`TauCeti.norm_sq_div_inner_sub_log_sub_one_le`). For a quasi-Newton step `s` with gradient change
+`y`, `M - log m - 1` is the term by which the BFGS update can increase `trace B - log (det B)`
+(Nocedal–Wright, (6.50)), and this bound is the estimate (6.56)–(6.58) in their proof that BFGS
+converges superlinearly.
+
+## References
+
+* J. Nocedal and S. J. Wright, *Numerical Optimization*, 2nd ed., Springer, 2006, proof of
+  Theorem 6.6, pp. 158–160.
 -/
 
 public section
+
+open scoped RealInnerProductSpace
 
 namespace TauCeti
 
@@ -23,5 +41,48 @@ theorem norm_inner_le_mul_norm_sq_of_norm_le {𝕜 E : Type*} [RCLike 𝕜]
     (h : ‖a‖ ≤ c * ‖q‖) : ‖inner 𝕜 a q‖ ≤ c * ‖q‖ ^ 2 := by
   rw [sq, ← mul_assoc]
   exact (norm_inner_le_norm a q).trans (mul_le_mul_of_nonneg_right h (norm_nonneg q))
+
+section Real
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {s y : E} {δ : ℝ}
+
+/-- If `‖y - s‖ ≤ δ * ‖s‖`, then `⟪y, s⟫ ≥ (1 - δ) * ‖s‖²`. -/
+theorem mul_norm_sq_le_inner_of_norm_sub_le (h : ‖y - s‖ ≤ δ * ‖s‖) :
+    (1 - δ) * ‖s‖ ^ 2 ≤ ⟪y, s⟫ := by
+  have h1 := neg_le_of_abs_le (norm_inner_le_mul_norm_sq_of_norm_le (𝕜 := ℝ) h)
+  have h2 : ⟪y, s⟫ = ‖s‖ ^ 2 + ⟪y - s, s⟫ := by
+    rw [inner_sub_left, real_inner_self_eq_norm_sq]
+    ring
+  rw [h2]
+  linarith
+
+/-- **The curvature term of a nearly secant pair.** If `y` is within `δ ‖s‖` of `s ≠ 0`, with
+`δ < 1`, then the ratios `M = ‖y‖² / ⟪y, s⟫` and `m = ⟪y, s⟫ / ‖s‖²` satisfy
+`M - log m - 1 ≤ δ (4 + δ) / (1 - δ)`: indeed `m ≥ 1 - δ` and `M ≤ (1 + δ)² / (1 - δ)`. -/
+theorem norm_sq_div_inner_sub_log_sub_one_le (hs : s ≠ 0) (hδ : δ < 1)
+    (h : ‖y - s‖ ≤ δ * ‖s‖) :
+    ‖y‖ ^ 2 / ⟪y, s⟫ - Real.log (⟪y, s⟫ / ‖s‖ ^ 2) - 1 ≤ δ * (4 + δ) / (1 - δ) := by
+  have h1δ : 0 < 1 - δ := by linarith
+  have hinner := mul_norm_sq_le_inner_of_norm_sub_le h
+  have hpos : 0 < ⟪y, s⟫ := lt_of_lt_of_le (by positivity) hinner
+  -- `M ≤ (1 + δ)² / (1 - δ)`, from `‖y‖ ≤ (1 + δ) ‖s‖`.
+  have hy := (one_sub_mul_norm_le_and_norm_le_one_add_mul_norm h).2
+  have hM : ‖y‖ ^ 2 / ⟪y, s⟫ ≤ (1 + δ) ^ 2 / (1 - δ) := by
+    rw [div_le_div_iff₀ hpos h1δ]
+    have hy2 : ‖y‖ ^ 2 ≤ (1 + δ) ^ 2 * ‖s‖ ^ 2 := by
+      rw [← mul_pow]
+      exact pow_le_pow_left₀ (norm_nonneg _) hy 2
+    nlinarith [mul_le_mul_of_nonneg_left hinner (sq_nonneg (1 + δ))]
+  -- `log m ≥ log (1 - δ) ≥ 1 - (1 - δ)⁻¹`.
+  have hm : 1 - δ ≤ ⟪y, s⟫ / ‖s‖ ^ 2 := by
+    rw [le_div_iff₀ (by positivity)]
+    exact hinner
+  have hlog := (Real.one_sub_inv_le_log_of_pos h1δ).trans (Real.log_le_log h1δ hm)
+  have hid : (1 + δ) ^ 2 / (1 - δ) - (1 - (1 - δ)⁻¹) - 1 = δ * (4 + δ) / (1 - δ) := by
+    field_simp
+    ring
+  linarith
+
+end Real
 
 end TauCeti

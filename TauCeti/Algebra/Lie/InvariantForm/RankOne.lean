@@ -186,7 +186,7 @@ theorem exists_lie_eq_smul_of_not_isLieAbelian [FiniteDimensional ℝ L]
       (fun H v w ↦ by rw [← he, ← he, hρ, hρ]; exact hB _ _ _)
       (fun H H' ↦ (commute_iff_eq _ _).mpr <| LinearMap.ext fun v ↦ e.injective <| by
         simp only [Module.End.mul_eq_comp, LinearMap.comp_apply, hρ]
-        rw [leibniz_lie (H : L), htc _ H.property _ H'.property, zero_lie, zero_add])
+        exact lie_lie_comm_of_lie_eq_zero (htc _ H.property _ H'.property) _)
   -- Some plane occurs: otherwise every `ad H` vanishes, so `L = t` is abelian.
   obtain ⟨k⟩ : Nonempty (Fin r) := by
     by_contra hr

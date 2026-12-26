@@ -6,10 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Filtration.Basic
-public import TauCeti.NumberTheory.WeilNumber.Pure
+public import TauCeti.NumberTheory.WeilNumber.Mixed
+public import TauCeti.LinearAlgebra.Eigenspace.Weight.Filtration
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Grading
+import TauCeti.Algebra.Module.Filtration.Bilinear
+import TauCeti.LinearAlgebra.Charpoly.Dual
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
+import TauCeti.LinearAlgebra.End.Invariant
+import TauCeti.LinearAlgebra.End.MonodromyFiltration.Primitive
 import TauCeti.LinearAlgebra.Prod
-import TauCeti.NumberTheory.WeilNumber.WeightDecomposition
 
 /-!
 # Endomorphisms pure on the graded pieces of a filtration
@@ -31,10 +36,13 @@ at the step `0`, and purity on the graded pieces is ordinary purity of weight `w
 Purity on the graded pieces is usually checked through a grading by weights. If `φ` preserves the
 pieces `Vₖ` of a decomposition `V = ⨁ₖ Vₖ` and is pure of weight `k` on `Vₖ`, then `φ` is pure of
 weight `w` on the filtration `a ↦ ⨆_{k ≤ w + a} Vₖ`. When moreover the `Vₖ` span `V`, `N` lowers
-the grading by two
-and `N ^ j` maps `V_{w + j}` isomorphically onto `V_{w - j}`, this filtration is the monodromy
-filtration of `N` (`Module.End.monodromyFiltration_eq_biSup_le`), so `φ` is pure of weight `w` on
-the graded pieces of the monodromy filtration.
+the grading by two and `N ^ j` maps `V_{w + j}` isomorphically onto `V_{w - j}`, this filtration is
+the monodromy filtration of `N`
+(`Module.End.IsMonodromyGrading.monodromyFiltration_eq_biSup_le`), so `φ` is pure of weight `w` on
+the graded pieces of the monodromy filtration. Conversely, an increasing filtration running from `0`
+to `V` on which `φ` is graded-pure is the filtration by the weights of `φ`, and if `N` is nilpotent
+and lowers the weights of `φ` by two, purity on the graded pieces of its monodromy filtration forces
+the weight parts of `φ` to be such a grading.
 
 ## Main definitions
 
@@ -46,18 +54,40 @@ the graded pieces of the monodromy filtration.
 * `TauCeti.isGradedPure_of_subsingleton`: every endomorphism of the zero space is pure of every
   weight on the graded pieces of every filtration.
 * `TauCeti.isGradedPure_iff_isPure_of_eq_bot_of_eq_top`: for a filtration concentrated in
-  degree `0`, purity on the graded pieces is purity.
+  degree `c`, purity of weight `w` on the graded pieces is purity of weight `w + c`.
 * `TauCeti.IsGradedPure.unique`: on a nonzero space, for a filtration running from `0` to
   everything, the weight is unique.
+* `TauCeti.IsGradedPure.isMixed`: for such a filtration, an endomorphism that is pure on the graded
+  pieces is mixed.
+* `TauCeti.IsGradedPure.count_weightMultiset_add`: for an increasing filtration running from `0` to
+  everything, the multiplicity of the weight `w + p` is the dimension of the graded piece of
+  degree `p`.
+* `TauCeti.IsGradedPure.count_weightMultiset_add_eq_sub`: for a monodromy filtration centred at `c`,
+  the weights `w + c + j` and `w + c - j` have the same multiplicity.
+* `TauCeti.IsGradedPure.isPure_iff_eq_zero`: an endomorphism pure of weight `w` on the graded pieces
+  of a monodromy filtration of `N` centred at `c` is pure of weight `w + c` exactly when `N = 0`.
+* `TauCeti.IsGradedPure.eq_biSup_weightPart`: an increasing filtration running from `0` to
+  everything on whose graded pieces `φ` is pure of weight `w` is
+  `a ↦ ⨆_{k ≤ w + a} weightPart q k φ`.
+* `TauCeti.IsGradedPure.eq_weightFiltration`: if the generalized eigenspaces span, for instance over
+  an algebraically closed field, then an increasing filtration running from `0` to everything with
+  pure graded pieces is the filtration by the weights of the generalized eigenspaces.
 * `TauCeti.isGradedPure_conj_iff`: purity on the graded pieces is invariant under conjugation by a
   linear equivalence carrying the filtration along.
 * `TauCeti.isGradedPure_prodMap_iff`: a product of endomorphisms is pure on the graded pieces of
   the product filtration exactly when both factors are.
+* `TauCeti.IsGradedPure.tensorProduct`, `TauCeti.IsGradedPure.dualMap`: graded purity of tensor
+  products and of contragredients, for the tensor product and the dual filtrations.
+* `TauCeti.IsGradedPure.of_sum_comp_eq_id`: graded purity of finite direct sums and of direct
+  summands, by filtered maps.
 * `TauCeti.isGradedPure_biSup_le`: an endomorphism pure of weight `k` on each piece `Vₖ` of a
   grading is pure of weight `w` on the graded pieces of `a ↦ ⨆_{k ≤ w + a} Vₖ`.
 * `TauCeti.isGradedPure_monodromyFiltration_of_iSup_eq_top`: purity on the graded pieces of the
   monodromy filtration from a decomposition by weights on which `N ^ j : V_{w + j} → V_{w - j}` is
   an isomorphism.
+* `TauCeti.isGradedPure_monodromyFiltration_iff_isMonodromyGrading`: if `N` is nilpotent and
+  lowers the weights of `φ` by two, purity on the graded pieces of the monodromy filtration of `N`
+  is equivalent to the weight parts of `φ` being a monodromy grading of `N`.
 
 ## References
 
@@ -92,39 +122,32 @@ theorem isGradedPure_of_subsingleton [Subsingleton V] : IsGradedPure q w F φ wh
   le_comap a x _ := by rw [Submodule.mem_comap, Subsingleton.elim x 0, map_zero]; exact zero_mem _
   isPure _ := isPure_of_subsingleton
 
-/-- For a filtration that vanishes in negative degrees and is everything in nonnegative degrees,
-such as the monodromy filtration of `N = 0`, purity of weight `w` on the graded pieces is purity
-of weight `w`: the only nonzero graded piece is `F 0 ⧸ F (-1) ≅ V`. -/
-theorem isGradedPure_iff_isPure_of_eq_bot_of_eq_top (hneg : ∀ a < 0, F a = ⊥)
-    (hnonneg : ∀ a, 0 ≤ a → F a = ⊤) : IsGradedPure q w F φ ↔ IsPure q w φ := by
+/-- For a filtration that jumps from `0` to everything at the step `c`, such as a monodromy
+filtration of `N = 0` centred at `c`, purity of weight `w` on the graded pieces is purity of weight
+`w + c`: the only nonzero graded piece is `F c ⧸ F (c - 1) ≅ V`. -/
+theorem isGradedPure_iff_isPure_of_eq_bot_of_eq_top {c : ℤ} (hbot : ∀ a < c, F a = ⊥)
+    (htop : ∀ a, c ≤ a → F a = ⊤) : IsGradedPure q w F φ ↔ IsPure q (w + c) φ := by
   have hF : ∀ a, F a ≤ (F a).comap φ := fun a x hx ↦ by
-    rcases lt_or_ge a 0 with ha | ha
-    · rw [hneg a ha, Submodule.mem_bot] at hx
-      rw [hneg a ha, Submodule.mem_comap, hx, map_zero, Submodule.mem_bot]
-    · rw [hnonneg a ha, Submodule.comap_top]
+    rcases lt_or_ge a c with ha | ha
+    · rw [hbot a ha, Submodule.mem_bot] at hx
+      rw [hbot a ha, Submodule.mem_comap, hx, map_zero, Submodule.mem_bot]
+    · rw [htop a ha, Submodule.comap_top]
       exact Submodule.mem_top
-  -- The graded piece of degree `0` is identified with `V`, compatibly with `φ`.
-  have hbot : (F (0 - 1)).comap (F 0).subtype = ⊥ := by
-    rw [hneg (0 - 1) (by norm_num), Submodule.comap_bot, Submodule.ker_subtype]
-  let e := (Submodule.quotEquivOfEqBot _ hbot).trans (LinearEquiv.ofTop _ (hnonneg 0 le_rfl))
-  have hconj : e.conj (GradedPiece.map φ hF 0) = φ := by
+  -- The graded piece of degree `c` is identified with `V`, compatibly with `φ`.
+  let e := Submodule.Subquotient.equivOfEqBotOfEqTop (hbot (c - 1) (by omega)) (htop c le_rfl)
+  have hconj : e.conj (GradedPiece.map φ hF c) = φ := by
     ext v
-    obtain ⟨x, rfl⟩ := e.surjective v
     simp [LinearEquiv.conj_apply, e]
   refine ⟨fun h ↦ ?_, fun h ↦ ⟨hF, fun a ↦ ?_⟩⟩
-  · have h0 := h.isPure 0
-    rwa [add_zero, ← isPure_conj_iff e, hconj] at h0
-  · rcases lt_trichotomy a 0 with ha | rfl | ha
-    · -- In negative degrees the graded piece is a quotient of `F a = 0`.
-      have : Subsingleton (F a) := by
-        rw [hneg a ha]
-        infer_instance
-      exact isPure_of_subsingleton
-    · rwa [add_zero, ← isPure_conj_iff e, hconj]
-    · -- In positive degrees `F (a - 1) = F a = V`, so the graded piece is zero.
-      have htop : (F (a - 1)).comap (F a).subtype = ⊤ := by
-        rw [hnonneg (a - 1) (by omega), Submodule.comap_top]
-      have : Subsingleton (GradedPiece F a) := Submodule.Quotient.subsingleton_iff.2 htop
+  · rw [← hconj, isPure_conj_iff]
+    exact h.isPure c
+  · rcases eq_or_ne a c with rfl | ha
+    · rwa [← isPure_conj_iff e, hconj]
+    · -- In the other degrees `F a ≤ F (a - 1)`, so the graded piece is zero.
+      have : Subsingleton (GradedPiece F a) := Submodule.Subquotient.subsingleton_iff.2 <| by
+        rcases lt_or_gt_of_ne ha with ha | ha
+        · exact (hbot a ha).trans_le bot_le
+        · exact le_top.trans_eq (htop _ (by omega)).symm
       exact isPure_of_subsingleton
 
 /-- **The weight of a graded-pure endomorphism is unique** on a nonzero space, for a filtration
@@ -135,12 +158,226 @@ theorem IsGradedPure.unique [Nontrivial V] {w' : ℤ} (h : IsGradedPure q w F φ
     w = w' := by
   obtain ⟨c, hc⟩ : ∃ c, Nontrivial (GradedPiece F c) := by
     by_contra! hsub
-    simp only [Submodule.Quotient.subsingleton_iff, Submodule.comap_subtype_eq_top] at hsub
+    simp only [Submodule.Subquotient.subsingleton_iff] at hsub
     -- Every step is contained in the previous one, so `⊤ = F b ≤ F a = ⊥`.
     have hanti : Antitone F := antitone_of_le_sub_one fun i _ ↦ hsub i
     exact top_ne_bot (eq_bot_iff.2 (hb ▸ ha ▸ hanti hab))
   have := (h.isPure c).unique (h'.isPure c)
   omega
+
+/-! ### The weights of a graded-pure endomorphism -/
+
+section Weights
+
+/-- An endomorphism that is pure on the graded pieces of a filtration running from `0` to everything
+is mixed. -/
+theorem IsGradedPure.isMixed (h : IsGradedPure q w F φ) {a b : ℤ} (hab : a ≤ b) (ha : F a = ⊥)
+    (hb : F b = ⊤) : IsMixed q φ := by
+  have key : IsMixed q (φ.restrict (h.le_comap b)) := by
+    clear hb
+    induction b, hab using Int.leInduction with
+    | base =>
+      have : Subsingleton (F a) := by
+        rw [ha]
+        infer_instance
+      exact isMixed_of_subsingleton
+    | succ b _ ih =>
+      -- `F (b + 1)` is an extension of its graded piece by a subspace of `F b`.
+      let N := (F (b + 1 - 1)).comap (F (b + 1)).subtype
+      have hNb (x : N) : (x : V) ∈ F b := by simpa [N] using x.property
+      have hN : N ≤ N.comap (φ.restrict (h.le_comap (b + 1))) := fun x hx ↦ h.le_comap _ hx
+      let i : N →ₗ[K] F b := LinearMap.codRestrict (F b) ((F (b + 1)).subtype ∘ₗ N.subtype) hNb
+      have hi : Function.Injective i := (LinearMap.injective_codRestrict_iff _).mpr
+        ((F (b + 1)).injective_subtype.comp N.injective_subtype)
+      exact (isMixed_iff_of_exact N.injective_subtype N.mkQ_surjective
+        (LinearMap.exact_subtype_mkQ N) (F₁ := (φ.restrict (h.le_comap (b + 1))).restrict hN)
+        (LinearMap.ext fun _ ↦ rfl)
+        (LinearMap.ext fun x ↦ (GradedPiece.map_mk φ h.le_comap (b + 1) x).symm)).mpr
+        ⟨ih.of_injective hi (LinearMap.ext fun _ ↦ rfl), (h.isPure (b + 1)).isMixed⟩
+  exact key.of_surjective (π := (F b).subtype)
+    (LinearMap.range_eq_top.mp ((F b).range_subtype.trans hb)) (LinearMap.ext fun _ ↦ rfl)
+
+/-- **The weights of a graded-pure endomorphism.** If `φ` is pure of weight `w` on the graded pieces
+of an increasing filtration that runs from `F a = 0` to `F b = V`, the multiplicity of `w + p` among
+the weights of `φ` is the dimension of the graded piece `F p ⧸ F (p - 1)`. -/
+theorem IsGradedPure.count_weightMultiset_add (h : IsGradedPure q w F φ) (hF : Monotone F)
+    {a b : ℤ} (ha : F a = ⊥) (hb : F b = ⊤) (p : ℤ) :
+    (weightMultiset q φ).count (w + p) = finrank K (GradedPiece F p) := by
+  rw [weightMultiset_eq_sum_weightMultiset_gradedPiece_map hF h.le_comap ha hb,
+    Multiset.count_sum', Finset.sum_congr rfl fun r _ ↦ by
+      rw [(h.isPure r).weightMultiset_eq, Multiset.count_replicate]]
+  simp only [add_right_inj, Finset.sum_ite_eq', ite_eq_left_iff]
+  intro hp
+  have := subsingleton_gradedPiece_of_notMem_Ioc hF ha hb hp
+  exact finrank_zero_of_subsingleton.symm
+
+variable {N : End K V} {c : ℤ}
+
+/-- An endomorphism pure on the graded pieces of a monodromy filtration is mixed. -/
+theorem IsGradedPure.isMixed_of_isMonodromyFiltration (h : IsGradedPure q w F φ)
+    (hF : N.IsMonodromyFiltration c F) : IsMixed q φ :=
+  have ⟨a, ha⟩ := hF.exists_eq_bot
+  have ⟨b, hb⟩ := hF.exists_eq_top
+  h.isMixed (le_max_left a b) ha (top_unique (hb ▸ hF.monotone (le_max_right a b)))
+
+/-- If `φ` is pure of weight `w` on the graded pieces `gr_p` of a monodromy filtration, the
+multiplicity of `w + p` among the weights of `φ` is the dimension of `gr_p`. -/
+theorem IsGradedPure.count_weightMultiset_add_of_isMonodromyFiltration (h : IsGradedPure q w F φ)
+    (hF : N.IsMonodromyFiltration c F) (p : ℤ) :
+    (weightMultiset q φ).count (w + p) = finrank K (GradedPiece F p) :=
+  h.count_weightMultiset_add hF.monotone hF.exists_eq_bot.choose_spec
+    hF.exists_eq_top.choose_spec p
+
+/-- **Symmetry of the weights.** If `φ` is pure of weight `w` on the graded pieces of a monodromy
+filtration of `N` centred at `c`, the weights `w + c + j` and `w + c - j` of `φ` have the same
+multiplicity: for `j ≥ 0`, `N ^ j` induces an isomorphism from the graded piece of degree `c + j`
+to that of degree `c - j`. -/
+theorem IsGradedPure.count_weightMultiset_add_eq_sub (h : IsGradedPure q w F φ)
+    (hF : N.IsMonodromyFiltration c F) (j : ℤ) :
+    (weightMultiset q φ).count (w + c + j) = (weightMultiset q φ).count (w + c - j) := by
+  rw [add_assoc, add_sub_assoc, h.count_weightMultiset_add_of_isMonodromyFiltration hF,
+    h.count_weightMultiset_add_of_isMonodromyFiltration hF,
+    hF.finrank_gradedPiece_eq_of_add_eq (b := c - j) (by ring)]
+
+/-- **Purity detects vanishing monodromy.** If `φ` is pure of weight `w` on the graded pieces of a
+monodromy filtration of `N` centred at `c`, then `φ` itself is pure of weight `w + c` exactly when
+`N = 0`. -/
+theorem IsGradedPure.isPure_iff_eq_zero (h : IsGradedPure q w F φ)
+    (hF : N.IsMonodromyFiltration c F) : IsPure q (w + c) φ ↔ N = 0 := by
+  have hgr (p : ℤ) := h.count_weightMultiset_add_of_isMonodromyFiltration hF p
+  refine ⟨fun hφ ↦ ?_, ?_⟩
+  · -- Only `gr_c` is nonzero, so the filtration jumps from `⊥` to `⊤` at `c`; and `N` lowers it.
+    obtain ⟨hbot, htop⟩ := hF.eq_bot_and_eq_top_of_le fun p hp ↦
+      Submodule.Subquotient.subsingleton_iff.1 <| finrank_zero_iff.1 <| by
+        rw [← hgr, hφ.weightMultiset_eq, Multiset.count_replicate,
+          ite_eq_right (by simpa using hp.symm)]
+    rw [← LinearMap.range_eq_bot, LinearMap.range_eq_map, ← htop, eq_bot_iff, ← hbot]
+    exact (hF.map_le c).trans (hF.monotone (by omega))
+  · rintro rfl
+    obtain rfl := (Module.End.isMonodromyFiltration_iff .zero).1 hF
+    exact (isGradedPure_iff_isPure_of_eq_bot_of_eq_top
+      (fun _ _ ↦ Module.End.monodromyFiltration_zero_eq_bot_of_neg (by omega))
+      (fun _ _ ↦ Module.End.monodromyFiltration_zero_eq_top_of_nonneg (by omega))).1 h
+
+end Weights
+
+/-! ### The filtration by weights -/
+
+section WeightPart
+
+/-- One step of a graded-pure filtration: `F a` is the sum of `F (a - 1)` and vectors of weight
+`w + a`, because the weight decomposition is exact and `φ` is pure of weight `w + a` on
+`F a ⧸ F (a - 1)`. -/
+private theorem IsGradedPure.le_sup_weightPart (h : IsGradedPure q w F φ) (a : ℤ) :
+    F a ≤ F (a - 1) ⊔ weightPart q (w + a) φ := by
+  intro x hx
+  have hmap := (Submodule.mkQ _).map_weightPart_of_surjective (q := q) (n := w + a)
+    (F := φ.restrict (h.le_comap a)) (G := GradedPiece.map φ h.le_comap a)
+    (LinearMap.ext fun y ↦ by simp [LinearMap.restrict_apply]) (Submodule.mkQ_surjective _)
+  rw [weightPart_eq_top_iff.2 (h.isPure a)] at hmap
+  obtain ⟨y, hy, hyx⟩ := hmap.ge (Submodule.mem_top (x := Submodule.Quotient.mk ⟨x, hx⟩))
+  have hy' : (y : V) ∈ weightPart q (w + a) φ :=
+    (F a).subtype.map_weightPart_le (LinearMap.ext fun _ ↦ rfl) (Submodule.mem_map_of_mem hy)
+  have hxy : x - y ∈ F (a - 1) := by
+    simpa using (Submodule.Subquotient.mk_eq_mk_iff _ _).1 hyx.symm
+  exact Submodule.mem_sup.2 ⟨x - y, hxy, y, hy', sub_add_cancel _ _⟩
+
+/-- If the whole part of weight `w + b` lies in the step `F c` of a graded-pure filtration and
+`b < c`, then it lies in the previous step, because `φ` is pure of the different weight `w + c` on
+`F c ⧸ F (c - 1)`. -/
+private theorem IsGradedPure.weightPart_le_sub_one (h : IsGradedPure q w F φ) {b c : ℤ}
+    (hbc : b < c) (hc : weightPart q (w + b) φ ≤ F c) : weightPart q (w + b) φ ≤ F (c - 1) := by
+  have hu := eq_zero_of_comp_eq_of_isPure (isPure_restrict_weightPart (F := φ)) (h.isPure c)
+    (by omega) (u := Submodule.mkQ _ ∘ₗ Submodule.inclusion hc) (LinearMap.ext fun y ↦ by
+      simp only [LinearMap.comp_apply, Submodule.mkQ_apply, GradedPiece.map_mk]
+      exact congrArg _ (Subtype.ext (by simp)))
+  intro x hx
+  simpa using LinearMap.congr_fun hu ⟨x, hx⟩
+
+/-- **A graded-pure filtration is the filtration by weights.** If `φ` is pure of weight `w` on the
+graded pieces of an increasing filtration `F` running from `0` to `V`, then `F a` is the sum of the
+parts of `φ` of weight at most `w + a`. In particular `F` is determined by `φ` and `w`. -/
+theorem IsGradedPure.eq_biSup_weightPart (h : IsGradedPure q w F φ) (hF : Monotone F) {a₀ b₀ : ℤ}
+    (ha₀ : F a₀ = ⊥) (hb₀ : F b₀ = ⊤) (a : ℤ) : F a = ⨆ k ≤ w + a, weightPart q k φ := by
+  refine le_antisymm ?_ (iSup₂_le fun k hk ↦ ?_)
+  · -- Induction on the distance to a step where the filtration vanishes.
+    have key (n : ℕ) : ∀ a ≤ a₀ + n, F a ≤ ⨆ k ≤ w + a, weightPart q k φ := by
+      induction n with
+      | zero => exact fun a ha ↦ (hF (by omega)).trans (ha₀.trans_le bot_le)
+      | succ n ih =>
+        refine fun a ha ↦ (h.le_sup_weightPart a).trans (sup_le ?_ ?_)
+        · exact (ih (a - 1) (by omega)).trans (biSup_mono fun k hk ↦ by omega)
+        · exact le_iSup₂ (f := fun k (_ : k ≤ w + a) ↦ weightPart q k φ) _ le_rfl
+    exact key (a - a₀).toNat a (by omega)
+  · -- Descending induction on the step, from the steps where the filtration is everything.
+    obtain ⟨b, rfl⟩ : ∃ b, k = w + b := ⟨k - w, by ring⟩
+    refine le_trans ?_ (hF (show b ≤ a by omega))
+    have key (n : ℕ) : weightPart q (w + b) φ ≤ F (b + n) → weightPart q (w + b) φ ≤ F b := by
+      induction n with
+      | zero => simp
+      | succ n ih =>
+        refine fun hn ↦ ih ?_
+        have := h.weightPart_le_sub_one (by omega) hn
+        rwa [Nat.cast_succ, ← add_assoc, add_sub_cancel_right] at this
+    exact key (b₀ - b).toNat (le_top.trans (hb₀.ge.trans (hF (by omega))))
+
+end WeightPart
+
+section WeightFiltration
+
+/-- On `F a`, the generalized eigenvectors of a graded-pure endomorphism whose eigenvalue is not a
+Weil number of weight `w + a` lie in `F (a - 1)`. -/
+private theorem IsGradedPure.maxGenEigenspace_inf_le (h : IsGradedPure q w F φ) {a : ℤ} {μ : K}
+    (hμ : ¬IsWeilNumber q (w + a) μ) : φ.maxGenEigenspace μ ⊓ F a ≤ F (a - 1) := by
+  rintro x ⟨hx, hxa⟩
+  have hbot : Module.End.maxGenEigenspace (GradedPiece.map φ h.le_comap a) μ = ⊥ := by
+    by_contra hne
+    exact hμ ((h.isPure a).isWeilNumber_of_hasEigenvalue
+      (Module.End.maxGenEigenspace_ne_bot_iff.mp hne))
+  have hx' : (⟨x, hxa⟩ : F a) ∈ Module.End.maxGenEigenspace (φ.restrict (h.le_comap a)) μ := by
+    rw [Module.End.maxGenEigenspace, Module.End.genEigenspace_restrict]
+    exact hx
+  have hmk := Module.End.map_genEigenspace_le (g := GradedPiece.map φ h.le_comap a)
+    (f := φ.restrict (h.le_comap a)) ((F (a - 1)).comap (F a).subtype).mkQ
+    (LinearMap.ext fun y ↦ GradedPiece.map_mk φ h.le_comap a y) μ ⊤ (Submodule.mem_map_of_mem hx')
+  exact (Submodule.Subquotient.mk_eq_zero_iff _).mp (hbot.le hmk)
+
+/-- On `F b`, the generalized eigenvectors of a graded-pure endomorphism whose eigenvalue is not a
+Weil number of any weight `w + d` with `a < d ≤ b` lie in `F a`. -/
+theorem IsGradedPure.maxGenEigenspace_inf_le_of_le (h : IsGradedPure q w F φ) {μ : K} {a b : ℤ}
+    (hab : a ≤ b) (hμ : ∀ d, a < d → d ≤ b → ¬IsWeilNumber q (w + d) μ) :
+    φ.maxGenEigenspace μ ⊓ F b ≤ F a := by
+  induction b, hab using Int.leInduction with
+  | base => exact inf_le_right
+  | succ b hb ih =>
+    refine le_trans (le_inf inf_le_left ?_) (ih fun d hd hdb ↦ hμ d hd (by omega))
+    simpa using h.maxGenEigenspace_inf_le (hμ (b + 1) (by omega) le_rfl)
+
+/-- **A filtration with pure graded pieces is the weight filtration.** Let the generalized
+eigenspaces of `φ` span, as they do over an algebraically closed field, and let `φ` be pure of
+weight `w` on the graded pieces of an increasing filtration `F` running from `0` to everything.
+Then `F a` is the sum of the generalized eigenspaces of `φ` for the eigenvalues of weight at most
+`w + a`. In particular `F` is determined by `φ` and `w`. -/
+theorem IsGradedPure.eq_weightFiltration (h : IsGradedPure q w F φ)
+    (hφ : ⨆ μ, φ.maxGenEigenspace μ = ⊤) (hF : Monotone F) {a₀ b₀ : ℤ} (ha₀ : F a₀ = ⊥)
+    (hb₀ : F b₀ = ⊤) (a : ℤ) :
+    F a = φ.weightFiltration (weilWeight q) (w + a) := by
+  refine le_antisymm ?_ (Module.End.weightFiltration_le_iff.mpr fun μ hμ x hx ↦ ?_)
+  · rw [Submodule.eq_iSup_inf_genEigenspace ⊤ (h.le_comap a) hφ]
+    refine iSup_le fun μ ↦ ?_
+    by_cases hμ : weilWeight q μ ≤ w + a
+    · exact inf_le_right.trans (Module.End.maxGenEigenspace_le_weightFiltration hμ)
+    · -- The weight of `μ` exceeds `w + a`, so generalized eigenvectors in `F a` descend to `0`.
+      have hle := h.maxGenEigenspace_inf_le_of_le (min_le_left a a₀) fun d _ hd hW ↦
+        hμ (by rw [hW.weilWeight_eq]; omega)
+      rw [inf_comm]
+      exact hle.trans ((hF (min_le_right a a₀)).trans (ha₀.le.trans bot_le))
+  · refine h.maxGenEigenspace_inf_le_of_le (le_max_left a b₀) (fun d hd _ hW ↦ ?_)
+      ⟨hx, hF (le_max_right a b₀) (hb₀ ▸ Submodule.mem_top)⟩
+    rw [hW.weilWeight_eq] at hμ
+    omega
+
+end WeightFiltration
 
 section Conj
 
@@ -150,20 +387,13 @@ variable {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensional K W]
 `e φ e⁻¹` is pure on the graded pieces of the image filtration. -/
 theorem IsGradedPure.conj (h : IsGradedPure q w F φ) (e : V ≃ₗ[K] W) :
     IsGradedPure q w (fun a ↦ (F a).map (e : V →ₗ[K] W)) (e.conj φ) := by
-  have hu : ∀ a, F a ≤ ((F a).map (e : V →ₗ[K] W)).comap (e : V →ₗ[K] W) :=
-    fun _ ↦ Submodule.le_comap_map _ _
-  refine ⟨fun a ↦ ?_, fun a ↦ (h.isPure a).of_surjective (π := GradedPiece.map _ hu a)
-    (fun z ↦ ?_) ?_⟩
-  · rintro _ ⟨x, hx, rfl⟩
+  have hle : ∀ a, (F a).map (e : V →ₗ[K] W) ≤
+      ((F a).map (e : V →ₗ[K] W)).comap (e.conj φ) := by
+    rintro a _ ⟨x, hx, rfl⟩
     exact ⟨φ x, h.le_comap a hx, by simp [LinearEquiv.conj_apply_apply]⟩
-  · induction z using Submodule.Quotient.induction_on with | _ y
-    obtain ⟨x, hx, hxy⟩ := y.property
-    exact ⟨Submodule.Quotient.mk ⟨x, hx⟩, by
-      rw [GradedPiece.map_mk]
-      exact congrArg _ (Subtype.ext hxy)⟩
-  · refine LinearMap.ext fun z ↦ ?_
-    induction z using Submodule.Quotient.induction_on with | _ x
-    simp [LinearEquiv.conj_apply_apply]
+  refine ⟨hle, fun a ↦ ?_⟩
+  rw [← GradedPiece.congr_conj_map e (fun _ ↦ rfl) h.le_comap, isPure_conj_iff]
+  exact h.isPure a
 
 /-- Purity on the graded pieces is invariant under conjugation by a linear equivalence, carrying
 the filtration along. -/
@@ -240,6 +470,108 @@ theorem isGradedPure_prodMap_iff :
 
 end Prod
 
+/-! ### Tensor products, duals and direct summands -/
+
+section Operations
+
+open scoped TensorProduct
+
+section TensorProduct
+
+variable {V' : Type*} [AddCommGroup V'] [Module K V'] [FiniteDimensional K V'] {w' : ℤ}
+  {F' : ℤ → Submodule K V'} {φ' : End K V'}
+
+/-- **Graded purity of a tensor product.** If `φ` is pure of weight `w` on the graded pieces of `F`
+and `φ'` is pure of weight `w'` on those of `F'`, then `φ ⊗ φ'` is pure of weight `w + w'` on the
+graded pieces of the tensor product filtration `n ↦ ∑_a F a ⊗ F' (n - a)`: the graded piece of
+degree `n` is spanned by the images of `gr_a F ⊗ gr_(n - a) F'`. -/
+theorem IsGradedPure.tensorProduct (h : IsGradedPure q w F φ) (h' : IsGradedPure q w' F' φ') :
+    IsGradedPure q (w + w')
+      (fun n ↦ ⨆ a, Submodule.map₂ (TensorProduct.mk K V V') (F a) (F' (n - a)))
+      (TensorProduct.map φ φ') := by
+  set T : ℤ → Submodule K (V ⊗[K] V') :=
+    fun n ↦ ⨆ a, Submodule.map₂ (TensorProduct.mk K V V') (F a) (F' (n - a))
+  have hT (a b : ℤ) : Submodule.map₂ (TensorProduct.mk K V V') (F a) (F' b) ≤ T (a + b) :=
+    le_iSup_of_le a (by rw [add_sub_cancel_left])
+  have hle (n : ℤ) : T n ≤ (T n).comap (TensorProduct.map φ φ') :=
+    iSup_le fun a ↦ Submodule.map₂_le.2 fun x hx y hy ↦
+      Submodule.mem_iSup_of_mem a
+        (Submodule.apply_mem_map₂ _ (h.le_comap a hx) (h'.le_comap _ hy))
+  refine ⟨hle, fun n ↦ ?_⟩
+  -- The maps `gr_a F ⊗ gr_(n - a) F' → gr_n T`, `x ⊗ y ↦ x ⊗ y`, are jointly surjective.
+  refine isPure_of_iSup_range_eq_top (F := fun a ↦ TensorProduct.map
+    (GradedPiece.map φ h.le_comap a) (GradedPiece.map φ' h'.le_comap (n - a))) (fun a ↦ ?_) _
+    (fun a ↦ TensorProduct.ext' fun x y ↦ ?_)
+    (GradedPiece.iSup_range_lift_map₂_eq_top (TensorProduct.mk K V V') hT le_rfl)
+  · rw [show w + w' + n = (w + a) + (w' + (n - a)) by ring]
+    exact (h.isPure a).tensorProduct (h'.isPure (n - a))
+  · induction x using Submodule.Quotient.induction_on with | _ x
+    induction y using Submodule.Quotient.induction_on with | _ y
+    simp only [LinearMap.comp_apply, TensorProduct.map_tmul, TensorProduct.lift.tmul,
+      GradedPiece.map₂_mk_mk, GradedPiece.map_mk, TensorProduct.mk_apply]
+
+end TensorProduct
+
+/-- **Graded purity of a contragredient.** If `φ` is pure of weight `w` on the graded pieces of `F`
+and `ψ` is its inverse, then the transpose of `ψ` is pure of weight `-w` on the graded pieces of the
+dual filtration `a ↦ (F (-a - 1))^⊥`: its graded piece of degree `a` pairs with `gr_(-a) F`. -/
+theorem IsGradedPure.dualMap (h : IsGradedPure q w F φ) {ψ : End K V} (hψ : ψ * φ = 1) :
+    IsGradedPure q (-w) (fun a ↦ (F (-a - 1)).dualAnnihilator) ψ.dualMap := by
+  have hψF (a : ℤ) : F a ≤ (F a).comap ψ :=
+    (End.mem_invtSubmodule ψ).1 <|
+      End.mem_invtSubmodule_of_mul_eq_one hψ ((End.mem_invtSubmodule φ).2 (h.le_comap a))
+  refine ⟨fun a ↦ (End.mem_invtSubmodule _).1 <| Submodule.dualAnnihilator_mem_invtSubmodule <|
+    (End.mem_invtSubmodule ψ).2 (hψF (-a - 1)), fun a ↦ ?_⟩
+  have hmap : GradedPiece.map ψ hψF (-a) * GradedPiece.map φ h.le_comap (-a) = 1 := by
+    rw [End.mul_eq_comp, ← GradedPiece.map_comp]
+    simp only [← End.mul_eq_comp, hψ, End.one_eq_id, GradedPiece.map_id]
+  -- The transpose of the map induced by `ψ` on `gr_(-a) F` is pure of weight `-(w - a)`.
+  have hdual : IsPure q (-w + a) (GradedPiece.map ψ hψF (-a)).dualMap := by
+    refine IsPure.of_charpoly_dvd ((isPure_iff_of_mul_eq_one hmap).2 ?_)
+      (LinearMap.charpoly_dualMap _).dvd
+    rw [neg_add, neg_neg]
+    exact h.isPure (-a)
+  -- Evaluation embeds `gr_a` of the dual filtration into the dual of `gr_(-a) F`.
+  exact hdual.of_injective (GradedPiece.dualAnnihilatorToDual_injective (add_neg_cancel a))
+    (GradedPiece.dualAnnihilatorToDual_comp_map ψ hψF (h := add_neg_cancel a)).symm
+
+/-- **Graded purity from a decomposition of the identity.** Let `uᵢ : Vᵢ → W` and `vᵢ : W → Vᵢ` be
+filtered maps with `∑ uᵢ vᵢ = 1`, where the `uᵢ` intertwine endomorphisms `φᵢ` with `ψ`. If every
+`φᵢ` is pure of weight `w` on the graded pieces, then so is `ψ`. With one index this says that
+graded purity passes to filtered direct summands; when `vᵢ uᵢ = 1` and `vᵢ uⱼ = 0` for `i ≠ j`, it
+is graded purity of a finite direct sum. -/
+theorem IsGradedPure.of_sum_comp_eq_id {ι : Type*} [Fintype ι] {V : ι → Type*}
+    [∀ i, AddCommGroup (V i)] [∀ i, Module K (V i)] [∀ i, FiniteDimensional K (V i)]
+    {F : ∀ i, ℤ → Submodule K (V i)} {φ : ∀ i, End K (V i)} {W : Type*} [AddCommGroup W]
+    [Module K W] [FiniteDimensional K W] {G : ℤ → Submodule K W} {ψ : End K W}
+    (h : ∀ i, IsGradedPure q w (F i) (φ i)) (u : ∀ i, V i →ₗ[K] W) (v : ∀ i, W →ₗ[K] V i)
+    (hu : ∀ i, ∀ a, F i a ≤ (G a).comap (u i)) (hv : ∀ i, ∀ a, G a ≤ (F i a).comap (v i))
+    (hψ : ∀ i, ψ ∘ₗ u i = u i ∘ₗ φ i) (hsum : ∑ i, u i ∘ₗ v i = LinearMap.id) :
+    IsGradedPure q w G ψ := by
+  have hsum' (x : W) : ∑ i, u i (v i x) = x := by
+    simpa using LinearMap.congr_fun hsum x
+  have hle (a : ℤ) : G a ≤ (G a).comap ψ := fun x hx ↦ by
+    rw [Submodule.mem_comap, ← hsum' x, map_sum]
+    refine sum_mem fun i _ ↦ ?_
+    rw [← LinearMap.comp_apply, hψ i]
+    exact hu i a ((h i).le_comap a (hv i a hx))
+  refine ⟨hle, fun a ↦ ?_⟩
+  refine isPure_of_iSup_range_eq_top (fun i ↦ (h i).isPure a)
+    (fun i ↦ GradedPiece.map (u i) (hu i) a) (fun i ↦ ?_) (eq_top_iff.2 fun z _ ↦ ?_)
+  · refine LinearMap.ext fun z ↦ ?_
+    induction z using Submodule.Quotient.induction_on with | _ x
+    simp only [LinearMap.comp_apply, GradedPiece.map_mk]
+    exact congrArg _ (Subtype.ext (LinearMap.congr_fun (hψ i) x))
+  · induction z using Submodule.Quotient.induction_on with | _ x
+    have hx : x = ∑ i, (⟨u i (v i x), hu i a (hv i a x.property)⟩ : G a) :=
+      Subtype.ext <| by
+        rw [AddSubmonoidClass.coe_finsetSum, hsum']
+    rw [hx, ← Submodule.mkQ_apply, map_sum]
+    exact sum_mem fun i _ ↦ Submodule.mem_iSup_of_mem i
+      ⟨Submodule.Quotient.mk ⟨v i x, hv i a x.property⟩, GradedPiece.map_mk ..⟩
+
+end Operations
+
 /-! ### Purity from a grading by weights -/
 
 section Grading
@@ -290,9 +622,61 @@ theorem isGradedPure_monodromyFiltration_of_iSup_eq_top {N : End K V}
     ((iSupIndep_weightPart (q := q) (F := φ)).mono fun k ↦
       le_weightPart_of_isPure (hφ k) (hpure k)) hG
   have : N.monodromyFiltration = fun a ↦ ⨆ k ≤ w + a, G k :=
-    funext (N.monodromyFiltration_eq_biSup_le hint hmap hsurj hinj)
+    funext (Module.End.IsMonodromyGrading.monodromyFiltration_eq_biSup_le
+      ⟨hint, hmap, hsurj, hinj⟩)
   rw [this]
   exact isGradedPure_biSup_le hφ hpure
+
+/-- **The weight decomposition of a pure object is a monodromy grading.** Let `N` be nilpotent and
+lower the weights of `φ` by two. Then `φ` is pure of weight `w` on the graded pieces of the
+monodromy filtration of `N` exactly when the weight parts of `φ` form a monodromy grading of `N`
+centred at `w`: they span `V`, and `N ^ j` maps the part of weight `w + j` isomorphically onto the
+part of weight `w - j`. This is the eigenweight form of weight–monodromy purity. -/
+theorem isGradedPure_monodromyFiltration_iff_isMonodromyGrading {N : End K V} (hN : IsNilpotent N)
+    (hmap : ∀ k, (weightPart q k φ).map N ≤ weightPart q (k - 2) φ) :
+    IsGradedPure q w N.monodromyFiltration φ ↔
+      N.IsMonodromyGrading w fun k ↦ weightPart q k φ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ isGradedPure_monodromyFiltration_of_iSup_eq_top
+    h.isInternal.submodule_iSup_eq_top hmap h.le_map_pow h.disjoint_ker_pow
+      (fun _ ↦ weightPart_le_comap) fun _ ↦ isPure_restrict_weightPart⟩
+  obtain ⟨d, hd⟩ := hN
+  have hd' : N ^ (d + 1) = 0 := pow_eq_zero_of_le (Nat.le_succ d) hd
+  have htop := N.monodromyFiltration_eq_top_of_le hd' le_rfl
+  have hM := h.eq_biSup_weightPart N.monodromyFiltration_mono
+    (N.monodromyFiltration_eq_bot_of_le hd' le_rfl) htop
+  have hle (j : ℤ) : weightPart q (w + j) φ ≤ N.monodromyFiltration j :=
+    (hM j).symm ▸ le_iSup₂ (f := fun k (_ : k ≤ w + j) ↦ weightPart q k φ) _ le_rfl
+  -- The part of weight `w + j` meets the lower steps of the filtration trivially.
+  have hdisj {i j : ℤ} (hij : i < j) :
+      Disjoint (weightPart q (w + j) φ) (N.monodromyFiltration i) := by
+    rw [hM i]
+    exact iSupIndep_weightPart.disjoint_biSup (y := Set.Iic (w + i)) (by simpa using hij)
+  refine ⟨DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top iSupIndep_weightPart
+    (eq_top_iff.2 (htop.ge.trans ((hM d).le.trans (iSup₂_le_iSup _ _)))), hmap, fun j y hy ↦ ?_,
+    fun j ↦ Submodule.disjoint_def.2 fun x hx hNx ↦ ?_⟩
+  · -- Lift `y` through `N ^ j : gr_j → gr_{-j}` and correct the lift by its lower-weight part.
+    have hy' : y ∈ N.monodromyFiltration (-j) := hle (-j) hy
+    rw [← N.map_pow_monodromyFiltration_sup] at hy'
+    obtain ⟨_, ⟨x, hx, rfl⟩, z, hz, rfl⟩ := Submodule.mem_sup.1 hy'
+    obtain ⟨x₁, hx₁, x₂, hx₂, rfl⟩ := Submodule.mem_sup.1 (h.le_sup_weightPart j hx)
+    have hNx₂ : (N ^ j) x₂ ∈ weightPart q (w - j) φ := by
+      have := Module.End.map_pow_le_of_map_le hmap j _ (Submodule.mem_map_of_mem hx₂)
+      rwa [show w + j - 2 * (j : ℤ) = w - j by ring] at this
+    have hNx₁ : (N ^ j) x₁ ∈ N.monodromyFiltration (-j - 1) := by
+      have := N.map_pow_monodromyFiltration_le j _ (Submodule.mem_map_of_mem hx₁)
+      rwa [show (j : ℤ) - 1 - 2 * (j : ℤ) = -j - 1 by ring] at this
+    refine ⟨x₂, hx₂, ?_⟩
+    have h0 := Submodule.disjoint_def.1 (hdisj (i := -j - 1) (j := -j) (by omega)) _
+      (sub_mem hy hNx₂) (by
+        rw [map_add, show (N ^ j) x₁ + (N ^ j) x₂ + z - (N ^ j) x₂ = (N ^ j) x₁ + z by abel]
+        exact add_mem hNx₁ hz)
+    exact (sub_eq_zero.1 h0).symm
+  · have hx' : x ∈ N.monodromyFiltration (j - 1) := by
+      rw [← Module.End.monodromyFiltration_inf_comap_pow ⟨d, hd⟩ j]
+      refine ⟨hle j hx, ?_⟩
+      rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.mem_ker.1 hNx]
+      exact zero_mem _
+    exact Submodule.disjoint_def.1 (hdisj (by omega)) x hx hx'
 
 end Grading
 

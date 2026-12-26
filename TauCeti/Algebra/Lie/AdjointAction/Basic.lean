@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Lie.AdjointAction.Basic
 public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.LinearAlgebra.Semisimple
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # The iterated adjoint action of an associative algebra
@@ -193,13 +194,13 @@ theorem isNilpotent_ad_add_iff_of_mem_center_right (y : L) {z : L} (hz : z ∈ c
 /-- Elements whose bracket vanishes have commuting adjoint actions. -/
 theorem commute_ad_of_lie_eq_zero {x y : L} (h : ⁅x, y⁆ = 0) :
     Commute (ad R L x) (ad R L y) := by
-  rw [commute_iff_lie_eq, ← LieHom.map_lie, h, map_zero]
+  simpa only [ad_eq_toEnd] using LieModule.commute_toEnd_of_lie_eq_zero L h
 
 /-- An element commuting with `x` preserves the image of `ad x`: `⁅y, ⁅x, w⁆⁆ = ⁅x, ⁅y, w⁆⁆`. -/
 theorem lie_mem_range_ad_of_lie_eq_zero {x y z : L} (h : ⁅x, y⁆ = 0)
     (hz : z ∈ LinearMap.range (ad R L x)) : ⁅y, z⁆ ∈ LinearMap.range (ad R L x) := by
   obtain ⟨w, rfl⟩ := hz
-  exact ⟨⁅y, w⁆, by rw [ad_apply, ad_apply, leibniz_lie, h, zero_lie, zero_add]⟩
+  exact ⟨⁅y, w⁆, by simpa only [ad_apply] using lie_lie_comm_of_lie_eq_zero h w⟩
 
 /-- In a center-free Lie algebra, an element whose adjoint is polynomial in `ad x` commutes
 with every element commuting with `x`. -/

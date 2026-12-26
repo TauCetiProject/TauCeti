@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.Grp.AB
 public import TauCeti.Algebra.Homology.Involution.DualComplex
 public import TauCeti.Algebra.Homology.Involution.QuasiIso
+import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
 import TauCeti.Algebra.Homology.Homotopy
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 
@@ -70,6 +71,12 @@ the homology of `Hom_R(DC, DDC)^{hC₂}` depends only on the homotopy type of `C
 * `TauCeti.ModuleWithInvolution.pairingTranspose`: the transposition `Hom_R(K, DL) ⟶ Hom_R(L, DK)`.
 * `TauCeti.ModuleWithInvolution.symmetricPairingComplex`: the homotopy fixed points of the
   transposition on `Hom_R(K, DK)`.
+* `TauCeti.ModuleWithInvolution.symmetricPairingHomologyForget`: the class of pairings underlying a
+  symmetric class.
+* `TauCeti.ModuleWithInvolution.symmetricPairingCoeff`: the coefficients `φ_s` of an element of
+  `Hom_R(K, DK)^{hC₂}`.
+* `TauCeti.ModuleWithInvolution.formPairing`: the pairing of degree `0` given by a form on the terms
+  of degree `0`.
 * `Homotopy.pairingComplexMap`, `HomotopyEquiv.pairingComplex`: the pullback of pairings along
   homotopies and homotopy equivalences.
 
@@ -79,6 +86,9 @@ the homology of `Hom_R(DC, DDC)^{hC₂}` depends only on the homotopy type of `C
   involution.
 * `TauCeti.ModuleWithInvolution.pairingComplexMap_comp_pairingTranspose`: transposition commutes
   with pullbacks.
+* `TauCeti.ModuleWithInvolution.symmetricPairingComplex_d_coeff_zero_apply`,
+  `TauCeti.ModuleWithInvolution.symmetricPairingComplex_d_coeff_succ_apply`: the differential of
+  `Hom_R(K, DK)^{hC₂}` on elements.
 * `TauCeti.ModuleWithInvolution.quasiIso_symmetricPairingComplexMap`: a homotopy equivalence
   induces a quasi-isomorphism of homotopy fixed points, and
   `TauCeti.ModuleWithInvolution.quasiIso_symmetricPairingComplexMap_formDualComplexMap` its
@@ -276,6 +286,27 @@ theorem pairingComplex_XIsoOfEq_hom_apply {n n' : ℤ} (h : n = n') (f : (J.pair
   subst h
   rfl
 
+/-- The values of a pairing do not depend on how its degrees are written. -/
+@[simp]
+theorem pairingComplex_X_apply_XIsoOfEq {n : ℤ} (f : (J.pairingComplex K L).X n) {a a' b b' : ℤ}
+    (ha : a = a') (hb : b = b') (h : a' + b' + n = 0) (x : K.X a) (y : L.X b) :
+    f a' b' ⟨h⟩ ((K.XIsoOfEq ha).hom.hom x) ((L.XIsoOfEq hb).hom.hom y) =
+      f a b ⟨by omega⟩ x y := by
+  subst ha hb
+  simp
+
+/-- The differential of the complex of pairings, as an identity of linear maps in which the degrees
+`p'` and `q'` of the two terms may be written in any form. -/
+theorem pairingComplex_d_eq {n m : ℤ} (f : (J.pairingComplex K L).X n) {p q p' q' : ℤ}
+    (h : p + q + m = 0) (hp : p' + q + n = 0) (hq : p + q' + n = 0) :
+    ((J.pairingComplex K L).d n m).hom f p q ⟨h⟩ =
+      q.negOnePow • (J.formDualMap (L.d q q').hom ∘ₗ f p q' ⟨hq⟩) +
+        (p + q).negOnePow • (f p' q ⟨hp⟩ ∘ₗ (K.d p p').hom) := by
+  obtain rfl : p' = -q - n := by omega
+  obtain rfl : q' = -p - n := by omega
+  ext x y
+  simp [Units.smul_def]
+
 /-! ### Pullback of pairings -/
 
 variable (J) in
@@ -397,6 +428,80 @@ theorem pairingComplexMap_comp_pairingTranspose (φ : K' ⟶ K) (ψ : L' ⟶ L) 
   ext n : 1
   exact AddCommGrpCat.hom_ext (AddMonoidHom.ext fun f ↦ pairingComplex_X_ext
     fun p q h x y ↦ by simp)
+
+/-! ### Pairings given by a form in degree zero -/
+
+variable (J K L) in
+/-- The pairing of degree `0` of `K` with `L` given by the form `b` on their terms of degree `0`,
+and by zero in the other degrees. -/
+def formPairing (b : K.X 0 →ₗ[R] J.FormDual (L.X 0)) : (J.pairingComplex K L).X 0 := fun p q h ↦
+  if hp : p = 0 then
+    J.formDualMap (L.XIsoOfEq (show q = 0 by have := h.down; omega)).hom.hom ∘ₗ b ∘ₗ
+      (K.XIsoOfEq hp).hom.hom
+  else 0
+
+/-- In degrees `(0, 0)` the pairing given by `b` is `b`. -/
+@[simp]
+theorem formPairing_apply (b : K.X 0 →ₗ[R] J.FormDual (L.X 0)) (h : (0 : ℤ) + 0 + 0 = 0)
+    (x : K.X 0) (y : L.X 0) : J.formPairing K L b 0 0 ⟨h⟩ x y = b x y := by
+  simp [formPairing]
+
+/-- In degrees `p = 0` and `q = 0`, which need not be written as `0`, the pairing given by `b` is
+`b`. -/
+theorem formPairing_apply_of_eq (b : K.X 0 →ₗ[R] J.FormDual (L.X 0)) {p q : ℤ} (hp : p = 0)
+    (hq : q = 0) (h : p + q + 0 = 0) (x : K.X p) (y : L.X q) :
+    J.formPairing K L b p q ⟨h⟩ x y =
+      b ((K.XIsoOfEq hp).hom.hom x) ((L.XIsoOfEq hq).hom.hom y) := by
+  subst hp hq
+  rw [formPairing_apply]
+  simp
+
+/-- Outside degrees `(0, 0)` the pairing given by `b` vanishes. -/
+theorem formPairing_eq_zero (b : K.X 0 →ₗ[R] J.FormDual (L.X 0)) {p q : ℤ}
+    (h : p + q + 0 = 0) (hp : p ≠ 0) : J.formPairing K L b p q ⟨h⟩ = 0 := by
+  simp [formPairing, hp]
+
+/-- The transpose of the pairing given by `b` is the pairing given by the transpose of `b`. -/
+@[simp]
+theorem pairingTranspose_formPairing (b : K.X 0 →ₗ[R] J.FormDual (L.X 0)) :
+    ((J.pairingTranspose K L).f 0).hom (J.formPairing K L b) =
+      J.formPairing L K (J.formTranspose b) := by
+  refine pairingComplex_X_ext fun p q h x y ↦ ?_
+  rw [pairingTranspose_f_apply]
+  by_cases hp : p = 0
+  · obtain rfl : q = 0 := by omega
+    subst hp
+    rw [formPairing_apply, formPairing_apply, formTranspose_apply]
+    simp
+  · rw [formPairing_eq_zero b _ (show q ≠ 0 by omega), formPairing_eq_zero _ _ hp]
+    simp
+
+/-- The pairing given by a form `b` which vanishes on boundaries is closed. -/
+theorem d_formPairing_eq_zero (b : K.X 0 →ₗ[R] J.FormDual (L.X 0))
+    (hK : ∀ x y, b ((K.d 1 0).hom x) y = 0) (hL : ∀ x y, b x ((L.d 1 0).hom y) = 0) (m : ℤ) :
+    ((J.pairingComplex K L).d 0 m).hom (J.formPairing K L b) = 0 := by
+  by_cases hm : (down ℤ).Rel 0 m
+  · simp only [down_Rel] at hm
+    refine pairingComplex_X_ext fun p q h x y ↦ ?_
+    have h₁ (hq' : p + (-p - 0) + 0 = 0) :
+        J.formPairing K L b p (-p - 0) ⟨hq'⟩ x ((L.d q (-p - 0)).hom y) = 0 := by
+      by_cases hp : p = 0
+      · obtain rfl : q = 1 := by omega
+        rw [formPairing_apply_of_eq b hp (by omega), ← ModuleCat.comp_apply,
+          L.d_comp_XIsoOfEq_hom]
+        exact hL _ _
+      · rw [formPairing_eq_zero b _ hp, LinearMap.zero_apply, zero_apply]
+    have h₂ (hp' : -q - 0 + q + 0 = 0) :
+        J.formPairing K L b (-q - 0) q ⟨hp'⟩ ((K.d p (-q - 0)).hom x) y = 0 := by
+      by_cases hq : q = 0
+      · obtain rfl : p = 1 := by omega
+        rw [formPairing_apply_of_eq b (by omega) hq, ← ModuleCat.comp_apply,
+          K.d_comp_XIsoOfEq_hom]
+        exact hK _ _
+      · rw [formPairing_eq_zero b _ (by omega), LinearMap.zero_apply, zero_apply]
+    rw [pairingComplex_d_apply, h₁, h₂, smul_zero, smul_zero, add_zero,
+      pairingComplex_X_zero_apply, LinearMap.zero_apply, zero_apply]
+  · rw [(J.pairingComplex K L).shape _ _ hm, AddCommGrpCat.zero_apply]
 
 /-! ### Homotopy invariance -/
 
@@ -593,6 +698,53 @@ abbrev symmetricPairingComplex : ChainComplex AddCommGrpCat.{v} ℤ :=
   (J.pairingComplex K K).homotopyFixedPoints (J.pairingTranspose K K)
     (J.pairingTranspose_comp_pairingTranspose K K)
 
+variable (K) in
+/-- The coefficient `φ_s` of an element `φ` of `Hom_R(K, DK)^{hC₂}` of degree `n`, a pairing of
+degree `n + s`. It is an abbreviation, so that the API of the coefficients of homotopy fixed points
+applies to it. -/
+abbrev symmetricPairingCoeff (n : ℤ) (s : ℕ) :
+    (J.symmetricPairingComplex K).X n ⟶ (J.pairingComplex K K).X (n + s) :=
+  (J.pairingComplex K K).homotopyFixedPointsCoeff (J.pairingTranspose K K)
+    (J.pairingTranspose_comp_pairingTranspose K K) n s
+
+variable {J} in
+/-- **The differential of `Hom_R(K, DK)^{hC₂}` in position `0`** is the differential of the
+underlying pairing: `(d φ)₀(x, y) = (-1)^q φ₀(x, d y) + (-1)^(p + q) φ₀(d x, y)` for `x` of degree
+`p` and `y` of degree `q`. -/
+theorem symmetricPairingComplex_d_coeff_zero_apply {n m : ℤ}
+    (φ : (J.symmetricPairingComplex K).X n) {p q p' q' : ℤ} (h : p + q + (m + (0 : ℕ)) = 0)
+    (hq' : p + q' + (n + (0 : ℕ)) = 0) (hp' : p' + q + (n + (0 : ℕ)) = 0) (x : K.X p) (y : K.X q) :
+    (J.symmetricPairingCoeff K m 0).hom (((J.symmetricPairingComplex K).d n m).hom φ) p q ⟨h⟩ x y =
+      q.negOnePow • (J.symmetricPairingCoeff K n 0).hom φ p q' ⟨hq'⟩ x ((K.d q q').hom y) +
+        (p + q).negOnePow •
+          (J.symmetricPairingCoeff K n 0).hom φ p' q ⟨hp'⟩ ((K.d p p').hom x) y := by
+  obtain rfl : q' = -p - (n + (0 : ℕ)) := by omega
+  obtain rfl : p' = -q - (n + (0 : ℕ)) := by omega
+  rw [← AddCommGrpCat.comp_apply, ChainComplex.homotopyFixedPoints_d_coeff_zero,
+    AddCommGrpCat.comp_apply, pairingComplex_d_apply]
+
+variable {J} in
+/-- **The differential of `Hom_R(K, DK)^{hC₂}` in position `s + 1`**, from degree `n` to degree
+`m = n - 1`: for `x` of degree `p` and `y` of degree `q`, it is the differential of the pairing
+`φ_{s + 1}` plus `(-1)^(n + s) (φ_s(x, y) + (-1)^(s + 1) (-1)^(p q) J (φ_s(y, x)))`. -/
+theorem symmetricPairingComplex_d_coeff_succ_apply {n m : ℤ} (hnm : m + 1 = n) (s : ℕ)
+    (φ : (J.symmetricPairingComplex K).X n) {p q p' q' : ℤ} (h : p + q + (m + (s + 1 : ℕ)) = 0)
+    (hq' : p + q' + (n + (s + 1 : ℕ)) = 0) (hp' : p' + q + (n + (s + 1 : ℕ)) = 0)
+    (x : K.X p) (y : K.X q) :
+    (J.symmetricPairingCoeff K m (s + 1)).hom (((J.symmetricPairingComplex K).d n m).hom φ)
+        p q ⟨h⟩ x y =
+      q.negOnePow • (J.symmetricPairingCoeff K n (s + 1)).hom φ p q' ⟨hq'⟩ x ((K.d q q').hom y) +
+        (p + q).negOnePow •
+          (J.symmetricPairingCoeff K n (s + 1)).hom φ p' q ⟨hp'⟩ ((K.d p p').hom x) y +
+        (n + s).negOnePow •
+          ((J.symmetricPairingCoeff K n s).hom φ p q ⟨by push_cast at h; omega⟩ x y +
+            (-1 : ℤ) ^ (s + 1) • (p * q).negOnePow •
+              J ((J.symmetricPairingCoeff K n s).hom φ q p ⟨by push_cast at h; omega⟩ y x)) := by
+  obtain rfl : q' = -p - (n + (s + 1 : ℕ)) := by omega
+  obtain rfl : p' = -q - (n + (s + 1 : ℕ)) := by omega
+  rw [← AddCommGrpCat.comp_apply, ChainComplex.homotopyFixedPoints_d_coeff_succ _ _ _ hnm]
+  simp [Units.smul_def]
+
 /-- The chain map `Hom_R(K, DK)^{hC₂} ⟶ Hom_R(K', DK')^{hC₂}` induced by pulling back pairings
 along a chain map `φ : K' ⟶ K`. -/
 def symmetricPairingComplexMap (φ : K' ⟶ K) :
@@ -626,6 +778,54 @@ theorem symmetricPairingComplexMap_comp_homotopyFixedPointsπ (φ : K' ⟶ K) :
       (J.pairingComplex K K).homotopyFixedPointsπ (J.pairingTranspose K K)
           (J.pairingTranspose_comp_pairingTranspose K K) ≫ J.pairingComplexMap φ φ :=
   ChainComplex.homotopyFixedPointsMap_comp_homotopyFixedPointsπ _ _
+
+variable (K) in
+/-- The homology class of pairings **underlying a symmetric class** `q ∈ H_n(Hom_R(K, DK)^{hC₂})`:
+the map induced on homology by the projection of the homotopy fixed points. -/
+def symmetricPairingHomologyForget (n : ℤ) :
+    (J.symmetricPairingComplex K).homology n →+ (J.pairingComplex K K).homology n :=
+  (homologyMap ((J.pairingComplex K K).homotopyFixedPointsπ (J.pairingTranspose K K)
+    (J.pairingTranspose_comp_pairingTranspose K K)) n).hom
+
+variable (K) in
+/-- The map to underlying classes is the map induced on homology by the projection
+`Hom_R(K, DK)^{hC₂} ⟶ Hom_R(K, DK)`. -/
+theorem symmetricPairingHomologyForget_def (n : ℤ) : J.symmetricPairingHomologyForget K n =
+    (homologyMap ((J.pairingComplex K K).homotopyFixedPointsπ (J.pairingTranspose K K)
+      (J.pairingTranspose_comp_pairingTranspose K K)) n).hom :=
+  (rfl)
+
+/-- The underlying class of the pullback of a symmetric class is the pullback of its underlying
+class. -/
+@[simp]
+theorem symmetricPairingHomologyForget_homologyMap (φ : K' ⟶ K) {n : ℤ}
+    (q : (J.symmetricPairingComplex K).homology n) :
+    J.symmetricPairingHomologyForget K' n ((homologyMap (J.symmetricPairingComplexMap φ) n).hom q) =
+      (homologyMap (J.pairingComplexMap φ φ) n).hom (J.symmetricPairingHomologyForget K n q) := by
+  have h := congr((homologyMap $(J.symmetricPairingComplexMap_comp_homotopyFixedPointsπ φ) n).hom q)
+  simpa only [symmetricPairingHomologyForget_def, homologyMap_comp, AddCommGrpCat.hom_comp,
+    AddMonoidHom.comp_apply] using h
+
+/-- The class underlying the class of a cycle `φ = (φ₀, φ₁, …)` is the class of `φ₀`. -/
+@[simp]
+theorem symmetricPairingHomologyForget_homologyπ {n : ℤ}
+    (z : (J.symmetricPairingComplex K).cycles n) :
+    J.symmetricPairingHomologyForget K n (((J.symmetricPairingComplex K).homologyπ n).hom z) =
+      ((J.pairingComplex K K).homologyπ n).hom
+        ((cyclesMap ((J.pairingComplex K K).homotopyFixedPointsπ (J.pairingTranspose K K)
+          (J.pairingTranspose_comp_pairingTranspose K K)) n).hom z) := by
+  rw [symmetricPairingHomologyForget_def, addCommGrpCat_homologyMap_homologyπ_apply]
+
+/-- The class of pairings underlying a symmetric class is invariant under transposition. -/
+@[simp]
+theorem homologyMap_pairingTranspose_symmetricPairingHomologyForget {n : ℤ}
+    (q : (J.symmetricPairingComplex K).homology n) :
+    (homologyMap (J.pairingTranspose K K) n).hom (J.symmetricPairingHomologyForget K n q) =
+      J.symmetricPairingHomologyForget K n q := by
+  have h := congr($((ChainComplex.homotopyFixedPointsπHomotopy _ _
+    (J.pairingTranspose_comp_pairingTranspose K K)).homologyMap_eq n).hom q)
+  simpa only [symmetricPairingHomologyForget_def, homologyMap_comp, AddCommGrpCat.hom_comp,
+    AddMonoidHom.comp_apply] using h
 
 /-- The coefficients of the pullback of an element of `Hom_R(K, DK)^{hC₂}` are the pullbacks of its
 coefficients. -/
