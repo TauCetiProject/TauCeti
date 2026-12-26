@@ -124,7 +124,7 @@ theorem toQuotient_eq_mk_iff (I : Ideal R) {K : Ideal R} (hK : ∃ n : ℕ, I ^ 
     (hfg : I.FG) (x : AdicCompletion I R) (a : R) :
     toQuotient I hK x = Ideal.Quotient.mk K a ↔
       x - of I R a ∈ K.map (algebraMap R (AdicCompletion I R)) := by
-  rw [← ker_toQuotient I hK hfg, RingHom.mem_ker, map_sub, toQuotient_of, sub_eq_zero]
+  rw [← ker_toQuotient I hK hfg, RingHom.sub_mem_ker_iff, toQuotient_of]
 
 /-- The order-`n` residue of a completed element agrees with that of `a` precisely when
 their difference is divisible by the nth power of the completed parameter. -/

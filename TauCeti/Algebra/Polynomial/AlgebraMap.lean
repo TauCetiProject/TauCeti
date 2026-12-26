@@ -16,6 +16,7 @@ import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Divisibility.Hom
 import TauCeti.Algebra.Ring.Idempotent.Units
 
 /-!
@@ -89,6 +90,27 @@ theorem irreducible_map_iff_of_algEquiv {F K K' : Type*} [CommSemiring F] [Semir
     hψ]
 
 end TauCeti
+
+open Polynomial in
+/-- Evaluation at a regular element in the kernel reflects divisibility by powers of `X`. -/
+theorem AlgHom.pow_dvd_aeval_iff {R A B : Type*} [CommSemiring R] [CommSemiring A]
+    [Semiring B] [Algebra R A] [Algebra R B] (ε : A →ₐ[R] B)
+    (hi : Function.Injective (algebraMap R B)) {t : A} (he : ε t = 0)
+    (ht : IsLeftRegular t) (p : R[X]) (n : ℕ) :
+    t ^ n ∣ Polynomial.aeval t p ↔ Polynomial.X ^ n ∣ p := by
+  refine ⟨?_, fun hd ↦ by simpa using map_dvd (Polynomial.aeval t) hd⟩
+  have hreg : IsRegular (Polynomial.aeval (R := R) t Polynomial.X) := by
+    rw [Polynomial.aeval_X]
+    exact (Commute.isRegular_iff (Commute.all _)).mpr ht
+  intro hd
+  refine TauCeti.pow_dvd_of_map_pow_dvd (Polynomial.aeval t) hreg ?_ (by simpa using hd)
+  intro q hq
+  rw [Polynomial.aeval_X] at hq
+  obtain ⟨y, hy⟩ := hq
+  have hz : ε (Polynomial.aeval t q) = 0 := by rw [hy, map_mul, he, zero_mul]
+  rw [← Polynomial.aeval_algHom_apply ε, he, ← Polynomial.coeff_zero_eq_aeval_zero',
+    map_eq_zero_iff _ hi] at hz
+  exact Polynomial.X_dvd_iff.mpr hz
 
 namespace Polynomial
 

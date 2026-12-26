@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Flat.Basic
 
+import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import TauCeti.RingTheory.Ideal.Extended
 
@@ -42,7 +43,7 @@ envelopes.
 
 ## Main declarations
 
-* `AlgHom.mk_ker_comp_algebraMap_surjective`: scalars represent every class modulo the kernel.
+* `AlgHom.mk_ker_comp_algebraMap_bijective`: scalars represent every class modulo the kernel.
 * `AlgHom.sub_algebraMap_apply_mem_ker`: `x - algebraMap R A (ε x) ∈ ker ε`.
 * `AlgHom.augmentationProjection`: the `R`-linear projection `A →ₗ[R] ker ε`,
   `x ↦ x - algebraMap R A (ε x)`, vanishing on scalars
@@ -223,15 +224,12 @@ section Retraction
 
 variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] (ε : A →ₐ[R] R)
 
-/-- The scalars represent every class modulo the kernel of an augmentation. -/
-theorem mk_ker_comp_algebraMap_surjective :
-    Function.Surjective
-      ((Ideal.Quotient.mk (RingHom.ker (ε : A →+* R))).comp (algebraMap R A)) := by
-  intro z
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
-  refine ⟨ε x, ?_⟩
-  rw [RingHom.comp_apply, eq_comm, Ideal.Quotient.eq]
-  exact ε.sub_algebraMap_apply_mem_ker x
+/-- The scalars represent every class uniquely modulo the kernel of an augmentation. -/
+theorem mk_ker_comp_algebraMap_bijective :
+    Function.Bijective
+      ((Ideal.Quotient.mk (RingHom.ker (ε : A →+* R))).comp (algebraMap R A)) :=
+  (RingHom.quotientKerEquivOfRightInverse (f := (ε : A →+* R))
+    (g := algebraMap R A) ε.commutes).symm.bijective
 
 /-- The augmentation projection is an `R`-linear retraction of the inclusion `ker ε → A`. -/
 @[simp]

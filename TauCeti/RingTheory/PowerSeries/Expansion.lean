@@ -99,7 +99,8 @@ theorem expansionOfKer_unique (f : A →ₐ[R] R⟦X⟧) (hf : f t = X) :
     f = expansionOfKer ε h ht := by
   apply AlgHom.toRingHom_injective
   apply RingHom.ext_of_surjective_mk_comp (R := R) (t := t)
-      (by rw [← h]; exact ε.mk_ker_comp_algebraMap_surjective) (J := Ideal.span {(X : R⟦X⟧)})
+      (by rw [← h]; exact ε.mk_ker_comp_algebraMap_bijective.surjective)
+      (J := Ideal.span {(X : R⟦X⟧)})
   · exact f.comp_algebraMap.trans (ε.expansionOfKer h ht).comp_algebraMap.symm
   · exact hf.trans (expansionOfKer_parameter ε h ht).symm
   · exact Ideal.mem_span_singleton.mpr (dvd_of_eq (expansionOfKer_parameter ε h ht).symm)
@@ -111,7 +112,7 @@ private noncomputable def completionRingEquiv (h : RingHom.ker (ε : A →+* R) 
     ((ε.expansionOfKer h ht).comp_algebraMap.trans
       (RingHom.ext fun _ ↦ by rw [PowerSeries.algebraMap_eq, PowerSeries.C_apply]))
     (fun _ ↦ (ε.expansionOfKer_parameter h ht).trans PowerSeries.X_apply)
-    (by rw [Set.range_const]) (by rw [← h]; exact ε.mk_ker_comp_algebraMap_surjective)
+    (by rw [Set.range_const]) (by rw [← h]; exact ε.mk_ker_comp_algebraMap_bijective.surjective)
 
 private theorem completionRingEquiv_of (x : A) :
     completionRingEquiv ε h ht (AdicCompletion.of (Ideal.span {t}) A x) =
@@ -185,7 +186,8 @@ theorem expansionOfKer_apply_eq_rescale_map {S B : Type*} [CommRing S] [CommRing
   have he : (expansionOfKer δ h' hu).toRingHom.comp f =
       (rescale q).comp ((PowerSeries.map φ).comp (expansionOfKer ε h ht).toRingHom) := by
     apply RingHom.ext_of_surjective_mk_comp (R := R) (t := t)
-      (by rw [← h]; exact ε.mk_ker_comp_algebraMap_surjective) (J := Ideal.span {(X : S⟦X⟧)})
+      (by rw [← h]; exact ε.mk_ker_comp_algebraMap_bijective.surjective)
+      (J := Ideal.span {(X : S⟦X⟧)})
     · ext r : 1
       have hr := DFunLike.congr_fun hc r
       simp only [RingHom.comp_apply] at hr
