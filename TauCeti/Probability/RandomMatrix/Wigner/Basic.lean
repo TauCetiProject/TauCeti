@@ -31,6 +31,8 @@ This file defines `TauCeti.wignerMatrix` and proves the structural facts consume
 and resolvent methods:
 
 * the entry formulas and `wignerMatrix_isHermitian`;
+* a matrix of size `n` has at most `n ^ 2` coordinates (`card_wignerCoordinateIndex_le`), which
+  embed into the coordinates of the infinite array (`wignerCoordinateIndex_injective`);
 * the finite-coordinate constructor is Hermitian (`wignerMatrixOfCoordinates_isHermitian`)
   and its Frobenius distance is controlled by the coordinate differences
   (`norm_wignerMatrixOfCoordinates_sub_sq`, `lipschitzWith_wignerMatrixOfCoordinates`);
@@ -112,6 +114,32 @@ noncomputable section
 
 /-- Coordinate labels for a finite Wigner matrix: upper-triangular entries and its diagonal. -/
 abbrev WignerCoordinateIndex (n : ℕ) := FinStrictUpper n ⊕ Fin n
+
+/-- A Wigner matrix of size `n` has at most `n ^ 2` coordinates. -/
+theorem card_wignerCoordinateIndex_le (n : ℕ) :
+    Fintype.card (WignerCoordinateIndex n) ≤ n ^ 2 := by
+  rw [Fintype.card_sum, card_finStrictUpper, Fintype.card_fin, Nat.choose_two_right]
+  have := Nat.div_mul_le_self (n * (n - 1)) 2
+  cases n with
+  | zero => simp
+  | succ n => simp only [Nat.add_sub_cancel] at *; nlinarith
+
+/-- Finite coordinates embedded in the Wigner array. -/
+def wignerCoordinateIndex (n : ℕ) : WignerCoordinateIndex n → StrictUpper ⊕ ℕ :=
+  Sum.map FinStrictUpper.toStrictUpper Fin.val
+
+/-- A strict-upper coordinate maps to its upper array index. -/
+@[simp] theorem wignerCoordinateIndex_inl (n : ℕ) (p : FinStrictUpper n) :
+    wignerCoordinateIndex n (.inl p) = .inl p.toStrictUpper := by rfl
+
+/-- A diagonal coordinate maps to its diagonal array index. -/
+@[simp] theorem wignerCoordinateIndex_inr (n : ℕ) (i : Fin n) :
+    wignerCoordinateIndex n (.inr i) = .inr i.val := by rfl
+
+/-- Distinct finite coordinates are distinct coordinates of the Wigner array. -/
+theorem wignerCoordinateIndex_injective (n : ℕ) :
+    Function.Injective (wignerCoordinateIndex n) :=
+  FinStrictUpper.toStrictUpper_injective.sumMap Fin.val_injective
 
 /-- The value type of a Wigner coordinate, complex above the diagonal and real on the diagonal. -/
 abbrev WignerCoordinateType {n : ℕ} : WignerCoordinateIndex n → Type
