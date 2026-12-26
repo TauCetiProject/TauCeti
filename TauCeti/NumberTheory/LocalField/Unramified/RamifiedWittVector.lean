@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.WittVector.Ramified.StrictLift.PTypical
 public import TauCeti.RingTheory.WittVector.ResidueField
 
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
-import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.WittVector.FiniteField
 import TauCeti.RingTheory.WittVector.TotallyRamified
 
@@ -29,9 +28,7 @@ of `Breve E` (`TauCeti.IsStrictLift.breveIntegerEquiv`), and inverting `π` in `
 (`TauCeti.IsStrictLift.breveEquiv`). So `Breve E` is also `E ⊗ S`, the tensor product over the ring
 of integers of `E` (`TauCeti.IsStrictLift.tensorEquiv`). The isomorphisms turn a lift of
 `a ↦ a ^ q` into the arithmetic Frobenius. A strict lift of another algebraic closure of `𝔽_q`
-becomes one of `k` by `TauCeti.IsStrictLift.algEquiv_comp`. In particular this applies to `W_π(A)`,
-with its Frobenius, for every `𝒪[E]`-algebra `A` isomorphic to `k`
-(`TauCeti.MaxUnramifiedCompletion.isStrictLift_comp_ghostComponent`).
+becomes one of `k` by `TauCeti.IsStrictLift.algEquiv_comp`.
 
 If `E` has characteristic zero, this applies to `S = 𝒪_E ⊗ W(k)`, the tensor product over `W(𝔽_q)`
 (`TauCeti.MaxUnramifiedCompletion.isStrictLift_tensorReduction`). It gives the classical description
@@ -53,8 +50,6 @@ structures, characterized by their constant coefficients.
 * `TauCeti.MaxUnramifiedCompletion.isStrictLift_integer`: `𝒪[Breve E]` is a strict lift.
 * `TauCeti.IsStrictLift.breveEquiv_frobenius` and `TauCeti.IsStrictLift.tensorEquiv_frobenius`:
   the comparisons with `Breve E` respect Frobenius.
-* `TauCeti.MaxUnramifiedCompletion.isStrictLift_comp_ghostComponent`: `W_π(A)` is a strict lift, for
-  an `𝒪[E]`-algebra `A` isomorphic to the residue field of `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.isStrictLift_tensorReduction`: `𝒪_E ⊗ W(k)` is a strict lift.
 * `TauCeti.MaxUnramifiedCompletion.breveIntegerEquiv_one_tmul_teichmuller` and
   `TauCeti.MaxUnramifiedCompletion.breveEquiv_tensorFrobenius`: in mixed characteristic
@@ -243,9 +238,13 @@ integers of `Breve E`. -/
 theorem tensorEquiv_tmul (hρ : IsStrictLift π ρ) (c : E) (s : S) :
     hρ.tensorEquiv (c ⊗ₜ s) = c • (hρ.breveIntegerEquiv s : Breve E) := by
   have := isLocalizationAway_uniformizer π
-  have h : c ⊗ₜ[𝒪[E]] s = c • (1 : E) ⊗ₜ[𝒪[E]] s := by rw [smul_tmul', smul_eq_mul, mul_one]
-  rw [h, map_smul, tensorEquiv_apply, ← Algebra.TensorProduct.right_algebraMap_apply,
-    breveEquiv_algebraMap]
+  rw [tmul_eq_smul_one_tmul, map_smul, tensorEquiv_apply,
+    ← Algebra.TensorProduct.right_algebraMap_apply, breveEquiv_algebraMap]
+
+@[simp]
+theorem tensorEquiv_symm_coe (hρ : IsStrictLift π ρ) (y : 𝒪[Breve E]) :
+    hρ.tensorEquiv.symm (y : Breve E) = 1 ⊗ₜ hρ.breveIntegerEquiv.symm y := by
+  rw [AlgEquiv.symm_apply_eq, tensorEquiv_tmul, AlgEquiv.apply_symm_apply, one_smul]
 
 /-- Let `σ` lift `a ↦ a ^ q` to a strict lift `S`. Then the isomorphism `E ⊗ S ≃ Breve E` carries
 `id ⊗ σ` to the arithmetic Frobenius. -/
@@ -262,36 +261,6 @@ theorem tensorEquiv_frobenius (hρ : IsStrictLift π ρ) {σ : S →ₐ[𝒪[E]]
 end Tensor
 
 end IsStrictLift
-
-/-! ### The Witt vectors of an algebra isomorphic to the residue field of `Breve E` -/
-
-namespace MaxUnramifiedCompletion
-
-variable (π) [Fact (𝓂[E] = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors 𝒪[E])]
-  {A : Type*} [CommRing A] [Algebra 𝒪[E] A]
-
-/-- The Witt vectors of an `𝒪[E]`-algebra isomorphic to the residue field of `Breve E` are a strict
-lift of that field, through the zeroth coordinate. -/
-theorem isStrictLift_comp_ghostComponent (e : A ≃ₐ[𝒪[E]] 𝓀[Breve E]) :
-    IsStrictLift π ((e : A →ₐ[𝒪[E]] 𝓀[Breve E]).comp
-      (RamifiedWittVector.ghostComponent 0 : RamifiedWittVector π A →ₐ[𝒪[E]] A)) :=
-  have h := isStrictLift_integer (π := π) Fact.out
-  have := h.perfectRing
-  have := e.symm.toMulEquiv.perfectRing (Nat.card 𝓀[E])
-  (RamifiedWittVector.isStrictLift_ghostComponent_zero
-    (by rw [← e.symm.commutes, h.algebraMap_eq_zero, map_zero])).algEquiv_comp e
-
-/-- For an `𝒪[E]`-algebra `A` isomorphic to the residue field of `Breve E`, the Frobenius of
-`W_π(A)` lifts the map `a ↦ a ^ q` of that field. -/
-theorem comp_ghostComponent_frobenius (e : A ≃ₐ[𝒪[E]] 𝓀[Breve E]) (x : RamifiedWittVector π A) :
-    ((e : A →ₐ[𝒪[E]] 𝓀[Breve E]).comp (RamifiedWittVector.ghostComponent 0))
-        (RamifiedWittVector.frobenius x) =
-      ((e : A →ₐ[𝒪[E]] 𝓀[Breve E]).comp (RamifiedWittVector.ghostComponent 0)) x ^
-        Nat.card 𝓀[E] := by
-  simp [-RamifiedWittVector.ghostComponent_frobenius, RamifiedWittVector.ghostComponent_zero,
-    (isStrictLift_integer (E := E) (π := π) Fact.out).algebraMap_eq_zero]
-
-end MaxUnramifiedCompletion
 
 /-! ### Mixed characteristic -/
 

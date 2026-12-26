@@ -393,8 +393,8 @@ theorem pullbackMap_toPullback {P Q : FrobeniusTorsor H σ} (f : P ⟶ Q)
       (P.toPullback θ h).toAlgHom (f.comorphism.toAlgHom a) := by
   simp [pullbackMap]
 
--- `pullbackFunctor`, `pullbackIdIso` and `pullbackCompIso` are exposed because `@[simps]` proves its
--- lemmas by `rfl`, and because the lemmas on `pseudofunctor` below do not typecheck otherwise.
+-- `pullbackFunctor`, `pullbackIdIso` and `pullbackCompIso` are exposed because `@[simps]` proves
+-- its lemmas by `rfl`, and the lemmas on `pseudofunctor` below do not typecheck otherwise.
 /-- **The pullback functor** along a map `θ : L → L'` that intertwines `σ` and `σ'`. -/
 @[simps, expose]
 noncomputable def pullbackFunctor (θ : L →ₐ[k] L') (h : σ'.comp θ = θ.comp σ) :

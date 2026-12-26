@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Category.CommAlgCat.Perfect
 public import TauCeti.NumberTheory.LocalField.Unramified.RamifiedWittVector
 public import TauCeti.RingTheory.WittVector.Ramified.Functor
 
+import TauCeti.RingTheory.Perfect.Basic
+
 /-!
 # Families of `G`-isocrystals
 
@@ -167,10 +169,23 @@ theorem geometricPointResidueEquiv_apply (a : 𝓀[Breve E]) :
     geometricPointResidueEquiv E a = a :=
   (rfl)
 
+/-- For the residue field `R` of `Breve E`, the ring `W_π(R)` is a strict lift of that field through
+the zeroth coordinate. -/
+theorem isStrictLift_geometricPoint :
+    IsStrictLift π ((geometricPointResidueEquiv E : _ →ₐ[𝒪[E]] 𝓀[Breve E]).comp
+      (ghostComponent 0 : RamifiedWittVector π (CommAlgCat.restrictScalarsObj (residue 𝒪[E])
+        (geometricPoint E).obj) →ₐ[𝒪[E]] _)) :=
+  let e := geometricPointResidueEquiv E
+  have h := isStrictLift_integer (π := π) Fact.out
+  have := h.perfectRing
+  have := e.symm.toMulEquiv.perfectRing (Nat.card 𝓀[E])
+  (isStrictLift_ghostComponent_zero
+    (by rw [← e.symm.commutes, h.algebraMap_eq_zero, map_zero])).algEquiv_comp e
+
 /-- **The coefficient ring `L_R` at the residue field `R` of `Breve E` is `Breve E`.** -/
 noncomputable def coefficientEquiv :
     (coefficientFunctor.{u, u} π).obj (geometricPoint E) ≃ₐ[E] Breve E :=
-  (isStrictLift_comp_ghostComponent π (geometricPointResidueEquiv E)).tensorEquiv
+  (isStrictLift_geometricPoint π).tensorEquiv
 
 /-- The isomorphism `L_R ≃ Breve E` extends the isomorphism of `W_π(R)` with the ring of integers of
 `Breve E`, for the residue field `R` of `Breve E`. -/
@@ -179,10 +194,19 @@ theorem coefficientEquiv_tmul (c : E) (x : RamifiedWittVector π
     (CommAlgCat.restrictScalarsObj (residue 𝒪[E]) (geometricPoint E).obj)) :
     coefficientEquiv π (c ⊗ₜ x : E ⊗[𝒪[E]] RamifiedWittVector π
         (CommAlgCat.restrictScalarsObj (residue 𝒪[E]) (geometricPoint E).obj)) =
-      c • ((isStrictLift_comp_ghostComponent π
-        (geometricPointResidueEquiv E)).breveIntegerEquiv x : Breve E) := by
+      c • ((isStrictLift_geometricPoint π).breveIntegerEquiv x : Breve E) := by
   rw [coefficientEquiv]
   exact IsStrictLift.tensorEquiv_tmul _ c x
+
+/-- The inverse of the isomorphism `L_R ≃ Breve E` on the ring of integers of `Breve E`. -/
+@[simp]
+theorem coefficientEquiv_symm_coe (y : 𝒪[Breve E]) :
+    (coefficientEquiv π).symm (y : Breve E) =
+      (1 ⊗ₜ (isStrictLift_geometricPoint π).breveIntegerEquiv.symm y : E ⊗[𝒪[E]]
+        RamifiedWittVector π (CommAlgCat.restrictScalarsObj (residue 𝒪[E])
+          (geometricPoint E).obj)) := by
+  rw [coefficientEquiv]
+  exact IsStrictLift.tensorEquiv_symm_coe _ y
 
 /-- The isomorphism `L_R ≃ Breve E` carries the Frobenius to the arithmetic Frobenius. -/
 @[simp]
@@ -191,8 +215,13 @@ theorem coefficientEquiv_frobenius
     coefficientEquiv π (((coefficientFrobenius π).app (geometricPoint E)).hom x) =
       frobenius E (coefficientEquiv π x) := by
   rw [coefficientFrobenius_app_hom, coefficientEquiv]
-  exact IsStrictLift.tensorEquiv_frobenius _
-    (comp_ghostComponent_frobenius π (geometricPointResidueEquiv E)) x
+  have hσ (s : RamifiedWittVector π (CommAlgCat.restrictScalarsObj (residue 𝒪[E])
+      (geometricPoint E).obj)) :
+      geometricPointResidueEquiv E (ghostComponent 0 (RamifiedWittVector.frobenius s)) =
+        geometricPointResidueEquiv E (ghostComponent 0 s) ^ Nat.card 𝓀[E] := by
+    rw [ghostComponent_zero, ghostComponent_zero, coeff_zero_frobenius, map_add, map_mul, map_pow,
+      AlgEquiv.commutes, (isStrictLift_geometricPoint π).algebraMap_eq_zero, zero_mul, add_zero]
+  exact IsStrictLift.tensorEquiv_frobenius _ hσ x
 
 end MaxUnramifiedCompletion
 
