@@ -14,7 +14,9 @@ import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.AddSqrt
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Elementary
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Transformations
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
 /-!
 # Elementary closed forms of the principal Gauss hypergeometric function
@@ -32,6 +34,7 @@ square root and power, and Mathlib's `Complex.arctan`:
 * `z F(1/2, 1/2; 3/2; z²) = −i log (i z + √(1 − z²))`, the principal `arcsin z`, for
   `1 − z² ∈ slitPlane` (15.4.4);
 * `z F(1/2, 1/2; 3/2; −z²) = log (z + √(1 + z²))` for `1 + z² ∈ slitPlane` (15.4.5);
+* `F(a, b; a; z) = (1 − z)^{−b}` for `1 − z ∈ slitPlane` and `a ∉ {0, −1, −2, …}` (15.4.6);
 * `F(a, 1/2 + a; 1/2; z²) = ((1 + z)^{−2a} + (1 − z)^{−2a})/2` for `1 − z² ∈ slitPlane`
   (15.4.7);
 * `(2 − 4a) z F(a, 1/2 + a; 3/2; z²) = (1 + z)^{1 − 2a} − (1 − z)^{1 − 2a}` for
@@ -43,8 +46,9 @@ where the quotient form of the elementary side would be Lean's junk value `0` wh
 domain `F` is the junk value `0` of `Complex.gaussHypergeometric`: at `a = 1/2`, `z = −2` the left
 side of 15.4.7 is `0` while the right side is `−1/3`.
 
-Each identity is the disk version (in `TauCeti.Analysis.SpecialFunctions.Hypergeometric.Elementary`
-and `TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary`) extended by the
+The binomial identity 15.4.6 follows from Euler's transformation (15.8.1). The other identities
+extend the disk versions (in `TauCeti.Analysis.SpecialFunctions.Hypergeometric.Elementary`
+and `TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary`) by the
 identity theorem on the domain (`Complex.eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball`,
 `Complex.eqOn_setOf_one_sub_pow_mem_slitPlane_of_eqOn_ball`), where both sides are
 holomorphic. 15.4.3 and 15.4.5 are 15.4.2 at `i z` and 15.4.4 at `−i z`.
@@ -61,13 +65,15 @@ holomorphic. 15.4.3 and 15.4.5 are 15.4.2 at `i z` and 15.4.4 at `−i z`.
   `Complex.gaussHypergeometric_one_half_one_half_three_halves_sq`: DLMF 15.4.4.
 * `Complex.mul_gaussHypergeometric_one_half_one_half_three_halves_neg_sq`,
   `Complex.gaussHypergeometric_one_half_one_half_three_halves_neg_sq`: DLMF 15.4.5.
+* `Complex.regularizedGaussHypergeometric_eq_one_sub_cpow_neg_div_Gamma`,
+  `Complex.gaussHypergeometric_eq_one_sub_cpow_neg`: DLMF 15.4.6.
 * `Complex.gaussHypergeometric_sq_15_4_7`: DLMF 15.4.7.
 * `Complex.mul_gaussHypergeometric_sq_15_4_9`, `Complex.gaussHypergeometric_sq_15_4_9`:
   DLMF 15.4.9.
 
 ## References
 
-* NIST *Digital Library of Mathematical Functions*, 15.4.1–15.4.5, 15.4.7 and 15.4.9,
+* NIST *Digital Library of Mathematical Functions*, 15.4.1–15.4.7 and 15.4.9,
   <https://dlmf.nist.gov/15.4>.
 * G. E. Andrews, R. Askey, R. Roy, *Special Functions*, Cambridge University Press, 1999, §2.1,
   p. 64.
@@ -213,6 +219,23 @@ theorem gaussHypergeometric_one_half_one_half_three_halves_neg_sq {z : ℂ}
     (hz : 1 + z ^ 2 ∈ slitPlane) (hz₀ : z ≠ 0) :
     gaussHypergeometric (1 / 2) (1 / 2) (3 / 2) (-z ^ 2) = log (z + sqrt (1 + z ^ 2)) / z := by
   rw [eq_div_iff hz₀, mul_comm, mul_gaussHypergeometric_one_half_one_half_three_halves_neg_sq hz]
+
+/-- The regularized binomial identity (DLMF 15.4.6) on the cut plane, including at
+nonpositive integer values of the common parameter. -/
+theorem regularizedGaussHypergeometric_eq_one_sub_cpow_neg_div_Gamma (a b : ℂ) {z : ℂ}
+    (hz : 1 - z ∈ slitPlane) :
+    regularizedGaussHypergeometric a b a z = (1 - z) ^ (-b) / Gamma a := by
+  have h := regularizedGaussHypergeometric_neg_natCast_eq_regularizedGaussHGFun (a - b) a 0 hz
+  simp only [Nat.cast_zero, neg_zero, regularizedGaussHGFun_zero_left] at h
+  rw [regularizedGaussHypergeometric_euler, sub_self, zero_sub, h, div_eq_mul_inv]
+
+/-- **DLMF 15.4.6**. Cancelling equal parameters gives the binomial function when
+the common parameter is outside the poles of Gamma. -/
+theorem gaussHypergeometric_eq_one_sub_cpow_neg {a : ℂ} (b : ℂ) {z : ℂ}
+    (ha : ∀ k : ℕ, a ≠ -k) (hz : 1 - z ∈ slitPlane) :
+    gaussHypergeometric a b a z = (1 - z) ^ (-b) := by
+  rw [gaussHypergeometric_def, regularizedGaussHypergeometric_eq_one_sub_cpow_neg_div_Gamma a b hz,
+    mul_div_cancel₀ _ (Gamma_ne_zero ha)]
 
 /-- `w ↦ (1 + w)^s ± (1 − w)^s` is holomorphic where `1 − w² ∈ slitPlane`. -/
 private theorem analyticOnNhd_one_add_cpow_add_one_sub_cpow (s ε : ℂ) :
