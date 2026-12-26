@@ -9,7 +9,7 @@ public import Mathlib.Topology.Algebra.GroupCompletion
 public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 public import Mathlib.Topology.Algebra.SeparationQuotient.Basic
 public import Mathlib.Topology.UniformSpace.CompleteSeparated
-public import TauCeti.Topology.UniformSpace.Completion
+public import TauCeti.Topology.UniformSpace.Completion.Basic
 
 /-!
 # Neighbourhoods of zero and completions of homomorphisms of uniform groups

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.UniformSpace.Completion
 public import Mathlib.Topology.UniformSpace.CompleteSeparated
+public import TauCeti.Topology.UniformSpace.Separation
 
 /-!
 # Neighbourhoods, fibres and range of the map to the separated completion
@@ -14,6 +15,9 @@ public import Mathlib.Topology.UniformSpace.CompleteSeparated
 The neighbourhood filter of a point of a uniform space is countably generated exactly when the
 neighbourhood filter of its image in the separated completion is. Nothing is assumed of the space
 beyond its uniformity — no separation, no completeness, no algebraic structure.
+
+If the whole uniformity of a space is countably generated, then so is the uniformity of its
+separated completion.
 
 `TauCeti.Topology.Algebra.GroupCompletion` specialises this to the zero of a uniform
 space with a zero, which is the form typeclass resolution consumes.
@@ -26,6 +30,8 @@ yields a subsingleton, and completing a nontrivial `T0Space` yields a nontrivial
 
 ## Main results
 
+* `UniformSpace.Completion.instIsCountablyGeneratedUniformity`: the uniformity of a separated
+  completion is countably generated if the uniformity of the space is.
 * `UniformSpace.Completion.isCountablyGenerated_nhds_coe_iff`.
 * `UniformSpace.Completion.coe_eq_coe_iff_inseparable`.
 * `UniformSpace.Completion.instSubsingleton`, `UniformSpace.Completion.instNontrivial`.
@@ -35,9 +41,22 @@ yields a subsingleton, and completing a nontrivial `T0Space` yields a nontrivial
 public section
 
 open Filter
-open scoped Topology
+open scoped Topology Uniformity
+
+/-- The uniformity of the space of Cauchy filters is countably generated if the uniformity of the
+space is. -/
+instance CauchyFilter.instIsCountablyGeneratedUniformity {α : Type*} [UniformSpace α]
+    [(𝓤 α).IsCountablyGenerated] : (𝓤 (CauchyFilter α)).IsCountablyGenerated := by
+  obtain ⟨V, hV⟩ := (𝓤 α).exists_antitone_basis
+  exact (CauchyFilter.basis_uniformity hV.toHasBasis).isCountablyGenerated
 
 namespace UniformSpace.Completion
+
+/-- The uniformity of a separated completion is countably generated if the uniformity of the space
+is. -/
+instance instIsCountablyGeneratedUniformity {α : Type*} [UniformSpace α]
+    [(𝓤 α).IsCountablyGenerated] : (𝓤 (Completion α)).IsCountablyGenerated :=
+  inferInstanceAs (𝓤 (SeparationQuotient (CauchyFilter α))).IsCountablyGenerated
 
 /-- **Countable generation of `𝓝 x` is detected in the separated completion**: the neighbourhood
 filter of a point is countably generated exactly when that of its image in the separated completion
