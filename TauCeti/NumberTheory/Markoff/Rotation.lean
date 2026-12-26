@@ -154,15 +154,6 @@ prescribed coordinate. -/
 @[simp] theorem mem_markoffHurwitzConic_iff {c k : R} {i : Fin 3} {a : R} {x : Fin 3 → R} :
     x ∈ markoffHurwitzConic c k i a ↔ x ∈ markoffHurwitzSet 3 c k ∧ x ≠ 0 ∧ x i = a := Iff.rfl
 
-/-- The equation of the three-variable Markoff–Hurwitz surface, written in the cyclic coordinate
-order starting at `i`. -/
-theorem mem_markoffHurwitzSet_three_iff {c k : R} (i : Fin 3) {x : Fin 3 → R} :
-    x ∈ markoffHurwitzSet 3 c k ↔
-      x i ^ 2 + x (i + 1) ^ 2 + x (i + 2) ^ 2 = c * x i * x (i + 1) * x (i + 2) + k := by
-  rw [mem_markoffHurwitzSet, ← Equiv.sum_comp (Equiv.addLeft i),
-    ← Equiv.prod_comp (Equiv.addLeft i)]
-  simp [Fin.sum_univ_three, Fin.prod_univ_three, mul_assoc]
-
 /-- The conic equation in cyclic order, with the fixed coordinate substituted. -/
 theorem mem_markoffHurwitzConic_iff_of_apply_eq
     {i : Fin 3} {c k a : R} {x : Fin 3 → R} (hx : x i = a) :
@@ -276,6 +267,15 @@ theorem markoffHurwitzRotationMatrix_map {S : Type*} [CommRing S] (f : R →+* S
     (markoffHurwitzRotationMatrix a).map f = markoffHurwitzRotationMatrix (f a) := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp
+
+/-- Powers of the rotation matrix acting on vectors commute with ring homomorphisms, with the
+trace mapped. -/
+theorem comp_markoffHurwitzRotationMatrix_pow_mulVec {S : Type*} [CommRing S] (f : R →+* S)
+    (a : R) (n : ℕ) (v : Fin 2 → R) :
+    f ∘ (markoffHurwitzRotationMatrix a ^ n *ᵥ v) =
+      markoffHurwitzRotationMatrix (f a) ^ n *ᵥ (f ∘ v) := by
+  ext j
+  rw [Function.comp_apply, RingHom.map_mulVec, Matrix.map_pow, markoffHurwitzRotationMatrix_map]
 
 /-- A triple is `n`-periodic under the rotation about `i` exactly when the `n`-th power of the
 rotation matrix of `c * x i` fixes the two other coordinates. -/

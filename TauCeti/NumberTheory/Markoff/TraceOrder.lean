@@ -350,16 +350,10 @@ theorem markoffHurwitzRotationMatrix_pow_mulVec_eq_self_iff {a : R} (ha : a ^ 2 
       exact hf.ne ha
     rw [← traceOrder_dvd_iff_pow_eq_one, ← traceOrder_map (algebraMap R F) hf,
       traceOrder_dvd_iff_pow_eq_one, markoffHurwitzRotationMatrix_pow_eq_one_iff hμ ha']
-    have hF : markoffHurwitzRotationMatrix (algebraMap R F a) ^ n *ᵥ
-        ![algebraMap R F b, algebraMap R F c] = ![algebraMap R F b, algebraMap R F c] := by
-      have hv : algebraMap R F ∘ ![b, c] = ![algebraMap R F b, algebraMap R F c] := by
-        ext j
-        fin_cases j <;> rfl
-      rw [← hv, ← markoffHurwitzRotationMatrix_map, ← RingHom.mapMatrix_apply, ← map_pow,
-        RingHom.mapMatrix_apply]
-      ext j
-      rw [← RingHom.map_mulVec, h, Function.comp_apply]
-    have hvμ : ![algebraMap R F b, algebraMap R F c] =
+    have hF : markoffHurwitzRotationMatrix (algebraMap R F a) ^ n *ᵥ (algebraMap R F ∘ ![b, c]) =
+        algebraMap R F ∘ ![b, c] := by
+      rw [← comp_markoffHurwitzRotationMatrix_pow_mulVec, h]
+    have hvμ : algebraMap R F ∘ ![b, c] =
         algebraMap R F b • ![1, algebraMap R F c / algebraMap R F b] := by
       ext j
       fin_cases j <;> simp [mul_div_cancel₀ _ hb']
