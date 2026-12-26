@@ -95,7 +95,7 @@ theorem IsIntegrable.isSimpleModule_of_span_singleton_eq_top (hM : IsIntegrable 
   refine (isSimpleModule_iff _ _).mpr ⟨fun N => or_iff_not_imp_left.mpr fun hN => ?_⟩
   have : Nontrivial N := (Submodule.nontrivial_iff_ne_bot).mpr hN
   -- A nonzero highest-weight vector of `N` is a nonzero multiple of `v`.
-  obtain ⟨_, n, -, hn0, hen⟩ := ((hM.inOint_of_span_singleton_eq_top hv he hspan).submodule N
+  obtain ⟨_, n, -, hn0, hen⟩ := ((hM.inOint_of_span_singleton_eq_top he hspan).submodule N
     ).exists_mem_weightSpace_forall_e_smul_eq_zero
   have hen' (i : ι) : e D q i • (n : M) = 0 := by
     rw [← Submodule.coe_smul, hen, Submodule.coe_zero]
