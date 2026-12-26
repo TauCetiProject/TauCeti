@@ -12,6 +12,7 @@ import Mathlib.Topology.Order.IsLUB
 import TauCeti.Analysis.InnerProductSpace.Laplacian.StrongMaximumPrinciple
 import TauCeti.Analysis.PDE.Harnack.Convergence
 import TauCeti.Analysis.PDE.PoissonIntegral.Ball
+import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
 # Perron's method: the Perron solution is harmonic
@@ -128,16 +129,12 @@ private lemma ballLift_eqOn_compl : EqOn (ballLift c r v) v (ball c r)ᶜ := by
 
 /-- The harmonic lifting of a function continuous on a set `s ⊇ closedBall c r` is continuous on
 `s`. -/
-private lemma continuousOn_ballLift {s : Set E} (hr : 0 < r) (hv : ContinuousOn v s)
+private lemma continuousOn_ballLift {s : Set E} (hv : ContinuousOn v s)
     (hs : closedBall c r ⊆ s) : ContinuousOn (ballLift c r v) s := by
   classical
   obtain ⟨H, -, hHc, hHv, hlift⟩ := ballLift_spec (hv.mono (sphere_subset_closedBall.trans hs))
   rw [hlift]
-  refine ContinuousOn.piecewise (fun x hx ↦ ?_) (hHc.mono ?_) (hv.mono inter_subset_left)
-  · rw [frontier_ball c hr.ne'] at hx
-    exact hHv hx.2
-  · rw [closure_ball c hr.ne']
-    exact inter_subset_right
+  exact continuousOn_piecewise_ball hHc hHv hv
 
 variable [MeasurableSpace E] [BorelSpace E]
 
@@ -334,29 +331,26 @@ private lemma ballLift_mono [Nontrivial E] (hv : ContinuousOn v (sphere c r))
 private lemma le_ballLift [Nontrivial E] (hrΩ : closedBall c r ⊆ Ω) (hv : v ∈ perronFamily Ω g) :
     v ≤ ballLift c r v := by
   classical
+  have hvc : ContinuousOn v (closedBall c r) := hv.2.1.mono (hrΩ.trans subset_closure)
+  obtain ⟨H, hH, hHc, hHv, hlift⟩ := ballLift_spec (hvc.mono sphere_subset_closedBall)
   intro x
-  by_cases hx : x ∈ ball c r
-  · have hvc : ContinuousOn v (closedBall c r) := hv.2.1.mono (hrΩ.trans subset_closure)
-    obtain ⟨H, hH, hHc, hHv, hlift⟩ := ballLift_spec (hvc.mono sphere_subset_closedBall)
-    rw [hlift, piecewise_eq_of_mem _ _ _ hx]
-    exact (hv.1.mono (ball_subset_closedBall.trans hrΩ)).le_of_le_sphere hvc hH hHc
-      (fun y hy ↦ (hHv hy).ge) x (ball_subset_closedBall hx)
-  · exact (ballLift_eqOn_compl hx).ge
+  rw [hlift]
+  exact (hv.1.mono (ball_subset_closedBall.trans hrΩ)).le_piecewise_ball
+    (hv.1.continuousOn.mono hrΩ) hH hHc (fun y hy => (hHv hy).ge) x
 
 /-- The harmonic lifting of a member of the Perron family is a member of the Perron family. -/
-private lemma ballLift_mem_perronFamily [Nontrivial E] (hΩ : IsOpen Ω) (hr : 0 < r)
+private lemma ballLift_mem_perronFamily [Nontrivial E] (hΩ : IsOpen Ω)
     (hrΩ : closedBall c r ⊆ Ω) (hv : v ∈ perronFamily Ω g) :
     ballLift c r v ∈ perronFamily Ω g := by
+  classical
   have hvΩ : ContinuousOn v Ω := hv.1.continuousOn
-  have hle := le_ballLift hrΩ hv
   have hsph : ContinuousOn v (sphere c r) := hvΩ.mono (sphere_subset_closedBall.trans hrΩ)
-  refine ⟨⟨continuousOn_ballLift hr hvΩ hrΩ, fun x hx ↦ ?_⟩,
-    continuousOn_ballLift hr hv.2.1 (hrΩ.trans subset_closure), fun x hx ↦ ?_⟩
-  · by_cases hxb : x ∈ ball c r
-    · exact (harmonicOnNhd_ballLift hsph).subharmonicOn.frequently_le_setAverage x hxb
-    -- Outside the ball the lifting agrees with `v` at `x` and lies above `v` everywhere.
-    exact hv.1.frequently_le_setAverage_of_le hΩ (continuousOn_ballLift hr hvΩ hrΩ)
-      (fun y _ ↦ hle y) hx (ballLift_eqOn_compl hxb)
+  obtain ⟨H, hH, hHc, hHv, hlift⟩ := ballLift_spec hsph
+  -- The lifting is the harmonic replacement of `v` by `H` in `ball c r`.
+  have hsub : SubharmonicOn (ballLift c r v) Ω := by
+    have h := hv.1.piecewise_ball hΩ hrΩ hH hHc hHv
+    rwa [← hlift] at h
+  refine ⟨hsub, continuousOn_ballLift hv.2.1 (hrΩ.trans subset_closure), fun x hx ↦ ?_⟩
   · -- The ball lies inside `Ω`, so it misses the frontier of `Ω`.
     have hxb : x ∉ ball c r := fun hxb ↦
       (hΩ.frontier_eq ▸ hx).2 (hrΩ (ball_subset_closedBall hxb))
@@ -378,7 +372,7 @@ private lemma harmonicOnNhd_iSup_ballLift (hΩ : IsOpen Ω) (hb : Bornology.IsBo
       ∀ x ∈ ball c r, BddAbove (range fun n ↦ ballLift c r (w n) x) := by
   have hbdd : ∀ x ∈ ball c r, BddAbove (range fun n ↦ ballLift c r (w n) x) := fun x hx ↦
     ⟨M, forall_mem_range.2 fun n ↦ le_of_mem_perronFamily hΩ hb hM
-      (ballLift_mem_perronFamily hΩ hr hrΩ (hw n))
+      (ballLift_mem_perronFamily hΩ hrΩ (hw n))
       (subset_closure (hrΩ (ball_subset_closedBall hx)))⟩
   have hsph : ∀ n, ContinuousOn (w n) (sphere c r) := fun n ↦
     (hw n).2.1.mono (sphere_subset_closedBall.trans (hrΩ.trans subset_closure))
@@ -437,7 +431,7 @@ private lemma exists_harmonicOnNhd_eqOn_perronSolution (hΩ : IsOpen Ω)
   -- ball and agrees with it at `c`.
   set W := fun x ↦ ⨆ n, ballLift c r (w n) x
   have hWu : ∀ x ∈ ball c r, W x ≤ perronSolution Ω g x := fun x hx ↦
-    ciSup_le fun n ↦ hle _ (ballLift_mem_perronFamily hΩ hr hrΩ (hw n)) x hx
+    ciSup_le fun n ↦ hle _ (ballLift_mem_perronFamily hΩ hrΩ (hw n)) x hx
   refine ⟨W, hW, fun z hz ↦ ?_⟩
   by_contra hzne
   -- Otherwise some member `v'` of the Perron family has `W z < v' z`.
@@ -452,7 +446,7 @@ private lemma exists_harmonicOnNhd_eqOn_perronSolution (hΩ : IsOpen Ω)
     ciSup_mono (hW'bdd x hx) fun n ↦
       ballLift_mono (hsph _ (hw n)) (hsph _ (hw' n)) (fun _ ↦ le_sup_left) x
   have hW'c : W' c ≤ perronSolution Ω g c :=
-    ciSup_le fun n ↦ hle _ (ballLift_mem_perronFamily hΩ hr hrΩ (hw' n)) c hc
+    ciSup_le fun n ↦ hle _ (ballLift_mem_perronFamily hΩ hrΩ (hw' n)) c hc
   -- The harmonic function `W - W' ≤ 0` vanishes at the centre, so it vanishes on the ball by the
   -- strong maximum principle; but `W' z ≥ v' z > W z`.
   have hmax : IsMaxOn (W - W') (ball c r) c := fun x hx ↦ by

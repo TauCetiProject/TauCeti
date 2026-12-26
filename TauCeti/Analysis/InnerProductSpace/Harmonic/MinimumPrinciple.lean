@@ -33,6 +33,11 @@ a harmonic function on a ball can be compared with `s` using only boundary limit
 the comparison set to be smaller than the domain of `s`, so the application to a ball needs
 no separate verification of finiteness somewhere on the ball.
 
+The strong comparison principle also yields local constancy at a local maximum for a
+subharmonic function: a subharmonic function defined on a neighbourhood of a point where it
+attains a local maximum is constant on a ball around that point
+(`TauCeti.SubharmonicOn.exists_ball_eqOn_const_of_isLocalMax`).
+
 The same comparison shows that superharmonicity is a local property
 (`TauCeti.isSuperharmonicOn_of_frequently_ballMean_le`): the super-mean-value inequality along
 arbitrarily small radii at every interior point implies it on every closed ball in the domain.
@@ -153,6 +158,28 @@ theorem SubharmonicOn.eqOn_of_le_of_eq (hu : SubharmonicOn u U)
   have hconst := eqOn_const_of_ballMean_le_of_isMinOn hU hconn hlsc hmean ha
     (hzero ▸ EReal.zero_ne_bot) hmin
   exact fun x hx ↦ le_antisymm (hle x hx) (EReal.sub_nonpos.1 ((hconst hx).trans hzero).le)
+
+/-- **Local constancy at a local maximum.** A subharmonic function on a set that is a neighbourhood
+of a point `x` of a finite-dimensional real inner product space and attains a local maximum at `x`
+is constant on some ball around `x` contained in the domain. -/
+theorem SubharmonicOn.exists_ball_eqOn_const_of_isLocalMax {V : Set E} {x : E} (hV : V ∈ 𝓝 x)
+    (hu : SubharmonicOn u V) (hmax : IsLocalMax u x) :
+    ∃ r > 0, Metric.ball x r ⊆ V ∧ ∀ y ∈ Metric.ball x r, u y = u x := by
+  -- Choose a ball around `x` inside `V` on which `u ≤ u x`.
+  have hev : ∀ᶠ y in 𝓝 x, y ∈ V ∧ u y ≤ u x := Filter.inter_mem hV hmax
+  obtain ⟨r, hr, hprop⟩ := Metric.eventually_nhds_iff.mp hev
+  have hballV : Metric.ball x r ⊆ V := fun y hy => (hprop (Metric.mem_ball.mp hy)).1
+  have hle : ∀ y ∈ Metric.ball x r, u y ≤ u x := fun y hy => (hprop (Metric.mem_ball.mp hy)).2
+  -- The constant `u x` is harmonic, hence superharmonic; apply the strong comparison principle.
+  have hconst : InnerProductSpace.HarmonicOnNhd (fun _ : E => u x) (Metric.ball x r) :=
+    InnerProductSpace.harmonicOnNhd_const (u x)
+  have heq : EqOn (fun y => (u y : EReal)) (fun _ : E => (u x : EReal))
+      (Metric.ball x r) :=
+    (hu.mono hballV).eqOn_of_le_of_eq (hconst.isSuperharmonicOn (μ := volume)) isOpen_ball
+      subset_rfl (convex_ball x r).isPreconnected
+      (fun y hy => EReal.coe_le_coe_iff.2 (hle y hy)) (mem_ball_self hr) rfl
+  refine ⟨r, hr, hballV, fun y hy => ?_⟩
+  exact EReal.coe_injective (heq hy)
 
 end Comparison
 

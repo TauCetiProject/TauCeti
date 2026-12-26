@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 public import Mathlib.Topology.Compactness.LocallyCompact
 public import Mathlib.Topology.Algebra.Support
+public import Mathlib.Topology.Piecewise
 
 /-!
 # Balls, annuli, and convergence in pseudo-metric spaces
@@ -41,6 +42,10 @@ balls lies in its own shrunk ball (`Metric.mem_ball_mul_of_mem_iUnion`).
 
 If `dist (x i) u ^ n ≤ g i` eventually along a filter `l` with `g → 0`, then `x → u` along `l`
 (`TauCeti.tendsto_of_dist_pow_le_of_tendsto_zero`).
+
+Gluing a function `H` on `ball c r` to a function `u` continuous on `Ω` outside it is continuous on
+`Ω` when `H` is continuous on `closedBall c r` and agrees with `u` on `sphere c r`, with no
+restriction on the codomain (`TauCeti.continuousOn_piecewise_ball`).
 -/
 
 public section
@@ -162,5 +167,17 @@ theorem tendsto_of_dist_pow_le_of_tendsto_zero {ι : Type*} {l : Filter ι} {x :
   refine Metric.tendsto_nhds.mpr fun ε hε ↦ ?_
   filter_upwards [hle, hg.eventually (gt_mem_nhds (pow_pos hε n))] with i hi hgi
   exact lt_of_pow_lt_pow_left₀ n hε.le (hi.trans_lt hgi)
+
+/-- Gluing `H` on `ball c r` to `u` outside it is continuous on `Ω` if `u` is continuous on `Ω`,
+`H` is continuous on the closed ball `closedBall c r`, and the two agree on the sphere
+`sphere c r`. -/
+theorem continuousOn_piecewise_ball {Z : Type*} [TopologicalSpace Z] {u H : X → Z} {c : X} {r : ℝ}
+    {Ω : Set X} [∀ z, Decidable (z ∈ Metric.ball c r)]
+    (hHc : ContinuousOn H (Metric.closedBall c r))
+    (hHv : EqOn H u (Metric.sphere c r)) (huc : ContinuousOn u Ω) :
+    ContinuousOn ((Metric.ball c r).piecewise H u) Ω := by
+  refine ContinuousOn.piecewise (fun z hz => hHv (Metric.frontier_ball_subset_sphere hz.2)) ?_
+    (huc.mono inter_subset_left)
+  exact hHc.mono (inter_subset_right.trans Metric.closure_ball_subset_closedBall)
 
 end TauCeti
