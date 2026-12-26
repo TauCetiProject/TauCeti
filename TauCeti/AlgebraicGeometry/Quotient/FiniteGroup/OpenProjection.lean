@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Affine
+import TauCeti.RingTheory.Spectrum.Prime.Action
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Openness of the affine finite-group quotient
@@ -16,31 +18,23 @@ its translates by the group.
 
 public section
 
-open AlgebraicGeometry CategoryTheory
-
 namespace TauCeti.AffineInvariantQuotient
 
 /-- A finite-group quotient of an affine scheme is an open map of topological spaces. -/
 theorem isOpenMap_projection (A G : Type*) [CommRing A] [Group G] [Finite G]
     [MulSemiringAction G A] : IsOpenMap (projection A G) := by
-  intro U hU
-  rw [← (isQuotientMap_projection A G).isOpen_preimage]
-  have sat : (projection A G) ⁻¹' ((projection A G) '' U) =
-      ⋃ g : G, (specComap A G g) ⁻¹' U := by
-    ext p
-    simp only [Set.mem_preimage, Set.mem_image, Set.mem_iUnion]
-    constructor
-    · rintro ⟨x, hx, he⟩
-      obtain ⟨g, hg⟩ := (projection_eq_iff_exists_smul A G x p).mp he
-      refine ⟨g, ?_⟩
-      have eq : (specComap A G g) p = x :=
-        (specComap_base_apply A G g p).trans
-          ((congrArg (fun y : PrimeSpectrum A ↦ g⁻¹ • y) hg).trans
-            (inv_smul_smul (α := PrimeSpectrum A) g x))
-      exact eq.symm ▸ hx
-    · rintro ⟨g, hg⟩
-      exact ⟨_, hg, congr(($(specComap_projection A G g)) p)⟩
-  rw [sat]
-  exact isOpen_iUnion fun g ↦ hU.preimage (specComap A G g).continuous
+  -- View the carrier of Spec A as PrimeSpectrum A to use its continuous group action.
+  have h (x y : PrimeSpectrum A) : projection A G x = projection A G y ↔
+      x ∈ MulAction.orbit G y := by
+    rw [eq_comm, projection_eq_iff_exists_smul, MulAction.mem_orbit_iff]
+    exact exists_congr fun _ ↦ eq_comm
+  have hq : Topology.IsQuotientMap (fun x : PrimeSpectrum A ↦ projection A G x) :=
+    isQuotientMap_projection A G
+  let e := hq.orbitRelQuotientHomeomorph h
+  have he : (fun x : PrimeSpectrum A ↦ projection A G x) = e ∘ Quotient.mk _ :=
+    funext fun x ↦ (hq.orbitRelQuotientHomeomorph_mk h x).symm
+  change IsOpenMap (fun x : PrimeSpectrum A ↦ projection A G x)
+  rw [he]
+  exact (e.isOpenQuotientMap.comp MulAction.isOpenQuotientMap_quotientMk).isOpenMap
 
 end TauCeti.AffineInvariantQuotient
