@@ -55,6 +55,8 @@ of `g⁻¹`; the antipode turns them back into entries `gᵢⱼ` of the generic 
 
 ## Main declarations
 
+* `TauCeti.SpecialLinear.comap_binaryFormsSocle_le_of_ne_bot`: every nonzero subrepresentation of
+  `R_d` contains the socle of `R_d`.
 * `TauCeti.SpecialLinear.le_dualAnnihilator_comap_binaryFormsSocle`: every proper
   subrepresentation of `R_d*` annihilates the socle of `R_d`.
 * `TauCeti.SpecialLinear.isCoatom_dualAnnihilator_comap_binaryFormsSocle`: the annihilator of the
@@ -91,22 +93,14 @@ variable {k : Type u} [Field k] {d : ℕ}
 
 attribute [local instance] polynomialComodule Comodule.dual
 
-/-- **Every proper subrepresentation of the dual binary forms annihilates the socle.** A
-subrepresentation `W ≠ R_d*` vanishes on the socle of `R_d`: its common kernel is a nonzero
-subrepresentation of `R_d`, so it contains the socle. -/
-theorem le_dualAnnihilator_comap_binaryFormsSocle
-    {W : Subcomodule k (coordinateHopfAlgebra k 2) (Module.Dual k (binaryForms k d))}
-    (hW : W ≠ ⊤) :
-    W ≤ ((binaryFormsSocle k d).comap (Subcomodule.subtype (binaryForms k d))).dualAnnihilator := by
-  have hS : Function.Injective (HopfAlgebra.antipode k :
-      coordinateHopfAlgebra k 2 → coordinateHopfAlgebra k 2) :=
-    Function.Involutive.injective (HopfAlgebra.antipode_antipode (R := k))
-  rw [← Subcomodule.dualCoannihilator_dualAnnihilator W hS,
-    Subcomodule.dualAnnihilator_le_dualAnnihilator_iff]
-  set N := W.dualCoannihilator hS
-  have hN : N ≠ ⊥ := Subcomodule.dualCoannihilator_eq_bot_iff.not.mpr hW
-  -- The image of the common kernel in the polynomial functions is a nonzero subrepresentation
-  -- of the binary forms, so it contains the socle.
+/-- **The simple socle of the binary forms.** Every nonzero subrepresentation of the binary forms
+`R_d` of degree `d` contains the socle, read inside `R_d`. This is
+`TauCeti.SpecialLinear.binaryFormsSocle_le_of_ne_bot` for the subrepresentations of `R_d`. -/
+theorem comap_binaryFormsSocle_le_of_ne_bot
+    {N : Subcomodule k (coordinateHopfAlgebra k 2) (binaryForms k d)} (hN : N ≠ ⊥) :
+    (binaryFormsSocle k d).comap (Subcomodule.subtype (binaryForms k d)) ≤ N := by
+  -- The image of `N` in the polynomial functions is a nonzero subrepresentation of the binary
+  -- forms, so it contains the socle.
   have hle : N.map (Subcomodule.subtype (binaryForms k d)) ≤ binaryForms k d := by
     intro f hf
     obtain ⟨g, -, rfl⟩ := Subcomodule.mem_map.mp hf
@@ -122,6 +116,20 @@ theorem le_dualAnnihilator_comap_binaryFormsSocle
     (binaryFormsSocle_le_of_ne_bot hle hne (Subcomodule.mem_comap.mp hf))
   rw [Subcomodule.subtype_apply, Subcomodule.subtype_apply] at hgf
   rwa [← Subtype.ext hgf]
+
+/-- **Every proper subrepresentation of the dual binary forms annihilates the socle.** A
+subrepresentation `W ≠ R_d*` vanishes on the socle of `R_d`: its common kernel is a nonzero
+subrepresentation of `R_d`, so it contains the socle. -/
+theorem le_dualAnnihilator_comap_binaryFormsSocle
+    {W : Subcomodule k (coordinateHopfAlgebra k 2) (Module.Dual k (binaryForms k d))}
+    (hW : W ≠ ⊤) :
+    W ≤ ((binaryFormsSocle k d).comap (Subcomodule.subtype (binaryForms k d))).dualAnnihilator := by
+  have hS : Function.Injective (HopfAlgebra.antipode k :
+      coordinateHopfAlgebra k 2 → coordinateHopfAlgebra k 2) :=
+    Function.Involutive.injective (HopfAlgebra.antipode_antipode (R := k))
+  rw [← Subcomodule.dualCoannihilator_dualAnnihilator W hS,
+    Subcomodule.dualAnnihilator_le_dualAnnihilator_iff]
+  exact comap_binaryFormsSocle_le_of_ne_bot (Subcomodule.dualCoannihilator_eq_bot_iff.not.mpr hW)
 
 /-- **The simple head of the dual binary forms.** The annihilator of the socle of `R_d` is the
 unique maximal proper subrepresentation of `R_d*`: it is proper, and it contains every proper
