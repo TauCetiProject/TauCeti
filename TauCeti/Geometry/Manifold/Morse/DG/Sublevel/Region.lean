@@ -184,17 +184,25 @@ theorem regionBarraudCorneaCocycle_eq_restrict {θ' : C(M, Y)}
       (hX.barraudCorneaCocycle hf hdense hθ' hc S).restrict (criticalPointsIn 𝓘(ℝ, E) f W)
         ((hX.barraudCorneaCocycle hf hdense hθ' hc S).mul_eq_zero_of_forall_eq_zero
           fun x y hx hy ↦ by
-            have := hX.isEmpty_morseBrokenTrajectorySpace_of_mem_of_notMem hf hdense hW x y hx hy
-            rw [barraudCorneaCocycle_m, Subsingleton.elim (S.chain x y) 0, map_zero]) := by
+            rw [barraudCorneaCocycle_eq_twistingCocycle]
+            exact S.twistingCocycle_m_eq_zero_of_isEmpty _
+              (hX.isEmpty_morseBrokenTrajectorySpace_of_mem_of_notMem hf hdense hW x y hx hy)) := by
   obtain rfl : θ = θ'.comp (.subtypeVal W) := ContinuousMap.ext h
-  refine TwistingCocycle.ext fun x y ↦ ?_
-  rw [regionBarraudCorneaCocycle_m, TwistingCocycle.restrict_m, barraudCorneaCocycle_m]
-  refine congrArg (fun q : C(hX.morseBrokenTrajectorySpace c x y, MooreLoopSpace Y y₀) ↦
-    cubicalChainSumMap R q (S.chain x y)) (ContinuousMap.ext fun w ↦ MooreLoopSpace.ext ?_)
-  rw [toMoorePath_mooreLoopEvaluation, ContinuousMap.comp_apply, toMoorePath_morseLoopEvaluation,
-    ← MoorePath.map_map, map_subtypeVal_regionLevelPath]
-  -- `ContinuousMap.inclusion` is `Set.inclusion` as a function.
-  rfl
+  -- Included in `M`, the Moore paths in `W` are those of `M`, so the evaluation maps agree.
+  have hq : mooreLoopEvaluation (hX.source_regionLevelPath hf hdense hW)
+      (hX.target_regionLevelPath hf hdense hW) hθ =
+        fun x y : criticalPointsIn 𝓘(ℝ, E) f W ↦ (hX.morseLoopEvaluation hf hdense hθ' x y).comp
+          (ContinuousMap.inclusion (morseBrokenTrajectorySpace_subset _ _)) := by
+    refine funext₂ fun x y ↦ ContinuousMap.ext fun w ↦ MooreLoopSpace.ext ?_
+    rw [toMoorePath_mooreLoopEvaluation, ContinuousMap.comp_apply, toMoorePath_morseLoopEvaluation,
+      ← MoorePath.map_map, map_subtypeVal_regionLevelPath]
+    -- `ContinuousMap.inclusion` is `Set.inclusion` as a function.
+    rfl
+  simp only [barraudCorneaCocycle_eq_twistingCocycle]
+  rw [← S.twistingCocycle_restrict _
+    (hX.isEmpty_morseBrokenTrajectorySpace_of_mem_of_notMem hf hdense hW)]
+  simp only [regionBarraudCorneaCocycle, TwistingChainSystem.mooreTwistingCocycle, hq,
+    regionChainSystem]
 
 /-- **The Barraud–Cornea cocycle of a saturated region is natural in the target**: the cocycle for
 `g ∘ θ` is the image of the cocycle for `θ` under the morphism `C_*(Ωg)` of chain algebras. -/

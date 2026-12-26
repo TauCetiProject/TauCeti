@@ -43,9 +43,6 @@ For a region `W`, a map `W → Y` therefore evaluates the broken trajectories in
 
 ## Main results
 
-* `TauCeti.MoorePath.apply_mem_of_isSublevelSaturated`: a Moore path which does not rise above its
-  source stays in every saturated set containing its source.
-
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `morseLevelPath_apply_mem`, `morseContinuationPath_apply_mem`: broken trajectories and
@@ -72,14 +69,6 @@ open Set
 open scoped ContDiff Manifold
 
 namespace TauCeti
-
-/-- **A Moore path which does not rise above its source stays in every saturated set containing
-its source**: if `f` is at most `f γ.source` along `γ`, and `W` is saturated for the sublevels of
-`f`, then `γ` stays in `W` once it starts there. -/
-theorem MoorePath.apply_mem_of_isSublevelSaturated {X α : Type*} [TopologicalSpace X] [Preorder α]
-    {f : X → α} {W : Set X} (hW : IsSublevelSaturated f W) {γ : MoorePath X} (hγ : γ.source ∈ W)
-    (hf : ∀ t, f (γ t) ≤ f γ.source) (t : NNReal) : γ t ∈ W :=
-  hW.mem_of_joinedIn hγ (γ.joinedIn_source_apply hf t)
 
 section Trajectory
 

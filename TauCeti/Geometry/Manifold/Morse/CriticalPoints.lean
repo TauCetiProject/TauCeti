@@ -168,6 +168,11 @@ variable (I) in
 abbrev criticalPointsIn (f : M → ℝ) (W : Set M) : Set (criticalPoints I f) :=
   {x | (x : M) ∈ W}
 
+/-- A critical point of `f` belongs to `criticalPointsIn I f W` exactly when it lies in `W`. -/
+@[simp]
+theorem mem_criticalPointsIn {W : Set M} {x : criticalPoints I f} :
+    x ∈ criticalPointsIn I f W ↔ (x : M) ∈ W := Iff.rfl
+
 /-- Whether `x` is a critical point of `f` depends only on the germ of `f` at `x`. -/
 theorem _root_.Filter.EventuallyEq.mem_criticalPoints_iff {f₁ f₂ : M → ℝ}
     (h : f₁ =ᶠ[𝓝 x] f₂) : x ∈ criticalPoints I f₁ ↔ x ∈ criticalPoints I f₂ := by
