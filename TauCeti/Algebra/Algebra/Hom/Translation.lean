@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.Algebra.Module.LinearMap.End
 
 import Mathlib.Tactic.NoncommRing
+import TauCeti.LinearAlgebra.End.LocallyNilpotent
+import TauCeti.LinearAlgebra.End.LocallyNilpotent.SMul
 
 /-!
 # Algebra endomorphisms that translate generators
@@ -26,15 +28,6 @@ public section
 
 variable {R B I : Type*} [CommSemiring R] [Ring B] [Algebra R B]
 
-/-- The elements on which a linear endomorphism is nilpotent are closed under addition. -/
-private theorem exists_pow_apply_add_eq_zero {N : Module.End R B} {x y : B}
-    (hx : ∃ n, (N ^ n) x = 0) (hy : ∃ n, (N ^ n) y = 0) : ∃ n, (N ^ n) (x + y) = 0 := by
-  have hle {m n : ℕ} (hmn : m ≤ n) {x : B} (hx : (N ^ m) x = 0) : (N ^ n) x = 0 := by
-    rw [← Nat.sub_add_cancel hmn, pow_add, mul_apply_eq_comp, hx, map_zero]
-  obtain ⟨m, hm⟩ := hx
-  obtain ⟨n, hn⟩ := hy
-  exact ⟨max m n, by rw [map_add, hle (le_max_left m n) hm, hle (le_max_right m n) hn, add_zero]⟩
-
 /-- An algebra endomorphism which adds a scalar to every element of a generating family is
 injective. -/
 theorem AlgHom.injective_of_forall_eq_add_algebraMap {e : I → B}
@@ -45,7 +38,9 @@ theorem AlgHom.injective_of_forall_eq_add_algebraMap {e : I → B}
   have hN (x : B) : N x = φ x - x := by
     rw [LinearMap.sub_apply, AlgHom.toLinearMap_apply, one_apply_eq_self]
   have hadd {x y : B} (hx : ∃ n, (N ^ n) x = 0) (hy : ∃ n, (N ^ n) y = 0) :
-      ∃ n, (N ^ n) (x + y) = 0 := exists_pow_apply_add_eq_zero hx hy
+      ∃ n, (N ^ n) (x + y) = 0 := by
+    simp only [← Module.End.smul_def] at hx hy ⊢
+    exact TauCeti.exists_pow_smul_add_eq_zero hx hy
   have hsmul (r : R) {x : B} (hx : ∃ n, (N ^ n) x = 0) : ∃ n, (N ^ n) (r • x) = 0 :=
     hx.imp fun n hn ↦ by rw [map_smul, hn, smul_zero]
   have hgenmul (i : I) (n : ℕ) : ∀ x, (N ^ n) x = 0 → ∃ m, (N ^ m) (x * e i) = 0 := by
@@ -72,11 +67,8 @@ theorem AlgHom.injective_of_forall_eq_add_algebraMap {e : I → B}
       exact fun x hx ↦ by rw [← Algebra.commutes, ← Algebra.smul_def]; exact hsmul r hx
     | add y z _ _ hy hz => exact fun x hx ↦ by rw [mul_add]; exact hadd (hy x hx) (hz x hx)
     | mul y z _ _ hy hz => exact fun x hx ↦ by rw [← mul_assoc]; exact hz _ (hy x hx)
-  refine (injective_iff_map_eq_zero φ).mpr fun x hx ↦ ?_
-  obtain ⟨n, hn⟩ := hmul x 1 ⟨1, by rw [pow_one, hN, map_one, sub_self]⟩
-  rw [one_mul] at hn
-  induction n with
-  | zero => rwa [pow_zero, one_apply_eq_self] at hn
-  | succ n ih =>
-    rw [pow_succ, mul_apply_eq_comp, hN, hx, zero_sub, map_neg, neg_eq_zero] at hn
-    exact ih hn
+  have hnil (x : B) : ∃ n, (N ^ n) x = 0 := by
+    simpa only [one_mul] using hmul x 1 ⟨1, by rw [pow_one, hN, map_one, sub_self]⟩
+  have h := N.isUnit_one_add_of_forall_exists_pow_apply_eq_zero hnil
+  rw [add_sub_cancel, Module.End.isUnit_iff, AlgHom.coe_toLinearMap] at h
+  exact h.injective

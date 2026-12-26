@@ -229,14 +229,9 @@ theorem injective_comp_of_corestrict_comp_eq : Function.Injective (π.comp γ) :
       map_one, one_smul] at h'
     rw [coe_toAlgHom, comp_apply, ← h', Algebra.algebraMap_eq_smul_one, add_comm]
   -- `B` is a ring, since it receives a homomorphism from the ring `H`.
-  let : Neg B := ⟨fun b ↦ π (-1) * b⟩
+  let : Module H B := Module.compHom B π.toAlgHom.toRingHom
   let : Ring B :=
-    { (inferInstance : Semiring B) with
-      zsmul := zsmulRec
-      neg_add_cancel := fun b ↦ by
-        have h : π (-1) + 1 = 0 := by rw [← map_one π, ← map_add, neg_add_cancel, map_zero]
-        calc π (-1) * b + b = (π (-1) + 1) * b := by rw [add_mul, one_mul]
-          _ = 0 := by rw [h, zero_mul] }
+    { (inferInstance : Semiring B), Module.addCommMonoidToAddCommGroup H with }
   simpa only [coe_toAlgHom] using AlgHom.injective_of_forall_eq_add_algebraMap hgen h
 
 include hΔ hsurj hγ hgen hprim in

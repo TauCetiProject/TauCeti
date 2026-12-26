@@ -48,8 +48,8 @@ variable {R G H B : Type*} [CommSemiring R] [AddCommMonoid G] [DecidableEq G]
   {χ : AddChar G (AddChar G R)} (ρ : ℋ →ₐᵍ[R] grading ℋ ℬ χ) (γ : ℬ →ₐᵍ[R] ℋ) (π : ℋ →ₐᵍ[R] ℬ)
 
 /-- The homomorphism `π` sends `-x` to zero if it sends `x` to zero. Here `B` is a semiring. -/
-private theorem map_neg_eq_zero {x : H} (hx : π x = 0) : π (-x) = 0 := by
-  rw [← neg_one_mul, map_mul, hx, mul_zero]
+private theorem map_neg_eq_zero {x : H} (hx : π x = 0) : π (-x) = 0 :=
+  RingHom.mem_ker.mp (neg_mem (RingHom.mem_ker.mpr hx))
 
 /-- Membership in the set `K₊` of coinvariants which `π` sends to zero. -/
 private theorem mem_coinvariants_inf_ker {x : H} :
