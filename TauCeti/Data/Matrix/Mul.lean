@@ -115,6 +115,10 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.vecMulVec_apply_mul_vecMulVec_apply`: the `2 × 2` minors of an outer product vanish.
 * `Matrix.eq_vecMulVec_of_isUnit_apply`: conversely, a matrix with vanishing `2 × 2` minors and a
   unit entry `A i j` is the outer product of its column `j` and its row `i` divided by `A i j`.
+* `Matrix.mul_eq_sum_vecMulVec`: `A * B` is the sum of the outer products of the columns of `A` and
+  the rows of `B`.
+* `Matrix.sum_smul_vecMulVec`: over a commutative semiring, possibly without a unit,
+  `∑ i, s i • vecMulVec (A i) (B i) = Aᵀ * diagonal s * B`.
 * `Matrix.transpose_mul_of_commute`: `(M * N)ᵀ = Nᵀ * Mᵀ` over a noncommutative ring, when the
   entries of `M` commute with those of `N`.
 * `Matrix.transpose_mul_map_op`, `Matrix.transpose_mul_map_unop`, `Matrix.op_comp_mulVec`,
@@ -128,6 +132,10 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.map_map_algebraMap_mul_mul_map_algebraMap`: an `R`-linear map between `R`-algebras
   (for instance an `R`-algebra morphism) applied entrywise to `F * u * G`, for `F` and `G` with
   entries in `R`, only changes `u`.
+* `Matrix.map_map_algebraMap_mul_mul_map_algebraMap_eq_one`,
+  `Matrix.map_map_algebraMap_mul_mul_map_algebraMap_eq_mul`: the conditions `x.map ψ = 1` and
+  `x.map ψ = x.map f * x.map g`, satisfied by the counit and the comultiplication on a matrix of
+  coefficients, survive the change of basis `x ↦ P * x * Q` when `P` and `Q` are inverse.
 * `Matrix.map_mul_map_eq_one`: a left inverse stays one after an entrywise ring homomorphism.
 * `Matrix.transpose_map_mul_transpose_map_eq_one_of_mul_eq_one`: if `U * V = 1`, then
   `Vᵀ.map f * Uᵀ.map f = 1` for a ring homomorphism `f`.
@@ -465,6 +473,24 @@ theorem eq_vecMulVec_of_isUnit_apply {α m n : Type*} [CommMonoid α] {A : Matri
   rw [vecMulVec_apply, col_apply, Pi.smul_apply, row_apply, smul_eq_mul, mul_left_comm,
     hA k j i l, mul_left_comm, h.val_inv_mul, mul_one]
 
+/-- A matrix product is the sum, over the inner index `k`, of the outer products of column `k` of
+the left factor and row `k` of the right factor. -/
+theorem mul_eq_sum_vecMulVec {R m n o : Type*} [Mul R] [AddCommMonoid R] [Fintype n]
+    (A : Matrix m n R) (B : Matrix n o R) : A * B = ∑ k, vecMulVec (A.col k) (B k) := by
+  ext i j
+  simp only [Matrix.mul_apply, Matrix.sum_apply, vecMulVec_apply, col_apply]
+
+/-- Over a commutative semiring, possibly without a unit, the sum of the outer products of the rows
+of `A` and of `B`, with weights `s`, is `Aᵀ * diagonal s * B`. -/
+theorem sum_smul_vecMulVec {R m n o : Type*} [NonUnitalCommSemiring R] [Fintype m] [DecidableEq m]
+    (s : m → R) (A : Matrix m n R) (B : Matrix m o R) :
+    ∑ i, s i • vecMulVec (A i) (B i) = Aᵀ * diagonal s * B := by
+  rw [mul_eq_sum_vecMulVec]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  ext j k
+  simp only [Matrix.smul_apply, vecMulVec_apply, col_apply, mul_diagonal, transpose_apply,
+    smul_eq_mul, mul_left_comm, mul_assoc]
+
 section MulOpposite
 
 variable {α m n p : Type*}
@@ -573,6 +599,36 @@ theorem map_mul_map_eq_one {R S F m : Type*} [NonAssocSemiring R] [NonAssocSemir
     [FunLike F R S] [RingHomClass F R S] [Fintype m] (B : Matrix n m R) {A : Matrix m n R}
     (f : F) (h : B * A = 1) : B.map f * A.map f = 1 := by
   rw [← Matrix.map_mul, h, Matrix.map_one _ (map_zero f) (map_one f)]
+
+/-- If an `R`-linear map `ψ` into an `R`-algebra sends the entries of a square matrix `x` to the
+identity matrix, then it does so for `P * x * Q` whenever the scalar matrices satisfy `P * Q = 1`.
+This is how a counit `ε(x_ij) = δ_ij` survives a scalar change of basis. -/
+theorem map_map_algebraMap_mul_mul_map_algebraMap_eq_one {R B C F l m : Type*} [CommSemiring R]
+    [Semiring B] [Algebra R B] [Semiring C] [Algebra R C] [FunLike F B C] [LinearMapClass F R B C]
+    [DecidableEq l] [Fintype m] [DecidableEq m] (ψ : F) {P : Matrix l m R} {Q : Matrix m l R}
+    {x : Matrix m m B} (hx : x.map ψ = 1) (hPQ : P * Q = 1) :
+    (P.map (algebraMap R B) * x * Q.map (algebraMap R B)).map ψ = 1 := by
+  rw [map_map_algebraMap_mul_mul_map_algebraMap, hx, Matrix.mul_one,
+    map_mul_map_eq_one P (algebraMap R C) hPQ]
+
+/-- If an `R`-linear map `ψ` sends the entries of a square matrix `x` to the entries of the product
+of its images `x.map f * x.map g` under two `R`-linear maps, then the same holds for
+`P * x * Q` whenever the scalar matrices satisfy `Q * P = 1`. For the comultiplication of a
+bialgebra and the two tensor inclusions this says that the matrix coproduct
+`Δ(x_ij) = ∑ k, x_ik ⊗ x_kj` survives a scalar change of basis. -/
+theorem map_map_algebraMap_mul_mul_map_algebraMap_eq_mul {R B C F G H l m : Type*}
+    [CommSemiring R] [Semiring B] [Algebra R B] [Semiring C] [Algebra R C] [FunLike F B C]
+    [LinearMapClass F R B C] [FunLike G B C] [LinearMapClass G R B C] [FunLike H B C]
+    [LinearMapClass H R B C] [Fintype l] [Fintype m] [DecidableEq m] (ψ : F) (f : G) (g : H)
+    {P : Matrix l m R} {Q : Matrix m l R} {x : Matrix m m B} (hx : x.map ψ = x.map f * x.map g)
+    (hQP : Q * P = 1) :
+    (P.map (algebraMap R B) * x * Q.map (algebraMap R B)).map ψ =
+      (P.map (algebraMap R B) * x * Q.map (algebraMap R B)).map f *
+        (P.map (algebraMap R B) * x * Q.map (algebraMap R B)).map g := by
+  rw [map_map_algebraMap_mul_mul_map_algebraMap, map_map_algebraMap_mul_mul_map_algebraMap f,
+    map_map_algebraMap_mul_mul_map_algebraMap g, hx]
+  simp only [Matrix.mul_assoc]
+  rw [← Matrix.mul_assoc (Q.map _), map_mul_map_eq_one Q (algebraMap R C) hQP, Matrix.one_mul]
 
 /-- If `U * V = 1` over a commutative semiring, then the entrywise images of the transposes
 multiply to the identity in the reverse order: `Vᵀ.map f * Uᵀ.map f = 1`. -/

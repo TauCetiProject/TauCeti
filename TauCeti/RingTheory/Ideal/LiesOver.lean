@@ -68,6 +68,7 @@ modulo `Q` once the residue of `x` generates `C ⧸ Q` over `A ⧸ p`, and `Q` i
 * `Ideal.exists_mem_adjoin_sub_mem`: `A[x]` meets every residue class modulo `Q` when the residue
   of `x` generates the residue extension.
 * `Ideal.le_map_comap_adjoin`: `Q = (g(x)) + p C` is extended from `Q ∩ A[x]`.
+* `Ideal.under_self`: the contraction of an ideal to its own ring is the ideal.
 * `Ideal.comap_inclusion_under`: pulling back `I.under B` along `Subalgebra.inclusion hAB` gives
   `I.under A`.
 -/
@@ -77,6 +78,11 @@ public section
 open Ideal
 
 namespace Ideal
+
+/-- The contraction of an ideal of `B` to `B` itself is the ideal. -/
+@[simp]
+theorem under_self {B : Type*} [CommSemiring B] (I : Ideal B) : I.under B = I := by
+  rw [under_def, Algebra.algebraMap_self, comap_id]
 
 /-- Pulling back the contraction `I.under B` to a smaller subalgebra `A ≤ B` recovers
 `I.under A`. -/
