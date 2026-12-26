@@ -174,8 +174,12 @@ theorem vectorFieldDerivation_injective :
       Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ →ₗ[ℝ] Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯) := by
   refine (injective_iff_map_eq_zero _).2 fun X hX ↦ ContMDiffSection.ext fun x ↦
     by_contra fun hx ↦ ?_
+  rw [ContMDiffSection.coe_zero, Pi.zero_apply] at hx
   obtain ⟨f, hf, hfx⟩ := exists_contMDiff_mvfderiv_apply_ne_zero (I := I) x hx
-  exact hfx congr($hX ⟨f, hf⟩ x)
+  have h (g : C^∞⟮I, M; ℝ⟯) : mvfderiv I g x (X x) = 0 := by
+    rw [← ContMDiffSection.vectorFieldDerivation_apply_apply, hX, _root_.zero_apply,
+      ContMDiffMap.coe_zero, Pi.zero_apply]
+  exact hfx (ContMDiffMap.coeFn_mk f hf ▸ h ⟨f, hf⟩)
 
 end Injective
 

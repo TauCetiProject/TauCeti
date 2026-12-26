@@ -19,22 +19,23 @@ brackets, this Lie algebra lives on the type synonym `TauCeti.PoissonBracket.Lie
 with `A` by the `R`-linear equivalence `TauCeti.PoissonBracket.toLie`.
 
 The Hamiltonian map `a ↦ {a, ·}` is then a Lie algebra homomorphism into the derivations of `A`
-(`TauCeti.PoissonBracket.hamiltonian`). Its kernel consists of the Casimir elements, those with
-`{a, ·} = 0`, and it is the centre of the Lie algebra (`TauCeti.PoissonBracket.ker_hamiltonian`).
+(`TauCeti.PoissonBracket.hamiltonianLieHom`). Its kernel consists of the Casimir elements, those
+with `{a, ·} = 0`, and it is the centre of the Lie algebra
+(`TauCeti.PoissonBracket.ker_hamiltonianLieHom`).
 
 ## Main definitions
 
 * `TauCeti.PoissonBracket.Lie π`: `A` with the Lie algebra structure of `π`.
 * `TauCeti.PoissonBracket.toLie`: the identification `A ≃ₗ[R] π.Lie`.
-* `TauCeti.PoissonBracket.hamiltonian`: the Lie algebra homomorphism `a ↦ {a, ·}` from `π.Lie` to
-  `Derivation R A A`.
+* `TauCeti.PoissonBracket.hamiltonianLieHom`: the Lie algebra homomorphism `a ↦ {a, ·}` from
+  `π.Lie` to `Derivation R A A`.
 
 ## Main results
 
 * `TauCeti.PoissonBracket.toLie_lie_toLie`: `⁅a, b⁆ = {a, b}`.
 * `TauCeti.PoissonBracket.toLie_mem_center_iff`: the centre of `π.Lie` consists of the Casimir
   elements.
-* `TauCeti.PoissonBracket.ker_hamiltonian`: the kernel of the Hamiltonian map is the centre.
+* `TauCeti.PoissonBracket.ker_hamiltonianLieHom`: the kernel of the Hamiltonian map is the centre.
 
 ## References
 
@@ -87,7 +88,7 @@ instance : LieAlgebra R π.Lie where
 /-- The **Hamiltonian homomorphism** of a Poisson bracket: the map `a ↦ {a, ·}` from the Lie
 algebra of `π` to the derivations of `A` is a Lie algebra homomorphism, by the Jacobi identity
 `{{a, b}, ·} = ⁅{a, ·}, {b, ·}⁆`. -/
-def hamiltonian : π.Lie →ₗ⁅R⁆ Derivation R A A where
+def hamiltonianLieHom : π.Lie →ₗ⁅R⁆ Derivation R A A where
   toFun x := π (π.toLie.symm x)
   map_add' x y := by simp only [map_add]
   map_smul' r x := by simp only [map_smul, RingHom.id_apply]
@@ -95,7 +96,7 @@ def hamiltonian : π.Lie →ₗ⁅R⁆ Derivation R A A where
 
 /-- The Hamiltonian homomorphism sends `a` to the Hamiltonian derivation `{a, ·}`. -/
 @[simp]
-theorem hamiltonian_toLie (a : A) : π.hamiltonian (π.toLie a) = π a := (rfl)
+theorem hamiltonianLieHom_toLie (a : A) : π.hamiltonianLieHom (π.toLie a) = π a := (rfl)
 
 /-- An element of the Lie algebra of `π` is central exactly when it is a **Casimir element**: its
 Poisson bracket with every element vanishes. -/
@@ -108,10 +109,10 @@ theorem toLie_mem_center_iff {a : A} :
 
 /-- The kernel of the Hamiltonian homomorphism is the centre of the Lie algebra of `π`: an element
 has zero Hamiltonian derivation exactly when it Poisson-commutes with everything. -/
-theorem ker_hamiltonian : π.hamiltonian.ker = LieAlgebra.center R π.Lie := by
+theorem ker_hamiltonianLieHom : π.hamiltonianLieHom.ker = LieAlgebra.center R π.Lie := by
   ext x
   obtain ⟨a, rfl⟩ := π.toLie.surjective x
-  rw [LieHom.mem_ker, hamiltonian_toLie, toLie_mem_center_iff]
+  rw [LieHom.mem_ker, hamiltonianLieHom_toLie, toLie_mem_center_iff]
   exact ⟨fun h b ↦ by rw [h, _root_.zero_apply], fun h ↦ Derivation.ext fun b ↦ by
     rw [h, _root_.zero_apply]⟩
 
