@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.RCLike.Basic
+public import TauCeti.Analysis.Normed.Operator.LinearIsometry.Pi
 
 /-!
 # Real coordinate inclusions into real or complex supremum spaces
@@ -21,12 +22,11 @@ namespace TauCeti
 
 /-- Coordinatewise real scalar inclusion, as a linear isometry for the finite supremum norms. -/
 def piOfRealLI (𝕜 ι : Type*) [RCLike 𝕜] [Fintype ι] : (ι → ℝ) →ₗᵢ[ℝ] (ι → 𝕜) :=
-  { LinearMap.piMap (fun _ ↦ (RCLike.ofRealLI : ℝ →ₗᵢ[ℝ] 𝕜).toLinearMap) with
-    norm_map' x := by simp [Pi.norm_def, RCLike.ofRealLI_apply] }
+  LinearIsometry.piMap fun _ ↦ RCLike.ofRealLI
 
 @[simp]
 theorem piOfRealLI_apply (𝕜 ι : Type*) [RCLike 𝕜] [Fintype ι] (x : ι → ℝ) (i : ι) :
-    piOfRealLI 𝕜 ι x i = (x i : 𝕜) :=
-  (rfl)
+    piOfRealLI 𝕜 ι x i = (x i : 𝕜) := by
+  simp [piOfRealLI, RCLike.ofRealLI_apply]
 
 end TauCeti

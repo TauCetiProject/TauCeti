@@ -14,6 +14,9 @@ import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Analysis.Normed.Module.RademacherSum.Hypercontractive
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.RCLike.Pi
+import TauCeti.Analysis.Normed.Module.RademacherSum.Bochner
+import TauCeti.Analysis.Normed.Operator.LinearIsometry.Pi
+import TauCeti.Probability.Distributions.Gaussian.Complexification.Embedding
 
 /-!
 # Logarithmic upper bounds for type of finite supremum products
@@ -25,8 +28,11 @@ spaces have type two with constant one. The auxiliary estimate at any moment `s 
 multiplier `C * √(s - 1) * N ^ (1 / s)`, allowing the moment to be chosen for the dimension.
 Interpolating the type-two and type-one bounds gives, for scalar supremum spaces over either
 field, the type-`p` bound `max 2 (2 * exp 1 * log N) ^ (1 / p')` for `1 ≤ p ≤ 2`.
-This estimate holds at every random moment at most `p'`; for complex type-two fibres, the
+This estimate holds at every random moment at most `p'`; for type-two fibres, the
 interpolated product estimate retains the fibre constant to the power `2 / p'`.
+The interpolation itself is complex, so for a real fibre of type two the estimate passes through
+its Gaussian complexification, which has type two with the same constant and contains the real
+fibre isometrically.
 
 ## References
 
@@ -143,20 +149,13 @@ theorem tau_pi_rademacherMeasure_two_le_sqrt_log (hE : HasType E 2 C) :
 
 end
 
-variable [NormedAddCommGroup E] [NormedSpace ℂ E]
+section
 
-/-- If a complex normed space `E` has type two with constant `C`, the phase type-two constant
-of a finite supremum product of copies of `E` satisfies the same logarithmic upper bound as its
-real-sign constant. -/
-theorem tau_pi_phaseLaw_two_le_sqrt_log (hE : HasType E 2 C) :
-    tau (κ → E) phaseLaw 2 2 ≤
-      ENNReal.ofReal
-        (C * Real.sqrt (max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ)))) :=
-  tau_phaseLaw_le_rademacherMeasure.trans (tau_pi_rademacherMeasure_two_le_sqrt_log hE)
+variable [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- Interpolation gives the logarithmic type bound for a finite supremum product of complex
 spaces of type two. It also bounds every random moment up to the conjugate exponent. -/
-theorem tau_pi_rademacherMeasure_le_log_rpow (hE : HasType E 2 C)
+private theorem tau_pi_rademacherMeasure_le_log_rpow_of_complex (hE : HasType E 2 C)
     {p q s : ℝ≥0∞} [p.HolderConjugate q] (hq : 2 ≤ q) (hs : s ≤ q) :
     tau (κ → E) Probability.rademacherMeasure p s ≤
       ENNReal.ofReal (C * Real.sqrt
@@ -170,6 +169,46 @@ theorem tau_pi_rademacherMeasure_le_log_rpow (hE : HasType E 2 C)
     (isUnitLaw_rademacherMeasure.ae_norm_eq_one.mono fun _ hz ↦ hz.le) hq hs hD
   rw [ENNReal.coe_nnreal_eq] at h
   exact h
+
+end
+
+section
+
+variable [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- If a real normed space `E` has type two with constant `C`, then for conjugate exponents
+`p` and `q ≥ 2` the real-sign type-`p` constant of a finite supremum product of `N` copies of
+`E` is at most `(C * √(max 2 (2 * exp 1 * log N))) ^ (2 / q)`, at every moment at most `q`. -/
+theorem tau_pi_rademacherMeasure_le_log_rpow (hE : HasType E 2 C)
+    {p q s : ℝ≥0∞} [p.HolderConjugate q] (hq : 2 ≤ q) (hs : s ≤ q) :
+    tau (κ → E) Probability.rademacherMeasure p s ≤
+      ENNReal.ofReal (C * Real.sqrt
+        (max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ)))) ^ (2 * (q⁻¹).toReal) := by
+  have : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨ENNReal.ofNat_ne_top⟩
+  -- The Gaussian complexification embeds real-isometrically into an `L²` space of `E`-valued
+  -- functions, so it has type two with the same constant.
+  have hG : HasType (GaussianComplexification 2 E) 2 C := by
+    have h := hE.lp (μ := (ProbabilityTheory.gaussianReal 0 1).prod
+      (ProbabilityTheory.gaussianReal 0 1)) (r := 2) le_rfl
+    rw [min_self] at h
+    exact h.of_linearIsometry GaussianComplexification.toGaussianLpₗᵢ
+  -- The coordinatewise real embedding into the complexification does not increase `τ`.
+  exact (LinearIsometry.piMap fun _ : κ ↦ GaussianComplexification.ofRealLI).tau_le.trans
+    (tau_pi_rademacherMeasure_le_log_rpow_of_complex hG hq hs)
+
+end
+
+variable [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- If a complex normed space `E` has type two with constant `C`, the phase type-two constant
+of a finite supremum product of copies of `E` satisfies the same logarithmic upper bound as its
+real-sign constant. -/
+theorem tau_pi_phaseLaw_two_le_sqrt_log (hE : HasType E 2 C) :
+    tau (κ → E) phaseLaw 2 2 ≤
+      ENNReal.ofReal
+        (C * Real.sqrt (max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ)))) :=
+  tau_phaseLaw_le_rademacherMeasure.trans (tau_pi_rademacherMeasure_two_le_sqrt_log hE)
 
 /-- The phase type-`p` constant of a finite supremum product of complex type-two spaces
 satisfies the same interpolated logarithmic bound as its real-sign constant, at every moment
