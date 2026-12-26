@@ -94,11 +94,7 @@ theorem sum_range_choose_mul_negOnePow_choose (d e : ℤ) (m : ℕ) :
       simp only [Int.cast_id]
       ring
     _ = _root_.Ring.choose (d - 1) m := by
-      convert h using 1
-      congr 1
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      congr 1
-      ring
+      simpa only [show (m : ℤ) - e - (d - 1) - 1 = (m : ℤ) - d - e by ring] using h
 
 /-- Vandermonde convolution weighted by the binomial coefficient of a subset. -/
 theorem sum_antidiagonal_choose_mul_choose_mul_choose (m k : R) (s t : ℕ) (ht : t ≤ s) :
