@@ -30,7 +30,7 @@ Over any type with a star, if the two principal submatrices of a matrix avoiding
 `u ≠ v` are Hermitian, then the matrix is conjugate-symmetric at every position other than
 `(u, v)` and `(v, u)` (`Matrix.star_apply_eq_of_isHermitian_submatrix_ne`).
 
-When `2` is invertible in a star ring `K`, the symmetrized product `⅟2 * (A * B + B * A)` of two
+When `2` is invertible in a star semiring `K`, the symmetrized product `⅟2 * (A * B + B * A)` of two
 Hermitian matrices is Hermitian (`Matrix.IsHermitian.diagonal_invOf_two_mul_mul_add_mul`).
 -/
 
@@ -123,7 +123,7 @@ theorem star_apply_eq_of_isHermitian_submatrix_ne {ι R : Type*} [Star R] {M : M
 
 /-- The symmetrized product `⅟2 * (A * B + B * A)` of two Hermitian matrices is Hermitian. -/
 theorem IsHermitian.diagonal_invOf_two_mul_mul_add_mul {n K : Type*} [Fintype n]
-    [DecidableEq n] [Ring K] [StarRing K] [Invertible (2 : K)] {A B : Matrix n n K}
+    [DecidableEq n] [Semiring K] [StarRing K] [Invertible (2 : K)] {A B : Matrix n n K}
     (hA : A.IsHermitian) (hB : B.IsHermitian) :
     (diagonal (fun _ : n ↦ ⅟(2 : K)) * (A * B + B * A)).IsHermitian := by
   have hdiag : (diagonal fun _ : n ↦ ⅟(2 : K)).IsHermitian :=

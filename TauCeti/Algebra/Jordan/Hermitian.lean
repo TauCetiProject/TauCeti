@@ -275,16 +275,17 @@ theorem val_mul_self (A : HermitianMatrix n K) : (A * A).val = A.val * A.val := 
   rw [← unsym_toSymAlg, toSymAlg_mul A A, SymAlg.unsym_mul_self, unsym_toSymAlg]
 
 theorem val_mul_eq_smul {R : Type*} [CommSemiring R] [Invertible (2 : R)] [Module R K]
-    [IsScalarTower R K K] [SMulCommClass R K K] (A B : HermitianMatrix n K) :
+    (A B : HermitianMatrix n K) :
     (A * B).val = ⅟(2 : R) • (A.val * B.val + B.val * A.val) := by
   ext i j
   simp only [val_mul, diagonal_mul, Matrix.smul_apply]
-  have hinv : ⅟(2 : K) = ⅟(2 : R) • (1 : K) := by
-    apply invOf_eq_right_inv
-    have h2 : (2 : K) = (2 : R) • (1 : K) := by
-      rw [← one_add_one_eq_two, ← one_add_one_eq_two, add_smul, one_smul]
-    rw [h2, smul_mul_smul_comm, mul_invOf_self, one_mul, one_smul]
-  rw [hinv, smul_mul_assoc, one_mul]
+  set x : K := (A.val * B.val + B.val * A.val) i j
+  have h2 : (2 : K) * (⅟(2 : R) • x) = x := by
+    rw [two_mul, ← two_smul R, smul_smul, mul_invOf_self, one_smul]
+  calc ⅟(2 : K) * x
+    _ = ⅟(2 : K) * (2 * (⅟(2 : R) • x)) := by rw [h2]
+    _ = (⅟(2 : K) * 2) * (⅟(2 : R) • x) := (mul_assoc _ _ _).symm
+    _ = ⅟(2 : R) • x := by rw [invOf_mul_self, one_mul]
 
 instance instNonAssocCommRing : NonAssocCommRing (HermitianMatrix n K) :=
   letI : Invertible (2 : Matrix n n K) := Matrix.invertibleTwo n K
