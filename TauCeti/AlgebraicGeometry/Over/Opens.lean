@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.Restrict
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.Topology.Sets.Closeds
@@ -18,7 +19,8 @@ inclusion is a morphism over `S`. This file packages these as the functor
 `AlgebraicGeometry.Scheme.overOpensFunctor`, its values `AlgebraicGeometry.Scheme.overOpens` and
 the inclusions `AlgebraicGeometry.Scheme.overOpensι`. A morphism `f : T' ⟶ T` over `S` with
 `f⁻¹ Z ⊆ Z'` for closed subsets `Z ⊆ T` and `Z' ⊆ T'` restricts to the complements,
-`AlgebraicGeometry.Scheme.overComplMap : T' ∖ Z' ⟶ T ∖ Z`.
+`AlgebraicGeometry.Scheme.overComplMap : T' ∖ Z' ⟶ T ∖ Z`. On an integral scheme, functions are
+determined by their restriction to a nonempty open.
 
 ## Main declarations
 
@@ -27,7 +29,9 @@ the inclusions `AlgebraicGeometry.Scheme.overOpensι`. A morphism `f : T' ⟶ T`
 * `AlgebraicGeometry.Scheme.overOpens T W` and `AlgebraicGeometry.Scheme.overOpensι T W`: the open
   `W` of `T` as a scheme over `S`, with its inclusion into `T`;
 * `AlgebraicGeometry.Scheme.overComplMap`: the restriction `T' ∖ Z' ⟶ T ∖ Z` of a morphism
-  `f : T' ⟶ T` with `f⁻¹ Z ⊆ Z'`.
+  `f : T' ⟶ T` with `f⁻¹ Z ⊆ Z'`;
+* `AlgebraicGeometry.Scheme.Opens.appTop_ι_injective`: on an integral scheme, restriction of
+  functions to a nonempty open is injective.
 -/
 
 public section
@@ -37,6 +41,15 @@ open CategoryTheory TopologicalSpace
 universe u
 
 namespace AlgebraicGeometry.Scheme
+
+/-- Functions on an integral scheme are determined by their restriction to a nonempty open. -/
+theorem Opens.appTop_ι_injective {X : Scheme.{u}} [IsIntegral X] (U : X.Opens) [Nonempty U] :
+    Function.Injective U.ι.appTop := by
+  have : Nonempty (U.ι ''ᵁ ⊤) := by
+    rw [U.ι_image_top]
+    infer_instance
+  rw [U.ι_appTop]
+  exact map_injective_of_isIntegral X _
 
 variable {S : Scheme.{u}}
 

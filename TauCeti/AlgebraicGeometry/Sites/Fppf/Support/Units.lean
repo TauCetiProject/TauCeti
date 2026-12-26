@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Fppf.Support
 # Units on the complement and degree-one cohomology with supports
 
 Let `T` be an `S`-scheme and `Z` a closed subset of `T`. The long exact sequence of the pair
-`(T, T ∖ Z)` with coefficients in `𝔾_m` starts with
+`(T, T ∖ Z)` with coefficients in `𝔾_m` contains the segment
 
 `Γ(T, 𝒪_T)ˣ ⟶ Γ(T ∖ Z, 𝒪_T)ˣ ⟶ H¹_Z(T, 𝔾_m) ⟶ H¹(T, 𝔾_m)`.
 

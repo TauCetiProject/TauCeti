@@ -42,6 +42,8 @@ where `ℤ_T` is the free abelian fppf sheaf on `T`, and proves its basic proper
 * `AlgebraicGeometry.Scheme.fppfCohomology.subsingleton_of_isEmpty`: the cohomology of the empty
   scheme vanishes;
 * `AlgebraicGeometry.Scheme.fppfCohomology.restrict`: the restriction maps in `T`;
+* `AlgebraicGeometry.Scheme.fppfCohomology.restrictAddEquiv` and `fppfCohomology.mapAddEquiv`: the
+  isomorphisms induced by an isomorphism of `S`-schemes and by one of coefficient sheaves;
 * `AlgebraicGeometry.Scheme.fppfCohomology.map` and `fppfCohomology.δ`: the maps of the long exact
   sequence, whose exactness is `fppfCohomology.exact_map_map`, `fppfCohomology.exact_map_δ` and
   `fppfCohomology.exact_δ_map`;
@@ -171,6 +173,29 @@ lemma restrict_comp {T T' T'' : Over S} (f : T ⟶ T') (g : T' ⟶ T'') {n : ℕ
   rw [restrict_apply, restrict_apply, restrict_apply, CategoryTheory.Functor.map_comp,
     Ext.mk₀_comp_mk₀_assoc]
 
+variable (F) in
+/-- Restriction along an isomorphism `e : T ≅ T'` of `S`-schemes, as an isomorphism
+`Hⁿ_fppf(T', F) ≃ Hⁿ_fppf(T, F)`. -/
+def restrictAddEquiv {T T' : Over S} (e : T ≅ T') (n : ℕ) :
+    fppfCohomology F T' n ≃+ fppfCohomology F T n :=
+  (restrict F e.hom n).toAddEquiv (restrict F e.inv n)
+    (AddMonoidHom.ext fun x ↦ by
+      rw [AddMonoidHom.comp_apply, ← restrict_comp, e.inv_hom_id, restrict_id,
+        AddMonoidHom.id_apply])
+    (AddMonoidHom.ext fun x ↦ by
+      rw [AddMonoidHom.comp_apply, ← restrict_comp, e.hom_inv_id, restrict_id,
+        AddMonoidHom.id_apply])
+
+@[simp]
+lemma restrictAddEquiv_apply {T T' : Over S} (e : T ≅ T') {n : ℕ} (x : fppfCohomology F T' n) :
+    restrictAddEquiv F e n x = restrict F e.hom n x :=
+  (rfl)
+
+@[simp]
+lemma restrictAddEquiv_symm_apply {T T' : Over S} (e : T ≅ T') {n : ℕ}
+    (x : fppfCohomology F T n) : (restrictAddEquiv F e n).symm x = restrict F e.inv n x :=
+  (rfl)
+
 /-- `zeroEquivFppfSheafLift` is `zeroEquiv` for the lifted sheaf. -/
 lemma zeroEquivFppfSheafLift_apply {F : Sheaf (fpqcTopology.over S) AddCommGrpCat.{u}}
     {T : Over S} (x : fppfCohomology ((fppfSheafLift S).obj F) T 0) :
@@ -201,6 +226,26 @@ lemma map_comp {H : Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1}} (φ : F �
     {T : Over S} {n : ℕ} (x : fppfCohomology F T n) :
     map (φ ≫ ψ) T n x = map ψ T n (map φ T n x) := by
   simp [map_apply]
+
+/-- The isomorphism `Hⁿ_fppf(T, F) ≃ Hⁿ_fppf(T, G)` induced by an isomorphism `e : F ≅ G` of
+coefficient sheaves. -/
+def mapAddEquiv (e : F ≅ G) (T : Over S) (n : ℕ) :
+    fppfCohomology F T n ≃+ fppfCohomology G T n :=
+  (map e.hom T n).toAddEquiv (map e.inv T n)
+    (AddMonoidHom.ext fun x ↦ by
+      rw [AddMonoidHom.comp_apply, ← map_comp, e.hom_inv_id, map_id, AddMonoidHom.id_apply])
+    (AddMonoidHom.ext fun x ↦ by
+      rw [AddMonoidHom.comp_apply, ← map_comp, e.inv_hom_id, map_id, AddMonoidHom.id_apply])
+
+@[simp]
+lemma mapAddEquiv_apply (e : F ≅ G) {T : Over S} {n : ℕ} (x : fppfCohomology F T n) :
+    mapAddEquiv e T n x = map e.hom T n x :=
+  (rfl)
+
+@[simp]
+lemma mapAddEquiv_symm_apply (e : F ≅ G) {T : Over S} {n : ℕ} (x : fppfCohomology G T n) :
+    (mapAddEquiv e T n).symm x = map e.inv T n x :=
+  (rfl)
 
 /-- Under `H⁰_fppf(T, F) = F(T)`, the map induced by `φ : F ⟶ G` is `φ` on sections over `T`. -/
 @[simp]

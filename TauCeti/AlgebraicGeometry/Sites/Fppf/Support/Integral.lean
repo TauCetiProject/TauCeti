@@ -16,8 +16,6 @@ and `H⁰_Z(T, 𝔾_a) = 0` and `H⁰_Z(T, 𝔾_m) = 0`.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.appTop_overOpensι_injective`: restriction of functions to the
-  complement of `Z` is injective;
 * `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.subsingleton_zero_Ga` and
   `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.subsingleton_zero_Gm`: the vanishing of
   degree-zero cohomology with supports.
@@ -33,15 +31,13 @@ namespace AlgebraicGeometry.Scheme
 
 variable {S : Scheme.{u}} (T : Over S) [IsIntegral T.left] {Z : Closeds T.left}
 
-/-- Functions on an integral scheme `T` are determined by their restriction to the complement of a
-closed subset `Z ≠ T`. -/
-theorem appTop_overOpensι_injective (hZ : Z ≠ ⊤) :
+/-- The case of `Scheme.Opens.appTop_ι_injective` for the complement of a closed subset `Z ≠ T`. -/
+private lemma appTop_overOpensι_injective (hZ : Z ≠ ⊤) :
     Function.Injective (overOpensι T Z.compl).left.appTop := by
   obtain ⟨x, hx⟩ := (Set.ne_univ_iff_exists_notMem _).1 fun h ↦ hZ (Closeds.ext h)
-  let U : T.left.Opens := Z.compl
-  have : Nonempty (U.ι ''ᵁ ⊤) := ⟨⟨x, ⟨x, hx⟩, trivial, rfl⟩⟩
-  -- the inclusion of an open subscheme restricts functions along the inclusion of its image
-  exact map_injective_of_isIntegral T.left (homOfLE (x := U.ι ''ᵁ ⊤) le_top)
+  have : Nonempty Z.compl := ⟨⟨x, hx⟩⟩
+  simp only [overOpensι, Over.homMk_left]
+  exact Opens.appTop_ι_injective _
 
 namespace fppfCohomologyWithSupport
 
@@ -57,11 +53,11 @@ theorem subsingleton_zero_Ga (hZ : Z ≠ ⊤) :
 other than the whole scheme. -/
 theorem subsingleton_zero_Gm (hZ : Z ≠ ⊤) :
     Subsingleton (fppfCohomologyWithSupport ((fppfSheafLift S).obj (Gm S)) T Z 0) :=
-  subsingleton_zero_of_injective _ _ _ fun _ _ h ↦
-    -- a section of the lift of `𝔾_m` is a lifted unit, and restriction acts on the unit
-    ULift.down_injective (Units.map_injective
-      (f := (overOpensι T Z.compl).left.appTop.hom.toMonoidHom)
-      (appTop_overOpensι_injective T hZ) (congrArg ULift.down h))
+  subsingleton_zero_of_injective _ _ _ fun _ _ h ↦ by
+    rw [fppfSheafLift_Gm_map_apply, fppfSheafLift_Gm_map_apply, EmbeddingLike.apply_eq_iff_eq] at h
+    exact (fppfSheafLiftGmObjEquiv S T).symm.injective <| ULift.down_injective <|
+      Additive.toMul.injective <| Units.map_injective (appTop_overOpensι_injective T hZ) <|
+        Additive.ofMul.injective <| ULift.up_injective h
 
 end fppfCohomologyWithSupport
 

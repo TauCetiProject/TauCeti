@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.DualNumber
 public import Mathlib.RingTheory.KrullDimension.Zero
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Support.Units
 import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.RingTheory.Spectrum.Prime.Noetherian
+import TauCeti.Algebra.DualNumber.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Affine.Picard
 import TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor.Cohomology
@@ -112,9 +114,16 @@ private lemma exists_units_map_iff {v : Γ((overOpens (Over.mk f) (origin k).com
       ∃ w : k[X]ˣ, Units.map (polynomialRestrict k f : k[X] →* _) w = v := by
   let e : k[X]ˣ ≃* Γ((Over.mk f).left, ⊤)ˣ :=
     Units.mapEquiv (Scheme.ΓSpecIso (.of k[X])).symm.commRingCatIsoToRingEquiv.toMulEquiv
-  exact ⟨fun ⟨w, hw⟩ ↦ ⟨e.symm w, by
-      rw [← hw, ← e.apply_symm_apply w, MulEquiv.symm_apply_apply]; rfl⟩,
-    fun ⟨w, hw⟩ ↦ ⟨e w, hw⟩⟩
+  have he (w : k[X]ˣ) :
+      Units.map (polynomialRestrict k f :
+        k[X] →* Γ((overOpens (Over.mk f) (origin k).compl).left, ⊤)) w =
+      Units.map ((overOpensι (Over.mk f) (origin k).compl).left.appTop.hom :
+        Γ((Over.mk f).left, ⊤) →* Γ((overOpens (Over.mk f) (origin k).compl).left, ⊤)) (e w) :=
+    -- by the definitions of `polynomialRestrict` and `e`, both sides apply `(ΓSpecIso _).inv` and
+    -- then `appTop` to the polynomial `w`
+    Units.ext rfl
+  exact ⟨fun ⟨w, hw⟩ ↦ ⟨e.symm w, by rw [he, e.apply_symm_apply, hw]⟩,
+    fun ⟨w, hw⟩ ↦ ⟨e w, by rw [← he, hw]⟩⟩
 
 /-- No nontrivial power of the coordinate is the restriction of a unit of `k[t]`. -/
 private lemma eq_zero_of_coordinate_zpow_eq {n : ℤ} {w : k[X]ˣ}
@@ -168,9 +177,15 @@ theorem coordinateClassHom_bijective : Function.Bijective (coordinateClassHom k 
   refine ⟨n, ?_⟩
   have hw :=
     (fppfCohomologyWithSupport.unitsδ_eq_zero_iff).2 ((exists_units_map_iff k f).2 ⟨w, rfl⟩)
+  -- rewrite `hv` in terms of `polynomialRestrict` and `coordinate`
+  have ha : algebraMap k[X] Γ((overOpens (Over.mk f) (origin k).compl).left, ⊤) =
+      polynomialRestrict k f := RingHom.algebraMap_toAlgebra _
+  have hc : (IsLocalization.Away.algebraMap_isUnit
+      (S := Γ((overOpens (Over.mk f) (origin k).compl).left, ⊤)) (X : k[X])).unit =
+      coordinate k f := Units.ext (by rw [IsUnit.unit_spec, val_coordinate, ha])
+  rw [hc, ha, RingHom.toMonoidHom_eq_coe] at hv
   rw [coordinateClassHom_apply, ← zero_add (fppfCohomologyWithSupport.unitsδ _ _ _), ← hw,
-    ← map_add]
-  exact congrArg _ hv.symm
+    ← map_add, ← ofMul_mul, ← hv, ofMul_toMul]
 
 /-- The isomorphism `ℤ ≃ H¹_{0}(𝔸¹_k, 𝔾_m)` sending `n` to the class of the unit `tⁿ`. -/
 noncomputable def coordinateClassEquiv :
@@ -191,21 +206,21 @@ section Artinian
 variable (R : Type u) [CommRing R] [IsLocalRing R]
 
 /-- The closed point of the spectrum of a local ring, as a closed subset. -/
-noncomputable def closedPoint : Closeds (Spec (.of R)) :=
+noncomputable def closedPointCloseds : Closeds (Spec (.of R)) :=
   ⟨{IsLocalRing.closedPoint R}, IsLocalRing.isClosed_singleton_closedPoint R⟩
 
 /-- The spectrum of a local ring of dimension zero is its closed point. -/
-lemma closedPoint_eq_top [Ring.KrullDimLE 0 R] : closedPoint R = ⊤ :=
+lemma closedPointCloseds_eq_top [Ring.KrullDimLE 0 R] : closedPointCloseds R = ⊤ :=
   Closeds.ext (Set.eq_univ_of_forall fun x ↦ Subsingleton.elim (α := PrimeSpectrum R) x _)
 
 /-- **`H⁰_Z(Spec R, 𝔾_a) = R`** for the closed point `Z` of a local ring `R` of dimension zero,
 whose complement is empty. -/
 noncomputable def zeroGaEquivOfKrullDimLEZero [Ring.KrullDimLE 0 R] {S : Scheme.{u}}
     (f : Spec (.of R) ⟶ S) :
-    fppfCohomologyWithSupport ((fppfSheafLift S).obj (Ga S)) (Over.mk f) (closedPoint R) 0 ≃+
+    fppfCohomologyWithSupport ((fppfSheafLift S).obj (Ga S)) (Over.mk f) (closedPointCloseds R) 0 ≃+
       ULift.{u + 1} R :=
   (AddEquiv.ofBijective _ (fppfCohomologyWithSupport.toFppfCohomology_bijective_of_eq_top
-      (closedPoint_eq_top R) 0)).trans
+      (closedPointCloseds_eq_top R) 0)).trans
     ((fppfCohomology.zeroEquivFppfSheafLift _ _).trans
       (AddEquiv.ulift.trans ((gaObjSpecEquiv _ (.of R) _).trans AddEquiv.ulift.symm)))
 
@@ -214,13 +229,7 @@ noncomputable def zeroGaEquivOfKrullDimLEZero [Ring.KrullDimLE 0 R] {S : Scheme.
 noncomputable def zeroGaDualNumberEquiv (k : Type u) [Field k] {S : Scheme.{u}}
     (f : Spec (.of (DualNumber k)) ⟶ S) :
     fppfCohomologyWithSupport ((fppfSheafLift S).obj (Ga S)) (Over.mk f)
-      (closedPoint (DualNumber k)) 0 ≃+ ULift.{u + 1} (DualNumber k) :=
-  haveI : Ring.KrullDimLE 0 (DualNumber k) := .mk₀ fun I hI ↦ by
-    rcases DualNumber.ideal_trichotomy I with rfl | rfl | rfl
-    · exact absurd (hI.mem_or_mem (DualNumber.eps_mul_eps (R := k) ▸ Ideal.zero_mem ⊥))
-        (by simp [TrivSqZeroExt.ext_iff])
-    · exact DualNumber.isMaximal_span_singleton_eps
-    · exact absurd rfl hI.ne_top
+      (closedPointCloseds (DualNumber k)) 0 ≃+ ULift.{u + 1} (DualNumber k) :=
   zeroGaEquivOfKrullDimLEZero (DualNumber k) f
 
 end Artinian
@@ -246,47 +255,49 @@ lemma mk_pow_char (g : (ZMod p)[X]) :
   exact ⟨_, h⟩
 
 /-- The constant coefficient `𝔽_p[t]/(tᵖ) → 𝔽_p`. -/
-noncomputable def constantTerm : TruncatedPolynomial p →+* ZMod p :=
-  Ideal.Quotient.lift _ constantCoeff fun g hg ↦ by
+noncomputable def constantCoeff : TruncatedPolynomial p →+* ZMod p :=
+  Ideal.Quotient.lift _ Polynomial.constantCoeff fun g hg ↦ by
     obtain ⟨q, rfl⟩ := Ideal.mem_span_singleton.1 hg
     simp [(Fact.out : p.Prime).ne_zero.symm]
 
 @[simp]
-lemma constantTerm_mk (g : (ZMod p)[X]) :
-    constantTerm p (Ideal.Quotient.mk _ g) = g.coeff 0 := by
-  rw [constantTerm, Ideal.Quotient.lift_mk, constantCoeff_apply]
+lemma constantCoeff_mk (g : (ZMod p)[X]) :
+    constantCoeff p (Ideal.Quotient.mk _ g) = g.coeff 0 := by
+  rw [constantCoeff, Ideal.Quotient.lift_mk, constantCoeff_apply]
 
-/-- A truncated polynomial is a `p`-th root of unity exactly when its constant term is `1`. -/
-lemma pow_eq_one_iff_constantTerm (x : TruncatedPolynomial p) :
-    x ^ p = 1 ↔ constantTerm p x = 1 := by
+/-- A truncated polynomial is a `p`-th root of unity exactly when its constant coefficient is `1`.
+-/
+lemma pow_eq_one_iff_constantCoeff_eq_one (x : TruncatedPolynomial p) :
+    x ^ p = 1 ↔ constantCoeff p x = 1 := by
   obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [mk_pow_char, constantTerm_mk]
-  refine ⟨fun h ↦ by simpa using congrArg (constantTerm p) h, fun h ↦ by simp [h]⟩
+  rw [mk_pow_char, constantCoeff_mk]
+  refine ⟨fun h ↦ by simpa using congrArg (constantCoeff p) h, fun h ↦ by simp [h]⟩
 
 /-- **`μ_p(𝔽_p[t]/(tᵖ)) = 1 + (t)`.** -/
 theorem pow_eq_one_iff_sub_one_mem (x : TruncatedPolynomial p) :
     x ^ p = 1 ↔ x - 1 ∈ Ideal.span {(Ideal.Quotient.mk _ X : TruncatedPolynomial p)} := by
   obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [pow_eq_one_iff_constantTerm, Ideal.mem_span_singleton]
+  rw [pow_eq_one_iff_constantCoeff_eq_one, Ideal.mem_span_singleton]
   constructor
   · intro h
     have hX : X ∣ g - 1 := X_dvd_iff.2 (by simpa [sub_eq_zero] using h)
     simpa using map_dvd (Ideal.Quotient.mk (Ideal.span {(X : (ZMod p)[X]) ^ p})) hX
   · intro h
-    simpa [sub_eq_zero] using map_dvd (constantTerm p) h
+    simpa [sub_eq_zero] using map_dvd (constantCoeff p) h
 
-/-- The `p`-th roots of unity in `𝔽_p[t]/(tᵖ)` are the `1 + y` with `y` of constant term zero. -/
+/-- The `p`-th roots of unity in `𝔽_p[t]/(tᵖ)` are the `1 + y` with `y` of constant
+coefficient zero. -/
 noncomputable def rootsOfUnityEquivKer :
-    rootsOfUnity p (TruncatedPolynomial p) ≃ (constantTerm p).toAddMonoidHom.ker where
+    rootsOfUnity p (TruncatedPolynomial p) ≃ (constantCoeff p).toAddMonoidHom.ker where
   toFun ζ := ⟨((ζ : (TruncatedPolynomial p)ˣ) : TruncatedPolynomial p) - 1, by
-    have h := (pow_eq_one_iff_constantTerm p _).1
+    have h := (pow_eq_one_iff_constantCoeff_eq_one p _).1
       (congrArg Units.val ((mem_rootsOfUnity p _).1 ζ.property))
     exact AddMonoidHom.mem_ker.2 (by simpa [sub_eq_zero] using h)⟩
   invFun y :=
     haveI : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
     rootsOfUnity.mkOfPowEq (1 + (y : TruncatedPolynomial p))
-      ((pow_eq_one_iff_constantTerm p _).2 (by
-        have h : constantTerm p y = 0 := AddMonoidHom.mem_ker.1 y.property
+      ((pow_eq_one_iff_constantCoeff_eq_one p _).2 (by
+        have h : constantCoeff p y = 0 := AddMonoidHom.mem_ker.1 y.property
         rw [map_add, map_one, h, add_zero]))
   left_inv ζ := by
     ext
@@ -304,9 +315,9 @@ theorem card_rootsOfUnity_truncatedPolynomial :
       (monic_X_pow p).finite_quotient
     rw [Module.natCard_eq_pow_finrank (K := ZMod p), finrank_quotient_span_eq_natDegree,
       natDegree_X_pow, Nat.card_zmod]
-  have hrange : (constantTerm p).toAddMonoidHom.range = ⊤ :=
+  have hrange : (constantCoeff p).toAddMonoidHom.range = ⊤ :=
     AddMonoidHom.range_eq_top.2 fun a ↦ ⟨Ideal.Quotient.mk _ (C a), by simp⟩
-  have h := AddSubgroup.card_mul_index (constantTerm p).toAddMonoidHom.ker
+  have h := AddSubgroup.card_mul_index (constantCoeff p).toAddMonoidHom.ker
   rw [AddSubgroup.index_ker, hrange, AddSubgroup.card_top, Nat.card_zmod, hcard,
     ← Nat.card_congr (rootsOfUnityEquivKer p)] at h
   exact Nat.eq_of_mul_eq_mul_right hp.pos (h.trans (pow_sub_one_mul hp.ne_zero p).symm)
