@@ -47,8 +47,9 @@ whereas `[K(ζ_p) : K]` is a proper divisor of `p - 1` exactly when `K ∩ ℚ(�
 * `IsCyclotomicExtension.finrank_eq_totient_of_unramified`: `[F : K] = φ(p^(k+1))` when `p` is
   unramified in `K`.
 * `IsCyclotomicExtension.inertiaDeg_eq_one_of_unramified` and
-  `IsCyclotomicExtension.smul_eq_of_unramified`: every prime of `𝓞 F` above `p` has residue degree
-  `1` over `𝓞 K` and is fixed by `Gal(F / K)`, so it is the only prime above its contraction.
+  `IsCyclotomicExtension.smul_eq_of_unramified`: when `p` is unramified in `K`, every prime of
+  `𝓞 F` above `p` has residue degree `1` over `𝓞 K` and is fixed by `Gal(F / K)`, so it is the only
+  prime above its contraction.
 * `IsCyclotomicExtension.inf_eq_bot_prime_pow_of_unramified`: for intermediate fields `A` and `B`
   of `Ω / K` with `B` a `p^(k+1)`-th cyclotomic extension, `p` unramified in `A` gives
   `A ⊓ B = ⊥`.

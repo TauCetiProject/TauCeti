@@ -83,11 +83,11 @@ those components.
 * `Representation.IntertwiningMap.apply_mem_charEigenspace_iff`: injective intertwining maps
   reflect eigenvectors.
 * `Representation.IntertwiningMap.existsUnique_mem_charEigenspace_apply_eq`: exact eigenclass
-  lifting, an eigenvector killed by the next map of an exact sequence lifts uniquely to an
-  eigenvector.
-* `Representation.IntertwiningMap.charEigenspaceMap_bijective`: if an element `s` acts
-  trivially on the cokernel of an injective intertwining map and `χ(s) - 1` acts injectively
-  there, the map is bijective on `χ`-eigensubmodules.
+  lifting, an eigenvector of `W` killed by the next map of an exact sequence `0 → V → W → U`
+  lifts uniquely to an eigenvector of `V`.
+* `Representation.IntertwiningMap.charEigenspaceMap_bijective`: if `f` is an injective
+  intertwining map, `range f = ker g`, `g ∘ σ(s) = g` for some element `s`, and `χ(s) - 1` acts
+  injectively on the target of `g`, then `f` is bijective on `χ`-eigensubmodules.
 * `Representation.apply_mem_charEigenspace_of_forall_commute`: the eigensubmodule of the
   restriction along `ι : Δ →* G` is stable under the elements commuting with the image of `ι`.
 * `Representation.exists_mem_charEigenspace_of_apply_mem_span`: over a field, a nonzero vector
