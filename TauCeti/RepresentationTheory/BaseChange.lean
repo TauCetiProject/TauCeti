@@ -148,6 +148,10 @@ to torsion modules and do not require the coefficient algebra to be flat.
 * `TauCeti.baseChangeComapEquiv`: the base change of the permutation module `X →₀ R` is `A[X]`.
 * `Representation.baseChangeRestrictScalarsIntEquiv`: a `ZMod n`-representation is its own
   reduction, `ZMod n ⊗_ℤ ρ.restrictScalars ℤ ≅ ρ`.
+* `TauCeti.baseChangeTrivialEquiv`: the base change of the trivial representation is the
+  trivial representation, with `TauCeti.baseChangeTrivialEquiv_tmul` and
+  `TauCeti.baseChangeTrivialEquiv_symm_apply` giving its action on pure tensors and its
+  inverse.
 * `TauCeti.baseChangeFDRepHom` and `TauCeti.baseChangeFDRep`: scalar extension of an equivariant
   map, and scalar extension as an additive functor `FDRep k G ⥤ FDRep k' G`.
 * `TauCeti.baseChangeFDRepUnitIso` and `TauCeti.baseChangeFDRepTensorIso`: the comparison
@@ -680,6 +684,54 @@ end TauCeti.ClassFunction
 end Character
 
 end RepresentationBaseChange
+
+section TrivialBaseChange
+
+open TensorProduct
+
+namespace TauCeti
+
+/-- The base change of the trivial representation on `O` is the trivial representation:
+`A ⊗_O O` is identified with `A` by `TensorProduct.AlgebraTensorModule.rid`. -/
+def baseChangeTrivialEquiv {O G A : Type*} [CommSemiring O] [Monoid G]
+    [CommSemiring A] [Algebra O A] :
+    (Representation.baseChange A (Representation.trivial O G O)).Equiv
+      (Representation.trivial A G A) where
+  toLinearEquiv := TensorProduct.AlgebraTensorModule.rid O A A
+  isIntertwining' g := by
+    ext
+    simp [Representation.baseChange_apply, Representation.trivial_apply]
+
+/-- The linear equivalence underlying the base change of the trivial representation is
+`TensorProduct.AlgebraTensorModule.rid`. -/
+theorem baseChangeTrivialEquiv_toLinearEquiv {O G A : Type*} [CommSemiring O] [Monoid G]
+    [CommSemiring A] [Algebra O A] :
+    (baseChangeTrivialEquiv (O := O) (G := G) (A := A)).toLinearEquiv =
+      TensorProduct.AlgebraTensorModule.rid O A A := by rfl
+
+/-- The base change of the trivial representation sends a pure tensor `a ⊗ₜ o` to
+`a * algebraMap O A o`. -/
+@[simp]
+theorem baseChangeTrivialEquiv_tmul {O G A : Type*} [CommSemiring O] [Monoid G]
+    [CommSemiring A] [Algebra O A] (a : A) (o : O) :
+    baseChangeTrivialEquiv (O := O) (G := G) (A := A) (a ⊗ₜ[O] o) =
+      a * algebraMap O A o := by
+  rw [← Representation.Equiv.coe_toIntertwiningMap, ← Representation.Equiv.toLinearEquiv_apply,
+    baseChangeTrivialEquiv_toLinearEquiv, TensorProduct.AlgebraTensorModule.rid_tmul,
+    Algebra.smul_def, mul_comm]
+
+/-- The inverse of the base change of the trivial representation sends `a` to
+`a ⊗ₜ 1`. -/
+@[simp]
+theorem baseChangeTrivialEquiv_symm_apply {O G A : Type*} [CommSemiring O] [Monoid G]
+    [CommSemiring A] [Algebra O A] (a : A) :
+    (baseChangeTrivialEquiv (O := O) (G := G) (A := A)).symm a = a ⊗ₜ[O] (1 : O) := by
+  rw [← Representation.Equiv.coe_symm, baseChangeTrivialEquiv_toLinearEquiv,
+    TensorProduct.AlgebraTensorModule.rid_symm_apply]
+
+end TauCeti
+
+end TrivialBaseChange
 
 section BaseChangeConstructions
 
@@ -1259,15 +1311,14 @@ theorem baseChangeFDRep_map {V W : FDRep k G} (φ : V ⟶ W) :
 instance : (baseChangeFDRep (k := k) k' (G := G)).Additive where
   map_add {_ _ φ ψ} := baseChangeFDRepHom_add k' φ ψ
 
-/-- **The tensor unit is preserved**: `k' ⊗[k] k` is the trivial representation on `k'`. -/
+/-- **The tensor unit is preserved**: `k' ⊗[k] k` is the trivial representation on `k'`.
+This is `TauCeti.baseChangeTrivialEquiv` read in `FDRep`. -/
 noncomputable def baseChangeFDRepUnitIso :
     (FDRep.of (Representation.baseChange k' (𝟙_ (FDRep k G)).ρ) : FDRep k' G) ≅
       𝟙_ (FDRep k' G) :=
-  (AlgebraTensorModule.rid k k' k').toFDRepIso fun g z => by
-    rw [FDRep.of_ρ', Representation.baseChange_apply, FDRep.tensorUnit_ρ, FDRep.tensorUnit_ρ]
-    induction z using TensorProduct.inductionOn with
-    | tmul a x => simp
-    | add x y _ _ => simp_all
+  (baseChangeTrivialEquiv (O := k) (G := G) (A := k')).toLinearEquiv.toFDRepIso fun g z => by
+    rw [FDRep.of_ρ', Representation.baseChange_apply, FDRep.tensorUnit_ρ, FDRep.tensorUnit_ρ,
+      LinearMap.baseChange_id, LinearMap.id_apply, LinearMap.id_apply]
 
 /-- **Tensor products are preserved**: extending the scalars of a tensor product of
 representations gives the tensor product over `k'` of the extensions. -/
