@@ -152,7 +152,7 @@ inductive StoredField : Type
   /-- `is_primitive`, primitivity of the monodromy action. Theorem:
   `IsValidAt.isPrimitive_eq_true_iff_of_hasPassport`. -/
   | isPrimitive
-  /-- `primitivization`, the label of a map row for the quotient by a maximal block system.
+  /-- `primitivization`, the passport label of the quotient by a maximal block system.
   Certificate data: the primitivization block, and a map row valid for the passport of the
   quotient. Theorem: `BelyiRecord.IsPrimitivizationOf`. -/
   | primitivization

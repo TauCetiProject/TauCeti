@@ -176,7 +176,7 @@ read. -/
   numOrbits := 1
   maxdegbf := 1
   isPrimitive := true
-  primitivization := "3T1-3_3_3-a"
+  primitivization := "3T1-3_3_3"
   primitivizationBlock := {0}
   autGroup := "C3"
   autGroupGenerators := [finRotate 3]
@@ -562,7 +562,7 @@ aggregations are computed from the map row (`isAggregatedFrom_genusTwoPassportRe
   numOrbits := 1
   maxdegbf := 1
   isPrimitive := false
-  primitivization := "3T1-3_3_3-a"
+  primitivization := "3T1-3_3_3"
   primitivizationBlock := {0, 3}
   autGroup := "C2"
   autGroupGenerators := [finRotate 6 ^ 3]
