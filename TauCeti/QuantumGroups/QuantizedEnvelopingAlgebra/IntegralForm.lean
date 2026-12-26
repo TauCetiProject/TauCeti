@@ -654,6 +654,22 @@ theorem negativeHalf_mem_integralFormNegative_iff
   simp only [Subalgebra.mem_map, AlgHom.restrictScalars_apply, AlgEquiv.toAlgHom_apply,
     EmbeddingLike.apply_eq_iff_eq, exists_eq_right]
 
+/-- The isomorphism `U_A^+ ≃ U_A^-` sends `Eᵢ^(n)` to `Fᵢ^(n)`. -/
+@[simp]
+theorem integralFormPositiveEquivNegative_quantumDividedPower (i : ι) (n : ℕ) :
+    integralFormPositiveEquivNegative D K
+        ⟨_, quantumDividedPower_e_mem_integralFormPositive i n⟩ =
+      ⟨_, quantumDividedPower_f_mem_integralFormNegative i n⟩ :=
+  Subtype.ext ((coe_integralFormPositiveEquivNegative _).trans (by simp))
+
+/-- The inverse isomorphism `U_A^- ≃ U_A^+` sends `Fᵢ^(n)` to `Eᵢ^(n)`. -/
+@[simp]
+theorem integralFormPositiveEquivNegative_symm_quantumDividedPower (i : ι) (n : ℕ) :
+    (integralFormPositiveEquivNegative D K).symm
+        ⟨_, quantumDividedPower_f_mem_integralFormNegative i n⟩ =
+      ⟨_, quantumDividedPower_e_mem_integralFormPositive i n⟩ :=
+  Subtype.ext ((coe_integralFormPositiveEquivNegative_symm _).trans (by simp))
+
 /-! ### Rescaling the generators by units of `ℤ[v, v⁻¹]` -/
 
 section Rescale
