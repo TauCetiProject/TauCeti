@@ -94,6 +94,18 @@ lemma fstAdjunction_counit_app_right (X : Comma L (𝟭 T)) :
 
 end Fst
 
+/-- A square from the identity on the image of an object is determined freely
+by its left component. The right component is forced by commutativity. -/
+theorem fst_map_bijective_of_id (F : A ⥤ B) (X : A) (Y : Comma F (𝟭 B)) :
+    Function.Bijective ((fst F (𝟭 B)).map (X := ⟨X, F.obj X, 𝟙 _⟩) (Y := Y)) := by
+  have he : ⇑((fstAdjunction F).homEquiv X Y) =
+      (fst F (𝟭 B)).map (X := (idArrow F).obj X) (Y := Y) := by
+    funext f
+    rw [Adjunction.homEquiv_apply, fstAdjunction_unit_app]
+    exact Category.id_comp f.left
+  -- The identity square in the statement is the object of `idArrow F` at X.
+  exact he ▸ ((fstAdjunction F).homEquiv X Y).bijective
+
 end CategoryTheory.Comma
 
 namespace CategoryTheory

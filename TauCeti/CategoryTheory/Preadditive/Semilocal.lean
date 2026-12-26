@@ -135,9 +135,7 @@ theorem _root_.CategoryTheory.Functor.isSemilocalCategory_of_fullyFaithful {D : 
     [IsSemilocalCategory D] : IsSemilocalCategory C where
   -- The functor identifies the endomorphism ring of `X` with that of its image.
   isSemilocalRing_end X :=
-    (RingEquiv.ofBijective (F.mapEndRingHom X)
-      ⟨by rw [Functor.coe_mapEndRingHom, Functor.mapEnd_injective_iff]; exact F.map_injective,
-        F.mapEndRingHom_surjective X⟩).symm.isSemilocalRing
+    (F.mapEndRingEquivOfBijective X ⟨F.map_injective, F.map_surjective⟩).symm.isSemilocalRing
 
 /-- **The one-object category of a ring is semilocal exactly when the ring is semilocal.** -/
 @[simp]
