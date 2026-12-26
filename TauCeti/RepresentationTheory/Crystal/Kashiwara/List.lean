@@ -46,6 +46,17 @@ with that one element has `εᵢ = -⟨λ, hᵢ⟩`.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.list`: lists in a seminormal crystal form a seminormal
   crystal.
 
+* `TauCeti.KashiwaraCrystal.list_ε_append_of_nonneg`,
+  `TauCeti.KashiwaraCrystal.list_φ_append_of_nonneg`,
+  `TauCeti.KashiwaraCrystal.list_e_append_of_nonneg`,
+  `TauCeti.KashiwaraCrystal.list_f_append_of_nonneg`: a concatenation `l ++ l'` behaves as
+  `l ⊗ l'` if `0 ≤ εᵢ l'`; for `eᵢ` it is also assumed that `eᵢ l'` is not defined if `εᵢ l' = 0`.
+* `TauCeti.KashiwaraCrystal.list_ε_flatten_of_nonneg`,
+  `TauCeti.KashiwaraCrystal.list_φ_flatten_of_nonneg`,
+  `TauCeti.KashiwaraCrystal.list_e_flatten_of_nonneg`,
+  `TauCeti.KashiwaraCrystal.list_f_flatten_of_nonneg`: concatenation of a list of lists is strict
+  if `εᵢ` has no negative values on the crystal, as in an upper seminormal crystal.
+
 ## References
 
 * M. Kashiwara, *On crystal bases*, CMS Conf. Proc. 16 (1995), §7.
@@ -169,6 +180,18 @@ theorem list_f_cons :
     c.list_ε_eq_vector i l rfl]
   split_ifs <;> simp only [Option.map_map, Function.comp_def, List.consEquiv_apply]
 
+/-- The powers of `eᵢ` act on `x :: l` as on `x ⊗ l`. -/
+theorem iterate_list_e_cons (n : ℕ) : Option.iterate (c.list.e i) n (x :: l) =
+    (Option.iterate ((c.tensor c.list).e i) n (x, l)).map fun y => y.1 :: y.2 :=
+  Option.iterate_apply_eq_map (ψ := fun y : B × List B => y.1 :: y.2)
+    (fun y => c.list_e_cons i y.1 y.2) n (x, l)
+
+/-- The powers of `fᵢ` act on `x :: l` as on `x ⊗ l`. -/
+theorem iterate_list_f_cons (n : ℕ) : Option.iterate (c.list.f i) n (x :: l) =
+    (Option.iterate ((c.tensor c.list).f i) n (x, l)).map fun y => y.1 :: y.2 :=
+  Option.iterate_apply_eq_map (ψ := fun y : B × List B => y.1 :: y.2)
+    (fun y => c.list_f_cons i y.1 y.2) n (x, l)
+
 /-- The map `x ⊗ l ↦ x :: l`, as a morphism of crystals. It is a strict embedding. -/
 def Hom.listCons : Hom (c.tensor c.list) c.list where
   toFun x := some (x.1 :: x.2)
@@ -214,6 +237,174 @@ private theorem isSeminormal_vector {c : KashiwaraCrystal D B} (hc : c.IsSeminor
 theorem IsSeminormal.list {c : KashiwaraCrystal D B} (hc : c.IsSeminormal) :
     c.list.IsSeminormal :=
   (IsSeminormal.sigma (isSeminormal_vector hc)).transport _
+
+section Append
+
+variable {c : KashiwaraCrystal D B} {i : ι} {l' : List B}
+
+/-- The weight of a concatenation is the sum of the weights. -/
+@[simp]
+theorem list_wt_append (l l' : List B) : c.list.wt (l ++ l') = c.list.wt l + c.list.wt l' := by
+  simp [list_wt]
+
+/-- If `0 ≤ εᵢ l'`, then `εᵢ` of a concatenation `l ++ l'` is that of `l ⊗ l'`. -/
+theorem list_ε_append_of_nonneg (h : 0 ≤ c.list.ε i l') (l : List B) :
+    c.list.ε i (l ++ l') = (c.list.tensor c.list).ε i (l, l') := by
+  induction l with
+  | nil => simp [h]
+  | cons x l ih =>
+    have h := congrArg (fun C => C.ε i ((x, l), l')) (tensor_assoc c c.list c.list)
+    simp only [transport_ε, Equiv.symm_symm, Equiv.prodAssoc_apply] at h
+    rw [List.cons_append, list_ε_cons, tensor_ε, ih, ← tensor_ε (c := c) (x := (x, l, l')), ← h]
+    simp only [tensor_ε, list_ε_cons, list_wt_cons, tensor_wt]
+
+/-- If `0 ≤ εᵢ l'`, then `φᵢ` of a concatenation `l ++ l'` is that of `l ⊗ l'`. -/
+theorem list_φ_append_of_nonneg (h : 0 ≤ c.list.ε i l') (l : List B) :
+    c.list.φ i (l ++ l') = (c.list.tensor c.list).φ i (l, l') := by
+  rw [c.list.φ_eq_ε_add, (c.list.tensor c.list).φ_eq_ε_add, list_ε_append_of_nonneg h,
+    list_wt_append, tensor_wt]
+
+/-- If `0 ≤ εᵢ l'`, and `eᵢ l'` is not defined when `εᵢ l' = 0`, then `eᵢ` acts on a concatenation
+`l ++ l'` as on `l ⊗ l'`. -/
+theorem list_e_append_of_nonneg (h : 0 ≤ c.list.ε i l')
+    (he : c.list.ε i l' = 0 → c.list.e i l' = none) (l : List B) :
+    c.list.e i (l ++ l') = ((c.list.tensor c.list).e i (l, l')).map fun y => y.1 ++ y.2 := by
+  induction l with
+  | nil =>
+    rcases h.eq_or_lt with h0 | h0
+    · rw [tensor_e_of_le (by simpa using h0.ge), List.nil_append, he h0.symm]
+      simp
+    · rw [tensor_e_of_lt (by simpa using h0), Option.map_map]
+      simp [Function.comp_def]
+  | cons x l ih =>
+    have hx : (c.list.tensor c.list).e i (x :: l, l') =
+        (((c.tensor c.list).tensor c.list).e i ((x, l), l')).map fun y =>
+          (y.1.1 :: y.1.2, y.2) := by
+      rw [tensor_e, tensor_e, list_φ_cons, list_e_cons]
+      split_ifs <;> simp [Option.map_map, Function.comp_def]
+    rw [hx, tensor_assoc c c.list c.list, List.cons_append, list_e_cons, tensor_e,
+      list_ε_append_of_nonneg h, ih]
+    simp only [transport_e, Equiv.symm_symm, Equiv.prodAssoc_apply]
+    rw [tensor_e (c := c) (d := c.list.tensor c.list)]
+    split_ifs <;> simp [Option.map_map, Function.comp_def]
+
+/-- If `0 ≤ εᵢ l'`, then `fᵢ` acts on a concatenation `l ++ l'` as on `l ⊗ l'`. -/
+theorem list_f_append_of_nonneg (h : 0 ≤ c.list.ε i l') (l : List B) :
+    c.list.f i (l ++ l') = ((c.list.tensor c.list).f i (l, l')).map fun y => y.1 ++ y.2 := by
+  induction l with
+  | nil =>
+    rw [tensor_f_of_le (by simpa using h), Option.map_map]
+    simp [Function.comp_def]
+  | cons x l ih =>
+    have hf : (c.list.tensor c.list).f i (x :: l, l') =
+        (((c.tensor c.list).tensor c.list).f i ((x, l), l')).map fun y =>
+          (y.1.1 :: y.1.2, y.2) := by
+      rw [tensor_f, tensor_f, list_φ_cons, list_f_cons]
+      split_ifs <;> simp [Option.map_map, Function.comp_def]
+    rw [hf, tensor_assoc c c.list c.list, List.cons_append, list_f_cons, tensor_f,
+      list_ε_append_of_nonneg h, ih]
+    simp only [transport_f, Equiv.symm_symm, Equiv.prodAssoc_apply]
+    rw [tensor_f (c := c) (d := c.list.tensor c.list)]
+    split_ifs <;> simp [Option.map_map, Function.comp_def]
+
+/-- The weight of the concatenation of a list of lists. -/
+@[simp]
+theorem list_wt_flatten (L : List (List B)) : c.list.wt L.flatten = c.list.list.wt L := by
+  induction L with
+  | nil => simp
+  | cons l L ih => rw [List.flatten_cons, list_wt_append, list_wt_cons, ih]
+
+/-- If `εᵢ` has no negative values on a crystal, then it has none on lists. -/
+theorem list_ε_nonneg (h : ∀ x, 0 ≤ c.ε i x) (l : List B) : 0 ≤ c.list.ε i l := by
+  cases l with
+  | nil => simp
+  | cons x l =>
+    rw [list_ε_cons, tensor_ε]
+    exact (h x).trans (le_max_left _ _)
+
+/-- If `εᵢ` has no negative values, then concatenation of a list of lists preserves `εᵢ`. -/
+theorem list_ε_flatten_of_nonneg (h : ∀ x, 0 ≤ c.ε i x) (L : List (List B)) :
+    c.list.ε i L.flatten = c.list.list.ε i L := by
+  induction L with
+  | nil => simp
+  | cons l L ih =>
+    rw [List.flatten_cons, list_ε_append_of_nonneg (list_ε_nonneg h _), list_ε_cons, tensor_ε,
+      tensor_ε, ih]
+
+/-- If `εᵢ` has no negative values, then concatenation of a list of lists preserves `φᵢ`. -/
+theorem list_φ_flatten_of_nonneg (h : ∀ x, 0 ≤ c.ε i x) (L : List (List B)) :
+    c.list.φ i L.flatten = c.list.list.φ i L := by
+  rw [c.list.φ_eq_ε_add, c.list.list.φ_eq_ε_add, list_ε_flatten_of_nonneg h, list_wt_flatten]
+
+/-- **Concatenation is strict** for `eᵢ`: if `εᵢ` has no negative values, then concatenation of a
+list of lists commutes with `eᵢ`. -/
+theorem list_e_flatten_of_nonneg (h : ∀ x, 0 ≤ c.ε i x) (L : List (List B)) :
+    c.list.e i L.flatten = (c.list.list.e i L).map List.flatten := by
+  induction L with
+  | nil => simp
+  | cons l L ih =>
+    rw [List.flatten_cons, list_e_append_of_nonneg (list_ε_nonneg h _)
+      (c.list.e_eq_none_of_ε_eq_zero (list_ε_nonneg h)), list_e_cons, tensor_e, tensor_e,
+      list_ε_flatten_of_nonneg h, ih]
+    split_ifs <;> simp [Option.map_map, Function.comp_def]
+
+/-- **Concatenation is strict** for `fᵢ`: if `εᵢ` has no negative values, then concatenation of a
+list of lists commutes with `fᵢ`. -/
+theorem list_f_flatten_of_nonneg (h : ∀ x, 0 ≤ c.ε i x) (L : List (List B)) :
+    c.list.f i L.flatten = (c.list.list.f i L).map List.flatten := by
+  induction L with
+  | nil => simp
+  | cons l L ih =>
+    rw [List.flatten_cons, list_f_append_of_nonneg (list_ε_nonneg h _), list_f_cons, tensor_f,
+      tensor_f, list_ε_flatten_of_nonneg h, ih]
+    split_ifs <;> simp [Option.map_map, Function.comp_def]
+
+namespace IsSeminormal
+
+variable (hc : c.IsSeminormal) (i : ι) (l l' : List B) (L : List (List B))
+include hc
+
+/-- In a seminormal crystal, `εᵢ` of a concatenation `l ++ l'` is that of `l ⊗ l'`. -/
+@[simp]
+theorem list_ε_append : c.list.ε i (l ++ l') = (c.list.tensor c.list).ε i (l, l') :=
+  list_ε_append_of_nonneg (hc.list.zero_le_ε i l') l
+
+/-- In a seminormal crystal, `φᵢ` of a concatenation `l ++ l'` is that of `l ⊗ l'`. -/
+@[simp]
+theorem list_φ_append : c.list.φ i (l ++ l') = (c.list.tensor c.list).φ i (l, l') :=
+  list_φ_append_of_nonneg (hc.list.zero_le_ε i l') l
+
+/-- In a seminormal crystal, `eᵢ` acts on a concatenation `l ++ l'` as on `l ⊗ l'`. -/
+theorem list_e_append :
+    c.list.e i (l ++ l') = ((c.list.tensor c.list).e i (l, l')).map fun y => y.1 ++ y.2 :=
+  list_e_append_of_nonneg (hc.list.zero_le_ε i l') (hc.list.e_eq_none_iff i l').2 l
+
+/-- In a seminormal crystal, `fᵢ` acts on a concatenation `l ++ l'` as on `l ⊗ l'`. -/
+theorem list_f_append :
+    c.list.f i (l ++ l') = ((c.list.tensor c.list).f i (l, l')).map fun y => y.1 ++ y.2 :=
+  list_f_append_of_nonneg (hc.list.zero_le_ε i l') l
+
+/-- In a seminormal crystal, concatenation of a list of lists preserves `εᵢ`. -/
+@[simp]
+theorem list_ε_flatten : c.list.ε i L.flatten = c.list.list.ε i L :=
+  list_ε_flatten_of_nonneg (hc.zero_le_ε i) L
+
+/-- In a seminormal crystal, concatenation of a list of lists preserves `φᵢ`. -/
+@[simp]
+theorem list_φ_flatten : c.list.φ i L.flatten = c.list.list.φ i L :=
+  list_φ_flatten_of_nonneg (hc.zero_le_ε i) L
+
+/-- In a seminormal crystal, concatenation of a list of lists commutes with `eᵢ`. -/
+theorem list_e_flatten : c.list.e i L.flatten = (c.list.list.e i L).map List.flatten :=
+  list_e_flatten_of_nonneg (hc.zero_le_ε i) L
+
+/-- In a seminormal crystal, concatenation of a list of lists commutes with `fᵢ`. -/
+theorem list_f_flatten : c.list.f i L.flatten = (c.list.list.f i L).map List.flatten :=
+  list_f_flatten_of_nonneg (hc.zero_le_ε i) L
+
+end IsSeminormal
+
+end Append
 
 section Singleton
 
