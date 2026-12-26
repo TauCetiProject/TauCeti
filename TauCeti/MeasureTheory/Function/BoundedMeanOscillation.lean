@@ -64,6 +64,9 @@ easy half of Sarason's characterization.
   bounded mean oscillation.
 * `TauCeti.bmoSeminorm_eq_iSup_sharpMaximalFunction`: the seminorm is the supremum of `f^#`.
 * `TauCeti.bmoSeminorm_le_two_mul_eLpNorm_top` and `MeasureTheory.MemLp.memBMO`: `L^∞ ⊆ BMO`.
+* `TauCeti.iSup_iInf_setLAverage_enorm_sub_le_bmoSeminorm` and
+  `TauCeti.bmoSeminorm_le_two_mul_iSup_iInf_setLAverage_enorm_sub`:
+  `sup_B inf_a ⨍_B ‖f - a‖ ≤ ‖f‖_{BMO} ≤ 2 sup_B inf_a ⨍_B ‖f - a‖`.
 * `TauCeti.bmoSeminorm_eq_zero_iff`: the seminorm vanishes exactly on a.e. constant functions.
 * `TauCeti.ae_restrict_ball_eq_setAverage_of_bmoSeminorm_eq_zero`: for a vanishing BMO seminorm,
   `f = f_B` almost everywhere on every ball `B` of finite measure.
@@ -237,6 +240,22 @@ theorem bmoSeminorm_le_two_mul_eLpNorm_top (f : X → F) (μ : Measure X) :
   refine (laverage_le_essSup _).trans (essSup_le_of_ae_le _ (hae.mono fun y hy => ?_))
   rw [two_mul]
   exact eNorm_sub_le.trans (add_le_add hy havg)
+
+/-- The supremum over balls `B` of the least mean deviation `inf_a ⨍_B ‖f - a‖` from a constant is
+at most the BMO seminorm. -/
+theorem iSup_iInf_setLAverage_enorm_sub_le_bmoSeminorm (f : X → F) (μ : Measure X) :
+    ⨆ (c : X) (r : ℝ), ⨅ b : F, ⨍⁻ y in ball c r, ‖f y - b‖ₑ ∂μ ≤ bmoSeminorm f μ :=
+  iSup₂_le fun c r => (iInf_le _ _).trans (setLAverage_enorm_sub_setAverage_le_bmoSeminorm f μ c r)
+
+/-- For an a.e. strongly measurable `f` with values in a Banach space, the BMO seminorm is at most
+twice the supremum over balls `B` of the least mean deviation `inf_a ⨍_B ‖f - a‖` from a
+constant. -/
+theorem bmoSeminorm_le_two_mul_iSup_iInf_setLAverage_enorm_sub [CompleteSpace F]
+    (hf : AEStronglyMeasurable f μ) :
+    bmoSeminorm f μ ≤ 2 * ⨆ (c : X) (r : ℝ), ⨅ b : F, ⨍⁻ y in ball c r, ‖f y - b‖ₑ ∂μ :=
+  bmoSeminorm_le fun c r => (setLAverage_enorm_sub_setAverage_le_two_mul_iInf hf.restrict).trans
+    (mul_le_mul_right (le_iSup₂
+      (f := fun (c : X) (r : ℝ) => ⨅ b : F, ⨍⁻ y in ball c r, ‖f y - b‖ₑ ∂μ) c r) 2)
 
 /-! ### Functions of bounded mean oscillation -/
 

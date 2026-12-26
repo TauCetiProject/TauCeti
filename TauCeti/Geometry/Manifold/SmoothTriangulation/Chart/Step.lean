@@ -190,8 +190,9 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_range_eq_union [Fini
   have : IsManifold I 1 M := IsManifold.of_le hn
   have : IsManifold I (min n ∞) M := IsManifold.of_le (min_le_left _ _)
   filter_upwards [h.eventually_exists_isStarMImmersion_and_injective_and_eq_sum hn hf
-    (Geometry.SimplicialComplex.isCompact_space_of_finite hP) hU hPU hUt hfine hε]
-    with k ⟨G, hG, hGi, hclose, hout, hlin⟩
+    (Geometry.SimplicialComplex.isCompact_space_of_finite hP) hU hPU (inter_subset_left.trans hUt)
+    hfine hε]
+    with k ⟨G, hG, hGi, hclose, hout, hlin, _⟩
   -- Every closed simplex whose image meets `φ⁻¹(|P|)` lies over the chart.
   have hcov (σ : Face (K.edgewiseSubdivision k))
       (hσ : ∃ z, G (faceInclusion _ σ z) ∈

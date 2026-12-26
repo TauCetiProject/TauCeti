@@ -359,16 +359,9 @@ theorem exists_toBundleDistribution_eq {T : BundleDistribution 𝓘(ℝ, E) M F 
     filter_upwards [Wkp.value_restrictL_ae hiU k u,
       ae_restrict_of_ae_restrict_of_subset hiU hu] with y h₁ h₂
     rw [h₁, h₂, A.localRep_center]
-  choose u hu using fun i j ↦ hwkp i ((finBasis ℝ F).coord j).toContinuousLinearMap
-  let w : A.sectionChartData.SobolevData volume p k := fun i j ↦ u i j
-  have hrep (i : Fin A.n) : A.sectionChartData.chartValueL volume p k i w
-      =ᵐ[volume.restrict (A.image i)] A.sectionChartData.coord i s :=
-    A.sectionChartData.chartValueL_ae_eq_coord volume p k fun j ↦ by
-      filter_upwards [hu i j, A.sectionChartData_coord_ae_eq volume i s] with y h₁ h₂
-      exact h₁.trans (congrArg ((finBasis ℝ F).coord j) h₂).symm
-  exact ⟨⟨w, (A.sectionChartData.mem_sobolevSections_iff volume p k).2 ⟨s, hrep⟩⟩,
-    toBundleDistribution_eq_ofSection fun i ↦
-      (hrep i).trans (A.sectionChartData_coord_ae_eq volume i s)⟩
+  obtain ⟨w, hw⟩ := exists_represents_iff_forall_exists_value_ae_eq.2 fun i j ↦
+    hwkp i ((finBasis ℝ F).coord j).toContinuousLinearMap
+  exact ⟨w, toBundleDistribution_eq_ofSection hw⟩
 
 include hp hp_top in
 /-- **The `H^{k,p}` distributional sections are the `W^{k,p}` sections.** Let `1 < p < ∞`. A

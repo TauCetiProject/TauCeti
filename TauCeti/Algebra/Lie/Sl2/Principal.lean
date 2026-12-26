@@ -99,6 +99,9 @@ vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
   `ad (2ρ^∨)` at `0` is `H`, and for `k ≠ 0` the one at `2k` is the span of the root spaces of the
   roots of height `k`; its dimension is the number of these roots
   (`RootPairing.Base.finrank_eigenspace_ad_twoWeylVector_flip_two_mul`).
+* `TauCeti.isSl2Triple_sum_of_root_apply_eq_two` and
+  `TauCeti.exists_mem_negativeNilradical_isSl2Triple_sum`: the principal `sl₂` triple of the
+  standard Levi subalgebra of any nonempty set of simple roots, built from its root vectors.
 * `TauCeti.isSl2Triple_twoWeylVector_flip_sum`: the principal `sl₂` triple built from simple root
   vectors.
 * `TauCeti.exists_mem_negativeNilradical_isSl2Triple_twoWeylVector_flip` and
@@ -271,6 +274,62 @@ theorem iSup_eigenspace_ad_twoWeylVector_flip_nonneg_eq_borelSubalgebra :
     ← b.eigenspace_ad_twoWeylVector_flip_zero]
   simp only [le_iff_eq_or_lt, iSup_or, iSup_sup_eq, iSup_iSup_eq_right, Int.cast_zero]
 
+/-! ### Sums of root vectors for distinct simple roots -/
+
+section SimpleRootSum
+
+variable {b} {ι : Type*} [Fintype ι] [Nonempty ι] {ρ : ι → b.support} {h : H}
+
+/-- **The triple of a set of simple roots.** Let `ρ` list distinct simple roots, all taking the
+value `2` at `h ∈ H`. If `eₖ` and `fₖ` are root vectors for `ρ k` and `-ρ k` with
+`∑ₖ ⁅eₖ, fₖ⁆ = h`, then `(h, ∑ₖ eₖ, ∑ₖ fₖ)` is an `sl₂` triple. -/
+theorem isSl2Triple_sum_of_root_apply_eq_two (hρ : Function.Injective ρ)
+    (hh : ∀ k, ((ρ k : H.root) : Weight K H L) h = 2) {e f : ι → L}
+    (he : ∀ k, e k ∈ rootSpace H ((ρ k : H.root) : Weight K H L))
+    (hf : ∀ k, f k ∈ rootSpace H (-((ρ k : H.root) : Weight K H L)))
+    (hef : ∑ k, ⁅e k, f k⁆ = (h : L)) :
+    IsSl2Triple (h : L) (∑ k, e k) (∑ k, f k) where
+  h_ne_zero h0 := by
+    obtain ⟨k⟩ := ‹Nonempty ι›
+    simpa [ZeroMemClass.coe_eq_zero.mp h0] using hh k
+  lie_e_f := by
+    -- for `k ≠ l` the difference `ρ k - ρ l` is not a root, so `⁅eₖ, fₗ⁆ = 0`
+    simp_rw [sum_lie, lie_sum]
+    rw [← hef]
+    exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_eq_single k (fun l _ hlk ↦
+      lie_eq_zero_of_mem_rootSpace_of_base b (hρ.ne hlk.symm) (he k) (hf l)) (by simp)
+  lie_h_e_nsmul := by
+    rw [lie_sum, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [← LieSubalgebra.coe_bracket_of_module, lie_eq_smul_of_mem_rootSpace (he k), hh k,
+      two_smul, two_smul]
+  lie_h_f_nsmul := by
+    rw [lie_sum, Finset.smul_sum, ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [← LieSubalgebra.coe_bracket_of_module, lie_eq_smul_of_mem_rootSpace (hf k), Pi.neg_apply,
+      hh k, neg_smul, two_smul, two_smul]
+
+/-- **A sum of nonzero root vectors for distinct simple roots is a nilpositive element.** Let `ρ`
+list distinct simple roots, all taking the value `2` at a combination `h` of their coroots. Then
+every sum of nonzero vectors in the root spaces of the `ρ k` is the nilpositive element of an
+`sl₂` triple with neutral element `h`, whose nilnegative element lies in the negative nilradical.
+This is the principal triple of the standard Levi subalgebra with simple roots `ρ k`. -/
+theorem exists_mem_negativeNilradical_isSl2Triple_sum (hρ : Function.Injective ρ)
+    (hh : ∀ k, ((ρ k : H.root) : Weight K H L) h = 2) {c : ι → K}
+    (hc : ∑ k, c k • (rootSystem H).coroot (ρ k) = h) {e : ι → L}
+    (he : ∀ k, e k ∈ rootSpace H ((ρ k : H.root) : Weight K H L)) (he0 : ∀ k, e k ≠ 0) :
+    ∃ f ∈ negativeNilradical H b, IsSl2Triple (h : L) (∑ k, e k) f := by
+  choose f hf hef using fun k ↦
+    exists_mem_rootSpace_neg_lie_eq_coroot (H.isNonZero_coe_root _) (he k) (he0 k)
+  refine ⟨∑ k, c k • f k, sum_mem fun k _ ↦ Submodule.smul_mem _ _ ?_,
+    isSl2Triple_sum_of_root_apply_eq_two hρ hh he (fun k ↦ Submodule.smul_mem _ _ (hf k)) ?_⟩
+  · refine mem_negativeNilradical_of_mem_rootSpace H b (α := -(ρ k : H.root))
+      (neg_mem_negRoots_of_mem_posRoots b (support_subset_posRoots _ b (ρ k).property)) ?_
+    simpa using hf k
+  · simp [← hc, hef]
+
+end SimpleRootSum
+
 /-! ### The principal triple -/
 
 /-- **The principal `sl₂` triple.** Let `cᵢ` be the coordinates of `2ρ^∨` in the basis of simple
@@ -282,30 +341,13 @@ theorem isSl2Triple_twoWeylVector_flip_sum [Nonempty H.root] {e f : b.support �
     (hef : ∀ i : b.support, ⁅e i, f i⁆ =
       b.toCoweightBasis.repr (twoWeylVector (rootSystem H).flip b.flip) i •
         (((rootSystem H).coroot i : H) : L)) :
-    IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : L) (∑ i, e i) (∑ i, f i) where
-  h_ne_zero := by
-    simpa using twoWeylVector_ne_zero (rootSystem H).flip b.flip
-  lie_e_f := by
-    classical
-    -- for `i ≠ j` the difference `αᵢ - αⱼ` is not a root, so `⁅eᵢ, fⱼ⁆ = 0`
-    have hne : ∀ i j, j ≠ i → ⁅e i, f j⁆ = 0 := fun i j hji ↦
-      lie_eq_zero_of_mem_rootSpace_of_base b hji.symm (he i) (hf j)
-    simp_rw [sum_lie, lie_sum]
-    rw [Finset.sum_congr rfl fun i _ ↦ Finset.sum_eq_single i (fun j _ hji ↦ hne i j hji)
-      (by simp)]
-    -- the diagonal terms reassemble `2ρ^∨` from its coordinates in the simple coroots
-    conv_rhs => rw [← b.toCoweightBasis.sum_repr (twoWeylVector (rootSystem H).flip b.flip)]
-    simp [hef]
-  lie_h_e_nsmul := by
-    rw [lie_sum, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← LieSubalgebra.coe_bracket_of_module, lie_eq_smul_of_mem_rootSpace (he i),
-      root_apply_twoWeylVector_flip b i.property, two_smul, two_smul]
-  lie_h_f_nsmul := by
-    rw [lie_sum, Finset.smul_sum, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← LieSubalgebra.coe_bracket_of_module, lie_eq_smul_of_mem_rootSpace (hf i), Pi.neg_apply,
-      root_apply_twoWeylVector_flip b i.property, neg_smul, two_smul, two_smul]
+    IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : L) (∑ i, e i) (∑ i, f i) := by
+  have := b.support_nonempty.to_subtype
+  refine isSl2Triple_sum_of_root_apply_eq_two Function.injective_id
+    (fun i ↦ root_apply_twoWeylVector_flip b i.property) he hf ?_
+  -- the brackets reassemble `2ρ^∨` from its coordinates in the simple coroots
+  conv_rhs => rw [← b.toCoweightBasis.sum_repr (twoWeylVector (rootSystem H).flip b.flip)]
+  simp [hef]
 
 /-- **A sum of nonzero simple root vectors is a principal nilpositive element.** If `eᵢ` is a
 nonzero vector of the root space of the simple root `αᵢ` for every `i`, then `∑ᵢ eᵢ` is the
@@ -316,15 +358,10 @@ theorem exists_mem_negativeNilradical_isSl2Triple_twoWeylVector_flip [Nonempty H
     (he0 : ∀ i : b.support, e i ≠ 0) :
     ∃ f ∈ negativeNilradical H b,
       IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : L) (∑ i, e i) f := by
-  choose f hf hef using fun i ↦
-    exists_mem_rootSpace_neg_lie_eq_coroot (H.isNonZero_coe_root _) (he i) (he0 i)
-  set c := b.toCoweightBasis.repr (twoWeylVector (rootSystem H).flip b.flip)
-  refine ⟨∑ i, c i • f i, sum_mem fun i _ ↦ Submodule.smul_mem _ _ ?_,
-    isSl2Triple_twoWeylVector_flip_sum b he (fun i ↦ Submodule.smul_mem _ _ (hf i))
-      fun i ↦ by rw [lie_smul, hef i, rootSystem_coroot_apply]⟩
-  refine mem_negativeNilradical_of_mem_rootSpace H b (α := -(i : H.root))
-    (neg_mem_negRoots_of_mem_posRoots b (support_subset_posRoots _ b i.property)) ?_
-  simpa using hf i
+  have := b.support_nonempty.to_subtype
+  exact exists_mem_negativeNilradical_isSl2Triple_sum Function.injective_id
+    (fun i ↦ root_apply_twoWeylVector_flip b i.property)
+    (by simpa using b.toCoweightBasis.sum_repr (twoWeylVector (rootSystem H).flip b.flip)) he he0
 
 /-- **A sum of nonzero negative simple root vectors is a principal nilnegative element.** If `fᵢ`
 is a nonzero vector of the root space of `-αᵢ` for every simple root `αᵢ`, then `∑ᵢ fᵢ` is the

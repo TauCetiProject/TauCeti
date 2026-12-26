@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.ConformalJet
-public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame
+public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Frame
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Model
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Frame

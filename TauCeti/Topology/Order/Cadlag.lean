@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Interval.Set.ProjIcc
+public import Mathlib.Order.SuccPred.Limit
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Order.LiminfLimsup
 import Mathlib.Topology.Instances.Nat
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Order.AtTopBotIxx
+import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Topology.Order.LeftRightLim
 import TauCeti.Topology.Order.ProjIcc
 
@@ -41,7 +43,9 @@ monotone path is right-continuous and exceeds some strictly earlier value by at 
 limit is one less than its current value (`Monotone.leftLim_add_one_eq_of_not_continuousAt`).
 Conversely, a function into a discrete space is right-continuous exactly when it is constant on a
 right neighbourhood of each point (`TauCeti.isRightContinuous_iff_eventually_eq`,
-`IsRightContinuous.eventually_eq`), as for counting paths.
+`IsRightContinuous.eventually_eq`), as for counting paths. A function whose squared increments are
+bounded by the products of the increments of two right-continuous real functions is right-continuous
+(`IsRightContinuous.of_sq_dist_le`).
 
 A function is càdlàg iff it is right-continuous and has a left limit at every point
 (`TauCeti.isCadlag_iff_forall`), and this condition at a given point only depends on the values of
@@ -67,7 +71,8 @@ criterion `IsCadlag.exists_le_or_le_leftLim_iff_le_sSup` and its complete-order 
 
 A càdlàg path has a left value at every time `s`, namely its limit along `atTop` on `Iio s`
 (`IsCadlag.exists_forall_tendsto_coe_Iio_atTop`). It differs from `Function.leftLim` when `s` has
-a predecessor: it is then the value of the path there.
+a predecessor: it is then the value of the path there. If `s` has no predecessor, the left value is
+`Function.leftLim` (`IsCadlag.tendsto_coe_Iio_atTop_leftLim`).
 -/
 
 public section
@@ -217,6 +222,21 @@ theorem IsRightContinuous.comp_monotone {α β Y : Type*} [Preorder α] [Topolog
   exact (continuousWithinAt_Ioi_iff_Ici.mp (hf (g a))).comp (hgc a)
     (fun _ h ↦ hg h.le)
 
+/-- A function `g` with `d(g a, g b) ^ 2 ≤ (f b - f a) (h b - h a)` for `a ≤ b`, with `f` and `h`
+right-continuous, is right-continuous. -/
+theorem IsRightContinuous.of_sq_dist_le {ι E : Type*} [Preorder ι] [TopologicalSpace ι]
+    [PseudoMetricSpace E] {f h : ι → ℝ} {g : ι → E} (hf : IsRightContinuous f)
+    (hh : IsRightContinuous h)
+    (hg : ∀ a b, a ≤ b → dist (g a) (g b) ^ 2 ≤ (f b - f a) * (h b - h a)) :
+    IsRightContinuous g := by
+  intro a
+  have h0 : Tendsto (fun x ↦ (f x - f a) * (h x - h a)) (𝓝[>] a) (𝓝 0) := by
+    simpa using ((hf a).sub_const (f a)).mul ((hh a).sub_const (h a))
+  refine TauCeti.tendsto_of_dist_pow_le_of_tendsto_zero (n := 2) ?_ h0
+  filter_upwards [self_mem_nhdsWithin] with x hx
+  rw [dist_comm]
+  exact hg a x (le_of_lt hx)
+
 /-- A function whose increments are bounded by those of a right-continuous real function `g`, in the
 sense that `dist (f x) (f y) ≤ g y - g x` for `x ≤ y`, is right-continuous. -/
 theorem IsRightContinuous.of_dist_le_sub {α E : Type*} [Preorder α] [TopologicalSpace α]
@@ -250,6 +270,14 @@ theorem tendsto_nhdsGT_leftLim {X Y : Type*} [LinearOrder X] [TopologicalSpace X
     (x : X) : Tendsto f.leftLim (𝓝[>] x) (𝓝 (f x)) :=
   (hf.isRightContinuous x).tendsto.leftLim_nhdsGT
 
+/-- At a time `s` without predecessor, for instance at any time of a densely ordered time set, the
+limit of a càdlàg path along the times strictly before `s` is its limit from the left. -/
+theorem tendsto_coe_Iio_atTop_leftLim {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderTopology X] [TopologicalSpace Y] {f : X → Y} (hf : IsCadlag f) (s : X)
+    (hs : Order.IsSuccPrelimit s := by exact .of_dense _) :
+    Tendsto (fun v : Iio s ↦ f v) atTop (𝓝 (f.leftLim s)) :=
+  (tendsto_comp_coe_Iio_atTop hs).2 (hf.tendsto_nhdsLT_leftLim s)
+
 /-- A càdlàg path has a left value `f' s` at every time `s`: its limit along `atTop` on `Iio s`,
 which is the value at the predecessor of `s` when there is one. Mathlib's `Function.leftLim` is
 `f s` when `s` is isolated on the left, and the left value otherwise. -/
@@ -263,7 +291,7 @@ theorem exists_forall_tendsto_coe_Iio_atTop {X Y : Type*} [LinearOrder X] [Topol
     exact ⟨f', fun s ↦ (h s).1, fun s ↦ (h s).2⟩
   intro s
   by_cases hs : Order.IsSuccPrelimit s
-  · exact ⟨f.leftLim s, (tendsto_comp_coe_Iio_atTop hs).2 (hf.tendsto_nhdsLT_leftLim s), .inr rfl⟩
+  · exact ⟨f.leftLim s, hf.tendsto_coe_Iio_atTop_leftLim s hs, .inr rfl⟩
   · obtain ⟨x, hx⟩ := Order.not_isSuccPrelimit_iff.1 hs
     refine ⟨f x, tendsto_const_nhds.congr' ?_,
       .inl (leftLim_eq_of_eq_bot f (nhdsLT_eq_bot_iff.2 (.inr ⟨x, hx⟩)))⟩

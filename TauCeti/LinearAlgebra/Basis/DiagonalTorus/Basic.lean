@@ -72,6 +72,8 @@ field distinct weights stay distinct (`TauCeti.weightChar_injective`).
   fields that are `ℚ`-algebras, and `TauCeti.exists_torusCharacter_ne` reads it pointwise.
 * `TauCeti.eq_of_span_eq_top_of_torusCharacter_eq`: dually, weights generating the whole character
   lattice separate the points of the torus, over any coefficient ring.
+* `TauCeti.apply_mem_of_span_eq_top_of_torusCharacter_mem`: if such weights take values in a
+  subgroup of the units at a point of the torus, the coordinates of the point lie in it.
 * `TauCeti.basisDiagonalHom_injective` and `TauCeti.basisWeightTorus_injective`: a diagonal
   automorphism determines its scaling units, so spanning weights make the represented weight torus
   a monomorphism.
@@ -460,6 +462,23 @@ theorem weightChar_injective_of_algebraRat (k : Type*) [Field k] [Algebra ℚ k]
 
 /-! ## Separating torus points -/
 
+/-- **Spanning weights detect membership of the coordinates in a subgroup.** If a family of
+characters generates the whole character lattice `κ → ℤ` and each of them takes a value in the
+subgroup `H` of the units at the point `s`, then every coordinate of `s` lies in `H`. -/
+theorem apply_mem_of_span_eq_top_of_torusCharacter_mem {wt : ι → κ → ℤ}
+    (hwt : Submodule.span ℤ (Set.range wt) = ⊤) {H : Subgroup Rˣ} {s : κ → Rˣ}
+    (h : ∀ i, torusCharacter s (wt i) ∈ H) (c : κ) : s c ∈ H := by
+  classical
+  have key : ∀ μ : κ → ℤ, torusCharacter s μ ∈ H := by
+    intro μ
+    have hμ : μ ∈ Submodule.span ℤ (Set.range wt) := by rw [hwt]; exact Submodule.mem_top
+    induction hμ using Submodule.span_induction with
+    | mem _ hx => obtain ⟨i, rfl⟩ := hx; exact h i
+    | zero => rw [torusCharacter_zero]; exact one_mem H
+    | add x y _ _ hx hy => rw [torusCharacter_add]; exact mul_mem hx hy
+    | smul a x _ hx => rw [torusCharacter_zsmul]; exact zpow_mem hx a
+  simpa only [torusCharacter_single, zpow_one] using key (Pi.single c 1)
+
 /-- **Spanning weights separate the points of the split torus.** If a family of characters
 generates the whole character lattice `κ → ℤ`, then two points at which every one of them takes
 the same value are equal.
@@ -470,18 +489,11 @@ arbitrary, there a single pair of weights is separated at the cost of an infinit
 theorem eq_of_span_eq_top_of_torusCharacter_eq {wt : ι → κ → ℤ}
     (hwt : Submodule.span ℤ (Set.range wt) = ⊤) {s t : κ → Rˣ}
     (h : ∀ i, torusCharacter s (wt i) = torusCharacter t (wt i)) : s = t := by
-  classical
-  have key : ∀ μ : κ → ℤ, torusCharacter s μ = torusCharacter t μ := by
-    intro μ
-    have hμ : μ ∈ Submodule.span ℤ (Set.range wt) := by rw [hwt]; exact Submodule.mem_top
-    induction hμ using Submodule.span_induction with
-    | mem _ hx => obtain ⟨i, rfl⟩ := hx; exact h i
-    | zero => rw [torusCharacter_zero, torusCharacter_zero]
-    | add x y _ _ hx hy => rw [torusCharacter_add, torusCharacter_add, hx, hy]
-    | smul a x _ hx => rw [torusCharacter_zsmul, torusCharacter_zsmul, hx]
   funext c
-  have hc := key (Pi.single c 1)
-  rwa [← weightChar_apply R, ← weightChar_apply R, weightChar_single, weightChar_single] at hc
+  have hc : (s * t⁻¹) c ∈ (⊥ : Subgroup Rˣ) :=
+    apply_mem_of_span_eq_top_of_torusCharacter_mem hwt (fun i => by
+      rw [Subgroup.mem_bot, torusCharacter_mul, torusCharacter_inv, h i, mul_inv_cancel]) c
+  rwa [Subgroup.mem_bot, Pi.mul_apply, Pi.inv_apply, mul_inv_eq_one] at hc
 
 /-- **Spanning weights make the family of characters of the split torus injective on points.** -/
 theorem torusCharacterHom_injective {wt : ι → κ → ℤ}

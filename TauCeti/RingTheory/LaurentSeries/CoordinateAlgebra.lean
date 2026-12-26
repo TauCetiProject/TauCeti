@@ -248,6 +248,12 @@ abbrev LaurentCoordinateAlgebra : Type _ :=
 
 namespace LaurentCoordinateAlgebra
 
+/-- The ring structure of the coordinate algebra, as a subalgebra of the product of the stages. This
+shortcut keeps instance search for its quotients and subalgebras from failing when `k` is a
+field. -/
+instance : CommRing (LaurentCoordinateAlgebra ι k) :=
+  Subalgebra.toCommRing _
+
 variable {ι k}
 
 /-- The projection `lim_N A_N → A_N` to the stage `N`. -/
@@ -523,6 +529,14 @@ theorem eval_eq_zero_of_proj_eq_zero {q : ι → LaurentSeries R} (hq : ∃ N, I
     (hN : IsPoleBound q N) {x : LaurentCoordinateAlgebra ι k} (hx : proj N x = 0) :
     eval (k := k) q hq x = 0 := by
   rw [eval_eq_comp hq hN, AlgHom.comp_apply, hx, map_zero]
+
+/-- The number `N` bounds the poles of `q` exactly when evaluation at `q` factors through the
+projection to the stage `N`, that is, when it kills the kernel of this projection. -/
+theorem isPoleBound_iff_eval_eq_zero {q : ι → LaurentSeries R} (hq : ∃ N, IsPoleBound q N) {N : ℕ} :
+    IsPoleBound q N ↔
+      ∀ x : LaurentCoordinateAlgebra ι k, proj N x = 0 → eval (k := k) q hq x = 0 :=
+  ⟨fun hN _ ↦ eval_eq_zero_of_proj_eq_zero hq hN, fun h ↦ isPoleBound_iff.2 fun i j hj ↦ by
+    rw [← eval_coord (k := k) hq, h _ (proj_coord_of_lt i hj)]⟩
 
 /-- Evaluation is natural in the coefficient algebra: evaluating at the image of `q` under a
 coefficientwise algebra map `f` is evaluating at `q` and then applying `f`. -/

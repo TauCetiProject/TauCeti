@@ -72,6 +72,8 @@ that of `Hh` and by `(R / t)^d ⨍_{B(c, R)} ‖Hw‖^γ`.
   average of `‖f x - f y‖ₑ` over pairs of points of `s` agree up to a factor `2`.
 * `TauCeti.setIntegral_norm_sub_setAverage_sq_le`: the square mean oscillation of `f` about its
   average is at most four times its square mean oscillation about any constant.
+* `TauCeti.setLAverage_enorm_sub_setAverage_le_two_mul_iInf`:
+  `⨍_s ‖f - f_s‖ ≤ 2 inf_c ⨍_s ‖f - c‖`, without integrability.
 * `TauCeti.setIntegral_norm_sub_setAverage_le_two_mul`: `∫_s ‖f - f_s‖ ≤ 2 ∫_s ‖f - c‖`.
 * `TauCeti.setLIntegral_enorm_sub_setAverage_rpow_le_two_rpow_mul`,
   `TauCeti.setLIntegral_enorm_sub_setAverage_le_two_mul`:
@@ -217,6 +219,21 @@ theorem setLAverage_enorm_sub_const_eq_top (hf : AEStronglyMeasurable f (μ.rest
     simp_rw [sub_eq_add_neg] at hsub
     exact hfs (integrable_add_const_iff.1 hsub)
   rw [setLAverage_eq, hint, ENNReal.top_div_of_ne_top hs]
+
+/-- The mean oscillation of an a.e. strongly measurable `f` on `s` about its own average is at most
+twice the infimum over all constants `c` of its mean deviation from `c`. No integrability is
+assumed: if `f` is not integrable on a set `s` of finite measure, the right-hand side is infinite.
+-/
+theorem setLAverage_enorm_sub_setAverage_le_two_mul_iInf
+    (hf : AEStronglyMeasurable f (μ.restrict s)) :
+    ⨍⁻ x in s, ‖f x - ⨍ y in s, f y ∂μ‖ₑ ∂μ ≤ 2 * ⨅ c : F, ⨍⁻ x in s, ‖f x - c‖ₑ ∂μ := by
+  rcases eq_or_ne (μ s) ∞ with htop | htop
+  · simp [setLAverage_eq, htop]
+  rw [ENNReal.mul_iInf (by simp)]
+  refine le_iInf fun c ↦ ?_
+  by_cases hfs : IntegrableOn f s μ
+  · exact setLAverage_enorm_sub_setAverage_le hfs c
+  · simp [setLAverage_enorm_sub_const_eq_top hf htop hfs c]
 
 omit [NormedSpace ℝ F] [CompleteSpace F] in
 /-- For `1 ≤ p`, on a set of finite measure, the average of `‖f - b‖ₑ ^ p` is infinite for an `f`
