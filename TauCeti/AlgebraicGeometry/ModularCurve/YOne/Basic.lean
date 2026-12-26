@@ -42,8 +42,8 @@ is invertible on `B`, it is a closed subscheme of `B × Spec ℤ[A, B][Δ⁻¹]`
 The universal Tate normal form also represents the moduli problem of Tate points, the sections `P`
 with `P`, `2P` and `3P` nowhere zero (`ModuliProblem.tatePointRepresentableBy`). Its base is smooth
 of relative dimension two over `B` (`EllObj.smoothOfRelativeDimension_universalTate_structureMap`).
-The file `TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Smooth` deduces that `Y₁(N)` is
-smooth of relative dimension one over `B` when `N` is invertible on `B`.
+The file `TauCeti.AlgebraicGeometry.ModularCurve.YOne.Smooth` deduces that `Y₁(N)` is smooth of
+relative dimension one over `B` when `N` is invertible on `B`.
 
 The hypothesis `N ≥ 4` is what makes the Tate normal form apply: for `N ≤ 3`, a point `P` with
 `NP = 0` has one of `P`, `2P` and `3P` equal to the zero section. For `N ≤ 2` the automorphism

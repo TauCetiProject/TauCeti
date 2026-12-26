@@ -15,9 +15,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 
 Let `B` be a scheme, and let a relatively representable étale moduli problem over `Ell/B` be
 represented by an elliptic curve over a scheme `M`. This file proves that `M` is smooth of relative
-dimension one over `B` (`ModuliProblem.RelRepData.smoothOfRelativeDimension_one_structureMap`). In
-particular, for `N ≥ 4` invertible on `B`, the fine moduli scheme `Y₁(N)` is smooth of relative
-dimension one over `B` (`EllObj.smoothOfRelativeDimension_one_yOne_structureMap`).
+dimension one over `B` (`ModuliProblem.RelRepData.smoothOfRelativeDimension_one_structureMap`).
 
 The proof compares the problem with the moduli problem of Tate points, the sections `P` with `P`,
 `2P` and `3P` nowhere zero, which is represented by the universal Tate normal form over
@@ -34,8 +32,6 @@ over an algebraically closed field has a Tate point. Hence `M` has relative dime
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.smoothOfRelativeDimension_one_structureMap`:
   an object representing a relatively representable étale moduli problem over `Ell/B` is smooth of
   relative dimension one over `B`.
-* `TauCeti.AlgebraicGeometry.EllObj.smoothOfRelativeDimension_one_yOne_structureMap`: for `N ≥ 4`
-  invertible on `B`, `Y₁(N)` is smooth of relative dimension one over `B`.
 
 ## References
 
@@ -89,29 +85,5 @@ theorem RelRepData.smoothOfRelativeDimension_one_structureMap {P : ModuliProblem
   exact SmoothOfRelativeDimension.of_comp_surjective (m := 1) W.hom U.structureMap
 
 end ModuliProblem
-
-namespace EllObj
-
-variable (B : Scheme.{u}) (N : ℕ) [NeZero N]
-
-/-- **`Y₁(N)` is a relative curve.** For `N ≥ 4` invertible on `B`, the structure morphism of the
-fine moduli scheme `Y₁(N)` to `B` is smooth of relative dimension one: every fibre of `Y₁(N)` over
-`B` is a smooth scheme of pure dimension one. For example `Y₁(N)` is a smooth affine curve over
-`ℤ[1/N]`. -/
-theorem smoothOfRelativeDimension_one_yOne_structureMap
-    (hN : ∀ b : B, (N : B.residueField b) ≠ 0) (h4 : 4 ≤ N) :
-    SmoothOfRelativeDimension 1 (yOne B N).structureMap :=
-  ModuliProblem.gammaOneNaiveRelRepData.smoothOfRelativeDimension_one_structureMap
-    (ModuliProblem.hasProperty_etale_gammaOneNaiveRelRepData hN)
-    (ModuliProblem.gammaOneNaiveRepresentableBy h4)
-
-/-- **`Y₁(N)` is smooth over `B`.** For `N ≥ 4` invertible on `B`, the structure morphism of the
-fine moduli scheme `Y₁(N)` to `B` is smooth; for example `Y₁(N)` is smooth over `ℤ[1/N]`. -/
-theorem smooth_yOne_structureMap (hN : ∀ b : B, (N : B.residueField b) ≠ 0) (h4 : 4 ≤ N) :
-    Smooth (yOne B N).structureMap :=
-  have := smoothOfRelativeDimension_one_yOne_structureMap B N hN h4
-  SmoothOfRelativeDimension.smooth 1 _
-
-end EllObj
 
 end TauCeti.AlgebraicGeometry
