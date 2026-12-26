@@ -7,13 +7,10 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
-import TauCeti.Geometry.Manifold.TubularNeighborhood.Existence
-import TauCeti.Geometry.Symplectic.Floer.Compactness.BoundedDensity
+import TauCeti.Geometry.Symplectic.Floer.Compactness.FormIntegral
 import TauCeti.Geometry.Symplectic.Floer.LowEnergyNeck.FormIntegral
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
-import TauCeti.Geometry.Symplectic.Floer.Tameness
-import TauCeti.MeasureTheory.Integral.Bochner.DensityBound
 
 /-!
 # Closed two-forms over Floer pairs of pants of bounded energy
@@ -28,12 +25,12 @@ solutions of energy at most `E` and all truncations `S_R` of `S`
 (`IsNondegenerate.exists_forall_norm_setIntegral_truncation_le_of_floer`, in the namespace
 `TauCeti.SmoothTwoForm`).
 
-The solutions are not assumed to converge along the ends, and the pullback `u^* φ` is not assumed
-to be integrable over `S`. On a fixed truncation the integrand is at most `A (ρ + 1)` for the energy
-density `ρ` (`IsNondegenerate.exists_forall_norm_apply_mfderiv_le_floerEnergyDensity`), and
-the truncation has finite area. The annuli of the ends beyond it are arbitrarily long; in the
-positive end charts they are Floer cylinders of the end data, of energy at most `E`, over which the
-integral is bounded independently of the length
+The solutions are not assumed to converge along the ends, and the pullback `u^* φ` is not assumed to
+be integrable over `S`. A fixed truncation is compact, and over a compact part of the domain the
+integral is bounded in terms of the energy
+(`IsNondegenerate.exists_forall_norm_setIntegral_le_of_floer_of_isCompact`). The annuli of the ends
+beyond it are arbitrarily long; in the positive end charts they are Floer cylinders of the end data,
+of energy at most `E`, over which the integral is bounded independently of the length
 (`IsNondegenerate.exists_forall_norm_rectangleIntegral_le_of_floer`).
 
 In the pair-of-pants product solutions are counted by the classes they span with caps of the
@@ -71,61 +68,6 @@ variable {E HM M G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDi
   {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-
-/-- **The bound over a fixed truncation.** For a continuous two-form `φ`, the integrals of `u^* φ`
-over the parts `S_R`, `R ≤ T`, of the truncation `S_T` are bounded over all solutions `u` of the
-Floer equation of energy at most `E₀`. -/
-private theorem IsNondegenerate.exists_forall_norm_setIntegral_truncation_le_of_le
-    (hω : ω.IsNondegenerate) (hφ : IsSmoothForm I 0 φ)
-    (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
-      (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x))
-    (hJ : ∀ α, ContinuousOn (almostComplexInChartAt I α J)
-      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
-    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
-    (E₀ T : ℝ) :
-    ∃ C, ∀ ⦃u : ℝ × ℝ → M⦄, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal →
-      (∀ z ∈ thricePuncturedSphereReal,
-        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-          (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap) →
-      ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≤ ENNReal.ofReal E₀ →
-      ∀ R ≤ T, ‖∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R,
-        φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]‖ ≤ C := by
-  rcases isEmpty_or_nonempty M with hM | hM
-  · exact ⟨0, fun u ↦ (hM.false (u 0)).elim⟩
-  obtain ⟨W, -, hKW, n, e, he, V, hV, heV, r, hr, -, hre⟩ :=
-    isCompact_univ.exists_euclidean_retraction (I := I) (univ_nonempty (α := M))
-  have he₁ : ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 1 e := he.of_le (by simp)
-  set D := Complex.equivRealProdCLM.symm ⁻¹' truncation T
-  have hD : IsCompact D := isCompact_preimage_truncation T
-  have hDS : D ⊆ thricePuncturedSphereReal := preimage_truncation_subset_thricePuncturedSphereReal T
-  have hKv (v : ℂ) (z : ℝ × ℝ) (hz : z ∈ D) (x : M) (_ : x ∈ univ) :=
-    (contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt hK v).contMDiffAt
-      ((isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds
-        (mk_mem_prod (hDS hz) (mem_univ x)))
-  -- The structures are uniformly tame and the Hamiltonian vector fields bounded over `S_T`.
-  obtain ⟨c, hc, B, hJc, hB⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le hD
-    isCompact_univ (fun α _ ↦ (hJ α).mono (prod_mono hDS subset_rfl))
-    (fun z hz x _ ↦ hJt z (hDS hz) x) (hKv 1) (hKv Complex.I) he₁
-  obtain ⟨A, hA₀, hA⟩ := hω.exists_forall_norm_apply_mfderiv_le_floerEnergyDensity hφ he₁ hV
-    (fun x ↦ heV (mem_image_of_mem e (hKW (mem_univ x)))) (hr.of_le (by simp))
-    (fun x ↦ hre x (hKW (mem_univ x))) hc B
-  refine ⟨A * (max E₀ 0 + volume.real D), fun u hu hfl hE R hR ↦ ?_⟩
-  have hRT : Complex.equivRealProdCLM.symm ⁻¹' truncation R ⊆ D := fun _ hz ↦ truncation_mono hR hz
-  have hRc := isCompact_preimage_truncation R
-  refine (norm_setIntegral_le_mul_add_measureReal_of_norm_le_mul_add_one (ρ := ω.floerEnergyDensity
-    (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-    (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u)
-    hRc.measurableSet hRc.measure_lt_top.ne
-    (hRT.trans hDS) hA₀ (fun z hz ↦ hA ((hu.contMDiffAt
-        (isOpen_thricePuncturedSphereReal.mem_nhds (hDS (hRT hz)))).mdifferentiableAt one_ne_zero)
-          (hJc z (hRT hz) (u z) (mem_univ _)) (hB z (hRT hz) _ (mem_univ _)).1
-          (hB z (hRT hz) _ (mem_univ _)).2
-          (hfl z (hDS (hRT hz)))) hE).trans ?_
-  gcongr
-  exact hD.measure_lt_top.ne
 
 /-- **The bound over the annuli of an end.** Beyond the height `T = max T₀ 2 + 1` of the end `q`,
 the integrals of a closed two-form over the annuli of the solutions of energy at most `E₀` are
@@ -222,19 +164,30 @@ theorem IsNondegenerate.exists_forall_norm_setIntegral_truncation_le_of_floer
   have hφ₀ : IsSmoothForm I 0 φ := hφ.of_le (by norm_num)
   set T := max T₀ 2 + 1
   have hT₀ : 0 ≤ T := by linarith [le_max_right T₀ 2]
-  obtain ⟨C, hC⟩ := hω.exists_forall_norm_setIntegral_truncation_le_of_le hφ₀ hK
-    (fun α ↦ (hJ α).continuousOn) hJt E₀ T
+  have hTS := preimage_truncation_subset_thricePuncturedSphereReal T
+  have hKv (v : ℂ) (z) (hz : z ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation T) (x : M) :=
+    (contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt hK v).contMDiffAt
+      ((isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds
+        (mk_mem_prod (hTS hz) (mem_univ x)))
+  -- Over the fixed truncation `S_T` the integrals are bounded, since `S_T` is compact.
+  obtain ⟨C, hC⟩ := hω.exists_forall_norm_setIntegral_le_of_floer_of_isCompact hφ₀
+    (isCompact_preimage_truncation T) (hKv 1) (hKv Complex.I)
+    (fun α ↦ (hJ α).continuousOn.mono (prod_mono hTS subset_rfl)) (fun z hz ↦ hJt z (hTS hz)) E₀
   choose C' hC' using fun q ↦ hω.exists_forall_norm_setIntegral_annulus_le hφ hdφ hJ hJt q (hKH q)
     (hH q) (hHs q) (hJe q) (hiso q) E₀
   refine ⟨max C (C + ∑ q, C' q), fun u hu hfl hE R ↦ ?_⟩
   have hu₁ : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal := hu.of_le (by norm_num)
+  have hin {S : ℝ} (hS : S ≤ T) := hC (fun z hz ↦ (hu₁.contMDiffAt
+      (isOpen_thricePuncturedSphereReal.mem_nhds (hTS hz))).mdifferentiableAt one_ne_zero)
+    (fun z hz ↦ hfl z (hTS hz)) ((lintegral_mono_set hTS).trans hE)
+    (isCompact_preimage_truncation S).measurableSet fun _ hz ↦ truncation_mono hS hz
   rcases le_total R T with hR | hR
-  · exact (hC hu₁ hfl hE R hR).trans (le_max_left _ _)
+  · exact (hin hR).trans (le_max_left _ _)
   rw [setIntegral_preimage_truncation_eq_add_sum hT₀ hR
     (((hφ₀.continuousOn_apply_mfderiv isOpen_thricePuncturedSphereReal hu₁ (1, 0) (0, 1)).mono
       (preimage_truncation_subset_thricePuncturedSphereReal R)).integrableOn_compact
         (isCompact_preimage_truncation R))]
-  exact ((norm_add_le _ _).trans (add_le_add (hC hu₁ hfl hE T le_rfl)
+  exact ((norm_add_le _ _).trans (add_le_add (hin le_rfl)
     (norm_sum_le_of_le _ fun q _ ↦ hC' q hu hfl hE R hR))).trans (le_max_right _ _)
 
 end TauCeti.SmoothTwoForm
