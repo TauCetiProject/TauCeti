@@ -50,8 +50,10 @@ theorem norm_det_eq_norm_det_mul_submatrix {e : m → n} {N : Matrix n n 𝕜} {
   -- `N` and `M = 1 + (N e - e) q` differ by two triangular changes of basis whose diagonals
   -- have entries of equal norms.
   let E : Matrix n m 𝕜 := (1 : Matrix n n 𝕜).submatrix id e
-  have hqE : q * E = 1 := by rw [← hq]; ext; simp [E, Matrix.mul_apply, Matrix.one_apply]
-  have hNE : N * E = N.submatrix id e := by ext; simp [E, Matrix.mul_apply, Matrix.one_apply]
+  have hqE : q * E = 1 :=
+    (Matrix.mul_submatrix_one (Equiv.refl n) e q).trans hq
+  have hNE : N * E = N.submatrix id e :=
+    Matrix.mul_submatrix_one (Equiv.refl n) e N
   let M : Matrix n n 𝕜 := 1 + (N * E - E) * q
   have h_col (b : n) : ∃ x x' : n → 𝕜, N *ᵥ x' = M *ᵥ x ∧ ‖x b‖ = ‖x' b‖ ∧ x' b ≠ 0 ∧
       ∀ a, b < a → x a = 0 ∧ x' a = 0 := by
