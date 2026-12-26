@@ -47,7 +47,7 @@ necessarily measurable, satisfies `a ≤ ⟪t, y⟫`, then the outer probability
 `ν.sampleMeanLaw n s` that the mean of `n + 1` observations from `ν` lies in `s`, times
 `exp ((n + 1) a)`, is at most the `(n + 1)`-st power of the exponential moment
 `∫⁻ y, ENNReal.ofReal (exp ⟪t, y⟫) ∂ν`, which takes values in `ℝ≥0∞` and may be infinite. -/
-theorem sampleMeanLaw_mul_le_of_forall_le_inner (ν : Measure E) [IsProbabilityMeasure ν]
+theorem sampleMeanLaw_mul_le_of_forall_le_inner (ν : Measure E) [SigmaFinite ν]
     {t : E} {a : ℝ} {s : Set E} (hs : ∀ y ∈ s, a ≤ ⟪t, y⟫) (n : ℕ) :
     ν.sampleMeanLaw n s * ENNReal.ofReal (Real.exp (((n + 1 : ℕ) : ℝ) * a)) ≤
       (∫⁻ y, ENNReal.ofReal (Real.exp ⟪t, y⟫) ∂ν) ^ (n + 1) := by
@@ -73,7 +73,7 @@ theorem sampleMeanLaw_mul_le_of_forall_le_inner (ν : Measure E) [IsProbabilityM
 measurable, satisfies `a ≤ ⟪t, y⟫`, and `ν.logMGF t ≤ r`, then the outer probability
 `ν.sampleMeanLaw n s` that the mean `M_n` of `n + 1` independent observations from `ν` lies in
 `s` satisfies `log (ν.sampleMeanLaw n s) ≤ (n + 1) (r - a)`. -/
-theorem log_sampleMeanLaw_le_of_logMGF_le (ν : Measure E) [IsProbabilityMeasure ν]
+theorem log_sampleMeanLaw_le_of_logMGF_le (ν : Measure E) [SigmaFinite ν]
     {t : E} {r a : ℝ} (hr : ν.logMGF t ≤ r) {s : Set E} (hs : ∀ y ∈ s, a ≤ ⟪t, y⟫) (n : ℕ) :
     ENNReal.log (ν.sampleMeanLaw n s) ≤ ((((n + 1 : ℕ) : ℝ) * (r - a) : ℝ) : EReal) := by
   -- The exponential Markov inequality: `P(M_n ∈ s) ≤ exp ((n + 1) r - (n + 1) a)`.

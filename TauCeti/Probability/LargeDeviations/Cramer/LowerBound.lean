@@ -13,23 +13,25 @@ import TauCeti.Analysis.Analytic.ExponentialIntegral
 import TauCeti.Analysis.Convex.Biconjugate
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Probability.LargeDeviations.GartnerEllis.Steep
+import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.Semicontinuity.EpiConvergence
 
 /-!
 # The lower bound in Cramér's theorem
 
-Let `ν` be a measure of total mass at most `1` on a finite-dimensional real inner product space `E`,
-with no moment assumption, and let `ν.sampleMeanLaw n` be the law of the mean of `n + 1` independent
+Let `ν` be a finite measure on a finite-dimensional real inner product space `E`, with no moment
+assumption, and let `ν.sampleMeanLaw n` be the law of the mean of `n + 1` independent
 observations from `ν`. This file proves the lower half of Cramér's theorem: for every open set `G`,
 `-inf_G I ≤ liminf (n + 1)⁻¹ log (ν.sampleMeanLaw n G)`,
 where `I = legendreRate ν.logMGF` is the Cramér rate.
 
 ## The proof
 
-Let `ν_k` be the restriction of `ν` to the closed ball of radius `k` about `0`, and let `I_k` be its
-Cramér rate. The function `ν_k.logMGF` is finite and differentiable, so the Gärtner–Ellis theorem
-gives the lower bound for `ν_k` with the rate `I_k`. As `ν_k ≤ ν`, the bound with the rate `I_k`
-holds for `ν` too, for every `k`, and so does the bound with the rate `J = inf_k I_k`.
+By scaling, `ν` may be assumed to have total mass at most `1`. Let `ν_k` be the restriction of `ν`
+to the closed ball of radius `k` about `0`, and let `I_k` be its Cramér rate. The function
+`ν_k.logMGF` is less than `⊤` and differentiable, so the Gärtner–Ellis theorem gives the lower bound
+for `ν_k` with the rate `I_k`. As `ν_k ≤ ν`, the bound with the rate `I_k` holds for `ν` too, for
+every `k`, and so does the bound with the rate `J = inf_k I_k`.
 
 The functions `ν_k.logMGF` increase to `ν.logMGF`. By the Fenchel–Moreau theorem the conjugate of
 `J` is `sup_k ν_k.logMGF = ν.logMGF`, so `I` is the biconjugate of `J`. Since the `I_k` are convex
@@ -45,9 +47,9 @@ real line, and it needs no case distinction on the support of `ν`.
 * `MeasureTheory.Measure.neg_biInf_legendreRate_le_liminf_sampleMeanLaw`: the lower bound of
   Cramér's theorem for open sets.
 * `MeasureTheory.Measure.iSup_logMGF_restrict_closedBall`: the logarithmic moment generating
-  functions of the restrictions to balls increase to that of the measure.
+  functions of the restrictions to balls have that of the measure as their supremum.
 * `MeasureTheory.Measure.differentiable_toReal_logMGF`: the logarithmic moment generating function
-  of a finite measure with bounded support is differentiable.
+  of a measure with bounded support is differentiable.
 
 ## References
 
@@ -82,20 +84,36 @@ theorem iSup_logMGF_restrict_closedBall (ν : Measure E) (t : E) :
 
 section Bounded
 
-variable [SecondCountableTopology E] {ν : Measure E} [IsFiniteMeasure ν] {K : ℝ}
+variable {ν : Measure E} {K : ℝ}
 
+omit [BorelSpace E] in
 /-- The exponential moments of a finite measure with bounded support are finite. -/
-theorem logMGF_lt_top_of_ae_norm_le (hK : ∀ᵐ x ∂ν, ‖x‖ ≤ K) (t : E) : ν.logMGF t < ⊤ :=
-  logMGF_lt_top_iff.2 (integrable_exp_inner aestronglyMeasurable_id hK t)
+theorem logMGF_lt_top_of_ae_norm_le [IsFiniteMeasure ν] (hK : ∀ᵐ x ∂ν, ‖x‖ ≤ K) (t : E) :
+    ν.logMGF t < ⊤ := by
+  rw [logMGF_def, lt_top_iff_ne_top, Ne, ENNReal.log_eq_top_iff, ← Ne, ← lt_top_iff_ne_top]
+  calc ∫⁻ x, ENNReal.ofReal (Real.exp ⟪t, x⟫) ∂ν
+      ≤ ∫⁻ _, ENNReal.ofReal (Real.exp (‖t‖ * K)) ∂ν := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [hK] with x hx
+        gcongr
+        exact (real_inner_le_norm t x).trans (by gcongr)
+    _ < ⊤ := by
+        rw [lintegral_const]
+        exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top ν univ)
 
-/-- **The logarithmic moment generating function of a finite measure with bounded support is
-differentiable.** -/
-theorem differentiable_toReal_logMGF (hK : ∀ᵐ x ∂ν, ‖x‖ ≤ K) :
+/-- **The logarithmic moment generating function of a measure with bounded support is
+differentiable.** If the measure is not finite, then it is `⊤` and its real value is `0`. -/
+theorem differentiable_toReal_logMGF [SecondCountableTopology E] (hK : ∀ᵐ x ∂ν, ‖x‖ ≤ K) :
     Differentiable ℝ fun t ↦ (ν.logMGF t).toReal := by
   have h (t : E) : (ν.logMGF t).toReal = Real.log (∫ x, Real.exp ⟪t, x⟫ ∂ν) := by
     rw [logMGF_def, ENNReal.toReal_log, integral_eq_lintegral_of_nonneg_ae
       (ae_of_all _ fun _ ↦ (Real.exp_pos _).le) (by fun_prop)]
   simp only [h]
+  by_cases hν : IsFiniteMeasure ν
+  swap
+  · have h₀ (t : E) : ∫ x, Real.exp ⟪t, x⟫ ∂ν = 0 :=
+      integral_exp_inner_eq_zero_of_not_isFiniteMeasure (T := id) hK hν t
+    simp [h₀]
   rcases eq_zero_or_neZero ν with rfl | _
   · simp
   intro t
@@ -120,18 +138,9 @@ private theorem neg_legendreRate_le_liminf_of_ae_norm_le {ν : Measure E} (hν :
   have hfin := logMGF_lt_top_of_ae_norm_le hK
   have hε : Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ≥0)⁻¹) atTop (𝓝 0) :=
     tendsto_inv_atTop_nhds_zero_nat.comp (tendsto_add_atTop_nat 1)
-  have hΛ (t : E) (n : ℕ) : ((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) *
-      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (⟪t, x⟫ / (((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0)))
-        ∂ν.sampleMeanLaw n) = ν.logMGF t := by
-    have h := logMGF_sampleMeanLaw_smul ν n t
-    simp only [logMGF_def, real_inner_smul_left] at h ⊢
-    have hn : ((n + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-    simp only [NNReal.coe_inv, NNReal.coe_natCast, div_inv_eq_mul, mul_comm _ ((n + 1 : ℕ) : ℝ)]
-    rw [← Nat.cast_add_one] at h
-    rw [h, ← EReal.coe_coe_eq_natCast, ← mul_assoc, ← EReal.coe_mul, inv_mul_cancel₀ hn,
-      EReal.coe_one, one_mul]
   have hLDP := (gartnerEllis_of_apply_zero_nonpos hε (.of_forall fun n ↦ by positivity)
-    (fun t ↦ tendsto_const_nhds.congr fun n ↦ (hΛ t n).symm)
+    (fun t ↦ tendsto_const_nhds.congr fun n ↦
+      (coe_mul_log_lintegral_exp_div_sampleMeanLaw ν n t).symm)
     (by simpa using ENNReal.log_monotone hν) (by simp [hfin])
     (isEssentiallySmoothSteep_of_differentiable hfin (differentiable_toReal_logMGF hK))
     (lowerSemicontinuous_logMGF ν)).2
@@ -170,10 +179,8 @@ private theorem lscRegularization_iInf_legendreRate {ν : Measure E} (hν : ν u
     rw [fenchelConjugate_iInf]
     simp only [hFM]
     exact iSup_logMGF_restrict_closedBall ν t
-  have hmono : Monotone Λ := fun i j hij t ↦ by
-    simp only [hΛ, logMGF_def]
-    exact ENNReal.log_monotone (lintegral_mono_set
-      (Metric.closedBall_subset_closedBall (Nat.cast_le.2 hij)))
+  have hmono : Monotone Λ := fun i j hij ↦ logMGF_mono (Measure.restrict_mono_set _
+    (Metric.closedBall_subset_closedBall (Nat.cast_le.2 hij)))
   have h := fenchelConjugate_flip_fenchelConjugate_eq_lscRegularization (B := innerₗ E)
     exists_innerₗ_eq (fun y ↦ by simpa using by fun_prop)
     ((Antitone.epiTendsto fun i j hij ↦ fenchelConjugate_antitone _ (hmono hij)).convex_epigraph
@@ -182,13 +189,9 @@ private theorem lscRegularization_iInf_legendreRate {ν : Measure E} (hν : ν u
   rw [hconj, flip_innerₗ] at h
   exact (congrFun h x).symm
 
-/-- **The lower bound of Cramér's theorem.** Let `ν` be a measure of total mass at most `1` on a
-finite-dimensional real inner product space, with no moment assumption. For every open set `G`, the
-laws `ν.sampleMeanLaw n` of the means of `n + 1` independent observations satisfy
-`-inf_G (legendreRate ν.logMGF) ≤ liminf (n + 1)⁻¹ log (ν.sampleMeanLaw n G)`. This is the open-set
-bound of a large deviation principle at the inverse speed `(n + 1)⁻¹`. -/
-theorem neg_biInf_legendreRate_le_liminf_sampleMeanLaw {ν : Measure E} (hν : ν univ ≤ 1)
-    {G : Set E} (hG : IsOpen G) :
+/-- The lower bound of Cramér's theorem for a measure of total mass at most `1`. -/
+private theorem neg_biInf_legendreRate_le_liminf_of_measure_univ_le_one {ν : Measure E}
+    (hν : ν univ ≤ 1) {G : Set E} (hG : IsOpen G) :
     -((⨅ x ∈ G, legendreRate ν.logMGF x : ℝ≥0∞) : EReal) ≤
       liminf (fun n : ℕ ↦ ((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) * ENNReal.log (ν.sampleMeanLaw n G))
         atTop := by
@@ -205,5 +208,60 @@ theorem neg_biInf_legendreRate_le_liminf_sampleMeanLaw {ν : Measure E} (hν : �
       (ae_of_all _ fun z hz ↦ mem_closedBall_zero_iff.1 hz)) hG hy).trans ?_
   exact ENNReal.liminf_coe_mul_log_mono
     (.of_forall fun n ↦ sampleMeanLaw_mono Measure.restrict_le_self n G)
+
+/-- **The lower bound of Cramér's theorem.** Let `ν` be a finite measure on a finite-dimensional
+real inner product space, with no moment assumption. For every open set `G`, the laws
+`ν.sampleMeanLaw n` of the means of `n + 1` independent observations satisfy
+`-inf_G (legendreRate ν.logMGF) ≤ liminf (n + 1)⁻¹ log (ν.sampleMeanLaw n G)`. This is the open-set
+bound of a large deviation principle at the inverse speed `(n + 1)⁻¹`. -/
+theorem neg_biInf_legendreRate_le_liminf_sampleMeanLaw {ν : Measure E} [IsFiniteMeasure ν]
+    {G : Set E} (hG : IsOpen G) :
+    -((⨅ x ∈ G, legendreRate ν.logMGF x : ℝ≥0∞) : EReal) ≤
+      liminf (fun n : ℕ ↦ ((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) * ENNReal.log (ν.sampleMeanLaw n G))
+        atTop := by
+  rcases le_total (ν univ) 1 with hν | hν
+  · exact neg_biInf_legendreRate_le_liminf_of_measure_univ_le_one hν hG
+  -- Otherwise `ν = c p` for a probability law `p` and `c ≥ 1`.
+  obtain ⟨c, hcν⟩ : ∃ c : ℝ≥0, (c : ℝ≥0∞) = ν univ :=
+    ⟨_, ENNReal.coe_toNNReal (measure_ne_top ν univ)⟩
+  have hc : 1 ≤ c := by exact_mod_cast hcν ▸ hν
+  have hc₀ : c ≠ 0 := (zero_lt_one.trans_le hc).ne'
+  set p := c⁻¹ • ν with hp
+  have hp₁ : p univ ≤ 1 := by
+    rw [hp, smul_apply, ← hcν, ENNReal.smul_def, smul_eq_mul, ← ENNReal.coe_mul,
+      inv_mul_cancel₀ hc₀, ENNReal.coe_one]
+  have hνp : ν = c • p := (smul_inv_smul₀ hc₀ ν).symm
+  set l := Real.log c
+  have hl : ENNReal.log c = l := by
+    rw [← ENNReal.ofReal_coe_nnreal, ENNReal.log_ofReal_of_pos (by positivity)]
+  -- Passing from `p` to `ν` adds `log c` to the logarithms, and lowers the rate by at most `log c`.
+  have hrate (x : E) : (legendreRate p.logMGF x : EReal) ≤ legendreRate ν.logMGF x + l := by
+    conv_rhs => rw [hνp]
+    exact coe_legendreRate_logMGF_le_add hc p x
+  have hlog (n : ℕ) : ((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) * ENNReal.log (ν.sampleMeanLaw n G) =
+      ((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) * ENNReal.log (p.sampleMeanLaw n G) + l := by
+    have hn : ((n + 1 : ℕ) : ℝ) ≠ 0 := by positivity
+    conv_lhs => rw [hνp]
+    rw [sampleMeanLaw_smul, smul_apply, ENNReal.smul_def, smul_eq_mul, ENNReal.coe_pow,
+      ENNReal.log_mul_add, ENNReal.log_pow, hl, EReal.left_distrib_of_nonneg_of_ne_top
+        (EReal.coe_nonneg.2 (NNReal.coe_nonneg _)) (EReal.coe_ne_top _),
+      ← EReal.coe_coe_eq_natCast, ← mul_assoc, ← EReal.coe_mul, NNReal.coe_inv,
+      NNReal.coe_natCast, inv_mul_cancel₀ hn, EReal.coe_one, one_mul, add_comm]
+  have hlim := EReal.liminf_add_of_right_tendsto (l := atTop)
+    (u := fun n : ℕ ↦ ((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) * ENNReal.log (p.sampleMeanLaw n G))
+    (tendsto_const_nhds (x := (l : EReal))) (.inr (EReal.coe_ne_top l)) (.inr (EReal.coe_ne_bot l))
+  simp only [hlog]
+  refine le_trans ?_ hlim.ge
+  simp_rw [EReal.coe_ennreal_iInf]
+  rw [EReal.neg_le]
+  refine le_iInf₂ fun x hx ↦ EReal.neg_le.1 ?_
+  calc -(legendreRate ν.logMGF x : EReal) = -(legendreRate ν.logMGF x + (l : EReal)) + l := by
+        rw [EReal.neg_add (.inr (EReal.coe_ne_top l)) (.inr (EReal.coe_ne_bot l)),
+          EReal.sub_add_cancel]
+    _ ≤ -(legendreRate p.logMGF x : EReal) + l :=
+        add_le_add_left (EReal.neg_le_neg_iff.2 (hrate x)) _
+    _ ≤ _ := add_le_add_left ((EReal.neg_le_neg_iff.2
+        (EReal.coe_ennreal_le_coe_ennreal_iff.2 (biInf_le _ hx))).trans
+          (neg_biInf_legendreRate_le_liminf_of_measure_univ_le_one hp₁ hG)) _
 
 end MeasureTheory.Measure

@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Probability.LargeDeviations.LegendreRate
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
-import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Probability.LargeDeviations.Chernoff
-import TauCeti.Probability.LargeDeviations.Cramer
 import TauCeti.Probability.LargeDeviations.Cramer.LowerBound
+import TauCeti.Probability.LargeDeviations.Cramer.UpperBound
 
 /-!
 # Cramér's theorem on the real line and the tail limit
@@ -19,8 +18,8 @@ import TauCeti.Probability.LargeDeviations.Cramer.LowerBound
 Let `ν` be a probability law on `ℝ` and let `M_n` be the mean of `n + 1` independent observations
 from `ν`, with law `ν.sampleMeanLaw n`. With no moment assumption, the laws of `M_n` satisfy the
 large deviation principle at the inverse speed `(n + 1)⁻¹` with the Cramér rate
-`I = legendreRate ν.logMGF`, which is convex. The rate need not be good: for the Cauchy law it is
-identically `0`.
+`I = legendreRate ν.logMGF`, which is convex. This is proved for every measure of total mass at most
+`1`. The rate need not be good: for the Cauchy law it is identically `0`.
 
 If `ν` is integrable, then for every `x` that is at least the mean, the upper tail has an exact
 exponential rate: `(n + 1)⁻¹ log P(M_n ≥ x) → -I x`. The half-line `[x, ∞)` is closed, so the
@@ -56,15 +55,18 @@ open scoped ENNReal NNReal RealInnerProductSpace
 
 namespace MeasureTheory.Measure
 
-/-- **Cramér's theorem on the real line.** For every probability law `ν` on `ℝ`, with no moment
-assumption, the laws of the means of `n + 1` independent observations satisfy the large deviation
-principle at the inverse speed `(n + 1)⁻¹` with the rate `legendreRate ν.logMGF`. The rate is convex
-(`TauCeti.Probability.convex_epigraph_legendreRate`) and need not be good. -/
-theorem hasLDP_sampleMeanLaw_real (ν : Measure ℝ) [IsProbabilityMeasure ν] :
+/-- **Cramér's theorem on the real line.** For every probability law `ν` on `ℝ`, or measure of total
+mass at most `1`, with no moment assumption, the laws of the means of `n + 1` independent
+observations satisfy the large deviation principle at the inverse speed `(n + 1)⁻¹` with the rate
+`legendreRate ν.logMGF`. The rate is convex (`TauCeti.Probability.convex_epigraph_legendreRate`) and
+need not be good. -/
+theorem hasLDP_sampleMeanLaw_real (ν : Measure ℝ) (hν : ν univ ≤ 1) :
     HasLDP atTop (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ≥0)⁻¹) ν.sampleMeanLaw (legendreRate ν.logMGF) where
   lowerSemicontinuous := lowerSemicontinuous_legendreRate _
-  lower_bound _ hG := neg_biInf_legendreRate_le_liminf_sampleMeanLaw prob_le_one hG
-  upper_bound F _ := limsup_coe_mul_log_sampleMeanLaw_le ν F
+  lower_bound _ hG :=
+    have : IsFiniteMeasure ν := ⟨hν.trans_lt ENNReal.one_lt_top⟩
+    neg_biInf_legendreRate_le_liminf_sampleMeanLaw hG
+  upper_bound F _ := limsup_coe_mul_log_sampleMeanLaw_le ν hν F
 
 /-- At a point beyond which `ν` has no mass, the Cramér rate is at least `-log ν {x}`: the moments
 `∫ exp (t (y - x)) dν(y)` tend to `ν {x}` as `t → ∞`. -/
@@ -109,32 +111,6 @@ private theorem neg_legendreRate_le_log_measure_Ici {ν : Measure ℝ} [IsFinite
   rw [lintegral_indicator_one measurableSet_Ici] at hlim
   exact ge_of_tendsto' ((ENNReal.continuous_log.tendsto _).comp hlim) hle
 
-/-- If the Cramér rate is finite at some point beyond `x`, then its infimum over `(x, ∞)` is at most
-its value at `x`, by convexity. -/
-private theorem biInf_Ioi_legendreRate_le {Λ : ℝ → EReal} {x y : ℝ} (hxy : x < y)
-    (hy : legendreRate Λ y ≠ ∞) : ⨅ z ∈ Ioi x, legendreRate Λ z ≤ legendreRate Λ x := by
-  by_cases hx : legendreRate Λ x = ∞
-  · simp [hx]
-  have hbound (s : ℝ) (hs : s ∈ Ioo (0 : ℝ) 1) : ((⨅ z ∈ Ioi x, legendreRate Λ z : ℝ≥0∞) : EReal) ≤
-      (((1 - s) * (legendreRate Λ x).toReal + s * (legendreRate Λ y).toReal : ℝ) : EReal) := by
-    have h := le_coe_of_convex_epigraph (f := fun z ↦ (legendreRate Λ z : EReal))
-      (convex_epigraph_legendreRate Λ) (x := x) (y := y) (by simpa using hx) (by simpa using hy)
-      (sub_nonneg.2 hs.2.le) hs.1.le (by ring)
-    simp only [EReal.toReal_coe_ennreal] at h
-    refine le_trans (EReal.coe_ennreal_le_coe_ennreal_iff.2 (biInf_le _ ?_)) h
-    rw [mem_Ioi, smul_eq_mul, smul_eq_mul]
-    nlinarith [hs.1]
-  have hlim : Tendsto (fun s : ℝ ↦
-      (((1 - s) * (legendreRate Λ x).toReal + s * (legendreRate Λ y).toReal : ℝ) : EReal))
-      (𝓝[>] 0) (𝓝 (legendreRate Λ x)) := by
-    have hc : Continuous fun s : ℝ ↦
-        (((1 - s) * (legendreRate Λ x).toReal + s * (legendreRate Λ y).toReal : ℝ) : EReal) :=
-      continuous_coe_real_ereal.comp (by fun_prop)
-    have h := (hc.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi 0))
-    simpa [EReal.coe_ennreal_toReal hx] using h
-  refine EReal.coe_ennreal_le_coe_ennreal_iff.1 (ge_of_tendsto hlim ?_)
-  filter_upwards [Ioo_mem_nhdsGT one_pos] with s hs using hbound s hs
-
 /-- **The Cramér–Chernoff limit.** For an integrable probability law `ν` on `ℝ` and `x` at least its
 mean, the probabilities that the mean `M_n` of `n + 1` independent observations is at least `x`
 satisfy `(n + 1)⁻¹ log P(M_n ≥ x) → -legendreRate ν.logMGF x`. -/
@@ -151,7 +127,7 @@ theorem tendsto_log_sampleMeanLaw_Ici (ν : Measure ℝ) [IsProbabilityMeasure �
         ≤ -((⨅ z ∈ Ioi x, legendreRate ν.logMGF z : ℝ≥0∞) : EReal) :=
           EReal.neg_le_neg_iff.2 (EReal.coe_ennreal_le_coe_ennreal_iff.2
             (biInf_Ioi_legendreRate_le hxy hy))
-      _ ≤ _ := (hasLDP_sampleMeanLaw_real ν).lower_bound _ isOpen_Ioi
+      _ ≤ _ := (hasLDP_sampleMeanLaw_real ν prob_le_one).lower_bound _ isOpen_Ioi
       _ ≤ _ := by
           simpa only [NNReal.coe_inv, NNReal.coe_natCast] using
             TauCeti.ENNReal.liminf_coe_mul_log_mono (l := atTop)

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Convex.FenchelMoreau
 public import TauCeti.Topology.Semicontinuity.Regularization
-import TauCeti.Topology.Semicontinuity.EpiConvergence
 
 /-!
 # The biconjugate of a convex function is its lower semicontinuous regularization
@@ -17,15 +16,14 @@ Legendre–Fenchel conjugate as `f`. By the Fenchel–Moreau theorem it is there
 `f⋆⋆` when it is convex, in particular when `f` is convex, and `f⋆` is not identically `⊤`: no
 lower semicontinuity of `f` is assumed.
 
-Together with the conjugate of an infimum this computes the limit of the conjugates of an increasing
-sequence of functions: the regularization of the infimum of a decreasing sequence of convex
-functions is convex by `Antitone.epiTendsto` and `TauCeti.EpiTendsto.convex_epigraph`.
+Together with `TauCeti.fenchelConjugate_iInf`, the conjugate of an infimum, this computes the limit
+of the conjugates of an increasing sequence of functions: the regularization of the infimum of a
+decreasing sequence of convex functions is convex by `Antitone.epiTendsto` and
+`TauCeti.EpiTendsto.convex_epigraph`.
 
 ## Main results
 
-* `Convex.convex_epigraph_lscRegularization`: the regularization of a convex function is convex.
 * `TauCeti.fenchelConjugate_lscRegularization`: the regularization has the same conjugate.
-* `TauCeti.fenchelConjugate_iInf`: the conjugate of an infimum is the supremum of the conjugates.
 * `TauCeti.fenchelConjugate_flip_fenchelConjugate_eq_lscRegularization`: the biconjugate of a
   function with convex regularization is that regularization.
 
@@ -42,26 +40,8 @@ open Filter Topology
 
 namespace TauCeti
 
-variable {E F : Type*} [AddCommGroup E] [Module ℝ E]
-
-/-- **The lower semicontinuous regularization of a convex function is convex.** -/
-theorem _root_.Convex.convex_epigraph_lscRegularization [TopologicalSpace E] [ContinuousAdd E]
-    [ContinuousConstSMul ℝ E] {f : E → EReal} (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) :
-    Convex ℝ {p : E × ℝ | lscRegularization f p.1 ≤ p.2} :=
-  (epiTendsto_const_iff.2 rfl).convex_epigraph (.of_forall fun _ ↦ hf)
-
-variable [AddCommGroup F] [Module ℝ F] (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ)
-
-/-- **The conjugate of an infimum** is the supremum of the conjugates. -/
-theorem fenchelConjugate_iInf {ι : Sort*} (f : ι → E → EReal) (y : F) :
-    fenchelConjugate B (fun x ↦ ⨅ i, f i x) y = ⨆ i, fenchelConjugate B (f i) y := by
-  refine le_antisymm (fenchelConjugate_le B fun x ↦ ?_) (iSup_le fun i ↦
-    fenchelConjugate_antitone B (fun x ↦ iInf_le (fun i ↦ f i x) i) y)
-  rw [EReal.coe_sub_le_comm]
-  exact le_iInf fun i ↦ EReal.coe_sub_le_comm.1
-    ((sub_le_fenchelConjugate B (f i) x y).trans (le_iSup (fun i ↦ fenchelConjugate B (f i) y) i))
-
-variable [TopologicalSpace E] {B} {f : E → EReal}
+variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
+  [TopologicalSpace E] {B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ} {f : E → EReal}
 
 /-- **The lower semicontinuous regularization has the same conjugate**, if every functional
 `x ↦ B x y` is continuous. -/

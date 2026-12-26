@@ -19,8 +19,9 @@ import TauCeti.Probability.LargeDeviations.Cramer.Real
   (`TauCeti.Examples.Cramer.tendsto_log_sampleMeanLaw_Ici_gaussianReal`).
 * **The rate need not be good.** The Cramér rate of the standard Cauchy law is identically `0`
   (`TauCeti.Examples.Cramer.legendreRate_logMGF_cauchyMeasure`), so its sublevel sets are not
-  compact. The large deviation principle holds and says that no open set has exponentially small
-  probability: the sample means are again standard Cauchy.
+  compact. The large deviation principle holds and says that no nonempty open set has exponentially
+  small probability. This fits with the sample means being standard Cauchy too
+  (`ProbabilityTheory.iIndepFun.hasLaw_average_cauchyMeasure`).
 * **The tail limit needs `x` at least the mean.** For the point mass at `0` and `x = -1` the
   probability of `M_n ≥ x` is `1`, while the Cramér rate at `-1` is `∞`
   (`TauCeti.Examples.Cramer.not_tendsto_log_sampleMeanLaw_Ici_dirac`).
