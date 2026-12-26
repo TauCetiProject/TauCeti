@@ -271,9 +271,8 @@ theorem smulCommutator_comp (a : A) (P : N →ₗ[R] O) (Q : M →ₗ[R] N) :
   simp only [smulCommutator_apply_apply, LinearMap.comp_apply, LinearMap.add_apply, map_sub]
   abel
 
-/-- The general Leibniz rule for iterated commutators of a composition.
-
-Adapted from `LieModule.toEnd_pow_lie` and `LieAlgebra.ad_pow_lie` in Mathlib. -/
+/-- The general Leibniz rule for iterated commutators of a composition. This is
+`Module.End.pow_apply_of_leibniz` with the composition as the map of two variables. -/
 theorem smulCommutator_pow_comp (a : A) (P : N →ₗ[R] O) (Q : M →ₗ[R] N) (n : ℕ) :
     (smulCommutator R a ^ n) (P ∘ₗ Q) =
       ∑ ij ∈ antidiagonal n,

@@ -13,7 +13,8 @@ public import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
 # Rigidity of the model of F-symbols
 
 Let `P` be a system of F-symbols and `a ↦ ā` an involution of the labels such that the unit occurs
-exactly once in `ā ⊗ a` and `s_a = F^{āaā}_ā[(u, 0, 0), (u, 0, 0)]` is a unit of `R` for every `a`.
+exactly once in `ā ⊗ a` and `s_a = F^{āaā}_ā[(u, 0, 0), (u, 0, 0)]` is a unit of `R` for every `a`
+(`TauCeti.FSymbols.IsDuality`).
 Then `simple ā` is a right dual of `simple a` by the standard pairing
 `TauCeti.FusionBasis.exactPairing`, and the model category is rigid: the dual of an object `X` has
 the basis vectors of `X`, with those of grade `a` moved to grade `ā`, and its pairing with `X` is
@@ -21,8 +22,6 @@ the sum of the standard pairings over the basis vectors of `X`.
 
 ## Main definitions
 
-* `TauCeti.FSymbols.IsDuality`: the hypothesis on the involution.
-* `TauCeti.FSymbols.IsDuality.scalar`: the units `s_a`.
 * `TauCeti.FSymbols.IsDuality.simplePairing`: the standard pairing of `simple a` and `simple ā`.
 * `TauCeti.FSymbols.Model.dualObj`: the dual object, with the inclusions
   `TauCeti.FSymbols.Model.dualIncl` and projections `TauCeti.FSymbols.Model.dualProj` of its simple
@@ -59,69 +58,6 @@ variable {ι : Type u} [Fintype ι] [DecidableEq ι] {R : Type v} {N : FusionRul
 section CommSemiring
 
 variable [CommSemiring R]
-
-/-- The involution `a ↦ bar a` of the labels gives duals of the simple objects of the model of `P`:
-the unit occurs exactly once in `bar a ⊗ a`, and the zigzag scalar
-`F^{āaā}_ā[(u, 0, 0), (u, 0, 0)]`, `ā = bar a`, is a unit. -/
-structure IsDuality (P : FSymbols R N) (bar : ι → ι) : Prop where
-  /-- The map `bar` is an involution. -/
-  involutive : Function.Involutive bar
-  /-- The unit occurs exactly once in `bar a ⊗ a`. -/
-  N_bar_self_unit (a : ι) : N.N (bar a) a N.unit = 1
-  /-- The zigzag scalar is a unit. -/
-  isUnit (a : ι) (i : Fin (N.N (bar a) a N.unit)) (k : Fin (N.N a (bar a) N.unit)) :
-    IsUnit (P.F (bar a) a (bar a) (bar a) ⟨N.unit, i, N.unitLeft (bar a)⟩
-      ⟨N.unit, k, N.unitRight (bar a)⟩)
-
-/-- The unit occurs exactly once in `a ⊗ bar a`. -/
-theorem IsDuality.N_self_bar_unit {P : FSymbols R N} {bar : ι → ι} (h : P.IsDuality bar) (a : ι) :
-    N.N a (bar a) N.unit = 1 := by
-  simpa only [h.involutive a] using h.N_bar_self_unit (bar a)
-
-/-- The dual of the unit label is the unit label. -/
-theorem IsDuality.bar_unit {P : FSymbols R N} {bar : ι → ι} (h : P.IsDuality bar) :
-    bar N.unit = N.unit := by
-  by_contra hne
-  exact one_ne_zero ((h.N_bar_self_unit N.unit).symm.trans (N.N_unit_right_of_ne _ _ hne))
-
-/-- The unit occurs in `a' ⊗ a` if `a' = bar a`. -/
-theorem IsDuality.N_bar_self_unit_pos {P : FSymbols R N} {bar : ι → ι} (h : P.IsDuality bar)
-    {a a' : ι} (ha : bar a = a') : 0 < N.N a' a N.unit := by
-  subst ha
-  exact (h.N_bar_self_unit a).symm ▸ one_pos
-
-/-- The unit occurs in `a ⊗ a'` if `a' = bar a`. -/
-theorem IsDuality.N_self_bar_unit_pos {P : FSymbols R N} {bar : ι → ι} (h : P.IsDuality bar)
-    {a a' : ι} (ha : bar a = a') : 0 < N.N a a' N.unit := by
-  subst ha
-  exact (h.N_self_bar_unit a).symm ▸ one_pos
-
-/-- The zigzag scalar `s_a = F^{āaā}_ā[(u, 0, 0), (u, 0, 0)]`, as a unit. -/
-def IsDuality.scalar {P : FSymbols R N} {bar : ι → ι} (h : P.IsDuality bar) (a : ι) : Rˣ :=
-  (h.isUnit a ⟨0, h.N_bar_self_unit_pos rfl⟩ ⟨0, h.N_self_bar_unit_pos rfl⟩).unit
-
-private theorem IsDuality.subsingleton_bar_self {P : FSymbols R N} {bar : ι → ι}
-    (h : P.IsDuality bar) {a a' : ι} (ha : bar a = a') : Subsingleton (Fin (N.N a' a N.unit)) := by
-  subst ha
-  exact Fin.subsingleton_iff_le_one.2 (h.N_bar_self_unit a).le
-
-private theorem IsDuality.subsingleton_self_bar {P : FSymbols R N} {bar : ι → ι}
-    (h : P.IsDuality bar) {a a' : ι} (ha : bar a = a') : Subsingleton (Fin (N.N a a' N.unit)) := by
-  subst ha
-  exact Fin.subsingleton_iff_le_one.2 (h.N_self_bar_unit a).le
-
-/-- The defining property of `TauCeti.FSymbols.IsDuality.scalar`. The label `a'` is `bar a`; it is a
-variable, so that the lemma also applies to `bar a` and its dual `a`. -/
-theorem IsDuality.F_unit_eq_scalar {P : FSymbols R N} {bar : ι → ι} (h : P.IsDuality bar)
-    {a a' : ι} (ha : bar a = a') (i : Fin (N.N a' a N.unit)) (k : Fin (N.N a a' N.unit)) :
-    P.F a' a a' a' ⟨N.unit, i, N.unitLeft a'⟩ ⟨N.unit, k, N.unitRight a'⟩ = h.scalar a := by
-  have := h.subsingleton_bar_self ha
-  have := h.subsingleton_self_bar ha
-  subst ha
-  rw [Subsingleton.elim i ⟨0, h.N_bar_self_unit_pos rfl⟩,
-    Subsingleton.elim k ⟨0, h.N_self_bar_unit_pos rfl⟩]
-  -- `scalar` is by definition the unit with this value.
-  rfl
 
 namespace Model
 
@@ -271,28 +207,22 @@ variable {P : FSymbols R N} {bar : ι → ι} (h : P.IsDuality bar)
 @[instance_reducible]
 def simplePairing (a : ι) :
     ExactPairing (simple P.toPreFSymbols a) (simple P.toPreFSymbols (bar a)) :=
-  P.standardFusionBasis.exactPairing isSplitSimpleFamily_simple a (bar a)
-    ⟨0, h.N_bar_self_unit_pos rfl⟩ ⟨0, h.N_self_bar_unit_pos rfl⟩ (h.scalar a)
-    (by rw [standardFusionBasis_fSymbols, h.F_unit_eq_scalar rfl])
+  h.pairing P.standardFusionBasis isSplitSimpleFamily_simple (standardFusionBasis_fSymbols P) rfl
 
 /-- The evaluation of the standard pairing is the basis vector `φ^{āa→u}` of the standard fusion
 basis. -/
 theorem simplePairing_evaluation (a : ι) (i : Fin (N.N (bar a) a N.unit)) :
     @ExactPairing.evaluation _ _ _ (simple P.toPreFSymbols a) (simple P.toPreFSymbols (bar a))
-      (h.simplePairing a) = P.standardFusionBasis.evaluation a (bar a) i := by
-  have := h.subsingleton_bar_self (a := a) rfl
-  rw [Subsingleton.elim i ⟨0, h.N_bar_self_unit_pos rfl⟩]
-  exact P.standardFusionBasis.exactPairing_evaluation _ _ _ _ _ _ _
+      (h.simplePairing a) = P.standardFusionBasis.evaluation a (bar a) i :=
+  h.pairing_evaluation P.standardFusionBasis _ _ rfl i
 
 /-- The coevaluation of the standard pairing is the dual of the basis vector `φ^{aā→u}` of the
 standard fusion basis, divided by the zigzag scalar. -/
 theorem simplePairing_coevaluation (a : ι) (k : Fin (N.N a (bar a) N.unit)) :
     @ExactPairing.coevaluation _ _ _ (simple P.toPreFSymbols a) (simple P.toPreFSymbols (bar a))
       (h.simplePairing a) = (↑(h.scalar a)⁻¹ : R) •
-        P.standardFusionBasis.coevaluation isSplitSimpleFamily_simple a (bar a) k := by
-  have := h.subsingleton_self_bar (a := a) rfl
-  rw [Subsingleton.elim k ⟨0, h.N_self_bar_unit_pos rfl⟩]
-  exact P.standardFusionBasis.exactPairing_coevaluation _ _ _ _ _ _ _
+        P.standardFusionBasis.coevaluation isSplitSimpleFamily_simple a (bar a) k :=
+  h.pairing_coevaluation P.standardFusionBasis _ _ rfl k
 
 /-- The pairing of an object of the model with its dual object: the sum of the standard pairings
 over the basis vectors. -/

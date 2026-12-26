@@ -31,6 +31,8 @@ finite field with `q` elements, the iterates of `expand q` are the `q ^ j`-th po
 * `PowerSeries.expand_injective`: expansion `f ↦ f (X ^ p)` is injective.
 * `PowerSeries.expand_coe`, `PowerSeries.expand_polynomial_smul`: expansion of a polynomial is its
   polynomial expansion, and expansion is semilinear for the action of polynomials.
+* `PowerSeries.X_mul_expand_pow`, `PowerSeries.X_mul_expand_mul_pow`: the `p`-th power of
+  `X f(X ^ p)` is `X f ^ p` read in `X ^ p`, and the compatibility of these series for `p ∣ p q`.
 * `PowerSeries.X_notMem_range_map_comp_expand`: for `p ≠ 0, 1`, `X` is not of the form
   `σ(f (X ^ p))` for a ring endomorphism `σ` of the coefficients.
 * `PowerSeries.rescale_expand`: rescaling `f (X ^ p)` by `a` rescales `f` by `a ^ p`.
@@ -39,10 +41,14 @@ finite field with `q` elements, the iterates of `expand q` are the `q ^ j`-th po
 * `PowerSeries.toMvPowerSeries_expand`: embedding in one coordinate commutes with expansion.
 * `PowerSeries.expand_mk_pow_mul_one_sub_C_mul_X_pow_eq_one`: the geometric series `∑ aⁿ Xᵖⁿ`
   inverts `1 - a Xᵖ`.
+* `PowerSeries.expand_mk_ite_pow`: `∑_{n ≥ 1} aⁿ Xᵖⁿ = a Xᵖ / (1 - a Xᵖ)`.
 * `PowerSeries.mk_sum_antidiagonal_pow_mul_sum_filter_le`: the series with coefficients
   `∑_(k + m = n) yᵏ ∑_(i + j = m, i ≤ k) hᵢ aⱼ` is `(∑ yᵏ Xᵏ) (∑ hᵢ yⁱ X²ⁱ) (∑ aⱼ Xʲ)`.
 * `PowerSeries.coeff_prod_expand`: the `n`-th coefficient of `∏ c ∈ s, f c (X ^ m c)` is the sum
   over `l ∈ s.weightedFinsuppAntidiag m n` of `∏ c ∈ s, coeff (l c) (f c)`.
+* `PowerSeries.coeff_prod_C_mul_X_pow_mul_invOfUnit`: the `n`-th coefficient of
+  `∏ c ∈ s, a c X ^ m c / (1 - a c X ^ m c)` is the sum of `∏ c ∈ s, a c ^ l c` over the
+  `l ∈ s.weightedFinsuppAntidiag m n` that are nonzero on `s`.
 * `PowerSeries.coeff_prod_expand_of_subset`: adjoining factors with `n < m c` and constant term
   `1` does not change the `n`-th coefficient.
 * `PowerSeries.X_pow_dvd_expand_sub_C_constantCoeff`: an expanded series agrees with its
@@ -85,6 +91,23 @@ theorem expand_injective (p : ℕ) (hp : p ≠ 0) :
     Function.Injective (expand p hp : R⟦X⟧ → R⟦X⟧) := fun f g h ↦ by
   ext m
   rw [← coeff_expand_mul p hp f, h, coeff_expand_mul]
+
+/-- The `p`-th power of `X f(X ^ p)` is the series `X f ^ p` read in `X ^ p`. -/
+theorem X_mul_expand_pow (p : ℕ) (hp : p ≠ 0) (f : R⟦X⟧) :
+    (X * expand p hp f) ^ p = expand p hp (X * f ^ p) := by
+  rw [mul_pow, map_mul, expand_X, map_pow]
+
+/-- The `q`-th power of `X f(X ^ (p q))` is `X g(X ^ p)` read in `X ^ q`, where `g = f ^ q`. -/
+theorem X_mul_expand_mul_pow (p q : ℕ) (hp : p ≠ 0) (hq : q ≠ 0) (f : R⟦X⟧) :
+    (X * expand (p * q) (mul_ne_zero hp hq) f) ^ q = expand q hq (X * expand p hp (f ^ q)) := by
+  simp only [mul_comm p q]
+  rw [expand_mul q hq p hp, X_mul_expand_pow, map_pow]
+
+/-- The coefficient of `X ^ (p + 1)` in `X f(X ^ p)` is the linear coefficient of `f`. -/
+theorem coeff_succ_X_mul_expand (p : ℕ) (hp : p ≠ 0) (f : R⟦X⟧) :
+    coeff (p + 1) (X * expand p hp f) = coeff 1 f := by
+  rw [coeff_succ_X_mul]
+  simpa using coeff_expand_mul p hp f 1
 
 /-- **`X` is not a Frobenius image**: for every ring endomorphism `σ` of a nontrivial ring `R`
 and every `p ≠ 0, 1`, the coefficient of `X` in `σ(f(X ^ p))` vanishes, so `X` is not in the
@@ -152,6 +175,20 @@ theorem expand_mk_pow_mul_one_sub_C_mul_X_pow_eq_one (p : ℕ) (hp : p ≠ 0) (a
     expand p hp (mk fun n ↦ a ^ n) * (1 - C a * X ^ p) = 1 := by
   simpa [expand_C] using congrArg (expand p hp)
     (TauCeti.powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one a)
+
+/-- **The geometric series in `a Xᵖ` without its constant term**: `∑_{n ≥ 1} aⁿ Xᵖⁿ` is the quotient
+`a Xᵖ / (1 - a Xᵖ)`, where the inverse of the denominator, whose constant term is `1`, is taken in
+the ring of power series. -/
+theorem expand_mk_ite_pow (p : ℕ) (hp : p ≠ 0) (a : R) :
+    expand p hp (mk fun n ↦ if n = 0 then 0 else a ^ n) =
+      C a * X ^ p * invOfUnit (1 - C a * X ^ p) 1 := by
+  have hinv : expand p hp (mk fun n ↦ a ^ n) = invOfUnit (1 - C a * X ^ p) 1 :=
+    left_inv_eq_right_inv (expand_mk_pow_mul_one_sub_C_mul_X_pow_eq_one p hp a)
+      (mul_invOfUnit _ _ (by simp [hp]))
+  have hmk : (mk fun n ↦ if n = 0 then 0 else a ^ n) = C a * X * mk fun n ↦ a ^ n := by
+    ext n
+    cases n <;> simp [mul_assoc, pow_succ']
+  rw [hmk, map_mul, map_mul, hinv, expand_C, expand_X]
 
 /-- **A truncated convolution as a product of power series**: for sequences `h` and `a`,
 `∑ₙ (∑_(k + m = n) yᵏ ∑_(i + j = m, i ≤ k) hᵢ aⱼ) Xⁿ` is the product of `∑ₖ yᵏ Xᵏ`,
@@ -224,6 +261,19 @@ theorem coeff_prod_expand (s : Finset ι) (m : ι → ℕ+) (f : ι → R⟦X⟧
     simp
   · intro j _
     simp
+
+/-- **Coefficients of a product of geometric series without constant terms**: the `n`-th coefficient
+of `∏ c ∈ s, a c X ^ m c / (1 - a c X ^ m c)` is the sum of the products `∏ c ∈ s, a c ^ l c` over
+all `l ∈ s.weightedFinsuppAntidiag m n` that are nonzero at every element of `s`. -/
+theorem coeff_prod_C_mul_X_pow_mul_invOfUnit (s : Finset ι) (a : ι → R) (m : ι → ℕ+) (n : ℕ) :
+    coeff n (∏ c ∈ s, (C (a c) * X ^ (m c : ℕ) * invOfUnit (1 - C (a c) * X ^ (m c : ℕ)) 1)) =
+      ∑ l ∈ s.weightedFinsuppAntidiag m n with ∀ c ∈ s, l c ≠ 0, ∏ c ∈ s, a c ^ l c := by
+  classical
+  simp_rw [← expand_mk_ite_pow _ (m _).ne_zero]
+  rw [coeff_prod_expand, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  simp_rw [coeff_mk, ← ite_not (_ = 0)]
+  rw [Finset.prod_ite_zero]
 
 /-- **Finite cutoff** for a product of expanded power series: adjoining factors
 `f c (X ^ m c)` with `n < m c` and constant term `1` does not change the `n`-th coefficient. -/
