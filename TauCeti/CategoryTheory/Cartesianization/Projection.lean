@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Finite.Prod
-public import Mathlib.Order.GaloisConnection.Basic
 public import TauCeti.CategoryTheory.Cartesianization.Shape
-import Mathlib.Data.Finset.Lattice.Fold
 import Mathlib.Data.Set.Finite.Basic
 
 /-!
