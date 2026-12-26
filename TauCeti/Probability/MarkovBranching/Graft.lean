@@ -124,21 +124,20 @@ theorem graftPi_comp_equiv (μ : ι → Measure ButcherTree) (e : κ ≃ ι) :
 /-- **The mass of a grafted tree.** The graft gives the tree `[c]` the sum, over the families
 of children `f` with multiset of values `c`, of the product of the masses `μ i {f i}`. Two
 occurrences with the same law and different trees contribute through both assignments. -/
-theorem graftPi_singleton_node (μ : ι → Measure ButcherTree) [∀ i, SigmaFinite (μ i)]
-    (c : Multiset ButcherTree) :
+theorem graftPi_singleton_node (μ : ι → Measure ButcherTree) (c : Multiset ButcherTree) :
     graftPi μ {node c} =
       ∑' f : {f : ι → ButcherTree // univ.val.map f = c}, ∏ i, μ i {f.val i} := by
   rw [graftPi_apply]
   simp only [Set.mem_singleton_iff, node_inj]
   rw [← Measure.tsum_indicator_apply_singleton _ _ (.of_discrete), ← _root_.tsum_subtype]
-  simp only [Measure.pi_singleton]
+  simp only [pi_singleton]
   exact (Equiv.subtypeEquivRight (p := (· ∈ {f : ι → ButcherTree | univ.val.map f = c}))
     (q := fun f ↦ univ.val.map f = c) fun _ ↦ Set.mem_ofPred_eq.to_iff).tsum_eq
       fun f ↦ ∏ i, μ i {f.val i}
 
 /-- Two children with distinct trees `a ≠ b` give the tree `[a, b]` through both assignments. -/
-theorem graftPi_singleton_node_pair (μ : Fin 2 → Measure ButcherTree) [∀ i, SigmaFinite (μ i)]
-    {a b : ButcherTree} (hab : a ≠ b) :
+theorem graftPi_singleton_node_pair (μ : Fin 2 → Measure ButcherTree) {a b : ButcherTree}
+    (hab : a ≠ b) :
     graftPi μ {node {a, b}} = μ 0 {a} * μ 1 {b} + μ 0 {b} * μ 1 {a} := by
   have hS : {f : Fin 2 → ButcherTree | node (univ.val.map f) ∈ ({node {a, b}} : Set _)} =
       ↑({![a, b], ![b, a]} : Finset (Fin 2 → ButcherTree)) := by
@@ -146,18 +145,17 @@ theorem graftPi_singleton_node_pair (μ : Fin 2 → Measure ButcherTree) [∀ i,
     simp only [Set.mem_singleton_iff, node_inj, Set.mem_ofPred_eq, Fin.univ_val_map_eq_pair_iff]
     simp
   rw [graftPi_apply, hS, ← sum_measure_singleton, sum_pair (by simp [funext_iff, hab])]
-  simp
+  simp [pi_singleton]
 
 /-- Two children with the same tree `a` give the tree `[a, a]` through a single assignment. -/
-theorem graftPi_singleton_node_pair_self (μ : Fin 2 → Measure ButcherTree)
-    [∀ i, SigmaFinite (μ i)] (a : ButcherTree) :
+theorem graftPi_singleton_node_pair_self (μ : Fin 2 → Measure ButcherTree) (a : ButcherTree) :
     graftPi μ {node {a, a}} = μ 0 {a} * μ 1 {a} := by
   have hS : {f : Fin 2 → ButcherTree | node (univ.val.map f) ∈ ({node {a, a}} : Set _)} =
       {![a, a]} := by
     ext f
     simp only [Set.mem_singleton_iff, node_inj, Set.mem_ofPred_eq, Fin.univ_val_map_eq_pair_iff,
       or_self]
-  rw [graftPi_apply, hS, Measure.pi_singleton]
+  rw [graftPi_apply, hS, pi_singleton]
   simp
 
 /-- If the `i`-th child is almost surely of size `k i`, then the root split of the graft is almost
@@ -232,11 +230,10 @@ theorem graftLaw_toList_coe : graftLaw T (ℓ : Multiset ℕ).toList = graftLaw 
 /-- **The mass of a grafted tree.** The graft along `ℓ = (i₁, …, i_d)` gives the tree `[c]`
 the sum, over the lists of children `(t₁, …, t_d)` with multiset `c`, of `T i₁ {t₁} ⋯ T i_d {t_d}`.
 -/
-theorem graftLaw_singleton_node (hT : ∀ i ∈ ℓ, SigmaFinite (T i)) (c : Multiset ButcherTree) :
+theorem graftLaw_singleton_node (c : Multiset ButcherTree) :
     graftLaw T ℓ {node c} =
       ∑' f : {f : Fin ℓ.length → ButcherTree // (List.ofFn f : Multiset _) = c},
         ∏ j, T ℓ[j] {f.val j} := by
-  have : ∀ j : Fin ℓ.length, SigmaFinite (T ℓ[j]) := fun j ↦ hT _ (List.getElem_mem j.isLt)
   rw [graftLaw_def, graftPi_singleton_node]
   exact (Equiv.subtypeEquivRight (p := fun f : Fin ℓ.length → ButcherTree ↦ univ.val.map f = c)
     (q := fun f ↦ (List.ofFn f : Multiset _) = c) fun f ↦ by rw [Fin.univ_val_map]).tsum_eq
@@ -265,10 +262,9 @@ theorem ae_size_graftLaw {b : Size} {A : Set ℕ} {n : ℕ} (hℓ : Allowed b A 
 Two children of the same size `n`, each equal to `a` or to `b ≠ a` with probability `1 / 2`:
 the unordered outcome `[a, b]` has probability `1 / 2` and `[a, a]` has probability `1 / 4`. -/
 
-example {T : ℕ → Measure ButcherTree} {n : ℕ} [SigmaFinite (T n)] {a b : ButcherTree} (hab : a ≠ b)
+example {T : ℕ → Measure ButcherTree} {n : ℕ} {a b : ButcherTree} (hab : a ≠ b)
     (ha : T n {a} = 2⁻¹) (hb : T n {b} = 2⁻¹) :
     graftLaw T [n, n] {node {a, b}} = 2⁻¹ ∧ graftLaw T [n, n] {node {a, a}} = 4⁻¹ := by
-  have : ∀ i : Fin 2, SigmaFinite (T [n, n][i]) := fun i ↦ by fin_cases i <;> assumption
   rw [graftLaw_def]
   refine ⟨(graftPi_singleton_node_pair _ hab).trans ?_,
     (graftPi_singleton_node_pair_self _ a).trans ?_⟩
