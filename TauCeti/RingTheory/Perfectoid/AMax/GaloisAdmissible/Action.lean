@@ -231,9 +231,8 @@ theorem toAlgHom_bMaxAction (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] Padic
   let := bMaxAction j
   have := smulCommClass_bMaxAction j
   refine AlgHom.ext fun x ↦ ?_
-  rw [MulSemiringAction.toAlgHom_apply, bMaxAction_smul_def, frobGal_apply, pow_zero]
-  -- `φ ^ 0` is the identity, `1 * σ = σ` as algebra maps.
-  rfl
+  rw [MulSemiringAction.toAlgHom_apply, bMaxAction_smul_def, frobGal_apply, pow_zero,
+    RingHom.one_def, RingHom.id_apply]
 
 /-- The action of `g` on `B_max ⊗ V` through `j` is `frobGal ℓ 0 (j g) ⊗ ρ g`. -/
 theorem periodAction_bMaxAction_apply (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))

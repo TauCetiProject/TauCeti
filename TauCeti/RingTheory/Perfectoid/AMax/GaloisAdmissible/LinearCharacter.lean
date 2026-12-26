@@ -68,8 +68,9 @@ theorem exists_bMax_period_of_character {Γ : Type*} [Group Γ] [TopologicalSpac
       ∀ᶠ g : Γ in 𝓝 1, (frobGal ℓ 0 (j g)).toLinearMap.rTensor (PadicAlgCl ℓ) z =
         (1 : BMax ℓ) ⊗ₜ[ℤ_[ℓ]] ((ν g⁻¹ : (PadicAlgCl ℓ)ˣ) : PadicAlgCl ℓ) * z := by
   obtain ⟨O, y, hy, hweil, hnear⟩ := exists_period_of_character hj hν hν_inertia
-  refine ⟨periodTensorMap O y, hy.map (periodTensorMap O).toRingHom, fun s m hs ↦ ?_,
-    hnear.mono fun g ⟨o, ho, hov⟩ ↦ ?_⟩
+  refine ⟨periodTensorMap O y, ?_, fun s m hs ↦ ?_, hnear.mono fun g ⟨o, ho, hov⟩ ↦ ?_⟩
+  · simpa only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
+      hy.map (periodTensorMap O).toRingHom
   · rw [← periodTensorMap_frobeniusTensor_pow_mapTensor, hweil s m (isWeilPair_iff.1 hs)]
   · have h := periodTensorMap_frobeniusTensor_pow_mapTensor O 0 (j g) y
     rw [pow_zero, AlgHom.one_apply, ho, map_mul] at h
