@@ -83,8 +83,7 @@ theorem exists_pos_eventually_isMaximalTotallyReal_range_mfderiv {x₀ : N}
     Manifold.inTangentCoordinates_eq_self_of_eq id ι _ rfl rfl
   obtain ⟨ε, hε, hstab⟩ := exists_pos_isMaximalTotallyReal_range_of_isCompact
     (isCompact_singleton (X := (F →L[ℝ] E) × (E →L[ℝ] E)) (x := (mfderiv I' I ι x₀, J₀)))
-    (by rintro _ rfl; exact fun a b hab ↦ hJ₀ (congrArg J₀ hab)) (by rintro _ rfl; exact hJ₀)
-    (by rintro _ rfl; exact h)
+    (by rintro _ rfl; exact hJ₀) (by rintro _ rfl; exact h)
   refine ⟨ε, hε, ?_⟩
   filter_upwards [hD.eventually (Metric.ball_mem_nhds _ hε), chart_source_mem_nhds H' x₀,
     hι.continuousAt.preimage_mem_nhds (chart_source_mem_nhds H (ι x₀))]

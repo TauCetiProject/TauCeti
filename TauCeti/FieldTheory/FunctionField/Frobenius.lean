@@ -72,10 +72,7 @@ theorem finrank_fieldRange_frobenius [PerfectField k] (hF : TauCeti.IsFunctionFi
     (p : ℕ) [ExpChar F p] :
     Module.finrank (frobenius F p).fieldRange F = p := by
   cases (inferInstance : ExpChar F p) with
-  | zero =>
-    have htop : (frobenius F 1).fieldRange = ⊤ :=
-      eq_top_iff.mpr fun x _ ↦ ⟨x, by rw [frobenius_def, pow_one]⟩
-    rw [htop, ← Subfield.relfinrank_top_right, Subfield.relfinrank_top_left]
+  | zero => exact finrank_fieldRange_frobenius_of_perfectRing 1 F
   | prime hp =>
     let _ : Fact p.Prime := ⟨hp⟩
     have : ExpChar k p := (algebraMap k F).expChar (algebraMap k F).injective p

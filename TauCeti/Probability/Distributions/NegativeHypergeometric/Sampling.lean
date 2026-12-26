@@ -44,11 +44,14 @@ open MeasureTheory ProbabilityTheory Set Finset
 namespace TauCeti.Probability
 
 /-- The failure count before success `r`, when `K` success positions are chosen uniformly
-from `N` positions, has the negative hypergeometric law. This includes `r = 0` and `N = 0`. -/
-theorem map_failuresBeforeSuccess_uniformOn_powersetCard {N K r : ℕ}
-    (hr : r ≤ K) (hK : K ≤ N) :
+from `N` positions, has the negative hypergeometric law. This includes `r = 0` and `N = 0`. If
+`K > N`, there is no set of success positions and both measures are zero. -/
+theorem map_failuresBeforeSuccess_uniformOn_powersetCard {K r : ℕ} (hr : r ≤ K) (N : ℕ) :
     (uniformOn ((range N).powersetCard K : Set (Finset ℕ))).map
         (fun s ↦ s.failuresBeforeSuccess r) = negativeHypergeometricMeasure N K r := by
+  rcases lt_or_ge N K with hK | hK
+  · rw [powersetCard_eq_empty.2 (by simpa using hK), coe_empty, uniformOn_empty_meas,
+      Measure.map_zero, negativeHypergeometricMeasure_eq_zero_of_invalid fun h ↦ hK.not_ge h.2]
   let μ := uniformOn ((range N).powersetCard K : Set (Finset ℕ))
   have hne : ((range N).powersetCard K).Nonempty :=
     powersetCard_nonempty.mpr (by simpa using hK)
@@ -103,12 +106,11 @@ theorem map_failuresBeforeSuccess_preimage_uniformOn_perm (s : Finset (Fin N)) (
     (uniformOn (Set.univ : Set (Equiv.Perm (Fin N)))).map (fun σ : Equiv.Perm (Fin N) ↦
         ((s.preimage σ σ.injective.injOn).map Fin.valEmbedding).failuresBeforeSuccess r) =
       negativeHypergeometricMeasure N #s r := by
-  have hsN : #s ≤ N := by simpa using s.card_le_univ
   have h := congrArg (fun μ ↦ (μ.map (Finset.map Fin.valEmbedding)).map
     (fun t : Finset ℕ ↦ t.failuresBeforeSuccess r)) s.map_preimage_uniformOn_perm
   rw [Set.powersetCard.coe_finset, Fin.valEmbedding.map_finsetMap_uniformOn_powersetCard,
     Fin.map_valEmbedding_univ, Nat.Iio_eq_range,
-    map_failuresBeforeSuccess_uniformOn_powersetCard hr hsN,
+    map_failuresBeforeSuccess_uniformOn_powersetCard hr N,
     Measure.map_map (measurable_of_countable _) (measurable_of_countable _),
     Measure.map_map (measurable_of_countable _) (measurable_of_countable _)] at h
   exact h
@@ -124,14 +126,14 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 underlying probability space. -/
 theorem failuresBeforeSuccess_negativeHypergeometricMeasure
     (hS : HasLaw S (uniformOn ((range N).powersetCard K : Set (Finset ℕ))) P)
-    (hr : r ≤ K) (hK : K ≤ N) :
+    (hr : r ≤ K) :
     HasLaw (fun ω ↦ (S ω).failuresBeforeSuccess r)
       (TauCeti.Probability.negativeHypergeometricMeasure N K r) P := by
   have hstop : HasLaw (fun s : Finset ℕ ↦ s.failuresBeforeSuccess r)
       (TauCeti.Probability.negativeHypergeometricMeasure N K r)
       (uniformOn ((range N).powersetCard K : Set (Finset ℕ))) :=
     ⟨Set.aemeasurable_uniformOn _ _,
-      TauCeti.Probability.map_failuresBeforeSuccess_uniformOn_powersetCard hr hK⟩
+      TauCeti.Probability.map_failuresBeforeSuccess_uniformOn_powersetCard hr N⟩
   exact hstop.fun_comp hS
 
 /-- A uniformly random drawing order of the labels `Fin N` gives a negative hypergeometric

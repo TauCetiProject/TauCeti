@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
+public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 
 /-!
 # Riemann–Roch spaces of degree-zero divisors
@@ -22,6 +22,8 @@ under linear equivalence.
 
 ## Main results
 
+* `TauCeti.Divisor.exists_principal_eq_iff_degree_eq_zero_of_genus_eq_zero` shows that in
+  genus zero a divisor is principal exactly when it has degree zero.
 * `TauCeti.riemannRochSpace_ne_bot_iff_exists_principal_eq_of_degree_eq_zero`: `L(D)` is nonzero
   exactly when a degree-zero `D` is principal.
 * `TauCeti.riemannRochSpace_ne_bot_iff_divisorClass_eq_zero_of_degree_eq_zero`: equivalently,
@@ -101,6 +103,20 @@ theorem Divisor.one_le_dim_iff_exists_principal_eq_of_degree_eq_zero
     1 ≤ Divisor.dim D ↔ ∃ z : Fˣ, Divisor.principal hF z = D := by
   rw [Divisor.one_le_dim_iff_riemannRochSpace_ne_bot hF,
     riemannRochSpace_ne_bot_iff_exists_principal_eq_of_degree_eq_zero hF hD]
+
+open Divisor in
+/-- On a genus-zero field a divisor is principal exactly when its degree vanishes. -/
+theorem Divisor.exists_principal_eq_iff_degree_eq_zero_of_genus_eq_zero
+    (hF : IsFunctionField k F) {D : Divisor k F} (hg : genus k F = 0) :
+    (∃ f, principal hF f = D) ↔ degree D = 0 := by
+  constructor
+  · rintro ⟨f, rfl⟩
+    exact degree_principal hF f
+  · intro hd
+    apply (one_le_dim_iff_exists_principal_eq_of_degree_eq_zero hF hd).mp
+    have := degree_add_one_sub_genus_le_dim hF D
+    rw [hd, hg] at this
+    omega
 
 /-- Over an exact constant field, a degree-zero divisor is principal exactly when its
 Riemann–Roch dimension is one (Stichtenoth, Corollary 1.4.12(c)). -/

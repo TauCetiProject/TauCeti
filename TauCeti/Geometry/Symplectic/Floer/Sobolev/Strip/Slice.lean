@@ -252,39 +252,40 @@ private theorem isInvertible_domainTrajectoryOperator_neg_smul (hg : ∀ v w, ω
     (WeakDerivStep.domainTrajectoryOperator (mu := volume) (Omega := ⊤) (p := 2)
       (PathSobolev.valueL L₀ L₁)
       (((LinearMap.toContinuousLinearMap J.toLinearMap).compLpL 2 μ₁).comp
-        (PathSobolev.boundaryValueOperator L₀ L₁ ((memLp_top_const (μ := μ₁)
-          (-θ • LinearMap.toContinuousLinearMap J.toLinearMap)).toLp _)))).IsInvertible := by
+        (PathSobolev.boundaryValueOperator L₀ L₁
+          (Lp.const ∞ μ₁ (-θ • LinearMap.toContinuousLinearMap J.toLinearMap))))).IsInvertible := by
   set S₀ : V →L[ℝ] V := -θ • LinearMap.toContinuousLinearMap J.toLinearMap
-  have hdim : Module.finrank ℝ L₀ + Module.finrank ℝ L₁ = Module.finrank ℝ V := by
-    have h₀ := hL₀.two_mul_finrank
-    have h₁ := hL₁.two_mul_finrank
-    omega
+  have hdim : Module.finrank ℝ L₀ + Module.finrank ℝ L₁ = Module.finrank ℝ V :=
+    hL₀.finrank_add_finrank hL₁
   refine PathSobolev.isInvertible_domainTrajectoryOperator_valueL
     (SymplecticForm.inner_apply_left_eq_neg_of_apply_apply_eq_inner hg)
     J.isInvertible_toContinuousLinearMap
     (hL₀.isIsotropic.inner_apply_left_eq_zero_of_apply_apply_eq_inner hg)
     (hL₁.isIsotropic.inner_apply_left_eq_zero_of_apply_apply_eq_inner hg)
-    ((memLp_top_const S₀).coeFn_toLp.mono fun t ht u v ↦ by
+    ((Lp.coeFn_const ∞ μ₁ S₀).mono fun t ht u v ↦ by
       rw [ht]
       simp [S₀, inner_smul_left, inner_smul_right])
-    (PathSobolev.isInvertible_boundaryValueOperator (memLp_top_const S₀).coeFn_toLp
+    (PathSobolev.isInvertible_boundaryValueOperator (Lp.coeFn_const ∞ μ₁ S₀)
       continuous_const ?_ hdim)
   -- The propagator of `w' = -θ J w` at time one is the rotation `cos θ - sin θ J`.
-  have hS₀ : (fun _ : ℝ ↦ S₀) = fun _ ↦ θ • LinearMap.toContinuousLinearMap (-J).toLinearMap := by
-    funext
-    ext v
-    simp [S₀]
-  rw [hS₀, (-J).dysonSeriesLeft_smul_eq_rotation, mul_one]
+  rw [← Function.const_def, J.dysonSeriesLeft_neg_smul_eq_rotation_neg, mul_one]
   -- Rotating back by `R_{-θ} = R_θ⁻¹` carries `L₀ ∩ R_θ L₁ = 0` to `R_{-θ} L₀ ∩ L₁ = 0`.
-  set e := (J.rotationEquiv (c := (cos θ, sin θ)) (cos_sq_add_sin_sq θ)).toLinearEquiv
-  have he : (J.rotation (cos θ, sin θ) : V →ₗ[ℝ] V) = e :=
-    LinearMap.ext fun v ↦ (J.rotationEquiv_apply _ v).symm
-  have he' : ((-J).rotation (cos θ, sin θ) : V →ₗ[ℝ] V) = e.symm :=
-    LinearMap.ext fun v ↦ (J.rotationEquiv_symm_apply _ v).symm
-  rw [he] at hθ
-  rw [he']
-  have h := Submodule.disjoint_map e.symm.injective hθ
-  rwa [(Submodule.map_symm_eq_iff e).2 rfl] at h
+  exact (J.disjoint_map_rotation_neg_iff (cos_sq_add_sin_sq θ)).2 hθ
+
+variable (J) in
+/-- The coefficient field of `∂s + J ∂t - c` on jets is that of `∂s + J (∂t + c J)`, with the
+constant coefficient `-c J` read as an `L∞` class on `(0, 1]`. -/
+theorem ae_firstOrderJetCoeff_neg_smul_apply (c : ℝ) :
+    ∀ᵐ t ∂μ₁, ∀ v : V × V × V,
+      firstOrderJetCoeff (LinearMap.toContinuousLinearMap J.toLinearMap)
+          (-c • ContinuousLinearMap.id ℝ V) v =
+        v.2.1 + LinearMap.toContinuousLinearMap J.toLinearMap (v.2.2 -
+          Lp.const ∞ μ₁ (-c • LinearMap.toContinuousLinearMap J.toLinearMap) t v.1) := by
+  filter_upwards [Lp.coeFn_const ∞ μ₁
+    (-c • LinearMap.toContinuousLinearMap J.toLinearMap)] with t ht v
+  rw [ht]
+  simp [J.apply_apply]
+  abel
 
 /-- **Slicing is onto** at Lagrangian boundary conditions: for `J` compatible with `ω` in the inner
 product and Lagrangian subspaces `L₀` and `L₁`, every path
@@ -299,7 +300,7 @@ theorem surjective_sliceH1L (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hL₀ : ω.
   intro u
   set Jc : V →L[ℝ] V := LinearMap.toContinuousLinearMap J.toLinearMap
   set S₀ : V →L[ℝ] V := -θ • Jc
-  set Sc : Lp (V →L[ℝ] V) ∞ μ₁ := (memLp_top_const (μ := μ₁) S₀).toLp _
+  set Sc : Lp (V →L[ℝ] V) ∞ μ₁ := Lp.const ∞ μ₁ S₀
   set A₀ : PathSobolev.H1 L₀ L₁ →L[ℝ] Lp V 2 μ₁ :=
     (Jc.compLpL 2 μ₁).comp (PathSobolev.boundaryValueOperator L₀ L₁ Sc)
   set T := WeakDerivStep.domainTrajectoryOperator (mu := volume) (Omega := ⊤) (p := 2)
@@ -315,10 +316,7 @@ theorem surjective_sliceH1L (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hL₀ : ω.
   -- `(∂s + J ∂t - θ) x`, that is the trajectory operator of `u`.
   have hM : ∀ᵐ _ : ℝ, ∀ᵐ t ∂μ₁, ∀ v : V × V × V,
       firstOrderJetCoeff Jc (-θ • ContinuousLinearMap.id ℝ V) v = v.2.1 + Jc (v.2.2 - Sc t v.1) :=
-    ae_of_all _ fun _ ↦ (memLp_top_const S₀).coeFn_toLp.mono fun t ht v ↦ by
-      rw [ht]
-      simp [S₀, Jc, firstOrderJetCoeff_apply, J.apply_apply]
-      module
+    ae_of_all _ fun _ ↦ ae_firstOrderJetCoeff_neg_smul_apply J θ
   have hMb := memLp_top_const (μ := stripMeasure)
     (firstOrderJetCoeff Jc (-θ • ContinuousLinearMap.id ℝ V))
   have h := congrArg (fun f ↦ f x) (sliceLpEquiv_comp_jetOperator_comp_subtypeL

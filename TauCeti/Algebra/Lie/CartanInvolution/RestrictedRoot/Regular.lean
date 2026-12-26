@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Decomposition
 public import Mathlib.Algebra.Module.Submodule.Union
+import TauCeti.LinearAlgebra.Dual.Chamber
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 
 /-!
@@ -44,6 +45,9 @@ abelian subspaces of `𝔭` to the statement that every element of `𝔭` is `K_
   `H`.
 * `LieEquiv.IsCartanInvolution.isMaximalAbelianInP_iff_exists_ker_ad_inf_cartanP_eq`: an abelian
   subspace of `𝔭` is maximal exactly when it is the centralizer in `𝔭` of one of its elements.
+* `LieEquiv.exists_eq_setOf_restrictedRoots_pos_iff`: the sets of restricted roots positive at a
+  regular element are the choices of one of `λ`, `-λ` for every `λ ∈ Σ` whose closed chamber
+  spans `𝔞`.
 
 The ring-generic steps, `LieEquiv.isMaximalAbelianInP_of_ker_ad_inf_cartanP_le`,
 `LieEquiv.IsMaximalAbelianInP.eq_of_ker_ad_inf_cartanP_le` and
@@ -177,5 +181,20 @@ theorem IsCartanInvolution.isMaximalAbelianInP_iff_exists_ker_ad_inf_cartanP_eq 
   ⟨fun h𝔞 ↦ ⟨⟨h𝔞.le_cartanP, fun _ hx _ hy ↦ h𝔞.lie_eq_zero hx hy⟩,
     h𝔞.exists_ker_ad_inf_cartanP_eq hθ⟩,
     fun ⟨⟨h𝔞, hab⟩, _, hH𝔞, hH⟩ ↦ isMaximalAbelianInP_of_ker_ad_inf_cartanP_le h𝔞 hab hH𝔞 hH.le⟩
+
+/-- **Two descriptions of a positive system.** Let `𝔞` be a subspace of the `-1`-eigenspace `𝔭` of
+an automorphism `θ` of a finite-dimensional Lie algebra over an ordered field. A set `P` of
+restricted roots of `𝔞` is the set of the restricted roots positive at a regular element of `𝔞`
+exactly when it contains `μ` or `-μ` for every restricted root `μ` and the closed chamber
+`{X | ∀ μ ∈ P, 0 ≤ μ X}` spans `𝔞`. -/
+theorem exists_eq_setOf_restrictedRoots_pos_iff {K L : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] {θ : L ≃ₗ⁅K⁆ L}
+    {𝔞 : Submodule K L} (h𝔞 : 𝔞 ≤ θ.cartanP) {P : Set (Dual K 𝔞)} (hP : P ⊆ 𝔞.restrictedRoots) :
+    (∃ H₀ : 𝔞, (∀ μ ∈ 𝔞.restrictedRoots, μ H₀ ≠ 0) ∧ P = {μ ∈ 𝔞.restrictedRoots | 0 < μ H₀}) ↔
+      (∀ μ ∈ 𝔞.restrictedRoots, μ ∈ P ∨ -μ ∈ P) ∧
+        Submodule.span K {X : 𝔞 | ∀ μ ∈ P, 0 ≤ μ X} = ⊤ :=
+  TauCeti.exists_eq_setOf_pos_iff Submodule.finite_restrictedRoots
+    (fun _ hμ ↦ (Submodule.mem_restrictedRoots.1 hμ).1)
+    (fun _ hμ ↦ (neg_mem_restrictedRoots_iff h𝔞).2 hμ) hP
 
 end LieEquiv

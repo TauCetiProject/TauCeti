@@ -25,43 +25,47 @@ wild cutoff is the subgroup of wild inertia on which the parameter is trivial. I
 `P ⊓ ker η`, kills `c`, and contains every subgroup of `P ⊓ ker η` killing `c`, so it is the
 largest such subgroup (`TauCeti.CrossedCocycle.le_wildCutoff_iff`). It is normal when `P` is, and
 it lies in the kernel of the action `β ∘ η` (`TauCeti.CrossedCocycle.wildCutoff_le_ker`), so
-both the action and the cocycle are trivial on it. Unlike the identity fibre `{γ | c γ = 1}` of
-the cocycle alone, it is unchanged by gauge (`TauCeti.CrossedCocycle.wildCutoff_smul`), so it
-depends only on the gauge class. It is compatible with pulling back along a homomorphism
-(`TauCeti.CrossedCocycle.comap_wildCutoff`).
+both the action and the cocycle are trivial on it. Unlike the kernel
+`TauCeti.CrossedCocycle.ker` of the cocycle alone, it is unchanged by gauge
+(`TauCeti.CrossedCocycle.wildCutoff_smul`), so it depends only on the gauge class. It is compatible
+with pulling back along a homomorphism (`TauCeti.CrossedCocycle.comap_wildCutoff`).
 
 Both conditions in its definition matter. For `Γ = Q`, `η` the identity and the unit cocycle, the
 cutoff is `P ⊓ ker η = ⊥`, even for the trivial action: replacing `ker η` by the kernel of the
 action would be wrong. For trivial `Q` and a cocycle injective on `P`, the cutoff is again `⊥`,
 so it is not `P ⊓ ker η` either.
 
-When `H` is `T₁`, `c` is continuous on `P` with finite image there, `η` is continuous on `P` and
-`Q` is discrete, the wild cutoff is open in `P`
-(`TauCeti.CrossedCocycle.isOpen_wildCutoff_subgroupOf`).
-Conversely, for compact `P` with separately continuous multiplication, a cutoff open in `P` is the
-open kernel of the lift restricted to `P`, which therefore has finite range, so `c` has finite image
-on `P`
-(`TauCeti.CrossedCocycle.finite_image_of_isOpen_wildCutoff_subgroupOf`, from
-`MonoidHom.finite_range_of_isOpen_ker`). Thus, for `T₁` `H` and discrete `Q`, when the parameter
-and `η` are continuous on compact wild inertia, the wild cutoff is open in wild inertia exactly
-when the parameter has finite image there
-(`TauCeti.CrossedCocycle.isOpen_wildCutoff_subgroupOf_iff`).
-The analogous criterion for continuous homomorphisms from compact groups to `T₁` spaces is
-`MonoidHom.isOpen_ker_iff_finite_range`.
+When `H` is `T₁`, `c` is continuous on `P` with finite image there, `η` is continuous on `P` and `Q`
+is discrete, the wild cutoff is open in `P` (`TauCeti.CrossedCocycle.isOpen_wildCutoff_subgroupOf`).
+Conversely, a cutoff open in `P` is the open kernel of the lift restricted to `P`, so `c` is locally
+constant on `P` if `P` has separately continuous multiplication
+(`TauCeti.CrossedCocycle.isLocallyConstant_of_isOpen_wildCutoff_subgroupOf`). If moreover `P` is
+compact, `c` has finite image on `P`
+(`TauCeti.CrossedCocycle.finite_image_of_isOpen_wildCutoff_subgroupOf`). Thus, for `T₁` `H` and
+discrete `Q`, when the parameter and `η` are continuous on compact wild inertia, the wild cutoff is
+open in wild inertia exactly when the parameter has finite image there
+(`TauCeti.CrossedCocycle.isOpen_wildCutoff_subgroupOf_iff`). The analogous criterion for continuous
+homomorphisms from compact groups to `T₁` spaces is `MonoidHom.isOpen_ker_iff_finite_range`.
 
 ## Main definitions
 
 * `TauCeti.CrossedCocycle.wildCutoff`: the wild cutoff `P ⊓ ker (γ ↦ (c γ, η γ))`.
+* `TauCeti.CrossedCocycle.restrictKer`: the homomorphism that a crossed cocycle induces on
+  `P ⊓ ker η`.
 
 ## Main results
 
 * `TauCeti.CrossedCocycle.mem_wildCutoff`: `γ` lies in the wild cutoff exactly when `γ ∈ P`,
   `c γ = 1` and `η γ = 1`.
+* `TauCeti.CrossedCocycle.wildCutoff_eq_inf_ker_inf_ker`: the wild cutoff is `P ⊓ ker η ⊓ ker c`.
 * `TauCeti.CrossedCocycle.le_wildCutoff_iff`: the wild cutoff is the largest subgroup of
   `P ⊓ ker η` on which `c` is trivial.
 * `TauCeti.CrossedCocycle.wildCutoff_smul`: the wild cutoff is gauge invariant.
 * `TauCeti.CrossedCocycle.comap_wildCutoff`: the wild cutoff of a pulled-back cocycle in a
   pulled-back subgroup is the pullback of the wild cutoff.
+* `TauCeti.CrossedCocycle.map_ker_restrictKer`: the wild cutoff is the kernel of the homomorphism
+  that the cocycle induces on `P ⊓ ker η`. If `P ⊓ ker η` is open in `P`, one is open exactly when
+  the other is (`TauCeti.CrossedCocycle.isOpen_wildCutoff_subgroupOf_iff_isOpen_ker`).
 * `TauCeti.CrossedCocycle.isOpen_wildCutoff_subgroupOf`: for `T₁` `H`, discrete `Q` and
   continuous `η`, the wild cutoff of a continuous cocycle with finite image on `P` is open in `P`.
 * `TauCeti.CrossedCocycle.isOpen_wildCutoff_subgroupOf_iff`: for compact `P`, `T₁` `H`, discrete
@@ -106,6 +110,12 @@ theorem wildCutoff_def (c : CrossedCocycle (β.comp η)) (P : Subgroup Γ) :
 @[simp]
 theorem mem_wildCutoff : γ ∈ c.wildCutoff P ↔ γ ∈ P ∧ c γ = 1 ∧ η γ = 1 := by
   simp [wildCutoff_def, SemidirectProduct.ext_iff]
+
+/-- The wild cutoff is the intersection of `P`, the kernel of `η` and the kernel of the cocycle. If
+`η` is trivial on `P`, it is the subgroup of `P` on which the cocycle is trivial. -/
+theorem wildCutoff_eq_inf_ker_inf_ker : c.wildCutoff P = P ⊓ η.ker ⊓ c.ker := by
+  ext
+  simp [and_comm, and_left_comm]
 
 /-- The wild cutoff lies in `P ⊓ ker η`. -/
 theorem wildCutoff_le : c.wildCutoff P ≤ P ⊓ η.ker :=
@@ -158,9 +168,38 @@ theorem comap_wildCutoff {Δ : Type*} [Group Δ] (f : Δ →* Γ)
   ext
   simp [hc']
 
+/-- The restriction of a crossed cocycle `c` for `β ∘ η` to `P ⊓ ker η`, as a homomorphism: the
+action is trivial there. The group `P ⊓ ker η` is written as the subgroup `η.ker.subgroupOf P` of
+`P`. -/
+def restrictKer (c : CrossedCocycle (β.comp η)) (P : Subgroup Γ) : η.ker.subgroupOf P →* H where
+  toFun x := c (x : P)
+  map_one' := by simp
+  map_mul' x y := by
+    have hx := MonoidHom.mem_ker.mp (Subgroup.mem_subgroupOf.mp x.property)
+    simp [c.apply_mul, hx]
+
+@[simp]
+theorem restrictKer_apply (x : η.ker.subgroupOf P) : c.restrictKer P x = c (x : P) :=
+  (rfl)
+
+/-- The wild cutoff, as a subgroup of `P`, is the kernel of the homomorphism that `c` induces on
+`P ⊓ ker η`. -/
+theorem map_ker_restrictKer :
+    (c.restrictKer P).ker.map (η.ker.subgroupOf P).subtype = (c.wildCutoff P).subgroupOf P := by
+  ext x
+  simp [Subgroup.mem_subgroupOf, MonoidHom.mem_ker, and_comm]
+
 section Topology
 
 variable [TopologicalSpace Γ]
+
+/-- If the kernel of the action quotient is open in `P`, the wild cutoff is open in `P` exactly when
+the homomorphism that `c` induces on `P ⊓ ker η` has open kernel. -/
+theorem isOpen_wildCutoff_subgroupOf_iff_isOpen_ker (hη : IsOpen (η.ker.subgroupOf P : Set P)) :
+    IsOpen ((c.wildCutoff P).subgroupOf P : Set P) ↔
+      IsOpen ((c.restrictKer P).ker : Set (η.ker.subgroupOf P)) := by
+  rw [← map_ker_restrictKer, Subgroup.coe_map, Subgroup.coe_subtype]
+  exact hη.isOpenEmbedding_subtypeVal.isOpen_iff_image_isOpen.symm
 
 /-- If `c` is continuous on `P` with finite image there, with values in the `T₁` group `H`, and `η`
 is continuous on `P` with values in the discrete group `Q`, then the wild cutoff of `c` is open
@@ -179,20 +218,24 @@ theorem isOpen_wildCutoff_subgroupOf [TopologicalSpace H] [T1Space H] [Topologic
   rw [hcut]
   exact hc₁.inter hη₁
 
-/-- If `P` is compact and the wild cutoff of `c` is open in `P`, then `c` has finite image on `P`:
-the wild cutoff in `P` is the kernel of the lift `γ ↦ (c γ, η γ)` restricted to `P`, so that
-restriction has finite range. -/
+/-- If the wild cutoff of `c` is open in `P`, then `c` is locally constant on `P`. -/
+theorem isLocallyConstant_of_isOpen_wildCutoff_subgroupOf [SeparatelyContinuousMul P]
+    (h : IsOpen ((c.wildCutoff P).subgroupOf P : Set P)) : IsLocallyConstant fun p : P ↦ c p := by
+  -- The wild cutoff in `P` is the kernel of the lift `γ ↦ (c γ, η γ)` restricted to `P`.
+  have hker : (c.toSemidirectHom.comp P.subtype).ker = (c.wildCutoff P).subgroupOf P := by
+    ext p
+    simp [Subgroup.mem_subgroupOf, SemidirectProduct.ext_iff]
+  have h' := (c.toSemidirectHom.comp P.subtype).isLocallyConstant_of_isOpen_ker (hker ▸ h)
+  simpa [Function.comp_def] using h'.comp SemidirectProduct.left
+
+/-- If `P` is compact and the wild cutoff of `c` is open in `P`, then `c` has finite image on
+`P`. -/
 theorem finite_image_of_isOpen_wildCutoff_subgroupOf [SeparatelyContinuousMul P]
     (hP : IsCompact (P : Set Γ)) (h : IsOpen ((c.wildCutoff P).subgroupOf P : Set P)) :
     (c '' P).Finite := by
   have := isCompact_iff_compactSpace.mp hP
-  have hker : (c.toSemidirectHom.comp P.subtype).ker = (c.wildCutoff P).subgroupOf P := by
-    ext p
-    simp [Subgroup.mem_subgroupOf, SemidirectProduct.ext_iff]
-  have hfin := (c.toSemidirectHom.comp P.subtype).finite_range_of_isOpen_ker (hker ▸ h)
-  refine (hfin.image SemidirectProduct.left).subset ?_
-  rintro _ ⟨γ, hγ, rfl⟩
-  exact ⟨_, ⟨⟨γ, hγ⟩, rfl⟩, by simp⟩
+  rw [Set.image_eq_range]
+  exact (isLocallyConstant_of_isOpen_wildCutoff_subgroupOf h).range_finite
 
 /-- For compact `P` with separately continuous multiplication, a cocycle continuous on `P` with
 values in the `T₁` group `H`, and `η` continuous on `P` with values in the discrete group `Q`, the
@@ -210,27 +253,19 @@ theorem isOpen_wildCutoff_subgroupOf_of_hasNoSmallSubgroups [NonarchimedeanGroup
     [TopologicalSpace H] (hc : ContinuousOn c P) (hη : IsOpen (η.ker.subgroupOf P : Set P))
     (hH : HasNoSmallSubgroups H) :
     IsOpen ((c.wildCutoff P).subgroupOf P : Set P) := by
-  let K := η.ker.subgroupOf P
   -- On `K` the action is trivial, so `c` restricts to a continuous homomorphism.
-  let f : K →ₜ* H :=
-    { toFun := fun x ↦ c (x : P)
-      map_one' := by simp
-      map_mul' x y := by
-        have hx := MonoidHom.mem_ker.mp (Subgroup.mem_subgroupOf.mp x.property)
-        simp [c.apply_mul, hx]
-      continuous_toFun := hc.domRestrict.comp continuous_subtypeVal }
-  -- It kills every subgroup of `K` inside some neighbourhood `N` of `1`, and `N` contains an open
-  -- subgroup `V` of `P`.
+  let K := η.ker.subgroupOf P
+  let f : K →ₜ* H := ⟨c.restrictKer P, hc.domRestrict.comp continuous_subtypeVal⟩
+  -- It kills every subgroup of `K` inside some neighbourhood `N` of `1`, and `N` contains the trace
+  -- on `K` of an open subgroup `V` of `P`.
   obtain ⟨N, hN, hker⟩ := f.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups hH
   obtain ⟨V, hV⟩ := NonarchimedeanGroup.is_nonarchimedean _
     (hη.isOpenMap_subtypeVal.image_mem_nhds hN)
   have hVN : ((V : Subgroup P).subgroupOf K : Set K) ⊆ N :=
     Set.preimage_subset_of_surjOn Subtype.val_injective hV
-  refine Subgroup.isOpen_mono (fun p hp ↦ ?_) V.isOpen
-  obtain ⟨x, -, rfl⟩ := hV hp
-  have hx : c (x : P) = 1 := MonoidHom.mem_ker.mp (hker _ hVN (Subgroup.mem_subgroupOf.mpr hp))
-  exact Subgroup.mem_subgroupOf.mpr (mem_wildCutoff.mpr
-    ⟨x.val.property, hx, MonoidHom.mem_ker.mp (Subgroup.mem_subgroupOf.mp x.property)⟩)
+  exact (isOpen_wildCutoff_subgroupOf_iff_isOpen_ker hη).2
+    (Subgroup.isOpen_mono (hker _ hVN) (by
+      simpa [Subgroup.coe_subgroupOf] using V.isOpen.preimage continuous_subtypeVal))
 
 /-- A continuous cocycle on a compact nonarchimedean subgroup, for example a profinite subgroup, has
 finite image when its coefficients have no small subgroups and the action has open kernel there. In

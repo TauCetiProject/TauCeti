@@ -1,0 +1,113 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.TensorProduct.Associator
+public import Mathlib.LinearAlgebra.TensorProduct.Map
+
+/-!
+# Tensor products of semilinear maps, and evaluating `Hom(M, P) ⊗ Q` at a point
+
+Tensor products of semilinear maps commute with the associator
+(`TensorProduct.assoc_map_map`, the semilinear version of Mathlib's `TensorProduct.map_map_assoc`).
+For a semilinear map `g : R → S`, the product `g ⊗ f` commutes with the left unitor up to the scalar
+`g 1` (`TensorProduct.lid_map`).
+
+The canonical map `TensorProduct.rTensorHomToHomRTensor : Hom(M, P) ⊗ Q → Hom(M, P ⊗ Q)` sends
+`f ⊗ q` to `m ↦ f m ⊗ q`, for semilinear maps `f`. Evaluating its value at `m` is the same as
+tensoring the evaluation map `f ↦ f m` with `Q`
+(`TensorProduct.rTensorHomToHomRTensor_apply_eq_rTensor`).
+A map `F` of Hom spaces that commutes with evaluation, `F f m' = g (f m)`, is turned by
+`F ⊗ 1` into `g ⊗ 1` on the values at `m` and `m'`
+(`TensorProduct.rTensorHomToHomRTensor_rTensor_apply`). For linear maps, evaluation
+`Hom(M, P) ⊗ M → P`, tensored with `Q`, sends `(x ⊗ m)` to the value of `x` at `m`
+(`TensorProduct.rTensor_lift_id_rTensor_mk_flip`) and `(f ⊗ y)` to `(f ⊗ 1) y`
+(`TensorProduct.rTensor_lift_id_rTensor_mk`). These identities let one compute with
+elements of `Hom(M, P) ⊗ Q`, such as the values of a connection on a module of linear maps,
+pointwise in `m`.
+-/
+
+public section
+
+open TensorProduct
+
+namespace TensorProduct
+
+variable {R R' S M M' P P' Q : Type*} [CommSemiring R] [CommSemiring R'] [CommSemiring S]
+  {σ : R →+* S} {σ' : R' →+* S} [AddCommMonoid M] [Module R M] [AddCommMonoid M']
+  [Module R' M'] [AddCommMonoid P] [Module S P] [AddCommMonoid P'] [Module S P']
+  [AddCommMonoid Q] [Module S Q]
+
+/-- The associator commutes with tensor products of semilinear maps. For linear maps this is
+`TensorProduct.map_map_assoc`. -/
+theorem assoc_map_map {M₁ M₂ M₃ P₁ P₂ P₃ : Type*} [AddCommMonoid M₁] [Module R M₁]
+    [AddCommMonoid M₂] [Module R M₂] [AddCommMonoid M₃] [Module R M₃] [AddCommMonoid P₁]
+    [Module S P₁] [AddCommMonoid P₂] [Module S P₂] [AddCommMonoid P₃] [Module S P₃]
+    (f : M₁ →ₛₗ[σ] P₁) (g : M₂ →ₛₗ[σ] P₂) (h : M₃ →ₛₗ[σ] P₃) (x : M₁ ⊗[R] M₂ ⊗[R] M₃) :
+    TensorProduct.assoc S P₁ P₂ P₃ (map (map f g) h x) =
+      map f (map g h) (TensorProduct.assoc R M₁ M₂ M₃ x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul y z =>
+    induction y using TensorProduct.inductionOn with
+    | tmul x y => simp
+    | add y y' hy hy' => simp only [add_tmul, map_add, hy, hy']
+  | add x x' hx hx' => simp only [map_add, hx, hx']
+
+/-- The left unitor commutes with the tensor product of a semilinear map `g : R → S` and a
+semilinear map `f`, up to the scalar `g 1`. -/
+theorem lid_map (g : R →ₛₗ[σ] S) (f : M →ₛₗ[σ] P) (x : R ⊗[R] M) :
+    TensorProduct.lid S P (map g f x) = g 1 • f (TensorProduct.lid R M x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul r m =>
+    have hr : g r = σ r * g 1 := by rw [← smul_eq_mul, ← map_smulₛₗ, smul_eq_mul, mul_one]
+    rw [map_tmul, lid_tmul, lid_tmul, map_smulₛₗ, hr, mul_comm, mul_smul]
+  | add x x' hx hx' => simp only [map_add, smul_add, hx, hx']
+
+/-- Evaluating `rTensorHomToHomRTensor x` at `m` is tensoring the evaluation at `m` with `Q`. -/
+theorem rTensorHomToHomRTensor_apply_eq_rTensor (x : (M →ₛₗ[σ] P) ⊗[S] Q) (m : M) :
+    rTensorHomToHomRTensor σ M P Q x m = (LinearMap.id.flip m).rTensor Q x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul f q => simp
+  | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
+
+/-- If `F : Hom(M, P) → Hom(M', P')` commutes with evaluation, `F f m' = g (f m)`, then
+evaluating `(F ⊗ 1) x` at `m'` is `(g ⊗ 1)` of the value of `x` at `m`. -/
+theorem rTensorHomToHomRTensor_rTensor_apply {F : (M →ₛₗ[σ] P) →ₗ[S] M' →ₛₗ[σ'] P'}
+    {g : P →ₗ[S] P'} {m : M} {m' : M'} (h : ∀ f, F f m' = g (f m))
+    (x : (M →ₛₗ[σ] P) ⊗[S] Q) :
+    rTensorHomToHomRTensor σ' M' P' Q (F.rTensor Q x) m' =
+      g.rTensor Q (rTensorHomToHomRTensor σ M P Q x m) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul f q => simp [h]
+  | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
+
+section Evaluation
+
+variable {R M P Q : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid P]
+  [Module R P] [AddCommMonoid Q] [Module R Q]
+
+/-- Evaluation `Hom(M, P) ⊗ M → P`, tensored with `Q`, sends `x ⊗ m`, for `x : Hom(M, P) ⊗ Q`, to
+the value of `x` at `m`. -/
+@[simp]
+theorem rTensor_lift_id_rTensor_mk_flip (x : (M →ₗ[R] P) ⊗[R] Q) (m : M) :
+    (lift LinearMap.id).rTensor Q (((mk R (M →ₗ[R] P) M).flip m).rTensor Q x) =
+      rTensorHomToHomRTensor (.id R) M P Q x m := by
+  have h : lift LinearMap.id ∘ₗ (mk R (M →ₗ[R] P) M).flip m = LinearMap.id.flip m := by
+    ext; simp
+  rw [← LinearMap.rTensor_comp_apply, h, rTensorHomToHomRTensor_apply_eq_rTensor]
+
+/-- Evaluation `Hom(M, P) ⊗ M → P`, tensored with `Q`, sends `f ⊗ y`, for `y : M ⊗ Q`, to
+`(f ⊗ 1) y`. -/
+@[simp]
+theorem rTensor_lift_id_rTensor_mk (y : M ⊗[R] Q) (f : M →ₗ[R] P) :
+    (lift LinearMap.id).rTensor Q ((mk R (M →ₗ[R] P) M f).rTensor Q y) = f.rTensor Q y := by
+  have h : lift LinearMap.id ∘ₗ mk R (M →ₗ[R] P) M f = f := by
+    ext; simp
+  rw [← LinearMap.rTensor_comp_apply, h]
+
+end Evaluation
+
+end TensorProduct

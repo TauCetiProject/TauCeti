@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Idele
-public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice
+public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Basic
 import TauCeti.FieldTheory.FunctionField.Place.PrincipalLattice
 import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 import TauCeti.Topology.Sheaves.Stalks.FiniteFamilies

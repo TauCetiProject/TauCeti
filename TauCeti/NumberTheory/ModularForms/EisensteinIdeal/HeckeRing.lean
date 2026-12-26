@@ -32,7 +32,8 @@ The definition is only intended as Mazur's ideal at a prime level: at a composit
 no `U_P - 1` generator, and for the primes `l ∣ P` the generator `T_l - (1 + l)` involves the
 operator `U_l`. Classically, for prime `P` every form of `S₂(Γ₀(P))` is new, so
 `U_P = -w` on it for the Fricke involution `w` and the image of `U_P - 1` is Mazur's generator
-`-(1 + w)`; that comparison is not proved here.
+`-(1 + w)` (`TauCeti.heckeRingHomCuspCharSpace_heckeTCompositeGamma0_self`,
+`TauCeti.eisensteinIdeal_frickeHeckeT`).
 
 Mazur's index theorem says that, for prime `P`, `ℤ → R / I` is surjective with kernel `nℤ`,
 where `n = TauCeti.cuspidalIndex P` is the numerator of `(P - 1) / 12`. This file proves it in

@@ -95,7 +95,7 @@ section Pairing
 variable {σ : Q →ₐ[R] Q} {κ : Γ → R} {D : Γ → Q →ₗ[R] Q}
 
 /-- The summands of the pairing form a coefficientwise summable family. -/
-private theorem coeffwiseSummable_pqPairing_summand (hD : ∀ a, HasFiniteSupport fun γ => D γ a)
+theorem coeffwiseSummable_pqPairing_summand (hD : ∀ a, HasFiniteSupport fun γ => D γ a)
     (f g : SuperMvPowerSeries par σ) :
     CoeffwiseSummable fun γ => κ γ • (pderiv par σ γ f * mapCoeffs par σ (D γ) g) :=
   ((coeffwiseSummable_mapCoeffs hD g).mul_left _).smul κ

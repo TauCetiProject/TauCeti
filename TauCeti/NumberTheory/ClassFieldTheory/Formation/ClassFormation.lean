@@ -302,6 +302,24 @@ theorem fundamentalClass_restrict_generates (cf : ClassFormation F)
   rw [fundamentalClass_restrict]
   exact cf.fundamentalClass_generates _ x
 
+open CategoryTheory in
+/-- Restriction of the fundamental class generates `H²` of every subgroup of the layer's Galois
+group, with coefficients in the restricted representation. -/
+theorem fundamentalClass_res_generates (cf : ClassFormation F) (L : NormalLayer G)
+    (H : Subgroup L.Gal) (x : groupCohomology (Rep.res H.subtype (L.rep F)) 2) :
+    ∃ m : ℤ, m • groupCohomology.map H.subtype (𝟙 (Rep.res H.subtype (L.rep F))) 2
+      (cf.fundamentalClass L) = x := by
+  revert x
+  rw [← L.range_galHom_subgroupRestriction H]
+  intro x
+  let e := (L.subgroupRestriction H).cohomologyRangeIso F 2
+  obtain ⟨m, hm⟩ := cf.fundamentalClass_restrict_generates L H (e.inv x)
+  refine ⟨m, (ConcreteCategory.bijective_of_isIso e.inv).injective ?_⟩
+  have hr := ConcreteCategory.congr_hom
+    ((L.subgroupRestriction H).map_subtype_comp_cohomologyRangeIso_inv F 2) (cf.fundamentalClass L)
+  simp only [ModuleCat.comp_apply] at hr
+  rw [map_zsmul, hr, ← hm]
+
 /-! ### The norm quotient of a cyclic layer -/
 
 /-- **Norm index of a cyclic layer.** In a cyclic layer the norm quotient `A^U / N_{U/V}(A^V)` has

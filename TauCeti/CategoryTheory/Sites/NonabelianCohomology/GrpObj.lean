@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mod
 public import TauCeti.CategoryTheory.Sites.Canonical
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Map
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Cocycle
 
 /-!
 # Torsors under a group object of a site
@@ -55,6 +56,9 @@ this is what the functoriality `NonabelianH1.map` along homomorphisms requires.
 * `CategoryTheory.GrothendieckTopology.IsTorsor.toTorsorSectionEquiv`: its sections are the
   morphisms into the torsor, and `IsTorsor.toTorsorMulActionSheafSectionEquiv` identifies them
   equivariantly with the sections of `uliftYonedaMulActionSheaf`.
+* `CategoryTheory.GrothendieckTopology.IsTorsor.toTorsorMulActionSheafHomEquiv`: the equivariant
+  morphisms from a torsor of points to the sheaf of points of an object with an action of `G` are
+  the equivariant morphisms in `C`.
 * `CategoryTheory.GrothendieckTopology.IsTorsor.toTorsorHomEquiv`: morphisms of these sheaf
   torsors are the equivariant morphisms.
 * `CategoryTheory.GrothendieckTopology.IsTorsor.isIso_of_isModHom`: equivariant morphisms of
@@ -63,6 +67,11 @@ this is what the functoriality `NonabelianH1.map` along homomorphisms requires.
   and only if it has a global section.
 * `CategoryTheory.GrothendieckTopology.IsTorsor.mk_toTorsor_eq_mk_toTorsor_iff`: two torsors have
   the same class if and only if there is an equivariant morphism between them.
+* `CategoryTheory.GrothendieckTopology.IsTorsor.oneCocycle`: the cocycle of a family of points
+  `x i : U i ⟶ X` of a torsor `X`. By `IsTorsor.oneCocycle_def` it is the cocycle of the
+  corresponding sections of the sheaf torsor. The identity of `X` is its tautological point, and
+  the cocycles of all points are pullbacks of that of the tautological point
+  (`IsTorsor.oneCocycle_ev_eq_oneCocycle_id_ev`).
 * `CategoryTheory.GrothendieckTopology.IsTorsor.map_mk_toTorsor_eq_mk_toTorsor_iff`: the map on
   torsor classes induced by a homomorphism `φ` of group objects, computed by `φ`-equivariant
   morphisms.
@@ -93,7 +102,7 @@ public section
 open CategoryTheory Opposite MonoidalCategory CartesianMonoidalCategory
 open scoped MonObj
 
-universe w v u
+universe t w v u
 
 namespace CategoryTheory
 
@@ -378,24 +387,59 @@ lemma toTorsorMulActionSheafSectionEquiv_smul {T : Cᵒᵖ}
   simp only [toTorsorMulActionSheafSectionEquiv, Equiv.trans_apply, Equiv.apply_symm_apply,
     uliftYonedaMulActionSheafSectionEquiv_smul, toTorsorSectionEquiv_smul]
 
+/-- The equivariant morphisms from the torsor of points of `X` to the sheaf of points of an object
+`Y` with an action of `G` are the `G`-equivariant morphisms `X ⟶ Y`. -/
+noncomputable def toTorsorMulActionSheafHomEquiv :
+    {F : (toTorsor.{w} h).sheaf ⟶ (J.uliftYonedaMulActionSheaf.{w} G Y).sheaf //
+      ∀ (U : Cᵒᵖ) (g : (J.uliftYonedaGrp.{w}.obj G).obj.obj U) (x : h.toTorsor.sheaf.obj.obj U),
+        F.hom.app U (g • x) = g • F.hom.app U x} ≃ {f : X ⟶ Y // IsModHom G.X f} where
+  toFun F := ⟨J.fullyFaithfulUliftYoneda.preimage F.val, (TauCeti.isModHom_iff_map_smul _).2
+    fun T g x ↦ (down_hom_app_up_eq_comp_preimage F.val (g • x)).symm.trans <|
+      (congrArg ULift.down
+        (F.property (op T) ((uliftYonedaGrpObjEquiv G (op T)).symm g) (ULift.up x))).trans
+          (congrArg (g • ·) (down_hom_app_up_eq_comp_preimage F.val x))⟩
+  invFun f :=
+    haveI := f.property
+    ⟨J.uliftYoneda.map f.val, fun _ _ x ↦ congrArg ULift.up (IsModHom.map_smul f.val _ x.down)⟩
+  left_inv F := Subtype.ext (J.fullyFaithfulUliftYoneda.map_preimage F.val)
+  right_inv f := Subtype.ext (J.fullyFaithfulUliftYoneda.{w}.preimage_map f.val)
+
+/-- The equivariant morphism of sheaves of points coming from an equivariant morphism `f` acts on
+sections by composition with `f`. -/
+@[simp]
+lemma uliftYonedaMulActionSheafSectionEquiv_toTorsorMulActionSheafHomEquiv_symm_apply
+    (f : {f : X ⟶ Y // IsModHom G.X f}) {T : Cᵒᵖ} (x : (toTorsor.{w} h).sheaf.obj.obj T) :
+    uliftYonedaMulActionSheafSectionEquiv G Y T
+        (((toTorsorMulActionSheafHomEquiv.{w} h).symm f).val.hom.app T x) =
+      h.toTorsorSectionEquiv T x ≫ f.val :=
+  (rfl)
+
+/-- An equivariant morphism `F` of sheaves of points acts on sections by composition with the
+equivariant morphism `toTorsorMulActionSheafHomEquiv h F` it comes from. -/
+lemma uliftYonedaMulActionSheafSectionEquiv_val_hom_app
+    (F : {F : (toTorsor.{w} h).sheaf ⟶ (J.uliftYonedaMulActionSheaf.{w} G Y).sheaf //
+      ∀ (U : Cᵒᵖ) (g : (J.uliftYonedaGrp.{w}.obj G).obj.obj U) (x : h.toTorsor.sheaf.obj.obj U),
+        F.hom.app U (g • x) = g • F.hom.app U x}) {T : Cᵒᵖ}
+    (x : (toTorsor.{w} h).sheaf.obj.obj T) :
+    uliftYonedaMulActionSheafSectionEquiv G Y T (F.val.hom.app T x) =
+      h.toTorsorSectionEquiv T x ≫ (toTorsorMulActionSheafHomEquiv h F).val := by
+  rw [← uliftYonedaMulActionSheafSectionEquiv_toTorsorMulActionSheafHomEquiv_symm_apply,
+    Equiv.symm_apply_apply]
+
 variable (h' : J.IsTorsor G Y)
 
 /-- Morphisms between the torsors of points of two torsors `X` and `Y` under `G` are the
 `G`-equivariant morphisms `X ⟶ Y`. -/
 noncomputable def toTorsorHomEquiv :
     (toTorsor.{w} h ⟶ h'.toTorsor) ≃ {f : X ⟶ Y // IsModHom G.X f} where
-  toFun F := ⟨J.fullyFaithfulUliftYoneda.preimage F.hom, (TauCeti.isModHom_iff_map_smul _).2
-    fun T g x ↦ (down_hom_app_up_eq_comp_preimage F.hom (g • x)).symm.trans <|
-      (congrArg ULift.down
-        (F.map_smul (op T) ((uliftYonedaGrpObjEquiv G (op T)).symm g) (ULift.up x))).trans
-          (congrArg (g • ·) (down_hom_app_up_eq_comp_preimage F.hom x))⟩
-  invFun f :=
-    haveI := f.property
-    ⟨J.uliftYoneda.map f.val, fun T g x ↦ congrArg ULift.up (IsModHom.map_smul f.val _ x.down)⟩
+  toFun F := (toTorsorMulActionSheafHomEquiv.{w} h) ⟨F.hom, F.map_smul⟩
+  invFun f := ⟨((toTorsorMulActionSheafHomEquiv.{w} h).symm f).val,
+    ((toTorsorMulActionSheafHomEquiv.{w} h).symm f).property⟩
   left_inv F := by
     ext1
-    exact J.fullyFaithfulUliftYoneda.map_preimage F.hom
-  right_inv f := Subtype.ext (J.fullyFaithfulUliftYoneda.{w}.preimage_map f.val)
+    exact congrArg Subtype.val
+      ((toTorsorMulActionSheafHomEquiv.{w} h).symm_apply_apply ⟨F.hom, F.map_smul⟩)
+  right_inv f := (toTorsorMulActionSheafHomEquiv.{w} h).apply_symm_apply f
 
 /-- The morphism of torsors of points coming from an equivariant morphism `f` acts on sections
 by composition with `f`. -/
@@ -412,7 +456,9 @@ lemma toTorsorSectionEquiv_hom_app (F : toTorsor.{w} h ⟶ h'.toTorsor) {T : C�
     (x : (toTorsor.{w} h).sheaf.obj.obj T) :
     h'.toTorsorSectionEquiv T (F.hom.hom.app T x) =
       h.toTorsorSectionEquiv T x ≫ (toTorsorHomEquiv h h' F).val :=
-  down_hom_app_up_eq_comp_preimage F.hom (h.toTorsorSectionEquiv T x)
+  -- By definition `h'.toTorsorSectionEquiv` is `uliftYonedaMulActionSheafSectionEquiv G Y`, and
+  -- `toTorsorHomEquiv` is `toTorsorMulActionSheafHomEquiv` on the underlying morphism of sheaves.
+  uliftYonedaMulActionSheafSectionEquiv_val_hom_app h ⟨F.hom, F.map_smul⟩ x
 
 /-- A `G`-equivariant morphism of torsors under `G` is an isomorphism. -/
 lemma isIso_of_isModHom (h : J.IsTorsor G X) (h' : J.IsTorsor G Y) (f : X ⟶ Y)
@@ -436,6 +482,66 @@ lemma mk_toTorsor_eq_one_iff :
     Sheaf.NonabelianH1.mk (toTorsor.{w} h) = 1 ↔ Nonempty (𝟙_ C ⟶ X) :=
   (Sheaf.NonabelianH1.mk_eq_one_iff _).trans
     (J.nonempty_sections_uliftYoneda_obj_iff isTerminalTensorUnit)
+
+section Cocycle
+
+variable {I : Type t} {U : I → C} (x : ∀ i, U i ⟶ X)
+
+/-- The cocycle of points `x i : U i ⟶ X` of a torsor `X` under `G`. Its value on `a : T ⟶ U i` and
+`b : T ⟶ U j` is the point of `G` taking `b ≫ x j` to `a ≫ x i` (`oneCocycle_ev_smul`,
+`eq_oneCocycle_ev_iff`). For the single point `𝟙 X`, the tautological point of `X`, this is a
+cocycle on `X` itself. -/
+noncomputable def oneCocycle :
+    PresheafOfGroups.OneCocycle (J.uliftYonedaGrp.{w}.obj G).obj U :=
+  h.toTorsor.oneCocycle fun i ↦ (h.toTorsorSectionEquiv (op (U i))).symm (x i)
+
+/-- The cocycle of the points `x i` of `X` is the cocycle of the corresponding sections of the
+sheaf torsor `h.toTorsor`. -/
+lemma oneCocycle_def :
+    oneCocycle.{t, w} h x =
+      h.toTorsor.oneCocycle fun i ↦ (h.toTorsorSectionEquiv (op (U i))).symm (x i) :=
+  (rfl)
+
+/-- A point `g : T ⟶ G` is the value of the cocycle of the points `x i` on `a : T ⟶ U i` and
+`b : T ⟶ U j` if and only if it takes `b ≫ x j` to `a ≫ x i`. -/
+lemma eq_oneCocycle_ev_iff {i j : I} {T : C} {a : T ⟶ U i} {b : T ⟶ U j} {g : T ⟶ G.X} :
+    g = uliftYonedaGrpObjEquiv G (op T) ((oneCocycle.{t, w} h x).ev i j a b) ↔
+      g • (b ≫ x j) = a ≫ x i := by
+  rw [oneCocycle_def, ← MulEquiv.symm_apply_eq, Sheaf.Torsor.eq_oneCocycle_ev_iff,
+    toTorsorSectionEquiv_symm_map, toTorsorSectionEquiv_symm_map, ← toTorsorSectionEquiv_symm_smul,
+    EmbeddingLike.apply_eq_iff_eq, Quiver.Hom.unop_op, Quiver.Hom.unop_op]
+
+/-- The value of the cocycle of the points `x i` on `a : T ⟶ U i` and `b : T ⟶ U j` takes `b ≫ x j`
+to `a ≫ x i`. -/
+-- Applied before subterms are simplified: `simp` turns the type `unop (op T) ⟶ G.X` of the acting
+-- point into `T ⟶ G.X`, and the left-hand side no longer matches.
+@[simp↓]
+lemma oneCocycle_ev_smul {i j : I} {T : C} (a : T ⟶ U i) (b : T ⟶ U j) :
+    uliftYonedaGrpObjEquiv G (op T) ((oneCocycle.{t, w} h x).ev i j a b) • (b ≫ x j) = a ≫ x i :=
+  (h.eq_oneCocycle_ev_iff x).1 rfl
+
+/-- The cocycle of the points `x i` is given by the difference morphism `TauCeti.ModObj.diff` of the
+torsor `X`. -/
+lemma uliftYonedaGrpObjEquiv_oneCocycle_ev {i j : I} {T : C} (a : T ⟶ U i) (b : T ⟶ U j) :
+    haveI := h.isIso_leftSMul
+    uliftYonedaGrpObjEquiv G (op T) ((oneCocycle.{t, w} h x).ev i j a b) =
+      lift (b ≫ x j) (a ≫ x i) ≫ TauCeti.ModObj.diff G.X X :=
+  haveI := h.isIso_leftSMul
+  (TauCeti.ModObj.eq_lift_diff_iff G.X _ _ _).2 (h.oneCocycle_ev_smul x a b)
+
+/-- The cocycle of the points `x i` of `X` is the pullback along these points of the cocycle of the
+tautological point `𝟙 X`. -/
+lemma oneCocycle_ev_eq_oneCocycle_id_ev {i j : I} {T : C} (a : T ⟶ U i) (b : T ⟶ U j) :
+    (oneCocycle.{t, w} h x).ev i j a b =
+      (oneCocycle.{0, w} h fun _ : Unit ↦ 𝟙 X).ev () () (a ≫ x i) (b ≫ x j) := by
+  have hx (i : I) : (h.toTorsorSectionEquiv (op (U i))).symm (x i) =
+      h.toTorsor.sheaf.obj.map (x i).op ((h.toTorsorSectionEquiv (op X)).symm (𝟙 X)) := by
+    rw [toTorsorSectionEquiv_symm_map, Quiver.Hom.unop_op, Category.comp_id]
+  rw [oneCocycle_def, oneCocycle_def, funext hx]
+  exact h.toTorsor.oneCocycle_map_ev (fun _ : Unit ↦ (h.toTorsorSectionEquiv (op X)).symm (𝟙 X))
+    (fun _ ↦ ()) x a b
+
+end Cocycle
 
 section Functoriality
 

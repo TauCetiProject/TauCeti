@@ -36,6 +36,8 @@ subrepresentations, is `Representation.IntertwiningMap.isCompl_range_ker_lcomp_c
   `LinearMap.injective_right_of_compl₁₂_eq_compr₂`: the maps `a` and `b` are injective.
 * `LinearMap.isCompl_range_ker_compl₂_of_compl₁₂_eq_compr₂`: the range of `a` and the
   annihilator `ker (q.compl₂ b)` are complementary.
+* `LinearMap.flip_compl₁₂_eq_smul`: swapping the two sides of a pairing scaled by `c`, as in
+  `B (F x) (F' y) = c • B x y`, gives a pairing scaled by `c`.
 
 ## References
 
@@ -78,6 +80,13 @@ theorem injective_right_of_compl₁₂_eq_compr₂ {φ : W →ₗ[R] W'} (h : q.
     (hp : Injective p.flip) (hφ : Injective φ) : Injective b :=
   injective_left_of_compl₁₂_eq_compr₂ (q := q.flip) (a := b) (b := a)
     (ext₂ fun y x ↦ by simpa using congr_fun₂ h x y) hp hφ
+
+/-- Swapping the two sides of a pairing scaled by `c` gives a pairing scaled by `c`: if
+`B (F x) (F' y) = c • B x y`, then `B.flip (F' y) (F x) = c • B.flip y x`. -/
+theorem flip_compl₁₂_eq_smul {B : U →ₗ[R] U' →ₗ[R] W} {F : Module.End R U} {F' : Module.End R U'}
+    {c : R} (h : B.compl₁₂ F F' = c • B) : B.flip.compl₁₂ F' F = c • B.flip := by
+  ext y x
+  simpa using congr($h x y)
 
 end CommSemiring
 

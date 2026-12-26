@@ -67,6 +67,8 @@ support-containment lemmas provide the shared geometry for chart trace and exten
   boundary lies on the graph.
 * `Set.IsLipschitzDomain.finiteDimensional_of_isCompact_frontier`: a nonempty compact Lipschitz
   boundary forces the model space to be finite-dimensional.
+* `Set.IsLipschitzDomain.discreteTopology_frontier`: the frontier of a one-dimensional Lipschitz
+  domain is discrete.
 * `Set.IsLipschitzChartWith`: a Lipschitz boundary chart with given coordinates, graph and radii.
 * `Set.IsLipschitzDomainAtWith`: the existence of a Lipschitz boundary chart centred at one point.
 * `Set.IsLipschitzDomainWith`: an open set with the local graph condition at every frontier point.
@@ -149,6 +151,13 @@ theorem normalCylinder_mono {a b a' b' : ℝ} (ha : a' ≤ a) (hb : b' ≤ b) :
   intro x hx
   simp only [mem_normalCylinder] at hx ⊢
   exact ⟨lt_of_le_of_lt (neg_le_neg ha) hx.1, hx.2.1.trans_le ha, hx.2.2.trans_le hb⟩
+
+/-- Lowering the half-height `a` by `2 * L * b`, twice the height of an `L`-Lipschitz graph over the
+ball of radius `b`, shrinks the normal product cylinder. For `b ≤ 0` both cylinders are empty. -/
+theorem normalCylinder_sub_subset {a b : ℝ} {L : ℝ≥0} :
+    normalCylinder (E := E) (a - 2 * L * b) b ⊆ normalCylinder a b := fun z hz ↦ by
+  have hb : 0 < b := (norm_nonneg _).trans_lt (mem_normalCylinder.1 hz).2.2
+  exact normalCylinder_mono (by nlinarith [L.coe_nonneg]) le_rfl hz
 
 /-- If `|p.fst| + a' ≤ a` and `‖p.snd‖ + b' ≤ b`, the translate by `p` of a point of the
 cylinder with radii `a'`, `b'` lies in the cylinder with radii `a`, `b`. -/
@@ -612,6 +621,22 @@ theorem finiteDimensional_of_isCompact_frontier (hΩ : Ω.IsLipschitzDomain E)
     (WithLp.prod_continuous_ofLp 2 ℝ E).snd.comp e.continuous
   exact .of_isCompact_closedBall ℝ hρ <|
     (hcompact.image hcont).of_isClosed_subset isClosed_closedBall hball
+
+/-- The frontier of a one-dimensional Lipschitz domain, one modelled on `ℝ × E` with `E` a single
+point, is discrete. -/
+theorem discreteTopology_frontier [Subsingleton E] (hΩ : Ω.IsLipschitzDomain E) :
+    DiscreteTopology (frontier Ω) := by
+  refine discreteTopology_subtype_iff'.2 fun x hx => ?_
+  obtain ⟨e, γ, K, h, r, hc, hex⟩ := hΩ x hx
+  have hxC : e x ∈ normalCylinder h r := hex ▸ zero_mem_normalCylinder hc.height_pos hc.radius_pos
+  -- In the cylinder the frontier lies on the graph, which is a single point.
+  refine ⟨e ⁻¹' normalCylinder h r, (isOpen_normalCylinder h r).preimage e.continuous,
+    Subset.antisymm (fun y ⟨hyC, hy⟩ => e.injective (WithLp.ofLp_injective 2 (Prod.ext ?_ ?_)))
+      (singleton_subset_iff.2 ⟨hxC, hx⟩)⟩
+  · have hyx := (hc.fst_apply_eq_of_mem_frontier hy hyC).trans
+      (congrArg γ (Subsingleton.elim (e y).snd (e x).snd))
+    exact hyx.trans (hc.fst_apply_eq_of_mem_frontier hx hxC).symm
+  · exact Subsingleton.elim _ _
 
 end IsLipschitzDomain
 

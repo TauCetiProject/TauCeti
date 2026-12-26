@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Coproducts.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.Monoidal
+public import TauCeti.Algebra.Module.GradedModule.GradedObject.DirectSum
+public import TauCeti.Algebra.Module.GradedModule.GradedObject.Shift
 public import TauCeti.Algebra.Module.GradedModule.TensorProduct.GradedObject
 public import TauCeti.RingTheory.GradedAlgebra.Trivial
 
@@ -307,22 +309,17 @@ by `n` with step `-1`. Both send degree `p` to the original degree `p - n`. -/
 def toGradedObjectFunctorShiftIso (n : ℤ) :
     shiftFunctor (𝒜 := 𝒜) n ⋙ toGradedObjectFunctor ≅
       toGradedObjectFunctor ⋙ CategoryTheory.shiftFunctor
-        (GradedObjectWithShift (-1 : ℤ) (ModuleCat.{v} R)) n := by
-  refine NatIso.ofComponents (fun M ↦ GradedObject.isoMk _ _ fun p ↦
-    (LinearEquiv.ofEq _ _ (by simp)).toModuleIso) ?_
-  intro M N f
-  ext p x
-  apply Subtype.ext
-  -- The pointwise composite is computed in the grading before forgetting the subtypes.
-  change Subtype.val (toGradedObjectFunctor.map ((shiftFunctor n).map f) p x) = f.hom x.val
-  rw [toGradedObjectFunctor_map_apply, hom_shiftFunctor_map]
+        (GradedObjectWithShift (-1 : ℤ) (ModuleCat.{v} R)) n :=
+  NatIso.ofComponents (fun M ↦ M.grading.toGradedObjectShiftIso (by simp)) fun {M N} f ↦
+    InternalGrading.toGradedObjectShiftIso_natural (G := M.grading) (H := N.grading)
+      (f := f.hom.restrictScalars R) (fun _ _ hx ↦ map_mem f hx) (by simp)
 
 /-- The shift comparison retains the underlying homogeneous element. -/
 @[simp↓]
 theorem toGradedObjectFunctorShiftIso_hom_apply (n : ℤ) (M : GradedModuleCat.{v} 𝒜)
     (p : ℤ) (x : (M.shiftObj n).grading.piece p) :
     Subtype.val ((toGradedObjectFunctorShiftIso n).hom.app M p x) = x.val :=
-  LinearEquiv.coe_ofEq_apply (by simp) x
+  M.grading.coe_toGradedObjectShiftIso_hom_apply (by simp) p x
 
 end Shift
 
@@ -337,10 +334,8 @@ noncomputable def toGradedObjectFunctorCoproductIso {J : Type w}
     ∐ (fun j ↦ toGradedObjectFunctor.obj (M j) p) ≅
       toGradedObjectFunctor.obj (coproductCofan M).pt p := by
   classical
-  let G := fun j ↦ (M j).grading
-  exact ModuleCat.coprodIsoDirectSum _ ≪≫
-    ((InternalGrading.directSumPieceEquiv G p).trans
-      (LinearEquiv.ofEq _ _ (InternalGrading.directSum_piece G p).symm)).toModuleIso
+  exact colimit.isoColimitCocone
+    ⟨_, InternalGrading.directSumCofanEvalIsColimit (fun j ↦ (M j).grading) p⟩
 
 /-- The comparison sends each coproduct injection to the restriction of the direct-sum inclusion. -/
 @[reassoc (attr := simp)]
@@ -350,18 +345,13 @@ theorem ι_toGradedObjectFunctorCoproductIso_hom {J : Type w}
       (toGradedObjectFunctorCoproductIso M p).hom =
       toGradedObjectFunctor.map ((coproductCofan M).inj j) p := by
   classical
-  rw [toGradedObjectFunctorCoproductIso, Iso.trans_hom, ← Category.assoc,
-    ModuleCat.ι_coprodIsoDirectSum_hom]
-  apply ModuleCat.hom_ext
-  ext x
+  rw [toGradedObjectFunctorCoproductIso, Sigma.ι, colimit.isoColimitCocone_ι_hom]
+  apply ConcreteCategory.hom_ext
+  intro x
   apply Subtype.ext
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
-    toGradedObjectFunctor_map_apply]
-  rw [hom_coproductCofan_inj, DirectSum.lof_eq_of A, ← DirectSum.lof_eq_of R]
-  -- The carrier coercion forgets the transport along the equality of degree pieces.
-  change ((InternalGrading.directSumPieceEquiv (fun j ↦ (M j).grading) p
-    (DirectSum.lof R J (fun j ↦ (M j).grading.piece p) j x)).val : ⨁ j, M j) = _
-  simp only [InternalGrading.directSumPieceEquiv_apply, InternalGrading.directSumPieceInclusion_lof]
+  rw [Cofan.mk_ι_app, InternalGrading.coe_directSumCofan_inj_apply,
+    toGradedObjectFunctor_map_apply, hom_coproductCofan_inj, DirectSum.lof_eq_of R,
+    DirectSum.lof_eq_of A]
 
 end Coproduct
 

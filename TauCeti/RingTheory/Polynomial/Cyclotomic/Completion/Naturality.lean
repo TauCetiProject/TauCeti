@@ -40,6 +40,9 @@ of their inputs. The equations below hold for all completed elements, not only f
   `TauCeti.CycloCompletion.taylorAt_map_algebraMap`: naturality in the coefficient ring.
 * `TauCeti.CycloCompletion.evalRoot_restrict`, `TauCeti.CycloCompletion.taylorAt_restrict`:
   naturality in the set of orders.
+* `TauCeti.CycloCompletion.taylorAt_eq_zero_iff_restrict_eq_zero`: if the expansion of `R[q]^T` at
+  a root of `Φ_n` is injective, an element of `R[q]^S` has zero expansion there exactly when it
+  restricts to `0` on `T`.
 
 ## References
 
@@ -206,6 +209,17 @@ theorem taylorAt_restrict (x : CycloCompletion R S) :
     coeff_taylorAt_of_proj_eq_mk hn ζ hζ
       (f := ⟨cyclotomic n R ^ (k + 1), cyclotomic_pow_mem_cycloIndex hn (k + 1)⟩) dvd_rfl
       (by rw [proj_restrict]; exact hp.symm)]
+
+variable {hn hζ} in
+/-- Let `n ∈ T ⊆ S`, and suppose that the Taylor expansion of `R[q]^T` at a root of `Φ_n` is
+injective. Then an element of `R[q]^S` has zero Taylor expansion at that root exactly when it
+restricts to `0` on `T`. Sufficient conditions for injectivity, for `T` connected over `R`, are in
+`TauCeti.CycloCompletion.taylorAt_injective` and
+`TauCeti.CycloCompletion.taylorAt_injective_of_irreducible`. -/
+theorem taylorAt_eq_zero_iff_restrict_eq_zero (h : Function.Injective (taylorAt hn ζ hζ))
+    {x : CycloCompletion R S} :
+    taylorAt (hTS hn) ζ hζ x = 0 ↔ restrict R hTS x = 0 := by
+  rw [← taylorAt_restrict hTS hn, map_eq_zero_iff _ h]
 
 end Orders
 

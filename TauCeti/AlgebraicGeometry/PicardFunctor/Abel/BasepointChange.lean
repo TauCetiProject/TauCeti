@@ -5,7 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Fppf
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Fppf.Basic
 
 /-!
 # Changing the Abel–Jacobi base point in the fppf sheaf

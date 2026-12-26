@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 public import TauCeti.CategoryTheory.Sites.ComparableTopologies
 public import TauCeti.CategoryTheory.Sites.Over.Basic
 import Mathlib.AlgebraicGeometry.Sites.QuasiCompact
+import Mathlib.AlgebraicGeometry.Sites.SheafQuasiCompact
 
 /-!
 # Points of fpqc and fppf covers and restriction to the étale site
@@ -33,6 +34,8 @@ therefore also continuous for the fpqc topology on `Over S`, so a sheaf on the b
 
 * `AlgebraicGeometry.Scheme.Hom.ofArrows_mem_fpqcTopology`: a single flat, surjective and
   quasi-compact morphism generates an fpqc covering sieve.
+* `TauCeti.AlgebraicGeometry.Scheme.exists_flat_mem_range_of_mem_fpqcTopology`: the flat arrows of
+  an fpqc covering sieve are jointly surjective on points.
 * `TauCeti.AlgebraicGeometry.Scheme.exists_mem_range_of_mem_fpqcTopology` and
   `TauCeti.AlgebraicGeometry.Scheme.jointlySurjective_of_mem_fpqcTopology`: fpqc covering sieves
   and families are jointly surjective on points.
@@ -45,6 +48,9 @@ therefore also continuous for the fpqc topology on `Over S`, so a sheaf on the b
   `(𝟭 (Over S)).IsContinuous (etaleTopology.over S) (fpqcTopology.over S)`.
 * `AlgebraicGeometry.Scheme.restrictSmallEtale S`: the restriction functor from sheaves on the big
   fpqc site over `S` to sheaves on the small étale site of `S`.
+* `AlgebraicGeometry.Scheme.isSheaf_fpqcTopology_over_of_isSheafFor_singleton`: a presheaf of sets
+  on the big site `Over S` is an fpqc sheaf once it is a Zariski sheaf and satisfies the sheaf
+  condition for every flat surjective morphism of affine `S`-schemes (Stacks, Tag 022H).
 * `AlgebraicGeometry.Scheme.Hom.isSheafFor_singleton_counit_fpqc`: an fpqc sheaf satisfies the
   sheaf condition along base changes of a flat, surjective, quasi-compact morphism.
 -/
@@ -75,19 +81,28 @@ instance fpqcPrecoverage_small : Precoverage.Small.{u} fpqcPrecoverage.{u} := by
   change Precoverage.Small.{u} (propQCPrecoverage (show MorphismProperty Scheme.{u} from @Flat))
   infer_instance
 
--- The two point-lifting results adapt `Scheme.exists_mem_range_of_mem_hTopology`
+-- The point-lifting results adapt `Scheme.exists_mem_range_of_mem_hTopology`
 -- and `Scheme.jointlySurjective_of_mem_hTopology` from `Sites/Big/H.lean`.
-/-- Every point of a scheme lifts along some arrow of any fpqc covering sieve. -/
-theorem _root_.TauCeti.AlgebraicGeometry.Scheme.exists_mem_range_of_mem_fpqcTopology
+/-- Every point of a scheme lifts along some flat arrow of any fpqc covering sieve. The other arrows
+of the sieve need not be flat. -/
+theorem _root_.TauCeti.AlgebraicGeometry.Scheme.exists_flat_mem_range_of_mem_fpqcTopology
     {X : Scheme.{u}} {S : Sieve X} (hS : S ∈ fpqcTopology X) (x : X) :
-    ∃ (Y : Scheme.{u}) (g : Y ⟶ X), S g ∧ x ∈ Set.range g := by
+    ∃ (Y : Scheme.{u}) (g : Y ⟶ X), Flat g ∧ S g ∧ x ∈ Set.range g := by
   rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hS
   obtain ⟨Q, hQ, hle⟩ := hS
   rw [fpqcPrecoverage] at hQ
   let P : MorphismProperty Scheme.{u} := @Flat
   have hflat : Q ∈ precoverage P X := propQCPrecoverage_le_precoverage _ hQ
   obtain ⟨Y, g, hg, y, hy⟩ := JointlySurjective.exists_eq Q hflat x
-  exact ⟨Y, g, hle _ _ hg, y, hy⟩
+  exact ⟨Y, g, hflat.2 hg, hle _ _ hg, y, hy⟩
+
+/-- Every point of a scheme lifts along some arrow of any fpqc covering sieve. -/
+theorem _root_.TauCeti.AlgebraicGeometry.Scheme.exists_mem_range_of_mem_fpqcTopology
+    {X : Scheme.{u}} {S : Sieve X} (hS : S ∈ fpqcTopology X) (x : X) :
+    ∃ (Y : Scheme.{u}) (g : Y ⟶ X), S g ∧ x ∈ Set.range g :=
+  have ⟨Y, g, _, hg, hx⟩ :=
+    TauCeti.AlgebraicGeometry.Scheme.exists_flat_mem_range_of_mem_fpqcTopology hS x
+  ⟨Y, g, hg, hx⟩
 
 /-- Every family generating an fpqc covering sieve is jointly surjective on scheme points. -/
 theorem _root_.TauCeti.AlgebraicGeometry.Scheme.jointlySurjective_of_mem_fpqcTopology
@@ -151,6 +166,47 @@ the forgetful functor `S.Etale ⥤ Over S`. -/
 noncomputable abbrev restrictSmallEtale (S : Scheme.{u}) {A : Type*} [Category.{v} A] :
     Sheaf (fpqcTopology.over S) A ⥤ Sheaf (smallEtaleTopology S) A :=
   (Etale.forget S).sheafPushforwardContinuous A (smallEtaleTopology S) (fpqcTopology.over S)
+
+/-- **fpqc sheaves on the big site** (Stacks, Tag 022H). A presheaf of sets on the big site
+`Over S` is a sheaf for the fpqc topology if it is a sheaf for the Zariski topology and satisfies
+the sheaf condition for every morphism `g : Z ⟶ Y` of affine `S`-schemes whose underlying
+morphism is flat and surjective. This is Mathlib's
+`AlgebraicGeometry.isSheaf_type_propQCTopology_iff` for the associated presheaf
+`T ↦ Σ (h : T ⟶ S), P (T, h)` on all schemes (`CategoryTheory.Over.sigmaPresheaf`). -/
+theorem isSheaf_fpqcTopology_over_of_isSheafFor_singleton {S : Scheme.{u}}
+    (P : (Over S)ᵒᵖ ⥤ Type v) (hZ : Presieve.IsSheaf (zariskiTopology.over S) P)
+    (hP : ∀ ⦃Y Z : Over S⦄ (g : Z ⟶ Y) [IsAffine Y.left] [IsAffine Z.left] [Flat g.left]
+      [Surjective g.left], Presieve.IsSheafFor P (.singleton g)) :
+    Presieve.IsSheaf (fpqcTopology.over S) P := by
+  have hS (J : GrothendieckTopology Scheme.{u}) [J.Subcanonical] :
+      Presieve.IsSheaf J (yoneda.obj S) :=
+    GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _
+  -- Default instance search does not match Mathlib's generic source-locality instance here;
+  -- apply that existing instance explicitly rather than declaring a specialized copy for `Flat`.
+  have : IsZariskiLocalAtSource @Flat.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
+  rw [Over.isSheaf_over_iff_isSheaf_sigmaPresheaf _ (hS _), fpqcTopology_eq_propQCTopology]
+  refine (isSheaf_type_propQCTopology_iff (P := @Flat) _).2 ⟨?_, fun {R R'} f hf hs ↦ ?_⟩
+  · rwa [← Over.isSheaf_over_iff_isSheaf_sigmaPresheaf _ (hS _)]
+  · have : Flat (Spec.map f) := hf
+    rw [Presieve.isSheafFor_iff_generate, ← Presieve.ofArrows_pUnit.{0}]
+    refine Over.isSheafFor_sigmaPresheaf (Sieve.ofArrows _ fun _ ↦ Spec.map f) ?_ fun h ↦ ?_
+    · refine GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable (J := fpqcTopology) _ _ ?_
+      rw [Sieve.ofArrows, Presieve.ofArrows_pUnit, fpqcTopology_eq_propQCTopology]
+      exact (Spec.map f).generate_singleton_mem_propQCTopology (P := @Flat) inferInstance
+    · -- Over `(Spec R, h)`, the sieve is generated by the single morphism `Spec.map f` over `S`.
+      let g : Over.mk (Spec.map f ≫ h) ⟶ Over.mk h := Over.homMk (Spec.map f) rfl
+      have hsieve :
+          (Sieve.overEquiv (Over.mk h)).symm (Sieve.ofArrows _ fun _ : PUnit.{1} ↦ Spec.map f) =
+            Sieve.ofArrows _ fun _ : PUnit.{1} ↦ g :=
+        (Sieve.overEquiv _).symm_apply_eq.mpr
+          (Sieve.overEquiv_ofArrows (fun _ : PUnit.{1} ↦ Over.mk (Spec.map f ≫ h)) fun _ ↦ g).symm
+      rw [hsieve, Sieve.ofArrows, ← Presieve.isSheafFor_iff_generate, Presieve.ofArrows_pUnit]
+      have : IsAffine (Over.mk h).left := inferInstanceAs (IsAffine (Spec R))
+      have : IsAffine (Over.mk (Spec.map f ≫ h)).left := inferInstanceAs (IsAffine (Spec R'))
+      have : Flat g.left := inferInstanceAs (Flat (Spec.map f))
+      have : Surjective g.left := inferInstanceAs (Surjective (Spec.map f))
+      exact hP g
 
 end AlgebraicGeometry.Scheme
 

@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.Complex.IntegerCompl
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
-import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.DivSinPi
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
@@ -168,13 +167,10 @@ theorem differentiable_besselY_left {z : ℂ} (hz : z ≠ 0) :
 `n`. -/
 theorem tendsto_besselY_intCast {z : ℂ} (hz : z ≠ 0) (n : ℤ) :
     Tendsto (fun ν => (besselJ ν z * cos (ν * π) - besselJ (-ν) z) / sin (ν * π))
-      (𝓝[≠] (n : ℂ)) (𝓝 (besselY n z)) := by
-  refine ((differentiable_besselY_left hz n).continuousAt.tendsto.mono_left
-    nhdsWithin_le_nhds).congr' ?_
-  filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (n : ℂ) one_pos),
-    self_mem_nhdsWithin] with ν hν hne
-  exact besselY_eq_div_sin (mem_integerComplement_iff.mpr (not_exists.mpr fun n h =>
-    TauCeti.ne_intCast_of_mem_ball hν hne n h.symm)) z
+      (𝓝[≠] (n : ℂ)) (𝓝 (besselY n z)) :=
+  tendsto_of_forall_ne_intCast
+    (fun _ hν => besselY_eq_div_sin (mem_integerComplement_of_forall_ne_intCast hν) z)
+    (differentiable_besselY_left hz n).continuousAt
 
 /-- `Y_ν` is holomorphic on the slit plane, for every order `ν`. -/
 theorem analyticOnNhd_besselY (ν : ℂ) : AnalyticOnNhd ℂ (besselY ν) slitPlane := by

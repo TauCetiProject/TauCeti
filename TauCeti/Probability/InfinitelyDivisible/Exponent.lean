@@ -37,9 +37,18 @@ measure of a triplet, and the exponent is continuous by dominated convergence.
 * `TauCeti.integrable_levyIntegrand`: the integrand is integrable against every measure
   integrating `min 1 x²`, and `TauCeti.LevyTriplet.integrable_levyIntegrand` against the Lévy
   measure of a triplet.
+* `TauCeti.lintegral_min_one_sq_lt_top_of_integrable_min_one`: a measure that integrates
+  `min 1 x` integrates `min 1 x²`.
+* `TauCeti.tendsto_sq_mul_measureReal_abs_gt`: `r² ν {x | r < |x|} → 0` as `r → 0+`, for every
+  measure integrating `min 1 x²`.
+* `TauCeti.LevyTriplet.pos_of_le_measureReal_abs_gt` and
+  `TauCeti.LevyTriplet.lt_two_of_le_measureReal_abs_gt`: if the tail `ν {y | x < |y|}` of a Lévy
+  measure is at least `c x ^ (-α)`, with `c > 0`, then `0 < α` if this holds for large `x`, and
+  `α < 2` if it holds for small `x`.
 * `TauCeti.LevyTriplet.exponent_zero`, `TauCeti.LevyTriplet.exponent_neg`,
   `TauCeti.LevyTriplet.continuous_exponent`: `ψ(0) = 0`, `ψ(-t) = conj ψ(t)`, and `ψ` is
   continuous.
+* `TauCeti.LevyTriplet.norm_exponent_le`: `‖ψ(t)‖ ≤ C (1 + t²)`, with an explicit `C`.
 * `TauCeti.LevyTriplet.exponent_smul`: the exponent of `c • T` is `c` times the exponent of `T`.
 * `TauCeti.LevyTriplet.exponent_eq_of_isFiniteMeasure`: for a finite Lévy measure, the exponent
   with the truncation term integrated separately.
@@ -47,8 +56,9 @@ measure of a triplet, and the exponent is continuous by dominated convergence.
   measure.
 * `TauCeti.HasLevyTriplet.measure_eq`: a triplet determines its law.
 
-The integrand bound, the integrability and the properties of the exponent are adapted from the
-`lean-CKMA` project (https://github.com/bjbraams/lean-CKMA), file
+The integrand bound, the integrability and the properties of the exponent, except for its growth
+bound `TauCeti.LevyTriplet.norm_exponent_le`, are adapted from the `lean-CKMA` project
+(https://github.com/bjbraams/lean-CKMA), file
 `CKMA/Probability/InfinitelyDivisible/Exponent.lean`.
 
 ## References
@@ -98,11 +108,20 @@ theorem conj_levyIntegrand (t x : ℝ) :
   rw [levyIntegrand_def, levyIntegrand_def]
   simp [hexp]
 
+/-- The Lévy–Khintchine integrand is jointly Borel measurable in the frequency and the jump
+size. -/
+@[fun_prop]
+theorem measurable_uncurry_levyIntegrand : Measurable (Function.uncurry levyIntegrand) := by
+  have h (p : ℝ × ℝ) : Function.uncurry levyIntegrand p =
+      cexp (p.1 * p.2 * I) - 1 - (p.1 : ℂ) * (Real.truncate 1 p.2 : ℂ) * I :=
+    levyIntegrand_def p.1 p.2
+  rw [funext h]
+  fun_prop
+
 /-- The Lévy–Khintchine integrand is Borel measurable in the jump size. -/
 @[fun_prop]
-theorem measurable_levyIntegrand (t : ℝ) : Measurable (levyIntegrand t) := by
-  rw [funext (levyIntegrand_def t)]
-  fun_prop
+theorem measurable_levyIntegrand (t : ℝ) : Measurable (levyIntegrand t) :=
+  measurable_uncurry_levyIntegrand.of_uncurry_left
 
 /-- The Lévy–Khintchine integrand is continuous in the frequency. -/
 @[fun_prop]
@@ -125,11 +144,9 @@ theorem norm_levyIntegrand_le (t x : ℝ) :
   have ht : 0 ≤ t ^ 2 / 2 := by positivity
   by_cases hx : |x| ≤ 1
   · have hx2 : x ^ 2 ≤ 1 := by rw [← sq_abs]; exact pow_le_one₀ (abs_nonneg x) hx
-    have h := norm_exp_ofReal_mul_I_sub_sum_le 2 (t * x)
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, pow_zero, pow_one,
-      Nat.factorial_zero, Nat.factorial_one, Nat.cast_one, div_one, zero_add, ofReal_mul,
-      Nat.factorial_two, Nat.cast_ofNat, sq_abs] at h
-    rw [levyIntegrand_def, Real.truncate_of_abs_le hx, min_eq_right hx2, sub_sub]
+    have h := norm_exp_ofReal_mul_I_sub_one_sub_le (t * x)
+    rw [ofReal_mul] at h
+    rw [levyIntegrand_def, Real.truncate_of_abs_le hx, min_eq_right hx2]
     calc _ ≤ (t * x) ^ 2 / 2 := h
       _ ≤ (t ^ 2 / 2 + 2) * x ^ 2 := by nlinarith [sq_nonneg x]
   · have hx2 : 1 ≤ x ^ 2 := by
@@ -146,6 +163,50 @@ theorem integrable_min_one_sq {ν : Measure ℝ}
     Integrable (fun x : ℝ ↦ min 1 (x ^ 2)) ν :=
   (lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
     (ae_of_all _ fun x ↦ le_min zero_le_one (sq_nonneg x))).1 hν.ne
+
+/-- A measure that integrates `min 1 x` also integrates `min 1 x²`, since
+`min 1 x² ≤ |min 1 x|`. -/
+theorem lintegral_min_one_sq_lt_top_of_integrable_min_one {ν : Measure ℝ}
+    (hint : Integrable (fun x : ℝ ↦ min 1 x) ν) :
+    ∫⁻ x, ENNReal.ofReal (min 1 (x ^ 2)) ∂ν < ∞ := by
+  refine (lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal ?_).trans_lt hint.abs.lintegral_lt_top
+  rcases le_total 1 |x| with h | h
+  · refine (min_le_left _ _).trans ?_
+    rcases le_abs.1 h with hx | hx
+    · simp [hx]
+    · rwa [min_eq_right (by linarith)]
+  · rw [min_eq_right ((le_abs_self x).trans h), ← sq_abs]
+    exact (min_le_right _ _).trans (sq_le (abs_nonneg x) h)
+
+/-- A measure `ν` with `∫⁻ min 1 x² dν < ∞` may be infinite near `0`, but
+`r² ν {x | r < |x|} → 0` as `r → 0+`. -/
+theorem tendsto_sq_mul_measureReal_abs_gt {ν : Measure ℝ}
+    (hν : ∫⁻ x, ENNReal.ofReal (min 1 (x ^ 2)) ∂ν < ∞) :
+    Tendsto (fun r ↦ r ^ 2 * ν.real {x | r < |x|}) (𝓝[>] 0) (𝓝 0) := by
+  have hmeas (r : ℝ) : MeasurableSet {x : ℝ | r < |x|} := by measurability
+  have hint : Tendsto (fun r ↦ ∫ x, {x | r < |x|}.indicator (fun _ ↦ r ^ 2) x ∂ν)
+      (𝓝[>] 0) (𝓝 (∫ _, 0 ∂ν)) := by
+    refine tendsto_integral_filter_of_dominated_convergence (fun x ↦ min 1 (x ^ 2))
+      (Eventually.of_forall fun r ↦
+        (measurable_const.indicator (hmeas r)).aestronglyMeasurable) ?_
+      (integrable_min_one_sq hν) (ae_of_all _ fun x ↦ ?_)
+    · filter_upwards [Ioo_mem_nhdsGT one_pos] with r hr
+      refine ae_of_all _ fun x ↦ ?_
+      rw [Real.norm_eq_abs, abs_of_nonneg (Set.indicator_nonneg (fun _ _ ↦ sq_nonneg r) x)]
+      refine Set.indicator_apply_le' (fun hx ↦ ?_) fun _ ↦ by positivity
+      exact le_min (pow_le_one₀ hr.1.le hr.2.le)
+        (sq_le_sq.2 (by rw [abs_of_pos hr.1]; exact (Set.mem_ofPred.1 hx).le))
+    · refine squeeze_zero (fun r ↦ Set.indicator_nonneg (fun _ _ ↦ sq_nonneg r) x)
+        (fun r ↦ Set.indicator_le_self' (fun _ _ ↦ sq_nonneg r) x) ?_
+      exact ((continuous_pow 2).tendsto' (0 : ℝ) 0 (by simp)).mono_left nhdsWithin_le_nhds
+  simpa [integral_indicator_const _ (hmeas _), mul_comm] using hint
+
+/-- Every measure `ν` with `∫⁻ min 1 x² dν < ∞` integrates the difference of the two compensators
+`x 1_{|x| ≤ 1}` and `sin x`. -/
+theorem integrable_truncate_one_sub_sin {ν : Measure ℝ}
+    (hν : ∫⁻ x, ENNReal.ofReal (min 1 (x ^ 2)) ∂ν < ∞) :
+    Integrable (fun x ↦ Real.truncate 1 x - Real.sin x) ν :=
+  (integrable_min_one_sq hν).mono' (by fun_prop) (ae_of_all _ Real.abs_truncate_one_sub_sin_le)
 
 /-- The Lévy–Khintchine integrand is integrable against every measure `ν` with
 `∫⁻ min 1 x² dν < ∞`. -/
@@ -184,6 +245,35 @@ theorem integrable_min_one_sq (T : LevyTriplet) :
     Integrable (fun x : ℝ ↦ min 1 (x ^ 2)) T.levyMeasure :=
   TauCeti.integrable_min_one_sq T.lintegral_min_lt_top
 
+/-- For a Lévy measure `ν`, `r² ν {x | r < |x|} → 0` as `r → 0+`. -/
+theorem tendsto_sq_mul_measureReal_abs_gt (T : LevyTriplet) :
+    Tendsto (fun r ↦ r ^ 2 * T.levyMeasure.real {x | r < |x|}) (𝓝[>] 0) (𝓝 0) :=
+  TauCeti.tendsto_sq_mul_measureReal_abs_gt T.lintegral_min_lt_top
+
+/-- If the tail of a Lévy measure satisfies `c x ^ (-α) ≤ ν {y | x < |y|}` for large `x`, with
+`c > 0`, then `0 < α`. -/
+theorem pos_of_le_measureReal_abs_gt (T : LevyTriplet) {α c : ℝ} (hc : 0 < c)
+    (h : ∀ᶠ x in atTop, c * x ^ (-α) ≤ T.levyMeasure.real {y | x < |y|}) : 0 < α := by
+  by_contra! hα
+  refine hc.not_ge (ge_of_tendsto T.tendsto_measureReal_abs_gt_atTop ?_)
+  filter_upwards [eventually_ge_atTop 1, h] with x hx hx'
+  exact (le_mul_of_one_le_right hc.le (Real.one_le_rpow hx (by linarith))).trans hx'
+
+/-- If the tail of a Lévy measure satisfies `c x ^ (-α) ≤ ν {y | x < |y|}` for small `x > 0`, with
+`c > 0`, then `α < 2`. -/
+theorem lt_two_of_le_measureReal_abs_gt (T : LevyTriplet) {α c : ℝ} (hc : 0 < c)
+    (h : ∀ᶠ x in 𝓝[>] 0, c * x ^ (-α) ≤ T.levyMeasure.real {y | x < |y|}) : α < 2 := by
+  by_contra! hα
+  refine hc.not_ge (ge_of_tendsto T.tendsto_sq_mul_measureReal_abs_gt ?_)
+  filter_upwards [Ioo_mem_nhdsGT one_pos, h] with x hx hx'
+  have h1 : 1 ≤ x ^ (2 : ℝ) * x ^ (-α) := by
+    rw [← Real.rpow_add hx.1]
+    exact Real.one_le_rpow_of_pos_of_le_one_of_nonpos hx.1 hx.2.le (by linarith)
+  rw [Real.rpow_two] at h1
+  calc c ≤ c * (x ^ 2 * x ^ (-α)) := le_mul_of_one_le_right hc.le h1
+    _ = x ^ 2 * (c * x ^ (-α)) := by ring
+    _ ≤ x ^ 2 * T.levyMeasure.real {y | x < |y|} := by gcongr
+
 /-- The Lévy–Khintchine integrand is integrable against the Lévy measure of every triplet. -/
 theorem integrable_levyIntegrand (T : LevyTriplet) (t : ℝ) :
     Integrable (levyIntegrand t) T.levyMeasure :=
@@ -219,6 +309,27 @@ theorem exponent_neg (T : LevyTriplet) (t : ℝ) :
 theorem continuous_exponent (T : LevyTriplet) : Continuous T.exponent :=
   (by fun_prop : Continuous fun t : ℝ ↦ T.drift * t * I - (T.gaussVar : ℂ) * t ^ 2 / 2).add
     (continuous_integral_levyIntegrand T.lintegral_min_lt_top)
+
+/-- **Quadratic growth of the exponent**: with `M = ∫ min 1 x² dν`,
+`‖ψ(t)‖ ≤ (|b| + σ² / 2 + 2 M) (1 + t²)`. -/
+theorem norm_exponent_le (T : LevyTriplet) (t : ℝ) :
+    ‖T.exponent t‖ ≤
+      (|T.drift| + T.gaussVar / 2 + 2 * ∫ x, min 1 (x ^ 2) ∂T.levyMeasure) * (1 + t ^ 2) := by
+  have hM : 0 ≤ ∫ x, min 1 (x ^ 2) ∂T.levyMeasure :=
+    integral_nonneg fun x ↦ le_min zero_le_one (sq_nonneg x)
+  have hjump : ‖∫ x, levyIntegrand t x ∂T.levyMeasure‖ ≤
+      (t ^ 2 / 2 + 2) * ∫ x, min 1 (x ^ 2) ∂T.levyMeasure := by
+    rw [← integral_const_mul]
+    exact norm_integral_le_of_norm_le (T.integrable_min_one_sq.const_mul _)
+      (ae_of_all _ (norm_levyIntegrand_le t))
+  have hdrift : ‖(T.drift * t * I : ℂ)‖ = |T.drift| * |t| := by simp
+  have hgauss : ‖(T.gaussVar * t ^ 2 / 2 : ℂ)‖ = T.gaussVar * t ^ 2 / 2 := by simp
+  have ht : |t| ≤ 1 + t ^ 2 := by nlinarith [sq_abs t, sq_nonneg (|t| - 1)]
+  rw [exponent_def]
+  refine (norm_add_le _ _).trans ((add_le_add ((norm_sub_le _ _).trans_eq
+    (congrArg₂ (· + ·) hdrift hgauss)) hjump).trans ?_)
+  nlinarith [mul_le_mul_of_nonneg_left ht (abs_nonneg T.drift), T.gaussVar.coe_nonneg,
+    mul_nonneg hM (sq_nonneg t)]
 
 /-- **The exponent of a scaled triplet.** The Lévy–Khintchine exponent of `c • T` is `c` times
 the exponent of `T`, by linearity of the integral. -/

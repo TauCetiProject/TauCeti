@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
-public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
 import TauCeti.Geometry.Manifold.Riemannian.Scaling
 
@@ -33,7 +31,7 @@ The field vanishes for identical metrics and positive constant rescalings.
 
 public section
 
-open Bundle Riemannian.Tensor
+open Bundle Riemannian.Tensor TauCeti.Manifold
 open scoped ContDiff Manifold Topology
 
 noncomputable section
@@ -54,18 +52,10 @@ def deTurckVectorField
     (g : ContMDiffRiemannianMetric I k E (TangentSpace I : M → Type _))
     (gbar : ContMDiffRiemannianMetric I kbar E (TangentSpace I : M → Type _))
     (hg : 1 ≤ k) (hgbar : 1 ≤ kbar) (x : M) : TangentSpace I x := by
-  let cov := letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-    let _ : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-      IsContMDiffRiemannianBundle.of_le hg
-    CovariantDerivative.leviCivitaConnection I M
-  let covbar :=
-    let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨gbar.toRiemannianMetric⟩
-    let _ : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-      IsContMDiffRiemannianBundle.of_le hgbar
-    CovariantDerivative.leviCivitaConnection I M
   let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   exact LinearMap.BilinMap.metricTrace
-    (ContinuousLinearMap.toLinearMap₁₂ (cov.difference covbar x))
+    (ContinuousLinearMap.toLinearMap₁₂
+      ((g.leviCivitaConnection hg).difference (gbar.leviCivitaConnection hgbar) x))
 
 /-- The characteristic equation: the DeTurck field is the metric trace of the connection
 difference tensor. Both Levi-Civita connections use their own metric. -/
@@ -74,18 +64,9 @@ theorem deTurckVectorField_eq_metricTrace
     (gbar : ContMDiffRiemannianMetric I kbar E (TangentSpace I : M → Type _))
     (hg : 1 ≤ k) (hgbar : 1 ≤ kbar) (x : M) :
     let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-    let _ : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-      IsContMDiffRiemannianBundle.of_le hg
-    let cov := CovariantDerivative.leviCivitaConnection I M
-    let covbar :=
-      let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨gbar.toRiemannianMetric⟩
-      let _ : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-        IsContMDiffRiemannianBundle.of_le hgbar
-      CovariantDerivative.leviCivitaConnection I M
     g.deTurckVectorField gbar hg hgbar x = LinearMap.BilinMap.metricTrace
-      (ContinuousLinearMap.toLinearMap₁₂ (cov.difference covbar x)) := by
-  unfold deTurckVectorField
-  rfl
+      (ContinuousLinearMap.toLinearMap₁₂
+        ((g.leviCivitaConnection hg).difference (gbar.leviCivitaConnection hgbar) x)) := by rfl
 
 /-- A metric's DeTurck field relative to itself vanishes. -/
 @[simp]
@@ -103,24 +84,15 @@ theorem deTurckVectorField_eq_sum_orthonormalBasis
     (gbar : ContMDiffRiemannianMetric I kbar E (TangentSpace I : M → Type _))
     (hg : 1 ≤ k) (hgbar : 1 ≤ kbar) (x : M) :
     let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-    let _ : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-      IsContMDiffRiemannianBundle.of_le hg
-    let cov := CovariantDerivative.leviCivitaConnection I M
-    let covbar :=
-      let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨gbar.toRiemannianMetric⟩
-      let _ : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-        IsContMDiffRiemannianBundle.of_le hgbar
-      CovariantDerivative.leviCivitaConnection I M
     ∀ {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x)),
       g.deTurckVectorField gbar hg hgbar x =
-        ∑ i, cov.difference covbar x (b i) (b i) := by
+        ∑ i, (g.leviCivitaConnection hg).difference (gbar.leviCivitaConnection hgbar) x
+          (b i) (b i) := by
   let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-  let _ : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-    IsContMDiffRiemannianBundle.of_le hg
   dsimp only
   intro ι _ b
   rw [deTurckVectorField_eq_metricTrace, LinearMap.BilinMap.metricTrace_eq_sum _ b]
-  rfl
+  simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply]
 
 /-- On a chart domain, the DeTurck vector is the inverse-metric contraction of the connection
 difference in the chart frame. -/
@@ -129,27 +101,17 @@ theorem deTurckVectorField_eq_sum_chartInvGramMatrix
     (gbar : ContMDiffRiemannianMetric I kbar E (TangentSpace I : M → Type _))
     (hg : 1 ≤ k) (hgbar : 1 ≤ kbar) (x : M) :
     let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-    let _ : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-      IsContMDiffRiemannianBundle.of_le hg
-    let cov := CovariantDerivative.leviCivitaConnection I M
-    let covbar :=
-      let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨gbar.toRiemannianMetric⟩
-      let _ : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-        IsContMDiffRiemannianBundle.of_le hgbar
-      CovariantDerivative.leviCivitaConnection I M
     ∀ (α : M), x ∈ (chartAt H α).source →
       g.deTurckVectorField gbar hg hgbar x =
         ∑ i, ∑ j, chartInvGramMatrix (I := I) α x i j •
-          cov.difference covbar x (chartLocalFrame (I := I) α i x)
-            (chartLocalFrame (I := I) α j x) := by
+          (g.leviCivitaConnection hg).difference (gbar.leviCivitaConnection hgbar) x
+            (chartLocalFrame (I := I) α i x) (chartLocalFrame (I := I) α j x) := by
   let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-  let _ : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-    IsContMDiffRiemannianBundle.of_le hg
   dsimp only
   intro α hx
   rw [deTurckVectorField_eq_metricTrace,
     metricTrace_eq_sum_chartInvGramMatrix α hx]
-  rfl
+  simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply]
 
 /-- Locally, the DeTurck field is a sum of covariant derivatives of the chart frame along its
 metric-dual frame. This equation is useful for spatial regularity. -/
@@ -158,22 +120,13 @@ private theorem deTurckVectorField_eq_sum_chartDualFrame
     (gbar : ContMDiffRiemannianMetric I kbar E (TangentSpace I : M → Type _))
     (hg : 1 ≤ k) (hgbar : 1 ≤ kbar) (x : M) :
     let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-    let _ : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-      IsContMDiffRiemannianBundle.of_le hg
-    let cov := CovariantDerivative.leviCivitaConnection I M
-    let covbar :=
-      let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨gbar.toRiemannianMetric⟩
-      let _ : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-        IsContMDiffRiemannianBundle.of_le hgbar
-      CovariantDerivative.leviCivitaConnection I M
     ∀ (α : M), x ∈ (chartAt H α).source →
       g.deTurckVectorField gbar hg hgbar x =
-        ∑ i, (cov (chartLocalFrame (I := I) α i) x
+        ∑ i, ((g.leviCivitaConnection hg) (chartLocalFrame (I := I) α i) x
           (chartDualFrame (I := I) α i x) -
-          covbar (chartLocalFrame (I := I) α i) x (chartDualFrame (I := I) α i x)) := by
+          (gbar.leviCivitaConnection hgbar) (chartLocalFrame (I := I) α i) x
+            (chartDualFrame (I := I) α i x)) := by
   let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-  let _ : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-    IsContMDiffRiemannianBundle.of_le hg
   dsimp only
   intro α hx
   rw [deTurckVectorField_eq_metricTrace, metricTrace_eq_sum_chartDualFrame α hx]
@@ -183,7 +136,7 @@ private theorem deTurckVectorField_eq_sum_chartDualFrame
   rw [CovariantDerivative.difference_apply _ _
     (mdifferentiableAt_chartLocalFrame α
       (by simpa only [TangentBundle.trivializationAt_baseSet] using hx) i)]
-  rfl
+  exact sub_apply _ _ _
 
 /-- In chart coordinates the DeTurck field is `gⁱʲ (Γ(g) - Γ(gbar))`, transported from the model
 space back to the tangent space. -/
@@ -192,26 +145,18 @@ theorem deTurckVectorField_eq_sum_christoffelMap
     (gbar : ContMDiffRiemannianMetric I kbar E (TangentSpace I : M → Type _))
     (hg : 1 ≤ k) (hgbar : 1 ≤ kbar) (x : M) :
     let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-    let _ : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-      IsContMDiffRiemannianBundle.of_le hg
-    let cov := CovariantDerivative.leviCivitaConnection I M
-    let covbar :=
-      let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨gbar.toRiemannianMetric⟩
-      let _ : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-        IsContMDiffRiemannianBundle.of_le hgbar
-      CovariantDerivative.leviCivitaConnection I M
     ∀ (α : M) (_hx : x ∈ (trivializationAt E (TangentSpace I) α).baseSet),
       let e := trivializationAt E (TangentSpace I) α
       let b := Module.finBasis ℝ E
       g.deTurckVectorField gbar hg hgbar x = ∑ i, ∑ j,
         chartInvGramMatrix (I := I) α x i j • e.symmL ℝ x
-          (TauCeti.Manifold.christoffelMap b (cov.isCovariantDerivativeOn (s := e.baseSet))
+          (TauCeti.Manifold.christoffelMap b ((g.leviCivitaConnection hg).isCovariantDerivativeOn
+              (s := e.baseSet))
               x (b i) (b j) -
-            TauCeti.Manifold.christoffelMap b (covbar.isCovariantDerivativeOn (s := e.baseSet))
+            TauCeti.Manifold.christoffelMap b
+              ((gbar.leviCivitaConnection hgbar).isCovariantDerivativeOn (s := e.baseSet))
               x (b i) (b j)) := by
   let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-  let _ : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-    IsContMDiffRiemannianBundle.of_le hg
   dsimp only
   intro α hx
   rw [deTurckVectorField_eq_sum_chartInvGramMatrix g gbar hg hgbar x α
@@ -236,11 +181,6 @@ theorem contMDiff_deTurckVectorField {n m : ℕ∞ω} [IsManifold I m M]
     IsManifold.of_le (n := m) ((by gcongr; norm_num : n + 1 ≤ n + 2).trans hm)
   have : IsManifold I (n + 1 + 1) M :=
     IsManifold.of_le (n := m) (by rwa [add_assoc, one_add_one_eq_two])
-  let covbar :=
-    letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨gbar.toRiemannianMetric⟩
-    letI : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-      IsContMDiffRiemannianBundle.of_le hgbar
-    CovariantDerivative.leviCivitaConnection I M
   let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   let _ : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
     IsContMDiffRiemannianBundle.of_le hg
@@ -254,22 +194,15 @@ theorem contMDiff_deTurckVectorField {n m : ℕ∞ω} [IsManifold I m M]
   have hdual (i : Fin (Module.finrank ℝ E)) : ContMDiffOn I (I.prod 𝓘(ℝ, E)) n
       (fun y ↦ TotalSpace.mk' E y (chartDualFrame (I := I) x i y)) u :=
     fun y hy ↦ (contMDiffAt_chartDualFrame x hy i).contMDiffWithinAt
-  have hbar (i : Fin (Module.finrank ℝ E)) : ContMDiffOn I (I.prod 𝓘(ℝ, E)) n
-      (fun y ↦ TotalSpace.mk' E y
-        (covbar (chartLocalFrame (I := I) x i) y (chartDualFrame (I := I) x i y))) u := by
-    let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨gbar.toRiemannianMetric⟩
-    let _ : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-      IsContMDiffRiemannianBundle.of_le hgbar
-    exact CovariantDerivative.contMDiffOn_leviCivitaConnection_apply hu hm hkbar
-      (hdual i) (hframe i)
   have hs := ContMDiffOn.sum_section fun i (_ : i ∈ Finset.univ) ↦
-    (CovariantDerivative.contMDiffOn_leviCivitaConnection_apply hu hm hk (hdual i) (hframe i))
-      |>.sub_section (hbar i)
+    (g.contMDiffOn_leviCivitaConnection_apply hu hm hk (hdual i) (hframe i)).sub_section
+      (gbar.contMDiffOn_leviCivitaConnection_apply hu hm hkbar (hdual i) (hframe i))
   apply (hs.contMDiffAt (hu.mem_nhds
     (FiberBundle.mem_baseSet_trivializationAt' x))).congr_of_eventuallyEq
   filter_upwards [hu.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' x)] with y hy
   congr 1
-  exact deTurckVectorField_eq_sum_chartDualFrame g gbar hg hgbar y x
+  simpa only [Pi.sub_apply] using
+    deTurckVectorField_eq_sum_chartDualFrame g gbar hg hgbar y x
     (by simpa only [u, TangentBundle.trivializationAt_baseSet] using hy)
 
 /-- A positive constant multiple of a metric has zero DeTurck field relative to that metric. -/
@@ -279,26 +212,10 @@ theorem deTurckVectorField_rescale_const
     (hg : 1 ≤ k) {c : ℝ} (hc : 0 < c) :
     (g.rescale (fun _ ↦ c) contMDiff_const fun _ ↦ hc).deTurckVectorField g hg hg = 0 := by
   let g' := g.rescale (fun _ ↦ c) contMDiff_const fun _ ↦ hc
-  let cov :=
-    letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g'.toRiemannianMetric⟩
-    letI : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-      IsContMDiffRiemannianBundle.of_le hg
-    CovariantDerivative.leviCivitaConnection I M
-  let covbar :=
-    letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-    letI : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-      IsContMDiffRiemannianBundle.of_le hg
-    CovariantDerivative.leviCivitaConnection I M
-  have hzero : cov.difference covbar = 0 :=
-    CovariantDerivative.difference_eq_zero_of_forall fun _ _ hY ↦
-      g.leviCivitaConnection_rescale_const_apply hg hc hY
   let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g'.toRiemannianMetric⟩
   funext x
-  rw [deTurckVectorField_eq_metricTrace]
-  -- Keep the chosen connections named while rewriting their difference tensor.
-  change LinearMap.BilinMap.metricTrace
-    (ContinuousLinearMap.toLinearMap₁₂ (cov.difference covbar x)) = 0
-  rw [hzero]
+  rw [deTurckVectorField_eq_metricTrace,
+    g.leviCivitaConnection_rescale_const_difference_eq_zero hg hc]
   simp
 
 end VectorField

@@ -80,7 +80,7 @@ open SmoothAlmostComplexStructure
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [NormedAddCommGroup F] [NormedSpace ℂ F]
 
-open ContinuousAlternatingMap (holCurry)
+open _root_.ContinuousAlternatingMap (holCurry)
 
 section Coordinates
 

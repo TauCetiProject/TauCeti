@@ -68,7 +68,8 @@ as above.
   `TauCeti.coe_scalarRegularSublevelChartAt_symm_apply_of_eq`.
 * `TauCeti.isManifold_scalarRegularSublevel`: the sublevel is a `C^m` manifold with boundary.
 * `TauCeti.boundary_scalarRegularSublevel` and `TauCeti.interior_scalarRegularSublevel`: its
-  manifold boundary is the level `f⁻¹(a)`, and its manifold interior is `{x | f x < a}`.
+  manifold boundary is the level `f⁻¹(a)`, and its manifold interior is `{x | f x < a}`. Pointwise,
+  `f q = a` at a boundary point `q` (`TauCeti.apply_eq_of_mem_boundary_scalarRegularSublevel`).
 * `TauCeti.nonempty_boundary_scalarRegularSublevel`: a nonempty proper regular sublevel of a
   preconnected manifold has nonempty boundary.
 * `TauCeti.contMDiff_subtypeVal_scalarRegularSublevel` and
@@ -753,6 +754,14 @@ theorem boundary_scalarRegularSublevel {m : ℕ∞ω} [IsManifold I m M] (hm : 1
     exact iff_of_false (by positivity) hx.ne
   · exact iff_of_true
       (scalarRegularSublevelChartAt_self_apply_zero_of_eq (hfm.of_le hm) hreg hn hx) hx
+
+/-- At a boundary point of the sublevel `{x | f x ≤ a}` at a regular value `a`, for its preferred
+atlas, the function `f` takes the value `a`. -/
+theorem apply_eq_of_mem_boundary_scalarRegularSublevel {m : ℕ∞ω} [IsManifold I m M] (hm : 1 ≤ m)
+    (hfm : ContMDiff I 𝓘(ℝ) m f)
+    (q : letI := scalarRegularSublevelChartedSpace (hfm.of_le hm) hreg hn
+      (𝓡∂ (n + 1)).boundary {x | f x ≤ a}) : f ((q : {x | f x ≤ a}) : M) = a :=
+  (boundary_scalarRegularSublevel hreg hn hm hfm).subset q.property
 
 /-- **A nonempty proper regular sublevel has nonempty boundary.** On a preconnected manifold, if
 `{f ≤ a}` is nonempty and not everything, then its manifold boundary is nonempty. -/

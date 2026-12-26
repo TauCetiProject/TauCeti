@@ -18,6 +18,8 @@ This file packages these identifications as algebra isomorphisms:
 
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.galoisMap G A B : B ⊗[A] B ≃ₐ[B] (G → B)`, the Galois
   isomorphism `b ⊗ b' ↦ (g ↦ b * g • b')`;
+* `TauCeti.Algebra.IsFiniteEtaleTorsor.galoisMapBaseChange G A B C : C ⊗[A] B ≃ₐ[C] (G → C)`, its
+  base change `c ⊗ b ↦ (g ↦ c * g • b)` to a `B`-algebra `C`;
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.iterGaloisMap G A B k :
   (⨂[A] _ : Fin (k + 1), B) ≃ₐ[A] ((Fin k → G) → B)`, the iterated Galois isomorphism
   `b₀ ⊗ b₁ ⊗ ⋯ ⊗ bₖ ↦ ((gᵢ)ᵢ ↦ b₀ * ∏ i, gᵢ • bᵢ₊₁)`.
@@ -56,6 +58,35 @@ theorem coe_galoisMap : ⇑(galoisMap G A B) = MulSemiringAction.tensorToPi A B 
 @[simp]
 theorem galoisMap_tmul (b b' : B) (g : G) : galoisMap G A B (b ⊗ₜ b') g = b * g • b' := by
   simp [coe_galoisMap]
+
+section Algebra
+
+variable (C : Type*) [CommRing C] [Algebra A C] [Algebra B C] [IsScalarTower A B C]
+
+variable (G A B) in
+/-- The Galois isomorphism `C ⊗[A] B ≃ₐ[C] (G → C)`, `c ⊗ b ↦ (g ↦ c * g • b)`, for an algebra `C`
+over a finite étale `G`-torsor `B`: the torsor is trivial over `Spec C`, because it is trivial over
+`Spec B`. It is the base change of `galoisMap` along `B → C`. -/
+noncomputable def galoisMapBaseChange : C ⊗[A] B ≃ₐ[C] (G → C) :=
+  have := Fintype.ofFinite G
+  have := Classical.decEq G
+  (_root_.Algebra.TensorProduct.cancelBaseChange A B C C B).symm.trans <|
+    (_root_.Algebra.TensorProduct.congr .refl (galoisMap G A B)).trans <|
+      _root_.Algebra.TensorProduct.piScalarRight B C C G
+
+@[simp]
+theorem galoisMapBaseChange_tmul (c : C) (b : B) (g : G) :
+    galoisMapBaseChange G A B C (c ⊗ₜ b) g = c * algebraMap B C (g • b) := by
+  simp [galoisMapBaseChange, _root_.Algebra.smul_def, mul_comm]
+
+/-- For `C = B` the isomorphism `galoisMapBaseChange` is `galoisMap`. -/
+theorem galoisMapBaseChange_self : galoisMapBaseChange G A B B = galoisMap G A B := by
+  ext x g
+  induction x using TensorProduct.inductionOn with
+  | tmul c b => simp
+  | add x y hx hy => simp [hx, hy]
+
+end Algebra
 
 variable (G A B) in
 /-- The iterated Galois isomorphism `B^{⊗(k+1)} ≃ₐ[A] (G^k → B)` of a finite étale `G`-torsor,

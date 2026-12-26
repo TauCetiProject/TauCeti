@@ -11,6 +11,7 @@ public import TauCeti.Probability.LargeDeviations.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # The rate function of a large deviation principle
@@ -33,6 +34,14 @@ of large numbers, for example convergence of empirical spectral measures to an e
 If moreover `exp (-c / ε n)` is summable for every `c > 0`, the Borel–Cantelli lemma upgrades this
 to almost sure convergence, for random elements with these laws on one probability space and any
 joint law.
+
+At `s = univ` the two bounds always meet, so the normalized logarithms of the total masses tend
+to `-inf I`. If masses `c i` have normalized logarithms tending to a real `κ`, the rescaled
+measures `c i • μ i` satisfy the principle with the rate function `I - κ`. When `I` is finite
+somewhere this applies to the inverse total masses, with `κ = inf I`: the normalized measures
+`(μ i univ)⁻¹ • μ i`, eventually probability measures, satisfy the principle with the rate
+function `I - inf I`. This is how a principle for unnormalized measures, such as Gibbs measures
+before division by their partition functions, gives one for the normalized laws.
 
 In a pseudo-emetric space, the infimum of a good rate function over the closed `δ`-thickening of a
 closed set `F` increases to its infimum over `F` as `δ` decreases to `0`. This lets an upper bound
@@ -61,6 +70,17 @@ on a thickening of `F`, as produced by exponentially equivalent families, pass t
 * `TauCeti.Probability.HasLDP.ae_tendsto_of_hasLaw`: if the good rate function has a unique zero
   and `exp (-c / ε n)` is summable for every `c > 0`, random elements with the laws `μ n`
   converge almost surely to that zero.
+* `TauCeti.Probability.HasLDP.tendsto_log_measure_univ`: the normalized logarithms of the total
+  masses tend to `-inf I`.
+* `TauCeti.Probability.HasLDP.eventually_measure_univ_lt_top`,
+  `TauCeti.Probability.HasLDP.eventually_measure_univ_pos`: the measures are eventually finite,
+  and eventually nonzero when `I` is finite somewhere.
+* `TauCeti.Probability.HasLDP.eventually_isProbabilityMeasure_inv_smul`: when `I` is finite
+  somewhere, the normalized measures are eventually probability measures.
+* `TauCeti.Probability.HasLDP.smul`: rescaling the measures by masses whose normalized logarithms
+  tend to `κ` shifts the rate function by `-κ`.
+* `TauCeti.Probability.HasLDP.normalize`: the normalized measures satisfy the principle with the
+  rate function `I - inf I`.
 * `TauCeti.Probability.IsGoodRateFunction.biSup_biInf_cthickening`: the infima of a good rate
   function over the closed thickenings of a closed set increase to its infimum over the set.
 * `TauCeti.Probability.IsGoodRateFunction.exists_neg_coe_biInf_cthickening_lt`: every strict upper
@@ -70,7 +90,7 @@ on a thickening of `F`, as produced by exponentially equivalent families, pass t
 ## References
 
 * A. Dembo, O. Zeitouni, *Large Deviations Techniques and Applications*, 2nd ed., Springer
-  (1998), §1.2 (including (1.2.5)–(1.2.6)), Lemma 4.1.4 and Lemma 4.1.6.
+  (1998), §1.2 (including (1.2.5)–(1.2.6)), (2.2.8), Lemma 4.1.4 and Lemma 4.1.6.
 -/
 
 public section
@@ -222,6 +242,95 @@ theorem HasLDP.ae_tendsto_of_hasLaw {ε : ℕ → ℝ≥0} {μ : ℕ → Measure
     exact Measure.le_map_apply (hY n).aemeasurable _
   filter_upwards [ae_all_iff.2 hk] with ω hω
   exact hu.tendsto_right_iff.2 fun k _ => (hω k).mono fun n hn => interior_subset (not_not.1 hn)
+
+/-- **Total mass.** Under a large deviation principle the normalized logarithms of the total
+masses converge to `-inf I`. This is the limit on the continuity set `univ`, which needs neither
+an inverse speed tending to `0` nor a good rate function. -/
+theorem HasLDP.tendsto_log_measure_univ (h : HasLDP l ε μ I) :
+    Tendsto (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i univ)) l
+      (𝓝 (-((⨅ x, I x : ℝ≥0∞) : EReal))) := by
+  simpa using h.tendsto_log_measure (s := univ) (by simp)
+
+/-- Under a large deviation principle the measures are eventually finite: by the upper bound on
+`univ`, their total masses are eventually at most `exp (1 / ε i)`. -/
+theorem HasLDP.eventually_measure_univ_lt_top (h : HasLDP l ε μ I) :
+    ∀ᶠ i in l, μ i univ < ∞ :=
+  (h.eventually_measure_le_of_lt_biInf isClosed_univ (c := -1)
+    ((EReal.coe_lt_coe_iff.2 neg_one_lt_zero).trans_le (EReal.coe_ennreal_nonneg _))).mono
+    fun _ hi => hi.trans_lt ENNReal.ofReal_lt_top
+
+/-- Under a large deviation principle whose rate function is finite somewhere, the measures are
+eventually nonzero: by the lower bound on `univ`, the normalized logarithms of their total masses
+have `liminf` at least `-inf I > ⊥`. -/
+theorem HasLDP.eventually_measure_univ_pos (h : HasLDP l ε μ I) (hI : ⨅ x, I x ≠ ∞) :
+    ∀ᶠ i in l, 0 < μ i univ :=
+  ENNReal.eventually_pos_of_bot_lt_liminf_coe_mul_log
+    ((by rw [← EReal.coe_ennreal_toReal hI, ← EReal.coe_neg]; exact EReal.bot_lt_coe _ :
+      ⊥ < -((⨅ x, I x : ℝ≥0∞) : EReal)).trans_le (by simpa using h.lower_bound univ isOpen_univ))
+    h.eventually_pos
+
+/-- Under a large deviation principle whose rate function is finite somewhere, the normalized
+measures `(μ i univ)⁻¹ • μ i` are eventually probability measures. -/
+theorem HasLDP.eventually_isProbabilityMeasure_inv_smul (h : HasLDP l ε μ I)
+    (hI : ⨅ x, I x ≠ ∞) : ∀ᶠ i in l, IsProbabilityMeasure ((μ i univ)⁻¹ • μ i) := by
+  filter_upwards [h.eventually_measure_univ_lt_top, h.eventually_measure_univ_pos hI]
+    with i htop hpos
+  have : IsFiniteMeasure (μ i) := ⟨htop⟩
+  have : NeZero (μ i) := ⟨Measure.measure_univ_pos.1 hpos⟩
+  infer_instance
+
+/-- **Scaling a large deviation principle.** Let `μ` satisfy a large deviation principle with rate
+function `I`, and let the masses `c i` have normalized logarithms `ε i * log (c i)` converging to a
+real number `κ`. Then the measures `c i • μ i` satisfy the principle with the rate function `J`
+given by `J = I - κ` in `EReal`. With `κ = -k` this is the shift `I + k`, and with `c i` the
+inverse total masses it is the normalization `TauCeti.Probability.HasLDP.normalize`.
+
+The masses need not be assumed finite or nonzero: the limit `κ` forces both eventually. A rate
+function `J` as required exists exactly when `κ ≤ I`. -/
+theorem HasLDP.smul (h : HasLDP l ε μ I) {c : ι → ℝ≥0∞} {κ : ℝ}
+    (hc : Tendsto (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (c i)) l (𝓝 κ))
+    (hJ : ∀ x, (J x : EReal) = I x - κ) :
+    HasLDP l ε (fun i => c i • μ i) J := by
+  -- The normalized logarithm of `c i • μ i` is that of `μ i` plus that of `c i`.
+  have hlog (s : Set X) : (fun i => ((ε i : ℝ) : EReal) * ENNReal.log ((c i • μ i) s)) =
+      (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i s)) +
+        fun i => ((ε i : ℝ) : EReal) * ENNReal.log (c i) := by
+    ext i
+    rw [_root_.smul_apply, smul_eq_mul, ENNReal.log_mul_add, Pi.add_apply,
+      EReal.left_distrib_of_nonneg_of_ne_top (EReal.coe_nonneg.2 (ε i).coe_nonneg)
+        (EReal.coe_ne_top _), add_comm]
+  -- Shifting the rate function by `-κ` shifts the negated infima by `κ`.
+  have hinf (s : Set X) :
+      -((⨅ x ∈ s, J x : ℝ≥0∞) : EReal) = -((⨅ x ∈ s, I x : ℝ≥0∞) : EReal) + κ := by
+    simp only [EReal.coe_ennreal_iInf, hJ, EReal.iInf_sub_coe]
+    exact EReal.neg_sub (.inr (EReal.coe_ne_bot κ)) (.inr (EReal.coe_ne_top κ))
+  -- `J` is the positive part of the lower semicontinuous function `I + (-κ)` in `EReal`.
+  have hJeq : J = fun x => ((I x : EReal) + ((-κ : ℝ) : EReal)).toENNReal := by
+    ext x
+    rw [EReal.coe_neg, ← sub_eq_add_neg, ← hJ, EReal.toENNReal_coe]
+  have hJlsc : LowerSemicontinuous J :=
+    hJeq ▸ h.lowerSemicontinuous.toENNReal_coe_add lowerSemicontinuous_const
+  refine ⟨hJlsc, fun G hG => ?_, fun F hF => ?_⟩
+  · rw [hlog, EReal.liminf_add_of_right_tendsto hc (.inr (EReal.coe_ne_top κ))
+      (.inr (EReal.coe_ne_bot κ)), hinf]
+    exact add_le_add (h.lower_bound G hG) le_rfl
+  · rw [hlog, EReal.limsup_add_of_right_tendsto hc (.inr (EReal.coe_ne_top κ))
+      (.inr (EReal.coe_ne_bot κ)), hinf]
+    exact add_le_add (h.upper_bound F hF) le_rfl
+
+/-- **Normalization of a large deviation principle.** If the rate function `I` of a large
+deviation principle is finite somewhere, the normalized measures `(μ i univ)⁻¹ • μ i` satisfy the
+principle with the rate function `I - inf I`. The normalized measures are eventually probability
+measures by `TauCeti.Probability.HasLDP.eventually_isProbabilityMeasure_inv_smul`. -/
+theorem HasLDP.normalize (h : HasLDP l ε μ I) (hI : ⨅ x, I x ≠ ∞) :
+    HasLDP l ε (fun i => (μ i univ)⁻¹ • μ i) fun x => I x - ⨅ y, I y := by
+  refine h.smul (κ := (⨅ x, I x).toReal) ?_ fun x => ?_
+  · -- The normalized logarithm of `(μ i univ)⁻¹` is minus that of `μ i univ`.
+    simpa only [Function.comp_def, ENNReal.log_inv, mul_neg, neg_neg,
+      EReal.coe_ennreal_toReal hI] using
+      (continuous_neg.tendsto _).comp h.tendsto_log_measure_univ
+  · rw [EReal.coe_ennreal_toReal hI]
+    exact ENNReal.toEReal_sub hI (iInf_le _ x)
 
 end LDP
 

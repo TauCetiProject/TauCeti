@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Billiard.PolygonalTable.Hole
-public import TauCeti.Examples.Dynamics.Billiard.UnitSquare
+public import TauCeti.Examples.Dynamics.Billiard.UnitSquare.Basic
 import TauCeti.Topology.Closure
 
 /-!

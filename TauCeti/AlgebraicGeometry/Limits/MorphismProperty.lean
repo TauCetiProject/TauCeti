@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import TauCeti.AlgebraicGeometry.Limits.Affine.Covering
 public import TauCeti.AlgebraicGeometry.Limits.Affine.SpreadOut
 public import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Cofiltered
@@ -66,12 +67,15 @@ The first and last of these general statements are proved in
 * `CategoryTheory.Limits.IsLimit.exists_flat_pullback_snd` and
   `CategoryTheory.Limits.IsLimit.exists_flat_pullbackMap`: flatness is inherited from the limit
   by a finite stage, in absolute and relative form.
+* `CategoryTheory.Limits.IsLimit.exists_surjective_pullback_snd`: for a quasi-compact morphism
+  locally of finite presentation, surjectivity is inherited from the limit by a finite stage.
 
 ## References
 
 * The Stacks Project, Lemmas 32.8.7 ([Tag 04AI](https://stacks.math.columbia.edu/tag/04AI)),
   32.8.9 ([Tag 0C0C](https://stacks.math.columbia.edu/tag/0C0C)) and
   32.8.10 ([Tag 07RP](https://stacks.math.columbia.edu/tag/07RP)).
+* A. Grothendieck, *Éléments de géométrie algébrique IV*, Troisième partie, Théorème 8.10.5 (vi).
 -/
 
 public section
@@ -262,5 +266,29 @@ theorem exists_flat_pullbackMap (hc : IsLimit c) {i : I} {X Y : Scheme.{u}} {p :
   exact ⟨j, a, h.1⟩
 
 end Flat
+
+section Surjective
+
+variable [∀ i, CompactSpace (D.obj i)] [∀ i, QuasiSeparatedSpace (D.obj i)]
+
+/-- **Surjectivity at a finite stage.** Let `S = lim Dᵢ` be a cofiltered limit of quasi-compact
+quasi-separated schemes with affine transition maps, and let `p : X ⟶ D_{i₀}` be quasi-compact and
+locally of finite presentation. If the base change of `p` to `S` is surjective, then so is its base
+change to some `Dⱼ`: the image of `p` is constructible by Chevalley's theorem, and the image of the
+limit lies in it (EGA IV₃, Théorème 8.10.5 (vi)). -/
+theorem exists_surjective_pullback_snd (hc : IsLimit c) {i₀ : I} {X : Scheme.{u}}
+    (p : X ⟶ D.obj i₀) [QuasiCompact p] [LocallyOfFinitePresentation p]
+    [Surjective (pullback.snd p (c.π.app i₀))] :
+    ∃ (j : I) (a : j ⟶ i₀), Surjective (pullback.snd p (D.map a)) := by
+  have hU : Topology.IsConstructible (Set.range p) := by
+    simpa only [Set.image_univ] using p.isConstructible_image Topology.IsConstructible.univ
+  have hS := (Surjective.surj (f := pullback.snd p (c.π.app i₀))).range_eq
+  rw [Scheme.Pullback.range_snd, Set.preimage_eq_univ_iff] at hS
+  obtain ⟨j, a, ha⟩ := Scheme.exists_range_subset_of_isConstructible_of_isLimit hc hU hS
+  refine ⟨j, a, ⟨?_⟩⟩
+  rw [← Set.range_eq_univ, Scheme.Pullback.range_snd, Set.preimage_eq_univ_iff]
+  exact ha
+
+end Surjective
 
 end CategoryTheory.Limits.IsLimit

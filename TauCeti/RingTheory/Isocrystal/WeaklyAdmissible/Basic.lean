@@ -1,0 +1,155 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.GroupWithZero.WithZero
+public import Mathlib.Algebra.Order.GroupWithZero.WithZero
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.LinearAlgebra.Matrix.Basis
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.RingTheory.Valuation.Basic
+public import TauCeti.Algebra.Module.Filtration.HodgeNumber
+public import TauCeti.RingTheory.Isocrystal.DecentBasis
+import Mathlib.LinearAlgebra.Dimension.Free
+import TauCeti.LinearAlgebra.Matrix.Valuation.TwistedDet
+
+/-!
+# Weakly admissible filtrations on isocrystals
+
+Let `L` be a field with an endomorphism `σ` and a `σ`-invariant discrete valuation `v`, and let `N`
+be a finite-dimensional `L`-vector space with a `σ`-semilinear map `Φ`. In the main example `L` is
+the completion of the maximal unramified extension of `ℚ_p`, `σ` is its Frobenius and `(N, Φ)` is
+an isocrystal.
+
+The *Newton number* `t_N(N, Φ)` is the additive valuation of the determinant of the matrix of `Φ` in
+a basis. It does not depend on the basis, and it is the sum of the Newton slopes.
+
+For a field extension `K / L`, a decreasing filtration `Fil` of `K ⊗ N` is *weakly admissible* if
+`t_H(N) = t_N(N)` and `t_H(W) ≤ t_N(W)` for every `Φ`-stable subspace `W` of `N`, where the Hodge
+number `t_H(W)` is that of the filtration induced on `K ⊗ W`.
+
+## Main definitions
+
+* `LinearMap.newtonNumber v Φ`: the Newton number.
+* `LinearMap.IsWeaklyAdmissible v Φ Fil`: the filtration `Fil` is weakly admissible.
+
+## Main results
+
+* `LinearMap.newtonNumber_eq_neg_log`: the Newton number can be computed in every basis.
+* `LinearMap.newtonNumber_congr`: isomorphic semilinear maps have the same Newton number.
+* `LinearMap.HasNewtonSlopes.newtonNumber_eq_sum`: the Newton number is the sum of the slopes.
+* `LinearMap.IsWeaklyAdmissible.comap_linearEquiv`: weak admissibility is preserved by isomorphisms
+  of semilinear maps.
+
+## References
+
+* J.-M. Fontaine and M. Rapoport, *Existence de filtrations admissibles sur des isocristaux*,
+  Bull. Soc. Math. France 133 (2005), 73–86.
+* M. Rapoport and Th. Zink, *Period spaces for p-divisible groups*, Annals of Mathematics Studies
+  141, Princeton University Press (1996), Chapter 1.
+-/
+
+public section
+
+open Module
+open scoped TensorProduct WithZero
+
+namespace LinearMap
+
+variable {L N N' : Type*} [Field L] [AddCommGroup N] [Module L N] [AddCommGroup N'] [Module L N']
+  {σ : L →+* L} (v : Valuation L ℤᵐ⁰)
+
+section NewtonNumber
+
+variable [FiniteDimensional L N] [FiniteDimensional L N']
+
+/-- The **Newton number** `t_N` of a `σ`-semilinear map `Φ` on a finite-dimensional space: the
+additive valuation of the determinant of the matrix of `Φ` in a basis. If `v` is `σ`-invariant, it
+does not depend on the basis; see `LinearMap.newtonNumber_eq_neg_log`. If the determinant is zero,
+the value is `0` by convention, so the definition is meaningful only when the matrix of `Φ` is
+invertible, as for an isocrystal. -/
+noncomputable def newtonNumber (Φ : N →ₛₗ[σ] N) : ℤ :=
+  -WithZero.log (v ((finBasis L N).toMatrix (Φ ∘ finBasis L N)).det)
+
+variable {v} (hv : ∀ x, v (σ x) = v x)
+include hv
+
+/-- If `σ` preserves the valuation `v`, the Newton number can be computed in every basis. -/
+theorem newtonNumber_eq_neg_log {ι : Type*} [Fintype ι] [DecidableEq ι] (Φ : N →ₛₗ[σ] N)
+    (e : Basis ι L N) :
+    Φ.newtonNumber v = -WithZero.log (v (e.toMatrix (Φ ∘ e)).det) := by
+  rw [newtonNumber, v.map_det_toMatrix_eq hv _ e (.refl L N) fun _ ↦ rfl]
+
+/-- If `σ` preserves the valuation `v`, isomorphic semilinear maps have the same Newton number. -/
+theorem newtonNumber_congr {Φ : N →ₛₗ[σ] N} {Ψ : N' →ₛₗ[σ] N'} (g : N ≃ₗ[L] N')
+    (hg : ∀ x, g (Φ x) = Ψ (g x)) : Φ.newtonNumber v = Ψ.newtonNumber v := by
+  rw [newtonNumber, newtonNumber, v.map_det_toMatrix_eq hv _ (finBasis L N') g hg]
+
+/-- **The Newton number is the sum of the Newton slopes.** Here `σ` preserves the valuation `v`, and
+the slopes are taken with respect to an element `π` of `L` with additive valuation `1`. -/
+theorem HasNewtonSlopes.newtonNumber_eq_sum {π : L} (hvπ : v π = WithZero.exp (-1)) {ι : Type*}
+    [Fintype ι] {Φ : N →ₛₗ[σ] N} {s : ι → ℚ} (h : Φ.HasNewtonSlopes π s) :
+    (Φ.newtonNumber v : ℚ) = ∑ i, s i := by
+  classical
+  obtain ⟨e, r, a, hr, ha, he⟩ := hasNewtonSlopes_iff.1 h
+  have hπ : π ≠ 0 := v.ne_zero_iff.1 (hvπ ▸ WithZero.exp_ne_zero)
+  have hdet := congrArg WithZero.log (v.map_det_toMatrix_pow_eq_zpow_sum hv hπ he)
+  rw [WithZero.log_pow, WithZero.log_zpow, hvπ, WithZero.log_exp, nsmul_eq_mul, smul_eq_mul,
+    mul_neg_one] at hdet
+  rw [newtonNumber_eq_neg_log hv Φ e]
+  have hr' : (r : ℚ) ≠ 0 := by positivity
+  refine mul_left_cancel₀ hr' ?_
+  rw [Finset.mul_sum, ← Finset.sum_congr rfl fun i _ ↦ ha i]
+  exact_mod_cast by linear_combination -hdet
+
+end NewtonNumber
+
+variable {K : Type*} [Field K] [Algebra L K] [FiniteDimensional L N]
+
+/-- **Weak admissibility.** Let `Φ` be a `σ`-semilinear map on `N` and let `Fil` be a filtration of
+`K ⊗[L] N`. It is weakly admissible if its Hodge number is the Newton number of `Φ`, and if for
+every `Φ`-stable subspace `W` of `N` the Hodge number of the filtration induced on `K ⊗[L] W` is at
+most the Newton number of the restriction of `Φ` to `W`.
+
+That `Fil` is decreasing, exhaustive and separated is not part of this predicate, but follows from
+`TauCeti.HasFiltrationType`. If `Φ` is injective and `σ` is bijective, as for an isocrystal, the
+`Φ`-stable subspaces are the sub-isocrystals. -/
+structure IsWeaklyAdmissible (Φ : N →ₛₗ[σ] N) (Fil : ℤ → Submodule K (K ⊗[L] N)) : Prop where
+  /-- The Hodge number equals the Newton number. -/
+  hodgeNumber_eq : TauCeti.hodgeNumber Fil = Φ.newtonNumber v
+  /-- The Hodge number of a stable subspace is at most its Newton number. -/
+  hodgeNumber_comap_le (W : Submodule L N) (hW : ∀ x ∈ W, Φ x ∈ W) :
+    TauCeti.hodgeNumber (fun i ↦ (Fil i).comap (W.subtype.baseChange K)) ≤
+      (Φ.restrict hW).newtonNumber v
+
+variable [FiniteDimensional L N'] {v}
+
+/-- If `σ` preserves the valuation `v`, weak admissibility is preserved by isomorphisms of
+semilinear maps. -/
+theorem IsWeaklyAdmissible.comap_linearEquiv (hv : ∀ x, v (σ x) = v x) {Φ : N →ₛₗ[σ] N}
+    {Ψ : N' →ₛₗ[σ] N'} {Fil : ℤ → Submodule K (K ⊗[L] N')} (h : Ψ.IsWeaklyAdmissible v Fil)
+    (g : N ≃ₗ[L] N') (hg : ∀ x, g (Φ x) = Ψ (g x)) :
+    Φ.IsWeaklyAdmissible v fun i ↦ (Fil i).comap (g.baseChange L K N N').toLinearMap where
+  hodgeNumber_eq := by
+    rw [TauCeti.hodgeNumber_comap_linearEquiv, h.hodgeNumber_eq, newtonNumber_congr hv g hg]
+  hodgeNumber_comap_le W hW := by
+    -- Compare `W` with its image `g W`.
+    have hW' : ∀ y ∈ W.map g.toLinearMap, Ψ y ∈ W.map g.toLinearMap := by
+      rintro _ ⟨x, hx, rfl⟩
+      exact ⟨Φ x, hW x hx, hg x⟩
+    let gW : W ≃ₗ[L] W.map g.toLinearMap := g.submoduleMap W
+    have hcomp : (g.baseChange L K N N').toLinearMap ∘ₗ W.subtype.baseChange K =
+        (W.map g.toLinearMap).subtype.baseChange K ∘ₗ (gW.baseChange L K _ _).toLinearMap := by
+      ext x
+      simp [gW]
+    have hle := h.hodgeNumber_comap_le _ hW'
+    rw [← TauCeti.hodgeNumber_comap_linearEquiv (gW.baseChange L K _ _),
+      ← newtonNumber_congr hv (Φ := Φ.restrict hW) (Ψ := Ψ.restrict hW') gW
+        fun x ↦ Subtype.ext (hg x)] at hle
+    simpa only [← Submodule.comap_comp, hcomp] using hle
+
+end LinearMap

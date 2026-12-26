@@ -6,13 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Projective
-import TauCeti.Analysis.Matrix.EuclideanLin
+import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.Algebra.Group.Pi.Sum
 import TauCeti.Analysis.InnerProductSpace.Reflection
+import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Normed.Lp.PiLp.Topology
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
-# The action of `U(1, n)` on the unit ball
+# The action of `U(1, n)` and `PU(1, n)` on the unit ball
 
 Let `𝕜` be `ℝ` or `ℂ`. A matrix `g = [[a, bᵀ], [c, D]]` on `𝕜^(Fin 1 ⊕ q)`, with blocks of sizes
 `1` and `q`, acts on `EuclideanSpace 𝕜 q` by the fractional linear map
@@ -33,6 +38,8 @@ The main results:
 * `Matrix.GeneralLinearGroup.ballMap_mul`: `ballMap (g * h) = ballMap g ∘ ballMap h` wherever the
   denominator of `h` does not vanish, for arbitrary invertible `g` and `h`; scalar matrices act
   trivially (`Matrix.GeneralLinearGroup.ballMap_scalar`).
+* `Matrix.GeneralLinearGroup.ballMap_eq_self_iff_mulVec_eq`: where the denominator does not vanish,
+  `ballMap g` fixes `w` exactly when `(1, w)` is an eigenvector of `g`.
 * `Matrix.GeneralLinearGroup.ballMapDenom_ne_zero` and
   `Matrix.GeneralLinearGroup.one_sub_norm_ballMap_sq`: for `g ∈ U(1, q)`, the denominator does
   not vanish on the closed ball, and the transformation rule above.
@@ -51,12 +58,18 @@ The main results:
   ball, as a homomorphism to its group of homeomorphisms (likewise `closedBallHomeomorph` and
   `sphereHomeomorph` on the closed ball and on the boundary sphere), and
   `TauCeti.Matrix.indefiniteUnitaryGroup.ker_ballHomeomorph`: its kernel is the centre of
-  `U(1, q)`, the unit scalars, so the action of `PU(1, q)` is faithful.
+  `U(1, q)`, the unit scalars.
+* `TauCeti.Matrix.indefiniteUnitaryGroup.continuous_ballMap_uncurry_closedBall` and
+  `TauCeti.Matrix.indefiniteUnitaryGroup.continuous_ballHomeomorph_uncurry`: the action on the
+  closed ball and on the open ball is jointly continuous.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.eqOn_ballMap_ball_iff`: two elements of `U(1, q)` act in
   the same way on the open ball exactly when they have the same image in `PU(1, q)`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.ballMap_zero_eq_zero_iff`: the stabilizer of the origin
   is the block-diagonal subgroup `U(1) × U(q)`, which acts by the unitary linear maps
-  `w ↦ a⁻¹ D w` (`TauCeti.Matrix.indefiniteUnitaryGroup.ballMap_fromBlocksHom`).
+  `w ↦ a⁻¹ D w` (`TauCeti.Matrix.indefiniteUnitaryGroup.ballMap_fromBlocksHom`), which preserve
+  the norm (`TauCeti.Matrix.indefiniteUnitaryGroup.norm_ballMap_fromBlocksHom`). Here the entry
+  `a` of `U(1)` is unitary (`Matrix.UnitaryGroup.apply_zero_zero_mem_unitary`), so
+  `a⁻¹ = star a` (`Matrix.UnitaryGroup.apply_zero_zero_inv_eq_star`).
 * `TauCeti.Matrix.indefiniteUnitaryGroup.exists_ballMap_eq_linearIsometryEquiv`: conversely, every
   unitary linear map of `EuclideanSpace 𝕜 q` is the map of such a block-diagonal element, and
   `TauCeti.Matrix.indefiniteUnitaryGroup.ballMap_zero_eq_zero_iff_exists_linearIsometryEquiv`:
@@ -65,6 +78,9 @@ The main results:
   origin is transitive on each sphere centred at the origin.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.exists_ballMap_zero_eq`: `U(1, q)` acts transitively on
   the open ball.
+* `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.ballHomeomorph`: the induced action of
+  `PU(1, q)` on the open ball. It is a `MulAction`, which is faithful, jointly continuous and
+  transitive (`FaithfulSMul`, `ContinuousSMul` and `MulAction.IsPretransitive` instances).
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.sphereHomeomorph`: the action of `PU(1, q)` on
   the unit sphere, which is transitive. It is a `MulAction`, so the stabilizer of a boundary point
   is `MulAction.stabilizer`, and the stabilizers of `b` and `γ • b` are conjugate by `γ`
@@ -117,6 +133,18 @@ theorem ballMap_apply (g : GL (Fin 1 ⊕ q) 𝕜) (w : EuclideanSpace 𝕜 q) (i
         ballMapDenom g w :=
   (rfl)
 
+omit [Fintype q] [DecidableEq q] in
+/-- **The affine representative of a line**: if `x₀ ≠ 0`, the vector `(1, w)` with `wᵢ = xᵢ / x₀` is
+the multiple `x₀⁻¹ • x` of `x`. -/
+theorem _root_.EuclideanSpace.sumElim_one_toLp_div {x : Fin 1 ⊕ q → 𝕜} (hx : x (Sum.inl 0) ≠ 0) :
+    (Sum.elim 1 (WithLp.toLp 2 fun i ↦ x (Sum.inr i) / x (Sum.inl 0) :
+      EuclideanSpace 𝕜 q).ofLp : Fin 1 ⊕ q → 𝕜) = (x (Sum.inl 0))⁻¹ • x := by
+  funext i
+  rcases i with i | i
+  · rw [Fin.fin_one_eq_zero i]
+    simp [hx]
+  · simp [div_eq_inv_mul]
+
 /-- Where the denominator does not vanish, `(1, ballMap g w)` is the multiple
 `(ballMapDenom g w)⁻¹ • g (1, w)` of `g (1, w)`. -/
 theorem sumElim_one_ballMap (hw : ballMapDenom g w ≠ 0) :
@@ -127,6 +155,31 @@ theorem sumElim_one_ballMap (hw : ballMapDenom g w ≠ 0) :
   · rw [Fin.fin_one_eq_zero i]
     simp [← ballMapDenom_def, inv_mul_cancel₀ hw]
   · simp [div_eq_inv_mul]
+
+/-- **The fractional linear map from its lift**: if `g (1, w) = c • (1, w')` with `c ≠ 0`, then
+`ballMap g w = w'`, and `c` is the denominator of `g` at `w`. For `w' = w` this turns an eigenvector
+`(1, w)` into a fixed point. -/
+theorem ballMap_eq_of_mulVec_eq {c : 𝕜} (hc : c ≠ 0)
+    (h : (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ Sum.elim 1 w.ofLp =
+      c • (Sum.elim 1 w'.ofLp : Fin 1 ⊕ q → 𝕜)) : ballMap g w = w' ∧ ballMapDenom g w = c := by
+  have hd : ballMapDenom g w = c := by simp [ballMapDenom_def, h]
+  refine ⟨?_, hd⟩
+  ext i
+  rw [ballMap_apply, h, hd]
+  simp [hc]
+
+/-- **Fixed points are eigenvectors**: where the denominator does not vanish, `ballMap g` fixes `w`
+exactly when `(1, w)` is an eigenvector of `g`, with eigenvalue `ballMapDenom g w`. -/
+theorem ballMap_eq_self_iff_mulVec_eq (hd : ballMapDenom g w ≠ 0) :
+    ballMap g w = w ↔ (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ Sum.elim 1 w.ofLp =
+      ballMapDenom g w • (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) := by
+  constructor <;> intro h
+  · have h' := sumElim_one_ballMap hd
+    rw [h] at h'
+    exact ((eq_inv_smul_iff₀ hd).1 h').symm
+  · ext i
+    rw [ballMap_apply, h]
+    simp [hd]
 
 /-- Where the denominator of `h` does not vanish, `g (1, ballMap h w)` is the multiple
 `(ballMapDenom h w)⁻¹ • (g * h) (1, w)` of `(g * h) (1, w)`. -/
@@ -200,19 +253,11 @@ theorem ballMap_zero_apply (g : GL (Fin 1 ⊕ q) 𝕜) (i : q) :
   rw [ballMap_apply, ballMapDenom_zero]
   simp [mulVec, dotProduct, Fintype.sum_sum_type]
 
-omit [Fintype q] [DecidableEq q] in
-/-- The homogeneous lift `w ↦ (1, w)` is continuous. -/
-private theorem continuous_sumElim_one_ofLp :
-    Continuous fun w : EuclideanSpace 𝕜 q => (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) :=
-  continuous_pi fun j => by
-    rcases j with j | j
-    exacts [continuous_const, PiLp.continuous_apply 2 _ j]
-
 /-- The lifted map `w ↦ g (1, w)` is continuous. -/
 private theorem continuous_mulVec_sumElim_one (g : GL (Fin 1 ⊕ q) 𝕜) :
     Continuous fun w : EuclideanSpace 𝕜 q =>
       (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ Sum.elim 1 w.ofLp :=
-  continuous_const.matrix_mulVec continuous_sumElim_one_ofLp
+  continuous_const.matrix_mulVec (PiLp.continuous_sumElim_ofLp 1)
 
 /-- The denominator `w ↦ a + bᵀ w` is continuous. -/
 theorem continuous_ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) : Continuous (ballMapDenom g) :=
@@ -241,26 +286,40 @@ theorem norm_ballMapDenom_sq_sub_sum (hg : g ∈ indefiniteUnitaryGroup (Fin 1) 
     star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_inj] at h
   simpa [EuclideanSpace.norm_sq_eq, ← ballMapDenom_def] using h
 
+/-- The indefinite form of signature `(1, q)` on the lifts `(1, w)` and `(1, w')` of two points of
+`EuclideanSpace 𝕜 q` is `1 - ⟪w, w'⟫`. -/
+theorem
+    _root_.LieAlgebra.Orthogonal.star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one
+    (w w' : EuclideanSpace 𝕜 q) :
+    star (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) ⬝ᵥ
+        indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ Sum.elim 1 w'.ofLp =
+      1 - inner 𝕜 w w' := by
+  simp [dotProduct, Fintype.sum_sum_type, EuclideanSpace.inner_eq_star_dotProduct,
+    indefiniteDiagonal, mulVec_diagonal, sub_eq_add_neg, mul_comm]
+
+/-- The indefinite form of signature `(1, q)` takes the value `1 - ‖w‖²` on the lift `(1, w)` of a
+point of `EuclideanSpace 𝕜 q`. -/
+theorem _root_.LieAlgebra.Orthogonal.re_star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_self
+    (w : EuclideanSpace 𝕜 q) :
+    RCLike.re (star (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) ⬝ᵥ
+      indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ Sum.elim 1 w.ofLp) = 1 - ‖w‖ ^ 2 := by
+  rw [star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one, map_sub, RCLike.one_re,
+    inner_self_eq_norm_sq]
+
 /-- **The denominator does not vanish on the closed ball**: for `g ∈ U(1, q)` and `‖w‖ ≤ 1`,
 `a + bᵀ w ≠ 0`. -/
 theorem ballMapDenom_ne_zero (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) (hw : ‖w‖ ≤ 1) :
     ballMapDenom g w ≠ 0 := by
   intro h0
-  set z := (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ Sum.elim 1 w.ofLp with hz
-  have h := norm_ballMapDenom_sq_sub_sum hg w
-  rw [h0, norm_zero, ← hz] at h
-  have hsum : ∑ i, ‖z (Sum.inr i)‖ ^ 2 = 0 := by
-    have h2 := Finset.sum_nonneg fun i (_ : i ∈ Finset.univ) => sq_nonneg ‖z (Sum.inr i)‖
-    nlinarith [norm_nonneg w]
-  have hz0 : z = 0 := by
-    funext i
-    rcases i with i | i
-    · rw [Fin.fin_one_eq_zero i]
-      exact h0
-    · simpa using (Finset.sum_eq_zero_iff_of_nonneg fun i _ => sq_nonneg _).mp hsum i
-        (Finset.mem_univ i)
-  have h1 := mulVec_injective_of_isUnit g.isUnit (hz0.trans (mulVec_zero _).symm)
-  simpa using congrFun h1 (Sum.inl 0)
+  -- Otherwise `g (1, w)` is a nonnegative vector in the hyperplane `z₀ = 0`, so it is zero.
+  have hz : (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ Sum.elim 1 w.ofLp = 0 := by
+    refine eq_zero_of_re_indefiniteDiagonal_nonneg_of_forall_inl_eq_zero ?_ fun i ↦ by
+      rwa [Fin.fin_one_eq_zero i, ← ballMapDenom_def]
+    rw [mem_unitaryGroupOf_iff_forall_dotProduct.1 hg,
+      re_star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_self, sub_nonneg]
+    exact pow_le_one₀ (norm_nonneg w) hw
+  exact Sum.elim_one_ne_zero _
+    (mulVec_injective_of_isUnit g.isUnit (hz.trans (mulVec_zero _).symm))
 
 /-- **The transformation rule of `1 - ‖w‖²`**: for `g ∈ U(1, q)`,
 `1 - ‖ballMap g w‖² = (1 - ‖w‖²) / ‖ballMapDenom g w‖²` wherever the denominator does not
@@ -272,17 +331,6 @@ theorem one_sub_norm_ballMap_sq (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q �
   rw [← norm_ballMapDenom_sq_sub_sum hg w, EuclideanSpace.norm_sq_eq, eq_div_iff hd, sub_mul,
     Finset.sum_mul]
   simp [div_pow, div_mul_cancel₀ _ hd]
-
-/-- The indefinite form of signature `(1, q)` on the lifts `(1, w)` and `(1, w')` of two points of
-`EuclideanSpace 𝕜 q` is `1 - ⟪w, w'⟫`. -/
-theorem
-    _root_.LieAlgebra.Orthogonal.star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one
-    (w w' : EuclideanSpace 𝕜 q) :
-    star (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) ⬝ᵥ
-        indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ Sum.elim 1 w'.ofLp =
-      1 - inner 𝕜 w w' := by
-  simp [dotProduct, Fintype.sum_sum_type, EuclideanSpace.inner_eq_star_dotProduct,
-    indefiniteDiagonal, mulVec_diagonal, sub_eq_add_neg, mul_comm]
 
 open ComplexConjugate in
 /-- **The polarized transformation rule**: for `g ∈ U(1, q)`,
@@ -543,6 +591,38 @@ theorem coe_sphereHomeomorph_symm_apply (g : indefiniteUnitaryGroup (Fin 1) q �
       ballMap (g : GL (Fin 1 ⊕ q) 𝕜)⁻¹ w :=
   (rfl)
 
+/-! ### Joint continuity of the action -/
+
+/-- **The action of `U(1, q)` on the closed unit ball is jointly continuous.** -/
+theorem continuous_ballMap_uncurry_closedBall :
+    Continuous fun p : indefiniteUnitaryGroup (Fin 1) q 𝕜 ×
+      closedBall (0 : EuclideanSpace 𝕜 q) 1 ↦ ballMap (p.1 : GL (Fin 1 ⊕ q) 𝕜) p.2 := by
+  have hg : Continuous fun p : indefiniteUnitaryGroup (Fin 1) q 𝕜 ×
+      closedBall (0 : EuclideanSpace 𝕜 q) 1 ↦
+        ((p.1 : GL (Fin 1 ⊕ q) 𝕜) : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) :=
+    (Units.continuous_val.comp continuous_subtypeVal).comp continuous_fst
+  have hw : Continuous fun p : indefiniteUnitaryGroup (Fin 1) q 𝕜 ×
+      closedBall (0 : EuclideanSpace 𝕜 q) 1 ↦
+        (Sum.elim 1 (p.2 : EuclideanSpace 𝕜 q).ofLp : Fin 1 ⊕ q → 𝕜) :=
+    (PiLp.continuous_sumElim_ofLp 1).comp (continuous_subtypeVal.comp continuous_snd)
+  have hm := hg.matrix_mulVec hw
+  have h (i : q) : Continuous fun p : indefiniteUnitaryGroup (Fin 1) q 𝕜 ×
+      closedBall (0 : EuclideanSpace 𝕜 q) 1 ↦ ballMap (p.1 : GL (Fin 1 ⊕ q) 𝕜) p.2 i := by
+    simp only [ballMap_apply, ballMapDenom_def]
+    refine ((continuous_apply _).comp hm).div ((continuous_apply _).comp hm) fun p ↦ ?_
+    rw [← ballMapDenom_def]
+    exact ballMapDenom_ne_zero p.1.property (mem_closedBall_zero_iff.1 p.2.property)
+  exact (PiLp.continuous_toLp 2 _).comp (continuous_pi h)
+
+/-- **The action of `U(1, q)` on the open unit ball is jointly continuous.** -/
+theorem continuous_ballHomeomorph_uncurry :
+    Continuous fun p : indefiniteUnitaryGroup (Fin 1) q 𝕜 × ball (0 : EuclideanSpace 𝕜 q) 1 ↦
+      ballHomeomorph 𝕜 q p.1 p.2 := by
+  rw [continuous_induced_rng]
+  refine (continuous_ballMap_uncurry_closedBall.comp (continuous_fst.prodMk
+    ((continuous_inclusion ball_subset_closedBall).comp continuous_snd))).congr fun p ↦ ?_
+  exact (coe_ballHomeomorph_apply _ _).symm
+
 /-- **The kernel of the action on the ball is the centre**: an element of `U(1, q)` acts
 trivially on the open unit ball exactly when it is a unit scalar. -/
 theorem ker_ballHomeomorph :
@@ -645,9 +725,8 @@ theorem ballMap_zero_eq_zero_iff_exists_linearIsometryEquiv
       ∃ L : EuclideanSpace 𝕜 q ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 q, ballMap (g : GL (Fin 1 ⊕ q) 𝕜) = L := by
   refine ⟨fun hg ↦ ?_, fun ⟨L, hL⟩ ↦ by rw [hL, map_zero]⟩
   obtain ⟨⟨a, D⟩, rfl⟩ := ballMap_zero_eq_zero_iff.1 hg
-  have ha : ‖(a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0‖ = 1 := by
-    rw [← Matrix.det_fin_one (a : Matrix (Fin 1) (Fin 1) 𝕜)]
-    exact CStarRing.norm_of_mem_unitary (Matrix.det_of_mem_unitary a.property)
+  have ha : ‖(a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0‖ = 1 :=
+    CStarRing.norm_of_mem_unitary (UnitaryGroup.apply_zero_zero_mem_unitary a)
   let L : EuclideanSpace 𝕜 q →ₗᵢ[𝕜] EuclideanSpace 𝕜 q :=
     ⟨((a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0)⁻¹ •
       (UnitaryGroup.toLinearIsometryEquiv D).toLinearEquiv.toLinearMap, fun w ↦ by
@@ -657,6 +736,17 @@ theorem ballMap_zero_eq_zero_iff_exists_linearIsometryEquiv
   rw [ballMap_fromBlocksHom]
   ext i
   simp [L]
+
+/-- The block-diagonal element `diag(a, D)` of `U(1, q)` acts on the ball by norm-preserving
+maps. -/
+@[simp]
+theorem norm_ballMap_fromBlocksHom (x : unitaryGroup (Fin 1) 𝕜 × unitaryGroup q 𝕜)
+    (w : EuclideanSpace 𝕜 q) :
+    ‖ballMap (fromBlocksHom (Fin 1) q 𝕜 x : GL (Fin 1 ⊕ q) 𝕜) w‖ = ‖w‖ := by
+  obtain ⟨L, hL⟩ :=
+    ballMap_zero_eq_zero_iff_exists_linearIsometryEquiv.1 (ballMap_zero_eq_zero_iff.2 ⟨x, rfl⟩)
+  rw [hL]
+  exact L.norm_map w
 
 /-- **The stabilizer of the origin is transitive on spheres**: for `‖b‖ = ‖b'‖` there is an element
 of `U(1, q)` fixing the origin and sending `b` to `b'`. -/
@@ -739,6 +829,69 @@ open Metric Matrix.GeneralLinearGroup indefiniteUnitaryGroup
 
 variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] [DecidableEq q]
 
+/-! ### The action of `PU(1, q)` on the open ball -/
+
+variable (𝕜 q) in
+/-- **The faithful action of `PU(1, q)` on the open unit ball**, induced by the action of `U(1, q)`
+by fractional linear maps. -/
+noncomputable def ballHomeomorph :
+    ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜 →*
+      (ball (0 : EuclideanSpace 𝕜 q) 1 ≃ₜ ball (0 : EuclideanSpace 𝕜 q) 1) :=
+  QuotientGroup.lift _ (indefiniteUnitaryGroup.ballHomeomorph 𝕜 q)
+    (indefiniteUnitaryGroup.ker_ballHomeomorph (𝕜 := 𝕜) (q := q)).ge
+
+/-- The class of `g ∈ U(1, q)` acts on the ball as `g`. -/
+@[simp]
+theorem ballHomeomorph_mk (g : indefiniteUnitaryGroup (Fin 1) q 𝕜) :
+    ballHomeomorph 𝕜 q g = indefiniteUnitaryGroup.ballHomeomorph 𝕜 q g :=
+  (rfl)
+
+/-- The action of `PU(1, q)` on the open unit ball is faithful. -/
+theorem ballHomeomorph_injective : Function.Injective (ballHomeomorph 𝕜 q) :=
+  (QuotientGroup.injective_lift_iff _ _ _).2 indefiniteUnitaryGroup.ker_ballHomeomorph.symm
+
+/-- `PU(1, q)` acts on the open unit ball through `ballHomeomorph`. -/
+noncomputable instance instMulActionBall : MulAction (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)
+    (ball (0 : EuclideanSpace 𝕜 q) 1) :=
+  MulAction.compHom _ (ballHomeomorph 𝕜 q)
+
+/-- The action of `PU(1, q)` on the open unit ball is given by `ballHomeomorph`. -/
+theorem smul_ball_def (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)
+    (w : ball (0 : EuclideanSpace 𝕜 q) 1) : γ • w = ballHomeomorph 𝕜 q γ w :=
+  (rfl)
+
+/-- The class of `g ∈ U(1, q)` acts on the open unit ball as `ballMap g`. -/
+@[simp]
+theorem coe_mk_smul_ball (g : indefiniteUnitaryGroup (Fin 1) q 𝕜)
+    (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
+    (((g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) • w : ball (0 : EuclideanSpace 𝕜 q) 1) :
+      EuclideanSpace 𝕜 q) = ballMap (g : GL (Fin 1 ⊕ q) 𝕜) w := by
+  rw [smul_ball_def, ballHomeomorph_mk, coe_ballHomeomorph_apply]
+
+/-- **The action of `PU(1, q)` on the open unit ball is faithful.** -/
+instance instFaithfulSMulBall : FaithfulSMul (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)
+    (ball (0 : EuclideanSpace 𝕜 q) 1) where
+  eq_of_smul_eq_smul h := ballHomeomorph_injective (Homeomorph.ext fun w ↦ by
+    simpa only [smul_ball_def] using h w)
+
+/-- **The action of `PU(1, q)` on the open unit ball is jointly continuous.** -/
+instance instContinuousSMulBall : ContinuousSMul (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)
+    (ball (0 : EuclideanSpace 𝕜 q) 1) where
+  continuous_smul :=
+    (QuotientGroup.isOpenQuotientMap_mk.prodMap IsOpenQuotientMap.id).isQuotientMap.continuous_iff.2
+      (indefiniteUnitaryGroup.continuous_ballHomeomorph_uncurry.congr fun p ↦ by
+        rw [Function.comp_apply, Prod.map_apply, id_eq, smul_ball_def, ballHomeomorph_mk])
+
+/-- **`PU(1, q)` acts transitively on the open unit ball.** -/
+instance instIsPretransitiveBall :
+    MulAction.IsPretransitive (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)
+      (ball (0 : EuclideanSpace 𝕜 q) 1) :=
+  (MulAction.isPretransitive_iff_base ⟨0, mem_ball_self one_pos⟩).2 fun w ↦ by
+    obtain ⟨g, hg⟩ := exists_ballMap_zero_eq (mem_ball_zero_iff.1 w.property)
+    exact ⟨g, Subtype.ext ((coe_mk_smul_ball g _).trans hg)⟩
+
+/-! ### The action of `PU(1, q)` on the boundary of the ball -/
+
 variable (𝕜 q) in
 /-- **The action of `PU(1, q)` on the unit sphere**, the boundary of the ball: unit scalars act
 trivially on the closed ball, so `TauCeti.Matrix.indefiniteUnitaryGroup.sphereHomeomorph` descends
@@ -764,13 +917,14 @@ noncomputable instance : MulAction (ProjectiveIndefiniteUnitaryGroup (Fin 1) q �
     (sphere (0 : EuclideanSpace 𝕜 q) 1) :=
   MulAction.compHom _ (sphereHomeomorph 𝕜 q)
 
-theorem smul_def (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)
+/-- The action of `PU(1, q)` on the unit sphere is given by `sphereHomeomorph`. -/
+theorem smul_sphere_def (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)
     (b : sphere (0 : EuclideanSpace 𝕜 q) 1) : γ • b = sphereHomeomorph 𝕜 q γ b :=
   (rfl)
 
 /-- The class of `g ∈ U(1, q)` acts on the sphere as `ballMap g`. -/
 @[simp]
-theorem coe_mk_smul (g : indefiniteUnitaryGroup (Fin 1) q 𝕜)
+theorem coe_mk_smul_sphere (g : indefiniteUnitaryGroup (Fin 1) q 𝕜)
     (b : sphere (0 : EuclideanSpace 𝕜 q) 1) :
     (((g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) • b : sphere (0 : EuclideanSpace 𝕜 q) 1) :
       EuclideanSpace 𝕜 q) = ballMap (g : GL (Fin 1 ⊕ q) 𝕜) b :=
@@ -783,15 +937,15 @@ instance : MulAction.IsPretransitive (ProjectiveIndefiniteUnitaryGroup (Fin 1) q
   exists_smul_eq b b' := by
     obtain ⟨g, -, hg⟩ := exists_ballMap_eq_of_norm_eq (𝕜 := 𝕜) (b := (b : EuclideanSpace 𝕜 q))
       (b' := b') (by simp)
-    exact ⟨g, Subtype.ext ((coe_mk_smul g b).trans hg)⟩
+    exact ⟨g, Subtype.ext ((coe_mk_smul_sphere g b).trans hg)⟩
 
 /-- The class of `g ∈ U(1, q)` stabilizes a boundary point `b` exactly when `ballMap g` fixes
 `b`. -/
-theorem mk_mem_stabilizer_iff {b : sphere (0 : EuclideanSpace 𝕜 q) 1}
+theorem mk_mem_stabilizer_sphere_iff {b : sphere (0 : EuclideanSpace 𝕜 q) 1}
     {g : indefiniteUnitaryGroup (Fin 1) q 𝕜} :
     (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) ∈
         MulAction.stabilizer (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) b ↔
       ballMap (g : GL (Fin 1 ⊕ q) 𝕜) b = b := by
-  rw [MulAction.mem_stabilizer_iff, Subtype.ext_iff, coe_mk_smul]
+  rw [MulAction.mem_stabilizer_iff, Subtype.ext_iff, coe_mk_smul_sphere]
 
 end TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup

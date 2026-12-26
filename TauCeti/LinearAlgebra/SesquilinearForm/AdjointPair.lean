@@ -128,17 +128,18 @@ theorem exists_isAdjointPair_of_mem_adjoin {S : Set (Module.End R M)}
     exact ⟨g' * g, h.mul h'⟩
 
 
-/-- If `U'` is left-adjoint to `U` for a `σ`-sesquilinear pairing `B` on a `U`-invariant subset
-`S`, then `B (aeval U' G a) y = B a (aeval U (G.map σ) y)` for every polynomial `G`, every `a : V`,
-and every `y ∈ S`.
+/-- If `U'` is left-adjoint to `U` for a `σ`-sesquilinear pairing `B` of `V₁` and `V₂` on a
+`U`-invariant subset `S` of `V₂`, then `B (aeval U' G a) y = B a (aeval U (G.map σ) y)` for every
+polynomial `G`, every `a : V₁`, and every `y ∈ S`.
 
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit `72fead1`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), file `src/Lib/LocalGL/SphericalChainLemma.lean`. -/
-theorem apply_aeval_apply_eq_apply_aeval_map_of_mem {R V M₂ : Type*} [CommSemiring R]
-    [AddCommMonoid V] [Module R V] [AddCommMonoid M₂] [Module R M₂] {σ : R →+* R}
-    (B : V →ₛₗ[σ] V →ₗ[R] M₂) {U U' : Module.End R V} {S : Set V}
-    (hS : ∀ y ∈ S, U y ∈ S ∧ ∀ a : V, B (U' a) y = B a (U y))
-    (G : R[X]) (a : V) {y : V} (hy : y ∈ S) :
+theorem apply_aeval_apply_eq_apply_aeval_map_of_mem {K k V₁ V₂ M₂ : Type*}
+    [CommSemiring K] [CommSemiring k] [AddCommMonoid V₁] [Module K V₁] [AddCommMonoid V₂]
+    [Module k V₂] [AddCommMonoid M₂] [Module k M₂] {σ : K →+* k} (B : V₁ →ₛₗ[σ] V₂ →ₗ[k] M₂)
+    {U' : Module.End K V₁} {U : Module.End k V₂} {S : Set V₂}
+    (hS : ∀ y ∈ S, U y ∈ S ∧ ∀ a : V₁, B (U' a) y = B a (U y))
+    (G : K[X]) (a : V₁) {y : V₂} (hy : y ∈ S) :
     B (aeval U' G a) y = B a (aeval U (G.map σ) y) := by
   induction G using Polynomial.recOnHorner generalizing a y with
   | M0 => simp
@@ -150,14 +151,16 @@ theorem apply_aeval_apply_eq_apply_aeval_map_of_mem {R V M₂ : Type*} [CommSemi
     rw [hmul, hadj, ih a hU]
     simp [mul_apply_eq_comp]
 
-/-- If `U'` is left-adjoint to `U` for a `σ`-sesquilinear pairing `B`, then
+/-- If `U'` is left-adjoint to `U` for a `σ`-sesquilinear pairing `B` of `V₁` and `V₂`, then
 `B (aeval U' G a) y = B a (aeval U (G.map σ) y)` for every polynomial `G`.
 
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit `72fead1`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), file `src/Lib/LocalGL/SphericalChainLemma.lean`. -/
-theorem apply_aeval_apply_eq_apply_aeval_map {R V M₂ : Type*} [CommSemiring R] [AddCommMonoid V]
-    [Module R V] [AddCommMonoid M₂] [Module R M₂] {σ : R →+* R} (B : V →ₛₗ[σ] V →ₗ[R] M₂)
-    {U U' : Module.End R V} (adj : ∀ a y : V, B (U' a) y = B a (U y)) (G : R[X]) (a y : V) :
+theorem apply_aeval_apply_eq_apply_aeval_map {K k V₁ V₂ M₂ : Type*} [CommSemiring K]
+    [CommSemiring k] [AddCommMonoid V₁] [Module K V₁] [AddCommMonoid V₂] [Module k V₂]
+    [AddCommMonoid M₂] [Module k M₂] {σ : K →+* k} (B : V₁ →ₛₗ[σ] V₂ →ₗ[k] M₂)
+    {U' : Module.End K V₁} {U : Module.End k V₂}
+    (adj : ∀ (a : V₁) (y : V₂), B (U' a) y = B a (U y)) (G : K[X]) (a : V₁) (y : V₂) :
     B (aeval U' G a) y = B a (aeval U (G.map σ) y) :=
   B.apply_aeval_apply_eq_apply_aeval_map_of_mem (S := Set.univ)
     (fun _ _ ↦ ⟨trivial, fun a ↦ adj a _⟩) G a trivial

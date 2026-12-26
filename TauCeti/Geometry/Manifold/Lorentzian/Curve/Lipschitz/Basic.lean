@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.LipschitzCurve.Velocity
-public import TauCeti.Geometry.Manifold.Lorentzian.Pullback
+public import TauCeti.Geometry.Manifold.Lipschitz.Curve.Velocity
+public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Piecewise
 
 /-!
 # Future-directed causal curves
@@ -40,6 +40,9 @@ the set of their endpoints need not be open (Grant, Kunzinger, Sämann and Stein
 
 * `IsFutureTimelikeLipschitzCurve.isFutureCausalCurve`, in the namespace
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation`: timelike Lipschitz curves are causal.
+* `IsFutureCausalPiecewiseC1Curve.isFutureCausalCurve` and
+  `IsFutureTimelikeCurve.isFutureTimelikeLipschitzCurve`, in the same namespace: piecewise `C¹`
+  causal and timelike curves belong to the corresponding Lipschitz class.
 
 For each of the two classes, with the names for causal curves:
 
@@ -53,7 +56,9 @@ For each of the two classes, with the names for causal curves:
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureCausalCurve.if_le`: restriction and
   concatenation.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureCausalCurve_comp_iff`: invariance under
-  changes of parameter.
+  changes of parameter, and
+  `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureCausalCurve_comp_add_right_iff`: under
+  translations of the parameter.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureCausalCurve_neg_comp_neg_iff`: reversal
   exchanges the future-directed curves of `τ` and `-τ`.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureCausalCurve.map`: the image of a curve
@@ -129,6 +134,19 @@ theorem isFutureCausalCurve_iff :
 theorem IsFutureTimelikeLipschitzCurve.isFutureCausalCurve
     (h : τ.IsFutureTimelikeLipschitzCurve γ a b) : τ.IsFutureCausalCurve γ a b :=
   IsLipschitzCurveWithVelocityIn.mono_set h fun _ hv ↦ IsFutureTimelike.isFutureCausal hv
+
+/-- **Future-directed causal piecewise `C¹` curves are future-directed causal curves.** -/
+theorem IsFutureCausalPiecewiseC1Curve.isFutureCausalCurve
+    (h : τ.IsFutureCausalPiecewiseC1Curve γ a b) : τ.IsFutureCausalCurve γ a b :=
+  isFutureCausalCurve_iff_isLipschitzCurveWithVelocityIn.2
+    (isFutureCausalPiecewiseC1Curve_iff_isPiecewiseC1CurveWithVelocityIn.1
+      h).isLipschitzCurveWithVelocityIn
+
+/-- **Future-directed timelike piecewise `C¹` curves are timelike Lipschitz curves.** -/
+theorem IsFutureTimelikeCurve.isFutureTimelikeLipschitzCurve
+    (h : τ.IsFutureTimelikeCurve γ a b) : τ.IsFutureTimelikeLipschitzCurve γ a b :=
+  isFutureTimelikeLipschitzCurve_iff_isLipschitzCurveWithVelocityIn.2
+    (isFutureTimelikeCurve_iff_isPiecewiseC1CurveWithVelocityIn.1 h).isLipschitzCurveWithVelocityIn
 
 namespace IsFutureCausalCurve
 
@@ -240,6 +258,18 @@ theorem isFutureTimelikeLipschitzCurve_neg_comp_neg_iff :
       τ.IsFutureTimelikeLipschitzCurve γ a b :=
   isLipschitzCurveWithVelocityIn_comp_neg_iff fun _ _ ↦ by
     simp only [mem_ofPred_eq, isFutureTimelike_neg_iff, neg_neg]
+
+/-- **Future-directed causal curves are invariant under translations of the parameter.** -/
+theorem isFutureCausalCurve_comp_add_right_iff (c : ℝ) :
+    τ.IsFutureCausalCurve (fun t ↦ γ (t + c)) a b ↔ τ.IsFutureCausalCurve γ (a + c) (b + c) :=
+  isLipschitzCurveWithVelocityIn_comp_add_right_iff c
+
+/-- **Future-directed timelike Lipschitz curves are invariant under translations of the
+parameter.** -/
+theorem isFutureTimelikeLipschitzCurve_comp_add_right_iff (c : ℝ) :
+    τ.IsFutureTimelikeLipschitzCurve (fun t ↦ γ (t + c)) a b ↔
+      τ.IsFutureTimelikeLipschitzCurve γ (a + c) (b + c) :=
+  isLipschitzCurveWithVelocityIn_comp_add_right_iff c
 
 /-! ### Images under maps preserving the metric -/
 

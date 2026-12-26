@@ -42,9 +42,10 @@ results already in Tau Ceti:
   normalization (2.81). The `τ₀`-th derivative of `P` is `u ^ τ₀` times the divided derivative in
   `Λ_J`, and `u = q⁻ᴶ` is a `p`-adic unit.
 
-The result is the analytic half of the comparison in Yu's Lemma 2.3. The other half is a lower
-bound for the nonzero algebraic values `φ_{J,t}(s, τ)`, through the polynomial evaluation bound
-`IsDedekindDomain.HeightOneSpectrum.neg_log_valuation_aeval_mul_log_absNorm_le` (Yu's Lemma 1.3).
+The result is the analytic half of the comparison in Yu's Lemma 2.3. The other half, a lower
+bound for the nonzero algebraic values `φ_{J,t}(s, τ)` at natural numbers `s` (Yu's Lemma 1.3),
+is `TauCeti.Yu.neg_mul_le_log_norm_sum_mul_aeval_hasseDeriv_mul_exp`, and the two are compared in
+`TauCeti.Yu.sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt`.
 
 ## Main results
 

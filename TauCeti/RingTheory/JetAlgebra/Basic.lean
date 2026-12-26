@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.Derivation.HasseSchmidt
 import Mathlib.RingTheory.Adjoin.Basic
@@ -42,8 +43,8 @@ finiteness hypothesis on `A`.
 * `TauCeti.HasseSchmidtAlgebra.universalDerivation`: the universal Hasse–Schmidt derivation
   `a ↦ (a⁽ᵏ⁾)ₖ`.
 * `TauCeti.HasseSchmidtAlgebra.map`: the map of Hasse–Schmidt algebras induced by an algebra map,
-  `a⁽ᵏ⁾ ↦ (φ a)⁽ᵏ⁾`.
-* `TauCeti.JetAlgebra.zeroAlgEquiv`: the jet algebra of order zero is `A`.
+  `a⁽ᵏ⁾ ↦ (φ a)⁽ᵏ⁾`; for an algebra equivalence it is the equivalence
+  `TauCeti.HasseSchmidtAlgebra.mapEquiv`.
 
 ## Main results
 
@@ -54,8 +55,12 @@ finiteness hypothesis on `A`.
 * `TauCeti.ArcAlgebra.homEquiv`: `R`-algebra maps `ArcAlgebra R A → T` are the `R`-algebra maps
   `A → T⟦u⟧`, the map `g` giving the power series with coefficients `g (a⁽ᵏ⁾)`.
 * `TauCeti.HasseSchmidtAlgebra.adjoin_range_jetCoord`: the jet coordinates generate.
+* `TauCeti.HasseSchmidtAlgebra.derivation_ext`: a derivation out of the algebra of Hasse–Schmidt
+  derivations is determined by its values on the jet coordinates.
 * `TauCeti.HasseSchmidtAlgebra.map_surjective`: surjections (closed immersions) induce
   surjections.
+* `TauCeti.HasseSchmidtAlgebra.map_injective_of_leftInverse`: algebra maps with a left inverse
+  induce injections.
 
 ## References
 
@@ -326,6 +331,15 @@ theorem adjoin_range_jetCoord :
   rw [this, Algebra.adjoin_image, adjoin_range_X, Algebra.map_top, AlgHom.range_eq_top]
   exact mkₐ_surjective R A n
 
+/-- Two derivations out of the algebra of Hasse–Schmidt derivations agree if they agree on the jet
+coordinates. -/
+@[ext]
+theorem derivation_ext {N : Type*} [AddCommMonoid N] [Module R N]
+    [Module (HasseSchmidtAlgebra R A n) N] {E₁ E₂ : Derivation R (HasseSchmidtAlgebra R A n) N}
+    (h : ∀ a k, E₁ (jetCoord R n a k) = E₂ (jetCoord R n a k)) : E₁ = E₂ :=
+  Derivation.ext_of_adjoin_eq_top _ adjoin_range_jetCoord <|
+    Set.forall_mem_range.2 fun p ↦ h p.1 p.2
+
 /-! ### Functoriality -/
 
 variable {A' A'' : Type*} [CommSemiring A'] [Algebra R A'] [CommSemiring A''] [Algebra R A'']
@@ -364,6 +378,36 @@ theorem map_surjective {φ : A →ₐ[R] A'} (hφ : Function.Surjective φ) :
   obtain ⟨a, rfl⟩ := hφ a'
   exact ⟨jetCoord R n a k, map_jetCoord φ a k⟩
 
+/-- An algebra map `φ` with a left inverse `s`, that is, the inclusion of a retract, induces an
+injective map of algebras of Hasse–Schmidt derivations. -/
+theorem map_injective_of_leftInverse {φ : A →ₐ[R] A'} {s : A' →ₐ[R] A}
+    (h : Function.LeftInverse s φ) : Function.Injective (map (n := n) φ) := by
+  have hs : (map (n := n) s).comp (map φ) = AlgHom.id R _ := by ext; simp [h _]
+  exact Function.LeftInverse.injective (DFunLike.congr_fun hs)
+
+/-- If a composite `A → A' → B` of algebra maps is bijective, then `A → A'` induces an injective map
+of algebras of Hasse–Schmidt derivations. -/
+theorem map_injective_of_bijective_comp {B : Type*} [CommSemiring B] [Algebra R B]
+    {φ : A →ₐ[R] A'} {s : A' →ₐ[R] B} (h : Function.Bijective (s.comp φ)) :
+    Function.Injective (map (n := n) φ) :=
+  -- `φ` is the inclusion of a retract: the retraction is `s` followed by the inverse of `s ∘ φ`.
+  map_injective_of_leftInverse (s := (AlgEquiv.ofBijective _ h).symm.toAlgHom.comp s)
+    (AlgEquiv.ofBijective _ h).symm_apply_apply
+
+variable (n) in
+/-- The `R`-algebra equivalence of algebras of Hasse–Schmidt derivations induced by an equivalence
+`e : A ≃ₐ[R] A'`, `a⁽ᵏ⁾ ↦ (e a)⁽ᵏ⁾`. -/
+noncomputable def mapEquiv (e : A ≃ₐ[R] A') :
+    HasseSchmidtAlgebra R A n ≃ₐ[R] HasseSchmidtAlgebra R A' n :=
+  AlgEquiv.ofAlgHom (map (e : A →ₐ[R] A')) (map (e.symm : A' →ₐ[R] A)) (by ext; simp) (by ext; simp)
+
+@[simp]
+theorem mapEquiv_apply (e : A ≃ₐ[R] A') (x : HasseSchmidtAlgebra R A n) :
+    mapEquiv n e x = map (e : A →ₐ[R] A') x := (rfl)
+
+@[simp]
+theorem mapEquiv_symm (e : A ≃ₐ[R] A') : (mapEquiv (R := R) n e).symm = mapEquiv n e.symm := (rfl)
+
 end HasseSchmidtAlgebra
 
 /-! ### Jets -/
@@ -382,6 +426,12 @@ noncomputable def homEquiv :
   (HasseSchmidtAlgebra.homEquiv R A m T).trans equivAlgHomAdjoinRoot
 
 variable {R A m T}
+
+/-- `TauCeti.JetAlgebra.homEquiv` is the universal property
+`TauCeti.HasseSchmidtAlgebra.homEquiv` followed by
+`TauCeti.HasseSchmidtDerivation.equivAlgHomAdjoinRoot`. -/
+theorem homEquiv_apply_eq_equivAlgHomAdjoinRoot (g : JetAlgebra R A m →ₐ[R] T) :
+    homEquiv R A m T g = equivAlgHomAdjoinRoot (HasseSchmidtAlgebra.homEquiv R A m T g) := (rfl)
 
 @[simp]
 theorem homEquiv_apply (g : JetAlgebra R A m →ₐ[R] T) (a : A) :
@@ -415,36 +465,6 @@ theorem homEquiv_comp_apply {T' : Type*} [CommRing T'] [Algebra R T']
   simp only [homEquiv, Equiv.trans_apply, HasseSchmidtAlgebra.homEquiv_comp,
     equivAlgHomAdjoinRoot_compHasseSchmidtDerivation_apply]
 
-section Zero
-
-variable (R) (S : Type*) [CommRing S] [Algebra R S]
-
-/-- **The jet algebra of order zero of `S` is `S`**: `a⁽⁰⁾ ↦ a`, the jets of order zero of `Spec S`
-being its points. -/
-noncomputable def zeroAlgEquiv : JetAlgebra R S 0 ≃ₐ[R] S :=
-  AlgEquiv.ofAlgHom
-    ((HasseSchmidtAlgebra.homEquiv R S _ S).symm
-      ((equivAlgHom.symm (AlgHom.id R S)).restrict Nat.cast_zero.le))
-    (universalDerivation R S _).zerothAlgHom
-    (AlgHom.ext fun a ↦ by simp)
-    (HasseSchmidtAlgebra.hom_ext fun a k ↦ by
-      rcases Nat.eq_zero_or_pos k with rfl | hk
-      · simp
-      · rw [HasseSchmidtAlgebra.jetCoord_eq_zero_of_lt (by exact_mod_cast hk), map_zero,
-          map_zero])
-
-variable {R S}
-
-@[simp]
-theorem zeroAlgEquiv_jetCoord_zero (a : S) : zeroAlgEquiv R S (jetCoord R (0 : ℕ) a 0) = a := by
-  simp [zeroAlgEquiv]
-
-@[simp]
-theorem zeroAlgEquiv_symm_apply (a : S) : (zeroAlgEquiv R S).symm a = jetCoord R (0 : ℕ) a 0 := by
-  simp [zeroAlgEquiv]
-
-end Zero
-
 end JetAlgebra
 
 /-! ### Arcs -/
@@ -462,6 +482,12 @@ noncomputable def homEquiv : (ArcAlgebra R A →ₐ[R] T) ≃ (A →ₐ[R] Power
   (HasseSchmidtAlgebra.homEquiv R A ⊤ T).trans equivAlgHomPowerSeries
 
 variable {R A T}
+
+/-- `TauCeti.ArcAlgebra.homEquiv` is the universal property
+`TauCeti.HasseSchmidtAlgebra.homEquiv` followed by
+`TauCeti.HasseSchmidtDerivation.equivAlgHomPowerSeries`. -/
+theorem homEquiv_apply_eq_equivAlgHomPowerSeries (g : ArcAlgebra R A →ₐ[R] T) :
+    homEquiv R A T g = equivAlgHomPowerSeries (HasseSchmidtAlgebra.homEquiv R A ⊤ T g) := (rfl)
 
 @[simp]
 theorem coeff_homEquiv_apply (g : ArcAlgebra R A →ₐ[R] T) (a : A) (k : ℕ) :

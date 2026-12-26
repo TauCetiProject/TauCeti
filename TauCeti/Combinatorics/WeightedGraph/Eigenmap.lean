@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Combinatorics.WeightedGraph.Laplacian.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Variational
-import TauCeti.Combinatorics.WeightedGraph.SpectralGap
 
 /-!
 # Laplacian eigenmaps of a weighted graph
@@ -32,9 +31,12 @@ eigenmap can be taken constant.
 
 * `TauCeti.WeightedGraph.isLeast_laplacianEigenmap`: the least energy of a degree-orthonormal
   family of `k ≤ card V` functions is the sum of the `k` smallest eigenvalues of `𝓛`.
-* `TauCeti.WeightedGraph.dotProduct_laplacian_mulVec_inv_sqrt_mul_eq`: for an eigenvector `u` of
-  `𝓛` with eigenvalue `μ`, the function `D^{-1/2} u` has energy `μ (u ⬝ u)`, which is `μ` for a
-  unit eigenvector.
+* `TauCeti.WeightedGraph.dotProduct_laplacian_mulVec_inv_sqrt_mul_of_mulVec_eq_smul`: for an
+  eigenvector `u` of `𝓛` with eigenvalue `μ`, the function `D^{-1/2} u` has energy `μ (u ⬝ u)`,
+  which is `μ` for a unit eigenvector.
+* `TauCeti.WeightedGraph.sum_degree_mul_inv_sqrt_mul` and
+  `TauCeti.WeightedGraph.sum_dotProduct_laplacian_mulVec_inv_sqrt_mul_of_mulVec_eq_smul` give
+  the constraint and total energy of the family obtained from orthonormal eigenvectors.
 
 The substitution `u = D^{1/2} Y` carries the degree-weighted inner product to the dot product
 (`TauCeti.WeightedGraph.sqrt_mul_dotProduct_sqrt_mul`).
@@ -78,24 +80,28 @@ theorem isLeast_laplacianEigenmap (hW : W.IsSymm) (hdeg : ∀ i, 0 < degree W i)
       exact hY a b
     · simp only [dotProduct_normalizedLaplacian_mulVec_sqrt_mul hdeg]
   · rintro ⟨u, hu, rfl⟩
-    refine ⟨fun a i ↦ (√(degree W i))⁻¹ * u a i, fun a b ↦ ?_, ?_⟩
-    · rw [← sqrt_mul_dotProduct_sqrt_mul hd]
-      simpa only [mul_inv_cancel_left₀ (Real.sqrt_pos.2 (hdeg _)).ne'] using hu a b
-    · simp only [← dotProduct_normalizedLaplacian_mulVec_sqrt_mul hdeg,
-        mul_inv_cancel_left₀ (Real.sqrt_pos.2 (hdeg _)).ne']
+    exact ⟨fun a i ↦ (√(degree W i))⁻¹ * u a i,
+      fun a b ↦ (sum_degree_mul_inv_sqrt_mul hdeg _ _).trans (hu a b),
+      by simp only [dotProduct_laplacian_mulVec_inv_sqrt_mul]⟩
 
-/-- **The energy of an eigenvector coordinate.** With positive degrees, if `u` is an
+/-- **The energy of an eigenvector coordinate.** If `u` is an
 eigenvector of the normalized Laplacian with eigenvalue `μ`, then `Y = D^{-1/2} u` has energy
-`Yᵀ L Y = μ (u ⬝ u)`, which is `μ` for a unit eigenvector. Since `D^{1/2} Y = u`,
-`sqrt_mul_dotProduct_sqrt_mul` turns orthonormality of eigenvectors `u₀, …, uₖ₋₁` into
-degree-weighted orthonormality of the `Yₐ`; for eigenvectors of the `k` smallest eigenvalues the
-family `(Yₐ)` therefore attains the least energy of `isLeast_laplacianEigenmap`. -/
-theorem dotProduct_laplacian_mulVec_inv_sqrt_mul_eq (hdeg : ∀ i, 0 < degree W i)
+`Yᵀ L Y = μ (u ⬝ u)`, which is `μ` for a unit eigenvector. -/
+theorem dotProduct_laplacian_mulVec_inv_sqrt_mul_of_mulVec_eq_smul
     {u : V → ℝ} {μ : ℝ} (hμ : normalizedLaplacian W *ᵥ u = μ • u) :
     (fun i ↦ (√(degree W i))⁻¹ * u i) ⬝ᵥ
       (laplacian W *ᵥ fun i ↦ (√(degree W i))⁻¹ * u i) = μ * (u ⬝ᵥ u) := by
-  rw [← dotProduct_normalizedLaplacian_mulVec_sqrt_mul hdeg]
-  simp only [mul_inv_cancel_left₀ (Real.sqrt_pos.2 (hdeg _)).ne']
-  rw [hμ, dotProduct_smul, smul_eq_mul]
+  rw [dotProduct_laplacian_mulVec_inv_sqrt_mul, hμ, dotProduct_smul, smul_eq_mul]
+
+/-- If the `uₐ` are unit eigenvectors of the normalized Laplacian with eigenvalues `μₐ`, then the
+energy of the functions `D^{-1/2} uₐ` is `∑ₐ μₐ`. For positive degrees, orthonormal `uₐ` and the
+smallest eigenvalues this is the least energy in `isLeast_laplacianEigenmap`. -/
+theorem sum_dotProduct_laplacian_mulVec_inv_sqrt_mul_of_mulVec_eq_smul
+    {ι : Type*} [Fintype ι] {u : ι → V → ℝ} {μ : ι → ℝ} (hu : ∀ a, u a ⬝ᵥ u a = 1)
+    (hμ : ∀ a, normalizedLaplacian W *ᵥ u a = μ a • u a) :
+    ∑ a, (fun i ↦ (√(degree W i))⁻¹ * u a i) ⬝ᵥ
+      (laplacian W *ᵥ fun i ↦ (√(degree W i))⁻¹ * u a i) = ∑ a, μ a :=
+  sum_congr rfl fun a _ ↦ by
+    rw [dotProduct_laplacian_mulVec_inv_sqrt_mul_of_mulVec_eq_smul (hμ a), hu, mul_one]
 
 end TauCeti.WeightedGraph

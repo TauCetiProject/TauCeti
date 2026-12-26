@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Bounded
 import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.MeasureTheory.Integral.Dilation
+import TauCeti.MeasureTheory.Integral.Kernel.Pairing
 
 /-!
 # The endpoint Strichartz estimate for the frequency-localized wave equation
@@ -315,11 +316,7 @@ private theorem exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_ne
   have h := hC j m hm Set.univ MeasurableSet.univ F F hF hF
   simp only [hV, Measure.restrict_univ] at h
   -- `TT*` turns the bound on the pairings over the whole plane into the dual estimate.
-  refine enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le (𝕜 := ℂ)
-    ((Lp.fourierMultiplierCLM ℂ (star m)).integrable_comp ?_) h
-  simp_rw [halfWavePropagator_def]
-  exact integrable_phasePropagator_apply _
-    (continuous_const.mul continuous_id).neg.aestronglyMeasurable hF
+  exact enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le (𝕜 := ℂ) h
 
 /-! ### The endpoint estimates -/
 

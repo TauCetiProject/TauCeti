@@ -25,6 +25,8 @@ A rational point `x⁻¹ γ x` of `V` acts in frame coordinates by the matrix `�
   `V · g` are `g⁻¹ x⁻¹`.
 * `TauCeti.FramedHermitianSpace.rationalVectors_smul`: the rational vectors of `V · g` are
   `g⁻¹ (x⁻¹ y)`.
+* `TauCeti.FramedHermitianSpace.mapsTo_inv_smul_rationalVectors_smul`: so `g⁻¹` carries `Λ_V` into
+  `Λ_{V · g}`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_smul_frameCoords_symm`: the rational point
   `x⁻¹ γ x` maps `x⁻¹ a` to `x⁻¹ (γ a)`.
 
@@ -61,6 +63,14 @@ theorem rationalVectors_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) (y : ι →
     (g • V).rationalVectors y = g.unop⁻¹ • V.rationalVectors y := by
   rw [rationalVectors_eq_frameCoords_symm, rationalVectors_eq_frameCoords_symm,
     frameCoords_smul_symm_apply]
+
+/-- `g⁻¹` carries the rational vectors of `V` into those of the moved space `V · g`. -/
+theorem mapsTo_inv_smul_rationalVectors_smul (g : adelicUnitaryGroup E s) :
+    Set.MapsTo (g⁻¹ • ·)
+      (V.rationalVectors.range : Set ((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])))
+      (MulOpposite.op g • V).rationalVectors.range := by
+  rintro _ ⟨y, rfl⟩
+  exact ⟨y, by rw [rationalVectors_smul, MulOpposite.unop_op]⟩
 
 /-- In frame coordinates the rational point `x⁻¹ γ x` acts by the matrix `γ`:
 `(x⁻¹ γ x) (x⁻¹ a) = x⁻¹ (γ a)`. -/

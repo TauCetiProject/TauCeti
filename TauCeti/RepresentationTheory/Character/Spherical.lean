@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.Subgroup.BiInvariant
 public import TauCeti.RepresentationTheory.CharacterTable.Values
+import TauCeti.RepresentationTheory.Invariants
 
 /-!
 # Spherical functions from finite subgroup averages
@@ -24,6 +25,8 @@ group this gives Macdonald's function for the dual representation.
 
 * `Representation.sphericalFunction_eq_trace` identifies the average with a trace.
 * `Representation.averageMap_mul_apply_mul_averageMap` computes the compressed action.
+* `Representation.isIntegral_sphericalFunction_of_mem_normalizer`: the average of a character over
+  the coset `xK` of an element `x` of finite order normalizing `K` is an algebraic integer.
 * `Representation.sphericalFunction_product_formula` averages over the middle factor
   in a product of two group elements.
 
@@ -144,6 +147,32 @@ theorem averageMap_mul_apply_mul_averageMap [FiniteDimensional k V]
     _ = _ := by rw [hT, LinearMap.smul_comp, LinearMap.id_comp, LinearMap.comp_smul]
 
 end Projection
+
+/-- **Averages of a character over the cosets of normalizing elements are algebraic integers.** If
+`x` has finite order and normalizes the finite subgroup `K`, the average of the character of `ρ`
+over the coset `xK` is integral over `ℤ`. When `|K|` is invertible in `k` and `V` is
+finite-dimensional, it is the trace of `x` on the `K`-invariants; otherwise it is `0`. For an
+element `x` that does not normalize `K` the average need not be integral. -/
+theorem isIntegral_sphericalFunction_of_mem_normalizer {x : G}
+    (hx : x ∈ Subgroup.normalizer (K : Set G)) (hfin : IsOfFinOrder x) :
+    IsIntegral ℤ (ρ.sphericalFunction K x) := by
+  by_cases hV : FiniteDimensional k V
+  swap
+  · simpa [sphericalFunction_apply, ρ.character_eq_zero_of_not_finite hV] using isIntegral_zero
+  by_cases hK : (Fintype.card K : k) = 0
+  · simpa [sphericalFunction_apply, hK] using isIntegral_zero
+  let _ := invertibleOfNonzero hK
+  let σ : Representation k K V := ρ.comp K.subtype
+  have hmaps (v : V) (hv : v ∈ σ.invariants) : ρ x v ∈ σ.invariants :=
+    apply_mem_invariants_of_mem_normalizer hx hv
+  have h : σ.isProj_averageMap.codRestrict ∘ₗ (ρ x ∘ₗ σ.invariants.subtype) =
+      (ρ x).restrict hmaps :=
+    LinearMap.ext fun v ↦ σ.isProj_averageMap.codRestrict_apply_cod ⟨_, hmaps v v.property⟩
+  rw [← ρ.trace_compression_eq_sphericalFunction K x, h]
+  refine Module.End.isIntegral_trace_of_pow_eq_one hfin.orderOf_pos.ne' ?_
+  rw [Module.End.pow_restrict]
+  ext v
+  simp [← map_pow, pow_orderOf_eq_one]
 
 /-- **Spherical product formula.** Averaging the middle translate factors the
 spherical function when there is at most one independent fixed vector. -/

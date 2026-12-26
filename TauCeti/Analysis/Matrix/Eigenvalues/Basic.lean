@@ -69,7 +69,8 @@ list of a real diagonal matrix is its diagonal sorted decreasingly
 ordered as the sorted eigenvalues
 (`Matrix.IsHermitian.exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul`).
 These sorted eigenvalues are by definition those of the Euclidean operator of the matrix
-(`Matrix.IsHermitian.eigenvalues₀_eq_eigenvalues`).
+(`Matrix.IsHermitian.eigenvalues₀_eq_eigenvalues`), and those of a difference `A - B` are those of
+the difference of the operators (`Matrix.IsHermitian.eigenvalues₀_sub_eq_eigenvalues`).
 On the real vector space `selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)` of Hermitian matrices, the
 sorted eigenvalues of a real combination `a • A + b • B` are those of the same combination of the
 Euclidean operators (`Matrix.eigenvalues₀_smul_add_smul`), so operator statements on
@@ -143,6 +144,15 @@ theorem IsHermitian.eigenvalues₀_eq_eigenvalues (hA : A.IsHermitian) :
     hA.eigenvalues₀ =
       (isSymmetric_toEuclideanLin_iff.mpr hA).eigenvalues finrank_euclideanSpace :=
   rfl
+
+/-- The sorted eigenvalues of a difference `A - B` of Hermitian matrices are those of the
+difference of their Euclidean operators. This transfers the operator statements on the eigenvalues
+of `S - T` to matrices. -/
+theorem IsHermitian.eigenvalues₀_sub_eq_eigenvalues (hA : A.IsHermitian) (hB : B.IsHermitian) :
+    (hA.sub hB).eigenvalues₀ = ((isSymmetric_toEuclideanLin_iff.mpr hA).sub
+      (isSymmetric_toEuclideanLin_iff.mpr hB)).eigenvalues finrank_euclideanSpace := by
+  rw [IsHermitian.eigenvalues₀_eq_eigenvalues]
+  exact LinearMap.IsSymmetric.eigenvalues_congr (map_sub _ _ _) _ _ _
 
 /-- All sorted eigenvalues of a Hermitian matrix vanish exactly when the matrix is zero. -/
 @[simp]
@@ -364,13 +374,29 @@ theorem IsHermitian.countP_roots_charpoly_eq_card {S : Matrix ι ι ℝ} (hS : S
   simp
 
 open Polynomial in
-/-- A real symmetric matrix `S` has the same sorted eigenvalues as its image over `𝕜`: the
-characteristic polynomial of `S.map (algebraMap ℝ 𝕜)` is that of `S` mapped to `𝕜`. -/
+/-- A Hermitian matrix `A` over `𝕜` has the same sorted eigenvalues as its image under a real
+star-algebra homomorphism `f : 𝕜 →⋆ₐ[ℝ] 𝕜'`: the characteristic polynomial of `A.map f` is that of
+`A` mapped by `f`, and `f` fixes the real numbers. -/
+theorem IsHermitian.eigenvalues₀_map_starAlgHom {𝕜' : Type*} [RCLike 𝕜'] (hA : A.IsHermitian)
+    (f : 𝕜 →⋆ₐ[ℝ] 𝕜') (hA' : (A.map f).IsHermitian) : hA'.eigenvalues₀ = hA.eigenvalues₀ := by
+  refine hA'.eigenvalues₀_eq_of_charpoly_eq hA.eigenvalues₀_antitone ?_
+  have hf (r : ℝ) : (f : 𝕜 →+* 𝕜') (r : 𝕜) = r := f.toAlgHom.commutes r
+  refine (A.charpoly_map (f : 𝕜 →+* 𝕜')).trans ?_
+  rw [hA.charpoly_eq_prod_eigenvalues₀, Polynomial.map_prod]
+  simp only [Polynomial.map_sub, map_X, map_C, hf]
+
+/-- A Hermitian matrix `A` over `𝕜` has the same eigenvalues as its image under a real star-algebra
+homomorphism `f : 𝕜 →⋆ₐ[ℝ] 𝕜'`. -/
+theorem IsHermitian.eigenvalues_map_starAlgHom {𝕜' : Type*} [RCLike 𝕜'] (hA : A.IsHermitian)
+    (f : 𝕜 →⋆ₐ[ℝ] 𝕜') (hA' : (A.map f).IsHermitian) : hA'.eigenvalues = hA.eigenvalues := by
+  funext i
+  rw [← hA'.eigenvalues₀_equivOfCardEq_symm, hA.eigenvalues₀_map_starAlgHom f hA',
+    hA.eigenvalues₀_equivOfCardEq_symm]
+
+/-- A real symmetric matrix `S` has the same sorted eigenvalues as its image over `𝕜`. -/
 theorem IsHermitian.eigenvalues₀_map_algebraMap {S : Matrix ι ι ℝ} (hS : S.IsHermitian)
-    (hS' : (S.map (algebraMap ℝ 𝕜)).IsHermitian) : hS'.eigenvalues₀ = hS.eigenvalues₀ := by
-  refine hS'.eigenvalues₀_eq_of_charpoly_eq hS.eigenvalues₀_antitone ?_
-  rw [charpoly_map, hS.charpoly_eq_prod_eigenvalues₀, Polynomial.map_prod]
-  simp [RCLike.algebraMap_eq_ofReal]
+    (hS' : (S.map (algebraMap ℝ 𝕜)).IsHermitian) : hS'.eigenvalues₀ = hS.eigenvalues₀ :=
+  hS.eigenvalues₀_map_starAlgHom (RCLike.ofRealStarAlgHom 𝕜) hS'
 
 /-- Every Hermitian matrix on `Fin N` is unitarily conjugate to the diagonal matrix of its
 sorted eigenvalues `hA.eigenvalues₀`. -/

@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -9,18 +9,25 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.TensorProduct.
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Associator
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Sections
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 
 /-!
 # Tensor products of line bundles
 
 The sheafified tensor product of `𝒪_X`-modules sends two line bundles to a line bundle. This file
 packages that operation in the category `InvertibleSheaf X`, together with the unit computations
-for the trivial line bundle.
+for the trivial line bundle and the correspondence between maps from it and global sections.
 
 ## Main declarations
 
 * `InvertibleSheaf.tensorProduct` packages the tensor product of two line bundles;
 * `InvertibleSheaf.trivialObjIsoUnit` identifies the trivial line bundle with the monoidal unit;
+* `InvertibleSheaf.trivialHomEquivSections` identifies maps from the trivial line with global
+  sections. The forward formula is `InvertibleSheaf.trivialHomEquivSections_apply` and the
+  underlying morphism of the inverse is `InvertibleSheaf.trivialHomEquivSections_symm_hom`.
+  Both directions commute with postcomposition (`InvertibleSheaf.trivialHomEquivSections_comp`,
+  `InvertibleSheaf.trivialHomEquivSections_symm_comp`);
 * `InvertibleSheaf.tensorProduct_obj` identifies its underlying sheaf, and
   `InvertibleSheaf.tensorProductObjIso` identifies it with the monoidal tensor product of the
   underlying sheaves, through `SheafOfModules.tensorProductIso` and
@@ -33,7 +40,8 @@ for the trivial line bundle.
   `InvertibleSheaf.tensorProductCongrRight_hom_hom_comp_tensorProductObjIso_hom`); both
   transports respect identities and composition, and they commute with each other
   (`InvertibleSheaf.tensorProductCongrLeft_trans_tensorProductCongrRight`);
-* `InvertibleSheaf.tensorProductComm` exchanges the two tensor factors;
+* `InvertibleSheaf.tensorProductComm` exchanges the two tensor factors, and
+  `InvertibleSheaf.braiding_self_hom` computes the self-braiding as the identity;
 * `InvertibleSheaf.tensorProductAssoc` is the associativity isomorphism;
 * `InvertibleSheaf.tensorTrivialLeftIso` and `InvertibleSheaf.tensorTrivialRightIso` are the
   unit isomorphisms in the full category of invertible sheaves.
@@ -63,6 +71,42 @@ variable {X : Scheme.{u}}
 Here `𝟙_ X.Modules` unfolds to `SheafOfModules.unit X.ringCatSheaf`. -/
 def trivialObjIsoUnit (X : Scheme.{u}) : (trivial X).obj ≅ 𝟙_ X.Modules :=
   (trivial_obj X) ▸ TauCeti.SheafOfModules.freePUnitIsoUnit X.ringCatSheaf
+
+/-- Morphisms from the trivial line bundle are equivalent to global sections. -/
+def trivialHomEquivSections (L : InvertibleSheaf X) :
+    (trivial X ⟶ L) ≃ Γ(L.obj, ⊤) :=
+  (SheafOfModules.isInvertible X).fullyFaithfulι.homEquiv.trans <|
+    (trivialObjIsoUnit X).homFromEquiv.trans L.obj.unitHomEquivTop
+
+/-- The section of a trivial-line morphism is obtained by transport from the tensor unit. -/
+theorem trivialHomEquivSections_apply (L : InvertibleSheaf X) (f : trivial X ⟶ L) :
+    trivialHomEquivSections L f =
+      L.obj.unitHomEquivTop ((trivialObjIsoUnit X).inv ≫ f.hom) := (rfl)
+
+/-- The underlying morphism is the evaluation map of the section, transported from the unit. -/
+@[simp] theorem trivialHomEquivSections_symm_hom (L : InvertibleSheaf X) (s : Γ(L.obj, ⊤)) :
+    ((trivialHomEquivSections L).symm s).hom =
+      (trivialObjIsoUnit X).hom ≫ L.obj.unitHomEquivTop.symm s := (rfl)
+
+/-- Postcomposition of a trivial-line morphism acts on the corresponding global section. -/
+@[simp]
+theorem trivialHomEquivSections_comp {L M : InvertibleSheaf X} (g : trivial X ⟶ L)
+    (φ : L ⟶ M) :
+    trivialHomEquivSections M (g ≫ φ) = φ.hom.app ⊤ (trivialHomEquivSections L g) := by
+  simp only [trivialHomEquivSections_apply, ObjectProperty.FullSubcategory.comp_hom]
+  exact (congrArg M.obj.unitHomEquivTop
+    (Category.assoc (trivialObjIsoUnit X).inv g.hom φ.hom).symm).trans
+      (Scheme.Modules.unitHomEquivTop_comp L.obj
+        ((trivialObjIsoUnit X).inv ≫ g.hom) φ.hom)
+
+/-- The line-bundle morphism representing a section is natural in the line bundle. -/
+@[simp, reassoc]
+theorem trivialHomEquivSections_symm_comp {L M : InvertibleSheaf X} (s : Γ(L.obj, ⊤))
+    (φ : L ⟶ M) :
+    (trivialHomEquivSections L).symm s ≫ φ =
+      (trivialHomEquivSections M).symm (φ.hom.app ⊤ s) := by
+  apply (trivialHomEquivSections M).injective
+  simp only [trivialHomEquivSections_comp, Equiv.apply_symm_apply]
 
 /-- The tensor product of two line bundles on a scheme. -/
 def tensorProduct (L K : InvertibleSheaf X) : InvertibleSheaf X :=
@@ -308,6 +352,27 @@ lemma tensorProductComm_inv_hom (L K : InvertibleSheaf X) :
     (tensorProductComm L K).inv.hom =
       (tensorProductCommIso L K).inv :=
   (rfl)
+
+/-- The self-braiding of an invertible module sheaf is the identity. -/
+@[simp]
+theorem braiding_self_hom (L : InvertibleSheaf X) :
+    (β_ L.obj L.obj).hom = 𝟙 (L.obj ⊗ L.obj) := by
+  -- On a trivializing open cover, this is the self-braiding of the tensor unit.
+  obtain ⟨ι, W, hW, e⟩ := SheafOfModules.isInvertible_iff_exists_isOpenCover.mp L.property
+  apply (Scheme.Modules.jointlyFaithful_pullback_of_isOpenCover_opensRange
+    (fun i ↦ (W i).ι) (by simpa only [Scheme.Opens.opensRange_ι] using hW)).map_injective
+  intro i
+  let G := Scheme.Modules.pullback (W i).ι
+  let a : 𝟙_ (W i).toScheme.Modules ≅ G.obj L.obj :=
+    (e i).some ≪≫ (Scheme.Modules.restrictFunctorIsoPullback (W i).ι).app L.obj
+  have ha : (β_ (G.obj L.obj) (G.obj L.obj)).hom = 𝟙 _ := by
+    rw [← cancel_epi (a.hom ⊗ₘ a.hom), BraidedCategory.braiding_naturality,
+      braiding_tensorUnit_left, unitors_equal, Iso.hom_inv_id, Category.id_comp,
+      Category.comp_id]
+  -- Express the map of the jointly faithful family using this pullback functor.
+  change G.map (β_ L.obj L.obj).hom = G.map (𝟙 _)
+  rw [Functor.map_braiding, ha, Category.id_comp, Functor.Monoidal.δ_μ,
+    CategoryTheory.Functor.map_id]
 
 /-- The sheaf isomorphism underlying associativity of the tensor product of line bundles. -/
 def tensorProductAssocIso (L K M : InvertibleSheaf X) :

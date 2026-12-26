@@ -24,7 +24,7 @@ When `L` is free over `R`, the complex augmented by the counit `U ⊗ ⋀⁰ L =
 resolution of the trivial module `R`, the standard (Chevalley–Eilenberg, or Koszul) resolution.
 This file constructs the complex and its augmentation and proves exactness in degree zero, which
 holds for every `L`: the image of `U ⊗ L → U` is the augmentation ideal. Exactness in positive
-degrees rests on the Poincaré–Birkhoff–Witt theorem; for `L` free of finite rank it is proved in
+degrees rests on the Poincaré–Birkhoff–Witt theorem; for `L` free it is proved in
 `TauCeti.Algebra.Lie.Cohomology.StandardComplex.Exact`, through the reformulation
 `TauCeti.LieAlgebra.standardComplex_exactAt_succ_iff` in terms of the differentials.
 

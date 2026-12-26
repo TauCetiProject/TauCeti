@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicTopology.Homotopy.Whitehead
 public import TauCeti.AlgebraicTopology.UniversalCover.Circle.FundamentalGroup
 public import TauCeti.AlgebraicTopology.UniversalCover.Circle.HigherHomotopy
 public import TauCeti.Topology.CWComplex.Classical.Circle
+import TauCeti.AlgebraicTopology.ClassifyingSpace.Homology.Loop
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 
 /-!
@@ -61,6 +62,11 @@ to the class of the generator `ofAdd 1`
   `ℤᵃᵇ` and in `H₁(ℤ, ℤ)` respectively.
 * `TauCeti.classifyingSpaceFirstHomologyAddEquivGroupHomology_map_circleToClassifyingSpace_expLoop`:
   the counterclockwise loop goes to the class of the generator in `H₁(ℤ, ℤ)`.
+* `TauCeti.circleSingularHomologyIsoGroupHomology_hom_loopClass` and its case
+  `TauCeti.circleSingularHomologyIsoGroupHomology_hom_loopClass_expLoop`: for every commutative
+  coefficient ring in `Type`, `circleSingularHomologyIsoGroupHomology` sends the class of a loop to
+  the class of the inverse of its degree, and that of the counterclockwise loop to the class of
+  `ofAdd (-1)`. The two identifications of first homology differ by a sign.
 
 ## References
 
@@ -220,5 +226,33 @@ theorem classifyingSpaceFirstHomologyAddEquivGroupHomology_map_circleToClassifyi
           (Finsupp.single (Multiplicative.ofAdd 1) 1)) := by
   rw [classifyingSpaceFirstHomologyAddEquivGroupHomology_map_circleToClassifyingSpace,
     Circle.fundamentalGroupMulEquiv_expLoop]
+
+/-- For every commutative ring `k` in `Type`, the comparison
+`TauCeti.circleSingularHomologyIsoGroupHomology` sends the class of a loop `γ` at `1` to the class
+in `H₁(ℤ, k)` of the `1`-cycle, with coefficient `1`, at the inverse of the degree of `γ`. -/
+theorem circleSingularHomologyIsoGroupHomology_hom_loopClass (k : Type) [CommRing k]
+    (γ : Path (1 : Circle) 1) :
+    (circleSingularHomologyIsoGroupHomology k 1).hom
+        (H₁AddEquivHomology k (TopCat.of Circle) (loopClass k γ)) =
+      groupHomology.H1π (Rep.trivial k (Multiplicative ℤ) k)
+        ((groupHomology.cycles₁IsoOfIsTrivial (Rep.trivial k (Multiplicative ℤ) k)).inv
+          (Finsupp.single (Circle.fundamentalGroupMulEquiv 1 (fromPath (.mk γ)))⁻¹ 1)) := by
+  rw [circleSingularHomologyIsoGroupHomology_hom, ModuleCat.comp_apply,
+    ← classifyingSpaceFundamentalGroupMulEquiv_mapOfEq_circleToClassifyingSpace]
+  exact classifyingSpaceSingularHomologyIsoGroupHomology_homologyMap_loopClass k _
+    circleToClassifyingSpace_one γ
+
+/-- **The sign on the circle.** For every commutative ring `k` in `Type`, the comparison
+`TauCeti.circleSingularHomologyIsoGroupHomology` sends the class of the counterclockwise loop
+`Circle.expLoop` to the class in `H₁(ℤ, k)` of the `1`-cycle at `ofAdd (-1)`, with coefficient
+`1`. -/
+theorem circleSingularHomologyIsoGroupHomology_hom_loopClass_expLoop (k : Type) [CommRing k] :
+    (circleSingularHomologyIsoGroupHomology k 1).hom
+        (H₁AddEquivHomology k (TopCat.of Circle) (loopClass k Circle.expLoop)) =
+      groupHomology.H1π (Rep.trivial k (Multiplicative ℤ) k)
+        ((groupHomology.cycles₁IsoOfIsTrivial (Rep.trivial k (Multiplicative ℤ) k)).inv
+          (Finsupp.single (Multiplicative.ofAdd (-1)) 1)) := by
+  rw [circleSingularHomologyIsoGroupHomology_hom_loopClass, Circle.fundamentalGroupMulEquiv_expLoop,
+    ofAdd_neg]
 
 end TauCeti
