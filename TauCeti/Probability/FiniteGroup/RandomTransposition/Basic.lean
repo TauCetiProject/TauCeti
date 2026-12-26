@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Type
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Logic.Equiv.Basic
 
 /-!
 # The random transposition shuffle
@@ -95,17 +96,7 @@ theorem randomTransposition_apply_singleton (σ : Perm (Fin n)) :
   · obtain ⟨i, j, hij, rfl⟩ := hs
     have hp : (univ.filter fun p : Fin n × Fin n ↦ swap p.1 p.2 = swap i j) = {(i, j), (j, i)} := by
       ext ⟨a, b⟩
-      simp only [mem_filter, mem_univ, true_and, mem_insert, mem_singleton, Prod.mk.injEq]
-      constructor
-      · intro h
-        have hi : swap a b i ≠ i := by rw [h, swap_apply_left]; exact hij.symm
-        rcases (swap_apply_ne_self_iff.mp hi).2 with rfl | rfl
-        · exact Or.inl ⟨rfl, swap_injective_of_left _ h⟩
-        · rw [swap_comm] at h
-          exact Or.inr ⟨swap_injective_of_left _ h, rfl⟩
-      · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
-        · rfl
-        · exact swap_comm _ _
+      simp [swap_eq_swap_iff_of_ne hij]
     rw [hp]; simp [hij]
   · have he : (univ.filter fun p : Fin n × Fin n ↦ swap p.1 p.2 = σ) = ∅ := by
       refine filter_eq_empty_iff.mpr fun p _ h ↦ ?_
@@ -114,7 +105,7 @@ theorem randomTransposition_apply_singleton (σ : Perm (Fin n)) :
 
 /-- The shuffle holds with probability `1/n`. -/
 @[simp]
-theorem randomTransposition_apply_one [NeZero n] :
+theorem randomTransposition_apply_singleton_one [NeZero n] :
     randomTransposition n {1} = (n : ℝ≥0∞)⁻¹ := by
   rw [randomTransposition_apply_singleton, ite_eq_left rfl, sq]
   simpa using ENNReal.mul_div_mul_left 1 (n : ℝ≥0∞)
@@ -122,7 +113,7 @@ theorem randomTransposition_apply_one [NeZero n] :
 
 /-- Each transposition occurs in the two orders of the two distinct draws. -/
 @[simp]
-theorem randomTransposition_apply_swap {i j : Fin n} (hij : i ≠ j) :
+theorem randomTransposition_apply_singleton_swap {i j : Fin n} (hij : i ≠ j) :
     randomTransposition n {swap i j} = 2 / (n : ℝ≥0∞) ^ 2 := by
   rw [randomTransposition_apply_singleton, ite_eq_right (mt swap_eq_one_iff.mp hij),
     ite_eq_left (show (swap i j).IsSwap from ⟨i, j, hij, rfl⟩)]

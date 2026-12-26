@@ -118,12 +118,8 @@ theorem factorial_mul_sum_sq_mconvolutionPower_randomTransposition_sub_inv_facto
       (irreducibleCharacter_injective ℂ).eq_iff, Equiv.symm_apply_eq]
   · intro i _
     obtain ⟨μ, rfl⟩ := (partitionEquivIrreducibleIndex n).surjective i
-    have hd := irreducibleCharacter_one ℂ (partitionEquivIrreducibleIndex n μ)
-    rw [irreducibleCharacter_partitionEquivIrreducibleIndex, spechtChar_one,
-      finrank_spechtModule] at hd
-    have hdeg : characterDegree ℂ (partitionEquivIrreducibleIndex n μ) =
-        standardCount (ofPartition μ) := by exact_mod_cast hd.symm
-    simp only [Equiv.symm_apply_apply, hdeg, irreducibleCharacter_partitionEquivIrreducibleIndex,
+    simp only [Equiv.symm_apply_apply, characterDegree_partitionEquivIrreducibleIndex,
+      irreducibleCharacter_partitionEquivIrreducibleIndex,
       sum_randomTransposition_real_mul_spechtChar_div, Complex.norm_real, Real.norm_eq_abs,
       (even_two.mul_right t).pow_abs]
 
