@@ -29,6 +29,8 @@ it. These are inputs for rings of invariants of finite group actions on Huber pa
 * `Subring.isBounded_image_subtype_iff`, `Subring.isPowerBounded_coe_iff`: boundedness and
   power-boundedness in a subring containing a pseudouniformiser agree with those in `R`.
 * `Subring.powerBoundedSubring_eq_comap`: for such a subring, `S° = R° ∩ S`.
+* `Subring.dvd_powerBoundedSubring_iff`: for such a subring, divisibility in `S°` by a unit of `S`
+  can be tested with a power-bounded quotient in `R`.
 * `Subring.isUniform_of_le`: a subring containing a pseudouniformiser is uniform if a larger
   uniform subring is.
 -/
@@ -105,6 +107,24 @@ theorem powerBoundedSubring_eq_comap (S : Subring R) [NonarchimedeanAddGroup S] 
     powerBoundedSubring S = (powerBoundedSubring R).comap S.subtype := by
   ext x
   simp [S.isPowerBounded_coe_iff hϖ hmem]
+
+/-- **Divisibility by a unit in the power-bounded subring of a subring.** Let `S` be a subring
+containing a pseudouniformiser of the ambient Huber ring, and let `a ∈ S°` be a unit of `S`. Then
+`a ∣ b` in `S°` exactly when `b = a c` for some power-bounded `c ∈ R`. -/
+theorem dvd_powerBoundedSubring_iff (S : Subring R) [NonarchimedeanRing S] {ϖ : R}
+    (hϖ : IsPseudoUniformizer ϖ) (hmem : ϖ ∈ S) {a b : powerBoundedSubring S}
+    (ha : IsUnit (a : S)) :
+    a ∣ b ↔ ∃ c : R, IsPowerBounded c ∧ ((b : S) : R) = (a : S) * c := by
+  refine ⟨fun ⟨d, hd⟩ ↦ ⟨_, (S.isPowerBounded_coe_iff hϖ hmem).mpr
+    (mem_powerBoundedSubring.mp d.property), by simp [hd]⟩, fun ⟨c, hc, h⟩ ↦ ?_⟩
+  obtain ⟨v, hv⟩ := ha
+  have hinv : ((↑v⁻¹ : S) : R) * (v : S) = 1 := by
+    rw [← Subring.coe_mul, v.inv_mul, Subring.coe_one]
+  have hcv : ((↑v⁻¹ * (b : S) : S) : R) = c := by
+    simp [h, ← hv, ← mul_assoc, hinv]
+  refine ⟨⟨↑v⁻¹ * (b : S), mem_powerBoundedSubring.mpr
+    ((S.isPowerBounded_coe_iff hϖ hmem).mp (hcv ▸ hc))⟩, Subtype.ext ?_⟩
+  simp [← hv]
 
 /-- **Uniformity descends to smaller subrings.** If `S ≤ T` are subrings of a Huber ring and `S`
 contains a pseudouniformiser of the ambient ring, then `S` is uniform as soon as `T` is: the
