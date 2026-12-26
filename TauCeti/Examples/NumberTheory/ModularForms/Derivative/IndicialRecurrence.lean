@@ -24,7 +24,7 @@ public noncomputable section
 namespace TauCeti
 namespace FormalSerre
 
-open PowerSeries
+open _root_.PowerSeries
 
 /-- Constant coefficients of a formal Serre-type operator with indicial evaluation
 `z * (z - 1)` at starting weight `12`. These are formal coefficients, not modular coefficients. -/

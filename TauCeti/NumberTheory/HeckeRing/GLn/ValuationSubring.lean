@@ -9,9 +9,9 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
+public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
-import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 
 /-!
 # Gelfand's trick for `GL_n` over a valuation subring
@@ -38,6 +38,12 @@ Combining the symmetrizing right factor over a valuation pair
   operators of `integralGL O F n` on `integralGL O F n`-fixed vectors.
 * `Subgroup.HeckeFunctionAlgebra.instCommSemiringIntegralGL`: the algebra of Hecke functions of
   `(GL n F, integralGL O F n)` over a commutative semiring is commutative.
+* `ValuationSubring.isMulCommutative_heckeAlgebraLevel_integralGL`: the Hecke algebra of level
+  `integralGL O F n` over a commutative ring is commutative.
+* `Valuation.integralGL_integer_eq`: the integral points over the ring of integers of a
+  valuation are those over its valuation subring.
+* `Valuation.isMulCommutative_heckeAlgebraLevel_integralGL_integer`: the Hecke algebra of level
+  `integralGL v.integer F n` over a commutative ring is commutative, for a valuation `v` of `F`.
 
 ## References
 
@@ -162,6 +168,35 @@ instance Subgroup.HeckeFunctionAlgebra.instCommSemiringIntegralGL {A F : Type*} 
     CommSemiring ((integralGL O F n).HeckeFunctionAlgebra A) where
   mul_comm :=
     commute_of_inv_mem_doubleCoset inverseTranspose O.exists_inverseTranspose_inv_mem_doubleCoset
+
+/-- **The Hecke algebra of level `GL_n(O)` is commutative**, for a valuation subring `O` of a
+field `F` such that every double coset of `GL_n(O)` in `GL_n(F)` is a finite union of left
+cosets. -/
+instance ValuationSubring.isMulCommutative_heckeAlgebraLevel_integralGL {A F : Type*} [CommRing A]
+    [Field F] (O : ValuationSubring F)
+    [TauCeti.FiniteStabilizerOrbits (GL n F) (GL n F ⧸ integralGL O F n)] :
+    IsMulCommutative (TauCeti.HeckeAlgebraLevel (GL n F) (integralGL O F n) A) :=
+  (Subgroup.HeckeFunctionAlgebra.toLevelAlgEquiv
+    (integralGL O F n) A).toMulEquiv.isMulCommutative.1 ⟨⟨mul_comm⟩⟩
+
+/-- The integral points over the ring of integers `v.integer` of a valuation are the integral
+points over its valuation subring, which has the same elements. -/
+theorem Valuation.integralGL_integer_eq {F Γ₀ : Type*} [Field F]
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation F Γ₀) :
+    integralGL v.integer F n = integralGL v.valuationSubring F n :=
+  (rfl)
+
+/-- **The Hecke algebra of level `GL_n(𝒪)` is commutative**, for the ring of integers
+`𝒪 = v.integer` of a valuation `v` on a field `F`, such as `𝒪[F]`, when every double coset of
+`GL_n(𝒪)` in `GL_n(F)` is a finite union of left cosets. -/
+instance Valuation.isMulCommutative_heckeAlgebraLevel_integralGL_integer {A F Γ₀ : Type*}
+    [CommRing A] [Field F] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation F Γ₀)
+    [h : TauCeti.FiniteStabilizerOrbits (GL n F) (GL n F ⧸ integralGL v.integer F n)] :
+    IsMulCommutative (TauCeti.HeckeAlgebraLevel (GL n F) (integralGL v.integer F n) A) := by
+  revert h
+  rw [v.integralGL_integer_eq]
+  intro _
+  infer_instance
 
 end GLnValuation
 

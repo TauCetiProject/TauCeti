@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 import TauCeti.Geometry.Symplectic.Hamiltonian.RadialTwist
 import TauCeti.Geometry.Symplectic.WittExtension
 import TauCeti.Data.Set.Function
-import TauCeti.Geometry.Manifold.Diffeomorph.Extend
+import TauCeti.Geometry.Manifold.Diffeomorph.Extend.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Dynamics.PeriodicPts.LocalPerturbation
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Nondegenerate

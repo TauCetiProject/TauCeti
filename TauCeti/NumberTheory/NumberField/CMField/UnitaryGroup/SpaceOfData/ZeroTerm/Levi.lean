@@ -113,7 +113,7 @@ theorem norm_sq_eq_ideleNorm_of_zeroTerm_dataWeilRep_adelicLevi (h_ne : D.zeroTe
     IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det x.1.2)) : NNReal) : ℝ) with hN
   obtain ⟨C, hC0, hC⟩ := (D.isMixedLaw_slice W μ hθ hθ₀).exists_pos_integral_innerSL_apply_eq_mul
     W h₄ h₇ (W.vacuumMeasure p) (by rwa [slice_zero])
-  have hvac : innerSL f f = 1 := by simp [f, (W.isVacuum_adelicVacuum s).apply_zero]
+  have hvac : innerSL f f = 1 := by simp [f]
   -- The change of variables `ξ ↦ a* ξ` scales the form of the slices by `|det a|⁻¹`.
   have h_scale := Measure.integral_comp_adelicMulVec (W.vacuumMeasure p) (star x.1.1, star x.1.2)
     fun ξ ↦ innerSL (S ξ f) (S ξ f)

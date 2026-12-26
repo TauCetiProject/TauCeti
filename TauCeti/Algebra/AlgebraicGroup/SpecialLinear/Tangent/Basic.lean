@@ -155,10 +155,8 @@ private theorem tangentMatrix_surjective :
   refine ⟨e, ?_⟩
   apply Subtype.ext
   rw [tangentMatrix_apply_coe]
-  have he : HopfIdeal.quotientLieHom (B := B) (definingHopfIdeal R n) e = d := by
-    rw [← HopfIdeal.quotientLieEquiv_apply_coe]
-    exact congrArg Subtype.val
-      ((HopfIdeal.quotientLieEquiv (B := B) (definingHopfIdeal R n)).apply_symm_apply d')
+  have he : HopfIdeal.quotientLieHom (B := B) (definingHopfIdeal R n) e = d :=
+    HopfIdeal.quotientLieHom_quotientLieEquiv_symm _ d'
   rw [he, ← GeneralLinear.tangentLieEquivMatrix_apply]
   exact (GeneralLinear.tangentLieEquivMatrix (R := R) (B := B) n).apply_symm_apply X.val
 

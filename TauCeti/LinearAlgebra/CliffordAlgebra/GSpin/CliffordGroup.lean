@@ -46,11 +46,11 @@ the `star` norm `CliffordAlgebra.lipschitzNorm` of the Lipschitz group; it is no
 norm `CliffordAlgebra.cliffordNorm` of
 `TauCeti.LinearAlgebra.CliffordAlgebra.Lipschitz.ReverseNorm`, which differs on odd elements.
 
-When `ι` and the scalars embed in the Clifford algebra, as they do for free `M` in every
-characteristic (`CliffordAlgebra.ι_injective_of_free`,
-`CliffordAlgebra.algebraMap_injective_of_free`) and whenever `2` is invertible, the vector action
-`CliffordAlgebra.vectorNormalizerAction` of the vector normalizer restricts to the *vector action*
-`ρ : GPin(Q) → O(Q)` (`CliffordAlgebra.cliffordGroupToOrthogonal`), with
+When `ι` and the scalars embed in the Clifford algebra, as they do for projective `M` in every
+characteristic (`CliffordAlgebra.ι_injective_of_projective`,
+`CliffordAlgebra.algebraMap_injective_of_projective`) and whenever `2` is invertible, the vector
+action `CliffordAlgebra.vectorNormalizerAction` of the vector normalizer restricts to the *vector
+action* `ρ : GPin(Q) → O(Q)` (`CliffordAlgebra.cliffordGroupToOrthogonal`), with
 `ι (ρ(g) v) = α(g) ι(v) g⁻¹`.
 
 These are the groups of points over `R` of the Clifford and general spin group functors of
@@ -463,8 +463,9 @@ theorem normOneSpinGroup_eq_map_ker :
 
 variable (Q) in
 /-- **The vector action** `ρ : GPin(Q) → O(Q)` of the Clifford group, in every characteristic,
-whenever `ι` and the scalars embed in the Clifford algebra (for instance for a free module, by
-`CliffordAlgebra.ι_injective_of_free` and `CliffordAlgebra.algebraMap_injective_of_free`):
+whenever `ι` and the scalars embed in the Clifford algebra (for instance for a projective
+module, by `CliffordAlgebra.ι_injective_of_projective` and
+`CliffordAlgebra.algebraMap_injective_of_projective`):
 `ι (ρ(g) v) = α(g) ι(v) g⁻¹`. -/
 noncomputable def cliffordGroupToOrthogonal (hι : Function.Injective (ι Q))
     (hinj : Function.Injective (algebraMap R (CliffordAlgebra Q))) :

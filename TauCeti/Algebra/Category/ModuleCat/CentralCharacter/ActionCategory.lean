@@ -230,10 +230,10 @@ lemma discreteCentralCharacterFamily_mapComp'_app {x y z : LocallyDiscrete (Acti
           M) =
       ModuleCat.restrictScalarsComp'App (a g.as.hom).symm.toRingHom (a f.as.hom).symm.toRingHom
         (a fg.as.hom).symm.toRingHom
-        (by subst h; ext; simp [← AlgEquiv.aut_inv, mul_inv_rev]) M.obj := by
-  subst h
-  rw [Pseudofunctor.mapComp'_eq_mapComp]
-  exact discreteCentralCharacterFamily_mapComp_app f g M
+        (by subst h; ext; simp [← AlgEquiv.aut_inv, mul_inv_rev]) M.obj :=
+  haveI := isClosedUnderMapObj_discreteCentralCharacterObjectProperty X a ha χ hχ
+  fullsubcategory_actionCategoryTwist_mapComp'_app
+    (discreteCentralCharacterObjectProperty.{v} X a χ) f g fg h M
 
 /-- The unit comparison of the fiber family at an arrow `f = 𝟙 x` is the restriction of
 `ModuleCat.restrictScalarsId'App` for `(a f.hom)⁻¹ = id`. The arrow `f` need not be syntactically
@@ -244,10 +244,10 @@ lemma discreteCentralCharacterFamily_mapId'_app {x : LocallyDiscrete (ActionCate
     (discreteCentralCharacterModules (χ x.as.back)).ι.mapIso
         ((Cat.Hom.toNatIso ((discreteCentralCharacterFamily.{v} X a ha χ hχ).mapId' f hf)).app M) =
       ModuleCat.restrictScalarsId'App (a f.as.hom).symm.toRingHom
-        (by subst hf; ext; simp [← AlgEquiv.aut_inv]) M.obj := by
-  subst hf
-  rw [Pseudofunctor.mapId'_eq_mapId]
-  exact discreteCentralCharacterFamily_mapId_app x M
+        (by subst hf; ext; simp [← AlgEquiv.aut_inv]) M.obj :=
+  haveI := isClosedUnderMapObj_discreteCentralCharacterObjectProperty X a ha χ hχ
+  fullsubcategory_actionCategoryTwist_mapId'_app
+    (discreteCentralCharacterObjectProperty.{v} X a χ) f hf M
 
 /-- For a commutative square `t ≫ r = l ≫ b` of the action category, the comparison
 `F t ≫ F r ≅ F l ≫ F b` of the fiber family is the inverse of the composition comparison of
@@ -265,13 +265,36 @@ lemma discreteCentralCharacterFamily_isoMapOfCommSq_app
         (by ext; simp [← AlgEquiv.aut_inv, mul_inv_rev]) M.obj).symm ≪≫
       ModuleCat.restrictScalarsComp'App (a b.as.hom).symm.toRingHom (a l.as.hom).symm.toRingHom
         (a (t ≫ r).as.hom).symm.toRingHom
-        (by rw [sq.w]; ext; simp [← AlgEquiv.aut_inv, mul_inv_rev]) M.obj := by
-  rw [Pseudofunctor.isoMapOfCommSq_eq _ _ (t ≫ r) rfl]
-  -- The component of a composite of isomorphisms of `Cat` is the composite of the components.
-  exact Iso.ext (((discreteCentralCharacterModules (χ y₂.as.back)).ι.map_comp _ _).trans
-    (congrArg₂ (· ≫ ·)
-      (congrArg Iso.inv (discreteCentralCharacterFamily_mapComp'_app t r _ rfl M))
-      (congrArg Iso.hom (discreteCentralCharacterFamily_mapComp'_app l b _ sq.w.symm M))))
+        (by rw [sq.w]; ext; simp [← AlgEquiv.aut_inv, mul_inv_rev]) M.obj :=
+  haveI := isClosedUnderMapObj_discreteCentralCharacterObjectProperty X a ha χ hχ
+  fullsubcategory_actionCategoryTwist_isoMapOfCommSq_app
+    (discreteCentralCharacterObjectProperty.{v} X a χ) sq M
+
+/-- The comparison of the two sides of a commutative square is the identity map of the underlying
+abelian groups. -/
+@[simp]
+lemma discreteCentralCharacterFamily_isoMapOfCommSq_hom_app_hom_hom_apply
+    {x₁ x₂ y₁ y₂ : LocallyDiscrete (ActionCategory G X)} {t : x₁ ⟶ y₁} {l : x₁ ⟶ x₂}
+    {r : y₁ ⟶ y₂} {b : x₂ ⟶ y₂} (sq : CommSq t l r b)
+    (M : (discreteCentralCharacterModules.{v} (χ x₁.as.back)).FullSubcategory) (m : M.obj) :
+    (((discreteCentralCharacterFamily.{v} X a ha χ hχ).isoMapOfCommSq sq).hom.toNatTrans.app
+      M).hom.hom m = m :=
+  haveI := isClosedUnderMapObj_discreteCentralCharacterObjectProperty X a ha χ hχ
+  fullsubcategory_actionCategoryTwist_isoMapOfCommSq_hom_app_hom_hom_apply
+    (discreteCentralCharacterObjectProperty.{v} X a χ) sq M m
+
+/-- The inverse of the comparison of the two sides of a commutative square is the identity map of
+the underlying abelian groups. -/
+@[simp]
+lemma discreteCentralCharacterFamily_isoMapOfCommSq_inv_app_hom_hom_apply
+    {x₁ x₂ y₁ y₂ : LocallyDiscrete (ActionCategory G X)} {t : x₁ ⟶ y₁} {l : x₁ ⟶ x₂}
+    {r : y₁ ⟶ y₂} {b : x₂ ⟶ y₂} (sq : CommSq t l r b)
+    (M : (discreteCentralCharacterModules.{v} (χ x₁.as.back)).FullSubcategory) (m : M.obj) :
+    (((discreteCentralCharacterFamily.{v} X a ha χ hχ).isoMapOfCommSq sq).inv.toNatTrans.app
+      M).hom.hom m = m :=
+  haveI := isClosedUnderMapObj_discreteCentralCharacterObjectProperty X a ha χ hχ
+  fullsubcategory_actionCategoryTwist_isoMapOfCommSq_inv_app_hom_hom_apply
+    (discreteCentralCharacterObjectProperty.{v} X a χ) sq M m
 
 @[simp]
 lemma discreteCentralCharacterFamilyι_app_toFunctor (x : LocallyDiscrete (ActionCategory G X)) :
@@ -306,10 +329,10 @@ lemma additive_discreteCentralCharacterFamily_map
       (discreteCentralCharacterModules.{v} (χ y.as.back)).FullSubcategory
       (ObjectProperty.FullSubcategory.category _) (ObjectProperty.FullSubcategory.category _)
       (Preadditive.fullSubcategory _) (Preadditive.fullSubcategory _)
-      ((discreteCentralCharacterFamily.{v} X a ha χ hχ).map f).toFunctor where
-  map_add {_ _ φ ψ} := by
-    ext1
-    exact (ModuleCat.restrictScalars (a f.as.hom).symm.toRingHom).map_add (f := φ.hom) (g := ψ.hom)
+      ((discreteCentralCharacterFamily.{v} X a ha χ hχ).map f).toFunctor :=
+  haveI := isClosedUnderMapObj_discreteCentralCharacterObjectProperty X a ha χ hχ
+  additive_fullsubcategory_actionCategoryTwist_map
+    (discreteCentralCharacterObjectProperty.{v} X a χ) f
 
 open ModuleCat.Algebra in
 /-- The transport functors between strict character fibers are `R`-linear. As for
@@ -322,10 +345,10 @@ lemma linear_discreteCentralCharacterFamily_map {x y : LocallyDiscrete (ActionCa
       (ObjectProperty.FullSubcategory.category _) (ObjectProperty.FullSubcategory.category _)
       (Preadditive.fullSubcategory _) (Preadditive.fullSubcategory _)
       (Linear.fullSubcategory _) (Linear.fullSubcategory _)
-      ((discreteCentralCharacterFamily.{v} X a ha χ hχ).map f).toFunctor where
-  map_smul φ r := by
-    ext1
-    exact (ModuleCat.restrictScalars (a f.as.hom).symm.toAlgHom.toRingHom).map_smul r φ.hom
+      ((discreteCentralCharacterFamily.{v} X a ha χ hχ).map f).toFunctor :=
+  haveI := isClosedUnderMapObj_discreteCentralCharacterObjectProperty X a ha χ hχ
+  linear_fullsubcategory_actionCategoryTwist_map
+    (discreteCentralCharacterObjectProperty.{v} X a χ) R (fun g ↦ (a g).commutes) f
 
 section Restriction
 
@@ -347,40 +370,11 @@ theorem monoidalLeftAction_comp_discreteCentralCharacterFamily :
     ((ActionCategory.singleObjFunctor φ x hx).toPseudofunctor.comp
         (discreteCentralCharacterFamily.{v} X a ha χ hχ)).monoidalLeftAction =
       (a.comp φ).discreteCentralCharacterMonoidalLeftAction (χ x) (fun _ => ha _)
-        (comp_centerCongr_symm_eq_of_smul_eq φ x hx hχ) := by
-  unfold Pseudofunctor.monoidalLeftAction MonoidHom.discreteCentralCharacterMonoidalLeftAction
-  -- The action functors and the unitors agree definitionally. The remaining fields are the
-  -- actions of the morphisms of `Discrete K`, which are identities, and the associators.
-  congr
-  case e_actionHomLeft =>
-    funext c c' f M
-    obtain rfl := Discrete.ext (Discrete.eq_of_hom f)
-    rfl
-  case e_actionHom =>
-    funext c c' M N f g
-    obtain rfl := Discrete.ext (Discrete.eq_of_hom f)
-    rfl
-  case e_actionAssocIso =>
-    funext c c' M
-    rw [Pseudofunctor.comp_mapComp_eq_mapComp']
-    refine Iso.ext ((discreteCentralCharacterModules (χ x)).ι.map_injective ?_)
-    -- Both associators are restrictions of `ModuleCat.restrictScalarsComp'App` along the
-    -- same ring isomorphisms `(a (φ c))⁻¹` and `(a (φ c'))⁻¹`.
-    exact (congrArg Iso.hom (discreteCentralCharacterFamily_mapComp'_app _ _ _
-      (obj_ext_of_isDiscrete
-        ((ActionCategory.singleObjFunctor φ x hx).toPseudofunctor.mapComp c' c).hom).symm M)).trans
-      (congrArg Iso.hom (MonoidHom.discreteCentralCharacterMonoidalLeftAction_assoc (a.comp φ)
-        (χ x) (fun _ => ha _) (comp_centerCongr_symm_eq_of_smul_eq φ x hx hχ) c.as c'.as M)).symm
-  case e_actionUnitIso =>
-    funext M
-    rw [Pseudofunctor.comp_mapId_eq_mapId']
-    refine Iso.ext ((discreteCentralCharacterModules (χ x)).ι.map_injective ?_)
-    -- Both unitors are restrictions of `ModuleCat.restrictScalarsId'App` along `(a (φ 1))⁻¹`.
-    exact (congrArg Iso.hom (discreteCentralCharacterFamily_mapId'_app _
-      (obj_ext_of_isDiscrete
-        ((ActionCategory.singleObjFunctor φ x hx).toPseudofunctor.mapId _).hom) M)).trans
-      (congrArg Iso.hom (MonoidHom.discreteCentralCharacterMonoidalLeftAction_unit (a.comp φ)
-        (χ x) (fun _ => ha _) (comp_centerCongr_symm_eq_of_smul_eq φ x hx hχ) M)).symm
+        (comp_centerCongr_symm_eq_of_smul_eq φ x hx hχ) :=
+  haveI := isClosedUnderMapObj_discreteCentralCharacterObjectProperty X a ha χ hχ
+  -- Both actions are by definition those on full subcategories of `ModuleCat A`.
+  monoidalLeftAction_comp_fullsubcategory_actionCategoryTwist
+    (discreteCentralCharacterObjectProperty.{v} X a χ) φ x hx
 
 /-- At a point `x` fixed by the image of `φ : K →* G`, the restriction of the fiber family along
 `CategoryTheory.ActionCategory.singleObjFunctor` is the pseudofunctor of the coherent twisting

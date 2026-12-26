@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Sobolev.Strip.MovingBoundary
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
@@ -226,14 +227,14 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)] {S : Submodule ℝ (ℝ × ℝ → V)
 
 /-- Reading a test section with boundary values in `F₀` and `F₁` in a `C²` frame `Φ` which carries
 `F₀` into `G₀` along the line `t = 0` and `F₁` into `G₁` along the line `t = 1` gives a test
-section with boundary values in `G₀` and `G₁`. -/
+section with boundary values in `G₀` and `G₁`. This is the case of constant boundary conditions of
+`TauCeti.StripSobolev.clm_apply_mem_movingTestSection`. -/
 theorem frame_mem_testSection_of_mapsTo {F₀ F₁ : Submodule ℝ V} {G₀ G₁ : Submodule ℝ W}
     (hΦ : ContDiff ℝ 2 Φ) (hΦ₀ : ∀ s, Set.MapsTo (Φ (s, 0)) F₀ G₀)
     (hΦ₁ : ∀ s, Set.MapsTo (Φ (s, 1)) F₁ G₁) {ξ : ℝ × ℝ → V} (hξ : ξ ∈ testSection F₀ F₁) :
     (fun w ↦ Φ w (ξ w)) ∈ testSection G₀ G₁ := by
-  obtain ⟨hξ2, hξ₀, hξ₁, R, hR⟩ := mem_testSection_iff.1 hξ
-  exact mem_testSection_iff.2 ⟨hΦ.clm_apply hξ2, fun s ↦ hΦ₀ s (hξ₀ s), fun s ↦ hΦ₁ s (hξ₁ s),
-    R, fun s t hs ↦ by simp only [hR s t hs, map_zero]⟩
+  simpa using clm_apply_mem_movingTestSection (ℓ₀ := fun _ ↦ F₀) (ℓ₁ := fun _ ↦ F₁)
+    (m₀ := fun _ ↦ G₀) (m₁ := fun _ ↦ G₁) hΦ hΦ₀ hΦ₁ (by simpa using hξ)
 
 variable {B B' : ℝ} (hΦ : ContDiff ℝ 2 Φ) (hST : ∀ ξ ∈ S, (fun w ↦ Φ w (ξ w)) ∈ T)
   (hΦB : ∀ z, ‖Φ z‖ ≤ B) (hΦ'B : ∀ z, ‖fderiv ℝ Φ z‖ ≤ B')

@@ -136,10 +136,11 @@ theorem isImmersion_projectiveMap_of_surjective {J : Type*} (v : J → I)
     have := L.isClosedImmersion_projectiveMap_resLE s c hcover (v j) (ha j) (hs j)
     infer_instance
 
-/-- An immersion defined by sections of a proper scheme over the coefficient ring is closed. -/
+/-- A monomorphism to projective space defined by sections of a proper scheme over the coefficient
+ring is a closed immersion. In particular, an immersion defined by such sections is closed. -/
 theorem isClosedImmersion_projectiveMap
     [IsProper (X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom c))]
-    [IsImmersion (L.projectiveMap s c hcover)] :
+    [Mono (L.projectiveMap s c hcover)] :
     IsClosedImmersion (L.projectiveMap s c hcover) := by
   have : IsProper (L.projectiveMap s c hcover ≫
       Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule I R)) := by

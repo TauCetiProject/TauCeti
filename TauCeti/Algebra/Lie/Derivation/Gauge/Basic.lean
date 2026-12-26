@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Derivation.Basic
 public import TauCeti.Algebra.Lie.InnerAutomorphism
-public import TauCeti.RingTheory.Derivation.Matrix
+public import TauCeti.RingTheory.Derivation.Matrix.Basic
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
 import TauCeti.Algebra.Lie.Basic
 

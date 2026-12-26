@@ -153,4 +153,53 @@ theorem interior_discBundle (hr : ContMDiff I 𝓘(ℝ) n r) (hn : 1 ≤ n)
   simp only [mem_compl_iff, mem_ofPred_eq]
   exact ⟨hp.lt_of_ne, ne_of_lt⟩
 
+/-- **Maps into a closed disc bundle.** A map `g` into a positive-radius closed disc bundle is
+`C^k`, `k ≤ n`, within a set at a point exactly when its composite with the inclusion into the
+total space is, also where `g` meets the boundary sphere bundle. -/
+theorem contMDiffWithinAt_subtypeVal_comp_discBundle_iff (hr : ContMDiff I 𝓘(ℝ) n r)
+    (hn : 1 ≤ n) (hrpos : ∀ b, 0 < r b) (hdim : Module.finrank ℝ (E × F) = d + 1)
+    {E' H' X : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {J : ModelWithCorners ℝ E' H'} [TopologicalSpace X] [ChartedSpace H' X] {k : ℕ∞ω}
+    (hk : k ≤ n) {g : X → {p : TotalSpace F V // ‖p.snd‖ ≤ r p.proj}} {t : Set X} {y : X} :
+    letI := discBundleChartedSpace (F := F) (V := V) hr hn hrpos hdim
+    ContMDiffWithinAt J (I.prod 𝓘(ℝ, F)) k (Subtype.val ∘ g) t y ↔
+      ContMDiffWithinAt J (𝓡∂ (d + 1)) k g t y := by
+  let : IsContMDiffRiemannianBundle I 1 F V := .of_le hn
+  let hreg := isRegularValue_sphereBundleEquation (F := F) (V := V)
+    (hr.of_le hn) (fun b => (hrpos b).ne')
+  let := scalarRegularSublevelChartedSpace
+    ((contMDiff_sphereBundleEquation hr).of_le hn) hreg hdim
+  let e := discSublevelHomeomorph (F := F) (V := V) hrpos
+  let := e.pullbackChartedSpace (H := EuclideanHalfSpace (d + 1))
+  refine Iff.trans ?_ ((e.pullbackDiffeomorph (𝓡∂ (d + 1)) n).contMDiffWithinAt_diffeomorph_comp_iff
+    (f := g) (s := t) (x := y) hk)
+  have h := contMDiffWithinAt_subtypeVal_comp_scalarRegularSublevel_iff hreg hdim hn
+    (contMDiff_sphereBundleEquation hr) hk (J := J) (t := t) (y := y)
+    (g := e.pullbackDiffeomorph (𝓡∂ (d + 1)) n ∘ g)
+  rw [Homeomorph.coe_pullbackDiffeomorph] at h ⊢
+  -- The set congruence `e` keeps the total-space point, so `Subtype.val ∘ e ∘ g` is
+  -- `Subtype.val ∘ g`.
+  exact h
+
+/-- A map `g` into a positive-radius closed disc bundle is `C^k`, `k ≤ n`, exactly when its
+composite with the inclusion into the total space is. -/
+theorem contMDiff_subtypeVal_comp_discBundle_iff (hr : ContMDiff I 𝓘(ℝ) n r)
+    (hn : 1 ≤ n) (hrpos : ∀ b, 0 < r b) (hdim : Module.finrank ℝ (E × F) = d + 1)
+    {E' H' X : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {J : ModelWithCorners ℝ E' H'} [TopologicalSpace X] [ChartedSpace H' X] {k : ℕ∞ω}
+    (hk : k ≤ n) {g : X → {p : TotalSpace F V // ‖p.snd‖ ≤ r p.proj}} :
+    letI := discBundleChartedSpace (F := F) (V := V) hr hn hrpos hdim
+    ContMDiff J (I.prod 𝓘(ℝ, F)) k (Subtype.val ∘ g) ↔ ContMDiff J (𝓡∂ (d + 1)) k g :=
+  forall_congr' fun _ ↦ contMDiffWithinAt_subtypeVal_comp_discBundle_iff hr hn hrpos hdim hk
+
+/-- The inclusion of a positive-radius closed disc bundle into the total space is `C^n`, also
+along the boundary sphere bundle. -/
+theorem contMDiff_subtypeVal_discBundle (hr : ContMDiff I 𝓘(ℝ) n r) (hn : 1 ≤ n)
+    (hrpos : ∀ b, 0 < r b) (hdim : Module.finrank ℝ (E × F) = d + 1) :
+    letI := discBundleChartedSpace (F := F) (V := V) hr hn hrpos hdim
+    ContMDiff (𝓡∂ (d + 1)) (I.prod 𝓘(ℝ, F)) n
+      (Subtype.val : {p : TotalSpace F V // ‖p.snd‖ ≤ r p.proj} → TotalSpace F V) :=
+  letI := discBundleChartedSpace (F := F) (V := V) hr hn hrpos hdim
+  (contMDiff_subtypeVal_comp_discBundle_iff hr hn hrpos hdim le_rfl).2 contMDiff_id
+
 end TauCeti

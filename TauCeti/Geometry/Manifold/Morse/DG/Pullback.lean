@@ -171,7 +171,7 @@ variable (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
 `g : (Y, y₀) → (Y', y₁)` and a DG local system `𝓖` on `(Y', y₁)`, the DG Morse complex of `S`
 for `θ` with coefficients in the pullback `g^* 𝓖` is isomorphic to the DG Morse complex of `S`
 for `g ∘ θ` with coefficients in `𝓖`: the isomorphism
-`TauCeti.TwistingCocycle.twistedCochainComplexRestrictScalarsObjIso` of the restricted
+`TauCeti.TwistingCocycle.twistedCochainComplexIsoOfMapEq` of the restricted
 coefficients, read through the naturality of the cocycle in the target
 (`map_loopChainMap_barraudCorneaCocycle`). It is the identity of the underlying functions on the
 critical points (`twistedCochainComplexXEquiv_dgMorseComplexPullbackIso_hom_f`). -/
@@ -179,10 +179,16 @@ def dgMorseComplexPullbackIso (𝓖 : DGLocalSystem.{uM} Y' y₁ R) :
     hX.dgMorseComplex hf hdense hθ hc S ((DGLocalSystem.pullback R g hg).obj 𝓖) ≅
       hX.dgMorseComplex hf hdense (θ := g.comp θ)
         (comp_apply_criticalPoints_eq hθ g hg) hc S 𝓖 :=
-  (hX.barraudCorneaCocycle hf hdense hθ hc S).twistedCochainComplexRestrictScalarsObjIso
-      (loopChainMap R g hg) 𝓖 ≪≫
-    eqToIso (congrArg (TwistingCocycle.twistedCochainComplex · 𝓖.differential 𝓖.isDGRightModule)
-      (hX.map_loopChainMap_barraudCorneaCocycle hf hdense hθ g hg hc S))
+  TwistingCocycle.twistedCochainComplexIsoOfMapEq (loopChainMap R g hg)
+    (hX.map_loopChainMap_barraudCorneaCocycle hf hdense hθ g hg hc S) 𝓖
+
+/-- The isomorphism `dgMorseComplexPullbackIso` is the isomorphism of twisted complexes with
+restricted coefficients, read through the naturality of the cocycle in the target. -/
+theorem dgMorseComplexPullbackIso_def (𝓖 : DGLocalSystem.{uM} Y' y₁ R) :
+    hX.dgMorseComplexPullbackIso hf hdense hθ g hg hc S 𝓖 =
+      TwistingCocycle.twistedCochainComplexIsoOfMapEq (loopChainMap R g hg)
+        (hX.map_loopChainMap_barraudCorneaCocycle hf hdense hθ g hg hc S) 𝓖 :=
+  (rfl)
 
 /-- The isomorphism `dgMorseComplexPullbackIso` is the identity of the underlying functions on the
 critical points. -/
@@ -202,16 +208,8 @@ theorem twistedCochainComplexXEquiv_dgMorseComplexPullbackIso_hom_f
         ((twistedCochainComplexXEquiv (hX.barraudCorneaCocycle hf hdense hθ hc S).mem_graded
           (hX.barraudCorneaCocycle hf hdense hθ hc S).twisting
           ((DGLocalSystem.pullback R g hg).obj 𝓖).isDGRightModule n a).val x) :=
-  -- The `hom` of the composite isomorphism applies its two factors in turn (`Iso.trans_hom`,
-  -- `HomologicalComplex.comp_f`, `ModuleCat.comp_apply`), and both are the identity of the
-  -- underlying functions.
-  (TwistingCocycle.twistedCochainComplexXEquiv_eqToHom_f 𝓖.differential
-    (hX.map_loopChainMap_barraudCorneaCocycle hf hdense hθ g hg hc S) 𝓖.isDGRightModule n
-    ((((hX.barraudCorneaCocycle hf hdense hθ hc S).twistedCochainComplexRestrictScalarsObjIso
-      (loopChainMap R g hg) 𝓖).hom.f n).hom a)).trans
-  ((hX.barraudCorneaCocycle hf hdense hθ hc
-    S).twistedCochainComplexXEquiv_twistedCochainComplexRestrictScalarsObjIso_hom_f
-      (loopChainMap R g hg) 𝓖 n a)
+  TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfMapEq_hom_f
+    (loopChainMap R g hg) (hX.map_loopChainMap_barraudCorneaCocycle hf hdense hθ g hg hc S) 𝓖 n a
 
 /-- The inverse of `dgMorseComplexPullbackIso` is the identity of the underlying functions on the
 critical points. -/
@@ -232,17 +230,8 @@ theorem twistedCochainComplexXEquiv_dgMorseComplexPullbackIso_inv_f
           (hX.barraudCorneaCocycle hf hdense (θ := g.comp θ)
             (comp_apply_criticalPoints_eq hθ g hg) hc S).twisting
           𝓖.isDGRightModule n a).val x) :=
-  -- The `inv` of the composite isomorphism applies the inverses of its two factors in turn
-  -- (`Iso.trans_inv`, `eqToIso.inv`, `HomologicalComplex.comp_f`, `ModuleCat.comp_apply`), and
-  -- both are the identity of the underlying functions.
-  ((hX.barraudCorneaCocycle hf hdense hθ hc
-    S).twistedCochainComplexXEquiv_twistedCochainComplexRestrictScalarsObjIso_inv_f
-      (loopChainMap R g hg) 𝓖 n _).trans
-  (funext fun x ↦ congrArg (fun v ↦ (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg)
-    𝓖).symm ((v : criticalPoints 𝓘(ℝ, E) f → 𝓖) x))
-    (TwistingCocycle.twistedCochainComplexXEquiv_eqToHom_f 𝓖.differential
-      (hX.map_loopChainMap_barraudCorneaCocycle hf hdense hθ g hg hc S).symm 𝓖.isDGRightModule n
-      a))
+  TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfMapEq_inv_f
+    (loopChainMap R g hg) (hX.map_loopChainMap_barraudCorneaCocycle hf hdense hθ g hg hc S) 𝓖 n a
 
 /-- **The pulled-back DG Morse complexes are natural in the coefficients**: the isomorphisms
 `dgMorseComplexPullbackIso` form an isomorphism between the DG Morse complex functor for `θ`
@@ -251,23 +240,9 @@ def dgMorseComplexFunctorPullbackIso :
     DGLocalSystem.pullback.{uM} R g hg ⋙ hX.dgMorseComplexFunctor hf hdense hθ hc S ≅
       hX.dgMorseComplexFunctor hf hdense (θ := g.comp θ)
         (comp_apply_criticalPoints_eq hθ g hg) hc S :=
-  NatIso.ofComponents (hX.dgMorseComplexPullbackIso hf hdense hθ g hg hc S) fun {𝓖 𝓗} φ ↦ by
-    have hA := (hX.barraudCorneaCocycle hf hdense hθ hc
-      S).twistedCochainComplexRestrictScalarsObjIso_hom_naturality (loopChainMap R g hg) φ
-    have hE := eqToHom_naturality
-      (fun m : TwistingCocycle (R := R) (A := loopChainAlgebra Y' y₁ R)
-          (cubicalChainGrading (MooreLoopSpace Y' y₁) R)
-          (cubicalChainDifferential (MooreLoopSpace Y' y₁) R) (criticalPoints 𝓘(ℝ, E) f)
-          (fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) ↦
-        m.twistedCochainComplexMap 𝓖.isDGRightModule 𝓗.isDGRightModule φ)
-      (hX.map_loopChainMap_barraudCorneaCocycle hf hdense hθ g hg hc S)
-    -- Each `dgMorseComplexPullbackIso` is the restricted-coefficients isomorphism followed by the
-    -- identification of two equal cocycles (`Iso.trans_hom`, `eqToIso.hom`), and the functors act
-    -- by the morphisms of twisted complexes (`Functor.comp_map`, `dgMorseComplexFunctor_map`). The
-    -- objects agree with those of `hA` and `hE` only after unfolding the functors, so `rw` cannot
-    -- rewrite with them in the goal, and the naturality squares are pasted as terms.
-    exact ((Category.assoc _ _ _).symm.trans (eq_whisker hA _)).trans
-      ((Category.assoc _ _ _).trans ((whisker_eq _ hE).trans (Category.assoc _ _ _).symm))
+  NatIso.ofComponents (hX.dgMorseComplexPullbackIso hf hdense hθ g hg hc S) fun φ ↦
+    TwistingCocycle.twistedCochainComplexIsoOfMapEq_hom_naturality (loopChainMap R g hg)
+      (hX.map_loopChainMap_barraudCorneaCocycle hf hdense hθ g hg hc S) φ
 
 /-- The components of `dgMorseComplexFunctorPullbackIso` are the isomorphisms
 `dgMorseComplexPullbackIso`. -/

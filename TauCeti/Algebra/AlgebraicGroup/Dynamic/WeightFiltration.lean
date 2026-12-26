@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
+import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
 /-!
 # Dynamic subgroups and the weight filtration of a representation
@@ -44,6 +45,8 @@ consequences.
 * `U(l)` fixes the vectors of highest weight. If `v` has weight `n` and no weight of `V` is above
   `n`, then `g v = v` for `g` in `U(l)`
   (`BialgHom.lTensor_coact_eq_tmul_map_one_of_forall_cocharacterWeightSpace_eq_bot`).
+* Over a field, `U(l)` fixes the vectors of its stable lines: compare the components of lowest
+  weight in `g v = χ(g) v` (`BialgHom.lTensor_coact_eq_tmul_map_one_of_eq_tmul`).
 
 The results apply to linear maps `q` out of `H` that vanish on the defining ideal of `P(l)`
 or of `U(l)`. These include the maps restricting functions to any of their subgroups.
@@ -67,7 +70,7 @@ defined over commutative rings. No finiteness hypothesis is imposed on `G` or `V
 
 public section
 
-open WithConv TauCeti TauCeti.Cocharacter
+open WithConv TauCeti TauCeti.Cocharacter TauCeti.Comodule
 open scoped TensorProduct LaurentPolynomial
 
 namespace BialgHom
@@ -105,6 +108,23 @@ theorem conjugationCoeff_matrixCoefficient_of_mem_cocharacterWeightSpace
   simp only [Comodule.matrixCoefficient_def, ← LinearMap.rTensor_def, LinearMap.rTensor_comp_apply,
     ← l.lTensor_conjugationCoeff_coact_of_mem_cocharacterWeightSpace hv,
     ← LinearMap.lTensor_rTensor_comm, LinearMap.lid_lTensor_apply]
+
+/-- Let `h` be a function which has weight `n` under right translation and is invariant under left
+translation by the cocharacter. Conjugation by the cocharacter multiplies `h` by `t⁻ⁿ`, so the only
+nonzero coefficient of the conjugation family of `h` is the one of degree `-n`, which is `h`. -/
+theorem conjugationCoeff_of_mem_cocharacterWeightSpace_self
+    (l : H →ₐc[R] LaurentPolynomial R) {n : ℤ} {h : H}
+    (hh : h ∈ l.cocharacterWeightSpace H n)
+    (hinv : l.toLinearMap.rTensor H (Coalgebra.comul h) = 1 ⊗ₜ[R] h) (j : ℤ) :
+    conjugationCoeff l j h = if n + j = 0 then h else 0 := by
+  have key := l.conjugationCoeff_matrixCoefficient_of_mem_cocharacterWeightSpace
+    (Coalgebra.counit (R := R) (A := H)) hh j
+  rw [matrixCoefficient_counit_self] at key
+  rw [key, matrixCoefficient_def, counit_comp_cocharacterWeightProj_self, instSelf_coact,
+    ← LinearMap.rTensor_def, LinearMap.rTensor_comp_apply, hinv]
+  simp only [LinearMap.rTensor_tmul, TensorProduct.lid_tmul]
+  simp only [LaurentPolynomial.lcoeff_apply, LaurentPolynomial.coeff_one]
+  split_ifs <;> simp_all
 
 variable {N : Type*} [AddCommMonoid N] [Module R N]
 
@@ -209,5 +229,32 @@ theorem lTensor_coact_eq_tmul_map_one_of_forall_cocharacterWeightSpace_eq_bot
     have h₀ : l.cocharacterWeightProj V m = 0 := by
       rw [← LinearMap.range_eq_bot, range_cocharacterWeightProj, htop m hmn]
     simp [h₀]
+
+/-- **The dynamic unipotent subgroup fixes the vectors of its stable lines.** Let `v` be a vector of
+a representation over a field, with coaction `∑ v₀ ⊗ v₁`, and let `q` be a linear map vanishing on
+the defining ideal of the dynamic unipotent subgroup `U(l)`, such as the restriction of functions to
+a subgroup of `U(l)`. If `∑ v₀ ⊗ q(v₁) = v ⊗ d` for some `d`, then `∑ v₀ ⊗ q(v₁) = v ⊗ q(1)`.
+
+This fails over a ring with nilpotent elements: over `k[ε]`, the matrix `[[1, x], [0, 1]]` sends
+`(1, ε)` to `(1 + ε x) (1, ε)`. -/
+theorem lTensor_coact_eq_tmul_map_one_of_eq_tmul {k H V N : Type*} [Field k] [CommRing H]
+    [HopfAlgebra k H] [AddCommGroup V] [Module k V] [Comodule k H V] [AddCommMonoid N] [Module k N]
+    (l : H →ₐc[k] LaurentPolynomial k) {q : H →ₗ[k] N}
+    (hq : ∀ h ∈ l.unipotentDefiningHopfIdeal, q h = 0) {v : V} {d : N}
+    (hd : q.lTensor V (Comodule.coact v) = v ⊗ₜ[k] d) :
+    q.lTensor V (Comodule.coact v) = v ⊗ₜ[k] q 1 := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  -- Let `n` be the lowest weight at which `v` has a nonzero component.
+  obtain ⟨n, hn, hvn⟩ := l.exists_cocharacterWeightProj_ne_zero_and_mem_weightFiltration hv
+  -- `U(l)` raises weights, so it fixes the component of weight `n`; compare with `v ⊗ d`.
+  have h := l.map_cocharacterWeightProj_coact_of_mem_weightFiltration
+    (fun h hh ↦ hq h (parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal l hh)) hvn
+  rw [l.lTensor_comp_conjugationCoeff_zero_coact hq, ← LinearMap.rTensor_comp_lTensor,
+    LinearMap.comp_apply, hd, LinearMap.rTensor_tmul] at h
+  obtain ⟨φ, hφ⟩ := Module.Projective.exists_dual_eq_one k hn
+  have hdq : d = q 1 := by
+    simpa [hφ] using congrArg (TensorProduct.lid k N ∘ φ.rTensor N) h
+  rw [hd, hdq]
 
 end BialgHom

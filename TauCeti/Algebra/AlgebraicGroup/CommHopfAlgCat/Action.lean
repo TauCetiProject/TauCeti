@@ -26,7 +26,11 @@ automorphism gives a left action that commutes with changes of the coefficient a
 * `CommHopfAlgCat.smul_mulSemiringActionOfEnd` and
   `CommHopfAlgCat.smulCommClass_mulSemiringActionOfEnd`: evaluation and `R`-linearity.
 * `TauCeti.CommHopfAlgCat.pointsAction`: the induced action on `A`-points.
+* `TauCeti.CommHopfAlgCat.ker_le_ker_pointsAction`: an element acting trivially on `H` acts
+  trivially on points.
 * `TauCeti.CommHopfAlgCat.mapValue_pointsAction`: naturality in the coefficient algebra.
+* `TauCeti.CommHopfAlgCat.finite_range_pointsAction`: the action on points factors through finitely
+  many automorphisms if `ρ` does.
 -/
 
 public section
@@ -121,12 +125,28 @@ theorem pointsAction_symm_apply (ρ : Θ →* Aut H) {A : Type w'} [CommRing A] 
   ext h
   rw [pointsAction_symm_apply_apply, BialgHom.mapDomain_apply_apply]
 
+/-- An element that acts trivially on the coordinate ring acts trivially on points. -/
+theorem ker_le_ker_pointsAction {Γ : Type w} [Group Γ] (ρ : Γ →* Aut H) (A : Type w') [CommRing A]
+    [Algebra R A] : ρ.ker ≤ (pointsAction ρ A).ker := fun γ hγ ↦ by
+  ext x h
+  simp [pointsAction_apply_apply, MonoidHom.mem_ker.1 hγ]
+
 /-- The action on points is natural in the algebra of values. -/
 theorem mapValue_pointsAction (ρ : Θ →* Aut H) {A : Type w'} [CommRing A] [Algebra R A]
     {B : Type w''} [CommRing B] [Algebra R B] (f : A →ₐ[R] B) (θ : Θ) (x : WithConv (H →ₐ[R] A)) :
     AlgHom.mapValue f (pointsAction ρ A θ x) = pointsAction ρ B θ (AlgHom.mapValue f x) := by
   ext h
   simp
+
+/-- If `Θ` acts on the coordinate ring through finitely many automorphisms, then it acts on the
+group of points through finitely many automorphisms. -/
+theorem finite_range_pointsAction {ρ : Θ →* Aut H} (hρ : (Set.range ρ).Finite) (A : Type w')
+    [CommRing A] [Algebra R A] : (Set.range (pointsAction ρ A)).Finite := by
+  refine (hρ.image fun θ ↦ BialgEquiv.mapDomainMulEquiv (A := A) (ofIso (θ⁻¹).asIso)).subset ?_
+  rintro _ ⟨θ, rfl⟩
+  refine ⟨ρ θ, Set.mem_range_self θ, ?_⟩
+  ext x h
+  simp [ofIso_apply]
 
 end PointsAction
 

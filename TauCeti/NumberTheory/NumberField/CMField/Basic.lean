@@ -65,9 +65,14 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   `NumberField.IsCMField.re_complexEmbedding_ne_zero_of_complexConj_eq`,
   `NumberField.IsCMField.im_complexEmbedding_ne_zero_of_complexConj_eq_neg`: its real (imaginary)
   part there is nonzero if it is.
+* `NumberField.IsCMField.im_complexEmbedding_mul_mul_complexConj_pos_iff`: multiplying `δ` by
+  `x * conj x` with `x ≠ 0` does not change whether its imaginary part under a complex embedding is
+  positive.
 * `NumberField.IsCMField.star_eq_complexConj`: the star structure of a CM field is its complex
   conjugation, `TauCeti.NumberField.IsCMField.exists_star_ne_self`: it is not the identity, and
   `NumberField.IsCMField.complexConj_trans_complexConj`: it is an involution.
+* `NumberField.IsCMField.complexEmbedding_star`: a complex embedding sends `star x` to the complex
+  conjugate of its value at `x`.
 * `NumberField.IsCMField.mul_star_mem_maximalRealSubfield`: `x · conj x` lies in `K⁺`, and
   `TauCeti.NumberField.IsCMField.mul_complexConj_ne_neg_one`: it is never `-1`.
 * `NumberField.IsCMField.complexConj_algebraMap`: complex conjugations of CM fields are compatible
@@ -192,6 +197,12 @@ theorem star_eq_complexConj (x : K) : star x = complexConj K x :=
   (rfl)
 
 variable {K} in
+/-- A complex embedding of a CM field sends the star of `x` to the complex conjugate of its value
+at `x`. -/
+theorem complexEmbedding_star (φ : K →+* ℂ) (x : K) : φ (star x) = star (φ x) := by
+  rw [star_eq_complexConj, complexEmbedding_complexConj, Complex.star_def]
+
+variable {K} in
 /-- `x · conj x` lies in the maximal real subfield. -/
 theorem mul_star_mem_maximalRealSubfield (x : K) : x * star x ∈ K⁺ := by
   rw [← complexConj_eq_self_iff, ← star_eq_complexConj, star_mul, star_star, mul_comm]
@@ -265,6 +276,15 @@ under every complex embedding. -/
 theorem im_complexEmbedding_ne_zero_of_complexConj_eq_neg {x : K} (hx : complexConj K x = -x)
     (hx0 : x ≠ 0) (φ : K →+* ℂ) : (φ x).im ≠ 0 := fun him ↦
   (map_ne_zero φ).2 hx0 (Complex.ext (re_complexEmbedding_eq_zero_of_complexConj_eq_neg hx φ) him)
+
+variable {K} in
+/-- Multiplying `δ` by `x * conj x` with `x ≠ 0` does not change whether the imaginary part of `δ`
+under a complex embedding is positive. -/
+theorem im_complexEmbedding_mul_mul_complexConj_pos_iff (φ : K →+* ℂ) {δ x : K} (hx : x ≠ 0) :
+    0 < (φ (δ * x * complexConj K x)).im ↔ 0 < (φ δ).im := by
+  rw [mul_assoc, map_mul, map_mul, complexEmbedding_complexConj, Complex.mul_conj, mul_comm,
+    Complex.im_ofReal_mul]
+  exact mul_pos_iff_of_pos_left (Complex.normSq_pos.2 ((map_ne_zero φ).2 hx))
 
 /-- Complex conjugation of a CM field, as a ring automorphism, is an involution. -/
 @[simp]
