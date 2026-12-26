@@ -587,7 +587,7 @@ section Exponent
 /-- **The segment from the complex-linear part.** For real `t`, the operator
 `D^ℂ + t (D - D^ℂ)` between the realizations of `D^ℂ` and `D` is the realization of the smooth real
 Cauchy–Riemann operator `(1 - t) D^ℂ + t D`. -/
-private theorem exists_sobolevL_eq_complexLinearPartSobolevL_add_smul (t : ℝ) :
+theorem exists_sobolevL_eq_complexLinearPartSobolevL_add_smul (t : ℝ) :
     ∃ (D' : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x)
       (hD' : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D')
       (hD's : ContMDiffCovariantDerivativeOn F ∞ D' univ),

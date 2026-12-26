@@ -149,6 +149,15 @@ theorem sum_card_eq_card_of_mem_pointConfigurations [Fintype P]
       hdisj c (hl'.1 hc) d (hl'.1 hd) (hl'.2.1 hc hd hcd),
     Finset.eq_univ_of_forall fun p ↦ Finset.mem_biUnion.2 (hl.2 p), Finset.card_univ]
 
+/-- The points are covered by the point sets of the components of a point configuration. -/
+theorem card_le_sum_card_of_mem_pointConfigurations [Fintype P]
+    (hl : l ∈ pointConfigurations r cls pts s A) :
+    Fintype.card P ≤ ∑ c ∈ l.support, (pts c).card := by
+  classical
+  calc Fintype.card P = (l.support.biUnion pts).card := by
+        rw [Finset.eq_univ_of_forall fun p ↦ Finset.mem_biUnion.2 (hl.2 p), Finset.card_univ]
+    _ ≤ ∑ c ∈ l.support, (pts c).card := Finset.card_biUnion_le
+
 /-- The components of a point configuration are candidates. -/
 private theorem mem_of_mem_pointConfigurations (hl : l ∈ pointConfigurations r cls pts s A)
     (c : l.support) : (c : ι) ∈ s :=
@@ -371,14 +380,6 @@ section GoodCycle
 variable [AddCommGroup H] [Fintype P] {r : ι → ι → Prop} {cls : ι → H} {pts : ι → Finset P}
   {s : Set ι} {A : H} {l : ι →₀ ℕ} {B : BilinForm ℤ H} {κ : H}
 
-/-- The points are covered by the point sets of the components of a point configuration. -/
-private theorem card_le_sum_card (hl : l ∈ pointConfigurations r cls pts s A) :
-    Fintype.card P ≤ ∑ c ∈ l.support, (pts c).card := by
-  classical
-  calc Fintype.card P = (l.support.biUnion pts).card := by
-        rw [Finset.eq_univ_of_forall fun p ↦ Finset.mem_biUnion.2 (hl.2 p), Finset.card_univ]
-    _ ≤ ∑ c ∈ l.support, (pts c).card := Finset.card_biUnion_le
-
 variable (hint : ∀ c ∈ s, ∀ d ∈ s, r c d → 0 ≤ B (cls c) (cls d))
   (hind : ∀ c ∈ s, 2 * ((pts c).card : ℤ) ≤ B (cls c) (cls c) - B κ (cls c))
   (hgood : ∀ c ∈ s, B (cls c) (cls c) < 0 → -1 ≤ B A (cls c))
@@ -410,7 +411,7 @@ theorem two_mul_card_le_of_mem_pointConfigurations
     have h2 := hind c (hmem ⟨c, hc⟩)
     nlinarith [Int.natCast_nonneg (pts c).card]
   have hcard : (Fintype.card P : ℤ) ≤ ∑ c ∈ l.support, ((pts c).card : ℤ) := by
-    exact_mod_cast card_le_sum_card hl
+    exact_mod_cast card_le_sum_card_of_mem_pointConfigurations hl
   rw [← Finset.mul_sum] at hcomp
   linarith
 

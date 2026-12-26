@@ -29,17 +29,15 @@ never counted negatively, for any smooth metric on `CPⁿ⁺¹`.
 
 For `n = 1` this is the sign with which the count of lines of `CP²` through two distinct points
 counts the line through them, and it is `1`
-(`TauCeti.ComplexProjectiveSpace.normalIncidenceSign_lineEmbedding_eq_one`). The sign is nonzero
-exactly when the normal operator of the line augmented by the evaluation at the two distinct points
-is bijective (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_zero_iff`). The normal bundle
+(`TauCeti.ComplexProjectiveSpace.normalIncidenceSign_lineEmbedding_eq_one`). The normal bundle
 of a line of `CP²` has degree `1`
 (`TauCeti.ComplexProjectiveSpace.`
 `evalFundamentalClass_firstChernClass_normalComplexStructure_lineEmbedding`), so by the
 Riemann–Roch formula
 (`TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_eulerChar_add_two_mul`) its normal
 operator has index `χ(CP¹) + 2 = 4`, and on a line bundle of degree `1` with index at least `4` the
-augmented operator at two distinct points is bijective
-(`TauCeti.IsRealCauchyRiemannOperator.sobolevLIncidence_bijective_of_le_index`).
+incidence sign at two distinct points is `1`
+(`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_one_of_le_index`).
 
 ## Main results
 
@@ -110,9 +108,7 @@ line bundle, is `1`. The metric `g` is an explicit argument since `CP²` carries
 metric instance. The normal bundle has first Chern number `1`
 (`TauCeti.ComplexProjectiveSpace.`
 `evalFundamentalClass_firstChernClass_normalComplexStructure_lineEmbedding`), so by the
-Riemann–Roch formula the normal operator has index `4`, and a solution vanishing at two distinct
-points vanishes: the normal operator augmented by the evaluation at the points is bijective. It is
-complex linear since `CP²` is a complex manifold. -/
+Riemann–Roch formula the normal operator has index `4`, twice the number of points. -/
 theorem normalIncidenceSign_lineEmbedding_eq_one (hA : Injective A)
     (g : RiemannianBundle (fun y : ComplexProjectiveSpace 2 ↦ TangentSpace 𝓘(ℝ, Fin 2 → ℂ) y))
     (hg : IsContMDiffRiemannianBundle 𝓘(ℝ, Fin 2 → ℂ) ∞ (Fin 2 → ℂ)
@@ -152,9 +148,7 @@ theorem normalIncidenceSign_lineEmbedding_eq_one (hA : Injective A)
     IsRealCauchyRiemannOperator.index_sobolevL_eq_eulerChar_add_two_mul B hD hDs (p := 4)
       (by norm_num) (by norm_num) hdeg
   rw [SmoothEmbedding.normalIncidenceSign_eq f J hn hdim hJ hf x B (by norm_num) (by norm_num) hc4]
-  exact IsRealCauchyRiemannOperator.incidenceSign_of_isComplexLinearOperator_of_le_index B hD hDs
-    hdeg (SmoothEmbedding.isComplexLinearOperator_normalCauchyRiemannOperator (hn := hn) P ℂ
-      (by simp) hdim hJ hf fun _ ↦ by simp [nijenhuis_ofComplexManifold]) (by norm_num)
+  exact IsRealCauchyRiemannOperator.incidenceSign_eq_one_of_le_index B hD hDs hdeg (by norm_num)
     (by norm_num) hc4 hx (by rw [hcard]; norm_num) (by linarith)
 
 end ProjectivePlane
