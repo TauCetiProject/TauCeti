@@ -42,6 +42,8 @@ is imposed. For symbols vanishing outside a fixed compact set the corresponding 
   ∫ ⟪u, Op(a*) v⟫`, and `TauCeti.Symbol.coefficient_eq_uniformAdjoint_of_forall_integral_inner_eq`:
   this determines `a*`.
 * `TauCeti.Symbol.uniformAdjoint_uniformAdjoint`: `(a*)* = a`.
+* `TauCeti.Symbol.IsUniformlySmoothing.uniformAdjoint`: the adjoint of a uniformly smoothing symbol
+  is uniformly smoothing.
 * `TauCeti.Symbol.coefficient_uniformAdjoint_uniformSharp`: `(a # b)* = b* # a*`.
 * `TauCeti.Symbol.exists_norm_mixedDeriv_uniformAdjointRemainder_le`: every constant of the
   estimates of order `m - N` of `R_N(a)` is bounded by finitely many constants of `a`, linearly.
@@ -53,7 +55,8 @@ is imposed. For symbols vanishing outside a fixed compact set the corresponding 
 The remainder estimates hold with common constants for every family of symbols whose estimates have
 common constants (`TauCeti.Symbol.exists_forall_norm_mixedDeriv_sub_sum_adjointTerm_le`). If no
 finite set of constants of `a` controlled a given constant of `R_N(a)`, then a sequence of symbols,
-rescaled to have more and more constants at most `1`, would be such a family and violate this.
+rescaled to have more and more constants at most `1`, would be such a family and violate this
+(`TauCeti.Symbol.exists_finset_forall_le_of_forall_seq_isUniform`).
 
 ## References
 
@@ -120,16 +123,11 @@ theorem coefficient_eq_uniformAdjoint_of_forall_integral_inner_eq {a : Symbol n 
       HasCompactSupport v →
         ∫ x, inner ℂ (quantizeSchwartzValue a.coefficient u x) (v x) =
           ∫ x, inner ℂ (u x) (quantizeSchwartzValue b.coefficient v x)) :
-    b.coefficient = (a.uniformAdjoint ha).coefficient := by
-  refine coefficient_eq_of_forall_quantizeSchwartzValue_eq fun v hv ↦
-    eq_of_forall_integral_inner_eq_of_continuous (𝕜 := ℂ) (μ := volume)
-      (b.contDiff_quantizeSchwartzValue v).continuous
-      ((a.uniformAdjoint ha).contDiff_quantizeSchwartzValue v).continuous fun u ↦ ?_
-  have hu := u.hasCompactSupport
-  have h' := integral_inner_quantizeUniformCLM_uniformAdjoint a ha (hu.toSchwartzMap u.contDiff) v
-  simp only [quantizeUniformCLM_apply] at h'
-  simpa only [HasCompactSupport.toSchwartzMap_toFun] using
-    (h (hu.toSchwartzMap u.contDiff) v hu hv).symm.trans h'
+    b.coefficient = (a.uniformAdjoint ha).coefficient :=
+  coefficient_eq_of_forall_integral_inner_eq fun u v hu hv ↦ by
+    have h' := integral_inner_quantizeUniformCLM_uniformAdjoint a ha u v
+    simp only [quantizeUniformCLM_apply] at h'
+    exact (h u v hu hv).symm.trans h'
 
 /-- A uniform symbol `b` whose quantization is the right quantization of `a(x, ξ)†` has the
 coefficient of `a*`. -/
@@ -155,6 +153,13 @@ theorem coefficient_uniformAdjoint_congr {a : Symbol n V W m} {b : Symbol n V W 
   rw [quantizeUniformCLM_uniformAdjoint]
   ext1 u
   exact quantizeRightUniformCLM_eq_of_coefficient_apply_eq _ _ fun y ξ ↦ by simp [h]
+
+/-- The adjoint of a uniformly smoothing symbol is uniformly smoothing. -/
+theorem IsUniformlySmoothing.uniformAdjoint {a : Symbol n V W m} (ha : a.IsUniformlySmoothing) :
+    (a.uniformAdjoint ha.isUniform).IsUniformlySmoothing := isUniformlySmoothing_iff.mpr fun m' ↦
+  let ⟨b, hbu, hb⟩ := isUniformlySmoothing_iff.mp ha m'
+  ⟨b.uniformAdjoint hbu, isUniform_uniformAdjoint b hbu,
+    coefficient_uniformAdjoint_congr hbu ha.isUniform hb⟩
 
 /-- The adjoint of `a`, considered as a symbol of a larger order. -/
 @[simp]
@@ -373,50 +378,6 @@ theorem uniformAdjointRemainder_sub {a b : Symbol n V W m} (ha : a.IsUniform) (h
 
 /-! ### Estimates by finitely many seminorms -/
 
-omit [CompleteSpace V] [CompleteSpace W] in
-/-- **From bounded families to finitely many seminorms.** Let `F a x` be positively homogeneous in
-the uniform symbol `a`, let `w ≥ 0`, and suppose that for every sequence `aₖ` of symbols whose
-estimates have common constants, `F (aₖ) x ≤ C w x` with one constant `C`. Then `F` is estimated by
-finitely many of the constants of `a`: otherwise there are symbols `aₖ` with the first `k` constants
-at most `1` and `F (aₖ) x > k w x` somewhere, and they violate the hypothesis. -/
-private theorem exists_finset_forall_le_of_forall_seq {X : Type*}
-    (F : ∀ a : Symbol n V W m, a.IsUniform → X → ℝ) (w : X → ℝ) (hw : ∀ x, 0 ≤ w x)
-    (hsmul : ∀ (c : ℝ), 0 < c → ∀ a (ha : a.IsUniform) x, F ((c : ℂ) • a) (ha.smul c) x =
-      c * F a ha x)
-    (hseq : ∀ (a : ℕ → Symbol n V W m) (ha : ∀ k, (a k).IsUniform),
-      (∀ α β : List (Fin n), ∃ C, ∀ k x ξ, ‖mixedDeriv α β (a k).coefficient x ξ‖ ≤
-        C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2)) → ∃ C, ∀ k x, F (a k) (ha k) x ≤ C * w x) :
-    ∃ (s : Finset (List (Fin n) × List (Fin n))) (C : ℝ), 0 ≤ C ∧
-      ∀ (a : Symbol n V W m) (ha : a.IsUniform) (A : ℝ), 0 < A →
-        (∀ i ∈ s, ∀ x ξ, ‖mixedDeriv i.1 i.2 a.coefficient x ξ‖ ≤
-          A * (1 + ‖ξ‖ ^ 2) ^ ((m - i.2.length) / 2)) → ∀ x, F a ha x ≤ C * A * w x := by
-  classical
-  by_contra! H
-  obtain ⟨f, hf⟩ := exists_surjective_nat (List (Fin n) × List (Fin n))
-  choose a ha A hA hb x hx using fun k : ℕ ↦
-    H ((Finset.range (k + 1)).image f) k (Nat.cast_nonneg k)
-  obtain ⟨C, hC⟩ := hseq (fun k ↦ (((A k)⁻¹ : ℝ) : ℂ) • a k) (fun k ↦ (ha k).smul _) fun α β ↦ by
-    obtain ⟨i, hi⟩ := hf (α, β)
-    choose D hD0 hD using fun k ↦ isUniform_iff.1 ((ha k).smul (((A k)⁻¹ : ℝ) : ℂ)) α β
-    refine ⟨1 + ∑ k ∈ Finset.range i, D k, fun k x ξ ↦ ?_⟩
-    have hsum : 0 ≤ ∑ k ∈ Finset.range i, D k := Finset.sum_nonneg fun k _ ↦ hD0 k
-    rcases lt_or_ge k i with hk | hk
-    · refine (hD k x ξ).trans ?_
-      gcongr
-      exact (Finset.single_le_sum (fun k _ ↦ hD0 k) (Finset.mem_range.2 hk)).trans
-        (le_add_of_nonneg_left zero_le_one)
-    · have h := hb k (f i) (Finset.mem_image_of_mem f (Finset.mem_range.2 (by omega))) x ξ
-      rw [hi] at h
-      refine (norm_mixedDeriv_smul_le _ h).trans ?_
-      rw [Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.2 (hA k).le),
-        inv_mul_cancel₀ (hA k).ne']
-      gcongr
-      exact le_add_of_nonneg_right hsum
-  obtain ⟨k, hk⟩ := exists_nat_ge C
-  have h := (hC k (x k)).trans (mul_le_mul_of_nonneg_right hk (hw _))
-  rw [hsmul _ (inv_pos.2 (hA k)) _ (ha k), inv_mul_le_iff₀ (hA k)] at h
-  exact (hx k).not_ge (h.trans_eq (by ring))
-
 /-- **Estimates of the remainders of the adjoint expansion.** For every `N` and words `α`, `β` there
 are finitely many pairs of words `(αᵢ, βᵢ)` and a constant `C` such that, for every uniform symbol
 `a` of order `m` and every `A`, if
@@ -436,7 +397,7 @@ theorem exists_norm_mixedDeriv_uniformAdjointRemainder_le (N : ℕ) (α β : Lis
         ∀ x ξ, ‖mixedDeriv α β (a.uniformAdjointRemainder ha N).coefficient x ξ‖ ≤
           C * A * (1 + ‖ξ‖ ^ 2) ^ ((m - N - β.length) / 2) := by
   classical
-  obtain ⟨s, C, hC0, hC⟩ := exists_finset_forall_le_of_forall_seq
+  obtain ⟨s, C, hC0, hC⟩ := exists_finset_forall_le_of_forall_seq_isUniform
     (fun (a : Symbol n V W m) ha (q : CoordinateSpace n × CoordinateSpace n) ↦
       ‖mixedDeriv α β (a.uniformAdjointRemainder ha N).coefficient q.1 q.2‖)
     (fun q ↦ (1 + ‖q.2‖ ^ 2) ^ ((m - N - β.length) / 2)) (fun _ ↦ by positivity)
