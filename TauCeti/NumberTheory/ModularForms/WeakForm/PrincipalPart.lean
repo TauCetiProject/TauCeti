@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalPart
+public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalPart.Basic
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import TauCeti.LinearAlgebra.LinearMap.Fiber
 
