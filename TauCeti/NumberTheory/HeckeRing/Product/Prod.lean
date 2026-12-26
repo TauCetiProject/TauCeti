@@ -332,7 +332,7 @@ theorem tensorTopAlgEquiv_tmul_apply_mk (f : 𝕋 (⊤ : Submonoid G) H R)
         HeckeCoset.mk H' H' ⟨g.val.2, Submonoid.mem_top _⟩)).map
           (Submonoid.top_prod_top (M := G) (N := G')).le le_rfl le_rfl := by
     rw [HeckeCoset.prodEquiv_mk_mk, HeckeCoset.map_mk]
-    exact HeckeCoset.mk_congr_val rfl
+    exact HeckeCoset.mk_congr_val (by simp only [Submonoid.coe_inclusion])
   rw [hg, tensorTopAlgEquiv, AlgEquiv.trans_apply, submonoidCongr_apply_map,
     tensorAlgEquiv_tmul_apply]
 

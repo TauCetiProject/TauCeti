@@ -220,9 +220,9 @@ theorem coeff_laurentAlgEquiv_apply (hv : Function.Surjective v) (hN : v.ker = N
   classical
   have : N.Normal := hN ▸ inferInstance
   induction f using HeckeCosetModule.induction_linear with
-  | h0 => rw [map_zero, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, zero_apply]
+  | h0 => rw [map_zero, AddMonoidAlgebra.coeff_zero, _root_.zero_apply, zero_apply]
   | hadd _ _ ih₁ ih₂ =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, ih₁, ih₂, add_apply]
+    rw [map_add, AddMonoidAlgebra.coeff_add, _root_.add_apply, ih₁, ih₂, add_apply]
   | hsingle D a =>
   induction D using HeckeCoset.induction with | h x =>
   rw [laurentAlgEquiv_single_mk, ← LaurentPolynomial.single_eq_C_mul_T,
@@ -230,7 +230,8 @@ theorem coeff_laurentAlgEquiv_apply (hv : Function.Surjective v) (hN : v.ker = N
   refine if_congr ?_ rfl rfl
   rw [Multiplicative.toAdd.apply_eq_iff_eq, ← (HeckeCoset.quotientEquiv N).apply_eq_iff_eq,
     HeckeCoset.quotientEquiv_mk, HeckeCoset.quotientEquiv_mk, QuotientGroup.eq, ← hN,
-    MonoidHom.mem_ker, map_mul, map_inv, inv_mul_eq_one]
+    MonoidHom.mem_ker, map_mul, map_inv, inv_mul_eq_one,
+    eq_comm]
 
 end Laurent
 

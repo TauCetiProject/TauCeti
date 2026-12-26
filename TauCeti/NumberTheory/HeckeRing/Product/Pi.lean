@@ -330,7 +330,7 @@ theorem piTensorTopAlgEquiv_tprod_apply_mk (f : ∀ i, 𝕋 (⊤ : Submonoid (G 
         (⟨g.val i, Submonoid.mem_top _⟩ : (⊤ : Submonoid (G i)))).map
           (Submonoid.pi_top (M := G) Set.univ).le le_rfl le_rfl := by
     rw [HeckeCoset.piEquiv_mk, HeckeCoset.map_mk]
-    exact HeckeCoset.mk_congr_val (Submonoid.coe_inclusion _ _).symm
+    exact HeckeCoset.mk_congr_val (by simp only [Submonoid.coe_inclusion])
   rw [hg, piTensorTopAlgEquiv, AlgEquiv.trans_apply, submonoidCongr_apply_map,
     piTensorAlgEquiv_tprod_apply]
 

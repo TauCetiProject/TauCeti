@@ -292,7 +292,7 @@ theorem prodLaurentAlgEquiv_single_mk (hv : Function.Surjective v) (hH' : v.ker 
   rw [prodLaurentAlgEquiv, AlgEquiv.trans_apply, ← h, AlgEquiv.symm_apply_apply,
     AlgEquiv.trans_apply, AlgEquiv.trans_apply, Algebra.TensorProduct.congr_apply,
     Algebra.TensorProduct.map_tmul, AlgEquiv.toAlgHom_apply, AlgEquiv.toAlgHom_apply,
-    AlgEquiv.refl_apply, hv', AlgEquiv.symm_apply_eq, ← LaurentPolynomial.single_eq_C_mul_T,
+    AlgEquiv.coe_refl, id_eq, hv', AlgEquiv.symm_apply_eq, ← LaurentPolynomial.single_eq_C_mul_T,
     AddMonoidAlgebra.toMultiplicativeAlgEquiv_single, MonoidAlgebra.tensorCommAlgEquiv_tmul,
     MonoidAlgebra.mapAlgHom_single, map_one, MonoidAlgebra.smul_single, smul_eq_mul,
     _root_.mul_one, ofAdd_toAdd]
@@ -307,9 +307,9 @@ theorem coeff_prodLaurentAlgEquiv_apply_mk (hv : Function.Surjective v) (hH' : v
       F (HeckeCoset.mk (H.prod H') (H.prod H') g) := by
   classical
   induction F using HeckeCosetModule.induction_linear with
-  | h0 => rw [map_zero, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, zero_apply, zero_apply]
+  | h0 => rw [map_zero, AddMonoidAlgebra.coeff_zero, _root_.zero_apply, zero_apply, zero_apply]
   | hadd _ _ ih₁ ih₂ =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, add_apply, ih₁, ih₂, add_apply]
+    rw [map_add, AddMonoidAlgebra.coeff_add, _root_.add_apply, add_apply, ih₁, ih₂, add_apply]
   | hsingle D a =>
   induction D using HeckeCoset.induction with | h x =>
   -- the basis element of `(x, x')` is the tensor of those of `x` and `x'`
