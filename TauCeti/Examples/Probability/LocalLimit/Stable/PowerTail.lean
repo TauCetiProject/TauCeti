@@ -179,11 +179,22 @@ noncomputable def latticeParetoScale (α : ℝ) (d : ℕ) : ℝ≥0 :=
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → ℤ}
 
-/-- The formula for the scale as a real number, for `α ∈ (0, 2)`. -/
-theorem coe_latticeParetoScale (hα : α ∈ Ioo 0 2) (d : ℕ) :
+/-- The formula for the scale as a real number, for `α > 0`. For `α ≥ 2`, where the scale has no
+meaning for the limit theorems, the right-hand side is still nonnegative. -/
+theorem coe_latticeParetoScale (hα : 0 < α) (d : ℕ) :
     (latticeParetoScale α d : ℝ) = d * (2 * stableTailConstant α) ^ (-α⁻¹) := by
-  have := stableTailConstant_pos hα
-  rw [latticeParetoScale, coe_toNNReal _ (by positivity)]
+  rw [latticeParetoScale, coe_toNNReal _ (mul_nonneg d.cast_nonneg ?_)]
+  rcases le_or_gt 0 (2 * stableTailConstant α) with hC | hC
+  · exact rpow_nonneg hC _
+  -- A negative base occurs only for `α > 2`, and then the cosine in its real power is nonnegative.
+  have hα2 : 2 ≤ α := by
+    by_contra! h
+    linarith [stableTailConstant_pos ⟨hα, h⟩]
+  have hinv : α⁻¹ ≤ 2⁻¹ := inv_anti₀ two_pos hα2
+  rw [rpow_def_of_neg hC, neg_mul, cos_neg]
+  refine mul_nonneg (exp_pos _).le (cos_nonneg_of_mem_Icc ⟨?_, ?_⟩)
+  · linarith [pi_pos, mul_pos (inv_pos.2 hα) pi_pos]
+  · linarith [mul_le_mul_of_nonneg_right hinv pi_pos.le]
 
 /-- The scale of the stable limit is positive for `α ∈ (0, 2)` and `d > 0`. -/
 theorem latticeParetoScale_pos (hα : α ∈ Ioo 0 2) (hd : 0 < d) : 0 < latticeParetoScale α d := by
@@ -194,7 +205,7 @@ theorem latticeParetoScale_pos (hα : α ∈ Ioo 0 2) (hd : 0 < d) : 0 < lattice
 theorem stableTailConstant_mul_latticeParetoScale_rpow (hα : α ∈ Ioo 0 2) (d : ℕ) :
     stableTailConstant α * (latticeParetoScale α d : ℝ) ^ α * (1 + 1) = (d : ℝ) ^ α := by
   have hC := stableTailConstant_pos hα
-  rw [coe_latticeParetoScale hα, mul_rpow (by positivity) (by positivity),
+  rw [coe_latticeParetoScale hα.1, mul_rpow (by positivity) (by positivity),
     ← rpow_mul (by positivity), neg_mul, inv_mul_cancel₀ hα.1.ne', rpow_neg_one]
   field_simp
   norm_num
