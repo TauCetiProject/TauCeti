@@ -636,7 +636,7 @@ theorem multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv_finiteDiagonal
 section FiniteIdelePointsHom
 
 variable {F E}
-variable {H : Type*} [CommRing H] [Bialgebra F H]
+variable {H : Type*} [Semiring H] [Bialgebra F H]
 
 /-- **A homomorphism out of `Res_{E/F} 𝔾ₘ` on finite ideles.** A homomorphism
 `f : Res_{E/F} 𝔾ₘ → G` over `F`, given on coordinate algebras, induces a continuous homomorphism

@@ -134,15 +134,6 @@ theorem scalarConjCocharacter_convMul [Coalgebra.IsCocomm R H] (σ : S ≃ₐ[R]
   rw [← mapValue_baseChangePointsMulEquiv_symm_genericPoint, h, h]
   simp only [map_mul, mapValue_baseChangePointsMulEquiv_symm_genericPoint]
 
-/-- If a cocharacter `l` is fixed by the stabilizer of a point `x`, its conjugate `σ l` depends only
-on `σ • x`. -/
-theorem scalarConjCocharacter_eq_of_smul_eq {X : Type*} [MulAction (S ≃ₐ[R] S) X] {x : X}
-    {l : S ⊗[R] H →ₐc[S] LaurentPolynomial S}
-    (hl : ∀ σ : S ≃ₐ[R] S, σ • x = x → l.scalarConjCocharacter σ = l) {σ τ : S ≃ₐ[R] S}
-    (h : σ • x = τ • x) : l.scalarConjCocharacter σ = l.scalarConjCocharacter τ := by
-  have := hl (τ⁻¹ * σ) (by rw [mul_smul, h, inv_smul_smul])
-  rw [← mul_inv_cancel_left τ σ, scalarConjCocharacter_mul, this]
-
 end Points
 
 section Conj
