@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Product.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.PadicDivisible
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.TateModuleKummer
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.TateModule.Kummer
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Transitivity
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Naturality
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Restriction
@@ -130,13 +130,10 @@ private theorem explicitCor2_explicitCor2_kummerCup {U V : Subgroup G} [U.Finite
         (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom
         (AddMonoidHom.id _) continuous_id
         (Subgroup.subgroupOfContinuousMulEquivOfLe_smul (M := TateModule p A) hVU)
-        (tateKummerMap V hp z') = tateKummerMap (V.subgroupOf U) hp z := by
-    refine .trans ?_ ((explicitMap1_tateKummerMap hp hp
-      (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom (AddMonoidHom.id A)
+        (tateKummerMap V hp z') = tateKummerMap (V.subgroupOf U) hp z :=
+    (explicitMap1_id_tateKummerMap hp _
       (Subgroup.subgroupOfContinuousMulEquivOfLe_smul (M := A) hVU) z').trans
-        (congrArg _ (Subtype.ext ((coe_explicitMap0 ..).trans hz))))
-    exact DFunLike.congr_fun
-      (explicitMap1_congr_of_eq _ _ _ _ _ _ _ _ rfl TateModule.map_id.symm) _
+        (congrArg _ (Subtype.ext ((coe_explicitMap0 ..).trans hz)))
   rw [explicitCor2_trans G P U V hVU hU hV, AddMonoidHom.comp_apply, explicitCor2Le_apply]
   refine congrArg _ (congrArg _ ?_)
   have := explicitMap2_explicitCup11 V (TateModule p A) (TateModule p A) P μ hμ

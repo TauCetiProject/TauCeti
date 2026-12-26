@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Group.TransversalWord
 
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.GroupTheory.Index
+import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.LowDegree
 
 /-!
@@ -978,10 +979,7 @@ theorem sum_eq_sum_explicitCor0_stabilizer {G : Type u} [Group G] {M : Type v} [
   refine Finset.sum_congr rfl fun ω _ ↦ ?_
   rw [coe_explicitCor0]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
-  rw [← hf, ← ofQuotientStabilizer_mk, QuotientGroup.out_eq']
-  -- Mathlib has no evaluation lemma for `selfEquivSigmaOrbitsQuotientStabilizer`; by definition
-  -- its inverse sends `(ω, u)` to `ofQuotientStabilizer G ω.out u`.
-  rfl
+  rw [← hf, ← selfEquivSigmaOrbitsQuotientStabilizer_symm_mk, QuotientGroup.out_eq']
 
 end Orbits
 

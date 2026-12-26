@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Data.Nat.Cast.IsUnit
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.TateModuleKummer
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.TateModule.Kummer
 public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
+import TauCeti.Algebra.Module.LinearMap.InverseLimit
 
 /-!
 # The adic Kummer map `Kˣ → H¹(G_K, ℤ_ℓ(1))`
@@ -30,12 +31,12 @@ completion of `Kˣ`; its inverse and the adic Kummer map both reduce to the Kumm
 ## Main definitions
 
 * `TauCeti.adicKummerMap`: the adic Kummer map `Kˣ →* Multiplicative (H¹(G_K, ℤ_ℓ(1)))`.
-* `TauCeti.kummerCoeffProj`: the `G_K`-equivariant projection `ℤ_ℓ(1) → μ_{ℓʳ}`.
+* `TauCeti.tateTwistProj`: the `G_K`-equivariant projection `ℤ_ℓ(1) → μ_{ℓʳ}`.
 
 ## Main results
 
 * `TauCeti.adicKummerMap_eq_mk`: any compatible system of roots computes the adic Kummer class.
-* `TauCeti.explicitCoeff1_kummerCoeffProj_adicKummerMap`: the reduction of the adic Kummer class
+* `TauCeti.explicitCoeff1_tateTwistProj_adicKummerMap`: the reduction of the adic Kummer class
   to level `ℓʳ` is the Kummer class.
 
 ## References
@@ -84,48 +85,50 @@ theorem adicKummerMap_eq_mk (hℓ : IsUnit (ℓ : K)) {α : ℕ → UnitsCoeff K
 
 /-- The projection `ℤ_ℓ(1) → μ_{ℓʳ}`, followed by the inclusion of `μ_{ℓʳ}` in `(Kˢ)ˣ`, is the
 `r`-th component of a point of the Tate module. -/
-private theorem kummerCoeffIncl_proj (r : ℕ) (x : PadicTateTwist ℓ (SeparableClosure K)) :
+@[simp]
+theorem kummerCoeffIncl_padicTateTwistProj (r : ℕ) (x : PadicTateTwist ℓ (SeparableClosure K)) :
     kummerCoeffIncl K (ℓ ^ r) (PadicTateTwist.proj r x) = (TateModule.proj r x : UnitsCoeff K) :=
   Additive.toMul.injective <| by rw [toMul_kummerCoeffIncl, PadicTateTwist.coe_proj]
 
 variable (ℓ K) in
 /-- The `G_K`-equivariant projection `ℤ_ℓ(1) → μ_{ℓʳ}`. -/
-def kummerCoeffProj (r : ℕ) :
+def tateTwistProj (r : ℕ) :
     PadicTateTwist ℓ (SeparableClosure K) →+[AbsoluteGaloisGroup K] KummerCoeff K (ℓ ^ r) :=
   { PadicTateTwist.proj r with
+    -- `PadicTateTwist.proj_galoisRepresentation` is not available, since `ℓ` need not be prime
     map_smul' := fun g x ↦ kummerCoeffIncl_injective K _ <|
-      (kummerCoeffIncl_proj r _).trans <| (TateModule.coe_proj_smul g x r).trans <| by
+      (kummerCoeffIncl_padicTateTwistProj r _).trans <| (TateModule.coe_proj_smul g x r).trans <| by
         rw [kummerCoeffIncl_equivariant]
-        exact congrArg _ (kummerCoeffIncl_proj r x).symm }
+        exact congrArg _ (kummerCoeffIncl_padicTateTwistProj r x).symm }
 
 @[simp]
-theorem kummerCoeffProj_apply (r : ℕ) (x : PadicTateTwist ℓ (SeparableClosure K)) :
-    kummerCoeffProj ℓ K r x = PadicTateTwist.proj r x :=
+theorem tateTwistProj_apply (r : ℕ) (x : PadicTateTwist ℓ (SeparableClosure K)) :
+    tateTwistProj ℓ K r x = PadicTateTwist.proj r x :=
   (rfl)
 
 /-- The projection `ℤ_ℓ(1) → μ_{ℓʳ}` is continuous. -/
-theorem continuous_kummerCoeffProj (r : ℕ) : Continuous (kummerCoeffProj ℓ K r) :=
+theorem continuous_tateTwistProj (r : ℕ) : Continuous (tateTwistProj ℓ K r) :=
   (PadicTateTwist.isLocallyConstant_proj r).continuous.congr fun x ↦
-    (kummerCoeffProj_apply r x).symm
+    (tateTwistProj_apply r x).symm
 
 /-- **The adic Kummer class reduces to the Kummer class** of every level `ℓʳ`. -/
-theorem explicitCoeff1_kummerCoeffProj_adicKummerMap (hℓ : IsUnit (ℓ : K)) (r : ℕ)
+theorem explicitCoeff1_tateTwistProj_adicKummerMap (hℓ : IsUnit (ℓ : K)) (r : ℕ)
     (a : Kˣ) :
     explicitCoeff1 (AbsoluteGaloisGroup K) (PadicTateTwist ℓ (SeparableClosure K))
-        (kummerCoeffProj ℓ K r) (continuous_kummerCoeffProj r) (adicKummerMap ℓ K hℓ a).toAdd =
+        (tateTwistProj ℓ K r) (continuous_tateTwistProj r) (adicKummerMap ℓ K hℓ a).toAdd =
       (kummerMap K (ℓ ^ r) (hℓ.natCast_pow r) a).toAdd := by
-  obtain ⟨α, h0, hα⟩ := exists_forall_nsmul_succ_eq (nsmul_unitsCoeff_surjective hℓ)
+  obtain ⟨α, h0, hα⟩ := exists_forall_smul_succ_eq (nsmul_unitsCoeff_surjective hℓ)
     (baseUnitsEquivInvariants K (.ofMul a) : UnitsCoeff K)
   have hroot : (α r).toMul ^ ℓ ^ r =
       Units.map (algebraMap K (SeparableClosure K)).toMonoidHom a := by
-    rw [← toMul_nsmul, pow_nsmul_eq_of_forall_nsmul_succ_eq hα, h0,
+    rw [← toMul_nsmul, pow_smul_eq_of_forall_smul_succ_eq hα, h0,
       toMul_coe_baseUnitsEquivInvariants, toMul_ofMul]
   rw [adicKummerMap_eq_mk hℓ hα a h0, explicitCoeff1_mk, kummerMap_eq_kummerCocycleClass _ hroot,
     kummerCocycleClass_def]
   refine congrArg _ <| Subtype.ext <| funext fun g ↦ kummerCoeffIncl_injective K _ ?_
   rw [kummerCoeffIncl_kummerCocycle]
   exact (congrArg _ (cocyclesMap1_apply ..)).trans <|
-    (kummerCoeffIncl_proj r _).trans (coe_proj_tateKummerCocycle hα _ g r)
+    (kummerCoeffIncl_padicTateTwistProj r _).trans (coe_proj_tateKummerCocycle hα _ g r)
 
 end TauCeti
 

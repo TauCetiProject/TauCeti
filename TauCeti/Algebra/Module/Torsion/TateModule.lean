@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.Finiteness
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.LocallyConstant.Basic
+import TauCeti.Algebra.Module.LinearMap.InverseLimit
 import TauCeti.Algebra.Module.Torsion.Map
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.RootsOfUnity.Congruence
@@ -57,7 +58,7 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
   locally constantly acts jointly continuously on Tate modules. In particular a continuous action
   of a topological group on a discrete group `A` gives a continuous `ℤ_p`-linear action on `T_p A`.
 * `TauCeti.TateModule.exists_coe_proj_eq`: a compatible system of `p`-power divisions of `0` is a
-  point of the Tate module; `TauCeti.exists_forall_nsmul_succ_eq` gives such systems when `p` acts
+  point of the Tate module; `TauCeti.exists_forall_smul_succ_eq` gives such systems when `p` acts
   surjectively.
 * `TauCeti.TateModule.surjective_of_forall_surjective_proj`: a continuous map from a compact
   space into the Tate module is surjective when each of its components is.
@@ -443,26 +444,11 @@ end PadicModule
 
 section Division
 
-/-- In a system `p α₍ₙ₊₁₎ = αₙ` of `p`-power divisions, `pⁿ αₙ = α₀`. -/
-theorem _root_.TauCeti.pow_nsmul_eq_of_forall_nsmul_succ_eq {B : Type*} [AddMonoid B] {p : ℕ}
-    {α : ℕ → B} (hα : ∀ n, p • α (n + 1) = α n) (n : ℕ) : p ^ n • α n = α 0 := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ, mul_nsmul', hα, ih]
-
-/-- If `p` acts surjectively on `B`, every element has a compatible system of `p`-power
-divisions. -/
-theorem _root_.TauCeti.exists_forall_nsmul_succ_eq {B : Type*} [AddMonoid B] {p : ℕ}
-    (hp : Function.Surjective fun b : B ↦ p • b) (b : B) :
-    ∃ α : ℕ → B, α 0 = b ∧ ∀ n, p • α (n + 1) = α n :=
-  ⟨fun n ↦ (Function.surjInv hp)^[n] b, rfl, fun n ↦ by
-    simpa only [Function.iterate_succ_apply'] using Function.surjInv_eq hp _⟩
-
 /-- A system of `p`-power divisions of `0` is a point of the Tate module. -/
 theorem exists_coe_proj_eq {α : ℕ → A} (hα : ∀ n, p • α (n + 1) = α n) (h0 : α 0 = 0) :
     ∃ x : TateModule p A, ∀ n, (proj n x : A) = α n :=
   ⟨mk (fun n ↦ ⟨α n, AddSubgroup.torsionBy.nsmul_iff.2 <| by
-    rw [pow_nsmul_eq_of_forall_nsmul_succ_eq hα, h0]⟩) fun n ↦ Subtype.ext <| by simp [hα],
+    rw [pow_smul_eq_of_forall_smul_succ_eq hα, h0]⟩) fun n ↦ Subtype.ext <| by simp [hα],
     fun n ↦ by simp⟩
 
 end Division
@@ -480,7 +466,10 @@ the Galois action on the Tate twist `ℤ_p(1)`.
 The components are written out, rather than quoted from `map`, so that for a subgroup `U` of `G`
 the action of `U` defined here and the restriction to `U` of the action of `G` agree by unfolding
 instances. The action is defined for groups only: for a monoid such as `ℕ` or `ℤ_p` it would be a
-second scalar action besides the one of the additive group or the `ℤ_p`-module `T_p A`. -/
+second scalar action besides the one of the additive group or the `ℤ_p`-module `T_p A`. If `A` is a
+`ℤ_p`-module, there is such a second action for the group `G = ℤ_pˣ`: units also act through the
+`ℤ_p`-module `T_p A`, by the same componentwise formula but not by definition. Do not use this
+instance for that group; write the action of a unit `u` as that of the scalar `(u : ℤ_p)`. -/
 instance : SMul G (TateModule p A) where
   smul g x := mk
     (fun n ↦ ⟨g • (proj n x : A), by

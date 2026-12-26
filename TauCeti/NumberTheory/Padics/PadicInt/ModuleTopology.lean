@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
+public import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
@@ -23,6 +24,9 @@ hypothesis on the powers of `p` is `PadicInt.exists_mem_powers_mem_jacobson`.
 
 In a `ℤ_p`-module without a topology, the annihilator of an element that is killed by a power of `p`
 is an open ideal of `ℤ_p` (`PadicInt.isOpen_torsionOf`).
+
+An additive map from a finite `ℤ_p`-module with its module topology to a group killed by a power of
+`p` is locally constant (`PadicInt.isLocallyConstant_of_pow_nsmul_eq_zero`).
 -/
 
 public section
@@ -48,5 +52,23 @@ theorem isOpen_torsionOf {M : Type*} [AddCommGroup M] [Module ℤ_[p] M] {m : M}
   Ideal.isOpen_of_isOpen_subideal
     ((Ideal.span_singleton_le_iff_mem _).2 ((Ideal.mem_torsionOf_iff _ _).2 hn))
     (isOpen_span_pow n)
+
+variable {p} in
+/-- **An additive map from a finite `ℤ_p`-module, with its module topology, to a group killed by
+`p ^ r` is locally constant**, since its kernel contains the open subgroup `p ^ r M`. -/
+theorem isLocallyConstant_of_pow_nsmul_eq_zero {M D : Type*} [AddCommGroup M] [Module ℤ_[p] M]
+    [TopologicalSpace M] [Module.Finite ℤ_[p] M] [IsModuleTopology ℤ_[p] M] [AddCommGroup D]
+    {r : ℕ} (hD : ∀ d : D, p ^ r • d = 0) (φ : M →+ D) : IsLocallyConstant φ := by
+  let _ : TopologicalSpace D := ⊥
+  have : DiscreteTopology D := ⟨rfl⟩
+  have := IsModuleTopology.isTopologicalAddGroup ℤ_[p] M
+  refine (IsLocallyConstant.iff_continuous _).2 (continuous_of_continuousAt_zero φ ?_)
+  rw [ContinuousAt, map_zero, nhds_discrete D, Filter.tendsto_pure]
+  filter_upwards [(isOpen_span_smul_top p M ⟨(p : ℤ_[p]) ^ r, r, rfl⟩).mem_nhds (zero_mem _)]
+    with z hz
+  rw [SetLike.mem_coe, Submodule.ideal_span_singleton_smul,
+    Submodule.mem_smul_pointwise_iff_exists] at hz
+  obtain ⟨w, -, rfl⟩ := hz
+  rw [← Nat.cast_pow, Nat.cast_smul_eq_nsmul, map_nsmul, hD]
 
 end PadicInt

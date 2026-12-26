@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsSepClosed
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.TateModuleTransfer
+public import TauCeti.FieldTheory.IsSepClosed
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.TateModule.Transfer
 
 /-!
 # Dividing the pairs `(a, 1 - a)` by transfer
@@ -24,8 +24,9 @@ with `a + b = 1` has transfer division by `n`. With `n` a prime `ℓ` this is th
 Tate's transfer argument for the Steinberg relation between adic Kummer classes,
 `TauCeti.adicKummerCup_eq_zero_of_add_eq_one`.
 
-The statement is about any group acting on `Ω`, so that it applies to an absolute Galois group and
-to all of its open subgroups.
+The group `G` is any topological group acting on the field `Ω` whose action on the discrete group
+`Ωˣ` is continuous, so that the stabilizers of the roots are open. This covers an absolute Galois
+group and all of its open subgroups.
 
 ## Main results
 
@@ -47,41 +48,32 @@ open ContCohomology MulAction Polynomial
 
 universe u v
 
-section Roots
-
-variable {Ω : Type v} [Field Ω] [IsSepClosed Ω] {n : ℕ}
-
 /-- For `n` invertible in a separably closed field, `1 - a = ∏ (1 - x)` over the `n`-th roots `x`
-of a unit `a`. -/
-private theorem prod_one_sub_eq (hn : (n : Ω) ≠ 0) (a : Additive Ωˣ)
-    [Fintype {x : Additive Ωˣ // n • x = a}] :
+of a unit `a`, as an identity indexed by the units `x` with `x ^ n = a`. -/
+private theorem prod_one_sub_eq {Ω : Type v} [Field Ω] [IsSepClosed Ω] {n : ℕ} (hn : (n : Ω) ≠ 0)
+    (a : Additive Ωˣ) [Fintype {x : Additive Ωˣ // n • x = a}] :
     ∏ x : {x : Additive Ωˣ // n • x = a}, (1 - ((x : Additive Ωˣ).toMul : Ω)) =
       1 - (a.toMul : Ω) := by
-  have hsep := separable_X_pow_sub_C (a.toMul : Ω) hn a.toMul.ne_zero
-  have hn0 : n ≠ 0 := by rintro rfl; simp at hn
-  have hroots : (X ^ n - C (a.toMul : Ω)).roots = Finset.univ.val.map
+  have hn0 : 0 < n := Nat.pos_of_ne_zero (by rintro rfl; simp at hn)
+  have hroots : nthRoots n (a.toMul : Ω) = Finset.univ.val.map
       (fun x : {x : Additive Ωˣ // n • x = a} ↦ ((x : Additive Ωˣ).toMul : Ω)) := by
-    refine (Multiset.Nodup.ext (nodup_roots hsep) ((Finset.nodup _).map
-      (Units.val_injective.comp (Additive.toMul.injective.comp Subtype.val_injective)))).2
-        fun r ↦ ?_
-    simp only [mem_roots (monic_X_pow_sub_C _ hn0).ne_zero, IsRoot.def, eval_sub, eval_pow, eval_X,
-      eval_C, sub_eq_zero, Multiset.mem_map, Finset.mem_val, Finset.mem_univ, true_and]
+    refine (Multiset.Nodup.ext (s := nthRoots n _) (nodup_roots (separable_X_pow_sub_C _ hn a.toMul.ne_zero))
+      ((Finset.nodup _).map (Units.val_injective.comp
+        (Additive.toMul.injective.comp Subtype.val_injective)))).2 fun r ↦ ?_
+    simp only [mem_nthRoots hn0, Multiset.mem_map, Finset.mem_val, Finset.mem_univ, true_and]
     constructor
     · intro h
-      exact ⟨⟨.ofMul (Units.mk0 r fun h0 ↦ a.toMul.ne_zero (by rw [← h, h0, zero_pow hn0])),
+      exact ⟨⟨.ofMul (Units.mk0 r fun h0 ↦ a.toMul.ne_zero (by rw [← h, h0, zero_pow hn0.ne'])),
         Additive.toMul.injective (Units.ext (by simpa using h))⟩, rfl⟩
     · rintro ⟨⟨x, hx⟩, rfl⟩
       simpa using congrArg (fun y ↦ ((Additive.toMul y : Ωˣ) : Ω)) hx
-  have heval := congrArg (eval 1) ((IsSepClosed.splits_of_separable _ hsep).eq_prod_roots_of_monic
-    (monic_X_pow_sub_C _ hn0))
-  rw [eval_multiset_prod, Multiset.map_map, hroots, Multiset.map_map] at heval
-  simp only [eval_sub, eval_pow, eval_X, one_pow, eval_C, Function.comp_def] at heval
-  rw [Finset.prod_eq_multiset_prod, heval]
-
-end Roots
+  have h := IsSepClosed.prod_map_nthRoots_sub hn (a.toMul : Ω) 1
+  rw [hroots, Multiset.map_map, one_pow] at h
+  exact h
 
 /-- **The pairs of units with `a + b = 1` have transfer division by `n`**, for `n` invertible in a
-separably closed field with an action of `G`: if `a` is fixed by `G`, then `1 - a` is the product of
+separably closed field `Ω` on which the topological group `G` acts, continuously on the discrete
+group `Ωˣ`: if `a` is fixed by `G`, then `1 - a` is the product of
 the norms of the elements `1 - x`, for `x` in a system of representatives of the `G`-orbits of
 `n`-th roots of `a`, each taken from the stabilizer of `x`. -/
 theorem hasTransferDivision_add_eq_one {Ω : Type v} [Field Ω] [IsSepClosed Ω] {n : ℕ}
@@ -122,8 +114,7 @@ theorem hasTransferDivision_add_eq_one {Ω : Type v} [Field Ω] [IsSepClosed Ω]
     fun ω ↦ ⟨?_, ω.out.property, by simp [f]⟩, Subtype.ext ?_⟩
   · beta_reduce
     rw [SubMulAction.stabilizer_of_subMul]
-    exact (isOpen_discrete {(ω.out : Additive Ωˣ)}).preimage
-      (continuous_id.smul continuous_const : Continuous fun g : G ↦ g • (ω.out : Additive Ωˣ))
+    exact stabilizer_isOpen G (ω.out : Additive Ωˣ)
   · rw [AddSubgroup.val_finsetSum, ← sum_eq_sum_explicitCor0_stabilizer f hf]
     refine Additive.toMul.injective (Units.ext ?_)
     rw [toMul_sum, Units.coe_prod]

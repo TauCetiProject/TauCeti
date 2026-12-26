@@ -65,6 +65,8 @@ its conclusion, so instance search could not find it.
 * `TauCeti.isGalois_of_isSepClosed`: a separably closed algebraic extension of a perfect field is
   Galois.
 * `SeparableClosure.neZero_two`: `2` stays nonzero in `SeparableClosure K`.
+* `IsSepClosed.prod_map_nthRoots_sub`: `∏ (c - x) = c ^ n - a` over the `n`-th roots `x` of `a`,
+  for `n` invertible in a separably closed field.
 * `IsSepClosed.of_ringEquiv`: separable closedness transfers along ring isomorphisms.
 -/
 
@@ -100,6 +102,19 @@ theorem IsSepClosed.of_ringEquiv {k K : Type*} [Field k] [Field K] [IsSepClosed 
   splits_of_separable p hp := by
     simpa [Polynomial.map_map] using
       IsSepClosed.splits_domain (f := (e : k →+* K)) _ (hp.map (f := (e.symm : K →+* k)))
+
+/-- **The product over the `n`-th roots of `a`**: if `n` is invertible in a separably closed field,
+then `∏ (c - x) = c ^ n - a`, where `x` runs through the `n`-th roots of `a` with multiplicity. -/
+theorem IsSepClosed.prod_map_nthRoots_sub {K : Type*} [Field K] [IsSepClosed K] {n : ℕ}
+    (hn : (n : K) ≠ 0) (a c : K) :
+    ((Polynomial.nthRoots n a).map fun x ↦ c - x).prod = c ^ n - a := by
+  have hn0 : n ≠ 0 := by rintro rfl; simp at hn
+  have hs : (Polynomial.X ^ n - Polynomial.C a).Splits := by
+    rcases eq_or_ne a 0 with rfl | ha
+    · simp
+    · exact IsSepClosed.splits_of_separable _ (Polynomial.separable_X_pow_sub_C a hn ha)
+  simpa [Polynomial.nthRoots] using
+    (hs.eval_eq_prod_roots_of_monic (Polynomial.monic_X_pow_sub_C a hn0) c).symm
 
 /-- **Separable elements come from any separably closed field.** In a field `Ω` over `k`, the
 elements separable over `k` lie in the image of any embedding over `k` of a separably closed

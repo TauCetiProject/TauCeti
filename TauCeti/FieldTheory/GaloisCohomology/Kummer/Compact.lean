@@ -107,16 +107,7 @@ theorem smul_comp_compactTateCoeffProj (m : ℕ) (a : ℤ_[p]) :
   let t : PadicTateTwist p (SeparableClosure K) := x
   -- Evaluate the coefficient maps before switching from the bundled object to the Tate carrier.
   have ht : PadicTateTwist.proj m (a • t) = (a.appr m : ℤ) • PadicTateTwist.proj m t := by
-    rw [natCast_zsmul, PadicTateTwist.proj_def, PadicTateTwist.proj_def,
-      TateModule.proj_smul]
-    apply Additive.toMul.injective
-    apply Subtype.ext
-    have h := TateModule.coe_zmod_smul (PadicInt.toZModPow m a) (TateModule.proj m t)
-    -- The finite-level equivalence packages the same torsion unit as a root of unity.
-    change (↑((PadicInt.toZModPow m a) • TateModule.proj m t) :
-      Additive (SeparableClosure K)ˣ).toMul =
-      ((PadicTateTwist.proj m t).toMul.val) ^ a.appr m
-    rw [h, toMul_nsmul, PadicInt.val_toZModPow_eq_appr, PadicTateTwist.coe_proj]
+    rw [natCast_zsmul, PadicTateTwist.proj_smul, PadicInt.val_toZModPow_eq_appr]
   change PadicTateTwist.proj m (a • t) = (a.appr m : ℤ) • PadicTateTwist.proj m t
   exact ht
 

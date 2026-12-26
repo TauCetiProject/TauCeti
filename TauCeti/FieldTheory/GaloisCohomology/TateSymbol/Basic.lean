@@ -7,9 +7,10 @@ module
 
 public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Basic
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Adic
-public import TauCeti.FieldTheory.GaloisCohomology.TateSymbol.Coefficients
+public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist.Two
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.FieldTheory.GaloisCohomology.TateSymbol.Steinberg
+import TauCeti.NumberTheory.Padics.PadicInt.ModuleTopology
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Naturality
 
 /-!
@@ -68,7 +69,7 @@ def adicKummerCup (hℓ : IsUnit (ℓ : K)) (a b : Kˣ) :
   explicitCup11 (AbsoluteGaloisGroup K) (PadicTateTwist ℓ (SeparableClosure K))
     (PadicTateTwist ℓ (SeparableClosure K)) (PadicTateTwistTwo ℓ (SeparableClosure K))
     (PadicTateTwistTwo.tmul ℓ (SeparableClosure K)) PadicTateTwistTwo.continuous_tmul
-    PadicTateTwistTwo.smul_tmul_smul (adicKummerMap ℓ K hℓ a).toAdd (adicKummerMap ℓ K hℓ b).toAdd
+    PadicTateTwistTwo.tmul_galois_smul (adicKummerMap ℓ K hℓ a).toAdd (adicKummerMap ℓ K hℓ b).toAdd
 
 variable {ℓ K}
 
@@ -78,7 +79,7 @@ theorem adicKummerCup_def (hℓ : IsUnit (ℓ : K)) (a b : Kˣ) :
       explicitCup11 (AbsoluteGaloisGroup K) (PadicTateTwist ℓ (SeparableClosure K))
         (PadicTateTwist ℓ (SeparableClosure K)) (PadicTateTwistTwo ℓ (SeparableClosure K))
         (PadicTateTwistTwo.tmul ℓ (SeparableClosure K)) PadicTateTwistTwo.continuous_tmul
-        PadicTateTwistTwo.smul_tmul_smul (adicKummerMap ℓ K hℓ a).toAdd
+        PadicTateTwistTwo.tmul_galois_smul (adicKummerMap ℓ K hℓ a).toAdd
         (adicKummerMap ℓ K hℓ b).toAdd :=
   (rfl)
 
@@ -142,9 +143,9 @@ def tateTwistTwoProj (r : ℕ) : PadicTateTwistTwo ℓ (SeparableClosure K) →+
     change PadicTateTwistTwo.lift _ _ (g • z) = g • PadicTateTwistTwo.lift _ _ z
     induction z using PadicTateTwistTwo.induction_on with
     | tmul x y =>
-      rw [← PadicTateTwistTwo.smul_tmul_smul, PadicTateTwistTwo.lift_tmul,
+      rw [← PadicTateTwistTwo.tmul_galois_smul, PadicTateTwistTwo.lift_tmul,
         PadicTateTwistTwo.lift_tmul]
-      simp only [AddMonoidHom.compl₂_apply, AddMonoidHom.comp_apply, ← kummerCoeffProj_apply,
+      simp only [AddMonoidHom.compl₂_apply, AddMonoidHom.comp_apply, ← tateTwistProj_apply,
         map_smul, smul_tmulPairing]
     | add z w hz hw => rw [smul_add, map_add, map_add, smul_add, hz, hw]
 
@@ -156,9 +157,8 @@ theorem tateTwistTwoProj_tmul (r : ℕ) (x y : PadicTateTwist ℓ (SeparableClos
 
 /-- The reduction `ℤ_ℓ(2) → μ_{ℓʳ}^{⊗2}` is continuous. -/
 theorem continuous_tateTwistTwoProj (r : ℕ) : Continuous (tateTwistTwoProj ℓ K r) :=
-  (PadicTateTwistTwo.isLocallyConstant_of_pow_nsmul_eq_zero (r := r)
-    (DiagonalTensorPower.nsmul_eq_zero (fun x ↦ Additive.toMul.injective <| Subtype.ext <|
-      (mem_rootsOfUnity _ _).1 x.toMul.property) two_ne_zero)
+  (PadicInt.isLocallyConstant_of_pow_nsmul_eq_zero (r := r)
+    (DiagonalTensorPower.nsmul_eq_zero (nsmul_additive_rootsOfUnity_eq_zero _) two_ne_zero)
     (tateTwistTwoProj ℓ K r).toAddMonoidHom).continuous
 
 /-- **The adic cup product reduces to the cup product of finite Kummer classes** of every level
@@ -171,15 +171,15 @@ theorem explicitCoeff2_tateTwistTwoProj_adicKummerCup (hℓ : IsUnit (ℓ : K)) 
         (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K (ℓ ^ r))) continuous_of_discreteTopology
         smul_tmulPairing (kummerMap K (ℓ ^ r) (hℓ.natCast_pow r) a).toAdd
         (kummerMap K (ℓ ^ r) (hℓ.natCast_pow r) b).toAdd := by
-  rw [← explicitCoeff1_kummerCoeffProj_adicKummerMap,
-    ← explicitCoeff1_kummerCoeffProj_adicKummerMap, adicKummerCup]
+  rw [← explicitCoeff1_tateTwistProj_adicKummerMap,
+    ← explicitCoeff1_tateTwistProj_adicKummerMap, adicKummerCup]
   exact explicitCoeff2_explicitCup11 _ _ _ _ _ _ _ (PadicTateTwistTwo.tmul ℓ (SeparableClosure K))
-    PadicTateTwistTwo.continuous_tmul PadicTateTwistTwo.smul_tmul_smul
+    PadicTateTwistTwo.continuous_tmul PadicTateTwistTwo.tmul_galois_smul
     (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K (ℓ ^ r))) continuous_of_discreteTopology
-    smul_tmulPairing (kummerCoeffProj ℓ K r)
-    (kummerCoeffProj ℓ K r) (tateTwistTwoProj ℓ K r) (continuous_kummerCoeffProj r)
-    (continuous_kummerCoeffProj r) (continuous_tateTwistTwoProj r)
-    (fun x y ↦ by simp only [tateTwistTwoProj_tmul, kummerCoeffProj_apply])
+    smul_tmulPairing (tateTwistProj ℓ K r)
+    (tateTwistProj ℓ K r) (tateTwistTwoProj ℓ K r) (continuous_tateTwistProj r)
+    (continuous_tateTwistProj r) (continuous_tateTwistTwoProj r)
+    (fun x y ↦ by simp only [tateTwistTwoProj_tmul, tateTwistProj_apply])
     (adicKummerMap ℓ K hℓ a).toAdd (adicKummerMap ℓ K hℓ b).toAdd
 
 /-- **The adic Tate symbol reduces to the Galois symbol** of every level `ℓʳ`: the reduction

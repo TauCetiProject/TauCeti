@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Torsion.TateModule
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Basic
+import TauCeti.Algebra.Module.LinearMap.InverseLimit
 
 /-!
 # The Kummer map with values in the cohomology of a Tate module
@@ -33,9 +34,9 @@ map `Kˣ → H¹(K, ℤ_ℓ(1))`.
 ## Main results
 
 * `TauCeti.ContCohomology.tateKummerMap_eq_mk`: every system of divisions computes the Kummer map.
-* `TauCeti.ContCohomology.explicitMap1_tateKummerMap`: naturality in the group and the module,
-  with restriction to a subgroup, `TauCeti.ContCohomology.explicitRes1_tateKummerMap`, as a special
-  case.
+* `TauCeti.ContCohomology.explicitMap1_tateKummerMap`: naturality in the group and the module, with
+  naturality in the group alone, `TauCeti.ContCohomology.explicitMap1_id_tateKummerMap`, and
+  restriction to a subgroup, `TauCeti.ContCohomology.explicitRes1_tateKummerMap`, as special cases.
 * `TauCeti.ContCohomology.explicitCor1_tateKummerMap`: the Kummer map commutes with corestriction
   from an open subgroup of finite index.
 
@@ -64,7 +65,7 @@ variable {α : ℕ → A} (hα : ∀ n, p • α (n + 1) = α n) (h0 : α 0 ∈ 
 `p`-power divisions of a `G`-invariant element. -/
 def tateKummerCocycle : Z1 G (TateModule p A) where
   val g := .mk (fun n ↦ ⟨g • α n - α n, AddSubgroup.torsionBy.nsmul_iff.2 <| by
-      rw [smul_sub, smul_comm, pow_nsmul_eq_of_forall_nsmul_succ_eq hα,
+      rw [smul_sub, smul_comm, pow_smul_eq_of_forall_smul_succ_eq hα,
         (FixedPoints.mem_addSubgroup G A _).1 h0 g, sub_self]⟩)
     fun n ↦ Subtype.ext <| by
       rw [tateModuleTransition_apply, smul_sub, smul_comm, hα]
@@ -108,14 +109,14 @@ variable (hp : Function.Surjective fun a : A ↦ p • a)
 
 /-- The class of the Kummer cocycle of one chosen system of divisions. -/
 private def tateKummerClass (a : H0 G A) : H1 G (TateModule p A) :=
-  tateKummerCocycle (exists_forall_nsmul_succ_eq hp (a : A)).choose_spec.2
-    ((exists_forall_nsmul_succ_eq hp (a : A)).choose_spec.1 ▸ a.property)
+  tateKummerCocycle (exists_forall_smul_succ_eq hp (a : A)).choose_spec.2
+    ((exists_forall_smul_succ_eq hp (a : A)).choose_spec.1 ▸ a.property)
 
 private theorem tateKummerClass_eq_mk {α : ℕ → A} (hα : ∀ n, p • α (n + 1) = α n) (a : H0 G A)
     (h0 : α 0 = a) :
     tateKummerClass hp a = (tateKummerCocycle hα (h0 ▸ a.property) : H1 G (TateModule p A)) :=
   mk_tateKummerCocycle_congr _ _ _ _
-    ((exists_forall_nsmul_succ_eq hp (a : A)).choose_spec.1.trans h0.symm)
+    ((exists_forall_smul_succ_eq hp (a : A)).choose_spec.1.trans h0.symm)
 
 variable (G) in
 /-- **The Kummer map** `H⁰(G, A) → H¹(G, T_p A)` of a discrete `G`-module on which `p` acts
@@ -123,8 +124,8 @@ surjectively. It sends `a` to the class of `g ↦ (g αₙ - αₙ)ₙ` for any 
 `α` of `a`; see `TauCeti.ContCohomology.tateKummerMap_eq_mk`. -/
 def tateKummerMap : H0 G A →+ H1 G (TateModule p A) :=
   AddMonoidHom.mk' (tateKummerClass hp) fun a b ↦ by
-    obtain ⟨α, hα0, hα⟩ := exists_forall_nsmul_succ_eq hp (a : A)
-    obtain ⟨β, hβ0, hβ⟩ := exists_forall_nsmul_succ_eq hp (b : A)
+    obtain ⟨α, hα0, hα⟩ := exists_forall_smul_succ_eq hp (a : A)
+    obtain ⟨β, hβ0, hβ⟩ := exists_forall_smul_succ_eq hp (b : A)
     rw [tateKummerClass_eq_mk hp hα a hα0, tateKummerClass_eq_mk hp hβ b hβ0,
       tateKummerClass_eq_mk hp (α := α + β) (fun n ↦ by simp [hα, hβ]) (a + b) (by simp [hα0, hβ0]),
       ← QuotientAddGroup.mk_add]
@@ -149,21 +150,31 @@ theorem explicitMap1_tateKummerMap {H : Type*} [Group H] [TopologicalSpace H] {B
         (TateModule.continuous_map f)
         (fun h x ↦ TateModule.ext fun n ↦ Subtype.ext <| by simp [hequiv]) (tateKummerMap G hp a) =
       tateKummerMap H hpB (explicitMap0 G A (φ : H →* G) f hequiv a) := by
-  obtain ⟨α, hα0, hα⟩ := exists_forall_nsmul_succ_eq hp (a : A)
+  obtain ⟨α, hα0, hα⟩ := exists_forall_smul_succ_eq hp (a : A)
   rw [tateKummerMap_eq_mk hp hα a hα0, explicitMap1_mk,
     tateKummerMap_eq_mk hpB (α := fun n ↦ f (α n)) (fun n ↦ by rw [← map_nsmul, hα]) _
       (by simp [hα0])]
   refine congrArg _ <| Subtype.ext <| funext fun h ↦ TateModule.ext fun n ↦ Subtype.ext ?_
   simp [cocyclesMap1_apply, hequiv]
 
+/-- **Naturality of the Kummer map in the group**, with fixed coefficients: pullback along a
+continuous homomorphism `φ : H → G` compatible with the actions on `A`. -/
+theorem explicitMap1_id_tateKummerMap {H : Type*} [Group H] [TopologicalSpace H]
+    [DistribMulAction H A] [ContinuousSMul H A] (φ : H →ₜ* G)
+    (hφ : ∀ (h : H) (a : A), φ h • a = h • a) (a : H0 G A) :
+    explicitMap1 G (TateModule p A) H (TateModule p A) φ (.id _) continuous_id
+        (fun h x ↦ TateModule.ext fun n ↦ Subtype.ext <| by simp [hφ]) (tateKummerMap G hp a) =
+      tateKummerMap H hp (explicitMap0 G A (φ : H →* G) (.id A) hφ a) :=
+  (DFunLike.congr_fun
+    (explicitMap1_congr_of_eq _ _ _ _ _ _ _ _ rfl TateModule.map_id.symm) _).trans
+    (explicitMap1_tateKummerMap hp hp φ (.id A) hφ a)
+
 /-- **The Kummer map commutes with restriction** to a subgroup. -/
 theorem explicitRes1_tateKummerMap (S : Subgroup G) (a : H0 G A) :
     explicitRes1 G (TateModule p A) S (tateKummerMap G hp a) =
       tateKummerMap S hp (explicitRes0 G A S a) := by
   rw [explicitRes1_eq_explicitMap1, explicitRes0_eq_explicitMap0]
-  refine .trans ?_ (explicitMap1_tateKummerMap hp hp (ContinuousMonoidHom.subgroupSubtype S)
-    (AddMonoidHom.id A) (fun _ _ ↦ rfl) a)
-  exact DFunLike.congr_fun (explicitMap1_congr_of_eq _ _ _ _ _ _ _ _ rfl TateModule.map_id.symm) _
+  exact explicitMap1_id_tateKummerMap hp (ContinuousMonoidHom.subgroupSubtype S) (fun _ _ ↦ rfl) a
 
 /-- **The Kummer map commutes with corestriction** from an open subgroup `U` of finite index:
 `cor κ_U(a) = κ_G(N a)`, where `N a` is the norm of the `U`-invariant element `a`. -/
@@ -172,7 +183,7 @@ theorem explicitCor1_tateKummerMap [IsTopologicalGroup G] (U : Subgroup G) [U.Fi
     explicitCor1 G (TateModule p A) U hU (tateKummerMap U hp a) =
       tateKummerMap G hp (explicitCor0 G A U a) := by
   let := U.fintypeQuotientOfFiniteIndex
-  obtain ⟨α, hα0, hα⟩ := exists_forall_nsmul_succ_eq hp (a : A)
+  obtain ⟨α, hα0, hα⟩ := exists_forall_smul_succ_eq hp (a : A)
   rw [tateKummerMap_eq_mk hp hα a hα0, explicitCor1_mk,
     tateKummerMap_eq_mk hp (α := fun n ↦ ∑ u : G ⧸ U, u.out • α n)
       (fun n ↦ by simp_rw [Finset.smul_sum, smul_comm p, hα]) _
