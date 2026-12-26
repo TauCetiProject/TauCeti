@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Function.L2Space.Integral
 import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
@@ -342,9 +343,8 @@ theorem integral_eq_zero [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g
     elementaryWalsh.exists_seq_tendsto_lintegral_fieldEnergy_sub W t₀ hI.isPredictableField hfin
   have h := tendsto_integral_of_L1' I
     (.of_forall fun n ↦ (elementaryWalsh.memLp_two_integral hW (hp n) T).integrable one_le_two)
-    (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (hI.tendsto_eLpNorm_sub_of_mem hW hp hpg) (fun _ ↦ zero_le)
-      fun n ↦ eLpNorm_le_eLpNorm_of_exponent_le one_le_two)
+    (MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm one_le_two
+      (hI.tendsto_eLpNorm_sub_of_mem hW hp hpg))
   exact tendsto_nhds_unique h (by simp [elementaryWalsh.integral_integral_eq_zero hW (hp _) T])
 
 /-- **The Walsh isometry**, for Bochner integrals: the second moment of the Walsh integral of a
@@ -353,12 +353,10 @@ theorem integral_sq [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hfin : ∫⁻ ω, ν.fieldEnergy g T ω ∂P ≠ ∞) :
     ∫ ω, I ω ^ 2 ∂P = ∫ z, g z.1.1 z.2 z.1.2 ^ 2
       ∂((Probability.timeMeasure T).prod P).prod ν := by
-  have h₁ := integral_norm_sq_eq_toReal_eLpNorm_sq (hI.aestronglyMeasurable hW.toIsIsonormal)
-  have h₂ := integral_norm_sq_eq_toReal_eLpNorm_sq
-    (m := ((Probability.timeMeasure T).prod P).prod ν)
-    hI.isPredictableField.measurable.aestronglyMeasurable
-  simp only [Real.norm_eq_abs, sq_abs] at h₁ h₂
-  rw [h₁, h₂, hI.eLpNorm_eq hW hfin]
+  have := hW.isProbabilityMeasure
+  rw [integral_sq_eq_toReal_lintegral_enorm (hI.aestronglyMeasurable hW.toIsIsonormal),
+    integral_sq_eq_toReal_lintegral_enorm hI.isPredictableField.measurable.aestronglyMeasurable,
+    hI.lintegral_enorm_sq hW hfin, lintegral_fieldEnergy hI.isPredictableField.measurable]
 
 /-- **The isometry in polarized form.** The covariance of the Walsh integrals of two fields of
 finite mean energy is the scalar product of the fields in `L²((0, T] × Ω × E)`. -/

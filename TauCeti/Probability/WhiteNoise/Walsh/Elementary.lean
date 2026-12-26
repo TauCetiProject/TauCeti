@@ -297,7 +297,8 @@ private theorem measureReal_Ioc_inter_Ioc_timeMeasure (t₀ : ℝ) (r r' u u' T 
 private theorem integral_integral_mul_integral_step [SFinite ν]
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {r r' u u' : ℝ≥0} (hr : r ≤ r') (hu : u ≤ u')
     {a b : Ω → ℝ} (haC : ∃ C, ∀ ω, |a ω| ≤ C) (hbC : ∃ C, ∀ ω, |b ω| ≤ C)
-    (ha : Measurable[ℱ r] a) (hb : Measurable[ℱ u] b) {A B : Set E} (hA : MeasurableSet A) (hB : MeasurableSet B) (hνA : ν A ≠ ∞) (hνB : ν B ≠ ∞) (T : ℝ≥0) :
+    (ha : Measurable[ℱ r] a) (hb : Measurable[ℱ u] b) {A B : Set E}
+    (hA : MeasurableSet A) (hB : MeasurableSet B) (hνA : ν A ≠ ∞) (hνB : ν B ≠ ∞) (T : ℝ≥0) :
     ∫ ω, a ω * (martingaleMeasure W t₀ (min r' T) hA hνA ω -
           martingaleMeasure W t₀ (min r T) hA hνA ω) *
         (b ω * (martingaleMeasure W t₀ (min u' T) hB hνB ω -
