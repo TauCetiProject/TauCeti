@@ -151,21 +151,29 @@ theorem abs_deriv_gaussInverseWord_le_four_mul {w : List ℕ} (hw : ∀ a ∈ w,
   exact inv_sq_denom_le_four_mul hw hx hy
 
 /-- The logarithm of the denominator `r y + q` of an inverse word of positive letters is
-`1`-Lipschitz on `[0, ∞)`, in one direction. -/
+`1`-Lipschitz in one direction: `log (r x + q) - log (r y + q) ≤ |x - y|` for `y ≥ 0` and every
+real `x`. -/
 private theorem log_denom_sub_log_denom_le {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) {x y : ℝ}
-    (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    (hy : 0 ≤ y) :
     Real.log (gaussWordMatrix w 1 0 * x + gaussWordMatrix w 1 1) -
       Real.log (gaussWordMatrix w 1 0 * y + gaussWordMatrix w 1 1) ≤ |x - y| := by
   have hr := gaussWordMatrix_nonneg w 1 0
   have hrq := gaussWordMatrix_one_zero_le_one_one hw
-  have hdx := gaussWordMatrix_one_zero_mul_add_one_one_pos hw hx
   have hdy := gaussWordMatrix_one_zero_mul_add_one_one_pos hw hy
   have hqy := gaussWordMatrix_one_one_le_denom (w := w) hy
-  rw [← Real.log_div hdx.ne' hdy.ne']
-  refine (Real.log_le_sub_one_of_pos (div_pos hdx hdy)).trans ?_
+  rcases eq_or_ne (gaussWordMatrix w 1 0 * x + gaussWordMatrix w 1 1) 0 with hdx | hdx
+  · rw [hdx, Real.log_zero, zero_sub, neg_le]
+    exact (neg_nonpos.2 (abs_nonneg _)).trans
+      (Real.log_nonneg ((one_le_gaussWordMatrix_one_one hw).trans hqy))
+  rw [← Real.log_abs, ← Real.log_div (abs_pos.2 hdx).ne' hdy.ne']
+  refine (Real.log_le_sub_one_of_pos (div_pos (abs_pos.2 hdx) hdy)).trans ?_
   rw [div_sub_one hdy.ne', div_le_iff₀ hdy]
-  -- `r (x - y) ≤ r |x - y| ≤ (r y + q) |x - y|`.
-  have hxy := le_abs_self (x - y)
+  -- `|r x + q| ≤ r |x - y| + (r y + q) ≤ (r y + q) (1 + |x - y|)`.
+  have htri := abs_sub_abs_le_abs_sub (gaussWordMatrix w 1 0 * x + gaussWordMatrix w 1 1)
+    (gaussWordMatrix w 1 0 * y + gaussWordMatrix w 1 1)
+  rw [abs_of_pos hdy, show gaussWordMatrix w 1 0 * x + gaussWordMatrix w 1 1 -
+      (gaussWordMatrix w 1 0 * y + gaussWordMatrix w 1 1) = gaussWordMatrix w 1 0 * (x - y) by
+    ring, abs_mul, abs_of_nonneg hr] at htri
   have habs := abs_nonneg (x - y)
   nlinarith
 
@@ -178,8 +186,8 @@ theorem abs_log_abs_deriv_gaussInverseWord_sub_le {w : List ℕ} (hw : ∀ a ∈
       2 * |x - y| := by
   rw [abs_deriv_gaussInverseWord hw hx, abs_deriv_gaussInverseWord hw hy, Real.log_inv,
     Real.log_inv, Real.log_pow, Real.log_pow, abs_sub_le_iff]
-  have h₁ := log_denom_sub_log_denom_le hw hx hy
-  have h₂ := log_denom_sub_log_denom_le hw hy hx
+  have h₁ := log_denom_sub_log_denom_le (x := x) hw hy
+  have h₂ := log_denom_sub_log_denom_le (x := y) hw hx
   rw [abs_sub_comm] at h₂
   push_cast
   constructor <;> linarith
