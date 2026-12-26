@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce.Integrable
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Isometric
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.EnergyMomentum
 
+import TauCeti.Algebra.Lie.SkewAdjoint.OfPair
+
 /-!
 # The energy–momentum map of a central force with its full angular momentum
 
@@ -177,18 +179,14 @@ theorem exists_centralForceDualEnergyMomentumMap_snd_eq_angularMomentum [FiniteD
         ⟪z, u⟫_ℝ • w - ⟪z, w⟫_ℝ • u) ∧
       ∀ (m : ℝ) (U : ℝ → ℝ) (x : V × V), (centralForceDualEnergyMomentumMap
         (Unitary.model (V →L[ℝ] V)) (unitary (V →L[ℝ] V)) m U x).2 ξ = angularMomentum u w x := by
-  let A : Module.End ℝ V := (innerₗ V u).smulRight w - (innerₗ V w).smulRight u
-  have hAz (z : V) : A z = ⟪z, u⟫_ℝ • w - ⟪z, w⟫_ℝ • u := by
-    simp [A, real_inner_comm]
-  have hA : A ∈ skewAdjointLieSubalgebra (innerₗ V) := by
-    refine (LinearMap.mem_skewAdjointSubmodule _).2 fun y z ↦ ?_
-    simp only [innerₗ_apply_apply, Pi.neg_apply, hAz, inner_neg_right, inner_sub_right,
-      real_inner_smul_right, real_inner_comm z]
-    ring
+  let S := LinearMap.BilinForm.skewAdjointOfPair (B := innerₗ V) (ε := 1)
+    (fun x y ↦ by simp [real_inner_comm]) w u
   have hξ (z : V) : fundamentalLinearMap (Unitary.model (V →L[ℝ] V)) (unitary (V →L[ℝ] V)) V
-      ((orthogonalLieAlgebraEquiv V).symm ⟨A, hA⟩) z = ⟪z, u⟫_ℝ • w - ⟪z, w⟫_ℝ • u := by
-    rw [fundamentalLinearMap_unitary_apply_eq_orthogonalLieAlgebraEquiv,
-      LieEquiv.apply_symm_apply, hAz]
+      ((orthogonalLieAlgebraEquiv V).symm S) z = ⟪z, u⟫_ℝ • w - ⟪z, w⟫_ℝ • u := by
+    rw [fundamentalLinearMap_unitary_apply, Unitary.coe_lieAlgebraEquiv_apply,
+      ← ContinuousLinearMap.coe_coe, ← coe_orthogonalLieAlgebraEquiv_apply,
+      LieEquiv.apply_symm_apply, LinearMap.BilinForm.coe_skewAdjointOfPair]
+    simp
   exact ⟨_, hξ, centralForceDualEnergyMomentumMap_snd_apply_eq_angularMomentum hξ⟩
 
 end Orthogonal

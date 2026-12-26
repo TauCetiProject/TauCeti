@@ -46,6 +46,7 @@ inner product space `ℝ³`, as the Lie algebra of its orthogonal group does
 * `TauCeti.inner_self_euclideanCrossProduct`, `TauCeti.inner_euclideanCrossProduct_self` and
   `TauCeti.norm_euclideanCrossProduct_le`: `u ⨯₃ v` is orthogonal to `u` and to `v`, and
   `‖u ⨯₃ v‖ ≤ ‖u‖ ‖v‖`.
+* `TauCeti.inner_euclideanCrossProduct_permutation`: the scalar triple product is cyclic.
 * `TauCeti.inner_euclideanCrossProduct_map_map`: a linear map multiplies the triple product by its
   determinant.
 * `TauCeti.euclideanSoThreeEquiv`: the hat map `ℝ³ ≃ₗ[ℝ] so(3)`.
@@ -134,6 +135,13 @@ theorem inner_euclideanCrossProduct_left (u v w : EuclideanSpace ℝ (Fin 3)) :
     ⟪euclideanCrossProduct u v, w⟫_ℝ = -⟪v, euclideanCrossProduct u w⟫_ℝ := by
   simp [EuclideanSpace.inner_eq_star_dotProduct, cross_apply, dotProduct, Fin.sum_univ_three]
   ring
+
+/-- **The scalar triple product is cyclic**: `⟪u, v ⨯₃ w⟫ = ⟪w, u ⨯₃ v⟫`. -/
+theorem inner_euclideanCrossProduct_permutation (u v w : EuclideanSpace ℝ (Fin 3)) :
+    ⟪u, euclideanCrossProduct v w⟫_ℝ = ⟪w, euclideanCrossProduct u v⟫_ℝ := by
+  simp only [euclideanCrossProduct_apply, EuclideanSpace.inner_eq_star_dotProduct, star_trivial]
+  rw [dotProduct_comm, dotProduct_comm _ (ofLp w), triple_product_permutation,
+    triple_product_permutation]
 
 /-- **A linear map multiplies the triple product by its determinant**:
 `⟪T u × T v, T w⟫ = det T ⟪u × v, w⟫`. -/

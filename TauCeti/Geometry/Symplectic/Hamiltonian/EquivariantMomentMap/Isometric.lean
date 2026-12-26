@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Orthogonal
-public import TauCeti.Geometry.Manifold.Algebra.SMul.Prod
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Linear
 public import TauCeti.Geometry.Symplectic.Standard.Compatible
 
@@ -103,11 +102,12 @@ theorem stdSymplecticForm_linearActionMomentMap_unitary_euclideanSpace_apply (x 
         euclideanCrossProduct x.1 x.2⟫_ℝ := by
   refine (stdSymplecticForm_linearActionMomentMap_apply_of_isIsometricSMul x ξ).trans ?_
   obtain ⟨u, hu⟩ := euclideanSoThreeEquiv.surjective (orthogonalLieAlgebraEquiv ℝ³ ξ)
-  rw [fundamentalLinearMap_unitary_apply_eq_orthogonalLieAlgebraEquiv, ← hu,
-    coe_euclideanSoThreeEquiv,
-    LinearEquiv.symm_apply_apply]
-  -- The scalar triple product is cyclic.
-  simp [EuclideanSpace.inner_eq_star_dotProduct, cross_apply, dotProduct, Fin.sum_univ_three]
-  ring
+  have hξ : fundamentalLinearMap (Unitary.model (ℝ³ →L[ℝ] ℝ³)) (unitary (ℝ³ →L[ℝ] ℝ³)) ℝ³ ξ x.1 =
+      euclideanCrossProduct u x.1 := by
+    rw [fundamentalLinearMap_unitary_apply, Unitary.coe_lieAlgebraEquiv_apply,
+      ← coe_euclideanSoThreeEquiv, hu, coe_orthogonalLieAlgebraEquiv_apply,
+      ContinuousLinearMap.coe_coe]
+  rw [hξ, ← hu, LinearEquiv.symm_apply_apply, inner_euclideanCrossProduct_permutation,
+    real_inner_comm]
 
 end TauCeti

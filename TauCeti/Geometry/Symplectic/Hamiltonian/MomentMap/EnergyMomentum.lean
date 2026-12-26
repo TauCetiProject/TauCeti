@@ -243,9 +243,9 @@ theorem isRegularPoint_comp_dualEnergyMomentumMap_iff :
     IsRegularPoint I 𝓘(ℝ, F) (L ∘ dualEnergyMomentumMap H μ) x ↔
       ∀ (c : ℝ) (Z : 𝔤), c • mvfderiv I H x + mvfderiv I (fun y ↦ μ y Z) x = 0 →
         c = 0 ∧ Z = 0 := by
-  rw [isRegularPoint_iff_surjective_mvfderiv]
   by_cases hd : MDifferentiableAt I 𝓘(ℝ) H x ∧ ∀ Z, MDifferentiableAt I 𝓘(ℝ) (fun y ↦ μ y Z) x
-  · have hT := surjective_iff_forall_eq_zero (L.symm.toLinearMap ∘ₗ
+  · rw [isRegularPoint_iff_surjective_mvfderiv]
+    have hT := surjective_iff_forall_eq_zero (L.symm.toLinearMap ∘ₗ
       (mvfderiv I (L ∘ dualEnergyMomentumMap H μ) x).toLinearMap)
     refine ((EquivLike.comp_surjective _ L.symm).symm.trans hT).trans
       (forall₂_congr fun c Z ↦ imp_congr_left ?_)
@@ -255,12 +255,10 @@ theorem isRegularPoint_comp_dualEnergyMomentumMap_iff :
     simp only [LinearMap.fst_apply, LinearMap.comp_apply, LinearMap.snd_apply, Dual.eval_apply,
       dualEnergyMomentumMap_fst, dualEnergyMomentumMap_snd] at h₁ h₂
     simp [h₁, h₂]
-  · -- Otherwise the derivative is zero, and so is that of `H` or of some `μ_Z` with `Z ≠ 0`.
-    refine iff_of_false (fun hs ↦ ?_) fun h ↦ hd ⟨?_, fun Z ↦ ?_⟩
-    · obtain ⟨v, hv⟩ := hs (L (1, 0))
-      rw [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt
-        (mt (mdifferentiableAt_comp_dualEnergyMomentumMap_iff L).1 hd)] at hv
-      exact zero_ne_one (congrArg Prod.fst (L.injective ((map_zero L).trans (by simpa using hv))))
+  · -- Otherwise the derivative of `H` or of some `μ_Z` with `Z ≠ 0` is zero.
+    refine iff_of_false (fun hr ↦ hd <|
+      (mdifferentiableAt_comp_dualEnergyMomentumMap_iff L).1 hr.mdifferentiableAt)
+      fun h ↦ hd ⟨?_, fun Z ↦ ?_⟩
     · by_contra hH
       have hH0 : mvfderiv I H x = 0 := by
         simp [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hH]
