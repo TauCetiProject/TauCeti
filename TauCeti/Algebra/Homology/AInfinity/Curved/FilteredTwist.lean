@@ -46,12 +46,12 @@ energy-filtered by `F` (`TauCeti.CurvedAInfinityAlgebra.isEnergyFiltered_filtere
 operations agree with those of `𝒜` up to terms of energy at least `ε` more than their inputs
 (`TauCeti.CurvedAInfinityAlgebra.filteredTwist_m_sub_m_mem`).
 
-The bar equation is proved below every energy cutoff. The truncation `D^b_T` of the series to
-fewer than `T` insertions differs from `D^b` by terms of energy at least `T ε`, and the graded
-coderivations of the bar construction respect the energy filtration of the tensor words
-(`TauCeti.TensorWords.gradedCoderiv_mem_energyFiltration`). Up to energy `T ε` the equation
-`D^b ∘ D̂^b = 0` is therefore the equation for `D^b_T`, which the identity
-`D̂ ∘ Insₖ = ∑_{u + v = k} Insᵤ ∘ Eᵥ` of the arity-nilpotent case
+The bar equation is proved below every energy cutoff. On a word of energy at least `c`, the
+truncation `D^b_T` of the series to fewer than `T` insertions differs from `D^b` by terms of energy
+at least `c + T ε`, and the graded coderivations of the bar construction respect the energy
+filtration of the tensor words (`TauCeti.TensorWords.gradedCoderiv_mem_energyFiltration`). Up to
+energy `c + T ε` the equation `D^b ∘ D̂^b = 0` on such a word is therefore the equation for `D^b_T`,
+which the identity `D̂ ∘ Insₖ = ∑_{u + v = k} Insᵤ ∘ Eᵥ` of the arity-nilpotent case
 (`TauCeti.TensorWords.IsGradedCoderivation.comp_insertions`) proves up to the terms with at least
 `T` insertions in all. As the filtration is separated, the equation holds exactly.
 
@@ -307,7 +307,7 @@ private theorem filteredTwistTaylor_gradedCoderiv_mem (hb : b ∈ 𝒜.grading.p
   set Φ := filteredTwistTaylor h hε hbε
   have hτ : ∀ c x, x ∈ F c → G.koszulTwist 1 x ∈ F c := fun c _ hx ↦
     𝒜.grading.shift_koszulTwist_mem_of_isHomogeneous (h.isHomogeneous c) 1 1 hx
-  -- Split `Φ` into its truncation `twistTaylor b T` and a tail of energy at least `T ε`.
+  -- Split `Φ` into its truncation `twistTaylor b T` and a tail raising energy by at least `T ε`.
   have hsplit : gradedCoderiv G Φ 1 =
       gradedCoderiv G (Φ - 𝒜.twistTaylor b T) 1 + gradedCoderiv G (𝒜.twistTaylor b T) 1 := by
     rw [← gradedCoderiv_add, sub_add_cancel]

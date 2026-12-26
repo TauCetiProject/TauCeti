@@ -738,8 +738,8 @@ theorem IsGradedCoderivation.comp_insertions {a : M} (ha : G.koszulTwist q a = a
 
 /-- **The bar equation with `k` inserted letters.**  Let `D` be a graded coderivation whose Taylor
 map `F` vanishes after `D`, and `a` a letter fixed by the Koszul twist.  Then the terms with `k`
-inserted copies of `a` in all, `v` of them inserted before the graded coderivation with Taylor map
-`F ∘ insertions a v` is applied and the other `u` after it, cancel. -/
+inserted copies of `a` in all cancel: `∑_{u + v = k} F ∘ Insᵤ ∘ Eᵥ = 0`, where `Insᵤ` is
+`insertions a u` and `Eᵥ` is the graded coderivation with Taylor map `F ∘ insertions a v`. -/
 theorem IsGradedCoderivation.sum_antidiagonal_insertions_gradedCoderiv_eq_zero {a : M}
     (ha : G.koszulTwist q a = a) {D : TensorWords R M →ₗ[R] TensorWords R M}
     (hD : IsGradedCoderivation G q D) {F : TensorWords R M →ₗ[R] M}
