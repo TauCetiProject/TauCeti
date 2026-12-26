@@ -162,7 +162,7 @@ theorem _root_.CoxeterSystem.exists_hasReductionPolynomials
   obtain ⟨g, hg⟩ := ih _ (by omega) (cs.simple i * v * φ (cs.simple i)) rfl
   exact ⟨_, .of_twistedReduces hwv hv (.reduce (by omega) (by omega) hf hg)⟩
 
-/-! ### The elements and exponents that occur -/
+/-! ### The elements that occur -/
 
 /-- The elements with a nonzero reduction polynomial are terminal. -/
 theorem isTwistedTerminal (h : cs.HasReductionPolynomials φ w f) (hx : x ∈ f.support) :
@@ -177,27 +177,6 @@ theorem isTwistedTerminal (h : cs.HasReductionPolynomials φ w f) (hx : x ∈ f.
     simp only [add_apply, smul_apply, smul_eq_mul, add_ne_zero, mul_ne_zero_iff,
       X_ne_zero, ne_eq, not_false_eq_true, true_and] at hx
     exact hx.elim ihf ihg
-
-/-- **The exponents that occur.** If the monomial `X ^ n` occurs in the reduction polynomial of `w`
-at `x`, then `ℓ(w) - ℓ(x) - n` is even and nonnegative. -/
-theorem exists_add_length_add_two_mul_eq (h : cs.HasReductionPolynomials φ w f) {n : ℕ}
-    (hn : (f x).coeff n ≠ 0) : ∃ k, n + ℓ x + 2 * k = ℓ w := by
-  induction h generalizing n with
-  | of_isTwistedTerminal =>
-    obtain ⟨rfl, -⟩ := Finsupp.single_apply_ne_zero.mp (ne_zero_of_coeff_ne_zero hn)
-    obtain rfl : n = 0 := by simpa [coeff_one] using hn
-    exact ⟨0, by omega⟩
-  | conj hw _ ih => exact hw ▸ ih hn
-  | reduce hw hw' _ _ ihf ihg =>
-    simp only [add_apply, smul_apply, smul_eq_mul, coeff_add, add_ne_zero] at hn
-    rcases hn with hn | hn
-    · obtain _ | n := n
-      · simp at hn
-      rw [coeff_X_mul] at hn
-      obtain ⟨k, hk⟩ := ihf hn
-      exact ⟨k, by omega⟩
-    · obtain ⟨k, hk⟩ := ihg hn
-      exact ⟨k + 1, by omega⟩
 
 /-- **The reduction polynomials of a terminal element.** They are `1` at a single element, which is
 a reduction of it. -/
@@ -216,7 +195,7 @@ theorem exists_eq_single (h : cs.HasReductionPolynomials φ w f)
     exact absurd (hw.length_eq ((MonoidHom.TwistedReduces.refl w).conj_of_mul_self_eq_one
       (cs.simple_mul_simple_self i) hlt.le)) hlt.ne
 
-/-! ### Reduction paths -/
+/-! ### Reduction paths and the exponents that occur -/
 
 /-- **Monomials of reduction polynomials come from reduction paths.** If `X ^ n` occurs in the
 reduction polynomial of `w` at `x`, then there is a reduction path from `w` to `x` with `n` steps
@@ -238,6 +217,12 @@ theorem hasReductionPath (h : cs.HasReductionPolynomials φ w f) {n : ℕ}
       rw [coeff_X_mul] at hn
       exact .mul i hw (by rwa [hφ]) (ihf hn)
     · exact .conj_of_lt i hw (by rwa [hφ]) (by rw [hφ]; exact ihg hn)
+
+/-- **The exponents that occur.** If the monomial `X ^ n` occurs in the reduction polynomial of `w`
+at `x`, then `ℓ(w) - ℓ(x) - n` is even and nonnegative. -/
+theorem exists_add_length_add_two_mul_eq (h : cs.HasReductionPolynomials φ w f) {n : ℕ}
+    (hn : (f x).coeff n ≠ 0) : ∃ k, n + ℓ x + 2 * k = ℓ w :=
+  (h.hasReductionPath hn).exists_length_add_eq.imp fun _ _ ↦ by omega
 
 /-- **Every reduction path occurs in reduction polynomials.** If there is a reduction path from `w`
 to `x` with `n` steps `w ↦ s w`, and `x` has the reduction polynomials `g`, then `w` has reduction

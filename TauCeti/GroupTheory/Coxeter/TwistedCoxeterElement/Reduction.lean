@@ -327,15 +327,13 @@ private theorem IsReductionPair.reducesToTwistedCoxeter [Finite B]
   have hJ (i) (hi : i ∈ J) : i ∈ I ∧ Commute (cs.wordProd l) (cs.simple i) :=
     have ⟨_, hk, hki⟩ := hi
     h.mem_and_commute_of_sameCycle hτ hℓ hu (fun _ _ hlt h' ↦ ih _ hlt h' rfl) hbad hk hki
-  have heJ (i) : e i ∈ J ↔ i ∈ J := by simp [J]
+  have heJ : e '' J = J := by rw [e.image_eq_preimage_symm]; ext; simp [J]
   -- By the length formula `j` is injective, so `τ` transports commutation relations along `e`.
   have hj : Function.Injective j := (injective_iff_map_eq_one j).mpr fun x hx ↦ by
     simpa [hx, cs.length_eq_zero_iff] using hℓ x 1 (by simpa using cs.isMinimalCosetRep_one I)
   refine hne (List.eq_nil_iff_forall_not_mem.mpr fun i hi ↦ ?_)
-  refine (hI J (fun i hi ↦ (hJ i hi).1) (Set.Subset.antisymm
-    (Set.image_subset_iff.mpr fun i hi ↦ (heJ i).mpr hi) fun i hi ↦
-      ⟨e.symm i, (heJ _).mp (by simpa using hi), e.apply_symm_apply i⟩) fun i hi k hk ↦ ?_).subset
-        (⟨i, hi, .refl e i⟩ : i ∈ J)
+  refine (hI J (fun i hi ↦ (hJ i hi).1) heJ fun i hi k hk ↦ ?_).subset
+    (⟨i, hi, .refl e i⟩ : i ∈ J)
   refine (cs.commute_simple_iff_of_ne (ne_of_mem_of_not_mem hi hk)).mp ?_
   -- The orbit of `k` is represented by a letter `m` of `l`.
   obtain ⟨m, hm, hkm⟩ := h.cover k
@@ -347,7 +345,7 @@ private theorem IsReductionPair.reducesToTwistedCoxeter [Finite B]
   | zero => exact ((cs.commute_wordProd_simple_iff_of_nodup
       (nodup_of_pairwise_not_sameCycle h.pairwise)).mp (hJ i hi).2 m hm).symm
   | succ n hn =>
-    have := ((hn (e.symm i) ((heJ _).mp (by simpa using hi))).map j).map τ
+    have := ((hn (e.symm i) (by simpa [J] using hi)).map j).map τ
     simp only [hτ, e.apply_symm_apply] at this
     simpa [pow_succ'] using this.of_map hj
 
@@ -380,8 +378,9 @@ theorem exists_hasReductionPath_isTwistedCoxeterElement [Finite B]
   obtain ⟨L, hL, rfl⟩ := cs.exists_isReduced a
   have hcover : {i | ∃ k ∈ L, e.SameCycle i k} = Set.univ := by
     refine ha _ ?_ (cs.wordProd_mem_parabolic fun i hi ↦ ⟨i, hi, .refl e i⟩)
-    refine Set.Subset.antisymm (Set.image_subset_iff.mpr fun i hi ↦ by simpa using hi) fun i hi ↦
-      ⟨e.symm i, by simpa using hi, e.apply_symm_apply i⟩
+    rw [e.image_eq_preimage_symm]
+    ext
+    simp
   obtain ⟨l, n, hl, hcov, hmin, hn, hpath⟩ :=
     IsReductionPair.reducesToTwistedCoxeter (L := L) (l := []) hτ hℓ hu hI
       ⟨hL, List.Pairwise.nil, by simp, by simpa [Set.eq_univ_iff_forall] using hcover, by

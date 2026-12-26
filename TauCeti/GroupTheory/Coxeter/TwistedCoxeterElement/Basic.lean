@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Coxeter.Length
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism
+import Mathlib.Data.List.NodupEquivFin
 import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.GroupTheory.Coxeter.Restriction
 import TauCeti.GroupTheory.Perm.Cycle.SameCycle
@@ -92,19 +93,15 @@ namespace IsTwistedCoxeterElement
 theorem length_eq (h : cs.IsTwistedCoxeterElement e w) :
     cs.length w = Nat.card (Quotient (SameCycle.setoid e)) := by
   obtain ⟨l, hl, hmem, rfl⟩ := h
-  have hnd := nodup_of_pairwise_not_sameCycle hl
-  have hnd' : (l.map (Quotient.mk (SameCycle.setoid e))).Nodup :=
+  have hnd : (l.map (Quotient.mk (SameCycle.setoid e))).Nodup :=
     List.pairwise_map.mpr (hl.imp fun hij h ↦ hij (Quotient.exact h))
-  rw [(cs.isReduced_of_nodup hnd).eq, ← Nat.card_fin l.length]
-  refine Nat.card_congr (Equiv.ofBijective (fun k ↦ Quotient.mk (SameCycle.setoid e) (l.get k))
-    ⟨fun k k' hk ↦ ?_, fun q ↦ ?_⟩)
-  · exact hnd.injective_get
-      (List.inj_on_of_nodup_map hnd' (List.get_mem l k) (List.get_mem l k') hk)
-  · induction q using Quotient.inductionOn with
-    | h i =>
-      obtain ⟨j, hj, hij⟩ := hmem i
-      obtain ⟨k, rfl⟩ := List.mem_iff_get.mp hj
-      exact ⟨k, Quotient.sound hij.symm⟩
+  have hcover (q : Quotient (SameCycle.setoid e)) : q ∈ l.map (Quotient.mk (SameCycle.setoid e)) :=
+    q.inductionOn fun i ↦
+      have ⟨j, hj, hij⟩ := hmem i
+      List.mem_map.mpr ⟨j, hj, Quotient.sound hij.symm⟩
+  rw [(cs.isReduced_of_nodup (nodup_of_pairwise_not_sameCycle hl)).eq,
+    ← Nat.card_congr (Equiv.ofBijective _ (hnd.getBijectionOfForallMemList _ hcover).property)]
+  simp
 
 /-- The inverse of a twisted Coxeter element is a twisted Coxeter element. -/
 theorem inv (h : cs.IsTwistedCoxeterElement e w) : cs.IsTwistedCoxeterElement e w⁻¹ := by

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.ReductionPolynomial
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.TitsSystem.LengthZero
+import TauCeti.Algebra.MonoidAlgebra.ZeroSumFree
 
 /-!
 # Reduction polynomials detect nonempty affine Deligne–Lusztig loci
@@ -80,26 +81,17 @@ theorem affineDeligneLusztigPoints_nonempty_of_hasReductionPath {n : ℕ} {w x :
       T.coxeterSystem.simple n w x) {b : G}
     (hx : (T.affineDeligneLusztigPoints (σ : G →* G) b x).Nonempty) :
     (T.affineDeligneLusztigPoints (σ : G →* G) b w).Nonempty := by
-  have hinv (s : T.simple) :
-      (T.weylEquiv T σ hB hN (s : T.WeylGroup))⁻¹ = T.weylEquiv T σ hB hN s := by
-    rw [← map_inv, ← T.coxeterSystem_simple, CoxeterSystem.inv_simple]
-  induction h with
-  | refl => exact hx
-  | conj s hw _ ih =>
-    simp only [MonoidHom.coe_ofClass, T.coxeterSystem_simple, T.coxeterSystem_length, hinv]
-      at hw ih
-    exact (T.affineDeligneLusztigPoints_nonempty_iff_of_wordLength_eq σ hB hN b s.property hw).mpr
-      (ih hx)
-  | mul s hw hw' _ ih =>
-    simp only [MonoidHom.coe_ofClass, T.coxeterSystem_simple, T.coxeterSystem_length, hinv]
-      at hw hw' ih
-    exact (T.affineDeligneLusztigPoints_nonempty_iff_of_wordLength_add_two σ hB hN b s.property
-      (by omega)).mpr (.inl (ih hx))
-  | conj_of_lt s hw hw' _ ih =>
-    simp only [MonoidHom.coe_ofClass, T.coxeterSystem_simple, T.coxeterSystem_length, hinv]
-      at hw hw' ih
-    exact (T.affineDeligneLusztigPoints_nonempty_iff_of_wordLength_add_two σ hB hN b s.property
-      (by omega)).mpr (.inr (ih hx))
+  have hφ (s : T.simple) : ∃ t, (T.weylEquiv T σ hB hN : T.WeylGroup →* T.WeylGroup)
+      (T.coxeterSystem.simple s) = T.coxeterSystem.simple t := by
+    simpa only [MonoidHom.coe_ofClass] using T.exists_weylEquiv_coxeterSystem_simple_eq T σ hB hN s
+  obtain ⟨g, hg⟩ := T.coxeterSystem.exists_hasReductionPolynomials _ hφ x
+  obtain ⟨p, hp⟩ := CoxeterSystem.exists_hasReductionPolynomials_add hφ h hg
+  rw [T.affineDeligneLusztigPoints_nonempty_iff_exists_mem_support σ hB hN hg] at hx
+  rw [T.affineDeligneLusztigPoints_nonempty_iff_exists_mem_support σ hB hN hp]
+  -- The coefficients lie in `ℕ`, so no term of `X ^ n • g` cancels.
+  refine hx.imp fun y hy ↦ hy.imp_left fun hyg ↦ ?_
+  rw [Finsupp.mem_support_iff] at hyg ⊢
+  simp [hyg]
 
 end
 

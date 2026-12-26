@@ -138,12 +138,9 @@ theorem isMinimalCosetRep_iff_forall_mem_inversions_root'_ne_zero {x : N}
     (hx : x ∈ dominantChamber P.flip b.flip) {w : P.weylGroup} :
     (weylCoxeterSystem P b).IsMinimalCosetRep {i | P.root' i x = 0} w ↔
       ∀ i ∈ inversions P b w, P.root' i x ≠ 0 := by
-  simp only [CoxeterSystem.isMinimalCosetRep_iff, isRightDescent_weylCoxeterSystem_iff, not_not,
-    mem_inversions]
-  refine ⟨fun hw i hi h0 ↦ hi.2 (isPos_weylGroupToPerm_of_mem_leviRoots hw hi.1
-    ((root'_eq_zero_iff_mem_leviRoots hx i).mp h0)), fun h i hi ↦ ?_⟩
-  by_contra hneg
-  exact h i ⟨b.isPos_of_mem_support i.property, hneg⟩ hi
+  simp only [isMinimalCosetRep_iff_forall_isPos, mem_inversions,
+    ← root'_eq_zero_iff_mem_leviRoots hx]
+  grind
 
 /-- **The positive roots pairing negatively with an orbit weight are the inversions of the inverse
 of its minimal coset representative.** -/
