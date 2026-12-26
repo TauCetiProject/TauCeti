@@ -54,6 +54,9 @@ def changeCoefficients :
     | add x y hx hy => rw [smul_add, map_add, hx, hy, map_add, smul_add]
     | single m c => simp [smul_single]
 
+lemma changeCoefficients_apply (x : AddMonoidAlgebra R (ι →₀ ℤ)) :
+    changeCoefficients σ x = mapRingHom _ σ x := (rfl)
+
 @[simp]
 lemma changeCoefficients_single (m : ι →₀ ℤ) (r : R) :
     changeCoefficients σ (single m r) = single m (σ r) :=

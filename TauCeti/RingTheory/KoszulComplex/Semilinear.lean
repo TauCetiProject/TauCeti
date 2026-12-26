@@ -67,6 +67,12 @@ lemma koszulSemilinearMap_f_apply (n : ℤ) (x : (koszulCochainComplex D hD).X n
     (koszulSemilinearMap hD hE u hu).f n x = koszulCochainsIntMap u n x :=
   (rfl)
 
+lemma koszulSemilinearMap_f_apply_val (n : ℤ) (x : (koszulCochainComplex D hD).X n)
+    (J : Finset ι) :
+    Subtype.val (show koszulCochainsInt S ι N n from
+      ((koszulSemilinearMap hD hE u hu).f n).hom x) J = u (x.val J) :=
+  (rfl)
+
 lemma isIso_koszulSemilinearMap (hb : Function.Bijective u) :
     IsIso (koszulSemilinearMap hD hE u hu) := by
   suffices ∀ n, IsIso ((koszulSemilinearMap hD hE u hu).f n) from
