@@ -753,12 +753,10 @@ theorem exists_eventually_norm_mgradient_sub_le_mul_norm_fderiv_comp_extChartAt_
     exists_eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm (I := I) p
   refine ⟨C, hC, ?_⟩
   filter_upwards [h, chart_source_mem_nhds H p] with y hy hys f g hf hg
-  -- Near `y`, a function is its coordinate expression composed with the chart.
   have hmd {u : M → ℝ} (hu : DifferentiableAt ℝ (u ∘ (extChartAt I p).symm) (extChartAt I p y)) :
-      MDifferentiableAt I 𝓘(ℝ) u y := by
-    refine (hu.mdifferentiableAt.comp y (mdifferentiableAt_extChartAt hys)).congr_of_eventuallyEq ?_
-    filter_upwards [extChartAt_source_mem_nhds' (I := I) (by rwa [extChartAt_source])] with z hz
-    simp only [Function.comp_apply, (extChartAt I p).left_inv hz]
+      MDifferentiableAt I 𝓘(ℝ) u y :=
+    (mdifferentiableAt_iff_source_of_mem_source hys).2
+      hu.mdifferentiableAt.mdifferentiableWithinAt
   have hfg := hy (f - g) (hf.sub hg)
   rwa [Pi.sub_comp, fderiv_sub hf hg, (hmd hf).mgradient_sub_apply (hmd hg)] at hfg
 

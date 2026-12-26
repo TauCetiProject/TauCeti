@@ -33,7 +33,7 @@ variable {F G N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   [TopologicalSpace G] {J : ModelWithCorners ℝ F G} [J.Boundaryless]
   [TopologicalSpace N] [ChartedSpace G N]
 
-variable [IsManifold J ∞ N] [T2Space N] [FiniteDimensional ℝ F]
+variable [IsManifold J ∞ N] [T2Space N]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
 
 /-- **Smooth approximation in one chart.** A compactly supported `C¹` function supported in
@@ -96,6 +96,7 @@ theorem exists_contMDiff_tendstoUniformly_of_tsupport_subset_chart (p : N)
     · have hcomp : hs n ∘ φ.symm =ᶠ[𝓝 (φ y)] gs n := eventually_of_mem
         ((isOpen_extChartAt_target p).mem_nhds (φ.map_source (hsrc ▸ hy))) (heq n)
       exact hcomp.fderiv_eq.symm
-    · exact (indicator_comp_extChartAt_symm_eventuallyEq p ζ (φ.map_source (hsrc ▸ hy))).fderiv_eq
+    · exact (eqOn_indicator.eventuallyEq_of_mem
+        ((isOpen_extChartAt_target p).mem_nhds (φ.map_source (hsrc ▸ hy)))).fderiv_eq
 
 end TauCeti.Manifold

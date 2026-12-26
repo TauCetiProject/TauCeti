@@ -11,7 +11,6 @@ public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.FDeriv.Mul
-import TauCeti.Geometry.Manifold.ExtChartAt.ExtendTrans
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Topology.OpenPartialHomeomorph.Support
 
@@ -60,6 +59,11 @@ space to a manifold.
   (`n ≤ ∞`) on a finite-dimensional manifold without boundary supported in the chart preimage of a
   coordinate ball has a compactly supported `C^n` coordinate expression on the model space,
   supported in any larger concentric ball inside the chart target.
+* `TauCeti.Manifold.contDiff_indicator_comp_extChartAt_symm`: on a manifold without boundary, the
+  coordinate expression of a compactly supported `C^n` function whose support lies in the chart
+  source, extended by zero outside the chart target, is `C^n`. By
+  `TauCeti.Manifold.tsupport_indicator_comp_extChartAt_symm_subset` its support lies in the chart
+  image of the support of the function.
 * `TauCeti.Manifold.exists_contMDiff_transplant`: a `C^n` nonnegative function on the model space
   supported in a compact subset of a coordinate ball transplants to a `C^n` nonnegative compactly
   supported function on the manifold supported in any prescribed set containing the chart
@@ -432,47 +436,31 @@ end TauCeti.Manifold
 
 namespace TauCeti.Manifold
 
-open Filter
-open scoped ContDiff Topology
+open scoped ContDiff
 
-variable {F G N V : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [TopologicalSpace G] {J : ModelWithCorners ℝ F G} [J.Boundaryless]
-  [TopologicalSpace N] [ChartedSpace G N]
+variable {𝕜 F G N V : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [TopologicalSpace G] {J : ModelWithCorners 𝕜 F G} [TopologicalSpace N] [ChartedSpace G N]
 
-omit [NormedSpace ℝ V] in
-/-- The extension by zero of a coordinate expression agrees locally with the expression at
-points in the chart target. -/
-theorem indicator_comp_extChartAt_symm_eventuallyEq (p : N) (ζ : N → V) {z : F}
-    (hz : z ∈ (extChartAt J p).target) :
-    (extChartAt J p).target.indicator (ζ ∘ (extChartAt J p).symm) =ᶠ[𝓝 z]
-      ζ ∘ (extChartAt J p).symm :=
-  eventually_of_mem ((isOpen_extChartAt_target p).mem_nhds hz) fun _ hw ↦ indicator_of_mem hw _
-
-omit [NormedSpace ℝ V] in
 /-- The coordinate expression extended by zero has support in the chart image of the original
 compact support, provided that support lies inside the chart source. -/
-theorem tsupport_indicator_comp_extChartAt_symm_subset (p : N) {ζ : N → V}
+theorem tsupport_indicator_comp_extChartAt_symm_subset [Zero V] (p : N) {ζ : N → V}
     (hc : HasCompactSupport ζ) (hζ : tsupport ζ ⊆ (chartAt G p).source) :
     tsupport ((extChartAt J p).target.indicator (ζ ∘ (extChartAt J p).symm)) ⊆
       extChartAt J p '' tsupport ζ := by
-  let c := (chartAt G p).extendTrans J (Homeomorph.refl F)
-  have he : c.toPartialEquiv = extChartAt J p := (chartAt G p).toPartialEquiv_extendTrans_refl J
-  have hs : tsupport ζ ⊆ c.symm.target := by
-    change tsupport ζ ⊆ c.toPartialEquiv.source
-    rw [he, extChartAt_source]
-    exact hζ
-  have h := c.symm.tsupport_indicator_comp_subset_image hc hs
-  change tsupport (c.toPartialEquiv.target.indicator (ζ ∘ c.toPartialEquiv.symm)) ⊆
-    c.toPartialEquiv '' tsupport ζ at h
-  rwa [he] at h
+  have hs : tsupport ζ ⊆ (extChartAt J p).source := by rwa [extChartAt_source]
+  refine closure_minimal (fun z hz ↦ ?_)
+    (hc.isCompact.image_of_continuousOn ((continuousOn_extChartAt p).mono hs)).isClosed
+  have hzt : z ∈ (extChartAt J p).target := by_contra fun h ↦ hz (indicator_of_notMem h _)
+  rw [mem_support, indicator_of_mem hzt] at hz
+  exact ⟨_, subset_tsupport _ hz, (extChartAt J p).right_inv hzt⟩
 
 /-- A compactly supported coordinate expression extended by zero is `C^n` if the original
 function is `C^n` and its support lies in the chart source. -/
-theorem contDiff_indicator_comp_extChartAt_symm {n : ℕ∞ω} [IsManifold J n N]
-    (p : N) {ζ : N → V} (hζ : ContMDiff J 𝓘(ℝ, V) n ζ) (hc : HasCompactSupport ζ)
+theorem contDiff_indicator_comp_extChartAt_symm [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+    [J.Boundaryless] {n : ℕ∞ω} [IsManifold J n N] (p : N) {ζ : N → V}
+    (hζ : ContMDiff J 𝓘(𝕜, V) n ζ) (hc : HasCompactSupport ζ)
     (hζs : tsupport ζ ⊆ (chartAt G p).source) :
-    ContDiff ℝ n ((extChartAt J p).target.indicator (ζ ∘ (extChartAt J p).symm)) := by
+    ContDiff 𝕜 n ((extChartAt J p).target.indicator (ζ ∘ (extChartAt J p).symm)) := by
   -- The inverse chart is a partial diffeomorphism from the model space to `N`.
   let Φ := extChartPartialDiffeomorph J n p
   have hsource : Φ.symm.source = (extChartAt J p).target := by

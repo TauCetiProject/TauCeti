@@ -97,15 +97,20 @@ theorem ContDiff.exists_contDiff_hasCompactSupport_tendstoUniformly_iteratedFDer
     exact hfc.tendstoUniformly_iteratedFDeriv_normed_convolution hf
       (ContDiffBump.tendsto_rOut_shrinking hδ) hk
 
+omit [FiniteDimensional ℝ E] in
 /-- Compactly supported `C¹` data are the uniform limit of smooth maps whose derivatives converge
 uniformly, all supported in one compact subset of any prescribed open neighborhood of the
-support. -/
+support. The space `E` need not be finite-dimensional: if it is not, the data are zero. -/
 theorem ContDiff.exists_contDiff_hasCompactSupport_tendstoUniformly_fderiv
     (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f) {U : Set E}
     (hU : IsOpen U) (hfU : tsupport f ⊆ U) :
     ∃ (g : ℕ → E → F) (K : Set E), IsCompact K ∧ K ⊆ U ∧
       (∀ n, ContDiff ℝ ∞ (g n) ∧ tsupport (g n) ⊆ K) ∧ TendstoUniformly g f atTop ∧
       TendstoUniformly (fun n ↦ fderiv ℝ (g n)) (fderiv ℝ f) atTop := by
+  obtain rfl | _ := hfc.eq_zero_or_finiteDimensional ℝ hf.continuous
+  · exact ⟨0, ∅, isCompact_empty, empty_subset _, fun _ ↦ ⟨contDiff_const, by simp⟩,
+      fun _ hu ↦ .of_forall fun _ _ ↦ refl_mem_uniformity hu,
+      fun _ hu ↦ .of_forall fun _ _ ↦ refl_mem_uniformity hu⟩
   obtain ⟨g, K, hK, hKU, hg, hconv⟩ :=
     hf.exists_contDiff_hasCompactSupport_tendstoUniformly_iteratedFDeriv hfc hU hfU
   refine ⟨g, K, hK, hKU, hg, ?_, ?_⟩
