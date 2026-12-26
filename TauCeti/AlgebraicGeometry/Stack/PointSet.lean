@@ -369,14 +369,14 @@ theorem FieldValuedObject.toPoint_restrict (x : X.FieldValuedObject) {L : Type u
 
 /-- A morphism which is essentially surjective over the spectrum of every field is surjective on
 points. -/
-theorem pointSetMap_surjective_of_essSurj  {Y : SchPseudofunctor.{u}} (f : X ⟶ Y)
+theorem pointSetMap_surjective_of_essSurj {Y : SchPseudofunctor.{u}} (f : X ⟶ Y)
     (hf : ∀ (K : Type u) [Field K], (f.app (.mk (op (Spec (.of K))))).toFunctor.EssSurj) :
     Function.Surjective (pointSetMap f) := fun p ↦ by
   induction p using pointSetInductionOn with | _ y =>
   exact toPoint_mem_range_pointSetMap_of_essImage f y ((hf y.K).mem_essImage y.obj)
 
 /-- A morphism whose components are equivalences is bijective on points. -/
-theorem pointSetMap_bijective_of_isEquivalence  {Y : SchPseudofunctor.{u}} (f : X ⟶ Y)
+theorem pointSetMap_bijective_of_isEquivalence {Y : SchPseudofunctor.{u}} (f : X ⟶ Y)
     [∀ S, (f.app S).toFunctor.IsEquivalence] : Function.Bijective (pointSetMap f) :=
   ⟨pointSetMap_injective f fun _ _ ↦ ⟨inferInstance, inferInstance⟩,
     pointSetMap_surjective_of_essSurj f fun _ _ ↦ inferInstance⟩
