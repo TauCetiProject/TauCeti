@@ -17,7 +17,9 @@ Adding a base-ring constant does not change transcendence, over an arbitrary com
 in an arbitrary ring algebra (`TauCeti.transcendental_add_algebraMap_iff`). Neither does applying an
 injective algebra homomorphism (`TauCeti.transcendental_algHom_iff`), the transcendental counterpart
 of Mathlib's `isAlgebraic_algHom_iff`, nor, in a field, inversion
-(`TauCeti.transcendental_inv_iff`, `Transcendental.inv`).
+(`TauCeti.transcendental_inv_iff`, `Transcendental.inv`). In a division ring, a dilation `a y` of a
+transcendental element `y` never agrees with an inversion `b / y`
+(`Transcendental.algebraMap_mul_ne_algebraMap_div`).
 An algebraic extension of scalars without zero divisors also preserves transcendence
 under an injective algebra map into a common overring, and so does a nonconstant polynomial
 with coefficients in a field, mapped into an algebra (`Transcendental.aeval_map`).
@@ -103,6 +105,19 @@ namespace Transcendental
 theorem inv {K : Type*} [Field K] [Algebra R K] {y : K} (hy : Transcendental R y) :
     Transcendental R y⁻¹ :=
   TauCeti.transcendental_inv_iff.mpr hy
+
+/-- **A dilation never agrees with an inversion at a transcendental element.** For `y`
+transcendental over a commutative ring `R` in a division ring `K` and `a ≠ 0`, `a y ≠ b / y`:
+otherwise the nonzero polynomial `a X² - b` would vanish at `y`. -/
+theorem algebraMap_mul_ne_algebraMap_div {K : Type*} [DivisionRing K] [Algebra R K] {y : K}
+    (hy : Transcendental R y) {a : R} (ha : a ≠ 0) (b : R) :
+    algebraMap R K a * y ≠ algebraMap R K b / y := by
+  have := nontrivial_of_ne a 0 ha
+  intro h
+  have heval : Polynomial.aeval y (C a * X ^ 2) = Polynomial.aeval y (C b) := by
+    simpa [pow_two, mul_assoc] using (eq_div_iff hy.ne_zero).mp h
+  have hcoeff := congrArg (·.coeff 2) ((transcendental_iff_injective.mp hy) heval)
+  exact ha (by simpa using hcoeff)
 
 /-- An algebraic extension of scalars without zero divisors preserves transcendence after an
 injective algebra map into a common overring. -/

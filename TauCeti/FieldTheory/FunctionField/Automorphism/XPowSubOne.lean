@@ -6,18 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public import TauCeti.Algebra.Algebra.Dihedral
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Genus.Basic
 import TauCeti.FieldTheory.Kummer.Dihedral
 import TauCeti.FieldTheory.RatFunc.Mobius
-import TauCeti.FieldTheory.RatFunc.Transcendental
 import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
 /-!
 # Automorphisms of `y² = x²ⁿ - 1`
 
 Let `F = k(x, y)` with `y² = x²ⁿ - 1`, over a field `k` in which `2n ≠ 0`. Its branch points over
-`k(x)` are the `2n`-th roots of unity, and the dihedral symmetries of that set lift to `F`: for
-every `2n`-th root of unity `ζ ∈ k`,
+`k(x)` are the `2n`-th roots of unity. The rotations `x ↦ ζ x` of that set always lift to `F`, and
+the reflections `x ↦ ζ / x` lift exactly when `-1` has a square root in `k`: for every `2n`-th
+root of unity `ζ ∈ k`,
 
 * `x ↦ ζ x`, `y ↦ ε y` is a `k`-automorphism of `F` whenever `ε² = 1`
   (`TauCeti.rotationAlgEquivOfSqEqXPowSubOne`), and
@@ -25,8 +26,11 @@ every `2n`-th root of unity `ζ ∈ k`,
   (`TauCeti.reflectionAlgEquivOfSqEqXPowSubOne`).
 
 These are exactly the `k`-automorphisms of `F` that act on `x` by `x ↦ ζ x` or `x ↦ ζ / x`, the
-subgroup `TauCeti.algEquivSubgroupDihedralOn k x (2 * n)`
-(`TauCeti.mem_algEquivSubgroupDihedralOn_iff_of_sq_eq_X_pow_sub_one`). Counting them, the
+subgroup `TauCeti.algEquivSubgroupDihedralOn k x (2 * n)` of
+`TauCeti/Algebra/Algebra/Dihedral.lean`
+(`TauCeti.mem_algEquivSubgroupDihedralOn_iff_of_sq_eq_X_pow_sub_one`). In particular every
+automorphism acting by `x ↦ ζ / x` is a reflection, so there is none unless `-1` is a square in
+`k`. Counting them, the
 subgroup has `|μ₂ₙ(k)| · |μ₄(k)|` elements
 (`TauCeti.natCard_algEquivSubgroupDihedralOn_of_sq_eq_X_pow_sub_one`): a `k`-automorphism acting
 on `x` by `x ↦ ζ x` sends `y` to `ε y` with `ε² = 1`, one acting by `x ↦ ζ / x` sends `y` to
@@ -43,9 +47,6 @@ below the Hurwitz bound `84 (g - 1) = 84`.
 
 ## Main definitions
 
-* `TauCeti.algEquivSubgroupDihedralOn`: the `k`-automorphisms acting on a given element `x` by
-  `x ↦ ζ x` or `x ↦ ζ / x` for an `m`-th root of unity `ζ`. They act dihedrally on `x`; the
-  subgroup itself need not be dihedral.
 * `TauCeti.rotationAlgEquivOfSqEqXPowSubOne` and `TauCeti.reflectionAlgEquivOfSqEqXPowSubOne`:
   the automorphisms of `y² = x²ⁿ - 1` listed above.
 
@@ -77,85 +78,6 @@ open Polynomial
 open scoped IntermediateField
 
 namespace TauCeti
-
-/-! ### Automorphisms acting on an element by `x ↦ ζ x^{± 1}` -/
-
-section Subgroup
-
-variable (k : Type*) {F : Type*} [CommSemiring k] [CommSemiring F] [Algebra k F]
-
-/-- The predicate defining `TauCeti.algEquivSubgroupDihedralOn`: `σ x = ζ x` or `σ x * x = ζ` for
-an `m`-th root of unity `ζ`. -/
-private def IsDihedralOn (x : F) (m : ℕ) (σ : F ≃ₐ[k] F) : Prop :=
-  ∃ ζ ∈ rootsOfUnity m k, σ x = algebraMap k F (ζ : k) * x ∨ σ x * x = algebraMap k F (ζ : k)
-
-private theorem IsDihedralOn.mul {x : F} {m : ℕ} {σ τ : F ≃ₐ[k] F} (hσ : IsDihedralOn k x m σ)
-    (hτ : IsDihedralOn k x m τ) : IsDihedralOn k x m (σ * τ) := by
-  obtain ⟨ζ, hζ, hσ | hσ⟩ := hσ <;> obtain ⟨ζ', hζ', hτ | hτ⟩ := hτ
-  · -- `x ↦ ζ' x ↦ ζ ζ' x`
-    refine ⟨ζ * ζ', mul_mem hζ hζ', Or.inl ?_⟩
-    simp only [AlgEquiv.mul_apply, hτ, map_mul, AlgEquiv.commutes, hσ, Units.val_mul]
-    ring
-  · -- `x ↦ ζ' / x ↦ ζ' / (ζ x)`
-    refine ⟨ζ⁻¹ * ζ', mul_mem (inv_mem hζ) hζ', Or.inr ?_⟩
-    have h := congr(σ $hτ)
-    rw [map_mul, AlgEquiv.commutes, hσ] at h
-    calc σ (τ x) * x
-        = algebraMap k F ((ζ⁻¹ : kˣ) : k) * algebraMap k F (ζ : k) * (σ (τ x) * x) := by
-          rw [map_mul_eq_one (algebraMap k F) ζ.inv_mul, one_mul]
-      _ = algebraMap k F ((ζ⁻¹ : kˣ) : k) * (σ (τ x) * (algebraMap k F (ζ : k) * x)) := by ring
-      _ = _ := by rw [h, Units.val_mul, map_mul]
-  · -- `x ↦ ζ' x ↦ ζ' ζ / x`
-    refine ⟨ζ' * ζ, mul_mem hζ' hζ, Or.inr ?_⟩
-    simp only [AlgEquiv.mul_apply, hτ, map_mul, AlgEquiv.commutes, mul_assoc, hσ, Units.val_mul]
-  · -- `x ↦ ζ' / x ↦ ζ' x / ζ`
-    refine ⟨ζ⁻¹ * ζ', mul_mem (inv_mem hζ) hζ', Or.inl ?_⟩
-    have h := congr(σ $hτ)
-    rw [map_mul, AlgEquiv.commutes] at h
-    calc σ (τ x)
-        = algebraMap k F ((ζ⁻¹ : kˣ) : k) * algebraMap k F (ζ : k) * σ (τ x) := by
-          rw [map_mul_eq_one (algebraMap k F) ζ.inv_mul, one_mul]
-      _ = algebraMap k F ((ζ⁻¹ : kˣ) : k) * (σ (τ x) * σ x) * x := by rw [← hσ]; ring
-      _ = _ := by rw [h, Units.val_mul, map_mul]
-
-private theorem IsDihedralOn.inv {x : F} {m : ℕ} {σ : F ≃ₐ[k] F} (hσ : IsDihedralOn k x m σ) :
-    IsDihedralOn k x m σ⁻¹ := by
-  obtain ⟨ζ, hζ, hσ | hσ⟩ := hσ
-  · -- `x = σ⁻¹ (ζ x) = ζ σ⁻¹ x`
-    refine ⟨ζ⁻¹, inv_mem hζ, Or.inl ?_⟩
-    have h := congr(σ⁻¹ $hσ)
-    rw [AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply, map_mul, AlgEquiv.commutes] at h
-    calc σ⁻¹ x
-        = algebraMap k F ((ζ⁻¹ : kˣ) : k) * algebraMap k F (ζ : k) * σ.symm x := by
-          rw [map_mul_eq_one (algebraMap k F) ζ.inv_mul, one_mul, AlgEquiv.aut_inv]
-      _ = _ := by rw [mul_assoc, ← h]
-  · -- `ζ = σ⁻¹ (σ x * x) = x * σ⁻¹ x`
-    refine ⟨ζ, hζ, Or.inr ?_⟩
-    have h := congr(σ⁻¹ $hσ)
-    rw [AlgEquiv.aut_inv, map_mul, AlgEquiv.symm_apply_apply, AlgEquiv.commutes] at h
-    rw [AlgEquiv.aut_inv, mul_comm, h]
-
-/-- The `k`-automorphisms `σ` of `F` acting on `x` by `x ↦ ζ x` or `x ↦ ζ / x` (that is,
-`σ x * x = ζ`) for an `m`-th root of unity `ζ` of `k`. When `F` contains the rational function
-field `k(x)`, they act on it through the dihedral group of the linear fractional transformations
-`x ↦ ζ x` and `x ↦ ζ / x`. -/
-def algEquivSubgroupDihedralOn (x : F) (m : ℕ) : Subgroup (F ≃ₐ[k] F) where
-  carrier := {σ | IsDihedralOn k x m σ}
-  one_mem' := ⟨1, one_mem _, Or.inl (by simp)⟩
-  mul_mem' := IsDihedralOn.mul k
-  inv_mem' := IsDihedralOn.inv k
-
-variable {k}
-
-/-- Membership in `TauCeti.algEquivSubgroupDihedralOn`: `σ` sends `x` to `ζ x` or to `ζ / x` for
-an `m`-th root of unity `ζ`. -/
-@[simp]
-theorem mem_algEquivSubgroupDihedralOn_iff {x : F} {m : ℕ} {σ : F ≃ₐ[k] F} :
-    σ ∈ algEquivSubgroupDihedralOn k x m ↔ ∃ ζ ∈ rootsOfUnity m k,
-      σ x = algebraMap k F (ζ : k) * x ∨ σ x * x = algebraMap k F (ζ : k) :=
-  Iff.rfl
-
-end Subgroup
 
 /-! ### The field `y² = x²ⁿ - 1` -/
 
@@ -207,24 +129,18 @@ omit [Algebra k F] [IsScalarTower k (RatFunc k) F] in
 private theorem X_ne_zero : algebraMap (RatFunc k) F RatFunc.X ≠ 0 :=
   (_root_.map_ne_zero _).mpr RatFunc.X_ne_zero
 
-private theorem algebraMap_X_pow_sub_one :
-    algebraMap k[X] (RatFunc k) (X ^ (2 * n) - 1) = RatFunc.X ^ (2 * n) - 1 := by
-  simp [RatFunc.algebraMap_X]
-
 /-- The rotation `x ↦ ζ x` of `k(x)` fixes `x²ⁿ - 1`. -/
 private theorem rescale_X_pow_sub_one (ζ : rootsOfUnity (2 * n) k) :
     RatFunc.rescale (ζ : kˣ) (algebraMap k[X] (RatFunc k) (X ^ (2 * n) - 1)) =
       algebraMap k[X] (RatFunc k) (X ^ (2 * n) - 1) := by
-  rw [algebraMap_X_pow_sub_one]
-  simp [mul_pow, ← RatFunc.algebraMap_eq_C,
+  simp [RatFunc.algebraMap_X, mul_pow, ← RatFunc.algebraMap_eq_C,
     ← map_pow (algebraMap k (RatFunc k)), (mem_rootsOfUnity' _ _).mp ζ.property]
 
 /-- The inversion `x ↦ ζ / x` of `k(x)` sends `x²ⁿ - 1` to `x⁻²ⁿ - 1`. -/
 private theorem ratFuncInversionAut_X_pow_sub_one (ζ : rootsOfUnity (2 * n) k) :
     (ζ : kˣ).ratFuncInversionAut (algebraMap k[X] (RatFunc k) (X ^ (2 * n) - 1)) =
       (RatFunc.X ^ (2 * n))⁻¹ - 1 := by
-  rw [algebraMap_X_pow_sub_one]
-  simp [div_pow, ← RatFunc.algebraMap_eq_C,
+  simp [RatFunc.algebraMap_X, div_pow, ← RatFunc.algebraMap_eq_C,
     ← map_pow (algebraMap k (RatFunc k)), (mem_rootsOfUnity' _ _).mp ζ.property]
 
 /-- **The rotations of `y² = x²ⁿ - 1`.** For a `2n`-th root of unity `ζ` and `ε` with `ε² = 1`,
@@ -432,15 +348,15 @@ private theorem exists_param_eq_of_apply_X_mul_eq (σ : F ≃ₐ[k] F) {ζ : kˣ
     two_pos (hsq ▸ isIntegral_one.neg)
   have hη2 : η ^ 2 = -1 :=
     (algebraMap k F).injective (by rw [map_pow, hη, hsq, map_neg, map_one])
-  have hη4 : η ^ 4 = 1 := by rw [show 4 = 2 * 2 from rfl, pow_mul, hη2]; norm_num
-  refine ⟨(⟨ζ, hζ⟩, rootsOfUnity.mkOfPowEq η hη4), ?_⟩
-  have h₁ : ¬((rootsOfUnity.mkOfPowEq η hη4 : kˣ) : k) ^ 2 = 1 := by
-    rw [rootsOfUnity.coe_mkOfPowEq, hη2]
-    intro h
-    exact h2 (by linear_combination -h)
+  have : NeZero (2 : k) := ⟨h2⟩
+  have hprim := isPrimitiveRoot_four_of_sq_eq_neg_one hη2
+  refine ⟨(⟨ζ, hζ⟩, hprim.toRootsOfUnity), ?_⟩
+  have h₁ : ¬((hprim.toRootsOfUnity : kˣ) : k) ^ 2 = 1 := by
+    rw [IsPrimitiveRoot.val_toRootsOfUnity_coe]
+    exact hprim.pow_ne_one_of_pos_of_lt two_ne_zero (by decide)
   simp only [param, h₁, ↓reduceDIte]
   refine ((eq_reflectionAlgEquivOfSqEqXPowSubOne_iff hn hgen hy σ _ _).mpr ⟨hσx', ?_⟩).symm
-  simp only [rootsOfUnity.coe_mkOfPowEq, hη, ← hxdef]
+  simp only [IsPrimitiveRoot.val_toRootsOfUnity_coe, hη, ← hxdef]
   field_simp
 
 /-- Every automorphism acting on `x` by `x ↦ ζ x` or `x ↦ ζ / x` is a rotation or a

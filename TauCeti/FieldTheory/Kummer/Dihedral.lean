@@ -232,58 +232,45 @@ variable {F : Type*} [CommSemiring F] [Algebra F K] [Algebra F L] [IsScalarTower
   (hy : y ^ m = algebraMap K L a) (hgen : K⟮y⟯ = ⊤) (hm : finrank K L = m)
   (σ : K ≃ₐ[F] K) (w : L) (hw : w ^ m = algebraMap K L (σ a))
 
-/-- The ring endomorphism of `L` extending `σ` with `y ↦ w`. -/
-private noncomputable def kummerExtendRingHom : L →+* L :=
-  (AdjoinRoot.lift ((algebraMap K L).comp (σ : K →+* K)) w (by
-    simp [eval₂_sub, hw])).comp
-    ((adjoinRootXPowSubCEquivOfFinrankEq hy hgen hm).symm : L →+* AdjoinRoot (X ^ m - C a))
+/-- The ring automorphism of `L` extending `σ` with `y ↦ w`: identify `L` with `K[ᵐ√a]`, apply
+`σ` to the coefficients to reach `K[ᵐ√σ(a)]`, and identify that with `L` through `w`. -/
+private noncomputable def kummerExtendRingEquiv : L ≃+* L :=
+  (((adjoinRootXPowSubCEquivOfFinrankEq hy hgen hm).symm : L ≃+* AdjoinRoot (X ^ m - C a)).trans
+    (AdjoinRoot.mapRingEquiv (σ : K ≃+* K) (X ^ m - C a) (X ^ m - C (σ a))
+      (.of_eq (by simp)))).trans
+    (adjoinRootXPowSubCEquivOfFinrankEq hw
+      (adjoin_simple_eq_top_of_pow_eq_map hy hgen hm σ w hw) hm : AdjoinRoot _ ≃+* L)
 
 omit [Algebra F L] [IsScalarTower F K L] in
-private theorem kummerExtendRingHom_algebraMap (x : K) :
-    kummerExtendRingHom hy hgen hm σ w hw (algebraMap K L x) = algebraMap K L (σ x) := by
-  simp only [kummerExtendRingHom, RingHom.comp_apply, RingHom.coe_coe, AlgEquiv.commutes,
-    AdjoinRoot.algebraMap_eq, AdjoinRoot.lift_of]
+private theorem kummerExtendRingEquiv_algebraMap (x : K) :
+    kummerExtendRingEquiv hy hgen hm σ w hw (algebraMap K L x) = algebraMap K L (σ x) := by
+  simp only [kummerExtendRingEquiv, RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,
+    AlgEquiv.commutes, AdjoinRoot.coe_mapRingEquiv]
+  rw [AdjoinRoot.algebraMap_eq, AdjoinRoot.map_of, ← AdjoinRoot.algebraMap_eq, AlgEquiv.commutes]
+  rfl
 
 omit [Algebra F L] [IsScalarTower F K L] in
-private theorem kummerExtendRingHom_gen : kummerExtendRingHom hy hgen hm σ w hw y = w := by
-  simp [kummerExtendRingHom]
-
-omit [Algebra F L] [IsScalarTower F K L] in
-/-- The extension of `σ` is surjective: its image is a subfield containing `K` and `w`. -/
-private theorem kummerExtendRingHom_surjective :
-    Function.Surjective (kummerExtendRingHom hy hgen hm σ w hw) := by
-  set τ := kummerExtendRingHom hy hgen hm σ w hw
-  let E : IntermediateField K L :=
-    { τ.fieldRange with
-      algebraMap_mem' := fun x ↦ ⟨algebraMap K L (σ.symm x), by
-        rw [kummerExtendRingHom_algebraMap, AlgEquiv.apply_symm_apply]⟩ }
-  have hwE : w ∈ E := ⟨y, kummerExtendRingHom_gen hy hgen hm σ w hw⟩
-  have htop : (⊤ : IntermediateField K L) ≤ E :=
-    adjoin_simple_eq_top_of_pow_eq_map hy hgen hm σ.toRingEquiv w hw ▸ adjoin_simple_le_iff.2 hwE
-  exact fun x ↦ htop mem_top
+private theorem kummerExtendRingEquiv_gen : kummerExtendRingEquiv hy hgen hm σ w hw y = w := by
+  simp [kummerExtendRingEquiv]
 
 /-- **Extending an automorphism of the base across a Kummer extension.** Let `y` generate `L`
 over `K` with `y ^ m = a` and `[L : K] = m ≠ 0`, and let `σ` be an `F`-automorphism of `K`. If
 `w ∈ L` is a root of `X ^ m - σ(a)`, then `σ` extends to an `F`-automorphism of `L` sending `y`
 to `w`. -/
 noncomputable def kummerExtend : L ≃ₐ[F] L :=
-  AlgEquiv.ofBijective
-    { toRingHom := kummerExtendRingHom hy hgen hm σ w hw
-      commutes' := fun c ↦ by
-        simp [IsScalarTower.algebraMap_apply F K L, kummerExtendRingHom_algebraMap] }
-    ⟨(kummerExtendRingHom hy hgen hm σ w hw).injective,
-      kummerExtendRingHom_surjective hy hgen hm σ w hw⟩
+  AlgEquiv.ofCommutes (kummerExtendRingEquiv hy hgen hm σ w hw) fun c ↦ by
+    simp [IsScalarTower.algebraMap_apply F K L, kummerExtendRingEquiv_algebraMap]
 
 /-- The extension extends `σ`. -/
 @[simp]
 theorem kummerExtend_algebraMap (x : K) :
     kummerExtend hy hgen hm σ w hw (algebraMap K L x) = algebraMap K L (σ x) :=
-  kummerExtendRingHom_algebraMap hy hgen hm σ w hw x
+  kummerExtendRingEquiv_algebraMap hy hgen hm σ w hw x
 
 /-- The extension sends the generator to `w`. -/
 @[simp]
 theorem kummerExtend_apply_gen : kummerExtend hy hgen hm σ w hw y = w :=
-  kummerExtendRingHom_gen hy hgen hm σ w hw
+  kummerExtendRingEquiv_gen hy hgen hm σ w hw
 
 /-- An `F`-automorphism of `L` is the extension of `σ` with `y ↦ w` exactly when it extends `σ`
 and sends the generator to `w`. -/
