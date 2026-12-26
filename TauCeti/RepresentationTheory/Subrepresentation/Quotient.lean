@@ -99,7 +99,8 @@ it. -/
 def liftQ : ρ'.quotient.IntertwiningMap σ where
   toLinearMap := ρ'.toSubmodule.liftQ f.toLinearMap h
   isIntertwining' g := Submodule.linearMap_qext _ <| LinearMap.ext fun w ↦ by
-    simp only [LinearMap.comp_apply, Submodule.mkQ_apply, quotient_apply_quotientMk, Submodule.liftQ_apply,
+    simp only [LinearMap.comp_apply, Submodule.mkQ_apply, quotient_apply_quotientMk,
+      Submodule.liftQ_apply,
       Representation.IntertwiningMap.toLinearMap_apply, f.isIntertwining]
 
 /-- The linear map underlying `Subrepresentation.liftQ` is `Submodule.liftQ`. -/
