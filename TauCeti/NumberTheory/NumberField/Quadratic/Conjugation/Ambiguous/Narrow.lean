@@ -114,11 +114,14 @@ positive, then `ε / σε = y / x` is totally positive, so `±ε` is totally pos
 is trivial in the narrow class group. -/
 private theorem mk0_span_eq_one_of_mul_eq_mul_ringOfIntegersQuadraticConj
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
-    {x y ε : 𝓞 K} (hε0 : ε ≠ 0) (hxK : (x : K) ≠ 0)
+    {x y ε : 𝓞 K} (hxK : (x : K) ≠ 0)
     (hpos : IsTotallyPositive ((x : K) * (y : K)))
     (hε : x * ε = y * ringOfIntegersQuadraticConj hmin hgen ε)
     (h : Ideal.span ({ε} : Set (𝓞 K)) ∈ (Ideal (𝓞 K))⁰) :
     mk0 (⟨Ideal.span {ε}, h⟩ : (Ideal (𝓞 K))⁰) = 1 := by
+  have hε0 : ε ≠ 0 := by
+    rintro rfl
+    exact mem_nonZeroDivisors_iff_ne_zero.mp h (by simp)
   have hεK : (ε : K) ≠ 0 := RingOfIntegers.coe_ne_zero_iff.mpr hε0
   have hσεK : quadraticConj hmin hgen (ε : K) ≠ 0 := by
     simpa using (map_ne_zero_iff _ (quadraticConj hmin hgen).injective).mpr hεK
@@ -183,7 +186,7 @@ theorem exists_map_ringOfIntegersQuadraticConj_eq_self_of_sq_eq_one
         ⟨Ideal.span {ε}, mem_nonZeroDivisors_iff_ne_zero.mpr hspanε⟩ * J := rfl
     have hone : mk0 (⟨Ideal.span {ε}, mem_nonZeroDivisors_iff_ne_zero.mpr hspanε⟩ :
         (Ideal (𝓞 K))⁰) = 1 :=
-      mk0_span_eq_one_of_mul_eq_mul_ringOfIntegersQuadraticConj hmin hgen hε0 hxK hpos hε
+      mk0_span_eq_one_of_mul_eq_mul_ringOfIntegersQuadraticConj hmin hgen hxK hpos hε
         (mem_nonZeroDivisors_iff_ne_zero.mpr hspanε)
     rw [hprod, map_mul, hone, one_mul]
   refine ⟨⟨Ideal.span {ε} * (J : Ideal (𝓞 K)), mem_nonZeroDivisors_iff_ne_zero.mpr hI0⟩,
@@ -280,10 +283,13 @@ nonzero ideal `I`, then its narrow class is trivial: `γ / σγ` is totally posi
 is. -/
 theorem mk0_eq_one_of_eq_span
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
-    {ε : 𝓞 K} (hpos : IsTotallyPositive (ε : K)) {γ : 𝓞 K} (hγ0 : γ ≠ 0)
+    {ε : 𝓞 K} (hpos : IsTotallyPositive (ε : K)) {γ : 𝓞 K}
     (hσγ : ringOfIntegersQuadraticConj hmin hgen γ = ε * γ) {I : (Ideal (𝓞 K))⁰}
     (hcoe : (I : Ideal (𝓞 K)) = Ideal.span {γ}) :
     NarrowClassGroup.mk0 I = 1 := by
+  have hγ0 : γ ≠ 0 := by
+    rintro rfl
+    exact mem_nonZeroDivisors_iff_ne_zero.mp I.property (by simp [hcoe])
   have hσγK : quadraticConj hmin hgen (γ : K) = (ε : K) * (γ : K) := by
     rw [← coe_ringOfIntegersQuadraticConj hmin hgen γ, hσγ]
     push_cast
