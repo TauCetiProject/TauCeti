@@ -28,6 +28,24 @@ public section
 
 namespace LinearMap
 
+/-- If the characteristic polynomial of `T` splits and the image of each eigenvalue under
+`σ` has norm at most `r`, then the image of the determinant has norm at most `r ^ dim V`. -/
+theorem norm_map_det_le_pow_of_norm_eigenvalue_le
+    {K L V : Type*} [Field K] [NormedField L] [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] (T : V →ₗ[K] V) (σ : K →+* L) (hsplit : T.charpoly.Splits)
+    {r : ℝ} (h : ∀ a : K, Module.End.HasEigenvalue T a → ‖σ a‖ ≤ r) :
+    ‖σ T.det‖ ≤ r ^ Module.finrank K V := by
+  have heigen (a : K) (ha : a ∈ T.charpoly.roots) : ‖σ a‖ ≤ r :=
+    h a ((Module.End.hasEigenvalue_iff_isRoot_charpoly T a).mpr (Polynomial.isRoot_of_mem_roots ha))
+  calc
+    ‖σ T.det‖ = (T.charpoly.roots.map (fun a ↦ ‖σ a‖)).prod := by
+      rw [Module.End.det_eq_prod_roots_charpoly_of_splits hsplit]
+      exact map_multiset_prod ((normHom : L →*₀ ℝ).comp σ.toMonoidWithZeroHom) _
+    _ ≤ r ^ T.charpoly.roots.card :=
+      Multiset.prod_map_le_pow_card (f := (normHom : L →*₀ ℝ).comp σ.toMonoidWithZeroHom)
+        (fun a _ ↦ norm_nonneg (σ a)) heigen
+    _ = _ := by rw [← hsplit.natDegree_eq_card_roots, LinearMap.charpoly_natDegree]
+
 /-- If `T` has split characteristic polynomial and expands the norm measured after an
 injective semilinear map `f` by at most `r`, then the image of `det T` under the scalar
 homomorphism has norm at most `r ^ dim V`. -/
@@ -37,21 +55,11 @@ theorem norm_map_det_le_pow_of_norm_apply_le
     (T : V →ₗ[K] V) {σ : K →+* L} (f : V →ₛₗ[σ] W) (hf : Function.Injective f)
     (hsplit : T.charpoly.Splits) {r : ℝ} (h : ∀ x, ‖f (T x)‖ ≤ r * ‖f x‖) :
     ‖σ T.det‖ ≤ r ^ Module.finrank K V := by
-  have heigen (a : K) (ha : a ∈ T.charpoly.roots) : ‖σ a‖ ≤ r := by
-    have hroot : Module.End.HasEigenvalue T a :=
-      (Module.End.hasEigenvalue_iff_isRoot_charpoly T a).mpr (Polynomial.isRoot_of_mem_roots ha)
-    obtain ⟨x, hx, hx₀⟩ := hroot.exists_hasEigenvector
-    have hx' : 0 < ‖f x‖ := norm_pos_iff.mpr fun hz ↦ hx₀ (hf (hz.trans (map_zero f).symm))
-    have hTx := h x
-    rw [Module.End.mem_eigenspace_iff.mp hx, map_smulₛₗ, norm_smul] at hTx
-    exact le_of_mul_le_mul_right hTx hx'
-  calc
-    ‖σ T.det‖ = (T.charpoly.roots.map (fun a ↦ ‖σ a‖)).prod := by
-      rw [Module.End.det_eq_prod_roots_charpoly_of_splits hsplit]
-      exact map_multiset_prod ((normHom : L →*₀ ℝ).comp σ.toMonoidWithZeroHom) _
-    _ ≤ r ^ T.charpoly.roots.card :=
-      Multiset.prod_map_le_pow_card (f := (normHom : L →*₀ ℝ).comp σ.toMonoidWithZeroHom)
-        (fun a _ ↦ norm_nonneg (σ a)) heigen
-    _ = _ := by rw [← hsplit.natDegree_eq_card_roots, LinearMap.charpoly_natDegree]
+  refine T.norm_map_det_le_pow_of_norm_eigenvalue_le σ hsplit fun a ha ↦ ?_
+  obtain ⟨x, hx, hx₀⟩ := ha.exists_hasEigenvector
+  have hx' : 0 < ‖f x‖ := norm_pos_iff.mpr fun hz ↦ hx₀ (hf (hz.trans (map_zero f).symm))
+  have hTx := h x
+  rw [Module.End.mem_eigenspace_iff.mp hx, map_smulₛₗ, norm_smul] at hTx
+  exact le_of_mul_le_mul_right hTx hx'
 
 end LinearMap
