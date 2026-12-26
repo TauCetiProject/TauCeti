@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.CommunicationComplexity.PartitionNumber
 public import TauCeti.Data.Bool.Sign
+import TauCeti.Order.Partition.Finpartition
 
 /-!
 # Discrepancy and public-coin protocols
@@ -130,8 +131,7 @@ theorem abs_sum_mul_boolSign_mul_boolSign_le [DecidableEq X] [DecidableEq Y]
       #P.parts * discrepancy μ f := by
   calc |∑ q, μ q * boolSign (g q.1 q.2) * boolSign (f q.1 q.2)|
       = |∑ R ∈ P.parts, ∑ q ∈ R, μ q * boolSign (g q.1 q.2) * boolSign (f q.1 q.2)| := by
-        conv_lhs => rw [← P.biUnion_parts, sum_biUnion P.disjoint]
-        simp only [id_eq]
+        rw [P.sum_sum_parts]
     _ ≤ ∑ R ∈ P.parts, |∑ q ∈ R, μ q * boolSign (g q.1 q.2) * boolSign (f q.1 q.2)| :=
         abs_sum_le_sum_abs _ _
     _ ≤ #P.parts * discrepancy μ f := by
@@ -159,15 +159,6 @@ theorem sum_le_partitionNumber_mul_discrepancy [DecidableEq X] [DecidableEq Y] (
   simp only [mul_assoc, boolSign_mul_self, mul_one, hcard] at h
   exact (le_abs_self _).trans h
 
-/-- The correlation of `g` with `f` is the total weight minus twice the weight of the inputs where
-they differ. -/
-private theorem sum_mul_boolSign_mul_boolSign (μ : X × Y → ℝ) (g f : X → Y → Bool) :
-    ∑ q, μ q * boolSign (g q.1 q.2) * boolSign (f q.1 q.2) =
-      ∑ q, μ q - 2 * ∑ q with g q.1 q.2 ≠ f q.1 q.2, μ q := by
-  rw [sum_filter, mul_sum, ← sum_sub_distrib]
-  refine sum_congr rfl fun q _ => ?_
-  cases g q.1 q.2 <;> cases f q.1 q.2 <;> norm_num <;> ring
-
 /-- The discrepancy bound for arbitrary weights: the total weight minus twice the weight of the
 inputs where the output of `p` differs from `f` is at most `2 ^ depth p` times the discrepancy. -/
 theorem sum_sub_two_mul_sum_eval_ne_le_two_pow_depth_mul_discrepancy (μ : X × Y → ℝ)
@@ -176,7 +167,7 @@ theorem sum_sub_two_mul_sum_eval_ne_le_two_pow_depth_mul_discrepancy (μ : X × 
       2 ^ p.depth * discrepancy μ f := by
   classical
   obtain ⟨P, hcard, hP⟩ := p.exists_finpartition_isMonoRectangle
-  rw [← sum_mul_boolSign_mul_boolSign μ p.eval f]
+  rw [← sum_mul_boolSign_mul_boolSign]
   refine (le_abs_self _).trans ((P.abs_sum_mul_boolSign_mul_boolSign_le hP μ f).trans ?_)
   exact mul_le_mul_of_nonneg_right (mod_cast hcard) (discrepancy_nonneg μ f)
 

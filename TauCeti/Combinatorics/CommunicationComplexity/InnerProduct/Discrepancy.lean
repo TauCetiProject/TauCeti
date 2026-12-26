@@ -58,8 +58,9 @@ theorem discrepancy_innerProduct_le (n : ℕ) :
         gcongr <;> exact hcard _
     _ = 1 / √(2 ^ n) := by
         rw [Real.sqrt_mul (by positivity), Real.sqrt_mul_self (by positivity), h4]
-        field_simp
-        exact Real.sq_sqrt (by positivity)
+        have hs : √(2 ^ n : ℝ) ^ 2 = 2 ^ n := Real.sq_sqrt (by positivity)
+        rw [div_mul_eq_mul_div, div_eq_div_iff (by positivity) (by positivity)]
+        linear_combination 2 ^ n * hs
 
 /-- The **public-coin lower bound for the inner product**: if a probability distribution on a
 finite family of protocols of depth at most `d` errs with probability at most `ε` on every input
