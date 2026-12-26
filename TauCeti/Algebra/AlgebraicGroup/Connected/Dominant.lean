@@ -46,7 +46,9 @@ theorem injective_comp_mkQuotient_identityComponent
       (Bialgebra.augmentationPoint k F))))
   let _ := (p.hom : D →+* F).toAlgebra
   let _ := ((algebraMap F C).comp (p.hom : D →+* F)).toAlgebra
-  have : Module.Flat D C := RingHom.Flat.comp (p.faithfullyFlat_of_injective hp).flat hflat
+  have : Module.Flat D C := by
+    rw [← RingHom.flat_algebraMap_iff, RingHom.algebraMap_toAlgebra]
+    exact .comp (p.faithfullyFlat_of_injective hp).flat hflat
   have : Nontrivial C :=
     (connectedSpace_identityComponent F).toNonempty.elim fun x ↦
       x.nontrivial

@@ -58,7 +58,8 @@ theorem moduleFinite_quotient_comap_of_kernelHopfIdeal_le_identityComponent
     exact fun x hx ↦ (HopfIdeal.mem_identityComponent K x).mp (hker hx)
   exact Module.Finite.of_injective
     (LinearMap.codRestrict (Subalgebra.toSubmodule I.coinvariants) j.hom.toLinearMap hrange)
-    fun a b hab ↦ CommHopfAlgCat.quotientMap_injective_of_comap_le _ K π hle
-      (HopfIdeal.comap_toIdeal K π.hom).ge congr(($hab).val)
+    ((LinearMap.injective_codRestrict_iff hrange).mpr
+      (CommHopfAlgCat.quotientMap_injective_of_comap_le _ K π hle
+        (HopfIdeal.comap_toIdeal K π.hom).ge))
 
 end TauCeti.FiniteTypeCommHopfAlgCat

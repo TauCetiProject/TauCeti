@@ -88,7 +88,7 @@ crossed homomorphism `u s⁻¹` is a coboundary. -/
 private theorem exists_apply_mul_inv_eq_smul (hI : I.IsNormal) {f : G} {χ : GroupLike k G}
     (hprim : Bialgebra.IsPrimitiveElem k ((CommHopfAlgCat.mkQuotient G.obj I).hom f))
     (hweight : HopfIdeal.HasWeight I f χ)
-    {B : Type u} [CommRing B] [HopfAlgebra k B]
+    {B : Type u} [CommRing B] [Bialgebra k B]
     (hB : Subcoalgebra.groupLikeSetSpan (R := k) (C := B) Set.univ = ⊤) (u s : G →ₐc[k] B)
     (h : toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹ ∈
       CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of k B)) :
@@ -164,7 +164,7 @@ coboundary of `β`. If `y` is a rational point of `N` with `x y = -β`, then `x`
 private theorem conj_mul_inv_mem_and_apply_eq_zero (hI : I.IsNormal) {f : G} {χ : GroupLike k G}
     (hprim : Bialgebra.IsPrimitiveElem k ((CommHopfAlgCat.mkQuotient G.obj I).hom f))
     (hweight : HopfIdeal.HasWeight I f χ)
-    {B : Type u} [CommRing B] [HopfAlgebra k B] (u s : G →ₐc[k] B)
+    {B : Type u} [CommRing B] [Bialgebra k B] (u s : G →ₐc[k] B)
     (h : toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹ ∈
       CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of k B)) {β : k}
     (hβ : (toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹).ofConv f = β • (1 - s χ))
@@ -201,7 +201,7 @@ conjugation by a point of `N`, the homomorphisms `u` and `s` agree modulo a smal
 private theorem exists_lt_mul_inv_mem [IsAlgClosed k] [IsReduced G]
     [ConnectedSpace (PrimeSpectrum G)] [Group.IsSolvable (WithConv (G →ₐ[k] k))]
     (hI : HopfIdeal.IsUnipotentRadicalCandidate G I) (hne : I ≠ HopfIdeal.augmentation k G)
-    {B : Type u} [CommRing B] [HopfAlgebra k B]
+    {B : Type u} [CommRing B] [Bialgebra k B]
     (hB : Subcoalgebra.groupLikeSetSpan (R := k) (C := B) Set.univ = ⊤) (u s : G →ₐc[k] B)
     (h : toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹ ∈
       CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of k B)) :
@@ -251,7 +251,7 @@ field, and let `u` and `s` be homomorphisms from a diagonalizable group to `G` t
 theorem exists_conj_eq_of_mul_inv_mem_quotientPointsSubgroup [IsAlgClosed k]
     {G : FiniteTypeCommHopfAlgCat.{u, u} k} [IsReduced G] [ConnectedSpace (PrimeSpectrum G)]
     [Group.IsSolvable (WithConv (G →ₐ[k] k))] {I : HopfIdeal k G}
-    (hI : HopfIdeal.IsUnipotentRadicalCandidate G I) {B : Type u} [CommRing B] [HopfAlgebra k B]
+    (hI : HopfIdeal.IsUnipotentRadicalCandidate G I) {B : Type u} [CommRing B] [Bialgebra k B]
     (hB : Subcoalgebra.groupLikeSetSpan (R := k) (C := B) Set.univ = ⊤) (u s : G →ₐc[k] B)
     (h : toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹ ∈
       CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of k B)) :

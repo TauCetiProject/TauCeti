@@ -55,7 +55,7 @@ private theorem mapDomain_eq_of_mul_inv_mem_quotientPointsSubgroup
     (hU : unipotentCommHopfAlgProperty k (CommHopfAlgCat.quotient G.obj K))
     {Q : _root_.CommHopfAlgCat.{u} k} (π : Q ⟶ G.obj) (hπ : Function.Injective π.hom)
     (hker : CommHopfAlgCat.kernelHopfIdeal π = K.identityComponent)
-    {B : Type u} [CommRing B] [HopfAlgebra k B]
+    {B : Type u} [CommRing B] [Bialgebra k B]
     (hB : Subcoalgebra.groupLikeSetSpan (R := k) (C := B) Set.univ = ⊤) (u s : G →ₐc[k] B)
     (h : toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹ ∈
       CommHopfAlgCat.quotientPointsSubgroup G.obj K (CommAlgCat.of k B)) :
@@ -93,7 +93,7 @@ theorem mul_inv_mem_quotientPointsSubgroup_identityComponent [IsAlgClosed k]
     {G : FiniteTypeCommHopfAlgCat.{u, u} k} [IsReduced G] [ConnectedSpace (PrimeSpectrum G)]
     {K : HopfIdeal k G} (hK : K.IsNormal) [IsReduced (FiniteTypeCommHopfAlgCat.quotient G K)]
     (hU : unipotentCommHopfAlgProperty k (CommHopfAlgCat.quotient G.obj K))
-    {B : Type u} [CommRing B] [HopfAlgebra k B]
+    {B : Type u} [CommRing B] [Bialgebra k B]
     (hB : Subcoalgebra.groupLikeSetSpan (R := k) (C := B) Set.univ = ⊤) (u s : G →ₐc[k] B)
     (h : toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹ ∈
       CommHopfAlgCat.quotientPointsSubgroup G.obj K (CommAlgCat.of k B)) :

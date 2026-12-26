@@ -17,8 +17,8 @@ import TauCeti.RingTheory.Smooth.GeometricallyReduced
 A unipotent radical candidate `I` in the coordinate algebra of an affine group `G` of finite type
 cuts out a smooth connected unipotent normal subgroup `N`
 (`TauCeti.HopfIdeal.IsUnipotentRadicalCandidate`). This file records what these conditions say about
-the coordinate algebra of `N`: it is smooth and reduced, its spectrum is connected, every
-representation of `N` has a nonzero fixed vector, and over a perfect field it is a domain.
+the coordinate algebra of `N`: it is smooth, reduced and a domain, its spectrum is connected, and
+every representation of `N` has a nonzero fixed vector.
 
 ## Main declarations
 
@@ -57,8 +57,8 @@ theorem connectedSpace (hI : IsUnipotentRadicalCandidate G I) :
     ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.quotient G.obj I)) :=
   hI.geometricallyConnected.connectedSpace
 
-/-- Over a perfect field, the subgroup cut out by a unipotent radical candidate is integral. -/
-theorem isDomain [PerfectField k] (hI : IsUnipotentRadicalCandidate G I) :
+/-- The subgroup cut out by a unipotent radical candidate is integral. -/
+theorem isDomain (hI : IsUnipotentRadicalCandidate G I) :
     IsDomain (CommHopfAlgCat.quotient G.obj I) :=
   have := hI.isReduced
   have := hI.connectedSpace

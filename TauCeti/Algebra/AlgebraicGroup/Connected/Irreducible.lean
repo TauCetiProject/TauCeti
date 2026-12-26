@@ -46,10 +46,10 @@ type is geometrically irreducible.
 
 * `CommHopfAlgCat.irreducibleSpace_primeSpectrum_of_connectedSpace`: a finite-type commutative
   Hopf algebra over a perfect field with connected prime spectrum has irreducible prime spectrum.
-* `CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace`: if moreover it is reduced, then it is a
-  domain.
 * `TauCeti.geometricallyConnectedCommHopfAlgProperty.irreducibleSpace`: a geometrically connected
   finite-type commutative Hopf algebra over any field has irreducible prime spectrum.
+* `CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace`: a reduced finite-type commutative Hopf
+  algebra over any field with connected prime spectrum is a domain.
 * `TauCeti.geometricallyConnectedCommHopfAlgProperty.irreducibleSpace_tensorProduct`: it keeps
   irreducible prime spectrum after every extension of the base field.
 
@@ -90,14 +90,6 @@ theorem irreducibleSpace_primeSpectrum_of_connectedSpace (k : Type u) [Field k] 
     AlgebraicGeometry.irreducibleSpace_of_connected_of_isDomain_stalk _ fun _ ↦ inferInstance
   exact e.irreducibleSpace_iff.mp this
 
-/-- **A reduced connected affine group of finite type over a perfect field is integral**: its
-coordinate algebra is a domain. -/
-theorem isDomain_of_isReduced_of_connectedSpace (k : Type u) [Field k] [PerfectField k]
-    (H : CommHopfAlgCat.{v} k) [Algebra.FiniteType k H] [IsReduced H]
-    [ConnectedSpace (PrimeSpectrum H)] : IsDomain H :=
-  have := irreducibleSpace_primeSpectrum_of_connectedSpace k H
-  PrimeSpectrum.isDomain_of_isReduced_of_irreducibleSpace H
-
 end CommHopfAlgCat
 
 namespace TauCeti
@@ -135,3 +127,13 @@ theorem geometricallyConnectedCommHopfAlgProperty.irreducibleSpace_tensorProduct
     (Algebra.TensorProduct.comm k H K).toRingEquiv).irreducibleSpace_iff.mpr this
 
 end TauCeti
+
+/-- **A reduced connected affine group of finite type over a field is integral**: its coordinate
+algebra is a domain. The field need not be perfect, since a connected affine group is geometrically
+connected. -/
+theorem CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace (k : Type u) [Field k]
+    (H : CommHopfAlgCat.{v} k) [Algebra.FiniteType k H] [IsReduced H]
+    [ConnectedSpace (PrimeSpectrum H)] : IsDomain H :=
+  have := TauCeti.geometricallyConnectedCommHopfAlgProperty.irreducibleSpace k H
+    (.of_connectedSpace k H)
+  PrimeSpectrum.isDomain_of_isReduced_of_irreducibleSpace H
