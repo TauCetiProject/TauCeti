@@ -45,32 +45,35 @@ open scoped Matrix
 
 namespace TauCeti
 
-variable {ι : Type*} [Finite ι] {k : ℕ} {g : Fin k → MvPolynomial ι ℝ}
+variable {ι : Type*} [Finite ι]
 
 /-- An affine polynomial nonnegative on a nonempty polyhedron is a nonnegative linear
-combination of `1` and its defining affine polynomials (Schmüdgen, Lemma 12.43). -/
-theorem exists_eq_C_add_sum_smul_of_nonneg_on_basicClosedSet
-    (hg : ∀ j, (g j).totalDegree ≤ 1) (hne : (basicClosedSet g).Nonempty)
-    {p : MvPolynomial ι ℝ} (hdeg : p.totalDegree ≤ 1)
-    (hp : ∀ x ∈ basicClosedSet g, 0 ≤ eval x p) :
-    ∃ c : ℝ, 0 ≤ c ∧ ∃ w : Fin k → ℝ, (∀ j, 0 ≤ w j) ∧
+combination of `1` and its defining affine polynomials over any linearly ordered field
+(Schmüdgen, Lemma 12.43). -/
+theorem exists_eq_C_add_sum_smul_of_nonneg_on_polyhedron
+    {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {J : Type*} [Fintype J] {g : J → MvPolynomial ι K}
+    (hg : ∀ j, (g j).totalDegree ≤ 1) (hne : ∃ x, ∀ j, 0 ≤ eval x (g j))
+    {p : MvPolynomial ι K} (hdeg : p.totalDegree ≤ 1)
+    (hp : ∀ x, (∀ j, 0 ≤ eval x (g j)) → 0 ≤ eval x p) :
+    ∃ c : K, 0 ≤ c ∧ ∃ w : J → K, (∀ j, 0 ≤ w j) ∧
       p = C c + ∑ j, w j • g j := by
   classical
   let := Fintype.ofFinite ι
   choose a ha using fun j ↦ AffineMap.exists_toMvPolynomial_eq_of_totalDegree_le_one (hg j)
   obtain ⟨b, rfl⟩ := AffineMap.exists_toMvPolynomial_eq_of_totalDegree_le_one hdeg
   -- Write the defining inequalities as `A x ≤ r`, with the constant terms on the right.
-  let A : Matrix (Fin k) ι ℝ := fun j i ↦ -((a j).linear (Pi.single i 1))
-  let r : Fin k → ℝ := fun j ↦ a j 0
-  let c : ι → ℝ := fun i ↦ -(b.linear (Pi.single i 1))
-  have heval (f : (ι → ℝ) →ᵃ[ℝ] ℝ) (x : ι → ℝ) :
+  let A : Matrix J ι K := fun j i ↦ -((a j).linear (Pi.single i 1))
+  let r : J → K := fun j ↦ a j 0
+  let c : ι → K := fun i ↦ -(b.linear (Pi.single i 1))
+  have heval (f : (ι → K) →ᵃ[K] K) (x : ι → K) :
       eval x f.toMvPolynomial = (fun i ↦ f.linear (Pi.single i 1)) ⬝ᵥ x + f 0 := by
     simp [AffineMap.toMvPolynomial_eq_sum, dotProduct]
-  have hK (x : ι → ℝ) : A *ᵥ x ≤ r ↔ x ∈ basicClosedSet g := by
-    simp only [Pi.le_def, Matrix.mulVec, A, r, mem_basicClosedSet,
+  have hK (x : ι → K) : A *ᵥ x ≤ r ↔ ∀ j, 0 ≤ eval x (g j) := by
+    simp only [Pi.le_def, Matrix.mulVec, A, r,
       ← ha, heval, dotProduct, neg_mul, Finset.sum_neg_distrib]
     exact forall_congr' fun j ↦ by constructor <;> intro h <;> linarith
-  have hvalid : ∀ x, A *ᵥ x ≤ r → (0 : Matrix (Fin 0) ι ℝ) *ᵥ x = 0 →
+  have hvalid : ∀ x, A *ᵥ x ≤ r → (0 : Matrix (Fin 0) ι K) *ᵥ x = 0 →
       c ⬝ᵥ x ≤ b 0 := by
     intro x hx _
     have := hp x ((hK x).1 hx)
@@ -79,20 +82,22 @@ theorem exists_eq_C_add_sum_smul_of_nonneg_on_basicClosedSet
     linarith
   obtain ⟨w, hw, z, hwA, hwr⟩ :=
     (Matrix.forall_dotProduct_le_iff_exists_vecMul_add_vecMul_eq A r
-      (0 : Matrix (Fin 0) ι ℝ) 0 c (b 0)
+      (0 : Matrix (Fin 0) ι K) 0 c (b 0)
       (by obtain ⟨x, hx⟩ := hne; exact ⟨x, (hK x).2 hx, by simp⟩)).1 hvalid
   simp only [Matrix.vecMul_zero, add_zero, dotProduct, Finset.univ_eq_empty,
     Finset.sum_empty] at hwA hwr
   refine ⟨b 0 - ∑ j, w j * a j 0, sub_nonneg.2 hwr, w, hw, ?_⟩
   apply MvPolynomial.funext
   intro x
-  have hlinear := congrArg (fun v : ι → ℝ ↦ v ⬝ᵥ x) hwA
+  have hlinear := congrArg (fun v : ι → K ↦ v ⬝ᵥ x) hwA
   rw [← Matrix.dotProduct_mulVec] at hlinear
   simp only [Matrix.mulVec, A, c, dotProduct, neg_mul,
     Finset.sum_neg_distrib, mul_neg] at hlinear
   simp only [map_add, eval_C, map_sum, smul_eval, ← ha, heval, dotProduct, mul_add,
     Finset.sum_add_distrib]
   linarith
+
+variable {k : ℕ} {g : Fin k → MvPolynomial ι ℝ}
 
 /-- A preprime containing affine inequalities that cut out a nonempty compact polyhedron
 is Archimedean. No interior assumption on the polyhedron is needed. -/
@@ -105,7 +110,9 @@ theorem IsPreprime.isArchimedeanCone_of_isCompact_basicClosedSet
   have hmem {p : MvPolynomial ι ℝ} (hd : p.totalDegree ≤ 1)
       (hp : ∀ x ∈ basicClosedSet g, 0 ≤ eval x p) : p ∈ Q := by
     obtain ⟨c, hc, w, hw, rfl⟩ :=
-      exists_eq_C_add_sum_smul_of_nonneg_on_basicClosedSet hg hne hd hp
+      exists_eq_C_add_sum_smul_of_nonneg_on_polyhedron hg
+        (by obtain ⟨x, hx⟩ := hne; exact ⟨x, mem_basicClosedSet.1 hx⟩) hd
+        (by simpa only [mem_basicClosedSet] using hp)
     exact hQ.add_mem (hQ.algebraMap_mem hc)
       (hQ.mem_toSubalgebra.1 (hQ.toSubalgebra.sum_mem fun j _ ↦
         hQ.mem_toSubalgebra.2 (hQ.smul_mem (hw j) (hgQ j))))
