@@ -6,14 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!
 # Orthogonal automorphisms in an orthogonal basis
 
-In an orthogonal basis, polarization against a basis vector extracts its coordinate, and the
-reflection in that vector negates just that coordinate. The entries of an orthogonal
-automorphism and its inverse satisfy the weighted transpose identity. These formulas connect
-the reflection calculus with integrality of matrices over local fields.
+In an orthogonal basis, the quadratic value of a vector is the sum of the squares of its
+coordinates weighted by the values of the basis vectors, polarization against a basis vector
+extracts its coordinate, and the reflection in that vector negates just that coordinate. The
+entries of an orthogonal automorphism and its inverse satisfy the weighted transpose identity.
+These formulas connect the reflection calculus with integrality of matrices over local fields.
 
 ## References
 
@@ -28,6 +30,23 @@ open Module TauCeti.QuadraticMap
 
 variable {R V ι : Type*} [CommRing R] [AddCommGroup V] [Module R V]
   (Q : QuadraticForm R V) (b : Basis ι R V)
+
+/-- The quadratic value of a vector in the coordinates of an orthogonal basis, as a sum over the
+support of its coordinates. -/
+theorem apply_eq_sum_support_repr_sq_mul (hb : ∀ i j, i ≠ j → Q.IsOrtho (b i) (b j)) (x : V) :
+    Q x = ∑ i ∈ (b.repr x).support, b.repr x i ^ 2 * Q (b i) := by
+  conv_lhs => rw [← b.linearCombination_repr x, Finsupp.linearCombination_apply, Finsupp.sum]
+  rw [Q.map_sum_of_pairwise_isOrtho]
+  · simp [QuadraticMap.map_smul, _root_.sq]
+  · intro i _ j _ hij
+    exact isOrtho_polarBilin.mp (by simp [(hb i j hij).polar_eq_zero])
+
+/-- The quadratic value of a vector in the coordinates of a finite orthogonal basis. -/
+theorem apply_eq_sum_repr_sq_mul [Fintype ι] (hb : ∀ i j, i ≠ j → Q.IsOrtho (b i) (b j)) (x : V) :
+    Q x = ∑ i, b.repr x i ^ 2 * Q (b i) := by
+  rw [apply_eq_sum_support_repr_sq_mul Q b hb]
+  exact Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ by
+    simp [Finsupp.notMem_support_iff.mp hi]
 
 /-- Polarization against a vector of an orthogonal basis extracts the corresponding coordinate.
 The factor two uses the unhalved polarization. -/
