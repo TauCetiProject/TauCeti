@@ -222,6 +222,7 @@ theorem gluedVacuum_eq_sum (c : ℂ) (s : ∀ j, X (j + 1) × X j → ℤˣ) (la
   simp only [Fintype.piFinset_univ]
 
 /-- With no places to glue at, the glued vacuum of a translation is its plain vacuum. -/
+@[simp]
 theorem gluedVacuum_empty (c : ℂ) (s : ∀ j, X (j + 1) × X j → ℤˣ) (last : ∀ i, X (2 * i))
     (p : ℕ) (x : ChainTranslation E X) :
     W.gluedVacuum ∅ N c s last p x = W.plainVacuum c s p x := by

@@ -34,7 +34,8 @@ sense of `Representation.CoindKernel.IsJointlyInvariant`.
 
 ## Main definitions
 
-* `TauCeti.WeilData.chainWeilOp`, `TauCeti.WeilData.chainTensorWeilOp`: the actions.
+* `TauCeti.WeilData.chainWeilOp`, `TauCeti.WeilData.chainTensorWeilOp`: the actions;
+  `TauCeti.WeilData.chainWeilOp_def` identifies the first with the pair Weil representation.
 * `TauCeti.WeilData.ChainTensor.IsInvariant`: joint invariance of a tensor of data.
 * `TauCeti.WeilData.IsChainDatum`, `TauCeti.WeilData.IsWeakChainDatum`: (weak) chain data.
 
@@ -97,10 +98,17 @@ noncomputable def chainWeilOp (g : ∀ j, finiteAdelicUnitaryGroup E (X j)) (j :
   W.pairWeilRep (σ j) (σ (j + 1)) (a j) (b j) h₄ h₇
     (ofFinite E (σ j) (g j), ofFinite E (σ (j + 1)) (g (j + 1)))
 
+/-- `ω_j(g_j, g_{j+1})` is the Weil representation `ω_{a_j,b_j}` of the pair at the finite
+points `(1, g_j)`, `(1, g_{j+1})`. -/
+theorem chainWeilOp_def (g : ∀ j, finiteAdelicUnitaryGroup E (X j)) (j : ℕ) :
+    W.chainWeilOp σ a b h₄ h₇ g j = W.pairWeilRep (σ j) (σ (j + 1)) (a j) (b j) h₄ h₇
+      (ofFinite E (σ j) (g j), ofFinite E (σ (j + 1)) (g (j + 1))) :=
+  (rfl)
+
 /-- At the trivial finite points, `ω_j(1, 1)` is the identity. -/
 @[simp]
 theorem chainWeilOp_one (j : ℕ) : W.chainWeilOp σ a b h₄ h₇ 1 j = 1 := by
-  rw [chainWeilOp, Pi.one_apply, Pi.one_apply, map_one, map_one, Prod.mk_one_one, map_one]
+  rw [chainWeilOp_def, Pi.one_apply, Pi.one_apply, map_one, map_one, Prod.mk_one_one, map_one]
 
 /-- The action `⨂_i ω_{2i}(g_{2i}, g_{2i+1}) ⊗ ω_{2i+1}(g_{2i+1}, g_{2i+2})` of the finite points
 `(g_j)` on the tensor space of data of `p` double lifts. -/
@@ -141,7 +149,7 @@ theorem chainWeilOp_one_one_integralVacuum_eq_self (c : ℂ)
     (hg' : g (j + 1) ∈ integralAdelicUnitaryGroup E (X (j + 1))) :
     W.chainWeilOp σ 1 1 h₄ h₇ g j (W.integralVacuum c (chainSigns σ j)) =
       W.integralVacuum c (chainSigns σ j) := by
-  simp only [chainWeilOp, pairWeilRep_apply, Pi.one_apply, pairCharacter_one]
+  simp only [chainWeilOp_def, pairWeilRep_apply, Pi.one_apply, pairCharacter_one]
   rw [← ofFinite_finitePart_onHom_ofFinite, integralVacuum_def, map_smul,
     W.dataWeilRep_ofFinite_dataVacuum_eq_self_of_mem_integralAdelicUnitaryGroup h₄ h₇
       (finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup hg hg')]
@@ -158,6 +166,7 @@ theorem ChainTensor.isInvariant_iff :
   Iff.rfl
 
 /-- The zero tensor is jointly invariant. -/
+@[simp]
 theorem ChainTensor.isInvariant_zero : ChainTensor.IsInvariant W σ a b h₄ h₇ K p 0 :=
   fun _ _ _ ↦ map_zero _
 
