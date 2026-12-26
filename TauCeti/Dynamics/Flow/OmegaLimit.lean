@@ -249,6 +249,23 @@ theorem orbit_eq_image_Icc_of_apply_eq_self {ϕ : Flow (AddSubmonoid.nonneg ℝ)
       simp only [AddSubmonoid.coe_add, Nat.cast_succ, add_mul, one_mul, add_comm (L : ℝ)] at ht
       exact ih s (lt_of_add_lt_add_right ht)
 
+/-- Every point on a semiflow orbit with a positive period has the same forward orbit. -/
+theorem orbit_apply_of_apply_eq_self {ϕ : Flow (AddSubmonoid.nonneg ℝ) α} {y : α}
+    {L : AddSubmonoid.nonneg ℝ} (hL : 0 < L) (hy : ϕ L y = y)
+    (t : AddSubmonoid.nonneg ℝ) : ϕ.orbit (ϕ t y) = ϕ.orbit y := by
+  have ht := ϕ.mem_orbit y t
+  rw [orbit_eq_image_Icc_of_apply_eq_self hL hy] at ht
+  obtain ⟨s, hs, hst⟩ := ht
+  obtain ⟨d, rfl⟩ := exists_add_of_le hs.2
+  have hreturn : ϕ d (ϕ t y) = y := by
+    rw [← hst, ← map_add, add_comm, hy]
+  have hy' : y ∈ ϕ.orbit (ϕ t y) := ϕ.mem_orbit_iff.2 ⟨d, hreturn⟩
+  apply Subset.antisymm
+  · rintro z ⟨r, rfl⟩
+    exact ϕ.mem_orbit_of_mem_orbit r (ϕ.mem_orbit y t)
+  · rintro z ⟨r, rfl⟩
+    exact ϕ.mem_orbit_of_mem_orbit r hy'
+
 /-- The forward orbit of a point `y` of a semiflow with `ϕ L y = y` for a positive time `L` is
 compact. -/
 theorem isCompact_orbit_of_apply_eq_self {ϕ : Flow (AddSubmonoid.nonneg ℝ) α} {y : α}
@@ -257,7 +274,7 @@ theorem isCompact_orbit_of_apply_eq_self {ϕ : Flow (AddSubmonoid.nonneg ℝ) α
     (isClosed_Ici (a := (0 : ℝ))).isClosedEmbedding_subtypeVal.isCompact_preimage
       (isCompact_Icc (a := (0 : ℝ)) (b := (L : ℝ)))
   rw [orbit_eq_image_Icc_of_apply_eq_self hL hy]
-  exact htimes.image (ϕ.continuous continuous_id continuous_const)
+  exact htimes.image (ϕ.continuous_eval_const y)
 
 /-- If the forward orbit of `x` under a semiflow on a Hausdorff space passes through the same point
 at two different times `a ≠ b`, then the ω-limit set of `x` lies in the forward orbit of `x`. -/

@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Dynamics.Flow.Monotone
 public import TauCeti.Dynamics.Flow.NonwanderingSet
-import Mathlib.Dynamics.FixedPoints.Basic
-import Mathlib.Order.Interval.Set.ProjIcc
 import TauCeti.Algebra.Order.Monoid.Submonoid
 import TauCeti.Dynamics.Flow.Basic
 import TauCeti.Dynamics.Flow.OmegaLimit
@@ -16,8 +14,9 @@ import TauCeti.Dynamics.Flow.OmegaLimit
 /-!
 # Ordered orbit closures of strongly monotone semiflows
 
-If a non-wandering point is related to a distinct point on its own forward orbit, the entire
-orbit closure is ordered. The key step is that a time giving such a related pair lies in the
+For a semiflow strongly monotone with respect to a closed set symmetric under negation, if a
+non-wandering point is related to a distinct point on its own forward orbit, the entire orbit
+closure is ordered. The key step is that a time giving such a related pair lies in the
 interior of the set of related times. Connectedness then propagates the relation between return
 times. For a periodic point, this gives a dichotomy between strongly ordered and unordered
 orbits.
@@ -37,17 +36,18 @@ open Filter Set Topology
 namespace Flow
 
 local notation "Time" => AddSubmonoid.nonneg ℝ
--- Keep the time submonoid as the codomain of the interval projection.
-local notation "clampTime" => (@id (ℝ → Time) (Set.projIci (0 : ℝ)))
+
+private noncomputable def clampTime (r : ℝ) : Time :=
+  ⟨max 0 r, AddSubmonoid.mem_nonneg.2 (le_max_left 0 r)⟩
 
 private theorem coe_clampTime (r : ℝ) : (clampTime r : ℝ) = max 0 r :=
-  Set.coe_projIci 0 r
+  rfl
 
 private theorem continuous_clampTime : Continuous clampTime :=
   (continuous_const.max continuous_id).subtype_mk _
 
 private theorem clampTime_coe (t : Time) : clampTime (t : ℝ) = t :=
-  Set.projIci_coe (t : Ici (0 : ℝ))
+  Subtype.ext (max_eq_right (AddSubmonoid.mem_nonneg.1 t.property))
 
 variable {X G : Type*} [TopologicalSpace X] [TopologicalSpace G] [AddGroup G] [ContinuousSub G]
   {φ : Flow Time X} {e : X → G} {C : Set G} {x : X}
@@ -58,16 +58,15 @@ private theorem sub_mem_of_nonwandering {s : Time} (he : Continuous e) (hC : IsC
     e x - e (φ s x) ∈ C := by
   let A := {y | e y - e (φ s y) ∈ C}
   have hA : IsClosed A :=
-    hC.preimage (he.sub (he.comp (φ.continuous continuous_const continuous_id)))
+    hC.preimage (he.sub (he.comp (φ.continuous_toFun s)))
   suffices hxA : x ∈ closure A from hA.closure_subset hxA
   refine mem_closure_iff_nhds.2 fun W hW ↦ ?_
   have hpre : (φ s) ⁻¹' V ∈ 𝓝 x :=
-    (φ.continuous continuous_const continuous_id).continuousAt.preimage_mem_nhds hV
+    (φ.continuous_toFun s).continuousAt.preimage_mem_nhds hV
   obtain ⟨t, ht, y, ⟨_, hyU, hyV⟩, hret⟩ :=
     mem_nonwanderingSet_iff.1 hx _ (inter_mem hW (inter_mem hU hpre)) T
-  have hcomm : φ t (φ s y) = φ s (φ t y) := by rw [← map_add, ← map_add, add_comm]
   refine ⟨φ t y, hret.1, ?_⟩
-  simpa only [A, mem_ofPred_eq, hcomm] using hUV y hyU (φ s y) hyV t ht
+  simpa only [A, mem_ofPred_eq, φ.apply_comm t s y] using hUV y hyU (φ s y) hyV t ht
 
 private theorem mem_interior_relatedTimes
     (hφ : φ.IsStronglyMonotoneWrt e C) (he : Continuous e) (hC : IsClosed C)
@@ -94,7 +93,8 @@ private theorem exists_pos_relatedTime_before_returns [T2Space X]
     isClosed_eq (φ.continuous continuous_clampTime continuous_const)
       continuous_const
   have hzero : (0 : ℝ) ∈ P := by
-    have hz : clampTime 0 = (0 : Time) := Subtype.ext (by simp only [coe_clampTime, max_self]; rfl)
+    have hz : clampTime 0 = (0 : Time) :=
+      Subtype.ext (by simp only [coe_clampTime, max_self, AddSubmonoid.coe_zero])
     simpa only [P, mem_ofPred_eq, hz] using φ.map_zero_apply x
   obtain ⟨a, ha⟩ := (isCompact_Icc.inter_right hP).exists_isGreatest
     ⟨0, ⟨le_rfl, T.property⟩, hzero⟩
@@ -167,8 +167,11 @@ private theorem sub_mem_all_relatedTimes [T2Space X] (hφ : φ.IsStronglyMonoton
       exact t.property
     simpa only [A, mem_ofPred_eq, clampTime_coe] using htA
 
-/-- Feng–Wang–Wu, Proposition 3.1. If a non-wandering point is related to a distinct point on
-its forward orbit, every pair of points in the closure of that orbit is related. -/
+/-- Feng–Wang–Wu, Proposition 3.1. Let `φ` be a strongly monotone semiflow on a Hausdorff space
+with respect to a closed set `C` symmetric under negation, through a continuous map `e`.
+If a non-wandering point `x` satisfies `e x - e (φ T x) ∈ C` for some time `T` with
+`x ≠ φ T x`, then `e a - e b ∈ C` for all points `a` and `b` in the closure of its forward
+orbit. -/
 theorem IsStronglyMonotoneWrt.sub_mem_of_mem_closure_orbit [T2Space X]
     (hφ : φ.IsStronglyMonotoneWrt e C) (he : Continuous e) (hC : IsClosed C)
     (hneg : ∀ v ∈ C, -v ∈ C) (hx : x ∈ φ.nonwanderingSet)
@@ -192,50 +195,36 @@ theorem IsStronglyMonotoneWrt.sub_mem_of_mem_closure_orbit [T2Space X]
   simpa only [R, mem_ofPred_eq] using (le_total s t).elim hordered (fun hts ↦ by
     simpa only [neg_sub] using hneg _ (hordered hts))
 
-/-- A positive-period orbit of a strongly monotone semiflow with respect to a closed symmetric
+/-- A positive-period orbit of a strongly monotone semiflow with respect to a closed
 set is either strongly ordered or unordered. -/
 theorem IsStronglyMonotoneWrt.pairwise_orbit_sub_mem_interior_or_notMem [T2Space X]
     (hφ : φ.IsStronglyMonotoneWrt e C) (he : Continuous e) (hC : IsClosed C)
-    (hneg : ∀ v ∈ C, -v ∈ C) {p : Time} (hp : 0 < p) (hpx : φ p x = x) :
+    {p : Time} (hp : 0 < p) (hpx : φ p x = x) :
     ((φ.orbit x).Pairwise fun a b ↦ e a - e b ∈ interior C) ∨
       (φ.orbit x).Pairwise fun a b ↦ e a - e b ∉ C := by
   classical
-  by_cases hu : (φ.orbit x).Pairwise fun a b ↦ e a - e b ∉ C
-  · exact Or.inr hu
-  rw [Set.Pairwise] at hu
-  push Not at hu
-  obtain ⟨a, ha, b, hb, hab, hrel⟩ := hu
-  obtain ⟨s, rfl⟩ := φ.mem_orbit_iff.1 ha
-  obtain ⟨t, rfl⟩ := φ.mem_orbit_iff.1 hb
+  by_cases hu : IsPseudoOrdered φ e C x
+  swap
+  · exact Or.inr (not_isPseudoOrdered_iff.1 hu)
+  obtain ⟨s, t, hne, hrel⟩ := isPseudoOrdered_iff.1 hu
   have hperiod : ∀ r : Time, φ p (φ r x) = φ r x := fun r ↦ by
-    rw [← map_add, add_comm, map_add, hpx]
-  have horbit (r : Time) : φ.orbit (φ r x) = φ.orbit x := by
-    apply subset_antisymm
-    · intro u hu
-      obtain ⟨d, rfl⟩ := φ.mem_orbit_iff.1 hu
-      exact φ.mem_orbit_iff.2 ⟨d + r, φ.map_add d r x⟩
-    · have hp' : 0 < (p : ℝ) := hp
-      obtain ⟨n, hn⟩ := exists_lt_nsmul hp' (r : ℝ)
-      have hrn : r ≤ n • p := Subtype.coe_le_coe.1 hn.le
-      obtain ⟨d, hd⟩ := exists_add_of_le hrn
-      have hiterate : Function.IsFixedPt ((φ p)^[n]) x :=
-        Function.IsFixedPt.iterate hpx n
-      have hx' : φ d (φ r x) = x := by rw [← map_add, add_comm, ← hd, map_nsmul, hiterate.eq]
-      intro u hu
-      obtain ⟨v, rfl⟩ := φ.mem_orbit_iff.1 hu
-      exact φ.mem_orbit_iff.2 ⟨v + d, by rw [map_add, hx']⟩
-  have hordered {s t : Time} (hst : s ≤ t) (hne : φ s x ≠ φ t x)
-      (h : e (φ s x) - e (φ t x) ∈ C) :
-      ∀ a ∈ φ.orbit x, ∀ b ∈ φ.orbit x, e a - e b ∈ C := by
-    obtain ⟨d, rfl⟩ := exists_add_of_le hst
-    rw [add_comm s d, map_add] at hne h
-    intro a ha b hb
-    rw [← horbit s] at ha hb
-    exact hφ.sub_mem_of_mem_closure_orbit he hC hneg (mem_nonwanderingSet_of_apply_eq_self hp
-      (hperiod s)) hne h (subset_closure ha) (subset_closure hb)
+    rw [φ.apply_comm, hpx]
+  have horbit := orbit_apply_of_apply_eq_self hp hpx s
+  have ht := φ.mem_orbit x t
+  rw [← horbit] at ht
+  obtain ⟨d, hd⟩ := φ.mem_orbit_iff.1 ht
+  rw [← hd] at hne hrel
+  have hrelated (c : Time) : e (φ s x) - e (φ c (φ s x)) ∈ C :=
+    sub_mem_all_relatedTimes hφ he hC (mem_nonwanderingSet_of_apply_eq_self hp (hperiod s))
+      hne hrel c
   refine Or.inl (hφ.pairwise_sub_mem_interior ?_ hp ?_)
-  · exact (le_total s t).elim (fun hst ↦ hordered hst hab hrel) fun hts ↦
-      hordered hts hab.symm (by simpa only [neg_sub] using hneg _ hrel)
+  · intro a ha b hb
+    rw [← horbit] at ha
+    obtain ⟨r, rfl⟩ := φ.mem_orbit_iff.1 ha
+    rw [← horbit, ← orbit_apply_of_apply_eq_self hp (hperiod s) r] at hb
+    obtain ⟨c, rfl⟩ := φ.mem_orbit_iff.1 hb
+    rw [φ.apply_comm c r]
+    exact hφ.isMonotoneWrt.sub_mem (hrelated c) r
   · intro u hu
     obtain ⟨r, rfl⟩ := φ.mem_orbit_iff.1 hu
     exact ⟨φ r x, φ.mem_orbit x r, hperiod r⟩
