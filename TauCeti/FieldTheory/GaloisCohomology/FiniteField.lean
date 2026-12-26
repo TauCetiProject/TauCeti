@@ -52,12 +52,9 @@ private theorem invariants_mem_range_groupNorm {U : OpenNormalSubgroup Gal(L/K)}
         (FixedPoints.addSubgroup U.toSubgroup (Additive Lˣ))).range := by
   classical
   let := Fintype.ofFinite (Gal(L/K) ⧸ U.toSubgroup)
-  let H : ClosedSubgroup Gal(L/K) := ⟨U.toSubgroup, U.toOpenSubgroup.isClosed⟩
   let F := IntermediateField.fixedField U.toSubgroup
-  have : FiniteDimensional K F := by
-    refine (InfiniteGalois.isOpen_iff_finite F).1 ?_
-    rw [InfiniteGalois.fixingSubgroup_fixedField H]
-    exact U.isOpen
+  have : FiniteDimensional K F :=
+    IntermediateField.finiteDimensional_fixedField_of_isOpen U.isOpen
   let e : Gal(L/K) ⧸ U.toSubgroup ≃* Gal(F/K) :=
     InfiniteGalois.quotientOpenNormalSubgroupEquiv U
   have he (σ : Gal(L/K)) (x : F) : ((e σ x : F) : L) = σ x :=
@@ -102,12 +99,9 @@ theorem subsingleton_H2_quotient_additive_units_of_finite {U : OpenNormalSubgrou
     Subsingleton (H2 (Gal(L/K) ⧸ U.toSubgroup)
       (FixedPoints.addSubgroup U.toSubgroup (Additive Lˣ))) := by
   classical
-  let H : ClosedSubgroup Gal(L/K) := ⟨U.toSubgroup, U.toOpenSubgroup.isClosed⟩
   let F := IntermediateField.fixedField U.toSubgroup
-  have : FiniteDimensional K F := by
-    refine (InfiniteGalois.isOpen_iff_finite F).1 ?_
-    rw [InfiniteGalois.fixingSubgroup_fixedField H]
-    exact U.isOpen
+  have : FiniteDimensional K F :=
+    IntermediateField.finiteDimensional_fixedField_of_isOpen U.isOpen
   let e : Gal(L/K) ⧸ U.toSubgroup ≃* Gal(F/K) :=
     InfiniteGalois.quotientOpenNormalSubgroupEquiv U
   have : Finite F := Finite.of_injective _ (Module.finBasis K F).equivFun.injective

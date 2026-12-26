@@ -99,12 +99,9 @@ theorem isCoboundary₁_of_isCocycle₁_of_quotient_to_fixedPoints (U : OpenNorm
     {f : Gal(L/K) ⧸ U.toSubgroup → FixedPoints.addSubgroup U.toSubgroup (Additive Lˣ)}
     (hf : IsCocycle₁ f) : IsCoboundary₁ f := by
   -- The fixed field `F` of `U` is finite Galois over `K`, with group `Gal(L/K) ⧸ U`.
-  let H : ClosedSubgroup Gal(L/K) := ⟨U.toSubgroup, U.toOpenSubgroup.isClosed⟩
   let F := IntermediateField.fixedField U.toSubgroup
-  have : FiniteDimensional K F := by
-    refine (InfiniteGalois.isOpen_iff_finite F).1 ?_
-    rw [InfiniteGalois.fixingSubgroup_fixedField H]
-    exact U.isOpen
+  have : FiniteDimensional K F :=
+    IntermediateField.finiteDimensional_fixedField_of_isOpen U.isOpen
   let e : Gal(L/K) ⧸ U.toSubgroup ≃* Gal(F/K) :=
     InfiniteGalois.quotientOpenNormalSubgroupEquiv U
   have he (σ : Gal(L/K)) (x : F) : ((e σ x : F) : L) = σ x :=

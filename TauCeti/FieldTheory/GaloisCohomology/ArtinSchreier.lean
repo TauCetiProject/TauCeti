@@ -35,9 +35,14 @@ generators converging to `1`.
 The argument only uses that `x ↦ x ^ p - x` is surjective on the Galois extension `L/K` in
 question, as it is on a separable closure (`IsSepClosed.pow_sub_self_surjective`). The sequence is
 then a short exact sequence of discrete `Gal(L/K)`-modules
-(`TauCeti.ContCohomology.DiscreteShortExact`), and its connecting map
+(`TauCeti.artinSchreierShortExact`), and its connecting map
 `H¹(Gal(L/K), L) → H²(Gal(L/K), 𝔽_p)` is onto because the middle term has vanishing `H¹` and `H²`
 (`TauCeti.ContCohomology.DiscreteShortExact.explicitDelta1_bijective_of_subsingleton`).
+
+## Main definitions
+
+* `TauCeti.artinSchreierShortExact`: the Artin–Schreier sequence as a short exact sequence of
+  discrete modules.
 
 ## Main results
 
@@ -65,62 +70,107 @@ open ContCohomology groupCohomology
 
 universe u
 
+section ShortExact
+
+variable (p : ℕ) [Fact p.Prime] {G L : Type*} [Monoid G] [Field L] [CharP L p]
+
+variable (L) in
+/-- The Artin–Schreier map `x ↦ x ^ p - x` on the discrete module `L`. -/
+private def artinSchreierHom : ForcedDiscrete L →+ ForcedDiscrete L where
+  toFun x := ForcedDiscrete.addEquiv L
+    ((ForcedDiscrete.addEquiv L).symm x ^ p - (ForcedDiscrete.addEquiv L).symm x)
+  map_zero' := by simp [zero_pow (Fact.out : p.Prime).ne_zero]
+  map_add' x y := by rw [map_add, ← pow_sub_self_add_pow_sub_self, map_add]
+
+private theorem artinSchreierHom_addEquiv (x : L) :
+    artinSchreierHom p L (ForcedDiscrete.addEquiv L x) =
+      ForcedDiscrete.addEquiv L (x ^ p - x) := by
+  simp [artinSchreierHom]
+
+variable (L) in
+/-- The inclusion of the prime field `𝔽_p` in the discrete module `L`. -/
+private def zmodInclHom : ZMod p →+ ForcedDiscrete L :=
+  (ForcedDiscrete.addEquiv L).toAddMonoidHom.comp (ZMod.castHom dvd_rfl L).toAddMonoidHom
+
+private theorem zmodInclHom_apply (m : ZMod p) :
+    zmodInclHom p L m = ForcedDiscrete.addEquiv L (ZMod.castHom dvd_rfl L m) := by
+  simp [zmodInclHom]
+
+/-- The kernel of `x ↦ x ^ p - x` on `L` is the prime field. -/
+private theorem exact_zmodInclHom_artinSchreierHom :
+    Function.Exact (zmodInclHom p L) (artinSchreierHom p L) := by
+  intro x
+  obtain ⟨y, rfl⟩ := (ForcedDiscrete.addEquiv L).surjective x
+  rw [artinSchreierHom_addEquiv, map_eq_zero_iff _ (ForcedDiscrete.addEquiv L).injective,
+    sub_eq_zero, Set.mem_range]
+  simp_rw [zmodInclHom_apply, (ForcedDiscrete.addEquiv L).injective.eq_iff]
+  refine ⟨fun hy ↦ ?_, ?_⟩
+  · obtain ⟨c, rfl⟩ := ArtinSchreier.exists_zmod_eq_of_pow_eq_self (ZMod.castHom dvd_rfl L) y hy
+    exact ⟨c, rfl⟩
+  · rintro ⟨c, rfl⟩
+    rw [← map_pow, ZMod.pow_card]
+
+variable [MulSemiringAction G L] [DistribMulAction G (ZMod p)]
+
+/-- **The Artin–Schreier sequence** `0 → 𝔽_p → L → L → 0`, `x ↦ x ^ p - x`, of discrete
+`G`-modules, for a field `L` of characteristic `p` on which `G` acts by ring homomorphisms and
+`x ↦ x ^ p - x` is surjective. The action of `G` on `𝔽_p` is trivial. -/
+def artinSchreierShortExact (htriv : ∀ (g : G) (m : ZMod p), g • m = m)
+    (hsurj : Function.Surjective fun x : L ↦ x ^ p - x) :
+    DiscreteShortExact G (ZMod p) (ForcedDiscrete L) (ForcedDiscrete L) where
+  incl := zmodInclHom p L
+  proj := artinSchreierHom p L
+  incl_equivariant g m := by
+    rw [htriv, zmodInclHom_apply, ForcedDiscrete.smul_addEquiv]
+    -- The prime field has only one embedding in `L`, so `g` fixes it.
+    exact congrArg (fun f : ZMod p →+* L ↦ ForcedDiscrete.addEquiv L (f m)) (Subsingleton.elim
+      (ZMod.castHom dvd_rfl L) ((MulSemiringAction.toRingHom G L g).comp (ZMod.castHom dvd_rfl L)))
+  proj_equivariant g x := by
+    obtain ⟨y, rfl⟩ := (ForcedDiscrete.addEquiv L).surjective x
+    rw [ForcedDiscrete.smul_addEquiv, artinSchreierHom_addEquiv, artinSchreierHom_addEquiv,
+      ForcedDiscrete.smul_addEquiv, smul_sub, smul_pow']
+  incl_injective m₁ m₂ h := by
+    rw [zmodInclHom_apply, zmodInclHom_apply] at h
+    exact (ZMod.castHom dvd_rfl L).injective ((ForcedDiscrete.addEquiv L).injective h)
+  proj_surjective x := by
+    obtain ⟨x, rfl⟩ := (ForcedDiscrete.addEquiv L).surjective x
+    obtain ⟨y, rfl⟩ := hsurj x
+    exact ⟨_, artinSchreierHom_addEquiv p y⟩
+  exact := exact_zmodInclHom_artinSchreierHom p
+
+/-- The inclusion of the Artin–Schreier sequence is the canonical map `𝔽_p → L`. -/
+@[simp]
+theorem artinSchreierShortExact_incl_apply (htriv : ∀ (g : G) (m : ZMod p), g • m = m)
+    (hsurj : Function.Surjective fun x : L ↦ x ^ p - x) (m : ZMod p) :
+    (artinSchreierShortExact p htriv hsurj).incl m = ForcedDiscrete.addEquiv L m.cast :=
+  zmodInclHom_apply p m
+
+/-- The projection of the Artin–Schreier sequence is `x ↦ x ^ p - x`. -/
+@[simp]
+theorem artinSchreierShortExact_proj_addEquiv (htriv : ∀ (g : G) (m : ZMod p), g • m = m)
+    (hsurj : Function.Surjective fun x : L ↦ x ^ p - x) (x : L) :
+    (artinSchreierShortExact p htriv hsurj).proj (ForcedDiscrete.addEquiv L x) =
+      ForcedDiscrete.addEquiv L (x ^ p - x) :=
+  artinSchreierHom_addEquiv p x
+
+end ShortExact
+
 section Galois
 
 variable (p : ℕ) [Fact p.Prime] {K L : Type*} [Field K] [Field L] [Algebra K L] [IsGalois K L]
   [CharP L p]
 
 /-- `H²(Gal(L/K), 𝔽_p) = 0` on explicit cocycles, for a trivial action of `Gal(L/K)` on `𝔽_p`.
-The Artin–Schreier sequence `0 → 𝔽_p → L → L → 0` of discrete modules is short exact, and
-`H¹(Gal(L/K), L)` and `H²(Gal(L/K), L)` vanish, so its connecting map
-`H¹(Gal(L/K), L) → H²(Gal(L/K), 𝔽_p)` is onto. -/
+Since `H¹(Gal(L/K), L)` and `H²(Gal(L/K), L)` vanish, the connecting map
+`H¹(Gal(L/K), L) → H²(Gal(L/K), 𝔽_p)` of the Artin–Schreier sequence is onto. -/
 private theorem subsingleton_H2_zmod_of_charP [DistribMulAction Gal(L/K) (ZMod p)]
     [ContinuousSMul Gal(L/K) (ZMod p)] (htriv : ∀ (σ : Gal(L/K)) (m : ZMod p), σ • m = m)
     (hsurj : Function.Surjective fun x : L ↦ x ^ p - x) :
     Subsingleton (H2 Gal(L/K) (ZMod p)) := by
-  -- The prime field `𝔽_p ⊆ L`, fixed by every automorphism.
-  let ι : ZMod p →+* L := ZMod.castHom dvd_rfl L
-  have hι (σ : Gal(L/K)) (m : ZMod p) : σ (ι m) = ι m :=
-    congrArg (· m) (Subsingleton.elim ((σ : L →+* L).comp ι) ι)
-  let e := ForcedDiscrete.addEquiv L
-  -- The inclusion `𝔽_p → L` and the Artin–Schreier map `x ↦ x ^ p - x`, on the discrete module `L`.
-  let incl : ZMod p →+ ForcedDiscrete L := e.toAddMonoidHom.comp ι.toAddMonoidHom
-  have hincl (m : ZMod p) : incl m = e (ι m) := by simp [incl]
-  let ℘ : ForcedDiscrete L →+ ForcedDiscrete L :=
-    { toFun x := e (e.symm x ^ p - e.symm x)
-      map_zero' := by simp [zero_pow (Fact.out : p.Prime).ne_zero]
-      map_add' x y := by rw [map_add, ← pow_sub_self_add_pow_sub_self, map_add] }
-  have h℘ (y : L) : ℘ (e y) = e (y ^ p - y) := by simp [℘]
-  let S : DiscreteShortExact Gal(L/K) (ZMod p) (ForcedDiscrete L) (ForcedDiscrete L) :=
-    { incl := incl
-      proj := ℘
-      incl_equivariant σ m := by
-        rw [hincl, hincl, htriv, ForcedDiscrete.smul_addEquiv, AlgEquiv.smul_def, hι]
-      proj_equivariant σ x := by
-        obtain ⟨y, rfl⟩ := e.surjective x
-        rw [ForcedDiscrete.smul_addEquiv, h℘, h℘, ForcedDiscrete.smul_addEquiv, AlgEquiv.smul_def,
-          AlgEquiv.smul_def, map_sub σ, map_pow σ]
-      incl_injective := by
-        intro m₁ m₂ h
-        rw [hincl, hincl] at h
-        exact ι.injective (e.injective h)
-      proj_surjective x := by
-        obtain ⟨y, hy⟩ := hsurj (e.symm x)
-        refine ⟨e y, ?_⟩
-        rw [h℘, ← e.apply_symm_apply x]
-        exact congrArg e hy
-      exact x := by
-        obtain ⟨y, rfl⟩ := e.surjective x
-        rw [h℘, map_eq_zero_iff e e.injective, sub_eq_zero, Set.mem_range]
-        simp_rw [hincl, e.injective.eq_iff]
-        refine ⟨fun hy ↦ ?_, ?_⟩
-        · obtain ⟨c, rfl⟩ := ArtinSchreier.exists_zmod_eq_of_pow_eq_self ι y hy
-          exact ⟨c, rfl⟩
-        · rintro ⟨c, rfl⟩
-          rw [← map_pow, ZMod.pow_card] }
   have := subsingleton_H1_forcedDiscrete (K := K) (L := L)
   have := subsingleton_H2_forcedDiscrete (K := K) (L := L)
-  exact S.explicitDelta1_bijective_of_subsingleton.surjective.subsingleton
+  exact (artinSchreierShortExact p htriv hsurj).explicitDelta1_bijective_of_subsingleton
+    |>.surjective.subsingleton
 
 /-- **`H²(Gal(L/K), 𝔽_p)` vanishes in characteristic `p`** for a Galois extension `L/K` on which
 the Artin–Schreier map `x ↦ x ^ p - x` is surjective, for instance a separable closure. -/
