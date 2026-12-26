@@ -21,7 +21,8 @@ surjective endomorphism of `A₀`.
 * On the zero module, `0` is a `(c, d)`-pure model for every `c` and every `d > 0`.
 * The rank one module over `L × L` with `Φ e = (1, ϖ⁻¹) e`, whose two factors have different slopes,
   has no `(c, d)`-pure model for any `c` and `d`, if `A₀` is Noetherian, `A₀[1/π] = L × L` for an
-  element `π` of the Jacobson radical of `A₀`, and the Frobenius fixes the image `ϖ` of `π`.
+  element `π` of the Jacobson radical of `A₀`, and the endomorphism of `L × L` is `σ × σ` for an
+  endomorphism `σ` of the field `L` and fixes the image `ϖ` of `π`.
 -/
 
 open LinearMap Submodule
@@ -56,8 +57,9 @@ end RankOne
 
 -- Let `A₀` be a Noetherian ring with `π` in its Jacobson radical and `A₀[1/π] = L × L`, such as
 -- `O × O`, for a discrete valuation ring `O` with fraction field `L` and `π` a uniformizer in each
--- factor. Suppose that the Frobenius of `L × L` fixes the image `ϖ` of `π`. The module with
--- `Φ e = (1, ϖ⁻¹) e` is a sum of modules of different slopes, supported on the two factors.
+-- factor. Let `σ` be an endomorphism of `L` such that `σ × σ` fixes the image `ϖ` of `π`. The module
+-- with `Φ e = (1, ϖ⁻¹) e`, for `Φ` semilinear along `σ × σ`, is a sum of modules of different slopes,
+-- supported on the two factors.
 example {A₀ L : Type*} [CommRing A₀] [IsNoetherianRing A₀] [Field L] [Algebra A₀ (L × L)] {π : A₀}
     [IsLocalization.Away π (L × L)] (hπj : π ∈ Ring.jacobson A₀) {ϖ : (L × L)ˣ}
     (hπ : algebraMap A₀ (L × L) π = ϖ) {σ : L →+* L} (hσϖ : σ.prodMap σ ϖ = ϖ)

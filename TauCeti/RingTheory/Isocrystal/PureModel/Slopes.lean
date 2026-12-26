@@ -7,10 +7,8 @@ module
 
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 public import TauCeti.RingTheory.Isocrystal.PureModel.Basic
-import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.RingTheory.Filtration
-import Mathlib.RingTheory.Nakayama
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.RingTheory.Finiteness.Nakayama.SMul
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Existence
 import TauCeti.RingTheory.LocalRing.DifferenceEquation
 import TauCeti.RingTheory.Valuation.AdicSeparated
@@ -59,6 +57,7 @@ and they count powers of `φ`.
 public section
 
 open Function Module Submodule
+open scoped Pointwise
 
 namespace LinearMap
 
@@ -68,27 +67,24 @@ variable {A₀ A M : Type*} [CommRing A₀] [CommRing A] [Algebra A₀ A]
   [AddCommGroup M] [Module A₀ M] [Module A M] [IsScalarTower A₀ A M]
   {σ : A →+* A} {Φ : M →ₛₗ[σ] M} {ϖ : Aˣ} {c : ℤ} {d : ℕ} {M₀ : Submodule A₀ M} {π : A₀}
 
+/-- If a pure model contains all the `ϖ ^ (-n) • x`, a multiple of `x` by a power of `ϖ` lies in all
+the `π ^ n • N₀` for a finitely generated submodule `N₀`. -/
+private theorem exists_fg_forall_mem_pow_smul (h : Φ.IsPureModel ϖ c d M₀)
+    (hπ : algebraMap A₀ A π = ϖ) {x : M} (hx : ∀ n : ℕ, ϖ ^ (-n : ℤ) • x ∈ M₀) :
+    ∃ N₀ : Submodule A₀ M, N₀.FG ∧ ∃ k : ℕ, ∀ n : ℕ, ϖ ^ k • x ∈ π ^ n • N₀ := by
+  obtain ⟨N₀, hN₀, k, hk, -⟩ := h.exists_fg
+  refine ⟨N₀, hN₀, k, fun n ↦ (mem_smul_pointwise_iff_exists _ _ _).2 ⟨_, hk _ (hx n), ?_⟩⟩
+  rw [← Units.smul_eq_smul_of_algebraMap_eq (u := ϖ ^ (n : ℤ)) (by simp [hπ]), smul_comm,
+    smul_smul (ϖ ^ (n : ℤ)), ← zpow_add, add_neg_cancel, zpow_zero, one_smul]
+
 /-- **A bounded model is separated.** Let `A₀` be Noetherian and let `ϖ` come from an element `π` of
 the Jacobson radical of `A₀`. Then a pure model contains no nonzero vector `x` together with all the
 `ϖ ^ (-n) • x`. -/
 theorem eq_zero_of_forall_zpow_smul_mem [IsNoetherianRing A₀] (h : Φ.IsPureModel ϖ c d M₀)
     (hπ : algebraMap A₀ A π = ϖ) (hπj : π ∈ Ring.jacobson A₀) {x : M}
     (hx : ∀ n : ℕ, ϖ ^ (-n : ℤ) • x ∈ M₀) : x = 0 := by
-  obtain ⟨N₀, hN₀, k, hk, -⟩ := h.exists_fg
-  have : Module.Finite A₀ N₀ := .of_fg hN₀
-  have hmem (n : ℕ) : ϖ ^ k • ϖ ^ (-n : ℤ) • x ∈ N₀ := hk _ (hx n)
-  have hy : ϖ ^ k • x ∈ N₀ := by simpa using hmem 0
-  suffices (⟨ϖ ^ k • x, hy⟩ : N₀) ∈ (⨅ i : ℕ, Ideal.span {π} ^ i • ⊤ : Submodule A₀ N₀) by
-    rw [Ideal.iInf_pow_smul_eq_bot_of_le_jacobson _ ((Ideal.span_singleton_le_iff_mem _).2 hπj),
-      mem_bot, Subtype.ext_iff] at this
-    exact (smul_eq_zero_iff_eq (ϖ ^ k)).1 this
-  refine (mem_iInf _).2 fun n ↦ ?_
-  have : (⟨ϖ ^ k • x, hy⟩ : N₀) = π ^ n • ⟨_, hmem n⟩ := Subtype.ext <| by
-    rw [Submodule.coe_smul,
-      ← Units.smul_eq_smul_of_algebraMap_eq (u := ϖ ^ (n : ℤ)) (by simp [hπ]), smul_comm,
-      smul_smul (ϖ ^ (n : ℤ)), ← zpow_add, add_neg_cancel, zpow_zero, one_smul]
-  rw [this]
-  exact smul_mem_smul (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self π) n) mem_top
+  obtain ⟨N₀, hN₀, k, hk⟩ := h.exists_fg_forall_mem_pow_smul hπ hx
+  exact (smul_eq_zero_iff_eq (ϖ ^ k)).1 (hN₀.eq_zero_of_forall_mem_pow_smul hπj hk)
 
 /-- **A separated pure model determines the slopes of the eigenvectors.** Let `A` be the
 localization of `A₀` away from `π`, and let `σ` fix the image `ϖ` of `π`. Suppose that the module
@@ -166,29 +162,8 @@ Noetherian. -/
 theorem IsPureModel.eq_zero_of_forall_zpow_smul_mem_of_field {M₀ : Submodule O V}
     (h : Φ.IsPureModel ϖ c d M₀) (hπ : algebraMap O L π = ϖ) (hπj : π ∈ Ring.jacobson O) {x : V}
     (hx : ∀ n : ℕ, ϖ ^ (-n : ℤ) • x ∈ M₀) : x = 0 := by
-  by_contra hx0
-  obtain ⟨N₀, hN₀, k, hk, -⟩ := h.exists_fg
-  obtain ⟨g, hg⟩ := Projective.exists_dual_eq_one L hx0
-  -- `N₀` contains the line `L x`, so its image under `g` is `L`, which is then finitely generated.
-  have htop : N₀.map (g.restrictScalars O) = ⊤ := eq_top_iff.2 fun a _ ↦ by
-    obtain ⟨m, b, hb⟩ := IsLocalization.Away.surj π a
-    refine ⟨b • ϖ ^ k • ϖ ^ (-(m + k : ℕ) : ℤ) • x, N₀.smul_mem b (hk _ (hx _)), ?_⟩
-    have : ϖ ^ k • ϖ ^ (-(m + k : ℕ) : ℤ) • x = ϖ ^ (-m : ℤ) • x := by
-      rw [smul_smul, ← zpow_natCast, ← zpow_add]
-      congr 2
-      push_cast
-      ring
-    rw [this, coe_restrictScalars, ← algebraMap_smul L b, map_smul, ← hb, Units.smul_def, map_smul,
-      hg, hπ, Units.val_zpow_eq_zpow_val]
-    simp
-  -- By Nakayama's lemma `L = 0`.
-  have hbot := eq_bot_of_le_smul_of_le_jacobson (Ideal.span {π}) (⊤ : Submodule O L)
-    (htop ▸ hN₀.map (g.restrictScalars O)) (fun a _ ↦ ?_)
-    ((Ideal.span_singleton_le_iff_mem _).2 hπj)
-  · exact one_ne_zero ((mem_bot O).1 (hbot ▸ mem_top : (1 : L) ∈ (⊥ : Submodule O L)))
-  · have : a = π • (↑ϖ⁻¹ * a) := by rw [Algebra.smul_def, hπ, Units.mul_inv_cancel_left]
-    rw [this]
-    exact smul_mem_smul (Ideal.mem_span_singleton_self π) mem_top
+  obtain ⟨N₀, hN₀, k, hk⟩ := h.exists_fg_forall_mem_pow_smul hπ hx
+  exact (smul_eq_zero_iff_eq (ϖ ^ k)).1 (hN₀.eq_zero_of_forall_mem_pow_smul_of_field L hπj hk)
 
 /-- **The Newton slopes of a module with a `(c, d)`-pure model are all `-c / d`**, over a field `L`
 that is the localization of a ring `O` away from an element `π` of its Jacobson radical, if `σ`

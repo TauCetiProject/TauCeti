@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Frame
 
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Basic
 
 /-!
@@ -121,13 +122,6 @@ section DiagonalPower
 variable {p : ℕ} [Fact p.Prime] {ι R K : Type*} [Fintype ι] [DecidableEq ι]
   [CommRing R] [CommRing K] [Algebra R K] [FaithfulSMul R K]
 
-private theorem map_units_zpow_of_eq {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B)
-    {u : Aˣ} {v : Bˣ} (h : f u = v) (n : ℤ) :
-    f ((u ^ n : Aˣ) : A) = ((v ^ n : Bˣ) : B) := by
-  have hu : Units.map (f : A →* B) u = v := Units.ext (by simpa using h)
-  have hz := congrArg (fun x : Bˣ ↦ ((x ^ n : Bˣ) : B)) hu
-  simpa [← map_zpow] using hz
-
 /-- Invariance of `W * diag (t ^ k i)` under `M ↦ N * M.map φK` over a faithful `R`-algebra `K`
 implies the column Hodge–Tate equation of weights `k` for `W.map θ`, when `φK` extends `φR` on `R`,
 `θ ∘ φR = g • θ`, `φK t = c • t`, and `θ c = twist 1 g.toRingEquiv`. -/
@@ -142,11 +136,11 @@ theorem col_eq_of_mul_diagonal_zpow_eq {θ : R →+* ℂ_[p]}
       W.map (algebraMap R K) * Matrix.diagonal fun i ↦ ((t ^ k i : Kˣ) : K)) (l : ι) :
     N.map θ *ᵥ (g • (W.map θ).col l) = twist (-k l) g.toRingEquiv • (W.map θ).col l := by
   have htz (n : ℤ) : φK ((t ^ n : Kˣ) : K) = algebraMap R K ((c ^ n : Rˣ) : R) * (t ^ n : Kˣ) := by
-    have h := map_units_zpow_of_eq φK (u := t) (v := Units.map (algebraMap R K : R →* K) c * t)
+    have h := TauCeti.map_units_zpow_of_map_eq (f := φK) (u := t) (v := Units.map (algebraMap R K : R →* K) c * t)
       (by simpa using ht) n
     simpa [mul_zpow, ← map_zpow] using h
   have hθc (n : ℤ) : θ ((c ^ n : Rˣ) : R) = twist n g.toRingEquiv := by
-    have h := map_units_zpow_of_eq θ (u := c)
+    have h := TauCeti.map_units_zpow_of_map_eq (f := θ) (u := c)
       (v := Units.mk0 (twist 1 g.toRingEquiv) (twist_ne_zero 1 _)) (by simpa using hc) n
     rw [Units.val_zpow_eq_zpow_val, Units.val_mk0, ← twist_zsmul, smul_eq_mul, mul_one] at h
     exact h

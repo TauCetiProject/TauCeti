@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Filtration
+public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.RingTheory.Localization.Finiteness
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Topology.Algebra.Module.LatticeTopology
+import TauCeti.RingTheory.Finiteness.Nakayama.SMul
 
 /-!
 # The lattice topology on the localization of a finite module
@@ -32,8 +33,8 @@ topology (`IsModuleTopology.isOpen_smul_top`).
 * If moreover `R` is noetherian, `M` is finite, and some `s ∈ S` lies in the Jacobson radical of
   `R` (for instance `ℓ` in `ℤ_ℓ`), then the lattice topology is Hausdorff
   (`TauCeti.t2Space_latticeTopology`): the open lattices `sⁿ • f M` meet in zero by Krull's
-  intersection theorem `Ideal.iInf_pow_smul_eq_bot_of_le_jacobson`, applied to the finite
-  `R`-module `f M`.
+  intersection theorem (`Submodule.FG.eq_zero_of_forall_mem_pow_smul`), applied to the finitely
+  generated submodule `f M`.
 * If finally `K` is a complete nontrivially normed field which is a localization of `R` at `S`
   and in which `R` is a neighbourhood of zero (as for `ℤ_ℓ ⊆ ℚ_ℓ`), then `V` is a
   finite-dimensional Hausdorff topological `K`-vector space, so the lattice topology is the module
@@ -78,12 +79,7 @@ theorem t2Space_latticeTopology [IsNoetherianRing R] [Module.Finite R M]
   let _ := latticeTopology S f
   have := isTopologicalAddGroup_latticeTopology S f
   obtain ⟨s, hsS, hsJ⟩ := hS
-  set I := Ideal.span {s}
   set N := LinearMap.range f
-  -- Krull's intersection theorem for the finite `R`-module `N = f M`
-  have hKrull : (⨅ n : ℕ, I ^ n • ⊤ : Submodule R N) = ⊥ :=
-    Ideal.iInf_pow_smul_eq_bot_of_le_jacobson I
-      ((Ideal.span_singleton_le_iff_mem _).2 hsJ)
   refine IsTopologicalAddGroup.t2Space_of_zero_sep fun v hv ↦ ?_
   -- some `sⁿ • N`, an open lattice, does not contain `v`
   by_contra! h
@@ -91,16 +87,9 @@ theorem t2Space_latticeTopology [IsNoetherianRing R] [Module.Finite R M]
     have hΩ := (isOpenLattice_range (f := f) hM).smul (⟨s, hsS⟩ ^ n)
     have := h _ ((hasBasis_nhds_zero_latticeTopology S f).mem_of_mem hΩ)
     rwa [SetLike.mem_coe, SubmonoidClass.coe_pow] at this
-  obtain ⟨w, hwN, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 (hmem 0)
-  rw [pow_zero, one_smul] at hv hmem
-  have hw : (⟨w, hwN⟩ : N) ∈ (⨅ n : ℕ, I ^ n • ⊤ : Submodule R N) := by
-    refine Submodule.mem_iInf _ |>.2 fun n ↦ ?_
-    obtain ⟨u, huN, hu⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 (hmem n)
-    have : (⟨w, hwN⟩ : N) = s ^ n • ⟨u, huN⟩ := Subtype.ext hu.symm
-    rw [this, Ideal.span_singleton_pow]
-    exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) Submodule.mem_top
-  rw [hKrull, Submodule.mem_bot, Subtype.ext_iff] at hw
-  exact hv hw
+  -- Krull's intersection theorem for the finitely generated submodule `N = f M`
+  have hN : N.FG := Module.Finite.iff_fg.1 inferInstance
+  exact hv (hN.eq_zero_of_forall_mem_pow_smul hsJ hmem)
 
 /-- **The lattice topology on the localization of a finite module is its unique Hausdorff
 vector-space topology.** Let `f : M → V` be a localization at `S` of a finite module `M` over a

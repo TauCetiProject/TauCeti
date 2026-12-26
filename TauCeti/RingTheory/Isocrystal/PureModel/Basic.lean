@@ -299,13 +299,10 @@ theorem baseChange {B₀ B : Type*} [CommRing B₀] [CommRing B] [Algebra A₀ B
       ∀ y ∈ span B₀ (f '' (P : Set M)),
         Units.map (algebraMap A B : A →* B) ϖ ^ n • y ∈ span B₀ (f '' (Q : Set M)) := by
     intro y hy
-    induction hy using span_induction with
-    | mem y hy =>
-      obtain ⟨x, hx, rfl⟩ := hy
-      exact subset_span ⟨_, hPQ x hx, by rw [← hsmul, map_pow]⟩
-    | zero => simp
-    | add y z _ _ hy hz => simpa using add_mem hy hz
-    | smul b y _ hy => simpa [smul_comm _ b] using smul_mem _ b hy
+    rw [← DistribSMul.toLinearMap_apply B₀]
+    refine (image_span_subset _ _ _).2 ?_ (Set.mem_image_of_mem _ hy)
+    rintro _ ⟨x, hx, rfl⟩
+    exact subset_span ⟨_, hPQ x hx, by rw [DistribSMul.toLinearMap_apply, ← hsmul, map_pow]⟩
   obtain ⟨N₀, ⟨T, rfl⟩, n, hn, hn'⟩ := h.exists_fg
   refine ⟨h.pos, ⟨_, ?_, n, hspan hn, hspan hn'⟩, hf.subtype_span_image h.isBaseChange, ?_⟩
   · have : f '' (span A₀ (T : Set M) : Set M) = span A₀ (f '' (T : Set M)) := by

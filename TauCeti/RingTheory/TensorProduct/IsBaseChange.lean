@@ -744,17 +744,14 @@ theorem bijective_of_bijective {R R' F F' M M' W W' : Type*} [CommSemiring R] [C
     (hΘ : ∀ x, Θ (f x) = f' (θ x)) : Function.Bijective Θ := by
   let := RingHomInvPair.of_ringEquiv τ
   let := RingHomInvPair.of_ringEquiv_symm τ
-  let e : M ≃ M' := .ofBijective θ hθ
-  have he (x : M) : e x = θ x := Equiv.ofBijective_apply ..
+  let e : M ≃+ M' := .ofBijective θ hθ
+  have he (x : M) : e x = θ x := AddEquiv.ofBijective_apply ..
   -- The inverse of `Θ` extends the inverse of `θ`.
   let γ : R' →+* F := (τ.symm : F' →+* F).comp (algebraMap R' F')
   have : RingHomCompTriple (algebraMap R' F') (τ.symm : F' →+* F) γ := ⟨rfl⟩
   let G : M' →ₛₗ[γ] W :=
     { toFun x := f (e.symm x)
-      map_add' x y := by
-        have : e.symm (x + y) = e.symm x + e.symm y := e.symm_apply_eq.2 <| by
-          rw [he, map_add, ← he, ← he, e.apply_symm_apply, e.apply_symm_apply]
-        rw [this, map_add]
+      map_add' x y := by rw [map_add, map_add]
       map_smul' r x := by
         obtain ⟨r, rfl⟩ := hρ r
         have hγ : γ (ρ r) = algebraMap R F r := by simp [γ, RingEquiv.symm_apply_eq, hτ]

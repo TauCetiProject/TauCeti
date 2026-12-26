@@ -12,13 +12,14 @@ public import Mathlib.Algebra.Group.Units.Hom
 
 Mathlib's `map_units_inv` says that a monoid homomorphism to a division monoid sends the inverse of
 a unit to the inverse of its image. This file gives the same statement for all integer powers.
-For an endomorphism of an arbitrary monoid it records that the powers of a fixed unit are fixed.
+For a homomorphism between arbitrary monoids that sends a unit `u` to a unit `v`, it records that the
+powers of `u` are sent to the powers of `v`.
 
 ## Main results
 
 * `map_units_zpow`: `f ↑(u ^ n) = f u ^ n` for a unit `u` and an integer `n`.
-* `TauCeti.map_units_zpow_of_map_eq`: a monoid endomorphism that fixes a unit fixes its integer
-  powers.
+* `TauCeti.map_units_zpow_of_map_eq`: a monoid homomorphism that sends a unit `u` to a unit `v` sends
+  the integer powers of `u` to those of `v`.
 -/
 
 public section
@@ -30,10 +31,13 @@ theorem map_units_zpow {F M α : Type*} [Monoid M] [DivisionMonoid α] [FunLike 
     [MonoidHomClass F M α] (f : F) (u : Mˣ) (n : ℤ) : f ↑(u ^ n) = f u ^ n :=
   ((f : M →* α).comp (Units.coeHom M)).map_zpow u n
 
-/-- A monoid endomorphism that fixes a unit `u` fixes the integer powers of `u`. -/
-@[to_additive /-- An additive monoid endomorphism that fixes an additive unit `u` fixes the integer
-multiples of `u`. -/]
-theorem TauCeti.map_units_zpow_of_map_eq {F M : Type*} [Monoid M] [FunLike F M M]
-    [MonoidHomClass F M M] {σ : F} {u : Mˣ} (hu : σ u = u) (n : ℤ) : σ ↑(u ^ n) = ↑(u ^ n) := by
-  have h : Units.map (σ : M →* M) u = u := Units.ext hu
-  rw [← MonoidHom.coe_ofClass σ, ← Units.coe_map, map_zpow, h]
+/-- A monoid homomorphism that sends a unit `u` to a unit `v` sends the integer powers of `u` to
+those of `v`. In particular an endomorphism that fixes a unit fixes its integer powers. -/
+@[to_additive /-- An additive monoid homomorphism that sends an additive unit `u` to an additive unit
+`v` sends the integer multiples of `u` to those of `v`. In particular an endomorphism that fixes an
+additive unit fixes its integer multiples. -/]
+theorem TauCeti.map_units_zpow_of_map_eq {F M N : Type*} [Monoid M] [Monoid N] [FunLike F M N]
+    [MonoidHomClass F M N] {f : F} {u : Mˣ} {v : Nˣ} (h : f u = v) (n : ℤ) :
+    f ↑(u ^ n) = ↑(v ^ n) := by
+  have h : Units.map (f : M →* N) u = v := Units.ext h
+  rw [← MonoidHom.coe_ofClass f, ← Units.coe_map, map_zpow, h]
