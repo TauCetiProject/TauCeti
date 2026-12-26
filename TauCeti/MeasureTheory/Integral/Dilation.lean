@@ -67,6 +67,7 @@ times the negative of the test value at the origin.
   `∫⁻ x, g (r • x) ∂μ = |(r ^ n)⁻¹| * ∫⁻ x, g x ∂μ`.
 * `MeasureTheory.Measure.lintegral_comp_inv_smul`: the same law written for `r⁻¹`, with factor
   `|r ^ n|`.
+* `MeasureTheory.Measure.lintegral_comp_inv_smul_sub`: the same law for `x ↦ r⁻¹ • (x - c)`.
 * `MeasureTheory.Measure.lintegral_comp_homothety`: the same law for the homothety of ratio `r`
   about any centre.
 * `MeasureTheory.Measure.integral_comp_homothety`: the Bochner counterpart, for every ratio `r`.
@@ -159,6 +160,12 @@ theorem lintegral_comp_smul (g : E → ℝ≥0∞) {r : ℝ} (hr : r ≠ 0) :
 theorem lintegral_comp_inv_smul (g : E → ℝ≥0∞) {r : ℝ} (hr : r ≠ 0) :
     ∫⁻ x, g (r⁻¹ • x) ∂μ = ENNReal.ofReal |r ^ finrank ℝ E| * ∫⁻ x, g x ∂μ := by
   rw [lintegral_comp_smul μ g (inv_ne_zero hr), inv_pow, inv_inv]
+
+/-- Precomposing with `x ↦ r⁻¹ • (x - c)`, for `r ≠ 0`, multiplies a lower Lebesgue integral by
+`|r ^ n|`, where `n` is the dimension of the ambient space. -/
+theorem lintegral_comp_inv_smul_sub (g : E → ℝ≥0∞) {r : ℝ} (hr : r ≠ 0) (c : E) :
+    ∫⁻ x, g (r⁻¹ • (x - c)) ∂μ = ENNReal.ofReal |r ^ finrank ℝ E| * ∫⁻ x, g x ∂μ := by
+  rw [lintegral_sub_right_eq_self (fun x ↦ g (r⁻¹ • x)) c, lintegral_comp_inv_smul μ g hr]
 
 /-- **Homothety scaling of the lower Lebesgue integral.** Precomposing with the homothety of
 ratio `r ≠ 0` about any centre `x` rescales a lower Lebesgue integral against an additive Haar

@@ -208,6 +208,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.rpow_le_rpow_neg_mul_of_le_mul`: `a ≤ c * b` gives `b ^ s ≤ c ^ (-s) * a ^ s` for
   `c ≠ 0, ∞` and `s ≤ 0`.
 * `ENNReal.rpow_le_self_of_one_le`: `x ^ z ≤ x` for `1 ≤ x` and `z ≤ 1`.
+* `ENNReal.toReal_ofReal_rpow_one_div_toReal_le`: `C ^ (1 / p) ≤ C` for real `C ≥ 1` and
+  `1 ≤ p ≤ ∞`.
 * `ENNReal.rpow_inv_sub_inv_ne_top`: `a ^ (1/q - 1/p)` is finite for finite `a` and `0 < q ≤ p`.
 * `ENNReal.rpow_le_rpow_sub_mul_rpow`: `a ^ (p - q) ≤ b ^ (p - q)` gives
   `a ^ p ≤ b ^ (p - q) * a ^ q` for `a ≠ ∞` and `0 < p`.
@@ -724,6 +726,16 @@ theorem rpow_le_rpow_neg_mul_of_le_mul {a b c : ℝ≥0∞} {s : ℝ} (hc₀ : c
 `Real.rpow_le_self_of_one_le`. No sign condition on the exponent is needed. -/
 theorem rpow_le_self_of_one_le {x : ℝ≥0∞} {z : ℝ} (hx : 1 ≤ x) (hz : z ≤ 1) : x ^ z ≤ x :=
   (rpow_le_rpow_of_exponent_le hx hz).trans_eq (rpow_one x)
+
+/-- The norm factor `C ^ (1 / p)` of a change of measure by `C ≥ 1` in `Lᵖ`, for `1 ≤ p ≤ ∞`, is at
+most `C`. -/
+theorem toReal_ofReal_rpow_one_div_toReal_le {C : ℝ} (hC : 1 ≤ C) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    (ENNReal.ofReal C ^ (1 / p).toReal).toReal ≤ C := by
+  have hp' : (1 / p).toReal ≤ 1 := by
+    simpa using ENNReal.toReal_mono one_ne_top
+      (show 1 / p ≤ 1 by simpa using ENNReal.inv_le_one.2 hp)
+  exact toReal_le_of_le_ofReal (by linarith)
+    (rpow_le_self_of_one_le (one_le_ofReal.2 hC) hp')
 
 /-- For finite `a` and exponents `0 < q ≤ p` in `ℝ≥0∞`, the power `a ^ (1/q - 1/p)` is finite,
 since the exponent is nonnegative (with `1/∞` read as `0`). With `a = |Ω|` it is the factor of

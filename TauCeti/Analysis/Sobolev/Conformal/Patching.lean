@@ -8,9 +8,10 @@ module
 public import TauCeti.Analysis.Sobolev.Conformal.W1p
 public import TauCeti.Analysis.Sobolev.JetOperator
 import TauCeti.Analysis.Normed.Operator.Surjective
+import TauCeti.Analysis.Sobolev.Conformal.Cutoff
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.WeightedPrecomposition
 import TauCeti.MeasureTheory.Integral.Dilation
-import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
 # Patching right inverses of first-order operators on `W^{1,p}`
@@ -172,19 +173,11 @@ private theorem continuousOn_patchRatio (hρ : IsWeight U ρ) (hρ₁ : IsWeight
 
 /-! ### Change of variables -/
 
-/-- The area of a measurable set is the integral of the weight over the part of the set in `U`. -/
-private theorem areaMeasure_apply (hU : MeasurableSet U) {s : Set (ℝ × ℝ)}
-    (hs : MeasurableSet s) :
-    areaMeasure U ρ s = ∫⁻ z, (s ∩ U).indicator (fun z ↦ ENNReal.ofReal (ρ z)) z := by
-  rw [areaMeasure_def, withDensity_apply _ hs, Measure.restrict_restrict hs,
-    lintegral_indicator (hs.inter hU)]
-
-/-- The change of variables along the homothety of a patch. -/
-private theorem lintegral_comp_inv_smul_sub (F : ℝ × ℝ → ℝ≥0∞) (ha : a ≠ 0) (c : ℝ × ℝ) :
+/-- The change of variables along the homothety of a patch: on the plane the Jacobian is `a²`. -/
+private theorem lintegral_comp_inv_smul_sub_plane (F : ℝ × ℝ → ℝ≥0∞) (ha : a ≠ 0) (c : ℝ × ℝ) :
     ∫⁻ z, F (a⁻¹ • (z - c)) = ENNReal.ofReal (a ^ 2) * ∫⁻ w, F w := by
   have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
-  rw [lintegral_sub_right_eq_self (fun z ↦ F (a⁻¹ • z)) c,
-    Measure.lintegral_comp_inv_smul volume F ha, Module.finrank_prod, Module.finrank_self,
+  rw [Measure.lintegral_comp_inv_smul_sub volume F ha c, Module.finrank_prod, Module.finrank_self,
     one_add_one_eq_two, abs_of_nonneg (sq_nonneg a)]
 
 /-- The inverse homothety of a patch pushes the area of `U` over the support of the cutoff forward
@@ -214,8 +207,8 @@ private theorem map_restrict_areaMeasure_le (hρ : IsWeight U ρ) (hρ₁ : IsWe
         exact ENNReal.ofReal_le_ofReal (h.weight_le z hzU hzT)
     _ = _ := by
         rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-          lintegral_comp_inv_smul_sub _ ha c, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity),
-          mul_assoc, inv_mul_cancel₀ (by positivity), mul_one]
+          lintegral_comp_inv_smul_sub_plane _ ha c, ← mul_assoc,
+          ← ENNReal.ofReal_mul (by positivity), mul_assoc, inv_mul_cancel₀ (by positivity), mul_one]
 
 /-- The homothety of a patch pushes the area of the piece over the support of the cutoff forward to
 at most `C` times the area of `U`. -/
@@ -234,7 +227,7 @@ private theorem map_restrict_areaMeasure_preimage_le (hρ : IsWeight U ρ) (hρ�
     areaMeasure_apply hρ.isOpen.measurableSet hs]
   set G := (s ∩ U).indicator fun z ↦ ENNReal.ofReal (ρ z)
   have hG : ∫⁻ z, G z = ENNReal.ofReal (a ^ 2) * ∫⁻ w, G (c + a • w) := by
-    rw [← lintegral_comp_inv_smul_sub (fun w ↦ G (c + a • w)) ha c]
+    rw [← lintegral_comp_inv_smul_sub_plane (fun w ↦ G (c + a • w)) ha c]
     simp only [smul_inv_smul₀ ha, add_sub_cancel]
   calc _ ≤ ∫⁻ w, ENNReal.ofReal (C * a ^ 2) * G (c + a • w) := by
         refine lintegral_mono fun w ↦ ?_
@@ -256,23 +249,19 @@ private theorem map_restrict_areaMeasure_preimage_le (hρ : IsWeight U ρ) (hρ�
 /-! ### Moving sections of a piece -/
 
 /-- The coefficient by which the orthonormal jet of a section `ξ` of the piece is carried to that of
-`β ξ((· - c) / a)`: the derivative components are multiplied by the ratio of scales, and the product
-rule for the cutoff is applied, as in `TauCeti.ConformalSobolev.cutoffCoeff`. -/
+`β ξ((· - c) / a)`: the derivative components are multiplied by the ratio of scales, and then the
+coefficient field `TauCeti.ConformalSobolev.cutoffCoeff` of the cutoff is applied. -/
 private def jetCoeff (V : Type*) [NormedAddCommGroup V] [NormedSpace ℝ V] (ρ ρ₁ : ℝ × ℝ → ℝ)
     (a : ℝ) (c : ℝ × ℝ) (β : ℝ × ℝ → ℝ) (z : ℝ × ℝ) : V × V × V →L[ℝ] V × V × V :=
-  β z • ((ContinuousLinearMap.fst ℝ V (V × V)).prod
-      (patchRatio ρ ρ₁ a c z • ContinuousLinearMap.snd ℝ V (V × V))) +
-    (ContinuousLinearMap.inr ℝ V (V × V)).comp
-      (((fderiv ℝ β z (1, 0) / √(ρ z)) • ContinuousLinearMap.inl ℝ V V +
-        (fderiv ℝ β z (0, 1) / √(ρ z)) • ContinuousLinearMap.inr ℝ V V).comp
-          (ContinuousLinearMap.fst ℝ V (V × V)))
+  (cutoffCoeff V ρ β z).comp ((ContinuousLinearMap.fst ℝ V (V × V)).prod
+    (patchRatio ρ ρ₁ a c z • ContinuousLinearMap.snd ℝ V (V × V)))
 
 /-- The jet coefficient of a patch, on a jet. -/
 private theorem jetCoeff_apply (z : ℝ × ℝ) (y : V × V × V) :
     jetCoeff V ρ ρ₁ a c β z y =
       β z • (y.1, patchRatio ρ ρ₁ a c z • y.2.1, patchRatio ρ ρ₁ a c z • y.2.2) +
         (0, (fderiv ℝ β z (1, 0) / √(ρ z)) • y.1, (fderiv ℝ β z (0, 1) / √(ρ z)) • y.1) := by
-  simp [jetCoeff, Prod.smul_def]
+  simp [jetCoeff, cutoffCoeff_apply]
 
 /-- A test section of the piece, moved to `U` and cut off, is a test section of `U`. -/
 private theorem smul_comp_mem_testSection (hρ₁ : IsWeight U₁ ρ₁)
@@ -304,8 +293,8 @@ private theorem smul_comp_mem_testSection (hρ₁ : IsWeight U₁ ρ₁)
 /-- The jet coefficient vanishes off the support of the cutoff. -/
 private theorem jetCoeff_eq_zero_of_notMem {z : ℝ × ℝ} (hz : z ∉ tsupport β) :
     jetCoeff V ρ ρ₁ a c β z = 0 := by
-  have h := notMem_tsupport_iff_eventuallyEq.1 hz
-  ext y <;> simp [jetCoeff_apply, h.fderiv_eq, h.eq_of_nhds]
+  rw [jetCoeff, cutoffCoeff_of_eventuallyEq (b := 0) (notMem_tsupport_iff_eventuallyEq.1 hz),
+    zero_smul, ContinuousLinearMap.zero_comp]
 
 /-- The orthonormal jet of a section of the piece, moved to `U` and cut off. -/
 private theorem orthonormalJet_smul_comp (hρ : IsWeight U ρ) (hρ₁ : IsWeight U₁ ρ₁)
@@ -381,16 +370,11 @@ private theorem aestronglyMeasurable_jetCoeff (hρ : IsWeight U ρ) (hρ₁ : Is
   have hT : MeasurableSet (U ∩ tsupport β) :=
     hρ.isOpen.measurableSet.inter (isClosed_tsupport β).measurableSet
   have hTO : U ∩ tsupport β ⊆ {z : ℝ × ℝ | a⁻¹ • (z - c) ∈ U₁} := fun z hz ↦ h.mem z hz.1 hz.2
-  have hβc : ContinuousOn β (U ∩ tsupport β) := h.contDiffOn.continuousOn.mono hTO
-  have hdβ (v : ℝ × ℝ) : ContinuousOn (fun z ↦ fderiv ℝ β z v / √(ρ z)) (U ∩ tsupport β) :=
-    (((h.contDiffOn.continuousOn_fderiv_of_isOpen hO one_le_two).mono hTO).clm_apply
-      continuousOn_const).div
-        (Real.continuous_sqrt.comp_continuousOn (hρ.continuousOn.mono inter_subset_left))
-      fun z hz ↦ (Real.sqrt_pos.2 (hρ.pos z hz.1)).ne'
   have hc : ContinuousOn (jetCoeff V ρ ρ₁ a c β) (U ∩ tsupport β) := by
     unfold jetCoeff
-    refine (hβc.smul ?_).add (continuousOn_const.clm_comp ((((hdβ _).smul continuousOn_const).add
-      ((hdβ _).smul continuousOn_const)).clm_comp continuousOn_const))
+    refine (continuousOn_cutoffCoeff (hρ.continuousOn.mono inter_subset_left)
+      (fun z hz ↦ hρ.pos z hz.1) (h.contDiffOn.continuousOn.mono hTO)
+      ((h.contDiffOn.continuousOn_fderiv_of_isOpen hO one_le_two).mono hTO)).clm_comp ?_
     exact (ContinuousLinearMap.prodₗᵢ ℝ).continuous.comp_continuousOn
       (continuousOn_const.prodMk ((h.continuousOn_patchRatio hρ hρ₁).smul continuousOn_const))
   -- Off the support of the cutoff the jet coefficient vanishes.
@@ -398,15 +382,6 @@ private theorem aestronglyMeasurable_jetCoeff (hρ : IsWeight U ρ) (hρ₁ : Is
     (((aestronglyMeasurable_indicator_iff hT).2 (hc.aestronglyMeasurable hT)).restrict.congr ?_)
   filter_upwards [ae_restrict_mem hρ.isOpen.measurableSet] with z hz
   refine indicator_apply_eq_self.2 fun hzT ↦ jetCoeff_eq_zero_of_notMem fun hzβ ↦ hzT ⟨hz, hzβ⟩
-
-/-- The norm factor `C^(1/p)` of a change of measure by `C ≥ 1` is at most `C`. -/
-private theorem toReal_ofReal_rpow_le (hC : 1 ≤ C) {p : ℝ≥0∞} [Fact (1 ≤ p)] :
-    (ENNReal.ofReal C ^ (1 / p).toReal).toReal ≤ C := by
-  have hp : (1 / p).toReal ≤ 1 := by
-    simpa using ENNReal.toReal_mono ENNReal.one_ne_top
-      (show 1 / p ≤ 1 by simpa using ENNReal.inv_le_one.2 (Fact.out : 1 ≤ p))
-  rw [← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (by linarith)]
-  simpa using Real.rpow_le_rpow_of_exponent_le hC hp
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
@@ -459,8 +434,9 @@ private theorem exists_transplant (hρ : IsWeight U ρ) (hρ₁ : IsWeight U₁ 
       exact jetLp_mem_W1p p hρ _
   refine ⟨(T.comp (W1p V U₁ ρ₁ p).subtypeL).codRestrict _ hmem, fun x ↦ hT x, ?_⟩
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
-  have := (T.le_of_opNorm_le (hTn.trans (mul_le_mul_of_nonneg_left (toReal_ofReal_rpow_le hC)
-    (by linarith))) (x : Lp (V × V × V) p (areaMeasure U₁ ρ₁)))
+  have := (T.le_of_opNorm_le (hTn.trans (mul_le_mul_of_nonneg_left
+    (ENNReal.toReal_ofReal_rpow_one_div_toReal_le hC Fact.out) (by linarith)))
+      (x : Lp (V × V × V) p (areaMeasure U₁ ρ₁)))
   rw [← Submodule.norm_coe, ← Submodule.norm_coe x]
   exact this
 
@@ -506,7 +482,8 @@ private theorem exists_restrict (hρ : IsWeight U ρ) (hρ₁ : IsWeight U₁ ρ
     (ν := areaMeasure U ρ) (θ := fun w ↦ c + a • w) hT.nullMeasurableSet (by fun_prop)
     ENNReal.ofReal_ne_top (h.map_restrict_areaMeasure_preimage_le hρ hρ₁ hC₀) hN hC₀
     (.of_forall hNB) (.of_forall fun w hw ↦ indicator_of_notMem (fun hw' : w ∈ E ↦ hw hw'.1.2) _)
-  refine ⟨P, fun g ↦ ?_, hPn.trans (mul_le_mul_of_nonneg_left (toReal_ofReal_rpow_le hC) hC₀)⟩
+  refine ⟨P, fun g ↦ ?_, hPn.trans (mul_le_mul_of_nonneg_left
+    (ENNReal.toReal_ofReal_rpow_one_div_toReal_le hC Fact.out) hC₀)⟩
   filter_upwards [hP g, ae_areaMeasure_mem hρ₁.isOpen.measurableSet] with w hw hwU hwβ
   rw [hw]
   by_cases hwA : c + a • w ∈ A
@@ -642,7 +619,8 @@ private theorem exists_local_solution (hρ : IsWeight U ρ) (hρ₁ : IsWeight U
   refine (h.norm_jetOperator_sub_indicator_le hρ hρ₁ hC₀ hδ hM hMB hMM (hT' x) (hI x) hxae).trans
     ?_
   have hIx := (I.le_of_opNorm_le (hIn.trans (mul_le_mul_of_nonneg_left
-    (toReal_ofReal_rpow_le hC) zero_le_one)) (x : Lp (V × V × V) p (areaMeasure U₁ ρ₁)))
+    (ENNReal.toReal_ofReal_rpow_one_div_toReal_le hC Fact.out) zero_le_one))
+      (x : Lp (V × V × V) p (areaMeasure U₁ ρ₁)))
   rw [one_mul, Submodule.norm_coe] at hIx
   calc _ ≤ δ * (1 + B) * (C * (K * (C * C) * ‖g‖)) := by
         exact mul_le_mul_of_nonneg_left (hIx.trans (mul_le_mul_of_nonneg_left (hQP g) hC₀))
@@ -688,22 +666,6 @@ private theorem norm_le_of_mem (hρ : IsWeight U ρ) (hρ₁ : IsWeight U₁ ρ�
 end IsPatch
 
 /-! ### Right inverses from patches -/
-
-/-- The restrictions of an `Lᵖ` function to the members of a finite measurable partition of `U` add
-up to the function. -/
-private theorem sum_indicatorMultiplication_eq {ι : Type*} [Fintype ι] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hU : MeasurableSet U) {A : ι → Set (ℝ × ℝ)} (hAm : ∀ i, MeasurableSet (A i))
-    (hA : ∀ z ∈ U, ∃! i, z ∈ A i) (g : Lp W p (areaMeasure U ρ)) :
-    ∑ i, Lp.indicatorMultiplication ℝ p (hAm i) g = g := by
-  refine Lp.ext ?_
-  filter_upwards [ae_areaMeasure_mem hU, Lp.coeFn_fun_finsetSum Finset.univ fun i ↦
-    Lp.indicatorMultiplication ℝ p (hAm i) g,
-    ae_all_iff.2 fun i ↦ Lp.indicatorMultiplication_ae (𝕜 := ℝ) (hAm i) g] with z hz h₁ h₂
-  obtain ⟨i, hi, huniq⟩ := hA z hz
-  rw [h₁, Finset.sum_eq_single i, h₂ i, indicator_of_mem hi]
-  · intro j _ hj
-    rw [h₂ j, indicator_of_notMem fun hzj ↦ hj (huniq j hzj)]
-  · simp
 
 /-- The coefficient field on the patched domain is bounded in terms of those of the pieces. -/
 private theorem ae_norm_le_of_forall_isPatch {ι : Type*} [Countable ι] (hρ : IsWeight U ρ)
@@ -791,7 +753,8 @@ theorem exists_pos_forall_exists_rightInverse_jetOperator_of_isPatch
         ContinuousLinearMap.id ℝ (Lp W p (areaMeasure U ρ))) g =
           ∑ i, (jetOperator p (areaMeasure U ρ) M (S i g : Lp (V × V × V) p (areaMeasure U ρ)) -
             Lp.indicatorMultiplication ℝ p (h i).measurableSet g) := by
-      rw [Finset.sum_sub_distrib, sum_indicatorMultiplication_eq hU _ hA g]
+      rw [Finset.sum_sub_distrib,
+        Lp.sum_indicatorMultiplication_eq _ ((ae_areaMeasure_mem hU).mono hA) g]
       simp
     rw [hg]
     refine (norm_sum_le_of_le _ fun i _ ↦ hS i g).trans_eq ?_

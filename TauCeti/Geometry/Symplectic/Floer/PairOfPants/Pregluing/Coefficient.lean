@@ -158,10 +158,10 @@ theorem tendstoUniformlyOn_endModelRotation_comp_floerJetCoeff (ω : SymplecticF
 
 /-- **The pre-gluing error on the neck.** Under the hypotheses of
 `exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd`, except that `v`
-need only solve the Floer equation of the end datum for `s ≤ 0`, for every `ε > 0` and every large
-`R`, at every point `(s, t)` of the neck `R - 1 ≤ s ≤ R + 1` with `t ∈ [0, 1]`, the Floer operator
-of the end datum along `w_R ∘ φ'_q`, times `(1 + ‖J‖)² ‖dJ‖` at `w_R(φ'_q(s, t))`, is at most
-`ε`: there `w_R` is close to the orbit and its Floer operator is exponentially small. -/
+need only be `C¹` and solve the Floer equation of the end datum for `s ≤ S₀`, for every `ε > 0` and
+every large `R`, at every point `(s, t)` of the neck `R - 1 ≤ s ≤ R + 1` with `t ∈ [0, 1]`, the
+Floer operator of the end datum along `w_R ∘ φ'_q`, times `(1 + ‖J‖)² ‖dJ‖` at `w_R(φ'_q(s, t))`, is
+at most `ε`: there `w_R` is close to the orbit and its Floer operator is exponentially small. -/
 private theorem eventually_forall_mul_norm_floerOperator_preglueEnd_le (ω : SymplecticForm V)
     {H : Puncture → ℝ → V → ℝ} {q : Puncture} (hHs : ContDiff ℝ 2 (uncurry (H q)))
     {Jq : ℝ → V → AlmostComplexStructure V}
@@ -173,8 +173,9 @@ private theorem eventually_forall_mul_norm_floerOperator_preglueEnd_le (ω : Sym
     (hUF : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 →
       ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         (fun p ↦ positiveEndHamiltonian H q p.2) (u ∘ positiveEndChart q) ζ = 0)
-    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
-    (hvF : ∀ z : ℝ × ℝ, z.1 ≤ 0 → ω.floerOperator
+    {S₀ : ℝ} (hv : ∀ z : ℝ × ℝ, z.1 ≤ S₀ → ContDiffAt ℝ 1 v z)
+    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z : ℝ × ℝ, z.1 ≤ S₀ → ω.floerOperator
       (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
       (fun p ↦ positiveEndHamiltonian H q p.2) v z = 0)
     (hUx : TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart q) (s, t)) x atTop)
@@ -210,8 +211,9 @@ private theorem eventually_forall_mul_norm_floerOperator_preglueEnd_le (ω : Sym
     (J := fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap)
     (H := positiveEndHamiltonian H q) (T := T₀) hH'2 hJq.continuous hx hxp hκ
     ((eventually_ge_atTop T₀).mono fun s hs t _ ↦ hUd (s, t) hs) hux' hdux'
-    (fun z hz ↦ hUF z (le_of_lt hz.1)) (.of_forall fun s t _ ↦ hv.differentiable one_ne_zero _)
-    hvx' hdvx' hvp (S := Iic 0) fun z hz ↦ hvF z hz.1
+    (fun z hz ↦ hUF z (le_of_lt hz.1))
+    ((eventually_le_atBot S₀).mono fun s hs t _ ↦ (hv (s, t) hs).differentiableAt one_ne_zero)
+    hvx' hdvx' hvp (S := Iic S₀) fun z hz ↦ hvF z hz.1
   -- Bounds for `J_t` and its target derivative near the orbit.
   obtain ⟨Bx, hBx⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
     hxc.continuousOn
@@ -230,7 +232,8 @@ private theorem eventually_forall_mul_norm_floerOperator_preglueEnd_le (ω : Sym
         ((1 + |BJ|) ^ 2 * |BdJ|)
     exact (tendsto_order.1 h).2 _ hε
   filter_upwards [hC', hexp, eventually_ge_atTop (max (T₀ + 2) (max (s₁ + 1) (2 - s₂))),
-    eventually_ge_atTop 1] with R hRC hRexp hRbig hR1 s t hs hsN ht
+    eventually_ge_atTop 1, eventually_ge_atTop (1 - S₀)]
+    with R hRC hRexp hRbig hR1 hRS s t hs hsN ht
   have hsT : T₀ < s := by linarith [le_max_left (T₀ + 2) (max (s₁ + 1) (2 - s₂))]
   have hss₁ : s₁ ≤ s := by
     linarith [le_max_right (T₀ + 2) (max (s₁ + 1) (2 - s₂)), le_max_left (s₁ + 1) (2 - s₂)]
@@ -266,10 +269,10 @@ private theorem eventually_forall_mul_norm_floerOperator_preglueEnd_le (ω : Sym
 
 /-- **The coefficient field along the pre-glued pair of pants on the neck.** Under the hypotheses
 of `exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd`, except that `u`
-need only be `C¹` beyond the height `T₀` of the end `q` and `v` need only solve the Floer equation
-of the end datum, with a bounded coefficient field, for `s ≤ 0`,
-for every `ε > 0` and every large `R`, at every point `ζ = (s, t)` of the neck `R - 1 ≤ s ≤ R + 1`
-with `t ∈ [0, 1]`, the coefficient field on conformal jets along `w_R = preglueEnd q x u v R` at
+need only be `C¹` beyond the height `T₀` of the end `q`, and `v` need only be `C¹` and solve the
+Floer equation of the end datum for `s ≤ S₀`, as the output end of a pair of pants does, for every
+`ε > 0` and every large `R`, at every point `ζ = (s, t)` of the neck `R - 1 ≤ s ≤ R + 1` with
+`t ∈ [0, 1]`, the coefficient field on conformal jets along `w_R = preglueEnd q x u v R` at
 `φ'_q(ζ)`, composed with the jet coefficient of the transfer, is within `ε` of that along `u` if
 `s < R`, and of the rotated coefficient field of `D_v` at `(s - 2R, t)` if `s ≥ R`. -/
 theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_sub_le
@@ -291,13 +294,11 @@ theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_sub_le
     (hF : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J (positiveEndChart q ζ) (u (positiveEndChart q ζ)))
       (ω.perturbedFDeriv Ks Kt u (positiveEndChart q ζ) : ℝ × ℝ →ₗ[ℝ] V))
-    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
-    (hvF : ∀ z : ℝ × ℝ, z.1 ≤ 0 → ω.floerOperator
+    {S₀ : ℝ} (hv : ∀ z : ℝ × ℝ, z.1 ≤ S₀ → ContDiffAt ℝ 1 v z)
+    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z : ℝ × ℝ, z.1 ≤ S₀ → ω.floerOperator
       (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
       (fun p ↦ positiveEndHamiltonian H q p.2) v z = 0)
-    {Bv : ℝ} (hvB : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 →
-      ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ positiveEndHamiltonian H q p.2) v ζ‖ ≤ Bv)
     (hUx : TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart q) (s, t)) x atTop)
     (hdUx : TendstoUniformly (fun s t ↦ fderiv ℝ (u ∘ positiveEndChart q) (s, t))
       (fun t ↦ (snd ℝ ℝ ℝ).smulRight
@@ -359,6 +360,9 @@ theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_sub_le
   obtain ⟨BU, hBU⟩ := exists_eventually_forall_norm_floerJetCoeff_le ω hH'p hH'2 hJq hJqp hxc hxp
     hUx hdUx
   obtain ⟨s₀, hs₀⟩ := eventually_atTop.1 hBU
+  obtain ⟨Bv, hBv⟩ := exists_eventually_forall_norm_floerJetCoeff_le ω hH'p hH'2 hJq hJqp hxc hxp
+    hvx hdvx
+  obtain ⟨s₁, hs₁⟩ := eventually_atBot.1 hBv
   set BF := |BU| + |Bv|
   have hBF0 : 0 ≤ BF := by positivity
   set ε₁ := min 1 (ε / (2 * (2 * BF + 2)))
@@ -372,11 +376,13 @@ theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_sub_le
     (J := fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap)
     (H := positiveEndHamiltonian H q) hJq hH'2 hJcp hH'p hx hxp
     ((eventually_ge_atTop T₀).mono fun s hs t ↦ hUd (s, t) hs) hUx hdUx
-    (.of_forall fun s t ↦ hv.differentiable one_ne_zero _) hvx hdvx hε₁
+    ((eventually_le_atBot S₀).mono fun s hs t ↦ (hv (s, t) hs).differentiableAt one_ne_zero)
+    hvx hdvx hε₁
   beta_reduce at hcl
   filter_upwards [hcl, eventually_forall_mul_norm_floerOperator_preglueEnd_le ω hHs hJq hx hxp
     hUd hUF hv hvp hvF hUx hvx hκ hux' hdux' hvx' hdvx' (half_pos hε),
-    eventually_ge_atTop (max (T₀ + 2) (s₀ + 1))] with R hRcl hRE hRbig
+    eventually_ge_atTop (max (T₀ + 2) (s₀ + 1)), eventually_ge_atTop (1 - S₀),
+    eventually_ge_atTop (1 - s₁)] with R hRcl hRE hRbig hRS hRs₁
   rintro ⟨s, t⟩ hs hsN ht
   dsimp only at hs hsN ht ⊢
   obtain ⟨hR1, hsT, hss₀⟩ : 1 ≤ R ∧ T₀ ≤ s ∧ s₀ ≤ s := by
@@ -386,7 +392,7 @@ theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_sub_le
     preglueEnd_comp_positiveEndChart hxp hvp hR1
   have hwd : DifferentiableAt ℝ (preglueEnd q x u v R) (positiveEndChart q (s, t)) :=
     (contDiffAt_preglueEnd_positiveEndChart (n := 1) hx1 hxp hvp hR1 (hu (s, t) hsT)
-      hv.contDiffAt).differentiableAt one_ne_zero
+      (hv _ (by rw [Prod.fst_sub]; dsimp only; linarith))).differentiableAt one_ne_zero
   -- The coefficient fields along `w_R` and along `u`, read in the chart, are their rotated end
   -- coefficient fields, up to the Floer operator, which vanishes along `u`.
   have hEw := (norm_floerConformalJetCoeff_comp_sub_le_of_end ω hH hHs' (hT₀.trans hsT)
@@ -427,7 +433,7 @@ theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_sub_le
     have h := ω.norm_sub_le_of_rotation_comp_floerJetCoeff
       (w := preglueEnd q x u v R ∘ positiveEndChart q) (w' := v)
       (ζ := (s, t)) (ζ' := (s - 2 * R, t)) rfl hτ hEw (by rw [sub_self, norm_zero]) hcl' hε₁1
-      (B := BF) ((hvB (s - 2 * R, t) (by dsimp only; linarith)).trans
+      (B := BF) ((hs₁ (s - 2 * R) (by linarith) t ht).trans
         (by linarith [le_abs_self Bv, abs_nonneg BU]))
     linarith
 
@@ -972,7 +978,7 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
     filter_upwards [eventually_le_atBot 0] with s hs t _
     simp only [Function.curry_apply, hvJ (s, t) hs]
   filter_upwards [eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_sub_le ω hH hHs
-    hJq hJqp hT₀ hJeq hK hx hxp huq hF hv hvp hvF' (fun ζ hζ ↦ hvJ ζ hζ ▸ hvB ζ) hUx hdUx hvx hdvx
+    hJq hJqp hT₀ hJeq hK hx hxp huq hF (fun _ _ ↦ hv.contDiffAt) hvp hvF' hUx hdUx hvx hdvx
     hκ hux' hdux' hvx' hdvx' (by positivity : 0 < min δ 1 / 2), eventually_ge_atTop (T₀ + 2)]
     with R hRn hRbig
   have hR1 : 1 ≤ R := by linarith

@@ -496,8 +496,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition
 
 /-- **Gluing two regular Floer pairs of pants broken at an orbit.** Under the hypotheses of
 `TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglueComposition`, with the
-end structures `J_e(t)` of class `C¹` and of period one, and essentially bounded coefficients of the
-linearized operators along `u` and `u'`, suppose instead of uniformly bounded right inverses along
+end structures `J_e(t)` of class `C¹`, suppose instead of uniformly bounded right inverses along
 the pre-glued compositions that `u` and `u'` are regular: their linearized operators
 `D_u, D_{u'} : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)` of the cylindrical metric have bounded right inverses.
 Then for every large `R` there is a map `w`, of class `C^ℓ` on the plumbed sphere
@@ -514,7 +513,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition_of_reg
     {J : ℝ → ℝ × ℝ → V → AlmostComplexStructure V}
     {Ja Jb : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
     (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hJep : Periodic Je 1)
     (hJb : ∀ R z, (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ 2 * R - 2 → J R z = Jb z)
     (hJa : ∀ R w, Complex.equivRealProdCLM.symm w ≠ 0 →
       2 - 2 * R ≤ (inf.endCoord (Complex.equivRealProdCLM.symm w)).re →
@@ -581,16 +579,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition_of_reg
     (hKt : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
         Complex.I)) y)
-    (hM : MemLp (ω.floerConformalJetCoeff cylindricalWeight
-        (fun z y ↦ (Jb z y).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I) u) ∞
-          (volume.restrict thricePuncturedSphereReal))
-    (hM' : MemLp (ω.floerConformalJetCoeff cylindricalWeight
-        (fun z y ↦ (Ja z y).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I) u') ∞
-          (volume.restrict thricePuncturedSphereReal))
     {Qu Qu' : Lp V p (areaMeasure thricePuncturedSphereReal cylindricalWeight) →L[ℝ]
       W1p V thricePuncturedSphereReal cylindricalWeight p}
     (hQu : (ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p
@@ -622,10 +610,10 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition_of_reg
   -- The regular pieces give uniformly bounded right inverses along the pre-glued compositions.
   obtain ⟨C₁, hQ⟩ :=
     exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueComposition ω hq hrq hr
-      hab hHa hHb (fun p ↦ (hHas p).of_le h2) (fun p ↦ (hHbs p).of_le h2) hJe hJep hJb hJa hJbe
+      hab hHa hHb (fun p ↦ (hHas p).of_le h2) (fun p ↦ (hHbs p).of_le h2) hJe hJb hJa hJbe
       hJae (hJℓ.mono fun R hR z hz ↦ (hR.contDiffAt (prod_mem_nhds
         ((isWeight_movingEndsWeight _).isOpen.mem_nhds hz) univ_mem)).of_le hℓ')
-      hx hxp (hu.of_le hℓ') (hu'.of_le hℓ') huF hu'F hκ hux hdux hu'x hdu'x hM hM' (p := p)
+      hx hxp (hu.of_le hℓ') (hu'.of_le hℓ') huF hu'F hκ hux hdux hu'x hdu'x (p := p)
       hQu hQu'
   exact ω.exists_eventually_exists_floerOperator_eq_zero_preglueComposition hℓ hq hrq hr hab hHa hHb
     hHas hHbs hJe.continuous hJb hJa hJbe hJae hx hxp hu hu' huF hu'F hκ hux hdux hu'x hdu'x huB

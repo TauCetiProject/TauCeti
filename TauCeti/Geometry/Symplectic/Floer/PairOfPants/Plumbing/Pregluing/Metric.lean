@@ -79,8 +79,9 @@ derivatives of `u` and `u'` in the cylindrical metric of the pair of pants are b
 
 The iteration on the plumbed spheres themselves, whose domains move with `R`, is in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Gluing`; the third input of the
-iteration, right inverses of the linearized operators bounded uniformly in `R`, is proved in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Linearization`.
+iteration, right inverses of the linearized operators bounded uniformly in `R`, is deduced in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Linearization` from bounded right
+inverses of the linearized operators along `u` and `u'`.
 
 ## Main results
 
@@ -264,8 +265,7 @@ private theorem norm_equivRealProdCLM_symm_sub_endCenter_eq (hq : q ≠ inf) {z 
 /-- **On the receiving pair of pants the weight of the plumbed sphere is comparable to that of the
 pair of pants.** At a point of `ℂ ∖ {0, 1}` whose height on the input end `q` is at most the neck
 length `L`, the cylindrical weight `ρ_L` of the plumbed sphere is at most `6` times that of
-`ℂ ∖ {0, 1}`: the point `ψ(1)`, at distance `e^{-2πL} / 4` from `c_q`, is at least half as far from
-the point as `c_q` is, and `(1 + |w|²)⁻¹ ≤ |w|⁻²`. The converse comparison is
+`ℂ ∖ {0, 1}`. The converse comparison is
 `TauCeti.Floer.cylindricalWeight_le_movingEndsWeight_plumbingMap`. -/
 theorem movingEndsWeight_plumbingMap_le_mul_cylindricalWeight (hq : q ≠ inf) (hrq : r ≠ q)
     (hr : r ≠ inf) {L : ℝ} {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
@@ -283,7 +283,8 @@ theorem movingEndsWeight_plumbingMap_le_mul_cylindricalWeight (hq : q ≠ inf) (
   have _ : 0 < ‖w‖ := norm_pos_iff.2 h₀
   have _ : 0 < ‖w - 1‖ := norm_pos_iff.2 (sub_ne_zero.2 h₁)
   have hwq : 0 < ‖w - q.endCenter‖ := norm_pos_iff.2 (sub_ne_zero.2 hzq)
-  -- The second input of the inserted pair of pants is close to `c_q`.
+  -- The point `ψ(1)`, at distance `e^{-2πL} / 4` from `c_q`, is at least half as far from the point
+  -- as `c_q` is.
   have hψ : (‖w - q.plumbingMap L 1‖ ^ 2)⁻¹ ≤ 4 * (‖w - q.endCenter‖ ^ 2)⁻¹ := by
     have hf : ‖q.plumbingFactor L‖ ≤ ‖w - q.endCenter‖ / 2 := by
       rw [norm_plumbingFactor_of_ne_inf hq, hd]
@@ -303,9 +304,8 @@ theorem movingEndsWeight_plumbingMap_le_mul_cylindricalWeight (hq : q ≠ inf) (
 /-- **On the inserted pair of pants the weight of the plumbed sphere is comparable to that of the
 pair of pants.** At a point `z ≠ c_q` whose height on the input end `q` is nonnegative, the
 cylindrical weight `ρ_L` of the plumbed sphere is at most `3 |f|⁻²` times the cylindrical weight of
-`ℂ ∖ {0, 1}` at `ψ⁻¹(z)`, for the plumbing map `ψ(w) = c_q + f w` of neck length `L`: the terms of
-`c_q` and `ψ(1)` agree, and the two others are bounded there while the term of `c_q` is at
-least `4`. The converse comparison is
+`ℂ ∖ {0, 1}` at `ψ⁻¹(z)`, for the plumbing map `ψ(w) = c_q + f w` of neck length `L`. The converse
+comparison is
 `TauCeti.Floer.cylindricalWeight_realChart_sub_endCenter_div_le_mul_movingEndsWeight`. -/
 theorem movingEndsWeight_le_mul_cylindricalWeight_realChart_sub_endCenter_div (hq : q ≠ inf)
     (hrq : r ≠ q) (hr : r ≠ inf) (L : ℝ) {z : ℝ × ℝ}
@@ -334,6 +334,7 @@ theorem movingEndsWeight_le_mul_cylindricalWeight_realChart_sub_endCenter_div (h
     simp only [Complex.normSq_eq_norm_sq, norm_div, div_pow, inv_div]
     linear_combination ((‖w - q.endCenter‖ ^ 2)⁻¹ + (‖w - q.plumbingMap L 1‖ ^ 2)⁻¹) * hf'
   rw [hcyl]
+  -- The two other terms are bounded, while the term of `c_q` is at least `4`.
   have hwq : 0 < ‖w - q.endCenter‖ := norm_pos_iff.2 (sub_ne_zero.2 hz)
   have hd₂ : ‖w - q.endCenter‖ ≤ 1 / 2 := by
     rw [hd]

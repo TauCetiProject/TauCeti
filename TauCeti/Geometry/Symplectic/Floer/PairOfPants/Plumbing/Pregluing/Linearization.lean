@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Sobolev.Conformal.Patching
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Coefficient
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Metric
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
-import TauCeti.MeasureTheory.Function.Lp.AbsolutelyContinuous
 
 /-!
 # Uniformly bounded right inverses along the pre-glued composition
@@ -78,36 +77,6 @@ namespace TauCeti
 namespace Floer
 
 variable {q r : Puncture} {L R d : ℝ} {z : ℝ × ℝ} {χ : ℝ → ℝ}
-
-/-- The plumbing factor is real. -/
-private theorem ofReal_re_plumbingFactor (q : Puncture) (L : ℝ) :
-    ((q.plumbingFactor L).re : ℂ) = q.plumbingFactor L := by
-  refine Complex.ext (by simp) ?_
-  rw [Complex.ofReal_im, plumbingFactor_eq_mul_ofReal]
-  obtain ⟨b, hb⟩ : ∃ b : ℝ, q.endScale = b := by
-    cases q
-    exacts [⟨1 / 2, by simp⟩, ⟨-(1 / 2), by simp⟩, ⟨2, by simp⟩]
-  rw [hb, ← Complex.ofReal_mul, Complex.ofReal_im]
-
-/-- The plumbing factor, as a real number, is not zero. -/
-private theorem re_plumbingFactor_ne_zero (q : Puncture) (L : ℝ) : (q.plumbingFactor L).re ≠ 0 :=
-  fun h ↦ q.plumbingFactor_ne_zero L (by rw [← ofReal_re_plumbingFactor, h, Complex.ofReal_zero])
-
-/-- The inverse plumbing map is a homothety of the plane. -/
-private theorem realChart_sub_endCenter_div_eq_smul (q : Puncture) (L : ℝ) (z : ℝ × ℝ) :
-    realChart (fun w ↦ (w - q.endCenter) / q.plumbingFactor L) z =
-      (q.plumbingFactor L).re⁻¹ • (z - Complex.equivRealProdCLM q.endCenter) := by
-  rw [realChart_apply, ← ofReal_re_plumbingFactor q L, div_eq_inv_mul, ← Complex.ofReal_inv,
-    ← Complex.real_smul, map_smul, map_sub, ContinuousLinearEquiv.apply_symm_apply,
-    Complex.ofReal_re]
-
-/-- The derivative of the plumbing map in the direction `∂_s` is the real number `f`. -/
-private theorem fderiv_realChart_plumbingMap_stdComplexLineReal (q : Puncture) (L : ℝ)
-    (w : ℝ × ℝ) :
-    fderiv ℝ (realChart (q.plumbingMap L)) w stdComplexLineReal = ((q.plumbingFactor L).re, 0) := by
-  rw [TauCeti.Complex.fderiv_realChart_apply (q.hasDerivAt_plumbingMap L _),
-    equivRealProdCLM_symm_stdComplexLineReal, mul_one, ← ofReal_re_plumbingFactor q L]
-  ext <;> simp
 
 /-! ### The cutoffs of the two pieces -/
 
@@ -181,15 +150,6 @@ private theorem forall_ne_iff (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ inf) 
 private theorem ne_endCenter_of_forall_ne (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠
     ![q.endCenter, q.plumbingMap L 1, r.endCenter] i) :
     Complex.equivRealProdCLM.symm z ≠ q.endCenter := by simpa using hz 0
-
-/-- The slowly varying cutoffs have slopes tending to `0`. -/
-private theorem eventually_forall_abs_deriv_slowCutoff_le (hd : 0 < d) :
-    ∀ᶠ R in atTop, ∀ s, |deriv (slowCutoff R) s| ≤ d := by
-  obtain ⟨L, hL⟩ := Real.smoothTransition.exists_forall_norm_deriv_le
-  have hslope : Tendsto (fun R : ℝ ↦ 2 / R * L) atTop (𝓝 0) := by
-    simpa using (tendsto_const_nhds.div_atTop tendsto_id).mul_const L
-  filter_upwards [(tendsto_order.1 hslope).2 d hd, eventually_gt_atTop 0] with R hdR hR s
-  exact (abs_deriv_slowCutoff_le hR hL s).trans hdR.le
 
 /-- Every point lies on exactly one side of the height `R` of the end `q`. -/
 private theorem existsUnique_mem_cons_lt_le (q : Puncture) (R : ℝ) (z : ℝ × ℝ) :
@@ -462,8 +422,8 @@ private theorem floerLinearizationCoeff_comp_realChart_eq (ω : SymplecticForm V
     (.of_forall fun y ↦ (hK Complex.I).differentiable two_ne_zero y)
     ((ω.contDiff_hamiltonianVectorField (n := 1) (hK 1)).differentiable one_ne_zero _)
     ((ω.contDiff_hamiltonianVectorField (n := 1) (hK Complex.I)).differentiable one_ne_zero _)
-  rw [fderiv_realChart_plumbingMap_stdComplexLineReal] at hpull
-  simp only [zero_smul, sub_zero, hψg] at hpull
+  simp only [hψg, show fderiv ℝ ψ (g z) stdComplexLineReal = ((q.plumbingFactor (2 * R)).re, 0) by
+    simp [ψ, fderiv_realChart_plumbingMap, stdComplexLineReal_eq], zero_smul, sub_zero] at hpull
   -- The pulled-back data are those of the inserted pair of pants.
   have hre := re_endCoord_inf_sub_endCenter_div q (2 * R) hzq
   rw [← hgz] at hre
@@ -736,12 +696,6 @@ private theorem aestronglyMeasurable_floerConformalJetCoeff_plumbedPerturbation
     (fun z hz ↦ hK Complex.I z hz _) hw).aestronglyMeasurable hW.isOpen.measurableSet).mono_ac
       areaMeasure_absolutelyContinuous
 
-/-- A field essentially bounded on `U` is almost everywhere bounded for the area of a weight. -/
-private theorem exists_ae_areaMeasure_norm_le {E : Type*} [NormedAddCommGroup E]
-    {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {M : ℝ × ℝ → E} (hM : MemLp M ∞ (volume.restrict U)) :
-    ∃ B, 0 ≤ B ∧ ∀ᵐ z ∂areaMeasure U ρ, ‖M z‖ ≤ B :=
-  ⟨_, lpNorm_nonneg, areaMeasure_absolutelyContinuous.ae_le (ae_le_lpNorm_exponent_top hM)⟩
-
 /-! ### Uniformly bounded right inverses -/
 
 /-- **Uniformly bounded right inverses along the pre-glued composition.** Let `q` and `r` be the two
@@ -749,11 +703,10 @@ inputs of a pair of pants. Let `u` be a Floer pair of pants for the pair-of-pant
 Hamiltonians `H_b` and structures `J_b`, and `u'` one for `H_a` and `J_a`, both of class `C¹` on `S
 = ℂ ∖ {0, 1}`, for `C²` Hamiltonians of period one, such that the input `q` of `u` and the output of
 `u'` carry the same Hamiltonian `H_b(q) = H_a(∞)` and converge in `C¹` to the same orbit `x` at an
-exponential rate `κ > 0`, with `J_b` and `J_a` equal to a `C¹` period-one family `J_e(t)` far out on
-these ends. Let `J_R` be structures on the plumbed sphere of neck length `2R` which are `J_b` on the
+exponential rate `κ > 0`, with `J_b` and `J_a` equal to a `C¹` family `J_e(t)` far out on these
+ends. Let `J_R` be structures on the plumbed sphere of neck length `2R` which are `J_b` on the
 receiving part and pull back to `J_a` on the inserted part, of class `C¹` along the pre-glued
-composition `w_R = preglueComposition q x u u' R`, and let the coefficients of the linearized
-operators along `u` and `u'` be essentially bounded.
+composition `w_R = preglueComposition q x u u' R`.
 
 If the linearized operators `D_u` and `D_{u'}` from `W^{1,p}_0(S)` to `Lᵖ(S, ρ ds dt)`, for the
 cylindrical metric of `S` and `1 ≤ p`, have bounded right inverses, then there is a constant `C₁`
@@ -770,7 +723,6 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueC
     {J : ℝ → ℝ × ℝ → V → AlmostComplexStructure V}
     {Ja Jb : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
     (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hJep : Periodic Je 1)
     (hJb : ∀ R z, (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ 2 * R - 2 → J R z = Jb z)
     (hJa : ∀ R w, Complex.equivRealProdCLM.symm w ≠ 0 →
       2 - 2 * R ≤ (inf.endCoord (Complex.equivRealProdCLM.symm w)).re →
@@ -807,16 +759,6 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueC
       ‖fderiv ℝ (u' ∘ endChart inf) (s, t) -
           (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hb q t) (x t))‖ ≤
         C * Real.exp (κ * s))
-    (hM : MemLp (ω.floerConformalJetCoeff cylindricalWeight
-        (fun z y ↦ (Jb z y).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I) u) ∞
-          (volume.restrict thricePuncturedSphereReal))
-    (hM' : MemLp (ω.floerConformalJetCoeff cylindricalWeight
-        (fun z y ↦ (Ja z y).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I) u') ∞
-          (volume.restrict thricePuncturedSphereReal))
     {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {Qu Qu' : Lp V p (areaMeasure thricePuncturedSphereReal cylindricalWeight) →L[ℝ]
       W1p V thricePuncturedSphereReal cylindricalWeight p}
@@ -845,18 +787,21 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueC
           (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
             Complex.I)
           (preglueComposition q x u u' R)).comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁ := by
+  -- The operators with right inverses have essentially bounded coefficients.
+  have hM := ω.memLp_floerConformalJetCoeff_of_floerConformalW1pOperator_comp_eq_id hQu
+  have hM' := ω.memLp_floerConformalJetCoeff_of_floerConformalW1pOperator_comp_eq_id hQu'
+  have hbdd {f : ℝ × ℝ → V × V × V →L[ℝ] V} {μ : Measure (ℝ × ℝ)} (hf : MemLp f ∞ μ) :
+      ∃ B, 0 ≤ B ∧ ∀ᵐ z ∂μ, ‖f z‖ ≤ B := ⟨_, lpNorm_nonneg, ae_le_lpNorm_exponent_top hf⟩
+  obtain ⟨B, hB₀, hB⟩ := hbdd hM
+  obtain ⟨B', -, hB'⟩ := hbdd hM'
   simp only [floerConformalW1pOperator_def] at hQu hQu' ⊢
-  have hac := areaMeasure_absolutelyContinuous (U := thricePuncturedSphereReal)
-    (ρ := cylindricalWeight)
-  obtain ⟨B, hB₀, hB⟩ := exists_ae_areaMeasure_norm_le (ρ := cylindricalWeight) hM
-  obtain ⟨B', -, hB'⟩ := exists_ae_areaMeasure_norm_le (ρ := cylindricalWeight) hM'
   -- The tolerance of the patching theorem for the two pieces.
   obtain ⟨δ, hδ, C₁, hpatch⟩ := exists_pos_forall_exists_rightInverse_jetOperator_of_isPatch V V
     (Fin 2) p (C := 6) (by norm_num) (B := max B B') (K := max ‖Qu‖ ‖Qu'‖)
     (hB₀.trans (le_max_left _ _)) (Qu.opNorm_nonneg.trans (le_max_left _ _))
   refine ⟨C₁, ?_⟩
   filter_upwards [eventually_forall_norm_floerConformalJetCoeff_preglueComposition_sub_le ω hq hab
-    hHb (hHbs q) hJe hJep hJbe hJae hx hxp hu hu' huF hu'F hκ hux hdux hu'x hdu'x
+    hHb (hHbs q) hJe hJbe hJae hx hxp hu hu' huF hu'F hκ hux hdux hu'x hdu'x
     (by positivity : 0 < δ / 7), hJ, eventually_forall_abs_deriv_slowCutoff_le hδ,
     eventually_ge_atTop 4, eventually_contDiffOn_preglueComposition hq hrq hr (n := 1)
       (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField ((hHbs q).of_le one_le_two) hx) hxp
@@ -876,7 +821,7 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueC
     (A := ![{z | (positiveEndCoord q z).1 < R}, {z | R ≤ (positiveEndCoord q z).1}])
     (Fin.forall_fin_two.2 ⟨isPatch_receiving hq hrq hr hR0 hd, isPatch_inserted hq hrq hr hR0 hd⟩)
     (fun z _ ↦ existsUnique_mem_cons_lt_le q R z) hmeas (M₁ := ![_, _])
-    (Fin.forall_fin_two.2 ⟨MemLp.mono_ac_top hM hac, MemLp.mono_ac_top hM' hac⟩)
+    (Fin.forall_fin_two.2 ⟨hM, hM'⟩)
     (Fin.forall_fin_two.2 ⟨hB.mono fun z hz ↦ hz.trans (le_max_left _ _),
       hB'.mono fun z hz ↦ hz.trans (le_max_right _ _)⟩)
     (Fin.forall_fin_two.2 ⟨hae.mono fun z hz hzβ y ↦ ?_, hae.mono fun z hz hzβ y ↦ ?_⟩)
