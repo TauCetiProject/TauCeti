@@ -10,9 +10,12 @@ public import Mathlib.Algebra.Colimit.DirectLimit
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.RingTheory.Flat.EquationalCriterion
 public import Mathlib.RingTheory.RingHom.Flat
+public import TauCeti.Algebra.Colimit.Ring.Iterate
 import Mathlib.Algebra.Category.Ring.FilteredColimits
+import TauCeti.Algebra.Colimit.CommonStage
 import TauCeti.Algebra.Colimit.DirectLimit
 import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
+import TauCeti.RingTheory.RingHom.Flat
 
 /-!
 # Filtered colimits and flatness
@@ -33,6 +36,14 @@ Dually, a filtered colimit `colim Cⱼ` of commutative `R`-algebras is flat over
 trivial. The same argument shows that the algebraic `DirectLimit` of a directed system of flat
 `R`-algebras, whose stages may be noncommutative and live in any universe, is flat over `R`.
 
+Finally, source and target may vary together: a map of direct limits `colim Aᵢ → colim Bᵢ` that is
+induced by compatible flat ring maps `Aᵢ → Bᵢ` is flat. The transition maps need not be flat, so
+`Bⱼ` need not be flat over `Aᵢ` for `i < j`, and the results for a fixed base apply only after
+replacing every `Bᵢ` by its base change to `colim Aⱼ`. The equational criterion applies directly:
+a relation in `colim Bᵢ` with coefficients in `colim Aᵢ` comes from a relation at some stage, which
+is trivial there. An example is the map that a flat ring map `g : R → S` induces on the colimits of
+`R → R → ⋯` and `S → S → ⋯` along endomorphisms which `g` intertwines.
+
 ## Main results
 
 * `Module.Flat.of_isColimit`: the point of a colimit cocone of a small filtered diagram of flat
@@ -44,6 +55,10 @@ trivial. The same argument shows that the algebraic `DirectLimit` of a directed 
   homomorphisms into the stages.
 * `TauCeti.Module.Flat.directLimit`: the direct limit of a nonempty directed system of flat
   `R`-algebras is flat over `R`.
+* `RingHom.Flat.directLimit_map`: a ring homomorphism between direct limits is flat if it is induced
+  by compatible flat ring homomorphisms between the stages.
+* `RingHom.IterateColimit.map_flat`: the map of iterate colimits induced by a flat ring homomorphism
+  is flat.
 
 ## References
 
@@ -165,3 +180,63 @@ theorem Flat.directLimit [∀ i, _root_.Module.Flat R (B i)] :
   simpa only [map_sum, map_smul] using congrArg (of B f m) (hw k)
 
 end TauCeti.Module
+
+namespace RingHom
+
+section DirectLimit
+
+variable {ι : Type*} [Preorder ι] [Nonempty ι] [IsDirectedOrder ι] {A B : ι → Type*}
+  [∀ i, CommRing (A i)] [∀ i, CommRing (B i)] {s : ∀ i j, i ≤ j → A i →+* A j}
+  {t : ∀ i j, i ≤ j → B i →+* B j} [DirectedSystem A (s · · ·)] [DirectedSystem B (t · · ·)]
+
+open _root_.DirectLimit.Ring in
+/-- **A direct limit of flat ring homomorphisms is flat.** Let `g i : A i →+* B i` be flat ring
+homomorphisms that commute with the transition maps of two directed systems of commutative rings.
+Then the ring homomorphism `G` that they induce on the direct limits is flat. The transition maps
+need not be flat. -/
+theorem Flat.directLimit_map (g : ∀ i, A i →+* B i)
+    (hg : ∀ i j hij, (g j).comp (s i j hij) = (t i j hij).comp (g i)) (hflat : ∀ i, (g i).Flat)
+    (G : DirectLimit A s →+* DirectLimit B t)
+    (hG : ∀ i, G.comp (of A s i) = (of B t i).comp (g i)) : G.Flat := by
+  have hG' (i : ι) (z : A i) : G (of A s i z) = of B t i (g i z) := congr($(hG i) z)
+  have hg' {i j : ι} (hij : i ≤ j) (z : A i) : t i j hij (g i z) = g j (s i j hij z) :=
+    congr($(hg i j hij) z).symm
+  algebraize [G]
+  refine Module.Flat.of_forall_isTrivialRelation fun {l a x} hax ↦ ?_
+  simp only [Algebra.smul_def, RingHom.algebraMap_toAlgebra] at hax
+  -- The coefficients `a n` and the elements `x n` of the relation come from a common stage `k`.
+  obtain ⟨k, u, v, hu, hv⟩ : ∃ (k : ι) (u : Fin l → A k) (v : Fin l → B k),
+      (∀ n, of A s k (u n) = a n) ∧ ∀ n, of B t k (v n) = x n := by
+    classical
+    obtain ⟨i, u, hu⟩ := TauCeti.DirectLimit.exists_lift (φ := (of A s ·)) (fun _ _ h ↦ of_f h)
+      (fun z ↦ z.induction _ fun i y ↦ ⟨i, y, rfl⟩) (Finset.univ.image a)
+    obtain ⟨j, v, hv⟩ := TauCeti.DirectLimit.exists_lift (φ := (of B t ·)) (fun _ _ h ↦ of_f h)
+      (fun z ↦ z.induction _ fun i y ↦ ⟨i, y, rfl⟩) (Finset.univ.image x)
+    obtain ⟨k, hik, hjk⟩ := exists_ge_ge i j
+    exact ⟨k, fun n ↦ s i k hik (u (a n)), fun n ↦ t j k hjk (v (x n)),
+      fun n ↦ (of_f _ _).trans (hu _ (by simp)), fun n ↦ (of_f _ _).trans (hv _ (by simp))⟩
+  -- The relation holds at some later stage `m`, where it is trivial because `g m` is flat.
+  have hk : of B t k (∑ n, g k (u n) * v n) = 0 := by
+    simpa only [map_sum, map_mul, ← hG', hu, hv] using hax
+  rw [of_apply, DirectLimit.exists_eq_zero] at hk
+  obtain ⟨m, hkm, hm⟩ := hk
+  simp only [map_sum, map_mul, hg'] at hm
+  obtain ⟨κ, c, y, hy, hc⟩ := (hflat m).exists_eq_sum_mul_of_sum_mul_eq_zero hm
+  refine ⟨κ, fun n r ↦ of A s m (c n r), fun r ↦ of B t m (y r), fun n ↦ ?_, fun r ↦ ?_⟩
+  · simp only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, hG', ← map_mul, ← map_sum, ← hy,
+      of_f, hv]
+  · simp only [← hu, ← of_f hkm, ← map_mul, ← map_sum, hc, map_zero]
+
+end DirectLimit
+
+/-- The map of iterate colimits induced by a flat ring homomorphism `g`, which intertwines the
+endomorphisms `φ` and `ψ`, is flat. The endomorphisms need not be flat. -/
+theorem IterateColimit.map_flat {R S : Type*} [CommRing R] [CommRing S] {φ : R →+* R}
+    {ψ : S →+* S} {g : R →+* S} (hg : Function.Semiconj g φ ψ) (hflat : g.Flat) :
+    (map φ ψ g hg).Flat := by
+  refine .directLimit_map (fun _ ↦ g) (fun i j hij ↦ RingHom.ext fun x ↦ ?_) (fun _ ↦ hflat) _
+    fun i ↦ RingHom.ext fun x ↦ ?_
+  · simpa only [comp_apply, transition_apply] using hg.iterate_right (j - i) x
+  · simpa only [comp_apply, DirectLimit.Ring.of_apply, mk_def] using map_mk g hg i x
+
+end RingHom

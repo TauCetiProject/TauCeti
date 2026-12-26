@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import TauCeti.AlgebraicGeometry.Frobenius.Perfect
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Basic
@@ -115,11 +116,16 @@ homeomorphism.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_perfection_of_etale`: the perfection square of an étale
   morphism is cartesian; hence the perfection of an étale morphism or of an open immersion is again
   étale or an open immersion (Bhatt–Scholze 2017, Lemma 3.4 (ix), (xi)).
+* `AlgebraicGeometry.Scheme.Hom.perfectionCover_f_perfection`: on the charts of the perfections over
+  affine opens `V` of `X` and `U` of `Y` with `V ≤ f ⁻¹ᵁ U`, the perfection of `f` is the spectrum
+  of the map of colimit perfections induced by `Γ(Y, U) ⟶ Γ(X, V)`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_perfection_app`: over an affine open with affine
   preimage, the perfection of a morphism is the spectrum of the induced map on colimit perfections.
   By `TauCeti.ColimitPerfection.map_surjective` and Mathlib's criterion for closed immersions,
   `AlgebraicGeometry.Scheme.Hom.isClosedImmersion_perfection` makes the perfection of a closed
   immersion a closed immersion (Bhatt–Scholze 2017, Lemma 3.4 (viii)).
+* `AlgebraicGeometry.Scheme.Hom.isImmersion_perfection`: the perfection of an immersion is an
+  immersion (Bhatt–Scholze 2017, Lemma 3.4 (x)).
 
 ## References
 
@@ -795,6 +801,43 @@ instance [IsOpenImmersion f] : IsOpenImmersion (f.perfection p hX hY) := by
   rw [← perfectionToPullback_snd]
   infer_instance
 
+/-- On the charts of the perfections over affine opens `V` of `X` and `U` of `Y` with
+`V ≤ f ⁻¹ᵁ U`, the perfection of `f` is the spectrum of the map of colimit perfections induced by
+`Γ(Y, U) ⟶ Γ(X, V)`. When `V = f ⁻¹ᵁ U` this square is cartesian, see
+`AlgebraicGeometry.Scheme.Hom.isPullback_perfection_app`. -/
+@[reassoc]
+theorem perfectionCover_f_perfection (U : Y.AffineZariskiSite) (V : X.AffineZariskiSite)
+    (e : V.val ≤ f ⁻¹ᵁ U.val) :
+    (X.perfectionCover p hX).f V ≫ f.perfection p hX hY =
+      Spec.map (CommRingCat.ofHom (ColimitPerfection.map (natCast_app_eq_zero hY U.val)
+        (natCast_app_eq_zero hX V.val) (f.appLE U.val V.val e).hom)) ≫
+        (Y.perfectionCover p hY).f U := by
+  let φ := CommRingCat.ofHom (ColimitPerfection.map
+    (natCast_app_eq_zero hY U.val) (natCast_app_eq_zero hX V.val) (f.appLE U.val V.val e).hom)
+  refine @Scheme.perfection_hom_ext Y p _ hY _
+    (isPerfect_Spec_colimitPerfection (natCast_app_eq_zero hX V.val)) _ _ ?_
+  have happ : Spec.map (f.appLE U.val V.val e) ≫ U.property.fromSpec = V.property.fromSpec ≫ f :=
+    IsAffineOpen.SpecMap_appLE_fromSpec f U.property V.property e
+  have hmap : (Y.toPerfectionPresheaf p hY).app (op U.val) ≫ φ =
+      f.appLE U.val V.val e ≫ (X.toPerfectionPresheaf p hX).app (op V.val) := by
+    apply CommRingCat.hom_ext
+    simp only [toPerfectionPresheaf_app]
+    exact ColimitPerfection.map_comp_of _ (f.appLE U.val V.val e).hom
+  have hspec : Spec.map ((X.toPerfectionPresheaf p hX).app (op V.val)) ≫
+      V.property.fromSpec ≫ f =
+      Spec.map φ ≫ Spec.map ((Y.toPerfectionPresheaf p hY).app (op U.val)) ≫
+        U.property.fromSpec := by
+    rw [← happ, ← Spec.map_comp_assoc]
+    exact (congrArg (fun ψ ↦ Spec.map ψ ≫ U.property.fromSpec) hmap.symm).trans
+      (Spec.map_comp_assoc _ _ _)
+  -- Apply the chart equations directly, since rewriting can abstract the cover's index type.
+  have hleft := (Category.assoc _ _ _).trans
+    (congrArg ((X.perfectionCover p hX).f V ≫ ·) (f.perfection_fromPerfection p hX hY))
+  have hright := (Category.assoc _ _ _).trans
+    (congrArg (Spec.map φ ≫ ·) (Y.perfectionCover_f_fromPerfection p hY U))
+  exact hleft.trans ((X.perfectionCover_f_fromPerfection_assoc p hX V f).trans
+    (hspec.trans hright.symm))
+
 /-- Over an affine open of the target with affine preimage, the perfection of a morphism is
 the spectrum of the map of colimit perfections on sections. -/
 theorem isPullback_perfection_app (U : Y.AffineZariskiSite)
@@ -812,29 +855,9 @@ theorem isPullback_perfection_app (U : Y.AffineZariskiSite)
     (Spec.map φ) ((X.perfectionCover p hX).f V) ((Y.perfectionCover p hY).f U)
     (f.perfection p hX hY)
     (X.isOpenImmersion_perfectionCover_f p hX V) (Y.isOpenImmersion_perfectionCover_f p hY U) ?_ ?_
-  · refine @Scheme.perfection_hom_ext Y p _ hY _
-      (isPerfect_Spec_colimitPerfection (natCast_app_eq_zero hX V.val)) _ _ ?_
-    have happ : Spec.map (f.app U.val) ≫ U.property.fromSpec = hU.fromSpec ≫ f := by
-      simpa only [Scheme.Hom.appLE_eq_app] using
-        IsAffineOpen.SpecMap_appLE_fromSpec f U.property hU le_rfl
-    have hmap : (Y.toPerfectionPresheaf p hY).app (op U.val) ≫ φ =
-        f.app U.val ≫ (X.toPerfectionPresheaf p hX).app (op V.val) := by
-      apply CommRingCat.hom_ext
-      simp only [toPerfectionPresheaf_app]
-      exact ColimitPerfection.map_comp_of _ (f.app U.val).hom
-    have hspec : Spec.map ((X.toPerfectionPresheaf p hX).app (op V.val)) ≫ hU.fromSpec ≫ f =
-        Spec.map φ ≫ Spec.map ((Y.toPerfectionPresheaf p hY).app (op U.val)) ≫
-          U.property.fromSpec := by
-      rw [← happ, ← Spec.map_comp_assoc]
-      exact (congrArg (fun ψ ↦ Spec.map ψ ≫ U.property.fromSpec) hmap.symm).trans
-        (Spec.map_comp_assoc _ _ _)
-    -- Apply the chart equations directly, since rewriting can abstract the cover's index type.
-    have hleft := (Category.assoc _ _ _).trans
-      (congrArg ((X.perfectionCover p hX).f V ≫ ·) (f.perfection_fromPerfection p hX hY))
-    have hright := (Category.assoc _ _ _).trans
-      (congrArg (Spec.map φ ≫ ·) (Y.perfectionCover_f_fromPerfection p hY U))
-    exact hleft.trans ((X.perfectionCover_f_fromPerfection_assoc p hX V f).trans
-      (hspec.trans hright.symm))
+  · have h := f.perfectionCover_f_perfection p hX hY U V le_rfl
+    simp only [V, Scheme.Hom.appLE_eq_app] at h
+    exact h
   · calc
       _ = f.perfection p hX hY ⁻¹ᵁ (Y.fromPerfection p hY ⁻¹ᵁ U.val) :=
         congrArg (f.perfection p hX hY ⁻¹ᵁ ·) (Y.fromPerfection_preimage p hY U).symm
@@ -857,6 +880,19 @@ instance isClosedImmersion_perfection [IsClosedImmersion f] :
   rw [← hs.flip.isoPullback_hom_snd] at hc
   exact (MorphismProperty.cancel_left_of_respectsIso (@IsClosedImmersion : MorphismProperty Scheme)
     hs.flip.isoPullback.hom _).mp hc
+
+/-- The perfection of an immersion is an immersion (Bhatt–Scholze 2017, Lemma 3.4 (x)). The
+converse fails: the perfection of `Spec 𝔽_p[ε]/(ε²) ⟶ Spec 𝔽_p` is an isomorphism. -/
+instance isImmersion_perfection [IsImmersion f] : IsImmersion (f.perfection p hX hY) := by
+  have hU : (p : Γ(f.coborderRange, ⊤)) = 0 := natCast_eq_zero_of_hom f.coborderRange.ι hY
+  -- An immersion is a closed immersion followed by an open immersion.
+  have h : f.liftCoborder.perfection p hX hU ≫ f.coborderRange.ι.perfection p hU hY =
+      f.perfection p hX hY := by
+    rw [← perfection_comp]
+    congr 1
+    exact f.liftCoborder_ι
+  rw [← h]
+  infer_instance
 
 /-! ### Properties reflected by the perfection -/
 
@@ -930,6 +966,10 @@ theorem surjective_perfection_iff : Surjective (f.perfection p hX hY) ↔ Surjec
     ⟨fun π g _ _ ↦ .of_comp π g⟩
   f.perfection_mem_iff p hX hY @Surjective.{u} @Surjective.{u} (fun _ _ _ _ ↦ inferInstance)
     fun _ _ _ _ ↦ inferInstance
+
+/-- The perfection of a surjective morphism is surjective. -/
+instance surjective_perfection [Surjective f] : Surjective (f.perfection p hX hY) :=
+  (f.surjective_perfection_iff p hX hY).2 ‹_›
 
 /-- The perfection of `f` is a universal homeomorphism exactly when `f` is (Bhatt–Scholze 2017,
 Lemma 3.4 (vii)). -/
