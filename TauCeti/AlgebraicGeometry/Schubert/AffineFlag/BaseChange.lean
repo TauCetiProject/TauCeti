@@ -11,9 +11,17 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
-# Base change of affine-base flag schemes
+# Base change of affine-base transition and flag schemes
 
 Let `f : M →ₗ[R] N` exhibit `N` as the base change of `M` to an `R`-algebra `S`.
+Let `α a` and `β a` be endomorphisms of `M` and `N`, indexed by the same type, with
+`β a ∘ f = f ∘ α a`. The transition scheme of `N` classifies families of submodules that
+are compatible with the `β a`. The comparison `IsBaseChange.transitionSchemeHom` identifies it
+with the pullback of the transition scheme of `M` along `Spec S ⟶ Spec R`
+(`IsBaseChange.isPullback_transitionSchemeHom`). On affine points it is the bijection
+`IsBaseChange.transitionEquiv`.
+
+The flag scheme is the transition scheme for identity transitions, which any `f` intertwines.
 The comparison `IsBaseChange.flagSchemeHom` identifies the flag scheme of `N` with the
 pullback of the flag scheme of `M` along `Spec S ⟶ Spec R`
 (`IsBaseChange.isPullback_flagSchemeHom`). On each projection it agrees with
@@ -163,6 +171,42 @@ theorem restrict_flagEquiv_symm (U : GrassmannianFlag A (A ⊗[R] M) q) (he : Mo
   GrassmannianFlag.ext fun i ↦ by
     simp only [GrassmannianFlag.restrict_val, flagEquiv_symm_apply_coe]
 
+variable {ι : Type*} {s t : ι → Fin n} {α : ι → Module.End R M} {β : ι → Module.End S N}
+
+variable (q A s t) in
+/-- The families of kernels compatible with transitions on either side of a module base change
+describe the same families over any further algebra, if the base change intertwines the
+transitions. -/
+def transitionEquiv (h : ∀ a, (β a).restrictScalars R ∘ₗ f = f ∘ₗ α a) :
+    {W : ∀ i, G(q i, A ⊗[S] N; A) //
+        ∀ a, (W (s a)).toSubmodule.map ((β a).baseChange A) ≤ (W (t a)).toSubmodule} ≃
+      {W : ∀ i, G(q i, A ⊗[R] M; A) //
+        ∀ a, (W (s a)).toSubmodule.map ((α a).baseChange A) ≤ (W (t a)).toSubmodule} :=
+  (Equiv.piCongrRight fun i ↦ hf.grassmannianEquiv A (k := q i)).subtypeEquiv fun W ↦
+    forall_congr' fun a ↦ by
+      have hc : (hf.cancelBaseChange A A).toLinearMap ∘ₗ (β a).baseChange A =
+          (α a).baseChange A ∘ₗ (hf.cancelBaseChange A A).toLinearMap :=
+        LinearMap.ext (hf.cancelBaseChange_lTensor hf A (h a))
+      simp only [Equiv.piCongrRight_apply, Pi.map_apply, toSubmodule_grassmannianEquiv]
+      rw [← Submodule.map_comp, ← hc, Submodule.map_comp,
+        Submodule.map_le_map_iff_of_injective (hf.cancelBaseChange A A).injective]
+
+/-- Each member of the transported family is the corresponding Grassmannian point. -/
+@[simp]
+theorem transitionEquiv_apply_coe (h : ∀ a, (β a).restrictScalars R ∘ₗ f = f ∘ₗ α a)
+    (W : {W : ∀ i, G(q i, A ⊗[S] N; A) //
+      ∀ a, (W (s a)).toSubmodule.map ((β a).baseChange A) ≤ (W (t a)).toSubmodule}) (i : Fin n) :
+    (hf.transitionEquiv q A s t h W).val i = hf.grassmannianEquiv A (W.val i) :=
+  (rfl)
+
+/-- The inverse correspondence transports each member by the inverse Grassmannian equivalence. -/
+@[simp]
+theorem transitionEquiv_symm_apply_coe (h : ∀ a, (β a).restrictScalars R ∘ₗ f = f ∘ₗ α a)
+    (W : {W : ∀ i, G(q i, A ⊗[R] M; A) //
+      ∀ a, (W (s a)).toSubmodule.map ((α a).baseChange A) ≤ (W (t a)).toSubmodule}) (i : Fin n) :
+    ((hf.transitionEquiv q A s t h).symm W).val i = (hf.grassmannianEquiv A).symm (W.val i) :=
+  (rfl)
+
 end Points
 
 variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] {M N : Type u}
@@ -170,63 +214,152 @@ variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] {M N : Type u}
   [IsScalarTower R S N] {f : M →ₗ[R] N} (hf : IsBaseChange S f) {n : ℕ}
   (q : Fin n → ℕ)
 
-/-- An affine flag over the new base defines a flag over the original base. -/
-private theorem exists_flagPoint {A : CommRingCat.{u}} (a : Spec A ⟶ (flagScheme S N q).left) :
-    ∃ b : Spec A ⟶ (flagScheme R M q).left,
-      b ≫ (flagScheme R M q).hom = a ≫ (flagScheme S N q).hom ≫ Spec.algebraMap R S ∧
-      ∀ i, b ≫ flagSchemeπ R M q i =
-        a ≫ flagSchemeπ S N q i ≫ hf.grassmannianSchemeHom (q i) := by
-  induction a using Scheme.affinePointOver_induction (flagScheme S N q).hom with
+/-! ### Transition schemes -/
+
+section Transition
+
+variable {ι : Type*} {s t : ι → Fin n} {α : ι → Module.End R M} {β : ι → Module.End S N}
+
+/-- An affine point of the transition scheme over the new base defines one over the original
+base. -/
+private theorem exists_transitionPoint (h : ∀ a, (β a).restrictScalars R ∘ₗ f = f ∘ₗ α a)
+    {A : CommRingCat.{u}} (a : Spec A ⟶ (transitionScheme S N q s t β).left) :
+    ∃ b : Spec A ⟶ (transitionScheme R M q s t α).left,
+      b ≫ (transitionScheme R M q s t α).hom =
+        a ≫ (transitionScheme S N q s t β).hom ≫ Spec.algebraMap R S ∧
+      ∀ i, b ≫ transitionSchemeπ R M q s t α i =
+        a ≫ transitionSchemeπ S N q s t β i ≫ hf.grassmannianSchemeHom (q i) := by
+  induction a using Scheme.affinePointOver_induction (transitionScheme S N q s t β).hom with
   | over A a ha =>
     let _ : Algebra R A := ((algebraMap S A).comp (algebraMap R S)).toAlgebra
     have : IsScalarTower R S A := .of_algebraMap_eq' rfl
-    let a' : Over.mk (Spec.algebraMap S A) ⟶ flagScheme S N q := Over.homMk a ha
-    refine ⟨(flagSchemeHomEquiv.symm (hf.flagEquiv q A (flagSchemeHomEquiv a'))).left, ?_, ?_⟩
+    let a' : Over.mk (Spec.algebraMap S A) ⟶ transitionScheme S N q s t β := Over.homMk a ha
+    refine ⟨(transitionSchemeHomEquiv.symm
+      (hf.transitionEquiv q A s t h (transitionSchemeHomEquiv a'))).left, ?_, fun i ↦ ?_⟩
     · rw [Over.w, ← Category.assoc, ha]
       exact (Spec.algebraMap_comp_algebraMap R S A).symm
-    · intro i
-      rw [flagSchemeHomEquiv_symm_apply_π, flagEquiv_apply_coe,
-        ← toSchemeHom_comp_grassmannianSchemeHom, toSchemeHom_flagSchemeHomEquiv_apply,
+    · rw [transitionSchemeHomEquiv_symm_apply_π, transitionEquiv_apply_coe,
+        ← toSchemeHom_comp_grassmannianSchemeHom, toSchemeHom_transitionSchemeHomEquiv_apply,
         Category.assoc]
       simp only [a', Over.homMk_left]
 
-/-- The affine points supplied by `exists_flagPoint` commute with precomposition. -/
-private theorem flagPoint_naturality {A B : CommRingCat.{u}}
-    (g : Spec B ⟶ Spec A) (a : Spec A ⟶ (flagScheme S N q).left) :
-    (hf.exists_flagPoint q (g ≫ a)).choose = g ≫ (hf.exists_flagPoint q a).choose := by
-  apply flagScheme_hom_ext
-  · rw [(hf.exists_flagPoint q _).choose_spec.1, Category.assoc, Category.assoc,
-      (hf.exists_flagPoint q _).choose_spec.1]
+/-- The affine points supplied by `exists_transitionPoint` commute with precomposition. -/
+private theorem transitionPoint_naturality (h : ∀ a, (β a).restrictScalars R ∘ₗ f = f ∘ₗ α a)
+    {A B : CommRingCat.{u}} (g : Spec B ⟶ Spec A)
+    (a : Spec A ⟶ (transitionScheme S N q s t β).left) :
+    (hf.exists_transitionPoint q h (g ≫ a)).choose =
+      g ≫ (hf.exists_transitionPoint q h a).choose := by
+  apply transitionScheme_hom_ext
+  · rw [(hf.exists_transitionPoint q h _).choose_spec.1, Category.assoc, Category.assoc,
+      (hf.exists_transitionPoint q h _).choose_spec.1]
   · intro i
-    rw [(hf.exists_flagPoint q _).choose_spec.2, Category.assoc, Category.assoc,
-      (hf.exists_flagPoint q _).choose_spec.2]
+    rw [(hf.exists_transitionPoint q h _).choose_spec.2, Category.assoc, Category.assoc,
+      (hf.exists_transitionPoint q h _).choose_spec.2]
+
+variable (s t) in
+/-- The comparison of transition schemes along an arbitrary module base change `f`, for transitions
+that are intertwined by `f`. -/
+def transitionSchemeHom (h : ∀ a, (β a).restrictScalars R ∘ₗ f = f ∘ₗ α a) :
+    (transitionScheme S N q s t β).left ⟶ (transitionScheme R M q s t α).left :=
+  Scheme.homOfAffinePoints (fun a ↦ (hf.exists_transitionPoint q h a).choose)
+    (hf.transitionPoint_naturality q h)
+
+variable (s t) (h : ∀ a, (β a).restrictScalars R ∘ₗ f = f ∘ₗ α a)
+
+/-- The comparison of transition schemes lies over the map of affine base schemes. -/
+@[reassoc (attr := simp)]
+theorem transitionSchemeHom_toSpec :
+    hf.transitionSchemeHom q s t h ≫ (transitionScheme R M q s t α).hom =
+      (transitionScheme S N q s t β).hom ≫ Spec.algebraMap R S := by
+  apply Scheme.hom_ext_of_forall_spec
+  intro A a
+  rw [← Category.assoc, transitionSchemeHom,
+    Scheme.comp_homOfAffinePoints _ (hf.transitionPoint_naturality q h)]
+  exact (hf.exists_transitionPoint q h a).choose_spec.1
+
+/-- The comparison of transition schemes classifies the base change of each member of the family. -/
+@[reassoc (attr := simp)]
+theorem transitionSchemeHom_π (i : Fin n) :
+    hf.transitionSchemeHom q s t h ≫ transitionSchemeπ R M q s t α i =
+      transitionSchemeπ S N q s t β i ≫ hf.grassmannianSchemeHom (q i) := by
+  apply Scheme.hom_ext_of_forall_spec
+  intro A a
+  rw [← Category.assoc, transitionSchemeHom,
+    Scheme.comp_homOfAffinePoints _ (hf.transitionPoint_naturality q h)]
+  exact (hf.exists_transitionPoint q h a).choose_spec.2 i
+
+/-- Composing the morphism classifying a compatible family with the comparison classifies its image
+under the equivalence of compatible families. -/
+@[reassoc (attr := simp)]
+theorem transitionSchemeHomEquiv_symm_comp_transitionSchemeHom {A : Type u}
+    [CommRing A] [Algebra S A] [Algebra R A] [IsScalarTower R S A]
+    (U : {W : ∀ i, G(q i, A ⊗[S] N; A) //
+      ∀ a, (W (s a)).toSubmodule.map ((β a).baseChange A) ≤ (W (t a)).toSubmodule}) :
+    (transitionSchemeHomEquiv.symm U).left ≫ hf.transitionSchemeHom q s t h =
+      (transitionSchemeHomEquiv.symm (hf.transitionEquiv q A s t h U)).left := by
+  apply transitionScheme_hom_ext
+  · rw [Category.assoc, transitionSchemeHom_toSpec, ← Category.assoc, Over.w, Over.w]
+    exact Spec.algebraMap_comp_algebraMap R S A
+  · intro i
+    simp
+
+/-- **Transition schemes commute with base change.** For a module base change `f` along `R → S` and
+transitions intertwined by `f`, the transition scheme of `N` over `Spec S` is the pullback of the
+transition scheme of `M` along `Spec S ⟶ Spec R`, with projection
+`hf.transitionSchemeHom q s t h`. -/
+theorem isPullback_transitionSchemeHom :
+    IsPullback (hf.transitionSchemeHom q s t h) (transitionScheme S N q s t β).hom
+      (transitionScheme R M q s t α).hom (Spec.algebraMap R S) := by
+  refine Scheme.isPullback_of_forall_spec (hf.transitionSchemeHom_toSpec q s t h) fun B a b hab ↦ ?_
+  induction b using Scheme.affinePointOver_induction (𝟙 (Spec (.of S))) with
+  | over B b hb =>
+    rw [Category.comp_id] at hb
+    subst b
+    let _ : Algebra R B := ((algebraMap S B).comp (algebraMap R S)).toAlgebra
+    have : IsScalarTower R S B := .of_algebraMap_eq' rfl
+    let a' : Over.mk (Spec.algebraMap R B) ⟶ transitionScheme R M q s t α :=
+      Over.homMk a (hab.trans (Spec.algebraMap_comp_algebraMap R S B))
+    -- Lift the whole compatible family. Check uniqueness on the base and on all projections.
+    let U := (hf.transitionEquiv q B s t h).symm (transitionSchemeHomEquiv a')
+    let c := (transitionSchemeHomEquiv.symm U).left
+    have hc₂ : c ≫ (transitionScheme S N q s t β).hom = Spec.algebraMap S B :=
+      Over.w (transitionSchemeHomEquiv.symm U)
+    have hc₁ : c ≫ hf.transitionSchemeHom q s t h = a := by
+      simp only [c, U, transitionSchemeHomEquiv_symm_comp_transitionSchemeHom,
+        Equiv.apply_symm_apply, Equiv.symm_apply_apply, a', Over.homMk_left]
+    refine ⟨c, ⟨hc₁, hc₂⟩, ?_⟩
+    rintro d ⟨hd₁, hd₂⟩
+    apply transitionScheme_hom_ext (hd₂.trans hc₂.symm)
+    intro i
+    apply (hf.isPullback_grassmannianSchemeHom (q i)).hom_ext
+    · simp only [Category.assoc, ← transitionSchemeHom_π hf q s t h]
+      simp only [← Category.assoc, hd₁, hc₁]
+    · simp only [Category.assoc, transitionSchemeπ_toSpec, hd₂, hc₂]
+
+end Transition
+
+/-! ### Flag schemes -/
 
 /-- The comparison of flag schemes along an arbitrary module base change. -/
 def flagSchemeHom : (flagScheme S N q).left ⟶ (flagScheme R M q).left :=
-  Scheme.homOfAffinePoints (fun a ↦ (hf.exists_flagPoint q a).choose)
-    (hf.flagPoint_naturality q)
+  (flagSchemeIsoTransitionScheme S N q).hom.left ≫
+    hf.transitionSchemeHom q _ _ (fun _ ↦ rfl) ≫ (flagSchemeIsoTransitionScheme R M q).inv.left
 
 /-- The comparison lies over the map of affine base schemes. -/
 @[reassoc (attr := simp)]
 theorem flagSchemeHom_toSpec :
     hf.flagSchemeHom q ≫ (flagScheme R M q).hom =
       (flagScheme S N q).hom ≫ Spec.algebraMap R S := by
-  apply Scheme.hom_ext_of_forall_spec
-  intro A a
-  rw [← Category.assoc, flagSchemeHom,
-    Scheme.comp_homOfAffinePoints _ (hf.flagPoint_naturality q)]
-  exact (hf.exists_flagPoint q a).choose_spec.1
+  rw [flagSchemeHom, Category.assoc, Category.assoc, Over.w,
+    hf.transitionSchemeHom_toSpec q _ _ fun _ ↦ rfl, Over.w_assoc]
 
 /-- The comparison classifies the base change of each step. -/
 @[reassoc (attr := simp)]
 theorem flagSchemeHom_π (i : Fin n) :
     hf.flagSchemeHom q ≫ flagSchemeπ R M q i =
       flagSchemeπ S N q i ≫ hf.grassmannianSchemeHom (q i) := by
-  apply Scheme.hom_ext_of_forall_spec
-  intro A a
-  rw [← Category.assoc, flagSchemeHom,
-    Scheme.comp_homOfAffinePoints _ (hf.flagPoint_naturality q)]
-  exact (hf.exists_flagPoint q a).choose_spec.2 i
+  rw [flagSchemeHom, Category.assoc, Category.assoc, flagSchemeIsoTransitionScheme_inv_left_π,
+    hf.transitionSchemeHom_π q _ _ fun _ ↦ rfl, flagSchemeIsoTransitionScheme_hom_left_π_assoc]
 
 /-- Composing the morphism classifying an affine flag with the comparison classifies its
 image under the flag equivalence. -/
@@ -248,31 +381,10 @@ pullback of the flag scheme of `M` along `Spec S ⟶ Spec R`, with projection
 theorem isPullback_flagSchemeHom :
     IsPullback (hf.flagSchemeHom q) (flagScheme S N q).hom
       (flagScheme R M q).hom (Spec.algebraMap R S) := by
-  refine Scheme.isPullback_of_forall_spec (hf.flagSchemeHom_toSpec q) fun B a b hab ↦ ?_
-  induction b using Scheme.affinePointOver_induction (𝟙 (Spec (.of S))) with
-  | over B b hb =>
-    rw [Category.comp_id] at hb
-    subst b
-    let _ : Algebra R B := ((algebraMap S B).comp (algebraMap R S)).toAlgebra
-    have : IsScalarTower R S B := .of_algebraMap_eq' rfl
-    let a' : Over.mk (Spec.algebraMap R B) ⟶ flagScheme R M q :=
-      Over.homMk a (hab.trans (Spec.algebraMap_comp_algebraMap R S B))
-    -- Lift the whole nested family. Check uniqueness on the base and on all projections.
-    let U := (hf.flagEquiv q B).symm (flagSchemeHomEquiv a')
-    let c := (flagSchemeHomEquiv.symm U).left
-    have hc₂ : c ≫ (flagScheme S N q).hom = Spec.algebraMap S B :=
-      Over.w (flagSchemeHomEquiv.symm U)
-    have hc₁ : c ≫ hf.flagSchemeHom q = a := by
-      simp only [c, U, flagSchemeHomEquiv_symm_comp_flagSchemeHom, Equiv.apply_symm_apply,
-        Equiv.symm_apply_apply, a', Over.homMk_left]
-    refine ⟨c, ⟨hc₁, hc₂⟩, ?_⟩
-    rintro d ⟨hd₁, hd₂⟩
-    apply flagScheme_hom_ext (hd₂.trans hc₂.symm)
-    intro i
-    apply (hf.isPullback_grassmannianSchemeHom (q i)).hom_ext
-    · simp only [Category.assoc, ← flagSchemeHom_π]
-      simp only [← Category.assoc, hd₁, hc₁]
-    · simp only [Category.assoc, flagSchemeπ_toSpec, hd₂, hc₂]
+  refine .of_iso (hf.isPullback_transitionSchemeHom q _ _ fun _ ↦ rfl)
+    ((Over.forget _).mapIso (flagSchemeIsoTransitionScheme S N q).symm)
+    ((Over.forget _).mapIso (flagSchemeIsoTransitionScheme R M q).symm) (.refl _) (.refl _)
+    ?_ ?_ ?_ ?_ <;> simp [flagSchemeHom, ← Over.comp_left_assoc]
 
 /-- A bijective structure map of base rings induces an isomorphism on flag schemes. -/
 theorem isIso_flagSchemeHom (h : Function.Bijective (algebraMap R S)) :

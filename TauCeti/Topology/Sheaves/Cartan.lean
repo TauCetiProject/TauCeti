@@ -372,6 +372,7 @@ private lemma comp_mk₀_eq_zero_of_mem_pow {Y : Opens X} (hY : Y ∈ B) (n : �
     have hy : y.comp (Ext.mk₀ (End.asHom τ).τ₃) (add_zero _) = 0 := by
       refine ih (Ψ * Ψ) ?_ hΨ y (injectiveCokernelSequence_shortExact _)
       rintro _ ⟨_, ⟨τ₁, hτ₁, rfl⟩, _, ⟨τ₂, hτ₂, rfl⟩, rfl⟩ ι _ _ U Y' hY' hU hYU m
+      simp only [End.mul_asHom, Functor.mapEnd_apply_asHom, ShortComplex.π₃_map]
       exact homologyMap_cechOn_comp_eq_zero hinf hcpt hbasis (End.asHom τ₁) (End.asHom τ₂)
         (fun ι _ _ U Y hY hU hYU ↦ hΦ _ (Set.mem_image_of_mem _ hτ₂) U Y hY hU hYU 0) U Y' hY' hU
         hYU m (hΦ _ (Set.mem_image_of_mem _ hτ₁) U Y' hY' hU hYU (m + 1))
