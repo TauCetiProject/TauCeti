@@ -7,9 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Dualizable
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.KFlat
 public import TauCeti.Algebra.Homology.Bifunctor.ObjectProperty
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Bounded
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Symmetry
+import TauCeti.Algebra.Homology.Monoidal.KFlat.Total
 
 /-!
 # Tensor products of strict complexes with formal support
@@ -18,7 +20,9 @@ Let `X` be a formal scheme. The tensor product `E ⊗ F` of a strict complex `E`
 closed formal subscheme `Y = V(𝒥)` and a strict complex `F` with support in `Z = V(𝒦)` is a strict
 complex with support in the intersection `Y ∩ Z = V(𝒥 ⊔ 𝒦)`
 (`TauCeti.FormalScheme.IdealSheafData.strictComplexes_sup_tensorObj`). This is the operation from
-which the cup product `K₀^Y(X) × K₀^Z(X) → K₀^{Y ∩ Z}(X)` of Gillet–Soulé groups is built.
+which the cup product `K₀^Y(X) × K₀^Z(X) → K₀^{Y ∩ Z}(X)` of Gillet–Soulé groups is built. It is
+well defined on these groups because strict complexes are K-flat
+(`TauCeti.FormalScheme.IdealSheafData.isKFlat_of_strictComplexes`).
 
 The tensor product is the total complex of the double complex `Eᵖ ⊗ F^q`, so it is bounded and its
 terms are finite direct sums of the finite locally free modules `Eᵖ ⊗ F^q`. Tensoring with a finite
@@ -92,5 +96,20 @@ theorem strictComplexes_sup_tensorObj {E F : CochainComplex X.Modules ℤ}
       (homologyIn_iff.mpr hEh) hFb) n,
     homologyIn_iff.mp (homologyIn_formallySupported_tensorObj_right hEb
       (homologyIn_iff.mpr hFh)) n⟩
+
+/-- The unit of the tensor product, the structure sheaf placed in degree zero, is a strict complex
+with full support. -/
+theorem strictComplexes_tensorUnit :
+    (⊥ : X.IdealSheafData).strictComplexes (tensorUnit X.Modules (.up ℤ)) :=
+  strictComplexes_single_iff.mpr ⟨isFiniteLocallyFree_unit X, by simp⟩
+
+/-- Strict complexes are K-flat: they are bounded complexes of flat modules. -/
+theorem isKFlat_of_strictComplexes {E : CochainComplex X.Modules ℤ} (hE : 𝒥.strictComplexes E) :
+    E.IsKFlat := by
+  obtain ⟨hb, ht, -⟩ := strictComplexes_iff.mp hE
+  obtain ⟨a, b, _, _⟩ := (CochainComplex.bounded_iff _ E).mp hb
+  have (p : ℤ) : PreservesLimits (tensorLeft (E.X p)) :=
+    SheafOfModules.preservesLimits_tensorLeft_of_isFiniteLocallyFree (E.X p) (ht p)
+  exact CochainComplex.isKFlat_of_bounded_flat E a b
 
 end TauCeti.FormalScheme.IdealSheafData

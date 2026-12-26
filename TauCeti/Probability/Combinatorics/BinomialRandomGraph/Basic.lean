@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.SetBernoulli
 public import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
 public import TauCeti.Data.Sym.Sym2
 public import TauCeti.Probability.Independence.DisjointBlocks
+import TauCeti.Probability.Independence.Basic
 
 /-!
 # Finite edge patterns and restriction laws of binomial random graphs
@@ -28,6 +29,9 @@ the graphs obtained from it by restriction, relabelling and complementation.
   `H` on `V` is induced with probability `p ^ e(H) * (1 - p) ^ (C(|V|, 2) - e(H))`. Pullbacks
   reading pairwise disjoint sets of pairs, for instance restrictions to disjoint vertex sets, are
   mutually independent.
+* The graph induced on a finite set `A` is independent of the pairs joining `A` to a disjoint finite
+  set `B`, all of which are absent with probability `(1 - p) ^ (#A * #B)`. A union bound over sets
+  of pairs controls the probability of having at least `m` edges.
 * Relabelling along an equivalence preserves the law, and the complement of `G(V, p)` is
   `G(V, 1 - p)`.
 
@@ -43,7 +47,9 @@ disjoint prescribed set are not.
   `setBer(Sym2.diagSetᶜ, p)`;
 * `SimpleGraph.iIndepFun_mem_edgeSet_binomialRandom` — the edge indicators are independent;
 * `SimpleGraph.binomialRandom_setOf_subset_and_disjoint_edgeSet` — the finite pattern law
-  `p ^ #A * (1 - p) ^ #B`;
+  `p ^ #A * (1 - p) ^ #B`, and `SimpleGraph.binomialRandom_setOf_edgeSet_inter_eq` — the
+  edges within a finite set `S` of pairs are those of `A ⊆ S` with probability
+  `p ^ #A * (1 - p) ^ (#S - #A)`;
 * `SimpleGraph.binomialRandom_Ici` — `G(V, p)` contains a graph with finitely many edges `e(H)`
   with probability `p ^ e(H)`;
 * `SimpleGraph.binomialRandom_map_comap` — restriction along an injection, with
@@ -52,6 +58,9 @@ disjoint prescribed set are not.
 * `SimpleGraph.binomialRandom_setOf_comap_eq` — the probability of a prescribed induced graph;
 * `SimpleGraph.iIndepFun_comap_binomialRandom` and `SimpleGraph.indepFun_comap_binomialRandom` —
   pullbacks reading pairwise disjoint sets of pairs are independent;
+* `SimpleGraph.binomialRandom_setOf_induce_mem_and_forall_not_adj` — the law of an induced subgraph
+  on the event that no edge joins it to a disjoint vertex set;
+* `SimpleGraph.binomialRandom_setOf_le_ncard_edgeSet_le` — the union bound for at least `m` edges;
 * `SimpleGraph.binomialRandom_map_compl` — the complement of `G(V, p)` is `G(V, 1 - p)`.
 -/
 
@@ -200,6 +209,24 @@ theorem binomialRandom_Ici_ne_zero (hp : p ≠ 0) {H : SimpleGraph V} (hH : H.ed
   rw [binomialRandom_Ici p hH]
   exact pow_ne_zero _ (by simpa [← NNReal.coe_eq_zero] using hp)
 
+/-- **Finite edge windows.** For a finite set `S` of non-diagonal pairs and a subset `A` of `S`,
+the pairs of `S` that are edges of `G(V, p)` are exactly those of `A` with probability
+`p ^ #A * (1 - p) ^ (#S - #A)`. -/
+theorem binomialRandom_setOf_edgeSet_inter_eq {S A : Finset (Sym2 V)}
+    (hS : (S : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ) (hAS : A ⊆ S) :
+    G(V, p) {G | G.edgeSet ∩ S = A} =
+      (toNNReal p : ℝ≥0∞) ^ #A * (toNNReal (σ p) : ℝ≥0∞) ^ (#S - #A) :=
+  (binomialRandom_preimage_edgeSet p {s | s ∩ (S : Set (Sym2 V)) = A}).trans
+    (setBernoulli_setOf_inter_eq p hS hAS)
+
+/-- **Finite edge windows.** For a finite set `S` of non-diagonal pairs and a subset `A` of `S`,
+the pairs of `S` that are edges of `G(V, p)` are exactly those of `A` with probability
+`p ^ #A * (1 - p) ^ (#S - #A)`. -/
+theorem binomialRandom_real_setOf_edgeSet_inter_eq {S A : Finset (Sym2 V)}
+    (hS : (S : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ) (hAS : A ⊆ S) :
+    G(V, p).real {G | G.edgeSet ∩ S = A} = (p : ℝ) ^ #A * (1 - p : ℝ) ^ (#S - #A) := by
+  simp [measureReal_def, binomialRandom_setOf_edgeSet_inter_eq p hS hAS]
+
 /-- Two distinct vertices of `G(V, p)` are adjacent with probability `p`. -/
 @[simp]
 theorem binomialRandom_setOf_adj {u v : V} (huv : u ≠ v) :
@@ -345,5 +372,117 @@ theorem indepFun_comap_binomialRandom [Countable W] {V' : Type*} {f : V → W} {
     (indep_blockSigma_of_disjoint (iIndepFun_mem_edgeSet_binomialRandom p)
       measurable_mem_edgeSet_apply hfg)
     (measurable_comap_blockSigma f).comap_le (measurable_comap_blockSigma g).comap_le
+
+/-- **Restriction and absent pairs.** Let `B` be a finite set of non-diagonal pairs, none of which
+has both entries in the range of an injection `f : V ↪ W`. The probability that the restriction of
+`G(W, p)` along `f` lies in `T` and no pair of `B` is an edge is the probability of `T` under
+`G(V, p)` times `(1 - p) ^ #B`. -/
+theorem binomialRandom_setOf_comap_mem_and_disjoint_edgeSet [Countable W] (f : V ↪ W)
+    {T : Set (SimpleGraph V)} (hT : MeasurableSet T) {B : Finset (Sym2 W)}
+    (hB : (B : Set (Sym2 W)) ⊆ Sym2.diagSetᶜ)
+    (hfB : Disjoint (Set.range (Sym2.map f)) (B : Set (Sym2 W))) :
+    G(W, p) {G | G.comap f ∈ T ∧ Disjoint (B : Set (Sym2 W)) G.edgeSet} =
+      G(V, p) T * (toNNReal (σ p) : ℝ≥0∞) ^ #B := by
+  have hBmeas : MeasurableSet[blockSigma (fun (e : Sym2 W) (G : SimpleGraph W) => e ∈ G.edgeSet)
+      (B : Set (Sym2 W))] {G : SimpleGraph W | Disjoint (B : Set (Sym2 W)) G.edgeSet} := by
+    have h : {G : SimpleGraph W | Disjoint (B : Set (Sym2 W)) G.edgeSet} =
+        ⋂ e ∈ B, (fun G : SimpleGraph W => e ∈ G.edgeSet) ⁻¹' {False} := by
+      ext G
+      simp [Set.disjoint_left]
+    rw [h]
+    exact Finset.measurableSet_biInter B fun e he => measurable_blockSigma_of_mem
+      (Z := fun (e : Sym2 W) (G : SimpleGraph W) => e ∈ G.edgeSet) he (measurableSet_singleton _)
+  have hind : G(W, p) {G | G.comap f ∈ T ∧ Disjoint (B : Set (Sym2 W)) G.edgeSet} =
+      G(W, p) (SimpleGraph.comap f ⁻¹' T) *
+        G(W, p) {G | Disjoint (B : Set (Sym2 W)) G.edgeSet} :=
+    (Indep_iff _ _ _).1 (indep_blockSigma_of_disjoint (iIndepFun_mem_edgeSet_binomialRandom p)
+      measurable_mem_edgeSet_apply hfB) _ _ (measurable_comap_blockSigma f hT) hBmeas
+  have hcut : G(W, p) {G | Disjoint (B : Set (Sym2 W)) G.edgeSet} =
+      (toNNReal (σ p) : ℝ≥0∞) ^ #B :=
+    (binomialRandom_preimage_edgeSet p {s | Disjoint (B : Set (Sym2 W)) s}).trans
+      (setBernoulli_setOf_disjoint p hB)
+  rw [hind, hcut, ← map_apply (measurable_comap f) hT, binomialRandom_map_comap]
+
+/-- **Induced subgraphs and absent cross pairs.** For disjoint finite vertex sets `A` and `B`, the
+subgraph of `G(V, p)` induced on `A` satisfies `T` and no vertex of `A` is adjacent to one of `B`
+with probability `(1 - p) ^ (#A * #B)` times the probability of `T` under `G(A, p)`. -/
+theorem binomialRandom_setOf_induce_mem_and_forall_not_adj [Countable V] {A B : Finset V}
+    (hAB : Disjoint A B) (T : Set (SimpleGraph (A : Set V))) :
+    G(V, p) {G | G.induce (A : Set V) ∈ T ∧ ∀ x ∈ A, ∀ y ∈ B, ¬ G.Adj x y} =
+      G((A : Set V), p) T * (toNNReal (σ p) : ℝ≥0∞) ^ (#A * #B) := by
+  classical
+  -- The pairs joining `A` to `B` are the image of `A ×ˢ B`, on which `Sym2.mk` is injective.
+  have hAB' : Disjoint (A : Set V) B := Finset.disjoint_coe.2 hAB
+  have hcoe : ((A ×ˢ B).image (Sym2.mk (α := V)).uncurry : Set (Sym2 V)) =
+      Sym2.mk.uncurry '' ((A : Set V) ×ˢ (B : Set V)) := by
+    rw [Finset.coe_image, Finset.coe_product]
+  have hcard : #((A ×ˢ B).image (Sym2.mk (α := V)).uncurry) = #A * #B := by
+    rw [Finset.card_image_of_injOn, Finset.card_product]
+    simpa only [Finset.coe_product] using Sym2.injOn_uncurry_mk_prod hAB'
+  have hdisj (G : SimpleGraph V) :
+      Disjoint ((A ×ˢ B).image (Sym2.mk (α := V)).uncurry : Set (Sym2 V)) G.edgeSet ↔
+        ∀ x ∈ A, ∀ y ∈ B, ¬ G.Adj x y := by
+    simp only [hcoe, Set.disjoint_left, Set.forall_mem_image, Set.forall_prod_set,
+      Function.uncurry_apply_pair, mem_edgeSet, Finset.mem_coe]
+  simp only [← hdisj, ← hcard]
+  refine binomialRandom_setOf_comap_mem_and_disjoint_edgeSet p
+    (Function.Embedding.subtype (· ∈ (A : Set V))) T.toFinite.measurableSet ?_ ?_
+  · rw [hcoe, Set.image_subset_iff]
+    rintro ⟨x, y⟩ ⟨hx, hy⟩
+    simpa using hAB'.ne_of_mem hx hy
+  · rw [hcoe, Set.disjoint_right, Set.forall_mem_image]
+    rintro ⟨x, y⟩ ⟨-, hy⟩ ⟨e, he⟩
+    rw [Function.uncurry_apply_pair] at he
+    have hmem := Sym2.mem_mk_right x y
+    rw [← he, Sym2.mem_map] at hmem
+    obtain ⟨z, -, rfl⟩ := hmem
+    exact Set.disjoint_left.1 hAB' z.property hy
+
+/-- **Induced subgraphs and absent cross pairs.** For disjoint finite vertex sets `A` and `B`, the
+subgraph of `G(V, p)` induced on `A` satisfies `T` and no vertex of `A` is adjacent to one of `B`
+with probability `(1 - p) ^ (#A * #B)` times the probability of `T` under `G(A, p)`. -/
+theorem binomialRandom_real_setOf_induce_mem_and_forall_not_adj [Countable V] {A B : Finset V}
+    (hAB : Disjoint A B) (T : Set (SimpleGraph (A : Set V))) :
+    G(V, p).real {G | G.induce (A : Set V) ∈ T ∧ ∀ x ∈ A, ∀ y ∈ B, ¬ G.Adj x y} =
+      G((A : Set V), p).real T * (1 - p : ℝ) ^ (#A * #B) := by
+  simp [measureReal_def, binomialRandom_setOf_induce_mem_and_forall_not_adj p hAB T]
+
+/-- **Many edges are unlikely.** `G(V, p)` has at least `m` edges with probability at most
+`C(C(|V|, 2), m) * p ^ m`, the expected number of sets of `m` edges. -/
+theorem binomialRandom_setOf_le_ncard_edgeSet_le [Finite V] (m : ℕ) :
+    G(V, p) {G | m ≤ G.edgeSet.ncard} ≤
+      (((Nat.card V).choose 2).choose m : ℝ≥0∞) * (toNNReal p : ℝ≥0∞) ^ m := by
+  classical
+  have := Fintype.ofFinite V
+  -- The events that the non-diagonal pairs are edges are independent, each of probability `p`.
+  let E (_ : Unit) (e : {e : Sym2 V // ¬ e.IsDiag}) : Set (SimpleGraph V) := {G | e.val ∈ G.edgeSet}
+  have hE (i : Unit) : iIndepSet (E i) G(V, p) := by
+    have h := (iIndepFun_mem_edgeSet_binomialRandom (V := V) p).precomp
+      (Subtype.val_injective (p := fun e : Sym2 V => ¬ e.IsDiag))
+    simpa [E, Set.preimage] using
+      h.iIndepSet_preimage (s := fun _ => {True}) fun _ => measurableSet_singleton _
+  have hp (i : Unit) (e : {e : Sym2 V // ¬ e.IsDiag}) : G(V, p) (E i e) ≤ toNNReal p := by
+    obtain ⟨e, he⟩ := e
+    induction e using Sym2.ind with | _ x y
+    have hxy : x ≠ y := by simpa using he
+    simp [E, hxy]
+  have h := measure_exists_le_card_filter_mem_le E hE hp m
+  rw [Fintype.sum_unique, Sym2.card_subtype_not_diag, ← Nat.card_eq_fintype_card] at h
+  refine le_trans (measure_mono ?_) h
+  intro G hG
+  refine ⟨(), le_of_le_of_eq hG ?_⟩
+  -- The edges of `G` are the non-diagonal pairs `e` for which `E () e` occurs.
+  rw [← Finset.card_map (Function.Embedding.subtype _), ← Set.ncard_coe_finset]
+  congr 1
+  ext e
+  simpa [E] using G.not_isDiag_of_mem_edgeSet
+
+/-- **Many edges are unlikely.** `G(V, p)` has at least `m` edges with probability at most
+`C(C(|V|, 2), m) * p ^ m`, the expected number of sets of `m` edges. -/
+theorem binomialRandom_real_setOf_le_ncard_edgeSet_le [Finite V] (m : ℕ) :
+    G(V, p).real {G | m ≤ G.edgeSet.ncard} ≤
+      (((Nat.card V).choose 2).choose m : ℝ) * (p : ℝ) ^ m := by
+  simpa [measureReal_def] using
+    ENNReal.toReal_mono (by finiteness) (binomialRandom_setOf_le_ncard_edgeSet_le (V := V) p m)
 
 end SimpleGraph

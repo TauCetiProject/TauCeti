@@ -137,6 +137,14 @@ theorem op_smul_gen (c : A) (n : ℕ) (a : Fin (n + 1) → A) (m : M) :
       gen R A M (n + 1) (Function.update a (Fin.last n) (a (Fin.last n) * c)) m := by
   simp [gen_succ_apply, TensorProduct.smul_tmul']
 
+/-- The right action of `A` on a generator whose entries are a block of a sequence. -/
+theorem op_smul_gen_seqBlock (c : A) (b : ℕ → A) (i n : ℕ) (m : M) :
+    op c • gen R A M (n + 1) (seqBlock b i (n + 1)) m =
+      gen R A M (n + 1) (seqBlock (Function.update b (i + n) (b (i + n) * c)) i (n + 1)) m := by
+  have h := seqBlock_update (b := b) (i := i) (Fin.last n) (b (i + n) * c)
+  rw [Fin.val_last] at h
+  rw [op_smul_gen, seqBlock_apply, Fin.val_last, h]
+
 variable {V : Type*} [AddCommGroup V] [Module R V]
 
 /-- Linear maps out of the bar resolution agree when they agree on the generators. -/
@@ -230,14 +238,6 @@ theorem barDifferential_barDifferential [CharP R 2] (hd : IsUngradedDGAlgebra d)
 /-- The generator of the empty word, of length `n - n`, is zero. -/
 private theorem gen_sub_self (n : ℕ) : gen R A M (n - n) = 0 := by
   rw [Nat.sub_self, gen_zero]
-
-/-- The right action on a generator, on a block. -/
-private theorem op_smul_gen_seqBlock (c : A) (b : ℕ → A) (i n : ℕ) (m : M) :
-    op c • gen R A M (n + 1) (seqBlock b i (n + 1)) m =
-      gen R A M (n + 1) (seqBlock (Function.update b (i + n) (b (i + n) * c)) i (n + 1)) m := by
-  have h := seqBlock_update (b := b) (i := i) (Fin.last n) (b (i + n) * c)
-  rw [Fin.val_last] at h
-  rw [op_smul_gen, seqBlock_apply, Fin.val_last, h]
 
 /-- The differential of a generator, on a block. -/
 private theorem barDifferential_gen_seqBlock (b : ℕ → A) (n : ℕ) (m : M) :
@@ -345,12 +345,7 @@ private theorem sectionMap_apply (n : ℕ) (a : Fin n → A) (m : M) :
 private theorem sectionMap_seqBlock (b : ℕ → A) (i n : ℕ) (m : M) :
     sectionMap (R := R) n (seqBlock b i n) m =
       gen R A M (n + 1) (seqBlock (Function.update b (i + n) 1) i (n + 1)) m := by
-  rw [sectionMap_apply]
-  congr 2
-  funext l
-  refine Fin.lastCases (by simp) (fun l => ?_) l
-  rw [Fin.snoc_castSucc, seqBlock_apply, seqBlock_apply, Fin.val_castSucc,
-    Function.update_of_ne (by omega)]
+  rw [sectionMap_apply, snoc_seqBlock]
 
 /-- The product terms of the relation of the section on a block. The last contraction, which
 multiplies the last input by `1`, returns the block itself. -/

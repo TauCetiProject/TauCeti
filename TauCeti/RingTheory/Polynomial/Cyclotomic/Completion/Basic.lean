@@ -8,8 +8,8 @@ module
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.IndexMonoid
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Basic
-import Mathlib.RingTheory.Polynomial.Quotient
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 
 /-!
 # Cyclotomic completions of polynomial rings
@@ -497,12 +497,8 @@ noncomputable def quotientSpanXSubOneAlgEquiv (h1 : 1 ∈ S) :
   let f1 : cycloIndex R S := ⟨cyclotomic 1 R, cyclotomic_mem_cycloIndex h1⟩
   have hf1 : Ideal.span {fromPoly R S (X - 1)} = Ideal.span {fromPoly R S (f1 : R[X])} := by
     simp [f1, cyclotomic_one]
-  have hspan : Ideal.span {(f1 : R[X])} = Ideal.span ({X - C (1 : R)} : Set R[X]) := by
-    simp [f1, cyclotomic_one]
   (Ideal.quotientEquivAlgOfEq R hf1).trans <|
-    (quotientSpanAlgEquiv f1).trans <|
-      (Polynomial.quotientSpanAlgEquivAdjoinRoot (f1 : R[X])).symm.trans <|
-        (Ideal.quotientEquivAlgOfEq R hspan).trans (Polynomial.quotientSpanXSubCAlgEquiv 1)
+    (quotientSpanAlgEquiv f1).trans (adjoinRootCyclotomicOneEquiv R (n := 1) rfl)
 
 @[simp]
 theorem quotientSpanXSubOneAlgEquiv_mk_fromPoly (h1 : 1 ∈ S) (p : R[X]) :

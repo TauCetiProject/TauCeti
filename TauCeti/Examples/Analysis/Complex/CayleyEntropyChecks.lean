@@ -51,7 +51,7 @@ theorem klDiv_two_smul_volume :
     (hw.mono fun x hx ↦ by simp [hx]) ((integrable_const
       (μ := upperHalfPlanePoissonMeasure) (Real.log 2)).congr hlog.symm),
     integral_congr_ae hlog, integral_const, integral_smul_measure, integral_univ_inv_one_add_sq,
-    measureReal_def, upperHalfPlanePoissonMeasure_univ, ENNReal.toReal_ofReal Real.pi_pos.le]
+    upperHalfPlanePoissonMeasure_real_univ]
   congr 1
   simp only [ENNReal.toReal_ofNat, ENNReal.toReal_zero, smul_eq_mul]
   field_simp

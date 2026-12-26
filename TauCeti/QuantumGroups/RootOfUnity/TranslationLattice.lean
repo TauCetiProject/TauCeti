@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
-public import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl.Basic
+public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing.Basic
 import TauCeti.Algebra.BigOperators.ZPow
 
 /-!

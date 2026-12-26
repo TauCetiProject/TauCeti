@@ -20,15 +20,17 @@ For a scheme `X` over a commutative ring `R`, the category of `𝒪_X`-modules i
 the category of coherent sheaves, inherit the structure.
 
 Morphisms `M ⟶ N` are the global sections of the sheaf `𝓗om(M, N)` of local homomorphisms. This
-identification is `R`-linear and natural in `M` and `N`.
+identification is natural in `M` and `N`, and `R`-linear if `X` is a scheme over `R`.
 
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Modules.globalSectionsToCatCenter`: the ring homomorphism from the
   global functions on `X` to the center of `X.Modules`.
 * `AlgebraicGeometry.Scheme.Modules.instLinear`: `X.Modules` is an `R`-linear category.
-* `AlgebraicGeometry.Scheme.Modules.homLinearEquivCohomologyZeroIhom`: the `R`-linear equivalence
-  `Hom(M, N) ≃ H⁰(X, 𝓗om(M, N))`.
+* `AlgebraicGeometry.Scheme.Modules.homAddEquivCohomologyZeroIhom`: the additive equivalence
+  `Hom(M, N) ≃ H⁰(X, 𝓗om(M, N))`, for any scheme `X`.
+* `AlgebraicGeometry.Scheme.Modules.homLinearEquivCohomologyZeroIhom`: the same equivalence is
+  `R`-linear for a scheme over `R`.
 -/
 
 public section
@@ -85,12 +87,11 @@ lemma smul_eq_globalSectionsSmul_comp (r : R) (f : M ⟶ N) :
     r • f = globalSectionsSmul M (baseRingToGlobalSections R X r) ≫ f := by
   rw [smul_eq_comp_globalSectionsSmul, globalSectionsSmul_naturality]
 
-variable (R) in
 /-- **Morphisms are the global sections of the internal Hom.** For sheaves of modules `M` and `N` on
-a scheme over `R`, the `R`-linear equivalence `Hom(M, N) ≃ H⁰(X, 𝓗om(M, N))`. -/
-def homLinearEquivCohomologyZeroIhom (M N : X.Modules) :
-    (M ⟶ N) ≃ₗ[R] Cohomology ((ihom M).obj N) 0 :=
-  LinearEquiv.trans
+a scheme `X`, the additive equivalence `Hom(M, N) ≃ H⁰(X, 𝓗om(M, N))`. -/
+def homAddEquivCohomologyZeroIhom (M N : X.Modules) :
+    (M ⟶ N) ≃+ Cohomology ((ihom M).obj N) 0 :=
+  AddEquiv.trans
     { toEquiv := curryHomEquiv'.trans ((ihom M).obj N).unitHomEquivTop
       map_add' f g := by
         have : (ihom M).Additive := Functor.additive_of_preserves_binary_products _
@@ -98,51 +99,78 @@ def homLinearEquivCohomologyZeroIhom (M N : X.Modules) :
           have hc (h : M ⟶ N) : curry' h = curry' (𝟙 M) ≫ (ihom M).map h := by
             rw [curry'_ihom_map, Category.id_comp]
           rw [hc, hc f, hc g, Functor.map_add, Preadditive.comp_add]
+        -- `𝟙_ X.Modules` is by definition the source of `unitHomEquivTop`.
         refine (congrArg (unitHomEquivTop _) h).trans ((unitHomEquivTop_apply _ _).trans ?_)
         -- Addition of morphisms of sheaves of modules is computed on sections.
-        exact (congrArg₂ _ (unitHomEquivTop_apply _ _) (unitHomEquivTop_apply _ _)).symm
-      map_smul' r f := by
-        have h : (curry' (r • f) : 𝟙_ X.Modules ⟶ _) =
-            curry' f ≫ globalSectionsSmul _ (baseRingToGlobalSections R X r) := by
-          rw [smul_eq_comp_globalSectionsSmul, ← curry'_ihom_map, ihom_map_globalSectionsSmul]
-        refine (congrArg (unitHomEquivTop _) h).trans ?_
-        exact (unitHomEquivTop_comp _ _ _).trans (globalSectionsSmul_app_top_apply _ _ _) }
-    (cohomologyZeroBaseLinearEquiv R X _).symm
+        exact (congrArg₂ _ (unitHomEquivTop_apply _ _) (unitHomEquivTop_apply _ _)).symm }
+    (cohomologyZeroEquiv _).symm
 
 /-- Under `Hom(M, N) ≃ H⁰(X, 𝓗om(M, N)) ≃ Γ(X, 𝓗om(M, N))`, a morphism `f` goes to the global
 section corresponding to its transpose `𝒪_X ⟶ 𝓗om(M, N)`. -/
 @[simp]
-lemma cohomologyZeroEquiv_homLinearEquivCohomologyZeroIhom (f : M ⟶ N) :
-    cohomologyZeroEquiv ((ihom M).obj N) (homLinearEquivCohomologyZeroIhom R M N f) =
+lemma cohomologyZeroEquiv_homAddEquivCohomologyZeroIhom (f : M ⟶ N) :
+    cohomologyZeroEquiv ((ihom M).obj N) (homAddEquivCohomologyZeroIhom M N f) =
       ((ihom M).obj N).unitHomEquivTop (curry' (C := X.Modules) f) := by
-  rw [← cohomologyZeroBaseLinearEquiv_apply R, homLinearEquivCohomologyZeroIhom,
-    LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
+  rw [homAddEquivCohomologyZeroIhom, AddEquiv.trans_apply, AddEquiv.apply_symm_apply]
   -- What is left is the definition of the first equivalence. Rewriting does not see through it, as
   -- `𝟙_ X.Modules` is the source of `unitHomEquivTop` only after unfolding.
   rfl
 
+/-- Composing the transpose `𝒪_X ⟶ 𝓗om(M, N)` of `f` with `p` applies `p` to the corresponding
+global section. -/
+private lemma unitHomEquivTop_curry'_comp (f : M ⟶ N) {Q : X.Modules} (p : (ihom M).obj N ⟶ Q) :
+    Q.unitHomEquivTop (curry' (C := X.Modules) f ≫ p) =
+      p.app ⊤ (((ihom M).obj N).unitHomEquivTop (curry' (C := X.Modules) f)) :=
+  -- `unitHomEquivTop_comp` is stated for morphisms out of `SheafOfModules.unit _`, which is
+  -- `𝟙_ X.Modules` by definition
+  unitHomEquivTop_comp _ _ _
+
 /-- The identification of morphisms with global sections of the internal Hom is natural in the
 target: the map induced by `𝓗om(M, g)` corresponds to composition with `g : N ⟶ P`. -/
 @[simp]
-lemma cohomologyMap_ihom_map_homLinearEquivCohomologyZeroIhom {P : X.Modules} (f : M ⟶ N)
+lemma cohomologyMap_ihom_map_homAddEquivCohomologyZeroIhom {P : X.Modules} (f : M ⟶ N)
     (g : N ⟶ P) :
-    cohomologyMap ((ihom M).map g) 0 (homLinearEquivCohomologyZeroIhom R M N f) =
-      homLinearEquivCohomologyZeroIhom R M P (f ≫ g) := by
+    cohomologyMap ((ihom M).map g) 0 (homAddEquivCohomologyZeroIhom M N f) =
+      homAddEquivCohomologyZeroIhom M P (f ≫ g) := by
   apply (cohomologyZeroEquiv _).injective
-  rw [cohomologyZeroEquiv_cohomologyMap, cohomologyZeroEquiv_homLinearEquivCohomologyZeroIhom,
-    cohomologyZeroEquiv_homLinearEquivCohomologyZeroIhom, ← curry'_ihom_map]
-  exact (unitHomEquivTop_comp _ _ _).symm
+  rw [cohomologyZeroEquiv_cohomologyMap, cohomologyZeroEquiv_homAddEquivCohomologyZeroIhom,
+    cohomologyZeroEquiv_homAddEquivCohomologyZeroIhom, ← curry'_ihom_map]
+  exact (unitHomEquivTop_curry'_comp _ _).symm
 
 /-- The identification of morphisms with global sections of the internal Hom is natural in the
 source: the map induced by `𝓗om(g, N)` corresponds to precomposition with `g : P ⟶ M`. -/
 @[simp]
-lemma cohomologyMap_pre_app_homLinearEquivCohomologyZeroIhom {P : X.Modules} (g : P ⟶ M)
+lemma cohomologyMap_pre_app_homAddEquivCohomologyZeroIhom {P : X.Modules} (g : P ⟶ M)
     (f : M ⟶ N) :
-    cohomologyMap ((pre g).app N) 0 (homLinearEquivCohomologyZeroIhom R M N f) =
-      homLinearEquivCohomologyZeroIhom R P N (g ≫ f) := by
+    cohomologyMap ((pre g).app N) 0 (homAddEquivCohomologyZeroIhom M N f) =
+      homAddEquivCohomologyZeroIhom P N (g ≫ f) := by
   apply (cohomologyZeroEquiv _).injective
-  rw [cohomologyZeroEquiv_cohomologyMap, cohomologyZeroEquiv_homLinearEquivCohomologyZeroIhom,
-    cohomologyZeroEquiv_homLinearEquivCohomologyZeroIhom, ← curry'_pre_app]
-  exact (unitHomEquivTop_comp _ _ _).symm
+  rw [cohomologyZeroEquiv_cohomologyMap, cohomologyZeroEquiv_homAddEquivCohomologyZeroIhom,
+    cohomologyZeroEquiv_homAddEquivCohomologyZeroIhom, ← curry'_pre_app]
+  exact (unitHomEquivTop_curry'_comp _ _).symm
+
+variable (R) in
+/-- For a scheme over `R`, the identification `Hom(M, N) ≃ H⁰(X, 𝓗om(M, N))` is `R`-linear. -/
+def homLinearEquivCohomologyZeroIhom (M N : X.Modules) :
+    (M ⟶ N) ≃ₗ[R] Cohomology ((ihom M).obj N) 0 where
+  __ := homAddEquivCohomologyZeroIhom M N
+  map_smul' r f := by
+    have h : (curry' (r • f) : 𝟙_ X.Modules ⟶ _) =
+        curry' f ≫ globalSectionsSmul _ (baseRingToGlobalSections R X r) := by
+      rw [smul_eq_comp_globalSectionsSmul, ← curry'_ihom_map, ihom_map_globalSectionsSmul]
+    apply (cohomologyZeroBaseLinearEquiv R X _).injective
+    rw [RingHom.id_apply, _root_.map_smul, cohomologyZeroBaseLinearEquiv_apply,
+      cohomologyZeroBaseLinearEquiv_apply, base_smul_globalSections]
+    simp only [AddEquiv.toEquiv_eq_coe, Equiv.toFun_as_coe, EquivLike.coe_coe,
+      cohomologyZeroEquiv_homAddEquivCohomologyZeroIhom]
+    exact (congrArg _ h).trans
+      ((unitHomEquivTop_curry'_comp _ _).trans (globalSectionsSmul_app_top_apply _ _ _))
+
+variable (R) in
+/-- The linear equivalence `Hom(M, N) ≃ H⁰(X, 𝓗om(M, N))` is the additive one. -/
+@[simp]
+lemma homLinearEquivCohomologyZeroIhom_apply (f : M ⟶ N) :
+    homLinearEquivCohomologyZeroIhom R M N f = homAddEquivCohomologyZeroIhom M N f :=
+  (rfl)
 
 end AlgebraicGeometry.Scheme.Modules
