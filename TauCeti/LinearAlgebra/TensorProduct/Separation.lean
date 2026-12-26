@@ -18,6 +18,9 @@ import TauCeti.RingTheory.PruferDomain.Projective
 Families of linear maps detecting zero in the left factor also detect zero after tensoring
 with a projective right factor over a commutative semiring. Products of separating families
 of linear functionals likewise detect zero tensors by contraction in both factors.
+The equality form `TensorProduct.tensor_eq_of_forall_tensorComponent_family_eq` contracts
+against a separating family on the right with a projective left factor.
+
 Over a Prüfer domain, for instance a principal ideal domain, tensoring with a torsion-free
 right factor also preserves zero detection when the targets of the detecting maps are flat.
 A family of linear functionals detecting zero in the right factor detects zero tensors by
@@ -40,6 +43,34 @@ at `bc0e48a9c6` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 public section
 
 open scoped TensorProduct
+
+namespace TensorProduct
+
+/-- A jointly separating family of functionals on the right factor detects equality of tensors
+when the left factor is projective. This mirrors
+`TauCeti.tensor_eq_zero_of_forall_rTensor_eq_zero` across the tensor commutor. -/
+theorem tensor_eq_of_forall_tensorComponent_family_eq
+    {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] [Module.Projective R M]
+    {ι : Type*} (φ : ι → Module.Dual R N)
+    (hφ : ∀ {x y : N}, (∀ i, φ i x = φ i y) → x = y) {x y : M ⊗[R] N}
+    (h : ∀ i, _root_.LinearMap.tensorComponent (φ i) x =
+      _root_.LinearMap.tensorComponent (φ i) y) : x = y := by
+  apply (TensorProduct.comm R M N).injective
+  apply tensor_eq_of_forall_tensorComponent_eq
+  intro ψ
+  apply hφ
+  intro i
+  have hswap : φ i ∘ₗ _root_.LinearMap.tensorComponent ψ ∘ₗ
+      (TensorProduct.comm R M N).toLinearMap =
+      ψ ∘ₗ _root_.LinearMap.tensorComponent (φ i) := by
+    ext m n
+    simp [mul_comm]
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
+    (DFunLike.congr_fun hswap x).trans
+      ((congrArg ψ (h i)).trans (DFunLike.congr_fun hswap y).symm)
+
+end TensorProduct
 
 namespace TauCeti
 

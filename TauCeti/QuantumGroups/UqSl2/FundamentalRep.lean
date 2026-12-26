@@ -128,6 +128,45 @@ theorem fundamentalRep_k : fundamentalRep q hq β (k q) = !![q, 0; 0, q⁻¹] :=
 theorem fundamentalRep_kInv : fundamentalRep q hq β (kInv q) = !![q⁻¹, 0; 0, q] := by
   simp [fundamentalRep, fundamentalTuple]
 
+/-- The fundamental representation is diagonal on products of powers of `K` and `K⁻¹`. -/
+theorem fundamentalRep_torus (a b : ℕ) :
+    fundamentalRep q hq β (k q ^ a * kInv q ^ b) =
+      Matrix.diagonal ![q ^ a * q⁻¹ ^ b, q⁻¹ ^ a * q ^ b] := by
+  rw [map_mul, map_pow, map_pow, fundamentalRep_k, fundamentalRep_kInv,
+    ← Matrix.diagonal_vec2, ← Matrix.diagonal_vec2, Matrix.diagonal_pow,
+    Matrix.diagonal_pow, Matrix.diagonal_mul_diagonal]
+  congr 1
+  ext i
+  fin_cases i <;> simp
+
+/-- Powers of `E` in the fundamental representation. -/
+theorem fundamentalRep_e_pow (r : ℕ) :
+    fundamentalRep q hq β (e q ^ r) =
+      if r = 0 then 1 else if r = 1 then !![0, (β : ℂ); 0, 0] else 0 := by
+  rw [map_pow, fundamentalRep_e]
+  rcases r with _ | _ | r
+  · simp
+  · simp
+  · have h : !![0, (β : ℂ); 0, 0] * !![0, (β : ℂ); 0, 0] = 0 := by
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
+    rw [pow_succ, pow_succ, mul_assoc, h, mul_zero]
+    simp
+
+/-- Powers of `F` in the fundamental representation. -/
+theorem fundamentalRep_f_pow (s : ℕ) :
+    fundamentalRep q hq β (f q ^ s) =
+      if s = 0 then 1 else if s = 1 then !![0, 0; ((β⁻¹ : ℂˣ) : ℂ), 0] else 0 := by
+  rw [map_pow, fundamentalRep_f]
+  rcases s with _ | _ | s
+  · simp
+  · simp
+  · have h : !![0, 0; ((β⁻¹ : ℂˣ) : ℂ), 0] * !![0, 0; ((β⁻¹ : ℂˣ) : ℂ), 0] = 0 := by
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
+    rw [pow_succ, pow_succ, mul_assoc, h, mul_zero]
+    simp
+
 /-- For `β = 1` the fundamental representation is the action on the positive ladder module
 `L_1^+` in its ladder basis `v₀, v₁`. -/
 theorem fundamentalRep_one_eq_toMatrixAlgEquiv_basis [Fact (q ≠ 0)] :
