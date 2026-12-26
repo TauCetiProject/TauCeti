@@ -318,7 +318,7 @@ private theorem singularValues_fromBlocks_mergeSeq (σ : ℕ → ℝ) (j : Fin (
       rw [mergeSeq, ite_eq_right (by omega), ite_eq_right hne, Fin.val_succ]
   rw [← singularValues_toEuclideanLin_submatrix_equiv _ e e,
     ← singularValues_toEuclideanLin_submatrix_equiv (diagonal _) (e.trans f) (e.trans f)]
-  convert singularValues_toEuclideanLin_fromBlocks_congr
+  convert singularValues_toEuclideanLin_fromBlocks_zero₁₂_zero₂₁_congr
     (singularValues_toEuclideanLin_fin_two (z := z) hzd hx)
     (Eq.refl (toEuclideanLin (diagonal fun i : {i // i ≠ j} ↦
       (mergeSeq σ j d (i : Fin (n + 1)) : 𝕜))).singularValues) using 3
@@ -360,7 +360,7 @@ private theorem exists_isUpperTriangular_singularValues_eq_diagonal {σ : ℕ �
       have hx := singularValues_fromBlocks_mergeSeq σ j hzd
         (Real.sq_sqrt (by linarith : (0 : ℝ) ≤ σ j ^ 2 + σ (j + 1) ^ 2 - _ - d ^ 2))
       obtain ⟨w, hw⟩ :=
-        exists_singularValues_toEuclideanLin_fromBlocks_eq (ι' := Unit) (κ' := Unit) hTσ _ _
+        exists_singularValues_toEuclideanLin_fromBlocks_zero₂₁_eq (ι' := Unit) (κ' := Unit) hTσ _ _
       refine ⟨(fromBlocks T w 0 _).submatrix (finSumUnitEquiv _).symm (finSumUnitEquiv _).symm,
         fun i k hik ↦ ?_, fun i ↦ ?_,
         (singularValues_toEuclideanLin_submatrix_equiv _ _ _).trans (hw.trans hx)⟩

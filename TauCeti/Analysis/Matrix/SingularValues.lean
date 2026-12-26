@@ -50,12 +50,12 @@ conjugate transpose (`Matrix.singularValues_toEuclideanLin_conjTranspose`). They
 the Gram matrix `Aᴴ * A` (`Matrix.singularValues_toEuclideanLin_eq_of_conjTranspose_mul_self_eq`),
 so deleting zero rows does not change them, and neither does relabelling the rows and the columns
 (`Matrix.singularValues_toEuclideanLin_submatrix_equiv`). Those of a block diagonal matrix depend
-only on those of its blocks (`Matrix.singularValues_toEuclideanLin_fromBlocks_congr`). In a block
-upper triangular matrix, the top left block can be replaced by any matrix with the same singular
-values if the top right block is adjusted
-(`Matrix.exists_singularValues_toEuclideanLin_fromBlocks_eq`). The rank is the number of nonzero
-singular values (`Matrix.rank_eq_card_support_singularValues`), the squared
-Frobenius norm is the sum of the squared singular values
+only on those of its blocks
+(`Matrix.singularValues_toEuclideanLin_fromBlocks_zero₁₂_zero₂₁_congr`). In a block upper triangular
+matrix, the top left block can be replaced by any matrix with the same singular values if the top
+right block is adjusted (`Matrix.exists_singularValues_toEuclideanLin_fromBlocks_zero₂₁_eq`). The
+rank is the number of nonzero singular values (`Matrix.rank_eq_card_support_singularValues`), the
+squared Frobenius norm is the sum of the squared singular values
 (`Matrix.frobenius_norm_sq_eq_sum_sq_singularValues`), and the singular values of a Hermitian
 matrix are the absolute values of its eigenvalues
 (`Matrix.IsHermitian.singularValues_eq_abs_eigenvalues₀`). The entries of a matrix expand in its
@@ -251,7 +251,7 @@ theorem exists_unitary_mul_mul_unitary_iff_singularValues_eq
 omit [DecidableEq ι] in
 /-- The singular values of a block diagonal matrix depend only on the singular values of its
 diagonal blocks. -/
-theorem singularValues_toEuclideanLin_fromBlocks_congr {ι' κ' : Type*} [Fintype ι']
+theorem singularValues_toEuclideanLin_fromBlocks_zero₁₂_zero₂₁_congr {ι' κ' : Type*} [Fintype ι']
     [Fintype κ'] [DecidableEq κ'] {A B : Matrix ι κ 𝕜} {C D : Matrix ι' κ' 𝕜}
     (hAB : (toEuclideanLin A).singularValues = (toEuclideanLin B).singularValues)
     (hCD : (toEuclideanLin C).singularValues = (toEuclideanLin D).singularValues) :
@@ -269,7 +269,7 @@ omit [DecidableEq ι] in
 /-- Replacing the top left block `B` of `[B w; 0 z]` by a matrix `A` with the same singular values
 does not change the singular values of the whole matrix, after a suitable change of the top right
 block `w`. -/
-theorem exists_singularValues_toEuclideanLin_fromBlocks_eq {ι' κ' : Type*} [Fintype ι']
+theorem exists_singularValues_toEuclideanLin_fromBlocks_zero₂₁_eq {ι' κ' : Type*} [Fintype ι']
     [Fintype κ'] [DecidableEq κ'] {A B : Matrix ι κ 𝕜}
     (h : (toEuclideanLin A).singularValues = (toEuclideanLin B).singularValues)
     (w : Matrix ι κ' 𝕜) (z : Matrix ι' κ' 𝕜) :
