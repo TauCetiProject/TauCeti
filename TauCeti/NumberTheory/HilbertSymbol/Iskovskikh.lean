@@ -10,6 +10,7 @@ import TauCeti.Analysis.Normed.Field.Basic
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Padic
 import TauCeti.NumberTheory.Multiquadratic.Three.Basic
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.NumberTheory.QuadraticForm.Global.ProductFormula
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 
@@ -115,25 +116,23 @@ theorem hilbertSymbol_neg_one_three_sub_sq_padicTwo {x y z : ℚ_[2]} {c : ℚ_[
     hilbertSymbol (-1) c = -1 := by
   rcases le_or_gt ‖x‖ 1 with hx | hx
   · obtain ⟨r, rfl⟩ : ∃ r : ℤ_[2], (r : ℚ_[2]) = x := PadicInt.isInteger_iff_norm_le_one.2 hx
-    obtain ⟨n, hn, hr⟩ := PadicInt.exists_mem_range r
-    rw [PadicInt.maximalIdeal_eq_span_p, Ideal.mem_span_singleton] at hr
-    obtain ⟨s, hs⟩ := hr
-    interval_cases n
-    · refine hilbertSymbol_neg_one_padicTwo_of_eq_neg_one_add_four_mul (w := 1 - s ^ 2) ?_
-      have hr : r = 2 * s := by simpa using hs
-      rw [(by rw [hr]; ring : (-1 + 4 * (1 - s ^ 2) : ℤ_[2]) = 3 - r ^ 2), hc]
-      norm_cast
-    · have hr : r = 1 + 2 * s := by simpa [sub_eq_iff_eq_add'] using hs
-      have hu : IsUnit (-1 + 4 * (s + s ^ 2)) :=
+    by_cases hr : IsUnit r
+    · obtain ⟨s, hs⟩ := PadicInt.eight_dvd_sq_sub_one_of_isUnit hr
+      have hu : IsUnit (-1 + 4 * (2 * s)) :=
         IsLocalRing.isUnit_add_of_dvd PadicInt.maximalIdeal_eq_span_p isUnit_one.neg
-          ⟨2 * (s + s ^ 2), by push_cast; ring⟩
-      have hb : ((-1 + 4 * (s + s ^ 2) : ℤ_[2]) : ℚ_[2]) = (r : ℚ_[2]) ^ 2 - 2 := by
-        rw [(by rw [hr]; ring : (-1 + 4 * (s + s ^ 2) : ℤ_[2]) = r ^ 2 - 2)]
+          ⟨2 * (2 * s), by push_cast; ring⟩
+      have hb : ((-1 + 4 * (2 * s) : ℤ_[2]) : ℚ_[2]) = (r : ℚ_[2]) ^ 2 - 2 := by
+        rw [(by linear_combination -hs : (-1 + 4 * (2 * s) : ℤ_[2]) = r ^ 2 - 2)]
         norm_cast
       rw [hilbertSymbol_neg_one_eq_of_sq_add_sq_eq_mul (b := Units.mk0 _
         (PadicInt.coe_ne_zero.2 hu.ne_zero))
         (by rw [Units.val_mk0, hc, h, hb])]
       exact hilbertSymbol_neg_one_padicTwo_of_eq_neg_one_add_four_mul (Units.val_mk0 _)
+    · obtain ⟨s, rfl⟩ := PadicInt.not_isUnit_iff_dvd.1 hr
+      refine hilbertSymbol_neg_one_padicTwo_of_eq_neg_one_add_four_mul (w := 1 - s ^ 2) ?_
+      rw [(by push_cast; ring :
+        (-1 + 4 * (1 - s ^ 2) : ℤ_[2]) = 3 - (((2 : ℕ) : ℤ_[2]) * s) ^ 2), hc]
+      norm_cast
   · obtain ⟨t, ⟨s, rfl⟩, -, d, hd, hcd⟩ :=
       exists_dvd_and_hilbertSymbol_neg_one_eq_of_one_lt_norm hx hc
     rw [hcd]

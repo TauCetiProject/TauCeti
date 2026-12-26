@@ -31,6 +31,11 @@ the base change map `φⁿ(p) : κ(p) ⊗ Hⁿ(X, M) ⟶ Hⁿ(X_p, M_p)`.
 The residue field `κ(p)` may be replaced by any nonzero algebra `K` over it: this does not change
 the surjectivity of the base change map.
 
+At the closed points this gives projectivity: if `φⁿ⁺¹(m)` is surjective for every maximal ideal
+`m` of `R`, then `Hⁿ⁺¹(X, M)` is projective if and only if `φⁿ(m)` is surjective for every maximal
+ideal `m`
+(`Scheme.Modules.projective_cohomology_succ_iff_forall_surjective_cohomologyBaseChange`).
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Theorem III.12.11.
@@ -44,14 +49,15 @@ open TauCeti.AlgebraicGeometry.Scheme.Modules
 
 universe u
 
-namespace TauCeti.AlgebraicGeometry
-
 variable {R : Type u} [CommRing R] [IsNoetherianRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
   [CompactSpace X] [IsAffineHom (pullback.diagonal (terminal.from X))]
   (M : X.Modules) [M.IsQuasicoherent]
   (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x))
   (hfin : ∀ n, Module.Finite R (Cohomology M n))
-  (p : PrimeSpectrum R) {K : Type u} [CommRing K] [Nontrivial K] [Algebra R K]
+
+namespace TauCeti.AlgebraicGeometry
+
+variable (p : PrimeSpectrum R) {K : Type u} [CommRing K] [Nontrivial K] [Algebra R K]
   [Algebra p.asIdeal.ResidueField K] [IsScalarTower R p.asIdeal.ResidueField K]
   {Z : Scheme.{u}} [Z.Over (Spec (.of K))] {j : Z ⟶ X}
   (H : IsPullback j (Z ↘ Spec (.of K)) (X ↘ Spec (.of R))
@@ -152,3 +158,37 @@ theorem mem_freeLocus_cohomology_zero_of_surjective_cohomologyBaseChange
   exact Module.freeLocus_eq_univ (R := R) (M := P.X ((0 : ℕ) : ℤ)) ▸ Set.mem_univ p
 
 end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+open TauCeti.AlgebraicGeometry
+
+include hM hfin in
+/-- **Cohomology and base change: projectivity and surjectivity at the closed points.** Let `R` be
+a Noetherian ring, `X` a quasi-compact scheme over `R` with affine diagonal and `M` a
+quasi-coherent sheaf on `X` with stalks flat over `R` and finitely generated cohomology. Suppose
+that the base change map `κ(m) ⊗_R Hⁿ⁺¹(X, M) ⟶ Hⁿ⁺¹(X_m, M_m)` is surjective for every maximal
+ideal `m` of `R`. Then `Hⁿ⁺¹(X, M)` is a projective `R`-module if and only if the base change map
+`κ(m) ⊗_R Hⁿ(X, M) ⟶ Hⁿ(X_m, M_m)` is surjective for every maximal ideal `m` of `R`. -/
+theorem projective_cohomology_succ_iff_forall_surjective_cohomologyBaseChange {n : ℕ}
+    (hsurj' : ∀ (I : Ideal R) [I.IsMaximal], Function.Surjective
+      (cohomologyBaseChange (R := R) (R' := I.ResidueField)
+        (IsPullback.of_hasPullback (X ↘ Spec (.of R))
+          (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField)))).toCommSq M (n + 1))) :
+    Module.Projective R (Cohomology M (n + 1)) ↔
+      ∀ (I : Ideal R) [I.IsMaximal], Function.Surjective
+        (cohomologyBaseChange (R := R) (R' := I.ResidueField)
+          (IsPullback.of_hasPullback (X ↘ Spec (.of R))
+            (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField)))).toCommSq M n) := by
+  have := hfin (n + 1)
+  have := Module.finitePresentation_of_finite R (Cohomology M (n + 1))
+  have hfree (I : Ideal R) [hI : I.IsMaximal] :=
+    surjective_cohomologyBaseChange_iff_mem_freeLocus M hM hfin ⟨I, hI.isPrime⟩
+      (IsPullback.of_hasPullback (X ↘ Spec (.of R))
+        (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField)))) (hsurj' I)
+  refine ⟨fun hproj I _ ↦ (hfree I).mpr (Module.freeLocus_eq_univ_iff.mpr hproj ▸ Set.mem_univ _),
+    fun hsurj ↦ Module.projective_of_localization_maximal fun I hI ↦ ?_⟩
+  have := Module.mem_freeLocus.mp ((hfree I).mp (hsurj I))
+  exact .of_free
+
+end AlgebraicGeometry.Scheme.Modules

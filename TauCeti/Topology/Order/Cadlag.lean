@@ -47,6 +47,9 @@ right neighbourhood of each point (`TauCeti.isRightContinuous_iff_eventually_eq`
 bounded by the products of the increments of two right-continuous real functions is right-continuous
 (`IsRightContinuous.of_sq_dist_le`).
 
+Stopping a right-continuous path at a deterministic horizon preserves right continuity
+(`IsRightContinuous.comp_min_const`).
+
 A function is càdlàg iff it is right-continuous and has a left limit at every point
 (`TauCeti.isCadlag_iff_forall`), and this condition at a given point only depends on the values of
 the function on some lower ray `(-∞, k]`
@@ -236,6 +239,13 @@ theorem IsRightContinuous.of_sq_dist_le {ι E : Type*} [Preorder ι] [Topologica
   filter_upwards [self_mem_nhdsWithin] with x hx
   rw [dist_comm]
   exact hg a x (le_of_lt hx)
+
+/-- Stopping a right-continuous path at a deterministic horizon preserves right continuity. -/
+theorem IsRightContinuous.comp_min_const {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderClosedTopology X] [TopologicalSpace Y] {f : X → Y} (hf : IsRightContinuous f) (u : X) :
+    IsRightContinuous fun t ↦ f (min t u) :=
+  hf.comp_monotone (monotone_id.min monotone_const)
+    (continuous_id.min continuous_const).isRightContinuous
 
 /-- A function whose increments are bounded by those of a right-continuous real function `g`, in the
 sense that `dist (f x) (f y) ≤ g y - g x` for `x ≤ y`, is right-continuous. -/

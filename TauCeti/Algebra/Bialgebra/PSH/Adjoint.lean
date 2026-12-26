@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Bialgebra.Primitive
 public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.Algebra.Bialgebra.PSH.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
+import TauCeti.LinearAlgebra.Basis.NonnegRepr.Map
 
 /-!
 # Adjoint multiplication operators and primitive elements of a PSH-algebra
@@ -26,8 +27,13 @@ structure theory. This file proves:
   elements of positive degree has `ρ` in its support;
 * for a basis element `ρ`, the operator `ρ*` has nonnegative coordinates on basis elements and
   lowers degrees by `deg ρ`;
+* there is no cancellation among nonnegative coordinates: if `x* y = 0` for elements `x` and `y`
+  with nonnegative coordinates, then `α* y = 0` and `x* β = 0` for all basis elements `α` in the
+  support of `x` and `β` in the support of `y`;
+* the general Leibniz rule: `x* (y * z) = ∑ᵢ aᵢ* y * bᵢ* z` if `Δ x = ∑ᵢ aᵢ ⊗ bᵢ`;
 * for a primitive element `p`, the operator `p*` is a derivation; in a commutative PSH-algebra it
   is a `Derivation ℤ H H`;
+* for a primitive element `p` and every `x`, `x* (p * y) = p * x* y + (p* x)* y`;
 * the Heisenberg (Weyl) relations: for primitive basis elements `ρ ≠ ρ'`, `ρ*` commutes with
   multiplication by `ρ'`, while `ρ* (ρ * x) = ρ * ρ* x + x`;
 * every nonzero nonnegative combination of basis elements of positive degree is not killed by all
@@ -38,15 +44,21 @@ Along the way we identify the counit with pairing against `1`.
 ## Main declarations
 
 * `TauCeti.PSHAlgebra.adjoint`: the adjoint multiplication operators `x ↦ x*`.
-* `TauCeti.PSHAlgebra.inner_adjoint`: `⟪x* y, z⟫ = ⟪y, x * z⟫`, and
-  `TauCeti.PSHAlgebra.eq_adjoint_iff`, which characterizes `x*` by it.
+* `TauCeti.PSHAlgebra.inner_adjoint`, `TauCeti.PSHAlgebra.inner_adjoint_right`:
+  `⟪x* y, z⟫ = ⟪y, x * z⟫` and `⟪y, x* z⟫ = ⟪x * y, z⟫`.
+* `TauCeti.PSHAlgebra.eq_adjoint_iff`: the first of these identities characterizes `x*`.
 * `TauCeti.PSHAlgebra.inner_one_left`: the counit is `⟪1, -⟫`.
 * `TauCeti.PSHAlgebra.isPrimitiveElem_basis_iff`: primitivity of a basis element in terms of the
   structure constants.
 * `TauCeti.PSHAlgebra.primitives`: the set of primitive basis elements, and
   `TauCeti.PSHAlgebra.primitivesLE`: the finite set of those of degree at most `n`.
+* `TauCeti.PSHAlgebra.adjoint_basis_apply_eq_zero_of_repr_ne_zero`,
+  `TauCeti.PSHAlgebra.adjoint_apply_basis_eq_zero_of_repr_ne_zero`: the absence of cancellation.
+* `TauCeti.PSHAlgebra.adjoint_apply_mul`: the general Leibniz rule.
 * `TauCeti.PSHAlgebra.adjoint_mul_of_isPrimitiveElem`, `TauCeti.PSHAlgebra.derivation`: `p*` is
   a derivation for primitive `p`.
+* `TauCeti.PSHAlgebra.adjoint_apply_mul_left_of_isPrimitiveElem`: the commutation of `x*` with
+  multiplication by a primitive element.
 * `TauCeti.PSHAlgebra.adjoint_basis_basis_mul_of_ne`,
   `TauCeti.PSHAlgebra.adjoint_basis_basis_mul_self`: the Heisenberg relations.
 * `TauCeti.PSHAlgebra.exists_isPrimitiveElem_adjoint_basis_ne_zero`,
@@ -105,6 +117,12 @@ theorem adjoint_apply (x y : H) :
 theorem inner_adjoint (x y z : H) : P.inner (P.adjoint x y) z = P.inner y (x * z) := by
   rw [adjoint_apply, inner_lid_rTensor, P.inner_comm y, inner_mul]
 
+/-- The mirror image of `inner_adjoint`, with the operator `x*` on the second argument of the form:
+`⟪y, x* z⟫ = ⟪x * y, z⟫`. -/
+@[simp]
+theorem inner_adjoint_right (x y z : H) : P.inner y (P.adjoint x z) = P.inner (x * y) z := by
+  rw [P.inner_comm, inner_adjoint, P.inner_comm]
+
 /-- `x*` is the unique operator adjoint to left multiplication by `x`. -/
 theorem eq_adjoint_iff {x : H} {f : Module.End ℤ H} :
     f = P.adjoint x ↔ ∀ y z, P.inner (f y) z = P.inner y (x * z) := by
@@ -149,6 +167,55 @@ theorem repr_adjoint_basis_eq_zero_of_deg_ne {ρ β γ : Ω} (h : P.deg ρ + P.d
     P.basis.repr (P.adjoint (P.basis ρ) (P.basis β)) γ = 0 := by
   rw [repr_adjoint_basis]
   exact P.mul_repr_eq_zero_of_deg_ne h
+
+/-- The operators `x*` commute with each other: `x* (y* z) = y* (x* z)`. -/
+theorem adjoint_adjoint_comm (x y z : H) :
+    P.adjoint x (P.adjoint y z) = P.adjoint y (P.adjoint x z) := by
+  rw [← LinearMap.comp_apply, ← adjoint_mul, P.mul_comm, adjoint_mul, LinearMap.comp_apply]
+
+/-- If `x` and `y` have nonnegative coordinates, then so has `x* y`. -/
+theorem repr_adjoint_nonneg {x y : H} (hx : ∀ α, 0 ≤ P.basis.repr x α)
+    (hy : ∀ α, 0 ≤ P.basis.repr y α) (γ : Ω) : 0 ≤ P.basis.repr (P.adjoint x y) γ :=
+  P.basis.repr_map_nonneg P.basis (P.adjoint.flip y)
+    (fun α => P.basis.repr_map_nonneg P.basis (P.adjoint (P.basis α))
+      (P.repr_adjoint_basis_nonneg α) hy) hx γ
+
+/-- There is no cancellation among nonnegative coordinates: if `x` and `y` have nonnegative
+coordinates and `x* y = 0`, then `x* α = 0` for every basis element `α` in the support of `y`. -/
+theorem adjoint_apply_basis_eq_zero_of_repr_ne_zero {x y : H} (hx : ∀ α, 0 ≤ P.basis.repr x α)
+    (hy : ∀ α, 0 ≤ P.basis.repr y α) (h : P.adjoint x y = 0) {α : Ω}
+    (hα : P.basis.repr y α ≠ 0) : P.adjoint x (P.basis α) = 0 := by
+  by_contra hne
+  obtain ⟨γ, hγ⟩ := P.adjoint_apply_basis_ne_zero_iff.1 hne
+  have hxγ := P.basis.repr_mul_nonneg P.mul_repr_nonneg hx (P.basis.repr_self_nonneg γ)
+  have hpos := P.inner_pos hy hxγ ((hy α).lt_of_ne' hα) ((hxγ α).lt_of_ne' hγ)
+  rw [← inner_adjoint, h, map_zero, LinearMap.zero_apply] at hpos
+  exact hpos.false
+
+/-- There is no cancellation among nonnegative coordinates: if `x` and `y` have nonnegative
+coordinates and `x* y = 0`, then `α* y = 0` for every basis element `α` in the support of `x`. -/
+theorem adjoint_basis_apply_eq_zero_of_repr_ne_zero {x y : H} (hx : ∀ α, 0 ≤ P.basis.repr x α)
+    (hy : ∀ α, 0 ≤ P.basis.repr y α) (h : P.adjoint x y = 0) {α : Ω}
+    (hα : P.basis.repr x α ≠ 0) : P.adjoint (P.basis α) y = 0 := by
+  refine P.basis.ext_elem fun γ => ?_
+  -- The coordinate of `α* y` at `γ` is that of `γ* y` at `α`.
+  rw [map_zero, zero_apply, repr_adjoint, P.mul_comm, ← repr_adjoint]
+  by_contra hne
+  have hγy := P.repr_adjoint_nonneg (P.basis.repr_self_nonneg γ) hy
+  have hpos := P.inner_pos hγy hx ((hγy α).lt_of_ne' hne) ((hx α).lt_of_ne' hα)
+  rw [inner_adjoint, P.mul_comm, ← inner_adjoint, h, map_zero, LinearMap.zero_apply] at hpos
+  exact hpos.false
+
+/-- If `x` and `y` have nonnegative coordinates and `x* y = 0`, then `x*` kills every basis element
+`α` with `α* y ≠ 0`, that is every `α` such that `y` pairs nontrivially with a multiple of `α`. -/
+theorem adjoint_apply_basis_eq_zero_of_adjoint_basis_apply_ne_zero {x y : H}
+    (hx : ∀ α, 0 ≤ P.basis.repr x α) (hy : ∀ α, 0 ≤ P.basis.repr y α) (h : P.adjoint x y = 0)
+    {α : Ω} (hα : P.adjoint (P.basis α) y ≠ 0) : P.adjoint x (P.basis α) = 0 := by
+  contrapose! hα
+  obtain ⟨γ, hγ⟩ := P.adjoint_apply_basis_ne_zero_iff.1 hα
+  refine P.adjoint_basis_apply_eq_zero_of_repr_ne_zero
+    (P.basis.repr_mul_nonneg P.mul_repr_nonneg hx (P.basis.repr_self_nonneg γ)) hy ?_ hγ
+  rw [adjoint_mul, LinearMap.comp_apply, h, map_zero]
 
 /-! ### The counit -/
 
@@ -269,13 +336,29 @@ theorem tensorInner_tmul_mul (a b u v : H) (W : H ⊗[ℤ] H) :
   | tmul w w' => simp [Algebra.TensorProduct.tmul_mul_tmul, inner_adjoint]
   | add W W' hW hW' => simp [mul_add, hW, hW']
 
+/-- **The general Leibniz rule**: if `Δ x = ∑ᵢ aᵢ ⊗ bᵢ`, then `x* (y * z) = ∑ᵢ aᵢ* y * bᵢ* z`. -/
+theorem adjoint_apply_mul {ι : Type*} {s : Finset ι} {x : H} {a b : ι → H}
+    (hx : Coalgebra.comul (R := ℤ) x = ∑ i ∈ s, a i ⊗ₜ b i) (y z : H) :
+    P.adjoint x (y * z) = ∑ i ∈ s, P.adjoint (a i) y * P.adjoint (b i) z :=
+  P.ext_inner_right fun w => by
+    simp [inner_mul, Bialgebra.comul_mul, hx, Finset.sum_mul, tensorInner_tmul_mul]
+
 /-- **Leibniz rule.** For a primitive element `p`, the operator `p*` is a derivation. -/
 theorem adjoint_mul_of_isPrimitiveElem {p : H} (hp : Bialgebra.IsPrimitiveElem ℤ p) (x y : H) :
-    P.adjoint p (x * y) = P.adjoint p x * y + x * P.adjoint p y :=
-  -- Pair against `z`: `⟪x * y, p * z⟫ = ⟪x ⊗ y, (1 ⊗ p + p ⊗ 1) * Δ z⟫`.
+    P.adjoint p (x * y) = P.adjoint p x * y + x * P.adjoint p y := by
+  -- `Δ p = 1 ⊗ p + p ⊗ 1` is a sum of two pure tensors.
+  have h : Coalgebra.comul (R := ℤ) p = ∑ i : Fin 2, ![1, p] i ⊗ₜ[ℤ] ![p, 1] i := by
+    simp [hp.comul_eq_tmul_add_tmul, Fin.sum_univ_two]
+  rw [P.adjoint_apply_mul h, Fin.sum_univ_two, add_comm]
+  simp
+
+/-- **Commutation relation** of the operator `x*` with multiplication by a primitive element `p`:
+`x* (p * y) = p * x* y + (p* x)* y`. -/
+theorem adjoint_apply_mul_left_of_isPrimitiveElem {p : H} (hp : Bialgebra.IsPrimitiveElem ℤ p)
+    (x y : H) : P.adjoint x (p * y) = p * P.adjoint x y + P.adjoint (P.adjoint p x) y :=
   P.ext_inner_right fun z => by
-    simp [inner_mul, Bialgebra.comul_mul, hp.comul_eq_tmul_add_tmul, add_mul,
-      tensorInner_tmul_mul, add_comm]
+    rw [inner_adjoint, ← inner_adjoint_right, P.adjoint_mul_of_isPrimitiveElem hp, map_add,
+      map_add, LinearMap.add_apply, ← inner_adjoint_right, inner_adjoint, inner_adjoint, add_comm]
 
 /-- **Heisenberg relation** for distinct primitive basis elements: `ρ*` commutes with
 multiplication by `ρ'`. -/
@@ -308,18 +391,11 @@ theorem exists_isPrimitiveElem_adjoint_basis_ne_zero {α : Ω} (hα : 0 < P.deg 
     by_contra! h
     exact hprim (P.isPrimitiveElem_basis_iff.2 ⟨hα, h⟩)
   have hdeg := P.deg_eq_add_of_repr_mul_ne_zero hβγ
-  -- By induction some `ρ*` moves `γ`, so `ρ * δ` contains `γ` for some basis element `δ`.
+  -- By induction some `ρ*` moves `γ`. If it killed `α`, it would kill `β* α`, which contains `γ`.
   obtain ⟨ρ, hρ, hργ⟩ := ih (P.deg γ) (by omega) hγ rfl
-  obtain ⟨δ, hδ⟩ := P.adjoint_apply_basis_ne_zero_iff.1 hργ
-  refine ⟨ρ, hρ, fun h0 => ?_⟩
-  -- Then `⟪ρ* α, β * δ⟫ = ⟪β* α, ρ * δ⟫ > 0`, since both share `γ` in their supports.
-  have hpos : 0 < P.inner (P.adjoint (P.basis β) (P.basis α)) (P.basis ρ * P.basis δ) :=
-    P.inner_pos (P.repr_adjoint_basis_nonneg β α) (P.mul_repr_nonneg ρ δ)
-      (α := γ) (by rw [repr_adjoint_basis]; exact (P.mul_repr_nonneg β γ α).lt_of_ne' hβγ)
-      ((P.mul_repr_nonneg ρ δ γ).lt_of_ne' hδ)
-  rw [inner_adjoint, ← mul_assoc, P.mul_comm (P.basis β), mul_assoc, ← inner_adjoint, h0,
-    LinearMap.map_zero, LinearMap.zero_apply] at hpos
-  exact hpos.false
+  exact ⟨ρ, hρ, fun h0 => hργ <| P.adjoint_apply_basis_eq_zero_of_repr_ne_zero
+    (P.basis.repr_self_nonneg ρ) (P.repr_adjoint_basis_nonneg β α)
+    (by rw [adjoint_adjoint_comm, h0, map_zero]) (by rwa [repr_adjoint_basis])⟩
 
 /-- **Exhaustion.** A nonzero element with nonnegative coordinates supported in positive degrees
 is moved by `ρ*` for some primitive basis element `ρ`. -/
@@ -330,14 +406,8 @@ theorem exists_isPrimitiveElem_adjoint_ne_zero {x : H} (hx : x ≠ 0)
   rw [zero_apply] at hα
   have hα1 : α ≠ P.one := by rintro rfl; exact hα hone
   obtain ⟨ρ, hρ, hρα⟩ := P.exists_isPrimitiveElem_adjoint_basis_ne_zero (P.deg_pos_iff.2 hα1)
-  obtain ⟨δ, hδ⟩ := P.adjoint_apply_basis_ne_zero_iff.1 hρα
-  refine ⟨ρ, hρ, fun h0 => ?_⟩
-  -- `⟪ρ* x, δ⟫ = ⟪x, ρ * δ⟫ > 0`, since both `x` and `ρ * δ` contain `α`.
-  have hpos : 0 < P.inner x (P.basis ρ * P.basis δ) :=
-    P.inner_pos hnonneg (P.mul_repr_nonneg ρ δ) ((hnonneg α).lt_of_ne' hα)
-      ((P.mul_repr_nonneg ρ δ α).lt_of_ne' hδ)
-  rw [← inner_adjoint, h0, LinearMap.map_zero, LinearMap.zero_apply] at hpos
-  exact hpos.false
+  exact ⟨ρ, hρ, fun h0 => hρα <| P.adjoint_apply_basis_eq_zero_of_repr_ne_zero
+    (P.basis.repr_self_nonneg ρ) hnonneg h0 hα⟩
 
 end Semiring
 

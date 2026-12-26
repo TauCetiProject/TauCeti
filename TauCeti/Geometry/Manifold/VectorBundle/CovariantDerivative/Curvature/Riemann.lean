@@ -208,3 +208,25 @@ theorem IsMetricCompatible.riemannCurvatureTensor_eq_of_forall_linearIndependent
     (cov.riemannCurvatureTensor_cyclic_eq_zero ht x) h₁ h₂ h₃ hT
 
 end CovariantDerivative
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I ∞ M]
+
+/-- The lowered curvature tensor is unchanged when the supplied metric is the installed
+fibre metric. -/
+theorem riemannCurvatureTensor_leviCivitaConnection_eq_of_riemannianBundle_eq
+    [inst : RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+    {g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
+    (hg : RiemannianBundle.g = g.toRiemannianMetric) (x : M) :
+    (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩;
+      (CovariantDerivative.leviCivitaConnection I M).riemannCurvatureTensor x) =
+      (CovariantDerivative.leviCivitaConnection I M).riemannCurvatureTensor x := by
+  obtain ⟨_⟩ := inst
+  subst hg
+  rfl
+
+end Bundle.ContMDiffRiemannianMetric

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # Base change of dynamic subgroups on points
@@ -97,10 +98,8 @@ theorem baseChangePointsMulEquiv_genericPoint (l : H →ₐc[R] LaurentPolynomia
 theorem baseChangePointsMulEquiv_constPoint (g : WithConv (H →ₐ[R] A)) :
     AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H) (constPoint A g) =
       constPoint A (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H) g) := by
-  have hφ : (IsScalarTower.toAlgHom S A (LaurentPolynomial A)).restrictScalars R =
-      IsScalarTower.toAlgHom R A (LaurentPolynomial A) := AlgHom.ext fun _ ↦ rfl
   rw [constPoint_apply, constPoint_apply]
-  simpa only [AlgHom.mapValue_apply, hφ] using
+  simpa only [AlgHom.mapValue_apply, IsScalarTower.restrictScalars_toAlgHom] using
     (AlgHom.mapValue_baseChangePointsMulEquiv
       (IsScalarTower.toAlgHom S A (LaurentPolynomial A)) g).symm
 

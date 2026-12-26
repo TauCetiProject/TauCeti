@@ -14,6 +14,7 @@ import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.LinearAlgebra.Charpoly.Comp
 import TauCeti.LinearAlgebra.Charpoly.Trace
 import TauCeti.LinearAlgebra.Projection.LeftInverse
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # Determinants of products, transposes and composites on finite projective modules
@@ -23,9 +24,11 @@ computed through any splitting `π ∘ σ = id` off a free module of finite rank
 splittings split products, and transposes of a splitting split the dual module, so:
 
 * `LinearMap.projectiveDet_prodMap`: `det (f × g) = det f * det g`;
+* `LinearMap.projectiveDet_piMap`: `det (∏ i, f i) = ∏ i, det (f i)`;
 * `LinearMap.projectiveDet_dualMap`: `det fᵗ = det f`.
 
-These extend `LinearMap.det_prodMap` and `LinearMap.det_dualMap` from free to projective modules.
+These extend `LinearMap.det_prodMap`, `LinearMap.det_piMap` and `LinearMap.det_dualMap` from free to
+projective modules.
 
 On a module of constant rank `d` the multiplication by `c` has determinant `c ^ d`
 (`LinearMap.projectiveDet_smul_id`). Without this hypothesis its determinant still divides a power
@@ -61,6 +64,20 @@ theorem projectiveDet_prodMap [Module.Finite R N] [Module.Projective R N] (f : M
     projectiveDet_eq_det_of_comp_eq_id π' σ' h', ← det_prodMap]
   refine congrArg LinearMap.det ?_
   ext <;> simp
+
+/-- **The determinant of a coordinatewise endomorphism** of a finite product of finite projective
+modules is the product of the determinants. -/
+@[simp]
+theorem projectiveDet_piMap {R ι : Type*} [CommRing R] [Fintype ι] {M : ι → Type*}
+    [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)] [∀ i, Module.Finite R (M i)]
+    [∀ i, Module.Projective R (M i)] (f : ∀ i, Module.End R (M i)) :
+    projectiveDet (piMap f) = ∏ i, projectiveDet (f i) := by
+  choose n π σ _ _ h using fun i ↦ Module.Finite.exists_comp_eq_id_of_projective R (M i)
+  have hp : piMap π ∘ₗ piMap σ = id := LinearMap.ext fun x ↦ funext fun i ↦ by
+    simpa using LinearMap.congr_fun (h i) (x i)
+  simp_rw [projectiveDet_eq_det_of_comp_eq_id _ _ hp,
+    fun i ↦ projectiveDet_eq_det_of_comp_eq_id (π i) (σ i) (h i), ← det_piMap]
+  exact congrArg LinearMap.det (LinearMap.ext fun x ↦ funext fun i ↦ by simp)
 
 /-- **The determinant of the transpose** of an endomorphism of a finite projective module is its
 determinant. -/
