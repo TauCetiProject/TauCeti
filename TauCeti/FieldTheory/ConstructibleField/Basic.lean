@@ -22,7 +22,8 @@ description is `TauCeti.isRulerCompassConstructible_iff`, in
 This file proves the algebraic facts that the geometric description rests on. The field contains
 the roots of the quadratic polynomials with coefficients in it, and it is stable under complex
 conjugation, so that a complex number lies in it exactly when its real and imaginary parts do.
-Its elements are algebraic over `ℚ`.
+Its elements are algebraic over `ℚ`. Their description by towers of square roots, and the degrees
+of their minimal polynomials, are in `TauCeti.FieldTheory.ConstructibleField.SquareRootTower`.
 
 ## References
 
