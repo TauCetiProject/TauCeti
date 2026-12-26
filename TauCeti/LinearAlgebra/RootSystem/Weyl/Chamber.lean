@@ -221,7 +221,6 @@ instance : MulAction.IsPretransitive P.weylGroup (openWeylChambers P b) where
 section Regular
 
 variable [IsStrictOrderedRing R] [Finite ι] [P.IsCrystallographic] [P.IsReduced]
-  [P.flip.IsReduced]
 
 /-- **A weight in an open Weyl chamber is regular**, regularity being Weyl-invariant. -/
 lemma isRegularWeight_of_mem_openWeylChamber {w : P.weylGroup} {x : M}
@@ -340,7 +339,6 @@ end Nonempty
 section Covering
 
 variable [IsStrictOrderedRing R] [Finite ι] [P.IsCrystallographic] [P.IsReduced]
-  [P.flip.IsReduced]
 
 /-- **The open Weyl chambers cover exactly the regular weights**, whether or not the roots span. A
 regular weight is Weyl-conjugate into the closed dominant chamber, and regularity

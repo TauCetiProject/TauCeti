@@ -536,14 +536,16 @@ theorem _root_.RootPairing.coroot'_sub_weylVector_nonneg {i : ι} (hi : i ∈ b.
 `RootPairing.coroot'_pos_of_mem_posRoots` at `ρ` from a strict inequality to an integral one: the
 pairing is the height of the coroot, a positive integer. It is the positivity of the denominators
 of the Weyl dimension formula. -/
-theorem one_le_coroot'_weylVector_of_mem_posRoots [P.flip.IsReduced] {i : ι}
+theorem one_le_coroot'_weylVector_of_mem_posRoots {i : ι}
     (hi : i ∈ posRoots P b) : 1 ≤ P.coroot' i (weylVector P b) := by
+  have := P.flip_isReduced
   rw [coroot'_weylVector_eq_height_flip]
   exact_mod_cast one_le_height_of_mem_posRoots P.flip b.flip (by rwa [posRoots_flip])
 
 /-- **The Weyl vector pairs to at most `-1` with the coroot of every negative root.** -/
-theorem coroot'_weylVector_le_neg_one_of_mem_negRoots [P.flip.IsReduced] {i : ι}
+theorem coroot'_weylVector_le_neg_one_of_mem_negRoots {i : ι}
     (hi : i ∈ negRoots P b) : P.coroot' i (weylVector P b) ≤ -1 := by
+  have := P.flip_isReduced
   rw [coroot'_weylVector_eq_height_flip]
   have h : b.flip.height i ≤ -1 := by
     have := height_neg_of_mem_negRoots P.flip b.flip (by rwa [negRoots_flip])

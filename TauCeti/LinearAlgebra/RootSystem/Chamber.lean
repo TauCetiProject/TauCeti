@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Positive
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.LinearAlgebra.RootSystem.Dominance
+import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # The dominant chamber of a base
@@ -115,9 +116,8 @@ since the coroot functional of a negated root is the negative of the original, a
 over everything keeps the predicate manifestly Weyl-invariant, which is what the chamber arguments
 downstream use.
 
-The statements that measure a coroot against the base assume `P.flip.IsReduced` alongside
-`P.IsReduced`; Mathlib's `RootPairing.instFlipIsReduced` supplies it whenever `N` is torsion free,
-which is automatic over a field.
+The statements that measure a coroot against the base use that the coroots are reduced as well,
+which follows from `P.IsReduced` by `RootPairing.flip_isReduced`.
 
 ## References
 
@@ -549,7 +549,7 @@ end Finite
 section PosRoots
 
 variable [CharZero R] [IsDomain R] [Finite ι]
-  [P.IsCrystallographic] [P.IsReduced] [P.flip.IsReduced]
+  [P.IsCrystallographic] [P.IsReduced]
 
 variable {x : M}
 
@@ -560,6 +560,7 @@ variable [Preorder R] [IsOrderedAddMonoid R]
 /-- Every positive coroot functional is nonnegative on the closed dominant chamber. -/
 theorem coroot'_nonneg_of_mem_posRoots (hx : x ∈ dominantChamber P b) {i : ι}
     (hi : i ∈ posRoots P b) : 0 ≤ P.coroot' i x := by
+  have := P.flip_isReduced
   obtain ⟨f, -, hsum⟩ := exists_coroot'_eq_sum_nat_of_mem_posRoots P b hi
   rw [hsum, LinearMap.sum_apply]
   simp only [LinearMap.smul_apply, Nat.cast_smul_eq_nsmul]
@@ -598,6 +599,7 @@ coroot. -/
 theorem exists_pos_coroot'_eq_of_mem_posRoots
     (hx : ∀ j ∈ b.support, ∃ t : S, 0 < t ∧ P.coroot' j x = φ t) {i : ι}
     (hi : i ∈ posRoots P b) : ∃ t : S, 0 < t ∧ P.coroot' i x = φ t := by
+  have := P.flip_isReduced
   -- Some simple coroot really occurs in the expansion, because a coroot is never zero.
   obtain ⟨f, ⟨j, hj, hfj⟩, hsum⟩ := exists_coroot'_eq_sum_nat_of_mem_posRoots P b hi
   choose! t ht hxt using hx
