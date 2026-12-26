@@ -32,7 +32,7 @@ composite point of `L` to `K` is the same as restricting the given point to the 
 `K` and then forming the composite.
 
 For a field with a rank-one valuation this describes the continuous valuations: see
-`TauCeti.AlgebraicGeometry.AdicSpace.Spa.ZariskiRiemann`.
+`TauCeti.AlgebraicGeometry.AdicSpace.Cont.NormedField`.
 
 ## Main definitions
 
@@ -178,9 +178,17 @@ theorem comap_algebraMap_composite {L Γ₀ Γ₁ : Type*} [Field L] [Algebra K 
   refine valuationSubring_valuation_injective (ValuationSubring.ext _ _ fun x ↦ ?_)
   simp only [valuationSubring_valuation_comap, valuationSubring_valuation_composite,
     ValuationSubring.mem_comap, ValuationSubring.mem_comapResidue_iff]
-  refine ⟨fun ⟨h, h'⟩ ↦ ⟨(Valuation.HasExtension.val_map_le_one_iff vK vL x).mp h, ?_⟩,
-    fun ⟨h, h'⟩ ↦ ⟨(Valuation.HasExtension.val_map_le_one_iff vK vL x).mpr h, ?_⟩⟩
-  · rwa [Valuation.HasExtension.algebraMap_residue_eq_residue_algebraMap]
-  · rwa [Valuation.HasExtension.algebraMap_residue_eq_residue_algebraMap] at h'
+  -- the inclusion `𝒪_K → 𝒪_L` is the restriction of `K → L`
+  have key (hK : x ∈ vK.valuationSubring) (hL : algebraMap K L x ∈ vL.valuationSubring) :
+      algebraMap (ResidueField vK.valuationSubring) (ResidueField vL.valuationSubring)
+        (residue _ ⟨x, hK⟩) = residue _ ⟨algebraMap K L x, hL⟩ := by
+    rw [Valuation.HasExtension.algebraMap_residue_eq_residue_algebraMap]
+    exact congrArg _ (Subtype.ext
+      (Valuation.HasExtension.coe_algebraMap_valuationSubring_eq vK vL ⟨x, hK⟩).symm)
+  have hmem : algebraMap K L x ∈ vL.valuationSubring ↔ x ∈ vK.valuationSubring := by
+    rw [Valuation.mem_valuationSubring_iff, Valuation.mem_valuationSubring_iff,
+      Valuation.HasExtension.val_map_le_one_iff vK vL]
+  exact ⟨fun ⟨hL, h⟩ ↦ ⟨hmem.mp hL, by rwa [key (hmem.mp hL) hL]⟩,
+    fun ⟨hK, h⟩ ↦ ⟨hmem.mpr hK, by rwa [key hK (hmem.mpr hK)] at h⟩⟩
 
 end TauCeti.ValuationSpectrum

@@ -33,7 +33,8 @@ variable {K L : Type*} [NormedField K] [IsUltrametricDist K] [NormedField L] [Is
 @[simp]
 theorem comap_algebraMap_valuation :
     (valuation (K := L)).comap (algebraMap K L) = valuation (K := K) :=
-  Valuation.ext fun x ↦ nnNorm_algebraMap' L x
+  Valuation.ext fun x ↦ by
+    rw [Valuation.comap_apply, valuation_apply, valuation_apply, nnNorm_algebraMap']
 
 /-- The norm valuation of a normed field extension `L/K` extends the norm valuation of `K`. -/
 instance hasExtension_valuation :
