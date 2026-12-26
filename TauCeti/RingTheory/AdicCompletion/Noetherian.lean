@@ -119,7 +119,7 @@ theorem isNoetherianRing_of_isAdicComplete_algebra (hI : I.FG) [IsAdicComplete I
     [IsNoetherianRing (A ⧸ I.map (algebraMap R A))] : IsNoetherianRing A := by
   obtain ⟨t, rfl⟩ := hI
   exact isNoetherianRing_of_isCompleteFiltration_of_subset_center
-    (TauCeti.isCompleteFiltration_algFiltration_map _) (t.finite_toSet.image (algebraMap R A))
+    (isCompleteFiltration_algFiltration_map _) (t.finite_toSet.image (algebraMap R A))
     (Set.image_subset_iff.2 fun r _ ↦ Set.algebraMap_mem_center r) (map_span _ _).symm
 
 /-- An algebra `A` over a commutative ring `R` that is `I`-adically complete for a finitely
@@ -128,7 +128,7 @@ theorem isNoetherianRing_mulOpposite_of_isAdicComplete_algebra (hI : I.FG) [IsAd
     [IsNoetherianRing (A ⧸ I.map (algebraMap R A))ᵐᵒᵖ] : IsNoetherianRing Aᵐᵒᵖ := by
   obtain ⟨t, rfl⟩ := hI
   exact isNoetherianRing_mulOpposite_of_isCompleteFiltration_of_subset_center
-    (TauCeti.isCompleteFiltration_algFiltration_map _) (t.finite_toSet.image (algebraMap R A))
+    (isCompleteFiltration_algFiltration_map _) (t.finite_toSet.image (algebraMap R A))
     (Set.image_subset_iff.2 fun r _ ↦ Set.algebraMap_mem_center r) (map_span _ _).symm
 
 end Algebra

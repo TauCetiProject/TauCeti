@@ -23,7 +23,7 @@ invertibility of `1 + T` for `T` raising the filtration
 
 * `TauCeti.isCompleteFiltration_pow_smul_top`: the `I`-adic filtration `I ^ n • ⊤` of an
   `I`-adically complete module is complete and separated.
-* `TauCeti.isCompleteFiltration_algFiltration_map`: for an `I`-adically complete algebra `A`, not
+* `Ideal.isCompleteFiltration_algFiltration_map`: for an `I`-adically complete algebra `A`, not
   necessarily commutative, the filtration by the powers of the extended ideal `I A` is complete and
   separated.
 -/
@@ -51,13 +51,17 @@ theorem isCompleteFiltration_pow_smul_top {R M : Type*} [CommRing R] [AddCommGro
       (SModEq.sub_mem.2 (by simpa using neg_mem (hsub n m hnm)))
     exact ⟨L, fun n ↦ SModEq.sub_mem.1 (hL n).symm⟩
 
+end TauCeti
+
+namespace Ideal
+
 /-- If an algebra `A` over a commutative ring, not necessarily commutative itself, is `I`-adically
 complete, then its filtration by the powers of the two-sided ideal extended from `I` is complete
 and separated. -/
 theorem isCompleteFiltration_algFiltration_map {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
     (I : Ideal R) [IsAdicComplete I A] :
-    IsCompleteFiltration (I.map (algebraMap R A)).algFiltration.ideal := by
-  have h := isCompleteFiltration_pow_smul_top (M := A) I
+    TauCeti.IsCompleteFiltration (I.map (algebraMap R A)).algFiltration.ideal := by
+  have h := TauCeti.isCompleteFiltration_pow_smul_top (M := A) I
   have hmem : ∀ {n x}, x ∈ (I.map (algebraMap R A)).algFiltration.ideal n ↔
       x ∈ I ^ n • (⊤ : Submodule R A) := by
     simp [Ideal.map_algebraMap_pow]
@@ -66,4 +70,4 @@ theorem isCompleteFiltration_algFiltration_map {R A : Type*} [CommRing R] [Ring 
     eq_zero_of_forall_mem x hx := h.eq_zero_of_forall_mem x fun n ↦ hmem.1 (hx n)
     exists_limit x hx := by simpa only [hmem] using h.exists_limit x fun n ↦ hmem.1 (hx n) }
 
-end TauCeti
+end Ideal
