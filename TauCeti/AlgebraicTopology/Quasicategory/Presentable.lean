@@ -49,6 +49,14 @@ def GeneratesUnderCardinalFilteredColimits (S : Set (C _⦋0⦌)) (κ : Cardinal
       ∃ c : (coslice p) _⦋0⦌, coslice.IsColimit p c ∧
         Nonempty (mk x ≅ mk ((coslice.π p).app _ c))
 
+/-- Unpack generation into a presentation of each vertex by a small filtered diagram. -/
+theorem generatesUnderCardinalFilteredColimits_iff (S : Set (C _⦋0⦌)) (κ : Cardinal.{w}) :
+    GeneratesUnderCardinalFilteredColimits S κ ↔
+    ∀ x : C _⦋0⦌, ∃ K : SSet.{u}, Small.{w} (Σ n : ℕ, K _⦋n⦌) ∧ K.IsCardinalFiltered κ ∧
+      ∃ p : K ⟶ C, (∀ k : K _⦋0⦌, p.app _ k ∈ S) ∧
+        ∃ c : (coslice p) _⦋0⦌, coslice.IsColimit p c ∧
+          Nonempty (mk x ≅ mk ((coslice.π p).app _ c)) := Iff.rfl
+
 variable [Quasicategory C]
 
 /-- The whole quasicategory generates itself, using diagrams indexed by the point. -/
