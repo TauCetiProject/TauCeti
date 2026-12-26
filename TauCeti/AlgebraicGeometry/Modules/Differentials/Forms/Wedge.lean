@@ -52,6 +52,11 @@ theorem differentialFormsWedge_def (i j : ℕ) :
   erw [h, h', tensorHom_id, id_whiskerRight, Category.id_comp, Category.comp_id]
   rfl
 
+-- The sheaf laws below use the definitional identifications of `differentialForms`,
+-- `differentialFormsWedge` and `differentialFormsZeroIso` with the exterior power,
+-- `exteriorPowerMul` and the component of `exteriorPowerZeroIso`, respectively.
+-- The identifications from `Forms.Basic` use `import all` above.
+
 /-- The sheaf wedge product is associative, with the canonical transport of degrees. -/
 @[reassoc]
 theorem differentialFormsWedge_assoc (i j k : ℕ) :
@@ -81,8 +86,12 @@ theorem differentialFormsWedge_one_mul (i : ℕ) :
 @[reassoc]
 theorem differentialFormsWedge_mul_one (i : ℕ) :
     (Ωᶠ i ◁ (differentialFormsZeroIso R (X ↘ Spec (.of R))).inv) ≫
-      differentialFormsWedge R X i 0 = (ρ_ (Ωᶠ i)).hom :=
-  SheafOfModules.exteriorPowerMul_mul_one (R := X.sheaf) (X.relativeDifferentials R) i
+      differentialFormsWedge R X i 0 = (ρ_ (Ωᶠ i)).hom := by
+  refine (SheafOfModules.exteriorPowerMul_mul_one (R := X.sheaf)
+    (X.relativeDifferentials R) i).trans ?_
+  -- The degree transport is an identity because `i + 0` reduces to `i`.
+  rw [eqToHom_refl, Category.comp_id]
+  rfl
 
 /-- Wedge product of sections of relative forms over the same open. -/
 def differentialFormsWedgeApp {i j : ℕ} (U : X.Opens) :
@@ -196,9 +205,11 @@ theorem differentialFormsWedgeApp_differentialFormsSectionsEquiv (U : X.affineOp
   let e := relativeDifferentialsSectionsEquiv R X U
   have he (n : ℕ) (ω : DeRham.Forms R Γ(X, U) n) :
       differentialFormsSectionsEquiv R X U n ω =
-        (X.relativeDifferentials R).exteriorPowerSections U.val n (e.exteriorPower n ω) :=
+        (X.relativeDifferentials R).exteriorPowerSections U.val n
+          (exteriorPower.map n e.toLinearMap ω) := by
+    rw [← LinearEquiv.exteriorPower_toLinearMap]
     -- The comparison's transport is definitionally the identity on the form sheaf.
-    differentialFormsSectionsEquiv_apply R X U n ω
+    exact differentialFormsSectionsEquiv_apply R X U n ω
   -- The comparison uses `Γ(X, U)` while the sectionwise wedge is evaluated on `U.val`.
   erw [differentialFormsWedgeApp_apply, he, he, he]
   unfold differentialFormsWedge
@@ -211,6 +222,7 @@ theorem differentialFormsWedgeApp_differentialFormsSectionsEquiv (U : X.affineOp
 theorem differentialFormsWedgeApp_self_eq_zero_of_odd {i : ℕ} (hi : Odd i)
     (U : X.Opens) (α : Γ(Ωᶠ i, U)) : differentialFormsWedgeApp R X U α α = 0 := by
   rw [differentialFormsWedgeApp_apply]
+  -- The form sheaves and their wedge are definitionally the exterior powers and their product.
   exact (X.relativeDifferentials R).exteriorPowerMul_app_self_eq_zero_of_odd U hi α
 
 /-- The relative de Rham differential satisfies the graded Leibniz rule on any open. The
