@@ -10,8 +10,8 @@ public import TauCeti.Probability.Distributions.YuleSimon.Basic
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Probability.GaltonWatson.Tree
 import TauCeti.Probability.Distributions.YuleSimon.Moments
-import TauCeti.Probability.GaltonWatson.GaussianDomain
 import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
+import TauCeti.Probability.GaltonWatson.LocalLimit.GaussianDomain
 
 /-!
 # Example: a critical BGW tree with offspring probabilities of order `k⁻³`
