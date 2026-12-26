@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.LinearDisjoint
 import Mathlib.NumberTheory.Padics.PadicIntegers
+import TauCeti.FieldTheory.Minpoly.Lifts
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
 
 /-!
@@ -33,6 +34,8 @@ irreducible over `K`. That converse and Mathlib's forward direction give the equ
   `K` if and only if `[L : K] = φ n`.
 * `irreducible_cyclotomic_of_coprime_finrank`: irreducibility is preserved by a base change
   whose `finrank` is coprime to `φ n`.
+* `irreducible_cyclotomic_of_fieldRange_inf_adjoin_eq_bot`: irreducibility over `F` is preserved
+  by an extension `K / F` with `K ∩ F(ζ_n) = F`.
 * `Polynomial.irreducible_cyclotomic_prime_pow_of_prime`: every `p`-power cyclotomic polynomial
   is irreducible over the fraction field of an integrally closed domain in which `p` is prime.
 * `irreducible_cyclotomic_prime_pow_ratPadic`: every `p`-power cyclotomic polynomial is
@@ -207,6 +210,44 @@ theorem irreducible_cyclotomic_of_coprime_finrank
   rw [eq_of_monic_of_dvd_of_natDegree_le (minpoly.monic hintK) (cyclotomic.monic n K)
     (minpoly.dvd K α hαK) hdeg]
   exact minpoly.irreducible hintK
+
+/-- **Irreducibility of `Φ_n` over a field that meets `F(ζ_n)` in `F`.** Let `K / F` be a field
+extension, both inside a field `Ω` that contains a primitive `n`-th root of unity `ζ`. If `Φ_n` is
+irreducible over `F` and `K ∩ F(ζ) = F`, then `Φ_n` is irreducible over `K`. The extension `K / F`
+may be infinite. -/
+theorem irreducible_cyclotomic_of_fieldRange_inf_adjoin_eq_bot {Ω : Type*} [Field Ω] [Algebra F Ω]
+    [Algebra K Ω] [IsScalarTower F K Ω] (hirr : Irreducible (cyclotomic n F)) {ζ : Ω}
+    (hζ : IsPrimitiveRoot ζ n)
+    (h : (IsScalarTower.toAlgHom F K Ω).fieldRange ⊓ IntermediateField.adjoin F {ζ} = ⊥) :
+    Irreducible (cyclotomic n K) := by
+  have : NeZero n := ⟨ne_zero_of_irreducible_cyclotomic hirr⟩
+  have hΩ : (cyclotomic n Ω).IsRoot ζ := hζ.isRoot_cyclotomic (NeZero.pos n)
+  have hF : aeval ζ (cyclotomic n F) = 0 := by
+    rwa [aeval_def, eval₂_eq_eval_map, map_cyclotomic]
+  have hK : aeval ζ (cyclotomic n K) = 0 := by
+    rwa [aeval_def, eval₂_eq_eval_map, map_cyclotomic]
+  have hint : IsIntegral K ζ := ⟨_, cyclotomic.monic n K, hK⟩
+  -- The coefficients of `minpoly K ζ` lie in `F(ζ)` and in `K`, hence in `F`.
+  have hF' : minpoly K ζ ∈ lifts (algebraMap F K) := by
+    rw [lifts_iff_coeff_lifts]
+    intro i
+    have hmem : algebraMap K Ω ((minpoly K ζ).coeff i) ∈
+        (IsScalarTower.toAlgHom F K Ω).fieldRange ⊓ IntermediateField.adjoin F {ζ} :=
+      ⟨⟨_, rfl⟩, (hζ.isOfFinOrder (NeZero.ne n)).algebraMap_coeff_minpoly_mem
+        (IntermediateField.mem_adjoin_simple_self F ζ) i⟩
+    rw [h, IntermediateField.mem_bot] at hmem
+    obtain ⟨c, hc⟩ := hmem
+    exact ⟨c, (algebraMap K Ω).injective (by rw [← hc, ← IsScalarTower.algebraMap_apply])⟩
+  obtain ⟨q, hq⟩ := (mem_lifts _).mp hF'
+  have hqζ : aeval ζ q = 0 := by
+    rw [← aeval_map_algebraMap K, hq, minpoly.aeval]
+  have hle : cyclotomic n K ∣ minpoly K ζ := by -- `Φ_n` is the minimal polynomial over `F`.
+    rw [← hq, ← map_cyclotomic n (algebraMap F K),
+      minpoly.eq_of_irreducible_of_monic hirr hF (cyclotomic.monic n F)]
+    exact Polynomial.map_dvd _ (minpoly.dvd F ζ hqζ)
+  rw [← eq_of_monic_of_associated (minpoly.monic hint) (cyclotomic.monic n K)
+    (associated_of_dvd_dvd (minpoly.dvd K ζ hK) hle)]
+  exact minpoly.irreducible hint
 
 end BaseChange
 
