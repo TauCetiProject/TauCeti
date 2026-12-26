@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
@@ -23,7 +24,8 @@ times the normalized complex derivative. The file also shows that the normalized
 derivatives preserve analytic germs at positive lifts. Local holomorphy also propagates to
 every changing-weight Serre iterate. The file gives the chain-rule derivative
 of the canonical cusp function, and the additivity of the normalized derivative over finite sums
-of holomorphic functions.
+of holomorphic functions. If a finite family transforms by constant matrices and its members
+grow at most exponentially at infinity, one rate bounds all their slashed Serre iterates.
 
 The exponential-growth results adapt the unit-radius Cauchy estimate and E₂ correction in
 Seewoo Lee's `Derivative.isBoundedAtImInfty_serreDerivative` from Mathlib's modular-forms
@@ -114,6 +116,35 @@ theorem isBigO_exp_serreDerivative {F : UpperHalfPlane → ℂ} (k : ℂ) (hF : 
     ((Filter.const_boundedAtFilter UpperHalfPlane.atImInfty (k * 12⁻¹)).mul
       EisensteinSeries.isBoundedAtImInfty_E2) hgrowth
   simpa [Pi.mul_apply, one_mul] using hcorr
+
+/-- Every changing-weight Serre iterate preserves the original exponential rate at infinity.
+The implicit constant may depend on the order. -/
+theorem isBigO_exp_serreIter {f : ℍ → ℂ} (k : ℂ) (j : ℕ) (hf : MDiff f) {C : ℝ}
+    (hgrowth : f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
+    serreIter k j f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
+  induction j with
+  | zero => simpa using hgrowth
+  | succ j ih =>
+    rw [serreIter_succ]
+    exact isBigO_exp_serreDerivative _ (mdifferentiable_serreIter hf k j) ih
+
+open scoped MatrixGroups in
+/-- For a finite family transforming by constant matrices, exponential growth at infinity
+gives a common exponential rate for every component, iterate and cusp representative.
+The implicit constants may depend on all three. -/
+theorem exists_forall_isBigO_exp_serreIter_slash {ι : Type*} [Fintype ι]
+    {F : ι → ℍ → ℂ} {k : ℤ} (hF : ∀ i, MDiff (F i))
+    {A : SL(2, ℤ) → Matrix ι ι ℂ}
+    (hA : ∀ γ i, F i ∣[k] γ = ∑ l, A γ i l • F l)
+    (hgrowth : ∀ i, ∃ C : ℝ, F i =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
+    ∃ C : ℝ, ∀ (j : ℕ) (γ : SL(2, ℤ)) i,
+      (serreIter k j (F i) ∣[k + 2 * j] γ) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
+  choose c hc using hgrowth
+  obtain ⟨C, hC⟩ := (Set.finite_range c).bddAbove
+  refine ⟨C, fun j γ i ↦ ?_⟩
+  rw [serreIter_slash_eq_sum hF (hA γ)]
+  exact Asymptotics.IsBigO.sum fun l _ ↦ (isBigO_exp_serreIter k j (hF l)
+    (UpperHalfPlane.isBigO_exp_mul_im_of_le (hC ⟨l, rfl⟩) (hc l))).const_smul_left _
 
 end TauCeti
 
