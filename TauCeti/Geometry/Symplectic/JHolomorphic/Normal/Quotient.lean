@@ -373,6 +373,7 @@ theorem normalCauchyRiemannSmoothL_apply (hf : IsPseudoholomorphic j J f) :
 
 /-- A smooth section `ν` of the normal bundle solves `D_N ν = 0` as an equation of smooth
 `(0,1)`-forms if and only if it does so pointwise. -/
+@[simp]
 theorem normalCauchyRiemannSmoothL_eq_zero_iff (hf : IsPseudoholomorphic j J f) :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim

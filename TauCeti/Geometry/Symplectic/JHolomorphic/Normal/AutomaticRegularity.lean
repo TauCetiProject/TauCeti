@@ -36,9 +36,10 @@ results on automatic regularity and on evaluation assume that `S` is closed and 
 
 * **The kernel row.** A solution `ξ` of `D_f ξ = 0` whose normal class vanishes is `df · a` for a
   holomorphic vector field `a` on `S`
-  (`TauCeti.SmoothEmbedding.exists_dbarSmoothL_eq_zero_of_normalClass_eq_zero`). This holds for
-  every embedding. When `S` is closed and connected with `χ(S) > 0`, so that `∂bar` is onto on `TS`,
-  every solution of `D_N ν = 0` is the normal class of a solution of `D_f ξ = 0`
+  (`TauCeti.SmoothEmbedding.exists_dbarSmoothL_eq_zero_of_normalClass_eq_zero`, proved with the
+  exact sequences in `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.MovingDomain.Basic`). This
+  holds for every embedding. When `S` is closed and connected with `χ(S) > 0`, so that `∂bar` is
+  onto on `TS`, every solution of `D_N ν = 0` is the normal class of a solution of `D_f ξ = 0`
   (`TauCeti.SmoothEmbedding.exists_linearizedCauchyRiemannSmoothL_eq_zero_normalClass_eq`): the
   connecting map of the snake lemma lands in the cokernel of `∂bar`, which vanishes.
 * **Reduction to the normal operator.** When `S` is closed and connected with `χ(S) > 0`, `D_f` is
@@ -84,70 +85,6 @@ open Bundle Function Set Module MeasureTheory TauCeti.SmoothAlmostComplexStructu
 open scoped Manifold ContDiff ENNReal TauCeti.ComplexManifold
 
 namespace TauCeti.SmoothEmbedding
-
-/-! ### The kernel row -/
-
-section Kernel
-
-variable {V P H' S X : Type*}
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
-  [TopologicalSpace H'] {I' : ModelWithCorners ℝ V H'} [I'.Boundaryless]
-  [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
-  [TopologicalSpace X] [ChartedSpace H' X] [IsManifold I' ∞ X]
-  (G G' : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
-  [Fact (finrank ℝ P = 2 * finrank ℂ G)]
-  [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
-  [Fact (finrank ℝ V = 2 * finrank ℂ G')]
-  (f : SmoothEmbedding 𝓘(ℝ, ℂ) I' ∞ S X) {J : SmoothAlmostComplexStructure I' X}
-
-/-- The complex structure `x ↦ J (f x)` on the pullback of the tangent bundle of `X` along `f`. -/
-local notation "Jf" => (SmoothAlmostComplexStructure.pullbackComplexStructure J f.toContMDiffMap)
-
-/-- The holomorphic tangent bundle of the Riemann surface `S`. -/
-local notation "TS" => (TangentSpace 𝓘(ℂ, ℂ) : S → Type)
-
-/-- `f^*(TX, J)` as a real vector bundle, by restriction of scalars. -/
-local instance instVectorBundleRealPullbackAutomaticRegularity :
-    VectorBundle ℝ G' (Jf).Fiber :=
-  VectorBundle.restrictScalars ℝ ℂ G' (Jf).Fiber
-
-/-- The holomorphic tangent bundle as a real vector bundle, by restriction of scalars. -/
-local instance instVectorBundleRealTangentAutomaticRegularity : VectorBundle ℝ ℂ TS :=
-  VectorBundle.restrictScalars ℝ ℂ ℂ _
-
-variable (hn : (∞ : ℕ∞ω) ≠ 0) (hdim : finrank ℝ P = finrank ℝ V - finrank ℝ ℂ)
-  (hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn))
-  (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
-
-/-- The complex structure `J_N` on the normal bundle of `f`. -/
-local notation "JN" => (f.normalComplexStructure hn J hdim hJ)
-
-/-- **Tangential solutions are reparametrizations.** For a pseudoholomorphic embedding `f`, a smooth
-solution `ξ` of `D_f ξ = 0` whose normal class vanishes is `df · a` for a smooth vector field `a` on
-the domain with `∂bar a = 0`. -/
-theorem exists_dbarSmoothL_eq_zero_of_normalClass_eq_zero
-    {ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G', (Jf).Fiber⟯}
-    (hξ : linearizedCauchyRiemannSmoothL G' (f := f.toContMDiffMap) hf ξ = 0)
-    (hξN : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
-      (f.normalClassSection G G' J hn hdim hJ).clmApplyLinearMap ξ = 0) :
-    ∃ a : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ, TS⟯,
-      dbarSmoothL ℂ TS a = 0 ∧
-        (differentialSection G' f.toContMDiffMap J).clmApplyLinearMap a = ξ := by
-  let := f.normalSpaceFiberBundle hn hdim
-  let := f.normalSpaceVectorBundle hn hdim
-  let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
-  obtain ⟨a, rfl⟩ :=
-    (f.exact_differentialSection_clmApplyLinearMap_normalClassSection_clmApplyLinearMap G G' J hn
-      hdim hJ ξ).1 hξN
-  refine ⟨a, differentialZeroOneSectionsMap_injective G' hf (f.isImmersion.mfderiv_injective hn) ?_,
-    rfl⟩
-  rw [map_zero, ← LinearMap.comp_apply, differentialZeroOneSectionsMap_comp_dbarSmoothL]
-  exact hξ
-
-end Kernel
 
 /-! ### Lifting normal deformations and regularity of the normal operator -/
 
