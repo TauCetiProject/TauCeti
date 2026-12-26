@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.LinearAlgebra.Projectivization.PSL.Stabilizer
+-- `Subgroup.strictPeriods`, the translation parameters at `∞` of a subgroup of `GL₂`.
+public import Mathlib.NumberTheory.ModularForms.Cusps
 -- Non-public: `Matrix.GeneralLinearGroup.fin_two_smul` computes the action on `K²` entrywise.
 import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
 -- Non-public: `TauCeti.mem_span_singleton_iff_fin_two` tests membership in a line of `K²`.
@@ -31,6 +33,11 @@ does this for `g ∈ SL(ι, K)`). In `GL₂(K)` an element lies in the translati
 through `v ≠ 0` iff it fixes `v` and has determinant one, and at `∞ = [1 : 0]` the translation
 subgroup consists of the translations `!![1, b; 0, 1]`.
 
+Moving `∞` to `c = σ ∞` by `σ ∈ GL₂(K)`, the translation subgroup at `c` consists of the conjugates
+`σ !![1, b; 0, 1] σ⁻¹`, so the translations of a subgroup `Γ ≤ GL₂(K)` at `c` are parametrized by
+the additive group of those `b` with `σ !![1, b; 0, 1] σ⁻¹ ∈ Γ`. These are Mathlib's strict periods
+`Subgroup.strictPeriods` of the conjugate `σ⁻¹ Γ σ`, its translation parameters at `∞`.
+
 ## Main results
 
 * `Matrix.SpecialLinearGroup.mem_map_toGL_lineStab_iff`: an element of `GL(ι, K)` comes from
@@ -44,6 +51,12 @@ subgroup consists of the translations `!![1, b; 0, 1]`.
   subgroup is the image of `Matrix.GeneralLinearGroup.upperRightHom`.
 * `Matrix.SpecialLinearGroup.map_toGL_lineStab_smul`: the translation subgroup at `g • L` is the
   conjugate by `g ∈ GL(ι, K)` of the translation subgroup at `L`.
+* `Matrix.SpecialLinearGroup.mem_map_toGL_lineStab_iff_exists_conj`: for `σ ∞ = c`, the
+  translation subgroup at `c` consists of the conjugates `σ !![1, b; 0, 1] σ⁻¹`.
+* `Subgroup.mem_strictPeriods_conjAct_inv_iff`: `b` is a strict period of `σ⁻¹ Γ σ` iff
+  `σ !![1, b; 0, 1] σ⁻¹ ∈ Γ`.
+* `Subgroup.strictPeriodsConjEquiv`: for `σ ∞ = c`, the translations of `Γ` at `c` are isomorphic
+  to the strict periods of `σ⁻¹ Γ σ`.
 -/
 
 public section
@@ -141,4 +154,74 @@ theorem map_toGL_lineStab_smul (g : GL ι K) (L : Submodule K (ι → K)) :
   rw [MulAction.toPerm_apply, mul_smul, mul_smul, smul_inv_smul, ← smul_sub]
   exact Set.mem_smul_set_iff_inv_smul_mem (a := g) (A := (L : Set (ι → K)))
 
+/-- **The translations at `c = σ ∞`** are the conjugates `σ !![1, b; 0, 1] σ⁻¹` of the
+translations at `∞`. -/
+theorem mem_map_toGL_lineStab_iff_exists_conj {c : ℙ K (Fin 2 → K)} {σ : GL (Fin 2) K}
+    (hσ : σ • mk K ![(1 : K), 0] (by simp) = c) {g : GL (Fin 2) K} :
+    g ∈ (lineStab c.submodule).map toGL ↔
+      ∃ b : K, σ * GeneralLinearGroup.upperRightHom b * σ⁻¹ = g := by
+  subst hσ
+  have hc : (σ • mk K ![(1 : K), 0] (by simp)).submodule = σ • (K ∙ ![(1 : K), 0]) := by
+    rw [smul_mk, submodule_mk]
+    exact (Submodule.smul_span_singleton σ _).symm
+  rw [hc, map_toGL_lineStab_smul, Subgroup.mem_smul_pointwise_iff_exists]
+  simp only [mem_map_toGL_lineStab_infty_iff, MulAut.smul_def, MulAut.conj_apply]
+  constructor
+  · rintro ⟨_, ⟨b, rfl⟩, rfl⟩
+    exact ⟨b, rfl⟩
+  · rintro ⟨b, rfl⟩
+    exact ⟨_, ⟨b, rfl⟩, rfl⟩
+
 end Matrix.SpecialLinearGroup
+
+namespace Subgroup
+
+open Matrix Matrix.SpecialLinearGroup Matrix.GeneralLinearGroup
+
+/-- The strict periods of the conjugate `g⁻¹ G g` are the `x` with `g !![1, x; 0, 1] g⁻¹ ∈ G`: they
+are the translation parameters of `G` at the point `g ∞`. -/
+theorem mem_strictPeriods_conjAct_inv_iff {R : Type*} [Ring R] {G : Subgroup (GL (Fin 2) R)}
+    {g : GL (Fin 2) R} {x : R} :
+    x ∈ ((ConjAct.toConjAct g)⁻¹ • G).strictPeriods ↔ g * upperRightHom x * g⁻¹ ∈ G := by
+  rw [mem_strictPeriods_iff, mem_pointwise_smul_iff_inv_smul_mem]
+  simp [ConjAct.smul_def]
+
+variable {K : Type*} [Field K]
+
+/-- **The translations of `Γ` at `c = σ ∞`** are isomorphic to the strict periods of `σ⁻¹ Γ σ`:
+the strict period `b` corresponds to the translation `σ !![1, b; 0, 1] σ⁻¹`. -/
+noncomputable def strictPeriodsConjEquiv (Γ : Subgroup (GL (Fin 2) K)) {c : ℙ K (Fin 2 → K)}
+    (σ : GL (Fin 2) K) (hσ : σ • Projectivization.mk K ![(1 : K), 0] (by simp) = c) :
+    Multiplicative ((ConjAct.toConjAct σ)⁻¹ • Γ).strictPeriods ≃*
+      ((lineStab c.submodule).map toGL).subgroupOf Γ :=
+  MulEquiv.ofBijective (M := Multiplicative ((ConjAct.toConjAct σ)⁻¹ • Γ).strictPeriods)
+    (N := ((lineStab c.submodule).map toGL).subgroupOf Γ)
+    (F := _ →* _)
+    { toFun b := ⟨⟨σ * upperRightHom (b.toAdd : K) * σ⁻¹,
+          mem_strictPeriods_conjAct_inv_iff.mp b.toAdd.property⟩,
+        (mem_map_toGL_lineStab_iff_exists_conj hσ).mpr ⟨_, rfl⟩⟩
+      map_one' := Subtype.ext <| Subtype.ext <| by
+        simp only [toAdd_one, ZeroMemClass.coe_zero, AddChar.map_zero_eq_one, mul_one,
+          mul_inv_cancel, Subgroup.coe_one]
+      map_mul' a b := Subtype.ext <| Subtype.ext <| by
+        simp only [toAdd_mul, AddSubgroup.coe_add, AddChar.map_add_eq_mul, Subgroup.coe_mul]
+        group }
+    ⟨fun a b h ↦ by
+      have h' : σ * upperRightHom (a.toAdd : K) * σ⁻¹ = σ * upperRightHom (b.toAdd : K) * σ⁻¹ :=
+        congrArg
+          (fun x : ((lineStab c.submodule).map toGL).subgroupOf Γ ↦ ((x : Γ) : GL (Fin 2) K)) h
+      exact Multiplicative.toAdd.injective <| Subtype.ext <|
+        injective_upperRightHom (mul_left_cancel (mul_right_cancel h')),
+    fun ⟨⟨g, hgΓ⟩, hg⟩ ↦ by
+      obtain ⟨b, rfl⟩ := (mem_map_toGL_lineStab_iff_exists_conj hσ).mp (mem_subgroupOf.mp hg)
+      exact ⟨Multiplicative.ofAdd ⟨b, mem_strictPeriods_conjAct_inv_iff.mpr hgΓ⟩, rfl⟩⟩
+
+@[simp]
+theorem coe_strictPeriodsConjEquiv_apply (Γ : Subgroup (GL (Fin 2) K)) {c : ℙ K (Fin 2 → K)}
+    (σ : GL (Fin 2) K) (hσ : σ • Projectivization.mk K ![(1 : K), 0] (by simp) = c)
+    (b : Multiplicative ((ConjAct.toConjAct σ)⁻¹ • Γ).strictPeriods) :
+    ((strictPeriodsConjEquiv Γ σ hσ b : Γ) : GL (Fin 2) K) =
+      σ * upperRightHom (b.toAdd : K) * σ⁻¹ :=
+  (rfl)
+
+end Subgroup
