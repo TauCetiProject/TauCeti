@@ -24,6 +24,8 @@ congruence, and coordinate factorization also use the derivative at the base poi
   `(b - a)⁻¹ • f b` is `dslope f a b` plus the polar part `(b - a)⁻¹ • f a`.
 * `Function.Odd.even_dslope_zero`: the divided difference at `0` of an odd function is even.
 * `TauCeti.dslope_comm`: `dslope` is symmetric in its two point arguments.
+* `TauCeti.dslope_eq_zero_iff`: the zeros of `dslope` are the pairs of distinct points with the same
+  image and the diagonal pairs at zeros of the derivative.
 * `TauCeti.norm_dslope_eq_one_of_norm_sub_map_eq`: a map that moves two points exactly as far
   apart as they already are has unimodular difference quotient between them. This is the
   hypothesis the equality case of Schwarz's lemma
@@ -90,6 +92,16 @@ theorem dslope_comm {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCo
   rcases eq_or_ne b a with rfl | h
   · rfl
   · rw [dslope_of_ne f h, dslope_of_ne f h.symm, slope_comm]
+
+/-- The divided difference of `f` at `a` and `b` vanishes exactly when `a ≠ b` have the same image,
+or `a = b` is a zero of the derivative. -/
+theorem dslope_eq_zero_iff {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {f : 𝕜 → E} {a b : 𝕜} :
+    dslope f a b = 0 ↔ a ≠ b ∧ f a = f b ∨ a = b ∧ deriv f a = 0 := by
+  rcases eq_or_ne a b with rfl | h
+  · simp
+  · rw [← smul_eq_zero_iff_right (sub_ne_zero.2 h.symm), sub_smul_dslope, sub_eq_zero]
+    simp [h, eq_comm]
 
 /-- **A map preserving the distance between two points has unit difference quotient between
 them.** For `y ≠ x` with `‖g y - g x‖ = ‖y - x‖`, the difference quotient `dslope g x y` is
