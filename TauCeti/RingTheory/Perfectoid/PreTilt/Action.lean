@@ -47,8 +47,8 @@ with the inverse of the Frobenius of `A♭` (`MulSemiringAction.frobeniusEquiv_s
   of tilts.
 * `PreTilt.untilt_smul`: the sharp map is equivariant, `(g • x)♯ = g • x♯`.
 * `WittVector.fontaineTheta_smul`: Fontaine's map is equivariant, `θ (g • w) = g • θ w`.
-* `WittVector.exists_smul_eq_and_fontaineTheta_eq`: if the Frobenius is surjective modulo `p` on the
-  invariants `Aᴳ`, then every element of `Aᴳ` is `θ (w)` for some `G`-invariant `w`.
+* `WittVector.exists_forall_smul_eq_and_fontaineTheta_eq`: if the Frobenius is surjective modulo `p`
+  on the invariants `Aᴳ`, then every element of `Aᴳ` is `θ (w)` for some `G`-invariant `w`.
 * `WittVector.map_algebraMap_fractionRing_smul`: the inclusion `W(A♭) → W(Frac(A♭))` is
   equivariant (that `A♭ → Frac(A♭)` is equivariant is Mathlib's `algebraMap.coe_smul'`).
 
@@ -167,10 +167,10 @@ theorem fontaineTheta_smul (g : G) (w : WittVector p (PreTilt A p)) :
 
 open Ideal in
 /-- **Lifting invariants along Fontaine's map.** Let a group `G` act on a `p`-adically complete and
-`p`-torsion free ring `A`, and suppose that every `G`-invariant element of `A` is congruent modulo `p` to the `p`-th
-power of a `G`-invariant element. Then every `G`-invariant element of `A` is the image under `θ` of
-a `G`-invariant element of `W(A♭)`. -/
-theorem exists_smul_eq_and_fontaineTheta_eq {G : Type*} [Group G] [MulSemiringAction G A]
+`p`-torsion free ring `A`, and suppose that every `G`-invariant element of `A` is congruent modulo
+`p` to the `p`-th power of a `G`-invariant element. Then every `G`-invariant element of `A` is the
+image under `θ` of a `G`-invariant element of `W(A♭)`. -/
+theorem exists_forall_smul_eq_and_fontaineTheta_eq {G : Type*} [Group G] [MulSemiringAction G A]
     (hp : (p : A) ∈ nonZeroDivisors A)
     (hF : ∀ x : A, (∀ g : G, g • x = x) → ∃ y : A, (∀ g : G, g • y = y) ∧ (p : A) ∣ x - y ^ p)
     {x : A} (hx : ∀ g : G, g • x = x) :

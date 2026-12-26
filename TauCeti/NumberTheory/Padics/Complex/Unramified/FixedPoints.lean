@@ -22,8 +22,8 @@ the integral invariants.
 
 ## Main results
 
-* `TauCeti.PadicComplexInt.exists_smul_eq_and_natCast_dvd_sub_pow`: the Frobenius is surjective
-  modulo `p` on the elements of `𝓞_ℂ_[p]` fixed by `Gal(PadicAlgCl p / ℚ_p^{ur})`.
+* `TauCeti.PadicComplexInt.exists_forall_smul_eq_and_natCast_dvd_sub_pow`: the Frobenius is
+  surjective modulo `p` on the elements of `𝓞_ℂ_[p]` fixed by `Gal(PadicAlgCl p / ℚ_p^{ur})`.
 
 ## References
 
@@ -43,7 +43,7 @@ namespace TauCeti.PadicComplexInt
 
 /-- **The Frobenius modulo `p` on invariants.** Every element of `𝓞_ℂ_[p]` fixed by
 `Gal(PadicAlgCl p / ℚ_p^{ur})` is congruent modulo `p` to the `p`-th power of such an element. -/
-theorem exists_smul_eq_and_natCast_dvd_sub_pow {x : O}
+theorem exists_forall_smul_eq_and_natCast_dvd_sub_pow {x : O}
     (hx : ∀ σ : PadicAlgCl p ≃ₐ[U] PadicAlgCl p, σ • x = x) :
     ∃ y : O, (∀ σ : PadicAlgCl p ≃ₐ[U] PadicAlgCl p, σ • y = y) ∧ (p : O) ∣ x - y ^ p := by
   have hp0 : (0 : ℝ) < (p : ℝ)⁻¹ := inv_pos.mpr (by exact_mod_cast hp.out.pos)

@@ -33,7 +33,7 @@ By the Ax–Sen–Tate theorem the `G_M`-invariants of `ℂ_p` are the completio
 `M` in `ℂ_p`. In contrast to finite extensions of `ℚ_p`, this field is not contained in
 `PadicAlgCl p`, so its elements have to be lifted to `B_dR⁺` in a different way. For
 `M = ℚ_p^{ur}`, the Frobenius is surjective modulo `p` on the invariants of `𝓞_ℂ_[p]`, so these lift
-to invariants of `A_inf` (`WittVector.exists_smul_eq_and_fontaineTheta_eq`). In general, the
+to invariants of `A_inf` (`WittVector.exists_forall_smul_eq_and_fontaineTheta_eq`). In general, the
 invariants of `ℂ_p` are the span of `M` over the completion of `ℚ_p^{ur}`, and `M` lifts since
 `PadicAlgCl p` does. Together with Tate's theorem that `ℂ_p(i)` has no nonzero `G_M`-invariants for
 `i ≠ 0`, this determines the invariants of `B_dR⁺` and of the quotients of `B_dR`.
@@ -54,8 +54,8 @@ invariants of `ℂ_p` are the span of `M` over the completion of `ℚ_p^{ur}`, a
 
 ## Main results
 
-* `TauCeti.PadicComplexInt.exists_smul_eq_and_bDeRhamPlusResidue_eq`: the `G_M`-invariants of `ℂ_p`
-  lift to `G_M`-invariants of `B_dR⁺`.
+* `TauCeti.PadicComplexInt.exists_forall_smul_eq_and_bDeRhamPlusResidue_eq`: the `G_M`-invariants
+  of `ℂ_p` lift to `G_M`-invariants of `B_dR⁺`.
 * `TauCeti.PadicComplexInt.exists_sub_algebraMap_mem_of_forall_smul_sub_mem`: `G_M`-invariant
   classes of `B_dR` modulo a `B_dR⁺`-submodule come from `G_M`-invariants of `B_dR⁺`.
 * `TauCeti.PadicComplexInt.mem_range_algebraMap_fixedPoints_bDeRhamPlus_iff`: the image of the
@@ -83,7 +83,7 @@ local notation "O" => 𝓞_ℂ_[p]
 
 /-- Every element of `ℂ_p` fixed by `Gal(PadicAlgCl p / ℚ_p^{ur})` is the residue of an element of
 `B_dR⁺` with the same property. -/
-private theorem exists_smul_eq_and_bDeRhamPlusResidue_eq_of_maximalUnramified {y : ℂ_[p]}
+private theorem exists_forall_smul_eq_and_bDeRhamPlusResidue_eq_of_maximalUnramified {y : ℂ_[p]}
     (hy : ∀ σ : PadicAlgCl p ≃ₐ[U] PadicAlgCl p, σ • y = y) :
     ∃ b : BDeRhamPlus O p, (∀ σ : PadicAlgCl p ≃ₐ[U] PadicAlgCl p, σ • b = b) ∧
       bDeRhamPlusResidue O p ℂ_[p] b = y := by
@@ -93,9 +93,9 @@ private theorem exists_smul_eq_and_bDeRhamPlusResidue_eq_of_maximalUnramified {y
     rw [smul_eq_galoisEquiv, galoisEquiv_apply_coe, algEquiv_smul_mul, hy σ]
     congr 1
     simp [algEquiv_smul_eq_toRingHom]
-  obtain ⟨w, hw, hwx⟩ := WittVector.exists_smul_eq_and_fontaineTheta_eq
+  obtain ⟨w, hw, hwx⟩ := WittVector.exists_forall_smul_eq_and_fontaineTheta_eq
     (mem_nonZeroDivisors_of_ne_zero (Nat.cast_ne_zero.mpr hp.out.ne_zero))
-    (fun _ ↦ exists_smul_eq_and_natCast_dvd_sub_pow) hx
+    (fun _ ↦ exists_forall_smul_eq_and_natCast_dvd_sub_pow) hx
   refine ⟨PadicAlgCl.toBDeRhamPlus p ((p : PadicAlgCl p) ^ n)⁻¹ * toBDeRhamPlus O p w,
     fun σ ↦ ?_, ?_⟩
   · rw [smul_mul', PadicAlgCl.smul_toBDeRhamPlus, BDeRhamPlus.smul_toBDeRhamPlus, hw]
@@ -110,7 +110,7 @@ variable {M : IntermediateField (maximalUnramifiedExtension ℚ_[p] (PadicAlgCl 
 
 /-- **Lifting invariants of `ℂ_p` to `B_dR⁺`.** For `M` finite over `ℚ_p^{ur}`, every element of
 `ℂ_p` fixed by `G_M` is the residue of an element of `B_dR⁺` fixed by `G_M`. -/
-theorem exists_smul_eq_and_bDeRhamPlusResidue_eq {y : ℂ_[p]}
+theorem exists_forall_smul_eq_and_bDeRhamPlusResidue_eq {y : ℂ_[p]}
     (hy : ∀ σ : PadicAlgCl p ≃ₐ[M] PadicAlgCl p, σ • y = y) :
     ∃ b : BDeRhamPlus O p, (∀ σ : PadicAlgCl p ≃ₐ[M] PadicAlgCl p, σ • b = b) ∧
       bDeRhamPlusResidue O p ℂ_[p] b = y := by
@@ -129,7 +129,7 @@ theorem exists_smul_eq_and_bDeRhamPlusResidue_eq {y : ℂ_[p]}
       PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus p m⟩
     rw [PadicAlgCl.smul_toBDeRhamPlus]
     exact congrArg _ (σ.commutes m)
-  · obtain ⟨b, hb, h⟩ := exists_smul_eq_and_bDeRhamPlusResidue_eq_of_maximalUnramified
+  · obtain ⟨b, hb, h⟩ := exists_forall_smul_eq_and_bDeRhamPlusResidue_eq_of_maximalUnramified
       (FixedPoints.mem_subfield.mp c.property)
     rw [Subfield.smul_def, smul_eq_mul]
     refine S.mul_mem ?_ hv
@@ -177,7 +177,7 @@ theorem exists_sub_algebraMap_mem_of_forall_smul_sub_mem (S : Submodule (BDeRham
     (PadicAlgCl.toBDeRhamPlus p) (PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus p)
     (smul_bDeRhamLogarithm hε.untilt_eq_one) (irreducible_bDeRhamLogarithm hε)
     (fun σ r ↦ (algebraMap.smul' σ r B).symm) (fun _ hb ↦ hb)
-    (fun y hy ↦ exists_smul_eq_and_bDeRhamPlusResidue_eq fun σ ↦ by
+    (fun y hy ↦ exists_forall_smul_eq_and_bDeRhamPlusResidue_eq fun σ ↦ by
       simpa only [AlgEquiv.restrictScalarsHom_apply,
         UniformSpace.Completion.algEquiv_restrictScalars_smul] using hy σ) S hx
 
@@ -219,7 +219,7 @@ noncomputable def fixedPointsBDeRhamPlusEquiv :
         (smul_bDeRhamLogarithm hε.untilt_eq_one) (irreducible_bDeRhamLogarithm hε)
         (FixedPoints.mem_subring.mp b.property) (congrArg Subtype.val hb),
     fun y ↦ by
-      obtain ⟨b, hb, hby⟩ := exists_smul_eq_and_bDeRhamPlusResidue_eq
+      obtain ⟨b, hb, hby⟩ := exists_forall_smul_eq_and_bDeRhamPlusResidue_eq
         (FixedPoints.mem_subfield.mp y.property)
       exact ⟨⟨b, FixedPoints.mem_subring.mpr hb⟩, Subtype.ext hby⟩⟩
 
