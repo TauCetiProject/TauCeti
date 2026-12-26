@@ -148,6 +148,7 @@ def compactSupportSubgroup : Subgroup (M ≃ₘ^n⟮I, I⟯ M) where
 
 /-- A diffeomorphism is compactly supported exactly when it is the identity outside some compact
 set. -/
+@[simp]
 theorem mem_compactSupportSubgroup {f : M ≃ₘ^n⟮I, I⟯ M} :
     f ∈ compactSupportSubgroup I M n ↔ ∃ K, IsCompact K ∧ f ∈ fixingSubgroup Kᶜ :=
   Iff.rfl
