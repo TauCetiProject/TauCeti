@@ -9,10 +9,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.AlgebraicGeometry.Morphisms.RamificationIdx.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
-import TauCeti.AlgebraicGeometry.Scheme.Sections.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Flat
-import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.Localization.AtPrime.BaseChange
 import TauCeti.RingTheory.Localization.AtPrime.Basic
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
@@ -54,7 +52,7 @@ The separability hypothesis cannot be dropped. Over an imperfect `K` of characte
 discrete valuation ring with uniformizer `t ^ ℓ - a`, but over `K' = K(a ^ (1 / ℓ))` that function
 becomes `(t - a ^ (1 / ℓ)) ^ ℓ`, of order `ℓ` at the unique point above.
 
-The proof works on an affine open `U` around `x`: flat base change identifies `Γ(X', π⁻¹ U)` with
+The proof works on an affine open `U` around `x`: affine base change identifies `Γ(X', π⁻¹ U)` with
 `Γ(X, U) ⊗[K] K'`, and the ring-theoretic statement is
 `Ideal.map_maximalIdeal_localRingHom_eq_of_isPushout`. It is moved from the affine charts to the
 local rings by `AlgebraicGeometry.Scheme.Hom.map_maximalIdeal_stalkMap_eq_of_appLE`, which holds
@@ -93,25 +91,25 @@ theorem map_maximalIdeal_stalkMap_eq_of_field (x' : X')
   have : IsAffineHom π := MorphismProperty.of_isPullback hX.flip inferInstance
   have hV : IsAffineOpen (π ⁻¹ᵁ U) := hU.preimage π
   have hx' : x' ∈ π ⁻¹ᵁ U := hxU
-  -- flat base change: `Γ(X', π⁻¹ U) = Γ(X, U) ⊗[K] K'`
-  let : Algebra K Γ(X, U) :=
-    ((X.baseRingToStructurePresheaf K).app (Opposite.op U)).hom.toAlgebra
-  let : Algebra K' Γ(X', π ⁻¹ᵁ U) :=
-    ((X'.baseRingToStructurePresheaf K').app (Opposite.op (π ⁻¹ᵁ U))).hom.toAlgebra
-  let : Algebra Γ(X, U) Γ(X', π ⁻¹ᵁ U) := (π.appLE U (π ⁻¹ᵁ U) le_rfl).hom.toAlgebra
-  let : Algebra K Γ(X', π ⁻¹ᵁ U) := ((algebraMap K' _).comp (algebraMap K K')).toAlgebra
-  have : IsScalarTower K K' Γ(X', π ⁻¹ᵁ U) := .of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower K Γ(X, U) Γ(X', π ⁻¹ᵁ U) := .of_algebraMap_eq fun r ↦
-    (Scheme.baseRingToStructurePresheaf_app_comp_appLE_apply hX.w (W := U) le_rfl r).symm
+  -- affine base change: `Γ(X', π⁻¹ U) = Γ(X, U) ⊗[K] K'`
+  let : Algebra K Γ(X, U) := X.algebraOfOver K U
+  let : Algebra K' Γ(X', π ⁻¹ᵁ U) := X'.algebraOfOver K' (π ⁻¹ᵁ U)
+  let : Algebra Γ(X, U) Γ(X', π ⁻¹ᵁ U) := (π.app U).hom.toAlgebra
+  let : Algebra K Γ(X', π ⁻¹ᵁ U) :=
+    ((π.app U).hom.comp (algebraMap K Γ(X, U))).toAlgebra
+  have : IsScalarTower K Γ(X, U) Γ(X', π ⁻¹ᵁ U) :=
+    .of_algebraMap_eq' (RingHom.algebraMap_toAlgebra _)
+  have : IsScalarTower K K' Γ(X', π ⁻¹ᵁ U) :=
+    Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_app π U hX.toCommSq
   have : Algebra.IsPushout K Γ(X, U) K' Γ(X', π ⁻¹ᵁ U) :=
-    CommRingCat.isPushout_iff_isPushout.mp
-      (TauCeti.AlgebraicGeometry.isPushout_baseRingToStructurePresheaf_app_of_flat hX
-        hU.isCompact hU.isQuasiSeparated rfl)
+    (Scheme.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen hX hU).symm
   -- the primes of `π x'` and `x'` in these charts
   let p : Ideal Γ(X, U) := (hU.primeIdealOf ⟨π x', hxU⟩).asIdeal
   let q : Ideal Γ(X', π ⁻¹ᵁ U) := (hV.primeIdealOf ⟨x', hx'⟩).asIdeal
-  have hqp : p = q.comap (algebraMap Γ(X, U) Γ(X', π ⁻¹ᵁ U)) :=
-    congr($(IsAffineOpen.comap_primeIdealOf_appLE U hU (π ⁻¹ᵁ U) hV le_rfl hx').asIdeal).symm
+  have hqp : p = q.comap (algebraMap Γ(X, U) Γ(X', π ⁻¹ᵁ U)) := by
+    simpa only [Scheme.Hom.appLE_eq_app, RingHom.algebraMap_toAlgebra,
+      PrimeSpectrum.comap_asIdeal] using
+      congr($(IsAffineOpen.comap_primeIdealOf_appLE U hU (π ⁻¹ᵁ U) hV le_rfl hx').asIdeal).symm
   -- `Γ(X, U) ⧸ p` embeds in `κ(π x')` as a `K`-algebra
   let := TopCat.Presheaf.algebra_section_stalk X.presheaf ⟨π x', hxU⟩
   have := X.isScalarTower_base_section_stalk K (⟨π x', hxU⟩ : U)
@@ -129,7 +127,8 @@ theorem map_maximalIdeal_stalkMap_eq_of_field (x' : X')
   have : IsReduced (K' ⊗[K] (Γ(X, U) ⧸ p)) :=
     isReduced_of_injective (Algebra.TensorProduct.map (AlgHom.id K K') f)
       (Module.Flat.lTensor_preserves_injective_linearMap f.toLinearMap hf)
-  exact π.map_maximalIdeal_stalkMap_eq_of_appLE hU hV le_rfl hx'
+  apply π.map_maximalIdeal_stalkMap_eq_of_appLE hU hV le_rfl hx'
+  simpa only [Scheme.Hom.appLE_eq_app, RingHom.algebraMap_toAlgebra] using
     (Ideal.map_maximalIdeal_localRingHom_eq_of_isPushout (K := K) K' p q hqp)
 
 include hX in

@@ -191,11 +191,7 @@ theorem map_maximalIdeal_stalkMap_eq_of_appLE (f : X ⟶ Y) {U : Y.Opens}
       (f.stalkMap x).hom = (Localization.localRingHom _ _ (f.appLE U V hVU).hom
         congr($(IsAffineOpen.comap_primeIdealOf_appLE U hU V hV hVU hx).asIdeal).symm).comp
       (Arrow.leftFunc.mapIso e).commRingCatIsoToRingEquiv.toRingHom := by
-    have hw := CommRingCat.hom_ext_iff.mp e.hom.w
-    simp only [Arrow.mk_hom, CommRingCat.hom_comp, CommRingCat.hom_ofHom] at hw
-    simp only [RingEquiv.toRingHom_eq_coe, Iso.commRingCatIsoToRingEquiv_toRingHom,
-      Functor.mapIso_hom, Arrow.leftFunc_map, Arrow.rightFunc_map]
-    exact hw.symm
+    exact congrArg CommRingCat.Hom.hom e.hom.w.symm
   -- retype the equivalences into `Localization.AtPrime`, where `IsLocalRing` is inferred
   let eL : Y.presheaf.stalk (f x) ≃+*
       Localization.AtPrime (hU.primeIdealOf ⟨f x, hVU hx⟩).asIdeal :=

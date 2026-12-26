@@ -474,12 +474,7 @@ theorem quasiFiniteAt_of_map_maximalIdeal_eq {f : X ⟶ Y} [LocallyOfFiniteType 
   have hcomm : (Arrow.rightFunc.mapIso e).commRingCatIsoToRingEquiv.toRingHom.comp
       (Localization.localRingHom p q _ hqp) =
       (f.stalkMap x).hom.comp (Arrow.leftFunc.mapIso e).commRingCatIsoToRingEquiv.toRingHom :=
-    by
-      have hw := CommRingCat.hom_ext_iff.mp e.hom.w
-      simp only [Arrow.mk_hom, CommRingCat.hom_comp, CommRingCat.hom_ofHom] at hw
-      simp only [RingEquiv.toRingHom_eq_coe, Iso.commRingCatIsoToRingEquiv_toRingHom,
-        Functor.mapIso_hom, Arrow.leftFunc_map, Arrow.rightFunc_map]
-      exact hw.symm
+    congrArg CommRingCat.Hom.hom e.hom.w.symm
   have hmap := (p.map_algebraMap_atPrime_eq_map_maximalIdeal q hqp).trans
     (RingHom.map_maximalIdeal_eq_of_comm _ (f.stalkMap x).hom _ _ hcomm hmax)
   have hfin' := RingHom.finite_residueFieldMap_of_comm

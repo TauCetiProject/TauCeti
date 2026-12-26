@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.IsTensorProduct
-public import Mathlib.RingTheory.KrullDimension.Zero
+public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 import Mathlib.RingTheory.KrullDimension.Field
 import TauCeti.RingTheory.Ideal.MinimalPrime.Localization
