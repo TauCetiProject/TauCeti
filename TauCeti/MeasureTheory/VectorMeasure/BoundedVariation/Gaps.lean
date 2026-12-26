@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.Measure.Stieltjes.Variation
 import TauCeti.MeasureTheory.VectorMeasure.DistributionFunction
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Stieltjes vector measures on linear orders with gaps
@@ -44,6 +45,11 @@ measure on `(a, b]` is the variation of `f.rightLim` on the closed interval `[a,
 * `BoundedVariationOn.variation_stieltjesMeasure_restrict_compl_botSet`: away from a bottom
   element, the variation of the measure is the Stieltjes measure of the cumulative variation of
   `f.rightLim`.
+* `BoundedVariationOn.stieltjesMeasure_Ioc_of_isRightContinuous`,
+  `BoundedVariationOn.variation_stieltjesMeasure_Ioc_of_isRightContinuous`: for a right-continuous
+  `f`, the mass of `(a, b]` is `f b - f a` and its variation is that of `f` on `[a, b]`.
+* `BoundedVariationOn.restrict_Ioc_stieltjesMeasure_of_eq_comp_min`: the measure of a stopped
+  right-continuous function.
 * `BoundedVariationOn.stieltjesMeasure_eq_vectorMeasure`: in a dense order, the measure is
   Mathlib's `BoundedVariationOn.vectorMeasure`.
 
@@ -248,5 +254,53 @@ theorem stieltjesMeasure_eq_vectorMeasure [DenselyOrdered α] (hf : BoundedVaria
     hf.stieltjesMeasure = hf.vectorMeasure :=
   (hf.eq_stieltjesMeasure_of_apply_Ioc (fun _ _ hab ↦ hf.vectorMeasure_Ioc hab)
     fun a ha ↦ by rw [hf.vectorMeasure_singleton, leftLim_eq_of_isBot ha]).symm
+
+section IsRightContinuous
+
+variable {g : α → E} {c : α}
+
+/-- The Stieltjes vector measure of a right-continuous function `f` gives mass `f b - f a` to
+`(a, b]`. -/
+theorem stieltjesMeasure_Ioc_of_isRightContinuous (hf : BoundedVariationOn f univ)
+    (hf_rc : IsRightContinuous f) (hab : a ≤ b) : hf.stieltjesMeasure (Ioc a b) = f b - f a := by
+  rw [hf.stieltjesMeasure_Ioc hab, (continuousWithinAt_Ioi_iff_Ici.1 (hf_rc a)).rightLim_eq,
+    (continuousWithinAt_Ioi_iff_Ici.1 (hf_rc b)).rightLim_eq]
+
+/-- The variation of the Stieltjes vector measure of a right-continuous function `f` on `(a, b]` is
+the variation of `f` on `[a, b]`. -/
+theorem variation_stieltjesMeasure_Ioc_of_isRightContinuous (hf : BoundedVariationOn f univ)
+    (hf_rc : IsRightContinuous f) :
+    hf.stieltjesMeasure.variation (Ioc a b) = eVariationOn f (Icc a b) := by
+  have h : f.rightLim = f := funext fun x ↦ (continuousWithinAt_Ioi_iff_Ici.1 (hf_rc x)).rightLim_eq
+  rw [hf.variation_stieltjesMeasure_Ioc, h]
+
+/-- Let `f` be right-continuous, and let `g x = f (min x c)` be the function `f` stopped at `c`. On
+`(a, b]`, the Stieltjes vector measure of `g` is that of `f` restricted to `(a, min b c]`. -/
+theorem restrict_Ioc_stieltjesMeasure_of_eq_comp_min (hf : BoundedVariationOn f univ)
+    (hg : BoundedVariationOn g univ) (hf_rc : IsRightContinuous f) (h : ∀ x, g x = f (min x c)) :
+    hg.stieltjesMeasure.restrict (Ioc a b) = hf.stieltjesMeasure.restrict (Ioc a (min b c)) := by
+  have hg_rc : IsRightContinuous g := by
+    rw [funext h]
+    exact hf_rc.comp_min_const c
+  refine VectorMeasure.ext_of_Ioc (fun x y _ ↦ ?_) ?_
+  · rw [VectorMeasure.restrict_apply _ measurableSet_Ioc measurableSet_Ioc,
+      VectorMeasure.restrict_apply _ measurableSet_Ioc measurableSet_Ioc, Ioc_inter_Ioc,
+      Ioc_inter_Ioc]
+    rcases le_total (x ⊔ a) (y ⊓ b) with hxy | hxy
+    · rw [hg.stieltjesMeasure_Ioc_of_isRightContinuous hg_rc hxy, h, h, ← inf_assoc]
+      rcases le_total (x ⊔ a) c with hc | hc
+      · rw [hf.stieltjesMeasure_Ioc_of_isRightContinuous hf_rc (le_inf hxy hc), min_eq_left hc]
+      · rw [min_eq_right hc, min_eq_right (hc.trans hxy), sub_self, Ioc_eq_empty_of_le hc,
+          VectorMeasure.empty]
+    · rw [Ioc_eq_empty_of_le hxy, Ioc_eq_empty_of_le
+        ((inf_le_inf_left y (min_le_left b c)).trans hxy), VectorMeasure.empty,
+        VectorMeasure.empty]
+  · have hbot (d : α) : botSet ∩ Ioc a d = (∅ : Set α) :=
+      disjoint_iff_inter_eq_empty.1 (disjoint_left.2 fun x hx hxd ↦ (hx a).not_gt hxd.1)
+    rw [VectorMeasure.restrict_apply _ measurableSet_Ioc measurableSet_botSet,
+      VectorMeasure.restrict_apply _ measurableSet_Ioc measurableSet_botSet, hbot, hbot,
+      VectorMeasure.empty, VectorMeasure.empty]
+
+end IsRightContinuous
 
 end BoundedVariationOn
