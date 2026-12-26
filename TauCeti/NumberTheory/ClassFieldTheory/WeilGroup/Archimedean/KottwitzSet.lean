@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.AlgebraicCocycle
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Galois
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Extension
 
 /-!
 # The Kottwitz set of an affine group over an archimedean local field
@@ -22,8 +22,6 @@ side is positive, so only the cocharacters `z ↦ z ^ m` with `m` even occur.
 
 ## Main definitions
 
-* `TauCeti.ClassFieldTheory.WeilGroupReal.extension` and
-  `TauCeti.ClassFieldTheory.WeilGroupComplex.extension`: the Weil groups as extensions.
 * `TauCeti.ClassFieldTheory.WeilGroupReal.KottwitzSet` and
   `TauCeti.ClassFieldTheory.WeilGroupComplex.KottwitzSet`: the sets `B(ℝ, G)` and `B(ℂ, G)`.
 
@@ -49,22 +47,6 @@ open TauCeti.CommHopfAlgCat GaloisPoints
 
 namespace WeilGroupReal
 
-/-- The Weil group of `ℝ` as an extension `1 → ℂˣ → W_ℝ → Gal(ℂ/ℝ) → 1`. -/
-noncomputable def extension : GroupExtension ℂˣ WeilGroupReal (ℂ ≃ₐ[ℝ] ℂ) where
-  inl := includeComplex
-  rightHom := toGalois.toMonoidHom
-  inl_injective := includeComplex_injective
-  range_inl_eq_ker_rightHom := ker_toGalois.symm
-  rightHom_surjective := toGalois_surjective
-
-@[simp]
-theorem extension_inl (z : ℂˣ) : extension.inl z = includeComplex z :=
-  (rfl)
-
-@[simp]
-theorem extension_rightHom (w : WeilGroupReal) : extension.rightHom w = toGalois w :=
-  (rfl)
-
 /-- **Kottwitz's set `B(ℝ, G)`** of the affine group `G` over `ℝ` with coordinate Hopf algebra `H`:
 the classes of algebraic 1-cocycles of the Weil group of `ℝ` in `G(ℂ)`. -/
 abbrev KottwitzSet (H : _root_.CommHopfAlgCat.{0} ℝ) : Type :=
@@ -82,20 +64,6 @@ theorem baseChangeEquiv_cocycle_j_mul_smul {H : _root_.CommHopfAlgCat.{0} ℝ}
 end WeilGroupReal
 
 namespace WeilGroupComplex
-
-/-- The Weil group of `ℂ` as an extension `1 → ℂˣ → W_ℂ → Gal(ℂ/ℂ) → 1`. -/
-noncomputable def extension : GroupExtension ℂˣ WeilGroupComplex (ℂ ≃ₐ[ℂ] ℂ) where
-  inl := MonoidHom.id _
-  rightHom := 1
-  inl_injective := Function.injective_id
-  range_inl_eq_ker_rightHom := by
-    rw [MonoidHom.ker_one]
-    exact MonoidHom.range_eq_top.mpr Function.surjective_id
-  rightHom_surjective _ := ⟨1, Subsingleton.elim _ _⟩
-
-@[simp]
-theorem extension_inl (z : ℂˣ) : extension.inl z = z :=
-  (rfl)
 
 /-- **Kottwitz's set `B(ℂ, G)`** of the affine group `G` over `ℂ` with coordinate Hopf algebra `H`:
 the classes of algebraic 1-cocycles of the Weil group of `ℂ` in `G(ℂ)`. -/
