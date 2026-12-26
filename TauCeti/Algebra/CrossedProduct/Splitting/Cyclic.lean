@@ -86,7 +86,7 @@ theorem Algebra.IsSplittingField.exists_cyclic_generator
   obtain ⟨a, ⟨e⟩⟩ := h.exists_algEquiv_crossedProduct_cyclic hdim hg
   have ho := AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hg
   have : NeZero (finrank K L) := ⟨finrank_pos.ne'⟩
-  let B := CrossedProduct.cyclicPowBasis hg a ho
+  let B := CrossedProduct.cyclicPowBasis hg (TwoCocycle.cyclic hg a) ho
   refine ⟨a, e.symm.toAlgHom.comp (CrossedProduct.inc _),
     Units.map (e.symm : _ →* A) (CrossedProduct.isUnit_cyclicGenerator hg a).unit, ⟨e⟩,
     fun x ↦ (Units.mul_inv_eq_iff_eq_mul _).2 ?_, ?_, fun y ↦ ?_⟩
@@ -98,8 +98,9 @@ theorem Algebra.IsSplittingField.exists_cyclic_generator
   · have hsum (c : Fin (finrank K L) → L) : e.symm (B.equivFun.symm c) =
         ∑ i, e.symm (CrossedProduct.inc _ (c i)) *
           e.symm (CrossedProduct.cyclicGenerator hg a) ^ (i : ℕ) := by
-      simp only [Basis.equivFun_symm_apply, map_sum, B, CrossedProduct.cyclicPowBasis_apply,
-        CrossedProduct.smul_def, map_mul, map_pow]
+      simp only [Basis.equivFun_symm_apply, map_sum, B,
+        CrossedProduct.cyclicPowBasis_apply_eq_cyclicGenerator_pow, CrossedProduct.smul_def,
+        map_mul, map_pow]
     have hbij := e.symm.bijective.comp B.equivFun.symm.bijective
     rw [Function.comp_def, funext hsum] at hbij
     simpa using hbij.existsUnique y

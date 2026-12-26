@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.CrossedProduct.Cohomology
+public import TauCeti.Algebra.Group.Subgroup.ZPowers
 public import TauCeti.FieldTheory.GaloisCohomology.Cyclic
 import TauCeti.Algebra.Group.Pow
 import TauCeti.FieldTheory.Galois.Cyclic
@@ -47,6 +48,8 @@ product of any cocycle, `u_g ^ orderOf g` commutes with `u_g` and lies in `L`, s
 
 * `TauCeti.TwoCocycle.cyclic_toFun_pow`: the cyclic cocycle of `b` has the carry values of `b` at
   `g` below `orderOf g`.
+* `TauCeti.TwoCocycle.cyclic_toFun_autCongr`: an isomorphism `L ≃ₐ[K] M` carries cyclic cocycles to
+  cyclic cocycles.
 * `TauCeti.TwoCocycle.pow_cyclicLog_mul_pow_cyclicLog`: in a `K`-algebra with a map from `L`, the
   powers of `u` with `u ^ orderOf g = b` multiply with the values of the cyclic cocycle of `b`.
 * `TauCeti.TwoCocycle.cohomologyClass_cyclic`: its class is the cyclic class of `b` at `g`.
@@ -54,6 +57,11 @@ product of any cocycle, `u_g ^ orderOf g` commutes with `u_g` and lies in `L`, s
   `TauCeti.CrossedProduct.basis_pow_eq_algebraMap`: for a cocycle with the carry values of `b` at
   `g` below `d`, `u_1 = 1` when `0 < d`, `u_g ^ k = u_{gᵏ}` for `k < d`, and `u_g ^ d = b` when
   `1 < d` and `g ^ d = 1`.
+* `TauCeti.CrossedProduct.cyclicPowBasis`: if `g` generates `Aut_K(L)` and has finite order
+  `d ≠ 0`, the basis elements `u_{gⁱ}` with `i < d` are an `L`-basis of the crossed product of every
+  cocycle.
+* `TauCeti.CrossedProduct.cyclicPowBasis_apply_eq_pow`: if moreover `u ^ i = u_{gⁱ}` for all
+  `i < d`, this basis is `1, u, …, u ^ (d - 1)`.
 * `TauCeti.TwoCocycle.cohomologous_cyclic_of_basis_pow_eq`: a cocycle with
   `u_g ^ orderOf g = b` is cohomologous to the cyclic cocycle of `b`.
 * `TauCeti.TwoCocycle.exists_cohomologous_cyclic`: every cocycle of a finite cyclic Galois
@@ -114,6 +122,29 @@ theorem cyclic_toFun_pow (b : Kˣ) {i j : ℕ} (hi : i < orderOf g) (hj : j < or
   · split_ifs <;> simp
   all_goals simp [div_eq_mul_inv]
 
+/-- An isomorphism `e : L ≃ₐ[K] M` carries the cyclic cocycle of `b` at `g` to the cyclic cocycle
+of `b` at the generator `e g e⁻¹` of `Aut_K(M)`. -/
+theorem cyclic_toFun_autCongr {M : Type*} [CommRing M] [Algebra K M] (e : L ≃ₐ[K] M) (b : Kˣ)
+    (σ τ : L ≃ₐ[K] L) :
+    (cyclic ((Subgroup.eq_top_iff' _).1 (Subgroup.zpowers_apply_eq_top_of_surjective
+        e.autCongr.surjective ((Subgroup.eq_top_iff' _).2 hg))) b).toFun
+        (e.autCongr σ) (e.autCongr τ) =
+      Units.map e.toMonoidHom ((cyclic hg b).toFun σ τ) := by
+  -- characters with the same value at `g` and at `e g e⁻¹` correspond, so their carries agree
+  have hcarry (χ : Additive (L ≃ₐ[K] L) →+ AddCircle (1 : ℚ))
+      (ψ : Additive (M ≃ₐ[K] M) →+ AddCircle (1 : ℚ))
+      (h : ψ (.ofMul (e.autCongr g)) = χ (.ofMul g)) :
+      characterCarry ψ (e.autCongr σ) (e.autCongr τ) = characterCarry χ σ τ := by
+    have hχ : ψ.comp e.autCongr.toMonoidHom.toAdditive = χ :=
+      (AddMonoidHom.eq_iff_eq_on_generator (g := Additive.ofMul g) (fun ρ ↦ hg ρ.toMul) _ _).2 h
+    rw [← hχ]
+    exact (characterCarry_comp ψ e.autCongr.toMonoidHom σ τ).symm
+  simp only [cyclic, MonoidHom.coe_mk, OneHom.coe_mk]
+  rw [map_zpow]
+  refine congrArg₂ (· ^ ·) (Units.ext ?_) (hcarry _ _ ?_)
+  · simp
+  · simp [-AlgEquiv.autCongr_apply]
+
 /-- **The exponents of a cyclic group carry like the cyclic cocycle.** Let `f : L → R` be a
 homomorphism of `K`-algebras, and let `u ∈ R` with `u ^ orderOf g = b`. The exponents of `σ` and `τ`
 with respect to `g` add up to that of `σ * τ`, up to one factor `u ^ orderOf g = b`. So the powers
@@ -170,6 +201,34 @@ theorem basis_pow_eq_algebraMap (hd : 1 < d) (hgd : g ^ d = 1) :
   rw [pow_succ, basis_pow_of_lt hc k.lt_succ_self, basis_mul_basis, h, ← pow_succ, hgd,
     basis_one_eq_one_of_carry hc (by omega), mul_one]
   simp
+
+end CrossedProduct
+
+namespace CrossedProduct
+
+variable {g : L ≃ₐ[K] L} (hg : ∀ σ, σ ∈ Subgroup.zpowers g) (c : TwoCocycle K L) {d : ℕ}
+  [NeZero d] (ho : orderOf g = d)
+
+/-- **The basis of a crossed product indexed by the exponents of a generator**: if `g` generates
+`Aut_K(L)` and has order `d ≠ 0`, the basis elements `u_{g ^ i}` with `i < d` are an `L`-basis of
+the crossed product of every cocycle. -/
+noncomputable def cyclicPowBasis : Module.Basis (Fin d) L (CrossedProduct c) :=
+  (basis c).reindex (cyclicPowEquiv g hg ho).symm
+
+/-- The basis vectors of `cyclicPowBasis` are the basis elements `u_{g ^ i}`. -/
+@[simp]
+theorem cyclicPowBasis_apply (i : Fin d) :
+    cyclicPowBasis hg c ho i = basis c (g ^ (i : ℕ)) := by
+  rw [cyclicPowBasis, Module.Basis.reindex_apply, Equiv.symm_symm, cyclicPowEquiv_apply]
+
+variable {c} in
+/-- **A basis of powers**: if the powers of an element `u` below the order `d` of the generator `g`
+are the basis elements `u_{g ^ i}`, then the vectors of `cyclicPowBasis` are
+`1, u, …, u ^ (d - 1)`. -/
+theorem cyclicPowBasis_apply_eq_pow {u : CrossedProduct c}
+    (hu : ∀ i < d, u ^ i = basis c (g ^ i)) (i : Fin d) :
+    cyclicPowBasis hg c ho i = u ^ (i : ℕ) := by
+  rw [cyclicPowBasis_apply, hu i i.isLt]
 
 end CrossedProduct
 

@@ -94,7 +94,8 @@ is the denominator of `q`. -/
 def basis {ι : Type*} (v : Module.Basis ι K (unramifiedExtension K (AlgebraicClosure K) q.den)) :
     Module.Basis (ι × Fin q.den) K (SlopeAlgebra ϖ q) :=
   haveI : NeZero q.den := ⟨q.den_nz⟩
-  v.smulTower (CrossedProduct.cyclicPowBasis _ _
+  v.smulTower (CrossedProduct.cyclicPowBasis
+    (mem_zpowers_unramifiedExtensionFrobenius K (AlgebraicClosure K) q.den) _
     (orderOf_unramifiedExtensionFrobenius K (AlgebraicClosure K) q.den_nz))
 
 /-- The vectors of `basis` are the products `v_i Π ^ j`. -/
@@ -104,7 +105,8 @@ theorem basis_apply {ι : Type*}
     (ij : ι × Fin q.den) :
     basis ϖ q v ij = CrossedProduct.inc _ (v ij.1) * generator ϖ q ^ (ij.2 : ℕ) := by
   have : NeZero q.den := ⟨q.den_nz⟩
-  rw [basis, Module.Basis.smulTower_apply, CrossedProduct.cyclicPowBasis_apply,
+  rw [basis, Module.Basis.smulTower_apply,
+    CrossedProduct.cyclicPowBasis_apply_eq_cyclicGenerator_pow,
     CrossedProduct.smul_def]
 
 /-- **The algebra `D_q` has dimension `h ^ 2`** over `K`, where `h` is the denominator of `q`. -/

@@ -51,7 +51,7 @@ include ho in
 private def comparisonLinearEquiv (b : Eˣ) (hσπ : σ π = π) :
     CrossedProduct (TwoCocycle.cyclic hg b) ≃ₗ[E]
       End (standardBlock σ hπ s r) :=
-  ((CrossedProduct.cyclicPowBasis hg b ho).equivFun.restrictScalars E).trans
+  ((CrossedProduct.cyclicPowBasis hg (TwoCocycle.cyclic hg b) ho).equivFun.restrictScalars E).trans
     (standardBlockShiftPowEquiv hσπ)
 
 private theorem comparisonLinearEquiv_smul_basis (b : Eˣ) (hσπ : σ π = π)
@@ -60,8 +60,7 @@ private theorem comparisonLinearEquiv_smul_basis (b : Eˣ) (hσπ : σ π = π)
         (x • CrossedProduct.basis (TwoCocycle.cyclic hg b) (τ ^ (i : ℕ))) =
       standardBlockDiagonal hπ s r x * standardBlockShift hσπ ^ (i : ℕ) := by
   classical
-  rw [← CrossedProduct.cyclicGenerator_pow_of_lt hg b (i.isLt.trans_eq ho.symm),
-    ← CrossedProduct.cyclicPowBasis_apply hg b ho i]
+  rw [← CrossedProduct.cyclicPowBasis_apply hg (TwoCocycle.cyclic hg b) ho i]
   simp only [comparisonLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply,
     Module.Basis.equivFun_apply, map_smul, Module.Basis.repr_self,
     standardBlockShiftPowEquiv_apply]

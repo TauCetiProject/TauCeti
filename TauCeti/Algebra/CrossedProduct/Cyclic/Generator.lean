@@ -25,7 +25,6 @@ in every degree, without a separate case for `L = K`.
 ## Main definitions
 
 * `TauCeti.CrossedProduct.cyclicGenerator hg b`: the element `Π`.
-* `TauCeti.CrossedProduct.cyclicPowBasis hg b ho`: the `L`-basis `Π ^ i`, `0 ≤ i < d`.
 * `TauCeti.CrossedProduct.cyclicLift`: the homomorphism to a `K`-algebra `R` given by
   `f : L →ₐ[K] R` and `u ∈ R` with `u f(x) = f(g x) u` and `u ^ d = b`.
 
@@ -33,6 +32,8 @@ in every degree, without a separate case for `L = K`.
 
 * `TauCeti.CrossedProduct.cyclicGenerator_mul_inc`: `Π x = g(x) Π`.
 * `TauCeti.CrossedProduct.cyclicGenerator_pow_orderOf`: `Π ^ d = b`.
+* `TauCeti.CrossedProduct.cyclicPowBasis_apply_eq_cyclicGenerator_pow`: the powers `Π ^ i` with
+  `0 ≤ i < d` are the `L`-basis `TauCeti.CrossedProduct.cyclicPowBasis` of the cyclic algebra.
 * `TauCeti.CrossedProduct.cyclic_algHom_ext`: a homomorphism out of the cyclic algebra is
   determined by its values on `L` and on `Π`, also when `g` has infinite order.
 
@@ -112,23 +113,13 @@ theorem cyclicGenerator_pow_orderOf (h : IsOfFinOrder g) :
 
 /-! ### The basis of powers -/
 
-section Basis
-
-variable [NeZero d] (ho : orderOf g = d)
-
+-- Not `@[simp]`: `cyclicPowBasis_apply` rewrites the left side to the basis element `u_(g ^ i)`.
 /-- **The powers `Π ^ i`, `0 ≤ i < d`, are an `L`-basis** of the cyclic algebra, where `d` is the
-order of `g`. -/
-def cyclicPowBasis : Module.Basis (Fin d) L (CrossedProduct (TwoCocycle.cyclic hg b)) :=
-  (basis _).reindex (cyclicPowEquiv g hg ho).symm
-
-/-- The basis vectors of `cyclicPowBasis` are the powers of `Π`. -/
-@[simp]
-theorem cyclicPowBasis_apply (i : Fin d) :
-    cyclicPowBasis hg b ho i = cyclicGenerator hg b ^ (i : ℕ) := by
-  rw [cyclicPowBasis, Module.Basis.reindex_apply, Equiv.symm_symm, cyclicPowEquiv_apply,
-    cyclicGenerator_pow_of_lt hg b (i.isLt.trans_eq ho.symm)]
-
-end Basis
+order of `g`: they are the basis vectors of `cyclicPowBasis` for the cyclic cocycle of `b`. -/
+theorem cyclicPowBasis_apply_eq_cyclicGenerator_pow [NeZero d] (ho : orderOf g = d) (i : Fin d) :
+    cyclicPowBasis hg (TwoCocycle.cyclic hg b) ho i = cyclicGenerator hg b ^ (i : ℕ) :=
+  cyclicPowBasis_apply_eq_pow hg ho
+    (fun _ hi ↦ cyclicGenerator_pow_of_lt hg b (hi.trans_eq ho.symm)) i
 
 /-! ### The universal property -/
 
