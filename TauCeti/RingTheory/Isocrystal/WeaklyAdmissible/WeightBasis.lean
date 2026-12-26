@@ -53,10 +53,10 @@ namespace LinearMap
 
 variable {L N ι : Type*} [Field L] [AddCommGroup N] [Module L N] {σ : L →+* L} {Φ : N →ₛₗ[σ] N}
 
-/-- Let `Φ ^ r`, with `r ≠ 0`, act on a basis `e` by nonzero scalars, and let the coordinate
-functionals of a basis `b` of a `Φ`-stable subspace `W` be the `e`-coordinates at `s`. For every `m`
-the vectors `Φ ^ m (e i)` form a basis, and `W` has a basis whose coordinate functionals are the
-coordinates at `s` in that basis. -/
+/-- Let `Φ ^ r`, with `r ≠ 0`, act on a basis `e` by nonzero scalars, and by the same scalars on a
+basis `b` of a `Φ`-stable subspace `W` whose coordinate functionals are the `e`-coordinates at `s`.
+For every `m` the vectors `Φ ^ m (e i)` form a basis, and `W` has a basis whose coordinate
+functionals are the coordinates at `s` in that basis. -/
 private theorem exists_basis_iterate_apply_eq {W : Submodule L N} (hW : ∀ x ∈ W, Φ x ∈ W)
     {s : Set ι} {r : ℕ} (hr : r ≠ 0) (m : ℕ) (e : Basis ι L N) (b : Basis s L W)
     (hb : ∀ (x : W) (j : s), b.repr x j = e.repr x j) (c : ι → L) (hc : ∀ i, c i ≠ 0)
@@ -81,10 +81,11 @@ private theorem exists_basis_iterate_apply_eq {W : Submodule L N} (hW : ∀ x �
 
 variable {v : Valuation L ℤᵐ⁰} {K : Type*} [Field K] [Algebra L K]
 
-/-- **Weights on a cyclic subspace.** Let `σ` preserve the valuation `v`, let the filtration `Fil`
-be weakly admissible for `Φ`, and let `x` be a vector with `Φ ^ p x = d • x`, for some `p ≠ 0`, such
-that the `Φ ^ i x` with `i < p` are linearly independent. If `1 ⊗ Φ ^ i x` lies in step `w i` of
-`Fil`, then the sum of the `w i` is at most the additive valuation of `d`. -/
+/-- **Weights on a cyclic subspace.** Let `σ` preserve the valuation `v`, let the decreasing
+filtration `Fil` vanish in some degree and be weakly admissible for `Φ`, and let `x` be a vector
+with `Φ ^ p x = d • x`, for some `p ≠ 0`, such that the `Φ ^ i x` with `i < p` are linearly
+independent. If `1 ⊗ Φ ^ i x` lies in step `w i` of `Fil`, then the sum of the `w i` is at most the
+additive valuation of `d`. -/
 theorem IsWeaklyAdmissible.sum_range_le_of_iterate_eq_smul [FiniteDimensional L N]
     {Fil : ℤ → Submodule K (K ⊗[L] N)} (h : Φ.IsWeaklyAdmissible v Fil) (hv : ∀ x, v (σ x) = v x)
     (hanti : Antitone Fil) (hbot : ∃ c, Fil c = ⊥) {x : N} {p : ℕ} (hp : p ≠ 0)

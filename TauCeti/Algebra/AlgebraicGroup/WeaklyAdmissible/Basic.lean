@@ -31,15 +31,17 @@ maximal unramified extension and `σ` is the Frobenius. A point `b ∈ G(L)` and
 * the filtration of `K ⊗[L] N = K ⊗[E] V` by the weights of `l`: step `i` is the sum of the weight
   spaces of weights at least `i`.
 
-The pair `(b, l)` is **weakly admissible** if for every `V` this filtered isocrystal is weakly
-admissible: its Hodge number is its Newton number, and the Hodge number of each stable subspace is
-at most its Newton number. This is the condition of Rapoport and Zink that defines the weakly
-admissible locus in the flag variety of `l`.
+The pair `(b, l)` is **weakly admissible** if for every representation on `V = E ^ n` this filtered
+isocrystal is weakly admissible: its Hodge number is its Newton number, and the Hodge number of each
+stable subspace is at most its Newton number. If `σ` preserves `v`, as the Frobenius does, the same
+holds for every finite-dimensional `V`. This is the condition of Rapoport and Zink that defines the
+weakly admissible locus in the flag variety of `l`.
 
-This file proves the formal properties of the condition. It does not change if `b` is replaced by
-`g b σ(g)⁻¹` and `l` by its conjugate by `g`, for `g ∈ G(L)`, nor if `l` is conjugated by a point of
-its parabolic subgroup `P(l)`. So it depends only on the point that `l` defines in its flag variety.
-It is preserved by homomorphisms of groups. If `(b, l)` is weakly admissible, then
+This file proves the formal properties of the condition. It does not change if `l` is conjugated by
+a point of its parabolic subgroup `P(l)`. So it depends only on the point that `l` defines in its
+flag variety. It is preserved by homomorphisms of groups. Two further properties are proved under
+the assumption that `σ` preserves `v`. The condition does not change if `b` is replaced by
+`g b σ(g)⁻¹` and `l` by its conjugate by `g`, for `g ∈ G(L)`. If `(b, l)` is weakly admissible, then
 `⟨χ, l⟩ = v(χ(b))` for each character `χ` of `G` over `E`, where `v` is written additively. This is
 the equality of the images of `b` and `l` that remains visible on characters over `E`, and so it is
 only a rational form of the equality of Kottwitz invariants.
@@ -57,7 +59,7 @@ only a rational form of the equality of Kottwitz invariants.
   filtration is decreasing, and it vanishes in large degrees if `V` is finite-dimensional.
 * `BialgHom.towerWeightFiltration_conjCocharacter`: the filtration of a conjugate cocharacter.
 * `TauCeti.IsWeaklyAdmissiblePair.isWeaklyAdmissible`: the condition for every finite-dimensional
-  representation. The definition uses only the representations on `E ^ n`.
+  representation, if `σ` preserves `v`. The definition uses only the representations on `E ^ n`.
 * `TauCeti.IsWeaklyAdmissiblePair.conj`, `TauCeti.isWeaklyAdmissiblePair_conj_iff`,
   `TauCeti.isWeaklyAdmissiblePair_conjCocharacter_iff_of_mem_parabolic`: invariance under
   conjugation.
@@ -233,8 +235,9 @@ variable [Semiring H] [Bialgebra E H] (v : Valuation L ℤᵐ⁰) (σ : L →ₐ
 /-- **Weakly admissible pairs.** Let `G = Spec H` be an affine group over `E`. A point `b` of `G`
 with values in `L` and a cocharacter `l` of `G` over `K` form a weakly admissible pair if, for every
 representation of `G` on `V = E ^ n`, the filtration of `K ⊗[L] (L ⊗[E] V)` by the weights of `l` is
-weakly admissible for the `σ`-semilinear map `b ∘ (σ ⊗ id)`. The same then holds for every
-finite-dimensional representation; see `TauCeti.IsWeaklyAdmissiblePair.isWeaklyAdmissible`. -/
+weakly admissible for the `σ`-semilinear map `b ∘ (σ ⊗ id)`. If `σ` preserves `v`, the same then
+holds for every finite-dimensional representation; see
+`TauCeti.IsWeaklyAdmissiblePair.isWeaklyAdmissible`. -/
 def IsWeaklyAdmissiblePair : Prop :=
   ∀ (n : ℕ) (_ : Comodule E H (Fin n → E)),
     (Comodule.semilinearEndOfPoint (Fin n → E) σ b).IsWeaklyAdmissible v
@@ -281,9 +284,9 @@ theorem mapDomain {H' : Type*} [Semiring H'] [Bialgebra E H'] {b : WithConv (H' 
     ← funext (l.towerWeightFiltration_corestrict φ)]
   exact h n (Comodule.Corestrict φ.toCoalgHom)
 
-/-- **The rational Kottwitz equality on characters.** Let `(b, l)` be weakly admissible and let `χ`
-be a character over `E`. If `n` is the pairing of `l` with `χ`, so that `l (1 ⊗ χ) = T n`, then `n`
-is the additive valuation of `χ(b)`. -/
+/-- **The rational Kottwitz equality on characters.** Let `σ` preserve the valuation `v`, let
+`(b, l)` be weakly admissible and let `χ` be a character over `E`. If `n` is the pairing of `l` with
+`χ`, so that `l (1 ⊗ χ) = T n`, then `n` is the additive valuation of `χ(b)`. -/
 theorem eq_neg_log_of_groupLike (hv : ∀ x, v (σ x) = v x) (h : IsWeaklyAdmissiblePair v σ b l)
     (χ : GroupLike E H) {n : ℤ} (hn : l (1 ⊗ₜ χ.val) = LaurentPolynomial.T n) :
     n = -WithZero.log (v (b.ofConv χ.val)) := by
@@ -295,14 +298,11 @@ theorem eq_neg_log_of_groupLike (hv : ∀ x, v (σ x) = v x) (h : IsWeaklyAdmiss
     · exact (e.baseChange K).hasFiltrationType_span _
     · rw [he, LinearMap.rTensor_tmul, l.mem_cocharacterWeightSpace, Comodule.baseChange_coact,
         Comodule.baseChangeCoact_tmul, Comodule.groupLike_coact_apply]
-      simpa using congrArg _ hn
+      simp [hn]
   have hWA := (h.isWeaklyAdmissible hv E).hodgeNumber_eq
   rw [hFil.hodgeNumber_eq, LinearMap.newtonNumber_eq_neg_log (σ := (σ : L →+* L)) hv _ e] at hWA
   have hdet : e.toMatrix (Comodule.semilinearEndOfPoint E σ b ∘ e) () () = b.ofConv χ.val := by
-    rw [Basis.toMatrix_apply, Function.comp_apply, he, Comodule.semilinearEndOfPoint_tmul,
-      Comodule.endOfPoint_groupLike, map_one σ, LinearMap.smul_apply, LinearMap.id_apply, ← he (),
-      LinearEquiv.map_smul, smul_apply, Basis.repr_self, Finsupp.single_eq_same, smul_eq_mul,
-      mul_one]
+    simp [Basis.toMatrix_apply, e, Comodule.endOfPoint_groupLike]
   simpa [Matrix.det_unique, hdet] using hWA
 
 end IsWeaklyAdmissiblePair
@@ -316,8 +316,9 @@ variable [CommSemiring H] [HopfAlgebra E H] {v : Valuation L ℤᵐ⁰} {σ : L 
 
 namespace IsWeaklyAdmissiblePair
 
-/-- **Invariance under twisted conjugation.** If `(b, l)` is weakly admissible and `g ∈ G(L)`, then
-the pair of `g b σ(g)⁻¹` and of the conjugate of `l` by `g` is weakly admissible. -/
+/-- **Invariance under twisted conjugation.** Let `σ` preserve the valuation `v`. If `(b, l)` is
+weakly admissible and `g ∈ G(L)`, then the pair of `g b σ(g)⁻¹` and of the conjugate of `l` by `g`
+is weakly admissible. -/
 theorem conj (hv : ∀ x, v (σ x) = v x) (h : IsWeaklyAdmissiblePair v σ b l)
     (g : WithConv (H →ₐ[E] L)) :
     IsWeaklyAdmissiblePair v σ (g * b * (AlgHom.mapValue σ g)⁻¹)
@@ -334,18 +335,17 @@ theorem conj (hv : ∀ x, v (σ x) = v x) (h : IsWeaklyAdmissiblePair v σ b l)
 
 end IsWeaklyAdmissiblePair
 
-/-- Twisted conjugation of `b` and conjugation of `l` by the same `g ∈ G(L)` do not affect weak
-admissibility. -/
+/-- If `σ` preserves the valuation `v`, twisted conjugation of `b` and conjugation of `l` by the
+same `g ∈ G(L)` do not affect weak admissibility. -/
 theorem isWeaklyAdmissiblePair_conj_iff (hv : ∀ x, v (σ x) = v x) (g : WithConv (H →ₐ[E] L)) :
     IsWeaklyAdmissiblePair v σ (g * b * (AlgHom.mapValue σ g)⁻¹)
         (l.conjCocharacter (AlgHom.baseChangePointsMulEquiv (K := K)
           (AlgHom.mapValue (IsScalarTower.toAlgHom E L K) g))) ↔
       IsWeaklyAdmissiblePair v σ b l := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.conj hv g⟩
-  have h' := h.conj hv g⁻¹
-  rwa [BialgHom.conjCocharacter_conjCocharacter, ← map_mul, ← map_mul, inv_mul_cancel, map_one,
-    map_one, BialgHom.conjCocharacter_one, map_inv, inv_inv, mul_assoc, mul_assoc, mul_assoc,
-    inv_mul_cancel, mul_one, inv_mul_cancel_left] at h'
+  simpa only [BialgHom.conjCocharacter_conjCocharacter, ← map_mul, map_inv, inv_inv, mul_assoc,
+    inv_mul_cancel, inv_mul_cancel_left, mul_one, map_one, BialgHom.conjCocharacter_one]
+    using h.conj hv g⁻¹
 
 /-- Weak admissibility of `(b, l)` depends only on the filtration defined by `l`: it does not change
 if `l` is conjugated by a point of its parabolic subgroup `P(l)`. -/

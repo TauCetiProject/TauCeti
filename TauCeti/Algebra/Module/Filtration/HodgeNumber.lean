@@ -135,8 +135,9 @@ theorem hodgeNumber_eq_mul_finrank_add_sum (hFil : Antitone Fil) {a b : ℤ} (ha
     · rw [le_bot_iff.1 ((hFil h).trans hb.le),
         le_bot_iff.1 ((hFil (h.trans (Int.le_add_one le_rfl))).trans hb.le), sub_self, mul_zero]
 
-/-- **The Hodge number is monotone.** If every member of `Fil` lies in the corresponding member of
-`Fil'`, then the Hodge number of `Fil` is at most that of `Fil'`. -/
+/-- **The Hodge number is monotone.** Let `Fil` and `Fil'` be decreasing filtrations such that some
+member of `Fil` is `V` and some member of `Fil'` is `0`. If every member of `Fil` lies in the
+corresponding member of `Fil'`, then the Hodge number of `Fil` is at most that of `Fil'`. -/
 theorem hodgeNumber_mono {Fil' : ℤ → Submodule K V} (hFil : Antitone Fil) (hFil' : Antitone Fil')
     (h : ∀ i, Fil i ≤ Fil' i) (ha : ∃ a, Fil a = ⊤) (hb : ∃ b, Fil' b = ⊥) :
     hodgeNumber Fil ≤ hodgeNumber Fil' := by

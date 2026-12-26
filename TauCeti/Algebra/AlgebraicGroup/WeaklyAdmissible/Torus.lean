@@ -49,8 +49,6 @@ member `e` of the basis. So `LinearMap.isWeaklyAdmissible_of_forall_eq_span` app
 
 ## Main results
 
-* `TauCeti.MultiplicativeType.rTensor_mem_cocharacterWeightSpace`: the weights of a cocharacter over
-  `K` on the weight spaces over `L`.
 * `TauCeti.MultiplicativeType.isWeaklyAdmissible_of_cocharacterAverage_eq`: sufficiency, for a
   single representation.
 * `TauCeti.MultiplicativeType.isWeaklyAdmissiblePair_iff_cocharacterAverage_eq`: the criterion.
@@ -80,74 +78,37 @@ variable {E L K H : Type*} [Field E] [Field L] [Algebra E L] [Field K]
   {v : Valuation L ℤᵐ⁰} {σ : L ≃ₐ[E] L} {b : WithConv (H →ₐ[E] L)}
   {l : K ⊗[E] H →ₐc[K] LaurentPolynomial K}
 
-omit [Group.FG (CharacterGroup E L H)] in
-/-- The image in `K ⊗[E] V` of a vector of `L ⊗[E] V` of weight `χ`, for a character `χ` over `L`,
-is a weight vector for each cocharacter `l` over `K`. Its weight is the pairing of `l` with `χ`. -/
-theorem rTensor_mem_cocharacterWeightSpace {V : Type*} [AddCommGroup V] [Module E V]
-    [Comodule E H V] {χ : CharacterGroup E L H} {x : L ⊗[E] V}
-    (hx : x ∈ GroupLike.weightSpace (M := L ⊗[E] V) χ) :
-    (IsScalarTower.toAlgHom E L K).toLinearMap.rTensor V x ∈
-      l.cocharacterWeightSpace (K ⊗[E] V) (cocharacterOfBialgHom L l (.ofMul χ)) := by
-  have hx' := Comodule.rTensor_mem_groupLikeWeightSpace (K := K)
-    (ψ := groupLikeScalarTowerHom χ)
-    (by rw [val_groupLikeScalarTowerHom, AlgHom.rTensor_toLinearMap_apply]) hx
-  rw [GroupLike.mem_weightSpace] at hx'
-  rw [l.mem_cocharacterWeightSpace, hx', TensorProduct.map_tmul, ← apply_groupLikeScalarTowerHom,
-    LinearMap.id_apply, CoalgHom.coe_toLinearMap, BialgHom.coe_toCoalgHom]
-
-omit [Group.FG (CharacterGroup E L H)] in
-/-- The semilinear map of a point, composed from the action of the point and that of `σ`. -/
-private theorem coe_semilinearEndOfPoint (V : Type*) [AddCommGroup V] [Module E V]
-    [Comodule E H V] : ⇑(Comodule.semilinearEndOfPoint V (σ : L →ₐ[E] L) b) =
-      Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ := funext fun x ↦ by
-  rw [Comodule.semilinearEndOfPoint_apply, LinearMap.comp_apply, ScalarAut.semilinearMap_apply,
-    ← ScalarAut.tensorProductMap_eq_smul, LinearMap.rTensor_def, AlgEquiv.toAlgHom_toLinearMap]
-
-omit [Group.FG (CharacterGroup E L H)] in
-/-- Let `τ` fix the character `χ` over `L`. Then there is a finite-dimensional representation `N` of
-`T` over `E` such that `L ⊗[E] N` contains a nonzero vector of weight `χ` which is fixed by `τ`. -/
-private theorem exists_mem_weightSpace_smul_eq {τ : L ≃ₐ[E] L} {χ : CharacterGroup E L H}
-    (hχ : τ • χ = χ) : ∃ N : Subcomodule E H H, Module.Finite E N ∧
-      ∃ y ∈ GroupLike.weightSpace (M := L ⊗[E] N) χ, y ≠ 0 ∧ τ • y = y := by
-  obtain ⟨N, hN, y, hy, hyχ⟩ := Comodule.exists_finite_subcomodule_mem_groupLikeWeightSpace χ
-  refine ⟨N, hN, y, hy, ?_, ?_⟩
-  · rintro rfl
-    exact χ.isGroupLikeElem_val.ne_zero (by rw [← hyχ, map_zero])
-  · have hι : Injective N.subtype.toLinearMap := by
-      rw [Subcomodule.subtype_toLinearMap]
-      exact Subtype.val_injective
-    refine (LinearMap.baseChange_injective_iff E N).2 hι ?_
-    rw [ScalarAut.map_smul_eq_of_forall_one_tmul τ _ (ScalarAut.semilinearMap τ) (fun _ ↦ by
-        rw [LinearMap.baseChange_tmul, ScalarAut.semilinearMap_apply, ScalarAut.smul_tmul,
-          map_one]),
-      hyχ, ScalarAut.semilinearMap_apply, ← ScalarAut.val_smul, hχ]
-
 variable (hsplit : SplitsOver E L H) (hv : ∀ x, v (σ x) = v x) {o : Lˣ →* Multiplicative ℤ}
   (ho : ∀ u : Lˣ, (o u).toAdd = -WithZero.log (v u))
 include hv ho
 
-/-- **Sufficiency, for one representation.** Let `V` be a finite-dimensional representation of `T`.
-If the cocharacters of `b` and of `l` have the same average over the powers of `σ`, the filtration
-of `K ⊗[L] (L ⊗[E] V)` by the weights of `l` is weakly admissible for `b ∘ (σ ⊗ id)`. -/
+omit [Group.FG (CharacterGroup E L H)] in
+/-- As `σ` preserves `v`, it preserves `v` written additively. -/
+private theorem comp_unitsMap_eq : o.comp (Units.map (σ : L →* L)) = o :=
+  MonoidHom.ext fun u ↦ Multiplicative.toAdd.injective <| by
+    rw [MonoidHom.comp_apply, ho, ho, Units.coe_map, MonoidHom.coe_ofClass, hv]
+
+/-- **Sufficiency, for one representation.** Let `σ` preserve the valuation `v`, and let `o` be `v`
+written additively on `Lˣ`. Let `V` be a finite-dimensional representation of `T`. If the
+cocharacters of `b` and of `l` have the same average over the powers of `σ`, the filtration of
+`K ⊗[L] (L ⊗[E] V)` by the weights of `l` is weakly admissible for `b ∘ (σ ⊗ id)`. -/
 theorem isWeaklyAdmissible_of_cocharacterAverage_eq
     (h : cocharacterAverage σ (cocharacterOfPoint hsplit o b).toAdd =
       cocharacterAverage σ (cocharacterOfBialgHom L l))
     (V : Type*) [AddCommGroup V] [Module E V] [FiniteDimensional E V] [Comodule E H V] :
     (Comodule.semilinearEndOfPoint V (σ : L →ₐ[E] L) b).IsWeaklyAdmissible v
       (l.towerWeightFiltration L V) := by
-  have hoσ : o.comp (Units.map (σ : L →* L)) = o := MonoidHom.ext fun u ↦
-    Multiplicative.toAdd.injective <| by
-      rw [MonoidHom.comp_apply, ho, ho, Units.coe_map, MonoidHom.coe_ofClass, hv]
   obtain ⟨n, hn, hσ⟩ := exists_isPeriodicPt_groupLike H σ
   -- On a basis of weight vectors fixed by `σ ^ n`, the iterate `Φ ^ n` is diagonal.
   obtain ⟨s, e, χ, he⟩ := Comodule.exists_basis_mem_groupLikeWeightSpace_smul_eq (M := V)
     (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mpr hsplit) (σ := σ ^ n)
     fun χ ↦ MulDistribMulAction.isPeriodicPt_toMulEquiv_iff.mp (hσ χ)
   choose N hN hΦ using fun i ↦
-    exists_iterate_endOfPoint_semilinearMap_eq_smul (V := V) hsplit hoσ b (χ i) n
+    exists_iterate_endOfPoint_semilinearMap_eq_smul (V := V) hsplit (comp_unitsMap_eq hv ho) b
+      (χ i) n
   have hΦ' (j : s) : (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ)^[n] (e j) =
       (N j : L) • e j := by rw [hΦ j _ (he j).1, (he j).2]
-  have hfun := coe_semilinearEndOfPoint (σ := σ) (b := b) V
+  have hfun := Comodule.coe_semilinearEndOfPoint V σ b
   refine LinearMap.isWeaklyAdmissible_of_forall_eq_span (σ := ((σ : L →ₐ[E] L) : L →+* L)) hv
     (Nat.pos_of_ne_zero hn) (e := e) (d := fun j ↦ N j) (fun j ↦ (N j).ne_zero)
     (fun j ↦ by rw [hfun, hΦ']) (Nat.pos_of_ne_zero hn)
@@ -168,22 +129,22 @@ theorem isWeaklyAdmissible_of_cocharacterAverage_eq
     simp only [hfun, Basis.baseChange_apply, he']
 
 omit [Group.FG (CharacterGroup E L H)] in
-/-- **Necessity, along the orbit of a character.** Let `(b, l)` be weakly admissible. Then the sum
-of the cocharacter of `l` over the orbit of `χ` under `σ` is at most that of the cocharacter of
-`b`. -/
+/-- **Necessity, along the orbit of a character.** Let `σ` preserve the valuation `v`, let `(b, l)`
+be weakly admissible, and let `χ` have an orbit under `σ` with `p` elements. Then the sum of the
+cocharacter of `l` over this orbit is at most that of the cocharacter of `b`. -/
 private theorem sum_cocharacterOfBialgHom_le (h : IsWeaklyAdmissiblePair v (σ : L →ₐ[E] L) b l)
     {p : ℕ} (hp : p ≠ 0) {χ : CharacterGroup E L H} (hχ : σ ^ p • χ = χ)
     (hinj : Set.InjOn (fun i : ℕ ↦ σ ^ i • χ) (Set.Iio p)) :
     ∑ i ∈ Finset.range p, cocharacterOfBialgHom L l (.ofMul (σ ^ i • χ)) ≤
       ∑ i ∈ Finset.range p, (cocharacterOfPoint hsplit o b).toAdd (.ofMul (σ ^ i • χ)) := by
-  obtain ⟨N, hN, y, hy, hy0, hσy⟩ := exists_mem_weightSpace_smul_eq hχ
+  obtain ⟨N, hN, y, hy, hy0, hσy⟩ :=
+    Comodule.exists_finite_subcomodule_mem_groupLikeWeightSpace_smul_eq hχ
   obtain ⟨D, hD, hΦ⟩ := exists_iterate_endOfPoint_semilinearMap_eq_smul (V := N) hsplit
-    (MonoidHom.ext fun u ↦ Multiplicative.toAdd.injective <| by
-      rw [MonoidHom.comp_apply, ho, ho, Units.coe_map, MonoidHom.coe_ofClass, hv]) b χ p
+    (comp_unitsMap_eq hv ho) b χ p
   replace hΦ := hΦ y hy
-  rw [hσy, ← coe_semilinearEndOfPoint] at hΦ
+  rw [hσy, ← Comodule.coe_semilinearEndOfPoint] at hΦ
   have hmem (i : ℕ) := iterate_endOfPoint_semilinearMap_mem_groupLikeWeightSpace σ b hy i
-  simp only [← coe_semilinearEndOfPoint] at hmem
+  simp only [← Comodule.coe_semilinearEndOfPoint] at hmem
   have hli : LinearIndependent L fun i : Fin p ↦
       (Comodule.semilinearEndOfPoint N (σ : L →ₐ[E] L) b)^[i] y :=
     (Comodule.iSupIndep_groupLikeWeightSpace.comp (f := fun i : Fin p ↦ σ ^ (i : ℕ) • χ)

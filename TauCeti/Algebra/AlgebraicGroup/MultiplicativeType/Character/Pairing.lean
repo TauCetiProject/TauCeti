@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
+public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
+public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
+import TauCeti.Algebra.Coalgebra.Comodule.Weight.ScalarAut
 
 /-!
 # The cocharacter of a morphism from the multiplicative group
@@ -22,6 +26,9 @@ extended to a character over `K`.
 If `T` splits over `L`, that is, if the characters over `L` span `L ⊗[k] H`, the map is injective,
 so `l` is determined by its pairings with the characters over `L`.
 
+The pairings are the weights of `l`: for a representation `V` of `T`, a vector of `L ⊗[k] V` of
+weight `χ` gives a vector of `K ⊗[k] V` whose weight for `l` is the pairing of `l` with `χ`.
+
 ## Main definitions
 
 * `TauCeti.MultiplicativeType.cocharacterOfBialgHom`: the element of `Hom(X, ℤ)` attached to `l`.
@@ -30,6 +37,8 @@ so `l` is determined by its pairings with the characters over `L`.
 
 * `TauCeti.MultiplicativeType.apply_groupLikeScalarTowerHom`,
   `TauCeti.MultiplicativeType.cocharacterOfBialgHom_apply_eq_iff`: the defining property.
+* `TauCeti.MultiplicativeType.rTensor_mem_cocharacterWeightSpace`: the weights of a cocharacter over
+  `K` on the weight spaces over `L`.
 * `TauCeti.MultiplicativeType.cocharacterOfBialgHom_comp_map`: naturality in `T`.
 * `TauCeti.MultiplicativeType.cocharacterOfBialgHom_injective`: injectivity for groups which split
   over `L`.
@@ -46,13 +55,6 @@ variable {k : Type*} (L : Type*) {K H : Type*} [CommSemiring k] [CommSemiring L]
   [CommRing K] [IsDomain K] [Algebra k K] [Algebra L K] [IsScalarTower k L K] [CommSemiring H]
   [HopfAlgebra k H]
 
-/-- The powers of the coordinate character of `𝔾ₘ` are distinct. -/
-private theorem groupLikeT_zpow_injective :
-    Function.Injective fun n : ℤ ↦ MultiplicativeGroup.groupLikeT K ^ n := fun m n h ↦ by
-  have h' := congrArg GroupLike.val h
-  simp only [MultiplicativeGroup.groupLikeT_zpow_val] at h'
-  exact AddMonoidAlgebra.single_left_injective one_ne_zero h'
-
 /-- The homomorphism `X → ℤ` attached to a morphism `𝔾ₘ → Spec H` over `K`, given by the morphism
 of bialgebras `l : K ⊗[k] H → K[T, T⁻¹]`. Here `X` is the group of characters of `Spec H` over `L`,
 and the value at `χ` is the exponent `n` with `l χ = Tⁿ`; see
@@ -63,7 +65,7 @@ noncomputable def cocharacterOfBialgHom (l : K ⊗[k] H →ₐc[K] K[T;T⁻¹]) 
       (l.mapGroupLike (groupLikeScalarTowerHom χ.toMul))).choose) fun χ ψ ↦ by
     have h (φ : GroupLike K K[T;T⁻¹]) :=
       (MultiplicativeGroup.exists_eq_groupLikeT_zpow φ).choose_spec
-    refine groupLikeT_zpow_injective (K := K) ?_
+    refine MultiplicativeGroup.groupLikeT_zpow_injective K ?_
     simp only [zpow_add, ← h, toMul_add, map_mul]
 
 /-- The morphism `l` sends a character `χ` over `L` to `Tⁿ`, where `n` is the pairing of `χ` with
@@ -82,7 +84,29 @@ theorem cocharacterOfBialgHom_apply_eq_iff {l : K ⊗[k] H →ₐc[K] K[T;T⁻¹
     cocharacterOfBialgHom L l (.ofMul χ) = n ↔ l (groupLikeScalarTowerHom χ).val = T n := by
   rw [apply_groupLikeScalarTowerHom, ← MultiplicativeGroup.groupLikeT_zpow_val,
     ← MultiplicativeGroup.groupLikeT_zpow_val, GroupLike.val_injective.eq_iff,
-    groupLikeT_zpow_injective.eq_iff]
+    (MultiplicativeGroup.groupLikeT_zpow_injective K).eq_iff]
+
+section Weight
+
+variable {V : Type*} [AddCommMonoid V] [Module k V] [Comodule k H V]
+
+attribute [local instance] Comodule.baseChange
+
+/-- The image in `K ⊗[k] V` of a vector of `L ⊗[k] V` of weight `χ`, for a character `χ` over `L`,
+is a weight vector for each cocharacter `l` over `K`. Its weight is the pairing of `l` with `χ`. -/
+theorem rTensor_mem_cocharacterWeightSpace {l : K ⊗[k] H →ₐc[K] K[T;T⁻¹]}
+    {χ : CharacterGroup k L H} {x : L ⊗[k] V}
+    (hx : x ∈ GroupLike.weightSpace (M := L ⊗[k] V) χ) :
+    (IsScalarTower.toAlgHom k L K).toLinearMap.rTensor V x ∈
+      l.cocharacterWeightSpace (K ⊗[k] V) (cocharacterOfBialgHom L l (.ofMul χ)) := by
+  have hx' := Comodule.rTensor_mem_groupLikeWeightSpace (K := K)
+    (ψ := groupLikeScalarTowerHom χ)
+    (by rw [val_groupLikeScalarTowerHom, AlgHom.rTensor_toLinearMap_apply]) hx
+  rw [GroupLike.mem_weightSpace] at hx'
+  rw [l.mem_cocharacterWeightSpace, hx', TensorProduct.map_tmul, ← apply_groupLikeScalarTowerHom,
+    LinearMap.id_apply, CoalgHom.coe_toLinearMap, BialgHom.coe_toCoalgHom]
+
+end Weight
 
 /-- **Naturality.** For a morphism `φ : H → H'` of coordinate rings, the cocharacter attached to the
 composite of `𝔾ₘ → Spec H'` with `Spec H' → Spec H` is the image of the cocharacter of the first. -/

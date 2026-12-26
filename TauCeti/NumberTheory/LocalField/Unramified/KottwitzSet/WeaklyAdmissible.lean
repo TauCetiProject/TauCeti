@@ -137,8 +137,7 @@ theorem exists_isWeaklyAdmissiblePair_torusKottwitzEquiv_ne
   obtain ⟨c', hc'⟩ := exists_forall_add_self_add_ne (cocharacterOfBialgHom (Breve E) l)
   refine ⟨pointOfCocharacter hsplit (Units.map (algebraMap E (Breve E) : E →* Breve E) π)
     (.ofAdd c'), isWeaklyAdmissiblePair_of_smul_eq_inv hsplit _ l hinv, fun h ↦ ?_⟩
-  rw [← torusKottwitzEquiv_symm_mk hsplit hπ, ← Equiv.eq_symm_apply,
-    torusKottwitzEquiv_symm_mk hsplit hπ, torusKottwitzEquiv_symm_mk hsplit hπ,
+  rw [← Equiv.eq_symm_apply, torusKottwitzEquiv_symm_mk hsplit hπ,
     kottwitzSet_mk_eq_mk_iff_of_smul_eq_inv hsplit hinv] at h
   obtain ⟨m, hm⟩ := h
   rw [cocharacterOfPoint_pointOfCocharacter hsplit

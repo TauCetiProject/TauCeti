@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Decomposition
+public import TauCeti.Algebra.Coalgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
@@ -52,6 +53,8 @@ lie in `L`.
   base change, every eigenvalue of a point is a character value.
 * `TauCeti.Comodule.exists_finite_subcomodule_mem_groupLikeWeightSpace`: every group-like element
   of `K ⊗[k] H` is a weight vector of a finite-dimensional subcomodule of the regular comodule.
+* `TauCeti.Comodule.exists_finite_subcomodule_mem_groupLikeWeightSpace_smul_eq`: if an automorphism
+  of `K` fixes the group-like element, this weight vector is fixed too.
 * `TauCeti.Comodule.exists_hasEigenvalue_endOfPoint_liftEquiv`: every character value is an
   eigenvalue on a finite-dimensional subcomodule of the regular comodule.
 * `TauCeti.Comodule.exists_algebraMap_liftEquiv_eq_of_hasEigenvalue_endOfPoint`: over a
@@ -152,9 +155,7 @@ theorem exists_finite_subcomodule_mem_groupLikeWeightSpace (χ : GroupLike K (K 
   let _ := baseChange (R := k) (H := C) (M := C) K
   have hι : Function.Injective (N.subtype.baseChange K).toLinearMap := by
     rw [Hom.baseChange_toLinearMap]
-    exact Module.Flat.lTensor_preserves_injective_linearMap _ <| by
-      rw [Subcomodule.subtype_toLinearMap]
-      exact Subtype.val_injective
+    exact Module.Flat.lTensor_preserves_injective_linearMap _ N.subtype_injective
   have hcoact : baseChangeCoact (R := k) (H := C) (M := C) K = Coalgebra.comul := by
     rw [← baseChange_coact, baseChange_self, instSelf_coact]
   rw [GroupLike.mem_weightSpace]
@@ -162,6 +163,25 @@ theorem exists_finite_subcomodule_mem_groupLikeWeightSpace (χ : GroupLike K (K 
   rw [LinearMap.rTensor_def, Hom.map_coact_apply, baseChange_coact, hcoact,
     ← Hom.coe_toLinearMap, Hom.baseChange_toLinearMap, TensorProduct.map_tmul, hx,
     χ.isGroupLikeElem_val.comul_eq_tmul_self, LinearMap.id_apply]
+
+/-- If an automorphism `σ` of `K` over `k` fixes the group-like element `χ` of `K ⊗[k] C`, there is
+a finite-dimensional subcomodule `N` of the regular comodule `C` such that `K ⊗[k] N` contains a
+nonzero vector of weight `χ` which is fixed by `σ`. -/
+theorem exists_finite_subcomodule_mem_groupLikeWeightSpace_smul_eq [Nontrivial K] {σ : K ≃ₐ[k] K}
+    {χ : GroupLike K (K ⊗[k] C)} (hχ : σ • χ = χ) :
+    ∃ N : Subcomodule k C C, Module.Finite k N ∧
+      letI := baseChange (R := k) (H := C) (M := N) K
+      ∃ x ∈ GroupLike.weightSpace (M := K ⊗[k] N) χ, x ≠ 0 ∧ σ • x = x := by
+  obtain ⟨N, hN, x, hx, hxχ⟩ := exists_finite_subcomodule_mem_groupLikeWeightSpace χ
+  refine ⟨N, hN, x, hx, ?_, ?_⟩
+  · rintro rfl
+    exact χ.isGroupLikeElem_val.ne_zero (by rw [← hxχ, map_zero])
+  · refine Module.Flat.lTensor_preserves_injective_linearMap _ N.subtype_injective ?_
+    rw [← LinearMap.baseChange_eq_lTensor,
+      ScalarAut.map_smul_eq_of_forall_one_tmul σ _ (ScalarAut.semilinearMap σ) (fun _ ↦ by
+        rw [LinearMap.baseChange_tmul, ScalarAut.semilinearMap_apply, ScalarAut.smul_tmul,
+          map_one]),
+      hxχ, ScalarAut.semilinearMap_apply, ← ScalarAut.val_smul, hχ]
 
 end Regular
 
