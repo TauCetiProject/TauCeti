@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Cap.PairOfPants
+public import TauCeti.Geometry.Symplectic.Floer.Cap.PantsGlue
 
 /-!
 # Spheres glued to cylinders and pairs of pants
@@ -51,7 +51,7 @@ For caps, the class bookkeeping is the following.
   from the loop to the centre. The class that enters the topological energy is formed in the torsor
   `TauCeti.Floer.OrbitCapClass` of caps oriented from the centre to the loop, and is minus this one
   (`TauCeti.Floer.OrbitCapClass.productClass_pantsGlue`), so it increases by the class of the
-  sphere.
+  sphere (`TauCeti.Floer.OrbitCapClass.productClass_pantsGlue_insertSphere`).
 * The area of a cap glued to a smooth cylinder or pair of pants is the integral of the two-form
   over that surface plus the areas of the input caps (`TauCeti.Floer.SphericalCapClass.area_glue`,
   `TauCeti.Floer.SphericalCapClass.area_pantsGlue`), and recapping by the class of `a` adds the area
@@ -222,5 +222,36 @@ theorem productClass_pantsGlue_insertSphere [Nonempty (RawCap γ₀)] (a : Addit
 end SphericalCapClass
 
 end Spherical
+
+section Orbit
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {M : Type} [TopologicalSpace M] [ChartedSpace H M]
+  [PathConnectedSpace M] {X₀ X₁ X₂ : ℝ → (x : M) → TangentSpace I x}
+  {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℝ}
+  {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℤ}
+  {x₀ : contractiblePeriodicSolutions X₀ 1} {x₁ : contractiblePeriodicSolutions X₁ 1}
+  {x₂ : contractiblePeriodicSolutions X₂ 1}
+
+/-- **Sphere bubbles add their class to the class of a pair of pants.** The class
+`A = D₀ + u - D₁ - D₂` of a seamed pair of pants relative to cap classes `q₁`, `q₂` of its input
+orbits and `q₀` of its output orbit, the class that enters the topological energy
+(`TauCeti.Floer.CappedOrbit.action_add_sub_add_area_productClass_eq`), increases by the class of a
+sphere `a` glued to the pair of pants. -/
+@[simp]
+theorem OrbitCapClass.productClass_pantsGlue_insertSphere (p₁ : Path (x₁.val 0) (x₀.val 0))
+    (p₂ : Path (x₂.val 0) (x₀.val 0)) (a : Additive (π_ 2 M (x₀.val 0)))
+    (P : (⟨orbitLoop x₀⟩ : FundamentalGroupoid (Ω M (x₀.val 0))) ⟶
+      ⟨(p₁.conjLoop (orbitLoop x₁)).trans (p₂.conjLoop (orbitLoop x₂))⟩)
+    (q₁ : OrbitCapClass ω c x₁) (q₂ : OrbitCapClass ω c x₂) (q₀ : OrbitCapClass ω c x₀) :
+    productClass (pantsGlue p₁ p₂ (insertSphere a P)) q₁ q₂ q₀ =
+      productClass (pantsGlue p₁ p₂ P) q₁ q₂ q₀ +
+        SphericalPeriodGroup.ofHomotopyGroup ω c (x₀.val 0) a := by
+  rw [productClass_pantsGlue, productClass_pantsGlue,
+    SphericalCapClass.productClass_pantsGlue_insertSphere, neg_sub, sub_eq_neg_add]
+
+end Orbit
 
 end TauCeti.Floer
