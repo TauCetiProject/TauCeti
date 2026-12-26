@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge.Filtration
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Faithful
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
 
@@ -24,29 +23,31 @@ The main theorem says that `P_h` is the stabilizer of the Hodge filtration. If `
 finite-dimensional representation of `G`, regarded as a representation of `S` through `h`, then a
 point of `G_ℂ` with values in any complex algebra `A` lies in `P_h` exactly when it maps
 `A ⊗ Fᵃ W` into itself for every `a`, where `Fᵃ W = ⨁_{p ≥ a} W^{p,q}` is the Hodge filtration
-(`TauCeti.DeligneTorus.toIdeal_filtrationParabolic_le_ker_iff_forall_mapsTo`). In particular the
-stabilizer does not depend on the faithful representation. The proof combines the identification
-of the Hodge filtration with the weight filtration of `μ_h⁻¹`
+(`TauCeti.DeligneTorus.toIdeal_filtrationParabolic_le_ker_iff_mapsTo_baseChange_hodgeFiltration`).
+In particular the stabilizer does not depend on the faithful representation. The proof combines
+the identification of the Hodge filtration with the weight filtration of `μ_h⁻¹`
 (`TauCeti.DeligneTorus.weightFiltration_oppositeCocharacter_cocharacter`) with the description of a
 dynamic parabolic as the stabilizer of a weight filtration in a faithful representation.
 
 The Levi subgroup of `P_h` is the dynamic Levi subgroup of `μ_h`, contained in `P_h`
 (`TauCeti.DeligneTorus.filtrationParabolic_le_leviDefiningHopfIdeal`). It is the scheme-theoretic
-centralizer of `μ_h` (`BialgHom.leviDefiningHopfIdeal_eq_centralizerHopfIdeal`), and in a faithful
-representation it is the stabilizer of the Hodge grading `p ↦ ⨁_q W^{p,q}`
-(`TauCeti.DeligneTorus.mem_levi_cocharacter_iff_forall_mapsTo`). Conjugating `h` by a real point `g`
-of `G` conjugates `P_h` by `g` (`TauCeti.DeligneTorus.filtrationParabolic_smul`). For a commutative
-group, for instance a torus, `P_h` is the whole group
-(`TauCeti.DeligneTorus.filtrationParabolic_eq_bot`).
+centralizer of `μ_h` (`BialgHom.leviDefiningHopfIdeal_eq_centralizerHopfIdeal`, in
+`TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer`), and in a faithful representation it is
+the stabilizer of the Hodge grading `p ↦ ⨁_q W^{p,q}`
+(`TauCeti.DeligneTorus.mem_levi_cocharacter_iff_mapsTo_baseChange_iSup_hodgeComponent`).
+Conjugating `h` by a real point `g` of `G` conjugates `P_h` by `g`
+(`TauCeti.DeligneTorus.filtrationParabolic_smul`). For a commutative group, for instance a torus,
+`P_h` is the whole group (`TauCeti.DeligneTorus.filtrationParabolic_eq_bot`).
 
 ## Main declarations
 
 * `TauCeti.DeligneTorus.filtrationParabolic`: the parabolic `P_h = P(μ_h⁻¹)` of `G_ℂ`.
-* `TauCeti.DeligneTorus.toIdeal_filtrationParabolic_le_ker_iff_forall_mapsTo`: `P_h` is the
-  stabilizer of the Hodge filtration in a faithful representation.
+* `TauCeti.DeligneTorus.toIdeal_filtrationParabolic_le_ker_iff_mapsTo_baseChange_hodgeFiltration`:
+  `P_h` is the stabilizer of the Hodge filtration in a faithful representation.
 * `TauCeti.DeligneTorus.filtrationParabolic_le_leviDefiningHopfIdeal` and
-  `TauCeti.DeligneTorus.mem_levi_cocharacter_iff_forall_mapsTo`: the Levi subgroup, the
-  centralizer of `μ_h`, lies in `P_h` and is the stabilizer of the Hodge grading.
+  `TauCeti.DeligneTorus.mem_levi_cocharacter_iff_mapsTo_baseChange_iSup_hodgeComponent`: the
+  Levi subgroup, the centralizer of `μ_h`, lies in `P_h` and is the stabilizer of the Hodge
+  grading.
 * `TauCeti.DeligneTorus.filtrationParabolic_smul`: `P_{ghg⁻¹} = g P_h g⁻¹`.
 * `TauCeti.DeligneTorus.filtrationParabolic_eq_bot`: for a commutative group `P_h` is everything.
 
@@ -71,7 +72,8 @@ variable {H : CommHopfAlgCat.{0} ℝ} (h : H ⟶ CommHopfAlgCat.of ℝ S)
 /-- **The parabolic of the Hodge filtration** of `h : S → G`: the dynamic parabolic `P(μ_h⁻¹)` of
 the opposite of the cocharacter `μ_h(z) = h_ℂ(z, 1)`, as a closed subgroup scheme of `G_ℂ`. It is
 the stabilizer of the Hodge filtration of every faithful representation
-(`TauCeti.DeligneTorus.toIdeal_filtrationParabolic_le_ker_iff_forall_mapsTo`). -/
+(`TauCeti.DeligneTorus.toIdeal_filtrationParabolic_le_ker_iff_mapsTo_baseChange_hodgeFiltration`).
+-/
 def filtrationParabolic : HopfIdeal ℂ (ℂ ⊗[ℝ] H) :=
   parabolicDefiningHopfIdeal (cocharacter h).hom.oppositeCocharacter
 
@@ -106,7 +108,7 @@ variable {W : Type} [AddCommGroup W] [Module ℝ W] [Comodule ℝ H W]
 representation of `G`, regarded as a representation of `S` through `h`. A point `g` of `G_ℂ` with
 values in a complex algebra `A` lies in `P_h` exactly when it maps `A ⊗ Fᵃ W` into itself for every
 `a`, where `Fᵃ W = ⨁_{p ≥ a} W^{p,q}` is the Hodge filtration of `ℂ ⊗[ℝ] W`. -/
-theorem toIdeal_filtrationParabolic_le_ker_iff_forall_mapsTo
+theorem toIdeal_filtrationParabolic_le_ker_iff_mapsTo_baseChange_hodgeFiltration
     (hW : Comodule.IsFaithful (k := ℝ) (H := H) (V := W)) {A : Type*} [CommRing A] [Algebra ℂ A]
     {g : ℂ ⊗[ℝ] H →ₐ[ℂ] A} :
     letI := Comodule.baseChange (R := ℝ) (H := H) (M := W) ℂ
@@ -125,7 +127,7 @@ theorem toIdeal_filtrationParabolic_le_ker_iff_forall_mapsTo
 representation of `G`, regarded as a representation of `S` through `h`. A point `g` of `G_ℂ` with
 values in a complex algebra `A` lies in the dynamic Levi subgroup of `μ_h`, its centralizer, exactly
 when it maps `A ⊗ ⨁_q W^{p,q}` into itself for every `p`. -/
-theorem mem_levi_cocharacter_iff_forall_mapsTo
+theorem mem_levi_cocharacter_iff_mapsTo_baseChange_iSup_hodgeComponent
     (hW : Comodule.IsFaithful (k := ℝ) (H := H) (V := W)) {A : Type*} [CommRing A] [Algebra ℂ A]
     {g : WithConv (ℂ ⊗[ℝ] H →ₐ[ℂ] A)} :
     letI := Comodule.baseChange (R := ℝ) (H := H) (M := W) ℂ
@@ -154,21 +156,14 @@ theorem filtrationParabolic_smul (g : HopfAlgebra.points (R := ℝ) (H := H) (Co
     filtrationParabolic (g • h) =
       (filtrationParabolic h).conjugate (AlgHom.pointsBaseChange ℂ g) := by
   rw [filtrationParabolic_def, filtrationParabolic_def, cocharacter_smul,
-    ← BialgHom.parabolicDefiningHopfIdeal_conjCocharacter]
-  congr 1
-  ext x : 1
-  rw [BialgHom.oppositeCocharacter_apply, BialgHom.conjCocharacter_apply,
-    BialgHom.oppositeCocharacter_apply, CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
-  congr 2
-  exact DFunLike.congr_fun (CommHopfAlgCat.innerConjugationIso_hom_toAlgHom _ _) x
+    CommHopfAlgCat.hom_comp, BialgHom.oppositeCocharacter_comp,
+    CommHopfAlgCat.innerConjugationIso_hom_hom, ← BialgHom.conjCocharacter_def,
+    BialgHom.parabolicDefiningHopfIdeal_conjCocharacter]
 
 /-- **For a commutative group the filtration parabolic is everything.** In particular, for a torus
 `T` the parabolic `P_h` is all of `T_ℂ`. -/
-theorem filtrationParabolic_eq_bot [Coalgebra.IsCocomm ℝ H] : filtrationParabolic h = ⊥ := by
-  refine HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq
-    (H := CommHopfAlgCat.baseChange (K := ℂ) H) fun A ↦ ?_
-  rw [quotientPointsSubgroup_filtrationParabolic, CommHopfAlgCat.quotientPointsSubgroup_bot]
-  exact parabolic_eq_top
+theorem filtrationParabolic_eq_bot [Coalgebra.IsCocomm ℝ H] : filtrationParabolic h = ⊥ :=
+  BialgHom.parabolicDefiningHopfIdeal_eq_bot _
 
 end
 

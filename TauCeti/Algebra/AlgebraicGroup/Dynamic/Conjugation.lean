@@ -110,6 +110,12 @@ noncomputable def conjCocharacter (l : H →ₐc[R] LaurentPolynomial R)
     (g : WithConv (H →ₐ[R] R)) : H →ₐc[R] LaurentPolynomial R :=
   l.comp (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom
 
+/-- The conjugate cocharacter is `λ` precomposed with the coordinate automorphism of
+`x ↦ g x g⁻¹`. -/
+theorem conjCocharacter_def (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] R)) :
+    l.conjCocharacter g = l.comp (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom :=
+  (rfl)
+
 /-- On coordinates, the conjugate cocharacter precomposes with point conjugation. -/
 @[simp]
 theorem conjCocharacter_apply (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] R))

@@ -27,6 +27,8 @@ filtration the dynamic parabolic of `μ_h⁻¹`.
 ## Main declarations
 
 * `TauCeti.DeligneTorus.hodgeFiltration`: the Hodge filtration `Fᵃ V` of a representation of `S`.
+* `TauCeti.DeligneTorus.cocharacterWeightSpace_oppositeCocharacter_firstCocharacter`: the weight
+  space of weight `p` of the opposite of `z ↦ (z, 1)` is the sum of the Hodge components `V^{p,q}`.
 * `TauCeti.DeligneTorus.cocharacterWeightSpace_oppositeCocharacter_cocharacter`: the weight space
   of weight `p` of `μ_h⁻¹` is the sum of the Hodge components `V^{p,q}`.
 * `TauCeti.DeligneTorus.weightFiltration_oppositeCocharacter_cocharacter`: the weight filtration of
@@ -66,6 +68,13 @@ theorem hodgeComponent_le_hodgeFiltration {a p : ℤ} (h : a ≤ p) (q : ℤ) :
     hodgeComponent V p q ≤ hodgeFiltration V a :=
   le_iSup₂_of_le p h (le_iSup_of_le q le_rfl)
 
+variable {V} in
+/-- A subspace contains the step `Fᵃ V` of the Hodge filtration exactly when it contains every
+Hodge component `V^{p,q}` with `a ≤ p`. -/
+theorem hodgeFiltration_le_iff {a : ℤ} {N : Submodule ℂ (ℂ ⊗[ℝ] V)} :
+    hodgeFiltration V a ≤ N ↔ ∀ p, a ≤ p → ∀ q, hodgeComponent V p q ≤ N := by
+  simp only [hodgeFiltration_def, iSup_le_iff, ge_iff_le]
+
 /-- The Hodge filtration is decreasing. -/
 theorem hodgeFiltration_antitone : Antitone (hodgeFiltration V) :=
   fun _ _ hab ↦ iSup₂_le fun _ hp ↦ iSup_le fun q ↦
@@ -75,28 +84,18 @@ end Filtration
 
 section Cocharacter
 
-/-- The cocharacter `z ↦ (z, 1)` of the complex Deligne torus `S_ℂ ≅ 𝔾ₘ × 𝔾ₘ`. Composing it with
-the complexification of `h` gives `μ_h` (`TauCeti.DeligneTorus.cocharacter`). -/
-private noncomputable abbrev firstCocharacter : ℂ ⊗[ℝ] S →ₐc[ℂ] LaurentPolynomial ℂ :=
-  BialgHom.cocharacter (R := ℂ) (H := ℂ ⊗[ℝ] S) splittingBialgEquiv.toBialgHom
-    (AddMonoidHom.fst ℤ ℤ).toMultiplicative
-
-private theorem hom_cocharacter {H : CommHopfAlgCat ℝ} (h : H ⟶ CommHopfAlgCat.of ℝ S) :
-    (cocharacter h).hom.oppositeCocharacter = firstCocharacter.oppositeCocharacter.comp
-      (Bialgebra.TensorProduct.map (BialgHom.id ℂ ℂ) h.hom) := by
-  rw [cocharacter_def, CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom,
-    CommHopfAlgCat.hom_baseChangeMap, BialgHom.oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg,
-    BialgHom.oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg, BialgHom.comp_assoc]
-
 variable (V : Type*) [AddCommGroup V] [Module ℝ V] [Comodule ℝ S V]
 
-/-- The opposite of `z ↦ (z, 1)` has weight `p` exactly on the Hodge components `V^{p,q}`. -/
-private theorem cocharacterWeightSpace_oppositeCocharacter_firstCocharacter (p : ℤ) :
+/-- **The weight spaces of `z ↦ (z, 1)⁻¹` are the Hodge pieces.** On the complexification of a
+real representation `V` of the Deligne torus, the opposite of the cocharacter `z ↦ (z, 1)` of `S_ℂ`
+has weight `p` exactly on the Hodge components `V^{p,q}`. -/
+theorem cocharacterWeightSpace_oppositeCocharacter_firstCocharacter (p : ℤ) :
     letI := Comodule.baseChange (R := ℝ) (H := S) (M := V) ℂ
     firstCocharacter.oppositeCocharacter.cocharacterWeightSpace (ℂ ⊗[ℝ] V) p =
       ⨆ q, hodgeComponent V p q := by
   let _ := Comodule.baseChange (R := ℝ) (H := S) (M := V) ℂ
-  rw [← BialgHom.cocharacter_inv, BialgHom.cocharacterWeightSpace_cocharacter]
+  rw [firstCocharacter_def, ← BialgHom.cocharacter_inv,
+    BialgHom.cocharacterWeightSpace_cocharacter]
   simp only [DiagonalizableGroup.pairing_def, hodgeComponent_def]
   refine le_antisymm (iSup₂_le fun χ hχ ↦ ?_) (iSup_le fun q ↦ ?_)
   · obtain ⟨⟨p', q⟩, rfl⟩ : ∃ pq : ℤ × ℤ, Multiplicative.ofAdd (-pq.1, -pq.2) = χ :=
@@ -119,6 +118,7 @@ theorem cocharacterWeightSpace_oppositeCocharacter_cocharacter (p : ℤ) :
   let _ := Comodule.baseChange (R := ℝ) (H := H) (M := W) ℂ
   let _ := Comodule.Corestrict (M := W) h.hom.toCoalgHom
   rw [← cocharacterWeightSpace_oppositeCocharacter_firstCocharacter, hom_cocharacter,
+    BialgHom.oppositeCocharacter_comp,
     Comodule.baseChange_corestrict (R := ℝ) (M := W) ℂ h.hom.toCoalgHom]
   exact (BialgHom.cocharacterWeightSpace_corestrict (R := ℂ) (M := ℂ ⊗[ℝ] W)
     firstCocharacter.oppositeCocharacter (Bialgebra.TensorProduct.map (BialgHom.id ℂ ℂ) h.hom)
