@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
-public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import TauCeti.Algebra.Homology.Ext.Presentation
 public import TauCeti.RingTheory.Node.Bidual
 import TauCeti.Algebra.Category.ModuleCat.Ext.Extension

@@ -260,13 +260,10 @@ theorem sectionDualSyzygy_sectionDualPresentation (z : Fin 2 → R) :
 in the middle, where the first map is `h ↦ (h(d), h(c))`. -/
 theorem exact_sectionDualSyzygy_sectionIdealPresentation :
     Function.Exact (sectionDualSyzygy γ δ s t) (sectionIdealPresentation γ δ s t) := by
-  intro z
-  refine ⟨fun hz ↦ ?_, ?_⟩
-  · obtain ⟨w, rfl⟩ := (exact_adjugate_sectionIdealPresentation γ δ s t z).mp hz
-    exact ⟨_, sectionDualSyzygy_sectionDualPresentation γ δ s t w⟩
-  · rintro ⟨h, rfl⟩
-    rw [← Submodule.coe_eq_zero, coe_sectionIdealPresentation, sectionDualSyzygy_apply, sub_eq_zero]
-    exact (coordY_sub_mul_sectionDual_apply γ δ s t h cJ).symm
+  refine (sectionDualPresentation_surjective γ δ s t).comp_exact_iff_exact.mp ?_
+  rw [show sectionDualSyzygy γ δ s t ∘ₗ sectionDualPresentation γ δ s t = (Φ).adjugate.mulVecLin
+    from LinearMap.ext (sectionDualSyzygy_sectionDualPresentation γ δ s t)]
+  exact exact_adjugate_sectionIdealPresentation γ δ s t
 
 /-- The section ideal as the syzygy module of the dual presentation: `j ↦ (-ε(j), -j)`.
 Its image is the kernel of `sectionDualPresentation`. -/
@@ -291,15 +288,9 @@ theorem sectionIdealSyzygy_sectionIdealPresentation (z : Fin 2 → R) :
 in the middle, where the first map is `j ↦ (-ε(j), -j)`. -/
 theorem exact_sectionIdealSyzygy_sectionDualPresentation :
     Function.Exact (sectionIdealSyzygy γ δ s t) (sectionDualPresentation γ δ s t) := by
-  intro z
-  refine ⟨fun hz ↦ ?_, ?_⟩
-  · obtain ⟨w, rfl⟩ := (exact_sectionMatrix_sectionDualPresentation γ δ s t z).mp hz
-    exact ⟨_, sectionIdealSyzygy_sectionIdealPresentation γ δ s t w⟩
-  · rintro ⟨j, rfl⟩
-    refine sectionDual_ext γ δ s t ?_
-    rw [sectionDualPresentation_apply, sectionIdealSyzygy_apply]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, sectionDualGenerator_coordY_sub,
-      LinearMap.zero_apply]
-    linear_combination -coordY_sub_mul_sectionDualGenerator γ δ s t j
+  refine (sectionIdealPresentation_surjective γ δ s t).comp_exact_iff_exact.mp ?_
+  rw [show sectionIdealSyzygy γ δ s t ∘ₗ sectionIdealPresentation γ δ s t = (Φ).mulVecLin
+    from LinearMap.ext (sectionIdealSyzygy_sectionIdealPresentation γ δ s t)]
+  exact exact_sectionMatrix_sectionDualPresentation γ δ s t
 
 end TauCeti.PointedNodeRing
