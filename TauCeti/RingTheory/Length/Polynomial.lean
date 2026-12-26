@@ -18,21 +18,23 @@ non-zero-divisor of `R`, it is `Σᵢ ord_R (g(bᵢ))`, where `ord_R x` is the l
 (`Ring.ord`). For `g = ∏ⱼ (X - aⱼ)` as well, with every difference `aⱼ - bᵢ` a non-zero-divisor,
 the length is `Σⱼ Σᵢ ord_R (aⱼ - bᵢ)`, the order of `∏ⱼ ∏ᵢ (aⱼ - bᵢ)`.
 
-The proof peels off one linear factor at a time. Multiplication by `X - b` and the quotient map
-give an exact sequence
+The proof peels off one linear factor at a time. Over `S = R[X] ⧸ (g)`, multiplication by `X - b`
+and the quotient map give Mathlib's exact sequence (`Ideal.mulQuot`, `Ideal.quotOfMul`)
 
-`0 → R[X] ⧸ (g, h) → R[X] ⧸ (g, (X - b) h) → R[X] ⧸ (g, X - b) → 0`,
+`0 → S ⧸ (h) → S ⧸ ((X - b) h) → S ⧸ (X - b) → 0`,
 
-which is injective on the left because `g(b)` is a non-zero-divisor, and the last term is
-`R ⧸ (g(b))`, evaluation at `b` identifying `R[X] ⧸ (X - b)` with `R`. No hypothesis such as
-Noetherianity or a bound on the dimension of `R` is needed, and the lengths are taken in `ℕ∞`.
+which is injective on the left because `X - b` is a non-zero-divisor of `S` when `g(b)` is a
+non-zero-divisor of `R`. The third isomorphism theorem identifies `S ⧸ (y)` with `R[X] ⧸ (g, y)`,
+and the last term is `R ⧸ (g(b))`, evaluation at `b` identifying `R[X] ⧸ (X - b)` with `R`. No
+hypothesis such as Noetherianity or a bound on the dimension of `R` is needed, and the lengths are
+taken in `ℕ∞`.
 
 ## Main results
 
 * `Polynomial.length_quotient_span_pair_X_sub_C`: the length of `R[X] ⧸ (g, X - b)` is
   `ord_R (g(b))`.
-* `Polynomial.mem_span_pair_of_X_sub_C_mul_mem`: if `g(b)` is a non-zero-divisor and `(X - b) y`
-  lies in `(g, (X - b) h)`, then `y` lies in `(g, h)`.
+* `Polynomial.mk_X_sub_C_mem_nonZeroDivisors`: if `g(b)` is a non-zero-divisor, the image of
+  `X - b` in `R[X] ⧸ (g)` is a non-zero-divisor.
 * `Polynomial.length_quotient_span_pair_X_sub_C_mul`: if `g(b)` is a non-zero-divisor, the length
   of `R[X] ⧸ (g, (X - b) h)` is that of `R[X] ⧸ (g, h)` plus `ord_R (g(b))`.
 * `Polynomial.length_quotient_span_pair_prod_X_sub_C`: if every `g(bᵢ)` is a non-zero-divisor,
@@ -44,6 +46,7 @@ Noetherianity or a bound on the dimension of `R` is needed, and the lengths are 
 public section
 
 open Ideal
+open scoped Pointwise
 
 namespace Polynomial
 
@@ -59,23 +62,32 @@ theorem length_quotient_span_pair_X_sub_C (g : R[X]) (b : R) :
       mul_comm q, ← hq, add_sub_cancel]
   rw [hspan, Ring.ord, (quotientSpanCXSubCAlgEquiv (g.eval b) b).toLinearEquiv.length_eq]
 
-/-- **Cancelling a linear factor modulo `g`.** If `g(b)` is a non-zero-divisor of `R` and
-`(X - b) y` lies in the ideal `(g, (X - b) h)`, then `y` lies in `(g, h)`. -/
-theorem mem_span_pair_of_X_sub_C_mul_mem {g h y : R[X]} {b : R}
-    (hb : g.eval b ∈ nonZeroDivisors R)
-    (hy : (X - C b) * y ∈ Ideal.span {g, (X - C b) * h}) : y ∈ Ideal.span {g, h} := by
-  obtain ⟨u, v, huv⟩ := Submodule.mem_span_pair.1 hy
-  simp only [smul_eq_mul] at huv
-  -- Evaluating at `b` shows that `X - b` divides `u`, since `g(b)` is a non-zero-divisor.
-  have hu : u.IsRoot b := by
-    have := congrArg (eval b) huv
-    simp only [eval_add, eval_mul, eval_sub, eval_X, eval_C, sub_self, zero_mul, mul_zero,
-      add_zero] at this
-    exact (mem_nonZeroDivisors_iff.1 hb).2 _ this
-  rw [← mul_divByMonic_eq_iff_isRoot] at hu
-  refine Submodule.mem_span_pair.2 ⟨u /ₘ (X - C b), v, (monic_X_sub_C b).isRegular.left ?_⟩
-  simp only [smul_eq_mul]
-  linear_combination g * hu + huv
+/-- **`X - b` is a non-zero-divisor modulo `g`.** If `g(b)` is a non-zero-divisor of `R`, the image
+of `X - b` in `R[X] ⧸ (g)` is a non-zero-divisor. -/
+theorem mk_X_sub_C_mem_nonZeroDivisors {g : R[X]} {b : R} (hb : g.eval b ∈ nonZeroDivisors R) :
+    Ideal.Quotient.mk (Ideal.span {g}) (X - C b) ∈ nonZeroDivisors (R[X] ⧸ Ideal.span {g}) := by
+  refine mem_nonZeroDivisors_iff_right.2 fun z hz ↦ ?_
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective z
+  rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] at hz
+  rw [Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
+  obtain ⟨q, hq⟩ := hz
+  -- Evaluating at `b` shows that `X - b` divides `q`, since `g(b)` is a non-zero-divisor.
+  have hqb : q.IsRoot b := by
+    have := congrArg (eval b) hq
+    simp only [eval_mul, eval_sub, eval_X, eval_C, sub_self, mul_zero] at this
+    exact mem_nonZeroDivisors_iff_left.1 hb _ this.symm
+  obtain ⟨q', rfl⟩ := dvd_iff_isRoot.2 hqb
+  refine ⟨q', (monic_X_sub_C b).isRegular.right ?_⟩
+  linear_combination hq
+
+/-- The `R`-length of `(R[X] ⧸ (g)) ⧸ (y)` is the length of `R[X] ⧸ (g, y)`, by the third
+isomorphism theorem. -/
+private theorem length_quotient_span_mk (g y : R[X]) :
+    Module.length R
+        ((R[X] ⧸ Ideal.span {g}) ⧸ Ideal.span {Ideal.Quotient.mk (Ideal.span {g}) y}) =
+      Module.length R (R[X] ⧸ Ideal.span {g, y}) := by
+  rw [Ideal.span_insert, ← (DoubleQuot.quotQuotEquivQuotSupₐ R (Ideal.span {g})
+    (Ideal.span {y})).toLinearEquiv.length_eq, Ideal.map_span, Set.image_singleton]
 
 /-- **Peeling off a linear factor.** If `g(b)` is a non-zero-divisor of `R`, the `R`-length of
 `R[X] ⧸ (g, (X - b) h)` is the length of `R[X] ⧸ (g, h)` plus `ord_R (g(b))`. -/
@@ -83,49 +95,22 @@ theorem length_quotient_span_pair_X_sub_C_mul (g h : R[X]) {b : R}
     (hb : g.eval b ∈ nonZeroDivisors R) :
     Module.length R (R[X] ⧸ Ideal.span {g, (X - C b) * h}) =
       Module.length R (R[X] ⧸ Ideal.span {g, h}) + Ring.ord R (g.eval b) := by
-  set I : Ideal R[X] := Ideal.span {g, h}
-  set J : Ideal R[X] := Ideal.span {g, (X - C b) * h}
-  set L : Ideal R[X] := Ideal.span {g, X - C b}
-  have hIJ : I ≤ Submodule.comap (LinearMap.mulLeft R[X] (X - C b)) J := by
-    rw [Ideal.span_le]
-    rintro _ (rfl | rfl)
-    · exact J.mul_mem_left _ (subset_span (by simp))
-    · exact subset_span (by simp)
-  have hJL : J ≤ L := by
-    rw [Ideal.span_le]
-    rintro _ (rfl | rfl)
-    · exact subset_span (by simp)
-    · exact L.mul_mem_right _ (subset_span (by simp))
-  -- Multiplication by `X - b`, followed by the quotient map, is a short exact sequence.
-  let f : (R[X] ⧸ I) →ₗ[R[X]] R[X] ⧸ J := Submodule.mapQ I J _ hIJ
-  let p : (R[X] ⧸ J) →ₗ[R[X]] R[X] ⧸ L := Submodule.factor hJL
-  have hf : Function.Injective (f.restrictScalars R) := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_restrictScalars, Submodule.restrictScalars_eq_bot_iff,
-      LinearMap.ker_eq_bot']
-    intro x hx
-    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective I x
-    rw [Submodule.mapQ_apply, LinearMap.mulLeft_apply, Submodule.Quotient.mk_eq_zero] at hx
-    rw [Submodule.Quotient.mk_eq_zero]
-    exact mem_span_pair_of_X_sub_C_mul_mem hb hx
-  have hp : Function.Surjective (p.restrictScalars R) := Submodule.factor_surjective hJL
-  have hexact : Function.Exact (f.restrictScalars R) (p.restrictScalars R) := by
-    intro x
-    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective J x
-    have hpy : p (Submodule.Quotient.mk y) = Submodule.Quotient.mk y := Submodule.factor_mk hJL y
-    rw [LinearMap.coe_restrictScalars, hpy, Submodule.Quotient.mk_eq_zero, Set.mem_range]
-    refine ⟨fun hy ↦ ?_, ?_⟩
-    · obtain ⟨u, v, rfl⟩ := Submodule.mem_span_pair.1 hy
-      refine ⟨Submodule.Quotient.mk v, ?_⟩
-      rw [LinearMap.coe_restrictScalars, Submodule.mapQ_apply, LinearMap.mulLeft_apply, eq_comm,
-        Submodule.Quotient.eq, smul_eq_mul, smul_eq_mul, mul_comm v, add_sub_cancel_right]
-      exact J.mul_mem_left _ (subset_span (by simp))
-    · rintro ⟨x, hx⟩
-      obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective I x
-      rw [LinearMap.coe_restrictScalars, Submodule.mapQ_apply, LinearMap.mulLeft_apply,
-        Submodule.Quotient.eq] at hx
-      have hv : (X - C b) * v ∈ L := L.mul_mem_right _ (subset_span (by simp))
-      simpa using L.sub_mem hv (hJL hx)
-  rw [Module.length_eq_add_of_exact _ _ hf hp hexact, length_quotient_span_pair_X_sub_C]
+  -- Multiplication by `X - b` and the quotient map are Mathlib's short exact sequence
+  -- `0 → S ⧸ (h) → S ⧸ ((X - b) h) → S ⧸ (X - b) → 0` over `S = R[X] ⧸ (g)`.
+  have hexact := Module.length_eq_add_of_exact
+    ((Ideal.mulQuot (Ideal.Quotient.mk (Ideal.span {g}) (X - C b))
+      (Ideal.span {Ideal.Quotient.mk (Ideal.span {g}) h})).restrictScalars R)
+    ((Ideal.quotOfMul _ _).restrictScalars R)
+    (Ideal.mulQuot_injective _ (mk_X_sub_C_mem_nonZeroDivisors hb))
+    (Ideal.quotOfMul_surjective _) (Ideal.exact_mulQuot_quotOfMul _)
+  -- The middle term is the quotient by `(X - b) h`, as in Mathlib's proof of `Ring.ord_mul`.
+  have hsmul : Ideal.Quotient.mk (Ideal.span {g}) (X - C b) •
+      Ideal.span {Ideal.Quotient.mk (Ideal.span {g}) h} =
+      Ideal.span {Ideal.Quotient.mk (Ideal.span {g}) ((X - C b) * h)} := by
+    rw [← Submodule.singleton_set_smul, map_mul]
+    simp [← Ideal.submodule_span_eq, Submodule.set_smul_span]
+  rw [hsmul] at hexact
+  simpa only [length_quotient_span_mk, length_quotient_span_pair_X_sub_C] using hexact
 
 /-- **The length of `R[X] ⧸ (g, ∏ᵢ (X - bᵢ))`.** If every value `g(bᵢ)` is a non-zero-divisor
 of `R`, the `R`-length of `R[X] ⧸ (g, ∏ᵢ (X - bᵢ))` is `Σᵢ ord_R (g(bᵢ))`. -/

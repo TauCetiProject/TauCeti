@@ -8,10 +8,12 @@ module
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.OrderOfVanishing.Basic
 public import TauCeti.RingTheory.TensorProduct.PartitionQuotient
-import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import Mathlib.RingTheory.OrderOfVanishing.Noetherian
+import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.RingTheory.Length.Polynomial
+import TauCeti.RingTheory.TensorProduct.Generators
+import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
 /-!
 # The length of a partition quotient of a monogenic algebra
@@ -70,25 +72,6 @@ namespace PartitionQuotient
 
 variable {A B C : Type*} [CommRing A] [CommRing B] [CommRing C] [Algebra A B] [Algebra A C]
 
-/-- Evaluating the image of a polynomial `p` under `X ↦ 1 ⊗ π` along the embedding `η` gives
-`p (η π)`. -/
-private theorem liftEquivRight_aeval_one_tmul (η : B →ₐ[A] C) (π : B) (p : C[X]) :
-    Algebra.TensorProduct.liftEquivRight A C B C η (aeval ((1 : C) ⊗ₜ[A] π) p) = p.eval (η π) := by
-  rw [← aeval_algHom_apply]
-  simp
-
-/-- If `π` generates `B` over `A`, an embedding `B →ₐ[A] C` is determined by its value at `π`. -/
-private theorem injective_apply_of_adjoin_eq_top {π : B} (hπ : Algebra.adjoin A {π} = ⊤) :
-    Function.Injective fun η : B →ₐ[A] C ↦ η π :=
-  fun _ _ h ↦ AlgHom.ext_of_adjoin_eq_top hπ fun x hx ↦ by rw [Set.mem_singleton_iff.1 hx]; exact h
-
-/-- If `π` generates `B` over `A`, then `1 ⊗ π` generates `C ⊗[A] B` over `C`, so `C ⊗[A] B` is a
-quotient of `C[X]`. -/
-private theorem aeval_one_tmul_surjective {π : B} (hπ : Algebra.adjoin A {π} = ⊤) :
-    Function.Surjective (aeval (R := C) ((1 : C) ⊗ₜ[A] π)) := by
-  rw [← AlgHom.range_eq_top, ← Algebra.adjoin_singleton_eq_range_aeval, ← Set.image_singleton]
-  exact Algebra.TensorProduct.adjoin_one_tmul_image_eq_top _ hπ
-
 variable [IsDomain C] [Fintype (B →ₐ[A] C)]
 
 /-- **The partition kernel of a monogenic algebra.** If `π` generates `B` over `A` and `C` is a
@@ -99,11 +82,12 @@ theorem aeval_one_tmul_mem_partitionKernel_iff {π : B} (hπ : Algebra.adjoin A 
     aeval ((1 : C) ⊗ₜ[A] π) p ∈ partitionKernel B Υ ↔
       ∏ η with η ∈ Υ, (X - Polynomial.C (η π)) ∣ p := by
   classical
-  have hinj := injective_apply_of_adjoin_eq_top (C := C) hπ
+  have hinj := AlgHom.injective_apply_of_adjoin_singleton_eq_top (B := C) hπ
   rw [← Finset.prod_image (f := fun a : C ↦ X - Polynomial.C a) (g := fun η ↦ η π)
     fun η _ θ _ h ↦ hinj h, Finset.prod_X_sub_C_dvd_iff,
     mem_partitionKernel_iff]
-  simp only [mem_embeddingKernel_self_iff, liftEquivRight_aeval_one_tmul, IsRoot.def,
+  simp only [mem_embeddingKernel_self_iff, AlgHom.liftEquivRight_aeval_one_tmul, coe_aeval_eq_eval,
+    IsRoot.def,
     Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
   grind
 
@@ -114,7 +98,7 @@ private theorem ker_mk_comp_aeval {π : B} (hπ : Algebra.adjoin A {π} = ⊤)
     LinearMap.ker ((mk B Υ).restrictScalars C ∘ₗ (aeval (R := C) ((1 : C) ⊗ₜ[A] π)).toLinearMap) =
       (Ideal.span {∏ η with η ∈ Υ, (X - Polynomial.C (η π)),
         ∏ η with η ∈ Υᶜ, (X - Polynomial.C (η π))}).restrictScalars C := by
-  have hsurj := aeval_one_tmul_surjective (C := C) hπ
+  have hsurj := Algebra.TensorProduct.aeval_one_tmul_surjective_of_adjoin_eq_top (A := C) hπ
   refine le_antisymm (fun p hp ↦ ?_) fun p hp ↦ ?_
   · rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.coe_restrictScalars, mk_eq_zero_iff,
       Submodule.mem_sup] at hp
@@ -153,13 +137,12 @@ theorem length_eq_sum_ord {π : B} (hπ : Algebra.adjoin A {π} = ⊤) (Υ : Set
     Module.length C (PartitionQuotient B Υ) =
       ∑ η with η ∈ Υ, ∑ η' with η' ∉ Υ, Ring.ord C (η π - η' π) := by
   classical
-  have hinj := injective_apply_of_adjoin_eq_top (C := C) hπ
-  have hsurj := aeval_one_tmul_surjective (C := C) hπ
+  have hinj := AlgHom.injective_apply_of_adjoin_singleton_eq_top (B := C) hπ
+  have hsurj := Algebra.TensorProduct.aeval_one_tmul_surjective_of_adjoin_eq_top (A := C) hπ
   have hsurj' : Function.Surjective
-      ((mk B Υ).restrictScalars C ∘ₗ (aeval (R := C) ((1 : C) ⊗ₜ[A] π)).toLinearMap) := fun x ↦ by
-    obtain ⟨y, rfl⟩ := mk_surjective B Υ x
-    obtain ⟨p, rfl⟩ := hsurj y
-    exact ⟨p, rfl⟩
+      ((mk B Υ).restrictScalars C ∘ₗ (aeval (R := C) ((1 : C) ⊗ₜ[A] π)).toLinearMap) := by
+    rw [LinearMap.coe_comp, LinearMap.coe_restrictScalars, AlgHom.coe_toLinearMap]
+    exact (mk_surjective B Υ).comp hsurj
   rw [← (LinearMap.quotKerEquivOfSurjective _ hsurj').length_eq, ker_mk_comp_aeval hπ,
     (Submodule.Quotient.restrictScalarsEquiv C _).length_eq,
     Polynomial.length_quotient_span_pair_prod_X_sub_C_prod_X_sub_C _ _ fun η hη η' hη' ↦ ?_]
