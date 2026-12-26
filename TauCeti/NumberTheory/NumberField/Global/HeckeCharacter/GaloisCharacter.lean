@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FinitePart
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.ArtinMap
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.Topology.Algebra.Group.OpenKerHom.Basic
 
 /-!
 # The `p`-adic Galois character of an algebraic Hecke character
@@ -102,10 +103,8 @@ noncomputable def padicFinitePart (χ : HeckeCharacter K) (n : AlgebraicInfinity
     ∏ τ : K →+* ℂ, Units.map ((ι.comp τ).finiteAdeleRingExtension p).toMonoidHom ^ n τ
   continuous_toFun := by
     refine Continuous.mul ?_ ?_
-    · refine (MonoidHom.isLocallyConstant_of_isOpen_ker _ ?_).continuous
-      refine Subgroup.isOpen_mono (fun x hx ↦ ?_) (isOpen_ker_finitePart χ)
-      rw [MonoidHom.mem_ker] at hx ⊢
-      rw [MonoidHom.comp_apply, hx, map_one]
+    · exact (MonoidHom.isLocallyConstant_of_isOpen_ker _
+        (MonoidHom.isOpen_ker_comp_left (isOpen_ker_finitePart χ) _)).continuous
     · refine (continuous_finsetProd Finset.univ fun τ _ ↦
         (((ι.comp τ).continuous_finiteAdeleRingExtension p).units_map _).zpow (n τ)).congr
         fun x ↦ ?_

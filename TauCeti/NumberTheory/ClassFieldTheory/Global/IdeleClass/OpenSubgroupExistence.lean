@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteExistence
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 import TauCeti.GroupTheory.Divisible.Extension
+import TauCeti.Topology.Algebra.Group.OpenKerHom.Basic
 
 /-!
 # Characters of exponent `p` prescribed on an open subgroup of the finite ideles
@@ -97,10 +98,7 @@ theorem exists_eqOn_comp_finiteIdeleArtinMap_of_pow_eq_one {p : ℕ}
   obtain ⟨μ, hμ_open, hμ⟩ := exists_comp_finiteIdeleArtinMap_eq_of_isOpen_ker
     (θ.codRestrict H hθ_pow) (fun x ↦ Subtype.ext (hθK x))
     (by rwa [MonoidHom.ker_codRestrict])
-  refine ⟨H.subtype.comp μ, Subgroup.isOpen_mono (fun g hg ↦ ?_) hμ_open, fun g ↦ (μ g).property,
-    fun a ha ↦ ?_⟩
-  · rw [MonoidHom.mem_ker] at hg ⊢
-    rw [MonoidHom.comp_apply, hg, map_one]
-  · exact (congrArg Subtype.val (DFunLike.congr_fun hμ a)).trans (hθU ha)
+  exact ⟨H.subtype.comp μ, MonoidHom.isOpen_ker_comp_left hμ_open _, fun g ↦ (μ g).property,
+    fun a ha ↦ (congrArg Subtype.val (DFunLike.congr_fun hμ a)).trans (hθU ha)⟩
 
 end TauCeti.ClassFieldTheory

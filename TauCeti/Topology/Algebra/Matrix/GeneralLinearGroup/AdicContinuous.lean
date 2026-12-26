@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ScalarTwist
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Algebra.Group.OpenKerHom.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.LocallyConstant
 
@@ -206,8 +207,7 @@ theorem isAdicallyContinuous_iff_forall_isOpen_ker {ρ : G →* GL n A} :
 reductions has a kernel containing the open kernel of `ρ`. -/
 theorem isAdicallyContinuous_of_isOpen_ker {ρ : G →* GL n A} (hρ : IsOpen (ρ.ker : Set G)) :
     ρ.IsAdicallyContinuous :=
-  isAdicallyContinuous_iff_forall_isOpen_ker.2 fun _ ↦
-    Subgroup.isOpen_mono (by rw [← comap_ker]; exact ker_le_comap ρ _) hρ
+  isAdicallyContinuous_iff_forall_isOpen_ker.2 fun _ ↦ isOpen_ker_comp_left hρ _
 
 /-- **Adic continuity over a nilpotent maximal ideal.** When the maximal ideal is nilpotent, the
 adic topology is discrete, and a representation is adically continuous exactly when its kernel is

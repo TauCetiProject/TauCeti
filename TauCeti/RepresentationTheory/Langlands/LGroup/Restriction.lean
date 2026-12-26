@@ -50,8 +50,8 @@ namespace TauCeti.Langlands.LGroup
 
 universe u
 
-variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Γ Δ : Type u} [Group Γ]
-  [Group Δ] {K : Type u} [CommRing K] [Algebra k K] {W W' : Type*} [Group W] [Group W']
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Γ Δ : Type*} [Group Γ]
+  [Group Δ] {K : Type*} [CommRing K] [Algebra k K] {W W' : Type*} [Group W] [Group W']
 
 /-- **Restriction of a homomorphism to an L-group.** Let `Γ` act on `G` and let `j : Δ → Γ` be a
 homomorphism. The homomorphism `φ' : W' → G(K) ⋊ Δ` is the restriction of `φ : W → G(K) ⋊ Γ` along
@@ -130,9 +130,9 @@ theorem exists_isRestriction (hj : Function.Injective j) (hψ : Function.Injecti
     exact SemidirectProduct.ext (by simp) (by simp [hδ])
   · exact hrange ▸ Subgroup.mem_comap.mpr hw
 
-variable (ρ) in
 /-- On points, restriction of functions to `G ⋊ Δ` is the homomorphism of L-groups given by `j`. -/
-theorem mapDomain_restrictActing_semidirectPoint_eq_map [Finite Γ] [Finite Δ]
+theorem mapDomain_restrictActing_semidirectPoint_eq_map {Γ Δ K : Type u} [Group Γ] [Finite Γ]
+    [Group Δ] [Finite Δ] [CommRing K] [Algebra k K] (ρ : Γ →* Aut H) {j : Δ →* Γ}
     (x : LGroup (ρ.comp j) K) :
     BialgHom.mapDomain (restrictActing ρ j).hom (semidirectPoint (ρ.comp j) K x) =
       semidirectPoint ρ K (map (𝟙 H) j (fun _ ↦ by simp) K x) :=

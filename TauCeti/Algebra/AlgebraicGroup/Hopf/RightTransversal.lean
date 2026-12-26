@@ -31,6 +31,11 @@ transversal of `N` in `N ⋊ Γ` (`TauCeti.ConstantGroup.IsSplitExtension.isRigh
 
 ## Main results
 
+* `BialgHom.IsRightTransversal.tensor_ext`: functions on `L` are equal if they agree on each coset.
+* `BialgHom.IsRightTransversal.bijective_map_comp_comul`: restriction to `N` and evaluation at the
+  points `s i` give a product decomposition of the coordinate ring of `L`.
+* `BialgHom.IsRightTransversal.mul_injective`: over a nontrivial algebra, `n * s i` determines `n`
+  and `i`.
 * `BialgHom.IsRightTransversal.exists_mul_eq`: over an algebra with connected spectrum, each point
   of `L` lies in one of the cosets.
 
@@ -115,7 +120,51 @@ theorem lTensor_restrictMulRight_tensorEquiv_symm (t : ι → M ⊗[R] D) (i : �
     (f.restrictMulRight (s i)).toLinearMap.lTensor M ((hs.tensorEquiv M).symm t) = t i := by
   rw [← hs.tensorEquiv_apply, LinearEquiv.apply_symm_apply]
 
+include hs in
+/-- Two functions on `L` with values in `M` are equal if they agree on each coset `N * s i`. -/
+theorem tensor_ext {t t' : M ⊗[R] C}
+    (h : ∀ i, (f.restrictMulRight (s i)).toLinearMap.lTensor M t =
+      (f.restrictMulRight (s i)).toLinearMap.lTensor M t') : t = t' :=
+  (hs.tensorEquiv M).injective <| funext fun i ↦ by simpa using h i
+
+include hs in
+/-- **The product decomposition given by a right transversal.** The map
+`C → D ⊗ (ι → R)`, `x ↦ ((n, i) ↦ x (n * s i))`, is bijective. -/
+theorem bijective_map_comp_comul :
+    Function.Bijective (TensorProduct.map (f.toCoalgHom : C →ₗ[R] D)
+      (LinearMap.pi fun i ↦ (s i).ofConv.toLinearMap) ∘ₗ Coalgebra.comul) := by
+  classical
+  let := Fintype.ofFinite ι
+  refine ((piScalarRight R R D ι).bijective.of_comp_iff' _).mp ?_
+  convert isRightTransversal_iff.mp hs using 1
+  funext x i
+  rw [Function.comp_apply, LinearMap.comp_apply, restrictMulRight_apply,
+    TauCeti.HopfAlgebra.rightTranslationAlgHom_apply]
+  induction Coalgebra.comul (R := R) x with
+  | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
+  | tmul a b => simp
+
 end Tensor
+
+include hs in
+/-- **Uniqueness of the coset.** Let the points `s i` be a right transversal of `N` in `L`, and let
+`A` be nontrivial. Then a point of `L` in `A` is `n * s i` for at most one pair of a point `n` of
+`N` in `A` and an `i`. -/
+theorem mul_injective {A : Type*} [CommSemiring A] [Algebra R A] [Nontrivial A] :
+    Function.Injective fun p : WithConv (D →ₐ[R] A) × ι ↦
+      f.mapDomain p.1 * AlgHom.mapValue (Algebra.ofId R A) (s p.2) := by
+  classical
+  rintro ⟨n, i⟩ ⟨n', i'⟩ h
+  have h' (y : ι → D) : n.ofConv (y i) = n'.ofConv (y i') := by
+    have hy := congrArg (fun p ↦ p.ofConv (hs.algEquiv.symm y)) h
+    dsimp only at hy
+    rwa [← toConv_ofConv n, ← toConv_ofConv n', ← toConv_comp_restrictMulRight,
+      ← toConv_comp_restrictMulRight, ofConv_toConv, ofConv_toConv, AlgHom.comp_apply,
+      AlgHom.comp_apply, restrictMulRight_algEquiv_symm, restrictMulRight_algEquiv_symm] at hy
+  obtain rfl : i' = i := by
+    by_contra hne
+    simpa [hne] using h' (Pi.single i 1)
+  exact Prod.ext (WithConv.ext (AlgHom.ext fun d ↦ h' fun _ ↦ d)) rfl
 
 include hs in
 /-- **Points in connected algebras.** Let the points `s i` be a right transversal of `N` in `L`. If

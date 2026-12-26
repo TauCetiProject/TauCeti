@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MixedPoint
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Unipotent.Exponential
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
 import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.Topology.Algebra.Group.OpenKerHom.Basic
 
 /-!
 # Composition of a Weil–Deligne parameter with an algebraic representation
@@ -127,9 +128,8 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 def ofLinear (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V) :
     GroupWeilDeligneParameter E W (coordinateHopfAlgebra E n) deg q where
   φ := (GeneralLinear.pointsMulEquiv (R := E) (A := E) n).symm.toMonoidHom.comp (D.matrixHom b)
-  isOpen_ker := Subgroup.isOpen_mono
-    ((D.ker_r_le_ker_matrixHom b).trans
-      (((D.matrixHom b).ker_le_comap _).trans (MonoidHom.comap_ker _ _).le)) D.isOpen_ker
+  isOpen_ker := MonoidHom.isOpen_ker_comp_left
+    (Subgroup.isOpen_mono (D.ker_r_le_ker_matrixHom b) D.isOpen_ker) _
   N := (tangentLieEquivMatrix (R := E) (B := E) n).symm (LinearMap.toMatrix b b D.N)
   exists_iterate_N := by
     refine exists_iterate_leftInvariantDerivation_eq_zero n _ ?_

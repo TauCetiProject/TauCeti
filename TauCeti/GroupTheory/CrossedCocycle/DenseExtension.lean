@@ -11,6 +11,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.GroupTheory.CrossedCocycle.Splitting
 import TauCeti.Topology.Algebra.Group.DenseExtension
 import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Algebra.Group.OpenKerHom.Basic
 
 /-!
 # Extending crossed cocycles from a dense domain
@@ -60,11 +61,9 @@ theorem exists_isLocallyConstant_comap_eq_of_denseRange [Group D] [Group G] [IsT
   obtain ⟨Φ, hΦ, hΦφ⟩ := hι.exists_isOpen_ker_comp_eq φ
     (Filter.inter_mem hU (hβ.mem_nhds (one_mem _))) fun d hd ↦
       SemidirectProduct.ext (by simpa [φ] using h d hd.1) (by simpa [φ] using hd.2)
-  have hright : SemidirectProduct.rightHom.comp Φ = β := by
-    refine hι.monoidHom_eq_of_comp_eq ?_ hβ ?_
-    · exact Subgroup.isOpen_mono (H₁ := Φ.ker)
-        (fun x hx ↦ by simp [MonoidHom.mem_ker.1 hx]) hΦ
-    · rw [MonoidHom.comp_assoc, hΦφ, rightHom_comp_toSemidirectHom]
+  have hright : SemidirectProduct.rightHom.comp Φ = β :=
+    hι.monoidHom_eq_of_comp_eq (MonoidHom.isOpen_ker_comp_left hΦ _) hβ <| by
+      rw [MonoidHom.comp_assoc, hΦφ, rightHom_comp_toSemidirectHom]
   let c' : CrossedCocycle β := ofSemidirectHom Φ hright
   have hc' (g : G) : c' g = (Φ g).left := ofSemidirectHom_apply Φ hright g
   refine ⟨c', ?_, ext fun d ↦ ?_⟩

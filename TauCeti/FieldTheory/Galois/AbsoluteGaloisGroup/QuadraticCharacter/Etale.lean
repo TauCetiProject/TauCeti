@@ -13,6 +13,7 @@ import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.GroupTheory.GroupAction.Effective
 import TauCeti.GroupTheory.SpecificGroups.Alternating.Basic
 import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
+import TauCeti.Topology.Algebra.Group.OpenKerHom.Basic
 
 /-!
 # Galois characters of quadratic étale algebras
@@ -49,10 +50,7 @@ def etaleGaloisCharacter : AbsoluteGaloisGroup K →ₜ* ℤˣ :=
   let := Classical.decEq (A →ₐ[K] SeparableClosure K)
   let χ := Equiv.Perm.sign.comp
     (MulAction.toPermHom (AbsoluteGaloisGroup K) (A →ₐ[K] SeparableClosure K))
-  ⟨χ, χ.continuous_of_isOpen_ker <| by
-    rw [← MonoidHom.comap_ker]
-    apply Subgroup.isOpen_mono (MonoidHom.ker_le_comap _ _)
-    exact AlgHom.isOpen_ker_toPermHom⟩
+  ⟨χ, χ.continuous_of_isOpen_ker (MonoidHom.isOpen_ker_comp_left AlgHom.isOpen_ker_toPermHom _)⟩
 
 /-- The character evaluates to the sign of the permutation given by postcomposition,
 independently of the finite enumeration of the points. -/

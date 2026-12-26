@@ -33,6 +33,7 @@ representatives `γ` of the conjugates of `M`, on which `n` acts as `γ n γ⁻�
 
 ## Main results
 
+* `TauCeti.ConstantGroup.mapDomain_coordinateInlConj`: the homomorphism `n ↦ γ n γ⁻¹` on points.
 * `TauCeti.ConstantGroup.isRightTransversal_restrictActing` and
   `TauCeti.ConstantGroup.isRightTransversal_restrictActing_of_isComplement`: coset representatives
   are a right transversal.
@@ -126,6 +127,17 @@ theorem coordinateInlConj_one :
     coordinateInlConj ρ j 1 = (action (ρ.comp j)).coordinateInl := by
   simp [coordinateInlConj]
 
+omit [Finite Γ] in
+/-- On points, `coordinateInlConj` is the homomorphism `n ↦ γ n γ⁻¹`: conjugation by `γ` acts on
+`Spec H` through `ρ`. -/
+theorem mapDomain_coordinateInlConj {A : Type u} [CommRing A] [Algebra R A] (γ : Γ)
+    (n : WithConv (H →ₐ[R] A)) :
+    BialgHom.mapDomain (coordinateInlConj ρ j γ).hom n =
+      semidirectPoint (ρ.comp j) A ⟨pointsAction ρ A γ n, 1⟩ := by
+  ext x
+  rw [BialgHom.mapDomain_apply_apply, ofConv_semidirectPoint_apply, pointsAction_apply_apply,
+    coordinateInlConj_apply, map_inv]
+
 /-- The relation `γ n = (γ n γ⁻¹) γ` in `Spec H ⋊ Γ_R`, for the universal point `n` of `Spec H`. -/
 theorem mapValue_semidirectPoint_inr_mul_mapDomain_coordinateInl (γ : Γ) :
     AlgHom.mapValue (Algebra.ofId R H) (semidirectPoint ρ R (SemidirectProduct.inr γ)) *
@@ -138,10 +150,7 @@ theorem mapValue_semidirectPoint_inr_mul_mapDomain_coordinateInl (γ : Γ) :
       (action (ρ.comp j)).coordinateHopfAlgebra →ₐ[R] H) =
       semidirectPoint (ρ.comp j) H
         ⟨pointsAction ρ H γ (toConv (AlgHom.id R H)), 1⟩ := by
-    ext x
-    rw [ofConv_semidirectPoint_apply, pointsAction_apply_apply, ofConv_toConv,
-      BialgHom.coe_toAlgHom, coordinateInlConj_apply, map_inv]
-    simp
+    rw [← mapDomain_coordinateInlConj, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.id_comp]
   rw [h, mapDomain_restrictActing_semidirectPoint, ← semidirectPoint_inl,
     mapValue_semidirectPoint_inr, ← map_mul, ← map_mul]
   congr 1

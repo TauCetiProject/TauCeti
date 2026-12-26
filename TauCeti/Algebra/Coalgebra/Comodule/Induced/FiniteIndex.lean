@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.RightTransversal
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Points
+public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Product
 public import TauCeti.Algebra.Coalgebra.Comodule.Product
 public import TauCeti.RepresentationTheory.Coinduced.Precomp
 public import TauCeti.RepresentationTheory.Intertwining
@@ -101,67 +102,25 @@ variable {f : C →ₐc[R] D} {s : ι → WithConv (C →ₐ[R] R)} (hs : f.IsRi
 
 variable [Comodule R D M] [Module.Flat R C]
 
-/-- A function on `G` that is `h ↦ h • m i` on each coset `H s i` is an induced function. -/
-private theorem mem_induced_of_tensorEquiv_eq {t : M ⊗[R] C} {m : ι → M}
-    (h : hs.tensorEquiv M t = fun i ↦ coact (m i)) : t ∈ induced f.toCoalgHom M := by
-  refine (mem_induced_iff _).mpr ((hs.tensorEquiv (M ⊗[R] D)).injective (funext fun i ↦ ?_))
-  have hi := (hs.tensorEquiv_apply t i).symm.trans (congrFun h i)
-  -- Restriction to a coset commutes with left translation by `H`.
-  have hf : (f.restrictMulRight (s i)).toLinearMap.lTensor D ∘ₗ
-      ((f.toCoalgHom : C →ₗ[R] D).rTensor C ∘ₗ Coalgebra.comul) =
-        Coalgebra.comul ∘ₗ (f.restrictMulRight (s i)).toLinearMap := by
-    ext c
-    rw [← CoalgHom.toLinearMap_eq_ofClass, BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap]
-    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, BialgHom.comul_restrictMulRight]
-  -- On the coset of `s i`, the function `(h, g) ↦ h • F(g)` is `(h, h') ↦ h • (h' • m i)`.
-  have hcoact : (f.restrictMulRight (s i)).toLinearMap.lTensor (M ⊗[R] D)
-      ((coact (R := R) (C := D)).rTensor C t) =
-        (coact (R := R) (C := D)).rTensor D (coact (m i)) := by
-    rw [LinearMap.lTensor_rTensor_comm, hi]
-  -- On the coset of `s i`, the function `(h, g) ↦ F(h g)` is `(h, h') ↦ (h h') • m i`.
-  have hcomul : (f.restrictMulRight (s i)).toLinearMap.lTensor (M ⊗[R] D)
-      ((TensorProduct.assoc R M D C).symm
-        (((f.toCoalgHom : C →ₗ[R] D).rTensor C ∘ₗ Coalgebra.comul).lTensor M t)) =
-        (TensorProduct.assoc R M D D).symm (Coalgebra.comul.lTensor M (coact (m i))) := by
-    rw [← hi, ← LinearMap.lTensor_comp_apply, ← hf]
-    simp only [LinearMap.lTensor_tensor, LinearMap.lTensor_comp_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
-  rw [hs.tensorEquiv_apply, hs.tensorEquiv_apply, hcoact, hcomul, coassoc_symm_apply]
-
-include hs in
-/-- **Induced functions on a disjoint union of cosets.** If `G` is the disjoint union of the cosets
-`H s i`, then an `M`-valued function `F` on `G` is induced exactly when it is `h ↦ h • F(s i)` on
-each of them. -/
-theorem mem_induced_iff_lTensor_restrictMulRight {t : M ⊗[R] C} :
-    t ∈ induced f.toCoalgHom M ↔ ∀ i, (f.restrictMulRight (s i)).toLinearMap.lTensor M t =
-      coact (TensorProduct.lid R M (pointCochain M (s i).ofConv t)) :=
-  ⟨fun ht i ↦ lTensor_restrictMulRight_of_mem_induced f (s i) ht, fun h ↦
-    mem_induced_of_tensorEquiv_eq hs (funext fun i ↦ (hs.tensorEquiv_apply t i).trans (h i))⟩
-
 variable (M) in
 /-- **Induced functions are given by their values at coset representatives.** If `G` is the disjoint
 union of the cosets `H s i`, then `F ↦ (F(s i))ᵢ` is an isomorphism from `Ind M` to the families of
-elements of `M`. -/
-noncomputable def inducedEquivPi : induced f.toCoalgHom M ≃ₗ[R] (ι → M) where
-  __ := LinearMap.pi fun i ↦ (TensorProduct.lid R M).toLinearMap ∘ₗ
-    pointCochain M (s i).ofConv ∘ₗ SMulMemClass.subtype (induced f.toCoalgHom M)
-  invFun m := ⟨(hs.tensorEquiv M).symm fun i ↦ coact (m i),
-    mem_induced_of_tensorEquiv_eq hs (LinearEquiv.apply_symm_apply _ _)⟩
-  left_inv F := Subtype.ext <| (LinearEquiv.symm_apply_eq _).mpr <| funext fun i ↦ by
-    rw [hs.tensorEquiv_apply, lTensor_restrictMulRight_of_mem_induced f (s i) F.property]
-    -- The right side is `coact` of the component at `i` of the linear map defined above.
-    rfl
-  right_inv m := funext fun i ↦ by
-    have hm := lTensor_restrictMulRight_of_mem_induced f (s i)
-      (mem_induced_of_tensorEquiv_eq hs ((hs.tensorEquiv M).apply_symm_apply fun i ↦ coact (m i)))
-    rw [hs.lTensor_restrictMulRight_tensorEquiv_symm] at hm
-    exact (coact_injective hm).symm
+elements of `M`. It is `TauCeti.Comodule.inducedEquivTensorProduct` for the decomposition of `G`
+into cosets. -/
+noncomputable def inducedEquivPi : induced f.toCoalgHom M ≃ₗ[R] (ι → M) := by
+  classical
+  let := Fintype.ofFinite ι
+  exact (inducedEquivTensorProduct hs.bijective_map_comp_comul).trans
+    (TensorProduct.piScalarRight R R M ι)
 
 /-- The component of `inducedEquivPi` at `i` is the value at `s i`. -/
 @[simp]
 theorem inducedEquivPi_apply (F : induced f.toCoalgHom M) (i : ι) :
-    inducedEquivPi M hs F i = TensorProduct.lid R M (pointCochain M (s i).ofConv F) :=
-  (rfl)
+    inducedEquivPi M hs F i = TensorProduct.lid R M (pointCochain M (s i).ofConv F) := by
+  rw [inducedEquivPi, LinearEquiv.trans_apply, inducedEquivTensorProduct_apply]
+  induction (F : M ⊗[R] C) with
+  | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
+  | tmul m c => simp
 
 /-- The induced function with the values `m i` has the value `m i` at `s i`. -/
 @[simp]
@@ -176,6 +135,20 @@ theorem lTensor_restrictMulRight_inducedEquivPi_symm (m : ι → M) (i : ι) :
       coact (m i) := by
   rw [lTensor_restrictMulRight_of_mem_induced f (s i) (SetLike.coe_mem _),
     lid_pointCochain_inducedEquivPi_symm]
+
+include hs in
+/-- **Induced functions on a disjoint union of cosets.** If `G` is the disjoint union of the cosets
+`H s i`, then an `M`-valued function `F` on `G` is induced exactly when it is `h ↦ h • F(s i)` on
+each of them. -/
+theorem mem_induced_iff_lTensor_restrictMulRight {t : M ⊗[R] C} :
+    t ∈ induced f.toCoalgHom M ↔ ∀ i, (f.restrictMulRight (s i)).toLinearMap.lTensor M t =
+      coact (TensorProduct.lid R M (pointCochain M (s i).ofConv t)) := by
+  refine ⟨fun ht i ↦ lTensor_restrictMulRight_of_mem_induced f (s i) ht, fun h ↦ ?_⟩
+  -- `t` is the induced function with the values `t(s i)`.
+  let m (i : ι) : M := TensorProduct.lid R M (pointCochain M (s i).ofConv t)
+  have ht : t = ((inducedEquivPi M hs).symm m : M ⊗[R] C) := hs.tensor_ext fun i ↦ by
+    rw [h, lTensor_restrictMulRight_inducedEquivPi_symm]
+  exact ht ▸ SetLike.coe_mem _
 
 /-- The description of induced functions by their values is natural in the comodule `M`. -/
 theorem inducedEquivPi_inducedMap {M' : Type*} [AddCommMonoid M'] [Module R M'] [Comodule R D M']
