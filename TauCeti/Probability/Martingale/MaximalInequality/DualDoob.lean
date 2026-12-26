@@ -71,6 +71,7 @@ remove both truncations by monotone convergence.
 For Garsia's lemma the increments of `A` are not conditional expectations, but their tails are
 dominated. After telescoping the power along `A`, summation by parts with truncated subtraction
 (`ENNReal.rpow_le_ofReal_mul_add_sum_tsub_mul_tsub`) trades the increments `A (j + 1) - A j` for
+the initial term `A 0 ^ (p - 1) (A n - A 0)`, which is `A n` at `p = 1` and vanishes otherwise, and
 the tails `A n - A j`, weighted by the increments of the predictable slopes `A j ^ (p - 1)`.
 Testing the hypothesis against these weights
 (`MeasureTheory.lintegral_mul_le_lintegral_mul_of_forall_setLIntegral_le`) gives

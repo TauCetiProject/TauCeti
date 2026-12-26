@@ -255,8 +255,8 @@ theorem _root_.MeasureTheory.Martingale.setLIntegral_iSup_eNorm_sub_le_jumpNorm_
 /-- The conditional tail inequality behind Garsia's lemma: on an `F j`-measurable set, the increase
 of the running maximum of `‖f‖` from the times before `j` to the times up to `n` is bounded in
 `L¹` by `339 / 2` times the jump norm of `f` up to `n`. -/
-private theorem setLIntegral_iSup_lt_tsub_le (hf : Martingale f F μ) {j n : ℕ} (hjn : j ≤ n)
-    {s : Set Ω} (hs : MeasurableSet[F j] s) :
+private theorem setLIntegral_biSup_eNorm_tsub_le (hf : Martingale f F μ) {j n : ℕ}
+    (hjn : j ≤ n) {s : Set Ω} (hs : MeasurableSet[F j] s) :
     ∫⁻ ω in s, ((⨆ i < n + 1, ‖f i ω‖ₑ) - ⨆ i < j, ‖f i ω‖ₑ) ∂μ ≤
       .ofReal (339 / 2) * ∫⁻ ω in s, jumpNorm f n 2 ω ∂μ := by
   -- Restart from `0` at time `0` and from the previous value otherwise.
@@ -268,8 +268,8 @@ private theorem setLIntegral_iSup_lt_tsub_le (hf : Martingale f F μ) {j n : ℕ
     refine le_trans (lintegral_mono fun ω ↦ ?_) h
     simp
   | succ m =>
-    refine le_trans (lintegral_mono fun ω ↦ iSup_lt_tsub_iSup_lt_le (fun i ↦ f i ω) (n := n)
-      (le_iSup₂_of_le m m.lt_succ_self le_rfl)) ?_
+    refine le_trans (lintegral_mono fun ω ↦ biSup_eNorm_tsub_biSup_eNorm_le (fun i ↦ f i ω)
+      (n := n) (le_iSup₂_of_le m m.lt_succ_self le_rfl)) ?_
     refine (hf.setLIntegral_iSup_eNorm_sub_le_jumpNorm_two (m + 1) (n - (m + 1))
       ((hf.stronglyMeasurable m).mono (F.mono m.le_succ)) (hf.integrable m) hs).trans ?_
     gcongr with ω
@@ -283,12 +283,10 @@ the sum over `k` of the maximal functions `max_{j ≤ n} ‖f k j‖` is bounded
 `339 p / 2` times the sum over `k` of the square functions `jumpNorm (f k) n 2`, which include
 the initial values. Both sums are taken in `ℝ≥0∞`.
 
-For a single martingale this is the Davis inequality at `p = 1`; summing the conditional form of
-that estimate over the family and applying Garsia's lemma
-(`TauCeti.eLpNorm_le_mul_eLpNorm_of_forall_setLIntegral_tsub_le`) gives every `p`. For real
-martingales that are the coordinates of an `ℓ¹`-valued martingale, the left side is the sum of
-its coordinatewise running maxima; in general no summability over the family is assumed, and
-either sum may be infinite. -/
+For a single martingale this is the Davis inequality at `p = 1`. For martingales that are the
+coordinates of an `ℓ¹`-valued martingale, the left side is the `Lᵖ` norm of the sum of its
+coordinatewise running maxima; in general no summability over the family is assumed, and either
+sum may be infinite. -/
 theorem eLpNorm_tsum_iSup_eNorm_le_tsum_jumpNorm_two {f : κ → ℕ → Ω → H}
     (hf : ∀ k, Martingale (f k) F μ) {p : ℝ} (hp : 1 ≤ p) (n : ℕ) :
     eLpNorm (fun ω ↦ ∑' k, ⨆ j ≤ n, ‖f k j ω‖ₑ) (.ofReal p) μ ≤
@@ -305,6 +303,22 @@ theorem eLpNorm_tsum_iSup_eNorm_le_tsum_jumpNorm_two {f : κ → ℕ → Ω → 
     refine (AEMeasurable.iSup fun i ↦ AEMeasurable.iSup fun _ ↦ ?_).sub
       (AEMeasurable.iSup fun i ↦ AEMeasurable.iSup fun _ ↦ ?_) <;>
     exact (((hf k).stronglyMeasurable i).mono (F.le i)).aestronglyMeasurable.eNorm
+  -- Sum the conditional tail inequalities over the family.
+  have htail (j : ℕ) (hj : j < n + 1) (s : Set Ω) (hs : MeasurableSet[F j] s) :
+      ∫⁻ ω in s, (A (n + 1) ω - A j ω) ∂μ ≤
+        ∫⁻ ω in s, .ofReal (339 / 2) * ∑' k, jumpNorm (f k) n 2 ω ∂μ :=
+    calc ∫⁻ ω in s, (A (n + 1) ω - A j ω) ∂μ
+        ≤ ∫⁻ ω in s, ∑' k, ((⨆ i < n + 1, ‖f k i ω‖ₑ) - ⨆ i < j, ‖f k i ω‖ₑ) ∂μ := by
+          refine lintegral_mono fun ω ↦ tsub_le_iff_right.2 ?_
+          rw [← tsum_add]
+          exact tsum_le_tsum fun k ↦ le_tsub_add
+      _ = ∑' k, ∫⁻ ω in s, ((⨆ i < n + 1, ‖f k i ω‖ₑ) - ⨆ i < j, ‖f k i ω‖ₑ) ∂μ :=
+          lintegral_tsum fun k ↦ (hmax k j).restrict
+      _ ≤ ∑' k, .ofReal (339 / 2) * ∫⁻ ω in s, jumpNorm (f k) n 2 ω ∂μ :=
+          tsum_le_tsum fun k ↦ setLIntegral_biSup_eNorm_tsub_le (hf k) (by omega) hs
+      _ = ∫⁻ ω in s, .ofReal (339 / 2) * ∑' k, jumpNorm (f k) n 2 ω ∂μ := by
+          rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+            lintegral_tsum fun k ↦ (hjm k).restrict, ENNReal.tsum_mul_left]
   have key := eLpNorm_le_mul_eLpNorm_of_forall_setLIntegral_tsub_le (𝒢 := F) (A := A)
     (n := n + 1) (ξ := fun ω ↦ .ofReal (339 / 2) * ∑' k, jumpNorm (f k) n 2 ω)
     (by ext ω; simp [hA]) (fun ω i j hij ↦ tsum_le_tsum fun k ↦
@@ -314,23 +328,8 @@ theorem eLpNorm_tsum_iSup_eNorm_le_tsum_jumpNorm_two {f : κ → ℕ → Ω → 
       -- `Measurable.tsum` takes the σ-algebra as an instance.
       let : MeasurableSpace Ω := F j
       exact Measurable.tsum fun k ↦ StronglyAdapted.measurable_biSup_eNorm (hf k).stronglyAdapted j)
-    (aemeasurable_const.mul (AEMeasurable.tsum hjm)) (fun j hj s hs ↦ ?_)
-    (ENNReal.one_le_ofReal.2 hp)
-  · rw [hsucc n, eLpNorm_const_mul_ennreal (AEMeasurable.tsum hjm).aestronglyMeasurable,
-      ← mul_assoc, ← ENNReal.ofReal_mul (by linarith), mul_comm p] at key
-    exact key
-  -- Sum the conditional tail inequalities over the family.
-  calc ∫⁻ ω in s, (A (n + 1) ω - A j ω) ∂μ
-      ≤ ∫⁻ ω in s, ∑' k, ((⨆ i < n + 1, ‖f k i ω‖ₑ) - ⨆ i < j, ‖f k i ω‖ₑ) ∂μ := by
-        refine lintegral_mono fun ω ↦ tsub_le_iff_right.2 ?_
-        rw [← tsum_add]
-        exact tsum_le_tsum fun k ↦ le_tsub_add
-    _ = ∑' k, ∫⁻ ω in s, ((⨆ i < n + 1, ‖f k i ω‖ₑ) - ⨆ i < j, ‖f k i ω‖ₑ) ∂μ :=
-        lintegral_tsum fun k ↦ (hmax k j).restrict
-    _ ≤ ∑' k, .ofReal (339 / 2) * ∫⁻ ω in s, jumpNorm (f k) n 2 ω ∂μ :=
-        tsum_le_tsum fun k ↦ setLIntegral_iSup_lt_tsub_le (hf k) (by omega) hs
-    _ = ∫⁻ ω in s, .ofReal (339 / 2) * ∑' k, jumpNorm (f k) n 2 ω ∂μ := by
-        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-          lintegral_tsum fun k ↦ (hjm k).restrict, ENNReal.tsum_mul_left]
+    (aemeasurable_const.mul (AEMeasurable.tsum hjm)) htail (ENNReal.one_le_ofReal.2 hp)
+  rwa [hsucc n, eLpNorm_const_mul_ennreal (AEMeasurable.tsum hjm).aestronglyMeasurable,
+    ← mul_assoc, ← ENNReal.ofReal_mul (by linarith), mul_comm p] at key
 
 end TauCeti

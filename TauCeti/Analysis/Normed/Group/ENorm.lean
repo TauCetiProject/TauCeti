@@ -23,7 +23,7 @@ to zero (`TauCeti.tendsto_iSup_eNorm_of_tendsto_iSup_eNorm_sub`). The extended n
 most the supremum of the extended norms of the terms (`TauCeti.eNorm_le_iSup_eNorm_of_tendsto`).
 For a sequence, the increase of the running maximum of the extended norms after a time `j` is at
 most the running maximum of the sequence restarted at `j` from any value of no larger norm
-(`TauCeti.iSup_lt_tsub_iSup_lt_le`).
+(`TauCeti.biSup_eNorm_tsub_biSup_eNorm_le`).
 
 For a family `g` indexed by an order, the suprema of extended norms over tails control
 convergence at the two ends. If `g j → y` as `j → -∞`, then `⨆ j ≤ a, ‖g j - y‖ₑ → 0` as
@@ -48,7 +48,8 @@ theorem eNorm_le_eNorm_add_eNorm_sub' (u v : E) : ‖u‖ₑ ≤ ‖v‖ₑ + �
 /-- The increase of the running maximum of `‖u‖ₑ` from the indices below `j` to those below
 `n + 1` is at most the running maximum of the sequence restarted at time `j` from a value `c`
 whose extended norm does not exceed the earlier maximum. -/
-theorem iSup_lt_tsub_iSup_lt_le (u : ℕ → E) {j n : ℕ} {c : E} (hc : ‖c‖ₑ ≤ ⨆ i < j, ‖u i‖ₑ) :
+theorem biSup_eNorm_tsub_biSup_eNorm_le (u : ℕ → E) {j n : ℕ} {c : E}
+    (hc : ‖c‖ₑ ≤ ⨆ i < j, ‖u i‖ₑ) :
     (⨆ i < n + 1, ‖u i‖ₑ) - ⨆ i < j, ‖u i‖ₑ ≤ ⨆ t ≤ n - j, ‖u (j + t) - c‖ₑ := by
   rw [tsub_le_iff_right]
   refine iSup₂_le fun i hi ↦ ?_

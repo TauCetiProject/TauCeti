@@ -251,15 +251,15 @@ theorem lintegral_rpow_sub_one_mul_le {h φ : β → ℝ≥0∞} (hh : AEMeasura
   field_simp
 
 /-- **Hölder's inequality with cancellation of a finite factor.** If `∫⁻ B ^ r` is finite and
-`∫⁻ B ^ r ≤ c ∫⁻ G B ^ (r - 1)` for some `1 ≤ r`, then `∫⁻ B ^ r ≤ c ^ r ∫⁻ G ^ r`: Hölder's
-inequality bounds the right side by `c (∫⁻ G ^ r) ^ (1 / r) (∫⁻ B ^ r) ^ (1 - 1 / r)`, and the
-finite factor cancels. This turns Garsia-type inequalities, proved for truncations, into `Lʳ`
-bounds. -/
+`∫⁻ B ^ r ≤ c ∫⁻ G B ^ (r - 1)` for some `1 ≤ r`, then `∫⁻ B ^ r ≤ c ^ r ∫⁻ G ^ r`. This turns
+Garsia-type inequalities, proved for truncations, into `Lʳ` bounds. -/
 theorem lintegral_rpow_le_of_le_mul_lintegral_mul_rpow {B G : β → ℝ≥0∞} (hB : AEMeasurable B ν)
     (hG : AEMeasurable G ν) {r : ℝ} (hr : 1 ≤ r) (hI : ∫⁻ y, B y ^ r ∂ν ≠ ∞) {c : ℝ≥0∞}
     (h : ∫⁻ y, B y ^ r ∂ν ≤ c * ∫⁻ y, G y * B y ^ (r - 1) ∂ν) :
     ∫⁻ y, B y ^ r ∂ν ≤ c ^ r * ∫⁻ y, G y ^ r ∂ν := by
   have hr0 : 0 < r := by linarith
+  -- Hölder's inequality bounds the right side by
+  -- `c (∫⁻ G ^ r) ^ (1 / r) (∫⁻ B ^ r) ^ (1 - 1 / r)`, and the finite factor cancels.
   have holder : ∫⁻ y, G y * B y ^ (r - 1) ∂ν ≤
       (∫⁻ y, G y ^ r ∂ν) ^ (1 / r) * (∫⁻ y, B y ^ r ∂ν) ^ (1 - r⁻¹) := by
     rcases hr.eq_or_lt with rfl | hr1

@@ -18,34 +18,36 @@ import TauCeti.Probability.RandomSums.SquareFunction.Rademacher
 /-!
 # Garling's lower randomized estimate for `ℓ¹` and `L¹`
 
-Real `ℓ¹` satisfies the lower randomized martingale estimate at every exponent `1 ≤ p < ∞`: for
-every finite sequence of `Lᵖ` martingale differences `dᵢ` with values in `ℓ¹`, on a finite
-probability filtration with arbitrary atom masses,
+Real `ℓ¹`, and more generally `ℓ¹(H)` for a real Hilbert space `H`, satisfies the lower randomized
+martingale estimate at every exponent `1 ≤ p < ∞`: for every finite sequence of `Lᵖ` martingale
+differences `dᵢ` with values in `ℓ¹(H)`, on a finite probability filtration with arbitrary atom
+masses,
 
 `‖∑ᵢ dᵢ‖ₚ ≤ (339 p / 2) K ‖∑ᵢ rᵢ dᵢ‖ₚ`,
 
 where the `rᵢ` are independent fair signs on an auxiliary probability space and
 `K = TauCeti.kahaneConst 1 2` is the constant of Kahane's inequality between the first and the
-second Rademacher moments (`TauCeti.UMD.randomBound_lp_one`); the same holds for `ℓ¹(α)` over
-any index type. Every real `L¹(ν)` is finitely representable in `ℓ¹`, so it satisfies
-the same estimate (`TauCeti.UMD.randomBound_L1`). Infinite-dimensional `L¹` spaces fail UMD
+second Rademacher moments (`TauCeti.UMD.randomBound_lp_one`); the same holds for `ℓ¹(α; H)` over
+any index type. Every `L¹(ν; H)` is finitely representable in `ℓ¹(H)`, so it satisfies
+the same estimate (`TauCeti.UMD.randomBound_L1`); the real case is `H = ℝ`, and complex `L¹` is
+`H = ℂ`. Infinite-dimensional `L¹` spaces fail UMD
 (`TauCeti.UMD.beta_bochner_one_eq_top_of_not_finiteDimensional`), so by
 `TauCeti.UMD.beta_ne_top_iff_betaRandom_ne_top` their upper randomized constant is infinite: the
 lower randomized estimate alone does not characterize UMD.
 
 ## Main results
 
-* `TauCeti.UMD.randomBound_lp_one`: Garling's lower randomized estimate for real `ℓ¹`.
-* `TauCeti.UMD.randomBound_L1`: the same estimate for real `L¹(ν)`, for an arbitrary measure `ν`.
+* `TauCeti.UMD.randomBound_lp_one`: Garling's lower randomized estimate for `ℓ¹(α; H)`.
+* `TauCeti.UMD.randomBound_L1`: the same estimate for `L¹(ν; H)`, for an arbitrary measure `ν`.
 
 ## Implementation notes
 
-The terminal value of the martingale `fₙ = ∑_{i < n} dᵢ` has `ℓ¹` norm `∑ₖ |fₙ(k)|`, and each
-coordinate `f(k)` is a real martingale; only countably many coordinates of the finitely many values
-of `f` are nonzero. The Davis inequality for sequences of martingales
+The terminal value of the martingale `fₙ = ∑_{i < n} dᵢ` has `ℓ¹` norm `∑ₖ ‖fₙ(k)‖`, and each
+coordinate `f(k)` is an `H`-valued martingale; only countably many coordinates of the finitely
+many values of `f` are nonzero. The Davis inequality for sequences of martingales
 (`TauCeti.eLpNorm_tsum_iSup_eNorm_le_tsum_jumpNorm_two`) bounds the `Lᵖ` norm of
-`∑ₖ maxⱼ |fⱼ(k)|` by `339 p / 2` times that of `∑ₖ Sₖ`, where
-`Sₖ = (∑ᵢ dᵢ(k)²)^{1/2}` is the square function of the `k`-th coordinate. Pointwise on the sample
+`∑ₖ maxⱼ ‖fⱼ(k)‖` by `339 p / 2` times that of `∑ₖ Sₖ`, where
+`Sₖ = (∑ᵢ ‖dᵢ(k)‖²)^{1/2}` is the square function of the `k`-th coordinate. Pointwise on the sample
 space, Khintchine's lower inequality in `ℓ¹`
 (`TauCeti.tsum_ofReal_sqrt_sum_sq_le_kahaneConst_mul_eLpNorm`) bounds `∑ₖ Sₖ` by `K` times the
 `L¹` average over the signs of `‖∑ᵢ rᵢ dᵢ‖`, which is at most its `Lᵖ` average.
@@ -69,11 +71,13 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.UMD
 
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+
 /-- Khintchine's lower inequality in `ℓ¹`, applied pointwise to the increments of a path starting
 at `0`: the square functions of the coordinates in any set `C` sum to at most `kahaneConst 1 2`
 times the average over the signs of the randomized sum of the first `n` increments. -/
 private theorem tsum_jumpNorm_le_kahaneConst_mul_eLpNorm {Ω α : Type*}
-    (f : ℕ → Ω → lp (fun _ : α ↦ ℝ) 1) (hf0 : f 0 = 0) (C : Set α) (n : ℕ) (ω : Ω) :
+    (f : ℕ → Ω → lp (fun _ : α ↦ H) 1) (hf0 : f 0 = 0) (C : Set α) (n : ℕ) (ω : Ω) :
     ∑' k : C, jumpNorm (fun j ω ↦ f j ω k) n 2 ω ≤ kahaneConst 1 2 *
       eLpNorm (fun ε : Fin n → ℤˣ ↦ ∑ i, ε i • (f (i + 1) - f i) ω) 1 (uniformOn Set.univ) := by
   refine le_trans (le_of_eq (tsum_congr fun k ↦ ?_))
@@ -83,12 +87,12 @@ private theorem tsum_jumpNorm_le_kahaneConst_mul_eLpNorm {Ω α : Type*}
   rw [jumpNorm_two_eq_ofReal_sqrt]
   simp [hf0]
 
-/-- **Garling's lower randomized estimate for `ℓ¹`.** Real `ℓ¹(α)` over an arbitrary index type
-satisfies the lower randomized martingale bound at every exponent `1 ≤ p < ∞`, with constant
-`339 p / 2` times the constant `kahaneConst 1 2` of Kahane's inequality between the first and the
-second Rademacher moments. -/
-theorem randomBound_lp_one {α : Type*} {p : ℝ} (hp : 1 ≤ p) :
-    RandomBound (lp (fun _ : α ↦ ℝ) 1) false (.ofReal p)
+/-- **Garling's lower randomized estimate for `ℓ¹`.** For a real Hilbert space `H`, `ℓ¹(α; H)`
+over an arbitrary index type satisfies the lower randomized martingale bound at every exponent
+`1 ≤ p < ∞`, with constant `339 p / 2` times the constant `kahaneConst 1 2` of Kahane's inequality
+between the first and the second Rademacher moments. -/
+theorem randomBound_lp_one [CompleteSpace H] {α : Type*} {p : ℝ} (hp : 1 ≤ p) :
+    RandomBound (lp (fun _ : α ↦ H) 1) false (.ofReal p)
       (.ofReal (339 / 2 * p) * kahaneConst 1 2) := by
   rw [randomBound_iff]
   intro N μ _ F n d hd
@@ -103,7 +107,7 @@ theorem randomBound_lp_one {α : Type*} {p : ℝ} (hp : 1 ≤ p) :
   have : Countable C := (Set.countable_iUnion fun j ↦ Set.countable_iUnion fun ω ↦
     (lp.memℓp (f j ω)).countable_dsupport ENNReal.one_ne_top).to_subtype
   have hg (k : C) : Martingale (fun j ω ↦ f j ω k) F μ :=
-    (lp.evalCLM ℝ (fun _ : α ↦ ℝ) 1 k).martingale_comp hf
+    (lp.evalCLM ℝ (fun _ : α ↦ H) 1 k).martingale_comp hf
   rw [eLpNorm_congr_ae hterm.symm, rademacherELpNorm_congr_ae _ _ _ fun i ↦ (hinc i).symm]
   calc eLpNorm (f n) (.ofReal p) μ
       ≤ eLpNorm (fun ω ↦ ∑' k : C, ⨆ j ≤ n, ‖f j ω k‖ₑ) (.ofReal p) μ := by
@@ -138,12 +142,13 @@ theorem randomBound_lp_one {α : Type*} {p : ℝ} (hp : 1 ≤ p) :
         exact eLpNorm_le_eLpNorm_of_exponent_le hp1
     _ = _ := (mul_assoc _ _ _).symm
 
-/-- **Garling's lower randomized estimate for `L¹`.** For an arbitrary measure `ν`, real `L¹(ν)`
-satisfies the lower randomized martingale bound at every exponent `1 ≤ p < ∞`, with the constant
-of `TauCeti.UMD.randomBound_lp_one`. -/
-theorem randomBound_L1 {α : Type*} [MeasurableSpace α] {ν : Measure α} {p : ℝ} (hp : 1 ≤ p) :
-    RandomBound (Lp ℝ 1 ν) false (.ofReal p) (.ofReal (339 / 2 * p) * kahaneConst 1 2) :=
+/-- **Garling's lower randomized estimate for `L¹`.** For an arbitrary measure `ν` and a real
+Hilbert space `H`, `L¹(ν; H)` satisfies the lower randomized martingale bound at every exponent
+`1 ≤ p < ∞`, with the constant of `TauCeti.UMD.randomBound_lp_one`. -/
+theorem randomBound_L1 [CompleteSpace H] {α : Type*} [MeasurableSpace α] {ν : Measure α} {p : ℝ}
+    (hp : 1 ≤ p) :
+    RandomBound (Lp H 1 ν) false (.ofReal p) (.ofReal (339 / 2 * p) * kahaneConst 1 2) :=
   (randomBound_lp_one hp).finitelyRepresentable
-    (finitelyRepresentable_Lp_lp ℝ ℝ ENNReal.one_ne_top ν)
+    (finitelyRepresentable_Lp_lp ℝ H ENNReal.one_ne_top ν)
 
 end TauCeti.UMD

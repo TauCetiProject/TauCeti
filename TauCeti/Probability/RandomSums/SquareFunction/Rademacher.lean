@@ -16,8 +16,9 @@ import TauCeti.Probability.RandomSums.SquareFunction
 /-!
 # Khintchine's lower inequality in `ℓ¹`
 
-For finitely many vectors `xᵢ` in real `ℓ¹(α)`, over an arbitrary index type `α`, the sum over the
-coordinates `k` of the Euclidean norms `(∑ᵢ xᵢ(k)²)^{1/2}` is at most `K` times the average of
+For finitely many vectors `xᵢ` in `ℓ¹(α; H)`, over an arbitrary index type `α` and with values in
+a real inner product space `H`, the sum over the coordinates `k` of the Euclidean norms
+`(∑ᵢ ‖xᵢ(k)‖²)^{1/2}` is at most `K` times the average of
 `‖∑ᵢ εᵢ xᵢ‖` over the uniform sign cube, where `K = TauCeti.kahaneConst 1 2` is the constant of
 Kahane's inequality between the first and the second Rademacher moments
 (`TauCeti.tsum_ofReal_sqrt_sum_sq_le_kahaneConst_mul_eLpNorm`). It is the square-function
@@ -39,12 +40,13 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-/-- **Khintchine's lower inequality in `ℓ¹`.** For finitely many `xᵢ ∈ ℓ¹(α)`, the sum over the
-coordinates `k` of the Euclidean norms `(∑ᵢ xᵢ(k)²)^{1/2}` is at most `kahaneConst 1 2` times the
-average of `‖∑ᵢ εᵢ xᵢ‖` over the uniform sign cube. -/
-theorem tsum_ofReal_sqrt_sum_sq_le_kahaneConst_mul_eLpNorm {ι α : Type*} [Fintype ι]
-    (x : ι → lp (fun _ : α ↦ ℝ) 1) :
-    ∑' k, ENNReal.ofReal √(∑ i, x i k ^ 2) ≤
+/-- **Khintchine's lower inequality in `ℓ¹`.** For finitely many `xᵢ ∈ ℓ¹(α; H)`, with `H` a real
+inner product space, the sum over the coordinates `k` of the Euclidean norms
+`(∑ᵢ ‖xᵢ(k)‖²)^{1/2}` is at most `kahaneConst 1 2` times the average of `‖∑ᵢ εᵢ xᵢ‖` over the
+uniform sign cube. -/
+theorem tsum_ofReal_sqrt_sum_sq_le_kahaneConst_mul_eLpNorm {ι α H : Type*} [Fintype ι]
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H] (x : ι → lp (fun _ : α ↦ H) 1) :
+    ∑' k, ENNReal.ofReal √(∑ i, ‖x i k‖ ^ 2) ≤
       kahaneConst 1 2 * eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i) 1 (uniformOn Set.univ) := by
   classical
   -- It suffices to bound the sum over each finite set `t` of coordinates.
@@ -59,7 +61,7 @@ theorem tsum_ofReal_sqrt_sum_sq_le_kahaneConst_mul_eLpNorm {ι α : Type*} [Fint
     (fun _ ↦ StronglyMeasurable.of_discrete.aestronglyMeasurable) (a := kahaneConst 1 2)
     fun c ↦ by
       have hK := rademacherSecondMoment_le_kahaneConst_mul_rademacherMoment one_pos c
-      rw [rademacherSecondMoment_eq_norm_toLp_two (𝕜 := ℝ), EuclideanSpace.norm_eq] at hK
+      rw [rademacherSecondMoment_eq_norm_toLp_two (𝕜 := ℝ), PiLp.norm_eq_of_L2] at hK
       have hmom := eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment one_pos c
       rw [ENNReal.ofReal_one] at hmom
       calc ENNReal.ofReal √(∑ i, ‖c i‖ ^ 2)
@@ -68,9 +70,9 @@ theorem tsum_ofReal_sqrt_sum_sq_le_kahaneConst_mul_eLpNorm {ι α : Type*} [Fint
         _ = kahaneConst 1 2 * eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ((ε i : ℤ) : ℝ) • c i) (min 1 1)
               (uniformOn Set.univ) := by
             rw [ENNReal.ofReal_mul NNReal.zero_le_coe, ENNReal.ofReal_coe_nnreal, ← hmom, min_self]
-            simp [Units.smul_def]
+            simp [Units.smul_def, Int.cast_smul_eq_zsmul]
   -- The left side is the `L¹` norm for the counting measure on `t`.
-  simp only [squareFunctionNorm_def, Real.norm_eq_abs, sq_abs] at h
+  rw [squareFunctionNorm_def] at h
   rw [eLpNorm_one_eq_lintegral_eNorm StronglyMeasurable.of_discrete.aestronglyMeasurable,
     lintegral_count, tsum_fintype] at h
   refine le_of_eq_of_le ?_ (h.trans (mul_le_mul_right ?_ _))
@@ -80,7 +82,7 @@ theorem tsum_ofReal_sqrt_sum_sq_le_kahaneConst_mul_eLpNorm {ι α : Type*} [Fint
   refine eLpNorm_mono_eNorm StronglyMeasurable.of_discrete.aestronglyMeasurable fun ε ↦ ?_
   rw [eNorm_eq_self, eLpNorm_one_eq_lintegral_eNorm
     StronglyMeasurable.of_discrete.aestronglyMeasurable, lintegral_count]
-  simpa [Units.smul_def] using
+  simpa [Units.smul_def, Int.cast_smul_eq_zsmul] using
     lp.tsum_enorm_rpow_comp_le (by simp) (∑ i, ε i • x i) (Subtype.val_injective (p := (· ∈ t)))
 
 end TauCeti

@@ -24,9 +24,6 @@ subordination estimate to the original martingale and its lift, in both orders, 
 gives the two square-function estimates with the same constant. The construction and its
 norm identities themselves work in arbitrary seminormed spaces.
 
-The square function `jumpNorm f N 2` is also written in closed form, as the Euclidean norm of the
-initial value and the first `N` increments (`TauCeti.jumpNorm_two_eq_ofReal_sqrt`).
-
 ## References
 
 * D. L. Burkholder, *Sharp inequalities for martingales and stochastic integrals*,
@@ -172,15 +169,6 @@ theorem eNorm_hilbertSquareFunctionLift_le (f : ℕ → Ω → E) (N t : ℕ) (�
   · rw [hilbertSquareFunctionLift_apply_succ_of_le f N t ω j hj, norm_zero,
       zero_pow two_ne_zero]
     exact sq_nonneg _
-
-/-- The square function of a path is the Euclidean norm of its initial value and its first `n`
-increments. -/
-theorem jumpNorm_two_eq_ofReal_sqrt (f : ℕ → Ω → E) (n : ℕ) (ω : Ω) :
-    jumpNorm f n 2 ω =
-      ENNReal.ofReal √(‖f 0 ω‖ ^ 2 + ∑ i : Fin n, ‖f (i + 1) ω - f i ω‖ ^ 2) := by
-  rw [← ofReal_norm_toLp_jumpDiff f n two_pos ω, ENNReal.ofReal_ofNat, PiLp.norm_eq_of_L2,
-    Fin.sum_univ_succ]
-  simp [jumpDiff_zero, jumpDiff_succ]
 
 end Norm
 

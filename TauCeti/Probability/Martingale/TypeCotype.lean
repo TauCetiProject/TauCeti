@@ -81,6 +81,8 @@ We prove the elementary facts about these notions:
 * `TauCeti.eLpNorm_jumpNorm_rpow_of_finite`: on a finite space, the `p`-th power of the `Lᵖ` norm
   of the jump norm with exponent `p` is the sum of the `p`-th moments of the initial value and of
   the differences.
+* `TauCeti.jumpNorm_two_eq_ofReal_sqrt`: the jump norm with exponent `2` is the Euclidean norm of
+  the initial value and the differences.
 * `TauCeti.jumpNorm_add_le`: Minkowski's inequality for the jump norm with exponent `s ≥ 1`.
 * `TauCeti.jumpNorm_restart_le`: restarting a path at a later time from its previous value can
   only decrease its jump norm with any exponent `s ≥ 0`.
@@ -189,6 +191,15 @@ value and of the differences. -/
 theorem jumpNorm_rpow (f : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : s ≠ 0) (ω : Ω) :
     jumpNorm f N s ω ^ s = ‖f 0 ω‖ₑ ^ s + ∑ j ∈ range N, ‖f (j + 1) ω - f j ω‖ₑ ^ s := by
   rw [jumpNorm_def, one_div, ENNReal.rpow_inv_rpow hs]
+
+/-- The square function of a path is the Euclidean norm of its initial value and its first `n`
+increments. -/
+theorem jumpNorm_two_eq_ofReal_sqrt (f : ℕ → Ω → E) (n : ℕ) (ω : Ω) :
+    jumpNorm f n 2 ω =
+      ENNReal.ofReal √(‖f 0 ω‖ ^ 2 + ∑ i : Fin n, ‖f (i + 1) ω - f i ω‖ ^ 2) := by
+  rw [← ofReal_norm_toLp_jumpDiff f n two_pos ω, ENNReal.ofReal_ofNat, PiLp.norm_eq_of_L2,
+    Fin.sum_univ_succ]
+  simp [jumpDiff_zero, jumpDiff_succ]
 
 /-- If every succeeding jump has norm at least `δ`, the jump norm is at least
 `(N * δ ^ s) ^ (1 / s)`. The initial value can only increase this lower bound. -/
