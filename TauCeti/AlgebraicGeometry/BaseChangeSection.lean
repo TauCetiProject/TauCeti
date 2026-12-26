@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.AlgebraicGeometry.Limits
-public import TauCeti.CategoryTheory.Comma.Over
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Scheme.Opens
@@ -292,6 +292,16 @@ lemma baseChangeSection_comp_whiskerLeft_left {Y Z : Over S} {y₀ : S ⟶ Y.lef
   apply pullback.hom_ext <;> simp [hyz]
 
 variable {S' : Scheme.{u}} (g : S' ⟶ S)
+
+open MonoidalCategory in
+/-- Base change of a pointed morphism preserves the base-changed sections. -/
+theorem baseChangeSection_comp_pullbackLeftHom_left {X Y : Over S}
+    {x : S ⟶ X.left} {y : S ⟶ Y.left} (hx : x ≫ X.hom = 𝟙 S) (hy : y ≫ Y.hom = 𝟙 S)
+    (h : X ⟶ Y) (hxy : x ≫ h.left = y) :
+    baseChangeSection X.hom x hx (Over.mk g) ≫ (Over.pullbackLeftHom g h).left =
+      baseChangeSection Y.hom y hy (Over.mk g) := by
+  simpa only [Over.whiskerLeft_left_eq_pullbackLeftMap, Over.pullbackLeftHom_left, Over.mk_hom]
+    using baseChangeSection_comp_whiskerLeft_left hx hy h hxy (Over.mk g)
 
 /-- A point of the base-changed scheme gives a point of the original scheme over the same
 test scheme by composing with the second pullback projection. -/

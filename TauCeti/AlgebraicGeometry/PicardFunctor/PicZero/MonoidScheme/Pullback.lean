@@ -117,9 +117,7 @@ theorem toLineBundleClass_rigidifiedPicardZeroFunctorPullback_app (f : G ⟶ H) 
     (rigidifiedPicardFunctorPullback_app_apply
       (η[G].w.trans Over.tensorUnit_hom) (η[H].w.trans Over.tensorUnit_hom)
       f (Over.one_hom_left f) T a'))
-  have hmap : (T.unop ◁ f).left = Over.pullbackLeftMap T.unop.hom f := by
-    apply pullback.hom_ext <;> simp
-  rw [← hmap]
+  rw [← Over.whiskerLeft_left_eq_pullbackLeftMap]
   exact RigidifiedLineBundleClass.toLineBundleClass_pullback _ a'
 
 /-- Pullback along the identity acts identically on translation-invariant rigidified classes. -/

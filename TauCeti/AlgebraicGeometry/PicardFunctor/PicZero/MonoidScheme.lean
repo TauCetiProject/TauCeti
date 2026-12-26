@@ -264,6 +264,24 @@ lemma rigidifiedPicardZeroFunctor.hom_ext {C : Type*} [Category C] {H : C ⥤ (O
 
 section BaseChange
 
+/-- Restriction on underlying line-bundle classes is pullback along the test morphism. -/
+theorem rigidifiedPicardZeroFunctor_toLineBundleClass_map {T U : Over S} (d : T ⟶ U)
+    (a : (rigidifiedPicardZeroFunctor G).obj (op U)) :
+    RigidifiedLineBundleClass.toLineBundleClass
+      ((rigidifiedPicardZeroFunctorι G).app (op T) ((rigidifiedPicardZeroFunctor G).map d.op a)) =
+      LineBundleClass.pullback ((Over.pullback G.hom).map d).left
+        (RigidifiedLineBundleClass.toLineBundleClass ((rigidifiedPicardZeroFunctorι G).app
+          (op U) a)) := by
+  let e := η[G].w.trans Over.tensorUnit_hom
+  let c : RigidifiedLineBundleClass (baseChangeSection G.hom η[G].left e U) :=
+    (rigidifiedPicardZeroFunctorι G).app (op U) a
+  have hd := ConcreteCategory.congr_hom ((rigidifiedPicardZeroFunctorι G).naturality d.op) a
+  simp only [ConcreteCategory.comp_apply] at hd
+  refine (congrArg RigidifiedLineBundleClass.toLineBundleClass hd).trans ?_
+  exact (congrArg RigidifiedLineBundleClass.toLineBundleClass
+    (rigidifiedPicardFunctor_map_apply G.hom η[G].left e d.op c)).trans
+      (RigidifiedLineBundleClass.toLineBundleClass_pullback _ c)
+
 variable {S' : Scheme.{u}} (g : S' ⟶ S)
 
 /-- The fibre over `t` of the base change of `G_{S'}` to `T` is the fibre over `t` of the base
@@ -393,6 +411,19 @@ theorem rigidifiedPicardZeroFunctorι_app_rigidifiedPicardZeroFunctorBaseChangeI
     CommGrpCat.comp_apply, CommGrpCat.comp_apply] at hincl
   exact hincl.trans (rigidifiedPicardFunctorBaseChangeIso_hom_app_apply G.hom g η[G].left
     (η[G].w.trans Over.tensorUnit_hom) (op T) _)
+
+/-- On underlying line-bundle classes, rigidified `Pic⁰` base change is pullback. -/
+theorem rigidifiedPicardZeroFunctor_toLineBundleClass_baseChange {T : Over S'}
+    (a : (rigidifiedPicardZeroFunctor (Over.mk (pullback.fst g G.hom))).obj (op T)) :
+    RigidifiedLineBundleClass.toLineBundleClass
+      ((rigidifiedPicardZeroFunctorι G).app (op ((Over.map g).obj T))
+        ((rigidifiedPicardZeroFunctorBaseChangeIso G g).hom.app (op T) a)) =
+      LineBundleClass.pullback (pullbackRightPullbackFstIso g G.hom T.hom).inv
+        (RigidifiedLineBundleClass.toLineBundleClass
+          ((rigidifiedPicardZeroFunctorι (Over.mk (pullback.fst g G.hom))).app (op T) a)) :=
+  (congrArg RigidifiedLineBundleClass.toLineBundleClass
+    (rigidifiedPicardZeroFunctorι_app_rigidifiedPicardZeroFunctorBaseChangeIso_hom_app_apply
+      G g a)).trans (RigidifiedLineBundleClass.toLineBundleClass_pullback _ _)
 
 /-- The inverse of `rigidifiedPicardZeroFunctorBaseChangeIso` is the restriction of the inverse of
 the base-change comparison `rigidifiedPicardFunctorBaseChangeIso`. -/

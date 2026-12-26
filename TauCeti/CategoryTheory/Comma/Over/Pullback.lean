@@ -270,6 +270,14 @@ theorem pullbackLeftMap_def (h : X ⟶ Y) :
       Limits.pullback.map g X.hom g Y.hom (𝟙 T) h.left (𝟙 S) (by simp) (by simp) :=
   (rfl)
 
+omit [HasPullback g X.hom] [HasPullback g Y.hom] in
+open MonoidalCategory in
+attribute [local instance] Over.cartesianMonoidalCategory in
+/-- The underlying map of left whiskering is the left-ordered pullback of a morphism. -/
+theorem whiskerLeft_left_eq_pullbackLeftMap [HasPullbacks C] {A : C} (T : Over A)
+    {U V : Over A} (h : U ⟶ V) : (T ◁ h).left = pullbackLeftMap T.hom h := by
+  rw [whiskerLeft_left, pullbackLeftMap_def]
+
 /-- The left-ordered base-change map preserves the first projection. -/
 @[reassoc (attr := simp)]
 theorem pullbackLeftMap_fst (h : X ⟶ Y) :

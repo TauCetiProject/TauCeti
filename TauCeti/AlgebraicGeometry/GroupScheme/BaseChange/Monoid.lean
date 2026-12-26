@@ -257,6 +257,73 @@ theorem baseChangeMonObj_mul_left_comp_pullbackRightPullbackFstIso_hom (t : S'' 
     congr 1
     apply pullback.hom_ext <;> simp
 
+omit [MonObj G] in
+/-- Reassociation of the left-ordered base changes of a monoid scheme. -/
+def baseChangeMonoidCompIso (h : S'' ⟶ S') :
+    Over.mk (pullback.fst h (Over.mk (pullback.fst g G.hom)).hom) ≅
+      Over.mk (pullback.fst (h ≫ g) G.hom) :=
+  Over.isoMk (pullbackRightPullbackFstIso g G.hom h) (by simp)
+
+omit [MonObj G] in
+/-- The forward map of the monoid comparison is the pullback associator. -/
+@[simp]
+theorem baseChangeMonoidCompIso_hom_left (h : S'' ⟶ S') :
+    (baseChangeMonoidCompIso (G := G) g h).hom.left =
+      (pullbackRightPullbackFstIso g G.hom h).hom :=
+  Over.isoMk_hom_left _ _
+
+omit [MonObj G] in
+/-- The inverse map of the monoid comparison is inverse reassociation. -/
+@[simp]
+theorem baseChangeMonoidCompIso_inv_left (h : S'' ⟶ S') :
+    (baseChangeMonoidCompIso (G := G) g h).inv.left =
+      (pullbackRightPullbackFstIso g G.hom h).inv :=
+  Over.isoMk_inv_left _ _
+
+instance isMonHom_baseChangeMonoidCompIso_hom (h : S'' ⟶ S') :
+    IsMonHom (baseChangeMonoidCompIso (G := G) g h).hom where
+  one_hom := by
+    apply Over.OverMorphism.ext
+    exact baseChangeMonObj_one_left_comp_pullbackRightPullbackFstIso_hom (G := G) g h
+  mul_hom := by
+    apply Over.OverMorphism.ext
+    rw [Over.comp_left, Over.comp_left, Over.tensorHom_left]
+    exact baseChangeMonObj_mul_left_comp_pullbackRightPullbackFstIso_hom (G := G) g h
+
+/-- The left-ordered base change along the identity is canonically the original family. -/
+def baseChangeMonoidIdIso (G : Over S) : Over.mk (pullback.fst (𝟙 S) G.hom) ≅ G :=
+  Over.isoMk (asIso (pullback.snd (𝟙 S) G.hom)) (by
+    rw [asIso_hom, ← pullback.condition, Category.comp_id]
+    exact rfl)
+
+/-- The forward map of the identity base-change comparison is the second projection. -/
+@[simp]
+theorem baseChangeMonoidIdIso_hom_left (G : Over S) :
+    (baseChangeMonoidIdIso G).hom.left = pullback.snd (𝟙 S) G.hom := by
+  simp [baseChangeMonoidIdIso]
+
+/-- The first projection of the inverse of the identity comparison is the structure map. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMonoidIdIso_inv_left_fst (G : Over S) :
+    (baseChangeMonoidIdIso G).inv.left ≫ pullback.fst (𝟙 S) G.hom = G.hom := by
+  simpa only [Over.mk_hom] using (baseChangeMonoidIdIso G).inv.w
+
+/-- The second projection of the inverse of the identity comparison is the identity. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMonoidIdIso_inv_left_snd (G : Over S) :
+    (baseChangeMonoidIdIso G).inv.left ≫ pullback.snd (𝟙 S) G.hom = 𝟙 G.left := by
+  rw [← baseChangeMonoidIdIso_hom_left, ← Over.comp_left, Iso.inv_hom_id, Over.id_left]
+
+instance isMonHom_baseChangeMonoidIdIso_hom : IsMonHom (baseChangeMonoidIdIso G).hom where
+  one_hom := by
+    apply Over.OverMorphism.ext
+    simpa only [Over.comp_left, Category.id_comp, baseChangeMonoidIdIso_hom_left] using
+      baseChangeMonObj_one_left_snd (G := G) (𝟙 S)
+  mul_hom := by
+    apply Over.OverMorphism.ext
+    simpa only [Over.comp_left, Over.tensorHom_left, baseChangeMonoidIdIso_hom_left,
+      Over.mk_hom] using baseChangeMonObj_mul_left_snd (G := G) (𝟙 S)
+
 end
 
 end TauCeti.GroupScheme

@@ -290,6 +290,15 @@ def rigidifiedPicardFunctorBaseChangeIso :
   rigidifiedPicardFunctorIso _ _ _ ≪≫ relativePicardPresheafBaseChangeIso f g ≪≫
     Functor.isoWhiskerLeft (Over.map g).op (rigidifiedPicardFunctorIso f x₀ hx₀).symm
 
+/-- Under the comparison with the relative Picard presheaf, rigidified base change is
+relative Picard base change. -/
+@[reassoc]
+theorem rigidifiedPicardFunctorBaseChangeIso_hom_comp_whiskerLeft_iso_hom :
+    (rigidifiedPicardFunctorBaseChangeIso f g x₀ hx₀).hom ≫
+      Functor.whiskerLeft (Over.map g).op (rigidifiedPicardFunctorIso f x₀ hx₀).hom =
+        (rigidifiedPicardFunctorIso _ _ _).hom ≫ (relativePicardPresheafBaseChangeIso f g).hom := by
+  simp [rigidifiedPicardFunctorBaseChangeIso, ← Functor.whiskerLeft_comp]
+
 /-- Under the comparison with the relative Picard presheaf, the base change isomorphism of the
 rigidified Picard functors is pullback of underlying line bundles. -/
 private lemma rigidifiedPicardFunctorIso_hom_app_baseChangeIso_hom_app (T : (Over S')ᵒᵖ)
@@ -301,10 +310,7 @@ private lemma rigidifiedPicardFunctorIso_hom_app_baseChangeIso_hom_app (T : (Ove
       (QuotientGroup.mk (LineBundleClass.pullback (pullbackRightPullbackFstIso g f T.unop.hom).inv
           (RigidifiedLineBundleClass.toLineBundleClass a)) :
         (relativePicardPresheaf f).obj (Opposite.op ((Over.map g).obj T.unop))) := by
-  have h : (rigidifiedPicardFunctorBaseChangeIso f g x₀ hx₀).hom ≫
-      Functor.whiskerLeft (Over.map g).op (rigidifiedPicardFunctorIso f x₀ hx₀).hom =
-        (rigidifiedPicardFunctorIso _ _ _).hom ≫ (relativePicardPresheafBaseChangeIso f g).hom := by
-    simp [rigidifiedPicardFunctorBaseChangeIso, ← Functor.whiskerLeft_comp]
+  have h := rigidifiedPicardFunctorBaseChangeIso_hom_comp_whiskerLeft_iso_hom f g x₀ hx₀
   -- Both sides are elements of the carriers, which the functors' objects only unfold to at
   -- default transparency, so the composites are compared by `refine` and `exact`.
   refine (ConcreteCategory.congr_hom (NatTrans.congr_app h T) a).trans ?_

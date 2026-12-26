@@ -44,7 +44,7 @@ classes into relative Picard pullback.
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry Opposite
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -155,8 +155,8 @@ theorem rigidifiedPicardFunctorPullback_comp_rigidifiedPicardFunctorIso_hom (h :
         ((rigidifiedPicardFunctorIso Y.hom y₀ hy₀).hom.app T (RigidifiedLineBundleClass.mk P)) := by
     rw [rigidifiedPicardFunctorPullback_app_apply, rigidifiedPicardFunctorIso_hom_app_apply,
       rigidifiedPicardFunctorIso_hom_app_apply, relativePicardPresheafPullback_app_mk,
-      RigidifiedLineBundleClass.toLineBundleClass_pullback, Over.whiskerLeft_left,
-      Over.pullbackLeftMap_def]
+      RigidifiedLineBundleClass.toLineBundleClass_pullback,
+      Over.whiskerLeft_left_eq_pullbackLeftMap]
   -- The composites apply their components in turn. The intermediate objects are values of the
   -- functors, which unfold to the class groups only at default transparency, so the composites
   -- are not rewritten but compared with `key` by `exact`.
@@ -316,6 +316,56 @@ end
 section BaseChange
 
 variable {S S' : Scheme.{u}} {X Y : Over S}
+
+/-- The relative Picard base-change square, evaluated on a class of a test scheme. -/
+theorem relativePicardPresheafPullback_baseChange_app (g : S' ⟶ S) (d : X ⟶ Y)
+    (T : (Over S')ᵒᵖ) (c : (relativePicardPresheaf (pullback.fst g Y.hom)).obj T) :
+    (relativePicardPresheafBaseChangeIso X.hom g).hom.app T
+        ((relativePicardPresheafPullback (Over.pullbackLeftHom g d)).app T c) =
+      (relativePicardPresheafPullback d).app ((Over.map g).op.obj T)
+        ((relativePicardPresheafBaseChangeIso Y.hom g).hom.app T c) := by
+  obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective c
+  rw [relativePicardPresheafPullback_app_mk, relativePicardPresheafBaseChangeIso_hom_app_mk,
+    relativePicardPresheafBaseChangeIso_hom_app_mk, relativePicardPresheafPullback_app_mk,
+    LineBundleClass.pullback_comp, LineBundleClass.pullback_comp]
+  simp only [Functor.op_obj, unop_op, Over.map_obj_hom, Over.map_obj_left]
+  rw [Over.pullbackRightPullbackFstIso_inv_naturality]
+
+/-- Relative Picard pullback commutes with the base-change comparison of families. -/
+@[reassoc]
+theorem relativePicardPresheafPullback_comp_baseChangeIso_hom (g : S' ⟶ S) (d : X ⟶ Y) :
+    relativePicardPresheafPullback (Over.pullbackLeftHom g d) ≫
+        (relativePicardPresheafBaseChangeIso X.hom g).hom =
+      (relativePicardPresheafBaseChangeIso Y.hom g).hom ≫
+        Functor.whiskerLeft (Over.map g).op (relativePicardPresheafPullback d) := by
+  ext T c
+  exact relativePicardPresheafPullback_baseChange_app g d T c
+
+/-- Base change of rigidified line-bundle classes commutes with pullback along a pointed
+morphism. The base-changed morphism is written with the new base as its first factor. -/
+theorem rigidifiedPicardFunctorBaseChangeIso_hom_naturality (g : S' ⟶ S)
+    {x : S ⟶ X.left} {y : S ⟶ Y.left} (hx : x ≫ X.hom = 𝟙 S) (hy : y ≫ Y.hom = 𝟙 S)
+    (h : X ⟶ Y) (hxy : x ≫ h.left = y) :
+    rigidifiedPicardFunctorPullback (baseChangeSection_fst X.hom x hx (Over.mk g))
+        (baseChangeSection_fst Y.hom y hy (Over.mk g)) (Over.pullbackLeftHom g h)
+        (baseChangeSection_comp_pullbackLeftHom_left g hx hy h hxy) ≫
+      (rigidifiedPicardFunctorBaseChangeIso X.hom g x hx).hom =
+    (rigidifiedPicardFunctorBaseChangeIso Y.hom g y hy).hom ≫
+      Functor.whiskerLeft (Over.map g).op (rigidifiedPicardFunctorPullback hx hy h hxy) := by
+  apply (cancel_mono (Functor.whiskerLeft (Over.map g).op
+    (rigidifiedPicardFunctorIso X.hom x hx).hom)).mp
+  rw [Category.assoc, rigidifiedPicardFunctorBaseChangeIso_hom_comp_whiskerLeft_iso_hom]
+  refine (rigidifiedPicardFunctorPullback_comp_rigidifiedPicardFunctorIso_hom_assoc
+    (baseChangeSection_fst X.hom x hx (Over.mk g))
+    (baseChangeSection_fst Y.hom y hy (Over.mk g)) (Over.pullbackLeftHom g h)
+    (baseChangeSection_comp_pullbackLeftHom_left g hx hy h hxy) _).trans ?_
+  rw [relativePicardPresheafPullback_comp_baseChangeIso_hom,
+    Category.assoc, ← Functor.whiskerLeft_comp,
+    rigidifiedPicardFunctorPullback_comp_rigidifiedPicardFunctorIso_hom,
+    Functor.whiskerLeft_comp]
+  rw [rigidifiedPicardFunctorBaseChangeIso_hom_comp_whiskerLeft_iso_hom_assoc]
+  -- The structure map of the left-ordered slice object is its first projection.
+  rfl
 
 private theorem relativePicardFppfSheafPullback_baseChange_app_mk (g : S' ⟶ S) (h : X ⟶ Y)
     (T : (Over S')ᵒᵖ) (a : LineBundleClass (pullback T.unop.hom (pullback.fst g Y.hom))) :
