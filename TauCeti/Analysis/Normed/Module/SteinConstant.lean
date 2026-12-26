@@ -22,9 +22,11 @@ family when every test satisfies
 `‖∑ⱼ 𝔼[aⱼ | Fⱼ] • x iⱼ‖_{L¹} ≤ C * ‖∑ⱼ aⱼ • x iⱼ‖_{L∞}`.
 
 The Stein constant `TauCeti.steinConstant` is the least Stein bound in `ℝ≥0∞`, with value `∞`
-when there is no finite bound. This happens for instance when two indices carry the same
-nonzero vector: opposite coefficients cancel before conditioning but not after
-(`TauCeti.steinConstant_eq_top_of_eq`). A family with a nonzero vector has Stein constant at
+when there is no finite bound. This happens as soon as the family satisfies a linear relation
+with a nonzero term (`TauCeti.steinConstant_eq_top_of_sum_smul_eq_zero`), for instance when two
+indices carry the same nonzero vector (`TauCeti.steinConstant_eq_top_of_eq`). So a family of
+nonzero vectors with a Stein bound is linearly independent
+(`TauCeti.SteinBound.linearIndependent`). A family with a nonzero vector has Stein constant at
 least one (`TauCeti.one_le_steinConstant`).
 
 Stein's inequality bounds the Stein constant of a 1-unconditional family by the upper randomized
@@ -115,9 +117,9 @@ theorem steinConstant_comp_embedding_le {κ : Type*} (f : κ ↪ ι) :
   refine le_antisymm (steinConstant_comp_embedding_le e.toEmbedding) ?_
   simpa [Function.comp_assoc] using steinConstant_comp_embedding_le (x := x ∘ e) e.symm.toEmbedding
 
-/-- A family with a nonzero vector has no Stein bound below one: test that vector alone, with
-the constant coefficient one on a one-point space. -/
+/-- Every Stein bound of a family with a nonzero vector is at least one. -/
 theorem SteinBound.one_le (h : SteinBound 𝕜 x C) {k : ι} (hk : x k ≠ 0) : 1 ≤ C := by
+  -- Test the vector `x k` alone, with the constant coefficient one on a one-point space.
   let μ : Measure (Fin 1) := Measure.dirac 0
   have htest := h (Fin 1) μ (Filtration.const ℕ ⊤ le_rfl) 1
     ⟨fun _ ↦ k, Function.injective_of_subsingleton _⟩ (fun _ _ ↦ 1) fun _ ↦ memLp_top_const 1
@@ -132,48 +134,80 @@ theorem SteinBound.one_le (h : SteinBound 𝕜 x C) {k : ι} (hk : x k ≠ 0) : 
 theorem one_le_steinConstant {k : ι} (hk : x k ≠ 0) : 1 ≤ steinConstant 𝕜 x :=
   le_steinConstant_iff.mpr fun _ h ↦ h.one_le hk
 
-/-- Two distinct indices carrying the same nonzero vector admit no Stein bound, not even `∞`.
-With opposite coefficients the unconditioned sum vanishes, while conditioning only the first
-coefficient on the trivial σ-algebra leaves a nonzero sum. -/
-theorem not_steinBound_of_eq {k l : ι} (hkl : k ≠ l) (hx : x k = x l) (hk : x k ≠ 0) :
+/-- A family satisfying a linear relation `∑ i ∈ s, c i • x i = 0` with a nonzero term
+`c k • x k` admits no Stein bound, not even `∞`. -/
+theorem not_steinBound_of_sum_smul_eq_zero {s : Finset ι} {c : ι → 𝕜}
+    (hs : ∑ i ∈ s, c i • x i = 0) {k : ι} (hk : k ∈ s) (hck : c k • x k ≠ 0) :
     ¬ SteinBound 𝕜 x C := by
+  classical
   intro h
+  -- Test the index `k` first, followed by the other indices of `s` in any order.
+  let e : Fin (s.erase k).card → ι := fun j ↦ ((s.erase k).equivFin.symm j : ι)
+  have he (f : ι → E) : ∑ j, f (e j) = ∑ y ∈ s.erase k, f y :=
+    ((s.erase k).equivFin.symm.sum_comp (fun y ↦ f y)).trans (Finset.sum_coe_sort _ f)
+  let i : Fin ((s.erase k).card + 1) ↪ ι := ⟨Fin.cons k e, Fin.cons_injective_of_injective
+    (by rintro ⟨j, hj⟩; exact Finset.ne_of_mem_erase ((s.erase k).equivFin.symm j).property hj)
+    (Subtype.val_injective.comp (s.erase k).equivFin.symm.injective)⟩
+  have hrest : ∑ y ∈ s.erase k, c y • x y = -(c k • x k) :=
+    eq_neg_of_add_eq_zero_right ((Finset.add_sum_erase s _ hk).trans hs)
   let μ : Measure (Fin 2) := ProbabilityTheory.uniformOn Set.univ
-  -- The first selected coordinate sees no information, the second sees everything.
+  -- The index `k` sees no information, the others see everything.
   let F : Filtration ℕ (inferInstance : MeasurableSpace (Fin 2)) :=
     (⊥ : Filtration ℕ (inferInstance : MeasurableSpace (Fin 2))).truncTop 1
-  let i : Fin 2 ↪ ι := ⟨![k, l], by
-    intro a b hab
-    fin_cases a <;> fin_cases b <;> simp_all [eq_comm]⟩
-  have hi0 : i 0 = k := rfl
-  have hi1 : i 1 = l := rfl
+  -- All coefficients are multiples of the nonconstant function `g`, so the unconditioned sum
+  -- is `g • ∑ i ∈ s, c i • x i = 0`.
   let g : Fin 2 → 𝕜 := fun ω ↦ if ω = 0 then 1 else 0
-  have htest := h (Fin 2) μ F 2 i ![g, -g] fun _ ↦ .of_discrete
-  have hzero : (fun ω ↦ ∑ j, ![g, -g] j ω • x (i j)) = 0 := by
+  let a : Fin ((s.erase k).card + 1) → Fin 2 → 𝕜 := fun j ω ↦ g ω * c (i j)
+  have htest := h (Fin 2) μ F _ i a fun _ ↦ .of_discrete
+  have hzero : (fun ω ↦ ∑ j, a j ω • x (i j)) = 0 := by
     funext ω
-    simp [Fin.sum_univ_two, hi0, hi1, ← hx]
-  -- Conditioning on the trivial σ-algebra gives a constant `c`.
-  obtain ⟨c, hc⟩ : ∃ c : 𝕜, μ[g | F 0] = fun _ ↦ c := by
+    simp only [Fin.sum_univ_succ, a, i, Function.Embedding.coeFn_mk, Fin.cons_zero,
+      Fin.cons_succ, mul_smul, ← Finset.smul_sum, he fun y ↦ c y • x y, hrest]
+    simp
+  -- Conditioning the coefficient of `x k` on the trivial σ-algebra gives a constant `c₀`.
+  obtain ⟨c₀, hc₀⟩ : ∃ c₀ : 𝕜, μ[a 0 | F (0 : Fin ((s.erase k).card + 1)).val] = fun _ ↦ c₀ := by
     have hF : F 0 = ⊥ := (Filtration.truncTop_of_lt zero_lt_one).trans (Filtration.const_apply 0)
     rw [← stronglyMeasurable_bot_iff, ← hF]
     exact stronglyMeasurable_condExp
-  have hcond (ω : Fin 2) : ∑ j, μ[![g, -g] j | F j.val] ω • x (i j) = (c - g ω) • x k := by
-    have h1 : μ[-g | F 1] = -g := by
-      have hF : F 1 = (inferInstance : MeasurableSpace (Fin 2)) := Filtration.truncTop_of_le le_rfl
-      rw [hF]
+  have hcond (ω : Fin 2) : ∑ j, μ[a j | F j.val] ω • x (i j) = (c₀ - g ω * c k) • x k := by
+    have hsucc (j : Fin (s.erase k).card) : μ[a j.succ | F j.succ.val] = a j.succ := by
+      rw [show F j.succ.val = _ from Filtration.truncTop_of_le (by simp)]
       exact condExp_of_stronglyMeasurable le_rfl .of_discrete (Set.integrable_uniformOn _ _)
-    simp [Fin.sum_univ_two, hi0, hi1, hc, h1, ← hx, sub_smul, ← sub_eq_add_neg]
+    simp only [Fin.sum_univ_succ, hc₀, hsucc]
+    simp only [a, i, Function.Embedding.coeFn_mk, Fin.cons_zero, Fin.cons_succ, mul_smul,
+      ← Finset.smul_sum, he fun y ↦ c y • x y, hrest]
+    rw [sub_smul, mul_smul, smul_neg, sub_eq_add_neg]
   rw [hzero, eLpNorm_zero, mul_zero, nonpos_iff_eq_zero,
     eLpNorm_eq_zero_iff one_ne_zero, Filter.EventuallyEq, ae_iff] at htest
   -- The conditioned sum vanishes at some point carrying positive mass, which is impossible.
-  obtain ⟨ω, hω⟩ : ∃ ω : Fin 2, c - g ω ≠ 0 := by
-    by_cases hc : c = 1
-    · exact ⟨1, by simp [g, hc]⟩
+  obtain ⟨ω, hω⟩ : ∃ ω : Fin 2, c₀ - g ω * c k ≠ 0 := by
+    by_cases hc : c₀ = c k
+    · exact ⟨1, by simpa [g, hc] using left_ne_zero_of_smul hck⟩
     · exact ⟨0, by simpa [g, sub_eq_zero] using hc⟩
   refine Probability.uniformOn_univ_singleton_ne_zero ω (measure_mono_null ?_ htest)
   rintro _ rfl
-  simp only [Set.mem_ofPred_eq, hcond, Pi.zero_apply, smul_eq_zero, hk, or_false]
-  exact hω
+  simpa only [Set.mem_ofPred_eq, hcond, Pi.zero_apply, smul_eq_zero, right_ne_zero_of_smul hck,
+    or_false] using hω
+
+/-- A family satisfying a linear relation `∑ i ∈ s, c i • x i = 0` with a nonzero term
+`c k • x k` has infinite Stein constant. -/
+theorem steinConstant_eq_top_of_sum_smul_eq_zero {s : Finset ι} {c : ι → 𝕜}
+    (hs : ∑ i ∈ s, c i • x i = 0) {k : ι} (hk : k ∈ s) (hck : c k • x k ≠ 0) :
+    steinConstant 𝕜 x = ∞ :=
+  sInf_eq_top.mpr fun _ hC ↦ (not_steinBound_of_sum_smul_eq_zero hs hk hck hC).elim
+
+/-- A family of nonzero vectors with a Stein bound is linearly independent. -/
+theorem SteinBound.linearIndependent (h : SteinBound 𝕜 x C) (hx : ∀ i, x i ≠ 0) :
+    LinearIndependent 𝕜 x :=
+  linearIndependent_iff'.2 fun _ _ hs k hk ↦ by_contra fun hck ↦
+    not_steinBound_of_sum_smul_eq_zero hs hk (smul_ne_zero hck (hx k)) h
+
+/-- Two distinct indices carrying the same nonzero vector admit no Stein bound, not even `∞`. -/
+theorem not_steinBound_of_eq {k l : ι} (hkl : k ≠ l) (hx : x k = x l) (hk : x k ≠ 0) :
+    ¬ SteinBound 𝕜 x C := by
+  classical
+  exact not_steinBound_of_sum_smul_eq_zero (s := {k, l}) (c := fun i ↦ if i = k then 1 else -1)
+    (by simp [Finset.sum_pair hkl, hkl.symm, hx]) (Finset.mem_insert_self k _) (by simpa using hk)
 
 /-- Two distinct indices carrying the same nonzero vector force an infinite Stein constant. -/
 theorem steinConstant_eq_top_of_eq {k l : ι} (hkl : k ≠ l) (hx : x k = x l) (hk : x k ≠ 0) :
