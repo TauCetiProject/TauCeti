@@ -84,14 +84,14 @@ def weightedColim : (C ⥤ Type w) ⥤ (Cᵒᵖ ⥤ A) ⥤ A where
       map_id _ := mapWeightedColimit_id
       map_comp φ ψ := by
         simpa only [Category.id_comp] using
-          (mapWeightedColimit_id_comp (𝟙 W) (𝟙 W) φ ψ).symm }
+          (mapWeightedColimit_id_comp_mapWeightedColimit_id (𝟙 W) (𝟙 W) φ ψ).symm }
   map {W V} α :=
     { app P := mapWeightedColimit (W := W) (V := V) (𝟭 C) α (𝟙 P)
       naturality P Q φ := by
         simpa only [Category.id_comp, Category.comp_id] using
-          (mapWeightedColimit_id_comp (𝟙 W) α φ (𝟙 Q)).trans
+          (mapWeightedColimit_id_comp_mapWeightedColimit_id (𝟙 W) α φ (𝟙 Q)).trans
             (by simpa only [Category.id_comp, Category.comp_id] using
-              (mapWeightedColimit_id_comp α (𝟙 V) (𝟙 P) φ).symm) }
+              (mapWeightedColimit_id_comp_mapWeightedColimit_id α (𝟙 V) (𝟙 P) φ).symm) }
   map_id W := by
     ext P : 2
     exact mapWeightedColimit_id
@@ -99,7 +99,7 @@ def weightedColim : (C ⥤ Type w) ⥤ (Cᵒᵖ ⥤ A) ⥤ A where
     ext P : 2
     rw [NatTrans.comp_app]
     simpa only [Category.id_comp] using
-      (mapWeightedColimit_id_comp α β (𝟙 P) (𝟙 P)).symm
+      (mapWeightedColimit_id_comp_mapWeightedColimit_id α β (𝟙 P) (𝟙 P)).symm
 
 /-- On a map of weights and a map of presheaves together, the weighted colimit bifunctor is
 `mapWeightedColimit` along the identity functor. -/
@@ -107,7 +107,7 @@ theorem uncurry_weightedColim_map {W V : C ⥤ Type w} {P Q : Cᵒᵖ ⥤ A} (α
     (uncurry.obj (weightedColim C A)).map (X := (W, P)) (Y := (V, Q)) (α, φ) =
       mapWeightedColimit (W := W) (V := V) (P := P) (Q := Q) (𝟭 C) α φ := by
   -- Uncurrying first maps the weight and then the presheaf.
-  refine (mapWeightedColimit_id_comp α (𝟙 V) (𝟙 P) φ).trans ?_
+  refine (mapWeightedColimit_id_comp_mapWeightedColimit_id α (𝟙 V) (𝟙 P) φ).trans ?_
   rw [Category.comp_id, Category.id_comp]
 
 /-- For a fixed presheaf `P`, the weighted colimit bifunctor is the functor

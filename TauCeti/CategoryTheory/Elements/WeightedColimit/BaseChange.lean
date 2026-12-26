@@ -79,7 +79,8 @@ theorem ι_mapWeightedColimit_id {W V : C ⥤ Type w} {P Q : Cᵒᵖ ⥤ A}
 
 /-- Over the identity functor, maps of weighted colimits compose pointwise in both inputs. -/
 @[reassoc]
-theorem mapWeightedColimit_id_comp {W V U : C ⥤ Type w} {P Q R : Cᵒᵖ ⥤ A}
+theorem mapWeightedColimit_id_comp_mapWeightedColimit_id
+    {W V U : C ⥤ Type w} {P Q R : Cᵒᵖ ⥤ A}
     [HasColimit ((π W).op ⋙ P)] [HasColimit ((π V).op ⋙ Q)] [HasColimit ((π U).op ⋙ R)]
     (α : W ⟶ V) (β : V ⟶ U) (φ : P ⟶ Q) (ψ : Q ⟶ R) :
     mapWeightedColimit (W := W) (V := V) (P := P) (Q := Q) (𝟭 C) α φ ≫
