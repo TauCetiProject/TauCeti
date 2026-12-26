@@ -17,7 +17,7 @@ subring of the global functions on `X`.
 
 ## Main declarations
 
-* `TauCeti.SchemeAction.invariants G X`: the ring of invariant global functions on `X`.
+* `CategoryTheory.Over.invariants G X`: the ring of invariant global functions on `X`.
 
 ## References
 
@@ -31,7 +31,7 @@ public noncomputable section
 
 open CategoryTheory MonoidalCategory CartesianMonoidalCategory MonObj AlgebraicGeometry
 
-namespace TauCeti.SchemeAction
+namespace CategoryTheory.Over
 
 universe u
 
@@ -47,7 +47,7 @@ variable {G X}
 /-- A global function is invariant if and only if its two pullbacks to `G × X` agree. -/
 @[simp]
 theorem mem_invariants_iff {r : Γ(X.left, ⊤)} :
-    r ∈ invariants G X ↔ γ[G,X].left.appTop r = (snd G X).left.appTop r :=
+    r ∈ G.invariants X ↔ γ[G,X].left.appTop r = (snd G X).left.appTop r :=
   Iff.rfl
 
-end TauCeti.SchemeAction
+end CategoryTheory.Over
