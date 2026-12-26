@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RingTheory.PowerSeries.Expansion
 public import TauCeti.RingTheory.LaurentSeries.Rescale
+import TauCeti.RingTheory.AdicCompletion.Fracture
 import TauCeti.RingTheory.LaurentSeries.Jet
-import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # Laurent expansion along a split principal ideal
@@ -54,6 +54,23 @@ theorem puncturedCompletionEquivOfKer_algebraMap
       algebraMap R⟦X⟧ R⸨X⸩ (ε.completionEquivOfKer h ht x) :=
   IsLocalization.algEquivOfAlgEquiv_eq _ x
 
+/-- A power series represents a regular element of the punctured completion. -/
+@[simp]
+theorem puncturedCompletionEquivOfKer_symm_coe (g : R⟦X⟧) :
+    (ε.puncturedCompletionEquivOfKer P h ht).symm (g : R⸨X⸩) =
+      algebraMap (AdicCompletion (Ideal.span {t}) A) P ((ε.completionEquivOfKer h ht).symm g) := by
+  rw [AlgEquiv.symm_apply_eq, puncturedCompletionEquivOfKer_algebraMap,
+    AlgEquiv.apply_symm_apply, LaurentSeries.coe_algebraMap]
+
+/-- The Laurent monomial of degree one corresponds to the original parameter.
+This is the simp normal form of the image of the power series variable. -/
+@[simp]
+theorem puncturedCompletionEquivOfKer_symm_single_one :
+    (ε.puncturedCompletionEquivOfKer P h ht).symm (HahnSeries.single 1 1) =
+      algebraMap (AdicCompletion (Ideal.span {t}) A) P (AdicCompletion.of _ _ t) := by
+  rw [← HahnSeries.ofPowerSeries_X, puncturedCompletionEquivOfKer_symm_coe,
+    completionEquivOfKer_symm_X]
+
 variable (L : Type*) [CommRing L] [Algebra A L] [IsLocalization.Away t L]
 
 /-- Laurent expansion of an element with poles allowed along the section. -/
@@ -72,6 +89,7 @@ theorem laurentExpansionOfKer_algebraMap (x : A) :
 
 /-- Localizing the completion map and then using Laurent coordinates gives the
 same expansion as first expanding elements of the original ring and then localizing. -/
+@[simp]
 theorem puncturedCompletionEquivOfKer_awayMap (z : L) :
     ε.puncturedCompletionEquivOfKer P h ht
       (IsLocalization.Away.map L P (algebraMap A (AdicCompletion (Ideal.span {t}) A)) t z) =
@@ -81,7 +99,8 @@ theorem puncturedCompletionEquivOfKer_awayMap (z : L) :
         ε.laurentExpansionOfKer L h ht from DFunLike.congr_fun this z
   apply IsLocalization.ringHom_ext (Submonoid.powers t)
   ext a : 1
-  rw [RingHom.comp_apply, RingHom.comp_apply, IsLocalization.Away.map, IsLocalization.map_eq,
+  rw [RingHom.comp_apply, RingHom.comp_apply, IsLocalization.Away.map_eq,
+    AdicCompletion.algebraMap_apply, Algebra.algebraMap_self_apply,
     RingHom.comp_apply, laurentExpansionOfKer_algebraMap]
   exact (ε.puncturedCompletionEquivOfKer_algebraMap h ht P
     (AdicCompletion.of (Ideal.span {t}) A a)).trans
@@ -91,23 +110,26 @@ theorem puncturedCompletionEquivOfKer_awayMap (z : L) :
 theorem laurentExpansionOfKer_eq_algebraMap_iff (z : L) (g : R⟦X⟧) :
     ε.laurentExpansionOfKer L h ht z = algebraMap R⟦X⟧ R⸨X⸩ g ↔
       ∃! a : A, algebraMap A L a = z ∧ ε.expansionOfKer h ht a = g := by
-  have hi := (IsLocalization.Away.injective_iff_isRegular (S := L) t).mpr
-    (isLeftRegular_iff_isRegular.mp ht)
-  have hj : Function.Injective (algebraMap R⟦X⟧ R⸨X⸩) :=
-    HahnSeries.ofPowerSeries_injective
   constructor
   · intro hz
-    obtain ⟨n, a, ha⟩ := IsLocalization.Away.surj t z
-    have he := congrArg (ε.laurentExpansionOfKer L h ht) ha
-    rw [map_mul, map_pow, laurentExpansionOfKer_algebraMap, expansionOfKer_parameter,
-      hz, laurentExpansionOfKer_algebraMap, ← map_pow, ← map_mul, hj.eq_iff] at he
-    obtain ⟨b, hb⟩ := (ε.X_pow_dvd_expansionOfKer_iff h ht n a).mp
-      (he ▸ dvd_mul_left _ _)
-    have hZ : algebraMap A L b = z := by
-      apply ((IsLocalization.Away.algebraMap_isUnit t (S := L)).pow n).mul_left_cancel
-      rw [← mul_comm z, ha, hb, map_mul, map_pow]
-    refine ⟨b, ⟨hZ, hj ?_⟩, fun c hc ↦ hi (hc.1.trans hZ.symm)⟩
-    rw [← laurentExpansionOfKer_algebraMap ε h ht L, hZ, hz]
+    let C := AdicCompletion (Ideal.span {t}) A
+    let Q := Localization.Away (algebraMap A C t)
+    let : Algebra L Q := (IsLocalization.Away.map L Q (algebraMap A C) t).toAlgebra
+    have : IsScalarTower A L Q := IsScalarTower.of_algebraMap_eq fun a ↦ by
+      rw [RingHom.algebraMap_toAlgebra, IsLocalization.Away.map_eq,
+        IsScalarTower.algebraMap_apply A C Q]
+    have sq := (isLeftRegular_iff_isRegular.mp ht).glueingPair_adicCompletion.exactSquare L Q
+    have he (x : A) : algebraMap A C x = (ε.completionEquivOfKer h ht).symm g ↔
+        ε.expansionOfKer h ht x = g := by
+      rw [AlgEquiv.eq_symm_apply, AdicCompletion.algebraMap_apply, Algebra.algebraMap_self_apply,
+        completionEquivOfKer_of]
+    obtain ⟨a, ha, haz⟩ := (sq.exists_algebraMap_eq_iff
+      ((ε.completionEquivOfKer h ht).symm g) z).mpr (by
+        apply (ε.puncturedCompletionEquivOfKer Q h ht).injective
+        rw [puncturedCompletionEquivOfKer_algebraMap, AlgEquiv.apply_symm_apply,
+          ← hz, RingHom.algebraMap_toAlgebra, puncturedCompletionEquivOfKer_awayMap])
+    exact ⟨a, ⟨haz, (he a).mp ha⟩, fun y hy ↦ sq.injective
+      (Prod.ext (((he y).mpr hy.2).trans ha.symm) (hy.1.trans haz.symm))⟩
   · rintro ⟨a, ⟨rfl, rfl⟩, -⟩
     exact ε.laurentExpansionOfKer_algebraMap h ht L a
 
@@ -115,19 +137,13 @@ theorem laurentExpansionOfKer_eq_algebraMap_iff (z : L) (g : R⟦X⟧) :
 exactly when the original ring is separated in the parameter-adic topology. -/
 theorem laurentExpansionOfKer_injective_iff :
     Function.Injective (ε.laurentExpansionOfKer L h ht) ↔ IsHausdorff (Ideal.span {t}) A := by
-  rw [← ε.expansionOfKer_injective_iff h ht]
-  constructor
-  · intro hi x y he
-    apply (IsLocalization.Away.injective_iff_isRegular (S := L) t).mpr
-      (isLeftRegular_iff_isRegular.mp ht)
-    apply hi
-    rw [laurentExpansionOfKer_algebraMap, laurentExpansionOfKer_algebraMap, he]
-  · intro hi
-    rw [injective_iff_map_eq_zero]
-    intro z hz
-    obtain ⟨a, ⟨ha, he⟩, -⟩ := (ε.laurentExpansionOfKer_eq_algebraMap_iff h ht L z 0).mp
-      (hz.trans (map_zero _).symm)
-    rw [← ha, hi (he.trans (map_zero _).symm), map_zero]
+  have hi := (IsLocalization.Away.injective_iff_isRegular (S := L) t).mpr
+    (isLeftRegular_iff_isRegular.mp ht)
+  have hj : Function.Injective (algebraMap R⟦X⟧ R⸨X⸩) := HahnSeries.ofPowerSeries_injective
+  rw [← ε.expansionOfKer_injective_iff h ht,
+    IsLocalization.injective_iff_map_algebraMap_eq (Submonoid.powers t)]
+  simp only [laurentExpansionOfKer_algebraMap, hi.eq_iff, hj.eq_iff]
+  exact ⟨fun H x y ↦ (H x y).mpr, fun H x y ↦ ⟨congrArg _, fun e ↦ H e⟩⟩
 
 /-- For a fraction with denominator `t ^ n`, a lower bound on the Laurent order is
 a divisibility test on the numerator. The zero expansion has order `⊤`. -/
