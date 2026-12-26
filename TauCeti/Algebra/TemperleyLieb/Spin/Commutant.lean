@@ -14,6 +14,7 @@ import TauCeti.Algebra.TemperleyLieb.Spin.Faithful
 import TauCeti.Algebra.TemperleyLieb.Spin.Symmetrizer
 import TauCeti.Algebra.TemperleyLieb.Spin.WeightZero
 import TauCeti.Data.List.Tuple
+import TauCeti.Logic.Equiv.Fin.Basic
 
 /-!
 # The commutant of `SL₂` on tensor powers: the Rumer–Teller–Weyl theorem
@@ -80,7 +81,7 @@ theorem commute_spinRep_one_kroneckerPower (g : Matrix Bool Bool R) (x : Temperl
     exact (commute_spinPerm_kroneckerPower _ g).sub_left (Commute.one_left _)
   | algebraMap r =>
     rw [AlgHom.commutes]
-    exact Algebra.commutes r _
+    exact Algebra.commute_algebraMap_left r _
   | add x y hx hy => rw [map_add]; exact hx.add_left hy
   | mul x y hx hy => rw [map_mul]; exact hx.mul_left hy
 
@@ -104,27 +105,48 @@ private theorem mul_cupMatrix_eq {M : Matrix (Fin n → Bool) (Fin n → Bool) R
     transpose_kroneckerPower, ← kroneckerPower_mul, ← kroneckerPower_mul,
     mul_spinCup_one_mul_transpose_eq_det_smul, hg, one_smul]
 
-/-- The first `n` of `2 * n` strands in their order, and the last `n` in the opposite order. -/
-private def halves (n : ℕ) : Fin n ⊕ Fin n ≃ Fin (n + n) :=
-  ((Equiv.refl _).sumCongr Fin.revPerm).trans finSumFinEquiv
+/-- A matrix as a vector on `2 * n` strands. The rows are indexed by the first `n` strands, and the
+columns by the last `n` strands in the opposite order. -/
+private def toVector (X : Matrix (Fin n → Bool) (Fin n → Bool) R) (w : Fin (n + n) → Bool) : R :=
+  X (w ∘ finSumFinRevEquiv n n (n + n) rfl ∘ .inl) (w ∘ finSumFinRevEquiv n n (n + n) rfl ∘ .inr)
+
+private theorem eq_zero_of_toVector_eq_zero {X : Matrix (Fin n → Bool) (Fin n → Bool) R}
+    (h : toVector X = 0) : X = 0 := by
+  ext s t
+  let e := finSumFinRevEquiv n n (n + n) rfl
+  have hl : (Sum.elim s t ∘ e.symm) ∘ e ∘ Sum.inl = s := by ext; simp
+  have hr : (Sum.elim s t ∘ e.symm) ∘ e ∘ Sum.inr = t := by ext; simp
+  have hv := congrFun h (Sum.elim s t ∘ e.symm)
+  rwa [toVector, hl, hr] at hv
+
+private theorem kroneckerPower_mulVec_toVector (g : Matrix Bool Bool R)
+    (X : Matrix (Fin n → Bool) (Fin n → Bool) R) :
+    (g.kroneckerPower (Fin (n + n))).mulVec (toVector X) =
+      toVector (g.kroneckerPower (Fin n) * X * (g.kroneckerPower (Fin n))ᵀ) := by
+  have h : toVector X = fun w ↦ X (w ∘ finSumFinRevEquiv n n (n + n) rfl ∘ .inl)
+      (w ∘ finSumFinRevEquiv n n (n + n) rfl ∘ .inr) := funext fun w ↦ by rw [toVector]
+  funext w
+  rw [h, toVector]
+  exact kroneckerPower_mulVec_comp_sum g (finSumFinRevEquiv n n (n + n) rfl) X w
 
 private theorem ofFn_eq (w : Fin (n + n) → Bool) :
-    List.ofFn w = List.ofFn (w ∘ halves n ∘ .inl) ++
-      List.ofFn fun i ↦ (w ∘ halves n ∘ .inr) i.rev := by
+    List.ofFn w = List.ofFn (w ∘ finSumFinRevEquiv n n (n + n) rfl ∘ .inl) ++
+      List.ofFn fun i ↦ (w ∘ finSumFinRevEquiv n n (n + n) rfl ∘ .inr) i.rev := by
   rw [List.ofFn_add]
-  congr 2
-  funext i
-  simp [halves]
+  congr 2 <;> funext i <;> rw [Function.comp_apply, Function.comp_apply] <;>
+    refine congrArg w (Fin.ext ?_)
+  · rw [finSumFinRevEquiv_inl_val, Fin.val_castLE]
+  · rw [finSumFinRevEquiv_inr_val, Fin.val_natAdd, Fin.val_rev]
+    omega
 
 /-- The evaluation at a Dyck word is an entry of the matrix of the nested cups, after the action of
 the algebra. -/
 private theorem dyckEval_eq (x : TemperleyLieb R δ n) (p : {p : DyckWord // p.semilength = n})
     {w : Fin (n + n) → Bool} (hw : List.ofFn w = p.val.boolWord) :
-    dyckEval 1 hδ n x p =
-      (spinRep 1 hδ x * cupMatrix R n) (w ∘ halves n ∘ .inl) (w ∘ halves n ∘ .inr) := by
+    dyckEval 1 hδ n x p = toVector (spinRep 1 hδ x * cupMatrix R n) w := by
   rw [dyckEval_apply, ← hw, ofFn_eq, Stream'.append_append_stream, streamRep_ofFn_append]
-  simp only [nestedCup_ofFn_append, Fin.rev_rev, Matrix.mulVec, dotProduct, Matrix.mul_apply,
-    kroneckerPower_apply, Matrix.of_apply]
+  simp only [nestedCup_ofFn_append, Fin.rev_rev, Matrix.mulVec_apply_eq_sum, toVector,
+    Matrix.mul_apply, kroneckerPower_apply, Matrix.of_apply]
 
 /-- A matrix `E` that commutes with the two matrices is zero if `E` applied to the nested cups
 vanishes at the Dyck words. -/
@@ -134,27 +156,19 @@ private theorem eq_zero_of_commute {E : Matrix (Fin n → Bool) (Fin n → Bool)
     (ht : Commute E
       ((Matrix.diagonal fun b ↦ if b then ((α⁻¹ : Rˣ) : R) else α).kroneckerPower (Fin n)))
     (hE : ∀ (y : DyckWord) (w : Fin (n + n) → Bool), List.ofFn w = y.boolWord →
-      (E * cupMatrix R n) (w ∘ halves n ∘ .inl) (w ∘ halves n ∘ .inr) = 0) : E = 0 := by
-  let v : (Fin (n + n) → Bool) → R := fun w ↦
-    (E * cupMatrix R n) (w ∘ halves n ∘ .inl) (w ∘ halves n ∘ .inr)
+      toVector (E * cupMatrix R n) w = 0) : E = 0 := by
   have hinv {g : Matrix Bool Bool R} (hg : g.det = 1)
       (h : Commute E (g.kroneckerPower (Fin n))) :
-      (g.kroneckerPower (Fin (n + n))).mulVec v = v := by
-    funext w
-    rw [kroneckerPower_mulVec_comp_sum g (halves n) (E * cupMatrix R n), mul_cupMatrix_eq hg h]
-  have hv : v = 0 := by
+      (g.kroneckerPower (Fin (n + n))).mulVec (toVector (E * cupMatrix R n)) =
+        toVector (E * cupMatrix R n) := by
+    rw [kroneckerPower_mulVec_toVector, mul_cupMatrix_eq hg h]
+  have hv : toVector (E * cupMatrix R n) = 0 := by
     refine eq_zero_of_mulVec_eq_of_forall_dyckWord α (fun j h1 hj he ↦ ?_)
       (hinv det_unipotent hu) (hinv (by simp) ht) hE
     obtain ⟨i, rfl⟩ : ∃ i, j = 2 * i := ⟨j / 2, by have := Nat.even_iff.1 he; omega⟩
     exact hα i (by omega) (by omega)
-  have hmul : E * cupMatrix R n = 0 := by
-    ext s t
-    have h := congrFun hv (Sum.elim s t ∘ (halves n).symm)
-    have h1 : (Sum.elim s t ∘ (halves n).symm) ∘ halves n ∘ Sum.inl = s := by ext; simp
-    have h2 : (Sum.elim s t ∘ (halves n).symm) ∘ halves n ∘ Sum.inr = t := by ext; simp
-    rw [Matrix.zero_apply]
-    simpa only [v, h1, h2, Pi.zero_apply] using h
-  rw [← mul_one E, ← cupMatrix_mul_transpose, ← mul_assoc, hmul, zero_mul]
+  rw [← mul_one E, ← cupMatrix_mul_transpose, ← mul_assoc, eq_zero_of_toVector_eq_zero hv,
+    zero_mul]
 
 /-- **A sufficient condition for the image of the spin model at `q = 1`.** Over any commutative
 ring, a matrix on the `n`-th tensor power of `R²` that commutes with the unipotent matrix
@@ -172,7 +186,7 @@ theorem mem_range_spinRep_one_of_commute {M : Matrix (Fin n → Bool) (Fin n →
     List.exists_ofFn_eq (by rw [p.val.length_boolWord, p.property, two_mul])
   choose w hw using hword
   obtain ⟨x, hx⟩ := (dyckEval_bijective (n := n) 1 hδ).surjective fun p ↦
-    (M * cupMatrix R n) (w p ∘ halves n ∘ .inl) (w p ∘ halves n ∘ .inr)
+    toVector (M * cupMatrix R n) (w p)
   refine ⟨x, (sub_eq_zero.1 (eq_zero_of_commute α hα
     (hu.sub_left (commute_spinRep_one_kroneckerPower hδ _ x))
     (ht.sub_left (commute_spinRep_one_kroneckerPower hδ _ x)) fun y s hs ↦ ?_)).symm⟩
@@ -182,8 +196,8 @@ theorem mem_range_spinRep_one_of_commute {M : Matrix (Fin n → Bool) (Fin n →
     omega
   have hs' : s = w ⟨y, hy⟩ := List.ofFn_injective (hs.trans (hw ⟨y, hy⟩).symm)
   have h := (congrFun hx ⟨y, hy⟩).symm.trans (dyckEval_eq hδ x ⟨y, hy⟩ (hw ⟨y, hy⟩))
-  rw [sub_mul, Matrix.sub_apply, hs']
-  exact sub_eq_zero.2 h
+  rw [sub_mul, toVector, Matrix.sub_apply, hs']
+  simpa only [toVector] using sub_eq_zero.2 h
 
 /-- **The Rumer–Teller–Weyl theorem on endomorphisms.** Over every infinite field, of any
 characteristic, the image of the Temperley–Lieb algebra on `n` strands at the loop value `-2` in the
@@ -198,13 +212,16 @@ theorem range_spinRep_one_eq_centralizer {K : Type*} [Field K] [Infinite K] {δ 
     rw [Subalgebra.mem_centralizer_iff]
     rintro _ ⟨g, rfl⟩
     exact (commute_spinRep_one_kroneckerPower hδ g x).eq.symm
-  · rw [Subalgebra.mem_centralizer_iff] at hM
+  · have hM' {g : Matrix Bool Bool K} (hg : g.det = 1) :
+        Commute M (g.kroneckerPower (Fin n)) :=
+      ((commute_iff_eq _ _).2 ((Subalgebra.mem_centralizer_iff K).1 hM _
+        ⟨⟨g, hg⟩, congrArg (kroneckerPower (Fin n)) (SpecialLinearGroup.coe_mk hg)⟩)).symm
     have h := not_forall_pow_eq_one (R := K) (mul_ne_zero two_ne_zero n.factorial_ne_zero)
     push Not at h
     obtain ⟨a, ha, h⟩ := h
     refine mem_range_spinRep_one_of_commute hδ (Units.mk0 a ha)
       (fun j h1 hj ↦ mem_nonZeroDivisors_of_ne_zero fun h0 ↦ h ?_)
-      (hM _ ⟨⟨_, det_unipotent⟩, rfl⟩).symm (hM _ ⟨⟨_, ?_⟩, rfl⟩).symm
+      (hM' det_unipotent) (hM' ?_)
     · obtain ⟨c, hc⟩ := Nat.mul_dvd_mul_left 2 (Nat.dvd_factorial h1 hj)
       rw [hc, pow_mul, ← Units.val_mk0 ha, sub_eq_zero.1 h0, one_pow]
     · exact Matrix.det_diagonal.trans (by simp [ha])
@@ -224,7 +241,8 @@ noncomputable def equivCentralizer {K : Type*} [Field K] [Infinite K] {δ : K}
 @[simp]
 theorem coe_equivCentralizer_apply {K : Type*} [Field K] [Infinite K] {δ : K}
     (hδ : δ = -(((1 : Kˣ) : K) + (((1 : Kˣ)⁻¹ : Kˣ) : K))) {n : ℕ} (x : TemperleyLieb K δ n) :
-    (equivCentralizer hδ n x : Matrix (Fin n → Bool) (Fin n → Bool) K) = spinRep 1 hδ x := (rfl)
+    (equivCentralizer hδ n x : Matrix (Fin n → Bool) (Fin n → Bool) K) = spinRep 1 hδ x := by
+  simp [equivCentralizer]
 
 /-- The inverse of the isomorphism with the commutant is a section of the spin representation. -/
 @[simp]

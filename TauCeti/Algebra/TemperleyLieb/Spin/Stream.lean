@@ -467,13 +467,10 @@ theorem streamRep_ofFn_append (x : TemperleyLieb R δ n) (f : SpinFun R) (s : Fi
     (p : Stream' Bool) :
     streamRep q hδ n x f (List.ofFn s ++ₛ p) =
       (spinRep q hδ x).mulVec (fun t ↦ f (List.ofFn t ++ₛ p)) s := by
+  -- A stream is by definition the function `Stream'.get` of its entries.
   have hext (t : Fin n → Bool) :
-      Function.extend Fin.val t (List.ofFn s ++ₛ p).get = List.ofFn t ++ₛ p := by
-    refine Stream'.ext fun k ↦ ?_
-    -- By definition, the entry `k` of the function on the left, as a stream, is its value at `k`.
-    have hget : Stream'.get (Function.extend Fin.val t (List.ofFn s ++ₛ p).get) k =
-        Function.extend Fin.val t (List.ofFn s ++ₛ p).get k := rfl
-    rw [hget, Fin.extend_val_get_ofFn_append_stream]
+      Function.extend Fin.val t (List.ofFn s ++ₛ p).get = List.ofFn t ++ₛ p :=
+    Fin.extend_val_get_ofFn_append_stream s t p
   have h := congrFun (streamRep_apply q hδ x (List.ofFn s ++ₛ p).get f) s
   simpa only [hext] using h
 

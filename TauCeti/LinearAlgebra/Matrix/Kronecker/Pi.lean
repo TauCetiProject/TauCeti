@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Slice
+import TauCeti.LinearAlgebra.Matrix.Vec
 
 /-!
 # Kronecker product of a finite family of matrices
@@ -548,13 +549,14 @@ theorem kroneckerPi_mulVec_comp_sum {R κ κ' : Type*} [CommSemiring R] [Decidab
     Equiv.piCongrLeft_apply_apply b e _ (.inl i)
   have hr (x y) (j : κ') : E (x, y) (e (.inr j)) = y j :=
     Equiv.piCongrLeft_apply_apply b e _ (.inr j)
-  simp only [mulVec, dotProduct, kroneckerPi_apply, Matrix.mul_apply, transpose_apply,
-    Finset.sum_mul]
-  rw [← E.sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun y _ ↦ Finset.sum_congr rfl fun x _ ↦ ?_
+  have h := congrFun (kronecker_mulVec_uncurry (kroneckerPi fun i ↦ A (e (.inl i))) X
+    (kroneckerPi fun j ↦ A (e (.inr j)))) (fun i ↦ v (e (.inl i)), fun j ↦ v (e (.inr j)))
+  refine Eq.trans ?_ (h.trans (Function.uncurry_apply_pair _ _ _))
+  rw [mulVec_apply_eq_sum, mulVec_apply_eq_sum, ← E.sum_comp]
+  refine Finset.sum_congr rfl fun ⟨x, y⟩ _ ↦ ?_
+  simp only [hl, hr, Function.uncurry_apply_pair X, kroneckerMap_apply, kroneckerPi_apply]
   rw [← e.prod_comp, Fintype.prod_sum_type]
   simp only [hl, hr]
-  exact mul_right_comm _ _ _
 
 end Matrix
 
