@@ -14,7 +14,7 @@ import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Analysis.Normed.Group.Pointwise
 import Mathlib.Analysis.Normed.MulAction
 import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Topology.Algebra.Order.Floor
+import Mathlib.Algebra.Order.ToIntervalMod
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.LeftRightNhds
 import TauCeti.Algebra.Ring.Periodic
@@ -45,12 +45,12 @@ A function `f` into `ℝ` or `ℂ` with `f (x + c) = s f x + a P x`, where `P (x
 (`Function.not_isBounded_range_of_forall_add_eq_mul_add`); this is the behaviour of the
 non-Floquet solutions when the multiplier is repeated.
 
-Let `f : α × ℝ → X` be periodic of period one in the real variable, such as a map of a cylinder
-read in coordinates `(s, t)` with an angular coordinate `t`. If `f` converges along `l` at every
-angle `t ∈ [0, 1]` within `[0, 1]`, to `L t` for a periodic `L`, then it converges at every angle
-`t ∈ ℝ` (`TauCeti.tendsto_prod_nhds_of_periodic_of_tendsto_nhdsWithin_Icc`). A property of the
-points `(a, t)` which is periodic in `t` and holds eventually near every `(a, t)` with
-`t ∈ [0, 1]`, as `a` runs along `l`, eventually holds for all `t` at once
+Let `f : α × ℝ → X` be periodic of a period `c > 0` in the real variable, such as a map of a
+cylinder read in coordinates `(s, t)` with an angular coordinate `t`. If `f` converges along `l` at
+every angle `t ∈ [0, c]` within `[0, c]`, to `L t` for a `c`-periodic `L`, then it converges at
+every angle `t ∈ ℝ` (`TauCeti.tendsto_prod_nhds_of_periodic_of_tendsto_nhdsWithin_Icc`). A
+property of the points `(a, t)` which is `c`-periodic in `t` and holds eventually near every
+`(a, t)` with `t ∈ [0, c]`, as `a` runs along `l`, eventually holds for all `t` at once
 (`TauCeti.eventually_forall_of_periodic_of_forall_eventually_prod_nhds`).
 -/
 
@@ -228,53 +228,49 @@ open Function
 
 variable {α : Type*} {l : Filter α}
 
-/-- **Limits of maps periodic in an angular variable.** Let `f : α × ℝ → X` be periodic of period
-one in the real variable. If at every angle `t ∈ [0, 1]` it converges along `l`, within `[0, 1]`,
-to `L t` for a periodic `L`, then it converges along `l` at every angle `t ∈ ℝ`, without
-restriction. -/
+/-- **Limits of maps periodic in an angular variable.** Let `f : α × ℝ → X` be periodic of a
+period `c > 0` in the real variable. If at every angle `t ∈ [0, c]` it converges along `l`, within
+`[0, c]`, to `L t` for a `c`-periodic `L`, then it converges along `l` at every angle `t ∈ ℝ`,
+without restriction. -/
 theorem tendsto_prod_nhds_of_periodic_of_tendsto_nhdsWithin_Icc {X : Type*} [TopologicalSpace X]
-    {f : α × ℝ → X} (hf : ∀ a, Periodic (fun t ↦ f (a, t)) 1) {L : ℝ → X} (hL : Periodic L 1)
-    (h : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto f (l ×ˢ 𝓝[Icc 0 1] t) (𝓝 (L t))) (t : ℝ) :
-    Tendsto f (l ×ˢ 𝓝 t) (𝓝 (L t)) := by
-  -- Translating the angle by an integer changes neither `f` nor `L`.
-  have hshift (c : ℤ) {g g' : Filter ℝ} {y : X} (hg : Tendsto (· + (c : ℝ)) g g')
+    {c : ℝ} (hc : 0 < c) {f : α × ℝ → X} (hf : ∀ a, Periodic (fun t ↦ f (a, t)) c) {L : ℝ → X}
+    (hL : Periodic L c) (h : ∀ t ∈ Icc (0 : ℝ) c, Tendsto f (l ×ˢ 𝓝[Icc 0 c] t) (𝓝 (L t)))
+    (t : ℝ) : Tendsto f (l ×ˢ 𝓝 t) (𝓝 (L t)) := by
+  -- Translating the angle by a multiple of the period changes neither `f` nor `L`.
+  have hshift (k : ℤ) {g g' : Filter ℝ} {y : X} (hg : Tendsto (· + k • c) g g')
       (hy : Tendsto f (l ×ˢ g') (𝓝 y)) : Tendsto f (l ×ˢ g) (𝓝 y) :=
-    (hy.comp (tendsto_id.prodMap hg)).congr fun ⟨a, s⟩ ↦ by simpa using (hf a).int_mul c s
-  -- First at the angles in `[0, 1)`; at `0`, the angles below `0` are read near `1`.
-  have hIco : ∀ t ∈ Ico (0 : ℝ) 1, Tendsto f (l ×ˢ 𝓝 t) (𝓝 (L t)) := by
+    (hy.comp (tendsto_id.prodMap hg)).congr fun ⟨a, s⟩ ↦ (hf a).zsmul k s
+  -- First at the angles in `[0, c)`; at `0`, the angles below `0` are read near `c`.
+  have hIco : ∀ t ∈ Ico (0 : ℝ) c, Tendsto f (l ×ˢ 𝓝 t) (𝓝 (L t)) := by
     intro t ht
     rcases ht.1.eq_or_lt with rfl | h0
-    · rw [← nhdsLE_sup_nhdsGE, prod_sup, ← nhdsWithin_Icc_eq_nhdsGE zero_lt_one]
-      refine Tendsto.sup ?_ (h 0 ⟨le_rfl, zero_le_one⟩)
-      have h1 := h 1 ⟨zero_le_one, le_rfl⟩
-      rw [nhdsWithin_Icc_eq_nhdsLE zero_lt_one, show L 1 = L 0 by simpa using hL 0] at h1
-      refine hshift 1 (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_) h1
-      · have h1 := (tendsto_id (x := 𝓝 (0 : ℝ))).add_const ((1 : ℤ) : ℝ)
-        exact (by simpa using h1 : Tendsto (· + ((1 : ℤ) : ℝ)) (𝓝 (0 : ℝ)) (𝓝 1)).mono_left
-          nhdsWithin_le_nhds
+    · rw [← nhdsLE_sup_nhdsGE, prod_sup, ← nhdsWithin_Icc_eq_nhdsGE hc]
+      refine Tendsto.sup ?_ (h 0 ⟨le_rfl, hc.le⟩)
+      have hc' := h c ⟨hc.le, le_rfl⟩
+      rw [nhdsWithin_Icc_eq_nhdsLE hc, show L c = L 0 by simpa using hL 0] at hc'
+      refine hshift 1 (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_) hc'
+      · simpa using ((tendsto_id (x := 𝓝 (0 : ℝ))).add_const c).mono_left nhdsWithin_le_nhds
       · filter_upwards [self_mem_nhdsWithin] with s hs
         simpa using hs
     · rw [← nhdsWithin_eq_nhds.2 (Icc_mem_nhds h0 ht.2)]
       exact h t (Ico_subset_Icc_self ht)
-  -- Then at every angle, by translating by its integer part.
-  have hfr := hIco (Int.fract t) ⟨Int.fract_nonneg t, Int.fract_lt_one t⟩
-  rw [show L (Int.fract t) = L t by
-    simpa [Int.fract, sub_eq_add_neg] using hL.int_mul (-⌊t⌋) t] at hfr
-  refine hshift (-⌊t⌋) ?_ hfr
-  simpa [Int.fract, sub_eq_add_neg] using (tendsto_id (x := 𝓝 t)).add_const ((-⌊t⌋ : ℤ) : ℝ)
+  -- Then at every angle, by translating it into `[0, c)`.
+  have hfr := hIco (toIcoMod hc 0 t) (toIcoMod_mem_Ico' hc t)
+  rw [← self_sub_toIcoDiv_zsmul, hL.sub_zsmul_eq] at hfr
+  refine hshift (-toIcoDiv hc 0 t) ?_ hfr
+  simpa only [id, neg_zsmul, ← sub_eq_add_neg] using
+    (tendsto_id (x := 𝓝 t)).sub_const (toIcoDiv hc 0 t • c)
 
 /-- **Uniformity in an angular variable.** Let `p` be a property of the points `(a, t)` of
-`α × ℝ` which is periodic of period one in `t`. If for every `t ∈ [0, 1]` it holds near `(a, t)` as
-`a` runs along `l`, then eventually along `l` it holds at all angles `t` at once. -/
-theorem eventually_forall_of_periodic_of_forall_eventually_prod_nhds {p : α × ℝ → Prop}
-    (hp : ∀ a, Periodic (fun t ↦ p (a, t)) 1) (h : ∀ t ∈ Icc (0 : ℝ) 1, ∀ᶠ z in l ×ˢ 𝓝 t, p z) :
-    ∀ᶠ a in l, ∀ t, p (a, t) := by
-  have hK : ∀ᶠ z in l ×ˢ 𝓟 (Icc (0 : ℝ) 1), p z :=
+`α × ℝ` which is periodic of a period `c > 0` in `t`. If for every `t ∈ [0, c]` it holds near
+`(a, t)` as `a` runs along `l`, then eventually along `l` it holds at all angles `t` at once. -/
+theorem eventually_forall_of_periodic_of_forall_eventually_prod_nhds {c : ℝ} (hc : 0 < c)
+    {p : α × ℝ → Prop} (hp : ∀ a, Periodic (fun t ↦ p (a, t)) c)
+    (h : ∀ t ∈ Icc (0 : ℝ) c, ∀ᶠ z in l ×ˢ 𝓝 t, p z) : ∀ᶠ a in l, ∀ t, p (a, t) := by
+  have hK : ∀ᶠ z in l ×ˢ 𝓟 (Icc (0 : ℝ) c), p z :=
     prod_mono le_rfl principal_le_nhdsSet (isCompact_Icc.mem_prod_nhdsSet_of_forall h)
   filter_upwards [eventually_prod_principal_iff.1 hK] with a ha t
-  have h := ha (Int.fract t) ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩
-  have hfr := (hp a).int_mul (-⌊t⌋) t
-  rw [Int.cast_neg, mul_one, ← sub_eq_add_neg, ← Int.fract] at hfr
-  exact hfr ▸ h
+  have h := ha (toIcoMod hc 0 t) (Ico_subset_Icc_self (toIcoMod_mem_Ico' hc t))
+  rwa [← self_sub_toIcoDiv_zsmul, (hp a).sub_zsmul_eq] at h
 
 end TauCeti

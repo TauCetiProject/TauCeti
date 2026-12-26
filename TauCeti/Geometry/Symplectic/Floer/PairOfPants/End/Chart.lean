@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
+public import TauCeti.Geometry.Manifold.Instances.AddCircle
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
@@ -96,6 +97,8 @@ The sign-normalized charts and their Hamiltonians are developed in
   `TauCeti.Floer.contDiffAt_fst_positiveEndCoord_of_mem`,
   `TauCeti.Floer.fst_positiveEndCoord_nonpos_of_ne`: the longitudinal positive end coordinate is
   smooth away from the center of the end, in particular on `S`, and is positive on at most one end.
+* `TauCeti.Floer.contMDiffAt_coe_snd_positiveEndCoord`: the angular positive end coordinate, read
+  in the circle `ℝ / ℤ`, is smooth away from the center of the end.
 * `TauCeti.Floer.mem_preimage_truncation_iff`, `TauCeti.Floer.mem_preimage_truncationAt_iff`: a
   point lies in the truncation `S_T`, or in the truncation at heights `R`, exactly when it lies in
   `S` and its longitudinal positive end coordinate on each end `q` is at most `T`, or at most `R q`.
@@ -293,6 +296,29 @@ theorem continuousAt_fst_positiveEndCoord (q : Puncture) {z : ℝ × ℝ}
 theorem contDiffAt_fst_positiveEndCoord_of_mem (q : Puncture) {n : WithTop ℕ∞} {z : ℝ × ℝ}
     (hz : z ∈ thricePuncturedSphereReal) : ContDiffAt ℝ n (fun w ↦ (positiveEndCoord q w).1) z :=
   contDiffAt_fst_positiveEndCoord q (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)
+
+/-- The angular coordinate `±t` of the positive end coordinates of the end `q`, as a point of the
+circle `ℝ / ℤ`, is smooth away from the centre of the end. As a real number it jumps by `1` across
+a ray. -/
+theorem contMDiffAt_coe_snd_positiveEndCoord (q : Puncture) {n : WithTop ℕ∞} {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) :
+    ContMDiffAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ) n
+      (fun w ↦ ((positiveEndCoord q w).2 : AddCircle (1 : ℝ))) z := by
+  -- The signed angle `±t`, read in the circle, is a periodic smooth family with a dummy parameter.
+  set f : ℝ → ℝ → AddCircle (1 : ℝ) := fun t _ ↦ ((q.endSign * t : ℝ) : AddCircle (1 : ℝ))
+  have hf : Periodic f 1 := fun t ↦ by
+    funext y
+    rcases q.endSign_eq_one_or_eq_neg_one with h | h
+    · simp [f, h]
+    · simp only [f, h, neg_one_mul, neg_add, ← sub_eq_add_neg]
+      rw [← AddCircle.coe_add_period (1 : ℝ) (-t - 1), sub_add_cancel]
+  have hfs : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) 𝓘(ℝ) n (uncurry f) :=
+    (AddCircle.contMDiff_coe 1 n).comp
+      ((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst)
+  have h := (q.contMDiffAt_comp_im_endCoord hf hfs hz 0).comp z
+    ((Complex.equivRealProdCLM.symm.contDiff.contMDiff.prodMk contMDiff_const).contMDiffAt)
+  refine h.congr_of_eventuallyEq (.of_forall fun w ↦ ?_)
+  simp [f, snd_positiveEndCoord]
 
 /-- If a function vanishes on `S` beyond the height `R₀` of an end `q`, it vanishes near every
 point of `S` strictly beyond the height `R₀` of `q`. -/

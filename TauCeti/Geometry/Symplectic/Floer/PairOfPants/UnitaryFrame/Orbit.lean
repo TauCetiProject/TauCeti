@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Existence
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.UnitaryFrame
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Instances.Real.Periodic
 
 /-!
@@ -40,8 +41,6 @@ proves that such a frame exists
 
 ## Main results
 
-* `TauCeti.Floer.contMDiffAt_coe_snd_positiveEndCoord`: the angular coordinate of an end, as a
-  point of the circle, is smooth away from the centre of the end.
 * `TauCeti.SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_isUnitaryOrbitFrame`: the
   existence of unitary frames along `u` which are unitary orbit frames far out on the ends.
 
@@ -68,45 +67,7 @@ namespace TauCeti
 
 local notation "𝕀" => unitInterval
 
-/-! ### The angular coordinate of an end as a point of the circle -/
-
-/-- The angular coordinate `±t` of the positive end coordinates of the end `q`, as a point of the
-circle `ℝ / ℤ`, is smooth away from the centre of the end. As a real number it jumps by `1` across
-a ray. -/
-theorem Floer.contMDiffAt_coe_snd_positiveEndCoord (q : Puncture) {n : WithTop ℕ∞} {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) :
-    ContMDiffAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ) n
-      (fun w ↦ ((positiveEndCoord q w).2 : AddCircle (1 : ℝ))) z := by
-  -- The signed angle `±t`, read in the circle, is a periodic smooth family with a dummy parameter.
-  set f : ℝ → ℝ → AddCircle (1 : ℝ) := fun t _ ↦ ((q.endSign * t : ℝ) : AddCircle (1 : ℝ))
-  have hf : Periodic f 1 := fun t ↦ by
-    funext y
-    rcases q.endSign_eq_one_or_eq_neg_one with h | h
-    · simp [f, h]
-    · simp only [f, h, neg_one_mul, neg_add, ← sub_eq_add_neg]
-      rw [← AddCircle.coe_add_period (1 : ℝ) (-t - 1), sub_add_cancel]
-  have hfs : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) 𝓘(ℝ) n (uncurry f) :=
-    (AddCircle.contMDiff_coe 1 n).comp
-      ((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst)
-  have h := (q.contMDiffAt_comp_im_endCoord hf hfs hz 0).comp z
-    ((Complex.equivRealProdCLM.symm.contDiff.contMDiff.prodMk contMDiff_const).contMDiffAt)
-  refine h.congr_of_eventuallyEq (.of_forall fun w ↦ ?_)
-  simp [f, snd_positiveEndCoord]
-
 /-! ### Unitary frames which are unitary orbit frames on the ends -/
-
-/-- A continuous linear map as an equivalence if it is invertible, and the equivalence `e`
-otherwise. -/
-private def equivOfIsInvertible {V V' : Type*} [AddCommGroup V] [Module ℝ V]
-    [TopologicalSpace V] [AddCommGroup V'] [Module ℝ V'] [TopologicalSpace V'] (f : V →L[ℝ] V')
-    (e : V ≃L[ℝ] V') : V ≃L[ℝ] V' :=
-  open Classical in if h : f.IsInvertible then h.choose else e
-
-private theorem equivOfIsInvertible_apply {V V' : Type*} [AddCommGroup V] [Module ℝ V]
-    [TopologicalSpace V] [AddCommGroup V'] [Module ℝ V'] [TopologicalSpace V'] {f : V →L[ℝ] V'}
-    (hf : f.IsInvertible) (e : V ≃L[ℝ] V') (v : V) : equivOfIsInvertible f e v = f v := by
-  simp only [equivOfIsInvertible, hf, ↓reduceDIte]
-  exact DFunLike.congr_fun hf.choose_spec v
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   {E H' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -117,14 +78,15 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   {J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)}
   {Jq : Puncture → ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)} {u : ℝ × ℝ → M}
   {x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
+  {n : ℕ∞}
 
 /-- Near a one-periodic orbit `x` of `H_q` there is a unitary frame `Θ` for the end Hamiltonian
 `±H_q(±t)` and the structures `J_q`, on an open neighbourhood `W` of the graph `t ↦ (t, x(±t))` of
 the orbit in `S¹ × M`. -/
 private theorem exists_isUnitaryOrbitFrame_positiveEndHamiltonian (hσ : σ.IsSymplectic)
-    (hF : finrank ℝ F = finrank ℝ E) (q : Puncture) (hH : Periodic (H q) 1)
-    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 6 (uncurry (H q))) (hJqp : Periodic (Jq q) 1)
-    (hJq : ContMDiff (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 4
+    (hF : finrank ℝ F = finrank ℝ E) (hn : 4 ≤ n) (q : Puncture) (hH : Periodic (H q) 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) (n + 2) (uncurry (H q))) (hJqp : Periodic (Jq q) 1)
+    (hJq : ContMDiff (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
       (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) p.2
           (Jq q p.1 p.2).toLinearMap.toContinuousLinearMap))
@@ -135,27 +97,28 @@ private theorem exists_isUnitaryOrbitFrame_positiveEndHamiltonian (hσ : σ.IsSy
       ∃ (Θ : AddCircle (1 : ℝ) → ∀ y, F →L[ℝ] TangentSpace I y) (Ψ : ℝ → F →L[ℝ] E),
         σ.IsUnitaryOrbitFrame (fun t y ↦ (Jq q t y).toLinearMap.toContinuousLinearMap)
           (positiveEndHamiltonian H q) (x.val 0) (fun t ↦ Θ t) Ψ ∧
-        ContMDiffOn ((𝓘(ℝ, ℝ).prod I).prod 𝓘(ℝ, F)) I.tangent 4
+        ContMDiffOn ((𝓘(ℝ, ℝ).prod I).prod 𝓘(ℝ, F)) I.tangent n
           (fun p : (AddCircle (1 : ℝ) × M) × F ↦ (⟨p.1.2, Θ p.1.1 p.1.2 p.2⟩ : TangentBundle I M))
           (W ×ˢ univ) ∧
         ∀ (t : ℝ) y, ((t : AddCircle (1 : ℝ)), y) ∈ W → (Θ t y).IsInvertible ∧
           (∀ v, Θ t y (Complex.I • v) = Jq q t y (Θ t y v)) ∧
           ∀ v w, σ.eval₂ y (Θ t y v) (Θ t y w) = (inner ℂ v w).im := by
+  have h2 : (1 + 1 : WithTop ℕ∞) ≤ n + 2 := by rw [one_add_one_eq_two]; exact le_add_self
   have hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1 (fun p : ℝ × M ↦
       (⟨p.2, σ.hamiltonianVectorField (H q p.1) p.2⟩ : TangentBundle I M)) :=
     hσ.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp)
-      (hHs.of_le (by norm_num))
+      (hHs.of_le h2)
   have hX' : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1 (fun p : ℝ × M ↦
       (⟨p.2, σ.hamiltonianVectorField (positiveEndHamiltonian H q p.1) p.2⟩ :
         TangentBundle I M)) :=
     hσ.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp)
-      ((contMDiff_uncurry_positiveEndHamiltonian hHs).of_le (by norm_num))
+      ((contMDiff_uncurry_positiveEndHamiltonian hHs).of_le h2)
   have hfix : IsFixedPt (timeDependentFlowOf
       (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 1) (x.val 0) := by
     simpa using isFixedPt_timeDependentFlowOf_positiveEndHamiltonian (x := x) hX hX'
-  obtain ⟨W, hW, hWx, hΘ⟩ := hσ.exists_isUnitaryOrbitFrame (F := F) (n := 4) le_rfl
-    (periodic_positiveEndHamiltonian hH)
-    ((contMDiff_uncurry_positiveEndHamiltonian hHs).of_le (by norm_num)) hJqp hJq hJqω hF
+  obtain ⟨W, hW, hWx, hΘ⟩ := hσ.exists_isUnitaryOrbitFrame (F := F) hn
+    (periodic_positiveEndHamiltonian hH) (contMDiff_uncurry_positiveEndHamiltonian hHs) hJqp hJq
+    hJqω hF
     (mem_timeDependentFlowDomain_positiveEndHamiltonian hX' _) hfix
   refine ⟨W, hW, fun t ↦ ?_, hΘ⟩
   simpa only [timeDependentFlowOf_positiveEndHamiltonian_apply hX hX'] using hWx t
@@ -171,7 +134,8 @@ private theorem tendsto_coe_snd_positiveEndChart {q : Puncture}
     Tendsto (fun ζ : ℝ × ℝ ↦ (((ζ.2 : ℝ) : AddCircle (1 : ℝ)), u (positiveEndChart q ζ)))
       (atTop ×ˢ 𝓝 t) (𝓝 ((t : AddCircle (1 : ℝ)), x.val (q.endSign * t))) :=
   ((AddCircle.continuous_mk' (1 : ℝ)).continuousAt.tendsto.comp tendsto_snd).prodMk_nhds
-    (tendsto_prod_nhds_of_periodic_of_tendsto_nhdsWithin_Icc (f := u ∘ positiveEndChart q)
+    (tendsto_prod_nhds_of_periodic_of_tendsto_nhdsWithin_Icc one_pos
+      (f := u ∘ positiveEndChart q)
       (fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one])
       (periodic_comp_endSign_mul
         (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).2) hu t)
@@ -187,7 +151,7 @@ private theorem eventually_forall_mem_of_tendsto {q : Puncture}
     ∀ᶠ T in atTop, ∀ z, T < (positiveEndCoord q z).1 →
       (((positiveEndCoord q z).2 : AddCircle (1 : ℝ)), u z) ∈ W := by
   obtain ⟨T₁, hT₁⟩ := eventually_atTop.1
-    (eventually_forall_of_periodic_of_forall_eventually_prod_nhds
+    (eventually_forall_of_periodic_of_forall_eventually_prod_nhds one_pos
       (p := fun ζ ↦ ((ζ.2 : AddCircle (1 : ℝ)), u (positiveEndChart q ζ)) ∈ W)
       (fun s t ↦ by simp only [AddCircle.coe_add_period, positiveEndChart_add_one])
       fun t _ ↦ (tendsto_coe_snd_positiveEndChart hu t).eventually (hW.mem_nhds (hWx t)))
@@ -198,12 +162,12 @@ private theorem eventually_forall_mem_of_tendsto {q : Puncture}
 
 omit [FiniteDimensional ℂ F] [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
   [CompactSpace M] in
-/-- A frame `ψ` along `u` which far out on the end `q` is `Θ(t)(u)`, for a `C⁴` family `Θ` on a
-neighbourhood `W` of the far points `(t, u(s, t))`, is `C⁴` there. -/
+/-- A frame `ψ` along `u` which far out on the end `q` is `Θ(t)(u)`, for a `Cⁿ` family `Θ` on a
+neighbourhood `W` of the far points `(t, u(s, t))`, is `Cⁿ` there. -/
 private theorem contMDiffOn_of_eq_orbitFrame {q : Puncture} {T : ℝ} (hT : 0 ≤ T)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 4 u thricePuncturedSphereReal)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal)
     {W : Set (AddCircle (1 : ℝ) × M)} {Θ : AddCircle (1 : ℝ) → ∀ y, F →L[ℝ] TangentSpace I y}
-    (hΘ : ContMDiffOn ((𝓘(ℝ, ℝ).prod I).prod 𝓘(ℝ, F)) I.tangent 4
+    (hΘ : ContMDiffOn ((𝓘(ℝ, ℝ).prod I).prod 𝓘(ℝ, F)) I.tangent n
       (fun p : (AddCircle (1 : ℝ) × M) × F ↦ (⟨p.1.2, Θ p.1.1 p.1.2 p.2⟩ : TangentBundle I M))
       (W ×ˢ univ))
     (hmem : ∀ z, T < (positiveEndCoord q z).1 →
@@ -211,10 +175,10 @@ private theorem contMDiffOn_of_eq_orbitFrame {q : Puncture} {T : ℝ} (hT : 0 �
     {ψ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)}
     (hψ : ∀ z, T < (positiveEndCoord q z).1 → ∀ v,
       ψ z v = Θ ((positiveEndCoord q z).2 : AddCircle (1 : ℝ)) (u z) v) :
-    ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) I.tangent 4
+    ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) I.tangent n
       (fun p : (ℝ × ℝ) × F ↦ (⟨u p.1, ψ p.1 p.2⟩ : TangentBundle I M))
       (endRegion q T ×ˢ univ) := by
-  have hφ : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) ((𝓘(ℝ, ℝ).prod I).prod 𝓘(ℝ, F)) 4
+  have hφ : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) ((𝓘(ℝ, ℝ).prod I).prod 𝓘(ℝ, F)) n
       (fun p : (ℝ × ℝ) × F ↦ ((((positiveEndCoord q p.1).2 : AddCircle (1 : ℝ)), u p.1), p.2))
       (endRegion q T ×ˢ univ) := fun p hp ↦ by
     have hz := mem_endRegion.1 hp.1
@@ -287,18 +251,18 @@ the graphs of the orbits, extend to a unitary frame `χ` along `u`, which far ou
 the inputs and `Θ_∞(t)(u) ∘ g(t)` on the output, for a loop `g` of unitary automorphisms. -/
 private theorem exists_isPairOfPantsFrame_eq_orbitFrame (hσ : σ.IsSymplectic)
     (hF : finrank ℝ F = finrank ℝ E)
-    (hJ : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 4 (fun z ↦ TotalSpace.mk' (E →L[ℝ] E)
+    (hJ : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n (fun z ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) (u z)
         (J z (u z)).toLinearMap.toContinuousLinearMap) thricePuncturedSphereReal)
     (hJω : ∀ z ∈ thricePuncturedSphereReal,
       (hσ.isNondegenerate.symplecticFormAt (u z)).Compatible (J z (u z)))
-    (hus : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 4 u thricePuncturedSphereReal)
+    (hus : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal)
     (hu : ∀ q, ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (u ∘ positiveEndChart q) (atTop ×ˢ 𝓝[Icc 0 1] t)
       (𝓝 ((x q).val (q.endSign * t))))
     {W : Puncture → Set (AddCircle (1 : ℝ) × M)} (hW : ∀ q, IsOpen (W q))
     (hWx : ∀ q (t : ℝ), ((t : AddCircle (1 : ℝ)), (x q).val (q.endSign * t)) ∈ W q)
     {Θ : Puncture → AddCircle (1 : ℝ) → ∀ y, F →L[ℝ] TangentSpace I y}
-    (hΘ : ∀ q, ContMDiffOn ((𝓘(ℝ, ℝ).prod I).prod 𝓘(ℝ, F)) I.tangent 4
+    (hΘ : ∀ q, ContMDiffOn ((𝓘(ℝ, ℝ).prod I).prod 𝓘(ℝ, F)) I.tangent n
       (fun p : (AddCircle (1 : ℝ) × M) × F ↦ (⟨p.1.2, Θ q p.1.1 p.1.2 p.2⟩ : TangentBundle I M))
       (W q ×ˢ univ))
     (hΘW : ∀ q (t : ℝ) y, ((t : AddCircle (1 : ℝ)), y) ∈ W q → (Θ q t y).IsInvertible ∧
@@ -310,32 +274,37 @@ private theorem exists_isPairOfPantsFrame_eq_orbitFrame (hσ : σ.IsSymplectic)
       (((positiveEndCoord q z).2 : AddCircle (1 : ℝ)), u z) ∈ W q) :
     ∃ (χ : ∀ z, F ≃L[ℝ] TangentSpace I (u z))
       (ρ : ∀ q (t : 𝕀), F ≃L[ℝ] TangentSpace I (orbitLoop (x q) t)) (g : ℝ → F ≃ₗᵢ[ℂ] F),
-      ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) I.tangent 4
+      ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) I.tangent n
         (fun p : (ℝ × ℝ) × F ↦ (⟨u p.1, χ p.1 p.2⟩ : TangentBundle I M))
         (thricePuncturedSphereReal ×ˢ univ) ∧
       (∀ z ∈ thricePuncturedSphereReal, ∀ v, χ z (Complex.I • v) = J z (u z) (χ z v)) ∧
       IsPairOfPantsFrame σ (imInnerSymplecticForm F) u (fun q ↦ orbitLoop (x q)) χ ρ ∧
-      (∀ v, ContDiff ℝ 4 fun t ↦ g t v) ∧ Periodic g 1 ∧
+      (∀ v, ContDiff ℝ n fun t ↦ g t v) ∧ Periodic g 1 ∧
       (∀ q, q ≠ .inf → ∀ z, T + 1 ≤ (positiveEndCoord q z).1 → ∀ v,
         χ z v = Θ q ((positiveEndCoord q z).2 : AddCircle (1 : ℝ)) (u z) v) ∧
       ∀ z, T + 1 ≤ (positiveEndCoord .inf z).1 → ∀ v, χ z v =
         Θ .inf ((positiveEndCoord .inf z).2 : AddCircle (1 : ℝ)) (u z)
           (g (positiveEndCoord .inf z).2 v) := by
+  classical
   -- The frames `ψ_q = Θ_q(t)(u)` along the ends, and `ρ_q` along the orbits.
   let e₀ : F ≃L[ℝ] E := ContinuousLinearEquiv.ofFinrankEq hF
   let ψ (q : Puncture) (z : ℝ × ℝ) : F ≃L[ℝ] TangentSpace I (u z) :=
-    equivOfIsInvertible (Θ q ((positiveEndCoord q z).2 : AddCircle (1 : ℝ)) (u z)) e₀
+    if h : (Θ q ((positiveEndCoord q z).2 : AddCircle (1 : ℝ)) (u z)).IsInvertible then
+      h.toContinuousLinearEquiv else e₀
   have hψ (q : Puncture) (z : ℝ × ℝ) (hz : T < (positiveEndCoord q z).1) (v : F) :
-      ψ q z v = Θ q ((positiveEndCoord q z).2 : AddCircle (1 : ℝ)) (u z) v :=
-    equivOfIsInvertible_apply (hΘW q _ _ (hmem q z hz)).1 e₀ v
+      ψ q z v = Θ q ((positiveEndCoord q z).2 : AddCircle (1 : ℝ)) (u z) v := by
+    simp only [ψ, (hΘW q _ _ (hmem q z hz)).1, ↓reduceDIte,
+      ContinuousLinearMap.IsInvertible.toContinuousLinearEquiv_apply]
   have hWρ (q : Puncture) (t : 𝕀) :
       (((q.endSign * t : ℝ) : AddCircle (1 : ℝ)), orbitLoop (x q) t) ∈ W q := by
     simpa only [endSign_mul_endSign_mul, orbitLoop_apply] using hWx q (q.endSign * t)
   let ρ (q : Puncture) (t : 𝕀) : F ≃L[ℝ] TangentSpace I (orbitLoop (x q) t) :=
-    equivOfIsInvertible (Θ q ((q.endSign * t : ℝ) : AddCircle (1 : ℝ)) (orbitLoop (x q) t)) e₀
+    if h : (Θ q ((q.endSign * t : ℝ) : AddCircle (1 : ℝ)) (orbitLoop (x q) t)).IsInvertible then
+      h.toContinuousLinearEquiv else e₀
   have hρ (q : Puncture) (t : 𝕀) (v : F) :
-      ρ q t v = Θ q ((q.endSign * t : ℝ) : AddCircle (1 : ℝ)) (orbitLoop (x q) t) v :=
-    equivOfIsInvertible_apply (hΘW q _ _ (hWρ q t)).1 e₀ v
+      ρ q t v = Θ q ((q.endSign * t : ℝ) : AddCircle (1 : ℝ)) (orbitLoop (x q) t) v := by
+    simp only [ρ, (hΘW q _ _ (hWρ q t)).1, ↓reduceDIte,
+      ContinuousLinearMap.IsInvertible.toContinuousLinearEquiv_apply]
   -- The frames `ψ_q` converge to `ρ_q` along the ends.
   have hψin (q : Puncture) (hq : q ≠ .inf) (t : 𝕀) (v : F) :
       Tendsto (fun z ↦ (⟨u (endChart q z), ψ q (endChart q z) v⟩ : TangentBundle I M))
@@ -359,7 +328,7 @@ private theorem exists_isPairOfPantsFrame_eq_orbitFrame (hσ : σ.IsSymplectic)
       rw [positiveEndChart_inf, neg_neg, neg_neg]]
   -- The extension of the frames `ψ_q` to all of `u`.
   obtain ⟨χ, ρ', g, hχs, hχJ, hχf, -, -, hg, hg1, hχψ, hχg⟩ :=
-    hσ.isNondegenerate.exists_isPairOfPantsFrame_unitary (J := fun z ↦ J z (u z)) (n := 4) hJω hJ
+    hσ.isNondegenerate.exists_isPairOfPantsFrame_unitary (J := fun z ↦ J z (u z)) hJω hJ
       hT (lt_add_one T) (fun q ↦ contMDiffOn_of_eq_orbitFrame hT hus (hΘ q) (hmem q) (hψ q))
       (fun q z hz v ↦ by simpa only [hψ q z hz, hJz q z hz] using (hΘW q _ _ (hmem q z hz)).2.1 v)
       (fun q z hz v w ↦ by simpa only [hψ q z hz] using (hΘW q _ _ (hmem q z hz)).2.2 v w)
@@ -371,14 +340,14 @@ private theorem exists_isPairOfPantsFrame_eq_orbitFrame (hσ : σ.IsSymplectic)
 
 /-- **Unitary frames along a pair of pants which are unitary orbit frames on the ends.** Let
 `(M, σ)` be a closed symplectic manifold and `F` a complex inner product space of the real
-dimension of `M`. Let `H_q` be one-periodic Hamiltonians of class `C⁶` and `x_q` one-periodic
-orbits of `H_q`, for the three ends `q` of the pair of pants `S`. Let `J` be almost complex
-structures, compatible with `σ` along a map `u : S → M` and forming a `C⁴` map
-`z ↦ J z (u z)` on `S`, which beyond the height `T₀` of every end are a one-periodic `C⁴` family
+dimension of `M`, and let `n ≥ 4`. Let `H_q` be one-periodic Hamiltonians of class `Cⁿ⁺²` and
+`x_q` one-periodic orbits of `H_q`, for the three ends `q` of the pair of pants `S`. Let `J` be
+almost complex structures, compatible with `σ` along a map `u : S → M` and forming a `Cⁿ` map
+`z ↦ J z (u z)` on `S`, which beyond the height `T₀` of every end are a one-periodic `Cⁿ` family
 `J_q(t)` of compatible structures in the positive end chart. Suppose that along every end `u`
 converges to the orbit `x_q(±t)` as `s → ∞`, at every angle `t ∈ [0, 1]` within `[0, 1]`.
 
-Then there are a height `T ≥ T₀` and a `C⁴` frame `χ` along `u`, complex linear for `J`, which is
+Then there are a height `T ≥ T₀` and a `Cⁿ` frame `χ` along `u`, complex linear for `J`, which is
 a symplectic frame with asymptotic frames along the loops of the orbits
 (`TauCeti.Floer.IsPairOfPantsFrame`), and which beyond the height `T` of every end `q` is
 `Θ_q(t)(u)` for a unitary frame `Θ_q` near the orbit `x_q`
@@ -386,15 +355,16 @@ a symplectic frame with asymptotic frames along the loops of the orbits
 structures `J_q`. These are the frames in which the index theorem for the linearized Floer operator
 along `u` reads the operator. -/
 theorem SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_isUnitaryOrbitFrame
-    (hσ : σ.IsSymplectic) (hF : finrank ℝ F = finrank ℝ E) (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 6 (uncurry (H q)))
+    (hσ : σ.IsSymplectic) (hF : finrank ℝ F = finrank ℝ E) (hn : 4 ≤ n)
+    (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) (n + 2) (uncurry (H q)))
     (hJe : ∀ q s t y, T₀ ≤ s → J (positiveEndChart q (s, t)) y = Jq q t y)
-    (hJq : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 4
+    (hJq : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
       (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) p.2
           (Jq q p.1 p.2).toLinearMap.toContinuousLinearMap))
     (hJqω : ∀ q t y, (hσ.isNondegenerate.symplecticFormAt y).Compatible (Jq q t y))
-    (hJ : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 4 (fun z ↦ TotalSpace.mk' (E →L[ℝ] E)
+    (hJ : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n (fun z ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) (u z)
         (J z (u z)).toLinearMap.toContinuousLinearMap) thricePuncturedSphereReal)
     (hJω : ∀ z ∈ thricePuncturedSphereReal,
@@ -405,7 +375,7 @@ theorem SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_isUnitaryOrbitFrame
       (ρ : ∀ q (t : 𝕀), F ≃L[ℝ] TangentSpace I (orbitLoop (x q) t))
       (Θ : Puncture → ℝ → ∀ y : M, F →L[ℝ] TangentSpace I y) (Ψ : Puncture → ℝ → F →L[ℝ] E),
       T₀ ≤ T ∧
-      ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) I.tangent 4
+      ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) I.tangent n
         (fun p : (ℝ × ℝ) × F ↦ (⟨u p.1, χ p.1 p.2⟩ : TangentBundle I M))
         (thricePuncturedSphereReal ×ˢ univ) ∧
       IsPairOfPantsFrame σ (imInnerSymplecticForm F) u (fun q ↦ orbitLoop (x q)) χ ρ ∧
@@ -414,18 +384,19 @@ theorem SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_isUnitaryOrbitFrame
         (positiveEndHamiltonian H q) ((x q).val 0) (Θ q) (Ψ q)) ∧
       ∀ q s t, T ≤ s → ∀ v, χ (positiveEndChart q (s, t)) v =
         Θ q t (u (positiveEndChart q (s, t))) v := by
+  have hn' : (4 : WithTop ℕ∞) ≤ n := WithTop.coe_le_coe.2 hn
   -- The structures `J_q` are periodic, since the positive end charts are.
   have hJqp (q : Puncture) : Periodic (Jq q) 1 := fun t ↦ funext fun y ↦ by
     rw [← hJe q T₀ (t + 1) y le_rfl, ← hJe q T₀ t y le_rfl, positiveEndChart_add_one]
   -- A unitary frame `Θ'_q` near each orbit, on a neighbourhood `W_q` of its graph.
   choose W hW hWx Θ' Ψ' hΘ' hΘs hΘW using fun q ↦
-    exists_isUnitaryOrbitFrame_positiveEndHamiltonian (F := F) hσ hF q (hH q) (hHs q) (hJqp q)
-      (hJq q) (hJqω q) (x q)
+    exists_isUnitaryOrbitFrame_positiveEndHamiltonian (F := F) hσ hF hn q (hH q) (hHs q)
+      (hJqp q) (hJq q) (hJqω q) (x q)
   -- Far out on every end, the points `(t, u(s, t))` lie in `W_q`, and the frames `Θ'_q(t)(u)`
   -- extend to a frame along `u`, twisted by a unitary loop `g` on the output.
   obtain ⟨T, hTW, hT⟩ := ((eventually_all.2 fun q ↦ eventually_forall_mem_of_tendsto (hu q) (hW q)
     (hWx q)).and (eventually_ge_atTop (max T₀ 0))).exists
-  have hus : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 4 u thricePuncturedSphereReal :=
+  have hus : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal :=
     (Bundle.contMDiff_proj (fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y)).comp_contMDiffOn
       hJ
   have hT0 : 0 ≤ T := (le_max_right _ _).trans hT
@@ -445,11 +416,13 @@ theorem SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_isUnitaryOrbitFrame
   refine ⟨T + 1, χ, ρ, Θ, Ψ,
     (le_max_left _ _).trans (hT.trans (le_add_of_nonneg_right zero_le_one)), hχs, hχf,
     ⟨fun v z hz ↦ ((hχs.contMDiffAt (prod_mem_nhds (isOpen_thricePuncturedSphereReal.mem_nhds hz)
-      univ_mem)).comp z (contMDiffAt_id.prodMk contMDiffAt_const)).of_le (by norm_num),
+      univ_mem)).comp z (contMDiffAt_id.prodMk contMDiffAt_const)).of_le
+        ((by norm_num : (1 : WithTop ℕ∞) ≤ 4).trans hn'),
       fun z _ ↦ ⟨χ z, rfl⟩, fun z hz v ↦ (hχJ z hz v).symm⟩, fun q ↦ ?_, fun q s t hs v ↦ ?_⟩
   · by_cases hq : q = .inf
     · subst hq
-      simpa only [Θ, Ψ, ↓reduceIte] using (hΘ' .inf).comp_unitary_loop hg hg1
+      simpa only [Θ, Ψ, ↓reduceIte] using
+        (hΘ' .inf).comp_unitary_loop (fun v ↦ (hg v).of_le hn') hg1
     · simpa only [Θ, Ψ, hq, ↓reduceIte] using hΘ' q
   · obtain ⟨k, hk⟩ := exists_positiveEndCoord_positiveEndChart q (s, t)
     have hs' : T + 1 ≤ (positiveEndCoord q (positiveEndChart q (s, t))).1 := by simpa [hk] using hs

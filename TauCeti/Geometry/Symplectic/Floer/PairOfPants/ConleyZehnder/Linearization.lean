@@ -31,8 +31,9 @@ for all cap classes `κ_q` of the `x_q`, where `μ` is the grading by the Conley
 `TauCeti.Floer.IsPairOfPantsFrame`). This is the virtual dimension of the moduli space of pairs of
 pants with these capped asymptotics.
 
-Such a frame always exists, so the operator is Fredholm with this index in some frame with no frame
-among the hypotheses (`exists_isPairOfPantsFrame_isFredholm_and_index_eq`, in the namespace
+When `J`, the `J_q` and `u` are of class `C⁴`, such a frame exists, so the operator is Fredholm with
+this index in some frame with no frame among the hypotheses
+(`exists_isPairOfPantsFrame_isFredholm_and_index_eq`, in the namespace
 `TauCeti.SmoothTwoForm.IsSymplectic`).
 
 **Proof.** The index theorem of `TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.Cap`
@@ -230,9 +231,9 @@ operator along `u` is a Fredholm operator `W^{1,2}_0(S, F) → L²(S, F)` whose 
 
 `2 c₁(A) + μ(x_0, κ_0) + μ(x_1, κ_1) - μ(x_∞, κ_∞) - n`
 
-for all cap classes `κ_q` of the orbits. The frame is one which far out on every end is a unitary
-frame near the limit orbit
-(`TauCeti.SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_isUnitaryOrbitFrame`). -/
+for all cap classes `κ_q` of the orbits. The proof takes for `χ` the frame of
+`TauCeti.SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_isUnitaryOrbitFrame`, whose ends are
+unitary frames near the limit orbits; the conclusion records only the properties of `χ` above. -/
 theorem _root_.TauCeti.SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_isFredholm_and_index_eq
     (hσ : σ.IsSymplectic)
     (hc : ∀ y a, c (hurewiczIntHom M y 1 a) = hσ.isNondegenerate.firstChernHom y a)
@@ -303,8 +304,8 @@ theorem _root_.TauCeti.SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_isFr
       Tendsto (u ∘ positiveEndChart q) (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ((x q).val (q.endSign * t))) :=
     ((FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).tendsto _).comp (hus q t ht)
   obtain ⟨T, χ, ρ, Θ, Ψ, hT, -, hχ, hχJ, hΘ, hχe⟩ :=
-    hσ.exists_isPairOfPantsFrame_isUnitaryOrbitFrame hF hH (fun q ↦ (hHs q).of_le (by simp)) hJe
-      hJq hJqω hJu hJω hul
+    hσ.exists_isPairOfPantsFrame_isUnitaryOrbitFrame hF le_rfl hH (fun q ↦ (hHs q).of_le (by simp))
+      hJe hJq hJqω hJu hJω hul
   exact ⟨χ, ρ, hχ, hχJ,
     hχ.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq hσ hc cov htor hH hHs
       (fun q w y h ↦ hKH q w y (hT.trans h)) (fun q s t y h ↦ hJe q s t y (hT.trans h))
