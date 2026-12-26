@@ -29,7 +29,8 @@ rays. On a second-countable linear order the open ray is in turn a countable uni
 `(q, ∞) × {ρ ≤ q}` (`MeasureTheory.exists_countable_stochIoo_top_eq_biUnion`). The projection on
 `Ω` of the graph of `τ`, possibly intersected with a set `B ⊆ ι × Ω`, is
 the event that `τ` is finite (and that `(τ ω, ω) ∈ B`); the graph of the restriction of `τ` to an
-event `A` (equal to `⊤` off `A`) is the part of the graph of `τ` over `A`. Two processes agree
+event `A` (equal to `⊤` off `A`) is the part of the graph of `τ` over `A`. The graphs of two random
+times are disjoint iff the times are equal only where they are infinite. Two processes agree
 almost surely at `τ`, on the event that `τ` is finite, if and only if the set where they differ
 meets the graph of `τ` in an evanescent set
 (`MeasureTheory.measure_snd_image_stochGraph_inter_ne_eq_zero_iff`).
@@ -216,6 +217,14 @@ theorem snd_image_stochGraph_inter_stochGraph (σ τ : Ω → WithTop ι) :
     exact ⟨h₁.symm.trans h₂, t, h₂⟩
   · rintro ⟨hστ, t, ht⟩
     exact ⟨t, ht.trans hστ.symm, ht⟩
+
+/-- The graphs of two random times are disjoint iff the random times are equal only where they are
+infinite. -/
+theorem disjoint_stochGraph_iff :
+    Disjoint (stochGraph σ) (stochGraph τ) ↔ ∀ ω, σ ω = τ ω → τ ω = ⊤ := by
+  rw [disjoint_iff_inter_eq_empty, ← image_eq_empty (f := Prod.snd),
+    snd_image_stochGraph_inter_stochGraph, eq_empty_iff_forall_notMem]
+  simp
 
 /-- The graph of the restriction `τ_A` of `τ` to an event `A` (equal to `τ` on `A` and to `⊤`
 elsewhere) is the part of the graph of `τ` over `A`. -/

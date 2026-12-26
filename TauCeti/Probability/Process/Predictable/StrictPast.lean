@@ -28,7 +28,8 @@ is needed to condition a martingale or a jump on the strict past at a predictabl
 
 Comparison events also belong to the strict past if the time set is linearly ordered and its order
 topology is second countable: for a stopping time `σ` and an arbitrary random time `τ`, both
-`{σ < τ}` and `{τ ≤ σ}` are in `𝓕_{τ−}`.
+`{σ < τ}` and `{τ ≤ σ}` are in `𝓕_{τ−}`. If `τ` is also a stopping time, a random variable known at
+time `σ` is `𝓕_{τ−}`-measurable once restricted to `{σ < τ}`.
 
 ## References
 
@@ -278,6 +279,19 @@ of `τ`. -/
 theorem IsStoppingTime.measurableSet_leftMeasurableSpace_ge (hσ : IsStoppingTime 𝓕 σ)
     (τ : Ω → WithTop ι) : MeasurableSet[𝓕.leftMeasurableSpace τ] {ω | τ ω ≤ σ ω} := by
   simpa only [compl_ofPred, not_lt] using (hσ.measurableSet_leftMeasurableSpace_lt τ).compl
+
+/-- For stopping times `σ` and `τ`, a random variable `ξ` known at `σ`, restricted to the event
+`{σ < τ}`, is strongly measurable for the strict past of `τ`. -/
+theorem IsStoppingTime.stronglyMeasurable_leftMeasurableSpace_indicator_lt {E : Type*}
+    [TopologicalSpace E] [Zero E] {ξ : Ω → E} (hσ : IsStoppingTime 𝓕 σ) (hτ : IsStoppingTime 𝓕 τ)
+    (hξ : StronglyMeasurable[hσ.measurableSpace] ξ) :
+    StronglyMeasurable[𝓕.leftMeasurableSpace τ] ({ω | σ ω < τ ω}.indicator ξ) := by
+  have hlt : MeasurableSet[hσ.measurableSpace] {ω | σ ω < τ ω} := by
+    simpa only [compl_ofPred, not_le] using (hτ.measurableSet_stopping_time_le hσ).compl
+  refine (hξ.indicator hlt).stronglyMeasurable_of_measurableSpace_le_on hlt (fun A hA ↦ ?_)
+    fun ω hω ↦ indicator_of_notMem hω ξ
+  have h := hσ.measurableSet_leftMeasurableSpace_inter_lt hA τ
+  rwa [inter_right_comm, inter_self] at h
 
 /-- For a stopping time `σ` and any random time `τ`, the event `{⊥ < σ, τ ≤ σ}` belongs to the
 strict past of `τ`. -/
