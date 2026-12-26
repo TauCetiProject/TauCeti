@@ -43,21 +43,18 @@ theorem liouvilleSkeleton_prodVectorField_constVectorField_one_zero :
   simp only [fst_flowOf_prodVectorField_constVectorField_one_zero]
   exact tendsto_atTop_add_const_left _ _ tendsto_id
 
-/-- For nonempty `M`, no subset of `ℝ × M` has the symplectization as its Liouville
-completion with the standard primitive, for any two-form. -/
-theorem SmoothForm.not_isLiouvilleCompletion_symplectization [IsManifold I ∞ M]
-    [Nonempty M] (α : SmoothForm I M ℝ 1)
-    (σ : SmoothTwoForm (𝓘(ℝ).prod I) (ℝ × M)) (W : Set (ℝ × M)) :
-    ¬IsLiouvilleCompletion σ α.symplectization W := by
+/-- At minimum height, backward translation contradicts the outward condition for a
+nonempty Liouville domain with the symplectization primitive. -/
+theorem SmoothForm.not_isLiouvilleDomain_symplectization [IsManifold I ∞ M]
+    (α : SmoothForm I M ℝ 1) (σ : SmoothTwoForm (𝓘(ℝ).prod I) (ℝ × M))
+    {W : Set (ℝ × M)} (hW : W.Nonempty) : ¬IsLiouvilleDomain σ α.symplectization W := by
   intro h
   have hZ : RoughForm.interior (Manifold.prodVectorField (constVectorField (1 : ℝ))
       (0 : (x : M) → TangentSpace I x)) σ.val = α.symplectization.val := by
     rw [← h.mextDeriv_eq]
     exact α.interior_mextDeriv_symplectization
-  obtain ⟨y⟩ := ‹Nonempty M›
-  obtain ⟨t, ht⟩ := h.exists_flowOf_mem hZ (0, y)
-  obtain ⟨p, hp, hmin⟩ := h.isCompact.exists_isMinOn ⟨_, ht⟩ continuous_fst.continuousOn
-  obtain ⟨f, c, hf, rfl, hfc⟩ := h.toIsLiouvilleDomain.exists_sublevel_of_interior_eq hZ
+  obtain ⟨p, hp, hmin⟩ := h.isCompact.exists_isMinOn hW continuous_fst.continuousOn
+  obtain ⟨f, c, hf, rfl, hfc⟩ := h.exists_sublevel_of_interior_eq hZ
   have hγ := Manifold.isMIntegralCurve_prodVectorField_constVectorField_one_zero (I := I) p
   have hm := (hγ.isMIntegralCurveOn univ).apply_lt_of_apply_le (f := f) (c := c)
     (a := -1) (b := 0) isOpen_univ (subset_univ _) (hf.comp hγ.continuous).continuousOn
@@ -65,5 +62,17 @@ theorem SmoothForm.not_isLiouvilleCompletion_symplectization [IsManifold I ∞ M
     (by simpa using (show f p ≤ c from hp)) (t := -1) ⟨le_rfl, neg_one_lt_zero⟩
   exact (add_lt_of_neg_right p.1 neg_one_lt_zero).not_ge (hmin (show
     (p.1 + -1, p.2) ∈ {x | f x ≤ c} from hm.le))
+
+/-- For nonempty `M`, no subset of `ℝ × M` has the symplectization as its Liouville
+completion with the standard primitive, for any two-form. -/
+theorem SmoothForm.not_isLiouvilleCompletion_symplectization [IsManifold I ∞ M]
+    [Nonempty M] (α : SmoothForm I M ℝ 1)
+    (σ : SmoothTwoForm (𝓘(ℝ).prod I) (ℝ × M)) (W : Set (ℝ × M)) :
+    ¬IsLiouvilleCompletion σ α.symplectization W := by
+  intro h
+  obtain ⟨y⟩ := ‹Nonempty M›
+  obtain ⟨_, ht⟩ := h.exists_flowOf_mem
+    (by rw [← h.mextDeriv_eq]; exact α.interior_mextDeriv_symplectization) (0, y)
+  exact α.not_isLiouvilleDomain_symplectization σ ⟨_, ht⟩ h.toIsLiouvilleDomain
 
 end TauCeti
