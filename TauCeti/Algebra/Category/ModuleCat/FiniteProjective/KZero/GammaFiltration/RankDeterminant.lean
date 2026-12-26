@@ -121,7 +121,8 @@ variable (R)
 /-- **The rank–determinant homomorphism is surjective**: `rankSection f + [L] - 1` has coordinates
 `(f, L)`. -/
 theorem rankDet_surjective : Function.Surjective (rankDet R) := fun x ↦
-  ⟨_, (rankDet_rankSection_add_of_pic_sub_one x.fst x.snd.toMul).trans (inl_fst_add_inr_snd_eq x)⟩
+  ⟨rankSection R x.fst + (SplitK0.of.{u} (of R x.snd.toMul) - 1), by
+    rw [rankDet_rankSection_add_of_pic_sub_one, ofMul_toMul, inl_fst_add_inr_snd_eq]⟩
 
 /-- **The kernel of the rank–determinant homomorphism is `F²`**, the second step of the
 γ-filtration of `K₀(R)`. -/

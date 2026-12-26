@@ -340,7 +340,11 @@ noncomputable def mapRingHomₛₗ (ψ : R →+* S) :
     Additive (Pic R) →ₛₗ[LocallyConstant.comapRingHom (Z := ℤ) ⟨comap ψ, continuous_comap ψ⟩]
       Additive (Pic S) where
   __ := (mapRingHom ψ).toAdditive
-  map_smul' := mapRingHom_smul ψ
+  map_smul' f x := by
+    have hf : LocallyConstant.comapRingHom ⟨comap ψ, continuous_comap ψ⟩ f =
+        f.comap ⟨comap ψ, continuous_comap ψ⟩ := LocallyConstant.ext fun p ↦ by
+      rw [LocallyConstant.comapRingHom_apply_apply, LocallyConstant.coe_comap_apply]
+    simpa only [hf, ZeroHom.toFun_eq_coe, AddMonoidHom.toZeroHom_coe] using mapRingHom_smul ψ f x
 
 @[simp]
 theorem mapRingHomₛₗ_apply (ψ : R →+* S) (x : Additive (Pic R)) :
