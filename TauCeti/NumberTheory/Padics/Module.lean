@@ -85,9 +85,8 @@ additive isomorphism between two such modules preserves `Module.finrank`, and `�
   Hausdorff topological vector space is open.
 * `TauCeti.smul_comm_padic`: a continuous distributive action on a Hausdorff topological
   `ℚ_p`-module commutes with `ℚ_p`.
-* `TauCeti.padicInt_smul_eq_padic_smul`, `TauCeti.norm_padicInt_smul`: a continuous `ℤ_p`-action
-  on a Hausdorff topological `ℚ_p`-module is the restriction of the `ℚ_p`-action, so on a normed
-  `ℚ_p`-space it multiplies norms.
+* `TauCeti.padicInt_smul_eq_padic_smul`: a continuous `ℤ_p`-action on a Hausdorff topological
+  `ℚ_p`-module is the restriction of the `ℚ_p`-action.
 -/
 
 public section
@@ -588,19 +587,3 @@ theorem padicInt_smul_eq_padic_smul [Module ℤ_[p] V] [ContinuousSMul ℤ_[p] V
 end TauCeti
 
 end ContinuousActions
-
-section NormedActions
-
-namespace TauCeti
-
-variable {p : ℕ} [Fact p.Prime] {V : Type*} [NormedAddCommGroup V] [NormedSpace ℚ_[p] V]
-  [Module ℤ_[p] V] [ContinuousSMul ℤ_[p] V]
-
-/-- A continuous `ℤ_[p]`-action on a normed `ℚ_[p]`-space is multiplicative in the norm, since it
-is the restriction of the `ℚ_[p]`-action. -/
-theorem norm_padicInt_smul (c : ℤ_[p]) (v : V) : ‖c • v‖ = ‖c‖ * ‖v‖ := by
-  rw [padicInt_smul_eq_padic_smul, norm_smul, PadicInt.norm_coe]
-
-end TauCeti
-
-end NormedActions

@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.Padics.MahlerBasis.ClassC
 public import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.NumberTheory.Padics.Choose.Norm
 import TauCeti.NumberTheory.Padics.Module
+import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The derivative of functions of class `C^r`
@@ -254,11 +256,9 @@ theorem derivative_mahlerTerm (a : E) (n : ℕ) :
       ∑ j ∈ Finset.range n, ((-1) ^ j / (j + 1) : ℚ_[p]) • mahlerTerm r a (n - (j + 1)) := by
   refine toContinuousMap_injective <| (mahlerEquiv (p := p) E).injective <|
     ZeroAtInftyContinuousMap.ext fun m ↦ ?_
-  have hsum (s : Finset ℕ) (g : ℕ → C₀(ℕ, E)) : (∑ j ∈ s, g j) m = ∑ j ∈ s, g j m :=
-    map_sum (FunLike.evalAddMonoidHom C₀(ℕ, E) m) g s
   simp only [mahlerEquiv_derivative, toContinuousMap_mahlerTerm, mahlerEquiv_mahlerTerm,
-    toContinuousMap_sum, toContinuousMap_smul, map_sum, mahlerEquiv_smul, hsum, smul_apply,
-    ZeroAtInftyContinuousMap.single_apply]
+    toContinuousMap_sum, toContinuousMap_smul, map_sum, mahlerEquiv_smul, _root_.sum_apply,
+    smul_apply, ZeroAtInftyContinuousMap.single_apply]
   by_cases hm : m < n
   · have h1 : m + (n - 1 - m) + 1 = n := by omega
     have h2 : n - (n - 1 - m + 1) = m := by omega
@@ -277,10 +277,8 @@ theorem derivative_mahlerTerm (a : E) (n : ℕ) :
 private theorem derivative_mahlerTerm_apply (a : E) (n : ℕ) (x : ℤ_[p]) :
     derivative S (mahlerTerm (p := p) (r + 1) a n) x =
       ∑ j ∈ Finset.range n, ((-1) ^ j / (j + 1) : ℚ_[p]) • Ring.choose x (n - (j + 1)) • a := by
-  have hsum (s : Finset ℕ) (g : ℕ → ClassC p E r) : (∑ j ∈ s, g j) x = ∑ j ∈ s, g j x :=
-    map_sum (FunLike.evalAddMonoidHom (ClassC p E r) x) g s
   rw [derivative_mahlerTerm]
-  simp [hsum]
+  simp
 
 /-! ### The derivative differentiates -/
 
@@ -393,25 +391,16 @@ theorem isLittleO_sub_sub_smul_derivative (f : ClassC p E (r + 1)) (x : ℤ_[p])
 theorem derivative_apply_eq_of_isLittleO (f : ClassC p E (r + 1)) {x : ℤ_[p]} {v : E}
     (h : (fun y ↦ f y - f x - (y - x) • v) =o[𝓝 x] fun y ↦ y - x) :
     derivative S f x = v := by
-  have hw := (isLittleO_sub_sub_smul_derivative S f x).sub h
-  -- Test the difference along `y = x + pᵏ`, which tends to `x` and never equals it.
-  have htend : Tendsto (fun k : ℕ ↦ x + (p : ℤ_[p]) ^ k) atTop (𝓝 x) := by
-    have := (tendsto_const_nhds (x := x)).add (tendsto_pow_atTop_nhds_zero_of_norm_lt_one
-      (norm_p (p := p) ▸ inv_lt_one_of_one_lt₀ (by exact_mod_cast hp.out.one_lt)))
-    rwa [add_zero] at this
-  have key (ε : ℝ) (hε : 0 < ε) : ‖v - derivative S f x‖ ≤ ε := by
-    obtain ⟨k, hk⟩ := (htend.eventually (hw.def hε)).exists
-    have hpk : 0 < ‖(p : ℤ_[p]) ^ k‖ := norm_pos_iff.2 (pow_ne_zero _ (by exact_mod_cast
-      hp.out.ne_zero))
-    have hrw : f (x + (p : ℤ_[p]) ^ k) - f x - (x + (p : ℤ_[p]) ^ k - x) • derivative S f x -
-        (f (x + (p : ℤ_[p]) ^ k) - f x - (x + (p : ℤ_[p]) ^ k - x) • v) =
-        (p : ℤ_[p]) ^ k • (v - derivative S f x) := by
-      rw [add_sub_cancel_left, smul_sub]
+  have : NormSMulClass ℤ_[p] E := normSMulClass_of_continuousSMul
+  have hw : (fun y ↦ (y - x) • (v - derivative S f x)) =o[𝓝 x] fun y ↦ y - x :=
+    ((isLittleO_sub_sub_smul_derivative S f x).sub h).congr_left fun y ↦ by
+      rw [smul_sub]
       abel
-    rw [hrw, add_sub_cancel_left, norm_padicInt_smul, mul_comm ε] at hk
-    exact le_of_mul_le_mul_left hk hpk
-  exact (sub_eq_zero.1 (norm_le_zero_iff.1 (le_of_forall_pos_le_add fun ε hε ↦ by
-    simpa using key ε hε))).symm
+  have hne : ∃ᶠ y in 𝓝 x, ‖y - x‖ ≠ 0 :=
+    ((eventually_mem_nhdsWithin (a := x) (s := {x}ᶜ)).frequently.filter_mono
+      nhdsWithin_le_nhds).mono fun y hy ↦ norm_ne_zero_iff.2 (sub_ne_zero.2 hy)
+  exact (sub_eq_zero.1 ((isLittleO_smul_const_self_iff (.of_forall fun _ ↦ norm_nonneg _) hne
+    (norm_smul · _)).1 hw)).symm
 
 /-- **The derivative of a locally constant function vanishes.** -/
 theorem derivative_eq_zero_of_isLocallyConstant (f : ClassC p E (r + 1))
