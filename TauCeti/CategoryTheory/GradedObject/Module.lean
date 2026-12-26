@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.Algebra.Category.ModuleCat.Colimits
+import TauCeti.Algebra.Category.ModuleCat.DirectSum
 public import TauCeti.CategoryTheory.GradedObject.FiniteSupport.Basic
 
 /-!
@@ -98,11 +99,10 @@ lemma free_single_obj [DecidableEq I] (i : I) (M : ModuleCat.{w} R) [Module.Free
     infer_instance
 
 /-- Reindexing free modules by coproducts gives free modules in each degree. -/
-lemma free_mapObj {I : Type w} (X : GradedObject I (ModuleCat.{w} R)) [∀ i, Module.Free R (X i)]
-    (p : I → J) [X.HasMap p] (j : J) : Module.Free R (X.mapObj p j) := by
+lemma free_mapObj (X : GradedObject I (ModuleCat.{w} R)) [∀ i, Module.Free R (X i)]
+    (p : I → J) [X.HasMap p] (j : J) : Module.Free R (X.mapObj p j) :=
   have (i : p ⁻¹' {j}) : Module.Free R (X.mapObjFun p j i) := inferInstanceAs (Module.Free R (X i))
-  classical
-  exact .of_equiv (ModuleCat.coprodIsoDirectSum (X.mapObjFun p j)).symm.toLinearEquiv
+  TauCeti.ModuleCat.free_of_isColimit_cofan (X.isColimitCofanMapObj p j)
 
 end Ring
 
@@ -140,8 +140,7 @@ lemma projective_tensorObj (X Y : GradedObject I (ModuleCat.{u} R))
   exact projective_mapObj _ _ i
 
 /-- Convolution of graded free modules has free components. -/
-lemma free_tensorObj {I : Type u} [AddMonoid I]
-    (X Y : GradedObject I (ModuleCat.{u} R))
+lemma free_tensorObj (X Y : GradedObject I (ModuleCat.{u} R))
     [∀ i, Module.Free R (X i)] [∀ i, Module.Free R (Y i)] [HasTensor X Y]
     (i : I) : Module.Free R (Monoidal.tensorObj (C := ModuleCat.{u} R) X Y i) := by
   -- As in `HasFiniteSupport.finite_tensorObj`, the external tensor product evaluates
