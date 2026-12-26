@@ -169,12 +169,15 @@ theorem dbarSmoothL_surjective_of_bundleMap [T2Space X] [SigmaCompactSpace X]
     (Φ : Cₛ^∞⟮𝓘(ℂ); F₁ →L[ℂ] F₂, fun x : X ↦ W₁ x →L[ℂ] W₂ x⟯)
     (hΦ : ∀ x, Function.Surjective (Φ x)) (h : Function.Surjective (dbarSmoothL F₁ W₁)) :
     Function.Surjective (dbarSmoothL F₂ W₂) := by
-  intro η
-  obtain ⟨ζ, rfl⟩ := smoothZeroOneSectionsMap_surjective_of_surjective (Φ.clmRestrictScalars ℝ)
-    (fun x v ↦ Φ.clmRestrictScalars_smul ℝ x Complex.I v) (fun x w ↦ (hΦ x w).imp fun v hv ↦ by
-      rw [Φ.clmRestrictScalars_apply ℝ, ContinuousLinearMap.coe_restrictScalars', hv]) η
-  obtain ⟨σ, rfl⟩ := h ζ
-  exact ⟨_, dbarSmoothL_clmApplyLinearMap Φ σ⟩
+  have hΦℝ (x : X) (v : W₁ x) : Φ.clmRestrictScalars ℝ x v = Φ x v := by
+    rw [Φ.clmRestrictScalars_apply ℝ, ContinuousLinearMap.coe_restrictScalars']
+  rw [dbarSmoothL_def] at h ⊢
+  refine IsRealCauchyRiemannOperator.smoothL_surjective_of_bundleMap (Φ.clmRestrictScalars ℝ)
+    (fun x v ↦ Φ.clmRestrictScalars_smul ℝ x Complex.I v) _ _ _ _
+    (fun x w ↦ (hΦ x w).imp fun v hv ↦ (hΦℝ x v).trans hv) (fun σ x v ↦ ?_) h
+  simp only [hΦℝ]
+  exact DFunLike.congr_fun (dbarSection_clm_apply ((Φ.contMDiff x).mdifferentiableAt (by simp))
+    ((σ.contMDiff x).mdifferentiableAt (by simp))) v
 
 end Curve
 

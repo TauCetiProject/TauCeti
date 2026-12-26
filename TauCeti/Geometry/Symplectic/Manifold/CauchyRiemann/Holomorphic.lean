@@ -312,13 +312,13 @@ theorem exists_mem_ker_linearizedCauchyRiemannSmoothL_apply_eq
   have hσ (y : S) : MDifferentiableAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, E))
       (fun y ↦ TotalSpace.mk' E (E := (f : S → N) *ᵖ (TangentSpace 𝓘(ℂ, E))) y (σ y)) y :=
     (σ.contMDiff y).mdifferentiableAt (by simp)
-  let σℝ : Cₛ^∞⟮𝓘(ℝ, ℂ); E, (f : S → N) *ᵖ (TangentSpace 𝓘(ℂ, E))⟯ := ⟨σ, by
-    simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
-      σ.contMDiff.restrictScalars ℝ⟩
+  let σℝ : Cₛ^∞⟮𝓘(ℝ, ℂ); E, (f : S → N) *ᵖ (TangentSpace 𝓘(ℂ, E))⟯ := ⟨σ.restrictScalars ℝ, by
+    simpa only [modelWithCornersSelf_restrictScalars] using (σ.restrictScalars ℝ).contMDiff⟩
+  have hσℝ : ⇑σℝ = σ := σ.coe_restrictScalars
   refine ⟨(pullbackTangentToFiber f G).clmApplyLinearMap σℝ, ?_, ?_⟩
   · rw [LinearMap.mem_ker]
     ext y u
-    have hzero : dbarSection ℂ E σℝ y = 0 := (hσ y).dbarSection_eq_zero
+    have hzero : dbarSection ℂ E σℝ y = 0 := hσℝ ▸ (hσ y).dbarSection_eq_zero
     have hφ : ⇑((pullbackTangentToFiber f G).clmApplyLinearMap σℝ) =
         fun y ↦ pullbackTangentToFiber f G y (σℝ y) := funext fun y ↦ by
       rw [ContMDiffSection.clmApplyLinearMap_apply, ContMDiffSection.clmApply_apply]
@@ -327,7 +327,8 @@ theorem exists_mem_ker_linearizedCauchyRiemannSmoothL_apply_eq
         ((σℝ.contMDiff y).mdifferentiableAt (by simp)), hzero]
     simp
   · rw [ContMDiffSection.clmApplyLinearMap_apply, ContMDiffSection.clmApply_apply]
-    exact congrArg (pullbackTangentToFiber f G x) ((X.pullback_apply _ x).trans hX)
+    exact congrArg (pullbackTangentToFiber f G x)
+      ((congrFun hσℝ x).trans ((X.pullback_apply _ x).trans hX))
 
 end Surjective
 
