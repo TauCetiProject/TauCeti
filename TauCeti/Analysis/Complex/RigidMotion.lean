@@ -23,6 +23,9 @@ composition and inverse laws.
   multiplication by `conj u` (`Circle.linearIsometryEquiv_rigidMotion_symm_apply`).
 * `Circle.rigidMotion_one_zero`, `Circle.rigidMotion_trans_rigidMotion` and
   `Circle.rigidMotion_symm`: the identity, composition and inverse laws.
+* `Circle.rigidMotion_inj`: a rigid motion determines `u` and `a`.
+* `Circle.existsUnique_rigidMotion_apply_eq`: a pair of distinct points is carried to any pair at
+  the same distance by exactly one rigid motion.
 -/
 
 public section
@@ -74,5 +77,34 @@ theorem rigidMotion_symm (u : Circle) (a : ℂ) :
   rw [AffineIsometryEquiv.symm_apply_eq, rigidMotion_apply, rigidMotion_apply, coe_inv]
   field_simp [coe_ne_zero u]
   ring
+
+/-- A rigid motion `z ↦ u z + a` determines `u` and `a`. -/
+@[simp]
+theorem rigidMotion_inj {u v : Circle} {a b : ℂ} :
+    u.rigidMotion a = v.rigidMotion b ↔ u = v ∧ a = b := by
+  refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
+  have h0 : a = b := by simpa using congr($h 0)
+  have h1 : (u : ℂ) = v := by simpa [h0] using congr($h 1)
+  exact ⟨Circle.ext h1, h0⟩
+
+/-- A pair of distinct points is carried to any pair of points at the same distance by exactly one
+rigid motion. -/
+theorem existsUnique_rigidMotion_apply_eq {p q r s : ℂ} (hpq : p ≠ q)
+    (h : dist p q = dist r s) :
+    ∃! g : Circle × ℂ, g.1.rigidMotion g.2 p = r ∧ g.1.rigidMotion g.2 q = s := by
+  have hqp : q - p ≠ 0 := sub_ne_zero.2 hpq.symm
+  have hu : ‖(s - r) / (q - p)‖ = 1 := by
+    rw [norm_div, ← dist_eq_norm, ← dist_eq_norm, dist_comm s r, ← h, dist_comm q p,
+      div_self (dist_ne_zero.2 hpq)]
+  obtain ⟨v, hv⟩ : ∃ v : Circle, (v : ℂ) = (s - r) / (q - p) :=
+    ⟨⟨_, mem_sphere_zero_iff_norm.2 hu⟩, rfl⟩
+  have hv' : (v : ℂ) * (q - p) = s - r := by rw [hv, div_mul_cancel₀ _ hqp]
+  refine ⟨(v, r - v * p), ⟨by simp, ?_⟩, ?_⟩
+  · rw [rigidMotion_apply]
+    linear_combination hv'
+  · rintro ⟨u, b⟩ ⟨hp, hq⟩
+    rw [rigidMotion_apply] at hp hq
+    have huv : u = v := Circle.ext (mul_right_cancel₀ hqp (by linear_combination hq - hp - hv'))
+    exact Prod.ext huv (by rw [← huv]; linear_combination hp)
 
 end Circle

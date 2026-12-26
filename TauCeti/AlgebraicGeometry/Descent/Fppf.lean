@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
+import TauCeti.CategoryTheory.MorphismProperty.Local
 
 /-!
 # Finite locally free morphisms satisfy fppf descent
@@ -40,7 +41,8 @@ the source (`CategoryTheory.MorphismProperty.of_pullback_snd_of_cover`). Hence a
 the target, stable under base change along morphisms with a property `Q` local on the source and
 descending along surjective morphisms with `Q` is local at the target for the precoverage
 `Scheme.precoverage Q`
-(`CategoryTheory.MorphismProperty.isLocalAtTarget_precoverage_of_descendsAlong`).
+(`CategoryTheory.MorphismProperty.isLocalAtTarget_precoverage_of_descendsAlong`). The fppf case is
+`CategoryTheory.MorphismProperty.isLocalAtTarget_fppfPrecoverage_of_descendsAlong`.
 Fppf descent gives descent along étale surjections
 (`CategoryTheory.MorphismProperty.descendsAlong_surjective_inf_etale`).
 
@@ -51,6 +53,11 @@ passes from a projection of a kernel pair to the morphism itself. Let
 fppf covering of `T`, where the base change of `a` is a base change of `s`. So if `s` has the
 property, then so does every base change of `a` to a scheme
 (`CategoryTheory.MorphismProperty.presheaf_of_isKernelPair`).
+
+Closed immersions are local at the target for the fppf precoverage. So for a morphism `q : U ⟶ X`
+that generates an fppf covering sieve and has the kernel pair `R`, a morphism `X ⟶ S` is separated
+exactly when `R ⟶ U ×[S] U` is a closed immersion
+(`AlgebraicGeometry.isSeparated_iff_of_isKernelPair`).
 
 ## References
 
@@ -154,6 +161,15 @@ theorem descendsAlong_surjective_inf_etale (P : MorphismProperty Scheme.{u})
       ⟨⟨h₁, inferInstance⟩, inferInstance⟩
   .of_le hle
 
+/-- Fppf descent, with the conditions on the covering morphism bracketed as in
+`of_pullback_snd_of_cover`. -/
+private theorem descendsAlong_surjective_inf_of_descendsAlong_fppf
+    (P : MorphismProperty Scheme.{u})
+    [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)] :
+    P.DescendsAlong (@Surjective ⊓ (@Flat ⊓ @LocallyOfFinitePresentation)) :=
+  (inf_assoc (@Surjective : MorphismProperty Scheme.{u}) @Flat @LocallyOfFinitePresentation) ▸
+    inferInstance
+
 /-- **Descent along fppf covering families.** Let `P` be a property of morphisms of schemes which
 is local on the target and descends along surjective, flat morphisms locally of finite
 presentation. If the base changes of `g : X ⟶ S` to the members of an fppf cover of `S` have `P`,
@@ -162,19 +178,23 @@ theorem of_pullback_snd_of_fppfCover {P : MorphismProperty Scheme.{u}} [IsZarisk
     [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)] {X S : Scheme.{u}}
     (g : X ⟶ S) (𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S)
     (h : ∀ i, P (pullback.snd g (𝒰.f i))) : P g := by
-  have : IsZariskiLocalAtSource @Flat.{u} :=
-    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
-  have : IsZariskiLocalAtSource @LocallyOfFinitePresentation.{u} :=
-    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.FinitePresentation)
-  have : IsZariskiLocalAtSource
-      (@Flat ⊓ @LocallyOfFinitePresentation : MorphismProperty Scheme.{u}) :=
-    IsLocalAtSource.inf _ _
-  have : P.DescendsAlong (@Surjective ⊓ (@Flat ⊓ @LocallyOfFinitePresentation)) :=
-    (inf_assoc (@Surjective : MorphismProperty Scheme.{u}) @Flat @LocallyOfFinitePresentation) ▸
-      inferInstance
+  have := descendsAlong_surjective_inf_of_descendsAlong_fppf P
   -- `Scheme.fppfPrecoverage` is the precoverage of jointly surjective families of flat morphisms
   -- locally of finite presentation.
   exact of_pullback_snd_of_cover (Q := @Flat ⊓ @LocallyOfFinitePresentation) g 𝒰 h
+
+/-- A property of morphisms of schemes which is Zariski-local on the target, stable under base
+change along flat morphisms locally of finite presentation and descends along surjective, flat
+morphisms locally of finite presentation is local at the target for the fppf precoverage. -/
+theorem isLocalAtTarget_fppfPrecoverage_of_descendsAlong (P : MorphismProperty Scheme.{u})
+    [IsZariskiLocalAtTarget P]
+    [P.IsStableUnderBaseChangeAgainst (@Flat ⊓ @LocallyOfFinitePresentation)]
+    [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)] :
+    P.IsLocalAtTarget Scheme.fppfPrecoverage :=
+  have := descendsAlong_surjective_inf_of_descendsAlong_fppf P
+  -- `Scheme.fppfPrecoverage` is defined as the precoverage of this intersection.
+  Scheme.fppfPrecoverage.eq_def ▸
+    isLocalAtTarget_precoverage_of_descendsAlong P (@Flat ⊓ @LocallyOfFinitePresentation)
 
 /-- **Descent from a kernel pair.** Let `a : yoneda.obj U ⟶ F` be an fppf locally surjective
 morphism of presheaves that is representable by schemes, and whose kernel pair is `yoneda.obj R` for
@@ -200,3 +220,24 @@ theorem presheaf_of_isKernelPair {P : MorphismProperty Scheme.{u}} [P.IsStableUn
   exact (relative_map (F := yoneda) hs).property _ _ _ (.of_right' h hk)
 
 end CategoryTheory.MorphismProperty
+
+namespace AlgebraicGeometry
+
+open Limits
+
+/-- **Separatedness of a quotient.** Let `q : U ⟶ X` generate an fppf covering sieve, and let `R`
+and `T` be the fibre products `U ×[X] U` and `U ×[S] U` for a morphism `f : X ⟶ S`. Then `f` is
+separated exactly when the morphism `k : R ⟶ T` over `U` is a closed immersion. The morphism `q`
+itself need not be flat. -/
+theorem isSeparated_iff_of_isKernelPair {R T U X S : Scheme.{u}} {q : U ⟶ X} {f : X ⟶ S}
+    {t s : R ⟶ U} {t' s' : T ⟶ U} {k : R ⟶ T}
+    (hq : Sieve.generate (Presieve.singleton q) ∈ Scheme.fppfTopology X) (h : IsKernelPair q t s)
+    (h' : IsKernelPair (q ≫ f) t' s') (ht : k ≫ t' = t) (hs : k ≫ s' = s) :
+    IsSeparated f ↔ IsClosedImmersion k := by
+  -- Mathlib's instances for `@IsClosedImmersion` are found only through this bundled name.
+  let P : MorphismProperty Scheme.{u} := @IsClosedImmersion
+  have := P.isLocalAtTarget_fppfPrecoverage_of_descendsAlong
+  rw [IsSeparated.isSeparated_eq_diagonal_isClosedImmersion]
+  exact MorphismProperty.diagonal_iff_of_isKernelPair (P := P) hq h h' ht hs
+
+end AlgebraicGeometry
