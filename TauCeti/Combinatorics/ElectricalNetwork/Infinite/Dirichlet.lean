@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Basic
 public import TauCeti.Combinatorics.ElectricalNetwork.Energy
+public import Mathlib.Topology.Semicontinuity.Basic
 
 /-!
 # Dirichlet's principle and exhaustion by wired networks
@@ -27,6 +28,10 @@ into a zero boundary condition. Enlarging `S` relaxes the constraint.
   when the potential agrees at both ends of every edge.
 * `TauCeti.ElectricalNetwork.potentialEnergy_le_of_cond_le`: increasing conductances
   increases energy weakly.
+* `TauCeti.ElectricalNetwork.lowerSemicontinuous_potentialEnergy`: energy is a lower
+  semicontinuous function of the potential, for the topology of pointwise convergence.
+* `TauCeti.ElectricalNetwork.potentialEnergy_le_of_tendsto`: if potentials converge pointwise
+  along a filter and frequently have energy at most `E`, the limit has energy at most `E`.
 * `TauCeti.ElectricalNetwork.potentialEnergy_eq_wired`: if each conductance row indexed
   by a vertex in `S` has finite support, wiring preserves the energy of potentials
   supported in `S` when the wired vertex is held at zero. No connectivity is required.
@@ -116,6 +121,26 @@ theorem potentialEnergy_eq_zero_iff {f : V → ℝ} :
     by_cases he : f x = f y
     · simp [he]
     rw [N.cond_eq_zero_of_not_adj (fun e => he (congrArg f e)) (mt (h x y) he), zero_mul]
+
+/-- The energy is a lower semicontinuous function of the potential, for the topology of pointwise
+convergence. -/
+theorem lowerSemicontinuous_potentialEnergy : LowerSemicontinuous N.potentialEnergy := by
+  have hsum : LowerSemicontinuous fun f : V → ℝ =>
+      ∑' x, ∑' y, ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2) :=
+    lowerSemicontinuous_tsum fun x => lowerSemicontinuous_tsum fun y =>
+      (ENNReal.continuous_ofReal.comp (by fun_prop)).lowerSemicontinuous
+  rw [funext N.potentialEnergy_def]
+  exact (ENNReal.continuous_div_const 2 two_ne_zero).comp_lowerSemicontinuous hsum
+    fun _ _ h => ENNReal.div_le_div_right h 2
+
+/-- If potentials `f i` converge pointwise to `g` along a filter, and frequently have energy at
+most `E`, then `g` has energy at most `E`. -/
+theorem potentialEnergy_le_of_tendsto {ι : Type*} {l : Filter ι} {f : ι → V → ℝ}
+    {g : V → ℝ}
+    (hfg : ∀ x, Tendsto (fun i => f i x) l (𝓝 (g x))) {E : ℝ≥0∞}
+    (hE : ∃ᶠ i in l, N.potentialEnergy (f i) ≤ E) : N.potentialEnergy g ≤ E :=
+  (N.lowerSemicontinuous_potentialEnergy.isClosed_preimage E).mem_of_frequently_of_tendsto
+    (f := f) (x := g) hE (tendsto_pi_nhds.2 hfg)
 
 /-- On a finite network the two notions of Dirichlet energy agree. -/
 theorem potentialEnergy_eq_ofReal_dirichletEnergy [Fintype V] (f : V → ℝ) :

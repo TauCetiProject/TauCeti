@@ -237,25 +237,19 @@ theorem typeDSpinGraphPerm_apply (n : ℕ) (hn : 1 ≤ n) (s : Finset (Fin n)) :
     typeDSpinGraphPerm n hn s = s ∆ {(⟨n - 1, by omega⟩ : Fin n)} :=
   by simp [typeDSpinGraphPerm]
 
-private theorem symmDiff_singleton_eq_erase_or_insert {α : Type*} [DecidableEq α]
-    (s : Finset α) (a : α) :
-    s ∆ {a} = if a ∈ s then s.erase a else insert a s := by
-  ext x
-  by_cases ha : a ∈ s <;> simp [Finset.mem_symmDiff, ha] <;> aesop
-
 /-- **Toggling the final sign of a sign set that carries the final index erases it.** -/
 @[simp]
 theorem typeDSpinGraphPerm_of_mem (n : ℕ) (hn : 1 ≤ n) {s : Finset (Fin n)}
     (hs : (⟨n - 1, by omega⟩ : Fin n) ∈ s) :
     typeDSpinGraphPerm n hn s = s.erase (⟨n - 1, by omega⟩ : Fin n) := by
-  rw [typeDSpinGraphPerm_apply, symmDiff_singleton_eq_erase_or_insert, ite_eq_left hs]
+  rw [typeDSpinGraphPerm_apply, Finset.symmDiff_singleton, ite_eq_left hs]
 
 /-- **Toggling the final sign of a sign set that lacks the final index inserts it.** -/
 @[simp]
 theorem typeDSpinGraphPerm_of_notMem (n : ℕ) (hn : 1 ≤ n) {s : Finset (Fin n)}
     (hs : (⟨n - 1, by omega⟩ : Fin n) ∉ s) :
     typeDSpinGraphPerm n hn s = insert (⟨n - 1, by omega⟩ : Fin n) s := by
-  rw [typeDSpinGraphPerm_apply, symmDiff_singleton_eq_erase_or_insert, ite_eq_right hs]
+  rw [typeDSpinGraphPerm_apply, Finset.symmDiff_singleton, ite_eq_right hs]
 
 /-- An index belongs to the graph-transformed sign set precisely when its old membership agrees
 with not being the final index. Thus membership is unchanged away from the final coordinate and
@@ -301,12 +295,12 @@ theorem even_card_typeDSpinGraphPerm_iff (n : ℕ) (hn : 1 ≤ n)
   let last : Fin n := ⟨n - 1, by omega⟩
   by_cases hlast : last ∈ s
   · have hcard : (typeDSpinGraphPerm n hn s).card + 1 = s.card := by
-      rw [typeDSpinGraphPerm_apply, symmDiff_singleton_eq_erase_or_insert, ite_eq_left hlast]
+      rw [typeDSpinGraphPerm_apply, Finset.symmDiff_singleton, ite_eq_left hlast]
       simpa only [last]
         using Finset.card_erase_add_one hlast
     rw [← hcard, Nat.odd_add_one, Nat.not_odd_iff_even]
   · have hcard : (typeDSpinGraphPerm n hn s).card = s.card + 1 := by
-      rw [typeDSpinGraphPerm_apply, symmDiff_singleton_eq_erase_or_insert, ite_eq_right hlast]
+      rw [typeDSpinGraphPerm_apply, Finset.symmDiff_singleton, ite_eq_right hlast]
       simpa only [last]
         using Finset.card_insert_of_notMem hlast
     rw [hcard, Nat.even_add_one, Nat.not_even_iff_odd]

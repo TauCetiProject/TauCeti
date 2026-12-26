@@ -53,9 +53,8 @@ the function on some lower ray `(-∞, k]`
 composing with a map of closed range that induces the topology of its domain, for instance a closed
 embedding (`Topology.IsInducing.isCadlag_comp_iff`).
 
-At a point `s` without predecessor, the strict left limit of a càdlàg path is also its limit along
-`atTop` on `Iio s` (`IsCadlag.tendsto_coe_Iio_atTop_leftLim`). A càdlàg path into a seminormed group
-is bounded in norm on compact sets (`IsCadlag.exists_norm_le_of_isCompact`).
+A càdlàg path into a seminormed group is bounded in norm on compact sets
+(`IsCadlag.exists_norm_le_of_isCompact`).
 
 A càdlàg function into a preregular (R₁) space is continuous at `t` exactly when its left limit
 there is inseparable from its value (`IsCadlag.inseparable_leftLim_iff`).
@@ -74,7 +73,8 @@ criterion `IsCadlag.exists_le_or_le_leftLim_iff_le_sSup` and its complete-order 
 
 A càdlàg path has a left value at every time `s`, namely its limit along `atTop` on `Iio s`
 (`IsCadlag.exists_forall_tendsto_coe_Iio_atTop`). It differs from `Function.leftLim` when `s` has
-a predecessor: it is then the value of the path there.
+a predecessor: it is then the value of the path there. If `s` has no predecessor, the left value is
+`Function.leftLim` (`IsCadlag.tendsto_coe_Iio_atTop_leftLim`).
 -/
 
 public section
@@ -257,12 +257,12 @@ theorem tendsto_nhdsGT_leftLim {X Y : Type*} [LinearOrder X] [TopologicalSpace X
     (x : X) : Tendsto f.leftLim (𝓝[>] x) (𝓝 (f x)) :=
   (hf.isRightContinuous x).tendsto.leftLim_nhdsGT
 
-/-- At a point `s` which has no predecessor, for instance any point of a densely ordered index, the
-values of a càdlàg function along `atTop` on `Iio s` converge to its left limit at `s`. -/
+/-- At a time `s` without predecessor, for instance at any time of a densely ordered time set, the
+limit of a càdlàg path along the times strictly before `s` is its limit from the left. -/
 theorem tendsto_coe_Iio_atTop_leftLim {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
-    [OrderTopology X] [TopologicalSpace Y] {f : X → Y} (hf : IsCadlag f) {s : X}
-    (hs : Order.IsSuccPrelimit s) :
-    Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f.leftLim s)) :=
+    [OrderTopology X] [TopologicalSpace Y] {f : X → Y} (hf : IsCadlag f) (s : X)
+    (hs : Order.IsSuccPrelimit s := by exact .of_dense _) :
+    Tendsto (fun v : Iio s ↦ f v) atTop (𝓝 (f.leftLim s)) :=
   (tendsto_comp_coe_Iio_atTop hs).2 (hf.tendsto_nhdsLT_leftLim s)
 
 /-- A càdlàg function into a seminormed group is bounded in norm on every compact set. -/
@@ -285,7 +285,7 @@ theorem exists_forall_tendsto_coe_Iio_atTop {X Y : Type*} [LinearOrder X] [Topol
     exact ⟨f', fun s ↦ (h s).1, fun s ↦ (h s).2⟩
   intro s
   by_cases hs : Order.IsSuccPrelimit s
-  · exact ⟨f.leftLim s, hf.tendsto_coe_Iio_atTop_leftLim hs, .inr rfl⟩
+  · exact ⟨f.leftLim s, hf.tendsto_coe_Iio_atTop_leftLim s hs, .inr rfl⟩
   · obtain ⟨x, hx⟩ := Order.not_isSuccPrelimit_iff.1 hs
     refine ⟨f x, tendsto_const_nhds.congr' ?_,
       .inl (leftLim_eq_of_eq_bot f (nhdsLT_eq_bot_iff.2 (.inr ⟨x, hx⟩)))⟩

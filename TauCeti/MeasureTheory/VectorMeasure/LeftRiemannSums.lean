@@ -260,7 +260,7 @@ theorem tendsto_sum_left_sub_vectorMeasure [l.IsCountablyGenerated] [DenselyOrde
       (𝓝 (∫ᵛ s in Ioc a b, f.leftLim s ∂[B; hg.vectorMeasure])) := by
   rw [← hg.stieltjesMeasure_eq_vectorMeasure]
   exact hf.tendsto_sum_left_sub_stieltjesMeasure hg hgr
-    (fun s _ ↦ hf.tendsto_coe_Iio_atTop_leftLim (.of_dense s)) hu h0 hN hfine B
+    (fun s _ ↦ hf.tendsto_coe_Iio_atTop_leftLim s) hu h0 hN hfine B
 
 /-- **Stieltjes integrals of a càdlàg function against integrators converging in variation.** Assume
 that the index has a second-countable order topology and that closed intervals are compact. Let `f`
@@ -302,7 +302,7 @@ theorem tendsto_setIntegral_leftLim_vectorMeasure_of_tendsto_eVariationOn [Dense
     Tendsto (fun k ↦ ∫ᵛ s in Ioc a b, f.leftLim s ∂[B; (hh k).vectorMeasure]) l
       (𝓝 (∫ᵛ s in Ioc a b, f.leftLim s ∂[B; hg.vectorMeasure])) := by
   obtain ⟨C, hC⟩ := hf.exists_norm_le_of_isCompact (isCompact_Icc (a := a) (b := b))
-  have hf' := fun s (_ : s ∈ Ioc a b) ↦ hf.tendsto_coe_Iio_atTop_leftLim (.of_dense s)
+  have hf' := fun s (_ : s ∈ Ioc a b) ↦ hf.tendsto_coe_Iio_atTop_leftLim s
   exact hg.tendsto_setIntegral_vectorMeasure_of_tendsto_eVariationOn hh hb
     (fun s hs ↦ TauCeti.norm_le_of_tendsto_coe_Iio_atTop
       (fun x hx ↦ hC x (Ico_subset_Icc_self hx)) hs (hf' s hs))
