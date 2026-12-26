@@ -9,10 +9,11 @@ public import Mathlib.Algebra.Lie.Killing
 public import Mathlib.Algebra.Lie.SerreConstruction
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
 import TauCeti.Algebra.Lie.Basis.Reindex
+import TauCeti.Algebra.Lie.Chevalley.Basis
 import TauCeti.Algebra.Lie.Chevalley.Existence
-import TauCeti.Algebra.Lie.Chevalley.Serre
 import TauCeti.Algebra.Lie.Chevalley.Frame.Components
 import TauCeti.Algebra.Lie.Killing.Basic
+import TauCeti.Algebra.Lie.Presentation.Serre.Injective
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Basic
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 
@@ -58,7 +59,7 @@ theorem isKilling_toLieAlgebra (hCM : CM.IsFiniteCartan) :
     IsKilling K (Matrix.ToLieAlgebra K CM) := by
   have hdet : hCM.toSymmetrizableDatum.cartan.det ≠ 0 := by
     rw [toSymmetrizableDatum_cartan]
-    exact (isFiniteType_iff_isFiniteCartan.2 hCM).det_ne_zero
+    exact hCM.det_ne_zero
   -- The simply connected Cartan datum with Cartan matrix `CM`, and its root datum.
   let D := hCM.toSymmetrizableDatum.simplyConnectedCartanDatum hdet
   have hcartan : D.cartan = CM := by
