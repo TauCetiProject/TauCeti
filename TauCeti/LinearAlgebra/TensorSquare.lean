@@ -18,6 +18,7 @@ public import TauCeti.LinearAlgebra.Trace.Exact
 import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 import Mathlib.Tactic.FinCases
 import TauCeti.Data.Fin.Basic
+import TauCeti.LinearAlgebra.TensorPower.Symmetric.Comparison
 
 /-!
 # Decomposing a tensor square
@@ -85,6 +86,8 @@ without assuming that `2` is invertible.
   `LinearMap.antisymmetricTensorsEquivExteriorPower_antisymmetricTensorsRestrict`: both
   comparisons turn the restriction of `f ⊗ f` into `SymmetricPower.map f` and
   `exteriorPower.map 2 f`.
+* `LinearMap.symmetricTensorsEquivSymmetricPower_symm_map` and
+  `LinearMap.antisymmetricTensorsEquivExteriorPower_symm_map`: the same for the inverses.
 
 ## References
 
@@ -268,13 +271,11 @@ theorem symmetricTensorsTwoEquiv_mapSymmetricTensors {N : Type w} [AddCommMonoid
 
 end TensorPower
 
-variable (R : Type) (M : Type v)
-
 namespace exteriorPower
 
 /-- Antisymmetrizing a pure exterior square is the difference of its two tensor orders. -/
 @[simp high]
-theorem toTensorPower_ιMulti_two {R : Type*} {M : Type*}
+theorem toTensorPower_ιMulti_two {R M : Type*}
     [CommRing R] [AddCommGroup M] [Module R M] (f : Fin 2 → M) :
     toTensorPower R M 2 (ιMulti R 2 f) =
       PiTensorProduct.tprod R f -
@@ -290,27 +291,24 @@ end exteriorPower
 namespace SymmetricPower
 
 /-- The symmetric quotient kills antisymmetrization of an exterior square. -/
-theorem mk_comp_exteriorPower_toTensorPower {R : Type} {M : Type*}
+theorem mk_comp_exteriorPower_toTensorPower {R M : Type*}
     [CommRing R] [AddCommGroup M] [Module R M] : (mk R (Fin 2) M).comp
       (exteriorPower.toTensorPower R M 2) = 0 := by
   classical
   apply exteriorPower.linearMap_ext
   apply AlternatingMap.ext
   intro f
-  -- `SymmetricPower.tprod` is `SymmetricPower.mk` of a pure tensor power, so `tprod_equiv`
-  -- says the two orders have the same symmetric class once that definition is unfolded.
   have hswap : mk R (Fin 2) M (PiTensorProduct.tprod R f) =
       mk R (Fin 2) M
         (PiTensorProduct.tprod R fun i ↦ f (Equiv.swap 0 1 i)) := by
-    simpa only [tprod, LinearMap.compMultilinearMap_apply] using
-      (tprod_equiv (Equiv.swap (0 : Fin 2) 1) f).symm
+    rw [mk_tprod, mk_tprod, tprod_equiv]
   rw [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply,
     exteriorPower.toTensorPower_ιMulti_two, map_sub, hswap, sub_self]
   simp
 
 /-- The symmetric quotient kills every antisymmetrized exterior square. -/
 @[simp]
-theorem mk_exteriorPower_toTensorPower {R : Type} {M : Type*}
+theorem mk_exteriorPower_toTensorPower {R M : Type*}
     [CommRing R] [AddCommGroup M] [Module R M] (x : ⋀[R]^2 M) :
     mk R (Fin 2) M (exteriorPower.toTensorPower R M 2 x) = 0 := by
   simpa only [LinearMap.comp_apply, LinearMap.zero_apply] using
@@ -320,7 +318,7 @@ end SymmetricPower
 
 namespace TauCeti.TensorSquare
 
-private theorem symToAlternatingQuotient_rel {R : Type} {M : Type*}
+private theorem symToAlternatingQuotient_rel {R M : Type*}
     [CommRing R] [AddCommGroup M] [Module R M] :
     addConGen (SymmetricPower.Rel R (Fin 2) M) ≤
       AddCon.ker (Submodule.mkQ (LinearMap.range
@@ -336,7 +334,7 @@ private theorem symToAlternatingQuotient_rel {R : Type} {M : Type*}
     · exact ⟨exteriorPower.ιMulti R 2 f, exteriorPower.toTensorPower_ιMulti_two f⟩
 
 /-- The symmetric-square map to the quotient of the tensor square by alternating tensors. -/
-private noncomputable def symToAlternatingQuotient {R : Type} {M : Type*}
+private noncomputable def symToAlternatingQuotient {R M : Type*}
     [CommRing R] [AddCommGroup M] [Module R M] :
     Sym[R]^2 M →ₗ[R]
       (⨂[R]^2 M) ⧸ LinearMap.range (exteriorPower.toTensorPower R M 2) where
@@ -352,7 +350,7 @@ private noncomputable def symToAlternatingQuotient {R : Type} {M : Type*}
         (p := LinearMap.range (exteriorPower.toTensorPower R M 2)))
       ((LinearMap.id.map_smul r x))
 
-private theorem symToAlternatingQuotient_mk {R : Type} {M : Type*}
+private theorem symToAlternatingQuotient_mk {R M : Type*}
     [CommRing R] [AddCommGroup M] [Module R M] (x : ⨂[R]^2 M) :
     symToAlternatingQuotient (R := R) (M := M)
         (SymmetricPower.mk R (Fin 2) M x) =
@@ -368,7 +366,7 @@ namespace exteriorPower
 
 /-- Antisymmetrization and the symmetric quotient form the characteristic-free exact sequence
 `⋀²M → M ⊗ M → Sym²M`. -/
-theorem range_toTensorPower_two_eq_ker_symmetricPower_mk {R : Type} {M : Type*}
+theorem range_toTensorPower_two_eq_ker_symmetricPower_mk {R M : Type*}
     [CommRing R] [AddCommGroup M] [Module R M] :
     LinearMap.range (toTensorPower R M 2) =
       LinearMap.ker (SymmetricPower.mk R (Fin 2) M) := by
@@ -384,7 +382,7 @@ theorem range_toTensorPower_two_eq_ker_symmetricPower_mk {R : Type} {M : Type*}
 
 /-- The antisymmetrization into the tensor square and its symmetric quotient are exact over
 every commutative ring. -/
-theorem exact_toTensorPower_two_symmetricPower_mk {R : Type} {M : Type*}
+theorem exact_toTensorPower_two_symmetricPower_mk {R M : Type*}
     [CommRing R] [AddCommGroup M] [Module R M] :
     Function.Exact (toTensorPower R M 2) (SymmetricPower.mk R (Fin 2) M) :=
   LinearMap.exact_iff.mpr range_toTensorPower_two_eq_ker_symmetricPower_mk.symm
@@ -395,7 +393,7 @@ namespace TauCeti
 
 /-- The swap acts as `-1` on the alternating part: it exchanges the two pure tensors whose
 difference is the image of a wedge. -/
-theorem tensorSwap_comp_exteriorPower_toTensorPower {R : Type} {M : Type*}
+theorem tensorSwap_comp_exteriorPower_toTensorPower {R M : Type*}
     [CommRing R] [AddCommGroup M] [Module R M] :
     (tensorSwap R M).toLinearMap.comp (exteriorPower.toTensorPower R M 2)
       = -exteriorPower.toTensorPower R M 2 := by
@@ -409,7 +407,7 @@ theorem tensorSwap_comp_exteriorPower_toTensorPower {R : Type} {M : Type*}
 
 /-- Swapping an antisymmetrized exterior square negates it. -/
 @[simp]
-theorem tensorSwap_exteriorPower_toTensorPower {R : Type} {M : Type*}
+theorem tensorSwap_exteriorPower_toTensorPower {R M : Type*}
     [CommRing R] [AddCommGroup M] [Module R M] (x : ⋀[R]^2 M) :
     tensorSwap R M (exteriorPower.toTensorPower R M 2 x) =
       -exteriorPower.toTensorPower R M 2 x := by
@@ -421,19 +419,19 @@ end TauCeti
 namespace SymmetricPower
 
 /-- The swap acts as `+1` on the symmetric part: that is exactly the relation defining `Sym²`. -/
-theorem mk_comp_tensorSwap {R : Type} {M : Type*}
+theorem mk_comp_tensorSwap {R M : Type*}
     [CommSemiring R] [AddCommMonoid M] [Module R M] :
     (mk R (Fin 2) M).comp (TauCeti.tensorSwap R M).toLinearMap
       = mk R (Fin 2) M := by
   apply LinearMap.ext_on (PiTensorProduct.span_tprod_eq_top (R := R))
   rintro _ ⟨v, rfl⟩
-  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TauCeti.tensorSwap_tprod]
-  simpa only [tprod, LinearMap.compMultilinearMap_apply] using
-    tprod_equiv (Equiv.swap (0 : Fin 2) 1) v
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TauCeti.tensorSwap_tprod,
+    mk_tprod, mk_tprod]
+  exact tprod_equiv (Equiv.swap (0 : Fin 2) 1) v
 
 /-- Swapping any tensor square preserves its symmetric class. -/
 @[simp]
-theorem mk_tensorSwap {R : Type} {M : Type*}
+theorem mk_tensorSwap {R M : Type*}
     [CommSemiring R] [AddCommMonoid M] [Module R M] (x : ⨂[R]^2 M) :
     mk R (Fin 2) M (TauCeti.tensorSwap R M x) = mk R (Fin 2) M x := by
   simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
@@ -445,7 +443,7 @@ namespace LinearMap
 
 /-- The trace of the diagonal tensor-square map composed with the swap is the trace of
 the square of the endomorphism. -/
-theorem trace_piTensorProduct_map_comp_tensorSwap {R : Type} {M : Type*}
+theorem trace_piTensorProduct_map_comp_tensorSwap {R M : Type*}
     [CommSemiring R] [AddCommMonoid M] [Module R M] [Module.Free R M] [Module.Finite R M]
     (f : M →ₗ[R] M) :
     trace R (⨂[R]^2 M)
@@ -462,7 +460,7 @@ theorem trace_piTensorProduct_map_comp_tensorSwap {R : Type} {M : Type*}
 
 /-- The trace of the diagonal tensor-square map of a finite free module over a commutative
 ring is the sum of the traces on its symmetric and exterior squares. -/
-theorem trace_piTensorProduct_map_two {R : Type} {M : Type*}
+theorem trace_piTensorProduct_map_two {R M : Type*}
     [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M]
     (f : M →ₗ[R] M) :
     trace R (⨂[R]^2 M) (PiTensorProduct.map fun _ : Fin 2 ↦ f) =
@@ -481,7 +479,7 @@ theorem trace_piTensorProduct_map_two {R : Type} {M : Type*}
 /-- **The trace form of the two square characters.** For a finite free module over a
 commutative ring, the traces of an endomorphism on the symmetric and exterior squares differ
 by the trace of its own square. -/
-theorem trace_symmetricPower_sub_trace_exteriorPower {R : Type} {M : Type*}
+theorem trace_symmetricPower_sub_trace_exteriorPower {R M : Type*}
     [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M]
     (f : M →ₗ[R] M) :
     trace R (Sym[R]^2 M) (SymmetricPower.map (ι := Fin 2) f)
@@ -515,7 +513,15 @@ theorem trace_symmetricPower_sub_trace_exteriorPower {R : Type} {M : Type*}
 
 end LinearMap
 
-variable [CommRing R] [Invertible (2 : R)] [AddCommGroup M] [Module R M]
+/-! ### The symmetric square inside the tensor square
+
+This half of the decomposition uses no subtraction, so `R` is only a commutative semiring and `M`
+a module over it. -/
+
+section Symmetric
+
+variable (R : Type u) (M : Type v) [CommSemiring R] [Invertible (2 : R)] [AddCommMonoid M]
+  [Module R M]
 
 namespace TauCeti
 
@@ -564,7 +570,197 @@ theorem toTensorSquare_tprod (f : Fin 2 → M) :
   change TauCeti.symmetricProjection R M (PiTensorProduct.tprod R f) = _
   simp [TauCeti.symmetricProjection, TauCeti.tensorSwap]
 
+/-- The symmetric quotient composed with the symmetric-square embedding is the identity. -/
+theorem mk_comp_toTensorSquare : (mk R (Fin 2) M).comp
+        (toTensorSquare R M) = LinearMap.id := by
+  apply LinearMap.ext_on
+    (span_tprod_eq_top (R := R) (ι := Fin 2) (M := M))
+  rintro _ ⟨f, rfl⟩
+  simp only [LinearMap.comp_apply, toTensorSquare_tprod, map_smul, map_add, mk_tprod]
+  rw [smul_add, tprod_equiv (Equiv.swap 0 1) f, ← add_smul,
+    invOf_two_add_invOf_two, one_smul, LinearMap.id_apply]
+
+/-- Projecting the symmetric-square embedding back to the symmetric square is the identity. -/
+@[simp]
+theorem mk_toTensorSquare (x : Sym[R]^2M) :
+    mk R (Fin 2) M (toTensorSquare R M x) = x :=
+  DFunLike.congr_fun (mk_comp_toTensorSquare R M) x
+
+/-- The map from the symmetric square to the tensor square is injective. -/
+theorem toTensorSquare_injective :
+    Function.Injective (toTensorSquare R M) := by
+  intro x y h
+  rw [← mk_toTensorSquare R M x, ← mk_toTensorSquare R M y, h]
+
+/-- **The symmetric embedding is the symmetrizer**: composing the symmetric quotient with the
+symmetric-square embedding is `⅟2 • (1 + swap)`. -/
+theorem toTensorSquare_comp_mk :
+    toTensorSquare R M ∘ₗ mk R (Fin 2) M =
+      ⅟(2 : R) • (LinearMap.id + (TauCeti.tensorSwap R M).toLinearMap) := by
+  apply LinearMap.ext_on (PiTensorProduct.span_tprod_eq_top (R := R))
+  rintro _ ⟨f, rfl⟩
+  simp only [LinearMap.comp_apply, mk_tprod, toTensorSquare_tprod,
+    LinearMap.smul_apply, LinearMap.add_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
+    TauCeti.tensorSwap_tprod]
+
 end SymmetricPower
+
+/-! ### The flip eigenspaces of the binary tensor square
+
+`TauCeti.symmetricTensors` and `TauCeti.antisymmetricTensors` are the `±1`-eigenspaces of the
+flip on `M ⊗[R] M`. Through `TauCeti.tensorProductEquivTensorSquare` the flip is
+`TauCeti.tensorSwap`, whose eigenspaces are the images of the two embeddings
+`SymmetricPower.toTensorSquare` and `exteriorPower.toTensorSquare`; so the two eigenspaces *are*
+`Sym[R]^2 M` and `⋀[R]^2 M`, and not merely modules of the same rank. The antisymmetric half needs
+a ring and comes after the decomposition. -/
+
+namespace TauCeti
+
+/-- The swap fixes the symmetric-square embedding. -/
+theorem tensorSwap_comp_symmetricPower_toTensorSquare :
+    (tensorSwap R M).toLinearMap ∘ₗ SymmetricPower.toTensorSquare R M =
+      SymmetricPower.toTensorSquare R M := by
+  apply LinearMap.ext_on
+    (SymmetricPower.span_tprod_eq_top (R := R) (ι := Fin 2) (M := M))
+  rintro _ ⟨f, rfl⟩
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, SymmetricPower.toTensorSquare_tprod,
+    map_smul, map_add, tensorSwap_tprod, Equiv.swap_apply_self]
+  rw [add_comm]
+
+/-- A swap-invariant tensor is recovered from its symmetric class. -/
+theorem symmetricPower_toTensorSquare_mk_of_tensorSwap_eq {y : ⨂[R]^2 M}
+    (hy : tensorSwap R M y = y) :
+    SymmetricPower.toTensorSquare R M (SymmetricPower.mk R (Fin 2) M y) = y := by
+  have h := DFunLike.congr_fun (SymmetricPower.toTensorSquare_comp_mk R M) y
+  rw [LinearMap.comp_apply] at h
+  rw [h]
+  simp only [LinearMap.smul_apply, LinearMap.add_apply, LinearMap.id_apply,
+      LinearEquiv.coe_toLinearMap,
+    hy]
+  rw [← two_smul R y, invOf_smul_smul]
+
+/-- The symmetric-square embedding lands in the symmetric tensors. -/
+theorem tensorProductEquivTensorSquare_symm_symmetricPower_toTensorSquare_mem_symmetricTensors
+    (x : Sym[R]^2M) :
+    (tensorProductEquivTensorSquare R M).symm (SymmetricPower.toTensorSquare R M x) ∈
+      symmetricTensors R M := by
+  have hswap : tensorSwap R M (SymmetricPower.toTensorSquare R M x) =
+      SymmetricPower.toTensorSquare R M x := by
+    simpa using DFunLike.congr_fun (tensorSwap_comp_symmetricPower_toTensorSquare R M) x
+  rw [mem_symmetricTensors]
+  refine (tensorProductEquivTensorSquare R M).injective ?_
+  rw [tensorProductEquivTensorSquare_comm, LinearEquiv.apply_symm_apply, hswap]
+
+/-- **The symmetric tensors are the symmetric square.** The flip-fixed submodule of `M ⊗[R] M`
+is `Sym[R]^2 M`, by the symmetric quotient read through
+`TauCeti.tensorProductEquivTensorSquare`; the inverse is the symmetrizer
+`x ⊗ₛ y ↦ ⅟2 • (x ⊗ₜ y + y ⊗ₜ x)`. This is what justifies calling
+`TauCeti.symmetricTensors` a symmetric square: the two modules are not merely of the same
+rank, they are canonically the same. It is the degree-two case of
+`TensorPower.symmetricTensorsEquivSymmetricPower`. -/
+noncomputable def symmetricTensorsEquivSymmetricPower :
+    symmetricTensors R M ≃ₗ[R] Sym[R]^2 M :=
+  (TensorPower.symmetricTensorsTwoEquiv R M).symm ≪≫ₗ
+    TensorPower.symmetricTensorsEquivSymmetricPower (by simpa using isUnit_of_invertible (2 : R))
+
+/-- The forward map of `TauCeti.symmetricTensorsEquivSymmetricPower` is the symmetric
+quotient. -/
+theorem symmetricTensorsEquivSymmetricPower_apply (z : symmetricTensors R M) :
+    symmetricTensorsEquivSymmetricPower R M z =
+      SymmetricPower.mk R (Fin 2) M
+        (tensorProductEquivTensorSquare R M (z : M ⊗[R] M)) := by
+  rw [symmetricTensorsEquivSymmetricPower, LinearEquiv.trans_apply,
+    TensorPower.symmetricTensorsEquivSymmetricPower_apply,
+    TensorPower.symmetricTensorsToSymmetricPower_apply,
+    TensorPower.coe_symmetricTensorsTwoEquiv_symm_apply]
+
+/-- The inverse of `TauCeti.symmetricTensorsEquivSymmetricPower` is the symmetric-square
+embedding. -/
+@[simp]
+theorem coe_symmetricTensorsEquivSymmetricPower_symm_apply (x : Sym[R]^2M) :
+    (((symmetricTensorsEquivSymmetricPower R M).symm x : symmetricTensors R M) : M ⊗[R] M) =
+      (tensorProductEquivTensorSquare R M).symm (SymmetricPower.toTensorSquare R M x) :=
+  have h : x = symmetricTensorsEquivSymmetricPower R M ⟨_,
+      tensorProductEquivTensorSquare_symm_symmetricPower_toTensorSquare_mem_symmetricTensors
+        R M x⟩ := by
+    rw [symmetricTensorsEquivSymmetricPower_apply, LinearEquiv.apply_symm_apply,
+      SymmetricPower.mk_toTensorSquare]
+  congrArg Subtype.val ((LinearEquiv.symm_apply_eq _).2 h)
+
+/-- **The symmetrizer, explicitly**: the symmetric tensor matching `x ⊗ₛ y` is
+`⅟2 • (x ⊗ₜ y + y ⊗ₜ x)`. -/
+theorem coe_symmetricTensorsEquivSymmetricPower_symm_tprod (x y : M) :
+    (((symmetricTensorsEquivSymmetricPower R M).symm (⨂ₛ[R] i, (![x, y] : Fin 2 → M) i) :
+          symmetricTensors R M) : M ⊗[R] M) =
+      ⅟(2 : R) • (x ⊗ₜ[R] y + y ⊗ₜ[R] x) := by
+  rw [coe_symmetricTensorsEquivSymmetricPower_symm_apply,
+    SymmetricPower.toTensorSquare_tprod, map_smul, map_add,
+    tensorProductEquivTensorSquare_symm_tprod, tensorProductEquivTensorSquare_symm_tprod]
+  norm_num
+
+/-- **The symmetric quotient, explicitly**: the symmetrization of `x ⊗ₜ y` has symmetric class
+`2 • (x ⊗ₛ y)`. -/
+theorem symmetricTensorsEquivSymmetricPower_apply_tmul_add_tmul (x y : M) :
+    symmetricTensorsEquivSymmetricPower R M
+        ⟨x ⊗ₜ[R] y + y ⊗ₜ[R] x, by
+          rw [← TensorProduct.comm_tmul R M M x y]
+          exact add_comm_mem_symmetricTensors _⟩ =
+      (2 : R) • (⨂ₛ[R] i, (![x, y] : Fin 2 → M) i) := by
+  rw [symmetricTensorsEquivSymmetricPower_apply]
+  have h : tensorProductEquivTensorSquare R M (x ⊗ₜ[R] y + y ⊗ₜ[R] x) =
+      PiTensorProduct.tprod R ![x, y] +
+        PiTensorProduct.tprod R fun i ↦ (![x, y] : Fin 2 → M) (Equiv.swap 0 1 i) := by
+    rw [map_add, tensorProductEquivTensorSquare_tmul, tensorProductEquivTensorSquare_tmul]
+    refine congrArg (PiTensorProduct.tprod R ![x, y] + ·)
+      (congrArg (PiTensorProduct.tprod R) (funext fun i ↦ ?_))
+    fin_cases i <;> rfl
+  rw [h, map_add]
+  rw [SymmetricPower.mk_tprod, SymmetricPower.mk_tprod,
+    SymmetricPower.tprod_equiv (Equiv.swap 0 1), ← two_smul R]
+
+end TauCeti
+
+namespace LinearMap
+
+open TauCeti
+
+variable {R M}
+
+/-- **The symmetric comparison is equivariant**: the restriction of `f ⊗ f` to the symmetric
+tensors is `SymmetricPower.map f`. With `TauCeti.symmetricTensorsEquivSymmetricPower` this is
+what makes the symmetric tensors a *symmetric square* of representations, not only of
+modules. -/
+@[simp]
+theorem symmetricTensorsEquivSymmetricPower_symmetricTensorsRestrict (f : M →ₗ[R] M)
+    (z : symmetricTensors R M) :
+    symmetricTensorsEquivSymmetricPower R M (f.symmetricTensorsRestrict z) =
+      SymmetricPower.map f (symmetricTensorsEquivSymmetricPower R M z) := by
+  have h : tensorProductEquivTensorSquare R M (TensorProduct.map f f (z : M ⊗[R] M)) =
+      PiTensorProduct.map (fun _ : Fin 2 ↦ f)
+        (tensorProductEquivTensorSquare R M (z : M ⊗[R] M)) := by
+    simpa using
+      DFunLike.congr_fun (tensorProductEquivTensorSquare_comp_map R M f) (z : M ⊗[R] M)
+  rw [symmetricTensorsEquivSymmetricPower_apply, symmetricTensorsEquivSymmetricPower_apply,
+    coe_symmetricTensorsRestrict_apply, SymmetricPower.map_mk, h]
+
+/-- The inverse of the symmetric comparison is equivariant: it carries `SymmetricPower.map f` to
+the restriction of `f ⊗ f` to the symmetric tensors. -/
+@[simp]
+theorem symmetricTensorsEquivSymmetricPower_symm_map (f : M →ₗ[R] M) (y : Sym[R]^2M) :
+    (symmetricTensorsEquivSymmetricPower R M).symm (SymmetricPower.map f y) =
+      f.symmetricTensorsRestrict ((symmetricTensorsEquivSymmetricPower R M).symm y) := by
+  rw [LinearEquiv.symm_apply_eq,
+    symmetricTensorsEquivSymmetricPower_symmetricTensorsRestrict, LinearEquiv.apply_symm_apply]
+
+end LinearMap
+
+end Symmetric
+
+/-! ### The exterior square and the decomposition -/
+
+section Exterior
+
+variable (R : Type u) (M : Type v) [CommRing R] [Invertible (2 : R)] [AddCommGroup M] [Module R M]
 
 namespace exteriorPower
 
@@ -600,35 +796,6 @@ private noncomputable def symmetricExteriorToTensorSquare :
     (exteriorPower.toTensorSquare R M)
 
 end TauCeti
-
-namespace SymmetricPower
-
-/-- The symmetric quotient composed with the symmetric-square embedding is the identity. -/
-theorem mk_comp_toTensorSquare : (mk R (Fin 2) M).comp
-        (toTensorSquare R M) = LinearMap.id := by
-  apply LinearMap.ext_on
-    (span_tprod_eq_top (R := R) (ι := Fin 2) (M := M))
-  rintro _ ⟨f, rfl⟩
-  simp only [LinearMap.comp_apply, toTensorSquare_tprod, map_smul, map_add]
-  -- `SymmetricPower.mk` sends each tensor-power generator to its symmetric class.
-  change (⅟ (2 : R)) • (⨂ₛ[R] i, f i) +
-    (⅟ (2 : R)) • (⨂ₛ[R] i, f (Equiv.swap 0 1 i)) = ⨂ₛ[R] i, f i
-  rw [tprod_equiv (Equiv.swap 0 1) f, ← add_smul,
-    invOf_two_add_invOf_two, one_smul]
-
-/-- Projecting the symmetric-square embedding back to the symmetric square is the identity. -/
-@[simp]
-theorem mk_toTensorSquare (x : Sym[R]^2M) :
-    mk R (Fin 2) M (toTensorSquare R M x) = x :=
-  DFunLike.congr_fun (mk_comp_toTensorSquare R M) x
-
-/-- The map from the symmetric square to the tensor square is injective. -/
-theorem toTensorSquare_injective :
-    Function.Injective (toTensorSquare R M) := by
-  intro x y h
-  rw [← mk_toTensorSquare R M x, ← mk_toTensorSquare R M y, h]
-
-end SymmetricPower
 
 namespace exteriorPower
 
@@ -757,7 +924,6 @@ theorem tensorSquareEquivSymmetricExterior_tprod (f : Fin 2 → M) :
     tensorSquareEquivSymmetricExterior R M (PiTensorProduct.tprod R f) =
       (⨂ₛ[R] i, f i, exteriorPower.ιMulti R 2 f) := by
   simp [tensorSquareEquivSymmetricExterior, tensorSquareToSymmetricExterior]
-  rfl
 
 /-- The inverse tensor-square decomposition is the sum of the symmetric and exterior
 embeddings. -/
@@ -767,25 +933,6 @@ theorem tensorSquareEquivSymmetricExterior_symm_apply (x : (Sym[R]^2M) × (⋀[R
       SymmetricPower.toTensorSquare R M x.1 + exteriorPower.toTensorSquare R M x.2 := by
   rfl
 
-/-! ### The flip eigenspaces of the binary tensor square
-
-`TauCeti.symmetricTensors` and `TauCeti.antisymmetricTensors` are the `±1`-eigenspaces of the
-flip on `M ⊗[R] M`. Through `TauCeti.tensorProductEquivTensorSquare` the flip is
-`TauCeti.tensorSwap`, whose eigenspaces are the images of the two embeddings
-`SymmetricPower.toTensorSquare` and `exteriorPower.toTensorSquare`; so the two eigenspaces *are*
-`Sym[R]^2 M` and `⋀[R]^2 M`, and not merely modules of the same rank. -/
-
-/-- The swap fixes the symmetric-square embedding. -/
-theorem tensorSwap_comp_symmetricPower_toTensorSquare :
-    (tensorSwap R M).toLinearMap ∘ₗ SymmetricPower.toTensorSquare R M =
-      SymmetricPower.toTensorSquare R M := by
-  apply LinearMap.ext_on
-    (SymmetricPower.span_tprod_eq_top (R := R) (ι := Fin 2) (M := M))
-  rintro _ ⟨f, rfl⟩
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, SymmetricPower.toTensorSquare_tprod,
-    map_smul, map_add, tensorSwap_tprod, Equiv.swap_apply_self]
-  rw [add_comm]
-
 /-- The swap negates the exterior-square embedding. -/
 theorem tensorSwap_comp_exteriorPower_toTensorSquare :
     (tensorSwap R M).toLinearMap ∘ₗ exteriorPower.toTensorSquare R M =
@@ -794,22 +941,6 @@ theorem tensorSwap_comp_exteriorPower_toTensorSquare :
     tensorSwap_comp_exteriorPower_toTensorPower, smul_neg]
 
 end TauCeti
-
-namespace SymmetricPower
-
-/-- **The symmetric embedding is the symmetrizer**: composing the symmetric quotient with the
-symmetric-square embedding is `⅟2 • (1 + swap)`. -/
-theorem toTensorSquare_comp_mk :
-    toTensorSquare R M ∘ₗ mk R (Fin 2) M =
-      ⅟(2 : R) • (LinearMap.id + (TauCeti.tensorSwap R M).toLinearMap) := by
-  apply LinearMap.ext_on (PiTensorProduct.span_tprod_eq_top (R := R))
-  rintro _ ⟨f, rfl⟩
-  have hmk : mk R (Fin 2) M (PiTensorProduct.tprod R f) = ⨂ₛ[R] i, f i := rfl
-  simp only [LinearMap.comp_apply, hmk, toTensorSquare_tprod,
-    LinearMap.smul_apply, LinearMap.add_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
-    TauCeti.tensorSwap_tprod]
-
-end SymmetricPower
 
 namespace exteriorPower
 
@@ -830,18 +961,6 @@ end exteriorPower
 
 namespace TauCeti
 
-/-- A swap-invariant tensor is recovered from its symmetric class. -/
-theorem symmetricPower_toTensorSquare_mk_of_tensorSwap_eq {y : ⨂[R]^2 M}
-    (hy : tensorSwap R M y = y) :
-    SymmetricPower.toTensorSquare R M (SymmetricPower.mk R (Fin 2) M y) = y := by
-  have h := DFunLike.congr_fun (SymmetricPower.toTensorSquare_comp_mk R M) y
-  rw [LinearMap.comp_apply] at h
-  rw [h]
-  simp only [LinearMap.smul_apply, LinearMap.add_apply, LinearMap.id_apply,
-      LinearEquiv.coe_toLinearMap,
-    hy]
-  rw [← two_smul R y, invOf_smul_smul]
-
 /-- A swap-anti-invariant tensor is recovered from its wedge. -/
 theorem exteriorPower_toTensorSquare_lift_ιMulti_of_tensorSwap_eq_neg {y : ⨂[R]^2 M}
     (hy : tensorSwap R M y = -y) :
@@ -855,18 +974,6 @@ theorem exteriorPower_toTensorSquare_lift_ιMulti_of_tensorSwap_eq_neg {y : ⨂[
     hy, sub_neg_eq_add]
   rw [← two_smul R y, invOf_smul_smul]
 
-/-- The symmetric-square embedding lands in the symmetric tensors. -/
-theorem tensorProductEquivTensorSquare_symm_symmetricPower_toTensorSquare_mem_symmetricTensors
-    (x : Sym[R]^2M) :
-    (tensorProductEquivTensorSquare R M).symm (SymmetricPower.toTensorSquare R M x) ∈
-      symmetricTensors R M := by
-  have hswap : tensorSwap R M (SymmetricPower.toTensorSquare R M x) =
-      SymmetricPower.toTensorSquare R M x := by
-    simpa using DFunLike.congr_fun (tensorSwap_comp_symmetricPower_toTensorSquare R M) x
-  rw [mem_symmetricTensors]
-  refine (tensorProductEquivTensorSquare R M).injective ?_
-  rw [tensorProductEquivTensorSquare_comm, LinearEquiv.apply_symm_apply, hswap]
-
 /-- The exterior-square embedding lands in the antisymmetric tensors. -/
 theorem tensorProductEquivTensorSquare_symm_exteriorPower_toTensorSquare_mem_antisymmetricTensors
     (x : ⋀[R]^2 M) :
@@ -878,87 +985,6 @@ theorem tensorProductEquivTensorSquare_symm_exteriorPower_toTensorSquare_mem_ant
   rw [mem_antisymmetricTensors]
   refine (tensorProductEquivTensorSquare R M).injective ?_
   rw [map_neg, tensorProductEquivTensorSquare_comm, LinearEquiv.apply_symm_apply, hswap]
-
-/-- **The symmetric tensors are the symmetric square.** The flip-fixed submodule of `M ⊗[R] M`
-is `Sym[R]^2 M`, by the symmetric quotient read through
-`TauCeti.tensorProductEquivTensorSquare`; the inverse is the symmetrizer
-`x ⊗ₛ y ↦ ⅟2 • (x ⊗ₜ y + y ⊗ₜ x)`. This is what justifies calling
-`TauCeti.symmetricTensors` a symmetric square: the two modules are not merely of the same
-rank, they are canonically the same. -/
-noncomputable def symmetricTensorsEquivSymmetricPower :
-    symmetricTensors R M ≃ₗ[R] Sym[R]^2 M :=
-  LinearEquiv.ofLinearMap
-    (SymmetricPower.mk R (Fin 2) M ∘ₗ (tensorProductEquivTensorSquare R M).toLinearMap ∘ₗ
-      (symmetricTensors R M).subtype)
-    (LinearMap.codRestrict _
-      ((tensorProductEquivTensorSquare R M).symm.toLinearMap ∘ₗ
-        SymmetricPower.toTensorSquare R M)
-      (tensorProductEquivTensorSquare_symm_symmetricPower_toTensorSquare_mem_symmetricTensors R M))
-    (by
-      refine LinearMap.ext fun x ↦ ?_
-      simp only [LinearMap.comp_apply, LinearMap.codRestrict_apply, Submodule.subtype_apply,
-        LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, SymmetricPower.mk_toTensorSquare,
-        LinearMap.id_apply])
-    (by
-      refine LinearMap.ext fun z ↦ ?_
-      have hz : tensorSwap R M (tensorProductEquivTensorSquare R M (z : M ⊗[R] M)) =
-          tensorProductEquivTensorSquare R M (z : M ⊗[R] M) := by
-        rw [← tensorProductEquivTensorSquare_comm]
-        exact congrArg _ (mem_symmetricTensors.mp z.property)
-      refine Subtype.ext ?_
-      simp only [LinearMap.comp_apply, LinearMap.codRestrict_apply, Submodule.subtype_apply,
-        LinearEquiv.coe_toLinearMap, LinearMap.id_apply,
-        symmetricPower_toTensorSquare_mk_of_tensorSwap_eq R M hz,
-        LinearEquiv.symm_apply_apply])
-
-/-- The forward map of `TauCeti.symmetricTensorsEquivSymmetricPower` is the symmetric
-quotient. -/
-@[simp]
-theorem symmetricTensorsEquivSymmetricPower_apply (z : symmetricTensors R M) :
-    symmetricTensorsEquivSymmetricPower R M z =
-      SymmetricPower.mk R (Fin 2) M
-        (tensorProductEquivTensorSquare R M (z : M ⊗[R] M)) :=
-  (rfl)
-
-/-- The inverse of `TauCeti.symmetricTensorsEquivSymmetricPower` is the symmetric-square
-embedding. -/
-@[simp]
-theorem coe_symmetricTensorsEquivSymmetricPower_symm_apply (x : Sym[R]^2M) :
-    (((symmetricTensorsEquivSymmetricPower R M).symm x : symmetricTensors R M) : M ⊗[R] M) =
-      (tensorProductEquivTensorSquare R M).symm (SymmetricPower.toTensorSquare R M x) :=
-  (rfl)
-
-/-- **The symmetrizer, explicitly**: the symmetric tensor matching `x ⊗ₛ y` is
-`⅟2 • (x ⊗ₜ y + y ⊗ₜ x)`. -/
-theorem coe_symmetricTensorsEquivSymmetricPower_symm_tprod (x y : M) :
-    (((symmetricTensorsEquivSymmetricPower R M).symm (⨂ₛ[R] i, (![x, y] : Fin 2 → M) i) :
-          symmetricTensors R M) : M ⊗[R] M) =
-      ⅟(2 : R) • (x ⊗ₜ[R] y + y ⊗ₜ[R] x) := by
-  rw [coe_symmetricTensorsEquivSymmetricPower_symm_apply,
-    SymmetricPower.toTensorSquare_tprod, map_smul, map_add,
-    tensorProductEquivTensorSquare_symm_tprod, tensorProductEquivTensorSquare_symm_tprod]
-  norm_num
-
-/-- **The symmetric quotient, explicitly**: the symmetrization of `x ⊗ₜ y` has symmetric class
-`2 • (x ⊗ₛ y)`. -/
-theorem symmetricTensorsEquivSymmetricPower_apply_tmul_add_tmul (x y : M) :
-    symmetricTensorsEquivSymmetricPower R M
-        ⟨x ⊗ₜ[R] y + y ⊗ₜ[R] x, by
-          rw [← TensorProduct.comm_tmul R M M x y]
-          exact add_comm_mem_symmetricTensors _⟩ =
-      (2 : R) • (⨂ₛ[R] i, (![x, y] : Fin 2 → M) i) := by
-  rw [symmetricTensorsEquivSymmetricPower_apply]
-  have h : tensorProductEquivTensorSquare R M (x ⊗ₜ[R] y + y ⊗ₜ[R] x) =
-      PiTensorProduct.tprod R ![x, y] +
-        PiTensorProduct.tprod R fun i ↦ (![x, y] : Fin 2 → M) (Equiv.swap 0 1 i) := by
-    rw [map_add, tensorProductEquivTensorSquare_tmul, tensorProductEquivTensorSquare_tmul]
-    refine congrArg (PiTensorProduct.tprod R ![x, y] + ·)
-      (congrArg (PiTensorProduct.tprod R) (funext fun i ↦ ?_))
-    fin_cases i <;> rfl
-  rw [h, map_add]
-  have hmk : ∀ f : Fin 2 → M,
-      SymmetricPower.mk R (Fin 2) M (PiTensorProduct.tprod R f) = ⨂ₛ[R] i, f i := fun _ ↦ rfl
-  rw [hmk, hmk, SymmetricPower.tprod_equiv (Equiv.swap 0 1), ← two_smul R]
 
 /-- **The antisymmetric tensors are the exterior square.** The `-1`-eigenspace of the flip on
 `M ⊗[R] M` is `⋀[R]^2 M`, by the wedge map read through
@@ -992,7 +1018,6 @@ noncomputable def antisymmetricTensorsEquivExteriorPower :
         LinearEquiv.symm_apply_apply])
 
 /-- The forward map of `TauCeti.antisymmetricTensorsEquivExteriorPower` is the wedge map. -/
-@[simp]
 theorem antisymmetricTensorsEquivExteriorPower_apply (z : antisymmetricTensors R M) :
     antisymmetricTensorsEquivExteriorPower R M z =
       PiTensorProduct.lift (exteriorPower.ιMulti R 2 (M := M)).toMultilinearMap
@@ -1064,27 +1089,9 @@ open TauCeti
 
 variable {R M}
 
-/-- **The symmetric comparison is equivariant**: the restriction of `f ⊗ f` to the symmetric
-tensors is `SymmetricPower.map f`. With `TauCeti.symmetricTensorsEquivSymmetricPower` this is
-what makes the symmetric tensors a *symmetric square* of representations, not only of
-modules. -/
--- Prefer these naturality rules to expanding the comparison maps.
-@[simp high]
-theorem symmetricTensorsEquivSymmetricPower_symmetricTensorsRestrict (f : M →ₗ[R] M)
-    (z : symmetricTensors R M) :
-    symmetricTensorsEquivSymmetricPower R M (f.symmetricTensorsRestrict z) =
-      SymmetricPower.map f (symmetricTensorsEquivSymmetricPower R M z) := by
-  have h : tensorProductEquivTensorSquare R M (TensorProduct.map f f (z : M ⊗[R] M)) =
-      PiTensorProduct.map (fun _ : Fin 2 ↦ f)
-        (tensorProductEquivTensorSquare R M (z : M ⊗[R] M)) := by
-    simpa using
-      DFunLike.congr_fun (tensorProductEquivTensorSquare_comp_map R M f) (z : M ⊗[R] M)
-  rw [symmetricTensorsEquivSymmetricPower_apply, symmetricTensorsEquivSymmetricPower_apply,
-    coe_symmetricTensorsRestrict_apply, SymmetricPower.map_mk, h]
-
 /-- **The exterior comparison is equivariant**: the restriction of `f ⊗ f` to the antisymmetric
 tensors is `exteriorPower.map 2 f`. -/
-@[simp high]
+@[simp]
 theorem antisymmetricTensorsEquivExteriorPower_antisymmetricTensorsRestrict (f : M →ₗ[R] M)
     (z : antisymmetricTensors R M) :
     antisymmetricTensorsEquivExteriorPower R M (f.antisymmetricTensorsRestrict z) =
@@ -1101,4 +1108,16 @@ theorem antisymmetricTensorsEquivExteriorPower_antisymmetricTensorsRestrict (f :
     coe_antisymmetricTensorsRestrict_apply, h]
   simpa using hnat
 
+/-- The inverse of the exterior comparison is equivariant: it carries `exteriorPower.map 2 f` to
+the restriction of `f ⊗ f` to the antisymmetric tensors. -/
+@[simp]
+theorem antisymmetricTensorsEquivExteriorPower_symm_map (f : M →ₗ[R] M) (y : ⋀[R]^2 M) :
+    (antisymmetricTensorsEquivExteriorPower R M).symm (exteriorPower.map 2 f y) =
+      f.antisymmetricTensorsRestrict ((antisymmetricTensorsEquivExteriorPower R M).symm y) := by
+  rw [LinearEquiv.symm_apply_eq,
+    antisymmetricTensorsEquivExteriorPower_antisymmetricTensorsRestrict,
+    LinearEquiv.apply_symm_apply]
+
 end LinearMap
+
+end Exterior

@@ -162,6 +162,13 @@ checked against the degree of the prefix before it. -/
     IsAddress d (u ++ [j]) ↔ IsAddress d u ∧ 1 ≤ j ∧ j ≤ d u := by
   simp [isAddress_append]
 
+/-- The addresses of the constant degree function `b` are the words with letters in `1, …, b`. -/
+@[simp] theorem isAddress_const {b : ℕ} {u : List ℕ} :
+    IsAddress (fun _ ↦ b) u ↔ ∀ j ∈ u, 1 ≤ j ∧ j ≤ b := by
+  induction u with
+  | nil => simp
+  | cons j u ih => simp [ih, and_assoc]
+
 /-- If `d` has the value of `d'` at every address of `d'` that is a proper prefix of `u`, then `u`
 is an address of both degree functions or of neither. -/
 theorem isAddress_iff_of_forall_prefix_eq {d d' : List ℕ → ℕ} {u : List ℕ}
@@ -716,6 +723,11 @@ theorem vertexCount_eq_one_add_sum :
     ← Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable]
   simp_rw [generationSize_succ, Nat.cast_sum]
 
+/-- A tree has at least one vertex, its root. -/
+theorem one_le_vertexCount : 1 ≤ T.vertexCount := by
+  rw [vertexCount_eq_one_add_sum]
+  exact le_self_add
+
 /-! ### Sums over the children of a vertex -/
 
 /-- A vertex has finitely many children. -/
@@ -789,6 +801,15 @@ theorem isFinite_foldl_child_of_not_isVertex {u : List ℕ} (hu : ¬T.IsVertex u
     (u.foldl child T).IsFinite := by
   rw [← prune_eq_self (u.foldl child T), val_foldl_child_eq_zero_of_not_isVertex hu]
   exact isFinite_prune_const_iff.2 rfl
+
+/-- The subtree at a child of the root of a finite tree is finite. -/
+theorem IsFinite.child (hT : T.IsFinite) (j : ℕ) : (T.child j).IsFinite := by
+  by_cases hj : T.IsVertex [j]
+  · rw [isVertex_singleton] at hj
+    rw [isFinite_iff] at hT ⊢
+    exact (hT.preimage List.cons_injective.injOn).subset fun u hu ↦
+      isVertex_cons.2 ⟨hj.1, hj.2, hu⟩
+  · simpa using isFinite_foldl_child_of_not_isVertex hj
 
 end LocallyFiniteTree
 

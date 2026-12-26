@@ -338,6 +338,57 @@ theorem kernel_eq_sum_updateFinset [DecidableEq I] [Fintype S] (Λ : Finset I)
   · simp [hζ]
   · simp [hζ, inter_singleton_eq_empty.2 hζ]
 
+/-- The masses of the configurations agreeing with `ω` off `Λ` under `γ_Λ (· | ω)` add up to
+`1`. -/
+theorem sum_kernel_apply_singleton_updateFinset_eq_one [DecidableEq I] [Fintype S] (Λ : Finset I)
+    (ω : (⊤ : Subshift Γ I S)) :
+    ∑ ζ : Λ → S, γ.kernel Λ ω {⟨Function.updateFinset ω.val Λ ζ, Subshift.mem_top _⟩} = 1 := by
+  have h := congrArg (· univ) (γ.kernel_eq_sum_updateFinset Λ ω)
+  simpa [sum_apply, smul_apply] using h.symm
+
+omit [MeasurableSpace S] [Countable I] [DiscreteMeasurableSpace S] in
+private theorem setOf_forall_notMem_singleton_updateFinset_update [DecidableEq I] {Λ : Finset I}
+    (ω : I → S) (i : Λ) (ζ : Λ → S) (s : S) :
+    {σ : (⊤ : Subshift Γ I S) | ∀ k ∉ ({i.val} : Finset I),
+        σ.val k = Function.updateFinset ω Λ (Function.update ζ i s) k} =
+      {σ : (⊤ : Subshift Γ I S) | ∀ k ∉ ({i.val} : Finset I),
+        σ.val k = Function.updateFinset ω Λ ζ k} := by
+  ext σ
+  refine forall₂_congr fun k hk ↦ ?_
+  have hki : k ≠ i.val := by simpa using hk
+  by_cases hkΛ : k ∈ Λ
+  · have : (⟨k, hkΛ⟩ : Λ) ≠ i := fun h ↦ hki (congrArg Subtype.val h)
+    simp [hkΛ, Function.update_of_ne this]
+  · simp [hkΛ]
+
+/-- Under positive single-site kernels on `Λ`, every configuration agreeing with `ω` off `Λ` has
+nonzero mass under `γ_Λ (· | ω)`. -/
+theorem kernel_apply_singleton_ne_zero [Finite S] {Λ : Finset I}
+    (hpos : ∀ i ∈ Λ, ∀ η s, γ.kernel {i} η {σ | σ.val i = s} ≠ 0)
+    {ω x : (⊤ : Subshift Γ I S)} (hx : ∀ k ∉ Λ, x.val k = ω.val k) :
+    γ.kernel Λ ω {x} ≠ 0 := by
+  classical
+  have := Fintype.ofFinite S
+  set y : (Λ → S) → (⊤ : Subshift Γ I S) :=
+    fun ζ ↦ ⟨Function.updateFinset ω.val Λ ζ, Subshift.mem_top _⟩
+  have hw (i : Λ) (ζ : Λ → S) : γ.kernel Λ ω {y ζ} =
+      γ.kernel {i.val} (y ζ) {σ | σ.val i = (y ζ).val i} *
+        γ.kernel Λ ω {σ | ∀ k ∉ ({i.val} : Finset I),
+          σ.val k = Function.updateFinset ω.val Λ ζ k} :=
+    γ.kernel_apply_singleton_eq_mul i.property ω (y ζ)
+  obtain ⟨η, -, hη⟩ := Finset.exists_ne_zero_of_sum_ne_zero
+    ((γ.sum_kernel_apply_singleton_updateFinset_eq_one Λ ω).symm ▸ one_ne_zero)
+  have hq (i : Λ) (ξ : Λ → S) :
+      γ.kernel {i.val} (y ξ) {σ | σ.val i = (y ξ).val i} ≠ 0 := hpos i.val i.property _ _
+  have hc := Function.apply_eq_apply_of_forall_update_eq (F := fun ξ ↦ γ.kernel Λ ω {y ξ} = 0)
+    (fun ξ i s ↦ by
+      simp only [hw i, mul_eq_zero, hq, false_or,
+        setOf_forall_notMem_singleton_updateFinset_update]) (Λ.restrict x.val) η
+  have hx_eq : y (Λ.restrict x.val) = x :=
+    Subtype.ext (Function.updateFinset_restrict_of_eqOn_compl hx)
+  rw [← hx_eq]
+  exact fun hz ↦ hη ((iff_of_eq hc).mp hz)
+
 /-- **A positive specification is determined by its single-site kernels.** Over a finite spin
 space, two specifications on the full shift with the same single-site kernels, which give
 positive mass to every event `σ_i = s`, are equal (Georgii, Comment (3.2)). -/
@@ -349,44 +400,29 @@ theorem eq_of_kernel_singleton_eq [Finite S] {γ γ' : Specification (⊤ : Subs
   ext Λ ω : 2
   set x : (Λ → S) → (⊤ : Subshift Γ I S) :=
     fun ζ ↦ ⟨Function.updateFinset ω.val Λ ζ, Subshift.mem_top _⟩ with hx
-  set B : Λ → (Λ → S) → Set (⊤ : Subshift Γ I S) :=
-    fun i ζ ↦ {σ | ∀ k ∉ ({i.val} : Finset I), σ.val k = (x ζ).val k}
-  have hB (i : Λ) (ζ : Λ → S) (s : S) : B i (Function.update ζ i s) = B i ζ := by
-    ext σ
-    refine forall₂_congr fun k hk ↦ ?_
-    have hki : k ≠ i.val := by simpa using hk
-    by_cases hkΛ : k ∈ Λ
-    · have : (⟨k, hkΛ⟩ : Λ) ≠ i := fun h ↦ hki (congrArg Subtype.val h)
-      simp [hx, hkΛ, Function.update_of_ne this]
-    · simp [hx, hkΛ]
-  have hsum (ν : Specification (⊤ : Subshift Γ I S)) : ∑ ζ, ν.kernel Λ ω {x ζ} = 1 := by
-    have := congrArg (· univ) (ν.kernel_eq_sum_updateFinset Λ ω)
-    simpa [sum_apply, smul_apply] using this.symm
   let π (ν : Specification (⊤ : Subshift Γ I S)) (ζ : Λ → S) := (ν.kernel Λ ω {x ζ}).toNNReal
   have hπ (ν : Specification (⊤ : Subshift Γ I S)) (ζ : Λ → S) :
       (π ν ζ : ℝ≥0∞) = ν.kernel Λ ω {x ζ} := ENNReal.coe_toNNReal (measure_ne_top _ _)
   have hmass (ν : Specification (⊤ : Subshift Γ I S)) : ∑' ζ, (π ν ζ : ℝ≥0∞) = 1 := by
-    simp only [tsum_fintype, hπ, hsum]
+    simp only [tsum_fintype, hπ, hx, ν.sum_kernel_apply_singleton_updateFinset_eq_one Λ ω]
   let q (i : Λ) (ζ : Λ → S) := γ.kernel {i.val} (x ζ) {σ | σ.val i = (x ζ).val i}
   have hcond (ν : Specification (⊤ : Subshift Γ I S)) (he : ∀ i, γ.kernel {i} = ν.kernel {i}) :
       (∀ ζ, π ν ζ ≠ 0) ∧ ∀ (i : Λ) ζ s,
         fullConditional (fun _ ↦ Measure.count) (π ν) i ζ s =
           q i (Function.update ζ i s) / ∑ t, q i (Function.update ζ i t) := by
-    have hw (i : Λ) (ζ : Λ → S) : ν.kernel Λ ω {x ζ} = q i ζ * ν.kernel Λ ω (B i ζ) := by
+    have hw (i : Λ) (ζ : Λ → S) : ν.kernel Λ ω {x ζ} = q i ζ *
+        ν.kernel Λ ω {σ | ∀ k ∉ ({i.val} : Finset I),
+          σ.val k = Function.updateFinset ω.val Λ ζ k} := by
       simpa only [q, he] using ν.kernel_apply_singleton_eq_mul i.property ω (x ζ)
-    -- The zero set is invariant under single-site updates, so total mass one makes it empty.
-    have hn (ζ : Λ → S) : ν.kernel Λ ω {x ζ} ≠ 0 := by
-      obtain ⟨η, -, hη⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hsum ν ▸ one_ne_zero)
-      have hq (i : Λ) (ξ : Λ → S) : q i ξ ≠ 0 := hpos _ _ _
-      have hc := Function.apply_eq_apply_of_forall_update_eq (F := fun ξ ↦ ν.kernel Λ ω {x ξ} = 0)
-        (fun ξ i s ↦ by simp only [hw i, mul_eq_zero, hq, false_or, hB]) ζ η
-      -- Transport a zero at ζ to the positive atom η using the equality of propositions.
-      exact fun hz ↦ hη ((iff_of_eq hc).mp hz)
+    have hn (ζ : Λ → S) : ν.kernel Λ ω {x ζ} ≠ 0 :=
+      ν.kernel_apply_singleton_ne_zero (fun i _ η s ↦ he i ▸ hpos i η s)
+        fun k hk ↦ Function.updateFinset_apply_of_notMem hk
     refine ⟨fun ζ ↦ ENNReal.coe_ne_zero.mp (by rw [hπ]; exact hn ζ), ?_⟩
     intro i ζ s
     have hb := right_ne_zero_of_mul (hw i ζ ▸ hn ζ)
-    simp only [fullConditional_def, siteNormalizer_count, tsum_fintype, hπ, hw i, hB,
-      ← Finset.sum_mul, ENNReal.mul_div_mul_right _ _ hb (measure_ne_top _ _)]
+    simp only [fullConditional_def, siteNormalizer_count, tsum_fintype, hπ, hw i,
+      setOf_forall_notMem_singleton_updateFinset_update, ← Finset.sum_mul,
+      ENNReal.mul_div_mul_right _ _ hb (measure_ne_top _ _)]
   obtain ⟨hp, hc⟩ := hcond γ (fun _ ↦ rfl)
   have hw := eq_of_fullConditional_eq_of_satisfiesPositivity (satisfiesPositivity_of_ne_zero hp)
     ((hmass γ).trans (hmass γ').symm) (by rw [hmass]; exact ENNReal.one_ne_top)
@@ -414,6 +450,28 @@ theorem kernel_singleton_eq_sum [Fintype S] [DecidableEq I] (i : I) (ω : (⊤ :
   rw [γ.kernel_singleton_apply_singleton, indicator_of_mem hω,
     ← γ.kernel_eq_of_forall_notMem_eq {i} hω]
   simp
+
+/-- The masses of the events `σ_i = s` under the single-site kernel at `i` add up to `1`. -/
+theorem sum_kernel_singleton_apply_eq_one [Fintype S] (i : I) (ω : (⊤ : Subshift Γ I S)) :
+    ∑ s : S, γ.kernel {i} ω {η | η.val i = s} = 1 := by
+  classical
+  have h := congrArg (· univ) (γ.kernel_singleton_eq_sum i ω)
+  simpa [sum_apply, smul_apply] using h.symm
+
+/-- The mass of the event `σ_i ∈ A`, for a finite set `A` of spins, is the sum of the masses of
+the events `σ_i = s`, `s ∈ A`. -/
+theorem kernel_singleton_apply_setOf_mem [Finite S] (i : I) (ω : (⊤ : Subshift Γ I S))
+    (A : Finset S) :
+    γ.kernel {i} ω {η | η.val i ∈ A} = ∑ s ∈ A, γ.kernel {i} ω {η | η.val i = s} := by
+  classical
+  have := Fintype.ofFinite S
+  have h := congrArg (· {η : (⊤ : Subshift Γ I S) | η.val i ∈ A}) (γ.kernel_singleton_eq_sum i ω)
+  have hm : MeasurableSet {η : (⊤ : Subshift Γ I S) | η.val i ∈ A} :=
+    (A.finite_toSet.measurableSet).preimage ((measurable_pi_apply i).comp measurable_subtypeVal)
+  simp only [sum_apply, smul_apply, Measure.dirac_apply' _ hm, smul_eq_mul] at h
+  rw [h, ← Finset.univ_inter A, ← Finset.sum_ite_mem]
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  simp [Set.indicator_apply]
 
 end SingleSite
 

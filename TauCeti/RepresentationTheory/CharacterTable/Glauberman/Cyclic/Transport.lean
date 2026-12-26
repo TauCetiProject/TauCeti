@@ -100,8 +100,7 @@ theorem cyclicCorrespondent_comp_mulEquiv_apply (hcop : (Nat.card Γ).Coprime (N
     Subgroup.congrOfMapEq f (FixedPoints.map_subgroup hφ hf)
   have hδ (t : FixedPoints.subgroup S Γ) : (δ t : Γ') = f t := by simp [δ]
   obtain ⟨a, ha⟩ := isCyclic_iff_exists_zpowers_eq_top.1 ‹IsCyclic S›
-  have ha' : zpowers (φ a) = ⊤ := by
-    rw [← MonoidHom.map_zpowers, ha, Subgroup.map_top_of_surjective φ hφ]
+  have ha' : zpowers (φ a) = ⊤ := Subgroup.zpowers_apply_eq_top_of_surjective hφ ha
   obtain ⟨ε, hε⟩ := hψ.exists_sign_mul_cyclicCorrespondent hcop' hχirr
   have heq := ((hψ.comp_map_mulEquiv f φ hf hχirr).cyclicCorrespondent_eq_iff hcop
     (f.comp_mem_irreducibleCharacters_iff.2 hχirr) ha

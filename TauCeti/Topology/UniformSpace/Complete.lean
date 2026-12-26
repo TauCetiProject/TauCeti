@@ -5,7 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import Mathlib.Topology.UniformSpace.Cauchy
+public import Mathlib.Topology.Maps.Proper.Basic
 public import Mathlib.Topology.UniformSpace.CompleteSeparated
 
 /-!
@@ -17,6 +17,10 @@ A closed subset of a complete subset of a uniform space is complete
 new only for spaces that are not Hausdorff, such as pseudometric spaces. A map uniformly continuous
 on a set, with values in a complete space, has a limit within the set at every point of its closure
 (`UniformContinuousOn.exists_tendsto_nhdsWithin`).
+
+The domain of a uniformly continuous proper map to a complete space is complete
+(`IsProperMap.completeSpace_of_uniformContinuous`). This applies in particular to a uniformly
+continuous closed embedding.
 
 A continuous identity transfers limits of Cauchy sequences from a complete reference uniformity.
 A countable basis for the target uniformity allows this sequential criterion to imply completeness.
@@ -56,22 +60,23 @@ theorem completeSpace_of_continuous_cauchySeq
 
 end UniformSpace
 
-namespace Topology.IsClosedEmbedding
+/-- The domain of a uniformly continuous proper map to a complete uniform space is complete. No
+separation axiom is needed. -/
+theorem IsProperMap.completeSpace_of_uniformContinuous {α β : Type*} [UniformSpace α]
+    [UniformSpace β] [CompleteSpace β] {f : α → β} (hf : IsProperMap f)
+    (hu : UniformContinuous f) : CompleteSpace α := by
+  refine ⟨fun {l} hl ↦ ?_⟩
+  obtain ⟨y, hy⟩ := CompleteSpace.complete (hl.map hu)
+  obtain ⟨x, -, hx⟩ := hf.clusterPt_of_mapClusterPt (ClusterPt.of_le_nhds' hy (hl.map hu).1)
+  exact ⟨x, le_nhds_of_cauchy_adhp hl hx⟩
 
-open Filter Set
-open scoped Topology
+namespace Topology.IsClosedEmbedding
 
 /-- A uniformly continuous closed embedding into a complete uniform space has complete domain. -/
 theorem completeSpace_of_uniformContinuous {α β : Type*} [UniformSpace α] [UniformSpace β]
     [CompleteSpace β] {ι : α → β} (hι : IsClosedEmbedding ι) (hu : UniformContinuous ι) :
-    CompleteSpace α := by
-  refine ⟨fun {l} hl ↦ ?_⟩
-  have : NeBot l := hl.1
-  obtain ⟨y, hy⟩ := CompleteSpace.complete (hl.map hu)
-  have hyr : y ∈ range ι := hι.isClosed_range.mem_of_tendsto hy
-    (Eventually.of_forall fun x ↦ mem_range_self x)
-  obtain ⟨x, rfl⟩ := hyr
-  exact ⟨x, hι.isEmbedding.isInducing.tendsto_nhds_iff.mpr hy⟩
+    CompleteSpace α :=
+  hι.isProperMap.completeSpace_of_uniformContinuous hu
 
 end Topology.IsClosedEmbedding
 

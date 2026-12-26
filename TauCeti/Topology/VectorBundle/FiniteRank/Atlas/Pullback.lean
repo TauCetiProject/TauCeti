@@ -162,6 +162,11 @@ variable {A} {D C : FiniteRankAtlas 𝕜 Y}
 @[simp] theorem fiberMap_pullbackMap (g : A ⟶ D) (x : X) :
     (pullbackMap f g).fiberMap x = g.fiberMap (f x) := (rfl)
 
+/-- Bundle maps with the same pullback along `f` agree on the fibres over the image of `f`. -/
+theorem fiberMap_eq_of_pullbackMap_eq {g₁ g₂ : A ⟶ D} (h : pullbackMap f g₁ = pullbackMap f g₂)
+    (x : X) : g₁.fiberMap (f x) = g₂.fiberMap (f x) := by
+  rw [← fiberMap_pullbackMap, h, fiberMap_pullbackMap]
+
 /-- The pulled-back bundle map acts on the fibre at `x` as the continuous linear fibre map of the
 original map at `f x`. -/
 @[simp] theorem fiberCLM_pullbackMap (g : A ⟶ D) (x : X) :
@@ -207,6 +212,14 @@ theorem pullbackFunctor_comp_fiberFunctor (x : X) :
 /-- Pulling back a trivial atlas gives the trivial atlas of the pulled-back rank. -/
 @[simp] theorem pullback_trivial (r : LocallyConstant Y ℕ) :
     (trivial 𝕜 Y r).pullback f = trivial 𝕜 X (r.comap f) := (rfl)
+
+/-- Pulling back a bundle morphism between trivial atlases of constant ranks composes its operator
+family with the map. -/
+@[simp] theorem trivialConstHomAddEquiv_pullbackMap {m n : ℕ}
+    (g : trivial 𝕜 Y (.const Y m) ⟶ trivial 𝕜 Y (.const Y n)) :
+    trivialConstHomAddEquiv m n (pullbackMap f g) = (trivialConstHomAddEquiv m n g).comp f :=
+  ContinuousMap.ext fun x ↦ (trivialConstHomAddEquiv_apply (X := X) _ x).trans <|
+    (fiberCLM_pullbackMap f g x).trans (trivialConstHomAddEquiv_apply g (f x)).symm
 
 /-- Pullback along a composite is the iterated pullback, with literally the same coordinate
 data. -/

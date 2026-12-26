@@ -200,6 +200,19 @@ theorem tvDist_pow_apply_div_two_le_tvToStationary_of_isFiniteKernel (κ : Kerne
   gcongr
   exact ENNReal.toReal_mono (κ ^ t).bound_ne_top ((κ ^ t).measure_le_bound z univ)
 
+/-- For a finite kernel, each pair of point starts is bounded by the worst-case distance between
+starts on any state space: the distances between rows of `κ ^ t` are at most twice the bound of
+`κ ^ t`. -/
+theorem tvDist_pow_apply_div_two_le_tvBetweenStarts_of_isFiniteKernel (κ : Kernel α α)
+    [IsFiniteKernel κ] (x y : α) :
+    tvDist ((κ ^ t) x) ((κ ^ t) y) / 2 ≤ κ.tvBetweenStarts t := by
+  refine le_ciSup (f := fun z : α × α ↦ tvDist ((κ ^ t) z.1) ((κ ^ t) z.2) / 2)
+    ⟨(κ ^ t).bound.toReal, ?_⟩ (x, y)
+  rintro _ ⟨z, rfl⟩
+  have hmass (a : α) : ((κ ^ t) a).real univ ≤ (κ ^ t).bound.toReal :=
+    ENNReal.toReal_mono (κ ^ t).bound_ne_top ((κ ^ t).measure_le_bound a univ)
+  linarith [tvDist_le_add (μ := (κ ^ t) z.1) (ν := (κ ^ t) z.2), hmass z.1, hmass z.2]
+
 /-- The worst-case distance between starts is at most twice the distance to any fixed finite
 measure. -/
 theorem tvBetweenStarts_le_two_mul_tvToStationary [Finite α] [IsFiniteMeasure π] :
@@ -231,20 +244,13 @@ end ProbabilityBounds
 exactly when all its row measures are equal. -/
 @[simp] theorem tvBetweenStarts_one_eq_zero_iff (κ : Kernel α α) [IsFiniteKernel κ] :
     κ.tvBetweenStarts 1 = 0 ↔ ∀ x y, κ x = κ y := by
-  simp only [tvBetweenStarts_def, pow_one]
   constructor
   · intro h x y
-    have hb : BddAbove (range fun z : α × α ↦ tvDist (κ z.1) (κ z.2) / 2) := by
-      have hmass (a : α) : (κ a).real univ ≤ κ.bound.toReal :=
-        ENNReal.toReal_mono κ.bound_ne_top (κ.measure_le_bound a univ)
-      refine ⟨κ.bound.toReal, ?_⟩
-      rintro _ ⟨⟨a, b⟩, rfl⟩
-      linarith [tvDist_le_add (μ := κ a) (ν := κ b), hmass a, hmass b]
-    have hle : tvDist (κ x) (κ y) / 2 ≤ 0 := h ▸ le_ciSup hb (x, y)
-    have hzero : tvDist (κ x) (κ y) = 0 := by
-      linarith [tvDist_nonneg (μ := κ x) (ν := κ y)]
-    exact tvDist_eq_zero_iff.mp hzero
-  · intro h
+    have hle := κ.tvDist_pow_apply_div_two_le_tvBetweenStarts_of_isFiniteKernel (t := 1) x y
+    rw [h, pow_one] at hle
+    exact tvDist_eq_zero_iff.mp (by linarith [tvDist_nonneg (μ := κ x) (ν := κ y)])
+  · simp only [tvBetweenStarts_def, pow_one]
+    intro h
     have hzero (z : α × α) : tvDist (κ z.1) (κ z.2) / 2 = 0 := by
       rw [h z.1 z.2, tvDist_self, zero_div]
     simp only [hzero, Real.iSup_const_zero]
@@ -270,17 +276,15 @@ theorem tvToStationary_zero [Finite α] [IsProbabilityMeasure π] :
 variable [MeasurableSingletonClass α]
 
 /-- Distinct states have disjoint time-zero laws, so the worst-case distance is one. -/
-@[simp] theorem tvBetweenStarts_zero [Finite α] [Nontrivial α] :
+@[simp] theorem tvBetweenStarts_zero [Nontrivial α] :
     κ.tvBetweenStarts 0 = 1 := by
+  have hle (z : α × α) : tvDist ((κ ^ 0) z.1) ((κ ^ 0) z.2) / 2 ≤ 1 := by
+    simpa only [pow_zero, one_apply] using tvDist_div_two_le_one
   obtain ⟨x, y, hxy⟩ := exists_pair_ne α
-  have h : 1 ≤ κ.tvBetweenStarts 0 := by
-    simpa [Measure.dirac_real_apply, hxy.symm] using
-      κ.tvDist_pow_apply_div_two_le_tvBetweenStarts (t := 0) x y
-  refine le_antisymm ?_ h
   rw [tvBetweenStarts_def]
-  refine Real.iSup_le (fun ⟨a, b⟩ ↦ ?_) zero_le_one
-  simp only [pow_zero, one_apply, tvDist_dirac_left]
-  linarith [measureReal_nonneg (μ := Measure.dirac b) (s := {a})]
+  refine le_antisymm (Real.iSup_le hle zero_le_one)
+    (le_ciSup_of_le ⟨1, Set.forall_mem_range.2 hle⟩ (x, y) ?_)
+  simp [hxy.symm]
 
 end TimeZero
 
