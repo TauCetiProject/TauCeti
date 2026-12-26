@@ -182,7 +182,6 @@ theorem eLpNorm_indicator_enorm_le_eLpNorm_le {f : α → E} {p p₁ : ℝ≥0�
   set t := eLpNorm f p μ
   set s := {x | ‖f x‖ₑ ≤ t}
   have hs₀ : NullMeasurableSet s μ := nullMeasurableSet_le hf.eNorm aemeasurable_const
-  have hs : AEStronglyMeasurable (s.indicator f) μ := hf.indicator₀ hs₀
   have hst (x : α) : ‖s.indicator f x‖ₑ ≤ t := by
     by_cases hx : x ∈ s
     · rw [Set.indicator_of_mem hx]
@@ -201,7 +200,7 @@ theorem eLpNorm_indicator_enorm_le_eLpNorm_le {f : α → E} {p p₁ : ℝ≥0�
     exact ht0 (eLpNorm_exponent_zero hf)
   -- `s.indicator f` is bounded by `t` both in `Lᵖ` and pointwise.
   rw [← ENNReal.ofReal_toReal ht]
-  refine eLpNorm_le_of_exponent_le hs hp0.bot_lt h₁ (ENNReal.toReal_pos ht0 ht)
+  refine eLpNorm_le_of_exponent_le hp0.bot_lt h₁
     (by rw [ENNReal.ofReal_toReal ht]; exact eLpNorm_indicator_le f hs₀)
     (Filter.Eventually.of_forall fun x => ?_)
   rw [← toReal_eNorm]
