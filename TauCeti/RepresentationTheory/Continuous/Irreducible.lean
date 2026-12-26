@@ -147,6 +147,15 @@ theorem eq_top_of_cyclic_mem {ξ : V}
   exact Submodule.topologicalClosure_minimal _
     (Submodule.span_le.2 (by rintro _ ⟨g, rfl⟩; exact hinv g ξ hξ)) hW
 
+/-- The closed span of the orbit of a vector is invariant. -/
+theorem apply_mem_topologicalClosure_span_range (π : ContRepresentation R G V) (v : V) (g : G)
+    {w : V} (hw : w ∈ (Submodule.span R (Set.range fun g ↦ π g v)).topologicalClosure) :
+    π g w ∈ (Submodule.span R (Set.range fun g ↦ π g v)).topologicalClosure := by
+  refine map_mem_closure (π g).continuous hw fun u hu ↦ ?_
+  refine (Submodule.map_span_le (π g).toLinearMap _ _).2 ?_ (Submodule.mem_map_of_mem hu)
+  rintro _ ⟨k, rfl⟩
+  exact Submodule.subset_span ⟨g * k, by simp⟩
+
 /-- Topological irreducibility means that the carrier is nonzero and the scalar span of every
 nonzero vector's orbit is dense. The explicit nonzero-carrier clause excludes the zero space. -/
 theorem isTopologicallyIrreducible_iff_dense_span (π : ContRepresentation R G V) :
@@ -155,19 +164,10 @@ theorem isTopologicallyIrreducible_iff_dense_span (π : ContRepresentation R G V
   simp only [isTopologicallyIrreducible_iff_forall_closed_invariant,
     Submodule.dense_iff_topologicalClosure_eq_top]
   refine and_congr_right fun _ ↦ ⟨fun h v hv ↦ ?_, fun h S hS hinv ↦ ?_⟩
-  · let orbit := Set.range fun g ↦ π g v
-    let C := Submodule.span R orbit
-    have hC (g : G) : Set.MapsTo (π g) (C : Set V) C := by
-      apply Set.mapsTo_iff_image_subset.mpr
-      refine (Submodule.image_span_subset (π g).toLinearMap orbit C).2 ?_
-      rintro _ ⟨k, rfl⟩
-      exact Submodule.subset_span ⟨g * k, by
-        simp only [map_mul, mul_apply_eq_comp, ContinuousLinearMap.coe_coe]⟩
-    have hclosure (g : G) : Set.MapsTo (π g) (C.topologicalClosure : Set V)
-        C.topologicalClosure := by
-      simpa only [Submodule.topologicalClosure_coe] using (hC g).closure (π g).continuous
+  · let C := Submodule.span R (Set.range fun g ↦ π g v)
     have hvC : v ∈ C := Submodule.subset_span ⟨1, by simp only [map_one, one_apply_eq_self]⟩
-    rcases h C.topologicalClosure C.isClosed_topologicalClosure hclosure with hbot | htop
+    rcases h C.topologicalClosure C.isClosed_topologicalClosure
+        fun g _ ↦ π.apply_mem_topologicalClosure_span_range v g with hbot | htop
     · have hmem := C.le_topologicalClosure hvC
       exact (hv (by simpa only [hbot, Submodule.mem_bot] using hmem)).elim
     · exact htop

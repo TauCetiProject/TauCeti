@@ -24,6 +24,8 @@ The functions approximated by a family uniformly on every compact set form its c
 topology of uniform convergence on compact sets (`mem_closureOnCompacts_iff_mem_closure`). This
 closure is idempotent, contains the uniform-on-compacta limits of its members, is a submodule when
 the family is one, and inherits every invariance of the family under continuous reparametrization.
+On a weakly locally compact space it consists of continuous functions if the family does
+(`continuous_of_mem_closureOnCompacts`).
 
 If a set of real functions approximates the bounded continuous functions uniformly on compact sets,
 then finitely many of its members detect when two points of a given compact set are far apart
@@ -123,6 +125,18 @@ theorem mem_closureOnCompacts_of_tendstoUniformlyOn {ι : Type*} {l : Filter ι}
   exact isClosed_closure.mem_of_tendsto
     (UniformOnFun.tendsto_iff_tendstoUniformlyOn.mpr hFf)
     (hF.mono fun _ hi => mem_closureOnCompacts_iff_mem_closure.mp hi)
+
+/-- On a weakly locally compact space, a function approximated uniformly on compact sets by
+continuous functions is continuous. -/
+theorem continuous_of_mem_closureOnCompacts [WeaklyLocallyCompactSpace X] {S : Set (X → Y)}
+    (hS : ∀ g ∈ S, Continuous g) {f : X → Y} (hf : f ∈ closureOnCompacts S) : Continuous f := by
+  refine continuous_iff_continuousAt.2 fun x => ?_
+  obtain ⟨K, hK, hxK⟩ := exists_compact_mem_nhds x
+  refine ContinuousOn.continuousAt ?_ hxK
+  refine continuousOn_of_uniform_approx_of_continuousOn fun u hu => ?_
+  obtain ⟨ε, hε, hεu⟩ := Metric.mem_uniformity_dist.1 hu
+  obtain ⟨g, hg, hfg⟩ := hf hK hε
+  exact ⟨g, (hS g hg).continuousOn, fun y hy => hεu (hfg y hy)⟩
 
 /-- Functions approximated by `S` stay approximated by `T` after precomposition with a continuous
 map `e`, if precomposition with `e` maps `S` into `T`. -/
