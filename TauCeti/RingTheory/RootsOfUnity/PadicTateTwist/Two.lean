@@ -209,7 +209,7 @@ instance : DistribMulAction (Ω ≃ₐ[F] Ω) (PadicTateTwistTwo p Ω) :=
 /-- The Galois action on `ℤ_p(2)` is diagonal. -/
 @[simp]
 theorem galois_smul_tmul (σ : Ω ≃ₐ[F] Ω) (x y : PadicTateTwist p Ω) :
-    tmul p Ω (σ • x) (σ • y) = σ • tmul p Ω x y := by
+    σ • tmul p Ω x y = tmul p Ω (σ • x) (σ • y) := by
   rw [← PadicTateTwist.galoisRepresentation_apply, ← PadicTateTwist.galoisRepresentation_apply]
   -- the instance is `DistribMulAction.compHom` of the tensor square of the representation, which
   -- is `TensorProduct.map` on underlying maps
@@ -220,7 +220,7 @@ theorem smul_eq_cyclotomicCharacter_sq_smul (σ : Ω ≃ₐ[F] Ω) (z : PadicTat
     σ • z = ((cyclotomicCharacter Ω p σ.toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]) ^ 2 • z := by
   induction z using induction_on with
   | tmul x y =>
-    rw [← galois_smul_tmul, PadicTateTwist.smul_eq_cyclotomicCharacter_smul,
+    rw [galois_smul_tmul, PadicTateTwist.smul_eq_cyclotomicCharacter_smul,
       PadicTateTwist.smul_eq_cyclotomicCharacter_smul, ← smul_tmul', tmul_smul, smul_smul, sq]
   | add z w hz hw => rw [smul_add, smul_add, hz, hw]
 

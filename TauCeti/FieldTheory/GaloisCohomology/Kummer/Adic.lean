@@ -9,7 +9,7 @@ public import TauCeti.Data.Nat.Cast.IsUnit
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TateModule.Kummer
 public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
-import TauCeti.Algebra.Module.LinearMap.InverseLimit
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # The adic Kummer map `Kˣ → H¹(G_K, ℤ_ℓ(1))`

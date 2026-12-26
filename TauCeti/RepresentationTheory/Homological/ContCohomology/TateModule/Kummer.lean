@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Torsion.TateModule
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Basic
-import TauCeti.Algebra.Module.LinearMap.InverseLimit
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # The Kummer map with values in the cohomology of a Tate module

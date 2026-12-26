@@ -10,7 +10,7 @@ public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
-import TauCeti.Algebra.Module.LinearMap.InverseLimit
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # Power series in a topologically nilpotent scalar on a compact module

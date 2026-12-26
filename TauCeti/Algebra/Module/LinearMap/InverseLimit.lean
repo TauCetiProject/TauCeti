@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Pi
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # The inverse limit of a module along an endomorphism
@@ -37,33 +38,9 @@ scalar, `TauCeti.ModuleTower.smulTower`, are objects of `ModuleCat R`.
   zeroth coordinate of an element of the inverse limit.
 * `Module.End.bijective_smul_inverseLimit`: a scalar acts bijectively on the inverse limit along
   its own multiplication map.
-* `TauCeti.pow_smul_eq_of_forall_smul_succ_eq`: for `a` in a monoid acting on `M`, a sequence with
-  `a • xₙ₊₁ = xₙ` satisfies `aⁿ • xₙ = x₀`.
-* `TauCeti.exists_forall_smul_succ_eq`: if `a` acts surjectively, every element of `M` is the `x₀`
-  of such a sequence.
 -/
 
 public section
-
-namespace TauCeti
-
-variable {S M : Type*} {a : S}
-
-/-- In a system `a • xₙ₊₁ = xₙ` of divisions by `a`, `aⁿ • xₙ = x₀`. -/
-theorem pow_smul_eq_of_forall_smul_succ_eq [Monoid S] [MulAction S M] {x : ℕ → M}
-    (hx : ∀ n, a • x (n + 1) = x n) (n : ℕ) : a ^ n • x n = x 0 := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ, mul_smul, hx, ih]
-
-/-- If `a` acts surjectively on `M`, every element of `M` has a compatible system of divisions by
-the powers of `a`. -/
-theorem exists_forall_smul_succ_eq [SMul S M] (ha : Function.Surjective fun m : M ↦ a • m)
-    (m : M) : ∃ x : ℕ → M, x 0 = m ∧ ∀ n, a • x (n + 1) = x n :=
-  ⟨fun n ↦ (Function.surjInv ha)^[n] m, rfl, fun n ↦ by
-    simpa only [Function.iterate_succ_apply'] using Function.surjInv_eq ha _⟩
-
-end TauCeti
 
 namespace Module.End
 

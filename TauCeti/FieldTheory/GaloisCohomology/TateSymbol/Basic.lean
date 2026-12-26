@@ -70,7 +70,8 @@ def adicKummerCup (hℓ : IsUnit (ℓ : K)) (a b : Kˣ) :
   explicitCup11 (AbsoluteGaloisGroup K) (PadicTateTwist ℓ (SeparableClosure K))
     (PadicTateTwist ℓ (SeparableClosure K)) (PadicTateTwistTwo ℓ (SeparableClosure K))
     (PadicTateTwistTwo.tmul ℓ (SeparableClosure K)) PadicTateTwistTwo.continuous_tmul
-    PadicTateTwistTwo.galois_smul_tmul (adicKummerMap ℓ K hℓ a).toAdd (adicKummerMap ℓ K hℓ b).toAdd
+    (fun σ x y ↦ (PadicTateTwistTwo.galois_smul_tmul σ x y).symm) (adicKummerMap ℓ K hℓ a).toAdd
+    (adicKummerMap ℓ K hℓ b).toAdd
 
 variable {ℓ K}
 
@@ -80,7 +81,7 @@ theorem adicKummerCup_def (hℓ : IsUnit (ℓ : K)) (a b : Kˣ) :
       explicitCup11 (AbsoluteGaloisGroup K) (PadicTateTwist ℓ (SeparableClosure K))
         (PadicTateTwist ℓ (SeparableClosure K)) (PadicTateTwistTwo ℓ (SeparableClosure K))
         (PadicTateTwistTwo.tmul ℓ (SeparableClosure K)) PadicTateTwistTwo.continuous_tmul
-        PadicTateTwistTwo.galois_smul_tmul (adicKummerMap ℓ K hℓ a).toAdd
+        (fun σ x y ↦ (PadicTateTwistTwo.galois_smul_tmul σ x y).symm) (adicKummerMap ℓ K hℓ a).toAdd
         (adicKummerMap ℓ K hℓ b).toAdd :=
   (rfl)
 
@@ -146,7 +147,7 @@ def tateTwistTwoProj (r : ℕ) : PadicTateTwistTwo ℓ (SeparableClosure K) →+
     change PadicTateTwistTwo.lift _ _ (g • z) = g • PadicTateTwistTwo.lift _ _ z
     induction z using PadicTateTwistTwo.induction_on with
     | tmul x y =>
-      rw [← PadicTateTwistTwo.galois_smul_tmul, PadicTateTwistTwo.lift_tmul,
+      rw [PadicTateTwistTwo.galois_smul_tmul, PadicTateTwistTwo.lift_tmul,
         PadicTateTwistTwo.lift_tmul]
       simp only [AddMonoidHom.compl₂_apply, AddMonoidHom.comp_apply,
         PadicTateTwist.proj_galois_smul, smul_tmulPairing]
@@ -179,7 +180,7 @@ theorem explicitCoeff2_tateTwistTwoProj_adicKummerCup (hℓ : IsUnit (ℓ : K)) 
   rw [← explicitCoeff1_tateTwistProj_adicKummerMap,
     ← explicitCoeff1_tateTwistProj_adicKummerMap, adicKummerCup]
   exact explicitCoeff2_explicitCup11 _ _ _ _ _ _ _ (PadicTateTwistTwo.tmul ℓ (SeparableClosure K))
-    PadicTateTwistTwo.continuous_tmul PadicTateTwistTwo.galois_smul_tmul
+    PadicTateTwistTwo.continuous_tmul (fun σ x y ↦ (PadicTateTwistTwo.galois_smul_tmul σ x y).symm)
     (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K (ℓ ^ r))) continuous_of_discreteTopology
     smul_tmulPairing (tateTwistProj ℓ K r)
     (tateTwistProj ℓ K r) (tateTwistTwoProj ℓ K r) (continuous_tateTwistProj r)
