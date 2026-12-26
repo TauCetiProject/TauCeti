@@ -181,7 +181,7 @@ theorem eventually_exists_isStarImmersion_and_space_eq_union
           range g ∩ N.space = range (L.linearExtension (g ∘ vertex _)) := by
   filter_upwards [h.eventually_exists_isStarImmersion_and_injective_and_eq_sum hn hf
     (Geometry.SimplicialComplex.isCompact_space_of_finite hP) hU hPU hε]
-    with k ⟨g, hsi, hinj, hclose, hout, hlin⟩
+    with k ⟨g, hsi, hinj, hclose, hout, hlin, _⟩
   exact ⟨g, hsi, hinj, hclose, hout, exists_space_eq_range_linearExtension_union hinj hP hlin⟩
 
 end IsStarImmersion
