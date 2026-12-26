@@ -14,7 +14,7 @@ import TauCeti.Combinatorics.Tiling.Lozenge.PartitionFunction
 import TauCeti.Combinatorics.Tiling.Lozenge.Region.Window
 import TauCeti.MeasureTheory.Constructions.Cylinder.FullShift
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Basic
-import TauCeti.Probability.UniformSampling
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Local convergence and local limits of uniform measures on tilings

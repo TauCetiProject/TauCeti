@@ -19,11 +19,14 @@ coordinate embeddings `Pi.mulSingle` of a product of pointed topological spaces,
 `continuous_mulSingle`. The continuous family of right multiplications, viewed as a map into the
 compact-open topology, also shows that the right translations carrying a compact set into an open
 set form an open set. In a topological monoid, the pointwise powers of a compact set are compact,
-next to Mathlib's `IsCompact.mul`. The partial products `Fin.partialProd` of a tuple of continuous
+next to Mathlib's `IsCompact.mul`, and in a commutative one so are finite pointwise products of
+compact sets. The partial products `Fin.partialProd` of a tuple of continuous
 functions into a topological monoid are continuous, next to Mathlib's `continuous_list_prod`, and so
 is the homomorphism `MonoidHom.noncommPiCoprod` out of a finite product built from continuous
 homomorphisms with commuting images. In a Hausdorff monoid with separately continuous
-multiplication, the powers of an element tend to `1` only when the element is `1`.
+multiplication, the powers of an element tend to `1` only when the element is `1`. A jointly
+continuous family `(t, x) ↦ g t x` indexed by a topological magma stays jointly continuous when its
+parameter `t` is translated.
 
 ## Main definitions
 
@@ -34,12 +37,16 @@ multiplication, the powers of an element tend to `1` only when the element is `1
 
 ## Main results
 
+* `Continuous.uncurry_comp_mul_left`: if `(t, x) ↦ g t x` is continuous, then so is
+  `(t, x) ↦ g (a * t) x`, with additive version `Continuous.uncurry_comp_add_left`.
 * `Continuous.finPartialProd`: the partial products of a tuple of continuous functions into a
   topological monoid are continuous, with additive version `Continuous.finPartialSum`.
 * `IsCompact.isOpen_setOf_mapsTo_mul`: the right translations carrying a compact set into an open
   set form an open set, with additive version `IsCompact.isOpen_setOf_mapsTo_add`.
 * `IsCompact.pow`: the powers of a compact subset of a topological monoid are compact, with
   additive version `IsCompact.nsmul`.
+* `Finset.isCompact_prod`: a finite pointwise product of compact subsets of a topological
+  commutative monoid is compact, with additive version `Finset.isCompact_sum`.
 * `TauCeti.tendsto_mulSingle_cofinite`: in a product `∀ i, M i` of pointed topological spaces, the
   elements `Pi.mulSingle i (x i)` supported at a single coordinate tend to `1` along the cofinite
   filter on the index type.
@@ -70,6 +77,17 @@ theorem compSwapShearMulRight_apply_apply (Ψ : C(X, C(X, Z))) (x y : X) :
     compSwapShearMulRight Ψ x y = Ψ y (y * x) := (rfl)
 
 end ContinuousMap
+
+/-- **Translating the parameter of a jointly continuous family**: if `(t, x) ↦ g t x` is
+continuous, then so is `(t, x) ↦ g (a * t) x`. -/
+@[to_additive /-- **Translating the parameter of a jointly continuous family**: if
+`(t, x) ↦ g t x` is continuous, then so is `(t, x) ↦ g (a + t) x`. For instance, a jointly
+continuous time-dependent vector field stays so when its time is shifted by a phase `a`. -/]
+theorem Continuous.uncurry_comp_mul_left {T X Y : Type*} [TopologicalSpace T] [Mul T]
+    [SeparatelyContinuousMul T] [TopologicalSpace X] [TopologicalSpace Y] {g : T → X → Y}
+    (hg : Continuous (Function.uncurry g)) (a : T) :
+    Continuous (Function.uncurry fun t ↦ g (a * t)) :=
+  hg.comp ((continuous_const_mul a).prodMap continuous_id)
 
 /-- **The partial products of continuous functions are continuous.** -/
 @[to_additive /-- **The partial sums of continuous functions are continuous.** -/]
@@ -130,6 +148,21 @@ theorem pow {M : Type*} [Monoid M] [TopologicalSpace M] [ContinuousMul M] {s : S
   | n + 1 => by simpa only [pow_succ] using (hs.pow n).mul hs
 
 end IsCompact
+
+namespace Finset
+
+open scoped Pointwise in
+/-- A finite pointwise product of compact subsets of a topological commutative monoid is
+compact. -/
+@[to_additive /-- A finite Minkowski sum of compact subsets of a topological additive commutative
+monoid is compact. -/]
+theorem isCompact_prod {ι M : Type*} [CommMonoid M] [TopologicalSpace M] [ContinuousMul M]
+    (s : Finset ι) {K : ι → Set M} (hK : ∀ i ∈ s, IsCompact (K i)) :
+    IsCompact (∏ i ∈ s, K i) :=
+  Finset.prod_induction _ IsCompact (fun _ _ ha hb ↦ ha.mul hb)
+    (by simpa only [← Set.singleton_one] using isCompact_singleton) hK
+
+end Finset
 
 namespace TauCeti
 

@@ -309,17 +309,20 @@ theorem exists_mem_W1p_norm_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ �
   exact ENNReal.toReal_mono hg.eLpNorm_ne_top hle
 
 /-- **Sections whose jets tend to zero in `Lᵖ` are eventually small in `W^{1,p}`.** Let `f k` be
-`C²` sections of period one in `t` whose jets eventually lie in `Lᵖ` on the strip, `1 ≤ p < ∞`, with
-`Lᵖ` norms tending to zero. Then for every `r > 0`, eventually the class of the jet of `f k` is an
-element of `W^{1,p}(ℝ × S¹, V)` (`TauCeti.CylinderSobolev.toLp_jet_mem_W1p`) of norm at most `r`. -/
+`C²` sections of period one in `t` such that the `Lᵖ` norms of their jets on the strip tend to zero,
+`1 ≤ p < ∞`; so the jets eventually lie in `Lᵖ`. Then for every `r > 0`, eventually the class of
+the jet of `f k` is an element of `W^{1,p}(ℝ × S¹, V)`
+(`TauCeti.CylinderSobolev.toLp_jet_mem_W1p`) of norm at most `r`. -/
 theorem eventually_exists_ae_eq_jet_and_norm_le {ι : Type*} {l : Filter ι} {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hpt : p ≠ ∞) {f : ι → ℝ × ℝ → V} (hf : ∀ k, ContDiff ℝ 2 (f k))
     (hper : ∀ k s t, f k (s, t + 1) = f k (s, t))
-    (hj : ∀ᶠ k in l, MemLp (jet (f k)) p stripMeasure)
     (htend : Tendsto (fun k ↦ eLpNorm (jet (f k)) p stripMeasure) l (𝓝 0)) {r : ℝ} (hr : 0 < r) :
     ∀ᶠ k in l, ∃ x : W1p V p,
       (x : Lp (V × V × V) p stripMeasure) =ᵐ[stripMeasure] jet (f k) ∧ ‖x‖ ≤ r := by
-  filter_upwards [hj, htend.eventually (Iio_mem_nhds (ENNReal.ofReal_pos.2 hr))] with k hk hkr
+  filter_upwards [htend.eventually (Iio_mem_nhds (ENNReal.ofReal_pos.2 hr))] with k hkr
+  have hk : MemLp (jet (f k)) p stripMeasure :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2
+      (hkr.trans ENNReal.ofReal_lt_top)
   refine ⟨⟨hk.toLp _, toLp_jet_mem_W1p hpt (hf k) (hper k) hk⟩, hk.coeFn_toLp, ?_⟩
   rw [← Submodule.norm_coe, Submodule.coe_mk, Lp.norm_toLp]
   exact ENNReal.toReal_le_of_le_ofReal hr.le hkr.le

@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Module.Ball.Action
 public import Mathlib.Analysis.Normed.Module.Connected
 
-import Mathlib.Topology.Separation.Connected
+import TauCeti.Analysis.Normed.Module.Sphere
 
 /-!
 # Nonemptiness and connectedness of spheres
@@ -48,10 +48,8 @@ theorem exists_sphere_ne_and_ne_neg_of_one_lt_rank {E : Type*} [NormedAddCommGro
     [NormedSpace ℝ E] {r : ℝ} (h : 1 < Module.rank ℝ E) (hr : r ≠ 0) (p : sphere (0 : E) r) :
     ∃ q : sphere (0 : E) r, q ≠ p ∧ q ≠ -p := by
   classical
-  have : PreconnectedSpace (sphere (0 : E) r) :=
-    Subtype.preconnectedSpace (isPreconnected_sphere h 0 r)
-  have : Nontrivial (sphere (0 : E) r) := ⟨p, -p, ne_neg_of_mem_sphere ℝ hr p⟩
-  have : Infinite (sphere (0 : E) r) := PreconnectedSpace.infinite
+  have hr0 : 0 < r := (dist_nonneg.trans_eq (mem_sphere.1 p.property)).lt_of_ne hr.symm
+  have := (Metric.infinite_sphere h (0 : E) hr0).to_subtype
   obtain ⟨q, hq⟩ := Infinite.exists_notMem_finset ({p, -p} : Finset (sphere (0 : E) r))
   exact ⟨q, by simpa only [Finset.mem_insert, Finset.mem_singleton, not_or] using hq⟩
 

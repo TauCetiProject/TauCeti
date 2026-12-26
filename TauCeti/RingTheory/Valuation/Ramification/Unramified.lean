@@ -24,10 +24,10 @@ field `K` of `S`, an extension of `F`, it lies in the image of `Gal(Ω/K)` in `G
 `K/F` of number fields, `R` and `S` are the rings of integers. The extension `K/F` need not be
 normal.
 
-An element `σ` of the inertia group gives two `R`-algebra maps from the localization `S_w` to `A`,
-the inclusion and its composite with `σ`, which agree modulo the maximal ideal of `A`. As `S_w/R` is
-unramified and `A` is local, they are equal
-(`TauCeti.Algebra.FormallyUnramified.ext_of_quotient_eq`).
+An element `σ` of the inertia group gives two `R`-algebra maps from `S` to `A`, the structure map
+and its composite with `σ`, which agree modulo the maximal ideal of `A`. As `S/R` is unramified at
+the prime `w` below this maximal ideal and `A` is a domain, they are equal
+(`TauCeti.Algebra.FormallyUnramified.ext_of_isUnramifiedAt_of_forall_sub_mem`).
 
 ## Provenance
 
@@ -63,30 +63,27 @@ theorem apply_algebraMap_of_mem_map_inertiaSubgroup [IsScalarTower R S Ω]
   have hR (r : R) : (algebraMap R A r : Ω) = algebraMap F Ω (algebraMap R F r) := by
     rw [IsScalarTower.algebraMap_apply R S A, hSA, ← IsScalarTower.algebraMap_apply R S Ω,
       IsScalarTower.algebraMap_apply R F Ω]
-  have hu (m : w.primeCompl) : IsUnit (Algebra.ofId S A m) := by
-    rw [Algebra.ofId_apply, A.valuation_eq_one_iff, hSA, hA.valuation_algebraMap_eq_one_iff]
-    exact m.property
-  -- `f` is the inclusion of the localization at `w` in `A`, and `γ` is the action of `g` on `A`
-  let f : Localization.AtPrime w →ₐ[R] A :=
-    (IsLocalization.liftAlgHom (M := w.primeCompl) (f := Algebra.ofId S A) hu).restrictScalars R
+  -- `f` is the structure map of `A` over `S`, and `γ` is the action of `g` on `A`
+  let f : S →ₐ[R] A := IsScalarTower.toAlgHom R S A
   let γ : A →ₐ[R] A :=
     { MulSemiringAction.toRingHom (A.decompositionSubgroup F) A g with
       commutes' := fun r ↦ Subtype.ext <| by
         simp [coe_decompositionSubgroup_smul, hR] }
   -- by definition, `γ` is the action of `g`
   have hγ (a : A) : γ a = g • a := rfl
-  have h : γ.comp f = f := by
-    refine TauCeti.Algebra.FormallyUnramified.ext_of_quotient_eq R (Localization.AtPrime w)
-      (IsLocalRing.maximalIdeal A) (IsLocalRing.ringJacobson_eq_maximalIdeal A).ge
-      (AlgHom.ext fun x ↦ ?_)
-    rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply, hγ, Ideal.Quotient.mkₐ_eq_mk,
-      Ideal.Quotient.eq]
-    exact (mem_inertiaSubgroup_iff_sub_mem_maximalIdeal A g).1 hg (f x)
-  have hs : f (algebraMap S _ s) = algebraMap S A s := by
-    rw [AlgHom.restrictScalars_apply, IsLocalization.liftAlgHom_apply, IsLocalization.lift_eq,
-      AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.ofId_apply]
-  rw [Subgroup.subtype_apply, ← hSA, ← coe_decompositionSubgroup_smul, ← hγ, ← hs,
-    ← AlgHom.comp_apply, h]
+  have h : f = γ.comp f := by
+    refine TauCeti.Algebra.FormallyUnramified.ext_of_isUnramifiedAt_of_forall_sub_mem w
+      (IsLocalRing.maximalIdeal A) (fun t ht ↦ ?_) fun t ↦ ?_
+    · by_contra htw
+      refine (IsLocalRing.mem_maximalIdeal _).mp (Ideal.mem_comap.mp ht) ?_
+      rwa [A.valuation_eq_one_iff, RingHom.coe_coe, IsScalarTower.coe_toAlgHom', hSA,
+        hA.valuation_algebraMap_eq_one_iff]
+    · rw [← neg_sub, neg_mem_iff, AlgHom.comp_apply, hγ]
+      exact (mem_inertiaSubgroup_iff_sub_mem_maximalIdeal A g).1 hg (f t)
+  have := congr(($h s : Ω))
+  rw [AlgHom.comp_apply, hγ, coe_decompositionSubgroup_smul, IsScalarTower.coe_toAlgHom', hSA]
+    at this
+  exact this.symm
 
 /-- **`Gal(Ω/K)` contains the inertia where `K/F` is unramified.** Let `K` be the fraction field of
 `S` and `A` a valuation subring of `Ω` centred at a prime `w` of `S` at which `S/R` is unramified.

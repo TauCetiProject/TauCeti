@@ -41,7 +41,7 @@ Gaussian weight is `TauCeti.fderiv_gaussianWeight`.
 The function `x ↦ γ(x + s)` is moreover `C^∞` for every set `s`
 (`TauCeti.contDiff_measureReal_stdGaussian_vadd`), in every dimension: it is the convolution of the
 Gaussian density, the heat kernel at time `1/2` (`TauCeti.heatKernel_one_half`), with the indicator
-of `-s`.
+of `-s` (`TauCeti.measureReal_stdGaussian_vadd_eq_heatKernel_convolution`).
 
 ## References
 
@@ -188,25 +188,29 @@ theorem heatKernel_one_half (y : E) : heatKernel (1 / 2) y = Real.exp (-gaussian
   rw [heatKernel_apply, exp_neg_gaussianWeight_of_norm_eq rfl]
   congr 2 <;> ring
 
-/-- The function `x ↦ γ(x + s)` is `C^∞` for a Lebesgue-measurable set `s`: it is the convolution
-of the heat kernel at time `1/2` with the indicator of `-s`. -/
+/-- For a Lebesgue-measurable set `s`, the function `x ↦ γ(x + s)` is the convolution of the heat
+kernel at time `1/2` with the indicator of `-s`. -/
+theorem measureReal_stdGaussian_vadd_eq_heatKernel_convolution {s : Set E}
+    (hs : NullMeasurableSet s) :
+    (fun x : E => (stdGaussian E).real (x +ᵥ s)) =
+      heatKernel (1 / 2) ⋆ (-s).indicator (fun _ => (1 : ℝ)) := by
+  funext x
+  rw [convolution_def, ← withDensity_exp_neg_gaussianWeight,
+    MeasureTheory.measureReal_withDensity_ofReal (ae_of_all _ fun _ => (Real.exp_pos _).le)
+      (hs.vadd x) continuous_exp_neg_gaussianWeight.aemeasurable,
+    ← integral_indicator₀ (hs.vadd x)]
+  refine integral_congr_ae (ae_of_all _ fun y => ?_)
+  have hmem : x - y ∈ -s ↔ y ∈ x +ᵥ s := by
+    rw [Set.mem_neg, neg_sub, mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub]
+  by_cases hy : y ∈ x +ᵥ s
+  · simp [hy, hmem.2 hy, ← heatKernel_one_half]
+  · simp [hy, mt hmem.1 hy]
+
+/-- The function `x ↦ γ(x + s)` is `C^∞` for a Lebesgue-measurable set `s`. -/
 private theorem contDiff_measureReal_stdGaussian_vadd_of_nullMeasurableSet {s : Set E}
     (hs : NullMeasurableSet s) :
     ContDiff ℝ ∞ fun x : E => (stdGaussian E).real (x +ᵥ s) := by
-  have h : (fun x : E => (stdGaussian E).real (x +ᵥ s)) =
-      heatKernel (1 / 2) ⋆ (-s).indicator (fun _ => (1 : ℝ)) := by
-    funext x
-    rw [convolution_def, ← withDensity_exp_neg_gaussianWeight,
-      MeasureTheory.measureReal_withDensity_ofReal (ae_of_all _ fun _ => (Real.exp_pos _).le)
-        (hs.vadd x) continuous_exp_neg_gaussianWeight.aemeasurable,
-      ← integral_indicator₀ (hs.vadd x)]
-    refine integral_congr_ae (ae_of_all _ fun y => ?_)
-    have hmem : x - y ∈ -s ↔ y ∈ x +ᵥ s := by
-      rw [Set.mem_neg, neg_sub, mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub]
-    by_cases hy : y ∈ x +ᵥ s
-    · simp [hy, hmem.2 hy, ← heatKernel_one_half]
-    · simp [hy, mt hmem.1 hy]
-  rw [h]
+  rw [measureReal_stdGaussian_vadd_eq_heatKernel_convolution hs]
   exact contDiff_heatKernel_convolution one_half_pos (M := 1) <| ae_of_all _ fun y => by
     by_cases hy : y ∈ -s <;> simp [hy]
 

@@ -47,6 +47,8 @@ integral `∫_0^∞ t^(α - 1) (x + t)^(-μ) dt = Γ(α) Γ(μ - α) / Γ(μ) x^
 * `TauCeti.weylIntegral_comp_add_left`: the Weyl integral commutes with translations.
 * `TauCeti.weylIntegral_ofReal_eq_weylFractionalIntegral`: at real order the operator is
   `TauCeti.weylFractionalIntegral`.
+* `TauCeti.aestronglyMeasurable_weylIntegral`: the Weyl integral of a function that is a.e.
+  strongly measurable on `(a, ∞)` is a.e. strongly measurable there.
 * `TauCeti.ae_integrableOn_weylIntegrand`: for `Re α > 0` and `a ≥ 0`, if `y ↦ y^(Re α - 1) • f y`
   is integrable on `(a, ∞)`, the integral defining `I^α_- f(x)` converges absolutely for
   almost every `x > a`.
@@ -116,12 +118,17 @@ theorem weylIntegral_comp_add_left (α : ℂ) (f : ℝ → E) (x y : ℝ) :
     weylIntegral α (fun t ↦ f (x + t)) y = weylIntegral α f (x + y) := by
   simp only [weylIntegral_def, add_assoc]
 
-/-- `I^α_- f(x)` depends only on the values of `f` on `(x, ∞)`. -/
-theorem weylIntegral_congr {f g : ℝ → E} {x : ℝ} (h : EqOn f g (Ioi x)) (α : ℂ) :
-    weylIntegral α f x = weylIntegral α g x := by
+/-- `I^α_- f(x)` depends on the values of `f` on `(x, ∞)` only up to a null set. -/
+theorem weylIntegral_congr_ae {f g : ℝ → E} {x : ℝ} (h : f =ᵐ[volume.restrict (Ioi x)] g)
+    (α : ℂ) : weylIntegral α f x = weylIntegral α g x := by
   rw [weylIntegral_eq_integral_Ioi, weylIntegral_eq_integral_Ioi]
   congr 1
-  exact setIntegral_congr_fun measurableSet_Ioi fun y hy ↦ by simp only [h hy]
+  exact integral_congr_ae (h.mono fun y hy ↦ by simp only [hy])
+
+/-- `I^α_- f(x)` depends only on the values of `f` on `(x, ∞)`. -/
+theorem weylIntegral_congr {f g : ℝ → E} {x : ℝ} (h : EqOn f g (Ioi x)) (α : ℂ) :
+    weylIntegral α f x = weylIntegral α g x :=
+  weylIntegral_congr_ae (ae_restrict_of_forall_mem measurableSet_Ioi h) α
 
 /-- The Weyl integral of order `0` is `0`, because `Complex.Gamma 0 = 0`. -/
 @[simp]
@@ -258,6 +265,27 @@ private theorem integral_Ioo_indicator_sub_rpow_le {r : ℝ} (hr : 0 < r) {c b y
 private def convergenceKernel (α : ℂ) (f : ℝ → E) : ℝ × ℝ → E :=
   {p : ℝ × ℝ | p.1 < p.2}.indicator (fun p ↦ ((p.2 - p.1 : ℝ) : ℂ) ^ (α - 1) • f p.2)
 
+/-- The kernel is a.e. strongly measurable for a product measure if `f` is for the second factor. -/
+private theorem aestronglyMeasurable_convergenceKernel (α : ℂ) {μ ν : Measure ℝ}
+    (hf : AEStronglyMeasurable f ν) :
+    AEStronglyMeasurable (convergenceKernel α f) (μ.prod ν) :=
+  (AEStronglyMeasurable.smul (Measurable.aestronglyMeasurable (by fun_prop))
+    hf.comp_snd).indicator (measurableSet_lt measurable_fst measurable_snd)
+
+/-- If `f` is a.e. strongly measurable on `(a, ∞)`, so is its Weyl integral. -/
+theorem aestronglyMeasurable_weylIntegral (α : ℂ) {a : ℝ}
+    (hf : AEStronglyMeasurable f (volume.restrict (Ioi a))) :
+    AEStronglyMeasurable (weylIntegral α f) (volume.restrict (Ioi a)) := by
+  refine ((aestronglyMeasurable_convergenceKernel (μ := volume.restrict (Ioi a)) α
+    hf).integral_prod_right'.const_smul (Gamma α)⁻¹).congr ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : a < x)
+  have hsec : ∀ y, convergenceKernel α f (x, y) =
+      (Ioi x).indicator (fun y ↦ ((y - x : ℝ) : ℂ) ^ (α - 1) • f y) y := fun y ↦ by
+    simp only [convergenceKernel, indicator_apply, mem_ofPred_eq, mem_Ioi]
+  simp only [Pi.smul_apply, hsec]
+  rw [setIntegral_indicator measurableSet_Ioi, Ioi_inter_Ioi, sup_eq_right.2 hx.le,
+    weylIntegral_eq_integral_Ioi]
+
 /-- The kernel is integrable on `(c, b) × (c, ∞)` for `0 < c < b`, by Tonelli's theorem: its
 `x`-integral is at most a constant multiple of `y^(Re α - 1) ‖f(y)‖`. -/
 private theorem integrable_convergenceKernel (hα : 0 < α.re) {c b : ℝ} (hc : 0 < c)
@@ -267,8 +295,7 @@ private theorem integrable_convergenceKernel (hα : 0 < α.re) {c b : ℝ} (hc :
       ((volume.restrict (Ioo c b)).prod (volume.restrict (Ioi c))) := by
   have hGm : AEStronglyMeasurable (convergenceKernel α f)
       ((volume.restrict (Ioo c b)).prod (volume.restrict (Ioi c))) :=
-    (AEStronglyMeasurable.smul (Measurable.aestronglyMeasurable (by fun_prop))
-      hfm.comp_snd).indicator (measurableSet_lt measurable_fst measurable_snd)
+    aestronglyMeasurable_convergenceKernel α hfm
   refine (integrable_prod_iff' hGm).2 ⟨Eventually.of_forall fun y ↦ ?_, ?_⟩
   · have hsec : (fun x ↦ convergenceKernel α f (x, y)) =
         (Iio y).indicator (fun x ↦ ((y - x : ℝ) : ℂ) ^ (α - 1) • f y) := by

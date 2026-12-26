@@ -49,6 +49,8 @@ orthogonality, Carleson packing, and adapted square function bounds.
 * `TauCeti.dyadicExpectation_indicator_dyadicCube`,
   `TauCeti.dyadicDifference_indicator_dyadicCube`: on a cube of level `K`, the averages `E_j f` with
   `j ≤ K` and the differences `D_k f` with `k < K` depend only on the values of `f` on that cube.
+* `TauCeti.aestronglyMeasurable_of_dyadicExpectation_ne_zero`: if the averages of `b` over the
+  dyadic cubes of one level `k` are nonzero, then `b` is almost everywhere strongly measurable.
 -/
 
 public section
@@ -282,6 +284,20 @@ theorem measurable_dyadicDifference [MeasurableSpace E]
     exact dyadicDifference_eq_setAverage_sub (mem_dyadicCube_dyadicIndex k x) f
   rw [h]
   exact (measurable_of_countable _).comp (measurable_dyadicIndex k)
+
+/-- If the averages of `b` over the dyadic cubes of one level `k` are nonzero, then `b` is almost
+everywhere strongly measurable. -/
+theorem aestronglyMeasurable_of_dyadicExpectation_ne_zero (k : ℤ) {b : (ι → ℝ) → E}
+    (hb : ∀ x, dyadicExpectation k b x ≠ 0) : AEStronglyMeasurable b volume := by
+  have hunion : ⋃ m : ι → ℤ, dyadicCube k m = univ :=
+    iUnion_eq_univ_iff.2 fun x ↦ ⟨_, mem_dyadicCube_dyadicIndex k x⟩
+  rw [← Measure.restrict_univ (μ := volume), ← hunion, aestronglyMeasurable_iUnion_iff]
+  intro m
+  -- A nonzero average means that `b` is integrable on the cube.
+  obtain ⟨x, hx⟩ := dyadicCube_nonempty k m
+  have h := hb x
+  rw [dyadicExpectation_eq_setAverage hx, setAverage_eq] at h
+  exact (Integrable.of_integral_ne_zero (right_ne_zero_of_smul h)).aestronglyMeasurable
 
 end DyadicAverage
 
