@@ -56,6 +56,7 @@ convergence with `∫ e^{-u²} du = √π` gives the claim.
   it, and its apex `0` does not.
 * `TauCeti.zero_mem_closure_saddleCone`: the apex `0` lies in the closure of the cone, so limits
   at `0` within the cone are taken along a nontrivial filter.
+* `TauCeti.tendsto_re_inv_saddleCone`: `Re (1 / z) → ∞` as `z → 0` in the cone.
 * `TauCeti.tendsto_integral_majorArc`: the normalized major-arc integral tends to `√π c`.
 * `TauCeti.isEquivalent_integral_majorArc`: the Gaussian major arc for `c = 1`.
 
@@ -104,6 +105,22 @@ theorem zero_mem_closure_saddleCone : (0 : ℂ) ∈ closure saddleCone := by
 /-- Limits at the apex within the saddle cone are taken along a nontrivial filter. -/
 instance : (𝓝[saddleCone] (0 : ℂ)).NeBot :=
   mem_closure_iff_nhdsWithin_neBot.mp zero_mem_closure_saddleCone
+
+/-- As `z → 0` in the saddle cone, `Re (1 / z) → ∞`: there `Re (1 / z) ≥ 1 / (2 Re z)`. -/
+theorem tendsto_re_inv_saddleCone : Tendsto (fun z : ℂ ↦ (z⁻¹).re) (𝓝[saddleCone] 0) atTop := by
+  have h0 : Tendsto (fun z : ℂ ↦ 2 * z.re) (𝓝[saddleCone] 0) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · have h : Continuous fun z : ℂ ↦ 2 * z.re := by fun_prop
+      simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with z hz
+      exact mul_pos two_pos (mem_saddleCone.1 hz).1
+  refine tendsto_atTop_mono' _ ?_ (tendsto_inv_nhdsGT_zero.comp h0)
+  filter_upwards [self_mem_nhdsWithin] with z hz
+  obtain ⟨hre, him⟩ := mem_saddleCone.1 hz
+  have hsq : z.im * z.im ≤ z.re * z.re := by nlinarith [abs_le.1 him]
+  have hN : 0 < normSq z := normSq_pos.2 fun h ↦ by simp [h] at hre
+  rw [Function.comp_apply, inv_re, inv_eq_one_div, div_le_div_iff₀ (by positivity) hN, normSq_apply]
+  linarith
 
 /-- The points `t (1 + iv)` with `t > 0` and `|v| ≤ 1` lie in the saddle cone. -/
 theorem ofReal_mul_one_add_mul_I_mem_saddleCone {t v : ℝ} (ht : 0 < t) (hv : |v| ≤ 1) :

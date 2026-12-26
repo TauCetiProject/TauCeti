@@ -235,8 +235,7 @@ theorem frequently_isParametrizedMorseSmaleMap_orderedFlowOf (hX₀ : IsAdaptedP
       ((l * (1 - l)) • ContinuousLinearMap.id ℝ (Fin k → ℝ)) t :=
     (hasFDerivAt_id t).const_smul (l * (1 - l))
   refine surjective_mfderiv_comp (g := fun t ↦ orderedFlowOf V t (H l y))
-    ((hψ.comp (contMDiff_id.prodMk contMDiff_const)).mdifferentiable (by simp) _)
-    hd.differentiableAt.mdifferentiableAt (hball _ hmem _) fun w ↦ ⟨(l * (1 - l))⁻¹ • w, ?_⟩
+    (hball _ hmem _) fun w ↦ ⟨(l * (1 - l))⁻¹ • w, ?_⟩
   exact (DFunLike.congr_fun hd.hasMFDerivAt.mfderiv _).trans (smul_inv_smul₀ hl0.ne' w)
 
 /-- **Every homotopy becomes Morse–Smale after a perturbation with fixed ends.** Let `f₀` and `f₁`
