@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 import Mathlib.LinearAlgebra.Charpoly.Basic
-import Mathlib.RingTheory.Polynomial.ScaleRoots
+import TauCeti.FieldTheory.Minpoly.TorsionFree
 import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Matrix.DetDescent
@@ -94,6 +94,14 @@ of a vector space of finite dimension `n` and `F * N = c • (N * F)`, where `c 
 theorem pow_finrank_eq_zero_of_mul_eq_smul_mul [FiniteDimensional K V] {F N : End K V}
     (hF : Injective F) {c : K} (hFN : F * N = c • (N * F))
     (hc : ∀ k, 0 < k → k ≤ Module.finrank K V → c ^ k ≠ 1) : N ^ Module.finrank K V = 0 := by
+  rcases eq_or_ne c 0 with rfl | hc0
+  · -- `F * N = 0` and `F` is injective, so `N = 0`
+    have hN : N = 0 := LinearMap.ext fun v ↦ hF <| by
+      simpa using LinearMap.congr_fun hFN v
+    rcases (Module.finrank K V).eq_zero_or_pos with h0 | h0
+    · have := Module.finrank_zero_iff.mp h0
+      exact Subsingleton.elim _ _
+    · rw [hN, zero_pow h0.ne']
   let P := minpoly K N
   have hN : IsIntegral K N := Algebra.IsIntegral.isIntegral N
   have hP : P.Monic := minpoly.monic hN
@@ -101,23 +109,17 @@ theorem pow_finrank_eq_zero_of_mul_eq_smul_mul [FiniteDimensional K V] {F N : En
     rw [← LinearMap.charpoly_natDegree N]
     exact Polynomial.natDegree_le_of_dvd (LinearMap.minpoly_dvd_charpoly N)
       (LinearMap.charpoly_monic N).ne_zero
-  -- `c • N = F N F⁻¹` has the same minimal polynomial as `N`, and is a root of `P.scaleRoots c`.
+  -- `c • N = F N F⁻¹` has the same minimal polynomial as `N`.
   have hconj : minpoly K (c • N) = P := by
     let e := LinearEquiv.ofInjectiveEndo F hF
     refine Eq.trans (congrArg (minpoly K) ?_) (minpoly.algEquiv_eq (e.conjAlgEquiv K) N)
     refine LinearMap.ext fun v ↦ ?_
     obtain ⟨w, rfl⟩ := e.surjective v
     rw [LinearEquiv.conjAlgEquiv_apply_apply, e.symm_apply_apply]
-    exact (LinearMap.congr_fun hFN w).symm
-  have hscale : P.scaleRoots c = P := by
-    have hroot : Polynomial.aeval (c • N) (P.scaleRoots c) = 0 := by
-      rw [Algebra.smul_def]
-      exact Polynomial.scaleRoots_aeval_eq_zero (minpoly.aeval K N)
-    refine Polynomial.eq_of_monic_of_dvd_of_natDegree_le hP
-      ((Polynomial.monic_scaleRoots_iff c).mpr hP) ?_ (Polynomial.natDegree_scaleRoots P c).le
-    rw [← hconj]
-    nth_rw 2 [hconj]
-    exact minpoly.dvd K _ hroot
+    simpa only [e, LinearEquiv.coe_ofInjectiveEndo, mul_apply_eq_comp, LinearMap.smul_apply]
+      using (LinearMap.congr_fun hFN w).symm
+  have hscale : P.scaleRoots c = P :=
+    (TauCeti.minpoly.isIntegrallyClosed_smul_of_isTorsionFree hc0 hN).symm.trans hconj
   -- Comparing coefficients leaves only the leading term of `P`.
   have hX : P = Polynomial.X ^ P.natDegree := by
     refine (Polynomial.Monic.eq_X_pow_iff_natDegree_le_natTrailingDegree hP).mpr <|
