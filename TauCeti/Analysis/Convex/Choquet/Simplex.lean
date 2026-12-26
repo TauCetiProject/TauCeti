@@ -13,6 +13,7 @@ public import Mathlib.Order.Preorder.Finsupp
 import TauCeti.Algebra.Order.Group.DimensionGroup.Basic
 import TauCeti.Analysis.Convex.Homogenization
 import TauCeti.Geometry.Convex.Cone.Face.Simplicial
+import TauCeti.Geometry.Convex.Cone.Slice
 
 /-!
 # Choquet simplices
@@ -233,10 +234,7 @@ theorem mem_coneOver_convexHull_range_iff {ι : Type*} [Nonempty ι] {p : ι →
         PointedCone.hull ℝ (range fun i ↦ (p i, (1 : ℝ)))}) ?_ ?_ hx
       · rintro _ ⟨i, rfl⟩
         exact PointedCone.subset_hull (mem_range_self i)
-      · intro x hx y hy a b ha hb hab
-        have h := PointedCone.convex (PointedCone.hull ℝ (range fun i ↦ (p i, (1 : ℝ))))
-          hx hy ha hb hab
-        simpa [hab] using h
+      · exact PointedCone.convex_slice _ 1
     · rintro _ ⟨i, rfl⟩
       exact mem_image_of_mem _ (subset_convexHull ℝ _ (mem_range_self i))
   rw [← (convex_convexHull ℝ _).coe_hull_eq_coneOver (range_nonempty p).convexHull,

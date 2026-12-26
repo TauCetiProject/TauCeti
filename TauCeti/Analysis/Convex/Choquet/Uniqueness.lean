@@ -238,13 +238,8 @@ private theorem exists_majorant_selection (hK : IsCompact K) (hKc : Convex ℝ K
     (measure_ne_top _ _) (ENNReal.ofReal_pos.2 hε).ne'
   have hCε : μ.real Cᶜ ≤ ε := by
     refine ENNReal.toReal_le_of_le_ofReal hε.le ?_
-    calc μ Cᶜ ≤ μ (Cᶜ ∩ ⋃ a ∈ S, U a) + μ (Cᶜ \ ⋃ a ∈ S, U a) := measure_le_inter_add_sdiff ..
-      _ ≤ ENNReal.ofReal ε + 0 := by
-        gcongr
-        · rw [inter_comm, ← sdiff_eq]
-          exact hμC.le
-        · exact (measure_mono_null (by rw [sdiff_eq]; exact inter_subset_right) hW).le
-      _ = ENNReal.ofReal ε := add_zero _
+    rw [← measure_sdiff_null hW, compl_sdiff_compl]
+    exact hμC.le
   obtain ⟨n, a, q, hq, ha, haq⟩ := hC.exists_measurable_mem_open_cover
     (fun a _ ↦ hU a) (fun y hy ↦ by simpa using hCW hy) (0, M)
   exact ⟨n, a, q, C, hq, fun j ↦ (ha j).elim (fun h ↦ by simpa [h] using hM) id,
@@ -301,7 +296,6 @@ theorem IsChoquetSimplex.choquetLE_of_forall_integral_eq (h : IsChoquetSimplex K
   have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hM _ hne.some_mem)
   have hfν := hfc.integrable_subtype_of_isCompact (μ := ν) hK
   set D : ℝ := ν.real univ + (μ.real univ + 2 * M)
-  have hD : 0 ≤ D := by positivity
   -- The inequality holds up to `ε * D` for every `ε > 0`.
   have key (ε : ℝ) (hε : 0 < ε) : ∫ y, f y ∂ν ≤ ∫ y, f y ∂μ + ε * D := by
     obtain ⟨m, a, p, hp, ha, hap⟩ := exists_minorant_selection hK hne hf hfc hε
@@ -314,12 +308,9 @@ theorem IsChoquetSimplex.choquetLE_of_forall_integral_eq (h : IsChoquetSimplex K
       fun i j x hx ↦ (ha i x hx).trans (hb j x hx)
     rw [integral_sub hfν (integrable_const ε), integral_const, smul_eq_mul] at h₁
     linarith
-  have hD₁ : 0 < D + 1 := add_pos_of_nonneg_of_pos hD one_pos
-  refine le_of_forall_pos_le_add fun δ hδ ↦ (key (δ / (D + 1)) (div_pos hδ hD₁)).trans ?_
-  have h₁ : δ / (D + 1) * D ≤ δ := by
-    rw [div_mul_eq_mul_div, div_le_iff₀ hD₁]
-    exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right zero_le_one) hδ.le
-  linarith
+  refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
+  obtain ⟨ε, hε, hεD⟩ := exists_pos_mul_lt hδ D
+  linarith [key ε hε]
 
 omit [OpensMeasurableSpace K] in
 /-- **Uniqueness of representing measures on a simplex** (Choquet–Meyer). Let `K` be a compact
