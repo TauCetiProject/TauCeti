@@ -38,7 +38,9 @@ their agreement with the germs is local near the puncture.
 * `intertwines_iff_mul_eq`: the direct bridge from entrywise rectangular intertwiners to the
   corresponding diagonal matrix equation.
 * `coeff_transportSeries`: the Laurent coefficients of the transported germ's formal series.
-* `gauge_add_intCast`: the change in the analytic gauge under an integer exponent lift.
+* `transportGerm_one_add_intCast`, `coeff_transportSeries_one_add_intCast` and `gauge_add_intCast`:
+  the germ, Laurent coefficient and analytic gauge laws for an integer exponent lift.
+* `actualExponent_sub_integerShift`: each shifted coefficient preserves its actual exponent.
 * `gauge_mulVec`: the pointwise formula for the gauged matrix image of the Laurent sums.
 * `gauge_mulVec_eventuallyEq_transportGerm_tsum`: for `0 < w`, the gauged matrix image agrees
   with the transported Laurent sum sufficiently high in the upper half-plane.
@@ -96,6 +98,17 @@ theorem intertwines_iff_mul_eq {J L : Type*} [Fintype J] [DecidableEq J]
   · intro h l j
     have hij := congrArg (fun M : Matrix L J ℂ => M l j) h
     simpa [diagonalMonodromy, Matrix.mul_diagonal, Matrix.diagonal_mul] using hij
+
+/-- The identity matrix intertwines an exponent vector with any of its integer lifts. -/
+theorem intertwines_one_add_intCast {J : Type*} [DecidableEq J]
+    (r : J → ℂ) (m : J → ℤ) :
+    Intertwines (1 : Matrix J J ℂ) r (fun j ↦ r j + m j) := by
+  rw [intertwines_iff]
+  intro l j
+  by_cases h : l = j
+  · subst j
+    simp
+  · rw [Matrix.one_apply_ne h, zero_mul, mul_zero]
 
 /-- An intertwiner entry between unequal diagonal eigenvalues vanishes. -/
 theorem entry_eq_zero_of_monodromy_ne {J L : Type*} {P : Matrix L J ℂ}
@@ -317,6 +330,38 @@ theorem coeff_transportSeries_eq_sum_filter {J L : Type*} [Fintype J] (P : Matri
   rw [coeff_transportSeries]
   exact (Finset.sum_filter_of_ne fun j _ hj => left_ne_zero_of_mul hj).symm
 
+/-- The diagonal entry of the identity transport cancels the chosen integer lift. -/
+private theorem integerShift_one_add_intCast {J : Type*} [DecidableEq J]
+    (r : J → ℂ) (m : J → ℤ) (l : J) :
+    integerShift 1 r (fun j ↦ r j + m j) (intertwines_one_add_intCast r m) l l = -m l := by
+  apply (integerShift_eq_iff (intertwines_one_add_intCast r m)
+    (l := l) (j := l) (by simp) (-m l)).2
+  simp
+
+/-- Raising the chosen exponent by an integer multiplies its Laurent germ by the inverse
+coordinate power. -/
+theorem transportGerm_one_add_intCast {J : Type*} [Fintype J] [DecidableEq J]
+    (r : J → ℂ) (m : J → ℤ) (h : J → meromorphicGerms ℂ 0) (l : J) :
+    transportGerm 1 r (fun j ↦ r j + m j) (intertwines_one_add_intCast r m) h l =
+      meromorphicGerms.coordinate (0 : ℂ) ^ (-m l) * h l := by
+  rw [transportGerm_def, Finset.sum_eq_single l]
+  · simp [integerShift_one_add_intCast]
+  · intro j _ hj
+    rw [Matrix.one_apply_ne' hj, zero_smul]
+  · simp
+
+/-- Under an integer exponent lift, the target coefficient at degree `n` is the source
+coefficient at degree `n + m l`. -/
+theorem coeff_transportSeries_one_add_intCast {J : Type*} [Fintype J] [DecidableEq J]
+    (r : J → ℂ) (m : J → ℤ) (h : J → meromorphicGerms ℂ 0) (l : J) (n : ℤ) :
+    (transportSeries 1 r (fun j ↦ r j + m j) (intertwines_one_add_intCast r m) h l).coeff n =
+      (meromorphicGerms.laurentSeries 0 (h l)).coeff (n + m l) := by
+  rw [coeff_transportSeries, Finset.sum_eq_single l]
+  · simp [integerShift_one_add_intCast]
+  · intro j _ hj
+    rw [Matrix.one_apply_ne' hj, zero_mul]
+  · simp
+
 /-- The actual complex exponent attached to Laurent degree `n`. -/
 def actualExponent (r : ℂ) (n : ℤ) : ℂ := n + r
 
@@ -327,6 +372,14 @@ theorem actualExponent_add_intCast (r : ℂ) (m n : ℤ) :
     actualExponent (r + m) n = actualExponent r (n + m) := by
   simp [actualExponent]
   ring
+
+/-- At a nonzero intertwiner entry, the source degree selected by transport has the same actual
+exponent as the target degree. -/
+theorem actualExponent_sub_integerShift {J L : Type*} {P : Matrix L J ℂ}
+    {r : J → ℂ} {s : L → ℂ} (hP : Intertwines P r s) {l : L} {j : J}
+    (h : P l j ≠ 0) (n : ℤ) :
+    actualExponent (r j) (n - integerShift P r s hP l j) = actualExponent (s l) n := by
+  rw [integerShift_spec hP h, actualExponent_add_intCast, sub_add_cancel]
 
 /-- The analytic gauge changes by `q_w⁻ᵐ` under an integer exponent lift. -/
 theorem gauge_add_intCast {L : Type*} (w : ℝ) (s : L → ℂ) (m : L → ℤ)
