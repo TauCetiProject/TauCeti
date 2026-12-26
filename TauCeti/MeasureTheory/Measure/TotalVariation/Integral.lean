@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Measure.Sub
+import TauCeti.Data.Real.Supremum
 
 /-!
 # Total variation controls integrals of bounded functions
@@ -126,14 +127,7 @@ theorem abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le [IsFiniteM
     (h : μ univ = ν univ) {g : α → ℝ} {c : ℝ} (hgμ : AEStronglyMeasurable g μ)
     (hgν : AEStronglyMeasurable g ν) (hg : ∀ x y, |g x - g y| ≤ c) :
     |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ c * (tvDist μ ν / 2) := by
-  rcases isEmpty_or_nonempty α with hα | ⟨⟨x₀⟩⟩
-  · simp [Subsingleton.elim μ 0, Subsingleton.elim ν 0]
-  have hbdd : BddBelow (range g) :=
-    ⟨g x₀ - c, forall_mem_range.mpr fun x ↦ sub_le_comm.mp (abs_le.mp (hg x₀ x)).2⟩
-  have hmem (x : α) : g x ∈ Icc (⨅ y, g y) ((⨅ y, g y) + c) :=
-    ⟨ciInf_le hbdd x, sub_le_iff_le_add.mp <|
-      have : Nonempty α := ⟨x₀⟩
-      le_ciInf fun y ↦ sub_le_comm.mp (abs_le.mp (hg x y)).2⟩
+  have hmem := Real.mem_Icc_iInf_of_abs_sub_le hg
   simpa only [add_sub_cancel_left] using abs_integral_sub_integral_le_mul_tvDist_div_two h hgμ hgν
     (.of_forall hmem) (.of_forall hmem)
 

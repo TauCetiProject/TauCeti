@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Duality.Attainment
 public import TauCeti.MeasureTheory.OptimalTransport.Duality.Compact
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.FiniteSupport
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Pushforward
+import TauCeti.Data.Real.Supremum
 
 /-!
 # Kantorovich–Rubinstein duality
@@ -372,14 +373,8 @@ private theorem exists_boundedLipschitz_shift {X : Type u} [PseudoMetricSpace X]
     have hlip := ((LipschitzWith.dist_left y).min_const (2 * R)).le_add_mul x x'
     simp only [NNReal.coe_one, one_mul] at hlip
     linarith
-  obtain ⟨x₀⟩ := ‹Nonempty X›
-  have hφbdd : BddBelow (range φ) :=
-    ⟨φ x₀ - 2 * R, forall_mem_range.2 fun x ↦ by linarith [hosc x₀ x]⟩
   let m : ℝ := ⨅ x, φ x
-  have hm (x : X) : m ≤ φ x := ciInf_le hφbdd x
-  have hupper (x : X) : φ x ≤ m + 2 * R := by
-    rw [← sub_le_iff_le_add]
-    exact le_ciInf fun y ↦ by linarith [hosc x y]
+  have hm (x : X) : φ x ∈ Icc m (m + 2 * R) := Real.mem_Icc_iInf_of_forall_le_add hosc x
   let f : X → ℝ := fun x ↦ φ x - (m + R)
   have hflip : LipschitzWith 1 f := LipschitzWith.of_le_add fun x y ↦ by
     have h := hφlip.le_add_mul x y
@@ -389,7 +384,7 @@ private theorem exists_boundedLipschitz_shift {X : Type u} [PseudoMetricSpace X]
   refine ⟨f, m + R, hflip, fun x ↦ ?_, fun _ ↦ rfl⟩
   rw [Real.norm_eq_abs, abs_le]
   dsimp only [f]
-  constructor <;> linarith [hm x, hupper x]
+  constructor <;> linarith [(hm x).1, (hm x).2]
 
 variable {X : Type u} [MeasurableSpace X] {μ ν : Measure X} [PseudoMetricSpace X] {R : ℝ}
 

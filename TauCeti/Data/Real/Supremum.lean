@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Algebra.Order.Group.Pointwise.Interval
+import Mathlib.Order.ConditionallyCompleteLattice.Indexed
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -21,6 +22,8 @@ This file collects elementary lemmas about suprema and infima of sets of real nu
   `Real.abs_iSup_sub_iSup_le_of_abs_le` is the same bound for indexed suprema, and
   `Real.abs_iSup_le_of_abs_le` bounds an indexed supremum of a uniformly bounded family.
 * `Real.abs_sInf_image_sub_sInf_image_le_of_abs_le`: the same bound for infima.
+* `Real.mem_Icc_iInf_of_forall_le_add` and `Real.mem_Icc_iInf_of_abs_sub_le`: a family of
+  oscillation at most `c` takes values in the interval `[⨅ i, f i, (⨅ i, f i) + c]`.
 * `Real.exists_lt_and_forall_mul_le`: stopping-radius selection via supremum — if `c < f r` for
   some `r ∈ (0, a]` while `f ≤ c` on `(a, b]`, then for any `k > 1` some `r ∈ (0, a]` with
   `c < f r` satisfies `f r' ≤ c` for all `r' ∈ [k * r, b]`.
@@ -93,6 +96,20 @@ theorem abs_sInf_image_sub_sInf_image_le_of_abs_le {W : Type*} {U : Set W} {F G 
   refine abs_sSup_image_sub_sSup_image_le_of_abs_le hc fun u hu ↦ ?_
   rw [neg_sub_neg, abs_sub_comm]
   exact h u hu
+
+/-- If `f i ≤ f j + c` for all `i` and `j`, then `f` takes values in the interval of length `c` that
+starts at its infimum. -/
+theorem mem_Icc_iInf_of_forall_le_add {ι : Sort*} {f : ι → ℝ} {c : ℝ} (h : ∀ i j, f i ≤ f j + c)
+    (i : ι) : f i ∈ Icc (⨅ j, f j) ((⨅ j, f j) + c) := by
+  have : Nonempty ι := ⟨i⟩
+  exact ⟨ciInf_le ⟨f i - c, forall_mem_range.2 fun j ↦ sub_le_iff_le_add.2 (h i j)⟩ i,
+    sub_le_iff_le_add.1 (le_ciInf fun j ↦ sub_le_iff_le_add.2 (h i j))⟩
+
+/-- A real function of oscillation at most `c` takes values in the interval of length `c` that
+starts at its infimum. -/
+theorem mem_Icc_iInf_of_abs_sub_le {ι : Sort*} {f : ι → ℝ} {c : ℝ} (h : ∀ i j, |f i - f j| ≤ c)
+    (i : ι) : f i ∈ Icc (⨅ j, f j) ((⨅ j, f j) + c) :=
+  mem_Icc_iInf_of_forall_le_add (fun i j ↦ sub_le_iff_le_add'.1 (abs_sub_le_iff.1 (h i j)).1) i
 
 /-- **Stopping-radius selection via supremum.** Suppose `1 < k`, `c < f r` for some `0 < r ≤ a`,
 and `f r ≤ c` for every `a < r ≤ b`. Then some `0 < r ≤ a` with `c < f r` satisfies `f r' ≤ c`

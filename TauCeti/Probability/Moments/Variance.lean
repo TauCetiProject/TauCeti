@@ -14,6 +14,7 @@ public import TauCeti.MeasureTheory.Function.L2Space.MeanZero
 public import TauCeti.MeasureTheory.Function.Lp.Norm
 public import TauCeti.MeasureTheory.Integral.Lebesgue.SetOfEqZero
 public import TauCeti.Probability.Moments.Mixture
+import TauCeti.Data.Real.Supremum
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.Lp.Iterated
@@ -576,13 +577,7 @@ function of oscillation at most `c` is at most `(c / 2) ^ 2`. -/
 theorem variance_le_sq_of_abs_sub_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsProbabilityMeasure μ] {X : Ω → ℝ} {c : ℝ} (hX : AEMeasurable X μ)
     (hc : ∀ x y, |X x - X y| ≤ c) : Var[X; μ] ≤ (c / 2) ^ 2 := by
-  obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure μ
-  have hb : BddBelow (Set.range X) :=
-    ⟨X x₀ - c, by rintro _ ⟨x, rfl⟩; linarith [(abs_le.1 (hc x₀ x)).2]⟩
-  have : Nonempty Ω := ⟨x₀⟩
-  simpa using variance_le_sq_of_bounded (a := ⨅ y, X y) (b := (⨅ y, X y) + c)
-    (ae_of_all μ fun x ↦ ⟨ciInf_le hb x, sub_le_iff_le_add.1 (le_ciInf fun y ↦ by
-      linarith [(abs_le.1 (hc x y)).2])⟩) hX
+  simpa using variance_le_sq_of_bounded (ae_of_all μ (Real.mem_Icc_iInf_of_abs_sub_le hc)) hX
 
 /-- The mean absolute deviation of a square-integrable real random variable is at most its
 standard deviation: `E|X - E[X]| ≤ √Var[X]`. -/
