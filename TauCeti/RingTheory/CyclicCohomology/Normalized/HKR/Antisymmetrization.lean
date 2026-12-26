@@ -142,6 +142,7 @@ theorem hkrAntisymmetrization_zero (a₀ : A) :
   rw [map_smul, exteriorPower.zeroEquiv_ιMulti, smul_eq_mul, mul_one]
 
 /-- In degree zero the antisymmetrization map is also a left inverse of the HKR projection. -/
+@[simp]
 theorem hkrAntisymmetrization_hkrHomologyProjection_zero (x : (chainComplex R A).homology 0) :
     hkrAntisymmetrization R A 0 (hkrHomologyProjection R A 0 x) = x := by
   obtain ⟨z, rfl⟩ := (chainComplex R A).moduleCat_homologyπ_surjective 0 x

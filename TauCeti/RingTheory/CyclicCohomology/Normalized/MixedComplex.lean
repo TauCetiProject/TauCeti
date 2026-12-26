@@ -45,8 +45,9 @@ extension by zero of the normalized Hochschild complex.
   `HH_n(A) → HC_n(A) → HH_{n+1}(A)` in Connes' `SBI` sequence is `homologyB`.
 * `TauCeti.normalizedHochschildChains.cyclicHomologyZeroIso_hom_homologyMap_cyclicMap_apply`:
   naturality of `HC_0(A) ≅ HH_0(A)`.
-* `TauCeti.normalizedHochschildChains.isZero_mixedComplex_self_X`: the mixed complex of the ground
-  ring over itself vanishes away from degree zero.
+* `TauCeti.normalizedHochschildChains.isZero_mixedComplex_self_X`,
+  `TauCeti.normalizedHochschildChains.isZero_mixedComplex_self_homology`: the mixed complex of the
+  ground ring over itself and its `b`-homology vanish away from degree zero.
 
 ## References
 
@@ -357,6 +358,12 @@ lemma isZero_mixedComplex_self_X {i : ℤ} (hi : i ≠ 0) :
     obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
     exact (isZero_chainComplex_self_X_succ R m).of_iso
       ((chainComplex R R).extendXIso _ (embeddingDownNatDownInt_f (m + 1)))
+
+/-- The `b`-homology of the normalized Hochschild mixed complex of `R` over itself vanishes away
+from degree zero. -/
+lemma isZero_mixedComplex_self_homology {i : ℤ} (hi : i ≠ 0) :
+    Limits.IsZero ((mixedComplex R R).complex.homology i) :=
+  ShortComplex.isZero_homology_of_isZero_X₂ _ (isZero_mixedComplex_self_X R hi)
 
 end Homology
 

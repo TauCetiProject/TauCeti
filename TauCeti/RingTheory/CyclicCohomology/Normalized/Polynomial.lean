@@ -65,10 +65,6 @@ private lemma isZero_homology_mixedComplex_polynomial {i : ℤ} (hi : 2 ≤ i) :
   obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ i)
   exact (isZero_homology_polynomial k (by omega)).of_iso (mixedComplexHomologyIso k k[X] n rfl)
 
-private lemma isZero_homology_mixedComplex_self {i : ℤ} (hi : i ≠ 0) :
-    IsZero ((mixedComplex k k).complex.homology i) :=
-  ShortComplex.isZero_homology_of_isZero_X₂ _ (isZero_mixedComplex_self_X k hi)
-
 variable [Algebra ℚ k]
 
 /-- `HC_1(k[X]) = 0`: the map `I : HH_1(k[X]) → HC_1(k[X])` is surjective, and it vanishes because
@@ -106,7 +102,7 @@ private lemma epi_homologyMap_cyclicMap_ofId_two :
   have hSM : Mono (M.cyclicHomologyS 2) :=
     M.mono_cyclicHomologyS (isZero_homology_mixedComplex_polynomial k le_rfl)
   have hSN : Epi (N.cyclicHomologyS 2) :=
-    N.epi_cyclicHomologyS (isZero_homology_mixedComplex_self k (by simp))
+    N.epi_cyclicHomologyS (isZero_mixedComplex_self_homology k (by simp))
   have hI : IsIso (HomologicalComplex.homologyMap M.toCyclic (2 - 2)) :=
     M.isIso_homologyMap_toCyclic_zero fun _ ↦ isZero_mixedComplex_X_of_neg k k[X]
   refine (ModuleCat.epi_iff_surjective _).2 fun x ↦ ?_
@@ -144,7 +140,7 @@ private lemma epi_homologyMap_cyclicMap_ofId (n : ℕ) (i : ℤ) (hi : i = n + 1
   | more n ih _ =>
     have := ih (i - 2) (by push_cast at hi; omega)
     have := (mixedComplex k k).epi_cyclicHomologyS
-      (isZero_homology_mixedComplex_self k (i := i - 1) (by push_cast at hi; omega))
+      (isZero_mixedComplex_self_homology k (i := i - 1) (by push_cast at hi; omega))
     have := (mixedComplex k k[X]).isIso_cyclicHomologyS
       (isZero_homology_mixedComplex_polynomial k (i := i) (by push_cast at hi; omega))
       (isZero_homology_mixedComplex_polynomial k (i := i - 1) (by push_cast at hi; omega))
