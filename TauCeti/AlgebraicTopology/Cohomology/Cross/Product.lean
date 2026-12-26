@@ -125,7 +125,8 @@ lemma singularCross_diagonal (X : TopCat.{w}) (μ : M ⊗ N ⟶ P)
     TopCat.singularCohomologyMap (lift (𝟙 X) (𝟙 X)) n
         (singularCross k X X μ p q n h a b) =
       X.singularCup k (𝟙 (R ⊗ S)) μ p q n h a b := by
-  simpa [singularCross_def, singularCup_def, alexanderWhitneyDiagonal_def] using
+  simpa [singularCross_def, singularCup_def,
+      alexanderWhitneyDiagonal_eq_comp_alexanderWhitney] using
     (ChainComplex.cup_precomp (TopCat.alexanderWhitney X X R S) μ
       (SSet.chainComplexMap (TopCat.toSSet.map (lift (𝟙 X) (𝟙 X))) (R ⊗ S))
       p q n h a b).symm
@@ -146,7 +147,7 @@ lemma singularCross_eq_singularCup (X Y : TopCat.{w}) (μ : M ⊗ N ⟶ P)
         HomologicalComplex.tensorHom
           (SSet.chainComplexMap (TopCat.toSSet.map (fst X Y)) R)
           (SSet.chainComplexMap (TopCat.toSSet.map (snd X Y)) S) := by
-    rw [alexanderWhitneyDiagonal_def, (SSet.chainComplexFunctor C).map_id]
+    rw [alexanderWhitneyDiagonal_eq_comp_alexanderWhitney, (SSet.chainComplexFunctor C).map_id]
     simp only [NatTrans.id_app, Category.id_comp, Category.assoc]
     -- The singular-chain tensor notation is Mathlib's totalized tensor morphism.
     have hD'' : SSet.chainComplexMap (TopCat.toSSet.map (fst X Y ⊗ₘ snd X Y)) (R ⊗ S) ≫
