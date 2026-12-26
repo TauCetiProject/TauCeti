@@ -33,8 +33,13 @@ The second case arises from a *minimal* presentation `0 → M₁ → M₂ → M�
 the number of generators of `M₂` and of `M₁` from `M₃ ⧸ rM₃` and `M₃[r]`; this is how the ranks of a
 minimal free resolution over `O⟦T⟧` are computed from its invariants and coinvariants.
 
+If the `r`-power torsion of a module `M` is killed by `r ^ k`, then `r` is regular on the quotient of
+`M` by `M[r ^ k]`.
+
 ## Main results
 
+* `IsSMulRegular.quotient_torsionBy_pow`: `r` is regular on `M ⧸ M[r ^ k]` if `r ^ (k + 1) • x = 0`
+  implies `r ^ k • x = 0`.
 * `TauCeti.bijective_torsionByMap_of_isSMulRegular`: `M₁[r] ≃ M₂[r]` when `r` is regular on `M₃`.
 * `TauCeti.length_quotSMulTop_eq_add_of_isSMulRegular`:
   `ℓ(M₂ ⧸ rM₂) = ℓ(M₁ ⧸ rM₁) + ℓ(M₃ ⧸ rM₃)` when `r` is regular on `M₃`.
@@ -56,6 +61,16 @@ public section
 open Function Submodule
 
 open scoped Pointwise
+
+/-- If every element of `M` killed by `r ^ (k + 1)` is killed by `r ^ k`, then `r` is regular on the
+quotient of `M` by its `r ^ k`-torsion. -/
+theorem IsSMulRegular.quotient_torsionBy_pow {R M : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] {r : R} {k : ℕ} (hk : ∀ x : M, r ^ (k + 1) • x = 0 → r ^ k • x = 0) :
+    IsSMulRegular (M ⧸ torsionBy R M (r ^ k)) r :=
+  isSMulRegular_iff_right_eq_zero_of_smul.2 fun x hx ↦ by
+    obtain ⟨x, rfl⟩ := mkQ_surjective _ x
+    rw [← map_smul, mkQ_apply, Quotient.mk_eq_zero, mem_torsionBy_iff, smul_smul, ← pow_succ] at hx
+    exact (Quotient.mk_eq_zero _).2 ((mem_torsionBy_iff _ _).2 (hk x hx))
 
 namespace TauCeti
 

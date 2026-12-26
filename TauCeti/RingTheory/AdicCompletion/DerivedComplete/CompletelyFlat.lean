@@ -8,17 +8,17 @@ module
 public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Basic
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete
-import Mathlib.Algebra.GroupWithZero.Action.Regular
-import Mathlib.RingTheory.Regular.Category
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Coefficients
 import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Tor
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Resolution
-import TauCeti.Algebra.Module.Torsion.IdealPower
+import TauCeti.Algebra.Module.Torsion.Ideal.Power
+import TauCeti.LinearAlgebra.TensorProduct.Map
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Coefficients
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.ProjectiveIdeal
 import TauCeti.RingTheory.Ideal.Dual
+import TauCeti.RingTheory.Ideal.Operations.LinearEquiv
 
 /-!
 # Completely flat complexes over a ring with bounded torsion
@@ -81,76 +81,6 @@ section Complex
 variable {P : CochainComplex (ModuleCat.{u} A) ℤ} (hP : ∀ n, Module.Flat A (P.X n))
 
 include hP in
-/-- Let `r` act injectively on `N`. Suppose that cohomology with coefficients in `N` is derived
-`(r)`-complete, and that cohomology with coefficients in `N ⧸ r N` is concentrated in degree zero.
-Then cohomology with coefficients in `N` is concentrated in degree zero, and `r` acts injectively
-on it. -/
-private lemma homologyCoefficients_of_isSMulRegular {N : ModuleCat.{u} A} (hr : IsSMulRegular N r)
-    (hc : ∀ n, IsDerivedComplete (Ideal.span {r}) ((P.homologyCoefficients n).obj N))
-    (h : ∀ n ≠ 0, IsZero ((P.homologyCoefficients n).obj (.of A (QuotSMulTop r N)))) :
-    (∀ n ≠ 0, IsZero ((P.homologyCoefficients n).obj N)) ∧
-      IsSMulRegular ((P.homologyCoefficients 0).obj N) r := by
-  -- the third term of `ModuleCat.smulShortComplex N r` is `N ⧸ r N` by definition
-  have hS := hr.smulShortComplex_shortExact
-  have hmap (n : ℤ) (y : (P.homologyCoefficients n).obj N) :
-      (P.homologyCoefficients n).map (ModuleCat.smulShortComplex N r).f y = r • y := by
-    rw [ModuleCat.smulShortComplex_f_eq_smul_id]
-    exact HomologicalComplex.homologyCoefficients_map_smul_id _ r y
-  refine ⟨fun n hn ↦ ?_, fun y z hyz ↦ P.homologyCoefficients_map_f_injective hP hS
-    (i := -1) (by simp) (h (-1) (by simp)) (by rw [hmap, hmap]; exact hyz)⟩
-  -- `r` acts surjectively on `Hⁿ(N ⊗ P)`, which is therefore zero.
-  have : Subsingleton ((P.homologyCoefficients n).obj (ModuleCat.smulShortComplex N r).X₃) :=
-    ModuleCat.subsingleton_of_isZero (h n hn)
-  have : Subsingleton ((P.homologyCoefficients n).obj N) :=
-    Submodule.subsingleton_iff A |>.1 <| subsingleton_of_top_le_bot <|
-      ((hc n).eq_bot_of_le_pointwise_smul (Ideal.mem_span_singleton_self r) fun y _ ↦ by
-        obtain ⟨z, hz⟩ := (P.exact_homologyCoefficients hP hS n y).1 (Subsingleton.elim _ _)
-        rw [← hz, hmap]
-        exact Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top).le
-  exact ModuleCat.isZero_of_subsingleton _
-
-include hP in
-/-- Let `N` be a module whose `r`-power torsion `T` is killed by `r ^ k`. Suppose that cohomology
-with coefficients in `N` is derived `(r)`-complete, and that cohomology with coefficients in `T` and
-in `(N ⧸ T) ⧸ r` is concentrated in degree zero. Then the same holds for `N`, and `r ^ k` kills
-the `r`-power torsion of cohomology with coefficients in `N`. -/
-private lemma homologyCoefficients_of_bounded_torsion {N : ModuleCat.{u} A}
-    (hk : ∀ m, ∀ x : N, r ^ m • x = 0 → r ^ k • x = 0)
-    (hc : ∀ n, IsDerivedComplete (Ideal.span {r}) ((P.homologyCoefficients n).obj N))
-    (h₁ : ∀ n ≠ 0, IsZero ((P.homologyCoefficients n).obj
-      (.of A (Submodule.torsionBy A N (r ^ k)))))
-    (h₂ : ∀ n ≠ 0, IsZero ((P.homologyCoefficients n).obj
-      (.of A (QuotSMulTop r (N ⧸ Submodule.torsionBy A N (r ^ k)))))) :
-    (∀ n ≠ 0, IsZero ((P.homologyCoefficients n).obj N)) ∧
-      ∀ m, ∀ y : (P.homologyCoefficients 0).obj N, r ^ m • y = 0 → r ^ k • y = 0 := by
-  set T := Submodule.torsionBy A N (r ^ k)
-  let S := T.quotientShortComplex
-  have hS : S.ShortExact := T.shortExact_quotientShortComplex
-  -- `r` acts injectively on `N ⧸ T`.
-  have hr : IsSMulRegular (N ⧸ T) r := (isSMulRegular_iff_right_eq_zero_of_smul).2 fun x hx ↦ by
-    obtain ⟨x, rfl⟩ := T.mkQ_surjective x
-    rw [← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
-      Submodule.mem_torsionBy_iff, smul_smul, ← pow_succ] at hx
-    exact (Submodule.Quotient.mk_eq_zero _).2 ((Submodule.mem_torsionBy_iff _ _).2 (hk _ x hx))
-  have hT (n : ℤ) : IsDerivedComplete (Ideal.span {r}) ((P.homologyCoefficients n).obj S.X₁) :=
-    .of_pow_smul_eq_bot (k := k) <| by
-      rw [Ideal.span_singleton_pow, eq_bot_iff, Submodule.smul_le]
-      intro a ha y _
-      obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton'.1 ha
-      rw [mul_smul, HomologicalComplex.smul_homologyCoefficients_eq_zero (f := r ^ k)
-        (fun x ↦ Submodule.smul_torsionBy _ x), smul_zero]
-      exact zero_mem _
-  obtain ⟨hzero, hreg⟩ := homologyCoefficients_of_isSMulRegular hP (N := S.X₃) hr
-    (fun n ↦ P.isDerivedComplete_homologyCoefficients_X₃ hP hS (i := n) rfl (hT n) (hc n) (hT _)
-      (hc _)) h₂
-  refine ⟨fun n hn ↦ P.isZero_homologyCoefficients_X₂ hP hS (h₁ n hn) (hzero n hn),
-    fun m y hy ↦ ?_⟩
-  obtain ⟨z, rfl⟩ := (P.exact_homologyCoefficients hP hS 0 y).1 <|
-    (hreg.pow m).right_eq_zero_of_smul (by rw [← map_smul, hy, map_zero])
-  rw [← map_smul, HomologicalComplex.smul_homologyCoefficients_eq_zero
-    (fun x ↦ Submodule.smul_torsionBy _ x), map_zero]
-
-include hP in
 /-- The cohomology of a K-flat complex of flat modules which is derived `(r, I)`-complete and
 `(r, I)`-completely flat, where `I` is finitely generated projective and `r ^ k` kills the `r`-power
 torsion of `A ⧸ I`. -/
@@ -180,12 +110,15 @@ private lemma homologyCoefficients_self_of_isCompletelyFlat [P.IsKFlat] [Module.
     (Module.isTorsionBySet_quotient_iff _ _).2 fun x _ ha ↦ I.mul_mem_right x ha
   -- Cohomology with coefficients in `A ⧸ I` is concentrated in degree zero.
   let T := Submodule.torsionBy A (A ⧸ I) (r ^ k)
-  obtain ⟨h₁, h₂⟩ := homologyCoefficients_of_bounded_torsion hP (N := .of A (A ⧸ I)) hk'
-    (fun n ↦ (hcQ n).of_le le_sup_left)
-    (fun n hn ↦ P.isZero_homologyCoefficients_of_isCompletelyFlat hP h
-      (hkill.torsionBy_pow r k) hn)
-    (fun n hn ↦ P.isZero_homologyCoefficients_of_isCompletelyFlat hP h (k := 1)
-      (by rw [pow_one]; exact (hkill.quotient T).quotSMulTop r) hn)
+  have hT (n : ℤ) (hn : n ≠ 0) :
+      IsZero ((P.homologyCoefficients n).obj (.of A (QuotSMulTop r ((A ⧸ I) ⧸ T)))) :=
+    P.isZero_homologyCoefficients_of_isCompletelyFlat hP h (k := 1)
+      (by rw [pow_one]; exact (hkill.quotient T).quotSMulTop r) hn
+  have h₁ (n : ℤ) (hn : n ≠ 0) : IsZero ((P.homologyCoefficients n).obj (.of A (A ⧸ I))) :=
+    P.isZero_homologyCoefficients_of_torsionBy_pow hP (j := n + 1) rfl (hk' (k + 1))
+      ((hcQ n).of_le le_sup_left) ((hcQ _).of_le le_sup_left)
+      (P.isZero_homologyCoefficients_of_isCompletelyFlat hP h (hkill.torsionBy_pow r k) hn)
+      (hT n hn)
   have hzero (n : ℤ) (hn : n ≠ 0) : IsZero ((P.homologyCoefficients n).obj (.of A A)) := by
     have := ModuleCat.subsingleton_of_isZero (h₁ n hn)
     have := (hc n).of_le le_sup_right |>.subsingleton_of_smul_top_eq_top hI <|
@@ -207,7 +140,8 @@ private lemma homologyCoefficients_self_of_isCompletelyFlat [P.IsKFlat] [Module.
       | add y _ z _ hy hz => rw [map_add, hy, hz, add_zero]
     obtain ⟨y, hy⟩ := (P.exact_homologyCoefficients hP hS 0 (r ^ k • x)).1 <| by
       rw [map_smul]
-      exact h₂ m _ (by rw [← map_smul]; exact h0 _ hx)
+      exact P.pow_smul_homologyCoefficients_eq_zero hP (N := .of A (A ⧸ I)) (i := -1) (by simp)
+        (hk' (k + 1)) (hT (-1) (by simp)) (m := m) (by rw [← map_smul]; exact h0 _ hx)
     rw [← hy]
     exact HomologicalComplex.homologyCoefficients_map_subtype_mem_smul_top y
 
@@ -219,18 +153,9 @@ private lemma torsion_of_linearEquiv {N N' : Type*} [AddCommGroup N] [Module A N
     (h : Function.Injective (I.subtype.lTensor N) ∧ ∀ m, ∀ x : N,
       r ^ m • x ∈ I • (⊤ : Submodule A N) → r ^ k • x ∈ I • (⊤ : Submodule A N)) :
     Function.Injective (I.subtype.lTensor N') ∧ ∀ m, ∀ x : N',
-      r ^ m • x ∈ I • (⊤ : Submodule A N') → r ^ k • x ∈ I • (⊤ : Submodule A N') := by
-  have hf (x : N) : f x ∈ I • (⊤ : Submodule A N') ↔ x ∈ I • (⊤ : Submodule A N) :=
-    ⟨fun h ↦ by simpa using Submodule.smul_top_le_comap_smul_top I f.symm.toLinearMap h,
-      fun h ↦ Submodule.smul_top_le_comap_smul_top I f.toLinearMap h⟩
-  refine ⟨.of_comp_right (g := f.rTensor I) ?_ (f.rTensor I).surjective,
-    fun m ↦ f.surjective.forall.2 fun x hx ↦ ?_⟩
-  · have hcomm : I.subtype.lTensor N' ∘ₗ (f.rTensor I).toLinearMap =
-        (f.rTensor A).toLinearMap ∘ₗ I.subtype.lTensor N := by ext; simp
-    rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, hcomm]
-    exact (f.rTensor A).injective.comp h.1
-  · rw [← map_smul, hf] at hx ⊢
-    exact h.2 m x hx
+      r ^ m • x ∈ I • (⊤ : Submodule A N') → r ^ k • x ∈ I • (⊤ : Submodule A N') :=
+  ⟨(LinearMap.lTensor_injective_iff_of_linearEquiv f).1 h.1,
+    fun m ↦ f.forall_smul_mem_smul_top_imp_iff.1 (h.2 m)⟩
 
 /-! ### Objects of the derived category -/
 

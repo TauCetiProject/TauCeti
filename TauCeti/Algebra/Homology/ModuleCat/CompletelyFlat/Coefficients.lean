@@ -11,7 +11,7 @@ import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
 import TauCeti.Algebra.Homology.Monoidal.Tensor.Single
-import TauCeti.Algebra.Module.Torsion.IdealPower
+import TauCeti.Algebra.Module.Torsion.Ideal.Power
 
 /-!
 # Cohomology with torsion coefficients of a completely flat complex

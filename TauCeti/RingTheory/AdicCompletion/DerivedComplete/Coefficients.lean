@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Tensor.Coefficients
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+import Mathlib.RingTheory.Regular.Category
+import TauCeti.Algebra.Category.ModuleCat.Quotient
+import TauCeti.Algebra.Module.Torsion.Regular
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 /-!
@@ -14,7 +17,10 @@ import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 Let `P` be a complex of modules over a commutative ring `A`, of any shape, and `J` an ideal of `A`.
 We record how derived `J`-completeness of the homology of `P` with coefficients in a module
-(`HomologicalComplex.homologyCoefficients`) depends on the module.
+(`HomologicalComplex.homologyCoefficients`) depends on the module. For `r ∈ A` and derived
+`(r)`-complete homology, vanishing with coefficients in `N` can be tested on `N ⧸ r N` if `r` is
+regular on `N`, by the derived Nakayama lemma, and on the `r`-power torsion `T` of `N` and on
+`(N ⧸ T) ⧸ r` if that torsion is bounded.
 
 ## Main results
 
@@ -22,11 +28,14 @@ We record how derived `J`-completeness of the homology of `P` with coefficients 
   last term of a short exact sequence of coefficients if the terms of `P` are flat.
 * `HomologicalComplex.isDerivedComplete_homologyCoefficients_of_projective`: derived completeness
   passes from coefficients in `A` to coefficients in a finite projective module.
+* `HomologicalComplex.isZero_homologyCoefficients_of_isSMulRegular`,
+  `HomologicalComplex.isZero_homologyCoefficients_of_torsionBy_pow`: the two tests for vanishing.
 -/
 
 public section
 
-open CategoryTheory TauCeti
+open CategoryTheory Limits TauCeti
+open scoped Pointwise
 
 universe u
 
@@ -69,5 +78,59 @@ theorem isDerivedComplete_homologyCoefficients_of_projective (N : ModuleCat.{u} 
   have h' := congrArg H.map hid
   simp only [Functor.map_sum, Functor.map_comp, CategoryTheory.Functor.map_id] at h'
   simpa using ConcreteCategory.congr_hom h' y
+
+section Vanishing
+
+variable (hP : ∀ i, Module.Flat A (P.X i)) {N : ModuleCat.{u} A} {r : A} {i j : ι}
+include hP
+
+/-- Let `r` be regular on `N`. If homology with coefficients in `N` is derived `(r)`-complete in
+degree `i`, and homology with coefficients in `N ⧸ r N` vanishes there, then so does homology with
+coefficients in `N`. -/
+theorem isZero_homologyCoefficients_of_isSMulRegular (hr : IsSMulRegular N r)
+    (hc : IsDerivedComplete (Ideal.span {r}) ((P.homologyCoefficients i).obj N))
+    (h : IsZero ((P.homologyCoefficients i).obj (.of A (QuotSMulTop r N)))) :
+    IsZero ((P.homologyCoefficients i).obj N) := by
+  -- the third term of `ModuleCat.smulShortComplex N r` is `N ⧸ r N` by definition
+  have : Subsingleton ((P.homologyCoefficients i).obj (ModuleCat.smulShortComplex N r).X₃) :=
+    ModuleCat.subsingleton_of_isZero h
+  -- so `r` acts surjectively on the derived complete module `Hᵢ(N ⊗ P)`, which is therefore zero
+  have : Subsingleton ((P.homologyCoefficients i).obj N) :=
+    Submodule.subsingleton_iff A |>.1 <| subsingleton_of_top_le_bot <|
+      (hc.eq_bot_of_le_pointwise_smul (Ideal.mem_span_singleton_self r) fun y _ ↦ by
+        obtain ⟨z, rfl⟩ := (P.exact_homologyCoefficients hP hr.smulShortComplex_shortExact i y).1
+          (Subsingleton.elim _ _)
+        rw [ModuleCat.smulShortComplex_f_eq_smul_id, homologyCoefficients_map_smul_id]
+        exact Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top).le
+  exact ModuleCat.isZero_of_subsingleton _
+
+/-- Let `T` be the `r ^ k`-torsion of `N`, and suppose that it is all the `r`-power torsion of `N`.
+Suppose that homology with coefficients in `N` is derived `(r)`-complete in degree `i` and in the
+next degree `j`. If homology with coefficients in `T` and in `(N ⧸ T) ⧸ r` vanishes in degree `i`,
+then so does homology with coefficients in `N`. -/
+theorem isZero_homologyCoefficients_of_torsionBy_pow {k : ℕ} (hij : c.Rel i j)
+    (hk : ∀ x : N, r ^ (k + 1) • x = 0 → r ^ k • x = 0)
+    (hc : IsDerivedComplete (Ideal.span {r}) ((P.homologyCoefficients i).obj N))
+    (hc' : IsDerivedComplete (Ideal.span {r}) ((P.homologyCoefficients j).obj N))
+    (h₁ : IsZero ((P.homologyCoefficients i).obj (.of A (Submodule.torsionBy A N (r ^ k)))))
+    (h₂ : IsZero ((P.homologyCoefficients i).obj
+      (.of A (QuotSMulTop r (N ⧸ Submodule.torsionBy A N (r ^ k)))))) :
+    IsZero ((P.homologyCoefficients i).obj N) := by
+  let S := (Submodule.torsionBy A N (r ^ k)).quotientShortComplex
+  have hS : S.ShortExact := Submodule.shortExact_quotientShortComplex _
+  -- homology with coefficients in `T` is killed by `r ^ k`
+  have hT (l : ι) : IsDerivedComplete (Ideal.span {r}) ((P.homologyCoefficients l).obj S.X₁) :=
+    .of_pow_smul_eq_bot (k := k) <| by
+      rw [Ideal.span_singleton_pow, eq_bot_iff, Submodule.smul_le]
+      intro a ha y _
+      obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton'.1 ha
+      rw [mul_smul, smul_homologyCoefficients_eq_zero (f := r ^ k)
+        (fun x ↦ Submodule.smul_torsionBy _ x), smul_zero]
+      exact zero_mem _
+  exact P.isZero_homologyCoefficients_X₂ hP hS h₁ <|
+    P.isZero_homologyCoefficients_of_isSMulRegular hP (N := S.X₃) (.quotient_torsionBy_pow hk)
+      (P.isDerivedComplete_homologyCoefficients_X₃ hP hS hij (hT i) hc (hT j) hc') h₂
+
+end Vanishing
 
 end HomologicalComplex

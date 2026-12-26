@@ -10,12 +10,16 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Coefficients
 import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 import Mathlib.Algebra.Homology.HomologySequence
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 import Mathlib.RingTheory.Flat.CategoryTheory
+import Mathlib.RingTheory.Regular.Category
+import TauCeti.Algebra.Category.ModuleCat.Quotient
+import TauCeti.Algebra.Module.Torsion.Regular
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.RingTheory.Ideal.Dual
@@ -61,6 +65,9 @@ For any `P` and a module `N` over an `A`-algebra `S`, the complex `N ⊗_A P` ca
   `HomologicalComplex.isZero_homologyCoefficients_X₂`,
   `HomologicalComplex.isZero_homologyCoefficients_X₃` and
   `HomologicalComplex.homologyCoefficients_map_f_injective`: consequences of vanishing.
+* `HomologicalComplex.isSMulRegular_homologyCoefficients` and
+  `HomologicalComplex.pow_smul_homologyCoefficients_eq_zero`: regularity of `r ∈ A`, and a bound on
+  the `r`-power torsion, pass from `N` to homology with coefficients in `N`.
 -/
 
 public section
@@ -353,5 +360,41 @@ theorem isZero_homologyCoefficients_X₃ {i j : ι} (h : c.Rel i j)
   P.isZero_homologyCoefficients_X₃_of_injective hP hS h h₂ (Function.injective_of_subsingleton _)
 
 end LongExactSequence
+
+/-! ### Torsion -/
+
+section Torsion
+
+variable (hP : ∀ i, Module.Flat A (P.X i)) {N : ModuleCat.{u} A} {r : A} {i j : ι}
+include hP
+
+/-- Let `r` be regular on `N`. If homology with coefficients in `N ⧸ r N` vanishes in degree `i`,
+then `r` is regular on homology with coefficients in `N` in the next degree `j`. -/
+theorem isSMulRegular_homologyCoefficients (hij : c.Rel i j) (hr : IsSMulRegular N r)
+    (h : IsZero ((P.homologyCoefficients i).obj (.of A (QuotSMulTop r N)))) :
+    IsSMulRegular ((P.homologyCoefficients j).obj N) r := by
+  -- the third term of `ModuleCat.smulShortComplex N r` is `N ⧸ r N` by definition
+  have hf := P.homologyCoefficients_map_f_injective hP hr.smulShortComplex_shortExact hij h
+  rw [ModuleCat.smulShortComplex_f_eq_smul_id] at hf
+  intro y z hyz
+  exact hf (by rwa [homologyCoefficients_map_smul_id, homologyCoefficients_map_smul_id])
+
+/-- Let `T` be the `r ^ k`-torsion of `N`, and suppose that it is all the `r`-power torsion of `N`.
+If homology with coefficients in `(N ⧸ T) ⧸ r` vanishes in degree `i`, then `r ^ k` kills the
+`r`-power torsion of homology with coefficients in `N` in the next degree `j`. -/
+theorem pow_smul_homologyCoefficients_eq_zero {k : ℕ} (hij : c.Rel i j)
+    (hk : ∀ x : N, r ^ (k + 1) • x = 0 → r ^ k • x = 0)
+    (h : IsZero ((P.homologyCoefficients i).obj
+      (.of A (QuotSMulTop r (N ⧸ Submodule.torsionBy A N (r ^ k))))))
+    {m : ℕ} {y : (P.homologyCoefficients j).obj N} (hy : r ^ m • y = 0) : r ^ k • y = 0 := by
+  have hreg := P.isSMulRegular_homologyCoefficients hP (N := .of A (N ⧸ _)) hij
+    (.quotient_torsionBy_pow hk) h
+  obtain ⟨z, rfl⟩ := (P.exact_homologyCoefficients hP
+    (Submodule.torsionBy A N (r ^ k)).shortExact_quotientShortComplex j y).1 <|
+      (hreg.pow m).right_eq_zero_of_smul (by rw [← map_smul, hy, map_zero])
+  rw [← map_smul, smul_homologyCoefficients_eq_zero (fun x ↦ Submodule.smul_torsionBy _ x),
+    map_zero]
+
+end Torsion
 
 end HomologicalComplex

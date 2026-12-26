@@ -13,7 +13,7 @@ import TauCeti.Algebra.Category.ModuleCat.DirectedUnion
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Homology.BalancedTor.Commutative
-import TauCeti.Algebra.Module.Torsion.IdealPower
+import TauCeti.Algebra.Module.Torsion.Ideal.Power
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 import TauCeti.CategoryTheory.Monoidal.Tor.Basic

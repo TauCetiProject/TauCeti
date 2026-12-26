@@ -31,6 +31,9 @@ A map `F` of Hom spaces that commutes with evaluation, `F f m' = g (f m)`, is tu
 (`TensorProduct.rTensor_lift_id_rTensor_mk`). These identities let one compute with
 elements of `Hom(M, P) ⊗ Q`, such as the values of a connection on a module of linear maps,
 pointwise in `m`.
+
+Whether `M ⊗ f` is injective, for a linear map `f`, depends on `M` only up to linear equivalence
+(`LinearMap.lTensor_injective_iff_of_linearEquiv`).
 -/
 
 public section
@@ -122,3 +125,15 @@ theorem rTensor_lift_id_rTensor_mk (y : M ⊗[R] Q) (f : M →ₗ[R] P) :
 end Evaluation
 
 end TensorProduct
+
+/-- For linearly equivalent modules `M` and `M'`, the map `M ⊗ f` is injective if and only if
+`M' ⊗ f` is. -/
+theorem LinearMap.lTensor_injective_iff_of_linearEquiv {R M M' N P : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M'] [AddCommMonoid N] [Module R N]
+    [AddCommMonoid P] [Module R P] (e : M ≃ₗ[R] M') {f : N →ₗ[R] P} :
+    Function.Injective (f.lTensor M) ↔ Function.Injective (f.lTensor M') := by
+  have h : f.lTensor M' ∘ₗ (e.rTensor N).toLinearMap = (e.rTensor P).toLinearMap ∘ₗ f.lTensor M := by
+    ext; simp
+  rw [← EquivLike.injective_comp (e.rTensor N) (f.lTensor M'),
+    ← EquivLike.comp_injective (f.lTensor M) (e.rTensor P)]
+  exact iff_of_eq (congrArg Function.Injective (congrArg DFunLike.coe h)).symm
