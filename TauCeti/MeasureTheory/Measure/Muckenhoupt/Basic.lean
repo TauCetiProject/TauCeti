@@ -26,7 +26,11 @@ the **Muckenhoupt `A_p` constant** (`MeasureTheory.Measure.muckenhouptApConst`) 
 `0 < w < ∞` a.e., `μ` is finite on every open ball, and `[w]_{A_p} < ∞`. The **`A₁` constant**
 (`MeasureTheory.Measure.muckenhouptA1Const`) is `[w]_{A₁} = essSup (M_u w / w)`, and `w ∈ A₁`
 (`MeasureTheory.Measure.IsMuckenhouptA1`) when `w` is a.e. measurable with `0 < w < ∞` a.e.,
-`μ` is finite on every open ball, and `[w]_{A₁} < ∞`. Both classes imply that `w` has finite
+`μ` is finite on every open ball, and `[w]_{A₁} < ∞`.
+If `μ` is finite on every open ball and `w` is a.e. measurable with `M_u w ≤ C * w` a.e. for some
+`C < ∞`, then `w` vanishes a.e., is infinite a.e., or is an `A₁` weight
+(`MeasureTheory.Measure.ae_eq_zero_or_ae_eq_top_or_isMuckenhouptA1`).
+Both classes imply that `w` has finite
 integral on every open ball (`MeasureTheory.Measure.IsMuckenhouptAp.setLIntegral_ball_lt_top`,
 `MeasureTheory.Measure.IsMuckenhouptA1.setLIntegral_ball_lt_top`), are invariant under a.e.
 equality, and contain every positive finite constant weight (with `1 < p`
@@ -52,6 +56,11 @@ over a ball `B` by a weighted integral:
 (`MeasureTheory.Measure.IsMuckenhouptAp.measure_mul_rpow_setLAverage_le`) and
 `w(B) (⨍⁻_B g dμ) ≤ [w]_{A₁} ∫_B g w dμ`
 (`MeasureTheory.Measure.IsMuckenhouptA1.measure_mul_setLAverage_le`).
+
+For `w ∈ A_p`, the case `g = 1_E` of the first bound compares measure ratios in a ball `B`:
+`(μ(E) / μ(B))^p ≤ [w]_{A_p} * (w(E) / w(B))` for every `E ⊆ B`
+(`MeasureTheory.Measure.IsMuckenhouptAp.measure_div_rpow_le`). For `E = B` it gives
+`1 ≤ [w]_{A_p}` if `μ ≠ 0` (`MeasureTheory.Measure.IsMuckenhouptAp.one_le_muckenhouptApConst`).
 
 ## References
 
@@ -296,6 +305,27 @@ theorem muckenhouptA1Const_le_iff (hw0 : ∀ᵐ x ∂μ, 0 < w x) (hwtop : ∀�
     exact (ENNReal.div_le_iff_le_mul (.inl hx0.ne') (.inl hxtop.ne)).1 (hx.trans hC)
   · exact muckenhouptA1Const_le_of_ae_le
 
+/-- **Trichotomy for the `A₁` inequality.** Let `μ` be finite on every open ball, and let `w` be
+a.e. measurable with `M_u w ≤ C * w` a.e. for a finite constant `C`. Then `w = 0` a.e., or `w = ∞`
+a.e., or `w` is an `A₁` weight. -/
+theorem ae_eq_zero_or_ae_eq_top_or_isMuckenhouptA1 {C : ℝ≥0∞}
+    (hμ : ∀ (x : X) (r : ℝ), μ (ball x r) < ∞) (hC : C ≠ ∞) (hw : AEMeasurable w μ)
+    (h : ∀ᵐ x ∂μ, uncenteredMaximalFunction μ w x ≤ C * w x) :
+    (∀ᵐ x ∂μ, w x = 0) ∨ (∀ᵐ x ∂μ, w x = ∞) ∨ μ.IsMuckenhouptA1 w := by
+  by_cases h0 : ∫⁻ x, w x ∂μ = 0
+  · exact .inl ((lintegral_eq_zero_iff' hw).1 h0)
+  by_cases htop : ∀ᵐ x ∂μ, w x < ∞
+  · refine .inr (.inr ⟨hw, h.mono fun x hx ↦ pos_iff_ne_zero.2 fun hwx ↦ h0 ?_, htop, hμ,
+      (muckenhouptA1Const_le_of_ae_le h).trans_lt hC.lt_top⟩)
+    rw [hwx, mul_zero, nonpos_iff_eq_zero] at hx
+    simpa only [eNorm_eq_self] using
+      lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero (fun r ↦ (hμ x r).ne) hx
+  · refine .inr (.inl (h.mono fun x hx ↦ by_contra fun hwx ↦ htop ?_))
+    simpa only [eNorm_eq_self] using
+      ae_enorm_lt_top_of_uncenteredMaximalFunction_ne_top (f := w)
+        (by simpa only [eNorm_eq_self] using hw) (fun r ↦ (hμ x r).ne)
+        (ne_top_of_le_ne_top (ENNReal.mul_ne_top hC hwx) hx)
+
 /-- The defining pointwise a.e. inequality of an `A₁` weight: `M_u w x ≤ [w]_{A₁} * w x` a.e. -/
 theorem IsMuckenhouptA1.ae_uncenteredMaximalFunction_le (hw : μ.IsMuckenhouptA1 w) :
     ∀ᵐ x ∂μ, uncenteredMaximalFunction μ w x ≤ μ.muckenhouptA1Const w * w x :=
@@ -385,6 +415,53 @@ theorem IsMuckenhouptA1.setLAverage_ball_ne_zero (hw : μ.IsMuckenhouptA1 w)
 theorem IsMuckenhouptA1.setLAverage_ball_lt_top (hw : μ.IsMuckenhouptA1 w)
     (x : X) (r : ℝ) : ⨍⁻ z in ball x r, w z ∂μ < ∞ :=
   setLAverage_lt_top (hw.setLIntegral_ball_lt_top x r).ne
+
+/-- **Measure ratio bound for `A_p`.** If `w ∈ A_p` and `E` is a subset of an open ball `B`, then
+`(μ(E) / μ(B))^p ≤ [w]_{A_p} * (w(E) / w(B))`, where `w(E)` is the measure of `E` for
+`μ.withDensity w`. No measurability of `E` is assumed. -/
+theorem IsMuckenhouptAp.measure_div_rpow_le (hw : μ.IsMuckenhouptAp p w) {x : X} {r : ℝ}
+    {E : Set X} (hE : E ⊆ ball x r) :
+    (μ E / μ (ball x r)) ^ p ≤ μ.muckenhouptApConst p w *
+      ((μ.withDensity w) E / (μ.withDensity w) (ball x r)) := by
+  have hp : 0 < p := one_pos.trans hw.one_lt
+  have hfin := (hw.measure_ball_lt_top x r).ne
+  rcases eq_or_ne (μ (ball x r)) 0 with h0 | h0
+  · simp [measure_mono_null hE h0, hp]
+  have hwB := withDensity_apply_of_ne_top w hfin
+  have hwB0 : (μ.withDensity w) (ball x r) ≠ 0 := by
+    rw [hwB, ← measure_mul_setLAverage w hfin]
+    exact mul_ne_zero h0 (hw.setLAverage_ball_ne_zero h0)
+  have hwBtop : (μ.withDensity w) (ball x r) ≠ ∞ :=
+    hwB.trans_ne (hw.setLIntegral_ball_lt_top x r).ne
+  -- Test the ball-average bound on the indicator of a measurable `F ⊇ E` with `w(F) = w(E)`.
+  obtain ⟨F, hEF, hF, hwF⟩ := exists_measurable_superset (μ.withDensity w) E
+  have havg : μ E / μ (ball x r) ≤ ⨍⁻ z in ball x r, F.indicator 1 z ∂μ := by
+    rw [setLAverage_eq, lintegral_indicator_one hF, restrict_apply hF]
+    gcongr
+    exact Set.subset_inter hEF hE
+  have hint : ∫⁻ z in ball x r, F.indicator 1 z ^ p * w z ∂μ ≤ (μ.withDensity w) E := by
+    calc ∫⁻ z in ball x r, F.indicator 1 z ^ p * w z ∂μ
+        = ∫⁻ z in ball x r, F.indicator w z ∂μ := lintegral_congr fun z ↦ by
+          by_cases hz : z ∈ F <;> simp [hz, hp]
+      _ ≤ ∫⁻ z, F.indicator w z ∂μ := setLIntegral_le_lintegral _ _
+      _ = (μ.withDensity w) E := by
+          rw [lintegral_indicator hF, ← withDensity_apply w hF, hwF]
+  rw [← mul_div_assoc, ENNReal.le_div_iff_mul_le (.inl hwB0) (.inl hwBtop), mul_comm]
+  calc (μ.withDensity w) (ball x r) * (μ E / μ (ball x r)) ^ p
+      ≤ (μ.withDensity w) (ball x r) * (⨍⁻ z in ball x r, F.indicator 1 z ∂μ) ^ p := by gcongr
+    _ ≤ μ.muckenhouptApConst p w * ∫⁻ z in ball x r, F.indicator 1 z ^ p * w z ∂μ :=
+        hw.measure_mul_rpow_setLAverage_le _ x r
+    _ ≤ μ.muckenhouptApConst p w * (μ.withDensity w) E := by gcongr
+
+/-- **Lower bound for the `A_p` constant.** If `w ∈ A_p` with respect to a nonzero measure `μ`,
+then `1 ≤ [w]_{A_p}`. -/
+theorem IsMuckenhouptAp.one_le_muckenhouptApConst (hw : μ.IsMuckenhouptAp p w) (hμ : μ ≠ 0) :
+    1 ≤ μ.muckenhouptApConst p w := by
+  obtain ⟨x, -⟩ := nonempty_of_measure_ne_zero (measure_univ_ne_zero.2 hμ)
+  obtain ⟨n, hn⟩ := exists_pos_ball x hμ
+  have h := hw.measure_div_rpow_le (subset_refl (ball x n))
+  rw [ENNReal.div_self hn.ne' (hw.measure_ball_lt_top x n).ne, ENNReal.one_rpow] at h
+  exact h.trans (mul_le_of_le_one_right' ENNReal.div_self_le_one)
 
 /-- Ball-average negative-power bound for an `A₁` weight `v` on an open ball:
 for `s ≤ 0`, `⨍⁻_B (u * v ^ s) ≤ (⨍⁻_B u) * ((⨍⁻_B v) ^ s * [v]_{A₁} ^ (-s))`. -/

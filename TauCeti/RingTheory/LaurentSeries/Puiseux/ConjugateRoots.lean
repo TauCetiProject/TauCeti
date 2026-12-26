@@ -9,7 +9,9 @@ public import TauCeti.RingTheory.LaurentSeries.Puiseux.FiniteExtension
 public import TauCeti.RingTheory.Polynomial.Factors
 
 import TauCeti.FieldTheory.GaloisGroups.Stabilizer
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.Perfect
+import TauCeti.FieldTheory.Separable.SimpleRoot
 
 /-!
 # Conjugate roots of polynomials over the Laurent-series field
@@ -21,7 +23,8 @@ exponents of `η` have denominators dividing `n` exactly when `d ∣ n`. If
 `η = ∑ aₖ t ^ (k / d)` and `ζ` is a primitive `d`-th root of unity, then the roots of `P` are the
 `d` distinct series `∑ aₖ ζ ^ (j k) t ^ (k / d)`, `0 ≤ j < d`, each of multiplicity one. They are
 the images of `η` under the powers of the Kummer automorphism `t ^ (1 / d) ↦ ζ t ^ (1 / d)` of
-level `d`, which generates the Galois group of that level.
+level `d`, which generates the Galois group of that level. These images are distinct because `η`
+generates level `d` over `K⸨X⸩`, so that only the identity automorphism of level `d` fixes it.
 
 A squarefree polynomial over `K⸨X⸩` that splits over the Puiseux field has one such cycle of roots
 for each of its irreducible factors. For `K` algebraically closed of characteristic zero this
@@ -31,10 +34,16 @@ disjoint cycles whose sizes, the degrees of its factors over `K⸨X⸩`, add up 
 
 ## Main results
 
+* `TauCeti.puiseuxField.adjoin_simple_eq_level_of_aeval_eq_zero`: a root in level `d` of an
+  irreducible polynomial of degree `d` generates level `d`.
 * `TauCeti.puiseuxField.mem_level_iff_natDegree_dvd`: a root of an irreducible polynomial of
   degree `d` lies in level `n` exactly when `d ∣ n`.
 * `TauCeti.puiseuxField.aroots_eq_map_range_levelKummer`: the roots of an irreducible polynomial
   are the images of one of them under powers of a Kummer automorphism.
+* `TauCeti.puiseuxField.rootSet_eq_range_levelKummer`: the roots of an irreducible polynomial with
+  a root in level `n` are the images of that root under all Kummer automorphisms of level `n`.
+* `TauCeti.puiseuxField.nodup_aroots_of_aeval_eq_zero`: if `n` is nonzero in `K`, an irreducible
+  polynomial with a root in level `n` has only simple roots in the Puiseux field.
 * `TauCeti.LaurentSeries.nodup_aroots_of_irreducible`: in characteristic zero, the roots of an
   irreducible polynomial over `K⸨X⸩` are simple.
 * `TauCeti.puiseuxField.exists_aroots_eq_sum_map_range_levelKummer`: the roots of a squarefree
@@ -79,8 +88,47 @@ variable {K : Type*} [Field K]
 
 section Irreducible
 
-variable {P : K⸨X⸩[X]} (hP : Irreducible P)
+variable {P : K⸨X⸩[X]}
+
+/-- The Kummer automorphisms of level `n` permute the roots in level `n` of a polynomial over
+`K⸨X⸩`. -/
+private theorem aeval_levelKummer_eq_zero {n : ℕ+} {η : level K n}
+    (hη : aeval (η : puiseuxField K) P = 0) (ω : rootsOfUnity n K) :
+    aeval (levelKummer K n ω η : puiseuxField K) P = 0 := by
+  rw [aeval_coe, ZeroMemClass.coe_eq_zero] at hη
+  rw [aeval_coe, aeval_algEquiv, AlgHom.comp_apply, hη, map_zero, ZeroMemClass.coe_zero]
+
+variable (hP : Irreducible P)
 include hP
+
+/-- A series `η` of level `d` which is a root of an irreducible polynomial of degree `d` over
+`K⸨X⸩` generates the level-`d` subfield `K⸨t ^ (1 / d)⸩` over `K⸨X⸩`. -/
+theorem adjoin_simple_eq_level_of_aeval_eq_zero {d : ℕ+} (hd : P.natDegree = d) {η : level K d}
+    (hη : aeval (η : puiseuxField K) P = 0) : K⸨X⸩⟮(η : puiseuxField K)⟯ = level K d := by
+  have : FiniteDimensional K⸨X⸩ (level K d) := (levelPowerBasis K d).finite
+  refine eq_of_le_of_finrank_eq (adjoin_simple_le_iff.2 η.property) ?_
+  rw [IntermediateField.finrank_adjoin_simple_eq_natDegree hP hη, hd, level_finrank]
+
+/-- Let `ζ` be a primitive `d`-th root of unity in `K` and `η` a series of level `d` which is a
+root of an irreducible polynomial of degree `d` over `K⸨X⸩`. Then the images of `η` under the
+Kummer automorphisms attached to `ζ ^ j`, `0 ≤ j < d`, are pairwise distinct: `η` generates level
+`d`, and only the identity among the Kummer automorphisms of level `d` fixes a generator. By
+`TauCeti.puiseuxField.aroots_eq_map_range_levelKummer` these images are the roots of the
+polynomial. -/
+theorem injOn_levelKummer_pow {d : ℕ+} (hd : P.natDegree = d) {ζ : rootsOfUnity d K}
+    (hζ : IsPrimitiveRoot (ζ : Kˣ) d) {η : level K d} (hη : aeval (η : puiseuxField K) P = 0) :
+    Set.InjOn (fun j ↦ (levelKummer K d (ζ ^ j) η : puiseuxField K)) (Finset.range d) :=
+  fun _ hi _ hj h ↦ (IsPrimitiveRoot.coe_submonoidClass_iff.mp hζ).pow_inj
+    (Finset.mem_range.1 hi) (Finset.mem_range.1 hj) <|
+      levelKummer_apply_injective (adjoin_simple_eq_level_of_aeval_eq_zero hP hd hη)
+        (Subtype.val_injective h)
+
+/-- If `n` is nonzero in `K`, then an irreducible polynomial over `K⸨X⸩` with a root in level `n`
+has only simple roots in the Puiseux field, since level `n` is separable over `K⸨X⸩`. -/
+theorem nodup_aroots_of_aeval_eq_zero {n : ℕ+} [NeZero ((n : ℕ) : K)] {η : level K n}
+    (hη : aeval (η : puiseuxField K) P = 0) : (P.aroots (puiseuxField K)).Nodup := by
+  rw [aeval_coe, ZeroMemClass.coe_eq_zero] at hη
+  exact (Algebra.IsSeparable.isSeparable K⸨X⸩ η).nodup_aroots_of_irreducible hP hη _
 
 /-- An irreducible polynomial over `K⸨X⸩` with a root in a Galois level is separable. -/
 private theorem separable_of_aeval_level_eq_zero {n : ℕ+} [HasEnoughRootsOfUnity K n]
@@ -112,6 +160,26 @@ theorem aroots_eq_map_range_levelKummer {n : ℕ+} {ζ : rootsOfUnity n K}
     Multiset.map_map] at h
   simpa [Function.comp_def, IntermediateField.algebraMap_apply] using h.symm
 
+/-- **Conjugate roots, as a set.** If `K` has a primitive `n`-th root of unity and `η` is a series
+of level `n` which is a root of an irreducible polynomial `P` over `K⸨X⸩`, then the roots of `P` in
+the Puiseux field are the images of `η` under the Kummer automorphisms
+`t ^ (1 / n) ↦ ω t ^ (1 / n)`, `ω ∈ μ_n(K)`, of level `n`. -/
+theorem rootSet_eq_range_levelKummer {n : ℕ+} [HasEnoughRootsOfUnity K n] {η : level K n}
+    (hη : aeval (η : puiseuxField K) P = 0) :
+    P.rootSet (puiseuxField K) =
+      Set.range fun ω : rootsOfUnity n K ↦ (levelKummer K n ω η : puiseuxField K) := by
+  obtain ⟨ζ, hζ⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := rootsOfUnity n K)
+  rw [HasEnoughRootsOfUnity.natCard_rootsOfUnity] at hζ
+  refine Set.Subset.antisymm (fun y hy ↦ ?_) ?_
+  · have hy' : y ∈ P.aroots (puiseuxField K) :=
+      mem_aroots.2 ⟨hP.ne_zero, aeval_eq_zero_of_mem_rootSet hy⟩
+    rw [aroots_eq_map_range_levelKummer hP
+      (IsPrimitiveRoot.coe_submonoidClass_iff.mpr (IsPrimitiveRoot.iff_orderOf.2 hζ)) hη] at hy'
+    obtain ⟨j, -, rfl⟩ := Multiset.mem_map.1 hy'
+    exact ⟨ζ ^ j, rfl⟩
+  · rintro _ ⟨ω, rfl⟩
+    exact mem_rootSet.2 ⟨hP.ne_zero, aeval_levelKummer_eq_zero hη ω⟩
+
 variable [∀ n : ℕ+, HasEnoughRootsOfUnity K n] {η : puiseuxField K} (hη : aeval η P = 0)
 include hη
 
@@ -119,9 +187,7 @@ include hη
 polynomial `P` over `K⸨X⸩` lies in level `n` exactly when the degree of `P` divides `n`. In
 particular this degree is the least level containing the root. -/
 theorem mem_level_iff_natDegree_dvd {n : ℕ+} : η ∈ level K n ↔ P.natDegree ∣ n := by
-  rw [mem_level_iff_finrank_adjoin_dvd,
-    adjoin.finrank ((isAlgebraic_laurentSeries K).isAlgebraic η).isIntegral,
-    ← minpoly.eq_of_irreducible hP hη, natDegree_mul_leadingCoeff_inv _ hP.ne_zero]
+  rw [mem_level_iff_finrank_adjoin_dvd, IntermediateField.finrank_adjoin_simple_eq_natDegree hP hη]
 
 /-- If `K` contains all roots of unity, then a root in the Puiseux field of an irreducible
 polynomial of degree `d` over `K⸨X⸩` lies in level `d`. -/

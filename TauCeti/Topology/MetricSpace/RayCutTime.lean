@@ -248,6 +248,22 @@ theorem mem_rayMinimizingTimes_of_lt_rayCutTime
     exists_lt_of_lt_csSup ⟨0, zero_mem_rayMinimizingTimes hR h0T h0S⟩ hcut
   exact mem_rayMinimizingTimes_of_le hγ h0S hu ht htu.le
 
+/-- Lowering a nonnegative cap truncates the cut time to the new cap. -/
+theorem rayCutTime_eq_min_of_le {r : ℝ} (hr : 0 ≤ r) (hrR : r ≤ R)
+    (hγ : ∀ u ≤ R, Icc 0 u ⊆ T → LipschitzOnWith 1 γ (Icc 0 u))
+    (h0T : 0 ∈ T) (h0S : γ 0 ∈ S) :
+    rayCutTime γ S T r = min r (rayCutTime γ S T R) := by
+  apply le_antisymm
+  · exact le_min (rayCutTime_mem_Icc hr h0T h0S).2
+      (rayCutTime_mono hr h0T h0S Subset.rfl hrR)
+  · by_contra! hlt
+    obtain ⟨s, hs, hsm⟩ := exists_between hlt
+    obtain ⟨hsr, hsR⟩ := lt_min_iff.mp hsm
+    have hs₀ := (rayCutTime_mem_Icc hr h0T h0S).1.trans hs.le
+    obtain ⟨_, hst, heq⟩ := mem_rayMinimizingTimes_of_lt_rayCutTime hγ (hr.trans hrR)
+      h0T h0S hs₀ hsR
+    exact hs.not_ge (le_rayCutTime ⟨⟨hs₀, hsr.le⟩, hst, heq⟩)
+
 /-- If the cut time lies in the time domain, it is a minimizing time. -/
 theorem rayCutTime_mem_rayMinimizingTimes
     (hγ : ∀ u ≤ R, Icc 0 u ⊆ T → LipschitzOnWith 1 γ (Icc 0 u)) (hR : 0 ≤ R) (h0T : 0 ∈ T)

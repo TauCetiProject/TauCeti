@@ -42,6 +42,8 @@ Mathlib's `p`-typical `TruncatedWittVector`.
 
 * `TauCeti.RamifiedWittVector.mem_ker_truncate`: the kernel of `truncate n` consists of the
   vectors whose first `n` coordinates vanish.
+* `TauCeti.RamifiedWittVector.forall_coeff_sub_mem_iff`: the first `n` coordinates of `x - y` lie
+  in an ideal `J` exactly when those of `x` and `y` are congruent modulo `J`.
 * `TauCeti.RamifiedWittVector.truncate_map` and `TauCeti.TruncatedRamifiedWittVector.truncate_map`:
   truncation and restriction commute with coefficient maps.
 * `TauCeti.RamifiedWittVector.ext_truncate`: a vector is determined by its truncations.
@@ -497,6 +499,23 @@ theorem lift_unique (g : S →ₐ[O] W A) (hg : ∀ k, (truncate k).comp g = f k
   AlgHom.ext fun s ↦ ext_truncate fun k ↦ by rw [truncate_lift, ← hg k, AlgHom.comp_apply]
 
 end Lift
+
+/-- The first `n` coordinates of `x - y` lie in `J` if and only if those of `x` and `y` agree
+modulo `J`. -/
+@[simp]
+theorem forall_coeff_sub_mem_iff (x y : W A) (J : Ideal A) (n : ℕ) :
+    (∀ i < n, (x - y).coeff i ∈ J) ↔ ∀ i < n, x.coeff i - y.coeff i ∈ J := by
+  let f : A →ₐ[O] A ⧸ J := Ideal.Quotient.mkₐ O J
+  have hf (a : A) : f a = 0 ↔ a ∈ J := Ideal.Quotient.eq_zero_iff_mem
+  have h₁ : truncate n (map f (x - y)) = 0 ↔ ∀ i < n, f ((x - y).coeff i) = 0 := by
+    simp only [TruncatedRamifiedWittVector.ext_iff, funext_iff, coeff_truncate,
+      TruncatedRamifiedWittVector.zero_coeff, coeff_map, Fin.forall_iff]
+  have h₂ : truncate n (map f x) = truncate n (map f y) ↔
+      ∀ i < n, f (x.coeff i) = f (y.coeff i) := by
+    simp only [TruncatedRamifiedWittVector.ext_iff, funext_iff, coeff_truncate, coeff_map,
+      Fin.forall_iff]
+  simp only [← hf, map_sub f (x.coeff _), sub_eq_zero]
+  rw [← h₁, ← h₂, map_sub, map_sub, sub_eq_zero]
 
 end RamifiedWittVector
 
