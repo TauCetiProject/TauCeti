@@ -77,16 +77,8 @@ example (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
     (hX : P.map (X 0) = cauchyMeasure 0 1) :
     TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - 0) / n) atTop id
       (fun _ ↦ P) (cauchyMeasure 0 1) := by
-  refine (hindep.tendstoInDistribution_sum_range_sub_div_iff (b := 0) hident).2
-    fun t ↦ tendsto_const_nhds.congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  have hn' : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
-  simp only [hX, Probability.charFun_cauchyMeasure, ← Complex.exp_natCast_mul, abs_div,
-    Nat.abs_cast, ← Complex.exp_add]
-  congr 1
-  push_cast
-  field_simp
-  simp
+  simpa using hindep.tendstoInDistribution_of_hasLaw_cauchyMeasure
+    fun i ↦ ⟨(hident i).aemeasurable_fst, (hident i).map_eq.trans hX⟩
 
 /-- For the passage times `T n` of the simple random walk, `T n / n²` converges in distribution to
 a random variable `Z` with the Lévy law, which is stable with index `1 / 2`, and
