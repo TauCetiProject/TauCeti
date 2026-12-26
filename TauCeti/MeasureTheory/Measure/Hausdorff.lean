@@ -99,6 +99,8 @@ gives the corresponding estimate on preimages within the domain.
 * `TauCeti.aemeasurable_hausdorffMeasure_inter_preimage_of_ae_eq_zero`: almost-everywhere
   measurability of fiber measures when `A` contains a σ-compact subset `S` on which `f` is
   continuous and `A \ S` has almost-everywhere null fibers.
+* `TauCeti.exists_isOpen_cover_tsum_ediam_rpow_lt`: if `μH[d] s < M`, then `s` has countable covers
+  by arbitrarily small open sets with `d`-dimensional sum less than `M`.
 * `TauCeti.hausdorffMeasure_le_of_forall_exists_closedBall_cover`: an upper bound for `μH[d]` from
   countable covers by small closed balls.
 * `TauCeti.exists_pos_forall_le_tsum_ediam_rpow`: a set of nonzero `μH[d]`, `d ≥ 0`, has

@@ -12,6 +12,7 @@ public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Bas
 
 import TauCeti.Analysis.SpecialFunctions.Pow.MoranEquation
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.DimensionUpperBound
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.NaturalMeasure
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.HausdorffDimension
 
 /-!
@@ -26,15 +27,17 @@ that meets `K` (`TauCeti.IFS.IsAttractor.strongOpenSetCondition_of_hausdorffMeas
 open set condition, the strong open set condition and `0 < μH[s] K` are equivalent
 (`TauCeti.IFS.IsAttractor.tfae_openSetCondition`).
 
-The converse holds in every metric space; only the theorem of Moran and Hutchinson uses the normed
-space. Its proof follows Bishop and Peres, with a different count of neighbours. Write `r_w` for the
-ratio of a word `w` and `K_w` for the image of `K` under `w`, the *cylinder* of `w`.
+The converse holds in every metric space and for arbitrary contractions with Lipschitz bounds
+`F.ratio i`; only the theorem of Moran and Hutchinson uses the normed space and the similarities.
+The proof of the converse follows Bishop and Peres, with a different count of neighbours. Write
+`r_w` for the ratio of a word `w` and `K_w` for the image of `K` under `w`, the *cylinder* of `w`.
 
 * The *neighbours* of a word `v` are the stopping words `w` at the scale `r_v` for which `K_w` meets
-  the `r_v`-neighbourhood of `K_v`. Their cylinders overlap in null sets, each has measure at least
-  `(r_v * min rᵢ) ^ s * μH[s] K`, and their union has diameter at most a constant times `r_v`. As
-  the Hausdorff measure on `K` is bounded by every cover, the measure of the union is at most a
-  constant times `r_v ^ s`. So if `0 < μH[s] K`, the number of neighbours is bounded.
+  the `r_v`-neighbourhood of `K_v`. Their cylinders overlap in null sets, each has measure
+  `r_w ^ s * μH[s] K`, which is at least `(r_v * min rᵢ) ^ s * μH[s] K`, and their union has
+  diameter at most a constant times `r_v`. As the Hausdorff measure on `K` is bounded by every
+  cover, the measure of the union is at most a constant times `r_v ^ s`. So if `0 < μH[s] K`, the
+  number of neighbours is bounded.
 * If `v` has the largest number of neighbours, every neighbour of `u ++ v` begins with `u`, for
   every word `u`. Hence for `i ≠ j` the cylinder of `i :: u ++ v` has distance at least
   `r_(i :: u ++ v)` from the image `F j '' K`.
@@ -219,11 +222,10 @@ private theorem ediam_biUnion_neighbours_le (hK : F.IsAttractor K) (v : List ι)
 
 variable [Fintype ι] [MeasurableSpace X] [BorelSpace X] {s : ℝ}
 
-/-- The images of the attractor `K` of a similarity system under the neighbours of `v` overlap in
-null sets, and each has at least the measure of a copy of `K` scaled by
-`F.wordRatio v * ⨅ i, F.ratio i`. -/
+/-- The images of the attractor `K` under the neighbours of `v` overlap in null sets, and each has
+at least the measure of `K` times the `s`-th power of `F.wordRatio v * ⨅ i, F.ratio i`. -/
 private theorem ncard_neighbours_mul_le_hausdorffMeasure (hK : F.IsAttractor K)
-    (hF : F.IsSimilarity) (hs : ∑ i, F.ratio i ^ s = 1) (v : List ι) :
+    (hs : ∑ i, F.ratio i ^ s = 1) (v : List ι) :
     (F.neighbours K v).ncard * (((F.wordRatio v * ⨅ i, F.ratio i : ℝ≥0) : ℝ≥0∞) ^ s * μH[s] K) ≤
       μH[s] (⋃ w ∈ F.neighbours K v, F.wordMap w '' K) := by
   have hs₀ : 0 ≤ s := NNReal.nonneg_of_sum_rpow_eq_one F.ratio_lt_one hs
@@ -242,20 +244,20 @@ private theorem ncard_neighbours_mul_le_hausdorffMeasure (hK : F.IsAttractor K)
   simp only [hfin.mem_toFinset] at hunion
   rw [hunion, ncard_eq_toFinset_card _ hfin, ← nsmul_eq_mul]
   refine Finset.card_nsmul_le_sum _ _ _ fun w hw ↦ ?_
-  rw [hF.hausdorffMeasure_wordMap_image hs₀]
+  rw [hK.hausdorffMeasure_wordMap_image hs]
   gcongr
   exact (mul_iInf_ratio_lt_wordRatio (hfin.mem_toFinset.1 hw).1).le
 
-/-- If the attractor `K` of a similarity system has positive `s`-dimensional Hausdorff measure,
-where `∑ i, F.ratio i ^ s = 1`, then the number of neighbours of a word `v` is bounded independently
-of `v`. -/
-private theorem exists_forall_ncard_neighbours_le (hK : F.IsAttractor K) (hF : F.IsSimilarity)
+/-- If the attractor `K` has positive `s`-dimensional Hausdorff measure, where
+`∑ i, F.ratio i ^ s = 1`, then the number of neighbours of a word `v` is bounded independently of
+`v`. -/
+private theorem exists_forall_ncard_neighbours_le (hK : F.IsAttractor K)
     (hs : ∑ i, F.ratio i ^ s = 1) (hpos : 0 < μH[s] K) :
     ∃ N, ∀ v, (F.neighbours K v).ncard ≤ N := by
   have hs₀ : 0 ≤ s := NNReal.nonneg_of_sum_rpow_eq_one F.ratio_lt_one hs
   have : Nonempty ι := hK.nonempty_index
   have hθ := F.iInf_ratio_pos
-  have hbound := hK.ncard_neighbours_mul_le_hausdorffMeasure hF hs
+  have hbound := hK.ncard_neighbours_mul_le_hausdorffMeasure hs
   set θ := ⨅ i, F.ratio i
   set C := ENNReal.ofReal (2 * (2 * diam K + 1))
   have hC : C ^ s ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hs₀ ENNReal.ofReal_ne_top
@@ -285,15 +287,16 @@ private theorem exists_forall_ncard_neighbours_le (hK : F.IsAttractor K) (hF : F
     ((ENNReal.mul_le_mul_iff_right hrs₀ hrs).1 hcount)
   exact_mod_cast (h.trans_lt hN).le
 
-/-- **Schief's theorem: positive measure implies the strong open set condition.** Let `F` be a
-similarity system with finitely many maps on a metric space, `K` an attractor of `F` and `s` a real
-number with `∑ i, F.ratio i ^ s = 1`. If the `s`-dimensional Hausdorff measure of `K` is positive,
-then the open set condition holds with an open set that meets `K` (Schief 1994, and Bishop and
-Peres, Theorem 9.6.1, in Euclidean space; Schief 1996 in complete metric spaces). -/
+/-- **Schief's theorem: positive measure implies the strong open set condition.** Let `F` be an
+iterated function system with finitely many maps on a metric space, `K` an attractor of `F` and `s`
+a real number with `∑ i, F.ratio i ^ s = 1`. If the `s`-dimensional Hausdorff measure of `K` is
+positive, then the open set condition holds with an open set that meets `K`. The maps need not be
+similarities: the Lipschitz bounds `F.ratio i` suffice (for similarities, Schief 1994, and Bishop
+and Peres, Theorem 9.6.1, in Euclidean space; Schief 1996 in complete metric spaces). -/
 theorem strongOpenSetCondition_of_hausdorffMeasure_pos (hK : F.IsAttractor K)
-    (hF : F.IsSimilarity) (hs : ∑ i, F.ratio i ^ s = 1) (hpos : 0 < μH[s] K) :
+    (hs : ∑ i, F.ratio i ^ s = 1) (hpos : 0 < μH[s] K) :
     F.StrongOpenSetCondition K :=
-  let ⟨_, hN⟩ := hK.exists_forall_ncard_neighbours_le hF hs hpos
+  let ⟨_, hN⟩ := hK.exists_forall_ncard_neighbours_le hs hpos
   hK.strongOpenSetCondition_of_ncard_neighbours_le hN
 
 /-- **Schief's theorem.** Let `F` be a similarity system with finitely many maps on a
@@ -307,7 +310,7 @@ theorem tfae_openSetCondition {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     List.TFAE [F.OpenSetCondition, F.StrongOpenSetCondition K, 0 < μH[s] K] := by
   tfae_have 2 → 1 := StrongOpenSetCondition.openSetCondition
   tfae_have 1 → 3 := fun h ↦ hK.hausdorffMeasure_pos_of_openSetCondition hF h hs
-  tfae_have 3 → 2 := hK.strongOpenSetCondition_of_hausdorffMeasure_pos hF hs
+  tfae_have 3 → 2 := hK.strongOpenSetCondition_of_hausdorffMeasure_pos hs
   tfae_finish
 
 end IsAttractor
