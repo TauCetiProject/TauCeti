@@ -122,7 +122,7 @@ instance isSchemeTheoreticallyDominant_toNormalization :
   ⟨f.ker_toNormalization⟩
 
 /-- The relative normalization of `J` along an isomorphism `f : Y ⟶ J` is `J` itself. -/
-theorem isIso_fromNormalization_of_isIso [IsIso f] : IsIso f.fromNormalization := by
+instance isIso_fromNormalization_of_isIso [IsIso f] : IsIso f.fromNormalization := by
   have : IsIso (f.toNormalization ≫ f.fromNormalization) := by
     rw [toNormalization_fromNormalization]
     infer_instance
@@ -136,7 +136,6 @@ theorem isPullback_toNormalization [IsOpenImmersion f] :
     IsPullback f.toNormalization (𝟙 Y) f.fromNormalization f := by
   -- `f.normalizationPullback f` identifies `pullback f.fromNormalization f` with the normalization
   -- of `Y` along the isomorphism `pullback.snd f f`, which is an isomorphism onto `Y`.
-  have := (pullback.snd f f).isIso_fromNormalization_of_isIso
   have : IsIso (f.normalizationPullback f ≫ pullback.snd f.fromNormalization f) := by
     rw [normalizationPullback_snd]
     infer_instance

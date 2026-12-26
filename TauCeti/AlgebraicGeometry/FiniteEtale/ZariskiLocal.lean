@@ -278,14 +278,11 @@ theorem essImage_pullback_of_openCover
       (Limits.pullback.snd ν (𝒲.f i)) := by
     obtain ⟨V', ⟨e⟩⟩ := hV i
     -- By definition, a base change is the fibre product with its second projection.
-    have he : e.inv.hom.left ≫ Limits.pullback.snd V'.obj.hom (Limits.pullback.snd j (𝒲.f i)) =
-      Limits.pullback.snd V.obj.hom (Limits.pullback.fst j (𝒲.f i)) := Over.w e.inv.hom
+    have sq : IsPullback _ (Limits.pullback.snd V.obj.hom (Limits.pullback.fst j (𝒲.f i)))
+        V'.obj.hom (Limits.pullback.snd j (𝒲.f i)) :=
+      .of_over_pullback_iso ((finiteEtaleSchemeProperty _).ι.mapIso e.symm)
     obtain ⟨φ, hφ⟩ := exists_iso_pullback_fromNormalization V.obj.hom (𝒲.f i) V'.obj.hom hX
-      ((finiteEtaleSchemeProperty _).ι ⋙ Over.forget _ |>.mapIso e.symm)
-      (by
-        simp only [Functor.mapIso_hom, Iso.symm_hom, Functor.comp_map, ObjectProperty.ι_map,
-          Over.forget_map]
-        exact he)
+      sq.isoPullback sq.isoPullback_hom_snd
     rw [← hφ]
     exact ⟨inferInstance, inferInstance⟩
   -- Instance search does not find this at a fixed universe.

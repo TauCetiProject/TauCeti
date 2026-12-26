@@ -90,18 +90,10 @@ theorem essImage_pullback_puncturedSpectrum_ι_of_isUnramifiedInCodimOne {A : Ty
   -- The restriction of `Spec B` is unramified in codimension one, so `B` is unramified along `π`.
   have hp : (p ∣_ IsLocalRing.puncturedSpectrum A).IsUnramifiedInCodimOne := by
     -- By definition, a base change is the fibre product with its second projection.
-    let ε : V.obj.left ≅ Limits.pullback p (IsLocalRing.puncturedSpectrum A).ι :=
-      ((finiteEtaleSchemeProperty _).ι ⋙ Over.forget _).mapIso e.symm
-    have hε : ε.hom ≫ Limits.pullback.snd p (IsLocalRing.puncturedSpectrum A).ι = V.obj.hom := by
-      simp only [ε, Functor.mapIso_hom, Iso.symm_hom, Functor.comp_map, ObjectProperty.ι_map,
-        Over.forget_map]
-      exact Over.w e.inv.hom
-    let i : V.obj.left ≅ p ⁻¹ᵁ IsLocalRing.puncturedSpectrum A :=
-      ε ≪≫ pullbackRestrictIsoRestrict p _
-    have hi : i.hom ≫ p ∣_ IsLocalRing.puncturedSpectrum A = V.obj.hom := by
-      rw [Iso.trans_hom, Category.assoc, pullbackRestrictIsoRestrict_hom_morphismRestrict, hε]
-    rw [← hi] at hV
-    exact hV.of_comp i.hom fun ξ _ ↦ inferInstance
+    have sq : IsPullback _ V.obj.hom p (IsLocalRing.puncturedSpectrum A).ι :=
+      .of_over_pullback_iso (Y := Over.mk p) ((finiteEtaleSchemeProperty _).ι.mapIso e.symm)
+    rw [← sq.isoIsPullback_hom_snd _ _ (isPullback_morphismRestrict p _).flip] at hV
+    exact hV.of_comp _ fun ξ _ ↦ inferInstance
   have haS : algebraMap A S π ∈ nonZeroDivisors S :=
     mem_nonZeroDivisors_iff_right.mpr fun s hs ↦ by
       rw [mul_comm, ← Algebra.smul_def] at hs
@@ -127,12 +119,11 @@ variable {X : Scheme.{u}} [IsLocallyNoetherian X] {U : X.Opens}
 /-- A finite étale cover `V` of a dense open `U`, unramified over `X` in codimension one, extends to
 an open `W ⊇ U` containing any given codimension-one point `ξ ∉ U` at which `X` is regular. -/
 private theorem exists_essImage_pullback_homOfLE (hU : Dense (U : Set X))
-    (hreg : ∀ ξ : CodimensionOnePoint X, (ξ : X) ∉ U → IsRegularLocalRing (X.presheaf.stalk ξ))
     (V : FiniteEtaleScheme U) (hV : V.obj.hom.IsUnramifiedInCodimOne)
-    (ξ : CodimensionOnePoint X) (hξ : (ξ : X) ∉ U) :
+    (ξ : CodimensionOnePoint X) (hξ : (ξ : X) ∉ U)
+    (hreg : IsRegularLocalRing (X.presheaf.stalk (ξ : X))) :
     ∃ (W : X.Opens) (hW : U ≤ W), (ξ : X) ∈ W ∧ (pullback (X.homOfLE hW)).essImage V := by
   let g := X.fromSpecStalk (ξ : X)
-  have := hreg ξ hξ
   -- The proper generizations of `ξ` lie in `U`, so the preimage of `U` in `Spec 𝒪_{X,ξ}` is the
   -- punctured spectrum.
   have hT : g ⁻¹ᵁ U = IsLocalRing.puncturedSpectrum (X.presheaf.stalk (ξ : X)) := by
@@ -203,7 +194,7 @@ theorem essImage_pullback_ι_of_isUnramifiedInCodimOne (hU : Dense (U : Set X))
     have hxU : x ∉ U := fun h ↦ hx (hUX₁ h)
     have hne : Order.coheight x ≠ 1 := fun h ↦ by
       obtain ⟨W, hW, hxW, hVW⟩ :=
-        exists_essImage_pullback_homOfLE hU (fun ξ ↦ hreg ξ) V hV ⟨x, h⟩ hxU
+        exists_essImage_pullback_homOfLE hU V hV ⟨x, h⟩ hxU (hreg x hxU)
       exact hx (le_iSup (fun W : J ↦ W.val) ⟨W, hW, hVW⟩ hxW)
     have h2 : 1 + 1 ≤ Order.coheight x :=
       Order.add_one_le_of_lt ((Scheme.Opens.one_le_coheight_of_notMem hU hxU).lt_of_ne' hne)

@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.DiscreteValuationRing.TamelyRamified
 
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
+import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.RingTheory.DiscreteValuationRing.BaseChange.TamelyRamified
@@ -188,16 +189,33 @@ theorem IsUnramifiedInCodimOne.of_comp {Z : Scheme.{u}} (p : Z ⟶ Y) [Surjectiv
   let : Algebra A (Y.residueField (p z)) := (X.presheaf.stalkSpecializes hy ≫ X.residue _ ≫
     (f ≫ U.ι).residueFieldMap (p z)).hom.toAlgebra
   let : Algebra (Y.residueField (p z)) (Z.residueField z) := (p.residueFieldMap z).hom.toAlgebra
-  have hz : ((p ≫ f) ≫ U.ι) z ⤳ ξ := hy
+  -- The point of `X` below `z` through `p ≫ f` is the point below `p z` through `f`. The residue
+  -- fields at the two are identified along this equation.
+  have hpz : ((p ≫ f) ≫ U.ι) z = (f ≫ U.ι) (p z) := by
+    rw [Category.assoc, Scheme.Hom.comp_apply p]
+  have hz : ((p ≫ f) ≫ U.ι) z ⤳ ξ := by rwa [hpz]
   let : Algebra A (Z.residueField z) := (X.presheaf.stalkSpecializes hz ≫ X.residue _ ≫
     ((p ≫ f) ≫ U.ι).residueFieldMap z).hom.toAlgebra
   have : IsScalarTower A K (Y.residueField (p z)) := .of_algebraMap_eq fun _ ↦ rfl
-  have hcomp : ((p ≫ f) ≫ U.ι).residueFieldMap z =
-      (f ≫ U.ι).residueFieldMap (p z) ≫ p.residueFieldMap z :=
-    Scheme.residueFieldMap_comp p (f ≫ U.ι) z
+  have hcomp : (X.residueFieldCongr hpz).inv ≫ ((p ≫ f) ≫ U.ι).residueFieldMap z =
+      (f ≫ U.ι).residueFieldMap (p z) ≫ p.residueFieldMap z := by
+    rw [residueFieldCongr_inv_residueFieldMap_congr (Category.assoc p f U.ι) hpz
+      (Scheme.Hom.comp_apply p (f ≫ U.ι) z),
+      residueFieldCongr_inv_residueFieldMap_comp p (f ≫ U.ι) rfl rfl]
+    simp
+  have hmap : X.presheaf.stalkSpecializes hz ≫ X.residue _ ≫
+        ((p ≫ f) ≫ U.ι).residueFieldMap z =
+      (X.presheaf.stalkSpecializes hy ≫ X.residue _ ≫ (f ≫ U.ι).residueFieldMap (p z)) ≫
+        p.residueFieldMap z := by
+    have hres {x x' : X} (e : x = x') (hx : x ⤳ ξ) (hx' : x' ⤳ ξ) :
+        X.presheaf.stalkSpecializes hx' ≫ X.residue x' ≫ (X.residueFieldCongr e).inv =
+          X.presheaf.stalkSpecializes hx ≫ X.residue x := by
+      subst e
+      simp
+    rw [Category.assoc (X.presheaf.stalkSpecializes hy), Category.assoc (X.residue _), ← hcomp,
+      ← reassoc_of% hres hpz hz hy]
   have : IsScalarTower A (Y.residueField (p z)) (Z.residueField z) :=
-    .of_algebraMap_eq fun a ↦ ConcreteCategory.congr_hom
-      (congrArg (fun k ↦ X.presheaf.stalkSpecializes hy ≫ X.residue _ ≫ k) hcomp) a
+    .of_algebraMap_eq' (congrArg CommRingCat.Hom.hom hmap)
   have : FiniteDimensional K (Y.residueField (p z)) := Scheme.Hom.finite_residueField (f ≫ U.ι) _
   exact TauCeti.Algebra.IsUnramifiedWRT.tower_bot (K := K) (h ξ hξ z hz)
 
