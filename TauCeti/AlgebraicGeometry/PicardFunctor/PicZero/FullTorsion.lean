@@ -37,7 +37,10 @@ first two hold whenever `ℓ` is different from the characteristic of `K`: the r
 `Pic⁰_{X/K}` is proper and smooth, so its `ℓ`-torsion is finite and étale
 (`isFinite_torsion_picardComponent_zero` and `etale_torsion_picardComponent_zero` in
 `TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Torsion`). So for such `ℓ` only the rank
-`ℓ ^ (2g)` remains an input.
+`ℓ ^ (2g)` remains an input. That rank is the degree of multiplication by `ℓ` on the Jacobian
+(`finrank_torsion_picardComponent_zero`); over a subfield of `ℂ` it is `ℓ ^ (2g)`, and
+`TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.FullTorsion.Complex` states the theorems there
+without the rank hypothesis.
 
 The extension is built in two steps. First `X` acquires a rational point over a finite separable
 extension `K₁ / K`, of degree at most `2g - 2` when `g ≥ 2`
