@@ -57,6 +57,16 @@ open CategoryTheory WithConv
 
 namespace AlgHom
 
+/-- A map `θ : A → B` of value algebras that intertwines `σ` with `τ` induces a homomorphism of
+monoids of points that intertwines the actions of `σ` and `τ`. So it induces maps of twisted
+conjugacy classes and functors of groupoids (`MonoidHom.TwistedConjClasses.map`,
+`MonoidHom.TwistedConjGroupoid.map`). -/
+theorem mapValue_comp_mapValue_eq {R A B H : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    [CommSemiring B] [Algebra R B] [Semiring H] [Bialgebra R H] {σ : A →ₐ[R] A} {τ : B →ₐ[R] B}
+    {θ : A →ₐ[R] B} (hθ : θ.comp σ = τ.comp θ) :
+    (mapValue (H := H) θ).comp (mapValue σ) = (mapValue τ).comp (mapValue θ) := by
+  rw [← mapValue_comp, hθ, mapValue_comp]
+
 variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] (σ : A →ₐ[R] A)
   {H H' H'' : Type*} [Semiring H] [HopfAlgebra R H] [Semiring H'] [HopfAlgebra R H']
   [Semiring H''] [HopfAlgebra R H'']
@@ -74,15 +84,6 @@ over `R`. Its objects are the points, and an arrow `b ⟶ c` is a point `g` with
 `g * b * (σ ∘ g)⁻¹ = c`. -/
 abbrev TwistedConjGroupoid : Type _ :=
   (mapValue (H := H) σ).TwistedConjGroupoid
-
-variable {σ} in
-omit [HopfAlgebra R H] in
-/-- A map `θ : A → B` of value algebras that intertwines `σ` with `τ` induces a homomorphism of
-monoids of points that intertwines the actions of `σ` and `τ`. -/
-theorem mapValue_comp_mapValue_eq [Bialgebra R H] {B : Type*} [CommSemiring B] [Algebra R B]
-    {τ : B →ₐ[R] B} {θ : A →ₐ[R] B} (hθ : θ.comp σ = τ.comp θ) :
-    (mapValue (H := H) θ).comp (mapValue σ) = (mapValue τ).comp (mapValue θ) := by
-  rw [← mapValue_comp, hθ, mapValue_comp]
 
 namespace TwistedConjClasses
 

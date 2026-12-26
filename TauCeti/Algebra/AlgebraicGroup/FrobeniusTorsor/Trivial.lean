@@ -37,6 +37,8 @@ only if it has a section over `L`.
   `σ`-twisted conjugation. It is fully faithful.
 * `TauCeti.FrobeniusTorsor.pullbackOfPoint`: the pullback of the torsor of `b` along `θ` is the
   torsor of `θ(b)`. This is natural by `TauCeti.FrobeniusTorsor.ofPointFunctorCompPullbackIso`.
+* `TauCeti.FrobeniusTorsor.twistedConjClass P hP`: the `σ`-conjugacy class of a torsor `P` with a
+  Frobenius that has a section.
 
 ## Main results
 
@@ -45,6 +47,10 @@ only if it has a section over `L`.
   and only if `b` and `c` are `σ`-conjugate.
 * `TauCeti.FrobeniusTorsor.exists_nonempty_iso_ofPoint_iff`: a torsor with a Frobenius is isomorphic
   to the torsor of a point if and only if it has a section.
+* `TauCeti.FrobeniusTorsor.twistedConjClass_eq_iff_nonempty_iso`: two torsors that have sections are
+  isomorphic if and only if they have the same class.
+* `TauCeti.FrobeniusTorsor.twistedConjClass_pullback`: the class of a pullback along `θ` is the image
+  of the class under `θ`.
 * `TauCeti.FrobeniusTorsor.nonempty_equivalence_punit`: for the trivial group the groupoid of
   torsors with a Frobenius is terminal.
 
@@ -192,7 +198,7 @@ theorem ofPointHom_comp {θ : L →ₐ[k] L'} {θ' : L' →ₐ[k] L''} {θ'' : L
             ← h', map_mul, mul_inv_rev]
           simp only [mul_assoc]) :=
   SemilinearHom.ofPoint_ext fun x ↦ by
-    simp [← AlgHom.comp_apply, e]
+    simp [e]
 
 /-- The inverse of the translation by `g` over the identity of `L` is the translation by `g⁻¹`. -/
 @[simp]
@@ -274,12 +280,14 @@ noncomputable def ofPointMap {b c : WithConv (H →ₐ[k] L)} (g : WithConv (H �
   ⟨ofPointHom (AlgHom.id k L) ((AlgHom.comp_id σ).trans (AlgHom.id_comp σ).symm) g
     (by rw [h, AlgHom.mapValue_id, MonoidHom.id_apply])⟩
 
+/-- The map of coordinate rings of the left translation by `g`. -/
 @[simp]
-theorem ofPointMap_comorphism_ofPointEquiv {b c : WithConv (H →ₐ[k] L)} (g : WithConv (H →ₐ[k] L))
-    (h : g * b * (AlgHom.mapValue σ g)⁻¹ = c) (x : L ⊗[k] H) :
-    (ofPointMap g h).comorphism.toAlgHom (ofPointEquiv σ c x) =
-      ofPointEquiv σ b (translate (AlgHom.id k L) g x) := by
-  rw [ofPointMap, ofPointHom_ofPointEquiv]
+theorem comorphism_ofPointMap {b c : WithConv (H →ₐ[k] L)} (g : WithConv (H →ₐ[k] L))
+    (h : g * b * (AlgHom.mapValue σ g)⁻¹ = c) :
+    (ofPointMap g h).comorphism =
+      ofPointHom (AlgHom.id k L) ((AlgHom.comp_id σ).trans (AlgHom.id_comp σ).symm) g
+        (by rw [h, AlgHom.mapValue_id, MonoidHom.id_apply]) :=
+  (rfl)
 
 /-- Two morphisms to the torsor of a point are equal if they agree on the elements of
 `L ⊗[k] H`. -/
@@ -313,7 +321,7 @@ theorem pullbackOfPoint_hom_naturality (θ : L →ₐ[k] L') (hθ : σ'.comp θ 
 theorem ofPointMap_inj {b c g g' : WithConv (H →ₐ[k] L)}
     {h : g * b * (AlgHom.mapValue σ g)⁻¹ = c} {h' : g' * b * (AlgHom.mapValue σ g')⁻¹ = c} :
     ofPointMap g h = ofPointMap g' h' ↔ g = g' := by
-  rw [ofPointMap, ofPointMap, Hom.mk.injEq, ofPointHom_inj]
+  rw [Hom.ext_iff, comorphism_ofPointMap, comorphism_ofPointMap, ofPointHom_inj]
 
 /-- The left translation by the unit point is the identity. -/
 @[simp]
@@ -329,14 +337,16 @@ theorem ofPointMap_comp {b c d g g' : WithConv (H →ₐ[k] L)}
     ofPointMap g h ≫ ofPointMap g' h' =
       ofPointMap (g' * g) (by rw [← h', ← h, map_mul, mul_inv_rev]; simp only [mul_assoc]) :=
   Hom.ext <| by
-    simp only [ofPointMap, comorphism_comp, ofPointHom_comp, AlgHom.mapValue_id, MonoidHom.id_apply]
+    simp only [comorphism_ofPointMap, comorphism_comp, ofPointHom_comp, AlgHom.mapValue_id,
+      MonoidHom.id_apply]
 
 /-- The inverse of the left translation by `g` is the left translation by `g⁻¹`. -/
 @[simp]
 theorem ofPointMap_inv {b c g : WithConv (H →ₐ[k] L)}
     (h : g * b * (AlgHom.mapValue σ g)⁻¹ = c) :
     inv (ofPointMap g h) = ofPointMap g⁻¹ (by rw [← h, map_inv]; group) :=
-  Hom.ext <| by rw [comorphism_inv, ofPointMap, ofPointHom_symm, ofPointMap]
+  Hom.ext <| by
+    rw [comorphism_inv, comorphism_ofPointMap, ofPointHom_symm, comorphism_ofPointMap]
 
 /-- Equal points define equal morphisms, up to the identifications of the torsors of equal
 points. -/
@@ -521,6 +531,56 @@ theorem essImage_ofPointFunctor_iff {P : FrobeniusTorsor H σ} :
   exact exists_congr fun b ↦ by
     rw [ofPointFunctor_obj]
     exact ⟨fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩⟩
+
+/-- If a torsor has a section, so does its pullback. -/
+theorem nonempty_algHom_pullback {P : FrobeniusTorsor H σ} (hP : Nonempty (P.carrier →ₐ[L] L))
+    (θ : L →ₐ[k] L') (hθ : σ'.comp θ = θ.comp σ) :
+    Nonempty ((P.pullback θ hθ).carrier →ₐ[L'] L') := by
+  obtain ⟨b, ⟨e⟩⟩ := exists_nonempty_iso_ofPoint_iff.2 hP
+  exact exists_nonempty_iso_ofPoint_iff.1
+    ⟨_, ⟨(pullbackFunctor θ hθ).mapIso e ≪≫ (pullbackOfPoint θ hθ rfl).symm⟩⟩
+
+/-- **The `σ`-conjugacy class of a torsor with a Frobenius that has a section**: the class of every
+point `b` of `G` with values in `L` such that the torsor is isomorphic to the trivial torsor with
+Frobenius `b σ` (`twistedConjClass_eq_mk_iff`). -/
+noncomputable def twistedConjClass (P : FrobeniusTorsor H σ) (hP : Nonempty (P.carrier →ₐ[L] L)) :
+    σ.TwistedConjClasses H :=
+  .mk _ (exists_nonempty_iso_ofPoint_iff.2 hP).choose
+
+/-- The class of a torsor is the class of `b` if and only if the torsor is isomorphic to that of
+`b`. -/
+theorem twistedConjClass_eq_mk_iff {P : FrobeniusTorsor H σ} (hP : Nonempty (P.carrier →ₐ[L] L))
+    {b : WithConv (H →ₐ[k] L)} :
+    P.twistedConjClass hP = .mk _ b ↔ Nonempty (P ≅ ofPoint σ b) := by
+  obtain ⟨e⟩ := (exists_nonempty_iso_ofPoint_iff.2 hP).choose_spec
+  rw [twistedConjClass, ← nonempty_iso_ofPoint_iff]
+  exact ⟨fun ⟨f⟩ ↦ ⟨e ≪≫ f⟩, fun ⟨f⟩ ↦ ⟨e.symm ≪≫ f⟩⟩
+
+/-- The class of the torsor of `b` is the class of `b`. -/
+@[simp]
+theorem twistedConjClass_ofPoint (b : WithConv (H →ₐ[k] L)) :
+    (ofPoint σ b).twistedConjClass (exists_nonempty_iso_ofPoint_iff.1 ⟨b, ⟨Iso.refl _⟩⟩) =
+      .mk _ b :=
+  (twistedConjClass_eq_mk_iff _).2 ⟨Iso.refl _⟩
+
+/-- **Two torsors that have sections are isomorphic if and only if they have the same class.** -/
+theorem twistedConjClass_eq_iff_nonempty_iso {P Q : FrobeniusTorsor H σ}
+    (hP : Nonempty (P.carrier →ₐ[L] L)) (hQ : Nonempty (Q.carrier →ₐ[L] L)) :
+    P.twistedConjClass hP = Q.twistedConjClass hQ ↔ Nonempty (P ≅ Q) := by
+  obtain ⟨b, ⟨e⟩⟩ := exists_nonempty_iso_ofPoint_iff.2 hQ
+  rw [(twistedConjClass_eq_mk_iff hQ).2 ⟨e⟩, twistedConjClass_eq_mk_iff]
+  exact ⟨fun ⟨f⟩ ↦ ⟨f ≪≫ e.symm⟩, fun ⟨f⟩ ↦ ⟨f ≪≫ e⟩⟩
+
+/-- The class of the pullback along `θ` is the image of the class under `θ`. -/
+theorem twistedConjClass_pullback {P : FrobeniusTorsor H σ} (hP : Nonempty (P.carrier →ₐ[L] L))
+    (θ : L →ₐ[k] L') (hθ : σ'.comp θ = θ.comp σ) :
+    (P.pullback θ hθ).twistedConjClass (nonempty_algHom_pullback hP θ hθ) =
+      MonoidHom.TwistedConjClasses.map (AlgHom.mapValue θ)
+        (AlgHom.mapValue_comp_mapValue_eq hθ.symm) (P.twistedConjClass hP) := by
+  obtain ⟨b, ⟨e⟩⟩ := exists_nonempty_iso_ofPoint_iff.2 hP
+  rw [(twistedConjClass_eq_mk_iff hP).2 ⟨e⟩, MonoidHom.TwistedConjClasses.map_mk,
+    twistedConjClass_eq_mk_iff]
+  exact ⟨(pullbackFunctor θ hθ).mapIso e ≪≫ (pullbackOfPoint θ hθ rfl).symm⟩
 
 end OfPoint
 

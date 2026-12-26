@@ -391,6 +391,14 @@ theorem translate_comp_translate (θ' : T →ₐ[R] U) (g' : WithConv (H →ₐ[
   rw [translate_def θ' g', cofreeLift_comp _ _ (coact_translate θ g), lift_comp_translate,
     translate_def]
 
+/-- The composite of two translations, applied to an element. -/
+@[simp]
+theorem translate_translate (θ' : T →ₐ[R] U) (g' : WithConv (H →ₐ[R] U))
+    (θ : S →ₐ[R] T) (g : WithConv (H →ₐ[R] T)) (x : S ⊗[R] H) :
+    translate θ' g' (translate θ g x) =
+      translate (θ'.comp θ) (AlgHom.mapValue θ' g * g') x :=
+  DFunLike.congr_fun (translate_comp_translate θ' g' θ g) x
+
 /-- A translation determines its point. -/
 theorem translate_injective (θ : S →ₐ[R] T) : Function.Injective (translate (H := H) θ) :=
   fun g g' h ↦ ofConv_injective <| by
