@@ -9,8 +9,9 @@ public import Mathlib.Geometry.Manifold.IsManifold.Basic
 public import TauCeti.LowDimTopology.SimplyConnectedThreeManifold
 public import TauCeti.Topology.CWComplex.Classical.CWType
 public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
-import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.AbelianSpace
+import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.DiskBoundary
 import TauCeti.AlgebraicTopology.Homotopy.Whitehead
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Noncompact
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 import TauCeti.Geometry.Manifold.Morse.CWModel
 import TauCeti.Geometry.Manifold.PoincareConjecture
@@ -58,20 +59,13 @@ theorem isWeakHomotopyEquivalence_sphere_three_iff_isUnit (hd : finrank ℝ E = 
     f.hom.IsWeakHomotopyEquivalence ↔
       IsUnit (homotopyGroupThreeManifoldAddEquiv hd z x
         (Additive.ofMul (HomotopyGroup.map f.hom hf ⟦diskBoundaryGenLoop 3⟧))) := by
-  let e : TopCat.sphere.{u} 3 ≃ₜ Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 :=
-    Homeomorph.ulift
-  have : SimplyConnectedSpace (TopCat.sphere.{u} 3) :=
-    e.toHomotopyEquiv.simplyConnectedSpace_of_sphere_euclideanSpace (n := 3) (by decide)
+  have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
+  have hM (k : ℕ) (hk : k < 3) := subsingleton_homotopyGroup_threeManifold_of_lt hd x hk
+  have hgt (k : ℕ) (hk : k > 3) :=
+    isZero_singularHomology_of_lt (M := M) (ModuleCat.of ℤ (ULift.{u} ℤ)) hd hk
   rw [← forall_isIso_singularHomologyMap_sphere_three_iff_isUnit hd z f hf,
-    ContinuousMap.isWeakHomotopyEquivalence_iff_isIso_singularHomologyMap
-      (ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ), TopCat.ofHom_hom]
-  -- Whitehead uses the lifted ring, whereas the coordinate calculation lifts only
-  -- the coefficient module. Restriction of scalars reflects isomorphisms.
-  refine forall_congr' fun n ↦ ?_
-  have h := congrArg IsIso (TopCat.singularHomologyUliftIso_hom_naturality ℤ f n)
-  rw [isIso_comp_right_iff, isIso_comp_left_iff,
-    isIso_iff_of_reflects_iso _ (ModuleCat.restrictScalars _)] at h
-  exact iff_of_eq h.symm
+    f.isWeakHomotopyEquivalence_sphere_iff_bijective_zmultiplesHom (n := 1) hf hM hgt,
+    f.forall_isIso_singularHomologyMap_sphere_iff_bijective_zmultiplesHom (n := 1) hf hM hgt]
 
 /-- At any point of a closed simply connected three-manifold of CW type, the generator of
 `π₃` with coordinate one at `z` is realized by the forward map of a homotopy equivalence.
