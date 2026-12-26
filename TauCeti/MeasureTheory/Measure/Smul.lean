@@ -8,12 +8,13 @@ module
 public import Mathlib.MeasureTheory.Measure.Restrict
 public import Mathlib.MeasureTheory.Measure.CompleteLattice
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
+import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
 # Scalar multiples of measures
 
 Bounds between scalar multiples of measures: moving a scalar to the other side, restricting to a
-smaller set, and comparing measures on a finite space.
+smaller set, passing to the limit in the scalar, and comparing measures on a finite space.
 
 ## Main results
 
@@ -21,6 +22,8 @@ smaller set, and comparing measures on a finite space.
   stays below the same upper bound when the restriction set shrinks.
 * `MeasureTheory.Measure.measure_inter_eq_zero_of_smul_restrict_le`: if a positive multiple of
   `μ.restrict s` is at most `ν`, then `μ` gives measure zero to the part in `s` of a `ν`-null set.
+* `MeasureTheory.Measure.le_smul_of_forall_lt_le_smul`: domination by every larger scalar
+  gives domination by the limiting positive scalar.
 * `MeasureTheory.Measure.pos_of_smul_le_smul`: if `a μ ≤ b μ` for a nonzero measure `μ`, with
   `a > 0`, then `b > 0`.
 * `MeasureTheory.Measure.smul_le_iff_le_inv_smul`: `c μ ≤ ν` if and only if `μ ≤ c⁻¹ ν`, for a
@@ -29,11 +32,17 @@ smaller set, and comparing measures on a finite space.
   absolutely continuous with respect to `μ`.
 * `MeasureTheory.Measure.AbsolutelyContinuous.exists_le_smul`: on a finite space, a finite measure
   is at most a multiple of any measure with respect to which it is absolutely continuous.
+
+The limiting scalar bound is used to extend the open-set mass estimates in Riccardo Brasca's
+`VariableComassMeasureConvergence.lean` to arbitrary sets. The open-set estimates are in
+ColdingMinicozziTheory at commit `ba6f65bfe13f`.
+https://github.com/riccardobrasca/ColdingMinicozziTheory/commit/ba6f65bfe13f
 -/
 
 public section
 
-open Set
+open Filter Set
+open scoped Topology
 open scoped ENNReal NNReal
 
 namespace MeasureTheory
@@ -61,6 +70,18 @@ theorem pos_of_smul_le_smul {α : Type*} [MeasurableSpace α] {μ : Measure α} 
   refine pos_iff_ne_zero.2 fun h0 => hμ ?_
   rw [h0, zero_smul, Measure.nonpos_iff_eq_zero'] at h
   exact (Measure.ennreal_smul_eq_zero.mp h).resolve_left ha.ne'
+
+/-- Domination by every larger positive scalar implies domination by the scalar itself. -/
+theorem le_smul_of_forall_lt_le_smul {X : Type*} [MeasurableSpace X] {μ ν : Measure X}
+    {c : ℝ≥0} (hc : 0 < c) (h : ∀ d > c, μ ≤ d • ν) : μ ≤ c • ν := by
+  refine Measure.le_iff.2 fun A hA ↦ ?_
+  rw [smul_apply, ENNReal.smul_def, smul_eq_mul]
+  have hlim : Tendsto (fun d : ℝ≥0 ↦ (d : ℝ≥0∞) * ν A) (𝓝[>] c) (𝓝 ((c : ℝ≥0∞) * ν A)) :=
+    tendsto_nhdsWithin_of_tendsto_nhds <| (ENNReal.continuousAt_mul_const
+      (Or.inr (by exact_mod_cast hc.ne'))).comp ENNReal.continuous_coe.continuousAt
+  refine ge_of_tendsto hlim <| eventually_mem_nhdsWithin.mono fun d hd ↦ ?_
+  have hle := Measure.le_iff.1 (h d hd) A hA
+  rwa [smul_apply, ENNReal.smul_def, smul_eq_mul] at hle
 
 /-- For a finite nonzero scalar `c`, the lower bound `c μ ≤ ν` is the upper bound `μ ≤ c⁻¹ ν`. -/
 theorem smul_le_iff_le_inv_smul {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {c : ℝ≥0∞}
