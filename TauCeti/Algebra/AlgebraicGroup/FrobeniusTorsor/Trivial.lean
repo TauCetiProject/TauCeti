@@ -49,8 +49,8 @@ only if it has a section over `L`.
   to the torsor of a point if and only if it has a section.
 * `TauCeti.FrobeniusTorsor.twistedConjClass_eq_iff_nonempty_iso`: two torsors that have sections are
   isomorphic if and only if they have the same class.
-* `TauCeti.FrobeniusTorsor.twistedConjClass_pullback`: the class of a pullback along `θ` is the image
-  of the class under `θ`.
+* `TauCeti.FrobeniusTorsor.twistedConjClass_pullback`: the class of a pullback along `θ` is the
+  image of the class under `θ`.
 * `TauCeti.FrobeniusTorsor.nonempty_equivalence_punit`: for the trivial group the groupoid of
   torsors with a Frobenius is terminal.
 
@@ -531,14 +531,6 @@ theorem essImage_ofPointFunctor_iff {P : FrobeniusTorsor H σ} :
   exact exists_congr fun b ↦ by
     rw [ofPointFunctor_obj]
     exact ⟨fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩⟩
-
-/-- If a torsor has a section, so does its pullback. -/
-theorem nonempty_algHom_pullback {P : FrobeniusTorsor H σ} (hP : Nonempty (P.carrier →ₐ[L] L))
-    (θ : L →ₐ[k] L') (hθ : σ'.comp θ = θ.comp σ) :
-    Nonempty ((P.pullback θ hθ).carrier →ₐ[L'] L') := by
-  obtain ⟨b, ⟨e⟩⟩ := exists_nonempty_iso_ofPoint_iff.2 hP
-  exact exists_nonempty_iso_ofPoint_iff.1
-    ⟨_, ⟨(pullbackFunctor θ hθ).mapIso e ≪≫ (pullbackOfPoint θ hθ rfl).symm⟩⟩
 
 /-- **The `σ`-conjugacy class of a torsor with a Frobenius that has a section**: the class of every
 point `b` of `G` with values in `L` such that the torsor is isomorphic to the trivial torsor with

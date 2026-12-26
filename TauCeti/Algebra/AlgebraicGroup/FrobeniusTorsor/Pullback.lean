@@ -41,6 +41,8 @@ Frobenius over a family of rings, one for each object of a category `C`, form a 
 
 ## Main results
 
+* `TauCeti.FrobeniusTorsor.nonempty_algHom_pullback`: the pullback of a torsor with a section has a
+  section.
 * `TauCeti.FrobeniusTorsor.frobeniusIso_hom_naturality`: the isomorphism `P ≅ σ^* P` is natural.
 * `TauCeti.FrobeniusTorsor.frobeniusIso_pullback_hom`: it is compatible with pullback along `θ`.
 * `TauCeti.FrobeniusTorsor.pullbackComp_assoc`, `pullbackComp_id_left` and `pullbackComp_id_right`:
@@ -341,6 +343,20 @@ theorem pullbackDescEquiv_symm_apply (hσ : σ''.comp θ' = θ'.comp σ') (hθ :
     (ψ : SemilinearHom θ' (P.pullback θ h) S) :
     (pullbackDescEquiv h hσ hθ).symm ψ = ψ.comp (P.toPullback θ h) hθ :=
   (rfl)
+
+/-- If a torsor has a section, so does its pullback. -/
+theorem nonempty_algHom_pullback (hP : Nonempty (P.carrier →ₐ[L] L)) (θ : L →ₐ[k] L')
+    (h : σ'.comp θ = θ.comp σ) : Nonempty ((P.pullback θ h).carrier →ₐ[L'] L') := by
+  let := θ.toRingHom.toAlgebra
+  have : IsScalarTower k L L' := .of_algebraMap_eq fun r ↦ (θ.commutes r).symm
+  obtain ⟨s⟩ := hP
+  have hs (l : L) : AlgHom.id k L' (algebraMap L L' l) =
+      θ.comp (s.restrictScalars k) (algebraMap L P.carrier l) := by
+    simp [RingHom.algebraMap_toAlgebra]
+  exact ⟨{
+    toRingHom := (baseChangeDescAlgHom (DFunLike.congr_fun h) (.id k L')
+      (θ.comp (s.restrictScalars k)) hs).toRingHom
+    commutes' := baseChangeDescAlgHom_algebraMap _ _ _ hs }⟩
 
 private theorem comp_id_eq_id_comp (σ : L →ₐ[k] L) :
     σ.comp (AlgHom.id k L) = (AlgHom.id k L).comp σ :=
