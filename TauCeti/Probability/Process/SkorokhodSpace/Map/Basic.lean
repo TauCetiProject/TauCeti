@@ -69,6 +69,12 @@ theorem map_eq_ofFun (f : E → F) (x : Cadlag E) : map f x = ofFun (f ∘ x) :=
 theorem map_apply (x : Cadlag E) (hf : Continuous f) (t : ℝ≥0) : map f x t = f (x t) := by
   rw [coe_map x hf, comp_apply]
 
+/-- For continuous `g` and `h`, the path `(g + h) ∘ x` is the sum of the paths `g ∘ x` and
+`h ∘ x`. -/
+theorem coe_map_add [Add F] [ContinuousAdd F] {g h : E → F} (x : Cadlag E) (hg : Continuous g)
+    (hh : Continuous h) : ⇑(map (g + h) x) = map g x + map h x := by
+  rw [coe_map x (hg.add hh), coe_map x hg, coe_map x hh, Pi.add_comp]
+
 /-- Composing with the identity does not change a path. -/
 @[simp] theorem map_id (x : Cadlag E) : map id x = x := by
   rw [map_eq_ofFun, id_comp, ofFun_coe]

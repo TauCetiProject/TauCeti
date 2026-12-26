@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
-import Mathlib.Topology.UniformSpace.UniformApproximation
 import TauCeti.Probability.Process.SkorokhodSpace.Convergence
 import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Limit
 import TauCeti.Probability.Process.SkorokhodSpace.TimeChange
@@ -51,6 +50,10 @@ of a set `S`, then every cluster point is the right limit along `S` of the limit
   limit differs from the value at `t` of a cluster point by at most its jump at `t`.
 * `MapClusterPt.tendsto_cadlag_nhdsWithin`: the values of a cluster point are the right limits of
   the limiting values.
+
+* `Filter.Tendsto.cadlag_apply_eq_of_forall`: if a continuous function of the values of two
+  convergent families of paths gives a convergent family of paths, then the limits satisfy the same
+  relation.
 
 ## References
 
@@ -163,15 +166,9 @@ a time `σ (y, s)` that tends to `t`. -/
 private theorem exists_tendsto_edist_apply (x : Cadlag E) (t : ℝ≥0) :
     ∃ σ : Cadlag E × ℝ≥0 → ℝ≥0, Tendsto σ (𝓝 (x, t)) (𝓝 t) ∧
       Tendsto (fun p ↦ edist (p.1 p.2) (x (σ p))) (𝓝 (x, t)) (𝓝 0) := by
+  obtain ⟨r, hr⟩ := (tendsto_id (x := 𝓝 x)).exists_orderIso_tendsto_edist_cadlag_apply
   rw [nhds_prod_eq]
-  obtain ⟨r, hr, hx⟩ := exists_orderIso_tendstoLocallyUniformly_of_tendsto
-    (tendsto_fst : Tendsto Prod.fst (𝓝 x ×ˢ 𝓝 t) (𝓝 x))
-  have hσ : Tendsto (fun p : Cadlag E × ℝ≥0 ↦ (r p).symm p.2) (𝓝 x ×ˢ 𝓝 t) (𝓝 t) :=
-    hr.tendsto_comp continuousAt_id tendsto_snd
-  refine ⟨_, hσ, ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_⟩
-  have h := (tendstoLocallyUniformly_iff_forall_tendsto.1 hx t).comp (tendsto_id.prodMk hσ)
-  filter_upwards [h.eventually (edist_mem_uniformity hε)] with p hp
-  simpa only [comp_apply, id_eq, OrderIso.apply_symm_apply, edist_comm] using hp.le
+  exact ⟨_, (hr t).2⟩
 
 /-- If the jump of `x` at `t` is less than `c`, then for every path `y` close enough to `x` in the
 J1 topology and every time `s` close enough to `t`, the values `y s` and `x s` are at distance less
@@ -276,5 +273,28 @@ theorem _root_.MapClusterPt.tendsto_cadlag_nhdsWithin (hx : MapClusterPt x l Z) 
       (.of_forall fun _ ↦ zero_le) ?_)
   filter_upwards [self_mem_nhdsWithin] with s hs
   exact (edist_triangle _ (x s) _).trans (by gcongr; exact hx.edist_cadlag_apply_le (hf s hs.1))
+
+omit [PseudoEMetricSpace E] in
+/-- **Relations between paths pass to J1 limits.** Let `u a → w`, `u' a → w'` and `v a → z` in the
+J1 topology, with `v a s = φ (u a s) (u' a s)` at every time `s`, for a continuous `φ`. Then
+`z t = φ (w t) (w' t)` at every time `t`, even though the paths `s ↦ (u a s, u' a s)` need not
+converge. The space of values of `φ` has to be separated and the filter nontrivial. -/
+theorem _root_.Filter.Tendsto.cadlag_apply_eq_of_forall [l.NeBot] {F G : Type*}
+    [PseudoEMetricSpace E] [PseudoEMetricSpace F] [EMetricSpace G] {φ : E → F → G}
+    {u : ι → Cadlag E} {u' : ι → Cadlag F} {v : ι → Cadlag G} {w : Cadlag E} {w' : Cadlag F}
+    {z : Cadlag G} (hu : Tendsto u l (𝓝 w)) (hu' : Tendsto u' l (𝓝 w')) (hv : Tendsto v l (𝓝 z))
+    (hφ : Continuous φ.uncurry) (h : ∀ a s, v a s = φ (u a s) (u' a s)) (t : ℝ≥0) :
+    z t = φ (w t) (w' t) := by
+  -- The evaluations converge at the times where the three limits are continuous.
+  let p : Cadlag (E × F × G) := ⟨fun s ↦ (w s, w' s, z s), w.isCadlag.continuous_comp₂
+    (w'.isCadlag.continuous_comp₂ z.isCadlag continuous_id) continuous_id⟩
+  have hz : z = ⟨fun s ↦ φ (w s) (w' s), w.isCadlag.continuous_comp₂ w'.isCadlag hφ⟩ := by
+    refine p.dense_setOf_continuousAt.cadlag_eq fun s (hs : ContinuousAt p s) ↦ ?_
+    have hw := (continuousAt_eval_iff.2 hs.fst).tendsto.comp hu
+    have hw' := (continuousAt_eval_iff.2 hs.snd.fst).tendsto.comp hu'
+    have hz := (continuousAt_eval_iff.2 hs.snd.snd).tendsto.comp hv
+    exact tendsto_nhds_unique (hz.congr fun a ↦ h a s)
+      ((hφ.tendsto (w s, w' s)).comp (hw.prodMk_nhds hw'))
+  exact DFunLike.congr_fun hz t
 
 end TauCeti.Cadlag

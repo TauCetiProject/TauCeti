@@ -32,6 +32,8 @@ the finitely many exceptional members of a family for which a uniform tail bound
 * `TauCeti.isTightMeasureSet_of_forall_exists_isCompact_closure`: a set of measures is tight if
   countably many events of arbitrarily small mass can be removed so that what remains is relatively
   compact.
+* `TauCeti.isTightMeasureSet_of_forall_map`: a set of measures is tight if its images under
+  countably many maps are, provided that these maps together detect relatively compact sets.
 * `TauCeti.isTightMeasureSet_of_finite`: a finite set of finite measures is tight.
 * `TauCeti.isTightMeasureSet_range_of_finite`: a family of finite measures indexed by a finite type
   has tight range.
@@ -106,6 +108,24 @@ theorem isTightMeasureSet_of_forall_exists_isCompact_closure {ι β : Type*} [Co
     _ ≤ ∑' i, P (B i) := measure_iUnion_le B
     _ ≤ ∑' i, ε i := tsum_le_tsum (hBS P hP)
     _ ≤ η := hsum.le
+
+/-- **Tightness from countably many images.** Let `g k` be countably many maps, almost everywhere
+measurable for every measure of a set `S`, such that the points sent by every `g k` into a compact
+set `K k` form a relatively compact set, whatever the `K k`. If the images of `S` under every `g k`
+are tight, then so is `S`. For a single map `g`, the
+condition holds if `β` is Hausdorff and `g` is proper. -/
+theorem isTightMeasureSet_of_forall_map {κ β : Type*} {γ : κ → Type*} [Countable κ]
+    [MeasurableSpace β] [TopologicalSpace β] [∀ k, MeasurableSpace (γ k)]
+    [∀ k, TopologicalSpace (γ k)] {g : ∀ k, β → γ k} {S : Set (Measure β)}
+    (hgm : ∀ k, ∀ P ∈ S, AEMeasurable (g k) P)
+    (hg : ∀ K : ∀ k, Set (γ k), (∀ k, IsCompact (K k)) → IsCompact (closure (⋂ k, g k ⁻¹' K k)))
+    (hS : ∀ k, IsTightMeasureSet (Measure.map (g k) '' S)) : IsTightMeasureSet S := by
+  refine isTightMeasureSet_of_forall_exists_isCompact_closure (ι := κ) fun ε hε ↦ ?_
+  choose K hK hKS using fun k ↦
+    isTightMeasureSet_iff_exists_isCompact_measure_compl_le.1 (hS k) (ε k) (hε k)
+  refine ⟨fun k ↦ g k ⁻¹' (K k)ᶜ, fun P hP k ↦
+    (Measure.le_map_apply (hgm k P hP) _).trans (hKS k _ (mem_image_of_mem _ hP)), ?_⟩
+  simpa only [compl_iUnion, preimage_compl, compl_compl] using hg K hK
 
 /-- **A finite set of finite measures is tight.** Singletons are tight and tightness is closed
 under unions; the empty case routes through an arbitrary singleton, as Mathlib has no dedicated
