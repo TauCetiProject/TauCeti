@@ -72,7 +72,8 @@ for a nonempty weight (`TauCeti.DominantWeight.detShift_shift`).
   polynomial dominant weights of `GL n`.
 * `TauCeti.DominantWeight.shift_weightOfShape_detShiftShape`: the determinant twist
   `λ = μ + λₙ·(1, …, 1)` with `μ = detShiftShape λ`, together with
-  `TauCeti.DominantWeight.colLen_zero_detShiftShape_le_pred`, which bounds `μ` by `n - 1` rows.
+  `TauCeti.DominantWeight.colLen_zero_detShiftShape_le_pred`, which bounds `μ` by `n - 1` rows;
+  for `n = 1` the diagram `μ` is empty (`TauCeti.DominantWeight.card_detShiftShape_fin_one`).
 * `TauCeti.DominantWeight.eq_detShift_and_eq_detShiftShape`: that decomposition is the only one
   whose diagram has at most `n - 1` rows.
 * `TauCeti.DominantWeight.detShiftShape_eq_detShiftShape_iff`: the polynomial part is a complete
@@ -556,6 +557,11 @@ theorem colLen_zero_detShiftShape_le_pred (l : DominantWeight n) :
 form consumed by the dictionary between weights and Young diagrams. -/
 theorem colLen_zero_detShiftShape_le (l : DominantWeight n) : l.detShiftShape.colLen 0 ≤ n :=
   (colLen_zero_detShiftShape_le_pred l).trans (Nat.sub_le n 1)
+
+/-- A dominant weight of rank one has no polynomial part. -/
+theorem card_detShiftShape_fin_one (l : DominantWeight 1) : l.detShiftShape.card = 0 := by
+  simpa using YoungDiagram.card_eq_sum_range_rowLen l.detShiftShape
+    l.colLen_zero_detShiftShape_le_pred
 
 /-- **Shifting does not move the polynomial part**: `λ` and `λ + m·(1, …, 1)` have the same Young
 diagram, because the shift moves the last entry by `m` as well and is then subtracted off again.
