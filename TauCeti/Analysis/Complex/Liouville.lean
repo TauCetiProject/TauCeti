@@ -33,8 +33,10 @@ that is little-o of `z²` is affine, with its value and derivative at zero as co
 identifies the exponent in an order-one Hadamard factorization.
 
 An entire function with values in a complex normed space that is `O(z)` at infinity and `o(z)` along
-some nontrivial filter tending to infinity, for example because it is bounded on a half-plane, is
-constant (`Differentiable.apply_eq_apply_of_isBigO_id_of_isLittleO_id`).
+some nontrivial filter tending to infinity is constant
+(`Differentiable.apply_eq_apply_of_isBigO_id_of_isLittleO_id`). This applies when the function is
+bounded for `Re z ≤ a` and at most a constant times `‖z‖` for `a ≤ Re z`
+(`Differentiable.apply_eq_apply_of_norm_le_of_re_le`).
 
 An entire function whose iterated derivatives at `0` vanish beyond order `n` is the polynomial of
 degree at most `n` given by its Taylor coefficients
@@ -136,6 +138,34 @@ theorem Differentiable.apply_eq_apply_of_isBigO_id_of_isLittleO_id {E : Type*}
     (e.toContinuousLinearMap.differentiable.comp hf)
     (IsBigO.of_norm_left (by simpa only [he] using hO.norm_left)) hl
     (IsLittleO.of_norm_left (by simpa only [he] using ho.norm_left)) z w)
+
+/-- **Liouville's theorem at linear growth, for a function bounded on a half-plane.** An entire
+function `f` with values in a complex normed space such that `‖f z‖ ≤ M` for `Re z ≤ a` and
+`‖f z‖ ≤ N * ‖z‖` for `a ≤ Re z` is constant. -/
+theorem Differentiable.apply_eq_apply_of_norm_le_of_re_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {f : ℂ → E} {a M N : ℝ} (hf : Differentiable ℂ f)
+    (hM : ∀ z : ℂ, z.re ≤ a → ‖f z‖ ≤ M) (hN : ∀ z : ℂ, a ≤ z.re → ‖f z‖ ≤ N * ‖z‖) (z w : ℂ) :
+    f z = f w := by
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM a (Complex.ofReal_re a).le)
+  have hneg : Tendsto (fun x : ℝ ↦ (-x : ℂ)) atTop (cobounded ℂ) := by
+    rw [← tendsto_norm_atTop_iff_cobounded]
+    simpa using tendsto_abs_atTop_atTop
+  refine hf.apply_eq_apply_of_isBigO_id_of_isLittleO_id (l := map (fun x : ℝ ↦ (-x : ℂ)) atTop)
+    (.of_bound (max M N) ?_) hneg ?_ z w
+  · filter_upwards [tendsto_norm_cobounded_atTop.eventually_ge_atTop 1] with z hz
+    rcases le_total z.re a with h | h
+    · exact ((hM z h).trans (le_mul_of_one_le_right hM0 hz)).trans
+        (mul_le_mul_of_nonneg_right (le_max_left M N) (norm_nonneg z))
+    · exact (hN z h).trans (mul_le_mul_of_nonneg_right (le_max_right M N) (norm_nonneg z))
+  · -- On the negative real axis `f` is bounded, so it is `o(z)` there.
+    have hO : f =O[map (fun x : ℝ ↦ (-x : ℂ)) atTop] (fun _ ↦ (1 : ℝ)) := by
+      refine .of_bound M (eventually_map.2 ((eventually_ge_atTop (-a)).mono fun x hx ↦ ?_))
+      have hx' : (-x : ℂ).re ≤ a := by
+        rw [Complex.neg_re, Complex.ofReal_re]
+        linarith
+      simpa using hM _ hx'
+    exact hO.trans_isLittleO (isLittleO_const_left.2
+      (.inr (tendsto_norm_cobounded_atTop.mono_left hneg)))
 
 /-- An entire function that is little-o of `z ^ (n + 1)` is a polynomial of degree at most `n`. -/
 theorem Differentiable.exists_eq_polynomial_eval_of_isLittleO_pow {n : ℕ} {f : ℂ → ℂ}

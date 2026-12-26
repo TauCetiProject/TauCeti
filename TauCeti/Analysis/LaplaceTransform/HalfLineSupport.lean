@@ -52,35 +52,12 @@ has the transform of a constant and is constant by Lerch's theorem. As `Q(0) = 0
 
 public section
 
-open Asymptotics Bornology Filter MeasureTheory Set
+open Filter MeasureTheory Set
 open scoped Complex Interval Topology
 
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℝ → E} {G : ℂ → E} {h : ℝ}
-
-/-- An entire function bounded by `M` for `Re z ≤ 1` and by `M ‖z‖` for `Re z ≥ 1` is constant. -/
-private theorem apply_eq_apply_of_norm_le {K : ℂ → E} {M : ℝ}
-    (hK : Differentiable ℂ K) (h₁ : ∀ z : ℂ, z.re ≤ 1 → ‖K z‖ ≤ M)
-    (h₂ : ∀ z : ℂ, 1 ≤ z.re → ‖K z‖ ≤ M * ‖z‖) (z w : ℂ) : K z = K w := by
-  have hM : 0 ≤ M := (norm_nonneg _).trans (h₁ 0 (by simp))
-  have hneg : Tendsto (fun x : ℝ ↦ (-x : ℂ)) atTop (cobounded ℂ) := by
-    rw [← tendsto_norm_atTop_iff_cobounded]
-    simpa using tendsto_abs_atTop_atTop
-  refine hK.apply_eq_apply_of_isBigO_id_of_isLittleO_id (l := map (fun x : ℝ ↦ (-x : ℂ)) atTop)
-    (.of_bound M ?_) hneg ?_ z w
-  · filter_upwards [tendsto_norm_cobounded_atTop.eventually_ge_atTop 1] with z hz
-    rcases le_total 1 z.re with h | h
-    · exact h₂ z h
-    · exact (h₁ z h).trans (le_mul_of_one_le_right hM hz)
-  · have hO : K =O[map (fun x : ℝ ↦ (-x : ℂ)) atTop] (fun _ ↦ (1 : ℝ)) := by
-      refine .of_bound M (eventually_map.2 ((eventually_ge_atTop 0).mono fun x hx ↦ ?_))
-      have hx' : (-x : ℂ).re ≤ 1 := by
-        rw [Complex.neg_re, Complex.ofReal_re]
-        linarith
-      simpa using h₁ _ hx'
-    exact hO.trans_isLittleO (isLittleO_const_left.2
-      (.inr (tendsto_norm_cobounded_atTop.mono_left hneg)))
 
 /-- The bound on `e^{hz} (w - ∫₀^h e^{-zt} f(t) dt)` for `Re z ≤ 1` when `w` satisfies the growth
 bound with constant `C`. -/
@@ -141,9 +118,7 @@ private theorem eq_zero_of_forall_smul_integral_eq {Q : ℝ → E} {B : ℝ} {k 
     (hk : ∀ x : ℝ, 0 < x → (x : ℂ) • ∫ t in Ioi (0 : ℝ), cexp (-x * t) • Q t = k)
     {t : ℝ} (ht : 0 ≤ t) : Q t = 0 := by
   have hcexp (s t : ℝ) (v : E) : cexp (-s * t) • v = Real.exp (-s * t) • v := by
-    rw [← Complex.coe_smul]
-    push_cast
-    rfl
+    simp only [← Complex.ofReal_neg, ← Complex.ofReal_mul, ← Complex.ofReal_exp, Complex.coe_smul]
   have hint {g : ℝ → E} (hg : ContinuousOn g (Ioi 0)) {M : ℝ} (hM : ∀ t, 0 < t → ‖g t‖ ≤ M) :
       IntegrableOn (fun t ↦ Real.exp (-1 * t) • g t) (Ioi 0) := by
     simpa only [hcexp, IntegrableOn] using integrable_cexp_neg_mul_smul_of_norm_le_mul_exp
@@ -195,6 +170,9 @@ private theorem ae_eq_zero_Ioi_of_norm_le_mul_exp_aux {B C : ℝ} (hh : 0 ≤ h)
   have hK : Differentiable ℂ K := (by fun_prop : Differentiable ℂ fun z : ℂ ↦ cexp (z * h)).smul
     (hG.sub differentiable_intervalIntegral_cexp_neg_mul_smul)
   have hB0 : 0 ≤ B + B := (norm_nonneg _).trans (hQB 0 le_rfl)
+  -- `K` is bounded for `Re z ≤ 1`, by the growth bound on `G`.
+  have hleft (z : ℂ) (hz : z.re ≤ 1) : ‖K z‖ ≤ Real.exp h * (C + ∫ t in (0 : ℝ)..h, ‖f t‖) :=
+    norm_cexp_smul_sub_le hh hz (hC z)
   -- `K z = O(z)` for `Re z ≥ 1`, by the bound on `Q`.
   have hright (z : ℂ) (hz : 1 ≤ z.re) : ‖K z‖ ≤ (B + B) * ‖z‖ := by
     have hbound := norm_integral_cexp_neg_mul_smul_le_of_norm_le_mul_exp (f := Q) (s := z) (σ := 0)
@@ -204,13 +182,10 @@ private theorem ae_eq_zero_Ioi_of_norm_le_mul_exp_aux {B C : ℝ} (hh : 0 ≤ h)
     gcongr
     refine hbound.trans ?_
     simpa using div_le_self hB0 hz
-  have hconst := apply_eq_apply_of_norm_le hK
-    (fun z hz ↦ (norm_cexp_smul_sub_le hh hz (hC z)).trans
-      (le_max_left _ (B + B)))
-    fun z hz ↦ (hright z hz).trans (by gcongr; exact le_max_right _ _)
   have hQ0 (T : ℝ) (hT : 0 ≤ T) : Q T = 0 :=
     eq_zero_of_forall_smul_integral_eq (k := K 0) (by simp [Q]) hQc hQB
-      (fun x hx ↦ (hKQ x (by simpa using hx)).symm.trans (hconst x 0)) hT
+      (fun x hx ↦ (hKQ x (by simpa using hx)).symm.trans
+        (hK.apply_eq_apply_of_norm_le_of_re_le hleft hright x 0)) hT
   refine ae_eq_zero_Ioi_of_forall_intervalIntegral_eq_zero
     (fun T hT ↦ hfi hh (hh.trans hT)) fun T hT ↦ ?_
   simpa [Q] using hQ0 (T - h) (sub_nonneg.2 hT)
