@@ -58,7 +58,8 @@ theorem span_eq_top_of_spa_eq_biUnion_rationalSubset (Aplus : Subring A)
     (hplus : IsRingOfIntegralElements Aplus) {T : Finset A}
     (hcov : spa Aplus = ⋃ t ∈ T, rationalSubset Aplus T t) :
     Ideal.span (T : Set A) = ⊤ := by
-  refine (span_eq_top_iff_forall_mem_spa_exists_notMem_supp Aplus hplus).mpr fun v hv ↦ ?_
+  refine (span_eq_top_iff_forall_mem_spa_exists_notMem_supp Aplus
+    hplus.le_powerBoundedSubring).mpr fun v hv ↦ ?_
   obtain ⟨t, ht, hmem⟩ := Set.mem_iUnion₂.mp (hcov ▸ hv)
   exact ⟨t, ht, fun hsupp ↦
     ((mem_rationalSubset_iff Aplus T t v).mp hmem).2.2 ((mem_supp_iff v t).mp hsupp)⟩

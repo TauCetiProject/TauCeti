@@ -109,8 +109,10 @@ theorem mapDomain_dotAlternatization [Fintype P.weylGroup] [Fintype Q.weylGroup]
 to simple roots: the image of `χ(λ)` under `e^x ↦ e^{f x}` is `χ(f λ)`. -/
 theorem mapDomain_weylCharacter (lam : M) :
     mapDomain f.weightMap (weylCharacter P b lam) = weylCharacter Q b' (f.weightMap lam) := by
-  have := P.finite_weylGroup_of_base b
-  have := Q.finite_weylGroup_of_base b'
+  let _ := Fintype.ofFinite ι
+  let _ := Fintype.ofFinite ι₂
+  have := P.finite_weylGroup_of_isAnisotropic
+  have := Q.finite_weylGroup_of_isAnisotropic
   let _ := Fintype.ofFinite P.weylGroup
   let _ := Fintype.ofFinite Q.weylGroup
   rw [eq_weylCharacter_iff, ← f.mapDomain_weylDenominator hb, ← mapDomain_mul,

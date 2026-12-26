@@ -403,7 +403,8 @@ omit [Fintype P.weylGroup] in
 private lemma weylCharacter_mem_cosetPart (lam : M) :
     weylCharacter P b lam ∈ cosetPart P ((P.rootSpan ℤ).mkQ lam) := by
   classical
-  have := P.finite_weylGroup_of_base b
+  let _ := Fintype.ofFinite ι
+  have := P.finite_weylGroup_of_isAnisotropic
   let _ := Fintype.ofFinite P.weylGroup
   suffices h : (DirectSum.decompose (cosetPart P) (weylCharacter P b lam)
       ((P.rootSpan ℤ).mkQ lam) : AddMonoidAlgebra ℤ M) = weylCharacter P b lam from

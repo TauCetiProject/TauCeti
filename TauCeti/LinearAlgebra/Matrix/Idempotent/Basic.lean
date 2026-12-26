@@ -12,11 +12,11 @@ public import Mathlib.RingTheory.Finiteness.Projective
 public import TauCeti.Algebra.Module.Projective.Complement
 public import TauCeti.Data.Matrix.Block
 public import TauCeti.Data.Matrix.Mul
+public import TauCeti.LinearAlgebra.End.Idempotent
 public import TauCeti.LinearAlgebra.Matrix.Range
 public import TauCeti.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Algebra.Ring.Pi
-import TauCeti.LinearAlgebra.End.Idempotent
 import TauCeti.Data.Matrix.Composition
 import TauCeti.Data.Matrix.Basic
 
@@ -546,33 +546,26 @@ for idempotent `e` and `f`, right multiplication by `x` and `y` induces `Aᵐ e 
 def linearEquivRangeVecMulLinearOfMulEq
     {e : Matrix ι ι A} {f : Matrix κ κ A} {x : Matrix ι κ A} {y : Matrix κ ι A}
     (hxy : x * y = e) (hyx : y * x = f) (he : IsIdempotentElem e) (hf : IsIdempotentElem f) :
-    range e.vecMulLinear ≃ₗ[A] range f.vecMulLinear where
-  toFun v := ⟨v ᵥ* x, by
-    rw [hf.mem_range_vecMulLinear_iff, vecMul_vecMul, ← hyx, ← Matrix.mul_assoc, hxy,
-      ← vecMul_vecMul, he.mem_range_vecMulLinear_iff.1 v.property]⟩
-  invFun w := ⟨w ᵥ* y, by
-    rw [he.mem_range_vecMulLinear_iff, vecMul_vecMul, ← hxy, ← Matrix.mul_assoc, hyx,
-      ← vecMul_vecMul, hf.mem_range_vecMulLinear_iff.1 w.property]⟩
-  map_add' _ _ := Subtype.ext (add_vecMul _ _ _)
-  map_smul' _ _ := Subtype.ext (smul_vecMul _ _ _)
-  left_inv v := Subtype.ext <| by
-    simp [vecMul_vecMul, hxy, he.mem_range_vecMulLinear_iff.1 v.property]
-  right_inv w := Subtype.ext <| by
-    simp [vecMul_vecMul, hyx, hf.mem_range_vecMulLinear_iff.1 w.property]
+    range e.vecMulLinear ≃ₗ[A] range f.vecMulLinear :=
+  LinearMap.IsIdempotentElem.rangeEquivOfCompEq (x := x.vecMulLinear) (y := y.vecMulLinear)
+    he.vecMulLinear hf.vecMulLinear
+    (LinearMap.ext fun v ↦ by simp [hxy]) (LinearMap.ext fun w ↦ by simp [hyx])
 
 @[simp]
 theorem coe_linearEquivRangeVecMulLinearOfMulEq_apply
     {e : Matrix ι ι A} {f : Matrix κ κ A} {x : Matrix ι κ A} {y : Matrix κ ι A}
     (hxy : x * y = e) (hyx : y * x = f) (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
     (v : range e.vecMulLinear) :
-    (linearEquivRangeVecMulLinearOfMulEq hxy hyx he hf v : κ → A) = v ᵥ* x := (rfl)
+    (linearEquivRangeVecMulLinearOfMulEq hxy hyx he hf v : κ → A) = v ᵥ* x := by
+  simp [linearEquivRangeVecMulLinearOfMulEq]
 
 @[simp]
 theorem coe_linearEquivRangeVecMulLinearOfMulEq_symm_apply
     {e : Matrix ι ι A} {f : Matrix κ κ A} {x : Matrix ι κ A} {y : Matrix κ ι A}
     (hxy : x * y = e) (hyx : y * x = f) (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
     (w : range f.vecMulLinear) :
-    ((linearEquivRangeVecMulLinearOfMulEq hxy hyx he hf).symm w : ι → A) = w ᵥ* y := (rfl)
+    ((linearEquivRangeVecMulLinearOfMulEq hxy hyx he hf).symm w : ι → A) = w ᵥ* y := by
+  simp [linearEquivRangeVecMulLinearOfMulEq]
 
 /-- **Algebraic equivalence of idempotent matrices.** The ranges of right multiplication by two
 idempotent matrices `e` and `f` are isomorphic left `A`-modules if and only if `e` and `f` are
