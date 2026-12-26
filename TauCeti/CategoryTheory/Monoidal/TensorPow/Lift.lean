@@ -76,6 +76,21 @@ theorem tensorPowAddIso_hom_tensorPowLift (f : X ⟶ M) (m n : ℕ) :
     simp only [associator_naturality_left_assoc]
     simp [whisker_exchange_assoc]
 
+/-- On a nonempty tensor with its last factor split off, multiply the image of the other factors by
+the image of the last one. -/
+@[reassoc]
+theorem tensorPowSuccIso_hom_tensorPowLift (f : X ⟶ M) (n : ℕ) :
+    (tensorPowSuccIso X n).hom ≫ tensorPowLift f (n + 1) = (tensorPowLift f n ⊗ₘ f) ≫ μ[M] := by
+  induction n with
+  | zero => simp [tensorHom_def']
+  | succ n ih =>
+    rw [tensorPowSuccIso_succ_hom, tensorPowLift_succ f (n + 1), Category.assoc,
+      tensorHom_def'_assoc, ← whiskerLeft_comp_assoc, ih, tensorPowLift_succ f n]
+    simp only [tensorHom_def', MonoidalCategory.whiskerLeft_comp, Category.assoc,
+      comp_whiskerRight, MonObj.mul_assoc]
+    simp only [associator_naturality_left_assoc]
+    simp [whisker_exchange_assoc]
+
 /-- Iterated multiplication commutes with a morphism of monoid objects. -/
 @[simp, reassoc]
 theorem tensorPowLift_comp (f : X ⟶ M) (g : M ⟶ N) [IsMonHom g] (n : ℕ) :

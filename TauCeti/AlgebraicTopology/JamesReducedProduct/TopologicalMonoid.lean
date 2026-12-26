@@ -238,7 +238,7 @@ theorem continuousMul_of_isCoherentWith [T2Space X] (hAc : IsCoherentWith (range
       have := isCompact_iff_compactSpace.1 ((hKK n).prod (hKK n))
       have := (Homeomorph.Set.prod (K n) (K n)).symm.t2Space
       inferInstance
-  exact continuousMul_of_uCompactlyGeneratedSpace_prod
+  exact KContinuousMul.continuousMul
 
 /-- **The James reduced product of a Hausdorff CW complex with countably many cells is a
 topological monoid**: its multiplication is continuous for the product topology of `J X × J X`. -/

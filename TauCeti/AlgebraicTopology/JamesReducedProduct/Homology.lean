@@ -349,12 +349,12 @@ theorem filtrationProdHomologyMap_def (r n : ℕ) : filtrationProdHomologyMap X 
       (TopCat.ofHom (filtrationMulLetter X x₀ r)) n :=
   (rfl)
 
-/-- **Multiplication by a letter on homology, on maps from compactly generated spaces.** If
-`g : Z ⟶ J_r X × X` is a map from a compactly generated space and `φ : Z ⟶ J_(r+1) X` multiplies
-the components of `g`, then `g` followed by multiplication by a letter is `φ` on homology. -/
+/-- **Multiplication by a letter on homology, on continuous maps.** If `g : Z ⟶ J_r X × X` and
+`φ : Z ⟶ J_(r+1) X` are continuous and `φ` multiplies the components of `g`, then `g` followed by
+multiplication by a letter is `φ` on homology. -/
 @[reassoc]
 theorem singularHomologyFunctor_map_comp_filtrationProdHomologyMap {r : ℕ} {Z : TopCat.{u}}
-    [UCompactlyGeneratedSpace.{u} Z] (g : Z ⟶ TopCat.of (filtration X x₀ r) ⊗ TopCat.of X)
+    (g : Z ⟶ TopCat.of (filtration X x₀ r) ⊗ TopCat.of X)
     (φ : Z ⟶ TopCat.of (filtration X x₀ (r + 1)))
     (hφ : ∀ z, (φ z : JamesReducedProduct X x₀) =
       ((g z).1 : JamesReducedProduct X x₀) * letter (g z).2) (n : ℕ) :
@@ -406,13 +406,12 @@ theorem letterHomologyMap_def (n : ℕ) : letterHomologyMap X x₀ R n =
       (TopCat.ofHom (filtrationLetter X x₀)) n :=
   (rfl)
 
-/-- **Letters on homology, on maps from compactly generated spaces.** If `g : Z ⟶ X` is a map from a
-compactly generated space and `φ : Z ⟶ J_1 X` sends a point to the letter of its image, then `g`
-followed by `letterHomologyMap` is `φ` on homology. -/
+/-- **Letters on homology, on continuous maps.** If `g : Z ⟶ X` and `φ : Z ⟶ J_1 X` are continuous
+and `φ` sends a point to the letter of its image, then `g` followed by `letterHomologyMap` is `φ` on
+homology. -/
 @[reassoc]
 theorem singularHomologyFunctor_map_comp_letterHomologyMap {Z : TopCat.{u}}
-    [UCompactlyGeneratedSpace.{u} Z] (g : Z ⟶ TopCat.of X)
-    (φ : Z ⟶ TopCat.of (filtration X x₀ (0 + 1)))
+    (g : Z ⟶ TopCat.of X) (φ : Z ⟶ TopCat.of (filtration X x₀ (0 + 1)))
     (hφ : ∀ z, (φ z : JamesReducedProduct X x₀) = letter (g z)) (n : ℕ) :
     ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map g ≫ letterHomologyMap X x₀ R n =
       ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map φ := by
