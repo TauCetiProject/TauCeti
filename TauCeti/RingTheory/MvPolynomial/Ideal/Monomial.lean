@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.MvPolynomial.Ideal
+public import Mathlib.Order.Filter.AtTopBot.Basic
 public import TauCeti.Data.Finsupp.LexSegment
 public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
+import TauCeti.Data.Finsupp.Diagram
+import TauCeti.Data.Finsupp.Multiset
 import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 import TauCeti.RingTheory.MvPolynomial.Groebner.Homogeneous
 
@@ -50,6 +52,10 @@ The exponents of degree `d + 1` in an ideal contain the upper shadow of those of
   the monomials outside it.
 * `Ideal.monomialUpShadow_monomialsOfDegree_subset`: the monomials of an ideal are closed under
   upper shadows.
+* `Ideal.eventually_monomialUpShadow_monomialsOfDegree_eq`: in large degrees each monomial in
+  the ideal is a variable times a monomial in the ideal.
+* `MonomialOrder.hilbertFunction_eq_ncard_standardMonomials`: the Hilbert function of a
+  homogeneous ideal counts its standard monomials in each degree.
 * `Ideal.IsMonomial.hilbertFunction_add_card_monomialsOfDegree`: the Hilbert function of a
   monomial ideal counts the monomials outside it.
 * `MonomialOrder.isMonomial_span_leadingTerm`, `MonomialOrder.hilbertFunction_span_leadingTerm`:
@@ -69,6 +75,18 @@ public section
 open MvPolynomial Finset
 
 attribute [local instance] MvPolynomial.gradedAlgebra MvPolynomial.weightedGradedAlgebra
+
+/-- For any monomial order, the Hilbert function of a homogeneous ideal in degree `s`
+counts its standard monomials of degree `s`. If there are infinitely many, both the
+finrank and the natural cardinality are zero by convention. -/
+theorem MonomialOrder.hilbertFunction_eq_ncard_standardMonomials {σ k : Type*} [Field k]
+    (m : MonomialOrder σ) {I : Ideal (MvPolynomial σ k)}
+    (hI : I.IsHomogeneous (homogeneousSubmodule σ k)) (s : ℕ) :
+    I.hilbertFunction s = (m.standardMonomials I ∩ {c | c.degree = s}).ncard := by
+  rw [Ideal.hilbertFunction_def, TauCeti.GradedAlgebra.quotientPiece_def,
+    ← weightedHomogeneousSubmodule_one, m.finrank_map_weightedHomogeneousSubmodule
+      (Ideal.isHomogeneous_weightedHomogeneousSubmodule_one_iff.mpr hI),
+    Nat.card_coe_set_eq, Pi.one_def, ← Finsupp.degree_eq_weight_one]
 
 namespace Ideal
 
@@ -193,6 +211,32 @@ theorem monomialUpShadow_monomialsOfDegree_subset [DecidableEq σ] (I : Ideal (M
   rw [← mul_one (1 : R), ← monomial_mul_monomial]
   exact I.mul_mem_right _ hu.2
 
+open Filter in
+/-- In sufficiently large degrees, the monomials in an ideal are exactly the products of
+variables with monomials of the preceding degree in the ideal. This holds for every ideal,
+since Dickson's lemma bounds the degrees of its minimal monomials. -/
+theorem eventually_monomialUpShadow_monomialsOfDegree_eq [DecidableEq σ]
+    (I : Ideal (MvPolynomial σ R)) :
+    ∀ᶠ d in atTop, (I.monomialsOfDegree d).monomialUpShadow = I.monomialsOfDegree (d + 1) := by
+  let D : Set (σ →₀ ℕ) := {u | monomial u 1 ∈ I}
+  filter_upwards [eventually_ge_atTop (D.diagramVertices.sup Finsupp.degree)] with d hd
+  refine (I.monomialUpShadow_monomialsOfDegree_subset d).antisymm fun v hv ↦ ?_
+  obtain ⟨hdeg, hvI⟩ := mem_monomialsOfDegree.mp hv
+  obtain ⟨u, hu, huv⟩ := Set.exists_mem_diagramVertices_le (D := D) hvI
+  have hud : u.degree ≤ d := (Finset.le_sup (f := Finsupp.degree) hu).trans hd
+  -- The quotient by the minimal monomial has a variable to spare.
+  obtain ⟨w, rfl⟩ := le_iff_exists_add.mp huv
+  induction w using Finsupp.induction_add_single_one with
+  | zero =>
+    rw [add_zero] at hdeg
+    omega
+  | add_single_one i t _ =>
+    rw [← add_assoc] at hdeg ⊢
+    refine add_single_mem_monomialUpShadow (mem_monomialsOfDegree.mpr ⟨?_, ?_⟩) i
+    · simpa only [map_add, Finsupp.degree_single, Nat.add_right_cancel_iff] using hdeg
+    · rw [← mul_one (1 : R), ← monomial_mul_monomial]
+      exact I.mul_mem_right _ (D.diagramVertices_subset hu)
+
 end CommSemiring
 
 section Field
@@ -209,22 +253,17 @@ theorem IsMonomial.hilbertFunction_add_card_monomialsOfDegree [Fintype σ] (hI :
   -- The standard monomials do not depend on the monomial order; choose a lexicographic one.
   let := (exists_wellFoundedGT σ).choose
   have := (exists_wellFoundedGT σ).choose_spec
-  have hstd : MonomialOrder.lex.standardMonomials I ∩ {c | Finsupp.weight 1 c = d} =
+  have hstd : MonomialOrder.lex.standardMonomials I ∩ {c | c.degree = d} =
       ↑(univ.finsuppAntidiag d \ I.monomialsOfDegree d) := by
     ext c
     rw [Set.mem_inter_iff, hI.mem_standardMonomials_iff]
     simp only [Set.mem_ofPred_eq, coe_sdiff,
       Set.mem_sdiff, mem_coe, mem_monomialsOfDegree, mem_finsuppAntidiag, subset_univ, and_true]
-    have hw : Finsupp.weight 1 c = c.degree :=
-      (DFunLike.congr_fun Finsupp.degree_eq_weight_one c).symm
-    rw [← Finsupp.degree_eq_sum, hw]
+    rw [← Finsupp.degree_eq_sum]
     tauto
   have hH : I.hilbertFunction d = #(univ.finsuppAntidiag d \ I.monomialsOfDegree d) := by
-    rw [hilbertFunction_def, TauCeti.GradedAlgebra.quotientPiece_def,
-      ← weightedHomogeneousSubmodule_one,
-      MonomialOrder.lex.finrank_map_weightedHomogeneousSubmodule
-        (hI.isHomogeneous_weightedHomogeneousSubmodule 1),
-      hstd, Nat.card_coe_set_eq, Set.ncard_coe_finset]
+    rw [MonomialOrder.lex.hilbertFunction_eq_ncard_standardMonomials hI.isHomogeneous,
+      hstd, Set.ncard_coe_finset]
   calc I.hilbertFunction d + #(I.monomialsOfDegree d)
       = #(univ.finsuppAntidiag d) := by
         rw [hH, card_sdiff_add_card_eq_card (monomialsOfDegree_subset_finsuppAntidiag I d)]

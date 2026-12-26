@@ -124,19 +124,21 @@ theorem hasDerivWithinAt_inner_prodTangentSpace_of_ricciFlow
         (TauCeti.Manifold.tangentSpaceProdEquiv p v).1)
       (-2 * (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
         ⟨(g₁ t).toRiemannianMetric⟩;
-        (leviCivitaConnection I M).ricciTensor p.1 (TauCeti.Manifold.tangentSpaceProdEquiv p u).1
+        (CovariantDerivative.leviCivitaConnection I M).ricciTensor p.1
+          (TauCeti.Manifold.tangentSpaceProdEquiv p u).1
           (TauCeti.Manifold.tangentSpaceProdEquiv p v).1)) s t)
     (h₂ : HasDerivWithinAt
       (fun τ ↦ (g₂ τ).inner p.2 (TauCeti.Manifold.tangentSpaceProdEquiv p u).2
         (TauCeti.Manifold.tangentSpaceProdEquiv p v).2)
       (-2 * (letI : RiemannianBundle (fun y : N ↦ TangentSpace J y) :=
         ⟨(g₂ t).toRiemannianMetric⟩;
-        (leviCivitaConnection J N).ricciTensor p.2 (TauCeti.Manifold.tangentSpaceProdEquiv p u).2
+        (CovariantDerivative.leviCivitaConnection J N).ricciTensor p.2
+          (TauCeti.Manifold.tangentSpaceProdEquiv p u).2
           (TauCeti.Manifold.tangentSpaceProdEquiv p v).2)) s t) :
     HasDerivWithinAt (fun τ ↦ ((g₁ τ).prodTangentSpace (g₂ τ)).inner p u v)
       (-2 * (letI : RiemannianBundle (fun p : M × N ↦ TangentSpace (I.prod J) p) :=
         ⟨((g₁ t).prodTangentSpace (g₂ t)).toRiemannianMetric⟩;
-        (leviCivitaConnection (I.prod J) (M × N)).ricciTensor p u v)) s t := by
+        (CovariantDerivative.leviCivitaConnection (I.prod J) (M × N)).ricciTensor p u v)) s t := by
   convert h₁.add h₂ using 1
   · ext τ
     exact prodTangentSpace_inner (g₁ τ) (g₂ τ) p u v
@@ -153,15 +155,15 @@ theorem hasDerivWithinAt_inner_prodTangentSpace_neg_two_mul_ricciTensor_iff
       HasDerivWithinAt (fun τ ↦ ((g₁ τ).prodTangentSpace (g₂ τ)).inner p u v)
         (-2 * (letI : RiemannianBundle (fun p : M × N ↦ TangentSpace (I.prod J) p) :=
           ⟨((g₁ t).prodTangentSpace (g₂ t)).toRiemannianMetric⟩;
-          (leviCivitaConnection (I.prod J) (M × N)).ricciTensor p u v)) s t) ↔
+          (CovariantDerivative.leviCivitaConnection (I.prod J) (M × N)).ricciTensor p u v)) s t) ↔
     (∀ u v : TangentSpace I p.1, HasDerivWithinAt (fun τ ↦ (g₁ τ).inner p.1 u v)
       (-2 * (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
         ⟨(g₁ t).toRiemannianMetric⟩;
-        (leviCivitaConnection I M).ricciTensor p.1 u v)) s t) ∧
+        (CovariantDerivative.leviCivitaConnection I M).ricciTensor p.1 u v)) s t) ∧
     (∀ u v : TangentSpace J p.2, HasDerivWithinAt (fun τ ↦ (g₂ τ).inner p.2 u v)
       (-2 * (letI : RiemannianBundle (fun y : N ↦ TangentSpace J y) :=
         ⟨(g₂ t).toRiemannianMetric⟩;
-        (leviCivitaConnection J N).ricciTensor p.2 u v)) s t) := by
+        (CovariantDerivative.leviCivitaConnection J N).ricciTensor p.2 u v)) s t) := by
   refine ⟨fun h ↦ ⟨fun u v ↦ ?_, fun u v ↦ ?_⟩, fun h u v ↦
     hasDerivWithinAt_inner_prodTangentSpace_of_ricciFlow g₁ g₂ p u v (h.1 _ _) (h.2 _ _)⟩
   -- Test the product equation on vectors tangent to a single factor.
@@ -186,12 +188,14 @@ theorem ricciTensor_einsteinProductFlow (a b t : ℝ)
     (p : M × N) (u v : TangentSpace (I.prod J) p) :
     (letI : RiemannianBundle (fun p : M × N ↦ TangentSpace (I.prod J) p) :=
       ⟨(g₁.einsteinProductFlow g₂ a b t).toRiemannianMetric⟩;
-      (leviCivitaConnection (I.prod J) (M × N)).ricciTensor p u v) =
+      (CovariantDerivative.leviCivitaConnection (I.prod J) (M × N)).ricciTensor p u v) =
     (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₁.toRiemannianMetric⟩;
-      (leviCivitaConnection I M).ricciTensor p.1 (TauCeti.Manifold.tangentSpaceProdEquiv p u).1
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor p.1
+          (TauCeti.Manifold.tangentSpaceProdEquiv p u).1
         (TauCeti.Manifold.tangentSpaceProdEquiv p v).1) +
     (letI : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g₂.toRiemannianMetric⟩;
-      (leviCivitaConnection J N).ricciTensor p.2 (TauCeti.Manifold.tangentSpaceProdEquiv p u).2
+      (CovariantDerivative.leviCivitaConnection J N).ricciTensor p.2
+          (TauCeti.Manifold.tangentSpaceProdEquiv p u).2
         (TauCeti.Manifold.tangentSpaceProdEquiv p v).2) := by
   by_cases h : 2 * a * t < 1 ∧ 2 * b * t < 1
   · have hmetric : g₁.einsteinProductFlow g₂ a b t =
@@ -236,19 +240,21 @@ theorem hasDerivAt_inner_einsteinProductFlow {a b t : ℝ}
     (ha : 2 * a * t < 1) (hb : 2 * b * t < 1)
     (p : M × N) (u v : TangentSpace (I.prod J) p)
     (h₁ : (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₁.toRiemannianMetric⟩;
-      (leviCivitaConnection I M).ricciTensor p.1 (TauCeti.Manifold.tangentSpaceProdEquiv p u).1
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor p.1
+          (TauCeti.Manifold.tangentSpaceProdEquiv p u).1
         (TauCeti.Manifold.tangentSpaceProdEquiv p v).1) =
       a * g₁.inner p.1 (TauCeti.Manifold.tangentSpaceProdEquiv p u).1
         (TauCeti.Manifold.tangentSpaceProdEquiv p v).1)
     (h₂ : (letI : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g₂.toRiemannianMetric⟩;
-      (leviCivitaConnection J N).ricciTensor p.2 (TauCeti.Manifold.tangentSpaceProdEquiv p u).2
+      (CovariantDerivative.leviCivitaConnection J N).ricciTensor p.2
+          (TauCeti.Manifold.tangentSpaceProdEquiv p u).2
         (TauCeti.Manifold.tangentSpaceProdEquiv p v).2) =
       b * g₂.inner p.2 (TauCeti.Manifold.tangentSpaceProdEquiv p u).2
         (TauCeti.Manifold.tangentSpaceProdEquiv p v).2) :
     HasDerivAt (fun τ ↦ (g₁.einsteinProductFlow g₂ a b τ).inner p u v)
       (-2 * (letI : RiemannianBundle (fun p : M × N ↦ TangentSpace (I.prod J) p) :=
         ⟨(g₁.einsteinProductFlow g₂ a b t).toRiemannianMetric⟩;
-        (leviCivitaConnection (I.prod J) (M × N)).ricciTensor p u v)) t := by
+        (CovariantDerivative.leviCivitaConnection (I.prod J) (M × N)).ricciTensor p u v)) t := by
   rw [ricciTensor_einsteinProductFlow, h₁, h₂]
   have heq : (fun τ ↦ (g₁.einsteinProductFlow g₂ a b τ).inner p u v) =ᶠ[𝓝 t]
       (fun τ ↦ (1 - 2 * a * τ) *

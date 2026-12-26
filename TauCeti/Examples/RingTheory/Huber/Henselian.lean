@@ -32,10 +32,10 @@ example : ∃ x : powerBoundedSubring ℚ_[p], (x : ℚ_[p]) ^ p - x = p ∧
     ∃ y : powerBoundedSubring ℚ_[p], (p : ℚ_[p]) * y = x := by
   let π : powerBoundedSubring ℚ_[p] :=
     ⟨p, mem_powerBoundedSubring.mpr (IsPowerBounded.of_isTopologicallyNilpotent
-      (Padic.isPseudoUniformizer_p (p := p)).isTopologicallyNilpotent)⟩
+      (Padic.isPseudoUniformizer_natCast (p := p) ℚ_[p]).isTopologicallyNilpotent)⟩
   have hπ : (π : ℚ_[p]) = p := (rfl)
   have := henselianRing_span_singleton_of_isOpen_subring (isOpen_powerBoundedSubring ℚ_[p]) le_rfl
-    π (hπ ▸ (Padic.isPseudoUniformizer_p (p := p)).isTopologicallyNilpotent)
+    π (hπ ▸ (Padic.isPseudoUniformizer_natCast (p := p) ℚ_[p]).isTopologicallyNilpotent)
   have hp : 1 < p := (Fact.out : p.Prime).one_lt
   let f : (powerBoundedSubring ℚ_[p])[X] := X ^ p - X - C π
   have hf : f.Monic := by

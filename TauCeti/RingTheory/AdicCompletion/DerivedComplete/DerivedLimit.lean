@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Tower.DerivedQuotient
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
-import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
-import TauCeti.CategoryTheory.ObjectProperty.Reflective
 
 /-!
 # Derived completion at a multiplicative subset as a derived limit of quotients
@@ -88,43 +86,22 @@ private theorem localizationEval_app_comp_constLimIso_hom_app (Y : ModuleCat.{u}
     refine (localizationEval_app_apply S Y φ).trans ?_
     exact (congrArg φ.hom h₁).symm.trans (map_smul φ.hom _ _)
   rw [constLimIso_hom_app, ihomLocalizationIsoLim_hom_app]
+  -- By `ModuleCat.hom_comp`, the linear maps underlying the two sides are those of `key`.
   exact ModuleCat.hom_ext key
-
-/-- `Hom_A(S⁻¹A, K)`, formed termwise, is the termwise limit of the tower `K ←a₀ K ←a₁ K ← ⋯`. -/
-private def ihomComplexIsoLim (K : CochainComplex (ModuleCat.{u} A) ℤ) :
-    ((ihom (ModuleCat.of A (Localization S))).mapHomologicalComplex _).obj K ≅
-      (limComplexFunctor A).obj (((seqSMul fun n ↦ (a n : A)).mapHomologicalComplex _).obj K) :=
-  ((Functor.mapHomologicalComplexCompIso (ihomLocalizationIsoLim a h).symm _).app K).symm
-
-private theorem ihomComplexIsoLim_comm (K : CochainComplex (ModuleCat.{u} A) ℤ) :
-    localizationEvalComplex S K ≫ ((constLimComplexIso A).app K).hom =
-      (ihomComplexIsoLim a h K).hom ≫ (limComplexFunctor A).map
-        ((NatTrans.mapHomologicalComplex (seqSMulToConst fun n ↦ (a n : A)) (.up ℤ)).app K) := by
-  ext n : 1
-  rw [HomologicalComplex.comp_f, localizationEvalComplex_f, Iso.app_hom,
-    constLimComplexIso_hom_app_f]
-  -- In degree `n`, `ihomComplexIsoLim` is `ihomLocalizationIsoLim` for `K.X n`, by definition.
-  exact localizationEval_app_comp_constLimIso_hom_app a h (K.X n)
 
 /-- The cone of evaluation at `1`, `Hom_A(S⁻¹A, K) ⟶ K`, is the termwise limit of the tower of
 derived quotients of `K`. -/
 private def mappingConeLocalizationEvalIso (K : CochainComplex (ModuleCat.{u} A) ℤ) :
     mappingCone (localizationEvalComplex S K) ≅
       (limComplexFunctor A).obj ((quotientTowerComplex fun n ↦ (a n : A)).obj K) :=
-  mappingCone.mapIso (ihomComplexIsoLim a h K) ((constLimComplexIso A).app K)
-      (ihomComplexIsoLim_comm a h K) ≪≫
-    (mappingCone.mapHomologicalComplexIso _ _).symm
+  mappingConeIsoLimConeToConst (ihomLocalizationIsoLim a h)
+    (localizationEval_app_comp_constLimIso_hom_app a h) _ (localizationEvalComplex_f S K)
 
 private theorem inr_comp_mappingConeLocalizationEvalIso (K : CochainComplex (ModuleCat.{u} A) ℤ) :
     mappingCone.inr (localizationEvalComplex S K) ≫ (mappingConeLocalizationEvalIso a h K).hom =
       (toLimQuotientTowerComplex fun n ↦ (a n : A)).app K := by
-  rw [toLimQuotientTowerComplex_app, quotientTowerComplexInr_app]
-  -- Write the complex of towers as a mapping cone (`quotientTowerComplex_obj`), so that the lemmas
-  -- on mapping cones apply.
-  dsimp only [quotientTowerComplex, NatTrans.mappingConeFunctor, mappingConeLocalizationEvalIso]
-  rw [Iso.trans_hom, ← Category.assoc, Iso.symm_hom, Iso.comp_inv_eq, Category.assoc,
-    mappingCone.map_inr]
-  exact (mappingCone.triangleMap _ _ _ _ (ihomComplexIsoLim_comm a h K)).comm₂
+  rw [toLimQuotientTowerComplex_app, quotientTowerComplexInr_app, ← coneToConstInr_app]
+  exact inr_comp_mappingConeIsoLimConeToConst_hom _ _ _ _
 
 end Comparison
 
@@ -149,42 +126,6 @@ private theorem exists_iso_derivedLimit_of_injective
   simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, Iso.app_inv,
     derivedLimitIsoLimComplex_inv, Functor.map_comp, Category.assoc, b]
 
-/-- The map `M ⟶ Rlim (M / (a₀ ⋯ aₙ₋₁))` has the universal property of the derived completion at
-`S`. -/
-private theorem derivedCompleteAt_and_bijective
-    (h : ∀ (i : ℕ) (s : S), ∃ j ≥ i, (s : A) ∣ ∏ k ∈ Ico i j, (a k : A))
-    (M : DerivedCategory (ModuleCat.{u} A)) :
-    derivedCompleteAt S ((derivedQuotientTower (fun n ↦ (a n : A)) ⋙ derivedLimit A).obj M) ∧
-      ∀ N, derivedCompleteAt S N → Function.Bijective fun
-        f : (derivedQuotientTower (fun n ↦ (a n : A)) ⋙ derivedLimit A).obj M ⟶ N ↦
-          (toDerivedLimitQuotientTower fun n ↦ (a n : A)).app M ≫ f := by
-  -- Replace `M` by a K-injective complex `J` of injective modules.
-  obtain ⟨J, _, _, ⟨i⟩⟩ : ∃ J : CochainComplex (ModuleCat.{u} A) ℤ, (∀ n, Injective (J.X n)) ∧
-      J.IsKInjective ∧ Nonempty (M ≅ Q.obj J) :=
-    ⟨(injectiveReplacement (ModuleCat.{u} A)).obj (Q.objPreimage M), inferInstance, inferInstance,
-      ⟨(Q.objObjPreimageIso M).symm ≪≫
-        asIso (Q.map ((ιInjectiveReplacement (ModuleCat.{u} A)).app (Q.objPreimage M)))⟩⟩
-  let G := derivedQuotientTower (fun n ↦ (a n : A)) ⋙ derivedLimit A
-  obtain ⟨e, he⟩ := exists_iso_derivedLimit_of_injective a h J
-  -- Up to isomorphism, the comparison map of `M` is the inclusion of `J` into the cone.
-  obtain ⟨e', he'⟩ : ∃ e' : Q.obj (mappingCone (localizationEvalComplex S J)) ≅ G.obj M,
-      i.hom ≫ Q.map (mappingCone.inr (localizationEvalComplex S J)) ≫ e'.hom =
-        (toDerivedLimitQuotientTower fun n ↦ (a n : A)).app M := by
-    refine ⟨e ≪≫ (G.mapIso i).symm, ?_⟩
-    rw [Iso.trans_hom, reassoc_of% he, ← Category.assoc]
-    exact (Iso.comp_inv_eq (G.mapIso i)).2
-      ((toDerivedLimitQuotientTower fun n ↦ (a n : A)).naturality i.hom)
-  refine ⟨(derivedCompleteAt S).prop_of_iso e' (derivedCompleteAt_Q_obj_mappingCone S J),
-    fun N hN ↦ ?_⟩
-  have hfun : (fun f : G.obj M ⟶ N ↦
-      (toDerivedLimitQuotientTower fun n ↦ (a n : A)).app M ≫ f) = i.symm.homFromEquiv ∘
-        (fun g ↦ Q.map (mappingCone.inr (localizationEvalComplex S J)) ≫ g) ∘
-          e'.symm.homFromEquiv := by
-    funext f
-    simp [← he']
-  exact hfun ▸ i.symm.homFromEquiv.bijective.comp
-    ((hN.bijective_Q_map_mappingCone_inr_comp J).comp e'.symm.homFromEquiv.bijective)
-
 section LimitFormula
 
 variable (S) (a : ℕ → A) (ha : ∀ n, a n ∈ S)
@@ -196,11 +137,9 @@ the sequence, starting at any index. Then the derived completion of `M` at `S` i
 of the derived quotients `M / (a₀ ⋯ aₙ₋₁)`, naturally in `M`. -/
 def derivedCompletionAtIsoDerivedLimit :
     derivedCompletionAt S ≅ derivedQuotientTower a ⋙ derivedLimit A :=
-  have H := derivedCompleteAt_and_bijective (fun n ↦ (⟨a n, ha n⟩ : S)) fun i s ↦ h i s s.property
-  ObjectProperty.leftAdjointUniqOfEq (reflectorAdjunction _)
-      (ObjectProperty.adjunctionOfBijectiveComp (toDerivedLimitQuotientTower a)
-        (fun M ↦ (H M).1) fun M N hN ↦ (H M).2 N hN) rfl ≪≫
-    (derivedCompleteAt S).liftCompιIso _ _
+  derivedCompletionAtIsoOfMappingCone S (toDerivedLimitQuotientTower a) fun J _ _ ↦
+    exists_iso_derivedLimit_of_injective (fun n ↦ (⟨a n, ha n⟩ : S))
+      (fun i s ↦ h i s s.property) J
 
 /-- Under `derivedCompletionAtIsoDerivedLimit`, the unit of the derived completion at `S` is the
 natural map `M ⟶ Rlim (M / (a₀ ⋯ aₙ₋₁))`. -/
@@ -208,11 +147,8 @@ natural map `M ⟶ Rlim (M / (a₀ ⋯ aₙ₋₁))`. -/
 theorem derivedCompletionAtUnit_app_comp_derivedCompletionAtIsoDerivedLimit_hom_app
     (M : DerivedCategory (ModuleCat.{u} A)) :
     (derivedCompletionAtUnit S).app M ≫ (derivedCompletionAtIsoDerivedLimit S a ha h).hom.app M =
-      (toDerivedLimitQuotientTower a).app M := by
-  -- The second isomorphism `P.lift G _ ⋙ P.ι ≅ G` has identity components.
-  refine (congrArg _ (Category.comp_id _)).trans ?_
-  exact (ObjectProperty.unit_app_comp_leftAdjointUniqOfEq_hom_app _ _ _ M).trans
-    (ObjectProperty.adjunctionOfBijectiveComp_unit_app _ _ _ M)
+      (toDerivedLimitQuotientTower a).app M :=
+  derivedCompletionAtUnit_app_comp_derivedCompletionAtIsoOfMappingCone_hom_app S _ _ M
 
 include ha h in
 /-- `M` is derived complete at `S` if and only if it is the derived limit of its derived quotients

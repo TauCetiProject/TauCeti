@@ -8,10 +8,10 @@ module
 import Mathlib.Algebra.FiveLemma
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
-import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Exact.LongSequence
 import TauCeti.Algebra.Homology.Ext.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.Logic.Function.BijectiveUpTo
 
 /-!
@@ -165,6 +165,12 @@ lemma toExt_precompLinearEquiv_symm {P P' : C} (e : P ≅ P') (n : ℕ) (x : Ext
     toExt ρ ((precompLinearEquiv ρ e n).symm x) =
       (mk₀ e.inv).comp (toExt ρ x) (zero_add n) :=
   (rfl)
+
+/-- The linear map underlying `precompLinearEquiv ρ e n` is precomposition with `mk₀ e.hom`. -/
+lemma precompLinearEquiv_toLinearMap {P P' : C} (e : P ≅ P') (n : ℕ) :
+    (precompLinearEquiv ρ e n).toLinearMap = precompLinearMap ρ (mk₀ e.hom) (zero_add n) :=
+  LinearMap.ext fun x ↦ (toExt ρ).injective <| by
+    rw [LinearEquiv.coe_toLinearMap, toExt_precompLinearEquiv, toExt_precompLinearMap]
 
 /-- Exactness of the rows of the long exact sequence of `Ext`-groups, in the form needed for the
 five lemma. -/
@@ -327,20 +333,11 @@ lemma bijective_baseChange_biprod {P₁ P₂ : C} {n : ℕ}
   have key : πG ∘ ⇑(baseChange ρ σ η hη (P₁ ⊞ P₂) n) =
       Prod.map (baseChange ρ σ η hη P₁ n) (baseChange ρ σ η hη P₂ n) ∘
         ⇑(TensorProduct.prodRight A A B _ _) ∘ ⇑(πF.lTensor B) := by
-    have hprod (z : B ⊗[A] ExtWithAction ρ (P₁ ⊞ P₂) n) :
-        TensorProduct.prodRight A A B _ _ (πF.lTensor B z) =
-          ((precompLinearMap ρ (mk₀ biprod.inl) (zero_add n)).lTensor B z,
-            (precompLinearMap ρ (mk₀ biprod.inr) (zero_add n)).lTensor B z) := by
-      induction z using TensorProduct.inductionOn with
-      | tmul b x => rfl
-      | add z z' hz hz' =>
-        simp only [map_add, hz, hz']
-        rfl
     funext z
     -- The canonical product splitting identifies both components with precomposition.
     change _ = Prod.map (baseChange ρ σ η hη P₁ n) (baseChange ρ σ η hη P₂ n)
       (TensorProduct.prodRight A A B _ _ (πF.lTensor B z))
-    rw [hprod]
+    rw [TensorProduct.prodRight_lTensor_prod]
     exact Prod.ext
       (baseChange_lTensor_precompLinearMap_apply ρ σ η hη (mk₀ biprod.inl) (zero_add n) z).symm
       (baseChange_lTensor_precompLinearMap_apply ρ σ η hη (mk₀ biprod.inr) (zero_add n) z).symm

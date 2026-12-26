@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Homotopy.Relative.ConnectedMap
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.Disk
-public import TauCeti.AlgebraicTopology.Homotopy.Relative.Exact
-public import TauCeti.Topology.Homotopy.HomotopyGroup.ConnectedMap.Basic
 public import TauCeti.Topology.Homotopy.MappingCylinder
 public import TauCeti.Topology.CWComplex.Classical.CWType
 public import TauCeti.Topology.CWComplex.Classical.Cylinder
@@ -66,6 +65,8 @@ the skeletal induction inside the compression lemma.
 
 * `ContinuousMap.IsNConnected.subsingleton_relHomotopyGroup_mappingCylinder`: the relative
   homotopy groups of the mapping cylinder of an `n`-connected map vanish up to dimension `n`.
+* `ContinuousMap.isNConnected_iff_subsingleton_relHomotopyGroup_mappingCylinder`: conversely this
+  vanishing, with surjectivity on path components, makes the map `n`-connected.
 * `ContinuousMap.IsWeakHomotopyEquivalence.subsingleton_relHomotopyGroup_mappingCylinder`: the
   relative homotopy groups of the mapping cylinder of a weak homotopy equivalence vanish.
 * `ContinuousMap.IsWeakHomotopyEquivalence.exists_comp_homotopic`: maps out of spaces of CW
@@ -103,6 +104,17 @@ namespace ContinuousMap
 
 variable {X : Type*} [TopologicalSpace X] {Y : Type*} [TopologicalSpace Y] {f : C(X, Y)}
 
+/-- The inclusion of the bottom face of the mapping cylinder `M_f` is `n`-connected exactly when `f`
+is: composed with the homeomorphism of `X` with the bottom face and with the homotopy equivalence
+`M_f → Y`, it is `f`. -/
+theorem isNConnected_subtypeVal_range_mappingCylinderIncl_iff {n : ℕ} :
+    (ContinuousMap.subtypeVal (range (TauCeti.MappingCylinder.incl f))).IsNConnected n ↔
+      f.IsNConnected n := by
+  open TauCeti.MappingCylinder in
+  conv_rhs => rw [← proj_comp_subtypeVal_comp_inclHomeomorph (f := f), ← homotopyEquiv_toFun]
+  rw [(homotopyEquiv f).isWeakHomotopyEquivalence.isNConnected_comp_iff]
+  exact (inclHomeomorph f).toHomotopyEquiv.isWeakHomotopyEquivalence.isNConnected_comp_iff'.symm
+
 /-- The relative homotopy groups `π_{k+1}(M_f, X, x)` of the mapping cylinder of an `n`-connected
 map `f : X → Y`, relative to its bottom face `X`, are trivial for `k < n` at every basepoint of the
 bottom face. Here `k` is the number of cube directions `N`. -/
@@ -111,25 +123,30 @@ theorem IsNConnected.subsingleton_relHomotopyGroup_mappingCylinder {n : ℕ}
     (b : range (TauCeti.MappingCylinder.incl f)) :
     Subsingleton (TauCeti.RelHomotopyGroup N
       ⟨TopPair.ofSubset (X := TopCat.of (TauCeti.MappingCylinder f))
-        (range (TauCeti.MappingCylinder.incl f)), b⟩) := by
-  open TauCeti.MappingCylinder in
-  let ψ := inclHomeomorph f
-  -- The inclusion `ι` of the bottom face, composed with `ψ : X ≃ₜ range (incl f)` and with the
-  -- projection `M_f → Y`, is `f`; the outer two maps are homotopy equivalences.
-  let ι := ContinuousMap.subtypeVal (range (incl f))
-  have hιψ : (ι.comp ψ.toContinuousMap).IsNConnected n :=
-    (homotopyEquiv_toFun (f := f) ▸
-      (homotopyEquiv f).isWeakHomotopyEquivalence).isNConnected_comp_iff.1
-        (by rwa [proj_comp_subtypeVal_comp_inclHomeomorph])
-  -- Hence so is `ι = ι ∘ ψ ∘ ψ⁻¹`.
-  have hι : ι.IsNConnected n := by
-    have h : (ι.comp ψ.toContinuousMap).comp ψ.symm.toContinuousMap = ι := by
-      ext m
-      exact congrArg ι (ψ.apply_symm_apply m)
-    rw [← h]
-    exact (ψ.symm.toHomotopyEquiv.isWeakHomotopyEquivalence.isNConnected_comp_iff').2 hιψ
-  exact TauCeti.RelHomotopyGroup.subsingleton_of_injective_of_surjective
+        (range (TauCeti.MappingCylinder.incl f)), b⟩) :=
+  have hι := isNConnected_subtypeVal_range_mappingCylinderIncl_iff.2 hf
+  TauCeti.RelHomotopyGroup.subsingleton_of_injective_of_surjective
     (hι.map_injective N hN b) (hι.map_surjective (Option N) (by rw [Finite.card_option]; lia) b)
+
+/-- **A map is `n`-connected exactly when its mapping cylinder is `n`-connected relative to its
+bottom face**: `f : X → Y` is `n`-connected if and only if every point of `Y` is joined by a path to
+a point of the image of `f`, and `π_{k+1}(M_f, X, x)` is trivial for every `k < n` and every
+basepoint of the bottom face `X` of the mapping cylinder `M_f`. -/
+theorem isNConnected_iff_subsingleton_relHomotopyGroup_mappingCylinder {n : ℕ} :
+    f.IsNConnected n ↔ (∀ y, ∃ x, Joined (f x) y) ∧
+      ∀ k < n, ∀ b : range (TauCeti.MappingCylinder.incl f),
+        Subsingleton (TauCeti.RelHomotopyGroup (Fin k)
+          ⟨TopPair.ofSubset (X := TopCat.of (TauCeti.MappingCylinder f))
+            (range (TauCeti.MappingCylinder.incl f)), b⟩) := by
+  refine ⟨fun h ↦ ⟨h.exists_joined, fun k hk ↦
+    h.subsingleton_relHomotopyGroup_mappingCylinder _ (by simpa using hk)⟩, fun ⟨h₀, h⟩ ↦
+      isNConnected_subtypeVal_range_mappingCylinderIncl_iff.1 ?_⟩
+  have := (TopPair.isNConnected_map_iff (P := TopPair.ofSubset
+    (X := TopCat.of (TauCeti.MappingCylinder f)) (range (TauCeti.MappingCylinder.incl f)))).2
+      ⟨fun m ↦ ?_, h⟩
+  · rwa [TopPair.ofSubset_map] at this
+  · obtain ⟨a, ha, h⟩ := TauCeti.MappingCylinder.exists_mem_range_incl_joined h₀ m
+    exact ⟨⟨a, ha⟩, h.symm⟩
 
 /-- The relative homotopy groups `π_{n+1}(M_f, X, x)` of the mapping cylinder of a weak homotopy
 equivalence `f : X → Y`, relative to its bottom face `X`, are trivial at every basepoint of the

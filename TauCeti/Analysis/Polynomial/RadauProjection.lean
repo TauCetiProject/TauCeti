@@ -292,7 +292,7 @@ theorem exists_integral_sq_sub_rightRadauProjection_le (m : ℕ) :
   obtain ⟨p, hp⟩ := exists_polynomial_norm_sub_eval_le_integral_iteratedDeriv hu zero_le_one
   have hc := hu.continuous_iteratedDeriv' (m + 1)
   have h := integral_norm_sq_le_of_forall_norm_le_mul (d := (1 : ℝ)) (B := B / m.factorial)
-    zero_le_one (hu.continuous.sub (rightRadauProjection m u : ℝ[X]).continuous) hc
+    zero_le_one ((hc.norm.pow 2).intervalIntegrable _ _)
     (fun t ht ↦ by
       have hbound' := hbound u (hu.continuous.intervalIntegrable 0 1) p
         ((1 / (m.factorial : ℝ)) * ∫ s in (0 : ℝ)..1, ‖iteratedDeriv (m + 1) u s‖)

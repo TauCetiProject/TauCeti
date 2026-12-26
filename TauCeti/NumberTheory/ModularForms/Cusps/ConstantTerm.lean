@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 public import TauCeti.NumberTheory.ModularForms.Norm.Cusps
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
+import TauCeti.NumberTheory.ModularForms.QExpansion.Affine
 import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 
@@ -57,6 +58,8 @@ Eisenstein series through their constant terms.
 ## Main results
 
 * `ModularForm.qExpansionAt_mul`: the `q`-expansion at a cusp is multiplicative.
+* `ModularForm.qExpansionAt_mul_T_zpow`: right translation of the representative by `T ʲ` twists
+  the coefficient of `qⁿ` by `exp (2 π i n j / w)`, `w` the strict width at the cusp.
 * `ModularForm.qExpansionAt_mul_left`, `ModularForm.qExpansionAt_neg`,
   `ModularForm.qExpansionAt_SL2Z`: the dependence of the `q`-expansion at a cusp on the
   representative, and collapse to `qExpansion 1` at level one.
@@ -256,6 +259,36 @@ theorem qExpansionAt_neg (γ : SL(2, ℤ)) (f : ModularForm Γ k) :
     (translate f (mapGL ℝ γ)) (Γγ.strictWidthInfty_pos_iff.mpr Fact.out)
     Γγ.strictWidthInfty_mem_strictPeriods) _
 
+/-- **Right translation of the representative twists the coefficients by roots of unity.** Let `w`
+be the strict width at the cusp represented by `γ`, that of `γ⁻¹ Γ γ` at `∞`. Then `γ T ʲ`
+represents the same cusp with the same width, since conjugating by `T ʲ` fixes the translations,
+and `f ∣ γ T ʲ` is `f ∣ γ` translated by `j`. So the coefficient of `qⁿ` in the expansion at
+`γ T ʲ` is `exp (2 π i n j / w)` times that at `γ`. The twist is trivial for every `n` when `w`
+divides `j`, that is, when `γ T ʲ γ⁻¹ ∈ Γ`. -/
+theorem qExpansionAt_mul_T_zpow (γ : SL(2, ℤ)) (j : ℤ) (f : ModularForm Γ k) :
+    qExpansionAt (γ * ModularGroup.T ^ j) f = PowerSeries.rescale
+      (Function.Periodic.qParam (ConjAct.toConjAct (mapGL ℝ γ)⁻¹ • Γ).strictWidthInfty j)
+      (qExpansionAt γ f) := by
+  let Γγ := ConjAct.toConjAct (mapGL ℝ γ)⁻¹ • Γ
+  have hT : (mapGL ℝ (ModularGroup.T ^ j) : GL (Fin 2) ℝ) 1 0 = 0 := by
+    simp
+  have hw : (ConjAct.toConjAct (mapGL ℝ (γ * ModularGroup.T ^ j))⁻¹ • Γ).strictWidthInfty =
+      Γγ.strictWidthInfty := by
+    rw [map_mul, _root_.mul_inv_rev, ConjAct.toConjAct_mul, mul_smul,
+      Subgroup.strictWidthInfty_conj_of_upperTriangular _ hT]
+    simp [Γγ]
+  have hfun : ⇑(translate f (mapGL ℝ (γ * ModularGroup.T ^ j))) =
+      fun τ ↦ (translate f (mapGL ℝ γ)) ((j : ℝ) +ᵥ τ) := by
+    funext τ
+    rw [coe_translate, coe_translate, map_mul, SlashAction.slash_mul]
+    exact TauCeti.ModularForm.slash_T_zpow_apply k j _ τ
+  rw [qExpansionAt_apply, qExpansionAt_apply, hw, hfun]
+  exact TauCeti.UpperHalfPlane.qExpansion_vadd (Γγ.strictWidthInfty_pos_iff.mpr Fact.out)
+    (SlashInvariantFormClass.periodic_comp_ofComplex (translate f (mapGL ℝ γ))
+      Γγ.strictWidthInfty_mem_strictPeriods)
+    (ModularFormClass.analyticAt_cuspFunction_zero (translate f (mapGL ℝ γ))
+      (Γγ.strictWidthInfty_pos_iff.mpr Fact.out) Γγ.strictWidthInfty_mem_strictPeriods) j
+
 /-- **The expansion at a cusp, read at a common period.** If `N` is a strict period at the cusp
 represented by `γ`, it is a multiple `m` of the width there, and the expansion of `f ∣ γ` at
 period `N` is `qExpansionAt γ f` in the variable `q ^ m`. -/
@@ -344,17 +377,11 @@ theorem constantTermAt_mul_left {h : SL(2, ℤ)} (hh : mapGL ℝ h ∈ Γ) (γ :
     qExpansionAt_mul_left hh]
 
 /-- Multiplying the representative on the right by a power of `T` does not change the constant
-term, since slashing by `T ^ j` is the translation `τ ↦ τ + j`. -/
+term: the twist `exp (2 π i n j / w)` of `ModularForm.qExpansionAt_mul_T_zpow` is `1` at `n = 0`. -/
 theorem constantTermAt_mul_T_zpow (γ : SL(2, ℤ)) (j : ℤ) (f : ModularForm Γ k) :
     constantTermAt (γ * ModularGroup.T ^ j) f = constantTermAt γ f := by
-  refine tendsto_nhds_unique (tendsto_translate_constantTermAt _ f) ?_
-  have hT : Tendsto (fun τ : ℍ ↦ (j : ℝ) +ᵥ τ) atImInfty atImInfty := by
-    simpa [atImInfty, tendsto_comap_iff, Function.comp_def] using tendsto_comap
-  convert (tendsto_translate_constantTermAt γ f).comp hT using 1
-  ext τ
-  rw [coe_translate, map_mul, SlashAction.slash_mul, Function.comp_apply, coe_translate,
-    TauCeti.ModularGroup.mapGL_T_zpow_eq_upperRightHom,
-    TauCeti.ModularForm.slash_upperRightHom_apply]
+  rw [constantTermAt_eq_coeff_zero_qExpansionAt, constantTermAt_eq_coeff_zero_qExpansionAt,
+    qExpansionAt_mul_T_zpow, PowerSeries.coeff_rescale, pow_zero, one_mul]
 
 /-- Negating the representative multiplies the constant term by `(-1)^k`. -/
 theorem constantTermAt_neg (γ : SL(2, ℤ)) (f : ModularForm Γ k) :

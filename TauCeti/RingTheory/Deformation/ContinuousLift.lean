@@ -35,7 +35,8 @@ lifting functor on `\hat{C}_Λ`. On the Artinian objects it is the framed liftin
 continuous lift to `B` is the same as a lift to `B`. In the other direction, reducing a continuous
 lift to `A` modulo `𝔪_A ^ (m + 1)` gives a lift to the truncation `A ⧸ 𝔪_A ^ (m + 1)`. These
 truncations are compatible with the transition morphisms, and they determine the continuous lift,
-because `A` is separated.
+because `A` is separated. Conversely, as `A` is complete, every compatible family of lifts to the
+truncations glues to a continuous lift: the continuous lifts to `A` are the compatible families.
 
 ## Main definitions
 
@@ -50,6 +51,8 @@ because `A` is separated.
   lifting functor on `C_Λ` is the restriction of the one on `\hat{C}_Λ`.
 * `TauCeti.Deformation.ContinuousLift.truncation ρ m`: the reduction of a continuous lift modulo
   `𝔪_A ^ (m + 1)`, a lift to the truncation `A ⧸ 𝔪_A ^ (m + 1)`.
+* `TauCeti.Deformation.ContinuousLift.truncationEquiv ρbar A`: continuous lifts to `A` are the
+  families of lifts to the truncations of `A` compatible with the transition morphisms.
 
 ## Main results
 
@@ -347,6 +350,147 @@ theorem ext_of_truncation {ρ ρ' : ContinuousLift ρbar A}
       exact hm
 
 end Truncation
+
+section Gluing
+
+-- The ring underlying `A.truncation m` is `A ⧸ 𝔪_A ^ (m + 1)` by definition of `truncation`. The
+-- steps below closed by `exact` or `rfl` across the two use only this identification.
+
+omit [Fintype n] [DecidableEq n] in
+/-- Matrices over `A` with the same reductions modulo all powers `𝔪_A ^ (m + 1)` are equal. -/
+private theorem matrix_eq_of_forall_map_mk_eq {M M' : Matrix n n A.obj.left}
+    (h : ∀ m, M.map (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1))) =
+      M'.map (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1)))) : M = M' :=
+  Matrix.ext fun i j ↦ CompleteLocalAlg.eq_of_forall_toTruncation_eq fun m ↦ by
+    rw [A.toTruncation_hom_left_hom_apply, A.toTruncation_hom_left_hom_apply]
+    exact congrFun₂ (h m) i j
+
+omit [Fintype n] [DecidableEq n] in
+/-- A family of matrices over the truncations of `A` compatible with the transition morphisms
+consists of the reductions of a matrix over `A`. -/
+private theorem exists_map_mk_eq (x : ∀ m, Matrix n n (A.truncation m).obj.left)
+    (hx : ∀ ⦃m m' : ℕ⦄ (h : m ≤ m'), (x m').map (A.truncationMap h).hom.left.hom = x m) :
+    ∃ M : Matrix n n A.obj.left,
+      ∀ m, M.map (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1))) = x m := by
+  choose a ha using fun i j ↦
+    A.exists_forall_toTruncation_eq (fun m ↦ x m i j) fun _ _ h ↦ congrFun₂ (hx h) i j
+  exact ⟨Matrix.of a, fun m ↦ Matrix.ext fun i j ↦
+    (A.toTruncation_hom_left_hom_apply m (a i j)).symm.trans (ha i j m)⟩
+
+variable (ρ : ∀ m, Lift ρbar (A.truncation m))
+  (hρ : ∀ ⦃m m' : ℕ⦄ (h : m ≤ m'), Lift.map (A.truncationMap h) (ρ m') = ρ m)
+
+include hρ in
+/-- The values at `g` of a compatible family of lifts to the truncations are compatible. -/
+private theorem map_apply_eq (g : G) ⦃m m' : ℕ⦄ (h : m ≤ m') :
+    (ρ m' g : Matrix n n (A.truncation m').obj.left).map (A.truncationMap h).hom.left.hom =
+      ρ m g := by
+  rw [← hρ h, Lift.map_apply]
+  exact Matrix.ext fun i j ↦ (GeneralLinearGroup.map_apply _ i j _).symm
+
+include hρ in
+/-- The inverses of the values at `g` of a compatible family of lifts to the truncations are
+compatible. -/
+private theorem map_inv_apply_eq (g : G) ⦃m m' : ℕ⦄ (h : m ≤ m') :
+    (((ρ m' g)⁻¹ : GL n (A.truncation m').obj.left) : Matrix n n (A.truncation m').obj.left).map
+        (A.truncationMap h).hom.left.hom =
+      (((ρ m g)⁻¹ : GL n (A.truncation m).obj.left) : Matrix n n (A.truncation m).obj.left) := by
+  rw [← hρ h, Lift.map_apply, ← MonoidHom.map_inv]
+  exact Matrix.ext fun i j ↦ (GeneralLinearGroup.map_apply _ i j _).symm
+
+/-- The matrix over `A` reducing to the values at `g` of a compatible family of lifts. -/
+private noncomputable def glueVal (g : G) : Matrix n n A.obj.left :=
+  (exists_map_mk_eq _ (map_apply_eq ρ hρ g)).choose
+
+/-- The matrix over `A` reducing to the inverses of the values at `g` of a compatible family of
+lifts. -/
+private noncomputable def glueInv (g : G) : Matrix n n A.obj.left :=
+  (exists_map_mk_eq _ (map_inv_apply_eq ρ hρ g)).choose
+
+private theorem map_mk_glueVal (g : G) (m : ℕ) :
+    (glueVal ρ hρ g).map (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1))) =
+      (ρ m g : Matrix n n (A.truncation m).obj.left) :=
+  (exists_map_mk_eq _ (map_apply_eq ρ hρ g)).choose_spec m
+
+private theorem map_mk_glueInv (g : G) (m : ℕ) :
+    (glueInv ρ hρ g).map (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1))) =
+      (((ρ m g)⁻¹ : GL n (A.truncation m).obj.left) : Matrix n n (A.truncation m).obj.left) :=
+  (exists_map_mk_eq _ (map_inv_apply_eq ρ hρ g)).choose_spec m
+
+/-- The homomorphism `G →* GL n A` glued from a compatible family of lifts to the truncations.
+Each identity is checked modulo every `𝔪_A ^ (m + 1)`, where it is the corresponding identity in
+`GL n (A ⧸ 𝔪_A ^ (m + 1))`; the carrier of the truncation `A.truncation m` is this quotient ring by
+definition. -/
+private noncomputable def glueHom : G →* GL n A.obj.left where
+  toFun g :=
+    { val := glueVal ρ hρ g
+      inv := glueInv ρ hρ g
+      val_inv := matrix_eq_of_forall_map_mk_eq fun m ↦ by
+        rw [Matrix.map_mul, map_mk_glueVal, map_mk_glueInv, Matrix.map_one _ (map_zero _)
+          (map_one _)]
+        exact (ρ m g).mul_inv
+      inv_val := matrix_eq_of_forall_map_mk_eq fun m ↦ by
+        rw [Matrix.map_mul, map_mk_glueVal, map_mk_glueInv, Matrix.map_one _ (map_zero _)
+          (map_one _)]
+        exact (ρ m g).inv_mul }
+  map_one' := Units.ext <| matrix_eq_of_forall_map_mk_eq fun m ↦ by
+    rw [Units.val_one, Matrix.map_one _ (map_zero _) (map_one _), map_mk_glueVal, map_one]
+    exact Units.val_one
+  map_mul' g g' := Units.ext <| matrix_eq_of_forall_map_mk_eq fun m ↦ by
+    rw [Units.val_mul, Matrix.map_mul, map_mk_glueVal, map_mk_glueVal, map_mk_glueVal, map_mul,
+      Units.val_mul]
+    rfl
+
+/-- The reductions of the glued homomorphism are the members of the family. -/
+private theorem map_mk_glueHom_apply (m : ℕ) (g : G) :
+    GeneralLinearGroup.map (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1)))
+      (glueHom ρ hρ g) = ρ m g :=
+  Units.ext (map_mk_glueVal ρ hρ g m)
+
+/-- The continuous lift glued from a compatible family of lifts to the truncations of `A`. -/
+private noncomputable def glue : ContinuousLift ρbar A where
+  toMonoidHom := glueHom ρ hρ
+  isLocallyConstant_map_mk' m := by
+    rw [show (fun g ↦ _) = ⇑(ρ m) from funext (map_mk_glueHom_apply ρ hρ m)]
+    exact (ρ m).isLocallyConstant
+  map_augmentation_comp' := MonoidHom.ext fun g ↦ GeneralLinearGroup.ext fun i j ↦ by
+    -- Reduce to `k` through the first truncation `A ⧸ 𝔪_A`.
+    have h := congrArg (fun a : GL n (A.truncation 0).obj.left ↦
+      (A.truncation 0).augmentation (a i j)) (map_mk_glueHom_apply ρ hρ 0 g)
+    simpa [A.augmentation_truncation_mk] using h
+
+private theorem truncation_glue (m : ℕ) : (glue ρ hρ).truncation m = ρ m :=
+  Lift.ext (map_mk_glueHom_apply ρ hρ m)
+
+variable (ρbar A) in
+/-- **Continuous lifts are compatible families of lifts to the truncations.** Taking truncations
+identifies the continuous lifts of `ρbar` to `A` with the families of lifts to the truncations
+`A ⧸ 𝔪_A ^ (m + 1)` compatible with the transition morphisms: the framed lifting functor takes `A`
+to the limit of its values on the truncations. -/
+noncomputable def truncationEquiv : ContinuousLift ρbar A ≃
+    {ρ : ∀ m, Lift ρbar (A.truncation m) //
+      ∀ ⦃m m' : ℕ⦄ (h : m ≤ m'), Lift.map (A.truncationMap h) (ρ m') = ρ m} where
+  toFun ρ := ⟨ρ.truncation, fun _ _ h ↦ ρ.map_truncationMap_truncation h⟩
+  invFun ρ := glue ρ.val ρ.property
+  left_inv _ := ext_of_truncation (truncation_glue _ _)
+  right_inv _ := Subtype.ext (funext (truncation_glue _ _))
+
+/-- The family attached to a continuous lift consists of its truncations. -/
+@[simp]
+theorem coe_truncationEquiv_apply (ρ : ContinuousLift ρbar A) (m : ℕ) :
+    (truncationEquiv ρbar A ρ).val m = ρ.truncation m :=
+  (rfl)
+
+/-- The continuous lift attached to a compatible family has the members of the family as its
+truncations. -/
+@[simp]
+theorem truncation_truncationEquiv_symm_apply
+    (ρ : {ρ : ∀ m, Lift ρbar (A.truncation m) //
+      ∀ ⦃m m' : ℕ⦄ (h : m ≤ m'), Lift.map (A.truncationMap h) (ρ m') = ρ m}) (m : ℕ) :
+    ((truncationEquiv ρbar A).symm ρ).truncation m = ρ.val m :=
+  truncation_glue _ _ m
+
+end Gluing
 
 end ContinuousLift
 

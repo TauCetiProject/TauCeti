@@ -6,6 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.FieldValued
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Representability
 public import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Period
 public import Mathlib.Data.ZMod.Basic
@@ -31,8 +32,7 @@ On any test scheme, a component of prescribed fibre degree has at most one secti
 from the projective line over a finite splitting field.
 The representation `relativePicardDegreeFppfSubfunctorRepresentableByOfGenusEqZero` assigns
 to each test scheme its unique section, the restriction of the corresponding ground-field class.
-So every degree component `Picᵈ_{X/k}` is representable (`hasPicardComponent_of_genus_eq_zero`),
-and its representing scheme `picardComponent (X ↘ Spec k) d` is `Spec k`
+So the scheme `picardComponent (X ↘ Spec k) d` representing `Picᵈ_{X/k}` is `Spec k`
 (`isIso_picardComponent_hom_of_genus_eq_zero`).
 
 The line-bundle classes `Pic(X) ⊆ Pic_{X/k}(k)` are the points whose degree is the degree of a
@@ -462,16 +462,6 @@ theorem relativePicardDegreeFppfSubfunctorRepresentableByOfGenusEqZero_homEquiv_
   exact congrArg Subtype.val
     ((X.subsingleton_relativePicardDegreeFppfSubfunctor_obj_of_genus_eq_zero hg d T).elim _ a)
 
-/-- Every degree component `Picᵈ_{X/k}` of a smooth proper geometrically connected curve of genus
-zero is representable, whether or not the curve has a rational point. -/
-theorem hasPicardComponent_of_genus_eq_zero
-    {k : Type u} [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))]
-    [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
-    [GeometricallyConnected (X ↘ Spec (.of k))]
-    (hg : Module.finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0)
-    (d : ℤ) : HasPicardComponent (X ↘ Spec (.of k)) d :=
-  (X.relativePicardDegreeFppfSubfunctorRepresentableByOfGenusEqZero hg d).isRepresentable
-
 /-- **Every degree component of the Picard scheme of a genus-zero curve is a point.** For a smooth
 proper geometrically connected curve `X` of genus zero over `k`, with or without a rational point,
 the structure morphism of `picardComponent (X ↘ Spec k) d` to `Spec k` is an isomorphism for every
@@ -482,8 +472,7 @@ theorem isIso_picardComponent_hom_of_genus_eq_zero
     [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
     [GeometricallyConnected (X ↘ Spec (.of k))]
     (hg : Module.finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0)
-    (d : ℤ) [HasPicardComponent (X ↘ Spec (.of k)) d] :
-    IsIso (picardComponent (X ↘ Spec (.of k)) d).hom := by
+    (d : ℤ) : IsIso (picardComponent (X ↘ Spec (.of k)) d).hom := by
   let e := (picardComponentRepresentableBy (X ↘ Spec (.of k)) d).uniqueUpToIso
     (X.relativePicardDegreeFppfSubfunctorRepresentableByOfGenusEqZero hg d)
   rw [← Over.w e.hom]
