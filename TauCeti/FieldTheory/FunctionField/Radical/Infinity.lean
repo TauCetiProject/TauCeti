@@ -119,8 +119,8 @@ theorem Place.existsUnique_restrict_eq_infty_of_pow_eq_of_coprime (hc : n.Coprim
   have htot := P.isTotallyRamified_of_pow_eq_of_coprime hc hgen hy hP
   refine ⟨P, hP, ?_, fun Q hQ ↦ Place.eq_of_isTotallyRamified k (RatFunc k) htot
     (hQ.trans hP.symm)⟩
-  rw [Place.degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k), hP,
-    Place.degree_infty, Place.relativeDegree_eq_one_of_isTotallyRamified k (RatFunc k) htot]
+  rw [Place.degree_eq_degree_restrict_of_isTotallyRamified k (RatFunc k) htot, hP,
+    Place.degree_infty]
 
 /-- **`y ^ n = f(x)` has exact constants** when `n` is coprime to `deg f`: `k` is algebraically
 closed in `F`. No hypothesis on `f` or on the characteristic is needed. -/

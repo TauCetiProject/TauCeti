@@ -11,6 +11,8 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
 import TauCeti.FieldTheory.FunctionField.Different.Radical
 -- Proof-only: an automorphism negating a square root that generates a quadratic extension.
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
+-- Proof-only: an automorphism negating a nonzero element is not the identity.
+import TauCeti.Algebra.Algebra.Equiv
 -- Proof-only: every automorphism fixes a totally ramified place.
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Inertia
 
@@ -125,7 +127,7 @@ theorem exists_ne_one_and_card_eq_two_mul_genus_add_two_and_forall_smul_eq_of_sq
   have h2' : ((2 : ℕ) : k) ≠ 0 := by exact_mod_cast h2
   obtain ⟨σ, hσ⟩ := exists_algEquiv_apply_eq_neg_of_sq_eq
     (finrank_ratFunc_eq_two_of_sq_eq hf hdeg hgen hy) hgen hy
-  refine ⟨σ, hσ, fun h ↦ ?_,
+  refine ⟨σ, hσ, ?_,
     card_support_different_ratFunc_of_sq_eq_of_splits h2 hf hsplit hgen hy hdeg, fun P hP ↦
       ⟨Place.degree_eq_one_of_mem_support_different_of_sq_eq_of_splits h2 hf hsplit hgen hy hP, ?_⟩⟩
   · -- the involution moves `y`, which is nonzero since `y ^ 2 = f ≠ 0`
@@ -135,9 +137,8 @@ theorem exists_ne_one_and_card_eq_two_mul_genus_add_two_and_forall_smul_eq_of_sq
     have h2F : (2 : F) ≠ 0 := by
       rw [← map_ofNat (algebraMap k F) 2]
       exact (map_ne_zero_iff _ (algebraMap k F).injective).mpr h2
-    have hfix : σ y = y := by simpa using congrArg (fun τ : F ≃ₐ[k] F ↦ τ y) h
-    rw [hfix, eq_neg_iff_add_eq_zero, ← two_mul] at hσ
-    exact mul_ne_zero h2F hy0 hσ
+    exact AlgEquiv.ne_one_of_apply_eq_neg (σ.restrictScalars k) (IsRegular.of_ne_zero h2F).left
+      hy0 (by simpa using hσ)
   · -- `σ.restrictScalars k` and `σ` act on places alike, by transport along `σ`
     rw [Place.smul_eq_map_self, ← Place.smul_eq_map]
     exact Place.smul_eq_self_of_isTotallyRamified
