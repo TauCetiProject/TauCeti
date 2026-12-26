@@ -254,11 +254,13 @@ theorem ShortExact.whiskerLeft (h : ShortExact f g) (W : Bilattice.{v} R K) :
     ?_, ?_, ?_, ?_⟩
   · simp only [Hom.lattice₁Map_def] at he₁ hs₁ ⊢
     exact exact_restrict_lTensor W.lattice₁ f.apply_mem_lattice₁ g.apply_mem_lattice₁ he₁ hs₁
-  · exact surjective_lattice₁Map_tensorHom (f := (𝟙 W)) (g := g)
+  · rw [← MonoidalCategory.id_tensorHom]
+    exact surjective_lattice₁Map_tensorHom (f := (𝟙 W)) (g := g)
       (by simp [Function.surjective_id]) hs₁
   · simp only [Hom.lattice₂Map_def] at he₂ hs₂ ⊢
     exact exact_restrict_lTensor W.lattice₂ f.apply_mem_lattice₂ g.apply_mem_lattice₂ he₂ hs₂
-  · exact surjective_lattice₂Map_tensorHom (f := (𝟙 W)) (g := g)
+  · rw [← MonoidalCategory.id_tensorHom]
+    exact surjective_lattice₂Map_tensorHom (f := (𝟙 W)) (g := g)
       (by simp [Function.surjective_id]) hs₂
 
 /-- Tensoring on the right by any bilattice preserves short exact sequences. -/
@@ -270,11 +272,13 @@ theorem ShortExact.whiskerRight (h : ShortExact f g) (W : Bilattice.{v} R K) :
     ?_, ?_, ?_, ?_⟩
   · simp only [Hom.lattice₁Map_def] at he₁ hs₁ ⊢
     exact exact_restrict_rTensor W.lattice₁ f.apply_mem_lattice₁ g.apply_mem_lattice₁ he₁ hs₁
-  · exact surjective_lattice₁Map_tensorHom (f := g) (g := (𝟙 W))
+  · rw [← MonoidalCategory.tensorHom_id]
+    exact surjective_lattice₁Map_tensorHom (f := g) (g := (𝟙 W))
       hs₁ (by simp [Function.surjective_id])
   · simp only [Hom.lattice₂Map_def] at he₂ hs₂ ⊢
     exact exact_restrict_rTensor W.lattice₂ f.apply_mem_lattice₂ g.apply_mem_lattice₂ he₂ hs₂
-  · exact surjective_lattice₂Map_tensorHom (f := g) (g := (𝟙 W))
+  · rw [← MonoidalCategory.tensorHom_id]
+    exact surjective_lattice₂Map_tensorHom (f := g) (g := (𝟙 W))
       hs₂ (by simp [Function.surjective_id])
 
 end TauCeti.Bilattice

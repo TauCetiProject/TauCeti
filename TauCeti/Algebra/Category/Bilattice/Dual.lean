@@ -15,8 +15,8 @@ import TauCeti.LinearAlgebra.Exact
 
 Over a valuation ring the dual of a bilattice has the dual vector space and the two
 integral dual lattices. Evaluation and coevaluation preserve both lattices, since each
-lattice is free and full. This makes the category rigid. The right adjoint mate of a
-morphism is its transpose, so that duality reverses short exact sequences.
+lattice is free and full. This makes the category rigid. Both adjoint mates of a
+morphism are its transpose, so that duality reverses short exact sequences.
 
 The duality is that of Howe and Klevdal, *Admissible pairs and p-adic Hodge structures I*,
 §3.2, <https://arxiv.org/abs/2308.11065>. The rigid structure follows
@@ -94,6 +94,18 @@ instance : RightRigidCategory (Bilattice.{v} R K) where
 instance : RigidCategory (Bilattice.{v} R K) :=
   BraidedCategory.rigidCategoryOfRightRigidCategory
 
+@[simp]
+theorem leftDual_eq_dual : (ᘁX) = X.dual := (rfl)
+
+/-- Left-dual evaluation contracts a vector with a functional on its right. -/
+theorem hom_exactPairing_leftDual_evaluation : (ε_ (ᘁX) X).hom = contractRight K X := by
+  -- The left pairing is the swapped right pairing, so evaluation starts with the braiding.
+  change ((β_ X X.dual).hom ≫ ε_ X X.dual).hom = _
+  rw [hom_comp, hom_hom_braiding, hom_exactPairing_evaluation]
+  refine TensorProduct.ext' fun x φ ↦ ?_
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul,
+    contractLeft_apply, contractRight_apply]
+
 end Pairing
 
 variable {X Y Z : Bilattice.{v} R K}
@@ -109,6 +121,19 @@ theorem hom_rightAdjointMate (f : X ⟶ Y) : (fᘁ).hom = f.hom.dualMap := by
   have he := LinearMap.congr_fun h (φ ⊗ₜ[K] x)
   rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul,
     contractLeft_apply, contractLeft_apply] at he
+  rw [LinearMap.dualMap_apply]
+  exact he
+
+/-- The left adjoint mate also acts by precomposition on linear functionals. -/
+@[simp]
+theorem hom_leftAdjointMate (f : X ⟶ Y) : (ᘁf).hom = f.hom.dualMap := by
+  refine LinearMap.ext fun φ ↦ LinearMap.ext fun x ↦ ?_
+  have h := congrArg Hom.hom (leftAdjointMate_comp_evaluation f)
+  simp only [hom_comp, hom_whiskerLeft, hom_whiskerRight, hom_exactPairing_leftDual_evaluation] at h
+  have he := LinearMap.congr_fun h (x ⊗ₜ[K] φ)
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearMap.rTensor_tmul,
+    contractRight_apply, contractRight_apply] at he
+  rw [LinearMap.dualMap_apply]
   exact he
 
 /-- Under the integral evaluation pairing the map on the first dual lattice is the
@@ -116,59 +141,37 @@ transpose of the map on the first lattice. -/
 theorem dualMap_lattice₁Map_comp_dualLatticePairing (f : X ⟶ Y) :
     f.lattice₁Map.dualMap ∘ₗ (Y.lattice₁.dualLatticePairing K).toPerfPair.toLinearMap =
       (X.lattice₁.dualLatticePairing K).toPerfPair.toLinearMap ∘ₗ (fᘁ).lattice₁Map := by
-  refine LinearMap.ext fun φ ↦ LinearMap.ext fun x ↦ IsFractionRing.injective R K ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.toLinearMap_toPerfPair,
-    LinearMap.dualMap_apply, algebraMap_dualLatticePairing, Hom.coe_lattice₁Map_apply]
-  rw [Hom.coe_lattice₁Map_apply, hom_rightAdjointMate, LinearMap.dualMap_apply]
+  simp only [Hom.lattice₁Map_def, hom_rightAdjointMate]
+  refine LinearMap.ext fun φ ↦ ?_
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.toLinearMap_toPerfPair]
+    using LinearMap.congr_fun
+      (dualMap_restrict_comp_dualLatticePairing _ _ f.hom f.apply_mem_lattice₁) φ
 
 /-- Under the integral evaluation pairing the map on the second dual lattice is the
 transpose of the map on the second lattice. -/
 theorem dualMap_lattice₂Map_comp_dualLatticePairing (f : X ⟶ Y) :
     f.lattice₂Map.dualMap ∘ₗ (Y.lattice₂.dualLatticePairing K).toPerfPair.toLinearMap =
       (X.lattice₂.dualLatticePairing K).toPerfPair.toLinearMap ∘ₗ (fᘁ).lattice₂Map := by
-  refine LinearMap.ext fun φ ↦ LinearMap.ext fun x ↦ IsFractionRing.injective R K ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.toLinearMap_toPerfPair,
-    LinearMap.dualMap_apply, algebraMap_dualLatticePairing, Hom.coe_lattice₂Map_apply]
-  rw [Hom.coe_lattice₂Map_apply, hom_rightAdjointMate, LinearMap.dualMap_apply]
+  simp only [Hom.lattice₂Map_def, hom_rightAdjointMate]
+  refine LinearMap.ext fun φ ↦ ?_
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.toLinearMap_toPerfPair]
+    using LinearMap.congr_fun
+      (dualMap_restrict_comp_dualLatticePairing _ _ f.hom f.apply_mem_lattice₂) φ
 
 /-- Dualizing a short exact sequence of bilattices gives a short exact sequence in reverse
 order. The two integral sequences can split independently, with no common splitting required. -/
 theorem ShortExact.rightAdjointMate {f : X ⟶ Y} {g : Y ⟶ Z} (h : ShortExact f g) :
     ShortExact (gᘁ) (fᘁ) := by
-  -- The two fields required of each integral sequence in ShortExact, transported
-  -- along the three perfect pairings.
-  have dualExact {A B C A' B' C' : Type v}
-      [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B] [AddCommGroup C] [Module R C]
-      [AddCommMonoid A'] [Module R A'] [AddCommMonoid B'] [Module R B']
-      [AddCommMonoid C'] [Module R C'] [Module.Projective R C]
-      {f : A →ₗ[R] B} {g : B →ₗ[R] C} {f' : B' →ₗ[R] A'} {g' : C' →ₗ[R] B'}
-      {eA : A' ≃ₗ[R] Module.Dual R A} {eB : B' ≃ₗ[R] Module.Dual R B}
-      {eC : C' ≃ₗ[R] Module.Dual R C}
-      (hf : Function.Injective f) (h : Function.Exact f g) (hg : Function.Surjective g)
-      (h₁ : f.dualMap ∘ₗ eB.toLinearMap = eA.toLinearMap ∘ₗ f')
-      (h₂ : g.dualMap ∘ₗ eC.toLinearMap = eB.toLinearMap ∘ₗ g') :
-      Function.Exact g' f' ∧ Function.Surjective f' := by
-    refine ⟨(Function.Exact.iff_of_ladder_linearEquiv h₂ h₁).mp ?_, ?_⟩
-    · simpa only [LinearMap.dualMap_eq_lcomp] using h.lcomp_of_surjective R hg
-    · have hs : Function.Surjective f.dualMap := by
-        rw [LinearMap.dualMap_eq_lcomp]
-        exact LinearMap.lcomp_surjective_of_exact_of_projective R hf h hg
-      apply Function.Surjective.of_comp_left _ eA.injective
-      rw [← LinearEquiv.coe_toLinearMap eA, ← LinearMap.coe_comp, ← h₁]
-      exact hs.comp eB.surjective
-  obtain ⟨he₁, hs₁⟩ := dualExact h.injective_lattice₁Map h.exact_lattice₁Map
-    h.surjective_lattice₁Map (dualMap_lattice₁Map_comp_dualLatticePairing f)
+  obtain ⟨-, he₁, hs₁⟩ := LinearMap.shortExact_of_dualMap_of_projective
+    h.injective_lattice₁Map h.exact_lattice₁Map h.surjective_lattice₁Map
+    (dualMap_lattice₁Map_comp_dualLatticePairing f)
     (dualMap_lattice₁Map_comp_dualLatticePairing g)
-  obtain ⟨he₂, hs₂⟩ := dualExact h.injective_lattice₂Map h.exact_lattice₂Map
-    h.surjective_lattice₂Map (dualMap_lattice₂Map_comp_dualLatticePairing f)
+  obtain ⟨-, he₂, hs₂⟩ := LinearMap.shortExact_of_dualMap_of_projective
+    h.injective_lattice₂Map h.exact_lattice₂Map h.surjective_lattice₂Map
+    (dualMap_lattice₂Map_comp_dualLatticePairing f)
     (dualMap_lattice₂Map_comp_dualLatticePairing g)
-  refine ⟨?_, ?_, ?_, he₁, hs₁, he₂, hs₂⟩
-  · rw [hom_rightAdjointMate]
-    exact LinearMap.dualMap_injective_of_surjective h.surjective
-  · rw [hom_rightAdjointMate, hom_rightAdjointMate]
-    exact h.exact.dualMap
-  · rw [hom_rightAdjointMate]
-    exact LinearMap.dualMap_surjective_of_injective h.injective
+  obtain ⟨hi, he, hs⟩ := LinearMap.shortExact_dualMap_of_projective h.injective h.exact h.surjective
+  refine ⟨?_, ?_, ?_, he₁, hs₁, he₂, hs₂⟩ <;> simp only [hom_rightAdjointMate] <;> assumption
 
 end
 
