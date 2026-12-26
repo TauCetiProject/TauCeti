@@ -141,7 +141,7 @@ theorem ae_eventually_le_natCast_of_identDistrib {Ω Ω' : Type*}
 section PrefixMaxima
 
 variable {Ω Ω' E : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] [NormedAddCommGroup E]
-  [MeasurableSpace E] [BorelSpace E] {P : Measure Ω} {Q : Measure Ω'}
+  [MeasurableSpace E] [OpensMeasurableSpace E] {P : Measure Ω} {Q : Measure Ω'}
   {X : ℕ → Ω → E} {Y : Ω' → E}
 
 /-- If the prefix length is at most the `p`-th power of a divergent scale, its maximal
