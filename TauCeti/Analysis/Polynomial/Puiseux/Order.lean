@@ -37,24 +37,54 @@ namespace MvPolynomial
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {ι : Type*} [Fintype ι]
 
+/-- The leading factor `u` of a Puiseux splitting is analytic at `0`, whether or not the roots are:
+near `0` it is the coefficient of `z ^ card ι` in `p (a 0 + t ^ N, z)`, a polynomial in `t`. -/
+private theorem analyticAt_of_eval_eq_mul_prod (p : MvPolynomial (Fin 2) 𝕜) (a : Fin 2 → 𝕜)
+    {N : ℕ} {r : ι → 𝕜 → 𝕜} {u : 𝕜 → 𝕜}
+    (hsplit : ∀ᶠ t in 𝓝 (0 : 𝕜), ∀ z : 𝕜,
+      eval ![a 0 + t ^ N, z] p = u t * ∏ i, (z - r i t)) : AnalyticAt 𝕜 u 0 := by
+  -- `Q t` is the restriction of `p` to the vertical line over `a 0 + t ^ N`.
+  let Q (t : 𝕜) : Polynomial 𝕜 := aeval (fun i ↦ Polynomial.C (![a 0 + t ^ N, 0] i) +
+    Polynomial.C (![0, 1] i) * Polynomial.X) p
+  have hQ (t z : 𝕜) : (Q t).eval z = eval ![a 0 + t ^ N, z] p := by
+    simp [Q, eval_aeval_C_add_C_mul_X]
+  refine (p.analyticAt_coeff_aeval_C_add_C_mul_X (φ := fun t ↦ ![a 0 + t ^ N, 0])
+    (ψ := fun _ ↦ ![0, 1]) (fun i ↦ ?_) (fun _ ↦ analyticAt_const) (Fintype.card ι)).congr ?_
+  · fin_cases i
+    · exact analyticAt_const.add (analyticAt_id.pow N)
+    · exact analyticAt_const
+  filter_upwards [hsplit] with t ht
+  have hmap : Q t = Polynomial.C (u t) * ∏ i, (Polynomial.X - Polynomial.C (r i t)) :=
+    Polynomial.funext fun z ↦ by simp [hQ, ht, Polynomial.eval_prod]
+  have hlead : (∏ i, (Polynomial.X - Polynomial.C (r i t))).coeff (Fintype.card ι) = 1 := by
+    have h := (Polynomial.monic_prod_X_sub_C (r · t) Finset.univ).coeff_natDegree
+    rwa [Polynomial.natDegree_finsetProd_X_sub_C_eq_card, Finset.card_univ] at h
+  exact (congrArg (·.coeff (Fintype.card ι)) hmap).trans
+    (by rw [Polynomial.coeff_C_mul, hlead, mul_one])
+
 /-- An analytic Puiseux splitting computes the ambient order of a plane polynomial
 from the contact orders of all root labels with the second coordinate of the point.
-The leading factor is a unit; root labels may repeat or vanish identically. -/
+The leading factor `u` is only assumed nonzero at `0`: the splitting makes it analytic there. Root
+labels may repeat or vanish identically. -/
 theorem orderAt_mul_eq_sum_min_of_puiseux (p : MvPolynomial (Fin 2) 𝕜) (a : Fin 2 → 𝕜)
-    {N : ℕ} (hN : 0 < N) {r : ι → 𝕜 → 𝕜} {u : 𝕜 → 𝕜}
-    (hr : ∀ i, AnalyticAt 𝕜 (r i) 0) (hu : AnalyticAt 𝕜 u 0) (hu0 : u 0 ≠ 0)
+    {N : ℕ} {r : ι → 𝕜 → 𝕜} {u : 𝕜 → 𝕜}
+    (hr : ∀ i, AnalyticAt 𝕜 (r i) 0) (hu0 : u 0 ≠ 0)
     (hsplit : ∀ᶠ t in 𝓝 (0 : 𝕜), ∀ z : 𝕜,
       eval ![a 0 + t ^ N, z] p = u t * ∏ i, (z - r i t)) :
     p.orderAt a * N = ∑ i, min (N : ℕ∞) (analyticOrderAt (fun t ↦ r i t - a 1) 0) := by
   classical
+  rcases N.eq_zero_or_pos with rfl | hN
+  · simp
+  have hu : AnalyticAt 𝕜 u 0 := analyticAt_of_eval_eq_mul_prod p a hsplit
   have hp : p ≠ 0 := by
+    intro hp
+    -- A point `z` of the fiber over `0` that is not a root.
     obtain ⟨z, hz⟩ := Infinite.exists_notMem_finset
       (Finset.univ.image fun i ↦ r i 0)
     have hprod : ∏ i, (z - r i 0) ≠ 0 := Finset.prod_ne_zero_iff.2 fun i _ ↦ by
       apply sub_ne_zero.2
       intro heq
       exact hz (Finset.mem_image.2 ⟨i, Finset.mem_univ _, heq.symm⟩)
-    intro hp
     have := hsplit.self_of_nhds z
     simp only [hp, map_zero, zero_pow hN.ne'] at this
     exact mul_ne_zero hu0 hprod this.symm
@@ -77,10 +107,9 @@ theorem orderAt_mul_eq_sum_min_of_puiseux (p : MvPolynomial (Fin 2) 𝕜) (a : F
         (fun t ↦ u t * ∏ i, (c * t ^ N - (r i t - a 1))) :=
       hsplit.mono fun t ht ↦ by
         simpa only [sub_sub_eq_add_sub, add_comm] using ht (a 1 + c * t ^ N)
-    have hprodA : AnalyticAt 𝕜 (fun t : 𝕜 ↦ ∏ i, (c * t ^ N - (r i t - a 1))) 0 := by
-      simpa only [Finset.prod_fn, Pi.sub_def, Pi.mul_def, Pi.pow_def, id_eq] using
-        Finset.analyticAt_prod Finset.univ (fun i _ ↦
-          (analyticAt_const.mul (analyticAt_id.pow N)).sub ((hr i).sub analyticAt_const))
+    have hprodA : AnalyticAt 𝕜 (fun t : 𝕜 ↦ ∏ i, (c * t ^ N - (r i t - a 1))) 0 :=
+      Finset.analyticAt_fun_prod Finset.univ fun i _ ↦
+        (analyticAt_const.mul (analyticAt_id.pow N)).sub ((hr i).sub analyticAt_const)
     have hmul := analyticOrderAt_mul hu hprodA
     simp only [Pi.mul_def] at hmul
     rw [analyticOrderAt_congr heq, hmul, hu.analyticOrderAt_eq_zero.2 hu0, zero_add]
