@@ -562,6 +562,19 @@ theorem sub (hI : IsItoIntegral ℱ P W H I) (hJ : IsItoIntegral ℱ P W K J) :
     IsItoIntegral ℱ P W (H - K) (I - J) := by
   simpa only [sub_eq_add_neg] using hI.add hJ.neg
 
+/-- A finite sum of Itô integrals against one integrator is an Itô integral of the sum of the
+integrands. -/
+theorem finsetSum {ι : Type*} (s : Finset ι) {H I : ι → ℝ≥0 → Ω → ℝ}
+    (h : ∀ k ∈ s, IsItoIntegral ℱ P W (H k) (I k)) :
+    IsItoIntegral ℱ P W (∑ k ∈ s, H k) (∑ k ∈ s, I k) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha]
+    exact (h a (Finset.mem_insert_self a s)).add
+      (ih fun k hk ↦ h k (Finset.mem_insert_of_mem hk))
+
 /-! ### Uniqueness, congruence, and post-`u` multipliers -/
 
 end IsItoIntegral
